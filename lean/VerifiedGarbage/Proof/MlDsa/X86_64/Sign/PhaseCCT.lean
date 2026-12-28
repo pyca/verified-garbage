@@ -140,7 +140,8 @@ abbrev R8Post (D : Nat) (a w : Ptr) (s s' : State) : Prop :=
       ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 8,
         rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k) = none)) ∧
     ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8,
-      (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k)).isSome)
+      (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k)).isSome) ∧
+    ((s'.gpr .rax).setWidth 32 = 1 ↔ ∀ k < 8, (rejNTTPoly 1008 (seed4 s.mem (pa s (sc oRS8)) k)).isSome)
 
 /-- The call of group `e` is done. -/
 def J8 (p : Params) (D : Nat) (SL : List String) (e : Nat) (σ s : State) : Prop :=
@@ -158,7 +159,7 @@ theorem and8_ok {p : Params} {D : Nat} {σ : State} {e : Nat} (hc : callChk p e 
   simp only [callChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨ce, c3⟩, c0⟩, r3⟩, f3⟩, _⟩ := hc
   have ce := of_decide_eq_true ce
-  obtain ⟨s₀, h, hP3, hcs3, hred, hout, hmax⟩ := hJ
+  obtain ⟨s₀, h, hP3, hcs3, hred, hout, hmax, -⟩ := hJ
   have L := (h.ia8.ia.st.layF h.ia8.ia.h9)
   have I1 := h.ia8.step hP3 c3 f3 r3 (hcs3 _ (by decide))
   refine WP.mono_syms (and15_ok s) fun s4 ⟨h15, hm4, k4⟩ hy4 => ?_
@@ -311,7 +312,86 @@ theorem expandA_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
     rw [e1] at h; rw [e2]; exact sample8_ok hP ht h
   · rw [Nat.zero_add, t2] at h4; exact h4.ia
 
+/-! ## Whether sampling succeeds
+
+The flag `r15` says exactly whether each entry sampled so far has 256
+coefficients in the 1008 bytes the sampler squeezes for it (`Ex`), so that
+whether `Â` is kept is a function of `ρ`. -/
+
+/-- `r15` is 1 exactly when each of the first `d` entries of `Â` has 256 coefficients within 1008 bytes. -/
+def Ex (p : Params) (σ : State) (d : Nat) (s : State) : Prop :=
+  s.gpr .r15 = 1 ↔ ∀ e < d, (rejNTTPoly 1008 (seedE p σ e)).isSome = true
+
+theorem and01 {a : BitVec 64} {b : BitVec 32} (ha : a = 0 ∨ a = 1) (hb : b = 1 ∨ b = 0) :
+    BitVec.setWidth 64 (a.setWidth 32 &&& b) = 1 ↔ a = 1 ∧ b = 1 := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
+
+theorem sample8_ex {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {e d : Nat}
+    (hc : g8Chk p e = true) {s : State} (h : IA8 p D SL σ e s) (hx : Ex p σ d s) (hd : e ≤ d) :
+    WP isa (sample8 P p e) s (Ex p σ (max d (e + 8))) := by
+  simp only [g8Chk, Bool.and_eq_true] at hc
+  unfold sample8
+  refine WP.seq (WP.mono (seqR_ok (f := fun j => .block (setSR p e j))
+    (I := fun j s' => GS p D SL σ e j s' ∧ s'.gpr .r15 = s.gpr .r15) 8 0
+    (fun j _ hj s' h' => WP.mono (slot_ok (by omega_using [hj])
+      (List.all_eq_true.mp hc.1 j (List.mem_range.mpr (by omega_using [hj]))) h'.1)
+      fun _ h'' => ⟨h''.1, h''.2.trans h'.2⟩) s
+    ⟨⟨h, fun _ h => absurd h (Nat.not_lt_zero _)⟩, rfl⟩) fun s₀ h₀ => ?_)
+  unfold rej8At
+  refine WP.seq (WP.mono (callG_ok hP hc.2 h₀.1) fun s₁ ⟨hJ, e1⟩ => ?_)
+  obtain ⟨s₀', hG, -, -, -, hout, -, hex⟩ := hJ
+  refine WP.mono (and15_ok s₁) fun s₂ ⟨h15, _⟩ => ?_
+  have hr : (s₁.gpr .rax).setWidth 32 = 1 ∨ (s₁.gpr .rax).setWidth 32 = 0 := by
+    rcases hout with ⟨h1, _⟩ | ⟨h0, _⟩
+    exacts [.inl h1, .inr h0]
+  have e15 : s₁.gpr .r15 = s.gpr .r15 := e1.trans h₀.2
+  show s₂.gpr .r15 = 1 ↔ _
+  rw [h15, and01 (by rw [e15]; exact h.ia.r01) hr, e15, show s.gpr .r15 = 1 ↔ _ from hx, hex]
+  constructor
+  · rintro ⟨H1, H2⟩ e' he'
+    by_cases h' : e' < d
+    · exact H1 e' h'
+    · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 8 ∧ e' = e + k := ⟨e' - e, by omega_using [he', h', hd], by omega_using [h', hd]⟩
+      rw [← seed_eq hG hk]; exact H2 k hk
+  · intro H
+    exact ⟨fun e' he' => H e' (by omega_using [he']), fun k hk => by
+      rw [seed_eq hG hk]; exact H (e + k) (by omega_using [hk])⟩
+
+theorem expandA_ex {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) {σ s : State}
+    (hs : St p D SL σ s) (h9 : σ.gpr .r9 = 0) (h15 : s.gpr .r15 = 1) :
+    WP isa (Impl.MlDsa.X86_64.Sign.expandA P p) s (Ex p σ (p.k * p.ℓ)) := by
+  simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨hsk, hc8⟩, hg⟩, ht⟩ := hc
+  have h8 := g8Chk_le ht
+  unfold Impl.MlDsa.X86_64.Sign.expandA
+  refine WP.seq (WP.mono (seqR_ok (f := cpR8) (I := ICopy p D SL σ) 8 0
+    (fun k _ hk s h => cpR8_ok (hc8 k (by omega_using [hk])) hsk h) s ⟨hs, h9, fun _ h => absurd h (Nat.not_lt_zero _), h15⟩)
+    fun s2 h2 => ?_)
+  have x2 : Ex p σ 0 s2 := iff_of_true h2.r15 fun _ h => absurd h (Nat.not_lt_zero _)
+  refine WP.seq (WP.mono (seqR_ok (f := fun g => sample8 P p (8 * g))
+    (I := fun g s' => IA8 p D SL σ (8 * g) s' ∧ Ex p σ (8 * g) s') (p.k * p.ℓ / 8) 0
+    (fun g _ hg' s h => WP.conj (sample8_ok hP (hg g (by omega_using [hg'])) h.1)
+      (WP.mono (sample8_ex hP (hg g (by omega_using [hg'])) h.1 h.2 (Nat.le_refl _)) fun s' h' => by
+        rw [Nat.max_eq_right (by omega_using []), show 8 * g + 8 = 8 * (g + 1) by omega_using []] at h'; exact h'))
+    s2 ⟨h2.ia8, x2⟩) fun s3 h3 => ?_)
+  rw [Nat.zero_add] at h3
+  generalize hn : (p.k * p.ℓ % 8 + 7) / 8 = n
+  have hn1 : n ≤ 1 := by omega_using [hn]
+  rcases (by omega_using [hn1] : n = 0 ∨ n = 1) with rfl | rfl
+  · have e0 : 8 * (p.k * p.ℓ / 8) = p.k * p.ℓ := by omega_using [hn]
+    simp only [seqR]
+    rw [e0] at h3
+    exact WP.block_nil h3.2
+  · simp only [seqR]
+    refine WP.seq (WP.mono (sample8_ex hP ht (h3.1.le (by omega_using [h8])) h3.2 (by omega_using [hn, h8]))
+      fun s4 h4 => ?_)
+    rw [Nat.max_eq_right (by omega_using [hn, h8]), Nat.sub_add_cancel h8] at h4
+    exact WP.block_nil h4
+
 /-! ## The matrix, sampled or in the key -/
+
+/-- Each entry of `Â`, from `ρ`, has 256 coefficients within the 1008 bytes the sampler squeezes for it. -/
+def AOk (p : Params) (σ : State) : Prop := ∀ e < p.k * p.ℓ, (rejNTTPoly 1008 (seedE p σ e)).isSome = true
 
 /-- Once `Â` is sampled, or with the flag, when it is in the key. -/
 structure MX (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop where
@@ -319,6 +399,10 @@ structure MX (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop whe
   r01 : s.gpr .r15 = 0 ∨ s.gpr .r15 = 1
   ok : s.gpr .r15 = 1 → IM p D SL σ s
   bad : s.gpr .r15 = 0 → ∃ e' < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
+  /-- Only sampling can fail, which needs no flag. -/
+  f0 : s.gpr .r15 = 0 → σ.gpr .r9 = 0
+  /-- Sampling fails exactly when an entry has fewer than 256 coefficients within 1008 bytes. -/
+  ex : s.gpr .r15 = 1 ↔ (σ.gpr .r9 = 0 → AOk p σ)
 
 theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true)
     (hk : pkChk p = true) {σ s : State} (hpre : (signKS p D SL).pre σ) (hs : St p D SL σ s) (h15 : s.gpr .r15 = 1) :
@@ -330,11 +414,13 @@ theorem matrix_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
   have e1 : s1.gpr .r15 = 1 := (hcs _ (by decide)).trans h15
   refine WP.ite (M := isa) (σ.gpr .r9 == 0) hz (fun hb => ?_) fun hb => ?_
   · have h9 : σ.gpr .r9 = 0 := by simpa using hb
-    refine WP.mono (expandA_ok hP hc h1 h9 e1) fun s2 I => ⟨I.st, I.r01, fun h => ?_, I.bad⟩
+    refine WP.mono (WP.conj (expandA_ok hP hc h1 h9 e1) (expandA_ex hP hc h1 h9 e1)) fun s2 ⟨I, X⟩ =>
+      ⟨I.st, I.r01, fun h => ?_, I.bad, fun _ => h9, X.trans (imp_iff_right h9).symm⟩
     obtain ⟨ok, fam⟩ := I.ok h
     exact ⟨I.st, ok, fun _ => fam, fun h => absurd h9 h⟩
   · have h9 : σ.gpr .r9 ≠ 0 := by simpa using hb
-    refine WP.block_nil ⟨h1, .inr e1, fun _ => ?_, fun h0 => absurd (h0.symm.trans e1) (by decide)⟩
+    refine WP.block_nil ⟨h1, .inr e1, fun _ => ?_, fun h0 => absurd (h0.symm.trans e1) (by decide),
+      fun h0 => absurd (h0.symm.trans e1) (by decide), iff_of_true e1 fun h => absurd h h9⟩
     have hK := (hpre.1.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 h9).polys.2
     refine ⟨h1, fun e he => ?_, fun h => absurd h h9, fun _ i hi j hj => h1.polyK hpre h9 hi (by omega_using [hj]) (hK i hi j hj).2⟩
     have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h => by rw [h, Nat.mul_zero] at he; exact absurd he (Nat.not_lt_zero _)

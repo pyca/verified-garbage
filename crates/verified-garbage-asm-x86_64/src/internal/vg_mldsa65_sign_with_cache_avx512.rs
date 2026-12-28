@@ -47,7 +47,9 @@ lea rax, [rip + {vg_mldsa_ball_of_state_avx512}]
 lea rax, [rip + {vg_mldsa_small_table4_avx512}]
 .base64 "SImEJIAAAAA="
 lea rax, [rip + {vg_mldsa_windows_avx512}]
-.base64 "SImEJIgAAABBugEAAAA="
+.base64 "SImEJIgAAAA="
+lea rax, [rip + {vg_zeroize_avx_core}]
+.base64 "SImEJJAAAABBugEAAAA="
 call {vg_mldsa65_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
@@ -70,5 +72,6 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_mldsa_ball_of_state_avx512 = sym crate::mldsa65::vg_mldsa_ball_of_state_avx512::vg_mldsa_ball_of_state_avx512,
         vg_mldsa_small_table4_avx512 = sym crate::mldsa65::vg_mldsa_small_table4_avx512::vg_mldsa_small_table4_avx512,
         vg_mldsa_windows_avx512 = sym crate::mldsa44::vg_mldsa_windows_avx512::vg_mldsa_windows_avx512,
+        vg_zeroize_avx_core = sym crate::zeroize::vg_zeroize_avx_core::vg_zeroize_avx_core,
     )
 }

@@ -826,7 +826,7 @@ pub const VG_MLDSA65_SIGN_AVX512_FEATURES: verified_garbage_cpu::Features = veri
 /// * `scratch` must be valid for reads and writes of 82944 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -860,7 +860,7 @@ pub const VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX512_FEATURES: verified_garbage_cpu:
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -898,7 +898,7 @@ pub const VG_MLDSA65_SIGN_AVX2_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `scratch` must be valid for reads and writes of 82944 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
@@ -932,7 +932,7 @@ pub const VG_MLDSA65_SIGN_PREPARED_MATRIX_AVX2_FEATURES: verified_garbage_cpu::F
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `bmi1` target features.
@@ -967,7 +967,7 @@ call {vg_mldsa65_sign_with_cache_avx2}
 /// * `scratch` must be valid for reads and writes of 82944 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -997,7 +997,7 @@ call {vg_mldsa65_sign_with_cache}
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 216 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -1035,7 +1035,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_AVX512_FEATURES: verified_garbage_cpu::Feature
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -1074,7 +1074,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX512_FEATURES: verified_garb
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -1112,7 +1112,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_AVX2_FEATURES: verified_garbage_cpu::Features 
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
@@ -1147,7 +1147,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_MATRIX_AVX2_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
@@ -1182,7 +1182,7 @@ jne 20b
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -1217,7 +1217,7 @@ jne 20b
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the return address on the stack or the 320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -1252,7 +1252,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_AVX512_FEATURES: verified_garbag
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -1289,7 +1289,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX512_FEATURES:
 /// * `scratch` must be valid for reads and writes of 48128 bytes.
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
@@ -1325,7 +1325,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_DETERMINISTIC_AVX2_FEATURES: verified_garbage_
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
@@ -1362,7 +1362,7 @@ pub const VG_MLDSA65_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_AVX2_FEATURES: v
 /// * `scratch` must be valid for reads and writes of 48128 bytes.
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `bmi2`, `bmi1` and `avx2` target features.
@@ -1395,7 +1395,7 @@ jne 20b
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -1428,7 +1428,7 @@ jne 20b
 /// * `scratch` must be valid for reads and writes of 48128 bytes.
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 336 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]

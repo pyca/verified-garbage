@@ -414,7 +414,8 @@ theorem callWipe_ok (fr : Frames) {r : Reg}
       Impl.Zeroize.AArch64.zeroizeWide) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have z : recAll (fun i => !i.writesDit) Impl.Zeroize.AArch64.zeroizeWide = true := recAll_of_sideAll (by lit_decide)
-    have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := rfl
+    have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := by
+      unfold Impl.CallWipe.AArch64.zeroArgs; split <;> rfl
     have t : recAll (fun i => !i.writesDit) (.block Impl.CallWipe.AArch64.restore) = true := rfl
     show (true && (recAll _ (.block _) && (recAll _ (Impl.Frame.AArch64.framedData fr c) && (recAll _ (.block _) &&
       (recAll _ Impl.Zeroize.AArch64.zeroizeWide && recAll _ (.block _))))) && true) = true
@@ -447,8 +448,10 @@ theorem callWipe_ok (fr : Frames) {r : Reg}
     have z : goOk 0 (.call "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide) = true := by lit_decide
     have a : (Impl.CallWipe.AArch64.saveArg r).all slotI = true := by
       simp only [Impl.CallWipe.AArch64.saveArg, List.all_cons, slotI, hr']; rfl
+    have za : (Impl.CallWipe.AArch64.zeroArgs n).all slotI = true := by
+      unfold Impl.CallWipe.AArch64.zeroArgs; split <;> rfl
     refine ⟨rfl, ?_⟩
-    simp only [Impl.CallWipe.AArch64.callWipe, goOk, Nat.sub_self, b, z, a, dataOf]
+    simp only [Impl.CallWipe.AArch64.callWipe, goOk, Nat.sub_self, b, z, a, za, dataOf]
     rfl
 
 theorem wiped_ok (fr : Frames) (sha3 : Impl.Sha3.AArch64.PairKernel) {r : Reg}

@@ -2616,750 +2616,16 @@ TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT, $48-0
 	MOVD R30, 40(RSP)
 	RET
 
-TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa44_sign_with_cache_x2_sha3<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa44_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $0-0
-	MOVZ $(20480<<0), R5
-	MOVD 2560(R0), R6
-	MUL R5, R6, R6
-	ADD $2624, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa44_sign_with_cache_x2_sha3<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa65_sign_with_cache_x2_sha3<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa65_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $0-0
-	MOVZ $(36864<<0), R5
-	MOVD 4032(R0), R6
-	MUL R5, R6, R6
-	MOVZ $(4096<<0), R5
-	ADD R5, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa65_sign_with_cache_x2_sha3<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa87_sign_with_cache_x2_sha3<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa87_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $0-0
-	WORD $0x52800005	// movz w5, #0, lsl #0
-	MOVKW $(1<<16), R5
-	MOVD 4896(R0), R6
-	MUL R5, R6, R6
-	MOVZ $(4928<<0), R5
-	ADD R5, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa87_sign_with_cache_x2_sha3<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa44_sign<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa44_sign_with_cache<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT, $0-0
-	MOVZ $(20480<<0), R5
-	MOVD 2560(R0), R6
-	MUL R5, R6, R6
-	ADD $2624, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa44_sign_with_cache<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa65_sign<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa65_sign_with_cache<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT, $0-0
-	MOVZ $(36864<<0), R5
-	MOVD 4032(R0), R6
-	MUL R5, R6, R6
-	MOVZ $(4096<<0), R5
-	ADD R5, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa65_sign_with_cache<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa87_sign<>(SB), NOSPLIT, $0-0
-	ADD $0, R0, R5
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	BL vg_mldsa87_sign_with_cache<>(SB)
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $0-0
-	WORD $0x52800005	// movz w5, #0, lsl #0
-	MOVKW $(1<<16), R5
-	MOVD 4896(R0), R6
-	MUL R5, R6, R6
-	MOVZ $(4928<<0), R5
-	ADD R5, R0, R5
-	CBNZ R6, L20
-	WORD $0xd2800000	// movz x0, #0, lsl #0
-	JMP L21
-L20:
-	BL vg_mldsa87_sign_with_cache<>(SB)
-L21:
-	WORD $0xd2800001	// movz x1, #0, lsl #0
-	WORD $0xd2800002	// movz x2, #0, lsl #0
-	WORD $0xd2800003	// movz x3, #0, lsl #0
-	WORD $0xd2800004	// movz x4, #0, lsl #0
-	WORD $0xd2800005	// movz x5, #0, lsl #0
-	WORD $0xd2800006	// movz x6, #0, lsl #0
-	WORD $0xd2800007	// movz x7, #0, lsl #0
-	WORD $0xd2800008	// movz x8, #0, lsl #0
-	WORD $0xd2800009	// movz x9, #0, lsl #0
-	WORD $0xd280000a	// movz x10, #0, lsl #0
-	WORD $0xd280000b	// movz x11, #0, lsl #0
-	WORD $0xd280000c	// movz x12, #0, lsl #0
-	WORD $0xd280000d	// movz x13, #0, lsl #0
-	WORD $0xd280000e	// movz x14, #0, lsl #0
-	WORD $0xd280000f	// movz x15, #0, lsl #0
-	WORD $0xd2800010	// movz x16, #0, lsl #0
-	WORD $0xd2800011	// movz x17, #0, lsl #0
-	WORD $0x6f00e400	// movi v0.2d, #0
-	WORD $0x6f00e401	// movi v1.2d, #0
-	WORD $0x6f00e402	// movi v2.2d, #0
-	WORD $0x6f00e403	// movi v3.2d, #0
-	WORD $0x6f00e404	// movi v4.2d, #0
-	WORD $0x6f00e405	// movi v5.2d, #0
-	WORD $0x6f00e406	// movi v6.2d, #0
-	WORD $0x6f00e407	// movi v7.2d, #0
-	WORD $0x6f00e410	// movi v16.2d, #0
-	WORD $0x6f00e411	// movi v17.2d, #0
-	WORD $0x6f00e412	// movi v18.2d, #0
-	WORD $0x6f00e413	// movi v19.2d, #0
-	WORD $0x6f00e414	// movi v20.2d, #0
-	WORD $0x6f00e415	// movi v21.2d, #0
-	WORD $0x6f00e416	// movi v22.2d, #0
-	WORD $0x6f00e417	// movi v23.2d, #0
-	WORD $0x6f00e418	// movi v24.2d, #0
-	WORD $0x6f00e419	// movi v25.2d, #0
-	WORD $0x6f00e41a	// movi v26.2d, #0
-	WORD $0x6f00e41b	// movi v27.2d, #0
-	WORD $0x6f00e41c	// movi v28.2d, #0
-	WORD $0x6f00e41d	// movi v29.2d, #0
-	WORD $0x6f00e41e	// movi v30.2d, #0
-	WORD $0x6f00e41f	// movi v31.2d, #0
-	TST R1, R1
-	VMOV R1, V8.D[1]
-	VMOV R1, V9.D[1]
-	VMOV R1, V10.D[1]
-	VMOV R1, V11.D[1]
-	VMOV R1, V12.D[1]
-	VMOV R1, V13.D[1]
-	VMOV R1, V14.D[1]
-	VMOV R1, V15.D[1]
-	ADDW $0, R0, R0
-	RET
-
-TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa44_sign_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa44_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa44_sign_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa44_sign_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(59392<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3416,22 +2682,18 @@ TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa44_sign_prepared_matrix_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa44_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa44_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa44_sign_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(38912<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3488,22 +2750,19 @@ TEXT vg_mldsa44_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa65_sign_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa65_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa65_sign_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa65_sign_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(17408<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3560,22 +2819,18 @@ TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa65_sign_prepared_matrix_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa65_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa65_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa65_sign_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(47104<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3632,22 +2887,19 @@ TEXT vg_mldsa65_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa87_sign_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa87_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa87_sign_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa87_sign_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(56320<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3704,22 +2956,18 @@ TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa87_sign_prepared_matrix_x2_sha3<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa87_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa87_sign_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa87_sign_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(57344<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3776,22 +3024,18 @@ TEXT vg_mldsa87_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa44_sign<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa44_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa44_sign<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa44_sign_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(59392<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3848,22 +3092,18 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa44_sign_prepared_matrix<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa44_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa44_sign_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(38912<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3920,22 +3160,19 @@ TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa65_sign<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa65_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa65_sign<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa65_sign_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(17408<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -3992,22 +3229,18 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa65_sign_prepared_matrix<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa65_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa65_sign_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(47104<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -4064,22 +3297,19 @@ TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa87_sign<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa87_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa87_sign<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa87_sign_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(56320<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -4136,22 +3366,18 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
 	RET
 
-TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
-	MOVD R30, 48(RSP)
-	MOVD $vg_keccak_absorb_scratch<>(SB), R16
-	MOVD R16, 16(RSP)
-	MOVD $vg_keccak_pad_scratch<>(SB), R16
-	MOVD R16, 24(RSP)
-	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
-	MOVD R16, 32(RSP)
-	MOVD $vg_mldsa87_sign_prepared_matrix<>(SB), R16
-	MOVD R16, 40(RSP)
-	BL vg_mldsa87_sign_message_core<>(SB)
-	MOVD 48(RSP), R30
+TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R4, 24(RSP)
+	BL vg_mldsa87_sign_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(57344<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
 	WORD $0xd2800003	// movz x3, #0, lsl #0
@@ -4208,8 +3434,826 @@ TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $64-0
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
-	MOVD R30, 48(RSP)
-	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa44_sign_message_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(60416<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(39936<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa65_sign_message_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(18432<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa65_sign_message_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(48128<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa87_sign_message_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(57344<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_prepared_matrix_x2_sha3<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa87_sign_message_prepared_matrix_body_x2_sha3<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(58368<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa44_sign_message_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(60416<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa44_sign_message_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(39936<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa65_sign_message_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(18432<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa65_sign_message_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(48128<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa87_sign_message_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(57344<<0), R1
+	MOVK $(1<<16), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $48-0
+	MOVD R30, 16(RSP)
+	MOVD R7, 24(RSP)
+	BL vg_mldsa87_sign_message_prepared_matrix_body<>(SB)
+	MOVD R0, 32(RSP)
+	MOVD 24(RSP), R0
+	MOVZ $(58368<<0), R1
+	BL vg_zeroize<>(SB)
+	MOVD 32(RSP), R0
+	MOVD 16(RSP), R30
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
 	RET
 
 TEXT vg_mldsa44_verify_x2_sha3<>(SB), NOSPLIT, $80-0
@@ -22191,6 +22235,63 @@ L226:
 	MOVD 856(R26), R26
 	RET
 
+TEXT vg_mldsa44_sign_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa44_sign_with_cache_x2_sha3<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
 TEXT vg_mldsa44_sign_with_cache_x2_sha3<>(SB), NOSPLIT, $48-0
 	MOVD R21, 32(RSP)
 	MOVD R22, 16(RSP)
@@ -25436,6 +25537,167 @@ L22:
 	MOVD R10, 40(R2)
 	RET
 
+TEXT vg_zeroize<>(SB), NOSPLIT, $0-0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	LSR $7, R1, R3
+	MOVZ $(127<<0), R4
+	AND R4, R1, R1
+	VDUP R2, V0.D2
+	CBZ R3, L20
+L21:
+	FMOVQ F0, 0(R0)
+	FMOVQ F0, 16(R0)
+	FMOVQ F0, 32(R0)
+	FMOVQ F0, 48(R0)
+	FMOVQ F0, 64(R0)
+	FMOVQ F0, 80(R0)
+	FMOVQ F0, 96(R0)
+	FMOVQ F0, 112(R0)
+	ADD $128, R0, R0
+	SUB $1, R3, R3
+	CBNZ R3, L21
+L20:
+	LSR $3, R1, R3
+	MOVZ $(7<<0), R4
+	AND R4, R1, R1
+	CBZ R3, L22
+L23:
+	MOVD R2, 0(R0)
+	ADD $8, R0, R0
+	SUB $1, R3, R3
+	CBNZ R3, L23
+L22:
+	ADD $0, R1, R3
+	CBZ R3, L24
+L25:
+	MOVB R2, 0(R0)
+	ADD $1, R0, R0
+	SUB $1, R3, R3
+	CBNZ R3, L25
+L24:
+	RET
+
+TEXT vg_mldsa44_sign_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	MOVZ $(20480<<0), R5
+	MOVD 2560(R0), R6
+	MUL R5, R6, R6
+	ADD $2624, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa44_sign_with_cache_x2_sha3<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa65_sign_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa65_sign_with_cache_x2_sha3<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
 TEXT vg_mldsa65_sign_with_cache_x2_sha3<>(SB), NOSPLIT, $48-0
 	MOVD R21, 32(RSP)
 	MOVD R22, 16(RSP)
@@ -26938,6 +27200,128 @@ L22:
 	ADD $256, R11, R11
 	SUB $1, R10, R10
 	CBNZ R10, L20
+	RET
+
+TEXT vg_mldsa65_sign_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	MOVZ $(36864<<0), R5
+	MOVD 4032(R0), R6
+	MUL R5, R6, R6
+	MOVZ $(4096<<0), R5
+	ADD R5, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa65_sign_with_cache_x2_sha3<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa87_sign_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa87_sign_with_cache_x2_sha3<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
 	RET
 
 TEXT vg_mldsa87_sign_with_cache_x2_sha3<>(SB), NOSPLIT, $48-0
@@ -28633,6 +29017,129 @@ L22:
 	MOVD R30, 40(RSP)
 	RET
 
+TEXT vg_mldsa87_sign_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $0-0
+	WORD $0x52800005	// movz w5, #0, lsl #0
+	MOVKW $(1<<16), R5
+	MOVD 4896(R0), R6
+	MUL R5, R6, R6
+	MOVZ $(4928<<0), R5
+	ADD R5, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa87_sign_with_cache_x2_sha3<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa44_sign_body<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa44_sign_with_cache<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
 TEXT vg_mldsa44_sign_with_cache<>(SB), NOSPLIT, $48-0
 	MOVD R21, 32(RSP)
 	MOVD R22, 16(RSP)
@@ -29529,6 +30036,127 @@ L21:
 	MOVD 2024(R25), R26
 	MOVD 2032(R25), R27
 	MOVD 2016(R25), R25
+	RET
+
+TEXT vg_mldsa44_sign_prepared_matrix_body<>(SB), NOSPLIT, $0-0
+	MOVZ $(20480<<0), R5
+	MOVD 2560(R0), R6
+	MUL R5, R6, R6
+	ADD $2624, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa44_sign_with_cache<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa65_sign_body<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa65_sign_with_cache<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
 	RET
 
 TEXT vg_mldsa65_sign_with_cache<>(SB), NOSPLIT, $48-0
@@ -30534,6 +31162,128 @@ L22:
 	MOVD R30, 24(RSP)
 	MOVD R30, 32(RSP)
 	MOVD R30, 40(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_prepared_matrix_body<>(SB), NOSPLIT, $0-0
+	MOVZ $(36864<<0), R5
+	MOVD 4032(R0), R6
+	MUL R5, R6, R6
+	MOVZ $(4096<<0), R5
+	ADD R5, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa65_sign_with_cache<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa87_sign_body<>(SB), NOSPLIT, $0-0
+	ADD $0, R0, R5
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	BL vg_mldsa87_sign_with_cache<>(SB)
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
 	RET
 
 TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT, $48-0
@@ -31891,6 +32641,93 @@ L22:
 	MOVD R30, 40(RSP)
 	RET
 
+TEXT vg_mldsa87_sign_prepared_matrix_body<>(SB), NOSPLIT, $0-0
+	WORD $0x52800005	// movz w5, #0, lsl #0
+	MOVKW $(1<<16), R5
+	MOVD 4896(R0), R6
+	MUL R5, R6, R6
+	MOVZ $(4928<<0), R5
+	ADD R5, R0, R5
+	CBNZ R6, L20
+	WORD $0xd2800000	// movz x0, #0, lsl #0
+	JMP L21
+L20:
+	BL vg_mldsa87_sign_with_cache<>(SB)
+L21:
+	WORD $0xd2800001	// movz x1, #0, lsl #0
+	WORD $0xd2800002	// movz x2, #0, lsl #0
+	WORD $0xd2800003	// movz x3, #0, lsl #0
+	WORD $0xd2800004	// movz x4, #0, lsl #0
+	WORD $0xd2800005	// movz x5, #0, lsl #0
+	WORD $0xd2800006	// movz x6, #0, lsl #0
+	WORD $0xd2800007	// movz x7, #0, lsl #0
+	WORD $0xd2800008	// movz x8, #0, lsl #0
+	WORD $0xd2800009	// movz x9, #0, lsl #0
+	WORD $0xd280000a	// movz x10, #0, lsl #0
+	WORD $0xd280000b	// movz x11, #0, lsl #0
+	WORD $0xd280000c	// movz x12, #0, lsl #0
+	WORD $0xd280000d	// movz x13, #0, lsl #0
+	WORD $0xd280000e	// movz x14, #0, lsl #0
+	WORD $0xd280000f	// movz x15, #0, lsl #0
+	WORD $0xd2800010	// movz x16, #0, lsl #0
+	WORD $0xd2800011	// movz x17, #0, lsl #0
+	WORD $0x6f00e400	// movi v0.2d, #0
+	WORD $0x6f00e401	// movi v1.2d, #0
+	WORD $0x6f00e402	// movi v2.2d, #0
+	WORD $0x6f00e403	// movi v3.2d, #0
+	WORD $0x6f00e404	// movi v4.2d, #0
+	WORD $0x6f00e405	// movi v5.2d, #0
+	WORD $0x6f00e406	// movi v6.2d, #0
+	WORD $0x6f00e407	// movi v7.2d, #0
+	WORD $0x6f00e410	// movi v16.2d, #0
+	WORD $0x6f00e411	// movi v17.2d, #0
+	WORD $0x6f00e412	// movi v18.2d, #0
+	WORD $0x6f00e413	// movi v19.2d, #0
+	WORD $0x6f00e414	// movi v20.2d, #0
+	WORD $0x6f00e415	// movi v21.2d, #0
+	WORD $0x6f00e416	// movi v22.2d, #0
+	WORD $0x6f00e417	// movi v23.2d, #0
+	WORD $0x6f00e418	// movi v24.2d, #0
+	WORD $0x6f00e419	// movi v25.2d, #0
+	WORD $0x6f00e41a	// movi v26.2d, #0
+	WORD $0x6f00e41b	// movi v27.2d, #0
+	WORD $0x6f00e41c	// movi v28.2d, #0
+	WORD $0x6f00e41d	// movi v29.2d, #0
+	WORD $0x6f00e41e	// movi v30.2d, #0
+	WORD $0x6f00e41f	// movi v31.2d, #0
+	TST R1, R1
+	VMOV R1, V8.D[1]
+	VMOV R1, V9.D[1]
+	VMOV R1, V10.D[1]
+	VMOV R1, V11.D[1]
+	VMOV R1, V12.D[1]
+	VMOV R1, V13.D[1]
+	VMOV R1, V14.D[1]
+	VMOV R1, V15.D[1]
+	ADDW $0, R0, R0
+	RET
+
+TEXT vg_mldsa44_sign_message_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa44_sign_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa44_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
 TEXT vg_mldsa44_sign_message_core<>(SB), NOSPLIT, $0-0
 	LSR $8, R4, R9
 	CBNZ R9, L20
@@ -31986,6 +32823,48 @@ TEXT vg_mldsa44_sign_message_core<>(SB), NOSPLIT, $0-0
 L20:
 	MOVZ $(2<<0), R0
 L21:
+	RET
+
+TEXT vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa44_sign_prepared_matrix_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa44_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa65_sign_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa65_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
 	RET
 
 TEXT vg_mldsa65_sign_message_core<>(SB), NOSPLIT, $0-0
@@ -32085,6 +32964,48 @@ L20:
 L21:
 	RET
 
+TEXT vg_mldsa65_sign_message_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa65_sign_prepared_matrix_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa65_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa87_sign_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa87_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
 TEXT vg_mldsa87_sign_message_core<>(SB), NOSPLIT, $0-0
 	LSR $8, R4, R9
 	CBNZ R9, L20
@@ -32180,6 +33101,153 @@ TEXT vg_mldsa87_sign_message_core<>(SB), NOSPLIT, $0-0
 L20:
 	MOVZ $(2<<0), R0
 L21:
+	RET
+
+TEXT vg_mldsa87_sign_message_prepared_matrix_body_x2_sha3<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa87_sign_prepared_matrix_body_x2_sha3<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa87_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa44_sign_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa44_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa44_sign_message_prepared_matrix_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa44_sign_prepared_matrix_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa44_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa65_sign_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa65_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa65_sign_message_prepared_matrix_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa65_sign_prepared_matrix_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa65_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa87_sign_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa87_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
+	RET
+
+TEXT vg_mldsa87_sign_message_prepared_matrix_body<>(SB), NOSPLIT, $64-0
+	MOVD R30, 48(RSP)
+	MOVD $vg_keccak_absorb_scratch<>(SB), R16
+	MOVD R16, 16(RSP)
+	MOVD $vg_keccak_pad_scratch<>(SB), R16
+	MOVD R16, 24(RSP)
+	MOVD $vg_keccak_squeeze_scratch<>(SB), R16
+	MOVD R16, 32(RSP)
+	MOVD $vg_mldsa87_sign_prepared_matrix_body<>(SB), R16
+	MOVD R16, 40(RSP)
+	BL vg_mldsa87_sign_message_core<>(SB)
+	MOVD 48(RSP), R30
+	WORD $0xd280001e	// movz x30, #0, lsl #0
+	MOVD R30, 16(RSP)
+	MOVD R30, 24(RSP)
+	MOVD R30, 32(RSP)
+	MOVD R30, 40(RSP)
+	MOVD R30, 48(RSP)
+	MOVD R30, 56(RSP)
 	RET
 
 TEXT vg_mldsa44_verify_core<>(SB), NOSPLIT, $0-0

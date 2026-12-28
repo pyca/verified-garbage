@@ -207,6 +207,13 @@ def matrixSignContract (p : Params) {M : ISA} (A : Abi M)
     (leak := some fun sk mu rnd _sig _scratch m =>
       matrixKeyLeak p.skLen m sk ++ signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
+/-- Two runs of `vg_mldsa*_sign_prepared_matrix` that agree on what is public
+and on the bytes of `scratch` on entry leave the same bytes in it: what
+signing leaves there is public. -/
+def matrixSignScratchOut (p : Params) : PublicOut (matrixSignSig p) where
+  given _ := fun _sk _mu _rnd _sig scratch m => Zeroize.left m scratch (8 * matrixScratchWords p)
+  out _ := fun _sk _mu _rnd _sig scratch _m m' _r => Zeroize.left m' scratch (8 * matrixScratchWords p)
+
 /-- Verifying an external 64-byte `μ` with a public matrix key and
 `matrixVerifyScratchWords` words of working space. -/
 def matrixVerifySig (p : Params) : Sig where
@@ -255,6 +262,15 @@ def matrixSignMessageContract (p : Params) {M : ISA} (A : Abi M)
     (leak := some fun sk msg msgLen ctx ctxLen rnd _sig _scratch m =>
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) (bytesAt m rnd 32))
+
+/-- Two runs of `vg_mldsa*_sign_message_prepared_matrix` that agree on what is
+public and on the bytes of `scratch` on entry leave the same bytes in it: what
+signing leaves there is public. -/
+def matrixSignMessageScratchOut (p : Params) : PublicOut (matrixSignMessageSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch m =>
+    Zeroize.left m scratch (8 * matrixMessageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * matrixMessageScratchWords p)
 
 /-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u64; matrixPublicKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
@@ -315,6 +331,15 @@ def matrixSignMessageDeterministicContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) deterministicRnd)
 
+/-- Two runs of `vg_mldsa*_sign_message_deterministic_prepared_matrix` that
+agree on what is public and on the bytes of `scratch` on entry leave the same
+bytes in it: what signing leaves there is public. -/
+def matrixSignMessageDeterministicScratchOut (p : Params) : PublicOut (matrixSignMessageDeterministicSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch m =>
+    Zeroize.left m scratch (8 * matrixMessageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * matrixMessageScratchWords p)
+
 /-! ## The functions -/
 
 /-- What the documentation says of a matrix key whose encoded key has `len` bytes. -/
@@ -366,6 +391,7 @@ def matrixSignMessageApi (p : Params) (module name : String) : Api where
   sig := matrixSignMessageSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignMessageContract p A stack
+  publicOut := some (matrixSignMessageScratchOut p)
   summary := s!"{name} signing with a private matrix key: `vg_{module}_sign_message` (with \
     its results and leakage, and the flag's) of the private key that `*sk` begins with.\n\n\
     Contract: `VG.Spec.MlDsa.matrixSignMessageContract`."
@@ -375,7 +401,7 @@ def matrixSignMessageApi (p : Params) (module name : String) : Api where
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_<module>_verify_message_prepared_matrix` for the parameter set `p` named `name`. -/
 def matrixVerifyMessageApi (p : Params) (module name : String) : Api where
@@ -401,6 +427,7 @@ def matrixSignApi (p : Params) (module name : String) : Api where
   sig := matrixSignSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignContract p A stack
+  publicOut := some (matrixSignScratchOut p)
   summary := s!"{name} signing of an external 64-byte message representative `*mu` \
     with a private matrix key: `vg_{module}_sign` (with its results and leakage, and the flag's) \
     of the private key that `*sk` begins with.\n\n\
@@ -411,7 +438,7 @@ def matrixSignApi (p : Params) (module name : String) : Api where
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_<module>_verify_prepared_matrix` for the parameter set `p` named `name`. -/
 def matrixVerifyApi (p : Params) (module name : String) : Api where
@@ -436,6 +463,7 @@ def matrixSignMessageDeterministicApi (p : Params) (module name : String) : Api 
   sig := matrixSignMessageDeterministicSig p
   writeArgs := true
   contracts := some fun A stack => matrixSignMessageDeterministicContract p A stack
+  publicOut := some (matrixSignMessageDeterministicScratchOut p)
   summary := s!"{name} deterministic signing with a private matrix key: \
     `vg_{module}_sign_message_deterministic` (with its results and leakage, and the flag's) of the \
     private key that `*sk` begins with.\n\n\
@@ -444,7 +472,7 @@ def matrixSignMessageDeterministicApi (p : Params) (module name : String) : Api 
     "`sk` must have been written by `" ++ s!"vg_{module}_prepare_signing_key_matrix" ++ "` from a \
       private key written by `" ++ s!"vg_{module}_keygen" ++ "`, and not changed since.",
     "`*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_mldsa44_prepare_verifying_key_matrix` on every target. -/
 def preparePublicKeyMatrix44Api : Api := preparePublicKeyMatrixApi mlDsa44 "mldsa44" "ML-DSA-44"

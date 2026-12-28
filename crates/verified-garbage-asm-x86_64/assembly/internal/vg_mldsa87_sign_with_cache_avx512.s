@@ -43,6 +43,8 @@ vg_mldsa87_sign_with_cache_avx512:
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_mldsa_windows_avx512}
 	mov QWORD PTR [rsp+136], rax
+	lea rax, {vg_zeroize_avx_core}
+	mov QWORD PTR [rsp+144], rax
 	mov r10d, 1
 	call {vg_mldsa87_sign_with_cache_body}
 	add rsp, 152

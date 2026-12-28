@@ -4013,45 +4013,41 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 82944 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 72 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign(sk: *const [u8; 4032], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 10368]) -> u32 {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
-str r1, [r12, #0]
-str r2, [r12, #4]
-str r3, [r12, #8]
-str lr, [r12, #12]
-movw r1, #38912
-movt r1, #0
-add r1, r12, r1
-movw r2, #16
-movt r2, #0
-add r2, r12, r2
-bl {vg_mldsa65_prepare_signing_key_matrix_core}
-ldr r12, [sp, #0]
-ldr r1, [r12, #0]
-ldr r2, [r12, #4]
-ldr r3, [r12, #8]
-ldr lr, [r12, #12]
-movw r0, #38912
-movt r0, #0
-add r0, r12, r0
-push {{r4, lr}}
-mov r4, lr
-ldr r12, [sp, #8]
-push {{r12, lr}}
-bl {vg_mldsa65_sign_core}
-ldr r12, [sp], #8
-mov lr, r4
-ldr r4, [sp], #8
-sub sp, sp, #48
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr r4, [sp, #0]
+bl {vg_mldsa65_sign_entry}
+add sp, sp, #8
+mov r5, r0
+mov r6, r1
+mov r0, r4
+movw r1, #17408
+movt r1, #1
+bl {vg_zeroize_core}
+mov r0, r5
+mov r1, r6
+ldr r5, [sp, #4]
+ldr r6, [sp, #8]
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #72
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
 mov r2, #0
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -4060,11 +4056,12 @@ str r2, [r12, #16]
 str r2, [r12, #20]
 str r2, [r12, #24]
 str r2, [r12, #28]
-str r2, [r12, #32]
-str r2, [r12, #36]
-str r2, [r12, #40]
-str r2, [r12, #44]
-add sp, sp, #48
+add r12, r12, #32
+subs r3, r3, #1
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+add sp, sp, #72
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4072,8 +4069,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa65_prepare_signing_key_matrix_core = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_core::vg_mldsa65_prepare_signing_key_matrix_core,
-        vg_mldsa65_sign_core = sym super::mldsa65::vg_mldsa65_sign_core::vg_mldsa65_sign_core,
+        vg_mldsa65_sign_entry = sym super::mldsa65::vg_mldsa65_sign_entry::vg_mldsa65_sign_entry,
+        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
 
@@ -4093,25 +4090,41 @@ bx lr
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 72 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_matrix(sk: *const [u64; 5120], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 5888]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
-mov r4, lr
-ldr r12, [sp, #8]
-push {{r12, lr}}
-bl {vg_mldsa65_sign_core}
-ldr r12, [sp], #8
-mov lr, r4
-ldr r4, [sp], #8
-sub sp, sp, #48
+        r"push {{r4, r5, r6, lr}}
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr r4, [sp, #0]
+bl {vg_mldsa65_sign_prepared_matrix_entry}
+add sp, sp, #8
+mov r5, r0
+mov r6, r1
+mov r0, r4
+movw r1, #47104
+movt r1, #0
+bl {vg_zeroize_core}
+mov r0, r5
+mov r1, r6
+ldr r5, [sp, #4]
+ldr r6, [sp, #8]
+ldr lr, [sp, #12]
+ldr r4, [sp], #16
+sub sp, sp, #72
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
 mov r2, #0
+mov r3, #2
+20:
 str r2, [r12, #0]
 str r2, [r12, #4]
 str r2, [r12, #8]
@@ -4120,11 +4133,12 @@ str r2, [r12, #16]
 str r2, [r12, #20]
 str r2, [r12, #24]
 str r2, [r12, #28]
-str r2, [r12, #32]
-str r2, [r12, #36]
-str r2, [r12, #40]
-str r2, [r12, #44]
-add sp, sp, #48
+add r12, r12, #32
+subs r3, r3, #1
+bne 20b
+str r2, [r12, #0]
+str r2, [r12, #4]
+add sp, sp, #72
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4132,7 +4146,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa65_sign_core = sym super::mldsa65::vg_mldsa65_sign_core::vg_mldsa65_sign_core,
+        vg_mldsa65_sign_prepared_matrix_entry = sym super::mldsa65::vg_mldsa65_sign_prepared_matrix_entry::vg_mldsa65_sign_prepared_matrix_entry,
+        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
 
@@ -4152,7 +4167,7 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -4171,9 +4186,19 @@ ldr lr, [sp, #40]
 str lr, [r12, #8]
 ldr lr, [sp, #44]
 str lr, [r12, #12]
-ldr r4, [sp, #0]
+ldr r4, [sp, #12]
 bl {vg_mldsa65_sign_message_core}
 add sp, sp, #16
+mov r5, r0
+mov r6, r1
+mov r0, r4
+movw r1, #18432
+movt r1, #1
+bl {vg_zeroize_core}
+mov r0, r5
+mov r1, r6
+ldr r5, [sp, #4]
+ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
@@ -4209,6 +4234,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
 
@@ -4229,7 +4255,7 @@ bx lr
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
@@ -4248,9 +4274,19 @@ ldr lr, [sp, #40]
 str lr, [r12, #8]
 ldr lr, [sp, #44]
 str lr, [r12, #12]
-ldr r4, [sp, #0]
+ldr r4, [sp, #12]
 bl {vg_mldsa65_sign_message_prepared_matrix_core}
 add sp, sp, #16
+mov r5, r0
+mov r6, r1
+mov r0, r4
+movw r1, #48128
+movt r1, #0
+bl {vg_zeroize_core}
+mov r0, r5
+mov r1, r6
+ldr r5, [sp, #4]
+ldr r6, [sp, #8]
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
 sub sp, sp, #88
@@ -4286,6 +4322,7 @@ cmp r2, r2
 bx lr
 .p2align 6",
         vg_mldsa65_sign_message_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_message_prepared_matrix_core::vg_mldsa65_sign_message_prepared_matrix_core,
+        vg_zeroize_core = sym super::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }
 
@@ -4303,9 +4340,9 @@ bx lr
 /// * `sig` must be valid for reads and writes of 3309 bytes.
 /// * `scratch` must be valid for reads and writes of 83968 bytes.
 /// * `sk` must have been written by `vg_mldsa65_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_deterministic(sk: *const [u8; 4032], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 10496]) -> u32 {
     core::arch::naked_asm!(
@@ -4326,16 +4363,16 @@ ldr lr, [sp, #36]
 str lr, [r12, #8]
 ldr lr, [sp, #40]
 str lr, [r12, #12]
-bl {vg_mldsa65_sign_message_core}
+bl {vg_mldsa65_sign_message_wiped}
 add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
-sub sp, sp, #88
+sub sp, sp, #120
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
 mov r2, #0
-mov r3, #2
+mov r3, #3
 20:
 str r2, [r12, #0]
 str r2, [r12, #4]
@@ -4354,7 +4391,7 @@ str r2, [r12, #8]
 str r2, [r12, #12]
 str r2, [r12, #16]
 str r2, [r12, #20]
-add sp, sp, #88
+add sp, sp, #120
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4362,7 +4399,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
+        vg_mldsa65_sign_message_wiped = sym super::mldsa65::vg_mldsa65_sign_message_wiped::vg_mldsa65_sign_message_wiped,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
@@ -4382,9 +4419,9 @@ bx lr
 /// * `scratch` must be valid for reads and writes of 48128 bytes.
 /// * `sk` must have been written by `vg_mldsa65_prepare_signing_key_matrix` from a private key written by `vg_mldsa65_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 120 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic_matrix(sk: *const [u64; 5120], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 6016]) -> u32 {
     core::arch::naked_asm!(
@@ -4405,16 +4442,16 @@ ldr lr, [sp, #36]
 str lr, [r12, #8]
 ldr lr, [sp, #40]
 str lr, [r12, #12]
-bl {vg_mldsa65_sign_message_prepared_matrix_core}
+bl {vg_mldsa65_sign_message_prepared_matrix_wiped}
 add sp, sp, #16
 ldr lr, [sp, #12]
 ldr r4, [sp], #16
-sub sp, sp, #88
+sub sp, sp, #120
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
 mov r2, #0
-mov r3, #2
+mov r3, #3
 20:
 str r2, [r12, #0]
 str r2, [r12, #4]
@@ -4433,7 +4470,7 @@ str r2, [r12, #8]
 str r2, [r12, #12]
 str r2, [r12, #16]
 str r2, [r12, #20]
-add sp, sp, #88
+add sp, sp, #120
 mov r1, #0
 mov r2, #0
 mov r3, #0
@@ -4441,7 +4478,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa65_sign_message_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_message_prepared_matrix_core::vg_mldsa65_sign_message_prepared_matrix_core,
+        vg_mldsa65_sign_message_prepared_matrix_wiped = sym super::mldsa65::vg_mldsa65_sign_message_prepared_matrix_wiped::vg_mldsa65_sign_message_prepared_matrix_wiped,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
 }
@@ -5017,6 +5054,14 @@ pub(crate) mod vg_mldsa65_sign_message_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_sign_message_prepared_matrix_core.rs"]
 pub(crate) mod vg_mldsa65_sign_message_prepared_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa65_sign_message_prepared_matrix_wiped.rs"]
+pub(crate) mod vg_mldsa65_sign_message_prepared_matrix_wiped;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa65_sign_message_wiped.rs"]
+pub(crate) mod vg_mldsa65_sign_message_wiped;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_sign_prepared_matrix_entry.rs"]

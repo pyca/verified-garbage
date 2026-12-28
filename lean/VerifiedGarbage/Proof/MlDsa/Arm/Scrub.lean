@@ -8,10 +8,12 @@ public import VerifiedGarbage.Proof.MlDsa.Arm.PreparedKey.Verified
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.Verified
 public import VerifiedGarbage.Proof.MlDsa.Arm.Verify.Verified
 public import VerifiedGarbage.Proof.MlDsa.Arm.Message.Verified
+public import VerifiedGarbage.Proof.MlDsa.Sign.Wiped
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.Arm.CallFwd
+import VerifiedGarbage.Proof.Framework.Arm.CallWipeStack
+import VerifiedGarbage.Proof.Zeroize.Arm
 import VerifiedGarbage.Proof.MlDsa.MessageLocal
 import VerifiedGarbage.Proof.Framework.PublicOut
 import VerifiedGarbage.Proof.Framework.Sig
@@ -47,10 +49,12 @@ reserves one:
 * `pk_tr`: 8 bytes, which its sponge uses.
 * Key generation: 40, and the preparations of keys: 48, which their proofs
   are stated with.
-* `sign` and `sign_prepared`: 48, and `verify` and `verify_prepared`: 56.
-  Their proofs are with the 44 and 52 bytes the message functions call them
-  with, and hold with more (`Arm.Scrub.Verified.stack_le`).
-* The message functions: 56, for the 52 their proofs are with.
+* `sign` and `sign_prepared`: 72, a call of their code, whose proofs are with
+  the 44 bytes the message functions call them with, and hold with more
+  (`Arm.Scrub.Verified.stack_le`), then of `vg_zeroize` on `scratch`
+  (`wipedV`); `verify` and `verify_prepared`: 56, for 52.
+* `sign_message` and `sign_message_prepared`: 88, a call of their code (56),
+  then of `vg_zeroize` on `scratch`; the other message functions: 56.
 
 The message functions call the functions on `μ` (`vg_mldsa*_sign`, …) as
 they are verified, without the wipe, under names of their own
@@ -105,58 +109,6 @@ theorem pkTrOut : PostOut (pkTrContract p Arm.abi stack) ((pkTrSig p).retBits 32
         forall_eq, Elem.size, Nat.mul_one] at hb
       show Spec.Sha3.bytesAt m₂ tr 64 = _
       rw [bytesAt_of (Nat.le_refl _) hb.2.1]
-      exact h
-
-theorem signOut : PostOut (signContract p Arm.abi stack) ((signSig p).retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, mu, rnd, sig, sc], _ =>
-      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
-      exact h
-
-theorem preparedSignOut :
-    PostOut (Spec.MlDsa.matrixSignContract p Arm.abi stack) ((Spec.MlDsa.matrixSignSig p).retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, mu, rnd, sig, sc], _ =>
-      simp only [Spec.MlDsa.matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      show Outcome _ r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
-      exact h
-
-theorem signMessageOut : PostOut (signMessageContract p Arm.abi stack) ((signMessageSig p).retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-      simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
-      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int Arm.abi.ptrBits).ofRaw cl).toNat)
-          (Spec.Sha3.bytesAt m msg ((ArgWord.int Arm.abi.ptrBits).ofRaw ml).toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-            (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [e]
-      exact h
-
-theorem preparedSignMessageOut :
-    PostOut (matrixSignMessageContract p Arm.abi stack) ((matrixSignMessageSig p).retBits 32) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-      simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-        forall_eq, Elem.size, Nat.mul_one] at hb
-      have e := bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
-      show match formatMessage (Spec.Sha3.bytesAt m ctx ((ArgWord.int Arm.abi.ptrBits).ofRaw cl).toNat)
-          (Spec.Sha3.bytesAt m msg ((ArgWord.int Arm.abi.ptrBits).ofRaw ml).toNat) with
-        | none => r = 2 ∧ Spec.Sha3.bytesAt m₂ sig p.sigLen = Spec.Sha3.bytesAt m sig p.sigLen
-        | some M' => Outcome (fun b => signInternal p b (Spec.Sha3.bytesAt m sk p.skLen) M'
-            (Spec.Sha3.bytesAt m rnd 32)) r (Spec.Sha3.bytesAt m₂ sig p.sigLen)
-      rw [e]
       exact h
 
 theorem verifyOut : PostOut (verifyContract p Arm.abi stack) ((verifySig p).retBits 32) :=
@@ -221,6 +173,7 @@ theorem frameOk_8 : FrameOk 8 := by decide
 theorem frameOk_40 : FrameOk 40 := by decide
 theorem frameOk_48 : FrameOk 48 := by decide
 theorem frameOk_56 : FrameOk 56 := by decide
+theorem frameOk_72 : FrameOk 72 := by decide
 
 section
 variable (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
@@ -262,11 +215,6 @@ theorem signMessage_code {n : String} {c : Prog isa} {kf : Impl.MlDsa.KeyForm} (
   simp only [CodeOk, signMessage, Impl.MlDsa.Arm.Message.top, armStack, noIcall, hm.2, hc.2, Bool.and_self,
     List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero, and_true]
   omega_using [hm.1, hc.1]
-
-/-- `callFwd`'s frames are its own and its callee's. -/
-theorem fwd_code {n : String} {c : Prog isa} (hc : CodeOk c 56) : CodeOk (Impl.CallFwd.Arm.callFwd 4 n c) 88 :=
-  ⟨by rw [armStack_callFwd]; exact Nat.add_le_add_right (Nat.add_le_add_right hc.1 _) _,
-    by simp only [Impl.CallFwd.Arm.callFwd, noIcall, hc.2, Bool.and_self]⟩
 
 /-- `verify_message_cached`'s frames are those of its sponge and its callee's,
 and it makes no indirect call if its callee makes none. -/
@@ -353,77 +301,6 @@ theorem preparedSignMessage_sat88 : ∃ s, (matrixSignMessageContract p Arm.abi 
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
-open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
-/-- The code of signing a message, verified with 56 bytes of stack, called
-with its arguments (`callFwd`), as the hedged function calls it: verified
-with 88. -/
-theorem msgFwd_verified {c : Prog isa} (hv : Verified Arm.target c (signMessageContract p Arm.abi 56))
-    (hd : armStack c ≤ 56) (name : String) :
-    Verified Arm.target (Impl.CallFwd.Arm.callFwd 4 name c) (signMessageContract p Arm.abi 88) :=
-  Verified.callFwd (sig := signMessageSig p) (k := 4) hv rfl rfl rfl (by decide) hd
-    (fun vs _ _ hl _ _ => by
-      match vs, hl with
-      | [_, _, _, _, _, _, _, _], _ => trivial)
-    (fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact post_entry p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
-          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
-          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
-    (fun vs m m₁ m₂ r hl hb h => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
-    (signMessage_sat88 h3)
-    (fun vs m₁ m₂ hl hb => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact leak_local p (bytesAt_of (Nat.le_refl _) hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
-          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1))
-
-open VG.Proof.MlDsa.MessageLocal (post_entry post_out leak_local) in
-/-- `msgFwd_verified`, with a matrix key. -/
-theorem msgFwdPrepared_verified {c : Prog isa}
-    (hv : Verified Arm.target c (matrixSignMessageContract p Arm.abi 56)) (hd : armStack c ≤ 56) (name : String) :
-    Verified Arm.target (Impl.CallFwd.Arm.callFwd 4 name c) (matrixSignMessageContract p Arm.abi 88) := by
-  have hkl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
-  exact Verified.callFwd (sig := matrixSignMessageSig p) (k := 4) hv rfl rfl rfl (by decide) hd
-    (fun vs m₁ m₂ hl hb h => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact SecretHolds.congr (p := p) (k := .matrix) (m := m₁) (m' := m₂) (key := sk) (bytesAt_of (Nat.le_refl _) hb.1) h)
-    (fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact post_entry p (bytesAt_of hkl hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
-          (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
-          (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
-    (fun vs m m₁ m₂ r hl hb h => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h)
-    (preparedSignMessage_sat88 h3)
-    (fun vs m₁ m₂ hl hb => by
-      match vs, hl with
-      | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
-        simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-          forall_eq, Elem.size, Nat.mul_one] at hb
-        exact matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_of (Nat.le_refl _) hb.1)
-          (leak_local p (bytesAt_of hkl hb.1) (bytesAt_of (ofRaw_le ml) hb.2.1)
-            (bytesAt_of (ofRaw_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)))
-
 theorem verifyMessageCached_verified (n : String) :
     Verified Arm.target (verifyMessageCached n (Impl.MlDsa.Arm.Verify.verify Impl.MlDsa.Arm.Verify.prims p) p)
       (verifyMessageCachedContract p Arm.abi 56) :=
@@ -435,6 +312,127 @@ theorem preparedVerifyMessage_verified (n : String) :
       (matrixVerifyMessageContract p Arm.abi 56) :=
   Verified.stack_le (by decide) (Message.preparedVerifyMessage_verified (Message.verifyPreparedFn h3) (mem_params h3))
     (Message.preparedVerifyMessage_sat (mem_params h3))
+
+end
+
+/-! ## Signing, wiping `scratch`
+
+Each signing function calls its code, then zeroes the whole of `scratch` (`Fn.wipedStack`, `wipedV`): it meets the
+contract with `scratch` left zero (`Proof.MlDsa.Sign.signContractK` and the like). -/
+
+theorem zeroize_noIcall : noIcall Impl.Zeroize.Arm.zeroize = true := by decide
+
+/-- `vg_zeroize` has no frames. -/
+theorem zeroize_stack : armStack Impl.Zeroize.Arm.zeroize ≤ 0 := by decide
+
+/-- `wipedStack`'s frames are its own and its callee's. -/
+theorem wiped_code {k off n S : Nat} {name : String} {body : Prog isa} (hc : CodeOk body S) :
+    CodeOk (Impl.MlDsa.Arm.Fn.wipedStack k off n name body) (S + Impl.CallWipe.ArmStack.allocSize k + 16) :=
+  ⟨by
+    rw [Impl.MlDsa.Arm.Fn.wipedStack, armStack_callWipeStack]
+    have := zeroize_stack
+    omega_using [hc.1, this],
+   by simp only [Impl.MlDsa.Arm.Fn.wipedStack, Impl.CallWipe.ArmStack.callWipeStack, noIcall, hc.2,
+     zeroize_noIcall, Bool.and_self]⟩
+
+open VG.Proof.MlDsa.Sign.Wiped (Reads Wipes) in
+/-- Signing's code `body`, verified with `S` bytes of stack, called by `Fn.wipedStack`, which then zeroes the `n`
+bytes of `scratch`, the stack argument at byte offset `off` (`hf`, with what the signature's arguments are): verified with `S + 16 + allocSize k`, and with `post'`,
+`post` with those bytes zero. -/
+private theorem wipedV {sg : Sig} {pre : Curry (sg.words 32) (Mem → Prop)} {post post' : sg.Post 32} {wa : Bool}
+    {leak : Option (Curry (sg.words 32) (Mem → List Nat))} {i kk n : Nat} {name : String} {body : Prog isa}
+    (k off S : Nat) (h : Verified Arm.target body (sg.contract Arm.abi pre post wa S leak))
+    (hr : Reads 32 sg pre post leak) (hw : Wipes 32 sg post post' i kk n) (hd : armStack body ≤ S)
+    (hsat : ∃ s, (sg.contract Arm.abi pre post' wa (S + 16 + Impl.CallWipe.ArmStack.allocSize k) leak).pre s)
+    (hf : nsaa sg = 4 * k ∧ (locs sg).all (Loc.ok (4 * k)) = true ∧ Sig.noLists sg.params = true ∧
+      (locs sg).getD i (.reg .r0) = .stack off 32 ∧ n < 2 ^ 32) (hk : CwsFits k := by decide) :
+    Verified Arm.target (Impl.MlDsa.Arm.Fn.wipedStack k off n name body)
+      (sg.contract Arm.abi pre post' wa (S + 16 + Impl.CallWipe.ArmStack.allocSize k) leak) := by
+  obtain ⟨ps₁, ps₂, nm, hps, hi⟩ := hw.params
+  exact Verified.callWipeStack' h Proof.Zeroize.Arm.verified hf.1 hf.2.1 hf.2.2.1 hk hps hi hf.2.2.2.1 hw.le
+    hf.2.2.2.2 hd
+    zeroize_stack (Nat.zero_le _) hr.onPre hr.onPost hw.out hw.wiped hsat hr.onLeak
+
+section
+variable (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
+include h3
+
+/-- `signContract`'s precondition with the 72 bytes of stack of signing and wiping `scratch`. -/
+theorem sign_sat72 : ∃ s, (signContract p Arm.abi 72).pre s := by
+  rcases h3 with rfl | rfl | rfl
+  · sig_implies_sat [signContract, signSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] [Sign.signSat]
+      using Sign.signSat mlDsa44
+  · sig_implies_sat [signContract, signSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] [Sign.signSat]
+      using Sign.signSat mlDsa65
+  · sig_implies_sat [signContract, signSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] [Sign.signSat]
+      using Sign.signSat mlDsa87
+
+/-- `matrixSignContract`'s precondition with 72 bytes of stack. -/
+theorem signPrepared_sat72 : ∃ s, (matrixSignContract p Arm.abi 72).pre s := by
+  let m : Mem := Message.secretM p
+  have hk := Message.zero_secret (mem_params h3)
+  have hb : Spec.Sha3.bytesAt (Message.externalSignSat p m).mem 0x200000 (matrixKeyBytes p p.skLen) =
+      Spec.Sha3.bytesAt m 0x200000 (matrixKeyBytes p p.skLen) :=
+    Message.key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)
+  have hk' := SecretHolds.congr hb hk
+  have ha : stackArg (Message.externalSignSat p m) 0 = 0x10000 := by
+    have e := Message.stackArg_eq_of (s := Message.externalSignSat p m) (s' := Sign.signSat p) rfl rfl
+      (by decide : 0 < 4) (fun a h₁ h₂ => by simp only [Message.externalSignSat, h₁, h₂, and_self, ite_true])
+    exact e.trans (show stackArg (Sign.signSat mlDsa44) 0 = 0x10000 by decide)
+  refine ⟨Message.externalSignSat p m, ?_⟩
+  rcases h3 with rfl | rfl | rfl <;>
+    sig_pre [matrixSignContract, matrixSignSig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>
+    simp only [ha] <;> sig_and_intros <;> (try dsimp only [Message.externalSignSat, Sign.signSat, stackArgAddr])
+  all_goals first | exact hk' | rfl | decide | exact Region.disjoint_of_sep (by decide)
+
+open VG.Proof.MlDsa.Sign.Wiped
+
+/-- `sign_message`'s code, then the wipe of `scratch`. -/
+theorem messageWiped_verified (module : String) :
+    Verified Arm.target (Impl.MlDsa.Arm.Fn.messageWiped p module)
+      (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) Arm.abi 88) :=
+  wipedV 4 12 56 (signMessage_verified h3 _) (signMessage_reads _ _) (signMessage_wipes _ _)
+    (signMessage_code p (signEntry_code h3)).1 (by exact signMessage_sat88 h3)
+    (by rcases h3 with rfl | rfl | rfl <;> decide)
+
+/-- `messageWiped_verified`, with a matrix key. -/
+theorem preparedMessageWiped_verified (module : String) :
+    Verified Arm.target (Impl.MlDsa.Arm.Fn.preparedMessageWiped p module)
+      (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) Arm.abi 88) :=
+  wipedV 4 12 56 (preparedSignMessage_verified h3 _) (matrixSignMessage_reads _ _) (matrixSignMessage_wipes _ _)
+    (signMessage_code p (signPreparedEntry_code h3)).1 (by exact preparedSignMessage_sat88 h3)
+    (by rcases h3 with rfl | rfl | rfl <;> decide)
+
+theorem messageWiped_code (module : String) : CodeOk (Impl.MlDsa.Arm.Fn.messageWiped p module) 88 :=
+  wiped_code (signMessage_code p (signEntry_code h3))
+
+theorem preparedMessageWiped_code (module : String) : CodeOk (Impl.MlDsa.Arm.Fn.preparedMessageWiped p module) 88 :=
+  wiped_code (signMessage_code p (signPreparedEntry_code h3))
+
+end
+
+section
+open VG.Proof.MlDsa.Sign.Wiped
+variable (p : Params) (stack : Nat)
+
+theorem signOutK :
+    PostOut (Proof.MlDsa.Sign.signContractK p (signZeros p) Arm.abi stack) ((signSig p).retBits 32) :=
+  postOut_of_local ScrubAbi.plain (sign_readsK p 32).onExit
+
+theorem preparedSignOutK :
+    PostOut (Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) Arm.abi stack)
+      ((matrixSignSig p).retBits 32) :=
+  postOut_of_local ScrubAbi.plain (matrixSign_readsK p 32).onExit
+
+theorem signMessageOutK :
+    PostOut (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) Arm.abi stack)
+      ((signMessageSig p).retBits 32) :=
+  postOut_of_local ScrubAbi.plain (signMessage_readsK p 32).onExit
+
+theorem preparedSignMessageOutK :
+    PostOut (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) Arm.abi stack)
+      ((matrixSignMessageSig p).retBits 32) :=
+  postOut_of_local ScrubAbi.plain (matrixSignMessage_readsK p 32).onExit
 
 end
 
@@ -494,20 +492,6 @@ theorem prepareSecret_public :
     (prepareSecretKeyMatrixOut p).Of Arm.abi (Impl.MlDsa.Arm.Fn.prepare p .signing) (prepareSecretKeyMatrixContract p Arm.abi 48) :=
   Prepare.secret_public (prepareSecretV module name h3).verified
 
-/-- `vg_<module>_sign`. -/
-theorem sign : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.sign p) (signContract p Arm.abi 48) 32 :=
-  verifiedScrubbedAll (api := signApi p module name)
-    { code := Impl.MlDsa.Arm.Sign.sign Sign.prims p
-      verified := sign_verified h3 }
-    (signOut p _) (scrubSideF_of ((signEntry_code h3).mono (by decide)) frameOk_48 _)
-
-/-- `vg_<module>_sign_prepared_matrix`. -/
-theorem signPrepared : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signPrepared p) (Spec.MlDsa.matrixSignContract p Arm.abi 48) 32 :=
-  verifiedScrubbedAll (api := matrixSignApi p module name)
-    { code := Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p
-      verified := signPrepared_verified h3 }
-    (preparedSignOut p _) (scrubSideF_of ((signPreparedEntry_code h3).mono (by decide)) frameOk_48 _)
-
 /-- `vg_<module>_verify`. -/
 theorem verify : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verify p) (verifyContract p Arm.abi 56) 32 :=
   verifiedScrubbedAll (api := verifyApi p module name)
@@ -522,22 +506,6 @@ theorem verifyPrepared : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verifyPr
       verified := verifyPrepared_verified h3 }
     (preparedVerifyOut p _) (scrubSideF_of ((verifyEntry_code h3 .matrix).mono (by decide)) frameOk_56 _)
 
-/-- `vg_<module>_sign_message`. -/
-theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage p module) (signMessageContract p Arm.abi 88) 32 :=
-  verifiedScrubbedAll (api := signMessageApi p module name)
-    { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.messageCoreName module)
-        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module) (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p)
-      verified := msgFwd_verified h3 (signMessage_verified h3 _) (signMessage_code p (signEntry_code h3)).1 _ }
-    (signMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3))) (by decide) _)
-
-/-- `vg_<module>_sign_message_prepared_matrix`. -/
-theorem preparedSignMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (matrixSignMessageContract p Arm.abi 88) 32 :=
-  verifiedScrubbedAll (api := matrixSignMessageApi p module name)
-    { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.preparedMessageCoreName module)
-        (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p .matrix)
-      verified := msgFwdPrepared_verified h3 (preparedSignMessage_verified h3 _) (signMessage_code p (signPreparedEntry_code h3)).1 _ }
-    (preparedSignMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signPreparedEntry_code h3))) (by decide) _)
-
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verifyMessageCached p module) (verifyMessageCachedContract p Arm.abi 56) 32 :=
   verifiedScrubbedAll (api := verifyMessageCachedApi p module name)
@@ -551,5 +519,93 @@ theorem preparedVerifyMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.p
     { code := Impl.MlDsa.Arm.Message.verifyMessageCached (Impl.MlDsa.Arm.Fn.verifyPreparedEntryName module) (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) p .matrix
       verified := preparedVerifyMessage_verified h3 _ }
     (preparedVerifyMessageOut p _) (scrubSideF_of (verifyMessageCached_code p (verifyEntry_code h3 .matrix)) frameOk_56 _)
+
+open VG.Proof.MlDsa.Sign.Wiped in
+/-- `vg_<module>_sign`, which leaves `scratch` zero. -/
+theorem signV :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.sign p module)
+      (Proof.MlDsa.Sign.signContractK p (signZeros p) Arm.abi 72) 32 :=
+  verifiedScrubbedAll (api := Proof.MlDsa.Sign.signApiK (signApi p module name) p (signZeros p))
+    { code := Impl.MlDsa.Arm.Fn.wipedStack 1 0 (8 * scratchWords p) (Impl.MlDsa.Arm.Fn.signEntryName module)
+        (Impl.MlDsa.Arm.Sign.sign Sign.prims p)
+      verified := wipedV 1 0 48 (sign_verified h3) (sign_reads _ _) (sign_wipes _ _)
+        ((signEntry_code h3).mono (by decide)).1 (by exact sign_sat72 h3)
+        (by rcases h3 with rfl | rfl | rfl <;> decide) }
+    (by exact signOutK p _) (scrubSideF_of (wiped_code ((signEntry_code h3).mono (by decide))) frameOk_72 _)
+
+/-- `vg_<module>_sign`. -/
+theorem sign : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.sign p module) (signContract p Arm.abi 72) 32 :=
+  VerifiedScrubbed.post_mono (signV module name h3) id fun _ _ _ _ _ _ _ _ h => h.1
+
+/-- What `vg_<module>_sign` leaves in `scratch` is public. -/
+theorem sign_public :
+    (signScratchOut p).Of Arm.abi (Impl.MlDsa.Arm.Fn.sign p module) (signContract p Arm.abi 72) :=
+  Proof.MlDsa.Sign.sign_public (signV module name h3).verified
+
+open VG.Proof.MlDsa.Sign.Wiped in
+/-- `vg_<module>_sign_prepared_matrix`, which leaves `scratch` zero but for the matrix. -/
+theorem signPreparedV :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signPrepared p module)
+      (Proof.MlDsa.Sign.matrixSignContractK p (matrixSignZeros p) Arm.abi 72) 32 :=
+  verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignApiK (matrixSignApi p module name) p (matrixSignZeros p))
+    { code := Impl.MlDsa.Arm.Fn.wipedStack 1 0 (8 * matrixScratchWords p) (Impl.MlDsa.Arm.Fn.signPreparedEntryName module)
+        (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p)
+      verified := wipedV 1 0 48 (signPrepared_verified h3) (matrixSign_reads _ _) (matrixSign_wipes _ _)
+        ((signPreparedEntry_code h3).mono (by decide)).1 (by exact signPrepared_sat72 h3)
+        (by rcases h3 with rfl | rfl | rfl <;> decide) }
+    (by exact preparedSignOutK p _)
+    (scrubSideF_of (wiped_code ((signPreparedEntry_code h3).mono (by decide))) frameOk_72 _)
+
+/-- `vg_<module>_sign_prepared_matrix`. -/
+theorem signPrepared :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signPrepared p module) (Spec.MlDsa.matrixSignContract p Arm.abi 72) 32 :=
+  VerifiedScrubbed.post_mono (signPreparedV module name h3) id fun _ _ _ _ _ _ _ _ h => h.1
+
+/-- What `vg_<module>_sign_prepared_matrix` leaves in `scratch` is public. -/
+theorem signPrepared_public :
+    (matrixSignScratchOut p).Of Arm.abi (Impl.MlDsa.Arm.Fn.signPrepared p module)
+      (Spec.MlDsa.matrixSignContract p Arm.abi 72) :=
+  Proof.MlDsa.Sign.matrixSign_public (signPreparedV module name h3).verified
+
+open VG.Proof.MlDsa.Sign.Wiped in
+/-- `vg_<module>_sign_message`, which leaves `scratch` zero. -/
+theorem signMessageV :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage p module)
+      (Proof.MlDsa.Sign.signMessageContractK p (messageZeros p) Arm.abi 88) 32 :=
+  verifiedScrubbedAll (api := Proof.MlDsa.Sign.signMessageApiK (signMessageApi p module name) p (messageZeros p))
+    { code := Impl.MlDsa.Arm.Fn.messageWiped p module
+      verified := messageWiped_verified h3 module }
+    (by exact signMessageOutK p _) (scrubSideF_of (messageWiped_code h3 module) (by decide) _)
+
+/-- `vg_<module>_sign_message`. -/
+theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage p module) (signMessageContract p Arm.abi 88) 32 :=
+  VerifiedScrubbed.post_mono (signMessageV module name h3) id fun _ _ _ _ _ _ _ _ _ _ _ h => h.1
+
+/-- What `vg_<module>_sign_message` leaves in `scratch` is public. -/
+theorem signMessage_public :
+    (signMessageScratchOut p).Of Arm.abi (Impl.MlDsa.Arm.Fn.signMessage p module) (signMessageContract p Arm.abi 88) :=
+  Proof.MlDsa.Sign.signMessage_public (signMessageV module name h3).verified
+
+open VG.Proof.MlDsa.Sign.Wiped in
+/-- `vg_<module>_sign_message_prepared_matrix`, which leaves `scratch` zero but for the matrix. -/
+theorem preparedSignMessageV :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module)
+      (Proof.MlDsa.Sign.matrixSignMessageContractK p (matrixMessageZeros p) Arm.abi 88) 32 :=
+  verifiedScrubbedAll (api := Proof.MlDsa.Sign.matrixSignMessageApiK (matrixSignMessageApi p module name) p
+      (matrixMessageZeros p))
+    { code := Impl.MlDsa.Arm.Fn.preparedMessageWiped p module
+      verified := preparedMessageWiped_verified h3 module }
+    (by exact preparedSignMessageOutK p _) (scrubSideF_of (preparedMessageWiped_code h3 module) (by decide) _)
+
+/-- `vg_<module>_sign_message_prepared_matrix`. -/
+theorem preparedSignMessage :
+    VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (matrixSignMessageContract p Arm.abi 88) 32 :=
+  VerifiedScrubbed.post_mono (preparedSignMessageV module name h3) id fun _ _ _ _ _ _ _ _ _ _ _ h => h.1
+
+/-- What `vg_<module>_sign_message_prepared_matrix` leaves in `scratch` is public. -/
+theorem preparedSignMessage_public :
+    (matrixSignMessageScratchOut p).Of Arm.abi (Impl.MlDsa.Arm.Fn.preparedSignMessage p module)
+      (matrixSignMessageContract p Arm.abi 88) :=
+  Proof.MlDsa.Sign.matrixSignMessage_public (preparedSignMessageV module name h3).verified
 
 end VG.Proof.MlDsa.Arm.Fn

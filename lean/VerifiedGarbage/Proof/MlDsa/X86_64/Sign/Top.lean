@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Glue
 public import VerifiedGarbage.Proof.MlDsa.Sign.Leak
+public import VerifiedGarbage.Proof.MlDsa.Sign.Kept
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Framework.Contract
@@ -293,6 +294,27 @@ def KeyRows (p : Params) (s : State) : Prop :=
   let sk := bytesAt s.mem (s.gpr .rdi) p.skLen
   MatrixRows p (skDecode p sk).1 (secretT0Polys p sk) s.mem (s.gpr .rdi + BitVec.ofNat 64 (matrixKeyRows p.skLen))
 
+/-- What signing leaves in `scratch`, of `ρ` and the flag `f`: zeros, then,
+without the flag, `Â` if the sampler (which squeezes 1008 bytes of each
+entry's stream) found it, and `ℓ` polynomials of zeros. -/
+def keptSc (p : Params) (ρ : List Byte) (f : BitVec 64) : List Byte :=
+  Spec.Zeroize.zeros (oA p) ++ if f = 0 then aBytes 1008 p ρ ++ Spec.Zeroize.zeros (1024 * p.ℓ) else []
+
+theorem zb_eq (m : Mem) (a : Addr) (n : Nat) : Spec.Zeroize.bytesAt m a n = bytesAt m a n := rfl
+
+theorem oA_eq (p : Params) : oA p = wsLen p := by
+  simp only [oA, oP, wsLen]; omega_using []
+
+theorem length_keptSc (p : Params) (ρ : List Byte) (f : BitVec 64) :
+    (keptSc p ρ f).length = if f = 0 then scrLen p else wsLen p := by
+  unfold keptSc
+  split
+  · simp only [List.length_append, length_aBytes, Spec.Zeroize.zeros, List.length_replicate, oA_eq, wsLen, scrLen,
+      scratchWords]
+    omega_using []
+  · simp only [List.length_append, List.length_nil, Spec.Zeroize.zeros, List.length_replicate, oA_eq]
+    omega_using []
+
 /-- `vg_mldsa*_sign_with_cache(sk = rdi, mu = rsi, rnd = rdx, sig = rcx, scratch = r8,
 matrix = r9) -> eax`, with `D` bytes of stack, and the leakage `signLeak`: signing
 with the encoded key at `sk`, which, if `matrix ≠ 0`, is a matrix key that has its
@@ -318,7 +340,8 @@ def signK (p : Params) (D : Nat) : Contract isa where
     (s.gpr .r9 ≠ 0 → KeyRows p s)
   post s s' :=
     Outcome (fun b => signMu p b (bytesAt s.mem (s.gpr .rdi) p.skLen) (bytesAt s.mem (s.gpr .rsi) 64)
-      (bytesAt s.mem (s.gpr .rdx) 32)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rcx) p.sigLen)
+      (bytesAt s.mem (s.gpr .rdx) 32)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rcx) p.sigLen) ∧
+    bytesAt s'.mem (s.gpr .r8) (scL p s) = keptSc p ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32) (s.gpr .r9)
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
     signLeak p (bytesAt s₁.mem (s₁.gpr .rdi) p.skLen) (bytesAt s₁.mem (s₁.gpr .rsi) 64)

@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.MlDsa.RowsContract
@@ -40,6 +41,13 @@ open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
+/-- What an entry for a key of the form `k` with the flag `f` and `ρ` leaves
+in `scratch`, which held `g`: what the signing function leaves (`keptSc`),
+then `g` beyond what the function uses; all of `g` for a matrix key without
+its rows, which can't sign. -/
+def keptE (p : Params) (k : KeyForm) (f : BitVec 64) (ρ g : List Byte) : List Byte :=
+  if k = .matrix ∧ f = 0 then g else keptSc p ρ f ++ g.drop (keptSc p ρ f).length
+
 /-- An entry `(sk = rdi, mu = rsi, rnd = rdx, sig = rcx, scratch = r8) -> eax` for a key of the form
 `k`, with `D` bytes of stack, and the leakage `signLeak` and the flag. -/
 def signKE (p : Params) (k : KeyForm) (D : Nat) : Contract isa where
@@ -62,7 +70,9 @@ def signKE (p : Params) (k : KeyForm) (D : Nat) : Contract isa where
     D ≤ (s.gpr .rsp).toNat ∧ SecretHolds p k s.mem (s.gpr .rdi)
   post s s' :=
     Outcome (fun b => signMu p b (bytesAt s.mem (s.gpr .rdi) p.skLen) (bytesAt s.mem (s.gpr .rsi) 64)
-      (bytesAt s.mem (s.gpr .rdx) 32)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rcx) p.sigLen)
+      (bytesAt s.mem (s.gpr .rdx) 32)) ((s'.gpr .rax).setWidth 32) (bytesAt s'.mem (s.gpr .rcx) p.sigLen) ∧
+    bytesAt s'.mem (s.gpr .r8) (8 * signWords p k) = keptE p k (keyFlag p.skLen k s.mem (s.gpr .rdi))
+      ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32) (bytesAt s.mem (s.gpr .r8) (8 * signWords p k))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧
     signLeak p (bytesAt s₁.mem (s₁.gpr .rdi) p.skLen) (bytesAt s₁.mem (s₁.gpr .rsi) 64)
@@ -97,13 +107,21 @@ theorem signKE_implies_of {p : Params} (hsat : ∃ s, (signContract p X86_64.abi
       a24, a25⟩ := h
     exact ⟨a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24,
       a25, a1, trivial⟩
-  post := by sig_implies_post [signContract, signSig, signKE, X86_64.abi, X86_64.argRegs]
+  post := by
+    intro s s' hp h
+    replace h := h.1
+    revert h hp s' s
+    sig_implies_post [signContract, signSig, signKE, X86_64.abi, X86_64.argRegs]
   pub := by
     intro s₁ s₂ _ _ h
     sig_pub [signContract, signSig, signKE, X86_64.abi, X86_64.argRegs] at h
     obtain ⟨hsp, hb, hdi, hsi, hdx, hcx, h8⟩ := h
     exact ⟨hdi, hsi, hdx, hcx, h8, hsp, hb, rfl⟩
   sat := hsat
+
+/-- What `vg_mldsa*_sign` leaves in `scratch`, as numbers, of `ρ` and what it held. -/
+def keepNX (p : Params) (ρ : List Byte) (g : List Nat) : List Nat :=
+  (keptSc p ρ 0).map (·.toNat) ++ g.drop (keptSc p ρ 0).length
 
 theorem signKE_implies {p : Params} (h3 : Ok3 p) :
     (signKE p .encoded 200).Implies (signContract p X86_64.abi 200) := by
@@ -112,6 +130,26 @@ theorem signKE_implies {p : Params} (h3 : Ok3 p) :
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa44
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa65
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa87
+
+theorem signKE_impliesK {p : Params} (h3 : Ok3 p) :
+    (signKE p .encoded 200).Implies (signContractK p (keepNX p) X86_64.abi 200) where
+  pre s h := (signKE_implies h3).pre s h
+  post := by
+    intro s s' hp h
+    obtain ⟨h1, h2⟩ := h
+    have h3 : Spec.Zeroize.left s'.mem (s.gpr .r8) (8 * scratchWords p) =
+        keepNX p ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32) (Spec.Zeroize.left s.mem (s.gpr .r8) (8 * scratchWords p)) := by
+      have e : 8 * signWords p .encoded = 8 * scratchWords p := rfl
+      rw [e] at h2
+      simp only [Spec.Zeroize.left, keepNX]
+      rw [zb_eq, h2, keptE, ite_eq_right (fun h => nomatch h.1), List.map_append, List.map_drop, zb_eq,
+        show keyFlag p.skLen .encoded s.mem (s.gpr .rdi) = 0 from rfl]
+    have h := And.intro h1 h3
+    clear h1 h2 h3
+    revert h hp s' s
+    sig_implies_post [signContractK, signPostK, signSig, signKE, X86_64.abi, X86_64.argRegs]
+  pub := (signKE_implies h3).pub
+  sat := (signKE_implies h3).sat
 
 /-- A state satisfying `matrixSignContract`'s precondition. -/
 noncomputable def matrixSignSat (p : Params) : State where
@@ -160,7 +198,11 @@ theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
       a24, a25, a26⟩ := h
     exact ⟨a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24,
       a25, a1, a26⟩
-  post := by sig_implies_post [matrixSignContract, matrixSignSig, signKE, X86_64.abi, X86_64.argRegs]
+  post := by
+    intro s s' hp h
+    replace h := h.1
+    revert h hp s' s
+    sig_implies_post [matrixSignContract, matrixSignSig, signKE, X86_64.abi, X86_64.argRegs]
   pub := by
     intro s₁ s₂ _ _ h
     sig_pub [matrixSignContract, matrixSignSig, signKE, X86_64.abi, X86_64.argRegs] at h
@@ -168,6 +210,35 @@ theorem matrixSignKE_implies {p : Params} (h3 : Ok3 p) :
     obtain ⟨hf, hb⟩ := matrixLeak_inj hb
     exact ⟨hdi, hsi, hdx, hcx, h8, hsp, hb, hf⟩
   sat := matrixSign_sat h3
+
+/-- What `vg_mldsa*_sign_prepared_matrix` leaves in `scratch`, as numbers, of
+the key's flag `f`, `ρ` and what it held. -/
+def keepNXM (p : Params) (f : BitVec 64) (ρ : List Byte) (g : List Nat) : List Nat :=
+  if f = 0 then g else (keptSc p ρ f).map (·.toNat) ++ g.drop (keptSc p ρ f).length
+
+theorem matrixSignKE_impliesK {p : Params} (h3 : Ok3 p) :
+    (signKE p .matrix 200).Implies (matrixSignContractK p (keepNXM p) X86_64.abi 200) where
+  pre s h := (matrixSignKE_implies h3).pre s h
+  post := by
+    intro s s' hp h
+    obtain ⟨h1, h2⟩ := h
+    have h3 : Spec.Zeroize.left s'.mem (s.gpr .r8) (8 * matrixScratchWords p) =
+        keepNXM p (matrixKeyFlag p.skLen s.mem (s.gpr .rdi)) ((bytesAt s.mem (s.gpr .rdi) p.skLen).take 32)
+          (Spec.Zeroize.left s.mem (s.gpr .r8) (8 * matrixScratchWords p)) := by
+      have e : 8 * signWords p .matrix = 8 * matrixScratchWords p := rfl
+      rw [e] at h2
+      simp only [Spec.Zeroize.left, keepNXM]
+      rw [zb_eq, h2, keptE, zb_eq, show keyFlag p.skLen .matrix s.mem (s.gpr .rdi) = matrixKeyFlag p.skLen s.mem (s.gpr .rdi)
+        from rfl]
+      by_cases hf : matrixKeyFlag p.skLen s.mem (s.gpr .rdi) = 0
+      · rw [ite_eq_left ⟨rfl, hf⟩, ite_eq_left hf]
+      · rw [ite_eq_right (fun h => hf h.2), ite_eq_right hf, List.map_append, List.map_drop]
+    have h := And.intro h1 h3
+    clear h1 h2 h3
+    revert h hp s' s
+    sig_implies_post [matrixSignContractK, matrixSignPostK, matrixSignSig, signKE, X86_64.abi, X86_64.argRegs]
+  pub := (matrixSignKE_implies h3).pub
+  sat := (matrixSignKE_implies h3).sat
 
 section
 variable {p : Params} {k : KeyForm} {S : Nat} {σ s : State} (hp : (signKE p k (S + 8)).pre σ)
@@ -282,19 +353,44 @@ theorem kpre (hS : S < 2 ^ 32) : (signK p S).pre (s.callEntry.withRegions (callR
     simp only [KeyRows, State.withRegions_gpr, State.withRegions_mem, e1]
     exact KeyHolds.rows hk' (by rw [keyFlag_congr hb, ← h9]; exact h)
 
+omit hp hs in
+/-- What the entry leaves in `scratch`, from what the function leaves in the part it uses. -/
+theorem keptE_call {f : BitVec 64} {ρ : List Byte} {m m' : Mem} {a : Addr} {L : Nat} (hz : ¬ (k = .matrix ∧ f = 0))
+    (hl : (keptSc p ρ f).length ≤ L)
+    (h₁ : bytesAt m' a (keptSc p ρ f).length = keptSc p ρ f)
+    (h₂ : bytesAt m' (a + BitVec.ofNat 64 (keptSc p ρ f).length) (L - (keptSc p ρ f).length) =
+      bytesAt m (a + BitVec.ofNat 64 (keptSc p ρ f).length) (L - (keptSc p ρ f).length)) :
+    bytesAt m' a L = keptE p k f ρ (bytesAt m a L) := by
+  obtain e : L = (keptSc p ρ f).length + (L - (keptSc p ρ f).length) := by omega_using [hl]
+  rw [keptE, ite_eq_right hz, e, VG.Proof.MlKem.bytesAt_add, VG.Proof.MlKem.bytesAt_add, h₁, h₂,
+    List.drop_left' (by simp only [bytesAt, List.length_map, List.length_range])]
+
+include hz in
 theorem kpost (hS : S < 2 ^ 32) {s' s₂ : State} (hm : s₂.mem = s'.mem) (hax : s₂.gpr .rax = s'.gpr .rax)
-    (h : (signK p S).post (s.callEntry.withRegions (callRd p s) (callWr p s)) s₂) : (signKE p k (S + 8)).post σ s' := by
+    (h : (signK p S).post (s.callEntry.withRegions (callRd p s) (callWr p s)) s₂)
+    (hfr : bytesAt s'.mem (σ.gpr .r8 + BitVec.ofNat 64 (scL p s)) (8 * signWords p k - scL p s) =
+      bytesAt σ.mem (σ.gpr .r8 + BitVec.ofNat 64 (scL p s)) (8 * signWords p k - scL p s)) :
+    (signKE p k (S + 8)).post σ s' := by
   have hp' := hp
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, k1, k2, k3, _, _, n1, n2, n3, _, _, _⟩ := hp'
   have hle := len_le_size p p.skLen k
-  show Outcome _ _ _
-  have h' : Outcome _ _ _ := h
-  simp only [State.withRegions_gpr, State.withRegions_mem] at h'
+  obtain ⟨h', hk⟩ := h
+  simp only [State.withRegions_gpr, State.withRegions_mem] at h' hk
+  have e9 : s.callEntry.gpr .r9 = keyFlag p.skLen k σ.mem (σ.gpr .rdi) := by
+    rw [State.callEntry_gpr _ (by decide), hs.val]
+  have hL : scL p (s.callEntry.withRegions (callRd p s) (callWr p s)) = scL p s := by
+    simp only [scL, State.withRegions_gpr, State.callEntry_gpr s (show Reg.r9 ≠ .rsp by decide)]
   rw [ce_gpr hs (r := .rdi) (by decide) (by decide), ce_gpr hs (r := .rsi) (by decide) (by decide),
     ce_gpr hs (r := .rdx) (by decide) (by decide), ce_gpr hs (r := .rcx) (by decide) (by decide),
     ce_bytes hs hS (k1.sub_right (Region.sub_prefix hle)) (by omega_using [n1, hle]),
     ce_bytes hs hS k2 (by omega_using []), ce_bytes hs hS k3 (by omega_using []), hm, hax] at h'
-  exact h'
+  rw [hL, ce_gpr hs (r := .rdi) (by decide) (by decide), ce_gpr hs (r := .r8) (by decide) (by decide),
+    ce_bytes hs hS (k1.sub_right (Region.sub_prefix hle)) (by omega_using [n1, hle]), hm, e9] at hk
+  have hlen : (keptSc p ((bytesAt σ.mem (σ.gpr .rdi) p.skLen).take 32) (keyFlag p.skLen k σ.mem (σ.gpr .rdi))).length =
+      scL p s := by
+    rw [length_keptSc, scL, hs.val]
+  refine ⟨h', keptE_call (fun ⟨hk', hf⟩ => hz hk' (by rw [hs.val]; exact hf)) (by rw [hlen]; exact scL_le_words hz)
+    (by rw [hlen]; exact hk) (by rw [hlen]; exact hfr)⟩
 
 include hz in
 theorem kcovW : Covers (callWr p s) s.wr := by
@@ -348,13 +444,14 @@ theorem entry_correct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n 
     refine WP.seq (WP.mono (flagAt_ok .r9 k σ (flag_in hpre)) fun s hs => ?_)
     refine callFlag_ok (fun s₁ hs₁ hz => ?_) fun hk h9 s' hs' => ?_
     swap
-    · refine ⟨⟨fun r hr => ?_, by rw [hs'.mem, hs.mem], by rw [hs'.mx, hs.mx]⟩, .inr ⟨by rw [hs'.val]; rfl, ?_⟩⟩
+    · refine ⟨⟨fun r hr => ?_, by rw [hs'.mem, hs.mem], by rw [hs'.mx, hs.mx]⟩, .inr ⟨by rw [hs'.val]; rfl, ?_⟩, ?_⟩
       · have : r ≠ .rax ∧ r ≠ .r9 := by
           simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
         rw [hs'.gpr r this.1, hs.gpr r this.2]
       · subst hk
         exact signMu_none_flag hkey (hs.val.symm.trans h9)
+      · rw [hs'.mem, hs.mem, keptE, ite_eq_left ⟨hk, hs.val.symm.trans h9⟩]
     rw [← hs₁.val] at hz
     replace hs := hs.trans hs₁
     clear hs₁
@@ -374,7 +471,21 @@ theorem entry_correct {p : Params} {k : KeyForm} {S : Nat} {N : List String} {n 
         exact Offset.base_disjoint_below _ (by omega_using [hdep, hS])
     · rw [hmx, hs.mx]
     · obtain ⟨s₂, hm₂, hg₂, hq⟩ := hpost
-      exact kpost hpre hs hS hm₂ (hg₂ _ (by decide)) hq
+      rw [hs.gpr .rsp (by decide), hs.mem] at hf
+      have q := hpre
+      obtain ⟨_, _, _, _, _, _, _, _, d7, _, _, _, _, _, _, _, _, _, k5, _, _, _, _, n5, _, _⟩ := q
+      have hsc := scL_le_words (p := p) hz
+      have hT : Region.Sub ⟨σ.gpr .r8 + BitVec.ofNat 64 (scL p s), 8 * signWords p k - scL p s⟩
+          ⟨σ.gpr .r8, 8 * signWords p k⟩ := Offset.sub_base _ (by omega_using [hsc])
+      refine kpost hpre hs hz hS hm₂ (hg₂ _ (by decide)) hq (VG.Proof.MlKem.bytesAt_frame hf (fun r hr => ?_)
+        (by omega_using [hsc, n5]))
+      simp only [callWr, hs.gpr .rcx (by decide), hs.gpr .r8 (by decide), List.cons_append, List.nil_append,
+        List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact (d7.sub_right hT).symm
+      · exact Offset.disjoint_base _ (Nat.le_refl _) (by omega_using [hsc, n5])
+      · exact ((k5.sub_left fun x hx => VG.Offset.below_mono (σ.gpr .rsp) (show Code.x86_64Depth c + 8 ≤ S + 8 by
+          omega_using [hdep]) (by omega_using [hS]) x hx).sub_right hT).symm
   obtain ⟨t, s', he, ha, hq⟩ := main
   exact ⟨t, s', he, ha, hq⟩
 

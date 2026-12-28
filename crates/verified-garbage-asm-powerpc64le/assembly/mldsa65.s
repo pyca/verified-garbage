@@ -2685,47 +2685,38 @@ vg_mldsa65_sign:
 	mflr %r0
 	std %r0, 16(%r1)
 	stdu %r1, -32(%r1)
-	lis %r12, 0
-	ori %r12, %r12, 38912
-	add %r12, %r7, %r12
 	mflr %r0
-	std %r25, 0(%r12)
-	std %r26, 8(%r12)
-	std %r27, 16(%r12)
-	std %r28, 24(%r12)
-	std %r29, 32(%r12)
-	std %r30, 40(%r12)
-	std %r0, 48(%r12)
-	addi %r25, %r3, 0
-	addi %r26, %r4, 0
-	addi %r27, %r5, 0
-	addi %r28, %r6, 0
-	addi %r29, %r7, 0
-	addi %r30, %r12, 0
-	addi %r3, %r25, 0
-	addi %r4, %r30, 1024
-	addi %r5, %r29, 0
-	bl {vg_mldsa65_prepare_signing_key_matrix_core}
-	addi %r3, %r30, 1024
-	addi %r4, %r26, 0
-	addi %r5, %r27, 0
-	addi %r6, %r28, 0
-	addi %r7, %r29, 0
-	bl {vg_mldsa65_sign_prepared_matrix_core}
-	ld %r0, 48(%r30)
-	ld %r25, 0(%r30)
-	ld %r26, 8(%r30)
-	ld %r27, 16(%r30)
-	ld %r28, 24(%r30)
-	ld %r29, 32(%r30)
-	ld %r30, 40(%r30)
+	stdu %r1, -48(%r1)
+	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r7, %r7
+	bl {vg_mldsa65_sign_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 1
+	ori %r4, %r4, 17408
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
+	ld %r0, 32(%r1)
+	addi %r1, %r1, 48
 	mtlr %r0
 	li %r0, 0
-	stdu %r1, -48(%r1)
+	stdu %r1, -96(%r1)
 	addi %r12, %r1, 32
 	std %r0, 0(%r12)
 	std %r0, 8(%r12)
-	addi %r1, %r1, 48
+	std %r0, 16(%r12)
+	std %r0, 24(%r12)
+	std %r0, 32(%r12)
+	std %r0, 40(%r12)
+	std %r0, 48(%r12)
+	std %r0, 56(%r12)
+	addi %r1, %r1, 96
 	rldicr %r3, %r3, 32, 31
 	rldicl %r3, %r3, 32, 32
 	li %r4, 0
@@ -2780,7 +2771,20 @@ vg_mldsa65_sign_prepared_matrix:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r7, %r7
 	bl {vg_mldsa65_sign_prepared_matrix_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 0
+	ori %r4, %r4, 47104
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
@@ -2850,7 +2854,20 @@ vg_mldsa65_sign_message:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r10, %r10
 	bl {vg_mldsa65_sign_message_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 1
+	ori %r4, %r4, 18432
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
@@ -2920,7 +2937,20 @@ vg_mldsa65_sign_message_prepared_matrix:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r10, %r10
 	bl {vg_mldsa65_sign_message_prepared_matrix_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 0
+	ori %r4, %r4, 48128
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
@@ -2999,7 +3029,20 @@ vg_mldsa65_sign_message_deterministic:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r10, %r10
 	bl {vg_mldsa65_sign_message_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 1
+	ori %r4, %r4, 18432
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0
@@ -3078,7 +3121,20 @@ vg_mldsa65_sign_message_prepared_deterministic_matrix:
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
+	addi %r12, %r1, 40
+	std %r31, 0(%r12)
+	or %r31, %r10, %r10
 	bl {vg_mldsa65_sign_message_prepared_matrix_core}
+	or %r11, %r3, %r3
+	or %r3, %r31, %r31
+	li %r4, 0
+	oris %r4, %r4, 0
+	ori %r4, %r4, 48128
+	or %r31, %r11, %r11
+	bl {vg_zeroize}
+	or %r3, %r31, %r31
+	addi %r12, %r1, 40
+	ld %r31, 0(%r12)
 	ld %r0, 32(%r1)
 	addi %r1, %r1, 48
 	mtlr %r0

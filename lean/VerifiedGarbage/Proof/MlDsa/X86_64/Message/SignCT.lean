@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
+import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Wipe
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.X86_64.Rel
 import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
@@ -523,7 +524,8 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p key s₁) (h₂ : SPre p key 
 /-- The body of the frame. -/
 theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ SyOk N L t)
-      (.seq (muHash S (signWords p key) (.slotOff fKey 64)) (callK n c (signArgs p key) .r9 p.skLen key (callFlag .r9 key))) fun _ _ => True := by
+      (.seq (muHash S (signWords p key) (.slotOff fKey 64)) (.seq (callK n c (signArgs p key) .r9 p.skLen key (callFlag .r9 key))
+        (wipeE (signWords p key)))) fun _ _ => True := by
   have hE := oE_lt hp key
   have mh := muHash_tr hK (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)
@@ -549,7 +551,11 @@ theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} 
         fun t' ⟨hc', _, hμ⟩ hy => ⟨hc', hφ.1, ?_, by rw [SyOk, hy]; exact hφ.2⟩
       unfold MuOk
       rw [hμ, hc.bytesAt_eq (hL.xKey.sub_right w.sub) (hL.kKey.sub_right w.sub) (by decide)]
-  exact mh'.seq (signCall_tr hS hp)
+  have sc := two_after (Ψ := fun L _ => oE (signWords p key) = L.E ∧ L.X.toNat + 1024 ≤ 2 ^ 64) (signCall_tr (n := n) hS hp)
+    fun L g mx m₀ t _ hc hφ => by
+      obtain ⟨⟨σ, ys, hσ, h8, rfl, hm₀⟩, -, -⟩ := hφ
+      exact WP.mono (signCall_after (n := n) hS hp hσ h8 hc hm₀) fun t' ⟨hc', _⟩ => ⟨hc', rfl, slay_nX hσ⟩
+  exact mh'.seq (sc.seq (wipeE_tr hE fun _ _ _ h => h))
 
 /-- The entry states of two runs: the precondition and the public data. -/
 abbrev SP2 (p : Params) (key : KeyForm) (N : List String) (x y : State) : Prop :=

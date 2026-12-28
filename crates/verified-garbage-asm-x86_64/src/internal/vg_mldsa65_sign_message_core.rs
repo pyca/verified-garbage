@@ -30,7 +30,9 @@ call {vg_keccak_pad_scratch}
 call {vg_keccak_squeeze_scratch}
 .base64 "SIt8JEBIi3QkCEiBxkhHAQBIi1QkEEiLTCQYTItEJAhBuQAAAAA="
 call {vg_mldsa65_sign_with_cache}
-.base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
+.base64 "SYnCSIt8JAhIgccARAEAvgAEAAA="
+call {vg_zeroize_core}
+.base64 "TInQQVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="
 .p2align 6"#,
@@ -38,5 +40,6 @@ call {vg_mldsa65_sign_with_cache}
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa65_sign_with_cache = sym crate::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
+        vg_zeroize_core = sym crate::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }

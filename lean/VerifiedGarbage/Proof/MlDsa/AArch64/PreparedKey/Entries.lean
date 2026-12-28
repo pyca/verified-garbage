@@ -1629,7 +1629,7 @@ def rawSignSat (p : Params) (key : KeyForm) (m : Mem) : State where
 
 theorem raw_sign_sat_pre {p : Params} (hp : Ok3 p) {m : Mem}
     (key : KeyForm) (cached : MatrixSecretKey p m 0x200000) :
-    (rawSignK p key abi 224).pre (rawSignSat p key m) := by
+    (rawSignK p key abi 288).pre (rawSignSat p key m) := by
   cases key
   · rcases hp with rfl | rfl | rfl
     all_goals
@@ -1644,7 +1644,7 @@ theorem raw_sign_sat_pre {p : Params} (hp : Ok3 p) {m : Mem}
       sig_and_intros
       all_goals first | exact cached | exact Region.disjoint_of_sep (by decide) | decide +kernel
 
-theorem raw_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 160 ∨ W = 224) {s : State}
+theorem raw_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W = 160 ∨ W = 288) {s : State}
     (h : (rawSignK p key abi W).pre (s.withRegions (rawSignRd p key s) s.wr))
     (hr : StaticRoots W s)
     (hd : s.rd = rawSignRd p key s ++ signRootRd s) :
@@ -1676,8 +1676,8 @@ theorem rawSignConstSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0) :
-    StaticRoots 224 (rawSignConstSat p key m) := by
-  obtain forward : StaticTable 224 "VG_MLDSA_NTT_EXPANDED"
+    StaticRoots 288 (rawSignConstSat p key m) := by
+  obtain forward : StaticTable 288 "VG_MLDSA_NTT_EXPANDED"
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords (rawSignConstSat p key m) := by
     refine ⟨hf, by dsimp [rawSignConstSat]; decide, ?_, ?_,
       by apply Region.disjoint_of_sep; dsimp [rawSignConstSat,rawSignSat]; decide,
@@ -1687,7 +1687,7 @@ theorem rawSignConstSat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Mem
       all_goals
         simp only [rawSignConstSat,rawSignSat,List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq]
         exact ⟨Region.disjoint_of_sep (by decide),Region.disjoint_of_sep (by decide)⟩
-  obtain inverse : StaticTable 224 "VG_MLDSA_INV_FOLDED"
+  obtain inverse : StaticTable 288 "VG_MLDSA_INV_FOLDED"
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords (rawSignConstSat p key m) := by
     refine ⟨hi, by dsimp [rawSignConstSat]; decide, ?_, ?_,
       by apply Region.disjoint_of_sep; dsimp [rawSignConstSat,rawSignSat]; decide,
@@ -1705,7 +1705,7 @@ theorem rawSignConstSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
     (cached : MatrixSecretKey p m 0x200000) :
-    (rawSignK p key (abi.withConsts signRootConsts) 224).pre
+    (rawSignK p key (abi.withConsts signRootConsts) 288).pre
       (rawSignConstSat p key m) := by
   obtain roots := rawSignConstSat_roots p hp key m hf hi
   apply raw_sign_pre_extend (.inr rfl) ?_ roots rfl
@@ -1717,9 +1717,9 @@ theorem rawSignConstSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem)
       abi,VG.AArch64.argRegs] at base ⊢
     exact base
 
-theorem raw_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 224) :
+theorem raw_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 288) :
     ∃ s, (rawSignK p key (abi.withConsts signRootConsts) W).pre s := by
-  suffices h : ∃ s, (rawSignK p key (abi.withConsts signRootConsts) 224).pre s by
+  suffices h : ∃ s, (rawSignK p key (abi.withConsts signRootConsts) 288).pre s by
     cases key <;> simp only [rawSignK] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
   obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2

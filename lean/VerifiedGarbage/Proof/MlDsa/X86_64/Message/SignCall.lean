@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Rel
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignPre
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.BlockTr
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Top
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Entry
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.MlDsa.RowsContract
 import VerifiedGarbage.Proof.Framework.Contract
@@ -445,14 +446,21 @@ theorem signVia_ok {a : Nat} (ha : a = if aheadSL ns then 1 else 0) (hns : ns �
     have tg : ∀ r, r ≠ .rsp → r ∉ ([.rax, .r10] : List Reg) → (s1.callEntry.withRegions (viaRd p ns σ) σ.wr).gpr r = σ.gpr r :=
       fun r h1 h2 => by rw [State.withRegions_gpr, State.callEntry_gpr _ h1, eg r h1 h2]
     have hsk := skLen_le_skL p σ
-    show Outcome _ _ _
-    have h' : Outcome _ _ _ := hq
+    obtain ⟨h', hk⟩ := hq
     rw [tg .rdi (by decide) (by decide), tg .rsi (by decide) (by decide), tg .rdx (by decide) (by decide),
       tg .rcx (by decide) (by decide), hby (k1'.sub_right (Region.sub_prefix hsk)) (by omega_using [n1, hsk]),
       hby k2 (by omega_using []), hby k3 (by omega_using []), hm₂, hg₂ .rax (by decide)] at h'
+    have hL : scL p (s1.callEntry.withRegions (viaRd p ns σ) σ.wr) = scL p σ := by
+      simp only [scL, tg .r9 (by decide) (by decide)]
+    rw [hL, tg .r8 (by decide) (by decide), tg .rdi (by decide) (by decide), tg .r9 (by decide) (by decide),
+      hby (k1'.sub_right (Region.sub_prefix hsk)) (by omega_using [n1, hsk]), hm₂] at hk
     have hsig : bytesAt m (σ.gpr .rcx) p.sigLen = bytesAt s'.mem (σ.gpr .rcx) p.sigLen :=
       VG.Proof.MlKem.bytesAt_frame hm (fun r hr => by
         rw [List.mem_singleton] at hr; subst hr; exact (k4.sub_left hfrm).symm) (by omega_using [n4])
+    have hscr : bytesAt m (σ.gpr .r8) (scL p σ) = bytesAt s'.mem (σ.gpr .r8) (scL p σ) :=
+      VG.Proof.MlKem.bytesAt_frame hm (fun r hr => by
+        rw [List.mem_singleton] at hr; subst hr; exact (k5.sub_left hfrm).symm) (by omega_using [n5])
+    refine ⟨?_, by rw [← hk]; exact hscr⟩
     show Outcome _ (((freeState (viaBytes ns) s').gpr .rax).setWidth 32) (bytesAt m (σ.gpr .rcx) p.sigLen)
     rw [fg .rax (by decide), hsig]
     exact h'
@@ -545,7 +553,7 @@ namespace VG.Proof.MlDsa.X86_64.Message
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.Message
 open VG.Proof.MlKem.X86_64 (Keep)
-open VG.Proof.MlDsa.X86_64.Sign (signK scrLen skL scL wsLen wsLen_le)
+open VG.Proof.MlDsa.X86_64.Sign (signK scrLen skL scL wsLen wsLen_le keptE keptE_call keptSc length_keptSc)
 open VG.Spec.MlDsa
 open VG.Impl.MlDsa (KeyForm signWords)
 open VG.Impl.MlDsa.X86_64 (callFlag)
@@ -692,7 +700,9 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       Frame [rSig p s, rScrMu p key s, ⟨(slay p key s).B - BitVec.ofNat 64 32, 200⟩] t.mem s'.mem ∧
       Outcome (fun b => signMu p b (bytesAt t.mem (s.gpr .rdi) p.skLen) (bytesAt t.mem (slay p key s).MU 64)
           (bytesAt t.mem (s.gpr .r9) 32)) ((s'.gpr .rax).setWidth 32)
-        (bytesAt s'.mem (stackArg s 0) p.sigLen) := by
+        (bytesAt s'.mem (stackArg s 0) p.sigLen) ∧
+      bytesAt s'.mem (stackArg s 1) (8 * signWords p key) = keptE p key (keyFlag p.skLen key s.mem (s.gpr .rdi))
+        ((bytesAt t.mem (s.gpr .rdi) p.skLen).take 32) (bytesAt t.mem (stackArg s 1) (8 * signWords p key)) := by
   have hL := slay_ok hp h h8
   refine WP.seq (WP.mono (setKey_ok (signArgs_ok hp key) (by decide) (signArgs_flag p key) hL rfl hc) fun t0 h0 =>
     WP.seq (WP.mono h0.2 fun t2 ⟨hmv, _⟩ => callFlag_ok (fun t1 ht hz => ?_) fun hk h9 s' hs' => ?_))
@@ -700,16 +710,18 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
   · have k := hmv.keep
     have g : ∀ r, r ∉ argRegs → r ≠ .rax → s'.gpr r = t.gpr r := fun r h1 h2 => (hs'.gpr r h2).trans (k.gpr h1)
     refine ⟨hs'.rd.trans k.2.1, hs'.wr.trans k.2.2, g _ (by decide) (by decide),
-      fun r hr => g r (argRegs_cs r hr) (by rintro rfl; revert hr; decide), by rw [hs'.mx, hmv.mx], ?_, .inr ⟨by rw [hs'.val]; rfl, ?_⟩⟩
+      fun r hr => g r (argRegs_cs r hr) (by rintro rfl; revert hr; decide), by rw [hs'.mx, hmv.mx], ?_, ⟨.inr ⟨by rw [hs'.val]; rfl, ?_⟩, ?_⟩⟩
     · rw [hs'.mem, hmv.mem]; exact Frame.refl _ _
     · subst hk hm₀
       have hb : bytesAt t.mem (s.gpr .rdi) (keySize p p.skLen .matrix) =
           bytesAt s.mem (s.gpr .rdi) (keySize p p.skLen .matrix) := hc.key_bytes hL
       exact VG.Proof.MlDsa.Sign.signMu_none_flag (SecretHolds.congr hb h.holds) ((keyFlag_congr hb).trans (hmv.val.symm.trans h9))
+    · subst hk hm₀
+      rw [hs'.mem, hmv.mem, keptE, ite_eq_left ⟨rfl, hmv.val.symm.trans h9⟩]
   rw [hmv.val] at hz
   replace hmv := hmv.flags ht
   have hc1 : Ctx (slay p key s) g mx m₀ t1 := hmv.ctx hc
-  obtain ⟨e1, e2, e3, e4, e5, -⟩ := signRegs_of hc hmv
+  obtain ⟨e1, e2, e3, e4, e5, e6⟩ := signRegs_of hc hmv
   have hpre := signK_pre hp h h8 hc hm₀ hmv hz
   have hz' : key = .matrix → keyFlag p.skLen key s.mem (s.gpr .rdi) ≠ 0 := by rw [hm₀]; exact hz
   obtain ⟨-, -, hm, hx, k⟩ := hmv
@@ -758,4 +770,27 @@ theorem signCall_ok {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
         (by omega_using [])) (by omega_using []),
       hc1.ce_bytesAt (p := s.gpr .r9) (hL.stk_r (h.kRnd []) (by omega_using [])) (by omega_using []), hm,
       hg₂ _ (by decide)] at hq
-    exact hq
+    refine ⟨hq.1, ?_⟩
+    obtain ⟨-, hk⟩ := hq
+    subst hm₀
+    unfold scL at hk
+    simp only [gpr_ce t1 _ _ (by decide : Reg.r8 ≠ .rsp),
+      gpr_ce t1 _ _ (by decide : Reg.r9 ≠ .rsp), e5, e6] at hk
+    obtain hn := h.nScr
+    obtain hle := scrUse_le p hz'
+    refine keptE_call (k := key) (L := 8 * signWords p key) (fun ⟨hk', hf'⟩ => hz' hk' hf')
+      (by rw [length_keptSc]; exact hle) (by rw [length_keptSc]; exact hk) ?_
+    rw [length_keptSc, ← hm]
+    refine Proof.MlKem.bytesAt_congr fun _ hi => Frame.bytes (R := ⟨_, _⟩) hf (fun r hr => ?_)
+      (by have := mScr_eq p key; simp only [oE] at this ⊢; omega_using [hn, this]) hi
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    obtain hRs : (if keyFlag p.skLen key s.mem (s.gpr .rdi) = 0 then scrLen p else wsLen p) +
+        (8 * signWords p key - if keyFlag p.skLen key s.mem (s.gpr .rdi) = 0 then scrLen p else wsLen p) ≤ mScrLen p key := by
+      have := mScr_eq p key; simp only [oE, scrUse] at this hle ⊢; omega_using [this, hle]
+    rcases hr with (rfl | rfl) | rfl
+    · exact h.sigScr.symm.sub_left (Offset.sub_base _ hRs)
+    · exact Offset.disjoint_base _ (Nat.le_refl _) (by omega_using [hn, hRs])
+    · have hb : Region.Sub (below (t1.gpr .rsp) (Code.x86_64Depth c + 8)) ⟨(slay p key s).B - BitVec.ofNat 64 32, 200⟩ := by
+        rw [hrsp1, Lay.SP, ← below200]; exact below_sub (by omega_using [hdep]) (by decide)
+      exact ((hL.low_r (h.kScr []) (n := 200) (Nat.le_add_right_of_le (by decide))).sub_left hb).symm.sub_left
+        (Offset.sub_base _ hRs)

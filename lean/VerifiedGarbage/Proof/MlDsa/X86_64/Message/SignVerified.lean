@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCall
 public import VerifiedGarbage.TCB.Registration
 
 import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCT
-import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignCorrect
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
@@ -130,7 +130,7 @@ theorem signMessageMatrix_sat320 {p : Params} (hp : p ∈ params) :
 theorem signMessage_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params) :
     Verified X86_64.target (signMessage S n c p .encoded) (signMessageContract p (X86_64.abi.withFns (x :: xs)) 272) :=
-  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp hK (key := .encoded) hS hp (sPre_of h)
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq, _⟩ := signMessage_wp hK (key := .encoded) hS hp (sPre_of h)
       ⟨t, s', he, ha, sPost_of hq⟩)
     (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (key := .encoded) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
       (sPre_of h₁) (sPre_of h₂) ⟨sPub_of hpub.1, hpub.2⟩ e₁ e₂)
@@ -142,8 +142,31 @@ theorem signMessageMatrix_verifiedF {S : Sponge} (hK : SpOk S) {p : Params} {n x
     (hS : SignFn p (x :: xs) c) (hp : p ∈ params) :
     Verified X86_64.target (signMessage S n c p .matrix)
       (matrixSignMessageContract p (X86_64.abi.withFns (x :: xs)) 272) :=
-  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq⟩ := signMessage_wp hK (key := .matrix) hS hp (sPreM_of h)
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq, _⟩ := signMessage_wp hK (key := .matrix) hS hp (sPreM_of h)
       ⟨t, s', he, ha, sPostM_of hq⟩)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (key := .matrix) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
+      (sPreM_of h₁) (sPreM_of h₂) ⟨sPubM_of hpub.1, hpub.2⟩ e₁ e₂)
+    ((signMessageMatrix_sat hp).imp fun _ =>
+      Sig.contract_pre_stack (sig := matrixSignMessageSig p) (by show 6 ≤ 8; decide) (by decide))
+
+/-- `signMessage_verifiedF`, with what it leaves in `scratch`. -/
+theorem signMessage_verifiedK {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
+    (hS : SignFn p (x :: xs) c) (hp : p ∈ params) :
+    Verified X86_64.target (signMessage S n c p .encoded)
+      (VG.Proof.MlDsa.Sign.signMessageContractK p (keepMsg p .encoded 0) (X86_64.abi.withFns (x :: xs)) 272) :=
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq, hs⟩ := signMessage_wp hK (key := .encoded) hS hp (sPre_of h)
+      ⟨t, s', he, ha, sPostK_of hq hs⟩)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (key := .encoded) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
+      (sPre_of h₁) (sPre_of h₂) ⟨sPub_of hpub.1, hpub.2⟩ e₁ e₂)
+    (signMessage_sat hp)
+
+/-- `signMessageMatrix_verifiedF`, with what it leaves in `scratch`. -/
+theorem signMessageMatrix_verifiedK {S : Sponge} (hK : SpOk S) {p : Params} {n x : String} {xs : List String} {c : Prog isa}
+    (hS : SignFn p (x :: xs) c) (hp : p ∈ params) :
+    Verified X86_64.target (signMessage S n c p .matrix)
+      (VG.Proof.MlDsa.Sign.matrixSignMessageContractK p (keepMsg p .matrix) (X86_64.abi.withFns (x :: xs)) 272) :=
+  VG.X86_64.Scrub.verified_withFns (fun _ h => let ⟨t, s', he, ha, hq, hs⟩ := signMessage_wp hK (key := .matrix) hS hp (sPreM_of h)
+      ⟨t, s', he, ha, sPostMK_of hq hs⟩)
     (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => signMessage_ct hK (key := .matrix) hS hp s₁ s₂ t₁ t₂ s₁' s₂'
       (sPreM_of h₁) (sPreM_of h₂) ⟨sPubM_of hpub.1, hpub.2⟩ e₁ e₂)
     ((signMessageMatrix_sat hp).imp fun _ =>

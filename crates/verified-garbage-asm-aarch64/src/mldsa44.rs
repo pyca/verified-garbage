@@ -559,26 +559,30 @@ pub const VG_MLDSA44_SIGN_SHA3_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `scratch` must be valid for reads and writes of 59392 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_sha3(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7424]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
-bl {vg_mldsa44_sign_with_cache_sha3}
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d0001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
+        vg_mldsa44_sign_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_body_sha3::vg_mldsa44_sign_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -601,31 +605,30 @@ pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu::F
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_sha3(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4864]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
-cbnz x6, 20f
-.inst 0xd2800000
-b 21f
-20:
-bl {vg_mldsa44_sign_with_cache_sha3}
-21:
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_prepared_matrix_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2930001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_sha3::vg_mldsa44_sign_with_cache_sha3,
+        vg_mldsa44_sign_prepared_matrix_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_body_sha3::vg_mldsa44_sign_prepared_matrix_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -647,26 +650,30 @@ pub const VG_MLDSA44_SIGN_X2_SHA3_FEATURES: verified_garbage_cpu::Features = ver
 /// * `scratch` must be valid for reads and writes of 59392 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_x2_sha3(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7424]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
-bl {vg_mldsa44_sign_with_cache_x2_sha3}
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d0001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_x2_sha3::vg_mldsa44_sign_with_cache_x2_sha3,
+        vg_mldsa44_sign_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_body_x2_sha3::vg_mldsa44_sign_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -689,31 +696,30 @@ pub const VG_MLDSA44_SIGN_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_cpu
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix_x2_sha3(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4864]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
-cbnz x6, 20f
-.inst 0xd2800000
-b 21f
-20:
-bl {vg_mldsa44_sign_with_cache_x2_sha3}
-21:
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_prepared_matrix_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2930001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_with_cache_x2_sha3::vg_mldsa44_sign_with_cache_x2_sha3,
+        vg_mldsa44_sign_prepared_matrix_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_body_x2_sha3::vg_mldsa44_sign_prepared_matrix_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -732,25 +738,29 @@ bl {vg_mldsa44_sign_with_cache_x2_sha3}
 /// * `scratch` must be valid for reads and writes of 59392 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7424]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x91000005,0xd2800006
-bl {vg_mldsa44_sign_with_cache}
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_body}
+.inst 0xf9000be0,0xf94007e0,0xd29d0001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_sign_body = sym super::mldsa44::vg_mldsa44_sign_body::vg_mldsa44_sign_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -770,30 +780,29 @@ bl {vg_mldsa44_sign_with_cache}
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 160 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4864]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd28a0005,0xf9450006,0x9b057cc6,0x91290005
-cbnz x6, 20f
-.inst 0xd2800000
-b 21f
-20:
-bl {vg_mldsa44_sign_with_cache}
-21:
-.inst 0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005,0xd2800006,0xd2800007
-.inst 0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d,0xd280000e,0xd280000f
-.inst 0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403,0x6f00e404,0x6f00e405
-.inst 0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413,0x6f00e414,0x6f00e415
-.inst 0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b,0x6f00e41c,0x6f00e41d
-.inst 0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a,0x4e181c2b,0x4e181c2c
-.inst 0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10243ff,0xf94003ff,0x6f00e41f,0x910003e9
-.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f
-.inst 0x3d80213f,0x910243ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e4
+bl {vg_mldsa44_sign_prepared_matrix_body}
+.inst 0xf9000be0,0xf94007e0,0xd2930001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10303ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f
+.inst 0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x910303ff
+.inst 0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_sign_prepared_matrix_body = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_body::vg_mldsa44_sign_prepared_matrix_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -816,43 +825,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_SHA3_FEATURES: verified_garbage_cpu::Features 
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_sha3 = sym super::mldsa44::vg_mldsa44_sign_sha3,
+        vg_mldsa44_sign_message_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_body_sha3::vg_mldsa44_sign_message_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -876,43 +874,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix_sha3(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_prepared_matrix_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_prepared_matrix_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_sha3,
+        vg_mldsa44_sign_message_prepared_matrix_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_matrix_body_sha3::vg_mldsa44_sign_message_prepared_matrix_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -935,43 +922,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_X2_SHA3_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_x2_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_x2_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_x2_sha3,
+        vg_mldsa44_sign_message_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_body_x2_sha3::vg_mldsa44_sign_message_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -995,43 +971,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_gar
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix_x2_sha3(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_matrix_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_x2_sha3,
+        vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3::vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1051,42 +1016,31 @@ bl {vg_mldsa44_sign_message_core}
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_body}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign = sym super::mldsa44::vg_mldsa44_sign,
+        vg_mldsa44_sign_message_body = sym super::mldsa44::vg_mldsa44_sign_message_body::vg_mldsa44_sign_message_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1107,42 +1061,31 @@ bl {vg_mldsa44_sign_message_core}
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e7
+bl {vg_mldsa44_sign_message_prepared_matrix_body}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_matrix = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix,
+        vg_mldsa44_sign_message_prepared_matrix_body = sym super::mldsa44::vg_mldsa44_sign_message_prepared_matrix_body::vg_mldsa44_sign_message_prepared_matrix_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1163,47 +1106,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_DETERMINISTIC_SHA3_FEATURES: verified_garbage_
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_sha3 = sym super::mldsa44::vg_mldsa44_sign_sha3,
+        vg_mldsa44_sign_message_deterministic_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_body_sha3::vg_mldsa44_sign_message_deterministic_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1225,47 +1153,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_SHA3_FEATURES: v
 /// * `scratch` must be valid for reads and writes of 39936 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix_sha3(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch_sha3}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch_sha3}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch_sha3}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch_sha3 = sym super::ed448::vg_keccak_absorb_scratch_sha3::vg_keccak_absorb_scratch_sha3,
-        vg_keccak_pad_scratch_sha3 = sym super::ed448::vg_keccak_pad_scratch_sha3::vg_keccak_pad_scratch_sha3,
-        vg_keccak_squeeze_scratch_sha3 = sym super::ed448::vg_keccak_squeeze_scratch_sha3::vg_keccak_squeeze_scratch_sha3,
-        vg_mldsa44_sign_prepared_matrix_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_sha3,
+        vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3::vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1286,47 +1199,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_DETERMINISTIC_X2_SHA3_FEATURES: verified_garba
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic_x2_sha3(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_x2_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_x2_sha3,
+        vg_mldsa44_sign_message_deterministic_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_body_x2_sha3::vg_mldsa44_sign_message_deterministic_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1348,47 +1246,32 @@ pub const VG_MLDSA44_SIGN_MESSAGE_PREPARED_DETERMINISTIC_MATRIX_X2_SHA3_FEATURES
 /// * `scratch` must be valid for reads and writes of 39936 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix_x2_sha3(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix_x2_sha3}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_matrix_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix_x2_sha3,
+        vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3 = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3::vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1406,46 +1289,31 @@ bl {vg_mldsa44_sign_message_core}
 /// * `sig` must be valid for reads and writes of 2420 bytes.
 /// * `scratch` must be valid for reads and writes of 60416 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_deterministic(sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 7552]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_body}
+.inst 0xf9000be0,0xf94007e0,0xd29d8001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign = sym super::mldsa44::vg_mldsa44_sign,
+        vg_mldsa44_sign_message_deterministic_body = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_body::vg_mldsa44_sign_message_deterministic_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -1464,46 +1332,31 @@ bl {vg_mldsa44_sign_message_core}
 /// * `scratch` must be valid for reads and writes of 39936 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
-/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `scratch` is working space: what it holds on return depends only on public values and on what it held on entry, so it holds no intermediate value of signing that the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 4992]) -> u32 {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x910000c7,0x910000a6",
-        concat!("adrp x5, ", vg_sym_page!("{VG_MLDSA_ZERO_RND}")),
-        concat!("add x5, x5, ", vg_sym_pageoff!("{VG_MLDSA_ZERO_RND}")),
-        r".inst 0xd100c3ff,0xf94003ff,0xf90013fe",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_absorb_scratch}")),
-        r".inst 0xf90003f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_pad_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_pad_scratch}")),
-        r".inst 0xf90007f0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_keccak_squeeze_scratch}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_keccak_squeeze_scratch}")),
-        r".inst 0xf9000bf0",
-        concat!("adrp x16, ", vg_sym_page!("{vg_mldsa44_sign_prepared_matrix}")),
-        concat!("add x16, x16, ", vg_sym_pageoff!("{vg_mldsa44_sign_prepared_matrix}")),
-        r".inst 0xf9000ff0
-bl {vg_mldsa44_sign_message_core}
-.inst 0xf94013fe,0x9100c3ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004,0xd2800005
-.inst 0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c,0xd280000d
-.inst 0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402,0x6f00e403
-.inst 0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412,0x6f00e413
-.inst 0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a,0x6f00e41b
-.inst 0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29,0x4e181c2a
-.inst 0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10383ff,0xf94003ff
-.inst 0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f
-.inst 0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f,0x3d80293f,0x3d802d3f,0x3d80313f,0x3d80353f
-.inst 0x910383ff,0xd65f03c0
+        r".inst 0xa9bf7bfd,0x910003fd,0xd10083ff,0xf94003ff,0xf90003fe,0xf90007e6
+bl {vg_mldsa44_sign_message_deterministic_prepared_matrix_body}
+.inst 0xf9000be0,0xf94007e0,0xd2938001
+bl {vg_zeroize}
+.inst 0xf9400be0,0xf94003fe,0x910083ff,0xa8c17bfd,0xd2800001,0xd2800002,0xd2800003,0xd2800004
+.inst 0xd2800005,0xd2800006,0xd2800007,0xd2800008,0xd2800009,0xd280000a,0xd280000b,0xd280000c
+.inst 0xd280000d,0xd280000e,0xd280000f,0xd2800010,0xd2800011,0x6f00e400,0x6f00e401,0x6f00e402
+.inst 0x6f00e403,0x6f00e404,0x6f00e405,0x6f00e406,0x6f00e407,0x6f00e410,0x6f00e411,0x6f00e412
+.inst 0x6f00e413,0x6f00e414,0x6f00e415,0x6f00e416,0x6f00e417,0x6f00e418,0x6f00e419,0x6f00e41a
+.inst 0x6f00e41b,0x6f00e41c,0x6f00e41d,0x6f00e41e,0x6f00e41f,0xea01003f,0x4e181c28,0x4e181c29
+.inst 0x4e181c2a,0x4e181c2b,0x4e181c2c,0x4e181c2d,0x4e181c2e,0x4e181c2f,0x11000000,0xd10443ff
+.inst 0xf94003ff,0x6f00e41f,0x910003e9,0xd280008a
+20:
+.inst 0x3d80013f,0x3d80053f,0x3d80093f,0x3d800d3f,0x91010129,0xd100054a
+cbnz x10, 20b
+.inst 0x3d80013f,0x910443ff,0xd65f03c0
 .p2align 6",
-        vg_mldsa44_sign_message_core = sym super::mldsa44::vg_mldsa44_sign_message_core::vg_mldsa44_sign_message_core,
-        VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
-        vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
-        vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
-        vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa44_sign_prepared_matrix = sym super::mldsa44::vg_mldsa44_sign_prepared_matrix,
+        vg_mldsa44_sign_message_deterministic_prepared_matrix_body = sym super::mldsa44::vg_mldsa44_sign_message_deterministic_prepared_matrix_body::vg_mldsa44_sign_message_deterministic_prepared_matrix_body,
+        vg_zeroize = sym super::zeroize::vg_zeroize,
     )
 }
 
@@ -2328,8 +2181,80 @@ pub(crate) mod vg_mldsa44_prepare_signing_key_matrix_core;
 pub(crate) mod vg_mldsa44_prepare_verifying_key_matrix_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_body.rs"]
+pub(crate) mod vg_mldsa44_sign_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_body.rs"]
+pub(crate) mod vg_mldsa44_sign_message_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_body_x2_sha3;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_message_core.rs"]
 pub(crate) mod vg_mldsa44_sign_message_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_body.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_prepared_matrix_body.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_prepared_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_prepared_matrix_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_deterministic_prepared_matrix_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_prepared_matrix_body.rs"]
+pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_prepared_matrix_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_body_x2_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_prepared_matrix_body.rs"]
+pub(crate) mod vg_mldsa44_sign_prepared_matrix_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_prepared_matrix_body_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_prepared_matrix_body_sha3;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_prepared_matrix_body_x2_sha3.rs"]
+pub(crate) mod vg_mldsa44_sign_prepared_matrix_body_x2_sha3;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_with_cache.rs"]

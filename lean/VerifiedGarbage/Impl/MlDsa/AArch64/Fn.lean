@@ -20,6 +20,9 @@ public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.Scrub.AArch64.Scrub
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
+public import VerifiedGarbage.Impl.CallWipe.AArch64
+public import VerifiedGarbage.Impl.Zeroize.AArch64Wide
+public import VerifiedGarbage.Spec.MlDsa.Contract
 
 -- separate module: the functions as emitted name code of the modules above, which do not import one another
 
@@ -37,6 +40,9 @@ its encoding, or a matrix key.
 The functions that take a message (`signMessage`, `verifyMessage`) hash it
 and call the function that takes its representative (`sign`, `verify`) as
 emitted, cleanup included.
+
+The signing functions call their code, then `vg_zeroize` on their whole
+`scratch` (`wiped`), which then holds nothing secret.
 -/
 
 @[expose] public section
@@ -93,6 +99,13 @@ def callee (frames : Impl.Frame.AArch64.Frames) (W : Nat) (c : Prog isa) (data :
   | .rust => emitted .rust W c
   | .go => if data then framed (framed (goBody 32 Clear.all c)) else framed (goBody 32 Clear.all c)
 
+/-- The code of the function on `μ` that the signing functions call (`signName`), `c`: with Rust's frames
+in a frame record alone, since the functions that call it clear what it leaves (it is called, never
+exported); with Go's, as `callee`. -/
+def body (frames : Impl.Frame.AArch64.Frames) (c : Prog isa) : Prog isa := match frames with
+  | .rust => framed c
+  | .go => callee .go 144 c false
+
 /-- The functions key generation calls by their addresses in its frame
 (`viaSAt`): the streams of three of the secrets, the sampler of three of the
 matrix's entries, the sponge's functions, and the sampler of two entries
@@ -108,27 +121,50 @@ def keyGen (c : Impl.Sha3.AArch64.Callee) (p : Params) (frames : Impl.Frame.AArc
   emitted frames 176 (entryS (keyGenAddrs c) [] s!"vg_mldsa{10 * p.k + p.ℓ}_keygen_core"
     (viaSAt (keyGenAddrs c) 0 (framed (KeyGen.Optimized.keyGenWith c p))))
 
+/-- A call of the code `body`, as the function `name`, then of `vg_zeroize` on the first `n` bytes of the buffer
+whose address is in `r` (`callWipe`). -/
+def wiped (r : Reg) (n : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  Impl.CallWipe.AArch64.callWipe r n name body "vg_zeroize" Impl.Zeroize.AArch64.zeroizeWide
+
+/-- The name of the code of a signing function that `wiped` calls: `base` for an encoded key. -/
+def bodyName (c : Impl.Sha3.AArch64.Callee) (base : String) (key : KeyForm) : String :=
+  (match key with
+    | .encoded => base
+    | .matrix => base ++ "_prepared_matrix") ++ "_body" ++ c.fnSuffix
+
+/-- The bytes of `scratch` that signing a representative takes. -/
+def signScratch (p : Params) (key : KeyForm) : Nat :=
+  match key with
+  | .encoded => 8 * Spec.MlDsa.scratchWords p
+  | .matrix => 8 * Spec.MlDsa.matrixScratchWords p
+
+/-- The bytes of `scratch` that signing a message takes. -/
+def messageScratch (p : Params) (key : KeyForm) : Nat :=
+  match key with
+  | .encoded => 8 * Spec.MlDsa.messageScratchWords p
+  | .matrix => 8 * Spec.MlDsa.matrixMessageScratchWords p
+
 /-- `sign`, but for its frame record and cleanup. -/
 def signEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) : Prog isa :=
   PreparedKey.Sign.entry (s!"vg_{module}_sign_with_cache" ++ c.fnSuffix)
     (PreparedKey.Sign.withCache frames c (signPrims c) p) p key
 
+/-- The name of the function on `μ` that `vg_<module>_sign` and `vg_<module>_sign_message` call. -/
+def signName (c : Impl.Sha3.AArch64.Callee) (module : String) (key : KeyForm) : String :=
+  bodyName c s!"vg_{module}_sign" key
+
 /-- `vg_<module>_sign`, or `vg_<module>_sign_prepared_matrix`: signing a message
-representative, with an encoded or a matrix key. -/
+representative, with an encoded or a matrix key. It calls the function on `μ` that
+`vg_<module>_sign_message` calls too, then wipes `scratch`. -/
 def sign (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) : Prog isa :=
-  emitted frames 144 (signEntry frames c p module key)
+  emitted frames 192 (wiped .x4 (signScratch p key) (signName c module key)
+    (body frames (signEntry frames c p module key)))
 
 /-- The functions the message wrappers call by their addresses in their frame
 (`viaSAt`): the sponge's, and the function on `μ`, `f`. -/
 def messageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) : List String :=
   ["vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
     "vg_keccak_squeeze_scratch" ++ c.suffix, f]
-
-/-- The name of the function on `μ` that `vg_<module>_sign_message` calls. -/
-def signName (c : Impl.Sha3.AArch64.Callee) (module : String) (key : KeyForm) : String :=
-  (match key with
-    | .encoded => s!"vg_{module}_sign"
-    | .matrix => s!"vg_{module}_sign_prepared_matrix") ++ c.fnSuffix
 
 /-- The name of the function on `μ` that `vg_<module>_verify_message_cached` calls. -/
 def verifyName (c : Impl.Sha3.AArch64.Callee) (module : String) (key : KeyForm) : String :=
@@ -141,14 +177,15 @@ def signMessageEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64
   let S := messageAddrs c (signName c module key)
   entryS S [] s!"vg_{module}_sign_message_core"
     (viaSAt S 0 (framed (Message.signMessage c (signName c module key)
-      (callee frames 144 (signEntry frames c p module key) false))))
+      (body frames (signEntry frames c p module key)))))
 
 /-- `vg_<module>_sign_message`, or `vg_<module>_sign_message_prepared_matrix`:
 their code is the same for every implementation of the permutation, and for
 matrix keys. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted frames 224 (signMessageEntry frames c p module key)
+  emitted frames 272 (wiped .x7 (messageScratch p key) (bodyName c s!"vg_{module}_sign_message" key)
+    (Impl.Frame.AArch64.framedData frames (signMessageEntry frames c p module key)))
 
 /-- The function that samples the entries of `Â` left after those sampled three at a time, if any. -/
 def lastAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=

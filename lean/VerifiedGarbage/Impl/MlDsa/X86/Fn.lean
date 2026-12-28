@@ -9,6 +9,8 @@ public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.X86.Message
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.CallFwd.X86
+public import VerifiedGarbage.Impl.CallWipe.X86
+public import VerifiedGarbage.Impl.Zeroize.X86
 
 /-!
 # ML-DSA's functions on x86 (32-bit), as emitted
@@ -22,7 +24,8 @@ below `esp` zeroed, then the registers a callee may change cleared, but the
 * key generation and the preparation of a verifying key: 96 bytes;
 * the preparation of a signing key: 128;
 * `pk_tr`: 56;
-* `sign`, `sign_prepared_matrix`, `verify` and `verify_prepared_matrix`: 136;
+* `verify` and `verify_prepared_matrix`: 136;
+* `sign` and `sign_prepared_matrix`: 168;
 * `sign_message` and `sign_message_prepared_matrix`: 224;
 * `verify_message_cached` and `verify_message_prepared_matrix`: 172.
 
@@ -31,8 +34,14 @@ they are verified, without the cleanup, under names of their own
 (`Sign.entryName`, …), which the emitter writes as internal functions: their
 own cleanup covers the frames of those calls. `sign_message` and
 `sign_message_prepared_matrix` are such a call too, of their code (176 bytes of
-stack) as an internal function (`messageCoreName`) that the deterministic
-functions call as well (`Deterministic.signMessage`). The preparation of a
+stack) as an internal function (`messageCoreName`).
+
+Each signing function then zeroes all of `scratch` (`wiped`): it calls its
+code (`sign`'s and `sign_prepared_matrix`'s as the functions on `μ` the
+message functions call, `Sign.entryName`, …), then `vg_zeroize`'s code on the
+whole of `scratch`. The
+deterministic functions call the hedged ones' code, wiping included, as an
+internal function (`messageWipedName`, `Deterministic.signMessage`). The preparation of a
 signing key is such a call of the function that `sign` prepares its key with
 (`Sign.prepareName`, 96 bytes of stack).
 -/
@@ -59,11 +68,22 @@ of stack) with its arguments (`callFwd`, a frame of 28 bytes and the return addr
 def prepareSigning (p : Params) (module : String) : Prog isa :=
   scrubAll 0 128 (callFwd 3 (Sign.prepareName module) (PreparedKey.prepare Verify.prims p .signing))
 
-/-- `vg_<module>_sign`. -/
-def sign (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Sign.signOf p module)
+/-- A call of `name`, whose code is `body`, a function whose arguments take
+`m` slots of stack, then of `vg_zeroize`'s code (the internal `vg_zeroize_core`)
+on the first `n` bytes of the buffer whose address is in slot `j`. -/
+def wiped (m j n : Nat) (name : String) (body : Prog isa) : Prog isa :=
+  Impl.CallWipe.X86.callWipe m j n name body "vg_zeroize_core" Impl.Zeroize.X86.zeroize
+
+/-- `vg_<module>_sign`: a call of its code (136 bytes of stack), then of
+`vg_zeroize`'s on `scratch` (`wiped`, a frame of 28 bytes and the return
+address). -/
+def sign (p : Params) (module : String) : Prog isa :=
+  scrubAll 32 168 (wiped 5 4 (8 * Spec.MlDsa.scratchWords p) (Sign.entryName module) (Sign.signOf p module))
 
 /-- `vg_<module>_sign_prepared_matrix`. -/
-def signPrepared (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Sign.signPreparedOf p module)
+def signPrepared (p : Params) (module : String) : Prog isa :=
+  scrubAll 32 168
+    (wiped 5 4 (8 * Spec.MlDsa.matrixScratchWords p) (Sign.preparedEntryName module) (Sign.signPreparedOf p module))
 
 /-- `vg_<module>_verify`. -/
 def verify (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Verify.verifyOf p module)
@@ -79,18 +99,31 @@ def messageCoreName (module : String) : String := s!"vg_{module}_sign_message_co
 /-- `messageCoreName`, with a matrix key. -/
 def preparedMessageCoreName (module : String) : String := s!"vg_{module}_sign_message_prepared_matrix_core"
 
-/-- `vg_<module>_sign_message`: a call of `messageCoreName module` (176 bytes
-of stack) with its arguments (`callFwd`, a frame of 44 bytes and the return
-address). -/
-def signMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 224 (callFwd 8 (messageCoreName module)
-    (Message.signMessage (Sign.entryName module) (Sign.signOf p module) p))
+/-- The internal function the deterministic `sign_message` calls
+(`Deterministic.signMessage`): the hedged one's code, `messageWiped`. -/
+def messageWipedName (module : String) : String := s!"vg_{module}_sign_message_wiped"
 
-/-- `vg_<module>_sign_message_prepared_matrix`, calling `sign_prepared_matrix` as
+/-- `messageWipedName`, with a matrix key. -/
+def preparedMessageWipedName (module : String) : String := s!"vg_{module}_sign_message_prepared_matrix_wiped"
+
+/-- A call of `messageCoreName module` (176 bytes of stack) with its
+arguments, then of `vg_zeroize`'s code on `scratch` (`wiped`, a frame of 44
+bytes and the return address). -/
+def messageWiped (p : Params) (module : String) : Prog isa :=
+  wiped 8 7 (8 * Spec.MlDsa.messageScratchWords p) (messageCoreName module)
+    (Message.signMessage (Sign.entryName module) (Sign.signOf p module) p)
+
+/-- `messageWiped`, with a matrix key, calling `sign_prepared_matrix` as
 `Sign.preparedEntryName module`. -/
-def preparedSignMessage (p : Params) (module : String) : Prog isa :=
-  scrubAll 32 224 (callFwd 8 (preparedMessageCoreName module)
-    (Message.signMessage (Sign.preparedEntryName module) (Sign.signPreparedOf p module) p .matrix))
+def preparedMessageWiped (p : Params) (module : String) : Prog isa :=
+  wiped 8 7 (8 * Spec.MlDsa.matrixMessageScratchWords p) (preparedMessageCoreName module)
+    (Message.signMessage (Sign.preparedEntryName module) (Sign.signPreparedOf p module) p .matrix)
+
+/-- `vg_<module>_sign_message`. -/
+def signMessage (p : Params) (module : String) : Prog isa := scrubAll 32 224 (messageWiped p module)
+
+/-- `vg_<module>_sign_message_prepared_matrix`. -/
+def preparedSignMessage (p : Params) (module : String) : Prog isa := scrubAll 32 224 (preparedMessageWiped p module)
 
 /-- `vg_<module>_verify_message_cached`, calling `verify` as
 `Verify.entryName module`. -/

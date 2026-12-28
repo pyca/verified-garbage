@@ -120,6 +120,12 @@ vg_mldsa65_sign_message_prepared_matrix_core_avx512:
 22:
 	call {vg_mldsa65_sign_with_cache_avx512}
 23:
+	mov r10, rax
+	mov rdi, QWORD PTR [rsp+8]
+	add rdi, 47104
+	mov esi, 1024
+	call {vg_zeroize_core}
+	mov rax, r10
 	pop r11
 	pop r11
 	pop r11

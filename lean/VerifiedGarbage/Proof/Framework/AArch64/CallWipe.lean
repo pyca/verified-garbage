@@ -330,10 +330,17 @@ theorem cw_body_wp {name : String} {body : Prog isa}
 /-- The memory after `str x0, [sp, #16]`. -/
 abbrev cwZeroMem (c : State) : Mem := c.mem.write (c.sp + BitVec.ofNat 64 16) 8 (c.gpr .x0)
 
+/-- What `zeroArgs n` leaves in `x1`: `movz`, then `movk` where `n ≥ 2 ^ 16`. -/
+def cwN (n : Nat) : BitVec 64 :=
+  if n < 2 ^ 16 then (BitVec.ofNat 16 n).setWidth 64 <<< (16 * 0)
+  else ((((BitVec.ofNat 16 n).setWidth 64 <<< (16 * 0)).setWidth 64).setWidth 64 &&&
+      ~~~((65535 : BitVec 64) <<< (16 * 1))) |||
+    (BitVec.ofNat 16 (n / 2 ^ 16)).setWidth 64 <<< (16 * 1)
+
 /-- The state after `zeroArgs n`. -/
 def cwZero (n : Nat) (c : State) : State :=
   (({ c with mem := cwZeroMem c }).write .x .x0 ((cwZeroMem c).read (c.sp + BitVec.ofNat 64 8) 8)).write .x .x1
-    ((BitVec.ofNat 16 n).setWidth 64 <<< (16 * 0))
+    (cwN n)
 
 @[simp] theorem cwZero_mem (n : Nat) (c : State) : (cwZero n c).mem = cwZeroMem c := rfl
 @[simp] theorem cwZero_sp (n : Nat) (c : State) : (cwZero n c).sp = c.sp := rfl
@@ -351,9 +358,34 @@ theorem cwZero_x0 (n : Nat) (c : State) :
     Mem.read_write_sep (Offset.sep c.sp (d := 8) (n := 8) (e := 16) (k := 8) (.inl (by decide)) (by decide)
       (by decide)) (by decide)]
 
-theorem cwZero_x1 {n : Nat} (hn : n < 2 ^ 16) (c : State) : ((cwZero n c).gpr .x1).toNat = n := by
-  rw [cwZero, RegUpd.gpr_write_self, BitVec.setWidth_eq, Nat.mul_zero, BitVec.shiftLeft_zero,
-    BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, Nat.mod_eq_of_lt (by omega_using [hn])]
+private theorem testBit_65535' (i : Nat) : Nat.testBit 65535 i = decide (i < 16) :=
+  Nat.testBit_two_pow_sub_one 16 i
+
+/-- `movz` of the low half then `movk` of the high half give a number below
+`2 ^ 32`. -/
+theorem movz_movk_lt {n : Nat} (hn : n < 2 ^ 32) :
+    ((((BitVec.ofNat 16 n).setWidth 64 <<< (16 * 0)).setWidth 64).setWidth 64 &&& ~~~((65535 : BitVec 64) <<< (16 * 1))) |||
+      (BitVec.ofNat 16 (n / 2 ^ 16)).setWidth 64 <<< (16 * 1) = BitVec.ofNat 64 n := by
+  rw [BitVec.setWidth_eq, BitVec.setWidth_eq]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth,
+    BitVec.getLsbD_not, BitVec.ofNat_eq_ofNat, BitVec.getLsbD_ofNat, testBit_65535', Nat.testBit_div_two_pow,
+    hi, decide_true, Bool.true_and, Nat.reduceMul, Nat.sub_zero]
+  have hb : ∀ j, 32 ≤ j → n.testBit j = false := fun j hj =>
+    Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hn (Nat.pow_le_pow_right (by decide) hj))
+  rcases (by omega_using [] : i < 16 ∨ (16 ≤ i ∧ i < 32) ∨ 32 ≤ i) with h | h | h <;>
+  simp (disch := omega) only [decide_eq_true, decide_eq_false, Bool.true_and, Bool.false_and,
+    Bool.and_false, Bool.or_false, Bool.false_or, Bool.not_false, Bool.not_true, Bool.and_true, hb] <;>
+  exact congrArg _ (by omega_using [h])
+
+theorem cwZero_x1 {n : Nat} (hn : n < 2 ^ 32) (c : State) : ((cwZero n c).gpr .x1).toNat = n := by
+  rw [cwZero, RegUpd.gpr_write_self, BitVec.setWidth_eq, cwN]
+  split
+  · rename_i h
+    rw [Nat.mul_zero, BitVec.shiftLeft_zero,
+      BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, Nat.mod_eq_of_lt (by omega_using [h])]
+  · rw [movz_movk_lt hn, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hn])]
 
 theorem zeroArgs_run (n : Nat) {c : State} (hw : InRegions c.wr (c.sp + BitVec.ofNat 64 16) 8)
     (hr : InRegions (c.rd ++ c.wr) (c.sp + BitVec.ofNat 64 8) 8) :
@@ -363,9 +395,25 @@ theorem zeroArgs_run (n : Nat) {c : State} (hw : InRegions c.wr (c.sp + BitVec.o
   have e₂ : exec (.ldrSp .x0 8) { c with mem := cwZeroMem c } =
       some (({ c with mem := cwZeroMem c }).write .x .x0 ((cwZeroMem c).read (c.sp + BitVec.ofNat 64 8) 8)) :=
     exec_ldrSp' (s := { c with mem := cwZeroMem c }) (by decide) hr
-  simp only [zeroArgs, execBlock, isa, e₁, e₂, Option.map_some, addrs, List.map_cons, List.map_nil,
-    List.nil_append, List.cons_append, reduceExec]
-  rfl
+  unfold zeroArgs cwZero cwN
+  split
+  · simp only [execBlock, isa, e₁, e₂, Option.map_some, addrs, List.map_cons, List.map_nil,
+      List.nil_append, List.cons_append, reduceExec]
+    rfl
+  · have e₃ : ∀ t : State, exec (.movz .x .x1 (n : BitVec 16) 0) t =
+        some (t.write .x .x1 ((BitVec.ofNat 16 n).setWidth 64 <<< (16 * 0))) := fun _ => rfl
+    have e₄ : ∀ t : State, exec (.movk .x .x1 ((n / 2 ^ 16 : Nat) : BitVec 16) 1) t =
+        some (t.write .x .x1 ((t.read .x .x1 &&& ~~~((65535 : BitVec 64) <<< (16 * 1))) |||
+          (BitVec.ofNat 16 (n / 2 ^ 16)).setWidth 64 <<< (16 * 1))) := fun _ => rfl
+    have ww : ∀ (t : State) (w w' : BitVec 64), (t.write .x .x1 w).write .x .x1 w' = t.write .x .x1 w' := by
+      intro t w w'
+      simp only [State.write]
+      congr 1
+      funext q
+      by_cases hq : q = .x1 <;> simp [hq]
+    simp only [execBlock, isa, e₁, e₂, e₃, e₄, Option.map_some, addrs, List.map_cons, List.map_nil,
+      List.nil_append, List.cons_append, ww]
+    rfl
 
 /-- What the caller's contract gives of the array: its region is within the
 writable ones, and does not wrap. -/
@@ -426,7 +474,7 @@ theorem cwZero_x0' {s c : State} (hc : AfterBody sig post r stack s c) (n : Nat)
   rw [cwZero_x0, hc.2.1]; exact hc.2.2.2.2.2.1
 
 /-- The zeroize function's entry state. -/
-theorem cwZeroEntry {s c : State} (hc : AfterBody sig post r stack s c) {n : Nat} (hn : n < 2 ^ 16)
+theorem cwZeroEntry {s c : State} (hc : AfterBody sig post r stack s c) {n : Nat} (hn : n < 2 ^ 32)
     (R : Region) :
     ((cwZero n c).callEntry.withRegions [] [R]).gpr .x0 = s.gpr r ∧
       (((cwZero n c).callEntry.withRegions [] [R]).gpr .x1).toNat = n ∧
@@ -439,7 +487,7 @@ theorem cwZeroEntry {s c : State} (hc : AfterBody sig post r stack s c) {n : Nat
 theorem cw_zeroPre (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     {e : Elem} {k n zst : Nat} {s c : State} (hs : (sig.contract abi pre post wa (stack + 32) leak).pre s)
     (harr : (⟨s.gpr r, k * e.size⟩, true) ∈ Sig.bufs sig.params (regArgs sig s))
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16) (hzs : zst ≤ stack) (hc : AfterBody sig post r stack s c) :
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32) (hzs : zst ≤ stack) (hc : AfterBody sig post r stack s c) :
     (Spec.Zeroize.zeroizeContract abi zst).pre
       ((cwZero n c).callEntry.withRegions [] [⟨s.gpr r, n⟩]) := by
   have hsb := cw_sp hk hl hs
@@ -460,7 +508,7 @@ theorem cw_zeroPre (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists
 /-- The zeroize function's public data, at its entry, if the array's
 address is public, with the second run's PSTATE.DIT the first's
 (`Contract.ditFree`: the zeroize function never touches it). -/
-theorem cw_zeroPub {n zst : Nat} (hn : n < 2 ^ 16) {s₁ s₂ c₁ c₂ : State} (hsp : s₁.sp = s₂.sp)
+theorem cw_zeroPub {n zst : Nat} (hn : n < 2 ^ 32) {s₁ s₂ c₁ c₂ : State} (hsp : s₁.sp = s₂.sp)
     (hpp : s₁.gpr r = s₂.gpr r) (hc₁ : AfterBody sig post r stack s₁ c₁)
     (hc₂ : AfterBody sig post r stack s₂ c₂) :
     (Spec.Zeroize.zeroizeContract abi zst).ditFree.pub ((cwZero n c₁).callEntry.withRegions [] [⟨s₁.gpr r, n⟩])
@@ -514,7 +562,7 @@ theorem cw_zero_wp {zname : String} {zcode : Prog isa} {zst : Nat}
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     {e : Elem} {k n : Nat} {s c : State} (hs : (sig.contract abi pre post wa (stack + 32) leak).pre s)
     (harr : (⟨s.gpr r, k * e.size⟩, true) ∈ Sig.bufs sig.params (regArgs sig s))
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16) (hc : AfterBody sig post r stack s c) :
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32) (hc : AfterBody sig post r stack s c) :
     WP isa (.call zname zcode) (cwZero n c) (AfterZero sig post r stack n s) := by
   have hsb := cw_sp hk hl hs
   obtain ⟨hAw, -⟩ := cw_array hk hl hs harr
@@ -599,7 +647,7 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
     (hz : Verified target zcode (Spec.Zeroize.zeroizeContract abi zst))
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzs : zst ≤ stack)
-    {e : Elem} {k n : Nat} (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    {e : Elem} {k n : Nat} (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     {s : State} {rd : List Region}
     (hs : (sig.contract abi pre post wa (stack + 32) leak).pre (s.withRegions rd s.wr))
     (harr : (⟨s.gpr r, k * e.size⟩, true) ∈ Sig.bufs sig.params (regArgs sig s))
@@ -717,7 +765,7 @@ theorem cw_ct {name zname : String} {body zcode : Prog isa} {zst : Nat} {r : Reg
     (hz : Verified target zcode (Spec.Zeroize.zeroizeContract abi zst))
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzdit : zcode.all (fun i => !i.touchesDit) = true) (hzs : zst ≤ stack)
-    {e : Elem} {k n : Nat} (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    {e : Elem} {k n : Nat} (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     {σ₁ σ₂ : State} {rd₁ rd₂ : List Region}
     (h₁ : (sig.contract abi pre post wa (stack + 32) leak).pre (σ₁.withRegions rd₁ σ₁.wr))
     (h₂ : (sig.contract abi pre post wa (stack + 32) leak).pre (σ₂.withRegions rd₂ σ₂.wr))
@@ -838,7 +886,7 @@ theorem Verified.callWipe' {post' : sig.Post abi.ptrBits} {name zname : String}
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hps : sig.params = ps₁ ++ (nm, .array true e k) :: ps₂)
     (hi : i = (ps₁.flatMap fun p => p.2.words 64).length)
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     (hd : 16 * body.aarch64Depth ≤ stack) (hzdit : zcode.all (fun i => !i.touchesDit) = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzs : zst ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
@@ -922,7 +970,7 @@ theorem Verified.callWipe {name zname : String} {body zcode : Prog isa} {zst : N
     (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true)
     (hps : sig.params = ps₁ ++ (nm, .array true e k) :: ps₂)
     (hi : i = (ps₁.flatMap fun p => p.2.words 64).length)
-    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 16)
+    (hn : n ≤ k * e.size) (hn16 : n < 2 ^ 32)
     (hd : 16 * body.aarch64Depth ≤ stack) (hzdit : zcode.all (fun i => !i.touchesDit) = true)
     (hzd : 16 * zcode.aarch64Depth ≤ zst) (hzs : zst ≤ stack)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →

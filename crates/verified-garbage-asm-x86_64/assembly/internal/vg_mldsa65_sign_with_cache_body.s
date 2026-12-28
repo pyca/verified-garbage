@@ -298,6 +298,11 @@ vg_mldsa65_sign_with_cache_body:
 22:
 	test r15d, r15d
 	jne 211f
+	mov rdi, rbx
+	add rdi, 47104
+	mov esi, 35840
+	mov r11, QWORD PTR [rsp+152]
+	call r11
 	jmp 212f
 211:
 	mov rdi, r13
@@ -1644,12 +1649,42 @@ vg_mldsa65_sign_with_cache_body:
 	mov r8d, 61
 	call {vg_mldsa_hint_bit_pack}
 273:
+	mov rax, QWORD PTR [rbx+952]
+	test rax, rax
+	je 275f
+	jmp 276f
+275:
+	mov rdi, rbx
+	add rdi, 77824
+	mov esi, 5120
+	mov r11, QWORD PTR [rsp+152]
+	call r11
+276:
 212:
+	mov rdi, rbx
+	add rdi, 0
+	mov esi, 840
+	mov r11, QWORD PTR [rsp+152]
+	call r11
+	mov rdi, rbx
+	add rdi, 896
+	mov esi, 46208
+	mov r11, QWORD PTR [rsp+152]
+	call r11
 	mov eax, r15d
+	mov r9, rbx
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]
 	mov r13, QWORD PTR [rbx+864]
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
+	xor r10d, r10d
+	mov QWORD PTR [r9+840], r10
+	mov QWORD PTR [r9+848], r10
+	mov QWORD PTR [r9+856], r10
+	mov QWORD PTR [r9+864], r10
+	mov QWORD PTR [r9+872], r10
+	mov QWORD PTR [r9+880], r10
+	mov QWORD PTR [r9+888], r10
 	ret
 	.p2align 6

@@ -114,6 +114,12 @@ vg_mldsa65_sign_message_core_avx512:
 	mov r8, QWORD PTR [rsp+8]
 	mov r9d, 0
 	call {vg_mldsa65_sign_with_cache_avx512}
+	mov r10, rax
+	mov rdi, QWORD PTR [rsp+8]
+	add rdi, 82944
+	mov esi, 1024
+	call {vg_zeroize_core}
+	mov rax, r10
 	pop r11
 	pop r11
 	pop r11

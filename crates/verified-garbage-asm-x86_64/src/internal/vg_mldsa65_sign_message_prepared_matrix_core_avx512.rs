@@ -35,7 +35,9 @@ jmp 23f
 22:
 call {vg_mldsa65_sign_with_cache_avx512}
 23:
-.base64 "QVtBW0FbQVtBW0FbQVtBW0Fb"
+.base64 "SYnCSIt8JAhIgccAuAAAvgAEAAA="
+call {vg_zeroize_core}
+.base64 "TInQQVtBW0FbQVtBW0FbQVtBW0Fb"
 21:
 .base64 "ww=="
 .p2align 6"#,
@@ -43,5 +45,6 @@ call {vg_mldsa65_sign_with_cache_avx512}
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
         vg_mldsa65_sign_with_cache_avx512 = sym crate::mldsa65::vg_mldsa65_sign_with_cache_avx512::vg_mldsa65_sign_with_cache_avx512,
+        vg_zeroize_core = sym crate::zeroize::vg_zeroize_core::vg_zeroize_core,
     )
 }

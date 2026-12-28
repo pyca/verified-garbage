@@ -21,6 +21,7 @@ public import VerifiedGarbage.Proof.MlKem.Bits
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Spec.Sha3
 public import VerifiedGarbage.TCB.X86_64.Target
+public import VerifiedGarbage.Proof.Zeroize.X86_64Avx
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -110,12 +111,14 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     smallTable := B.smallTable
     tables := B.tables
     bitPack := B.bitPack
-    bitUnpack := B.bitUnpack }
+    bitUnpack := B.bitUnpack
+    zero := B.zero.code, zeroName := B.zero.name }
 
 /-- The primitives with every function of the polynomial arithmetic and every
 sponge function empty, called by their addresses if `vs`. -/
 def primsE (vs : Bool := false) : Prims :=
-  { primsWith .empty vs with absorb := .block [], pad := .block [], squeeze := .block [], ball := .block [] }
+  { primsWith .empty vs with
+    absorb := .block [], pad := .block [], squeeze := .block [], ball := .block [], zero := .block [] }
 
 theorem nosp_of {c : Prog isa} (h : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true) : NoSp c := by
   rw [Code.allInstrs_eq] at h
@@ -194,6 +197,13 @@ theorem one_ne_zero32 : (1 : BitVec 32) ≠ 0 := by decide
 def calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Callee k signStack c :=
   ⟨0, by decide, h.ver, h.nosp, h.mx, by have := h.depth; unfold signStack; omega_using [this]⟩
 
+/-- The wipe that signing calls, either of the two. -/
+def zeroCallee (f : Impl.Zeroize.X86_64.Form) :
+    Callee (fun S => Spec.Zeroize.zeroizeContract X86_64.abi S) signStack f.code :=
+  match f with
+  | .scalar => ⟨0, by decide, Proof.Zeroize.X86_64.verified, nosp_of (by decide), by decide, by decide⟩
+  | .avx => ⟨0, by decide, Proof.Zeroize.X86_64.verifiedAvx, nosp_of (by decide), by decide, by decide⟩
+
 /-- The primitives, with the polynomial arithmetic of `v`, satisfy what the
 proofs of signing need of them, with the variant's callees named `SL`. -/
 def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool) (SL : List String)
@@ -242,6 +252,8 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   rej8Max := fun s t s' h e h1 k hk => by
     rw [v.ok.rej8.ret _ _ _ h e] at h1
     exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)
+  rej8Ex := fun s t s' h e => by
+    rw [v.ok.rej8.ret _ _ _ h e]; exact Proof.MlDsa.X86_64.Rej8.rej8Res_iff _ _
   ballRet := fun ℓ => ballFn_cases v.code vs Q.callee ℓ (m := fun b c => RetPub (Sample.ballContract b 16) c)
     (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
       ⟨(Sample.ballOfState_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
@@ -261,6 +273,7 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     exact ballFn_cases v.code vs Q.callee ℓ (m := fun b c => ∀ s t s', (Sample.ballContract b 16).pre s → Exec isa c s t s' →
         (s'.gpr .rax).setWidth 32 = 1 → (sampleInBall ((s.gpr .rdx).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)).isSome)
       (fun _ _ _ h e => hm (sbs_ret Q h e)) (fun _ _ _ h e => hm (sb_ret Q h.1 e))
+  zero := zeroCallee v.code.zero
   hD := by decide
   hD' := by decide
 

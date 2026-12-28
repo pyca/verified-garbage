@@ -3903,39 +3903,35 @@ vg_mldsa65_prepare_signing_key_matrix:
 	.p2align 6
 
 vg_mldsa65_sign:
-	ldr r12, [sp, #0]
-	str r1, [r12, #0]
-	str r2, [r12, #4]
-	str r3, [r12, #8]
-	str lr, [r12, #12]
-	movw r1, #38912
-	movt r1, #0
-	add r1, r12, r1
-	movw r2, #16
-	movt r2, #0
-	add r2, r12, r2
-	bl {vg_mldsa65_prepare_signing_key_matrix_core}
-	ldr r12, [sp, #0]
-	ldr r1, [r12, #0]
-	ldr r2, [r12, #4]
-	ldr r3, [r12, #8]
-	ldr lr, [r12, #12]
-	movw r0, #38912
-	movt r0, #0
-	add r0, r12, r0
-	push {r4, lr}
-	mov r4, lr
-	ldr r12, [sp, #8]
-	push {r12, lr}
-	bl {vg_mldsa65_sign_core}
-	ldr r12, [sp], #8
-	mov lr, r4
-	ldr r4, [sp], #8
-	sub sp, sp, #48
+	push {r4, r5, r6, lr}
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr r4, [sp, #0]
+	bl {vg_mldsa65_sign_entry}
+	add sp, sp, #8
+	mov r5, r0
+	mov r6, r1
+	mov r0, r4
+	movw r1, #17408
+	movt r1, #1
+	bl {vg_zeroize_core}
+	mov r0, r5
+	mov r1, r6
+	ldr r5, [sp, #4]
+	ldr r6, [sp, #8]
+	ldr lr, [sp, #12]
+	ldr r4, [sp], #16
+	sub sp, sp, #72
 	ldr r12, [sp]
 	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
+	mov r3, #2
+20:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3944,11 +3940,12 @@ vg_mldsa65_sign:
 	str r2, [r12, #20]
 	str r2, [r12, #24]
 	str r2, [r12, #28]
-	str r2, [r12, #32]
-	str r2, [r12, #36]
-	str r2, [r12, #40]
-	str r2, [r12, #44]
-	add sp, sp, #48
+	add r12, r12, #32
+	subs r3, r3, #1
+	bne 20b
+	str r2, [r12, #0]
+	str r2, [r12, #4]
+	add sp, sp, #72
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -3958,19 +3955,35 @@ vg_mldsa65_sign:
 	.p2align 6
 
 vg_mldsa65_sign_prepared_matrix:
-	push {r4, lr}
-	mov r4, lr
-	ldr r12, [sp, #8]
-	push {r12, lr}
-	bl {vg_mldsa65_sign_core}
-	ldr r12, [sp], #8
-	mov lr, r4
-	ldr r4, [sp], #8
-	sub sp, sp, #48
+	push {r4, r5, r6, lr}
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr r4, [sp, #0]
+	bl {vg_mldsa65_sign_prepared_matrix_entry}
+	add sp, sp, #8
+	mov r5, r0
+	mov r6, r1
+	mov r0, r4
+	movw r1, #47104
+	movt r1, #0
+	bl {vg_zeroize_core}
+	mov r0, r5
+	mov r1, r6
+	ldr r5, [sp, #4]
+	ldr r6, [sp, #8]
+	ldr lr, [sp, #12]
+	ldr r4, [sp], #16
+	sub sp, sp, #72
 	ldr r12, [sp]
 	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
+	mov r3, #2
+20:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
 	str r2, [r12, #8]
@@ -3979,11 +3992,12 @@ vg_mldsa65_sign_prepared_matrix:
 	str r2, [r12, #20]
 	str r2, [r12, #24]
 	str r2, [r12, #28]
-	str r2, [r12, #32]
-	str r2, [r12, #36]
-	str r2, [r12, #40]
-	str r2, [r12, #44]
-	add sp, sp, #48
+	add r12, r12, #32
+	subs r3, r3, #1
+	bne 20b
+	str r2, [r12, #0]
+	str r2, [r12, #4]
+	add sp, sp, #72
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -4006,9 +4020,19 @@ vg_mldsa65_sign_message:
 	str lr, [r12, #8]
 	ldr lr, [sp, #44]
 	str lr, [r12, #12]
-	ldr r4, [sp, #0]
+	ldr r4, [sp, #12]
 	bl {vg_mldsa65_sign_message_core}
 	add sp, sp, #16
+	mov r5, r0
+	mov r6, r1
+	mov r0, r4
+	movw r1, #18432
+	movt r1, #1
+	bl {vg_zeroize_core}
+	mov r0, r5
+	mov r1, r6
+	ldr r5, [sp, #4]
+	ldr r6, [sp, #8]
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
@@ -4058,9 +4082,19 @@ vg_mldsa65_sign_message_prepared_matrix:
 	str lr, [r12, #8]
 	ldr lr, [sp, #44]
 	str lr, [r12, #12]
-	ldr r4, [sp, #0]
+	ldr r4, [sp, #12]
 	bl {vg_mldsa65_sign_message_prepared_matrix_core}
 	add sp, sp, #16
+	mov r5, r0
+	mov r6, r1
+	mov r0, r4
+	movw r1, #48128
+	movt r1, #0
+	bl {vg_zeroize_core}
+	mov r0, r5
+	mov r1, r6
+	ldr r5, [sp, #4]
+	ldr r6, [sp, #8]
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
 	sub sp, sp, #88
@@ -4114,16 +4148,16 @@ vg_mldsa65_sign_message_deterministic:
 	str lr, [r12, #8]
 	ldr lr, [sp, #40]
 	str lr, [r12, #12]
-	bl {vg_mldsa65_sign_message_core}
+	bl {vg_mldsa65_sign_message_wiped}
 	add sp, sp, #16
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
-	sub sp, sp, #88
+	sub sp, sp, #120
 	ldr r12, [sp]
 	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
-	mov r3, #2
+	mov r3, #3
 20:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
@@ -4142,7 +4176,7 @@ vg_mldsa65_sign_message_deterministic:
 	str r2, [r12, #12]
 	str r2, [r12, #16]
 	str r2, [r12, #20]
-	add sp, sp, #88
+	add sp, sp, #120
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0
@@ -4169,16 +4203,16 @@ vg_mldsa65_sign_message_prepared_deterministic_matrix:
 	str lr, [r12, #8]
 	ldr lr, [sp, #40]
 	str lr, [r12, #12]
-	bl {vg_mldsa65_sign_message_prepared_matrix_core}
+	bl {vg_mldsa65_sign_message_prepared_matrix_wiped}
 	add sp, sp, #16
 	ldr lr, [sp, #12]
 	ldr r4, [sp], #16
-	sub sp, sp, #88
+	sub sp, sp, #120
 	ldr r12, [sp]
 	mov r12, #0
 	add r12, sp, #0
 	mov r2, #0
-	mov r3, #2
+	mov r3, #3
 20:
 	str r2, [r12, #0]
 	str r2, [r12, #4]
@@ -4197,7 +4231,7 @@ vg_mldsa65_sign_message_prepared_deterministic_matrix:
 	str r2, [r12, #12]
 	str r2, [r12, #16]
 	str r2, [r12, #20]
-	add sp, sp, #88
+	add sp, sp, #120
 	mov r1, #0
 	mov r2, #0
 	mov r3, #0

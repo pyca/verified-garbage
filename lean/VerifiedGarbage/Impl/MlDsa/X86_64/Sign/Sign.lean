@@ -357,11 +357,45 @@ def decode : Prog isa :=
 loop succeeded. -/
 def rest : Prog isa := .seq (decode P p) (.seq (signLoop P p) (ifOk (output P p)))
 
+/-! ### Wiping `scratch` -/
+
+/-- The `n` bytes from `scratch + o`, zeroed by the variant's wipe
+(`Prims.zero`, the variant callee 18). -/
+def wipe (o n : Nat) : Prog isa := callV P.viaSlots 18 P.zeroName P.zero [.ptr (.rbx, o), .imm n]
+
+/-- The offset of `Â` in `scratch`, and of the `ℓ` polynomials after it, which signing never writes. -/
+abbrev oA : Nat := oP (13 + 3 * p.k + 2 * p.ℓ)
+abbrev oTail : Nat := oP (13 + 3 * p.k + 2 * p.ℓ + p.k * p.ℓ)
+
+/-- After `rest`: without the flag, the polynomials after `Â` zeroed, so that
+all of `scratch` from `Â` on is `Â` and zeros. -/
+def wipeTail : Prog isa := .seq (.block testFlag) (.ite .e (wipe P (oTail p) (1024 * p.ℓ)) (.block []))
+
+/-- If sampling `Â` failed (which it can only without the flag): `Â` and the
+polynomials after it zeroed. -/
+def wipeA : Prog isa := wipe P (oA p) (1024 * (p.k * p.ℓ + p.ℓ))
+
+/-- The part of `scratch` before `Â` zeroed, but the callee-saved registers
+saved at `oSV` and the word after them, which `epiWipe` zeroes once it has
+restored them: the second wipe then starts on a 64-byte line. -/
+def wipeWs : Prog isa := .seq (wipe P 0 oSV) (wipe P (oSV + 56) (oA p - (oSV + 56)))
+
 end
 
-/-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
+/-- `topEpi`, keeping `scratch`'s address in `r9`, then the callee-saved
+registers' words in `scratch` and the word after them zeroed. -/
+def epiWipe : List Instr :=
+  .mov32 .rax (.reg .r15) :: .mov .r9 (.reg .rbx) ::
+    ((List.range 4).map fun k => .mov (savedRegs.getD (5 - k) .rbx) (.mem (at_ .rbx (oSV + 8 * (5 - k))))) ++
+    .mov .rbx (.mem (at_ .rbx oSV)) :: .alu32 .xor .r10 (.reg .r10) ::
+    (List.range 7).map fun k => .store (at_ .r9 (oSV + 8 * k)) .r10
+
+/-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`:
+it returns with all of `scratch` zero but `Â`, which it leaves there when
+it sampled it (without the flag). -/
 def sign (P : Prims) (p : Params) : Prog isa :=
-  .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOk (rest P p)) (.block topEpi))))
+  .seq (.block pro) (.seq rndCopy (.seq (matrix P p) (.seq (ifOkElse (.seq (rest P p) (wipeTail P p)) (wipeA P p))
+    (.seq (wipeWs P p) (.block epiWipe)))))
 
 /-- An entry of the signing function `c` on `μ`, named `n`: `r9` is the flag of
 the key at `rdi`, then a call of `c` with the arguments as they are (`callFlag`). -/

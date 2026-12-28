@@ -2315,55 +2315,32 @@ vg_mldsa44_prepare_signing_key_matrix:
 	.p2align 6
 
 vg_mldsa44_sign:
-	push ebx
-	push esi
-	push edi
-	push ebp
-	mov esi, DWORD PTR [esp+36]
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+32]
+	mov DWORD PTR [esp], eax
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	call {vg_mldsa44_sign_entry}
+	mov DWORD PTR [esp+20], eax
+	mov DWORD PTR [esp+24], edx
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp], eax
+	mov eax, 59392
+	mov DWORD PTR [esp+4], eax
+	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+20]
-	add eax, 0
-	mov ecx, esi
-	add ecx, 30720
-	mov edx, esi
-	add edx, 0
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa44_prepare_signing_key_matrix_core}
-	pop ecx
-	pop ecx
-	pop ecx
-	mov eax, esi
-	add eax, 30720
-	mov ecx, DWORD PTR [esp+24]
-	add ecx, 0
-	mov edx, DWORD PTR [esp+28]
-	add edx, 0
-	mov ebx, DWORD PTR [esp+32]
-	add ebx, 0
-	mov edi, esi
-	add edi, 0
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa44_sign_core}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov esi, DWORD PTR [esp+8]
-	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
-	pop ebx
-	pop ebx
-	pop ebx
-	pop ebx
+	mov edx, DWORD PTR [esp+24]
+	lea esp, [esp+28]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-136]
+	lea esp, [esp-168]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2373,9 +2350,11 @@ vg_mldsa44_sign:
 	movdqu XMMWORD PTR [esp+80], xmm0
 	movdqu XMMWORD PTR [esp+96], xmm0
 	movdqu XMMWORD PTR [esp+112], xmm0
-	mov DWORD PTR [esp+128], ecx
-	mov DWORD PTR [esp+132], ecx
-	lea esp, [esp+136]
+	movdqu XMMWORD PTR [esp+128], xmm0
+	movdqu XMMWORD PTR [esp+144], xmm0
+	mov DWORD PTR [esp+160], ecx
+	mov DWORD PTR [esp+164], ecx
+	lea esp, [esp+168]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -2390,42 +2369,32 @@ vg_mldsa44_sign:
 	.p2align 6
 
 vg_mldsa44_sign_prepared_matrix:
-	push ebx
-	push esi
-	push edi
-	push ebp
-	mov esi, DWORD PTR [esp+36]
+	lea esp, [esp-28]
+	test byte ptr [esp], 0
+	mov eax, DWORD PTR [esp+32]
+	mov DWORD PTR [esp], eax
+	mov eax, DWORD PTR [esp+36]
+	mov DWORD PTR [esp+4], eax
+	mov eax, DWORD PTR [esp+40]
+	mov DWORD PTR [esp+8], eax
+	mov eax, DWORD PTR [esp+44]
+	mov DWORD PTR [esp+12], eax
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp+16], eax
+	call {vg_mldsa44_sign_prepared_matrix_entry}
+	mov DWORD PTR [esp+20], eax
+	mov DWORD PTR [esp+24], edx
+	mov eax, DWORD PTR [esp+48]
+	mov DWORD PTR [esp], eax
+	mov eax, 38912
+	mov DWORD PTR [esp+4], eax
+	call {vg_zeroize_core}
 	mov eax, DWORD PTR [esp+20]
-	add eax, 0
-	mov ecx, DWORD PTR [esp+24]
-	add ecx, 0
-	mov edx, DWORD PTR [esp+28]
-	add edx, 0
-	mov ebx, DWORD PTR [esp+32]
-	add ebx, 0
-	mov edi, esi
-	add edi, 0
-	push edi
-	push ebx
-	push edx
-	push ecx
-	push eax
-	call {vg_mldsa44_sign_core}
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	pop ecx
-	mov esi, DWORD PTR [esp+8]
-	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
-	pop ebx
-	pop ebx
-	pop ebx
-	pop ebx
+	mov edx, DWORD PTR [esp+24]
+	lea esp, [esp+28]
 	pxor xmm0, xmm0
 	mov ecx, 0
-	lea esp, [esp-136]
+	lea esp, [esp-168]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2435,9 +2404,11 @@ vg_mldsa44_sign_prepared_matrix:
 	movdqu XMMWORD PTR [esp+80], xmm0
 	movdqu XMMWORD PTR [esp+96], xmm0
 	movdqu XMMWORD PTR [esp+112], xmm0
-	mov DWORD PTR [esp+128], ecx
-	mov DWORD PTR [esp+132], ecx
-	lea esp, [esp+136]
+	movdqu XMMWORD PTR [esp+128], xmm0
+	movdqu XMMWORD PTR [esp+144], xmm0
+	mov DWORD PTR [esp+160], ecx
+	mov DWORD PTR [esp+164], ecx
+	lea esp, [esp+168]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -2471,6 +2442,15 @@ vg_mldsa44_sign_message:
 	mov eax, DWORD PTR [esp+76]
 	mov DWORD PTR [esp+28], eax
 	call {vg_mldsa44_sign_message_core}
+	mov DWORD PTR [esp+32], eax
+	mov DWORD PTR [esp+36], edx
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp], eax
+	mov eax, 60416
+	mov DWORD PTR [esp+4], eax
+	call {vg_zeroize_core}
+	mov eax, DWORD PTR [esp+32]
+	mov edx, DWORD PTR [esp+36]
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
@@ -2523,6 +2503,15 @@ vg_mldsa44_sign_message_prepared_matrix:
 	mov eax, DWORD PTR [esp+76]
 	mov DWORD PTR [esp+28], eax
 	call {vg_mldsa44_sign_message_prepared_matrix_core}
+	mov DWORD PTR [esp+32], eax
+	mov DWORD PTR [esp+36], edx
+	mov eax, DWORD PTR [esp+76]
+	mov DWORD PTR [esp], eax
+	mov eax, 39936
+	mov DWORD PTR [esp+4], eax
+	call {vg_zeroize_core}
+	mov eax, DWORD PTR [esp+32]
+	mov edx, DWORD PTR [esp+36]
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
 	lea esp, [esp-224]
@@ -2583,10 +2572,10 @@ vg_mldsa44_sign_message_deterministic:
 	.long {VG_MLDSA_ZERO_RND}
 	pop ecx
 	mov DWORD PTR [esp+20], eax
-	call {vg_mldsa44_sign_message_core}
+	call {vg_mldsa44_sign_message_wiped}
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
-	lea esp, [esp-224]
+	lea esp, [esp-272]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2602,7 +2591,10 @@ vg_mldsa44_sign_message_deterministic:
 	movdqu XMMWORD PTR [esp+176], xmm0
 	movdqu XMMWORD PTR [esp+192], xmm0
 	movdqu XMMWORD PTR [esp+208], xmm0
-	lea esp, [esp+224]
+	movdqu XMMWORD PTR [esp+224], xmm0
+	movdqu XMMWORD PTR [esp+240], xmm0
+	movdqu XMMWORD PTR [esp+256], xmm0
+	lea esp, [esp+272]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0
@@ -2644,10 +2636,10 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	.long {VG_MLDSA_ZERO_RND}
 	pop ecx
 	mov DWORD PTR [esp+20], eax
-	call {vg_mldsa44_sign_message_prepared_matrix_core}
+	call {vg_mldsa44_sign_message_prepared_matrix_wiped}
 	lea esp, [esp+44]
 	pxor xmm0, xmm0
-	lea esp, [esp-224]
+	lea esp, [esp-272]
 	test byte ptr [esp], 0
 	movdqu XMMWORD PTR [esp], xmm0
 	movdqu XMMWORD PTR [esp+16], xmm0
@@ -2663,7 +2655,10 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	movdqu XMMWORD PTR [esp+176], xmm0
 	movdqu XMMWORD PTR [esp+192], xmm0
 	movdqu XMMWORD PTR [esp+208], xmm0
-	lea esp, [esp+224]
+	movdqu XMMWORD PTR [esp+224], xmm0
+	movdqu XMMWORD PTR [esp+240], xmm0
+	movdqu XMMWORD PTR [esp+256], xmm0
+	lea esp, [esp+272]
 	mov edx, 0
 	xor ecx, ecx
 	pxor xmm0, xmm0

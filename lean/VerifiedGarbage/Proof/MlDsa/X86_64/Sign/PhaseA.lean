@@ -107,10 +107,15 @@ theorem rej8Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL 
         ((s'.gpr .rax).setWidth 32 = 0 ∧ ∃ k < 8,
           rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k) = none)) ∧
       ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8,
-        (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k)).isSome) := by
+        (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (pa s (sc oRS8)) k)).isSome) ∧
+      ((s'.gpr .rax).setWidth 32 = 1 ↔ ∀ k < 8, (rejNTTPoly 1008 (seed4 s.mem (pa s (sc oRS8)) k)).isSome) := by
   obtain ⟨w1, w2, i1, i2, i3, _, _, _, ok⟩ := rej8Chk_spec hc
   have hD : 8 ≤ D := by have := hP.rej8.hS; omega_arith
-  refine WP.mono (callV_ok (hv_with hP.rej8.ver.1 hP.rej8Max) hP.rej8.nosp hP.rej8.depth L.dsm ok L hP.sl.rej8
+  refine WP.mono (callV_ok (hv_with (X := fun s s' => ((s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8,
+      (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .rdi) k)).isSome) ∧
+      ((s'.gpr .rax).setWidth 32 = 1 ↔ ∀ k < 8, (rejNTTPoly 1008 (seed4 s.mem (s.gpr .rdi) k)).isSome))
+    hP.rej8.ver.1 fun s t s' h e => ⟨hP.rej8Max s t s' h e, hP.rej8Ex s t s' h e⟩)
+    hP.rej8.nosp hP.rej8.depth L.dsm ok L hP.sl.rej8
     (fun s1 hA hm k => rej8Pre hP.rej8.hS (At.of L hm k) hc hA)
     (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, hg₂, hq, hx⟩ => ⟨hpost, hcs, ?_⟩
@@ -122,7 +127,11 @@ theorem rej8Call_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL 
   simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp),
     e1, Arg.val, er] at hx
   obtain ⟨hr, ho⟩ := hq
-  refine ⟨hr, ?_, fun h1 k hk => by rw [← A.seeds34 i1 hD hk]; exact hx h1 k hk⟩
+  refine ⟨hr, ?_, fun h1 k hk => by rw [← A.seeds34 i1 hD hk]; exact hx.1 h1 k hk,
+    hx.2.trans ⟨fun H k hk => by rw [← A.seeds34 i1 hD hk]; exact H k hk,
+      fun H k hk => by
+        show (rejNTTPoly 1008 (seed4 (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) _ k)).isSome = true
+        rw [A.seeds34 i1 hD hk]; exact H k hk⟩⟩
   rcases ho with ⟨h1, hb⟩ | ⟨h0, k, hk, hn⟩
   · exact .inl ⟨h1, fun k hk => by rw [← A.seeds34 i1 hD hk]; exact hb k hk⟩
   · exact .inr ⟨h0, k, hk, by rw [← A.seeds34 i1 hD hk]; exact hn⟩

@@ -14,7 +14,8 @@ ctx_len = x4, sig = x5, scratch = x6) -> w0` (and
 table of 32 zero bytes (`VG_MLDSA_ZERO_RND`); then its code is
 `sign_message`'s (`Fn.signMessage`): the same entry, which keeps `x0`–`x7`,
 and the same call of its core, `vg_<module>_sign_message_core`, so that the
-core is emitted once and the stack is the same.
+core is emitted once and the stack is the same. Like `sign_message`, it then
+wipes `scratch` (`wiped`).
 -/
 
 @[expose] public section
@@ -23,7 +24,7 @@ namespace VG.Impl.MlDsa.AArch64.Deterministic
 
 open VG.AArch64
 open VG.Spec.MlDsa (Params)
-open VG.Impl.MlDsa.AArch64.Fn (emitted signMessageEntry)
+open VG.Impl.MlDsa.AArch64.Fn (emitted signMessageEntry wiped bodyName messageScratch)
 
 /-- `scratch` to `x7`, `sig` to `x6`, and the address of the 32 zero bytes
 to `x5`. -/
@@ -35,6 +36,7 @@ def setup : List Instr :=
 `Fn.signMessage`'s entry and call of its core. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) (frames : Impl.Frame.AArch64.Frames := .rust) :
     Prog isa :=
-  emitted frames 224 (.seq (.block setup) (signMessageEntry frames c p module key))
+  emitted frames 272 (wiped .x6 (messageScratch p key) (bodyName c s!"vg_{module}_sign_message_deterministic" key)
+    (Impl.Frame.AArch64.framedData frames (.seq (.block setup) (signMessageEntry frames c p module key))))
 
 end VG.Impl.MlDsa.AArch64.Deterministic

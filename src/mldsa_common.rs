@@ -329,7 +329,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message_deterministic(dit, &self.sk, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 message_result(r, sig)
             }
 
@@ -351,7 +350,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message(dit, &self.sk, m, m_len, c, c_len, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 message_result(r, sig)
             }
 
@@ -383,7 +381,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign(dit, &self.sk, mu, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 if r != 1 {
                     // A loop reaches its bound with probability about 2^-256
                     // or less.
@@ -550,7 +547,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_prepared(dit, &self.prepared.0, mu, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 if r != 1 {
                     // A loop reaches its bound with probability about 2^-256
                     // or less.
@@ -595,7 +591,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message_prepared_deterministic(dit, &self.prepared.0, m, m_len, c, c_len, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 message_result(r, sig)
             }
 
@@ -617,7 +612,6 @@ macro_rules! ml_dsa {
                 let r = unsafe {
                     $sign_message_prepared(dit, &self.prepared.0, m, m_len, c, c_len, rnd, &mut sig, scratch.0.as_mut_ptr())
                 };
-                $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 message_result(r, sig)
             }
         }

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.TCB.Artifact
+public import VerifiedGarbage.Spec.Zeroize
 
 /-!
 # ML-DSA-44, ML-DSA-65 and ML-DSA-87: the contracts, on every target
@@ -268,6 +269,13 @@ def signContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contrac
     (leak := some fun sk mu rnd _sig _scratch m =>
       signLeak p (bytesAt m sk p.skLen) (bytesAt m mu 64) (bytesAt m rnd 32))
 
+/-- Two runs of `vg_mldsa*_sign` that agree on what is public and on the bytes
+of `scratch` on entry leave the same bytes in it: what signing leaves there is
+public. -/
+def signScratchOut (p : Params) : PublicOut (signSig p) where
+  given _ := fun _sk _mu _rnd _sig scratch m => Zeroize.left m scratch (8 * scratchWords p)
+  out _ := fun _sk _mu _rnd _sig scratch _m m' _r => Zeroize.left m' scratch (8 * scratchWords p)
+
 /-! ## Verification -/
 
 /-- `vg_mldsa*_verify(pk: *const [u8; pkLen], mu: *const [u8; 64], sig: *const [u8; sigLen], scratch: *mut [u64; verifyScratchWords]) -> u32`.
@@ -336,6 +344,15 @@ def signMessageContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : 
       signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) (bytesAt m rnd 32))
 
+/-- Two runs of `vg_mldsa*_sign_message` that agree on what is public and on
+the bytes of `scratch` on entry leave the same bytes in it: what signing leaves
+there is public. -/
+def signMessageScratchOut (p : Params) : PublicOut (signMessageSig p) where
+  given _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch m =>
+    Zeroize.left m scratch (8 * messageScratchWords p)
+  out _ := fun _sk _msg _msgLen _ctx _ctxLen _rnd _sig scratch _m m' _r =>
+    Zeroize.left m' scratch (8 * messageScratchWords p)
+
 /-! ## The functions on every target -/
 
 /-- What the documentation says of the return value of a function whose
@@ -349,6 +366,13 @@ def outcomeDoc : String :=
 /-- What the documentation says of the working space. -/
 def keyScratchSafety : String :=
   "`scratch` is working space: on return it holds intermediate values, which the caller must \
+    destroy (FIPS 204 §3.6.3)."
+
+/-- What the documentation says of the working space of signing, whose contract says what it
+leaves there is public (`signScratchOut`, …). -/
+def signScratchSafety : String :=
+  "`scratch` is working space: what it holds on return depends only on public values and on \
+    what it held on entry, so it holds no intermediate value of signing that the caller must \
     destroy (FIPS 204 §3.6.3)."
 
 /-- `vg_<module>_keygen` for the parameter set `p` named `name`. -/
@@ -378,6 +402,7 @@ def signApi (p : Params) (module name : String) : Api where
   sig := signSig p
   writeArgs := true
   contracts := some fun A stack => signContract p A stack
+  publicOut := some (signScratchOut p)
   summary := s!"{name} signing of a message representative, `ML-DSA.Sign_internal(sk, M′, rnd)` \
     (FIPS 204 Algorithm 7) with `μ` computed by the caller: with the private key `*sk`, the \
     64-byte message representative `μ = H(tr ‖ M′, 64)` at `mu` (for the public key hash `tr`, \
@@ -392,7 +417,7 @@ def signApi (p : Params) (module name : String) : Api where
     "`sk` must have been written by `" ++ s!"vg_{module}_keygen" ++ "`.",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_<module>_verify` for the parameter set `p` named `name`. -/
 def verifyApi (p : Params) (module name : String) : Api where
@@ -422,6 +447,7 @@ def signMessageApi (p : Params) (module name : String) : Api where
   sig := signMessageSig p
   writeArgs := true
   contracts := some fun A stack => signMessageContract p A stack
+  publicOut := some (signMessageScratchOut p)
   summary := s!"{name} signing, `ML-DSA.Sign(sk, M, ctx)` (FIPS 204 Algorithm 2) on the \
     randomness `*rnd` (line 5): with the private key `*sk`, the `msg_len` bytes of the message \
     at `msg` and the `ctx_len` bytes of the context string at `ctx`, writes the signature of \
@@ -438,7 +464,7 @@ def signMessageApi (p : Params) (module name : String) : Api where
     "`sk` must have been written by `" ++ s!"vg_{module}_keygen" ++ "`.",
     "`rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic \
       signing.",
-    keyScratchSafety]
+    signScratchSafety]
 
 /-- `vg_mldsa44_keygen` on every target. -/
 def keyGen44Api : Api := keyGenApi mlDsa44 "mldsa44" "ML-DSA-44"

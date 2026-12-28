@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Small
 public import VerifiedGarbage.Impl.MlKem.X86_64.Common
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 public import VerifiedGarbage.Impl.ICall
+public import VerifiedGarbage.Impl.Zeroize.X86_64
 
 /-!
 # ML-DSA on x86-64, signing: the pieces of the top-level function
@@ -108,6 +109,9 @@ structure Prims where
   pad : Prog isa := Impl.Sha3.X86_64.Stream.pad
   squeeze : Prog isa := Impl.Sha3.X86_64.Stream.squeeze
   ksfx : String := ""
+  /-- The wipe of `scratch` before returning (`Sign.wipe`). -/
+  zero : Prog isa := Impl.Zeroize.X86_64.zeroize
+  zeroName : String := "vg_zeroize_core"
 
 /-! ## The layout of the working space (in bytes)
 
@@ -417,7 +421,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
     "vg_keccak_squeeze_scratch" ++ P.ksfx, (P.ballFn ℓ).1,
-    smallTableName (if ℓ = 5 then 4 else 2) ++ P.nsfx, P.tables.windows]
+    smallTableName (if ℓ = 5 then 4 else 2) ++ P.nsfx, P.tables.windows, P.zeroName]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/
