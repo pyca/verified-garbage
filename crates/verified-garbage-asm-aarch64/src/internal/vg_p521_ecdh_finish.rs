@@ -41,7 +41,7 @@ bl {vg_p521_mul_mod_p}
 .inst 0x8a030021,0xd348fc22,0x39000282,0x39000681,0xa9405013,0xa9415815,0xa9426017,0xa9437819
 .inst 0xd2800021,0x8a010060,0x4e080fd9,0x4e083ebe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_inv9 = sym crate::ec_p521::vg_inv9::vg_inv9,
-        vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_inv9 = sym crate::ecdh_p521::vg_inv9::vg_inv9,
+        vg_p521_mul_mod_p = sym crate::ecdh_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
 }

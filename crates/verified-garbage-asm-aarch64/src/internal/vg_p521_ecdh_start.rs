@@ -37,7 +37,7 @@ cbnz x19, 20b
 bl {vg_p521_check_point}
 .inst 0x4e083f9e,0x4e080fd9,0x4e083ebe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_p521_setup = sym crate::ec_p521::vg_p521_setup::vg_p521_setup,
-        vg_p521_check_point = sym crate::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
+        vg_p521_setup = sym crate::ecdh_p521::vg_p521_setup::vg_p521_setup,
+        vg_p521_check_point = sym crate::ecdh_p521::vg_p521_check_point::vg_p521_check_point,
     )
 }
