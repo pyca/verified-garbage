@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.Mont.X86.Inverse
 public import VerifiedGarbage.Proof.Mont.X86.ExponentShift
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Frame
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
-import VerifiedGarbage.Proof.Rsa.X86.Chain
+public import VerifiedGarbage.Proof.Rsa.X86.Chain
 import VerifiedGarbage.Proof.Dsa.Frame
 import VerifiedGarbage.Proof.Framework.X86.CallBody
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
@@ -39,21 +39,21 @@ open VG.Impl.Bignum.X86.PublicRt (argAt)
 section
 variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
 
-/-- The pointers and count of `chain`, its carry cleared. -/
+/-- The pointers and count of `chain`, `eax` (the carry's word) cleared. -/
 theorem chainSetup_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
     (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
     {Q : State → Prop}
-    (k : ∀ w, Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s w → w.mem = s.mem → PtrAt w base .ebp (lo len a) →
-      PtrAt w base .ebx (lo len b) → PtrAt w base .edi (lo len o) → (w.gpr .edx).toNat = 4 * cw len n →
-      w.gpr .ecx = cmask false → Q w) :
-    WP isa (.block (ptrTo a .ebp .edx ++ ptrTo b .ebx .edx ++ ptrTo o .eax .edx ++ cntTo n .edx ++
-      ([.mov .edi (.reg .eax), .mov .ecx (.imm 0)] : List Instr))) s Q := by
+    (k : ∀ w, Keeps [.eax, .ebx, .ecx, .edx, .edi] s w → w.mem = s.mem → PtrAt w base .ebx (lo len a) →
+      PtrAt w base .ecx (lo len b) → PtrAt w base .edi (lo len o) → (w.gpr .edx).toNat = 4 * cw len n →
+      w.gpr .eax = 0 → Q w) :
+    WP isa (.block (ptrTo a .ebx .edx ++ ptrTo b .ecx .edx ++ ptrTo o .eax .edx ++ cntTo n .edx ++
+      ([.mov .edi (.reg .eax), .mov .eax (.imm 0)] : List Instr))) s Q := by
   have bl := h.bytes_lt
   simp only [List.append_assoc]
-  refine ptrTo_ok (r := .ebp) (t := .edx) (by decide) (by decide) h.edi h.width h.upper' (by omega_arith)
+  refine ptrTo_ok (r := .ebx) (t := .edx) (by decide) (by decide) h.edi h.width h.upper' (by omega_arith)
     fun u K m p => ?_
   have hu := h.regs K m
-  refine ptrTo_ok (r := .ebx) (t := .edx) (by decide) (by decide) hu.edi hu.width h.upper' (by omega_arith)
+  refine ptrTo_ok (r := .ecx) (t := .edx) (by decide) (by decide) hu.edi hu.width h.upper' (by omega_arith)
     fun v Kv mv pv => ?_
   have hv := hu.regs Kv mv
   refine ptrTo_ok (r := .eax) (t := .edx) (by decide) (by decide) hv.edi hv.width h.upper' (by omega_arith)
@@ -89,13 +89,14 @@ theorem ret_out {sp : BitVec 32} (R : VG.Proof.Mont.X86.CallRoom sp base bytes) 
   simp only [Region.Contains, ofs] at nc ⊢
   omega
 
-theorem chainSubCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
+theorem chainCall_ok {op : AluOp} (hop : op = .adc ∨ op = .sbb) (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
     (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
     (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
-    WP isa (chain .sbb o a b n false) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
-      (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + val32 s.mem base (lo len b) (cw len n) =
-        val32 s.mem base (lo len a) (cw len n) + 2 ^ (32 * cw len n) * c.toNat) ∧
+    WP isa (chain op o a b n false) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
+      PtrAt u base .ebx (lo len a + cb len n) ∧
+      (∃ c : Bool, u.gpr .ecx = cmask c ∧
+        VG.Proof.Rsa.X86.Chain.Rel op (val32 u.mem base (lo len o) (cw len n)) (val32 s.mem base (lo len a) (cw len n))
+          (val32 s.mem base (lo len b) (cw len n)) (2 ^ (32 * cw len n)) 0 c.toNat) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
   have ce := cb_eq (len := len) N
   have low := h.room.low
@@ -103,7 +104,7 @@ theorem chainSubCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt
   have bl := h.bytes_lt
   unfold VG.Impl.Bignum.X86.CrtRt.chain VG.Impl.Bignum.X86.CrtRt.chainLoop
   simp only [Bool.false_eq_true, ↓reduceIte]
-  unfold VG.Impl.Rsa.X86.Chain.call
+  unfold VG.Impl.Rsa.X86.Chain.callS
   refine WP.seq (chainSetup_ok h N ho ha hb fun w K m pa pb po c e => ?_)
   have wesp : w.gpr .esp = s.gpr .esp := K.1 _ (by decide)
   have pE : ∀ r : Reg, r ≠ .esp → w.callEntry.gpr r = w.gpr r := fun r hr => State.callEntry_gpr w hr
@@ -113,12 +114,12 @@ theorem chainSubCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt
   have rd : ∀ d, d + 4 * cw len n ≤ bytes →
       val32 w.callEntry.mem base d (cw len n) = val32 s.mem base d (cw len n) := fun d hd =>
     frameR_val32 F00 h.room nw hd (fun _ hp => nomatch hp) (fun _ hp => nomatch hp)
-  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok wsE (a := lo len a) (b := lo len b)
-    (d := lo len o) (n := cw len n) (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce])
+  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.loopS_ok wsE (a := lo len a) (b := lo len b)
+    (d := lo len o) (n := cw len n) hop (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce])
     (by omega_using [ho, ce]) (by omega) (by omega)
     (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
     (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact c)
-    (by rw [pE _ (by decide)]; exact e)) fun t' ⟨O, P, V, Kt⟩ => ?_))
+    (by rw [pE _ (by decide)]; exact e)) fun t' ⟨O, Kt, P, _, V⟩ => ?_))
   refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
   · have hr : t'.mem.readW ((w.gpr .esp - 4).setWidth 64) 32 =
         w.callEntry.mem.readW ((w.gpr .esp - 4).setWidth 64) 32 :=
@@ -131,7 +132,10 @@ theorem chainSubCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt
       refine ⟨fun r hr => ?_, ?_, ?_⟩
       · by_cases hre : r = .esp
         · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, wesp]
-        · rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hr]
+        · have sub : r ∉ [Reg.eax, .ebx, .ecx, .edx, .edi] := fun h' => hr (by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at h' ⊢
+            rcases h' with h' | h' | h' | h' | h' <;> simp [h'])
+          rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ sub, pE _ hre, K.1 _ sub]
       · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
       · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
     have F1 : Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem (t'.setReg .esp (w.gpr .esp)).mem := by
@@ -151,84 +155,23 @@ theorem chainSubCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt
     rw [PtrAt, u₁.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide), ce]
     exact P
 
-theorem chainAddCall_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
+theorem chainLoop_ok {op : AluOp} (hop : op = .adc ∨ op = .sbb) (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
     (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
     (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
-    WP isa (chain .adc o a b n false) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
-      (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + 2 ^ (32 * cw len n) * c.toNat =
-        val32 s.mem base (lo len a) (cw len n) + val32 s.mem base (lo len b) (cw len n)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  have ce := cb_eq (len := len) N
-  have low := h.room.low
-  have nw := h.scratch.nowrap
-  have bl := h.bytes_lt
-  unfold VG.Impl.Bignum.X86.CrtRt.chain VG.Impl.Bignum.X86.CrtRt.chainLoop
-  simp only [Bool.false_eq_true, ↓reduceIte]
-  unfold VG.Impl.Rsa.X86.Chain.call
-  refine WP.seq (chainSetup_ok h N ho ha hb fun w K m pa pb po c e => ?_)
-  have wesp : w.gpr .esp = s.gpr .esp := K.1 _ (by decide)
-  have pE : ∀ r : Reg, r ≠ .esp → w.callEntry.gpr r = w.gpr r := fun r hr => State.callEntry_gpr w hr
-  have wsE : Ws w.callEntry base bytes := (h.ws.of_keeps K).of_wr (State.callEntry_wr w)
-  have F00 : Frame (frameR base (s.gpr .esp) []) s.mem w.callEntry.mem := by
-    rw [← m, ← wesp]; exact callEntry_frameR (by rw [wesp]; exact low) _
-  have rd : ∀ d, d + 4 * cw len n ≤ bytes →
-      val32 w.callEntry.mem base d (cw len n) = val32 s.mem base d (cw len n) := fun d hd =>
-    frameR_val32 F00 h.room nw hd (fun _ hp => nomatch hp) (fun _ hp => nomatch hp)
-  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok wsE (a := lo len a) (b := lo len b)
-    (d := lo len o) (n := cw len n) (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce])
-    (by omega_using [ho, ce]) (by omega) (by omega)
-    (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
-    (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact c)
-    (by rw [pE _ (by decide)]; exact e)) fun t' ⟨O, P, _, V, Kt⟩ => ?_))
-  refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
-  · have hr : t'.mem.readW ((w.gpr .esp - 4).setWidth 64) 32 =
-        w.callEntry.mem.readW ((w.gpr .esp - 4).setWidth 64) 32 :=
-      Mem.readW_congr fun i hi => O _ (.inr (by
-        have := ret_out h.room (i := i) (by omega)
-        rw [wesp]; omega_using [this, ho, ce]))
-    rw [hr, State.callEntry_mem]
-    exact Mem.readW_writeW_self32 _ _ _
-  · have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s (t'.setReg .esp (w.gpr .esp)) := by
-      refine ⟨fun r hr => ?_, ?_, ?_⟩
-      · by_cases hre : r = .esp
-        · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, wesp]
-        · rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hr]
-      · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
-      · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
-    have F1 : Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem (t'.setReg .esp (w.gpr .esp)).mem := by
-      rw [VG.X86.RegUpd.mem_setReg]
-      refine (frameR_mono F00 (by simp)).trans (frameR_of_outside O (by omega_using [ho, ce, bl]) ?_)
-      rw [← ce]; exact List.mem_singleton_self _
-    unfold restoreEdi
-    refine wp_movS (h.argF KK (by decide) F1 (by simp; omega_using [ho]) (i := 16) (by decide)).readSrc
-      fun t₁ u₁ _ => WP.block_nil ?_
-    have ed : t₁.gpr .edi = s.gpr .edi := by rw [u₁.gpr]; exact h.edi_eq
-    obtain ⟨c', ec', V'⟩ := V
-    rw [rd (lo len a) (by omega_using [ha, ce]), rd (lo len b) (by omega_using [hb, ce])] at V'
-    refine ⟨by rw [u₁.mem]; exact F1, ?_,
-      ⟨c', by rw [u₁.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec',
-        by rw [u₁.mem, VG.X86.RegUpd.mem_setReg]; exact V'⟩,
-      PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .ecx, .edx, .ebp]) (KK.trans (u₁.keeps.mono (by decide))) ed⟩
-    rw [PtrAt, u₁.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide), ce]
-    exact P
-
-theorem chainSubLoop_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
-    (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
-    (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
-    WP isa (chain .sbb o a b n true) s fun u => Outside base (lo len o) (cb len n) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
-      (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + val32 s.mem base (lo len b) (cw len n) =
-        val32 s.mem base (lo len a) (cw len n) + 2 ^ (32 * cw len n) * c.toNat) ∧
+    WP isa (chain op o a b n true) s fun u => Outside base (lo len o) (cb len n) s.mem u.mem ∧
+      PtrAt u base .ebx (lo len a + cb len n) ∧
+      (∃ c : Bool, u.gpr .ecx = cmask c ∧
+        VG.Proof.Rsa.X86.Chain.Rel op (val32 u.mem base (lo len o) (cw len n)) (val32 s.mem base (lo len a) (cw len n))
+          (val32 s.mem base (lo len b) (cw len n)) (2 ^ (32 * cw len n)) 0 c.toNat) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
   have ce := cb_eq (len := len) N
   unfold VG.Impl.Bignum.X86.CrtRt.chain VG.Impl.Bignum.X86.CrtRt.chainLoop
   simp only [↓reduceIte]
   refine WP.seq (chainSetup_ok h N ho ha hb fun w K m pa pb po c e => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok (h.ws.of_keeps K) (a := lo len a) (b := lo len b) (d := lo len o)
-    (n := cw len n) (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce]) (by omega_using [ho, ce]) (by omega) (by omega) pa pb po c e)
-    fun t ⟨O, P, V, Kt⟩ => ?_)
-  have Kall : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := K.trans Kt
+  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.loopS_ok (h.ws.of_keeps K) (a := lo len a) (b := lo len b) (d := lo len o)
+    (n := cw len n) hop (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce]) (by omega_using [ho, ce]) (by omega) (by omega) pa pb po c e)
+    fun t ⟨O, Kt, P, _, V⟩ => ?_)
+  have Kall : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans (Kt.mono (by decide))
   have Oall : Outside base 0 bytes s.mem t.mem := by rw [← m]; exact O.mono (Nat.zero_le _) (by omega_arith)
   refine wp_movS ((h.stack 16 (by decide)).keep Kall (by decide) Oall).readSrc fun t₁ u₁ _ => WP.block_nil ?_
   have ed : t₁.gpr .edi = s.gpr .edi := by rw [u₁.gpr]; exact h.edi_eq
@@ -237,61 +180,47 @@ theorem chainSubLoop_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt
     ⟨c', by rw [u₁.other _ (by decide)]; exact ec', by rw [u₁.mem, ← m]; exact V'⟩,
     PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .ecx, .edx, .ebp]) (Kall.trans (u₁.keeps.mono (by decide))) ed⟩
 
-theorem chainAddLoop_ok (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
-    (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
-    (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
-    WP isa (chain .adc o a b n true) s fun u => Outside base (lo len o) (cb len n) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
-      (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + 2 ^ (32 * cw len n) * c.toNat =
-        val32 s.mem base (lo len a) (cw len n) + val32 s.mem base (lo len b) (cw len n)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  have ce := cb_eq (len := len) N
-  unfold VG.Impl.Bignum.X86.CrtRt.chain VG.Impl.Bignum.X86.CrtRt.chainLoop
-  simp only [↓reduceIte]
-  refine WP.seq (chainSetup_ok h N ho ha hb fun w K m pa pb po c e => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok (h.ws.of_keeps K) (a := lo len a) (b := lo len b) (d := lo len o)
-    (n := cw len n) (cw_pos h.lower') (by omega_using [ha, ce]) (by omega_using [hb, ce]) (by omega_using [ho, ce]) (by omega) (by omega) pa pb po c e)
-    fun t ⟨O, P, _, V, Kt⟩ => ?_)
-  have Kall : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := K.trans Kt
-  have Oall : Outside base 0 bytes s.mem t.mem := by rw [← m]; exact O.mono (Nat.zero_le _) (by omega_arith)
-  refine wp_movS ((h.stack 16 (by decide)).keep Kall (by decide) Oall).readSrc fun t₁ u₁ _ => WP.block_nil ?_
-  have ed : t₁.gpr .edi = s.gpr .edi := by rw [u₁.gpr]; exact h.edi_eq
-  obtain ⟨c', ec', V'⟩ := V
-  refine ⟨by rw [u₁.mem, ← m, ce]; exact O, by rw [PtrAt, u₁.other _ (by decide), ce]; exact P,
-    ⟨c', by rw [u₁.other _ (by decide)]; exact ec', by rw [u₁.mem, ← m]; exact V'⟩,
-    PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .ecx, .edx, .ebp]) (Kall.trans (u₁.keeps.mono (by decide))) ed⟩
-
-/-- `chain .sbb`, called (`lp` false) or in line (`lp` true): the in-line loop's
+/-- `chain op`, called (`lp` false) or in line (`lp` true): the in-line loop's
 `Outside` frame is within the call's (`frameR_of_outside`). -/
+theorem chain_ok {op : AluOp} {lp : Bool} (hop : op = .adc ∨ op = .sbb) (h : In Ex base bytes len args s)
+    {o a b : Loc} {n : Cnt} (N : CntOk n)
+    (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
+    (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
+    WP isa (chain op o a b n lp) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
+      PtrAt u base .ebx (lo len a + cb len n) ∧
+      (∃ c : Bool, u.gpr .ecx = cmask c ∧
+        VG.Proof.Rsa.X86.Chain.Rel op (val32 u.mem base (lo len o) (cw len n)) (val32 s.mem base (lo len a) (cw len n))
+          (val32 s.mem base (lo len b) (cw len n)) (2 ^ (32 * cw len n)) 0 c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
+  cases lp
+  · exact chainCall_ok hop h N ho ha hb hoa hob
+  · have bl := h.bytes_lt
+    exact WP.mono (chainLoop_ok hop h N ho ha hb hoa hob) fun u ⟨O, P, V, K⟩ =>
+      ⟨frameR_of_outside O (by omega_using [ho, bl]) (List.mem_singleton_self _), P, V, K⟩
+
+/-- `chain .sbb`, called (`lp` false) or in line (`lp` true). -/
 theorem chainSub_ok {lp : Bool} (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
     (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
     (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
     WP isa (chain .sbb o a b n lp) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
+      PtrAt u base .ebx (lo len a + cb len n) ∧
       (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + val32 s.mem base (lo len b) (cw len n) =
         val32 s.mem base (lo len a) (cw len n) + 2 ^ (32 * cw len n) * c.toNat) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  cases lp
-  · exact chainSubCall_ok h N ho ha hb hoa hob
-  · have bl := h.bytes_lt
-    exact WP.mono (chainSubLoop_ok h N ho ha hb hoa hob) fun u ⟨O, P, V, K⟩ =>
-      ⟨frameR_of_outside O (by omega_using [ho, bl]) (List.mem_singleton_self _), P, V, K⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u :=
+  WP.mono (chain_ok (.inr rfl) h N ho ha hb hoa hob) fun _ ⟨F, P, ⟨c, C, V⟩, K⟩ =>
+    ⟨F, P, ⟨c, C, by simpa [VG.Proof.Rsa.X86.Chain.Rel] using V⟩, K⟩
 
-/-- `chain .adc`, called (`lp` false) or in line (`lp` true): the in-line loop's
-`Outside` frame is within the call's (`frameR_of_outside`). -/
+/-- `chain .adc`, called (`lp` false) or in line (`lp` true). -/
 theorem chainAdd_ok {lp : Bool} (h : In Ex base bytes len args s) {o a b : Loc} {n : Cnt} (N : CntOk n)
     (ho : lo len o + cb len n ≤ bytes) (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes)
     (hoa : Apart (lo len o) (cb len n) (lo len a) (cb len n)) (hob : Apart (lo len o) (cb len n) (lo len b) (cb len n)) :
     WP isa (chain .adc o a b n lp) s fun u => Frame (frameR base (s.gpr .esp) [(lo len o, cb len n)]) s.mem u.mem ∧
-      PtrAt u base .ebp (lo len a + cb len n) ∧
+      PtrAt u base .ebx (lo len a + cb len n) ∧
       (∃ c : Bool, u.gpr .ecx = cmask c ∧ val32 u.mem base (lo len o) (cw len n) + 2 ^ (32 * cw len n) * c.toNat =
         val32 s.mem base (lo len a) (cw len n) + val32 s.mem base (lo len b) (cw len n)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  cases lp
-  · exact chainAddCall_ok h N ho ha hb hoa hob
-  · have bl := h.bytes_lt
-    exact WP.mono (chainAddLoop_ok h N ho ha hb hoa hob) fun u ⟨O, P, V, K⟩ =>
-      ⟨frameR_of_outside O (by omega_using [ho, bl]) (List.mem_singleton_self _), P, V, K⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u :=
+  WP.mono (chain_ok (.inl rfl) h N ho ha hb hoa hob) fun _ ⟨F, P, ⟨c, C, V⟩, K⟩ =>
+    ⟨F, P, ⟨c, C, by simpa only [VG.Proof.Rsa.X86.Chain.Rel, ite_true, Nat.add_zero] using V⟩, K⟩
 
 theorem lessThan_ok (h : In Ex base bytes len args s) {a b : Loc} {n : Cnt} (N : CntOk n)
     (ha : lo len a + cb len n ≤ bytes) (hb : lo len b + cb len n ≤ bytes) :

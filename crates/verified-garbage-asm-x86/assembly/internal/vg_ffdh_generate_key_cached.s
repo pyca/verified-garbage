@@ -149,17 +149,17 @@ vg_ffdh_generate_key_cached:
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	imul ebp, edx, 9
-	add ebp, edi
-	add ebp, 3336
+	imul ebx, edx, 9
+	add ebx, edi
+	add ebx, 3336
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	imul ebx, edx, 14
-	add ebx, edi
-	add ebx, 3336
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 3336
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -172,8 +172,8 @@ vg_ffdh_generate_key_cached:
 	add edx, 7
 	and edx, -8
 	mov edi, eax
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov eax, DWORD PTR [esp+8]
 	add eax, 7

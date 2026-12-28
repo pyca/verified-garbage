@@ -28,8 +28,8 @@ jne 23b
 24:
 .base64 "iQKDwgSD6QQ="
 jne 24b
-.base64 "i1QkCIPCB4Pi+AHSg8Iga8IOAfgFCA0AALkBAAAAiQiLVCQIg8IHg+L4AdKDwiBr6gkB/YHFCA0AAItUJAiDwgeD4vgB0oPCIGvaDgH7gcMIDQAAi1QkCIPCB4Pi+AHSg8Iga8IPAfgFCA0AAItUJAiDwgeD4viJx7kAAAAA"
-call {vg_rsa_chain_sbb}
+.base64 "i1QkCIPCB4Pi+AHSg8Iga8IOAfgFCA0AALkBAAAAiQiLVCQIg8IHg+L4AdKDwiBr2gkB+4HDCA0AAItUJAiDwgeD4vgB0oPCIGvKDgH5gcEIDQAAi1QkCIPCB4Pi+AHSg8Iga8IPAfgFCA0AAItUJAiDwgeD4viJx7gAAAAA"
+call {vg_rsa_chain_sbb_s}
 .base64 "i3wkRItEJAiDwAeD4PgBwIPAIGvQCgH6gcIIDQAAi0wkCIPBB4Ph+LgAAAAA"
 25:
 .base64 "iQKDwgSD6QQ="
@@ -505,7 +505,7 @@ jne 2136b
 21:
 .base64 "jWQkTItfIItvJIt3KIt/LMM="
 .p2align 6"#,
-        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
+        vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
         vg_rsa_mont_mul_at = sym crate::rsa::vg_rsa_mont_mul_at::vg_rsa_mont_mul_at,
     )
 }

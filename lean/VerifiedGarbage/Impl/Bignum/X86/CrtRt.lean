@@ -148,12 +148,13 @@ def selectLoop : Prog isa :=
     .store (at_ .ebx 0) .eax, .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .edi (.imm 4)]) .ne
 
-/-- `[edi] = [ebp] op [ebx]` with the carry (or borrow) as a mask in `ecx`; `edx` bytes.
-Reuse the key-workspace loop: eight words per iteration, then scalar tails. It is called
-(`vg_rsa_chain_sbb` / `_adc`), but with `lp` it runs in line: `vg_rsa_private_crt_precomputed`
+/-- `[edi] = [ebx] op [ecx]` with the carry (or borrow) as a mask in `ecx`; `edx` bytes,
+from `eax` zero. The key-workspace loop's chunks (eight words per iteration, then scalar
+tails), with the carry in the output's next word (`Chain.loopS`). It is called
+(`vg_rsa_chain_sbb_s` / `_adc_s`), but with `lp` it runs in line: `vg_rsa_private_crt_precomputed`
 (`pre`, which passes `lp`) is RSA signing's hot path, where the call's overhead shows. -/
 def chainLoop (op : AluOp) (lp : Bool := false) : Prog isa :=
-  if lp then VG.Impl.Rsa.X86.Chain.loop op else VG.Impl.Rsa.X86.Chain.call op
+  if lp then VG.Impl.Rsa.X86.Chain.loopS op else VG.Impl.Rsa.X86.Chain.callS op
 
 /-- `ecx` all ones if `[esi]` is below `[ebp]`, `edx` bytes. -/
 def compareLoop : Prog isa :=
@@ -202,10 +203,10 @@ def selectX (x d : Loc) (n : Cnt) : Prog isa :=
 def copy (x d : Loc) (n : Cnt) : Prog isa :=
   .seq (.block [.mov .ecx (.imm (BitVec.allOnes 32))]) (select x d n)
 
-/-- `o = a op b` with the carry (or borrow) as a mask in `ecx`, and `ebp` just past `a`. -/
+/-- `o = a op b` with the carry (or borrow) as a mask in `ecx`, and `ebx` just past `a`. -/
 def chain (op : AluOp) (o a b : Loc) (n : Cnt) (lp : Bool := false) : Prog isa :=
-  .seq (.block (ptrTo a .ebp .edx ++ ptrTo b .ebx .edx ++ ptrTo o .eax .edx ++ cntTo n .edx ++
-      [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]))
+  .seq (.block (ptrTo a .ebx .edx ++ ptrTo b .ecx .edx ++ ptrTo o .eax .edx ++ cntTo n .edx ++
+      [.mov .edi (.reg .eax), .mov .eax (.imm 0)]))
     (.seq (chainLoop op lp) (.block restoreEdi))
 
 /-- `ecx` all ones if `a` is below `b`, else zero. -/
@@ -265,7 +266,7 @@ def addMod (c : Ctx) (o a b : Nat) (lp : Bool := false) : Prog isa :=
   .seq (.block (ptrTo (.slot c 1) .eax .edx ++ cntTo (one c) .edx ++
     [.alu .add .eax (.reg .edx), .mov .edx (.imm 0), .alu .sub .edx (.reg .ecx), .store (at_ .eax 0) .edx])) <|
   .seq (chain .sbb (.slot c o) (.slot c 1) (.slot c 0) (one c) lp) <|
-  .seq (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
+  .seq (.block [.mov .eax (.mem (at_ .ebx 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
     .alu .sbb .eax (.reg .eax), .mov .ecx (.reg .eax)]) (selectX (.slot c 1) (.slot c o) (one c))
 
 /-- `T = 2 T mod M` for `T` in slot 4; `esi` down one. -/

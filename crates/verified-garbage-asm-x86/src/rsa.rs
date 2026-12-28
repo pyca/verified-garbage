@@ -3107,8 +3107,16 @@ jne 22b
 pub(crate) mod vg_rsa_chain_adc;
 
 #[rustfmt::skip]
+#[path = "internal/vg_rsa_chain_adc_s.rs"]
+pub(crate) mod vg_rsa_chain_adc_s;
+
+#[rustfmt::skip]
 #[path = "internal/vg_rsa_chain_sbb.rs"]
 pub(crate) mod vg_rsa_chain_sbb;
+
+#[rustfmt::skip]
+#[path = "internal/vg_rsa_chain_sbb_s.rs"]
+pub(crate) mod vg_rsa_chain_sbb_s;
 
 #[rustfmt::skip]
 #[path = "internal/vg_rsa_check_key_div.rs"]
