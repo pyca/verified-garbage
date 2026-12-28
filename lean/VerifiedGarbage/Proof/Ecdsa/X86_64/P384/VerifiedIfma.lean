@@ -185,13 +185,13 @@ def signX86_64S8 : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 48⟩
     let digest : Region := ⟨s.gpr .rdx, 48⟩
     let k : Region := ⟨s.gpr .rcx, 48⟩
-    let scratch : Region := ⟨s.gpr .r8, 8192⟩
+    let scratch : Region := ⟨s.gpr .r8, 6784⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [d, digest, k, ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩, ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
-      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld8 s [out, scratch, ret]
+      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 6784 ≤ 2 ^ 64 ∧ TblHeld8 s [out, scratch, ret]
   post := signX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
@@ -249,7 +249,7 @@ theorem p384xs_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p384xs where
   am3 := by unfold AM3; decide +kernel
   even _ := by decide
 
-theorem preXS_of {s : State} (h : signX86_64S8.pre s) : Pre p384xs s := by
+theorem preXS_of {s : State} (h : signX86_64S8.pre s) : Pre p384xs s 6784 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, ht⟩ := h
   exact ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13,
@@ -369,10 +369,10 @@ theorem ctab_of {c : Cfg} (hm : ("VG_P384_COMB_IFMA", p384cW) ∈ c.combConsts) 
     fun i hi b hb => Nat.le_trans hS (hout i hi b hb)
 
 theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384.curve) :
-    GMul p384xs true mulBaseP384Ifma.inlineAll mbW8 := by
+    GMul p384xs true mulBaseP384Ifma.inlineAll mbW8 6784 := by
   have hc := (p384xs_ok hI hII).toBaseCfgOk
   refine ⟨by decide, fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  have hw : Begins s₀.wr (s₀.gpr .r8) size := (Begins.of_mem (by rw [hp.wr]; simp)).mono (b := 8192) (by decide)
+  have hw : Begins s₀.wr (s₀.gpr .r8) size := .of_mem (by rw [hp.wr]; simp [size])
   have hrd : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) p384xs.combConsts, r ∈ s.rd := fun r hr => by rw [hS.rd, hp.rd]; simp [hr]
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_HCOMB64") (ws := p384x8W)
     (by rw [p384xs_combConsts]; simp) hp.tbls hw hrd hS.unch

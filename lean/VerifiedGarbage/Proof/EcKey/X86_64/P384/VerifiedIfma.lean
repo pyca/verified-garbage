@@ -62,12 +62,12 @@ def pkX86_64S8 : Contract X86_64.isa where
   pre s :=
     let out : Region := ⟨s.gpr .rdi, 97⟩
     let d : Region := ⟨s.gpr .rsi, 48⟩
-    let scratch : Region := ⟨s.gpr .rdx, 8192⟩
+    let scratch : Region := ⟨s.gpr .rdx, 6784⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [d, ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩, ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
-      (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld8 s [out, scratch, ret]
+      (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64 ∧ (s.gpr .rdx).toNat + 6784 ≤ 2 ^ 64 ∧ TblHeld8 s [out, scratch, ret]
   post s s' :=
     match pk s.mem (s.gpr .rsi) with
     | some (.affine x y) => (s'.gpr .rax).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .rdi) 97 = encodePoint (.affine x y)
@@ -87,26 +87,26 @@ def satState8 : State where
   of := none
   mem := satMem8
   rd := [⟨0x2000, 48⟩, ⟨0x100000, 49152⟩, ⟨0x200000, 552⟩]
-  wr := [⟨0x1000, 97⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 97⟩, ⟨0x8000, 6784⟩]
   syms n := if n = "VG_P384_COMB_IFMA" then 0x200000 else 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre8 {s : State}
     (hrd : s.rd = [⟨s.gpr .rsi, 48⟩, ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩,
       ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩])
-    (hw : s.wr = [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 8192⟩])
+    (hw : s.wr = [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 6784⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rsi, 48⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rdx, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .rsi, 48⟩ ⟨s.gpr .rdx, 8192⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rdx, 6784⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .rsi, 48⟩ ⟨s.gpr .rdx, 6784⟩)
     (r1 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdi, 97⟩) (r2 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rsi, 48⟩)
-    (r3 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 8192⟩)
+    (r3 : Region.Disjoint ⟨s.gpr .rsp, 8⟩ ⟨s.gpr .rdx, 6784⟩)
     (f0 : (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 48 ≤ 2 ^ 64)
-    (f2 : (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64)
-    (ht : TblHeld8 s [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
+    (f2 : (s.gpr .rdx).toNat + 6784 ≤ 2 ^ 64)
+    (ht : TblHeld8 s [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rdx, 6784⟩, ⟨s.gpr .rsp, 8⟩])
     (hal : (s.syms "VG_P384_HCOMB64").toNat % 64 = 0) (halC : (s.syms "VG_P384_COMB_IFMA").toNat % 64 = 0) :
-    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts)).pre s := by
+    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) (words := Spec.EcKey.P384.midScratchWords)).pre s := by
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
     X86_64.argRegs, p384xs_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   obtain ⟨⟨held, heldC⟩, ⟨fit, hdw⟩, fitC, hdwC⟩ := ht
   exact ⟨by rw [hrd]; rfl, held, heldC, fit, by rw [hw]; exact fun r hr => hdw r (by
@@ -115,7 +115,7 @@ theorem spec_pre8 {s : State}
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; rcases hr with h | h <;> simp [h]),
     hdwC _ (by simp), hal, halC, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, f0, f1, f2⟩
 
-theorem sat_spec8 : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts)).pre
+theorem sat_spec8 : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) (words := Spec.EcKey.P384.midScratchWords)).pre
     satState8 := by
   have hl := p384x8W_length
   have hlC := p384cW_length
@@ -136,10 +136,10 @@ theorem sat_spec8 : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withCons
        rintro r (rfl | rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
 
 theorem implies8 :
-    pkX86_64S8.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts)) where
+    pkX86_64S8.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) (words := Spec.EcKey.P384.midScratchWords)) where
   pre s h := by
     sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
       X86_64.argRegs, p384xs_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
     obtain ⟨hd, hheld, hheldC, hfit, hdw, hdr, hfitC, hdwC, hdrC, -, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
     refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, ⟨hheld, hheldC⟩, ⟨hfit, fun r hr => ?_⟩, hfitC, fun r hr => ?_⟩
@@ -157,7 +157,7 @@ theorem implies8 :
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
       X86_64.argRegs, p384xs_combConsts, Abi.withConsts, pkX86_64S8, pk]
     simp only [pkX86_64S8, pk, Spec.P384.curve] at h
     revert h
@@ -165,20 +165,20 @@ theorem implies8 :
     rcases q with _ | _ | ⟨x, y⟩ <;> exact id
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
       X86_64.argRegs, p384xs_combConsts, Abi.withConsts] at h
     obtain ⟨h0, hs, hsC, h1, h2, h3⟩ := h
     exact ⟨h0, h1, h2, h3, hs, hsC⟩
   sat := ⟨satState8, sat_spec8⟩
 
 theorem sat_spec24_8 :
-    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24).pre satState8 := by
+    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24 Spec.EcKey.P384.midScratchWords).pre satState8 := by
   have held : ∀ i < p384x8W.length, satState8.mem.readW (satState8.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0 := satMem8_held
   have heldC : ∀ i < p384cW.length, satState8.mem.readW (satState8.syms "VG_P384_COMB_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0 := satMem8_heldC
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
     X86_64.argRegs, p384xs_combConsts, Abi.withConsts, p384xs_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | exact heldC | decide
@@ -186,12 +186,12 @@ theorem sat_spec24_8 :
 /-- The contract with 24 bytes of stack, for the calls' return addresses
 (nested three deep). -/
 theorem implies24_8 :
-    pkX86_64S8.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24) :=
+    pkX86_64S8.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
   Proof.Ecdh.X86_64.P384.implies_stackSC implies8 ⟨satState8, sat_spec24_8⟩
 
 /-- The output is apart from the calls' return addresses. -/
 theorem pk_patch8 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24).pre s)
+    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24 Spec.EcKey.P384.midScratchWords).pre s)
     (hp : pkX86_64S8.post s b) : pkX86_64S8.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies24_8.pre s hs
   have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 2) hs) (p := s.gpr .rdi) (n := 97)
@@ -217,7 +217,7 @@ private theorem pk_parkP_ifma : pkParkP (publicKeyP384Ifma.joinCallsTo "vg_inv_i
 
 private theorem pk_tailXP_ifma : pkTailXP (publicKeyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-theorem pre_of_xs {s : State} (h : pkX86_64S8.pre s) : PkPre p384xs s := by
+theorem pre_of_xs {s : State} (h : pkX86_64S8.pre s) : PkPre p384xs s 6784 := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, ht⟩ := h
   exact ⟨by rw [h1, p384xs_combConsts, show p384xs.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h8, h9,
@@ -283,7 +283,7 @@ theorem pk_ct_ifma : ConstantTime isa pkX86_64S8.pre pkX86_64S8.pub publicKeyP38
 theorem pk_verified_ifma (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     Verified X86_64.target publicKeyP384Ifma
-      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24) :=
+      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384xs.combConsts) 24 Spec.EcKey.P384.midScratchWords) :=
   Verified.of_inlineAll_ct pk_inlineOk_ifma (by decide) (pk_x86_ifma hL hO hI hII) pk_ct_ifma implies24_8
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patch8
 
@@ -295,20 +295,22 @@ theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyMidApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyMidApi)
     { code := publicKeyP384Ifma
       stack := 24
       verified := pk_verified_ifma hL hO hI hII
-      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts)
+      spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts
+        Spec.EcKey.P384.midScratchWords)
 
 /-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
+      (Spec.EcKey.P384.publicKeyMidApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 24) (publicKeyIfma_scrubbed.body hL hO hI hII)
-    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts
+        Spec.EcKey.P384.midScratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

@@ -158,7 +158,7 @@ theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 :
 theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
 
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA := by
+    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA 6784 := by
   have hc := (p384s_ok hI).toBaseCfgOk
   refine ⟨by decide, fixed_mbWA, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl (by decide) hp hS.rd hS.unch
