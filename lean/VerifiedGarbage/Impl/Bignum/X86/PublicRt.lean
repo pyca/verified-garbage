@@ -82,38 +82,37 @@ def compare : Prog isa := compareAt 1 0
 
 /-- The sum `2 T` (number 4) at `256 + 5 B`, and its carry in the word after it. -/
 def double : Prog isa :=
-  .seq (.block (slotPtr .ebp 5 .edx ++ slotPtr .ebx 4 .edx ++ [.mov .ecx (.imm 0)]))
+  .seq (.block (slotPtr .esi 5 .edx ++ slotPtr .ebx 4 .edx ++ [.mov .ecx (.imm 0)]))
     (.seq (.loop (.block [.mov .eax (.mem (at_ .ebx 0)), .alu .add .ecx (.reg .ecx),
-      .alu .adc .eax (.reg .eax), .store (at_ .ebp 0) .eax, .alu .sbb .ecx (.reg .ecx),
-      .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
-      (.block [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .ebp 0) .eax]))
+      .alu .adc .eax (.reg .eax), .store (at_ .esi 0) .eax, .alu .sbb .ecx (.reg .ecx),
+      .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
+      (.block [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .esi 0) .eax]))
 
 /-- Number 4 set to the sum minus `M`, and `ecx` all ones if the sum with its
 carry is below `M`; `edi` points into number 4, and is set back from argument
 `ws`. -/
 def reduce (ws : Nat := 8) : Prog isa :=
-  .seq (.block (slotPtr .eax 4 .edx ++ slotPtr .ebp 5 .edx ++ slotPtr .ebx 0 .edx ++
+  .seq (.block (slotPtr .eax 4 .edx ++ slotPtr .esi 5 .edx ++ slotPtr .ebx 0 .edx ++
       [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]))
-    (.seq (.loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx),
+    (.seq (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
       .alu .sbb .eax (.mem (at_ .ebx 0)), .store (at_ .edi 0) .eax, .alu .sbb .ecx (.reg .ecx),
-      .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
+      .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
       .alu .sub .edx (.imm 4)]) .ne)
-      (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
+      (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
         .alu .sbb .eax (.reg .eax), .mov .ecx (.reg .eax), .mov .edi (.mem (argAt 0 ws))]))
 
 /-- Number `d` set to number `x` where the mask `ecx` is all ones, else kept;
 `edi` counts, and is set back. -/
 def select (x d : Nat) (ws : Nat := 8) : Prog isa :=
-  .seq (.block (slotPtr .ebp x .edx ++ slotPtr .ebx d .edx ++ [.mov .edi (.reg .edx)]))
-    (.seq (.loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebp 0)),
+  .seq (.block (slotPtr .esi x .edx ++ slotPtr .ebx d .edx ++ [.mov .edi (.reg .edx)]))
+    (.seq (.loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .esi 0)),
       .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
-      .store (at_ .ebx 0) .eax, .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
+      .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4),
       .alu .sub .edi (.imm 4)]) .ne)
       (.block [.mov .edi (.mem (argAt 0 ws))]))
 
-/-- `T = 2 T mod M`, `esi` down one; `edi` set back from argument `ws`. -/
-def doubleStep (ws : Nat := 8) : Prog isa :=
-  .seq double (.seq (reduce ws) (.seq (select 5 4 ws) (.block [.alu .sub .esi (.imm 1)])))
+/-- `T = 2 T mod M`; `edi` set back from argument `ws`. -/
+def doubleStep (ws : Nat := 8) : Prog isa := .seq double (.seq (reduce ws) (select 5 4 ws))
 
 /-- `eax = 256 + j B`, the offset of number `j`, from `edx = B`. -/
 def offEax (j : Nat) : List Instr := mulOff .eax .edx j numOff

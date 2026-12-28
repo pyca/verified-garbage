@@ -250,12 +250,18 @@ def stepLoop : Prog isa :=
 def seedX : Prog isa :=
   .seq (zero 4) (.block (topPtr .eax 4 1 .ecx ++ [.mov .edx (.imm 1), .store (at_ .eax 0) .edx]))
 
+/-- The count of `tail`'s doublings, `16 (B / 8 mod 2)`, stored at 176. -/
+def tailHead : List Instr :=
+  widthB 0 .esi ++ [.shift .shr .esi 3, .alu .and .esi (.imm 1), .alu .add .esi (.reg .esi),
+    .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi), .store (hd oSteps) .esi]
+
+/-- One of `tail`'s doublings, and the count at 176 down one. -/
+def tailBody : Prog isa :=
+  .seq (doubleStep 4) (.block [.mov .eax (.mem (hd oSteps)), .alu .sub .eax (.imm 1), .store (hd oSteps) .eax])
+
 /-- `10 B mod 32 = 16 (B / 8 mod 2)` doublings of number 4 modulo `M`,
-counted by `esi`. -/
-def tail : Prog isa :=
-  .seq (.block (widthB 0 .esi ++ [.shift .shr .esi 3, .alu .and .esi (.imm 1), .alu .add .esi (.reg .esi),
-      .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi)]))
-    (.ite .e (.block []) (.loop (doubleStep 4) .ne))
+counted at 176. -/
+def tail : Prog isa := .seq (.block tailHead) (.ite .e (.block []) (.loop tailBody .ne))
 
 /-- What the steps need: `p`, `d`, `v`, `x = 2^(32 (W' - 1))` and the
 steps' count. -/

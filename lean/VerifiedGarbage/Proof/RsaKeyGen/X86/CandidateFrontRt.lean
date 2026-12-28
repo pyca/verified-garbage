@@ -822,7 +822,7 @@ theorem subRest_ok {W : Addr} {L w : Nat} {q : BitVec 32} {s u : State} {out a b
     rcases Arrays.apart Io Ib ob with h | h
     · exact Or.inl (Nat.le_trans (Nat.le_add_right _ _) h)
     · exact Or.inr h
-  refine WP.seq (WP.mono (PrepareRt.reduceLoopS_ok hw (a := slot w a) (m := slot w b)
+  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoopS_ok hw (a := slot w a) (m := slot w b)
     (d := slot w out) (N := 2 * w) (by omega_using [width]) (by omega_using [fa]) (by omega_using [fb]) (by omega_using [fo]) hda hdm H.aPtr H.bPtr H.outPtr
     H.count H.mask) fun v ⟨Ov, _, ⟨c, mask, value⟩, Kv⟩ => ?_)
   rw [Mu] at Ov value
@@ -911,7 +911,7 @@ theorem selectRest_ok {W : Addr} {L w : Nat} {q : BitVec 32} {k : Bool} {s u : S
   have Mu := H.mem
   obtain apart : slot w 2 + 4 * (2 * w) ≤ slot w 3 ∨ slot w 3 + 4 * (2 * w) ≤ slot w 2 :=
     Arrays.apart arrays2 arrays3 (by decide)
-  refine WP.seq (WP.mono (PrepareRt.selectLoopS_ok (S.ws.of_keeps Ku) k (x := slot w 3)
+  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.selectLoopS_ok (S.ws.of_keeps Ku) k (x := slot w 3)
     (d := slot w 2) (N := 2 * w) (by omega_using [width]) (by omega_using [f3]) (by omega_using [f2]) apart H.fromPtr H.toPtr H.count H.mask)
     fun v ⟨Ov, value, _, Kv⟩ => ?_)
   rw [Mu] at Ov value

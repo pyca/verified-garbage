@@ -110,7 +110,7 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
     rw [PtrAt, F.other .edi (by decide), F5.gpr, L4.1 .eax (by decide)]; exact Q3
   obtain edxF : (f.gpr .edx).toNat = 4 * g.words := by
     rw [F.other .edx (by decide), F5.other .edx (by decide), D4, BitVec.toNat_ofNat]; have := v.maxWidth; omega_using [words, this]
-  refine WP.seq (WP.mono (reduceLoopS_ok (Ce.ws.of_keeps Lf) (a := g.array 0)
+  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoopS_ok (Ce.ws.of_keeps Lf) (a := g.array 0)
     (m := g.array 9) (d := g.array 10) (N := g.words) (by omega_using [many]) fit0 fit9 fit10 (Or.inr a09) (Or.inr a910)
     esiF ebxF ediF edxF F.gpr) fun h ⟨Oh, _, ⟨borrow, _, equation⟩, Kh⟩ => ?_)
   rw [Mf] at Oh equation

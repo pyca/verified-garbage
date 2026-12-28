@@ -18289,14 +18289,15 @@ vg_rsa_public_precompute:
 	add esi, esi
 	add esi, esi
 	add esi, esi
+	mov DWORD PTR [edi+176], esi
 	je 212f
 213:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	imul ebp, edx, 5
-	add ebp, edi
-	add ebp, 256
+	imul esi, edx, 5
+	add esi, edi
+	add esi, 256
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -18308,15 +18309,15 @@ vg_rsa_public_precompute:
 	mov eax, DWORD PTR [ebx]
 	add ecx, ecx
 	adc eax, eax
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [esi], eax
 	sbb ecx, ecx
 	add ebx, 4
-	add ebp, 4
+	add esi, 4
 	sub edx, 4
 	jne 214b
 	mov eax, 0
 	sub eax, ecx
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [esi], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -18326,9 +18327,9 @@ vg_rsa_public_precompute:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	imul ebp, edx, 5
-	add ebp, edi
-	add ebp, 256
+	imul esi, edx, 5
+	add esi, edi
+	add esi, 256
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -18337,17 +18338,17 @@ vg_rsa_public_precompute:
 	mov edi, eax
 	mov ecx, 0
 215:
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, DWORD PTR [ebx]
 	mov DWORD PTR [edi], eax
 	sbb ecx, ecx
-	add ebp, 4
+	add esi, 4
 	add ebx, 4
 	add edi, 4
 	sub edx, 4
 	jne 215b
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [esi]
 	add ecx, ecx
 	sbb eax, 0
 	sbb eax, eax
@@ -18356,9 +18357,9 @@ vg_rsa_public_precompute:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	imul ebp, edx, 5
-	add ebp, edi
-	add ebp, 256
+	imul esi, edx, 5
+	add esi, edi
+	add esi, 256
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -18368,17 +18369,19 @@ vg_rsa_public_precompute:
 	mov edi, edx
 216:
 	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
+	mov edx, DWORD PTR [esi]
 	xor edx, eax
 	and edx, ecx
 	xor eax, edx
 	mov DWORD PTR [ebx], eax
-	add ebp, 4
+	add esi, 4
 	add ebx, 4
 	sub edi, 4
 	jne 216b
 	mov edi, DWORD PTR [esp+20]
-	sub esi, 1
+	mov eax, DWORD PTR [edi+176]
+	sub eax, 1
+	mov DWORD PTR [edi+176], eax
 	jne 213b
 212:
 	mov esi, 2

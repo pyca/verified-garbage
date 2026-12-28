@@ -345,6 +345,36 @@ theorem LIn.agree {sp : BitVec 32} {j k : Nat} {u v : State} (h₁ : LIn base by
   exact agreeA I₁.pi I₂.pi (A₁.keep I₁.keep) (A₂.keep I₂.keep)
     (((I₁.keep.1 _ (by decide)).trans e₁).trans ((I₂.keep.1 _ (by decide)).trans e₂).symm)
 
+/-- A state of `tail`'s run: `P` of it and of `u`, where the steps ended. -/
+def TIn (base : Addr) (bytes len : Nat) (args : Nat → BitVec 32) (sp : BitVec 32) (P : State → State → Prop)
+    (v : State) : Prop :=
+  ∃ u, LIn base bytes len args sp (R2Words.nSteps len) u ∧ PcIn base bytes len args v ∧
+    Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] u v ∧ P u v
+
+theorem TIn.agree {sp : BitVec 32} {P Q : State → State → Prop} {v₁ v₂ : State}
+    (h₁ : TIn base bytes len args sp P v₁) (h₂ : TIn base bytes len args sp Q v₂) : VG.X86.Taint.Agree τA v₁ v₂ := by
+  obtain ⟨u₁, ⟨_, _, _, _, I₁, _, _, _, _, _, A₁, e₁⟩, p₁, K₁, -⟩ := h₁
+  obtain ⟨u₂, ⟨_, _, _, _, I₂, _, _, _, _, _, A₂, e₂⟩, p₂, K₂, -⟩ := h₂
+  exact agreeA p₁ p₂ ((A₁.keep I₁.keep).keep K₁) ((A₂.keep I₂.keep).keep K₂)
+    (((K₁.1 _ (by decide)).trans ((I₁.keep.1 _ (by decide)).trans e₁)).trans
+      ((K₂.1 _ (by decide)).trans ((I₂.keep.1 _ (by decide)).trans e₂)).symm)
+
+/-- After `tail`: what the square needs. -/
+theorem TIn.mulIn {sp : BitVec 32} {t : State}
+    (h : TIn base bytes len args sp (fun u t => R2Words.TailPost u base len t) t) : MulIn base bytes len args sp t := by
+  obtain ⟨u, ⟨M, s₃, z, L, I, hM₃, Z₃, inv, R, top, A, e⟩, -, -, P⟩ := h
+  obtain ⟨V, Mt, O, K⟩ := (R2Words.fin_parts L I hM₃ Z₃).2 t P
+  have h := L.pi
+  have nw' := h.scratch.nowrap
+  have f0 := (h.fits (j := 0) (by decide)).1
+  have e0 : numAt len 0 = 256 := by simp [numAt, numOff]
+  have sp' : t.gpr .esp = s₃.gpr .esp := K.1 _ (by decide)
+  refine ⟨⟨M, h.keep K (by decide) (by decide) (O.mono (Nat.zero_le _) (by simp only [R2Words.oMask]; omega_using [f0, e0])),
+    by rw [sp']; exact R, by rw [sp']; exact top, by rw [show numOff = numAt len 0 by simp [numAt]]; exact Mt, ?_,
+    ?_⟩, A.keep K, sp'.trans e⟩
+  · rw [O.w32 (.inl (by simp only [invOff, R2Words.oMask]; omega_using [])) (by decide)]; exact inv
+  · rw [V]; exact Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) L.hxm)
+
 theorem compute_relCT (sp : BitVec 32) :
     RelCT isa (Both (CIn base bytes len args sp)) PrecomputeFn.compute fun _ _ => True := by
   unfold PrecomputeFn.compute PrecomputeFn.start R2Words.run R2Words.stepLoop
@@ -383,21 +413,51 @@ theorem compute_relCT (sp : BitVec 32) :
             .alu .sub .eax (.imm 1), .store (R2Words.hd R2Words.oSteps) .eax])))
           (by taint_decide) fun u ⟨M, s₃, z, L, I, hM₃, Z₃, inv, R, top, A, e⟩ =>
             WP.mono (R2Words.stepIter_ok L hj I) fun v ⟨I', zv⟩ => ⟨⟨M, s₃, z, L, I', hM₃, Z₃, inv, R, top, A, e⟩, zv⟩
-      -- `tail`.
-      · refine taint_both (F := MulIn base bytes len args sp) (fun _ _ h₁ h₂ => LIn.agree h₁ h₂)
-          (VG.Taint.hintOf taint τA R2Words.tail) (by taint_decide)
-          fun u ⟨M, s₃, z, L, I, hM₃, Z₃, inv, R, top, A, e⟩ => WP.mono (R2Words.fin_ok L I hM₃ Z₃)
-            fun t ⟨V, Mt, O, K⟩ => ?_
-        have h := L.pi
-        have nw' := h.scratch.nowrap
-        have f0 := (h.fits (j := 0) (by decide)).1
-        have e0 : numAt len 0 = 256 := by simp [numAt, numOff]
-        have sp' : t.gpr .esp = s₃.gpr .esp := K.1 _ (by decide)
-        refine ⟨⟨M, h.keep K (by decide) (by decide) (O.mono (Nat.zero_le _) (by simp only [R2Words.oMask]; omega_using [f0, e0])),
-          by rw [sp']; exact R, by rw [sp']; exact top, by rw [show numOff = numAt len 0 by simp [numAt]]; exact Mt, ?_,
-          ?_⟩, A.keep K, sp'.trans e⟩
-        · rw [O.w32 (.inl (by simp only [invOff, R2Words.oMask]; omega_using [])) (by decide)]; exact inv
-        · rw [V]; exact Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) L.hxm)
+      -- `tail`: its count, and its doublings by their count.
+      · unfold R2Words.tail
+        refine (VG.RelCT.seq (R := Both (TIn base bytes len args sp fun u v =>
+            (Spec.Rsa.modulusWords len % 2 = 1 → R2Words.TailI u base bytes len args 0 v) ∧
+            (Spec.Rsa.modulusWords len % 2 = 0 → R2Words.TailPost u base len v) ∧
+            v.zf = some (decide (Spec.Rsa.modulusWords len % 2 = 0))))
+          (taint_both (fun _ _ h₁ h₂ => LIn.agree h₁ h₂) (VG.Taint.hintOf taint τA (.block R2Words.tailHead))
+            (by taint_decide) fun u Lu => ?_) (VG.RelCT.ite (Q := Both (TIn base bytes len args sp
+              fun u t => R2Words.TailPost u base len t)) ?_ ?_ ?_)).mono (fun _ _ h => h)
+          fun _ _ ⟨h₁, h₂⟩ => ⟨h₁.mulIn, h₂.mulIn⟩
+        · obtain ⟨_, _, _, L, I, hM₃, Z₃, -⟩ := id Lu
+          exact WP.mono (R2Words.tailHead_ok I.pi (R2Words.fin_parts L I hM₃ Z₃).1) fun v ⟨p, K, o, e, zv⟩ =>
+            ⟨u, Lu, p, K, o, e, zv⟩
+        · rintro v₁ v₂ ⟨⟨_, _, _, _, _, _, z₁⟩, ⟨_, _, _, _, _, _, z₂⟩⟩
+          show v₁.zf = v₂.zf
+          rw [z₁, z₂]
+        -- No doublings.
+        · refine (taint_both (P := fun v => TIn base bytes len args sp (fun u v =>
+              (Spec.Rsa.modulusWords len % 2 = 1 → R2Words.TailI u base bytes len args 0 v) ∧
+              (Spec.Rsa.modulusWords len % 2 = 0 → R2Words.TailPost u base len v) ∧
+              v.zf = some (decide (Spec.Rsa.modulusWords len % 2 = 0))) v ∧ Spec.Rsa.modulusWords len % 2 = 0)
+            (fun _ _ h₁ h₂ => TIn.agree h₁.1 h₂.1) (VG.Taint.hintOf taint τA (.block ([] : List Instr))) (by taint_decide)
+            fun v ⟨⟨u, Lu, p, K, _, e, _⟩, ev⟩ => WP.block_nil ⟨u, Lu, p, K, e ev⟩).mono ?_ fun _ _ h => h
+          rintro v₁ v₂ ⟨⟨h₁, h₂⟩, c⟩
+          obtain ev : Spec.Rsa.modulusWords len % 2 = 0 := by
+            obtain ⟨_, _, _, _, _, _, zv⟩ := h₁
+            have c' : v₁.zf = some true := c
+            rw [zv] at c'; simpa using c'
+          exact ⟨⟨h₁, ev⟩, ⟨h₂, ev⟩⟩
+        -- 16 doublings.
+        · refine (VG.Proof.Bignum.X86.CrtRt.relCT_countLoop (N := 16) (by decide)
+            (fun j v => TIn base bytes len args sp (fun u v => R2Words.TailI u base bytes len args j v) v ∧
+              Spec.Rsa.modulusWords len % 2 = 1) fun j hj => ?_).mono ?_ ?_
+          · refine taint_both (fun _ _ h₁ h₂ => TIn.agree h₁.1 h₂.1) (VG.Taint.hintOf taint τA R2Words.tailBody)
+              (by taint_decide) fun v ⟨⟨u, Lu, _, _, I⟩, od⟩ => ?_
+            obtain ⟨_, _, _, L, I₄, hM₃, Z₃, -⟩ := id Lu
+            exact WP.mono (R2Words.tailIter_ok I₄.pi (R2Words.fin_parts L I₄ hM₃ Z₃).1 hj I) fun w ⟨I', zw⟩ =>
+              ⟨⟨⟨u, Lu, I'.pi, I'.keep, I'⟩, od⟩, zw⟩
+          · rintro v₁ v₂ ⟨⟨⟨u₁, L₁, p₁, K₁, o₁, -, z₁⟩, ⟨u₂, L₂, p₂, K₂, o₂, -, -⟩⟩, c⟩
+            obtain od : Spec.Rsa.modulusWords len % 2 = 1 := by
+              have c' : v₁.zf = some false := c
+              rw [z₁] at c'; simp only [Option.some.injEq, decide_eq_false_iff_not] at c'; omega_using [c']
+            exact ⟨⟨⟨u₁, L₁, p₁, K₁, o₁ od⟩, od⟩, ⟨⟨u₂, L₂, p₂, K₂, o₂ od⟩, od⟩⟩
+          · rintro t₁ t₂ ⟨⟨⟨u₁, L₁, p₁, K₁, I₁⟩, od⟩, ⟨⟨u₂, L₂, p₂, K₂, I₂⟩, -⟩⟩
+            exact ⟨⟨u₁, L₁, p₁, K₁, I₁.post od⟩, ⟨u₂, L₂, p₂, K₂, I₂.post od⟩⟩
   refine VG.RelCT.seq (squares_relCT sp) ?_
   exact RelCT.taint (A := taint) τA (fun _ _ ⟨⟨h₁, A₁, e₁⟩, ⟨h₂, A₂, e₂⟩⟩ => agreeA h₁ h₂ A₁ A₂ (e₁.trans e₂.symm))
     (hc := VG.Taint.hintOf taint τA PrecomputeFn.finish) (by taint_decide)

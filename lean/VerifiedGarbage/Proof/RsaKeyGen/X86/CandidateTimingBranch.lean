@@ -1333,7 +1333,7 @@ theorem subtract_trace (v : g.Valid) :
       · exact ptr_value S.ebx
       · exact ptr_value S.edi
       · exact nat_at S.edx) reduceLoop_raw (fun s S =>
-      WP.mono (PrepareRt.reduceLoopS_ok S.ws (a := g.array 0) (m := g.array 9) (d := g.array 10)
+      WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoopS_ok S.ws (a := g.array 0) (m := g.array 9) (d := g.array 10)
         (N := g.words) (by omega_using [many]) fit0 fit9 fit10 (Or.inr (g.arrayBefore (by decide)))
         (Or.inr (g.arrayBefore (by decide))) S.esi S.ebx S.edi S.edx S.ecx) fun _ ⟨_, _, _, K⟩ =>
         S.stack.keep K (by decide))

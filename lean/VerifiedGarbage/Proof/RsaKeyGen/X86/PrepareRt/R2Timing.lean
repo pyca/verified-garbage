@@ -337,7 +337,7 @@ theorem sum_trace (v : g.Valid) :
   · refine seg [.ebx, .esi, .edx] (fun r => if r = .ebx then BitVec.ofNat 32 (g.W.toNat + g.array 6)
       else if r = .esi then BitVec.ofNat 32 (g.W.toNat + g.array 2) else BitVec.ofNat 32 (4 * g.words))
       (fun s ⟨_, _, Px, Pa, edx, _⟩ r mem => ?_) doubleLoop_raw fun s ⟨a, B, Px, Pa, edx, ecx, edi⟩ =>
-        WP.mono (doubleLoopS_ok B.ws (x := g.array 6) (a := g.array 2) (N := g.words)
+        WP.mono (VG.Proof.Bignum.X86.PublicRt.doubleLoopS_ok B.ws (x := g.array 6) (a := g.array 2) (N := g.words)
           (by omega_using [many]) fit6 (by omega_using [fit6, a26]) (Or.inl (by omega_using [a26])) Px Pa edx ecx) fun _ ⟨O, P, _, K⟩ =>
           ⟨a, B.step K (by decide) (O.mono (o' := g.array 2) (n' := 4 * g.words + 4) (by omega_using []) (by omega_using []))
             (by simp [doubleRanges]), P, (K.1 .edi (by decide)).trans edi⟩
@@ -373,7 +373,7 @@ theorem reduce_trace (v : g.Valid) :
     else if r = .ebx then BitVec.ofNat 32 (g.W.toNat + g.array 0)
     else if r = .edi then BitVec.ofNat 32 (g.W.toNat + g.array 6) else BitVec.ofNat 32 (4 * g.words))
     (fun s ⟨_, _, Pa, Pm, Pd, edx, _⟩ r mem => ?_) reduceLoop_raw fun s ⟨a, B, Pa, Pm, Pd, edx, ecx⟩ =>
-      WP.mono (reduceLoopS_ok B.ws (a := g.array 2) (m := g.array 0) (d := g.array 6)
+      WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoopS_ok B.ws (a := g.array 2) (m := g.array 0) (d := g.array 6)
         (N := g.words) (by omega_using [many]) (by omega_using [fit6, a26]) (by omega_using [fit6, a26, a02]) fit6 (Or.inr (by omega_using [a26])) (Or.inr (by omega_using [a26, a02])) Pa Pm Pd edx ecx)
         fun _ ⟨O, P, ⟨c, mask, _⟩, K⟩ => ⟨a, B.step K (by decide) O (by simp [doubleRanges]), P, c, mask⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -435,7 +435,7 @@ theorem select_trace (v : g.Valid) (apart : (⟨g.W, g.L⟩ : Region).Disjoint �
   · refine seg [.esi, .ebx, .edi] (fun r => if r = .esi then BitVec.ofNat 32 (g.W.toNat + g.array 2)
       else if r = .ebx then BitVec.ofNat 32 (g.W.toNat + g.array 6) else BitVec.ofNat 32 (4 * g.words))
       (fun s ⟨_, _, Pa, Pd, count, _⟩ r mem => ?_) selectLoop_raw fun s ⟨a, B, Pa, Pd, count, b, mask⟩ =>
-        WP.mono (selectLoopS_ok B.ws (x := g.array 2) (d := g.array 6) (N := g.words) b
+        WP.mono (VG.Proof.Bignum.X86.PublicRt.selectLoopS_ok B.ws (x := g.array 2) (d := g.array 6) (N := g.words) b
           (by omega_using [many]) (by omega_using [fit6, a26]) fit6 (Or.inr (by omega_using [a26])) Pa Pd count mask) fun _ ⟨O, _, _, K⟩ =>
           ⟨a, B.step K (by decide) O (by simp [doubleRanges]), trivial⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
