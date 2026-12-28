@@ -15,9 +15,9 @@ pub(crate) unsafe extern "C" fn vg_rsa_check_key_dword() {
 20:
 .base64 "ifCD6AEp0DnCGduD8/8B0oPCAYnwIdgpwgHJKdmD7wE="
 jne 20b
-.base64 "i3wkSIlPQItUJAyDwgeD4viDwghr6g0B/YHFoAAAAItMJAyDwQeD4fiDwQS4AAAAAA=="
+.base64 "i3wkSIlPQItMJAyDwQeD4fiDwQhr0Q0B+oHCoAAAAItMJAyDwQeD4fiDwQS4AAAAAA=="
 21:
-.base64 "iUUAg8UEg+kE"
+.base64 "iQKDwgSD6QQ="
 jne 21b
 .base64 "i1QkDIPCB4Pi+IPCCGvyCQH+gcagAAAAi0wkDIPBB4Ph+AHOi0wkJIPBA8HpAgHJAcmD6QQpzotUJAyDwgeD4viDwghr6g0B/YHFoAAAAIt8JCSDxwPB7wIB/wH/g+8E"
 je 22f

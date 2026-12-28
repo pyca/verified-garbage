@@ -5,21 +5,21 @@
 // gives.
 
 vg_rsa_keygen_div:
-	mov edx, DWORD PTR [esp+36]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
+	mov ecx, DWORD PTR [esp+36]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	add edx, ecx
 	mov ecx, DWORD PTR [esp+36]
 	add ecx, 7
 	and ecx, -8
 	add ecx, 4
 	mov eax, 0
 20:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 20b
 	mov esi, DWORD PTR [esp+36]

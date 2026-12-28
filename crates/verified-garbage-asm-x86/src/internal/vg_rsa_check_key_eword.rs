@@ -13,13 +13,13 @@ pub(crate) unsafe extern "C" fn vg_rsa_check_key_eword() {
     core::arch::naked_asm!(
         r#".base64 "i1QkDIPCB4Pi+IPCCGvqDAH9gcWgAAAAi1QkDIPCB4Pi+IPCCGvaDwH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LkAAAAA"
 call {vg_rsa_chain_sbb}
-.base64 "i3wkSInLg+MBiV90i0d4I0d0iUd4i1QkDIPCB4Pi+IPCCGvqEAH9gcWgAAAAi0wkDIPBB4Ph+IPBBLgAAAAA"
+.base64 "i3wkSInLg+MBiV90i0d4I0d0iUd4i0wkDIPBB4Ph+IPBCGvREAH6gcKgAAAAi0wkDIPBB4Ph+IPBBLgAAAAA"
 20:
-.base64 "iUUAg8UEg+kE"
+.base64 "iQKDwgSD6QQ="
 jne 20b
-.base64 "i1QkDIPCB4Pi+IPCCGvqEQH9gcWgAAAAi0wkDIPBB4Ph+IPBBLgAAAAA"
+.base64 "i0wkDIPBB4Ph+IPBCGvREQH6gcKgAAAAi0wkDIPBB4Ph+IPBBLgAAAAA"
 21:
-.base64 "iUUAg8UEg+kE"
+.base64 "iQKDwgSD6QQ="
 jne 21b
 .base64 "uAAAAACJR2A="
 22:
@@ -33,9 +33,9 @@ jne 22b
 24:
 .base64 "ifCD6AEp0DnCGduD8/8B0oPCAYnwIdgpwgHJKdmD7wE="
 jne 24b
-.base64 "i3wkSIlPQItUJAyDwgeD4viDwghr6hIB/YHFoAAAAItMJAyDwQeD4fiDwQS4AAAAAA=="
+.base64 "i3wkSIlPQItMJAyDwQeD4fiDwQhr0RIB+oHCoAAAAItMJAyDwQeD4fiDwQS4AAAAAA=="
 25:
-.base64 "iUUAg8UEg+kE"
+.base64 "iQKDwgSD6QQ="
 jne 25b
 .base64 "i1QkDIPCB4Pi+IPCCGvyEAH+gcagAAAAi0wkJIPBA8HpAgHJAcmDwQgBzotMJCSDwQPB6QIByQHJg+kEKc6LVCQMg8IHg+L4g8IIa+oSAf2BxaAAAACLfCQkg8cDwe8CAf8B/4PvBA=="
 je 26f

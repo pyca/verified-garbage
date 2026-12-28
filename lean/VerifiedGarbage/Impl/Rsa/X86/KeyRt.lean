@@ -194,12 +194,12 @@ def eqSFast (d a b : Nat) : Prog isa :=
 
 /-- The first `n` arrays zeroed. -/
 def zeroArrays (n : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp 0 .edx ++ [.imul3 .ecx .edx (BitVec.ofNat 32 n)] ++ [.mov .eax (.imm 0)]))
-    CrtRt.zeroLoop
+  .seq (.block (arrPtr L .edx 0 .ecx ++ [.imul3 .ecx .ecx (BitVec.ofNat 32 n)] ++ [.mov .eax (.imm 0)]))
+    CrtRt.zeroLoopD
 
 /-- `[j]` zeroed, `w + 1` words. -/
 def zeroWide (j : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp j .edx ++ count L .ecx true ++ [.mov .eax (.imm 0)])) CrtRt.zeroLoop
+  .seq (.block (arrPtr L .edx j .ecx ++ count L .ecx true ++ [.mov .eax (.imm 0)])) CrtRt.zeroLoopD
 
 /-- `[j]`'s low word plus the header word `sl`. -/
 def addLow (j sl : Nat) : List Instr :=

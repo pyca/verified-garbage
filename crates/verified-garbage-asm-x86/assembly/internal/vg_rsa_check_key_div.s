@@ -5,21 +5,21 @@
 // gives.
 
 vg_rsa_check_key_div:
-	mov edx, DWORD PTR [esp+12]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 160
+	mov ecx, DWORD PTR [esp+12]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	imul edx, ecx, 13
+	add edx, edi
+	add edx, 160
 	mov ecx, DWORD PTR [esp+12]
 	add ecx, 7
 	and ecx, -8
 	add ecx, 4
 	mov eax, 0
 20:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 20b
 	mov esi, DWORD PTR [esp+12]

@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
-import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Frame
 import VerifiedGarbage.Proof.Rsa.KeyWorkspace
 import VerifiedGarbage.Proof.Framework.Omega
 public import Batteries.Tactic.PermuteGoals
@@ -45,7 +45,7 @@ theorem zeroWide_ok {s : State} (h : RtWs L s B Z len N) {j : Nat} (hj : j < N) 
   have K : Keeps [.eax, .ecx, .edx, .ebp] s u₃ :=
     ((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (U₃.keeps.mono (by decide))
   have m : u₃.mem = s.mem := by rw [U₃.mem, m₂, m₁]
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.rt.of_keeps K) (x := arr (kw len) j)
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoopD_ok (h.rt.of_keeps K) (x := arr (kw len) j)
     (N := kw len + 1) (by omega_using []) (by omega_using [fit])
     (by rw [PtrAt, U₃.other _ (by decide), K₂.1 _ (by decide)]; exact p₁)
     (by rw [U₃.other _ (by decide), c₂]; simp) U₃.gpr) fun t ⟨O, V, Kt⟩ => ?_
@@ -83,7 +83,7 @@ theorem zeroArrays_ok {s : State} (h : RtWs L s B Z len N) {n : Nat} (hn : 0 < n
   have ecx : (u₄.gpr .ecx).toNat = 4 * (n * (kw len + 2)) := by
     rw [U₄.other _ (by decide), U₃.gpr, BitVec.toNat_mul, e₁ (by decide), BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn32,
       Nat.mul_comm, e8, Nat.mod_eq_of_lt (by omega_using [fits, le, nw])]
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.rt.of_keeps K) (x := arr (kw len) 0)
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoopD_ok (h.rt.of_keeps K) (x := arr (kw len) 0)
     (N := n * (kw len + 2)) pos (by rw [a0]; omega_using [fits, le])
     (by rw [PtrAt, U₄.other _ (by decide), U₃.other _ (by decide)]; exact p₁)
     ecx U₄.gpr) fun t ⟨O, V, Kt⟩ => ?_

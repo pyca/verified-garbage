@@ -46,17 +46,17 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+64], eax
 	mov eax, DWORD PTR [esp+88]
 	mov DWORD PTR [edi+68], eax
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	imul ecx, edx, 32
+	mov ecx, DWORD PTR [esp+32]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	imul ecx, ecx, 32
 	mov eax, 0
 20:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 20b
 	mov edx, DWORD PTR [esp+32]
@@ -1745,17 +1745,17 @@ vg_rsa_keygen_key:
 	jne 2121b
 2120:
 	mov edi, DWORD PTR [esp+84]
-	mov edx, DWORD PTR [esp+40]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	imul ecx, edx, 15
+	mov ecx, DWORD PTR [esp+40]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	imul ecx, ecx, 15
 	mov eax, 0
 2122:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 2122b
 	mov edx, DWORD PTR [esp+32]
@@ -2305,17 +2305,17 @@ vg_rsa_keygen_key:
 	sub edi, 4
 	jne 2152b
 	mov edi, DWORD PTR [esp+84]
-	mov edx, DWORD PTR [esp+80]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	imul ecx, edx, 15
+	mov ecx, DWORD PTR [esp+80]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	imul ecx, ecx, 15
 	mov eax, 0
 2153:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 2153b
 	mov edx, DWORD PTR [esp+32]
@@ -3304,17 +3304,17 @@ vg_rsa_keygen_key:
 	sub edi, 4
 	jne 2195b
 	mov edi, DWORD PTR [esp+84]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	imul ecx, edx, 15
+	mov ecx, DWORD PTR [esp+32]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	imul ecx, ecx, 15
 	mov eax, 0
 2196:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 2196b
 	mov edx, DWORD PTR [esp+32]
@@ -3958,17 +3958,17 @@ vg_rsa_keygen_key:
 	jne 2227b
 2226:
 	mov edi, DWORD PTR [esp+84]
-	mov edx, DWORD PTR [esp+40]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	imul ecx, edx, 15
+	mov ecx, DWORD PTR [esp+40]
+	add ecx, 7
+	and ecx, -8
+	add ecx, 8
+	mov edx, edi
+	add edx, 160
+	imul ecx, ecx, 15
 	mov eax, 0
 2228:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 2228b
 	mov edx, DWORD PTR [esp+32]

@@ -85,7 +85,7 @@ def copy (o a : Ref) (cnt : List Instr) : Prog isa :=
 
 /-- `[o]` zeroed, `cnt` bytes (`cnt` writing `ecx`). -/
 def zeros (o : Ref) (cnt : List Instr) : Prog isa :=
-  .seq (.block (ptr L .ebp o .edx ++ cnt ++ [.mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoop
+  .seq (.block (ptr L .edx o .eax ++ cnt ++ [.mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoopD
 
 /-- `[o] = [a] op [b]` (`adc` or `sbb`) from no carry, `cnt` bytes (`cnt` writing `edx`), the carry
 out as a mask in `ecx`. -/

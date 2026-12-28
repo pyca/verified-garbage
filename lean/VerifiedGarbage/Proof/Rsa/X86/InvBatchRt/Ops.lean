@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Rsa.X86.Chain
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Weierstrass.X86.InvShift
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Frame
 
 /-! ### `Rsa.X86.InvBatchRt.Ptr`, which only this module used -/
 
@@ -358,7 +359,7 @@ theorem zeros_ok {s : State} (h : Bx L s B Z len N n) {o : Ref} {cnt : List Inst
   obtain K : Keeps [.eax, .ecx, .edx, .ebp] s u :=
     ((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (U.keeps.mono (by decide))
   obtain m : u.mem = s.mem := by rw [U.mem, m₂, m₁]
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.ws.rt.of_keeps K) (x := rv (kw len) o n) (N := c) hc0
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoopD_ok (h.ws.rt.of_keeps K) (x := rv (kw len) o n) (N := c) hc0
     hoz (by rw [PtrAt, U.other _ (by decide), K₂.1 _ (by decide)]; exact p₁)
     (by rw [U.other _ (by decide)]; exact c₂) U.gpr) fun t ⟨O, V, Kt⟩ => ?_
   rw [m] at O

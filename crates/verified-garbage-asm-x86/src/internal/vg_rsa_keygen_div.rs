@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_div() {
     core::arch::naked_asm!(
-        r#".base64 "i1QkJIPCB4Pi+IPCCIn9gcWgAAAAAdWLTCQkg8EHg+H4g8EEuAAAAAA="
+        r#".base64 "i0wkJIPBB4Ph+IPBCIn6gcKgAAAAAcqLTCQkg8EHg+H4g8EEuAAAAAA="
 20:
-.base64 "iUUAg8UEg+kE"
+.base64 "iQKDwgSD6QQ="
 jne 20b
 .base64 "i3QkJIPGB4Pm+AH2AfYB9g=="
 21:
