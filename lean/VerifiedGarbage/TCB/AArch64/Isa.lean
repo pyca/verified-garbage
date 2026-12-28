@@ -69,7 +69,8 @@ Modelling choices:
   RBIT; the
   description of UMADDL, of which UMULL is an alias, says "This instruction is a
   data-independent-time instruction as described in About PSTATE.DIT": DDI
-  0602, A64 ISA XML 2025-12, `umaddl.xml`). The A64 ISA XML 2026-09 says the same
+  0602, A64 ISA XML 2025-12, `umaddl.xml`), and so does that of SMULH (A64 ISA XML
+  2026-03, `smulh.xml`). The A64 ISA XML 2026-09 says the same
   of SUBS (immediate) and SUBS (shifted register) (`subsImm`, `cmp`, `cmpImm`),
   ANDS (immediate) (`tstImm`), ORR (shifted register) and ORR (immediate)
   (`mov`, `movZr`, `movBitmask`), LDRH (immediate), STRH (immediate), LDURH and LDUR
@@ -774,6 +775,8 @@ inductive Instr
   | mul (sz : Size) (d n m : Reg)
   /-- UMULH: bits 127:64 of the unsigned 64-by-64-bit product. -/
   | umulh (d n m : Reg)
+  /-- SMULH: bits 127:64 of the signed 64-by-64-bit product. -/
+  | smulh (d n m : Reg)
   /-- `blr xn` (BLR): the indirect call of the function at the address in
   `n` (see `icall`). It only occurs as the instruction of an indirect call
   (`Code.icall`): as a straight-line instruction it faults. -/
@@ -2150,6 +2153,10 @@ def exec : Instr → State → Option State
   -- DDI 0487 C6.2, UMULH: UInt(X[n]) * UInt(X[m]), bits 127:64.
   | .umulh d n m, s =>
     some (s.write .x d (BitVec.ofNat 64 ((s.gpr n).toNat * (s.gpr m).toNat / 2 ^ 64)))
+  -- DDI 0487 C6.2, SMULH: SInt(X[n]) * SInt(X[m]), bits 127:64 (`Int` division by a
+  -- positive number rounds down).
+  | .smulh d n m, s =>
+    some (s.write .x d (BitVec.ofInt 64 ((s.gpr n).toInt * (s.gpr m).toInt / 2 ^ 64)))
   -- DDI 0602 (A64 ISA XML 2025-12), UMADDL: operand1 = X(n)<31:0>,
   -- operand2 = X(m)<31:0>, operand3 = X(a); result = UInt(operand3) +
   -- UInt(operand1) * UInt(operand2); X(d) = result<63:0>. UMULL is UMADDL

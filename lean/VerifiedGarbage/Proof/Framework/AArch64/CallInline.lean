@@ -91,7 +91,7 @@ def vuses : VOp → Nat
 /-- What an instruction reads. -/
 def uses : Instr → Nat
   | .add _ _ n m | .sub _ _ n m | .adds _ _ n m | .subs _ _ n m | .tst _ n m | .cmp n m | .logic _ _ _ n m
-  | .logicRor _ _ _ n m _ | .bicRor _ _ n m _ | .extr _ _ n m _ | .mul _ _ n m | .umulh _ n m | .umull _ n m
+  | .logicRor _ _ _ n m _ | .bicRor _ _ n m _ | .extr _ _ n m _ | .mul _ _ n m | .umulh _ n m | .smulh _ n m | .umull _ n m
   | .cmp32 n m | .addShift _ _ _ n m _ | .subShift _ _ _ n m _ | .addsShift _ _ _ n m _ | .subsShift _ _ _ n m _ | .cmpShift _ _ n m _ | .logicShift _ _ _ _ n m _
   | .bic _ _ n m | .shiftv _ _ _ n m | .bfxil n m _ _ | .ldrR _ _ n m _ | .ldrshR _ n m => g2 n m
   | .adcs _ _ n m | .sbcs _ _ n m | .adc _ _ n m | .sbc _ _ n m | .csel _ _ n m | .cselc _ _ n m _
@@ -133,7 +133,7 @@ def defs : Instr → Nat
   | .add _ d _ _ | .sub _ d _ _ | .adc _ d _ _ | .sbc _ d _ _ | .csel _ d _ _ | .cselc _ d _ _ _
   | .csinc _ d _ _ _ | .csneg _ d _ _ _ | .csinv _ d _ _ _ | .cset d _ | .cselz d _ _ | .cselZr d _ _ | .addZr d _ | .subZr d _ | .adrSym d _ | .addImm _ d _ _ | .subImm _ d _ _ | .andImm d _ _ _ _ | .logic _ _ d _ _ | .logicRor _ _ d _ _ _
   | .bicRor _ d _ _ _ | .ror _ d _ _ | .extr _ d _ _ _ | .lsr _ d _ _ | .lsl _ d _ _ | .madd _ d _ _ _ | .mul _ d _ _
-  | .umulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
+  | .umulh d _ _ | .smulh d _ _ | .umaddl d _ _ _ | .umull d _ _ | .clz _ d _ | .rbit _ d _ | .rev32 d _ | .rev d _ | .movz _ d _ _ | .movn _ d _ _
   | .movk _ d _ _ | .ldr _ d _ _ | .ldrb d _ _ | .ldrSp d _ | .ldrbSp d _ | .ldrSp32 d _ | .addSp d _ | .subSp d _ | .ldrTbl _ d _ _ _ _ | .umov _ d _ _ | .umovH d _ _ | .umovB d _ _ | .fmovXD d _ | .fmovWS d _
   | .mrsDit d | .mov d _ | .movBitmask d _ _ _ | .movZr d | .ldrh d _ _ | .ldrsh d _ _ | .ldurh d _ _
   | .addImm12 _ d _ _ | .subImm12 _ d _ _ | .addShift _ _ d _ _ _ | .subShift _ _ d _ _ _ | .logicShift _ _ _ d _ _ _ | .bic _ d _ _
@@ -1059,7 +1059,7 @@ theorem exec_sim {m D : Nat} {r s s' : State} {i : Instr} (h : Sim D r s) (hx : 
     simp only [reduceExec] at he ⊢
     cases he
     exact ⟨_, rfl, h.dif0, Kept.refl _ _ _, by simp only [addrs]⟩
-  case add sz d n m | sub sz d n m | mul sz d n m | umulh d n m | umull d n m | logic op sz d n m
+  case add sz d n m | sub sz d n m | mul sz d n m | umulh d n m | smulh d n m | umull d n m | logic op sz d n m
     | bic sz d n m | shiftv st sz d n m =>
     obtain ⟨hn, hm⟩ := Clean.lor hc
     simp only [reduceExec, State.read, h.g hn, h.g hm] at he ⊢

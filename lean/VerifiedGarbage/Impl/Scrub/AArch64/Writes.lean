@@ -24,7 +24,7 @@ pop writes its register, `allocDyn` and `freeDyn` their scratch register);
 none for `ldp` and a pair frame's pop (`popPair`), which write two, and
 `ldpPost`, which writes three (`dsts`). -/
 def dstOf : Instr → Option Reg
-  | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
+  | .adds _ d .. | .adcs _ d .. | .subs _ d .. | .sbcs _ d .. | .adc _ d .. | .sbc _ d .. | .csel _ d .. | .umulh d .. | .smulh d .. | .umaddl d .. | .umull d .. | .adrSym d _ => some d
   | .add _ d .. | .sub _ d .. | .addImm _ d .. | .subImm _ d .. | .andImm d .. | .logic _ _ d .. | .logicRor _ _ d .. | .bicRor _ d .. | .ror _ d .. | .extr _ d ..
   | .lsr _ d .. | .lsl _ d .. | .madd _ d .. | .mul _ d .. | .rev32 d _ | .rev d _ | .clz _ d _ | .rbit _ d _ | .movz _ d .. | .movn _ d ..
   | .addSp d _ | .subSp d _ | .movk _ d .. | .ldr _ d .. | .ldrb d .. | .ldrSp d _ | .pop d | .allocDyn _ d _ | .freeDyn d | .umov _ d .. | .umovH d .. | .umovB d .. | .fmovXD d _ | .fmovWS d _ | .mrsDit d => some d

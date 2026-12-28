@@ -423,6 +423,7 @@ def Instr.ins : Instr → List Ins
   | .madd sz d n m a => [.op "madd" [.gpr d sz, .gpr n sz, .gpr m sz, .gpr a sz]]
   | .mul sz d n m => [.op "mul" [.gpr d sz, .gpr n sz, .gpr m sz]]
   | .umulh d n m => [.op "umulh" [d.ox, n.ox, m.ox]]
+  | .smulh d n m => [.op "smulh" [d.ox, n.ox, m.ox]]
   | .umaddl d n m a => [.op "umaddl" [d.ox, n.ow, m.ow, a.ox]]
   | .umull d n m => [.op "umull" [d.ox, n.ow, m.ow]]
   | .clz sz d n => [.op "clz" [.gpr d sz, .gpr n sz]]

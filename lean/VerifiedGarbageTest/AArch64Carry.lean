@@ -55,6 +55,15 @@ theorem high_product :
     result (.umulh .x0 .x0 .x1) 0x8000000000000000 2 true = some (1, true) ∧
     result (.umulh .x0 .x0 .x1) 0xffffffff 0xffffffff false = some (0, false) := by decide
 
+-- SMULH takes its operands as signed, and rounds down.
+theorem signed_high_product :
+    result (.smulh .x0 .x0 .x1) 0xffffffffffffffff 0xffffffffffffffff false = some (0, false) ∧
+    result (.smulh .x0 .x0 .x1) 0xffffffffffffffff 1 true = some (0xffffffffffffffff, true) ∧
+    result (.smulh .x0 .x0 .x1) 0x8000000000000000 2 true = some (0xffffffffffffffff, true) ∧
+    result (.smulh .x0 .x0 .x1) 0x8000000000000000 0x8000000000000000 false =
+      some (0x4000000000000000, false) ∧
+    result (.smulh .x0 .x0 .x1) 0x7fffffffffffffff 4 false = some (1, false) := by decide
+
 -- UMADDL and UMULL multiply the low 32 bits of their W operands (the upper
 -- halves are ignored), zero-extended, add the X addend modulo 2^64, and keep
 -- the carry.
@@ -97,17 +106,19 @@ theorem veneer_unknowns (s : State) (n : Nat) :
 #guard Instr.asm (.subs .w .x0 .x1 .x2) == ["subs w0, w1, w2"]
 #guard Instr.asm (.sbcs .x .x0 .x1 .x2) == ["sbcs x0, x1, x2"]
 #guard Instr.asm (.umulh .x0 .x1 .x2) == ["umulh x0, x1, x2"]
+#guard Instr.asm (.smulh .x0 .x1 .x2) == ["smulh x0, x1, x2"]
 #guard Instr.asm (.umaddl .x0 .x1 .x2 .x3) == ["umaddl x0, w1, w2, x3"]
 #guard Instr.asm (.umull .x0 .x1 .x2) == ["umull x0, w1, w2"]
 
 #guard ([Instr.adds .x .x0 .x1 .x2, .adcs .w .x0 .x1 .x2, .subs .w .x0 .x1 .x2,
-  .sbcs .x .x0 .x1 .x2, .umulh .x0 .x1 .x2, .umaddl .x0 .x1 .x2 .x3,
+  .sbcs .x .x0 .x1 .x2, .umulh .x0 .x1 .x2, .smulh .x0 .x1 .x2, .umaddl .x0 .x1 .x2 .x3,
   .umull .x0 .x1 .x2].all (·.requires.isEmpty))
 
 #assert_standard_axioms carry64
 #assert_standard_axioms borrow64
 #assert_standard_axioms word32
 #assert_standard_axioms high_product
+#assert_standard_axioms signed_high_product
 #assert_standard_axioms long_product
 #assert_standard_axioms carry_preserved
 #assert_standard_axioms two_limb_chains

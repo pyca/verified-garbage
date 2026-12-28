@@ -540,6 +540,8 @@ def Instr.encode : Instr → Option (List Nat)
   | .mul sz d n m => some [0x1B000000 ||| sf sz ||| r31 * 2 ^ 10 ||| rdnm d.index n.index m.index]
   -- "UMULH": `1 00 11011 110 Rm 0 11111 Rn Rd`.
   | .umulh d n m => some [0x9BC07C00 ||| rdnm d.index n.index m.index]
+  -- "SMULH": `1 00 11011 010 Rm 0 11111 Rn Rd`.
+  | .smulh d n m => some [0x9B407C00 ||| rdnm d.index n.index m.index]
   -- "UMADDL": `1 00 11011 101 Rm 0 Ra Rn Rd`; "UMULL" is UMADDL with `Ra = 31`.
   | .umaddl d n m a => some [0x9BA00000 ||| a.index * 2 ^ 10 ||| rdnm d.index n.index m.index]
   | .umull d n m => some [0x9BA00000 ||| r31 * 2 ^ 10 ||| rdnm d.index n.index m.index]
