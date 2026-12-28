@@ -88,10 +88,13 @@ def dblCode : Prog isa := .seq (.block (lin1 pS pB)) (.seq mulP (.seq (.block (l
 /-- The doubling as a call. -/
 def dblP : Prog isa := .call "vg_p384_plane_dbl_ifma" dblCode
 
-/-- `n` doublings, counted down in `rbx`. -/
-def dblLoop (n : Nat) : Prog isa :=
+/-- `n` doublings by `d`, counted down in `rbx`. -/
+def dblLoopG (d : Prog isa) (n : Nat) : Prog isa :=
   .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
-    (.loop (.seq dblP (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
+    (.loop (.seq d (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
+
+/-- `n` doublings, counted down in `rbx`. -/
+def dblLoop (n : Nat) : Prog isa := dblLoopG dblP n
 
 /-! ## Saving a state -/
 

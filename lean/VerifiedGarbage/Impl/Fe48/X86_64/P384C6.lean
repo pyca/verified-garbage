@@ -519,13 +519,17 @@ def entCode : Prog isa :=
 
 /-! ## The comb -/
 
-/-- The plane's states for 0, 1, 64, 128, 192, 256 and 320 doublings. -/
-def plane : Prog isa :=
-  .seq entCode <| .seq (.block (P384Plane.saveSt 102)) <| .seq P384Plane.dblP <|
-  .seq (.block (P384Plane.saveSt 110)) <| .seq (P384Plane.dblLoop 63) <| .seq (.block (P384Plane.saveSt 118)) <|
-  .seq (P384Plane.dblLoop 64) <| .seq (.block (P384Plane.saveSt 126)) <| .seq (P384Plane.dblLoop 64) <|
-  .seq (.block (P384Plane.saveSt 135)) <| .seq (P384Plane.dblLoop 64) <| .seq (.block (P384Plane.saveSt 143)) <|
-  .seq (P384Plane.dblLoop 64) (.block (P384Plane.saveSt 151))
+/-- The plane's states for 0, 1, 64, 128, 192, 256 and 320 doublings, each doubling by `d`; the entry is a function
+of its own (`vg_p384_comb6_entry_ifma`), which the combs with other doublings share. -/
+def planeG (d : Prog isa) : Prog isa :=
+  .seq (.call "vg_p384_comb6_entry_ifma" entCode) <| .seq (.block (P384Plane.saveSt 102)) <| .seq d <|
+  .seq (.block (P384Plane.saveSt 110)) <| .seq (P384Plane.dblLoopG d 63) <| .seq (.block (P384Plane.saveSt 118)) <|
+  .seq (P384Plane.dblLoopG d 64) <| .seq (.block (P384Plane.saveSt 126)) <| .seq (P384Plane.dblLoopG d 64) <|
+  .seq (.block (P384Plane.saveSt 135)) <| .seq (P384Plane.dblLoopG d 64) <| .seq (.block (P384Plane.saveSt 143)) <|
+  .seq (P384Plane.dblLoopG d 64) (.block (P384Plane.saveSt 151))
+
+/-- The plane's states, by the 256-bit doubling `P384Plane.dblP`. -/
+def plane : Prog isa := planeG P384Plane.dblP
 
 /-- The chain's 64 columns, `rbx` from 64 down: column `rbx - 1`, with the lookup of column `rbx - 2` (mod 64). -/
 def chain : Prog isa :=
@@ -533,15 +537,24 @@ def chain : Prog isa :=
   .loop (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344)
     (.seq (steps bodySteps) (.block [.alu .sub .rbx (.imm 1)]))) .ne
 
-/-- `[k]P` into `R` in projective coordinates (words below `p`), for the window's table of bits (`u`'s bit `t` at
-`K.bits + t`) and `P` at `K.P`. -/
-def combWin (K : JacWinCfg) : Prog isa :=
-  .seq (.block [.movqR .rsi .xmm10]) <| .seq (digits K.bits) <|
-  .seq (.block ([.leaSym .r10 P384EcdhWin.constsName] ++ P384Ecdh.cLo ++ P384Ecdh.entryP K.P.x K.P.y ++ LanesK.kInit)) <|
-  .seq plane <| .seq (.block setC) <| .seq (steps tblSteps) <| .seq (.block setOne) <|
+/-- What follows the plane: the table, the chain and the result. -/
+def combTail (K : JacWinCfg) : Prog isa :=
+  .seq (.block setC) <| .seq (steps tblSteps) <| .seq (.block setOne) <|
   .seq (lookup [.mov32 .rcx (.imm 63)] 2240) <| .seq (steps initSteps) <| .seq chain <| .seq (steps finSteps) <|
   .seq (steps [.lin [175] [⟨126, P384Plane.idLanes 0⟩]]) <|
   .block (vzOut ++ P384.pack K.M 1 K.R.x ++ P384.pack K.M 0 K.R.y ++ P384.pack K.M 2 K.R.z)
+
+/-- `[k]P` into `R` in projective coordinates (words below `p`), for the window's table of bits (`u`'s bit `t` at
+`K.bits + t`) and `P` at `K.P`, with the plane's phase `pl`. The set-up and all that follows the plane are functions
+of their own (`vg_p384_comb6_setup_ifma`, `vg_p384_comb6_tail_ifma`), which the combs with other planes share. -/
+def combWinG (pl : Prog isa) (K : JacWinCfg) : Prog isa :=
+  .seq (.block [.movqR .rsi .xmm10]) <| .seq (digits K.bits) <|
+  .seq (.call "vg_p384_comb6_setup_ifma"
+    (.block ([.leaSym .r10 P384EcdhWin.constsName] ++ P384Ecdh.cLo ++ P384Ecdh.entryP K.P.x K.P.y ++ LanesK.kInit))) <|
+  .seq pl (.call "vg_p384_comb6_tail_ifma" (combTail K))
+
+/-- `combWinG` with the 256-bit doublings. -/
+def combWin (K : JacWinCfg) : Prog isa := combWinG plane K
 
 end VG.Impl.Fe48.X86_64.P384C6
 
@@ -553,9 +566,12 @@ open VG.X86_64 VG.Impl.Ecdsa.X86_64
 `k` the odd scalar. -/
 def combE : Nat := 2 ^ 384 - 2 ^ 65
 
-/-- `[d]P` for P-384 by the six-base comb. -/
-def mulQP384C6 (c : Cfg := p384x) : Prog isa :=
+/-- `[d]P` for P-384 by the six-base comb, with the plane's phase `pl`. -/
+def mulQP384C6G (pl : Prog isa) (c : Cfg := p384x) : Prog isa :=
   .seq (.block (Cfg.maskK c)) <| .seq (Cfg.jwinPrepO c combE) <|
-  .seq (Impl.Fe48.X86_64.P384C6.combWin (Cfg.jwinCfgO c)) (.block (Cfg.fixSign c))
+  .seq (Impl.Fe48.X86_64.P384C6.combWinG pl (Cfg.jwinCfgO c)) (.block (Cfg.fixSign c))
+
+/-- `[d]P` for P-384 by the six-base comb. -/
+def mulQP384C6 (c : Cfg := p384x) : Prog isa := mulQP384C6G Impl.Fe48.X86_64.P384C6.plane c
 
 end VG.Impl.Ecdh.X86_64

@@ -386,7 +386,9 @@ avx,avx2,sha512,sha,ssse3 | rsa_oaep_pairs cpu
 # with its 512-bit loops), and XTS's 512-bit one-pass instances;
 # AVX512_VBMI2, for ML-KEM's and ML-DSA's `_vbmi2` functions (skx runs
 # their `_avx512` ones), and with Zen 5 (`zen5`) ML-KEM's and ML-DSA's
-# `_vbmi2` functions, which it chooses over their `_vbmi2_lines` twins; and
+# `_vbmi2` functions, which it chooses over their `_vbmi2_lines` twins, and
+# P-384's key exchange and verification with 512-bit doublings
+# (`vg_ecdh_p384_ifma_zmm`, `vg_ecdsa_p384_verify_ifma_zmm`); and
 # AES-GCM's instances with both in 256-bit registers alone, which a
 # chip with AVX512BW never chooses; and
 # RSAES-PKCS1-v1_5 decryption and RSASSA-PSS signing with
@@ -423,6 +425,7 @@ avx,avx2,avx512f,bmi2,adx,avx512ifma,avx512vl,sha,ssse3 | rsa_oaep_pairs cpu
 aes,avx,avx2,avx512f,ssse3,vaes | aes_cbc cpu
 aes,avx,avx2,pclmulqdq,ssse3,vaes,vpclmulqdq | aes_gcm cpu
 avx,avx2,avx512bw,avx512f,avx512vl,avx512vbmi2,popcnt,zen5 | mlkem mldsa cpu
+avx,avx2,avx512bw,avx512f,avx512ifma,avx512vl,bmi2,adx,zen5 | p384 cpu
 """
 
 # Diamond Rapids: the SHA512 extension and AVX512_IFMA, for

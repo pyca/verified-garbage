@@ -124,13 +124,20 @@ end
 `jointVerifyP384IfmaS` finds its points by ECDH's comb and `vg_p384_mul_base_ifma` (`CombVerify.lean`). -/
 
 open VG.Proof.Ecdsa.Verify.X86_64.P384.Comb (verifyX86_64C verifyK₀C impliesC implies40C sat_specC40 pre_ofC
-  verify_abi_of_wpC jointVerify_comb_ok jointVerify_comb_ct)
-open VG.Impl.Ecdsa.Verify.X86_64 (p384vxc points384Comb jointVerifyP384Ifma jointVerifyP384IfmaS)
+  verify_abi_of_wpC jointVerify_comb_ok jointVerify_comb_ct points384C_ok points384CZ_ok points_ct pointsZ_ct
+  points384CombZ)
+open VG.Impl.Ecdsa.Verify.X86_64 (p384vxc points384Comb jointVerifyP384Ifma jointVerifyP384IfmaS jointVerifyP384Zmm
+  jointVerifyP384ZmmS)
 
 /-- `jointVerifyP384IfmaS` without its displacements, as a literal of shared blocks. -/
 def jointVerifyP384IfmaErased : Prog isa := Code.erase jointVerifyP384IfmaS
 
 materialize_shared jointVerifyP384IfmaErased
+
+/-- `jointVerifyP384ZmmS` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP384ZmmErased : Prog isa := Code.erase jointVerifyP384ZmmS
+
+materialize_shared jointVerifyP384ZmmErased
 
 /-- The code the proofs run, with every call inlined. -/
 abbrev jointVerifyP384CombF : Prog isa :=
@@ -138,10 +145,13 @@ abbrev jointVerifyP384CombF : Prog isa :=
 
 /-- What the proof of `Verified` needs of the verifier's code: its calls nest five deep (the verifier calls the comb,
 whose chain calls its step, which calls the products' wrappers, which call the products). -/
-structure CombCode (core : Prog isa) : Prop where
+structure CombCodeG (pts : Prog isa) (core : Prog isa) : Prop where
   ok : core.InlineOkN 5 = true
-  same : SameRuns jointVerifyP384CombF.inline core.inlineAll
+  same : SameRuns (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc pts.inlineAll true).inline core.inlineAll
   rsp : core.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true
+
+/-- `CombCodeG` for the points by the comb with the 256-bit doublings. -/
+abbrev CombCode (core : Prog isa) : Prop := CombCodeG points384Comb core
 
 theorem jointVerifyP384Ifma_all :
     (jointVerifyP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = jointVerifyP384CombF.inline := by kernel_rfl
@@ -153,23 +163,43 @@ theorem combCode_ifma : CombCode jointVerifyP384IfmaS where
   same := (SameRuns.of_joinCallsTo jointVerifyP384Ifma_all).trans (Proof.P384.X86_64.Shared.same jointVerifyP384Ifma_dead)
   rsp := Code.rspMxcsr_of_erase (show jointVerifyP384IfmaErased.allInstrs _ = true by lit_decide)
 
+theorem jointVerifyP384Zmm_all : (jointVerifyP384Zmm.joinCallsTo "vg_inv_ifma_pass").inlineAll =
+    (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc points384CombZ.inlineAll true).inline := by kernel_rfl
+
+theorem jointVerifyP384Zmm_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384Zmm := by lit_decide
+
+theorem combCode_zmm : CombCodeG points384CombZ jointVerifyP384ZmmS where
+  ok := Code.inlineOkN_of_erase (show jointVerifyP384ZmmErased.InlineOkN 5 = true by lit_decide)
+  same := (SameRuns.of_joinCallsTo jointVerifyP384Zmm_all).trans (Proof.P384.X86_64.Shared.same jointVerifyP384Zmm_dead)
+  rsp := Code.rspMxcsr_of_erase (show jointVerifyP384ZmmErased.allInstrs _ = true by lit_decide)
+
 section
 variable (hL : Law Spec.P384.curve) (hI : InvSounds) (hII : InvSoundsI) (hO : PrimeOrder Spec.P384.curve)
     (hK : KilledByN Spec.P384.curve)
 include hL hI hII hO hK
 
-theorem jointVerify_verified_comb {core : Prog isa} (h : CombCode core) : Verified X86_64.target core
+omit hO hK in
+theorem jointVerify_verified_combG {pts core : Prog isa} (h : CombCodeG pts core) (hok : VG.Proof.Ecdsa.Verify.X86_64.P384.Comb.PtsOk pts)
+    (hct : VG.Proof.Ecdsa.Verify.X86_64.P384.Comb.PtsCT pts) : Verified X86_64.target core
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts) 40) :=
   Verified.of_inlineAll (k₀ := verifyK₀C) h.ok (by decide)
     (fun s hs => by
       exact verify_abi_of_wpC (impliesC.pre _ hs)
-        (WP.same h.same (jointVerify_comb_ok hL hI hII hO hK (pre_ofC (impliesC.pre _ hs))))
+        (WP.same h.same (jointVerify_comb_ok hok hL hI hII (pre_ofC (impliesC.pre _ hs))))
         (Code.allInstrs_inlineAll h.rsp) (Code.noCalls_inlineAll h.ok))
     (ConstantTime.of_same h.same
-      (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_comb_ok hL hI hII hO hK (pre_ofC (impliesC.pre _ hs)); ⟨t, s', he⟩)
-      (jointVerify_comb_ct hL hI hII hO hK)) implies40C
+      (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_comb_ok hok hL hI hII (pre_ofC (impliesC.pre _ hs)); ⟨t, s', he⟩)
+      (jointVerify_comb_ct hok hct hL hI hII)) implies40C
     (fun _ h => VG.X86_64.Sig.clearN_of_pre_consts (d := 4) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (impliesC.pub s₁ s₂ (VG.X86_64.Sig.pre_stack0_le h₁) (VG.X86_64.Sig.pre_stack0_le h₂) hp).1
+
+theorem jointVerify_verified_comb {core : Prog isa} (h : CombCode core) : Verified X86_64.target core
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts) 40) :=
+  jointVerify_verified_combG hL hI hII h (points384C_ok hL hI hII hO hK) points_ct
+
+theorem jointVerify_verified_zmm : Verified X86_64.target jointVerifyP384ZmmS
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts) 40) :=
+  jointVerify_verified_combG hL hI hII combCode_zmm (points384CZ_ok hL hI hII hO hK) pointsZ_ct
 
 /-- `vg_ecdsa_p384_verify_ifma`, taking the hash function's output: `jointVerify_verified_comb`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
@@ -211,6 +241,47 @@ theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex 
   refine VG.X86_64.goFramed_spSafe ?_
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body
   exact X86_64.Scrub.scrubKs_spSafe verifyHashIfma_codeSp
+
+/-- `vg_ecdsa_p384_verify_ifma_zmm`, taking the hash function's output: `jointVerify_verified_comb`,
+run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
+theorem verifyHash_verified_zmm : Verified X86_64.target
+    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS)
+    (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384vxc.combConsts) 128) :=
+  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide)
+    (jointVerify_verified_zmm hL hI hII hO hK)
+    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Hash.hashSat_cons (by decide) sat_specC40 (by decide) fun r hr => by
+      simp only [Comb.satStateC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+
+omit hL hI hII hO hK in
+theorem verifyHashZmm_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdsa_p384_verify_ifma_zmm` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem verifyHashZmm_scrubbed.body :
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384ZmmS 128) (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts p384vxc.combConsts) 128) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi)
+    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS
+      stack := 128
+      verified := verifyHash_verified_zmm hL hI hII hO hK
+      spSafe := verifyHashZmm_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 128 Spec.Ecdsa.P384.inst p384vxc.combConsts)
+
+/-- `verifyHashZmm_scrubbed.body` in a frame record of Go's shape. -/
+theorem verifyHashZmm_scrubbed :
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384ZmmS 128)
+      (Spec.Ecdsa.P384.verifyHashApi.contract (X86_64.abi.withConsts p384vxc.combConsts) (128 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS) (n := 128) (verifyHashZmm_scrubbed.body ‹_› ‹_› ‹_› ‹_› ‹_›)
+    ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 128 Spec.Ecdsa.P384.inst p384vxc.combConsts)) (verifyHashZmm_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+omit hL hI hII hO hK in
+theorem verifyHashZmm_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P384.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP384ZmmS 128).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body
+  exact X86_64.Scrub.scrubKs_spSafe verifyHashZmm_codeSp
 
 end
 

@@ -58,6 +58,61 @@ call {vg_ecdh_p384_finish}
     )
 }
 
+/// The CPU features `vg_ecdh_p384_ifma_zmm` requires (`Artifact.features`).
+pub const VG_ECDH_P384_IFMA_ZMM_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::BMI2 | verified_garbage_cpu::feature::ADX | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512IFMA | verified_garbage_cpu::feature::AVX512BW);
+
+/// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
+///
+/// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `out` must be valid for reads and writes of 48 bytes.
+/// * `d` must be valid for reads of 48 bytes.
+/// * `peer` must be valid for reads of 97 bytes.
+/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
+/// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `bmi2`, `adx`, `avx512vl`, `avx512ifma` and `avx512bw` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_ecdh_p384_ifma_zmm(out: *mut [u8; 48], d: *const [u8; 48], peer: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASYnISYnRSInxSIPCAQ=="
+call {vg_p384_setup}
+.base64 "Mds="
+20:
+.base64 "D7aEHxAGAABIicJIg+IBiJTfsAgAAEiJwkjR6kiD4gGIlN+xCAAASInCSMHqAkiD4gGIlN+yCAAASInCSMHqA0iD4gGIlN+zCAAASInCSMHqBEiD4gGIlN+0CAAASInCSMHqBUiD4gGIlN+1CAAASInCSMHqBkiD4gGIlN+2CAAASInCSMHqB0iD4gGIlN+3CAAASIPDAUiD+zA="
+jne 20b
+call {vg_p384_peer}
+call {vg_p384_check_point_adx}
+call {vg_p384_comb6_zmm}
+.base64 "QblwAwAAQbhAAAAA"
+call {vg_p384_copy}
+.base64 "QbmgAwAAQbhAAwAA"
+call {vg_p384_copy}
+.base64 "SLgBAAAAAQAAAEiJh9APAABIuAAACAAAAPD/SImH4AUAAEi4//8HAAAAEABIiYfoBQAASLgAAAAAAADw/0iJh/AFAABIuP//BwAAABAASImH+AUAALgAAAgASImHAAYAADHASImHCAYAAA=="
+call {vg_inv6_ifma}
+.base64 "vqAGAAC64AIAALmwBQAA"
+call {vg_p384_mul_mod_p_adx}
+.base64 "vtAGAAC6oAYAALkAAQAA"
+call {vg_p384_mul_mod_p_adx}
+call {vg_ecdh_p384_finish}
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsIPYEJADF/n8EJEiDxCBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftxcxH9sXER/9Ig8QIXcM="
+.p2align 6"#,
+        vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
+        vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
+        vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
+        vg_p384_comb6_zmm = sym super::ecdh_p384::vg_p384_comb6_zmm::vg_p384_comb6_zmm,
+        vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
+        vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        vg_ecdh_p384_finish = sym super::ecdh_p384::vg_ecdh_p384_finish::vg_ecdh_p384_finish,
+    )
+}
+
 /// The CPU features `vg_ecdh_p384_avx2` requires (`Artifact.features`).
 pub const VG_ECDH_P384_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
@@ -571,8 +626,24 @@ pub(crate) mod vg_p384_add_avx2;
 pub(crate) mod vg_p384_add_scalar;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_comb6_entry_ifma.rs"]
+pub(crate) mod vg_p384_comb6_entry_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_comb6_ifma.rs"]
 pub(crate) mod vg_p384_comb6_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb6_setup_ifma.rs"]
+pub(crate) mod vg_p384_comb6_setup_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb6_tail_ifma.rs"]
+pub(crate) mod vg_p384_comb6_tail_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_comb6_zmm.rs"]
+pub(crate) mod vg_p384_comb6_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_consts_avx2.rs"]
@@ -599,8 +670,16 @@ pub(crate) mod vg_p384_mulmm_ifma;
 pub(crate) mod vg_p384_mulni_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_mulni_zmm.rs"]
+pub(crate) mod vg_p384_mulni_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_plane_dbl_ifma.rs"]
 pub(crate) mod vg_p384_plane_dbl_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plane_dbl_zmm.rs"]
+pub(crate) mod vg_p384_plane_dbl_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_reduce_p.rs"]

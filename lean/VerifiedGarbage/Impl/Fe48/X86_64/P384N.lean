@@ -31,11 +31,51 @@ def mulL0 : Nat := 32567663272289
 def sqrH : List Int := [21865611658278, 13692489367708, 13176892030050, 21947215773754, 22003050348679, 30678884286573, 13164007653551, 15212860061777930, 10991147996676104, -20556164181196784, -16334383396945907, -25627434200072172, -19997956140695536, -28165107036979200, -21128254094049280]
 def sqrL0 : Nat := 60742648727681
 
+/-- The first values of the columns of the 512-bit products' halves (`P384Z.lean`), each half's column `k` from
+`2^(48 k)` (with the high half's four columns higher): each column of the whole product starts from what `mulN`'s
+does, but for the four top ones, which add `zTop` in the fold. -/
+def zSeed : List Int := [32567663272289, 343596326734224, 240726439897040, 209387138308304, 316320046379055,
+  8589917804736, 247799246484512, 1786739970400, 905119410799251729, 675767890938439744, -1216341946256060960,
+  -986433110365196224]
+def zTop : List Int := [-2423044690967268993, -1887449564676367936, -450272490359360992, -297376526154838080]
+
+/-- The constants of `zSeed` and `zTop` that are not `mulN`'s, as sizes. -/
+def zPool : List K4 := ((zSeed.drop 1 ++ zTop).map fun x => if x < 0 then (-x).toNat else x.toNat).map K4.all
+
+/-- Their words. -/
+def zWords : List Nat := zPool.flatMap fun k => [k.w0, k.w1, k.w2, k.w3]
+
 section
 variable {m : Type → Type} [Monad m] {α : Type}
 
 /-- A column's first value, if any. -/
 def seedOf (o : Ops m α) (w : Nat) : m (Option α) := if w = 0 then pure none else some <$> o.const (K4.all w)
+
+/-- The fold of the sixteen columns `c` from `2^384` on, with `2^384 = 2^128 + 2^96 - 2^32 + 1`, and one carry. -/
+def foldN (o : Ops m α) (d : α) (c : List α) : m (List α) := do
+  let g := fun (l : List α) i => l.getD i d
+  let h := c.drop 8
+  let h0 ← o.add (← o.maddc false (some (g h 0)) (g h 6) (K4.all (2 ^ 32))) (g h 6)
+  let h1 ← o.add (← o.add (← o.maddc false (some (g h 1)) (g h 7) (K4.all (2 ^ 32))) (g h 7)) (← o.sll (← o.sra (g h 6) 20) 4)
+  let h2 ← o.add (g h 2) (← o.sll (← o.sra (g h 7) 20) 4)
+  let s7 ← o.add (← o.add (g c 7) (g h 7)) (g h 5)
+  let v7 ← o.add (← o.sra s7 32) (← o.sub (g h 5) (g h 7))
+  let h0 ← o.add h0 (← o.srl v7 16)
+  let h := [h0, h1, h2] ++ h.drop 3
+  let mut s : List α := []
+  let mut v : List α := []
+  for j in List.range 7 do
+    let x ← o.add (g c j) (g h j)
+    let x ← if j ≥ 2 then o.add x (g h (j - 2)) else pure x
+    let y ← if j ≥ 2 then do o.add (← o.sra x 32) (← o.sub (g h (j - 2)) (g h j)) else do o.sub (← o.sra x 32) (g h j)
+    s := s ++ [x]; v := v ++ [y]
+  s := s ++ [s7]; v := v ++ [v7]
+  let mut r : List α := []
+  for j in List.range 8 do
+    let l ← o.add (← o.andc (g s j) (K4.all (2 ^ 32 - 1))) (← o.slr (g v j) 48 16)
+    let l ← if j > 0 then do o.add l (← o.srl (g v (j - 1)) 16) else pure l
+    r := r ++ [l]
+  pure r
 
 /-- The product whose columns have the factors `f`: columns `c_k = L_k + 16 H_(k-1)` from the constants `hs` and `l0`, then
 the fold and one carry. -/
@@ -62,28 +102,7 @@ def prodN (o : Ops m α) (d : α) (f : Nat → List (α × α)) (hs : List Int) 
       | none, some y => pure y
       | none, none => pure d
     c := c ++ [ck]
-  let h := c.drop 8
-  let h0 ← o.add (← o.maddc false (some (g h 0)) (g h 6) (K4.all (2 ^ 32))) (g h 6)
-  let h1 ← o.add (← o.add (← o.maddc false (some (g h 1)) (g h 7) (K4.all (2 ^ 32))) (g h 7)) (← o.sll (← o.sra (g h 6) 20) 4)
-  let h2 ← o.add (g h 2) (← o.sll (← o.sra (g h 7) 20) 4)
-  let s7 ← o.add (← o.add (g c 7) (g h 7)) (g h 5)
-  let v7 ← o.add (← o.sra s7 32) (← o.sub (g h 5) (g h 7))
-  let h0 ← o.add h0 (← o.srl v7 16)
-  let h := [h0, h1, h2] ++ h.drop 3
-  let mut s : List α := []
-  let mut v : List α := []
-  for j in List.range 7 do
-    let x ← o.add (g c j) (g h j)
-    let x ← if j ≥ 2 then o.add x (g h (j - 2)) else pure x
-    let y ← if j ≥ 2 then do o.add (← o.sra x 32) (← o.sub (g h (j - 2)) (g h j)) else do o.sub (← o.sra x 32) (g h j)
-    s := s ++ [x]; v := v ++ [y]
-  s := s ++ [s7]; v := v ++ [v7]
-  let mut r : List α := []
-  for j in List.range 8 do
-    let l ← o.add (← o.andc (g s j) (K4.all (2 ^ 32 - 1))) (← o.slr (g v j) 48 16)
-    let l ← if j > 0 then do o.add l (← o.srl (g v (j - 1)) 16) else pure l
-    r := r ++ [l]
-  pure r
+  foldN o d c
 
 /-- The square of `a`, whose limbs are below `2^51`. -/
 def sqrN (o : Ops m α) (a : List α) : m (List α) := do

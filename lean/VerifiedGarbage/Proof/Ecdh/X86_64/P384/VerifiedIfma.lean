@@ -179,19 +179,35 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64C.pre ecdhX86_64C.pub exchange
       · exact h4
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
+/-- `ecdh_ct_ifma` for the exchange with 512-bit products in the plane's doublings. -/
+theorem ecdh_ct_zmm : ConstantTime isa ecdhX86_64C.pre ecdhX86_64C.pub exchangeP384Zmm := by
+  refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedZmm) (taintSym_eraseInv [Impl.Fe48.X86_64.P384EcdhWin.constsName])
+    (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .rsp]) rfl ?_ rfl (by taint_decide)
+  exact fun _ _ _ _ ⟨h0, h1, h2, h3, h4, hsy⟩ => ⟨Taint.agree_ofRegs fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl
+      · exact h1
+      · exact h2
+      · exact h3
+      · exact h4
+      · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
+
 /-- What the proof of `Verified` needs of the exchange's code: its calls are nested five deep (the exchange calls the
 comb, whose chain calls its step, which calls the products' wrappers, which call the products), and inlined at every depth it is the code the
 proofs run. -/
-structure CombCode (code : Prog isa) : Prop where
+structure CombCodeG (mq : Prog isa) (code : Prog isa) : Prop where
   ok : code.InlineOkN 5 = true
   shOk : code.shareP384.InlineOkN 5 = true
   dead : Proof.P384.X86_64.Shared.Dead code
-  all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline
+  all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mq true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
   ct : ConstantTime isa ecdhX86_64C.pre ecdhX86_64C.pub code
   park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
   tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
+
+/-- `CombCodeG` for the comb with the 256-bit doublings. -/
+abbrev CombCode (code : Prog isa) : Prop := CombCodeG mulQC code
 
 theorem ecdhS_inlineOk_ifma : exchangeP384IfmaS.InlineOkN 5 = true := by lit_decide
 
@@ -208,18 +224,47 @@ theorem combCode_ifma : CombCode exchangeP384Ifma where
   park := by lit_decide
   tail := by lit_decide
 
+/-- The exchange with the multiplication `mq` computes the shared secret (`exchangeC_ok`). -/
+def ExchangeOk (mq : Prog isa) : Prop :=
+  ∀ {s₀ : State}, ecdhX86_64C.pre s₀ →
+    exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mq true).inline = true →
+    exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mq true).inline = true →
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mq true).inline s₀ fun s' =>
+      (∀ r ∈ (Cfg.saved).map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost p384xi s₀ s'
+
+theorem ecdh_verified_combG {mq code : Prog isa} (h : CombCodeG mq code) (hx : ExchangeOk mq) :
+    Verified X86_64.target code.shareP384
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst
+        (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 40) :=
+  Verified.outlined h.ok h.shOk (Proof.P384.X86_64.Shared.same h.dead) (by decide)
+    (fun s hs => ecdh_abi_ofC
+      (WP.same (SameRuns.of_joinCallsTo h.all) (hx hs (h.all ▸ h.park) (h.all ▸ h.tail)))
+      (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
+    h.ct implies40C (fun _ h => Sig.clearN_of_pre_consts (d := 4) h) ecdh_patch40C
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
+
 theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstrass.Law Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hK : Weierstrass.KilledByN Spec.P384.curve) :
     Verified X86_64.target code.shareP384
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst
         (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 40) :=
-  Verified.outlined h.ok h.shOk (Proof.P384.X86_64.Shared.same h.dead) (by decide)
-    (fun s hs => ecdh_abi_ofC
-      (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeC_ok (p384xi_ok hI hII) hL hO hK hs (h.all ▸ h.park) (h.all ▸ h.tail)))
-      (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
-    h.ct implies40C (fun _ h => Sig.clearN_of_pre_consts (d := 4) h) ecdh_patch40C
-    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
+  ecdh_verified_combG h fun hs hk hx => exchangeC_ok (p384xi_ok hI hII) hL hO hK hs hk hx
+
+theorem ecdhS_inlineOk_zmm : exchangeP384ZmmS.InlineOkN 5 = true := by lit_decide
+
+theorem ecdh_dead_zmm : Proof.P384.X86_64.Shared.Dead exchangeP384Zmm := by lit_decide
+
+theorem combCode_zmm : CombCodeG mulQCZ exchangeP384Zmm where
+  ok := by lit_decide
+  shOk := ecdhS_inlineOk_zmm
+  dead := ecdh_dead_zmm
+  all := by kernel_rfl
+  mxcsr := by lit_decide
+  fp := by lit_decide
+  ct := ecdh_ct_zmm
+  park := by lit_decide
+  tail := by lit_decide
 
 /-! ## Without secret residue -/
 
@@ -254,6 +299,38 @@ theorem exchangeIfma_spSafe :
   refine VG.X86_64.goFramed_spSafe ?_
   unfold Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.body
   exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+
+theorem exchangeZmm_codeSp : exchangeP384ZmmS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  sp_safe
+
+/-- `vg_ecdh_p384_ifma_zmm` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Zmm`), its cleanup included,
+meets its contract in constant time and returns without secret residue. -/
+theorem exchangeZmm_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Zmm.body
+      (Spec.Ecdh.P384.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 40) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
+    { code := exchangeP384ZmmS
+      stack := 40
+      verified := ecdh_verified_combG combCode_zmm fun hs hk hx => exchangeCZ_ok (p384xi_ok hI hII) hL hO hK hs hk hx
+      spSafe := exchangeZmm_codeSp } .evex
+    (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts)
+
+/-- `exchangeZmm_scrubbed.body` in a frame record of Go's shape. -/
+theorem exchangeZmm_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Zmm
+      (Spec.Ecdh.P384.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) (40 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP384ZmmS) (n := 40) (exchangeZmm_scrubbed.body hL hI hII hO hK)
+    (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) (exchangeZmm_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem exchangeZmm_spSafe :
+    Impl.Ecdh.X86_64.Fn.exchangeP384Zmm.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Zmm
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Zmm.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeZmm_codeSp
 
 /-! ## Without BMI2 and ADX in the scalar products (`p384xNoAdx`)
 

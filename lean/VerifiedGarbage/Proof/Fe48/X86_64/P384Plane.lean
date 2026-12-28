@@ -213,33 +213,50 @@ theorem decTest_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 32) (hb :
   refine WP.mono (testRbx_ok t₁ (j := j - 1) (by omega) hb₁) fun t ⟨hz, k⟩ => ?_
   exact ⟨by rw [k.1 _ (by simp)]; exact hb₁, hz, k₁.trans (k.mono (by simp))⟩
 
-/-- `n` doublings, keeping other elements in slots. -/
-theorem dblLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS Spec.P384.p} {s₀ : State} {Sv : List EntS}
-    (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent) {sv : Nat → Fin Spec.P384.p} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
-    (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
-    WP isa (dblLoop n).inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls n)) ∧ HoldsS U 0 8 s Sv sv := by
+/-- `n` doublings by a doubling `d` that keeps an invariant `E` of its own, which scalar code keeping all but `rbx`
+keeps too, and other elements in slots. -/
+theorem dblLoopG_ok {d : Prog isa} {E : State → Prop} {Sv : List EntS} {sv : Nat → Fin Spec.P384.p}
+    (hE : ∀ {s t : State}, E s → Keeps [.rbx] s t → E t)
+    (hd : ∀ {S : PS Spec.P384.p} {s₀ : State}, E s₀ → Ctx parQ s₀ → KOk kFix s₀ → HoldsS U 0 8 s₀ ptK (psV S) →
+      HoldsS U 0 8 s₀ Sv sv → WP isa d.inlineAll s₀ fun s => VsL parQ s₀ s ∧ Ctx parQ s ∧ KOk kFix s ∧
+        HoldsS U 0 8 s ptK (psV S.dbl) ∧ HoldsS U 0 8 s Sv sv ∧ E s)
+    {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS Spec.P384.p} {s₀ : State} (he : E s₀) (hc : Ctx parQ s₀)
+    (hk : KOk kFix s₀) (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
+    WP isa (dblLoopG d n).inlineAll s₀ fun s =>
+      LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls n)) ∧ HoldsS U 0 8 s Sv sv ∧ E s := by
   show WP isa (.seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
-    (.loop (.seq dblP.inlineAll (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)) s₀ _
+    (.loop (.seq d.inlineAll (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)) s₀ _
   refine WP.seq (WP.mono (WP.kregAlu rfl (vk rfl (movRbx_ok s₀ _))) fun s₁ ⟨⟨⟨hb₁, k₁⟩, v₁⟩, kr₁⟩ => ?_)
   let Inv (j : Nat) (s : State) : Prop :=
-    LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls (n - j))) ∧ HoldsS U 0 8 s Sv sv ∧ s.gpr .rbx = BitVec.ofNat 64 j
-  refine countLoop_ok (Inv := Inv) (fun j s hj hjn ⟨L, H, V, hb⟩ => ?_) (fun s ⟨L, H, V, _⟩ => ⟨L, H, V⟩) hn ?_
-  · refine WP.seq (WP.mono (dbl_okF hS L.ctx L.kk H V) fun s' ⟨v', c', k', H', V'⟩ => ?_)
+    LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls (n - j))) ∧ HoldsS U 0 8 s Sv sv ∧ E s ∧
+      s.gpr .rbx = BitVec.ofNat 64 j
+  refine countLoop_ok (Inv := Inv) (fun j s hj hjn ⟨L, H, V, e, hb⟩ => ?_) (fun s ⟨L, H, V, e, _⟩ => ⟨L, H, V, e⟩) hn ?_
+  · refine WP.seq (WP.mono (hd e L.ctx L.kk H V) fun s' ⟨v', c', k', H', V', e'⟩ => ?_)
     have hb' : s'.gpr .rbx = BitVec.ofNat 64 j := by rw [v'.gpr _ rfl]; exact hb
     have hk : ∀ {t : State}, Keeps [.rbx] s' t → t.kreg = s'.kreg → LoopK s' t := fun k kr =>
       ⟨ctx_keeps c' k, KOk.kreg k' kr, fun x _ => by rw [k.2.1], fun r _ hr => k.1 r (by simpa using hr), k.2.2.1, k.2.2.2⟩
     refine WP.mono (WP.kregAlu rfl (decTest_ok s' hj (by omega) hb')) fun t ⟨⟨⟨hbt, hz, k⟩, vt⟩, kr⟩ =>
-      ⟨⟨L.trans ((LoopK.of_vs c' k' v').trans (hk k kr)), ?_, holdsS_vk vt k.2.1 (k.1 _ (by decide)) V', hbt⟩, hz⟩
+      ⟨⟨L.trans ((LoopK.of_vs c' k' v').trans (hk k kr)), ?_, holdsS_vk vt k.2.1 (k.1 _ (by decide)) V', hE e' k, hbt⟩,
+        hz⟩
     rw [show n - (j - 1) = (n - j) + 1 by omega]
     exact holdsS_vk vt k.2.1 (k.1 _ (by decide)) H'
   · refine ⟨⟨ctx_keeps hc k₁, KOk.kreg hk kr₁, fun x _ => by rw [k₁.2.1], fun r _ hr => k₁.1 r (by simpa using hr), k₁.2.2.1,
       k₁.2.2.2⟩, ?_,
-      holdsS_vk v₁ k₁.2.1 (k₁.1 _ (by decide)) hV, ?_⟩
+      holdsS_vk v₁ k₁.2.1 (k₁.1 _ (by decide)) hV, hE he k₁, ?_⟩
     · rw [Nat.sub_self]; exact holdsS_vk v₁ k₁.2.1 (k₁.1 _ (by decide)) hH
     · rw [hb₁]
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 2 ^ 32),
         Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)]
+
+/-- `n` doublings, keeping other elements in slots. -/
+theorem dblLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS Spec.P384.p} {s₀ : State} {Sv : List EntS}
+    (hS : ∀ a ∈ Sv, Slot 0 8 zP a.ent) {sv : Nat → Fin Spec.P384.p} (hc : Ctx parQ s₀) (hk : KOk kFix s₀)
+    (hH : HoldsS U 0 8 s₀ ptK (psV S)) (hV : HoldsS U 0 8 s₀ Sv sv) :
+    WP isa (dblLoop n).inlineAll s₀ fun s => LoopK s₀ s ∧ HoldsS U 0 8 s ptK (psV (S.dbls n)) ∧ HoldsS U 0 8 s Sv sv :=
+  WP.mono (dblLoopG_ok (E := fun _ => True) (fun _ _ => trivial)
+    (fun _ hc hk hH hV => WP.mono (dbl_okF hS hc hk hH hV) fun _ ⟨v, c, k, H, V⟩ => ⟨v, c, k, H, V, trivial⟩)
+    hn hn' trivial hc hk hH hV) fun _ ⟨L, H, V, _⟩ => ⟨L, H, V⟩
 
 end Loop
 
