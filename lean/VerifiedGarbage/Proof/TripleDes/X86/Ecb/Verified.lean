@@ -29,6 +29,7 @@ import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Modes.Addr
 import VerifiedGarbage.Proof.Rc2.X86.BlockArgs
+import VerifiedGarbage.Proof.Rc2.X86.KeyIO
 import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
 import VerifiedGarbage.Proof.TripleDes.Bytes
 import VerifiedGarbage.Proof.TripleDes.Schedule
@@ -493,9 +494,9 @@ theorem batch_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (batchCon
     exact Offset.base_disjoint_below _ (by decide)
 
 theorem batchCall_eq (d : Spec.TripleDes.Direction) : Impl.TripleDes.X86.Ecb.batchCall d =
-    .frame (.push [.ebx, .ebp])
+    .seq (.block [.mov .eax (.mem (memOp .esp 16))]) (.frame (.push [.ebx, .eax])
       (.call (match d with | .encrypt => "vg_triple_des_encrypt_batch" | .decrypt => "vg_triple_des_decrypt_batch")
-        (batchCode d)) (.pop .eax 2) := by cases d <;> rfl
+        (batchCode d)) (.pop .eax 2)) := by cases d <;> rfl
 
 /-- What a call of a bitsliced function needs: the schedule at `rk` and the
 working space at `rw`. -/
@@ -602,10 +603,6 @@ theorem batchFrame_ok (d : Spec.TripleDes.Direction) {rk rw : Reg} (hk : rk ≠ 
       rw [m12.readW (Region.contains_self _ _) (sep hk (by decide)) (by decide), mid k hlo hhi,
         stackFrame.readW (Region.contains_self _ _) (sep12 hk (by decide)) (by decide)]
 
-theorem batchCall_ok (d : Spec.TripleDes.Direction) (s : State) (hp : BatchCallPre .ebx .ebp s) :
-    WP isa (Impl.TripleDes.X86.Ecb.batchCall d) s (BatchCallPost d .ebx .ebp s) := by
-  rw [batchCall_eq]
-  exact batchFrame_ok d (by decide) (by decide) s hp
 
 end VG.Proof.TripleDes.X86.Ecb
 
@@ -624,7 +621,8 @@ open VG.Proof.Rc2.X86 (addr32 addr_add)
 
 abbrev keyR (s : State) : Region := ⟨addr32 (s.gpr .ebx), 384⟩
 abbrev dataR (s : State) (n : Nat := 1) : Region := ⟨addr32 (s.gpr .esi), 8 * n⟩
-abbrev bufR (s : State) : Region := ⟨addr32 (s.gpr .ebp), 1024⟩
+abbrev bufR (s : State) : Region := ⟨addr32 (arg s 3), 1024⟩
+abbrev argsR (s : State) : Region := ⟨argAddr s 0, 16⟩
 
 structure StepPre (s : State) (n : Nat := 1) : Prop where
   reads : Covers [keyR s, dataR s n, bufR s] (s.rd ++ s.wr)
@@ -634,11 +632,27 @@ structure StepPre (s : State) (n : Nat := 1) : Prop where
   dataBuf : (dataR s n).Disjoint (bufR s)
   keyFit : (s.gpr .ebx).toNat + 384 ≤ 2 ^ 32
   dataFit : (s.gpr .esi).toNat + 8 * n ≤ 2 ^ 32
-  bufFit : (s.gpr .ebp).toNat + 1024 ≤ 2 ^ 32
+  bufFit : (arg s 3).toNat + 1024 ≤ 2 ^ 32
   stackLo : 16 ≤ (s.gpr .esp).toNat
   stackKey : (below (s.gpr .esp) 16).Disjoint (keyR s)
   stackData : (below (s.gpr .esp) 16).Disjoint (dataR s n)
   stackBuf : (below (s.gpr .esp) 16).Disjoint (bufR s)
+  argRead : InRegions (s.rd ++ s.wr) (VG.X86.Straight.wordAddr (s.gpr .esp) 4) 4
+  spFit : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32
+  argsData : (argsR s).Disjoint (dataR s n)
+  argsBuf : (argsR s).Disjoint (bufR s)
+  argsStack : (argsR s).Disjoint (below (s.gpr .esp) 16)
+
+/-- The scratch buffer's argument word, kept by a change of memory that
+leaves the arguments alone. -/
+theorem StepPre.arg3 {s s' : State} {n : Nat} {rs : List Region} (hp : StepPre s n)
+    (f : Frame rs s.mem s'.mem) (sp : s'.gpr .esp = s.gpr .esp) (sep : ∀ r ∈ rs, (argsR s).Disjoint r) :
+    arg s' 3 = arg s 3 :=
+  VG.Proof.Rc2.X86.arguments_frame 4 f sp (by have := hp.spFit; omega_using [this]) sep 3 (by decide)
+
+theorem arg_of_mem {s s' : State} (m : s'.mem = s.mem) (sp : s'.gpr .esp = s.gpr .esp) (i : Nat) :
+    arg s' i = arg s i := by
+  unfold arg argAddr; rw [m, sp]
 
 end VG.Proof.TripleDes.X86.Ecb
 
@@ -658,7 +672,7 @@ open VG.Proof.Rc2.X86 (addr32 addr_add)
 theorem StepPre.slice {s s' : State} {n m i : Nat} (hp : StepPre s n) (bound : i + m ≤ n) (hm : 1 ≤ m)
     (rd : s'.rd = s.rd) (wr : s'.wr = s.wr)
     (key : s'.gpr .ebx = s.gpr .ebx)
-    (buf : s'.gpr .ebp = s.gpr .ebp)
+    (buf : arg s' 3 = arg s 3)
     (sp : s'.gpr .esp = s.gpr .esp)
     (ptr : s'.gpr .esi = s.gpr .esi + BitVec.ofNat 32 (8 * i)) : StepPre s' m := by
   obtain fit : (s.gpr .esi).toNat + 8 * i < 2 ^ 32 := by omega_using [hp.dataFit, bound, hm]
@@ -701,6 +715,14 @@ theorem StepPre.slice {s s' : State} {n m i : Nat} (hp : StepPre s n) (bound : i
   · simpa only [keyR, key, sp] using hp.stackKey
   · rw [sp]; exact hp.stackData.sub_right sub
   · simpa only [bufR, buf, sp] using hp.stackBuf
+  · rw [rd, wr, sp]; exact hp.argRead
+  · rw [sp]; exact hp.spFit
+  · have ea : argsR s' = argsR s := by simp only [argsR, argAddr, sp]
+    rw [ea]; exact hp.argsData.sub_right sub
+  · have ea : argsR s' = argsR s := by simp only [argsR, argAddr, sp]
+    rw [ea]; simpa only [bufR, buf] using hp.argsBuf
+  · have ea : argsR s' = argsR s := by simp only [argsR, argAddr, sp]
+    rw [ea, sp]; exact hp.argsStack
 
 theorem StepPre.head {s : State} {n : Nat} (hp : StepPre s n) (hn : 1 ≤ n) : StepPre s :=
   hp.slice (i := 0) hn (by decide) rfl rfl rfl rfl rfl (by simp)
@@ -881,7 +903,7 @@ open VG.Proof.TripleDes.Bitslice (blockOut wAt)
 open VG.Impl.TripleDes.X86.Bitslice (bufSlot)
 
 /-- The blocks of the working space. -/
-abbrev tailA (s : State) : Addr := addr32 (s.gpr .ebp) + BitVec.ofNat 64 528
+abbrev tailA (s : State) : Addr := addr32 (arg s 3) + BitVec.ofNat 64 528
 
 /-- What the steps of a group keep. -/
 structure Held (s s' : State) : Prop where
@@ -891,10 +913,11 @@ structure Held (s s' : State) : Prop where
   esp : s'.gpr .esp = s.gpr .esp
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
+  buf : arg s' 3 = arg s 3
 
 theorem Held.trans {s₁ s₂ s₃ : State} (h₁ : Held s₁ s₂) (h₂ : Held s₂ s₃) : Held s₁ s₃ :=
   ⟨h₂.ebx.trans h₁.ebx, h₂.edi.trans h₁.edi, h₂.ebp.trans h₁.ebp, h₂.esp.trans h₁.esp, h₂.rd.trans h₁.rd,
-    h₂.wr.trans h₁.wr⟩
+    h₂.wr.trans h₁.wr, h₂.buf.trans h₁.buf⟩
 
 /-- Blocks with the same bytes. -/
 theorem blockAt_bytes {m m' : Mem} {p q : Addr}
@@ -904,12 +927,12 @@ theorem blockAt_bytes {m m' : Mem} {p q : Addr}
   simp only [blockAt, Vector.getElem_ofFn]
   exact h i hi
 
-theorem bufAddr_ok (s : State) :
-    WP isa (.block bufAddr) s fun s' => s'.gpr .edx = s.gpr .ebp + BitVec.ofNat 32 528 ∧
+theorem bufAddr_ok (s : State) (hr : InRegions (s.rd ++ s.wr) (VG.X86.Straight.wordAddr (s.gpr .esp) 4) 4) :
+    WP isa (.block bufAddr) s fun s' => s'.gpr .edx = arg s 3 + BitVec.ofNat 32 528 ∧
       (∀ r, r ≠ .edx → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  show WP isa (.block [.mov .edx (.reg .ebp), .alu .add .edx (.imm (BitVec.ofNat 32 528))]) s _
-  refine wp_mov fun s₁ u₁ => ?_
-  refine wp_addi fun s₂ u₂ => WP.block_nil ⟨by rw [u₂.gpr, u₁.gpr],
+  show WP isa (.block [.mov .edx (.mem ⟨.esp, 16⟩), .alu .add .edx (.imm (BitVec.ofNat 32 528))]) s _
+  refine wp_ldm rfl hr fun s₁ u₁ => ?_
+  refine wp_addi fun s₂ u₂ => WP.block_nil ⟨by rw [u₂.gpr, u₁.gpr]; rfl,
     fun r hr => (u₂.other r hr).trans (u₁.other r hr), by rw [u₂.mem, u₁.mem], by rw [u₂.rd, u₁.rd],
     by rw [u₂.wr, u₁.wr]⟩
 
@@ -938,13 +961,15 @@ theorem copyIn_ok {s : State} {n : Nat} (hn : 1 ≤ n) (bound : n < 2 ^ 32)
   apply WP.seq
   refine WP.mono (countR_ok bound count) fun s₁ ⟨c₁, o₁, m₁, rd₁, wr₁⟩ => ?_
   apply WP.seq
-  refine WP.mono (bufAddr_ok s₁) fun s₂ ⟨x₂, o₂, m₂, rd₂, wr₂⟩ => ?_
+  obtain sp₁ : s₁.gpr .esp = s.gpr .esp := o₁ _ (by decide)
+  refine WP.mono (bufAddr_ok s₁ (by rw [rd₁, wr₁, sp₁]; exact hp.argRead)) fun s₂ ⟨x₂, o₂, m₂, rd₂, wr₂⟩ => ?_
+  rw [arg_of_mem m₁ sp₁] at x₂
   have g₂ : ∀ r, r ≠ .edx → r ≠ .ecx → s₂.gpr r = s.gpr r := fun r h1 h2 => (o₂ r h1).trans (o₁ r h2)
   have mem₂ : s₂.mem = s.mem := m₂.trans m₁
   have rd₂' : s₂.rd = s.rd := rd₂.trans rd₁
   have wr₂' : s₂.wr = s.wr := wr₂.trans wr₁
   refine WP.mono (copyBlocks_wp (a := .esi) (b := .edx) (A := s.gpr .esi)
-    (B := s.gpr .ebp + BitVec.ofNat 32 528) (c := min n 32) (s₀ := s₂) (by decide) (by decide) (by decide)
+    (B := arg s 3 + BitVec.ofNat 32 528) (c := min n 32) (s₀ := s₂) (by decide) (by decide) (by decide)
     (by decide) (by decide) hk hk32 (by omega_using [fitD, hkn]) (by rw [Bn]; omega_using [fitB, hk32])
     (fun t ht => ?_) (fun t ht => ?_) ?_ ⟨?_, ?_, ?_, ⟨fun t ht => absurd ht (Nat.not_lt_zero _), Frame.refl _ _⟩,
       fun _ _ _ _ _ => rfl, rfl, rfl⟩) fun s₃ I => ?_
@@ -958,15 +983,20 @@ theorem copyIn_ok {s : State} {n : Nat} (hn : 1 ≤ n) (bound : n < 2 ^ 32)
     exact (hp.dataBuf.sub_left (Region.sub_prefix (by omega_using [hkn]))).sub_right
       (Offset.sub_base _ (by omega_using [hk32]))
   · rw [g₂ _ (by decide) (by decide), Nat.mul_zero]; exact (BitVec.add_zero _).symm
-  · rw [x₂, o₁ _ (by decide), Nat.mul_zero]; exact (BitVec.add_zero _).symm
+  · rw [x₂, Nat.mul_zero]; exact (BitVec.add_zero _).symm
   · rw [o₂ _ (by decide), c₁]; rfl
-  · refine ⟨I.src, ⟨?_, ?_, ?_, ?_, I.rd.trans rd₂', I.wr.trans wr₂'⟩, ?_, fun t ht => ?_⟩
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · have := I.cp.frame
+  · obtain F : Frame [⟨tailA s, 8 * min n 32⟩] s.mem s₃.mem := by
+      have := I.cp.frame
       rw [B64, mem₂] at this; exact this
+    obtain sp₃ : s₃.gpr .esp = s.gpr .esp :=
+      (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    refine ⟨I.src, ⟨?_, ?_, ?_, sp₃, I.rd.trans rd₂', I.wr.trans wr₂', hp.arg3 F sp₃ fun r hr => ?_⟩, F,
+      fun t ht => ?_⟩
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · obtain rfl := List.mem_singleton.mp hr
+      exact hp.argsBuf.sub_right (Offset.sub_base _ (by omega_using [hk32]))
     · have := I.cp.copied t ht
       rw [B64, mem₂] at this; exact this
 
@@ -987,12 +1017,14 @@ theorem copyOut_ok {s : State} {n : Nat} (hn : 1 ≤ n) (bound : n < 2 ^ 32)
   apply WP.seq
   refine WP.mono (countR_ok bound count) fun s₁ ⟨c₁, o₁, m₁, rd₁, wr₁⟩ => ?_
   apply WP.seq
-  refine WP.mono (bufAddr_ok s₁) fun s₂ ⟨x₂, o₂, m₂, rd₂, wr₂⟩ => ?_
+  obtain sp₁ : s₁.gpr .esp = s.gpr .esp := o₁ _ (by decide)
+  refine WP.mono (bufAddr_ok s₁ (by rw [rd₁, wr₁, sp₁]; exact hp.argRead)) fun s₂ ⟨x₂, o₂, m₂, rd₂, wr₂⟩ => ?_
+  rw [arg_of_mem m₁ sp₁] at x₂
   have g₂ : ∀ r, r ≠ .edx → r ≠ .ecx → s₂.gpr r = s.gpr r := fun r h1 h2 => (o₂ r h1).trans (o₁ r h2)
   have mem₂ : s₂.mem = s.mem := m₂.trans m₁
   have rd₂' : s₂.rd = s.rd := rd₂.trans rd₁
   have wr₂' : s₂.wr = s.wr := wr₂.trans wr₁
-  refine WP.mono (copyBlocks_wp (a := .edx) (b := .esi) (A := s.gpr .ebp + BitVec.ofNat 32 528)
+  refine WP.mono (copyBlocks_wp (a := .edx) (b := .esi) (A := arg s 3 + BitVec.ofNat 32 528)
     (B := s.gpr .esi) (c := min n 32) (s₀ := s₂) (by decide) (by decide) (by decide)
     (by decide) (by decide) hk hk32 (by rw [Bn]; omega_using [fitB, hk32]) (by omega_using [fitD, hkn])
     (fun t ht => ?_) (fun t ht => ?_) ?_ ⟨?_, ?_, ?_, ⟨fun t ht => absurd ht (Nat.not_lt_zero _), Frame.refl _ _⟩,
@@ -1006,16 +1038,21 @@ theorem copyOut_ok {s : State} {n : Nat} (hn : 1 ≤ n) (bound : n < 2 ^ 32)
   · rw [B64]
     exact ((hp.dataBuf.sub_left (Region.sub_prefix (by omega_using [hkn]))).sub_right
       (Offset.sub_base _ (by omega_using [hk32]))).symm
-  · rw [x₂, o₁ _ (by decide), Nat.mul_zero]; exact (BitVec.add_zero _).symm
+  · rw [x₂, Nat.mul_zero]; exact (BitVec.add_zero _).symm
   · rw [g₂ _ (by decide) (by decide), Nat.mul_zero]; exact (BitVec.add_zero _).symm
   · rw [o₂ _ (by decide), c₁]; rfl
-  · refine ⟨I.dst, ⟨?_, ?_, ?_, ?_, I.rd.trans rd₂', I.wr.trans wr₂'⟩, ?_, fun t ht => ?_⟩
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
-    · have := I.cp.frame
+  · obtain F : Frame [dataR s (min n 32)] s.mem s₃.mem := by
+      have := I.cp.frame
       rw [mem₂] at this; exact this
+    obtain sp₃ : s₃.gpr .esp = s.gpr .esp :=
+      (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    refine ⟨I.dst, ⟨?_, ?_, ?_, sp₃, I.rd.trans rd₂', I.wr.trans wr₂', hp.arg3 F sp₃ fun r hr => ?_⟩, F,
+      fun t ht => ?_⟩
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · exact (I.regs _ (by decide) (by decide) (by decide) (by decide)).trans (g₂ _ (by decide) (by decide))
+    · obtain rfl := List.mem_singleton.mp hr
+      exact hp.argsData.sub_right (Region.sub_prefix (by omega_using [hkn]))
     · have := I.cp.copied t ht
       rw [B64, mem₂] at this; exact this
 
@@ -1036,9 +1073,10 @@ theorem rewind_ok {s : State} {n : Nat} (bound : n < 2 ^ 32) (count : s.gpr .edi
   have g : ∀ r, r ≠ .ecx → s₄.gpr r = s.gpr r := fun r hr =>
     (u₄.other r hr).trans ((u₃.other r hr).trans ((u₂.other r hr).trans (o₁ r hr)))
   have g' : ∀ r, r ≠ .ecx → r ≠ .esi → s₅.gpr r = s.gpr r := fun r h1 h2 => (u₅.other r h2).trans (g r h1)
+  obtain m₅ : s₅.mem = s.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]
   refine ⟨?_, ⟨g' _ (by decide) (by decide), g' _ (by decide) (by decide), g' _ (by decide) (by decide),
     g' _ (by decide) (by decide), by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, rd₁],
-    by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, wr₁]⟩, by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, m₁]⟩
+    by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, wr₁], arg_of_mem m₅ (g' _ (by decide) (by decide)) 3⟩, m₅⟩
   rw [u₅.gpr, e, g _ (by decide), hD]
   exact BitVec.add_sub_cancel _ _
 
@@ -1061,10 +1099,14 @@ theorem advance_ok {s : State} {n : Nat} (bound : n < 2 ^ 32) (count : s.gpr .ed
   · simp only [h, decide_true, Bool.not_eq_true', decide_eq_false_iff_not]; omega_using [h]
   · simp only [h, decide_false, Bool.not_eq_false', decide_eq_true_eq]; omega_using [h]
 
-theorem StepPre.batch {s : State} {n : Nat} (hp : StepPre s n) : BatchCallPre .ebx .ebp s := by
-  have sub : Region.Sub ⟨addr32 (s.gpr .ebp), 784⟩ (bufR s) := Region.sub_prefix (by decide)
+theorem StepPre.batch {s t : State} {n : Nat} (hp : StepPre s n) (te : t.gpr .eax = arg s 3)
+    (tk : VG.Proof.Rc2.X86.Keep [.eax] s t) : BatchCallPre .ebx .eax t := by
+  have kb : t.gpr .ebx = s.gpr .ebx := tk.reg .ebx (by decide)
+  have ks : t.gpr .esp = s.gpr .esp := tk.reg .esp (by decide)
+  have sub : Region.Sub ⟨addr32 (arg s 3), 784⟩ (bufR s) := Region.sub_prefix (by decide)
   constructor
-  · have hc : Covers [⟨addr32 (s.gpr .ebx), 384⟩, ⟨addr32 (s.gpr .ebp), 784⟩]
+  · rw [te, kb, tk.rd, tk.wr]
+    have hc : Covers [⟨addr32 (s.gpr .ebx), 384⟩, ⟨addr32 (arg s 3), 784⟩]
         [keyR s, dataR s n, bufR s] := by
       apply Covers.of_sub
       intro r hr
@@ -1073,18 +1115,43 @@ theorem StepPre.batch {s : State} {n : Nat} (hp : StepPre s n) : BatchCallPre .e
       · exact ⟨keyR s, by simp, 0, by simp, by simp⟩
       · exact ⟨bufR s, by simp, 0, by simp, by simp⟩
     exact fun a n h => hp.reads a n (hc a n h)
-  · have hc : Covers [⟨addr32 (s.gpr .ebp), 784⟩] [dataR s n, bufR s] := by
+  · rw [te, tk.wr]
+    have hc : Covers [⟨addr32 (arg s 3), 784⟩] [dataR s n, bufR s] := by
       apply Covers.of_sub
       intro r hr
       obtain rfl := List.mem_singleton.mp hr
       exact ⟨bufR s, by simp, 0, by simp, by simp⟩
     exact fun a n h => hp.writes a n (hc a n h)
-  · exact hp.keyBuf.sub_right sub
-  · exact hp.keyFit
-  · omega_using [hp.bufFit]
-  · omega_using [hp.stackLo]
-  · exact hp.stackKey
-  · exact hp.stackBuf.sub_right sub
+  · rw [kb, te]; exact hp.keyBuf.sub_right sub
+  · rw [kb]; exact hp.keyFit
+  · rw [te]; omega_using [hp.bufFit]
+  · rw [ks]; omega_using [hp.stackLo]
+  · rw [ks, kb]; exact hp.stackKey
+  · rw [ks, te]; exact hp.stackBuf.sub_right sub
+
+open VG.X86.Straight VG.X86.RegUpd in
+theorem loadScratch_ok (s : State)
+    (hr : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4) :
+    ∃ s', runBlock isa [.mov .eax (.mem (memOp .esp 16))] s = some s' ∧
+      s'.gpr .eax = arg s 3 ∧ VG.Proof.Rc2.X86.Keep [.eax] s s' := by
+  obtain he : exec (.mov .eax (.mem (memOp .esp 16))) s = some (s.setReg .eax (arg s 3)) := by
+    simp only [exec, readSrc, State.load32, State.ea, memOp]
+    change (if InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4 then
+      some (s.mem.readW (wordAddr (s.gpr .esp) 4) 32) else none).map (s.setReg .eax) = _
+    rw [ite_eq_left hr, ← argument_word s 3, Option.map_some]
+  refine ⟨s.setReg .eax (arg s 3), by simp only [runBlock_cons, he, runStep_some, runBlock_nil],
+    gpr_setReg_self _ _ _, ?_⟩
+  exact ⟨fun r hr => gpr_setReg_of_ne _ _ (by simpa only [List.mem_singleton] using hr), rfl, rfl, rfl⟩
+
+theorem batchCall_ok (d : Spec.TripleDes.Direction) (s : State)
+    (hr : InRegions (s.rd ++ s.wr) (VG.X86.Straight.wordAddr (s.gpr .esp) 4) 4)
+    (hp : ∀ t : State, t.gpr .eax = arg s 3 → VG.Proof.Rc2.X86.Keep [.eax] s t → BatchCallPre .ebx .eax t) :
+    WP isa (Impl.TripleDes.X86.Ecb.batchCall d) s fun s' =>
+      ∃ t, t.gpr .eax = arg s 3 ∧ VG.Proof.Rc2.X86.Keep [.eax] s t ∧ BatchCallPost d .ebx .eax t s' := by
+  rw [batchCall_eq]
+  obtain ⟨t, run, te, tk⟩ := loadScratch_ok s hr
+  refine WP.seq (WP.of_runBlock ⟨t, run, ?_⟩)
+  exact WP.mono (batchFrame_ok d (by decide) (by decide) t (hp t te tk)) fun s' h => ⟨t, te, tk, h⟩
 
 /-- What a group does: its `min(n, 32)` blocks. -/
 structure GroupPost (d : Direction) (s : State) (n : Nat) (s' : State) : Prop where
@@ -1095,8 +1162,9 @@ structure GroupPost (d : Direction) (s : State) (n : Nat) (s' : State) : Prop wh
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Frame [dataR s (min n 32), bufR s, below (s.gpr .esp) 16] s.mem s'.mem
-  saved : ∀ i < 4, s'.mem.readW (addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i)) 32 =
-    s.mem.readW (addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i)) 32
+  saved : ∀ i < 4, s'.mem.readW (addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i)) 32 =
+    s.mem.readW (addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i)) 32
+  buf : arg s' 3 = arg s 3
   data : ∀ b < min n 32, blockAt s'.mem (wAt (addr32 (s.gpr .esi)) b) =
     blockOut (scheduleAt s.mem (addr32 (s.gpr .ebx))) d (blockAt s.mem (wAt (addr32 (s.gpr .esi)) b))
 
@@ -1116,15 +1184,24 @@ theorem group_ok (d : Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (bound : n
   refine WP.mono (rewind_ok bound (k₁.edi.trans count) p₁) fun s₂ ⟨p₂, k₂, m₂⟩ => ?_
   have k₁₂ := k₁.trans k₂
   have hp₂ : StepPre s₂ n :=
-    hp.slice (i := 0) (m := n) (Nat.le_of_eq (Nat.zero_add n)) hn k₁₂.rd k₁₂.wr k₁₂.ebx k₁₂.ebp k₁₂.esp (p₂.trans (zero _))
+    hp.slice (i := 0) (m := n) (Nat.le_of_eq (Nat.zero_add n)) hn k₁₂.rd k₁₂.wr k₁₂.ebx k₁₂.buf k₁₂.esp (p₂.trans (zero _))
   apply WP.seq
-  refine WP.mono (batchCall_ok d s₂ hp₂.batch) fun s₃ h₃ => ?_
-  have k₃ : Held s₂ s₃ := ⟨h₃.callee _ (by decide), h₃.callee _ (by decide), h₃.callee _ (by decide),
-    h₃.callee _ (by decide), h₃.rd, h₃.wr⟩
-  have p₃ : s₃.gpr .esi = s.gpr .esi := (h₃.callee _ (by decide)).trans p₂
+  refine WP.mono (batchCall_ok d s₂ hp₂.argRead fun t te tk => hp₂.batch te tk) fun s₃ ⟨t, te, tk, h₃⟩ => ?_
+  have tg : ∀ r, r ≠ .eax → t.gpr r = s₂.gpr r := fun r hr => tk.reg r (by simpa only [List.mem_singleton] using hr)
+  have sp₃ : s₃.gpr .esp = s₂.gpr .esp := (h₃.callee _ (by decide)).trans (tg _ (by decide))
+  have k₃ : Held s₂ s₃ := ⟨(h₃.callee _ (by decide)).trans (tg _ (by decide)),
+    (h₃.callee _ (by decide)).trans (tg _ (by decide)), (h₃.callee _ (by decide)).trans (tg _ (by decide)),
+    sp₃, h₃.rd.trans tk.rd, h₃.wr.trans tk.wr,
+    hp₂.arg3 (rs := [⟨addr32 (t.gpr .eax), 784⟩, below (t.gpr .esp) 16]) (by rw [← tk.mem]; exact h₃.mem) sp₃
+      fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · rw [te]; exact hp₂.argsBuf.sub_right (Region.sub_prefix (by decide))
+        · rw [tg _ (by decide)]; exact hp₂.argsStack⟩
+  have p₃ : s₃.gpr .esi = s.gpr .esi := (h₃.callee _ (by decide)).trans ((tg _ (by decide)).trans p₂)
   have k₁₃ := k₁₂.trans k₃
   have hp₃ : StepPre s₃ n :=
-    hp.slice (i := 0) (m := n) (Nat.le_of_eq (Nat.zero_add n)) hn k₁₃.rd k₁₃.wr k₁₃.ebx k₁₃.ebp k₁₃.esp (p₃.trans (zero _))
+    hp.slice (i := 0) (m := n) (Nat.le_of_eq (Nat.zero_add n)) hn k₁₃.rd k₁₃.wr k₁₃.ebx k₁₃.buf k₁₃.esp (p₃.trans (zero _))
   apply WP.seq
   refine WP.mono (copyOut_ok hn bound (k₁₃.edi.trans count) hp₃) fun s₄ ⟨p₄, k₄, f₄, c₄⟩ => ?_
   have k₁₄ := k₁₃.trans k₄
@@ -1138,27 +1215,29 @@ theorem group_ok (d : Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (bound : n
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨bufR s, by simp, tailSub⟩
   have F₃ : Frame [dataR s (min n 32), bufR s, below (s.gpr .esp) 16] s₂.mem s₃.mem := by
+    rw [← tk.mem]
     refine h₃.mem.sub fun r hr => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact ⟨bufR s, by simp, by rw [k₁₂.ebp]; exact Region.sub_prefix (by decide)⟩
-    · exact ⟨below (s.gpr .esp) 16, by simp, by rw [k₁₂.esp]; exact below_sub (by decide) hp.stackLo⟩
+    · exact ⟨bufR s, by simp, by rw [te, k₁₂.buf]; exact Region.sub_prefix (by decide)⟩
+    · exact ⟨below (s.gpr .esp) 16, by simp, by rw [tg _ (by decide), k₁₂.esp]; exact below_sub (by decide) hp.stackLo⟩
   have F₄ : Frame [dataR s (min n 32), bufR s, below (s.gpr .esp) 16] s₃.mem s₅.mem := by
     rw [m₅]
     refine f₄.sub fun r hr => ?_
     obtain rfl := List.mem_singleton.mp hr
     exact ⟨dataR s (min n 32), by simp, by rw [dataR, p₃]; exact fun _ h => h⟩
   -- a block of the working space
-  have tailBlock : ∀ b < 32, ∀ i, wordAddr (s.gpr .ebp) (bufSlot + 2 * b) + BitVec.ofNat 64 i =
+  have tailBlock : ∀ b < 32, ∀ i, wordAddr (arg s 3) (bufSlot + 2 * b) + BitVec.ofNat 64 i =
       tailA s + BitVec.ofNat 64 (8 * b + i) := by
     intro b hb i
     rw [wordAddr, addr_eq (by unfold bufSlot; omega_using [fitB, hb]), VG.Offset.add_add, tailA,
       VG.Offset.add_add]
-    exact congrArg (fun t => addr32 (s.gpr .ebp) + BitVec.ofNat 64 t) (by unfold bufSlot; omega_using [])
+    exact congrArg (fun t => addr32 (arg s 3) + BitVec.ofNat 64 t) (by unfold bufSlot; omega_using [])
   have dataByte : ∀ b i, wAt (addr32 (s.gpr .esi)) b + BitVec.ofNat 64 i =
       addr32 (s.gpr .esi) + BitVec.ofNat 64 (8 * b + i) := fun b i => VG.Offset.add_add _ _ _
   refine ⟨(o₅ _ (by decide) (by decide)).trans (p₄.trans (by rw [p₃])), e₅, z₅, fun r hr h1 h2 => ?_,
-    rd₅.trans k₁₄.rd, wr₅.trans k₁₄.wr, F₁.trans (F₃.trans F₄), fun i hi => ?_, fun b hb => ?_⟩
+    rd₅.trans k₁₄.rd, wr₅.trans k₁₄.wr, F₁.trans (F₃.trans F₄), fun i hi => ?_,
+    (arg_of_mem m₅ (o₅ _ (by decide) (by decide)) 3).trans k₁₄.buf, fun b hb => ?_⟩
   · simp only [kept, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact (o₅ _ (by decide) (by decide)).trans k₁₄.ebx
@@ -1166,13 +1245,13 @@ theorem group_ok (d : Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (bound : n
     · exact absurd rfl h2
     · exact (o₅ _ (by decide) (by decide)).trans k₁₄.ebp
     · exact (o₅ _ (by decide) (by decide)).trans k₁₄.esp
-  · have wsub : Region.Sub ⟨addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i), 4⟩ (bufR s) :=
+  · have wsub : Region.Sub ⟨addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i), 4⟩ (bufR s) :=
       Offset.sub_base _ (by omega_using [hi])
-    have e₂ : wordAddr (s₂.gpr .ebp) (128 + i) = addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i) := by
-      rw [k₁₂.ebp, wordAddr, addr_eq (by omega_using [fitB, hi])]
-      exact congrArg (fun t => addr32 (s.gpr .ebp) + BitVec.ofNat 64 t) (by omega_using [])
+    have e₂ : wordAddr (t.gpr .eax) (128 + i) = addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i) := by
+      rw [te, k₁₂.buf, wordAddr, addr_eq (by omega_using [fitB, hi])]
+      exact congrArg (fun t => addr32 (arg s 3) + BitVec.ofNat 64 t) (by omega_using [])
     have mid := h₃.mid (128 + i) (by omega_using []) (by unfold bufSlot; omega_using [hi])
-    rw [e₂] at mid
+    rw [e₂, tk.mem] at mid
     rw [m₅, f₄.readW (Region.contains_self _ _) (fun r hr => by
         obtain rfl := List.mem_singleton.mp hr
         rw [dataR, p₃]
@@ -1188,17 +1267,17 @@ theorem group_ok (d : Direction) (s : State) (n : Nat) (hn : 1 ≤ n) (bound : n
         obtain rfl := List.mem_singleton.mp hr
         exact hp.keyBuf.sub_right tailSub
     have out : blockAt s₅.mem (wAt (addr32 (s.gpr .esi)) b) =
-        blockAt s₃.mem (wordAddr (s.gpr .ebp) (bufSlot + 2 * b)) := by
+        blockAt s₃.mem (wordAddr (arg s 3) (bufSlot + 2 * b)) := by
       refine blockAt_bytes fun i hi => ?_
       have := c₄ (8 * b + i) (by omega_using [hb, hi])
-      rw [p₃, tailA, k₁₃.ebp] at this
+      rw [p₃, tailA, k₁₃.buf] at this
       rw [m₅, dataByte, this, tailBlock b hb32]
-    have inp : blockAt s₂.mem (wordAddr (s.gpr .ebp) (bufSlot + 2 * b)) =
+    have inp : blockAt s₂.mem (wordAddr (arg s 3) (bufSlot + 2 * b)) =
         blockAt s.mem (wAt (addr32 (s.gpr .esi)) b) := by
       refine blockAt_bytes fun i hi => ?_
       rw [m₂, tailBlock b hb32, c₁ (8 * b + i) (by omega_using [hb, hi]), dataByte]
     have blk := h₃.blocks b hb32
-    rw [k₁₂.ebp, key, inp] at blk
+    rw [te, k₁₂.buf, tk.mem, tg _ (by decide), key, inp] at blk
     rw [out, blk]
 
 end VG.Proof.TripleDes.X86.Ecb
@@ -1226,8 +1305,9 @@ structure LoopPost (d : Spec.TripleDes.Direction) (s : State) (n : Nat) (s' : St
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   mem : Frame (loopWrites s n) s.mem s'.mem
-  saved : ∀ i < 4, s'.mem.readW (addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i)) 32 =
-    s.mem.readW (addr32 (s.gpr .ebp) + BitVec.ofNat 64 (512 + 4 * i)) 32
+  saved : ∀ i < 4, s'.mem.readW (addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i)) 32 =
+    s.mem.readW (addr32 (arg s 3) + BitVec.ofNat 64 (512 + 4 * i)) 32
+  buf : arg s' 3 = arg s 3
   data : ∀ b < n, blockAt s'.mem (wAt (addr32 (s.gpr .esi)) b) =
     blockOut (scheduleAt s.mem (addr32 (s.gpr .ebx))) d (blockAt s.mem (wAt (addr32 (s.gpr .esi)) b))
 
@@ -1269,14 +1349,14 @@ theorem loop_ok (d : Spec.TripleDes.Direction) (n : Nat) :
       have hp₁ : StepPre s₁ (n - min n 32) :=
         hp.slice (i := min n 32) (by omega_using [hkn]) (by omega_using [hlt]) h₁.rd h₁.wr
           (h₁.reg .ebx (by decide) (by decide) (by decide))
-          (h₁.reg .ebp (by decide) (by decide) (by decide))
+          h₁.buf
           (h₁.reg .esp (by decide) (by decide) (by decide)) h₁.ptr
       obtain ⟨t₂, s₂, exec₂, h₂⟩ := ih (n - min n 32) (by omega_using [hk, hlt]) s₁ (by omega_using [hlt])
         (by omega_using [bound]) hp₁ h₁.count
       refine ⟨_, s₂, Exec.loopNext exec₁ ?_ exec₂, ?_⟩
       · rw [h₁.flag]; simp only [hlt, decide_true]
       have ki := h₁.reg .ebx (by decide) (by decide) (by decide)
-      have bi := h₁.reg .ebp (by decide) (by decide) (by decide)
+      have bi := h₁.buf
       have si := h₁.reg .esp (by decide) (by decide) (by decide)
       have ptrAddr : addr32 (s₁.gpr .esi) = addr32 (s.gpr .esi) + BitVec.ofNat 64 (8 * min n 32) := by
         rw [h₁.ptr]; exact addr_add (by omega_using [fitD, hlt])
@@ -1298,7 +1378,8 @@ theorem loop_ok (d : Spec.TripleDes.Direction) (n : Nat) :
         · exact hp.keyBuf
         · exact hp.stackKey.symm
       refine ⟨?_, h₂.count, fun r hr hs hb => (h₂.reg r hr hs hb).trans (h₁.reg r hr hs hb),
-        h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, frame₁.trans frame₂, fun i hi => ?_, fun b hb => ?_⟩
+        h₂.rd.trans h₁.rd, h₂.wr.trans h₁.wr, frame₁.trans frame₂, fun i hi => ?_, h₂.buf.trans h₁.buf,
+        fun b hb => ?_⟩
       · rw [h₂.ptr, h₁.ptr, VG.Offset.add_add]
         exact congrArg (fun t => s.gpr .esi + BitVec.ofNat 32 t) (by omega_using [hkn])
       · have := h₂.saved i hi
@@ -1334,7 +1415,7 @@ theorem loop_ok (d : Spec.TripleDes.Direction) (n : Nat) :
       refine ⟨_, s₁, Exec.loopExit exec₁ ?_, ?_⟩
       · rw [h₁.flag]; simp only [hlt, decide_false]
       refine ⟨by rw [h₁.ptr, e], by rw [h₁.count, e, Nat.sub_self]; rfl, h₁.reg, h₁.rd, h₁.wr, frame₁,
-        h₁.saved, fun b hb => h₁.data b (by rw [e]; exact hb)⟩
+        h₁.saved, h₁.buf, fun b hb => h₁.data b (by rw [e]; exact hb)⟩
 
 theorem maybeLoop_ok (d : Spec.TripleDes.Direction) (s : State) (n : Nat) (bound : 8 * n ≤ 2 ^ 32)
     (hp : StepPre s n) (count : s.gpr .edi = BitVec.ofNat 32 n)
@@ -1346,7 +1427,7 @@ theorem maybeLoop_ok (d : Spec.TripleDes.Direction) (s : State) (n : Nat) (bound
     apply WP.ite true (by change isa.eval .e s = some true; simpa only [decide_true] using flag')
     · intro _
       apply WP.block_nil
-      exact ⟨by simp, count, fun _ _ _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ _ => rfl,
+      exact ⟨by simp, count, fun _ _ _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ _ => rfl, rfl,
         fun b hb => absurd hb (Nat.not_lt_zero _)⟩
     · simp
   · apply WP.ite false (by change isa.eval .e s = some false; simpa only [hz, decide_false] using flag')
@@ -1412,20 +1493,19 @@ theorem savedMem_frame (s : State) :
 theorem setup_ok (s : State)
     (hr : ∀ i ∈ [1, 2, 3], InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) i) 4) :
     ∃ s', runBlock isa Impl.TripleDes.X86.Ecb.setup s = some s' ∧
-      s'.gpr .ebp = s.gpr .eax ∧ s'.gpr .ebx = arg s 0 ∧ s'.gpr .esi = arg s 1 ∧
+      s'.gpr .ebx = arg s 0 ∧ s'.gpr .esi = arg s 1 ∧
       s'.gpr .edi = arg s 2 ∧ isa.eval .e s' = some (arg s 2 == 0) ∧
-      Keep [.ebp, .ebx, .esi, .edi] s s' := by
+      Keep [.ebx, .esi, .edi] s s' := by
   obtain h0 := hr 1 (by decide)
   obtain h1 := hr 2 (by decide)
   obtain h2 := hr 3 (by decide)
   simp only [wordAddr, addr] at h0 h1 h2
   refine ⟨_, by
-    simp only [Impl.TripleDes.X86.Ecb.setup, rr, runBlock_cons, runStep_some, runBlock_nil,
+    simp only [Impl.TripleDes.X86.Ecb.setup, runBlock_cons, runStep_some, runBlock_nil,
       exec, execAlu, readSrc, State.load32, State.ea, memOp, h0, h1, h2, ite_true,
       Option.bind_some, Option.map_some, gpr_setReg, mem_setReg, rd_setReg,
       wr_setReg, reduceCtorEq, ite_false]
-    rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rfl
+    rfl, ?_, ?_, ?_, ?_, ?_⟩
   · exact (argument_word s 0).symm
   · exact (argument_word s 1).symm
   · exact (argument_word s 2).symm
@@ -1435,11 +1515,12 @@ theorem setup_ok (s : State)
   · refine ⟨?_, rfl, rfl, rfl⟩
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [gpr_setReg, gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
+    simp only [gpr_setReg, gpr_arithFlags, hr.1, hr.2.1, hr.2.2, ite_false]
 
 theorem restore_ok (original s : State)
-    (hr : ∀ k ∈ [512, 516, 520, 524], InRegions (s.rd ++ s.wr) (addr (s.gpr .ebp) k) 4)
-    (hv : ∀ i < 4, s.mem.readW (addr (s.gpr .ebp) (512 + 4 * i)) 32 = original.gpr (savedReg i)) :
+    (ha : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4)
+    (hr : ∀ k ∈ [512, 516, 520, 524], InRegions (s.rd ++ s.wr) (addr (arg s 3) k) 4)
+    (hv : ∀ i < 4, s.mem.readW (addr (arg s 3) (512 + 4 * i)) 32 = original.gpr (savedReg i)) :
     ∃ s', runBlock isa Impl.TripleDes.X86.Ecb.restore s = some s' ∧
       (∀ r ∈ savedRegs, s'.gpr r = original.gpr r) ∧
       Keep (.eax :: savedRegs) s s' := by
@@ -1452,11 +1533,17 @@ theorem restore_ok (original s : State)
   obtain v2 := hv 2 (by decide)
   obtain v3 := hv 3 (by decide)
   simp only [addr] at h0 h1 h2 h3
+  obtain he : exec (.mov .eax (.mem (memOp .esp 16))) s = some (s.setReg .eax (arg s 3)) := by
+    simp only [exec, readSrc, State.load32, State.ea, memOp]
+    change (if InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4 then
+      some (s.mem.readW (wordAddr (s.gpr .esp) 4) 32) else none).map (s.setReg .eax) = _
+    rw [ite_eq_left ha, ← argument_word s 3, Option.map_some]
   refine ⟨_, by
-    change runBlock isa [rr .eax .ebp, .mov .ebp (.mem (memOp .eax 512)),
+    change runBlock isa [.mov .eax (.mem (memOp .esp 16)), .mov .ebp (.mem (memOp .eax 512)),
       .mov .ebx (.mem (memOp .eax 516)), .mov .esi (.mem (memOp .eax 520)),
       .mov .edi (.mem (memOp .eax 524))] s = _
-    simp only [rr, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
+    simp only [runBlock_cons, he, runStep_some]
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
       State.load32, State.ea, memOp, h0, h1, h2, h3, ite_true, Option.map_some,
       gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false]
     rfl, ?_, ?_⟩
@@ -1471,19 +1558,6 @@ theorem restore_ok (original s : State)
     intro r hr
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
-
-theorem loadScratch_ok (s : State)
-    (hr : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4) :
-    ∃ s', runBlock isa [.mov .eax (.mem (memOp .esp 16))] s = some s' ∧
-      s'.gpr .eax = arg s 3 ∧ Keep [.eax] s s' := by
-  obtain he : exec (.mov .eax (.mem (memOp .esp 16))) s = some (s.setReg .eax (arg s 3)) := by
-    simp only [exec, readSrc, State.load32, State.ea, memOp]
-    change (if InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4 then
-      some (s.mem.readW (wordAddr (s.gpr .esp) 4) 32) else none).map (s.setReg .eax) = _
-    rw [ite_eq_left hr, ← argument_word s 3, Option.map_some]
-  refine ⟨s.setReg .eax (arg s 3), by simp only [runBlock_cons, he, runStep_some, runBlock_nil],
-    gpr_setReg_self _ _ _, ?_⟩
-  exact ⟨fun r hr => gpr_setReg_of_ne _ _ (by simpa only [List.mem_singleton] using hr), rfl, rfl, rfl⟩
 
 theorem savedMem_eq (s : State) : savedMem s = VG.Proof.Rc2.X86.saveMem s.mem
     (addr32 (s.gpr .eax) + BitVec.ofNat 64 512) (fun i => s.gpr (savedReg i)) 4 := by
@@ -1595,13 +1669,19 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     · exact argRead 1 (by decide) (by decide)
     · exact argRead 2 (by decide) (by decide)
     · exact argRead 3 (by decide) (by decide)
-  obtain ⟨s₂, run₂, buf₂, key₂, data₂, count₂, flag₂, keep₂⟩ := setup_ok s₁ reads₁
+  obtain ⟨s₂, run₂, key₂, data₂, count₂, flag₂, keep₂⟩ := setup_ok s₁ reads₁
   refine WP.of_runBlock ⟨s₂, run₂, ?_⟩
   rw [args₁ 0 (by decide)] at key₂
   rw [args₁ 1 (by decide)] at data₂
   rw [args₁ 2 (by decide)] at count₂ flag₂
-  rw [g₁, buf₀] at buf₂
   obtain sp₂ := (keep₂.reg .esp (by decide)).trans sp₁
+  obtain buf₂ : arg s₂ 3 = arg s 3 := (arg_of_mem keep₂.mem (keep₂.reg .esp (by decide)) 3).trans (args₁ 3 (by decide))
+  obtain stkEq : below (s.gpr .esp) 16 = ⟨addr32 (s.gpr .esp) - BitVec.ofNat 64 16, 16⟩ := by
+    show (⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ : Region) = _
+    rw [VG.X86.Taint.sub_setWidth stackLo]; rfl
+  obtain argsStack : (argsR s).Disjoint (below (s.gpr .esp) 16) := by
+    rw [stkEq, argsR, VG.Proof.Rc2.X86.argAddr_eq s 0 (by omega_using [spFit])]
+    exact Offset.disjoint_below _ (by decide)
   obtain rd₂ := keep₂.rd.trans (keep₁.rd.trans keep₀.rd)
   obtain wr₂ := keep₂.wr.trans (keep₁.wr.trans keep₀.wr)
   obtain mem₂ : s₂.mem = savedMem s₀ := keep₂.mem.trans keep₁.mem
@@ -1630,6 +1710,11 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     · simpa only [keyR, sp₂, key₂] using stackKey
     · simpa only [dataR, sp₂, data₂] using stackData
     · simpa only [bufR, sp₂, buf₂] using stackBuf
+    · rw [rd₂, wr₂, sp₂]; exact argRead 4 (by decide) (by decide)
+    · rw [sp₂]; exact spFit
+    · simpa only [argsR, dataR, argAddr, sp₂, data₂] using argsData
+    · simpa only [argsR, bufR, argAddr, sp₂, buf₂] using argsBuf
+    · simpa only [argsR, argAddr, sp₂] using argsStack
   apply WP.seq
   apply WP.mono (maybeLoop_ok d s₂ (arg s 2).toNat (by omega_using [fit]) hp₂
     (by simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using count₂)
@@ -1637,8 +1722,8 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
   intro s₃ h₃
   obtain rd₃ := h₃.rd.trans rd₂
   obtain wr₃ := h₃.wr.trans wr₂
-  obtain buf₃ := (h₃.reg .ebp (by decide) (by decide) (by decide)).trans buf₂
-  obtain reads₃ : ∀ k ∈ [512, 516, 520, 524], InRegions (s₃.rd ++ s₃.wr) (addr (s₃.gpr .ebp) k) 4 := by
+  obtain buf₃ : arg s₃ 3 = arg s 3 := h₃.buf.trans buf₂
+  obtain reads₃ : ∀ k ∈ [512, 516, 520, 524], InRegions (s₃.rd ++ s₃.wr) (addr (arg s₃ 3) k) 4 := by
     intro k hk
     obtain bound : k + 4 ≤ 1024 := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
@@ -1646,7 +1731,7 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     rw [rd₃, wr₃, buf₃, addr_eq (by omega_using [bufFit, bound])]
     obtain ⟨r, hr, hc⟩ := writes k bound
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  obtain stored₃ : ∀ i < 4, s₃.mem.readW (addr (s₃.gpr .ebp) (512 + 4 * i)) 32 = s.gpr (savedReg i) := by
+  obtain stored₃ : ∀ i < 4, s₃.mem.readW (addr (arg s₃ 3) (512 + 4 * i)) 32 = s.gpr (savedReg i) := by
     intro i hi
     obtain h := h₃.saved i hi
     rw [buf₂, mem₂, ← buf₀, savedMem_read s₀ i hi] at h
@@ -1654,7 +1739,9 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     rw [buf₃, addr_eq (by omega_using [bufFit, hi])]
     obtain reg : savedReg i ≠ .eax := (show ∀ i < 4, savedReg i ≠ .eax by decide) i hi
     exact h.trans (g₀ _ reg)
-  obtain ⟨s₄, run₄, saved₄, keep₄⟩ := restore_ok s s₃ reads₃ stored₃
+  obtain ⟨s₄, run₄, saved₄, keep₄⟩ := restore_ok s s₃
+    (by rw [rd₃, wr₃, h₃.reg .esp (by decide) (by decide) (by decide), sp₂]; exact argRead 4 (by decide) (by decide))
+    reads₃ stored₃
   refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
   constructor
   · constructor

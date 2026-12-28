@@ -770,7 +770,6 @@ vg_triple_des_ecb_encrypt:
 	mov DWORD PTR [eax+516], ebx
 	mov DWORD PTR [eax+520], esi
 	mov DWORD PTR [eax+524], edi
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+12]
@@ -782,7 +781,7 @@ vg_triple_des_ecb_encrypt:
 	jb 22f
 	mov ecx, 32
 22:
-	mov edx, ebp
+	mov edx, DWORD PTR [esp+16]
 	add edx, 528
 23:
 	mov eax, DWORD PTR [esi]
@@ -802,8 +801,9 @@ vg_triple_des_ecb_encrypt:
 	add ecx, ecx
 	add ecx, ecx
 	sub esi, ecx
+	mov eax, DWORD PTR [esp+16]
 	push ebx
-	push ebp
+	push eax
 	call {vg_triple_des_encrypt_batch}
 	pop eax
 	pop eax
@@ -812,7 +812,7 @@ vg_triple_des_ecb_encrypt:
 	jb 25f
 	mov ecx, 32
 25:
-	mov edx, ebp
+	mov edx, DWORD PTR [esp+16]
 	add edx, 528
 26:
 	mov eax, DWORD PTR [edx]
@@ -831,7 +831,7 @@ vg_triple_des_ecb_encrypt:
 	sub edi, ecx
 	jne 21b
 20:
-	mov eax, ebp
+	mov eax, DWORD PTR [esp+16]
 	mov ebp, DWORD PTR [eax+512]
 	mov ebx, DWORD PTR [eax+516]
 	mov esi, DWORD PTR [eax+520]
@@ -894,7 +894,6 @@ vg_triple_des_ecb_decrypt:
 	mov DWORD PTR [eax+516], ebx
 	mov DWORD PTR [eax+520], esi
 	mov DWORD PTR [eax+524], edi
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+12]
@@ -906,7 +905,7 @@ vg_triple_des_ecb_decrypt:
 	jb 22f
 	mov ecx, 32
 22:
-	mov edx, ebp
+	mov edx, DWORD PTR [esp+16]
 	add edx, 528
 23:
 	mov eax, DWORD PTR [esi]
@@ -926,8 +925,9 @@ vg_triple_des_ecb_decrypt:
 	add ecx, ecx
 	add ecx, ecx
 	sub esi, ecx
+	mov eax, DWORD PTR [esp+16]
 	push ebx
-	push ebp
+	push eax
 	call {vg_triple_des_decrypt_batch}
 	pop eax
 	pop eax
@@ -936,7 +936,7 @@ vg_triple_des_ecb_decrypt:
 	jb 25f
 	mov ecx, 32
 25:
-	mov edx, ebp
+	mov edx, DWORD PTR [esp+16]
 	add edx, 528
 26:
 	mov eax, DWORD PTR [edx]
@@ -955,7 +955,7 @@ vg_triple_des_ecb_decrypt:
 	sub edi, ecx
 	jne 21b
 20:
-	mov eax, ebp
+	mov eax, DWORD PTR [esp+16]
 	mov ebp, DWORD PTR [eax+512]
 	mov ebx, DWORD PTR [eax+516]
 	mov esi, DWORD PTR [eax+520]

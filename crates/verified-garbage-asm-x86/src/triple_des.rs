@@ -74,14 +74,14 @@ jmp 29f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiagAAgAAiZgEAgAAibAIAgAAibgMAgAAicWLXCQEi3QkCIt8JAyD/wA="
+        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiagAAgAAiZgEAgAAibAIAgAAibgMAgAAi1wkBIt0JAiLfCQMg/8A"
 je 20f
 21:
 .base64 "ifmD/yA="
 jb 22f
 .base64 "uSAAAAA="
 22:
-.base64 "ieqBwhACAAA="
+.base64 "i1QkEIHCEAIAAA=="
 23:
 .base64 "iwaJAotGBIlCBIPGCIPCCIPpAQ=="
 jne 23b
@@ -89,13 +89,13 @@ jne 23b
 jb 24f
 .base64 "uSAAAAA="
 24:
-.base64 "AckByQHJKc5TVQ=="
+.base64 "AckByQHJKc6LRCQQU1A="
 call {vg_triple_des_encrypt_batch}
 .base64 "WFiJ+YP/IA=="
 jb 25f
 .base64 "uSAAAAA="
 25:
-.base64 "ieqBwhACAAA="
+.base64 "i1QkEIHCEAIAAA=="
 26:
 .base64 "iwKJBotCBIlGBIPCCIPGCIPpAQ=="
 jne 26b
@@ -106,7 +106,7 @@ jb 27f
 .base64 "Kc8="
 jne 21b
 20:
-.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAACJ4YHBAAQAAA=="
+.base64 "i0QkEIuoAAIAAIuYBAIAAIuwCAIAAIu4DAIAAGYP78C5AAAAAInhgcEABAAA"
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b
@@ -133,14 +133,14 @@ jne 28b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 384], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiagAAgAAiZgEAgAAibAIAgAAibgMAgAAicWLXCQEi3QkCIt8JAyD/wA="
+        r#".base64 "jaQk7Pv///YEJACLhCQYBAAAiUQkBIuEJBwEAACJRCQIi4QkIAQAAIlEJAyJ4IPAFIlEJBCLRCQQiagAAgAAiZgEAgAAibAIAgAAibgMAgAAi1wkBIt0JAiLfCQMg/8A"
 je 20f
 21:
 .base64 "ifmD/yA="
 jb 22f
 .base64 "uSAAAAA="
 22:
-.base64 "ieqBwhACAAA="
+.base64 "i1QkEIHCEAIAAA=="
 23:
 .base64 "iwaJAotGBIlCBIPGCIPCCIPpAQ=="
 jne 23b
@@ -148,13 +148,13 @@ jne 23b
 jb 24f
 .base64 "uSAAAAA="
 24:
-.base64 "AckByQHJKc5TVQ=="
+.base64 "AckByQHJKc6LRCQQU1A="
 call {vg_triple_des_decrypt_batch}
 .base64 "WFiJ+YP/IA=="
 jb 25f
 .base64 "uSAAAAA="
 25:
-.base64 "ieqBwhACAAA="
+.base64 "i1QkEIHCEAIAAA=="
 26:
 .base64 "iwKJBotCBIlGBIPCCIPGCIPpAQ=="
 jne 26b
@@ -165,7 +165,7 @@ jb 27f
 .base64 "Kc8="
 jne 21b
 20:
-.base64 "ieiLqAACAACLmAQCAACLsAgCAACLuAwCAABmD+/AuQAAAACJ4YHBAAQAAA=="
+.base64 "i0QkEIuoAAIAAIuYBAIAAIuwCAIAAIu4DAIAAGYP78C5AAAAAInhgcEABAAA"
 28:
 .base64 "g+lA8w9/QRTzD39BJPMPf0E08w9/QUQ54Q=="
 jne 28b

@@ -11,8 +11,8 @@ public import VerifiedGarbage.Impl.TripleDes.X86.Bitsliced
 which the artifact allocates on the stack.
 
 The callee-saved registers are saved in the scratch buffer (its words 128
-to 131, which the bitsliced functions keep), whose address moves to `ebp`,
-with the schedule in `ebx`, the data pointer in `esi` and the blocks left in
+to 131, which the bitsliced functions keep), whose address is read from
+its argument word wherever it is used, with the schedule in `ebx`, the data pointer in `esi` and the blocks left in
 `edi`. Each group of up to 32 blocks is copied to the blocks of the
 bitsliced function's working space (`Bitsliced.lean`), the scratch buffer
 itself, encrypted or decrypted there by a call of
@@ -31,11 +31,14 @@ namespace VG.Impl.TripleDes.X86.Ecb
 open VG.X86 VG.Impl.TripleDes.X86
 open VG.Spec.TripleDes (Direction)
 
+/-- `r :=` the scratch buffer's address, from its argument word. -/
+def scratch (r : Reg) : Instr := .mov r (.mem (memOp .esp 16))
+
 def save : List Instr := savedRegs.zipIdx.map fun (r, i) => .store (memOp .eax (512 + 4 * i)) r
 def setup : List Instr :=
-  [rr .ebp .eax, .mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
+  [.mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
     .mov .edi (.mem (memOp .esp 12)), .alu .cmp .edi (.imm 0)]
-def restore : List Instr := [rr .eax .ebp] ++
+def restore : List Instr := [scratch .eax] ++
   savedRegs.zipIdx.map fun (r, i) => .mov r (.mem (memOp .eax (512 + 4 * i)))
 
 /-- `ecx := min(edi, 32)`, the blocks of this group. -/
@@ -49,7 +52,7 @@ def copyBlocks (src dst : Reg) : Prog isa :=
 
 /-- `edx :=` the address of the blocks in the working space. -/
 def bufAddr : List Instr :=
-  [rr .edx .ebp, .alu .add .edx (.imm (BitVec.ofNat 32 (4 * Bitslice.bufSlot)))]
+  [scratch .edx, .alu .add .edx (.imm (BitVec.ofNat 32 (4 * Bitslice.bufSlot)))]
 
 /-- The group's blocks to the working space; `esi` moves past them. -/
 def copyIn : Prog isa := .seq countR (.seq (.block bufAddr) (copyBlocks .esi .edx))
@@ -62,7 +65,7 @@ def rewind : Prog isa :=
 /-- The bitsliced function, with the working space and the schedule pushed
 as its arguments. -/
 def batchCall (d : Direction) : Prog isa :=
-  .frame (.push [.ebx, .ebp])
+  .seq (.block [scratch .eax]) <| .frame (.push [.ebx, .eax])
     (match d with
     | .encrypt => .call "vg_triple_des_encrypt_batch" Bitslice.encryptBatch
     | .decrypt => .call "vg_triple_des_decrypt_batch" Bitslice.decryptBatch)
