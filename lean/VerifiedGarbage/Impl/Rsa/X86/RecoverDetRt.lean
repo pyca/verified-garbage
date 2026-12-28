@@ -534,7 +534,7 @@ def minus4n : Prog isa := seqs [chain wid .adc wN wN wN false, chain wid .adc wN
 `X` (wide `sqZ`, below `2^(32 H)`, `H = 2 W'`) normalized in place to `X' = X 4^c` with its word
 `H - 1` at least `2^30` (stages of words, then of even bits, under masks; `X = 0` made one); its
 first digit `s₀` (from the top two words, by bit pairs), then `W' - 1` digits: a 3-by-2 estimate
-`q̂` of `⌊R / 2⌋`'s top words by `s`'s top two (`R2Words.quotE`, `refine3`), `T = R - q̂ D` with
+`q̂` of `⌊R / 2⌋`'s top words by `s`'s top two (`R2Words.quot`, `refine3`), `T = R - q̂ D` with
 `D = 2 s β + q̂` aligned at the step's word `m`, three masked corrections, `D := 2 s' β^m`. The
 root `D / 2`, shifted back by `c`. -/
 
@@ -650,7 +650,7 @@ def estX : List Instr :=
   winPtrs ++ [.alu .add .esi (.reg .edx), .alu .sub .esi (.imm 16), .alu .add .ebx (.reg .edx), .alu .sub .ebx (.imm 16)] ++
   halfW .esi 0 ++ [.store (sc oU0) .eax] ++ halfW .ebx 0 ++ [.store (sc oD1) .eax] ++
   halfW .esi 2 ++ [.store (sc oU2) .eax, .mov .edx (.reg .eax)] ++ halfW .esi 1 ++
-  [.mov .ebp (.reg .eax), .mov .eax (.reg .edx)] ++ R2Words.quotE h0 ++ R2Words.refine3E h0
+  [.store (sc (R2Words.oMask h0)) .eax, .mov .eax (.reg .edx)] ++ R2Words.quot h0 ++ R2Words.refine3 h0
 
 open VG.Impl.Rsa.X86.WordModRt (oQ) in
 /-- `D`'s word `m := q̂`, also into `xmm7`; `T := R - q̂ D` into `sqT`, `L + 1` words. -/

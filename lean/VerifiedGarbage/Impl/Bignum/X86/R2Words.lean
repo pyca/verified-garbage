@@ -278,44 +278,4 @@ def prep : Prog isa := seqs [norm, recip, seedX, .block count]
 /-- Number 4 set to `2^(10 B) mod M`. -/
 def run : Prog isa := .seq prep (.seq stepLoop tail)
 
-/-! ## The step's quotient with `ebp`, which `RecoverDetRt`'s square root still runs -/
-
-/-- `q̂` at 180 from `u₂` (`eax`) and `u₁` (`ebp`): the mask of `u₂ = d`
-(as `u₂ ≤ d`, of `d - u₂ < 1`) at 172 and `u₂` cleared under it; `(q₁, q₀)
-= v u₂ + (u₂, u₁)`, the candidate `q₁ + 1` (`ebx`) and its remainder `r =
-u₁ - (q₁ + 1) d mod 2^32` (`edx`); one less and `r + d` if `r > q₀`, one
-more if then `r ≥ d`; and all ones where `u₂ = d`. -/
-def quotE (h : Nat := 160) : List Instr :=
-  [.mov .ecx (.mem (hd (oD h))), .alu .sub .ecx (.reg .eax), .alu .cmp .ecx (.imm 1), .alu .sbb .ecx (.reg .ecx),
-    .store (hd (oMask h)) .ecx, .alu .xor .ecx (.imm (-1)), .alu .and .eax (.reg .ecx),
-    .mov .ecx (.reg .eax), .mov .eax (.mem (hd (oV h))), .mul .ecx, .alu .add .eax (.reg .ebp),
-    .alu .adc .edx (.reg .ecx),
-    .mov .ebx (.reg .edx), .alu .add .ebx (.imm 1), .mov .ecx (.reg .eax), .mov .eax (.reg .ebx),
-    .mov .esi (.mem (hd (oD h))), .mul .esi, .mov .edx (.reg .ebp), .alu .sub .edx (.reg .eax),
-    .alu .cmp .ecx (.reg .edx), .alu .sbb .eax (.reg .eax), .alu .add .ebx (.reg .eax),
-    .alu .and .eax (.reg .esi), .alu .add .edx (.reg .eax),
-    .mov .eax (.reg .esi), .alu .sub .eax (.imm 1), .alu .cmp .eax (.reg .edx), .alu .adc .ebx (.imm 0),
-    .alu .or .ebx (.mem (hd (oMask h))), .store (hd (oQ h)) .ebx]
-
-/-- `t = U - q̂ D` over three words, into `eax`, `ebp`, `esi`, for `q̂` (180)
-into `ecx`, `U = (u₂, u₁, u₀)` (188, `ebp`, 184) and `D = (d, d₁)` (164,
-192): `q̂ D` into `edx`, `eax`, `ebx`, and its subtraction. -/
-def quot3E (h : Nat := 160) : List Instr :=
-  [.mov .ecx (.mem (hd (oQ h))), .mov .eax (.mem (hd (oD1 h))), .mul .ecx, .mov .ebx (.reg .eax), .mov .esi (.reg .edx),
-    .mov .eax (.mem (hd (oD h))), .mul .ecx, .alu .add .eax (.reg .esi), .alu .adc .edx (.imm 0),
-    .mov .esi (.mem (hd (oU0 h))), .alu .sub .esi (.reg .ebx), .alu .sbb .ebp (.reg .eax),
-    .mov .eax (.mem (hd (oU2 h))), .alu .sbb .eax (.reg .edx)]
-
-/-- If `t` is negative (the top bit of `eax`): `q̂ := q̂ - 1` and `t := t + D`,
-by a mask. -/
-def fix3E (h : Nat := 160) : List Instr :=
-  [.mov .edx (.reg .eax), .alu .add .edx (.reg .edx), .alu .sbb .edx (.reg .edx), .alu .add .ecx (.reg .edx),
-    .mov .ebx (.reg .edx), .alu .and .ebx (.mem (hd (oD1 h))), .alu .and .edx (.mem (hd (oD h))),
-    .alu .add .esi (.reg .ebx), .alu .adc .ebp (.reg .edx), .alu .adc .eax (.imm 0)]
-
-/-- `q̂` at 180 refined to the 3-by-2 estimate `min(⌊U / D⌋, 2^32 - 1)`, which
-is at least the quotient `q` and at most `q + 1`, by `quot3` and `fix3`
-twice. -/
-def refine3E (h : Nat := 160) : List Instr := quot3E h ++ fix3E h ++ fix3E h ++ [.store (hd (oQ h)) .ecx]
-
 end VG.Impl.Bignum.X86.R2Words

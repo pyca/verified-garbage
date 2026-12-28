@@ -17,7 +17,6 @@ import VerifiedGarbage.Proof.Bignum.WordTop32
 import VerifiedGarbage.Proof.Rsa.X86.Rd.SqrtWFix
 import VerifiedGarbage.Proof.Rsa.X86.Rd.SqrtWSub
 import VerifiedGarbage.Proof.Rsa.X86.WordRt.Loop
-import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the digit step, its own proof, which `SqrtW` and the timing import
 
@@ -25,7 +24,7 @@ import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 `stepX`, with `j` digits left (`sCt`) and `m = j - 1`: the 3-by-2 estimate `q̂` of
 `⌊R / (2 s β)⌋` (`R = r β² + P`, `β = 2^32`) from the top three words of `⌊R / 2⌋` and the
-top two of `s β` (`estX`, `R2Words.quotE` and `refine3`), `T = R - (2 s β + q̂) q̂`
+top two of `s β` (`estX`, `R2Words.quot` and `refine3`), `T = R - (2 s β + q̂) q̂`
 (`mulSubX`), three masked corrections (`fixX`, `SqrtRem.correction_step`), `D := 2 s' β^m`
 (`toE`, `updX`) and `T` back in place of `R` (`copyBackX`).
 -/
@@ -307,15 +306,6 @@ theorem hw_keep {m m' : Mem} {w : Nat} {ds : List Nat} (k : Keep B w [] ds m m')
   simp only [hw]
   rw [k.word (j := j) (i := i + 1) (by omega_using [hi]) (by simp) hd fit, k.word (j := j) (i := i) (by omega_using [hi]) (by simp) hd fit]
 
-/-- Three header words changed (from `e`): `Keep` of them. -/
-theorem keep_of_three {w : Nat} {js ds : List Nat} {m m' : Mem} {e : Nat} (h : Outside B e 12 m m')
-    (h0 : e ∈ ds) (h1 : e + 4 ∈ ds) (h2 : e + 8 ∈ ds) : Keep B w js ds m m' := by
-  intro x hx
-  obtain mem : ∀ d ∈ ds, (d, 4) ∈ VG.Proof.Rsa.X86.Keys.ranges w js ds := fun d hd => by
-    simp only [VG.Proof.Rsa.X86.Keys.ranges, List.mem_append, List.mem_map]; exact .inr ⟨d, hd, rfl⟩
-  obtain a0 := hx _ (mem _ h0); have a1 := hx _ (mem _ h1); have a2 := hx _ (mem _ h2)
-  exact h x (by simp only at a0 a1 a2; omega_using [a0, a1, a2])
-
 /-- `estX`: `q̂ = min(⌊U / D⌋, β - 1)` at `oQ`, for `U` the top three words of the half of the window
 of `sqZ` and `D` the top two of the half of `sqD` (`d` at `oD` and the half of words `W' - 1`,
 `W' - 2`), given `quot`'s and `refine3`'s conditions. -/
@@ -426,19 +416,23 @@ theorem estX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s
   refine halfW_ok (h.rt.of_keeps K₁₂') ps₁₂ (k := 1) (by omega_using [fz, fd, hW, hj, hj1]) (by decide) fun u₁₃ K₁₃ m₁₃ e₁₃ => ?_
   rw [hw_shift, hw_keep k₁₂ (by decide) (by rw [hS]; omega_using [hW, hj, hj1]) fitz, show wq a + j - 3 + 1 = wq a + j - 2 by omega_using [hj, hj1],
     hu1] at e₁₃
-  refine wp_movS rfl fun u₁₄ U₁₄ _ => wp_movS rfl fun u₁₅ U₁₅ _ => ?_
-  obtain K₁₅ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp] s u₁₅ := (K₁₂'.mono (by decide)).trans
-    ((K₁₃.mono (by decide)).trans ((U₁₄.keeps.mono (by decide)).trans (U₁₅.keeps.mono (by decide))))
-  obtain m₁₅ : u₁₅.mem = u₁₂.mem := by rw [U₁₅.mem, U₁₄.mem, m₁₃]
-  obtain k₁₅ : Keep B (kw len) [] [oU0, oD1, oU2] s.mem u₁₅.mem := by rw [m₁₅]; exact k₁₂
+  obtain K₁₃' : Keeps [.eax, .ebx, .ecx, .edx, .esi] s u₁₃ := K₁₂'.trans (K₁₃.mono (by decide))
+  refine storeHdr (h.ws.rest K₁₃') (by decide) .eax fun u₁₄ k₁₄ s₁₄ K₁₄ _ _ => ?_
+  rw [e₁₃] at s₁₄
+  refine wp_movS rfl fun u₁₅ U₁₅ _ => ?_
+  obtain K₁₅ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp] s u₁₅ := (K₁₃'.mono (by decide)).trans
+    ((K₁₄.mono (by decide)).trans (U₁₅.keeps.mono (by decide)))
+  obtain m₁₅ : u₁₅.mem = u₁₄.mem := U₁₅.mem
+  obtain k₁₅ : Keep B (kw len) [] [oU0, oD1, oU2, VG.Impl.Bignum.X86.R2Words.oMask h0] s.mem u₁₅.mem :=
+    (k₁₂.mono (by simp) (by simp)).trans (by rw [m₁₅, ← m₁₃]; exact k₁₄.mono (by simp) (by simp))
   obtain ax₁₅ : u₁₅.gpr .eax = BitVec.ofNat 32 u2 := by
-    rw [U₁₅.gpr, U₁₄.other _ (by decide), K₁₃.1 _ (by decide), ← dx₁₂, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  obtain bp₁₅ : u₁₅.gpr .ebp = BitVec.ofNat 32 u1 := by
-    rw [U₁₅.other _ (by decide), U₁₄.gpr, ← e₁₃, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [U₁₅.gpr, K₁₄.1 _ (by decide), K₁₃.1 _ (by decide), ← dx₁₂, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  obtain wM : w32 u₁₅.mem B (VG.Impl.Bignum.X86.R2Words.oMask h0) = u1 := by rw [m₁₅]; exact s₁₄
   obtain di₁₅ : PtrAt u₁₅ B .edi 0 := by
     rw [PtrAt, K₁₅.1 _ (by decide), h.edi, Nat.add_zero, Nat.mod_eq_of_lt (by omega_using [nw, hh])]
   -- The header words `quot` and `refine3` read.
-  obtain sl : ∀ e, e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr → (∀ f ∈ [oU0, oD1, oU2], e + 4 ≤ f ∨ f + 4 ≤ e) →
+  obtain sl : ∀ e, e + 4 ≤ VG.Impl.Rsa.X86.Keys.hdr →
+      (∀ f ∈ [oU0, oD1, oU2, VG.Impl.Bignum.X86.R2Words.oMask h0], e + 4 ≤ f ∨ f + 4 ≤ e) →
       w32 u₁₅.mem B e = slot s.mem B e := fun e he hf => k₁₅.slot he hf
   obtain wD : w32 u₁₅.mem B (VG.Impl.Bignum.X86.R2Words.oD h0) = d := (sl oD (by decide) (by decide)).trans hD
   obtain wV : w32 u₁₅.mem B (VG.Impl.Bignum.X86.R2Words.oV h0) = (2 ^ 64 - 1) / d - 2 ^ 32 :=
@@ -446,41 +440,48 @@ theorem estX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s
   have hu2d : u2 ≤ d := hud
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax, .ebx, .ecx, .edx, .esi]
-    (VG.Proof.Bignum.X86.R2Words.quotE_ok (h := h0) (h.rt.of_keeps K₁₅) di₁₅ (by simp only [h0]; omega_using [hh])
-      ax₁₅ bp₁₅ wD wV hd1 hd2 hu2d lu1) rfl) fun t₁ ⟨⟨q₁, O₁, _, K₁'⟩, KK⟩ => ?_
+    (VG.Proof.Bignum.X86.R2Words.quot_ok (h := h0) (h.rt.of_keeps K₁₅) di₁₅ (by simp only [h0]; omega_using [hh])
+      ax₁₅ wM wD wV hd1 hd2 hu2d lu1) rfl) fun t₁ ⟨⟨q₁, O₁, _, K₁'⟩, _⟩ => ?_
   rw [VG.Proof.Bignum.WordTop32.qhat_min hu2d lu1 (by omega_using [hd1])] at q₁
   obtain K₁₆ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp] s t₁ := K₁₅.trans K₁'
   obtain di₁₆ : PtrAt t₁ B .edi 0 := by rw [PtrAt, K₁'.1 _ (by decide)]; exact di₁₅
-  obtain bp₁₆ : t₁.gpr .ebp = BitVec.ofNat 32 u1 := (KK.1 _ (by decide)).trans bp₁₅
-  obtain w₁ : ∀ e, e + 4 ≤ 68 → w32 t₁.mem B e = w32 u₁₅.mem B e := fun e he =>
-    O₁.w32 (.inl (by simp only [VG.Impl.Bignum.X86.R2Words.oMask, h0]; omega_using [he])) (by omega_using [he])
+  obtain w₁ : ∀ e, e + 4 ≤ 76 → w32 t₁.mem B e = w32 u₁₅.mem B e := fun e he =>
+    O₁.w32 (.inl (by simp only [VG.Impl.Bignum.X86.R2Words.oQ, h0]; omega_using [he])) (by omega_using [he])
   obtain w₁' : ∀ e, 80 ≤ e → e + 4 ≤ 160 → w32 t₁.mem B e = w32 u₁₅.mem B e := fun e he he' =>
-    O₁.w32 (.inr (by simp only [VG.Impl.Bignum.X86.R2Words.oMask, h0]; omega_using [he])) (by omega_using [he'])
+    O₁.w32 (.inr (by simp only [VG.Impl.Bignum.X86.R2Words.oQ, h0]; omega_using [he])) (by omega_using [he'])
   obtain sU0 : w32 u₁₅.mem B oU0 = u0 := by
-    rw [m₁₅, m₁₂]
+    rw [m₁₅]
+    refine (k₁₄.slot (e := oU0) (by decide) (by decide)).trans ?_
+    rw [m₁₃, m₁₂]
     refine (k₁₁.slot (e := oU0) (by decide) (by decide)).trans ?_
     rw [m₁₀]
     refine (k₉.slot (e := oU0) (by decide) (by decide)).trans ?_
     rw [m₈]; exact s₇
   obtain sD1 : w32 u₁₅.mem B oD1 = d1 := by
-    rw [m₁₅, m₁₂]
+    rw [m₁₅]
+    refine (k₁₄.slot (e := oD1) (by decide) (by decide)).trans ?_
+    rw [m₁₃, m₁₂]
     refine (k₁₁.slot (e := oD1) (by decide) (by decide)).trans ?_
     rw [m₁₀]; exact s₉
-  obtain sU2 : w32 u₁₅.mem B oU2 = u2 := by rw [m₁₅, m₁₂]; exact s₁₁
+  obtain sU2 : w32 u₁₅.mem B oU2 = u2 := by
+    rw [m₁₅]
+    refine (k₁₄.slot (e := oU2) (by decide) (by decide)).trans ?_
+    rw [m₁₃, m₁₂]; exact s₁₁
   obtain eU0 : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oU0 h0) = u0 := (w₁' _ (by decide) (by decide)).trans sU0
   obtain eU2 : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oU2 h0) = u2 := (w₁' _ (by decide) (by decide)).trans sU2
   obtain eD1 : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oD1 h0) = d1 := (w₁' _ (by decide) (by decide)).trans sD1
   obtain eD : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oD h0) = d := (w₁ _ (by decide)).trans wD
+  obtain eM : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oMask h0) = u1 := (w₁ _ (by decide)).trans wM
   obtain qb := quot2_bounds (u2 := u2) (u1 := u1) lu0 ld1 hd1
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3E_ok (h := h0) (h.rt.of_keeps K₁₆) di₁₆
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3_ok (h := h0) (h.rt.of_keeps K₁₆) di₁₆
     (by simp only [h0]; omega_using [hh]) (U := U) (D := D)
-    (by rw [eU2, bp₁₆, eU0, BitVec.toNat_ofNat, Nat.mod_eq_of_lt lu1, hU])
+    (by rw [eU2, eM, eU0, hU])
     (by rw [eD, eD1, hDd]) (by rw [hDd]; omega_using [hd1]) hUD
     (by rw [q₁, hU, hDd]; exact qb.1) (by rw [q₁, hU, hDd]; exact qb.2)) fun t₂ ⟨m₂, K₂⟩ => ?_
   obtain hQ : min (U / D) (2 ^ 32 - 1) < 2 ^ 32 := Nat.lt_of_le_of_lt (Nat.min_le_right _ _) (by decide)
   obtain Kall : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp] s t₂ := K₁₆.trans K₂
   obtain k3 : Keep B (kw len) [] [oU0, oD1, oU2, VG.Impl.Bignum.X86.R2Words.oMask h0, oSteps, oQ] u₁₅.mem t₁.mem :=
-    keep_of_three O₁ (by simp) (by decide) (by decide)
+    Keep.of_slot O₁ (by simp)
   obtain kQ : Keep B (kw len) [] [oU0, oD1, oU2, VG.Impl.Bignum.X86.R2Words.oMask h0, oSteps, oQ] t₁.mem t₂.mem :=
     Keep.of_slot (by rw [m₂]; exact writeW32_outside _ B _ (by decide)) (by simp)
   obtain kO : Keep B (kw len) [] [oU0, oD1, oU2, VG.Impl.Bignum.X86.R2Words.oMask h0, oSteps, oQ] s.mem t₂.mem :=
