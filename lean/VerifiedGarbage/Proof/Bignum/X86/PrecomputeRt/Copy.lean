@@ -85,6 +85,54 @@ theorem copyOutLoop_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W 
   · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero, val32_store hn (by omega_using [hy, hj]), V,
       u₁.gpr, val32_succ t₀.mem W x, ← word, Nat.add_zero]
 
+/-- `copyOutLoop_ok` with the destination in `edx`. -/
+theorem copyOutLoopD_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W L)
+    (hpw : InRegions t₀.wr P L') (hn : P.toNat + L' ≤ 2 ^ 32)
+    (hap : Region.Disjoint ⟨P, L'⟩ ⟨W, L⟩) {x y N : Nat} (hN : 0 < N)
+    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L') (hesi : PtrAt t₀ W .esi x) (hedx : PtrAt t₀ P .edx y)
+    (hecx : (t₀.gpr .ecx).toNat = 4 * N) :
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
+      fun u => Outside P y (4 * N) t₀.mem u.mem ∧ val32 u.mem P y N = val32 t₀.mem W x N ∧
+        Keeps [.eax, .ecx, .edx, .esi] t₀ u := by
+  have hwn := hw.nowrap
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .edx, .esi] t₀ t ∧ PtrAt t W .esi (x + 4 * j) ∧
+      PtrAt t P .edx (y + 4 * j) ∧ (t.gpr .ecx).toNat = 4 * (N - j) ∧ Outside P y (4 * j) t₀.mem t.mem ∧
+      val32 t.mem P y j = val32 t₀.mem W x j) ?_
+    ⟨Keeps.refl _ _, by simpa using hesi, by simpa using hedx, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
+    fun u ⟨K, _, _, _, O, V⟩ => ⟨O, V, K⟩
+  rintro j t hj ⟨Kt, esi, edx, ecx, O, V⟩
+  have ht := hw.of_keeps Kt
+  refine wp_movS (readSrc_ptr ht esi (d := 0) (by omega_using [hx, hj])) fun s₁ u₁ _ => ?_
+  have edx₁ : PtrAt s₁ P .edx (y + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact edx
+  have hw₁ : InRegions s₁.wr (off P (y + 4 * j + 0)) 4 := by
+    rw [u₁.keeps.2.2, Kt.2.2]
+    exact VG.CallLay.inRegions_sub hpw (by omega_using [hy, hj]) (by omega_using [hn])
+  refine wp_storeS (ea_at hn edx₁ (d := 0) (by omega_using [hy, hj])) hw₁ fun s₂ m₂ => ?_
+  refine wp_addS rfl fun s₃ u₃ _ => wp_addS rfl fun s₄ u₄ _ => wp_subZ rfl fun s₅ u₅ z₅ => WP.block_nil ?_
+  obtain ⟨c₁, c₂⟩ := count_zf ecx hj
+  have ecx₄ : s₄.gpr .ecx = t.gpr .ecx := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
+  -- The source word, unchanged since the start.
+  have word : (t.mem.readW (off W (x + 4 * j + 0)) 32).toNat = w32 t₀.mem W (x + 4 * j) := by
+    rw [Nat.add_zero]
+    refine congrArg BitVec.toNat (Mem.readW_congr fun i hi => outside_apart O (L := L') (by omega_using [hy, hj]) ?_)
+    intro hc
+    refine hap _ hc ?_
+    rw [Offset.add_add]
+    exact Region.contains_ofNat W (by omega_using [hx, hj, hi])
+  refine ⟨⟨(((Kt.widen (u₁.keeps.widen (m₂.keeps []))).widen u₃.keeps).widen u₄.keeps).widen u₅.keeps,
+    ?_, ?_, by rw [u₅.gpr, ecx₄]; exact c₁, ?_, ?_⟩, by rw [z₅, ecx₄, c₂]⟩
+  · rw [PtrAt, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, m₂.gpr, u₁.other _ (by decide)]
+    exact ptr4 esi
+  · rw [PtrAt, u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
+    exact ptr4 edx
+  · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero]
+    exact (O.mono (Nat.le_refl _) (by omega_using [])).trans
+      ((writeW32_outside _ _ _ (by omega_using [hy, hj, hn])).mono (by omega_using []) (by omega_using []))
+  · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero, val32_store hn (by omega_using [hy, hj]), V,
+      u₁.gpr, val32_succ t₀.mem W x, ← word, Nat.add_zero]
+
 /-- `PcIn` across writes to `pre`, which lies apart from the working space and the arguments. -/
 theorem PcIn.keepOut {s t : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
     (h : PcIn base bytes len args s) {regs : List Reg} (K : Keeps regs s t) (di : .edi ∉ regs) (sp : .esp ∉ regs)

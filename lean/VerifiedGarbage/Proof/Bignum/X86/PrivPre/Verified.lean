@@ -173,7 +173,7 @@ theorem saves_ok {s t : State} (A : PPABI s) (B : Body s t) :
 /-- What `copyPrime`'s block leaves. -/
 def CB (s : State) (j i : Nat) (skip : Option Nat) (u : State) : Prop :=
   Body s u ∧ Rt.PtrAt u (argumentPointer s 8) .esi (CrtRt.lo (arg s 3).toNat (.slot .wide j)) ∧
-    Rt.PtrAt u (argumentPointer s 0) .ebp (dstOff s skip) ∧
+    Rt.PtrAt u (argumentPointer s 0) .edx (dstOff s skip) ∧
     (u.gpr .ecx).toNat = 4 * (2 * Spec.Rsa.primeWords (arg s i).toNat)
 
 theorem copyPrime_relCT (A₁ : PPABI s₁) (A₂ : PPABI s₂) (P : Pub s₁ s₂) {j i : Nat} {skip : Option Nat}
@@ -184,7 +184,7 @@ theorem copyPrime_relCT (A₁ : PPABI s₁) (A₂ : PPABI s₂) (P : Pub s₁ s�
       rcases hj with rfl | rfl <;> rcases hi with rfl | rfl <;> rcases hs with rfl | rfl <;> taint_decide))
     (fun x y h => ⟨WP.mono (copyBlock_ok A₁ h.1 (j := j) hi hs) fun _ ⟨B, _, _, S, E, C⟩ => ⟨B, S, E, C⟩,
       WP.mono (copyBlock_ok A₂ h.2 (j := j) hi hs) fun _ ⟨B, _, _, S, E, C⟩ => ⟨B, S, E, C⟩⟩) ?_
-  refine RelCT.taint (A := taint) (τr [.esp, .esi, .ebp, .ecx])
+  refine RelCT.taint (A := taint) (τr [.esp, .esi, .edx, .ecx])
     (fun x y ⟨⟨Bx, Sx, Ex, Cx⟩, ⟨By, Sy, Ey, Cy⟩⟩ => agree_regs fun r hr => ?_) (by taint_decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl

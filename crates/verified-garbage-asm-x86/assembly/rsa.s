@@ -18538,14 +18538,14 @@ vg_rsa_private_precompute:
 	mov DWORD PTR [esp+80], eax
 	mov DWORD PTR [esp+88], esi
 	mov DWORD PTR [esp+92], ebp
-	mov ebp, DWORD PTR [esp+112]
-	add ebp, 7
-	shr ebp, 3
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, DWORD PTR [esp+100]
+	mov edx, DWORD PTR [esp+112]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, DWORD PTR [esp+100]
 	mov ecx, DWORD PTR [esp+112]
 	add ecx, 7
 	shr ecx, 3
@@ -18584,19 +18584,19 @@ vg_rsa_private_precompute:
 	add ecx, ecx
 20:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 20b
-	mov ebp, DWORD PTR [esp+112]
-	add ebp, 7
-	shr ebp, 3
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, ebp
-	add ebp, DWORD PTR [esp+100]
+	mov edx, DWORD PTR [esp+112]
+	add edx, 7
+	shr edx, 3
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	add edx, DWORD PTR [esp+100]
 	mov eax, DWORD PTR [esp+120]
 	add eax, 7
 	shr eax, 3
@@ -18607,7 +18607,7 @@ vg_rsa_private_precompute:
 	add eax, eax
 	add eax, eax
 	add eax, eax
-	add ebp, eax
+	add edx, eax
 	mov ecx, DWORD PTR [esp+112]
 	add ecx, 7
 	shr ecx, 3
@@ -18647,9 +18647,9 @@ vg_rsa_private_precompute:
 	add ecx, ecx
 21:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 21b
 	mov esi, DWORD PTR [esp+88]

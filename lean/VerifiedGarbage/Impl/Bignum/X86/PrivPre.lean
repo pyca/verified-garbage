@@ -218,20 +218,20 @@ def slotSrc (j : Nat) : List Instr :=
     [.alu .add .ecx (.imm 32), .mov .esi (.mem (incoming 8)),
       .alu .add .esi (.imm (BitVec.ofNat 32 numBase))] ++ List.replicate j (.alu .add .esi (.reg .ecx))
 
-/-- `ecx` words of 32 bits from `esi` to `ebp`, both advanced (as `PrecomputeFn.copyOut`). -/
+/-- `ecx` words of 32 bits from `esi` to `edx`, both advanced (as `PrecomputeFn.copyOut`). -/
 def copyLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
+  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax, .alu .add .esi (.imm 4),
+    .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
 
-/-- `ebp` at `pre` (argument 0), after its `16 ⌈n_len / 8⌉` bytes of `n`'s
+/-- `edx` at `pre` (argument 0), after its `16 ⌈n_len / 8⌉` bytes of `n`'s
 values, and the `8 w_p` bytes of the factor of argument `i` if `skip` is
 `some i`; `eax` and `ecx` change. -/
 def dstAt (skip : Option Nat) : List Instr :=
-  [.mov .ebp (.mem (incoming 3)), .alu .add .ebp (.imm 7), .shift .shr .ebp 3] ++ shl .ebp 4 ++
-    [.alu .add .ebp (.mem (incoming 0))] ++
+  [.mov .edx (.mem (incoming 3)), .alu .add .edx (.imm 7), .shift .shr .edx 3] ++ shl .edx 4 ++
+    [.alu .add .edx (.mem (incoming 0))] ++
     match skip with
     | none => []
-    | some i => primeWords (frameBytes / 4) i .eax .ecx ++ shl .eax 3 ++ [.alu .add .ebp (.reg .eax)]
+    | some i => primeWords (frameBytes / 4) i .eax .ecx ++ shl .eax 3 ++ [.alu .add .edx (.reg .eax)]
 
 /-- The `8 w_p` bytes of the wide slot `j`, for the length of argument `i`, to
 `pre` at `dstAt skip`. -/
