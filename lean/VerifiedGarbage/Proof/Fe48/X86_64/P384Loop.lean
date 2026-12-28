@@ -523,7 +523,7 @@ structure VLay (K : JacWinCfg) (size : Nat) (A : Vec := .ifma) : Prop where
   mt : K.M.mo + 48 ≤ K.tbl ∨ K.tbl + 3840 ≤ K.M.mo
   wz : wz A ≤ size
   xmo : ∀ w ∈ xz A, K.M.mo + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo
-  xro : ∀ w ∈ xz A, ∀ x ∈ jwRo K, x + 48 ≤ w.1 ∨ w.1 + w.2 ≤ x
+  xzero : ∀ w ∈ xz A, K.zero + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.zero
   xbits : ∀ w ∈ xz A, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
   xtbl : ∀ w ∈ xz A, K.tbl + 3840 ≤ w.1 ∨ w.1 + w.2 ≤ K.tbl
   xr : ∀ w ∈ xz A, K.R.x + 96 ≤ w.1 ∨ w.1 + w.2 ≤ K.R.x
@@ -548,7 +548,7 @@ def TblA (K : JacWinCfg) (base : Addr) (P : Point Cv) (m : Mem) : Prop :=
 structure VPr (K : JacWinCfg) (base : Addr) (size : Nat) (V : List (Nat × Nat)) (P : Point Cv) (k : Nat) (s₀ t : State) : Prop where
   scr : Scr t base size
   mod : ModOkW K.M size Cv.p t.mem base
-  fix : JacWinFixedO K Cv base t P k
+  fix : JacWinBits K base t k
   tbl : TblA K base P t.mem
   keep : KeepRegs (powClob 6) s₀ t
   unch : Unch base (jwW K ++ V) s₀.mem t.mem
@@ -571,11 +571,12 @@ theorem VPr.next {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Na
     · exact hJ.w_mo h.mod w (jwLoopW_sub K w h')
     · have := hL.mo; rw [hL.n6]; omega
     · have := hL.xmo w h'; rw [hL.n6]; omega
-  · refine fixedO_unch hJ h.fix hU hn (fun x hx w hw => ?_) (fun w hw => ?_)
+  · have hx : K.zero ∈ jwRo K := by jw_mem
+    refine h.fix.unch hJ hU hn (fun w hw => ?_) (fun w hw => ?_)
     · rcases hW w hw with h' | h' | h'
       · exact hJ.ro_w hx w (jwLoopW_sub K w h')
-      · have := hL.sl x (ro_mem hx); rw [hL.n6]; omega
-      · have := hL.xro w h' x hx; rw [hL.n6]; omega
+      · have := hL.sl _ (ro_mem hx); rw [hL.n6]; omega
+      · have := hL.xzero w h'; rw [hL.n6]; omega
     · rcases hW w hw with h' | h' | h'
       · exact hJ.bits_w w (jwLoopW_sub K w h')
       · have := hL.bits; omega

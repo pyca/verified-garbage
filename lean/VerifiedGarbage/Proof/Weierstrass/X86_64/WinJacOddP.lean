@@ -943,7 +943,7 @@ theorem prepO_ok (hL : JacWinLay K size) (hn4 : K.M.n = 4) {base : Addr} {P : Po
   have hn := hs.nowrap
   have hJ := hL.J
   have hbl := hL.bits
-  obtain hbits := hf.bitsO hL hF
+  obtain hbits := hf.bitsO hL hF.toBits
   rw [JacWinCfg.prepO, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (decRbx_ok s hj1 (by omega_arith) hb) fun s₁ ⟨b₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)

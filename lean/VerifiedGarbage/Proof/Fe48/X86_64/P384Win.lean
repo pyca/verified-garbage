@@ -1025,7 +1025,7 @@ structure VW (K : JacWinCfg) (V IW : List (Nat × Nat)) (A : Vec := .ifma) : Pro
   d : (K.D.x, 96) ∈ V
   i : ∀ w ∈ IW, w ∈ V
   mo : ∀ w ∈ V, K.M.mo + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo
-  ro : ∀ x ∈ jwRo K, ∀ w ∈ V, x + 48 ≤ w.1 ∨ w.1 + w.2 ≤ x
+  zero : ∀ w ∈ V, K.zero + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.zero
   bits : ∀ w ∈ V, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
   it : ∀ w ∈ IW, K.tbl + 3840 ≤ w.1 ∨ w.1 + w.2 ≤ K.tbl
 
@@ -1714,10 +1714,10 @@ theorem vwindow_ok {K : JacWinCfg} {size : Nat} {V IW : List (Nat × Nat)} (hL :
   simp only [Code.inlineAll]
   refine WP.seq (WP.mono (vtab_ok hL hV hp hC hO hM3 hP hP0 hinv hI (n := 15) (by decide) (by decide) hri hri' hs hM hF.toJacWinPt)
     fun b ⟨sb, Mb, kb, Ub, kkb, Tb⟩ => ?_)
-  have Fb : JacWinFixedO K Cv base b P k := fixedO_unch hJ hF Ub hn (fun x hx w hw => by
+  have Fb : JacWinBits K base b k := hF.toBits.unch hJ Ub hn (fun w hw => by
       rcases List.mem_append.1 hw with h | h
-      · exact hJ.ro_w hx w h
-      · rw [h6]; exact hV.ro x hx w h)
+      · exact hJ.ro_w (by jw_mem) w h
+      · rw [h6]; exact hV.zero w h)
     (fun w hw => by
       rcases List.mem_append.1 hw with h | h
       · exact hJ.bits_w w h

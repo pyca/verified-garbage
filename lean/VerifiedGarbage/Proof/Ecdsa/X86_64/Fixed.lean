@@ -612,9 +612,10 @@ structure Fixed (c : Cfg) (base : Addr) (g : Reg → BitVec 64) (m : Mem) : Prop
   onen : wordsVal m base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n
   saved : Spill.Saved m base g Cfg.saved
 
-/-- What a phase writes misses the constants and the saved registers. -/
+/-- What a phase writes misses the constants and the saved registers: it is in the third place, which holds the
+temporary area or (for six and nine words, `Cfg.sl`) nothing the phases keep, or past the constants. -/
 def FixedOk (c : Cfg) (W : List (Nat × Nat)) : Prop :=
-  ∀ w ∈ W, (w.1 = c.sl TMP ∧ w.2 = 8 * c.n) ∨ c.sl 12 ≤ w.1
+  ∀ w ∈ W, (slot c.n TMP ≤ w.1 ∧ w.1 + w.2 ≤ slot c.n TMP + 8 * c.n) ∨ c.sl 12 ≤ w.1
 
 /-- The ranges of numbered slots. -/
 abbrev slW (c : Cfg) (l : List Nat) : List (Nat × Nat) := l.map fun i => (c.sl i, 8 * c.n)
@@ -628,7 +629,14 @@ theorem fixedOk_slW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i) (h55
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
   rcases hl i hi with h | h
-  · exact Or.inl ⟨by rw [h], rfl⟩
+  · subst h
+    show (64 + 8 * c.n * TMP ≤ c.sl TMP ∧ c.sl TMP + 8 * c.n ≤ 64 + 8 * c.n * TMP + 8 * c.n) ∨ c.sl 12 ≤ c.sl TMP
+    rw [sl_eq c 12, sl_eq']
+    rcases ix_cases c TMP with ⟨-, -, e⟩ | ⟨-, e, -⟩ | e
+    · rw [e]
+      exact Or.inr (Nat.add_le_add_left (Nat.mul_le_mul_left _ (by unfold tk; split <;> decide)) _)
+    · unfold tk at e; split at e <;> exact absurd e (by decide)
+    · rw [e]; exact Or.inl ⟨Nat.le_refl _, Nat.le_refl _⟩
   · refine Or.inr ?_
     rcases Nat.eq_or_lt_of_le h with h | h
     · rw [h]
@@ -649,7 +657,11 @@ theorem fixed_apart {W : List (Nat × Nat)} (hW : FixedOk c W) {i : Nat} (hi : i
     ∀ w ∈ W, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
   rcases hW w hw with ⟨h1, h2⟩ | h
-  · rw [h1, h2]; exact sl_apart c hit
+  · unfold slot at h1 h2
+    rw [sl_eq c i ⟨hit, by omega, by omega⟩]
+    rcases Nat.lt_or_gt_of_ne hit with h | h
+    · have := Nat.mul_le_mul_left (8 * c.n) (show i + 1 ≤ TMP from h); rw [Nat.mul_add, Nat.mul_one] at this; omega
+    · have := Nat.mul_le_mul_left (8 * c.n) (show TMP + 1 ≤ i from h); rw [Nat.mul_add, Nat.mul_one] at this; omega
   · exact Or.inl (Nat.le_trans (sl_lt c hi) h)
 
 theorem Fixed.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed c base g m)
@@ -666,7 +678,7 @@ theorem Fixed.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed
   have := setupSaved_lt p hp
   refine (hu.word (d := p.2) (fun w hw => Or.inl ?_) (by omega_using [this])).trans (h.saved p hp)
   rcases hW w hw with ⟨h1, -⟩ | h
-  · rw [h1, sl_eq']; exact Nat.le_trans this (Nat.le_trans (by decide) (Nat.le_add_right 64 _))
+  · unfold slot at h1; exact Nat.le_trans this (Nat.le_trans (by decide) (Nat.le_trans (Nat.le_add_right 64 _) h1))
   · simp (disch := sl_ne) only [sl_eq] at h; omega_using [this, h]
 
 /-- A slot apart from the ranges of other numbered slots. -/

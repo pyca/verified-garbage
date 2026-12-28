@@ -316,7 +316,7 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
   mt := by decide
   wz := by cases A <;> decide
   xmo := by cases A <;> decide +kernel
-  xro := by cases A <;> decide +kernel
+  xzero := by cases A <;> decide +kernel
   xbits := by cases A <;> decide +kernel
   xtbl := by cases A <;> decide +kernel
   xr := by cases A <;> decide +kernel
@@ -331,7 +331,7 @@ theorem vW : Proof.Fe48.X86_64.P384.VW (jwQO p384xNoAdx) (eV A) (invJACallW p384
   d := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
   i := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ h)))
   mo := by cases A <;> decide +kernel
-  ro := by cases A <;> decide +kernel
+  zero := by cases A <;> decide +kernel
   bits := by cases A <;> decide +kernel
   it := by decide +kernel
 
