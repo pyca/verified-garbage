@@ -204,11 +204,11 @@ theorem mulOf (a b : BitVec 32) : BitVec.ofNat 32 (a.toNat * b.toNat) = a * b :=
 theorem mdStep_ok {s : State} {W : Addr} {bytes cu cv dst : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
     (hu : cu + 4 ≤ bytes) (hv : cv + 4 ≤ bytes) (hd : dst + 4 ≤ bytes) (hm : sMd + 8 ≤ bytes)
     (hi : win + 32 ≤ bytes) :
-    WP isa (.block [.mov .esi (.mem (sc cu)), .alu .and .esi (.mem (sc sMd)), .mov .eax (.mem (sc cv)),
-     .alu .and .eax (.mem (sc (sMd + 4))), .alu .add .esi (.reg .eax),
-     .mov .eax (.mem (sc cu)), .mul .ebx, .mov .ebp (.reg .eax), .mov .eax (.mem (sc cv)), .mul .ecx,
-     .alu .add .ebp (.reg .eax),
-     .mov .eax (.mem (sc (win + 28))), .mul .ebp, .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
+    WP isa (.block [.mov .eax (.mem (sc cu)), .mul .ebx, .mov .esi (.reg .eax), .mov .eax (.mem (sc cv)), .mul .ecx,
+     .alu .add .esi (.reg .eax), .mov .eax (.mem (sc (win + 28))), .mul .esi,
+     .mov .esi (.mem (sc cu)), .alu .and .esi (.mem (sc sMd)), .mov .edx (.mem (sc cv)),
+     .alu .and .edx (.mem (sc (sMd + 4))), .alu .add .esi (.reg .edx),
+     .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
      .alu .and .edx (.imm 0x3FFFFFFF), .alu .sub .esi (.reg .edx),
      .store (sc dst) .esi]) s fun u =>
       u.mem = s.mem.writeW (off W dst) (mdWord (s.mem.readW (off W cu) 32) (s.mem.readW (off W cv) 32)
@@ -291,17 +291,17 @@ theorem mdme_code (L : Lay) (dx : Nat) : mdme L dx = ptr L .esi { arr := deArr, 
       .alu .add .eax (.reg .edx), .alu .add .esi (.reg .eax)] : List Instr) ++
     ((([.mov .eax (.mem (at_ .esi dx))] : List Instr) ++ signEax ++ ([.store (sc sMd) .eax] : List Instr)) ++
     ((([.mov .eax (.mem (at_ .esi (dx + 4)))] : List Instr) ++ signEax ++ ([.store (sc (sMd + 4)) .eax] : List Instr)) ++
-    (([.mov .esi (.mem (sc (win + 12 + 8 * 0))), .alu .and .esi (.mem (sc sMd)), .mov .eax (.mem (sc (win + 16 + 8 * 0))),
-      .alu .and .eax (.mem (sc (sMd + 4))), .alu .add .esi (.reg .eax),
-      .mov .eax (.mem (sc (win + 12 + 8 * 0))), .mul .ebx, .mov .ebp (.reg .eax), .mov .eax (.mem (sc (win + 16 + 8 * 0))),
-      .mul .ecx, .alu .add .ebp (.reg .eax),
-      .mov .eax (.mem (sc (win + 28))), .mul .ebp, .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
+    (([.mov .eax (.mem (sc (win + 12 + 8 * 0))), .mul .ebx, .mov .esi (.reg .eax), .mov .eax (.mem (sc (win + 16 + 8 * 0))),
+      .mul .ecx, .alu .add .esi (.reg .eax), .mov .eax (.mem (sc (win + 28))), .mul .esi,
+      .mov .esi (.mem (sc (win + 12 + 8 * 0))), .alu .and .esi (.mem (sc sMd)), .mov .edx (.mem (sc (win + 16 + 8 * 0))),
+      .alu .and .edx (.mem (sc (sMd + 4))), .alu .add .esi (.reg .edx),
+      .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
       .alu .and .edx (.imm 0x3FFFFFFF), .alu .sub .esi (.reg .edx), .store (sc (sMd + 8 + 4 * 0)) .esi] : List Instr) ++
-    (([.mov .esi (.mem (sc (win + 12 + 8 * 1))), .alu .and .esi (.mem (sc sMd)), .mov .eax (.mem (sc (win + 16 + 8 * 1))),
-      .alu .and .eax (.mem (sc (sMd + 4))), .alu .add .esi (.reg .eax),
-      .mov .eax (.mem (sc (win + 12 + 8 * 1))), .mul .ebx, .mov .ebp (.reg .eax), .mov .eax (.mem (sc (win + 16 + 8 * 1))),
-      .mul .ecx, .alu .add .ebp (.reg .eax),
-      .mov .eax (.mem (sc (win + 28))), .mul .ebp, .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
+    (([.mov .eax (.mem (sc (win + 12 + 8 * 1))), .mul .ebx, .mov .esi (.reg .eax), .mov .eax (.mem (sc (win + 16 + 8 * 1))),
+      .mul .ecx, .alu .add .esi (.reg .eax), .mov .eax (.mem (sc (win + 28))), .mul .esi,
+      .mov .esi (.mem (sc (win + 12 + 8 * 1))), .alu .and .esi (.mem (sc sMd)), .mov .edx (.mem (sc (win + 16 + 8 * 1))),
+      .alu .and .edx (.mem (sc (sMd + 4))), .alu .add .esi (.reg .edx),
+      .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
       .alu .and .edx (.imm 0x3FFFFFFF), .alu .sub .esi (.reg .edx), .store (sc (sMd + 8 + 4 * 1)) .esi] : List Instr) ++
     ((([.mov .eax (.mem (sc (sMd + 8)))] : List Instr) ++ signEax ++ ([.store (sc sMm) .eax] : List Instr)) ++
     ((([.mov .eax (.mem (sc (sMd + 12)))] : List Instr) ++ signEax ++ ([.store (sc (sMm + 4)) .eax] : List Instr)) ++ restoreEdi L))))))) := by

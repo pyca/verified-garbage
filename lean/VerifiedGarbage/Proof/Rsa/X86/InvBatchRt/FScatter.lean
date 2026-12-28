@@ -42,15 +42,15 @@ theorem SlotWr.row {W : Addr} {A0 sz x n : Nat} {m m' : Mem} (h : SlotWr W (A0 +
 theorem scatterLoop_ok {s : State} {W : Addr} {bytes S D sz x K : Nat} (ws : Ws s W bytes)
     (hK : 0 < K) (hx : x + 4 ≤ sz) (hD : D + sz * K ≤ bytes) (hS : S + 4 * K ≤ bytes)
     (sep : S + 4 * K ≤ D ∨ D + sz * K ≤ S)
-    (pb : PtrAt s W .ebp S) (pe : PtrAt s W .esi D) (pc : (s.gpr .ecx).toNat = K) :
+    (pb : PtrAt s W .edx S) (pe : PtrAt s W .esi D) (pc : (s.gpr .ecx).toNat = K) :
     WP isa (scatterLoop sz x) s fun t =>
       SlotWr W D sz x K s.mem t.mem ∧
       (∀ w < K, VG.Proof.Mont.w32 t.mem W (D + x + sz * w) = VG.Proof.Mont.w32 s.mem W (S + 4 * w)) ∧
-      Keeps [.eax, .ecx, .ebp, .esi] s t := by
+      Keeps [.eax, .ecx, .edx, .esi] s t := by
   have nw := ws.nowrap
   obtain mK := Nat.mul_le_mul_left sz (show 0 ≤ K from Nat.zero_le _)
-  refine WP.loop (M := isa) (fun rem u => ∃ k, k + rem = K ∧ 0 < rem ∧ Ws u W bytes ∧ PtrAt u W .ebp (S + 4 * k) ∧
-      PtrAt u W .esi (D + sz * k) ∧ (u.gpr .ecx).toNat = K - k ∧ Keeps [.eax, .ecx, .ebp, .esi] s u ∧
+  refine WP.loop (M := isa) (fun rem u => ∃ k, k + rem = K ∧ 0 < rem ∧ Ws u W bytes ∧ PtrAt u W .edx (S + 4 * k) ∧
+      PtrAt u W .esi (D + sz * k) ∧ (u.gpr .ecx).toNat = K - k ∧ Keeps [.eax, .ecx, .edx, .esi] s u ∧
       SlotWr W D sz x K s.mem u.mem ∧
       (∀ w < k, VG.Proof.Mont.w32 u.mem W (D + x + sz * w) = VG.Proof.Mont.w32 s.mem W (S + 4 * w))) ?_ K s
     ⟨0, by omega_using [], hK, ws, by simpa using pb, by simpa using pe, by simpa using pc, Keeps.refl _ _,
@@ -66,8 +66,8 @@ theorem scatterLoop_ok {s : State} {W : Addr} {bytes S D sz x K : Nat} (ws : Ws 
   obtain wE := ws_write wsu (y := D + sz * k + x) (n := 4) (by omega_using [hx, hD, mk])
   obtain src : u.mem.readW (off W (S + 4 * k + 0)) 32 = s.mem.readW (off W (S + 4 * k)) 32 := by
     rw [Nat.add_zero]; exact BitVec.eq_of_toNat_eq (Fu.w32 (fun j hj => (sepk j hj).symm) (by omega_using [hS, nw, hk]))
-  refine WP.mono (WP.keeps [.eax, .ecx, .ebp, .esi] (Q := fun v =>
-      (v.gpr .ebp).toNat = (W.toNat + (S + 4 * (k + 1))) % 2 ^ 32 ∧
+  refine WP.mono (WP.keeps [.eax, .ecx, .edx, .esi] (Q := fun v =>
+      (v.gpr .edx).toNat = (W.toNat + (S + 4 * (k + 1))) % 2 ^ 32 ∧
       (v.gpr .esi).toNat = (W.toNat + (D + sz * (k + 1))) % 2 ^ 32 ∧
       (v.gpr .ecx).toNat = K - (k + 1) ∧ v.zf = some (decide (K - (k + 1) = 0)) ∧
       v.mem = u.mem.writeW (off W (D + sz * k + x)) (s.mem.readW (off W (S + 4 * k)) 32)) ?_ rfl)
@@ -110,14 +110,14 @@ theorem scatterLoop_ok {s : State} {W : Addr} {bytes S D sz x K : Nat} (ws : Ws 
 theorem gatherLoop_ok {s : State} {W : Addr} {bytes S D sz x K : Nat} (ws : Ws s W bytes)
     (hK : 0 < K) (hx : x + 4 ≤ sz) (hD : D + sz * K ≤ bytes) (hS : S + 4 * K ≤ bytes)
     (sep : S + 4 * K ≤ D ∨ D + sz * K ≤ S)
-    (pb : PtrAt s W .ebp S) (pe : PtrAt s W .esi D) (pc : (s.gpr .ecx).toNat = K) :
+    (pb : PtrAt s W .edx S) (pe : PtrAt s W .esi D) (pc : (s.gpr .ecx).toNat = K) :
     WP isa (gatherLoop sz x) s fun t =>
       Outside W S (4 * K) s.mem t.mem ∧
       (∀ w < K, VG.Proof.Mont.w32 t.mem W (S + 4 * w) = VG.Proof.Mont.w32 s.mem W (D + x + sz * w)) ∧
-      Keeps [.eax, .ecx, .ebp, .esi] s t := by
+      Keeps [.eax, .ecx, .edx, .esi] s t := by
   have nw := ws.nowrap
-  refine WP.loop (M := isa) (fun rem u => ∃ k, k + rem = K ∧ 0 < rem ∧ Ws u W bytes ∧ PtrAt u W .ebp (S + 4 * k) ∧
-      PtrAt u W .esi (D + sz * k) ∧ (u.gpr .ecx).toNat = K - k ∧ Keeps [.eax, .ecx, .ebp, .esi] s u ∧
+  refine WP.loop (M := isa) (fun rem u => ∃ k, k + rem = K ∧ 0 < rem ∧ Ws u W bytes ∧ PtrAt u W .edx (S + 4 * k) ∧
+      PtrAt u W .esi (D + sz * k) ∧ (u.gpr .ecx).toNat = K - k ∧ Keeps [.eax, .ecx, .edx, .esi] s u ∧
       Outside W S (4 * K) s.mem u.mem ∧
       (∀ w < k, VG.Proof.Mont.w32 u.mem W (S + 4 * w) = VG.Proof.Mont.w32 s.mem W (D + x + sz * w))) ?_ K s
     ⟨0, by omega_using [], hK, ws, by simpa using pb, by simpa using pe, by simpa using pc, Keeps.refl _ _,
@@ -132,8 +132,8 @@ theorem gatherLoop_ok {s : State} {W : Addr} {bytes S D sz x K : Nat} (ws : Ws s
   obtain src : u.mem.readW (off W (D + sz * k + x)) 32 = s.mem.readW (off W (D + x + sz * k)) 32 := by
     rw [show D + sz * k + x = D + x + sz * k by omega_using []]
     exact BitVec.eq_of_toNat_eq (Fu.w32 (by omega_using [hx, sep, mk]) (by omega_using [hx, hD, nw, mk]))
-  refine WP.mono (WP.keeps [.eax, .ecx, .ebp, .esi] (Q := fun v =>
-      (v.gpr .ebp).toNat = (W.toNat + (S + 4 * (k + 1))) % 2 ^ 32 ∧
+  refine WP.mono (WP.keeps [.eax, .ecx, .edx, .esi] (Q := fun v =>
+      (v.gpr .edx).toNat = (W.toNat + (S + 4 * (k + 1))) % 2 ^ 32 ∧
       (v.gpr .esi).toNat = (W.toNat + (D + sz * (k + 1))) % 2 ^ 32 ∧
       (v.gpr .ecx).toNat = K - (k + 1) ∧ v.zf = some (decide (K - (k + 1) = 0)) ∧
       v.mem = u.mem.writeW (off W (S + 4 * k + 0)) (s.mem.readW (off W (D + x + sz * k)) 32)) ?_ rfl)
@@ -184,13 +184,13 @@ open VG.Proof.Rsa.X86.InvBatchRt (rv Bx kw_eq)
 
 variable {L : Lay} {B : Addr} {Z len N n : Nat}
 
-/-- The setup of `scatter` and `gather`: `esi` at element 0, `ebp` at `src`, `ecx = n + 1`. -/
+/-- The setup of `scatter` and `gather`: `esi` at element 0, `edx` at `src`, `ecx = n + 1`. -/
 theorem scatterSetup_ok {s : State} (h : Bx L s B Z len N n) {arr sz : Nat} {src : Ref}
     (ha : rv (kw len) { arr := arr, byte := sz } n < 2 ^ 32) (hs : rv (kw len) src n < 2 ^ 32)
     (hnb : 4 * n + 16 < 2 ^ 32) {Q : State → Prop}
-    (k : ∀ u, Keeps [.ecx, .edx, .ebp, .esi] s u → u.mem = s.mem → PtrAt u B .esi (rv (kw len) { arr := arr } n + sz) →
-      PtrAt u B .ebp (rv (kw len) src n) → (u.gpr .ecx).toNat = n + 1 → Q u) :
-    WP isa (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .ebp src .edx ++ nBytes .ecx 1 ++
+    (k : ∀ u, Keeps [.eax, .ecx, .edx, .esi] s u → u.mem = s.mem → PtrAt u B .esi (rv (kw len) { arr := arr } n + sz) →
+      PtrAt u B .edx (rv (kw len) src n) → (u.gpr .ecx).toNat = n + 1 → Q u) :
+    WP isa (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .edx src .eax ++ nBytes .ecx 1 ++
       [.shift .shr .ecx 2])) s Q := by
   have hZ := h.halfZ
   obtain hw := kw_bound h.ws.lenLe
@@ -200,7 +200,7 @@ theorem scatterSetup_ok {s : State} (h : Bx L s B Z len N n) {arr sz : Nat} {src
     (by intro e; cases e) ha fun u₁ K₁ m₁ p₁ => ?_
   obtain H₁ : Bx L u₁ B Z len N n := h.keep K₁ (by decide) (by decide) (o := 160) (c := 0)
     (by rw [m₁]; exact Outside.refl _ _ _ _) (Nat.le_refl _) (by have := h.fits16; omega_using [this])
-  refine ptr_ok H₁.ws H₁.slots hZ (r := .ebp) (t := .edx) (by decide) (by decide) (by decide) (by decide)
+  refine ptr_ok H₁.ws H₁.slots hZ (r := .edx) (t := .eax) (by decide) (by decide) (by decide) (by decide)
     (by intro e; cases e) hs fun u₂ K₂ m₂ p₂ => ?_
   obtain m₁₂ : u₂.mem = s.mem := m₂.trans m₁
   obtain hs₂ : Scr u₂ B Z := H₁.ws.ws.workspace.of_keeps K₂ (by decide) (by decide)

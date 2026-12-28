@@ -91,23 +91,23 @@ theorem virtualize_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) :
   unfold virtualize
   simp only [List.append_assoc]
   -- The low word less one, a pointer past it and the words left.
-  refine WP.seq (ptr_ok h.ws h.slots hZ (r := .ebp) (t := .edx) (x := a 2) (by decide) (by decide)
+  refine WP.seq (ptr_ok h.ws h.slots hZ (r := .edx) (t := .ecx) (x := a 2) (by decide) (by decide)
     (by decide) (by decide) (by intro e; cases e) (by omega_using [hn, hf16, r2]) fun u₁ K₁ m₁ p₁ => ?_)
   obtain hw₁ := h.ws.rt.of_keeps K₁
   simp only [List.cons_append, List.nil_append]
   refine wp_movS (readSrc_ptr hw₁ p₁ (d := 0) (by omega_using [hf16, r2])) fun u₂ U₂ _ => ?_
   refine wp_logicS (.inr rfl) rfl fun u₃ U₃ => ?_
   refine wp_movS rfl fun u₄ U₄ _ => wp_addS rfl fun u₅ U₅ _ => ?_
-  obtain K₅ : Keeps [.eax, .ebx, .edx, .ebp] s u₅ :=
+  obtain K₅ : Keeps [.eax, .ebx, .ecx, .edx] s u₅ :=
     ((((K₁.mono (by decide)).trans (U₂.keeps.mono (by decide))).trans (U₃.keeps.mono (by decide))).trans
       (U₄.keeps.mono (by decide))).trans (U₅.keeps.mono (by decide))
   obtain m₅ : u₅.mem = s.mem := by rw [U₅.mem, U₄.mem, U₃.mem, U₂.mem, m₁]
   obtain H₅ : Bx L u₅ B Z len N := h.keep K₅ (by decide) (by decide) (o := 160) (c := 0)
     (by rw [m₅]; exact Outside.refl _ _ _ _) (Nat.le_refl _) (by omega_using [hf16])
   refine nBytesLess_ok H₅.ws.ws.workspace H₅.slots hZ (by omega_using [hw]) (by omega_using [hn2, ke]) fun u K₆ m₆ c₆ => WP.block_nil ?_
-  obtain K : Keeps [.eax, .ebx, .edx, .ebp, .esi] s u := (K₅.mono (by decide)).trans (K₆.mono (by decide))
+  obtain K : Keeps [.eax, .ebx, .ecx, .edx, .esi] s u := (K₅.mono (by decide)).trans (K₆.mono (by decide))
   obtain m : u.mem = s.mem := by rw [m₆, m₅]
-  obtain pe : PtrAt u B .ebp M := by
+  obtain pe : PtrAt u B .edx M := by
     rw [PtrAt, K₆.1 _ (by decide), U₅.other _ (by decide), U₄.other _ (by decide), U₃.other _ (by decide),
       U₂.other _ (by decide)]; exact p₁
   obtain p₄ : PtrAt u₄ B .ebx M := by
@@ -168,7 +168,7 @@ theorem virtualize_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) :
       rw [decide_eq_false hne]
       rw [ite_eq_right (fun e => hz (eq0.mpr e))]; rfl
   obtain K₆' : Keeps [.eax] t t₆ := (T₄.keeps.trans T₅.keeps).trans T₆.keeps
-  obtain pe₆ : PtrAt t₆ B .ebp M := by rw [PtrAt, K₆'.1 _ (by decide), Kt.1 _ (by decide)]; exact pe
+  obtain pe₆ : PtrAt t₆ B .edx M := by rw [PtrAt, K₆'.1 _ (by decide), Kt.1 _ (by decide)]; exact pe
   obtain hw₆ := hwt.of_keeps K₆'
   obtain mem₆ : t₆.mem = s.mem := by rw [T₆.mem, T₅.mem, T₄.mem, mt, m]
   refine wp_movS (readSrc_ptr hw₆ pe₆ (d := 0) (by omega_using [hf16, r2])) fun t₇ T₇ _ => ?_
@@ -176,8 +176,8 @@ theorem virtualize_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) :
   obtain K₈ : Keeps [.eax, .ecx] t t₈ := ((K₆'.mono (by decide)).trans (T₇.keeps.mono (by decide))).trans
     (T₈.keeps.mono (by decide))
   obtain hw₈ := hwt.of_keeps K₈
-  obtain pe₈ : PtrAt t₈ B .ebp M := by rw [PtrAt, K₈.1 _ (by decide), Kt.1 _ (by decide)]; exact pe
-  obtain ea : t₈.ea (at_ .ebp 0) = off B M := by simpa using ea_ptr hw₈ pe₈ (d := 0) (by omega_using [hf16, r2])
+  obtain pe₈ : PtrAt t₈ B .edx M := by rw [PtrAt, K₈.1 _ (by decide), Kt.1 _ (by decide)]; exact pe
+  obtain ea : t₈.ea (at_ .edx 0) = off B M := by simpa using ea_ptr hw₈ pe₈ (d := 0) (by omega_using [hf16, r2])
   refine wp_storeS ea (ws_write hw₈ (by omega_using [hf16, r2])) fun v V => WP.block_nil ?_
   obtain mem₈ : t₈.mem = s.mem := by rw [T₈.mem, T₇.mem, mem₆]
   obtain frame : Outside B M 4 s.mem v.mem := by

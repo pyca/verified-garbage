@@ -196,11 +196,11 @@ def a (j : Nat) : Ref := { arr := j }
 
 /-- `[2]` replaced by 3 where it is 1, an odd modulus the batches can run on. -/
 def virtualize : Prog isa :=
-  .seq (.block (ptr L .ebp (a 2) .edx ++ [.mov .eax (.mem (at_ .ebp 0)), .alu .xor .eax (.imm 1),
-    .mov .ebx (.reg .ebp), .alu .add .ebx (.imm 4)] ++ nBytesLess .esi)) <|
+  .seq (.block (ptr L .edx (a 2) .ecx ++ [.mov .eax (.mem (at_ .edx 0)), .alu .xor .eax (.imm 1),
+    .mov .ebx (.reg .edx), .alu .add .ebx (.imm 4)] ++ nBytesLess .esi)) <|
   .seq (.loop (.block [.alu .or .eax (.mem (at_ .ebx 0)), .alu .add .ebx (.imm 4), .alu .sub .esi (.imm 4)]) .ne)
   (.block [.alu .sub .eax (.imm 1), .alu .sbb .eax (.reg .eax), .alu .and .eax (.imm 2),
-    .mov .ecx (.mem (at_ .ebp 0)), .alu .or .ecx (.reg .eax), .store (at_ .ebp 0) .ecx])
+    .mov .ecx (.mem (at_ .edx 0)), .alu .or .ecx (.reg .eax), .store (at_ .edx 0) .ecx])
 
 /-- `[100] = 3 (n + 1)`, the batches. -/
 def batches : List Instr :=
@@ -325,14 +325,14 @@ def mdme (dx : Nat) : List Instr :=
   (List.range 2).flatMap (fun j =>
     let cu := win + 12 + 8 * j
     let cv := win + 16 + 8 * j
-    -- `md₀ = (u & sd) + (v & se)` into `esi`.
-    [.mov .esi (.mem (sc cu)), .alu .and .esi (.mem (sc sMd)), .mov .eax (.mem (sc cv)),
-     .alu .and .eax (.mem (sc (sMd + 4))), .alu .add .esi (.reg .eax),
-     -- `cd = u d₀ + v e₀ mod 2^32` into `ebp`.
-     .mov .eax (.mem (sc cu)), .mul .ebx, .mov .ebp (.reg .eax), .mov .eax (.mem (sc cv)), .mul .ecx,
-     .alu .add .ebp (.reg .eax),
-     -- `md = md₀ - ((md₀ + p⁻¹ cd) mod 2^30)`, with `-p⁻¹` at `win + 28`.
-     .mov .eax (.mem (sc (win + 28))), .mul .ebp, .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
+    -- `cd = u d₀ + v e₀ mod 2^32` into `esi`, and `-p⁻¹ cd` (`-p⁻¹` at `win + 28`) into `eax`.
+    [.mov .eax (.mem (sc cu)), .mul .ebx, .mov .esi (.reg .eax), .mov .eax (.mem (sc cv)), .mul .ecx,
+     .alu .add .esi (.reg .eax), .mov .eax (.mem (sc (win + 28))), .mul .esi,
+     -- `md₀ = (u & sd) + (v & se)` into `esi`.
+     .mov .esi (.mem (sc cu)), .alu .and .esi (.mem (sc sMd)), .mov .edx (.mem (sc cv)),
+     .alu .and .edx (.mem (sc (sMd + 4))), .alu .add .esi (.reg .edx),
+     -- `md = md₀ - ((md₀ + p⁻¹ cd) mod 2^30)`.
+     .mov .edx (.reg .esi), .alu .sub .edx (.reg .eax),
      .alu .and .edx (.imm 0x3FFFFFFF), .alu .sub .esi (.reg .edx),
      .store (sc (sMd + 8 + 4 * j)) .esi]) ++
   [.mov .eax (.mem (sc (sMd + 8)))] ++ signEax ++ [.store (sc sMm) .eax,
@@ -358,21 +358,21 @@ def batchF (h : Bool) : Prog isa :=
     row L true deArr deSz o [u, v, ⟨16, sMd + 8, sMm⟩] [u, v],
     row L true deArr deSz (o + 4) [q, r, ⟨16, sMd + 12, sMm + 4⟩] [q, r]]
 
-/-- `[esi + x]` for `n + 1` elements of `sz` bytes from `[ebp]`, words; `ecx` the count. -/
+/-- `[esi + x]` for `n + 1` elements of `sz` bytes from `[edx]`, words; `ecx` the count. -/
 def scatterLoop (sz x : Nat) : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .store (at_ .esi x) .eax, .alu .add .ebp (.imm 4),
+  .loop (.block [.mov .eax (.mem (at_ .edx 0)), .store (at_ .esi x) .eax, .alu .add .edx (.imm 4),
     .alu .add .esi (.imm (BitVec.ofNat 32 sz)), .alu .sub .ecx (.imm 1)]) .ne
 
 def gatherLoop (sz x : Nat) : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .esi x)), .store (at_ .ebp 0) .eax, .alu .add .ebp (.imm 4),
+  .loop (.block [.mov .eax (.mem (at_ .esi x)), .store (at_ .edx 0) .eax, .alu .add .edx (.imm 4),
     .alu .add .esi (.imm (BitVec.ofNat 32 sz)), .alu .sub .ecx (.imm 1)]) .ne
 
 def scatter (arr sz x : Nat) (src : Ref) : Prog isa :=
-  .seq (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .ebp src .edx ++ nBytes .ecx 1 ++
+  .seq (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .edx src .eax ++ nBytes .ecx 1 ++
     [.shift .shr .ecx 2])) (scatterLoop sz x)
 
 def gather (arr sz x : Nat) (dst : Ref) : Prog isa :=
-  .seq (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .ebp dst .edx ++ nBytes .ecx 1 ++
+  .seq (.block (ptr L .esi { arr := arr, byte := sz } .edx ++ ptr L .edx dst .eax ++ nBytes .ecx 1 ++
     [.shift .shr .ecx 2])) (gatherLoop sz x)
 
 /-- The start: `p` as before (its word `n` zero, as `n + 1` words of it are read), `g = a`
