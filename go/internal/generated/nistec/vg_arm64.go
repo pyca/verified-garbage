@@ -118,7 +118,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //   - out must be valid for reads and writes of 66 bytes.
 //   - d must be valid for reads of 66 bytes.
 //   - peer must be valid for reads of 133 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -128,7 +128,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //     object does).
 //
 //go:noescape
-func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[1024]uint64) (ret uint32)
+func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint64) (ret uint32)
 
 // vgECDSAP384Verify implements ECDSA signature verification over P-384 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each, most
@@ -322,7 +322,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - out must be valid for reads and writes of 66 bytes.
 //   - d must be valid for reads of 66 bytes.
 //   - peer must be valid for reads of 133 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5952 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -330,7 +330,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //   - None of out, d, peer and scratch may overlap the 96 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[1024]uint64) uint32 {
+func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint64) uint32 {
 	return vgECDHP521(out, d, peer, scratch)
 }
 

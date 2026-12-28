@@ -55,7 +55,7 @@ def nistec : List (Artifact AArch64.target) := [
   Spec.Ecdh.P384.exchangeApi.artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP384.go
     verified := Proof.Ecdh.AArch64.P384.exchange_scrubbed.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.inv Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.killed },
-  Spec.Ecdh.P521.exchangeApi.artifact AArch64.target {
+  (Spec.Ecdh.P521.exchangeApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP521.go
     verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.inv Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.killed },
   Spec.Ecdsa.P384.verifyHashApi.artifact AArch64.target {
@@ -70,7 +70,7 @@ spec_apis nistec
 public def artifacts : List (Artifact AArch64Go.target) :=
   Artifact.toGoAArch64s
     [Spec.EcKey.P384.publicKeyApi, Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords,
-      Spec.Ecdh.P384.exchangeApi, Spec.Ecdh.P521.exchangeApi,
+      Spec.Ecdh.P384.exchangeApi, Spec.Ecdh.P521.exchangeApi Spec.EcKey.P521.compactScratchWords,
       Spec.Ecdsa.P384.verifyHashApi, Spec.Ecdsa.P521.verifyHashApi,
       Spec.MlKem.checkEkApi, Spec.MlKem.encapsApi, Spec.MlKem.encapsHApi,
       Spec.MlKem.keyGenMatrixApi, Spec.MlKem.decapsMatrixApi,
