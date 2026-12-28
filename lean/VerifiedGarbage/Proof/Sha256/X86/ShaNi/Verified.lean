@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Sha256.X86.ShaNi.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.Sha256.X86.ShaNi
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -342,6 +343,7 @@ theorem state_write_frame (p : Addr) (m : Mem) (x y : BitVec 128) :
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.Sha256.X86.ShaNi.compress s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Sha256.compressX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (save_ok hp)
     fun s₁ ⟨hesi, hedi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (load_ok hp (common_zero hp hesi hesp hrd hwr hm))
@@ -377,7 +379,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
         hrd₄.trans hc.rd, hwr₄.trans hc.wr, hc.frame.trans hfFull,
         by rw [hc.ebx] at hstate; exact hstate,
         saved_frame hp hc.saved (.inr hf)⟩
-    refine WP.mono (restore_ok hp hs) fun s₅ ⟨hr, hm₅⟩ => ⟨⟨hr, ?_⟩, ?_⟩
+    refine WP.mono (restore_ok hp hs) fun s₅ ⟨hr, hm₅⟩ hbp => ⟨⟨hr hbp, ?_⟩, ?_⟩
     · rw [hm₅]
       exact hs.frame.readW (Region.contains_self _ _)
         (by simpa using ⟨hp.ret_st, hp.ret_scr⟩) (by decide)

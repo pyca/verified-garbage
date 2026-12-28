@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86.Taint
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 public import VerifiedGarbage.Proof.Sha256.Spec
 public import VerifiedGarbage.Impl.Sha256.X86
@@ -468,7 +469,7 @@ theorem stateAt_get {s₀ : State} (hp : Pre s₀) (m : Mem) {k : Nat} (hk : k <
 /-! ## The loop invariant -/
 
 /-- The callee-saved registers and their slots in the scratch buffer. -/
-def compressSaved : Spill.Slots := [(.ebx, 96), (.esi, 100), (.edi, 104), (.ebp, 108)]
+def compressSaved : Spill.Slots := [(.ebx, 96), (.esi, 100), (.edi, 104)]
 
 theorem compressSaved_fits : Spill.Fits 112 compressSaved := by decide
 
@@ -935,7 +936,7 @@ theorem prologue_eq : prologue = .mov .eax (.mem ⟨.esp, 16⟩) :: (Spill.saveC
       .alu .test .eax (.reg .eax)] : List Instr)) := rfl
 
 theorem epilogue_eq :
-    epilogue = Spill.restoreCode .esi ([(.ebx, 96), (.edi, 104), (.ebp, 108)] ++ [(.esi, 100)]) ++ [] :=
+    epilogue = Spill.restoreCode .esi ([(.ebx, 96), (.edi, 104)] ++ [(.esi, 100)]) ++ [] :=
   rfl
 
 /-- The memory after the prologue. -/
@@ -998,20 +999,21 @@ theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (hesi : s₁.g
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ (nb s₀) s) :
     WP isa (.block epilogue) s fun s' =>
-      (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
   rw [epilogue_eq]
   refine Spill.restoreBase_ok _ (by decide)
     (fun p h => by rw [hc.esi, hc.rd, hc.wr]; exact hp.scratch.rd _ (compressSaved_fits.1 p (by revert p h; decide)))
     (by rw [hc.esi]; exact hc.saved.sub (by decide)) fun s' u =>
-      WP.block_nil ⟨u.abi (by decide) (by decide) hc.esp, u.mem⟩
+      WP.block_nil ⟨u.abiFp (by decide) (by decide) hc.esp, u.mem⟩
 
 /-! ## The whole function -/
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa compress s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha256.compressX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (save_ok hp) fun s₁ ⟨hesi, hedi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₂ hc =>
-    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ => ⟨⟨hr, ?_⟩, ?_⟩)
+    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ hbp => ⟨⟨hr hbp, ?_⟩, ?_⟩)
   rotate_left
   · rw [hm']
     refine hc.frame.readW (Region.contains_self _ _) ?_ (by decide)

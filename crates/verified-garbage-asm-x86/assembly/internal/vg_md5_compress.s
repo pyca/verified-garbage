@@ -9,7 +9,6 @@ vg_md5_compress:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esp+12]
 	test eax, eax
@@ -632,6 +631,5 @@ vg_md5_compress:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	ret
 	.p2align 6

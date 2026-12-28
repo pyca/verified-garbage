@@ -28,8 +28,9 @@ each operation:
   block; the state pointer is read from its argument slot into `edi` when the
   MD buffer is loaded and updated, and the end of the blocks is computed into
   `edi` from the arguments after each block. `ebp` holds no data.
-* `ebx`, `esi`, `edi` and `ebp` are saved in `scratch[0..16)` and restored
-  on exit, with the scratch pointer read from its argument slot into `eax`.
+* `ebx`, `esi` and `edi` are saved in `scratch[0..12)` and restored on exit,
+  with the scratch pointer read from its argument slot into `eax`; no
+  instruction writes `ebp`, which is not saved.
 * `esp` and the arguments (the pointers and the block count) are public; no
   address and no branch depends on anything else.
 -/
@@ -82,7 +83,7 @@ def steps : Nat → Prog isa
   | n + 1 => .seq (steps n) (.block (step n))
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- Save the callee-saved registers, load the block pointer and count, and
 set ZF if there are no blocks. -/

@@ -44,7 +44,8 @@ target's baseline, so this is the only implementation.
   big-endian bytes with `bswap` in general-purpose registers, and
   `(Wₜ, Wₜ₊₁)` for even `t ≥ 16` replaces `(Wₜ₋₁₆, Wₜ₋₁₅)` just before round
   `t`.
-* The saved `ebx`, `esi`, `edi`, `ebp` are in `scratch[200..216)`, the count
+* The saved `ebx`, `esi`, `edi` are in `scratch[200..212)` (no instruction
+  writes `ebp`, which is not saved), the count
   of blocks left in `scratch[216..220)`. `esi` points to the scratch buffer
   and `edi` to the current block; the hash value's address is read from its
   argument slot when needed.
@@ -253,7 +254,7 @@ def body : Prog isa :=
 /-! ## The function -/
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 200), (.esi, 204), (.edi, 208), (.ebp, 212)]
+def saved : List (Reg × Nat) := [(.ebx, 200), (.esi, 204), (.edi, 208)]
 
 /-- Save the callee-saved registers, load the arguments, and set ZF if there
 are no blocks. -/
@@ -265,7 +266,7 @@ def prologue : List Instr :=
 
 /-- Restore the callee-saved registers (`esi`, the base, last). -/
 def epilogue : List Instr :=
-  [.mov .ebx (sc 200), .mov .edi (sc 208), .mov .ebp (sc 212), .mov .esi (sc 204)]
+  [.mov .ebx (sc 200), .mov .edi (sc 208), .mov .esi (sc 204)]
 
 def compress : Prog isa :=
   .seq (.block prologue) (.seq (.ite .e (.block []) (.loop body .ne)) (.block epilogue))

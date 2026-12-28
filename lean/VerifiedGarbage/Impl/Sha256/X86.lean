@@ -14,11 +14,12 @@ With only seven usable registers, the working variables live in memory:
   state pointer is read from its argument slot when needed, and the loop
   ends when `edi` reaches `blocks + 64 n`, computed from the arguments after
   each block. These, and `esp`, are public; no address and no branch
-  depends on anything else. `ebp` is only saved and restored.
+  depends on anything else. No instruction writes `ebp`, so it is not saved.
 * `scratch[0..64)` is the 16-word message-schedule window, `scratch[64..96)`
   holds the working variables `a … h`, renamed between the fully unrolled
   rounds (in round `t`, variable `k` is at offset `var t k`), and
-  `scratch[96..112)` holds the saved `ebx`, `esi`, `edi`, `ebp`.
+  `scratch[96..108)` holds the saved `ebx`, `esi`, `edi` (`scratch[108..112)`
+  is unused).
 * `eax`, `ebx`, `ecx`, `edx` are the temporaries.
 -/
 
@@ -125,7 +126,7 @@ def rounds : Nat → Prog isa
   | n + 1 => .seq (rounds n) (.block (schedule n ++ round n))
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 96), (.esi, 100), (.edi, 104), (.ebp, 108)]
+def saved : List (Reg × Nat) := [(.ebx, 96), (.esi, 100), (.edi, 104)]
 
 /-- Save the callee-saved registers, load the arguments, and set ZF if there
 are no blocks. -/
@@ -137,7 +138,7 @@ def prologue : List Instr :=
 
 /-- Restore the callee-saved registers (`esi`, the base, last). -/
 def epilogue : List Instr :=
-  [.mov .ebx (sc 96), .mov .edi (sc 104), .mov .ebp (sc 108), .mov .esi (sc 100)]
+  [.mov .ebx (sc 96), .mov .edi (sc 104), .mov .esi (sc 100)]
 
 /-- Copy the hash value into the working variables (`64 % 8 = 0`, so they are
 in the same place after the 64 rounds). -/

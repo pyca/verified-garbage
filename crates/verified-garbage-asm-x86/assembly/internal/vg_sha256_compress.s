@@ -9,7 +9,6 @@ vg_sha256_compress:
 	mov DWORD PTR [eax+96], ebx
 	mov DWORD PTR [eax+100], esi
 	mov DWORD PTR [eax+104], edi
-	mov DWORD PTR [eax+108], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esp+12]
@@ -3347,7 +3346,6 @@ vg_sha256_compress:
 20:
 	mov ebx, DWORD PTR [esi+96]
 	mov edi, DWORD PTR [esi+104]
-	mov ebp, DWORD PTR [esi+108]
 	mov esi, DWORD PTR [esi+100]
 	ret
 	.p2align 6

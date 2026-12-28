@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.Framework.X86.Taint
@@ -386,7 +387,7 @@ theorem stateAt_get {s₀ : State} (hp : Pre s₀) (m : Mem) {k : Nat} (hk : k <
 /-! ## The loop invariant -/
 
 /-- The callee-saved registers and their slots in the scratch buffer. -/
-def compressSaved : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def compressSaved : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 theorem compressSaved_fits : Spill.Fits 64 compressSaved := by decide
 
@@ -694,23 +695,24 @@ theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State}
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ (nb s₀) s) :
     WP isa (.block epilogue) s fun s' =>
-      (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
   have harg : s.mem.readW (addr (esp₀ s₀) 16) 32 = scr s₀ := hp.arg_frame hc.frame (i := 3) (by decide)
   rw [epilogue_eq]
   refine Wp.wp_ldm hc.esp (by rw [hc.rd, hc.wr]; exact hp.in_arg (by omega_arith) (by omega_arith)) fun s₁ u₁ => ?_
   rw [harg] at u₁
   refine Spill.restore_ok compressSaved (by decide)
     (fun p h => by rw [u₁.gpr, u₁.rd, u₁.wr, hc.rd, hc.wr]; exact hp.in_scr (compressSaved_fits.1 p h))
-    (by rw [u₁.gpr, u₁.mem]; exact hc.saved) fun s' u => WP.block_nil ⟨u.abi (by decide) (by decide)
+    (by rw [u₁.gpr, u₁.mem]; exact hc.saved) fun s' u => WP.block_nil ⟨u.abiFp (by decide) (by decide)
       (by rw [u₁.other _ (by decide), hc.esp]), by rw [u.mem, u₁.mem]⟩
 
 /-! ## The whole function -/
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa compress s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Md5.compressX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (save_ok hp) fun s₁ ⟨hesi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₂ hc =>
-    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ => ⟨⟨hr, ?_⟩, ?_⟩)
+    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ hbp => ⟨⟨hr hbp, ?_⟩, ?_⟩)
   rotate_left
   · rw [hm']
     refine hc.frame.readW (Region.contains_self _ _) ?_ (by decide)
