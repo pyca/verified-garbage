@@ -15,7 +15,7 @@ static const char*GX="00c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af
 static const char*GY="011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650";
 static void hex(const char*s,uint8_t*o){for(int i=0;i<66;i++){unsigned v;sscanf(s+2*i,"%2x",&v);o[i]=v;}}
 static void limbs(const uint8_t*b,uint64_t*l){memset(l,0,72);for(int i=0;i<521;i++)if(b[65-i/8]>>(i%8)&1)l[i/58]|=1ull<<(i%58);}
-int main(void){
+int main(void){setvbuf(stdout,0,_IONBF,0);
   static uint8_t area[16384*2] __attribute__((aligned(64)));static uint64_t scr[2048] __attribute__((aligned(64)));
   uint8_t peer[133],d[66],out[66],out2[66];peer[0]=4;hex(GX,peer+1);hex(GY,peer+67);
   for(int i=0;i<66;i++)d[i]=i*37+5;d[0]=0;
