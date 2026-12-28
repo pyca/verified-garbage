@@ -22,7 +22,7 @@ jb 21f
 .base64 "uAAAAAA="
 jmp 22f
 21:
-.base64 "i1QkCIPCB4Pi+AHSg8Iga+oNAf2BxQgNAAABzYtFAInxg+Ef98EQAAAA"
+.base64 "i1QkCIPCB4Pi+AHSg8Iga8INAfgFCA0AAAHIiwCJ8YPhH/fBEAAAAA=="
 jne 23f
 jmp 24f
 23:

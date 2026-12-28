@@ -128,11 +128,11 @@ vg_ffdh_ladder_two_wide:
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 3336
-	add ebp, ecx
-	mov eax, DWORD PTR [ebp]
+	imul eax, edx, 13
+	add eax, edi
+	add eax, 3336
+	add eax, ecx
+	mov eax, DWORD PTR [eax]
 	mov ecx, esi
 	and ecx, 31
 	test ecx, 16

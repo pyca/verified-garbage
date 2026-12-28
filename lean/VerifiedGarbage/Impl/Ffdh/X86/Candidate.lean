@@ -116,7 +116,7 @@ def cut (x : Loc) (top : Bool) : Prog isa :=
     .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx), .alu .and .ecx (.imm 31), .alu .add .ecx (.imm 1)]) <|
   .seq maskLoop <|
   .block (ptrTo x .ebx .ecx ++ [.alu .add .ebx (.reg .edx), .mov .ecx (.mem (at_ .ebx 0)), .alu .and .ecx (.reg .eax)] ++
-    (if top then [.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)]
+    (if top then [.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)]
       else []) ++
     [.store (at_ .ebx 0) .ecx])
 

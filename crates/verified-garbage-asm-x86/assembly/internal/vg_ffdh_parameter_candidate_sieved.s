@@ -130,9 +130,9 @@ vg_ffdh_parameter_candidate_sieved:
 	add ebx, edx
 	mov ecx, DWORD PTR [ebx]
 	and ecx, eax
-	mov ebp, eax
-	shr ebp, 1
-	xor eax, ebp
+	mov edx, eax
+	shr edx, 1
+	xor eax, edx
 	or ecx, eax
 	mov DWORD PTR [ebx], ecx
 	mov edx, DWORD PTR [esp+8]

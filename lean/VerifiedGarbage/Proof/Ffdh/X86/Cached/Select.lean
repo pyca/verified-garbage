@@ -189,12 +189,12 @@ theorem bit_ok (h : In Ex base bytes len args s) {k : Nat} (hk : k < 2 ^ 32)
   refine WP.ite (decide (4 * (k / 32) < bc len .wide)) (by simp only [eval, c₆]) (fun e => ?_)
     (fun e => wp_movS rfl fun u U _ => WP.block_nil ⟨by rw [U.mem, m₆], (K₆.mono (by decide)).trans (U.keeps.mono (by decide)), ?_⟩)
   · have lt : k / 32 < cwc len .wide := by have := of_decide_eq_true e; omega_using [bw, this]
-    refine WP.seq (ptrTo_ok (r := .ebp) (t := .edx) (by decide) (by decide) h₆.edi h₆.width h.upper'
+    refine WP.seq (ptrTo_ok (r := .eax) (t := .edx) (by decide) (by decide) h₆.edi h₆.width h.upper'
       (by omega_using [bl, f13]) fun s₇ K₇ m₇ p₇ => ?_)
     refine wp_addS rfl fun s₈ U₈ _ => ?_
-    obtain p₈ : PtrAt s₈ base .ebp (lo len (.slot .wide 13) + 4 * (k / 32)) := by
+    obtain p₈ : PtrAt s₈ base .eax (lo len (.slot .wide 13) + 4 * (k / 32)) := by
       rw [PtrAt, U₈.gpr, BitVec.toNat_add, p₇, K₇.1 _ (by decide), ecx₆]; omega_using []
-    obtain K₈ : Keeps [.ecx, .edx, .ebp] s s₈ := (K₆.mono (by decide)).trans ((K₇.mono (by decide)).trans
+    obtain K₈ : Keeps [.ecx, .edx, .eax] s s₈ := (K₆.mono (by decide)).trans ((K₇.mono (by decide)).trans
       (U₈.keeps.mono (by decide)))
     obtain m₈ : s₈.mem = s.mem := by rw [U₈.mem, m₇, m₆]
     obtain h₈ := h.regs K₈ m₈

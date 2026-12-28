@@ -196,7 +196,7 @@ def scalarBit : Prog isa :=
   .seq (.block ([.mov .ecx (.reg .esi), .shift .shr .ecx 5, .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx)] ++
       widthC 0 .wide .edx ++ [.alu .cmp .ecx (.reg .edx)]))
     (.ite .b
-      (.seq (.block (ptrTo (sl 13) .ebp .edx ++ [.alu .add .ebp (.reg .ecx), .mov .eax (.mem (at_ .ebp 0)),
+      (.seq (.block (ptrTo (sl 13) .eax .edx ++ [.alu .add .eax (.reg .ecx), .mov .eax (.mem (at_ .eax 0)),
           .mov .ecx (.reg .esi), .alu .and .ecx (.imm 31)]))
         (([16, 8, 4, 2, 1].map fun b => (.seq (.block [.alu .test .ecx (.imm (BitVec.ofNat 32 b))])
           (.ite .ne (.block [.shift .shr .eax b]) (.block [])) : Prog isa)).foldr .seq (.block [])))

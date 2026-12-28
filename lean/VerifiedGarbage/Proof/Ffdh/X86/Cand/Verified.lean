@@ -327,7 +327,7 @@ theorem cutHead_check : ACheck (.block [.mov .ecx (.mem (sc kOff)), .alu .sub .e
 abbrev cutRest (j : Nat) (top : Bool) : Prog isa :=
   .seq Impl.Ffdh.X86.Candidate.maskLoop <| .block (ptrTo (.slot .wide j) .ebx .ecx ++ [.alu .add .ebx (.reg .edx), .mov .ecx (.mem (at_ .ebx 0)),
     .alu .and .ecx (.reg .eax)] ++
-    (if top then [.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)]
+    (if top then [.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)]
       else []) ++ [.store (at_ .ebx 0) .ecx])
 
 theorem drawHead_check : ACheck (.block [.mov .eax (.mem (argAt 0 12)), .alu .sub .eax (.mem (sc curOff)),
@@ -1294,7 +1294,7 @@ theorem shapeB_check : ACheck (.block [.mov .eax (.mem (VG.Impl.Bignum.X86.Publi
 theorem cutSetLow9_check : PCheck [.ecx, .edx] (.seq (.seq Impl.Ffdh.X86.Candidate.maskLoop <|
     .block (ptrTo (.slot .wide 9) .ebx .ecx ++ ([.alu .add .ebx (.reg .edx), .mov .ecx (.mem (at_ .ebx 0)),
       .alu .and .ecx (.reg .eax)] : List Instr) ++
-      ([.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)] : List Instr) ++
+      ([.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)] : List Instr) ++
       ([.store (at_ .ebx 0) .ecx] : List Instr))) (.block (setLow (.slot .wide 9)))) := by
   dsimp only [PCheck]; taint_decide
 theorem testEax_check : ACheck testEax := by dsimp only [ACheck]; taint_decide

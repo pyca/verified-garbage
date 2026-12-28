@@ -288,10 +288,10 @@ theorem cutTail_ok {is : List Instr} {Q : State → Prop} (h : In Ex base bytes 
       w32 t.mem base (lo len (.slot .wide j) + 4 * wi) =
         (w32 s.mem base (lo len (.slot .wide j) + 4 * wi) &&& (2 ^ r - 1)) |||
           (if top then 2 ^ (r - 1) else 0) →
-      Keeps [.eax, .ebx, .ecx, .ebp] s t → WP isa (.block is) t Q) :
+      Keeps [.eax, .ebx, .ecx, .edx] s t → WP isa (.block is) t Q) :
     WP isa (.block ((ptrTo (.slot .wide j) .ebx .ecx ++ ([.alu .add .ebx (.reg .edx), .mov .ecx (.mem (at_ .ebx 0)),
       .alu .and .ecx (.reg .eax)] : List Instr) ++
-      (if top then [.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)]
+      (if top then [.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)]
         else []) ++ ([.store (at_ .ebx 0) .ecx] : List Instr)) ++ is)) s Q := by
   have bl := h.bytes_lt
   obtain f := slot_fit1 h hj
@@ -318,11 +318,11 @@ theorem cutTail_ok {is : List Instr} {Q : State → Prop} (h : In Ex base bytes 
   obtain p₃ : PtrAt u₃ base .ebx (lo len (.slot .wide j) + 4 * wi) := by
     rw [PtrAt, U₃.other _ (by decide), U₂.other _ (by decide)]; exact p₁
   obtain m₃ : u₃.mem = s.mem := by rw [U₃.mem, U₂.mem, U₁.mem, mu]
-  obtain K₃ : Keeps [.eax, .ebx, .ecx, .ebp] s u₃ :=
+  obtain K₃ : Keeps [.eax, .ebx, .ecx, .edx] s u₃ :=
     (Ku.mono (by decide)).trans ((U₁.keeps.mono (by decide)).trans ((U₂.keeps.mono (by decide)).trans
       (U₃.keeps.mono (by decide))))
   -- The rest, from a state with the new word in `ecx`.
-  obtain fin : ∀ v : State, Keeps [.eax, .ebx, .ecx, .ebp] s v → v.mem = s.mem →
+  obtain fin : ∀ v : State, Keeps [.eax, .ebx, .ecx, .edx] s v → v.mem = s.mem →
       PtrAt v base .ebx (lo len (.slot .wide j) + 4 * wi) →
       (v.gpr .ecx).toNat = (w32 s.mem base (lo len (.slot .wide j) + 4 * wi) &&& (2 ^ r - 1)) |||
         (if top then 2 ^ (r - 1) else 0) →
@@ -335,7 +335,7 @@ theorem cutTail_ok {is : List Instr} {Q : State → Prop} (h : In Ex base bytes 
       rw [M.mem, mv, Nat.add_zero]
     obtain O : Outside base (lo len (.slot .wide j) + 4 * wi) 4 s.mem t.mem := by
       rw [mt]; exact writeW32_outside _ _ _ (by omega_arith)
-    obtain K : Keeps [.eax, .ebx, .ecx, .ebp] s t := Kv.trans (M.keeps _)
+    obtain K : Keeps [.eax, .ebx, .ecx, .edx] s t := Kv.trans (M.keeps _)
     refine k t (h.keep K (by decide) (by decide) (O.mono (Nat.zero_le _) (by omega_arith))) O ?_ K
     rw [mt, w32_write_self, ev]
   cases top
@@ -344,7 +344,7 @@ theorem cutTail_ok {is : List Instr} {Q : State → Prop} (h : In Ex base bytes 
     simp
   · refine wp_movS rfl fun u₄ U₄ _ => wp_shr (by decide) fun u₅ U₅ _ => ?_
     refine wp_logicS (.inr rfl) rfl fun u₆ U₆ => wp_orS rfl fun u₇ U₇ => ?_
-    obtain K₇ : Keeps [.eax, .ebx, .ecx, .ebp] s u₇ :=
+    obtain K₇ : Keeps [.eax, .ebx, .ecx, .edx] s u₇ :=
       K₃.trans ((U₄.keeps.mono (by decide)).trans ((U₅.keeps.mono (by decide)).trans
         ((U₆.keeps.mono (by decide)).trans (U₇.keeps.mono (by decide)))))
     refine fin u₇ K₇ (by rw [U₇.mem, U₆.mem, U₅.mem, U₄.mem, m₃]) (by
@@ -405,7 +405,7 @@ theorem cut_ok (h : In Ex base bytes len args s) {j : Nat} (hj : j ≤ 27) (top 
     WP isa (cut (.slot .wide j) top) s fun t => In Ex base bytes len args t ∧
       Outside base (lo len (.slot .wide j)) (bc len .wide) s.mem t.mem ∧
       sv t.mem base len .wide j = sv s.mem base len .wide j % 2 ^ k ||| (if top then 2 ^ (k - 1) else 0) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+      Keeps [.eax, .ebx, .ecx, .edx, .edx] s t := by
   have bl := h.bytes_lt
   obtain f := slot_fit1 h hj
   rw [cb1] at f
@@ -419,10 +419,10 @@ theorem cut_ok (h : In Ex base bytes len args s) {j : Nat} (hj : j ≤ 27) (top 
     h.regs ((Ku.mono (by decide)).trans (Kv.mono (by decide)) : Keeps [.eax, .ecx, .edx] s v) (by rw [mv, mu])
   rw [show ptrTo (.slot .wide j) .ebx .ecx ++ [.alu .add .ebx (.reg .edx), .mov .ecx (.mem (at_ .ebx 0)),
       .alu .and .ecx (.reg .eax)] ++
-      (if top then [.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)]
+      (if top then [.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)]
         else []) ++ [.store (at_ .ebx 0) .ecx] = (ptrTo (.slot .wide j) .ebx .ecx ++ [.alu .add .ebx (.reg .edx),
       .mov .ecx (.mem (at_ .ebx 0)), .alu .and .ecx (.reg .eax)] ++
-      (if top then [.mov .ebp (.reg .eax), .shift .shr .ebp 1, .alu .xor .eax (.reg .ebp), .alu .or .ecx (.reg .eax)]
+      (if top then [.mov .edx (.reg .eax), .shift .shr .edx 1, .alu .xor .eax (.reg .edx), .alu .or .ecx (.reg .eax)]
         else []) ++ [.store (at_ .ebx 0) .ecx]) ++ [] from (List.append_nil _).symm]
   obtain wi : (k - 1) / 32 < cwc len .wide := by omega_arith
   refine cutTail_ok hv hj (by omega_arith) (by omega_arith) wi top av dv fun t ht O W K => WP.block_nil ⟨ht, ?_, ?_, ?_⟩
