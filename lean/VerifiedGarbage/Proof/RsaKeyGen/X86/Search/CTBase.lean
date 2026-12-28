@@ -132,7 +132,7 @@ theorem iteration_ok (c : Cand) {p : SearchPublic} {o s : State} {final : PrimeS
     · change t.zf = some false
       rw [et, decide_eq_false (by omega_using [st])]
     · exact ⟨ht.toSearchBase.step kt (by decide) syt hmt, (kt.gpr (by decide)).trans ht.esi,
-        (kt.gpr (by decide)).trans ht.edi, (kt.gpr (by decide)).trans ht.ebp,
+        (kt.gpr (by decide)).trans ht.edi, ht.req,
         hr.trans ht.ebx, by rw [hmt]; exact ht.output, ht.bounds⟩
 
 theorem candUsed_le {p : SearchPublic} {o : State} {used : Nat} (h : SearchInput p o) (hu : used ≤ p.randLen) :

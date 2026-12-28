@@ -37,7 +37,7 @@ section
 
 /-! # The search's public data and its loop states (i686)
 
-The search's state is in the callee-saved registers (`esi`, `edi`, `ebp`,
+The search's state is in the callee-saved registers (`esi`, `edi`,
 `ebx`), which it saves in the frame it pushes, of 16 bytes below the stack
 pointer; its memory moves only within what it may write (`changes`): its
 outputs, its working space and the stack below the stack pointer.
@@ -207,7 +207,7 @@ structure SearchDone (p : SearchPublic) (o : State) (result : PrimeSearchResult)
     SearchBase p o s where
   esi : s.gpr .esi = BitVec.ofNat 32 result.used
   edi : s.gpr .edi = BitVec.ofNat 32 result.remaining
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (requested p.len result)
+  req : requested p.len result = if result.status = 0 then primeRequest p.len (p.randLen - result.used) else 0
   ebx : s.gpr .ebx = BitVec.ofNat 32 result.status
   output : Spec.Rsa.bytesAt s.mem (p.op.setWidth 64) p.len =
     match result.outcome with
@@ -366,7 +366,7 @@ theorem entry_ok {p : SearchPublic} {o : State} (h : SearchInput p o) :
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact low_half hw
   have e0 : (arg o 11 + BitVec.ofNat 32 0).setWidth 64 = (arg o 11).setWidth 64 := by rw [BitVec.add_zero]
-  refine WP.mono (WP.blockKeep [.eax, .ebx, .ebp, .esi, .edi] (Q := fun t =>
+  refine WP.mono (WP.blockKeep [.eax, .ebx, .esi, .edi] (Q := fun t =>
       t.gpr .esi = 0 ∧ t.gpr .edi = BitVec.ofNat 32 p.remaining ∧ t.gpr .ebx = 4 ∧
       t.mem = (pushed pushRegs o).mem) ?_ (by rfl)) fun t ⟨⟨hsi, hdi, hbx, hm⟩, k, sy⟩ => ?_
   · simp only [entry, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
@@ -497,8 +497,8 @@ theorem frame_apart {p : SearchPublic} {o : State} (h : SearchInput p o) {r : Re
 
 theorem terminal_ok (s : State) (status : Nat) :
     WP isa (.block (terminal status)) s fun t =>
-      (t.gpr .edi = 0 ∧ t.gpr .ebp = 0 ∧ t.gpr .ebx = BitVec.ofNat 32 status ∧ t.mem = s.mem) ∧
-        Keep [.edi, .ebp, .ebx] s t ∧ t.syms = s.syms := by
+      (t.gpr .edi = 0 ∧ t.gpr .ebx = BitVec.ofNat 32 status ∧ t.mem = s.mem) ∧
+        Keep [.edi, .ebx] s t ∧ t.syms = s.syms := by
   refine WP.blockKeep _ ?_ (by rfl)
   unfold terminal
   xrun
@@ -508,13 +508,13 @@ theorem exhausted_ok {p : SearchPublic} {o s : State} {used : Nat} (h : SearchBa
     (hsi : s.gpr .esi = BitVec.ofNat 32 used) (hu : used ≤ p.randLen) (tr : List Nat) :
     WP isa exhausted s (SearchDone p o ⟨.exhausted, used, tr⟩) := by
   unfold exhausted
-  refine WP.seq (WP.mono (terminal_ok s 3) fun u ⟨⟨h9, h10, h11, hm⟩, k, sy⟩ => ?_)
+  refine WP.seq (WP.mono (terminal_ok s 3) fun u ⟨⟨h9, h11, hm⟩, k, sy⟩ => ?_)
   have hb := h.step k (by decide) sy hm
   refine WP.mono (zeroOut_ok hb) fun t ⟨⟨hf, hz⟩, kt, syt⟩ => ?_
   have A := h.input.abi
   exact ⟨hb.keep kt (by decide) syt (frame_apart h.input A.lowO hf hb.saved) (out_changes hf),
     (kt.gpr (by decide)).trans ((k.gpr (by decide)).trans hsi), (kt.gpr (by decide)).trans h9,
-    (kt.gpr (by decide)).trans h10, (kt.gpr (by decide)).trans h11, hz, hu, Nat.zero_le _, Nat.zero_le _⟩
+    rfl, (kt.gpr (by decide)).trans h11, hz, hu, Nat.zero_le _, Nat.zero_le _⟩
 
 theorem add_ofNat32 (a b : Nat) : BitVec.ofNat 32 a + BitVec.ofNat 32 b = BitVec.ofNat 32 (a + b) :=
   (BitVec.ofNat_add a b).symm
@@ -524,9 +524,9 @@ theorem accept_ok {p : SearchPublic} {o s : State} {used n c : Nat} (h : SearchB
     (hsi : s.gpr .esi = BitVec.ofNat 32 used) (hc : s.gpr .ecx = BitVec.ofNat 32 n) (hu : used + n ≤ p.randLen)
     (hout : Spec.Rsa.bytesAt s.mem (p.op.setWidth 64) p.len = Spec.Rsa.i2osp c p.len) (tr : List Nat) :
     WP isa (.block accept) s (SearchDone p o ⟨.accepted c, used + n, tr⟩) := by
-  refine WP.mono (WP.blockKeep [.esi, .edi, .ebp, .ebx] (Q := fun t => t.gpr .esi = BitVec.ofNat 32 (used + n) ∧
-    t.gpr .edi = 0 ∧ t.gpr .ebp = 0 ∧ t.gpr .ebx = 1 ∧ t.mem = s.mem) ?_ (by rfl))
-    fun t ⟨⟨h8', h9, h10, h11, hm⟩, k, sy⟩ => ⟨h.step k (by decide) sy hm, h8', h9, h10, h11,
+  refine WP.mono (WP.blockKeep [.esi, .edi, .ebx] (Q := fun t => t.gpr .esi = BitVec.ofNat 32 (used + n) ∧
+    t.gpr .edi = 0 ∧ t.gpr .ebx = 1 ∧ t.mem = s.mem) ?_ (by rfl))
+    fun t ⟨⟨h8', h9, h11, hm⟩, k, sy⟩ => ⟨h.step k (by decide) sy hm, h8', h9, rfl, h11,
       by rw [hm]; exact hout, hu, Nat.zero_le _, Nat.zero_le _⟩
   unfold accept terminal
   xrun [hsi, hc, add_ofNat32]
@@ -549,34 +549,12 @@ theorem select_mask (a b : BitVec 32) (c : Bool) :
 theorem double32 (a : Nat) : BitVec.ofNat 32 a + BitVec.ofNat 32 a = BitVec.ofNat 32 (2 * a) := by
   rw [add_ofNat32, Nat.two_mul]
 
-/-- The next tape's length, from `left` octets of the tape and the budget in
-`ebp`. -/
-theorem request_ok {p : SearchPublic} {o s : State} {left : Nat} (h : SearchBase p o s)
-    (hleft : left ≤ 32769 * p.len)
-    (hax : s.gpr .eax = BitVec.ofNat 32 left) (hbp : s.gpr .ebp = BitVec.ofNat 32 (32769 * p.len)) :
-    WP isa (.block request) s fun t =>
-      (t.gpr .ebp = BitVec.ofNat 32 (primeRequest p.len left) ∧ t.gpr .ebx = 0 ∧ t.mem = s.mem) ∧
-        Keep [.eax, .ecx, .edx, .ebp, .ebx] s t ∧ t.syms = s.syms := by
-  have hv := h.input.len_valid
-  have hL : arg o 1 = BitVec.ofNat 32 p.len := by
-    rw [← h.input.2]; change arg o 1 = BitVec.ofNat 32 (arg o 1).toNat; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+/-- Asking for more: status 0. -/
+theorem request_ok (s : State) :
+    WP isa (.block request) s fun t => (t.gpr .ebx = 0 ∧ t.mem = s.mem) ∧ Keep [.ebx] s t ∧ t.syms = s.syms := by
   refine WP.blockKeep _ ?_ (by rfl)
-  simp only [request, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
-  xrun [State.ea, at_, h.arg_ea (i := 1) (d := 24) rfl, h.arg_in (i := 1) (by decide),
-    h.arg_val (i := 1) (by decide), hL, hax, hbp, double32, select_mask]
-  have e16 : 2 * (2 * (2 * (2 * p.len))) = 16 * p.len := by omega_using []
-  rw [e16, toNat_small32 (show left < 2 ^ 32 by omega_using [hleft, hv]), toNat_small32 (show 16 * p.len < 2 ^ 32 by omega_using [hv]),
-    toNat_small32 (show 32769 * p.len < 2 ^ 32 by omega_using [hv])]
-  have hm : (if decide (left < 16 * p.len) = true then BitVec.ofNat 32 (16 * p.len) else BitVec.ofNat 32 left) =
-      BitVec.ofNat 32 (max left (16 * p.len)) := by
-    by_cases hl : left < 16 * p.len
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true (decide_eq_true hl))]; congr 1; omega_using [hl]
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by simpa using hl))]; congr 1; omega_using [hl]
-  rw [hm, double32, toNat_small32 (show 2 * max left (16 * p.len) < 2 ^ 32 by omega_using [hleft, hv])]
-  unfold primeRequest Entropy.request primeEntropy
-  by_cases hc : 32769 * p.len < 2 * max left (16 * p.len)
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true (decide_eq_true hc))]; congr 1; omega_using [hc]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false (by simpa using hc))]; congr 1; omega_using [hc]
+  unfold request
+  xrun
 
 theorem sub_eq_beq {a c : Nat} (ha : a < 2 ^ 32) (hc : c < 2 ^ 32) :
     (BitVec.ofNat 32 a - BitVec.ofNat 32 c == 0) = decide (a = c) := by
@@ -613,10 +591,10 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
   have rl := f.randLen
   unfold primeEntropy at rl
   unfold short
-  refine WP.seq (WP.mono (WP.blockKeep [.eax, .ecx, .edx, .ebp]
-    (Q := fun t => t.gpr .eax = BitVec.ofNat 32 (p.randLen - used) ∧ t.gpr .ebp = BitVec.ofNat 32 (32769 * p.len) ∧
+  refine WP.seq (WP.mono (WP.blockKeep [.eax, .ecx, .edx]
+    (Q := fun t => t.gpr .eax = BitVec.ofNat 32 (p.randLen - used) ∧ t.gpr .ecx = BitVec.ofNat 32 (32769 * p.len) ∧
       t.zf = some (decide (p.randLen - used = 32769 * p.len)) ∧ t.mem = s.mem) ?_ (by rfl))
-    fun u ⟨⟨h0, h1, he, hm⟩, k', sy⟩ => ?_)
+    fun u ⟨⟨_, _, he, hm⟩, k', sy⟩ => ?_)
   · simp only [param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
     xrun [State.ea, at_, h.arg_ea (i := 1) (d := 24) rfl, h.arg_ea (i := 8) (d := 52) rfl,
       h.arg_in (i := 1) (by decide), h.arg_in (i := 8) (by decide), h.arg_val (i := 1) (by decide),
@@ -632,9 +610,9 @@ theorem short_ok {p : SearchPublic} {o s : State} {used k : Nat} (h : SearchBase
     exact exhausted_ok hu' hsi' hu tr
   · have hz := of_decide_eq_false hz
     rw [ite_eq_right_of_eq_false _ _ (by unfold primeEntropy; exact eq_false (by omega_using [rl, hz]))]
-    refine WP.mono (request_ok hu' (by omega_using [rl]) h0 h1)
-      fun t ⟨⟨h10, h11, hmt⟩, kt, syt⟩ => ⟨hu'.step kt (by decide) syt hmt, (kt.gpr (by decide)).trans hsi',
-        (kt.gpr (by decide)).trans ((k'.gpr (by decide)).trans hdi), h10, h11,
+    refine WP.mono (request_ok u)
+      fun t ⟨⟨h11, hmt⟩, kt, syt⟩ => ⟨hu'.step kt (by decide) syt hmt, (kt.gpr (by decide)).trans hsi',
+        (kt.gpr (by decide)).trans ((k'.gpr (by decide)).trans hdi), rfl, h11,
         by rw [hmt, hm]; exact hout, hu, hk, by
           show primeRequest p.len (p.randLen - used) ≤ _
           unfold primeRequest Entropy.request; exact Nat.min_le_right _ _⟩

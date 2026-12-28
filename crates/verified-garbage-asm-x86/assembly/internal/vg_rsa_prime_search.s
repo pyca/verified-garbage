@@ -12,7 +12,6 @@ vg_rsa_prime_search:
 	mov eax, DWORD PTR [esp+64]
 	mov edi, DWORD PTR [eax]
 	mov esi, 0
-	mov ebp, 0
 	mov ebx, 4
 20:
 	cmp edi, 0
@@ -67,7 +66,6 @@ vg_rsa_prime_search:
 	jmp 210f
 29:
 	mov edi, 0
-	mov ebp, 0
 	mov ebx, 3
 	mov edx, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
@@ -83,33 +81,15 @@ vg_rsa_prime_search:
 	mov ecx, DWORD PTR [esp+24]
 	mov eax, 32769
 	mul ecx
-	mov ebp, eax
+	mov ecx, eax
 	mov eax, DWORD PTR [esp+52]
 	sub eax, esi
-	cmp eax, ebp
-	je 214f
-	mov ecx, DWORD PTR [esp+24]
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
 	cmp eax, ecx
-	sbb edx, edx
-	xor ecx, eax
-	and ecx, edx
-	xor eax, ecx
-	add eax, eax
-	cmp ebp, eax
-	sbb edx, edx
-	xor ebp, eax
-	and ebp, edx
-	xor eax, ebp
-	mov ebp, eax
+	je 214f
 	mov ebx, 0
 	jmp 215f
 214:
 	mov edi, 0
-	mov ebp, 0
 	mov ebx, 3
 	mov edx, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
@@ -125,7 +105,6 @@ vg_rsa_prime_search:
 25:
 	add esi, ecx
 	mov edi, 0
-	mov ebp, 0
 	mov ebx, 1
 26:
 	jmp 24f
@@ -141,33 +120,15 @@ vg_rsa_prime_search:
 	mov ecx, DWORD PTR [esp+24]
 	mov eax, 32769
 	mul ecx
-	mov ebp, eax
+	mov ecx, eax
 	mov eax, DWORD PTR [esp+52]
 	sub eax, esi
-	cmp eax, ebp
-	je 218f
-	mov ecx, DWORD PTR [esp+24]
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
-	add ecx, ecx
 	cmp eax, ecx
-	sbb edx, edx
-	xor ecx, eax
-	and ecx, edx
-	xor eax, ecx
-	add eax, eax
-	cmp ebp, eax
-	sbb edx, edx
-	xor ebp, eax
-	and ebp, edx
-	xor eax, ebp
-	mov ebp, eax
+	je 218f
 	mov ebx, 0
 	jmp 219f
 218:
 	mov edi, 0
-	mov ebp, 0
 	mov ebx, 3
 	mov edx, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
@@ -182,7 +143,6 @@ vg_rsa_prime_search:
 	jmp 22f
 21:
 	mov edi, 0
-	mov ebp, 0
 	mov ebx, 3
 	mov edx, DWORD PTR [esp+20]
 	mov ecx, DWORD PTR [esp+24]
@@ -195,6 +155,47 @@ vg_rsa_prime_search:
 22:
 	cmp ebx, 4
 	je 20b
+	mov eax, DWORD PTR [esp+52]
+	sub eax, esi
+	mov ecx, DWORD PTR [esp+24]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	cmp eax, ecx
+	sbb edx, edx
+	xor ecx, eax
+	and ecx, edx
+	xor eax, ecx
+	add eax, eax
+	mov ecx, DWORD PTR [esp+24]
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, ecx
+	add ecx, DWORD PTR [esp+24]
+	cmp ecx, eax
+	sbb edx, edx
+	xor ecx, eax
+	and ecx, edx
+	xor eax, ecx
+	mov edx, ebx
+	cmp edx, 1
+	sbb edx, edx
+	and eax, edx
+	mov edx, DWORD PTR [esp+64]
+	mov DWORD PTR [edx+24], eax
 	mov ecx, DWORD PTR [esp+24]
 	mov eax, 32769
 	mul ecx
@@ -202,7 +203,6 @@ vg_rsa_prime_search:
 	mov DWORD PTR [edx], edi
 	mov DWORD PTR [edx+8], ecx
 	mov DWORD PTR [edx+16], eax
-	mov DWORD PTR [edx+24], ebp
 	mov eax, 0
 	mov DWORD PTR [edx+4], eax
 	mov DWORD PTR [edx+12], eax

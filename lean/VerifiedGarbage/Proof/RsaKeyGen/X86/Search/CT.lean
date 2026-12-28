@@ -48,8 +48,8 @@ open VG.Proof.Ffdh.X86.KeyInit (read_write_eq read_write_ne)
 
 /-- The state's eight halves, for a finished search, in the order `results` stores them. -/
 def stateWords (p : SearchPublic) (r : PrimeSearchResult) : List (Nat × BitVec 32) :=
-  [(0, BitVec.ofNat 32 r.remaining), (2, BitVec.ofNat 32 p.len), (4, BitVec.ofNat 32 (32769 * p.len)),
-    (6, BitVec.ofNat 32 (requested p.len r)), (1, 0), (3, 0), (5, 0), (7, 0)]
+  [(6, BitVec.ofNat 32 (requested p.len r)), (0, BitVec.ofNat 32 r.remaining), (2, BitVec.ofNat 32 p.len),
+    (4, BitVec.ofNat 32 (32769 * p.len)), (1, 0), (3, 0), (5, 0), (7, 0)]
 
 /-- The results stored: the state's words, then `used`. -/
 def finished (p : SearchPublic) (m : Mem) (r : PrimeSearchResult) : Mem :=
@@ -93,40 +93,146 @@ theorem arg_contains {p : SearchPublic} {o : State} (h : SearchInput p o) {i : N
   rw [ai, show aR o = ⟨argAddr o 0, 48⟩ from rfl, a0]
   exact Offset.contains _ (by omega_using []) (by omega_using [hi]) (by omega_using [])
 
-/-- The state's words. -/
-theorem results_head_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} (h : SearchDone p o final s) :
-    WP isa (.block (results.take 13)) s fun u =>
+/-- The next tape's length, from the octets consumed and the status; the
+state's pointer in `edx`. -/
+theorem asked_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} (h : SearchDone p o final s)
+    {u : State} (hb : SearchBase p o u) (hsi : u.gpr .esi = s.gpr .esi) (hbx : u.gpr .ebx = s.gpr .ebx) :
+    WP isa (.block asked) u fun t =>
+      (t.gpr .eax = BitVec.ofNat 32 (requested p.len final) ∧ t.gpr .edx = arg o 11 ∧ t.mem = u.mem) ∧
+        Keep [.eax, .ecx, .edx] u t ∧ t.syms = u.syms := by
+  have hi := h.input
+  have hv := hi.len_valid
+  have rl := hi.facts.randLen
+  have hu := h.bounds.1
+  have st := status_lt final
+  unfold Spec.RsaKeyGen.primeEntropy at rl
+  refine WP.blockKeep _ ?_ (by rfl)
+  simp only [asked, budget, List.replicate, List.cons_append, List.nil_append, param_eq, pushWords,
+    Nat.reduceMul, Nat.reduceAdd]
+  xrun [State.ea, at_, hb.arg_ea (i := 1) (d := 24) rfl, hb.arg_ea (i := 8) (d := 52) rfl,
+    hb.arg_ea (i := 11) (d := 64) rfl, hb.arg_in (i := 1) (by decide), hb.arg_in (i := 8) (by decide),
+    hb.arg_in (i := 11) (by decide), hb.arg_val (i := 1) (by decide), hb.arg_val (i := 8) (by decide),
+    hb.arg_val (i := 11) (by decide), hi.len_arg, hi.randLen_arg, hsi, hbx, h.esi, h.ebx, double32, select_mask,
+    BitVec.ofNat_sub_ofNat_of_le _ _ (show final.used < 2 ^ 32 by omega_using [hu, hv, rl]) hu]
+  have e16 : 2 * (2 * (2 * (2 * p.len))) = 16 * p.len := by omega_using []
+  have e15 : 2 * (2 * (2 * (2 * (2 * (2 * (2 * (2 * (2 * (2 * (2 * (16 * p.len))))))))))) = 32768 * p.len := by
+    omega_using []
+  have hL : p.randLen - final.used < 2 ^ 32 := by omega_using [rl, hv]
+  rw [e16, e15, toNat_small32 hL, toNat_small32 (show 16 * p.len < 2 ^ 32 by omega_using [hv])]
+  have hm : (if decide (p.randLen - final.used < 16 * p.len) = true then BitVec.ofNat 32 (16 * p.len)
+      else BitVec.ofNat 32 (p.randLen - final.used)) = BitVec.ofNat 32 (max (p.randLen - final.used) (16 * p.len)) := by
+    by_cases hl : p.randLen - final.used < 16 * p.len
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true (decide_eq_true hl))]; congr 1; omega_using [hl]
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by simpa using hl))]; congr 1; omega_using [hl]
+  rw [hm, double32, ← BitVec.ofNat_add, toNat_small32 (show 2 * max (p.randLen - final.used) (16 * p.len) < 2 ^ 32 by
+    omega_using [rl, hv]), toNat_small32 (show 32768 * p.len + p.len < 2 ^ 32 by omega_using [hv]),
+    toNat_small32 (show final.status < 2 ^ 32 by omega_using [st.1]), show BitVec.toNat (1 : BitVec 32) = 1 from rfl]
+  have hn : (if decide (32768 * p.len + p.len < 2 * max (p.randLen - final.used) (16 * p.len)) = true then
+      BitVec.ofNat 32 (32768 * p.len + p.len) else BitVec.ofNat 32 (2 * max (p.randLen - final.used) (16 * p.len))) =
+      BitVec.ofNat 32 (primeRequest p.len (p.randLen - final.used)) := by
+    unfold primeRequest Entropy.request Spec.RsaKeyGen.primeEntropy
+    by_cases hc : 32768 * p.len + p.len < 2 * max (p.randLen - final.used) (16 * p.len)
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true (decide_eq_true hc))]; congr 1; omega_using [hc]
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by simpa using hc))]; congr 1; omega_using [hc]
+  rw [hn, h.req]
+  by_cases hs : final.status = 0
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hs), hs, show (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide (0 < 1)))) = BitVec.allOnes 32 by decide,
+      BitVec.and_allOnes]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false hs), decide_eq_false (show ¬ final.status < 1 by omega_using [hs]),
+      show (0#32 - BitVec.setWidth 32 (BitVec.ofBool false)) = 0#32 by decide, BitVec.and_zero]
+
+theorem st_ea {p : SearchPublic} {o : State} (hi : SearchInput p o) (k : Nat) (hk : k < 32) :
+    (arg o 11 + BitVec.ofNat 32 k).setWidth 64 = (arg o 11).setWidth 64 + BitVec.ofNat 64 k :=
+  VG.Proof.MlKem.X86.ea_off (by have := hi.abi.sBound; omega_using [hk, this])
+
+theorem st_in {p : SearchPublic} {o s : State} (hb : SearchBase p o s) (k : Nat) (hk : k + 4 ≤ 32) :
+    InRegions s.wr ((arg o 11).setWidth 64 + BitVec.ofNat 64 k) 4 :=
+  ⟨sR o, by rw [hb.wr, hb.input.abi.wr]; simp, Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk])⟩
+
+/-- The request stored, then `out_len`, its budget and the state's pointer. -/
+theorem budgetWords_ok {p : SearchPublic} {o s v : State} {final : PrimeSearchResult} (h : SearchDone p o final s)
+    (hbv : SearchBase p o v) (hax : v.gpr .eax = BitVec.ofNat 32 (requested p.len final))
+    (hdx : v.gpr .edx = arg o 11) (hmv : v.mem = s.mem) :
+    WP isa (.block ((results.take 45).drop 40)) v fun w =>
+      (w.gpr .edx = arg o 11 ∧ w.gpr .ecx = BitVec.ofNat 32 p.len ∧ w.gpr .eax = BitVec.ofNat 32 (32769 * p.len) ∧
+        w.mem = writes s.mem (p.stp.setWidth 64) [(6, BitVec.ofNat 32 (requested p.len final))] ∧ SearchBase p o w) ∧
+        Keep [.eax, .ecx, .edx] v w ∧ w.syms = v.syms := by
+  have hi := h.input
+  have A := hi.abi
+  have hv := hi.len_valid
+  have hs : p.stp = arg o 11 := by rw [← hi.2]; rfl
+  rw [show (results.take 45).drop 40 = [.store (at_ .edx 24) .eax] ++ (results.take 45).drop 41 from rfl]
+  refine WP.block_append (WP.mono (WP.blockKeep []
+    (Q := fun w => w.mem = writes s.mem (p.stp.setWidth 64) [(6, BitVec.ofNat 32 (requested p.len final))]) ?_
+    (by rfl)) fun w ⟨hmw, kw, syw⟩ => ?_)
+  · simp only [at_]
+    xrun [State.ea, hdx, hmv, st_ea hi 24 (by decide), st_in hbv 24 (by decide), hax]
+    simp only [writes, hs, Nat.reduceMul]
+  have hfw : Frame [sR o] v.mem w.mem := by
+    rw [hmw, hmv, hs]; exact writes_frame' _ _ 32 (by decide) _ (by simp)
+  have hbw : SearchBase p o w := hbv.keep kw (by decide) syw (frame_apart hi A.lowS hfw hbv.saved)
+    (hfw.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨sR o, by simp [changes], fun _ h => h⟩)
+  have vw (i : Nat) (hi12 : i < 12) : w.mem.readW (argAddr o i) 32 = arg o i := by
+    rw [hfw.readW (arg_contains hi (i := i) hi12) (fun r hr => by
+      obtain rfl := List.mem_singleton.mp hr; exact A.sa.symm) (by decide)]
+    exact hbv.arg_val hi12
+  refine WP.mono (WP.blockKeep [.eax, .ecx, .edx]
+    (Q := fun x => x.gpr .edx = arg o 11 ∧ x.gpr .ecx = BitVec.ofNat 32 p.len ∧
+      x.gpr .eax = BitVec.ofNat 32 (32769 * p.len) ∧ x.mem = w.mem) ?_ (by rfl))
+    fun x ⟨⟨a, b, c, d⟩, kx, syx⟩ => ⟨⟨a, b, c, d.trans hmw, hbw.step kx (by decide) syx d⟩,
+      (kw.trans kx).mono (by simp), syx.trans syw⟩
+  simp only [results, asked, budget, List.replicate, List.cons_append, List.nil_append, List.take, List.drop,
+    param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
+  xrun [State.ea, at_, hbw.arg_ea (i := 1) (d := 24) rfl, hbw.arg_ea (i := 11) (d := 64) rfl,
+    hbw.arg_in (i := 1) (by decide), hbw.arg_in (i := 11) (by decide), vw 1 (by decide), vw 11 (by decide),
+    hi.len_arg, execMul, show (32769 : BitVec 32).toNat = 32769 from rfl,
+    toNat_small32 (show p.len < 2 ^ 32 by omega_using [hv])]
+
+/-- The state's other words, and `eax` zero. -/
+theorem stateRest_ok {p : SearchPublic} {o s w : State} {final : PrimeSearchResult} (h : SearchDone p o final s)
+    (hbw : SearchBase p o w) (hdx : w.gpr .edx = arg o 11) (hcx : w.gpr .ecx = BitVec.ofNat 32 p.len)
+    (hax : w.gpr .eax = BitVec.ofNat 32 (32769 * p.len)) (kw : Keep [.eax, .ecx, .edx] s w) (syw : w.syms = s.syms)
+    (hmw : w.mem = writes s.mem (p.stp.setWidth 64) [(6, BitVec.ofNat 32 (requested p.len final))]) :
+    WP isa (.block ((results.take 53).drop 45)) w fun u =>
       (u.gpr .eax = 0 ∧ u.mem = writes s.mem (p.stp.setWidth 64) (stateWords p final) ∧ SearchBase p o u) ∧
         Keep [.eax, .ecx, .edx] s u ∧ u.syms = s.syms := by
   have hi := h.input
   have A := hi.abi
   have hb := h.toSearchBase
-  have hv := hi.len_valid
   have hs : p.stp = arg o 11 := by rw [← hi.2]; rfl
-  have WSe (k : Nat) (hk : k < 32) :
-      (arg o 11 + BitVec.ofNat 32 k).setWidth 64 = (arg o 11).setWidth 64 + BitVec.ofNat 64 k :=
-    VG.Proof.MlKem.X86.ea_off (by have := A.sBound; omega_using [hk, this])
-  have WSi (k : Nat) (hk : k + 4 ≤ 32) : InRegions s.wr ((arg o 11).setWidth 64 + BitVec.ofNat 64 k) 4 :=
-    ⟨sR o, by rw [hb.wr, A.wr]; simp, Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk])⟩
+  have hdi : w.gpr .edi = s.gpr .edi := kw.gpr (by decide)
   refine WP.mono (WP.blockKeep [.eax, .ecx, .edx]
     (Q := fun u => u.gpr .eax = 0 ∧ u.mem = writes s.mem (p.stp.setWidth 64) (stateWords p final)) ?_ (by rfl))
-    fun u ⟨⟨ha, hm⟩, ku, sy⟩ => ⟨⟨ha, hm, ?_⟩, ku, sy⟩
-  · simp only [results, List.take, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
-    xrun [State.ea, at_, hb.arg_ea (i := 1) (d := 24) rfl, hb.arg_ea (i := 11) (d := 64) rfl,
-      hb.arg_in (i := 1) (by decide), hb.arg_in (i := 11) (by decide), hb.arg_val (i := 1) (by decide),
-      hb.arg_val (i := 11) (by decide), hi.len_arg, execMul, h.esi, h.edi, h.ebp, h.ebx,
-      show (32769 : BitVec 32).toNat = 32769 from rfl, toNat_small32 (show p.len < 2 ^ 32 by omega_using [hv]),
-      WSe 0 (by decide), WSe 4 (by decide), WSe 8 (by decide),
-      WSe 12 (by decide), WSe 16 (by decide), WSe 20 (by decide),
-      WSe 24 (by decide), WSe 28 (by decide),
-      WSi 0 (by decide), WSi 4 (by decide), WSi 8 (by decide),
-      WSi 12 (by decide), WSi 16 (by decide), WSi 20 (by decide),
-      WSi 24 (by decide), WSi 28 (by decide)]
-    simp only [writes, stateWords, hs, Nat.reduceMul, Nat.mul_comm 32769]
-  · have hfu : Frame [sR o] s.mem u.mem := by
+    fun u ⟨⟨ha, hm⟩, ku, sy⟩ => ?_
+  swap
+  · have K : Keep [.eax, .ecx, .edx] s u := (kw.trans ku).mono (by simp)
+    have hfu : Frame [sR o] s.mem u.mem := by
       rw [hm, hs]; exact writes_frame' _ _ 32 (by decide) _ (stateWords_bound p final)
-    exact hb.keep ku (by decide) sy (frame_apart hi A.lowS hfu hb.saved)
-      (hfu.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨sR o, by simp [changes], fun _ h => h⟩)
+    exact ⟨⟨ha, hm, hb.keep K (by decide) (sy.trans syw) (frame_apart hi A.lowS hfu hb.saved)
+      (hfu.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨sR o, by simp [changes], fun _ h => h⟩)⟩,
+      K, sy.trans syw⟩
+  simp only [results, asked, budget, List.replicate, List.cons_append, List.nil_append, List.take, List.drop]
+  xrun [State.ea, at_, hdx, hcx, hax, hdi, h.edi, hmw,
+    st_ea hi 0 (by decide), st_ea hi 4 (by decide), st_ea hi 8 (by decide), st_ea hi 12 (by decide),
+    st_ea hi 16 (by decide), st_ea hi 20 (by decide), st_ea hi 28 (by decide),
+    st_in hbw 0 (by decide), st_in hbw 4 (by decide), st_in hbw 8 (by decide), st_in hbw 12 (by decide),
+    st_in hbw 16 (by decide), st_in hbw 20 (by decide), st_in hbw 28 (by decide)]
+  simp only [writes, stateWords, hs, Nat.reduceMul]
+
+/-- The state's words. -/
+theorem results_head_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} (h : SearchDone p o final s) :
+    WP isa (.block (results.take 53)) s fun u =>
+      (u.gpr .eax = 0 ∧ u.mem = writes s.mem (p.stp.setWidth 64) (stateWords p final) ∧ SearchBase p o u) ∧
+        Keep [.eax, .ecx, .edx] s u ∧ u.syms = s.syms := by
+  have hi := h.input
+  have A := hi.abi
+  have hb := h.toSearchBase
+  have hs : p.stp = arg o 11 := by rw [← hi.2]; rfl
+  rw [show results.take 53 = results.take 40 ++ ((results.take 45).drop 40 ++ (results.take 53).drop 45) from rfl]
+  refine WP.block_append (WP.mono (asked_ok h hb rfl rfl) fun v ⟨⟨hax, hdx, hmv⟩, kv, syv⟩ => ?_)
+  have hbv := hb.step kv (by decide) syv hmv
+  refine WP.block_append (WP.mono (budgetWords_ok h hbv hax hdx hmv) fun w ⟨⟨hdw, hcw, haw, hmw, hbw⟩, kw, syw⟩ => ?_)
+  exact stateRest_ok h hbw hdw hcw haw ((kv.trans kw).mono (by simp)) (syw.trans syv) hmw
 
 theorem results_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} (h : SearchDone p o final s) :
     WP isa (.block results) s fun t =>
@@ -141,7 +247,7 @@ theorem results_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} 
     VG.Proof.MlKem.X86.ea_off (by have := A.uBound; omega_using [hk, this])
   have WUi (k : Nat) (hk : k + 4 ≤ 8) : InRegions s.wr ((arg o 2).setWidth 64 + BitVec.ofNat 64 k) 4 :=
     ⟨uR o, by rw [hb.wr, A.wr]; simp, Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk])⟩
-  rw [show results = (results.take 13) ++ (results.drop 13) from (List.take_append_drop _ _).symm]
+  rw [show results = (results.take 53) ++ (results.drop 53) from (List.take_append_drop _ _).symm]
   refine WP.block_append (WP.mono (results_head_ok h) fun u ⟨⟨ha, hm, hbu⟩, ku, sy⟩ => ?_)
   have hfu : Frame [sR o] s.mem u.mem := by
     rw [hm, hs]; exact writes_frame' _ _ 32 (by decide) _ (stateWords_bound p final)
@@ -154,7 +260,8 @@ theorem results_ok {p : SearchPublic} {o s : State} {final : PrimeSearchResult} 
   refine WP.mono (WP.blockKeep [.eax, .ecx, .edx]
     (Q := fun t => t.gpr .eax = BitVec.ofNat 32 final.status ∧ t.mem = finished p s.mem final) ?_ (by rfl))
     fun t ⟨⟨ht, hmt⟩, kt, syt⟩ => ⟨⟨ht, hmt⟩, (ku.trans kt).mono (by simp), syt.trans sy⟩
-  simp only [results, List.drop, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
+  simp only [results, asked, budget, List.replicate, List.cons_append, List.nil_append, List.drop, param_eq,
+    pushWords, Nat.reduceMul, Nat.reduceAdd]
   xrun [State.ea, at_, hbu.arg_ea (i := 2) (d := 28) rfl, hbu.arg_in (i := 2) (by decide), v2,
     WU 0 (by decide), WU 4 (by decide), WUi' 0 (by decide), WUi' 4 (by decide),
     (ku.gpr (by decide) : u.gpr .esi = s.gpr .esi), (ku.gpr (by decide) : u.gpr .ebx = s.gpr .ebx), h.esi, h.ebx, ha]
@@ -504,43 +611,50 @@ theorem entry_ct (p : SearchPublic) (T : List Nat) :
 /-- A finished search with the public data `p`. -/
 def DoneAt (p : SearchPublic) (_ : Unit) (s : State) : Prop := ∃ o r, SearchDone p o r s
 
-/-- The results' head: `out_len`'s budget, and the state's pointer in `edx`. -/
-theorem finHead_ok {p : SearchPublic} {o s : State} (hb : SearchBase p o s) :
-    WP isa (.block (results.take 4)) s fun t => t.gpr .edx = p.stp ∧ t.gpr .esp = p.S1 := by
-  have hi := hb.input
-  have hv := hi.len_valid
-  have hs : p.stp = arg o 11 := by rw [← hi.2]; rfl
-  simp only [results, List.take, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
-  xrun [State.ea, at_, hb.arg_ea (i := 1) (d := 24) rfl, hb.arg_ea (i := 11) (d := 64) rfl,
-    hb.arg_in (i := 1) (by decide), hb.arg_in (i := 11) (by decide), hb.arg_val (i := 1) (by decide),
-    hb.arg_val (i := 11) (by decide), execMul, hs]
-  exact hb.sp
+/-- The results' head: the request, and the state's pointer in `edx`. -/
+theorem finHead_ok {p : SearchPublic} {o s : State} {final} (h : SearchDone p o final s) :
+    WP isa (.block (results.take 40)) s fun t => t.gpr .edx = p.stp ∧ t.gpr .esp = p.S1 := by
+  have hb := h.toSearchBase
+  have hs : p.stp = arg o 11 := by rw [← h.input.2]; rfl
+  exact WP.mono (asked_ok h hb rfl rfl) fun t ⟨⟨_, hd, _⟩, kt, _⟩ => ⟨hd.trans hs.symm, (kt.gpr (by decide)).trans hb.sp⟩
 
 /-- After `used`'s pointer is loaded. -/
 def FinB (p : SearchPublic) (v : State) : Prop := v.gpr .edx = p.up ∧ v.gpr .esp = p.S1
 
 /-- After the state's words. -/
 def FinA (p : SearchPublic) (u : State) : Prop :=
-  u.gpr .esp = p.S1 ∧ WP isa (.block ((results.drop 13).take 1)) u (FinB p)
+  u.gpr .esp = p.S1 ∧ WP isa (.block ((results.drop 53).take 1)) u (FinB p)
 
-/-- With the state's pointer in `edx`. -/
+/-- With the state's pointer in `edx`, before the state's other words. -/
+def FinM (p : SearchPublic) (t : State) : Prop :=
+  t.gpr .edx = p.stp ∧ t.gpr .esp = p.S1 ∧ WP isa (.block ((results.take 53).drop 45)) t (FinA p)
+
+/-- With the state's pointer in `edx`, after the request. -/
 def FinH (p : SearchPublic) (t : State) : Prop :=
-  t.gpr .edx = p.stp ∧ t.gpr .esp = p.S1 ∧ WP isa (.block ((results.take 13).drop 4)) t (FinA p)
+  t.gpr .edx = p.stp ∧ t.gpr .esp = p.S1 ∧ WP isa (.block ((results.take 45).drop 40)) t (FinM p)
 
 theorem finish_ct (p : SearchPublic) : RelCT isa (Two (DoneAt p)) (.block finish) fun _ _ => True := by
-  rw [show finish = results.take 4 ++ ((results.take 13).drop 4 ++ ((results.drop 13).take 1 ++
-    (results.drop 14 ++ Impl.Mont.X86.Compact.restoreRegs))) from rfl]
+  rw [show finish = results.take 40 ++ ((results.take 45).drop 40 ++ ((results.take 53).drop 45 ++
+    ((results.drop 53).take 1 ++ (results.drop 54 ++ Impl.Mont.X86.Compact.restoreRegs)))) from rfl]
   refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun _ => FinH p) [.esp]
     (fun _ s₁ s₂ ⟨_, _, D₁⟩ ⟨_, _, D₂⟩ r hr => by
       obtain rfl := List.mem_singleton.mp hr; exact D₁.sp.trans D₂.sp.symm) (by taint_decide)
     fun _ s ⟨o, r, D⟩ => ?_) ?_)
   · have hb := D.toSearchBase
-    have H := results_head_ok D
-    rw [show results.take 13 = results.take 4 ++ (results.take 13).drop 4 from rfl, WP.block_append_iff] at H
-    exact WP.mono (WP.block_and H (finHead_ok hb)) fun t ⟨ht, he, hs⟩ => ⟨he, hs, WP.mono ht
-      fun u ⟨⟨_, _, hbu⟩, ku, _⟩ => ⟨(ku.gpr (by decide)).trans hb.sp,
-        WP.mono (WP.blockKeep [.edx] (upLoad_ok hbu) (by rfl)) fun v ⟨⟨he', _⟩, kv, _⟩ =>
-          ⟨he', (kv.gpr (by decide)).trans hbu.sp⟩⟩⟩
+    have hs : p.stp = arg o 11 := by rw [← D.input.2]; rfl
+    exact WP.mono (asked_ok D hb rfl rfl) fun v ⟨⟨hax, hdx, hmv⟩, kv, syv⟩ =>
+      have hbv := hb.step kv (by decide) syv hmv
+      ⟨hdx.trans hs.symm, hbv.sp, WP.mono (budgetWords_ok D hbv hax hdx hmv)
+        fun w ⟨⟨hdw, hcw, haw, hmw, hbw⟩, kw, syw⟩ => ⟨hdw.trans hs.symm, hbw.sp,
+          WP.mono (stateRest_ok D hbw hdw hcw haw ((kv.trans kw).mono (by simp)) (syw.trans syv) hmw)
+            fun u ⟨⟨_, _, hbu⟩, _, _⟩ => ⟨hbu.sp,
+              WP.mono (WP.blockKeep [.edx] (upLoad_ok hbu) (by rfl)) fun x ⟨⟨he, _⟩, kx, _⟩ =>
+                ⟨he, (kx.gpr (by decide)).trans hbu.sp⟩⟩⟩⟩
+  refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun _ => FinM p) [.edx, .esp]
+    (fun _ s₁ s₂ h₁ h₂ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      exacts [h₁.1.trans h₂.1.symm, h₁.2.1.trans h₂.2.1.symm]) (by taint_decide) fun _ _ h => h.2.2) ?_)
   refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun _ => FinA p) [.edx, .esp]
     (fun _ s₁ s₂ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

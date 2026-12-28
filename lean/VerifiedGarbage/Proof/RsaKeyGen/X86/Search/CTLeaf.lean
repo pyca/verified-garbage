@@ -60,7 +60,7 @@ theorem exhausted_ct {α : Type} (P : α → SearchPublic) :
     RelCT isa (Two (BaseOf P)) exhausted fun _ _ => True := by
   unfold exhausted
   refine RelCT.seq (two_piece (Ψ := BaseOf P) [.esp] (baseOf_pins P) (by taint_decide) fun a s ⟨o, hb⟩ =>
-    WP.mono (terminal_ok s 3) fun t ⟨⟨_, _, _, hm⟩, k, sy⟩ => ⟨o, hb.step k (by decide) sy hm⟩) (zeroOut_ct P)
+    WP.mono (terminal_ok s 3) fun t ⟨⟨_, _, hm⟩, k, sy⟩ => ⟨o, hb.step k (by decide) sy hm⟩) (zeroOut_ct P)
 
 theorem accept_ct {α : Type} {Φ : α → State → Prop} : RelCT isa (Two Φ) (.block accept) fun _ _ => True :=
   two_taint [] (fun _ _ _ _ _ _ h => nomatch h) (by taint_decide)
@@ -75,14 +75,14 @@ def ShortCT (p : SearchPublic) (used : Nat) (s : State) : Prop :=
 /-- `short`'s comparison: the tape left with the budget. -/
 theorem shortHead_ok {p : SearchPublic} {o s : State} {used : Nat} (hb : SearchBase p o s)
     (hsi : s.gpr .esi = BitVec.ofNat 32 used) (hu : used ≤ p.randLen) :
-    WP isa (.block [.mov .ecx (.mem (param 0 1)), .mov .eax (.imm 32769), .mul .ecx, .mov .ebp (.reg .eax),
-      .mov .eax (.mem (param 0 8)), .alu .sub .eax (.reg .esi), .alu .cmp .eax (.reg .ebp)]) s
+    WP isa (.block [.mov .ecx (.mem (param 0 1)), .mov .eax (.imm 32769), .mul .ecx, .mov .ecx (.reg .eax),
+      .mov .eax (.mem (param 0 8)), .alu .sub .eax (.reg .esi), .alu .cmp .eax (.reg .ecx)]) s
       fun t => (∃ o, SearchBase p o t) ∧ t.zf = some (decide (p.randLen - used = 32769 * p.len)) := by
   have hi := hb.input
   have hv := hi.len_valid
   have rl := hi.facts.randLen
   unfold Spec.RsaKeyGen.primeEntropy at rl
-  refine WP.mono (WP.blockKeep [.eax, .ecx, .edx, .ebp]
+  refine WP.mono (WP.blockKeep [.eax, .ecx, .edx]
     (Q := fun t => t.zf = some (decide (p.randLen - used = 32769 * p.len)) ∧ t.mem = s.mem) ?_ (by rfl))
     fun t ⟨⟨he, hm⟩, k, sy⟩ => ⟨⟨o, hb.step k (by decide) sy hm⟩, he⟩
   simp only [param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
