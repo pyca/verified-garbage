@@ -86,17 +86,17 @@ def select3Loop : Prog isa :=
     .alu .xor .eax (.mem (at_ .ebp 0)), .store (at_ .edi 0) .eax, .alu .add .ebp (.imm 4),
     .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
-/-- `CrtRt.selectLoop` sixteen bytes at a time with SSE2, for any positive count: the mask
-`ecx` in every doubleword of `xmm7`, `edi / 16` blocks (if any) counted in `eax`, then the
-last `edi mod 16` bytes by `CrtRt.selectLoop`. -/
+/-- `CrtRt.selectLoopE` (`[ebx] = [edx]` where the mask `ecx` is all ones) sixteen bytes at a
+time with SSE2, for any positive count: the mask `ecx` in every doubleword of `xmm7`, `edi / 16`
+blocks (if any) counted in `eax`, then the last `edi mod 16` bytes by `CrtRt.selectLoopE`. -/
 def selectLoopX : Prog isa :=
   .seq (.block [.mov .eax (.reg .edi), .shift .shr .eax 4, .xop (.movd .xmm7 .ecx),
     .xop (.pshufd .xmm7 .xmm7 0)]) <|
-  .seq (.ite .ne (.loop (.block [.movdquLoad .xmm0 (at_ .ebx 0), .movdquLoad .xmm1 (at_ .ebp 0),
+  .seq (.ite .ne (.loop (.block [.movdquLoad .xmm0 (at_ .ebx 0), .movdquLoad .xmm1 (at_ .edx 0),
     .xop (.bin .pxor .xmm1 .xmm0), .xop (.bin .pand .xmm1 .xmm7), .xop (.bin .pxor .xmm0 .xmm1),
-    .movdquStore (at_ .ebx 0) .xmm0, .alu .add .ebp (.imm 16), .alu .add .ebx (.imm 16),
+    .movdquStore (at_ .ebx 0) .xmm0, .alu .add .edx (.imm 16), .alu .add .ebx (.imm 16),
     .alu .sub .eax (.imm 1)]) .ne) (.block [])) <|
-  .seq (.block [.alu .and .edi (.imm 15)]) (.ite .ne CrtRt.selectLoop (.block []))
+  .seq (.block [.alu .and .edi (.imm 15)]) (.ite .ne CrtRt.selectLoopE (.block []))
 
 /-- `select3Loop` sixteen bytes at a time with SSE2, for any positive count: `edx / 16`
 blocks (if any) counted in `eax`, then the last `edx mod 16` bytes by `select3Loop`. -/
@@ -126,7 +126,7 @@ def sub3 (o a b : Nat) (run : Prog isa := VG.Impl.Rsa.X86.Chain.call .sbb) : Pro
 
 /-- `[o] = [a]` where the mask `ecx` is all ones, else kept; `w` words, or `w + 1` with `extra`. -/
 def selectIn (o a : Nat) (extra : Bool) : Prog isa :=
-  .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx o .edx ++ count L .edi extra))
+  .seq (.block (arrPtr L .edx a .eax ++ arrPtr L .ebx o .eax ++ count L .edi extra))
     (.seq selectLoopX (.block (restoreEdi L)))
 
 /-- `[o] = [a]`, `w` words. -/

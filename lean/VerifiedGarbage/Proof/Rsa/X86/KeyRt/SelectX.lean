@@ -122,9 +122,9 @@ end
 /-! # The key workspace's selections, sixteen bytes at a time
 
 `selectLoopX_ok` and `select3LoopX_ok`: `selectLoopX` and `select3LoopX` do
-what `CrtRt.selectLoop` and `select3Loop` do, for any positive count. The
+what `CrtRt.selectLoopE` and `select3Loop` do, for any positive count. The
 mask is broadcast to every doubleword of `xmm7`; the `N / 4` 16-byte blocks,
-if any, are selected with SSE2 (`CrtRt.chunks_ok`, and `chunks3_ok` for a
+if any, are selected with SSE2 (`CrtRt.chunksE_ok`, and `chunks3_ok` for a
 third array as the destination), and the last `N mod 4` words, if any, by the
 scalar loop.
 -/
@@ -135,8 +135,8 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt
-open VG.Proof.Bignum.X86.PublicRt (countLoop selectLoop_ok)
-open VG.Proof.Bignum.X86.CrtRt (sel128 chunks_ok count1 val32_shift wp_addXm wp_subXm wp_andZ)
+open VG.Proof.Bignum.X86.PublicRt (countLoop)
+open VG.Proof.Bignum.X86.CrtRt (sel128 chunksE_ok count1 val32_shift wp_addXm wp_subXm wp_andZ)
 
 section
 variable {s : State} {is : List Instr} {Q : State → Prop}
@@ -186,15 +186,15 @@ theorem prologue_ok {t₀ : State} {r : Reg} {N : Nat} (k : Bool)
 
 /-! ## Two arrays -/
 
-/-- The blocks, if any: what `chunks_ok` gives, or nothing for fewer than four words. -/
+/-- The blocks, if any: what `chunksE_ok` gives, or nothing for fewer than four words. -/
 theorem guarded_ok {t₁ : State} {W : Addr} {L x d N : Nat} (hw : Ws t₁ W L) {k : Bool}
     (hx : x + 4 * N ≤ L) (hd : d + 4 * N ≤ L) (hdx : d + 4 * N ≤ x ∨ x + 4 * N ≤ d)
-    (pe : PtrAt t₁ W .ebp x) (pb : PtrAt t₁ W .ebx d) (ea : (t₁.gpr .eax).toNat = N / 4)
+    (pe : PtrAt t₁ W .edx x) (pb : PtrAt t₁ W .ebx d) (ea : (t₁.gpr .eax).toNat = N / 4)
     (zf : t₁.zf = some (decide (N / 4 = 0)))
     (hv : ∀ i < 4, dword (t₁.xmm .xmm7) i = cmask k) :
-    WP isa (.ite .ne (.loop (.block VG.Proof.Bignum.X86.CrtRt.chunk) .ne) (.block [])) t₁ fun u =>
-      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ebp → u.gpr r = t₁.gpr r) ∧ u.rd = t₁.rd ∧ u.wr = t₁.wr ∧
-      PtrAt u W .ebp (x + 16 * (N / 4)) ∧ PtrAt u W .ebx (d + 16 * (N / 4)) ∧
+    WP isa (.ite .ne (.loop (.block VG.Proof.Bignum.X86.CrtRt.chunkE) .ne) (.block [])) t₁ fun u =>
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → u.gpr r = t₁.gpr r) ∧ u.rd = t₁.rd ∧ u.wr = t₁.wr ∧
+      PtrAt u W .edx (x + 16 * (N / 4)) ∧ PtrAt u W .ebx (d + 16 * (N / 4)) ∧
       Outside W d (16 * (N / 4)) t₁.mem u.mem ∧
       val32 u.mem W d (4 * (N / 4)) =
         if k then val32 t₁.mem W x (4 * (N / 4)) else val32 t₁.mem W d (4 * (N / 4)) := by
@@ -205,12 +205,12 @@ theorem guarded_ok {t₁ : State} {W : Addr} {L x d N : Nat} (hw : Ws t₁ W L) 
     exact ⟨fun _ _ _ _ => rfl, rfl, rfl, by simpa using pe, by simpa using pb, Outside.refl _ _ _ _,
       by cases k <;> rfl⟩
   · refine WP.ite true (by change t₁.zf.map (!·) = _; rw [zf, decide_eq_false e]; rfl)
-      (fun _ => chunks_ok hw (by omega_arith) hx hd hdx pe pb ea hv) fun h => nomatch h
+      (fun _ => chunksE_ok hw (by omega_arith) hx hd hdx pe pb ea hv) fun h => nomatch h
 
-/-- `selectLoopX` does what `CrtRt.selectLoop` does, for any count. -/
+/-- `selectLoopX` does what `CrtRt.selectLoopE` does, for any count. -/
 theorem selectLoopX_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x d N : Nat} (k : Bool)
     (hx : x + 4 * N ≤ L) (hd : d + 4 * N ≤ L) (hdx : d + 4 * N ≤ x ∨ x + 4 * N ≤ d)
-    (hebp : PtrAt t₀ W .ebp x) (hebx : PtrAt t₀ W .ebx d)
+    (hedx : PtrAt t₀ W .edx x) (hebx : PtrAt t₀ W .ebx d)
     (hedi : (t₀.gpr .edi).toNat = 4 * N) (hecx : t₀.gpr .ecx = cmask k) :
     WP isa selectLoopX t₀ fun u =>
       Outside W d (4 * N) t₀.mem u.mem ∧
@@ -221,10 +221,10 @@ theorem selectLoopX_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x
   refine WP.seq (prologue_ok k hedi hecx fun s₄ g₄ m₄ r₄ w₄ ea₄ z₄ hv => ?_)
   obtain ws₄ : Ws s₄ W L := ⟨by rw [w₄]; exact hw.wr, hn⟩
   refine WP.seq (WP.mono (guarded_ok ws₄ (k := k) hx hd hdx
-    (by rw [PtrAt, g₄ _ (by decide)]; exact hebp) (by rw [PtrAt, g₄ _ (by decide)]; exact hebx) ea₄ z₄ hv)
+    (by rw [PtrAt, g₄ _ (by decide)]; exact hedx) (by rw [PtrAt, g₄ _ (by decide)]; exact hebx) ea₄ z₄ hv)
     fun t ⟨G, R, Wr, pe, pb, O, V⟩ => ?_)
   rw [m₄] at O V
-  obtain gt : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ebp → t.gpr r = t₀.gpr r := fun r h1 h2 h3 =>
+  obtain gt : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → t.gpr r = t₀.gpr r := fun r h1 h2 h3 =>
     (G r h1 h2 h3).trans (g₄ r h1)
   obtain rdt : t.rd = t₀.rd := by rw [R, r₄]
   obtain wrt : t.wr = t₀.wr := by rw [Wr, w₄]
@@ -233,11 +233,11 @@ theorem selectLoopX_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x
     rw [BitVec.toNat_and, gt _ (by decide) (by decide) (by decide), hedi,
       show (15 : BitVec 32).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
     omega_arith
-  obtain g₂ : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ebp → r ≠ .edi → t₂.gpr r = t₀.gpr r := fun r h1 h2 h3 h4 =>
+  obtain g₂ : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → r ≠ .edi → t₂.gpr r = t₀.gpr r := fun r h1 h2 h3 h4 =>
     (a₂.other _ h4).trans (gt r h1 h2 h3)
   obtain K₂ : Keeps [.eax, .ebx, .edx, .ebp, .edi] t₀ t₂ := ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    exact g₂ r hr.1 hr.2.1 hr.2.2.2.1 hr.2.2.2.2, by rw [a₂.rd, rdt], by rw [a₂.wr, wrt]⟩
+    exact g₂ r hr.1 hr.2.1 hr.2.2.1 hr.2.2.2.2, by rw [a₂.rd, rdt], by rw [a₂.wr, wrt]⟩
   obtain pb₂ : PtrAt t₂ W .ebx (d + 16 * (N / 4)) := by rw [PtrAt, a₂.other _ (by decide)]; exact pb
   by_cases r4 : N % 4 = 0
   · have z : (t.gpr .edi &&& 15 == 0) = true := by
@@ -254,14 +254,14 @@ theorem selectLoopX_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x
       exact r4 (by simp at this; omega_arith)
     refine WP.ite true (by change t₂.zf.map (!·) = _; rw [z₂, z]; rfl) (fun _ => ?_) fun e => nomatch e
     obtain ws₂ : Ws t₂ W L := ⟨by rw [a₂.wr, wrt]; exact hw.wr, hn⟩
-    refine WP.mono (selectLoop_ok ws₂ (x := x + 16 * (N / 4)) (d := d + 16 * (N / 4)) (N := N % 4) k
+    refine WP.mono (VG.Proof.Bignum.X86.CrtRt.selectLoopE_ok ws₂ (x := x + 16 * (N / 4)) (d := d + 16 * (N / 4)) (N := N % 4) k
       (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
       (by rw [PtrAt, a₂.other _ (by decide)]; exact pe) pb₂ (by rw [a₂.gpr]; exact e15)
       (by rw [g₂ _ (by decide) (by decide) (by decide) (by decide)]; exact hecx))
-      fun u ⟨O', V', P', K'⟩ => ?_
+      fun u ⟨O', V', P', _, K'⟩ => ?_
     rw [a₂.mem] at O' V'
     obtain hN4 : N = 4 * (N / 4) + N % 4 := by omega_arith
-    refine ⟨?_, ?_, ?_, K₂.trans K'⟩
+    refine ⟨?_, ?_, ?_, K₂.trans (K'.mono (by decide))⟩
     · exact (O.mono (Nat.le_refl _) (by omega_arith)).trans (O'.mono (by omega_arith) (by omega_arith))
     · have Lo : val32 u.mem W d (4 * (N / 4)) = val32 t.mem W d (4 * (N / 4)) :=
         O'.val32 (.inl (by omega_arith)) (by omega_arith)

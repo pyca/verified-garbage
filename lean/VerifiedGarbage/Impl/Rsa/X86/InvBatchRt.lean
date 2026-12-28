@@ -77,7 +77,7 @@ def slots : List Instr :=
 
 /-- `[o] = [a]` where the mask `ecx` is all ones, else kept: `cnt` bytes (`cnt` writing `edi`). -/
 def selIn (o a : Ref) (cnt : List Instr) : Prog isa :=
-  .seq (.block (ptr L .ebp a .edx ++ ptr L .ebx o .edx ++ cnt)) (.seq selectLoopX (.block (restoreEdi L)))
+  .seq (.block (ptr L .edx a .eax ++ ptr L .ebx o .eax ++ cnt)) (.seq selectLoopX (.block (restoreEdi L)))
 
 /-- `[o] = [a]`, `cnt` bytes. -/
 def copy (o a : Ref) (cnt : List Instr) : Prog isa :=

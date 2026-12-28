@@ -268,18 +268,18 @@ vg_rsa_check_key_div:
 	and ebx, 1
 	xor ecx, -1
 	mov DWORD PTR [edi+140], ebx
-	mov edx, DWORD PTR [esp+12]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 15
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+12]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 13
+	mov eax, DWORD PTR [esp+12]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 15
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+12]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 13
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+12]
@@ -295,12 +295,12 @@ vg_rsa_check_key_div:
 211:
 213:
 	movdqu xmm0, XMMWORD PTR [ebx]
-	movdqu xmm1, XMMWORD PTR [ebp]
+	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [ebx], xmm0
-	add ebp, 16
+	add edx, 16
 	add ebx, 16
 	sub eax, 1
 	jne 213b
@@ -310,13 +310,12 @@ vg_rsa_check_key_div:
 	jmp 215f
 214:
 216:
-	mov eax, DWORD PTR [ebx]
-	mov edx, DWORD PTR [ebp]
-	xor edx, eax
-	and edx, ecx
-	xor eax, edx
+	mov eax, DWORD PTR [edx]
+	xor eax, DWORD PTR [ebx]
+	and eax, ecx
+	xor eax, DWORD PTR [ebx]
 	mov DWORD PTR [ebx], eax
-	add ebp, 4
+	add edx, 4
 	add ebx, 4
 	sub edi, 4
 	jne 216b

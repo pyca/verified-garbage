@@ -254,7 +254,7 @@ theorem selectIn_ok {s : State} (h : RtWs L s B Z len N) {o a : Nat} (ho : o < N
   refine arrPtr_ok hl₁ hle edi₁ (by decide) (by decide) (by omega_arith) fun u₂ K₂ m₂ p₂ _ => ?_
   obtain hl₂ := hl₁.keep K₂ (by decide) m₂
   refine count_ok hl₂ hle fun u K₃ m₃ c₃ => WP.block_nil ?_
-  obtain K : Keeps [.ebx, .edx, .ebp, .edi] s u :=
+  obtain K : Keeps [.eax, .ebx, .edx, .edi] s u :=
     (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide)))
   obtain m : u.mem = s.mem := by rw [m₃, m₂, m₁]
   obtain ecx : u.gpr .ecx = cmask k := by rw [K.1 _ (by decide)]; exact hk

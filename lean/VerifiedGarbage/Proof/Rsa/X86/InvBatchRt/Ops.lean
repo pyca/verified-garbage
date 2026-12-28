@@ -280,7 +280,7 @@ theorem selIn_ok {s : State} (h : Bx L s B Z len N n) {o a : Ref} {e : Nat} {k :
   obtain h₂ : Bx L u₂ B Z len N n := h₁.keep K₂ (by decide) (by decide) (by rw [m₂]; exact Outside.refl _ _ _ _)
     (rv_ge _ o n) hoz
   refine nBytes_ok h₂.ws.ws.workspace h₂.slots hZ (by omega_using [hoz, haz, sep, hn]) he fun u K₃ m₃ c₃ => WP.block_nil ?_
-  obtain K : Keeps [.ebx, .edx, .ebp, .edi] s u :=
+  obtain K : Keeps [.eax, .ebx, .edx, .edi] s u :=
     (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide)))
   obtain m : u.mem = s.mem := by rw [m₃, m₂, m₁]
   obtain ecx : u.gpr .ecx = cmask k := by rw [K.1 _ (by decide)]; exact hk

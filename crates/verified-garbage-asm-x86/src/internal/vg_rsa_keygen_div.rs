@@ -23,12 +23,12 @@ call {vg_rsa_chain_adc}
 call {vg_rsa_chain_adc}
 .base64 "i3wkWItUJCSDwgeD4viDwgiJ+AWgAAAAAdCLCAOPiAAAAIkIi1QkJIPCB4Pi+IPCCIn9gcWgAAAAAdWLVCQkg8IHg+L4g8IIa9oCAfuBw6AAAACLVCQkg8IHg+L4g8IIa9IDAdeBx6AAAACLVCQkg8IHg+L4g8IEuQAAAAA="
 call {vg_rsa_chain_sbb}
-.base64 "i3wkWInLg/P/g+MBg/H/iZ+MAAAAi1QkJIPCB4Pi+IPCCGvqAwH9gcWgAAAAi1QkJIPCB4Pi+IPCCIn7gcOgAAAAAdOLfCQkg8cHg+f4g8cEifjB6ARmD275Zg9w/wA="
+.base64 "i3wkWInLg/P/g+MBg/H/iZ+MAAAAi0QkJIPAB4Pg+IPACGvQAwH6gcKgAAAAi0QkJIPAB4Pg+IPACIn7gcOgAAAAAcOLfCQkg8cHg+f4g8cEifjB6ARmD275Zg9w/wA="
 jne 22f
 jmp 23f
 22:
 24:
-.base64 "8w9vA/MPb00AZg/vyGYP289mD+/B8w9/A4PFEIPDEIPoAQ=="
+.base64 "8w9vA/MPbwpmD+/IZg/bz2YP78HzD38Dg8IQg8MQg+gB"
 jne 24b
 23:
 .base64 "g+cP"
@@ -36,7 +36,7 @@ jne 25f
 jmp 26f
 25:
 27:
-.base64 "iwOLVQAxwiHKMdCJA4PFBIPDBIPvBA=="
+.base64 "iwIzAyHIMwOJA4PCBIPDBIPvBA=="
 jne 27b
 26:
 .base64 "i3wkWItUJCSDwgeD4viDwgiJ+AWgAAAAiwgDj4wAAACJCIPuAYP+AA=="
