@@ -25,7 +25,7 @@ open VG.Spec.P521 (p)
 def zKH : List (Nat × Nat) := [(4736, 832)]
 
 /-- The window of each half of the working space: half of `[3328, 28672)`. -/
-def winH : Nat := 14336
+def winH : Nat := 12288
 
 /-- The products' working space in a half, with their own part. -/
 noncomputable abbrev parZH : Par := { parW with win := winH, zs := zKH }

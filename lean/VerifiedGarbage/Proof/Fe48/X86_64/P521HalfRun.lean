@@ -15,9 +15,9 @@ import all Init.Data.Nat.Bitwise.Basic
 /-!
 # The P-521 comb's tree in a half of eight lanes: its code computes its statements
 
-The code of a half's tree (`P521Half.stepsH`) runs its checked parts one after the other (`runH`), and the atoms of
-the parts' products are the statements' products (`fin_eq`): the elements it ends with are the statements' result,
-from the leaves' atoms. Partly generated.
+The code of a half's tree, in three parts between lookups (`P521Half.stepsH0` to `stepsH2`), runs its checked parts one
+after the other (`run0` to `run2`), and the atoms of the parts' products are the statements' products (`fin_eq`): the
+elements it ends with are the statements' result, from the leaves' atoms. Partly generated.
 -/
 
 @[expose] public section
@@ -78,7 +78,7 @@ theorem tc1 (E : Nat → Fin p) (hok : ∀ q ∈ hO1, E q.1 = evF E q.2.1 * evF 
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem tc2 (E : Nat → Fin p) (hok : ∀ q ∈ hO2, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
-    (h : TI E s hK2 hS2 t) : WP isa (seqCW (.block carA) mlH hL2) t (TI E s hK3 hS3) :=
+    (h : TI E s hK2 hS2 t) : WP isa (seqCW (.block carA) mlH hL2) t (TI E s hE2 hT2) :=
   WP.mono (run_okW parL_H hX39 (by decide) prodsH' h_run2 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
     rw [seqX_sym E (hL2.flatMap BlkW.blks) hS2 hI2 h_num2 (by rw [h_obl2]; exact hok), h_sym2])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
@@ -90,7 +90,7 @@ theorem tc3 (E : Nat → Fin p) (hok : ∀ q ∈ hO3, E q.1 = evF E q.2.1 * evF 
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem tc4 (E : Nat → Fin p) (hok : ∀ q ∈ hO4, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
-    (h : TI E s hK4 hS4 t) : WP isa (seqCW (.block carA) mlH hL4) t (TI E s hK5 hS5) :=
+    (h : TI E s hK4 hS4 t) : WP isa (seqCW (.block carA) mlH hL4) t (TI E s hE4 hT4) :=
   WP.mono (run_okW parL_H hX39 (by decide) prodsH' h_run4 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
     rw [seqX_sym E (hL4.flatMap BlkW.blks) hS4 hI4 h_num4 (by rw [h_obl4]; exact hok), h_sym4])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
@@ -125,46 +125,103 @@ theorem tc9 (E : Nat → Fin p) (hok : ∀ q ∈ hO9, E q.1 = evF E q.2.1 * evF 
     rw [seqX_sym E (hL9.flatMap BlkW.blks) hS9 hI9 h_num9 (by rw [h_obl9]; exact hok), h_sym9])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
-def hKf (i : Nat) : List EntS := [hK0, hK1, hK2, hK3, hK4, hK5, hK6, hK7, hK8, hK9, hK10].getD i []
+theorem tc10 (E : Nat → Fin p) (hok : ∀ q ∈ hO10, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK10 hS10 t) : WP isa (seqCW (.block carA) mlH hL10) t (TI E s hK11 hS11) :=
+  WP.mono (run_okW parL_H hX39 (by decide) prodsH' h_run10 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
+    rw [seqX_sym E (hL10.flatMap BlkW.blks) hS10 hI10 h_num10 (by rw [h_obl10]; exact hok), h_sym10])
+    fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
-def hSf (i : Nat) : List (List Tm) := [hS0, hS1, hS2, hS3, hS4, hS5, hS6, hS7, hS8, hS9, hS10].getD i []
+theorem tc11 (E : Nat → Fin p) (hok : ∀ q ∈ hO11, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK11 hS11 t) : WP isa (seqCW (.block carA) mlH hL11) t (TI E s hK12 hS12) :=
+  WP.mono (run_okW parL_H hX39 (by decide) prodsH' h_run11 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
+    rw [seqX_sym E (hL11.flatMap BlkW.blks) hS11 hI11 h_num11 (by rw [h_obl11]; exact hok), h_sym11])
+    fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
-def hLf (i : Nat) : List BlkW := [hL0, hL1, hL2, hL3, hL4, hL5, hL6, hL7, hL8, hL9].getD i []
+def hOf (i : Nat) : List (Nat × List Tm × List Tm) := [hO0, hO1, hO2, hO3, hO4, hO5, hO6, hO7, hO8, hO9, hO10, hO11].getD i []
 
-def hOf (i : Nat) : List (Nat × List Tm × List Tm) := [hO0, hO1, hO2, hO3, hO4, hO5, hO6, hO7, hO8, hO9].getD i []
+def hO : List (Nat × List Tm × List Tm) := (List.range 12).flatMap hOf
 
-def hO : List (Nat × List Tm × List Tm) := (List.range 10).flatMap hOf
+def hKf0 (i : Nat) : List EntS := [hK0, hK1, hK2, hE2].getD i []
 
-theorem tcAll (E : Nat → Fin p) (hok : ∀ i < 10, ∀ q ∈ hOf i, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
-    ∀ i < 9 + 1, ∀ {t : State}, TI E s (hKf i) (hSf i) t →
-      WP isa (seqCW (.block carA) mlH (hLf i)) t (TI E s (hKf (i + 1)) (hSf (i + 1)))
-  | 0, _, _, h => tc0 E (hok 0 (by decide)) h
-  | 1, _, _, h => tc1 E (hok 1 (by decide)) h
-  | 2, _, _, h => tc2 E (hok 2 (by decide)) h
-  | 3, _, _, h => tc3 E (hok 3 (by decide)) h
-  | 4, _, _, h => tc4 E (hok 4 (by decide)) h
-  | 5, _, _, h => tc5 E (hok 5 (by decide)) h
-  | 6, _, _, h => tc6 E (hok 6 (by decide)) h
-  | 7, _, _, h => tc7 E (hok 7 (by decide)) h
-  | 8, _, _, h => tc8 E (hok 8 (by decide)) h
-  | 9, _, _, h => tc9 E (hok 9 (by decide)) h
-  | n + 10, hn, _, _ => absurd hn (by omega)
+def hSf0 (i : Nat) : List (List Tm) := [hS0, hS1, hS2, hT2].getD i []
 
-theorem h_eq : (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH).inlineAll =
-    seqCW (.block carA) mlH ((List.range 10).flatMap hLf) := by kernel_rfl
+def hLf0 (i : Nat) : List BlkW := [hL0, hL1, hL2].getD i []
 
-theorem runH (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
-    (h : TI E s hK0 hS0 t) : WP isa (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH).inlineAll t (TI E s hK10 hS10) := by
-  rw [h_eq]
-  exact chainW E s hKf hSf hLf (List.cons_ne_nil _ _) 9
-    (tcAll E fun i hi q hq => hok q (List.mem_flatMap.2 ⟨i, List.mem_range.2 hi, hq⟩)) h
+theorem tcAll0 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
+    ∀ i < 2 + 1, ∀ {t : State}, TI E s (hKf0 i) (hSf0 i) t →
+      WP isa (seqCW (.block carA) mlH (hLf0 i)) t (TI E s (hKf0 (i + 1)) (hSf0 (i + 1)))
+  | 0, _, _, h => tc0 E (fun q hq => hok q (List.mem_flatMap.2 ⟨0, List.mem_range.2 (by decide), hq⟩)) h
+  | 1, _, _, h => tc1 E (fun q hq => hok q (List.mem_flatMap.2 ⟨1, List.mem_range.2 (by decide), hq⟩)) h
+  | 2, _, _, h => tc2 E (fun q hq => hok q (List.mem_flatMap.2 ⟨2, List.mem_range.2 (by decide), hq⟩)) h
+  | n + 3, hn, _, _ => absurd hn (by omega)
+
+theorem h_eq0 : (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH0).inlineAll =
+    seqCW (.block carA) mlH ((List.range 3).flatMap hLf0) := by kernel_rfl
+
+/-- Part 0 of the code, between lookups. -/
+theorem run0 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK0 hS0 t) :
+    WP isa (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH0).inlineAll t (TI E s hE2 hT2) := by
+  rw [h_eq0]
+  exact chainW E s hKf0 hSf0 hLf0 (List.cons_ne_nil _ _) 2 (tcAll0 E hok) h
+
+def hKf1 (i : Nat) : List EntS := [hK3, hK4, hE4].getD i []
+
+def hSf1 (i : Nat) : List (List Tm) := [hS3, hS4, hT4].getD i []
+
+def hLf1 (i : Nat) : List BlkW := [hL3, hL4].getD i []
+
+theorem tcAll1 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
+    ∀ i < 1 + 1, ∀ {t : State}, TI E s (hKf1 i) (hSf1 i) t →
+      WP isa (seqCW (.block carA) mlH (hLf1 i)) t (TI E s (hKf1 (i + 1)) (hSf1 (i + 1)))
+  | 0, _, _, h => tc3 E (fun q hq => hok q (List.mem_flatMap.2 ⟨3, List.mem_range.2 (by decide), hq⟩)) h
+  | 1, _, _, h => tc4 E (fun q hq => hok q (List.mem_flatMap.2 ⟨4, List.mem_range.2 (by decide), hq⟩)) h
+  | n + 2, hn, _, _ => absurd hn (by omega)
+
+theorem h_eq1 : (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH1).inlineAll =
+    seqCW (.block carA) mlH ((List.range 2).flatMap hLf1) := by kernel_rfl
+
+/-- Part 1 of the code, between lookups. -/
+theorem run1 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK3 hS3 t) :
+    WP isa (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH1).inlineAll t (TI E s hE4 hT4) := by
+  rw [h_eq1]
+  exact chainW E s hKf1 hSf1 hLf1 (List.cons_ne_nil _ _) 1 (tcAll1 E hok) h
+
+def hKf2 (i : Nat) : List EntS := [hK5, hK6, hK7, hK8, hK9, hK10, hK11, hK12].getD i []
+
+def hSf2 (i : Nat) : List (List Tm) := [hS5, hS6, hS7, hS8, hS9, hS10, hS11, hS12].getD i []
+
+def hLf2 (i : Nat) : List BlkW := [hL5, hL6, hL7, hL8, hL9, hL10, hL11].getD i []
+
+theorem tcAll2 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
+    ∀ i < 6 + 1, ∀ {t : State}, TI E s (hKf2 i) (hSf2 i) t →
+      WP isa (seqCW (.block carA) mlH (hLf2 i)) t (TI E s (hKf2 (i + 1)) (hSf2 (i + 1)))
+  | 0, _, _, h => tc5 E (fun q hq => hok q (List.mem_flatMap.2 ⟨5, List.mem_range.2 (by decide), hq⟩)) h
+  | 1, _, _, h => tc6 E (fun q hq => hok q (List.mem_flatMap.2 ⟨6, List.mem_range.2 (by decide), hq⟩)) h
+  | 2, _, _, h => tc7 E (fun q hq => hok q (List.mem_flatMap.2 ⟨7, List.mem_range.2 (by decide), hq⟩)) h
+  | 3, _, _, h => tc8 E (fun q hq => hok q (List.mem_flatMap.2 ⟨8, List.mem_range.2 (by decide), hq⟩)) h
+  | 4, _, _, h => tc9 E (fun q hq => hok q (List.mem_flatMap.2 ⟨9, List.mem_range.2 (by decide), hq⟩)) h
+  | 5, _, _, h => tc10 E (fun q hq => hok q (List.mem_flatMap.2 ⟨10, List.mem_range.2 (by decide), hq⟩)) h
+  | 6, _, _, h => tc11 E (fun q hq => hok q (List.mem_flatMap.2 ⟨11, List.mem_range.2 (by decide), hq⟩)) h
+  | n + 7, hn, _, _ => absurd hn (by omega)
+
+theorem h_eq2 : (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH2).inlineAll =
+    seqCW (.block carA) mlH ((List.range 7).flatMap hLf2) := by kernel_rfl
+
+/-- Part 2 of the code, between lookups. -/
+theorem run2 (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK5 hS5 t) :
+    WP isa (P521Half.steps P521Half.CS P521Half.mulKLit P521Half.stepsH2).inlineAll t (TI E s hK12 hS12) := by
+  rw [h_eq2]
+  exact chainW E s hKf2 hSf2 hLf2 (List.cons_ne_nil _ _) 6 (tcAll2 E hok) h
 
 /-! ## The atoms are the statements' -/
 
 theorem hO_ok : OkO 92 hO = true := by decide +kernel
 
 /-- The statements' products: their variables and the numbers of their atoms. -/
-def pvH : List (Nat × Nat) := [(24, 23), (26, 24), (28, 25), (30, 26), (31, 27), (32, 28), (35, 29), (37, 30), (38, 31), (41, 32), (43, 33), (45, 34), (47, 35), (49, 36), (51, 37), (52, 38), (55, 39), (57, 40), (59, 41), (61, 42), (63, 43), (65, 44), (66, 45), (69, 46), (71, 47), (73, 48), (75, 49), (77, 50), (79, 51), (80, 52), (83, 53), (85, 54), (88, 55), (90, 56), (91, 57), (94, 58), (96, 59), (98, 60), (100, 61), (103, 62), (105, 63), (107, 64), (108, 65), (111, 66), (113, 67), (114, 68), (117, 69), (119, 70), (121, 71), (123, 72), (125, 73), (127, 74), (128, 75), (131, 76), (133, 77), (136, 78), (138, 79), (139, 80), (142, 81), (144, 82), (148, 83), (149, 84), (151, 85), (153, 86), (156, 87), (158, 88), (160, 89), (162, 90), (165, 91), (166, 92), (168, 93), (170, 94), (173, 95), (175, 96), (178, 97), (180, 98), (182, 99)]
+def pvH : List (Nat × Nat) := [(24, 23), (26, 24), (27, 25), (28, 26), (31, 27), (33, 28), (34, 29), (37, 30), (39, 31), (41, 32), (43, 33), (45, 34), (47, 35), (48, 36), (51, 37), (53, 38), (56, 39), (58, 40), (59, 41), (62, 42), (64, 43), (67, 44), (69, 45), (70, 46), (71, 47), (74, 48), (76, 49), (77, 50), (80, 51), (82, 52), (84, 53), (86, 54), (88, 55), (89, 56), (92, 57), (94, 58), (96, 59), (98, 60), (101, 61), (102, 62), (103, 63), (104, 64), (105, 65), (106, 66), (107, 67), (108, 68), (109, 69), (110, 70), (111, 71), (112, 72), (113, 73), (116, 74), (118, 75), (120, 76), (121, 77), (124, 78), (126, 79), (127, 80), (130, 81), (132, 82), (134, 83), (136, 84), (138, 85), (140, 86), (141, 87), (144, 88), (146, 89), (149, 90), (151, 91), (152, 92), (155, 93), (157, 94), (161, 95), (162, 96), (164, 97), (166, 98), (169, 99), (171, 100), (173, 101), (175, 102), (178, 103), (179, 104), (181, 105), (183, 106), (186, 107), (188, 108), (191, 109), (193, 110), (195, 111)]
 
 /-- Where the results' lanes are among the elements the code ends with. -/
 def resI : List Nat := [8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3]
@@ -180,14 +237,14 @@ theorem chk_ok : chkL atmH zAt hO P521Tree8.halfProg.1 = true := by decide +kern
 /-- The statements' results: `x`, `n` and the scale. -/
 def resV : List Nat := [P521Tree8.halfProg.2.1.x, P521Tree8.halfProg.2.1.n, P521Tree8.halfProg.2.2]
 
-theorem canon_ok : (List.range 12).all (fun i => canon zAt (hS10.getD (resI.getD i 0) []) ==
+theorem canon_ok : (List.range 12).all (fun i => canon zAt (hS12.getD (resI.getD i 0) []) ==
     canon zAt (srunL atmH P521Tree8.halfProg.1 (resV.getD (i / 4) 0) (i % 4))) = true := by
   decide +kernel
 
 /-- The code's results are the statements', from the atoms of the leaves. -/
 theorem fin_eq {x : Nat → Fin p} (hZ : ∀ a, zAt a = true → x a = 0)
     (hO' : ∀ q ∈ hO, x q.1 = evF x q.2.1 * evF x q.2.2) :
-    ∀ i < 12, evF x (hS10.getD (resI.getD i 0) []) =
+    ∀ i < 12, evF x (hS12.getD (resI.getD i 0) []) =
       P384Tree.run (fun v k => x (4 * v + k)) P521Tree8.halfProg.1 (resV.getD (i / 4) 0) (i % 4) := fun i hi => by
   have h := List.all_eq_true.1 canon_ok i (List.mem_range.2 hi)
   rw [beq_iff_eq] at h
