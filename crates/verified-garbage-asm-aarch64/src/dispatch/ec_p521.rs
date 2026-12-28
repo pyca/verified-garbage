@@ -20,7 +20,7 @@
 /// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ec_p521_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 744]) -> u32 {
+pub unsafe fn vg_ec_p521_public_key_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::ec_p521::vg_ec_p521_public_key(out, d, scratch) }
 }
