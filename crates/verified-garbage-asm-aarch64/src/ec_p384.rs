@@ -119,3 +119,18 @@ pub(crate) mod vg_p384_tree_first;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_tree_look.rs"]
 pub(crate) mod vg_p384_tree_look;
+
+#[path = "internal/vg_p384_lin_add.rs"]
+pub(crate) mod vg_p384_lin_add;
+
+#[path = "internal/vg_p384_lin_sub.rs"]
+pub(crate) mod vg_p384_lin_sub;
+
+#[path = "internal/vg_p384_lin_sum2.rs"]
+pub(crate) mod vg_p384_lin_sum2;
+
+#[path = "internal/vg_p384_lin_sum4.rs"]
+pub(crate) mod vg_p384_lin_sum4;
+
+#[path = "internal/vg_p384_lin_sub2.rs"]
+pub(crate) mod vg_p384_lin_sub2;
