@@ -72,8 +72,10 @@ structure Ok (V : Vec) : Prop where
       ∀ j < 4 * V.G, s'.mem.readW (a + BitVec.ofNat 64 (4 * j)) 32 = s.zdword r j
   bcst : ∀ {s : State} {d : XReg} {m : MemOp} {a : Addr}, s.ea m = a → InRegions (s.rd ++ s.wr) a 4 →
     WP isa (.block [V.bcst d m]) s fun s' => VU (4 * V.G) s s' d fun _ => s.mem.readW a 32
-  kload : ∀ {s : State} {d : XReg} {t : Nat}, t < 64 → s.gpr .r9 = s.syms V.kname →
-    WP isa (.block [V.kload d t]) s fun s' => VU (4 * V.G) s s' d fun _ => K t
+  hkb : 0 < V.kb ∧ V.kb ≤ 32
+  kload : ∀ {s : State} {d : XReg} {t j : Nat}, 16 * j + t < 64 → s.gpr .r9 = s.syms V.kname →
+    s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j) →
+    WP isa (.block [V.kload d t]) s fun s' => VU (4 * V.G) s s' d fun _ => K (16 * j + t)
   add : ∀ {s : State} {d a b : XReg},
     WP isa (.block [V.add d a b]) s fun s' => VU (4 * V.G) s s' d fun j => s.zdword a j + s.zdword b j
   xor : ∀ {s : State} {d a b : XReg},
@@ -264,6 +266,11 @@ theorem dword_four (x : BitVec 32) {i : Nat} (hi : i < 4) : dword (ofDwords x x 
 theorem at_off (s : State) (r : Reg) (o : Nat) : s.ea (Impl.Sha3.X86_64.at_ r o) = s.gpr r + BitVec.ofNat 64 o := by
   simp only [State.ea, Impl.Sha3.X86_64.at_, BitVec.ofInt_natCast]
 
+/-- The address of the constants `o` bytes after those that `rax` points at. -/
+theorem ea_kAt (s : State) {a : Nat} (o : Nat) (h : s.gpr .rax = BitVec.ofNat 64 a) : s.ea (kAt o) = s.gpr .r9 + BitVec.ofNat 64 (a + o) := by
+  have e : BitVec.ofInt 64 (o : Int) = BitVec.ofNat 64 o := BitVec.ofInt_natCast ..
+  simp only [State.ea, kAt, h, e, BitVec.mul_one, Offset.add_add]
+
 theorem avx512_ok : Ok avx512 where
   hG := Or.inl rfl
   load {s d m a} ha hin := wpv ⟨_, by
@@ -281,12 +288,15 @@ theorem avx512_ok : Ok avx512 where
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setZ s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
-  kload {s d t} ht hr := by
-    have ho : (s.ea (Impl.Sha3.X86_64.at_ .r9 (8 * t)) - s.gpr .r9).toNat = 8 * t := by
-      rw [at_off, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; omega_using [ht]
+  hkb := by decide
+  kload {s d t' j} ht hr hx := by
+    obtain ⟨t, e⟩ : ∃ t, t = 16 * j + t' := ⟨_, rfl⟩
+    rw [← e] at ht ⊢
+    have ho : (s.ea (kAt (8 * t')) - s.gpr .r9).toNat = 8 * t := by
+      rw [ea_kAt s _ hx, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; show (16 * 8 * j + 8 * t') % _ = _; omega_using [ht, e]
     refine wpv ⟨_, by
       simp only [avx512, exec]
-      rw [show s.gpr (Impl.Sha3.X86_64.at_ .r9 (8 * t)).base = s.gpr .r9 from rfl, ho]
+      rw [show s.gpr (kAt (8 * t')).base = s.gpr .r9 from rfl, ho]
       exact ite_eq_left ⟨hr, by omega_using [], by
         rw [kTable, List.length_map, List.length_range]; show 8 * t / 8 + (4 + 7) / 8 ≤ 64; omega_using [ht], Nat.mod_one _⟩, ?_⟩
     refine (DU.setZ s d fun _ => _).congr fun j _ => ?_
@@ -444,12 +454,15 @@ theorem avx2_ok : Ok avx2 where
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setV s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
-  kload {s d t} ht hr := by
-    have ho : (s.ea (Impl.Sha3.X86_64.at_ .r9 (32 * t)) - s.gpr .r9).toNat = 32 * t := by
-      rw [at_off, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; omega_using [ht]
+  hkb := by decide
+  kload {s d t' j} ht hr hx := by
+    obtain ⟨t, e⟩ : ∃ t, t = 16 * j + t' := ⟨_, rfl⟩
+    rw [← e] at ht ⊢
+    have ho : (s.ea (kAt (32 * t')) - s.gpr .r9).toNat = 32 * t := by
+      rw [ea_kAt s _ hx, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; show (16 * 32 * j + 32 * t') % _ = _; omega_using [ht, e]
     refine wpv ⟨_, by
       simp only [avx2, exec]
-      rw [show s.gpr (Impl.Sha3.X86_64.at_ .r9 (32 * t)).base = s.gpr .r9 from rfl, ho, show 32 * t / 8 = 4 * t by omega_using []]
+      rw [show s.gpr (kAt (32 * t')).base = s.gpr .r9 from rfl, ho, show 32 * t / 8 = 4 * t by omega_using []]
       exact ite_eq_left ⟨hr, by omega_using [], by
         rw [kTable2, List.length_map, List.length_range]; omega_using [ht]⟩, ?_⟩
     refine (DU.setV s d fun l => kTable2.getD (4 * t + (2 * l + 1)) 0 ++ kTable2.getD (4 * t + 2 * l) 0).congr fun j hj => ?_

@@ -15,5 +15,5 @@ super::slhdsa::slhdsa_tests!(
     SigningKey128s,
     VerifyingKey128s,
     16,
-    false
+    true
 );

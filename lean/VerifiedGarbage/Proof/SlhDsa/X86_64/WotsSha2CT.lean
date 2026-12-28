@@ -91,17 +91,30 @@ theorem chains_rel (hE₁ : Entry sha2_128s stk σ₁ S sig kp idx₁ pk₁ a₁
     · refine ⟨35 - min (35 - n + V.G) 35, by omega_using [h₁, h₂, hG], by omega_using [e], by omega_using [], ?_⟩
       rw [show 35 - (35 - min (35 - n + V.G) 35) = min (35 - n + V.G) 35 by omega_using []]; exact ⟨ha, hb⟩
 
+/-- The call of the chains, in two runs. -/
+theorem chainsCall_rel {k : Nat} (hE₁ : Entry sha2_128s (8 + k) σ₁ S sig kp idx₁ pk₁ a₁ sk₁)
+    (hE₂ : Entry sha2_128s (8 + k) σ₂ S sig kp idx₂ pk₂ a₂ sk₂) (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) (hk : k ≤ 16) (G : Group V) :
+    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (.call V.cname V.chains) fun _ _ => True := by
+  have h₁ := hE₁.call sz hk
+  have h₂ := hE₂.call sz hk
+  have hs : σ₁.callEntry.gpr .rsp = σ₂.callEntry.gpr .rsp := by rw [State.callEntry_rsp, State.callEntry_rsp, hsp]
+  refine RelCT.callBody (R := fun a b => a = σ₁.callEntry ∧ b = σ₂.callEntry) ?_ (fun _ _ ⟨e₁, e₂⟩ => by rw [e₁, e₂]; exact ⟨rfl, rfl⟩)
+    fun _ _ ⟨e₁, e₂⟩ => by rw [e₁, e₂]; exact hsp
+  exact RelCT.mono (relSeq (B₁ := ChainInv h₁ 0) (B₂ := ChainInv h₂ 0)
+    (ct_start sz.lays fun _ _ ⟨e₁, e₂⟩ => by rw [e₁, e₂]; exact entry_eq h₁ h₂ hs)
+    (fun _ e => by rw [e]; exact start_ok h₁ sz) (fun _ e => by rw [e]; exact start_ok h₂ sz)
+    (chains_rel h₁ h₂ hs G)) (fun _ _ h => h) fun _ _ _ => trivial
+
 theorem wots_rel (hE₁ : Entry sha2_128s stk σ₁ S sig kp idx₁ pk₁ a₁ sk₁) (hE₂ : Entry sha2_128s stk σ₂ S sig kp idx₂ pk₂ a₂ sk₂)
     (hsp : σ₁.gpr .rsp = σ₂.gpr .rsp) (G : Group V) (T : Thash4Impl .sha2 16) (name : String) (hs : stk = 8 + T.stack) :
-    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (V.wotsLeaves name T.code) fun _ _ => True :=
-  relSeq (B₁ := ChainInv hE₁ 0) (B₂ := ChainInv hE₂ 0)
-    (ct_start sz.lays fun _ _ ⟨e₁, e₂⟩ => by rw [e₁, e₂]; exact entry_eq hE₁ hE₂ hsp)
-    (fun _ e => by rw [e]; exact start_ok hE₁ sz) (fun _ e => by rw [e]; exact start_ok hE₂ sz)
-  (RelCT.seq (chains_rel hE₁ hE₂ hsp G)
-  (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) (leaves_rel hE₁ hE₂ hsp sz T name hs)
-    (fun _ h => WP.mono (leaves_ok hE₁ sz T name hs h) fun _ h' => h'.1)
-    (fun _ h => WP.mono (leaves_ok hE₂ sz T name hs h) fun _ h' => h'.1)
-    (ct_restore fun _ _ h => base_eq hsp h.1 h.2)))
+    RelCT isa (fun a b => a = σ₁ ∧ b = σ₂) (V.wotsLeaves name T.code) fun _ _ => True := by
+  subst hs
+  exact relSeq (B₁ := ChainInv hE₁ 35) (B₂ := ChainInv hE₂ 35) (chainsCall_rel hE₁ hE₂ hsp T.stack_le G)
+    (fun _ e => by rw [e]; exact chainsCall_ok G.ok G.nomx T.stack_le hE₁) (fun _ e => by rw [e]; exact chainsCall_ok G.ok G.nomx T.stack_le hE₂)
+    (relSeq (B₁ := Base hE₁) (B₂ := Base hE₂) (leaves_rel hE₁ hE₂ hsp sz T name rfl)
+      (fun _ h => WP.mono (leaves_ok hE₁ sz T name rfl h) fun _ h' => h'.1)
+      (fun _ h => WP.mono (leaves_ok hE₂ sz T name rfl h) fun _ h' => h'.1)
+      (ct_restore fun _ _ h => base_eq hsp h.1 h.2))
 
 /-- The vector `wotsLeaves4` meets `wots4Contract`, for every implementation of `thash4`. -/
 theorem verified (G : Group V) (T : Thash4Impl .sha2 16) (name : String) :
@@ -110,12 +123,12 @@ theorem verified (G : Group V) (T : Thash4Impl .sha2 16) (name : String) :
     ⟨wsat sha2_128s, wsat_pre sz (by have := T.stack_le; omega_using [this])⟩⟩
 
 theorem nosp (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : NoSp (V.wotsLeaves name T.code) :=
-  nosp_seq (nosp_block (by kernel_rfl)) (nosp_seq (fun i hi => G.nosp i hi)
+  nosp_seq (fun i hi => nosp_seq (a := .block (Wots.pro ++ Wots.setup L)) (b := V.group) (nosp_block (by kernel_rfl)) G.nosp i hi)
     (nosp_seq (nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => T.nosp i hi)) (nosp_block (by kernel_rfl)))
-      (nosp_block (by kernel_rfl))))
+      (nosp_block (by kernel_rfl)))
 
 theorem depth (V : Vec) (name : String) (t4 : Prog isa) : (V.wotsLeaves name t4).depth = t4.depth + 1 := by
-  simp [Vec.wotsLeaves, Vec.group, Vec.step, Vec.rounds, Wots.leaves, thashCall, Code.depth]
+  simp [Vec.wotsLeaves, Vec.chains, Vec.group, Vec.step, Vec.rounds48, Wots.leaves, thashCall, Code.depth]
 
 /-- The vector `wotsLeaves4` over `T`. -/
 theorem wotsFn (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : WotsFn sha2_128s T (V.wotsLeaves name T.code) :=

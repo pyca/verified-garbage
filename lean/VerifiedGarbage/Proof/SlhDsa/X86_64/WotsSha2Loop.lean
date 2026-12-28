@@ -97,6 +97,9 @@ theorem base_scr {s s' : State} (hb : Base hE s) (hrd : s'.rd = s.rd) (hwr : s'.
     rw [List.mem_singleton.mp hr]
     exact (Offset.disjoint_base S (d := 2400) (n := 56) (k := 1600) (by decide) (by decide))
 
+theorem SameX.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : SameX V s s') : Base hE s' :=
+  base_scr hb e.rd e.wr (fun r hr => e.gpr r (Wots4.base_regs_ne hr)) (rows_scr H h hb.rbx e.frame)
+
 theorem Same.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : Same V s s') : Base hE s' :=
   base_scr hb e.rd e.wr (fun r _ => by rw [e.gpr]) (rows_scr H h hb.rbx e.frame)
 
@@ -270,10 +273,10 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
   unfold Vec.step
   refine step_vec H (st_of h.rdy) fun u₁ e₁ s₁ => ?_
   have b₁ := e₁.gpr
-  have hr₁ : u₁.gpr .r14 = BitVec.ofNat 64 t := by rw [b₁]; exact h.r14
+  have hr₁ : u₁.gpr .r14 = BitVec.ofNat 64 t := by rw [b₁ _ (by decide)]; exact h.r14
   refine WP.mono (next_ok H s₁.toRdy hr₁ ht) fun u₂ ⟨g₂, r14₂, rd₂, wr₂, sy₂, f₂, rows₂, zf₂⟩ => ⟨?_, zf₂⟩
   have hr8 : u₂.gpr .r8 = u₁.gpr .r8 := g₂ _ (by decide) (by decide)
-  have hbx : u₁.gpr .rbx = S := by rw [b₁]; exact h.base.rbx
+  have hbx : u₁.gpr .rbx = S := by rw [b₁ _ (by decide)]; exact h.base.rbx
   -- The rows below the shared words.
   have low : ∀ r < 23, ∀ j < 4 * V.G, rowW V (u₂.gpr .r8) u₂.mem r j =
       (sem (envOf V u) stepOps ⟨fun r => u.zdword r j, fun r => rowW V (u.gpr .r8) u.mem r j⟩).m r := fun r hr j hj => by
@@ -304,7 +307,7 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
   · rw [hr8, g₂ _ (by decide) (by decide)]; exact s₁.r8
   · rw [g₂ _ (by decide) (by decide), sy₂]; exact s₁.r9
   · rw [g₂ _ (by decide) (by decide), wr₂]; exact s₁.scr
-  · rw [g₂ _ (by decide) (by decide), b₁]; exact h.r13
+  · rw [g₂ _ (by decide) (by decide), b₁ _ (by decide)]; exact h.r13
   · have o := h.sh
     refine ⟨(shr _ (by decide)).trans o.w0, (shr _ (by decide)).trans o.w1, ?_, (shr _ (by decide)).trans rfl,
       (shr _ (by decide)).trans o.pad, (shr _ (by decide)).trans o.len⟩

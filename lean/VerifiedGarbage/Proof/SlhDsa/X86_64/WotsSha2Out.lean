@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsSha2Prep
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsCall
 public import VerifiedGarbage.Proof.Framework.X86_64.Mxcsr
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
 import VerifiedGarbage.Proof.Framework.Offset
@@ -437,12 +438,17 @@ theorem chains_ok (H : Ok V) (N : NoMx V) {t : State} (h : ChainInv hE 0 t) :
 
 /-! ## The whole function -/
 
+/-- The chains, called. -/
+theorem chainsCall_ok (H : Ok V) (N : NoMx V) {k : Nat} (hk : k ≤ 16) (hE : Entry sha2_128s (8 + k) σ S sig kp idx pkSeed a16 skSeed) :
+    WP isa (.call V.cname V.chains) σ (ChainInv hE 35) :=
+  call_ok hE sz hk fun hE' => WP.seq (WP.mono (start_ok hE' sz) fun _ h0 => chains_ok H N h0)
+
 theorem wots_wp (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed) (H : Ok V) (N : NoMx V)
     (T : Thash4Impl .sha2 16) (name : String) (hs : stk = 8 + T.stack) :
     WP isa (V.wotsLeaves name T.code) σ (Wots4Post hE) := by
-  refine WP.seq (WP.mono (start_ok hE sz) fun t h0 => ?_)
-  refine WP.seq (WP.mono (chains_ok H N h0) fun t₁ h₁ => ?_)
-  refine WP.seq (WP.mono (leaves_ok hE sz T name hs h₁) fun t₂ h₂ => ?_)
+  subst hs
+  refine WP.seq (WP.mono (chainsCall_ok H N T.stack_le hE) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (leaves_ok hE sz T name rfl h₁) fun t₂ h₂ => ?_)
   exact end_ok hE sz h₁ h₂
 
 theorem wots_correct (H : Ok V) (N : NoMx V) (T : Thash4Impl .sha2 16) (name : String) :

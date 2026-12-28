@@ -113,13 +113,13 @@ inductive VOp where
   | ch (d e f g : XReg)
   | maj (d a b c : XReg)
 
-/-- The code of an operation. -/
-def VOp.code (V : Vec) : VOp → List Instr
+/-- The code of an operation, `16 j` rounds after those that it names. -/
+def VOp.code (V : Vec) (j : Nat) : VOp → List Instr
   | .load d r => [V.load d (V.row r)]
   | .store r x => [V.store (V.row r) x]
   | .shared d u => [V.bcst d (V.shared u)]
   | .midw d k => [V.bcst d (Impl.SlhDsa.X86_64.WotsSha2.mid k)]
-  | .kw d t => [V.kload d t]
+  | .kw d t => [V.kload d (t - 16 * j)]
   | .add d a b => [V.add d a b]
   | .xor d a b => [V.xor d a b]
   | .and d a b => [V.and d a b]
@@ -165,6 +165,16 @@ def VOp.Wf : VOp → Prop
   | .add d a b | .xor d a b | .and d a b | .or d a b => Nt d ∧ Nt a ∧ Nt b
   | .shl d a | .shr d a | .sar d a | .bsig0 d a | .bsig1 d a | .ssig0 d a | .ssig1 d a => Nt d ∧ Nt a
   | .ch d e f g | .maj d e f g => (Nt d ∧ Nt e ∧ Nt f ∧ Nt g) ∧ d ≠ f ∧ d ≠ g
+
+/-- An operation that does not read the table, or whose constant is one that
+the code reaches when `rax` has stepped `j` times. -/
+def VOp.At (j : Nat) : VOp → Prop
+  | .kw _ t => 16 * j ≤ t
+  | _ => True
+
+/-- What the code of the operations `os` needs of `rax`. -/
+def Kx (V : Vec) (j : Nat) (s : State) (os : List VOp) : Prop :=
+  (s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j) ∧ ∀ o ∈ os, o.At j) ∨ ∀ o ∈ os, ∀ d t, o ≠ .kw d t
 
 instance (o : VOp) : Decidable o.Wf := by cases o <;> (simp only [VOp.Wf]; infer_instance)
 
@@ -238,8 +248,8 @@ theorem St.store {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat 
       rw [h.r8, Offset.add_add]; exact congrArg _ (congrArg _ (by omega_using [hd]))
     rw [e]; exact keep _ (by omega_using [hk]) (Or.inl (by omega_using [hG, hb, hd]))
 
-theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {o : VOp} (w : o.Wf) :
-    WP isa (.block (o.code V)) s fun s' => Same V s s' ∧ St V E δ s' fun j => o.sem E (L j) := by
+theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {o : VOp} (w : o.Wf)
+    {n : Nat} (hk : Kx V n s [o]) : WP isa (.block (o.code V n)) s fun s' => Same V s s' ∧ St V E δ s' fun j => o.sem E (L j) := by
   have hb := rowsLen H
   cases o with
   | load d r =>
@@ -253,7 +263,12 @@ theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat →
   | midw d k =>
     exact WP.mono (H.bcst (at_off ..) (inRegions_rw (inRegions_sub h.scr (by omega_using [w.2]) (by decide)))) fun s' u =>
       h.reg u fun j _ => h.mid k w.2
-  | kw d t => exact WP.mono (H.kload w.2 h.r9) fun s' u => h.reg u fun j _ => rfl
+  | kw d t =>
+    rcases hk with ⟨hx, ha⟩ | hk
+    · have ha : 16 * n ≤ t := ha _ (List.mem_singleton_self _)
+      have e : 16 * n + (t - 16 * n) = t := by omega_using [ha]
+      exact WP.mono (H.kload (t := t - 16 * n) (by rw [e]; exact w.2) h.r9 hx) fun s' u => h.reg u fun j _ => by rw [e]
+    · exact absurd rfl (hk _ (List.mem_singleton_self _) d t)
   | add d a b => exact WP.mono H.add fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
   | xor d a b => exact WP.mono H.xor fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
   | and d a b => exact WP.mono H.and fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
@@ -273,15 +288,19 @@ theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat →
     exact WP.mono (H.maj hd he hf hg h₁ h₂) fun s' u => h.reg u fun j hj => by rw [h.x e he j hj, h.x f hf j hj, h.x g hg j hj]
 
 /-- The code of a list of operations computes them in every lane. -/
-theorem run_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} (os : List VOp) :
-    ∀ {s : State} {L : Nat → Lane}, St V E δ s L → (∀ o ∈ os, o.Wf) →
-      WP isa (.block (os.flatMap (VOp.code V))) s fun s' => Same V s s' ∧ St V E δ s' fun j => sem E os (L j) := by
+theorem run_ok {V : Vec} (H : Ok V) {E : Env} {δ n : Nat} (os : List VOp) :
+    ∀ {s : State} {L : Nat → Lane}, St V E δ s L → (∀ o ∈ os, o.Wf) → Kx V n s os →
+      WP isa (.block (os.flatMap (VOp.code V n))) s fun s' => Same V s s' ∧ St V E δ s' fun j => sem E os (L j) := by
   induction os with
-  | nil => exact fun h _ => WP.block_nil ⟨Same.refl _ _, h⟩
+  | nil => exact fun h _ _ => WP.block_nil ⟨Same.refl _ _, h⟩
   | cons o os ih =>
-    intro s L h w
+    intro s L h w hk
     rw [List.flatMap_cons, WP.block_append_iff]
-    refine WP.mono (op_ok H h (w o (List.mem_cons_self ..))) fun s₁ ⟨e₁, h₁⟩ => ?_
-    exact WP.mono (ih h₁ fun o ho => w o (List.mem_cons_of_mem _ ho)) fun s₂ ⟨e₂, h₂⟩ => ⟨e₁.trans e₂, h₂⟩
+    refine WP.mono (op_ok H h (w o (List.mem_cons_self ..)) (hk.imp
+      (fun k => ⟨k.1, fun o' ho => k.2 o' (List.mem_singleton.mp ho ▸ List.mem_cons_self ..)⟩)
+      fun k o' ho => k o' (List.mem_singleton.mp ho ▸ List.mem_cons_self ..))) fun s₁ ⟨e₁, h₁⟩ => ?_
+    exact WP.mono (ih h₁ (fun o ho => w o (List.mem_cons_of_mem _ ho)) (hk.imp
+      (fun k => ⟨by rw [e₁.gpr]; exact k.1, fun o ho => k.2 o (List.mem_cons_of_mem _ ho)⟩)
+      fun k o ho => k o (List.mem_cons_of_mem _ ho))) fun s₂ ⟨e₂, h₂⟩ => ⟨e₁.trans e₂, h₂⟩
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

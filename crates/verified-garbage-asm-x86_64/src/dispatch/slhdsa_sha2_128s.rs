@@ -217,7 +217,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_deterministic_auto(_dit: verified_garbage
 ///
 /// Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the public key, the message, the context string and the signature.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_verify_avx512_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_verify_avx512` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES`); `vg_slhdsa_sha2_128s_verify_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_verify_avx2` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES`); or else `vg_slhdsa_sha2_128s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_verify_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES`); or else `vg_slhdsa_sha2_128s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -241,25 +241,10 @@ pub unsafe fn vg_slhdsa_sha2_128s_verify_auto(_dit: verified_garbage_cpu::Dit<'_
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
-        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES) }
-            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES)
-        {
-            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx512_shani;
-        }
-        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES) }
-            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES)
-        {
-            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx512;
-        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES) }
             || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES)
         {
             return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shani;
-        }
-        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES) }
-            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES)
-        {
-            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx2;
         }
         crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify
     }

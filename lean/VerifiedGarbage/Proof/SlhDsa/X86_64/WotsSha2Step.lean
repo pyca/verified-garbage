@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsSha2Sem
+import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsMain
 import VerifiedGarbage.Proof.Framework.Omega
 
 -- separate module: the words that a step of the chains computes, apart from the machine.
@@ -17,7 +18,7 @@ before it if the digit is the number of steps done.
 
 namespace VG.Proof.SlhDsa.X86_64.WotsSha2
 
-open VG VG.X86_64
+open VG VG.X86_64 VG.X86_64.Steps
 open VG.Impl.SlhDsa.X86_64.WotsSha2
 open VG.Spec.Sha256 (Word HashValue Block K W compress)
 open VG.Proof.Sha256 (roundKW roundKW_0 roundKW_1 roundKW_2 roundKW_3 roundKW_4 roundKW_5 roundKW_6 roundKW_7)
@@ -65,48 +66,77 @@ def captureOps : List VOp :=
     [.load .xmm8 (16 + k), .xor (var 0 k) (var 0 k) .xmm8, .and (var 0 k) (var 0 k) .xmm9, .xor .xmm8 .xmm8 (var 0 k),
       .store (16 + k) .xmm8]
 
-theorem word_code (V : Vec) (t : Nat) : V.word t = (wordOps t).flatMap (VOp.code V) := by
-  unfold Vec.word wordOps Vec.schedule
-  by_cases h : t < 16
-  · rw [ite_eq_left h, ite_eq_left h]; rfl
-  · rw [ite_eq_right h, ite_eq_right h]
-    simp only [scheduleOps, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append]
+/-- Rounds `a` to `a + 15`. -/
+def segOps (a : Nat) : List VOp := (List.range 16).flatMap fun t => wordOps (a + t) ++ roundOps (a + t)
 
-theorem round_code (V : Vec) (t : Nat) : V.round t = (roundOps t).flatMap (VOp.code V) := by
-  simp only [Vec.round, roundOps, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append]
+theorem roundsOps_add (a : Nat) : ∀ n, roundsOps (a + n) = roundsOps a ++ (List.range n).flatMap fun t => wordOps (a + t) ++ roundOps (a + t)
+  | 0 => (List.append_nil _).symm
+  | n + 1 => by
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, ← List.append_assoc, ← roundsOps_add a n]; rfl
+
+theorem var_mod (t k : Nat) : var t k = var (t % 8) k := by
+  unfold var; congr 1; omega_using []
+
+/-- The code of round `t` computes round `t + 16 j` after `rax` has stepped `j` times. -/
+theorem word_code (V : Vec) {j t : Nat} (h : t < 16 → j = 0) : V.word t = (wordOps (16 * j + t)).flatMap (VOp.code V j) := by
+  unfold Vec.word wordOps Vec.schedule
+  by_cases h' : t < 16
+  · rw [h h', Nat.mul_zero, Nat.zero_add, ite_eq_left h', ite_eq_left h']; rfl
+  · rw [ite_eq_right h', ite_eq_right (by omega_using [h'])]
+    simp only [scheduleOps, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append,
+      Nat.add_assoc, Nat.mul_add_mod]
+
+theorem round_code (V : Vec) (j t : Nat) : V.round t = (roundOps (16 * j + t)).flatMap (VOp.code V j) := by
+  have e : ∀ k, var (16 * j + t) k = var t k := fun k => by
+    rw [var_mod, var_mod t, show (16 * j + t) % 8 = t % 8 by omega_using []]
+  simp only [Vec.round, roundOps, e, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append,
+    Nat.add_sub_cancel_left]
+
+theorem seg_code (V : Vec) {j a : Nat} (h : a < 16 → j = 0) : V.rounds16 a = (segOps (16 * j + a)).flatMap (VOp.code V j) := by
+  unfold Vec.rounds16 segOps
+  rw [List.flatMap_assoc]
+  refine congrArg (fun f => (List.range 16).flatMap f) (funext fun t => ?_)
+  rw [List.flatMap_append, Nat.add_assoc, ← word_code V fun c => h (Nat.lt_of_le_of_lt (Nat.le_add_right a t) c), ← round_code]
 
 theorem loads_code (V : Vec) : (List.range 4).map (fun k => V.load (var 0 k) (V.row k)) =
-    ((List.range 4).map fun k => VOp.load (var 0 k) k).flatMap (VOp.code V) := rfl
+    ((List.range 4).map fun k => VOp.load (var 0 k) k).flatMap (VOp.code V 0) := rfl
 
 theorem zeros_code (V : Vec) : (List.range 5).map (fun k => V.store (V.row (10 + k)) .xmm8) =
-    ((List.range 5).map fun k => VOp.store (10 + k) .xmm8).flatMap (VOp.code V) := rfl
+    ((List.range 5).map fun k => VOp.store (10 + k) .xmm8).flatMap (VOp.code V 0) := rfl
 
-theorem mid_code (V : Vec) : V.loadMid = midOps.flatMap (VOp.code V) := rfl
+theorem mid_code (V : Vec) : V.loadMid = midOps.flatMap (VOp.code V 0) := rfl
 
-theorem join_code (V : Vec) (r : Nat) (a b : XReg) : V.join r a b = (joinOps r a b).flatMap (VOp.code V) := rfl
+theorem join_code (V : Vec) (r : Nat) (a b : XReg) : V.join r a b = (joinOps r a b).flatMap (VOp.code V 0) := rfl
 
-theorem message_code (V : Vec) : V.message ++ V.loadMid = (messageOps ++ midOps).flatMap (VOp.code V) := by
+theorem message_code (V : Vec) : V.message ++ V.loadMid = (messageOps ++ midOps).flatMap (VOp.code V 0) := by
   unfold Vec.message messageOps
   simp only [List.flatMap_append, ← loads_code, ← zeros_code, ← mid_code, ← join_code]
   simp only [Vec.share, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem final_code (V : Vec) : V.final ++ V.capture = (finalOps ++ captureOps).flatMap (VOp.code V) := by
-  have f : V.final = finalOps.flatMap (VOp.code V) := rfl
+theorem final_code (V : Vec) : V.final ++ V.capture = (finalOps ++ captureOps).flatMap (VOp.code V 0) := by
+  have f : V.final = finalOps.flatMap (VOp.code V 0) := rfl
   have c : (List.range 4).flatMap (fun k => ([V.load .xmm8 (V.row (16 + k)), V.xor (var 0 k) (var 0 k) .xmm8,
       V.and (var 0 k) (var 0 k) .xmm9, V.xor .xmm8 .xmm8 (var 0 k), V.store (V.row (16 + k)) .xmm8] : List Instr)) =
     ((List.range 4).flatMap fun k => ([.load .xmm8 (16 + k), .xor (var 0 k) (var 0 k) .xmm8, .and (var 0 k) (var 0 k) .xmm9,
-      .xor .xmm8 .xmm8 (var 0 k), .store (16 + k) .xmm8] : List VOp)).flatMap (VOp.code V) := rfl
+      .xor .xmm8 .xmm8 (var 0 k), .store (16 + k) .xmm8] : List VOp)).flatMap (VOp.code V 0) := rfl
   rw [f, Vec.capture, c, List.flatMap_append, captureOps, List.flatMap_append]
   rfl
 
 theorem message_wf : ∀ o ∈ messageOps ++ midOps, o.Wf := by decide
 
+def VOp.noK : VOp → Bool
+  | .kw .. => false
+  | _ => true
+
+theorem nok_of {os : List VOp} (h : os.all VOp.noK = true) : ∀ o ∈ os, ∀ d t, o ≠ .kw d t := by
+  rintro o ho d t rfl; exact absurd (List.all_eq_true.mp h _ ho) Bool.false_ne_true
+
+theorem message_nok : ∀ o ∈ messageOps ++ midOps, ∀ d t, o ≠ .kw d t := nok_of rfl
+theorem final_nok : ∀ o ∈ finalOps ++ captureOps, ∀ d t, o ≠ .kw d t := nok_of rfl
+
 theorem final_wf : ∀ o ∈ finalOps ++ captureOps, o.Wf := by decide
 
 /-! ## The operations are well formed -/
-
-theorem var_mod (t k : Nat) : var t k = var (t % 8) k := by
-  unfold var; congr 1; omega_using []
 
 theorem roundOps_wf {t : Nat} (ht : t < 64) : ∀ o ∈ roundOps t, o.Wf := by
   have h : ∀ c < 8, ∀ o ∈ [VOp.add (var c 7) (var c 7) .xmm9, .add (var c 7) (var c 7) .xmm8, .bsig1 .xmm8 (var c 4),
@@ -410,31 +440,133 @@ theorem step_sem (E : Env) (L : Lane) (H : HashValue) (hm : ∀ k, (h : k < 8) �
   rw [e]
   exact ⟨f₁, fun j hj => by rw [f₂ j hj, k _ (Nat.le_add_right ..), km]; rfl, fun r hr => by rw [f₃ r hr, k r (by omega_using [hr])]⟩
 
-theorem rounds_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) :
-    ∀ n ≤ 64, WP isa (V.rounds n) s fun s' => Same V s s' ∧ St V E δ s' fun j => sem E (roundsOps n) (L j)
-  | 0, _ => WP.block_nil ⟨Same.refl _ _, h⟩
-  | n + 1, hn => by
-    refine WP.seq (WP.mono (rounds_ok H h n (Nat.le_of_succ_le hn)) fun s₁ ⟨e₁, h₁⟩ => ?_)
-    rw [word_code, round_code, ← List.flatMap_append]
-    refine WP.mono (run_ok H _ h₁ fun o ho => ?_) fun s₂ ⟨e₂, h₂⟩ => ⟨e₁.trans e₂, ?_⟩
-    · exact roundsOps_wf (n + 1) hn o (List.mem_append_right _ ho)
-    · have e : (fun j => sem E (roundsOps (n + 1)) (L j)) = fun j => sem E (wordOps n ++ roundOps n) (sem E (roundsOps n) (L j)) :=
-        funext fun j => by rw [roundsOps, sem_append]
-      rw [e]; exact h₂
+/-- `s'` is `s` but for `rax`, the vector registers, the flags and the rows. -/
+structure SameX (V : Vec) (s s' : State) : Prop where
+  gpr : ∀ g, g ≠ .rax → s'.gpr g = s.gpr g
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  syms : s'.syms = s.syms
+  frame : Frame [⟨s.gpr .r8, 24 * V.rb⟩] s.mem s'.mem
+
+theorem Same.x {V : Vec} {s s' : State} (h : Same V s s') : SameX V s s' := ⟨fun g _ => by rw [h.gpr], h.rd, h.wr, h.syms, h.frame⟩
+
+theorem SameX.trans {V : Vec} {s s' s'' : State} (h : SameX V s s') (h' : SameX V s' s'') : SameX V s s'' :=
+  ⟨fun g hg => (h'.gpr g hg).trans (h.gpr g hg), h'.rd.trans h.rd, h'.wr.trans h.wr, h'.syms.trans h.syms,
+    h.frame.trans (by have := h'.frame; rwa [h.gpr _ (by decide)] at this)⟩
+
+/-- A change of `rax` and the flags. -/
+structure Rax (s s' : State) : Prop where
+  gpr : ∀ g, g ≠ .rax → s'.gpr g = s.gpr g
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  syms : s'.syms = s.syms
+  mem : s'.mem = s.mem
+  vec : ∀ r j, s'.zdword r j = s.zdword r j
+
+theorem Rax.x {s s' : State} (V : Vec) (h : Rax s s') : SameX V s s' :=
+  ⟨h.gpr, h.rd, h.wr, h.syms, by rw [h.mem]; exact Frame.refl _ _⟩
+
+theorem Rax.st {V : Vec} {E : Env} {δ : Nat} {s s' : State} {L : Nat → Lane} (r : Rax s s') (h : St V E δ s L) : St V E δ s' L := by
+  have h8 := r.gpr .r8 (by decide); have h9 := r.gpr .r9 (by decide); have hb := r.gpr .rbx (by decide)
+  exact ⟨⟨h.hδ, by rw [h8, hb]; exact h.r8, by rw [h9, r.syms]; exact h.r9, by rw [hb, r.wr]; exact h.scr⟩,
+    fun q hq j hj => by rw [r.vec]; exact h.x q hq j hj, by rw [h8, r.mem]; exact h.m, by rw [h8, r.mem]; exact h.sh,
+    by rw [hb, r.mem]; exact h.mid⟩
+
+theorem segOps_wf {a : Nat} (ha : a + 16 ≤ 64) : ∀ o ∈ segOps a, o.Wf := fun o ho =>
+  roundsOps_wf (a + 16) ha o (by rw [roundsOps_add]; exact List.mem_append_right _ ho)
+
+theorem segOps_at {j a : Nat} (ha : 16 * j ≤ a) : ∀ o ∈ segOps a, o.At j := by
+  intro o ho
+  obtain ⟨t, -, ho⟩ := List.mem_flatMap.mp ho
+  rcases List.mem_append.mp ho with ho | ho
+  · unfold wordOps scheduleOps at ho
+    split at ho <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
+    · subst ho; trivial
+    · rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> trivial
+  · simp only [roundOps, List.mem_cons, List.not_mem_nil, or_false] at ho
+    rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      first | trivial | exact Nat.le_trans ha (Nat.le_add_right ..)
+
+/-- 16 rounds. -/
+theorem seg_ok {V : Vec} (H : Ok V) {E : Env} {δ j a : Nat} (hj : a < 16 → j = 0) (ha : 16 * j + a + 16 ≤ 64) {s : State} {L : Nat → Lane}
+    (h : St V E δ s fun i => sem E (roundsOps (16 * j + a)) (L i)) (hx : s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j)) :
+    WP isa (.block (V.rounds16 a)) s fun s' => Same V s s' ∧ St V E δ s' fun i => sem E (roundsOps (16 * j + a + 16)) (L i) := by
+  rw [seg_code V hj]
+  refine WP.mono (run_ok H _ h (segOps_wf ha) (Or.inl ⟨hx, segOps_at (Nat.le_add_right ..)⟩)) fun s' ⟨e, h'⟩ => ⟨e, ?_⟩
+  have e' : (fun i => sem E (roundsOps (16 * j + a + 16)) (L i)) = fun i => sem E (segOps (16 * j + a)) (sem E (roundsOps (16 * j + a)) (L i)) :=
+    funext fun i => by rw [roundsOps_add, sem_append]; rfl
+  rw [e']; exact h'
+
+theorem wp_addv {d : Reg} {v : BitVec 32} {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', Upd s s' d (s.gpr d + v.signExtend 64) → (∀ r j, s'.zdword r j = s.zdword r j) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .add d (.imm v) :: is)) s Q := WP.cons rfl (k _ (Upd.flags _ _ _ _ _ _) fun _ _ => rfl)
+
+theorem wp_cmpv {d : Reg} {v : BitVec 32} {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', s'.gpr = s.gpr → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr → s'.syms = s.syms →
+      s'.zf = some (s.gpr d - v.signExtend 64 == 0) → (∀ r j, s'.zdword r j = s.zdword r j) → WP isa (.block is) s' Q) :
+    WP isa (.block (.alu .cmp d (.imm v) :: is)) s Q := WP.cons rfl (k _ rfl rfl rfl rfl rfl rfl fun _ _ => rfl)
+
+theorem add_rax {s : State} {V : Vec} (H : Ok V) {j : Nat} (hj : j < 3) (hx : s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j)) :
+    WP isa (.block [.alu .add .rax (.imm (BitVec.ofNat 32 (16 * V.kb))), .alu .cmp .rax (.imm (BitVec.ofNat 32 (48 * V.kb)))]) s
+      fun s' => Rax s s' ∧ s'.gpr .rax = BitVec.ofNat 64 (16 * V.kb * (j + 1)) ∧ s'.zf = some (decide (j + 1 = 3)) := by
+  obtain ⟨hb₀, hb⟩ := H.hkb
+  have e : s.gpr .rax + (BitVec.ofNat 32 (16 * V.kb)).signExtend 64 = BitVec.ofNat 64 (16 * V.kb * (j + 1)) := by
+    rw [hx, Wots4.sext_ofNat (by omega_using [hb]), ← BitVec.ofNat_add, Nat.mul_add, Nat.mul_one]
+  refine wp_addv fun s₁ w₁ v₁ => wp_cmpv fun s₂ g₂ m₂ rd₂ wr₂ sy₂ z₂ v₂ => WP.block_nil ?_
+  have x₁ : s₁.gpr .rax = BitVec.ofNat 64 (16 * V.kb * (j + 1)) := w₁.gpr.trans e
+  refine ⟨⟨fun g hg => by rw [g₂, w₁.other g hg], rd₂.trans w₁.rd, wr₂.trans w₁.wr, sy₂.trans w₁.syms, m₂.trans w₁.mem,
+    fun r j => (v₂ r j).trans (v₁ r j)⟩, by rw [g₂, x₁], ?_⟩
+  have hl : 16 * V.kb * (j + 1) ≤ 16 * V.kb * 3 := Nat.mul_le_mul_left _ hj
+  rw [z₂, x₁, Wots4.sext_ofNat (by omega_using [hb]), Wots4.zf_eq (by omega_using [hl, hb]) (by omega_using [hb])]
+  refine congrArg some (decide_eq_decide.mpr ⟨fun h => ?_, fun h => by rw [h]; omega_using []⟩)
+  exact Nat.eq_of_mul_eq_mul_left (show 0 < 16 * V.kb by omega_using [hb₀]) (h.trans (by omega_using []))
+
+theorem rounds48_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane}
+    (h : St V E δ s fun i => sem E (roundsOps 16) (L i)) (hx : s.gpr .rax = 0) :
+    WP isa V.rounds48 s fun s' => SameX V s s' ∧ St V E δ s' fun i => sem E (roundsOps 64) (L i) := by
+  refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 3 ∧ SameX V s u ∧
+    u.gpr .rax = BitVec.ofNat 64 (16 * V.kb * (3 - n)) ∧ St V E δ u fun i => sem E (roundsOps (16 * (3 - n) + 16)) (L i))
+    (fun n u hu => ?_) 3 s ⟨by decide, Nat.le_refl _, ⟨fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩, hx, h⟩
+  obtain ⟨h₁, h₂, e, hx, hu⟩ := hu
+  rw [WP.block_append_iff]
+  refine WP.mono (seg_ok H (a := 16) (fun c => absurd c (Nat.lt_irrefl _)) (by omega_using [h₁]) hu hx) fun u₁ ⟨e₁, s₁⟩ => ?_
+  refine WP.mono (add_rax H (j := 3 - n) (by omega_using [h₁]) (by rw [e₁.gpr]; exact hx)) fun u₂ ⟨r₂, x₂, z₂⟩ => ?_
+  have e₂ := (e.trans e₁.x).trans (r₂.x V)
+  have s₂ := r₂.st s₁
+  by_cases c : n = 1
+  · subst c
+    exact Or.inl ⟨by rw [Wots4.eval_ne z₂]; rfl, e₂, s₂⟩
+  · refine Or.inr ⟨by rw [Wots4.eval_ne z₂, decide_eq_false (by omega_using [c, h₁, h₂])]; rfl, n - 1, by omega_using [h₁],
+      ⟨by omega_using [c, h₁], by omega_using [h₂], e₂, ?_, ?_⟩⟩
+    · rw [x₂, show 3 - (n - 1) = 3 - n + 1 by omega_using [c, h₁, h₂]]
+    · rw [show 16 * (3 - (n - 1)) + 16 = 16 * (3 - n) + 16 + 16 by omega_using [c, h₁, h₂]]; exact s₂
+
+theorem wp_rax0 {is : List Instr} {s : State} {Q : State → Prop} (k : ∀ s', Rax s s' → s'.gpr .rax = 0 → WP isa (.block is) s' Q) :
+    WP isa (.block (.mov32 .rax (.imm 0) :: is)) s Q :=
+  WP.cons rfl (k _ (have w := Upd.setReg s .rax ((0 : BitVec 32).setWidth 64)
+    ⟨w.other, w.rd, w.wr, w.syms, w.mem, fun _ _ => rfl⟩) (Upd.setReg s .rax ((0 : BitVec 32).setWidth 64)).gpr)
 
 /-- The vector code of a step, up to the instructions `is` that end its last block. -/
 theorem step_vec {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {is : List Instr}
     {Q : State → Prop}
-    (k : ∀ s', Same V s s' → St V E δ s' (fun j => sem E stepOps (L j)) → WP isa (.block is) s' Q) :
-    WP isa (.seq (.block (V.message ++ V.loadMid)) (.seq (V.rounds 64) (.block (V.final ++ V.capture ++ is)))) s Q := by
+    (k : ∀ s', SameX V s s' → St V E δ s' (fun j => sem E stepOps (L j)) → WP isa (.block is) s' Q) :
+    WP isa (.seq (.block (.mov32 .rax (.imm 0) :: (V.message ++ V.loadMid ++ V.rounds16 0))) (.seq V.rounds48
+      (.block (V.final ++ V.capture ++ is)))) s Q := by
   rw [message_code, final_code]
-  refine WP.seq (WP.mono (run_ok H _ h message_wf) fun s₁ ⟨e₁, h₁⟩ => ?_)
-  refine WP.seq (WP.mono (rounds_ok H h₁ 64 (Nat.le_refl _)) fun s₂ ⟨e₂, h₂⟩ => ?_)
+  refine WP.seq (wp_rax0 fun s₀ r₀ x₀ => ?_)
   rw [WP.block_append_iff]
-  refine WP.mono (run_ok H _ h₂ final_wf) fun s₃ ⟨e₃, h₃⟩ => k s₃ ((e₁.trans e₂).trans e₃) ?_
+  refine WP.mono (run_ok H _ (r₀.st h) message_wf (Or.inr message_nok)) fun s₁ ⟨e₁, h₁⟩ => ?_
+  have x₁ : s₁.gpr .rax = 0 := by rw [e₁.gpr]; exact x₀
+  generalize hM : (fun j => sem E (messageOps ++ midOps) (L j)) = M at h₁
+  have h₁' : St V E δ s₁ fun i => sem E (roundsOps (16 * 0 + 0)) (M i) := h₁
+  refine WP.mono (seg_ok H (j := 0) (a := 0) (fun _ => rfl) (by decide) h₁' x₁) fun s₂ ⟨e₂, h₂⟩ => ?_
+  refine WP.seq (WP.mono (rounds48_ok H h₂ (by rw [e₂.gpr]; exact x₁)) fun s₃ ⟨e₃, h₃⟩ => ?_)
+  rw [WP.block_append_iff]
+  refine WP.mono (run_ok H _ h₃ final_wf (Or.inr final_nok)) fun s₄ ⟨e₄, h₄⟩ =>
+    k s₄ ((((r₀.x V).trans e₁.x).trans (e₂.x.trans e₃)).trans e₄.x) ?_
   have e : (fun j => sem E stepOps (L j)) =
       fun j => sem E (finalOps ++ captureOps) (sem E (roundsOps 64) (sem E (messageOps ++ midOps) (L j))) :=
     funext fun j => by simp only [stepOps, sem_append]
-  rw [e]; exact h₃
+  rw [e]; subst hM; exact h₄
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

@@ -59,4 +59,8 @@ dispatcher tries them in this order. -/
 def variants : List Sha2Impl :=
   [withAvx512 shani "_avx512_shani" rfl, withAvx512 base "_avx512" rfl, shani, withAvx2 base "_avx2" rfl, base]
 
+/-- Those that verification has: it computes no leaves of WOTS⁺, so the
+others would only repeat these. -/
+def verifyVariants : List Sha2Impl := [shani, base]
+
 end VG.Proof.Variants.SlhDsaSha2.X86_64
