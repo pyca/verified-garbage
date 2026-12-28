@@ -31,7 +31,7 @@ two arguments (`scratch`, then `state`) in a frame of its own, popped (into
 12 bytes below `esp`. The permutation preserves `ebx`, `esi`, `edi` and
 `ebp`, so `absorb` and `squeeze` keep their variables there across it
 (`ebx` = `state`, `esi` = `data` or `out`, `edi` = the bytes of it left),
-save their caller's values of those registers in `scratch[512..528)`, and
+save their caller's values of those registers in `scratch[512..524)`, and
 keep `state + pos` (the address of the next byte of the state) in `ecx` and
 `rate` in `edx`, which the permutation does not preserve: after each call
 `ecx` is `state` again and `rate` is read again from its argument word. They
@@ -58,8 +58,9 @@ open VG.X86
 open VG.Impl.Sha512.X86 (at_)
 open VG.Impl.Sha3.X86 (permute)
 
-/-- The callee-saved registers, and where they are saved in `scratch`. -/
-def saved : List (Reg × Nat) := [(.ebx, 512), (.esi, 516), (.edi, 520), (.ebp, 524)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and
+where they are saved in `scratch`. -/
+def saved : List (Reg × Nat) := [(.ebx, 512), (.esi, 516), (.edi, 520)]
 
 /-- Save them, with `scratch` in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r

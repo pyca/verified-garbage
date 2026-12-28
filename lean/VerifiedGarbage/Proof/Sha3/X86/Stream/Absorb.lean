@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Sha3.X86.Permute
 public import VerifiedGarbage.Proof.Sha3.Stream
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Sha3.X86.Lit
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Framework.Contract
@@ -142,6 +143,22 @@ theorem pos_add {r p c n : Nat} (hr : 0 < r) (hfit : (p + c) % r + n ≤ r) :
   split
   · rw [Nat.add_assoc, ‹j + n = r›, ← Nat.mul_succ, Nat.mul_mod_right]
   · rw [Nat.add_assoc, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega_arith)]
+
+/-- No instruction of `absorb` or `squeeze` writes `ebp`. -/
+theorem stream_fp : noFp Impl.Sha3.X86.Stream.absorb = true ∧ noFp Impl.Sha3.X86.Stream.squeeze = true := by
+  obtain hp : Impl.Sha3.X86.permute.all (fun i => !Taint.clobbers i .ebp) = true :=
+    (by lit_decide : noFp Impl.Sha3.X86.permute = true)
+  simp only [noFp, Code.all, Impl.Sha3.X86.Stream.absorb, Impl.Sha3.X86.Stream.squeeze,
+    Impl.Sha3.X86.Stream.setup, Impl.Sha3.X86.Stream.epilogue, Impl.Sha3.X86.Stream.save,
+    Impl.Sha3.X86.Stream.restore, Impl.Sha3.X86.Stream.saved, Impl.Sha3.X86.Stream.ldScr,
+    Impl.Sha3.X86.Stream.absorbBody, Impl.Sha3.X86.Stream.squeezeBody, Impl.Sha3.X86.Stream.turn,
+    Impl.Sha3.X86.Stream.room8, Impl.Sha3.X86.Stream.atEnd, Impl.Sha3.X86.Stream.next,
+    Impl.Sha3.X86.Stream.reload, Impl.Sha3.X86.Stream.permuteCall, Impl.Sha3.X86.Stream.step,
+    Impl.Sha3.X86.Stream.step8, Impl.Sha3.X86.Stream.absorbByte, Impl.Sha3.X86.Stream.absorbWord,
+    Impl.Sha3.X86.Stream.squeezeByte, Impl.Sha3.X86.Stream.squeezeWord, List.map_cons, List.map_nil,
+    List.all_append, List.all_cons, List.all_nil, hp, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst]
+  decide
 
 end VG.Proof.Sha3.X86.Stream
 
@@ -749,7 +766,7 @@ theorem epilogue_eq : epilogue = .mov .eax (.reg .ecx) :: .alu .sub .eax (.reg .
     .mov .ecx (.mem (at_ .esp 24)) :: (Spill.restoreCode .ecx saved ++ []) := rfl
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {k pos : Nat} {s : State} (hI : Inv s₀ (outn s₀) k pos s) :
-    WP isa (.block epilogue) s fun s' =>
+    WP isa (.block epilogue) s fun s' => s'.gpr .ebp = s₀.gpr .ebp →
       abiPreserved s₀ s' ∧ Proof.Sha3.squeezeX86.post s₀ s' := by
   have ⟨hr₀, hr₁⟩ := hp.rt_pos
   have hpos : pos ≤ rt s₀ := hI.pos_le
@@ -770,8 +787,8 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {k pos : Nat} {s : State} (hI
     rw [r₇.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.gpr, u₁.other .ebx (by decide), hI.ecx, hI.ebx,
       add_sub_self,
       VG.Proof.Sha256.X86.Stream.toNat_ofNat_lt (by omega_arith)]
-  refine WP.block_nil ⟨⟨fun r hr => ?_, ?_⟩, ?_, by rw [hax]; exact hpos, fun d => ?_⟩
-  · exact r₇.abi (by decide) (by decide) esp₃ r hr
+  refine WP.block_nil fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_, by rw [hax]; exact hpos, fun d => ?_⟩
+  · exact Spill.Restored.abiFp r₇ (by decide) (by decide) esp₃ hbp r hr
   · rw [m₇]
     exact hI.frame.readW (Region.contains_self _ _)
       (by simpa using ⟨hp.ret_st, hp.ret_o, hp.ret_scr, ret_stk (E := E s₀) (by have := hp.sp_fit; omega_arith)
@@ -791,6 +808,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {k pos : Nat} {s : State} (hI
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa squeeze s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha3.squeezeX86.post s₀ s' := by
+  refine WP.of_fp stream_fp.2 ?_
   unfold squeeze
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hI, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := fun s => ∃ k pos, Inv s₀ (outn s₀) k pos s) ?_
@@ -1988,7 +2006,7 @@ theorem epilogue_eq : epilogue = .mov .eax (.reg .ecx) :: .alu .sub .eax (.reg .
     .mov .ecx (.mem (at_ .esp 24)) :: (Spill.restoreCode .ecx saved ++ []) := rfl
 
 theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (len s₀) s) :
-    WP isa (.block epilogue) s fun s' =>
+    WP isa (.block epilogue) s fun s' => s'.gpr .ebp = s₀.gpr .ebp →
       abiPreserved s₀ s' ∧ Proof.Sha3.absorbX86.post s₀ s' := by
   have ⟨hr₀, hr₁⟩ := hp.rt_pos
   rw [epilogue_eq]
@@ -2003,8 +2021,8 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (l
   refine Spill.restore_ok saved (by decide)
     (fun p h => by rw [e₃]; exact hp.scr_in w₃ (by have := saved_bound p h; omega_using [this]))
     (by rw [e₃, m₃]; exact hI.saved) fun s₇ r₇ =>
-    WP.block_nil ⟨⟨fun r hr => ?_, ?_⟩, fun msg hm hpm => ?_, ?_⟩
-  · exact r₇.abi (by decide) (by decide) esp₃ r hr
+    WP.block_nil fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, fun msg hm hpm => ?_, ?_⟩
+  · exact Spill.Restored.abiFp r₇ (by decide) (by decide) esp₃ hbp r hr
   · rw [r₇.mem, m₃]
     exact hI.frame.readW (Region.contains_self _ _)
       (by simpa using ⟨hp.ret_st, hp.ret_scr, ret_stk (E := E s₀) (by have := hp.sp_fit; omega_using [this]) hp.sp_lo⟩)
@@ -2019,6 +2037,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (l
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha3.absorbX86.post s₀ s' := by
+  refine WP.of_fp stream_fp.1 ?_
   unfold absorb
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨hI, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Inv s₀ (len s₀)) ?_ fun s₂ hI₂ => epilogue_ok hp hI₂)
