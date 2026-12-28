@@ -407,17 +407,8 @@ vg_ecdsa_p384_verify:
 	str x26, [x0, #3960]
 	str x27, [x0, #3968]
 	mov v30.d[1], x20
-	bl {vg_p384_table_head}
-	add x26, x0, #576
-	mov v22.d[0], x26
-	add x26, x0, #96
-	add x27, x0, #624
-	bl {vg_p384_plain_mul}
-	add x26, x0, #576
-	mov v22.d[0], x26
-	add x26, x0, #576
-	add x27, x0, #624
-	bl {vg_p384_plain_mul}
+	movz x1, #672, lsl #0
+	bl {vg_p384_table_forward}
 	umov x20, v30.d[1]
 	ldr x26, [x0, #3960]
 	ldr x27, [x0, #3968]
@@ -588,6 +579,7 @@ vg_ecdsa_p384_verify:
 	str x26, [x0, #3960]
 	str x27, [x0, #3968]
 	mov v30.d[1], x20
+	movz x1, #672, lsl #0
 	bl {vg_p384_table_back}
 	movz x1, #0, lsl #0
 	movz x2, #0, lsl #0

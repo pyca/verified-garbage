@@ -28047,577 +28047,8 @@ L20:
 	MOVD R26, 3960(R0)
 	MOVD R27, 3968(R0)
 	VMOV R20, V30.D[1]
-	BL vg_p384_table_head<>(SB)
-	ADD $1152, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2208, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1152, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2208, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2256, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2304, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2304, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2352, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1152, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1200, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2304, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1200, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2304, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2352, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2400, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2400, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2448, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1200, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1248, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2400, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1248, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2400, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2448, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2496, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2496, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2544, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1248, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1296, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2496, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1296, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2496, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2544, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2592, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2592, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2640, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1296, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1344, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2592, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1344, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2592, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2640, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2688, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2688, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2736, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1344, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1392, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2688, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1392, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2688, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2736, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2784, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2784, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2832, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1392, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1440, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2784, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1440, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2784, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2832, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2880, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2880, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2928, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1440, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1488, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2880, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1488, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2880, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2928, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2976, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2976, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $3024, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1488, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $624, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $624, R0, R27
-	BL vg_p384_plain_mul<>(SB)
+	MOVZ $(1440<<0), R1
+	BL vg_p384_table_forward<>(SB)
 	VMOV V30.D[1], R20
 	MOVD 3960(R0), R26
 	MOVD 3968(R0), R27
@@ -28722,206 +28153,7 @@ L20:
 	MOVD R26, 3960(R0)
 	MOVD R27, 3968(R0)
 	VMOV R20, V30.D[1]
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2976, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2976, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $3024, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $3024, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1488, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2880, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2880, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2928, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2928, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1440, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2784, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2784, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2832, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2832, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1392, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2688, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2688, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2736, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2736, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1344, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2592, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2592, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2640, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2640, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1296, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2496, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2496, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2544, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2544, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1248, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2400, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2400, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2448, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2448, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1200, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2304, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2304, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2352, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2352, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1152, R0, R27
-	BL vg_p384_plain_mul<>(SB)
+	MOVZ $(1440<<0), R1
 	BL vg_p384_table_back<>(SB)
 	WORD $0xd2800007	// movz x7, #0, lsl #0
 	ADD $480, R0, R26
@@ -30417,17 +29649,8 @@ L24:
 	MOVD R26, 3960(R0)
 	MOVD R27, 3968(R0)
 	VMOV R20, V30.D[1]
-	BL vg_p384_table_head<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $624, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $624, R0, R27
-	BL vg_p384_plain_mul<>(SB)
+	MOVZ $(672<<0), R1
+	BL vg_p384_table_forward<>(SB)
 	VMOV V30.D[1], R20
 	MOVD 3960(R0), R26
 	MOVD 3968(R0), R27
@@ -30598,6 +29821,7 @@ L210:
 	MOVD R26, 3960(R0)
 	MOVD R27, 3968(R0)
 	VMOV R20, V30.D[1]
+	MOVZ $(672<<0), R1
 	BL vg_p384_table_back<>(SB)
 	WORD $0xd2800001	// movz x1, #0, lsl #0
 	WORD $0xd2800002	// movz x2, #0, lsl #0
@@ -44100,8 +43324,11 @@ TEXT vg_p384_sqr_mod_p<>(SB), NOSPLIT, $0-0
 	VMOV V19.D[1], R19
 	RET
 
-TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
+TEXT vg_p384_table_forward<>(SB), NOSPLIT, $0-0
 	VMOV R30, V31.D[0]
+	VMOV R19, V31.D[1]
+	ADD R0, R1, R1
+	VMOV R1, V19.D[0]
 	ADD $624, R0, R26
 	LDP 0(R26), (R17, R22)
 	LDP 16(R26), (R23, R11)
@@ -44141,19 +43368,27 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
 	ADD $192, R0, R26
 	ADD $192, R0, R27
 	BL vg_p384_plain_mul_neg<>(SB)
-	ADD $816, R0, R26
+	ADD $0, R0, R19
+L20:
+	SUB R0, R19, R26
+	LSR $1, R26, R26
+	ADD R0, R26, R26
+	ADD $816, R26, R26
 	VMOV R26, V22.D[0]
 	ADD $0, R0, R26
-	ADD $1536, R0, R27
+	ADD $1536, R19, R27
 	BL vg_p384_plain_sub<>(SB)
 	ADD $144, R0, R26
 	VMOV R26, V22.D[0]
-	ADD $816, R0, R26
+	SUB R0, R19, R26
+	LSR $1, R26, R26
+	ADD R0, R26, R26
+	ADD $816, R26, R26
 	ADD $0, R0, R27
 	BL vg_p384_plain_sqr<>(SB)
 	ADD $192, R0, R26
 	VMOV R26, V22.D[0]
-	ADD $1536, R0, R26
+	ADD $1536, R19, R26
 	ADD $144, R0, R27
 	BL vg_p384_plain_mul<>(SB)
 	ADD $0, R0, R26
@@ -44164,7 +43399,7 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
 	ADD $240, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $48, R0, R26
-	ADD $1584, R0, R27
+	ADD $1584, R19, R27
 	BL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26
 	VMOV R26, V22.D[0]
@@ -44186,7 +43421,7 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
 	ADD $240, R0, R26
 	ADD $0, R0, R27
 	BL vg_p384_plain_sqr<>(SB)
-	ADD $1632, R0, R26
+	ADD $1632, R19, R26
 	VMOV R26, V22.D[0]
 	ADD $144, R0, R26
 	ADD $336, R0, R27
@@ -44194,14 +43429,14 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
 	ADD $288, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $0, R0, R26
-	ADD $1632, R0, R27
+	ADD $1632, R19, R27
 	BL vg_p384_plain_sub<>(SB)
 	ADD $288, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $240, R0, R26
 	ADD $288, R0, R27
 	BL vg_p384_plain_mul<>(SB)
-	ADD $1680, R0, R26
+	ADD $1680, R19, R26
 	VMOV R26, V22.D[0]
 	ADD $288, R0, R26
 	ADD $48, R0, R27
@@ -44209,429 +43444,27 @@ TEXT vg_p384_table_head<>(SB), NOSPLIT, $0-0
 	ADD $96, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $96, R0, R26
-	ADD $816, R0, R27
+	SUB R0, R19, R27
+	LSR $1, R27, R27
+	ADD R0, R27, R27
+	ADD $816, R27, R27
 	BL vg_p384_plain_mul<>(SB)
-	ADD $864, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1632, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $864, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1632, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $1680, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1728, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1728, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1776, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
+	ADD $96, R19, R19
+	VMOV V19.D[0], R16
+	SUB R19, R16, R16
+	CBNZ R16, L20
+	ADD $576, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $96, R0, R26
-	ADD $864, R0, R27
+	ADD $624, R0, R27
 	BL vg_p384_plain_mul<>(SB)
-	ADD $912, R0, R26
+	ADD $576, R0, R26
 	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1728, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $912, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1728, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $1776, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1824, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1824, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1872, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $912, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $960, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1824, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $960, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1824, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $1872, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1920, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1920, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1968, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $960, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1008, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $1920, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1008, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1920, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $1968, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2016, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2016, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2064, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1008, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1056, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2016, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1056, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2016, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2064, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2112, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2112, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2160, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1056, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1104, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2112, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1104, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $192, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2112, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $0, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $240, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $2160, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $48, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $48, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $336, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $192, R0, R27
-	BL vg_p384_plain_add<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2208, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $144, R0, R26
-	ADD $336, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $0, R0, R26
-	ADD $2208, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $288, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $240, R0, R26
-	ADD $288, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2256, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $288, R0, R26
-	ADD $48, R0, R27
-	BL vg_p384_plain_sub<>(SB)
-	ADD $96, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $96, R0, R26
-	ADD $1104, R0, R27
+	ADD $576, R0, R26
+	ADD $624, R0, R27
 	BL vg_p384_plain_mul<>(SB)
 	VMOV V31.D[0], R30
+	VMOV V31.D[1], R19
 	RET
 
 TEXT vg_p384_plain_double<>(SB), NOSPLIT, $0-0
@@ -46600,14 +45433,17 @@ TEXT vg_p384_plain_add<>(SB), NOSPLIT, $0-0
 
 TEXT vg_p384_table_back<>(SB), NOSPLIT, $0-0
 	VMOV R30, V31.D[0]
+	VMOV R19, V31.D[1]
+	ADD R0, R1, R19
+L20:
 	ADD $144, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $576, R0, R26
 	ADD $0, R0, R27
 	BL vg_p384_plain_sqr<>(SB)
-	ADD $2208, R0, R26
+	ADD $1536, R19, R26
 	VMOV R26, V22.D[0]
-	ADD $2208, R0, R26
+	ADD $1536, R19, R26
 	ADD $144, R0, R27
 	BL vg_p384_plain_mul<>(SB)
 	ADD $144, R0, R26
@@ -46615,166 +45451,22 @@ TEXT vg_p384_table_back<>(SB), NOSPLIT, $0-0
 	ADD $576, R0, R26
 	ADD $144, R0, R27
 	BL vg_p384_plain_mul<>(SB)
-	ADD $2256, R0, R26
+	ADD $1584, R19, R26
 	VMOV R26, V22.D[0]
-	ADD $2256, R0, R26
+	ADD $1584, R19, R26
 	ADD $144, R0, R27
 	BL vg_p384_plain_mul<>(SB)
 	ADD $576, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $576, R0, R26
-	ADD $1104, R0, R27
+	SUB R0, R19, R27
+	LSR $1, R27, R27
+	ADD R0, R27, R27
+	ADD $768, R27, R27
 	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2112, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2112, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2160, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2160, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1056, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $2016, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2016, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $2064, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $2064, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $1008, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1920, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1920, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1968, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1968, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $960, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1824, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1824, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1872, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1872, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $912, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1728, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1728, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1776, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1776, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $864, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $0, R0, R27
-	BL vg_p384_plain_sqr<>(SB)
-	ADD $1632, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1632, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $144, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $1680, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $1680, R0, R26
-	ADD $144, R0, R27
-	BL vg_p384_plain_mul<>(SB)
-	ADD $576, R0, R26
-	VMOV R26, V22.D[0]
-	ADD $576, R0, R26
-	ADD $816, R0, R27
-	BL vg_p384_plain_mul<>(SB)
+	SUB $96, R19, R19
+	SUB R0, R19, R16
+	CBNZ R16, L20
 	ADD $144, R0, R26
 	VMOV R26, V22.D[0]
 	ADD $576, R0, R26
@@ -46796,6 +45488,7 @@ TEXT vg_p384_table_back<>(SB), NOSPLIT, $0-0
 	ADD $144, R0, R27
 	BL vg_p384_plain_mul<>(SB)
 	VMOV V31.D[0], R30
+	VMOV V31.D[1], R19
 	RET
 
 TEXT vg_p521_ecdh_start<>(SB), NOSPLIT, $0-0
