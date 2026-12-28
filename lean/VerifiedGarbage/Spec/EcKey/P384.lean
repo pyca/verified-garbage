@@ -1,6 +1,8 @@
 module
 
+public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
 public import VerifiedGarbage.Spec.EcKey.Generic
+public import VerifiedGarbage.Spec.EcKey.Validate
 public import VerifiedGarbage.Spec.P384
 
 /-!
@@ -32,7 +34,21 @@ implementations of a function all need no more, but more than
 `compactScratchWords`. -/
 def midScratchWords : Nat := 848
 
+/-- 4 KiB of working space, in `u64`s, for a target whose implementations of
+the functions on public points (validation, compression and decompression) all
+need no more. -/
+def pointScratchWords : Nat := 512
+
 /-- `vg_ec_p384_public_key` on every target, with `words` `u64`s of working space. -/
 def publicKeyApi (words : Nat := scratchWords) : Api := inst.publicKeyApi words
+
+/-- `vg_ec_p384_validate_public_key` on every target, with `words` `u64`s of working space. -/
+def validatePublicKeyApi (words : Nat := scratchWords) : Api := inst.validatePublicKeyApiWith words
+
+/-- `vg_ec_p384_compress_public_key` on every target, with `words` `u64`s of working space. -/
+def compressPublicKeyApi (words : Nat := scratchWords) : Api := inst.compressPublicKeyApiWith words
+
+/-- `vg_ec_p384_decompress_public_key` on every target, with `words` `u64`s of working space. -/
+def decompressPublicKeyApi (words : Nat := scratchWords) : Api := inst.decompressPublicKeyApiWith words
 
 end VG.Spec.EcKey.P384

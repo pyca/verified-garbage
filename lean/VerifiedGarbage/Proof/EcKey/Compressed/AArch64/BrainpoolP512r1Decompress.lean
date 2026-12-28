@@ -97,7 +97,7 @@ theorem scrubbed (hL : Proof.Weierstrass.Law Spec.BrainpoolP512r1.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.decompressBrainpoolP512r1
       (Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract abi (16 * 2 + 16)) 32 :=
-  AArch64.framed_recorded (d := 2) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.BrainpoolP512r1.inst _)
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.decompressPublicKeyContract abi n) .abi .abi (Proof.EcKey.decompress_local Spec.EcKey.BrainpoolP512r1.inst _)
     (scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
