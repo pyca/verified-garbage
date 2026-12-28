@@ -138,7 +138,7 @@ theorem seed_ok {s : State} (h : RtWs L s B Z len N) {ml a x r : Nat} {top : Opt
     have := B.isLt
     omega_using [h3, hw, nw, fx, hX, hXk', hX4, sepr, e₃, edi₇, hw4, p₄, this]
   obtain hl₇ := (lenSrc h₁).keep K₂₇ (by decide) m₇
-  refine arrPtr_ok hl₇ h₁.lenLe edi₇ (r := .ebp) (t := .edx) (j := r) (by decide) (by decide) (by omega_using [nw, fr])
+  refine arrPtr_ok hl₇ h₁.lenLe edi₇ (r := .ecx) (t := .edx) (j := r) (by decide) (by decide) (by omega_using [nw, fr])
     fun u₈ K₈ m₈ p₈ _ => ?_
   obtain K₂₈ : Keeps [.ecx, .edx, .esi, .ebp] u₁ u₈ := (K₂₇.mono (by decide)).trans (K₈.mono (by decide))
   obtain m₈' : u₈.mem = u₁.mem := by rw [m₈, m₇]

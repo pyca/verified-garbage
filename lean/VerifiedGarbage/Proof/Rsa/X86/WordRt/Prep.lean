@@ -32,6 +32,9 @@ open VG.Impl.Rsa.X86.WordModRt (oD oV oD1 h0)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
+/-- The multiplier `xmm7` holds (the row's, and `mulSub`'s `q̂`). -/
+abbrev xmmW (t : State) : Nat := ((t.xmm .xmm7).extractLsb' 0 32).toNat
+
 theorem oD_val : oD = 60 := rfl
 theorem oV_val : oV = 64 := rfl
 theorem oD1_val : oD1 = 88 := rfl

@@ -278,7 +278,7 @@ def prep : Prog isa := seqs [norm, recip, seedX, .block count]
 /-- Number 4 set to `2^(10 B) mod M`. -/
 def run : Prog isa := .seq prep (.seq stepLoop tail)
 
-/-! ## The step's pieces with `ebp`, which `WordModRt` and `RecoverDetRt` still run -/
+/-! ## The step's quotient with `ebp`, which `RecoverDetRt`'s square root still runs -/
 
 /-- `q̂` at 180 from `u₂` (`eax`) and `u₁` (`ebp`): the mask of `u₂ = d`
 (as `u₂ ≤ d`, of `d - u₂ < 1`) at 172 and `u₂` cleared under it; `(q₁, q₀)
@@ -317,19 +317,5 @@ def fix3E (h : Nat := 160) : List Instr :=
 is at least the quotient `q` and at most `q + 1`, by `quot3` and `fix3`
 twice. -/
 def refine3E (h : Nat := 160) : List Instr := quot3E h ++ fix3E h ++ fix3E h ++ [.store (hd (oQ h)) .ecx]
-
-/-- Word `i` of `t`: `x[i - 1] - lo(q̂ Mᵢ + c)` for the carry `c` in it, and
-the carry `hi(q̂ Mᵢ + c) + borrow` into the next. -/
-def subBodyE : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .alu .add .eax (.mem (at_ .ebp 0)), .alu .adc .edx (.imm 0),
-    .store (at_ .ebp 4) .edx, .mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 0) .edx,
-    .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ebp 4)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 4) .edx,
-    .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
-
-/-- Word `i` of `t := t + (M & mask)`, the carry in `esi` (a mask). -/
-def addBodyE : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .alu .and .eax (.reg .ecx), .alu .add .esi (.reg .esi),
-    .alu .adc .eax (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .eax, .alu .sbb .esi (.reg .esi),
-    .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
 
 end VG.Impl.Bignum.X86.R2Words

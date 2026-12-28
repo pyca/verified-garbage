@@ -321,9 +321,6 @@ theorem mulBodyE_ok {t : State} {bytes xa xo : Nat} (ws : Ws t B bytes) (pa : Pt
   · rw [U₁₁.gpr, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), di₇]
   · rw [z₁₁, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), di₇]
 
-/-- The multiplier `xmm7` holds. -/
-abbrev xmmW (t : State) : Nat := ((t.xmm .xmm7).extractLsb' 0 32).toNat
-
 /-- `mulBodyE_ok` after the multiplier's read, and `xmm7` kept. -/
 theorem mulBodyX_ok {t : State} {bytes xa xo : Nat} (ws : Ws t B bytes) (pa : PtrAt t B .esi xa)
     (po : PtrAt t B .ecx xo) (ha : xa + 4 ≤ bytes) (ho : xo + 4 ≤ bytes) :

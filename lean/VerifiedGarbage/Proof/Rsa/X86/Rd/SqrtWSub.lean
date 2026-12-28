@@ -9,14 +9,14 @@ import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
+import VerifiedGarbage.Proof.Framework.X86.NoXmm
 
 -- separate module: the digit step's multiply-subtract and copy-back, proven apart from the step so a change rebuilds only them
 
 /-! # The square root by words on i686: a digit step's multiply-subtract and copy-back
 
 `mulSubX`: `D`'s word `m` set to `q̂`, then `T = R - q̂ D` over the window's `L + 1` words, from
-`R2Words.subBodyE` a word at a time from word 0 and `WordModRt.subTop` for the top word
+`WordModRt.subBody` (`q̂` in `xmm7`) a word at a time from word 0 and `WordModRt.subTop` for the top word
 (`mulSubX_ok`). `copyBackX`: `T`'s `L + 1` words back over the remainder's window
 (`copyBackX_ok`).
 -/
@@ -28,7 +28,7 @@ namespace VG.Proof.Rsa.X86.Recover
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt
 open VG.Proof.Rsa.X86.Keys (Keep arr num S slot)
 open VG.Proof.Rsa.X86.KeyRt (RtWs kw arrPtr_ok lenSrc)
-open VG.Proof.Rsa.X86.WordRt (wq MLen)
+open VG.Proof.Rsa.X86.WordRt (wq MLen xmmW)
 open VG.Impl.Rsa.X86.RecoverRt (wid)
 open VG.Impl.Rsa.X86.RecoverDetRt (sCt sqZ sqD sqT nl toE updX fixX mulSubX copyBackX hCnt)
 
@@ -143,15 +143,15 @@ theorem copyBackX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : M
 
 /-! ## `mulSubX` -/
 
-/-- After words `0, …, j - 1` of `mulSubX`'s loop from `s`, for `q̂ = q` in `ecx`: the words
+/-- After words `0, …, j - 1` of `mulSubX`'s loop from `s`, for `q̂ = q` in `xmm7`: the words
 `T_j` of `t` (at `to`) and the carry in `t[j]`: `T_j + q D_j = R_j + 2^(32 j) t[j]`, for `D` at
 `mo` and `R` at `xo`. -/
 structure SubJ (s : State) (B : Addr) (mo xo to K q j : Nat) (v : State) : Prop where
   bx : PtrAt v B .ebx (mo + 4 * j)
   si : PtrAt v B .esi (xo + 4 * j)
-  bp : PtrAt v B .ebp (to + 4 * j)
+  bp : PtrAt v B .ecx (to + 4 * j)
   di : v.gpr .edi = BitVec.ofNat 32 (4 * (K - j))
-  cx : v.gpr .ecx = BitVec.ofNat 32 q
+  xm : xmmW v = q
   qlt : q < 2 ^ 32
   keep : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s v
   out : Outside B to (4 * (j + 1)) s.mem v.mem
@@ -167,11 +167,11 @@ theorem subJStep_ok {s v : State} {bytes mo xo to K q j : Nat} (ws : Ws s B byte
     (gm : mo + 4 * K ≤ bytes) (gx : xo + 4 * (K + 1) ≤ bytes) (gt : to + 4 * (K + 1) ≤ bytes)
     (gmt : mo + 4 * K ≤ to ∨ to + 4 * (K + 1) ≤ mo) (gxt : xo + 4 * (K + 1) ≤ to ∨ to + 4 * (K + 1) ≤ xo)
     (hj : j < K) (I : SubJ s B mo xo to K q j v) :
-    WP isa (.block VG.Impl.Bignum.X86.R2Words.subBodyE) v fun v' => v'.zf = some (decide (j + 1 = K)) ∧
+    WP isa (.block VG.Impl.Rsa.X86.WordModRt.subBody) v fun v' => v'.zf = some (decide (j + 1 = K)) ∧
       SubJ s B mo xo to K q (j + 1) v' := by
   obtain wsv : Ws v B bytes := ws.of_wr I.keep.2.2
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.subBodyE_ok wsv I.bx I.si I.bp (by omega_using [gm, hj]) (by omega_using [gx, hj]) (by omega_using [gt, hj])
-    (by omega_using [gxt, hj])) fun v' ⟨hv, O', pb', ps', pp', di', z', K'⟩ => ?_
+  refine WP.mono (VG.Proof.Rsa.X86.WordRt.subBodyX_ok wsv I.bx I.si I.bp (by omega_using [gm, hj]) (by omega_using [gx, hj]) (by omega_using [gt, hj])
+    (by omega_using [gxt, hj])) fun v' ⟨hv, O', pb', ps', pp', di', z', K', hXm⟩ => ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := K) (x := v.gpr .edi)
     (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [nw, gx])]) hj
   refine ⟨by rw [z', hc.2], ⟨?_, ?_, ?_, ?_, ?_, I.qlt, I.keep.trans (K'.mono (by decide)), ?_, ?_⟩⟩
@@ -180,13 +180,12 @@ theorem subJStep_ok {s v : State} {bytes mo xo to K q j : Nat} (ws : Ws s B byte
   · rw [show to + 4 * (j + 1) = to + 4 * j + 4 by omega_using []]; exact pp'
   · apply BitVec.eq_of_toNat_eq
     rw [di', hc.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [nw, gm])]
-  · rw [K'.1 _ (by decide)]; exact I.cx
+  · rw [xmmW, hXm]; exact I.xm
   · exact (I.out.mono (by omega_using []) (by omega_using [])).trans (O'.mono (by omega_using []) (by omega_using []))
   · have hA : w32 v.mem B (mo + 4 * j) = w32 s.mem B (mo + 4 * j) := I.out.w32 (by omega_using [gmt, hj]) (by omega_using [nw, gm, hj])
     obtain hX : w32 v.mem B (xo + 4 * j) = w32 s.mem B (xo + 4 * j) := I.out.w32 (by omega_using [gxt, hj]) (by omega_using [nw, gx, hj])
     obtain hT : val32 v'.mem B to j = val32 v.mem B to j := O'.val32 (.inl (by omega_using [])) (by omega_using [nw, gt, hj])
-    obtain hq : (v.gpr .ecx).toNat = q := by rw [I.cx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt I.qlt]
-    rw [hA, hX, hq] at hv
+    rw [hA, hX, I.xm] at hv
     rw [val32_succ, val32_succ, val32_succ, hT, show 32 * (j + 1) = 32 * j + 32 by omega_using [], Nat.pow_add,
       show to + 4 * (j + 1) = to + 4 * j + 4 by omega_using []]
     exact sub0_val I.val hv
@@ -195,7 +194,7 @@ theorem subJLoop_ok {s v : State} {bytes mo xo to K q : Nat} (ws : Ws s B bytes)
     (gm : mo + 4 * K ≤ bytes) (gx : xo + 4 * (K + 1) ≤ bytes) (gt : to + 4 * (K + 1) ≤ bytes)
     (gmt : mo + 4 * K ≤ to ∨ to + 4 * (K + 1) ≤ mo) (gxt : xo + 4 * (K + 1) ≤ to ∨ to + 4 * (K + 1) ≤ xo)
     (hK : 0 < K) (I : SubJ s B mo xo to K q 0 v) :
-    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.subBodyE) .ne) v fun v' => SubJ s B mo xo to K q K v' := by
+    WP isa (.loop (.block VG.Impl.Rsa.X86.WordModRt.subBody) .ne) v fun v' => SubJ s B mo xo to K q K v' := by
   refine WP.loop (M := isa) (fun n v => ∃ j, n = K - j ∧ j < K ∧ SubJ s B mo xo to K q j v) ?_ _ v
     ⟨0, rfl, hK, I⟩
   rintro n v ⟨j, rfl, hj, I⟩
@@ -219,14 +218,15 @@ theorem sq_geo {kw a j K Z : Nat} (f21 : 160 + 21 * (4 * (kw + 2)) + 4 * (kw + 2
     160 + 20 * (4 * (kw + 2)) + 8 * (j - 1) + 4 * (K + 1) ≤ Z ∧
     160 + 14 * (4 * (kw + 2)) + 4 * (K + 1) ≤ 160 + 20 * (4 * (kw + 2)) := by omega
 
-/-- `mulSubX`'s first block: `D[m] := q`, `T[0] := 0`, the loop's pointers and count. -/
+/-- `mulSubX`'s first block: `D[m] := q`, `q` into `xmm7`, `T[0] := 0`, the loop's pointers and count. -/
 theorem mulSubXHead_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s B Z nl a)
     (hC : slot s.mem B sCt = j) (hj1 : 1 ≤ j) (hj : j < wq a) (hW : wq a + 3 ≤ kw len) {q : Nat}
     (hq : slot s.mem B VG.Impl.Rsa.X86.WordModRt.oQ = q) :
     WP isa (.block (VG.Impl.Rsa.X86.RecoverDetRt.winPtrs ++
-      (([.mov .ecx (.mem (sc VG.Impl.Rsa.X86.WordModRt.oQ)), .store (at_ .ebx 0) .ecx] : List Instr) ++
-        (VG.Impl.Rsa.X86.KeyRt.arrPtr wid .ebp sqT .eax ++
-          ([.mov .eax (.imm 0), .store (at_ .ebp 0) .eax, .mov .edi (.reg .edx)] : List Instr))))) s fun u =>
+      (([.mov .ecx (.mem (sc VG.Impl.Rsa.X86.WordModRt.oQ)), .store (at_ .ebx 0) .ecx, .xop (.movd .xmm7 .ecx)] :
+          List Instr) ++
+        (VG.Impl.Rsa.X86.KeyRt.arrPtr wid .ecx sqT .eax ++
+          ([.mov .eax (.imm 0), .store (at_ .ecx 0) .eax, .mov .edi (.reg .edx)] : List Instr))))) s fun u =>
       SubJ u B (arr (kw len) sqD + 4 * (j - 1)) (arr (kw len) sqZ + 8 * (j - 1)) (arr (kw len) sqT)
         (wq a - (j - 1) + 2) q 0 u ∧
       Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u ∧
@@ -253,30 +253,50 @@ theorem mulSubXHead_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm :
     rw [m₂]; exact writeW32_outside _ B _ (by omega_using [hj, hW, kb, ed])
   obtain K₂ : Keeps [.eax, .ebx, .ecx, .edx, .esi] s u₂ :=
     (Ku.mono (by decide)).trans ((U₁.keeps.mono (by decide)).trans (M₂.keeps _))
-  obtain h₂ := h.keep K₂ (by decide) (by decide) (OD.mono (Nat.zero_le _) (by rw [ed]; omega_using [hj, hW, f21]))
-  refine arrPtr_ok (lenSrc h₂) h₂.lenLe h₂.edi (r := .ebp) (t := .eax) (j := sqT) (by decide) (by decide)
+  -- `q` into `xmm7`.
+  let u₂' := u₂.setXmm .xmm7 ((0 : BitVec 96) ++ u₂.gpr .ecx)
+  refine Wp.cons (s' := u₂') rfl ?_
+  obtain xq : xmmW u₂' = q := by
+    show ((((0 : BitVec 96) ++ u₂.gpr .ecx) : BitVec 128).extractLsb' 0 32).toNat = _
+    rw [show (((0 : BitVec 96) ++ u₂.gpr .ecx) : BitVec 128).extractLsb' 0 32 = u₂.gpr .ecx by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_append, (u₂.gpr .ecx).isLt], M₂.gpr, cx₁,
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt hqlt]
+  have K₂' : Keeps [.eax, .ebx, .ecx, .edx, .esi] s u₂' := K₂
+  have m₂' : u₂'.mem = s.mem.writeW (off B (arr (kw len) sqD + 4 * (j - 1))) (BitVec.ofNat 32 q) := m₂
+  have OD' : Outside B (arr (kw len) sqD + 4 * (j - 1)) 4 s.mem u₂'.mem := OD
+  have pb₂' : PtrAt u₂' B .ebx (arr (kw len) sqD + 4 * (j - 1)) := by
+    show PtrAt u₂ B .ebx _; rw [PtrAt, M₂.gpr]; exact pb₁
+  have ps₂' : PtrAt u₂' B .esi (arr (kw len) sqZ + 8 * (j - 1)) := by
+    show PtrAt u₂ B .esi _; rw [PtrAt, M₂.gpr, U₁.other _ (by decide)]; exact ps
+  have pd₂' : u₂'.gpr .edx = u.gpr .edx := by show u₂.gpr .edx = _; rw [M₂.gpr, U₁.other _ (by decide)]
+  obtain h₂ := h.keep K₂' (by decide) (by decide) (OD'.mono (Nat.zero_le _) (by rw [ed]; omega_using [hj, hW, f21]))
+  refine WP.mono (VG.X86.NoXmm.WP.keepX rfl (Q := fun v =>
+      PtrAt v B .ebx (arr (kw len) sqD + 4 * (j - 1)) ∧ PtrAt v B .esi (arr (kw len) sqZ + 8 * (j - 1)) ∧
+      PtrAt v B .ecx (arr (kw len) sqT) ∧ v.gpr .edi = BitVec.ofNat 32 (4 * (wq a - (j - 1) + 2)) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s v ∧
+      v.mem = (s.mem.writeW (off B (arr (kw len) sqD + 4 * (j - 1))) (BitVec.ofNat 32 q)).writeW
+        (off B (arr (kw len) sqT)) (0 : BitVec 32)) ?_)
+    fun v ⟨⟨pb, ps, pp, di, K, mv⟩, hX⟩ => ⟨⟨by simpa using pb, by simpa using ps, by simpa using pp,
+      by rw [Nat.sub_zero]; exact di, by rw [xmmW, hX]; exact xq, hqlt, Keeps.refl _ _, Outside.refl _ _ _ _,
+      by rw [mv, Nat.mul_zero, Nat.add_zero, w32_write_self]; simp [val32]⟩, K, mv⟩
+  refine arrPtr_ok (lenSrc h₂) h₂.lenLe h₂.edi (r := .ecx) (t := .eax) (j := sqT) (by decide) (by decide)
     (by rw [et]; omega_using [kb]) fun u₃ U₃ m₃ p₃ _ => ?_
   refine wp_movS (v := 0) rfl fun u₄ U₄ _ => ?_
   obtain ws₄ : Ws u₄ B Z := h₂.rt.of_wr (U₄.wr.trans U₃.2.2)
-  obtain pp₄ : PtrAt u₄ B .ebp (arr (kw len) sqT) := by rw [PtrAt, U₄.other _ (by decide)]; exact p₃
+  obtain pp₄ : PtrAt u₄ B .ecx (arr (kw len) sqT) := by rw [PtrAt, U₄.other _ (by decide)]; exact p₃
   refine wp_storeS (ea_ptr ws₄ pp₄ (d := 0) (by rw [et]; omega_using [f21])) (ws_write ws₄ (by rw [et]; omega_using [f21])) fun u₅ M₅ => ?_
   refine wp_movS rfl fun u₆ U₆ _ => WP.block_nil ?_
-  obtain m₆ : u₆.mem = u₂.mem.writeW (off B (arr (kw len) sqT)) (0 : BitVec 32) := by
+  obtain m₆ : u₆.mem = u₂'.mem.writeW (off B (arr (kw len) sqT)) (0 : BitVec 32) := by
     rw [U₆.mem, M₅.mem, U₄.gpr, U₄.mem, m₃, Nat.add_zero]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, hqlt, Keeps.refl _ _, Outside.refl _ _ _ _, ?_⟩,
-    (K₂.mono (by decide)).trans ((U₃.mono (by decide)).trans ((U₄.keeps.mono (by decide)).trans
-      ((M₅.keeps _).trans (U₆.keeps.mono (by decide))))), by rw [m₆, m₂]⟩
-  · rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₆.other _ (by decide), M₅.gpr, U₄.other _ (by decide),
-      U₃.1 _ (by decide), M₂.gpr]; exact pb₁
-  · rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₆.other _ (by decide), M₅.gpr, U₄.other _ (by decide),
-      U₃.1 _ (by decide), M₂.gpr, U₁.other _ (by decide)]; exact ps
-  · rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₆.other _ (by decide), M₅.gpr]; exact pp₄
+  refine ⟨?_, ?_, ?_, ?_, (K₂'.mono (by decide)).trans ((U₃.mono (by decide)).trans ((U₄.keeps.mono (by decide)).trans
+      ((M₅.keeps _).trans (U₆.keeps.mono (by decide))))), by rw [m₆, m₂']⟩
+  · rw [PtrAt, U₆.other _ (by decide), M₅.gpr, U₄.other _ (by decide), U₃.1 _ (by decide)]; exact pb₂'
+  · rw [PtrAt, U₆.other _ (by decide), M₅.gpr, U₄.other _ (by decide), U₃.1 _ (by decide)]; exact ps₂'
+  · rw [PtrAt, U₆.other _ (by decide), M₅.gpr]; exact pp₄
   · apply BitVec.eq_of_toNat_eq
     have := hm.le
-    rw [U₆.gpr, M₅.gpr, U₄.other _ (by decide), U₃.1 _ (by decide), M₂.gpr, U₁.other _ (by decide), pd,
-      Nat.sub_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [wq] at hj ⊢; omega_using [this])]
-  · rw [U₆.other _ (by decide), M₅.gpr, U₄.other _ (by decide), U₃.1 _ (by decide), M₂.gpr]; exact cx₁
-  · rw [m₆, Nat.mul_zero, Nat.add_zero, w32_write_self]; simp [val32]
+    rw [U₆.gpr, M₅.gpr, U₄.other _ (by decide), U₃.1 _ (by decide), pd₂', pd,
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp only [wq] at hj ⊢; omega_using [this])]
 
 /-- `mulSubX`'s last block: `T`'s top word, `edi` back, and what the step leaves. -/
 theorem mulSubXTail_ok {s u v : State} (h : RtWs wid s B Z len 22) {a j q : Nat}

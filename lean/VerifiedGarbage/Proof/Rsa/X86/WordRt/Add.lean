@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Bignum.X86.R2Words.Add
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the word steps' proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
@@ -28,11 +27,11 @@ open VG.Proof.Bignum.X86.R2Words (bmask sbb_bmask sub_bmask addStep_val)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
-/-- `addBack`'s pointers, `ebx` at `m` and `ebp` at `t`, `edi = 4 W'`, the mask of `t`'s top bit
+/-- `addBack`'s pointers, `ebx` at `m` and `edx` at `t`, `edi = 4 W'`, the mask of `t`'s top bit
 in `ecx` and no carry in `esi`. -/
 theorem addHead_ok {s : State} {is : List Instr} {Q : State → Prop} (h : RtWs L s B Z len N) {ml a m t : Nat}
     (hm : MLen s B Z ml a) (hmN : m < N) (ht : t < N) (hw : wq a + 1 ≤ kw len + 2)
-    (kk : ∀ u, PtrAt u B .ebx (arr (kw len) m) → PtrAt u B .ebp (arr (kw len) t) →
+    (kk : ∀ u, PtrAt u B .ebx (arr (kw len) m) → PtrAt u B .edx (arr (kw len) t) →
       u.gpr .edi = BitVec.ofNat 32 (4 * wq a) →
       u.gpr .ecx = bmask (decide (2 ^ 31 ≤ w32 s.mem B (arr (kw len) t + 4 * wq a))) → u.gpr .esi = bmask false →
       u.mem = s.mem → Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u → WP isa (.block is) u Q) :
@@ -45,16 +44,16 @@ theorem addHead_ok {s : State} {is : List Instr} {Q : State → Prop} (h : RtWs 
   refine arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .ebx) (t := .edx) (j := m) (by decide) (by decide)
     (by omega_using [nw, fm]) fun u₁ K₁ m₁ p₁ _ => ?_
   obtain edi₁ : (u₁.gpr .edi).toNat = B.toNat := by rw [K₁.1 _ (by decide)]; exact h.edi
-  refine arrPtr_ok ((lenSrc h).keep K₁ (by decide) m₁) h.lenLe edi₁ (r := .ebp) (t := .edx) (j := t) (by decide)
+  refine arrPtr_ok ((lenSrc h).keep K₁ (by decide) m₁) h.lenLe edi₁ (r := .edx) (t := .eax) (j := t) (by decide)
     (by decide) (by omega_using [nw, ft]) fun u₂ K₂ m₂ p₂ _ => ?_
-  obtain K₁₂ : Keeps [.ebx, .edx, .ebp] s u₂ := (K₁.mono (by decide)).trans (K₂.mono (by decide))
+  obtain K₁₂ : Keeps [.eax, .ebx, .edx] s u₂ := (K₁.mono (by decide)).trans (K₂.mono (by decide))
   refine width4_ok (hm.keep K₁₂ (by decide) (by rw [m₂, m₁]; exact Outside.refl _ _ _ _)) fun u₃ K₃ m₃ e₃ => ?_
   refine wp_movS rfl fun u₄ U₄ _ => wp_addS rfl fun u₅ U₅ _ => ?_
   obtain K₁₅ : Keeps [.eax, .ebx, .edx, .ebp, .edi] s u₅ :=
     ((K₁₂.mono (by decide)).trans (K₃.mono (by decide))).trans ((U₄.keeps.mono (by decide)).trans
       (U₅.keeps.mono (by decide)))
   obtain ws₅ : Ws u₅ B Z := h.rt.of_wr K₁₅.2.2
-  obtain pp₃ : PtrAt u₃ B .ebp (arr (kw len) t) := by rw [PtrAt, K₃.1 _ (by decide)]; exact p₂
+  obtain pp₃ : PtrAt u₃ B .edx (arr (kw len) t) := by rw [PtrAt, K₃.1 _ (by decide)]; exact p₂
   obtain pa₅ : PtrAt u₅ B .eax (arr (kw len) t + 4 * wq a) := by
     rw [PtrAt, U₅.gpr, U₄.gpr, U₄.other _ (by decide), BitVec.toNat_add, pp₃, e₃, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (a := 4 * wq a) (by have := hm.le; have := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe; omega_arith)]
@@ -81,7 +80,7 @@ theorem addHead_ok {s : State} {is : List Instr} {Q : State → Prop} (h : RtWs 
 `T'_j + 2^(32 j) c' = T_j + c M_j`, for `m` at `mo` and `t` at `to`. -/
 structure AddI (s : State) (B : Addr) (mo to W : Nat) (c : Bool) (j : Nat) (u : State) : Prop where
   bx : PtrAt u B .ebx (mo + 4 * j)
-  bp : PtrAt u B .ebp (to + 4 * j)
+  bp : PtrAt u B .edx (to + 4 * j)
   di : u.gpr .edi = BitVec.ofNat 32 (4 * (W - j))
   cx : u.gpr .ecx = bmask c
   keep : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u
@@ -92,13 +91,13 @@ structure AddI (s : State) (B : Addr) (mo to W : Nat) (c : Bool) (j : Nat) (u : 
 /-- A word of `addBack`'s loop. -/
 theorem addStep_ok {s u : State} {bytes mo to W : Nat} {c : Bool} {j : Nat} (ws : Ws s B bytes)
     (g : SubGeo B bytes mo mo to W) (hj : j < W) (I : AddI s B mo to W c j u) :
-    WP isa (.block VG.Impl.Bignum.X86.R2Words.addBodyE) u fun u' => u'.zf = some (decide (j + 1 = W)) ∧
+    WP isa (.block VG.Impl.Bignum.X86.R2Words.addBody) u fun u' => u'.zf = some (decide (j + 1 = W)) ∧
       AddI s B mo to W c (j + 1) u' := by
   have nw := g.nw
   obtain gm := g.m; have gt := g.t; have gmt := g.mt
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
   obtain ⟨c₀, hsi, hval⟩ := I.val
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.addBodyE_ok wsu I.bx I.bp (by omega_using [hj, gm]) (by omega_using [hj, gt]) I.cx hsi)
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.addBody_ok wsu I.bx I.bp (by omega_using [hj, gm]) (by omega_using [hj, gt]) I.cx hsi)
     fun u' ⟨c', si', hv, hm, pb', pp', di', z', K'⟩ => ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := W) (x := u.gpr .edi)
     (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [nw, gt])]) hj
@@ -121,7 +120,7 @@ theorem addStep_ok {s u : State} {bytes mo to W : Nat} {c : Bool} {j : Nat} (ws 
 /-- `addBack`'s loop: words `0, …, W' - 1`. -/
 theorem addLoop_ok {s u : State} {bytes mo to W : Nat} {c : Bool} (ws : Ws s B bytes)
     (g : SubGeo B bytes mo mo to W) (I : AddI s B mo to W c 0 u) :
-    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.addBodyE) .ne) u fun u' => AddI s B mo to W c W u' := by
+    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.addBody) .ne) u fun u' => AddI s B mo to W c W u' := by
   have hw := g.w2
   refine WP.loop (M := isa) (fun n u => ∃ j, n = W - j ∧ j < W ∧ AddI s B mo to W c j u) ?_ _ u
     ⟨0, rfl, by omega_using [hw], I⟩
@@ -165,7 +164,7 @@ theorem addBack_ok {s : State} (h : RtWs L s B Z len N) {ml a m t : Nat} (hm : M
   simp only [VG.Impl.Rsa.X86.WordModRt.addTop, restoreEdi, List.cons_append, List.nil_append]
   refine wp_movS (readSrc_ptr wsu I.bp (d := 0) (by omega_using [hw, ft])) fun t₁ U₁ _ => wp_subS rfl fun t₂ U₂ _ => ?_
   obtain ws₂ := wsu.of_wr (U₂.wr.trans U₁.wr)
-  obtain pp₂ : PtrAt t₂ B .ebp (arr (kw len) t + 4 * wq a) := by
+  obtain pp₂ : PtrAt t₂ B .edx (arr (kw len) t + 4 * wq a) := by
     rw [PtrAt, U₂.other _ (by decide), U₁.other _ (by decide)]; exact I.bp
   refine wp_storeS (ea_ptr ws₂ pp₂ (d := 0) (by omega_using [hw, ft])) (ws_write ws₂ (by omega_using [hw, ft])) fun t₃ M₃ => ?_
   obtain K₃ : Keeps [.eax] u' t₃ := ((U₁.keeps.mono (by decide)).trans (U₂.keeps.mono (by decide))).trans (M₃.keeps _)
@@ -207,7 +206,7 @@ theorem addBack_ok {s : State} (h : RtWs L s B Z len N) {ml a m t : Nat} (hm : M
 /-- After words `0, …, j - 1` of `copyBack` from `s`, `t` at `to` into `r` at `xo`. -/
 structure CopyI (s : State) (B : Addr) (xo to W j : Nat) (u : State) : Prop where
   si : PtrAt u B .esi (to + 4 * j)
-  bp : PtrAt u B .ebp (xo + 4 * j)
+  bp : PtrAt u B .ecx (xo + 4 * j)
   di : u.gpr .edi = BitVec.ofNat 32 (4 * (W - j))
   keep : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u
   out : Outside B xo (4 * j) s.mem u.mem
@@ -215,15 +214,15 @@ structure CopyI (s : State) (B : Addr) (xo to W j : Nat) (u : State) : Prop wher
 
 theorem copyStep_ok {s u : State} {bytes mo xo to W j : Nat} (ws : Ws s B bytes) (g : SubGeo B bytes mo xo to W)
     (hj : j < W) (I : CopyI s B xo to W j u) :
-    WP isa (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) u fun u' =>
+    WP isa (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) u fun u' =>
       u'.zf = some (decide (j + 1 = W)) ∧ CopyI s B xo to W (j + 1) u' := by
   have nw := g.nw
   obtain gx := g.x; have gt := g.t; have gxt := g.xt
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
   refine wp_movS (readSrc_ptr wsu I.si (d := 0) (by omega_using [hj, gt])) fun u₁ U₁ _ => ?_
   obtain ws₁ := wsu.of_wr U₁.wr
-  obtain pp₁ : PtrAt u₁ B .ebp (xo + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
+  obtain pp₁ : PtrAt u₁ B .ecx (xo + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
   refine wp_storeS (ea_ptr ws₁ pp₁ (d := 0) (by omega_using [hj, gx])) (ws_write ws₁ (by omega_using [hj, gx])) fun u₂ M₂ => ?_
   refine wp_addS rfl fun u₃ U₃ _ => wp_addS rfl fun u₄ U₄ _ => wp_subZ rfl fun u₅ U₅ z₅ => WP.block_nil ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := W) (x := u.gpr .edi)
@@ -272,9 +271,9 @@ theorem copyBack_ok {s : State} (h : RtWs L s B Z len N) {ml a r t : Nat} (hm : 
   refine WP.seq (arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .esi) (t := .edx) (j := t) (by decide) (by decide)
     (by omega_using [nw, ft]) fun u₁ K₁ m₁ p₁ _ => ?_)
   obtain edi₁ : (u₁.gpr .edi).toNat = B.toNat := by rw [K₁.1 _ (by decide)]; exact h.edi
-  refine arrPtr_ok ((lenSrc h).keep K₁ (by decide) m₁) h.lenLe edi₁ (r := .ebp) (t := .edx) (j := r) (by decide)
+  refine arrPtr_ok ((lenSrc h).keep K₁ (by decide) m₁) h.lenLe edi₁ (r := .ecx) (t := .edx) (j := r) (by decide)
     (by decide) (by omega_using [nw, fr]) fun u₂ K₂ m₂ p₂ _ => ?_
-  obtain K₁₂ : Keeps [.edx, .esi, .ebp] s u₂ := (K₁.mono (by decide)).trans (K₂.mono (by decide))
+  obtain K₁₂ : Keeps [.ecx, .edx, .esi] s u₂ := (K₁.mono (by decide)).trans (K₂.mono (by decide))
   rw [← List.append_nil (VG.Impl.Rsa.X86.WordModRt.width4 ml .edi)]
   refine width4_ok (hm.keep K₁₂ (by decide) (by rw [m₂, m₁]; exact Outside.refl _ _ _ _)) fun u₃ K₃ m₃ e₃ =>
     WP.block_nil ?_

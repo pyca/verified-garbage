@@ -192,22 +192,22 @@ theorem and2_mask (c : Bool) :
     (VG.Proof.Bignum.X86.R2Words.bmask c &&& (2 : BitVec 32)).toNat = if c then 2 else 0 := by
   cases c <;> rfl
 
-/-- `fixX`'s first block: `ebx` at the window of `sqD`, `ebp` at `T`, the mask of `T`'s top bit in
+/-- `fixX`'s first block: `ebx` at the window of `sqD`, `edx` at `T`, the mask of `T`'s top bit in
 `ecx` (and the header word `hCnt`), no carry in `esi`, `edi` the `L + 1` words' bytes. -/
 theorem fixHead_ok {s : State} {Q : State → Prop} (h : RtWs wid s B Z len 22) {a j : Nat}
     (hm : MLen s B Z nl a) (hC : slot s.mem B sCt = j) (hj1 : 1 ≤ j) (hj : j < wq a)
     (hW : wq a + 3 ≤ kw len)
-    (kk : ∀ u, PtrAt u B .ebx (arr (kw len) sqD + 4 * (j - 1)) → PtrAt u B .ebp (arr (kw len) sqT) →
+    (kk : ∀ u, PtrAt u B .ebx (arr (kw len) sqD + 4 * (j - 1)) → PtrAt u B .edx (arr (kw len) sqT) →
       u.gpr .edi = BitVec.ofNat 32 (4 * (wq a - (j - 1) + 3)) →
       u.gpr .ecx = VG.Proof.Bignum.X86.R2Words.bmask
         (decide (2 ^ 31 ≤ w32 s.mem B (arr (kw len) sqT + 4 * (wq a - (j - 1) + 2)))) →
       u.gpr .esi = VG.Proof.Bignum.X86.R2Words.bmask false →
       u.mem = s.mem.writeW (off B hCnt) (u.gpr .ecx) →
       Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u → Q u) :
-    WP isa (.block (winPtrs ++ VG.Impl.Rsa.X86.KeyRt.arrPtr wid .ebp sqT .eax ++
-      ([.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx), .mov .eax (.mem (at_ .eax 0)),
+    WP isa (.block (winPtrs ++ ([.mov .esi (.reg .edx)] : List Instr) ++ VG.Impl.Rsa.X86.KeyRt.arrPtr wid .edx sqT .eax ++
+      ([.mov .eax (.reg .edx), .alu .add .eax (.reg .esi), .mov .eax (.mem (at_ .eax 0)),
         .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
-        .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)] : List Instr))) s Q := by
+        .mov .edi (.reg .esi), .alu .add .edi (.imm 4), .mov .esi (.imm 0)] : List Instr))) s Q := by
   have nw := h.ws.workspace.nowrap
   obtain ft := h.ws.arr_fit (j := sqT) (by decide)
   have hd := h.ws.hdr_le
@@ -215,20 +215,23 @@ theorem fixHead_ok {s : State} {Q : State → Prop} (h : RtWs wid s B Z len 22) 
   simp only [S] at ft
   simp only [VG.Impl.Rsa.X86.Keys.hdr] at hd
   obtain hwa : wq a ≤ 256 := by have := hm.le; simp only [wq]; omega_using [this]
-  rw [List.append_assoc]
+  simp only [List.append_assoc]
   refine winPtrs_ok h hm hC hj1 (by omega_using [hj]) fun u K mu _ pb ed _ => ?_
-  obtain h₀ := h.keep K (by decide) (by decide) (by rw [mu]; exact Outside.refl _ _ _ _)
-  refine VG.Proof.Rsa.X86.KeyRt.arrPtr_ok (VG.Proof.Rsa.X86.KeyRt.lenSrc h₀) h₀.lenLe h₀.edi (r := .ebp)
+  simp only [List.cons_append, List.nil_append]
+  refine wp_movS rfl fun u₀ U₀ _ => ?_
+  obtain K₀ : Keeps [.eax, .ebx, .edx, .esi] s u₀ := (K.mono (by decide)).trans (U₀.keeps.mono (by decide))
+  obtain h₀ := h.keep K₀ (by decide) (by decide) (by rw [U₀.mem, mu]; exact Outside.refl _ _ _ _)
+  refine VG.Proof.Rsa.X86.KeyRt.arrPtr_ok (VG.Proof.Rsa.X86.KeyRt.lenSrc h₀) h₀.lenLe h₀.edi (r := .edx)
     (t := .eax) (j := sqT) (by decide) (by decide) (by omega_using [nw, ft]) fun u₁ K₁ m₁ p₁ _ => ?_
   refine wp_movS rfl fun u₂ U₂ _ => wp_addS rfl fun u₃ U₃ _ => ?_
-  obtain ed₂ : (u₂.gpr .edx).toNat = 4 * (wq a - (j - 1) + 2) := by
-    rw [U₂.other _ (by decide), K₁.1 _ (by decide)]; exact ed
+  obtain es₂ : (u₂.gpr .esi).toNat = 4 * (wq a - (j - 1) + 2) := by
+    rw [U₂.other _ (by decide), K₁.1 _ (by decide), U₀.gpr]; exact ed
   obtain pa₂ : PtrAt u₂ B .eax (arr (kw len) sqT) := by rw [PtrAt, U₂.gpr]; exact p₁
   obtain pa₃ : PtrAt u₃ B .eax (arr (kw len) sqT + 4 * (wq a - (j - 1) + 2)) := by
-    rw [PtrAt, U₃.gpr, ptr_add pa₂, ed₂]
-  obtain K₃ : Keeps [.eax, .ebx, .edx, .esi, .ebp] s u₃ := (K.mono (by decide)).trans
+    rw [PtrAt, U₃.gpr, ptr_add pa₂, es₂]
+  obtain K₃ : Keeps [.eax, .ebx, .edx, .esi, .ebp] s u₃ := (K₀.mono (by decide)).trans
     ((K₁.mono (by decide)).trans ((U₂.keeps.mono (by decide)).trans (U₃.keeps.mono (by decide))))
-  obtain m₃ : u₃.mem = s.mem := by rw [U₃.mem, U₂.mem, m₁, mu]
+  obtain m₃ : u₃.mem = s.mem := by rw [U₃.mem, U₂.mem, m₁, U₀.mem, mu]
   obtain ws₃ := h.rt.of_keeps K₃
   refine wp_movS (readSrc_ptr ws₃ pa₃ (d := 0) (by omega_using [hW, ft])) fun u₄ U₄ _ => wp_addS rfl fun u₅ U₅ c₅ => ?_
   obtain w₄ : (u₄.gpr .eax).toNat = w32 s.mem B (arr (kw len) sqT + 4 * (wq a - (j - 1) + 2)) := by
@@ -241,7 +244,7 @@ theorem fixHead_ok {s : State} {Q : State → Prop} (h : RtWs wid s B Z len 22) 
   obtain hws₆ := h.ws.rest K₆
   refine wp_storeS (hws₆.workspace.ea (d := hCnt) (by simp only [hCnt]; omega_using [hd]))
     (hws₆.workspace.write (d := hCnt) (n := 4) (by simp only [hCnt]; omega_using [hd])) fun u₇ M₇ => ?_
-  refine wp_movS rfl fun u₈ U₈ _ => wp_movS rfl fun u₉ U₉ _ => wp_addS rfl fun u₁₀ U₁₀ _ => WP.block_nil ?_
+  refine wp_movS rfl fun u₈ U₈ _ => wp_addS rfl fun u₉ U₉ _ => wp_movS rfl fun u₁₀ U₁₀ _ => WP.block_nil ?_
   obtain K₁₀ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s u₁₀ := (K₆.mono (by decide)).trans
     ((M₇.keeps _).trans ((U₈.keeps.mono (by decide)).trans
       ((U₉.keeps.mono (by decide)).trans (U₁₀.keeps.mono (by decide)))))
@@ -250,17 +253,17 @@ theorem fixHead_ok {s : State} {Q : State → Prop} (h : RtWs wid s B Z len 22) 
   refine kk u₁₀ ?_ ?_ ?_ ?_ ?_ ?_ K₁₀
   · rw [PtrAt, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), M₇.gpr,
       U₆.other _ (by decide), U₅.other _ (by decide), U₄.other _ (by decide), U₃.other _ (by decide),
-      U₂.other _ (by decide), K₁.1 _ (by decide)]; exact pb
+      U₂.other _ (by decide), K₁.1 _ (by decide), U₀.other _ (by decide)]; exact pb
   · rw [PtrAt, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), M₇.gpr,
       U₆.other _ (by decide), U₅.other _ (by decide), U₄.other _ (by decide), U₃.other _ (by decide),
       U₂.other _ (by decide)]; exact p₁
   · apply BitVec.eq_of_toNat_eq
     have e4 : (4 : BitVec 32).toNat = 4 := rfl
-    rw [U₁₀.gpr, U₉.gpr, BitVec.toNat_add, U₈.other _ (by decide), M₇.gpr, U₆.other _ (by decide),
-      U₅.other _ (by decide), U₄.other _ (by decide), U₃.other _ (by decide), ed₂, e4, BitVec.toNat_ofNat]
+    rw [U₁₀.other _ (by decide), U₉.gpr, BitVec.toNat_add, U₈.gpr, M₇.gpr, U₆.other _ (by decide),
+      U₅.other _ (by decide), U₄.other _ (by decide), U₃.other _ (by decide), es₂, e4, BitVec.toNat_ofNat]
     omega_using []
   · rw [cx, U₆.gpr]
-  · rw [U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.gpr]; rfl
+  · rw [U₁₀.gpr]; rfl
   · rw [U₁₀.mem, U₉.mem, U₈.mem, M₇.mem, cx, U₆.mem, U₅.mem, U₄.mem, m₃]
 
 /-- `fixX`'s last block: `edi` back, then the window's two words of `sqD` less `2` where the mask
@@ -344,11 +347,11 @@ theorem fixTail_ok {s v : State} {Q : State → Prop} (h : RtWs wid s B Z len 22
 /-- `fixX`'s head and add loop: where its tail starts (`edi` the loop's count, the mask in `hCnt`). -/
 theorem fixHL_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s B Z nl a)
     (hC : slot s.mem B sCt = j) (hj1 : 1 ≤ j) (hj : j < wq a) (hW : wq a + 3 ≤ kw len) :
-    WP isa (.seq (.block (winPtrs ++ VG.Impl.Rsa.X86.KeyRt.arrPtr wid .ebp sqT .eax ++
-      ([.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx), .mov .eax (.mem (at_ .eax 0)),
+    WP isa (.seq (.block (winPtrs ++ ([.mov .esi (.reg .edx)] : List Instr) ++ VG.Impl.Rsa.X86.KeyRt.arrPtr wid .edx sqT .eax ++
+      ([.mov .eax (.reg .edx), .alu .add .eax (.reg .esi), .mov .eax (.mem (at_ .eax 0)),
         .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
-        .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)] : List Instr)))
-      (.loop (.block VG.Impl.Bignum.X86.R2Words.addBodyE) .ne)) s fun v =>
+        .mov .edi (.reg .esi), .alu .add .edi (.imm 4), .mov .esi (.imm 0)] : List Instr)))
+      (.loop (.block VG.Impl.Bignum.X86.R2Words.addBody) .ne)) s fun v =>
       Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s v ∧ Outside B 0 Z s.mem v.mem ∧
       slot v.mem B sCt = j ∧ ∃ cb, BitVec.ofNat 32 (slot v.mem B hCnt) = VG.Proof.Bignum.X86.R2Words.bmask cb := by
   have nw := h.ws.workspace.nowrap

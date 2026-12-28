@@ -437,7 +437,7 @@ open VG.Impl.Rsa.X86.WordModRt hiding seqs in
 /-- A step of `wordMod`, its quotient digit (`q̂`, less one where the step adds `m` back) into the
 header word `sQd`. -/
 def stepQ (ml r m t : Nat) : Prog isa :=
-  seqs [.block (topPtr wid ml .ebx r 3 .ecx ++ topWords ++ R2Words.quotE h0 ++ R2Words.refine3E h0),
+  seqs [.block (topPtr wid ml .ebx r 3 .ecx ++ topWords ++ R2Words.quot h0 ++ R2Words.refine3 h0),
     mulSub wid ml r m t,
     .block (arrPtr wid .ebx t .edx ++ width4 ml .eax ++ [.alu .add .ebx (.reg .eax), .mov .eax (.mem (at_ .ebx 0)),
       .alu .add .eax (.reg .eax), .alu .sbb .eax (.reg .eax), .alu .add .eax (.mem (sc oQ)), .store (sc sQd) .eax]),
@@ -459,10 +459,10 @@ def seedX (ml x r : Nat) (extra : Bool) : Prog isa := seqs [
   zeroWide wid r,
   .block (arrPtr wid .esi x .edx ++ bytesB wid .ecx ++ (if extra then [.alu .add .ecx (.imm 4)] else []) ++
     [.alu .add .esi (.reg .ecx)] ++ width4 ml .ecx ++
-    [.alu .sub .ecx (.imm 4), .alu .sub .esi (.reg .ecx)] ++ arrPtr wid .ebp r .edx ++
+    [.alu .sub .ecx (.imm 4), .alu .sub .esi (.reg .ecx)] ++ arrPtr wid .ecx r .edx ++
     width4 ml .edi ++ [.alu .sub .edi (.imm 4)]),
-  .ite .e (.block []) (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne),
+  .ite .e (.block []) (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+    .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) .ne),
   .block (VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++ bytesB wid .eax ++ (if extra then [.alu .add .eax (.imm 4)] else []) ++
     [.shift .shr .eax 2] ++ width4 ml .ecx ++
     [.shift .shr .ecx 2, .alu .sub .eax (.reg .ecx), .alu .add .eax (.imm 1), .store (sc oSteps) .eax])]
@@ -653,13 +653,12 @@ def estX : List Instr :=
   [.mov .ebp (.reg .eax), .mov .eax (.reg .edx)] ++ R2Words.quotE h0 ++ R2Words.refine3E h0
 
 open VG.Impl.Rsa.X86.WordModRt (oQ) in
-/-- `D`'s word `m := q̂`; `T := R - q̂ D` into `sqT`, `L + 1` words. -/
+/-- `D`'s word `m := q̂`, also into `xmm7`; `T := R - q̂ D` into `sqT`, `L + 1` words. -/
 def mulSubX : Prog isa := seqs [
-  .block (winPtrs ++ [.mov .ecx (.mem (sc oQ)), .store (at_ .ebx 0) .ecx] ++ arrPtr wid .ebp sqT .eax ++
-    [.mov .eax (.imm 0), .store (at_ .ebp 0) .eax, .mov .edi (.reg .edx)]),
-  .loop (.block R2Words.subBodyE) .ne,
-  .block ([.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .edx] ++
-    VG.Impl.Rsa.X86.KeyRt.restoreEdi wid)]
+  .block (winPtrs ++ [.mov .ecx (.mem (sc oQ)), .store (at_ .ebx 0) .ecx, .xop (.movd .xmm7 .ecx)] ++
+    arrPtr wid .ecx sqT .eax ++ [.mov .eax (.imm 0), .store (at_ .ecx 0) .eax, .mov .edi (.reg .edx)]),
+  .loop (.block VG.Impl.Rsa.X86.WordModRt.subBody) .ne,
+  .block (VG.Impl.Rsa.X86.WordModRt.subTop wid)]
 
 /-- `D`'s words `m`, `m + 1` from `(y₁, q̂)` to `E = (y₁, 0) + 2 q̂ - 1` modulo `2^64`. -/
 def toE : List Instr := winPtrs ++ [.mov .eax (.mem (at_ .ebx 0)), .alu .add .eax (.reg .eax),
@@ -668,10 +667,10 @@ def toE : List Instr := winPtrs ++ [.mov .eax (.mem (at_ .ebx 0)), .alu .add .ea
 
 /-- If `T < 0`: `T := T + E` and `E := E - 2`. -/
 def fixX : Prog isa := seqs [
-  .block (winPtrs ++ arrPtr wid .ebp sqT .eax ++ [.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx),
-    .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
-    .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)]),
-  .loop (.block R2Words.addBodyE) .ne,
+  .block (winPtrs ++ [.mov .esi (.reg .edx)] ++ arrPtr wid .edx sqT .eax ++ [.mov .eax (.reg .edx),
+    .alu .add .eax (.reg .esi), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx),
+    .store (sc hCnt) .ecx, .mov .edi (.reg .esi), .alu .add .edi (.imm 4), .mov .esi (.imm 0)]),
+  .loop (.block R2Words.addBody) .ne,
   .block (VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++ winPtrs ++ [.mov .ecx (.mem (sc hCnt)), .alu .and .ecx (.imm 2),
     .mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebx 4)), .alu .sub .eax (.reg .ecx), .alu .sbb .edx (.imm 0),
     .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .edx])]

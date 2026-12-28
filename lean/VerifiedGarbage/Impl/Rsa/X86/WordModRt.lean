@@ -73,45 +73,58 @@ def recip : Prog isa := seqs [
 
 /-! ## A step: `r := (r 2^32 + digit) mod m` -/
 
-/-- `u₀` and `u₂` into the header and `u₁` into `ebp`, `eax` = `u₂`: `r`'s words `W' - 3` to `W' - 1`, from `ebx` at word `W' - 3`. -/
+/-- `u₀`, `u₁` and `u₂` into the header (`u₁` at `R2Words`' mask word, where its `quot` reads it),
+`eax` = `u₂`: `r`'s words `W' - 3` to `W' - 1`, from `ebx` at word `W' - 3`. -/
 def topWords : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .store (sc oU0) .eax, .mov .ebp (.mem (at_ .ebx 4)),
-    .mov .eax (.mem (at_ .ebx 8)), .store (sc oU2) .eax]
+  [.mov .eax (.mem (at_ .ebx 0)), .store (sc oU0) .eax, .mov .eax (.mem (at_ .ebx 4)),
+    .store (sc (R2Words.oMask h0)) .eax, .mov .eax (.mem (at_ .ebx 8)), .store (sc oU2) .eax]
 
-/-- `t = r 2^32 + digit - q̂ m` over `W' + 1` words: `ebx` at `m`, `esi` at `r`, `ebp` at `t`. -/
+/-- `t = r 2^32 + digit - q̂ m` over `W' + 1` words: `ebx` at `m`, `esi` at `r`, `ecx` at `t`. -/
 def subPtrs (r m t : Nat) : List Instr :=
-  arrPtr L .ebx m .edx ++ arrPtr L .esi r .edx ++ arrPtr L .ebp t .edx ++ [.mov .ecx (.mem (sc oQ))]
+  arrPtr L .ebx m .edx ++ arrPtr L .esi r .edx ++ arrPtr L .ecx t .edx
 
+/-- Word 0 of `t`, with `q̂` read from the header and kept in `xmm7` for the loop. -/
 def subHead (ml : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .store (at_ .ebp 4) .edx, .mov .edx (.mem (sc oDig)),
-    .alu .sub .edx (.reg .eax), .store (at_ .ebp 0) .edx, .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ebp 4)),
-    .alu .sub .edx (.reg .eax), .store (at_ .ebp 4) .edx] ++ width4 ml .edi ++
-  [.alu .sub .edi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4)]
+  [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (sc oQ)), .xop (.movd .xmm7 .edx), .mul .edx,
+    .store (at_ .ecx 4) .edx, .mov .edx (.mem (sc oDig)), .alu .sub .edx (.reg .eax), .store (at_ .ecx 0) .edx,
+    .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ecx 4)), .alu .sub .edx (.reg .eax),
+    .store (at_ .ecx 4) .edx] ++ width4 ml .edi ++
+  [.alu .sub .edi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .ecx (.imm 4)]
+
+/-- Word `i` of `t`: `x[i - 1] - lo(q̂ Mᵢ + c)` for the carry `c` in it, and the carry
+`hi(q̂ Mᵢ + c) + borrow` into the next; `q̂` from `xmm7`. -/
+def subBody : List Instr :=
+  [.movdX .edx .xmm7, .mov .eax (.mem (at_ .ebx 0)), .mul .edx, .alu .add .eax (.mem (at_ .ecx 0)),
+    .alu .adc .edx (.imm 0), .store (at_ .ecx 4) .edx, .mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.reg .eax),
+    .store (at_ .ecx 0) .edx, .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ecx 4)), .alu .sub .edx (.reg .eax),
+    .store (at_ .ecx 4) .edx, .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .add .ecx (.imm 4),
+    .alu .sub .edi (.imm 4)]
 
 def subTop : List Instr :=
-  [.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .edx] ++ restoreEdi L
+  [.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ecx 0)), .store (at_ .ecx 0) .edx] ++ restoreEdi L
 
 def mulSub (ml r m t : Nat) : Prog isa :=
-  seqs [.block (subPtrs L r m t ++ subHead ml), .loop (.block R2Words.subBodyE) .ne, .block (subTop L)]
+  seqs [.block (subPtrs L r m t ++ subHead ml), .loop (.block subBody) .ne,
+    .block (subTop L)]
 
 def addHead (ml m t : Nat) : List Instr :=
-  arrPtr L .ebx m .edx ++ arrPtr L .ebp t .edx ++ width4 ml .edi ++
-  [.mov .eax (.reg .ebp), .alu .add .eax (.reg .edi), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax),
+  arrPtr L .ebx m .edx ++ arrPtr L .edx t .eax ++ width4 ml .edi ++
+  [.mov .eax (.reg .edx), .alu .add .eax (.reg .edi), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax),
     .alu .sbb .ecx (.reg .ecx), .mov .esi (.imm 0)]
 
 def addTop : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .sub .eax (.reg .esi), .store (at_ .ebp 0) .eax] ++ restoreEdi L
+  [.mov .eax (.mem (at_ .edx 0)), .alu .sub .eax (.reg .esi), .store (at_ .edx 0) .eax] ++ restoreEdi L
 
-def addBack (ml m t : Nat) : Prog isa := seqs [.block (addHead L ml m t), .loop (.block R2Words.addBodyE) .ne, .block (addTop L)]
+def addBack (ml m t : Nat) : Prog isa := seqs [.block (addHead L ml m t), .loop (.block R2Words.addBody) .ne, .block (addTop L)]
 
 def copyBack (ml r t : Nat) : Prog isa := seqs [
-  .block (arrPtr L .esi t .edx ++ arrPtr L .ebp r .edx ++ width4 ml .edi),
-  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
+  .block (arrPtr L .esi t .edx ++ arrPtr L .ecx r .edx ++ width4 ml .edi),
+  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+    .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
   .block (restoreEdi L)]
 
 def step (ml r m t : Nat) : Prog isa :=
-  seqs [.block (topPtr L ml .ebx r 3 .ecx ++ topWords ++ R2Words.quotE h0 ++ R2Words.refine3E h0), mulSub L ml r m t, addBack L ml m t,
+  seqs [.block (topPtr L ml .ebx r 3 .ecx ++ topWords ++ R2Words.quot h0 ++ R2Words.refine3 h0), mulSub L ml r m t, addBack L ml m t,
     copyBack L ml r t]
 
 /-! ## The remainder -/
@@ -128,10 +141,10 @@ def xBytes (ml : Nat) (top : Option Nat) (r : Reg) : List Instr :=
 def seed (ml x r : Nat) (top : Option Nat) : Prog isa := seqs [
   zeroWide L r,
   .block (arrPtr L .esi x .edx ++ xBytes L ml top .ecx ++ [.alu .add .esi (.reg .ecx)] ++ width4 ml .ecx ++
-    [.alu .sub .ecx (.imm 4), .alu .sub .esi (.reg .ecx)] ++ arrPtr L .ebp r .edx ++
+    [.alu .sub .ecx (.imm 4), .alu .sub .esi (.reg .ecx)] ++ arrPtr L .ecx r .edx ++
     width4 ml .edi ++ [.alu .sub .edi (.imm 4)]),
-  .ite .e (.block []) (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne),
+  .ite .e (.block []) (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+    .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) .ne),
   .block (restoreEdi L ++ xBytes L ml top .eax ++ [.shift .shr .eax 2] ++ width4 ml .ecx ++
     [.shift .shr .ecx 2, .alu .sub .eax (.reg .ecx), .alu .add .eax (.imm 1), .store (sc oSteps) .eax])]
 
