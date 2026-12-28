@@ -384,7 +384,7 @@ theorem finishG_ok {s : State} (h : Bx wid s B Z len N n) (hn2 : 2 ≤ n) (hnk :
     rw [show n + (kw len + 1 - n) = kw len + 1 by omega_arith, Z₂] at this; omega_arith
   -- `[12] = -[14]`, `n` words.
   refine WP.seq (WP.mono (VG.Proof.Rsa.X86.InvBatchRt.chainSub_ok H₂ (o := { arr := 12 }) (a := { arr := 12 }) (b := { arr := 14 }) (e := 0)
-    (by decide) rfl (by omega_arith) (by omega_arith) (by omega_arith) (.inl (Nat.le_refl _)) (.inl (by omega_arith)))
+    (by decide) rfl (by omega_arith) (by omega_arith) (by omega_arith) (.inl rfl) (.inl (by omega_arith)))
     fun s₃ ⟨H₃, O₃, ⟨c, _, V₃⟩, K₃⟩ => ?_)
   simp only [Nat.add_zero] at O₃ V₃
   rw [Z₂', Nat.zero_add, O₂.val32 (by omega_arith) (by omega_arith)] at V₃
@@ -710,8 +710,8 @@ theorem operandsG_ok {g : Geo} {s : State} (h : Bx wid s g.B g.Z (16 * g.n + 24)
       exact zero_sub (i := g.w + 2) (j := 1) z9 (by omega_using [])
   -- `[8] = oddInput m x`.
   refine WP.seq (WP.mono (VG.Proof.Rsa.X86.InvBatchRt.chainAdd_ok H₇ (o := { arr := 8 }) (a := { arr := 8 })
-    (b := { arr := 9 }) (e := 1) (by decide) rfl (by omega_using [eWw, hf16, ke, eW, r8]) (by omega_using [eWw, hf16, ke, eW, r8]) (by omega_using [eWw, hf16, ke, eW, r9]) (.inl (Nat.le_refl _))
-    (.inl (by omega_using [r8, r9]))) fun s₈ ⟨H₈, O₈, ⟨c, _, V₈⟩, K₈⟩ => ?_)
+    (b := { arr := 9 }) (e := 1) (by decide) rfl (by omega_using [eWw, hf16, ke, eW, r8]) (by omega_using [eWw, hf16, ke, eW, r8]) (by omega_using [eWw, hf16, ke, eW, r9]) (.inl rfl)
+    (.inl (by omega_using [eWw, eW, ke, r8, r9]))) fun s₈ ⟨H₈, O₈, ⟨c, _, V₈⟩, K₈⟩ => ?_)
   rw [r8] at O₈ V₈; rw [r9] at V₈
   rw [show g.w + 2 + 1 = g.w + 3 by omega_using []] at O₈ V₈
   rw [X₇, Y₇] at V₈

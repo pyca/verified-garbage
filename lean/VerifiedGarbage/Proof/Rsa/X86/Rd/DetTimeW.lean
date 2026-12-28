@@ -341,7 +341,7 @@ theorem gwTrace (F : GwFit g) :
     (by omega_using [eW, hw, r7, r9]) (by taint_decide)) ?_
   refine RelCT.seq (relChainAdd (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
     (by omega_using [fit, eW, hw, r8]) (by omega_using [fit, eW, hw, r8]) (by omega_using [fit, eW, hw, r9])
-    (.inl (Nat.le_refl _)) (.inl (by omega_using [r8, r9])) (by taint_decide)) ?_
+    (.inl rfl) (.inl (by omega_using [eW, hw, r8, r9])) (by taint_decide)) ?_
   refine RelCT.seq (relScatter (by decide) (by omega_using [fit, eW, hw, r4, f2]) (by omega_using [eP, r4])
     (by omega_using [fit, eW, hw, r7]) (.inr (by omega_using [eW, hw, efs, r4, r7, f1])) ⟨_, by taint_decide⟩) ?_
   refine RelCT.seq (relScatter (by decide) (by omega_using [fit, eW, hw, r4, f2]) (by omega_using [eP, r4])
@@ -356,7 +356,7 @@ theorem gwTrace (F : GwFit g) :
   refine RelCT.seq (gwZeroW F (j := 12) (by decide) (by taint_decide)) ?_
   refine RelCT.seq (relChainSub (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
     (by omega_using [fit, eW, hw, r12]) (by omega_using [fit, eW, hw, r12]) (by omega_using [fit, eW, hw, r14])
-    (.inl (Nat.le_refl _)) (.inl (by omega_using [r12, r14])) (by taint_decide)) ?_
+    (.inl rfl) (.inl (by omega_using [eW, hw, r12, r14])) (by taint_decide)) ?_
   refine RelCT.seq (relMaskAtNot (stable_true _) (by omega_using [fit, eW, hw, r14h]) (by taint_decide)) ?_
   refine RelCT.seq (relSelIn (stable_true _) (by decide) (by omega_using [fit, eW, hw, r12]) (by omega_using [fit, eW, hw, r14])
     (.inl (by omega_using [eW, hw, r12, r14])) (by taint_decide)) ?_

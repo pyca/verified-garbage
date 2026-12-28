@@ -160,7 +160,7 @@ theorem operandsF_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) {m 
     by_cases he : x % 2 = 0 <;> simp [he]
   -- `[7] += [12]`.
   refine WP.seq (WP.mono (chainAdd_ok H₉ (o := a 7) (a := a 7) (b := a 12) (e := 1) (by decide) rfl
-    (by omega_using [hke, hf16, r7]) (by omega_using [hke, hf16, r7]) (by omega_using [hke, hf16, r12]) (.inl (Nat.le_refl _)) (by omega_using [r7, r12])) fun u ⟨Hu, Ou, ⟨c, _, Vu⟩, Ku⟩ => ?_)
+    (by omega_using [hke, hf16, r7]) (by omega_using [hke, hf16, r7]) (by omega_using [hke, hf16, r12]) (.inl rfl) (by omega_using [hke, ke, r7, r12])) fun u ⟨Hu, Ou, ⟨c, _, Vu⟩, Ku⟩ => ?_)
   obtain G₉ : val32 s₉.mem B (rv (kw len) (a 7)) (nw len + 1) = x := by
     rw [O₉.val32 (by omega_using [r7, r12]) (by omega_using [hn, hf16, r7]), m₈, O₇.val32 (by omega_using [r7, r12]) (by omega_using [hn, hf16, r7]), G₆]
   rw [G₉, T₉] at Vu

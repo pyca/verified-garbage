@@ -69,7 +69,7 @@ theorem correction_ok {s : State} (h : Bx L s B Z len N) {c : Nat} (hc : c + 4 �
     (haz : rv (kw len) acc + 4 * (nw len + 1) ≤ Z) (hsz : rv (kw len) src + 4 * nw len ≤ Z)
     (htz : rv (kw len) tmp + 4 * nw len ≤ Z)
     (ta : rv (kw len) tmp + 4 * nw len ≤ rv (kw len) acc ∨ rv (kw len) acc + 4 * (nw len + 1) ≤ rv (kw len) tmp)
-    (ts : rv (kw len) tmp ≤ rv (kw len) src ∨ rv (kw len) src + 4 * nw len ≤ rv (kw len) tmp) :
+    (ts : rv (kw len) tmp + 4 * nw len ≤ rv (kw len) src ∨ rv (kw len) src + 4 * nw len ≤ rv (kw len) tmp) :
     WP isa (correction L c acc src tmp) s fun u =>
       Bx L u B Z len N ∧ Unch B [(rv (kw len) acc, 4 * (nw len + 1)), (rv (kw len) tmp, 4 * nw len)] s.mem u.mem ∧
       Keeps wordClob s u ∧
@@ -85,7 +85,7 @@ theorem correction_ok {s : State} (h : Bx L s B Z len N) {c : Nat} (hc : c + 4 �
   -- The difference.
   refine WP.seq (WP.mono (chainSub_ok h (o := tmp) (a := { acc with byte := acc.byte + 4 }) (b := src) (e := 0)
     (by decide) hth (by simpa using htz) (by rw [e4]; simpa using (by omega_using [haz] : rv (kw len) acc + 4 + 4 * nw len ≤ Z))
-    (by simpa using hsz) (by rw [e4]; simp only [Nat.add_zero]; omega_using [ta, ke]) (by simpa using ts))
+    (by simpa using hsz) (.inr (by rw [e4]; simp only [Nat.add_zero]; omega_using [ta, ke])) (by simpa using ts))
     fun s₁ ⟨H₁, O₁, ⟨cb, _, V₁⟩, K₁⟩ => ?_)
   rw [e4] at V₁
   simp only [Nat.add_zero] at O₁ V₁
@@ -705,7 +705,7 @@ theorem operands_ok {s : State} (h : Bx L s B Z len N) (h3 : 3 ≤ nw len) {m x 
     by_cases he : x % 2 = 0 <;> simp [he]
   -- `[5] += [12]`.
   refine WP.seq (WP.mono (chainAdd_ok H₆ (o := a 5) (a := a 5) (b := a 12) (e := 1) (by decide) rfl
-    (by omega_arith) (by omega_arith) (by omega_arith) (.inl (Nat.le_refl _)) (by omega_arith))
+    (by omega_arith) (by omega_arith) (by omega_arith) (.inl rfl) (by omega_arith))
     fun u ⟨Hu, Ou, ⟨c, _, Vu⟩, Ku⟩ => ?_)
   obtain G₆ : val32 s₆.mem B (rv (kw len) (a 5)) (nw len + 1) = x := by
     rw [O₆.val32 (by omega_arith) (by omega_arith), m₅, O₄.val32 (by omega_arith) (by omega_arith), V₃]
@@ -1040,7 +1040,7 @@ theorem finish_ok {s : State} (h : Bx L s B Z len N) {f : Int}
   refine WP.seq (WP.mono (VG.Proof.Rsa.X86.InvBatchRt.zeros_ok h (o := a 12) (countN0 h) (by omega_using [hke, hpos]) (by omega_using [hf16, r12]))
     fun s₁ ⟨H₁, O₁, V₁, K₁⟩ => ?_)
   refine WP.seq (WP.mono (chainSub_ok H₁ (o := a 12) (a := a 12) (b := a 4) (e := 0) (by decide) rfl
-    (by omega_using [hke, hf16, r12]) (by omega_using [hke, hf16, r12]) (by omega_using [hke, hf16, r4]) (.inl (Nat.le_refl _)) (by omega_using [hke, r4, r12])) fun s₂ ⟨H₂, O₂, ⟨c, _, V₂⟩, K₂⟩ => ?_)
+    (by omega_using [hke, hf16, r12]) (by omega_using [hke, hf16, r12]) (by omega_using [hke, hf16, r4]) (.inl rfl) (by omega_using [hke, r4, r12])) fun s₂ ⟨H₂, O₂, ⟨c, _, V₂⟩, K₂⟩ => ?_)
   simp only [Nat.add_zero] at O₂ V₂
   rw [V₁, Nat.zero_add, O₁.val32 (by omega_using [hnw, r4, r12]) (by omega_using [hnw, hn, hf16, r4])] at V₂
   -- The selection of `[4]` where `f` is not negative.

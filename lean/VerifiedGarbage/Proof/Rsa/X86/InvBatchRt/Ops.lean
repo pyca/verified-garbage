@@ -366,19 +366,45 @@ theorem zeros_ok {s : State} (h : Bx L s B Z len N n) {o : Ref} {cnt : List Inst
   exact ⟨h.keep (K.trans (Kt.mono (by decide))) (by decide) (by decide) O (rv_ge _ o n) hoz, O, V,
     K.trans (Kt.mono (by decide))⟩
 
-/-- The setup of `chain`: the pointers at `a`, `b` and `o`, the count, no carry. -/
-theorem chainSetup_ok {s : State} (h : Bx L s B Z len N n) {o a b : Ref} {e : Nat} (he : e ≤ 4)
+/-- The setup of `chain` in place: the pointers at `a` and `b`, the count, no carry. -/
+theorem chainSetupI_ok {s : State} (h : Bx L s B Z len N n) {o a b : Ref} {e : Nat} (he : e ≤ 4)
+    (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
+    (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z) :
+    WP isa (.block (ptr L .ebx a .edx ++ ptr L .ecx b .edx ++ nBytes .edx e ++
+      ([.mov .edi (.imm 0)] : List Instr))) s fun u =>
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s u ∧ u.mem = s.mem ∧ PtrAt u B .ebx (rv (kw len) a n) ∧
+      PtrAt u B .ecx (rv (kw len) b n) ∧ (u.gpr .edx).toNat = 4 * (n + e) ∧ u.gpr .edi = cmask false := by
+  have hn := h.nowrap
+  have hZ := h.halfZ
+  have hnp := h.slots.pos
+  simp only [List.append_assoc]
+  refine ptr_ok h.ws h.slots hZ (by decide) (by decide) (by decide) (by decide) (by intro e; cases e)
+    (by omega_using [haz, hn, hnp]) fun u₁ K₁ m₁ p₁ => ?_
+  obtain h₁ : Bx L u₁ B Z len N n := h.keep K₁ (by decide) (by decide) (by rw [m₁]; exact Outside.refl _ _ _ _)
+    (rv_ge _ o n) hoz
+  refine ptr_ok h₁.ws h₁.slots hZ (by decide) (by decide) (by decide) (by decide) (by intro e; cases e)
+    (by omega_using [hbz, hn, hnp]) fun u₂ K₂ m₂ p₂ => ?_
+  obtain h₂ : Bx L u₂ B Z len N n := h₁.keep K₂ (by decide) (by decide) (by rw [m₂]; exact Outside.refl _ _ _ _)
+    (rv_ge _ o n) hoz
+  refine nBytes_ok h₂.ws.ws.workspace h₂.slots hZ (by have := rv_ge (kw len) o n; omega_using [hoz, hn, this]) he
+    fun u₃ K₃ m₃ c₃ => wp_movS rfl fun u U _ => WP.block_nil ?_
+  obtain K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s u :=
+    (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide))).trans (U.keeps.mono (by decide))
+  refine ⟨K, by rw [U.mem, m₃, m₂, m₁], ?_, ?_, ?_, U.gpr⟩
+  · rw [PtrAt, U.other _ (by decide), K₃.1 _ (by decide), K₂.1 _ (by decide)]; exact p₁
+  · rw [PtrAt, U.other _ (by decide), K₃.1 _ (by decide)]; exact p₂
+  · rw [U.other _ (by decide), c₃]; omega_using []
+
+/-- The setup of `chain` apart: the pointers at `a`, `b` and `o`, the count, no carry. -/
+theorem chainSetupS_ok {s : State} (h : Bx L s B Z len N n) {o a b : Ref} {e : Nat} (he : e ≤ 4)
     (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
     (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z) :
-    WP isa (.block (ptr L .ebp a .edx ++ ptr L .ebx b .edx ++ nBytes .edx e ++ ptr L .edi o .eax ++
-      ([.mov .ecx (.imm 0)] : List Instr))) s fun u =>
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s u ∧ u.mem = s.mem ∧ PtrAt u B .ebp (rv (kw len) a n) ∧
-      PtrAt u B .ebx (rv (kw len) b n) ∧ PtrAt u B .edi (rv (kw len) o n) ∧
-      (u.gpr .edx).toNat = 4 * (n + e) ∧ u.gpr .ecx = cmask false := by
+    WP isa (.block (ptr L .ebx a .edx ++ ptr L .ecx b .edx ++ nBytes .edx e ++ ptr L .edi o .eax ++
+      ([.mov .eax (.imm 0)] : List Instr))) s fun u =>
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s u ∧ u.mem = s.mem ∧ PtrAt u B .ebx (rv (kw len) a n) ∧
+      PtrAt u B .ecx (rv (kw len) b n) ∧ PtrAt u B .edi (rv (kw len) o n) ∧
+      (u.gpr .edx).toNat = 4 * (n + e) ∧ u.gpr .eax = 0 := by
   have hn := h.nowrap
-  have hpos := h.ws.kw_pos
-  obtain hw := kw_bound h.ws.lenLe
-  obtain ke := kw_eq len
   have hZ := h.halfZ
   have hnp := h.slots.pos
   simp only [List.append_assoc]
@@ -414,63 +440,85 @@ theorem chain_frame {s t : State} (h : Bx L s B Z len N n) {o : Ref} {c : Nat} (
       (edi.trans (RtWs.edi_eq h.ws).symm)
   exact ⟨h.keep K' (by decide) (by decide) O (rv_ge _ o n) hoz, K'⟩
 
+/-- `chain op o a b (nBytes .edx e)`: `[o] = [a] op [b]`, `n + e` words, the carry as a mask in `ecx`;
+`o` is `a` or apart from it, and apart from `b`. -/
+theorem chainRun_ok {s : State} (h : Bx L s B Z len N n) {op : AluOp} (hop : op = .adc ∨ op = .sbb)
+    {o a b : Ref} {e : Nat} (he : e ≤ 4)
+    (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
+    (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z)
+    (da : o = a ∨ rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
+    (db : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n) :
+    WP isa (VG.Impl.Rsa.X86.InvBatchRt.chain L op o a b (nBytes .edx e)) s fun t =>
+      Bx L t B Z len N n ∧ Outside B (rv (kw len) o n) (4 * (n + e)) s.mem t.mem ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        VG.Proof.Rsa.X86.Chain.Rel op (val32 t.mem B (rv (kw len) o n) (n + e)) (val32 s.mem B (rv (kw len) a n) (n + e))
+          (val32 s.mem B (rv (kw len) b n) (n + e)) (2 ^ (32 * (n + e))) 0 c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  have hn := h.nowrap
+  have hpos := h.slots.pos
+  obtain fin : ∀ {t : State}, Outside B 0 Z s.mem t.mem → Outside B (rv (kw len) o n) (4 * (n + e)) s.mem t.mem →
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t → (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        VG.Proof.Rsa.X86.Chain.Rel op (val32 t.mem B (rv (kw len) o n) (n + e)) (val32 s.mem B (rv (kw len) a n) (n + e))
+          (val32 s.mem B (rv (kw len) b n) (n + e)) (2 ^ (32 * (n + e))) 0 c.toNat) →
+      WP isa (.block (restoreEdi L)) t fun t =>
+        Bx L t B Z len N n ∧ Outside B (rv (kw len) o n) (4 * (n + e)) s.mem t.mem ∧
+        (∃ c : Bool, t.gpr .ecx = cmask c ∧
+          VG.Proof.Rsa.X86.Chain.Rel op (val32 t.mem B (rv (kw len) o n) (n + e)) (val32 s.mem B (rv (kw len) a n) (n + e))
+            (val32 s.mem B (rv (kw len) b n) (n + e)) (2 ^ (32 * (n + e))) 0 c.toNat) ∧
+        Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := fun O0 O KK V => by
+    unfold restoreEdi
+    refine wp_movS (h.ws.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
+    obtain ⟨F, Kr⟩ := chain_frame h hoz (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
+    refine ⟨F, by rw [U.mem]; exact O, ?_, Kr⟩
+    obtain ⟨cb, C, V'⟩ := V
+    exact ⟨cb, by rw [U.other _ (by decide)]; exact C, by rw [U.mem]; exact V'⟩
+  unfold VG.Impl.Rsa.X86.InvBatchRt.chain
+  split
+  · rename_i hoa
+    subst hoa
+    refine WP.seq (WP.mono (chainSetupI_ok h he hoz haz hbz) fun u ⟨K, m, pa, pb, e', c⟩ => ?_)
+    refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.loopI_ok (h.ws.rt.of_keeps K) (n := n + e) hop
+      (by omega_using [hpos]) haz hbz (by omega_using [db]) pa pb e' c) fun t ⟨O, Kt, _, V⟩ => ?_)
+    rw [m] at O V
+    exact fin (O.mono (Nat.zero_le _) (by omega_using [hoz])) O ((K.mono (by decide)).trans (Kt.mono (by decide))) V
+  · rename_i hoa
+    obtain da' : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n :=
+      da.resolve_left hoa
+    refine WP.seq (WP.mono (chainSetupS_ok h he hoh hoz haz hbz) fun u ⟨K, m, pa, pb, po, e', c⟩ => ?_)
+    refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.loopS_ok (h.ws.rt.of_keeps K) (n := n + e) hop
+      (by omega_using [hpos]) haz hbz hoz da' db pa pb po e' c) fun t ⟨O, Kt, _, _, V⟩ => ?_)
+    rw [m] at O V
+    exact fin (O.mono (Nat.zero_le _) (by omega_using [hoz])) O ((K.mono (by decide)).trans (Kt.mono (by decide))) V
+
 /-- `chain .sbb o a b (nBytes .edx e)`: `[o] = [a] - [b]`, `n + e` words, the borrow as a mask in `ecx`. -/
 theorem chainSub_ok {s : State} (h : Bx L s B Z len N n) {o a b : Ref} {e : Nat} (he : e ≤ 4)
     (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
     (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z)
-    (da : rv (kw len) o n ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
-    (db : rv (kw len) o n ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n) :
+    (da : o = a ∨ rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
+    (db : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n) :
     WP isa (VG.Impl.Rsa.X86.InvBatchRt.chain L .sbb o a b (nBytes .edx e)) s fun t =>
       Bx L t B Z len N n ∧ Outside B (rv (kw len) o n) (4 * (n + e)) s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (rv (kw len) o n) (n + e) + val32 s.mem B (rv (kw len) b n) (n + e) =
           val32 s.mem B (rv (kw len) a n) (n + e) + 2 ^ (32 * (n + e)) * c.toNat) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have hn := h.nowrap
-  have hpos := h.ws.kw_pos
-  obtain ke := kw_eq len
-  unfold VG.Impl.Rsa.X86.InvBatchRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h he hoh hoz haz hbz) fun u ⟨K, m, pa, pb, po, e', c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok (h.ws.rt.of_keeps K) (n := n + e)
-    (by have := h.slots.pos; omega_using [this]) haz hbz hoz da db pa pb po e' c) fun t ⟨O, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  obtain KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  obtain O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_using [hoz])
-  unfold restoreEdi
-  refine wp_movS (h.ws.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kr⟩ := chain_frame h hoz (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  refine ⟨F, by rw [U.mem]; exact O, ?_, Kr⟩
-  obtain ⟨cb, C, V'⟩ := V
-  exact ⟨cb, by rw [U.other _ (by decide)]; exact C, by rw [U.mem]; exact V'⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainRun_ok h (.inr rfl) he hoh hoz haz hbz da db) fun _ ⟨H, O, ⟨c, C, V⟩, K⟩ =>
+    ⟨H, O, ⟨c, C, by simpa [VG.Proof.Rsa.X86.Chain.Rel] using V⟩, K⟩
 
 /-- `chain .adc o a b (nBytes .edx e)`: `[o] = [a] + [b]`, `n + e` words, the carry as a mask in `ecx`. -/
 theorem chainAdd_ok {s : State} (h : Bx L s B Z len N n) {o a b : Ref} {e : Nat} (he : e ≤ 4)
     (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
     (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z)
-    (da : rv (kw len) o n ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
-    (db : rv (kw len) o n ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n) :
+    (da : o = a ∨ rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
+    (db : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n) :
     WP isa (VG.Impl.Rsa.X86.InvBatchRt.chain L .adc o a b (nBytes .edx e)) s fun t =>
       Bx L t B Z len N n ∧ Outside B (rv (kw len) o n) (4 * (n + e)) s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (rv (kw len) o n) (n + e) + 2 ^ (32 * (n + e)) * c.toNat =
           val32 s.mem B (rv (kw len) a n) (n + e) + val32 s.mem B (rv (kw len) b n) (n + e)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have hn := h.nowrap
-  have hpos := h.ws.kw_pos
-  obtain ke := kw_eq len
-  unfold VG.Impl.Rsa.X86.InvBatchRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h he hoh hoz haz hbz) fun u ⟨K, m, pa, pb, po, e', c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok (h.ws.rt.of_keeps K) (n := n + e)
-    (by have := h.slots.pos; omega_using [this]) haz hbz hoz da db pa pb po e' c) fun t ⟨O, _, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  obtain KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  obtain O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_using [hoz])
-  unfold restoreEdi
-  refine wp_movS (h.ws.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kr⟩ := chain_frame h hoz (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  refine ⟨F, by rw [U.mem]; exact O, ?_, Kr⟩
-  obtain ⟨cb, C, V'⟩ := V
-  exact ⟨cb, by rw [U.other _ (by decide)]; exact C, by rw [U.mem]; exact V'⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainRun_ok h (.inl rfl) he hoh hoz haz hbz da db) fun _ ⟨H, O, ⟨c, C, V⟩, K⟩ =>
+    ⟨H, O, ⟨c, C, by simpa [VG.Proof.Rsa.X86.Chain.Rel, Nat.mul_comm] using V⟩, K⟩
 
 /-- `signOf`: `ecx` the mask of the sign of the word at `ebx`. -/
 theorem signOf_ok {s : State} {W : Addr} {Y x : Nat} (hw : Ws s W Y) (p : PtrAt s W .ebx x) (hx : x + 4 ≤ Y)

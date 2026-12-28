@@ -725,7 +725,7 @@ theorem relInitF (F : Fits Z len) :
   refine RelCT.seq (relEvenMask (stable_true _) (by taint_decide)) ?_
   refine RelCT.seq (relSelIn (stable_true _) (by decide) (by omega_using [F1, r12]) (by omega_using [F1, r2]) (by omega_using [r2, r12]) (by taint_decide)) ?_
   refine RelCT.seq (relChainAdd (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-    (by omega_using [F1, r7]) (by omega_using [F1, r7]) (by omega_using [F1, r12]) (.inl (Nat.le_refl _)) (by omega_using [r7, r12]) (by taint_decide)) ?_
+    (by omega_using [F1, r7]) (by omega_using [F1, r7]) (by omega_using [F1, r12]) (.inl rfl) (by omega_using [r7, r12]) (by taint_decide)) ?_
   refine RelCT.seq (relScatter (by decide) (by omega_using [F1, r4, f2]) (by omega_using [r4, eP]) (by omega_using [F1, r2]) (by omega_using [r2, r4]) ⟨_, by taint_decide⟩) ?_
   refine RelCT.seq (relScatter (by decide) (by omega_using [F1, r4, f2]) (by omega_using [r4, eP]) (by omega_using [F1, r7]) (by omega_using [F2, r7, r4, f1, efs]) ⟨_, by taint_decide⟩) ?_
   refine RelCT.seq (relZeros (stable_true _) (fun _ hb => countN hb) (by omega_using []) (by omega_using [F1, r3]) (by taint_decide)) ?_
@@ -769,22 +769,22 @@ theorem relFinishF (F : Fits Z len) :
   refine RelCT.seq (relGather (by decide) (by omega_using [F1, F2, r11, d2]) (by omega_using [F1, r7]) (by omega_using [r7, r11]) ⟨_, by taint_decide⟩) ?_
   refine RelCT.seq (relZeros (stable_true _) (fun _ hb => countN hb) (by omega_using []) (by omega_using [F1, r12, rt]) (by taint_decide)) ?_
   refine RelCT.seq (relChainSub (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-    (by omega_using [F1, r12, rt]) (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (.inl (Nat.le_refl _)) (.inr (by omega_using [r7, r12, rt])) (by taint_decide)) ?_
+    (by omega_using [F1, r12, rt]) (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (.inl rfl) (.inr (by omega_using [r7, r12, rt])) (by taint_decide)) ?_
   refine RelCT.seq (relMaskAt (stable_true _) (by omega_using [F1, r14, h141]) (by taint_decide)) ?_
   refine RelCT.seq (relSelIn (stable_true _) (by decide) (by omega_using [F1, r7]) (by omega_using [F1, r12, rt]) (by omega_using [r7, r12, rt]) (by taint_decide)) ?_
   refine RelCT.seq (RelCT.seq (relChainAdd (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-      (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (by omega_using [F1, r2, rmo]) (.inr (by omega_using [r7, r12, rt])) (.inr (by omega_using [r2, r12, rt, rmo])) (by taint_decide))
+      (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (by omega_using [F1, r2, rmo]) (.inr (.inr (by omega_using [r7, r12, rt]))) (.inr (by omega_using [r2, r12, rt, rmo])) (by taint_decide))
     (RelCT.seq (relMaskAt (stable_true _) (by omega_using [F1, r7, h71']) (by taint_decide))
       (relSelIn (stable_true _) (by decide) (by omega_using [F1, r7]) (by omega_using [F1, r12, rt]) (by omega_using [r7, r12, rt]) (by taint_decide)))) ?_
   refine RelCT.seq (RelCT.seq (relChainAdd (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-      (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (by omega_using [F1, r2, rmo]) (.inr (by omega_using [r7, r12, rt])) (.inr (by omega_using [r2, r12, rt, rmo])) (by taint_decide))
+      (by omega_using [F1, r12, rt]) (by omega_using [F1, r7]) (by omega_using [F1, r2, rmo]) (.inr (.inr (by omega_using [r7, r12, rt]))) (.inr (by omega_using [r2, r12, rt, rmo])) (by taint_decide))
     (RelCT.seq (relMaskAt (stable_true _) (by omega_using [F1, r7, h71']) (by taint_decide))
       (relSelIn (stable_true _) (by decide) (by omega_using [F1, r7]) (by omega_using [F1, r12, rt]) (by omega_using [r7, r12, rt]) (by taint_decide)))) ?_
   refine RelCT.seq (relCsub (src := a 7) (o := a 7) (stable_true _) F.toRoom rfl rfl (by omega_using [F1, r7']) (by omega_using [F1, r7']) (.inr (by omega_using [r7', r12', rt']))
     (fun h => absurd rfl h) (.inl (by omega_using [r7', r12', rt'])) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩) ?_
   refine RelCT.seq (relZeros (stable_true _) (fun _ hb => countW hb) (by omega_using [F2, ke]) (by omega_using [F1, ke, r1]) (by taint_decide)) ?_
   refine RelCT.seq (relChainSub (X := fun _ => True) (stable_true _) (fun _ _ => trivial) (by decide) rfl
-    (by omega_using [F1, r1]) (by omega_using [F1, r1]) (by omega_using [F1, r14]) (.inl (Nat.le_refl _)) (.inl (by omega_using [r1, r14])) (by taint_decide)) ?_
+    (by omega_using [F1, r1]) (by omega_using [F1, r1]) (by omega_using [F1, r14]) (.inl rfl) (.inl (by omega_using [r1, r14])) (by taint_decide)) ?_
   refine RelCT.seq (relMaskAtNot (stable_true _) (by omega_using [F1, r14, h141]) (by taint_decide)) ?_
   refine RelCT.seq (relSelIn (stable_true _) (by decide) (by omega_using [F1, r1]) (by omega_using [F1, r14]) (by omega_using [r1, r14]) (by taint_decide)) ?_
   refine RelCT.seq (relZeros (stable_true _) (fun _ hb => countW hb) (by omega_using [F2, ke]) (by omega_using [F1, ke, r3]) (by taint_decide)) ?_

@@ -114,8 +114,8 @@ theorem relChainAdd {o a b : Ref} {e : Nat} (hG : Stable [.eax, .ebx, .ecx, .edx
     (hX : ∀ g, Mask g → X g) (he : e ≤ 4)
     (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
     (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z)
-    (da : rv (kw len) o n ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
-    (db : rv (kw len) o n ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n)
+    (da : o = a ∨ rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
+    (db : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n)
     {hc : VG.Taint.Hint VG.X86.Taint.T}
     (h : (VG.Taint.check sseTaint (τS L) (VG.Impl.Rsa.X86.InvBatchRt.chain L .adc o a b (nBytes .edx e)) hc).isSome = true) :
     RelCT isa (Both L B Z len N n args sp C fun g => G g ∧ True) (VG.Impl.Rsa.X86.InvBatchRt.chain L .adc o a b (nBytes .edx e))
@@ -128,8 +128,8 @@ theorem relChainSub {o a b : Ref} {e : Nat} (hG : Stable [.eax, .ebx, .ecx, .edx
     (hX : ∀ g, Mask g → X g) (he : e ≤ 4)
     (hoh : o.half = 0) (hoz : rv (kw len) o n + 4 * (n + e) ≤ Z) (haz : rv (kw len) a n + 4 * (n + e) ≤ Z)
     (hbz : rv (kw len) b n + 4 * (n + e) ≤ Z)
-    (da : rv (kw len) o n ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
-    (db : rv (kw len) o n ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n)
+    (da : o = a ∨ rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) a n ∨ rv (kw len) a n + 4 * (n + e) ≤ rv (kw len) o n)
+    (db : rv (kw len) o n + 4 * (n + e) ≤ rv (kw len) b n ∨ rv (kw len) b n + 4 * (n + e) ≤ rv (kw len) o n)
     {hc : VG.Taint.Hint VG.X86.Taint.T}
     (h : (VG.Taint.check sseTaint (τS L) (VG.Impl.Rsa.X86.InvBatchRt.chain L .sbb o a b (nBytes .edx e)) hc).isSome = true) :
     RelCT isa (Both L B Z len N n args sp C fun g => G g ∧ True) (VG.Impl.Rsa.X86.InvBatchRt.chain L .sbb o a b (nBytes .edx e))
@@ -406,7 +406,7 @@ theorem relCsub {G : (Reg → BitVec 32) → Prop} {src o : Ref}
   unfold VG.Impl.Rsa.X86.InvBatchRt.csub
   refine RelCT.seq (relChainSub (X := Mask) hG (fun _ h => h) (by decide) rfl
       (by simp only [Nat.add_zero]; omega_using [F1, r12, rt, qt]) (by simp only [Nat.add_zero]; omega_using [hsz, qs]) (by simp only [Nat.add_zero]; omega_using [F1, r2, rmo, qm])
-      (by simp only [Nat.add_zero]; omega_using [hts, qs, qt]) (by simp only [Nat.add_zero]; omega_using [r12, r2, rt, rmo, qt, qm]) h₁)
+      (.inr (by simp only [Nat.add_zero]; omega_using [hts, qs, qt])) (by simp only [Nat.add_zero]; omega_using [r12, r2, rt, rmo, qt, qm]) h₁)
     (RelCT.seq (relBorrowMask (fun g g' k hg => hG g g' (fun r hr => k r (by simp_all)) hg) hsh hsz h₂) ?_)
   by_cases ho : o = src
   · rw [ite_eq_left_of_eq_true _ _ (eq_true ho)] at h₃ ⊢

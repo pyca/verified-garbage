@@ -88,10 +88,14 @@ def zeros (o : Ref) (cnt : List Instr) : Prog isa :=
   .seq (.block (ptr L .edx o .eax ++ cnt ++ [.mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoopD
 
 /-- `[o] = [a] op [b]` (`adc` or `sbb`) from no carry, `cnt` bytes (`cnt` writing `edx`), the carry
-out as a mask in `ecx`. -/
+out as a mask in `ecx`: in place (`o = a`) by `Chain.loopI`, else by `Chain.loopS`. -/
 def chain (op : AluOp) (o a b : Ref) (cnt : List Instr) : Prog isa :=
-  .seq (.block (ptr L .ebp a .edx ++ ptr L .ebx b .edx ++ cnt ++ ptr L .edi o .eax ++ [.mov .ecx (.imm 0)]))
-    (.seq (VG.Impl.Rsa.X86.Chain.loop op) (.block (restoreEdi L)))
+  if o = a then
+    .seq (.block (ptr L .ebx a .edx ++ ptr L .ecx b .edx ++ cnt ++ [.mov .edi (.imm 0)]))
+      (.seq (VG.Impl.Rsa.X86.Chain.loopI op) (.block (restoreEdi L)))
+  else
+    .seq (.block (ptr L .ebx a .edx ++ ptr L .ecx b .edx ++ cnt ++ ptr L .edi o .eax ++ [.mov .eax (.imm 0)]))
+      (.seq (VG.Impl.Rsa.X86.Chain.loopS op) (.block (restoreEdi L)))
 
 /-- `ecx` all ones exactly when the word at `ebx` is negative as a signed word. -/
 def signOf : List Instr :=

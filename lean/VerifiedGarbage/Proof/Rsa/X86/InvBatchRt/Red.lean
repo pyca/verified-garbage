@@ -170,7 +170,7 @@ theorem csub_ok {s : State} (h : Bx L s B Z len N) {src o : Ref} (hsh : src.half
   -- The difference, `n` words.
   refine WP.seq (WP.mono (chainSub_ok h (o := tmp) (a := src) (b := mo) (e := 0) (by decide) rfl
     (by simpa using htz) (by simpa using (by omega_using [hsz] : rv (kw len) src + 4 * nw len ≤ Z))
-    (by simpa using hmz) (by simp only [Nat.add_zero]; omega_using [hts, ke]) (by simp only [Nat.add_zero]; omega_using [htm, ke]))
+    (by simpa using hmz) (.inr (by simp only [Nat.add_zero]; omega_using [hts, ke])) (by simp only [Nat.add_zero]; omega_using [htm, ke]))
     fun s₁ ⟨H₁, O₁, ⟨c, hc, V₁⟩, K₁⟩ => ?_)
   simp only [Nat.add_zero] at O₁ V₁
   -- The mask: all ones where the top word does not borrow.

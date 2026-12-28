@@ -88,7 +88,7 @@ theorem addIfNegF_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) {p 
   simp only [VG.Impl.Rsa.X86.Keys.seqs]
   refine WP.seq (WP.mono (chainAdd_ok h (o := tmp) (a := a 7) (b := mo) (e := 1) (by decide) rfl
     (by omega_using [hf16, ke, r12, rtmp]) (by omega_using [hf16, ke, r7]) (by omega_using [hf16, ke, r2, rmo])
-    (.inr (by omega_using [ke, r7, r12, rtmp])) (.inr (by omega_using [ke, r2, r12, rmo, rtmp]))) fun s₁ ⟨H₁, O₁, ⟨c, _, V₁⟩, K₁⟩ => ?_)
+    (.inr (.inr (by omega_using [ke, r7, r12, rtmp]))) (.inr (by omega_using [ke, r2, r12, rmo, rtmp]))) fun s₁ ⟨H₁, O₁, ⟨c, _, V₁⟩, K₁⟩ => ?_)
   refine WP.seq (maskAt_ok H₁ (x := { (a 7) with half := 1 }) (by omega_using [hf16, r7, h71])
     fun s₂ K₂ m₂ c₂ => WP.block_nil ?_)
   obtain top : VG.Proof.Mont.w32 s₁.mem B (rv (kw len) { (a 7) with half := 1 }) =
@@ -201,7 +201,7 @@ theorem finishTail_ok {s : State} (h : Bx L s B Z len N) {a₀ : Nat} {f : Int}
     · exact e
     · have := Nat.mul_le_mul_left (2 ^ (32 * nw len)) e; omega_using [split1, pow, this]
   refine WP.seq (WP.mono (chainSub_ok H₁ (o := a 1) (a := a 1) (b := a 14) (e := 0) (by decide) rfl
-    (by omega_using [hf16, ke, r1]) (by omega_using [hf16, ke, r1]) (by omega_using [hf16, ke, r4]) (.inl (Nat.le_refl _)) (by omega_using [r1, r4])) fun s₂ ⟨H₂, O₂, ⟨c, _, V₂⟩, K₂⟩ => ?_)
+    (by omega_using [hf16, ke, r1]) (by omega_using [hf16, ke, r1]) (by omega_using [hf16, ke, r4]) (.inl rfl) (by omega_using [ke, r1, r4])) fun s₂ ⟨H₂, O₂, ⟨c, _, V₂⟩, K₂⟩ => ?_)
   simp only [Nat.add_zero] at O₂ V₂
   rw [low0, Nat.zero_add, O₁.val32 (by omega_using [ke, r1, r4]) (by omega_using [hw, ke, r4])] at V₂
   -- The selection of `[4]` where `f` is not negative.
@@ -326,7 +326,7 @@ theorem finishF_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) {p : 
   refine WP.seq (WP.mono (VG.Proof.Rsa.X86.InvBatchRt.zeros_ok H₂ (o := tmp) CS (by omega_using []) (by omega_using [hf16, r12, rtmp]))
     fun s₃ ⟨H₃, O₃, Z₃, K₃⟩ => ?_)
   refine WP.seq (WP.mono (chainSub_ok H₃ (o := tmp) (a := tmp) (b := a 7) (e := 1) (by decide) rfl
-    (by omega_using [hf16, ke, r12, rtmp]) (by omega_using [hf16, ke, r12, rtmp]) (by omega_using [hf16, ke, r7]) (.inl (Nat.le_refl _)) (.inr (by omega_using [ke, r7, r12, rtmp]))) fun s₄ ⟨H₄, O₄, ⟨c₄, _, V₄⟩, K₄⟩ => ?_)
+    (by omega_using [hf16, ke, r12, rtmp]) (by omega_using [hf16, ke, r12, rtmp]) (by omega_using [hf16, ke, r7]) (.inl rfl) (.inr (by omega_using [ke, r7, r12, rtmp]))) fun s₄ ⟨H₄, O₄, ⟨c₄, _, V₄⟩, K₄⟩ => ?_)
   obtain a7₃ : val32 s₃.mem B (rv (kw len) (a 7)) (nw len + 1) = val32 s₂.mem B (rv (kw len) (a 7)) (nw len + 1) :=
     O₃.val32 (by omega_using [r7, r12, rtmp]) (by omega_using [hn, hf16, r7])
   rw [Z₃, a7₃] at V₄
