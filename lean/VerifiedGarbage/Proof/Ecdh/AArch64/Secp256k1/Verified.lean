@@ -71,14 +71,14 @@ abbrev qW : List (Nat × Nat) := gwAtW secp256k1
 
 theorem qMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
     {P : Point secp256k1.C} (hP : onCurve secp256k1.C P = true)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size secp256k1))
     (F : Fixed secp256k1 base g s.mem)
     (hpx : sv secp256k1 base s PX < secp256k1.C.p) (hpy : sv secp256k1 base s PY < secp256k1.C.p)
     (hG : Rep secp256k1.C (tmv secp256k1.C 4 base s (secp256k1.sl PX))
       (tmv secp256k1.C 4 base s (secp256k1.sl PY)) (tmv secp256k1.C 4 base s (secp256k1.sl ONEP)) P) :
     WP isa qMul s fun s' => KeepRegs (powClob 4) s s' ∧
       Unch base qW s.mem s'.mem ∧ Fixed secp256k1 base g s'.mem ∧
-      ModOkA secp256k1.MP' size secp256k1.C.p s'.mem base ∧
+      ModOkA secp256k1.MP' (size secp256k1) secp256k1.C.p s'.mem base ∧
       (∀ x ∈ [secp256k1.sl RX, secp256k1.sl RY, secp256k1.sl RZ], wordsVal s'.mem base x 4 < secp256k1.C.p) ∧
       Rep secp256k1.C (tmv secp256k1.C 4 base s' (secp256k1.sl RX))
         (tmv secp256k1.C 4 base s' (secp256k1.sl RY))
@@ -113,7 +113,7 @@ open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstra
 open Spec.Weierstrass
 
 structure LadPost (base : Addr) (g : Reg → BitVec 64) (P : Point secp256k1.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size secp256k1)
   gpr : ∀ r, r ∉ powClob secp256k1.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -126,7 +126,7 @@ structure LadPost (base : Addr) (g : Reg → BitVec 64) (P : Point secp256k1.C) 
   rz_lt : sv secp256k1 base s' RZ < secp256k1.C.p
 
 /-- `[d]P` by windows, then `Z^(p-2)`. -/
-theorem ladPow_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {base : Addr} {s : State} (hs : Scr s base size)
+theorem ladPow_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {base : Addr} {s : State} (hs : Scr s base (size secp256k1))
     {g : Reg → BitVec 64} (F : Fixed secp256k1 base g s.mem) {P : Point secp256k1.C} (hP : onCurve secp256k1.C P = true)
     (hpx : sv secp256k1 base s PX < secp256k1.C.p) (hpy : sv secp256k1 base s PY < secp256k1.C.p)
     (hrep : Rep secp256k1.C (tmv secp256k1.C secp256k1.n base s (secp256k1.sl PX)) (tmv secp256k1.C secp256k1.n base s (secp256k1.sl PY))
@@ -179,7 +179,7 @@ theorem exchange_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {s₀ : St
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost secp256k1 s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases secp256k1
   obtain hpR := unitMod_pow_two hc.p_odd (64 * secp256k1.n)
   have hp3 := hc.p_ge
   unfold Impl.Ecdh.AArch64.Secp256k1.exchange
@@ -216,7 +216,7 @@ theorem exchange_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C) {s₀ : St
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv secp256k1 (s₀.gpr .x3) s₃ E = sv secp256k1 (s₀.gpr .x3) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size secp256k1) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   obtain hq0 : s₂.mem (s₀.gpr .x2) = s₀.mem (s₀.gpr .x2) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)

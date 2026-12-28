@@ -43,7 +43,7 @@ theorem sum_counter : ∀ i ∈ instrs (JointKit.sum cfg),clobbers i .x19 = fals
   exact fun i hi => of_decide_eq_true (h i hi)
 
 /-- The curve's kit. -/
-instance kit : JointKit.Kit cfg := ⟨by decide, sum_counter⟩
+instance kit : JointKit.Kit cfg := { size := rfl, n_mem := by decide, sum_counter := sum_counter }
 
 /-- The loop's rounds: a scalar of four words. -/
 theorem rounds : JointKit.Rounds cfg cfg.n :=

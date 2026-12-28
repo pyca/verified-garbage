@@ -37,26 +37,26 @@ theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 48) (h8 : n ≠ 8)
   simp only [wv, wordsVal, Nat.add_assoc, Nat.reduceAdd, ← h 1 (by decide), ← h 2 (by decide), ← h 3 (by decide), ← h 4 (by decide), ← h 5 (by decide), h0, Nat.mul_zero, Nat.add_zero]
 
 /-- A number copied to slot `n`. -/
-theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP)
+theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP)
     (hW : (4096, 4096) ∈ W := by simp [mulW]) :
     WP isa (.block (copy 6 (at_ n) (c.sl i))) s fun t => sl (look (base + 4096#64) t) n = sv c base s i ∧ Part W base s t ∧
       ∀ j < 512, (j < 6 * n ∨ 6 * n + 6 ≤ j) → (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j := by
   have h := (sl9 (c := c) (by omega) hi ht).1
   rw [h6] at h
-  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := at_ n) (a := c.sl i) (by simp only [at_, size]; omega) (by simp only [size]; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
+  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := at_ n) (a := c.sl i) (by have : size c = 8192 := rfl; simp only [at_]; omega) (by have : size c = 8192 := rfl; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
     ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp o.unch fun w hw => ⟨_, hW, ?_⟩, fun j hj h => look_keep o.unch hj fun w hw => ?_⟩
   · rw [look_sl _ _ hn h8, v, sv, h6]
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
 
 /-- Slot `n`'s number copied out. -/
-theorem out_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ])
+theorem out_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ])
     (hW : (c.sl i, 8 * c.n) ∈ W := by simp [mulW]) :
     WP isa (.block (copy 6 (c.sl i) (at_ n))) s fun t => sv c base t i = sl (look (base + 4096#64) s) n ∧ Part W base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
   have hi' := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
   have h := (sl9 (c := c) (by omega) hi'.1 hi'.2).1
   rw [h6] at h
-  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := c.sl i) (a := at_ n) (by simp only [size]; omega) (by simp only [at_, size]; omega) (sl_mod8 c i) (by simp only [at_]; omega) (.inl (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ => ?_
+  refine WP.mono (Weierstrass.AArch64.copy_ok 6 hs (o := c.sl i) (a := at_ n) (by have : size c = 8192 := rfl; omega) (by have : size c = 8192 := rfl; simp only [at_]; omega) (sl_mod8 c i) (by simp only [at_]; omega) (.inl (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ => ?_
   have u : Unch base (slW c [i]) s.mem t.mem := o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; simp [h6]
   refine ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp u fun w hw => ⟨w, ?_, Nat.le_refl _, Nat.le_refl _⟩, u⟩
   · rw [look_sl _ _ hn h8, ← v, sv, h6]
@@ -120,7 +120,7 @@ structure TabW (w : Nat) {C : Curve} (P : Point C) (m : M) : Prop where
 abbrev Tab {C : Curve} (P : Point C) (m : M) : Prop := TabW 7 P m
 
 theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     P ≠ .infinity ∧ WP isa (tableW w c) s fun t => Part (mulW c) base s t ∧ TabW w P (look (base + 4096#64) t) := by
@@ -202,7 +202,7 @@ theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
   · rw [v7, ← H.p]; exact Nat.le_of_lt l6
 
 theorem table_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     P ≠ .infinity ∧ WP isa (table c) s fun t => Part (mulW c) base s t ∧ Tab P (look (base + 4096#64) t) :=

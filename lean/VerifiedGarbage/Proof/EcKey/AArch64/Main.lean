@@ -91,10 +91,10 @@ theorem finishWith_eq (c : Cfg) (x y : Nat) : Impl.EcKey.AArch64.Cfg.finishWith 
   simp only [Impl.EcKey.AArch64.Cfg.finishWith, List.append_assoc]; rfl
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (hy : y < 45) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size c⟩)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.EcKey.AArch64.Cfg.finishWith c x y)) s fun s' =>
@@ -118,11 +118,11 @@ theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (h
   obtain h8 : ∀ e, out + BitVec.ofNat 64 1 + BitVec.ofNat 64 c.C.len + BitVec.ofNat 64 e =
       out + BitVec.ofNat 64 (1 + c.C.len + e) := fun e => by
     rw [BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, Nat.add_assoc]
-  obtain hdsc : ∀ {a d : Nat}, a + 8 * c.n ≤ size → d + c.C.len ≤ 1 + 2 * c.C.len →
+  obtain hdsc : ∀ {a d : Nat}, a + 8 * c.n ≤ size c → d + c.C.len ≤ 1 + 2 * c.C.len →
       Region.Disjoint ⟨off base a, 8 * c.n⟩ ⟨out + BitVec.ofNat 64 d, c.C.len⟩ := fun ha hd' =>
     (hd.symm.sub_left (Offset.sub_base base ha)).sub_right (Offset.sub_base out hd')
   obtain hscd : ∀ {d k : Nat}, d + k ≤ 1 + 2 * c.C.len →
-      Region.Disjoint ⟨base, size⟩ ⟨out + BitVec.ofNat 64 d, k⟩ := fun hd' =>
+      Region.Disjoint ⟨base, size c⟩ ⟨out + BitVec.ofNat 64 d, k⟩ := fun hd' =>
     hd.symm.sub_right (Offset.sub_base out hd')
   obtain hout : out + BitVec.ofNat 64 0 = out := BitVec.add_zero out
   obtain h10 : out + BitVec.ofNat 64 1 + BitVec.ofNat 64 0 = out + BitVec.ofNat 64 1 := BitVec.add_zero _
@@ -188,14 +188,14 @@ theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (h
       if b then toBytes c.C.len (sv c base s x) else List.replicate c.C.len 0 := by
     rw [bytesAt_keep O₄ (Offset.disjoint out (by omega_arith) (by omega_arith) (by omega_arith)) (by omega_arith) (by omega_arith), e₃, x₂]
   obtain hsv₄ : Spill.Saved base g Cfg.saved s₄.mem := by
-    obtain h16 : ∀ w ∈ [(size, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
-      simp only [List.mem_singleton] at hw; subst hw; decide
+    obtain h16 : ∀ w ∈ [(size c, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
+      simp only [List.mem_singleton] at hw; subst hw; have := size_cases c; dsimp only; omega_arith
     obtain sv₂ : Spill.Saved base g Cfg.saved s₂'.mem := by
       rw [k₂'.mem]; exact Saved.unch (hm₁ ▸ hsv) h16 U₂
     exact Saved.unch (Saved.unch sv₂ h16 U₃) h16 U₄
   refine restores_ok hs₄.x0 (fun p hp => ?_) hsv₄ fun s₅ R₅ => ?_
   · have := saved_lt p hp
-    exact ⟨_, List.mem_append_right _ hs₄.wr, hs₄.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    exact ⟨_, List.mem_append_right _ hs₄.wr, hs₄.contains (by have := size_cases c; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₅) fun s₆ ⟨e₆, k₆⟩ => ?_
   refine ⟨?_, ?_, fun r hr => ?_⟩
   · rw [k₆.mem, R₅.mem, bytesAt_add, show 2 * c.C.len = c.C.len + c.C.len by omega_arith, bytesAt_add, lead, first,
@@ -211,10 +211,10 @@ theorem pointFinish_ok {c : Cfg} (hc : BaseCfgOk c) {x y : Nat} (hx : x < 45) (h
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hr
     exact R₅.gpr p hp
 
-theorem pkFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem pkFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size c⟩)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.EcKey.AArch64.Cfg.finish c)) s fun s' =>
@@ -255,7 +255,7 @@ theorem middle_eq (c : Cfg) : Impl.EcKey.AArch64.Cfg.middle c =
 
 /-- What `middle`'s field operations leave. -/
 structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   gpr : ∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r
   wr : s'.wr = s.wr
   unch : Unch base ([XM, X, YM, Y, TMP].map fun i => (c.sl i, 8 * c.n)) s.mem s'.mem
@@ -267,8 +267,8 @@ structure OpsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s RY) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC)
 
 /-- The four field operations of `middle`. -/
-theorem pkOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMP : ModOkA c.MP' size c.C.p s.mem base) (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1)
+theorem pkOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hMP : ModOkA c.MP' (size c) c.C.p s.mem base) (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', OpsPost c base s s' → WP isa rest s' Q) :
     WP isa (.seq (c.mulPPC (c.sl XM) (c.sl RX) (c.sl ACC))
       (.seq (c.mulPPC (c.sl X) (c.sl XM) (c.sl ONE))
@@ -334,12 +334,12 @@ abbrev ok (c : Cfg) (base : Addr) (s : State) : Bool :=
   decide ((0 < sv c base s D ∧ sv c base s D < c.C.n) ∧ sv c base s RZ ≠ 0)
 
 /-- `x`, `y`, the checks and the result. -/
-theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hacc : sv c base s ACC < c.C.p)
     (hflag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size⟩) :
+    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size c⟩) :
     WP isa (Impl.EcKey.AArch64.Cfg.middle c) s fun s' => ∃ xv yv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) ∧
@@ -353,7 +353,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq]
   refine pkOps_ok hc hs (modP_of hc F.mp) hacc F.one fun s₄ Op => ?_
   obtain F₄ := F.unch h7 hn (fixedOk_slW (l := [XM, X, YM, Y, TMP]) (by decide)) Op.unch
@@ -416,12 +416,12 @@ and `scratch = x2`, and the comb's tables at the static `c.tsym`
 from each other as it says. -/
 structure PkPre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x1, c.C.len⟩, ⟨s.syms c.tsym, 8 * c.combWords.length⟩]
-  wr : s.wr = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s.gpr .x2, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size⟩
+  wr : s.wr = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s.gpr .x2, size c⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size c⟩
   out_d : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x1, c.C.len⟩
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x2, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x2, size c⟩
   out_fit : (s.gpr .x0).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64
-  sc_fit : (s.gpr .x2).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .x2).toNat + size c ≤ 2 ^ 64
   tbl : TblPre c s (s.syms c.tsym) (s.gpr .x2)
 
 /-- The private key. -/
@@ -464,13 +464,13 @@ theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   obtain ⟨sN, hsN⟩ : ∃ sN, sN = s₁.withRegions
       [⟨s₀.gpr .x1, c.C.len⟩, ⟨s₀.gpr .x1, c.C.len⟩, ⟨s₀.gpr .x1, c.C.len⟩,
         ⟨s₀.syms c.tsym, 8 * c.combWords.length⟩]
-      [⟨s₀.gpr .x0, 2 * c.C.len⟩, ⟨s₀.gpr .x2, size⟩] := ⟨_, rfl⟩
+      [⟨s₀.gpr .x0, 2 * c.C.len⟩, ⟨s₀.gpr .x2, size c⟩] := ⟨_, rfl⟩
   obtain g : ∀ r, sN.gpr r = s₁.gpr r := fun r => by rw [hsN]; rfl
   obtain mN : sN.mem = s₀.mem := by rw [hsN]; exact k₁.mem
   obtain sN₁ : sN.syms = s₀.syms := by rw [hsN]; exact sy₁
   obtain hsub : Region.Sub ⟨s₀.gpr .x0, 2 * c.C.len⟩ ⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩ := Region.sub_prefix (by omega_arith)
   obtain od : Region.Disjoint ⟨s₀.gpr .x0, 2 * c.C.len⟩ ⟨s₀.gpr .x1, c.C.len⟩ := hp.out_d.sub_left hsub
-  have dsc : Region.Disjoint ⟨s₀.gpr .x1, c.C.len⟩ ⟨s₀.gpr .x2, size⟩ := hp.d_sc
+  have dsc : Region.Disjoint ⟨s₀.gpr .x1, c.C.len⟩ ⟨s₀.gpr .x2, size c⟩ := hp.d_sc
   obtain hpN : Pre c sN := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩⟩ <;>
       simp only [g, x1₁, x0₁, x2₁, x3₁, x4₁, mN, sN₁]
@@ -497,7 +497,7 @@ theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   rw [hb] at S₂
   -- The same run, with the public key's regions.
   obtain hrd₁ : s₁.rd = [⟨s₀.gpr .x1, c.C.len⟩, ⟨s₀.syms c.tsym, 8 * c.combWords.length⟩] := by rw [k₁.rd, hp.rd]
-  obtain hwr₁ : s₁.wr = [⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s₀.gpr .x2, size⟩] := by rw [k₁.wr, hp.wr]
+  obtain hwr₁ : s₁.wr = [⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s₀.gpr .x2, size c⟩] := by rw [k₁.wr, hp.wr]
   obtain ex' := Exec.widen ex (rd := s₁.rd) (wr := s₁.wr)
     (by
       rw [hsN, State.withRegions_rd, State.withRegions_wr, hrd₁, hwr₁]
@@ -511,7 +511,7 @@ theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
           Nat.le_of_eq (Nat.zero_add _)⟩
       · exact ⟨⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, by simp, 0, (BitVec.add_zero _).symm,
           by show 0 + 2 * c.C.len ≤ 1 + 2 * c.C.len; omega_arith⟩
-      · exact ⟨⟨s₀.gpr .x2, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
+      · exact ⟨⟨s₀.gpr .x2, size c⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
     (by
       rw [hsN, State.withRegions_wr, hwr₁]
       refine Covers.of_sub fun r hr => ?_
@@ -519,7 +519,7 @@ theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
       rcases hr with rfl | rfl
       · exact ⟨⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, List.mem_cons_self .., 0, (BitVec.add_zero _).symm,
           by show 0 + 2 * c.C.len ≤ 1 + 2 * c.C.len; omega_arith⟩
-      · exact ⟨⟨s₀.gpr .x2, size⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
+      · exact ⟨⟨s₀.gpr .x2, size c⟩, by simp, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
   rw [hsN, State.withRegions_withRegions, State.withRegions_self] at ex'
   obtain ⟨s₂, hs₂⟩ : ∃ s₂, s₂ = s₂N.withRegions s₁.rd s₁.wr := ⟨_, rfl⟩
   rw [← hs₂] at ex'
@@ -527,7 +527,7 @@ theorem publicKeyWith_keep (hc : BaseCfgOk c) (hC : Law c.C) (comb : Prog isa)
   obtain m₂ : s₂.mem = s₂N.mem := by rw [hs₂]; rfl
   obtain w₂ : s₂.wr = s₁.wr := by rw [hs₂]; rfl
   obtain sv₂ : ∀ i, sv c (s₀.gpr .x2) s₂ i = sv c (s₀.gpr .x2) s₂N i := fun i => by rw [sv, sv, m₂]
-  obtain hs₂' : Scr s₂ (s₀.gpr .x2) size :=
+  obtain hs₂' : Scr s₂ (s₀.gpr .x2) (size c) :=
     ⟨by rw [g₂]; exact S₂.scr.x0, by rw [w₂, hwr₁]; simp, S₂.scr.nowrap, S₂.scr.enc⟩
   obtain F₂ : Fixed c (s₀.gpr .x2) sN.gpr s₂.mem := m₂ ▸ S₂.fixed
   obtain ⟨t', s', exm, xv, yv, hxl, hx, hyl, hy, bytes, rax, saved⟩ :=

@@ -42,10 +42,10 @@ variable {c : Cfg}
 abbrev ladderGW (c : Cfg) : List (Nat × Nat) := slW c [EXPP] ++ gMulW c
 
 theorem ladderG_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size c))
     (F : Fixed c base g s.mem) :
     WP isa (GeneralMul.mulAt c name GX GY) s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch base (ladderGW c) s.mem s'.mem ∧
-      Fixed c base g s'.mem ∧ ModOkA c.MP' size c.C.p s'.mem base ∧
+      Fixed c base g s'.mem ∧ ModOkA c.MP' (size c) c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX))
         (tmv c.C c.n base s' (c.sl RY))
@@ -57,6 +57,7 @@ theorem ladderG_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : 
     show Point.affine (toM _ _ (wordsVal s.mem base (c.sl GX) c.n))
       (toM _ _ (wordsVal s.mem base (c.sl GY) c.n)) = Point.affine _ _
     rw [F.gx, F.gy, toM_cmont hc, toM_cmont hc]
+  have : Full c := ⟨size_of (by have := hk.n4; omega)⟩
   have W := gMulAt_ok hc (.inl hk.n4) hk.a0 hC hk.v hk.nf
     (name := name) (px := GX) (py := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F (lt_of_eq_of_lt F.gx (hmont _))

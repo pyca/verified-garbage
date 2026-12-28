@@ -73,7 +73,7 @@ open VG.Proof.Ecdsa.Verify.AArch64.BrainpoolP512r1.Joint
 /-- What the joint multiplication's proof needs of a configuration. A class,
 so that the statements are in the configuration itself, as each curve's
 module states them for its own. -/
-class Kit (c : Cfg) : Prop where
+class Kit (c : Cfg) : Prop extends Full c where
   /-- A field element has four, five, six or eight words. -/
   n_mem : c.n ∈ [4, 5, 6, 8]
   /-- The complete addition keeps the loop's counter. -/
@@ -227,6 +227,7 @@ for a closed fact beside one). -/
 local macro "jd " c:term : tactic => `(tactic| first
   | decide
   | (have hjd := Kit.n_mem (c := $c)
+     try rw [Full.size (c := $c)]
      try simp only [resultPt, entry, bitsV, tablePt, coordinates, addWork, entryWork, loopWork, work, gSource,
        qSource, arithmeticWork, resultWork, prepWork, slW, Cfg.MP', Cfg.pt, Cfg.sl]
      generalize Cfg.n $c = n at hjd ⊢
@@ -1482,6 +1483,7 @@ theorem final_state {base : Addr} {s₀ s t : State} {g : Reg → BitVec 64} {P 
   · exact hp.1 _ (by jd c)
   · exact (hM.unch.trans h.mem).cover (by
       intro w hw
+      rw [Full.size] at hw ⊢
       refine ⟨(0,8192),by simp,by omega_using [],?_⟩
       rcases List.mem_append.mp hw with hw | hw
       · rw [List.mem_singleton.mp hw]

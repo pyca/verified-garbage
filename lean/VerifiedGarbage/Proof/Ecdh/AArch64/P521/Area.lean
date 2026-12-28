@@ -78,19 +78,19 @@ theorem odd_rep {C : Curve} (H : Crv C) (hK : KilledByN C) {P : Point C} (hP : o
 /-! ## The multiplication -/
 
 /-- A number copied to slot `n`. -/
-theorem cp_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64)
+theorem cp_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Area} (hA : A.base = base + 4096#64)
     {n i : Nat} (hn : n < 56) (hi : i < 45) (ht : i ≠ TMP) (hW : (4096, 8 * A.n) ∈ W) :
     WP isa (.block (copy 9 (at_ n) (c.sl i))) s fun t => wnum ((look A t).sl n) = sv c base s i ∧ Part W base s t ∧
       ∀ j < A.n, (j < 9 * n ∨ 9 * n + 9 ≤ j) → (look A t).w j = (look A s).w j := by
   have h := (sl9 (Nat.le_of_eq h9) hi ht).2
   have := A.le
-  refine WP.mono (Weierstrass.AArch64.copy_ok 9 hs (o := at_ n) (a := c.sl i) (by simp only [at_, size]; omega) (by simp only [size]; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
+  refine WP.mono (Weierstrass.AArch64.copy_ok 9 hs (o := at_ n) (a := c.sl i) (by have := size_cases c; simp only [at_]; omega) (by have := size_cases c; omega) (by simp only [at_]; omega) (sl_mod8 c i) (.inr (by simp only [at_]; omega))) fun t ⟨v, k, o⟩ =>
     ⟨?_, Part.of k.gpr (by decide) k.rd k.wr k.sp o.unch fun w hw => ⟨_, hW, ?_⟩, fun j hj h => look_keepA hA o.unch hj fun w hw => ?_⟩
   · rw [look_slA _ _ hA hn, v, sv, h9]
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
 
-theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n < 56) (hi : i < 45) (ht : i ≠ TMP) (hW : (4096, 4096) ∈ W := by simp [mulW]) :
+theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 56) (hi : i < 45) (ht : i ≠ TMP) (hW : (4096, 4096) ∈ W := by simp [mulW]) :
     WP isa (.block (copy 9 (at_ n) (c.sl i))) s fun t => wnum ((look (base + 4096#64) t).sl n) = sv c base s i ∧ Part W base s t ∧
       ∀ j < 512, (j < 9 * n ∨ 9 * n + 9 ≤ j) → (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j :=
   cp_okA h9 hs (A := base + 4096#64) rfl hn hi ht hW
@@ -98,7 +98,7 @@ theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) {base : Addr} {s 
 theorem sl_w {m m' : M} {n o : Nat} (h : Sm m' n m o) : wnum (m'.sl n) = wnum (m.sl o) := wnum_congr fun i hi => congrArg BitVec.toNat (h i hi)
 
 /-- The sum of two slots' numbers. -/
-theorem two_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) {base : Addr} {s : State} (hs : Scr s base size)
+theorem two_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) {base : Addr} {s : State} (hs : Scr s base (size c))
     {A : Area} (hA : A.base = base + 4096#64) {n i : Nat} (hn : n + 1 < 56) (hi : i ∈ [RX, RY, RZ]) {x : Fe c.C}
     (h : Two c.C (look A s) n x) (hW : (c.sl i, 8 * c.n) ∈ W) :
     WP isa (.block (Impl.Mont.AArch64.P521.add (c.sl i) (at_ n) (at_ (n + 1)))) s fun t => (sv c base t i < c.C.p ∧ tmv c.C c.n base t (c.sl i) = x) ∧ Part W base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
@@ -112,7 +112,7 @@ theorem two_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (
   rw [wv, wv] at he
   rw [e1] at hl he
   rw [e2] at hr he
-  refine WP.mono (VG.Proof.Mont.AArch64.P521.add_ok hs (by simp only [size]; omega) (by simp only [at_, size]; omega) (by simp only [at_, size]; omega) (sl_mod8 c i) (by simp only [at_]; omega) (by simp only [at_]; omega)
+  refine WP.mono (VG.Proof.Mont.AArch64.P521.add_ok hs (by have := size_cases c; omega) (by have := size_cases c; simp only [at_]; omega) (by have := size_cases c; simp only [at_]; omega) (sl_mod8 c i) (by simp only [at_]; omega) (by simp only [at_]; omega)
     (by rw [hp]; exact hl) (by rw [hp]; exact hr)) fun t ⟨k, v⟩ => ?_
   rw [hp] at v
   have u : Unch base (slW c [i]) s.mem t.mem := k.mem.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; simp [h9]
@@ -125,7 +125,7 @@ theorem two_okA {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (
     rw [ofNat_mod, fa]; exact he
   · rw [List.mem_singleton.mp hw]; exact hW
 
-theorem two_ok {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) {base : Addr} {s : State} (hs : Scr s base size) {n i : Nat} (hn : n + 1 < 56) (hi : i ∈ [RX, RY, RZ]) {x : Fe c.C}
+theorem two_ok {W : List (Nat × Nat)} {c : Cfg} (h9 : c.n = 9) (H : Crv c.C) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n + 1 < 56) (hi : i ∈ [RX, RY, RZ]) {x : Fe c.C}
     (h : Two c.C (look (base + 4096#64) s) n x) (hW : (c.sl i, 8 * c.n) ∈ W := by simp [mulW]) :
     WP isa (.block (Impl.Mont.AArch64.P521.add (c.sl i) (at_ n) (at_ (n + 1)))) s fun t => (sv c base t i < c.C.p ∧ tmv c.C c.n base t (c.sl i) = x) ∧ Part W base s t ∧ Unch base (slW c [i]) s.mem t.mem :=
   two_okA h9 H hp hs (A := base + 4096#64) rfl hn hi h hW
@@ -143,7 +143,7 @@ theorem Half.sm {C : Curve} {L : Nat} (hL : 1 ≤ L) {P : Point C} {f : Fe C} {m
 /-- The table's `L` sums, from a point, and the inverse of the last one, on an area of `A.n` words whose registers are
 kept at word `w`. -/
 theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
     {L w : Nat} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (26 + 3 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 234 + 27 * L ≤ w)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
@@ -160,7 +160,7 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
   rw [k1.svN hc (Nat.le_of_eq h9) hs (by decide) (by decide)] at v2
   have q2 := k1.trans k2
   have z2 : Scr s2 base (4096 + 8 * A.n) := ⟨(q2.gpr _ (by decide)).trans hz.x0, by rw [q2.wr]; exact hz.wr, hz.nowrap, hz.enc⟩
-  refine WP.seq (WP.mono (near_stA (W := mulWN c A.n) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) (q2.scr hs) hA z2 hw2 hB (fun m hx hm _ =>
+  refine WP.seq (WP.mono (near_stA (W := mulWN c A.n) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) hA z2 hw2 hB (fun m hx hm _ =>
     T.mono (tfwdL_ok H hP hP0 hL hLn hx
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 16) (o := 16) fun i hi => hm _ (by omega)).trans v1)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PX)))
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 17) (o := 17) fun i hi => hm _ (by omega)).trans v2)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PY))) hj) fun m' h => ⟨?_, h.ln1, ?_⟩) hW)
@@ -174,7 +174,7 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
   -- Its inversion.
   refine WP.seq (WP.mono (two_okA (W := mulWN c A.n) h9 H hp (q3.scr hs) hA (by decide) (by simp) f3 (by simp [mulWN])) fun s4 ⟨⟨l4, v4⟩, k4, u4⟩ => ?_)
   have q4 := q3.trans k4
-  have F4 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc (Nat.le_of_eq h9) A.n) q4.mem
+  have F4 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc A.n) q4.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (q4.scr hs) (modP_of hc.toBaseCfgOk F4.mp) l4) fun s5 ⟨K5, U5, l5, v5⟩ => ?_)
   have q5 := q4.trans (Part.of K5.gpr (by rw [h9]; decide) K5.rd K5.wr K5.sp U5 fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have hi : tmv c.C c.n base s5 (c.sl ACC) * f = 1 := by
@@ -216,7 +216,7 @@ theorem table_v25 : (instrs (table Impl.Ecdsa.AArch64.p521 16 666)).all (fun i =
 theorem tableF_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p)
     (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
     (hk : (instrs (table c 16 666)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Area} (hA : A.base = base + 4096#64) (hz : Scr s base (4096 + 8 * A.n))
     (hLn : 9 * (26 + 3 * 16) ≤ A.n) (hw2 : 666 + 2 < A.n)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
@@ -234,10 +234,10 @@ theorem tableF_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
 
 /-- `tableA_ok`, for a table of eight sums in the second half of the working space. -/
 theorem table_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096 ∨ 4096 + 8 * 117 ≤ w.1 ∧ w.1 + w.2 ≤ 4096 + 8 * 234)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
     WP isa (table c) s fun t => Part (mulW c) base s t ∧ ∃ w f, w * f = 1 ∧ wv c.C (look (base + 4096#64) t) 16 = w * R55 c.C ∧ Half 8 P f (look (base + 4096#64) t) :=
-  tableA_ok hc h9 hp hw H hs (A := base + 4096#64) rfl hs (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide)
+  tableA_ok hc h9 hp hw H hs (A := base + 4096#64) rfl (by have h := size_of (c := c) (by omega); rw [h] at hs; exact hs) (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide)
     (show 495 + 2 < 512 by decide) (show 234 + 27 * 8 ≤ 495 by decide) F hP hP0 hj
 
 end VG.Proof.Ecdh.AArch64.P521.Window

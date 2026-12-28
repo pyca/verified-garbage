@@ -29,14 +29,14 @@ variable {c : Cfg}
 
 /-- A slot apart from the flag word keeps its number. -/
 theorem sv_flag {base : Addr} {m m' : Mem} (h : Outside base (c.sl FLAG) 8 m m') (h0 : 0 < c.n)
-    (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hif : i ≠ FLAG) :
+    (h7 : c.n < 10) (hn : base.toNat + size c ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hif : i ≠ FLAG) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
   have := sl_apart c hif
   have := sl_le c h7 hi
   exact h.wordsVal (by omega_arith) (by omega_arith)
 
 /-- The checks of `d`, `k` and `r`. -/
-theorem checks_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checks_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
     (hMN : sv c base s MN = c.C.n) :
     WP isa (.block (c.checkRange (c.sl D) ++ c.checkRange (c.sl K) ++ c.checkNonzero (c.sl RR))) s
       fun s' => word s'.mem base (c.sl FLAG) = word s.mem base (c.sl FLAG) &&&
@@ -46,7 +46,7 @@ theorem checks_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (checkRange_ok c hs h0 (sl_le c h7 (i := D) (by decide)) (sl_le c h7 (i := MN) (by decide))
     hf (sl_mod8 c D) (sl_mod8 c MN) (sl_mod8 c FLAG)) fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
@@ -75,11 +75,11 @@ theorem scalar_eq (c : Cfg) : c.scalar =
     (.block (c.checkNonzero (c.sl SS) ++ c.finish)))))))) := rfl
 
 /-- The first three multiplications by `R² mod n`. -/
-theorem scalarIn_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMN : ModOkA c.MN' size c.C.n s.mem base)
+theorem scalarIn_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hMN : ModOkA c.MN' (size c) c.C.n s.mem base)
     (hr2 : sv c base s R2N = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n) {rest : Prog isa}
     {Q : State → Prop}
-    (h : ∀ s', Scr s' base size → ModOkA c.MN' size c.C.n s'.mem base →
+    (h : ∀ s', Scr s' base (size c) → ModOkA c.MN' (size c) c.C.n s'.mem base →
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
       Unch base ([RM, DM, EM, TT, SM, SS, TMP].map fun i => (c.sl i, 8 * c.n)) s.mem s'.mem →
       sv c base s' RM < c.C.n → sv c base s' DM < c.C.n → sv c base s' EM < c.C.n →
@@ -129,11 +129,11 @@ theorem scalarIn_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
       exact hw
 
 /-- The rest of the field operations: `s`, left Montgomery's form. -/
-theorem scalarOut_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMN : ModOkA c.MN' size c.C.n s.mem base) (hone : sv c base s ONE = 1)
+theorem scalarOut_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hMN : ModOkA c.MN' (size c) c.C.n s.mem base) (hone : sv c base s ONE = 1)
     (hdm : sv c base s DM < c.C.n) (hem : sv c base s EM < c.C.n)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ s', Scr s' base size → (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) → s'.rd = s.rd →
+    (h : ∀ s', Scr s' base (size c) → (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) → s'.rd = s.rd →
       s'.wr = s.wr →
       Unch base ([RM, DM, EM, TT, SM, SS, TMP].map fun i => (c.sl i, 8 * c.n)) s.mem s'.mem →
       sv c base s' SS < c.C.n →

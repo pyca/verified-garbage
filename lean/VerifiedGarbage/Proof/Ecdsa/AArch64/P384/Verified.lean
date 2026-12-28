@@ -98,7 +98,7 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p384 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
 
 /-! ## `[k]G` -/
 
@@ -137,7 +137,7 @@ theorem treeByte_mem {s : State} {τ : Addr} (hT : TblMem s τ p384TreeWords) {o
 /-- The tree comb's table, from the words in memory. -/
 theorem tt_of {c : Cfg} (hs : c.tsym = "VG_P384_TREE") (hw : c.words = some p384TreeWords) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords)
-    (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    (ho : ∀ i < c.combWords.length, ∀ b < 8, size c ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     TT (base + 4096#64) (env (base + 4096#64) s) ((env (base + 4096#64) s).sy "VG_P384_TREE") treeHalf := by
   rw [Cfg.combWords, hw, Option.getD_some] at hT ho
   rw [treeWords_length] at ho
@@ -193,11 +193,11 @@ theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (h
     WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hsc) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 10) (by decide) fun i h1 h2 => w2 _ (by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tt_of hs hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
+  have t2 := tt_of hs hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (show ∀ w ∈ [(4096, 4096)], w.1 + w.2 ≤ 8192 by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_stA (W := combPW c) (V := tV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C))))
-      (q2.scr hsc) (A := base + 4096#64) rfl (q2.scr hsc) (show 495 + 2 < 512 by decide) (B := 466) (by decide) (fun m hx hm he => ?_) hW)
+      (A := base + 4096#64) rfl (q2.scr hsc) (show 495 + 2 < 512 by decide) (B := 466) (by decide) (fun m hx hm he => ?_) hW)
     fun s3 ⟨⟨m, ⟨l3, r3⟩, g3⟩, k3⟩ => ?_)
   · have e (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s2) n := sl_w h8 fun i h1 h2 => hm i (by omega)
     refine T.mono (mult_ok H hh hx (by rw [he]; exact t2)) fun m' h => ⟨⟨h.lt, ?_⟩, h.ln1, ?_⟩

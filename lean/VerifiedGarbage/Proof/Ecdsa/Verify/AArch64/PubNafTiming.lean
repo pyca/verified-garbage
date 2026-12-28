@@ -31,7 +31,7 @@ variable {c : Cfg}
 
 /-- One run's state before the recoding of `v`. -/
 structure NafWinState (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   fixed : ∃ g, Fixed c base g s.mem
   px : sv c base s PX < c.C.p
   py : sv c base s PY < c.C.p

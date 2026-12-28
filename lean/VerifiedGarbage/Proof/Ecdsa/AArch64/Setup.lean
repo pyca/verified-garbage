@@ -40,15 +40,15 @@ theorem setupSaved_lt : ∀ rd ∈ Cfg.saved, rd.2 + 8 ≤ 64 := by decide
 
 theorem saves_expand : Cfg.saves.flatMap Interleave.expand = Spill.saveCode .x4 Cfg.saved := rfl
 
-theorem setupSaves_ok {s : State} {base : Addr} (hb : s.gpr .x4 = base)
-    (hw : (⟨base, size⟩ : Region) ∈ s.wr) :
+theorem setupSaves_ok {c : Cfg} {s : State} {base : Addr} (hb : s.gpr .x4 = base)
+    (hw : (⟨base, size c⟩ : Region) ∈ s.wr) :
     WP isa (.block Cfg.saves) s fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Outside base 0 64 s.mem s'.mem ∧
       Spill.Saved base s.gpr Cfg.saved s'.mem := by
   refine Interleave.WP.of_expand (saves_expand ▸
     WP.mono (Spill.save_wp (l := Cfg.saved) (by decide) fun p hp => ?_) fun s' h => ⟨h.gpr, h.rd, h.wr, h.sp, ?_, ?_⟩)
   · have := setupSaved_lt p hp
-    have hsz : size = 8192 := rfl
+    have hsz := size_cases c
     rw [hb]; exact ⟨_, hw, Offset.contains_base base (by omega_arith) (by omega_arith)⟩
   · rw [h.mem, hb]
     intro x hx
@@ -77,22 +77,22 @@ theorem setupMovs_ok (s : State) :
 /-- The `len` bytes at `p` (readable, outside the working space, and so
 unchanged since `s`) to slot `i`. -/
 theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} {src : Reg} {i : Nat}
-    (hs : Scr t base size) (hsrc : src ≠ .x5) (hsrc' : src ≠ .x17) (hi : i < 45) (hp : t.gpr src = p)
+    (hs : Scr t base (size c)) (hsrc : src ≠ .x5) (hsrc' : src ≠ .x17) (hi : i < 45) (hp : t.gpr src = p)
     (hin : ∀ e, e + 8 ≤ c.C.len → InRegions (t.rd ++ t.wr) (p + BitVec.ofNat 64 e) 8)
-    (hd : Region.Disjoint ⟨p, c.C.len⟩ ⟨base, size⟩) (ho : Outside base 0 size s.mem t.mem) :
+    (hd : Region.Disjoint ⟨p, c.C.len⟩ ⟨base, size c⟩) (ho : Outside base 0 (size c) s.mem t.mem) :
     WP isa (.block (loadBytes c.C.len c.n (c.sl i) src)) t fun t' =>
       wordsVal t'.mem base (c.sl i) c.n = ofBytes (Spec.Ecdsa.bytesAt s.mem p c.C.len) ∧
       KeepRegs [.x5, .x17] t t' ∧ Outside base (c.sl i) (8 * c.n) t.mem t'.mem := by
   obtain hl := sl_le c hc.n10 hi
   have h7 := hc.n10
   have := hc.len_hi
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   refine WP.mono (loadBytes_ok hs hsrc hsrc' hl (sl_mod8 c i) hc.len8 hc.len_lo hc.len_hi (by omega_arith)
     (by rw [hp]; exact hin) (by rw [hp]; exact hd.sub_right (Offset.sub_base base hl)))
     fun t' ⟨e, k, O⟩ => ⟨?_, k, O⟩
   obtain hb : Spec.Ecdsa.bytesAt t.mem p c.C.len = Spec.Ecdsa.bytesAt s.mem p c.C.len :=
     List.map_congr_left fun j hj =>
-      keep_of_disjoint' ho hd (by decide) (List.mem_range.mp hj) (by omega_arith)
+      keep_of_disjoint' ho hd (by omega_arith) (List.mem_range.mp hj) (by omega_arith)
   rw [e, hp, hb]
 
 /-! ## The hash's shift -/
@@ -100,7 +100,7 @@ theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} 
 /-- The shift of slot `hs`, if any, by the bits of a hash that are not
 `e`'s: only the slots of `k`, `d` and the hash change. -/
 theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
-    {base : Addr} (hs' : Scr t base size) :
+    {base : Addr} (hs' : Scr t base (size c)) :
     WP isa (.block (c.shiftCode hs)) t fun t' =>
       wordsVal t'.mem base (c.sl K) c.n = wordsVal t.mem base (c.sl K) c.n >>> shAt c hs K ∧
       wordsVal t'.mem base (c.sl D) c.n = wordsVal t.mem base (c.sl D) c.n >>> shAt c hs D ∧
@@ -108,7 +108,7 @@ theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : Shif
       KeepRegs [.x1, .x2] t t' ∧ Outside base (c.sl K) (24 * c.n) t.mem t'.mem := by
   have hn := hs'.nowrap
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hKl := sl_le c h7 (i := K) (by decide)
   obtain hDl := sl_le c h7 (i := D) (by decide)
   obtain hEl := sl_le c h7 (i := E) (by decide)
@@ -147,7 +147,7 @@ theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : Shif
 /-- The constants of `l`, apart slots below `17`, each in its slot; only their
 slots change. -/
 theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
-    Scr t base size → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
+    Scr t base (size c) → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
     WP isa (.block (l.flatMap (fun (i, x) => setConst c.n (c.sl i) x))) t fun t' =>
       (∀ ix ∈ l, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ KeepRegs [.x1] t t' ∧
       Unch base (l.map fun ix => (c.sl ix.1, 8 * c.n)) t.mem t'.mem
@@ -157,7 +157,7 @@ theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : Lis
     rw [List.flatMap_cons, WP.block_append_iff]
     obtain hi := hb (i, x) List.mem_cons_self
     obtain hl := sl_le c hc.n10 (i := i) (by omega_arith)
-    have hsz : size = 8192 := rfl
+    have hsz := size_cases c
     refine WP.mono (setConst_ok hs hl (sl_mod8 c i) hi.2) fun t₁ ⟨e₁, k₁, O₁⟩ => ?_
     obtain hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [List.map_cons, List.nodup_cons] at hnd
@@ -218,7 +218,7 @@ theorem consts_bounds {c : Cfg} (hc : BaseCfgOk c) :
 
 /-! ## The flag -/
 
-theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs : Scr t base size) :
+theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs : Scr t base (size c)) :
     WP isa (.block (setConst 1 (c.sl FLAG) (2 ^ 64 - 1))) t fun t' =>
       word t'.mem base (c.sl FLAG) = BitVec.allOnes 64 ∧ KeepRegs [.x1] t t' ∧
       Outside base (c.sl FLAG) (8 * 1) t.mem t'.mem := by
@@ -232,14 +232,14 @@ theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs 
 
 /-! ## The constants, each distinct word made once -/
 
-private theorem stores_ok {base : Addr} {v : BitVec 64} : ∀ (os : List Nat) {t : State}, Scr t base size →
-    t.gpr .x1 = v → (∀ o ∈ os, o + 8 ≤ size ∧ o % 8 = 0) →
+private theorem stores_ok {c : Cfg} {base : Addr} {v : BitVec 64} : ∀ (os : List Nat) {t : State}, Scr t base (size c) →
+    t.gpr .x1 = v → (∀ o ∈ os, o + 8 ≤ size c ∧ o % 8 = 0) →
     WP isa (.block (os.map (st .x1))) t fun t' => (∀ o ∈ os, word t'.mem base o = v) ∧ KeepRegs [] t t' ∧
       Unch base (os.map fun o => (o, 8)) t.mem t'.mem
   | [], _, _, _, _ => WP.block_nil ⟨fun _ h => absurd h List.not_mem_nil, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩,
       Unch.refl _ _ _⟩
   | o :: os, t, hs, hv, hb => by
-    have hsz : size = 8192 := rfl
+    have hsz := size_cases c
     obtain ⟨ho, ho8⟩ := hb o List.mem_cons_self
     rw [List.map_cons, ← List.singleton_append, WP.block_append_iff]
     refine WP.mono (st_out hs ho ho8 .x1) fun t₁ ⟨m₁, k₁, g₁⟩ => ?_
@@ -257,15 +257,15 @@ private theorem stores_ok {base : Addr} {v : BitVec 64} : ∀ (os : List Nat) {t
       have : q ≠ o' := fun e => hm (e ▸ hq)
       dsimp only; omega_arith
 
-private theorem setWords_ok {base : Addr} : ∀ (f : Nat) (ws : List (Nat × BitVec 64)) {t : State}, ws.length ≤ f →
-    Scr t base size → (∀ w ∈ ws, w.1 + 8 ≤ size ∧ w.1 % 8 = 0) → (∀ a ∈ ws, ∀ b ∈ ws, a.1 = b.1 → a.2 = b.2) →
+private theorem setWords_ok {c : Cfg} {base : Addr} : ∀ (f : Nat) (ws : List (Nat × BitVec 64)) {t : State}, ws.length ≤ f →
+    Scr t base (size c) → (∀ w ∈ ws, w.1 + 8 ≤ size c ∧ w.1 % 8 = 0) → (∀ a ∈ ws, ∀ b ∈ ws, a.1 = b.1 → a.2 = b.2) →
     WP isa (.block (Cfg.setWords f ws)) t fun t' => (∀ w ∈ ws, word t'.mem base w.1 = w.2) ∧ KeepRegs [.x1] t t' ∧
       Unch base (ws.map fun w => (w.1, 8)) t.mem t'.mem
   | 0, [], _, _, _, _, _ | _ + 1, [], _, _, _, _, _ => WP.block_nil ⟨fun _ h => absurd h List.not_mem_nil,
       ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _⟩
   | 0, _ :: _, _, hl, _, _, _ => absurd hl (by simp)
   | f + 1, (o, v) :: ws, t, hl, hs, hb, hf => by
-    have hsz : size = 8192 := rfl
+    have hsz := size_cases c
     have hsub : ∀ {p : Nat × BitVec 64 → Bool}, ∀ w ∈ ws.filter p, w ∈ (o, v) :: ws :=
       fun w hw => List.mem_cons_of_mem _ (List.mem_filter.mp hw).1
     rw [Cfg.setWords, WP.block_append_iff]
@@ -319,7 +319,7 @@ private theorem fst_inj : ∀ (l : List (Nat × Nat)), (l.map Prod.fst).Nodup �
 
 /-- What storing the constants leaves, of any code `cs`. -/
 def ConstsCode (c : Cfg) (cs : List Instr) : Prop :=
-  ∀ {base : Addr} {t : State}, Scr t base size → WP isa (.block cs) t fun t' =>
+  ∀ {base : Addr} {t : State}, Scr t base (size c) → WP isa (.block cs) t fun t' =>
     (∀ ix ∈ c.consts, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ KeepRegs [.x1] t t' ∧
     Unch base (c.consts.map fun ix => (c.sl ix.1, 8 * c.n)) t.mem t'.mem
 
@@ -373,9 +373,9 @@ theorem setup_eq (c : Cfg) (hs : Option Nat) : c.setupWith hs = Cfg.setupHead ++
 
 /-- What `setupTail` leaves, from the state `s₂` before it, with the arguments of `s`. -/
 structure TailPost (c : Cfg) (hs : Option Nat) (s s₂ s' : State) : Prop where
-  scr : Scr s' (s.gpr .x4) size
+  scr : Scr s' (s.gpr .x4) (size c)
   keep : KeepRegs [.x1, .x2, .x5, .x17] s₂ s'
-  out : Outside (s.gpr .x4) 64 (size - 64) s₂.mem s'.mem
+  out : Outside (s.gpr .x4) 64 ((size c) - 64) s₂.mem s'.mem
   k : sv c (s.gpr .x4) s' K = ofBytes (Spec.Ecdsa.bytesAt s.mem (s.gpr .x3) c.C.len) >>> shAt c hs K
   d : sv c (s.gpr .x4) s' D = ofBytes (Spec.Ecdsa.bytesAt s.mem (s.gpr .x1) c.C.len) >>> shAt c hs D
   e : sv c (s.gpr .x4) s' E = ofBytes (Spec.Ecdsa.bytesAt s.mem (s.gpr .x2) c.C.len) >>> shAt c hs E
@@ -383,12 +383,12 @@ structure TailPost (c : Cfg) (hs : Option Nat) (s s₂ s' : State) : Prop where
   flag : word s'.mem (s.gpr .x4) (c.sl FLAG) = BitVec.allOnes 64
 
 theorem setupTail_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s s₂ : State}
-    (hp : SetupPre c s) (hs₂ : Scr s₂ (s.gpr .x4) size) (G₂ : ∀ r ∈ [Reg.x1, .x2, .x3], s₂.gpr r = s.gpr r)
-    (RD₂ : s₂.rd ++ s₂.wr = s.rd ++ s.wr) (O₂ : Outside (s.gpr .x4) 0 size s.mem s₂.mem) :
+    (hp : SetupPre c s) (hs₂ : Scr s₂ (s.gpr .x4) (size c)) (G₂ : ∀ r ∈ [Reg.x1, .x2, .x3], s₂.gpr r = s.gpr r)
+    (RD₂ : s₂.rd ++ s₂.wr = s.rd ++ s.wr) (O₂ : Outside (s.gpr .x4) 0 (size c) s.mem s₂.mem) :
     WP isa (.block (c.setupTail hs cs)) s₂ (TailPost c hs s s₂) := by
   have h7 := hc.n10
   have h0 := hc.n0
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have hK : c.sl K = 64 + 8 * c.n * 31 := rfl
   have hD : c.sl D = 64 + 8 * c.n * 32 := rfl
   have hE : c.sl E = 64 + 8 * c.n * 33 := rfl
@@ -437,7 +437,7 @@ theorem setupTail_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : Const
     ((((k₃.mono (by sub_regs)).trans (k₄.mono (by sub_regs))).trans (k₅.mono (by sub_regs))).trans
       (kS.mono (by sub_regs))).trans ((k₆.mono (by sub_regs)).trans (k'.mono (by sub_regs)))
   -- Everything after the moves writes only in `[64, size)`.
-  obtain Ol : Outside (s.gpr .x4) 64 (size - 64) s₂.mem s'.mem :=
+  obtain Ol : Outside (s.gpr .x4) 64 ((size c) - 64) s₂.mem s'.mem :=
     (((((O₃.mono (by omega_arith) (by omega_arith)).trans (O₄.mono (by omega_arith) (by omega_arith))).trans
       (O₅.mono (by omega_arith) (by omega_arith))).trans (OS.mono (by omega_arith) (by omega_arith))).trans
       (O₆.mono (by omega_arith) (by omega_arith))).trans (O'.mono (by omega_arith) (by omega_arith))
@@ -457,16 +457,16 @@ theorem setupTail_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : Const
 
 /-- The head. -/
 private theorem setupHead_ok {c : Cfg} {s : State} (hp : SetupPre c s) :
-    WP isa (.block Cfg.setupHead) s fun s₂ => Scr s₂ (s.gpr .x4) size ∧ s₂.gpr .x20 = s.gpr .x0 ∧
+    WP isa (.block Cfg.setupHead) s fun s₂ => Scr s₂ (s.gpr .x4) (size c) ∧ s₂.gpr .x20 = s.gpr .x0 ∧
     KeepRegs [.x0, .x20] s s₂ ∧ Outside (s.gpr .x4) 0 64 s.mem s₂.mem ∧
     Spill.Saved (s.gpr .x4) s.gpr Cfg.saved s₂.mem := by
-  have hsz : size = 8192 := rfl
-  have hw : (⟨s.gpr .x4, size⟩ : Region) ∈ s.wr := hp.wr
+  have hsz := size_cases c
+  have hw : (⟨s.gpr .x4, size c⟩ : Region) ∈ s.wr := hp.wr
   rw [show Cfg.setupHead = Cfg.saves ++
     ([.addImm .x .x20 .x0 0, .addImm .x .x0 .x4 0] : List Instr) from rfl, WP.block_append_iff]
   refine WP.mono (setupSaves_ok rfl hw) fun s₁ ⟨g₁, rd₁, wr₁, sp₁, O₁, sv₁⟩ => ?_
   refine WP.mono (setupMovs_ok s₁) fun s₂ ⟨x20₂, x0₂, k₂, m₂⟩ => ?_
-  refine ⟨⟨by rw [x0₂, g₁], by rw [k₂.wr, wr₁]; exact hw, hp.sc_fit, by decide⟩, by rw [x20₂, g₁],
+  refine ⟨⟨by rw [x0₂, g₁], by rw [k₂.wr, wr₁]; exact hw, hp.sc_fit, size_enc c⟩, by rw [x20₂, g₁],
     ⟨fun r hr => by rw [k₂.gpr r hr, g₁], by rw [k₂.rd, rd₁], by rw [k₂.wr, wr₁], by rw [k₂.sp, sp₁]⟩,
     by rw [m₂]; exact O₁, fun rd hrd => ?_⟩
   exact (congrArg (fun m => Mem.readW m _ 64) m₂).trans (sv₁ rd hrd)
@@ -480,9 +480,9 @@ private theorem setupPost_of {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} {s s
     u.sp = t'.sp → (∀ r, r ≠ .x30 → u.gpr r = t'.gpr r) → u.gpr .x30 = s.gpr .x30 →
     SetupPost c hs s (s.gpr .x4) u := by
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   intro x20 k₂ O₂ S₂ kt mt P um ur uw us ug u30
-  have osz : Outside (s.gpr .x4) 0 size s.mem u.mem := by
+  have osz : Outside (s.gpr .x4) 0 (size c) s.mem u.mem := by
     rw [um]
     exact (O₂.mono (Nat.le_refl _) (by omega_arith)).trans (mt ▸ P.out.mono (Nat.zero_le _) (by omega_arith))
   refine ⟨⟨(ug _ (by decide)).trans P.scr.x0, uw ▸ P.scr.wr, P.scr.nowrap, P.scr.enc⟩, ?_, ?_, osz.unch,
@@ -508,7 +508,7 @@ private theorem setupPost_of {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} {s s
 theorem setupBlock_ok {c : Cfg} (hc : BaseCfgOk c) {cs : List Instr} (hcs : ConstsCode c cs) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (.block (Cfg.setupHead ++ c.setupTail hs cs)) s (SetupPost c hs s (s.gpr .x4)) := by
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   rw [WP.block_append_iff]
   refine WP.mono (setupHead_ok hp) fun s₂ ⟨hs₂, x20, k₂, O₂, S₂⟩ => ?_
   refine WP.mono (setupTail_ok hc hcs hhs hp hs₂ (fun r hr => k₂.gpr r (by
@@ -535,14 +535,14 @@ private theorem setupShifted_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (
     {base : Addr} (P : SetupPost c none s base u) :
     WP isa (.block (c.shiftCode hs)) u (SetupPost c hs s base) := by
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have hK : c.sl K = 64 + 8 * c.n * 31 := rfl
   have hF : c.sl FLAG = 64 + 8 * c.n * 44 := rfl
   refine WP.mono (setupShift_ok hc hhs P.scr) fun t ⟨fK, fD, fE, k, O⟩ => ?_
   refine ⟨P.scr.of_keepRegs k (by decide), (k.gpr _ (by decide)).trans P.x20, ?_, ?_, fun rd hrd => ?_, ?_, ?_, ?_,
     fun ix hix => ?_, ?_⟩
   · exact P.keep.trans (k.mono (by sub_regs))
-  · refine (P.unch.trans (O.mono (n' := size) (Nat.zero_le _) (by omega_arith)).unch).mono fun w hw => ?_
+  · refine (P.unch.trans (O.mono (n' := (size c)) (Nat.zero_le _) (by omega_arith)).unch).mono fun w hw => ?_
     simpa using hw
   · have := setupSaved_lt rd hrd
     exact (O.word (d := rd.2) (by omega_arith) (by omega_arith)).trans (P.saved rd hrd)
@@ -557,7 +557,7 @@ private theorem setupShifted_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (
 theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
     (hp : SetupPre c s) :
     WP isa (c.setupP hs) s (SetupPost c hs s (s.gpr .x4)) := by
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   unfold Cfg.setupP
   split
   · exact setupWith_ok hc hhs hp

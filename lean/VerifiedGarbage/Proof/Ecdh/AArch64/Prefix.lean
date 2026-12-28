@@ -21,7 +21,7 @@ variable {c : Cfg}
 /-- The established inputs to an arbitrary scalar multiplication. -/
 def MulInput (c : Cfg) (s : State) : Prop :=
   ∃ (base : Addr) (g : Reg → BitVec 64) (P : Point c.C),
-    Scr s base size ∧ Fixed c base g s.mem ∧ onCurve c.C P = true ∧
+    Scr s base (size c) ∧ Fixed c base g s.mem ∧ onCurve c.C P = true ∧
     sv c base s PX < c.C.p ∧ sv c base s PY < c.C.p ∧
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P

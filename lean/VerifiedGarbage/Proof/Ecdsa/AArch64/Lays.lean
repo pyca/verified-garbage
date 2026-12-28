@@ -49,7 +49,7 @@ theorem map_sl_nodup (hn : 0 < c.n) {l : List Nat} (h : l.Nodup) (hl : Away l :=
 /-- Numbered slots, apart from the modulus's and the temporary area. -/
 theorem lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
-    Lay M size (· ∈ l.map c.sl) := by
+    Lay M (size c) (· ∈ l.map c.sl) := by
   have hn := hc.n0
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -81,10 +81,10 @@ theorem rcbApart_of (hn : 0 < c.n) {S : RcbSlots} {p q o : Pt} {lw lr : List Nat
   ⟨hw ▸ map_sl_nodup hn hnd hlw, by rw [hw, hr]; exact map_sl_disj hn hd hlr hlw⟩
 
 /-- The powers' table is in the working space, past the other slots. -/
-theorem ct_le (c : Cfg) (h7 : c.n < 10) : c.sl CT + 9 * (8 * c.n) ≤ size := by
+theorem ct_le (c : Cfg) (h7 : c.n < 10) : c.sl CT + 9 * (8 * c.n) ≤ size c := by
   simp (disch := decide) only [sl_eq]; unfold CT
   have : 8 * c.n * 69 ≤ 8 * 9 * 69 := Nat.mul_le_mul_right _ (by omega_arith)
-  show _ ≤ 8192
+  have := size_cases c
   omega_arith
 
 /-- The powers' table is apart from the temporary area. -/
@@ -108,7 +108,7 @@ theorem invTbl_ge (hc : BaseCfgOk c) : c.sl CT ≤ c.invTbl := by
   · rw [invTbl_none h]
   · exact h.1
 
-theorem invTbl_le (hc : BaseCfgOk c) : c.invTbl + 9 * (8 * c.n) ≤ size := by
+theorem invTbl_le (hc : BaseCfgOk c) : c.invTbl + 9 * (8 * c.n) ≤ size c := by
   rcases hc.inv_at with h | h
   · rw [invTbl_none h]; exact ct_le c hc.n10
   · have := h.2.2.1; omega_arith
@@ -119,12 +119,13 @@ theorem invSaveLen_le (c : Cfg) : c.invSaveLen ≤ 48 := by
 
 theorem invSaveLen_le_room (c : Cfg) : c.invSaveLen ≤ c.invRoom := Nat.le_add_right _ _
 
-theorem invTbl_le8 (hc : BaseCfgOk c) : c.invTbl + (9 * (8 * c.n) + c.invRoom) ≤ size := by
+theorem invTbl_le8 (hc : BaseCfgOk c) : c.invTbl + (9 * (8 * c.n) + c.invRoom) ≤ size c := by
   rcases hc.inv_at with h | h
   · rw [invTbl_none h, sl_eq c CT]
     have := hc.n10
     have := invSaveLen_le c
-    show 64 + 8 * c.n * 69 + (9 * (8 * c.n) + (c.invSaveLen + 8 * (3 * c.n + 1))) ≤ 8192
+    show 64 + 8 * c.n * 69 + (9 * (8 * c.n) + (c.invSaveLen + 8 * (3 * c.n + 1))) ≤ size c
+    have := size_cases c
     omega_arith
   · have := h.2.2.1; omega_arith
 
@@ -149,11 +150,11 @@ theorem invTmp8 (hc : BaseCfgOk c) : c.invTmp % 8 = 0 := by
     · rw [h'.1]; simp only [slot, Nat.mul_assoc]; omega_arith
     · exact h'.2.2.1
 
-theorem invTmp_le (hc : BaseCfgOk c) : c.invTmp + 8 * c.n ≤ size := by
+theorem invTmp_le (hc : BaseCfgOk c) : c.invTmp + 8 * c.n ≤ size c := by
   rcases hc.inv_at with h | h
   · rw [invTmp_none h]; exact sl_le c hc.n10 (by decide)
   · rcases h.2.2.2 with h' | h'
-    · rw [h'.1]; have := hc.n10; simp only [slot, TMP, size]; omega_arith
+    · rw [h'.1]; have := hc.n10; simp only [slot, TMP]; have := size_cases c; omega_arith
     · exact h'.2.1
 
 theorem invTbl_tmp (hc : BaseCfgOk c) :
@@ -208,7 +209,7 @@ theorem invArg_mod8 (hc : BaseCfgOk c) (i : Nat) : c.invArg i % 8 = 0 := by
   rw [invArg_eq, Cfg.invSaveLen, Nat.mul_assoc 8 c.n i]; omega_arith
 
 theorem invLayS (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} (hn : M.n = c.n) (m : Nat) :
-    InvLay (c.invS M m) size := by
+    InvLay (c.invS M m) (size c) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have e0 := invArg_eq c 0
@@ -247,7 +248,7 @@ table and temporary area the powers' (`invTbl`, `invTmp`). -/
 theorem chainLay_of (hc : BaseCfgOk c) {P : ChainCfg} (hn : P.M.n = c.n) (hacc : P.acc = c.sl ACC)
     (htbl : P.tbl = c.invTbl) {b jm : Nat} (hb : P.base = c.sl b) (hmo : P.M.mo = c.sl jm)
     (htmp : P.M.tmp = c.invTmp) (hA : ModA P.M) (hb45 : b < 45) (hbs : b ∉ [ACC, TMP, jm])
-    (hjm : jm < 45 ∧ jm ∉ [ACC, TMP]) : ChainLay P size := by
+    (hjm : jm < 45 ∧ jm ∉ [ACC, TMP]) : ChainLay P (size c) := by
   have h0 := hc.n0
   have h7 := hc.n10
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hbs hjm
@@ -273,15 +274,15 @@ theorem chainLay_of (hc : BaseCfgOk c) {P : ChainCfg} (hn : P.M.n = c.n) (hacc :
     · exact sl_invTmp hc hjm.1 hjm.2.2
   · exact sl_apart c hbs.2.2
 
-theorem invLayP (hc : BaseCfgOk c) : InvLay c.invP size :=
+theorem invLayP (hc : BaseCfgOk c) : InvLay c.invP (size c) :=
   InvLay.of_chain (chainLay_of hc (P := c.invP.toChain) rfl rfl rfl (b := RZ) (jm := MP) rfl rfl rfl (invMP_A hc)
     (by decide) (by decide) (by decide)) hc.n4 hc.n10
 
-theorem invLayN (hc : BaseCfgOk c) : InvLay c.invN size :=
+theorem invLayN (hc : BaseCfgOk c) : InvLay c.invN (size c) :=
   InvLay.of_chain (chainLay_of hc (P := c.invN.toChain) rfl rfl rfl (b := KM) (jm := MN) rfl rfl rfl (invMN_A hc)
     (by decide) (by decide) (by decide)) hc.n4 hc.n10
 
-theorem chainLayN (hc : BaseCfgOk c) : ChainLay c.powN size :=
+theorem chainLayN (hc : BaseCfgOk c) : ChainLay c.powN (size c) :=
   chainLay_of hc rfl rfl rfl (b := KM) (jm := MN) rfl rfl rfl (invMN_A hc) (by decide) (by decide)
     (by decide)
 

@@ -94,7 +94,7 @@ theorem gwords_length : gwords.length = 1536 :=
   tcombWords_length (n := 6) (R := 1) (p := C.p) (H := 128) (J := 1) rfl gpoints_rows
 
 theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) {base τ : Addr} {s : State} (ht : TblMem s τ gwords)
-    (ho : ∀ i < gwords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P384_GTAB" = τ) : Gen (base + 4096#64) τ (G C) s := by
+    (ho : ∀ i < gwords.length, ∀ b < 8, size p384 ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P384_GTAB" = τ) : Gen (base + 4096#64) τ (G C) s := by
   rw [gwords_length] at ho
   refine ⟨hy, fun i hi d hd => ?_, fun i hi => ?_, fun i hi => ?_⟩
   · obtain ⟨r, hr, hc⟩ := ht.rd
@@ -175,14 +175,14 @@ structure St (p : In) (s : State) : Prop where
   w : NafWinState p384 p.base p.P p.v s
   u : sv p384 p.base s U = p.u
   t : TblMem s p.τ gwords
-  o : ∀ i < gwords.length, ∀ b < 8, size ≤ ofs p.base (p.τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+  o : ∀ i < gwords.length, ∀ b < 8, size p384 ≤ ofs p.base (p.τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
   y : s.syms "VG_P384_GTAB" = p.τ
   sp : s.sp = p.sp
 
 theorem sumW_apart : ∀ i ∈ [PX, PY, ONEP, U, V, RM', K], ∀ w ∈ sumW, p384.sl i + 48 ≤ w.1 ∨ w.1 + w.2 ≤ p384.sl i := by decide +kernel
 theorem sumW_flag : ∀ w ∈ sumW, p384.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ p384.sl FLAG := by decide +kernel
 theorem sumW_fixed : FixedOk p384 sumW := by unfold FixedOk; decide +kernel
-theorem sumW_le : ∀ w ∈ [(0, size)] ++ sumW, w.1 + w.2 ≤ size := by decide +kernel
+theorem sumW_le : ∀ w ∈ [(0, size p384)] ++ sumW, w.1 + w.2 ≤ size p384 := by decide +kernel
 
 section
 variable {p : In} {base : Addr} {s t : State}
@@ -190,7 +190,7 @@ variable {p : In} {base : Addr} {s t : State}
 theorem Kp.sv (h : Kp base s t) {i : Nat} (hi : i ∈ [PX, PY, ONEP, U, V, RM', K]) : sv p384 base t i = sv p384 base s i :=
   h.mem.wordsVal (sumW_apart i hi) (by revert i; decide)
 
-theorem Kp.scr (h : Kp base s t) (hs : Scr s base size) : Scr t base size :=
+theorem Kp.scr (h : Kp base s t) (hs : Scr s base (size p384)) : Scr t base (size p384) :=
   ⟨(h.gpr _ (by simp)).trans hs.x0, by rw [h.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
 
 theorem St.keep (hc : CfgOk p384) (h : St p s) (k : Kp p.base s t) : St p t := by
@@ -245,8 +245,8 @@ theorem prep_D (hc : CfgOk p384) (p : In) : D prep (fun x t => At p x t ∧ Tab 
       ∀ i < 495, (look p.b t).w i = (look p.b s).w i :=
     ⟨o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact List.mem_append_right _ hd,
       fun i hi => look_keep o.unch (by omega) fun w hw => .inr (by rw [List.mem_singleton.mp hw]; omega)⟩
-  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (3152 + j)) = FastNaf.wbyte p.u j) (relD (PubNafWide.prep9_relCT (base := p.base) (size := size) KG regs6 (by decide) (by decide) (by decide) (by decide) prep9_checks)
-    (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size) P384Joint.K regs6 (by decide) (by decide) (by decide) (by decide) prep5_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
+  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (3152 + j)) = FastNaf.wbyte p.u j) (relD (PubNafWide.prep9_relCT (base := p.base) (size := size p384) KG regs6 (by decide) (by decide) (by decide) (by decide) prep9_checks)
+    (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size p384) P384Joint.K regs6 (by decide) (by decide) (by decide) (by decide) prep5_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
   · have a := hx.1.now hc
     have b := hy.1.now hc
     exact ⟨a.w.scr, b.w.scr, a.sp.trans b.sp.symm, a.u.trans b.u.symm⟩
@@ -272,12 +272,12 @@ theorem dig_at (base : Addr) {d n k : Nat} (j : Nat) (h : d + n = 4096 + k) : ba
   generalize BitVec.ofNat 64 d = x, BitVec.ofNat 64 n = y, BitVec.ofNat 64 j = z, BitVec.ofNat 64 k = w at *
   grind
 
-theorem dig_of {base : Addr} {y s : State} (hs : Scr y base size) (hw : s.wr = y.wr) {d n k l : Nat} {f : Nat → BitVec 8} (h : d + n = 4096 + k) (hl : n + l ≤ 4096) (hd : ∀ j < l, s.mem (off base (n + j)) = f j) :
+theorem dig_of {base : Addr} {y s : State} (hs : Scr y base (size p384)) (hw : s.wr = y.wr) {d n k l : Nat} {f : Nat → BitVec 8} (h : d + n = 4096 + k) (hl : n + l ≤ 4096) (hd : ∀ j < l, s.mem (off base (n + j)) = f j) :
     Dig (base + 4096#64) (fun i => base + 4096#64 - BitVec.ofNat 64 d + BitVec.ofNat 64 (i + k)) l f s := by
   intro j hj
   dsimp only
   rw [dig_at base j h]
-  refine ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by simp only [size]; omega) (by decide)⟩, ?_, hd j hj⟩
+  refine ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by have := size_cases p384; omega) (by decide)⟩, ?_, hd j hj⟩
   simp only [ofs, off]
   have e : n + j < 4096 := by omega
   generalize n + j = i at *
@@ -347,7 +347,7 @@ theorem near_D (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G
 /-- The sum in the caller's slots. -/
 structure Fi (p : In) (s t : State) : Prop where
   k : Kp p.base s t
-  scr : Scr t p.base size
+  scr : Scr t p.base (size p384)
   x : sv p384 p.base t RX < C.p
   z : sv p384 p.base t RZ < C.p
   rep : Rep C (tmv C p384.n p.base t (p384.sl RX)) (tmv C p384.n p.base t (p384.sl RY)) (tmv C p384.n p.base t (p384.sl RZ)) (add (mul p.u (G C)) (mul p.v p.P))
@@ -393,7 +393,7 @@ theorem points_D (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p38
 def inOf (τ base : Addr) (P : Point C) (s : State) : In := ⟨base, τ, s.sp, P, sv p384 base s U, sv p384 base s V⟩
 
 theorem sum_ok (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (hm : Mid p384 s₀ base g s)
-    (ht : TblPreW gwords s₀ (s₀.syms "VG_P384_GTAB") base) {P : Point C} (hP : onCurve C P = true)
+    (ht : TblPreW (size p384) gwords s₀ (s₀.syms "VG_P384_GTAB") base) {P : Point C} (hP : onCurve C P = true)
     (hr : Rep C (tmv C p384.n base s (p384.sl PX)) (tmv C p384.n base s (p384.sl PY)) (tmv C p384.n base s (p384.sl ONEP)) P) :
     St (inOf (s₀.syms "VG_P384_GTAB") base P s) s ∧ D points (fun x t => t = x ∧ St (inOf (s₀.syms "VG_P384_GTAB") base P s) x) (Fi (inOf (s₀.syms "VG_P384_GTAB") base P s)) ∧
       WP isa points s (Fi (inOf (s₀.syms "VG_P384_GTAB") base P s) s) := by
@@ -422,7 +422,7 @@ theorem points_relCT (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384
     RelCT isa (JointBoundaryT p384 "VG_P384_GTAB" s₀ t₀) points (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
   intro s t ts tt s' t' ⟨pub, ⟨gs, ms⟩, ⟨gt, mt⟩, sp⟩ es et
   have hb : s₀.gpr .x3 = t₀.gpr .x3 := pub.ptrs.2 .x3 (by decide)
-  have tT : TblPreW gwords t₀ (t₀.syms "VG_P384_GTAB") (s₀.gpr .x3) := by rw [hb]; exact ht.tbl
+  have tT : TblPreW (size p384) gwords t₀ (t₀.syms "VG_P384_GTAB") (s₀.gpr .x3) := by rw [hb]; exact ht.tbl
   let P := peerPt p384 (s₀.mem (s₀.gpr .x0) = 4) (keyX p384 s₀) (keyY p384 s₀)
   have hP : onCurve C P = true := peerPt_onCurve hc _ _ _
   have rt : Rep C (tmv C p384.n (s₀.gpr .x3) t (p384.sl PX)) (tmv C p384.n (s₀.gpr .x3) t (p384.sl PY)) (tmv C p384.n (s₀.gpr .x3) t (p384.sl ONEP)) P := by
@@ -604,7 +604,7 @@ theorem jacPublicG_of_spec {s₁ s₂ : State}
 /-- The precondition the proofs are written against. -/
 theorem vpreG_of {s : State} (h : verifyGAArch64.pre s) : VPreT p384 "VG_P384_GTAB" gwords s := by
   obtain ⟨h1,h2,h3,h4,h5,h6,held,fit,hdw⟩ := h
-  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp)⟩⟩
+  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp [size])⟩⟩
 
 theorem verify_a64 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.AArch64.InvSounds)

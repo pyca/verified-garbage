@@ -391,7 +391,7 @@ theorem strW_ok {u : State} {t dst : Reg} {D : Addr} (hd : u.gpr dst = D) {d : N
 /-- `copyBytes`: `len` bytes copied from `S` to `scratch + e`, with `Ctx` kept. -/
 theorem copyB_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {src dst : Reg} {S : Addr} {e len : Nat}
     (hs : u.gpr src = S) (hdi : u.gpr dst = L.scr + BitVec.ofNat 64 e) (hsr : src ≠ .x11) (hdr : dst ≠ .x11)
-    (hd13 : dst ≠ .x13) (h8 : 8 ≤ len) (hl : len ≤ 72) (he : e + len ≤ 8192)
+    (hd13 : dst ≠ .x13) (h8 : 8 ≤ len) (hl : len ≤ 72) (he : e + len ≤ 5952)
     (hr : ∀ j, j + 8 ≤ len → InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 j) 8)
     (hsep : Region.Disjoint ⟨S, len⟩ ⟨L.scr + BitVec.ofNat 64 e, len⟩) :
     WP isa (.block (Cfg.copyBytes len src dst)) u fun u' => Ctx L g m₀ u' ∧
@@ -423,8 +423,8 @@ theorem tail_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (h9 : u.gpr .x9 = 
   rw [← h₁.mem]
   -- `d`'s bytes, then `h`'s, each copied from where nothing written since is.
   have dS : Region.Disjoint ⟨L.d, Q⟩ ⟨L.scr + BitVec.ofNat 64 (16 + 1), Q⟩ :=
-    (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (by omega_arith))
-  have hS : ∀ {m m' : Mem} {e : Nat}, Frame [⟨L.scr + BitVec.ofNat 64 e, Q⟩] m m' → e + Q ≤ 8192 →
+    (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; omega_arith))
+  have hS : ∀ {m m' : Mem} {e : Nat}, Frame [⟨L.scr + BitVec.ofNat 64 e, Q⟩] m m' → e + Q ≤ 5952 →
       Spec.Sha256.bytesAt m' (L.B + BitVec.ofNat 64 (16 + ho)) Q =
         Spec.Sha256.bytesAt m (L.B + BitVec.ofNat 64 (16 + ho)) Q :=
     fun hf he => bytesAt_frame hf (fun r hr => by
@@ -531,7 +531,7 @@ theorem msg_ok (hL : L.Ok) (hq : L.q = P.Q) {t : State} (hc : Ctx L g m₀ t) (h
       have hdq : Spec.Sha256.bytesAt u.mem L.d P.Q = Spec.Sha256.bytesAt t.mem L.d P.Q :=
         bytesAt_frame hf (fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
-          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (by omega_arith)))
+          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; omega_arith)))
           (by anums)
       rw [hdq]
       refine congrArg (Spec.Sha256.bytesAt t.mem L.d P.Q ++ ·) ?_

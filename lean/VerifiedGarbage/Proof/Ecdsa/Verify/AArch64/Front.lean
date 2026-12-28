@@ -43,12 +43,12 @@ as the contract says and apart from `scratch`. -/
 structure VPreT (c : Cfg) (tsym : String) (ws : List (BitVec 64)) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, 2 * c.C.len⟩,
     ⟨s.syms tsym, 8 * ws.length⟩]
-  wr : s.wr = [⟨s.gpr .x3, size⟩]
-  pk_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
-  dg_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  sig_sc : Region.Disjoint ⟨s.gpr .x2, 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
-  sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
-  tbl : TblPreW ws s (s.syms tsym) (s.gpr .x3)
+  wr : s.wr = [⟨s.gpr .x3, size c⟩]
+  pk_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  dg_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  sig_sc : Region.Disjoint ⟨s.gpr .x2, 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  sc_fit : (s.gpr .x3).toNat + size c ≤ 2 ^ 64
+  tbl : TblPreW (size c) ws s (s.syms tsym) (s.gpr .x3)
 
 /-- `VPreT` with the comb's tables at `c.tsym`. -/
 abbrev VPre (c : Cfg) := VPreT c c.tsym c.combWords
@@ -58,11 +58,11 @@ multiplier decides whether constant tables are required. -/
 structure FrontPre (c : Cfg) (s : State) : Prop where
   rd : ∃ extra, s.rd = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩,
     ⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, 2 * c.C.len⟩] ++ extra
-  wr : s.wr = [⟨s.gpr .x3, size⟩]
-  pk_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
-  dg_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  sig_sc : Region.Disjoint ⟨s.gpr .x2, 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
-  sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
+  wr : s.wr = [⟨s.gpr .x3, size c⟩]
+  pk_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  dg_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  sig_sc : Region.Disjoint ⟨s.gpr .x2, 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  sc_fit : (s.gpr .x3).toNat + size c ≤ 2 ^ 64
 
 /-- The argument regions of `VPreT`, whatever its table. -/
 theorem VPreT.front {c : Cfg} {tsym : String} {ws : List (BitVec 64)} {s : State}
@@ -89,7 +89,7 @@ abbrev KeyOk (c : Cfg) (s₀ : State) : Prop :=
 /-- After the key's checks, from the state `s₀` at entry, with the working
 space at `base` and the callee-saved registers `g`. -/
 structure Front (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -107,7 +107,7 @@ structure Front (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (
   py : toM c.C.p (2 ^ (64 * c.n)) (sv c base s PY) =
     if KeyOk c s₀ then Fin.ofNat c.C.p (keyY c s₀) else Fin.ofNat c.C.p c.C.gy
   /-- Memory outside the working space is unchanged. -/
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   syms : s.syms = s₀.syms
 
 theorem args_ok (c : Cfg) (s : State) (hl : c.C.len < 4096) :
@@ -126,15 +126,15 @@ theorem args_ok (c : Cfg) (s : State) (hl : c.C.len < 4096) :
 
 /-- Ranges of the working space, as one. -/
 theorem unch_whole {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (h : Unch base W m m')
-    (hW : ∀ w ∈ W, w.1 + w.2 ≤ size) : Unch base [(0, size)] m m' :=
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ size c) : Unch base [(0, size c)] m m' :=
   (h.outside fun w hw => ⟨Nat.zero_le _, by have := hW w hw; omega_arith⟩).unch
 
-theorem slW_le (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 45) : ∀ w ∈ slW c l, w.1 + w.2 ≤ size := by
+theorem slW_le (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 45) : ∀ w ∈ slW c l, w.1 + w.2 ≤ size c := by
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
   exact sl_le c h7 (hl i hi)
 
-theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size := by
+theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size c := by
   intro w hw
   rw [List.mem_singleton.mp hw]
   have := sl_le c h7 (i := FLAG) (by decide)
@@ -152,7 +152,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : FrontPre c s₀) {rest 
   obtain ⟨extra, hrd⟩ := hp.rd
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have hl8 := hc.len8
   have hlo := hc.len_lo
   have hhi := hc.len_hi
@@ -176,7 +176,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : FrontPre c s₀) {rest 
   rw [x4₁] at S₂
   have hn := S₂.scr.nowrap
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr, hrd₁]
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size c) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   -- `s`.
   obtain hx8 : s₂.gpr .x8 = s₀.gpr .x2 + BitVec.ofNat 64 c.C.len := by rw [S₂.gpr _ (by decide), x8₁]
@@ -207,10 +207,10 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : FrontPre c s₀) {rest 
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, QY] → i ≠ FLAG →
       sv c (s₀.gpr .x3) s₄ i = sv c (s₀.gpr .x3) s₃ i := fun hi hl hf =>
     sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
-  obtain W₃ : Outside (s₀.gpr .x3) 0 size s₀.mem s₃.mem :=
+  obtain W₃ : Outside (s₀.gpr .x3) 0 (size c) s₀.mem s₃.mem :=
     W₂.trans ((U₃.outside fun w hw => by
       simp only [List.map_cons, List.map_nil, List.mem_singleton] at hw; subst hw
-      exact ⟨Nat.zero_le _, hPT⟩))
+      exact ⟨Nat.zero_le _, (Nat.zero_add _).symm ▸ hPT⟩))
   obtain x₄ : sv c (s₀.gpr .x3) s₃ E = keyX c s₀ := by
     rw [v₃ (by decide) (by decide), S₂.e, shAt_D_E, Nat.shiftRight_zero]
     simp only [ev, k₁.mem, x2₁]

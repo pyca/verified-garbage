@@ -10,12 +10,12 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64
 open VG.Impl.Ecdh.AArch64 (PX PY)
 theorem prepare_ok (hc : CfgOk p521) (hC : Law p521.C) {base : Addr} {s : State}
-    (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed p521 base g s.mem) {P : Point p521.C}
+    (hs : Scr s base (size p521)) {g : Reg → BitVec 64} (F : Fixed p521 base g s.mem) {P : Point p521.C}
     (hpx : sv p521 base s PX < p521.C.p) (hpy : sv p521 base s PY < p521.C.p)
     (hrep : Rep p521.C (tmv p521.C p521.n base s (p521.sl PX)) (tmv p521.C p521.n base s (p521.sl PY))
       (tmv p521.C p521.n base s (p521.sl ONEP)) P) :
     WP isa (.seq P521Joint.prep7 (PubNaf.prep (packedQ p521) (p521.sl V))) s fun t =>
-      Scr t base size ∧ ModOkA p521.MP' size p521.C.p t.mem base ∧
+      Scr t base (size p521) ∧ ModOkA p521.MP' (size p521) p521.C.p t.mem base ∧
       PubNaf.NafFixed (packedQ p521) p521.C base t P (sv p521 base s V) ∧
       (∀ x ∈ winRo (packedQ p521), tmv p521.C p521.n base t x = tmv p521.C p521.n base s x) ∧
       t.sp = s.sp ∧ Unch base prepRanges s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧

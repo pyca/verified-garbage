@@ -26,7 +26,7 @@ theorem packedWs_eq (c : Cfg) : winWs (packedQ c) = (otherI ++ packedTblI).map c
 theorem packedW_eq (c : Cfg) : winW (packedQ c) = slW c (otherI ++ packedTblI ++ [TMP]) := by
  rw [winW,packedWs_eq]; simp only [slW,List.map_append,List.map_map]; rfl
 
-theorem packed_lay (hc : CfgOk c) (hn : c.n=9) : Lay (packedQ c).M size (· ∈ winSlots (packedQ c)) := by
+theorem packed_lay (hc : CfgOk c) (hn : c.n=9) : Lay (packedQ c).M (size c) (· ∈ winSlots (packedQ c)) := by
  have hl : ∀ i ∈ roI ++ otherI ++ packedTblI, i<112 ∧ i≠MP ∧ i≠TMP ∧ i≠54 := by decide
  rw [packedSlots_eq]
  refine ⟨?_,?_,?_,?_⟩
@@ -44,7 +44,7 @@ theorem packed_lay (hc : CfgOk c) (hn : c.n=9) : Lay (packedQ c).M size (· ∈ 
    have := (hl i hi).2.2.2
    simp only [Mont.moAt]; omega_using [this]
 
-theorem packedWinLay (hc : CfgOk c) (hn : c.n=9) : WinLay (packedQ c) size := by
+theorem packedWinLay (hc : CfgOk c) (hn : c.n=9) : WinLay (packedQ c) (size c) := by
  refine ⟨packed_lay hc hn,?_,?_,?_,hc.n0,?_,?_,?_⟩
  · exact (winLayQ hc).ro
  · exact (winLayQ hc).nodup
@@ -87,7 +87,7 @@ theorem packed_below (hn : c.n=9) {i : Nat} (hi : i≤94) : c.sl i + 8*c.n ≤ 6
  · subst h; rw [sl_tmp c (.inr (.inr hn)),hn]; decide
  · rw [sl_eq c i h,hn]; omega_using [hi]
 
-theorem packedCacheLay (_hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c) size where
+theorem packedCacheLay (_hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c) (size c) where
  slots := by
   intro x hx; rw [packedSlots_eq] at hx
   obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
@@ -99,10 +99,10 @@ theorem packedCacheLay (_hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c
   rw [packedCacheAt]
   change c.sl WB + 4*(16*c.n+1) ≤ _
   rw [sl_eq c WB,hn]; decide
- top := by rw [packedCacheAt]; change 64+8*c.n*95+128*c.n≤8192; rw [hn]; decide
+ top := by rw [packedCacheAt]; change 64+8*c.n*95+128*c.n≤size c; rw [size_of (by omega_using [hn]), hn]; decide
  al := by rw [packedCacheAt]; omega_using []
 
-theorem packedNafLay (hc : CfgOk c) (hn : c.n=9) : PubNaf.NafLay (packedQ c) size where
+theorem packedNafLay (hc : CfgOk c) (hn : c.n=9) : PubNaf.NafLay (packedQ c) (size c) where
  win := packedWinLay hc hn
  al := packedWinA hc
  n4 := by change c.n≠4; omega_using [hn]

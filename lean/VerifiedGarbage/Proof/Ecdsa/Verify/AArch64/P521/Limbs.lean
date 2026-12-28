@@ -125,7 +125,7 @@ structure St (p : In) (s : State) : Prop where
   u : sv p521 p.base s U = p.u
   g : FixedGenerator p521.C p.base 8192 (G p521.C) p.τ s
   t : TblMem s p.τ gwords
-  o : ∀ i < gwords.length, ∀ b < 8, size ≤ ofs p.base (p.τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+  o : ∀ i < gwords.length, ∀ b < 8, size p521 ≤ ofs p.base (p.τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
   sp : s.sp = p.sp
 
 theorem limbW_apart : ∀ i ∈ [PX, PY, ONEP, U, V, RM', K], ∀ w ∈ limbW, p521.sl i + 72 ≤ w.1 ∨ w.1 + w.2 ≤ p521.sl i := by decide +kernel
@@ -140,7 +140,7 @@ variable {p : In} {base : Addr} {s t : State}
 theorem Kp.sv (h : Kp base s t) {i : Nat} (hi : i ∈ [PX, PY, ONEP, U, V, RM', K]) : sv p521 base t i = sv p521 base s i :=
   h.mem.wordsVal (limbW_apart i hi) (by revert i; decide)
 
-theorem Kp.scr (h : Kp base s t) (hs : Scr s base size) : Scr t base size :=
+theorem Kp.scr (h : Kp base s t) (hs : Scr s base (size p521)) : Scr t base (size p521) :=
   ⟨(h.gpr _ (by simp)).trans hs.x0, by rw [h.wr]; exact hs.wr, hs.nowrap, hs.enc⟩
 
 theorem St.keep (hc : CfgOk p521) (h : St p s) (k : Kp p.base s t) : St p t := by
@@ -215,8 +215,8 @@ theorem prep_D (hc : CfgOk p521) (p : In) : D prep (fun x t => At p x t ∧ Hf p
     ⟨o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact List.mem_append_right _ hd,
       fun i hi => look_keep o.unch (by omega) fun w hw => .inr (by rw [List.mem_singleton.mp hw]; omega)⟩
   refine D.seq (J := fun x t => (At p x t ∧ Hf p t) ∧ ∀ j < 1154, t.mem (off p.base (1072 + j)) = FastNaf.wbyte p.u j)
-    (relD (PubNafWide.prep9_relCT (base := p.base) (size := size) Impl.Ecdsa.Verify.AArch64.P521Limbs.KG regs9 (by decide) (by decide) (by decide) (by decide) prep9_checks)
-    (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size) Impl.Ecdsa.Verify.AArch64.P521Limbs.K regs9 (by decide) (by decide) (by decide) (by decide) prep_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
+    (relD (PubNafWide.prep9_relCT (base := p.base) (size := size p521) Impl.Ecdsa.Verify.AArch64.P521Limbs.KG regs9 (by decide) (by decide) (by decide) (by decide) prep9_checks)
+    (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size p521) Impl.Ecdsa.Verify.AArch64.P521Limbs.K regs9 (by decide) (by decide) (by decide) (by decide) prep_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
   · have a := hx.1.now hc
     have b := hy.1.now hc
     exact ⟨a.w.scr, b.w.scr, a.sp.trans b.sp.symm, a.u.trans b.u.symm⟩
@@ -242,15 +242,15 @@ theorem dig_at (base : Addr) {d n k : Nat} (j : Nat) (h : d + n = 4096 + k) : ba
   generalize BitVec.ofNat 64 d = x, BitVec.ofNat 64 n = y, BitVec.ofNat 64 j = z, BitVec.ofNat 64 k = w at *
   grind
 
-theorem dig_of {base : Addr} {y s : State} (hs : Scr y base size) (hw : s.wr = y.wr) {d n w k : Nat} (h : d + n = 4096 + 1) (hd : ∀ j < 577, s.mem (off base (n + j)) = FastNaf.byte w k j) : Dig (base + 4096#64) d w k s := by
+theorem dig_of {base : Addr} {y s : State} (hs : Scr y base (size p521)) (hw : s.wr = y.wr) {d n w k : Nat} (h : d + n = 4096 + 1) (hd : ∀ j < 577, s.mem (off base (n + j)) = FastNaf.byte w k j) : Dig (base + 4096#64) d w k s := by
   intro j hj
   rw [dig_at base j h]
-  exact ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by simp only [size]; omega) (by decide)⟩, hd j (by omega)⟩
+  exact ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by have := size_cases p521; omega) (by decide)⟩, hd j (by omega)⟩
 
-theorem digW_of {base : Addr} {y s : State} (hs : Scr y base size) (hw : s.wr = y.wr) {d n k : Nat} (h : d + n = 4096 + 2) (hd : ∀ j < 1154, s.mem (off base (n + j)) = FastNaf.wbyte k j) : DigW (base + 4096#64) d k s := by
+theorem digW_of {base : Addr} {y s : State} (hs : Scr y base (size p521)) (hw : s.wr = y.wr) {d n k : Nat} (h : d + n = 4096 + 2) (hd : ∀ j < 1154, s.mem (off base (n + j)) = FastNaf.wbyte k j) : DigW (base + 4096#64) d k s := by
   intro j hj
   rw [dig_at base j h]
-  exact ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by simp only [size]; omega) (by decide)⟩, hd j (by omega)⟩
+  exact ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by have := size_cases p521; omega) (by decide)⟩, hd j (by omega)⟩
 
 theorem wnum_wv {m : Mem} {T : Addr} (i : Nat) {o : Nat} {f : Nat → Nat} (hf : ∀ k < 9, f k = (word m (T + BitVec.ofNat 64 (144 * i)) (o + 8 * k)).toNat) : wnum f = wordsVal m (T + BitVec.ofNat 64 (144 * i)) o 9 := by
   rw [VG.Proof.Fe58.AArch64.wnum_congr hf]
@@ -258,7 +258,7 @@ theorem wnum_wv {m : Mem} {T : Addr} (i : Nat) {o : Nat} {f : Nat → Nat} (hf :
   omega
 
 theorem gen_of (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {base τ : Addr} {s : State} (ht : TblMem s τ gwords)
-    (ho : ∀ i < gwords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P521_GTAB" = τ) : Gen (base + 4096#64) τ (G C) s := by
+    (ho : ∀ i < gwords.length, ∀ b < 8, size p521 ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P521_GTAB" = τ) : Gen (base + 4096#64) τ (G C) s := by
   rw [gwords_length] at ho
   refine ⟨hy, fun i hi k hk => ?_, fun i hi k hk c hc => ?_, fun i hi => ?_⟩
   · obtain ⟨r, hr, hc⟩ := ht.rd
@@ -389,7 +389,7 @@ def sumW : List (Nat × Nat) := limbW ++ pointRanges
 
 /-- The sum. -/
 structure Fi (p : In) (s t : State) : Prop where
-  scr : Scr t p.base size
+  scr : Scr t p.base (size p521)
   un : ∀ r ∈ untouched, t.gpr r = s.gpr r
   mem : Unch p.base sumW s.mem t.mem
   x : sv p521 p.base t RX < C.p
@@ -488,7 +488,7 @@ def inOf (τ base : Addr) (P : Point C) (s : State) : In :=
   ⟨base, τ, s.sp, P, tmv C p521.n base s (p521.sl PX), tmv C p521.n base s (p521.sl PY), sv p521 base s U, sv p521 base s V⟩
 
 theorem sum_ok (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s₀ s : State} {base : Addr} {g : Reg → BitVec 64} (hm : Mid p521 s₀ base g s)
-    (ht : TblPreW gwords s₀ (s₀.syms "VG_P521_GTAB") base) {P : Point C} (hP : onCurve C P = true)
+    (ht : TblPreW (size p521) gwords s₀ (s₀.syms "VG_P521_GTAB") base) {P : Point C} (hP : onCurve C P = true)
     (hr : Rep C (tmv C p521.n base s (p521.sl PX)) (tmv C p521.n base s (p521.sl PY)) (tmv C p521.n base s (p521.sl ONEP)) P) :
     St (inOf (s₀.syms "VG_P521_GTAB") base P s) s ∧ D (points dbl madd) (fun x t => t = x ∧ St (inOf (s₀.syms "VG_P521_GTAB") base P s) x) (Fi (inOf (s₀.syms "VG_P521_GTAB") base P s)) ∧ WP isa (points dbl madd) s (Fi (inOf (s₀.syms "VG_P521_GTAB") base P s) s) := by
   have h0 : P ≠ .infinity := by
@@ -507,7 +507,7 @@ theorem sum_ok (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G
 theorem sumW_apart : ∀ i ∈ [RM', K], ∀ w ∈ sumW, p521.sl i + 72 ≤ w.1 ∨ w.1 + w.2 ≤ p521.sl i := by decide +kernel
 theorem sumW_flag : ∀ w ∈ sumW, p521.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ p521.sl FLAG := by decide +kernel
 theorem sumW_fixed : FixedOk p521 sumW := by unfold FixedOk; decide +kernel
-theorem sumW_le : ∀ w ∈ [(0, size)] ++ sumW, w.1 + w.2 ≤ size := by decide +kernel
+theorem sumW_le : ∀ w ∈ [(0, size p521)] ++ sumW, w.1 + w.2 ≤ size p521 := by decide +kernel
 
 /-- The sum keeps what the final check reads. -/
 theorem final_of (hc : CfgOk p521) {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64} {p : In} (h : Mid p521 s₀ base g s) (hp : p.base = base) (f : Fi p s t) (hr : t.rd = s.rd) (hw : t.wr = s.wr) :
@@ -599,7 +599,7 @@ theorem points_relCT (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521
     RelCT isa (JointBoundaryT p521 "VG_P521_GTAB" s₀ t₀) (points dbl madd) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
   intro s t ts tt s' t' ⟨pub, ⟨gs, ms⟩, ⟨gt, mt⟩, sp⟩ es et
   have hb : s₀.gpr .x3 = t₀.gpr .x3 := pub.ptrs.2 .x3 (by decide)
-  have tT : TblPreW gwords t₀ (t₀.syms "VG_P521_GTAB") (s₀.gpr .x3) := by rw [hb]; exact ht.tbl
+  have tT : TblPreW (size p521) gwords t₀ (t₀.syms "VG_P521_GTAB") (s₀.gpr .x3) := by rw [hb]; exact ht.tbl
   have peer := mid_peer_public pub ms mt
   let P := peerPt p521 (s₀.mem (s₀.gpr .x0) = 4) (keyX p521 s₀) (keyY p521 s₀)
   have hP : onCurve C P = true := peerPt_onCurve hc _ _ _

@@ -80,7 +80,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdh.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 
 theorem descentChoose_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (ht : sv c base s T3 < c.C.p) (hcval : sv c base s T1 < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.descentChoose c)) s fun t =>
@@ -228,8 +228,8 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 
  structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
-  mod : ModOkA c.MP' size c.C.p s.mem base
+  scr : Scr s base (size c)
+  mod : ModOkA c.MP' (size c) c.C.p s.mem base
   counter : s.gpr .x19 = BitVec.ofNat 64 j
   keep : KeepRegs (powClob c.n) s₀ s
   unch : Unch base (slW c [T3, TMP]) s₀.mem s.mem
@@ -279,7 +279,7 @@ open VG.Proof.Ed25519.AArch64 (Keeps read_x)
     exact I.val
 
  theorem squareLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .x19 = BitVec.ofNat 64 count)
     (hcount : count < 2 ^ 31) (hpos : 1 ≤ count) :
     WP isa (.loop (Impl.EcKey.Compressed.AArch64.squareStep c T3) (.nonzero .x .x19)) s fun t =>
@@ -295,7 +295,7 @@ open VG.Proof.Ed25519.AArch64 (Keeps read_x)
   · exact ⟨hs, hM, hb, ⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, hlt, rfl⟩
 
  theorem squarePower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .x19 = BitVec.ofNat 64 count)
     (hcount : count < 2 ^ 31) :
     WP isa (Impl.EcKey.Compressed.AArch64.squarePower c) s fun t =>
@@ -343,7 +343,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps)
 
 theorem descentPower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : sv c base s T0 < c.C.p) (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
     (hword : s.gpr .x19 = BitVec.ofNat 64 j) :
     WP isa (Impl.EcKey.Compressed.AArch64.descentPower c) s fun s' =>
@@ -369,7 +369,7 @@ theorem descentPower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {
   refine WP.mono (decCounter_ok s₁ hj (by omega) w₁) fun s₃ ⟨hb₃, k₃⟩ => ?_
   obtain hs₃ := hs₁.of_keeps k₃ (by decide)
   have m₃ : s₃.mem = s₁.mem := k₃.mem
-  obtain M₃ : ModOkA c.MP' size c.C.p s₃.mem base := modP_of hc (by
+  obtain M₃ : ModOkA c.MP' (size c) c.C.p s₃.mem base := modP_of hc (by
     rw [m₃, O₁.wordsVal (sl_apart c (i := MP) (j := T3) (by decide)) (by
       have := sl_le c h7 (i := MP) (by decide); omega)]
     exact hM.val)
@@ -426,7 +426,7 @@ theorem descentN_slots : ∀ op ∈ descentN, ∀ x ∈ op.out :: op.ins, x ∈ 
 theorem descentN_out : ∀ op ∈ descentN, op.out ∈ descentWritten := by decide
 
 structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c descentWritten) s.mem s'.mem
   lt : ∀ i ∈ [ACC, T0, T1], sv c base s' i < c.C.p
@@ -439,15 +439,15 @@ structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1)
 
 theorem descentUpdate_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : ∀ i ∈ descentFields, sv c base s i < c.C.p) :
     WP isa (Impl.EcKey.Compressed.AArch64.descentUpdate c) s (DescentUpdatePost c base s) := by
   have h7 := hc.n10
-  obtain hL : Lay c.MP' size (· ∈ descentFields.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay c.MP' (size c) (· ∈ descentFields.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hAl : Aligned c.MP' (· ∈ descentFields.map c.sl) := ⟨fun x hx => by
     obtain ⟨i, _, rfl⟩ := List.mem_map.mp hx
     exact sl_mod8 c i, MP'_A c, fun f m h => (hc.call_p f m h).2⟩
-  obtain I : Inv c.MP' base size c.C.p (· ∈ descentFields.map c.sl) (descentFields.map c.sl)
+  obtain I : Inv c.MP' base (size c) c.C.p (· ∈ descentFields.map c.sl) (descentFields.map c.sl)
       (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s := by
     refine ⟨hs, hM, fun _ h => h, ?_, fun _ _ => rfl⟩
     intro x hx
@@ -522,7 +522,7 @@ abbrev fieldAt (c : Cfg) (base : Addr) (s : State) (i : Nat) :=
   toM c.C.p (2 ^ (64 * c.n)) (sv c base s i)
 
 structure DescentBodyPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   keep : KeepRegs (powClob c.n) s s'
   unch : Unch base (slW c roundSlots) s.mem s'.mem
   lt : ∀ i ∈ [ACC, T0, T1], sv c base s' i < c.C.p
@@ -530,7 +530,7 @@ structure DescentBodyPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Pro
     rootDescent j (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1)
 
 theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
@@ -547,7 +547,7 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
   obtain hs₁ := hs.of_keepRegs k₁ (x0_not_powClob _)
   have e₁ {i : Nat} (hi : i < 45) (hw : i ∉ [T3, TMP]) : sv c base s₁ i = sv c base s i :=
     sv_unch U₁ h7 hn hi (apart_slW hw)
-  obtain M₁ : ModOkA c.MP' size c.C.p s₁.mem base := modP_of hc (by
+  obtain M₁ : ModOkA c.MP' (size c) c.C.p s₁.mem base := modP_of hc (by
     change sv c base s₁ MP = _
     rw [e₁ (by decide) (by decide)]; exact hM.val)
   refine WP.seq (WP.mono (descentChoose_ok hc hs₁ M₁ lt₁
@@ -556,7 +556,7 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
   obtain hs₂ := hs₁.of_keepRegs k₂ (by intro h; exact (by decide : VG.AArch64.Reg.x0 ∉ VG.Proof.Mont.AArch64.clobAll) (VG.Proof.Mont.AArch64.mem_clobAll h))
   have e₂ {i : Nat} (hi : i < 45) (hw : i ∉ [W0, T4, TMP]) : sv c base s₂ i = sv c base s₁ i :=
     sv_unch U₂ h7 hn hi (apart_slW hw)
-  obtain M₂ : ModOkA c.MP' size c.C.p s₂.mem base := modP_of hc (by
+  obtain M₂ : ModOkA c.MP' (size c) c.C.p s₂.mem base := modP_of hc (by
     change sv c base s₂ MP = _
     rw [e₂ (by decide) (by decide)]; exact M₁.val)
   obtain b₂ : fieldAt c base s₂ T4 =
@@ -589,7 +589,7 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
     rw [r₄, t₄, c₄, b₂]
 
  structure DescentRoundPost (c : Cfg) (base : Addr) (j : Nat) (s t : State) : Prop where
-  scr : Scr t base size
+  scr : Scr t base (size c)
   keep : KeepRegs (powClob c.n) s t
   unch : Unch base (slW c roundSlots) s.mem t.mem
   lt : ∀ i ∈ [ACC, T0, T1], sv c base t i < c.C.p
@@ -599,16 +599,16 @@ theorem descentBody_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j
 
  theorem descentRound_ok {c : Cfg} (hc : BaseCfgOk c)
     (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vclobbers i .v27 = false)
-    {base : Addr} {s : State} {j : Nat} (hs : Scr s base size)
-    (hM : ModOkA c.MP' size c.C.p s.mem base)
+    {base : Addr} {s : State} {j : Nat} (hs : Scr s base (size c))
+    (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hj : 1 ≤ j) (hj' : j < 2 ^ 31) (hcounter : s.gpr .x19 = BitVec.ofNat 64 j) :
     WP isa (Impl.EcKey.Compressed.AArch64.descentRound c) s (DescentRoundPost c base j s) := by
   refine WP.seq (WP.mono (saveCounter_ok s) fun u ⟨g, m, rd, wr, sp, saved⟩ => ?_)
-  obtain hs₁ : Scr u base size := ⟨by rw [g]; exact hs.x0, by rw [wr]; exact hs.wr, hs.nowrap, hs.enc⟩
+  obtain hs₁ : Scr u base (size c) := ⟨by rw [g]; exact hs.x0, by rw [wr]; exact hs.wr, hs.nowrap, hs.enc⟩
   have e (i : Nat) : sv c base u i = sv c base s i := by rw [sv, m]
-  obtain M₁ : ModOkA c.MP' size c.C.p u.mem base := by rw [m]; exact hM
+  obtain M₁ : ModOkA c.MP' (size c) c.C.p u.mem base := by rw [m]; exact hM
   refine WP.seq (WP.mono (VG.Proof.Ecdh.AArch64.WP.keepV hV
     (descentBody_ok hc hs₁ M₁ (by intro i hi; rw [e]; exact hlt i hi)
       (by rw [e]; exact hOne) hj hj' (by rw [g]; exact hcounter)))
@@ -656,8 +656,8 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
  theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c)
     (hR : RootOk c ((rootQ c + 1) / 2))
     (hQ : RootOk c (rootQ c))
-    {base : Addr} {s : State} (hs : Scr s base size)
-    (hM : ModOkA c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p) :
+    {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hM : ModOkA c.MP' (size c) c.C.p s.mem base) (hB : sv c base s W2 < c.C.p) :
     WP isa (tonelliPowers c) s fun t =>
       KeepRegs (powClob c.n) s t ∧ Unch base (tonelliPowerWrites c) s.mem t.mem ∧
       sv c base t ACC < c.C.p ∧ sv c base t T5 < c.C.p ∧
@@ -680,7 +680,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   have e₂ {i : Nat} (hi : i < 45) (hw : i ≠ T5) : sv c base s₂ i = sv c base s₁ i :=
     O₂.wordsVal (sl_apart c hw) (by have := sl_le c h7 hi; omega)
-  obtain M₂ : ModOkA c.MP' size c.C.p s₂.mem base := modP_of hc (by
+  obtain M₂ : ModOkA c.MP' (size c) c.C.p s₂.mem base := modP_of hc (by
     change sv c base s₂ MP = _
     rw [e₂ (by decide) (by decide), e₁ (by decide) (by decide)]; exact hM.val)
   refine WP.mono (rootPower_ok hc hst hQ hs₂ M₂
@@ -719,7 +719,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 
 theorem tonelliSetup_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hr : sv c base s T5 < c.C.p) (ht : sv c base s ACC < c.C.p) :
+    (hs : Scr s base (size c)) (hr : sv c base s T5 < c.C.p) (ht : sv c base s ACC < c.C.p) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.tonelliSetup c)) s fun t =>
       KeepRegs [.x1, .x19] s t ∧ Unch base (slW c [T0, ACC, T1]) s.mem t.mem ∧
       (∀ i ∈ [ACC, T0, T1], sv c base t i < c.C.p) ∧
@@ -800,8 +800,8 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Impl.EcKey.Compressed (rootDescent)
 
 structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
-  scr : Scr s base size
-  mod : ModOkA c.MP' size c.C.p s.mem base
+  scr : Scr s base (size c)
+  mod : ModOkA c.MP' (size c) c.C.p s.mem base
   one : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p
   counter : s.gpr .x19 = BitVec.ofNat 64 j
   keep : KeepRegs (powClob c.n) s₀ s
@@ -812,7 +812,7 @@ structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j :
 
 theorem descentLoop_ok {c : Cfg} (hc : BaseCfgOk c)
     (hV : ∀ i ∈ instrs (Impl.EcKey.Compressed.AArch64.descentBody c), vclobbers i .v27 = false) {base : Addr} {s : State} {count : Nat}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hcount : 1 ≤ count) (hcount' : count < 2 ^ 31)
@@ -827,7 +827,7 @@ theorem descentLoop_ok {c : Cfg} (hc : BaseCfgOk c)
   · intro j t hj hjc I
     refine WP.mono (descentRound_ok hc hV I.scr I.mod I.lt I.one hj (by omega) I.counter)
       fun u R => ?_
-    obtain M : ModOkA c.MP' size c.C.p u.mem base := modP_of hc (by
+    obtain M : ModOkA c.MP' (size c) c.C.p u.mem base := modP_of hc (by
       rw [sv_unch R.unch h7 hn (by decide) (apart_slW (by decide : MP ∉ roundSlots))]
       exact I.mod.val)
     obtain one : sv c base u ONEP = 2 ^ (64 * c.n) % c.C.p := by
@@ -889,7 +889,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact List.mem_append_right _ (List.mem_map_of_mem
         ((by decide : ∀ i ∈ [T0, ACC, T1], i ∈ candidateSlots) i hi))
-  obtain M₂ : ModOkA c.MP' size c.C.p s₂.mem base := modP_of hc (by
+  obtain M₂ : ModOkA c.MP' (size c) c.C.p s₂.mem base := modP_of hc (by
     rw [sv_unch U₁₂ h7 hn (by decide) (candidate_apart hc (by decide) (by decide))]
     exact hM.val)
   obtain one₂ : sv c base s₂ ONEP = 2 ^ (64 * c.n) % c.C.p := by

@@ -83,10 +83,10 @@ theorem Saved.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem}
   exact (hu.word (d := p.2) (fun w hw => Or.inl (by have := hW w hw; omega_arith)) (by omega_using [this])).trans (h p hp)
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + 2 * c.C.len ≤ 2 ^ 64)
     (hw : (⟨out, 2 * c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, 2 * c.C.len⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, 2 * c.C.len⟩ ⟨base, size c⟩)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block c.finish) s fun s' =>
@@ -111,11 +111,11 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   obtain hL : ∀ e, out + BitVec.ofNat 64 c.C.len + BitVec.ofNat 64 e =
       out + BitVec.ofNat 64 (c.C.len + e) := fun e => by
     rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
-  obtain hdsc : ∀ {a d : Nat}, a + 8 * c.n ≤ size → d + c.C.len ≤ 2 * c.C.len →
+  obtain hdsc : ∀ {a d : Nat}, a + 8 * c.n ≤ size c → d + c.C.len ≤ 2 * c.C.len →
       Region.Disjoint ⟨off base a, 8 * c.n⟩ ⟨out + BitVec.ofNat 64 d, c.C.len⟩ := fun ha hd' =>
     (hd.symm.sub_left (Offset.sub_base base ha)).sub_right (Offset.sub_base out hd')
   obtain hscd : ∀ {d : Nat}, d + c.C.len ≤ 2 * c.C.len →
-      Region.Disjoint ⟨base, size⟩ ⟨out + BitVec.ofNat 64 d, c.C.len⟩ := fun hd' =>
+      Region.Disjoint ⟨base, size c⟩ ⟨out + BitVec.ofNat 64 d, c.C.len⟩ := fun hd' =>
     hd.symm.sub_right (Offset.sub_base out hd')
   rw [finish_eq, WP.block_append_iff]
   refine WP.mono (ld_ok hs (d := c.sl FLAG) (by omega_using [hn0, hF]) (sl_mod8 c FLAG) .x3) fun s₁ ⟨e₁, k₁, _⟩ => ?_
@@ -157,12 +157,12 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
     rw [(BitVec.add_zero out : out + BitVec.ofNat 64 0 = out)] at e₂'
     rw [e₂', hm₁]
   obtain hsv₃ : Spill.Saved base g Cfg.saved s₃.mem := by
-    obtain h16 : ∀ w ∈ [(size, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
-      simp only [List.mem_singleton] at hw; subst hw; decide
+    obtain h16 : ∀ w ∈ [(size c, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
+      simp only [List.mem_singleton] at hw; subst hw; have := size_cases c; dsimp only; omega_arith
     exact Saved.unch (Saved.unch (hm₁ ▸ hsv) h16 U₂) h16 U₃
   refine restores_ok hs₃.x0 (fun p hp => ?_) hsv₃ fun s₄ R₄ => ?_
   · have := saved_lt p hp
-    exact ⟨_, List.mem_append_right _ hs₃.wr, hs₃.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    exact ⟨_, List.mem_append_right _ hs₃.wr, hs₃.contains (by have := size_cases c; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₄) fun s₅ ⟨e₅, k₅⟩ => ?_
   refine ⟨?_, ?_, fun r hr => ?_, fun r hr => ?_⟩
   · rw [k₅.mem, R₄.mem, show 2 * c.C.len = c.C.len + c.C.len by omega_using [], bytesAt_add, first, e₃, ss₂]

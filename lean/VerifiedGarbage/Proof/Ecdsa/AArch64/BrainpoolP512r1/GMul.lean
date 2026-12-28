@@ -29,10 +29,10 @@ theorem mulFn_nf : (GeneralMul.mulFn brainpoolp512r1).noFrames = true := by lit_
 abbrev gW : List (Nat × Nat) := slW brainpoolp512r1 [EXPP] ++ gMulW brainpoolp512r1
 
 theorem gMul_ok (hc : BaseCfgOk brainpoolp512r1) (hC : Law brainpoolp512r1.C)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size brainpoolp512r1))
     (F : Fixed brainpoolp512r1 base g s.mem) :
     WP isa gMul s fun s' => KeepRegs (powClob 8) s s' ∧ Unch base gW s.mem s'.mem ∧
-      Fixed brainpoolp512r1 base g s'.mem ∧ ModOkA brainpoolp512r1.MP' size brainpoolp512r1.C.p s'.mem base ∧
+      Fixed brainpoolp512r1 base g s'.mem ∧ ModOkA brainpoolp512r1.MP' (size brainpoolp512r1) brainpoolp512r1.C.p s'.mem base ∧
       (∀ x ∈ [brainpoolp512r1.sl RX, brainpoolp512r1.sl RY, brainpoolp512r1.sl RZ], wordsVal s'.mem base x brainpoolp512r1.n < brainpoolp512r1.C.p) ∧
       Rep brainpoolp512r1.C (tmv brainpoolp512r1.C brainpoolp512r1.n base s' (brainpoolp512r1.sl RX))
         (tmv brainpoolp512r1.C brainpoolp512r1.n base s' (brainpoolp512r1.sl RY))
@@ -44,6 +44,7 @@ theorem gMul_ok (hc : BaseCfgOk brainpoolp512r1) (hC : Law brainpoolp512r1.C)
     show Point.affine (toM _ _ (wordsVal s.mem base (brainpoolp512r1.sl GX) brainpoolp512r1.n))
       (toM _ _ (wordsVal s.mem base (brainpoolp512r1.sl GY) brainpoolp512r1.n)) = Point.affine _ _
     rw [F.gx, F.gy, toM_cmont hc, toM_cmont hc]
+  have : Full brainpoolp512r1 := ⟨rfl⟩
   have W := gMulAt_ok hc (.inr (.inr (.inr rfl))) (by decide) hC mulFn_v mulFn_nf
     (name := "vg_brainpoolp512r1_mul") (px := GX) (py := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F (lt_of_eq_of_lt F.gx (hmont _))

@@ -234,7 +234,7 @@ theorem correctG (hC : Law Spec.BrainpoolP224r1.curve) (hI : InvSounds) :
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds)
     (s : State)

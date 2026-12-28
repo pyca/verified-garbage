@@ -54,7 +54,7 @@ abbrev ptQ (c : Cfg) (base : Addr) (s : State) : Point c.C :=
 /-- What the call of a function that changes only `invClob`'s registers and
 the ranges `W` needs and gives, from its caller's memory. -/
 def fnK (c : Cfg) (base : Addr) (mem : Mem) (W : List (Nat × Nat)) (R : Mem → Mem → Prop) : Contract isa where
-  pre t := Scr t base size ∧ t.mem = mem
+  pre t := Scr t base (size c) ∧ t.mem = mem
   post t t' := KeepRegs (invClob c) t t' ∧ Unch base W t.mem t'.mem ∧ t'.v .v29 = t.v .v29 ∧ R t.mem t'.mem
   pub _ _ := True
 
@@ -62,8 +62,8 @@ def fnK (c : Cfg) (base : Addr) (mem : Mem) (W : List (Nat × Nat)) (R : Mem →
 registers (none of them callee-saved) and the ranges `W`, preserves the ABI
 vector lanes and `v29`, and gives `R`: as `fn` inline, keeping `x30` in `v29`. -/
 theorem fnCall_ok {name : String} {fn : Prog isa} {s : State} {base : Addr}
-    (hs : Scr s base size) {W : List (Nat × Nat)} {R : Mem → Mem → Prop}
-    (hfn : ∀ t, Scr t base size → t.mem = s.mem → WP isa fn t fun t' =>
+    (hs : Scr s base (size c)) {W : List (Nat × Nat)} {R : Mem → Mem → Prop}
+    (hfn : ∀ t, Scr t base (size c) → t.mem = s.mem → WP isa fn t fun t' =>
       KeepRegs (invClob c) t t' ∧ Unch base W t.mem t'.mem ∧ R t.mem t'.mem)
     (hpres : ∀ r ∈ preserved, r ∉ clob c.n ∨ r ∈ c.invKept)
     (hv : fn.allInstrs (fun i => (!vclobbers i .v29) && keepsV i) = true) (hnf : fn.noFrames = true) :
@@ -81,15 +81,15 @@ theorem fnCall_ok {name : String} {fn : Prog isa} {s : State} {base : Addr}
   rw [Cfg.invCall]
   refine WP.seq (WP.mono (keepLr_ok s) fun s₁ ⟨k₁, m₁, l₁⟩ => ?_)
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
-  obtain hcov : Covers [⟨base, size⟩] s₁.wr := Covers.one ⟨_, hs₁.wr, by
-    have := hs.contains (d := 0) (n := size) (by omega_arith) (by decide)
+  obtain hcov : Covers [⟨base, size c⟩] s₁.wr := Covers.one ⟨_, hs₁.wr, by
+    have := hs.contains (d := 0) (n := size c) (by omega_arith) (size_pos c)
     simpa [off] using this⟩
   refine WP.seq (WP.callV (k := fnK c base s.mem W R)
     (fun t ⟨ht, hm⟩ => by
       obtain ⟨tr, t', he, K, U, Rr⟩ := hfn t ht hm
       exact ⟨tr, t', he, ⟨fun r hr => K.gpr r fun h => (List.mem_filter.mp h).elim fun h₁ h₂ =>
           (hpres r hr).elim (· h₁) (by simpa using h₂), K.sp, Exec.preservedV he hkp⟩, K, U, Exec.vec hnv he, Rr⟩)
-    (rd := []) (wr := [⟨base, size⟩]) ⟨⟨by
+    (rd := []) (wr := [⟨base, size c⟩]) ⟨⟨by
         rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), hs₁.x0], by simp,
         hs.nowrap, hs.enc⟩, by rw [State.withRegions_mem, State.callEntry_mem, m₁]⟩
       (Covers.right hcov) hcov ?_ hnf)

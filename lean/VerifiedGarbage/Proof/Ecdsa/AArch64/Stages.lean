@@ -34,7 +34,7 @@ abbrev ev (c : Cfg) (s₀ : State) : Nat := ofBytes (Spec.Ecdsa.bytesAt s₀.mem
 /-- What the stages keep: the working space, `out` in `x20`, the regions,
 the constants and the saved registers. -/
 structure Keep (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   x20 : s.gpr .x20 = s₀.gpr .x0
   wr : s.wr = s₀.wr
   fixed : Fixed c base s₀.gpr s.mem
@@ -52,7 +52,7 @@ structure St₁ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
   t₀ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 0 + t)) = if (kv c s₀).testBit t then 1 else 0
   syms : s.syms = s₀.syms
   gpr : ∀ r, r ∉ [.x0, .x1, .x2, .x5, .x16, .x17, .x19, .x20] → s.gpr r = s₀.gpr r
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   rd : s.rd = s₀.rd
 
 /-- The setup, then the table. -/
@@ -76,9 +76,9 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
   have hsep : ∀ {i : Nat}, i < 45 → i ≠ TMP → ∀ j, c.sl i + 8 * c.n ≤ bitsAt c.n j ∨
       bitsAt c.n j + 64 * c.n ≤ c.sl i :=
     fun hi hT j => Or.inl (by have := sl_below_bits c hi j 0 hT; omega_using [this])
-  have hS : size = 8192 := rfl
+  have hS := size_cases c
   have hsz' : bitsAt c.n 0 + 64 * c.n ≤ 4096 := by have := bitsAt0_le c h7; omega_using [this]
-  have hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size := fun hj => bitsAt_le c h7 hj
+  have hsz : ∀ {j}, j < 3 → bitsAt c.n j + 64 * c.n ≤ size c := fun hj => bitsAt_le c h7 hj
   have h4k : ∀ {i}, i < 45 → i ≠ TMP → c.sl i < 4096 := fun hi hT => by
     have := sl_below_bits c hi 0 0 hT; omega_using [h0, hsz', this]
   -- The table of `k`.
@@ -113,7 +113,7 @@ theorem stage₁ (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s₀ :
       fun hl h => hr (hl _ h)
     rw [k₂.gpr r (sub (by decide)), P.keep.gpr r (sub (by decide))]
   · intro x hx
-    have hx' : size ≤ ofs (s₀.gpr .x4) x := by have := hx _ (List.mem_singleton_self _); omega_using [this]
+    have hx' : (size c) ≤ ofs (s₀.gpr .x4) x := by have := hx _ (List.mem_singleton_self _); omega_using [this]
     rw [O₂ x (Or.inr (by have := bitsAt0_le c h7; omega_using [hS, hsz', hx'])),
       P.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact Or.inr (by omega_using [hx'])]
 
@@ -129,7 +129,7 @@ theorem x0_not_powClob {n : Nat} (_hn : n < 10) : Reg.x0 ∉ powClob n := fun h 
 
 /-- The flag word apart from numbered slots. -/
 theorem flag_unch {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (slW c l) m m')
-    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) (hl : FLAG ∉ l)
+    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size c ≤ 2 ^ 64) (hl : FLAG ∉ l)
     (hlA : ∀ j ∈ l, j ≠ 54 ∧ j ≠ 61 ∧ j ≠ 82 := by decide) :
     word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
   have hF := sl_le c h7 (i := FLAG) (by decide)

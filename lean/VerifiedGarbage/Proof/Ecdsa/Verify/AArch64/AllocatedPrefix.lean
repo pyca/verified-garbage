@@ -62,8 +62,8 @@ variable {c : Cfg}
 
 /-- Values initialized immediately before inversion of the public signature. -/
 structure InverseInput (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
-  mod : ModOkA c.MN' size c.C.n s.mem base
+  scr : Scr s base (size c)
+  mod : ModOkA c.MN' (size c) c.C.n s.mem base
   lt : wordsVal s.mem base (c.sl KM) c.n<c.C.n
   val : toM c.C.n (2^(64*c.n)) (wordsVal s.mem base (c.sl KM) c.n)=Fin.ofNat c.C.n (sigS c s₀)
 
@@ -76,7 +76,7 @@ theorem scalarInput_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {g : Reg → 
   have hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   have hn3 := hc.n_ge
   have F := hF.fixed
-  have hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
+  have hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
   have hr2lt : ∀ {m : Mem}, wordsVal m base (c.sl R2N) c.n = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n →
       wordsVal m base (c.sl R2N) c.n < c.C.n := fun h => by rw [h]; exact Nat.mod_lt _ (by omega_using [hn3])
   rw [scalars_eq]
@@ -169,7 +169,7 @@ def LastPost (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s s
 /-- Any proven joint multiplication can feed the final check (`last`), from the state that the verifier prefix ends in. -/
 theorem points_last_ok (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points last : Prog isa)
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
-      Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
+      Mid c s₀ base g s → TblPreW (size c) ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
       Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
         (tmv c.C c.n base s (c.sl ONEP)) P →
@@ -246,7 +246,7 @@ theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
       (.seq c.nPow (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c)
       (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))))
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
-      Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
+      Mid c s₀ base g s → TblPreW (size c) ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
       Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
         (tmv c.C c.n base s (c.sl ONEP)) P →

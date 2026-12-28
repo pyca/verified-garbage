@@ -16,7 +16,7 @@ open VG.Impl.Ecdh.AArch64 (PX PY)
 
 structure MulPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64)
     (P : Point c.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   fixed : Fixed c base g s'.mem
   extra : ∀ r ∈ [Reg.x26, .x27, .x28], s'.gpr r = s.gpr r
   x20 : s'.gpr .x20 = s.gpr .x20
@@ -33,7 +33,7 @@ structure MulPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64)
   rz_lt : sv c base s' RZ < c.C.p
 
 def MulWithInverseOk (c : Cfg) (mq inverse : Prog isa) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size →
+  ∀ {base : Addr} {s : State}, Scr s base (size c) →
     ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem →
     ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -48,7 +48,7 @@ abbrev MulOk (c : Cfg) (mq : Prog isa) : Prop := MulWithInverseOk c mq c.pPow
 /-- `MulWithInverseOk`, for a multiplication that also writes beyond `size`:
 the state it starts from may also write the working space at lengths `Z`. -/
 def MulWithInverseOkX (c : Cfg) (mq inverse : Prog isa) (Z : List Nat) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size → (∀ z ∈ Z, Scr s base z) →
+  ∀ {base : Addr} {s : State}, Scr s base (size c) → (∀ z ∈ Z, Scr s base z) →
     ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem →
     ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))

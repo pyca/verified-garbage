@@ -99,7 +99,7 @@ theorem of_table (hc : CfgOk p521) (hC : Law p521.C)
 
 theorem of_pre (hc : CfgOk p521) (hC : Law p521.C)
     (hT : CombOkW p521.C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    {s : State} {T base : Addr} (ht : TblPreW P521Joint.gwords s T base)
+    {s : State} {T base : Addr} (ht : TblPreW (size p521) P521Joint.gwords s T base)
     (hsym : s.syms "VG_P521_GTAB"=T) :
     FixedGenerator p521.C base 8192 (G p521.C) T s := by
   obtain ⟨hm,ho⟩ := tbl_of ht rfl (Unch.refl _ _ _)

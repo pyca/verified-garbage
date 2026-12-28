@@ -96,7 +96,7 @@ theorem p521_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p521 where
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p521 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
 
 /-! ## `[k]G` -/
 
@@ -154,7 +154,7 @@ theorem combAt_lt {j e : Nat} (hj : j < 15) (he : e < 64) :
 
 theorem tbs_of {c : Cfg} (hs : c.tsym = "VG_P521_COMB") (ht : c.tbl = Impl.P521.hcomb5)
     (hw : c.words = some Impl.Ecdsa.AArch64.p521LimbWords) {base τ : Addr} {s : State}
-    (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size c ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
   rw [Cfg.combWords, hw, Option.getD_some] at hT ho
   have hl := p521LimbWords_length
@@ -215,7 +215,7 @@ theorem comb58_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
     WP.mono_syms (cp_ok h9 (k1.scr hs) (n := 19) (i := MN) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 18) (o := 18) fun i hi => w2 _ (by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tbs_of hy ht hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
+  have t2 := tbs_of hy ht hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (show ∀ w ∈ [(4096, 4096)], w.1 + w.2 ≤ 8192 by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => ∃ X Y Z, Two c.C m 22 X ∧ Two c.C m 24 Y ∧ Two c.C m 26 Z ∧ (1 ≤ k → k < c.C.n → Rep c.C X Y Z (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)

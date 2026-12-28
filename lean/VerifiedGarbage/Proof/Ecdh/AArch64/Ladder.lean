@@ -47,14 +47,14 @@ abbrev qW (c : Cfg) : List (Nat × Nat) := ladderGW c
 
 theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String)
     {P : Point c.C} (hP : onCurve c.C P = true)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size c))
     (F : Fixed c base g s.mem)
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hG : Rep c.C (tmv c.C c.n base s (c.sl PX))
       (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     WP isa (Cfg.qMulL c name) s fun s' => KeepRegs (powClob c.n) s s' ∧
       Unch base (qW c) s.mem s'.mem ∧ Fixed c base g s'.mem ∧
-      ModOkA c.MP' size c.C.p s'.mem base ∧
+      ModOkA c.MP' (size c) c.C.p s'.mem base ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX))
         (tmv c.C c.n base s' (c.sl RY))
@@ -65,6 +65,7 @@ theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : Str
     rw [F.onep]; exact toM_one hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
+  have : Full c := ⟨size_of (by have := hk.n4; omega)⟩
   refine WP.mono (gMulAt_ok hc (.inl hk.n4) hk.a0 hC hk.v hk.nf
     (name := name) (px := PX) (py := PY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F hpx
@@ -73,7 +74,7 @@ theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : Str
 
 
 structure LadPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64) (P : Point c.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   gpr : ∀ r, r ∉ powClob c.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -86,7 +87,7 @@ structure LadPost (c : Cfg) (base : Addr) (g : Reg → BitVec 64) (P : Point c.C
   rz_lt : sv c base s' RZ < c.C.p
 
 /-- `[d]P` by the ladder, then `Z^(p-2)`. -/
-theorem ladPow_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String) {base : Addr} {s : State} (hs : Scr s base size)
+theorem ladPow_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : String) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -124,7 +125,7 @@ theorem exchange_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name :
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   unfold Cfg.exchangeL
@@ -161,7 +162,7 @@ theorem exchange_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name :
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv c (s₀.gpr .x3) s₃ E = sv c (s₀.gpr .x3) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size c) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   obtain hq0 : s₂.mem (s₀.gpr .x2) = s₀.mem (s₀.gpr .x2) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)

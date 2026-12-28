@@ -71,14 +71,14 @@ abbrev qW : List (Nat × Nat) := gW
 
 theorem qMul_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C)
     {P : Point brainpoolp320r1.C} (hP : onCurve brainpoolp320r1.C P = true)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size brainpoolp320r1))
     (F : Fixed brainpoolp320r1 base g s.mem)
     (hpx : sv brainpoolp320r1 base s PX < brainpoolp320r1.C.p) (hpy : sv brainpoolp320r1 base s PY < brainpoolp320r1.C.p)
     (hG : Rep brainpoolp320r1.C (tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl PX))
       (tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl PY)) (tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl ONEP)) P) :
     WP isa qMul s fun s' => KeepRegs (powClob 5) s s' ∧
       Unch base qW s.mem s'.mem ∧ Fixed brainpoolp320r1 base g s'.mem ∧
-      ModOkA brainpoolp320r1.MP' size brainpoolp320r1.C.p s'.mem base ∧
+      ModOkA brainpoolp320r1.MP' (size brainpoolp320r1) brainpoolp320r1.C.p s'.mem base ∧
       (∀ x ∈ [brainpoolp320r1.sl RX, brainpoolp320r1.sl RY, brainpoolp320r1.sl RZ], wordsVal s'.mem base x brainpoolp320r1.n < brainpoolp320r1.C.p) ∧
       Rep brainpoolp320r1.C (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RX))
         (tmv brainpoolp320r1.C brainpoolp320r1.n base s' (brainpoolp320r1.sl RY))
@@ -89,6 +89,7 @@ theorem qMul_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C)
     rw [F.onep]; exact toM_one (m := brainpoolp320r1.C.p) (R := 2 ^ (64 * brainpoolp320r1.n)) hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
+  have : Full brainpoolp320r1 := ⟨rfl⟩
   refine WP.mono (gMulAt_ok hc (.inr (.inl rfl)) (by decide) hC mulFn_v mulFn_nf
     (name := "vg_brainpoolp320r1_mul") (px := PX) (py := PY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F hpx
@@ -114,7 +115,7 @@ open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstra
 open Spec.Weierstrass
 
 structure LadPost (base : Addr) (g : Reg → BitVec 64) (P : Point brainpoolp320r1.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size brainpoolp320r1)
   gpr : ∀ r, r ∉ powClob brainpoolp320r1.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -127,7 +128,7 @@ structure LadPost (base : Addr) (g : Reg → BitVec 64) (P : Point brainpoolp320
   rz_lt : sv brainpoolp320r1 base s' RZ < brainpoolp320r1.C.p
 
 /-- `[d]P` by windows, then `Z^(p-2)`. -/
-theorem ladPow_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C) {base : Addr} {s : State} (hs : Scr s base size)
+theorem ladPow_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C) {base : Addr} {s : State} (hs : Scr s base (size brainpoolp320r1))
     {g : Reg → BitVec 64} (F : Fixed brainpoolp320r1 base g s.mem) {P : Point brainpoolp320r1.C} (hP : onCurve brainpoolp320r1.C P = true)
     (hpx : sv brainpoolp320r1 base s PX < brainpoolp320r1.C.p) (hpy : sv brainpoolp320r1 base s PY < brainpoolp320r1.C.p)
     (hrep : Rep brainpoolp320r1.C (tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl PX)) (tmv brainpoolp320r1.C brainpoolp320r1.n base s (brainpoolp320r1.sl PY))
@@ -178,7 +179,7 @@ theorem exchange_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost brainpoolp320r1 s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases brainpoolp320r1
   obtain hpR := unitMod_pow_two hc.p_odd (64 * brainpoolp320r1.n)
   have hp3 := hc.p_ge
   unfold Impl.Ecdh.AArch64.BrainpoolP320r1.exchange
@@ -215,7 +216,7 @@ theorem exchange_ok (hc : BaseCfgOk brainpoolp320r1) (hC : Law brainpoolp320r1.C
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv brainpoolp320r1 (s₀.gpr .x3) s₃ E = sv brainpoolp320r1 (s₀.gpr .x3) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size brainpoolp320r1) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   obtain hq0 : s₂.mem (s₀.gpr .x2) = s₀.mem (s₀.gpr .x2) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)

@@ -34,7 +34,7 @@ theorem MN'_A (c : Cfg) : ModA c.MN' := ⟨sl_mod8 c MN, sl_mod8 c TMP⟩
 
 /-- A slot apart from what an operation writes keeps its number. -/
 theorem sv_keep {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) (h7 : c.n < 10)
-    {base : Addr} (hn : base.toNat + size ≤ 2 ^ 64) {o : Nat} {s s' : State}
+    {base : Addr} (hn : base.toNat + size c ≤ 2 ^ 64) {o : Nat} {s s' : State}
     (h : OpKeep M base (c.sl o) s s') {i : Nat} (hi : i < 45) (hio : i ≠ o) (hit : i ≠ TMP) :
     sv c base s' i = sv c base s i := by
   have hl := sl_le c h7 hi
@@ -46,10 +46,10 @@ theorem sv_keep {M : Mod} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) (h7 : c.n <
 
 /-- The modulus in slot `j` survives an operation writing another slot. -/
 theorem _root_.VG.Proof.Mont.AArch64.ModOkA.keepA64 {M M' : Mod} {m : Nat} {base : Addr} {s s' : State}
-    (hM : ModOkA M size m s.mem base) {j : Nat} (hj : j < 45) (hmo : M.mo = c.sl j) (hMn : M.n = c.n)
-    (hM'n : M'.n = c.n) (hM't : M'.tmp = c.sl TMP) (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64)
+    (hM : ModOkA M (size c) m s.mem base) {j : Nat} (hj : j < 45) (hmo : M.mo = c.sl j) (hMn : M.n = c.n)
+    (hM'n : M'.n = c.n) (hM't : M'.tmp = c.sl TMP) (h7 : c.n < 10) (hn : base.toNat + size c ≤ 2 ^ 64)
     {o : Nat} (h : OpKeep M' base (c.sl o) s s') (hjo : j ≠ o) (hjt : j ≠ TMP) :
-    ModOkA M size m s'.mem base :=
+    ModOkA M (size c) m s'.mem base :=
   ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by
     have := sv_keep hM'n hM't h7 hn h hj hjo hjt
     simp only [sv] at this
@@ -57,7 +57,7 @@ theorem _root_.VG.Proof.Mont.AArch64.ModOkA.keepA64 {M M' : Mod} {m : Nat} {base
 
 /-- `[o] = [a] [b] R⁻¹ mod m`, on slots. -/
 theorem slMul_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA M size m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA M (size c) m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hB : sv c base s b < m) :
     WP isa (.block (mul M (c.sl o) (c.sl a) (c.sl b))) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
@@ -68,7 +68,7 @@ theorem slMul_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : A
 
 /-- `[o] = [a] [b] R⁻¹ mod m`, on slots, in code that runs once. -/
 theorem slMulOnce_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA M size m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA M (size c) m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hB : sv c base s b < m) :
     WP isa (mulOnce M (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o < m ∧ sv c base s' o * 2 ^ (64 * c.n) % m = sv c base s a * sv c base s b % m := by
@@ -79,7 +79,7 @@ theorem slMulOnce_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base
 
 /-- `[o] = ([a] + [b]) mod m`, on slots. -/
 theorem slAdd_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA M size m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA M (size c) m s.mem base) (hA : ModA M) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hAB : sv c base s a + sv c base s b < 2 * m) :
     WP isa (.block (add M (c.sl o) (c.sl a) (c.sl b))) s fun s' => OpKeep M base (c.sl o) s s' ∧
       sv c base s' o = (sv c base s a + sv c base s b) % m := by
@@ -99,7 +99,7 @@ theorem sl_own_fn (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hT : i ≠ 
 
 /-- `[o] = [a] [b] R⁻¹ mod n`, on slots, by a call or inline (`Cfg.mulNP`). -/
 theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MN' size c.C.n s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MN' (size c) c.C.n s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.n) :
     WP isa (c.mulNP (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep c.MN' base (c.sl o) s s' ∧
@@ -131,7 +131,7 @@ theorem slMulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
 
 /-- `[o] = [a] [b] R⁻¹ mod p`, on slots, by a call or inline (`Cfg.mulPP`). -/
 theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPP (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
@@ -152,7 +152,7 @@ theorem slMulP_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
 
 /-- `slMulP_ok`, by the field's shared product (`Cfg.mulPPO`). -/
 theorem slMulPO_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPPO (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧
@@ -164,7 +164,7 @@ theorem slMulPO_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
 
 /-- `slMulP_ok`, where the product runs once (`Cfg.mulPPC`). -/
 theorem slMulPC_ok (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP)
     (hB : sv c base s b < c.C.p) :
     WP isa (c.mulPPC (c.sl o) (c.sl a) (c.sl b)) s fun s' => OpKeep c.MP' base (c.sl o) s s' ∧

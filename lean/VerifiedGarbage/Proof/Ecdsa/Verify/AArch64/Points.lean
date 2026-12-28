@@ -58,7 +58,7 @@ abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V]
 
 /-- After `u` and `v`. -/
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -81,7 +81,7 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s 
   v_lt : sv c base s V < c.C.n
   v : Fin.ofNat c.C.n (sv c base s V) =
     Fin.ofNat c.C.n (sigR c s₀) * Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2)
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   syms : s.syms = s₀.syms
   k : sv c base s K = sigR c s₀
 
@@ -99,12 +99,12 @@ theorem uv_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.uv c =
 
 /-- One multiplication modulo `n`, on numbered slots: it keeps the modulus and
 every other slot but the temporary area's. -/
-theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMN : ModOkA c.MN' size c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
+theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hMN : ModOkA c.MN' (size c) c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
     (hB : sv c base s b < c.C.n) (hoN : o ≠ MN)
     (hoT : o ≠ TMP := by decide) (haT : a ≠ TMP := by decide) (hbT : b ≠ TMP := by decide) :
     WP isa (c.mulNP (c.sl o) (c.sl a) (c.sl b)) s fun s' =>
-      Scr s' base size ∧ ModOkA c.MN' size c.C.n s'.mem base ∧
+      Scr s' base (size c) ∧ ModOkA c.MN' (size c) c.C.n s'.mem base ∧
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (slW c [o, TMP]) s.mem s'.mem ∧
       (∀ {i}, i < 45 → i ≠ o → i ≠ TMP → sv c base s' i = sv c base s i) ∧
@@ -129,7 +129,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   have hn3 := hc.n_ge
   have F := hF.fixed
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
   obtain hr2lt : ∀ {m : Mem}, wordsVal m base (c.sl R2N) c.n = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n →
       wordsVal m base (c.sl R2N) c.n < c.C.n := fun h => by rw [h]; exact Nat.mod_lt _ (by omega_using [hn3])
   rw [scalars_eq]
@@ -304,8 +304,8 @@ open VG.Impl.Ecdsa.Verify.AArch64 (SM' EM' RM' UM VM U V UX UY UZ)
 
 variable {c : Cfg}
 
-theorem tbl_le (h7 : c.n < 10) : bitsAt c.n 0 + 64 * c.n ≤ size := by
-  have := bitsAt0_le c h7; show _ ≤ 8192; omega_arith
+theorem tbl_le (h7 : c.n < 10) : bitsAt c.n 0 + 64 * c.n ≤ size c := by
+  have := bitsAt0_le c h7; have := size_cases c; omega_arith
 
 theorem sl_lt4096 (h0 : 0 < c.n) (h7 : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i < 4096 := by
   by_cases hT : i = TMP
@@ -315,7 +315,7 @@ theorem sl_lt4096 (h0 : 0 < c.n) (h7 : c.n < 10) {i : Nat} (hi : i < 45) : c.sl 
   have := sl_below_bits c hi 0 0 hT; have := bitsAt0_le c h7; omega_arith
 
 /-- `[o] = [a]`, on numbered slots. -/
-theorem copySl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {o a : Nat}
+theorem copySl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) {o a : Nat}
     (ho : o < 45) (ha : a < 45) (hoa : o ≠ a) :
     WP isa (.block (copy c.n (c.sl o) (c.sl a))) s fun s' =>
       sv c base s' o = sv c base s a ∧ KeepRegs [.x1] s s' ∧
@@ -324,7 +324,7 @@ theorem copySl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base 
   exact copy_ok c.n hs (sl_le c hc.n10 ho) (sl_le c hc.n10 ha) (sl_mod8 c o) (sl_mod8 c a) (by omega_arith)
 
 /-- `[o] = x`, on numbered slots. -/
-theorem setSl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {o x : Nat}
+theorem setSl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) {o x : Nat}
     (ho : o < 45) (hx : x < 2 ^ (64 * c.n)) :
     WP isa (.block (setConst c.n (c.sl o) x)) s fun s' =>
       sv c base s' o = x ∧ KeepRegs [.x1] s s' ∧ Outside base (c.sl o) (8 * c.n) s.mem s'.mem :=
@@ -339,9 +339,9 @@ theorem save_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.save c =
   simp only [Impl.Ecdsa.Verify.AArch64.Cfg.save, List.append_assoc]
 
 /-- `U = R`, and `R = O`. -/
-theorem save_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem save_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.save c)) s fun s' =>
-      Scr s' base size ∧ KeepRegs [.x1] s s' ∧ Unch base (slW c saveW) s.mem s'.mem ∧
+      Scr s' base (size c) ∧ KeepRegs [.x1] s s' ∧ Unch base (slW c saveW) s.mem s'.mem ∧
       sv c base s' UX = sv c base s RX ∧ sv c base s' UY = sv c base s RY ∧
       sv c base s' UZ = sv c base s RZ ∧ sv c base s' RX = 0 ∧ sv c base s' RY = c.mont 1 ∧
       sv c base s' RZ = 0 := by
@@ -406,11 +406,11 @@ theorem slW_sub {l l' : List Nat} (h : ∀ i ∈ l, i ∈ l') : ∀ w ∈ slW c 
   fun w hw => by obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw; exact List.mem_map_of_mem (h i hi)
 
 /-- `R = D`. -/
-theorem fromD_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
-    (hM : ModOkA c.MP' size c.C.p s.mem base) :
+theorem fromD_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c))
+    (hM : ModOkA c.MP' (size c) c.C.p s.mem base) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.fromD c)) s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c [RX, RY, RZ]) s.mem s'.mem ∧
-      ModOkA c.MP' size c.C.p s'.mem base ∧ sv c base s' RX = sv c base s DX ∧
+      Scr s' base (size c) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c [RX, RY, RZ]) s.mem s'.mem ∧
+      ModOkA c.MP' (size c) c.C.p s'.mem base ∧ sv c base s' RX = sv c base s DX ∧
       sv c base s' RY = sv c base s DY ∧ sv c base s' RZ = sv c base s DZ := by
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -438,11 +438,11 @@ theorem fromD_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
   · rw [e₄, o O₃ (by decide) (by decide) (by decide), o O₂ (by decide) (by decide) (by decide)]
 
 /-- `R = U + R`, by the complete addition. -/
-theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
-    (hM : ModOkA c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
+theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c))
+    (hM : ModOkA c.MP' (size c) c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.sum c) s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
-      ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p) ∧
+      Scr s' base (size c) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
+      ModOkA c.MP' (size c) c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p) ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd3 (tmv c.C c.n base s (c.sl BM))
           (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
@@ -451,23 +451,23 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  obtain hL : Lay c.MP' size (· ∈ sumSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay c.MP' (size c) (· ∈ sumSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hAl : Aligned c.MP' (· ∈ sumSl.map c.sl) := ⟨fun x hx => by
     obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx; exact sl_mod8 c i, MP'_A c,
     fun f m' h => (hc.call_p f m' h).2⟩
   obtain o : ∀ {s s' : State} {j i : Nat}, Outside base (c.sl j) (8 * c.n) s.mem s'.mem → i < 45 → i ≠ j →
       j ≠ 54 ∧ j ≠ 61 ∧ j ≠ 82 → sv c base s' i = sv c base s i := fun O hi hij hj => sv_out O h7 hn hi hij hj
   -- The end: `R = D`, for `D` the sum.
-  have tail : ∀ {s₁ : State} {W : List Nat}, Scr s₁ base size → s₁.rd = s.rd → s₁.wr = s.wr →
-      Unch base (slW c W) s.mem s₁.mem → (∀ i ∈ W, i ∈ sumW) → ModOkA c.MP' size c.C.p s₁.mem base →
+  have tail : ∀ {s₁ : State} {W : List Nat}, Scr s₁ base (size c) → s₁.rd = s.rd → s₁.wr = s.wr →
+      Unch base (slW c W) s.mem s₁.mem → (∀ i ∈ W, i ∈ sumW) → ModOkA c.MP' (size c) c.C.p s₁.mem base →
       sv c base s₁ DZ < c.C.p → sv c base s₁ DX < c.C.p →
       (tmv c.C c.n base s₁ (c.sl DX), tmv c.C c.n base s₁ (c.sl DY), tmv c.C c.n base s₁ (c.sl DZ)) =
         rcbAdd3 (tmv c.C c.n base s (c.sl BM))
           (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
           (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY)) (tmv c.C c.n base s (c.sl RZ)) →
       WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.fromD c)) s₁ fun s' =>
-        Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
-        ModOkA c.MP' size c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p) ∧
+        Scr s' base (size c) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
+        ModOkA c.MP' (size c) c.C.p s'.mem base ∧ (sv c base s' RZ < c.C.p ∧ sv c base s' RX < c.C.p) ∧
         (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
           rcbAdd3 (tmv c.C c.n base s (c.sl BM))
             (tmv c.C c.n base s (c.sl UX)) (tmv c.C c.n base s (c.sl UY)) (tmv c.C c.n base s (c.sl UZ))
@@ -486,7 +486,7 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     obtain hA : RcbApart c.rcbSlots (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ) :=
       rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumR) rfl rfl (by decide)
         (by decide)
-    obtain hI : Inv c.MP' base size c.C.p (· ∈ sumSl.map c.sl) (sumR.map c.sl)
+    obtain hI : Inv c.MP' base (size c) c.C.p (· ∈ sumSl.map c.sl) (sumR.map c.sl)
         (fun x => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base x c.n)) s := by
       refine ⟨hs, hM, map_sl_sub (by decide), fun x hx => ?_, fun _ _ => rfl⟩
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -544,13 +544,13 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
     obtain tx₂ : sv c base s₂ TX = sv c base s RX := cx₂.trans (o O₁ (i := RX) (by decide) (by decide) (by decide))
     obtain ty₂ : sv c base s₂ TY = sv c base s RY := cy₂.trans (o O₁ (i := RY) (by decide) (by decide) (by decide))
     obtain tz₂ : sv c base s₂ TZ = sv c base s RZ := cz₂.trans (o O₁ (i := RZ) (by decide) (by decide) (by decide))
-    obtain M₂ : ModOkA c.MP' size c.C.p s₂.mem base :=
+    obtain M₂ : ModOkA c.MP' (size c) c.C.p s₂.mem base :=
       (hM.unch O₁.unch (apart_slW (c := c) (l := [EM]) (i := MP) (by decide)) hn).unch U₂'
         (apart_slW (c := c) (l := [TX, TY, TZ]) (i := MP) (by decide)) hn
     -- `R = U`, and `D = R + T`.
     obtain ⟨E, hE⟩ : ∃ E : Nat → Fin c.C.p, E = fun x => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₂.mem base x c.n) :=
       ⟨_, rfl⟩
-    obtain hI : Inv c.MP' base size c.C.p (· ∈ sumSl.map c.sl) (([AP, BM, UX, UY, UZ, TX, TY, TZ] : List Nat).map c.sl)
+    obtain hI : Inv c.MP' base (size c) c.C.p (· ∈ sumSl.map c.sl) (([AP, BM, UX, UY, UZ, TX, TY, TZ] : List Nat).map c.sl)
         E s₂ := by
       refine ⟨hs₂, M₂, map_sl_sub (by decide), fun x hx => ?_, fun x _ => by subst hE; rfl⟩
       obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -576,7 +576,7 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
         obtain key : ∀ i ∈ ([T0, T1, T2, T3, T4, T5, DX, DY, DZ, AP, BM, RX, RY, RZ, TX, TY, TZ] : List Nat),
           i < 45 ∧ i ≠ TMP := by decide
         exact sl_own c hc.n10 (key i hi).1 (key i hi).2
-    obtain hpa : AddOk c.MP' size (· ∈ sumSl.map c.sl) c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ)
+    obtain hpa : AddOk c.MP' (size c) (· ∈ sumSl.map c.sl) c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ)
         (c.pt DX DY DZ) (some ⟨name, c.sl EM, mulf⟩) := by
       have := addOk_of hc.toBaseCfgOk (Sl := (· ∈ sumSl.map c.sl))
         (lay_map_em hc.toBaseCfgOk rfl rfl rfl (l := sumSl) (by decide))
@@ -639,7 +639,7 @@ theorem sum_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
 `[u]G` and `[v]Q`: `R` holds their complete addition. -/
 structure Pts (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64)
     (Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -651,12 +651,12 @@ structure Pts (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64)
   pt : ∃ X1 Y1 Z1 X2 Y2 Z2 : Fe c.C, Q₁ 0 X1 Y1 Z1 ∧ Q₂ 0 X2 Y2 Z2 ∧
     (tmv c.C c.n base s (c.sl RX), tmv c.C c.n base s (c.sl RY), tmv c.C c.n base s (c.sl RZ)) =
       rcbAdd (Fin.ofNat c.C.p c.C.a) (Fin.ofNat c.C.p (3 * c.C.b)) X1 Y1 Z1 X2 Y2 Z2
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   k : sv c base s K = sigR c s₀
   rx_lt : sv c base s RX < c.C.p
 
 /-- The shared additions' copy of `b`, outside the live point and scalar slots. -/
-theorem preparePadd_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem preparePadd_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) :
     WP isa c.preparePadd s fun t => KeepRegs [.x1] s t ∧
       Unch base (slW c [EM]) s.mem t.mem ∧ AddReady base c.MP' t.mem c.rcbSlots c.padd := by
   unfold Cfg.preparePadd
@@ -684,10 +684,10 @@ structure HFixed (c : Cfg) (base : Addr) (s : State) (T : Addr) : Prop where
   tsym : s.syms c.combCfg.tsym = T
   tbl : TblMem s T c.combWords
   out : ∀ i < c.combWords.length, ∀ b < 8,
-    size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+    (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
 
 theorem _root_.VG.Proof.Weierstrass.AArch64.TCombFixed.hfixed {base : Addr} {s : State} {k : Nat} {T : Addr}
-    (h : TCombFixed c.combCfg c.C base size s k T c.combWords) : HFixed c base s T :=
+    (h : TCombFixed c.combCfg c.C base (size c) s k T c.combWords) : HFixed c base s T :=
   ⟨h.a, h.b, h.ro_lt, h.zero, h.tsym, h.tbl, h.out⟩
 
 /-- What the verification's `[u]G` writes: the comb's slots, with `EXPP`
@@ -701,10 +701,10 @@ tables are (`HFixed`) and `b` is where the complete additions read it
 (`AddReady`), `R = [u]G` for `u` in `U` below `n`, with only `GW` and the
 registers of `tcombClob` written, `b` still there. -/
 def GMulOk (c : Cfg) (gmul : Prog isa) : Prop :=
-  ∀ {base T : Addr} {s : State}, Scr s base size → ModOkA c.combCfg.M size c.C.p s.mem base →
+  ∀ {base T : Addr} {s : State}, Scr s base (size c) → ModOkA c.combCfg.M (size c) c.C.p s.mem base →
     HFixed c base s T → AddReady base c.combCfg.M s.mem c.combCfg.S c.padd →
     WP isa gmul s fun s' => KeepRegs (tcombClob c.combCfg.M.n) s s' ∧ Unch base (GW c) s.mem s'.mem ∧
-      ModOkA c.combCfg.M size c.C.p s'.mem base ∧
+      ModOkA c.combCfg.M (size c) c.C.p s'.mem base ∧
       (∀ x ∈ [c.combCfg.A.x, c.combCfg.A.y, c.combCfg.A.z], wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
       (sv c base s U < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
         (tmv c.C c.combCfg.M.n base s' c.combCfg.A.y) (tmv c.C c.combCfg.M.n base s' c.combCfg.A.z)
@@ -719,12 +719,12 @@ theorem fixedOk_GW : FixedOk c (GW c) :=
 /-- What `[u]G` needs, after `b` is where the complete additions' function
 reads it. -/
 theorem preparePadd_ready (hc : CfgOk c) {s : State} {base : Addr} {g : Reg → BitVec 64} {T : Addr}
-    (hs : Scr s base size) (F : Fixed c base g s.mem) (hTM : TblMem s T c.combWords)
+    (hs : Scr s base (size c)) (F : Fixed c base g s.mem) (hTM : TblMem s T c.combWords)
     (hout : ∀ i < c.combWords.length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hsy : s.syms c.tsym = T) :
-    WP isa c.preparePadd s fun t => Scr t base size ∧ KeepRegs [.x1] s t ∧ Unch base (slW c [EM]) s.mem t.mem ∧
-      ModOkA c.combCfg.M size c.C.p t.mem base ∧ HFixed c base t T ∧
+    WP isa c.preparePadd s fun t => Scr t base (size c) ∧ KeepRegs [.x1] s t ∧ Unch base (slW c [EM]) s.mem t.mem ∧
+      ModOkA c.combCfg.M (size c) c.C.p t.mem base ∧ HFixed c base t T ∧
       AddReady base c.combCfg.M t.mem c.combCfg.S c.padd := by
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -733,7 +733,7 @@ theorem preparePadd_ready (hc : CfgOk c) {s : State} {base : Addr} {g : Reg → 
   refine WP.mono_syms (preparePadd_ok hc.toBaseCfgOk hs) fun s₁ ⟨k₁, U₁, hr⟩ sy₁ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   obtain F₁ := F.unch h7 hn (fixedOk_slW (by decide)) U₁
-  obtain hW₁ : ∀ w ∈ slW c [EM], w.1 + w.2 ≤ size := fun w hw => by
+  obtain hW₁ : ∀ w ∈ slW c [EM], w.1 + w.2 ≤ size c := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact sl_le c h7 (i := EM) (by decide)
   refine ⟨hs₁, k₁, U₁, modP_of hc.toBaseCfgOk F₁.mp, ⟨?_, ?_, fun x hx => ?_, F₁.zero, by rw [sy₁]; exact hsy,
     TblMem.of_unch hTM (by rw [k₁.rd, k₁.wr]) U₁ hW₁ hout, hout⟩, hr⟩
@@ -808,7 +808,7 @@ theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwind
   -- `U = [u]G`, `R = O`.
   refine WP.seq (WP.mono (save_ok hc hs₂) fun s₃ ⟨hs₃, k₃, U₃, ux₃, uy₃, uz₃, _, _, _⟩ => ?_)
   obtain ready₃ : AddReady base (winQ c).M s₃.mem (winQ c).S c.padd :=
-    ready₂.unch (combAddOk hc.toBaseCfgOk) (by simp [combSlots, TCombCfg.toComb]) (by decide) U₃ (saveFar c)
+    ready₂.unch (combAddOk hc.toBaseCfgOk) (by simp [combSlots, TCombCfg.toComb]) (Nat.le_trans (size_enc c) (by decide)) U₃ (saveFar c)
   obtain F₃ := F₂.unch h7 hn (fixedOk_slW (by decide)) U₃
   obtain sub₂ : ∀ i ∈ [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP],
       i ∈ ptsW := by decide
@@ -918,7 +918,7 @@ theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwind
     rcases hw with hw | (hw | hw) | hw
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-      rw [hw]; have := bitsAt0_le c h7; show _ ≤ 8192; omega_arith
+      rw [hw]; have := bitsAt0_le c h7; have := size_cases c; omega_arith
     · simp only [winX, List.mem_cons, List.not_mem_nil, or_false] at hw
       have := sl_le' c h7 (i := WT) (by decide)
       obtain e1 : c.sl WK + 16 * c.n ≤ c.sl WT := by simp (disch := decide) only [sl_eq]; unfold WK WT; omega_arith
@@ -927,8 +927,8 @@ theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwind
         have : 8 * c.n * 87 = 8 * c.n * 55 + 256 * c.n := by omega_arith
         omega_arith
       rcases hw with rfl | rfl
-      · show c.sl WK + 16 * c.n ≤ size; omega_arith
-      · show c.sl WB + 64 * (c.n + 1) ≤ size; omega_arith
+      · show c.sl WK + 16 * c.n ≤ (size c); omega_arith
+      · show c.sl WB + 64 * (c.n + 1) ≤ (size c); omega_arith
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       exact sl_le' c h7 ((show ∀ i ∈ ptsW ++ tblI, i < 112 by decide) i hi)
 

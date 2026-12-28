@@ -53,13 +53,13 @@ structure St₂ (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : St
 to `n - 1`, and what it may write. -/
 def CombCorrect (c : Cfg) (code : Prog isa) : Prop :=
   ∀ {base : Addr} {k : Nat} {T : Addr} {s : State},
-    Scr s base size → ModOkA c.combCfg.M size c.C.p s.mem base →
-    TCombFixed c.combCfg c.C base size s k T c.combWords →
+    Scr s base (size c) → ModOkA c.combCfg.M (size c) c.C.p s.mem base →
+    TCombFixed c.combCfg c.C base (size c) s k T c.combWords →
     sv c base s K = k ∧ sv c base s MN = c.C.n →
     WP isa code s fun s' =>
       KeepRegs (tcombClob c.combCfg.M.n) s s' ∧
       Unch base (combPW c) s.mem s'.mem ∧
-      ModOkA c.combCfg.M size c.C.p s'.mem base ∧
+      ModOkA c.combCfg.M (size c) c.C.p s'.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal s'.mem base x c.combCfg.M.n < c.C.p) ∧
       (0 < k → k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s' c.combCfg.A.x)
@@ -78,7 +78,7 @@ theorem stage₂_keep (hc : BaseCfgOk c) (comb : Prog isa) (hcomb : CombCorrect 
   have F := hS.fixed
   obtain hkl : kv c s₀ < 2 ^ (64 * c.n) := hS.k ▸ wordsVal_lt _ _ _ _
   obtain ⟨hTM, hout⟩ := tbl_of hTP hS.rd hS.unch
-  obtain hF : TCombFixed c.combCfg c.C base size s (kv c s₀) (s₀.syms c.tsym) c.combWords := by
+  obtain hF : TCombFixed c.combCfg c.C base (size c) s (kv c s₀) (s₀.syms c.tsym) c.combWords := by
     refine ⟨?_, ?_, ?_, F.zero, fun t ht => hS.t₀ t ht, hkl, by rw [hS.syms]; rfl, hTM, hout⟩
     · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl AP) c.n) = _
       rw [F.ap]; exact toM_cmont hc _

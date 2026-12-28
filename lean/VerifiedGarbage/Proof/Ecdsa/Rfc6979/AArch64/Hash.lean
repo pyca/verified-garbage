@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.AArch64
 public import VerifiedGarbage.Impl.RsaOaep.AArch64.Mgf1.Table
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Instance
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
@@ -74,7 +75,7 @@ def rfcAArch64 (E : Impl.Ecdsa.AArch64.Cfg) (I : Proof.Ecdsa.Rfc6979.Instance) (
     let out : Region := ⟨s.gpr .x0, 2 * I.ecdsa.curve.len⟩
     let d : Region := ⟨s.gpr .x1, I.ecdsa.curve.len⟩
     let digest : Region := ⟨s.gpr .x2, I.hashLen⟩
-    let scratch : Region := ⟨s.gpr .x4, 8192⟩
+    let scratch : Region := ⟨s.gpr .x4, Ecdsa.AArch64.size E⟩
     let tab : Region := ⟨s.gpr .x5, 48⟩
     let stk : Region := below s.sp N
     s.rd = [d, digest, tab] ++ tableRegions E (tableAddr E s.syms) ∧ s.wr = [out, scratch] ∧
@@ -83,7 +84,7 @@ def rfcAArch64 (E : Impl.Ecdsa.AArch64.Cfg) (I : Proof.Ecdsa.Rfc6979.Instance) (
       stk.Disjoint out ∧ stk.Disjoint d ∧ stk.Disjoint digest ∧ stk.Disjoint scratch ∧
       (s.gpr .x0).toNat + 2 * I.ecdsa.curve.len ≤ 2 ^ 64 ∧
       (s.gpr .x1).toNat + I.ecdsa.curve.len ≤ 2 ^ 64 ∧
-      (s.gpr .x2).toNat + I.hashLen ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64 ∧ N ≤ s.sp.toNat ∧
+      (s.gpr .x2).toNat + I.hashLen ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + Ecdsa.AArch64.size E ≤ 2 ^ 64 ∧ N ≤ s.sp.toNat ∧
       TblOk E s [out, scratch, stk] ∧
       (s.gpr .x5).toNat + 48 ≤ 2 ^ 64 ∧ tab.Disjoint out ∧ tab.Disjoint scratch ∧ tab.Disjoint stk ∧
       TabFacts s
@@ -147,11 +148,11 @@ def coreK (E : Impl.Ecdsa.AArch64.Cfg) : Contract AArch64.isa where
     let d : Region := ⟨s.gpr .x1, E.C.len⟩
     let digest : Region := ⟨s.gpr .x2, E.C.len⟩
     let k : Region := ⟨s.gpr .x3, E.C.len⟩
-    let scratch : Region := ⟨s.gpr .x4, 8192⟩
+    let scratch : Region := ⟨s.gpr .x4, Ecdsa.AArch64.size E⟩
     s.rd = [d, digest, k] ++ tableRegions E (tableAddr E s.syms) ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 2 * E.C.len ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64 ∧ TblOk E s [out, scratch]
+      (s.gpr .x0).toNat + 2 * E.C.len ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + Ecdsa.AArch64.size E ≤ 2 ^ 64 ∧ TblOk E s [out, scratch]
   post s s' :=
     match coreSigOf E s.mem (s.gpr .x1) (s.gpr .x2) (s.gpr .x3) with
     | some rs => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) (2 * E.C.len) = encode E.C rs
@@ -368,7 +369,7 @@ variable {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E)
 abbrev OUT : Region := ⟨L.out, 2 * L.q⟩
 abbrev D : Region := ⟨L.d, L.q⟩
 abbrev DG : Region := ⟨L.dg, dn⟩
-abbrev SCR : Region := ⟨L.scr, 8192⟩
+abbrev SCR : Region := ⟨L.scr, Ecdsa.AArch64.size E⟩
 /-- The table of HMAC. -/
 abbrev TAB : Region := ⟨L.tab, 48⟩
 /-- The stack used. -/
@@ -399,7 +400,7 @@ structure Ok : Prop where
   no : L.out.toNat + 2 * L.q ≤ 2 ^ 64
   nd : L.d.toNat + L.q ≤ 2 ^ 64
   ng : L.dg.toNat + dn ≤ 2 ^ 64
-  nc : L.scr.toNat + 8192 ≤ 2 ^ 64
+  nc : L.scr.toNat + Ecdsa.AArch64.size E ≤ 2 ^ 64
   /-- The table does not wrap around, and is apart from what the code writes. -/
   nt : L.tab.toNat + 48 ≤ 2 ^ 64
   to : L.TAB.Disjoint L.OUT
@@ -421,6 +422,10 @@ def Within (r R : Region) : Prop := ∃ off, r.base = R.base + BitVec.ofNat 64 o
 
 theorem within_off (p : Addr) {d n k : Nat} (h : d + n ≤ k) :
     Within ⟨p + BitVec.ofNat 64 d, n⟩ ⟨p, k⟩ := ⟨d, rfl, h⟩
+
+/-- A region of the working space. -/
+theorem within_scr {E : Impl.Ecdsa.AArch64.Cfg} (p : Addr) {d n : Nat} (h : d + n ≤ 5952) :
+    Within ⟨p + BitVec.ofNat 64 d, n⟩ ⟨p, Ecdsa.AArch64.size E⟩ := within_off p (Nat.le_trans h (Ecdsa.AArch64.size_ge E))
 
 theorem within_base (p : Addr) {n k : Nat} (h : n ≤ k) : Within ⟨p, n⟩ ⟨p, k⟩ :=
   ⟨0, (BitVec.add_zero p).symm, by simpa using h⟩
@@ -454,21 +459,21 @@ theorem Safe.of_sub {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} {L : Lay dn E} {r r'
   exacts [.inl fun x hx => hs x (h x hx), .inr (.inl fun x hx => hs x (h x hx)),
     .inr (.inr (.inl fun x hx => hs x (h x hx))), .inr (.inr (.inr fun x hx => hs x (h x hx)))]
 
-theorem safe_scr {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) {d n : Nat} (h : d + n ≤ 8192) :
+theorem safe_scr {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) {d n : Nat} (h : d + n ≤ 5952) :
     Safe L ⟨L.scr + BitVec.ofNat 64 d, n⟩ :=
-  .inr (.inl (Offset.sub_base _ h))
+  .inr (.inl (Offset.sub_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E))))
 
 namespace Lay.Ok
 
 variable {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} {L : Lay dn E}
 
-theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : e + k ≤ 8192) :
+theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : e + k ≤ 5952) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ h₂)
+  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
 
-theorem stk_scr0 (h : L.Ok) {d n k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : k ≤ 8192) :
+theorem stk_scr0 (h : L.Ok) {d n k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : k ≤ 5952) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Region.sub_prefix h₂)
+  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Region.sub_prefix (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
 
 theorem stk_SCR (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SCR := h.kc.sub_left (Offset.sub_base _ h₁)
@@ -477,9 +482,9 @@ theorem stk_OUT (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.OUT := h.ko.sub_left (Offset.sub_base _ h₁)
 
 /-- The 16 bytes the calls use, apart from `scratch`. -/
-theorem low_scr (h : L.Ok) {e k : Nat} (h₂ : e + k ≤ 8192) :
+theorem low_scr (h : L.Ok) {e k : Nat} (h₂ : e + k ≤ 5952) :
     Region.Disjoint ⟨L.B, 16⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Offset.sub_base _ h₂)
+  (h.kc.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Offset.sub_base _ (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
 
 /-- A region at an offset of the stack apart from every safe region: at or
 above the pointers and below `h`'s place, or above the table's slot. -/
@@ -610,13 +615,15 @@ theorem inFrW (hc : Ctx L g m₀ t) {d n : Nat} (h₁ : 16 ≤ d) (h₂ : d + n 
   have := L.he
   ⟨L.FR, by rw [hc.wr]; simp, Offset.contains _ h₁ (by omega_arith) (by omega_arith)⟩
 
-theorem inScr (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 8192) :
+theorem inScr (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 5952) :
     InRegions (t.rd ++ t.wr) (L.scr + BitVec.ofNat 64 o) n :=
-  ⟨L.SCR, by rw [hc.rd, hc.wr]; simp, Offset.contains_base _ h (by omega_arith)⟩
+  have := Ecdsa.AArch64.size_enc E
+  ⟨L.SCR, by rw [hc.rd, hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E)) (by omega_arith)⟩
 
-theorem inScrW (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 8192) :
+theorem inScrW (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 5952) :
     InRegions t.wr (L.scr + BitVec.ofNat 64 o) n :=
-  ⟨L.SCR, by rw [hc.wr]; simp, Offset.contains_base _ h (by omega_arith)⟩
+  have := Ecdsa.AArch64.size_enc E
+  ⟨L.SCR, by rw [hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E)) (by omega_arith)⟩
 
 theorem inTab (hL : L.Ok) (hc : Ctx L g m₀ t) {o : Nat} (h : o + 8 ≤ 48) :
     InRegions (t.rd ++ t.wr) (L.tab + BitVec.ofNat 64 o) 8 :=

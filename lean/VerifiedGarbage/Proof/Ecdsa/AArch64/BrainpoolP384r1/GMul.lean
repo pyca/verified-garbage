@@ -29,10 +29,10 @@ theorem mulFn_nf : (GeneralMul.mulFn brainpoolp384r1).noFrames = true := by lit_
 abbrev gW : List (Nat × Nat) := slW brainpoolp384r1 [EXPP] ++ gMulW brainpoolp384r1
 
 theorem gMul_ok (hc : BaseCfgOk brainpoolp384r1) (hC : Law brainpoolp384r1.C)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size brainpoolp384r1))
     (F : Fixed brainpoolp384r1 base g s.mem) :
     WP isa gMul s fun s' => KeepRegs (powClob 6) s s' ∧ Unch base gW s.mem s'.mem ∧
-      Fixed brainpoolp384r1 base g s'.mem ∧ ModOkA brainpoolp384r1.MP' size brainpoolp384r1.C.p s'.mem base ∧
+      Fixed brainpoolp384r1 base g s'.mem ∧ ModOkA brainpoolp384r1.MP' (size brainpoolp384r1) brainpoolp384r1.C.p s'.mem base ∧
       (∀ x ∈ [brainpoolp384r1.sl RX, brainpoolp384r1.sl RY, brainpoolp384r1.sl RZ], wordsVal s'.mem base x brainpoolp384r1.n < brainpoolp384r1.C.p) ∧
       Rep brainpoolp384r1.C (tmv brainpoolp384r1.C brainpoolp384r1.n base s' (brainpoolp384r1.sl RX))
         (tmv brainpoolp384r1.C brainpoolp384r1.n base s' (brainpoolp384r1.sl RY))
@@ -44,6 +44,7 @@ theorem gMul_ok (hc : BaseCfgOk brainpoolp384r1) (hC : Law brainpoolp384r1.C)
     show Point.affine (toM _ _ (wordsVal s.mem base (brainpoolp384r1.sl GX) brainpoolp384r1.n))
       (toM _ _ (wordsVal s.mem base (brainpoolp384r1.sl GY) brainpoolp384r1.n)) = Point.affine _ _
     rw [F.gx, F.gy, toM_cmont hc, toM_cmont hc]
+  have : Full brainpoolp384r1 := ⟨rfl⟩
   have W := gMulAt_ok hc (.inr (.inr (.inl rfl))) (by decide) hC mulFn_v mulFn_nf
     (name := "vg_brainpoolp384r1_mul") (px := GX) (py := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F (lt_of_eq_of_lt F.gx (hmont _))

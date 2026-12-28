@@ -46,7 +46,7 @@ def EFin (c : Cfg) (s₀ s' : State) : Prop :=
 
 /-- What the multiplication starts from, and what is left to do after it and the inversion of its `Z`. -/
 structure EMid (c : Cfg) (Z : List Nat) (s₀ s : State) (g : Reg → BitVec 64) (P : Point c.C) : Prop where
-  scr : Scr s (s₀.gpr .x3) size
+  scr : Scr s (s₀.gpr .x3) (size c)
   z : ∀ z ∈ Z, Scr s (s₀.gpr .x3) z
   fixed : Fixed c (s₀.gpr .x3) g s.mem
   onC : onCurve c.C P = true
@@ -65,7 +65,7 @@ theorem exchangeFront_ok (hc : CfgOk c) (hC : Law c.C) {Z : List Nat}
     WP isa (Impl.Ecdh.AArch64.Cfg.exchangeFront c) s₀ fun s => ∃ g P, EMid c Z s₀ s g P := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   rw [exchangeFront_eq]
@@ -102,7 +102,7 @@ theorem exchangeFront_ok (hc : CfgOk c) (hC : Law c.C) {Z : List Nat}
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv c (s₀.gpr .x3) s₃ E = sv c (s₀.gpr .x3) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size c) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   obtain hq0 : s₂.mem (s₀.gpr .x2) = s₀.mem (s₀.gpr .x2) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)

@@ -308,7 +308,7 @@ def jointPrepProgram : Prog isa :=
     (Impl.Weierstrass.AArch64.FastNaf.prep P256Joint.cfg.K (p256.sl V) 5)
 
 structure JointPrepPost (base : Addr) (g : Reg → BitVec 64) (P : Point p256.C) (s t : State) : Prop where
-  field : Inv P256Joint.cfg.K.M base size p256.C.p (·∈jacWinSlots P256Joint.cfg.K)
+  field : Inv P256Joint.cfg.K.M base (size p256) p256.C.p (·∈jacWinSlots P256Joint.cfg.K)
     (winRo P256Joint.cfg.K) (tmv p256.C 4 base t) t
   peer : NafWindowInput P256Joint.cfg.K p256.C base P (sv p256 base s V) t
   generator : ∀ i<jointGLen P256Joint.cfg,t.mem (off base (P256Joint.cfg.gBits+i))=
@@ -329,7 +329,7 @@ theorem apart_jointPrep {i : Nat} (hi : i<45) :
   · apply Or.inl; rw [sl_eq4 p256 (by decide)]; change 64+32*i+32≤1824; omega_using [hi]
 
 theorem jointPrepStage_ok (hc : CfgOk p256) (hC : Law p256.C) {base : Addr} {s : State}
-    (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed p256 base g s.mem) {P : Point p256.C}
+    (hs : Scr s base (size p256)) {g : Reg → BitVec 64} (F : Fixed p256 base g s.mem) {P : Point p256.C}
     (hpx : sv p256 base s PX<p256.C.p) (hpy : sv p256 base s PY<p256.C.p)
     (hrep : Rep p256.C (tmv p256.C 4 base s (p256.sl PX)) (tmv p256.C 4 base s (p256.sl PY))
       (tmv p256.C 4 base s (p256.sl ONEP)) P) :
@@ -358,7 +358,7 @@ theorem jointPrepStage_ok (hc : CfgOk p256) (hC : Law p256.C) {base : Addr} {s :
     · exact lt_of_eq_of_lt (e₂ (i:=PX) (by decide)) hpx
     · exact lt_of_eq_of_lt (e₂ (i:=PY) (by decide)) hpy
     · exact lt_of_eq_of_lt F₂.onep (Nat.mod_lt _ (by omega_using [hpx]))
-  have hI : Inv (P256Joint.cfg.K).M base size p256.C.p (·∈jacWinSlots (P256Joint.cfg.K))
+  have hI : Inv (P256Joint.cfg.K).M base (size p256) p256.C.p (·∈jacWinSlots (P256Joint.cfg.K))
       (winRo (P256Joint.cfg.K)) (tmv p256.C p256.n base s₂) s₂ :=
     ⟨hs₂,hM₂,fun _ hx => List.mem_append_left _ (List.mem_append_left _ hx),hlt,fun _ _ => rfl⟩
   have one : tmv p256.C p256.n base s₂ (p256.sl ONEP)=1 := by
@@ -468,7 +468,7 @@ theorem buildStage_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.
     {s₀ s : State} (h : JointPrepPost base g P s₀ s) :
     WP isa Impl.P256.VerifyTable.build s fun t =>
       AllocatedFrame Proof.P256.VerifyTable.regs base Proof.P256.VerifyTable.buildW s t ∧
-      Inv P256Joint.cfg.K.M base size p256.C.p (·∈jointSlots P256Joint.cfg)
+      Inv P256Joint.cfg.K.M base (size p256) p256.C.p (·∈jointSlots P256Joint.cfg)
         (jointLive P256Joint.cfg) (tmv p256.C 4 base t) t ∧
       JointStable P256Joint.cfg p256.C base P (sv p256 base s₀ U) (sv p256 base s₀ V) t := by
   have hi : Inv Proof.P256.VerifyTable.M base 8192 Proof.P256.VerifyTable.C.p
@@ -532,17 +532,17 @@ def allocatedSetup : Prog isa := .seq jointPrepProgram <|
   .seq Impl.P256.VerifyTable.build (.block [])
 
 structure AllocatedSetupPost (base T : Addr) (P : Point p256.C) (u v : Nat) (s t : State) : Prop where
-  field : Inv P256Joint.cfg.K.M base size p256.C.p (·∈jointSlots P256Joint.cfg)
+  field : Inv P256Joint.cfg.K.M base (size p256) p256.C.p (·∈jointSlots P256Joint.cfg)
     (jointLive P256Joint.cfg) (tmv p256.C 4 base t) t
   stable : JointStable P256Joint.cfg p256.C base P u v t
-  generator : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base size (G p256.C) T t
+  generator : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base (size p256) (G p256.C) T t
   rd : t.rd=s.rd
   wr : t.wr=s.wr
   sp : t.sp=s.sp
   unch : Unch base allocatedSetupRanges s.mem t.mem
   syms : t.syms=s.syms
 
-theorem allocatedSetup_bounds : ∀ w∈allocatedSetupRanges,w.1+w.2≤size := by decide +kernel
+theorem allocatedSetup_bounds : ∀ w∈allocatedSetupRanges,w.1+w.2≤(size p256) := by decide +kernel
 
 theorem allocatedSetup_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p256.C)
     (hT : CombOkW p256.C 9 1 P256Joint.p256v.tbl P256Joint.p256v.start)
@@ -567,10 +567,10 @@ theorem allocatedSetup_ok (hc : CfgOk p256) (hC : Law p256.C) (hO : PrimeOrder p
   have rd : b.rd=s.rd := kb.regs.rd.trans ia.keep.rd
   have wr : b.wr=s.wr := kb.regs.wr.trans ia.keep.wr
   have ss : b.syms=s.syms := sy.trans ia.syms
-  have whole : Unch base [(0,size)] s₀.mem b.mem := unch_whole (hM.unch.trans un) (by
+  have whole : Unch base [(0,(size p256))] s₀.mem b.mem := unch_whole (hM.unch.trans un) (by
     intro w hw
     rcases List.mem_append.mp hw with hw | hw
-    · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add size)
+    · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add (size p256))
     · exact allocatedSetup_bounds w hw)
   obtain ⟨table,outside⟩ := tbl_of hTP (rd.trans hM.rd) whole
   have gen := JointGenerator.of_table hc hC hT table outside (by rw [ss,hM.syms]; rfl)
@@ -594,7 +594,7 @@ open VG.Impl.Ecdh.AArch64 (PX PY)
 def bodyRanges : List (Nat × Nat) := jointPointRanges++[(7104,576)]
 def pointRanges : List (Nat × Nat) := bodyRanges++[(7800,32)]
 
-theorem point_bounds : ∀ w∈pointRanges,w.1+w.2≤size := by decide +kernel
+theorem point_bounds : ∀ w∈pointRanges,w.1+w.2≤(size p256) := by decide +kernel
 theorem point_fixed : FixedOk p256 pointRanges := by unfold FixedOk; decide +kernel
 
 theorem save_same {s t : State} {base : Addr}
@@ -613,10 +613,10 @@ theorem mid_saved {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64}
     (hu : Outside base 7800 32 s.mem t.mem) (hsy : t.syms=s.syms) :
     Mid p256 s₀ base g t := by
   have same := save_same hu
-  have whole : Unch base [(0,size)] s₀.mem t.mem := unch_whole (h.unch.trans hu.unch) (by
+  have whole : Unch base [(0,(size p256))] s₀.mem t.mem := unch_whole (h.unch.trans hu.unch) (by
     intro w hw
     rcases List.mem_append.mp hw with hw | hw
-    · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add size)
+    · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add (size p256))
     · rw [List.mem_singleton.mp hw]; decide)
   refine ⟨h.scr.of_keepRegs hk (by simp),hk.wr.trans h.wr,hk.rd.trans h.rd,
     h.fixed.unch (by decide) h.scr.nowrap (by unfold FixedOk; decide +kernel) hu.unch,
@@ -639,7 +639,7 @@ theorem mid_saved {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64}
 
 /-- The allocated body preserves the numerical inputs to the final check. -/
 theorem finalState_of_allocated {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64}
-    (h : Mid p256 s₀ base g s) (hs : Scr t base size)
+    (h : Mid p256 s₀ base g s) (hs : Scr t base (size p256))
     (hr : t.rd=s.rd) (hw : t.wr=s.wr) (hu : Unch base pointRanges s.mem t.mem)
     (hx : sv p256 base t RX<p256.C.p) (hz : sv p256 base t RZ<p256.C.p) :
     FinalState p256 s₀ base g t := by
@@ -658,7 +658,7 @@ theorem finalState_of_allocated {s₀ s t : State} {base : Addr} {g : Reg → Bi
   · exact unch_whole (h.unch.trans hu) (by
       intro w hw
       rcases List.mem_append.mp hw with hw | hw
-      · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add size)
+      · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add (size p256))
       · exact point_bounds w hw)
   · rw [same VG.Impl.Ecdsa.AArch64.K (by simp)]; exact h.k
 
@@ -678,7 +678,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64 Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 structure BodyPost (base : Addr) (P : Point C) (s t : State) : Prop where
-  scr : Scr t base size
+  scr : Scr t base (size p256)
   rd : t.rd=s.rd
   wr : t.wr=s.wr
   sp : t.sp=s.sp
