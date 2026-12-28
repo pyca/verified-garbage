@@ -4,15 +4,13 @@ public import VerifiedGarbage.Impl.Mont.AArch64.P521
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Mont
 
 /-!
-# P-521's field products as functions on AArch64
+# P-521's field square as a function on AArch64
 
-`vg_p521_prod_mod_p(ws, o, a, b)` and `vg_p521_sqr_mod_p(ws, o, a)`:
-`[o] = [a] [b] R⁻¹` and `[a]^2 R⁻¹` modulo `p`, for operands below `p`, with
-the entry and the exit of `vg_p521_mul_mod_p` (`Mont.lean`), which takes any
-`[a]`: the offsets zero-extended, the callee-saved registers the function
-writes saved in vector lanes, the pointers in `x19` (`[a]`; not `x28`, the goroutine's register under Go's
-ABI), `x27` (`[b]`,
-from `x3`, which the product uses) and `x30` (`[o]`).
+`vg_p521_sqr_mod_p(ws, o, a)`: `[o] = [a]^2 R⁻¹` modulo `p`, for `[a]` below
+`p`, with the entry and the exit of `vg_p521_mul_mod_p` (`Mont.lean`), which
+computes the products: the offsets zero-extended, the callee-saved registers
+the function writes saved in vector lanes, the pointers in `x19` (`[a]`; not
+`x28`, the goroutine's register under Go's ABI) and `x30` (`[o]`).
 -/
 
 @[expose] public section
@@ -20,9 +18,6 @@ from `x3`, which the product uses) and `x30` (`[o]`).
 namespace VG.Impl.Weierstrass.AArch64.P521
 
 open VG.AArch64 VG.Impl.Mont VG.Impl.Mont.AArch64 VG.Impl.Weierstrass.AArch64
-
-/-- The product's body, from its pointers. -/
-def prodBody : List Instr := .addImm .x .x27 .x3 0 :: Impl.Mont.AArch64.P521.mulR .x19 .x27 .x30 0 0 0
 
 /-- The square's body, from its pointers. -/
 def sqrBody : List Instr := Impl.Mont.AArch64.P521.sqrR .x19 .x30 0 0
@@ -32,9 +27,6 @@ def fn (body : List Instr) : Prog isa :=
   .seq (.block Mont.zextCode)
     (.block (Mont.saveCode 9 ++ ([.add .x .x30 .x0 .x1, .add .x .x19 .x0 .x2, .add .x .x3 .x0 .x3] : List Instr) ++ body ++
       Mont.restoreCode 9))
-
-/-- `vg_p521_prod_mod_p`. -/
-def prodFn : Prog isa := fn prodBody
 
 /-- `vg_p521_sqr_mod_p`. -/
 def sqrFn : Prog isa := fn sqrBody

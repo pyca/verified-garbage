@@ -124,9 +124,6 @@ taint_summary mulPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "mul")
     (Impl.Weierstrass.AArch64.Mont.mulFn 9 Impl.Weierstrass.Mont.p521p.m))
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
-taint_summary prodPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
-  (.call (Impl.Weierstrass.Mont.p521p.fn "prod") Impl.Weierstrass.AArch64.P521.prodFn)
-  keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
 taint_summary sqrPSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "sqr") Impl.Weierstrass.AArch64.P521.sqrFn)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
@@ -138,27 +135,27 @@ taint_summary mulNSum : LaneTaint.taint (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
 taint_summary validateSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdh.AArch64.Cfg.validate p521)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
-  using mulPSum mulNSum prodPSum sqrPSum
+  using mulPSum mulNSum sqrPSum
 taint_summary scalarsSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.scalars p521)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
-  using mulPSum mulNSum prodPSum sqrPSum
+  using mulPSum mulNSum sqrPSum
 /- The inversion moves `x0` (`abFn`) and brings it back: it is public as its value is, not as
 kept. -/
 taint_summary nPowSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   p521.nPow
   keeping (LaneTaint.ofRegs [.x20])
-  using mulPSum mulNSum prodPSum sqrPSum
+  using mulPSum mulNSum sqrPSum
 taint_summary uvSum : LaneTaint.taint (LaneTaint.ofRegs [.x0])
   (Impl.Ecdsa.Verify.AArch64.Cfg.uv p521)
   keeping (LaneTaint.ofRegs [.x0, .x20]) passing (LaneTaint.ofRegs [.x19])
-  using mulPSum mulNSum prodPSum sqrPSum
+  using mulPSum mulNSum sqrPSum
 
 /-- Constant time for the registers `rs`, by taint tracking, with the field
 functions' summaries. -/
 macro "reg_ct" rs:term : tactic => `(tactic|
   exact VG.Taint.constantTime_of_exists (A := LaneTaint.taint) (Taint.ofRegs $rs, LaneTaint.empty)
-    (fun _ _ _ _ h => LaneTaint.agree_initial h) (by taint_decide_sum [mulPSum, mulNSum, prodPSum, sqrPSum]))
+    (fun _ _ _ _ h => LaneTaint.agree_initial h) (by taint_decide_sum [mulPSum, mulNSum, sqrPSum]))
 
 /-- The window method's slots, which the public NAF uses. -/
 abbrev Kq := packedQ p521

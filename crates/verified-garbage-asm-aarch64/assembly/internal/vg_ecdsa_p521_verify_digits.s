@@ -299,31 +299,31 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1864, lsl #0
 	movz x2, #1288, lsl #0
 	movz x3, #1144, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1936, lsl #0
 	movz x2, #1504, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2008, lsl #0
 	movz x2, #1360, lsl #0
 	movz x3, #1216, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2080, lsl #0
 	movz x2, #1576, lsl #0
 	movz x3, #1432, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2080, lsl #0
 	movz x2, #2080, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1936
 	add x3, x0, #1936
@@ -367,13 +367,13 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1792, lsl #0
 	movz x2, #1720, lsl #0
 	movz x3, #1936, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1864, lsl #0
 	movz x2, #1864, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1072, lsl #0
@@ -401,13 +401,13 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1144, lsl #0
 	movz x2, #2080, lsl #0
 	movz x3, #1144, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2008, lsl #0
 	movz x2, #2008, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1144
 	add x3, x0, #1144
@@ -417,13 +417,13 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1216, lsl #0
 	movz x2, #1432, lsl #0
 	movz x3, #1648, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1216, lsl #0
 	movz x2, #1216, lsl #0
 	movz x3, #1936, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	umov x30, v28.d[0]
 	b 29f
@@ -923,19 +923,19 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1936, lsl #0
 	movz x2, #1504, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2080, lsl #0
 	movz x2, #1576, lsl #0
 	movz x3, #1432, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2080, lsl #0
 	movz x2, #2080, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1936
 	add x3, x0, #1936
@@ -979,13 +979,13 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1792, lsl #0
 	movz x2, #1720, lsl #0
 	movz x3, #1936, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1864, lsl #0
 	movz x2, #1864, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1072, lsl #0
@@ -1013,13 +1013,13 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1144, lsl #0
 	movz x2, #2080, lsl #0
 	movz x3, #1144, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #2008, lsl #0
 	movz x2, #2008, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1144
 	add x3, x0, #1144
@@ -1029,7 +1029,7 @@ vg_ecdsa_p521_verify_digits:
 	movz x1, #1216, lsl #0
 	movz x2, #1432, lsl #0
 	movz x3, #1936, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	umov x30, v28.d[0]
 	b 219f

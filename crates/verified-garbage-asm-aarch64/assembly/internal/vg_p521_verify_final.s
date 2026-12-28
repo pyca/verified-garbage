@@ -83,7 +83,7 @@ vg_p521_verify_final:
 	movz x1, #2584, lsl #0
 	movz x2, #2512, lsl #0
 	movz x3, #1216, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	ldr x8, [x0, #1072]
 	ldr x9, [x0, #1080]
@@ -197,7 +197,7 @@ vg_p521_verify_final:
 	movz x1, #2584, lsl #0
 	movz x2, #2512, lsl #0
 	movz x3, #1216, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	ldr x8, [x0, #1072]
 	ldr x9, [x0, #1080]

@@ -727,13 +727,13 @@ vg_ec_p521_decompress_public_key:
 	movz x1, #3088, lsl #0
 	movz x2, #3016, lsl #0
 	movz x3, #2512, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3016, lsl #0
 	movz x2, #496, lsl #0
 	movz x3, #2512, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	ldr x8, [x0, #3088]
 	ldr x9, [x0, #3096]
@@ -1002,7 +1002,7 @@ vg_ec_p521_decompress_public_key:
 	movz x1, #2584, lsl #0
 	movz x2, #2656, lsl #0
 	movz x3, #2872, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #3016, lsl #0
