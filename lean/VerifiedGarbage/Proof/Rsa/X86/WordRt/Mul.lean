@@ -499,40 +499,53 @@ theorem mulRow_ok {s : State} (h : RtWs L s B Z len N) {o a b j : Nat} {rows : O
     (((U₂.keeps.mono (by decide)).trans (U₃.keeps.mono (by decide))).trans
       ((U₄.keeps.mono (by decide)).trans (U₅.keeps.mono (by decide))))
   obtain m₅ : u₅.mem = s.mem := by rw [U₅.mem, U₄.mem, U₃.mem, U₂.mem, m₁]
-  refine wp_movS (readSrc_ptr (ws.of_keeps K₅) p₅ (d := 0) (by omega_using [hjw, fb])) fun u₆ U₆ _ => ?_
-  obtain K₆ : Keeps [.eax, .ebx, .ecx, .edx] s u₆ := (K₅.mono (by decide)).trans (U₆.keeps.mono (by decide))
-  obtain h₆ := h.keep K₆ (by decide) (by decide) (by rw [U₆.mem, m₅]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h₆) h₆.lenLe h₆.edi (r := .ebp) (t := .edx) (j := o) (by decide) (by decide)
+  obtain h₅ := h.keep K₅ (by decide) (by decide) (by rw [m₅]; exact Outside.refl _ _ _ _)
+  refine arrPtr_ok (lenSrc h₅) h₅.lenLe h₅.edi (r := .ecx) (t := .edx) (j := o) (by decide) (by decide)
     (by omega_arith) fun u₇ K₇ m₇ p₇ _ => wp_addS rfl fun u₈ U₈ _ => ?_
-  obtain p₈ : PtrAt u₈ B .ebp (arr (kw len) o + 4 * j) := by
-    rw [PtrAt, U₈.gpr, BitVec.toNat_add, p₇, K₇.1 .eax (by decide), U₆.other .eax (by decide), U₅.other .eax (by decide), e₄]
+  obtain p₈ : PtrAt u₈ B .ecx (arr (kw len) o + 4 * j) := by
+    rw [PtrAt, U₈.gpr, BitVec.toNat_add, p₇, K₇.1 .eax (by decide), U₅.other .eax (by decide), e₄]
     have := B.isLt; omega_using []
-  obtain K₈ : Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u₈ := (K₆.mono (by decide)).trans
+  obtain K₈ : Keeps [.eax, .ebx, .ecx, .edx] s u₈ := (K₅.mono (by decide)).trans
     ((K₇.mono (by decide)).trans (U₈.keeps.mono (by decide)))
-  obtain h₈ := h.keep K₈ (by decide) (by decide) (by rw [U₈.mem, m₇, U₆.mem, m₅]; exact Outside.refl _ _ _ _)
+  obtain h₈ := h.keep K₈ (by decide) (by decide) (by rw [U₈.mem, m₇, m₅]; exact Outside.refl _ _ _ _)
   refine arrPtr_ok (lenSrc h₈) h₈.lenLe h₈.edi (r := .esi) (t := .edx) (j := a) (by decide) (by decide)
     (by omega_arith) fun u₉ K₉ m₉ p₉ _ => bytesB_ok ((lenSrc h₈).keep K₉ (by decide) m₉) h.lenLe fun u₁₀ K₁₀ m₁₀ e₁₀ =>
-      optHalf_ok (half := half) (x := 2 * kw len) (by rw [e₁₀]; omega_using []) fun u₁₀' K₁₀' m₁₀' e₁₀' =>
-      wp_movS rfl fun u₁₁ U₁₁ _ => WP.block_nil ?_
+      optHalf_ok (half := half) (x := 2 * kw len) (by rw [e₁₀]; omega_using []) fun u₁₀' K₁₀' m₁₀' e₁₀' => ?_
   obtain K₁₀ := K₁₀.trans K₁₀'
   obtain m₁₀ := m₁₀'.trans m₁₀
   obtain e₁₀ : (u₁₀'.gpr .edi).toNat = 4 * rowW len half := by
     have : kw len = 2 * Spec.Rsa.modulusWords len := rfl
     rw [e₁₀']; cases half <;> simp only [rowW] <;> omega_arith
-  obtain m₁₁ : u₁₁.mem = s.mem := by rw [U₁₁.mem, m₁₀, m₉, U₈.mem, m₇, U₆.mem, m₅]
-  obtain bj : (u₁₁.gpr .ecx).toNat = w32 s.mem B (arr (kw len) b + 4 * j) := by
-    rw [U₁₁.other _ (by decide), K₁₀.1 _ (by decide), K₉.1 _ (by decide), U₈.other _ (by decide),
-      K₇.1 _ (by decide), U₆.gpr, m₅, Nat.add_zero]
-  obtain K₁₁ : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi, .edi] s u₁₁ := (K₈.mono (by decide)).trans
-    (((K₉.mono (by decide)).trans (K₁₀.mono (by decide))).trans (U₁₁.keeps.mono (by decide)))
-  obtain I₀ : RowI u₁₁ B (arr (kw len) a) (arr (kw len) o + 4 * j) (rowW len half) 0 u₁₁ :=
-    ⟨by rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₁₁.other _ (by decide), K₁₀.1 _ (by decide)]; exact p₉,
-      by rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₁₁.other _ (by decide), K₁₀.1 _ (by decide),
-        K₉.1 _ (by decide)]; exact p₈,
+  obtain m₁₀s : u₁₀'.mem = s.mem := by rw [m₁₀, m₉, U₈.mem, m₇, m₅]
+  obtain K₁₀s : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] s u₁₀' := (K₈.mono (by decide)).trans
+    ((K₉.mono (by decide)).trans (K₁₀.mono (by decide)))
+  obtain p₅' : PtrAt u₁₀' B .ebx (arr (kw len) b + 4 * j) := by
+    rw [PtrAt, K₁₀.1 _ (by decide), K₉.1 _ (by decide), U₈.other _ (by decide), K₇.1 _ (by decide)]; exact p₅
+  refine wp_movS (readSrc_ptr (ws.of_keeps K₁₀s) p₅' (d := 0) (by omega_using [hjw, fb])) fun u₁₀a U₁₀a _ => ?_
+  let u₁₀b := u₁₀a.setXmm .xmm7 ((0 : BitVec 96) ++ u₁₀a.gpr .edx)
+  let u₁₁ := u₁₀b.setReg .ebx 0
+  refine Wp.cons (s' := u₁₀b) rfl (Wp.cons (s' := u₁₁) rfl (WP.block_nil ?_))
+  obtain U₁₁ : Upd u₁₀a u₁₁ .ebx 0 := by
+    obtain U := Upd.setReg u₁₀b .ebx 0
+    exact ⟨U.gpr, U.other, U.mem, U.rd, U.wr, U.syms⟩
+  obtain m₁₁ : u₁₁.mem = s.mem := by rw [U₁₁.mem, U₁₀a.mem, m₁₀s]
+  obtain bj : xmmW u₁₁ = w32 s.mem B (arr (kw len) b + 4 * j) := by
+    show ((((0 : BitVec 96) ++ u₁₀a.gpr .edx) : BitVec 128).extractLsb' 0 32).toNat = _
+    rw [show (((0 : BitVec 96) ++ u₁₀a.gpr .edx) : BitVec 128).extractLsb' 0 32 = u₁₀a.gpr .edx by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_append, (u₁₀a.gpr .edx).isLt], U₁₀a.gpr, m₁₀s, Nat.add_zero]
+  obtain K₁₁ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] s u₁₁ := K₁₀s.trans
+    ((U₁₀a.keeps.mono (by decide)).trans (U₁₁.keeps.mono (by decide)))
+  obtain I₀ : RowIX u₁₁ B (arr (kw len) a) (arr (kw len) o + 4 * j) (rowW len half)
+      (w32 s.mem B (arr (kw len) b + 4 * j)) 0 u₁₁ :=
+    ⟨by rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₁₁.other _ (by decide), U₁₀a.other _ (by decide),
+        K₁₀.1 _ (by decide)]; exact p₉,
+      by rw [Nat.mul_zero, Nat.add_zero, PtrAt, U₁₁.other _ (by decide), U₁₀a.other _ (by decide),
+        K₁₀.1 _ (by decide), K₉.1 _ (by decide)]; exact p₈,
       by apply BitVec.eq_of_toNat_eq
-         rw [U₁₁.other _ (by decide), e₁₀, Nat.sub_zero, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [e₁₀])],
-      rfl, Keeps.refl _ _, Outside.refl _ _ _ _, by rw [U₁₁.gpr]; simp [val32]⟩
-  refine WP.seq (WP.mono (rowLoop_ok (ws.of_keeps K₁₁) nw (by omega_using [fa, hWle]) (by omega_arith) (by omega_using [hWle, gsep]) (by omega_using [e₁₀]) hW1 I₀)
+         rw [U₁₁.other _ (by decide), U₁₀a.other _ (by decide), e₁₀, Nat.sub_zero, BitVec.toNat_ofNat,
+           Nat.mod_eq_of_lt (by omega_using [e₁₀])],
+      bj, Keeps.refl _ _, Outside.refl _ _ _ _, by rw [U₁₁.gpr]; simp [val32]⟩
+  refine WP.seq (WP.mono (rowLoopX_ok (ws.of_keeps K₁₁) nw (by omega_using [fa, hWle]) (by omega_arith) (by omega_using [hWle, gsep]) (by omega_using [e₁₀]) hW1 I₀)
     fun u I => ?_)
   -- The carry, `edi`, and the count.
   obtain wsu : Ws u B Z := (ws.of_keeps K₁₁).of_wr I.keep.2.2
@@ -542,7 +555,7 @@ theorem mulRow_ok {s : State} (h : RtWs L s B Z len N) {o a b j : Nat} {rows : O
   obtain Orow : Outside B (arr (kw len) o + 4 * j) (4 * (rowW len half + 1)) s.mem t₁.mem := by
     rw [← m₁₁]; exact (I.out.mono (by omega_using []) (by omega_using [])).trans (O₁.mono (by omega_using []) (by omega_using []))
   obtain K₁ₜ : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi, .edi] s t₁ :=
-    K₁₁.trans ((I.keep.mono (by decide)).trans (M₁.keeps _))
+    (K₁₁.trans ((I.keep.mono (by decide)).trans (M₁.keeps _))).mono (by decide)
   obtain ca := h.wsArg.keep K₁ₜ (by decide) (Orow.mono (Nat.zero_le _) (by omega_arith))
   simp only [restoreEdi, List.cons_append, List.nil_append]
   refine wp_movS ca.readSrc fun t₂ T₂ _ => ?_
@@ -592,7 +605,7 @@ theorem mulRow_ok {s : State} (h : RtWs L s B Z len N) {o a b j : Nat} {rows : O
         rw [mv, O₅.val32 (.inr hoJ) (by omega_arith), ← m₁₄, val32_succ, m₁, w32_write_self,
           (writeW32_outside u.mem B (d := arr (kw len) o + 4 * j + 4 * rowW len half) (u.gpr .ebx) (by omega_arith)).val32
             (.inl (by omega_using [])) (by omega_arith)]
-      rw [hv, I.val, bj, m₁₁]
+      rw [hv, I.val, m₁₁]
     · intro i hi1 hi2
       obtain hoJ0 : oJ + 4 ≤ arr (kw len) o := by rw [oJ_val]; simp only [arr, VG.Impl.Rsa.X86.Keys.hdr]; omega_using []
       rw [mv, O₅.w32 (.inr (by omega_using [hoJ0])) (by omega_arith), ← m₁₄]

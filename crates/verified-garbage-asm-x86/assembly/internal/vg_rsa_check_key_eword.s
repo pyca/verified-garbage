@@ -86,15 +86,14 @@ vg_rsa_check_key_eword:
 	add eax, eax
 	add eax, eax
 	add ebx, eax
-	mov ecx, DWORD PTR [ebx]
 	mov edx, DWORD PTR [esp+12]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 16
-	add ebp, edi
-	add ebp, 160
-	add ebp, eax
+	imul ecx, edx, 16
+	add ecx, edi
+	add ecx, 160
+	add ecx, eax
 	mov edx, DWORD PTR [esp+12]
 	add edx, 7
 	and edx, -8
@@ -105,21 +104,24 @@ vg_rsa_check_key_eword:
 	mov edi, DWORD PTR [esp+12]
 	add edi, 7
 	and edi, -8
+	mov edx, DWORD PTR [ebx]
+	movd xmm7, edx
 	mov ebx, 0
 23:
+	movd edx, xmm7
 	mov eax, DWORD PTR [esi]
-	mul ecx
+	mul edx
 	add eax, ebx
 	adc edx, 0
-	add eax, DWORD PTR [ebp]
+	add eax, DWORD PTR [ecx]
 	adc edx, 0
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ecx], eax
 	mov ebx, edx
 	add esi, 4
-	add ebp, 4
+	add ecx, 4
 	sub edi, 4
 	jne 23b
-	mov DWORD PTR [ebp], ebx
+	mov DWORD PTR [ecx], ebx
 	mov edi, DWORD PTR [esp+72]
 	mov eax, DWORD PTR [edi+96]
 	add eax, 1

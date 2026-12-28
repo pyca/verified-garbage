@@ -172,16 +172,18 @@ def ifBalanced (sl : Nat) (word other : Prog isa) : Prog isa :=
 def oJ : Nat := 96
 
 /-- Row `j` (header word 96): `[o] += [a] b_j 2^(32 j)` over `w + 1` words, `b_j` word `j` of `[b]`;
-over the low `w / 2` words of `[a]` where `half`, `w / 2` rows unless `rows` says. -/
+over the low `w / 2` words of `[a]` where `half`, `w / 2` rows unless `rows` says. The multiplier
+`b_j` waits in `xmm7`, read back into `edx` for each word. -/
 def mulRow (o a b : Nat) (rows : Option Nat := none) (half : Bool := false) : Prog isa := seqs [
   .block (arrPtr L .ebx b .edx ++ [.mov .eax (.mem (sc oJ)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-    .alu .add .ebx (.reg .eax), .mov .ecx (.mem (at_ .ebx 0))] ++ arrPtr L .ebp o .edx ++
-    [.alu .add .ebp (.reg .eax)] ++ arrPtr L .esi a .edx ++ bytesB L .edi ++
-    (if half then [.shift .shr .edi 1] else []) ++ [.mov .ebx (.imm 0)]),
-  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
-    .alu .add .eax (.mem (at_ .ebp 0)), .alu .adc .edx (.imm 0), .store (at_ .ebp 0) .eax, .mov .ebx (.reg .edx),
-    .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
-  .block ([.store (at_ .ebp 0) .ebx] ++ restoreEdi L ++
+    .alu .add .ebx (.reg .eax)] ++ arrPtr L .ecx o .edx ++
+    [.alu .add .ecx (.reg .eax)] ++ arrPtr L .esi a .edx ++ bytesB L .edi ++
+    (if half then [.shift .shr .edi 1] else []) ++
+    [.mov .edx (.mem (at_ .ebx 0)), .xop (.movd .xmm7 .edx), .mov .ebx (.imm 0)]),
+  .loop (.block [.movdX .edx .xmm7, .mov .eax (.mem (at_ .esi 0)), .mul .edx, .alu .add .eax (.reg .ebx),
+    .alu .adc .edx (.imm 0), .alu .add .eax (.mem (at_ .ecx 0)), .alu .adc .edx (.imm 0), .store (at_ .ecx 0) .eax,
+    .mov .ebx (.reg .edx), .alu .add .esi (.imm 4), .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
+  .block ([.store (at_ .ecx 0) .ebx] ++ restoreEdi L ++
     [.mov .eax (.mem (sc oJ)), .alu .add .eax (.imm 1), .store (sc oJ) .eax] ++
     (match rows with
      | none => bytesB L .ecx ++ [.shift .shr .ecx 2] ++ (if half then [.shift .shr .ecx 1] else []) ++

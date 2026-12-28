@@ -179,9 +179,10 @@ def rowHead (L : Lay) (b : Nat) : List Instr := arrPtr L .ebx b .edx ++ [.mov .e
 
 /-- The rest of a row's first block. -/
 def rowH₂ (L : Lay) (o a : Nat) (half : Bool := false) : List Instr :=
-  [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ebx (.reg .eax),
-    .mov .ecx (.mem (at_ .ebx 0))] ++ arrPtr L .ebp o .edx ++ [.alu .add .ebp (.reg .eax)] ++
-    arrPtr L .esi a .edx ++ bytesB L .edi ++ (if half then [.shift .shr .edi 1] else []) ++ [.mov .ebx (.imm 0)]
+  [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .ebx (.reg .eax)] ++
+    arrPtr L .ecx o .edx ++ [.alu .add .ecx (.reg .eax)] ++
+    arrPtr L .esi a .edx ++ bytesB L .edi ++ (if half then [.shift .shr .edi 1] else []) ++
+    [.mov .edx (.mem (at_ .ebx 0)), .xop (.movd .xmm7 .edx), .mov .ebx (.imm 0)]
 
 /-- A row after its first block. -/
 def rowTail (L : Lay) (o a b : Nat) (rows : Option Nat) (half : Bool := false) : Prog isa :=
