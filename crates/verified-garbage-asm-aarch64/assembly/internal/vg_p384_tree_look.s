@@ -8,11 +8,36 @@ vg_p384_tree_look:
 	adrp x9, {VG_P384_TREE}
 	add x9, x9, {VG_P384_TREE}
 	add x6, x0, #1424
-	add x8, x0, #1360
 	movz x7, #4, lsl #0
 20:
-	ldr q20, [x8, #0]
-	add x8, x8, #16
+	movz x1, #0, lsl #0
+	ldr x2, [x8, #0]
+	and x2, x2, #0x7f
+	lsl x2, x2, #0
+	orr x1, x1, x2
+	ldr x2, [x8, #32]
+	and x2, x2, #0x7f
+	lsl x2, x2, #8
+	orr x1, x1, x2
+	ldr x2, [x8, #64]
+	and x2, x2, #0x7f
+	lsl x2, x2, #16
+	orr x1, x1, x2
+	ldr x2, [x8, #96]
+	and x2, x2, #0x7f
+	lsl x2, x2, #24
+	orr x1, x1, x2
+	ldr x2, [x8, #128]
+	and x2, x2, #0x7f
+	lsl x2, x2, #32
+	orr x1, x1, x2
+	ldr x2, [x8, #160]
+	and x2, x2, #0x7f
+	lsl x2, x2, #40
+	orr x1, x1, x2
+	movi v20.2d, #0
+	mov v20.d[0], x1
+	add x8, x8, #8
 	movi v21.16b, #64
 	sub v21.16b, v20.16b, v21.16b
 	movz x5, #6, lsl #0
