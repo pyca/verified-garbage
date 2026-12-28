@@ -538,45 +538,46 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], ebx
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 15
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 10
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 15
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 10
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 12
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 12
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
 	jne 230f
 	jmp 231f
 230:
 232:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
@@ -586,17 +587,12 @@ vg_rsa_keygen_key:
 	jne 233f
 	jmp 234f
 233:
-235:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 235b
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
 234:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
@@ -692,66 +688,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], ebx
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 15
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 10
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 15
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 10
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 12
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 12
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 236f
-	jmp 237f
-236:
-238:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 235f
+	jmp 236f
+235:
+237:
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 238b
-237:
+	jne 237b
+236:
 	and edx, 15
-	jne 239f
-	jmp 240f
+	jne 238f
+	jmp 239f
+238:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
 239:
-241:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 241b
-240:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -798,11 +790,11 @@ vg_rsa_keygen_key:
 	add ecx, eax
 	add ecx, 8
 	mov eax, 0
-242:
+240:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 242b
+	jne 240b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -810,7 +802,7 @@ vg_rsa_keygen_key:
 	imul ebp, edx, 20
 	add ebp, edi
 	add ebp, 160
-243:
+241:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -841,7 +833,7 @@ vg_rsa_keygen_key:
 	add esi, 7
 	and esi, -8
 	mov ebx, 0
-244:
+242:
 	mov eax, DWORD PTR [edi+128]
 	mov edx, DWORD PTR [ecx]
 	mul edx
@@ -854,7 +846,7 @@ vg_rsa_keygen_key:
 	add ecx, 4
 	add ebp, 4
 	sub esi, 4
-	jne 244b
+	jne 242b
 	mov DWORD PTR [ebp], ebx
 	mov eax, DWORD PTR [esp+40]
 	add eax, 7
@@ -873,7 +865,7 @@ vg_rsa_keygen_key:
 	and edx, -8
 	add eax, edx
 	cmp ebp, eax
-	jne 243b
+	jne 241b
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
 	add eax, 7
@@ -896,10 +888,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 245f
-	jmp 246f
+	jne 243f
+	jmp 244f
+243:
 245:
-247:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -909,13 +901,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 247b
-246:
+	jne 245b
+244:
 	and edi, 15
-	jne 248f
-	jmp 249f
+	jne 246f
+	jmp 247f
+246:
 248:
-250:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -924,8 +916,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 250b
-249:
+	jne 248b
+247:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
@@ -949,10 +941,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 251f
-	jmp 252f
+	jne 249f
+	jmp 250f
+249:
 251:
-253:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -962,13 +954,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 253b
-252:
+	jne 251b
+250:
 	and edi, 15
-	jne 254f
-	jmp 255f
+	jne 252f
+	jmp 253f
+252:
 254:
-256:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -977,8 +969,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 256b
-255:
+	jne 254b
+253:
 	mov edi, DWORD PTR [esp+84]
 	mov esi, DWORD PTR [esp+32]
 	add esi, 7
@@ -986,7 +978,7 @@ vg_rsa_keygen_key:
 	add esi, esi
 	add esi, esi
 	add esi, esi
-257:
+255:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -1028,10 +1020,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 258f
-	jmp 259f
+	jne 256f
+	jmp 257f
+256:
 258:
-260:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1041,13 +1033,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 260b
-259:
+	jne 258b
+257:
 	and edi, 15
-	jne 261f
-	jmp 262f
+	jne 259f
+	jmp 260f
+259:
 261:
-263:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1056,8 +1048,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 263b
-262:
+	jne 261b
+260:
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+32]
@@ -1082,7 +1074,7 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-264:
+262:
 	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
@@ -1092,7 +1084,7 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi], ecx
 	add edi, 4
 	sub edx, 4
-	jne 264b
+	jne 262b
 	mov eax, DWORD PTR [edi]
 	shr eax, 1
 	mov DWORD PTR [edi], eax
@@ -1120,10 +1112,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 265f
-	jmp 266f
+	jne 263f
+	jmp 264f
+263:
 265:
-267:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1133,13 +1125,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 267b
-266:
+	jne 265b
+264:
 	and edi, 15
-	jne 268f
-	jmp 269f
+	jne 266f
+	jmp 267f
+266:
 268:
-270:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1148,8 +1140,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 270b
-269:
+	jne 268b
+267:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
@@ -1173,10 +1165,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 271f
-	jmp 272f
+	jne 269f
+	jmp 270f
+269:
 271:
-273:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1186,13 +1178,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 273b
-272:
+	jne 271b
+270:
 	and edi, 15
-	jne 274f
-	jmp 275f
+	jne 272f
+	jmp 273f
+272:
 274:
-276:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1201,8 +1193,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 276b
-275:
+	jne 274b
+273:
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+32]
@@ -1227,7 +1219,7 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-277:
+275:
 	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
@@ -1237,7 +1229,7 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi], ecx
 	add edi, 4
 	sub edx, 4
-	jne 277b
+	jne 275b
 	mov eax, DWORD PTR [edi]
 	shr eax, 1
 	mov DWORD PTR [edi], eax
@@ -1265,10 +1257,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 278f
-	jmp 279f
+	jne 276f
+	jmp 277f
+276:
 278:
-280:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1278,13 +1270,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 280b
-279:
+	jne 278b
+277:
 	and edi, 15
-	jne 281f
-	jmp 282f
+	jne 279f
+	jmp 280f
+279:
 281:
-283:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1293,8 +1285,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 283b
-282:
+	jne 281b
+280:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
@@ -1318,10 +1310,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 284f
-	jmp 285f
+	jne 282f
+	jmp 283f
+282:
 284:
-286:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1331,13 +1323,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 286b
-285:
+	jne 284b
+283:
 	and edi, 15
-	jne 287f
-	jmp 288f
+	jne 285f
+	jmp 286f
+285:
 287:
-289:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1346,8 +1338,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 289b
-288:
+	jne 287b
+286:
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+32]
@@ -1372,7 +1364,7 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-290:
+288:
 	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
@@ -1382,7 +1374,7 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi], ecx
 	add edi, 4
 	sub edx, 4
-	jne 290b
+	jne 288b
 	mov eax, DWORD PTR [edi]
 	shr eax, 1
 	mov DWORD PTR [edi], eax
@@ -1410,10 +1402,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 291f
-	jmp 292f
+	jne 289f
+	jmp 290f
+289:
 291:
-293:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1423,13 +1415,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 293b
-292:
+	jne 291b
+290:
 	and edi, 15
-	jne 294f
-	jmp 295f
+	jne 292f
+	jmp 293f
+292:
 294:
-296:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1438,12 +1430,12 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 296b
-295:
+	jne 294b
+293:
 	mov edi, DWORD PTR [esp+84]
 	sub esi, 1
 	cmp esi, 0
-	jne 257b
+	jne 255b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -1479,10 +1471,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 297f
-	jmp 298f
+	jne 295f
+	jmp 296f
+295:
 297:
-299:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1492,13 +1484,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 299b
-298:
+	jne 297b
+296:
 	and edi, 15
-	jne 2100f
-	jmp 2101f
+	jne 298f
+	jmp 299f
+298:
 2100:
-2102:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1507,8 +1499,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2102b
-2101:
+	jne 2100b
+299:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
@@ -1533,10 +1525,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2103f
-	jmp 2104f
+	jne 2101f
+	jmp 2102f
+2101:
 2103:
-2105:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1546,13 +1538,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2105b
-2104:
+	jne 2103b
+2102:
 	and edi, 15
-	jne 2106f
-	jmp 2107f
+	jne 2104f
+	jmp 2105f
+2104:
 2106:
-2108:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1561,8 +1553,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2108b
-2107:
+	jne 2106b
+2105:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
@@ -1587,10 +1579,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2109f
-	jmp 2110f
+	jne 2107f
+	jmp 2108f
+2107:
 2109:
-2111:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1600,13 +1592,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2111b
-2110:
+	jne 2109b
+2108:
 	and edi, 15
-	jne 2112f
-	jmp 2113f
+	jne 2110f
+	jmp 2111f
+2110:
 2112:
-2114:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1615,8 +1607,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2114b
-2113:
+	jne 2112b
+2111:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -1630,11 +1622,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2115:
+2113:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2115b
+	jne 2113b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -1687,66 +1679,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], eax
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 11
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 30
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 11
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 30
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 28
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 28
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2116f
-	jmp 2117f
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 2114f
+	jmp 2115f
+2114:
 2116:
-2118:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 2118b
-2117:
+	jne 2116b
+2115:
 	and edx, 15
-	jne 2119f
-	jmp 2120f
-2119:
-2121:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 2121b
-2120:
+	jne 2117f
+	jmp 2118f
+2117:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
+2118:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, DWORD PTR [esp+40]
 	add ecx, 7
@@ -1756,11 +1744,11 @@ vg_rsa_keygen_key:
 	add edx, 160
 	imul ecx, ecx, 15
 	mov eax, 0
-2122:
+2119:
 	mov DWORD PTR [edx], eax
 	add edx, 4
 	sub ecx, 4
-	jne 2122b
+	jne 2119b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -1778,7 +1766,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2123:
+2120:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1788,7 +1776,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2123b
+	jne 2120b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -1808,7 +1796,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2124:
+2121:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1818,7 +1806,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2124b
+	jne 2121b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+40]
@@ -1842,10 +1830,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2125f
-	jmp 2126f
-2125:
-2127:
+	jne 2122f
+	jmp 2123f
+2122:
+2124:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -1855,13 +1843,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2127b
-2126:
+	jne 2124b
+2123:
 	and edi, 15
-	jne 2128f
-	jmp 2129f
-2128:
-2130:
+	jne 2125f
+	jmp 2126f
+2125:
+2127:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -1870,8 +1858,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2130b
-2129:
+	jne 2127b
+2126:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
@@ -1941,11 +1929,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2131:
+2128:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2131b
+	jne 2128b
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -1964,7 +1952,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2132:
+2129:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -1974,7 +1962,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2132b
+	jne 2129b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, DWORD PTR [edi+92]
 	sub ecx, 1
@@ -1999,10 +1987,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2133f
-	jmp 2134f
-2133:
-2135:
+	jne 2130f
+	jmp 2131f
+2130:
+2132:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -2012,13 +2000,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2135b
-2134:
+	jne 2132b
+2131:
 	and edi, 15
-	jne 2136f
-	jmp 2137f
-2136:
-2138:
+	jne 2133f
+	jmp 2134f
+2133:
+2135:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -2027,8 +2015,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2138b
-2137:
+	jne 2135b
+2134:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2060,7 +2048,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2139:
+2136:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2070,7 +2058,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2139b
+	jne 2136b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2090,7 +2078,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2140:
+2137:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2100,7 +2088,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2140b
+	jne 2137b
 	mov edi, DWORD PTR [esp+84]
 	call {vg_rsa_keygen_div}
 	mov edx, DWORD PTR [esp+32]
@@ -2120,7 +2108,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2141:
+2138:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2130,7 +2118,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2141b
+	jne 2138b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2150,7 +2138,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2142:
+2139:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2160,22 +2148,22 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2142b
+	jne 2139b
 	mov edi, DWORD PTR [esp+84]
 	mov eax, DWORD PTR [edi+80]
 	xor eax, 0
 	or eax, DWORD PTR [edi+84]
 	cmp eax, 0
-	je 2143f
+	je 2140f
 	mov eax, DWORD PTR [edi+80]
 	xor eax, 1
 	or eax, DWORD PTR [edi+84]
 	cmp eax, 0
-	je 2145f
+	je 2142f
 	mov eax, DWORD PTR [edi+80]
 	and eax, 1
 	cmp eax, 0
-	je 2147f
+	je 2144f
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2206,7 +2194,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2149:
+2146:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2216,7 +2204,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2149b
+	jne 2146b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2236,7 +2224,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2150:
+2147:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2246,7 +2234,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2150b
+	jne 2147b
 	mov edi, DWORD PTR [esp+84]
 	call {vg_rsa_keygen_div}
 	mov edx, DWORD PTR [esp+32]
@@ -2266,7 +2254,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2151:
+2148:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2276,7 +2264,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2151b
+	jne 2148b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2296,7 +2284,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2152:
+2149:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2306,7 +2294,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2152b
+	jne 2149b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, DWORD PTR [esp+80]
 	add ecx, 7
@@ -2316,11 +2304,11 @@ vg_rsa_keygen_key:
 	add edx, 160
 	imul ecx, ecx, 15
 	mov eax, 0
-2153:
+2150:
 	mov DWORD PTR [edx], eax
 	add edx, 4
 	sub ecx, 4
-	jne 2153b
+	jne 2150b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2338,7 +2326,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2154:
+2151:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2348,7 +2336,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2154b
+	jne 2151b
 	mov edi, DWORD PTR [esp+84]
 	mov ebp, edi
 	add ebp, 80
@@ -2363,7 +2351,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2155:
+2152:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2373,7 +2361,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2155b
+	jne 2152b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+80]
@@ -2397,10 +2385,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2156f
-	jmp 2157f
-2156:
-2158:
+	jne 2153f
+	jmp 2154f
+2153:
+2155:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -2410,13 +2398,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2158b
-2157:
+	jne 2155b
+2154:
 	and edi, 15
-	jne 2159f
-	jmp 2160f
-2159:
-2161:
+	jne 2156f
+	jmp 2157f
+2156:
+2158:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -2425,8 +2413,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2161b
-2160:
+	jne 2158b
+2157:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
@@ -2496,11 +2484,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2162:
+2159:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2162b
+	jne 2159b
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
@@ -2584,11 +2572,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2163:
+2160:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2163b
+	jne 2160b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2643,11 +2631,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2164:
+2161:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2164b
+	jne 2161b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2672,14 +2660,14 @@ vg_rsa_keygen_key:
 	add ecx, eax
 	add ecx, 8
 	mov eax, 0
-2165:
+2162:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2165b
+	jne 2162b
 	mov ebp, edi
 	add ebp, 184
-2166:
+2163:
 	mov eax, edi
 	add eax, 184
 	mov ecx, ebp
@@ -2705,7 +2693,7 @@ vg_rsa_keygen_key:
 	add esi, 7
 	and esi, -8
 	mov ebx, 0
-2167:
+2164:
 	mov eax, DWORD PTR [edi+128]
 	mov edx, DWORD PTR [ecx]
 	mul edx
@@ -2718,7 +2706,7 @@ vg_rsa_keygen_key:
 	add ecx, 4
 	add ebp, 4
 	sub esi, 4
-	jne 2167b
+	jne 2164b
 	mov DWORD PTR [ebp], ebx
 	mov eax, DWORD PTR [esp+80]
 	add eax, 7
@@ -2732,17 +2720,17 @@ vg_rsa_keygen_key:
 	and edx, -8
 	add eax, edx
 	cmp ebp, eax
-	jne 2166b
+	jne 2163b
 	mov ebp, edi
 	add ebp, 208
 	mov ecx, 16
 	add ecx, 8
 	mov eax, 0
-2168:
+2165:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2168b
+	jne 2165b
 	mov ebp, edi
 	add ebp, 208
 	mov eax, 1
@@ -2750,7 +2738,7 @@ vg_rsa_keygen_key:
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 16
-2169:
+2166:
 	mov eax, DWORD PTR [edx+200]
 	add ecx, ecx
 	adc eax, DWORD PTR [edx+224]
@@ -2758,17 +2746,17 @@ vg_rsa_keygen_key:
 	sbb ecx, ecx
 	add edx, 4
 	cmp edx, edi
-	jne 2169b
+	jne 2166b
 	mov ebp, edi
 	add ebp, 208
 	mov ecx, 16
 	add ecx, 8
 	mov eax, 0
-2170:
+2167:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2170b
+	jne 2167b
 	mov ebp, edi
 	add ebp, 80
 	mov ebx, edi
@@ -2777,7 +2765,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2171:
+2168:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2787,22 +2775,22 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2171b
+	jne 2168b
 	mov edi, DWORD PTR [esp+84]
 	mov eax, 0
 	mov edx, edi
 	sub edx, 20
-2172:
+2169:
 	mov DWORD PTR [edx+204], eax
 	add edx, 4
 	cmp edx, edi
-	jne 2172b
+	jne 2169b
 	mov esi, 128
-2173:
+2170:
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 16
-2174:
+2171:
 	mov eax, DWORD PTR [edx+176]
 	add ecx, ecx
 	adc eax, DWORD PTR [edx+176]
@@ -2810,13 +2798,13 @@ vg_rsa_keygen_key:
 	sbb ecx, ecx
 	add edx, 4
 	cmp edx, edi
-	jne 2174b
+	jne 2171b
 	mov ebx, ecx
 	and ebx, 1
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 16
-2175:
+2172:
 	mov eax, DWORD PTR [edx+248]
 	xor eax, DWORD PTR [edx+248]
 	and eax, ecx
@@ -2824,11 +2812,11 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edx+176], eax
 	add edx, 4
 	cmp edx, edi
-	jne 2175b
+	jne 2172b
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 20
-2176:
+2173:
 	mov eax, DWORD PTR [edx+204]
 	add ecx, ecx
 	adc eax, DWORD PTR [edx+204]
@@ -2836,11 +2824,11 @@ vg_rsa_keygen_key:
 	sbb ecx, ecx
 	add edx, 4
 	cmp edx, edi
-	jne 2176b
+	jne 2173b
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 20
-2177:
+2174:
 	mov eax, DWORD PTR [edx+252]
 	xor eax, DWORD PTR [edx+252]
 	and eax, ecx
@@ -2848,14 +2836,14 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edx+204], eax
 	add edx, 4
 	cmp edx, edi
-	jne 2177b
+	jne 2174b
 	mov eax, DWORD PTR [edi+184]
 	add eax, ebx
 	mov DWORD PTR [edi+184], eax
 	mov ecx, 0
 	mov edx, edi
 	sub edx, 20
-2178:
+2175:
 	mov eax, DWORD PTR [edx+204]
 	add ecx, ecx
 	sbb eax, DWORD PTR [edx+228]
@@ -2863,14 +2851,14 @@ vg_rsa_keygen_key:
 	sbb ecx, ecx
 	add edx, 4
 	cmp edx, edi
-	jne 2178b
+	jne 2175b
 	mov ebx, ecx
 	xor ebx, -1
 	and ebx, 1
 	xor ecx, -1
 	mov edx, edi
 	sub edx, 20
-2179:
+2176:
 	mov eax, DWORD PTR [edx+252]
 	xor eax, DWORD PTR [edx+204]
 	and eax, ecx
@@ -2878,13 +2866,13 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edx+204], eax
 	add edx, 4
 	cmp edx, edi
-	jne 2179b
+	jne 2176b
 	mov eax, DWORD PTR [edi+160]
 	add eax, ebx
 	mov DWORD PTR [edi+160], eax
 	sub esi, 1
 	cmp esi, 0
-	jne 2173b
+	jne 2170b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2897,11 +2885,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2180:
+2177:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2180b
+	jne 2177b
 	mov ebp, edi
 	add ebp, 160
 	mov edx, DWORD PTR [esp+32]
@@ -2915,7 +2903,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2181:
+2178:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -2925,7 +2913,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2181b
+	jne 2178b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -2942,18 +2930,18 @@ vg_rsa_keygen_key:
 	add ecx, eax
 	add ecx, 8
 	mov eax, 0
-2182:
+2179:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2182b
+	jne 2179b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	mov ebp, edi
 	add ebp, 160
-2183:
+2180:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2983,7 +2971,7 @@ vg_rsa_keygen_key:
 	add esi, 7
 	and esi, -8
 	mov ebx, 0
-2184:
+2181:
 	mov eax, DWORD PTR [edi+128]
 	mov edx, DWORD PTR [ecx]
 	mul edx
@@ -2996,7 +2984,7 @@ vg_rsa_keygen_key:
 	add ecx, 4
 	add ebp, 4
 	sub esi, 4
-	jne 2184b
+	jne 2181b
 	mov DWORD PTR [ebp], ebx
 	mov eax, DWORD PTR [esp+80]
 	add eax, 7
@@ -3014,7 +3002,7 @@ vg_rsa_keygen_key:
 	and edx, -8
 	add eax, edx
 	cmp ebp, eax
-	jne 2183b
+	jne 2180b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3041,8 +3029,8 @@ vg_rsa_keygen_key:
 	mov eax, 0
 	call {vg_rsa_chain_adc_s}
 	mov edi, DWORD PTR [esp+84]
-	jmp 2148f
-2147:
+	jmp 2145f
+2144:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3055,11 +3043,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2185:
+2182:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2185b
+	jne 2182b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3112,66 +3100,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], eax
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 11
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 21
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 11
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 21
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 28
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 28
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2186f
-	jmp 2187f
-2186:
-2188:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 2183f
+	jmp 2184f
+2183:
+2185:
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 2188b
-2187:
+	jne 2185b
+2184:
 	and edx, 15
-	jne 2189f
-	jmp 2190f
-2189:
-2191:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 2191b
-2190:
+	jne 2186f
+	jmp 2187f
+2186:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
+2187:
 	mov edi, DWORD PTR [esp+84]
 	mov eax, DWORD PTR [edi+92]
 	mov DWORD PTR [edi+88], eax
@@ -3205,7 +3189,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2192:
+2188:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3215,7 +3199,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2192b
+	jne 2188b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -3235,7 +3219,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2193:
+2189:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3245,7 +3229,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2193b
+	jne 2189b
 	mov edi, DWORD PTR [esp+84]
 	call {vg_rsa_keygen_div}
 	mov edx, DWORD PTR [esp+32]
@@ -3265,7 +3249,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2194:
+2190:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3275,7 +3259,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2194b
+	jne 2190b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -3295,7 +3279,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2195:
+2191:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3305,7 +3289,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2195b
+	jne 2191b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, DWORD PTR [esp+32]
 	add ecx, 7
@@ -3315,11 +3299,11 @@ vg_rsa_keygen_key:
 	add edx, 160
 	imul ecx, ecx, 15
 	mov eax, 0
-2196:
+2192:
 	mov DWORD PTR [edx], eax
 	add edx, 4
 	sub ecx, 4
-	jne 2196b
+	jne 2192b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3337,7 +3321,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2197:
+2193:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3347,7 +3331,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2197b
+	jne 2193b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -3367,7 +3351,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2198:
+2194:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -3377,7 +3361,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2198b
+	jne 2194b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
@@ -3401,10 +3385,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2199f
-	jmp 2200f
-2199:
-2201:
+	jne 2195f
+	jmp 2196f
+2195:
+2197:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -3414,13 +3398,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2201b
-2200:
+	jne 2197b
+2196:
 	and edi, 15
-	jne 2202f
-	jmp 2203f
-2202:
-2204:
+	jne 2198f
+	jmp 2199f
+2198:
+2200:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -3429,8 +3413,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2204b
-2203:
+	jne 2200b
+2199:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -3500,11 +3484,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2205:
+2201:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2205b
+	jne 2201b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3601,10 +3585,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2206f
-	jmp 2207f
-2206:
-2208:
+	jne 2202f
+	jmp 2203f
+2202:
+2204:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -3614,13 +3598,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2208b
-2207:
+	jne 2204b
+2203:
 	and edi, 15
-	jne 2209f
-	jmp 2210f
-2209:
-2211:
+	jne 2205f
+	jmp 2206f
+2205:
+2207:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -3629,12 +3613,12 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2211b
-2210:
+	jne 2207b
+2206:
 	mov edi, DWORD PTR [esp+84]
-2148:
-	jmp 2146f
 2145:
+	jmp 2143f
+2142:
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+32]
 	add eax, 7
@@ -3657,10 +3641,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2212f
-	jmp 2213f
-2212:
-2214:
+	jne 2208f
+	jmp 2209f
+2208:
+2210:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -3670,13 +3654,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2214b
-2213:
+	jne 2210b
+2209:
 	and edi, 15
-	jne 2215f
-	jmp 2216f
-2215:
-2217:
+	jne 2211f
+	jmp 2212f
+2211:
+2213:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -3685,8 +3669,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2217b
-2216:
+	jne 2213b
+2212:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -3753,12 +3737,12 @@ vg_rsa_keygen_key:
 	mov eax, 1
 	sub eax, DWORD PTR [edi+92]
 	mov DWORD PTR [edi+88], eax
-2146:
-	jmp 2144f
 2143:
+	jmp 2141f
+2140:
 	mov eax, 0
 	mov DWORD PTR [edi+88], eax
-2144:
+2141:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3771,11 +3755,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2218:
+2214:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2218b
+	jne 2214b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3830,7 +3814,7 @@ vg_rsa_keygen_key:
 	mov eax, DWORD PTR [edi+88]
 	and eax, ebx
 	cmp eax, 0
-	jne 2219f
+	jne 2215f
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3843,11 +3827,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2221:
+2217:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2221b
+	jne 2217b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3900,66 +3884,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], eax
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 11
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 16
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 11
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 16
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 28
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 28
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2222f
-	jmp 2223f
-2222:
-2224:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 2218f
+	jmp 2219f
+2218:
+2220:
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 2224b
-2223:
+	jne 2220b
+2219:
 	and edx, 15
-	jne 2225f
-	jmp 2226f
-2225:
-2227:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 2227b
-2226:
+	jne 2221f
+	jmp 2222f
+2221:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
+2222:
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, DWORD PTR [esp+40]
 	add ecx, 7
@@ -3969,11 +3949,11 @@ vg_rsa_keygen_key:
 	add edx, 160
 	imul ecx, ecx, 15
 	mov eax, 0
-2228:
+2223:
 	mov DWORD PTR [edx], eax
 	add edx, 4
 	sub ecx, 4
-	jne 2228b
+	jne 2223b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3991,7 +3971,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2229:
+2224:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4001,7 +3981,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2229b
+	jne 2224b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4021,7 +4001,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2230:
+2225:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4031,7 +4011,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2230b
+	jne 2225b
 	mov edi, DWORD PTR [esp+84]
 	mov ecx, -1
 	mov eax, DWORD PTR [esp+40]
@@ -4055,10 +4035,10 @@ vg_rsa_keygen_key:
 	shr eax, 4
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2231f
-	jmp 2232f
-2231:
-2233:
+	jne 2226f
+	jmp 2227f
+2226:
+2228:
 	movdqu xmm0, XMMWORD PTR [ebx]
 	movdqu xmm1, XMMWORD PTR [edx]
 	pxor xmm1, xmm0
@@ -4068,13 +4048,13 @@ vg_rsa_keygen_key:
 	add edx, 16
 	add ebx, 16
 	sub eax, 1
-	jne 2233b
-2232:
+	jne 2228b
+2227:
 	and edi, 15
-	jne 2234f
-	jmp 2235f
-2234:
-2236:
+	jne 2229f
+	jmp 2230f
+2229:
+2231:
 	mov eax, DWORD PTR [edx]
 	xor eax, DWORD PTR [ebx]
 	and eax, ecx
@@ -4083,8 +4063,8 @@ vg_rsa_keygen_key:
 	add edx, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2236b
-2235:
+	jne 2231b
+2230:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
@@ -4154,11 +4134,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2237:
+2232:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2237b
+	jne 2232b
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -4245,11 +4225,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2238:
+2233:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2238b
+	jne 2233b
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -4268,7 +4248,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2239:
+2234:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4278,7 +4258,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2239b
+	jne 2234b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4292,11 +4272,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2240:
+2235:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2240b
+	jne 2235b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4370,66 +4350,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], ebx
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 15
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 18
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 15
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 28
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 28
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2241f
-	jmp 2242f
-2241:
-2243:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 2236f
+	jmp 2237f
+2236:
+2238:
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 2243b
-2242:
+	jne 2238b
+2237:
 	and edx, 15
-	jne 2244f
-	jmp 2245f
-2244:
-2246:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 2246b
-2245:
+	jne 2239f
+	jmp 2240f
+2239:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
+2240:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4461,7 +4437,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2247:
+2241:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4471,7 +4447,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2247b
+	jne 2241b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4491,7 +4467,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2248:
+2242:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4501,7 +4477,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2248b
+	jne 2242b
 	mov edi, DWORD PTR [esp+84]
 	call {vg_rsa_keygen_div}
 	mov edx, DWORD PTR [esp+32]
@@ -4521,7 +4497,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2249:
+2243:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4531,7 +4507,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2249b
+	jne 2243b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4551,7 +4527,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2250:
+2244:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4561,7 +4537,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2250b
+	jne 2244b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4575,11 +4551,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2251:
+2245:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2251b
+	jne 2245b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4653,66 +4629,62 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+92], ebx
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 15
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 19
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 15
 	add ebx, edi
 	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 28
-	add edi, edx
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul eax, eax, 28
+	add edi, eax
 	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov eax, edx
-	shr eax, 4
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
 	movd xmm7, ecx
 	pshufd xmm7, xmm7, 0
-	jne 2252f
-	jmp 2253f
-2252:
-2254:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	mov ecx, edx
+	mov edx, eax
+	shr eax, 4
+	jne 2246f
+	jmp 2247f
+2246:
+2248:
+	movdqu xmm0, XMMWORD PTR [ecx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm1, xmm0
 	pand xmm1, xmm7
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [edi], xmm0
-	add ebp, 16
+	add ecx, 16
 	add ebx, 16
 	add edi, 16
 	sub eax, 1
-	jne 2254b
-2253:
+	jne 2248b
+2247:
 	and edx, 15
-	jne 2255f
-	jmp 2256f
-2255:
-2257:
-	mov eax, DWORD PTR [ebp]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebp]
-	mov DWORD PTR [edi], eax
-	add ebp, 4
-	add ebx, 4
-	add edi, 4
-	sub edx, 4
-	jne 2257b
-2256:
+	jne 2249f
+	jmp 2250f
+2249:
+	movq xmm0, QWORD PTR [ecx]
+	movq xmm1, QWORD PTR [ebx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movq QWORD PTR [edi], xmm0
+2250:
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4744,7 +4716,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2258:
+2251:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4754,7 +4726,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2258b
+	jne 2251b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4774,7 +4746,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2259:
+2252:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4784,7 +4756,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2259b
+	jne 2252b
 	mov edi, DWORD PTR [esp+84]
 	call {vg_rsa_keygen_div}
 	mov edx, DWORD PTR [esp+32]
@@ -4804,7 +4776,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2260:
+2253:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4814,7 +4786,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2260b
+	jne 2253b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4834,7 +4806,7 @@ vg_rsa_keygen_key:
 	add edi, 7
 	and edi, -8
 	mov ecx, -1
-2261:
+2254:
 	mov eax, DWORD PTR [ebx]
 	mov edx, DWORD PTR [ebp]
 	xor edx, eax
@@ -4844,7 +4816,7 @@ vg_rsa_keygen_key:
 	add ebp, 4
 	add ebx, 4
 	sub edi, 4
-	jne 2261b
+	jne 2254b
 	mov edi, DWORD PTR [esp+84]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -4862,11 +4834,11 @@ vg_rsa_keygen_key:
 	add ecx, eax
 	add ecx, 8
 	mov eax, 0
-2262:
+2255:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2262b
+	jne 2255b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4874,7 +4846,7 @@ vg_rsa_keygen_key:
 	imul ebp, edx, 23
 	add ebp, edi
 	add ebp, 160
-2263:
+2256:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4905,7 +4877,7 @@ vg_rsa_keygen_key:
 	add esi, 7
 	and esi, -8
 	mov ebx, 0
-2264:
+2257:
 	mov eax, DWORD PTR [edi+128]
 	mov edx, DWORD PTR [ecx]
 	mul edx
@@ -4918,7 +4890,7 @@ vg_rsa_keygen_key:
 	add ecx, 4
 	add ebp, 4
 	sub esi, 4
-	jne 2264b
+	jne 2257b
 	mov DWORD PTR [ebp], ebx
 	mov eax, DWORD PTR [esp+40]
 	add eax, 7
@@ -4937,7 +4909,7 @@ vg_rsa_keygen_key:
 	and edx, -8
 	add eax, edx
 	cmp ebp, eax
-	jne 2263b
+	jne 2256b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -5015,11 +4987,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2265:
+2258:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2265b
+	jne 2258b
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -5066,13 +5038,13 @@ vg_rsa_keygen_key:
 	mov DWORD PTR [edi+88], eax
 	mov eax, DWORD PTR [edi+88]
 	mov DWORD PTR [edi+96], eax
-	jmp 2220f
-2219:
+	jmp 2216f
+2215:
 	mov eax, 0
 	mov DWORD PTR [edi+88], eax
 	mov eax, 2
 	mov DWORD PTR [edi+96], eax
-2220:
+2216:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -5085,11 +5057,11 @@ vg_rsa_keygen_key:
 	and ecx, -8
 	add ecx, 8
 	mov eax, 0
-2266:
+2259:
 	mov DWORD PTR [ebp], eax
 	add ebp, 4
 	sub ecx, 4
-	jne 2266b
+	jne 2259b
 	mov ecx, DWORD PTR [edi+88]
 	sub ecx, 1
 	mov eax, DWORD PTR [esp+32]
@@ -5104,6 +5076,79 @@ vg_rsa_keygen_key:
 	and eax, -8
 	add eax, 8
 	imul ebx, eax, 23
+	add ebx, edi
+	add ebx, 160
+	mov edi, DWORD PTR [esp+32]
+	add edi, 7
+	and edi, -8
+	mov eax, edi
+	shr eax, 4
+	movd xmm7, ecx
+	pshufd xmm7, xmm7, 0
+	jne 2260f
+	jmp 2261f
+2260:
+2262:
+	movdqu xmm0, XMMWORD PTR [ebx]
+	movdqu xmm1, XMMWORD PTR [edx]
+	pxor xmm1, xmm0
+	pand xmm1, xmm7
+	pxor xmm0, xmm1
+	movdqu XMMWORD PTR [ebx], xmm0
+	add edx, 16
+	add ebx, 16
+	sub eax, 1
+	jne 2262b
+2261:
+	and edi, 15
+	jne 2263f
+	jmp 2264f
+2263:
+2265:
+	mov eax, DWORD PTR [edx]
+	xor eax, DWORD PTR [ebx]
+	and eax, ecx
+	xor eax, DWORD PTR [ebx]
+	mov DWORD PTR [ebx], eax
+	add edx, 4
+	add ebx, 4
+	sub edi, 4
+	jne 2265b
+2264:
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, DWORD PTR [esp+20]
+	mov ecx, DWORD PTR [esp+24]
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul esi, edx, 23
+	add esi, edi
+	add esi, 160
+	add esi, ecx
+	sub esi, 1
+2266:
+	movzx eax, BYTE PTR [esi]
+	mov BYTE PTR [ebx], al
+	add ebx, 1
+	sub esi, 1
+	sub ecx, 1
+	cmp ecx, 0
+	jne 2266b
+	mov ecx, DWORD PTR [edi+88]
+	sub ecx, 1
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul edx, eax, 10
+	add edx, edi
+	add edx, 160
+	mov eax, DWORD PTR [esp+32]
+	add eax, 7
+	and eax, -8
+	add eax, 8
+	imul ebx, eax, 22
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5144,13 +5189,13 @@ vg_rsa_keygen_key:
 	jne 2272b
 2271:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+20]
-	mov ecx, DWORD PTR [esp+24]
+	mov ebx, DWORD PTR [esp+28]
+	mov ecx, DWORD PTR [esp+32]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 23
+	imul esi, edx, 22
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5176,7 +5221,7 @@ vg_rsa_keygen_key:
 	add eax, 7
 	and eax, -8
 	add eax, 8
-	imul ebx, eax, 22
+	imul ebx, eax, 16
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5217,13 +5262,13 @@ vg_rsa_keygen_key:
 	jne 2279b
 2278:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+28]
-	mov ecx, DWORD PTR [esp+32]
+	mov ebx, DWORD PTR [esp+36]
+	mov ecx, DWORD PTR [esp+40]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 22
+	imul esi, edx, 16
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5249,7 +5294,7 @@ vg_rsa_keygen_key:
 	add eax, 7
 	and eax, -8
 	add eax, 8
-	imul ebx, eax, 16
+	imul ebx, eax, 17
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5290,13 +5335,13 @@ vg_rsa_keygen_key:
 	jne 2286b
 2285:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+36]
-	mov ecx, DWORD PTR [esp+40]
+	mov ebx, DWORD PTR [esp+44]
+	mov ecx, DWORD PTR [esp+48]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 16
+	imul esi, edx, 17
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5322,7 +5367,7 @@ vg_rsa_keygen_key:
 	add eax, 7
 	and eax, -8
 	add eax, 8
-	imul ebx, eax, 17
+	imul ebx, eax, 25
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5363,13 +5408,13 @@ vg_rsa_keygen_key:
 	jne 2293b
 2292:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+44]
-	mov ecx, DWORD PTR [esp+48]
+	mov ebx, DWORD PTR [esp+52]
+	mov ecx, DWORD PTR [esp+56]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 17
+	imul esi, edx, 25
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5395,7 +5440,7 @@ vg_rsa_keygen_key:
 	add eax, 7
 	and eax, -8
 	add eax, 8
-	imul ebx, eax, 25
+	imul ebx, eax, 26
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5436,13 +5481,13 @@ vg_rsa_keygen_key:
 	jne 2300b
 2299:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+52]
-	mov ecx, DWORD PTR [esp+56]
+	mov ebx, DWORD PTR [esp+60]
+	mov ecx, DWORD PTR [esp+64]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 25
+	imul esi, edx, 26
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5468,7 +5513,7 @@ vg_rsa_keygen_key:
 	add eax, 7
 	and eax, -8
 	add eax, 8
-	imul ebx, eax, 26
+	imul ebx, eax, 24
 	add ebx, edi
 	add ebx, 160
 	mov edi, DWORD PTR [esp+32]
@@ -5509,13 +5554,13 @@ vg_rsa_keygen_key:
 	jne 2307b
 2306:
 	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+60]
-	mov ecx, DWORD PTR [esp+64]
+	mov ebx, DWORD PTR [esp+68]
+	mov ecx, DWORD PTR [esp+72]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul esi, edx, 26
+	imul esi, edx, 24
 	add esi, edi
 	add esi, 160
 	add esi, ecx
@@ -5528,79 +5573,6 @@ vg_rsa_keygen_key:
 	sub ecx, 1
 	cmp ecx, 0
 	jne 2308b
-	mov ecx, DWORD PTR [edi+88]
-	sub ecx, 1
-	mov eax, DWORD PTR [esp+32]
-	add eax, 7
-	and eax, -8
-	add eax, 8
-	imul edx, eax, 10
-	add edx, edi
-	add edx, 160
-	mov eax, DWORD PTR [esp+32]
-	add eax, 7
-	and eax, -8
-	add eax, 8
-	imul ebx, eax, 24
-	add ebx, edi
-	add ebx, 160
-	mov edi, DWORD PTR [esp+32]
-	add edi, 7
-	and edi, -8
-	mov eax, edi
-	shr eax, 4
-	movd xmm7, ecx
-	pshufd xmm7, xmm7, 0
-	jne 2309f
-	jmp 2310f
-2309:
-2311:
-	movdqu xmm0, XMMWORD PTR [ebx]
-	movdqu xmm1, XMMWORD PTR [edx]
-	pxor xmm1, xmm0
-	pand xmm1, xmm7
-	pxor xmm0, xmm1
-	movdqu XMMWORD PTR [ebx], xmm0
-	add edx, 16
-	add ebx, 16
-	sub eax, 1
-	jne 2311b
-2310:
-	and edi, 15
-	jne 2312f
-	jmp 2313f
-2312:
-2314:
-	mov eax, DWORD PTR [edx]
-	xor eax, DWORD PTR [ebx]
-	and eax, ecx
-	xor eax, DWORD PTR [ebx]
-	mov DWORD PTR [ebx], eax
-	add edx, 4
-	add ebx, 4
-	sub edi, 4
-	jne 2314b
-2313:
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, DWORD PTR [esp+68]
-	mov ecx, DWORD PTR [esp+72]
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul esi, edx, 24
-	add esi, edi
-	add esi, 160
-	add esi, ecx
-	sub esi, 1
-2315:
-	movzx eax, BYTE PTR [esi]
-	mov BYTE PTR [ebx], al
-	add ebx, 1
-	sub esi, 1
-	sub ecx, 1
-	cmp ecx, 0
-	jne 2315b
 	mov eax, DWORD PTR [edi+96]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]

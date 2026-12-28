@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
 import VerifiedGarbage.Proof.Framework.X86.SseLanes
 import VerifiedGarbage.Proof.Mont.X86.Sse2.Lanes
 import VerifiedGarbage.Proof.Mont.Words128
+import VerifiedGarbage.Proof.Rc2.PairMem
 public import VerifiedGarbage.TCB.X86.Sse
 
 /-! ### `Rsa.X86.KeyRt.Select3`, which only this module used -/
@@ -496,6 +497,380 @@ theorem select3LoopX_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {
         show d + 4 * (4 * (N / 4)) = d + 16 * (N / 4) by omega_arith,
         show x + 4 * (4 * (N / 4)) = x + 16 * (N / 4) by omega_arith,
         show y + 4 * (4 * (N / 4)) = y + 16 * (N / 4) by omega_arith, Lo, V, V', Xs, Ys]
+      cases k <;> rfl
+
+end VG.Proof.Rsa.X86.KeyRt
+
+/-! # The selection of one of two arrays into a third, without `ebp`
+
+`select3LoopQ_ok`: `select3LoopQ` sets the `N` words at `edi` to those at
+`ebx` where the mask `ecx` is all ones, else to those at `edx`, for an even
+`N`: the mask goes to `xmm7` and the source to `ecx`, the 16-byte blocks go
+by `chunks3C_ok`, as `select3LoopX`'s do, and the last two words, if any, by
+one 8-byte SSE2 selection (`quad3_ok`).
+-/
+
+namespace VG.Proof.Rsa.X86.KeyRt
+
+open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
+open VG.Proof.Mont.X86.Rt
+open VG.Proof.Bignum.X86.PublicRt (countLoop)
+open VG.Proof.Bignum.X86.CrtRt (sel128 count1 val32_shift wp_addXm wp_subXm wp_andZ)
+
+section
+variable {s : State} {is : List Instr} {Q : State → Prop}
+
+/-- `mov d, src`, keeping the vector registers. -/
+private theorem wp_movSX {d : Reg} {src : Src} {v : BitVec 32} (h : readSrc s src = some v)
+    (k : ∀ t, Upd s t d v → t.xmm = s.xmm → WP isa (.block is) t Q) :
+    WP isa (.block (.mov d src :: is)) s Q :=
+  cons (s' := s.setReg d v) (by simp only [exec, h, Option.map_some]) (k _ (Upd.setReg _ _ _) rfl)
+
+/-- `shr d, n`, and ZF, keeping the vector registers. -/
+private theorem wp_shrZX {d : Reg} {n : Nat} (hn : 1 ≤ n ∧ n ≤ 31)
+    (k : ∀ t, Upd s t d (s.gpr d >>> n) → t.zf = some (s.gpr d >>> n == 0) → t.xmm = s.xmm →
+      WP isa (.block is) t Q) :
+    WP isa (.block (.shift .shr d n :: is)) s Q :=
+  cons (by simp only [exec, execShift, hn, and_self, ite_true]; rfl) (k _ (Upd.setFlags _ _ _ _ _ _ _) rfl rfl)
+
+/-- `and d, src`, and ZF, keeping the vector registers. -/
+private theorem wp_andZX {d : Reg} {src : Src} {v : BitVec 32} (h : readSrc s src = some v)
+    (k : ∀ t, Upd s t d (s.gpr d &&& v) → t.zf = some (s.gpr d &&& v == 0) → t.xmm = s.xmm →
+      WP isa (.block is) t Q) :
+    WP isa (.block (.alu .and d src :: is)) s Q :=
+  cons (by simp only [exec, execAlu, h, Option.bind_some]; rfl) (k _ (Upd.flags _ _ _ _ _ _) rfl rfl)
+
+end
+
+/-- An 8-byte store's two words. -/
+private theorem w32_write64Q (m : Mem) (W : Addr) (d : Nat) (v : BitVec 64) :
+    val32 (m.writeW (off W d) v) W d 2 = v.toNat := by
+  rw [show (2 : Nat) = 1 + 1 from rfl, val32_succ, show (1 : Nat) = 0 + 1 from rfl, val32_succ, Nat.zero_add,
+    Nat.mul_zero, Nat.add_zero, Nat.mul_one]
+  simp only [val32, Nat.zero_add, Nat.pow_zero, Nat.one_mul]
+  rw [← word_eq_w32, VG.Proof.Mont.word, Mem.readW_writeW_self64]
+
+private theorem toNat_qword0Q (x : BitVec 128) :
+    (qword x 0).toNat = (dword x 0).toNat + 2 ^ 32 * (dword x 1).toNat := by
+  simp only [qword, dword, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.reduceMul, Nat.reducePow,
+    Nat.pow_zero, Nat.div_one]
+  omega_arith
+
+private theorem dword_zero_appendQ (x y : BitVec 32) :
+    dword ((0 : BitVec 64) ++ (x ++ y)) 0 = y ∧ dword ((0 : BitVec 64) ++ (x ++ y)) 1 = x := by
+  constructor <;>
+  simp (disch := decide) only [dword, Nat.mul_zero, Nat.mul_one, BitVec.extractLsb'_append_eq_of_add_le,
+    BitVec.extractLsb'_append_eq_of_le, Nat.reduceSub] <;>
+  exact BitVec.extractLsb'_eq_self
+
+/-- The value `quad3` stores: the two words at `y` where the mask is set, at `x` where it is clear. -/
+theorem quad3_val {m : Mem} {W : Addr} {x y : Nat} {v : BitVec 128} {k : Bool}
+    (hv : ∀ i < 4, dword v i = cmask k) :
+    (qword (XBinOp.eval .pxor ((0 : BitVec 64) ++ m.readW (off W x) 64)
+      (XBinOp.eval .pand (XBinOp.eval .pxor ((0 : BitVec 64) ++ m.readW (off W y) 64)
+        ((0 : BitVec 64) ++ m.readW (off W x) 64)) v)) 0).toNat =
+      if k then val32 m W y 2 else val32 m W x 2 := by
+  obtain e : ∀ z, off W (z + 4) = off W z + BitVec.ofNat 64 4 := fun z => by
+    simp only [off, BitVec.ofNat_add, BitVec.add_assoc]
+  obtain ⟨x0, x1⟩ := dword_zero_appendQ (m.readW (off W x + BitVec.ofNat 64 4) 32) (m.readW (off W x) 32)
+  obtain ⟨y0, y1⟩ := dword_zero_appendQ (m.readW (off W y + BitVec.ofNat 64 4) 32) (m.readW (off W y) 32)
+  rw [VG.Proof.Rc2.Word32.read64_pair m (off W x), VG.Proof.Rc2.Word32.read64_pair m (off W y)]
+  simp only [toNat_qword0Q, dword_pxor, Lanes.dword_pand, x0, x1, y0, y1, hv 0 (by decide), hv 1 (by decide),
+    select_val]
+  simp only [val32, w32, e, Nat.mul_zero, Nat.add_zero]
+  cases k <;> rfl
+
+/-- The last 8 bytes: `[edi]` the two words at `ebx` where the mask is set, at `ecx` where it is
+clear. -/
+theorem quad3_ok {t : State} {W : Addr} {L x y d : Nat} (hw : Ws t W L) (hx : x + 8 ≤ L) (hy : y + 8 ≤ L)
+    (hd : d + 8 ≤ L) (pe : PtrAt t W .ecx x) (pb : PtrAt t W .ebx y) (pi : PtrAt t W .edi d) {k : Bool}
+    (hv : ∀ i < 4, dword (t.xmm .xmm7) i = cmask k) {is : List Instr} {Q : State → Prop}
+    (kk : ∀ u (v : BitVec 64), u.mem = t.mem.writeW (off W d) v →
+      v.toNat = (if k then val32 t.mem W y 2 else val32 t.mem W x 2) →
+      u.gpr = t.gpr → u.rd = t.rd → u.wr = t.wr → WP isa (.block is) u Q) :
+    WP isa (.block (quad3 ++ is)) t Q := by
+  obtain eb : t.ea (at_ .ebx 0) = off W y := by simpa using ea_ptr hw pb (d := 0) (by omega_arith)
+  obtain ep : t.ea (at_ .ecx 0) = off W x := by simpa using ea_ptr hw pe (d := 0) (by omega_arith)
+  obtain ei : t.ea (at_ .edi 0) = off W d := by simpa using ea_ptr hw pi (d := 0) (by omega_arith)
+  obtain rb : InRegions (t.rd ++ t.wr) (off W y) 8 := ws_read hw (by omega_arith)
+  obtain rp : InRegions (t.rd ++ t.wr) (off W x) 8 := ws_read hw (by omega_arith)
+  obtain wi : InRegions t.wr (off W d) 8 := ws_write hw hd
+  let X : BitVec 128 := (0 : BitVec 64) ++ t.mem.readW (off W x) 64
+  let Y : BitVec 128 := (0 : BitVec 64) ++ t.mem.readW (off W y) 64
+  let R := XBinOp.eval .pxor X (XBinOp.eval .pand (XBinOp.eval .pxor Y X) (t.xmm .xmm7))
+  let s₁ := t.setXmm .xmm0 X
+  let s₂ := s₁.setXmm .xmm1 Y
+  let s₃ := s₂.setXmm .xmm1 (XBinOp.eval .pxor Y X)
+  let s₄ := s₃.setXmm .xmm1 (XBinOp.eval .pand (XBinOp.eval .pxor Y X) (t.xmm .xmm7))
+  let s₅ := s₄.setXmm .xmm0 R
+  let s₆ : State := { s₅ with mem := t.mem.writeW (off W d) (qword R 0) }
+  obtain g₁ : s₁.gpr = t.gpr := RegUpd.gpr_setXmm _ _ _
+  obtain r₁ : s₁.rd = t.rd := RegUpd.rd_setXmm _ _ _
+  obtain w₁ : s₁.wr = t.wr := RegUpd.wr_setXmm _ _ _
+  obtain g₅ : s₅.gpr = t.gpr := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.gpr_setXmm]
+  obtain w₅ : s₅.wr = t.wr := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.wr_setXmm]
+  obtain m₅ : s₅.mem = t.mem := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.mem_setXmm]
+  obtain x₅ : s₅.xmm .xmm0 = R := RegUpd.xmm_setXmm_self _ _ _
+  obtain r₆ : s₆.rd = t.rd := by simp only [s₆, s₅, s₄, s₃, s₂, s₁, RegUpd.rd_setXmm]
+  obtain w₆ : s₆.wr = t.wr := by simp only [s₆, s₅, s₄, s₃, s₂, s₁, RegUpd.wr_setXmm]
+  obtain eb₁ : s₁.ea (at_ .ebx 0) = off W y := by rw [State.ea, g₁]; exact eb
+  obtain rb₁ : InRegions (s₁.rd ++ s₁.wr) (off W y) 8 := by rw [r₁, w₁]; exact rb
+  obtain ei₅ : s₅.ea (at_ .edi 0) = off W d := by rw [State.ea, g₅]; exact ei
+  obtain wi₅ : InRegions s₅.wr (off W d) 8 := by rw [w₅]; exact wi
+  simp only [quad3, List.cons_append]
+  refine cons (s' := s₁) (by simp only [exec, ep, State.load64, rp, ite_true, Option.map_some]; rfl) ?_
+  refine cons (s' := s₂) (by
+    simp only [exec, eb₁, State.load64, rb₁, ite_true, Option.map_some]; rfl) ?_
+  refine cons (s' := s₃) rfl ?_
+  refine cons (s' := s₄) rfl ?_
+  refine cons (s' := s₅) rfl ?_
+  refine cons (s' := s₆) (by
+    simp only [exec, ei₅, State.store64, wi₅, ite_true, m₅, x₅]; rfl) ?_
+  exact kk s₆ (qword R 0) rfl (quad3_val (m := t.mem) hv) g₅ r₆ w₆
+
+/-- The prologue: the mask `ecx` in every doubleword of `xmm7`, the source `edx` moved to `ecx` and
+the byte count `eax` to `edx`, and `eax = 4 N / 16` with ZF. -/
+theorem prologueQ_ok {t₀ : State} {N : Nat} (k : Bool)
+    (hr4 : (t₀.gpr .eax).toNat = 4 * N) (hecx : t₀.gpr .ecx = cmask k) {Q : State → Prop}
+    (hQ : ∀ t, (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → t.gpr r = t₀.gpr r) → t.gpr .ecx = t₀.gpr .edx →
+      t.gpr .edx = t₀.gpr .eax → t.mem = t₀.mem → t.rd = t₀.rd → t.wr = t₀.wr →
+      (t.gpr .eax).toNat = N / 4 → t.zf = some (decide (N / 4 = 0)) →
+      (∀ i < 4, dword (t.xmm .xmm7) i = cmask k) → Q t) :
+    WP isa (.block [.xop (.movd .xmm7 .ecx), .xop (.pshufd .xmm7 .xmm7 0), .mov .ecx (.reg .edx),
+      .mov .edx (.reg .eax), .shift .shr .eax 4]) t₀ Q := by
+  let s₁ := t₀.setXmm .xmm7 ((0 : BitVec 96) ++ t₀.gpr .ecx)
+  let s₂ := s₁.setXmm .xmm7 (shufDwords (s₁.xmm .xmm7) 0)
+  refine cons (s' := s₁) rfl (cons (s' := s₂) rfl ?_)
+  obtain g₂ : s₂.gpr = t₀.gpr := by simp only [s₂, s₁, RegUpd.gpr_setXmm]
+  obtain m₂ : s₂.mem = t₀.mem := by simp only [s₂, s₁, RegUpd.mem_setXmm]
+  obtain r₂ : s₂.rd = t₀.rd := by simp only [s₂, s₁, RegUpd.rd_setXmm]
+  obtain w₂ : s₂.wr = t₀.wr := by simp only [s₂, s₁, RegUpd.wr_setXmm]
+  obtain hv : ∀ i < 4, dword (s₂.xmm .xmm7) i = cmask k := by
+    intro i hi
+    show dword (shufDwords (s₁.xmm .xmm7) 0) i = _
+    rw [show (0 : BitVec 8) = BitVec.ofNat 8 (0x55 * 0) from rfl, dword_shufDwords_bcast _ (by decide) hi]
+    show dword ((0 : BitVec 96) ++ t₀.gpr .ecx) 0 = _
+    rw [Sse2.dword_movd_0, hecx]
+  refine wp_movSX rfl fun s₃ u₃ x₃ => wp_movSX rfl fun s₄ u₄ x₄ => wp_shrZX (by decide) fun s₅ u₅ z₅ x₅ =>
+    WP.block_nil ?_
+  obtain ea : (s₅.gpr .eax).toNat = N / 4 := by
+    rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), g₂, BitVec.toNat_ushiftRight,
+      Nat.shiftRight_eq_div_pow, hr4]
+    omega_arith
+  refine hQ s₅ (fun r h1 h2 h3 => by rw [u₅.other _ h1, u₄.other _ h3, u₃.other _ h2, g₂])
+    (by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g₂])
+    (by rw [u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), g₂])
+    (by rw [u₅.mem, u₄.mem, u₃.mem, m₂]) (by rw [u₅.rd, u₄.rd, u₃.rd, r₂]) (by rw [u₅.wr, u₄.wr, u₃.wr, w₂])
+    ea ?_ (by rw [x₅, x₄, x₃]; exact hv)
+  rw [z₅]
+  congr 1
+  rw [← u₅.gpr]
+  by_cases e : N / 4 = 0
+  · simp only [e, decide_true, beq_iff_eq]
+    exact BitVec.eq_of_toNat_eq (by rw [ea, e]; rfl)
+  · simp only [e, decide_false, beq_eq_false_iff_ne, ne_eq]
+    intro z
+    have := congrArg BitVec.toNat z
+    rw [ea] at this
+    exact e (by simpa using this)
+
+/-- One block: `[edi]` the block at `ebx` where the mask is set, at `ecx` where it is clear. -/
+theorem chunk3C_ok {t : State} {W : Addr} {L x y d : Nat} (hw : Ws t W L) (hx : x + 16 ≤ L) (hy : y + 16 ≤ L)
+    (hd : d + 16 ≤ L) (pe : PtrAt t W .ecx x) (pb : PtrAt t W .ebx y) (pi : PtrAt t W .edi d)
+    {is : List Instr} {Q : State → Prop}
+    (k : ∀ u, u.mem = t.mem.writeW (off W d) (sel128 t.mem W y x (t.xmm .xmm7)) →
+      u.gpr .ecx = t.gpr .ecx + 16 → u.gpr .ebx = t.gpr .ebx + 16 → u.gpr .edi = t.gpr .edi + 16 →
+      u.gpr .eax = t.gpr .eax - 1 → u.zf = some (t.gpr .eax - 1 == 0) →
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edi → u.gpr r = t.gpr r) → u.rd = t.rd → u.wr = t.wr →
+      u.xmm .xmm7 = t.xmm .xmm7 → WP isa (.block is) u Q) :
+    WP isa (.block (chunk3C ++ is)) t Q := by
+  obtain eb : t.ea (at_ .ebx 0) = off W y := by simpa using ea_ptr hw pb (d := 0) (by omega_arith)
+  obtain ep : t.ea (at_ .ecx 0) = off W x := by simpa using ea_ptr hw pe (d := 0) (by omega_arith)
+  obtain ei : t.ea (at_ .edi 0) = off W d := by simpa using ea_ptr hw pi (d := 0) (by omega_arith)
+  obtain rb : InRegions (t.rd ++ t.wr) (off W y) 16 := ws_read hw hy
+  obtain rp : InRegions (t.rd ++ t.wr) (off W x) 16 := ws_read hw hx
+  obtain wi : InRegions t.wr (off W d) 16 := ws_write hw hd
+  let X := t.mem.readW (off W x) 128
+  let Y := t.mem.readW (off W y) 128
+  let s₁ := t.setXmm .xmm0 X
+  let s₂ := s₁.setXmm .xmm1 Y
+  let s₃ := s₂.setXmm .xmm1 (XBinOp.eval .pxor Y X)
+  let s₄ := s₃.setXmm .xmm1 (XBinOp.eval .pand (XBinOp.eval .pxor Y X) (t.xmm .xmm7))
+  let s₅ := s₄.setXmm .xmm0 (sel128 t.mem W y x (t.xmm .xmm7))
+  let s₆ : State := { s₅ with mem := t.mem.writeW (off W d) (sel128 t.mem W y x (t.xmm .xmm7)) }
+  -- The frame of the vector writes by their lemmas: unifying the states would unfold them.
+  obtain g₁ : s₁.gpr = t.gpr := RegUpd.gpr_setXmm _ _ _
+  obtain r₁ : s₁.rd = t.rd := RegUpd.rd_setXmm _ _ _
+  obtain w₁ : s₁.wr = t.wr := RegUpd.wr_setXmm _ _ _
+  obtain g₅ : s₅.gpr = t.gpr := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.gpr_setXmm]
+  obtain w₅ : s₅.wr = t.wr := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.wr_setXmm]
+  obtain m₅ : s₅.mem = t.mem := by simp only [s₅, s₄, s₃, s₂, s₁, RegUpd.mem_setXmm]
+  obtain x₅ : s₅.xmm .xmm0 = sel128 t.mem W y x (t.xmm .xmm7) := RegUpd.xmm_setXmm_self _ _ _
+  obtain r₆ : s₆.rd = t.rd := by simp only [s₆, s₅, s₄, s₃, s₂, s₁, RegUpd.rd_setXmm]
+  obtain w₆ : s₆.wr = t.wr := by simp only [s₆, s₅, s₄, s₃, s₂, s₁, RegUpd.wr_setXmm]
+  obtain eb₁ : s₁.ea (at_ .ebx 0) = off W y := by rw [State.ea, g₁]; exact eb
+  obtain rb₁ : InRegions (s₁.rd ++ s₁.wr) (off W y) 16 := by rw [r₁, w₁]; exact rb
+  obtain ei₅ : s₅.ea (at_ .edi 0) = off W d := by rw [State.ea, g₅]; exact ei
+  obtain wi₅ : InRegions s₅.wr (off W d) 16 := by rw [w₅]; exact wi
+  simp only [chunk3C, List.cons_append]
+  refine cons (s' := s₁) (by simp only [exec, ep, State.load128, rp, ite_true, Option.map_some]; rfl) ?_
+  refine cons (s' := s₂) (by
+    simp only [exec, eb₁, State.load128, rb₁, ite_true, Option.map_some]; rfl) ?_
+  refine cons (s' := s₃) rfl ?_
+  refine cons (s' := s₄) rfl ?_
+  refine cons (s' := s₅) rfl ?_
+  refine cons (s' := s₆) (by
+    simp only [exec, ei₅, State.store128, wi₅, ite_true, m₅, x₅]; rfl) ?_
+  refine wp_addXm rfl fun u₁ a₁ x₁ => wp_addXm rfl fun u₂ a₂ x₂ => wp_addXm rfl fun u₃ a₃ x₃ =>
+    wp_subXm rfl fun u₄ a₄ z₄ x₄ => ?_
+  refine k u₄ (by rw [a₄.mem, a₃.mem, a₂.mem, a₁.mem]) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · rw [a₄.other _ (by decide), a₃.other _ (by decide), a₂.other _ (by decide), a₁.gpr]; rfl
+  · rw [a₄.other _ (by decide), a₃.other _ (by decide), a₂.gpr, a₁.other _ (by decide)]; rfl
+  · rw [a₄.other _ (by decide), a₃.gpr, a₂.other _ (by decide), a₁.other _ (by decide)]; rfl
+  · rw [a₄.gpr, a₃.other _ (by decide), a₂.other _ (by decide), a₁.other _ (by decide)]; rfl
+  · rw [z₄, a₃.other _ (by decide), a₂.other _ (by decide), a₁.other _ (by decide)]; rfl
+  · intro r h1 h2 h3 h4; rw [a₄.other _ h1, a₃.other _ h4, a₂.other _ h2, a₁.other _ h3]; rfl
+  · rw [a₄.rd, a₃.rd, a₂.rd, a₁.rd]; exact r₆
+  · rw [a₄.wr, a₃.wr, a₂.wr, a₁.wr]; exact w₆
+  · rw [x₄, x₃, x₂, x₁]; rfl
+
+/-- The `N / 4` blocks. -/
+theorem chunks3C_ok {t₁ : State} {W : Addr} {L x y d N : Nat} (hw : Ws t₁ W L) {k : Bool}
+    (hN : 4 ≤ N) (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L) (hd : d + 4 * N ≤ L)
+    (hdx : d + 4 * N ≤ x ∨ x + 4 * N ≤ d) (hdy : d + 4 * N ≤ y ∨ y + 4 * N ≤ d)
+    (pe : PtrAt t₁ W .ecx x) (pb : PtrAt t₁ W .ebx y) (pi : PtrAt t₁ W .edi d)
+    (ea : (t₁.gpr .eax).toNat = N / 4) (hv : ∀ i < 4, dword (t₁.xmm .xmm7) i = cmask k) :
+    WP isa (.loop (.block chunk3C) .ne) t₁ fun u =>
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edi → u.gpr r = t₁.gpr r) ∧ u.rd = t₁.rd ∧ u.wr = t₁.wr ∧
+      PtrAt u W .ecx (x + 16 * (N / 4)) ∧ PtrAt u W .ebx (y + 16 * (N / 4)) ∧
+      PtrAt u W .edi (d + 16 * (N / 4)) ∧ Outside W d (16 * (N / 4)) t₁.mem u.mem ∧
+      val32 u.mem W d (4 * (N / 4)) =
+        (if k then val32 t₁.mem W y (4 * (N / 4)) else val32 t₁.mem W x (4 * (N / 4))) ∧
+      u.xmm .xmm7 = t₁.xmm .xmm7 := by
+  have hn := hw.nowrap
+  refine WP.mono (countLoop (N := N / 4) (by omega_arith) (fun j t =>
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edi → t.gpr r = t₁.gpr r) ∧ t.rd = t₁.rd ∧
+      t.wr = t₁.wr ∧ PtrAt t W .ecx (x + 16 * j) ∧ PtrAt t W .ebx (y + 16 * j) ∧
+      PtrAt t W .edi (d + 16 * j) ∧ (t.gpr .eax).toNat = N / 4 - j ∧
+      t.xmm .xmm7 = t₁.xmm .xmm7 ∧ Outside W d (16 * j) t₁.mem t.mem ∧
+      val32 t.mem W d (4 * j) = if k then val32 t₁.mem W y (4 * j) else val32 t₁.mem W x (4 * j)) ?_
+    ⟨fun _ _ _ _ _ => rfl, rfl, rfl, by simpa using pe, by simpa using pb, by simpa using pi,
+      by simpa using ea, rfl, Outside.refl _ _ _ _, by cases k <;> rfl⟩)
+    fun u ⟨G, R, Wr, P, B, I, _, x7, O, V⟩ => ⟨G, R, Wr, P, B, I, O, V, x7⟩
+  rintro j t hj ⟨G, R, Wr, pe', pb', pi', ea', x7, O, V⟩
+  obtain ht : Ws t W L := ⟨by rw [Wr]; exact hw.wr, hn⟩
+  obtain hv' : ∀ i < 4, dword (t.xmm .xmm7) i = cmask k := fun i hi => by rw [x7]; exact hv i hi
+  rw [← List.append_nil chunk3C]
+  refine chunk3C_ok ht (x := x + 16 * j) (y := y + 16 * j) (d := d + 16 * j) (by omega_arith) (by omega_arith)
+    (by omega_arith) pe' pb' pi' fun u mu ecxp ebx edi eax zf G' rd wr x7' => WP.block_nil ?_
+  obtain ⟨c1, c2⟩ := count1 ea' hj
+  obtain Ow := writeW128_out t.mem W (sel128 t.mem W (y + 16 * j) (x + 16 * j) (t.xmm .xmm7))
+    (d := d + 16 * j) (by omega_arith)
+  refine ⟨⟨fun r h1 h2 h3 h4 => (G' r h1 h2 h3 h4).trans (G r h1 h2 h3 h4), rd.trans R, wr.trans Wr,
+    ?_, ?_, ?_, by rw [eax]; exact c1, x7'.trans x7, ?_, ?_⟩, by rw [zf, c2]⟩
+  · rw [PtrAt, ecxp, ptr_add pe', show (16 : BitVec 32).toNat = 16 from rfl,
+      show x + 16 * j + 16 = x + 16 * (j + 1) by omega_arith]
+  · rw [PtrAt, ebx, ptr_add pb', show (16 : BitVec 32).toNat = 16 from rfl,
+      show y + 16 * j + 16 = y + 16 * (j + 1) by omega_arith]
+  · rw [PtrAt, edi, ptr_add pi', show (16 : BitVec 32).toNat = 16 from rfl,
+      show d + 16 * j + 16 = d + 16 * (j + 1) by omega_arith]
+  · rw [mu]
+    exact (O.mono (Nat.le_refl _) (by omega_arith)).trans (Ow.mono (by omega_arith) (by omega_arith))
+  · have Xs : val32 t.mem W (x + 16 * j) 4 = val32 t₁.mem W (x + 16 * j) 4 := O.val32 (by omega_arith) (by omega_arith)
+    obtain Ys : val32 t.mem W (y + 16 * j) 4 = val32 t₁.mem W (y + 16 * j) 4 := O.val32 (by omega_arith) (by omega_arith)
+    obtain Lo : val32 (t.mem.writeW (off W (d + 16 * j)) (sel128 t.mem W (y + 16 * j) (x + 16 * j) (t.xmm .xmm7)))
+        W d (4 * j) = val32 t.mem W d (4 * j) := Ow.val32 (.inl (by omega_arith)) (by omega_arith)
+    obtain Hi := chunk3_val32 (m := t.mem) (W := W) (x := x + 16 * j) (y := y + 16 * j) (d := d + 16 * j) hv'
+    rw [mu, show 4 * (j + 1) = 4 * j + 4 by omega_arith, val32_append, val32_append t₁.mem W x,
+      val32_append t₁.mem W y, show d + 4 * (4 * j) = d + 16 * j by omega_arith,
+      show x + 4 * (4 * j) = x + 16 * j by omega_arith, show y + 4 * (4 * j) = y + 16 * j by omega_arith, Lo, Hi, V, Xs, Ys]
+    cases k <;> rfl
+
+
+/-- `select3LoopQ` does what `select3LoopX` does for an even count, without `ebp`: the source
+selected where the mask is clear at `edx`, the byte count in `eax`. -/
+theorem select3LoopQ_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x y d N : Nat} (k : Bool)
+    (hN2 : N % 2 = 0) (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L) (hd : d + 4 * N ≤ L)
+    (hdx : d + 4 * N ≤ x ∨ x + 4 * N ≤ d) (hdy : d + 4 * N ≤ y ∨ y + 4 * N ≤ d)
+    (pe : PtrAt t₀ W .edx x) (pb : PtrAt t₀ W .ebx y) (pi : PtrAt t₀ W .edi d)
+    (hea : (t₀.gpr .eax).toNat = 4 * N) (hecx : t₀.gpr .ecx = cmask k) :
+    WP isa select3LoopQ t₀ fun u => Outside W d (4 * N) t₀.mem u.mem ∧
+      val32 u.mem W d N = (if k then val32 t₀.mem W y N else val32 t₀.mem W x N) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .edi] t₀ u := by
+  have hn := hw.nowrap
+  unfold select3LoopQ
+  refine WP.seq (prologueQ_ok k hea hecx fun s₄ g₄ c₄ d₄ m₄ r₄ w₄ ea₄ z₄ hv => ?_)
+  obtain ws₄ : Ws s₄ W L := ⟨by rw [w₄]; exact hw.wr, hn⟩
+  -- The blocks, if any.
+  obtain mid : WP isa (.ite .ne (.loop (.block chunk3C) .ne) (.block [])) s₄ fun u =>
+      (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edi → u.gpr r = s₄.gpr r) ∧ u.rd = s₄.rd ∧
+      u.wr = s₄.wr ∧ PtrAt u W .ecx (x + 16 * (N / 4)) ∧ PtrAt u W .ebx (y + 16 * (N / 4)) ∧
+      PtrAt u W .edi (d + 16 * (N / 4)) ∧ Outside W d (16 * (N / 4)) s₄.mem u.mem ∧
+      val32 u.mem W d (4 * (N / 4)) =
+        (if k then val32 s₄.mem W y (4 * (N / 4)) else val32 s₄.mem W x (4 * (N / 4))) ∧
+      u.xmm .xmm7 = s₄.xmm .xmm7 := by
+    obtain pe₄ : PtrAt s₄ W .ecx x := by rw [PtrAt, c₄]; exact pe
+    obtain pb₄ : PtrAt s₄ W .ebx y := by rw [PtrAt, g₄ _ (by decide) (by decide) (by decide)]; exact pb
+    obtain pi₄ : PtrAt s₄ W .edi d := by rw [PtrAt, g₄ _ (by decide) (by decide) (by decide)]; exact pi
+    by_cases e : N / 4 = 0
+    · refine WP.ite false (by change s₄.zf.map (!·) = _; rw [z₄, e]; rfl) (fun h => nomatch h)
+        fun _ => WP.block_nil ?_
+      rw [e]
+      exact ⟨fun _ _ _ _ _ => rfl, rfl, rfl, by simpa using pe₄, by simpa using pb₄, by simpa using pi₄,
+        Outside.refl _ _ _ _, by cases k <;> rfl, rfl⟩
+    · refine WP.ite true (by change s₄.zf.map (!·) = _; rw [z₄, decide_eq_false e]; rfl)
+        (fun _ => chunks3C_ok ws₄ (by omega_arith) hx hy hd hdx hdy pe₄ pb₄ pi₄ ea₄ hv) fun h => nomatch h
+  refine WP.seq (WP.mono mid fun t ⟨G, R, Wr, pe', pb', pi', O, V, x7t⟩ => ?_)
+  rw [m₄] at O V
+  obtain edx : (t.gpr .edx).toNat = 4 * N := by
+    rw [G _ (by decide) (by decide) (by decide) (by decide), d₄, hea]
+  refine WP.seq (wp_andZX rfl fun t₂ a₂ z₂ x₂ => WP.block_nil ?_)
+  obtain e15 : (t.gpr .edx &&& 15).toNat = 4 * (N % 4) := by
+    rw [BitVec.toNat_and, edx, show (15 : BitVec 32).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+    omega_arith
+  obtain K₂ : Keeps [.eax, .ebx, .ecx, .edx, .edi] t₀ t₂ := ⟨fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [a₂.other _ hr.2.2.2.1, G r hr.1 hr.2.1 hr.2.2.1 hr.2.2.2.2, g₄ r hr.1 hr.2.2.1 hr.2.2.2.1],
+    by rw [a₂.rd, R, r₄], by rw [a₂.wr, Wr, w₄]⟩
+  by_cases r4 : N % 4 = 0
+  · have z : (t.gpr .edx &&& 15 == 0) = true := by
+      rw [beq_iff_eq]; exact BitVec.eq_of_toNat_eq (by rw [e15, r4]; rfl)
+    refine WP.ite false (by change t₂.zf.map (!·) = _; rw [z₂, z]; rfl) (fun e => nomatch e)
+      fun _ => WP.block_nil ?_
+    obtain e : 4 * (N / 4) = N := by omega_arith
+    exact ⟨by rw [a₂.mem]; exact O.mono (Nat.le_refl _) (by omega_arith), by rw [a₂.mem, ← e]; exact V, K₂⟩
+  · have z : (t.gpr .edx &&& 15 == 0) = false := by
+      rw [beq_eq_false_iff_ne]; intro h
+      have := congrArg BitVec.toNat h
+      rw [e15] at this
+      exact r4 (by simp at this; omega_arith)
+    refine WP.ite true (by change t₂.zf.map (!·) = _; rw [z₂, z]; rfl) (fun _ => ?_) fun e => nomatch e
+    obtain r2 : N % 4 = 2 := by omega_arith
+    obtain ws₂ : Ws t₂ W L := ⟨by rw [a₂.wr, Wr, w₄]; exact hw.wr, hn⟩
+    rw [← List.append_nil quad3]
+    refine quad3_ok ws₂ (x := x + 16 * (N / 4)) (y := y + 16 * (N / 4)) (d := d + 16 * (N / 4))
+      (by omega_arith) (by omega_arith) (by omega_arith)
+      (by rw [PtrAt, a₂.other _ (by decide)]; exact pe') (by rw [PtrAt, a₂.other _ (by decide)]; exact pb')
+      (by rw [PtrAt, a₂.other _ (by decide)]; exact pi') (fun i hi => by rw [x₂, x7t]; exact hv i hi)
+      fun u v mu hv' gu ru wu => WP.block_nil ?_
+    rw [a₂.mem] at mu hv'
+    obtain Ow := writeW_outside t.mem W v (d := d + 16 * (N / 4)) (by omega_arith)
+    obtain hN4 : N = 4 * (N / 4) + 2 := by omega_arith
+    refine ⟨?_, ?_, ⟨fun r hr => by rw [gu]; exact K₂.1 r hr, by rw [ru]; exact K₂.2.1, by rw [wu]; exact K₂.2.2⟩⟩
+    · rw [mu]
+      exact (O.mono (Nat.le_refl _) (by omega_arith)).trans (Ow.mono (by omega_arith) (by omega_arith))
+    · have Lo : val32 u.mem W d (4 * (N / 4)) = val32 t.mem W d (4 * (N / 4)) := by
+        rw [mu]; exact Ow.val32 (.inl (by omega_arith)) (by omega_arith)
+      obtain Xs : val32 t.mem W (x + 16 * (N / 4)) 2 = val32 t₀.mem W (x + 16 * (N / 4)) 2 :=
+        O.val32 (by omega_arith) (by omega_arith)
+      obtain Ys : val32 t.mem W (y + 16 * (N / 4)) 2 = val32 t₀.mem W (y + 16 * (N / 4)) 2 :=
+        O.val32 (by omega_arith) (by omega_arith)
+      obtain Hi : val32 u.mem W (d + 16 * (N / 4)) 2 = v.toNat := by
+        rw [mu, w32_write64Q]
+      rw [hN4, val32_append, val32_append t₀.mem W x, val32_append t₀.mem W y,
+        show d + 4 * (4 * (N / 4)) = d + 16 * (N / 4) by omega_arith,
+        show x + 4 * (4 * (N / 4)) = x + 16 * (N / 4) by omega_arith,
+        show y + 4 * (4 * (N / 4)) = y + 16 * (N / 4) by omega_arith, Lo, V, Hi, hv', Xs, Ys]
       cases k <;> rfl
 
 end VG.Proof.Rsa.X86.KeyRt

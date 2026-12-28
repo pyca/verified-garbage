@@ -109,6 +109,29 @@ def select3LoopX : Prog isa :=
     .alu .add .edi (.imm 16), .alu .sub .eax (.imm 1)]) .ne) (.block [])) <|
   .seq (.block [.alu .and .edx (.imm 15)]) (.ite .ne select3Loop (.block []))
 
+/-- `[edi] = [ebx]` where the mask in `xmm7` is all ones, else `[ecx]`: one 16-byte block, the
+pointers moved on, the blocks counted down in `eax`. -/
+def chunk3C : List Instr :=
+  [.movdquLoad .xmm0 (at_ .ecx 0), .movdquLoad .xmm1 (at_ .ebx 0),
+    .xop (.bin .pxor .xmm1 .xmm0), .xop (.bin .pand .xmm1 .xmm7), .xop (.bin .pxor .xmm0 .xmm1),
+    .movdquStore (at_ .edi 0) .xmm0, .alu .add .ecx (.imm 16), .alu .add .ebx (.imm 16),
+    .alu .add .edi (.imm 16), .alu .sub .eax (.imm 1)]
+
+/-- The same for the last 8 bytes. -/
+def quad3 : List Instr :=
+  [.movqLoad .xmm0 (at_ .ecx 0), .movqLoad .xmm1 (at_ .ebx 0),
+    .xop (.bin .pxor .xmm1 .xmm0), .xop (.bin .pand .xmm1 .xmm7), .xop (.bin .pxor .xmm0 .xmm1),
+    .movqStore (at_ .edi 0) .xmm0]
+
+/-- `[edi] = [ebx]` where the mask `ecx` is all ones, else `[edx]`, for `eax` bytes, a multiple
+of 8: the mask in every doubleword of `xmm7`, then the source moved to `ecx` and the count to
+`edx`, the 16-byte blocks (if any) by `chunk3C`, and the last 8 bytes (if any) by `quad3`. -/
+def select3LoopQ : Prog isa :=
+  .seq (.block [.xop (.movd .xmm7 .ecx), .xop (.pshufd .xmm7 .xmm7 0), .mov .ecx (.reg .edx),
+    .mov .edx (.reg .eax), .shift .shr .eax 4]) <|
+  .seq (.ite .ne (.loop (.block chunk3C) .ne) (.block [])) <|
+  .seq (.block [.alu .and .edx (.imm 15)]) (.ite .ne (.block quad3) (.block []))
+
 /-! ## Operations -/
 
 /-- `[o] = [a] op [b]` (`adc` or `sbb`), `w` words or `w + 1` with `extra`, the carry (or
@@ -147,8 +170,8 @@ def copy (o a : Nat) : Prog isa :=
 
 /-- `[o] = [b]` where the mask `ecx` is all ones, else `[a]`, `w` words. -/
 def select3 (o a b : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx false))
-    (.seq select3LoopX (.block (restoreEdi L)))
+  .seq (.block (arrPtr L .edx a .eax ++ arrPtr L .ebx b .eax ++ arrPtr L .edi o .eax ++ count L .eax false))
+    (.seq select3LoopQ (.block (restoreEdi L)))
 
 /-- `[o] = [b]` if the header word `sl` is one, else `[a]`, for `sl` zero or one. -/
 def sel (o a b sl : Nat) : Prog isa :=

@@ -263,7 +263,7 @@ theorem selectIn_ok {s : State} (h : RtWs L s B Z len N) {o a : Nat} (ho : o < N
     (by rw [PtrAt, K₃.1 _ (by decide), K₂.1 _ (by decide)]; exact p₁)
     (by rw [PtrAt, K₃.1 _ (by decide)]; exact p₂) c₃ ecx) fun t ⟨O, V, _, Kt⟩ => ?_)
   rw [m] at O V
-  obtain KK : Keeps [.eax, .ebx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
+  obtain KK : Keeps [.eax, .ebx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans (Kt.mono (by decide))
   obtain O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
   unfold restoreEdi
   refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
@@ -347,7 +347,7 @@ theorem select3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < 
   obtain hl := lenSrc h
   have hle := h.lenLe
   unfold VG.Impl.Rsa.X86.KeyRt.select3
-  rw [show count L .edx false = count L .edx false ++ [] from (List.append_nil _).symm]
+  rw [show count L .eax false = count L .eax false ++ [] from (List.append_nil _).symm]
   simp only [List.append_assoc]
   refine WP.seq (arrPtr_ok hl hle h.edi (by decide) (by decide) (by omega_arith) fun u₁ K₁ m₁ p₁ _ => ?_)
   obtain hl₁ := hl.keep K₁ (by decide) m₁
@@ -358,22 +358,23 @@ theorem select3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < 
   refine arrPtr_ok hl₂ hle edi₂ (by decide) (by decide) (by omega_arith) fun u₃ K₃ m₃ p₃ _ => ?_
   obtain hl₃ := hl₂.keep K₃ (by decide) m₃
   refine count_ok hl₃ hle fun u K₄ m₄ c₄ => WP.block_nil ?_
-  obtain K : Keeps [.ebx, .edx, .ebp, .edi] s u :=
+  obtain K : Keeps [.eax, .ebx, .edx, .edi] s u :=
     (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide))).trans (K₄.mono (by decide))
   obtain m : u.mem = s.mem := by rw [m₄, m₃, m₂, m₁]
   obtain ecx : u.gpr .ecx = cmask k := by rw [K.1 _ (by decide)]; exact hk
-  refine WP.seq (WP.mono (select3LoopX_ok (h.rt.of_keeps K) (x := arr (kw len) a) (y := arr (kw len) b)
-    (d := arr (kw len) o) (N := kw len) k wpos (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+  refine WP.seq (WP.mono (select3LoopQ_ok (h.rt.of_keeps K) (x := arr (kw len) a) (y := arr (kw len) b)
+    (d := arr (kw len) o) (N := kw len) k (by simp only [kw]; omega_arith) (by omega_arith) (by omega_arith)
+    (by omega_arith) (by omega_arith) (by omega_arith)
     (by rw [PtrAt, K₄.1 _ (by decide), K₃.1 _ (by decide), K₂.1 _ (by decide)]; exact p₁)
     (by rw [PtrAt, K₄.1 _ (by decide), K₃.1 _ (by decide)]; exact p₂)
     (by rw [PtrAt, K₄.1 _ (by decide)]; exact p₃) (by rw [c₄]; simp) ecx) fun t ⟨O, V, Kt⟩ => ?_)
   rw [m] at O V
-  obtain KK : Keeps [.eax, .ebx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
+  obtain KK : Keeps [.eax, .ebx, .ecx, .edx, .edi] s t := (K.mono (by decide)).trans Kt
   obtain O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
   unfold restoreEdi
   refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain K' : Keeps [.eax, .ebx, .edx, .ebp] s t₁ :=
-    VG.Proof.Bignum.X86.PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .edx, .ebp])
+  obtain K' : Keeps [.eax, .ebx, .ecx, .edx] s t₁ :=
+    VG.Proof.Bignum.X86.PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .ecx, .edx])
       (KK.trans (U.keeps.mono (by decide))) (U.gpr.trans (RtWs.edi_eq h).symm)
   refine ⟨h.keep K' (by decide) (by decide) (by rw [U.mem]; exact O0),
     Keep.of_arr (d := 0) (by rw [U.mem]; simpa using O) (by simp only [S]; omega_arith) (by simp), ?_,
