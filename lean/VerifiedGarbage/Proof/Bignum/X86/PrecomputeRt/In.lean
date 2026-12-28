@@ -101,18 +101,18 @@ end
 theorem zero_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
     (h : PcIn base bytes len args s) {j : Nat} (hj : j ≤ 7) :
     WP isa (zero j) s fun u => Outside base (numAt len j) (wb len) s.mem u.mem ∧
-      val32 u.mem base (numAt len j) (nw len) = 0 ∧ Keeps [.eax, .ecx, .ebp] s u := by
+      val32 u.mem base (numAt len j) (nw len) = 0 ∧ Keeps [.eax, .ecx, .edx] s u := by
   obtain fit := (h.fits hj).1
   have := h.dimensions
   unfold zero
-  refine WP.seq (slotPtr_ok (r := .ebp) (t := .ecx) (by decide) (by decide) h.edi h.width h.upper (by omega_using [hj])
+  refine WP.seq (slotPtr_ok (r := .edx) (t := .ecx) (by decide) (by decide) h.edi h.width h.upper (by omega_using [hj])
     fun u K m p c => wp_movS rfl fun u₁ up _ => WP.block_nil ?_)
-  obtain p₁ : PtrAt u₁ base .ebp (numAt len j) := by rw [PtrAt, up.other _ (by decide)]; exact p
+  obtain p₁ : PtrAt u₁ base .edx (numAt len j) := by rw [PtrAt, up.other _ (by decide)]; exact p
   obtain c₁ : (u₁.gpr .ecx).toNat = 4 * nw len := by
     rw [up.other _ (by decide), c, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := wb_le h.upper; omega_using [this]),
       wb_eq]
-  obtain K₁ : Keeps [.eax, .ecx, .ebp] s u₁ := (K.mono (by decide)).trans (up.keeps.mono (by decide))
-  refine WP.mono (zeroLoop_ok (h.ws.of_keeps K₁) (N := nw len) (by simp only [nw]; omega_using [this])
+  obtain K₁ : Keeps [.eax, .ecx, .edx] s u₁ := (K.mono (by decide)).trans (up.keeps.mono (by decide))
+  refine WP.mono (zeroLoopD_ok (h.ws.of_keeps K₁) (N := nw len) (by simp only [nw]; omega_using [this])
     (by rw [← wb_eq]; exact fit) p₁ c₁ up.gpr) fun t ⟨O, V, Kt⟩ => ⟨?_, V, K₁.trans (Kt.mono (by decide))⟩
   rw [up.mem, m] at O
   rwa [wb_eq]
@@ -122,7 +122,7 @@ theorem load_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
     WP isa (load j 2 3) s fun t =>
       val32 t.mem base (numAt len j) (nw len) =
         Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (byteAddr (args 2)) len) ∧
-      Outside base (numAt len j) (wb len) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .ebp, .esi] s t := by
+      Outside base (numAt len j) (wb len) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   obtain fit' := (h.fits hj).1
   have dims := h.dimensions
   have nw' := h.scratch.nowrap
@@ -161,7 +161,7 @@ theorem load_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
     rw [u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.gpr, u₂.gpr, h.nLen]
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.sub_eq_add_neg,
       show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hlow])]
-  obtain keep : Keeps [.eax, .ebx, .ecx, .ebp, .esi] s v₄ :=
+  obtain keep : Keeps [.eax, .ebx, .ecx, .edx, .esi] s v₄ :=
     (K.mono (by decide)).trans ((Kv.mono (by decide)).trans (K₄.mono (by decide)))
   obtain vr : InRegions (v₄.rd ++ v₄.wr) (byteAddr (args 2)) len := by rw [keep.2.1, keep.2.2]; exact rd
   obtain vw : InRegions v₄.wr (byteAddr dst) len := by

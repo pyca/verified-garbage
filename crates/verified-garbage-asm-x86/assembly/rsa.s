@@ -4395,14 +4395,14 @@ vg_rsa_recover_primes_det:
 	mov ecx, 0
 	mov edi, 32
 2229:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -5944,14 +5944,14 @@ vg_rsa_recover_primes_det:
 	mov ecx, 0
 	mov edi, 32
 2317:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -7344,14 +7344,14 @@ vg_rsa_recover_primes_det:
 	mov ecx, 0
 	mov edi, 32
 2370:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -8871,18 +8871,18 @@ vg_rsa_check_key:
 	mov ebx, 0
 	mov edx, 0
 22:
-	movzx eax, BYTE PTR [esi]
-	mov ebp, ebx
-	shr ebp, 24
+	mov eax, ebx
+	shr eax, 24
 	ror edx, 24
 	and edx, -256
-	add edx, ebp
+	add edx, eax
+	movzx eax, BYTE PTR [esi]
 	ror ebx, 24
 	and ebx, -256
 	add ebx, eax
-	mov ebp, edx
-	shr ebp, 1
-	cmp ebp, 0
+	mov eax, edx
+	shr eax, 1
+	cmp eax, 0
 	je 23f
 	mov edx, 2
 23:
@@ -8890,21 +8890,21 @@ vg_rsa_check_key:
 	sub ecx, 1
 	cmp ecx, 0
 	jne 22b
-	mov ebp, edx
-	shr ebp, 1
+	mov ecx, edx
+	shr ecx, 1
 	mov eax, ebx
 	and eax, 1
 	xor eax, 1
-	or ebp, eax
-	cmp ebp, 0
+	or ecx, eax
+	cmp ecx, 0
 	je 24f
 	mov eax, 0
 	jmp 25f
 24:
-	mov ebp, ebx
-	xor ebp, 1
-	or ebp, edx
-	cmp ebp, 0
+	mov ecx, ebx
+	xor ecx, 1
+	or ecx, edx
+	cmp ecx, 0
 	je 26f
 	mov eax, 1
 	jmp 27f
@@ -11378,14 +11378,14 @@ vg_rsa_check_key:
 	mov ecx, 0
 	mov edi, 32
 2182:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -16807,14 +16807,14 @@ vg_rsa_crt_values:
 	mov ecx, 0
 	mov edi, 32
 2198:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -17273,14 +17273,14 @@ vg_rsa_crt_values:
 	mov ecx, 0
 	mov edi, 32
 2218:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -17892,12 +17892,12 @@ vg_rsa_public_precompute:
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	and ecx, -8
-	mov ebp, edi
-	add ebp, 256
+	mov edx, edi
+	add edx, 256
 	mov eax, 0
 23:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 23b
 	mov ecx, DWORD PTR [esp+8]
@@ -17969,12 +17969,13 @@ vg_rsa_public_precompute:
 	mov ecx, eax
 	shr ecx, 31
 	sub ecx, 1
-	mov ebp, eax
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, esi
-	and ebp, ecx
-	add esi, ebp
+	and ecx, esi
+	add esi, ecx
+	mov ecx, eax
+	shr ecx, 31
+	sub ecx, 1
+	and ecx, eax
+	add eax, ecx
 	sub edx, 1
 	jne 25b
 	mov DWORD PTR [edi+160], esi
@@ -17983,25 +17984,25 @@ vg_rsa_public_precompute:
 	mul esi
 	add ecx, edx
 	mov DWORD PTR [edi+164], ecx
-	mov ebp, eax
+	mov ecx, eax
 	mov eax, DWORD PTR [ebx]
 	mul esi
-	add ebp, edx
-	mov DWORD PTR [edi+192], ebp
+	add ecx, edx
+	mov DWORD PTR [edi+192], ecx
 	mov esi, DWORD PTR [edi+164]
 	mov edx, esi
 	xor edx, -1
 	mov ecx, 0
 	mov edi, 32
 26:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -18014,13 +18015,13 @@ vg_rsa_public_precompute:
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	and ecx, -8
-	imul ebp, ecx, 4
-	add ebp, edi
-	add ebp, 256
+	imul edx, ecx, 4
+	add edx, edi
+	add edx, 256
 	mov eax, 0
 27:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 27b
 	mov ecx, DWORD PTR [esp+8]
@@ -18418,12 +18419,12 @@ vg_rsa_public_precompute:
 	and ecx, -8
 	mov esi, edi
 	add esi, 256
-	mov ebp, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+4]
 218:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 218b
 	mov ecx, DWORD PTR [esp+8]
@@ -18432,13 +18433,13 @@ vg_rsa_public_precompute:
 	imul esi, ecx, 4
 	add esi, edi
 	add esi, 256
-	mov ebp, DWORD PTR [esp+4]
-	add ebp, ecx
+	mov edx, DWORD PTR [esp+4]
+	add edx, ecx
 219:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 219b
 	mov eax, 1

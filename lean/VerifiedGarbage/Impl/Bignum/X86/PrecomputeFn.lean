@@ -42,10 +42,10 @@ def squares : Prog isa :=
 
 /-- Number `j` to the words at `pre` (argument 0), `B` bytes into it when `hi`. -/
 def copyOut (j : Nat) (hi : Bool) : Prog isa :=
-  .seq (.block (slotPtr .esi j .ecx ++ .mov .ebp (.mem (argAt 0 0)) ::
-      (if hi then [.alu .add .ebp (.reg .ecx)] else [])))
-    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
+  .seq (.block (slotPtr .esi j .ecx ++ .mov .edx (.mem (argAt 0 0)) ::
+      (if hi then [.alu .add .edx (.reg .ecx)] else [])))
+    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
 
 /-- The modulus read, `-M⁻¹ mod 2³²` at 152, and number 4 set to `2^(10 B) mod M`. -/
 def start : Prog isa :=

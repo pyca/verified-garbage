@@ -78,12 +78,12 @@ def topPtr (r : Reg) (j i : Nat) (t : Reg) : List Instr :=
 
 /-! ## `p = 2^z` and `d` -/
 
-/-- A doubling of `eax` and `esi` where the top bit of `eax` is clear; `edx`
-counts down. -/
+/-- A doubling of `esi` and then `eax` where the top bit of `eax` is clear,
+the mask formed from `eax` for each; `edx` counts down. -/
 def normBit : List Instr :=
-  [.mov .ecx (.reg .eax), .shift .shr .ecx 31, .alu .sub .ecx (.imm 1), .mov .ebp (.reg .eax),
-    .alu .and .ebp (.reg .ecx), .alu .add .eax (.reg .ebp), .mov .ebp (.reg .esi), .alu .and .ebp (.reg .ecx),
-    .alu .add .esi (.reg .ebp), .alu .sub .edx (.imm 1)]
+  [.mov .ecx (.reg .eax), .shift .shr .ecx 31, .alu .sub .ecx (.imm 1), .alu .and .ecx (.reg .esi),
+    .alu .add .esi (.reg .ecx), .mov .ecx (.reg .eax), .shift .shr .ecx 31, .alu .sub .ecx (.imm 1),
+    .alu .and .ecx (.reg .eax), .alu .add .eax (.reg .ecx), .alu .sub .edx (.imm 1)]
 
 /-- `p = 2^z` at 160 for the leading zeros `z` of `M`'s top word
 `M[W' - 1]`, by 31 doublings under a mask; `d = M[W' - 1] p +
@@ -94,19 +94,20 @@ def norm : Prog isa := seqs [
     [.mov .eax (.mem (at_ .ebx 8)), .mov .esi (.imm 1), .mov .edx (.imm 31)]),
   .loop (.block normBit) .ne,
   .block [.store (hd oP) .esi, .mov .ecx (.reg .eax), .mov .eax (.mem (at_ .ebx 4)), .mul .esi,
-    .alu .add .ecx (.reg .edx), .store (hd oD) .ecx, .mov .ebp (.reg .eax), .mov .eax (.mem (at_ .ebx 0)),
-    .mul .esi, .alu .add .ebp (.reg .edx), .store (hd oD1) .ebp]]
+    .alu .add .ecx (.reg .edx), .store (hd oD) .ecx, .mov .ecx (.reg .eax), .mov .eax (.mem (at_ .ebx 0)),
+    .mul .esi, .alu .add .ecx (.reg .edx), .store (hd oD1) .ecx]]
 
 /-! ## `v` -/
 
 /-- A bit of restoring division by `d` (`esi`) of the remainder `r < d`
-(`edx`) and a one bit: `r := 2 r + 1`, its carry into `ebp` (a mask);
-subtract `d` if the carry is set or `r ≥ d` (a mask in `ebx`); the quotient
-`ecx := 2 ecx + 1` if so, `2 ecx` otherwise; and the count `edi` down. -/
+(`edx`) and a one bit: `d` is subtracted from `2 r + 1` where `r ≥ d - 1 - r`
+(a mask in `ebx`, from a comparison that cannot wrap), `r := 2 r + 1 - d` or
+`2 r + 1`; the quotient `ecx := 2 ecx + 1` if so, `2 ecx` otherwise; and the
+count `edi` down. -/
 def divBit : List Instr :=
-  [.alu .add .edx (.reg .edx), .alu .sbb .ebp (.reg .ebp), .alu .add .edx (.imm 1),
-    .mov .eax (.reg .edx), .alu .sub .eax (.reg .esi), .alu .sbb .ebx (.reg .ebx), .alu .xor .ebx (.imm (-1)),
-    .alu .or .ebx (.reg .ebp), .mov .eax (.reg .esi), .alu .and .eax (.reg .ebx), .alu .sub .edx (.reg .eax),
+  [.mov .eax (.reg .esi), .alu .sub .eax (.imm 1), .alu .sub .eax (.reg .edx), .alu .cmp .edx (.reg .eax),
+    .alu .sbb .ebx (.reg .ebx), .alu .xor .ebx (.imm (-1)), .alu .add .edx (.reg .edx), .alu .add .edx (.imm 1),
+    .mov .eax (.reg .esi), .alu .and .eax (.reg .ebx), .alu .sub .edx (.reg .eax),
     .alu .add .ecx (.reg .ecx), .alu .sub .ecx (.reg .ebx), .alu .sub .edi (.imm 1)]
 
 /-- `v = ⌊((2^32 - 1 - d) 2^32 + 2^32 - 1) / d⌋` at 168, by 32 bits of

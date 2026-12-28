@@ -98,24 +98,24 @@ open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
 
 theorem seedCopyLoop_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L)
     {x y N : Nat} (hN : 0 < N) (apart : y + 4 * N ≤ x)
-    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L) (hebp : PtrAt t₀ W .ebp x) (hesi : PtrAt t₀ W .esi y)
+    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L) (hedx : PtrAt t₀ W .edx x) (hesi : PtrAt t₀ W .esi y)
     (hecx : (t₀.gpr .ecx).toNat = 4 * N) :
-    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
       fun u => Outside W x (4 * N) t₀.mem u.mem ∧ val32 u.mem W x N = val32 t₀.mem W y N ∧
-        Keeps [.eax, .ecx, .ebp, .esi] t₀ u := by
+        Keeps [.eax, .ecx, .edx, .esi] t₀ u := by
   have hwn := hw.nowrap
-  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .ebp, .esi] t₀ t ∧ PtrAt t W .ebp (x + 4 * j) ∧
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .edx, .esi] t₀ t ∧ PtrAt t W .edx (x + 4 * j) ∧
       PtrAt t W .esi (y + 4 * j) ∧ (t.gpr .ecx).toNat = 4 * (N - j) ∧ Outside W x (4 * j) t₀.mem t.mem ∧
       val32 t.mem W x j = val32 t₀.mem W y j) ?_
-    ⟨Keeps.refl _ _, by simpa using hebp, by simpa using hesi, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
+    ⟨Keeps.refl _ _, by simpa using hedx, by simpa using hesi, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
     fun u ⟨K, _, _, _, O, V⟩ => ⟨O, V, K⟩
-  rintro j t hj ⟨Kt, ebp, esi, ecx, O, V⟩
+  rintro j t hj ⟨Kt, edx, esi, ecx, O, V⟩
   obtain ht := hw.of_keeps Kt
   refine wp_movS (readSrc_ptr ht esi (d := 0) (by omega_using [hy, hj])) fun s₁ u₁ _ => ?_
   obtain ht₁ := ht.of_keeps u₁.keeps
-  obtain ebp₁ : PtrAt s₁ W .ebp (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebp
-  refine wp_storeS (ea_ptr ht₁ ebp₁ (d := 0) (by omega_using [hx, hj]))
+  obtain edx₁ : PtrAt s₁ W .edx (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact edx
+  refine wp_storeS (ea_ptr ht₁ edx₁ (d := 0) (by omega_using [hx, hj]))
     (ws_write ht₁ (y := x + 4 * j + 0) (n := 4) (by omega_using [hx, hj])) fun s₂ m₂ => ?_
   refine wp_addS rfl fun s₃ u₃ _ => wp_addS rfl fun s₄ u₄ _ => wp_subZ rfl fun s₅ u₅ z₅ => WP.block_nil ?_
   obtain ⟨c₁, c₂⟩ := count_zf ecx hj
@@ -128,7 +128,7 @@ theorem seedCopyLoop_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L)
   refine ⟨⟨(((Kt.widen (u₁.keeps.widen (m₂.keeps []))).widen u₃.keeps).widen u₄.keeps).widen u₅.keeps,
     ?_, ?_, by rw [u₅.gpr, ecx₄]; exact c₁, ?_, ?_⟩, by rw [z₅, ecx₄, c₂]⟩
   · rw [PtrAt, u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
-    exact ptr4 ebp
+    exact ptr4 edx
   · rw [PtrAt, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, m₂.gpr, u₁.other _ (by decide)]
     exact ptr4 esi
   · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero]
@@ -142,7 +142,7 @@ theorem seedCopy_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → 
     (h : RtIn base bytes len args s) :
     WP isa seedCopy s fun u => Outside base (numAt len 2) (wb len) s.mem u.mem ∧
       val32 u.mem base (numAt len 2) (nw len) = val32 s.mem base (numAt len 1) (nw len) ∧
-      Keeps [.eax, .ecx, .ebp, .esi] s u := by
+      Keeps [.eax, .ecx, .edx, .esi] s u := by
   obtain fit := (h.fits (j := 2) (by decide)).1
   have dims := h.dimensions
   obtain wbe := wb_eq len
@@ -152,10 +152,10 @@ theorem seedCopy_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → 
   refine WP.seq (slotPtr_ok (r := .esi) (t := .ecx) (j := 1) (by decide) (by decide)
     h.edi h.width h.upper (by omega_arith) fun v K m ps _ => ?_)
   obtain hv := h.keep K (by decide) (by decide) (by rw [m]; exact Outside.refl _ _ _ _)
-  refine slotPtr_ok (r := .ebp) (t := .ecx) (j := 2) (by decide) (by decide)
+  refine slotPtr_ok (r := .edx) (t := .ecx) (j := 2) (by decide) (by decide)
     hv.edi hv.width h.upper (by omega_arith) fun t₀ K₀ m₀ pd c => ?_
   refine WP.block_nil ?_
-  obtain Kstart : Keeps [.ecx, .ebp, .esi] s t₀ := (K.mono (by decide)).trans (K₀.mono (by decide))
+  obtain Kstart : Keeps [.ecx, .edx, .esi] s t₀ := (K.mono (by decide)).trans (K₀.mono (by decide))
   obtain mstart : t₀.mem = s.mem := m₀.trans m
   obtain psrc : PtrAt t₀ base .esi (numAt len 1) := by rw [PtrAt, K₀.1 _ (by decide)]; exact ps
   obtain count : (t₀.gpr .ecx).toNat = 4 * nw len := by

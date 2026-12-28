@@ -40,6 +40,7 @@ theorem normBit_ok {s : State} :
       t.gpr .edx = s.gpr .edx - 1 ∧ t.zf = some (s.gpr .edx - 1 == 0) ∧ t.mem = s.mem) ?_ rfl)
     fun t ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, k⟩
   xrun [normBit, clearMask]
+  exact ⟨congrArg _ (BitVec.and_comm _ _), congrArg _ (BitVec.and_comm _ _)⟩
 
 /-- The 31 doublings: from `eax = T ≠ 0`, `esi = 1` and `edx = 31`, `eax = T 2^z`
 and `esi = 2^z` for `z = lz T`. -/
@@ -186,13 +187,13 @@ theorem norm_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
   obtain lo₄ : (t₄.gpr .eax).toNat = U * 2 ^ lz T % 2 ^ 32 := by
     rw [U₄.eax, uv, U₃'.other .esi (by decide), U₂'.other .esi (by decide), M₁.gpr, si, BitVec.toNat_ofNat,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt hp32]
-  obtain bp : (t₁₀.gpr .ebp).toNat = U * 2 ^ lz T % 2 ^ 32 + V * 2 ^ lz T / 2 ^ 32 := by
-    rw [U₁₀.gpr, U₉.other .ebp (by decide) (by decide), U₉.edx, vv, si₈, U₈.other _ (by decide), U₇.gpr, M₆.gpr,
+  obtain bp : (t₁₀.gpr .ecx).toNat = U * 2 ^ lz T % 2 ^ 32 + V * 2 ^ lz T / 2 ^ 32 := by
+    rw [U₁₀.gpr, U₉.other .ecx (by decide) (by decide), U₉.edx, vv, si₈, U₈.other _ (by decide), U₇.gpr, M₆.gpr,
       U₅.other _ (by decide), BitVec.toNat_add, lo₄, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (a := V * 2 ^ lz T / 2 ^ 32) (by have := WordStep32.lohi_lt (a := V) (b := U) hz32 hV'; omega_using [this])]
     exact Nat.mod_eq_of_lt (WordStep32.lohi_lt hz32 hV')
-  obtain m₁₁ : t₁₁.mem = t₆.mem.writeW (off base oD1) (t₁₀.gpr .ebp) := by rw [M₁₁.mem, m₁₀, Nat.zero_add]
-  obtain o₁₁ := writeW32_outside t₆.mem base (t₁₀.gpr .ebp) (d := oD1) (by simp only [oD1]; omega_using [])
+  obtain m₁₁ : t₁₁.mem = t₆.mem.writeW (off base oD1) (t₁₀.gpr .ecx) := by rw [M₁₁.mem, m₁₀, Nat.zero_add]
+  obtain o₁₁ := writeW32_outside t₆.mem base (t₁₀.gpr .ecx) (d := oD1) (by simp only [oD1]; omega_using [])
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [m₁₁, o₁₁.w32 (d := oP) (.inl (by simp only [oP, oD1]; omega_using [])) (by simp only [oP]; omega_using []), m₆,
       (writeW32_outside _ base _ (d := oD) (by simp only [oD]; omega_using [])).w32 (d := oP) (.inl (by simp only [oP, oD]; omega_using [])) (by simp only [oP]; omega_using []), m₁,

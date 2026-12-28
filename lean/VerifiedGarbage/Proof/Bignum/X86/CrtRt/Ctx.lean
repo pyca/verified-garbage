@@ -33,7 +33,7 @@ variable {Ex : List Region → List Region → Prop}
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Bignum.X86 VG.Impl.Bignum.X86.CrtRt VG.Proof.Mont
 open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Bignum.X86.PublicRt (reduceLoop_ok compareLoop_ok byteAddr_ptr)
+open VG.Proof.Bignum.X86.PublicRt (reduceLoop_ok compareLoop_ok compareLoopD_ok byteAddr_ptr)
 open VG.Impl.Bignum.X86.PublicRt (argAt)
 
 section

@@ -57,8 +57,8 @@ def slotPtr (r : Reg) (j : Nat) (t : Reg) : List Instr :=
 
 /-- Number `j` zeroed. -/
 def zero (j : Nat) : Prog isa :=
-  .seq (.block (slotPtr .ebp j .ecx ++ [.mov .eax (.imm 0)]))
-    (.loop (.block [.store (at_ .ebp 0) .eax, .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
+  .seq (.block (slotPtr .edx j .ecx ++ [.mov .eax (.imm 0)]))
+    (.loop (.block [.store (at_ .edx 0) .eax, .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
 
 /-- Number `j` from the big-endian bytes at argument `p`, as many as argument `l`. -/
 def load (j p l : Nat) : Prog isa :=
@@ -72,10 +72,10 @@ def setOne (j : Nat) : Prog isa :=
 /-- `ecx` all ones if number `a` is below number `b`, else zero: the borrow
 of their difference, which is not stored. -/
 def compareAt (a b : Nat) : Prog isa :=
-  .seq (.block (slotPtr .esi a .edx ++ slotPtr .ebp b .edx ++ [.mov .ecx (.imm 0)]))
+  .seq (.block (slotPtr .esi a .edx ++ slotPtr .ebx b .edx ++ [.mov .ecx (.imm 0)]))
     (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
-      .alu .sbb .eax (.mem (at_ .ebp 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
+      .alu .sbb .eax (.mem (at_ .ebx 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
+      .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
 
 /-- `ecx` all ones if the input is below `M`, else zero. -/
 def compare : Prog isa := compareAt 1 0
@@ -146,9 +146,9 @@ def sparseRound : Prog isa :=
 
 /-- Copy the converted input into the accumulator, word by word. -/
 def seedCopy : Prog isa :=
-  .seq (.block (slotPtr .esi 1 .ecx ++ slotPtr .ebp 2 .ecx))
-    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax,
-      .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
+  .seq (.block (slotPtr .esi 1 .ecx ++ slotPtr .edx 2 .ecx))
+    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax,
+      .alu .add .esi (.imm 4), .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
 
 /-- Consume an odd exponent's low bit, without borrowing into its high word. -/
 def seedConsume : List Instr :=
@@ -169,9 +169,9 @@ def exponentiate : Prog isa :=
 
 /-- The result cleared where the input was not accepted (the mask at 144). -/
 def maskOut : Prog isa :=
-  .seq (.block (slotPtr .ebp 2 .edx ++ [.mov .ecx (.mem (sc acceptanceOffset))]))
-    (.loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .and .eax (.reg .ecx), .store (at_ .ebp 0) .eax,
-      .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
+  .seq (.block (slotPtr .ebx 2 .edx ++ [.mov .ecx (.mem (sc acceptanceOffset))]))
+    (.loop (.block [.mov .eax (.mem (at_ .ebx 0)), .alu .and .eax (.reg .ecx), .store (at_ .ebx 0) .eax,
+      .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne)
 
 /-- The result's `n_len` bytes to `out`, big-endian, and `eax` the acceptance. -/
 def write : Prog isa :=

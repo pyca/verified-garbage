@@ -30,7 +30,7 @@ theorem compareAt_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat →
     (h : RtIn base bytes len args s) {a b : Nat} (ha : a ≤ 7) (hb : b ≤ 7) :
     WP isa (compareAt a b) s fun u => u.mem = s.mem ∧
       u.gpr .ecx = cmask (decide (val32 s.mem base (numAt len a) (nw len) < val32 s.mem base (numAt len b) (nw len))) ∧
-      Keeps [.eax, .ecx, .edx, .ebp, .esi] s u := by
+      Keeps [.eax, .ecx, .edx, .ebx, .esi] s u := by
   obtain f1 := (h.fits (j := a) ha).1
   obtain f0 := (h.fits (j := b) hb).1
   have dims := h.dimensions
@@ -40,26 +40,26 @@ theorem compareAt_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat →
   refine WP.seq (slotPtr_ok (r := .esi) (t := .edx) (j := a) (by decide) (by decide) h.edi h.width h.upper (by omega_using [ha])
     fun u K m p _ => ?_)
   obtain hu := h.keep K (by decide) (by decide) (by rw [m]; exact Outside.refl _ _ _ _)
-  refine slotPtr_ok (r := .ebp) (t := .edx) (j := b) (by decide) (by decide) hu.edi hu.width h.upper (by omega_using [hb])
+  refine slotPtr_ok (r := .ebx) (t := .edx) (j := b) (by decide) (by decide) hu.edi hu.width h.upper (by omega_using [hb])
     fun v Kv mv pv cv => wp_movS rfl fun w uw _ => WP.block_nil ?_
-  obtain Kw : Keeps [.ecx, .edx, .ebp, .esi] s w :=
+  obtain Kw : Keeps [.ecx, .edx, .ebx, .esi] s w :=
     ((K.mono (by decide)).trans (Kv.mono (by decide))).trans (uw.keeps.mono (by decide))
   obtain mw : w.mem = s.mem := by rw [uw.mem, mv, m]
   obtain esi : PtrAt w base .esi (numAt len a) := by
     rw [PtrAt, uw.other _ (by decide), Kv.1 _ (by decide)]; exact p
-  obtain ebp : PtrAt w base .ebp (numAt len b) := by rw [PtrAt, uw.other _ (by decide)]; exact pv
+  obtain ebx : PtrAt w base .ebx (numAt len b) := by rw [PtrAt, uw.other _ (by decide)]; exact pv
   obtain edx : (w.gpr .edx).toNat = 4 * nw len := by
     rw [uw.other _ (by decide), cv, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := wb_le h.upper; omega_using [this])]
     exact wbe
-  refine WP.mono (compareLoop_ok (h.ws.of_keeps Kw) (N := nw len) (by simp only [nw]; omega_using [dims])
-    (by omega_using [f1, wbe]) (by omega_using [f0, wbe]) esi ebp edx uw.gpr) fun t ⟨mt, et, Kt⟩ => ⟨by rw [mt, mw], by rw [et, mw],
+  refine WP.mono (compareLoopB_ok (h.ws.of_keeps Kw) (N := nw len) (by simp only [nw]; omega_using [dims])
+    (by omega_using [f1, wbe]) (by omega_using [f0, wbe]) esi ebx edx uw.gpr) fun t ⟨mt, et, Kt⟩ => ⟨by rw [mt, mw], by rw [et, mw],
       (Kw.mono (by decide)).trans Kt⟩
 
 theorem compare_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
     (h : RtIn base bytes len args s) :
     WP isa compare s fun u => u.mem = s.mem ∧
       u.gpr .ecx = cmask (decide (val32 s.mem base (numAt len 1) (nw len) < val32 s.mem base (numAt len 0) (nw len))) ∧
-      Keeps [.eax, .ecx, .edx, .ebp, .esi] s u :=
+      Keeps [.eax, .ecx, .edx, .ebx, .esi] s u :=
   compareAt_ok h (by decide) (by decide)
 
 theorem maskOut_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
@@ -67,19 +67,19 @@ theorem maskOut_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → B
     (hm : s.mem.readW (off base PublicFn.acceptanceOffset) 32 = cmask c) :
     WP isa maskOut s fun u => Outside base (numAt len 2) (wb len) s.mem u.mem ∧
       val32 u.mem base (numAt len 2) (nw len) = (if c then val32 s.mem base (numAt len 2) (nw len) else 0) ∧
-      Keeps [.eax, .ecx, .edx, .ebp] s u := by
+      Keeps [.eax, .ecx, .edx, .ebx] s u := by
   obtain f2 := (h.fits (j := 2) (by decide)).1
   have dims := h.dimensions
   obtain wbe := wb_eq len
   unfold maskOut
-  refine WP.seq (slotPtr_ok (r := .ebp) (t := .edx) (j := 2) (by decide) (by decide) h.edi h.width h.upper (by decide)
+  refine WP.seq (slotPtr_ok (r := .ebx) (t := .edx) (j := 2) (by decide) (by decide) h.edi h.width h.upper (by decide)
     fun u K m p c' => ?_)
   obtain hu := h.keep K (by decide) (by decide) (by rw [m]; exact Outside.refl _ _ _ _)
   refine wp_movS (readSrc_sc hu.scratch (d := PublicFn.acceptanceOffset)
     (by simp only [PublicFn.acceptanceOffset, numAt, numOff] at f2 ⊢; omega_using [f2])) fun w uw _ => WP.block_nil ?_
-  obtain Kw : Keeps [.ecx, .edx, .ebp] s w := (K.mono (by decide)).trans (uw.keeps.mono (by decide))
+  obtain Kw : Keeps [.ecx, .edx, .ebx] s w := (K.mono (by decide)).trans (uw.keeps.mono (by decide))
   obtain mw : w.mem = s.mem := by rw [uw.mem, m]
-  refine WP.mono (maskLoop_ok (h.ws.of_keeps Kw) (x := numAt len 2) (N := nw len) (c := c) (by simp only [nw]; omega_using [dims]) (by omega_using [f2, wbe])
+  refine WP.mono (maskLoopB_ok (h.ws.of_keeps Kw) (x := numAt len 2) (N := nw len) (c := c) (by simp only [nw]; omega_using [dims]) (by omega_using [f2, wbe])
     (by rw [PtrAt, uw.other _ (by decide)]; exact p)
     (by rw [uw.other _ (by decide), c', BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := wb_le h.upper; omega_using [this])]
         exact wbe)

@@ -417,7 +417,7 @@ theorem pcFinish_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → 
     WP isa PrecomputeFn.finish s fun t => t.gpr .eax = 1 ∧
       val32 t.mem (byteAddr (args 0)) 0 (nw len) = val32 s.mem base (numAt len 0) (nw len) ∧
       val32 t.mem (byteAddr (args 0)) (wb len) (nw len) = val32 s.mem base (numAt len 4) (nw len) ∧
-      Frame [⟨byteAddr (args 0), 2 * wb len⟩] s.mem t.mem ∧ Keeps [.eax, .ecx, .ebp, .esi] s t := by
+      Frame [⟨byteAddr (args 0), 2 * wb len⟩] s.mem t.mem ∧ Keeps [.eax, .ecx, .edx, .esi] s t := by
   have nw' := h.scratch.nowrap
   obtain wbe := wb_eq len
   obtain wbl := wb_le h.upper

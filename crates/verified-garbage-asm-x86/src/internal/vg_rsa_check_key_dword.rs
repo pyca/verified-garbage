@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_check_key_dword() {
     core::arch::naked_asm!(
         r#".base64 "i0wkDIPBB4Ph+IPBCGvZDwH7gcOgAAAAi0wkJIPBA8HpAgHJAckBy4PrCItDBA0AAACAiUMEiUc8iwOJR1iLdzyJ8oPy/7kAAAAAvyAAAAA="
 20:
-.base64 "AdIZ7YPCAYnQKfAZ24Pz/wnrifAh2CnCAckp2YPvAQ=="
+.base64 "ifCD6AEp0DnCGduD8/8B0oPCAYnwIdgpwgHJKdmD7wE="
 jne 20b
 .base64 "i3wkSIlPQItUJAyDwgeD4viDwghr6g0B/YHFoAAAAItMJAyDwQeD4fiDwQS4AAAAAA=="
 21:

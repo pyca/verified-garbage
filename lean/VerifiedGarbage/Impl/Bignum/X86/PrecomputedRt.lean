@@ -20,10 +20,10 @@ def checkOffset : Nat := 148
 
 /-- Number `j` from the words at `pre` (argument 2), `B` bytes into it when `hi`. -/
 def copyIn (j : Nat) (hi : Bool) : Prog isa :=
-  .seq (.block (slotPtr .ebp j .ecx ++ .mov .esi (.mem (argAt 0 2)) ::
+  .seq (.block (slotPtr .ebx j .ecx ++ .mov .esi (.mem (argAt 0 2)) ::
       (if hi then [.alu .add .esi (.reg .ecx)] else [])))
-    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
+    (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ebx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne)
 
 /-- The modulus (number 0), `R² mod M` (number 4) and one (number 3). -/
 def importKey : Prog isa := .seq (copyIn 0 false) (.seq (copyIn 4 true) (setOne 3))

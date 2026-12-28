@@ -31,14 +31,14 @@ vg_rsa_check_key_dword:
 	mov ecx, 0
 	mov edi, 32
 20:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax

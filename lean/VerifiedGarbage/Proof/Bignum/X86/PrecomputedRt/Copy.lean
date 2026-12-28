@@ -9,8 +9,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 /-! # Words copied into the working space from readable memory
 
 The loop of `copyIn` (`Impl/Bignum/X86/PrecomputedRt.lean`): `N` words from
-`esi`, in a readable region apart from the working space, to `ebp` in it
-(`copyLoop_ok`).
+`esi`, in a readable region apart from the working space, to `ebx` in it
+(`copyLoopB_ok`).
 -/
 
 @[expose] public section
@@ -41,28 +41,28 @@ theorem outside_apart {W a : Addr} {L x n : Nat} {m m' : Mem} (O : Outside W x n
     (hc : ¬ (⟨W, L⟩ : Region).Contains a 1) : m' a = m a :=
   O a (.inr (by simp only [Region.Contains] at hc; simp only [ofs]; omega_using [hxn, hc]))
 
-theorem copyLoop_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W L)
+theorem copyLoopB_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W L)
     (hr : InRegions (t₀.rd ++ t₀.wr) P L') (hn : P.toNat + L' ≤ 2 ^ 32)
     (hap : Region.Disjoint ⟨P, L'⟩ ⟨W, L⟩) {x y N : Nat} (hN : 0 < N)
-    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L') (hebp : PtrAt t₀ W .ebp x) (hesi : PtrAt t₀ P .esi y)
+    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L') (hebx : PtrAt t₀ W .ebx x) (hesi : PtrAt t₀ P .esi y)
     (hecx : (t₀.gpr .ecx).toNat = 4 * N) :
-    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ebx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
       fun u => Outside W x (4 * N) t₀.mem u.mem ∧ val32 u.mem W x N = val32 t₀.mem P y N ∧
-        Keeps [.eax, .ecx, .ebp, .esi] t₀ u := by
+        Keeps [.eax, .ecx, .ebx, .esi] t₀ u := by
   have hwn := hw.nowrap
-  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .ebp, .esi] t₀ t ∧ PtrAt t W .ebp (x + 4 * j) ∧
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .ebx, .esi] t₀ t ∧ PtrAt t W .ebx (x + 4 * j) ∧
       PtrAt t P .esi (y + 4 * j) ∧ (t.gpr .ecx).toNat = 4 * (N - j) ∧ Outside W x (4 * j) t₀.mem t.mem ∧
       val32 t.mem W x j = val32 t₀.mem P y j) ?_
-    ⟨Keeps.refl _ _, by simpa using hebp, by simpa using hesi, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
+    ⟨Keeps.refl _ _, by simpa using hebx, by simpa using hesi, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
     fun u ⟨K, _, _, _, O, V⟩ => ⟨O, V, K⟩
-  rintro j t hj ⟨Kt, ebp, esi, ecx, O, V⟩
+  rintro j t hj ⟨Kt, ebx, esi, ecx, O, V⟩
   have ht := hw.of_keeps Kt
   have hrt : InRegions (t.rd ++ t.wr) P L' := by rw [Kt.2.1, Kt.2.2]; exact hr
   refine wp_movS (readSrc_rd hrt hn esi (d := 0) (by omega_using [hy, hj])) fun s₁ u₁ _ => ?_
   have ht₁ := ht.of_keeps u₁.keeps
-  have ebp₁ : PtrAt s₁ W .ebp (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebp
-  refine wp_storeS (ea_ptr ht₁ ebp₁ (d := 0) (by omega_using [hx, hj]))
+  have ebx₁ : PtrAt s₁ W .ebx (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebx
+  refine wp_storeS (ea_ptr ht₁ ebx₁ (d := 0) (by omega_using [hx, hj]))
     (ws_write ht₁ (y := x + 4 * j + 0) (n := 4) (by omega_using [hx, hj])) fun s₂ m₂ => ?_
   refine wp_addS rfl fun s₃ u₃ _ => wp_addS rfl fun s₄ u₄ _ => wp_subZ rfl fun s₅ u₅ z₅ => WP.block_nil ?_
   obtain ⟨c₁, c₂⟩ := count_zf ecx hj
@@ -79,7 +79,7 @@ theorem copyLoop_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W L)
   refine ⟨⟨(((Kt.widen (u₁.keeps.widen (m₂.keeps []))).widen u₃.keeps).widen u₄.keeps).widen u₅.keeps,
     ?_, ?_, by rw [u₅.gpr, ecx₄]; exact c₁, ?_, ?_⟩, by rw [z₅, ecx₄, c₂]⟩
   · rw [PtrAt, u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
-    exact ptr4 ebp
+    exact ptr4 ebx
   · rw [PtrAt, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, m₂.gpr, u₁.other _ (by decide)]
     exact ptr4 esi
   · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero]

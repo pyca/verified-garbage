@@ -25,10 +25,10 @@ open VG VG.X86 VG.Impl.Mont.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X8
 open VG.Impl.Bignum.X86.R2Words VG.X86.Wp VG.Proof.Bignum.X86.PrecomputeRt VG.Impl.Bignum.X86.PublicRt
 open VG.Proof.Bignum.X86.PublicRt
 
-/-- The subtraction mask of a bit: all ones if the carry is set or `2 r + 1 ≥ d`. -/
+/-- The subtraction mask of a bit: all ones unless `r < d - 1 - r`, that is
+unless `2 r + 1 < d`. -/
 def subMask (a D : BitVec 32) : BitVec 32 :=
-  (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide ((a + a + 1).toNat < D.toNat)))) ^^^ -1 |||
-    (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide (2 ^ 32 ≤ a.toNat + a.toNat))))
+  (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide (a.toNat < (D - 1 - a).toNat)))) ^^^ -1
 
 theorem dbl1 (r : Nat) : BitVec.ofNat 32 r + BitVec.ofNat 32 r + 1 = BitVec.ofNat 32 (2 * r + 1) := by
   rw [show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, ← BitVec.ofNat_add, ← BitVec.ofNat_add, Nat.two_mul]
@@ -36,16 +36,14 @@ theorem dbl1 (r : Nat) : BitVec.ofNat 32 r + BitVec.ofNat 32 r + 1 = BitVec.ofNa
 theorem subMask_eq {r d : Nat} (hr : r < d) (hd : d < 2 ^ 32) :
     subMask (BitVec.ofNat 32 r) (BitVec.ofNat 32 d) = if d ≤ 2 * r + 1 then BitVec.allOnes 32 else 0 := by
   have hr' : r < 2 ^ 32 := by omega_using [hr, hd]
+  have e : BitVec.ofNat 32 d - 1 - BitVec.ofNat 32 r = BitVec.ofNat 32 (d - 1 - r) := by
+    rw [show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hr]),
+      BitVec.ofNat_sub_ofNat_of_le _ _ (by omega_using [hr']) (by omega_using [hr])]
   unfold subMask
-  rw [dbl1, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hr', Nat.mod_eq_of_lt hd]
-  by_cases c : 2 ^ 32 ≤ r + r
-  · rw [decide_eq_true c, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [hd, c]))]
-    generalize decide (_ < d) = b1
-    cases b1 <;> rfl
-  · rw [decide_eq_false c]
-    by_cases b : (2 * r + 1) % 2 ^ 32 < d
-    · rw [decide_eq_true b, ite_eq_right_of_eq_false _ _ (eq_false (by omega_using [c, b]))]; rfl
-    · rw [decide_eq_false b, ite_eq_left_of_eq_true _ _ (eq_true (by omega_using [b]))]; rfl
+  rw [e, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hr', Nat.mod_eq_of_lt (by omega_using [hd])]
+  by_cases h : d ≤ 2 * r + 1
+  · rw [decide_eq_false (by omega_using [h]), ite_eq_left_of_eq_true _ _ (eq_true h)]; rfl
+  · rw [decide_eq_true (by omega_using [h]), ite_eq_right_of_eq_false _ _ (eq_false h)]; rfl
 
 theorem divBit_rem {r d : Nat} (hr : r < d) (hd : d < 2 ^ 32) :
     BitVec.ofNat 32 r + BitVec.ofNat 32 r + 1 - (BitVec.ofNat 32 d &&& subMask (BitVec.ofNat 32 r) (BitVec.ofNat 32 d)) =

@@ -237,7 +237,7 @@ theorem checks_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → Bi
     (h : RtIn base bytes len args s) (one : val32 s.mem base (numAt len 3) (nw len) = 1) :
     WP isa checks s fun u =>
       u.zf = some (!Accepted (val32 s.mem base (numAt len 0) (nw len)) (val32 s.mem base (numAt len 4) (nw len))) ∧
-      Outside base checkOffset 4 s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .esi] s u := by
+      Outside base checkOffset 4 s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u := by
   have f0 := (h.fits (j := 0) (by decide)).1
   have nw' := h.scratch.nowrap
   have dims := h.dimensions
@@ -289,7 +289,7 @@ theorem checks_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → Bi
   · show Outside base 148 4 s.mem t.mem
     rw [F.mem, e₈.mem, e₇.mem, e₆.mem, e₅.mem, e₄.mem, m₃]
     exact O₂
-  · exact ((((((((K₁.trans ((m₂.keeps []).mono (by decide))).trans K₃).trans (e₄.keeps.mono (by decide))).trans
+  · exact (((((((((K₁.mono (by decide)).trans ((m₂.keeps []).mono (by decide))).trans (K₃.mono (by decide))).trans (e₄.keeps.mono (by decide))).trans
       (e₅.keeps.mono (by decide))).trans (e₆.keeps.mono (by decide))).trans (e₇.keeps.mono (by decide))).trans
       (e₈.keeps.mono (by decide))).trans (F.keeps _))
 

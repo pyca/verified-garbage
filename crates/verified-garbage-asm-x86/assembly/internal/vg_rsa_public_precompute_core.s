@@ -51,12 +51,12 @@ vg_rsa_public_precompute_core:
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	and ecx, -8
-	mov ebp, edi
-	add ebp, 256
+	mov edx, edi
+	add edx, 256
 	mov eax, 0
 23:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 23b
 	mov ecx, DWORD PTR [esp+8]
@@ -128,12 +128,13 @@ vg_rsa_public_precompute_core:
 	mov ecx, eax
 	shr ecx, 31
 	sub ecx, 1
-	mov ebp, eax
-	and ebp, ecx
-	add eax, ebp
-	mov ebp, esi
-	and ebp, ecx
-	add esi, ebp
+	and ecx, esi
+	add esi, ecx
+	mov ecx, eax
+	shr ecx, 31
+	sub ecx, 1
+	and ecx, eax
+	add eax, ecx
 	sub edx, 1
 	jne 25b
 	mov DWORD PTR [edi+160], esi
@@ -142,25 +143,25 @@ vg_rsa_public_precompute_core:
 	mul esi
 	add ecx, edx
 	mov DWORD PTR [edi+164], ecx
-	mov ebp, eax
+	mov ecx, eax
 	mov eax, DWORD PTR [ebx]
 	mul esi
-	add ebp, edx
-	mov DWORD PTR [edi+192], ebp
+	add ecx, edx
+	mov DWORD PTR [edi+192], ecx
 	mov esi, DWORD PTR [edi+164]
 	mov edx, esi
 	xor edx, -1
 	mov ecx, 0
 	mov edi, 32
 26:
-	add edx, edx
-	sbb ebp, ebp
-	add edx, 1
-	mov eax, edx
-	sub eax, esi
+	mov eax, esi
+	sub eax, 1
+	sub eax, edx
+	cmp edx, eax
 	sbb ebx, ebx
 	xor ebx, -1
-	or ebx, ebp
+	add edx, edx
+	add edx, 1
 	mov eax, esi
 	and eax, ebx
 	sub edx, eax
@@ -173,13 +174,13 @@ vg_rsa_public_precompute_core:
 	mov ecx, DWORD PTR [esp+8]
 	add ecx, 7
 	and ecx, -8
-	imul ebp, ecx, 4
-	add ebp, edi
-	add ebp, 256
+	imul edx, ecx, 4
+	add edx, edi
+	add edx, 256
 	mov eax, 0
 27:
-	mov DWORD PTR [ebp], eax
-	add ebp, 4
+	mov DWORD PTR [edx], eax
+	add edx, 4
 	sub ecx, 4
 	jne 27b
 	mov ecx, DWORD PTR [esp+8]
@@ -577,12 +578,12 @@ vg_rsa_public_precompute_core:
 	and ecx, -8
 	mov esi, edi
 	add esi, 256
-	mov ebp, DWORD PTR [esp+4]
+	mov edx, DWORD PTR [esp+4]
 218:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 218b
 	mov ecx, DWORD PTR [esp+8]
@@ -591,13 +592,13 @@ vg_rsa_public_precompute_core:
 	imul esi, ecx, 4
 	add esi, edi
 	add esi, 256
-	mov ebp, DWORD PTR [esp+4]
-	add ebp, ecx
+	mov edx, DWORD PTR [esp+4]
+	add edx, ecx
 219:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edx], eax
 	add esi, 4
-	add ebp, 4
+	add edx, 4
 	sub ecx, 4
 	jne 219b
 	mov eax, 1
