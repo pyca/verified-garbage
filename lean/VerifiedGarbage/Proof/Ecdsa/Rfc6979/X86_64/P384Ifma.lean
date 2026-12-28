@@ -30,7 +30,7 @@ open VG VG.X86_64
 theorem p384i_bits : Impl.Ecdsa.X86_64.signP384Ifma.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
-/-- `coreK` of `p384xs`, whose `[k]G` is by the four-lane comb, is
+/-- `coreK` of `p384xs`, whose `[k]G` is by the comb of eight lanes, is
 `Proof.Ecdsa.X86_64.P384.signX86_64S8`. -/
 theorem coreK_p384xs : coreK Impl.Ecdsa.X86_64.p384xs = Proof.Ecdsa.X86_64.P384.signX86_64S8 := by
   simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384xs_combConsts, Proof.Ecdsa.X86_64.P384.p384xs_C,
@@ -39,7 +39,7 @@ theorem coreK_p384xs : coreK Impl.Ecdsa.X86_64.p384xs = Proof.Ecdsa.X86_64.P384.
     false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64S8, Proof.Ecdsa.X86_64.P384.TblHeld8]
   rfl
 
-/-- P-384 with AVX512_IFMA and the four-lane comb (`p384xs`), with the group
+/-- P-384 with AVX512_IFMA and the comb of eight lanes (`p384xs`), with the group
 law `hL`, its prime order `hO` and the inversions' soundness `hI`. -/
 def p384i (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve)
@@ -54,7 +54,7 @@ def p384i (hL : Weierstrass.Law Spec.P384.curve)
   sh_eq := by rw [show Impl.Ecdsa.X86_64.p384xs.sh = Impl.Ecdsa.X86_64.p384.sh from rfl]; exact Proof.Ecdsa.X86_64.P384.p384_sh
   coreN := "vg_ecdsa_p384_sign_k" ++ "_ifma"
   coreC := Impl.Ecdsa.X86_64.signP384Ifma
-  coreX := by rw [coreK_p384xs]; exact coreX_of2 (Proof.Ecdsa.X86_64.P384.sign_call_x86_ifma hL hO hI hII)
+  coreX := by rw [coreK_p384xs]; exact Proof.Ecdsa.X86_64.P384.sign_call_x86_ifma hL hO hI hII
   coreCT := by rw [coreK_p384xs]; exact coreCT_of Proof.Ecdsa.X86_64.P384.sign_ct_ifma
   coreNs := Code.noRsp_of_bits rfl p384i_bits
   coreSp := Code.sp_of_bits rfl p384i_bits

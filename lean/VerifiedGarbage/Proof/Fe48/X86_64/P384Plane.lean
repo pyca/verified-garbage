@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldLGen
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
-import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
 import VerifiedGarbage.Proof.Framework.Block
@@ -29,6 +28,20 @@ open VG VG.X86_64
 open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384Plane VG.Impl.Fe48.X86_64.P384N
+
+/-- The context after code that kept the pointers of the window and the constants, the regions, and the constants. -/
+theorem ctx_of_cst {P : Par} {s t : State} (hlim : ∀ b, P.lim b = 0) (hc : Ctx P s) (hrdi : t.gpr .rdi = s.gpr .rdi)
+    (hcb : t.gpr P.cb = s.gpr P.cb) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
+    (hm : ∀ i < P.cst.length, t.mem.readW (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64 = s.mem.readW (s.gpr P.cb + BitVec.ofNat 64 (8 * i)) 64)
+    : Ctx P t where
+  win d hd := by rw [hwr, hrdi]; exact hc.win d hd
+  small := hc.small
+  rd b d _ _ h := absurd h (by rw [hlim]; omega)
+  sep b d _ _ h := absurd h (by rw [hlim]; omega)
+  crd d hd := by rw [hrd, hwr, hcb]; exact hc.crd d hd
+  csep d hd z hz := by rw [hcb, hrdi]; exact hc.csep d hd z hz
+  cst i hi := by rw [hcb, hm i hi]; exact hc.cst i hi
+  cb := hc.cb
 
 /-- The parts of the working space the doubling writes: the point's copy and the products' slot. -/
 def zP : List (Nat × Nat) := [(896, 256), (1664, 256), (3264, 32)]

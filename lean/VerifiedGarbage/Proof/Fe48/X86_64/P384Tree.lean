@@ -5,7 +5,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Fld
 public import VerifiedGarbage.Proof.Weierstrass.Tree
 
 /-!
-# What the P-384 comb's statements compute
+# What a tree's statements compute
 
 `run` gives every variable's four lanes after the statements (`Impl/Fe48/X86_64/P384Tree.lean`), each statement's
 value from those before it. The helpers that write statements are stated as what they leave in `run`: a new
@@ -77,9 +77,6 @@ theorem ScLt.getD {n : Nat} {ls : List Sc} (h : ScLt n ls) (k : Nat) : ∀ t ∈
   cases e : ls[k]? with
   | none => rw [e] at ht; exact absurd ht List.not_mem_nil
   | some l => rw [e, Option.getD_some] at ht; exact h l (List.mem_of_getElem? e) t ht
-
-theorem ScLt.mono {n n' : Nat} {ls : List Sc} (h : ScLt n ls) (hn : n ≤ n') : ScLt n' ls :=
-  fun l hl t ht => Nat.lt_of_lt_of_le (h l hl t ht) hn
 
 theorem newSt_run (f : Nat → CSt) (s : BS) : (newSt f).run s = (s.next, { next := s.next + 1, body := f s.next :: s.body }) := rfl
 
@@ -480,7 +477,6 @@ theorem chord_ok (E₀ : Nat → Nat → Fin m) (a b : Pt) (l : Option Nat) (q2 
   simp only [VG.Proof.Weierstrass.chordF]
   grind
 
-
 /-! ## Values that later statements keep -/
 
 /-- `v` is a variable of `s` whose lanes are `f`. -/
@@ -544,9 +540,6 @@ theorem Wp.pure {E₀ : Nat → Nat → Fin m} {α : Type} {a : α} {s : BS} {Q 
 theorem Wp.mono {E₀ : Nat → Nat → Fin m} {α : Type} {x : B α} {s : BS} {P Q : α → BS → Prop} (h : Wp E₀ x s P)
     (hPQ : ∀ a s', P a s' → Q a s') : Wp E₀ x s Q := ⟨h.1, hPQ _ _ h.2⟩
 
-theorem Wp.mono' {E₀ : Nat → Nat → Fin m} {α : Type} {x : B α} {s : BS} {P Q : α → BS → Prop} (h : Wp E₀ x s P)
-    (hPQ : ∀ a s', Ext E₀ s s' → P a s' → Q a s') : Wp E₀ x s Q := ⟨h.1, hPQ _ _ h.1 h.2⟩
-
 theorem mul_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : List (VE × Int)} {fa fb : Nat → Fin m}
     (ha : LinVal E₀ s a fa) (hb : LinVal E₀ s b fb) :
     Wp E₀ (mul a b) s (fun r s' => Val E₀ s' r (fun k => fa k * fb k)) := by
@@ -572,12 +565,6 @@ theorem asV_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a : List (VE × Int)} {f
 def OVal (E₀ : Nat → Nat → Fin m) (s : BS) : Option Nat → (Nat → Fin m) → Prop
   | some v, f => Val E₀ s v f
   | none, f => ∀ k, f k = 1
-
-theorem OVal.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {l : Option Nat} {f : Nat → Fin m} (h : OVal E₀ s l f)
-    (e : Ext E₀ s s') : OVal E₀ s' l f := by
-  cases l with
-  | some v => exact Val.mono h e
-  | none => exact h
 
 /-- The chord's two results as values. -/
 def ChordV (E₀ : Nat → Nat → Fin m) (xa ma xb mb L Q2 Q3 : Nat → Fin m) (r : Pt) (s : BS) : Prop :=
@@ -609,7 +596,6 @@ theorem chord_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Pt} {l : Option 
     | some v => dsimp only; rw [show run E₀ s.body v k = L k from hl.val k hk]
     | none => dsimp only; rw [show L k = 1 from hl k]
   exact ⟨he, ⟨hx, fun k hk => congrArg Prod.fst (e k hk)⟩, ⟨hn, fun k hk => congrArg Prod.snd (e k hk)⟩⟩
-
 
 theorem LinVal.congr {E₀ : Nat → Nat → Fin m} {s : BS} {ts : List (VE × Int)} {f g : Nat → Fin m}
     (h : LinVal E₀ s ts f) (e : ∀ k < 4, f k = g k) : LinVal E₀ s ts g :=
@@ -694,7 +680,6 @@ theorem getD_reverse' {α : Type} (l : List α) (d : α) {j : Nat} (hj : j < l.l
     l.reverse.getD j d = l.getD (l.length - 1 - j) d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_reverse (by simpa using hj)]
 
-
 /-- The pairs of a level as values: pair `j` is `(xa j, ma j)` and `(xb j, mb j)`. -/
 def PairsV (E₀ : Nat → Nat → Fin m) (s : BS) (p : List Pt) (xa ma xb mb : Nat → Nat → Fin m) : Prop :=
   ∀ j < p.length / 2, Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).x (xa j) ∧ Val E₀ s (p.getD (2 * j) ⟨0, 0⟩).n (ma j) ∧
@@ -769,77 +754,12 @@ theorem levelF_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves 
       rw [show n - 1 - j = (n - 2 - j) + 1 by omega]; rfl]
     exact this
 
-/-- A level: each pair's chord, whose factor is the product of the other pairs' differences of `x` and `B`;
-the factor `Q` of the level is the product of all of them and `B`. -/
-theorem level_wp {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
-    (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (hn : 2 ≤ p.length / 2)
-    (hp : PairsV E₀ s p xa ma xb mb) (hby : OVal E₀ s by_ B) :
-    let n := p.length / 2
-    let D := fun j k => xb j k - xa j k
-    let Q := fun k => B k * rp D 0 n k
-    let cq := fun k => if leaves then Q k else Q k + Q k
-    Wp E₀ (level p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2 Q ∧ ∀ j < n,
-      ChordV E₀ (xa j) (ma j) (xb j) (mb j) (fun k => B k * rp D 0 j k * rp D (j + 1) (n - 1 - j) k)
-        (fun k => cq k * cq k) (fun k => cq k * cq k * Q k) (r.1.getD j ⟨0, 0⟩) s') := by
-  intro n D Q cq
-  unfold level
-  exact Wp.bind (levelF_wp p leaves by_ xa ma xb mb B hn hp hby) fun ⟨_, _, _, _⟩ _ _ h => Wp.pure ⟨h.1, h.2.1, h.2.2.2.2⟩
-
-
 /-! ## Lanes as values: the quad-add rounds -/
-
-theorem icf_mul (k c : Int) (x : Fin m) : icf (k * c) x = icf k (icf c x) := by
-  unfold icf
-  rw [Int.natAbs_mul]
-  have hm : ∀ a b : Nat, Fin.ofNat m (a * b) = Fin.ofNat m a * Fin.ofNat m b := by
-    intro a b; apply Fin.ext; simp [Fin.val_mul, Nat.mul_mod]
-  rw [hm]
-  rcases Int.lt_or_le k 0 with hk | hk <;> rcases Int.lt_or_le c 0 with hc | hc
-  · have : ¬ k * c < 0 := by have := Int.mul_pos_of_neg_of_neg hk hc; omega
-    simp [hk, hc, this]; grind
-  · rcases Int.lt_or_eq_of_le hc with hc | hc
-    · have : k * c < 0 := Int.mul_neg_of_neg_of_pos hk hc
-      simp [hk, Int.not_lt.2 (Int.le_of_lt hc), this]; grind
-    · subst hc; simp [hk]; grind
-  · rcases Int.lt_or_eq_of_le hk with hk | hk
-    · have : k * c < 0 := Int.mul_neg_of_pos_of_neg hk hc
-      simp [hc, Int.not_lt.2 (Int.le_of_lt hk), this]; grind
-    · subst hk; simp [hc]; grind
-  · have : ¬ k * c < 0 := by have := Int.mul_nonneg hk hc; omega
-    simp [Int.not_lt.2 hk, Int.not_lt.2 hc, this]; grind
-
-theorem icf_add_x (k : Int) (x y : Fin m) : icf k (x + y) = icf k x + icf k y := by
-  unfold icf; cases decide (k < 0) <;> simp only [Bool.cond_true, Bool.cond_false] <;> grind
 
 /-- A lane's combination of variables of `s`, whose value is `x`. -/
 structure ScVal (E₀ : Nat → Nat → Fin m) (s : BS) (l : Sc) (x : Fin m) : Prop where
   lt : ∀ t ∈ l, t.1 < s.next
   val : scV (run E₀ s.body) l = x
-
-theorem ScVal.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {l : Sc} {x : Fin m} (h : ScVal E₀ s l x)
-    (e : Ext E₀ s s') : ScVal E₀ s' l x :=
-  ⟨fun t ht => Nat.lt_of_lt_of_le (h.lt t ht) e.le,
-    (scV_congr fun t ht => e.keep _ (h.lt t ht) _).trans h.val⟩
-
-theorem ScVal.congr {E₀ : Nat → Nat → Fin m} {s : BS} {l : Sc} {x y : Fin m} (h : ScVal E₀ s l x) (e : x = y) :
-    ScVal E₀ s l y := e ▸ h
-
-theorem ScVal.append {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Sc} {x y : Fin m} (ha : ScVal E₀ s a x)
-    (hb : ScVal E₀ s b y) : ScVal E₀ s (a ++ b) (x + y) :=
-  ⟨fun t ht => (List.mem_append.1 ht).elim (ha.lt t) (hb.lt t), by rw [scV_append, ha.val, hb.val]⟩
-
-theorem scV_ssc (E : Nat → Nat → Fin m) (k : Int) : ∀ a : Sc, scV E (ssc k a) = icf k (scV E a)
-  | [] => (icf_x0 k).symm
-  | (v, j, c) :: l => by
-    show scV E (ssc k l) + icf (k * c) (E v j) = _
-    rw [scV_ssc E k l, icf_mul, scV, icf_add_x]
-
-theorem ScVal.ssc {E₀ : Nat → Nat → Fin m} {s : BS} {a : Sc} {x : Fin m} (h : ScVal E₀ s a x) (k : Int) :
-    ScVal E₀ s (ssc k a) (icf k x) :=
-  ⟨fun t ht => by
-      obtain ⟨u, hu, rfl⟩ := List.mem_map.1 ht
-      exact h.lt u hu,
-    by rw [scV_ssc, h.val]⟩
 
 theorem ScVal.nil (E₀ : Nat → Nat → Fin m) (s : BS) : ScVal E₀ s [] 0 := ⟨fun _ h => absurd h List.not_mem_nil, rfl⟩
 
@@ -861,80 +781,6 @@ theorem lanes_wp {E₀ : Nat → Nat → Fin m} {s : BS} (ls : List Sc) (f : Nat
   by_cases hkl : k < ls.length
   · rw [ite_eq_left hkl, (h k hkl).val]
   · rw [ite_eq_right hkl, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
-
-/-- A round: lane `i` of its product is `A i * B' i`. -/
-theorem round_wp {E₀ : Nat → Nat → Fin m} {s : BS} (ps : List (Sc × Sc)) (A B' : Nat → Fin m)
-    (hl : ps.length ≤ 4)
-    (h : ∀ i < ps.length, ScVal E₀ s (ps.getD i ([], [])).1 (A i) ∧ ScVal E₀ s (ps.getD i ([], [])).2 (B' i)) :
-    Wp E₀ (round ps) s (fun r s' => r.1.length = ps.length ∧ (∀ i < ps.length, ScVal E₀ s' (r.1.getD i []) (A i * B' i)) ∧
-      r.2 < s'.next ∧ ∀ i < ps.length, run E₀ s'.body r.2 i = A i * B' i) := by
-  have gm : ∀ (f : Sc × Sc → Sc) (k : Nat), k < ps.length → (ps.map f).getD k [] = f (ps.getD k ([], [])) :=
-    fun f k hk => getD_map_lt' f hk
-  have g1 : ∀ k < (ps.map (·.1)).length, ScVal E₀ s ((ps.map (·.1)).getD k []) (A k) := by
-    intro k hk; rw [List.length_map] at hk; rw [gm _ k hk]; exact (h k hk).1
-  unfold round
-  refine Wp.bind (lanes_wp _ A g1) fun a s₁ e₁ ha => ?_
-  have g2 : ∀ k < (ps.map (·.2)).length, ScVal E₀ s₁ ((ps.map (·.2)).getD k []) (B' k) := by
-    intro k hk; rw [List.length_map] at hk; rw [gm _ k hk]; exact (h k hk).2.mono e₁
-  refine Wp.bind (lanes_wp _ B' g2) fun b s₂ e₂ hb => ?_
-  refine Wp.bind (mul_wp (ha.mono e₂).lin hb.lin) fun p s₃ _ hp =>
-    Wp.pure ⟨by simp, fun i hi => ?_, hp.lt, fun i hi => ?_⟩
-  · rw [getD_map_lt' _ (d := 0) (by rw [List.length_range]; exact hi),
-      List.getD_eq_getElem?_getD (l := List.range _), List.getElem?_range hi, Option.getD_some]
-    refine (hp.sc (by omega)).congr ?_
-    simp only [List.length_map, ite_eq_left hi]
-  · rw [hp.val i (by omega)]
-    simp only [List.length_map, ite_eq_left hi]
-
-
-theorem getBang (l : List Sc) (i : Nat) : l[i]! = l.getD i [] := by
-  rw [List.getD_eq_getElem?_getD, getElem!_def]; cases l[i]? <;> rfl
-
-theorem round4_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a0 b0 a1 b1 a2 b2 a3 b3 : Sc}
-    {A0 B0 A1 B1 A2 B2 A3 B3 : Fin m} (h0 : ScVal E₀ s a0 A0) (h0' : ScVal E₀ s b0 B0) (h1 : ScVal E₀ s a1 A1)
-    (h1' : ScVal E₀ s b1 B1) (h2 : ScVal E₀ s a2 A2) (h2' : ScVal E₀ s b2 B2) (h3 : ScVal E₀ s a3 A3)
-    (h3' : ScVal E₀ s b3 B3) :
-    Wp E₀ (round [(a0, b0), (a1, b1), (a2, b2), (a3, b3)]) s (fun r s' =>
-      ScVal E₀ s' r.1[0]! (A0 * B0) ∧ ScVal E₀ s' r.1[1]! (A1 * B1) ∧ ScVal E₀ s' r.1[2]! (A2 * B2) ∧
-        ScVal E₀ s' r.1[3]! (A3 * B3)) := by
-  refine (round_wp _ (fun i => [A0, A1, A2, A3].getD i 0) (fun i => [B0, B1, B2, B3].getD i 0) (by simp)
-    fun i hi => ?_).mono fun r s' h => ?_
-  · match i, hi with
-    | 0, _ => exact ⟨h0, h0'⟩
-    | 1, _ => exact ⟨h1, h1'⟩
-    | 2, _ => exact ⟨h2, h2'⟩
-    | 3, _ => exact ⟨h3, h3'⟩
-  · simp only [getBang]
-    exact ⟨h.2.1 0 (by simp), h.2.1 1 (by simp), h.2.1 2 (by simp), h.2.1 3 (by simp)⟩
-
-theorem round3_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a0 b0 a1 b1 a2 b2 : Sc} {A0 B0 A1 B1 A2 B2 : Fin m}
-    (h0 : ScVal E₀ s a0 A0) (h0' : ScVal E₀ s b0 B0) (h1 : ScVal E₀ s a1 A1) (h1' : ScVal E₀ s b1 B1)
-    (h2 : ScVal E₀ s a2 A2) (h2' : ScVal E₀ s b2 B2) :
-    Wp E₀ (round [(a0, b0), (a1, b1), (a2, b2)]) s (fun r s' =>
-      r.2 < s'.next ∧ ∀ k < 3, run E₀ s'.body r.2 k = [A0 * B0, A1 * B1, A2 * B2].getD k 0) := by
-  refine (round_wp _ (fun i => [A0, A1, A2].getD i 0) (fun i => [B0, B1, B2].getD i 0) (by simp)
-    fun i hi => ?_).mono fun r s' h => ⟨h.2.2.1, fun k hk => ?_⟩
-  · match i, hi with
-    | 0, _ => exact ⟨h0, h0'⟩
-    | 1, _ => exact ⟨h1, h1'⟩
-    | 2, _ => exact ⟨h2, h2'⟩
-  · rw [h.2.2.2 k (by simpa using hk)]
-    match k, hk with
-    | 0, _ => rfl
-    | 1, _ => rfl
-    | 2, _ => rfl
-
-theorem round2_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a0 b0 a1 b1 : Sc} {A0 B0 A1 B1 : Fin m}
-    (h0 : ScVal E₀ s a0 A0) (h0' : ScVal E₀ s b0 B0) (h1 : ScVal E₀ s a1 A1) (h1' : ScVal E₀ s b1 B1) :
-    Wp E₀ (round [(a0, b0), (a1, b1)]) s (fun r s' => ScVal E₀ s' r.1[0]! (A0 * B0) ∧ ScVal E₀ s' r.1[1]! (A1 * B1)) := by
-  refine (round_wp _ (fun i => [A0, A1].getD i 0) (fun i => [B0, B1].getD i 0) (by simp)
-    fun i hi => ?_).mono fun r s' h => ?_
-  · match i, hi with
-    | 0, _ => exact ⟨h0, h0'⟩
-    | 1, _ => exact ⟨h1, h1'⟩
-  · simp only [getBang]
-    exact ⟨h.2.1 0 (by simp), h.2.1 1 (by simp)⟩
-
 
 /-- The values of `quad`'s results, in its order. -/
 def quadV (X N z e C x n c cube : Fin m) (last unit : Bool) : Fin m × Fin m × Fin m × Fin m × Fin m :=
@@ -967,96 +813,7 @@ def quadV (X N z e C x n c cube : Fin m) (last unit : Bool) : Fin m × Fin m × 
   let by_ := if last then cube else c
   (U * F + v * k, (icf 2 H * j + icf (-1) F) * k + e' * n, z', e', zc * by_)
 
-theorem quad1_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x : Sc) (unit : Bool) {X N z e C xv : Fin m}
-    (hX : ScVal E₀ s R.X X) (hN : ScVal E₀ s R.N N) (hz : ScVal E₀ s R.z z) (he : ScVal E₀ s R.e e)
-    (hC : ScVal E₀ s R.C C) (hx : ScVal E₀ s x xv) :
-    Wp E₀ (round ([(R.X ++ ssc (-1) R.C, R.X ++ R.C), (R.N, R.N)] ++ if unit then [] else [(R.N, R.e), (x, R.z)])) s
-      (fun r s' => ScVal E₀ s' r.1[0]! ((X + icf (-1) C) * (X + C)) ∧ ScVal E₀ s' r.1[1]! (N * N) ∧
-        ScVal E₀ s' (if unit then R.N else r.1[2]!) (if unit then N else N * e) ∧
-        ScVal E₀ s' (if unit then x else r.1[3]!) (if unit then xv else xv * z)) := by
-  cases unit
-  · exact (round4_wp (hX.append (hC.ssc (-1))) (hX.append hC) hN hN hN he hx hz).mono fun r s' h => h
-  · exact (round2_wp (hX.append (hC.ssc (-1))) (hX.append hC) hN hN).mono' fun r s' e h =>
-      ⟨h.1, h.2, hN.mono e, hx.mono e⟩
-
-
-theorem quad_wp {E₀ : Nat → Nat → Fin m} {s : BS} (R : QR) (x n zwSel c cube : Sc) (last unit : Bool)
-    {X N z e C xv nv cv cubev : Fin m}
-    (hX : ScVal E₀ s R.X X) (hN : ScVal E₀ s R.N N) (hz : ScVal E₀ s R.z z) (he : ScVal E₀ s R.e e)
-    (hC : ScVal E₀ s R.C C) (hx : ScVal E₀ s x xv) (hn : ScVal E₀ s n nv) (hc : ScVal E₀ s c cv)
-    (hcu : ScVal E₀ s cube cubev) :
-    Wp E₀ (quad R x n zwSel last c cube unit) s (fun R' s' =>
-      ScVal E₀ s' R'.X (quadV X N z e C xv nv cv cubev last unit).1 ∧
-      ScVal E₀ s' R'.N (quadV X N z e C xv nv cv cubev last unit).2.1 ∧
-      ScVal E₀ s' R'.z (quadV X N z e C xv nv cv cubev last unit).2.2.1 ∧
-      ScVal E₀ s' R'.e (quadV X N z e C xv nv cv cubev last unit).2.2.2.1 ∧
-      ScVal E₀ s' R'.C (quadV X N z e C xv nv cv cubev last unit).2.2.2.2) := by
-  unfold quad
-  refine Wp.bind (quad1_wp R x unit hX hN hz he hC hx) fun ⟨r1, _⟩ s₁ e₁ ⟨h10, h11, hq, hxz⟩ => ?_
-  dsimp only
-  refine Wp.bind (round4_wp (h10.ssc 3) (h10.ssc 3) ((hX.mono e₁).ssc (-1)) h11 hq h11 hxz h11)
-    fun ⟨r2, _⟩ s₂ e₂ ⟨h20, h21, h22, h23⟩ => ?_
-  dsimp only
-  have hM := (h21.ssc 2).append h20
-  have hD := hM.append h21
-  have hh := hM.append (h23.ssc (-1))
-  refine Wp.bind (round4_wp ((h10.ssc 3).mono e₂) hD (h11.mono e₂) (h11.mono e₂) hh hh h22 (hn.mono (e₁.trans e₂)))
-    fun ⟨r3, _⟩ s₃ e₃ ⟨h30, h31, h32, h33⟩ => ?_
-  dsimp only
-  have hH := (h30.ssc 2).append h31
-  have hs := hH.append h33
-  have hI := h32.ssc 4
-  have e03 := e₁.trans (e₂.trans e₃)
-  have hzw : ScVal E₀ s₃ (if last then R.C else R.z) (if last then C else z) := by
-    cases last
-    · exact hz.mono e03
-    · exact hC.mono e03
-  refine Wp.bind (round4_wp hs hs (h11.mono (e₂.trans e₃)) hzw (hh.mono e₃) (hH.ssc 2) (((hM.ssc 2).append h23).mono e₃) hI)
-    fun ⟨r4, _⟩ s₄ e₄ ⟨h40, h41, h42, h43⟩ => ?_
-  dsimp only
-  have hw : ScVal E₀ s₄ (if unit && !last then r1[1]! else r4[1]!)
-      (if unit && !last then N * N else N * N * (if last then C else z)) := by
-    cases unit <;> cases last
-    · exact h41
-    · exact h41
-    · exact h11.mono (e₂.trans (e₃.trans e₄))
-    · exact h41
-  have hE := h40.append (h43.ssc (-1))
-  refine Wp.bind (round4_wp hE (hs.mono e₄) hE hE hE (h22.mono (e₃.trans e₄)) h42 (hI.mono e₄))
-    fun ⟨r5, _⟩ s₅ e₅ ⟨h50, h51, h52, h53⟩ => ?_
-  dsimp only
-  have hj := h50.append h53
-  refine Wp.bind (round4_wp ((hH.ssc 2).mono (e₄.trans e₅)) hj (h23.mono (e₃.trans (e₄.trans e₅))) h51 h52 h51
-    (hw.mono e₅) h51) fun ⟨r6, _⟩ s₆ e₆ ⟨h60, h61, h62, h63⟩ => ?_
-  dsimp only
-  have hk := (hj.mono e₆).append (h50.mono e₆)
-  have e06 := e03.trans (e₄.trans (e₅.trans e₆))
-  cases last
-  · refine Wp.bind (round4_wp (h60.append ((h51.mono e₆).ssc (-1))) hk (h42.mono (e₅.trans e₆)) hk h62 (hn.mono e06)
-      h63 (hc.mono e06)) fun ⟨r7, _⟩ s₇ e₇ ⟨h70, h71, h72, h73⟩ => ?_
-    exact Wp.pure ⟨(h61.mono e₇).append h71, h70.append h72, h63.mono e₇, h62.mono e₇, h73⟩
-  · refine Wp.bind (round4_wp (h60.append ((h51.mono e₆).ssc (-1))) hk (h42.mono (e₅.trans e₆)) hk h62 (hn.mono e06)
-      h62 (hcu.mono e06)) fun ⟨r7, _⟩ s₇ e₇ ⟨h70, h71, h72, h73⟩ => ?_
-    exact Wp.pure ⟨(h61.mono e₇).append h71, h70.append h72, h63.mono e₇, h62.mono e₇, h73⟩
-
-
 /-! ## The comb -/
-
-theorem alone_wp {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Pt} {l : Nat} {xa ma xb mb L : Nat → Fin m}
-    (hax : Val E₀ s a.x xa) (han : Val E₀ s a.n ma) (hbx : Val E₀ s b.x xb) (hbn : Val E₀ s b.n mb)
-    (hl : Val E₀ s l L) :
-    let Q := fun k => (xb k - xa k) * L k
-    Wp E₀ (alone a b l) s (ChordV E₀ xa ma xb mb L (fun k => (Q k + Q k) * (Q k + Q k))
-      (fun k => (Q k + Q k) * (Q k + Q k) * Q k)) := by
-  intro Q
-  unfold alone
-  refine Wp.bind (mul_wp ((hbx.lin2 hax 1 (-1)).congr (g := fun k => xb k - xa k) fun k _ => by
-    rw [icf_one, icf_m1]; try grind) hl.lin)
-    fun q s₁ e₁ hq => ?_
-  refine Wp.bind (sqr_wp hq.lin2x) fun q2 s₂ e₂ hq2 => ?_
-  refine Wp.bind (mul_wp hq2.lin (hq.mono e₂).lin) fun q3 s₃ e₃ hq3 => ?_
-  have e03 := e₁.trans (e₂.trans e₃)
-  exact chord_wp (hax.mono e03) (han.mono e03) (hbx.mono e03) (hbn.mono e03) (hl.mono e03) (hq2.mono e₃) hq3
 
 theorem Val.perm {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat → Fin m} (h : Val E₀ s v f)
     (i0 i1 i2 i3 : Nat) (hi : i0 < 4 ∧ i1 < 4 ∧ i2 < 4 ∧ i3 < 4) :
@@ -1089,7 +846,6 @@ theorem others_wp {E₀ : Nat → Nat → Fin m} {s : BS} {v : Nat} {f : Nat →
   refine Wp.bind (mul_wp ((h.mono (e₁.trans e₂)).lin) hl.lin) fun all s₃ e₃ ha => ?_
   exact Wp.pure ⟨hl.mono e₃, ha⟩
 
-
 /-- Pair `j`'s chord of a level, in lane `k`. -/
 def levelOut (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (n : Nat) (leaves : Bool) (j k : Nat) :
     Fin m × Fin m :=
@@ -1103,210 +859,9 @@ def levelOut (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (n : Nat)
 def levelQ (xa xb : Nat → Nat → Fin m) (B : Nat → Fin m) (n k : Nat) : Fin m :=
   B k * rp (fun j k => xb j k - xa j k) 0 n k
 
-theorem level_wp' {E₀ : Nat → Nat → Fin m} {s : BS} (p : List Pt) (leaves : Bool) (by_ : Option Nat)
-    (xa ma xb mb : Nat → Nat → Fin m) (B : Nat → Fin m) (n : Nat) (hpn : p.length / 2 = n) (hn : 2 ≤ n)
-    (hp : PairsV E₀ s p xa ma xb mb) (hby : OVal E₀ s by_ B) :
-    Wp E₀ (level p leaves by_) s (fun r s' => r.1.length = n ∧ Val E₀ s' r.2 (levelQ xa xb B n) ∧ ∀ j < n,
-      Val E₀ s' (r.1.getD j ⟨0, 0⟩).x (fun k => (levelOut xa ma xb mb B n leaves j k).1) ∧
-      Val E₀ s' (r.1.getD j ⟨0, 0⟩).n (fun k => (levelOut xa ma xb mb B n leaves j k).2)) := by
-  subst hpn
-  exact (level_wp p leaves by_ xa ma xb mb B hn hp hby).mono fun _ _ h => ⟨h.1, h.2.1, fun j hj => h.2.2 j hj⟩
-
-/-- The abscissas of the first (`a = 0`) or second (`a = 1`) points of the pairs of a level's results. -/
-def ox (o : Nat → Nat → Fin m × Fin m) (a : Nat) (j k : Nat) : Fin m := (o (2 * j + a) k).1
-/-- Their `n`. -/
-def on (o : Nat → Nat → Fin m × Fin m) (a : Nat) (j k : Nat) : Fin m := (o (2 * j + a) k).2
-
-theorem pairs_of_level {E₀ : Nat → Nat → Fin m} {s : BS} {row : List Pt} {n : Nat} (hl : row.length = n)
-    {o : Nat → Nat → Fin m × Fin m}
-    (h : ∀ j < n, Val E₀ s (row.getD j ⟨0, 0⟩).x (fun k => (o j k).1) ∧ Val E₀ s (row.getD j ⟨0, 0⟩).n (fun k => (o j k).2)) :
-    PairsV E₀ s row (ox o 0) (on o 0) (ox o 1) (on o 1) :=
-  fun j hj => ⟨(h (2 * j) (by omega)).1, (h (2 * j) (by omega)).2, (h (2 * j + 1) (by omega)).1,
-    (h (2 * j + 1) (by omega)).2⟩
-
-theorem PairsV.mono {E₀ : Nat → Nat → Fin m} {s s' : BS} {p : List Pt} {xa ma xb mb : Nat → Nat → Fin m}
-    (h : PairsV E₀ s p xa ma xb mb) (e : Ext E₀ s s') : PairsV E₀ s' p xa ma xb mb :=
-  fun j hj => ⟨(h j hj).1.mono e, (h j hj).2.1.mono e, (h j hj).2.2.1.mono e, (h j hj).2.2.2.mono e⟩
-
 theorem xApart_val {E₀ : Nat → Nat → Fin m} {s : BS} {a b : Pt} {fa fb : Nat → Fin m} (ha : Val E₀ s a.x fa)
     (hb : Val E₀ s b.x fb) : LinVal E₀ s (xApart a b) (fun k => fb k - fa k) :=
   (hb.lin2 ha 1 (-1)).congr fun k _ => by rw [icf_one, icf_m1]; try grind
-
-theorem getBangPt (l : List Pt) (i : Nat) : l[i]! = l.getD i ⟨0, 0⟩ := by
-  rw [List.getD_eq_getElem?_getD, getElem!_def]; cases l[i]? <;> rfl
-
-
-namespace CV
-variable (E₀ : Nat → Nat → Fin m)
-
-/-- The leaves' pairs of row 1 (leaves 8 to 15) and row 0 (leaves 0 to 7): leaf `i` is `(E₀ (2 i), E₀ (2 i + 1))`. -/
-def lx (base a : Nat) (j : Nat) : Nat → Fin m := E₀ (2 * (base + 2 * j + a))
-def ln (base a : Nat) (j : Nat) : Nat → Fin m := E₀ (2 * (base + 2 * j + a) + 1)
-
-def L1 := levelOut (lx E₀ 8 0) (ln E₀ 8 0) (lx E₀ 8 1) (ln E₀ 8 1) (fun _ => 1) 4 true
-def f1 := levelQ (lx E₀ 8 0) (lx E₀ 8 1) (fun _ => 1) 4
-def L2 := levelOut (ox (L1 E₀) 0) (on (L1 E₀) 0) (ox (L1 E₀) 1) (on (L1 E₀) 1) (fun _ => 1) 2 false
-def g1 := levelQ (ox (L1 E₀) 0) (ox (L1 E₀) 1) (fun _ => 1) 2
-def L0 := levelOut (lx E₀ 0 0) (ln E₀ 0 0) (lx E₀ 0 1) (ln E₀ 0 1) (fun _ => 1) 4 true
-def f0 := levelQ (lx E₀ 0 0) (lx E₀ 0 1) (fun _ => 1) 4
-def lA (k : Nat) : Fin m :=
-  f0 E₀ k * (((L0 E₀ 1 k).1 - (L0 E₀ 0 k).1) * ((L0 E₀ 3 k).1 - (L0 E₀ 2 k).1))
-def QA (k : Nat) : Fin m := ((L2 E₀ 1 k).1 - (L2 E₀ 0 k).1) * lA E₀ k
-def A (k : Nat) : Fin m × Fin m :=
-  VG.Proof.Weierstrass.chordF (L2 E₀ 0 k).1 (L2 E₀ 0 k).2 (L2 E₀ 1 k).1 (L2 E₀ 1 k).2 (lA E₀ k)
-    ((QA E₀ k + QA E₀ k) * (QA E₀ k + QA E₀ k)) ((QA E₀ k + QA E₀ k) * (QA E₀ k + QA E₀ k) * QA E₀ k)
-def by0 (k : Nat) : Fin m := ((L2 E₀ 1 k).1 - (L2 E₀ 0 k).1) * (f1 E₀ k * (g1 E₀ k + g1 E₀ k))
-def UV := levelOut (ox (L0 E₀) 0) (on (L0 E₀) 0) (ox (L0 E₀) 1) (on (L0 E₀) 1) (by0 E₀) 2 false
-def g0 := levelQ (ox (L0 E₀) 0) (ox (L0 E₀) 1) (by0 E₀) 2
-def LL := levelOut (fun _ k => (A E₀ k).1) (fun _ k => (A E₀ k).2) (fun j k => (UV E₀ j k).1) (fun j k => (UV E₀ j k).2)
-  (fun _ => 1) 2 false
-def h := levelQ (fun _ k => (A E₀ k).1) (fun j k => (UV E₀ j k).1) (fun _ => 1) 2
-def scale (k : Nat) : Fin m :=
-  ((LL E₀ 1 k).1 - (LL E₀ 0 k).1) * (f0 E₀ k * (g0 E₀ k + g0 E₀ k) * (h E₀ k + h E₀ k))
-def lo (k : Nat) : Fin m :=
-  scale E₀ ([1, 0, 3, 2].getD k 0) * (scale E₀ ([2, 3, 0, 1].getD k 0) *
-    scale E₀ ([1, 0, 3, 2].getD ([2, 3, 0, 1].getD k 0) 0))
-def half (k : Nat) : Fin m := scale E₀ k * lo E₀ k
-def QB (k : Nat) : Fin m := ((LL E₀ 1 k).1 - (LL E₀ 0 k).1) * lo E₀ k
-def Bp (k : Nat) : Fin m × Fin m :=
-  VG.Proof.Weierstrass.chordF (LL E₀ 0 k).1 (LL E₀ 0 k).2 (LL E₀ 1 k).1 (LL E₀ 1 k).2 (lo E₀ k)
-    ((QB E₀ k + QB E₀ k) * (QB E₀ k + QB E₀ k)) ((QB E₀ k + QB E₀ k) * (QB E₀ k + QB E₀ k) * QB E₀ k)
-/-- Lanes `k` and `k + 2` joined: `B` with its lanes swapped, the differences of `x`, and the other lane's. -/
-def sw (k : Nat) : Nat := [2, 3, 0, 1].getD k 0
-def ot (k : Nat) : Nat := [1, 0, 3, 2].getD k 0
-def dd (k : Nat) : Fin m := (Bp E₀ (sw k)).1 - (Bp E₀ k).1
-def l2 (k : Nat) : Fin m := dd E₀ (ot k)
-def qq (k : Nat) : Fin m := dd E₀ k * l2 E₀ k
-def q2 (k : Nat) : Fin m := (qq E₀ k + qq E₀ k) * (qq E₀ k + qq E₀ k)
-def M (k : Nat) : Fin m × Fin m :=
-  VG.Proof.Weierstrass.chordF (Bp E₀ k).1 (Bp E₀ k).2 (Bp E₀ (sw k)).1 (Bp E₀ (sw k)).2 (l2 E₀ k) (q2 E₀ k)
-    (q2 E₀ k * qq E₀ k)
-def half2 (k : Nat) : Fin m := half E₀ k * (qq E₀ k + qq E₀ k)
-def c (k : Nat) : Fin m := (half2 E₀ k + half2 E₀ k) * (half2 E₀ k + half2 E₀ k)
-def cube (k : Nat) : Fin m := c E₀ k * half2 E₀ k
-/-- The join: `−(4 M₁ + M₀)`. -/
-def R := quadV (M E₀ 1).1 (M E₀ 1).2 0 0 (c E₀ 0) (M E₀ 0).1 (M E₀ 0).2 (c E₀ 0) (cube E₀ 0) true true
-/-- The comb's result: `(4 C X, N z, 4 C z)`. -/
-def fin : List (Fin m) :=
-  [(R E₀).1 * icf 4 (R E₀).2.2.2.2, (R E₀).2.1 * (R E₀).2.2.1, (R E₀).2.2.1 * icf 4 (R E₀).2.2.2.2]
-
-end CV
-
-/-- What the comb step computes, from the leaves in the variables 0 to 31. -/
-theorem comb_wp (E₀ : Nat → Nat → Fin m) :
-    Wp E₀ comb {} (fun r s' => r < s'.next ∧ ∀ k < 3, run E₀ s'.body r k = (CV.fin E₀).getD k 0) := by
-  have v0 : ∀ v < 32, Val E₀ {} v (E₀ v) := fun v hv => ⟨hv, fun _ _ => rfl⟩
-  unfold comb
-  dsimp only
-  refine Wp.bind (level_wp' _ true none (CV.lx E₀ 8 0) (CV.ln E₀ 8 0) (CV.lx E₀ 8 1) (CV.ln E₀ 8 1) (fun _ => 1) 4
-    (by decide) (by decide) ?_ (fun _ => rfl))
-    fun ⟨row1, f1⟩ s₁ e₁ ⟨hl1, hf1, hr1⟩ => ?_
-  · intro j hj
-    match j, hj with
-    | 0, _ => exact ⟨v0 _ (by decide), v0 _ (by decide), v0 _ (by decide), v0 _ (by decide)⟩
-    | 1, _ => exact ⟨v0 _ (by decide), v0 _ (by decide), v0 _ (by decide), v0 _ (by decide)⟩
-    | 2, _ => exact ⟨v0 _ (by decide), v0 _ (by decide), v0 _ (by decide), v0 _ (by decide)⟩
-    | 3, _ => exact ⟨v0 _ (by decide), v0 _ (by decide), v0 _ (by decide), v0 _ (by decide)⟩
-  dsimp only at hl1 hf1 hr1 ⊢
-  refine Wp.bind (level_wp' row1 false none (ox (CV.L1 E₀) 0) (on (CV.L1 E₀) 0) (ox (CV.L1 E₀) 1) (on (CV.L1 E₀) 1)
-    (fun _ => 1) 2 (by rw [hl1]) (by decide) (pairs_of_level hl1 hr1) (fun _ => rfl))
-    fun ⟨row1', g1⟩ s₂ e₂ ⟨hl2, hg1, hr2⟩ => ?_
-  dsimp only at hl2 hg1 hr2 ⊢
-  have e02 := e₁.trans e₂
-  refine Wp.bind (level_wp' _ true none (CV.lx E₀ 0 0) (CV.ln E₀ 0 0) (CV.lx E₀ 0 1) (CV.ln E₀ 0 1) (fun _ => 1) 4
-    (by decide) (by decide) ?_ (fun _ => rfl)) fun ⟨row0, f0⟩ s₃ e₃ ⟨hl3, hf0, hr3⟩ => ?_
-  · intro j hj
-    match j, hj with
-    | 0, _ => exact ⟨(v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02,
-        (v0 _ (by decide)).mono e02⟩
-    | 1, _ => exact ⟨(v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02,
-        (v0 _ (by decide)).mono e02⟩
-    | 2, _ => exact ⟨(v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02,
-        (v0 _ (by decide)).mono e02⟩
-    | 3, _ => exact ⟨(v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02, (v0 _ (by decide)).mono e02,
-        (v0 _ (by decide)).mono e02⟩
-  dsimp only at hl3 hf0 hr3 ⊢
-  simp only [getBangPt]
-  refine Wp.bind (mul_wp (xApart_val (hr3 0 (by decide)).1 (hr3 1 (by decide)).1)
-    (xApart_val (hr3 2 (by decide)).1 (hr3 3 (by decide)).1)) fun a01 s₄ e₄ ha01 => ?_
-  refine Wp.bind (mul_wp (hf0.mono e₄).lin ha01.lin) fun t s₅ e₅ ht => ?_
-  have e25 := e₃.trans (e₄.trans e₅)
-  refine Wp.bind (alone_wp ((hr2 0 (by decide)).1.mono e25) ((hr2 0 (by decide)).2.mono e25)
-    ((hr2 1 (by decide)).1.mono e25) ((hr2 1 (by decide)).2.mono e25) ht) fun A s₆ e₆ hA => ?_
-  have e26 := e25.trans e₆
-  refine Wp.bind (mul_wp (hf1.mono (e₂.trans e26)).lin (hg1.mono e26).lin2x) fun u s₇ e₇ hu => ?_
-  refine Wp.bind (mul_wp (xApart_val ((hr2 0 (by decide)).1.mono (e26.trans e₇)) ((hr2 1 (by decide)).1.mono (e26.trans e₇)))
-    hu.lin) fun by0 s₈ e₈ hby0 => ?_
-  have e38 := e₄.trans (e₅.trans (e₆.trans (e₇.trans e₈)))
-  refine Wp.bind (level_wp' row0 false (some by0) (ox (CV.L0 E₀) 0) (on (CV.L0 E₀) 0) (ox (CV.L0 E₀) 1)
-    (on (CV.L0 E₀) 1) (CV.by0 E₀) 2 (by rw [hl3]) (by decide) ((pairs_of_level hl3 hr3).mono e38) hby0)
-    fun ⟨UV, g0⟩ s₉ e₉ ⟨hl9, hg0, hr9⟩ => ?_
-  dsimp only at hl9 hg0 hr9 ⊢
-  have e69 := e₇.trans (e₈.trans e₉)
-  refine Wp.bind (level_wp' _ false none (fun _ k => (CV.A E₀ k).1) (fun _ k => (CV.A E₀ k).2)
-    (fun j k => (CV.UV E₀ j k).1) (fun j k => (CV.UV E₀ j k).2) (fun _ => 1) 2 (by simp) (by decide) ?_ (fun _ => rfl))
-    fun ⟨last, h⟩ s₁₀ e₁₀ ⟨hl10, hh, hr10⟩ => ?_
-  · intro j hj
-    replace hj : j < 2 := by simpa using hj
-    match j, hj with
-    | 0, _ => exact ⟨hA.1.mono e69, hA.2.mono e69, (hr9 0 (by decide)).1, (hr9 0 (by decide)).2⟩
-    | 1, _ => exact ⟨hA.1.mono e69, hA.2.mono e69, (hr9 1 (by decide)).1, (hr9 1 (by decide)).2⟩
-  dsimp only at hl10 hh hr10 ⊢
-  have e3_10 := e38.trans (e₉.trans e₁₀)
-  refine Wp.bind (mul_wp (hf0.mono e3_10).lin (hg0.mono e₁₀).lin2x) fun sc1 s₁₁ e₁₁ hsc1 => ?_
-  refine Wp.bind (mul_wp hsc1.lin (hh.mono e₁₁).lin2x) fun sc2 s₁₂ e₁₂ hsc2 => ?_
-  have e10_12 := e₁₁.trans e₁₂
-  refine Wp.bind (mul_wp (xApart_val ((hr10 0 (by decide)).1.mono e10_12) ((hr10 1 (by decide)).1.mono e10_12))
-    hsc2.lin) fun scale s₁₃ e₁₃ hscale => ?_
-  refine Wp.bind (others_wp hscale) fun ⟨l, half⟩ s₁₄ e₁₄ ⟨hlo, hhalf⟩ => ?_
-  dsimp only at hlo hhalf ⊢
-  have e10_14 := e10_12.trans (e₁₃.trans e₁₄)
-  refine Wp.bind (alone_wp ((hr10 0 (by decide)).1.mono e10_14) ((hr10 0 (by decide)).2.mono e10_14)
-    ((hr10 1 (by decide)).1.mono e10_14) ((hr10 1 (by decide)).2.mono e10_14) hlo) fun Bp s₁₅ e₁₅ hBp => ?_
-  have hBx : Val E₀ s₁₅ Bp.x (fun k => (CV.Bp E₀ k).1) := hBp.1
-  have hBn : Val E₀ s₁₅ Bp.n (fun k => (CV.Bp E₀ k).2) := hBp.2
-  refine Wp.bind (lin_wp (hBx.perm 2 3 0 1 (by decide))) fun bx s₁₆ e₁₆ hbx => ?_
-  replace hbx : Val E₀ s₁₆ bx (fun k => (CV.Bp E₀ (CV.sw k)).1) := hbx
-  refine Wp.bind (lin_wp ((hBn.mono e₁₆).perm 2 3 0 1 (by decide))) fun bn s₁₇ e₁₇ hbn => ?_
-  replace hbn : Val E₀ s₁₇ bn (fun k => (CV.Bp E₀ (CV.sw k)).2) := hbn
-  have e15_17 := e₁₆.trans e₁₇
-  refine Wp.bind (lin_wp (xApart_val (a := Bp) (b := ⟨bx, bn⟩) (hBx.mono e15_17) (hbx.mono e₁₇)))
-    fun d s₁₈ e₁₈ hd => ?_
-  replace hd : Val E₀ s₁₈ d (CV.dd E₀) := hd
-  refine Wp.bind (lin_wp (hd.perm 1 0 3 2 (by decide))) fun l2 s₁₉ e₁₉ hl2 => ?_
-  replace hl2 : Val E₀ s₁₉ l2 (CV.l2 E₀) := hl2
-  refine Wp.bind (mul_wp (hd.mono e₁₉).lin hl2.lin) fun q s₂₀ e₂₀ hq => ?_
-  replace hq : Val E₀ s₂₀ q (CV.qq E₀) := hq
-  refine Wp.bind (sqr_wp hq.lin2x) fun q2 s₂₁ e₂₁ hq2 => ?_
-  replace hq2 : Val E₀ s₂₁ q2 (CV.q2 E₀) := hq2
-  refine Wp.bind (mul_wp hq2.lin (hq.mono e₂₁).lin) fun q3 s₂₂ e₂₂ hq3 => ?_
-  have e17_22 := e₁₈.trans (e₁₉.trans (e₂₀.trans (e₂₁.trans e₂₂)))
-  have e15_22 := e15_17.trans e17_22
-  refine Wp.bind (chord_wp (a := Bp) (b := ⟨bx, bn⟩) (l := some l2) (hBx.mono e15_22) (hBn.mono e15_22)
-    ((hbx.mono e₁₇).mono e17_22) (hbn.mono e17_22) (hl2.mono (e₂₀.trans (e₂₁.trans e₂₂))) (hq2.mono e₂₂) hq3)
-    fun M s₂₃ e₂₃ hM => ?_
-  have e20_23 := e₂₁.trans (e₂₂.trans e₂₃)
-  have hhalf' : Val E₀ s₁₄ half (CV.half E₀) := hhalf
-  refine Wp.bind (mul_wp (hhalf'.mono ((e₁₅.trans e15_22).trans e₂₃)).lin (hq.mono e20_23).lin2x)
-    fun half2 s₂₄ e₂₄ hh2 => ?_
-  replace hh2 : Val E₀ s₂₄ half2 (CV.half2 E₀) := hh2
-  refine Wp.bind (lin_wp hh2.lin2x) fun h2 s₂₅ e₂₅ hh2' => ?_
-  refine Wp.bind (mul_wp hh2'.lin hh2'.lin) fun c s₂₆ e₂₆ hc => ?_
-  replace hc : Val E₀ s₂₆ c (CV.c E₀) := hc
-  refine Wp.bind (mul_wp hc.lin (hh2.mono (e₂₅.trans e₂₆)).lin) fun cube s₂₇ e₂₇ hcube => ?_
-  replace hcube : Val E₀ s₂₇ cube (CV.cube E₀) := hcube
-  have e23_27 := e₂₄.trans (e₂₅.trans (e₂₆.trans e₂₇))
-  have hMx : Val E₀ s₂₇ M.x (fun k => (CV.M E₀ k).1) := hM.1.mono e23_27
-  have hMn : Val E₀ s₂₇ M.n (fun k => (CV.M E₀ k).2) := hM.2.mono e23_27
-  have hc0 : ScVal E₀ s₂₇ (S c 0) (CV.c E₀ 0) := (hc.mono e₂₇).sc (by decide)
-  have hcu0 : ScVal E₀ s₂₇ (S cube 0) (CV.cube E₀ 0) := hcube.sc (by decide)
-  have q1 := quad_wp { X := S M.x 1, N := S M.n 1, z := [], e := [], C := S c 0 } (S M.x 0) (S M.n 0) [] (S c 0)
-    (S cube 0) true true (hMx.sc (j := 1) (by decide)) (hMn.sc (j := 1) (by decide)) (ScVal.nil _ _) (ScVal.nil _ _)
-    hc0 (hMx.sc (j := 0) (by decide)) (hMn.sc (j := 0) (by decide)) hc0 hcu0
-  refine Wp.bind q1 fun R s₂₈ e₂₈ h1 => ?_
-  refine Wp.bind (round3_wp h1.1 (h1.2.2.2.2.ssc 4) h1.2.1 h1.2.2.1 h1.2.2.1 (h1.2.2.2.2.ssc 4))
-    fun r s₂₉ e₂₉ hr => ?_
-  exact Wp.pure hr
 
 /-! ## The joins as quad-adds -/
 
@@ -1356,11 +911,6 @@ theorem quadV_ff (X N z e C x n c cube : Fin m) :
   simp only [Prod.mk.injEq]
   exact ⟨by grind, by grind, trivial, trivial, by grind⟩
 
-/-- The first join, from `z = e = 1`. -/
-theorem quadV_unit (X N z e C x n c cube : Fin m) :
-    quadV X N z e C x n c cube false true = quadV X N 1 1 C x n c cube false false := by
-  simp only [quadV, Fin.mul_one, ↓reduceIte, Bool.false_eq_true, Bool.not_false, Bool.and_true]
-
 /-- The only join, the first and the last, from `z = e = 1`. -/
 theorem quadV_unit_last (X N z e C x n c cube : Fin m) :
     quadV X N z e C x n c cube true true = quadV X N 1 1 C x n c cube true false := by
@@ -1375,7 +925,6 @@ theorem quadV_last (X N z e x n c cube : Fin m) :
   have key : ∀ g F : Fin m, g * (c * z) * F = c * (g * z * F) := by intro g F; grind
   simp only [quadV, ↓reduceIte, Bool.false_eq_true, Prod.mk.injEq, Bool.false_and]
   exact ⟨trivial, trivial, key _ _, trivial⟩
-
 
 /-! ## The levels as sums of points -/
 
@@ -1441,7 +990,6 @@ theorem level_scl (hC : Law C) (xa ma xb mb : Nat → Nat → Fe C) (B : Nat →
     · grind
     · grind
     · grind
-
 
 theorem scl_affine {x n F : Fe C} {P : Point C} (h : Scl C x n F P) :
     P = .affine (afx P) (afy P) ∧ x = afx P * (F * F) ∧ n = 2 * afy P * (F * F * F) := by
@@ -1520,116 +1068,6 @@ theorem alone_pts (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {xa ma xb mb L F : Fe C} 
   · grind
   · rw [← hQv]; grind
 
-
-namespace CVP
-variable (E₀ : Nat → Nat → Fe C) (k : Nat)
-
-/-- Leaf `i` of lane `k`. -/
-def T (i : Nat) : Point C := .affine (E₀ (2 * i) k) (E₀ (2 * i + 1) k)
-def S1 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (T E₀ k (8 + 2 * j + 0)) (T E₀ k (8 + 2 * j + 1)))
-def S2 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (S1 E₀ k (2 * j + 0)) (S1 E₀ k (2 * j + 1)))
-def R1 (j : Nat) : Point C := negPt (Spec.Weierstrass.add (T E₀ k (0 + 2 * j + 0)) (T E₀ k (0 + 2 * j + 1)))
-def A : Point C := negPt (Spec.Weierstrass.add (S2 E₀ k 0) (S2 E₀ k 1))
-def UV (j : Nat) : Point C := negPt (Spec.Weierstrass.add (R1 E₀ k (2 * j + 0)) (R1 E₀ k (2 * j + 1)))
-def LL (j : Nat) : Point C := negPt (Spec.Weierstrass.add (A E₀ k) (UV E₀ k j))
-def Bp : Point C := negPt (Spec.Weierstrass.add (LL E₀ k 0) (LL E₀ k 1))
-
-/-- The scale of `LL` in lane `k`. -/
-def GLL : Fe C := (CV.h E₀ k + CV.h E₀ k) * ((CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k)
-
-end CVP
-
-/-- A lane's tree, but its last chord: the two points `LL` at the scale `GLL`, unless two points of a chord have
-the same abscissa. -/
-theorem lane_tree (hC : Law C) (h2 : (2 : Fe C) ≠ 0) (E₀ : Nat → Nat → Fe C) (k : Nat)
-    (c1 : ∀ j < 4, CV.lx E₀ 8 0 j k ≠ CV.lx E₀ 8 1 j k)
-    (c2 : ∀ j < 2, afx (CVP.S1 E₀ k (2 * j + 0)) ≠ afx (CVP.S1 E₀ k (2 * j + 1)))
-    (c3 : ∀ j < 4, CV.lx E₀ 0 0 j k ≠ CV.lx E₀ 0 1 j k)
-    (c4 : afx (CVP.S2 E₀ k 0) ≠ afx (CVP.S2 E₀ k 1))
-    (c5 : ∀ j < 2, afx (CVP.R1 E₀ k (2 * j + 0)) ≠ afx (CVP.R1 E₀ k (2 * j + 1)))
-    (c6 : ∀ j < 2, afx (CVP.A E₀ k) ≠ afx (CVP.UV E₀ k j)) :
-    CVP.GLL E₀ k ≠ 0 ∧ ∀ j < 2, Scl C (CV.LL E₀ j k).1 (CV.LL E₀ j k).2 (CVP.GLL E₀ k) (CVP.LL E₀ k j) := by
-  have hone : ((fun _ => 1) : Nat → Fe C) k ≠ 0 := hC.one_ne_zero
-  -- row 1, first level
-  obtain ⟨hf1, hL1⟩ := level_leaves hC h2 (CV.lx E₀ 8 0) (CV.ln E₀ 8 0) (CV.lx E₀ 8 1) (CV.ln E₀ 8 1) (fun _ => 1) 4 k
-    (fun j => CVP.T E₀ k (8 + 2 * j + 0)) (fun j => CVP.T E₀ k (8 + 2 * j + 1)) hone (fun _ _ => rfl)
-    (fun _ _ => rfl) c1
-  -- row 1, second level
-  obtain ⟨hg1, hL2⟩ := level_pts hC h2 (ox (CV.L1 E₀) 0) (on (CV.L1 E₀) 0) (ox (CV.L1 E₀) 1) (on (CV.L1 E₀) 1)
-    (fun _ => 1) 2 k (CV.f1 E₀ k) (fun j => CVP.S1 E₀ k (2 * j + 0)) (fun j => CVP.S1 E₀ k (2 * j + 1)) (by decide) hone
-    (fun j hj => hL1 (2 * j + 0) (by omega)) (fun j hj => hL1 (2 * j + 1) (by omega)) c2
-  -- row 0, first level
-  obtain ⟨hf0, hL0⟩ := level_leaves hC h2 (CV.lx E₀ 0 0) (CV.ln E₀ 0 0) (CV.lx E₀ 0 1) (CV.ln E₀ 0 1) (fun _ => 1) 4 k
-    (fun j => CVP.T E₀ k (0 + 2 * j + 0)) (fun j => CVP.T E₀ k (0 + 2 * j + 1)) hone (fun _ _ => rfl)
-    (fun _ _ => rfl) c3
-  -- A
-  have hD0 : ∀ j < 2, (CV.L0 E₀ (2 * j + 1) k).1 - (CV.L0 E₀ (2 * j + 0) k).1 ≠ 0 := fun j hj =>
-    scl_sub_ne hC (hL0 (2 * j + 0) (by omega)) (hL0 (2 * j + 1) (by omega)) (c5 j hj)
-  have hlA : CV.lA E₀ k ≠ 0 := hC.mul_ne_zero hf0 (hC.mul_ne_zero (hD0 0 (by decide)) (hD0 1 (by decide)))
-  have hA : Scl C (CV.A E₀ k).1 (CV.A E₀ k).2
-      ((CV.QA E₀ k + CV.QA E₀ k) * ((CV.g1 E₀ k + CV.g1 E₀ k) * CV.f1 E₀ k)) (CVP.A E₀ k) :=
-    (alone_pts hC h2 hlA (hL2 0 (by decide)) (hL2 1 (by decide)) c4).2
-  -- U and V
-  have hby0 : CV.by0 E₀ k ≠ 0 := hC.mul_ne_zero (scl_sub_ne hC (hL2 0 (by decide)) (hL2 1 (by decide)) c4)
-    (hC.mul_ne_zero hf1 (two_ne hC h2 hg1))
-  obtain ⟨hg0, hUV⟩ := level_pts hC h2 (ox (CV.L0 E₀) 0) (on (CV.L0 E₀) 0) (ox (CV.L0 E₀) 1) (on (CV.L0 E₀) 1)
-    (CV.by0 E₀) 2 k (CV.f0 E₀ k) (fun j => CVP.R1 E₀ k (2 * j + 0)) (fun j => CVP.R1 E₀ k (2 * j + 1)) (by decide) hby0
-    (fun j hj => hL0 (2 * j + 0) (by omega)) (fun j hj => hL0 (2 * j + 1) (by omega)) c5
-  -- A at the scale of U and V
-  have hAs : (CV.QA E₀ k + CV.QA E₀ k) * ((CV.g1 E₀ k + CV.g1 E₀ k) * CV.f1 E₀ k) =
-      (CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k := by
-    simp only [CV.QA, CV.lA, CV.g0, CV.by0, levelQ, rp, ox, Nat.mul_zero, Nat.zero_add, Nat.mul_one]
-    grind
-  rw [hAs] at hA
-  obtain ⟨hh, hLL⟩ := level_pts hC h2 (fun _ k => (CV.A E₀ k).1) (fun _ k => (CV.A E₀ k).2)
-    (fun j k => (CV.UV E₀ j k).1) (fun j k => (CV.UV E₀ j k).2) (fun _ => 1) 2 k
-    ((CV.g0 E₀ k + CV.g0 E₀ k) * CV.f0 E₀ k) (fun _ => CVP.A E₀ k) (fun j => CVP.UV E₀ k j) (by decide) hone
-    (fun _ _ => hA) (fun j hj => hUV j hj) c6
-  exact ⟨hC.mul_ne_zero (two_ne hC h2 hh) (hC.mul_ne_zero (two_ne hC h2 hg0) hf0), fun j hj => hLL j hj⟩
-
-
-/-- What a lane needs of its points: the two points of every chord have distinct abscissas. -/
-structure LaneOk (E₀ : Nat → Nat → Fe C) (k : Nat) : Prop where
-  c1 : ∀ j < 4, CV.lx E₀ 8 0 j k ≠ CV.lx E₀ 8 1 j k
-  c2 : ∀ j < 2, afx (CVP.S1 E₀ k (2 * j + 0)) ≠ afx (CVP.S1 E₀ k (2 * j + 1))
-  c3 : ∀ j < 4, CV.lx E₀ 0 0 j k ≠ CV.lx E₀ 0 1 j k
-  c4 : afx (CVP.S2 E₀ k 0) ≠ afx (CVP.S2 E₀ k 1)
-  c5 : ∀ j < 2, afx (CVP.R1 E₀ k (2 * j + 0)) ≠ afx (CVP.R1 E₀ k (2 * j + 1))
-  c6 : ∀ j < 2, afx (CVP.A E₀ k) ≠ afx (CVP.UV E₀ k j)
-  c7 : afx (CVP.LL E₀ k 0) ≠ afx (CVP.LL E₀ k 1)
-
-theorem LaneOk.tree (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k) :
-    CVP.GLL E₀ k ≠ 0 ∧ ∀ j < 2, Scl C (CV.LL E₀ j k).1 (CV.LL E₀ j k).2 (CVP.GLL E₀ k) (CVP.LL E₀ k j) :=
-  lane_tree hC h2 E₀ k h.c1 h.c2 h.c3 h.c4 h.c5 h.c6
-
-theorem LaneOk.scale (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k) :
-    CV.scale E₀ k ≠ 0 := by
-  obtain ⟨hG, hLL⟩ := h.tree hC h2
-  have hd := scl_sub_ne hC (hLL 0 (by decide)) (hLL 1 (by decide)) h.c7
-  have e : CV.scale E₀ k = ((CV.LL E₀ 1 k).1 - (CV.LL E₀ 0 k).1) * CVP.GLL E₀ k := by
-    simp only [CV.scale, CVP.GLL]; grind
-  rw [e]; exact hC.mul_ne_zero hd hG
-
-/-- A lane's point `B`, at the scale `2 half`, which every lane shares. -/
-theorem LaneOk.B (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} {k : Nat} (h : LaneOk E₀ k)
-    (hlo : CV.lo E₀ k ≠ 0) :
-    Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 (CV.half E₀ k + CV.half E₀ k) (CVP.Bp E₀ k) := by
-  obtain ⟨hG, hLL⟩ := h.tree hC h2
-  have hB : Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 ((CV.QB E₀ k + CV.QB E₀ k) * CVP.GLL E₀ k) (CVP.Bp E₀ k) :=
-    (alone_pts hC h2 hlo (hLL 0 (by decide)) (hLL 1 (by decide)) h.c7).2
-  have e : (CV.QB E₀ k + CV.QB E₀ k) * CVP.GLL E₀ k = CV.half E₀ k + CV.half E₀ k := by
-    simp only [CV.QB, CV.half, CV.scale, CVP.GLL]; grind
-  rwa [e] at hB
-
-/-- Every lane's `half` is the product of the four lanes' scales. -/
-theorem half_eq (E₀ : Nat → Nat → Fe C) :
-    ∀ k < 4, CV.half E₀ k = CV.scale E₀ 0 * CV.scale E₀ 1 * CV.scale E₀ 2 * CV.scale E₀ 3
-  | 0, _ => by simp only [CV.half, CV.lo]; simp; grind
-  | 1, _ => by simp only [CV.half, CV.lo]; simp; grind
-  | 2, _ => by simp only [CV.half, CV.lo]; simp; grind
-  | 3, _ => by simp only [CV.half, CV.lo]; simp; grind
-
-
 /-! ## The joins as points -/
 
 /-- One join, `R ← −(4 R + T)`: `R` affine `(rx, ry)` as `(X, N, z, e, C')` over the scale `F` with `z = Z²`,
@@ -1660,32 +1098,6 @@ theorem join_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : 
   obtain ⟨h1, h2', h3, h4⟩ := quadF_scl hC ha h2 hF hZ hy hX hN hz he hC' hT hx hE
   refine ⟨_, fun e0 => h1.1 (by rw [e0]; grind), h1, h2', h3, by rw [h4, hc]⟩
 
-
-theorem lo_ne (hC : Law C) {E₀ : Nat → Nat → Fe C} (h : ∀ k < 4, CV.scale E₀ k ≠ 0) : ∀ k < 4, CV.lo E₀ k ≠ 0
-  | 0, _ => by
-    show CV.scale E₀ 1 * (CV.scale E₀ 2 * CV.scale E₀ 3) ≠ 0
-    exact hC.mul_ne_zero (h 1 (by decide)) (hC.mul_ne_zero (h 2 (by decide)) (h 3 (by decide)))
-  | 1, _ => by
-    show CV.scale E₀ 0 * (CV.scale E₀ 3 * CV.scale E₀ 2) ≠ 0
-    exact hC.mul_ne_zero (h 0 (by decide)) (hC.mul_ne_zero (h 3 (by decide)) (h 2 (by decide)))
-  | 2, _ => by
-    show CV.scale E₀ 3 * (CV.scale E₀ 0 * CV.scale E₀ 1) ≠ 0
-    exact hC.mul_ne_zero (h 3 (by decide)) (hC.mul_ne_zero (h 0 (by decide)) (h 1 (by decide)))
-  | 3, _ => by
-    show CV.scale E₀ 2 * (CV.scale E₀ 1 * CV.scale E₀ 0) ≠ 0
-    exact hC.mul_ne_zero (h 2 (by decide)) (hC.mul_ne_zero (h 1 (by decide)) (h 0 (by decide)))
-
-/-- Every lane's `B` at the scale `2 half` of lane 0. -/
-theorem lanes_B (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {E₀ : Nat → Nat → Fe C} (h : ∀ k < 4, LaneOk E₀ k) :
-    CV.half E₀ 0 ≠ 0 ∧ ∀ k < 4,
-      Scl C (CV.Bp E₀ k).1 (CV.Bp E₀ k).2 (CV.half E₀ 0 + CV.half E₀ 0) (CVP.Bp E₀ k) := by
-  have hs : ∀ k < 4, CV.scale E₀ k ≠ 0 := fun k hk => (h k hk).scale hC h2
-  have hlo := lo_ne hC hs
-  refine ⟨hC.mul_ne_zero (hs 0 (by decide)) (hlo 0 (by decide)), fun k hk => ?_⟩
-  have hB := (h k hk).B hC h2 (hlo k hk)
-  rwa [half_eq E₀ k hk, ← half_eq E₀ 0 (by decide)] at hB
-
-
 /-- `−(4 R + T)`, as the join computes it. -/
 def joinPt (R T : Point C) : Point C :=
   negPt (Spec.Weierstrass.add (Spec.Weierstrass.add (Spec.Weierstrass.add R R) T) (Spec.Weierstrass.add R R))
@@ -1707,76 +1119,6 @@ theorem join_step (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 :
   rw [eR] at hst hsts
   rw [eR, joinPt]
   exact join_pts hC ha h2 hT.1 hZ hy (by rw [hX]; grind) (by rw [hN]; grind) hz he hC' hc hT hst hsts
-
-namespace CVP
-variable (E₀ : Nat → Nat → Fe C)
-/-- Lanes `k` and `k + 2` joined. -/
-def M (k : Nat) : Point C := negPt (Spec.Weierstrass.add (Bp E₀ k) (Bp E₀ (k + 2)))
-/-- The join, `−(4 M₁ + M₀)`. -/
-def J : Point C := joinPt (M E₀ 1) (M E₀ 0)
-end CVP
-
-/-- The comb's result: the point `J` in projective coordinates, unless a chord or the join meets an exceptional
-case. -/
-theorem comb_pts (hC : Law C) (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0)
-    (E₀ : Nat → Nat → Fe C) (hL : ∀ k < 4, LaneOk E₀ k)
-    (hx : ∀ k < 2, afx (CVP.Bp E₀ k) ≠ afx (CVP.Bp E₀ (k + 2))) (hJ : JoinOk (CVP.M E₀ 1) (CVP.M E₀ 0)) :
-    ∃ W : Fe C, W ≠ 0 ∧ CV.fin E₀ = [afx (CVP.J E₀) * W, afy (CVP.J E₀) * W, W] ∧
-      CVP.J E₀ = .affine (afx (CVP.J E₀)) (afy (CVP.J E₀)) := by
-  obtain ⟨hh, hB⟩ := lanes_B hC h2 hL
-  generalize hF : CV.half E₀ 0 + CV.half E₀ 0 = F at hB
-  have hF0 : F ≠ 0 := hF ▸ two_ne hC h2 hh
-  -- the chords of lanes `k` and `k + 2`
-  have hd1 : CV.dd E₀ 1 ≠ 0 := scl_sub_ne hC (hB 1 (by decide)) (hB 3 (by decide)) (hx 1 (by decide))
-  have hd0 : CV.dd E₀ 0 ≠ 0 := scl_sub_ne hC (hB 0 (by decide)) (hB 2 (by decide)) (hx 0 (by decide))
-  obtain ⟨hq0, hM0⟩ := alone_pts hC h2 (L := CV.l2 E₀ 0) hd1 (hB 0 (by decide)) (hB 2 (by decide)) (hx 0 (by decide))
-  obtain ⟨-, hM1⟩ := alone_pts hC h2 (L := CV.l2 E₀ 1) hd0 (hB 1 (by decide)) (hB 3 (by decide)) (hx 1 (by decide))
-  have eq0 : (CV.Bp E₀ 2).1 - (CV.Bp E₀ 0).1 = CV.dd E₀ 0 := rfl
-  have eq1 : (CV.Bp E₀ 3).1 - (CV.Bp E₀ 1).1 = CV.dd E₀ 1 := rfl
-  rw [eq0] at hq0 hM0
-  rw [eq1] at hM1
-  have hs : CV.dd E₀ 1 * CV.l2 E₀ 1 = CV.dd E₀ 0 * CV.l2 E₀ 0 := by
-    show CV.dd E₀ 1 * CV.dd E₀ 0 = CV.dd E₀ 0 * CV.dd E₀ 1; grind
-  rw [hs] at hM1
-  generalize hQ : CV.dd E₀ 0 * CV.l2 E₀ 0 = Q at hq0 hM0 hM1
-  have hM0' : Scl C (CV.M E₀ 0).1 (CV.M E₀ 0).2 ((Q + Q) * F) (CVP.M E₀ 0) := by
-    have e : CV.qq E₀ 0 = Q := hQ
-    simp only [CV.M, CV.q2, e, CV.sw]; exact hM0
-  have hM1' : Scl C (CV.M E₀ 1).1 (CV.M E₀ 1).2 ((Q + Q) * F) (CVP.M E₀ 1) := by
-    have e : CV.qq E₀ 1 = Q := by rw [← hQ, ← hs]; rfl
-    simp only [CV.M, CV.q2, e, CV.sw]; exact hM1
-  generalize hF' : (Q + Q) * F = F' at hM0' hM1'
-  have hF'0 : F' ≠ 0 := hF' ▸ hC.mul_ne_zero (two_ne hC h2 hq0) hF0
-  have hh2 : CV.half2 E₀ 0 + CV.half2 E₀ 0 = F' := by
-    rw [← hF', ← hF, CV.half2, show CV.qq E₀ 0 = Q from hQ]; grind
-  have hc : CV.c E₀ 0 = F' * F' := by rw [CV.c, hh2]
-  -- the join, the first and the last
-  have e1 : CV.R E₀ = (fun q : Fe C × Fe C × Fe C × Fe C × Fe C =>
-      (q.1, q.2.1, CV.c E₀ 0 * q.2.2.1, q.2.2.2.1, q.2.2.2.1 * CV.cube E₀ 0))
-      (quadF (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.c E₀ 0) (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0)) := by
-    have h := quadV_last (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0) (CV.cube E₀ 0)
-    rw [Fin.mul_one] at h
-    rw [CV.R, quadV_unit_last, h, quadV_ff]
-  obtain ⟨Z, hZ, hR, hz, he, -⟩ := join_step (Z := 1) (z := 1) (e := 1) (C' := CV.c E₀ 0) hC ha h2
-    hC.one_ne_zero (by rw [Fin.mul_one]; exact hM1') (by grind) (by grind) (by rw [hc]; grind) hc hM0' hJ
-  generalize quadF (CV.M E₀ 1).1 (CV.M E₀ 1).2 1 1 (CV.c E₀ 0) (CV.M E₀ 0).1 (CV.M E₀ 0).2 (CV.c E₀ 0) = q
-    at hR hz he e1
-  obtain ⟨eJ, hx3, hn3⟩ := scl_affine hR
-  have hcube : CV.cube E₀ 0 = F' * F' * CV.half2 E₀ 0 := by rw [CV.cube, hc]
-  have hh2' : CV.half2 E₀ 0 ≠ 0 := fun e0 => hF'0 (by rw [← hh2, e0]; grind)
-  have h4 : (4 : Fe C) ≠ 0 := by rw [show (4 : Fe C) = 2 * 2 by grind]; exact hC.mul_ne_zero h2 h2
-  refine ⟨CV.c E₀ 0 * q.2.2.1 * icf 4 (q.2.2.2.1 * CV.cube E₀ 0), ?_, ?_, eJ⟩
-  · rw [hz, he, hcube, hc, icf_4,
-      show ∀ y : Fe C, y + y + y + y = 4 * y from fun y => by grind]
-    exact hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hF'0 hF'0) (hC.mul_ne_zero hZ hZ))
-      (hC.mul_ne_zero h4 (hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero hZ hZ) hZ)
-        (hC.mul_ne_zero (hC.mul_ne_zero hF'0 hF'0) hh2')))
-  · rw [CV.fin, e1]
-    simp only [List.cons.injEq, and_true]
-    rw [hz, he, hcube, hc, icf_4, hx3, hn3, ← hh2]
-    unfold CVP.J
-    generalize afx _ = x; generalize afy _ = y; generalize CV.half2 E₀ 0 = h
-    exact ⟨by grind, by grind⟩
 
 end Points
 

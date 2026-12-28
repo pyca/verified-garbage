@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Comb8
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384HalfComb
 import VerifiedGarbage.Proof.P384.HCombK1
 import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.P384.HComb64
@@ -133,9 +134,9 @@ theorem tm6 {n : Nat} (hn : n = 6) {base : Addr} {s : State} {x : Nat} : tmv Cv 
 
 theorem saved_at : ∀ q ∈ p384x.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 1504 := by decide
 
-/-! ## The four-lane comb (`p384xs`) -/
+/-! ## The comb of eight lanes (`p384xs`) -/
 
-open VG.Proof.Fe48.X86_64.P384.Comb8 (Tab8 fW8 comb8_ok)
+open VG.Proof.Fe48.X86_64.P384.Comb8 (Tab8 fW8)
 
 theorem p384xs_C : p384xs.C = p384.C := rfl
 theorem p384xs_n : p384xs.n = p384.n := rfl
@@ -153,7 +154,7 @@ def TblHeld8 (s : State) (wr : List Region) : Prop :=
   (s.syms "VG_P384_HCOMB64").toNat + 8 * p384x8W.length ≤ 2 ^ 64 ∧
   ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩ r
 
-/-- `signX86_64` with the four-lane comb's tables at the static `VG_P384_HCOMB64`: the contract of
+/-- `signX86_64` with the comb's tables at the static `VG_P384_HCOMB64`: the contract of
 `vg_ecdsa_p384_sign_k_ifma` (`p384xs`). -/
 def signX86_64S8 : Contract X86_64.isa where
   pre s :=
@@ -248,7 +249,7 @@ theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base 
     (hout : ∀ i < p384x8W.length, ∀ b < 8,
       size ≤ ofs base (s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     {k : Nat} (hkv : wordsVal s.mem base 1552 6 = k) :
-    WP isa mulBaseP384Ifma.inline s fun s' => KeepRegs (powClob p384xs.n) s s' ∧ Unch base mbW8 s.mem s'.mem ∧
+    WP isa mulBaseP384Ifma.inlineAll s fun s' => KeepRegs (powClob p384xs.n) s s' ∧ Unch base mbW8 s.mem s'.mem ∧
       ModOkW p384xs.MP' size p384xs.C.p s'.mem base ∧
       (∀ x ∈ [p384xs.sl RX, p384xs.sl RY, p384xs.sl RZ], wordsVal s'.mem base x p384xs.n < p384xs.C.p) ∧
       (0 < k → k < p384xs.C.n → Rep p384xs.C (tmv p384xs.C p384xs.n base s' (p384xs.sl RX))
@@ -256,7 +257,7 @@ theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base 
         (mul k (G p384xs.C))) := by
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
-  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Comb8.comb p384xs.MP').inline
+  show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384Half.comb p384xs.MP').inlineAll
     (.block (Spill.restoreCode .rdi p384xs.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p384xs.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
@@ -271,7 +272,7 @@ theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base 
   have F₁ := hF.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hk : wordsVal s₁.mem base 1552 6 = k := (U₁.wordsVal (by decide) (by decide)).trans hkv
-  refine WP.seq (WP.mono_syms (comb8_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp) ⟨by rw [sy₁], hTM₁, hout⟩ hL hk)
+  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P384Half.comb_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁ (modP_of hc F₁.mp) ⟨by rw [sy₁], hTM₁, hout⟩ hL hk)
     fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
   have U₁₂ : Unch base mbW8 s.mem s₂.mem := (U₁.trans U₂).cover (by decide)
@@ -297,7 +298,7 @@ theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base 
     exact R₂ h h'
 
 theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384.curve) :
-    GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
+    GMul p384xs true mulBaseP384Ifma.inlineAll mbW8 := by
   have hc := (p384xs_ok hI hII).toBaseCfgOk
   refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_HCOMB64") (ws := p384x8W)
@@ -308,15 +309,15 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S8.pre s)
-    (hc : Clear (holeN (s.gpr .rsp) 2) s) (hp : signX86_64S8.post s b) :
-    signX86_64S8.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
+    (hc : Clear (holeN (s.gpr .rsp) 3) s) (hp : signX86_64S8.post s b) :
+    signX86_64S8.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S8, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 3 = true := by lit_decide
 
-theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p384xs mulBaseP384Ifma.inline := by kernel_rfl
+theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p384xs mulBaseP384Ifma.inlineAll := by kernel_rfl
 
 private theorem sign_parkP_ifma : parkP (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
@@ -368,7 +369,7 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP3
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
-    (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
+    (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP384Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' :=
   ok_of_inlineAll (k := signX86_64S8) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hO hI hII)
     (fun s b hv u hs hc hp => post_patchS8 s b hv u hs hc hp) s ⟨hs, hc⟩

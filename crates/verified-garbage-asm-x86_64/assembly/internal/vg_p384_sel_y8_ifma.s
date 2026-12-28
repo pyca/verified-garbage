@@ -1,29 +1,24 @@
-// The functions of `src/internal/vg_p384_sel_y1_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_p384_sel_y8_ifma.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_p384_sel_y1_ifma:
-	mov eax, 12
-	kmovw k1, eax
-	mov eax, 10
-	kmovw k2, eax
-	vpbroadcastq ymm5, QWORD PTR [rbx]
-	vpbroadcastq ymm7, QWORD PTR [rbx+24]
-	vpblendmq zmm5 {k1}, zmm5, zmm7
-	vpbroadcastq ymm6, QWORD PTR [r8+16]
-	vpbroadcastq ymm8, QWORD PTR [r8+24]
-	vpblendmq zmm6 {k2}, zmm6, zmm8
+vg_p384_sel_y8_ifma:
+	mov eax, 240
+	kmovw k7, eax
+	vpbroadcastq zmm5, QWORD PTR [rbx]
+	vpbroadcastq zmm7, QWORD PTR [rbx+24]
+	vpblendmq zmm5 {k7}, zmm5, zmm7
+	vmovdqu64 zmm6, ZMMWORD PTR [rdi+7936]
 	vprolvq zmm5, zmm5, zmm6
-	vpsllq zmm7, zmm5, 43
-	vpsraq zmm7, zmm7, 63
-	vpbroadcastq ymm8, QWORD PTR [r8+32]
-	vpternlogq zmm5, zmm7, zmm8, 210
+	vpsllq zmm17, zmm5, 43
+	vpsraq zmm17, zmm17, 63
+	vpbroadcastq zmm8, QWORD PTR [rdi+8000]
+	vpternlogq zmm5, zmm17, zmm8, 210
 	vpsllq zmm16, zmm5, 47
 	vpsraq zmm16, zmm16, 63
-	vmovdqa64 zmm17, zmm7
-	vpbroadcastq ymm9, QWORD PTR [r8+40]
+	vpbroadcastq zmm9, QWORD PTR [rdi+8008]
 	vpandq zmm11, zmm5, zmm9
 	vpsrlq zmm12, zmm11, 3
 	vpsrlq zmm13, zmm11, 6
@@ -32,9 +27,9 @@ vg_p384_sel_y1_ifma:
 	vporq zmm11, zmm11, zmm14
 	vpsllq zmm12, zmm11, 1
 	vpsllq zmm13, zmm11, 33
-	vpbroadcastq ymm4, QWORD PTR [r8+48]
+	vpbroadcastq zmm4, QWORD PTR [rdi+8016]
 	vpternlogq zmm4, zmm12, zmm13, 224
-	vpbroadcastq ymm15, QWORD PTR [r8+56]
+	vpbroadcastq zmm15, QWORD PTR [rdi+8024]
 	vporq zmm4, zmm4, zmm15
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1536]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1600]
@@ -50,7 +45,7 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm20 {k1}, zmm0, zmm5
+	vpblendmq zmm20 {k7}, zmm0, zmm5
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+1792]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+1856]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+1920]
@@ -65,7 +60,7 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm21 {k1}, zmm0, zmm5
+	vpblendmq zmm21 {k7}, zmm0, zmm5
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2048]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2112]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2176]
@@ -80,7 +75,7 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm22 {k1}, zmm0, zmm5
+	vpblendmq zmm22 {k7}, zmm0, zmm5
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2304]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2368]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2432]
@@ -95,7 +90,7 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm23 {k1}, zmm0, zmm5
+	vpblendmq zmm23 {k7}, zmm0, zmm5
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2560]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2624]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2688]
@@ -110,7 +105,7 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm24 {k1}, zmm0, zmm5
+	vpblendmq zmm24 {k7}, zmm0, zmm5
 	vmovdqu64 zmm0, ZMMWORD PTR [rdx+2816]
 	vmovdqu64 zmm1, ZMMWORD PTR [rdx+2880]
 	vmovdqu64 zmm2, ZMMWORD PTR [rdx+2944]
@@ -125,55 +120,47 @@ vg_p384_sel_y1_ifma:
 	vpermt2d zmm5, zmm4, zmm6
 	vpermt2d zmm7, zmm4, zmm8
 	vpternlogq zmm5, zmm7, zmm16, 216
-	vpblendmq zmm25 {k1}, zmm0, zmm5
-	vpbroadcastq ymm15, QWORD PTR [r8+64]
-	vpandq zmm26, zmm20, zmm15
-	vpbroadcastq ymm27, QWORD PTR [r8+72]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx], ymm26
-	vpsrlq zmm26, zmm20, 48
+	vpblendmq zmm25 {k7}, zmm0, zmm5
+	vpbroadcastq zmm15, QWORD PTR [rdi+8032]
+	vpandq zmm0, zmm20, zmm15
+	vpbroadcastq zmm27, QWORD PTR [rdi+8040]
+	vpsubq zmm27, zmm27, zmm0
+	vpternlogq zmm0, zmm27, zmm17, 216
+	vpsrlq zmm1, zmm20, 48
 	vpsllq zmm27, zmm21, 16
-	vpternlogq zmm26, zmm27, zmm15, 248
-	vpbroadcastq ymm27, QWORD PTR [r8+80]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+32], ymm26
-	vpsrlq zmm26, zmm21, 32
+	vpternlogq zmm1, zmm27, zmm15, 248
+	vpbroadcastq zmm27, QWORD PTR [rdi+8048]
+	vpsubq zmm27, zmm27, zmm1
+	vpternlogq zmm1, zmm27, zmm17, 216
+	vpsrlq zmm2, zmm21, 32
 	vpsllq zmm27, zmm22, 32
-	vpternlogq zmm26, zmm27, zmm15, 248
-	vpbroadcastq ymm27, QWORD PTR [r8+88]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+64], ymm26
-	vpsrlq zmm26, zmm22, 16
-	vpbroadcastq ymm27, QWORD PTR [r8+96]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+96], ymm26
-	vpandq zmm26, zmm23, zmm15
-	vpbroadcastq ymm27, QWORD PTR [r8+104]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+128], ymm26
-	vpsrlq zmm26, zmm23, 48
+	vpternlogq zmm2, zmm27, zmm15, 248
+	vpbroadcastq zmm27, QWORD PTR [rdi+8056]
+	vpsubq zmm27, zmm27, zmm2
+	vpternlogq zmm2, zmm27, zmm17, 216
+	vpsrlq zmm3, zmm22, 16
+	vpbroadcastq zmm27, QWORD PTR [rdi+8064]
+	vpsubq zmm27, zmm27, zmm3
+	vpternlogq zmm3, zmm27, zmm17, 216
+	vpandq zmm4, zmm23, zmm15
+	vpbroadcastq zmm27, QWORD PTR [rdi+8072]
+	vpsubq zmm27, zmm27, zmm4
+	vpternlogq zmm4, zmm27, zmm17, 216
+	vpsrlq zmm5, zmm23, 48
 	vpsllq zmm27, zmm24, 16
-	vpternlogq zmm26, zmm27, zmm15, 248
-	vpbroadcastq ymm27, QWORD PTR [r8+112]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+160], ymm26
-	vpsrlq zmm26, zmm24, 32
+	vpternlogq zmm5, zmm27, zmm15, 248
+	vpbroadcastq zmm27, QWORD PTR [rdi+8080]
+	vpsubq zmm27, zmm27, zmm5
+	vpternlogq zmm5, zmm27, zmm17, 216
+	vpsrlq zmm6, zmm24, 32
 	vpsllq zmm27, zmm25, 32
-	vpternlogq zmm26, zmm27, zmm15, 248
-	vpbroadcastq ymm27, QWORD PTR [r8+120]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+192], ymm26
-	vpsrlq zmm26, zmm25, 16
-	vpbroadcastq ymm27, QWORD PTR [r8+128]
-	vpsubq zmm27, zmm27, zmm26
-	vpternlogq zmm26, zmm27, zmm17, 216
-	vmovdqu64 YMMWORD PTR [rcx+224], ymm26
+	vpternlogq zmm6, zmm27, zmm15, 248
+	vpbroadcastq zmm27, QWORD PTR [rdi+8088]
+	vpsubq zmm27, zmm27, zmm6
+	vpternlogq zmm6, zmm27, zmm17, 216
+	vpsrlq zmm7, zmm25, 16
+	vpbroadcastq zmm27, QWORD PTR [rdi+8096]
+	vpsubq zmm27, zmm27, zmm7
+	vpternlogq zmm7, zmm27, zmm17, 216
 	ret
 	.p2align 6

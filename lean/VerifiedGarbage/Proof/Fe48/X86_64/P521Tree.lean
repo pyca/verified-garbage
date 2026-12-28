@@ -18,7 +18,7 @@ The statements of `Impl/Fe48/X86_64/P521Tree.lean`, run (`P384Tree.run`), as val
 namespace VG.Proof.Fe48.X86_64.P521Tree
 
 open VG.Impl.Fe48.X86_64.P521Tree
-open VG.Impl.Fe48.X86_64.P384Tree (BS CSt V sc levelF level xApart chord others lin mul sqr lanes Sc B newSt)
+open VG.Impl.Fe48.X86_64.P384Tree (BS CSt V sc levelF xApart chord others lin mul sqr lanes Sc B newSt)
 open VG.Proof.Fe48.X86_64.P384Tree
 open VG.Impl.Fe48.X86_64.Lanes (VE)
 

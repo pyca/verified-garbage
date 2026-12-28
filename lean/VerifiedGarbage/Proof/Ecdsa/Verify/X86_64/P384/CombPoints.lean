@@ -194,7 +194,7 @@ theorem stageB_ok (hc : BaseCfgOk p384vxc) (hcS : BaseCfgOk p384xs) (hL : Weiers
         size ≤ ofs base (w.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
     (hs : Scr t base size) (hrd : t.rd = s.rd) (hsy : t.syms = s.syms) (F : Fixed p384vxc base g t.mem)
     (U : Unch base combAW s.mem t.mem) :
-    WP isa (.seq (.block combMid) mulBaseP384Ifma.inline) t fun w =>
+    WP isa (.seq (.block combMid) mulBaseP384Ifma.inlineAll) t fun w =>
       Scr w base size ∧ w.rd = s.rd ∧ w.wr = t.wr ∧ w.syms = s.syms ∧ Fixed p384vxc base g w.mem ∧
       Unch base (midW ++ mbW8) t.mem w.mem ∧
       wordsVal w.mem base 1024 6 = wordsVal t.mem base 736 6 ∧
@@ -484,7 +484,7 @@ theorem wordsVal_six (m : Mem) (base : Addr) (a : Nat) :
 
 /-- The points' code with its calls inlined. -/
 def pointsC : Prog isa :=
-  .seq (.block combPre) <| .seq mulQC.inline <| .seq (.block combMid) <| .seq mulBaseP384Ifma.inline <|
+  .seq (.block combPre) <| .seq mulQC.inline <| .seq (.block combMid) <| .seq mulBaseP384Ifma.inlineAll <|
   .seq (.block combZero) <| .seq (fprogB p384vxc.MP' (rcb3 combS combR combT combD)).inline <|
   .seq (fprogB p384vxc.MP' combJac).inline (.block (copy 6 832 976 ++ copy 2 1552 1648 ++ copy 4 1568 2184))
 

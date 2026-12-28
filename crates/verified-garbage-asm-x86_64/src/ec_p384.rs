@@ -19,7 +19,7 @@ pub const VG_EC_P384_PUBLIC_KEY_IFMA_FEATURES: verified_garbage_cpu::Features = 
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `avx512ifma`, `avx512bw`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p384_public_key_ifma(out: *mut [u8; 97], d: *const [u8; 48], scratch: *mut [u64; 1024]) -> u32 {
@@ -37,7 +37,7 @@ call {vg_p384_mul_mod_p_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "vlAIAAC6YAcAALkAAQAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuH0AYAAEghyEgPyEiJRilIi4fYBgAASCHISA/ISIlGIUiLh+AGAABIIchID8hIiUYZSIuH6AYAAEghyEgPyEiJRhFIi4fwBgAASCHISA/ISIlGCUiLh/gGAABIIchID8hIiUYBSIuHUAgAAEghyEgPyEiJRllIi4dYCAAASCHISA/ISIlGUUiLh2AIAABIIchID8hIiUZJSIuHaAgAAEghyEgPyEiJRkFIi4dwCAAASCHISA/ISIlGOUiLh3gIAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJxexH0sXkR9tIg8QIXcM="
+.base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuH0AYAAEghyEgPyEiJRilIi4fYBgAASCHISA/ISIlGIUiLh+AGAABIIchID8hIiUYZSIuH6AYAAEghyEgPyEiJRhFIi4fwBgAASCHISA/ISIlGCUiLh/gGAABIIchID8hIiUYBSIuHUAgAAEghyEgPyEiJRllIi4dYCAAASCHISA/ISIlGUUiLh2AIAABIIchID8hIiUZJSIuHaAgAAEghyEgPyEiJRkFIi4dwCAAASCHISA/ISIlGOUiLh3gIAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+3FzEf2xcRH/0iDxAhdww=="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
@@ -141,6 +141,10 @@ pub(crate) mod vg_inv_ifma_pass;
 pub(crate) mod vg_p384_add;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_chord8_ifma.rs"]
+pub(crate) mod vg_p384_chord8_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_comb_fold.rs"]
 pub(crate) mod vg_p384_comb_fold;
 
@@ -173,32 +177,20 @@ pub(crate) mod vg_p384_hcomb4_step_avx2;
 pub(crate) mod vg_p384_hcomb_point_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_lin_add_ifma.rs"]
-pub(crate) mod vg_p384_lin_add_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_lin_dbl_ifma.rs"]
-pub(crate) mod vg_p384_lin_dbl_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_lin_dsub_ifma.rs"]
-pub(crate) mod vg_p384_lin_dsub_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_lin_sub_ifma.rs"]
-pub(crate) mod vg_p384_lin_sub_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_mul2.rs"]
 pub(crate) mod vg_p384_mul2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_mul4_ifma.rs"]
-pub(crate) mod vg_p384_mul4_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_mul4n_avx2.rs"]
 pub(crate) mod vg_p384_mul4n_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_mul8_ifma.rs"]
+pub(crate) mod vg_p384_mul8_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_mul8_slot_ifma.rs"]
+pub(crate) mod vg_p384_mul8_slot_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_base.rs"]
@@ -229,20 +221,16 @@ pub(crate) mod vg_p384_mul_tiles_avx2;
 pub(crate) mod vg_p384_pair8_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_sel_x0_ifma.rs"]
-pub(crate) mod vg_p384_sel_x0_ifma;
+#[path = "internal/vg_p384_rise8_ifma.rs"]
+pub(crate) mod vg_p384_rise8_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_sel_x1_ifma.rs"]
-pub(crate) mod vg_p384_sel_x1_ifma;
+#[path = "internal/vg_p384_sel_x8_ifma.rs"]
+pub(crate) mod vg_p384_sel_x8_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_sel_y0_ifma.rs"]
-pub(crate) mod vg_p384_sel_y0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_sel_y1_ifma.rs"]
-pub(crate) mod vg_p384_sel_y1_ifma;
+#[path = "internal/vg_p384_sel_y8_ifma.rs"]
+pub(crate) mod vg_p384_sel_y8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]
@@ -253,9 +241,25 @@ pub(crate) mod vg_p384_setup;
 pub(crate) mod vg_p384_sqr4n_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_sqr8_ifma.rs"]
+pub(crate) mod vg_p384_sqr8_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sqr8_slot_ifma.rs"]
+pub(crate) mod vg_p384_sqr8_slot_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_sqr_tiles_avx2.rs"]
 pub(crate) mod vg_p384_sqr_tiles_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_store8_ifma.rs"]
+pub(crate) mod vg_p384_store8_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_sub.rs"]
 pub(crate) mod vg_p384_sub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_swap8_ifma.rs"]
+pub(crate) mod vg_p384_swap8_ifma;

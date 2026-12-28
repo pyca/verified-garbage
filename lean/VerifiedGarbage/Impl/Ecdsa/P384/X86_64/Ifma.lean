@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Comb8
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384HalfComb
 
 /-! # ECDSA over P-384 on x86-64 with AVX512_IFMA: `[k]G` in vectors -/
 
@@ -11,19 +12,19 @@ namespace VG.Impl.Ecdsa.X86_64
 
 open VG.X86_64
 
-/-- P-384 with AVX512_IFMA: `p384` with `[k]G` by the four-lane comb in vectors
-(`Fe48.X86_64.P384.Comb8`, its tables `VG_P384_HCOMB64`), multiplying with BMI2 and ADX,
+/-- P-384 with AVX512_IFMA: `p384` with `[k]G` by the comb of eight lanes
+(`Fe48.X86_64.P384Half`, its tables `VG_P384_HCOMB64`), multiplying with BMI2 and ADX,
 inverting with `vg_inv6_ifma`. -/
 def p384xs : Cfg :=
   { p384 with
     comb := none, xtabs := [("VG_P384_HCOMB64", Impl.Fe48.X86_64.P384.Comb8.words)], adx := true, avx2 := true,
     invIfma := true }
 
-/-- `vg_p384_mul_base_ifma`: the four-lane comb in vectors (`Fe48.X86_64.P384.Comb8`), between saving the
+/-- `vg_p384_mul_base_ifma`: the comb of eight lanes (`Fe48.X86_64.P384Half`), between saving the
 callee-saved registers in `ACC`'s slot, and `out` in `rsi` (`Fe48.X86_64.vzOut`), and restoring them. -/
 def mulBaseP384Ifma : Prog isa :=
   .seq (.block (p384xs.mulBaseSaved.map (fun p => .store { base := .rdi, disp := p.2 } p.1) ++ [.movqR .rsi .xmm10])) <|
-  .seq (Impl.Fe48.X86_64.P384.Comb8.comb p384xs.MP') <|
+  .seq (Impl.Fe48.X86_64.P384Half.comb p384xs.MP') <|
   .block (p384xs.mulBaseSaved.map fun p => .mov p.1 (.mem { base := .rdi, disp := p.2 }))
 
 /-- A call of `vg_p384_mul_base_ifma`. -/

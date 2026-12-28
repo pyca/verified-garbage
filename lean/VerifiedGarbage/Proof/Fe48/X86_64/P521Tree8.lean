@@ -19,7 +19,7 @@ namespace VG.Proof.Fe48.X86_64.P521Tree8
 
 open VG.Impl.Fe48.X86_64.P521Tree8
 open VG.Impl.Fe48.X86_64.P521Tree (leaf carryOf levelR lift gather joinAll joinPair dbl pairOne)
-open VG.Impl.Fe48.X86_64.P384Tree (BS CSt V sc levelF level xApart chord others lin mul sqr lanes Sc B newSt)
+open VG.Impl.Fe48.X86_64.P384Tree (BS CSt V sc levelF xApart chord others lin mul sqr lanes Sc B newSt)
 open VG.Proof.Fe48.X86_64.P384Tree
 open VG.Proof.Fe48.X86_64.P521Tree
 open VG.Impl.Fe48.X86_64.Lanes (VE)

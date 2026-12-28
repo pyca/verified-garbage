@@ -6,7 +6,6 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
-import VerifiedGarbage.Proof.Fe48.X86_64.LinLoop
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 import VerifiedGarbage.Proof.X25519.X86_64.Iter
 -- separate module: the plane doubling's kernel checks, which a change to the window's other proofs should not repeat
@@ -148,7 +147,7 @@ theorem PF.of_vs {s₀ s : State} (hc : Ctx parS s₀) (hk : KOk kFix s) (v : Vs
 
 /-- Scalar code that keeps all but `rbx` keeps the context. -/
 theorem ctx_keeps {s t : State} (hc : Ctx parS s) (k : Keeps [.rbx] s t) : Ctx parS t :=
-  ctx_of_cst (fun _ => rfl) hc (k.1 _ (by decide)) (k.1 _ (by decide)) k.2.2.1 k.2.2.2 fun _ _ => by rw [k.2.1]
+  P384Plane.ctx_of_cst (fun _ => rfl) hc (k.1 _ (by decide)) (k.1 _ (by decide)) k.2.2.1 k.2.2.2 fun _ _ => by rw [k.2.1]
 
 /-- `n` doublings, keeping other elements in slots. -/
 theorem dblLoop_ok {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 31) {S : PS p} {s₀ : State} {Sv : List EntS}

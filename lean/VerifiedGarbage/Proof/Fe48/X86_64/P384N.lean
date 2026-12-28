@@ -60,7 +60,7 @@ theorem sqrN_chk : check { parC with zs := zN } p (bd 8 0 (-2 ^ 63)) (bd 8 (2 ^ 
   decide +kernel
 
 /-- A factor's limbs, from its bounds in units. -/
-theorem fac_bd {s : State} {K : List EntS} {x : Nat → Fin p} {Y : Int} {c i o B : Nat} (hA : ArgsS 0 8 8 Y 0 zN c K)
+theorem fac_bd {s : State} {K : List EntS} {x : Nat → Fin p} {Y : Int} {c i o B : Nat} {zs : List (Nat × Nat)} (hA : ArgsS 0 8 8 Y 0 zs c K)
     (hH : HoldsS U 0 8 s K x) (hi : i < c) (ho : o = if i < 4 then 0 else 8) (hY : Y * U ≤ B) :
     (∀ j < 8, 0 ≤ (envOf s).v (o + j) (i % 4) ∧ (envOf s).v (o + j) (i % 4) ≤ B) ∧ ofI p (nR 8 s o (i % 4)) = x i := by
   have h1 := hH i (by have := hA.len; omega)

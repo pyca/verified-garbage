@@ -621,7 +621,7 @@ def Instr.rspFree : Instr → Bool
   | .eop op => op.rspFree
   | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
   | .e5op op => op.rspFree
-  | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ | .e5Broadcast _ m => m.noRsp
+  | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ | .e5Broadcast _ m | .emem _ _ m => m.noRsp
   | .evCmpUq _ d .. => d != .rsp
   | .evMaskAddQ k .. => k != .rsp
   | .kAddSub .. => true
@@ -629,7 +629,7 @@ def Instr.rspFree : Instr → Bool
   | .kmovwK _ r => r != .rsp
   | .kmovwR d _ => d != .rsp
   | .decMem m => m.noRsp
-  | .vpblendmq .. => true
+  | .vpblendmq .. | .ekop .. => true
   | _ => false
 
 /-- `Instr.rspFree` unfolded on a constructor (see `unfoldStep?`). -/
@@ -986,6 +986,18 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
       simp only [Function.comp_def, vy_setRsp, setVy_setRsp] <;> rfl
   | vpblendmq d k a b =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, vz_setRsp, setVz_setRsp] <;> rfl
+  | ekop op d k z =>
+    cases k <;> try rfl
+    all_goals
+      simp only [reduceExec, Option.map_map]
+      cases op <;> simp only [EKOp.on, EKOp.off, vz_setRsp, setVz_setRsp] <;> rfl
+  | emem op d m =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, ea_setRsp hi]
+    split
+    · simp only [Option.map_map]
+      cases op <;> simp only [EMemOp.lane, vz_setRsp, setVz_setRsp] <;> rfl
+    · rfl
   | evLoad d m | evBroadcastLoad d m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
@@ -1081,7 +1093,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vmovqStore | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
-      | e5Store | e5Broadcast | decMem =>
+      | e5Store | e5Broadcast | emem | decMem =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case kAddSubBcst =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]; rfl

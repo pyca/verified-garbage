@@ -44,7 +44,7 @@ func init() {
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
 //   - None of out, d and scratch may overlap the return address on the stack or
-//     the 32 bytes of stack below it, or wrap around the end of the address
+//     the 40 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 //   - The CPU must support the avx, avx512f, avx512vl, avx512ifma, avx512bw,
 //     bmi2 and adx CPU features.
