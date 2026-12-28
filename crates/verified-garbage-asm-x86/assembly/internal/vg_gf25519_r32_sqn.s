@@ -8,7 +8,6 @@ vg_gf25519_r32_sqn:
 	mov DWORD PTR [edi+932], ebx
 	mov DWORD PTR [edi+936], esi
 	mov DWORD PTR [edi+940], edi
-	mov DWORD PTR [edi+944], ebp
 	mov DWORD PTR [edi+928], eax
 20:
 	mov ebx, 0
@@ -484,7 +483,6 @@ vg_gf25519_r32_sqn:
 	mov edx, edi
 	mov ebx, DWORD PTR [edx+932]
 	mov esi, DWORD PTR [edx+936]
-	mov ebp, DWORD PTR [edx+944]
 	mov edi, DWORD PTR [edx+940]
 	ret
 	.p2align 6
