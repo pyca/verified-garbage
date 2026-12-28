@@ -21,7 +21,7 @@ namespace VG.Artifacts.EcdhP521.AArch64
 open VG.Proof.P521.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
-  Spec.Ecdh.P521.exchangeWideApi.artifact AArch64.target {
+  Spec.Ecdh.P521.exchangeApi.artifact AArch64.target {
     suffix := "_neon"
     -- Faster on Apple's cores, slower on Neoverse N2 and V3. It needs no
     -- feature (AdvSIMD is part of the AArch64 baseline): `neon`, which
@@ -31,7 +31,7 @@ public def artifacts : List (Artifact AArch64.target) := [
     vendor := some "apple"
     code := Impl.Ecdh.AArch64.Fn.exchangeP521Neon
     verified := Proof.Ecdh.AArch64.P521.exchangeNeon_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed },
-  Spec.Ecdh.P521.exchangeWideApi.artifact AArch64.target {
+  Spec.Ecdh.P521.exchangeApi.artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP521
     verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed hasLaw.law hasLaw.inv hasLaw.prime hasLaw.killed }]
 

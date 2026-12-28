@@ -50,7 +50,7 @@ def mag9 : List Instr :=
 
 /-- `Q`'s entry in slots 13 and 14. -/
 def entQ : List Instr :=
-  [.movz .x T0 216 0, .mul .x T1 T1 T0, .add .x T1 T1 .x0, .addImm .x T1 T1 1872] ++ ofT 0 13 ++ ofT 1 14
+  [.movz .x T0 144 0, .mul .x T1 T1 T0, .add .x T1 T1 .x0, .addImm .x T1 T1 2520] ++ ofT 0 13 ++ ofT 1 14
 
 /-- The generator's. -/
 def entG : List Instr :=
