@@ -73,14 +73,14 @@ theorem dbl_regs {r : Reg} (hr : r ∉ stepR) : r = .x0 ∨ r = .x19 ∨ r = .x2
   revert hr; cases r <;> decide
 
 section
-variable {b : Addr} {q : Nat} [NeZero q]
+variable {b : Area} {q : Nat} [NeZero q]
 
 theorem sl_eq {m m' : M} {i : Nat} (h8 : i ≠ 8) (h : ∀ k, 6 * i ≤ k → k < 6 * i + 6 → m'.w k = m.w k) : sl m' i = sl m i := by
   rw [sl, sl, ite_eq_right h8]
   exact wv_congr h
 
 theorem dbl1_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M} (h0 : m.g .x0 = b) (hB : Bd V m)
-    (hs : (V.all okV && okSs V dblS) = true) :
+    (hs : (V.all okV && okSs 48 V dblS) = true) :
     T b dbl1 m fun m' => Bd (dblV V) m' ∧ (∀ n ∈ dblV V, ev q m' n = evs h (ev q m) dblS n) ∧ Kv stepR [OV] (fun i => i < 72) m m' := by
   refine T.call fun n gn vn wn => ?_
   -- `x19` into lane 1 of `OV`.
@@ -96,8 +96,8 @@ theorem dbl1_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {V : List Nat} {m : M}
   have hn0 : n1.g .x0 = b := by rw [g1]; exact (gn _ (by decide) (by decide) (by decide)).trans h0
   have sn : ∀ i, sl n1 i = sl m i := fun i => by rw [sl, sl, w1, wn]
   have hBn : Bd V n1 := fun i hi h8 => (sn i).symm ▸ hB i hi h8
-  obtain ⟨m1, m2, r1, r2, ho, hk, hx0, hhi, hv, _⟩ := VG.Proof.Fe58.AArch64.Sym.checkK_ok (b := (b : Area)) (show 72 ≤ 512 by decide) dbl_check (m := n1) hn0
-  refine T.app (VG.Proof.Fe58.AArch64.Sym.T.transfer (Q' := fun m' => T b (.block [.umov .x .x19 OV 1]) m' _) (stepsI_ev hq hh dblS hn0 hBn hs) r1 r2 fun ⟨b1, e1, k1⟩ => ?_)
+  obtain ⟨m1, m2, r1, r2, ho, hk, hx0, hhi, hv, _⟩ := VG.Proof.Fe58.AArch64.Sym.checkK_ok (b := b) (Nat.le_trans (by decide) b.le) dbl_check (m := n1) hn0
+  refine T.app (VG.Proof.Fe58.AArch64.Sym.T.transfer (Q' := fun m' => T b (.block [.umov .x .x19 OV 1]) m' _) (stepsI_ev hq hh b.six48 dblS hn0 hBn hs) r1 r2 fun ⟨b1, e1, k1⟩ => ?_)
   -- `x19` back.
   refine T.cons (m' := m2.set .x19 ((m2.v OV).extractLsb' (64 * 1) 64)) (by simp only [ex, show 1 < 2 by decide, ite_true]) (T.nil ?_)
   have w3 : (m2.set .x19 ((m2.v OV).extractLsb' (64 * 1) 64)).w = m2.w := rfl

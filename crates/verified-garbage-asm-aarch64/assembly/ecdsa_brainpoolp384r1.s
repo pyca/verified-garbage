@@ -285,64 +285,64 @@ vg_ecdsa_brainpoolp384r1_verify:
 	bl {vg_brainpoolp384r1_mul_mod_n}
 	umov x30, v29.d[0]
 	ldr x1, [x0, #112]
-	str x1, [x0, #3816]
+	str x1, [x0, #3096]
 	ldr x1, [x0, #120]
-	str x1, [x0, #3824]
+	str x1, [x0, #3104]
 	ldr x1, [x0, #128]
-	str x1, [x0, #3832]
+	str x1, [x0, #3112]
 	ldr x1, [x0, #136]
-	str x1, [x0, #3840]
+	str x1, [x0, #3120]
 	ldr x1, [x0, #144]
-	str x1, [x0, #3848]
+	str x1, [x0, #3128]
 	ldr x1, [x0, #152]
-	str x1, [x0, #3856]
+	str x1, [x0, #3136]
 	ldr x1, [x0, #1840]
-	str x1, [x0, #3864]
+	str x1, [x0, #3144]
 	ldr x1, [x0, #1848]
-	str x1, [x0, #3872]
+	str x1, [x0, #3152]
 	ldr x1, [x0, #1856]
-	str x1, [x0, #3880]
+	str x1, [x0, #3160]
 	ldr x1, [x0, #1864]
-	str x1, [x0, #3888]
+	str x1, [x0, #3168]
 	ldr x1, [x0, #1872]
-	str x1, [x0, #3896]
+	str x1, [x0, #3176]
 	ldr x1, [x0, #1880]
-	str x1, [x0, #3904]
+	str x1, [x0, #3184]
 	movz x1, #15548, lsl #0
 	movk x1, #1812, lsl #16
 	movk x1, #52619, lsl #32
 	movk x1, #17915, lsl #48
-	str x1, [x0, #3912]
+	str x1, [x0, #3192]
 	movz x1, #27909, lsl #0
 	movk x1, #36993, lsl #16
 	movk x1, #34363, lsl #32
 	movk x1, #1856, lsl #48
-	str x1, [x0, #3920]
+	str x1, [x0, #3200]
 	movz x1, #271, lsl #0
 	movk x1, #32264, lsl #16
 	movk x1, #665, lsl #32
 	movk x1, #19908, lsl #48
-	str x1, [x0, #3928]
+	str x1, [x0, #3208]
 	movz x1, #52452, lsl #0
 	movk x1, #39863, lsl #16
 	movk x1, #14003, lsl #32
 	movk x1, #42884, lsl #48
-	str x1, [x0, #3936]
+	str x1, [x0, #3216]
 	movz x1, #14629, lsl #0
 	movk x1, #37464, lsl #16
 	movk x1, #23889, lsl #32
 	movk x1, #17818, lsl #48
-	str x1, [x0, #3944]
+	str x1, [x0, #3224]
 	movz x1, #6957, lsl #0
 	movk x1, #65374, lsl #16
 	movk x1, #3314, lsl #32
 	movk x1, #33775, lsl #48
-	str x1, [x0, #3952]
+	str x1, [x0, #3232]
 	movz x1, #48019, lsl #0
 	movk x1, #23733, lsl #16
 	movk x1, #56618, lsl #32
 	movk x1, #23806, lsl #48
-	str x1, [x0, #3960]
+	str x1, [x0, #3240]
 	mov v29.d[0], x30
 	bl {vg_inv6}
 	umov x30, v29.d[0]

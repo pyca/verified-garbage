@@ -40,11 +40,14 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 def size (_c : Cfg) : Nat := 8192
 
 /-- What the proofs that hold for every curve know of the size: a six-word curve may have a smaller one. -/
-theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5952 := .inl rfl
+theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5984 := .inl rfl
 
 theorem size_pos (c : Cfg) : 0 < size c := by have := size_cases c; omega
 
 theorem size_ge (c : Cfg) : 5952 ≤ size c := by have := size_cases c; omega
+
+/-- What P-384's point arithmetic takes. -/
+theorem size_ge6 {c : Cfg} (h : c.n = 6) : 5984 ≤ size c := by have := size_cases c; omega
 
 theorem size_of {c : Cfg} (h : c.n ≠ 6) : size c = 8192 := by have := size_cases c; omega
 

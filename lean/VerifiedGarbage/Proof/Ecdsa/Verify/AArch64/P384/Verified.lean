@@ -52,14 +52,14 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.P384.Joint
 
 open VG VG.AArch64
 open VG.Impl.P384.AArch64 (tback jmult)
-open VG.Proof.Fe58.AArch64 (M look Ar Fr T Kv tR)
+open VG.Proof.Fe58.AArch64 (M Area look Ar Fr T Kv tR)
 open VG.Proof.Fe58.AArch64.Joint (D fcD relD)
 open VG.Proof.P384.AArch64 (Crv sl ev sl_w ev_w Tb tfW blw tback_ok)
 open VG.Proof.P384.AArch64.Joint (Gen Dig qA gA J0 JR)
 open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 hiding D
 open VG.Impl.Ecdsa.Verify.AArch64 (U V RM' P384Joint.K)
-open VG.Impl.Ecdsa.Verify.AArch64.P384Joint (odds gpoints gwords KG prep points verify)
+open VG.Impl.Ecdsa.Verify.AArch64.P384Joint (areaV odds gpoints gwords KG prep points verify)
 open VG.Impl.Ecdh.AArch64.P384Window (table at_)
 open VG.Impl.Fe58.AArch64.Area (near enter leave)
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64
@@ -71,6 +71,11 @@ open VG.Proof.Ecdh.AArch64
 set_option exponentiation.threshold 1024
 
 abbrev C := p384.C
+
+/-- The area: 48 slots, and two words for saved registers. -/
+abbrev AV (base : Addr) : Area := ⟨base + BitVec.ofNat 64 areaV, 290, by decide, by decide⟩
+
+theorem aV_on (base : Addr) : On p384 base areaV (AV base) := ⟨rfl, by decide, show areaV + 8 * 290 ≤ size p384 by decide, by decide⟩
 
 /-! ## The generator's table -/
 
@@ -94,7 +99,7 @@ theorem gwords_length : gwords.length = 1536 :=
   tcombWords_length (n := 6) (R := 1) (p := C.p) (H := 128) (J := 1) rfl gpoints_rows
 
 theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) {base τ : Addr} {s : State} (ht : TblMem s τ gwords)
-    (ho : ∀ i < gwords.length, ∀ b < 8, size p384 ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P384_GTAB" = τ) : Gen (base + 4096#64) τ (G C) s := by
+    (ho : ∀ i < gwords.length, ∀ b < 8, size p384 ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P384_GTAB" = τ) : Gen (AV base) τ (G C) s := by
   rw [gwords_length] at ho
   refine ⟨hy, fun i hi d hd => ?_, fun i hi => ?_, fun i hi => ?_⟩
   · obtain ⟨r, hr, hc⟩ := ht.rd
@@ -103,7 +108,8 @@ theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9
     exact ⟨r, hr, Region.contains_off hc (by omega)⟩
   · have := ho (i / 8) (by omega) (i % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
-    simp only [ofs, size] at this ⊢
+    have hz := size_ge p384
+    simp only [ofs, areaV] at this ⊢
     rw [sub_sub]
     generalize τ + BitVec.ofNat 64 i - base = y at *
     bv_omega
@@ -130,7 +136,7 @@ theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9
 /-! ## What every part keeps -/
 
 /-- What the sum may write. -/
-def sumW : List (Nat × Nat) := mulW p384 ++ [(3152, 770), (2704, 385)]
+def sumW : List (Nat × Nat) := mulWN p384 290 areaV ++ [(2616, 770), (2224, 385)]
 
 /-- The registers that the caller needs. -/
 abbrev kept : List Reg := [.x0, .x26, .x27, .x28]
@@ -155,7 +161,7 @@ theorem wpK {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : W
   obtain ⟨l, t, he, hq, hg, hm⟩ := h
   exact ⟨l, t, he, hq, hg, (Exec.rdwr he).1, (Exec.rdwr he).2.1, (Exec.rdwr he).2.2, Exec.syms he, hm⟩
 
-theorem wpP {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s fun t => Part (mulW p384) base s t ∧ Q t) : WP isa c s fun t => Q t ∧ Kp base s t :=
+theorem wpP {base : Addr} {c : Prog isa} {s : State} {Q : State → Prop} (h : WP isa c s fun t => Part (mulWN p384 290 areaV) base s t ∧ Q t) : WP isa c s fun t => Q t ∧ Kp base s t :=
   wpK (WP.mono h fun t ⟨p, q⟩ => ⟨q, fun r hr => p.gpr r (by revert r; decide), p.mem.mono fun _ h => List.mem_append_left _ h⟩)
 
 /-- What the sum multiplies, and where: all of it is public. -/
@@ -168,7 +174,7 @@ structure In where
   v : Nat
 
 /-- The area. -/
-abbrev In.b (p : In) : Addr := p.base + 4096#64
+abbrev In.b (p : In) : Area := AV p.base
 
 /-- What the sum starts from. -/
 structure St (p : In) (s : State) : Prop where
@@ -218,68 +224,69 @@ structure At (p : In) (x t : State) : Prop where
 theorem At.now {p : In} {x t : State} (hc : CfgOk p384) (h : At p x t) : St p t := h.st.keep hc h.k
 theorem At.then {p : In} {x s t : State} (h : At p x s) (k : Kp p.base s t) : At p x t := ⟨h.st, h.k.trans k⟩
 
-theorem table_ct : FieldCT (table p384) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem table_ct : FieldCT (table areaV p384) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem table_D (hc : CfgOk p384) (H : Crv C) (p : In) (hP : onCurve C p.P = true) : D (table p384) (fun x s => s = x ∧ St p x) fun x t => At p x t ∧ Tab p.P (look p.b t) := by
+theorem table_D (hc : CfgOk p384) (H : Crv C) (p : In) (hP : onCurve C p.P = true) : D (table areaV p384) (fun x s => s = x ∧ St p x) fun x t => At p x t ∧ Tab p.P (look p.b t) := by
   refine fcD (a := p.base) (S := p.sp) table_ct (fun x s ⟨e, h⟩ => e ▸ ⟨h.sp, h.w.scr.x0⟩) fun x s ⟨e, h⟩ => ?_
   subst e
   obtain ⟨g, F⟩ := h.w.fixed
-  exact WP.mono (wpP (table_ok hc rfl (by decide +kernel) H h.w.scr F hP h.w.px h.w.py h.w.rep).2) fun t ⟨q, k⟩ => ⟨⟨h, k⟩, q⟩
+  exact WP.mono (wpP (table_ok hc rfl (aV_on _) (by decide +kernel) H h.w.scr F hP h.w.px h.w.py h.w.rep).2) fun t ⟨q, k⟩ => ⟨⟨h, k⟩, q⟩
 
-theorem _root_.VG.Proof.Ecdh.AArch64.P384.Window.Tab.w {P : Point C} {m m' : M} (h : Tab P m) (k : ∀ i < 495, m'.w i = m.w i) : Tab P m' := by
+theorem _root_.VG.Proof.Ecdh.AArch64.P384.Window.Tab.w {P : Point C} {m m' : M} (h : Tab P m) (k : ∀ i < 288, m'.w i = m.w i) : Tab P m' := by
   have g (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m' n = sl m n := sl_w h8 fun i _ _ => k i (by omega)
   obtain ⟨f, f1, e1⟩ := h.f
   exact ⟨pt_w h.pt fun n h1 h2 => g n (by omega) (by omega), ⟨f, fwd_w f1 fun n h1 h2 => g n h2 (by omega), by rw [ev_w (g 12 (by decide) (by decide))]; exact e1⟩, by rw [g 12 (by decide) (by decide)]; exact h.l⟩
 
 /-- Both scalars' digits. -/
 structure Dg (p : In) (t : State) : Prop where
-  g : ∀ j < 770, t.mem (off p.base (3152 + j)) = FastNaf.wbyte p.u j
-  q : ∀ j < 385, t.mem (off p.base (2704 + j)) = FastNaf.byte 5 p.v j
+  g : ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte p.u j
+  q : ∀ j < 385, t.mem (off p.base (2224 + j)) = FastNaf.byte 5 p.v j
 
 theorem regs6 : PubNaf.Regs 6 := PubNaf.regs_ok9 6 (by decide) (by decide)
 
 theorem clobs_kept : ∀ r ∈ kept, r ∉ PubNaf.clobs 6 := by decide
 
 theorem prep_D (hc : CfgOk p384) (p : In) : D prep (fun x t => At p x t ∧ Tab p.P (look p.b t)) fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ Dg p t := by
-  have out {s t : State} {d n : Nat} (o : Outside p.base d n s.mem t.mem) (hd : (d, n) ∈ [(3152, 770), (2704, 385)]) (h : d + n ≤ 4096) : Unch p.base sumW s.mem t.mem ∧
-      ∀ i < 495, (look p.b t).w i = (look p.b s).w i :=
+  have out {s t : State} {d n : Nat} (o : Outside p.base d n s.mem t.mem) (hd : (d, n) ∈ [(2616, 770), (2224, 385)]) (h : d + n ≤ areaV) : Unch p.base sumW s.mem t.mem ∧
+      ∀ i < 288, (look p.b t).w i = (look p.b s).w i :=
     ⟨o.unch.mono fun w hw => by rw [List.mem_singleton.mp hw]; exact List.mem_append_right _ hd,
-      fun i hi => look_keep o.unch (by omega) fun w hw => .inr (by rw [List.mem_singleton.mp hw]; omega)⟩
-  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (3152 + j)) = FastNaf.wbyte p.u j) (relD (PubNafWide.prep9_relCT (base := p.base) (size := size p384) KG regs6 (by decide) (by decide) (by decide) (by decide) prep9_checks)
+      fun i hi => look_keepA (A := AV p.base) rfl o.unch (show i < 290 by omega) fun w hw => .inr (by rw [List.mem_singleton.mp hw]; omega)⟩
+  refine D.seq (J := fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ ∀ j < 770, t.mem (off p.base (2616 + j)) = FastNaf.wbyte p.u j) (relD (PubNafWide.prep9_relCT (base := p.base) (size := size p384) KG regs6 (by decide) (by decide) (by decide) (by decide) prep9_checks)
     (fun x y s t hx hy => ?_) fun x s h => ?_) (relD (PubNaf.prep_relCT (base := p.base) (size := size p384) P384Joint.K regs6 (by decide) (by decide) (by decide) (by decide) prep5_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
   · have a := hx.1.now hc
     have b := hy.1.now hc
     exact ⟨a.w.scr, b.w.scr, a.sp.trans b.sp.symm, a.u.trans b.u.symm⟩
   · have a := h.1.now hc
     refine WP.mono (wpK (WP.mono (PubNafWide.prep9_ok KG regs6 a.w.scr (src := p384.sl U) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
-      ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r (clobs_kept r hr), (out (d := 3152) o (by decide) (by decide)).1⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.then k, h.2.w (out (d := 3152) o (by decide) (by decide)).2⟩, fun j hj => ?_⟩
+      ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r (clobs_kept r hr), (out (d := 2616) o (by decide) (by decide)).1⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.then k, h.2.w (out (d := 2616) o (by decide) (by decide)).2⟩, fun j hj => ?_⟩
     rw [← a.u]; exact d j hj
   · have a := hx.1.1.now hc
     have b := hy.1.1.now hc
     exact ⟨a.w.scr, b.w.scr, a.sp.trans b.sp.symm, a.w.scalar.trans b.w.scalar.symm⟩
   · have a := h.1.1.now hc
     refine WP.mono (wpK (WP.mono (PubNaf.prep_ok P384Joint.K regs6 a.w.scr (src := p384.sl V) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
-      ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r (clobs_kept r hr), (out (d := 2704) o (by decide) (by decide)).1⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.1.then k, h.1.2.w (out (d := 2704) o (by decide) (by decide)).2⟩, fun j hj => ?_, fun j hj => ?_⟩
+      ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r (clobs_kept r hr), (out (d := 2224) o (by decide) (by decide)).1⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.1.then k, h.1.2.w (out (d := 2224) o (by decide) (by decide)).2⟩, fun j hj => ?_, fun j hj => ?_⟩
     · refine (o.unch.byte (fun w hw => ?_) ?_).trans (h.2 j hj)
       · rw [List.mem_singleton.mp hw]
-        exact .inr (show 2704 + 385 ≤ 3152 + j by omega)
+        exact .inr (show 2224 + 385 ≤ 2616 + j by omega)
       · have := a.w.scr.nowrap; omega
     · rw [← a.w.scalar]; exact d j hj
 
-theorem dig_at (base : Addr) {d n k : Nat} (j : Nat) (h : d + n = 4096 + k) : base + 4096#64 - BitVec.ofNat 64 d + BitVec.ofNat 64 (j + k) = off base (n + j) := by
-  have e : BitVec.ofNat 64 d + BitVec.ofNat 64 n = 4096#64 + BitVec.ofNat 64 k := by rw [← BitVec.ofNat_add, h, BitVec.ofNat_add]
+theorem dig_at (base : Addr) {d n k : Nat} (j : Nat) (h : d + n = areaV + k) : (AV base).base - BitVec.ofNat 64 d + BitVec.ofNat 64 (j + k) = off base (n + j) := by
+  have e : BitVec.ofNat 64 d + BitVec.ofNat 64 n = BitVec.ofNat 64 areaV + BitVec.ofNat 64 k := by rw [← BitVec.ofNat_add, h, BitVec.ofNat_add]
+  show base + BitVec.ofNat 64 areaV - BitVec.ofNat 64 d + BitVec.ofNat 64 (j + k) = _
   rw [off, BitVec.ofNat_add, BitVec.ofNat_add]
-  generalize BitVec.ofNat 64 d = x, BitVec.ofNat 64 n = y, BitVec.ofNat 64 j = z, BitVec.ofNat 64 k = w at *
+  generalize BitVec.ofNat 64 d = x, BitVec.ofNat 64 n = y, BitVec.ofNat 64 j = z, BitVec.ofNat 64 k = w, BitVec.ofNat 64 areaV = o at *
   grind
 
-theorem dig_of {base : Addr} {y s : State} (hs : Scr y base (size p384)) (hw : s.wr = y.wr) {d n k l : Nat} {f : Nat → BitVec 8} (h : d + n = 4096 + k) (hl : n + l ≤ 4096) (hd : ∀ j < l, s.mem (off base (n + j)) = f j) :
-    Dig (base + 4096#64) (fun i => base + 4096#64 - BitVec.ofNat 64 d + BitVec.ofNat 64 (i + k)) l f s := by
+theorem dig_of {base : Addr} {y s : State} (hs : Scr y base (size p384)) (hw : s.wr = y.wr) {d n k l : Nat} {f : Nat → BitVec 8} (h : d + n = areaV + k) (hl : n + l ≤ areaV) (hd : ∀ j < l, s.mem (off base (n + j)) = f j) :
+    Dig (AV base) (fun i => (AV base).base - BitVec.ofNat 64 d + BitVec.ofNat 64 (i + k)) l f s := by
   intro j hj
   dsimp only
   rw [dig_at base j h]
-  refine ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by have := size_cases p384; omega) (by decide)⟩, ?_, hd j hj⟩
-  simp only [ofs, off]
-  have e : n + j < 4096 := by omega
+  refine ⟨⟨_, List.mem_append_right _ (hw ▸ hs.wr), hs.contains (by have := size_cases p384; simp only [areaV] at h hl; omega) (by decide)⟩, ?_, hd j hj⟩
+  simp only [ofs, off, areaV] at hl ⊢
+  have e : n + j < 3392 := by omega
   generalize n + j = i at *
   bv_omega
 
@@ -289,7 +296,7 @@ structure Nr (p : In) (x y t : State) : Prop where
   d : Dg p y
   f : Fr p.b y t
   e : t.syms = y.syms
-  v : Sv p.b y.gpr (look p.b t)
+  v : SvA p.b 288 y.gpr (look p.b t)
 
 /-- The sum, as the loop leaves it. -/
 structure Out (p : In) (m : M) : Prop where
@@ -297,48 +304,48 @@ structure Out (p : In) (m : M) : Prop where
   z : sl m 2 < C.p
   e : Rep C (ev C.p m 0) (ev C.p m 1) (ev C.p m 2) (add (mul p.u (G C)) (mul p.v p.P))
 
-theorem enter_ct : FieldCT (.block enter) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem enter_ct : FieldCT (.block (enter 288 areaV)) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 theorem tback_ct : FieldCT tback := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
-theorem leave_ct : FieldCT (.block leave) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
+theorem leave_ct : FieldCT (.block (leave 288 areaV)) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
 theorem near_D (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) (p : In) (hP : onCurve C p.P = true) (hu : p.u < 2 ^ 384) (hv : p.v < 2 ^ 384) :
-    D (near (.seq tback jmult)) (fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ Dg p t) fun x t => At p x t ∧ Out p (look p.b t) := by
+    D (near (.seq tback jmult) 288 areaV) (fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ Dg p t) fun x t => At p x t ∧ Out p (look p.b t) := by
   refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tab p.P (look p.b t)) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tb (negPt p.P) (look p.b t))
     (fcD (a := p.b) (S := p.sp) tback_ct (fun x s ⟨y, h, _⟩ => ⟨?_, h.v.x0⟩) fun x s ⟨y, n, h⟩ => ?_) ((VG.Proof.P384.AArch64.Joint.jmult_D (b := p.b) (τ := p.τ) (S := p.sp) (G := G C) (Q := p.P) (u := p.u) (v := p.v) H hc.onG hP hu hv).ix fun x s ⟨y, n, h⟩ => ?_))
     (fcD (a := p.b) (S := p.sp) leave_ct (fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ⟨?_, ?_⟩) fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ?_))
   · have a := h.1.1.now hc
     exact ⟨a.sp, a.w.scr.x0⟩
   · have a := h.1.1.now hc
-    exact WP.mono_syms (enter_ok (m := look p.b s) (congrArg (· + 4096#64) a.w.scr.x0) s (ar_at a.w.scr) rfl) fun t ⟨⟨v, w, _⟩, f⟩ e => ⟨s, ⟨h.1.1, h.2, f, e, v⟩, h.1.2.w w⟩
+    exact WP.mono_syms (enterA_ok p.b 288 (show 288 + 1 < 290 by decide) (by decide) (m := look p.b s) (congrArg (· + BitVec.ofNat 64 areaV) a.w.scr.x0) s (ar_atA (A := p.b) rfl a.w.scr (show areaV + 8 * 290 ≤ size p384 by decide)) rfl) fun t ⟨⟨v, w, _⟩, f⟩ e => ⟨s, ⟨h.1.1, h.2, f, e, v⟩, h.1.2.w w⟩
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨f, f1, e1⟩ := h.f
-    refine WP.mono_syms (tback_ok H n.v.x0 f1 h.l e1 s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := [.v19, .v31, VG.Impl.P384.AArch64.OV]) (by rw [M.ln, M.ln, k.v _ (by decide)]) ?_⟩, q⟩
-    exact (Kv.refl tR [.v19, .v31, VG.Impl.P384.AArch64.OV] (fun j => j < 450) _).trans k (by decide) (fun _ h => h) fun i h => by simp only [tfW] at h; omega
+    refine WP.mono_syms (tback_ok H n.v.x0 f1 h.l e1 s ((ar_atA (A := p.b) rfl a.w.scr (show areaV + 8 * 290 ≤ size p384 by decide)).of n.f) rfl) fun t ⟨⟨q, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := [.v19, .v31, VG.Impl.P384.AArch64.OV]) (Nat.le_refl _) (by rw [M.ln, M.ln, k.v _ (by decide)]) ?_⟩, q⟩
+    exact (Kv.refl tR [.v19, .v31, VG.Impl.P384.AArch64.OV] (fun j => j < 288) _).trans k (by decide) (fun _ h => h) fun i h => by simp only [tfW] at h; omega
   · have a := n.k.now hc
-    have u := fr_mem n.f
-    have m {d : Nat} (h : d + 1 ≤ 4096) : s.mem (off p.base d) = y.mem (off p.base d) := u.byte (fun w hw => by rw [List.mem_singleton.mp hw]; exact .inl h) (by omega)
-    refine ⟨rfl, ⟨(ar_at a.w.scr).of n.f, n.f.sp.trans a.sp, dig_of a.w.scr n.f.wr (k := 1) (n := 2704) (by decide) (by decide) fun j hj => (m (by omega)).trans (n.d.q j hj),
-      dig_of a.w.scr n.f.wr (k := 2) (n := 3152) (by decide) (by decide) fun j hj => (m (by omega)).trans (n.d.g j hj), gen_of H hT (a.t.unch (by rw [n.f.rd, n.f.wr]) fun i hi b hb => u _ fun w hw => ?_) a.o (by rw [n.e]; exact a.y)⟩, n.v.x0, h⟩
+    have u := fr_memA (by decide) (A := p.b) rfl n.f
+    have m {d : Nat} (h : d + 1 ≤ areaV) : s.mem (off p.base d) = y.mem (off p.base d) := u.byte (fun w hw => by rw [List.mem_singleton.mp hw]; exact .inl h) (by simp only [areaV] at h; omega)
+    refine ⟨rfl, ⟨(ar_atA (A := p.b) rfl a.w.scr (show areaV + 8 * 290 ≤ size p384 by decide)).of n.f, n.f.sp.trans a.sp, dig_of a.w.scr n.f.wr (k := 1) (n := 2224) (by decide) (by decide) fun j hj => (m (by simp only [areaV]; omega)).trans (n.d.q j hj),
+      dig_of a.w.scr n.f.wr (k := 2) (n := 2616) (by decide) (by decide) fun j hj => (m (by simp only [areaV]; omega)).trans (n.d.g j hj), gen_of H hT (a.t.unch (by rw [n.f.rd, n.f.wr]) fun i hi b hb => u _ fun w hw => ?_) a.o (by rw [n.e]; exact a.y)⟩, n.v.x0, h⟩
     rw [List.mem_singleton.mp hw]
-    exact .inr (a.o i hi b hb)
+    exact .inr (Nat.le_trans (show areaV + 8 * 290 ≤ size p384 by decide) (a.o i hi b hb))
   · exact (n.f.trans f).sp.trans (n.k.now hc).sp
   · exact (j.fr.g _ (by decide)).trans n.v.x0
   · have a := n.k.now hc
-    refine WP.mono_syms (leave_ok (n.v.kv j.l1 ((Kv.refl tR [.v30, .v31, VG.Impl.P384.AArch64.OV] (fun j => j < 450) _).trans j.fr (by decide) (fun _ h => h) fun i h => by simp only [blw] at h; omega)) t (((ar_at a.w.scr).of n.f).of f) rfl)
+    refine WP.mono_syms (leaveA_ok p.b 288 (show 288 + 1 < 290 by decide) (by decide) (n.v.kv (Nat.le_refl _) j.l1 ((Kv.refl tR [.v30, .v31, VG.Impl.P384.AArch64.OV] (fun j => j < 288) _).trans j.fr (by decide) (fun _ h => h) fun i h => by simp only [blw] at h; omega)) t (((ar_atA (A := p.b) rfl a.w.scr (show areaV + 8 * 290 ≤ size p384 by decide)).of n.f).of f) rfl)
       fun z ⟨⟨x0, r, _, w⟩, g⟩ e' => ⟨n.k.then ⟨fun r' hr => ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | hr
       · rw [a.w.scr.x0]
-        have x0 : z.gpr .x0 + 4096#64 = p.base + 4096#64 := x0
+        have x0 : z.gpr .x0 + BitVec.ofNat 64 areaV = p.base + BitVec.ofNat 64 areaV := x0
         exact (BitVec.add_left_inj _).mp x0
       · exact r r' (List.mem_cons_of_mem _ (by simpa using hr))
     · exact ((n.f.trans f).trans g).rd
     · exact ((n.f.trans f).trans g).wr
     · exact ((n.f.trans f).trans g).sp
     · exact e'.trans (e.trans n.e)
-    · exact (fr_mem ((n.f.trans f).trans g)).mono fun _ h => by rw [List.mem_singleton.mp h]; exact List.mem_cons_self ..
-    · have s1 (n : Nat) (h : n ≠ 8) : sl (look p.b z) n = sl (look p.b t) n := sl_w h fun i _ _ => congrFun w i
+    · exact (fr_memA (by decide) (A := p.b) rfl ((n.f.trans f).trans g)).mono fun _ h => by rw [List.mem_singleton.mp h]; exact List.mem_cons_self ..
+    · have s1 (n : Nat) (h : n ≠ 8) : sl (look p.b z) n = sl (look p.b t) n := sl_w h fun i _ _ => congrFun w.1 i
       refine ⟨?_, ?_, ?_⟩
       · rw [s1 0 (by decide), H.p]; exact j.x
       · rw [s1 2 (by decide), H.p]; exact j.z
@@ -353,11 +360,11 @@ structure Fi (p : In) (s t : State) : Prop where
   rep : Rep C (tmv C p384.n p.base t (p384.sl RX)) (tmv C p384.n p.base t (p384.sl RY)) (tmv C p384.n p.base t (p384.sl RZ)) (add (mul p.u (G C)) (mul p.v p.P))
 
 /-- The sum's copies. -/
-abbrev last : List Instr := copy 6 (p384.sl RX) (at_ 0) ++ copy 6 (p384.sl RY) (at_ 1) ++ copy 6 (p384.sl RZ) (at_ 2)
+abbrev last : List Instr := copy 6 (p384.sl RX) (at_ areaV 0) ++ copy 6 (p384.sl RY) (at_ areaV 1) ++ copy 6 (p384.sl RZ) (at_ areaV 2)
 
 theorem last_ct : FieldCT (.block last) := LaneTaint.constantTime (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)
 
-theorem sl_apart : ∀ i ∈ [RX, RY, RZ], p384.sl i + 48 ≤ 4096 ∧ ∀ j ∈ [RX, RY, RZ], i ≠ j → p384.sl j + 48 ≤ p384.sl i ∨ p384.sl i + 48 ≤ p384.sl j := by decide
+theorem sl_apart : ∀ i ∈ [RX, RY, RZ], p384.sl i + 48 ≤ areaV ∧ ∀ j ∈ [RX, RY, RZ], i ≠ j → p384.sl j + 48 ≤ p384.sl i ∨ p384.sl i + 48 ≤ p384.sl j := by decide
 
 theorem last_D (hc : CfgOk p384) (H : Crv C) (p : In) : D (.block last) (fun x t => At p x t ∧ Out p (look p.b t)) (Fi p) := by
   refine fcD (a := p.base) (S := p.sp) last_ct (fun x s ⟨h, _⟩ => ?_) fun x s ⟨h, o⟩ => ?_
@@ -365,13 +372,13 @@ theorem last_D (hc : CfgOk p384) (H : Crv C) (p : In) : D (.block last) (fun x t
     exact ⟨a.sp, a.w.scr.x0⟩
   have a := h.now hc
   have kl {s t : State} {i n : Nat} (hi : i ∈ [RX, RY, RZ]) (u : Unch p.base (slW p384 [i]) s.mem t.mem) (hn : n < 48) (h8 : n ≠ 8) : sl (look p.b t) n = sl (look p.b s) n :=
-    Part.look u (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).1) (by omega) h8
+    Part.look (aV_on p.base) u 0 (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).1) (Nat.zero_le _) (show 6 * n + 6 ≤ 290 by omega) h8
   have ks {s t : State} {i j : Nat} (hi : i ∈ [RX, RY, RZ]) (hj : j ∈ [RX, RY, RZ]) (hij : i ≠ j) (u : Unch p.base (slW p384 [i]) s.mem t.mem) : sv p384 p.base t j = sv p384 p.base s j :=
-    u.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).2 j hj hij) (by have := (sl_apart j hj).1; show p384.sl j + 48 ≤ _; omega)
+    u.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact (sl_apart i hi).2 j hj hij) (by have := (sl_apart j hj).1; simp only [areaV] at this; show p384.sl j + 48 ≤ _; omega)
   refine WP.mono (wpP (Q := fun t => sv p384 p.base t RX = sl (look p.b s) 0 ∧ sv p384 p.base t RY = sl (look p.b s) 1 ∧ sv p384 p.base t RZ = sl (look p.b s) 2) ?_) fun t ⟨⟨e0, e1, e2⟩, k⟩ => ⟨h.k.trans k, k.scr a.w.scr, ?_, ?_, ?_⟩
-  · refine WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (out_ok (W := mulW p384) (c := p384) rfl a.w.scr (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun t1 ⟨v1, p1, u1⟩ =>
-      WP.mono (out_ok (W := mulW p384) (c := p384) rfl (p1.scr a.w.scr) (n := 1) (i := RY) (by decide) (by decide) (by simp)) fun t2 ⟨v2, p2, u2⟩ => ?_))
-    refine WP.mono (out_ok (W := mulW p384) (c := p384) rfl ((p1.trans p2).scr a.w.scr) (n := 2) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨v3, p3, u3⟩ => ⟨(p1.trans p2).trans p3, ?_, ?_, ?_⟩
+  · refine WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (out_ok (W := mulWN p384 290 areaV) (c := p384) rfl (aV_on _) a.w.scr (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun t1 ⟨v1, p1, u1⟩ =>
+      WP.mono (out_ok (W := mulWN p384 290 areaV) (c := p384) rfl (aV_on _) (p1.scr a.w.scr) (n := 1) (i := RY) (by decide) (by decide) (by simp)) fun t2 ⟨v2, p2, u2⟩ => ?_))
+    refine WP.mono (out_ok (W := mulWN p384 290 areaV) (c := p384) rfl (aV_on _) ((p1.trans p2).scr a.w.scr) (n := 2) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨v3, p3, u3⟩ => ⟨(p1.trans p2).trans p3, ?_, ?_, ?_⟩
     · exact ((ks (by simp) (by simp) (by decide) u3).trans (ks (by simp) (by simp) (by decide) u2)).trans v1
     · exact ((ks (by simp) (by simp) (by decide) u3).trans v2).trans (kl (by simp) u1 (by decide) (by decide))
     · exact (v3.trans (kl (by simp) u2 (by decide) (by decide))).trans (kl (by simp) u1 (by decide) (by decide))
