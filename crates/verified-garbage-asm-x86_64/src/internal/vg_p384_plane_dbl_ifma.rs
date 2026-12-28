@@ -16,7 +16,7 @@ call {vg_p384_mulni_ifma}
 .base64 "YkH+KG9iKGJB/ihvaiRiQf4ob3InYkH+KG96JWLj/SgAwFVi4/0oAMiqYqH9IPvJYuH+KG9XFGIx9SDUwmKTvSglxthi4f4ob18cYpPlICXH2GIT/SAlxdhi4/0oAMFVYuP9KADJqmKh/SD7yWLh/ihvVxViMfUg1Mpik7UoJc7YYuH+KG9fHWKT5SAlz9hiE/0gJc3YYuP9KADCVWLj/SgAyqpiof0g+8li4f4ob1cWYjH1INTSYpOtKCXW2GLh/ihvXx5ik+UgJdfYYhP9ICXV2GLj/SgAw1Vi4/0oAMuqYqH9IPvJYuH+KG9XF2Ix9SDU2mKTpSgl3thi4f4ob18fYpPlICXf2GIT/SAl3dhi4/0oAMRVYuP9KADMqmKh/SD7yWLh/ihvVxhiMfUg1OJik50oJebYYuH+KG9fIGKT5SAl59hiE/0gJeXYYuP9KADFVWLj/SgAzapiof0g+8li4f4ob1cZYjH1INTqYpOVKCXu2GLh/ihvXyFik+UgJe/YYhP9ICXt2GLj/SgAxlVi4/0oAM6qYqH9IPvJYuH+KG9XGmIx9SDU8mKTjSgl9thi4f4ob18iYpPlICX32GIT/SAl9dhi4/0oAMdVYuP9KADPqmKh/SD7yWLh/ihvVxtiMfUg1Ppik4UoJf7YYuH+KG9fI2KT5SAl/9hiE/0gJf3Y"
 call {vg_p384_mulni_ifma}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mulni_ifma = sym crate::ecdh_p384::vg_p384_mulni_ifma::vg_p384_mulni_ifma,
     )
 }

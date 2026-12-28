@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_comb_negy() {
         r#".base64 "TIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHMAQAAEwbjzgEAABMG5dABAAATBufSAQAAEwbp1AEAABMG69YBAAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImH4AUAAEyJj+gFAABMiZfwBQAATImf+AUAAEyJpwAGAABMia8IBgAASInYuQYAAABI9+FIicEPtoQPtQgAAEiD6AFIicFBuTAEAABBuDAEAABBu+AFAAA="
 call {vg_p384_select}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_select = sym crate::ec_p384::vg_p384_select::vg_p384_select,
     )
 }

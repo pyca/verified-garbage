@@ -42,6 +42,6 @@ jmp 26f
 .base64 "SIH7gQEAAA=="
 jb 24b
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
     )
 }

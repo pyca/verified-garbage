@@ -50,7 +50,7 @@ call {vg_p384_mul_mod_n_adx}
 call {vg_p384_mul_mod_n_adx}
 call {vg_ecdsa_p384_sign_finish}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym crate::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
         vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,

@@ -12,6 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_check_x() {
     core::arch::naked_asm!(
         r#".base64 "SIuXcAYAAEgrV0BIi5d4BgAASBtXSEiLl4AGAABIG1dQSIuXiAYAAEgbV1hIi5eQBgAASBtXYEiLl5gGAABIG1doSBnASInCSIuHgAgAAEgh0EiJh4AIAADD"
-.p2align 6"#,
+.p2align 12"#,
     )
 }

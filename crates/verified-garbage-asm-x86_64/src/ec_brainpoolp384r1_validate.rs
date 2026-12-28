@@ -24,7 +24,7 @@ call {vg_brainpoolp384r1_setup}
 call {vg_brainpoolp384r1_peer}
 call {vg_brainpoolp384r1_check_point}
 .base64 "SIuPgAgAAEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.p2align 12"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_peer = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_peer::vg_brainpoolp384r1_peer,
         vg_brainpoolp384r1_check_point = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_check_point::vg_brainpoolp384r1_check_point,

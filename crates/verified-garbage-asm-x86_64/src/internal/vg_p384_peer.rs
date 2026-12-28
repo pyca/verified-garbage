@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_peer() {
     core::arch::naked_asm!(
         r#"call {vg_p384_curve_consts}
 .base64 "TInKSIPCMUiLQihID8hIiYcABwAASItCIEgPyEiJhwgHAABIi0IYSA/ISImHEAcAAEiLQhBID8hIiYcYBwAASItCCEgPyEiJhyAHAABIiwJID8hIiYcoBwAAQQ+2EUiD8gRIg/oBSBnSSIuHgAgAAEgh0EiJh4AIAADD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_curve_consts = sym crate::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
     )
 }

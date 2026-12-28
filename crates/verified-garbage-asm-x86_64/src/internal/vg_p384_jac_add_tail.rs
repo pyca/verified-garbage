@@ -87,7 +87,7 @@ call {vg_p384_sub}
 23:
 21:
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,

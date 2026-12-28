@@ -370,7 +370,7 @@ call {vg_p384_mul_mod_p_adx}
 .base64 "vkADAAC6QAMAALlwAwAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "SIufsAUAAEyLp8AFAABMi6/IBQAATIu30AUAAEyLv9gFAADD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_sel_x8_ifma = sym crate::ec_p384::vg_p384_sel_x8_ifma::vg_p384_sel_x8_ifma,
         vg_p384_store8_ifma = sym crate::ec_p384::vg_p384_store8_ifma::vg_p384_store8_ifma,
         vg_p384_pair8_ifma = sym crate::ec_p384::vg_p384_pair8_ifma::vg_p384_pair8_ifma,

@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_checks() {
         r#".base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAA=="
 call {vg_p384_check_scalar}
 .base64 "SIuXAAcAAEgLlwgHAABIC5cQBwAASAuXGAcAAEgLlyAHAABIC5coBwAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAMM="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_check_scalar = sym crate::ecdsa_p384::vg_p384_check_scalar::vg_p384_check_scalar,
     )
 }

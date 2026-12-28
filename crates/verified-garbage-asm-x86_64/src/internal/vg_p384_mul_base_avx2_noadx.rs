@@ -65,7 +65,7 @@ call {vg_p384_select}
 .base64 "QblAAwAAQbhgBAAAQbtAAwAA"
 call {vg_p384_select}
 .base64 "SIufwBcAAEyLp9AXAABMi6/YFwAATIu34BcAAEyLv+gXAADD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_hcomb_point_avx2 = sym crate::ec_p384::vg_p384_hcomb_point_avx2::vg_p384_hcomb_point_avx2,
         vg_p384_hcomb4_step_avx2 = sym crate::ec_p384::vg_p384_hcomb4_step_avx2::vg_p384_hcomb4_step_avx2,
         vg_p384_hcomb4_dbl2_avx2 = sym crate::ec_p384::vg_p384_hcomb4_dbl2_avx2::vg_p384_hcomb4_dbl2_avx2,

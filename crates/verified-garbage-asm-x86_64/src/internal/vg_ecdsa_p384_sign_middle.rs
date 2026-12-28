@@ -21,7 +21,7 @@ call {vg_p384_reduce_n}
 call {vg_p384_mul_mod_n}
 call {vg_ecdsa_p384_sign_checks}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_reduce_n = sym crate::ecdsa_p384::vg_p384_reduce_n::vg_p384_reduce_n,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,

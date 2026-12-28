@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_rise8_ifma() {
         r#".base64 "YsH+SG8AYsL9SFlKJmKh9UD7yGLh/UDUwGLx9UDUwGLB/kh/AGLB/khvQAFiwv1IWUonYqH1QPvIYuH9QNTBYvH1QNTJYsH+SH9AAWLB/khvQAJiwv1IWUooYqH1QPvIYuH9QNTCYvH1QNTSYsH+SH9AAmLB/khvQANiwv1IWUopYqH1QPvIYuH9QNTDYvH1QNTbYsH+SH9AA2LB/khvQARiwv1IWUoqYqH1QPvIYuH9QNTEYvH1QNTkYsH+SH9ABGLB/khvQAViwv1IWUorYqH1QPvIYuH9QNTFYvH1QNTtYsH+SH9ABWLB/khvQAZiwv1IWUosYqH1QPvIYuH9QNTGYvH1QNT2YsH+SH9ABmLB/khvQAdiwv1IWUotYqH1QPvIYuH9QNTHYvH1QNT/YsH+SH9AB2Jx/khvAWJx/khvSQFicf5Ib1ECYnH+SG9ZA2Jx/khvYQRicf5Ib2kFYnH+SG9xBmJx/khveQc="
 call {vg_p384_mul8_ifma}
 .base64 "YvH+SH8BYvH+SH9JAWLx/kh/UQJi8f5If1kDYvH+SH9hBGLx/kh/aQVi8f5If3EGYvH+SH95B8M="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul8_ifma = sym crate::ec_p384::vg_p384_mul8_ifma::vg_p384_mul8_ifma,
     )
 }

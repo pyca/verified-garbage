@@ -21,7 +21,7 @@ call {vg_p384_reduce_p}
 .base64 "TImHcAMAAEyJj3gDAABMiZeAAwAATImfiAMAAEyJp5ADAABMia+YAwAASIuH6AsAAEiLjygMAABIi5doDAAATIu3qAwAAEmJwEnB4DBIwegQSYnJScHhEEjB6TBJidJJweIwSQnKSMHqEE2J80nB4xBJwe4wTImHoAMAAEiJh6gDAABMiY+wAwAATImXuAMAAEiJl8ADAABMiZ/IAwAATIuHyAsAAEyLjwgMAABNicpJweEgScHqIEyLn0gMAABMi6eIDAAATYnlScHkIEnB7SBMA4egAwAATBOPqAMAAEwTl7ADAABME5+4AwAATBOnwAMAAEwTr8gDAABJg9YA"
 call {vg_p384_reduce_p}
 .base64 "TImHoAMAAEyJj6gDAABMiZewAwAATImfuAMAAEyJp8ADAABMia/IAwAASInaSMHiCEiJ2EjB4ARIKcJIAfpIgcLwEAAASIuHcAMAAEiJAkiLh3gDAABIiUIISIuHgAMAAEiJQhBIi4eIAwAASIlCGEiLh5ADAABIiUIgSIuHmAMAAEiJQihIi4egAwAASIlCMEiLh6gDAABIiUI4SIuHsAMAAEiJQkBIi4e4AwAASIlCSEiLh8ADAABIiUJQSIuHyAMAAEiJQlhIhdvD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul4_avx2 = sym crate::ecdh_p384::vg_p384_mul4_avx2::vg_p384_mul4_avx2,
         vg_p384_carry_save_avx2 = sym crate::ec_p384::vg_p384_carry_save_avx2::vg_p384_carry_save_avx2,
         vg_p384_reduce_p = sym crate::ecdh_p384::vg_p384_reduce_p::vg_p384_reduce_p,

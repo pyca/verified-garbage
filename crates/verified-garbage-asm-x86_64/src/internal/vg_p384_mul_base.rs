@@ -111,7 +111,7 @@ call {vg_p384_mul2}
 call {vg_p384_select}
 call {vg_p384_out_fix}
 .base64 "SIu3MAoAAEiLn7AFAABMi6fABQAATIuvyAUAAEyLt9AFAABMi7/YBQAAww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_comb_sel = sym crate::ec_p384::vg_p384_comb_sel::vg_p384_comb_sel,
         vg_p384_comb_fold = sym crate::ec_p384::vg_p384_comb_fold::vg_p384_comb_fold,
         vg_p384_comb_negy = sym crate::ec_p384::vg_p384_comb_negy::vg_p384_comb_negy,

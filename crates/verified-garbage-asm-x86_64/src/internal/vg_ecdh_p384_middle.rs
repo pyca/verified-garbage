@@ -17,7 +17,7 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 call {vg_ecdh_p384_finish}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_ecdh_p384_finish = sym crate::ecdh_p384::vg_ecdh_p384_finish::vg_ecdh_p384_finish,
     )

@@ -12,6 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_out_fix() {
     core::arch::naked_asm!(
         r#".base64 "SIPx/0i4AQAAAP////9IIchIC4cQAwAASImHEAMAALj/////SCHISAuHGAMAAEiJhxgDAAC4AQAAAEghyEgLhyADAABIiYcgAwAAMcBIIchIC4coAwAASImHKAMAADHASCHISAuHMAMAAEiJhzADAAAxwEghyEgLhzgDAABIiYc4AwAAww=="
-.p2align 6"#,
+.p2align 12"#,
     )
 }
