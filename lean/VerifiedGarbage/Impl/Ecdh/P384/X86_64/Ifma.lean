@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
+public import VerifiedGarbage.Impl.Ecdh.P384.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Window
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384C6
@@ -33,11 +34,11 @@ AVX512_IFMA shares. -/
 def callComb6 (c : Cfg := p384xi) : Prog isa := .call "vg_p384_comb6_ifma" (mulQP384C6 c)
 
 /-- `vg_ecdh_p384_ifma`: `[d]P` by the six-base comb (`callComb6`). -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi.divs (callComb6 p384xi.divs)
+def exchangeP384Ifma : Prog isa := exchangeByP384 p384xi.divs (callComb6 p384xi.divs) (middleP384 p384xi)
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=
-  Cfg.exchangeWith p384xNoAdx.divs (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx.divs)
+  exchangeByP384 p384xNoAdx.divs (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx.divs) middleBaseP384
 
 end VG.Impl.Ecdh.X86_64
 

@@ -101,11 +101,11 @@ def jinit (c : Joint.Cfg) (ri : Nat) (a : Vec := .ifma) : List Instr :=
   setConst 8 RI (limbWords ri) ++ ptr ++ zeroA a ++ load 8 SLOTS ++
     [.alu32 .xor .r15 (.reg .r15), .mov32 .rbx (.imm (BitVec.ofNat 32 (64 * c.K.M.n + 1)))]
 
-/-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`: in vectors, or where that leaves `Z` zero by `win`. -/
+/-- `R = [u]G + [v]Q`, for the scalars at `u` and `v`, their digits by `prep`: in vectors, or where that leaves `Z` zero by `win`. -/
 def jwindow (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u v : Nat) (win : Prog isa)
     (a : Vec := .ifma) (add : Prog isa := addOrSet a)
-    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
-  .seq (vtab J 7 inv ri a f) <| .seq (Joint.prep c u v) <|
+    (f : String → Prog isa → Prog isa := fun _ c => c) (prep : Prog isa := Joint.prep c u v) : Prog isa :=
+  .seq (vtab J 7 inv ri a f) <| .seq prep <|
   .seq (.block (jinit c ri a)) <|
   .seq (.loop (jstep J c add a f) .ne) <| .seq (outR J r2 a f) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win (.block []))

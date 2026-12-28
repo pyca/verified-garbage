@@ -21,8 +21,14 @@ their vectors leave `Z` zero. -/
 def windowP384 : Prog isa :=
   .call "vg_p384_joint" (Joint.window publicJoint (.call "vg_p384_double_in" (jointDouble publicJoint.K)))
 
-/-- `vg_ecdsa_p384_verify`: the digits' loop a call of `vg_p384_joint` (`windowP384`). -/
+/-- `vg_p384_joint_digits`, the digits of both scalars (`Joint.prep`): a function of the baseline verification,
+which its AVX2 variant calls too. -/
+def digitsP384 : Prog isa :=
+  .call "vg_p384_joint_digits" (Joint.prep publicJoint (p384v.sl U) (p384v.sl V))
+
+/-- `vg_ecdsa_p384_verify`: the digits a call of `vg_p384_joint_digits` (`digitsP384`), and their loop of
+`vg_p384_joint` (`windowP384`). -/
 def jointVerifyP384 : Prog isa :=
-  Cfg.jointVerifyWith p384v.divs (.seq (Joint.prep publicJoint (p384v.sl U) (p384v.sl V)) windowP384)
+  Cfg.jointVerifyWith p384v.divs (.seq digitsP384 windowP384)
 
 end VG.Impl.Ecdsa.Verify.X86_64

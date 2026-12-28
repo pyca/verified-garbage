@@ -1425,7 +1425,8 @@ theorem jwindow_inline (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u
       (.seq (.block (jinit c ri A))
       (.seq (Code.loop (jstep J c (addOrSet A) A) .ne).inlineAll (.seq (outR J r2 A).inlineAll
         (.seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win.inline (.block []))))))) := by
-  rw [← jointPrep_inlineAll (c := c), ← hwin]; rfl
+  rw [← hwin]
+  exact Eq.trans rfl (congrArg (fun x => Code.seq _ (.seq x _)) (jointPrep_inlineAll c u v))
 
 /-- The working space the loop in scalar code (`Joint.window`) writes. -/
 def winW (c : Joint.Cfg) : List (Nat × Nat) :=
