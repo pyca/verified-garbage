@@ -18,14 +18,14 @@ open VG.Proof.Mont.X86
 
 /-- The runtime reduction digit, to the multiplier word `[mult]`. -/
 theorem redDigit_ok {s : State} {base : Addr} {size i acc inv mult : Nat}
-    {dd : Nat} (hs : Scr s base size dd) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    {dd : Nat} (hs : Scr s base size dd) (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (ha : 4 * i + acc + 4 ≤ size) (hv : inv + 4 ≤ size) (hm : mult + 4 ≤ size) :
     WP isa (.block (VG.Impl.Mont.X86.Dynamic.redDigit acc inv mult)) s fun t =>
       w32 t.mem base mult = w32 s.mem base (4 * i + acc) * w32 s.mem base inv % 2 ^ 32 ∧
       Keeps [.eax, .edx] s t ∧ Outside base mult 4 s.mem t.mem := by
   have hn := hs.nowrap
   unfold VG.Impl.Mont.X86.Dynamic.redDigit
-  refine wp_movS (readSrc_at hs hp ha) fun s₁ u₁ _ => ?_
+  refine wp_movS (readSrc_regAt hs hp ha) fun s₁ u₁ _ => ?_
   obtain hs₁ := hs.of_keeps u₁.keeps (by decide)
   refine wp_movS (readSrc_sc hs₁ hv) fun s₂ u₂ _ => ?_
   obtain hs₂ := hs₁.of_keeps u₂.keeps (by decide)
@@ -38,45 +38,23 @@ theorem redDigit_ok {s : State} {base : Addr} {size i acc inv mult : Nat}
   · exact ((u₁.keeps.mono (by decide) |>.widen u₂.keeps).widen m₃.keeps).widen (m₄.keeps [])
   · rw [m₄.mem, m₃.mem, u₂.mem, u₁.mem]; exact writeW32_outside _ _ _ (by omega_using [hm, hn])
 
-/-- A word apart from both ranges that changed. -/
-theorem outs2_w32 {base : Addr} {o₁ n₁ o₂ n₂ : Nat} {m m' : Mem}
-    (h : Outs base [(o₁, n₁), (o₂, n₂)] m m') {d : Nat} (h₁ : d + 4 ≤ o₁ ∨ o₁ + n₁ ≤ d)
-    (h₂ : d + 4 ≤ o₂ ∨ o₂ + n₂ ≤ d) (hd' : d + 4 ≤ 2 ^ 64) :
-    w32 m' base d = w32 m base d := by
-  have := h.val32 (d := d) (k := 1) (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact h₁
-    · exact h₂) hd'
-  simpa only [val32, Nat.mul_zero, Nat.add_zero] using this
-
-/-- A number apart from both ranges that changed. -/
-theorem outs2_val32 {base : Addr} {o₁ n₁ o₂ n₂ : Nat} {m m' : Mem}
-    (h : Outs base [(o₁, n₁), (o₂, n₂)] m m') {d k : Nat} (h₁ : d + 4 * k ≤ o₁ ∨ o₁ + n₁ ≤ d)
-    (h₂ : d + 4 * k ≤ o₂ ∨ o₂ + n₂ ≤ d) (hd' : d + 4 * k ≤ 2 ^ 64) :
-    val32 m' base d k = val32 m base d k :=
-  h.val32 (fun r hr => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact h₁
-    · exact h₂) hd'
-
 /-- What the rows change. -/
 def clobW : List Reg := [.eax, .ebx, .ecx, .edx, .ebp]
 
-/-- Where the rows keep their multiplier: a word apart from the operands. -/
+/-- Where the rows keep their multiplier and carry: two words apart from the
+operands. -/
 structure MultLay (N size acc a b mo inv mult : Nat) : Prop where
-  le : mult + 4 ≤ size
-  sacc : mult + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ mult
-  sa : a + 4 * N ≤ mult ∨ mult + 4 ≤ a
-  sb : b + 4 * N ≤ mult ∨ mult + 4 ≤ b
-  smo : mo + 4 * N ≤ mult ∨ mult + 4 ≤ mo
-  sinv : inv + 4 ≤ mult ∨ mult + 4 ≤ inv
+  le : mult + 8 ≤ size
+  sacc : mult + 8 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ mult
+  sa : a + 4 * N ≤ mult ∨ mult + 8 ≤ a
+  sb : b + 4 * N ≤ mult ∨ mult + 8 ≤ b
+  smo : mo + 4 * N ≤ mult ∨ mult + 8 ≤ mo
+  sinv : inv + 4 ≤ mult ∨ mult + 8 ≤ inv
 
 /-- The invariant of the multiplication's loop after `i` rows. -/
 structure LoopInvW (base : Addr) (N acc a b m mult i : Nat) (s t : State) : Prop where
-  ebp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * i)
-  out : Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s.mem t.mem
+  ebx : t.gpr .ebx = t.gpr .edi + BitVec.ofNat 32 (4 * i)
+  out : Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s.mem t.mem
   keeps : Keeps clobW s t
   lt : val32 t.mem base (acc + 4 * i) (2 * N + 1 - i) < 2 * m
   cong : ∃ U, 2 ^ (32 * i) * val32 t.mem base (acc + 4 * i) (2 * N + 1 - i) =
@@ -86,14 +64,14 @@ structure LoopInvW (base : Addr) (N acc a b m mult i : Nat) (s t : State) : Prop
 theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult i m : Nat}
     (hL : MulLay N size acc a b mo) (hX : MultLay N size acc a b mo inv mult)
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ inv) (hi : i < N)
-    (hE : N % 2 = 0) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    (hE : N % 2 = 0) (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (hm : val32 s.mem base mo N = m) (hinv : (m * w32 s.mem base inv + 1) % 2 ^ 32 = 0)
     (hB : val32 s.mem base b N < m)
     (hT : val32 s.mem base (acc + 4 * i) (2 * N + 1 - i) < 2 * m) :
     WP isa (VG.Impl.Mont.X86.Dynamic.rowTail N acc b mo inv mult) s fun u =>
-      u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
+      u.gpr .ebx = u.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
       u.zf = some (decide (i + 1 = N)) ∧
-      Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s.mem u.mem ∧
+      Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s.mem u.mem ∧
       (∃ q, 2 ^ 32 * val32 u.mem base (acc + 4 * (i + 1)) (2 * N + 1 - (i + 1)) =
         val32 s.mem base (acc + 4 * i) (2 * N + 1 - i) + w32 s.mem base mult * val32 s.mem base b N +
           q * m) ∧
@@ -145,17 +123,17 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
     have : m * 2 ^ 32 < 2 ^ (32 * N) * 2 ^ 32 := Nat.mul_lt_mul_of_pos_right hmP (by decide)
     omega_arith
   refine WP.seq (WP.mono (mulRowW_ok hs₁ hN hE hp₁ hw hL.b_le (by omega_arith) (by have := hL.sb; omega_arith)
-    hX.le (by have := hX.sacc; omega_arith) hlt₁) fun s₂ ⟨O₂, V₂, K₂⟩ => ?_)
+    hX.le (by have := hX.sacc; omega_arith) (by have := hX.sb; omega_arith) hlt₁) fun s₂ ⟨O₂, V₂, K₂⟩ => ?_)
   obtain k₂ : Keeps clobW s s₂ := k₁.trans (K₂.mono (by decide))
   obtain hs₂ := hs.of_keeps k₂ (by decide)
-  obtain hp₂ : s₂.gpr .ebp = s₂.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+  obtain hp₂ : s₂.gpr .ebx = s₂.gpr .edi + BitVec.ofNat 32 (4 * i) := by
     rw [K₂.1 _ (by decide), K₂.1 _ (by decide)]; exact hp₁
   rw [hTw] at V₂
   -- `[mult] = q`, from the window's low word.
-  refine WP.seq (WP.mono (redDigit_ok hs₂ hp₂ (by omega_arith) hv hX.le) fun s₆ ⟨q₆, K₆, O₆⟩ => ?_)
+  refine WP.seq (WP.mono (redDigit_ok hs₂ hp₂ (by omega_arith) hv (by omega_arith)) fun s₆ ⟨q₆, K₆, O₆⟩ => ?_)
   obtain k₆ : Keeps clobW s s₆ := k₂.trans (K₆.mono (by decide))
   obtain hs₆ := hs.of_keeps k₆ (by decide)
-  obtain hp₆ : s₆.gpr .ebp = s₆.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+  obtain hp₆ : s₆.gpr .ebx = s₆.gpr .edi + BitVec.ofNat 32 (4 * i) := by
     rw [K₆.1 _ (by decide), K₆.1 _ (by decide)]; exact hp₂
   obtain t0 : (s₂.mem.readW (off base (4 * i + acc)) 32).toNat = val32 s₂.mem base w (N + 2) % 2 ^ 32 := by
     rw [hw, val32]
@@ -163,7 +141,7 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
     simp only [w32]
     omega_using []
   obtain inv₂ : w32 s₂.mem base inv = w32 s.mem base inv := by
-    rw [O₂.w32 (by omega_arith) (by omega_arith)]
+    rw [outs2_w32 O₂ (by omega_arith) (by have := hX.sinv; omega_arith) (by omega_arith)]
   rw [inv₂] at q₆
   obtain q₆' : w32 s₆.mem base mult = val32 s₂.mem base w (N + 2) % 2 ^ 32 * w32 s.mem base inv % 2 ^ 32 := by
     rw [q₆, show w32 s₂.mem base (4 * i + acc) = _ from t0]
@@ -172,7 +150,7 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
     O₆.val32 (by have := hX.sacc; omega_arith) (by omega_arith)
   obtain hmo₆ : val32 s₆.mem base mo N = m := by
     rw [O₆.val32 (by have := hX.smo; omega_arith) (by omega_arith),
-      O₂.val32 (by have := hL.smo; omega_arith) (by omega_arith), hm]
+      outs2_val32 O₂ (by have := hL.smo; omega_arith) (by have := hX.smo; omega_arith) (by omega_arith), hm]
   obtain hq : w32 s₆.mem base mult < 2 ^ 32 := (s₆.mem.readW (off base mult) 32).isLt
   obtain hlt₆ : val32 s₆.mem base w (N + 2) + w32 s₆.mem base mult * val32 s₆.mem base mo N <
       2 ^ (32 * (N + 2)) := by
@@ -184,12 +162,12 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
     have : 2 ^ (32 * N) * 2 ^ 32 ≤ 2 ^ (32 * N) * 2 ^ 64 := Nat.mul_le_mul_left _ (by decide)
     omega_arith
   refine WP.seq (WP.mono (mulRowW_ok hs₆ hN hE hp₆ hw hL.mo_le (by omega_arith) (by have := hL.smo; omega_arith)
-    hX.le (by have := hX.sacc; omega_arith) hlt₆) fun s₇ ⟨O₇, V₇, K₇⟩ => ?_)
+    hX.le (by have := hX.sacc; omega_arith) (by have := hX.smo; omega_arith) hlt₆) fun s₇ ⟨O₇, V₇, K₇⟩ => ?_)
   obtain k₇ : Keeps clobW s s₇ := k₆.trans (K₇.mono (by decide))
-  obtain hp₇ : s₇.gpr .ebp = s₇.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+  obtain hp₇ : s₇.gpr .ebx = s₇.gpr .edi + BitVec.ofNat 32 (4 * i) := by
     rw [K₇.1 _ (by decide), K₇.1 _ (by decide)]; exact hp₆
   rw [win₆, V₂, hmo₆] at V₇
-  -- `ebp += 4`, and the comparison.
+  -- `ebx += 4`, and the comparison.
   refine wp_addS rfl fun s₈ u₈ _ => ?_
   refine wp_movS rfl fun s₉ u₉ _ => ?_
   refine wp_addS rfl fun s₁₀ u₁₀ _ => ?_
@@ -199,29 +177,25 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
   obtain mem₁₁ : s₁₁.mem = s₇.mem := by rw [f₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem]
   obtain edi₁₁ : s₁₁.gpr .edi = s₇.gpr .edi := by
     rw [f₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide)]
-  obtain ebp₁₁ : s₁₁.gpr .ebp = s₇.gpr .ebp + 4 := by
+  obtain ebx₁₁ : s₁₁.gpr .ebx = s₇.gpr .ebx + 4 := by
     rw [f₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr]
   obtain edx₁₀ : s₁₀.gpr .edx = s₇.gpr .edi + BitVec.ofNat 32 (4 * N) := by
     rw [u₁₀.gpr, u₉.gpr, u₈.other _ (by decide)]
   obtain hN32 : 4 * N < 2 ^ 32 := by omega_arith
   -- The new window, and what changed.
-  obtain hO : Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s.mem s₁₁.mem := by
+  obtain hO : Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s.mem s₁₁.mem := by
     rw [mem₁₁]
-    obtain e₂ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s.mem s₂.mem := fun x hx =>
-      O₂ x (by
-        have := hx _ (List.mem_cons_self ..)
-        simp only at this
-        omega_arith)
-    obtain e₆ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s₂.mem s₆.mem := Outs.of_outside O₆ (by simp)
-    obtain e₇ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s₆.mem s₇.mem := fun x hx =>
-      O₇ x (by
-        have := hx _ (List.mem_cons_self ..)
-        simp only at this
-        omega_arith)
+    obtain e₂ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s.mem s₂.mem :=
+      Outs.cover2 O₂ (by omega_arith) (by omega_arith)
+    obtain e₆ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s₂.mem s₆.mem := 
+      Outs.of_outside (O₆.mono (o' := mult) (n' := 8) (Nat.le_refl _) (by omega_arith)) (by simp)
+    obtain e₇ : Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s₆.mem s₇.mem :=
+      Outs.cover2 O₇ (by omega_arith) (by omega_arith)
     exact (e₂.trans e₆).trans e₇
   obtain habove' : val32 s₁₁.mem base (w + 4 * (N + 2)) (N - 1 - i) = 0 := by
-    rw [mem₁₁, O₇.val32 (by omega_arith) (by omega_arith),
-      O₆.val32 (by have := hX.sacc; omega_arith) (by omega_arith), O₂.val32 (by omega_arith) (by omega_arith),
+    rw [mem₁₁, outs2_val32 O₇ (by omega_arith) (by have := hX.sacc; omega_arith) (by omega_arith),
+      O₆.val32 (by have := hX.sacc; omega_arith) (by omega_arith),
+      outs2_val32 O₂ (by omega_arith) (by have := hX.sacc; omega_arith) (by omega_arith),
       habove]
   obtain hW2 : val32 s₁₁.mem base w (N + 2) = val32 s.mem base w (2 * N + 1 - i) +
       w32 s.mem base mult * val32 s.mem base b N + w32 s₆.mem base mult * m := by
@@ -238,10 +212,10 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
   obtain hW : 2 ^ 32 * val32 s₁₁.mem base (w + 4) (N + 1) = val32 s₁₁.mem base w (N + 2) := by omega_using [hlow, hsh, h32]
   obtain hlt := row_lt (a := w32 s.mem base mult) hT (s.mem.readW (off base mult) 32).isLt hB hq
   refine ⟨?_, ?_, hO, ⟨w32 s₆.mem base mult, ?_⟩, ?_, k₁₁⟩
-  · rw [ebp₁₁, edi₁₁, hp₇, row_ebp]
-  · have ebp₁₀ : s₁₀.gpr .ebp = s₇.gpr .ebp + 4 := by
+  · rw [ebx₁₁, edi₁₁, hp₇, row_ebp]
+  · have ebx₁₀ : s₁₀.gpr .ebx = s₇.gpr .ebx + 4 := by
       rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr]
-    rw [z₁₁, ebp₁₀, edx₁₀, hp₇, row_zf _ hi hN32]
+    rw [z₁₁, ebx₁₀, edx₁₀, hp₇, row_zf _ hi hN32]
   · rw [hT', hW, hW2, ew]
   · rw [hT']
     rw [← hW2, ← hW] at hlt
@@ -251,14 +225,14 @@ theorem rowTail_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s
 theorem row_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult i m : Nat}
     (hL : MulLay N size acc a b mo) (hX : MultLay N size acc a b mo inv mult)
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + 4 * (2 * N + 1) ≤ inv) (hi : i < N)
-    (hE : N % 2 = 0) (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * i))
+    (hE : N % 2 = 0) (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * i))
     (hm : val32 s.mem base mo N = m) (hinv : (m * w32 s.mem base inv + 1) % 2 ^ 32 = 0)
     (hB : val32 s.mem base b N < m)
     (hT : val32 s.mem base (acc + 4 * i) (2 * N + 1 - i) < 2 * m) :
     WP isa (VG.Impl.Mont.X86.Dynamic.row N acc a b mo inv mult) s fun u =>
-      u.gpr .ebp = u.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
+      u.gpr .ebx = u.gpr .edi + BitVec.ofNat 32 (4 * (i + 1)) ∧
       u.zf = some (decide (i + 1 = N)) ∧
-      Outs base [(acc, 4 * (2 * N + 1)), (mult, 4)] s.mem u.mem ∧
+      Outs base [(acc, 4 * (2 * N + 1)), (mult, 8)] s.mem u.mem ∧
       (∃ q, 2 ^ 32 * val32 u.mem base (acc + 4 * (i + 1)) (2 * N + 1 - (i + 1)) =
         val32 s.mem base (acc + 4 * i) (2 * N + 1 - i) + w32 s.mem base (a + 4 * i) * val32 s.mem base b N +
           q * m) ∧
@@ -271,13 +245,13 @@ theorem row_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s bas
   have := hL.mo_le
   have := hX.le
   simp only [VG.Impl.Mont.X86.Dynamic.row]
-  refine WP.seq (wp_movS (readSrc_at hs hp (d := a) (by omega_arith)) fun s₀ u₀ _ => ?_)
+  refine WP.seq (wp_movS (readSrc_regAt hs hp (d := a) (by omega_arith)) fun s₀ u₀ _ => ?_)
   obtain hs₀ := hs.of_keeps u₀.keeps (by decide)
   refine wp_storeS (hs₀.ea (d := mult) (by omega_arith)) (hs₀.write (d := mult) (n := 4) (by omega_arith))
     fun s₁ m₁ => WP.block_nil ?_
   obtain k₁ : Keeps clobW s s₁ := (u₀.keeps.mono (by decide)).widen (m₁.keeps [])
   obtain hs₁ := hs.of_keeps k₁ (by decide)
-  obtain hp₁ : s₁.gpr .ebp = s₁.gpr .edi + BitVec.ofNat 32 (4 * i) := by
+  obtain hp₁ : s₁.gpr .ebx = s₁.gpr .edi + BitVec.ofNat 32 (4 * i) := by
     rw [m₁.gpr, u₀.other _ (by decide), u₀.other _ (by decide)]; exact hp
   obtain O₁ : Outside base mult 4 s.mem s₁.mem := by
     rw [m₁.mem, u₀.mem]; exact writeW32_outside _ _ _ (by omega_arith)
@@ -293,7 +267,7 @@ theorem row_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s bas
     O₁.w32 (by have := hX.sinv; omega_arith) (by omega_arith)
   refine WP.mono (rowTail_ok hs₁ hL hX hv hsepInv hi hE hp₁ mo₁ (by rw [inv₁]; exact hinv) (by rw [b₁]; exact hB)
     (by rw [win₁]; exact hT)) fun u ⟨hp', hz, O, ⟨q, hq⟩, hT', K⟩ =>
-      ⟨hp', hz, (Outs.of_outside O₁ (by simp)).trans O, ⟨q, by rw [hq, win₁, mult₁, b₁]⟩, hT', k₁.trans K⟩
+      ⟨hp', hz, (Outs.of_outside (O₁.mono (o' := mult) (n' := 8) (Nat.le_refl _) (by omega_arith)) (by simp)).trans O, ⟨q, by rw [hq, win₁, mult₁, b₁]⟩, hT', k₁.trans K⟩
 
 /-- The loop of `mul`: from the invariant at 0 to the invariant at `N`. -/
 theorem loop_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {N acc a b mo inv mult m : Nat}
@@ -321,7 +295,7 @@ theorem loop_ok {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s ba
     outs2_w32 I.out (by have := hL.sa; omega_arith) (by have := hX.sa; omega_arith) (by omega_arith)
   obtain hinv' : (m * w32 t'.mem base inv + 1) % 2 ^ 32 = 0 := by
     rw [outs2_w32 I.out hsepInv (by have := hX.sinv; omega_arith) (by omega_arith)]; exact hinv
-  refine WP.mono (row_ok ht hL hX hv hsepInv hi hE I.ebp hm' hinv' (hb' ▸ hB) I.lt)
+  refine WP.mono (row_ok ht hL hX hv hsepInv hi hE I.ebx hm' hinv' (hb' ▸ hB) I.lt)
     fun u ⟨hp, hz, O, ⟨q, hq⟩, hT, K⟩ => ?_
   rw [hb', ha'] at hq
   obtain I' : LoopInvW base N acc a b m mult (i + 1) s u := by

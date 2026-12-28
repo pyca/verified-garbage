@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 /-!
 # Taint checks for runtime-modulus Montgomery arithmetic on x86
 
-The loops over words address `edi`, `edx`, `ebp` and `ecx` plus offsets, so the
+The loops over words address `edi`, `edx`, `ebx` and `ecx` plus offsets, so the
 analysis of a loop's code without its offsets and immediates
 (`Code.erase`) is the analysis of the code itself (`check_erase`). That
 code is the same for every modulus and layout: each check below rewrites
@@ -40,7 +40,7 @@ def zeroTaint (counter : Bool) : VG.X86.Taint.T :=
 
 /-- After a loop over words: its pointer and bound, and the flags of its comparison. -/
 def rowTaint (counter : Bool) : VG.X86.Taint.T :=
-  { regs := .ofList ([.edi, .ebp, .edx] ++ if counter then [.esi] else []), flags := true }
+  { regs := .ofList ([.edi, .ebx, .edx] ++ if counter then [.esi] else []), flags := true }
 
 /-- After a loop over words (`wordLoop`): its pointer and the flags of its comparison. -/
 def wordTaint (counter : Bool) : VG.X86.Taint.T :=

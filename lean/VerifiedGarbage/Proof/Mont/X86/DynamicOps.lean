@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Mont.X86.Dynamic
 public import VerifiedGarbage.Proof.Mont.X86.Ops
+import VerifiedGarbage.Proof.Mont.X86.RowW
 import VerifiedGarbage.Proof.Mont.X86.WordOps
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -24,15 +25,16 @@ structure Modulus (M : Mod) (size m : Nat) (mem : Mem) (base : Addr) : Prop wher
   sep : M.mo + 8 * M.n ≤ M.tmp ∨ M.tmp + 8 * M.n ≤ M.mo
   val : wordsVal mem base M.mo M.n = m
 
-/-- `[o] = [a] [b] R⁻¹ mod m`. The rows keep their multiplier in the first
-word of `[M.tmp]`, so `[a]`, `[b]` and the inverse are apart from it. -/
+/-- `[o] = [a] [b] R⁻¹ mod m`. The rows keep their multiplier and carry in
+the first two words of `[M.tmp]`, so `[a]`, `[b]` and the inverse are apart
+from them. -/
 theorem mul_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
     (hM : Modulus M size m s.mem base) {inv acc o a b : Nat}
     (hv : inv + 4 ≤ size) (hsepInv : inv + 4 ≤ acc ∨ acc + accLen M ≤ inv)
     (hinv : (m * w32 s.mem base inv + 1) % 2 ^ 32 = 0) (hL : OpLay M size acc o a b)
     (hB : wordsVal s.mem base b M.n < m)
-    (hta : a + 8 * M.n ≤ M.tmp ∨ M.tmp + 4 ≤ a) (htb : b + 8 * M.n ≤ M.tmp ∨ M.tmp + 4 ≤ b)
-    (hti : inv + 4 ≤ M.tmp ∨ M.tmp + 4 ≤ inv) :
+    (hta : a + 8 * M.n ≤ M.tmp ∨ M.tmp + 8 ≤ a) (htb : b + 8 * M.n ≤ M.tmp ∨ M.tmp + 8 ≤ b)
+    (hti : inv + 4 ≤ M.tmp ∨ M.tmp + 8 ≤ inv) :
     WP isa (VG.Impl.Mont.X86.Dynamic.mul M inv acc o a b) s fun s' => OpKeep M base acc o s s' ∧
       wordsVal s'.mem base o M.n < m ∧
       wordsVal s'.mem base o M.n * 2 ^ (64 * M.n) % m =
