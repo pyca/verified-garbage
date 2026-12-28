@@ -16,7 +16,8 @@ call {vg_p384_carry_save_avx2}
 .base64 "xfh3ZkwPbtZIi4fgCwAASIuPIAwAAEiLl2AMAABMi7egDAAASYnAScHgMEjB6BBJiclJweEQSMHpMEmJ0knB4jBJCcpIweoQTYnzScHjEEnB7jBMiYdAAwAASImHSAMAAEyJj1ADAABMiZdYAwAASImXYAMAAEyJn2gDAABMi4fACwAATIuPAAwAAE2JyknB4SBJweogTIufQAwAAEyLp4AMAABNieVJweQgScHtIEwDh0ADAABME49IAwAATBOXUAMAAEwTn1gDAABME6dgAwAATBOvaAMAAEmD1gA="
 call {vg_p384_reduce_p}
 .base64 "TImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAAww=="
-.p2align 6"#,
+.p2align 6
+.zero 768"#,
         vg_p384_carry_save_avx2 = sym crate::ec_p384::vg_p384_carry_save_avx2::vg_p384_carry_save_avx2,
         vg_p384_reduce_p = sym crate::ecdh_p384::vg_p384_reduce_p::vg_p384_reduce_p,
     )
