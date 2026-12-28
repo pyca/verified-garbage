@@ -16,8 +16,8 @@ masks' arithmetic.
 
 Every argument is on the stack (cdecl): the schedule's address is read from
 it where needed (at `esp + sch`). The
-working space `scratch` is at `eax` throughout: our caller's `ebx`, `esi`,
-`edi` and `ebp` at 0–15, the halves xL and xR at 16 and 20, F at 24, the
+working space `scratch` is at `eax` throughout: our caller's `ebx`, `esi`
+and `edi` at 0–11 (12–15 unused), the halves xL and xR at 16 and 20, F at 24, the
 P-array pointer at 28, and the functions' own pointer and counter at 32 and
 36. During a lookup, `esi` holds the index, `edi` the index less sixteen times
 the rows read so far, `edx` the row's mask, `ebx` the row's address, `ecx` is a
@@ -197,15 +197,14 @@ def blockCall (up : Bool) : Prog isa := .call (blockName up) (cipher 8 up)
 /-! ## Our caller's registers, in the working space -/
 
 /-- The working space (the fourth argument) into `eax`, our caller's `ebx`,
-`esi`, `edi` and `ebp` saved in it. -/
+`esi` and `edi` saved in it; no instruction writes `ebp`. -/
 def save : List Instr :=
   [.mov .eax (.mem (at_ .esp 16)), .store (at_ .eax 0) .ebx, .store (at_ .eax 4) .esi,
-   .store (at_ .eax 8) .edi, .store (at_ .eax 12) .ebp]
+   .store (at_ .eax 8) .edi]
 
-/-- Restore them, `ebp` last. -/
+/-- Restore them. -/
 def restore : List Instr :=
-  [.mov .ebx (.mem (at_ .eax 0)), .mov .esi (.mem (at_ .eax 4)), .mov .edi (.mem (at_ .eax 8)),
-   .mov .ebp (.mem (at_ .eax 12))]
+  [.mov .ebx (.mem (at_ .eax 0)), .mov .esi (.mem (at_ .eax 4)), .mov .edi (.mem (at_ .eax 8))]
 
 /-! ## ECB
 

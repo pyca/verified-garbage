@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Blowfish.X86.Ecb
 import VerifiedGarbage.Proof.Blowfish.X86.Run
+import VerifiedGarbage.Proof.Blowfish.X86.Lit
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Rc4.Scan32
 public import VerifiedGarbage.Proof.Blowfish.KeyTable
 public import VerifiedGarbage.Impl.Blowfish.X86
@@ -1022,9 +1024,9 @@ theorem save_run (s : State) {B : BitVec 32} (bfit : B.toNat + 40 ≤ 2 ^ 32)
     (hA : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 16) 4) (hv : s.mem.readW (addr (s.gpr .esp) 16) 32 = B)
     (w : ∀ d, d + 4 ≤ 16 → InRegions s.wr (slot B d) 4) :
     WP isa (.block save) s fun t =>
-      t.mem = savedMem s.mem B (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) (s.gpr .ebp) ∧ t.gpr .eax = B := by
+      t.mem = savedMem s.mem B (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) ∧ t.gpr .eax = B := by
   unfold save savedMem
-  brun [addr_slot bfit, hA, hv, w 0 (by decide), w 4 (by decide), w 8 (by decide), w 12 (by decide)]
+  brun [addr_slot bfit, hA, hv, w 0 (by decide), w 4 (by decide), w 8 (by decide)]
 
 theorem argR_sub (s : State) (hsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) {i : Nat} (hi : i < 4) :
     Region.Sub ⟨addr (s.gpr .esp) (4 + 4 * i), 4⟩ (argR s) := by
@@ -1032,12 +1034,26 @@ theorem argR_sub (s : State) (hsp : (s.gpr .esp).toNat + 20 ≤ 2 ^ 32) {i : Nat
   rw [addr_of_fit (by omega_arith), addr_of_fit (by omega_arith)]
   exact Offset.sub _ (by omega_arith) (by omega_arith)
 
+/-- Key expansion writes `ebp` only where its block function does. -/
+theorem expandKeyWith_noFp {blk : Prog isa} (hb : noFp blk = true) : noFp (expandKeyWith blk) = true := by
+  obtain hi : ((List.range 1042).flatMap initStore).all (fun i => !Taint.clobbers i .ebp) = true := by
+    simp only [List.all_eq_true, List.mem_flatMap]
+    rintro x ⟨i, -, hx⟩
+    simp only [initStore, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl <;> rfl
+  unfold noFp at hb ⊢
+  simp only [expandKeyWith, encryptPWith, encryptSWith, Code.all, initSchedule, List.all_append, hi, hb,
+    Bool.and_true, Bool.true_and]
+  decide
+
 /-- Key expansion with any block function that fits (`BlkOk`), whose other
 writes `X` are apart from the schedule, the working space, the arguments and
 the return address. -/
 theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W : Nat} (h : KeyPre s W)
     (hX : ∀ r ∈ X, (kSchR s).Disjoint r ∧ (kBufR s).Disjoint r ∧ (argR s).Disjoint r ∧ (retR s).Disjoint r)
-    (hb : BlkOk blk (arg s 2) (arg s 3) X s) : WP isa (Impl.Blowfish.X86.expandKeyWith blk) s (KeyPost s) := by
+    (hb : BlkOk blk (arg s 2) (arg s 3) X s) (hfp : noFp (Impl.Blowfish.X86.expandKeyWith blk) = true) :
+    WP isa (Impl.Blowfish.X86.expandKeyWith blk) s (KeyPost s) := by
+  refine WP.of_fp hfp ?_
   obtain ⟨hrd, hwr, ks, kb, sb, as, ab, rs, rb, fKey, fSch, fBuf, fsp, valid, hW⟩ := h
   -- key expansion's own 64 bytes of the working space
   obtain pre : Region.Sub (kBufR s) (kBufR s W) := Region.sub_prefix hW
@@ -1070,7 +1086,7 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
     fun u₁ ⟨⟨m₁, _⟩, k₁⟩ => ?_
   obtain F₁ : Frame [kSchR s, kBufR s] s.mem u₁.mem := by
     rw [m₁]
-    refine (savedMem_frame s.mem B _ _ _ _).sub fun r hr => ?_
+    refine (savedMem_frame s.mem B _ _ _).sub fun r hr => ?_
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨kBufR s, List.mem_cons_of_mem _ List.mem_cons_self, Region.sub_prefix (by decide)⟩
   obtain r12 : InRegions (u₁.rd ++ u₁.wr) (addr (u₁.gpr .esp) 12) 4 := by
@@ -1170,9 +1186,9 @@ theorem expandKeyWith_correct {blk : Prog isa} {X : List Region} {s : State} {W 
   refine WP.mono (encryptS_run EE hb I₆) fun u₇ I₇ => ?_
   obtain hr : ∀ d, d + 4 ≤ 16 → InRegions (u₇.rd ++ u₇.wr) (slot B d) 4 := fun d hd => by
     rw [I₇.rd, I₇.wr]; exact region_in (EE.wB rfl (by omega_arith))
-  refine WP.mono (WP.keep [.ebx, .esi, .edi, .ebp] (restore_run u₇ s I₇.ws bfit hr I₇.saved) (by
+  refine WP.mono (WP.keep [.ebx, .esi, .edi] (restore_run u₇ s I₇.ws bfit hr I₇.saved) (by
       decide))
-    fun t ⟨⟨tb, ts, td, tp, tm⟩, tk⟩ => ⟨⟨fun r hr => ?_, ?_⟩, by rw [tm, I₇.sched, expandKey_eq]⟩
+    fun t ⟨⟨tb, ts, td, tm⟩, tk⟩ tp => ⟨⟨fun r hr => ?_, ?_⟩, by rw [tm, I₇.sched, expandKey_eq]⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     exacts [tb, ts, td, tp, (tk.gpr (by decide)).trans I₇.esp]
@@ -1191,6 +1207,6 @@ theorem expandKey_correct {s : State} (h : KeyPre s) (hlo : 4 ≤ (s.gpr .esp).t
   obtain ⟨sA, sR⟩ := stk_above h.fsp hlo
   exact expandKeyWith_correct h (X := [stkR s])
     (fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨dK, dB, sA.symm, sR.symm⟩)
-    (blkOk_call hlo dK dB (sA.sub_right (argR_sub s h.fsp (i := 2) (by decide))).symm)
+    (blkOk_call hlo dK dB (sA.sub_right (argR_sub s h.fsp (i := 2) (by decide))).symm) (expandKeyWith_noFp Impl.Blowfish.X86.keyEncrypt_noFp)
 
 end VG.Proof.Blowfish.X86

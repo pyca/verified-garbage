@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Blowfish.Blocks
 import VerifiedGarbage.Proof.Blowfish.X86.Run
+import VerifiedGarbage.Proof.Blowfish.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Blowfish.Schedule
 public import VerifiedGarbage.Proof.Blowfish.Scan32
 public import VerifiedGarbage.Impl.Blowfish.X86
@@ -1269,19 +1271,18 @@ structure EcbPre (s : State) : Prop where
   stkB : (stkR s).Disjoint (scrR s)
   hlo : 4 ≤ (s.gpr .esp).toNat
 
-/-- Our caller's `ebx`, `esi`, `edi` and `ebp` (of `s₀`) in the working space at `B`. -/
+/-- Our caller's `ebx`, `esi` and `edi` (of `s₀`) in the working space at `B`. -/
 def Saved (m : Mem) (B : BitVec 32) (s₀ : State) : Prop :=
   m.readW (slot B 0) 32 = s₀.gpr .ebx ∧ m.readW (slot B 4) 32 = s₀.gpr .esi ∧
-    m.readW (slot B 8) 32 = s₀.gpr .edi ∧ m.readW (slot B 12) 32 = s₀.gpr .ebp
+    m.readW (slot B 8) 32 = s₀.gpr .edi
 
 /-- The saved registers survive writes outside their 16 bytes. -/
 theorem Saved.frame {m m' : Mem} {B : BitVec 32} {s₀ : State} {rs : List Region} (h : Saved m B s₀)
     (hf : Frame rs m m') (hd : ∀ r ∈ rs, Region.Disjoint ⟨B.setWidth 64, 16⟩ r) : Saved m' B s₀ := by
   have e (d : Nat) (hd' : d + 4 ≤ 16) : m'.readW (slot B d) 32 = m.readW (slot B d) 32 :=
     hf.readW (Offset.contains_base _ hd' (by omega_arith)) hd (by decide)
-  obtain ⟨h0, h4, h8, h12⟩ := h
-  exact ⟨(e 0 (by decide)).trans h0, (e 4 (by decide)).trans h4, (e 8 (by decide)).trans h8,
-    (e 12 (by decide)).trans h12⟩
+  obtain ⟨h0, h4, h8⟩ := h
+  exact ⟨(e 0 (by decide)).trans h0, (e 4 (by decide)).trans h4, (e 8 (by decide)).trans h8⟩
 
 /-- After `k` blocks from `s`. -/
 structure EInv (s : State) (up : Bool) (k : Nat) (u : State) : Prop where
@@ -1457,30 +1458,25 @@ theorem ecb_step {s : State} (h : EcbPre s) (up : Bool) {k : Nat} (hk : k < (arg
   · rw [k₃.2.1, I.rd]
   · rw [k₃.2.2, I.wr]
 
-/-- The memory once `save` has stored `b`, `si`, `di` and `bp` at `B`. -/
-def savedMem (m : Mem) (B : BitVec 32) (b si di bp : BitVec 32) : Mem :=
-  (((m.writeW (slot B 0) b).writeW (slot B 4) si).writeW (slot B 8) di).writeW (slot B 12) bp
+/-- The memory once `save` has stored `b`, `si` and `di` at `B`. -/
+def savedMem (m : Mem) (B : BitVec 32) (b si di : BitVec 32) : Mem :=
+  ((m.writeW (slot B 0) b).writeW (slot B 4) si).writeW (slot B 8) di
 
-theorem savedMem_frame (m : Mem) (B : BitVec 32) (b si di bp : BitVec 32) :
-    Frame [⟨B.setWidth 64, 16⟩] m (savedMem m B b si di bp) := by
+theorem savedMem_frame (m : Mem) (B : BitVec 32) (b si di : BitVec 32) :
+    Frame [⟨B.setWidth 64, 16⟩] m (savedMem m B b si di) := by
   unfold savedMem
-  refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
 
 theorem saved_savedMem (m : Mem) (B : BitVec 32) (s₀ : State) :
-    Saved (savedMem m B (s₀.gpr .ebx) (s₀.gpr .esi) (s₀.gpr .edi) (s₀.gpr .ebp)) B s₀ := by
+    Saved (savedMem m B (s₀.gpr .ebx) (s₀.gpr .esi) (s₀.gpr .edi)) B s₀ := by
   unfold savedMem Saved
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [Mem.readW_writeW_sep (slot_sep B (d := 0) (e := 12) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.readW_writeW_sep (slot_sep B (d := 0) (e := 8) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Mem.readW_writeW_sep (slot_sep B (d := 0) (e := 8) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_sep (slot_sep B (d := 0) (e := 4) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_self32]
-  · rw [Mem.readW_writeW_sep (slot_sep B (d := 4) (e := 12) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.readW_writeW_sep (slot_sep B (d := 4) (e := 8) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-      Mem.readW_writeW_self32]
-  · rw [Mem.readW_writeW_sep (slot_sep B (d := 8) (e := 12) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
+  · rw [Mem.readW_writeW_sep (slot_sep B (d := 4) (e := 8) (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
       Mem.readW_writeW_self32]
   · rw [Mem.readW_writeW_self32]
 
@@ -1488,7 +1484,7 @@ theorem ecb_start {s : State} (h : EcbPre s) :
     WP isa (.block (save ++ ([.mov .ecx (.mem (at_ .esp 8)), .store (at_ .eax ptrOff) .ecx,
         .mov .ecx (.mem (at_ .esp 12)), .store (at_ .eax cntOff) .ecx, .alu .test .ecx (.reg .ecx)] : List Instr)))
       s fun u =>
-      u.mem = ((savedMem s.mem (arg s 3) (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) (s.gpr .ebp)).writeW
+      u.mem = ((savedMem s.mem (arg s 3) (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi)).writeW
         (slot (arg s 3) 32) (arg s 1)).writeW (slot (arg s 3) 36) (arg s 2) ∧
       u.gpr .eax = arg s 3 ∧ u.zf = some (arg s 2 &&& arg s 2 == 0) := by
   obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp, -, -, -, -⟩ := h
@@ -1513,30 +1509,29 @@ theorem ecb_start {s : State} (h : EcbPre s) :
   obtain r16 := rA 3 (by decide)
   obtain r8 := rA 1 (by decide)
   obtain r12 := rA 2 (by decide)
-  obtain fM := fun bx si di bp => (savedMem_frame s.mem (arg s 3) bx si di bp).sub fun r hr => by
+  obtain fM := fun bx si di => (savedMem_frame s.mem (arg s 3) bx si di).sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨scrR s, List.mem_singleton_self _, Region.sub_prefix (by decide)⟩
-  obtain m8 := fun bx si di bp => argF (fM bx si di bp) 1 (by decide)
-  obtain m12 := fun bx si di bp (v : BitVec 32) => argF (m := (savedMem s.mem (arg s 3) bx si di bp).writeW (slot (arg s 3) 32) v)
-    ((fM bx si di bp).writeW (List.mem_singleton_self _) _
+  obtain m8 := fun bx si di => argF (fM bx si di) 1 (by decide)
+  obtain m12 := fun bx si di (v : BitVec 32) => argF (m := (savedMem s.mem (arg s 3) bx si di).writeW (slot (arg s 3) 32) v)
+    ((fM bx si di).writeW (List.mem_singleton_self _) _
       (Offset.contains_base (d := 32) (n := 4) (k := 256) _ (by decide) (by decide))) 2
     (by decide)
   simp only [savedMem] at m8 m12
   simp only [Nat.mul_one, Nat.reduceAdd, Nat.reduceMul] at r8 r12 r16 m8 m12
   unfold save
   brun [addr_slot bfit, a3, r16, r8, r12, wS 0 (by decide), wS 4 (by decide), wS 8 (by decide),
-    wS 12 (by decide), wS 32 (by decide), wS 36 (by decide), m8, m12, savedMem]
+    wS 32 (by decide), wS 36 (by decide), m8, m12, savedMem]
 
 /-- Restoring our caller's registers from the working space at `eax`. -/
 theorem restore_run (u s₀ : State) {B : BitVec 32} (hb : u.gpr .eax = B) (bfit : B.toNat + 40 ≤ 2 ^ 32)
     (hr : ∀ d, d + 4 ≤ 16 → InRegions (u.rd ++ u.wr) (slot B d) 4) (hs : Saved u.mem B s₀) :
     WP isa (.block restore) u fun t =>
       t.gpr .ebx = s₀.gpr .ebx ∧ t.gpr .esi = s₀.gpr .esi ∧ t.gpr .edi = s₀.gpr .edi ∧
-        t.gpr .ebp = s₀.gpr .ebp ∧ t.mem = u.mem := by
-  obtain ⟨h0, h4, h8, h12⟩ := hs
+        t.mem = u.mem := by
+  obtain ⟨h0, h4, h8⟩ := hs
   unfold restore
-  brun [hb, addr_slot bfit, hr 0 (by decide), hr 4 (by decide), hr 8 (by decide), hr 12 (by decide),
-    h0, h4, h8, h12]
+  brun [hb, addr_slot bfit, hr 0 (by decide), hr 4 (by decide), hr 8 (by decide), h0, h4, h8]
 
 theorem ecb_blocks (K : Schedule) (up : Bool) (m m' : Mem) (D : Addr) (n : Nat)
     (h : ∀ b < n, blockAt m' (wAt D b) = blockOut K up (blockAt m (wAt D b))) :
@@ -1556,6 +1551,7 @@ def EcbPost (s : State) (up : Bool) (t : State) : Prop :=
 
 theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) :
     WP isa (Impl.Blowfish.X86.ecb up) s (EcbPost s up) := by
+  refine WP.of_fp (by cases up <;> first | exact Impl.Blowfish.X86.encrypt_noFp | exact Impl.Blowfish.X86.decrypt_noFp) ?_
   have H := h
   obtain ⟨hrd, hwr, kd, kb, db, ad, ab, retD, retB, fK, fD, fB, fsp, stkK, stkD, stkB, hlo⟩ := H
   obtain ⟨-, sR⟩ := stk_above fsp hlo
@@ -1568,7 +1564,7 @@ theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) :
     fun u₀ ⟨⟨um, ubp, uz⟩, uk⟩ => ?_
   obtain F0 : Frame [scrR s] s.mem u₀.mem := by
     rw [um]
-    refine ((savedMem_frame s.mem B _ _ _ _).sub fun r hr => ?_).writeW (List.mem_singleton_self _) _
+    refine ((savedMem_frame s.mem B _ _ _).sub fun r hr => ?_).writeW (List.mem_singleton_self _) _
       (Offset.contains_base _ (d := 32) (n := 4) (by decide) (by decide)) |>.writeW (List.mem_singleton_self _) _
       (Offset.contains_base _ (d := 36) (n := 4) (by decide) (by decide))
     simp only [List.mem_singleton] at hr; subst hr
@@ -1592,13 +1588,14 @@ theorem ecb_correct {s : State} (h : EcbPre s) (up : Bool) :
     · simp only [List.mem_singleton] at hr; subst hr
       exact List.mem_cons_of_mem _ List.mem_cons_self
   -- the end
-  obtain fin : ∀ u, EInv s up (arg s 2).toNat u → WP isa (.block restore) u (EcbPost s up) := fun u I => by
+  obtain fin : ∀ u, EInv s up (arg s 2).toNat u →
+      WP isa (.block restore) u fun t => t.gpr .ebp = s.gpr .ebp → EcbPost s up t := fun u I => by
     obtain hr : ∀ d, d + 4 ≤ 16 → InRegions (u.rd ++ u.wr) (slot B d) 4 := fun d hd => by
       rw [I.rd, I.wr, hrd, hwr]
       exact ⟨scrR s, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-    refine WP.mono (WP.keep [.ebx, .esi, .edi, .ebp] (restore_run u s I.ws bfit hr I.saved) (by
+    refine WP.mono (WP.keep [.ebx, .esi, .edi] (restore_run u s I.ws bfit hr I.saved) (by
         decide))
-      fun t ⟨⟨tb, ts, td, tp, tm⟩, tk⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ecb_blocks _ _ _ _ _ _ fun b hb => by
+      fun t ⟨⟨tb, ts, td, tm⟩, tk⟩ tp => ⟨⟨fun r hr => ?_, ?_⟩, ecb_blocks _ _ _ _ _ _ fun b hb => by
         rw [tm]; exact I.done b hb⟩
     · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl

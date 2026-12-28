@@ -582,6 +582,11 @@ theorem expandKey_ok (s : State) (hs : keyC8.pre s) :
       fun o n h h' => ⟨_, by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self,
         Offset.contains_base _ (by omega) (by omega)⟩,
       sb.sub_right wSub, hlo, ss.symm, (sbf.sub_right wSub).symm, sb.sub_right rSub, (sbf.sub_right rSub).symm⟩)
+    (expandKeyWith_noFp (by
+      unfold noFp
+      simp only [blkKey, Code.all, show encryptBlock.all (fun i => !Taint.clobbers i .ebp) = true from
+        Impl.Blowfish.X86.Ssse3.encryptBlock_noFp]
+      decide))
   exact ⟨t, s', he, ha, hp⟩
 
 /-- The initial taint of key expansion: the stack pointer, and the schedule

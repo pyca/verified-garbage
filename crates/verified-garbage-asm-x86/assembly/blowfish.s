@@ -20,7 +20,6 @@ vg_blowfish_expand_key_ssse3:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 0
 	mov ecx, -1210340186
@@ -2247,7 +2246,6 @@ vg_blowfish_expand_key_ssse3:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -2318,7 +2316,6 @@ vg_blowfish_expand_key:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov ebx, DWORD PTR [esp+12]
 	add ebx, 0
 	mov ecx, -1210340186
@@ -4531,7 +4528,6 @@ vg_blowfish_expand_key:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -5034,7 +5030,6 @@ vg_blowfish_ecb_encrypt:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov ecx, DWORD PTR [esp+8]
 	mov DWORD PTR [eax+32], ecx
 	mov ecx, DWORD PTR [esp+12]
@@ -5067,7 +5062,6 @@ vg_blowfish_ecb_encrypt:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -5762,7 +5756,6 @@ vg_blowfish_ecb_decrypt:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov ecx, DWORD PTR [esp+8]
 	mov DWORD PTR [eax+32], ecx
 	mov ecx, DWORD PTR [esp+12]
@@ -5795,7 +5788,6 @@ vg_blowfish_ecb_decrypt:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
