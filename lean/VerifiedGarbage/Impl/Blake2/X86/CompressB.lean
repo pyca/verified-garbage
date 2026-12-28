@@ -26,10 +26,10 @@ arguments are at `[esp + 4]` (`state`), `[esp + 8]` (`blocks`), `[esp + 12]`
   - `[256, 288)`: the current block's address, the count of blocks left, the
     128-bit offset counter (four words, least significant first), and the
     final block flag as all-zero or all-one bits (twice, as a 64-bit word);
-  - `[288, 304)`: the saved `ebx`, `esi`, `edi`, `ebp`.
+  - `[288, 300)`: the saved `ebx`, `esi`, `edi` (`[300, 304)` is unused).
 * Each `G` loads the words it needs into the pairs `(eax, ebx)` and
   `(ecx, edx)`, with `edi` as a temporary, and stores them back as soon as
-  they are final for it (`g`); `ebp` is not written but saved and restored.
+  they are final for it (`g`); `ebp` is not written.
   The rounds are fully unrolled.
 * The hash value's address is read from its argument slot when needed. Every
   address is `esp`, `esi`, `ecx` (holding `state`) or `edi` (holding the
@@ -180,8 +180,8 @@ def body : Prog isa :=
 
 /-! ## The whole function -/
 
-/-- The callee-saved registers, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 288), (.esi, 292), (.edi, 296), (.ebp, 300)]
+/-- The callee-saved registers that the code writes, and where they are saved. -/
+def saved : List (Reg × Nat) := [(.ebx, 288), (.esi, 292), (.edi, 296)]
 
 /-- Save the callee-saved registers, keep the arguments in `scratch` (the
 high 64 bits of the counter start at 0; the flag is `0 - (0 < last)`, all one
@@ -200,7 +200,7 @@ def prologue : List Instr :=
 
 /-- Restore the callee-saved registers (`esi`, the base, last). -/
 def epilogue : List Instr :=
-  [.mov .ebx (sc 288), .mov .edi (sc 296), .mov .ebp (sc 300), .mov .esi (sc 292)]
+  [.mov .ebx (sc 288), .mov .edi (sc 296), .mov .esi (sc 292)]
 
 def compress : Prog isa :=
   .seq (.block prologue) (.seq (.ite .e (.block []) (.loop body .ne)) (.block epilogue))

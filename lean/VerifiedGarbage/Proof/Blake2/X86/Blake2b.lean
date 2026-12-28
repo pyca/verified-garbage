@@ -55,7 +55,7 @@ theorem ok : Ok Spec.Blake2.b := ⟨by decide, .inl rfl⟩
 /-- What the streaming functions need of the compression function. -/
 theorem callee : CalleeOk Spec.Blake2.b Impl.Blake2.X86.CompressB.compress :=
   CalleeOk.of_verified Proof.Blake2.X86.CompressB.compress_verified (NoSp.of_all (by lit_decide))
-    (by lit_decide)
+    (by lit_decide) (by lit_decide)
 
 theorem init_ct : ConstantTime isa (initX86 b).pre (initX86 b).pub (Impl.Blake2.X86.Stream.init b) :=
   VG.Taint.constantTime (A := taint) (τInit 64) (fun _ _ h₁ h₂ hp => init_agree ok h₁ h₂ hp)

@@ -9,7 +9,6 @@ vg_blake2b_update_scratch:
 	mov DWORD PTR [eax+512], ebx
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
-	mov DWORD PTR [eax+524], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
@@ -142,6 +141,5 @@ vg_blake2b_update_scratch:
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]
 	mov edi, DWORD PTR [eax+520]
-	mov ebp, DWORD PTR [eax+524]
 	ret
 	.p2align 6

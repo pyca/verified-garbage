@@ -1631,7 +1631,7 @@ theorem compress_verified_x86 :
   ⟨fun s hs => CompressS.correct (CompressS.pre_of s hs), compress_ct, compress_implies.sat_left⟩
 
 theorem callee : CalleeOk Spec.Blake2.s Impl.Blake2.X86.CompressS.compress :=
-  CalleeOk.of_verified compress_verified_x86 (NoSp.of_all (by lit_decide)) (by lit_decide)
+  CalleeOk.of_verified compress_verified_x86 (NoSp.of_all (by lit_decide)) (by lit_decide) (by lit_decide)
 
 theorem init_verified :
     Verified X86.target (Impl.Blake2.X86.Stream.init s) (Spec.Blake2.initSContract X86.abi) :=

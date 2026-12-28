@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Blake2.X86.Contract
 import VerifiedGarbage.Proof.MdStream.X86.Common
 public import VerifiedGarbage.Proof.Framework.X86.Spill
@@ -60,12 +61,13 @@ structure CalleeOk (P : Params w) (code : Prog isa) : Prop where
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressX86 P).post s s'
   nosp : NoSp code
   stack : stackUse code = 0
+  fp : noFp code = true
 
 /-- `CalleeOk` from the compression function's `Verified` proof and two
 checks the kernel evaluates (`NoSp.of_all (by lit_decide)`, `by lit_decide`). -/
 theorem CalleeOk.of_verified {code : Prog isa} (hv : Verified X86.target code (compressX86 P))
-    (hn : NoSp code) (hs : stackUse code = 0) : CalleeOk P code :=
-  ⟨hv.1, hn, hs⟩
+    (hn : NoSp code) (hs : stackUse code = 0) (hfp : noFp code = true) : CalleeOk P code :=
+  ⟨hv.1, hn, hs, hfp⟩
 
 /-! ## Instructions that keep the flags -/
 
@@ -301,18 +303,18 @@ it is in `eax`. -/
 theorem restore_tail {s₀ s : State} {scr : BitVec 32} (e₁ : s.gpr .eax = scr)
     (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
     WP isa (.block (Spill.restoreCode .eax saved ++ [])) s fun s' =>
-      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem :=
+      (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem :=
   Spill.restore_ok saved (by decide)
     (fun p h => by rw [e₁]; exact hin _ (saved_bound p h).1 (saved_bound p h).2)
     (by rw [e₁]; exact hsv) fun s' r' =>
-      WP.block_nil ⟨fun r hr hsp => r'.regs r (by revert hsp; revert hr; revert r; decide),
+      WP.block_nil ⟨fun r hr hsp hbp => r'.regs r (by revert hbp; revert hsp; revert hr; revert r; decide),
         by rw [r'.other _ (by decide)], by rw [r'.mem]⟩
 
 /-- Restoring them from the scratch space at `scr`, in `r`. -/
 theorem restore_saved {s₀ s : State} {scr : BitVec 32} {r : Reg} (hbp : s.gpr r = scr)
     (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
     WP isa (.block (restoreFrom (.reg r))) s fun s' =>
-      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
+      (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
   rw [show restoreFrom (.reg r) = .mov .eax (.reg r) :: (Spill.restoreCode .eax saved ++ []) from rfl]
   refine Wp.wp_mov fun s₁ u₁ => ?_
   refine WP.mono (restore_tail (s₀ := s₀) (by rw [u₁.gpr, hbp]) (fun d h1 h2 => by rw [u₁.rd, u₁.wr]; exact hin d h1 h2)
@@ -324,12 +326,31 @@ theorem restore_savedM {s₀ s : State} {scr B : BitVec 32} {b : Reg} {o : Nat} 
     (hl : InRegions (s.rd ++ s.wr) (addr B o) 4) (hv : s.mem.readW (addr B o) 32 = scr)
     (hin : ∀ d, 512 ≤ d → d + 4 ≤ 528 → InRegions (s.rd ++ s.wr) (addr scr d) 4) (hsv : Saved scr s₀ s.mem) :
     WP isa (.block (restoreFrom (.mem ⟨b, o⟩))) s fun s' =>
-      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
+      (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem := by
   rw [show restoreFrom (.mem ⟨b, o⟩) = .mov .eax (.mem ⟨b, o⟩) :: (Spill.restoreCode .eax saved ++ []) from rfl]
   refine Wp.wp_ldm hb hl fun s₁ u₁ => ?_
   refine WP.mono (restore_tail (s₀ := s₀) (by rw [u₁.gpr, hv]) (fun d h1 h2 => by rw [u₁.rd, u₁.wr]; exact hin d h1 h2)
     (by rw [u₁.mem]; exact hsv)) fun s' ⟨h1, h2, h3⟩ =>
     ⟨h1, by rw [h2, u₁.other _ (by decide)], by rw [h3, u₁.mem]⟩
+
+/-- No instruction of `update` or `finalize`, nor of the compression function
+they call, writes `ebp`. -/
+theorem stream_fp (w : Nat) (name : String) {code : Prog isa} (hf : noFp code = true) :
+    noFp (Impl.Blake2.X86.Stream.update w name code) = true ∧
+      noFp (Impl.Blake2.X86.Stream.finalize w name code) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at hf
+  simp only [noFp, Code.all, Impl.Blake2.X86.Stream.update, Impl.Blake2.X86.Stream.finalize,
+    Impl.Blake2.X86.Stream.updateStart, Impl.Blake2.X86.Stream.finalizeStart,
+    Impl.Blake2.X86.Stream.bufLen, Impl.Blake2.X86.Stream.head, Impl.Blake2.X86.Stream.rest,
+    Impl.Blake2.X86.Stream.fill, Impl.Blake2.X86.Stream.copyLoop, Impl.Blake2.X86.Stream.compressBuf,
+    Impl.Blake2.X86.Stream.compressCallS, Impl.Blake2.X86.Stream.compressCall,
+    Impl.Blake2.X86.Stream.direct, Impl.Blake2.X86.Stream.tail, Impl.Blake2.X86.Stream.pad,
+    Impl.Blake2.X86.Stream.zeroLoop, Impl.Blake2.X86.Stream.compressLast, Impl.Blake2.X86.Stream.output,
+    Impl.Blake2.X86.Stream.restoreFrom, Impl.Blake2.X86.Stream.save, Impl.Blake2.X86.Stream.saved,
+    List.all_append, List.all_cons, List.all_nil, List.all_flatMap, List.map_cons, List.map_nil,
+    Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hf, Bool.and_true]
+  simp [Reg8.reg]
 
 /-! ## The call -/
 

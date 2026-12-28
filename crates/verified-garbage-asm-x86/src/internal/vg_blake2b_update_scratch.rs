@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_update_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAInDi3QkEIt8JBSLRCQIiYMQAgAAi0wkDImLFAIAAAnB"
+        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAInDi3QkEIt8JBSLRCQIiYMQAgAAi0wkDImLFAIAAAnB"
 je 20f
 .base64 "g+gBg+B/g8AB"
 jmp 21f
@@ -55,7 +55,7 @@ call {vg_blake2b_compress}
 jne 211b
 29:
 22:
-.base64 "idiLmAACAACLsAQCAACLuAgCAACLqAwCAADD"
+.base64 "idiLmAACAACLsAQCAACLuAgCAADD"
 .p2align 6"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )

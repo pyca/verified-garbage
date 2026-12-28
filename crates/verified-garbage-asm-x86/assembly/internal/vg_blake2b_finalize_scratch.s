@@ -9,7 +9,6 @@ vg_blake2b_finalize_scratch:
 	mov DWORD PTR [eax+512], ebx
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
-	mov DWORD PTR [eax+524], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [esp+12]
@@ -92,6 +91,5 @@ vg_blake2b_finalize_scratch:
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]
 	mov edi, DWORD PTR [eax+520]
-	mov ebp, DWORD PTR [eax+524]
 	ret
 	.p2align 6

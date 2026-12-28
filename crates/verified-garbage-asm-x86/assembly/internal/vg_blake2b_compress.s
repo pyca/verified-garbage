@@ -9,7 +9,6 @@ vg_blake2b_compress:
 	mov DWORD PTR [eax+288], ebx
 	mov DWORD PTR [eax+292], esi
 	mov DWORD PTR [eax+296], edi
-	mov DWORD PTR [eax+300], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [esi+256], eax
@@ -6302,7 +6301,6 @@ vg_blake2b_compress:
 20:
 	mov ebx, DWORD PTR [esi+288]
 	mov edi, DWORD PTR [esi+296]
-	mov ebp, DWORD PTR [esi+300]
 	mov esi, DWORD PTR [esi+292]
 	ret
 	.p2align 6

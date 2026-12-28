@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFImYAAIAAImwBAIAAIm4CAIAAImoDAIAAItcJASLRCQIi0wkDAnB"
+        r#".base64 "i0QkFImYAAIAAImwBAIAAIm4CAIAAItcJASLRCQIi0wkDAnB"
 je 20f
 .base64 "g+gBg+B/g8AB"
 jmp 21f
@@ -26,7 +26,7 @@ jne 23b
 22:
 .base64 "id6DxkC/AQAAAItEJBSLTCQIi1QkDFBXUlFXVlM="
 call {vg_blake2b_compress}
-.base64 "WFhYWFhYWItEJBCLC4kIi0sEiUgEi0sIiUgIi0sMiUgMi0sQiUgQi0sUiUgUi0sYiUgYi0sciUgci0sgiUggi0skiUgki0soiUgoi0ssiUgsi0swiUgwi0s0iUg0i0s4iUg4i0s8iUg8i0QkFIuYAAIAAIuwBAIAAIu4CAIAAIuoDAIAAMM="
+.base64 "WFhYWFhYWItEJBCLC4kIi0sEiUgEi0sIiUgIi0sMiUgMi0sQiUgQi0sUiUgUi0sYiUgYi0sciUgci0sgiUggi0skiUgki0soiUgoi0ssiUgsi0swiUgwi0s0iUg0i0s4iUg4i0s8iUg8i0QkFIuYAAIAAIuwBAIAAIu4CAIAAMM="
 .p2align 6"#,
         vg_blake2b_compress = sym crate::blake2b::vg_blake2b_compress::vg_blake2b_compress,
     )

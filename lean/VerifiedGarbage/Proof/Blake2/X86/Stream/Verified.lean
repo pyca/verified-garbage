@@ -397,7 +397,7 @@ theorem restore_ok {s₀ : State} (hp : Pre w s₀) {s : State} (hsp : s.gpr .es
     (hv : s.mem.readW (addr (esp₀ s₀) 20) 32 = scr s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hsv : Saved (scr s₀) s₀ s.mem) :
     WP isa (.block (restoreFrom (.mem (at_ .esp 20)))) s fun s' =>
-      (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem :=
+      (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = s₀.gpr r) ∧ s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem :=
   restore_savedM hsp (hp.rin hrd (d := 20) (by omega_using []) (by omega_using [])) hv
     (fun d _ hd => hp.sinr hrd hwr (by omega_using [hd])) hsv
 
@@ -424,6 +424,7 @@ theorem arg_keep {s₀ : State} (hp : Pre w s₀) {m : Mem}
 theorem correct (hP : Ok P) {name : String} {code : Prog isa} (hf : CalleeOk P code) {s₀ : State}
     (hp : Pre w s₀) :
     WP isa (finalize w name code) s₀ fun s' => abiPreserved s₀ s' ∧ (finalizeX86 P).post s₀ s' := by
+  refine WP.of_fp (stream_fp w name hf.fp).2 ?_
   have hl := hP.len
   have hpos := hP.pos
   have hN := hP.N
@@ -565,12 +566,14 @@ theorem correct (hP : Ok P) {name : String} {code : Prog isa} (hf : CalleeOk P c
   refine WP.mono (restore_ok hp (by rw [g₁₂ _ (by decide), u₁₁.other _ (by decide), sp₁₀])
     (by rw [arg_keep hp F₀₁₂ (by omega_using []) (by omega_using [])]; rfl)
     (by rw [rd₁₂, u₁₁.rd, rd₁₀']) (by rw [wr₁₂, u₁₁.wr, wr₁₀']) sv₁₂)
-    fun s₁₃ ⟨cs₁₃, sp₁₃, m₁₃⟩ => ?_
+    fun s₁₃ ⟨cs₁₃, sp₁₃, m₁₃⟩ hbp => ?_
   refine ⟨⟨fun r hr => ?_, ?_⟩, fun h0 d hR hlt hcnt => ?_⟩
   · by_cases h : r = .esp
     · subst h
       rw [sp₁₃, g₁₂ _ (by decide), u₁₁.other _ (by decide), sp₁₀]
-    · exact cs₁₃ r hr h
+    · by_cases hb : r = .ebp
+      · subst hb; exact hbp
+      · exact cs₁₃ r hr h hb
   · rw [m₁₃]
     exact F₀₁₂.readW (Region.contains_self _ _)
       (by simpa using ⟨hp.ret_st, hp.ret_out, hp.ret_scr, hp.ret_stk⟩) (by decide)
@@ -1653,14 +1656,17 @@ theorem Full.done (hP : Ok P) {s₀ : State} {s : State} (h : Full P s₀ s) : D
   exact ⟨hI.toCommon, fun h0 d hd => repr_of_reprR P hP.pos (hI.repr h0 d hd) hr⟩
 
 theorem epilogue_ok {s₀ : State} (hp : Pre w s₀) {s : State} (hD : Done P s₀ s) :
-    WP isa (.block (restoreFrom (.reg .ebx))) s fun s' => abiPreserved s₀ s' ∧ (updateX86 P).post s₀ s' := by
+    WP isa (.block (restoreFrom (.reg .ebx))) s fun s' =>
+      s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ (updateX86 P).post s₀ s' := by
   obtain ⟨hC, hrepr⟩ := hD
   refine WP.mono (restore_saved hC.ebx (fun d _ hd => hp.sinr hC.rd hC.wr (by omega_arith)) hC.saved)
-    fun s₅ ⟨hg, hsp, hm₅⟩ => ?_
+    fun s₅ ⟨hg, hsp, hm₅⟩ hbp => ?_
   refine ⟨⟨fun r hr => ?_, ?_⟩, fun h0 d hd hc hl => ?_⟩
   · by_cases h : r = .esp
     · subst h; rw [hsp, hC.esp]
-    · exact hg r hr h
+    · by_cases hb : r = .ebp
+      · subst hb; exact hbp
+      · exact hg r hr h hb
   · rw [hm₅]
     refine hC.frame.readW (r := retR s₀) (Region.contains_self _ _) ?_ (by decide)
     intro r hr
@@ -1672,6 +1678,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre w s₀) {s : State} (hD : Done P s�
 theorem correct (hP : Ok P) {name : String} {code : Prog isa} (hf : CalleeOk P code) {s₀ : State}
     (hp : Pre w s₀) :
     WP isa (update w name code) s₀ fun s' => abiPreserved s₀ s' ∧ (updateX86 P).post s₀ s' := by
+  refine WP.of_fp (stream_fp w name hf.fp).1 ?_
   obtain hL := len_lt s₀
   unfold update
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ ⟨hC, hptr, hm, hax, hcx⟩ => ?_)

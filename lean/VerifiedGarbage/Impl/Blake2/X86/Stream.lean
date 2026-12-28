@@ -30,8 +30,8 @@ stores, it uses the 32 bytes below `esp`. Neither function writes `ebp`:
 `update` keeps `scratch` in `ebx` and reads `state` from its argument where
 it needs it (`compressCallS`), and `finalize` keeps `state` in `ebx` and
 reads `scratch` from its argument (`compressCall`). The compression function
-preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of those
-registers are saved in `scratch[512..528)`, and the rest of the stream's
+preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of the first
+three are saved in `scratch[512..524)`, and the rest of the stream's
 variables in `scratch[528..548)`: the byte count (low and high words), and
 the data pointer, the bytes of data left and the bytes compressed straight
 from `data` across the calls. Every address and branch depends only on
@@ -59,7 +59,7 @@ end
 /-! ## The layout of `scratch` beyond the compression function's -/
 
 /-- The callee-saved registers, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 512), (.esi, 516), (.edi, 520), (.ebp, 524)]
+def saved : List (Reg × Nat) := [(.ebx, 512), (.esi, 516), (.edi, 520)]
 /-- The byte count, low and high words. -/
 def cloOff : Nat := 528
 def chiOff : Nat := 532

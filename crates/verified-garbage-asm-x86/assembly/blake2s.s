@@ -96,7 +96,6 @@ vg_blake2s_update:
 	mov DWORD PTR [eax+512], ebx
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
-	mov DWORD PTR [eax+524], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
@@ -229,7 +228,6 @@ vg_blake2s_update:
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]
 	mov edi, DWORD PTR [eax+520]
-	mov ebp, DWORD PTR [eax+524]
 	lea esp, [esp+604]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -310,7 +308,6 @@ vg_blake2s_finalize:
 	mov DWORD PTR [eax+512], ebx
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
-	mov DWORD PTR [eax+524], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [esp+12]
@@ -377,7 +374,6 @@ vg_blake2s_finalize:
 	mov ebx, DWORD PTR [eax+512]
 	mov esi, DWORD PTR [eax+516]
 	mov edi, DWORD PTR [eax+520]
-	mov ebp, DWORD PTR [eax+524]
 	lea esp, [esp+600]
 	pxor xmm0, xmm0
 	mov ecx, 0

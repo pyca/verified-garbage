@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Blake2.Contract
 public import VerifiedGarbage.Proof.Blake2.X86.CompressB.Body
 public import VerifiedGarbage.Proof.Framework.X86.Spill
@@ -664,24 +665,25 @@ theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (hesi : s₁.g
 /-! ## The epilogue -/
 
 theorem epilogue_eq :
-    epilogue = Spill.restoreCode .esi ([(.ebx, 288), (.edi, 296), (.ebp, 300)] ++ [(.esi, 292)]) ++ [] := rfl
+    epilogue = Spill.restoreCode .esi ([(.ebx, 288), (.edi, 296)] ++ [(.esi, 292)]) ++ [] := rfl
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ (nb s₀) s) :
     WP isa (.block epilogue) s fun s' =>
-      (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
   rw [epilogue_eq]
   exact Spill.restoreBase_ok _ (by decide)
     (fun p h => by rw [hc.esi]; exact hp.in_scr hc.wr (saved_bounds p (by revert p h; decide)).2)
     (by rw [hc.esi]; exact hc.saved.sub (by decide)) fun s' r' =>
-      WP.block_nil ⟨r'.abi (by decide) (by decide) hc.esp, r'.mem⟩
+      WP.block_nil ⟨r'.abiFp (by decide) (by decide) hc.esp, r'.mem⟩
 
 /-! ## The whole function -/
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa compress s₀ fun s' => abiPreserved s₀ s' ∧ (compressX86 Spec.Blake2.b).post s₀ s' := by
+  refine WP.of_fp (show noFp compress = true by lit_decide) ?_
   refine WP.seq (WP.mono (save_ok hp) fun s₁ ⟨hesi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₂ hc =>
-    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ => ⟨⟨hr, ?_⟩, ?_⟩)
+    WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ hbp => ⟨⟨hr hbp, ?_⟩, ?_⟩)
   rotate_left
   · rw [hm']
     refine hc.frame.readW (Region.contains_self _ _) ?_ (by decide)
