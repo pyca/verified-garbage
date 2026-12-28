@@ -222,12 +222,12 @@ theorem accSt_r11 {s t : State} {acc : Option (Fin pN × Fin pN × Fin pN)} (hs 
   | some a => exact hs.1.trans ht.1.symm
 
 section
-variable {c : Joint.Cfg} {base T K : Addr} {wide u v : Nat} {G Q : Point Cv}
+variable {c : Joint.Cfg} {base T K : Addr} {size u v : Nat} {G Q : Point Cv}
   {row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)} {E : Nat → Fe Cv}
 
 /-- The registers the loop's code reads through or branches on are the same in two runs. -/
 theorem VInv.regs {j : Nat} {acc : Option (Fin pN × Fin pN × Fin pN)} {s t : State}
-    (hs : VInv c base T K wide u v Q row E j acc s) (ht : VInv c base T K wide u v Q row E j acc t) :
+    (hs : VInv c base T K size u v Q row E j acc s) (ht : VInv c base T K size u v Q row E j acc t) :
     ∀ r ∈ [Reg.rdi, .r10, .r11, .rbx], s.gpr r = t.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -238,13 +238,13 @@ theorem VInv.regs {j : Nat} {acc : Option (Fin pN × Fin pN × Fin pN)} {s t : S
   · exact hs.rbx.trans ht.rbx.symm
 
 /-- A digit of `Q`'s scalar, in two runs. -/
-theorem vq_relCT (hk : VChecks c) (hV : VLay c wide) {j : Nat} (hj : j < 257)
+theorem vq_relCT (hk : VChecks c) (hV : VLay c size) {j : Nat} (hj : j < 257)
     {acc : Option (Fin pN × Fin pN × Fin pN)} :
-    RelCT isa (fun s t => VInv c base T K wide u v Q row E j acc s ∧ VInv c base T K wide u v Q row E j acc t)
-      (qPass c) (fun s t => VInv c base T K wide u v Q row E j (qNext (tqE c E) v j acc) s ∧
-        VInv c base T K wide u v Q row E j (qNext (tqE c E) v j acc) t) := by
-  have tr : RelCT isa (fun s t => VInv c base T K wide u v Q row E j acc s ∧
-      VInv c base T K wide u v Q row E j acc t) (qPass c) (fun _ _ => True) := by
+    RelCT isa (fun s t => VInv c base T K size u v Q row E j acc s ∧ VInv c base T K size u v Q row E j acc t)
+      (qPass c) (fun s t => VInv c base T K size u v Q row E j (qNext (tqE c E) v j acc) s ∧
+        VInv c base T K size u v Q row E j (qNext (tqE c E) v j acc) t) := by
+  have tr : RelCT isa (fun s t => VInv c base T K size u v Q row E j acc s ∧
+      VInv c base T K size u v Q row E j acc t) (qPass c) (fun _ _ => True) := by
     rw [qPass]
     refine RelCT.seq (rel_stage hk.qRead (fun s t hs ht r hr => VInv.regs hs ht r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
@@ -263,17 +263,17 @@ theorem vq_relCT (hk : VChecks c) (hV : VLay c wide) {j : Nat} (hj : j < 257)
     WP.mono (vq_ok hV hj h.2) (fun _ x => x.1)⟩)).mono (fun _ _ h => h) (fun _ _ h => h.2)
 
 theorem VInv.tsym {j : Nat} {acc : Option (Fin pN × Fin pN × Fin pN)} {s : State}
-    (hs : VInv c base T K wide u v Q row E j acc s) : s.syms c.tsym = T :=
+    (hs : VInv c base T K size u v Q row E j acc s) : s.syms c.tsym = T :=
   (hs.core.input.external 1 (Nat.le_refl 1) (by unfold jointGTop; split <;> omega_using []) (by decide)).symbol
 
 /-- A digit of the generator's scalar, in two runs. -/
-theorem vg_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) {j : Nat}
+theorem vg_relCT (hk : VChecks c) (hV : VLay c size) (h9 : c.gw = 9) {j : Nat}
     (hj : j < 257) {acc : Option (Fin pN × Fin pN × Fin pN)} :
-    RelCT isa (fun s t => VInv c base T K wide u v Q row E j acc s ∧ VInv c base T K wide u v Q row E j acc t)
-      (gPass c) (fun s t => VInv c base T K wide u v Q row E j (gNext c row u j acc) s ∧
-        VInv c base T K wide u v Q row E j (gNext c row u j acc) t) := by
-  have tr : RelCT isa (fun s t => VInv c base T K wide u v Q row E j acc s ∧
-      VInv c base T K wide u v Q row E j acc t) (gPass c) (fun _ _ => True) := by
+    RelCT isa (fun s t => VInv c base T K size u v Q row E j acc s ∧ VInv c base T K size u v Q row E j acc t)
+      (gPass c) (fun s t => VInv c base T K size u v Q row E j (gNext c row u j acc) s ∧
+        VInv c base T K size u v Q row E j (gNext c row u j acc) t) := by
+  have tr : RelCT isa (fun s t => VInv c base T K size u v Q row E j acc s ∧
+      VInv c base T K size u v Q row E j acc t) (gPass c) (fun _ _ => True) := by
     rw [gPass]
     refine RelCT.seq (rel_stage hk.gRead (fun s t hs ht r hr => VInv.regs hs ht r (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
@@ -295,12 +295,12 @@ theorem vg_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) {j : Nat}
     WP.mono (vg_ok hV h9 hj h.2) (fun _ x => x.1)⟩)).mono (fun _ _ h => h) (fun _ _ h => h.2)
 
 /-- A digit of each scalar, in two runs. -/
-theorem vstep_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) {j : Nat}
+theorem vstep_relCT (hk : VChecks c) (hV : VLay c size) (h9 : c.gw = 9) {j : Nat}
     (hj : j < 257) {acc : Option (Fin pN × Fin pN × Fin pN)} :
-    RelCT isa (fun s t => VInv c base T K wide u v Q row E (j + 1) acc s ∧
-        VInv c base T K wide u v Q row E (j + 1) acc t) (vstep c)
-      (fun s t => (VInv c base T K wide u v Q row E j (stepAcc c row (tqE c E) u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
-        VInv c base T K wide u v Q row E j (stepAcc c row (tqE c E) u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
+    RelCT isa (fun s t => VInv c base T K size u v Q row E (j + 1) acc s ∧
+        VInv c base T K size u v Q row E (j + 1) acc t) (vstep c)
+      (fun s t => (VInv c base T K size u v Q row E j (stepAcc c row (tqE c E) u v j acc) s ∧ s.zf = some (decide (j = 0))) ∧
+        VInv c base T K size u v Q row E j (stepAcc c row (tqE c E) u v j acc) t ∧ t.zf = some (decide (j = 0))) := by
   rw [vstep]
   apply RelCT.assoc
   refine RelCT.seq (rel_stage hk.head (fun s t hs ht => VInv.regs hs ht)
@@ -312,13 +312,13 @@ theorem vstep_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) {j : Nat
     (fun s h => WP.mono (vtail_ok hV hj h) fun _ x => x.1)
 
 /-- The loop over the digits, in two runs. -/
-theorem vdigits_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) :
-    RelCT isa (fun s t => VInv c base T K wide u v Q row E 257 none s ∧ VInv c base T K wide u v Q row E 257 none t)
+theorem vdigits_relCT (hk : VChecks c) (hV : VLay c size) (h9 : c.gw = 9) :
+    RelCT isa (fun s t => VInv c base T K size u v Q row E 257 none s ∧ VInv c base T K size u v Q row E 257 none t)
       (.loop (vstep c) .ne)
-      (fun s t => VInv c base T K wide u v Q row E 0 (accN c row (tqE c E) u v 257) s ∧
-        VInv c base T K wide u v Q row E 0 (accN c row (tqE c E) u v 257) t) := by
-  let R := fun (j : Nat) (s t : State) => VInv c base T K wide u v Q row E j (accN c row (tqE c E) u v (257 - j)) s ∧
-    VInv c base T K wide u v Q row E j (accN c row (tqE c E) u v (257 - j)) t
+      (fun s t => VInv c base T K size u v Q row E 0 (accN c row (tqE c E) u v 257) s ∧
+        VInv c base T K size u v Q row E 0 (accN c row (tqE c E) u v 257) t) := by
+  let R := fun (j : Nat) (s t : State) => VInv c base T K size u v Q row E j (accN c row (tqE c E) u v (257 - j)) s ∧
+    VInv c base T K size u v Q row E j (accN c row (tqE c E) u v (257 - j)) t
   let I := fun (j : Nat) (s t : State) => 1 ≤ j ∧ j ≤ 257 ∧ R j s t
   have hs : ∀ j, RelCT isa (I j) (vstep c) (fun s t =>
       eval .ne s = eval .ne t ∧ (eval .ne s = some false → R 0 s t) ∧
@@ -336,7 +336,7 @@ theorem vdigits_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) :
         have se : eval .ne s = some (!decide (j - 1 = 0)) := by change s.zf.map (!·) = _; rw [sz]; rfl
         have te : eval .ne t = some (!decide (j - 1 = 0)) := by change t.zf.map (!·) = _; rw [tz]; rfl
         have hp : R (j - 1) s t := by
-          show VInv c base T K wide u v Q row E (j - 1) (accN c row (tqE c E) u v (257 - (j - 1))) s ∧ _
+          show VInv c base T K size u v Q row E (j - 1) (accN c row (tqE c E) u v (257 - (j - 1))) s ∧ _
           rw [ea]; exact ⟨is, it⟩
         refine ⟨se.trans te.symm, ?_, ?_⟩
         · intro he'
@@ -356,10 +356,10 @@ theorem vdigits_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) :
   exact (RelCT.loop I hs 257).mono (fun _ _ h => ⟨by decide, by decide, h⟩) (fun _ _ h => h)
 
 /-- The loop and what is around it, in two runs. -/
-theorem vloop_relCT (hk : VChecks c) (hV : VLay c wide) (h9 : c.gw = 9) :
-    RelCT isa (fun s t => VBase c base T wide u v Q row E s ∧ VBase c base T wide u v Q row E t) (vloop c)
-      (fun s t => VOut c base T wide u v Q row E (accN c row (tqE c E) u v 257) s ∧
-        VOut c base T wide u v Q row E (accN c row (tqE c E) u v 257) t) := by
+theorem vloop_relCT (hk : VChecks c) (hV : VLay c size) (h9 : c.gw = 9) :
+    RelCT isa (fun s t => VBase c base T size u v Q row E s ∧ VBase c base T size u v Q row E t) (vloop c)
+      (fun s t => VOut c base T size u v Q row E (accN c row (tqE c E) u v 257) s ∧
+        VOut c base T size u v Q row E (accN c row (tqE c E) u v 257) t) := by
   rw [vloop]
   refine RelCT.seq (rel_stage hk.init (fun s t hs ht r hr => by
       rw [List.mem_singleton] at hr; subst hr
@@ -383,14 +383,14 @@ theorem packSt_rbx {s t : State} {acc : Option (Fin pN × Fin pN × Fin pN)} (hs
   | some a => exact hs.1.trans ht.1.symm
 
 /-- The loop in vectors, into `R`, in two runs. -/
-theorem vmain_relCT (hk : VChecks c) (hV : VLay c wide) (hL : JointLayout c wide)
-    (hN : Lay c.K.M wide (· ∈ nafSlots c.K)) (h9 : c.gw = 9) {A : Point Cv}
+theorem vmain_relCT (hk : VChecks c) (hV : VLay c size) (hL : JointLayout c size)
+    (hN : Lay c.K.M size (· ∈ nafSlots c.K)) (h9 : c.gw = 9) {A : Point Cv}
     (hpt : AccPt (accN c row (tqE c E) u v 257) A) :
-    RelCT isa (fun s t => VBase c base T wide u v Q row E s ∧ VBase c base T wide u v Q row E t) (vmain c)
-      (fun s t => VFin c base T wide u v Q row E (accN c row (tqE c E) u v 257) A s ∧
-        VFin c base T wide u v Q row E (accN c row (tqE c E) u v 257) A t) := by
-  let I3 : State → Prop := VOut c base T wide u v Q row E (accN c row (tqE c E) u v 257)
-  let I5 : State → Prop := VPack c base T wide u v Q row E (accN c row (tqE c E) u v 257)
+    RelCT isa (fun s t => VBase c base T size u v Q row E s ∧ VBase c base T size u v Q row E t) (vmain c)
+      (fun s t => VFin c base T size u v Q row E (accN c row (tqE c E) u v 257) A s ∧
+        VFin c base T size u v Q row E (accN c row (tqE c E) u v 257) A t) := by
+  let I3 : State → Prop := VOut c base T size u v Q row E (accN c row (tqE c E) u v 257)
+  let I5 : State → Prop := VPack c base T size u v Q row E (accN c row (tqE c E) u v 257)
   rw [vmain]
   refine RelCT.seq (R := fun s t => I5 s ∧ I5 t) ?_ (rel_stage hk.pack (I := I5)
     (fun s t hs ht r hr => by
@@ -404,16 +404,16 @@ theorem vmain_relCT (hk : VChecks c) (hV : VLay c wide) (hL : JointLayout c wide
   exact vloop_relCT (E := E) (u := u) (v := v) (Q := Q) (row := row) (base := base) (T := T) hk hV h9
 
 /-- What the test of `R`'s `Z` leaves in each run: the fields `Joint.window` reads, and its input. -/
-def VZ (c : Joint.Cfg) (base T : Addr) (wide u v : Nat) {G : Point Cv} (Q : Point Cv)
+def VZ (c : Joint.Cfg) (base T : Addr) (size u v : Nat) {G : Point Cv} (Q : Point Cv)
     (row : JointGeneratorRow c.K.M.n Cv G (jointGTop c)) (E : Nat → Fe Cv)
     (acc : Option (Fin pN × Fin pN × Fin pN)) (e : State) : Prop :=
-  Inv c.K.M base wide Cv.p (· ∈ nafSlots c.K) (winRo c.K) E e ∧ JointWindowInput c Cv base T wide u v Q row e ∧
+  Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E e ∧ JointWindowInput c Cv base T size u v Q row e ∧
     e.zf = some (decide (zFin acc = 0))
 
-theorem vzero_ok (hL : JointLayout c wide) (hN : Lay c.K.M wide (· ∈ nafSlots c.K))
+theorem vzero_ok (hL : JointLayout c size) (hN : Lay c.K.M size (· ∈ nafSlots c.K))
     (hm : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) {acc : Option (Fin pN × Fin pN × Fin pN)} {A : Point Cv} {w : State}
-    (h : VFin c base T wide u v Q row E acc A w) :
-    WP isa (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) w (VZ c base T wide u v Q row E acc) := by
+    (h : VFin c base T size u v Q row E acc A w) :
+    WP isa (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) w (VZ c base T size u v Q row E acc) := by
   have mz : c.K.R.z ∈ winRo c.K ++ jacCoords c.K.R := List.mem_append_right _ (by simp [jacCoords])
   refine WP.mono_syms (zeroField_ok hN hm h.field mz) fun e ⟨ez, ie, ke⟩ ye => ?_
   have kw : ProgKeep c.K.M base (jointWork c) w e := ke.mono (fun _ h => absurd h List.not_mem_nil)
@@ -423,14 +423,14 @@ theorem vzero_ok (hL : JointLayout c wide) (hN : Lay c.K.M wide (· ∈ nafSlots
       fun x hx => (ie.val x (List.mem_append_left _ hx)).trans (h.ro x hx)⟩, we.1, by rw [ez, h.z]⟩
 
 /-- The fields the vectors' code only reads are those both runs started with. -/
-theorem VBase.congr {E' : Nat → Fe Cv} {s : State} (h : VBase c base T wide u v Q row E s)
-    (he : ∀ x ∈ winRo c.K, E x = E' x) : VBase c base T wide u v Q row E' s :=
+theorem VBase.congr {E' : Nat → Fe Cv} {s : State} (h : VBase c base T size u v Q row E s)
+    (he : ∀ x ∈ winRo c.K, E x = E' x) : VBase c base T size u v Q row E' s :=
   ⟨⟨h.core.field, fun x hx => (h.core.ro x hx).trans (he x hx), h.core.rz, h.core.input⟩, h.gtab⟩
 
 /-- The joint multiplication with the loop in vectors, in two runs. -/
 theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VChecks c) {double : Prog isa}
-    (hV : VLay c wide) (hL : JointAddLayout c wide) (hInit : JointInitLayout c wide) (h9 : c.gw = 9)
-    (hm : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv wide double)
+    (hV : VLay c size) (hL : JointAddLayout c size) (hInit : JointInitLayout c size) (h9 : c.gw = 9)
+    (hm : UnitMod Cv.p (2 ^ (64 * c.K.M.n))) (hd : JDblOk Cv c.dbl) (hD : JointDoubler c Cv size double)
     (hOne : c.K.one < Cv.p) (hOneVal : toM Cv.p (2 ^ (64 * c.K.M.n)) c.K.one = 1)
     (hG : onCurve Cv G = true) (hQ : onCurve Cv Q = true) (hZ : c.coZ = true → PrimeOrder Cv ∧ 17 ≤ Cv.n ∧ AM3 Cv)
     (hc : JointCachedChecks c) (hf : JointFixedChecks c) (ht : JointTableChecks c)
@@ -438,16 +438,16 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
     (hctr : ScratchCT (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 (Joint.top c)))]))
     (hzero : ScratchCT (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)))
     (hu : u < 2 ^ Joint.sbits c) (hv : v < 2 ^ Joint.sbits c) {E₀ : Nat → Fe Cv} :
-    RelCT isa (fun s t => FieldPair c.K.M base wide Cv.p (· ∈ nafSlots c.K) (winRo c.K) E₀ s t ∧
-        (JointWindowInput c Cv base T wide u v Q row s ∧ GTab base T wide s) ∧
-        JointWindowInput c Cv base T wide u v Q row t ∧ GTab base T wide t)
+    RelCT isa (fun s t => FieldPair c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E₀ s t ∧
+        (JointWindowInput c Cv base T size u v Q row s ∧ GTab base T size s) ∧
+        JointWindowInput c Cv base T size u v Q row t ∧ GTab base T size t)
       (vwindow c double).inline (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
   have hLl := hL.lookup.layout
   have hN := hInit.naf.lay
   have hn := hV.n
   -- The test of `Z` and what follows it.
   have rest (acc : Option (Fin pN × Fin pN × Fin pN)) (A : Point Cv) : RelCT isa (fun s t =>
-      VFin c base T wide u v Q row E₀ acc A s ∧ VFin c base T wide u v Q row E₀ acc A t)
+      VFin c base T size u v Q row E₀ acc A s ∧ VFin c base T size u v Q row E₀ acc A t)
       (.seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z))
         (.ite .e (Joint.window c double).inline (.block [.alu32 .xor .rbx (.reg .rbx)])))
       (fun s t => s.gpr .rdi = base ∧ t.gpr .rdi = base) := by
@@ -462,17 +462,17 @@ theorem vwindow_relCT (hC : Law Cv) (hO : PrimeOrder Cv) (ha : AM3 Cv) (hk : VCh
         hG hQ hZ hc hf ht hcache hseed hctr hu hv).mono (fun s t h => ⟨⟨h.1.1.1, h.1.2.1⟩, h.1.1.2.1, h.1.2.2.1⟩)
         (fun s t h => ⟨h.2.1.field.scr.rdi, h.2.2.1.field.scr.rdi⟩)
     · -- `Z` is not zero: `R` is the sum
-      exact (rel_stage hk.ctr0 (I := VZ c base T wide u v Q row E₀ acc) (F := fun f => f.gpr .rdi = base)
+      exact (rel_stage hk.ctr0 (I := VZ c base T size u v Q row E₀ acc) (F := fun f => f.gpr .rdi = base)
         (fun _ _ _ _ _ hr => absurd hr List.not_mem_nil)
         (fun e he => WP.mono (Mont.X86_64.xorzero_ok e .rbx) fun f ⟨_, kf⟩ =>
           (kf.1 .rdi (by decide)).trans he.1.scr.rdi)).mono (fun s t h => h.1) (fun s t h => h)
   rw [vwindow]
   simp only [Code.inline]
-  refine RelCT.seq (R := fun s t => VBase c base T wide u v Q row E₀ s ∧ VBase c base T wide u v Q row E₀ t) ?_ ?_
+  refine RelCT.seq (R := fun s t => VBase c base T size u v Q row E₀ s ∧ VBase c base T size u v Q row E₀ t) ?_ ?_
   · exact (rel_stage (rs := [.rdi]) hseed
-      (I := fun s => Inv c.K.M base wide Cv.p (· ∈ nafSlots c.K) (winRo c.K) E₀ s ∧
-        JointWindowInput c Cv base T wide u v Q row s ∧ GTab base T wide s)
-      (F := VBase c base T wide u v Q row E₀)
+      (I := fun s => Inv c.K.M base size Cv.p (· ∈ nafSlots c.K) (winRo c.K) E₀ s ∧
+        JointWindowInput c Cv base T size u v Q row s ∧ GTab base T size s)
+      (F := VBase c base T size u v Q row E₀)
       (fun s t hs ht r hr => by
         rw [List.mem_singleton] at hr; subst hr
         exact hs.1.scr.rdi.trans ht.1.scr.rdi.symm)

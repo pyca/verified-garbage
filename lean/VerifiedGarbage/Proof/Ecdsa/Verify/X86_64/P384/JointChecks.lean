@@ -98,11 +98,11 @@ local macro "jslots" : tactic => `(tactic| plain_simp_names (simp only [jointSlo
 
 /-- `doubleIn` of the accumulator is a doubler of the joint loop, whether its products are
 written out or not (`Mod.inl`). -/
-theorem doubleIn_doubler {c : Joint.Cfg} {C : Curve} {wide : Nat}
-    (hL : JointAddLayout c wide) (hm : UnitMod C.p (2^(64*c.K.M.n))) (hC : Law C) (ha : AM3 C)
+theorem doubleIn_doubler {c : Joint.Cfg} {C : Curve} {size : Nat}
+    (hL : JointAddLayout c size) (hm : UnitMod C.p (2^(64*c.K.M.n))) (hC : Law C) (ha : AM3 C)
     (hnd : (rcbW c.K.S c.K.R).Nodup) {il : Bool}
     (hct : ScratchCT (doubleIn { c.K.M with inl := il } c.K.S c.K.R).inline) :
-    JointDoubler c C wide (doubleIn { c.K.M with inl := il } c.K.S c.K.R) := by
+    JointDoubler c C size (doubleIn { c.K.M with inl := il } c.K.S c.K.R) := by
   have hd : (dblInSlots c.K.S c.K.R).Nodup := by
     simp only [rcbW, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
     simp only [dblInSlots, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]

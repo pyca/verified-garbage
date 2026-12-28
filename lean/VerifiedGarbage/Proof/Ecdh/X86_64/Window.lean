@@ -278,8 +278,8 @@ theorem se_mask {m : Nat} (hm : m < 31) :
   omega_arith
 
 /-- `r8 = [d] mod 2^m`. -/
-theorem movAnd_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {d m : Nat}
-    (hd : d + 8 ≤ wide) (hm : m < 31) :
+theorem movAnd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d m : Nat}
+    (hd : d + 8 ≤ size) (hm : m < 31) :
     WP isa (.block [.mov .r8 (.mem (sc d)), .alu .and .r8 (.imm (BitVec.ofNat 32 (2 ^ m - 1)))]) s
       fun s' => (s'.gpr .r8).toNat = (word s.mem base d).toNat % 2 ^ m ∧ Keeps [.r8] s s' := by
   apply WP.of_runBlock

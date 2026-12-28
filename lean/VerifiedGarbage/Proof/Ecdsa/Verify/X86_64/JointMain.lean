@@ -107,15 +107,15 @@ theorem combGenerator_coordinates {n : Nat} {C : Curve} {odd : Bool} {H J a : Na
   rw [wordsVal_addr,wordsVal_addr,Nat.add_zero]
   simpa only [Nat.zero_mul,BitVec.add_zero] using he
 
-theorem jointGenerator_of_table {c : Joint.Cfg} {C : Curve} {H J wide : Nat}
+theorem jointGenerator_of_table {c : Joint.Cfg} {C : Curve} {H J size : Nat}
     {tbl : List (List (Nat×Nat))}
     (hm : UnitMod C.p (2^(64*c.K.M.n))) (hC : Law C) (hp : C.p<2^(64*c.K.M.n))
     (hT : GRowOk C (c.gw==9) H J tbl)
     {s : State} {T base : Addr} (ht : TblMem s T (tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl))
     (hout : ∀ i<(tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length,∀ b<8,
-      wide≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
+      size≤ofs base (T+BitVec.ofNat 64 (8*i)+BitVec.ofNat 64 b))
     (hsym : s.syms c.tsym=T) :
-    JointGenerator c C base T wide (combGeneratorRow c.K.M.n hm hC hT) s := by
+    JointGenerator c C base T size (combGeneratorRow c.K.M.n hm hC hT) s := by
   obtain ⟨Hw,hH,hi⟩ := hT.rows
   have hlen : (tcombWords c.K.M.n (2^(64*c.K.M.n)) C.p tbl).length=J*(Hw*(2*c.K.M.n)) :=
     tcombWords_length (n:=c.K.M.n) (R:=2^(64*c.K.M.n)) (p:=C.p) hT.len hH

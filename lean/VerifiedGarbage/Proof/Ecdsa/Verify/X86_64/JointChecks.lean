@@ -98,12 +98,12 @@ open VG VG.X86_64 VG.Impl.P256.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X8
 open VG.Proof.Mont VG.Proof.Mont.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open Spec.Weierstrass
 
-theorem p256_doubler {c : Joint.Cfg} {wide : Nat}
-    (hL : JointLayout c wide) (hn : c.K.M.n=4) (hm : UnitMod Spec.P256.p (2^(64*c.K.M.n)))
+theorem p256_doubler {c : Joint.Cfg} {size : Nat}
+    (hL : JointLayout c size) (hn : c.K.M.n=4) (hm : UnitMod Spec.P256.p (2^(64*c.K.M.n)))
     (hC : Law Spec.P256.curve) (ha : AM3 Spec.P256.curve)
     (hd : (doubleSlots c.K.S c.K.R).Nodup) (hct : ScratchCT (jointDouble c.K).inline)
     (hi : (doubleHalfPublic c.K.M c.K.S c.K.R).inline = doubleHalfPublic c.K.M c.K.S c.K.R) :
-    JointDoubler c Spec.P256.curve wide (jointDouble c.K) := by
+    JointDoubler c Spec.P256.curve size (jointDouble c.K) := by
   have hw : ∀ x∈doubleSlots c.K.S c.K.R,x∈jointWork c := by
     intro x hx
     simp only [doubleSlots,jointWork,winOther,rcbW,List.mem_append,List.mem_cons,List.not_mem_nil,or_false] at hx ⊢

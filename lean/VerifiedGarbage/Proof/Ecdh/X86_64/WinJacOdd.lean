@@ -57,8 +57,8 @@ private theorem parity_fact (w : BitVec 64) :
   · rw [decide_eq_false h, decide_eq_true (by omega_using [h])]; decide
 
 /-- `rcx` all ones if the word at `x` is even, else zero. -/
-theorem parityMask_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {x : Nat}
-    (hx : x + 8 ≤ wide) :
+theorem parityMask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {x : Nat}
+    (hx : x + 8 ≤ size) :
     WP isa (.block [.mov .rcx (.mem (sc x)), .alu .and .rcx (.imm 1), .alu .sub .rcx (.imm 1)]) s fun t =>
       t.gpr .rcx = bmask (decide ((word s.mem base x).toNat % 2 = 0)) ∧ Keeps [.rcx] s t := by
   rw [← List.singleton_append, WP.block_append_iff]
@@ -77,8 +77,8 @@ theorem wordsVal_mod_two (m : Mem) (base : Addr) (d k : Nat) (hk : 0 < k) :
   rw [wordsVal]; omega_using []
 
 /-- `[k] = nv - [k]` (modulo `2^(64 n)`) if `[k]` is even, through `[t]`. -/
-theorem oddScalar_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {n nv k t : Nat}
-    (h0 : 0 < n) (hk : k + 8 * n ≤ wide) (ht : t + 8 * n ≤ wide) (hsep : k + 8 * n ≤ t ∨ t + 8 * n ≤ k)
+theorem oddScalar_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {n nv k t : Nat}
+    (h0 : 0 < n) (hk : k + 8 * n ≤ size) (ht : t + 8 * n ≤ size) (hsep : k + 8 * n ≤ t ∨ t + 8 * n ≤ k)
     (hnv : nv < 2 ^ (64 * n)) :
     WP isa (.block (oddScalar n nv k t)) s fun s' =>
       (∃ tv : Nat, tv < 2 ^ (64 * n) ∧
@@ -128,8 +128,8 @@ theorem oddScalar_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wid
       rcases hw with (h | h) | h <;> simp [h]
 
 /-- `rcx = b - 1` for the byte `b ∈ {0, 1}` at `x`: all ones for `0`. -/
-theorem byteMask_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {x : Nat}
-    (hx : x + 1 ≤ wide) {b : Bool} (hb : s.mem (off base x) = if b then 1 else 0) :
+theorem byteMask_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {x : Nat}
+    (hx : x + 1 ≤ size) {b : Bool} (hb : s.mem (off base x) = if b then 1 else 0) :
     WP isa (.block [.movzx8 .rcx (sc x), .alu .sub .rcx (.imm 1)]) s fun t =>
       t.gpr .rcx = bmask (!b) ∧ Keeps [.rcx] s t := by
   have hn := hs.nowrap

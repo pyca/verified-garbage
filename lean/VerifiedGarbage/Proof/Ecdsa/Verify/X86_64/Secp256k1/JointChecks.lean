@@ -922,23 +922,23 @@ theorem table_call_ok : JointTableCallOk publicJointF Impl.Weierstrass.PointOps.
 /-! ## Timing -/
 
 /-- Two runs after `m` entries: the same values in the live slots, and `m` in `rbx`. -/
-def TP (C : Curve) (base : Addr) (wide m : Nat) (s t : State) : Prop :=
-  ∃ E, FieldPair publicJointF.K.M base wide C.p (·∈jointSlots publicJointF) (tcLive m) E s t ∧
+def TP (C : Curve) (base : Addr) (size m : Nat) (s t : State) : Prop :=
+  ∃ E, FieldPair publicJointF.K.M base size C.p (·∈jointSlots publicJointF) (tcLive m) E s t ∧
     s.gpr .rbx=BitVec.ofNat 64 m ∧ t.gpr .rbx=BitVec.ofNat 64 m
 
 theorem cV_fixed : ∀ x∈PointOps.cV publicJointF.K publicJointF.selected, x∈tcFixed := by decide +kernel
 
-theorem cachedLay {wide : Nat} (hL : JointInitLayout publicJointF wide) :
-    PointOps.CachedLay publicJointF.K publicJointF.selected wide (·∈jointSlots publicJointF) dblJ0 :=
+theorem cachedLay {size : Nat} (hL : JointInitLayout publicJointF size) :
+    PointOps.CachedLay publicJointF.K publicJointF.selected size (·∈jointSlots publicJointF) dblJ0 :=
   ⟨hL.layout.lay,joint_add_layout.addApart,joint_add_layout.cache2Apart,joint_add_layout.cache3Apart,
     by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,by decide +kernel,
     by decide +kernel⟩
 
-theorem table_step_ct {C : Curve} {base : Addr} {wide m : Nat} (hL : JointInitLayout publicJointF wide)
+theorem table_step_ct {C : Curve} {base : Addr} {size m : Nat} (hL : JointInitLayout publicJointF size)
     (hm : UnitMod C.p (2^(64*publicJointF.K.M.n))) (hOne : publicJointF.K.one<C.p) (hm8 : m<8)
     :
-    RelCT isa (TP C base wide m) (Joint.tableCallStep publicJointF Impl.Weierstrass.PointOps.secp256k1).inline
-      (fun s t => TP C base wide (m+1) s t ∧
+    RelCT isa (TP C base size m) (Joint.tableCallStep publicJointF Impl.Weierstrass.PointOps.secp256k1).inline
+      (fun s t => TP C base size (m+1) s t ∧
         s.cf=some (decide (m+1<8)) ∧ t.cf=some (decide (m+1<8))) := by
   obtain hnc : (PointOps.addCachedBody publicJointF.K publicJointF.selected dblJ0).noCalls=true := by
     decide +kernel
@@ -951,7 +951,7 @@ theorem table_step_ct {C : Curve} {base : Addr} {wide m : Nat} (hL : JointInitLa
     joint_cached_checks.add joint_cached_checks.copy (V:=tcLive m) (fun x hx => mem_tcLive_fixed (cV_fixed x hx)) ⟨dblJ0N,dblJ0N_ok,dblJ0_eq⟩
   rw [Code.inline_of_noCalls hnc] at hb
   apply RelCT.seq ((relCT_keepGprS (v:=BitVec.ofNat 64 m) (Proof.Weierstrass.X86_64.PointOps.wrap_relCT hb) addCachedFn_keeps).mono
-    (Q':=fun (s t : State) => ∃ e, FieldPair publicJointF.K.M base wide C.p (·∈jointSlots publicJointF)
+    (Q':=fun (s t : State) => ∃ e, FieldPair publicJointF.K.M base size C.p (·∈jointSlots publicJointF)
       (jacCoords publicJointF.K.R++tcLive m) e s t ∧
       s.gpr .rbx=BitVec.ofNat 64 m ∧ t.gpr .rbx=BitVec.ofNat 64 m)
     (fun _ _ h => h) (fun _ _ ⟨⟨e,p⟩,rest⟩ => ⟨e,p,rest⟩))
@@ -961,7 +961,7 @@ theorem table_step_ct {C : Curve} {base : Addr} {wide m : Nat} (hL : JointInitLa
   apply RelCT.seq (nafTableStore_relCT (base:=base) (j:=m) (E:=e) hL.layout.lay (Or.inl rfl) rfl rfl hm8
     hL.tableSmall (by have := hL.naf.table_le; omega_using [this]) (tbl_sl (m+1) (by omega_using []) (by omega_using [hm8]))
     (fun _ hx => List.mem_append_left _ hx) (by decide) tableStore_ct)
-  obtain adv := keepsField_relCT (M:=publicJointF.K.M) (base:=base) (wide:=wide) (m:=C.p)
+  obtain adv := keepsField_relCT (M:=publicJointF.K.M) (base:=base) (size:=size) (m:=C.p)
     (Sl:=(·∈jointSlots publicJointF))
     (V:=jacCoords (publicJointF.K.tblPt (m+1))++(jacCoords publicJointF.K.R++tcLive m))
     (E:=pointTransferEnv e (publicJointF.K.tblPt (m+1)) publicJointF.K.R)
@@ -982,13 +982,13 @@ theorem table_step_ct {C : Curve} {base : Addr} {wide m : Nat} (hL : JointInitLa
 
 /-- The table by calls is constant time. -/
 theorem table_call_ct : JointTableCallCT publicJointF Impl.Weierstrass.PointOps.secp256k1 := by
-  intro C base wide E hL hm hOne
+  intro C base size E hL hm hOne
   have lay := hL.layout.lay
   obtain hnc : (PointOps.doubleBody publicJointF.K dblJ0).noCalls=true := by decide +kernel
-  let I := fun j s t => 1≤j ∧ j≤7 ∧ TP C base wide (8-j) s t
+  let I := fun j s t => 1≤j ∧ j≤7 ∧ TP C base size (8-j) s t
   obtain step : ∀ j, RelCT isa (I j) (Joint.tableCallStep publicJointF Impl.Weierstrass.PointOps.secp256k1).inline
       (fun s t => eval .b s=eval .b t ∧
-        (eval .b s=some false → TP C base wide 8 s t) ∧
+        (eval .b s=some false → TP C base size 8 s t) ∧
         (eval .b s=some true → ∃ n<j, I n s t)) := by
     intro j
     by_cases hj : 1≤j
@@ -1010,21 +1010,21 @@ theorem table_call_ct : JointTableCallCT publicJointF Impl.Weierstrass.PointOps.
       · exact RelCT.of_false (fun _ _ h => hj7 h.2.1)
     · exact RelCT.of_false (fun _ _ h => hj h.1)
   obtain lift : ∀ {V : List Nat} {E : Nat → Fe C} {s : State},
-      Inv publicJointF.K.M base wide C.p (·∈nafSlots publicJointF.K) V E s →
-      Inv publicJointF.K.M base wide C.p (·∈jointSlots publicJointF) V E s :=
+      Inv publicJointF.K.M base size C.p (·∈nafSlots publicJointF.K) V E s →
+      Inv publicJointF.K.M base size C.p (·∈jointSlots publicJointF) V E s :=
     fun hi => ⟨hi.scr,hi.mod,fun x hx => List.mem_append_left _ (List.mem_append_left _ (hi.sl x hx)),hi.lt,hi.val⟩
   rw [Joint.tableCall]
   simp only [Code.inline]
-  refine RelCT.mono (P:=FieldPair publicJointF.K.M base wide C.p (·∈jointSlots publicJointF)
+  refine RelCT.mono (P:=FieldPair publicJointF.K.M base size C.p (·∈jointSlots publicJointF)
     (winRo publicJointF.K) E) ?_ (fun _ _ h => ⟨lift h.1,lift h.2⟩) (fun _ _ h => h)
   -- `R = Q`
   apply RelCT.seq (copyPoint_relCT lay (o:=publicJointF.K.R) (q:=publicJointF.K.P) (E:=E)
     (V:=winRo publicJointF.K) (by decide +kernel) (by decide +kernel) tableCopyInit_ct)
   -- `R = 2R`, by a call of `vg_secp256k1_jac_double`
-  obtain hdb : RelCT isa (FieldPair publicJointF.K.M base wide C.p (·∈jointSlots publicJointF)
+  obtain hdb : RelCT isa (FieldPair publicJointF.K.M base size C.p (·∈jointSlots publicJointF)
       (jacCoords publicJointF.K.R++winRo publicJointF.K)
       (copyPointEnv E publicJointF.K.R publicJointF.K.P)) (PointOps.doubleBody publicJointF.K dblJ0)
-      (fun s t => ∃ E',FieldPair publicJointF.K.M base wide C.p (·∈jointSlots publicJointF)
+      (fun s t => ∃ E',FieldPair publicJointF.K.M base size C.p (·∈jointSlots publicJointF)
         (jacCoords publicJointF.K.R++winRo publicJointF.K) E' s t) := by
     rw [← Code.inline_of_noCalls hnc,PointOps.doubleBody]
     simp only [Code.inline]

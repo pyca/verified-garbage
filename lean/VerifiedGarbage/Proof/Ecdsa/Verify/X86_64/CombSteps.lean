@@ -31,8 +31,8 @@ open VG.Proof.X25519.X86_64 (Keeps)
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdh.X86_64 Spec.Weierstrass
 
 /-- `copy_ok`, its frame as `Unch`. -/
-theorem copyU_ok {s : State} {base : Addr} {wide : Nat} (n : Nat) {o a : Nat} (hs : Scr s base wide)
-    (ho : o + 8 * n ≤ wide) (ha : a + 8 * n ≤ wide) (hsep : o ≤ a ∨ a + 8 * n ≤ o) :
+theorem copyU_ok {s : State} {base : Addr} {size : Nat} (n : Nat) {o a : Nat} (hs : Scr s base size)
+    (ho : o + 8 * n ≤ size) (ha : a + 8 * n ≤ size) (hsep : o ≤ a ∨ a + 8 * n ≤ o) :
     WP isa (.block (copy n o a)) s fun t =>
       wordsVal t.mem base o n = wordsVal s.mem base a n ∧ KeepRegs [.rax] s t ∧ Unch base [(o, 8 * n)] s.mem t.mem :=
   WP.mono (copy_ok n hs ho ha hsep) fun _ ⟨e, k, O⟩ => ⟨e, k, O.unch⟩
@@ -70,8 +70,8 @@ theorem writeW_byte_unch (m : Mem) (base : Addr) {d : Nat} (v : BitVec 8) (h : d
   omega_using [hx]
 
 /-- `v`'s low bit, as the byte the comb's sign fix reads (`bitsAt 6 0`). -/
-theorem bit0_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {k b : Nat} (hk : k + 8 ≤ wide)
-    (hb : b + 1 ≤ wide) :
+theorem bit0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {k b : Nat} (hk : k + 8 ≤ size)
+    (hb : b + 1 ≤ size) :
     WP isa (.block [.mov .rax (.mem (sc k)), .alu .and .rax (.imm 1), .store8 (sc b) .rax]) s fun t =>
       t.mem (off base b) = (if (word s.mem base k).toNat.testBit 0 then 1 else 0) ∧ KeepRegs [.rax] s t ∧
         Unch base [(b, 1)] s.mem t.mem := by
@@ -101,8 +101,8 @@ theorem writeW_word_unch (m : Mem) (base : Addr) {d : Nat} (v : BitVec 64) (h : 
   omega_using [hx]
 
 /-- A store of any register, its frame as `Unch`. -/
-theorem storeU_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (r : Reg) {d : Nat}
-    (hd : d + 8 ≤ wide) :
+theorem storeU_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (r : Reg) {d : Nat}
+    (hd : d + 8 ≤ size) :
     WP isa (.block [.store (sc d) r]) s fun t =>
       word t.mem base d = s.gpr r ∧ KeepRegs [] s t ∧ Unch base [(d, 8)] s.mem t.mem := by
   have hn := hs.nowrap
@@ -130,7 +130,7 @@ theorem movRcx_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
-theorem loadRcx_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {d : Nat} (hd : d + 8 ≤ wide) :
+theorem loadRcx_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
     WP isa (.block [.mov .rcx (.mem (sc d))]) s fun t => t.gpr .rcx = word s.mem base d ∧ Keeps [.rcx] s t := by
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, Option.map_some, State.load64, ea_sc,

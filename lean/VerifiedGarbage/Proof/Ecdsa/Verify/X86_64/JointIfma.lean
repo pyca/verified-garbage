@@ -25,8 +25,8 @@ open VG.Impl.Ecdsa.Verify.X86_64 (U V)
 open VG.Proof.Fe48.X86_64 (JSt JPt JFin GTab)
 
 /-- `ModOkW` of one modulus is that of another with the same words and tests. -/
-theorem modOkW_of {M M' : Mod} {wide m : Nat} {mem : Mem} {base : Addr} (hn : M'.n = M.n) (ho : M'.mo = M.mo) (ht : M'.tmp = M.tmp)
-    (hi : M'.minv = M.minv) (hr : ∀ m, M.ok m = true → M'.ok m = true) (h : ModOkW M wide m mem base) : ModOkW M' wide m mem base := by
+theorem modOkW_of {M M' : Mod} {size m : Nat} {mem : Mem} {base : Addr} (hn : M'.n = M.n) (ho : M'.mo = M.mo) (ht : M'.tmp = M.tmp)
+    (hi : M'.minv = M.minv) (hr : ∀ m, M.ok m = true → M'.ok m = true) (h : ModOkW M size m mem base) : ModOkW M' size m mem base := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, hr m h7⟩ <;> simp only [hn, ho, ht, hi] <;> with_reducible assumption
 
