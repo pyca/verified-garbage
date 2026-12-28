@@ -27,6 +27,11 @@ def inst : Instance where
 implementations of P-384's functions all need no more. -/
 def compactScratchWords : Nat := 748
 
+/-- 6,784 bytes of working space, in `u64`s, for a target whose
+implementations of a function all need no more, but more than
+`compactScratchWords`. -/
+def midScratchWords : Nat := 848
+
 /-- `vg_ec_p384_public_key` on every target, with `words` `u64`s of working space. -/
 def publicKeyApi (words : Nat := scratchWords) : Api := inst.publicKeyApi words
 
