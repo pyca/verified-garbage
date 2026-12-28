@@ -13,7 +13,7 @@
 ///
 /// * `out` must be valid for reads and writes of 133 bytes.
 /// * `d` must be valid for reads of 66 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 5952 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
 /// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).

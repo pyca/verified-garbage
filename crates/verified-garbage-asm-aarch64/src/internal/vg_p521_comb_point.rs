@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p521_comb_point() {
     core::arch::naked_asm!(
-        r".inst 0x4e083fd1,0xd37df22a,0xcb0a000a,0x9129014a,0xf940014a,0x9240154b,0x92401d4a,0xf902f80a
+        r".inst 0x4e083fd1,0xd37df22a,0xcb0a000a,0x9126c14a,0xf940014a,0x9240154b,0x92401d4a,0xf902f80a
 .inst 0xd2800990,0xcb110210,0xd2801121,0x9b017e01,0xd34bfc21,0xd28001f1,0x9b117c31,0xcb110210
 .inst 0xd2848011,0x9b117e10",
         concat!("adrp x17, ", vg_sym_page!("{VG_P521_COMB}")),

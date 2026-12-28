@@ -396,7 +396,7 @@ bl {vg_clear_regs}
 /// * `out` must be valid for reads and writes of 132 bytes.
 /// * `d` must be valid for reads of 66 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 5952 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
