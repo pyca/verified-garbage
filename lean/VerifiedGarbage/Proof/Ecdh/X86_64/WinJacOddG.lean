@@ -54,7 +54,7 @@ constants, the memory but `W`, and `[k]P` at `R` in projective coordinates, each
 structure MulPostP (c : Cfg) (W : List (Nat × Nat)) (base : Addr) (g : Reg → BitVec 64) (P : Point c.C) (k : Nat)
     (s s' : State) : Prop where
   keep : KeepRegs (powClob c.n) s s'
-  scr : Scr s' base size
+  scr : Scr s' base wide
   fixed : Fixed c base g s'.mem
   unch : Unch base W s.mem s'.mem
   q : 1 ≤ k → k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
@@ -70,19 +70,19 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     (hn2 : c.C.n % 2 = 1) {e : Nat}
     (hJ5 : 2 ^ (64 * c.n) + e ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ c - 1))
     {G : Addr → State → Prop}
-    (hG : ∀ {base : Addr} {s s' : State}, G base s → s'.syms = s.syms → s'.rd = s.rd → Beyond base size s.mem s'.mem →
+    (hG : ∀ {base : Addr} {s s' : State}, G base s → s'.syms = s.syms → s'.rd = s.rd → Beyond base wide s.mem s'.mem →
       G base s')
     {wnd : Prog isa} {V : List (Nat × Nat)} (hV : FixedOk c V)
     (hVt : ∀ w ∈ V, bitsAt c.n 0 + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n 0)
     (hwnd : ∀ {P : Point c.C}, onCurve c.C P = true → ∀ {k : Nat}, k ≤ 2 * 32 ^ ((jwQO c).J - 1) →
-      ∀ {base : Addr} {s : State}, Scr s base size → ModOkW (jwQO c).M size c.C.p s.mem base → G base s →
+      ∀ {base : Addr} {s : State}, Scr s base wide → ModOkW (jwQO c).M wide c.C.p s.mem base → G base s →
       ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → JacWinFixedO (jwQO c) c.C base s P k →
       WP isa wnd.inline s fun s' => KeepRegs (powClob (jwQO c).M.n) s s' ∧
-        Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M size c.C.p s'.mem base ∧
+        Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M wide c.C.p s'.mem base ∧
         (∀ x ∈ [(jwQO c).R.x, (jwQO c).R.y, (jwQO c).R.z], wordsVal s'.mem base x (jwQO c).M.n < c.C.p) ∧
         (∀ kO, k = kO + e → kO % 2 = 1 → kO < c.C.n → Rep c.C (tmv c.C (jwQO c).M.n base s' (jwQO c).R.x)
           (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul kO P)))
-    {base : Addr} {s : State} (hs : Scr s base size) (hG₀ : G base s) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
+    {base : Addr} {s : State} (hs : Scr s base wide) (hG₀ : G base s) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P)
     {k : Nat} (hk : sv c base s K = k) (hk8 : k < 2 ^ (8 * c.C.len))
@@ -92,7 +92,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   have hp3 := hc.p_ge
   obtain hJle := jwinJ_le hc
   refine WP.seq (WP.mono_syms (maskK_ok hc hs (hk ▸ hk8)) fun s₁ ⟨hs₁, k₁, e₁, U₁⟩ sy₁ => ?_)
@@ -102,7 +102,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
   have hJ : (jwQO c).J = Impl.Ecdh.X86_64.Cfg.jwinJ c := rfl
   have hK : c.winK = c.sl WK := rfl
   have hB : c.winBits = c.sl WB := rfl
-  obtain hWK : c.sl WK + 16 * c.n ≤ size := by
+  obtain hWK : c.sl WK + 16 * c.n ≤ wide := by
     simp (disch := sl_ne) only [sl_eq]; rcases h46 with h4 | h4 <;> rw [h4] <;> unfold WK <;> omega_arith
   obtain hKW := sl_lt c (show K < WK by decide)
   obtain h32 : (32 : Nat) ^ Impl.Ecdh.X86_64.Cfg.jwinJ c ≤ 2 ^ (64 * c.n + 63) := by
@@ -113,7 +113,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     rw [show Impl.Ecdh.X86_64.Cfg.jwinJ c = Impl.Ecdh.X86_64.Cfg.jwinJ c - 1 + 1 by omega_arith, Nat.pow_succ]
     omega_arith
   obtain e82 : c.sl WK + 16 * c.n = c.sl WB := by simp (disch := sl_ne) only [sl_eq]; unfold WK WB; omega_arith
-  obtain hBs : c.sl WB + 80 * c.n ≤ size := by
+  obtain hBs : c.sl WB + 80 * c.n ≤ wide := by
     simp (disch := sl_ne) only [sl_eq]; rcases h46 with h4 | h4 <;> rw [h4] <;> unfold WB <;> omega_arith
   have hnN : c.C.n < 2 ^ (64 * c.n) := hc.n_lt
   rw [Impl.Ecdh.X86_64.Cfg.jwinPrepO]
@@ -121,12 +121,12 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
   simp only [Code.inline]
   rw [WP.block_append_iff, hK]
   refine WP.mono_syms (oddScalar_ok hs₁ (n := c.n) (nv := c.C.n) (k := c.sl K) (t := c.sl WK) h0
-    (sl_le c h7 (by decide)) (by omega_arith) (Or.inl (by omega_arith)) hnN)
+    (sl_leW c h7 (by decide)) (by omega_arith) (Or.inl (by omega_arith)) hnN)
     fun s₁' ⟨⟨tv, htv, htv', ek⟩, ko, Uo⟩ sy₁' => ?_
   obtain hs₁' := hs₁.of_keepRegs ko (by decide)
   obtain hkO : wordsVal s₁'.mem base (c.sl K) c.n < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
   refine WP.mono_syms (addConst_ok hs₁' (n := c.n) (src := c.sl K) (dst := c.sl WK)
-    (c := 32 ^ Impl.Ecdh.X86_64.Cfg.jwinJ c - 1 + e) h0 (sl_le c h7 (by decide)) (by omega_arith)
+    (c := 32 ^ Impl.Ecdh.X86_64.Cfg.jwinJ c - 1 + e) h0 (sl_leW c h7 (by decide)) (by omega_arith)
     (Or.inl (by omega_arith)) (by
       rw [show 64 * (c.n + 1) = 64 * c.n + 63 + 1 by omega_arith, Nat.pow_succ]
       have := Nat.two_pow_pos (64 * c.n + 63); omega_arith)
@@ -179,17 +179,17 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     refine hG hG₀ (by rw [sy₃, sy₂, sy₁', sy₁]) (by rw [k₃.rd, k₂.rd, ko.rd, k₁.rd]) ?_
     refine (Unch.beyond U₁ fun w hw => ?_).trans (Unch.beyond U₃ fun w hw => ?_)
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-      rw [List.mem_singleton.mp hi]; exact sl_le c h7 (by decide)
+      rw [List.mem_singleton.mp hi]; exact sl_leW c h7 (by decide)
     · rcases List.mem_append.mp hw with hw | hw
       · simp only [winX, List.mem_cons, List.not_mem_nil, or_false] at hw
         rcases hw with rfl | rfl
         · rw [hK]; exact hWK
         · rw [hB]; exact hBs
       · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-        rw [List.mem_singleton.mp hi]; exact sl_le c h7 (by decide)
+        rw [List.mem_singleton.mp hi]; exact sl_leW c h7 (by decide)
   obtain hkJ : kO + e ≤ 2 * 32 ^ ((jwQO c).J - 1) := by
     rw [hJ]; omega_arith
-  refine WP.seq (WP.mono (hwnd hP hkJ hs₃ hM₃ hG₃ F₃ hF) fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ => ?_)
+  refine WP.seq (WP.mono (hwnd hP hkJ hs₃ (modPW_of hc hM₃.val) hG₃ F₃ hF) fun s₄ ⟨K₄, U₄, M₄, L₄, R₄⟩ => ?_)
   rw [show jwW (jwQO c) = jwW (jwQ c) from rfl, jwW_eq] at U₄
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_powClob _)
   obtain F₄ := F₃.unch h7 hn ((fixedOk_slW (by decide)).append hV) U₄
@@ -241,7 +241,7 @@ theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     simpa only [Nat.add_zero] using ht₀
   rw [Nat.add_zero] at hT0
   rw [WP.block_append_iff]
-  refine WP.mono (byteMask_ok hs₅ (x := bitsAt c.n 0) (by have := bitsAt_le c h7 (j := 0) (by decide); omega_arith)
+  refine WP.mono (byteMask_ok hs₅ (x := bitsAt c.n 0) (by have := bitsAt_leW c h7 (j := 0) (by decide); omega_arith)
     hT0) fun s₆ ⟨x₆, k₆⟩ => ?_
   obtain hs₆ := hs₅.of_keeps k₆ (by decide)
   have m₆ : s₆.mem = s₅.mem := k₆.2.1
@@ -370,15 +370,15 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     (hn2 : c.C.n % 2 = 1) {e : Nat}
     (hJ5 : 2 ^ (64 * c.n) + e ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ c - 1))
     {G : Addr → State → Prop}
-    (hG : ∀ {base : Addr} {s s' : State}, G base s → s'.syms = s.syms → s'.rd = s.rd → Beyond base size s.mem s'.mem →
+    (hG : ∀ {base : Addr} {s s' : State}, G base s → s'.syms = s.syms → s'.rd = s.rd → Beyond base wide s.mem s'.mem →
       G base s')
     {wnd : Prog isa} {V : List (Nat × Nat)} (hV : FixedOk c V)
     (hVt : ∀ w ∈ V, bitsAt c.n 0 + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n 0)
     (hwnd : ∀ {P : Point c.C}, onCurve c.C P = true → ∀ {k : Nat}, k ≤ 2 * 32 ^ ((jwQO c).J - 1) →
-      ∀ {base : Addr} {s : State}, Scr s base size → ModOkW (jwQO c).M size c.C.p s.mem base → G base s →
+      ∀ {base : Addr} {s : State}, Scr s base wide → ModOkW (jwQO c).M wide c.C.p s.mem base → G base s →
       ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → JacWinFixedO (jwQO c) c.C base s P k →
       WP isa wnd.inline s fun s' => KeepRegs (powClob (jwQO c).M.n) s s' ∧
-        Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M size c.C.p s'.mem base ∧
+        Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M wide c.C.p s'.mem base ∧
         (∀ x ∈ [(jwQO c).R.x, (jwQO c).R.y, (jwQO c).R.z], wordsVal s'.mem base x (jwQO c).M.n < c.C.p) ∧
         (∀ kO, k = kO + e → kO % 2 = 1 → kO < c.C.n → Rep c.C (tmv c.C (jwQO c).M.n base s' (jwQO c).R.x)
           (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul kO P))) :

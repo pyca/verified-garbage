@@ -25,7 +25,7 @@ theorem swapMask_ok {s : State} {base : Addr} (hs : Scr s base) {sw : Nat} (hsw 
     WP isa (.block ([.mov .rdx (.mem (sc SWAP)), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rdx)] :
       List Instr)) s fun s' => s'.gpr .rcx = mask (decide (sw = 1)) ∧ Keeps [.rdx, .rcx] s s' := by
   have hr : InRegions (s.rd ++ s.wr) (off base SWAP) 8 :=
-    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by decide)⟩
+    (hs.wr.append _).inRegions (contains_sc (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, RegUpd.execAlu32_xor_self, execAlu,
     State.load64, ea_sc, hs.rdi, hr, State.setReg32, RegUpd.gpr_setReg,
@@ -73,7 +73,7 @@ theorem restore_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitV
   refine WP.mono (Spill.restore_ok .rdi saved g s (by decide) (fun p hp => ?_) (by rw [hs.rdi]; exact hsv))
     fun s' ⟨h₁, h₂, hm, hrd, hwr⟩ => ⟨fun rd hrd => h₁ _ (List.mem_map_of_mem hrd), h₂, hm, hrd, hwr⟩
   have := saved_lt p hp
-  rw [hs.rdi]; exact ⟨_, List.mem_append_right _ hs.wr, contains_sc (by omega_using [this])⟩
+  rw [hs.rdi]; exact (hs.wr.append _).inRegions (contains_sc (by omega_using [this]))
 
 /-- Stores relative to a register `b`, as a list. -/
 def storesR (b : Reg) : Nat → List Reg → List Instr

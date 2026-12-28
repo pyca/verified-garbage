@@ -840,7 +840,7 @@ theorem rdc_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z
 theorem ws_wr {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) {o : Nat}
     (ho : o + 8 ≤ Z) : InRegions s.wr (s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int))) 8 := by
   rw [hs.rdi, wsa]
-  exact ⟨_, hs.wr, Offset.contains_base base ho (by have := hs.nowrap; omega)⟩
+  exact hs.wr.inRegions (Offset.contains_base base ho (by have := hs.nowrap; omega))
 
 theorem ea_ws {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (o : Nat) :
     s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int)) = VG.Proof.Mont.off base o := by
@@ -1299,7 +1299,7 @@ theorem frVSet {base : Addr} {Z : Nat} {s t : State} {d : VReg} {f : Nat → Bit
 /-- The start: from `rdi` at the working space, the first pass's precondition. -/
 theorem startW_ok (C : Cfg) (hL : C.L ≤ 11) (hL1 : 1 ≤ C.L) (hW : 52 * (C.L - 1) < 64 * C.n) (hn1 : 1 ≤ C.n)
     {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rdi = base)
-    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hw : VG.Proof.Mont.X86_64.Begins s0.wr base Z) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 8 * C.n ≤ Z) (hx : C.x + 8 * C.n ≤ Z) (hst : C.st + 8 * C.n ≤ Z)
     (hmi : C.minv + 8 ≤ Z)
     (amo : C.mo + 8 * C.n ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 8 * C.n ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
@@ -1781,7 +1781,8 @@ theorem fs_ok (C : Cfg) (U : UIn) (hC : C.L = U.L) (hL4 : 4 ≤ U.L) {s : State}
         (o + n / 8 ≤ STG ∨ STG + 32 * C.L ≤ o) → sl t.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := by
   have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area s]) :=
     ⟨area s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area,
-      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME_eq]; omega⟩
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl],
+      by simp only [State.withRegions_gpr, area, BitVec.sub_self, BitVec.toNat_zero, FRAME_eq]; omega⟩
   have hB' : Base U (s.withRegions (s.rd ++ s.wr) [area s]) := hB.of (fun _ => rfl) rfl fun _ _ _ => rfl
   have hP' : Prog U 0 (s.withRegions (s.rd ++ s.wr) [area s]) := hP.of (fun _ => rfl) fun _ _ _ => rfl
   have hLe := U.hL
@@ -2211,7 +2212,7 @@ theorem val6_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 6 → Wb
 
 theorem code_ws (C : Cfg) (h6 : C.n = 6) (h8 : C.L = 8) (hg : C.gap = 3) {base : Addr} {Z : Nat} {s0 : State}
     (hdi : s0.gpr .rdi = base)
-    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hw : VG.Proof.Mont.X86_64.Begins s0.wr base Z) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 48 ≤ Z) (hx : C.x + 48 ≤ Z) (hst : C.st + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
     (hout : C.out + 48 ≤ Z)
     (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
@@ -2315,7 +2316,7 @@ theorem valW_wordsVal (m : Mem) (base : Addr) (o : Nat) :
 /-- `code_ws` for nine words (P-521's shape): `[out] = st / (x 2^64) mod m`, `0` for `x = 0`. -/
 theorem code_ws9 (C : Cfg) (h9 : C.n = 9) (h11 : C.L = 11) (hg : C.gap = 2) {base : Addr} {Z : Nat} {s0 : State}
     (hdi : s0.gpr .rdi = base)
-    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hw : VG.Proof.Mont.X86_64.Begins s0.wr base Z) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 72 ≤ Z) (hx : C.x + 72 ≤ Z) (hst : C.st + 72 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
     (hout : C.out + 72 ≤ Z)
     (amo : C.mo + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)

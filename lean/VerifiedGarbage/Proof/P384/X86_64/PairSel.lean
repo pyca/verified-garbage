@@ -182,7 +182,7 @@ theorem ctr0_eq :
 
 
 /-- The fixed part of `selSet`: the column pointer, the counter, its step and the index. -/
-theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+theorem selSetHead_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
     {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) :
     WP isa (.block [.store (sc COLP) .rdx, .mov32 .rax (.imm 1), .xop (.movq .xmm12 .rax), .mov32 .rax (.imm 2),
         .xop (.movq .xmm13 .rax), .xop (.bin .punpckldq .xmm12 .xmm13),
@@ -195,9 +195,9 @@ theorem selSetHead_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base si
   have hn := hs.nowrap
   rw [selW_sz] at hsz
   have hctrw : InRegions s.wr (off base CTR) 16 :=
-    ⟨_, hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+    hs.wr.inRegions (hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
   have hcw : InRegions s.wr (off base COLP) 8 :=
-    ⟨_, hs.wr, hs.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
+    hs.wr.inRegions (hs.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64, hcw, ↓reduceIte,
     readSrc32, Option.map_some, State.setReg32, RegUpd.gpr_setReg, RegUpd.wr_setReg, RegUpd.wr_setXmm,
@@ -302,14 +302,14 @@ theorem GK.trans {s₁ s₂ s₃ : State} (h₁ : GK s₁ s₂) (h₂ : GK s₂ 
   ⟨fun r => (h₂.1 r).trans (h₁.1 r), h₂.2.1.trans h₁.2.1, h₂.2.2.trans h₁.2.2⟩
 
 /-- Two folded accumulators stored at `d`. -/
-theorem st2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat} (hd : d + 16 ≤ size)
+theorem st2_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {d : Nat} (hd : d + 16 ≤ wide)
     (hd63 : d + 16 < 2 ^ 63) (q : Nat) :
     WP isa (.block [.xop (.bin .punpcklqdq (selX q) (selX (q + 1))), .movdquStore (sc d) (selX q)]) s fun t =>
       word t.mem base d = qword (s.xmm (selX q)) 0 ∧ word t.mem base (d + 8) = qword (s.xmm (selX (q + 1))) 0 ∧
       Outside base d 16 s.mem t.mem ∧
       (∀ x, x ≠ selX q → t.xmm x = s.xmm x) ∧ GK s t := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base d) 16 := ⟨_, hs.wr, hs.contains (d := d) hd (by decide)⟩
+  have hw : InRegions s.wr (off base d) 16 := hs.wr.inRegions (hs.contains (d := d) hd (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, XOp.exec, ea_sc, RegUpd.gpr_setXmm, hs.rdi,
     State.store128, RegUpd.wr_setXmm, hw, ↓reduceIte, Option.some.injEq, exists_eq_left', xmm_setXmm']
@@ -329,8 +329,8 @@ theorem st2_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d 
   · simp [hx]
 
 /-- The folded accumulators stored at `d`, two at a time. -/
-theorem stores_ok {base : Addr} {size : Nat} {d : Nat} (hd : d + 96 ≤ size) (hd63 : d + 96 < 2 ^ 63) :
-    ∀ (k : Nat) (s : State), k ≤ 6 → Scr s base size →
+theorem stores_ok {base : Addr} {wide : Nat} {d : Nat} (hd : d + 96 ≤ wide) (hd63 : d + 96 < 2 ^ 63) :
+    ∀ (k : Nat) (s : State), k ≤ 6 → Scr s base wide →
     WP isa (.block ((List.range k).flatMap fun i =>
         [.xop (.bin .punpcklqdq (selX (2 * i)) (selX (2 * i + 1))), .movdquStore (sc (d + 16 * i)) (selX (2 * i))])) s
       fun t => (∀ q < 2 * k, word t.mem base (d + 8 * q) = qword (s.xmm (selX q)) 0) ∧
@@ -343,7 +343,7 @@ theorem stores_ok {base : Addr} {size : Nat} {d : Nat} (hd : d + 96 ≤ size) (h
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
     refine WP.mono (stores_ok hd hd63 k s (by omega) hs) fun t ⟨a, b, c, e, f⟩ => ?_
     rw [List.flatMap_singleton]
-    have ht : Scr t base size := ⟨(f.1 _).trans hs.rdi, f.2.2 ▸ hs.wr, hs.nowrap⟩
+    have ht : Scr t base wide := ⟨(f.1 _).trans hs.rdi, f.2.2 ▸ hs.wr, hs.nowrap⟩
     refine WP.mono (st2_ok ht (d := d + 16 * k) (by omega) (by omega) (2 * k))
       fun u ⟨a', b', c', e', f'⟩ => ⟨fun q hq => ?_, ?_, fun x hx => ?_, fun q hq hq12 => ?_, f.trans f'⟩
     · by_cases h1 : q < 2 * k
@@ -396,13 +396,13 @@ theorem cols_word {tbl : List (List (Nat × Nat))} (hl : ∀ t ∈ tbl, t.length
 /-! ## The next selection's comb -/
 
 /-- `rbx` kept at `RBXW`, and `rbx - 1` but `0` for `0` in `rbx` and `rax`. -/
-theorem clamp_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size) {v : Nat}
+theorem clamp_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : RBXW + 8 ≤ wide) {v : Nat}
     (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 2 ^ 63) :
     WP isa (.block clamp) s fun t => word t.mem base RBXW = BitVec.ofNat 64 v ∧
       t.gpr .rbx = BitVec.ofNat 64 (v - 1) ∧ t.gpr .rax = BitVec.ofNat 64 (v - 1) ∧
       Fr [.rax, .rbx] base (fun y => RBXW ≤ y ∧ y < RBXW + 8) s t ∧ t.xmm = s.xmm ∧ t.syms = s.syms := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base RBXW) 8 := ⟨_, hs.wr, hs.contains (d := RBXW) hsz (by decide)⟩
+  have hw : InRegions s.wr (off base RBXW) 8 := hs.wr.inRegions (hs.contains (d := RBXW) hsz (by decide))
   apply WP.of_runBlock
   simp only [clamp, runBlock_cons, runStep_some, runBlock_nil, exec, execAlu, readSrc, Option.bind_some, ea_sc,
     hs.rdi, State.store64, hw, ↓reduceIte, RegUpd.gpr_setReg, RegUpd.cf_setReg,
@@ -435,7 +435,7 @@ def sel0 (clr : Bool) (acc : Nat → BitVec 128) (B : Addr) : Sel :=
   ⟨fun q => if clr then 0 else acc q, ctrv 0, B⟩
 
 /-- `selSet`: the selection at its start, the accumulators cleared if `clr`. -/
-theorem selSet_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+theorem selSet_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
     {i : Nat} (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32) (clr : Bool) :
     WP isa (.block (selSet clr)) s fun t =>
       SelAt base (bc32 (BitVec.ofNat 32 i)) (bc32 (BitVec.ofNat 32 2)) (sel0 clr (fun q => s.xmm (selX q)) (s.gpr .rdx)) t ∧
@@ -464,7 +464,7 @@ section
 variable (K : TCombCfg) (tsym : String)
 
 /-- `selBegin`: the selection of entry `i` of table `g mod 16`, from `rbx = g`. -/
-theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
+theorem selBegin_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
     (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) {g i : Nat} {T : Addr}
     (hb : s.gpr .rbx = BitVec.ofNat 64 g) (hg : g < 64) (h8 : s.gpr .r8 = BitVec.ofNat 64 i) (hi : i < 2 ^ 32)
     (hT : s.syms tsym = T) :
@@ -476,7 +476,7 @@ theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   rw [selBegin, WP.block_append_iff]
   refine WP.mono (selSetupG_ok { K with tsym := tsym } s hb (st := 4) (nc := 16) (by omega) (by decide) (by decide)
     (by omega) hT (by rw [htb]; decide)) fun t ⟨d₁, k₁, x₁, y₁⟩ => ?_
-  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
+  have ht : Scr t base wide := hs.of_keeps k₁ (by decide)
   rw [htb] at d₁
   refine WP.mono (selSet_ok ht hsz (by rw [k₁.1 _ (by decide)]; exact h8) hi true) fun u ⟨a, f, x, y⟩ => ?_
   rw [d₁] at a
@@ -485,7 +485,7 @@ theorem selBegin_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   · simpa [sel0, x₁] using a
 
 /-- `zeroSel`: units that keep the accumulators, from the table at `tsym`. -/
-theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size) {T : Addr}
+theorem zeroSel_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide) {T : Addr}
     (hT : s.syms tsym = T) :
     WP isa (.block (zeroSel tsym)) s fun t =>
       SelAt base (bc32 (BitVec.ofNat 32 0)) (bc32 (BitVec.ofNat 32 2)) (sel0 false (fun q => s.xmm (selX q)) T) t ∧
@@ -501,7 +501,7 @@ theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     refine ⟨by simp, by simp, ⟨fun r hr => ?_, rfl, rfl, rfl⟩, by simp, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp [RegUpd.gpr_setReg, hr.1, hr.2]) fun t ⟨d₁, e₁, k₁, x₁, y₁⟩ => ?_
-  have ht : Scr t base size := hs.of_keeps k₁ (by decide)
+  have ht : Scr t base wide := hs.of_keeps k₁ (by decide)
   refine WP.mono (selSet_ok ht hsz e₁ (by decide) false) fun u ⟨a, f, x, y⟩ => ?_
   rw [d₁] at a
   refine ⟨?_, ((Fr.of_keeps k₁).mono (fun r hr => by revert r; decide) fun _ h => h).trans
@@ -512,13 +512,13 @@ theorem zeroSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
 end
 
 /-- A unit's reads from the table at `T`, `o` bytes in, are of the table. -/
-theorem unitRd_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
-    (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o : Nat}
-    (ho : o + 2832 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, size ≤ ofs base x → s.mem x = m₀ x) :
-    UnitRd base size m₀ s (T + BitVec.ofNat 64 o) := by
+theorem unitRd_tbl {s : State} {base : Addr} {wide : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
+    (hout : ∀ i < ws.length, ∀ b < 8, wide ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o : Nat}
+    (ho : o + 2832 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, wide ≤ ofs base x → s.mem x = m₀ x) :
+    UnitRd base wide m₀ s (T + BitVec.ofNat 64 o) := by
   intro q hq
   obtain ⟨r, hr, hc⟩ := hTM.rd
-  have hb : ∀ i < 16, size ≤ ofs base (T + BitVec.ofNat 64 o + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i) := by
+  have hb : ∀ i < 16, wide ≤ ofs base (T + BitVec.ofNat 64 o + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i) := by
     intro i hi
     have h := hout ((o + 256 * q + i) / 8) (by omega) ((o + 256 * q + i) % 8) (Nat.mod_lt _ (by decide))
     rw [bv_add_ofNat] at h
@@ -528,11 +528,11 @@ theorem unitRd_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List 
     Mem.readW_congr fun i hi => hm _ (hb i (by omega)), hb⟩
 
 /-- The units of a selection from the table at `T`, `o` bytes in. -/
-theorem selOk_tbl {s : State} {base : Addr} {size : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
-    (hout : ∀ i < ws.length, ∀ b < 8, size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o n : Nat}
-    (ho : o + 16 * n + 2816 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, size ≤ ofs base x → s.mem x = m₀ x)
+theorem selOk_tbl {s : State} {base : Addr} {wide : Nat} {T : Addr} {ws : List (BitVec 64)} (hTM : TblMem s T ws)
+    (hout : ∀ i < ws.length, ∀ b < 8, wide ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) {o n : Nat}
+    (ho : o + 16 * n + 2816 ≤ 8 * ws.length) {m₀ : Mem} (hm : ∀ x, wide ≤ ofs base x → s.mem x = m₀ x)
     {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s)
-    (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base size m₀ idx inc σ n s :=
+    (hc : σ.colp = T + BitVec.ofNat 64 o) : SelOk base wide m₀ idx inc σ n s :=
   ⟨hσ, fun j hj => by rw [hc, bv_add_ofNat]; exact unitRd_tbl hTM hout (by omega) hm⟩
 
 section
@@ -540,8 +540,8 @@ variable (K : TCombCfg) (tsym : String)
 
 /-- `nextSel` from `rbx = v`: the selection of comb `v - 1` (`0` for `v = 0`), its entry from the planes of the
 bits of `B`, then `rbx = v` again. -/
-theorem nextSel_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : RBXW + 8 ≤ size)
-    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) (hw6 : K.w = 6) (hbz : K.bits + 384 ≤ size)
+theorem nextSel_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : RBXW + 8 ≤ wide)
+    (htb : TCombCfg.tblBytes { K with tsym := tsym } = 3072) (hw6 : K.w = 6) (hbz : K.bits + 384 ≤ wide)
     {v B : Nat} {T : Addr} (hb : s.gpr .rbx = BitVec.ofNat 64 v) (hv : v < 64)
     (hbits : ∀ q < 384, s.mem (off base (K.bits + q)) = if B.testBit q then 1 else 0)
     (hbW : RBXW + 8 ≤ K.bits ∨ K.bits + 384 ≤ RBXW) (hbS : CTR + 16 ≤ K.bits) (hT : s.syms tsym = T) :
@@ -598,7 +598,7 @@ theorem sum_const {α : Type} : ∀ (l : List α) (k : Nat), (l.map fun _ => k).
 
 /-- `fold`: the entry `i - 1` of table `c` of the tables by columns at `T` (in `m₀`), from the accumulators
 after its 16 units, to `E.x` and `E.y`. -/
-theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hex : K.E.x + 96 ≤ size)
+theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hex : K.E.x + 96 ≤ wide)
     (hex63 : K.E.x + 96 < 2 ^ 63) {m₀ : Mem} {T : Addr} {tbl : List (List (Nat × Nat))}
     (hTM : ∀ k < (Impl.Weierstrass.tcombWordsCols 6 tbl).length,
       m₀.readW (T + BitVec.ofNat 64 (8 * k)) 64 = (Impl.Weierstrass.tcombWordsCols 6 tbl).getD k 0)
@@ -612,7 +612,7 @@ theorem fold_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Scr 
       Outside base K.E.x 96 s.mem t.mem ∧ GK s t := by
   rw [fold, WP.block_append_iff]
   refine WP.mono (foldAll_ok 12 s (Nat.le_refl _)) fun t₁ ⟨a₁, _, c₁⟩ => ?_
-  have hs₁ : Scr t₁ base size := hs.of_keeps c₁ (by decide)
+  have hs₁ : Scr t₁ base wide := hs.of_keeps c₁ (by decide)
   refine WP.mono (stores_ok hex hex63 6 t₁ (Nat.le_refl _) hs₁) fun t ⟨a, b, _, _, g⟩ => ?_
   have hlen : (Impl.Weierstrass.tcombWordsCols 6 tbl).length = 384 * tbl.length := by
     unfold Impl.Weierstrass.tcombWordsCols
@@ -676,9 +676,9 @@ theorem movRcx_ok (s : State) {v : Nat} (hv : v < 2 ^ 31) :
   simp only [RegUpd.gpr_setReg, hq, ite_false]
 
 /-- `selLoop`: the 16 units of a selection. -/
-theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
-    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelOk base size m₀ idx inc σ 16 s) :
-    WP isa selLoop s fun t => SelOk base size m₀ idx inc (stepN m₀ idx inc 16 σ) 0 t ∧
+theorem selLoop_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelOk base wide m₀ idx inc σ 16 s) :
+    WP isa selLoop s fun t => SelOk base wide m₀ idx inc (stepN m₀ idx inc 16 σ) 0 t ∧
       Fr [.rax, .rcx] base selW s t ∧ (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 →
         t.xmm x = s.xmm x) ∧ t.syms = s.syms := by
   unfold selLoop
@@ -688,7 +688,7 @@ theorem selLoop_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   have F₀ : Fr [.rax, .rcx] base selW s t₀ := (Fr.of_keeps k₀).mono (fun r hr => by
     rw [List.mem_singleton.mp hr]; decide) fun _ h => h
   refine countLoop_ok (Inv := fun k t => t.gpr .rcx = BitVec.ofNat 64 k ∧
-      SelOk base size m₀ idx inc (stepN m₀ idx inc (16 - k) σ) k t ∧ Fr [.rax, .rcx] base selW s t ∧
+      SelOk base wide m₀ idx inc (stepN m₀ idx inc (16 - k) σ) k t ∧ Fr [.rax, .rcx] base selW s t ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → t.xmm x = s.xmm x) ∧ t.syms = s.syms)
     (n := 16) (fun k t h1 h2 ⟨c, S, F, X, Y⟩ => ?_) (fun t ⟨_, S, F, X, Y⟩ => ⟨S, F, X, Y⟩) (by decide)
     ⟨c₀, ?_, F₀, fun x _ _ _ => by rw [x₀], sy₀⟩

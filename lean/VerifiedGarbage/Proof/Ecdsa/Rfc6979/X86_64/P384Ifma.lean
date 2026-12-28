@@ -34,7 +34,7 @@ theorem p384i_bits : Impl.Ecdsa.X86_64.signP384Ifma.allInstrs (hasBits (bMx + bS
 `Proof.Ecdsa.X86_64.P384.signX86_64S8`. -/
 theorem coreK_p384xs : coreK Impl.Ecdsa.X86_64.p384xs = Proof.Ecdsa.X86_64.P384.signX86_64S8 := by
   simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384xs_combConsts, Proof.Ecdsa.X86_64.P384.p384xs_C,
-    Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
+    Abi.constRegions_cons, Abi.constRegions_nil]
   simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
     false_implies, implies_true, and_true, Proof.Ecdsa.X86_64.P384.signX86_64S8, Proof.Ecdsa.X86_64.P384.TblHeld8]
   rfl
@@ -71,13 +71,15 @@ theorem p384i_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prim
 /-- `vg_ecdsa_p384_sign_ifma`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p384Ti_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
-    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
+    (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs ∧ "VG_P384_COMB_IFMA" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (cfgT (p384i hL hO hI hII) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384xs.combConsts vs (p384i hL hO hI hII).coreN
         (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384i hL hO hI hII) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs) + 16)) 32 :=
   Shared.Scrub.wrapTE_scrubbed (R := (p384i hL hO hI hII)) (T := Spec.Ecdsa.Rfc6979.Curves.p384) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
-    (fun k hk => Shared.sat_oneW (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMem8 h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384x8W_length]; decide) Proof.Ecdsa.X86_64.P384.satMem8_held (by decide) rfl _ k hk) hu (p384i_stub hL hO hI hII)
+    (fun k hk => Shared.sat_twoW (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMem8 h.2.1 h.2.2 (by decide)
+      (by rw [Proof.Ecdsa.X86_64.P384.p384x8W_length]; decide) (by rw [Proof.Ecdsa.X86_64.P384.p384cW_length]; decide)
+      Proof.Ecdsa.X86_64.P384.satMem8_held Proof.Ecdsa.X86_64.P384.satMem8_heldC (by decide) rfl _ k hk) hu (p384i_stub hL hO hI hII)
 
 theorem p384Ti_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :

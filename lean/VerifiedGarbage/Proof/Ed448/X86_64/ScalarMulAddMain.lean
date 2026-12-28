@@ -171,7 +171,7 @@ theorem scalarMulAdd_correct {s : State} (hp : scalarMulAddLocal.pre s) :
     ⟨by decide, b₁₄, by rw [v₁₄]; rfl, fun _ _ => rfl, rfl, rfl, Outside.refl _ _ _ _⟩
     (fun k hk => by
       rw [rsi₁₄, Offset.add_add]
-      exact ⟨_, List.mem_append_right _ hs₁₄.wr, contains_sc (by simp only [Impl.X448.X86_64.ACC]; omega_arith)⟩)
+      exact (hs₁₄.wr.append _).inRegions (contains_sc (by simp only [Impl.X448.X86_64.ACC]; omega_arith)))
     (fun i hi => Or.inr (by
       rw [rsi₁₄, Proof.X448.X86_64.ofs_off base (by simp only [Impl.X448.X86_64.ACC]; omega_arith)]
       simp only [Impl.X448.X86_64.ACC, TMP]; omega_arith)))

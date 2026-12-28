@@ -203,7 +203,7 @@ theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
   have hN := hd.N
   have h8 := hd.n8
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hWK : c.sl WK = 64 + 8 * c.n * 71 := sl_eq c WK
   obtain hsrcle := sl_le c h7 hsrc
   obtain hsrcWK := sl_lt c (show src < WK by unfold WK; omega_arith) (.inl hsT)

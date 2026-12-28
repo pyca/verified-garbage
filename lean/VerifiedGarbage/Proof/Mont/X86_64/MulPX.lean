@@ -317,7 +317,7 @@ are at displacements of a byte, shorter to encode. -/
 /-- The working space while `rdi` is `c` bytes past its base. -/
 structure ScrC (s : State) (base : Addr) (size c : Nat) : Prop where
   rdi : s.gpr .rdi = off base c
-  wr : (⟨base, size⟩ : Region) ∈ s.wr
+  wr : Begins s.wr base size
   nowrap : base.toNat + size ≤ 2 ^ 64
 
 theorem ScrC.of_keeps {rs : List Reg} {s s' : State} {base : Addr} {size c : Nat}
@@ -344,14 +344,14 @@ theorem ea_rc {s : State} {base : Addr} {size c : Nat} (hs : ScrC s base size c)
 theorem readSrc_rc {s : State} {base : Addr} {size c : Nat} (hs : ScrC s base size c) {d : Nat}
     (hd : d + 8 ≤ size) : readSrc s (.mem (rc c d)) = some (word s.mem base d) := by
   show s.load64 (s.ea (rc c d)) = _
-  rw [ea_rc hs, State.load64, ite_eq_left ⟨_, List.mem_append_right _ hs.wr,
-    Offset.contains_base base hd (by have := hs.nowrap; omega_arith)⟩]
+  rw [ea_rc hs, State.load64, ite_eq_left ((hs.wr.append _).inRegions
+    (Offset.contains_base base hd (by have := hs.nowrap; omega_arith)))]
 
 theorem store_rc {s : State} {base : Addr} {size c : Nat} (hs : ScrC s base size c) {d : Nat}
     (hd : d + 8 ≤ size) (v : BitVec 64) :
     s.store64 (s.ea (rc c d)) v = some { s with mem := s.mem.writeW (off base d) v } := by
-  rw [ea_rc hs, State.store64, ite_eq_left ⟨_, hs.wr,
-    Offset.contains_base base hd (by have := hs.nowrap; omega_arith)⟩]
+  rw [ea_rc hs, State.store64, ite_eq_left (hs.wr.inRegions
+    (Offset.contains_base base hd (by have := hs.nowrap; omega_arith)))]
 
 /-- `storeX_ok` while `rdi` is moved. -/
 theorem storeXC_ok {s : State} {base : Addr} {size c : Nat} (hs : ScrC s base size c) (r : Reg)
@@ -417,8 +417,8 @@ theorem PtrC.of_store {s s' : State} {r : Reg} {base : Addr} {size c : Nat} (hp 
 
 theorem ScrC.toPtr {s : State} {base : Addr} {size c : Nat} (hs : ScrC s base size c) :
     PtrC s .rdi base size c :=
-  ⟨hs.rdi, ⟨_, List.mem_append_right _ hs.wr, fun _ hd =>
-    Offset.contains_base base hd (by have := hs.nowrap; omega_using [hd, this])⟩, hs.nowrap, Or.inl rfl⟩
+  ⟨hs.rdi, let ⟨R, hR, hc⟩ := hs.wr.region s.rd
+    ⟨R, hR, fun _ hd => hc (Offset.contains_base base hd (by have := hs.nowrap; omega_using [hd, this]))⟩, hs.nowrap, Or.inl rfl⟩
 
 theorem ea_rcR {s : State} {r : Reg} {base : Addr} {size c : Nat} (hp : PtrC s r base size c) (d : Nat) :
     s.ea (rcR r c d) = off base d := by

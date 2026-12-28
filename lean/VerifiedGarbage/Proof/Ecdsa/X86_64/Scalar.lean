@@ -173,7 +173,7 @@ theorem finish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   refine WP.mono (Spill.restore_ok .rdi Cfg.saved g s₄ (by decide) (fun p hp => ?_)
     (by rw [hs₄.rdi]; exact hsv₄)) fun s₅ ⟨g₅, r₅, m₅, _, _⟩ => ?_
   · have := saved_lt p hp
-    rw [hs₄.rdi]; exact ⟨_, List.mem_append_right _ hs₄.wr, hs₄.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    rw [hs₄.rdi]; exact (hs₄.wr.append _).inRegions (hs₄.contains (by have : size = 6784 := rfl; omega_arith) (by decide))
   refine ⟨?_, ?_, g₅, fun r hr => ?_⟩
   · rw [m₅, k₄.2.1, show 2 * c.C.len = c.C.len + c.C.len by omega_using [], bytesAt_add, first, e₃, ss₂]
     cases b

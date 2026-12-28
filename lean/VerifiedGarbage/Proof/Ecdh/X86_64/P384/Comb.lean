@@ -63,7 +63,7 @@ theorem consts_out {base T : Addr} (hn : T.toNat + 8 * constsWords.length ≤ 2 
   omega
 
 theorem ConstsG.keep {base : Addr} {s s' : State} (h : ConstsG base s) (hy : s'.syms = s.syms) (hrd : s'.rd = s.rd)
-    (hb : Beyond base size s.mem s'.mem) : ConstsG base s' := by
+    (hb : Beyond base wide s.mem s'.mem) : ConstsG base s' := by
   obtain ⟨hr, hv, hn, hf⟩ := h
   refine ⟨by rw [hrd, hy]; exact hr, fun i hi => ?_, by rw [hy]; exact hn, by rw [hy]; exact hf⟩
   rw [hy, ← hv i hi]
@@ -100,7 +100,7 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 the exchange (verification). -/
 theorem mulQCP_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
-    {base : Addr} {s : State} (hs : Scr s base size) (hG₀ : ConstsG base s) {g : Reg → BitVec 64}
+    {base : Addr} {s : State} (hs : Scr s base wide) (hG₀ : ConstsG base s) {g : Reg → BitVec 64}
     (F : Fixed p384xi base g s.mem) {P : Spec.Weierstrass.Point p384xi.C} (hP : Spec.Weierstrass.onCurve p384xi.C P = true)
     (hpx : sv p384xi base s PX < p384xi.C.p) (hpy : sv p384xi base s PY < p384xi.C.p)
     (hrep : Weierstrass.Rep p384xi.C (tmv p384xi.C p384xi.n base s (p384xi.sl PX))
@@ -297,7 +297,7 @@ theorem consts_start {s : State} (h : ecdhX86_64C.pre s) : ConstsG (s.gpr .rcx) 
 theorem exchangeWithVG_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Weierstrass.Law c.C) {mq : Prog isa}
     {W : List (Nat × Nat)} {Z : List Nat} {G : Addr → State → Prop} {X : List Region}
     (hmq : MulOkG c mq W Z G) (hW : MulW c W) {s₀ : State} (hp : EPreR c Z X s₀)
-    (hG : ∀ s : State, s.syms = s₀.syms → s.rd = s₀.rd → Beyond (s₀.gpr .rcx) size s₀.mem s.mem → G (s₀.gpr .rcx) s)
+    (hG : ∀ s : State, s.syms = s₀.syms → s.rd = s₀.rd → Beyond (s₀.gpr .rcx) wide s₀.mem s.mem → G (s₀.gpr .rcx) s)
     (flat : Bool)
     (hk : exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)
     (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith c mq flat).inline = true)

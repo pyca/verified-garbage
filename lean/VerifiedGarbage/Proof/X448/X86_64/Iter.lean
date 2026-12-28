@@ -55,10 +55,10 @@ theorem stepPre_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat} (ht : t
     have e1 : (1 : BitVec 32).signExtend 64 = BitVec.ofNat 64 1 := by decide
     rw [hb, e1, BitVec.ofNat_add, BitVec.add_sub_cancel]
   have hin : InRegions (s.rd ++ s.wr) (off base (BITS + t)) 1 :=
-    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [BITS]; omega_arith)⟩
-  have hw : InRegions s.wr (off base SWAP) 8 := ⟨_, hs.wr, contains_sc (by simp only [SWAP]; omega_arith)⟩
+    (hs.wr.append _).inRegions (contains_sc (by simp only [BITS]; omega_arith))
+  have hw : InRegions s.wr (off base SWAP) 8 := hs.wr.inRegions (contains_sc (by simp only [SWAP]; omega_arith))
   have hr : InRegions (s.rd ++ s.wr) (off base SWAP) 8 :=
-    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [SWAP]; omega_arith)⟩
+    (hs.wr.append _).inRegions (contains_sc (by simp only [SWAP]; omega_arith))
   apply WP.of_runBlock
   simp only [stepPre, runBlock_cons, runStep_some, exec, readSrc, execAlu, State.load8,
     RegUpd.rd_setReg, RegUpd.wr_setReg, RegUpd.mem_setReg, RegUpd.rd_arithFlags,

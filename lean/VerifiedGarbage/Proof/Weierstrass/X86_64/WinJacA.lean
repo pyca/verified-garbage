@@ -1375,7 +1375,7 @@ theorem jselectA_ok (hL : JacWinLay K size) {s : State} {base : Addr}
     rw [Offset.add_add]
     have := Nat.mul_le_mul_left K.st (show e + 1 ≤ 16 by omega_using [he])
     rw [Nat.mul_succ] at this
-    exact ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (by omega_using [hTl, hTt, hc, this]) (by decide)⟩
+    exact (Begins.append (k₁.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_using [hTl, hTt, hc, this]) (by decide))
   -- The pass: the first `n` pieces of the entry.
   obtain hpass : WP isa (.block (if K.avx2 then selPassY K.T 16 K.st ((K.M.n + 1) / 2) (qY K.M.n)
       else selPassAt K.T 16 K.st K.M.n (16 * ·))) s₁ fun t =>
@@ -1384,7 +1384,7 @@ theorem jselectA_ok (hL : JacWinLay K size) {s : State} {base : Addr}
       Outside base K.T (16 * K.M.n) s₁.mem t.mem ∧ KeepRegs [.rcx] s₁ t := by
     split
     · exact selPassYSt_ok hs₁ (by omega_using [hnp, h2n]) (by omega_using [hnp, h2n]) (by decide) (by omega_using [ha]) (by omega_using [hst, h2n]) (by omega_using [hnp, hst]) h8₁ x₁
-        ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (d := K.tbl) (by omega_using [hTl, hTt]) (by omega_using [hnp, hst])⟩
+        ((Begins.append (k₁.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (d := K.tbl) (by omega_using [hTl, hTt]) (by omega_using [hnp, hst])))
         (by omega_using [hTl])
     · exact (selPassAt_ok (d := 0) hs₁ (by omega_using [hnp, h2n]) (by decide) (by omega_using [ha]) h8₁ x₁ (fun c _ => by omega_using [])
         hr (by omega_using [hTl])).mono

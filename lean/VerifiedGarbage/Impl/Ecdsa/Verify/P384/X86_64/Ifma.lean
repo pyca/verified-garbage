@@ -27,12 +27,13 @@ open VG.Impl.Fe48.X86_64 (Vec)
 def p384vxi : Cfg := { p384vx with invIfma := true }
 
 /-- `p384vxi` with the tables of constants of its points' functions, ECDH's comb (`VG_P384_ECDH_IFMA`) and
-`vg_p384_mul_base_ifma`'s (`VG_P384_HCOMB64`), rather than the joint method's. -/
+`vg_p384_mul_base_ifma`'s (`VG_P384_HCOMB64`, `VG_P384_COMB_IFMA`), rather than the joint method's. -/
 def p384vxc : Cfg :=
   { p384vxi with
     gtab := none
     xtabs := [("VG_P384_HCOMB64", Impl.Fe48.X86_64.P384.Comb8.words),
-      (Impl.Fe48.X86_64.P384EcdhWin.constsName, Impl.Fe48.X86_64.P384EcdhWin.constsWords)] }
+      (Impl.Fe48.X86_64.P384EcdhWin.constsName, Impl.Fe48.X86_64.P384EcdhWin.constsWords),
+      ("VG_P384_COMB_IFMA", Impl.Fe48.X86_64.P384Half.cwords)] }
 
 section CombPoints
 
@@ -51,9 +52,10 @@ def rHi : Nat := p384vxc.sl FLAG + 8
 /-- `v`'s mask (`Cfg.nonzero`), past `r`'s high words. -/
 def vMaskAt : Nat := p384vxc.sl FLAG + 40
 
-/-- The slots of `[u]G` (`R`), `[v]Q` (`T`) and their sum (`D`), and the addition's. -/
+/-- The slots of `[u]G` (`R`), `[v]Q` (`T`, past what `vg_p384_mul_base_ifma` writes) and their sum (`D`), and the
+addition's. -/
 def combR : Pt := ⟨p384vxc.sl RX, p384vxc.sl RY, p384vxc.sl RZ⟩
-def combT : Pt := ⟨p384vxc.sl TX, p384vxc.sl TY, p384vxc.sl TZ⟩
+def combT : Pt := ⟨p384vxc.sl 140, p384vxc.sl 141, p384vxc.sl 142⟩
 def combD : Pt := ⟨p384vxc.sl DX, p384vxc.sl DY, p384vxc.sl DZ⟩
 def combS : RcbSlots :=
   ⟨p384vxc.sl AP, p384vxc.sl PT, p384vxc.sl T0, p384vxc.sl T1, p384vxc.sl T2, p384vxc.sl T3, p384vxc.sl T4,
@@ -70,7 +72,7 @@ def combPre : List Instr :=
 /-- Between the comb and `vg_p384_mul_base_ifma`: `[v]Q` to `T`, `u` back to `K`. -/
 def combMid : List Instr :=
   let c := p384vxc
-  copy c.n (c.sl TX) (c.sl RX) ++ copy c.n (c.sl TY) (c.sl RY) ++ copy c.n (c.sl TZ) (c.sl RZ) ++
+  copy c.n combT.x (c.sl RX) ++ copy c.n combT.y (c.sl RY) ++ copy c.n combT.z (c.sl RZ) ++
     copy c.n (c.sl K) (c.sl D)
 
 /-- After it: `O` for a zero scalar in place of what the comb leaves for it, and `b` (Montgomery) into `PT`,

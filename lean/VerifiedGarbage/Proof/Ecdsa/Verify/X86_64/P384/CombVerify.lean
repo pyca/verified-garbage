@@ -47,7 +47,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
 
 `jointVerifyP384Ifma` computes `[v]Q` with ECDH's six-base comb (`vg_p384_comb6_ifma`) and `[u]G` with
 `vg_p384_mul_base_ifma`, so it reads both of their tables of constants (`VG_P384_HCOMB64`, `VG_P384_ECDH_IFMA`):
-its contract has both (`verifyX86_64C`), and only the pointers and the tables' addresses are public in it.
+its contract has them and the constants of the latter's comb (`VG_P384_COMB_IFMA`; `verifyX86_64C`), and only the pointers and the tables' addresses are public in it.
 The points' code meets `JointPointsPost` (`pointsC_ok`), and its timing depends only on the scratch's
 address and the tables' (`points_ct`, by taint tracking on the code without its displacements).
 -/
@@ -61,37 +61,63 @@ open VG.Impl.Ecdsa.X86_64
 open VG.Impl.Ecdsa.Verify.X86_64 (p384vxc p384vxi points384Comb)
 open VG.Proof.Mont VG.Proof.Ecdsa.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdh.X86_64
 open VG.Proof.Ecdsa.Verify.X86_64
-open VG.Proof.Ecdsa.X86_64.P384 (p384x8W p384x8W_length p384xs_ok)
+open VG.Proof.Ecdsa.X86_64.P384 (p384x8W p384x8W_length p384cW p384cW_length ctab_of p384xs_ok)
+open VG.Proof.Fe48.X86_64.P384Half (CTab)
 open VG.Proof.Ecdh.X86_64.P384 (ConstsG constsWords_length)
 open VG.Impl.Fe48.X86_64.P384EcdhWin (constsName constsWords)
 
 /-! ## The contract -/
 
-theorem p384vxc_combConsts : p384vxc.combConsts = [("VG_P384_HCOMB64", p384x8W), ("VG_P384_ECDH_IFMA", constsWords)] :=
+theorem p384vxc_combConsts : p384vxc.combConsts = [("VG_P384_HCOMB64", p384x8W), ("VG_P384_ECDH_IFMA", constsWords),
+      ("VG_P384_COMB_IFMA", p384cW)] :=
   rfl
 
-/-- Both tables at their statics, held, not wrapping around, and apart from the regions `wr`. -/
+/-- The tables at their statics, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
   (∀ i < p384x8W.length, s.mem.readW (s.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0) ∧
   (s.syms "VG_P384_HCOMB64").toNat + 8 * p384x8W.length ≤ 2 ^ 64 ∧
   (∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩ r) ∧
   (∀ i < constsWords.length, s.mem.readW (s.syms "VG_P384_ECDH_IFMA" + BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0) ∧
   (s.syms "VG_P384_ECDH_IFMA").toNat + 8 * constsWords.length ≤ 2 ^ 64 ∧
-  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩ r
+  (∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩ r) ∧
+  (∀ i < p384cW.length, s.mem.readW (s.syms "VG_P384_COMB_IFMA" + BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0) ∧
+  (s.syms "VG_P384_COMB_IFMA").toNat + 8 * p384cW.length ≤ 2 ^ 64 ∧
+  ∀ r ∈ wr, Region.Disjoint ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩ r
+
+/-- The words at `0x200000` in `satMemC`: the comb's constants, zeros up to a multiple of 64 bytes, and
+`vg_p384_mul_base_ifma`'s constants. -/
+def satWords : List (BitVec 64) := constsWords ++ (List.replicate 4 0 ++ p384cW)
+
+theorem satWords_length : satWords.length = 309 := by
+  rw [satWords, List.length_append, List.length_append, constsWords_length, p384cW_length, List.length_replicate]
 
 /-- The memory of the contracts' witnesses: `vg_p384_mul_base_ifma`'s table at `0x100000`, the comb's
-constants at `0x200000`. -/
-@[irreducible] def satMemC : Mem := constMem2 0x100000 p384x8W 0x200000 constsWords
+constants at `0x200000`, `vg_p384_mul_base_ifma`'s at `0x200780`. -/
+@[irreducible] def satMemC : Mem := constMem2 0x100000 p384x8W 0x200000 satWords
 
 theorem satMemC_held : ∀ i < p384x8W.length,
     satMemC.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0 := by
   unfold satMemC
-  exact constMem2_held₁ _ _ _ _ (by rw [p384x8W_length]; decide) (by rw [constsWords_length]; decide)
+  exact constMem2_held₁ _ _ _ _ (by rw [p384x8W_length]; decide) (by rw [satWords_length]; decide)
+
+theorem satMemC_words : ∀ i < satWords.length,
+    satMemC.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = satWords.getD i 0 := by
+  unfold satMemC
+  exact constMem2_held₂ _ _ _ _ (by rw [satWords_length]; decide)
 
 theorem satMemC_heldT : ∀ i < constsWords.length,
-    satMemC.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := by
-  unfold satMemC
-  exact constMem2_held₂ _ _ _ _ (by rw [constsWords_length]; decide)
+    satMemC.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := fun i hi => by
+  rw [satMemC_words i (by rw [satWords_length]; rw [constsWords_length] at hi; omega), satWords,
+    List.getD_eq_getElem?_getD, List.getElem?_append_left hi, ← List.getD_eq_getElem?_getD]
+
+theorem satMemC_heldW : ∀ i < p384cW.length,
+    satMemC.readW (0x200780 + BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0 := fun i hi => by
+  have h := satMemC_words (236 + (4 + i)) (by rw [satWords_length]; rw [p384cW_length] at hi; omega)
+  rw [satWords, List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [constsWords_length]; omega), constsWords_length,
+    Nat.add_sub_cancel_left, List.getElem?_append_right (by rw [List.length_replicate]; omega),
+    List.length_replicate, Nat.add_sub_cancel_left, ← List.getD_eq_getElem?_getD] at h
+  rw [← h, show 8 * (236 + (4 + i)) = 1920 + 8 * i by omega, ← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc]
+  rfl
 
 def verifyX86_64C : Contract X86_64.isa where
   pre s :=
@@ -101,13 +127,13 @@ def verifyX86_64C : Contract X86_64.isa where
     let scratch : Region := ⟨s.gpr .rcx, 8192⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [pk, digest, sig, ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩,
-      ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩] ∧ s.wr = [scratch] ∧
+      ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩, ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩] ∧ s.wr = [scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧ ret.Disjoint scratch ∧
       (s.gpr .rcx).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldC s [scratch, ret]
   post := verifyX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.syms "VG_P384_HCOMB64" = s₂.syms "VG_P384_HCOMB64" ∧
-    s₁.syms "VG_P384_ECDH_IFMA" = s₂.syms "VG_P384_ECDH_IFMA"
+    s₁.syms "VG_P384_ECDH_IFMA" = s₂.syms "VG_P384_ECDH_IFMA" ∧ s₁.syms "VG_P384_COMB_IFMA" = s₂.syms "VG_P384_COMB_IFMA"
 
 /-- A state satisfying the precondition. -/
 def satStateC : State where
@@ -119,14 +145,15 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 49152⟩, ⟨0x200000, 1888⟩]
+  rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 49152⟩, ⟨0x200000, 1888⟩, ⟨0x200780, 552⟩]
   wr := [⟨0x8000, 8192⟩]
-  syms n := if n = "VG_P384_ECDH_IFMA" then 0x200000 else 0x100000
+  syms n := if n = "VG_P384_ECDH_IFMA" then 0x200000 else if n = "VG_P384_COMB_IFMA" then 0x200780 else 0x100000
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_preC {s : State}
     (hrd : s.rd = [⟨s.gpr .rdi, 97⟩, ⟨s.gpr .rsi, 48⟩, ⟨s.gpr .rdx, 96⟩,
-      ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩, ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩])
+      ⟨s.syms "VG_P384_HCOMB64", 8 * p384x8W.length⟩, ⟨s.syms "VG_P384_ECDH_IFMA", 8 * constsWords.length⟩,
+      ⟨s.syms "VG_P384_COMB_IFMA", 8 * p384cW.length⟩])
     (hw : s.wr = [⟨s.gpr .rcx, 8192⟩])
     (h1 : Region.Disjoint ⟨s.gpr .rdi, 97⟩ ⟨s.gpr .rcx, 8192⟩)
     (h2 : Region.Disjoint ⟨s.gpr .rsi, 48⟩ ⟨s.gpr .rcx, 8192⟩)
@@ -136,37 +163,47 @@ theorem spec_preC {s : State}
     (f0 : (s.gpr .rdi).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .rsi).toNat + 48 ≤ 2 ^ 64)
     (f2 : (s.gpr .rdx).toNat + 96 ≤ 2 ^ 64) (f3 : (s.gpr .rcx).toNat + 8192 ≤ 2 ^ 64)
     (ht : TblHeldC s [⟨s.gpr .rcx, 8192⟩, ⟨s.gpr .rsp, 8⟩])
-    (hal : (s.syms "VG_P384_HCOMB64").toNat % 64 = 0) (halT : (s.syms "VG_P384_ECDH_IFMA").toNat % 64 = 0) :
+    (hal : (s.syms "VG_P384_HCOMB64").toNat % 64 = 0) (halT : (s.syms "VG_P384_ECDH_IFMA").toNat % 64 = 0)
+    (halW : (s.syms "VG_P384_COMB_IFMA").toNat % 64 = 0) :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts)).pre s := by
   sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.P384.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p384vxc_combConsts,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  obtain ⟨held, fit, hdw, heldT, fitT, hdwT⟩ := ht
-  exact ⟨by rw [hrd]; rfl, held, heldT, fit, by rw [hw]; exact fun r hr => hdw r (by
+  obtain ⟨held, fit, hdw, heldT, fitT, hdwT, heldW, fitW, hdwW⟩ := ht
+  exact ⟨by rw [hrd]; rfl, held, heldT, heldW, fit, by rw [hw]; exact fun r hr => hdw r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr]),
     hdw _ (by simp), fitT, by rw [hw]; exact fun r hr => hdwT r (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr]),
-    hdwT _ (by simp), hal, halT, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, r4, f0, f1, f2, f3⟩
+    hdwT _ (by simp), fitW, by rw [hw]; exact fun r hr => hdwW r (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; simp [hr]),
+    hdwW _ (by simp), hal, halT, halW, by rw [hrd]; rfl, hw, h1, h2, h3, r1, r2, r3, r4, f0, f1, f2, f3⟩
 
 theorem sat_specC : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts)).pre
     satStateC := by
   have hl := p384x8W_length
   have hlT := constsWords_length
+  have hlW := p384cW_length
+  have heldW : ∀ i < p384cW.length, satStateC.mem.readW (satStateC.syms "VG_P384_COMB_IFMA" +
+      BitVec.ofNat 64 (8 * i)) 64 = p384cW.getD i 0 := satMemC_heldW
   have held : ∀ i < p384x8W.length, satStateC.mem.readW (satStateC.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384x8W.getD i 0 := satMemC_held
   have heldT : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P384_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_heldT
-  refine spec_preC (by rw [hl, hlT]; rfl) rfl (Region.disjoint_of_sep (by decide))
+  refine spec_preC (by rw [hl, hlT, hlW]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide))
-    (by decide) (by decide) (by decide) (by decide) ⟨held, ?_, ?_, heldT, ?_, ?_⟩ (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) ⟨held, ?_, ?_, heldT, ?_, ?_, heldW, ?_, ?_⟩ (by decide)
+    (by decide) (by decide)
   all_goals first
     | (rw [hl]; decide)
     | (rw [hlT]; decide)
+    | (rw [hlW]; decide)
     | (rw [hl]; simp only [List.mem_cons, List.not_mem_nil, or_false]
        rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
     | (rw [hlT]; simp only [List.mem_cons, List.not_mem_nil, or_false]
+       rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
+    | (rw [hlW]; simp only [List.mem_cons, List.not_mem_nil, or_false]
        rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide))
 
 theorem impliesC :
@@ -175,10 +212,11 @@ theorem impliesC :
     sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
       Spec.P384.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p384vxc_combConsts,
       Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
-    obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -,
+    obtain ⟨hd, hheld, hheldT, hheldW, hfit, hdw, hdr, hfitT, hdwT, hdrT, hfitW, hdwW, hdrW, -, -, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -,
       f4⟩ := h
-    refine ⟨?_, hw, h1, h2, h3, r4, f4, hheld, hfit, fun r hr => ?_, hheldT, hfitT, fun r hr => ?_⟩
-    · rw [← List.take_append_drop (s.rd.length - 2) s.rd, ht, hd]; rfl
+    refine ⟨?_, hw, h1, h2, h3, r4, f4, hheld, hfit, fun r hr => ?_, hheldT, hfitT, fun r hr => ?_, hheldW, hfitW,
+      fun r hr => ?_⟩
+    · rw [← List.take_append_drop (s.rd.length - 3) s.rd, ht, hd]; rfl
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hdw _ (by rw [hw]; simp)
@@ -187,6 +225,10 @@ theorem impliesC :
       rcases hr with rfl | rfl
       · exact hdwT _ (by rw [hw]; simp)
       · exact hdrT
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hdwW _ (by rw [hw]; simp)
+      · exact hdrW
   post := by
     sig_implies_post [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig, Spec.P384.curve, Spec.Ecdsa.scratchWords, X86_64.abi,
@@ -195,15 +237,15 @@ theorem impliesC :
     sig_pub [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
       Spec.P384.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p384vxc_combConsts,
       Abi.withConsts] at h
-    obtain ⟨h0, hs, hsT, -, h1, h2, h3, h4⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, hs, hsT⟩
+    obtain ⟨h0, hs, hsT, hsW, -, h1, h2, h3, h4⟩ := h
+    exact ⟨h0, h1, h2, h3, h4, hs, hsT, hsW⟩
   sat := ⟨satStateC, sat_specC⟩
 
 theorem sat_specC40 :
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts) 40).pre satStateC := by
   sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     Spec.P384.curve, Spec.Ecdsa.scratchWords, X86_64.abi, X86_64.argRegs, p384vxc_combConsts,
-    Abi.withConsts, Abi.constRegions_cons, Abi.constRegions_nil, p384x8W_length, constsWords_length,
+    Abi.withConsts, Abi.constRegions_cons, Abi.constRegions_nil, p384x8W_length, constsWords_length, p384cW_length,
     Abi.constsHeld, stackBelow]
   sig_and_intros
   all_goals try simp only [String.reduceEq, ↓reduceIte]
@@ -211,6 +253,7 @@ theorem sat_specC40 :
     | exact Region.disjoint_of_sep (by decide)
     | (intro i hi; rw [← p384x8W_length] at hi; exact satMemC_held i hi)
     | (intro i hi; rw [← constsWords_length] at hi; exact satMemC_heldT i hi)
+    | (intro i hi; rw [← p384cW_length] at hi; exact satMemC_heldW i hi)
     | rfl
     | decide
 
@@ -285,22 +328,28 @@ theorem p384vxc_ok (hI : InvSounds) (hII : InvSoundsI) : CfgOk p384vxc :=
   cfgOk_tabs h rfl _ _
 
 theorem pre_ofC {s : State} (h : verifyX86_64C.pre s) : VPre p384vxc s := by
-  obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw, heldT, fitT, hdwT⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw, heldT, fitT, hdwT, heldW, fitW, hdwW⟩ := h
   refine ⟨by rw [h1, p384vxc_combConsts, show p384vxc.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp), h3, h4, h5, h7, ?_⟩
-  rw [TblsHeld, p384vxc_combConsts, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_nil]
+  rw [TblsHeld, p384vxc_combConsts, Abi.constRegions_cons, Abi.constRegions_cons, Abi.constRegions_cons,
+    Abi.constRegions_nil]
   refine ⟨fun c hc => ?_, fun t ht => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-    rcases hc with rfl | rfl
+    rcases hc with rfl | rfl | rfl
     · exact held
     · exact heldT
+    · exact heldW
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl
+    rcases ht with rfl | rfl | rfl
     · refine ⟨fit, fun r hr => hdw r ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       simp [hr]
     · refine ⟨fitT, fun r hr => hdwT r ?_⟩
+      rw [h2] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
+      simp [hr]
+    · refine ⟨fitW, fun r hr => hdwW r ?_⟩
       rw [h2] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢
       simp [hr]
@@ -313,7 +362,7 @@ theorem consts_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s�
   have hr : (⟨s₀.syms constsName, 8 * constsWords.length⟩ : Region) ∈
       Abi.constRegions (fun n => s₀.syms n) p384vxc.combConsts := by
     rw [p384vxc_combConsts, Abi.constRegions_cons, Abi.constRegions_cons]; exact .tail _ (.head _)
-  obtain ⟨tm, -⟩ := tbl_of_held_mem hm hp.tbls hp.wr
+  obtain ⟨tm, -⟩ := tbl_of_held_mem hm hp.tbls (.of_mem hp.wr)
     (fun r hr => by rw [h.rd, hp.rd]; exact List.mem_append_right _ hr) h.unch
   obtain ⟨hf, hdj⟩ := hp.tbls.2 _ hr
   rw [← h.syms] at tm hf hdj hr
@@ -323,16 +372,25 @@ theorem consts_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s�
 /-- `vg_p384_mul_base_ifma`'s table, from the precondition, wherever the scratch's bytes change. -/
 theorem tbl_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s₀)
     (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) :
-    ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, size)] s.mem w.mem →
+    ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, wide)] s.mem w.mem →
       TblMem w (w.syms "VG_P384_HCOMB64") p384x8W ∧ ∀ i < p384x8W.length, ∀ b < 8,
-        size ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+        wide ≤ ofs (s₀.gpr .rcx) (w.syms "VG_P384_HCOMB64" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
   intro w hrd hsy hu
   have hm : ("VG_P384_HCOMB64", p384x8W) ∈ p384vxc.combConsts := by
     rw [p384vxc_combConsts]; exact .head _
-  have := tbl_of_held_mem hm hp.tbls hp.wr
+  have := tbl_of_held_mem hm hp.tbls (.of_mem hp.wr)
     (fun r hr => by rw [hrd, h.rd, hp.rd]; exact List.mem_append_right _ hr) (fun x hx => (hu x hx).trans (h.unch x hx))
   rw [hsy, h.syms]
   exact this
+
+/-- The constants of `vg_p384_mul_base_ifma`'s comb, from the precondition, wherever the scratch's bytes change. -/
+theorem ctabC_of {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vxc s₀)
+    (h : Mid p384vxc s₀ (s₀.gpr .rcx) g s) :
+    ∀ w : State, w.rd = s.rd → w.syms = s.syms → Unch (s₀.gpr .rcx) [(0, wide)] s.mem w.mem →
+      CTab (s₀.gpr .rcx) (w.syms "VG_P384_COMB_IFMA") w := fun w hrd hsy hu =>
+  ctab_of (c := p384vxc) (by rw [p384vxc_combConsts]; exact .tail _ (.tail _ (.head _))) (by decide) hp.tbls
+    (.of_mem hp.wr) (fun r hr => by rw [hrd, h.rd, hp.rd]; exact List.mem_append_right _ hr)
+    (fun x hx => (hu x hx).trans (h.unch x hx)) (hsy.trans h.syms)
 
 /-! ## The points -/
 
@@ -352,7 +410,7 @@ theorem points384C_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384vx
   have hcc := p384vxc_ok hI hII
   rw [Fe48.X86_64.P384.inline_inlineAll, points_link]
   exact pointsC_ok (Ecdh.X86_64.P384.p384xi_ok hI hII) hcc.toBaseCfgOk (p384xs_ok hI hII).toBaseCfgOk hL hO hK
-    hcc.am3 h (consts_of hp h) (tbl_of hp h) hQ hq
+    hcc.am3 h (consts_of hp h) (ctabC_of hp h) (tbl_of hp h) hQ hq
 
 /-- `points384Comb` without its displacements, as a literal of shared blocks (`materialize_shared`): what its
 constant-time check analyses. -/
@@ -362,14 +420,15 @@ materialize_shared pointsCombErased
 
 /-- The points' code is constant time from the scratch's address and the tables'. -/
 theorem points_ct : ConstantTime isa (fun _ => True)
-    (Taint.AgreeS [constsName, "VG_P384_HCOMB64"] (Taint.ofRegs [.rdi])) points384Comb.inlineAll :=
-  VG.Taint.constantTime_mapBlocks (c' := pointsCombErased) (taintSym_eraseInv [constsName, "VG_P384_HCOMB64"])
+    (Taint.AgreeS [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"] (Taint.ofRegs [.rdi])) points384Comb.inlineAll :=
+  VG.Taint.constantTime_mapBlocks (c' := pointsCombErased) (taintSym_eraseInv [constsName, "VG_P384_HCOMB64", "VG_P384_COMB_IFMA"])
     (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) rfl (by taint_decide)
 
-/-- What the verification's timing may depend on: the pointers and both tables' addresses. -/
+/-- What the verification's timing may depend on: the pointers and the tables' addresses. -/
 def PubC (a b : State) : Prop :=
   X86_64.Taint.Agree (Taint.ofRegs [.rdi, .rsi, .rdx, .rcx]) a b ∧
-    a.syms "VG_P384_HCOMB64" = b.syms "VG_P384_HCOMB64" ∧ a.syms constsName = b.syms constsName
+    a.syms "VG_P384_HCOMB64" = b.syms "VG_P384_HCOMB64" ∧ a.syms constsName = b.syms constsName ∧
+    a.syms "VG_P384_COMB_IFMA" = b.syms "VG_P384_COMB_IFMA"
 
 include hL hI hII hO hK in
 /-- Where the points' code leaves `rdi`: at the scratch. -/
@@ -405,9 +464,10 @@ theorem points_relCT {s₀ t₀ : State} (ps : VPre p384vxc s₀) (pt : VPre p38
     rw [hs.scr.rdi, ht.scr.rdi, base]
   · rw [hs.syms, ht.syms]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl | rfl
-    · exact pub.2.2
+    rcases hn with rfl | rfl | rfl
+    · exact pub.2.2.1
     · exact pub.2.1
+    · exact pub.2.2.2
   · rw [List.mem_singleton] at hr; subst hr
     rw [points_rdi hL hI hII hO hK ps hs es, points_rdi hL hI hII hO hK pt ht et, base]
 
@@ -471,9 +531,9 @@ theorem jointVerify_comb_ct :
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (X86_64.abi.withConsts p384vxc.combConsts)).pub
       (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384vxc points384Comb.inlineAll true).inline := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
-  obtain ⟨-, h1, h2, h3, h4, hs, hsT⟩ := impliesC.pub _ _ pre₁ pre₂ pub
+  obtain ⟨-, h1, h2, h3, h4, hs, hsT, hsW⟩ := impliesC.pub _ _ pre₁ pre₂ pub
   refine jointVerify_comb_public_ct hL hI hII hO hK _ _ _ _ _ _ (pre_ofC (impliesC.pre _ pre₁))
-    (pre_ofC (impliesC.pre _ pre₂)) ⟨Taint.agree_ofRegs fun r hr => ?_, hs, hsT⟩ e₁ e₂
+    (pre_ofC (impliesC.pre _ pre₂)) ⟨Taint.agree_ofRegs fun r hr => ?_, hs, hsT, hsW⟩ e₁ e₂
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · exact h1

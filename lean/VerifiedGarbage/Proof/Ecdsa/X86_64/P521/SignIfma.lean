@@ -156,7 +156,7 @@ theorem far24 {s₀ : State} (hp : Pre p521xs s₀ [24576]) :
 
 theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) :
     GMul p521xs true mulBaseP521Ifma.inlineAll mbW24 [24576] := by
-  refine ⟨fixed_mbW24, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  refine ⟨by decide, fixed_mbW24, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
   exact mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP').inlineAll) (by decide) hI hII hL

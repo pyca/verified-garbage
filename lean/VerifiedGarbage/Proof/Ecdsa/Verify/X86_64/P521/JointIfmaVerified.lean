@@ -80,11 +80,11 @@ abbrev winBase : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p521v publ
 attribute [local irreducible] VG.Spec.P521.p
 
 /-- The modulus that may have its products written out (`Cfg.MH`), as the one whose products are calls. -/
-theorem modOkW_MP {c : Cfg} {size m : Nat} {mem : Mem} {base : Addr} (h : ModOkW c.MH size m mem base) : ModOkW c.MP' size m mem base :=
+theorem modOkW_MP {c : Cfg} {wide m : Nat} {mem : Mem} {base : Addr} (h : ModOkW c.MH wide m mem base) : ModOkW c.MP' wide m mem base :=
   modOkW_of (M := c.MH) (M' := c.MP') rfl rfl rfl rfl (fun _ h => h) h
 
 /-- `ModOkW` over fewer bytes that still hold the modulus and the temporaries. -/
-theorem ModOkW.shrink {M : Mod} {size size' m : Nat} {mem : Mem} {base : Addr} (h : ModOkW M size m mem base)
+theorem ModOkW.shrink {M : Mod} {wide size' m : Nat} {mem : Mem} {base : Addr} (h : ModOkW M wide m mem base)
     (hmo : M.mo + 8 * M.n ≤ size') (ht : M.tmp + 8 * M.n ≤ size') : ModOkW M size' m mem base :=
   ⟨h.n0, hmo, ht, h.sep, h.val, h.inv, h.red⟩
 

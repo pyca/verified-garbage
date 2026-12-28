@@ -129,7 +129,7 @@ theorem apart_hW4 : ∀ i ∈ [K, D, E, FLAG], ∀ w ∈ hW c, c.sl i + 8 * c.n 
 need of their `[k]G`. -/
 def GMulSrc (c : Cfg) (gm : Prog isa) (src : Nat) : Prop :=
   ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, Scr s base size → Fixed c base g s.mem →
-    TblsHeld c s₀ s₀.wr → (⟨base, size⟩ : Region) ∈ s₀.wr →
+    TblsHeld c s₀ s₀.wr → Begins s₀.wr base size →
     (∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s.rd) → s.syms = s₀.syms →
     Unch base [(0, size)] s₀.mem s.mem →
     WP isa gm.inline s fun s' =>
@@ -141,8 +141,8 @@ def GMulSrc (c : Cfg) (gm : Prog isa) (src : Nat) : Prop :=
 
 /-- `[k]G` from `K`, for the signature: a `GMul` that makes the table of bits itself. -/
 theorem GMulSrc.gMul {gm : Prog isa} (h : GMulSrc c gm K) : GMul c true gm.inline (hW c) :=
-  ⟨fixedOk_hW, apart_hW4, fun hp s hS =>
-    WP.mono (h hS.scr hS.fixed hp.tbls (by rw [hp.wr]; simp) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr])
+  ⟨by decide, fixedOk_hW, apart_hW4, fun hp s hS =>
+    WP.mono (h hS.scr hS.fixed hp.tbls (.of_mem (by rw [hp.wr]; simp) |>.mono (by decide)) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr])
       hS.syms hS.unch)
       fun s' ⟨K', U', M', L', R'⟩ => ⟨K', U', M', L', fun _ h => by
         rw [← hS.k]; exact R' (by rw [hS.k]; exact h)⟩⟩

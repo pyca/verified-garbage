@@ -83,7 +83,7 @@ theorem ctxF {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.gpr .r
     Ctx parF s where
   win d hd := by
     have hd : d + 32 ≤ 16384 := hd
-    rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by have := hs.nowrap; omega)⟩
+    rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ hd (by have := hs.nowrap; omega))
   small := by decide
   rd b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
   sep b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
@@ -157,7 +157,7 @@ theorem selSep_of {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.g
 
 theorem inW {base : Addr} {s : State} (hs : Scr s base 16384) {o n : Nat} (h : o + n ≤ 16384) :
     InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 o) n := by
-  rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ h (by have := hs.nowrap; omega)⟩
+  rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ h (by have := hs.nowrap; omega))
 
 theorem inRW {base : Addr} {s : State} (hs : Scr s base 16384) {o n : Nat} (h : o + n ≤ 16384) :
     InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 o) n := by

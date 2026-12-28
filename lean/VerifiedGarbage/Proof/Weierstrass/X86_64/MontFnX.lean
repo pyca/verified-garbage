@@ -133,7 +133,8 @@ theorem ptrC_of {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r
     (hr : s.gpr r = off base a) (ha : a + size' ≤ size) (hz : 0 < size') (hreg : r = .rdi ∨ r = .rbx) :
     PtrC s r (off base a) size' 0 := by
   have hn := hs.nowrap
-  refine ⟨by rw [hr, off_off, Nat.add_zero], ⟨_, List.mem_append_right _ hs.wr, fun d hd => ?_⟩, ?_, hreg⟩
+  obtain ⟨R, hR, hc⟩ := hs.wr.region s.rd
+  refine ⟨by rw [hr, off_off, Nat.add_zero], ⟨R, hR, fun d hd => hc ?_⟩, ?_, hreg⟩
   · rw [off_off]; exact Offset.contains_base base (by omega_using [ha, hd]) (by omega_using [ha, hn, hd])
   · have h64 : a < 2 ^ 64 := by omega_using [ha, hz, hn]
     have : (off base a).toNat = base.toNat + a := by
@@ -384,7 +385,7 @@ theorem mulX_ok {s : State} {base : Addr} {Z : Nat} (hs : Scr s base Z) (hZ : 40
   have hm₂ : s₂.mem = s₁.mem := k₂.2.1
   obtain hbx₂ : s₂.gpr .rbx = off base b := by rw [v₂, k₁.gpr _ (by decide), hcx]
   obtain hpa : PtrC s₂ .rdi base Z 0 :=
-    ⟨by rw [hs₂.rdi]; simp [off], ⟨_, List.mem_append_right _ hs₂.wr, fun d hd => hs₂.contains hd (by decide)⟩,
+    ⟨by rw [hs₂.rdi]; simp [off], let ⟨R, hR, hc⟩ := hs₂.wr.region s₂.rd; ⟨R, hR, fun d hd => hc (hs₂.contains hd (by decide))⟩,
       hnw, Or.inl rfl⟩
   obtain hpb := ptrC_of hs₂ hbx₂ (show b + 72 ≤ Z by omega_using [hZ, hb]) (by decide) (Or.inr rfl)
   obtain hat : ∀ n < 9, Apart base ((fnMod true).tmp + 8 * n) 8 base (fnMod true).tmp (8 * n) := fun n hn i hi => by

@@ -53,10 +53,10 @@ abbrev ptsWr (c : Cfg) : List (Nat × Nat) := ptsMWr c ++ (mulSaveW c ++ mulWW c
 /-- `R = U + R` by the windows' addition for `a = -3` (`D = R + E`, `E = U`,
 `b R mod p` in `PT`), whose sum is that of `U` and `R`. -/
 theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {base : Addr}
-    {g : Reg → BitVec 64} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    {g : Reg → BitVec 64} (hs : Scr s base wide) (F : Fixed c base g s.mem)
     (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (sumWP c).inline s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
+      Scr s' base wide ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
       True ∧
       sv c base s' RX < c.C.p ∧ sv c base s' RZ < c.C.p ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
@@ -115,7 +115,7 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
     · show sv c base s₄ TY < _; rw [ty₄]; exact hlt _ (by simp)
     · show sv c base s₄ TZ < _; rw [tz₄]; exact hlt _ (by simp)
   obtain W := winAdd3N_ok (cold := some c.mulPFn) (winLayM hc h9) hpR hs₄
-    ((modP_of hc F₄.mp).inl c.hot) hlt₄
+    ((modPW_of hc F₄.mp).inl c.hot) hlt₄
   simp only [Code.inline, copyPt, List.append_assoc] at W
   refine WP.mono W fun s₅ S => ?_
   obtain ev : ∀ {i j}, sv c base s₄ i = sv c base s j →
@@ -352,11 +352,11 @@ theorem pointsWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (hC : Law c.C) (ha3 : c.C.
     ⟨_, _, _, _, _, _, R₅, R₁₀, by
       rw [tt (by decide) (by decide), tt (by decide) (by decide), tt (by decide) (by decide), t₁₁, ta, tb,
         tu (by decide) ux₆, tu (by decide) uy₆, tu (by decide) uz₆]⟩, ?_⟩
-  · rw [U₁₂.word (fun w hw => ?_) (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)]
+  · rw [U₁₂.word (fun w hw => ?_) (by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith)]
     · exact hM.flag
     · exact (apW (i := FLAG) (by decide) (by decide) (by decide)) w hw |>.elim
         (fun h => Or.inl (by omega_arith)) (fun h => Or.inr h)
-  · obtain hWW : ∀ w ∈ mulSaveW c ++ mulWW c, w.1 + w.2 ≤ size := by
+  · obtain hWW : ∀ w ∈ mulSaveW c ++ mulWW c, w.1 + w.2 ≤ wide := by
       simp only [mulWW, slW, winX, Cfg.winK, Cfg.winBits, Cfg.sl, h4, otherI, List.map_cons,
         List.cons_append, List.nil_append, List.map]
       decide

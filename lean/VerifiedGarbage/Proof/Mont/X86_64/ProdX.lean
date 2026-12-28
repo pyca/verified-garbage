@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Mont.X86_64.Chain
 import VerifiedGarbage.Proof.Mont.X86_64.Friendly
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.X86_64.Inline
 
 /-!
 # Montgomery arithmetic on x86-64: P-256's products with BMI2 and ADX
@@ -277,6 +278,26 @@ theorem redRX_ok {s₁ : State} {base : Addr} {size : Nat} (hs₁ : Scr s₁ bas
       show regsVal s₆ sqLow + 2 ^ (64 * 4) * (s₆.gpr .r8).toNat = R from hR, Nat.mul_comm, hRU.1,
       Nat.add_mul_mod_self_right]
 
+/-- Code that needs `size` writable bytes at `base`, run where a longer region begins there. -/
+private theorem Scr.exact {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {c : Prog isa} {rs : List Reg}
+    {P : State → Prop} (h : WP isa c (s.withRegions s.rd [⟨base, size⟩]) fun s' => P s' ∧
+      Keeps rs (s.withRegions s.rd [⟨base, size⟩]) s') (hP : ∀ s' rd wr, P s' → P (s'.withRegions rd wr)) :
+    WP isa c s fun s' => P s' ∧ Keeps rs s s' := by
+  obtain ⟨t, s', he, hp, k⟩ := h
+  have hw : Covers [⟨base, size⟩] s.wr := by
+    intro a n ⟨r, hr, hc⟩
+    rw [List.mem_singleton.mp hr] at hc
+    exact hs.wr.inRegions hc
+  have hr : Covers (s.rd ++ [⟨base, size⟩]) (s.rd ++ s.wr) := by
+    intro a n ⟨r, hr, hc⟩
+    rcases List.mem_append.mp hr with hr | hr
+    · exact ⟨r, List.mem_append_left _ hr, hc⟩
+    · obtain ⟨r', hr', hc'⟩ := hw a n ⟨r, hr, hc⟩
+      exact ⟨r', List.mem_append_right _ hr', hc'⟩
+  have he' : Exec isa c s t (s'.withRegions s.rd s.wr) := by
+    have := X86_64.Exec.widen (rd := s.rd) (wr := s.wr) he hr hw; exact this
+  exact ⟨t, _, he', hP _ _ _ hp, k.1, k.2.1, rfl, rfl⟩
+
 /-- `[o] = [a]² R⁻¹ mod m` for `m' = 2ᵏ + 2¹²⁸ (2⁶⁴ − 2ᵏ + 1)` (P-256's `p`). -/
 theorem sqrRX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
     (hM : ModOk M size m s.mem base) (hn : M.n = 4) {ws : List MWord} (hr : M.red = .friendly ws)
@@ -290,10 +311,10 @@ theorem sqrRX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
       wordsVal s'.mem base o 4 * 2 ^ 256 % m =
         wordsVal s.mem base a 4 * wordsVal s.mem base a 4 % m := by
   rw [sqrRX_eq, WP.block_append_iff]
-  refine WP.mono (sqr4_ok (s := s) ⟨hs.rdi, hs.wr, hs.nowrap⟩ ha) fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (hs.exact (sqr4_ok (s := s.withRegions s.rd [⟨base, size⟩]) ⟨hs.rdi, List.mem_singleton.mpr rfl, hs.nowrap⟩ ha) fun _ _ _ h => h) fun s₁ ⟨e₁, k₁⟩ => ?_
   have hV₁ : (s₁.gpr .r8).toNat + 2 ^ 64 * regsVal s₁ [.r9, .r10, .r11, .r12, .r13, .r14, .r15] =
       wordsVal s.mem base a 4 * wordsVal s.mem base a 4 := by
-    rw [← fe_wordsVal, ← e₁]
+    rw [← fe_wordsVal, ← show _ = VG.Proof.X25519.X86_64.fe s.mem base a * VG.Proof.X25519.X86_64.fe s.mem base a from e₁]
     simp only [regsVal, val4]
     omega_arith
   refine WP.mono (redRX_ok (hs.of_keeps k₁ (by decide)) (k₁.2.1 ▸ hM) hn hr hk ho hV₁
@@ -314,10 +335,11 @@ theorem mulRX_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
       wordsVal s'.mem base o 4 * 2 ^ 256 % m =
         wordsVal s.mem base a 4 * wordsVal s.mem base b 4 % m := by
   rw [mulRX_eq, WP.block_append_iff]
-  refine WP.mono (mul4_ok (s := s) ⟨hs.rdi, hs.wr, hs.nowrap⟩ hb ha) fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (hs.exact (mul4_ok (s := s.withRegions s.rd [⟨base, size⟩]) ⟨hs.rdi, List.mem_singleton.mpr rfl, hs.nowrap⟩ hb ha) fun _ _ _ h => h) fun s₁ ⟨e₁, k₁⟩ => ?_
   have hV₁ : (s₁.gpr .r8).toNat + 2 ^ 64 * regsVal s₁ [.r9, .r10, .r11, .r12, .r13, .r14, .r15] =
       wordsVal s.mem base a 4 * wordsVal s.mem base b 4 := by
-    rw [← fe_wordsVal, ← fe_wordsVal, Nat.mul_comm (VG.Proof.X25519.X86_64.fe s.mem base a), ← e₁]
+    rw [← fe_wordsVal, ← fe_wordsVal, Nat.mul_comm (VG.Proof.X25519.X86_64.fe s.mem base a),
+      ← show _ = VG.Proof.X25519.X86_64.fe s.mem base b * VG.Proof.X25519.X86_64.fe s.mem base a from e₁]
     simp only [regsVal, val4]
     omega_arith
   refine WP.mono (redRX_ok (hs.of_keeps k₁ (by decide)) (k₁.2.1 ▸ hM) hn hr hk ho hV₁

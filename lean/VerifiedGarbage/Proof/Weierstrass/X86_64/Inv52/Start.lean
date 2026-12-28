@@ -213,7 +213,7 @@ theorem wsa (base : Addr) (f o : Nat) :
 /-- The working space at `base` (`Z` bytes, writable), `rdi` at its working area `fb`. -/
 structure WS (C : Cfg) (s : State) (base : Addr) (Z : Nat) : Prop where
   rdi : s.gpr .rdi = base + BitVec.ofNat 64 C.fb
-  wr : (⟨base, Z⟩ : Region) ∈ s.wr
+  wr : VG.Proof.Mont.X86_64.Begins s.wr base Z
   nowrap : base.toNat + Z ≤ 2 ^ 64
   fbZ : C.fb + FRAME ≤ Z
 
@@ -221,15 +221,15 @@ theorem WS.frame {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base
   have hn := hs.nowrap
   have hf := hs.fbZ
   simp only [FRAME_eq] at hf
-  refine ⟨_, hs.wr, ?_, by simp only; omega⟩
-  simp only [Region.Contains]
-  rw [hs.rdi, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), FRAME_eq]
-  omega
+  obtain ⟨n, h1, h2⟩ := hs.wr
+  have hd : (s.gpr .rdi - base).toNat = C.fb := by
+    rw [hs.rdi, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  refine ⟨_, h2, ?_, ?_⟩ <;> simp only [Region.Contains, hd, FRAME_eq] <;> omega
 
 theorem ws_rw {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) {o : Nat}
     (ho : o + 8 ≤ Z) : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofInt 64 ((o : Int) - (C.fb : Int))) 8 := by
   rw [hs.rdi, wsa]
-  exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base ho (by have := hs.nowrap; omega)⟩
+  exact (hs.wr.append _).inRegions (Offset.contains_base base ho (by have := hs.nowrap; omega))
 
 /-- A word of the working space read through `rdi`. -/
 theorem wsv {C : Cfg} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (m : Mem) (o : Nat) :
@@ -946,7 +946,7 @@ theorem sx_fb {f : Nat} (h : f < 2 ^ 31) : (BitVec.ofNat 32 f).signExtend 64 = B
     BitVec.setWidth_ofNat_of_le_of_lt (by decide) (by omega)]
 
 theorem adi_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hdi : s.gpr .rdi = base)
-    (hw : (⟨base, Z⟩ : Region) ∈ s.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hw : VG.Proof.Mont.X86_64.Begins s.wr base Z) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
     (hfb : C.fb < 2 ^ 31) :
     WP isa (.block (adi C)) s fun t =>
       WS C t base Z ∧ GKeep [.rdi] s t ∧ restM t = restM s ∧ t.mem = s.mem := by

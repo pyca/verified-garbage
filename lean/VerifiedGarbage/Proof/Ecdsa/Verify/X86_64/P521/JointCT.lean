@@ -244,13 +244,13 @@ theorem p521v_ok (hI : InvSounds) : CfgOk p521v := cfgOk_gtab (p521_ok hI) _ tru
 theorem p521vx_ok (hI : InvSounds) : CfgOk p521vx := cfgOk_gtab (p521x_ok hI) _
 
 /-- The first 8 KiB of the working space are inside its 16 KiB. -/
-theorem sub8 (b : Addr) : Region.Sub ⟨b, size⟩ ⟨b, 16384⟩ := Region.sub_of_ble rfl
+theorem sub8 (b : Addr) : Region.Sub ⟨b, wide⟩ ⟨b, 16384⟩ := Region.sub_of_ble rfl
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p521v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p521v_combConsts, show p521v.C.len = 66 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp),
-    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold size; omega_using [h7], ?_⟩
+    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold wide; omega_using [h7], ?_⟩
   rw [TblsHeld, p521v_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
   refine ⟨fun c hc => ?_, fit, fun r hr => ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held
@@ -264,7 +264,7 @@ theorem pre_of_x {s : State} (h : verifyX86_64.pre s) : VPre p521vx s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p521vx_combConsts, show p521vx.C.len = 66 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], (by rw [h2]; simp),
-    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold size; omega_using [h7], ?_⟩
+    h3.sub_right (sub8 _), h4.sub_right (sub8 _), h5.sub_right (sub8 _), by unfold wide; omega_using [h7], ?_⟩
   rw [TblsHeld, p521vx_combConsts, Abi.constRegions_cons, Abi.constRegions_nil, Sig.forall_mem_const_single]
   refine ⟨fun c hc => ?_, fit, fun r hr => ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held

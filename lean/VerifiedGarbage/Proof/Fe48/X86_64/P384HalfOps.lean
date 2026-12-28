@@ -34,35 +34,34 @@ open VG.Spec.P384 (p)
 /-- A half's slots, with the multiple of the prime after them, and its constants. -/
 def parZ : Par := ⟨.r10, kwLitN, fun _ => 0, 3104, [(0, 2848)], 0⟩
 
-/-- The constants in the working space, `bw` the limbs of the multiple of the prime. -/
-structure Cst (base : Addr) (bw : List Nat) (m : Mem) : Prop where
-  kw : ∀ i < 34, m.readW (off base (1760 + 8 * i)) 64 = BitVec.ofNat 64 (kwLitN.getD (4 * i) 0)
-  kp : ∀ i < 4, m.readW (off base (2032 + 8 * i)) 64 = BitVec.ofNat 64 (kwLitN.getD (136 + i) 0)
-  kb : ∀ i < 8, m.readW (off base (2064 + 8 * i)) 64 = BitVec.ofNat 64 (bw.getD i 0)
+/-- The constants at `k`, `bw` the limbs of the multiple of the prime. -/
+structure Cst (k : Addr) (bw : List Nat) (m : Mem) : Prop where
+  kw : ∀ i < 34, m.readW (off k (8 * i)) 64 = BitVec.ofNat 64 (kwLitN.getD (4 * i) 0)
+  kp : ∀ i < 4, m.readW (off k (272 + 8 * i)) 64 = BitVec.ofNat 64 (kwLitN.getD (136 + i) 0)
+  kb : ∀ i < 8, m.readW (off k (304 + 8 * i)) 64 = BitVec.ofNat 64 (bw.getD i 0)
 
-variable {base : Addr} {h : Nat} {bw : List Nat}
+variable {base kb : Addr} {h : Nat} {bw : List Nat}
 
-theorem unch_read {m m' : Mem} (hu : Unch base [(2240, 5696)] m m') {o : Nat} (ho : o + 8 ≤ 2240) :
-    m'.readW (off base o) 64 = m.readW (off base o) 64 :=
+theorem unch_read {m m' : Mem} (hk : Apart base kb) (hu : Unch base [(1088, 5696)] m m') {o : Nat} (ho : o + 8 ≤ 368) :
+    m'.readW (off kb o) 64 = m.readW (off kb o) 64 :=
   Mem.readW_congr fun i hi => hu _ fun w hw => by
     simp only [List.mem_singleton] at hw
     subst hw
     rw [off_add]
-    rw [ofs_off' _ (by omega)]
-    omega
+    exact .inr (hk _ (by omega))
 
-theorem Cst.unch {m m' : Mem} (hc : Cst base bw m) (hu : Unch base [(2240, 5696)] m m') : Cst base bw m' :=
-  ⟨fun i hi => (unch_read hu (by omega)).trans (hc.kw i hi), fun i hi => (unch_read hu (by omega)).trans (hc.kp i hi),
-    fun i hi => (unch_read hu (by omega)).trans (hc.kb i hi)⟩
+theorem Cst.unch {m m' : Mem} (hk : Apart base kb) (hc : Cst kb bw m) (hu : Unch base [(1088, 5696)] m m') : Cst kb bw m' :=
+  ⟨fun i hi => (unch_read hk hu (by omega)).trans (hc.kw i hi), fun i hi => (unch_read hk hu (by omega)).trans (hc.kp i hi),
+    fun i hi => (unch_read hk hu (by omega)).trans (hc.kb i hi)⟩
 
 theorem kw_rep : ∀ i < 136, kwLitN.getD i 0 = kwLitN.getD (4 * (i / 4)) 0 := by decide +kernel
 
 theorem kw_len : kwLitN.length = 140 := by decide +kernel
 
-theorem ctxZ {s : State} (hc : Cst base bw s.mem) : Ctx parZ (zv base h s) := by
+theorem ctxZ {s : State} (hc : Cst kb bw s.mem) : Ctx parZ (zv base kb h s) := by
   have hl : 8 * parZ.cst.length = 1120 := by rw [show parZ.cst = kwLitN from rfl, kw_len]
-  have g : (zv base h s).gpr .rdi = off base 2240 := rfl
-  have g' : (zv base h s).gpr parZ.cb = off (off base 2240) 8192 := rfl
+  have g : (zv base kb h s).gpr .rdi = off base 1088 := rfl
+  have g' : (zv base kb h s).gpr parZ.cb = off (off base 1088) 8192 := rfl
   refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => ?_, fun d hd => ?_, fun d hd z hz => ?_, fun i hi => ?_, by decide⟩
   · exact ⟨_, List.mem_singleton_self _, Offset.contains_base _ hd (Nat.lt_of_le_of_lt (Nat.le_trans (Nat.le_add_right d 32) hd) (by decide))⟩
   · exact absurd hd (by show ¬ (d + 32 ≤ 0); omega)
@@ -73,28 +72,28 @@ theorem ctxZ {s : State} (hc : Cst base bw s.mem) : Ctx parZ (zv base h s) := by
     simp only [parZ, List.mem_singleton] at hz
     subst hz
     rw [g, g']
-    generalize off base 2240 = a
+    generalize off base 1088 = a
     have hd : d < 1120 := by omega
     unfold off
     rw [show (a + 8192#64 + BitVec.ofNat 64 d) = a + BitVec.ofNat 64 (8192 + d) from off_off _ 8192 d]
     exact VG.Offset.sep a (.inr (by show 0 + 2848 ≤ 8192 + d; omega)) (by omega) (by decide)
   · have hi : i < 140 := by rw [show parZ.cst = kwLitN from rfl, kw_len] at hi; exact hi
-    rw [g', off_add (off base 2240)]
-    show (zmem base h s.mem).readW _ 64 = BitVec.ofNat 64 (kwLitN.getD i 0)
+    rw [g', off_add (off base 1088)]
+    show (zmem base kb h s.mem).readW _ 64 = BitVec.ofNat 64 (kwLitN.getD i 0)
     by_cases h' : i < 136
     · rw [kw_rep i h', ← hc.kw (i / 4) (by omega)]
       refine readW_congr2 fun j hj => ?_
       rw [off_add, off_add, zmem_off (by omega)]
-      unfold zo
+      unfold za zk
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
-      exact congrArg (fun o => s.mem (off base o)) (by omega)
+      exact congrArg (fun o => s.mem (off kb o)) (by omega)
     · obtain ⟨j, rfl⟩ : ∃ j, i = 136 + j := ⟨i - 136, by omega⟩
       rw [← hc.kp j (by omega)]
       refine readW_congr2 fun j hj => ?_
       rw [off_add, off_add, zmem_off (by omega)]
-      unfold zo
+      unfold za zk
       rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-      exact congrArg (fun o => s.mem (off base o)) (by omega)
+      exact congrArg (fun o => s.mem (off kb o)) (by omega)
 
 /-! ## The products -/
 
@@ -272,15 +271,15 @@ def set8 : Set8 p U where
   Yl := 0
   X := 64
   zs := zP
-  C := fun base m => Cst base (biasN p) m
+  C := fun kb m => Cst kb (biasN p) m
   core := core
   cv := coreV
   prods := prodsZ
   flat := coreFlat
   hX := by decide
   hal := by decide
-  ctx := fun _ _ _ h => ctxZ h
-  keep := fun h h' => h.unch h'
+  ctx := fun _ _ _ _ h => ctxZ h
+  keep := fun k h h' => h.unch k h'
 
 /-- The elements in the slots. -/
 def inMem (K : List EntS) : List EntS := K.filter fun e => Nat.ble 32 e.b && Nat.ble e.b 121 && Nat.blt e.k 4 && (Nat.beq (e.b % 8) 0 || Nat.beq e.b 121)
@@ -307,13 +306,13 @@ def K0 : List EntS := [⟨121, 0, 5, -3⟩, ⟨121, 1, 5, -3⟩, ⟨121, 2, 5, -
 
 /-! ## Soundness -/
 
-variable {base : Addr}
+variable {base kb : Addr}
 
 /-- What a step keeps. -/
 structure Keep (base : Addr) (s t : State) : Prop where
   keep : KeepRegs chg s t
   kreg : ∀ k, k ≠ .k0 → k ≠ .k7 → t.kreg k = s.kreg k
-  mem : Unch base [(2240, 5696)] s.mem t.mem
+  mem : Unch base [(1088, 5696)] s.mem t.mem
 
 theorem Keep.refl (s : State) : Keep base s s := ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun _ _ _ => rfl, Unch.refl _ _ _⟩
 theorem Keep.trans {s t u : State} (a : Keep base s t) (b : Keep base t u) : Keep base s u :=
@@ -322,9 +321,9 @@ theorem Keep.trans {s t u : State} (a : Keep base s t) (b : Keep base t u) : Kee
 theorem Keep.of_fr {s t : State} (h : Fr base s t) : Keep base s t := ⟨h.keep, fun _ _ _ => by rw [h.kreg], h.mem⟩
 
 /-- What the steps need. -/
-abbrev R8 (base : Addr) (s : State) : Prop := Rdy set8.P set8.km (set8.C base) base [] s
+abbrev R8 (base kb : Addr) (s : State) : Prop := Rdy set8.P set8.km (set8.C kb) base kb [] s
 
-abbrev Rel8 (base : Addr) (K : List EntS) (E : Env8) (s : State) : Prop := Rel U set8.P set8.n base K E s
+abbrev Rel8 (base kb : Addr) (K : List EntS) (E : Env8) (s : State) : Prop := Rel U set8.P set8.n base kb K E s
 
 theorem km_ne : ∀ {l : List (KReg × Nat)} {k : KReg} {m : Nat}, (∀ q ∈ l, q.1 ≠ .k7) → kmOf l k = some m → k ≠ .k7
   | [], _, _, _, h => nomatch h
@@ -334,10 +333,10 @@ theorem km_ne : ∀ {l : List (KReg × Nat)} {k : KReg} {m : Nat}, (∀ q ∈ l,
     · rename_i e; subst e; exact hl _ List.mem_cons_self
     · exact km_ne (fun q hq => hl q (List.mem_cons_of_mem _ hq)) h
 
-theorem R8.next {s t : State} (h : R8 base s) (k : Keep base s t) : R8 base t := by
+theorem R8.next {s t : State} (h : R8 base kb s) (k : Keep base s t) : R8 base kb t := by
   refine ⟨⟨⟨(k.keep.gpr _ (by decide)).trans h.at_.scr.rdi, k.keep.wr ▸ h.at_.scr.wr, h.at_.scr.nowrap⟩,
-    (k.keep.gpr _ (by decide)).trans h.at_.r10, fun _ _ e => (nomatch e), fun q a b => by rw [k.kreg q a b]; exact h.at_.sym q a b⟩,
-    set8.keep h.cst k.mem, fun q i m hm => ?_⟩
+    (k.keep.gpr _ (by decide)).trans h.at_.r10, fun _ _ hi => by rw [k.keep.rd]; exact h.at_.krd _ _ hi, h.at_.kap, fun _ _ e => (nomatch e), fun q a b => by rw [k.kreg q a b]; exact h.at_.sym q a b⟩,
+    set8.keep h.at_.kap h.cst k.mem, fun q i m hm => ?_⟩
   have := h.ks q i m hm
   show _ ∧ ∀ j < 4, (((t.kreg i) &&& 15).getLsbD j) = _
   rw [k.kreg _ this.1 (km_ne (by decide) hm)]; exact this
@@ -345,46 +344,46 @@ theorem R8.next {s t : State} (h : R8 base s) (k : Keep base s t) : R8 base t :=
 /-! ### Slots -/
 
 /-- Bytes of a half's memory outside a slot. -/
-theorem zmem_unch {m m' : Mem} {o h : Nat} (hu : Unch base [(slot o, 512)] m m') (ho : o ≤ 10) (hh : h < 2) {d : Nat} (hd : d < 3104)
-    (h' : d < 256 * o ∨ 256 * o + 256 ≤ d) : zmem base h m' (off (off base 2240) d) = zmem base h m (off (off base 2240) d) := by
+theorem zmem_unch (hk : Apart base kb) {m m' : Mem} {o h : Nat} (hu : Unch base [(slot o, 512)] m m') (ho : o ≤ 10) (hh : h < 2) {d : Nat} (hd : d < 3104)
+    (h' : d < 256 * o ∨ 256 * o + 256 ≤ d) : zmem base kb h m' (off (off base 1088) d) = zmem base kb h m (off (off base 1088) d) := by
   rw [zmem_off (by omega), zmem_off (by omega)]
-  have hz : zo h d < 2 ^ 63 ∧ (zo h d < slot o ∨ slot o + 512 ≤ zo h d) := by
-    unfold zo slot WIN hs
-    split
-    · omega
-    · omega
   refine hu _ fun w hw => ?_
   simp only [List.mem_singleton] at hw
   subst hw
-  rw [ofs_off' _ (by omega)]
-  exact hz.2
+  unfold za
+  split
+  · rw [ofs_off' _ (by unfold hs; omega)]
+    unfold slot WIN hs
+    dsimp only
+    omega
+  · exact .inr (Nat.le_trans (by unfold slot WIN; dsimp only; omega) (hk _ (zk_lt (by omega))))
 
 /-- A place that a change of a slot leaves. -/
-theorem pl_unch8 {s t : State} {o h : Nat} (hu : Unch base [(slot o, 512)] s.mem t.mem) (ho : o ≤ 10) (hh : h < 2) {b k j : Nat}
+theorem pl_unch8 (hq : Apart base kb) {s t : State} {o h : Nat} (hu : Unch base [(slot o, 512)] s.mem t.mem) (ho : o ≤ 10) (hh : h < 2) {b k j : Nat}
     (hb : 32 ≤ b) (hb' : b ≤ 121) (hk : k < 4) (hj : j < 8) (hd : b + 8 ≤ pS o ∨ pS o + 8 ≤ b) :
-    pl 0 (zv base h t) (b + j) k = pl 0 (zv base h s) (b + j) k := by
+    pl 0 (zv base kb h t) (b + j) k = pl 0 (zv base kb h s) (b + j) k := by
   unfold pS at hd
   rw [pl_slotA 0 _ (by omega), pl_slotA 0 _ (by omega)]
   congr 1
   refine Mem.readW_congr fun i hi => ?_
-  show zmem base h t.mem (off base 2240 + _ + _) = zmem base h s.mem (off base 2240 + _ + _)
+  show zmem base kb h t.mem (off base 1088 + _ + _) = zmem base kb h s.mem (off base 1088 + _ + _)
   rw [VG.Offset.add_add]
-  exact zmem_unch hu ho hh (by omega) (by omega)
+  exact zmem_unch hq hu ho hh (by omega) (by omega)
 
 /-- A word of a row of a slot, as its half has it. -/
-theorem pl_row {s : State} {a h j k : Nat} (ha : a ≤ 10) (hj : j < 8) (hk : k < 4) : pl 0 (zv base h s) (pS a + j) k =
+theorem pl_row {s : State} {a h j k : Nat} (ha : a ≤ 10) (hj : j < 8) (hk : k < 4) : pl 0 (zv base kb h s) (pS a + j) k =
     (((s.mem.readW (off base (slot a + 64 * j + 32 * h)) 256).extractLsb' (64 * k) 64).toInt : Int) := by
   unfold pS slot WIN
   rw [pl_slotA 0 _ (by omega)]
   congr 1
-  have := readW_extract (zmem base h s.mem) (off (off base 2240) (256 * a + 32 * j)) (w := 256) (k := 8 * k) (n := 8) (by omega)
-  rw [zmem_slot (by omega) (by omega), ← Nat.mul_assoc, show 2240 + 2 * (256 * a + 32 * j) + 32 * h = 2240 + 512 * a + 64 * j + 32 * h by omega] at this
+  have := readW_extract (zmem base kb h s.mem) (off (off base 1088) (256 * a + 32 * j)) (w := 256) (k := 8 * k) (n := 8) (by omega)
+  rw [zmem_slot (by omega) (by omega), ← Nat.mul_assoc, show 1088 + 2 * (256 * a + 32 * j) + 32 * h = 1088 + 512 * a + 64 * j + 32 * h by omega] at this
   rw [this]
-  show (zmem base h s.mem).readW (off base 2240 + _) 64 = _
-  simp only [off, VG.Offset.add_add, show 2240 + (0 + 32 * (32 + 8 * a + j - 32) + 8 * k) = 2240 + (256 * a + 32 * j) + 8 * k by omega]
+  show (zmem base kb h s.mem).readW (off base 1088 + _) 64 = _
+  simp only [off, VG.Offset.add_add, show 1088 + (0 + 32 * (32 + 8 * a + j - 32) + 8 * k) = 1088 + (256 * a + 32 * j) + 8 * k by omega]
 
 theorem rel_iff {K : List EntS} {E : Env8} {s : State} :
-    Rel8 base K E s ↔ ∀ h < 2, ∀ e ∈ K, HdS U 0 8 (zv base h s) e (E e.b (4 * h + e.k)) := by
+    Rel8 base kb K E s ↔ ∀ h < 2, ∀ e ∈ K, HdS U 0 8 (zv base kb h s) e (E e.b (4 * h + e.k)) := by
   constructor
   · intro H h hh e he
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 he
@@ -410,14 +409,14 @@ theorem hdS_congr {s t : State} {a e : EntS} {x : Fin p} (h : ∀ j < 8, pl 0 t 
 
 /-! ### Swaps -/
 
-theorem ld32 {t : State} (hc : Scr t base 8192) {r : Reg} {b d : Nat} (hr : t.gpr r = off base b) (hb : b + d + 32 ≤ 8192) (v : VReg) :
+theorem ld32 {t : State} (hc : Scr t base 6784) {r : Reg} {b d : Nat} (hr : t.gpr r = off base b) (hb : b + d + 32 ≤ 6784) (v : VReg) :
     exec (.evLoad v (at_ r d)) t = some (t.setVy v (t.mem.readW (off base (b + d)) 256)) := by
   show (State.load256 _ _).map _ = _
   have he : t.ea (at_ r d) = off base (b + d) := by rw [Fe48.X86_64.ea_at, hr, off_add]
   have : InRegions (t.rd ++ t.wr) (off base (b + d)) 32 := in_rd hc hb (by decide)
   rw [State.load256, he, ite_eq_left this]; rfl
 
-theorem st32 {t : State} (hc : Scr t base 8192) {r : Reg} {b d : Nat} (hr : t.gpr r = off base b) (hb : b + d + 32 ≤ 8192) {v : VReg}
+theorem st32 {t : State} (hc : Scr t base 6784) {r : Reg} {b d : Nat} (hr : t.gpr r = off base b) (hb : b + d + 32 ≤ 6784) {v : VReg}
     {V : BitVec 256} (hv : t.vy v = V) : exec (.evStore (at_ r d) v) t = some (t.setMem (t.mem.writeW (off base (b + d)) V)) := by
   show State.store256 _ _ _ = _
   have he : t.ea (at_ r d) = off base (b + d) := by rw [Fe48.X86_64.ea_at, hr, off_add]
@@ -435,8 +434,8 @@ theorem vy01 (t : State) (V0 V1 : BitVec 256) : ((t.setVy (vreg 0) V0).setVy (vr
 theorem vy_mem (u : State) (M : Mem) (r : VReg) : (u.setMem M).vy r = u.vy r := by cases r <;> rfl
 
 /-- One row of a swap. -/
-theorem swapR_ok {t : State} (hct : Scr t base 8192) {A O x : Nat} (r8 : t.gpr .r8 = off base A) (rdx : t.gpr .rdx = off base O)
-    (hA : A + x + 64 ≤ 8192) (hO : O + x + 64 ≤ 8192) {Q : State → Prop}
+theorem swapR_ok {t : State} (hct : Scr t base 6784) {A O x : Nat} (r8 : t.gpr .r8 = off base A) (rdx : t.gpr .rdx = off base O)
+    (hA : A + x + 64 ≤ 6784) (hO : O + x + 64 ≤ 6784) {Q : State → Prop}
     (hQ : ∀ u : State, u.gpr = t.gpr → u.rd = t.rd → u.wr = t.wr → u.kreg = t.kreg →
       u.mem = (t.mem.writeW (off base (O + x)) (t.mem.readW (off base (A + (x + 32))) 256)).writeW (off base (O + (x + 32)))
         (t.mem.readW (off base (A + x)) 256) → Q u) :
@@ -456,7 +455,7 @@ theorem swapR_ok {t : State} (hct : Scr t base 8192) {A O x : Nat} (r8 : t.gpr .
       ((t.setVy (vreg 0) V0).setVy (vreg 1) V1).mem = t.mem := ⟨rfl, rfl, rfl, rfl, rfl⟩
   generalize (t.setVy (vreg 0) V0).setVy (vreg 1) V1 = u at u0 u1 ug ⊢
   obtain ⟨g1, g2, g3, g4, g5⟩ := ug
-  have c : Scr u base 8192 := ⟨g1 ▸ hct.rdi, g3 ▸ hct.wr, hct.nowrap⟩
+  have c : Scr u base 6784 := ⟨g1 ▸ hct.rdi, g3 ▸ hct.wr, hct.nowrap⟩
   have d : u.gpr .rdx = off base O := by rw [g1]; exact rdx
   have x1 := st32 (b := O) (d := x) c d (by omega) u1
   rw [g5] at x1
@@ -474,7 +473,7 @@ structure SwI (base : Addr) (a o n : Nat) (s t : State) : Prop where
   row : ∀ j < 8, ∀ h < 2, t.mem.readW (off base (slot o + 64 * j + 32 * h)) 256 =
     if j < n then s.mem.readW (off base (slot a + 64 * j + 32 * (1 - h))) 256 else s.mem.readW (off base (slot o + 64 * j + 32 * h)) 256
 
-theorem swapB_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} (hc : Scr s base 8192) (h8 : s.gpr .r8 = off base (slot a))
+theorem swapB_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} (hc : Scr s base 6784) (h8 : s.gpr .r8 = off base (slot a))
     (hd : s.gpr .rdx = off base (slot o)) : ∀ n ≤ 8, WP isa (.block ((List.range n).flatMap fun j =>
       [.evLoad (vreg 0) (at_ .r8 (64 * j)), .evLoad (vreg 1) (at_ .r8 (64 * j + 32)),
         .evStore (at_ .rdx (64 * j)) (vreg 1), .evStore (at_ .rdx (64 * j + 32)) (vreg 0)])) s (SwI base a o n s)
@@ -483,7 +482,7 @@ theorem swapB_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} (hc : S
     rw [List.range_succ, List.flatMap_append, WP.block_append_iff]
     refine WP.mono (swapB_ok ha ho hc h8 hd n (by omega)) fun t I => ?_
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
-    have hct : Scr t base 8192 := ⟨by rw [I.gpr]; exact hc.rdi, I.wr ▸ hc.wr, hc.nowrap⟩
+    have hct : Scr t base 6784 := ⟨by rw [I.gpr]; exact hc.rdi, I.wr ▸ hc.wr, hc.nowrap⟩
     have src : ∀ h < 2, t.mem.readW (off base (slot a + 64 * n + 32 * h)) 256 = s.mem.readW (off base (slot a + 64 * n + 32 * h)) 256 := by
       intro h hh
       by_cases e : a = o
@@ -512,7 +511,7 @@ theorem swapB_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} (hc : S
     · rw [g5]
       show ((t.mem.writeW (base + BitVec.ofNat 64 (slot o + 64 * n)) V1).writeW (base + BitVec.ofNat 64 (slot o + 64 * n + 32)) V0).readW
         (base + BitVec.ofNat 64 (slot o + 64 * j + 32 * h)) (8 * 32) = _
-      have so : slot o < 8192 := by unfold slot WIN; omega
+      have so : slot o < 6784 := by unfold slot WIN; omega
       by_cases e : j = n
       · subst e
         rw [ite_eq_left (Nat.lt_succ_self _)]
@@ -526,9 +525,9 @@ theorem swapB_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} (hc : S
         · rw [ite_eq_left hjn, ite_eq_left (by omega)]
         · rw [ite_eq_right hjn, ite_eq_right (by omega)]
 
-theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : List EntS} {E : Env8} (hs : R8 base s) (hR : Rel8 base K E s) :
+theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : List EntS} {E : Env8} (hs : R8 base kb s) (hR : Rel8 base kb K E s) :
     WP isa (swapC a o).inlineAll s fun t => Keep base s t ∧
-      Rel8 base (swapK a o K) (fun b l => if b = pS o then E (pS a) ((l + 4) % 8) else E b l) t := by
+      Rel8 base kb (swapK a o K) (fun b l => if b = pS o then E (pS a) ((l + 4) % 8) else E b l) t := by
   have hc := hs.at_.scr
   have g (r : Reg) (x y : BitVec 64) : ((s.setReg .r8 x).setReg .rdx y).gpr r = if r = .rdx then y else if r = .r8 then x else s.gpr r := rfl
   refine WP.seq (WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2 ⟨_, rfl, WP.block_nil ?_⟩⟩)
@@ -548,41 +547,41 @@ theorem swap_ok {a o : Nat} (ha : a ≤ 10) (ho : o ≤ 10) {s : State} {K : Lis
       obtain ⟨h3, -, -, h4, -⟩ := mem_inMem h1
       have := hR (1 - h) (by omega) e' h3
       rw [h2] at this
-      show HdS U 0 8 (zv base h t) _ (if pS o = pS o then E (pS a) ((4 * h + e'.k + 4) % 8) else _)
+      show HdS U 0 8 (zv base kb h t) _ (if pS o = pS o then E (pS a) ((4 * h + e'.k + 4) % 8) else _)
       rw [ite_eq_left rfl, show (4 * h + e'.k + 4) % 8 = 4 * (1 - h) + e'.k by omega]
       refine hdS_congr (a := e') (fun j hj => ?_) rfl rfl this
-      show pl 0 (zv base h t) (pS o + j) e'.k = _
+      show pl 0 (zv base kb h t) (pS o + j) e'.k = _
       rw [h2, pl_row ho hj h4, pl_row ha hj h4, I.row j hj h hh, ite_eq_left hj]
       rfl
     · obtain ⟨h1, h2⟩ := List.mem_filter.1 he
       have h2 : e.b ≠ pS o := by simpa only [Bool.not_eq_true', beq_eq_false_iff_ne] using h2
       obtain ⟨h3, h5, h6, h4, h7⟩ := mem_inMem h1
-      show HdS U 0 8 (zv base h t) _ (if e.b = pS o then _ else E e.b (4 * h + e.k))
+      show HdS U 0 8 (zv base kb h t) _ (if e.b = pS o then _ else E e.b (4 * h + e.k))
       rw [ite_eq_right h2]
       refine hdS_congr (fun j hj => ?_) rfl rfl (hR h hh e h3)
-      refine (pl_unch8 I.mem ho hh h5 h6 h4 hj ?_)
+      refine (pl_unch8 hs.at_.kap I.mem ho hh h5 h6 h4 hj ?_)
       unfold pS at h2 ⊢; omega
 
 /-! ### All the steps -/
 
 /-- What is known where the check of a step and what follows holds. -/
-def OpP (V : Nat → Nat → Nat → Fin p) (base : Addr) (op : Op) (k : List EntS → Bool) (E : Env8) (s : State) : Prop :=
-  WP isa op.prog.inlineAll s fun t => ∃ K', k K' = true ∧ Keep base s t ∧ Rel8 base K' (evalOp V op E) t
+def OpP (V : Nat → Nat → Nat → Fin p) (base kb : Addr) (op : Op) (k : List EntS → Bool) (E : Env8) (s : State) : Prop :=
+  WP isa op.prog.inlineAll s fun t => ∃ K', k K' = true ∧ Keep base s t ∧ Rel8 base kb K' (evalOp V op E) t
 
 /-- What the selections do. -/
-def SelOk (V : Nat → Nat → Nat → Fin p) (base : Addr) (s₀ : State) : Prop :=
+def SelOk (V : Nat → Nat → Nat → Fin p) (base kb : Addr) (s₀ : State) : Prop :=
   ∀ a ≤ 1, ∀ i ≤ 7, ∀ s, Keep base s₀ s → WP isa (VG.Impl.Fe48.X86_64.P384.HalfSel.sel a i).inlineAll s fun t => Keep base s t ∧ t.mem = s.mem ∧
-    ∀ h < 2, ∀ k < 4, HdS U 0 8 (zv base h t) ⟨0, k, if a = 0 then 1 else 2, 0⟩ (V a i (4 * h + k))
+    ∀ h < 2, ∀ k < 4, HdS U 0 8 (zv base kb h t) ⟨0, k, if a = 0 then 1 else 2, 0⟩ (V a i (4 * h + k))
 
 theorem pcs_op {op : Op} {k : List EntS → Bool} {K : List EntS} {E : Env8} {s : State} {V : Nat → Nat → Nat → Fin p}
     (h : pcsF set8 (pcsOf op) k [] K = true) (e : op.prog.inlineAll = (pcs set8 (pcsOf op)).inlineAll)
-    (e' : evalOp V op E = pcsE (pcsOf op) E) (hs : R8 base s) (hR : Rel8 base K E s) : OpP V base op k E s := by
+    (e' : evalOp V op E = pcsE (pcsOf op) E) (hs : R8 base kb s) (hR : Rel8 base kb K E s) : OpP V base kb op k E s := by
   unfold OpP
   rw [e, e']
   exact WP.mono (pcs_ok h hs hR) fun t ⟨K', a, b, _, d⟩ => ⟨K', a, .of_fr b, d⟩
 
-theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V base s₀) {op : Op} {k : List EntS → Bool} {K : List EntS} {E : Env8}
-    (h : okOp op k K = true) (h0 : Keep base s₀ s) (hs : R8 base s) (hR : Rel8 base K E s) : OpP V base op k E s := by
+theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V base kb s₀) {op : Op} {k : List EntS → Bool} {K : List EntS} {E : Env8}
+    (h : okOp op k K = true) (h0 : Keep base s₀ s) (hs : R8 base kb s) (hR : Rel8 base kb K E s) : OpP V base kb op k E s := by
   cases op with
   | sel a i =>
     obtain ⟨h1, h2⟩ := bif_true (show (bif Nat.ble a 1 && Nat.ble i 7 then forceK (sel4 a ++ inMem K) k else false) = true from h)
@@ -593,11 +592,11 @@ theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V
     · obtain ⟨k, hk, rfl⟩ := List.mem_map.1 he
       exact a3 h hh k (List.mem_range.1 hk)
     · obtain ⟨h3, h5, h6, h4, -⟩ := mem_inMem he
-      show HdS U 0 8 (zv base h t) _ (if e.b = 0 then _ else E e.b (4 * h + e.k))
+      show HdS U 0 8 (zv base kb h t) _ (if e.b = 0 then _ else E e.b (4 * h + e.k))
       rw [ite_eq_right (by omega)]
       refine hdS_congr (fun j hj => ?_) rfl rfl (rel_iff.1 hR h hh e h3)
       rw [pl_slotA 0 _ (by omega), pl_slotA 0 _ (by omega)]
-      show (((zmem base h t.mem).readW _ _).toInt : Int) = ((zmem base h s.mem).readW _ _).toInt
+      show (((zmem base kb h t.mem).readW _ _).toInt : Int) = ((zmem base kb h s.mem).readW _ _).toInt
       rw [a2]; rfl
   | swap a o =>
     obtain ⟨h1, h2⟩ := bif_true (show (bif Nat.ble a 10 && Nat.ble o 10 then forceK (swapK a o K) k else false) = true from h)
@@ -614,9 +613,9 @@ theorem op_ok {V : Nat → Nat → Nat → Fin p} {s₀ s : State} (hV : SelOk V
 
 def evalOps {m : Nat} [NeZero m] (V : Nat → Nat → Nat → Fin m) (l : List Op) (E : Nat → Nat → Fin m) : Nat → Nat → Fin m := l.foldl (fun E op => evalOp V op E) E
 
-theorem ops_wp {V : Nat → Nat → Nat → Fin p} {s₀ : State} (hV : SelOk V base s₀) : ∀ {l : List Op} {k : List EntS → Bool} {K : List EntS}
-    {E : Env8} {s : State}, opsF l k K = true → Keep base s₀ s → R8 base s → Rel8 base K E s →
-    WP isa (opsC l).inlineAll s fun t => ∃ K', k K' = true ∧ Keep base s t ∧ Rel8 base K' (evalOps V l E) t
+theorem ops_wp {V : Nat → Nat → Nat → Fin p} {s₀ : State} (hV : SelOk V base kb s₀) : ∀ {l : List Op} {k : List EntS → Bool} {K : List EntS}
+    {E : Env8} {s : State}, opsF l k K = true → Keep base s₀ s → R8 base kb s → Rel8 base kb K E s →
+    WP isa (opsC l).inlineAll s fun t => ∃ K', k K' = true ∧ Keep base s t ∧ Rel8 base kb K' (evalOps V l E) t
   | [], _, K, _, s, h, _, _, hR => WP.block_nil ⟨K, h, .refl s, hR⟩
   | [op], _, _, _, _, h, h0, hs, hR => op_ok hV (op := op) h h0 hs hR
   | op :: q :: l, k, K, E, s, h, h0, hs, hR => by

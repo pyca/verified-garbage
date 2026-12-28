@@ -37,19 +37,19 @@ theorem ea_ix {s : State} {base : Addr} {r : Reg} {c : Nat} (hd : s.gpr .rdi = b
   simp only [State.ea, ix, hd, hr, BitVec.mul_one, BitVec.ofInt_natCast, off, BitVec.add_assoc,
     BitVec.ofNat_add]
 
-theorem load_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
-    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) :
+theorem load_ix {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {r : Reg} {c d : Nat}
+    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ wide) :
     s.load64 (s.ea (ix r d)) = some (word s.mem base (c + d)) := by
-  rw [ea_ix hs.rdi hr, State.load64, ite_eq_left ⟨_, List.mem_append_right _ hs.wr, hs.contains h (by decide)⟩]
+  rw [ea_ix hs.rdi hr, State.load64, ite_eq_left ((hs.wr.append _).inRegions (hs.contains h (by decide)))]
 
-theorem readSrc_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
-    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) :
+theorem readSrc_ix {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {r : Reg} {c d : Nat}
+    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ wide) :
     readSrc s (.mem (ix r d)) = some (word s.mem base (c + d)) := load_ix hs hr h
 
-theorem store_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
-    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) (v : BitVec 64) :
+theorem store_ix {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {r : Reg} {c d : Nat}
+    (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ wide) (v : BitVec 64) :
     s.store64 (s.ea (ix r d)) v = some { s with mem := s.mem.writeW (off base (c + d)) v } := by
-  rw [ea_ix hs.rdi hr, State.store64, ite_eq_left ⟨_, hs.wr, hs.contains h (by decide)⟩]
+  rw [ea_ix hs.rdi hr, State.store64, ite_eq_left (hs.wr.inRegions (hs.contains h (by decide)))]
 
 /-! ## The accumulator -/
 
@@ -122,13 +122,13 @@ theorem accAdd_ok (s : State) (c : Nat)
 /-! ## A term -/
 
 /-- `rax = [ra + d]`, `rdx = [rb + e]`, `rdx:rax = rax · rdx`. -/
-theorem loadMul_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ra rb : Reg} {a b d e : Nat}
+theorem loadMul_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {ra rb : Reg} {a b d e : Nat}
     (hra : s.gpr ra = BitVec.ofNat 64 a) (hrb : s.gpr rb = BitVec.ofNat 64 b) (hrb' : rb ≠ .rax)
-    (ha : a + d + 8 ≤ size) (hb : b + e + 8 ≤ size) :
+    (ha : a + d + 8 ≤ wide) (hb : b + e + 8 ≤ wide) :
     WP isa (.block [.mov .rax (.mem (ix ra d)), .mov .rdx (.mem (ix rb e)), .mul .rdx]) s fun s' =>
       (s'.gpr .rax).toNat + 2 ^ 64 * (s'.gpr .rdx).toNat =
         (word s.mem base (a + d)).toNat * (word s.mem base (b + e)).toNat ∧ Keeps [.rax, .rdx] s s' := by
-  have hs₁ : Scr (s.setReg .rax (word s.mem base (a + d))) base size :=
+  have hs₁ : Scr (s.setReg .rax (word s.mem base (a + d))) base wide :=
     ⟨by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact hs.rdi, hs.wr, hs.nowrap⟩
   have h2 : readSrc (s.setReg .rax (word s.mem base (a + d))) (.mem (ix rb e)) = some (word s.mem base (b + e)) :=
     readSrc_ix hs₁ (by rw [RegUpd.gpr_setReg_of_ne _ _ hrb']; exact hrb) hb
@@ -143,9 +143,9 @@ theorem loadMul_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
 def tw (t : Nat × Nat × Bool) : Nat := if t.2.2 then 2 else 1
 
 /-- A term: `acc += tw t · [ra + 8 i] · [rb + 8 j]`. -/
-theorem term_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Nat) {ra rb : Reg}
+theorem term_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (c : Nat) {ra rb : Reg}
     {a b : Nat} (hra : s.gpr ra = BitVec.ofNat 64 a) (hrb : s.gpr rb = BitVec.ofNat 64 b) (hrb' : rb ≠ .rax)
-    (t : Nat × Nat × Bool) (ha : a + 8 * t.1 + 8 ≤ size) (hb : b + 8 * t.2.1 + 8 ≤ size)
+    (t : Nat × Nat × Bool) (ha : a + 8 * t.1 + 8 ≤ wide) (hb : b + 8 * t.2.1 + 8 ≤ wide)
     (hacc : regsVal s (accs c) +
       tw t * ((word s.mem base (a + 8 * t.1)).toNat * (word s.mem base (b + 8 * t.2.1)).toNat) < 2 ^ 192) :
     WP isa (.block (term ra rb c t)) s fun s' =>
@@ -207,8 +207,8 @@ theorem Fr.of_keeps {rs : List Reg} {base : Addr} {W : Nat → Prop} {s s' : Sta
     Fr rs base W s s' :=
   ⟨h.1, fun x _ => by rw [h.2.1], h.2.2.1, h.2.2.2⟩
 
-theorem Fr.scr {rs : List Reg} {base : Addr} {W : Nat → Prop} {s s' : State} {size : Nat} (h : Fr rs base W s s')
-    (hs : Scr s base size) (hd : .rdi ∉ rs) : Scr s' base size :=
+theorem Fr.scr {rs : List Reg} {base : Addr} {W : Nat → Prop} {s s' : State} {wide : Nat} (h : Fr rs base W s s')
+    (hs : Scr s base wide) (hd : .rdi ∉ rs) : Scr s' base wide :=
   ⟨(h.gpr _ hd).trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩
 
 /-- A word apart from the bytes that changed. -/
@@ -225,12 +225,12 @@ def at8 (d y : Nat) : Prop := d ≤ y ∧ y < d + 8
 def cs (A B : Nat → Nat) (ts : List (Nat × Nat × Bool)) : Nat := (ts.map fun t => tw t * (A t.1 * B t.2.1)).sum
 
 /-- A column's terms, by induction on them. -/
-theorem terms_ok {size : Nat} (c : Nat) {ra rb : Reg} (hrb' : rb ≠ .rax)
+theorem terms_ok {wide : Nat} (c : Nat) {ra rb : Reg} (hrb' : rb ≠ .rax)
     (hra' : ra ∉ accRegs ∧ ra ≠ .rax ∧ ra ≠ .rdx ∧ ra ≠ .rdi)
     (hrb'' : rb ∉ accRegs ∧ rb ≠ .rdx ∧ rb ≠ .rdi) {a b : Nat} {A B : Nat → Nat} :
     ∀ (ts : List (Nat × Nat × Bool)) {s : State} {base : Addr},
-      Scr s base size → s.gpr ra = BitVec.ofNat 64 a → s.gpr rb = BitVec.ofNat 64 b →
-      (∀ t ∈ ts, a + 8 * t.1 + 8 ≤ size ∧ b + 8 * t.2.1 + 8 ≤ size ∧
+      Scr s base wide → s.gpr ra = BitVec.ofNat 64 a → s.gpr rb = BitVec.ofNat 64 b →
+      (∀ t ∈ ts, a + 8 * t.1 + 8 ≤ wide ∧ b + 8 * t.2.1 + 8 ≤ wide ∧
         (word s.mem base (a + 8 * t.1)).toNat = A t.1 ∧ (word s.mem base (b + 8 * t.2.1)).toNat = B t.2.1) →
       regsVal s (accs c) + cs A B ts < 2 ^ 192 →
       WP isa (.block (ts.flatMap (term ra rb c))) s fun s' =>
@@ -257,8 +257,8 @@ theorem terms_ok {size : Nat} (c : Nat) {ra rb : Reg} (hrb' : rb ≠ .rax)
     omega_using []
 
 /-- A column's end: its low word stored at `t` and cleared. -/
-theorem colEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (c : Nat) {t : Nat}
-    (ht : t + 8 ≤ size) :
+theorem colEnd_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (c : Nat) {t : Nat}
+    (ht : t + 8 ≤ wide) :
     WP isa (.block [.store (sc t) (cAcc c 0), .alu32 .xor (cAcc c 0) (.reg (cAcc c 0))]) s fun s' =>
       s'.mem = s.mem.writeW (off base t) (s.gpr (cAcc c 0)) ∧
       regsVal s (accs c) = (s.gpr (cAcc c 0)).toNat + 2 ^ 64 * regsVal s' (accs (c + 1)) ∧
@@ -295,14 +295,14 @@ theorem cs_le {A B : Nat → Nat} : ∀ (ts : List (Nat × Nat × Bool)),
 
 /-- Column `c`: its terms added to the accumulator, its low word stored at
 `dst`, the rest the next column's accumulator. -/
-theorem col_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ra rb : Reg}
+theorem col_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {ra rb : Reg}
     (hrb' : rb ≠ .rax) (hra' : ra ∉ accRegs ∧ ra ≠ .rax ∧ ra ≠ .rdx ∧ ra ≠ .rdi)
     (hrb'' : rb ∉ accRegs ∧ rb ≠ .rdx ∧ rb ≠ .rdi) {a b : Nat} {A B : Nat → Nat}
     (ts : Nat → List (Nat × Nat × Bool)) (dst : Nat → Nat) (c : Nat)
     (hra : s.gpr ra = BitVec.ofNat 64 a) (hrb : s.gpr rb = BitVec.ofNat 64 b)
-    (hin : ∀ t ∈ ts c, a + 8 * t.1 + 8 ≤ size ∧ b + 8 * t.2.1 + 8 ≤ size ∧
+    (hin : ∀ t ∈ ts c, a + 8 * t.1 + 8 ≤ wide ∧ b + 8 * t.2.1 + 8 ≤ wide ∧
       (word s.mem base (a + 8 * t.1)).toNat = A t.1 ∧ (word s.mem base (b + 8 * t.2.1)).toNat = B t.2.1)
-    (hcnt : ((ts c).map tw).sum ≤ 6) (hd : dst c + 8 ≤ size) (hacc : regsVal s (accs c) < 2 ^ 130) :
+    (hcnt : ((ts c).map tw).sum ≤ 6) (hd : dst c + 8 ≤ wide) (hacc : regsVal s (accs c) < 2 ^ 130) :
     WP isa (.block (col ra rb ts dst c)) s fun s' =>
       (word s'.mem base (dst c)).toNat + 2 ^ 64 * regsVal s' (accs (c + 1)) =
         regsVal s (accs c) + cs A B (ts c) ∧
@@ -359,11 +359,11 @@ theorem hsm_congr {f g : Nat → Nat} : ∀ {n : Nat}, (∀ c < n, f c = g c) �
   | n + 1, h => by rw [hsm, hsm, hsm_congr fun c hc => h c (by omega_using [hc]), h n (by omega_using [])]
 
 /-- What the steps need of their operands and destinations. -/
-structure StepLay (size a b : Nat) (dst : Nat → Nat) (W : Nat → Prop) : Prop where
-  la : a + 48 ≤ size
-  lb : b + 48 ≤ size
-  nw : size ≤ 2 ^ 64
-  ldst : ∀ c < 12, dst c + 8 ≤ size
+structure StepLay (wide a b : Nat) (dst : Nat → Nat) (W : Nat → Prop) : Prop where
+  la : a + 48 ≤ wide
+  lb : b + 48 ≤ wide
+  nw : wide ≤ 2 ^ 64
+  ldst : ∀ c < 12, dst c + 8 ≤ wide
   ldA : ∀ c < 12, ∀ y, at8 (dst c) y → (y < a ∨ a + 48 ≤ y) ∧ (y < b ∨ b + 48 ≤ y)
   ldd : ∀ c < 12, ∀ c' < 12, c ≠ c' → dst c + 8 ≤ dst c' ∨ dst c' + 8 ≤ dst c
   lW : ∀ y, W y → (y < a ∨ a + 48 ≤ y) ∧ (y < b ∨ b + 48 ≤ y) ∧ ∀ c < 12, ¬ at8 (dst c) y
@@ -383,19 +383,19 @@ theorem Ops.of_fr {rs : List Reg} {base : Addr} {W : Nat → Prop} {s s' : State
 /-- The columns `0 … n - 1`, each followed by `ex c`, which keeps the
 accumulator, the operands' registers and words, and the stored words, and
 carries an invariant `Q` from step to step (`Q c` through the column). -/
-theorem steps_ok {size : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
+theorem steps_ok {wide : Nat} {base : Addr} {ra rb : Reg} (hrb' : rb ≠ .rax)
     (hra' : ra ∉ accRegs ∧ ra ≠ .rax ∧ ra ≠ .rdx ∧ ra ≠ .rdi) (hrb'' : rb ∉ accRegs ∧ rb ≠ .rdx ∧ rb ≠ .rdi)
     {a b : Nat} {A B : Nat → Nat} (ts : Nat → List (Nat × Nat × Bool)) (dst : Nat → Nat) (ex : Nat → List Instr)
     (Q : Nat → State → Prop) (exRegs : List Reg) (W : Nat → Prop)
     (hcnt : ∀ c < 12, ((ts c).map tw).sum ≤ 6) (hts : ∀ c < 12, ∀ t ∈ ts c, t.1 < 6 ∧ t.2.1 < 6)
-    (hL : StepLay size a b dst W)
+    (hL : StepLay wide a b dst W)
     (hxr : ∀ r ∈ exRegs, r ≠ ra ∧ r ≠ rb ∧ r ≠ .rdi)
     (hQ : ∀ c < 12, ∀ s s', Q c s → Fr [.rax, .rdx, .rcx, .r8, .r9] base (at8 (dst c)) s s' → s'.xmm = s.xmm →
       Q c s')
-    (hex : ∀ c < 12, ∀ s, Scr s base size → Q c s → s.gpr (cAcc c 0) = 0 →
+    (hex : ∀ c < 12, ∀ s, Scr s base wide → Q c s → s.gpr (cAcc c 0) = 0 →
       WP isa (.block (ex c)) s fun s' => Q (c + 1) s' ∧ Fr exRegs base W s s' ∧
         regsVal s' (accs (c + 1)) = regsVal s (accs (c + 1))) :
-    ∀ n ≤ 12, ∀ s, Scr s base size → s.gpr ra = BitVec.ofNat 64 a → s.gpr rb = BitVec.ofNat 64 b →
+    ∀ n ≤ 12, ∀ s, Scr s base wide → s.gpr ra = BitVec.ofNat 64 a → s.gpr rb = BitVec.ofNat 64 b →
       Ops s.mem base a b A B → regsVal s (accs 0) = 0 → Q 0 s →
       WP isa (.block ((List.range n).flatMap fun c => col ra rb ts dst c ++ ex c)) s fun s' =>
         Q n s' ∧ Fr (([.rax, .rdx, .rcx, .r8, .r9] : List Reg) ++ exRegs) base (fun y => (∃ c < n, at8 (dst c) y) ∨ W y) s s' ∧
@@ -740,8 +740,8 @@ theorem round6_ok (s : State) {t d0 d1 d2 d3 d4 d5 : Reg}
 /-- Distinct registers, none `rdi`. -/
 def Fr6 (ts : List Reg) : Prop := ts.Nodup ∧ Reg.rdi ∉ ts
 
-theorem pLoads_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {a : Nat},
-    Scr s base size → a + 8 * ts.length ≤ size → Fr6 ts →
+theorem pLoads_ok {wide : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {a : Nat},
+    Scr s base wide → a + 8 * ts.length ≤ wide → Fr6 ts →
     WP isa (.block (loads ts a)) s fun s' =>
       regsVal s' ts = wordsVal s.mem base a ts.length ∧ Keeps ts s s'
   | [], s, _, _, _, _, _ => WP.block_nil ⟨rfl, fun _ _ => rfl, rfl, rfl, rfl⟩
@@ -763,8 +763,8 @@ theorem pLoads_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {
     refine ⟨?_, (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))⟩
     rw [List.length_cons, regsVal, wordsVal, ht, e₁, e₂, k₁.2.1]
 
-theorem pStores_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {o : Nat},
-    Scr s base size → o + 8 * ts.length ≤ size → ts.Nodup →
+theorem pStores_ok {wide : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {o : Nat},
+    Scr s base wide → o + 8 * ts.length ≤ wide → ts.Nodup →
     WP isa (.block (stores ts o)) s fun s' =>
       wordsVal s'.mem base o ts.length = regsVal s ts ∧ KeepRegs [] s s' ∧
       Outside base o (8 * ts.length) s.mem s'.mem
@@ -792,8 +792,8 @@ theorem pStores_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} 
       rw [O₂ x (by omega_arith), O₁ x (by omega_arith)]
 
 /-- `ts += [b] + c`, `adc` throughout, with the carry `c` in and out. -/
-theorem pChainAdc_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {b : Nat} {c : Bool},
-    Scr s base size → s.cf = some c → b + 8 * ts.length ≤ size → Fr6 ts →
+theorem pChainAdc_ok {wide : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {b : Nat} {c : Bool},
+    Scr s base wide → s.cf = some c → b + 8 * ts.length ≤ wide → Fr6 ts →
     WP isa (.block (chain .adc .adc ts b)) s fun s' => ∃ c' : Bool, s'.cf = some c' ∧
       regsVal s' ts + 2 ^ (64 * ts.length) * c'.toNat =
         regsVal s ts + wordsVal s.mem base b ts.length + c.toNat ∧ Keeps ts s s'
@@ -827,8 +827,8 @@ theorem pChainAdc_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr
     omega_arith
 
 /-- `ts += [b]`, with the carry out. -/
-theorem pChainAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {t : Reg}
-    {ts : List Reg} {b : Nat} (hb : b + 8 * (t :: ts).length ≤ size) (hf : Fr6 (t :: ts)) :
+theorem pChainAdd_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {t : Reg}
+    {ts : List Reg} {b : Nat} (hb : b + 8 * (t :: ts).length ≤ wide) (hf : Fr6 (t :: ts)) :
     WP isa (.block (chain .add .adc (t :: ts) b)) s fun s' => ∃ c' : Bool, s'.cf = some c' ∧
       regsVal s' (t :: ts) + 2 ^ (64 * (t :: ts).length) * c'.toNat =
         regsVal s (t :: ts) + wordsVal s.mem base b (t :: ts).length ∧ Keeps (t :: ts) s s' := by
@@ -859,8 +859,8 @@ theorem pChainAdd_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
   omega_arith
 
 /-- `ts -= [b] + c`, `sbb` throughout, with the borrow `c` in and out. -/
-theorem pChainSbb_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {b : Nat} {c : Bool},
-    Scr s base size → s.cf = some c → b + 8 * ts.length ≤ size → Fr6 ts →
+theorem pChainSbb_ok {wide : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {b : Nat} {c : Bool},
+    Scr s base wide → s.cf = some c → b + 8 * ts.length ≤ wide → Fr6 ts →
     WP isa (.block (chain .sbb .sbb ts b)) s fun s' => ∃ c' : Bool, s'.cf = some c' ∧
       regsVal s' ts + wordsVal s.mem base b ts.length + c.toNat =
         regsVal s ts + 2 ^ (64 * ts.length) * c'.toNat ∧ Keeps ts s s'
@@ -896,8 +896,8 @@ theorem pChainSbb_ok {size : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr
     omega_arith
 
 /-- `ts -= [b]`, with the borrow out. -/
-theorem pChainSub_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {t : Reg}
-    {ts : List Reg} {b : Nat} (hb : b + 8 * (t :: ts).length ≤ size) (hf : Fr6 (t :: ts)) :
+theorem pChainSub_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {t : Reg}
+    {ts : List Reg} {b : Nat} (hb : b + 8 * (t :: ts).length ≤ wide) (hf : Fr6 (t :: ts)) :
     WP isa (.block (chain .sub .sbb (t :: ts) b)) s fun s' => ∃ c' : Bool, s'.cf = some c' ∧
       regsVal s' (t :: ts) + wordsVal s.mem base b (t :: ts).length =
         regsVal s (t :: ts) + 2 ^ (64 * (t :: ts).length) * c'.toNat ∧ Keeps (t :: ts) s s' := by
@@ -1006,7 +1006,7 @@ theorem RedSt.le {T : Nat} {s : State} (h : RedSt T 6 s) (hT : T < 2 ^ (64 * 6))
 theorem fr6_hi : Fr6 hiRegs := ⟨by decide, by decide⟩
 
 /-- `rcx:hiRegs = hiRegs + [t]`. -/
-theorem addHigh_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {t : Nat} (ht : t + 48 ≤ size) :
+theorem addHigh_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {t : Nat} (ht : t + 48 ≤ wide) :
     WP isa (.block (addHigh t)) s fun s' =>
       regsVal s' hiRegs + 2 ^ (64 * 6) * (s'.gpr .rcx).toNat = regsVal s hiRegs + wordsVal s.mem base t 6 ∧
       Keeps (.rcx :: hiRegs) s s' := by
@@ -1046,8 +1046,8 @@ theorem addHigh_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   · exact ((k₁.mono (by simp)).trans (k₂.mono (by simp [hiRegs, lowRegs]))).trans (k₃.mono (by simp))
 
 /-- `[rax + d …] = ts`, `rax = o`. -/
-theorem storesX_ok {size : Nat} {o : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
-    Scr s base size → s.gpr .rax = BitVec.ofNat 64 o → o + d + 8 * ts.length ≤ size →
+theorem storesX_ok {wide : Nat} {o : Nat} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
+    Scr s base wide → s.gpr .rax = BitVec.ofNat 64 o → o + d + 8 * ts.length ≤ wide →
     WP isa (.block (storesX ts d)) s fun s' =>
       wordsVal s'.mem base (o + d) ts.length = regsVal s ts ∧ s'.gpr = s.gpr ∧ s'.cf = s.cf ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ Outside base (o + d) (8 * ts.length) s.mem s'.mem
@@ -1064,7 +1064,7 @@ theorem storesX_ok {size : Nat} {o : Nat} : ∀ (ts : List Reg) {s : State} {bas
         Option.some.injEq, exists_eq_left']
       exact ⟨trivial, trivial, trivial, trivial, trivial⟩)
       fun s₁ ⟨m₁, g₁, c₁, rd₁, wr₁⟩ => ?_
-    have hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
+    have hs₁ : Scr s₁ base wide := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
     have O₁ : Outside base (o + d) 8 s.mem s₁.mem := by rw [m₁]; exact writeW_outside _ _ _ (by omega_arith)
     refine WP.mono (storesX_ok (o := o) ts hs₁ (d := d + 8) (by rw [g₁]; exact hr) (by omega_arith))
       fun s₂ ⟨e₂, g₂, c₂, rd₂, wr₂, O₂⟩ => ?_
@@ -1076,8 +1076,8 @@ theorem storesX_ok {size : Nat} {o : Nat} : ∀ (ts : List Reg) {s : State} {bas
       rw [O₂ x (by omega_arith), O₁ x (by omega_arith)]
 
 /-- `ts = [rax + d …]` if CF, `rax = o`. -/
-theorem cmovsX_ok {size : Nat} {o : Nat} {c : Bool} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
-    Scr s base size → s.gpr .rax = BitVec.ofNat 64 o → s.cf = some c → o + d + 8 * ts.length ≤ size → Fr6 ts →
+theorem cmovsX_ok {wide : Nat} {o : Nat} {c : Bool} : ∀ (ts : List Reg) {s : State} {base : Addr} {d : Nat},
+    Scr s base wide → s.gpr .rax = BitVec.ofNat 64 o → s.cf = some c → o + d + 8 * ts.length ≤ wide → Fr6 ts →
     Reg.rax ∉ ts →
     WP isa (.block (cmovsX ts d)) s fun s' =>
       regsVal s' ts = (if c then wordsVal s.mem base (o + d) ts.length else regsVal s ts) ∧ s'.cf = s.cf ∧
@@ -1114,8 +1114,8 @@ theorem cmovsX_ok {size : Nat} {o : Nat} {c : Bool} : ∀ (ts : List Reg) {s : S
     cases c <;> rfl
 
 /-- `mov r, [d]`. -/
-theorem movW_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (r : Reg) {d : Nat}
-    (hd : d + 8 ≤ size) :
+theorem movW_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (r : Reg) {d : Nat}
+    (hd : d + 8 ≤ wide) :
     WP isa (.block [.mov r (.mem (sc d))]) s fun s' => s'.gpr r = word s.mem base d ∧ s'.cf = s.cf ∧
       Keeps [r] s s' := by
   apply WP.of_runBlock
@@ -1137,9 +1137,9 @@ theorem sbbZero_ok (s : State) (r : Reg) {c : Bool} (hc : s.cf = some c) :
   simp only [RegUpd.gpr_setReg_of_ne _ _ hq, RegUpd.gpr_arithFlags]
 
 /-- The sum `T + 2³⁸⁴ rcx < 2p` reduced modulo `p` into `[o]`, `o` the word at `ow`. -/
-theorem csubO_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {ow o : Nat}
-    (hw : word s.mem base ow = BitVec.ofNat 64 o) (hwo : ow + 8 ≤ size) (ho : o + 48 ≤ size)
-    (hmod : wordsVal s.mem base modOff 6 = p384) (hms : modOff + 48 ≤ size) (hmo : modOff + 48 ≤ o ∨ o + 48 ≤ modOff)
+theorem csubO_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) {ow o : Nat}
+    (hw : word s.mem base ow = BitVec.ofNat 64 o) (hwo : ow + 8 ≤ wide) (ho : o + 48 ≤ wide)
+    (hmod : wordsVal s.mem base modOff 6 = p384) (hms : modOff + 48 ≤ wide) (hmo : modOff + 48 ≤ o ∨ o + 48 ≤ modOff)
     (hV : regsVal s hiRegs + 2 ^ (64 * 6) * (s.gpr .rcx).toNat < 2 * p384) :
     WP isa (.block (csubO ow)) s fun s' =>
       wordsVal s'.mem base o 6 = (regsVal s hiRegs + 2 ^ (64 * 6) * (s.gpr .rcx).toNat) % p384 ∧
@@ -1152,7 +1152,7 @@ theorem csubO_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {
   rw [WP.block_append_iff]
   refine WP.mono (storesX_ok (o := o) hiRegs hs₁ (d := 0) hr₁ (by simp [hiRegs, lowRegs]; omega_using [ho]))
     fun s₂ ⟨e₂, g₂, _, rd₂, wr₂, O₂⟩ => ?_
-  have hs₂ : Scr s₂ base size := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hn⟩
+  have hs₂ : Scr s₂ base wide := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hn⟩
   have hmod₂ : wordsVal s₂.mem base modOff 6 = p384 := by
     rw [O₂.wordsVal (by simp only [hiRegs, lowRegs, List.length_cons, List.length_nil]; omega_using [hmo]) (by omega_using [hms, hn]),
       k₁.2.1, hmod]
@@ -1310,10 +1310,10 @@ def unitStep (m₀ : Mem) (idx inc : BitVec 128) (σ : Sel) : Sel where
   colp := σ.colp + 16
 
 /-- The bytes a unit reads from `P`: readable, as in `m₀`, and past the working space. -/
-def UnitRd (base : Addr) (size : Nat) (m₀ : Mem) (s : State) (P : Addr) : Prop :=
+def UnitRd (base : Addr) (wide : Nat) (m₀ : Mem) (s : State) (P : Addr) : Prop :=
   ∀ q : Nat, q < 12 → InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 (256 * q)) 16 ∧
     s.mem.readW (P + BitVec.ofNat 64 (256 * q)) 128 = m₀.readW (P + BitVec.ofNat 64 (256 * q)) 128 ∧
-    ∀ i < 16, size ≤ ofs base (P + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i)
+    ∀ i < 16, wide ≤ ofs base (P + BitVec.ofNat 64 (256 * q) + BitVec.ofNat 64 i)
 
 /-- The selection's words in the working space: the column pointer and the counter. -/
 def selW (y : Nat) : Prop := COLP ≤ y ∧ y < CTR + 16
@@ -1327,8 +1327,8 @@ theorem stepV_eq (x : BitVec 128) :
   decide
 
 /-- One unit. -/
-theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
-    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s) (hrd : UnitRd base size m₀ s σ.colp) :
+theorem selUnit_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} (hσ : SelAt base idx inc σ s) (hrd : UnitRd base wide m₀ s σ.colp) :
     WP isa (.block selUnit) s fun s' =>
       SelAt base idx inc (unitStep m₀ idx inc σ) s' ∧ Fr [.rax] base selW s s' ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
@@ -1336,7 +1336,7 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   rw [selW_sz] at hsz
   rw [selUnit, List.append_assoc, WP.block_append_iff]
   have hctr : InRegions (s.rd ++ s.wr) (off base CTR) 16 :=
-    ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
   refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm13 (sc CTR),
       .xop (.bin .pcmpeqd .xmm13 .xmm15)]) s fun s₁ =>
       s₁.gpr .rax = σ.colp ∧ s₁.xmm .xmm13 = XBinOp.eval .pcmpeqd σ.ctr idx ∧ s₁.mem = s.mem ∧
@@ -1356,11 +1356,11 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (fun q hq => by rw [rd₁, wr₁]; exact (hrd q hq).1) (fun q hq => by
       obtain ⟨-, n13, -⟩ := selX_ne q hq
       rw [x₁ _ n13]; exact hσ.acc q hq)) fun s₂ ⟨a₂, x13, x15, xo, g₂, m₂, rd₂, wr₂⟩ => ?_
-  have hs₂ : Scr s₂ base size := ⟨by rw [g₂, g₁ _ (by decide)]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hn⟩
+  have hs₂ : Scr s₂ base wide := ⟨by rw [g₂, g₁ _ (by decide)]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hn⟩
   have hctr₂ : InRegions (s₂.rd ++ s₂.wr) (off base CTR) 16 := by rw [rd₂, wr₂, rd₁, wr₁]; exact hctr
   have hctrw : InRegions s₂.wr (off base CTR) 16 :=
-    ⟨_, hs₂.wr, hs₂.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
-  have hwr : InRegions s₂.wr (off base COLP) 8 := ⟨_, hs₂.wr, hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
+    hs₂.wr.inRegions (hs₂.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
+  have hwr : InRegions s₂.wr (off base COLP) 8 := hs₂.wr.inRegions (hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide))
   have hc₂ : s₂.mem.readW (off base CTR) 128 = σ.ctr := by rw [m₂, m₁]; exact hσ.ctr
   have hst := stepV_eq (s₂.xmm .xmm13)
   rw [← hσ.inc] at hst
@@ -1406,14 +1406,14 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     rw [xo x hx h12, x₁ x h13]
 
 /-- The selection `σ` with `n` units to come, each reading the table bytes of `m₀`. -/
-structure SelOk (base : Addr) (size : Nat) (m₀ : Mem) (idx inc : BitVec 128) (σ : Sel) (n : Nat) (s : State) :
+structure SelOk (base : Addr) (wide : Nat) (m₀ : Mem) (idx inc : BitVec 128) (σ : Sel) (n : Nat) (s : State) :
     Prop where
   at_ : SelAt base idx inc σ s
-  rd : ∀ j < n, UnitRd base size m₀ s (σ.colp + BitVec.ofNat 64 (16 * j))
+  rd : ∀ j < n, UnitRd base wide m₀ s (σ.colp + BitVec.ofNat 64 (16 * j))
 
-theorem UnitRd.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop} {m₀ : Mem} {s s' : State}
-    {P : Addr} (h : UnitRd base size m₀ s P) (hf : Fr rs base W s s') (hW : ∀ y, W y → y < size) :
-    UnitRd base size m₀ s' P := fun q hq => by
+theorem UnitRd.of_fr {rs : List Reg} {base : Addr} {wide : Nat} {W : Nat → Prop} {m₀ : Mem} {s s' : State}
+    {P : Addr} (h : UnitRd base wide m₀ s P) (hf : Fr rs base W s s') (hW : ∀ y, W y → y < wide) :
+    UnitRd base wide m₀ s' P := fun q hq => by
   obtain ⟨h1, h2, h3⟩ := h q hq
   refine ⟨by rw [hf.rd, hf.wr]; exact h1, ?_, h3⟩
   rw [← h2]
@@ -1421,11 +1421,11 @@ theorem UnitRd.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Pro
     have a1 := h3 i (by omega_using [hi]); have a2 := hW _ hw; omega_using [a1, a2]
 
 /-- The selection survives code that writes neither its words nor its registers. -/
-theorem SelOk.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop} {m₀ : Mem} {idx inc : BitVec 128}
-    {σ : Sel} {n : Nat} {s s' : State} (h : SelOk base size m₀ idx inc σ n s) (hf : Fr rs base W s s')
-    (hW : ∀ y, W y → y < size ∧ ¬ selW y) (hn : base.toNat + size ≤ 2 ^ 64) (hsz : CTR + 16 ≤ size)
+theorem SelOk.of_fr {rs : List Reg} {base : Addr} {wide : Nat} {W : Nat → Prop} {m₀ : Mem} {idx inc : BitVec 128}
+    {σ : Sel} {n : Nat} {s s' : State} (h : SelOk base wide m₀ idx inc σ n s) (hf : Fr rs base W s s')
+    (hW : ∀ y, W y → y < wide ∧ ¬ selW y) (hn : base.toNat + wide ≤ 2 ^ 64) (hsz : CTR + 16 ≤ wide)
     (hx : ∀ x, (∃ q, q < 12 ∧ x = selX q) ∨ x = .xmm14 ∨ x = .xmm15 → s'.xmm x = s.xmm x) :
-    SelOk base size m₀ idx inc σ n s' := by
+    SelOk base wide m₀ idx inc σ n s' := by
   rw [selW_sz] at hsz
   refine ⟨⟨fun q hq => by rw [hx _ (.inl ⟨q, hq, rfl⟩)]; exact h.at_.acc q hq, ?_, ?_,
     by rw [hx _ (.inr (.inr rfl))]; exact h.at_.idx, h.at_.inc⟩,
@@ -1439,10 +1439,10 @@ theorem SelOk.of_fr {rs : List Reg} {base : Addr} {size : Nat} {W : Nat → Prop
       (by unfold COLP; omega_using [hsz, hn])
 
 /-- A unit, with the selection's invariant. -/
-theorem selUnitOk_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hsz : CTR + 16 ≤ size)
-    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base size m₀ idx inc σ (n + 1) s) :
+theorem selUnitOk_ok {s : State} {base : Addr} {wide : Nat} (hs : Scr s base wide) (hsz : CTR + 16 ≤ wide)
+    {m₀ : Mem} {idx inc : BitVec 128} {σ : Sel} {n : Nat} (hσ : SelOk base wide m₀ idx inc σ (n + 1) s) :
     WP isa (.block selUnit) s fun s' =>
-      SelOk base size m₀ idx inc (unitStep m₀ idx inc σ) n s' ∧ Fr [.rax] base selW s s' ∧
+      SelOk base wide m₀ idx inc (unitStep m₀ idx inc σ) n s' ∧ Fr [.rax] base selW s s' ∧
       (∀ x, (∀ q : Nat, q < 12 → x ≠ selX q) → x ≠ .xmm12 → x ≠ .xmm13 → s'.xmm x = s.xmm x) := by
   have hrd0 := hσ.rd 0 (by omega_using [])
   rw [Nat.mul_zero, BitVec.add_zero] at hrd0

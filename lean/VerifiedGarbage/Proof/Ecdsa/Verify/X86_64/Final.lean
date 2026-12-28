@@ -45,20 +45,20 @@ open VG.Impl.Ecdsa.Verify.X86_64 (SM' EM' RM' UM VM U V UX UY UZ)
 variable {c : Cfg}
 
 /-- `[o] = [a]`, on numbered slots. -/
-theorem copySl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {o a : Nat}
+theorem copySl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide) {o a : Nat}
     (ho : o < 45) (ha : a < 45) (hoa : o ≠ a) :
     WP isa (.block (copy c.n (c.sl o) (c.sl a))) s fun s' =>
       sv c base s' o = sv c base s a ∧ KeepRegs [.rax] s s' ∧
       Outside base (c.sl o) (8 * c.n) s.mem s'.mem := by
   have := sl_apart c hoa
-  exact copy_ok c.n hs (sl_le c hc.n10 ho) (sl_le c hc.n10 ha) (by omega_arith)
+  exact copy_ok c.n hs (sl_leW c hc.n10 ho) (sl_leW c hc.n10 ha) (by omega_arith)
 
 /-- `[o] = x`, on numbered slots. -/
-theorem setSl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {o x : Nat}
+theorem setSl_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide) {o x : Nat}
     (ho : o < 45) (hx : x < 2 ^ (64 * c.n)) :
     WP isa (.block (setConst c.n (c.sl o) x)) s fun s' =>
       sv c base s' o = x ∧ KeepRegs [.rax] s s' ∧ Outside base (c.sl o) (8 * c.n) s.mem s'.mem :=
-  setConst_ok hs (sl_le c hc.n10 ho) hx
+  setConst_ok hs (sl_leW c hc.n10 ho) hx
 
 /-- The slots `save` writes. -/
 abbrev saveW : List Nat := [UX, UY, UZ, RX, RY, RZ]
@@ -69,9 +69,9 @@ theorem save_eq (c : Cfg) : Impl.Ecdsa.Verify.X86_64.Cfg.save c =
   simp only [Impl.Ecdsa.Verify.X86_64.Cfg.save, List.append_assoc]
 
 /-- `U = R`, and `R = O`. -/
-theorem save_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem save_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide) :
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.save c)) s fun s' =>
-      Scr s' base size ∧ KeepRegs [.rax] s s' ∧ Unch base (slW c saveW) s.mem s'.mem ∧
+      Scr s' base wide ∧ KeepRegs [.rax] s s' ∧ Unch base (slW c saveW) s.mem s'.mem ∧
       sv c base s' UX = sv c base s RX ∧ sv c base s' UY = sv c base s RY ∧
       sv c base s' UZ = sv c base s RZ ∧ sv c base s' RX = 0 ∧ sv c base s' RY = c.mont 1 ∧
       sv c base s' RZ = 0 := by
@@ -136,11 +136,11 @@ theorem sum_eq (c : Cfg) : Impl.Ecdsa.Verify.X86_64.Cfg.sum c =
   simp only [Impl.Ecdsa.Verify.X86_64.Cfg.sum, List.append_assoc]
 
 /-- `R = U + R`, by the complete addition. -/
-theorem sum_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
-    (hM : ModOkW c.MP' size c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
+theorem sum_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide)
+    (hM : ModOkW c.MP' wide c.C.p s.mem base) (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.sum c).inline s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
-      ModOkW c.MP' size c.C.p s'.mem base ∧
+      Scr s' base wide ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumW) s.mem s'.mem ∧
+      ModOkW c.MP' wide c.C.p s'.mem base ∧
       sv c base s' RX < c.C.p ∧ sv c base s' RZ < c.C.p ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (tmv c.C c.n base s (c.sl AP)) (tmv c.C c.n base s (c.sl B3P))
@@ -150,11 +150,11 @@ theorem sum_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  obtain hL : Lay c.MP' size (· ∈ sumSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay c.MP' wide (· ∈ sumSl.map c.sl) := lay_mapW hc rfl rfl rfl (by decide)
   obtain hA : RcbApart c.rcbSlots (c.pt UX UY UZ) (c.pt RX RY RZ) (c.pt DX DY DZ) :=
     rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumR) rfl rfl (by decide)
       (by decide)
-  obtain hI : Inv c.MP' base size c.C.p (· ∈ sumSl.map c.sl) (sumR.map c.sl)
+  obtain hI : Inv c.MP' base wide c.C.p (· ∈ sumSl.map c.sl) (sumR.map c.sl)
       (fun x => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base x c.n)) s := by
     refine ⟨hs, hM, fun x hx => ?_, fun x hx => ?_, fun _ _ => rfl⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
@@ -230,7 +230,7 @@ abbrev vI : List Nat := BP :: (otherI ++ tblI ++ [TMP])
 of `[u]G` and `[v]P`. -/
 structure Pts (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (u v : Nat) (P : Point c.C)
     (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base wide
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -244,7 +244,7 @@ structure Pts (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (u 
   pt : ∃ X1 Y1 Z1 X2 Y2 Z2 : Fe c.C, Rep c.C X1 Y1 Z1 (mul u (G c.C)) ∧ Rep c.C X2 Y2 Z2 (mul v P) ∧
     (tmv c.C c.n base s (c.sl RX), tmv c.C c.n base s (c.sl RY), tmv c.C c.n base s (c.sl RZ)) =
       rcbAdd (Fin.ofNat c.C.p c.C.a) (Fin.ofNat c.C.p (3 * c.C.b)) X1 Y1 Z1 X2 Y2 Z2
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, wide)] s₀.mem s.mem
 
 /-- The slots `[u]G`, `save` and the sum write (`vW` has `mulV`'s). -/
 abbrev ptsW : List Nat :=
@@ -270,11 +270,11 @@ abbrev sumCR : List Nat := [AP, PT, RX, RY, RZ, TX, TY, TZ]
 /-- `R = U + R`, by `sumC`: `U` to `T`, `3 b R mod p` to `PT`, the complete
 addition `D = R + T` (`rcb_ok`), whose sum is that of `U` and `R`
 (`rcbAdd_comm`), and `D` to `R`. -/
-theorem sumC_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec 64} (hs : Scr s base size)
+theorem sumC_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec 64} (hs : Scr s base wide)
     (F : Fixed c base g s.mem) (hnc : Mont.callOf c.MP' = none)
     (hlt : ∀ i ∈ [UX, UY, UZ, RX, RY, RZ], sv c base s i < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.sumC c).inline s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
+      Scr s' base wide ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
       sv c base s' RX < c.C.p ∧ sv c base s' RZ < c.C.p ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
         rcbAdd (Fin.ofNat c.C.p c.C.a) (Fin.ofNat c.C.p (3 * c.C.b))
@@ -323,13 +323,13 @@ theorem sumC_ok (hc : BaseCfgOk c) {s : State} {base : Addr} {g : Reg → BitVec
   refine WP.seq ?_
   unfold Impl.Ecdsa.X86_64.Cfg.addComplete
   rw [← Code.inline_of_noCalls (fprogB_noCalls hc.mp_fn hnc _)]
-  obtain hL : Lay c.MP' size (· ∈ sumCSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay c.MP' wide (· ∈ sumCSl.map c.sl) := lay_mapW hc rfl rfl rfl (by decide)
   obtain hA : RcbApart { c.rcbSlots with b3 := c.sl PT } (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) :=
     rcbApart_of h0 (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (lr := sumCR) rfl rfl (by decide)
       (by decide)
-  obtain hI : Inv c.MP' base size c.C.p (· ∈ sumCSl.map c.sl) (sumCR.map c.sl)
+  obtain hI : Inv c.MP' base wide c.C.p (· ∈ sumCSl.map c.sl) (sumCR.map c.sl)
       (fun x => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₄.mem base x c.n)) s₄ := by
-    refine ⟨hs₄, modP_of hc F₄.mp, fun x hx => ?_, fun x hx => ?_, fun _ _ => rfl⟩
+    refine ⟨hs₄, modPW_of hc F₄.mp, fun x hx => ?_, fun x hx => ?_, fun _ _ => rfl⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
       obtain sub : ∀ i ∈ sumCR, i ∈ sumCSl := by decide
       exact List.mem_map_of_mem (sub i hi)
@@ -441,7 +441,7 @@ open VG.Impl.Ecdsa.Verify.X86_64 (RM' XN W)
 
 variable {c : Cfg}
 
-theorem raxFlag_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat} (hd : d + 8 ≤ size) :
+theorem raxFlag_ok {s : State} {base : Addr} (hs : Scr s base wide) {d : Nat} (hd : d + 8 ≤ wide) :
     WP isa (.block [.mov .rax (.mem (sc d)), .alu .and .rax (.imm 1)]) s fun s' =>
       s'.gpr .rax = word s.mem base d &&& 1 ∧ Keeps [.rax] s s' := by
   apply WP.of_runBlock
@@ -457,13 +457,13 @@ theorem vfinish_eq (c : Cfg) : Impl.Ecdsa.Verify.X86_64.Cfg.finish c =
       Spill.restoreCode .rdi Cfg.saved := rfl
 
 /-- The return value and the callee-saved registers. -/
-theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide)
     {g : Reg → BitVec 64} (hsv : Spill.Saved s.mem base g Cfg.saved) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.finish c)) s fun s' =>
       (s'.gpr .rax).setWidth 32 = (if b then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) := by
-  obtain hF := sl_le c hc.n10 (i := FLAG) (by decide)
+  obtain hF := sl_leW c hc.n10 (i := FLAG) (by decide)
   rw [vfinish_eq, WP.block_append_iff]
   refine WP.mono (raxFlag_ok hs (d := c.sl FLAG) (by have := hc.n0; omega_arith)) fun s₁ ⟨e₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
@@ -471,20 +471,20 @@ theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
     (by rw [hs₁.rdi, k₁.2.1]; exact hsv)) fun s₂ ⟨g₂, r₂, _, _, _⟩ => ⟨?_, g₂⟩
   · have := saved_lt p hp
     rw [hs₁.rdi]
-    exact ⟨_, List.mem_append_right _ hs₁.wr, hs₁.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    exact (hs₁.wr.append _).inRegions (hs₁.contains (by have : wide = 8192 := rfl; omega_arith) (by decide))
   · have hra : Reg.rax ∉ Cfg.saved.map Prod.fst := by decide
     rw [r₂ _ hra, e₁, hf, mask_bit]
 
 /-- `[o] = ([a] - [b]) mod m`, on slots. -/
 theorem slSub_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (hMt : M.tmp = c.sl TMP) {jm : Nat}
     (hMo : M.mo = c.sl jm) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkW M size m s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base wide) (hM : ModOkW M wide m s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hS : SlotsOk o a b jm) (hA : sv c base s a < m) (hB : sv c base s b < m) :
     WP isa (.block (Impl.Mont.X86_64.sub M (c.sl o) (c.sl a) (c.sl b))) s fun s' =>
       OpKeep M base (c.sl o) s s' ∧ sv c base s' o = (sv c base s a + m - sv c base s b) % m := by
   obtain hA' := slots_apart hMn hMt hMo hS
-  have := sub_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_le c h7 ho)
-    (by rw [hMn]; exact sl_le c h7 ha) (by rw [hMn]; exact sl_le c h7 hb) hA'.1 hA'.2.1 hA'.2.2.1 hA'.2.2.2
+  have := sub_ok hs hM (o := c.sl o) (a := c.sl a) (b := c.sl b) (by rw [hMn]; exact sl_leW c h7 ho)
+    (by rw [hMn]; exact sl_leW c h7 ha) (by rw [hMn]; exact sl_leW c h7 hb) hA'.1 hA'.2.1 hA'.2.2.1 hA'.2.2.2
     (by rw [hMn]; exact hA) (by rw [hMn]; exact hB)
   rw [hMn] at this
   exact this
@@ -517,7 +517,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   have hp3 := hc.p_ge
   have hn3 := hc.n_ge
   have F := hP.fixed
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ wide := by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith
   -- `Z^(p-2)`.
   refine WP.seq (WP.mono (pPow_ok hc hP.scr (modP_of hc F.mp) hP.rz_lt)
     fun s₁ ⟨K₁, U₁, lt₁, v₁⟩ => ?_)
@@ -549,7 +549,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
     show toM _ _ (sv c base s₁ RX) * _ = toM _ _ (sv c base s RX) * toM _ _ (sv c base s RZ) ^ _
     rw [e₁ (by decide) (by decide)]
   -- `XN = x R mod n`, `W = XN - r R mod n`.
-  obtain hMN₃ := modN_of hc (show wordsVal s₃.mem base (c.sl MN) c.n = c.C.n from
+  obtain hMN₃ := modNW_of hc (show wordsVal s₃.mem base (c.sl MN) c.n = c.C.n from
     (v₃ (by decide) (by decide) (by decide)).trans ((v₂ (by decide) (by decide) (by decide)).trans
       ((e₁ (by decide) (by decide)).trans F.mn)))
   obtain r2₃ : sv c base s₃ R2N = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n :=
@@ -573,10 +573,10 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
     constructor <;> intro h <;> grind
   -- The checks and the result.
   rw [WP.block_append_iff]
-  refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_le c h7 (i := RZ) (by decide)) hf) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
+  refine WP.mono (checkNonzero_ok c hs₅ h0 (sl_leW c h7 (i := RZ) (by decide)) hf) fun s₆ ⟨f₆, k₆, O₆⟩ => ?_
   obtain hs₆ := hs₅.of_keepRegs k₆ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (checkZero_ok c hs₆ h0 (sl_le c h7 (i := W) (by decide)) hf) fun s₇ ⟨f₇, k₇, O₇⟩ => ?_
+  refine WP.mono (checkZero_ok c hs₆ h0 (sl_leW c h7 (i := W) (by decide)) hf) fun s₇ ⟨f₇, k₇, O₇⟩ => ?_
   obtain hs₇ := hs₆.of_keepRegs k₇ (by decide)
   obtain U : Unch base (slW c [ACC, PT, TMP, DX, DY, XM, X, XN, W] ++ ([(c.sl FLAG, 8)] ++
       [pwA c])) s.mem s₇.mem := by

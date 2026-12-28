@@ -88,7 +88,7 @@ include hL hI hO in
 theorem winOk_base {base T : Addr} {u v : Nat} {Q : Point Cv}
     {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
-    Fe48.X86_64.P384.WinOk publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+    Fe48.X86_64.P384.WinOk publicJointF base T wide u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
   have hcc := p384v_ok hI
   have hc := hcc.toBaseCfgOk
   have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
@@ -103,7 +103,7 @@ include hL hI hO in
 theorem winCT_base {base T : Addr} {u v : Nat} {Q : Point Cv}
     {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
-    Fe48.X86_64.P384.WinCT publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+    Fe48.X86_64.P384.WinCT publicJointF base T wide u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
   have hcc := p384v_ok hI
   have hc := hcc.toBaseCfgOk
   have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
@@ -174,7 +174,7 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_specC40 (by decide) fun r hr => by
       simp only [Comb.satStateC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hI hII hO hK in
 theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -223,7 +223,7 @@ abbrev pointsI : Prog isa :=
     (p384v.sl U) (p384v.sl V) (Joint.window publicJointF (jointDouble publicJointF.K)) .avx2
 
 theorem jw_lay (hI : InvSounds) :
-    JWLay (jwQO p384xNoAdx) publicJointF size (p384v.sl U) (p384v.sl V) (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2 where
+    JWLay (jwQO p384xNoAdx) publicJointF wide (p384v.sl U) (p384v.sl V) (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2 where
   vl := Ecdh.X86_64.P384.NoAdx.vLay hI
   jl :=
     { n := rfl, g9 := rfl, sz := by decide, tbl := by decide, wz := by decide, xt := by decide
@@ -264,7 +264,7 @@ variable (hL : Law Spec.P384.curve)
     (hI : InvSounds) (hO : PrimeOrder Spec.P384.curve)
 
 theorem jw_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀) (h : Mid p384v s₀ (s₀.gpr .rcx) g s) :
-    GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size s := by
+    GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide s := by
   refine gtab_of (gtab_mem_consts rfl) ?_ hp h
   rw [show (p384v.combWords p384GTab).length = 1536 from p384GW_length]
   decide
@@ -273,7 +273,7 @@ include hL
 
 theorem jw_start {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀) (h : Mid p384v s₀ (s₀.gpr .rcx) g s)
     (hG : JointGTable p384v publicJointF p384GTab 1) (hc : BaseCfgOk p384v) :
-    JSt publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size (p384v.sl U) (p384v.sl V) (sv p384v (s₀.gpr .rcx) s U)
+    JSt publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide (p384v.sl U) (p384v.sl V) (sv p384v (s₀.gpr .rcx) s U)
       (sv p384v (s₀.gpr .rcx) s V) (jointCombRow hc hL hG) (tmv Cv publicJointF.K.M.n (s₀.gpr .rcx) s) s :=
   ⟨jointMid_field hc rfl (by decide +kernel) h, jointMid_generator hc hL hG rfl hp h, rfl, rfl, jw_gtab hp h⟩
 
@@ -330,10 +330,10 @@ theorem points_relCT {s₀ t₀ : State} (ps : VPre p384v s₀) (pt : VPre p384v
     (mid_publicU ht').trans (pub.u.symm.trans (mid_publicU hs).symm)
   have v : sv p384v (s₀.gpr .rcx) t V = sv p384v (s₀.gpr .rcx) s V :=
     (mid_publicV ht').trans (pub.v.symm.trans (mid_publicV hs).symm)
-  have genT : JointGenerator publicJointF p384v.C (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size (jointCombRow hc hL hG) t := by
+  have genT : JointGenerator publicJointF p384v.C (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide (jointCombRow hc hL hG) t := by
     rw [base, pub.sym]
     exact jointMid_generator hc hL hG rfl pt ht
-  have tabT : GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size t := by
+  have tabT : GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide t := by
     rw [base, pub.sym]
     exact jw_gtab pt ht
   have mp := mid_pt (j := publicJointF) hc hL rfl hs rep

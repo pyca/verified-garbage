@@ -78,7 +78,7 @@ theorem jointMid_field_pair {c : Cfg} {j : Joint.Cfg} {d : CombData} (hc : BaseC
     (hK : j.K=c.winCfg PX PY BP) (hnp : c.C.n≤c.C.p)
     {s₀ t₀ s t : State} {base : Addr} {g h : Reg → BitVec 64}
     (pub : JointPublic c d s₀ t₀) (hs : Mid c s₀ base g s) (ht : Mid c t₀ base h t) :
-    FieldPair j.K.M base size c.C.p (·∈nafSlots j.K) (winRo j.K) (tmv c.C j.K.M.n base s) s t := by
+    FieldPair j.K.M base wide c.C.p (·∈nafSlots j.K) (winRo j.K) (tmv c.C j.K.M.n base s) s t := by
   have is := jointMid_field hc hK hnp hs
   have it := jointMid_field hc hK hnp ht
   refine ⟨is,{it with val := ?_}⟩

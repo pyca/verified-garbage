@@ -1735,7 +1735,7 @@ open VG.Proof.Weierstrass.X86_64 (loadBytes_ok shrWords_ok storeBytes_ok)
 variable {P : RfcHash} {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem}
 
 theorem scr_of (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (hdi : t.gpr .rdi = L.scr) : Scr t L.scr L.sz :=
-  ⟨hdi, by rw [hc.wr]; simp, hL.nc⟩
+  ⟨hdi, .of_mem (by rw [hc.wr]; simp), hL.nc⟩
 
 theorem scr_keep {s s' : State} {base : Addr} {size : Nat} (h : Scr s base size) (hdi : s'.gpr .rdi = s.gpr .rdi)
     (hwr : s'.wr = s.wr) : Scr s' base size :=

@@ -79,19 +79,19 @@ theorem n9 : p521s.n = 9 := rfl
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
     GMul p521s true mulBaseP521Avx2NoAdx.inline mbW := by
   have hc := (p521s_ok hI).toBaseCfgOk
-  refine ⟨fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  refine ⟨by decide, fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
   have hs := hS.scr
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   show WP isa (.seq (.block (Spill.saveCode .rdi p521s.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.Avx2.HComb.comb p521s.MP').inline
     (.block (Spill.restoreCode .rdi p521s.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521s.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_at q hq
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base [(2152, 72)] s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun q hq => by
     have := saved_at q hq
@@ -121,7 +121,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₂, K₂.wr, wr₁]
     have := saved_at q hq
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
   refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁.trans U₂, by rw [ms]; exact M₂, by rw [ms]; exact L₂, fun h h' => ?_⟩
   · by_cases h : r ∈ p521s.mulBaseSaved.map Prod.fst
     · exact gs r h

@@ -80,7 +80,7 @@ theorem consts_out {base T : Addr} (hn : T.toNat + 8 * constsWords.length ≤ 2 
   omega
 
 theorem ConstsG.keep {base : Addr} {s s' : State} (h : ConstsG base s) (hy : s'.syms = s.syms) (hrd : s'.rd = s.rd)
-    (hb : Beyond base size s.mem s'.mem) : ConstsG base s' := by
+    (hb : Beyond base wide s.mem s'.mem) : ConstsG base s' := by
   obtain ⟨hr, hv, hn, hf⟩ := h
   refine ⟨by rw [hrd, hy]; exact hr, fun i hi => ?_, by rw [hy]; exact hn, by rw [hy]; exact hf⟩
   rw [hy, ← hv i hi]
@@ -109,7 +109,7 @@ private theorem toW_inl : (Impl.Fe48.X86_64.P521.toW p521xi.MP').inlineAll = (Im
 than the exchange (verification) as for the exchange. -/
 theorem mulQCP_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hL : Law Spec.P521.curve)
     (hO : PrimeOrder Spec.P521.curve) (hK : KilledByN Spec.P521.curve) {base : Addr} {s : State}
-    (hs : Scr s base size) (hZ : Scr s base 16384) (hG : ConstsG base s) {g : Reg → BitVec 64}
+    (hs : Scr s base wide) (hZ : Scr s base 16384) (hG : ConstsG base s) {g : Reg → BitVec 64}
     (F : Fixed p521xi base g s.mem) {P : Point p521xi.C} (hP : onCurve p521xi.C P = true)
     (hpx : sv p521xi base s PX < p521xi.C.p) (hpy : sv p521xi base s PY < p521xi.C.p)
     (hrep : Rep p521xi.C (tmv p521xi.C p521xi.n base s (p521xi.sl PX)) (tmv p521xi.C p521xi.n base s (p521xi.sl PY))

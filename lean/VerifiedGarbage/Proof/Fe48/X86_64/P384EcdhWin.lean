@@ -94,7 +94,7 @@ theorem ctxF {base T : Addr} {s : State} (hs : Scr s base 8192) (h10 : s.gpr .r1
     Ctx parF s where
   win d hd := by
     have hd : d + 32 ≤ 8192 := hd
-    rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by omega)⟩
+    rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ hd (by omega))
   small := by decide
   rd b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
   sep b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)

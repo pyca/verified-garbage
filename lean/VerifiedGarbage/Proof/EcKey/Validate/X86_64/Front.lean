@@ -66,7 +66,7 @@ open VG.Impl.Ecdh.X86_64 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY)
 /-- The encoded public point and the writable working space. -/
 structure Pre (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr
-  ws : (⟨s.gpr .rsi, size⟩ : Region) ∈ s.wr
+  ws : Begins s.wr (s.gpr .rsi) size
   disjoint : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rsi, size⟩
   fit : (s.gpr .rsi).toNat + size ≤ 2 ^ 64
 
@@ -102,7 +102,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
       (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
   refine WP.seq (WP.mono (args_ok s₀) fun s₁ ⟨r8, r9, rcx, rsi, rdx, k₁⟩ => ?_)
   have rw₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]

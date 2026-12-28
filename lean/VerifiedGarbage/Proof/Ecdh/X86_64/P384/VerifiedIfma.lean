@@ -117,7 +117,7 @@ theorem post_of_x {s s' : State} (h : EPost p384xi s s') : ecdhX86_64.post s s' 
 theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none)
     {base : Addr}
     (hb : ∀ w ∈ invJACallW c, (jwQO c).bits + 5 * (jwQO c).J ≤ w.1 ∨ w.1 + w.2 ≤ (jwQO c).bits) :
-    Weierstrass.X86_64.InvSpecJ (jwQO c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) where
+    Weierstrass.X86_64.InvSpecJ (jwQO c) c.C base wide (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) where
   ok := (invSpecJACall hc h6 hi).ok
   w := (invSpecJACall hc h6 hi (base := base)).w
   bits := hb
@@ -300,7 +300,7 @@ theorem post_of_x {s s' : State} (h : EPost p384xNoAdx s s') : ecdhX86_64.post s
 
 /-- The window method's working space for P-384 leaves the vectors' part (`VLay`). -/
 theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
-    Proof.Fe48.X86_64.P384.VLay (jwQO p384xNoAdx) size A where
+    Proof.Fe48.X86_64.P384.VLay (jwQO p384xNoAdx) wide A where
   lay := jwLayQO (p384xNoAdx_ok hI) (Or.inr rfl)
   n6 := rfl
   sz := by decide

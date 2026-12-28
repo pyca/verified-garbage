@@ -188,7 +188,7 @@ theorem limbsV_ok1 {base : Addr} {size : Nat} {s : State} (hs : Scr s base size)
   have ea (t : State) (hg : t.gpr = s.gpr) (o : Nat) : t.ea (at_ .r10 o) = base + BitVec.ofNat 64 (3296 + o) := by
     rw [ea_at, hg, h10, BitVec.add_assoc, ← BitVec.ofNat_add]
   have rr (t : State) (hg : t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr) (o : Nat) (ho : o + 32 ≤ 240) : InRegions (t.rd ++ t.wr) (t.ea (at_ .r10 o)) 32 := by
-    rw [ea t hg.1, hg.2.1, hg.2.2]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+    rw [ea t hg.1, hg.2.1, hg.2.2]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega) (by omega))
   unfold limbsV
   rw [WP.block_append_iff]
   refine wmovq (by decide) fun s₁ q1 => wprm (by decide) fun s₂ q2 => ?_
@@ -326,7 +326,7 @@ theorem limbsV_ok2 {base : Addr} {size : Nat} {s : State} (hs : Scr s base size)
   have w3 := q3.wr.trans (q2.wr.trans q1.wr)
   have e0 : s₃.ea (at_ .r10 0) = base + BitVec.ofNat 64 3296 := by rw [ea_at, g3, h10]; simp
   refine vld (d := 9) (by decide) (by
-    rw [e0, r3, w3]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩) fun s₄ q4 =>
+    rw [e0, r3, w3]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega) (by omega))) fun s₄ q4 =>
     vbl (d := 9) (a := 9) (b := 11) (m := 12) (by decide) (by decide) (by decide) (by decide) fun s₅ q5 => WP.block_nil ?_
   have L0 : LI2 b 0 s s₅ := by
     refine ⟨q5.gpr.trans (q4.gpr.trans g3), q5.mem.trans (q4.mem.trans m3), q5.rd.trans (q4.rd.trans r3), q5.wr.trans (q4.wr.trans w3),
@@ -449,7 +449,7 @@ theorem lW_at : ∀ w ∈ lW A, 2240 ≤ w.1 ∧ w.1 + w.2 ≤ 3296 ∨ w ∈ xz
   · exact .inl (by decide)
   · exact .inr h
 
-theorem lW_k : ∀ w ∈ lW A, 3536 ≤ w.1 ∨ w.1 + w.2 ≤ 3296 := fun w hw => by
+theorem lW_k : ∀ w ∈ lW A, 3296 + 8 * (cst A).length ≤ w.1 ∨ w.1 + w.2 ≤ 3296 := fun w hw => by
   rcases lW_at w hw with h | h
   · omega
   · have := xz_at w h; omega
@@ -489,7 +489,7 @@ structure Rdy (A : Vec) (base : Addr) (size : Nat) (s : State) : Prop where
 
 theorem Rdy.lk {base : Addr} {size : Nat} {rs : List Reg} {s t : State} (h : Rdy A base size s) (k : LK A base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) :
     Rdy A base size t :=
-  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unch k.unch lW_k, (k.keep.gpr _ hr.2).trans h.r10⟩
+  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unchN k.unch lW_k, (k.keep.gpr _ hr.2).trans h.r10⟩
 
 section
 variable {base : Addr} {size : Nat}
@@ -512,7 +512,7 @@ theorem zl_ok {s : State} (hs : Scr s base size) (hz : 3536 ≤ size) (hax : s.g
     have st := hs.of_keepRegs k (by simp)
     have e : t.ea (sc (la SE 3 (n + 1))) = base + BitVec.ofNat 64 (2264 + 32 * (n + 1)) := by
       rw [ea_sc, st.rdi]; unfold la SE SLOTS off; congr 2; omega
-    have w : InRegions t.wr (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) 8 := ⟨_, st.wr, Offset.contains_base base (by omega) (by omega)⟩
+    have w : InRegions t.wr (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) 8 := st.wr.inRegions (Offset.contains_base base (by omega) (by omega))
     refine WP.block_cons_iff.2 ⟨{ t with mem := t.mem.writeW (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) (t.gpr .rax) }, by
       simp only [exec, e, State.store64, w, ite_true], WP.block_nil ?_⟩
     have U' : Unch base [(2264 + 32 * (n + 1), 8)] t.mem (t.mem.writeW (base + BitVec.ofNat 64 (2264 + 32 * (n + 1))) (t.gpr .rax)) :=
@@ -831,7 +831,7 @@ theorem qPass_ok {add : Prog isa} (hadd : add.inlineAll = (addOrSet A).inlineAll
     rw [WP.block_append_iff]
     refine WP.mono (entry_ok' hz' rd (b := N) (by rw [kd.gpr _ (by decide)]; exact b9) (fun o n' ho' => by
       rw [e2, off, BitVec.add_assoc, ← BitVec.ofNat_add]
-      exact ⟨_, List.mem_append_right _ rd.scr.wr, Offset.contains_base base (by omega) (by have := rd.scr.nowrap; omega)⟩) Ad.sl)
+      exact (rd.scr.wr.append _).inRegions (Offset.contains_base base (by omega) (by have := rd.scr.nowrap; omega))) Ad.sl)
       fun e ⟨le, eg, em', He⟩ => ?_
     rw [e2, wordsVal_off, wordsVal_off, dms, Nat.add_zero, tx, ty] at He
     have re := rd.lk le (by decide)
@@ -853,7 +853,7 @@ theorem rib_ok {s : State} (hs : Scr s base size) (hz : 6080 ≤ size) (hr : RiO
     refine WP.mono (rib_ok hs hz hr n (by omega)) fun t ⟨⟨tg, tm, td, tw⟩, hi, ho⟩ => ?_
     have e : t.ea (sc (RI + 8 * n)) = off base (RI + 8 * n) := by rw [ea_sc, tg, hs.rdi]
     refine wbcast (by omega) (by
-      rw [e, td, tw]; exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (by unfold RI; omega) (by decide)⟩) fun u q => WP.block_nil ?_
+      rw [e, td, tw]; exact (hs.wr.append _).inRegions (hs.contains (by unfold RI; omega) (by decide))) fun u q => WP.block_nil ?_
     refine ⟨⟨q.gpr.trans tg, q.mem.trans tm, q.rd.trans td, q.wr.trans tw⟩, fun i hi' k hk => ?_, fun r hr k => ?_⟩
     · by_cases h : i = n
       · subst h
@@ -888,7 +888,7 @@ theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size)
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
     have e (u : State) (hu : u.gpr = s.gpr) (d : Nat) : u.ea (sc d) = base + BitVec.ofNat 64 d := by rw [ea_sc, hu, hs.rdi]
     refine vld (d := 8) (by decide) (by
-      rw [e t tg, td, tw]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by unfold RI; omega) (by unfold RI; omega)⟩) fun a q1 =>
+      rw [e t tg, td, tw]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by unfold RI; omega) (by unfold RI; omega))) fun a q1 =>
       vprm (d := 8) (a := 8) (by decide) (by decide) fun b q2 => ?_
     have bg : b.gpr = s.gpr := q2.gpr.trans (q1.gpr.trans tg)
     have bw : b.wr = s.wr := q2.wr.trans (q1.wr.trans tw)
@@ -899,7 +899,7 @@ theorem riY2_ok {base : Addr} {size ri : Nat} {s : State} (hs : Scr s base size)
         show RI + 32 * (n / 4) + 8 * (n % 4) = RI + 8 * n by omega, ← hr n (by omega)]
       exact tU.word (by simp [RI]; omega) (by unfold RI; omega)
     have w : InRegions b.wr (base + BitVec.ofNat 64 (992 + 32 * n)) 32 := by
-      rw [bw]; exact ⟨_, hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+      rw [bw]; exact hs.wr.inRegions (Offset.contains_base base (by omega) (by omega))
     refine WP.block_cons_iff.2 ⟨{ b with mem := b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8)) }, by
       simp only [exec, e b bg, State.store256, w, ite_true], WP.block_nil ?_⟩
     have U : Unch base [(992 + 32 * n, 32)] b.mem (b.mem.writeW (base + BitVec.ofNat 64 (992 + 32 * n)) (b.ymm (yr 8))) := fun x hx => by
@@ -1227,7 +1227,7 @@ theorem jinit_ok (hL : JLay J c size A) (hR : JApart c size [(RI, 64)]) (hT : J.
   have lt : LK A base [.r15, .rbx] d t := .regs kt tm
   have l : LK A base [.r10, .r15, .rbx] a t := ((lb.mono (by simp)).trans (ld.mono (by simp))).trans (lt.mono (by simp))
   have U : Unch base ((RI, 64) :: lW A) s.mem t.mem := Oa.unch.trans l.unch
-  refine ⟨⟨⟨sca.of_keepRegs l.keep (by decide), Ka.unch l.unch lW_k, ?_⟩, fun i h1 h8 => ?_, fun i hi => ?_,
+  refine ⟨⟨⟨sca.of_keepRegs l.keep (by decide), Ka.unchN l.unch lW_k, ?_⟩, fun i h1 h8 => ?_, fun i hi => ?_,
     ⟨t15, (holds_vk tv tm (kt.gpr _ (by decide)) hd)⟩, by rw [tb, hL.n]⟩, ⟨l.keep.rd.trans ka.rd, l.keep.wr.trans ka.wr⟩, U⟩
   · rw [lt.keep.gpr _ (by decide), ld.keep.gpr _ (by simp)]; exact b10
   · have wv (x : Nat) (hd : J.tbl ≤ x) (hd' : x + 48 ≤ J.tbl + 1920) : wordsVal t.mem base x 6 = wordsVal s.mem base x 6 :=

@@ -446,7 +446,7 @@ theorem digitO_ok (K : JacWinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
   · have he : a.ea (winByte (K.bits + i)) = off base (K.bits + (5 * j + i)) := by
       rw [ea_winByte ((ka.1 .rdi (by decide)).trans hs.rdi) a1]
       exact congrArg (off base) (by omega_arith)
-    refine ⟨by rw [he]; exact ⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩, ?_⟩
+    refine ⟨by rw [he]; exact (Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide)), ?_⟩
     rw [he, ka.2.1, hbits _ (by omega_arith), show K.bits + i - K.bits = i by omega_arith]
     cases k.testBit (5 * j + i) <;> rfl
   · have hw' : hornerVal (fun t => (k.testBit (5 * j + (t - K.bits))).toNat) K.bits 5 = Window5.nib k j := by

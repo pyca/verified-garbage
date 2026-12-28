@@ -109,7 +109,7 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
@@ -298,7 +298,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have h9 : c.n ≤ 9 := by omega_arith
   obtain hsl : ∀ p ∈ c.mulWinSaved, bitsAt c.n 0 ≤ p.2 ∧ p.2 + 8 ≤ bitsAt c.n 0 + 48 := by
     simp only [Cfg.mulWinSaved, Cfg.saved, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
@@ -317,7 +317,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ => ?_)
   · rw [hs.rdi]
     obtain ⟨h₁, h₂⟩ := hsl p hp
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base (mulSaveW c) s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun p hp => by
     obtain ⟨h₁, h₂⟩ := hsl p hp
@@ -347,7 +347,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     fun s' ⟨gs, go, ms, rds, wrs⟩ => ?_
   · rw [rdi₂, K₂.wr, wr₁]
     obtain ⟨h₁, h₂⟩ := hsl p hp
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle])⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle]))
   have hsv : c.mulWinSaved.map Prod.fst = Cfg.saved.map Prod.fst := by
     simp [Cfg.mulWinSaved, Cfg.saved]
   rw [hsv] at gs go
@@ -392,7 +392,7 @@ words and `a = 0`. -/
 theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
     (hnb : 8 * c.C.len ≤ c.nbits) :
     GMul c c.callsMul (gMulW c) (gMulWW c) := by
-  refine ⟨fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
+  refine ⟨by decide, fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
   have F := hS.fixed
   have hs := hS.scr
   have h7 := hc.n10

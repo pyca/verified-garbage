@@ -53,7 +53,7 @@ theorem winWA_eq (c : Cfg) : winW (winQA c) = slW c (otherI ++ tblI ++ [TMP]) :=
 
 theorem winIdxA_lt : ∀ i ∈ roIA ++ otherI ++ tblI, i < 108 ∧ i ≠ MP ∧ i ≠ TMP := by decide
 
-theorem winLayQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQA c) size := by
+theorem winLayQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQA c) wide := by
   have hn := hc.n0
   have hJ : (winQA c).J = c.winJ := rfl
   obtain hJle : c.winJ ≤ 16 * c.n + 1 := by
@@ -103,7 +103,7 @@ theorem winLayQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQA c) size := 
       have : 8 * c.n * 84 = 8 * c.n * 73 + 88 * c.n := by omega_arith
       omega_arith
 
-theorem winXQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQA c) size where
+theorem winXQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQA c) wide where
   n := by show 1 ≤ c.n ∧ c.n ≤ 9; exact ⟨hc.n0, h9⟩
   tbl := by
     show c.sl WT < 2 ^ 31
@@ -113,7 +113,7 @@ theorem winXQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQA c) size where
   etbl := by show c.sl TX + 24 * c.n ≤ c.sl WT; simp (disch := sl_ne) only [sl_eq]; unfold TX WT; omega_arith
 
 theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Addr} {s : State}
-    (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
+    (hs : Scr s base wide) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P) {ks : Nat} (hks : ks < 45)
@@ -125,14 +125,14 @@ theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Ad
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   obtain hrec : wordsVal s.mem base (c.sl ks) c.n + 8 * geom c.winJ < 16 ^ c.winJ := recode_lt_bits hk8
   obtain hJle : c.winJ ≤ 16 * c.n + 1 := by
     unfold Cfg.winJ; have := hc.len_hi; have := hc.nbits_le; omega_arith
-  obtain hWK : c.sl WK + 16 * c.n ≤ size := by
+  obtain hWK : c.sl WK + 16 * c.n ≤ wide := by
     have := sl_le_win c h9 (i := WK + 1) (by decide)
     simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   obtain hKW := sl_lt c (show ks < WK by unfold WK; omega_arith) (.inl hkT)
@@ -145,14 +145,14 @@ theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Ad
   obtain e82 : c.sl WK + 16 * c.n = c.sl WB := by simp (disch := sl_ne) only [sl_eq]; unfold WK WB; omega_arith
   obtain h4 := (hc.inv (by omega_arith)).1
   obtain hB8 : c.sl WB + 64 * (c.n + 1) ≤ c.sl WB + 80 * c.n := by omega_arith
-  obtain hBs : c.sl WB + 80 * c.n ≤ size := by
+  obtain hBs : c.sl WB + 80 * c.n ≤ wide := by
     have := sl_le_win c h9 (i := WB + 9) (by decide)
     simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   rw [Cfg.winPrep]
   refine WP.seq (WP.seq (WP.seq ?_))
   rw [hK, offset_eq]
   refine WP.mono (addConst_ok hs (n := c.n) (src := c.sl ks) (dst := c.sl WK)
-    (c := 8 * geom c.winJ) h0 (sl_le c h7 hks) (by omega_arith)
+    (c := 8 * geom c.winJ) h0 (sl_leW c h7 hks) (by omega_arith)
     (Or.inl (by omega_arith)) (by omega_arith) (by omega_arith)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   rw [hB]
@@ -210,7 +210,7 @@ theorem winACall_eq (hf : c.fns = none) : Impl.Ecdh.X86_64.Cfg.winACall c = Impl
 /-- `[k]P`, for `k` at `K`, by the window method for any `a` (`mulQA`), then
 `Z^(p-2)`: `mulPow_ok`'s window method, with `winMulA_ok`. -/
 theorem mulPowA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) (hnc : Mont.callOf c.MH = none)
-    (hf : c.fns = none) {base : Addr} {s : State} (hs : Scr s base size)
+    (hf : c.fns = none) {base : Addr} {s : State} (hs : Scr s base wide)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))

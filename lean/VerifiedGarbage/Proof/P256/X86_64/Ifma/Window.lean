@@ -404,7 +404,7 @@ theorem ea_sc' (t : State) (d : Nat) : t.ea (sc d) = t.gpr .rdi + BitVec.ofNat 6
 
 theorem scr_in {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) :
     InRegions s.wr (base + BitVec.ofNat 64 d) n :=
-  ⟨_, hs.wr, Region.contains_off (Region.contains_self base size) hd⟩
+  hs.wr.inRegions (Region.contains_off (Region.contains_self base size) hd)
 
 theorem scr_in' {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) :
     InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 d) n :=
