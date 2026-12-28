@@ -45,9 +45,9 @@ vg_p521_tback58:
 	mov v30.d[0], x16
 20:
 	umov x16, v30.d[0]
-	movz x17, #216, lsl #0
+	movz x17, #144, lsl #0
 	mul x16, x16, x17
-	add x17, x0, #1872
+	add x17, x0, #2520
 	add x17, x17, x16
 	ldp x1, x2, [x17, #0]
 	ldp x3, x4, [x17, #16]
@@ -71,11 +71,16 @@ vg_p521_tback58:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	ldp x1, x2, [x17, #144]
-	ldp x3, x4, [x17, #160]
-	ldp x5, x6, [x17, #176]
-	ldp x7, x8, [x17, #192]
-	ldr x9, [x17, #208]
+	sub x17, x17, x0
+	sub x17, x17, #2520
+	lsr x17, x17, #1
+	add x17, x17, x0
+	add x17, x17, #1368
+	ldp x1, x2, [x17, #0]
+	ldp x3, x4, [x17, #16]
+	ldp x5, x6, [x17, #32]
+	ldp x7, x8, [x17, #48]
+	ldr x9, [x17, #64]
 	add x27, x0, #288
 	stp x1, x2, [x27, #0]
 	stp x3, x4, [x27, #16]
@@ -178,9 +183,9 @@ vg_p521_tback58:
 	add x27, x0, #792
 	bl {vg_p521_mul58}
 	umov x16, v30.d[0]
-	movz x17, #216, lsl #0
+	movz x17, #144, lsl #0
 	mul x16, x16, x17
-	add x17, x0, #1872
+	add x17, x0, #2520
 	add x17, x17, x16
 	add x27, x0, #720
 	ldp x1, x2, [x27, #0]

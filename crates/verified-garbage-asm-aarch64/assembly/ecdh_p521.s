@@ -12,45 +12,44 @@ vg_ecdh_p521_neon:
 	umov x30, v25.d[0]
 	bl {vg_p521_ecdh_table58}
 	ldr x1, [x0, #2296]
-	str x1, [x0, #5392]
+	str x1, [x0, #4600]
 	ldr x1, [x0, #2304]
-	str x1, [x0, #5400]
+	str x1, [x0, #4608]
 	ldr x1, [x0, #2312]
-	str x1, [x0, #5408]
+	str x1, [x0, #4616]
 	ldr x1, [x0, #2320]
-	str x1, [x0, #5416]
+	str x1, [x0, #4624]
 	ldr x1, [x0, #2328]
-	str x1, [x0, #5424]
+	str x1, [x0, #4632]
 	ldr x1, [x0, #2336]
-	str x1, [x0, #5432]
+	str x1, [x0, #4640]
 	ldr x1, [x0, #2344]
-	str x1, [x0, #5440]
+	str x1, [x0, #4648]
 	ldr x1, [x0, #2352]
-	str x1, [x0, #5448]
+	str x1, [x0, #4656]
 	ldr x1, [x0, #2360]
-	str x1, [x0, #5456]
+	str x1, [x0, #4664]
 	ldr x1, [x0, #136]
-	str x1, [x0, #5464]
+	str x1, [x0, #4672]
 	ldr x1, [x0, #144]
-	str x1, [x0, #5472]
+	str x1, [x0, #4680]
 	ldr x1, [x0, #152]
-	str x1, [x0, #5480]
+	str x1, [x0, #4688]
 	ldr x1, [x0, #160]
-	str x1, [x0, #5488]
+	str x1, [x0, #4696]
 	ldr x1, [x0, #168]
-	str x1, [x0, #5496]
+	str x1, [x0, #4704]
 	ldr x1, [x0, #176]
-	str x1, [x0, #5504]
+	str x1, [x0, #4712]
 	ldr x1, [x0, #184]
-	str x1, [x0, #5512]
+	str x1, [x0, #4720]
 	ldr x1, [x0, #192]
-	str x1, [x0, #5520]
+	str x1, [x0, #4728]
 	ldr x1, [x0, #200]
-	str x1, [x0, #5528]
-	add x0, x0, #2048
-	add x0, x0, #2048
-	str x26, [x0, #5328]
-	str x27, [x0, #5336]
+	str x1, [x0, #4736]
+	add x0, x0, #3304
+	str x26, [x0, #4824]
+	str x27, [x0, #4832]
 	mov v30.d[1], x20
 	movz x16, #16, lsl #0
 	mov v26.d[0], x16
@@ -103,7 +102,7 @@ vg_ecdh_p521_neon:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	add x27, x0, #1872
+	add x27, x0, #2520
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
 	ldp x5, x6, [x27, #32]
@@ -115,7 +114,7 @@ vg_ecdh_p521_neon:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	add x27, x0, #1944
+	add x27, x0, #2592
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
 	ldp x5, x6, [x27, #32]
@@ -256,37 +255,36 @@ vg_ecdh_p521_neon:
 	lsr x16, x8, #51
 	str x16, [x27, #136]
 	umov x20, v30.d[1]
-	ldr x26, [x0, #5328]
-	ldr x27, [x0, #5336]
-	sub x0, x0, #2048
-	sub x0, x0, #2048
-	ldr x8, [x0, #5248]
-	ldr x9, [x0, #5256]
-	ldr x10, [x0, #5264]
-	ldr x11, [x0, #5272]
-	ldr x12, [x0, #5280]
-	ldr x13, [x0, #5288]
-	ldr x14, [x0, #5296]
-	ldr x15, [x0, #5304]
-	ldr x21, [x0, #5312]
+	ldr x26, [x0, #4824]
+	ldr x27, [x0, #4832]
+	sub x0, x0, #3304
+	ldr x8, [x0, #4456]
+	ldr x9, [x0, #4464]
+	ldr x10, [x0, #4472]
+	ldr x11, [x0, #4480]
+	ldr x12, [x0, #4488]
+	ldr x13, [x0, #4496]
+	ldr x14, [x0, #4504]
+	ldr x15, [x0, #4512]
+	ldr x21, [x0, #4520]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #5320]
+	ldr x2, [x0, #4528]
 	adds x8, x8, x2
-	ldr x2, [x0, #5328]
+	ldr x2, [x0, #4536]
 	adcs x9, x9, x2
-	ldr x2, [x0, #5336]
+	ldr x2, [x0, #4544]
 	adcs x10, x10, x2
-	ldr x2, [x0, #5344]
+	ldr x2, [x0, #4552]
 	adcs x11, x11, x2
-	ldr x2, [x0, #5352]
+	ldr x2, [x0, #4560]
 	adcs x12, x12, x2
-	ldr x2, [x0, #5360]
+	ldr x2, [x0, #4568]
 	adcs x13, x13, x2
-	ldr x2, [x0, #5368]
+	ldr x2, [x0, #4576]
 	adcs x14, x14, x2
-	ldr x2, [x0, #5376]
+	ldr x2, [x0, #4584]
 	adcs x15, x15, x2
-	ldr x2, [x0, #5384]
+	ldr x2, [x0, #4592]
 	adcs x21, x21, x2
 	movz x2, #1, lsl #0
 	subs x1, x7, x2
@@ -320,33 +318,33 @@ vg_ecdh_p521_neon:
 	str x14, [x0, #1120]
 	str x15, [x0, #1128]
 	str x21, [x0, #1136]
-	ldr x8, [x0, #5392]
-	ldr x9, [x0, #5400]
-	ldr x10, [x0, #5408]
-	ldr x11, [x0, #5416]
-	ldr x12, [x0, #5424]
-	ldr x13, [x0, #5432]
-	ldr x14, [x0, #5440]
-	ldr x15, [x0, #5448]
-	ldr x21, [x0, #5456]
+	ldr x8, [x0, #4600]
+	ldr x9, [x0, #4608]
+	ldr x10, [x0, #4616]
+	ldr x11, [x0, #4624]
+	ldr x12, [x0, #4632]
+	ldr x13, [x0, #4640]
+	ldr x14, [x0, #4648]
+	ldr x15, [x0, #4656]
+	ldr x21, [x0, #4664]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #5464]
+	ldr x2, [x0, #4672]
 	adds x8, x8, x2
-	ldr x2, [x0, #5472]
+	ldr x2, [x0, #4680]
 	adcs x9, x9, x2
-	ldr x2, [x0, #5480]
+	ldr x2, [x0, #4688]
 	adcs x10, x10, x2
-	ldr x2, [x0, #5488]
+	ldr x2, [x0, #4696]
 	adcs x11, x11, x2
-	ldr x2, [x0, #5496]
+	ldr x2, [x0, #4704]
 	adcs x12, x12, x2
-	ldr x2, [x0, #5504]
+	ldr x2, [x0, #4712]
 	adcs x13, x13, x2
-	ldr x2, [x0, #5512]
+	ldr x2, [x0, #4720]
 	adcs x14, x14, x2
-	ldr x2, [x0, #5520]
+	ldr x2, [x0, #4728]
 	adcs x15, x15, x2
-	ldr x2, [x0, #5528]
+	ldr x2, [x0, #4736]
 	adcs x21, x21, x2
 	movz x2, #1, lsl #0
 	subs x1, x7, x2
@@ -399,45 +397,44 @@ vg_ecdh_p521:
 	umov x30, v25.d[0]
 	bl {vg_p521_ecdh_table58}
 	ldr x1, [x0, #2296]
-	str x1, [x0, #5392]
+	str x1, [x0, #4600]
 	ldr x1, [x0, #2304]
-	str x1, [x0, #5400]
+	str x1, [x0, #4608]
 	ldr x1, [x0, #2312]
-	str x1, [x0, #5408]
+	str x1, [x0, #4616]
 	ldr x1, [x0, #2320]
-	str x1, [x0, #5416]
+	str x1, [x0, #4624]
 	ldr x1, [x0, #2328]
-	str x1, [x0, #5424]
+	str x1, [x0, #4632]
 	ldr x1, [x0, #2336]
-	str x1, [x0, #5432]
+	str x1, [x0, #4640]
 	ldr x1, [x0, #2344]
-	str x1, [x0, #5440]
+	str x1, [x0, #4648]
 	ldr x1, [x0, #2352]
-	str x1, [x0, #5448]
+	str x1, [x0, #4656]
 	ldr x1, [x0, #2360]
-	str x1, [x0, #5456]
+	str x1, [x0, #4664]
 	ldr x1, [x0, #136]
-	str x1, [x0, #5464]
+	str x1, [x0, #4672]
 	ldr x1, [x0, #144]
-	str x1, [x0, #5472]
+	str x1, [x0, #4680]
 	ldr x1, [x0, #152]
-	str x1, [x0, #5480]
+	str x1, [x0, #4688]
 	ldr x1, [x0, #160]
-	str x1, [x0, #5488]
+	str x1, [x0, #4696]
 	ldr x1, [x0, #168]
-	str x1, [x0, #5496]
+	str x1, [x0, #4704]
 	ldr x1, [x0, #176]
-	str x1, [x0, #5504]
+	str x1, [x0, #4712]
 	ldr x1, [x0, #184]
-	str x1, [x0, #5512]
+	str x1, [x0, #4720]
 	ldr x1, [x0, #192]
-	str x1, [x0, #5520]
+	str x1, [x0, #4728]
 	ldr x1, [x0, #200]
-	str x1, [x0, #5528]
-	add x0, x0, #2048
-	add x0, x0, #2048
-	str x26, [x0, #5328]
-	str x27, [x0, #5336]
+	str x1, [x0, #4736]
+	add x0, x0, #3304
+	str x26, [x0, #4824]
+	str x27, [x0, #4832]
 	mov v30.d[1], x20
 	movz x16, #16, lsl #0
 	mov v26.d[0], x16
@@ -490,7 +487,7 @@ vg_ecdh_p521:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	add x27, x0, #1872
+	add x27, x0, #2520
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
 	ldp x5, x6, [x27, #32]
@@ -502,7 +499,7 @@ vg_ecdh_p521:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	add x27, x0, #1944
+	add x27, x0, #2592
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
 	ldp x5, x6, [x27, #32]
@@ -636,37 +633,36 @@ vg_ecdh_p521:
 	lsr x16, x8, #51
 	str x16, [x27, #136]
 	umov x20, v30.d[1]
-	ldr x26, [x0, #5328]
-	ldr x27, [x0, #5336]
-	sub x0, x0, #2048
-	sub x0, x0, #2048
-	ldr x8, [x0, #5248]
-	ldr x9, [x0, #5256]
-	ldr x10, [x0, #5264]
-	ldr x11, [x0, #5272]
-	ldr x12, [x0, #5280]
-	ldr x13, [x0, #5288]
-	ldr x14, [x0, #5296]
-	ldr x15, [x0, #5304]
-	ldr x21, [x0, #5312]
+	ldr x26, [x0, #4824]
+	ldr x27, [x0, #4832]
+	sub x0, x0, #3304
+	ldr x8, [x0, #4456]
+	ldr x9, [x0, #4464]
+	ldr x10, [x0, #4472]
+	ldr x11, [x0, #4480]
+	ldr x12, [x0, #4488]
+	ldr x13, [x0, #4496]
+	ldr x14, [x0, #4504]
+	ldr x15, [x0, #4512]
+	ldr x21, [x0, #4520]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #5320]
+	ldr x2, [x0, #4528]
 	adds x8, x8, x2
-	ldr x2, [x0, #5328]
+	ldr x2, [x0, #4536]
 	adcs x9, x9, x2
-	ldr x2, [x0, #5336]
+	ldr x2, [x0, #4544]
 	adcs x10, x10, x2
-	ldr x2, [x0, #5344]
+	ldr x2, [x0, #4552]
 	adcs x11, x11, x2
-	ldr x2, [x0, #5352]
+	ldr x2, [x0, #4560]
 	adcs x12, x12, x2
-	ldr x2, [x0, #5360]
+	ldr x2, [x0, #4568]
 	adcs x13, x13, x2
-	ldr x2, [x0, #5368]
+	ldr x2, [x0, #4576]
 	adcs x14, x14, x2
-	ldr x2, [x0, #5376]
+	ldr x2, [x0, #4584]
 	adcs x15, x15, x2
-	ldr x2, [x0, #5384]
+	ldr x2, [x0, #4592]
 	adcs x21, x21, x2
 	movz x2, #1, lsl #0
 	subs x1, x7, x2
@@ -700,33 +696,33 @@ vg_ecdh_p521:
 	str x14, [x0, #1120]
 	str x15, [x0, #1128]
 	str x21, [x0, #1136]
-	ldr x8, [x0, #5392]
-	ldr x9, [x0, #5400]
-	ldr x10, [x0, #5408]
-	ldr x11, [x0, #5416]
-	ldr x12, [x0, #5424]
-	ldr x13, [x0, #5432]
-	ldr x14, [x0, #5440]
-	ldr x15, [x0, #5448]
-	ldr x21, [x0, #5456]
+	ldr x8, [x0, #4600]
+	ldr x9, [x0, #4608]
+	ldr x10, [x0, #4616]
+	ldr x11, [x0, #4624]
+	ldr x12, [x0, #4632]
+	ldr x13, [x0, #4640]
+	ldr x14, [x0, #4648]
+	ldr x15, [x0, #4656]
+	ldr x21, [x0, #4664]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #5464]
+	ldr x2, [x0, #4672]
 	adds x8, x8, x2
-	ldr x2, [x0, #5472]
+	ldr x2, [x0, #4680]
 	adcs x9, x9, x2
-	ldr x2, [x0, #5480]
+	ldr x2, [x0, #4688]
 	adcs x10, x10, x2
-	ldr x2, [x0, #5488]
+	ldr x2, [x0, #4696]
 	adcs x11, x11, x2
-	ldr x2, [x0, #5496]
+	ldr x2, [x0, #4704]
 	adcs x12, x12, x2
-	ldr x2, [x0, #5504]
+	ldr x2, [x0, #4712]
 	adcs x13, x13, x2
-	ldr x2, [x0, #5512]
+	ldr x2, [x0, #4720]
 	adcs x14, x14, x2
-	ldr x2, [x0, #5520]
+	ldr x2, [x0, #4728]
 	adcs x15, x15, x2
-	ldr x2, [x0, #5528]
+	ldr x2, [x0, #4736]
 	adcs x21, x21, x2
 	movz x2, #1, lsl #0
 	subs x1, x7, x2

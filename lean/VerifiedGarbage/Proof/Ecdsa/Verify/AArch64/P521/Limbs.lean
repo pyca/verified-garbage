@@ -189,7 +189,7 @@ theorem table_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = tru
 
 theorem Hf.of {p : In} {s t : State} (h : Hf p s) (k : ∀ i < 495, (look p.b t).w i = (look p.b s).w i) : Hf p t := by
   obtain ⟨w, f, hi, hw, hf⟩ := h
-  have g (n : Nat) (hn : n < 50) : VG.Proof.Fe58.AArch64.Sm (look p.b t) n (look p.b s) n := fun i hi => k _ (by omega)
+  have g (n : Nat) (hn : n < 51) : VG.Proof.Fe58.AArch64.Sm (look p.b t) n (look p.b s) n := fun i hi => k _ (by omega)
   exact ⟨w, f, hi, (g 16 (by decide)).wv.trans hw, hf.sm (by decide) fun n _ h => g n h⟩
 
 /-- Both scalars' digits. -/
@@ -310,8 +310,8 @@ theorem near_D (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G
   · exact h.f.sp.trans (h.k.now hc).sp
   · have a := n.k.now hc
     obtain ⟨w, f, hi, hw, hf⟩ := h
-    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tbackL_ok H (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (26 + 3 * 8) ≤ 512 by decide) n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, n.v.kv (V := lpV) l ?_⟩, q⟩
-    exact (Kv.refl tR lpV (fun j => j < 450) _).trans k (by decide) (by decide) fun i h => by simp only [VG.Proof.Fe58.AArch64.tW] at h; omega
+    refine WP.mono_syms (VG.Proof.Fe58.AArch64.tbackL_ok H (show 2 ≤ 8 ∧ 8 ≤ 16 by decide) (show 9 * (35 + 2 * 8) ≤ 512 by decide) n.v.x0 (w := w) hw hi hf.c hf.tb hf.e s ((ar_at a.w.scr).of n.f) rfl) fun t ⟨⟨q, l, k⟩, g⟩ e => ⟨y, ⟨n.k, n.d, n.f.trans g, e.trans n.e, SvA.kv n.v (V := lpV) (B := 459) (by decide) l ?_⟩, q⟩
+    exact (Kv.refl tR lpV (fun j => j < 459) _).trans k (by decide) (by decide) fun i h => by simp only [VG.Proof.Fe58.AArch64.tW] at h; omega
   · have a := n.k.now hc
     have u := fr_mem n.f
     have m {d : Nat} (h : d + 1 ≤ 4096) : s.mem (off p.base d) = y.mem (off p.base d) := u.byte (fun w hw => by rw [List.mem_singleton.mp hw]; exact .inl h) (by omega)
@@ -346,7 +346,7 @@ structure Su (p : In) (t : State) : Prop where
 
 theorem sl_apart : ∀ i ∈ [RX, RY, RZ], p521.sl i + 72 ≤ 4096 ∧ ∀ j ∈ [RX, RY, RZ], i ≠ j → p521.sl j + 72 ≤ p521.sl i ∨ p521.sl i + 72 ≤ p521.sl j := by decide
 
-theorem two_up {base : Addr} {s t : State} {n i : Nat} {x : Fe C} (h : Two C (look (base + 4096#64) s) n x) (hi : i ∈ [RX, RY, RZ]) (hn : n < 50) (u : Unch base (slW p521 [i]) s.mem t.mem) :
+theorem two_up {base : Addr} {s t : State} {n i : Nat} {x : Fe C} (h : Two C (look (base + 4096#64) s) n x) (hi : i ∈ [RX, RY, RZ]) (hn : n < 51) (u : Unch base (slW p521 [i]) s.mem t.mem) :
     Two C (look (base + 4096#64) t) n x := by
   have k (j : Nat) (hj : j < 512) : (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j := look_keep u hj fun w hw => .inr (by
     rw [List.mem_singleton.mp hw]

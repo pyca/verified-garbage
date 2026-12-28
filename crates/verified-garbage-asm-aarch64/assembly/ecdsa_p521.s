@@ -124,10 +124,10 @@ vg_ecdsa_p521_verify_neon:
 	movz x22, #1, lsl #0
 	sub x16, x22, x16
 	lsl x10, x16, #3
-	movz x16, #216, lsl #0
+	movz x16, #144, lsl #0
 	mul x17, x17, x16
 	add x17, x17, x0
-	add x17, x17, #1872
+	add x17, x17, #2520
 	ldp x1, x2, [x17, #0]
 	ldp x3, x4, [x17, #16]
 	ldp x5, x6, [x17, #32]
@@ -926,10 +926,10 @@ vg_ecdsa_p521_verify:
 	movz x22, #1, lsl #0
 	sub x16, x22, x16
 	lsl x10, x16, #3
-	movz x16, #216, lsl #0
+	movz x16, #144, lsl #0
 	mul x17, x17, x16
 	add x17, x17, x0
-	add x17, x17, #1872
+	add x17, x17, #2520
 	ldp x1, x2, [x17, #0]
 	ldp x3, x4, [x17, #16]
 	ldp x5, x6, [x17, #32]
