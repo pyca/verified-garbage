@@ -50,7 +50,7 @@ vg_slhdsa_sha2_xmss_128s_s128:
 	mov rsi, QWORD PTR [rbx+2576]
 	mov rdx, r12
 	mov rcx, r13
-	call {vg_slhdsa_sha2_wots4_n16_s136}
+	call QWORD PTR [rsp+136]
 	mov rax, QWORD PTR [rbx+2576]
 	add rax, 4
 	mov QWORD PTR [rbx+2576], rax

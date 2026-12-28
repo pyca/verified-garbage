@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_sha2_wots4_n16_s136.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_sha2_wots4_n16_shani.rs` of `verified-garbage-asm-x86_64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_sha2_wots4_n16_s136:
+vg_slhdsa_sha2_wots4_n16_shani:
 	mov QWORD PTR [rdi+2400], rbx
 	mov QWORD PTR [rdi+2408], r12
 	mov QWORD PTR [rdi+2416], r13
@@ -123,7 +123,7 @@ vg_slhdsa_sha2_wots4_n16_s136:
 	mov rcx, rdi
 	add rcx, 48
 	mov r8, rbx
-	call QWORD PTR [rsp+136]
+	call {vg_slhdsa_sha2_thash4_n16_shani}
 	mov eax, 0
 	mov DWORD PTR [rbx+3328], eax
 	mov eax, 0
@@ -239,7 +239,7 @@ vg_slhdsa_sha2_wots4_n16_s136:
 	mov rcx, rdi
 	add rcx, 48
 	mov r8, rbx
-	call QWORD PTR [rsp+136]
+	call {vg_slhdsa_sha2_thash4_n16_shani}
 	add r14, 1
 	cmp r14, 15
 	jne 21b
@@ -358,7 +358,7 @@ vg_slhdsa_sha2_wots4_n16_s136:
 	mov rcx, rdi
 	add rcx, 48
 	mov r8, rbx
-	call QWORD PTR [rsp+136]
+	call {vg_slhdsa_sha2_thash4_n16_shani}
 	mov rdx, r12
 	shl rdx, 4
 	add rdx, rbx

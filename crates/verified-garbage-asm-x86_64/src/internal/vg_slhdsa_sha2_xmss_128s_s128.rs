@@ -17,15 +17,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_xmss_128s_s128() {
 jne 20b
 .base64 "QbvgAQAATSnTTInYSMHoCEiD4A+Ig8B2AABMidhIwegESIPgD4iDwXYAAEyJ2EiD4A+Ig8J2AAC4AAAAAEiJgxAKAABIiYMYCgAA"
 21:
-.base64 "SInfSIuzEAoAAEyJ4kyJ6Q=="
-call {vg_slhdsa_sha2_wots4_n16_s136}
-.base64 "SIuDEAoAAEiDwARIiYMQCgAASD0AAgAA"
+.base64 "SInfSIuzEAoAAEyJ4kyJ6f+UJIgAAABIi4MQCgAASIPABEiJgxAKAABIPQACAAA="
 jne 21b
 .base64 "TYnqSYHCMAIAALgAAAAASYkCSYlCCEmJQhBJiUIYSYlCIEmJQihJiUIwSYlCOEmJQkBJiUJISYlCUEmJQlhJiUJgSYlCaEmJQnBJiUJ4SYmCgAAAAEmJgogAAABIx8AAAAAASImDuAsAAEjHwAAAAABIiYPACwAASMfAAgAAAEiJg8gLAABIx8AAAAAASImD0AsAAEiJ30iJ3kiBxmAxAAC6AAIAALkAAAAATYnQTYnh"
 call {vg_slhdsa_sha2_levels_n16_s136}
 .base64 "SIuDYDEAAEmJB0iLg2gxAABJiUcITIu7AAoAAEyLs/gJAABMi6vwCQAATIuj6AkAAEiLm+AJAADD"
 .p2align 6"#,
-        vg_slhdsa_sha2_wots4_n16_s136 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_s136::vg_slhdsa_sha2_wots4_n16_s136,
         vg_slhdsa_sha2_levels_n16_s136 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_levels_n16_s136::vg_slhdsa_sha2_levels_n16_s136,
     )
 }

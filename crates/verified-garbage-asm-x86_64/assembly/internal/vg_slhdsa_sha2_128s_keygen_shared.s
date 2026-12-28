@@ -83,7 +83,7 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	mov edx, 1
 	mov rcx, rbx
 	add rcx, 30624
-	call QWORD PTR [rsp+128]
+	call QWORD PTR [rsp+136]
 	mov r10d, 6
 	mov r9d, 0
 	mov rax, r9

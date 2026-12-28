@@ -314,6 +314,10 @@ GROUPS = {
         "lib": [],
         "tests": ["acvp::slhdsa_sha2_128s"],
     },
+    "slhdsa_sha2_once": {
+        "lib": [],
+        "tests": ["acvp::slhdsa_sha2_128s::once"],
+    },
     "slhdsa_once": {
         "lib": [],
         "tests": [
