@@ -175,9 +175,10 @@ end VG.Proof.Pbkdf2.Stream.X86
 
 As on the other targets
 (`Proof/Pbkdf2/Stream/Arm/Common.lean`): the callee-saved registers we use
-(`ebx`, `esi`, `edi`, `ebp`) are stored in `scratch` after the working
-space of the functions we call (`Hash.saved`), with `scratch` in `eax`, and
-loaded back at the end, with `scratch` copied from `ebp` into `eax` first.
+(`ebx`, `esi`, `edi`) are stored in `scratch` after the working space of
+the functions we call (`Hash.saved`), with `scratch` in `eax`, and loaded
+back at the end, with `scratch` copied into `eax` first. No instruction
+writes `ebp`, which `WP.of_fp` then gives at the end.
 -/
 
 namespace VG.Proof.Pbkdf2.Stream.X86
@@ -191,9 +192,9 @@ open VG.Proof.Hmac.Generic.Common (InRegions.right' add_ofNat_add)
 variable (H : Hash)
 
 /-- The registers saved, in the order of their slots. -/
-abbrev savedRegs : List Reg := [.ebx, .esi, .edi, .ebp]
+abbrev savedRegs : List Reg := [.ebx, .esi, .edi]
 
-theorem callee_saved : ∀ r ∈ calleeSaved, r ≠ .esp → r ∈ savedRegs := by decide
+theorem callee_saved : ∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → r ∈ savedRegs := by decide
 
 /-- Where the registers are saved. -/
 abbrev saveR (scr : BitVec 32) : Region := ⟨scr.setWidth 64 + BitVec.ofNat 64 (8 * H.W), 16⟩
@@ -204,7 +205,7 @@ def SavedRegs (scr : BitVec 32) (s₀ : State) (m : Mem) : Prop :=
 
 theorem saved_mem {p : Reg × Nat} (hp : p ∈ H.saved) : 8 * H.W ≤ p.2 ∧ p.2 + 4 ≤ 8 * H.W + 16 := by
   simp only [Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;> simp only <;> omega_nat
+  rcases hp with rfl | rfl | rfl <;> simp only <;> omega_nat
 
 theorem saved_pairwise : H.saved.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
   simp [Hash.saved]
@@ -229,7 +230,7 @@ theorem SavedRegs.of_eq {scr : BitVec 32} {s₀ s₁ : State} {m : Mem} (h : Sav
   rw [h p hp]
   refine he _ ?_
   simp only [Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;> simp
+  rcases hp with rfl | rfl | rfl <;> simp
 
 /-- The memory after storing `g r` at `B + d` for each `(r, d)` of `l`. -/
 def saveMem (m : Mem) (B : Addr) (g : Reg → BitVec 32) : List (Reg × Nat) → Mem
@@ -358,16 +359,15 @@ theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} {b : Reg} (hbp : s.gp
   · have := saved_mem H hp
     refine ⟨?_, by rw [e₁]; omega_nat, ?_⟩
     · simp only [Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> (dsimp only; decide)
+      rcases hp with rfl | rfl | rfl <;> (dsimp only; decide)
     · rw [e₁, u₁.rd, u₁.wr]; exact InRegions.right' ⟨_, hsc, contains_offset (by omega_nat) (by omega_nat)⟩
   · have hv : ∀ p ∈ H.saved, s₂.gpr p.1 = s₀.gpr p.1 := fun p hp => by
       rw [hl p hp, e₁, u₁.mem, hs p hp]
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact hv (.ebx, 8 * H.W) (by simp [Hash.saved])
     · exact hv (.esi, 8 * H.W + 4) (by simp [Hash.saved])
     · exact hv (.edi, 8 * H.W + 8) (by simp [Hash.saved])
-    · exact hv (.ebp, 8 * H.W + 12) (by simp [Hash.saved])
   · rw [ho r (by rw [saved_fst]; exact hr), u₁.other r hr']
 
 /-! ## Odds and ends -/

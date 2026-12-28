@@ -71,7 +71,7 @@ def regOnly : Instr → Bool
   | .addShift .. | .subShift .. | .addsShift .. | .subsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .orrImm32 .. | .eorImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
   | .mov32 .. | .neg .. | .neg32 .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
-  | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
+  | .madd .. | .mul .. | .umulh .. | .smulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
   | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .umovB .. | .fmovDX .. | .fmovXD .. | .fmovSW .. | .fmovWS .. | .align ..
   | .mrsDit .. | .msrDitImm .. | .barrier .. => true
   | _ => false

@@ -46,7 +46,7 @@ def publicKeyP521.body : Prog VG.AArch64.isa :=
 /-- `vg_ec_p521_public_key`: its code, then the registers it writes cleared, but its
 result. -/
 def publicKeyP521 : Prog AArch64.isa :=
-  Frame.AArch64.framed (Frame.AArch64.recordCalls 1 publicKeyP521.body)
+  Frame.AArch64.framed (Frame.AArch64.recordCalls 2 publicKeyP521.body)
 
 /-- The code of `compressP521`, cleanup included, before its frame. -/
 def compressP521.body : Prog VG.AArch64.isa :=
@@ -79,7 +79,7 @@ def decompressP521 : Prog AArch64.isa :=
 /-- `publicKeyP521` as Go's: with Go's frames, its own and those of the functions it calls that call others,
 and the registers it writes cleared. -/
 def publicKeyP521.go : Prog VG.AArch64.isa :=
-  VG.Impl.Frame.AArch64.goCalls 32 1 EcKey.AArch64.publicKeyP521
+  VG.Impl.Frame.AArch64.goCalls 32 2 EcKey.AArch64.publicKeyP521
 
 end Fn
 

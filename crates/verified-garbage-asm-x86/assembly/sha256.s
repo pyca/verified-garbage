@@ -20,7 +20,6 @@ vg_sha256_digest_shani:
 	mov DWORD PTR [eax+160], ebx
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
-	mov DWORD PTR [eax+172], ebp
 	mov ebx, eax
 	mov edi, ebx
 	add edi, 176
@@ -75,7 +74,6 @@ vg_sha256_digest_shani:
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
-	mov ebp, DWORD PTR [eax+172]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -149,7 +147,6 @@ vg_sha256_digest:
 	mov DWORD PTR [eax+160], ebx
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
-	mov DWORD PTR [eax+172], ebp
 	mov ebx, eax
 	mov edi, ebx
 	add edi, 176
@@ -204,7 +201,6 @@ vg_sha256_digest:
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
-	mov ebp, DWORD PTR [eax+172]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -278,7 +274,6 @@ vg_sha224_digest_shani:
 	mov DWORD PTR [eax+160], ebx
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
-	mov DWORD PTR [eax+172], ebp
 	mov ebx, eax
 	mov edi, ebx
 	add edi, 176
@@ -333,7 +328,6 @@ vg_sha224_digest_shani:
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
-	mov ebp, DWORD PTR [eax+172]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -407,7 +401,6 @@ vg_sha224_digest:
 	mov DWORD PTR [eax+160], ebx
 	mov DWORD PTR [eax+164], esi
 	mov DWORD PTR [eax+168], edi
-	mov DWORD PTR [eax+172], ebp
 	mov ebx, eax
 	mov edi, ebx
 	add edi, 176
@@ -462,7 +455,6 @@ vg_sha224_digest:
 	mov ebx, DWORD PTR [eax+160]
 	mov esi, DWORD PTR [eax+164]
 	mov edi, DWORD PTR [eax+168]
-	mov ebp, DWORD PTR [eax+172]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0

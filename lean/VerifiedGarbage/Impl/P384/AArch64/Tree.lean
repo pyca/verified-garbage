@@ -47,18 +47,14 @@ def firstSteps : List Step := [
   ⟨.add, 16, 18, 0⟩,
   ⟨.mulw, 2, 19, 16⟩,
   ⟨.sub, 3, 18, 1⟩,
-  ⟨.sub, 15, 2, 4⟩,
-  ⟨.add, 5, 15, 15⟩,
+  ⟨.sub2, 5, 2, 4⟩,
   ⟨.sqr, 6, 3, 0⟩,
   ⟨.mul, 7, 6, 3⟩,
   ⟨.add, 14, 3, 3⟩,
   ⟨.mul, 12, 17, 14⟩,
-  ⟨.add, 13, 1, 18⟩,
-  ⟨.add, 13, 13, 13⟩,
+  ⟨.sum2, 13, 1, 18⟩,
   ⟨.muln, 0, 6, 13⟩,
-  ⟨.add, 19, 4, 2⟩,
-  ⟨.add, 19, 19, 19⟩,
-  ⟨.add, 19, 19, 19⟩,
+  ⟨.sum4, 19, 4, 2⟩,
   ⟨.wmul, 8, 7, 19⟩,
   ⟨.sqr2, 10, 5, 0⟩,
   ⟨.add, 16, 10, 0⟩,
@@ -109,39 +105,29 @@ def colSteps : List Step := [
   ⟨.mul, 7, 6, 5⟩,
   ⟨.add, 15, 5, 5⟩,
   ⟨.mul, 16, 14, 15⟩,
-  ⟨.add, 13, 19, 4⟩,
-  ⟨.add, 13, 13, 13⟩,
+  ⟨.sum2, 13, 19, 4⟩,
   ⟨.muln, 5, 6, 13⟩,
-  ⟨.add, 14, 17, 0⟩,
-  ⟨.add, 14, 14, 14⟩,
-  ⟨.add, 14, 14, 14⟩,
+  ⟨.sum4, 14, 17, 0⟩,
   ⟨.wmul, 8, 7, 14⟩,
   ⟨.sqr2, 15, 3, 5⟩,
   ⟨.add, 4, 15, 5⟩,
   ⟨.mulw, 13, 3, 4⟩,
-  ⟨.add, 0, 19, 2⟩,
-  ⟨.add, 0, 0, 0⟩,
+  ⟨.sum2, 0, 19, 2⟩,
   ⟨.muln, 14, 6, 0⟩,
-  ⟨.add, 5, 17, 18⟩,
-  ⟨.add, 5, 5, 5⟩,
-  ⟨.add, 5, 5, 5⟩,
+  ⟨.sum4, 5, 17, 18⟩,
   ⟨.wmul, 8, 7, 5⟩,
   ⟨.sqr2, 3, 1, 14⟩,
   ⟨.add, 4, 3, 14⟩,
   ⟨.mulw, 19, 1, 4⟩,
   ⟨.sub, 2, 3, 15⟩,
-  ⟨.sub, 6, 19, 13⟩,
-  ⟨.add, 0, 6, 6⟩,
+  ⟨.sub2, 0, 19, 13⟩,
   ⟨.sqr, 17, 2, 0⟩,
   ⟨.mul, 18, 17, 2⟩,
   ⟨.add, 7, 2, 2⟩,
   ⟨.mul, 12, 16, 7⟩,
-  ⟨.add, 5, 15, 3⟩,
-  ⟨.add, 5, 5, 5⟩,
+  ⟨.sum2, 5, 15, 3⟩,
   ⟨.muln, 14, 17, 5⟩,
-  ⟨.add, 1, 13, 19⟩,
-  ⟨.add, 1, 1, 1⟩,
-  ⟨.add, 1, 1, 1⟩,
+  ⟨.sum4, 1, 13, 19⟩,
   ⟨.wmul, 8, 18, 1⟩,
   ⟨.sqr2, 10, 0, 14⟩,
   ⟨.add, 4, 10, 14⟩,
@@ -229,23 +215,9 @@ def moveSigned (flip : Bool) : List Instr :=
     ld2 .x3 tl (96 * c + 48) ++ ([.movn .x .x24 0 0] : List Instr) ++ prime ++ subs true d6 ps tl ++ pick .x5 tl d6 ++
     sto tl (4 + c)
 
-/-- A step whose operation is an addition or a subtraction inline, its operands' and result's addresses from `x0`;
-any other a call. -/
-def stepIn (s : Step) : List Instr :=
-  [.addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)] ++
-    (s.k.body ++ if s.k.wide then st2 .x0 (tl ++ th) WIDE else .addImm .x PA .x0 (48 * s.o) :: st2 PA tl 0)
-
-def isLin (s : Step) : Bool := s.k == .add || s.k == .sub
-
-def stepM (s : Step) : Prog isa := if isLin s then .block (stepIn s) else step s
-
-def stepsM : List Step → Prog isa
-  | [] => .block []
-  | s :: ss => .seq (stepM s) (stepsM ss)
-
 /-- A column's steps, a function: `x30` kept in lane 0 of `v29`. -/
 def colFn (name : String) (ss : List Step) : Prog isa :=
-  .call name (.seq (.block [.vop (.ins .d2 .v29 0 .x30)]) (.seq (stepsM ss) (.block [.umov .x .x30 .v29 0])))
+  .call name (.seq (.block [.vop (.ins .d2 .v29 0 .x30)]) (.seq (steps ss) (.block [.umov .x .x30 .v29 0])))
 
 def first : Prog isa := colFn "vg_p384_tree_first" firstSteps
 def col : Prog isa := colFn "vg_p384_tree_col" colSteps

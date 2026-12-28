@@ -9,7 +9,6 @@ vg_hmac_sha384_finalize_scratch:
 	mov DWORD PTR [eax+272], ebx
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
-	mov DWORD PTR [eax+284], ebp
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
@@ -215,6 +214,5 @@ vg_hmac_sha384_finalize_scratch:
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]
-	mov ebp, DWORD PTR [eax+284]
 	ret
 	.p2align 6

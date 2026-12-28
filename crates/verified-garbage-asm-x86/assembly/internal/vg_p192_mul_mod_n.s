@@ -9,7 +9,6 @@ vg_p192_mul_mod_n:
 	mov DWORD PTR [eax+3980], ebx
 	mov DWORD PTR [eax+3984], esi
 	mov DWORD PTR [eax+3988], edi
-	mov DWORD PTR [eax+3992], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	add esi, ebx
@@ -1063,7 +1062,6 @@ vg_p192_mul_mod_n:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3948]
 	mov DWORD PTR [ecx+20], edx
-	mov ebp, DWORD PTR [ebx+3992]
 	mov ebx, DWORD PTR [ebx+3980]
 	ret
 	.p2align 6

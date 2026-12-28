@@ -36,9 +36,8 @@ vg_p384_plain_add:
 	csel x11, x9, x11, hs
 	csel x12, x10, x12, hs
 	csel x13, x16, x13, hs
-	umov x26, v22.d[0]
-	stp x17, x22, [x26, #0]
-	stp x23, x11, [x26, #16]
-	stp x12, x13, [x26, #32]
+	stp x17, x22, [x5, #0]
+	stp x23, x11, [x5, #16]
+	stp x12, x13, [x5, #32]
 	ret
 	.p2align 6

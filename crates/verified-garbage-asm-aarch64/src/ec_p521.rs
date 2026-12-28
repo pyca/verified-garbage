@@ -16,7 +16,7 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p521_public_key(out: *mut [u8; 133], d: *const [u8; 66], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -31,12 +31,12 @@ bl {vg_p521_setup}
 .inst 0x3933ba22,0xd347fc22,0x8a050042,0x3933be22
 cbnz x19, 20b
 bl {vg_p521_comb}
-.inst 0xf9402001,0xf90b3001,0xf9402401,0xf90b3401,0xf9402801,0xf90b3801,0xf9402c01,0xf90b3c01
-.inst 0xf9403001,0xf90b4001,0xf9403401,0xf90b4401,0xf9403801,0xf90b4801,0xf9403c01,0xf90b4c01
-.inst 0xf9404001,0xf90b5001,0xf9426001,0xf90b5401,0xf9426401,0xf90b5801,0xf9426801,0xf90b5c01
-.inst 0xf9426c01,0xf90b6001,0xf9427001,0xf90b6401,0xf9427401,0xf90b6801,0xf9427801,0xf90b6c01
-.inst 0xf9427c01,0xf90b7001,0xf9428001,0xf90b7401,0xf90b781f,0xf90b7c1f,0xf90b801f,0xd2a01001
-.inst 0xf90b8401,0xf90b881f,0xf90b8c1f,0xf90b901f,0xf90b941f,0xf90b981f,0xd2800021,0xf90b9c01
+.inst 0xf9402001,0xf9068c01,0xf9402401,0xf9069001,0xf9402801,0xf9069401,0xf9402c01,0xf9069801
+.inst 0xf9403001,0xf9069c01,0xf9403401,0xf906a001,0xf9403801,0xf906a401,0xf9403c01,0xf906a801
+.inst 0xf9404001,0xf906ac01,0xf9426001,0xf906b001,0xf9426401,0xf906b401,0xf9426801,0xf906b801
+.inst 0xf9426c01,0xf906bc01,0xf9427001,0xf906c001,0xf9427401,0xf906c401,0xf9427801,0xf906c801
+.inst 0xf9427c01,0xf906cc01,0xf9428001,0xf906d001,0xf906d41f,0xf906d81f,0xf906dc1f,0xd2a01001
+.inst 0xf906e001,0xf906e41f,0xf906e81f,0xf906ec1f,0xf906f01f,0xf906f41f,0xd2800021,0xf906f801
 .inst 0x4e081fdd
 bl {vg_inv9}
 .inst 0x4e083fbe,0x4e081fdd,0xd2813a01,0xd2808602,0xd2810d03
@@ -90,8 +90,16 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_p521_comb;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_comb_fill.rs"]
+pub(crate) mod vg_p521_comb_fill;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_comb_point.rs"]
 pub(crate) mod vg_p521_comb_point;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_comb_scan.rs"]
+pub(crate) mod vg_p521_comb_scan;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul58.rs"]

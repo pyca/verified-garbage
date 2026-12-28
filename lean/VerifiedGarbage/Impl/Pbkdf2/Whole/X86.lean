@@ -22,16 +22,16 @@ from the verified functions of one hash function (`Fns`): its streaming
   still needs is copied to `out`.
 
 `scratch` starts with the working space of the functions we call (`8 W`
-bytes); then come our caller's `ebx`, `esi`, `edi` and `ebp` (as in HMAC's
+bytes); then come our caller's `ebx`, `esi` and `edi` (as in HMAC's
 code, `VG.Impl.Pbkdf2.Stream.X86.Hash.saved`), the key's two states, the
 salted inner state, a working state, `U`, `T`, the hashed password (the `F`
 bytes `finalize` writes), `INT (i)` and the bytes of output written. Every call passes its arguments in a
 frame of their own, pushed last to first, which the pop loads into `eax`.
 Our arguments are read from the stack whenever they are needed. `ebx` is
-always `scratch` (`ebp` is never written but to restore it); in the loop
+always `scratch` (`ebp` is never written, so not saved); in the loop
 over the blocks, `INT (i)` (big-endian) and the bytes of output written are
 kept in `scratch` and updated in place. The functions we call preserve
-`ebx`, `esi`, `edi` and `ebp`; `esi` and `edi` pass arguments. Every address
+`ebx`, `esi` and `edi`; `esi` and `edi` pass arguments. Every address
 and branch depends only on the pointers, the lengths and `c`.
 -/
 

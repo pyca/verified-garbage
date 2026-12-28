@@ -38,4 +38,7 @@ def callMulBasePubP521Ifma : Prog isa := .call "vg_p521_mul_base_pub_ifma" mulBa
 /-- `vg_ecdsa_p521_sign_ifma`. -/
 def signP521Ifma : Prog isa := p521xs.divs.signP521By callMulBaseP521Ifma
 
+/-- `signP521Ifma`, its repeated code shared. -/
+def signP521IfmaS : Prog isa := signP521Ifma.shareP521
+
 end VG.Impl.Ecdsa.X86_64

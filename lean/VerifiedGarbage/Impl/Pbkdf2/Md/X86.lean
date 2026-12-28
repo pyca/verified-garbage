@@ -49,12 +49,12 @@ message followed by the padding of a `B + D`-byte message:
 
 `scratch` holds the compression function's scratch space (`[0..so)`, within
 the working space of the streaming functions, `8 W` bytes), our caller's
-`ebx`, `esi`, `edi` and `ebp` (`Impl.Pbkdf2.Stream.X86.Hash.saved`), then our
+`ebx`, `esi` and `edi` (`Impl.Pbkdf2.Stream.X86.Hash.saved`), then our
 buffers: `iterate`'s hash value and block, `finalize`'s digest (`init` has
 none). The compression function is called as by the streaming functions, with
 its arguments pushed in a frame of their own (`Impl.MdStream.X86.compressAt`),
-using the 20 bytes below `esp`; it preserves `ebx`, `esi`, `edi` and `ebp`, so
-our variables live there. Every copy and every write of the padding is a
+using the 20 bytes below `esp`; it preserves `ebx`, `esi` and `edi`, so
+our variables live there. Nothing writes `ebp`, which is therefore not saved. Every copy and every write of the padding is a
 32-bit word at a fixed offset; only `init`'s key loop writes bytes. Every
 address and branch depends only on `esp`, the pointers, `key_len`, `count` and
 `n`.
@@ -137,7 +137,7 @@ def digest : List Instr := H.atBlk ++ H.out ++ storeW .ebx (H.N + H.D) H.tailB (
 
 /-- One compression of the block (at `eax`) into the hash value, with the
 scratch space at `b`. -/
-def cmp (b : Reg := .ebp) : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx b
+def cmp (b : Reg) : Prog isa := Impl.MdStream.X86.compressAt H.compN H.compC .ebx b
 
 /-! ## `iterate`
 

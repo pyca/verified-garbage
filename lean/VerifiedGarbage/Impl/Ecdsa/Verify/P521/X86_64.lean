@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64.Joint
 public import VerifiedGarbage.Impl.P521.X86_64.Joint
+public import VerifiedGarbage.Impl.P521.X86_64.Shared
+public import VerifiedGarbage.Impl.Subst
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.JointDouble
 
 /-! # ECDSA verification over P-521 on x86-64: nine-word field elements and scalars
@@ -32,6 +34,13 @@ def pointsP521 : Prog isa :=
 
 /-- `vg_ecdsa_p521_verify`: the points a call of `vg_p521_joint` (`pointsP521`). -/
 def jointVerifyP521 : Prog isa := Cfg.jointVerifyWith p521v.divs pointsP521
+
+/-- The loop's doubling, whose sums and copies stay written out: calls there
+cost about 1% of the verification. -/
+def hotP521 (p : Prog isa) : Bool := p = Joint.jacDouble publicJoint.K
+
+/-- `jointVerifyP521`, its repeated code shared. -/
+def jointVerifyP521S : Prog isa := jointVerifyP521.shareP521 hotP521
 
 /-- `jointVerifyP521` with its calls inlined at every depth (`Code.inlineAll`):
 the code its proofs run, with the products of the check of the point written

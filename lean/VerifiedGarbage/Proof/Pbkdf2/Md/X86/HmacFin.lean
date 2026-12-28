@@ -286,7 +286,7 @@ theorem pro_ok : WP isa (.block H.finPrologue) s₀ fun s => KR (H := H) sc s₀
     by rw [u₅.other _ (by decide), u₄.gpr, u₃.mem, rA 0 (by decide)],
     hm ▸ sv₂.of_eq H fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      rcases hr with rfl | rfl | rfl <;> decide),
     (hm ▸ f₂').sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR sc s₀, by simp, save_sub hp⟩⟩,
     by rw [u₅.gpr, u₄.mem, u₃.mem, rA 1 (by decide)], hm ▸ f₂'⟩
@@ -605,7 +605,8 @@ theorem cmpF_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hax : s.gpr .eax = 
 /-- The MAC to `out`, at `esi`, and our caller's registers back. -/
 theorem outTail_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hsi : s.gpr .esi = op s₀) :
     WP isa (.block ((if H.D < H.N then H.atBlk ++ H.out ++ copyW .ebx H.N .esi 0 (H.D / 4)
-        else .mov .eax (.reg .esi) :: H.out) ++ H.st.restore .edi)) s fun s' => abiPreserved s₀ s' ∧
+        else .mov .eax (.reg .esi) :: H.out) ++ H.st.restore .edi)) s fun s' =>
+      (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧
       bytesAt s'.mem ((op s₀).setWidth 64) H.D = (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := by
   have hz := hO.sizes
   obtain ⟨hb, hf, hw, hso, hW, hN0, hN, hD0, hDN, hB, hB64, hS, hDF, ni, no, np⟩ := bounds hz hp
@@ -621,14 +622,16 @@ theorem outTail_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hsi : s.gpr .esi
   -- The epilogue, from the state the MAC is written in.
   have epi : ∀ t, KR (H := H.st) sc s₀ t → bytesAt t.mem ((op s₀).setWidth 64) H.D =
       (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D →
-      WP isa (.block (H.st.restore .edi)) t fun s' => abiPreserved s₀ s' ∧
+      WP isa (.block (H.st.restore .edi)) t fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧
         bytesAt s'.mem ((op s₀).setWidth 64) H.D =
           (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := fun t kt ht =>
     WP.mono (restore_ok H.st kt.edi kt.saved (by rw [kt.wr]; exact sR) hL hw)
-      fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => by
+      fun s' ⟨hm, _, _, hg, ho⟩ => ⟨fun hbp => ⟨fun r hr => by
           by_cases he : r = .esp
           · subst he; rw [ho _ (by decide) (by decide), kt.esp]
-          · exact hg r (callee_saved r hr he), by rw [hm]; exact kt.ret hp⟩, by rw [hm]; exact ht⟩
+          by_cases hb : r = .ebp
+          · subst hb; exact hbp
+          · exact hg r (callee_saved r hr he hb), by rw [hm]; exact kt.ret hp⟩, by rw [hm]; exact ht⟩
   by_cases hDN' : H.D < H.N
   · simp only [hDN', ite_true, List.append_assoc]
     refine atBlk_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ => ?_
@@ -695,7 +698,7 @@ theorem outTail_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hsi : s.gpr .esi
 
 /-- `out` from the stack into `esi`, then `outTail_ok`. -/
 theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
-    WP isa (.block H.finOut) s fun s' => abiPreserved s₀ s' ∧
+    WP isa (.block H.finOut) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧
       bytesAt s'.mem ((op s₀).setWidth 64) H.D = (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := by
   simp only [Hash.finOut, List.cons_append]
   refine VG.Proof.Sha256.X86.Stream.wp_movm (a := argAddr s₀ 4) (by rw [ea_at, hk.esp]; rfl)
@@ -708,12 +711,13 @@ theorem correct : WP isa H.hmacFin s₀ fun s' => abiPreserved s₀ s' ∧ (finG
   obtain ⟨hb, hf, hw, hso, hW, hN0, hN, hD0, hDN, hB, hB64, hS, hDF, ni, no, np⟩ := bounds hz hp
   have hl := hO.link
   have tl := hz.tail_length; have hDL := hz.DL
+  refine WP.of_fp (hmacFin_fp hO) ?_
   refine WP.seq (WP.mono (pro_ok hp) fun s₁ ⟨k₁, si₁, f₁⟩ => ?_)
   refine WP.seq (WP.seq (WP.mono (fin1Args_ok hO.hH hp k₁) fun t₁ ⟨kt₁, a₁, st₁, m₁⟩ =>
     finCall_ok hO.hH hp kt₁ a₁ fun s₂ k₂ si₂ f₂ d₂ => ?_))
   refine WP.seq (WP.mono (mid_ok hO hp k₂ (by rw [si₂, st₁, si₁])) fun s₃ ⟨k₃, ax₃, e₃, b₃, p₃, f₃⟩ => ?_)
   refine WP.seq (cmpF_ok hO hp k₃ ax₃ fun s₄ k₄ f₄ e₄ => ?_)
-  refine WP.mono (out_ok hO hp k₄) fun s' ⟨habi, hmac⟩ => ⟨habi, ?_⟩
+  refine WP.mono (out_ok hO hp k₄) fun s' ⟨habi, hmac⟩ hbp => ⟨habi hbp, ?_⟩
   -- The functional part.
   intro k0 text hk0 hlen hrI hcnt hrO
   rw [hO.hH.hB] at hk0 hcnt

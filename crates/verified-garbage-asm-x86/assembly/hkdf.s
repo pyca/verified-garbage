@@ -10,7 +10,6 @@ vg_hkdf_key:
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
-	mov DWORD PTR [esp+12], ebp
 	mov eax, DWORD PTR [esp+3440]
 	mov edi, DWORD PTR [esp+3436]
 	mov esi, edi
@@ -35,7 +34,6 @@ vg_hkdf_key:
 	mov ebx, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
 	lea esp, [esp+3424]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -74,7 +72,6 @@ vg_hkdf_extract:
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
-	mov DWORD PTR [esp+12], ebp
 	mov eax, DWORD PTR [esp+3840]
 	mov ecx, DWORD PTR [eax+20]
 	mov DWORD PTR [esp+16], ecx
@@ -150,7 +147,6 @@ vg_hkdf_extract:
 	mov ebx, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
 	lea esp, [esp+3812]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -190,7 +186,6 @@ vg_hkdf_expand:
 	mov DWORD PTR [esp], ebx
 	mov DWORD PTR [esp+4], esi
 	mov DWORD PTR [esp+8], edi
-	mov DWORD PTR [esp+12], ebp
 	mov eax, DWORD PTR [esp+2196]
 	mov ecx, DWORD PTR [eax+16]
 	mov DWORD PTR [esp+16], ecx
@@ -360,7 +355,6 @@ vg_hkdf_expand:
 	mov ebx, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
-	mov ebp, DWORD PTR [esp+12]
 	lea esp, [esp+2172]
 	pxor xmm0, xmm0
 	mov ecx, 0

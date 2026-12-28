@@ -88,7 +88,7 @@ def artifacts : List (Artifact X86_64.target) := [
       verified := Proof.EcKey.Compressed.X86_64.P384.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P384.spSafe false },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p384
+    { code := Impl.EcKey.Compressed.X86_64.Fn.decompressChain Impl.Ecdsa.X86_64.p384 Impl.EcKey.Compressed.X86_64.chainP384
       verified := Proof.EcKey.Compressed.X86_64.P384Decompress.scrubbed hasLaw.law hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P384Decompress.spSafe false },
   Spec.EcKey.P384.inst.compressPublicKeyApi.artifact X86_64.target
@@ -98,7 +98,7 @@ def artifacts : List (Artifact X86_64.target) := [
       spSafe := Proof.EcKey.Compressed.X86_64.P384.spSafe true },
   Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p384x
+      code := Impl.EcKey.Compressed.X86_64.Fn.decompressChain Impl.Ecdsa.X86_64.p384x Impl.EcKey.Compressed.X86_64.chainP384
       verified := Proof.EcKey.Compressed.X86_64.P384Decompress.scrubbed hasLaw.law hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P384Decompress.spSafe true }]
 

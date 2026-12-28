@@ -310,10 +310,14 @@ def setL (L : Nat) : List Instr := [.movz .x T0 (BitVec.ofNat 16 L) 0, .vop (.in
 /-- `L - 1`, for the `L` in lane 0 of `v26`, as a loop's count, in lane 0 of `v30`. -/
 def cntL : List Instr := [.umov .x T0 .v26 0, .subImm .x T0 T0 1, .vop (.ins .d2 .v30 0 T0)]
 
-/-- `T1` at the third slot of the entry that the count gives: entry `L - T0`, for the `L` in lane 0 of `v26`, or entry `T0`. -/
+/-- `T1` at the entry that the count gives: entry `L - T0`, for the `L` in lane 0 of `v26`, or entry `T0`. -/
 def tptr (up : Bool) : List Instr :=
   [.umov .x T0 .v30 0] ++ (if up then [.umov .x T1 .v26 0, .sub .x T0 T1 T0] else []) ++
-  [.movz .x T1 216 0, .mul .x T0 T0 T1, .addImm .x T1 .x0 1872, .add .x T1 T1 T0]
+  [.movz .x T1 144 0, .mul .x T0 T0 T1, .addImm .x T1 .x0 2520, .add .x T1 T1 T0]
+
+/-- `T1` at the `U` of the entry that `T1` points to: `U_i` is in slot `19 + i`, and the entry in slot `35 + 2 i`. -/
+def uptr : List Instr :=
+  [.sub .x T1 T1 .x0, .subImm .x T1 T1 2520, .lsr .x T1 T1 1, .add .x T1 T1 .x0, .addImm .x T1 T1 1368]
 
 /-- The count less one. -/
 def next : List Instr := [.umov .x T0 .v30 0, .subImm .x T0 T0 1, .vop (.ins .d2 .v30 0 T0)]
@@ -325,15 +329,15 @@ def one (n : Nat) : List Instr :=
 /-- The sums `3 P`, …, `(2 L - 1) P`, from `P` in slots 16 and 17, for the `L` in lane 0 of `v26`. The last one's `Z (U - X)`
 is left in slots 16 and 17. -/
 def tfwd : Prog isa :=
-  .seq (.block (limbs 16 4 ++ limbs 17 5 ++ cp 4 26 ++ cp 5 27 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
+  .seq (.block (limbs 16 4 ++ limbs 17 5 ++ cp 4 35 ++ cp 5 36 ++ one 6)) <| .seq dbl1 <| .seq (steps dblu) <|
   .seq (.block cntL) <|
-  .seq (.loop (.seq (steps zadduS) (.block (tptr true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ toT 4 2 ++ next)))
+  .seq (.loop (.seq (steps zadduS) (.block (tptr true ++ cp 8 5 ++ toT 10 0 ++ toT 11 1 ++ uptr ++ toT 4 0 ++ next)))
     (.nonzero .x T0)) (.block (words 6 16))
 
 /-- The sums in affine coordinates, from the inverse in slot 16, for the `L` in lane 0 of `v26`. -/
 def tback : Prog isa :=
   .seq (.block (limbs 16 6 ++ cntL)) <|
-  .loop (.seq (.block (tptr false ++ ofT 0 10 ++ ofT 1 11 ++ ofT 2 4)) <| .seq (steps affS)
+  .loop (.seq (.block (tptr false ++ ofT 0 10 ++ ofT 1 11 ++ uptr ++ ofT 0 4)) <| .seq (steps affS)
     (.block (tptr false ++ toT 10 0 ++ toT 11 1 ++ next))) (.nonzero .x T0)
 
 /-- `tfwd` as a function, which both variants of a function call: `x30` in lane 0 of `v24`, which it does not write. -/
@@ -372,9 +376,9 @@ def digit : List Instr :=
 
 /-- The entry into slots 13 and 14. -/
 def select : List Instr :=
-  [.addImm .x T0 .x0 1872, .movz .x T1 1 0, .vop (.dup .d2 .v20 T1), .vop (.movi0 .v19)] ++ (List.range 9).map (fun i => .vop (.movi0 (Q i))) ++
+  [.addImm .x T0 .x0 2520, .movz .x T1 1 0, .vop (.dup .d2 .v20 T1), .vop (.movi0 .v19)] ++ (List.range 9).map (fun i => .vop (.movi0 (Q i))) ++
   ((List.range 16).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
-    ((List.range 9).flatMap fun i => [.ldrq .v17 T0 (16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]) ++ ([.addImm .x T0 T0 216] : List Instr)) ++
+    ((List.range 9).flatMap fun i => [.ldrq .v17 T0 (16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]) ++ ([.addImm .x T0 T0 144] : List Instr)) ++
   [.addImm .x T0 .x0 936] ++ (List.range 9).map fun i => .strq (Q i) T0 (16 * i)
 
 /-- The entry's `y` negated if the digit is negative. -/
@@ -395,7 +399,7 @@ def body (D : Prog isa := dbl1) (A : Prog isa := maddF) : Prog isa :=
 
 /-- `k P` for the scalar in slot 18 and the order in slot 19, or its negative: its `X` as the sum of slots 16 and 17, and of slots 18 and 19 its `Z²`. -/
 def mult (D : Prog isa := dbl1) (A : Prog isa := maddF) : Prog isa :=
-  .seq (.block (digits 18 19 ++ cp 26 4 ++ cp 27 5 ++ one 6 ++ cnt 104)) <| .seq (.loop (body D A) (.nonzero .x T0)) <|
+  .seq (.block (digits 18 19 ++ cp 35 4 ++ cp 36 5 ++ one 6 ++ cnt 104)) <| .seq (.loop (body D A) (.nonzero .x T0)) <|
   .seq (steps [⟨7, .sc 1 6, none, .no⟩]) (.block (words 4 16 ++ words 7 18))
 
 end VG.Impl.Fe58.AArch64

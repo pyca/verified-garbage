@@ -19,8 +19,9 @@ needs them: nothing in the code depends on the hash function but those two
 words and the table's functions.
 
 Each runs in a frame (`alloc`) holding, from `esp`, our caller's `ebx`,
-`esi`, `edi` and `ebp` (`saveRegs`, which the argument registers of the
-calls overwrite), then our variables, then the buffers of the functions we
+`esi` and `edi` (`saveRegs`, which the argument registers of the calls
+overwrite; no instruction writes `ebp`) in its first 16 bytes, then our
+variables, then the buffers of the functions we
 call; our arguments stay where our caller put them, above the frame and the
 return address (`argM`).
 
@@ -64,7 +65,7 @@ def fr (d : Reg) (o : Nat) : List Instr := [.mov d (.reg .esp), .alu .add d (.im
 def argM (F i : Nat) : Src := .mem (sp (F + 4 + 4 * i))
 
 /-- Our caller's registers, where the frame keeps them. -/
-def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- Our caller's registers into the frame. -/
 def saveRegs : List Instr := saved.map fun (r, d) => .store (sp d) r

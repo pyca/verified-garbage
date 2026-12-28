@@ -28,7 +28,6 @@ vg_pbkdf2_hmac_md5:
 	mov DWORD PTR [eax+384], ebx
 	mov DWORD PTR [eax+388], esi
 	mov DWORD PTR [eax+392], edi
-	mov DWORD PTR [eax+396], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+8]
 	cmp ecx, 65
@@ -252,7 +251,6 @@ vg_pbkdf2_hmac_md5:
 	mov ebx, DWORD PTR [eax+384]
 	mov esi, DWORD PTR [eax+388]
 	mov edi, DWORD PTR [eax+392]
-	mov ebp, DWORD PTR [eax+396]
 	lea esp, [esp+1060]
 	pxor xmm0, xmm0
 	lea esp, [esp-1136]

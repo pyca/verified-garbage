@@ -60,9 +60,9 @@ theorem coreK_p521s : coreK Impl.Ecdsa.X86_64.p521s = Proof.Ecdsa.X86_64.P521.si
 
 /-! ## The curve's blocks -/
 
-/-- The tests of the instructions of `signP521`: one walk of it, and one
+/-- The tests of the instructions of `signP521S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p521_bits : Impl.Ecdsa.X86_64.signP521.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p521_bits : Impl.Ecdsa.X86_64.signP521S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 theorem p521s_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p521s true 7) := by rfcT_decide
@@ -80,9 +80,9 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spe
   sh := 7
   sh_eq := Proof.Ecdsa.X86_64.P521.p521s_sh
   coreN := "vg_ecdsa_p521_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signP521
+  coreC := Impl.Ecdsa.X86_64.signP521S
   coreX := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.sign_call_x86 hL hO hI
-  coreCT := by rw [coreK_p521s]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct
+  coreCT := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.signS_ct hL hO hI
   coreNs := Code.noRsp_of_bits rfl p521_bits
   coreSp := Code.sp_of_bits rfl p521_bits
   coreMx := Code.noMx_of_bits rfl p521_bits

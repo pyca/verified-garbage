@@ -5,42 +5,12 @@
 // gives.
 
 vg_ecdsa_p521_sign_scalar_ifma:
-	mov rax, QWORD PTR [rdi+136]
-	mov QWORD PTR [rdi+1288], rax
-	mov rax, QWORD PTR [rdi+144]
-	mov QWORD PTR [rdi+1296], rax
-	mov rax, QWORD PTR [rdi+152]
-	mov QWORD PTR [rdi+1304], rax
-	mov rax, QWORD PTR [rdi+160]
-	mov QWORD PTR [rdi+1312], rax
-	mov rax, QWORD PTR [rdi+168]
-	mov QWORD PTR [rdi+1320], rax
-	mov rax, QWORD PTR [rdi+176]
-	mov QWORD PTR [rdi+1328], rax
-	mov rax, QWORD PTR [rdi+184]
-	mov QWORD PTR [rdi+1336], rax
-	mov rax, QWORD PTR [rdi+192]
-	mov QWORD PTR [rdi+1344], rax
-	mov rax, QWORD PTR [rdi+200]
-	mov QWORD PTR [rdi+1352], rax
-	mov rax, QWORD PTR [rdi+2728]
-	mov QWORD PTR [rdi+1360], rax
-	mov rax, QWORD PTR [rdi+2736]
-	mov QWORD PTR [rdi+1368], rax
-	mov rax, QWORD PTR [rdi+2744]
-	mov QWORD PTR [rdi+1376], rax
-	mov rax, QWORD PTR [rdi+2752]
-	mov QWORD PTR [rdi+1384], rax
-	mov rax, QWORD PTR [rdi+2760]
-	mov QWORD PTR [rdi+1392], rax
-	mov rax, QWORD PTR [rdi+2768]
-	mov QWORD PTR [rdi+1400], rax
-	mov rax, QWORD PTR [rdi+2776]
-	mov QWORD PTR [rdi+1408], rax
-	mov rax, QWORD PTR [rdi+2784]
-	mov QWORD PTR [rdi+1416], rax
-	mov rax, QWORD PTR [rdi+2792]
-	mov QWORD PTR [rdi+1424], rax
+	mov esi, 1288
+	mov edx, 136
+	call {vg_p521_copy}
+	mov esi, 1360
+	mov edx, 2728
+	call {vg_p521_copy}
 	movabs rax, 2103001588584519111
 	mov QWORD PTR [rdi+4024], rax
 	movabs rax, 6397564583113547082

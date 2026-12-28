@@ -43,7 +43,7 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64.P384
 
-abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompress (Inverse.cfg adx)
+abbrev code (adx : Bool) : Prog isa := Impl.EcKey.Compressed.X86_64.decompressChain (Inverse.cfg adx) Impl.EcKey.Compressed.X86_64.chainP384
 
 materialize_shared baseline := code false
 materialize_shared accelerated := code true
@@ -84,14 +84,15 @@ theorem sat : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 8).pr
 theorem verified (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
     Verified target (code adx) (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 8) := by
   have hc := (Inverse.cfg_ok hI adx).toBaseCfgOk
-  have hp : (Inverse.cfg adx).C.p % 4 = 3 := by cases adx <;> decide +kernel
+  have hp : chainOk Impl.EcKey.Compressed.X86_64.chainP384 (((Inverse.cfg adx).C.p + 1) / 4) = true := by
+    cases adx <;> decide +kernel
   have hf := rootFacts_three_mod_four hL (show Spec.P384.curve.p % 4 = 3 by decide +kernel)
   have himp := decompress_implies Spec.EcKey.P384.inst _ hf sat
   refine Verified.of_inline_ct (inlineOk adx)
     (by
       cases adx
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk false) (hmx false) (hfp false) (tailX false)
-      · exact decompress_correct _ hc _ (candidateThree_correct hc hp) (inlineOk true) (hmx true) (hfp true) (tailX true))
+      · exact decompress_correct _ hc _ (candidateChain_correct hc hp) (inlineOk false) (hmx false) (hfp false) (tailX false)
+      · exact decompress_correct _ hc _ (candidateChain_correct hc hp) (inlineOk true) (hmx true) (hfp true) (tailX true))
     (ct adx) himp (fun _ hs => Sig.clear_of_pre hs) ?_
   intro s b hv u hs hp
   exact decompress_post_patch _ _ s b hv u (himp.pre s hs) (Sig.clear_of_pre hs) hp
@@ -101,10 +102,10 @@ theorem verified (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
 theorem codeSp (adx : Bool) : (code adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases adx <;> sp_safe
 
-/-- `vg_ec_p384_decompress_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompress`), its cleanup
+/-- `vg_ec_p384_decompress_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompressChain`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
 theorem scrubbed.body (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress.body (Inverse.cfg adx)) (Spec.EcKey.P384.inst.decompressPublicKeyApi.contract abi 8) 32 := by
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressChain.body (Inverse.cfg adx) Impl.EcKey.Compressed.X86_64.chainP384) (Spec.EcKey.P384.inst.decompressPublicKeyApi.contract abi 8) 32 := by
   cases adx <;>
   exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.inst.decompressPublicKeyApi)
     { code := code _
@@ -114,7 +115,7 @@ theorem scrubbed.body (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
 
 /-- `scrubbed.body` in a frame with a record. -/
 theorem scrubbed (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg adx))
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressChain (Inverse.cfg adx) Impl.EcKey.Compressed.X86_64.chainP384)
       (Spec.EcKey.P384.inst.decompressPublicKeyApi.contract abi (8 + 16)) 32 := by
   cases adx
   · exact X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hL hI false)
@@ -125,10 +126,10 @@ theorem scrubbed (hL : Law Spec.P384.curve) (hI : InvSounds) (adx : Bool) :
       (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem spSafe (adx : Bool) :
-    (Impl.EcKey.Compressed.X86_64.Fn.decompress (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  unfold Impl.EcKey.Compressed.X86_64.Fn.decompress
+    (Impl.EcKey.Compressed.X86_64.Fn.decompressChain (Inverse.cfg adx) Impl.EcKey.Compressed.X86_64.chainP384).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressChain
   refine VG.X86_64.Scrub.framed_spSafe ?_
-  unfold Impl.EcKey.Compressed.X86_64.Fn.decompress.body
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressChain.body
   exact X86_64.Scrub.scrubKs_spSafe (codeSp adx)
 
 end VG.Proof.EcKey.Compressed.X86_64.P384Decompress

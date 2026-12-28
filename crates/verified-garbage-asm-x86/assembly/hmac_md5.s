@@ -25,7 +25,6 @@ vg_hmac_md5_init:
 	mov DWORD PTR [eax+112], ebx
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
-	mov DWORD PTR [eax+124], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebx
@@ -144,7 +143,6 @@ vg_hmac_md5_init:
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]
-	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+408]
 21:
 	pxor xmm0, xmm0
@@ -196,7 +194,6 @@ vg_hmac_md5_init:
 	mov DWORD PTR [eax+384], ebx
 	mov DWORD PTR [eax+388], esi
 	mov DWORD PTR [eax+392], edi
-	mov DWORD PTR [eax+396], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 65
@@ -262,7 +259,6 @@ vg_hmac_md5_init:
 	mov ebx, DWORD PTR [eax+384]
 	mov esi, DWORD PTR [eax+388]
 	mov edi, DWORD PTR [eax+392]
-	mov ebp, DWORD PTR [eax+396]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+24], xmm0
@@ -353,7 +349,6 @@ vg_hmac_md5_finalize:
 	mov DWORD PTR [eax+112], ebx
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
-	mov DWORD PTR [eax+124], ebp
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
@@ -438,7 +433,6 @@ vg_hmac_md5_finalize:
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]
-	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+412]
 	pxor xmm0, xmm0
 	mov ecx, 0

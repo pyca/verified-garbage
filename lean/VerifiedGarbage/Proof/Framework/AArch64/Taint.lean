@@ -54,7 +54,7 @@ can share this result between checks of the instruction from different taints. -
 def stepFn : Instr → Step
   | .add _ d n m | .sub _ d n m | .adds _ d n m | .subs _ d n m
   | .logic _ _ d n m | .logicRor _ _ d n m _ | .bicRor _ d n m _ | .extr _ d n m _
-  | .mul _ d n m | .umulh d n m | .umull d n m | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .subsShift _ _ d n m _
+  | .mul _ d n m | .umulh d n m | .smulh d n m | .umull d n m | .addShift _ _ d n m _ | .subShift _ _ d n m _ | .addsShift _ _ d n m _ | .subsShift _ _ d n m _
   | .logicShift _ _ _ d n m _ | .bic _ d n m | .shiftv _ _ d n m => ⟨fun τ =>
     some (set τ d (pub τ n && pub τ m))⟩
   -- This register-only domain conservatively treats the carry as secret.
@@ -255,7 +255,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     exact ⟨rfl, ha.write .x d (p := false) (fun h => absurd h Bool.false_ne_true)⟩
-  | umulh d n m =>
+  | umulh d n m | smulh d n m =>
     obtain rfl := Option.some.inj hs
     obtain rfl := Option.some.inj e₁; obtain rfl := Option.some.inj e₂
     refine ⟨rfl, ha.write .x d fun hp => ?_⟩

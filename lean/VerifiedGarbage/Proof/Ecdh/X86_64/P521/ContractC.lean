@@ -27,7 +27,7 @@ namespace VG.Proof.Ecdh.X86_64.P521
 open VG VG.X86_64
 open VG.Impl.Fe48.X86_64.P521C6 (constsName constsWords ecdhConsts)
 
-theorem constsWords_length : constsWords.length = 92 := by decide +kernel
+theorem constsWords_length : constsWords.length = 376 := by decide +kernel
 
 /-- The comb's table of constants at its static, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
@@ -71,7 +71,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩, ⟨0x100000, 736⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩, ⟨0x100000, 3008⟩]
   wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩]
   syms _ := 0x100000
 
@@ -80,26 +80,24 @@ theorem ecdhConsts_eq : ecdhConsts = [("VG_P521_ECDH_IFMA", constsWords)] := rfl
 theorem sat_specC :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 0
       Spec.Ecdh.P521.wideScratchWords).pre satStateC := by
-  have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P521_ECDH_IFMA" +
-      BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
+  have held := constsWords_length ▸ satMemC_held
   sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
     Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length,
     Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals first | exact Region.disjoint_of_sep (by decide) | (with_reducible exact held) | rfl | decide
 
 theorem sat_specC24 :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
       Spec.Ecdh.P521.wideScratchWords).pre satStateC := by
-  have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P521_ECDH_IFMA" +
-      BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
+  have held := constsWords_length ▸ satMemC_held
   sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
     Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length,
     Abi.constsHeld, stackBelow]
   sig_and_intros
-  all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
+  all_goals first | exact Region.disjoint_of_sep (by decide) | (with_reducible exact held) | rfl | decide
 
 theorem impliesC :
     ecdhX86_64WC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 0

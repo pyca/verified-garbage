@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Proof.P521.Comb75
 import VerifiedGarbage.Impl.EcKey.P521.X86_64
+import VerifiedGarbage.Impl.EcKey.P521.X86_64.Points
 import VerifiedGarbage.Impl.EcKey.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Verified
 import VerifiedGarbage.Proof.EcKey.X86_64.P521.Lit
@@ -84,21 +85,21 @@ open VG.Proof.P521.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P521.inst.compressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.compressF Impl.Ecdsa.X86_64.p521
+    { code := Impl.EcKey.P521.X86_64.Fn.compress Impl.Ecdsa.X86_64.p521
       verified := Proof.EcKey.Compressed.X86_64.P521.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P521.spSafe false },
   Spec.EcKey.P521.inst.decompressPublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p521
+    { code := Impl.EcKey.P521.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p521
       verified := Proof.EcKey.Compressed.X86_64.P521Decompress.scrubbed hasLaw.law hasLaw.inv false
       spSafe := Proof.EcKey.Compressed.X86_64.P521Decompress.spSafe false },
   Spec.EcKey.P521.inst.compressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.compressF Impl.Ecdsa.X86_64.p521x
+      code := Impl.EcKey.P521.X86_64.Fn.compress Impl.Ecdsa.X86_64.p521x
       verified := Proof.EcKey.Compressed.X86_64.P521.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P521.spSafe true },
   Spec.EcKey.P521.inst.decompressPublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p521x
+      code := Impl.EcKey.P521.X86_64.Fn.decompress Impl.Ecdsa.X86_64.p521x
       verified := Proof.EcKey.Compressed.X86_64.P521Decompress.scrubbed hasLaw.law hasLaw.inv true
       spSafe := Proof.EcKey.Compressed.X86_64.P521Decompress.spSafe true }]
 
@@ -111,12 +112,12 @@ open VG.Proof.P521.X86_64 (hasLaw)
 
 def artifacts : List (Artifact X86_64.target) := [
   Spec.EcKey.P521.inst.validatePublicKeyApi.artifact X86_64.target
-    { code := Impl.EcKey.Validate.X86_64.Fn.validateF Impl.Ecdsa.X86_64.p521
+    { code := Impl.EcKey.P521.X86_64.Fn.validate Impl.Ecdsa.X86_64.p521
       verified := Proof.EcKey.Validate.X86_64.P521.scrubbed hasLaw.inv false
       spSafe := Proof.EcKey.Validate.X86_64.P521.spSafe false },
   Spec.EcKey.P521.inst.validatePublicKeyApi.artifact X86_64.target
     { suffix := "_adx"
-      code := Impl.EcKey.Validate.X86_64.Fn.validateF Impl.Ecdsa.X86_64.p521x
+      code := Impl.EcKey.P521.X86_64.Fn.validate Impl.Ecdsa.X86_64.p521x
       verified := Proof.EcKey.Validate.X86_64.P521.scrubbed hasLaw.inv true
       spSafe := Proof.EcKey.Validate.X86_64.P521.spSafe true }]
 

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -257,7 +260,7 @@ theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 /-! ## Without secret residue -/
 
-theorem exchangeIfma_codeSp : exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchangeIfma_codeSp : exchangeP521IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 theorem exchangeIfma_spSafe :
@@ -438,6 +441,8 @@ theorem mulW : MulW p521xNoAdx mW := ⟨by unfold FixedOk; decide, by decide, by
 
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
+  shOk : code.shareP521.InlineOkN 2 = true
+  dead : Proof.P521.X86_64.Shared.Dead code
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xNoAdx (mulQP521Vec A (fun _ c => c) p521xNoAdx) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -480,14 +485,15 @@ theorem ecdh_abi_ofW {code : Prog isa} {s : State}
 
 theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
+    Verified X86_64.target code.shareP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
       Spec.Ecdh.P521.wideScratchWords) :=
-  Verified.of_inlineAll_ct h.ok (by decide)
+  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same h.dead) (by decide)
     (fun s hs => ecdh_abi_ofW
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
         (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
+    fun _ _ _ _ h => Sig.rsp_of_pub h
 
 theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub exchangeP521Avx2NoAdx := by
   refine VG.Taint.constantTime_mapBlocks (c' := exchangeErasedAvx2NoAdx) taintS_eraseInv
@@ -502,8 +508,14 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub exchange
   · exact h4
   · exact h0
 
+theorem ecdhS_inlineOk_avx2 : exchangeP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
+
+theorem ecdh_dead_avx2 : Proof.P521.X86_64.Shared.Dead exchangeP521Avx2NoAdx := by lit_decide
+
 theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
   ok := by lit_decide
+  shOk := ecdhS_inlineOk_avx2
+  dead := ecdh_dead_avx2
   all := by kernel_rfl
   mxcsr := by lit_decide
   fp := by lit_decide
@@ -511,7 +523,7 @@ theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
   park := by lit_decide
   tail := by lit_decide
 
-theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p521_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx`), its cleanup
@@ -520,7 +532,7 @@ theorem exchangeAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : 
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.body (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeWideApi)
-    { code := exchangeP521Avx2NoAdx
+    { code := exchangeP521Avx2NoAdxS
       stack := 16
       verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
       spSafe := exchangeAvx2_codeSp } .avx
@@ -531,7 +543,7 @@ theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx
       (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := exchangeP521Avx2NoAdx) (n := 16) (exchangeAvx2_scrubbed.body hL hI hO hK)
+  VG.X86_64.goFramed_scrubKs (c := exchangeP521Avx2NoAdxS) (n := 16) (exchangeAvx2_scrubbed.body hL hI hO hK)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.wideScratchWords)) (exchangeAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

@@ -120,7 +120,9 @@ def stream : Sha1Stream := by
     updSp := NoSp.of_all ?_,
     finSp := NoSp.of_all ?_,
     updSU := ?_,
-    finSU := ?_ }
+    finSU := ?_,
+    updFp := ?_,
+    finFp := ?_ }
   taint_decide_all
 
 theorem updateScratch_shared :
@@ -155,6 +157,7 @@ def variant : Proof.Sha1.X86.Variants.Backend := by
     cmp := Proof.Sha1.X86.ShaNi.compress_verified,
     cmpSp := Proof.Sha1.X86.ShaNi.compress_nosp,
     cmpStack := Proof.Sha1.X86.ShaNi.compress_stack,
+    cmpFp := callee.fp,
     stream := stream,
     features := ["sha", "ssse3"],
     update := show Proof.Sha1.X86.Variants.StreamFn Spec.Sha1.updateApi (Impl.StackScratch.X86.withStackScratch 188 5 sha1Update) (20 + 188) from

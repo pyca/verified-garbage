@@ -24,4 +24,7 @@ def callMulBaseP521Avx2NoAdx : Prog isa := .call "vg_p521_mul_base_avx2_noadx" m
 /-- `vg_ecdsa_p521_sign_avx2` without ADX: the baseline's with `[k]G` in vectors. -/
 def signP521Avx2NoAdx : Prog isa := p521s.divs.signP521By callMulBaseP521Avx2NoAdx
 
+/-- `signP521Avx2NoAdx`, its repeated code shared. -/
+def signP521Avx2NoAdxS : Prog isa := signP521Avx2NoAdx.shareP521
+
 end VG.Impl.Ecdsa.X86_64

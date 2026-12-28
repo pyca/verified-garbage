@@ -9,7 +9,6 @@ vg_p521_mul_mod_n:
 	mov DWORD PTR [eax+3740], ebx
 	mov DWORD PTR [eax+3744], esi
 	mov DWORD PTR [eax+3748], edi
-	mov DWORD PTR [eax+3752], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	add esi, ebx
@@ -7753,7 +7752,6 @@ vg_p521_mul_mod_n:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3660]
 	mov DWORD PTR [ecx+68], edx
-	mov ebp, DWORD PTR [ebx+3752]
 	mov ebx, DWORD PTR [ebx+3740]
 	ret
 	.p2align 6

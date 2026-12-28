@@ -105,12 +105,15 @@ structure Sha1Stream where
   finSp : NoSp fin
   updSU : stackUse upd ≤ 20
   finSU : stackUse fin ≤ 20
+  updFp : noFp upd = true
+  finFp : noFp fin = true
 
 /-- SHA-1's streaming functions with `v`'s `update` and `finalize`. -/
 abbrev sha1H (v : Sha1Stream) : Hash := hmacHash v.suffix v.upd v.fin
 
 theorem sha1_initSp : NoSp Impl.Sha1.X86.Stream.init := nosp_of (by lit_decide)
 theorem sha1_initSU : stackUse Impl.Sha1.X86.Stream.init ≤ 20 := by lit_decide
+theorem sha1_initFp : noFp Impl.Sha1.X86.Stream.init = true := by lit_decide
 
 /-- SHA-1's streaming functions with `v`'s `update` and `finalize`, verified. -/
 def sha1OK (v : Sha1Stream) : HashOK (sha1H v) where
@@ -145,5 +148,8 @@ def sha1OK (v : Sha1Stream) : HashOK (sha1H v) where
   initSU := sha1_initSU
   updSU := v.updSU
   finSU := v.finSU
+  initFp := sha1_initFp
+  updFp := v.updFp
+  finFp := v.finFp
 
 end VG.Proof.Pbkdf2.Stream.X86

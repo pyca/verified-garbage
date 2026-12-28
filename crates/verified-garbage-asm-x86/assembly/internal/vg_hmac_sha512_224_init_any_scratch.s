@@ -9,7 +9,6 @@ vg_hmac_sha512_224_init_any_scratch:
 	mov DWORD PTR [eax+1872], ebx
 	mov DWORD PTR [eax+1876], esi
 	mov DWORD PTR [eax+1880], edi
-	mov DWORD PTR [eax+1884], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 129
@@ -75,6 +74,5 @@ vg_hmac_sha512_224_init_any_scratch:
 	mov ebx, DWORD PTR [eax+1872]
 	mov esi, DWORD PTR [eax+1876]
 	mov edi, DWORD PTR [eax+1880]
-	mov ebp, DWORD PTR [eax+1884]
 	ret
 	.p2align 6

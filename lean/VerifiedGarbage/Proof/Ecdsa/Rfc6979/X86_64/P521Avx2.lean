@@ -26,8 +26,8 @@ namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
 
-/-- The tests of the instructions of `signP521Avx2NoAdx`. -/
-theorem p521aN_bits : Impl.Ecdsa.X86_64.signP521Avx2NoAdx.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+/-- The tests of the instructions of `signP521Avx2NoAdxS`. -/
+theorem p521aN_bits : Impl.Ecdsa.X86_64.signP521Avx2NoAdxS.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-521 with AVX2 but without ADX and the signed comb (`p521s`), with the
@@ -44,9 +44,9 @@ def p521aN (hL : Weierstrass.Law Spec.P521.curve)
   sh := 7
   sh_eq := Proof.Ecdsa.X86_64.P521.p521s_sh
   coreN := "vg_ecdsa_p521_sign_k" ++ "_avx2_noadx"
-  coreC := Impl.Ecdsa.X86_64.signP521Avx2NoAdx
+  coreC := Impl.Ecdsa.X86_64.signP521Avx2NoAdxS
   coreX := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.NoAdx.sign_call_x86_avx2 hL hO hI
-  coreCT := by rw [coreK_p521s]; exact coreCT_of Proof.Ecdsa.X86_64.P521.NoAdx.sign_ct_avx2
+  coreCT := by rw [coreK_p521s]; exact Proof.Ecdsa.X86_64.P521.NoAdx.signS_ct_avx2 hL hO hI
   coreNs := Code.noRsp_of_bits rfl p521aN_bits
   coreSp := Code.sp_of_bits rfl p521aN_bits
   coreMx := Code.noMx_of_bits rfl p521aN_bits

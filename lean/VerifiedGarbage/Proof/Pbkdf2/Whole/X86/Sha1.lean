@@ -53,6 +53,9 @@ def sha1OKF (v : Backend) : FnsOK v.F where
   hiSU := v.initStack
   hfSU := v.finalizeStack
   itSU := v.iterStack
+  hiFp := v.hmacInitFp
+  hfFp := v.hmacFinFp
+  itFp := v.iterateFp
   hWi := show 56 ≤ 56 by decide
   hWf := show 56 ≤ 56 by decide
   hWt := show 56 ≤ 56 by decide

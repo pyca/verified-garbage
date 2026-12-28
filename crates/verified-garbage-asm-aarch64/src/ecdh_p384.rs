@@ -131,9 +131,9 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x9103001a,0x4e081f56,0x9108401a,0x9103001b
 bl {vg_p384_plain_mul}
-.inst 0x9102401a,0x4e081f56,0x9102401a,0x9100001b
+.inst 0x91024005,0x9102401a,0x9100001b
 bl {vg_p384_plain_sub}
-.inst 0x9103001a,0x4e081f56,0x9100c01a,0x9103001b
+.inst 0x91030005,0x9100c01a,0x9103001b
 bl {vg_p384_plain_sub}
 .inst 0x9103c01a,0x4e081f56,0x9102401a,0x9100001b
 bl {vg_p384_plain_sqr}
@@ -145,9 +145,9 @@ bl {vg_p384_plain_mul_neg}
 bl {vg_p384_plain_mul_neg}
 .inst 0x9100001a,0x4e081f56,0x9103001a,0x9103c01b
 bl {vg_p384_plain_sqr_add}
-.inst 0x9100001a,0x4e081f56,0x9100001a,0x9102401b
+.inst 0x91000005,0x9100001a,0x9102401b
 bl {vg_p384_plain_add}
-.inst 0x9103c01a,0x4e081f56,0x9100001a,0x9103c01b
+.inst 0x9103c005,0x9100001a,0x9103c01b
 bl {vg_p384_plain_add}
 .inst 0x9106001a,0x4e081f56,0x9100c01a,0x9102401b
 bl {vg_p384_plain_mul_wide}
@@ -195,10 +195,10 @@ bl {vg_clear_regs}
         vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_sub = sym super::ecdh_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
         vg_p384_plain_sqr_add = sym super::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
-        vg_p384_plain_add = sym super::ecdh_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
         vg_p384_plain_mul_wide = sym super::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
         vg_p384_plain_mul_add = sym super::ec_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
@@ -207,16 +207,8 @@ bl {vg_clear_regs}
 }
 
 #[rustfmt::skip]
-#[path = "internal/vg_p384_plain_add.rs"]
-pub(crate) mod vg_p384_plain_add;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_double.rs"]
 pub(crate) mod vg_p384_plain_double;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p384_plain_sub.rs"]
-pub(crate) mod vg_p384_plain_sub;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_table_back.rs"]

@@ -28,7 +28,6 @@ vg_pbkdf2_hmac_sha1_shani:
 	mov DWORD PTR [eax+448], ebx
 	mov DWORD PTR [eax+452], esi
 	mov DWORD PTR [eax+456], edi
-	mov DWORD PTR [eax+460], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+8]
 	cmp ecx, 65
@@ -252,7 +251,6 @@ vg_pbkdf2_hmac_sha1_shani:
 	mov ebx, DWORD PTR [eax+448]
 	mov esi, DWORD PTR [eax+452]
 	mov edi, DWORD PTR [eax+456]
-	mov ebp, DWORD PTR [eax+460]
 	lea esp, [esp+1156]
 	pxor xmm0, xmm0
 	lea esp, [esp-1232]
@@ -308,7 +306,6 @@ vg_pbkdf2_hmac_sha1:
 	mov DWORD PTR [eax+448], ebx
 	mov DWORD PTR [eax+452], esi
 	mov DWORD PTR [eax+456], edi
-	mov DWORD PTR [eax+460], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+8]
 	cmp ecx, 65
@@ -532,7 +529,6 @@ vg_pbkdf2_hmac_sha1:
 	mov ebx, DWORD PTR [eax+448]
 	mov esi, DWORD PTR [eax+452]
 	mov edi, DWORD PTR [eax+456]
-	mov ebp, DWORD PTR [eax+460]
 	lea esp, [esp+1156]
 	pxor xmm0, xmm0
 	lea esp, [esp-1232]

@@ -30,7 +30,9 @@ As `Lit.lean`, for the code whose window method is in vectors, and, as
 namespace VG
 
 materialize_code Impl.Ecdh.X86_64.exchangeP521Ifma
+materialize_code Impl.Ecdh.X86_64.exchangeP521IfmaS
 materialize_code Impl.Ecdh.X86_64.exchangeP521Avx2NoAdx
+materialize_code Impl.Ecdh.X86_64.exchangeP521Avx2NoAdxS
 
 end VG
 

@@ -9,7 +9,6 @@ vg_hmac_md5_init_any_scratch:
 	mov DWORD PTR [eax+384], ebx
 	mov DWORD PTR [eax+388], esi
 	mov DWORD PTR [eax+392], edi
-	mov DWORD PTR [eax+396], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 65
@@ -75,6 +74,5 @@ vg_hmac_md5_init_any_scratch:
 	mov ebx, DWORD PTR [eax+384]
 	mov esi, DWORD PTR [eax+388]
 	mov edi, DWORD PTR [eax+392]
-	mov ebp, DWORD PTR [eax+396]
 	ret
 	.p2align 6

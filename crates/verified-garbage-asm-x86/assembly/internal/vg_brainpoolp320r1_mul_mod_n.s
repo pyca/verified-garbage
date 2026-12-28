@@ -9,7 +9,6 @@ vg_brainpoolp320r1_mul_mod_n:
 	mov DWORD PTR [eax+3900], ebx
 	mov DWORD PTR [eax+3904], esi
 	mov DWORD PTR [eax+3908], edi
-	mov DWORD PTR [eax+3912], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	add esi, ebx
@@ -2645,7 +2644,6 @@ vg_brainpoolp320r1_mul_mod_n:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3852]
 	mov DWORD PTR [ecx+36], edx
-	mov ebp, DWORD PTR [ebx+3912]
 	mov ebx, DWORD PTR [ebx+3900]
 	ret
 	.p2align 6

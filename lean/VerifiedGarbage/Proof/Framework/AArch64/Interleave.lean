@@ -96,6 +96,7 @@ def VOp.fp : VOp → Option Fp
 def fp (xb : Reg) : Instr → Option Fp
   | .add _ d n m | .sub _ d n m | .logic _ _ d n m | .extr _ d n m _ | .mul _ d n m
   | .umulh d n m => some (regFp (gbit n ||| gbit m) (gbit d))
+  | .smulh d n m => some (regFp (gbit n ||| gbit m) (gbit d))
   | .adds _ d n m | .subs _ d n m => some ⟨gbit n ||| gbit m, gbit d, 0, 0, false, true, 0, 0, false⟩
   | .adcs _ d n m | .sbcs _ d n m => some ⟨gbit n ||| gbit m, gbit d, 0, 0, true, true, 0, 0, false⟩
   | .adc _ d n m | .sbc _ d n m | .csel _ d n m =>
@@ -560,6 +561,17 @@ theorem det_mul {sz : Size} {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (
 
 theorem det_umulh {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (.umulh d n m) = some F) :
     Det xb (.umulh d n m) F := by
+  intro s t h s' he
+  have hg := h.gpr
+  simp only [fp, Option.some.injEq] at hf
+  subst hf
+  simp (disch := simp [regFp, Nat.testBit_or]) only [reduceExec, hg, Option.some.injEq] at he
+  subst he
+  refine ⟨_, ?_, Writes.write (t := t) _ _ _ (fun r hr => only_gbit hr) rfl rfl rfl⟩
+  rfl
+
+theorem det_smulh {d : Reg} {n : Reg} {m : Reg} {F : Fp} (hf : fp xb (.smulh d n m) = some F) :
+    Det xb (.smulh d n m) F := by
   intro s t h s' he
   have hg := h.gpr
   simp only [fp, Option.some.injEq] at hf
@@ -1121,6 +1133,7 @@ theorem det {i : Instr} {F : Fp} (hf : fp xb i = some F) : Det xb i F := by
   case sub => exact det_sub hf
   case mul => exact det_mul hf
   case umulh => exact det_umulh hf
+  case smulh => exact det_smulh hf
   case madd => exact det_madd hf
   case logic => exact det_logic hf
   case adc => exact det_adc hf

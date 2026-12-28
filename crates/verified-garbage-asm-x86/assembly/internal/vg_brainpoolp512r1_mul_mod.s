@@ -9,7 +9,6 @@ vg_brainpoolp512r1_mul_mod:
 	mov DWORD PTR [eax+3780], ebx
 	mov DWORD PTR [eax+3784], esi
 	mov DWORD PTR [eax+3788], edi
-	mov DWORD PTR [eax+3792], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+20]
 	add esi, ebx
@@ -6368,7 +6367,6 @@ vg_brainpoolp512r1_mul_mod:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3708]
 	mov DWORD PTR [ecx+60], edx
-	mov ebp, DWORD PTR [ebx+3792]
 	mov ebx, DWORD PTR [ebx+3780]
 	ret
 	.p2align 6

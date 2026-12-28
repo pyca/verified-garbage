@@ -272,7 +272,7 @@ theorem mulCallB_ok (hB : wordsVal s.mem base (enc b) S.k < S.m) (hu0 : stackUse
       val32 m' base (enc o) (2 * S.k) * 2 ^ (64 * S.k) % S.m =
         val32 m base (enc a) (2 * S.k) * val32 m base (enc b) (2 * S.k) % S.m)
     fun t hp hws h1 h2 h3 hfr => ?_) fun s' ⟨K, m, m', hm, ⟨V₁, V₂⟩, hm'⟩ => ?_
-  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul (by rw [hu0]; omega_arith)
+  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul hF.fpMul (by rw [hu0]; omega_arith)
       (by rw [hu0]; exact below_zero_disjoint _ _) (by
       rw [hws, h3, frame_val32P hs hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
       fun t' ⟨A, O, L, C⟩ => ⟨A, hws ▸ OutsSp.outs0 (hu0 ▸ O), ?_⟩

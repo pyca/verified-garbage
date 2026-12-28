@@ -166,12 +166,8 @@ def projectiveMatch : List Instr :=
 def projectiveChecks : List Instr :=
   projectiveMatch c ++ c.andFlag ++ c.checkNonzero (c.sl RZ) ++ finish c
 
-/-- `r` into Montgomery's form: a call of `verifyColdFn` in general
-arithmetic (`coldFB`), if any, else inline. -/
-def projectiveMul : Prog isa :=
-  match c.verifyColdFn with
-  | none => .block (Mont.X86_64.mul c.MP' (c.sl XM) (c.sl K) (c.sl XM))
-  | some f => coldFB (some f) c.MP' [.mul (c.sl XM) (c.sl K) (c.sl XM)]
+/-- `r` into Montgomery's form: a call where `coldFB` makes one. -/
+def projectiveMul : Prog isa := coldFB c.verifyColdFn c.MP' [.mul (c.sl XM) (c.sl K) (c.sl XM)]
 
 /-- Verify using the projective x-coordinate; the products calls of
 `verifyColdFn`, if any. -/

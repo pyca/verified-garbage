@@ -33,5 +33,6 @@ namespace VG
 
 materialize_code Impl.Ecdsa.Verify.X86_64.pointsP521
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP521
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP521S
 
 end VG

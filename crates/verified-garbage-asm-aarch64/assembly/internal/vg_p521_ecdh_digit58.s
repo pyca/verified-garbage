@@ -36,7 +36,7 @@ vg_p521_ecdh_digit58:
 	and x17, x17, x16
 	dup v24.2d, x17
 	lsr x10, x10, #1
-	add x16, x0, #1872
+	add x16, x0, #2520
 	movz x17, #1, lsl #0
 	dup v20.2d, x17
 	movi v19.2d, #0
@@ -69,7 +69,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -90,7 +90,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -111,7 +111,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -132,7 +132,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -153,7 +153,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -174,7 +174,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -195,7 +195,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -216,7 +216,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -237,7 +237,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -258,7 +258,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -279,7 +279,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -300,7 +300,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -321,7 +321,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -342,7 +342,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -363,7 +363,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	cmeq v18.2d, v19.2d, v24.2d
 	add v19.2d, v19.2d, v20.2d
 	ldr q17, [x16, #0]
@@ -384,7 +384,7 @@ vg_p521_ecdh_digit58:
 	bit v7.16b, v17.16b, v18.16b
 	ldr q17, [x16, #128]
 	bit v16.16b, v17.16b, v18.16b
-	add x16, x16, #216
+	add x16, x16, #144
 	add x16, x0, #936
 	str q0, [x16, #0]
 	str q1, [x16, #16]

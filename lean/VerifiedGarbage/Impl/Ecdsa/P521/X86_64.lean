@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P521.CombTable75
 public import VerifiedGarbage.Impl.P521.HComb6Table
+public import VerifiedGarbage.Impl.P521.X86_64.Shared
 
 /-! # ECDSA over P-521 on x86-64: nine-word field elements and scalars -/
 
@@ -66,6 +67,9 @@ def Cfg.signP521By (c : Cfg) (P : Prog isa) : Prog isa :=
 
 /-- `vg_ecdsa_p521_sign`. -/
 def signP521 : Prog isa := p521s.divs.signP521By p521s.gMulKC
+
+/-- `signP521`, its repeated code shared. -/
+def signP521S : Prog isa := signP521.shareP521
 
 /-- P-521 multiplying modulo `p` with BMI2 and ADX (`Mod.adx`), and selecting
 the comb's entries with AVX2 (`TCombCfg.avx2`), with the parts of the verification that do not

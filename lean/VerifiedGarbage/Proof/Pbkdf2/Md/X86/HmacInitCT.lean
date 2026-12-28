@@ -771,7 +771,7 @@ theorem pro_ok : WP isa (.block H.prologue) s₀ fun s => Inv hO sc s₀ (nn s�
   obtain sv : SavedRegs H.st (scr s₀) s₀ s₁₁.mem :=
     (sv₂.of_eq H.st fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide)).frame H.st fB (fun r hr => by
+      rcases hr with rfl | rfl | rfl <;> decide)).frame H.st fB (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact dsB)
   obtain fr : Frame (wrs H sc s₀) s₀.mem s₁₁.mem :=
     (f₂'.sub fun r hr => by
@@ -834,22 +834,27 @@ theorem post_eq {m : Mem}
 
 theorem epilogue_ok {s : State} (h : Inv hO sc s₀ 0 s) :
     WP isa (.block (.alu .sub .ebx (.imm (BitVec.ofNat 32 H.st.buf)) :: H.st.restore .ebx)) s
-      fun s' => abiPreserved s₀ s' ∧ (iterG hO.hH.SH sc).post s₀ s' := by
+      fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ (iterG hO.hH.SH sc).post s₀ s' := by
   obtain ⟨hb, hf, hw, -⟩ := bounds hp
   refine wp_subi fun s₁ u₁ _ => ?_
   obtain bx₁ : s₁.gpr .ebx = scr s₀ := by rw [u₁.gpr, h.ebx]; exact BitVec.add_sub_cancel _ _
   refine WP.mono (restore_ok H.st bx₁ (u₁.mem ▸ h.saved) (by rw [u₁.wr, h.wr]; exact (mem_wr hp).1)
       (by omega_using [hf, hb]) hp.nw)
-    fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => ?_, by rw [hm, u₁.mem]; exact h.toKR.ret hp⟩, fun k0 hk hi ho' => ?_⟩
+    fun s' ⟨hm, _, _, hg, ho⟩ => ⟨fun hbp => ⟨fun r hr => ?_, by rw [hm, u₁.mem]; exact h.toKR.ret hp⟩,
+      fun k0 hk hi ho' => ?_⟩
   · by_cases he : r = .esp
     · subst he; rw [ho _ (by decide) (by decide), u₁.other _ (by decide), h.esp]
-    · exact hg r (callee_saved r hr he)
+    by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    · exact hg r (callee_saved r hr he hb)
   · rw [hm, u₁.mem]; exact post_eq hO h.val.symm hk hi ho'
 
 theorem correct : WP isa H.iterate s₀ fun s' => abiPreserved s₀ s' ∧ (iterG hO.hH.SH sc).post s₀ s' := by
+  refine WP.of_fp (iterate_fp hO) ?_
   unfold Hash.iterate
   refine WP.seq (WP.mono (pro_ok hO hp) fun s₁ ⟨h, hz'⟩ => ?_)
-  exact WP.seq (WP.mono (loop_ok hO hp h hz') fun s₂ h₂ => epilogue_ok hO hp h₂)
+  exact WP.seq (WP.mono (loop_ok hO hp h hz') fun s₂ h₂ =>
+    (epilogue_ok hO hp h₂).mono fun _ ⟨ha, h⟩ hbp => ⟨ha hbp, h⟩)
 
 end
 
@@ -1792,7 +1797,7 @@ theorem pro_ok : WP isa (.block H.initPrologue) s₀ fun s => KR (H := H) sc s�
     by rw [u₅.gpr, u₄.mem, rA 1 (by decide)],
     hm ▸ sv₂.of_eq H.st fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide),
+      rcases hr with rfl | rfl | rfl <;> decide),
     (hm ▸ f₂').sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR sc s₀, by simp, save_sub hz hp⟩⟩,
     by rw [u₅.other _ (by decide), u₄.gpr, rA 0 (by decide)]⟩
@@ -2091,6 +2096,7 @@ theorem keep_repr {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr
 
 theorem correct :
     WP isa H.hmacInit s₀ fun s' => abiPreserved s₀ s' ∧ (initG hO.hH.SH sc).post s₀ s' := by
+  refine WP.of_fp (hmacInit_fp hO) ?_
   have hz := hO.sizes
   obtain ⟨hb, hf, nw, hso, hW, hN0, hN, hN4, hB4, hB64, hB, ni, no, nk, hkl⟩ := bounds hz hp
   have hl := hO.link
@@ -2185,10 +2191,13 @@ theorem correct :
   -- The end.
   obtain hsc : ⟨(scr s₀).setWidth 64, 8 * sc⟩ ∈ s₉.wr := by rw [k₉.wr, hp.wr]; simp
   refine WP.mono (restore_ok H.st di₉ k₉.saved hsc (by omega_arith) nw) fun s' ⟨hm, _, _, hg, ho⟩ => ?_
+  intro hbp
   refine ⟨⟨fun r hr => ?_, by rw [hm]; exact k₉.ret hp⟩, ?_⟩
   · by_cases he : r = .esp
     · subst he; rw [ho _ (by decide) (by decide), k₉.esp]
-    · exact hg r (callee_saved r hr he)
+    by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    · exact hg r (callee_saved r hr he hb)
   · show hO.hH.SH.Repr s'.mem ((inn s₀).setWidth 64) _ ∧ hO.hH.SH.Repr s'.mem ((out s₀).setWidth 64) _
     rw [hm]
     exact ⟨hO.back _ _ _ rI₉, hO.back _ _ _ rO₉⟩

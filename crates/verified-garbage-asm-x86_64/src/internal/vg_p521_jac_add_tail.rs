@@ -21,11 +21,21 @@ call {vg_p521_mul_mod_p}
 call {vg_p521_mul_mod_p}
 .base64 "vggFAAC6IAgAALkgCAAA"
 call {vg_p521_mul_mod_p}
-.base64 "SIHHCAUAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHH+AEAAEgrN0wbRwhMG08QTBtXGEwbXyBMG2coTBtvMEwbdzhMG39ASYHHAAIAAEiBxwj+//9MifhIwegJSIPwAUgpxkmD2ABJg9kASYPaAEmD2wBJg9wASYPdAEmD3gBJg98ASYHn/wEAAEiJN0yJRwhMiU8QTIlXGEyJXyBMiWcoTIlvMEyJdzhMiX9ASIHvCAUAAEiBxwgFAABIizdMi0cITItPEEyLVxhMi18gTItnKEyLbzBMi3c4TIt/QEiBx0ACAABIKzdMG0cITBtPEEwbVxhMG18gTBtnKEwbbzBMG3c4TBt/QEmBxwACAABIgcfA/f//TIn4SMHoCUiD8AFIKcZJg9gASYPZAEmD2gBJg9sASYPcAEmD3QBJg94ASYPfAEmB5/8BAABIiTdMiUcITIlPEEyJVxhMiV8gTIlnKEyJbzBMiXc4TIl/QEiB7wgFAABIgccIBQAASIs3TItHCEyLTxBMi1cYTItfIEyLZyhMi28wTIt3OEyLf0BIgcdAAgAASCs3TBtHCEwbTxBMG1cYTBtfIEwbZyhMG28wTBt3OEwbf0BJgccAAgAASIHHwP3//0yJ+EjB6AlIg/ABSCnGSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIk3TIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge8IBQAASIHHSAcAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHwP3//0grN0wbRwhMG08QTBtXGEwbXyBMG2coTBtvMEwbdzhMG39ASYHHAAIAAEiDx0hMifhIwegJSIPwAUgpxkmD2ABJg9kASYPaAEmD2wBJg9wASYPdAEmD3gBJg98ASYHn/wEAAEiJN0yJRwhMiU8QTIlXGEyJXyBMiWcoTIlvMEyJdzhMiX9ASIHvUAUAAL5QBQAAuiAIAAC5UAUAAA=="
+.base64 "uAgFAAC5AAcAALoIBQAA"
+call {vg_p521_sub_mod_p}
+.base64 "uAgFAAC5SAcAALoIBQAA"
+call {vg_p521_sub_mod_p}
+.base64 "uAgFAAC5SAcAALoIBQAA"
+call {vg_p521_sub_mod_p}
+.base64 "uEgHAAC5CAUAALpQBQAA"
+call {vg_p521_sub_mod_p}
+.base64 "vlAFAAC6IAgAALlQBQAA"
 call {vg_p521_mul_mod_p}
 .base64 "vtgHAAC62AcAALkABwAA"
 call {vg_p521_mul_mod_p}
-.base64 "SIHHUAUAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHiAIAAEgrN0wbRwhMG08QTBtXGEwbXyBMG2coTBtvMEwbdzhMG39ASYHHAAIAAEiBx3j9//9MifhIwegJSIPwAUgpxkmD2ABJg9kASYPaAEmD2wBJg9wASYPdAEmD3gBJg98ASYHn/wEAAEiJN0yJRwhMiU8QTIlXGEyJXyBMiWcoTIlvMEyJdzhMiX9ASIHvUAUAAL6YBQAAupgFAAC5kAcAAA=="
+.base64 "uFAFAAC52AcAALpQBQAA"
+call {vg_p521_sub_mod_p}
+.base64 "vpgFAAC6mAUAALmQBwAA"
 call {vg_p521_mul_mod_p}
 jmp 21f
 20:
@@ -40,6 +50,7 @@ call {vg_p521_jac_double_core}
 .base64 "ww=="
 .p2align 6"#,
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
+        vg_p521_sub_mod_p = sym crate::ec_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
         vg_p521_jac_double_core = sym crate::ecdsa_p521::vg_p521_jac_double_core::vg_p521_jac_double_core,
     )
 }

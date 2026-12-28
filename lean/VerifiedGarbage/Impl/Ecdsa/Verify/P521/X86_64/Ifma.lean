@@ -100,6 +100,10 @@ end CombPoints
 /-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv9_ifma` (`p521vxi`), its points by ECDH's comb and
 `vg_p521_mul_base_pub_ifma` (`points521Comb`). -/
 def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vxc.divs (points521Comb Impl.Ecdh.X86_64.p521xi.divs)
+
+/-- `jointVerifyP521Ifma`, its repeated code shared. -/
+def jointVerifyP521IfmaS : Prog isa := jointVerifyP521Ifma.shareP521
+
 /-- `[u]G + [v]Q` for CPUs with AVX2 and BMI2 but not ADX, by the joint method's loop in vectors (`jwindow`): its
 scalar products those of the baseline's
 verifier (`p521v`, `publicJoint`), the parts that run them under names of their own (`partNoAdx`). -/
@@ -110,5 +114,8 @@ def points521Avx2NoAdx (ci : Cfg := p521v) : Prog isa :=
 
 /-- The verifier in vectors without ADX: the baseline's (`p521v`) with `points521Avx2NoAdx` for its points. -/
 def jointVerifyP521Avx2NoAdx : Prog isa := Cfg.jointVerifyWith p521v.divs (points521Avx2NoAdx p521v.divs)
+
+/-- `jointVerifyP521Avx2NoAdx`, its repeated code shared. -/
+def jointVerifyP521Avx2NoAdxS : Prog isa := jointVerifyP521Avx2NoAdx.shareP521 hotP521
 
 end VG.Impl.Ecdsa.Verify.X86_64

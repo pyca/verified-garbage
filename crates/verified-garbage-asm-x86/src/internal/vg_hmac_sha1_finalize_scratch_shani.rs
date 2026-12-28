@@ -11,11 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_finalize_scratch_shani() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYoAAAAImwpAAAAIm4qAAAAImorAAAAInHi1wkBIt0JAiLRCQMi0wkEIn6gcKwAAAAV1JRUFM="
+        r#".base64 "i0QkGImYoAAAAImwpAAAAIm4qAAAAInHi1wkBIt0JAiLRCQMi0wkEIn6gcKwAAAAV1JRUFM="
 call {vg_sha1_finalize_scratch_shani}
 .base64 "WFhYWFiLDokLi04EiUsEi04IiUsIi04MiUsMi04QiUsQi4+wAAAAiUsUi4+0AAAAiUsYi4+4AAAAiUsci4+8AAAAiUsgi4/AAAAAiUskuYAAAACJSyi5AAAAAIlLLLkAAAAAiUswuQAAAACJSzS5AAAAAIlLOLkAAAAAiUs8uQAAAACJS0C5AAAAAIlLRLkAAAAAiUtIuQAAAACJS0y5AAACoIlLUInYg8AUuQEAAABXUVBT"
 call {vg_sha1_compress_shani}
-.base64 "WFhYWIt0JBSJ8IsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQifiLmKAAAACLsKQAAACLuKgAAACLqKwAAADD"
+.base64 "WFhYWIt0JBSJ8IsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQifiLmKAAAACLsKQAAACLuKgAAADD"
 .p2align 6"#,
         vg_sha1_finalize_scratch_shani = sym crate::sha1::vg_sha1_finalize_scratch_shani::vg_sha1_finalize_scratch_shani,
         vg_sha1_compress_shani = sym crate::sha1::vg_sha1_compress_shani::vg_sha1_compress_shani,

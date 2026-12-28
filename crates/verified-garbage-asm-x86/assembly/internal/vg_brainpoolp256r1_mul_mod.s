@@ -9,7 +9,6 @@ vg_brainpoolp256r1_mul_mod:
 	mov DWORD PTR [eax+3940], ebx
 	mov DWORD PTR [eax+3944], esi
 	mov DWORD PTR [eax+3948], edi
-	mov DWORD PTR [eax+3952], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+20]
 	add esi, ebx
@@ -1764,7 +1763,6 @@ vg_brainpoolp256r1_mul_mod:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3900]
 	mov DWORD PTR [ecx+28], edx
-	mov ebp, DWORD PTR [ebx+3952]
 	mov ebx, DWORD PTR [ebx+3940]
 	ret
 	.p2align 6

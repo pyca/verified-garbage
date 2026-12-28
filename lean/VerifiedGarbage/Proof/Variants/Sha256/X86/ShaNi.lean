@@ -112,7 +112,9 @@ def stream : Sha256Stream := by
     updSp := NoSp.of_all ?_,
     finSp := NoSp.of_all ?_,
     updSU := ?_,
-    finSU := ?_ }
+    finSU := ?_,
+    updFp := ?_,
+    finFp := ?_ }
   taint_decide_all
 
 materialize_code sha256HInit := (sha256M stream cmpN cmpC).hmacInit
@@ -169,6 +171,7 @@ def variant : Proof.Sha256.X86.Variants.Backend := by
     cmp := Proof.Sha256.X86.ShaNi.compress_verified,
     cmpSp := Proof.Sha256.X86.ShaNi.compress_nosp,
     cmpStack := Proof.Sha256.X86.ShaNi.compress_stack,
+    cmpFp := callee.fp,
     stream := stream,
     features := ["sha", "ssse3"],
     update := show Proof.Sha256.X86.Variants.StreamFn Spec.Sha256.updateApi (Impl.StackScratch.X86.withStackScratch 188 5 sha256Update) (20 + 188) from

@@ -177,8 +177,8 @@ structure LM (b : Addr) (Q : Point C) (j : Nat) (a : Ac C) (m₀ m : M) : Prop w
   fr : Kv tR jV (fun j => j < 450) m₀ m
 
 theorem Tbl.kv {b : Addr} {P : Point C} {m m' : M} (h : Tbl b 8 P m) {vs : List VReg} {W : Nat → Prop} (k : Kv stepR vs W m m') (hW : ∀ i, 234 ≤ i → ¬ W i) : Tbl b 8 P m' := by
-  have s (n : Nat) (hn : 26 ≤ n) : Sm m' n m n := k.sm fun i _ => hW _ (by omega)
-  refine ⟨h.cx.kv k (by decide), fun n h1 h2 h3 => (s n h1).lt (h.tb n h1 h2 h3), fun i hi => ?_⟩
+  have s (n : Nat) (hn : 35 ≤ n) : Sm m' n m n := k.sm fun i _ => hW _ (by omega)
+  refine ⟨h.cx.kv k (by decide), fun n h1 h2 => (s n h1).lt (h.tb n h1 h2), fun i hi => ?_⟩
   unfold Ent
   rw [(s _ (by omega)).ev, (s _ (by omega)).ev]
   exact h.e i hi
@@ -436,14 +436,14 @@ structure En (P : Point C) (i : Nat) (m m' : M) : Prop where
   k : Kp eR dW m m'
 
 theorem entQ_ok {m : M} (h0 : m.g .x0 = b) {i : Nat} (hi : i < 8) (h : m.g T1 = BitVec.ofNat 64 i) :
-    T b (.block entQ) m fun m' => Sm m' 13 m (26 + 3 * i) ∧ Sm m' 14 m (27 + 3 * i) ∧ Kp eR dW m m' := by
+    T b (.block entQ) m fun m' => Sm m' 13 m (35 + 2 * i) ∧ Sm m' 14 m (36 + 2 * i) ∧ Kp eR dW m m' := by
   unfold entQ
   rw [List.append_assoc]
-  have hT : ∀ i < 8, ∀ b : BitVec 64, BitVec.ofNat 64 i * 216#64 + b + 1872#64 = b + BitVec.ofNat 64 (8 * (9 * (26 + 3 * i))) := by
+  have hT : ∀ i < 8, ∀ b : BitVec 64, BitVec.ofNat 64 i * 144#64 + b + 2520#64 = b + BitVec.ofNat 64 (8 * (9 * (35 + 2 * i))) := by
     intro i hi b
-    have : ∀ i < 8, BitVec.ofNat 64 (8 * (9 * (26 + 3 * i))) = BitVec.ofNat 64 i * 216#64 + 1872#64 := by decide
+    have : ∀ i < 8, BitVec.ofNat 64 (8 * (9 * (35 + 2 * i))) = BitVec.ofNat 64 i * 144#64 + 2520#64 := by decide
     rw [this i hi]; grind
-  refine T.app (T.mono (T.run (Q := fun m1 => m1.g T1 = b + BitVec.ofNat 64 (8 * (9 * (26 + 3 * i))) ∧ Kp [T0, T1] nW m m1) rfl ⟨?_, fun r hr => ?_, rfl, fun _ _ => rfl⟩) fun m1 ⟨t1, k1⟩ => ?_)
+  refine T.app (T.mono (T.run (Q := fun m1 => m1.g T1 = b + BitVec.ofNat 64 (8 * (9 * (35 + 2 * i))) ∧ Kp [T0, T1] nW m m1) rfl ⟨?_, fun r hr => ?_, rfl, fun _ _ => rfl⟩) fun m1 ⟨t1, k1⟩ => ?_)
   · rw [← hT i hi b, ← h, ← h0]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [M.set, hr, ite_false]
@@ -451,7 +451,7 @@ theorem entQ_ok {m : M} (h0 : m.g .x0 = b) {i : Nat} (hi : i < 8) (h : m.g T1 = 
   have k12 : Kp eR dW m m2 := (k1.mono (by decide) fun _ h => absurd h id).trans k2 (by decide) fun i h => by simp only [slW] at h; simp only [dW]; omega
   refine T.mono (ldT_ok (n := 14) (c := 1) ((k12.g _ (by decide)).trans h0) ((k2.g _ (by decide)).trans t1) (by decide) (by show _ ≤ 512 ∧ _; omega)) fun m3 ⟨s3, k3⟩ => ?_
   refine ⟨(k3.sm fun i h => by simp only [slW]; omega).trans (s2.trans (k1.sm fun _ _ => id)), ?_, ?_⟩
-  · have e : 26 + 3 * i + 1 = 27 + 3 * i := by omega
+  · have e : 35 + 2 * i + 1 = 36 + 2 * i := by omega
     rw [e] at s3
     exact s3.trans (k12.sm fun k h => by simp only [dW]; omega)
   exact k12.trans k3 (by decide) fun i h => by simp only [slW] at h; simp only [dW]; omega
@@ -783,8 +783,8 @@ theorem body_D (H : Crv C) {Dl : Prog isa} (hD : DblOk C b Dl) (hc : CT [.x0] Dl
   refine (dbl_D hD hc).seq ((digit_D H hA hac (byte_D (by decide) hj (fun _ h => h.q) ?_) (fun _ h => h.1) fun hm => pick_D H (.inl rfl) (fun _ s hs ha i hi h => ?_) hm ?_).seq
     ((digit_D H hA hac (byteG_D hj (fun _ h => h.g) ?_) (fun _ h => h.1) fun hm => pick9_D H (fun _ s hs ha i hi h => ?_) hm (wbyte_hi u j) ?_).seq (next_D hj)))
   · exact VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, T0]) (fun _ _ _ _ h => h) (by taint_decide)
-  · refine WP.mono (entQ_ok hs.l.t.cx.x0 hi h s ha rfl) fun t ⟨⟨s1, s2, k⟩, f⟩ => ⟨⟨s1.lt (hs.l.t.tb _ ?_ ?_ ?_), s2.lt (hs.l.t.tb _ ?_ ?_ ?_), ?_, k⟩, f⟩
-    iterate 6 omega
+  · refine WP.mono (entQ_ok hs.l.t.cx.x0 hi h s ha rfl) fun t ⟨⟨s1, s2, k⟩, f⟩ => ⟨⟨s1.lt (hs.l.t.tb _ ?_ ?_), s2.lt (hs.l.t.tb _ ?_ ?_), ?_, k⟩, f⟩
+    iterate 4 omega
     rw [s1.ev, s2.ev]
     exact hs.l.t.e i hi
   · exact VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0, B 0]) (fun _ _ _ _ h => h) (by taint_decide)

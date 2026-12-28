@@ -21,31 +21,25 @@ open VG.Proof.Fe58.AArch64 (T M Kv ex ins_ex M.set M.setV)
 
 variable {q : Nat} [NeZero q]
 
-/-! ## Steps, products by calls and additions inline -/
+/-! ## Steps, and which slots they leave below `p` -/
 
 section
 variable {b : Addr}
 
-theorem stepIn_eq (s : Step) : stepIn s = stepIC s := rfl
-
-theorem stepM_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {V : List Nat} {m : M} (h0 : m.g .x0 = b)
-    (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V) :
-    T b (stepM s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kv stepR [OV] (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
-  unfold stepM
-  split
-  · rw [stepIn_eq]; exact stepI_ok hq hh h0 hV hs hr
-  · exact step_ok hq hh h0 hV hs hr
-
-theorem stepsM_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
-    T b (stepsM ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
+theorem stepsLt_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
+    T b (steps ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
   | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kv.refl _ _ _ _⟩
   | s :: ss, E, V, L, m, h0, hV, hL, hs => by
     simp only [okSs, Bool.and_eq_true] at hs
     obtain ⟨⟨h1, h3⟩, h4⟩ := hs
-    refine T.seq (T.mono (stepM_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
-      T.mono (stepsM_ok hq hh ss ((k.g _ (by decide)).trans h0) q (hL.step h1 k.w l) h4) fun m₂ ⟨q', l', k'⟩ =>
-        ⟨q', l', (⟨k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ : Kv stepR [OV] (wrSs (s :: ss)) m m₁).trans k'
-          (fun _ h => h) (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
+    have one := T.mono (step_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
+      (⟨q, hL.step h1 k.w l, k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ :
+        Sv (upd E s.o (evS h E s)) (s.o :: V) m₁ ∧ Lt (ltV L [s]) m₁ ∧ Kv stepR [OV] (wrSs (s :: ss)) m m₁)
+    match ss, h4 with
+    | [], _ => exact one
+    | s' :: ss, h4 =>
+      exact T.seq (T.mono one fun m₁ ⟨q, l, k⟩ => T.mono (stepsLt_ok hq hh (s' :: ss) ((k.g _ (by decide)).trans h0) q l h4) fun m₂ ⟨q', l', k'⟩ =>
+        ⟨q', l', k.trans k' (fun _ h => h) (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
 
 theorem sl_w {m n : M} {k : Nat} (w : n.w = m.w) : sl n k = sl m k := by unfold sl; rw [w]
 
@@ -72,7 +66,7 @@ theorem colFn_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {name : String} {ss :
   have e1 : n1.e = m.e := by rw [← hn1, ← en]; rfl
   have x1 : n1.g .x0 = b := by rw [g1]; exact (gn _ (by decide) (by decide) (by decide)).trans h0
   clear hn1
-  refine T.seq (T.env (T.mono (stepsM_ok hq hh ss x1 (svW hV w1) (ltW hL w1) hs) fun m2 ⟨q2, l2, k2⟩ e2 => ?_))
+  refine T.seq (T.env (T.mono (stepsLt_ok hq hh ss x1 (svW hV w1) (ltW hL w1) hs) fun m2 ⟨q2, l2, k2⟩ e2 => ?_))
   refine T.cons (m' := m2.set .x30 ((m2.v .v29).extractLsb' (64 * 0) 64)) (by simp only [ex, show 0 < 2 by decide, ite_true])
     (T.nil ⟨?_, svW q2 rfl, ltW l2 rfl, ⟨fun r hr => ?_, fun r hr => ?_, fun j hj => ?_⟩, e2.trans e1⟩)
   · simp only [M.set, ite_true]
@@ -89,12 +83,15 @@ theorem colFn_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {name : String} {ss :
 
 end
 
+theorem dbl_eq (x : Fin q) : 2 * x = x + x := by grind
+theorem quad_eq (x : Fin q) : 4 * x = x + x + (x + x) := by grind
+
 theorem first_ev {h : Fin q} (E : Nat → Fin q) (X Y W : Fin q) :
     let E' := evs h E firstSteps
     let R := colF true (fun i => E i) (fun i => E (4 + i)) X Y W
     E' 10 = R.1 ∧ E' 11 = R.2.1 ∧ E' 12 = R.2.2 := by
   simp only [evs, firstSteps, upd, evS, Nat.reduceEqDiff, colF, leavesF, chordF, pairF,
-    Nat.reduceAdd, ↓reduceIte]
+    Nat.reduceAdd, ↓reduceIte, dbl_eq, quad_eq]
   refine ⟨?_, ?_, ?_⟩ <;> grind -lia
 
 theorem col_ev {h : Fin q} (E : Nat → Fin q) :
@@ -102,7 +99,7 @@ theorem col_ev {h : Fin q} (E : Nat → Fin q) :
     let R := colF false (fun i => E i) (fun i => E (4 + i)) (E 10) (E 11) (E 12)
     E' 10 = R.1 ∧ E' 11 = R.2.1 ∧ E' 12 = R.2.2 := by
   simp only [evs, colSteps, upd, evS, Nat.reduceEqDiff, colF, leavesF, chordF, pairF,
-    Nat.reduceAdd, ↓reduceIte, Bool.false_eq_true]
+    Nat.reduceAdd, ↓reduceIte, Bool.false_eq_true, dbl_eq, quad_eq]
   refine ⟨?_, ?_, ?_⟩ <;> grind -lia
 
 end VG.Proof.P384.AArch64.TreeSteps
