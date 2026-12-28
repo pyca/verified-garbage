@@ -96,8 +96,8 @@ theorem num_mod32 (m : Mem) (B : Addr) {w : Nat} (j : Nat) (hw : 0 < w) :
 
 /-- The OR of two narrow numbers' low words, into `eax`. -/
 theorem KS.lowOr_ok {a b : Nat} (h : KS g s0 A live AW liveW V ls s) (ha : a ∈ live) (hb : b ∈ live) :
-    WP isa (.block (VG.Impl.Rsa.X86.KeyRt.arrPtr nar .esi a .edx ++ VG.Impl.Rsa.X86.KeyRt.arrPtr nar .ebp b .edx ++
-      ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ebp 0))] : List Instr))) s fun t =>
+    WP isa (.block (VG.Impl.Rsa.X86.KeyRt.arrPtr nar .esi a .edx ++ VG.Impl.Rsa.X86.KeyRt.arrPtr nar .ecx b .edx ++
+      ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ecx 0))] : List Instr))) s fun t =>
       KS g s0 A live AW liveW V ls t ∧ (t.gpr .eax).toNat = A a % 2 ^ 32 ||| A b % 2 ^ 32 := by
   have fa := h.ws.arr_fit (h.live_lt a ha)
   have fb := h.ws.arr_fit (h.live_lt b hb)
@@ -109,12 +109,12 @@ theorem KS.lowOr_ok {a b : Nat} (h : KS g s0 A live AW liveW V ls s) (ha : a ∈
     (r := .esi) (t := .edx) (j := a) (by decide) (by decide) (by rw [kw_nar]; change arr g.w a < 2 ^ 32; omega_using [fa, nw]) fun u₁ U₁ m₁ p₁ _ => ?_
   have h₁ := h.rt.keep U₁ (by decide) (by decide) (by rw [m₁]; exact Outside.refl _ _ _ _)
   refine VG.Proof.Rsa.X86.KeyRt.arrPtr_ok (VG.Proof.Rsa.X86.KeyRt.lenSrc h₁) h₁.lenLe h₁.edi
-    (r := .ebp) (t := .edx) (j := b) (by decide) (by decide) (by rw [kw_nar]; change arr g.w b < 2 ^ 32; omega_using [fb, nw]) fun u₂ U₂ m₂ p₂ _ => ?_
+    (r := .ecx) (t := .edx) (j := b) (by decide) (by decide) (by rw [kw_nar]; change arr g.w b < 2 ^ 32; omega_using [fb, nw]) fun u₂ U₂ m₂ p₂ _ => ?_
   rw [kw_nar] at p₁ p₂
   have ws₂ := (h.rt.rt.of_wr U₁.2.2).of_wr U₂.2.2
   have p₁' : PtrAt u₂ g.B .esi (arr g.w a) := by rw [PtrAt, U₂.1 _ (by decide)]; exact p₁
   refine wp_movS (readSrc_ptr ws₂ p₁' (d := 0) (by omega_using [fa])) fun u₃ U₃ _ => ?_
-  have p₂' : PtrAt u₃ g.B .ebp (arr g.w b) := by rw [PtrAt, U₃.other _ (by decide)]; exact p₂
+  have p₂' : PtrAt u₃ g.B .ecx (arr g.w b) := by rw [PtrAt, U₃.other _ (by decide)]; exact p₂
   refine wp_orS (readSrc_ptr (ws₂.of_wr U₃.wr) p₂' (d := 0) (by omega_using [fb])) fun u₄ U₄ => WP.block_nil ?_
   have m₄ : u₄.mem = s.mem := by rw [U₄.mem, U₃.mem, m₂, m₁]
   refine ⟨h.of_rest (rs := opRegs) ((U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans
@@ -226,8 +226,8 @@ theorem stageW_ok (joint : Bool) {ok n c : Nat} {v : Nat × Nat × Nat} (h : TwS
 theorem stageB_pre (joint : Bool) {b : Nat}
     (h : KS g s0 A [aU, aX2, aN] AW [wX3] V [sB, sOkDE] s) (hV : V sB = b) (hb : 0 < b) (hb32 : b < 32) :
     WP isa (seqs [.block (VG.Impl.Rsa.X86.KeyRt.arrPtr nar .esi aU .edx ++
-        VG.Impl.Rsa.X86.KeyRt.arrPtr nar .ebp (if joint then aX2 else aU) .edx ++
-        ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ebp 0))] : List Instr)),
+        VG.Impl.Rsa.X86.KeyRt.arrPtr nar .ecx (if joint then aX2 else aU) .edx ++
+        ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ecx 0))] : List Instr)),
       lowTest, .block flagZero, downBitsH aU, VG.Impl.Rsa.X86.KeyRt.sel nar aU aU aTmp sStg]) s fun t =>
       ∃ A' V', KS g s0 A' [aU, aTmp, aU, aX2, aN] AW [wX3] V' [sBc, sStg, sB, sOkDE] t ∧
         V' sStg = (if stP joint (A aU, A aX2, AW wX3) b then 1 else 0) ∧ V' sB = b ∧

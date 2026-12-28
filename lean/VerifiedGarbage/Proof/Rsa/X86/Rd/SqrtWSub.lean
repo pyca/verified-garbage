@@ -36,20 +36,20 @@ variable {B : Addr} {Z len : Nat}
 
 /-! ## `copyBackX` -/
 
-/-- After words `0, …, j - 1` of `copyBackX`'s loop from `s`: `K` words from `to` (`ebp`) to
+/-- After words `0, …, j - 1` of `copyBackX`'s loop from `s`: `K` words from `to` (`ebx`) to
 `xo` (`esi`). -/
 structure CopyXI (s : State) (B : Addr) (to xo K j : Nat) (u : State) : Prop where
-  bp : PtrAt u B .ebp (to + 4 * j)
+  bp : PtrAt u B .ebx (to + 4 * j)
   si : PtrAt u B .esi (xo + 4 * j)
   dx : u.gpr .edx = BitVec.ofNat 32 (4 * (K - j))
-  keep : Keeps [.eax, .edx, .esi, .ebp] s u
+  keep : Keeps [.eax, .edx, .esi, .ebx] s u
   out : Outside B xo (4 * j) s.mem u.mem
   val : val32 u.mem B xo j = val32 s.mem B to j
 
 theorem copyXStep_ok {s u : State} {bytes to xo K j : Nat} (ws : Ws s B bytes) (nw : B.toNat + bytes ≤ 2 ^ 32)
     (ht : to + 4 * K ≤ bytes) (hx : xo + 4 * K ≤ bytes) (sep : to + 4 * K ≤ xo ∨ xo + 4 * K ≤ to)
     (hj : j < K) (I : CopyXI s B to xo K j u) :
-    WP isa (.block [.mov .eax (.mem (at_ .ebp 0)), .store (at_ .esi 0) .eax, .alu .add .ebp (.imm 4),
+    WP isa (.block [.mov .eax (.mem (at_ .ebx 0)), .store (at_ .esi 0) .eax, .alu .add .ebx (.imm 4),
       .alu .add .esi (.imm 4), .alu .sub .edx (.imm 4)]) u fun u' =>
       u'.zf = some (decide (j + 1 = K)) ∧ CopyXI s B to xo K (j + 1) u' := by
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
@@ -85,7 +85,7 @@ theorem copyXStep_ok {s u : State} {bytes to xo K j : Nat} (ws : Ws s B bytes) (
 theorem copyXLoop_ok {s u : State} {bytes to xo K : Nat} (ws : Ws s B bytes) (nw : B.toNat + bytes ≤ 2 ^ 32)
     (ht : to + 4 * K ≤ bytes) (hx : xo + 4 * K ≤ bytes) (sep : to + 4 * K ≤ xo ∨ xo + 4 * K ≤ to)
     (hK : 0 < K) (I : CopyXI s B to xo K 0 u) :
-    WP isa (.loop (.block [.mov .eax (.mem (at_ .ebp 0)), .store (at_ .esi 0) .eax, .alu .add .ebp (.imm 4),
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .ebx 0)), .store (at_ .esi 0) .eax, .alu .add .ebx (.imm 4),
       .alu .add .esi (.imm 4), .alu .sub .edx (.imm 4)]) .ne) u fun v => CopyXI s B to xo K K v := by
   refine WP.loop (M := isa) (Q := fun v => CopyXI s B to xo K K v)
     (fun n v => ∃ j, n = K - j ∧ j < K ∧ CopyXI s B to xo K j v) ?_ _ u ⟨0, rfl, hK, I⟩
@@ -116,7 +116,7 @@ theorem copyBackX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : M
   simp only [VG.Impl.Rsa.X86.Keys.seqs, List.append_assoc]
   refine WP.seq (winPtrs_ok h hm hC hj1 (by omega_using [hj]) fun u K mu ps _ pd _ => ?_)
   obtain h₁ := h.keep K (by decide) (by decide) (by rw [mu]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h₁) h₁.lenLe h₁.edi (r := .ebp) (t := .eax) (j := sqT) (by decide) (by decide)
+  refine arrPtr_ok (lenSrc h₁) h₁.lenLe h₁.edi (r := .ebx) (t := .eax) (j := sqT) (by decide) (by decide)
     (by rw [et]; omega_using [kb]) fun u₂ U₂ m₂ p₂ _ => ?_
   refine wp_addS rfl fun u₃ U₃ _ => WP.block_nil ?_
   obtain K₃ : Keeps [.eax, .ebx, .edx, .esi, .ebp] s u₃ :=

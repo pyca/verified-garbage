@@ -34,9 +34,9 @@ variable {B : Addr}
 /-- After words `0, …, j - 1` of a move of `K` words from `so` to `do'`. -/
 structure MoveI (s : State) (B : Addr) (so do' K j : Nat) (u : State) : Prop where
   si : PtrAt u B .esi (so + 4 * j)
-  bp : PtrAt u B .ebp (do' + 4 * j)
+  bp : PtrAt u B .ecx (do' + 4 * j)
   dx : u.gpr .edx = BitVec.ofNat 32 (4 * (K - j))
-  keep : Keeps [.eax, .edx, .esi, .ebp] s u
+  keep : Keeps [.eax, .edx, .esi, .ecx] s u
   out : Outside B do' (4 * j) s.mem u.mem
   val : val32 u.mem B do' j = val32 s.mem B so j
 
@@ -44,13 +44,13 @@ structure MoveI (s : State) (B : Addr) (so do' K j : Nat) (u : State) : Prop whe
 theorem moveStep_ok {s u : State} {bytes so do' K j : Nat} (ws : Ws s B bytes) (nw : B.toNat + bytes ≤ 2 ^ 32)
     (hs : so + 4 * K ≤ bytes) (hd : do' + 4 * K ≤ bytes) (sep : so + 4 * K ≤ do' ∨ do' + 4 * K ≤ so)
     (hj : j < K) (I : MoveI s B so do' K j u) :
-    WP isa (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) u fun u' =>
+    WP isa (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ecx (.imm 4), .alu .sub .edx (.imm 4)]) u fun u' =>
       u'.zf = some (decide (j + 1 = K)) ∧ MoveI s B so do' K (j + 1) u' := by
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
   refine wp_movS (readSrc_ptr wsu I.si (d := 0) (by omega_using [hs, hj])) fun u₁ U₁ _ => ?_
   obtain ws₁ := wsu.of_wr U₁.wr
-  obtain pp₁ : PtrAt u₁ B .ebp (do' + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
+  obtain pp₁ : PtrAt u₁ B .ecx (do' + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
   refine wp_storeS (ea_ptr ws₁ pp₁ (d := 0) (by omega_using [hd, hj])) (ws_write ws₁ (by omega_using [hd, hj])) fun u₂ M₂ => ?_
   refine wp_addS rfl fun u₃ U₃ _ => wp_addS rfl fun u₄ U₄ _ => wp_subZ rfl fun u₅ U₅ z₅ => WP.block_nil ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := K) (x := u.gpr .edx)
@@ -81,8 +81,8 @@ theorem moveStep_ok {s u : State} {bytes so do' K j : Nat} (ws : Ws s B bytes) (
 theorem moveLoop_ok {s u : State} {bytes so do' K : Nat} (ws : Ws s B bytes) (nw : B.toNat + bytes ≤ 2 ^ 32)
     (hs : so + 4 * K ≤ bytes) (hd : do' + 4 * K ≤ bytes) (sep : so + 4 * K ≤ do' ∨ do' + 4 * K ≤ so)
     (hK : 0 < K) (I : MoveI s B so do' K 0 u) :
-    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne) u fun v => MoveI s B so do' K K v := by
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ecx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ecx (.imm 4), .alu .sub .edx (.imm 4)]) .ne) u fun v => MoveI s B so do' K K v := by
   refine WP.loop (M := isa) (Q := fun v => MoveI s B so do' K K v)
     (fun n v => ∃ j, n = K - j ∧ j < K ∧ MoveI s B so do' K j v) ?_ _ u ⟨0, rfl, hK, I⟩
   rintro n v ⟨j, rfl, hj, J⟩
@@ -161,14 +161,14 @@ theorem moveDown_ok {L : Lay} {s : State} {Z len N : Nat} (h : RtWs L s B Z len 
     ((U₂.keeps.mono (by decide)).trans (U₃.keeps.mono (by decide)))
   obtain m₃ : u₃.mem = s₁.mem := by rw [U₃.mem, U₂.mem, m₁]
   obtain h₃ := h₁.keep K₃ (by decide) (by decide) (by rw [m₃]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h₃) h₃.lenLe h₃.edi (r := .ebp) (t := .edx) (j := dst) (by decide) (by decide)
+  refine arrPtr_ok (lenSrc h₃) h₃.lenLe h₃.edi (r := .ecx) (t := .edx) (j := dst) (by decide) (by decide)
     (by omega_using [nw, fd]) fun u₄ U₄ m₄ p₄ _ => ?_
   obtain h₄ := h₃.keep U₄ (by decide) (by decide) (by rw [m₄]; exact Outside.refl _ _ _ _)
   refine bytesB_ok (lenSrc h₄) h₄.lenLe fun u₅ U₅ m₅ e₅ => ?_
   obtain h₅ := h₄.keep U₅ (by decide) (by decide) (by rw [m₅]; exact Outside.refl _ _ _ _)
   refine wp_movS (readSrc_sC4 h₅ (by rw [m₅, m₄, m₃]; exact C₁)) fun u₆ U₆ _ => ?_
   refine wp_subS (v := u₆.gpr .eax) rfl fun u₇ U₇ _ => WP.block_nil ?_
-  obtain K₇ : Keeps [.eax, .edx, .esi, .ebp] s₁ u₇ := (K₃.mono (by decide)).trans ((U₄.mono (by decide)).trans
+  obtain K₇ : Keeps [.eax, .edx, .esi, .ecx] s₁ u₇ := (K₃.mono (by decide)).trans ((U₄.mono (by decide)).trans
     ((U₅.mono (by decide)).trans ((U₆.keeps.mono (by decide)).trans (U₇.keeps.mono (by decide)))))
   obtain m₇ : u₇.mem = s₁.mem := by rw [U₇.mem, U₆.mem, m₅, m₄, m₃]
   obtain I₀ : MoveI s₁ B (arr (kw len) src + 4 * c) (arr (kw len) dst) (kw len - c) 0 u₇ := by
@@ -220,16 +220,16 @@ theorem moveUp_ok {L : Lay} {s : State} {Z len N : Nat} (h : RtWs L s B Z len N)
   refine arrPtr_ok (lenSrc h₁) h₁.lenLe h₁.edi (r := .esi) (t := .edx) (j := src) (by decide) (by decide)
     (by omega_using [nw, fs]) fun u₁ U₁ m₁ p₁ _ => ?_
   obtain h₁' := h₁.keep U₁ (by decide) (by decide) (by rw [m₁]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h₁') h₁'.lenLe h₁'.edi (r := .ebp) (t := .edx) (j := dst) (by decide) (by decide)
+  refine arrPtr_ok (lenSrc h₁') h₁'.lenLe h₁'.edi (r := .ecx) (t := .edx) (j := dst) (by decide) (by decide)
     (by omega_using [nw, fd]) fun u₂ U₂ m₂ p₂ _ => ?_
   obtain h₂ := h₁'.keep U₂ (by decide) (by decide) (by rw [m₂, m₁]; exact Outside.refl _ _ _ _)
   refine wp_movS (readSrc_sC4 h₂ (by rw [m₂, m₁]; exact C₁)) fun u₃ U₃ _ => ?_
   refine wp_addS rfl fun u₄ U₄ _ => ?_
-  obtain p₄ : PtrAt u₄ B .ebp (arr (kw len) dst + 4 * c) := by
+  obtain p₄ : PtrAt u₄ B .ecx (arr (kw len) dst + 4 * c) := by
     rw [PtrAt, U₄.gpr, U₃.other _ (by decide), ptr_add (s := u₂) (x := arr (kw len) dst) p₂, U₃.gpr,
       BitVec.toNat_ofNat]
     omega_using []
-  obtain K₄ : Keeps [.esi, .ebp, .edx] s₁ u₄ := (U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans
+  obtain K₄ : Keeps [.esi, .ecx, .edx] s₁ u₄ := (U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans
     ((U₃.keeps.mono (by decide)).trans (U₄.keeps.mono (by decide))))
   obtain m₄ : u₄.mem = s₁.mem := by rw [U₄.mem, U₃.mem, m₂, m₁]
   obtain h₄ := h₁.keep K₄ (by decide) (by decide) (by rw [m₄]; exact Outside.refl _ _ _ _)
@@ -237,7 +237,7 @@ theorem moveUp_ok {L : Lay} {s : State} {Z len N : Nat} (h : RtWs L s B Z len N)
   obtain h₅ := h₄.keep U₅ (by decide) (by decide) (by rw [m₅]; exact Outside.refl _ _ _ _)
   refine wp_movS (readSrc_sC4 h₅ (by rw [m₅, m₄]; exact C₁)) fun u₆ U₆ _ => ?_
   refine wp_subS (v := u₆.gpr .eax) rfl fun u₇ U₇ _ => WP.block_nil ?_
-  obtain K₇ : Keeps [.eax, .edx, .esi, .ebp] s₁ u₇ := (K₄.mono (by decide)).trans
+  obtain K₇ : Keeps [.eax, .edx, .esi, .ecx] s₁ u₇ := (K₄.mono (by decide)).trans
     ((U₅.mono (by decide)).trans ((U₆.keeps.mono (by decide)).trans (U₇.keeps.mono (by decide))))
   obtain m₇ : u₇.mem = s₁.mem := by rw [U₇.mem, U₆.mem, m₅, m₄]
   obtain p₁' : PtrAt u₄ B .esi (arr (kw len) src) := by
@@ -281,20 +281,20 @@ theorem toNat_eq_zero_iff (v : BitVec 32) : v.toNat = 0 ↔ v = 0 :=
 /-- After words `0, …, j - 1` of `orLowH`'s loop. -/
 structure OrI (s : State) (B : Addr) (a b c j : Nat) (u : State) : Prop where
   si : PtrAt u B .esi (a + 4 * j)
-  bp : PtrAt u B .ebp (b + 4 * j)
+  bp : PtrAt u B .eax (b + 4 * j)
   dx : (u.gpr .edx).toNat = 4 * (c - j)
-  keep : Keeps [.ecx, .edx, .esi, .ebp] s u
+  keep : Keeps [.ecx, .edx, .esi, .eax] s u
   mem : u.mem = s.mem
   cx : u.gpr .ecx = 0 ↔ (val32 s.mem B a j = 0 ∧ val32 s.mem B b j = 0)
 
 theorem orStep_ok {s u : State} {bytes a b c j : Nat} (ws : Ws s B bytes)
     (ha : a + 4 * c ≤ bytes) (hb : b + 4 * c ≤ bytes) (hj : j < c) (I : OrI s B a b c j u) :
-    WP isa (.block [.alu .or .ecx (.mem (at_ .esi 0)), .alu .or .ecx (.mem (at_ .ebp 0)), .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) u fun u' =>
+    WP isa (.block [.alu .or .ecx (.mem (at_ .esi 0)), .alu .or .ecx (.mem (at_ .eax 0)), .alu .add .esi (.imm 4),
+      .alu .add .eax (.imm 4), .alu .sub .edx (.imm 4)]) u fun u' =>
       u'.zf = some (decide (j + 1 = c)) ∧ OrI s B a b c (j + 1) u' := by
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
   refine wp_orS (readSrc_ptr wsu I.si (d := 0) (by omega_using [ha, hj])) fun u₁ U₁ => ?_
-  obtain pp₁ : PtrAt u₁ B .ebp (b + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
+  obtain pp₁ : PtrAt u₁ B .eax (b + 4 * j) := by rw [PtrAt, U₁.other _ (by decide)]; exact I.bp
   refine wp_orS (readSrc_ptr (wsu.of_wr U₁.wr) pp₁ (d := 0) (by omega_using [hb, hj])) fun u₂ U₂ => ?_
   refine wp_addS rfl fun u₃ U₃ _ => wp_addS rfl fun u₄ U₄ _ => wp_subZ rfl fun u₅ U₅ z₅ => WP.block_nil ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := c) (x := u.gpr .edx) I.dx hj
@@ -334,7 +334,7 @@ theorem orLowH_ok {s : State} {Z len N : Nat} (h : RtWs VG.Impl.Rsa.X86.RecoverR
     {a b c : Nat} (ha : a < N) (hb : b < N) (hc0 : 0 < c) (hc : c ≤ kw len)
     (hC : slot s.mem B VG.Impl.Rsa.X86.RecoverDetRt.sC4 = 4 * c) :
     WP isa (VG.Impl.Rsa.X86.RecoverDetRt.orLowH a b) s fun t => t.mem = s.mem ∧
-      Keeps [.ecx, .edx, .esi, .ebp] s t ∧
+      Keeps [.ecx, .edx, .esi, .eax] s t ∧
       (t.gpr .ecx = 0 ↔ (num s.mem B (kw len) a % 2 ^ (32 * c) = 0 ∧ num s.mem B (kw len) b % 2 ^ (32 * c) = 0)) := by
   have nw := h.ws.workspace.nowrap
   obtain fa := h.ws.arr_fit ha
@@ -347,7 +347,7 @@ theorem orLowH_ok {s : State} {Z len N : Nat} (h : RtWs VG.Impl.Rsa.X86.RecoverR
   refine arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .esi) (t := .edx) (j := a) (by decide) (by decide)
     (by omega_using [nw, fa]) fun u₁ U₁ m₁ p₁ _ => ?_
   obtain h₁ := h.keep U₁ (by decide) (by decide) (by rw [m₁]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h₁) h₁.lenLe h₁.edi (r := .ebp) (t := .edx) (j := b) (by decide) (by decide)
+  refine arrPtr_ok (lenSrc h₁) h₁.lenLe h₁.edi (r := .eax) (t := .edx) (j := b) (by decide) (by decide)
     (by omega_using [nw, fb]) fun u₂ U₂ m₂ p₂ _ => ?_
   obtain h₂ := h₁.keep U₂ (by decide) (by decide) (by rw [m₂]; exact Outside.refl _ _ _ _)
   refine wp_movS (v := 0) rfl fun u₃ U₃ _ => ?_

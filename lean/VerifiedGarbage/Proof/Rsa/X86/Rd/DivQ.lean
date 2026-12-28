@@ -79,23 +79,23 @@ theorem digitQ_ok {s : State} (h : RtWs VG.Impl.Rsa.X86.RecoverRt.wid s B Z len 
     (hm : MLen s B Z ml a) (ht : t < N) (hw : wq a ≤ kw len) {Q top : Nat}
     (hQ : slot s.mem B oQ = Q) (hT : w32 s.mem B (arr (kw len) t + 4 * wq a) = top)
     (hQ1 : 2 ^ 31 ≤ top → 1 ≤ Q) (hQ32 : Q < 2 ^ 32) :
-    WP isa (.block (arrPtr VG.Impl.Rsa.X86.RecoverRt.wid .ebp t .edx ++ (VG.Impl.Rsa.X86.WordModRt.width4 ml .eax ++
-      ([.alu .add .ebp (.reg .eax), .mov .eax (.mem (at_ .ebp 0)), .alu .add .eax (.reg .eax),
+    WP isa (.block (arrPtr VG.Impl.Rsa.X86.RecoverRt.wid .ebx t .edx ++ (VG.Impl.Rsa.X86.WordModRt.width4 ml .eax ++
+      ([.alu .add .ebx (.reg .eax), .mov .eax (.mem (at_ .ebx 0)), .alu .add .eax (.reg .eax),
         .alu .sbb .eax (.reg .eax), .alu .add .eax (.mem (sc oQ)), .store (sc sQd) .eax] : List Instr)))) s fun v =>
       RtWs VG.Impl.Rsa.X86.RecoverRt.wid v B Z len N ∧ Keep B (kw len) [] [sQd] s.mem v.mem ∧
-      slot v.mem B sQd = Q - (if 2 ^ 31 ≤ top then 1 else 0) ∧ Keeps [.eax, .edx, .ebp] s v := by
+      slot v.mem B sQd = Q - (if 2 ^ 31 ≤ top then 1 else 0) ∧ Keeps [.eax, .edx, .ebx] s v := by
   have nw := h.ws.workspace.nowrap
   obtain ft := h.ws.arr_fit ht
   have hdr := h.ws.hdr_le
   obtain kb := VG.Proof.Rsa.X86.KeyRt.kw_bound h.lenLe
   simp only [S] at ft
-  refine arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .ebp) (t := .edx) (j := t) (by decide) (by decide)
+  refine arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .ebx) (t := .edx) (j := t) (by decide) (by decide)
     (by omega_using [nw, ft]) fun u₁ U₁ m₁ p₁ _ => ?_
   obtain hm₁ : MLen u₁ B Z ml a := hm.keep U₁ (by decide) (by rw [m₁]; exact Outside.refl _ _ _ _)
   refine width4_ok hm₁ fun u₂ U₂ m₂ e₂ => ?_
   refine wp_addS rfl fun u₃ U₃ _ => ?_
-  obtain p₂ : PtrAt u₂ B .ebp (arr (kw len) t) := by rw [PtrAt, U₂.1 _ (by decide)]; exact p₁
-  obtain p₃ : PtrAt u₃ B .ebp (arr (kw len) t + 4 * wq a) := by
+  obtain p₂ : PtrAt u₂ B .ebx (arr (kw len) t) := by rw [PtrAt, U₂.1 _ (by decide)]; exact p₁
+  obtain p₃ : PtrAt u₃ B .ebx (arr (kw len) t + 4 * wq a) := by
     have le := hm.le
     rw [PtrAt, U₃.gpr, ptr_add p₂, e₂, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hw, nw, ft])]
     omega_using [hw, nw, ft]
@@ -106,18 +106,18 @@ theorem digitQ_ok {s : State} (h : RtWs VG.Impl.Rsa.X86.RecoverRt.wid s B Z len 
   refine wp_addS rfl fun u₅ U₅ c₅ => ?_
   refine VG.X86.Wp.wp_sbb_self c₅ fun u₆ U₆ => ?_
   obtain q₆ : readSrc u₆ (.mem (sc oQ)) = some (BitVec.ofNat 32 Q) := by
-    have := readHdr (Z := Z) (w := kw len) (N := N) (h.ws.rest (rs := [.eax, .edx, .ebp])
+    have := readHdr (Z := Z) (w := kw len) (N := N) (h.ws.rest (rs := [.eax, .edx, .ebx])
       ((U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans ((U₃.keeps.mono (by decide)).trans
         ((U₄.keeps.mono (by decide)).trans ((U₅.keeps.mono (by decide)).trans (U₆.keeps.mono (by decide))))))))
       (d := oQ) (by decide)
     rw [this, U₆.mem, U₅.mem, U₄.mem, m₃, hQ]
   refine wp_addS q₆ fun u₇ U₇ _ => ?_
-  obtain K₇ : Keeps [.eax, .edx, .ebp] s u₇ := (U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans
+  obtain K₇ : Keeps [.eax, .edx, .ebx] s u₇ := (U₁.mono (by decide)).trans ((U₂.mono (by decide)).trans
     ((U₃.keeps.mono (by decide)).trans ((U₄.keeps.mono (by decide)).trans ((U₅.keeps.mono (by decide)).trans
       ((U₆.keeps.mono (by decide)).trans (U₇.keeps.mono (by decide)))))))
   obtain m₇ : u₇.mem = s.mem := by rw [U₇.mem, U₆.mem, U₅.mem, U₄.mem, m₃]
   refine storeHdr (h.ws.rest K₇) (by decide) .eax fun v k₈ e₈ K₈ _ _ => WP.block_nil ?_
-  obtain Kv : Keeps [.eax, .edx, .ebp] s v := K₇.trans (K₈.mono (by simp))
+  obtain Kv : Keeps [.eax, .edx, .ebx] s v := K₇.trans (K₈.mono (by simp))
   obtain kv : Keep B (kw len) [] [sQd] s.mem v.mem := by rw [← m₇]; exact k₈
   refine ⟨h.keep Kv (by decide) (by decide) (VG.Proof.Rsa.X86.KeyRt.keep_outside h.ws kv (by simp)
     (by simp only [List.mem_singleton, forall_eq]; decide)), kv, ?_, Kv⟩

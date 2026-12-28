@@ -1271,8 +1271,8 @@ theorem twWT3_step (hj : 2 ^ j < w0) (hs : TMW w0 j g s) :
 
 /-- A bit stage's test of the low words' OR. -/
 abbrev twLow (joint : Bool) : Prog isa :=
-  .block (arrPtr nar .esi aU .edx ++ arrPtr nar .ebp (if joint then aX2 else aU) .edx ++
-    ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ebp 0))] : List Instr))
+  .block (arrPtr nar .esi aU .edx ++ arrPtr nar .ecx (if joint then aX2 else aU) .edx ++
+    ([.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.mem (at_ .ecx 0))] : List Instr))
 
 theorem twB0_step (joint : Bool) (hj : 2 ^ j < 32) (hs : TPB w0 j g s) :
     WP isa (.seq (.seq (twLow joint) lowTest) (.block flagZero)) s (TMB w0 (2 ^ j) twL [wX3] g) := by
