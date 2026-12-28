@@ -40,8 +40,9 @@ def copySite (ro ra : Reg) (n : Nat) (l : List Instr) : Option (Nat × List Inst
   | .mov .rax (.mem m) :: .store m' .rax :: _ =>
     let a := m.disp.toNat
     let o := m'.disp.toNat
-    if o < 2 ^ 32 && a < 2 ^ 32 && l.take (2 * n) == Weierstrass.X86_64.copy n o a then
-      some (2 * n, [arg ro o, arg ra a])
+    let p := Weierstrass.X86_64.copy n o a
+    if o < 2 ^ 32 && a < 2 ^ 32 && startsWith p l then
+      some (p.length, [arg ro o, arg ra a])
     else none
   | _ => none
 
@@ -52,21 +53,24 @@ def selSite (ro ra rb : Reg) (n : Nat) (l : List Instr) : Option (Nat × List In
     let a := m.disp.toNat
     let b := m'.disp.toNat
     let o := m''.disp.toNat
-    if o < 2 ^ 32 && a < 2 ^ 32 && b < 2 ^ 32 && l.take (6 * n) == Weierstrass.X86_64.sel n o a b then
-      some (6 * n, [arg ro o, arg ra a, arg rb b])
+    let p := Weierstrass.X86_64.sel n o a b
+    if o < 2 ^ 32 && a < 2 ^ 32 && b < 2 ^ 32 && startsWith p l then
+      some (p.length, [arg ro o, arg ra a, arg rb b])
     else none
   | _ => none
 
 /-- The copy of `n` words as the function `name`, its arguments in `o` and `a`. -/
 def copyShared (name : String) (o a : Reg) (n : Nat) : Shared :=
-  { name, body := copyFn o a n 0, dirty := [o, a], site := copySite o a n }
+  { name, body := copyFn o a n 0, dirty := [o, a], heads := (Instr.mov .rax (.reg .rax)).headBit, site := copySite o a n }
 
 /-- The selection between two values of `n` words as the function `name`, its arguments in `o`, `a` and `b`. -/
 def selShared (name : String) (o a b : Reg) (n : Nat) : Shared :=
-  { name, body := selFn o a b n 0, dirty := [o, a, b], site := selSite o a b n }
+  { name, body := selFn o a b n 0, dirty := [o, a, b], heads := (Instr.mov .rax (.reg .rax)).headBit,
+    site := selSite o a b n }
 
 /-- `l`, which is the same wherever it stands. -/
 def fixed (name : String) (l : List Instr) : Shared :=
-  { name, body := l, dirty := [], site := fun c => if l.isPrefixOf c then some (l.length, []) else none }
+  { name, body := l, dirty := [], heads := match l with | [] => 0 | i :: _ => i.headBit,
+    site := fun c => if startsWith l c then some (l.length, []) else none }
 
 end VG.Impl.Outline.X86_64
