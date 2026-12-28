@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_peer() {
     core::arch::naked_asm!(
-        r#".base64 "SLgBAAAA/v///0iJh5AHAABIuAAAAAACAAAASImHmAcAAEi4AAAAAP7///9IiYegBwAASLgAAAAAAgAAAEiJh6gHAAC4AQAAAEiJh7AHAAAxwEiJh7gHAABIuMwtQZ1xiBEISImHwAcAAEi47DJMetitKfdIiYfIBwAASLguAiAZmyDyd0iJh9AHAABIuOKKk5TuSzfjSImH2AcAAEi4lCACH/QhK7ZIiYfgBwAASLj5v09gSxEIzUiJh+gHAABMicpIg8IxSItCKEgPyEiJhwAHAABIi0IgSA/ISImHCAcAAEiLQhhID8hIiYcQBwAASItCEEgPyEiJhxgHAABIi0IISA/ISImHIAcAAEiLAkgPyEiJhygHAABBD7YRSIPyBEiD+gFIGdJIi4eACAAASCHQSImHgAgAAMM="
+        r#"call {vg_p384_curve_consts}
+.base64 "TInKSIPCMUiLQihID8hIiYcABwAASItCIEgPyEiJhwgHAABIi0IYSA/ISImHEAcAAEiLQhBID8hIiYcYBwAASItCCEgPyEiJhyAHAABIiwJID8hIiYcoBwAAQQ+2EUiD8gRIg/oBSBnSSIuHgAgAAEgh0EiJh4AIAADD"
 .p2align 6"#,
+        vg_p384_curve_consts = sym crate::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
     )
 }

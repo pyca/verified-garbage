@@ -129,20 +129,7 @@ vg_ec_p384_public_key_avx2:
 	mov r9d, 928
 	mov r8d, 832
 	call {vg_p384_copy}
-	movabs rax, 4294967297
-	mov QWORD PTR [rdi+4048], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+1504], rax
-	movabs rax, -17592186042368
-	mov QWORD PTR [rdi+1512], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1520], rax
-	movabs rax, -17592186044416
-	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1536], rax
-	mov eax, 2048
-	mov QWORD PTR [rdi+1544], rax
+	call {vg_p384_inv_consts_p}
 	call {vg_inv6}
 	call {vg_ec_p384_public_key_middle}
 	vpxor xmm0, xmm0, xmm0
@@ -200,20 +187,7 @@ vg_ec_p384_public_key:
 	mov r9d, 928
 	mov r8d, 832
 	call {vg_p384_copy}
-	movabs rax, 4294967297
-	mov QWORD PTR [rdi+4048], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+1504], rax
-	movabs rax, -17592186042368
-	mov QWORD PTR [rdi+1512], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1520], rax
-	movabs rax, -17592186044416
-	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1536], rax
-	mov eax, 2048
-	mov QWORD PTR [rdi+1544], rax
+	call {vg_p384_inv_consts_p}
 	call {vg_inv6}
 	call {vg_ec_p384_public_key_middle}
 	pxor xmm0, xmm0

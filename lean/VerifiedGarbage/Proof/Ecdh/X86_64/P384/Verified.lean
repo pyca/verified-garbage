@@ -199,7 +199,7 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem ecdhS_inlineOk : exchangeP384S.InlineOkN 2 = true := by lit_decide
 
 /-- Nothing reads what the shared functions leave in their arguments' registers. -/
-theorem ecdh_dead : Proof.P384.X86_64.Shared.Dead exchangeP384 := by lit_decide
+theorem ecdh_dead : Proof.P384.X86_64.Shared.Dead exchangeP384 "vg_ecdh_p384" := by lit_decide
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) :

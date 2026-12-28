@@ -59,7 +59,7 @@ call {vg_ecdh_p384_finish}
 }
 
 /// The CPU features `vg_ecdh_p384_avx2` requires (`Artifact.features`).
-pub const VG_ECDH_P384_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
+pub const VG_ECDH_P384_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
 /// ECDH over P-384 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (48 bytes, most significant first) for the private key `d` at `d` (48 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
 ///
@@ -76,7 +76,7 @@ pub const VG_ECDH_P384_AVX2_FEATURES: verified_garbage_cpu::Features = verified_
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx2` and `avx` target features.
+/// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdh_p384_avx2(out: *mut [u8; 48], d: *const [u8; 48], peer: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -90,7 +90,9 @@ call {vg_p384_peer}
 call {vg_p384_check_point}
 .base64 "SLhzKcXMahns7EiJh5ANAABIuHqnsEiyDRpYSImHmA0AAEi43y039IFNY8dIiYegDQAASMfA/////0iJh6gNAABIiYewDQAASImHuA0AAEyLh5ANAABMK4cQBgAATImHkA0AAEyLh5gNAABMG4cYBgAATImHmA0AAEyLh6ANAABMG4cgBgAATImHoA0AAEyLh6gNAABMG4coBgAATImHqA0AAEyLh7ANAABMG4cwBgAATImHsA0AAEyLh7gNAABMG4c4BgAATImHuA0AAEiLjxAGAABIg+EBSIPpAUG5EAYAAEG4EAYAAEG7kA0AAA=="
 call {vg_p384_select}
-.base64 "SLjlUoqZ1TLY2UiJh5ANAABIuPVOYZFkGzSwSImHmA0AAEi4vltu6AObxo5IiYegDQAASMfA/////0iJh6gNAABIiYewDQAASImHuA0AALhBAAAASImHwA0AAEyLh5ANAABMA4cQBgAATImHkA0AAEyLh5gNAABME4cYBgAATImHmA0AAEyLh6ANAABME4cgBgAATImHoA0AAEyLh6gNAABME4coBgAATImHqA0AAEyLh7ANAABME4cwBgAATImHsA0AAEyLh7gNAABME4c4BgAATImHuA0AAEyLh8ANAABJg9AATImHwA0AADHb"
+.base64 "SLjlUoqZ1TLY2UiJh5ANAABIuPVOYZFkGzSwSImHmA0AAEi4vltu6AObxo5IiYegDQAASMfA/////0iJh6gNAABIiYewDQAASImHuA0AALhBAAAASImHwA0AAA=="
+call {vg_p384_add_scalar}
+.base64 "Mds="
 21:
 .base64 "D7aEH5ANAABIicJIg+IBiJTf8A0AAEiJwkjR6kiD4gGIlN/xDQAASInCSMHqAkiD4gGIlN/yDQAASInCSMHqA0iD4gGIlN/zDQAASInCSMHqBEiD4gGIlN/0DQAASInCSMHqBUiD4gGIlN/1DQAASInCSMHqBkiD4gGIlN/2DQAASInCSMHqB0iD4gGIlN/3DQAASIPDAUiD+zg="
 jne 21b
@@ -99,7 +101,8 @@ call {vg_p384_mul_mod_p}
 .base64 "vhADAAC6UAgAALmgAwAA"
 call {vg_p384_mul_mod_p}
 call {vg_p384_consts_avx2}
-.base64 "SYn6SYHC4AwAAMX978DF/n+HwAgAAMX+f4fgCAAAxf5/hwAJAADF/n+HIAkAAMX+f4dACQAAxf5/h2AJAADF/n+HgAkAAMX+f4egCQAAScfB/////0nB6RBIi4fgAgAASIuP6AIAAEiLl/ACAABJicBNIchMiYfACAAASMHoMEmJyEnB4BBMCcBMIchIiYfgCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ACQAASMHqEEiJlyAJAABIi4f4AgAASIuPAAMAAEiLlwgDAABJicBNIchMiYdACQAASMHoMEmJyEnB4BBMCcBMIchIiYdgCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ACQAASMHqEEiJl6AJAABIi4cQAwAASIuPGAMAAEiLlyADAABJicBNIchMiYfICAAASMHoMEmJyEnB4BBMCcBMIchIiYfoCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ICQAASMHqEEiJlygJAABIi4coAwAASIuPMAMAAEiLlzgDAABJicBNIchMiYdICQAASMHoMEmJyEnB4BBMCcBMIchIiYdoCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ICQAASMHqEEiJl6gJAAC4AQAAAEiJh9gIAADF/m+HwAgAAMX+b4/gCAAAxf5vlwAJAADF/m+fIAkAAMX+b6dACQAAxf5vr2AJAADF/m+3gAkAAMX+b7+gCQAA"
+call {vg_p384_table_first_avx2}
+.base64 "xf5vh8AIAADF/m+P4AgAAMX+b5cACQAAxf5vnyAJAADF/m+nQAkAAMX+b69gCQAAxf5vt4AJAADF/m+/oAkAAA=="
 call {vg_p384_table_double_avx2}
 .base64 "Mds="
 22:
@@ -123,7 +126,7 @@ call {vg_p384_copy}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 .base64 "QbkAHwAAQbiwBQAA"
 call {vg_p384_copy}
@@ -174,7 +177,8 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_mul_mod_p}
 .base64 "SIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclBuRADAABBuNAAAABBuxADAAA="
 call {vg_p384_select}
-.base64 "SIPx/0i4AQAAAP////9IIchIC4cQAwAASImHEAMAALj/////SCHISAuHGAMAAEiJhxgDAAC4AQAAAEghyEgLhyADAABIiYcgAwAAMcBIIchIC4coAwAASImHKAMAADHASCHISAuHMAMAAEiJhzADAAAxwEghyEgLhzgDAABIiYc4AwAAvuACAAC64AIAALlAAwAA"
+call {vg_p384_out_fix}
+.base64 "vuACAAC64AIAALlAAwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vpAEAAC6QAMAALlAAwAA"
 call {vg_p384_mul_mod_p}
@@ -186,7 +190,7 @@ call {vg_p384_select}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 call {vg_ecdh_p384_middle}
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
@@ -195,12 +199,15 @@ call {vg_ecdh_p384_middle}
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_select = sym super::ec_p384::vg_p384_select::vg_p384_select,
+        vg_p384_add_scalar = sym super::ecdh_p384::vg_p384_add_scalar::vg_p384_add_scalar,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
+        vg_p384_table_first_avx2 = sym super::ecdh_p384::vg_p384_table_first_avx2::vg_p384_table_first_avx2,
         vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
         vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
         vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_p = sym super::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
         vg_p384_sqr4_avx2 = sym super::ecdh_p384::vg_p384_sqr4_avx2::vg_p384_sqr4_avx2,
@@ -208,6 +215,7 @@ call {vg_ecdh_p384_middle}
         vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
         vg_p384_add_avx2 = sym super::ecdh_p384::vg_p384_add_avx2::vg_p384_add_avx2,
         vg_p384_result_avx2 = sym super::ecdh_p384::vg_p384_result_avx2::vg_p384_result_avx2,
+        vg_p384_out_fix = sym super::ec_p384::vg_p384_out_fix::vg_p384_out_fix,
         vg_ecdh_p384_middle = sym super::ecdh_p384::vg_ecdh_p384_middle::vg_ecdh_p384_middle,
     )
 }
@@ -238,7 +246,9 @@ call {vg_p384_setup}
 jne 20b
 call {vg_p384_peer}
 call {vg_p384_check_point}
-.base64 "SLgQQgghhBBCCEiJh5ANAABIuCGEEEIIIYQQSImHmA0AAEi4QgghhBBCCCFIiYegDQAASLiEEEIIIYQQQkiJh6gNAABIuAghhBBCCCGESImHsA0AAEi4EEIIIYQQQghIiYe4DQAAuCEAAABIiYfADQAATIuHkA0AAEwDhxAGAABMiYeQDQAATIuHmA0AAEwThxgGAABMiYeYDQAATIuHoA0AAEwThyAGAABMiYegDQAATIuHqA0AAEwThygGAABMiYeoDQAATIuHsA0AAEwThzAGAABMiYewDQAATIuHuA0AAEwThzgGAABMiYe4DQAATIuHwA0AAEmD0ABMiYfADQAAMds="
+.base64 "SLgQQgghhBBCCEiJh5ANAABIuCGEEEIIIYQQSImHmA0AAEi4QgghhBBCCCFIiYegDQAASLiEEEIIIYQQQkiJh6gNAABIuAghhBBCCCGESImHsA0AAEi4EEIIIYQQQghIiYe4DQAAuCEAAABIiYfADQAA"
+call {vg_p384_add_scalar}
+.base64 "Mds="
 21:
 .base64 "D7aEH5ANAABIicJIg+IBiJTf8A0AAEiJwkjR6kiD4gGIlN/xDQAASInCSMHqAkiD4gGIlN/yDQAASInCSMHqA0iD4gGIlN/zDQAASInCSMHqBEiD4gGIlN/0DQAASInCSMHqBUiD4gGIlN/1DQAASInCSMHqBkiD4gGIlN/2DQAASInCSMHqB0iD4gGIlN/3DQAASIPDAUiD+zg="
 jne 21b
@@ -252,7 +262,9 @@ call {vg_p384_copy}
 call {vg_p384_copy}
 .base64 "QbnAHwAAQbgwAQAA"
 call {vg_p384_copy}
-.base64 "uwEAAABIidhIg+gBufAAAABI9+FIifpIgcIAEAAASAHCSIuHAB8AAEiJAkiLhwgfAABIiUIISIuHEB8AAEiJQhBIi4cYHwAASIlCGEiLhyAfAABIiUIgSIuHKB8AAEiJQihIi4cwHwAASIlCMEiLhzgfAABIiUI4SIuHQB8AAEiJQkBIi4dIHwAASIlCSEiLh1AfAABIiUJQSIuHWB8AAEiJQlhIi4dgHwAASIlCYEiLh2gfAABIiUJoSIuHcB8AAEiJQnBIi4d4HwAASIlCeEiLh4AfAABIiYKAAAAASIuHiB8AAEiJgogAAABIi4eQHwAASImCkAAAAEiLh5gfAABIiYKYAAAASIuHoB8AAEiJgqAAAABIi4eoHwAASImCqAAAAEiLh7AfAABIiYKwAAAASIuHuB8AAEiJgrgAAABIi4fAHwAASImCwAAAAEiLh8gfAABIiYLIAAAASIuH0B8AAEiJgtAAAABIi4fYHwAASImC2AAAAEiLh+AfAABIiYLgAAAASIuH6B8AAEiJgugAAAC+kAQAALpgBwAAuWAHAAA="
+.base64 "uwEAAAA="
+call {vg_p384_table_store}
+.base64 "vpAEAAC6YAcAALlgBwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vsAEAAC6UAgAALlQCAAA"
 call {vg_p384_mul_mod_p}
@@ -298,7 +310,8 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbjwBAAA"
 call {vg_p384_copy}
-.base64 "uwIAAABIidhIg+gBufAAAABI9+FIifpIgcIAEAAASAHCSIuHAB8AAEiJAkiLhwgfAABIiUIISIuHEB8AAEiJQhBIi4cYHwAASIlCGEiLhyAfAABIiUIgSIuHKB8AAEiJQihIi4cwHwAASIlCMEiLhzgfAABIiUI4SIuHQB8AAEiJQkBIi4dIHwAASIlCSEiLh1AfAABIiUJQSIuHWB8AAEiJQlhIi4dgHwAASIlCYEiLh2gfAABIiUJoSIuHcB8AAEiJQnBIi4d4HwAASIlCeEiLh4AfAABIiYKAAAAASIuHiB8AAEiJgogAAABIi4eQHwAASImCkAAAAEiLh5gfAABIiYKYAAAASIuHoB8AAEiJgqAAAABIi4eoHwAASImCqAAAAEiLh7AfAABIiYKwAAAASIuHuB8AAEiJgrgAAABIi4fAHwAASImCwAAAAEiLh8gfAABIiYLIAAAASIuH0B8AAEiJgtAAAABIi4fYHwAASImC2AAAAEiLh+AfAABIiYLgAAAASIuH6B8AAEiJgugAAAA="
+.base64 "uwIAAAA="
+call {vg_p384_table_store}
 22:
 .base64 "SIPDAb6QBAAAunADAAC5AB8AAA=="
 call {vg_p384_sub}
@@ -332,7 +345,8 @@ call {vg_p384_sub}
 call {vg_p384_mul_mod_p}
 .base64 "vsAfAAC6kB8AALlgHwAA"
 call {vg_p384_mul_mod_p}
-.base64 "SInYSIPoAbnwAAAASPfhSIn6SIHCABAAAEgBwkiLhwAfAABIiQJIi4cIHwAASIlCCEiLhxAfAABIiUIQSIuHGB8AAEiJQhhIi4cgHwAASIlCIEiLhygfAABIiUIoSIuHMB8AAEiJQjBIi4c4HwAASIlCOEiLh0AfAABIiUJASIuHSB8AAEiJQkhIi4dQHwAASIlCUEiLh1gfAABIiUJYSIuHYB8AAEiJQmBIi4doHwAASIlCaEiLh3AfAABIiUJwSIuHeB8AAEiJQnhIi4eAHwAASImCgAAAAEiLh4gfAABIiYKIAAAASIuHkB8AAEiJgpAAAABIi4eYHwAASImCmAAAAEiLh6AfAABIiYKgAAAASIuHqB8AAEiJgqgAAABIi4ewHwAASImCsAAAAEiLh7gfAABIiYK4AAAASIuHwB8AAEiJgsAAAABIi4fIHwAASImCyAAAAEiLh9AfAABIiYLQAAAASIuH2B8AAEiJgtgAAABIi4fgHwAASImC4AAAAEiLh+gfAABIiYLoAAAASIP7EA=="
+call {vg_p384_table_store}
+.base64 "SIP7EA=="
 jne 22b
 .base64 "voARAAC6YBAAALlQEQAA"
 call {vg_p384_mul_mod_p}
@@ -380,7 +394,7 @@ call {vg_p384_copy}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 .base64 "QbkAHwAAQbiwBQAA"
 call {vg_p384_copy}
@@ -506,7 +520,8 @@ call {vg_p384_select}
 jne 25b
 .base64 "SIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclBuRADAABBuNAAAABBuxADAAA="
 call {vg_p384_select}
-.base64 "SIPx/0i4AQAAAP////9IIchIC4cQAwAASImHEAMAALj/////SCHISAuHGAMAAEiJhxgDAAC4AQAAAEghyEgLhyADAABIiYcgAwAAMcBIIchIC4coAwAASImHKAMAADHASCHISAuHMAMAAEiJhzADAAAxwEghyEgLhzgDAABIiYc4AwAAvuACAAC64AIAALlAAwAA"
+call {vg_p384_out_fix}
+.base64 "vuACAAC64AIAALlAAwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vpAEAAC6QAMAALlAAwAA"
 call {vg_p384_mul_mod_p}
@@ -516,7 +531,7 @@ call {vg_p384_mul_mod_p}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 call {vg_ecdh_p384_middle}
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
@@ -524,13 +539,17 @@ call {vg_ecdh_p384_middle}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
+        vg_p384_add_scalar = sym super::ecdh_p384::vg_p384_add_scalar::vg_p384_add_scalar,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_table_store = sym super::ecdh_p384::vg_p384_table_store::vg_p384_table_store,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sub = sym super::ec_p384::vg_p384_sub::vg_p384_sub,
+        vg_p384_inv_consts_p = sym super::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_double_in = sym super::ecdh_p384::vg_p384_double_in::vg_p384_double_in,
         vg_p384_select = sym super::ec_p384::vg_p384_select::vg_p384_select,
+        vg_p384_out_fix = sym super::ec_p384::vg_p384_out_fix::vg_p384_out_fix,
         vg_ecdh_p384_middle = sym super::ecdh_p384::vg_ecdh_p384_middle::vg_ecdh_p384_middle,
     )
 }
@@ -546,6 +565,10 @@ pub(crate) mod vg_ecdh_p384_middle;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add_avx2.rs"]
 pub(crate) mod vg_p384_add_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_add_scalar.rs"]
+pub(crate) mod vg_p384_add_scalar;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_comb6_ifma.rs"]
@@ -580,6 +603,10 @@ pub(crate) mod vg_p384_mulni_ifma;
 pub(crate) mod vg_p384_plane_dbl_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_reduce_p.rs"]
+pub(crate) mod vg_p384_reduce_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_result_avx2.rs"]
 pub(crate) mod vg_p384_result_avx2;
 
@@ -606,6 +633,14 @@ pub(crate) mod vg_p384_table_double_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_table_entry_avx2.rs"]
 pub(crate) mod vg_p384_table_entry_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_first_avx2.rs"]
+pub(crate) mod vg_p384_table_first_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_store.rs"]
+pub(crate) mod vg_p384_table_store;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_table_z_avx2.rs"]

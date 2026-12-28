@@ -19,7 +19,9 @@ call {vg_p384_mul_mod_n}
 call {vg_p384_mul_mod_n}
 .base64 "vvAHAAC6YAcAALmQBwAA"
 call {vg_p384_mul_mod_n}
-.base64 "TIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAARTH2TAOHwAcAAEwTj8gHAABME5fQBwAATBOf2AcAAEwTp+AHAABME6/oBwAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYfwBwAATImP+AcAAEyJlwAIAABMiZ8ICAAATImnEAgAAEyJrxgIAAC+IAgAALqwBQAAufAHAAA="
+.base64 "TIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAARTH2TAOHwAcAAEwTj8gHAABME5fQBwAATBOf2AcAAEwTp+AHAABME6/oBwAASYPWAA=="
+call {vg_p384_reduce_n}
+.base64 "TImH8AcAAEyJj/gHAABMiZcACAAATImfCAgAAEyJpxAIAABMia8YCAAAviAIAAC6sAUAALnwBwAA"
 call {vg_p384_mul_mod_n}
 .base64 "vlAIAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n}
@@ -27,6 +29,7 @@ call {vg_ecdsa_p384_sign_finish}
 .base64 "ww=="
 .p2align 6"#,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
+        vg_p384_reduce_n = sym crate::ecdsa_p384::vg_p384_reduce_n::vg_p384_reduce_n,
         vg_ecdsa_p384_sign_finish = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_finish::vg_ecdsa_p384_sign_finish,
     )
 }

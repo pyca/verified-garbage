@@ -109,7 +109,8 @@ call {vg_p384_mul2}
 call {vg_p384_mul2}
 .base64 "SIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclBuRADAABBuNAAAABBuxADAAA="
 call {vg_p384_select}
-.base64 "SIPx/0i4AQAAAP////9IIchIC4cQAwAASImHEAMAALj/////SCHISAuHGAMAAEiJhxgDAAC4AQAAAEghyEgLhyADAABIiYcgAwAAMcBIIchIC4coAwAASImHKAMAADHASCHISAuHMAMAAEiJhzADAAAxwEghyEgLhzgDAABIiYc4AwAASIu3MAoAAEiLn7AFAABMi6fABQAATIuvyAUAAEyLt9AFAABMi7/YBQAAww=="
+call {vg_p384_out_fix}
+.base64 "SIu3MAoAAEiLn7AFAABMi6fABQAATIuvyAUAAEyLt9AFAABMi7/YBQAAww=="
 .p2align 6"#,
         vg_p384_comb_sel = sym crate::ec_p384::vg_p384_comb_sel::vg_p384_comb_sel,
         vg_p384_comb_fold = sym crate::ec_p384::vg_p384_comb_fold::vg_p384_comb_fold,
@@ -121,6 +122,7 @@ call {vg_p384_select}
         vg_p384_comb_one = sym crate::ec_p384::vg_p384_comb_one::vg_p384_comb_one,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_select = sym crate::ec_p384::vg_p384_select::vg_p384_select,
+        vg_p384_out_fix = sym crate::ec_p384::vg_p384_out_fix::vg_p384_out_fix,
         VG_P384_HCOMB64 = sym crate::consts::VG_P384_HCOMB64,
     )
 }

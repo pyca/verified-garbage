@@ -285,7 +285,7 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP384
 
 theorem signS_inlineOk_avx2 : signP384Avx2NoAdxS.InlineOkN 4 = true := by lit_decide
 
-theorem sign_dead_avx2 : Proof.P384.X86_64.Shared.Dead signP384Avx2NoAdx := by lit_decide
+theorem sign_dead_avx2 : Proof.P384.X86_64.Shared.Dead signP384Avx2NoAdx "vg_ecdsa_p384_sign_k" := by lit_decide
 
 theorem post_patchS4 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 4) s) (hp : signX86_64S.post s b) :

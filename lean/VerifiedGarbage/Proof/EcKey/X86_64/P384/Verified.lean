@@ -492,7 +492,7 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem pkS_inlineOk : publicKeyP384S.InlineOkN 3 = true := by lit_decide
 
-theorem pk_dead : Proof.P384.X86_64.Shared.Dead publicKeyP384 := by lit_decide
+theorem pk_dead : Proof.P384.X86_64.Shared.Dead publicKeyP384 "vg_ec_p384_public_key" := by lit_decide
 
 /-- `implies24S`, where the 24 bytes below `rsp` are apart from the buffers (`pk_ct`). -/
 theorem implies24SN :

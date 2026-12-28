@@ -92,7 +92,7 @@ def signBaseP384 (P : Prog isa) : Prog isa :=
 def signP384 : Prog isa := signBaseP384 p384s.divs.gMulKC
 
 /-- `signP384`, its repeated code shared. -/
-def signP384S : Prog isa := signP384.shareP384
+def signP384S : Prog isa := signP384.shareP384 "vg_ecdsa_p384_sign_k"
 
 /-- P-384 multiplying modulo `p` and `n` with BMI2 and ADX (`Mod.adx`), and
 selecting the comb's entries with AVX2 (`Cfg.avx2`). -/

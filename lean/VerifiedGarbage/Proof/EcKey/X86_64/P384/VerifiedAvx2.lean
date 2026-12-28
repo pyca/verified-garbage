@@ -120,7 +120,7 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP384A
 
 theorem pkS_inlineOk_avx2 : publicKeyP384Avx2NoAdxS.InlineOkN 4 = true := by lit_decide
 
-theorem pk_dead_avx2 : Proof.P384.X86_64.Shared.Dead publicKeyP384Avx2NoAdx := by lit_decide
+theorem pk_dead_avx2 : Proof.P384.X86_64.Shared.Dead publicKeyP384Avx2NoAdx "vg_ec_p384_public_key" := by lit_decide
 
 theorem sat_spec32S :
     (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32).pre satStateS := by

@@ -116,6 +116,6 @@ def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=
 def jointVerifyP384Avx2NoAdx : Prog isa := Cfg.jointVerifyWith p384v.divs (points384Avx2NoAdx Impl.Ecdh.X86_64.p384xNoAdx.divs)
 
 /-- `jointVerifyP384Avx2NoAdx`, its repeated code shared. -/
-def jointVerifyP384Avx2NoAdxS : Prog isa := jointVerifyP384Avx2NoAdx.shareP384
+def jointVerifyP384Avx2NoAdxS : Prog isa := jointVerifyP384Avx2NoAdx.shareP384 "vg_ecdsa_p384_verify_avx2"
 
 end VG.Impl.Ecdsa.Verify.X86_64

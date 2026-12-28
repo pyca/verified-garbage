@@ -33,6 +33,6 @@ def jointVerifyP384 : Prog isa :=
   Cfg.jointVerifyWith p384v.divs (.seq digitsP384 windowP384)
 
 /-- `jointVerifyP384`, its repeated code shared. -/
-def jointVerifyP384S : Prog isa := jointVerifyP384.shareP384
+def jointVerifyP384S : Prog isa := jointVerifyP384.shareP384 "vg_ecdsa_p384_verify"
 
 end VG.Impl.Ecdsa.Verify.X86_64

@@ -17,26 +17,34 @@ namespace VG.Proof.P384.X86_64.Shared
 
 open VG VG.X86_64 VG.Impl.P384.X86_64.Shared VG.Proof.Outline.X86_64
 
-/-- Every shared function runs as the code it replaces. -/
-theorem fns_ok : ∀ f ∈ fns, f.Ok := by
+theorem words_ok : ∀ f ∈ words, f.Ok := by
   intro f hf
-  simp only [fns, noSel, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hf
+  simp only [words, List.mem_cons, List.not_mem_nil, or_false] at hf
   rcases hf with rfl | rfl
   exacts [copy_ok rfl, sel_ok rfl]
 
+/-- Every shared function runs as the code it replaces. -/
 theorem fnsOf_ok (n : String) : ∀ f ∈ fnsOf n, f.Ok := by
+  have h : ∀ e ∈ table, ∀ f ∈ e.2, f.Ok := by
+    simp only [table, List.forall_mem_cons]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      first
+      | exact fun _ h => absurd h List.not_mem_nil
+      | exact words_ok
+      | exact ⟨fixed_ok, words_ok⟩
+      | exact ⟨fixed_ok, fixed_ok, words_ok⟩
+      | exact ⟨fixed_ok, fixed_ok, fixed_ok, words_ok⟩
+      | exact ⟨fixed_ok, fixed_ok, fixed_ok, fixed_ok, words_ok⟩
   unfold fnsOf; split
-  · exact fun _ h => absurd h List.not_mem_nil
-  split
-  · exact fun f hf => fns_ok f (List.mem_append_left _ hf)
-  · exact fns_ok
+  · rename_i e he
+    exact h e (List.mem_of_find?_eq_some he)
+  · exact words_ok
 
-/-- Nothing reads what `c.shareP384 hot` leaves in the registers of the functions' arguments. -/
-abbrev Dead (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) : Prop := c.dead fnsOf hot fns [] = some []
+/-- Nothing reads what `c.shareP384 n` leaves in the registers of the functions' arguments. -/
+abbrev Dead (c : Prog isa) (n : String := "") : Prop := c.dead fnsOf (fun _ => false) (fnsOf n) [] = some []
 
-/-- With its calls inlined, `c.shareP384 hot` runs as `c` does. -/
-theorem same {c : Prog isa} {hot : Prog isa → Bool} (h : Dead c hot) :
-    SameRuns c.inlineAll (c.shareP384 hot).inlineAll :=
-  SameRuns.outline fnsOf_ok fns_ok h
+/-- With its calls inlined, `c.shareP384 n` runs as `c` does. -/
+theorem same {c : Prog isa} {n : String} (h : Dead c n) : SameRuns c.inlineAll (c.shareP384 n).inlineAll :=
+  SameRuns.outline fnsOf_ok (fnsOf_ok n) h
 
 end VG.Proof.P384.X86_64.Shared

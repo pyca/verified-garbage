@@ -27,25 +27,7 @@ vg_ecdsa_p384_sign_middle:
 	adc r12, QWORD PTR [rdi+240]
 	adc r13, QWORD PTR [rdi+248]
 	adc r14, 0
-	mov QWORD PTR [rdi+4048], r8
-	mov QWORD PTR [rdi+4056], r9
-	mov QWORD PTR [rdi+4064], r10
-	mov QWORD PTR [rdi+4072], r11
-	mov QWORD PTR [rdi+4080], r12
-	mov QWORD PTR [rdi+4088], r13
-	sub r8, QWORD PTR [rdi+112]
-	sbb r9, QWORD PTR [rdi+120]
-	sbb r10, QWORD PTR [rdi+128]
-	sbb r11, QWORD PTR [rdi+136]
-	sbb r12, QWORD PTR [rdi+144]
-	sbb r13, QWORD PTR [rdi+152]
-	sbb r14, 0
-	cmovb r8, QWORD PTR [rdi+4048]
-	cmovb r9, QWORD PTR [rdi+4056]
-	cmovb r10, QWORD PTR [rdi+4064]
-	cmovb r11, QWORD PTR [rdi+4072]
-	cmovb r12, QWORD PTR [rdi+4080]
-	cmovb r13, QWORD PTR [rdi+4088]
+	call {vg_p384_reduce_n}
 	mov QWORD PTR [rdi+1792], r8
 	mov QWORD PTR [rdi+1800], r9
 	mov QWORD PTR [rdi+1808], r10

@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_scalars_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SIuXEAYAAEgrV3BIi5cYBgAASBtXeEiLlyAGAABIG5eAAAAASIuXKAYAAEgbl4gAAABIi5cwBgAASBuXkAAAAEiLlzgGAABIG5eYAAAASBnASIuXEAYAAEgLlxgGAABIC5cgBgAASAuXKAYAAEgLlzAGAABIC5c4BgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl+AFAABIK1dwSIuX6AUAAEgbV3hIi5fwBQAASBuXgAAAAEiLl/gFAABIG5eIAAAASIuXAAYAAEgbl5AAAABIi5cIBgAASBuXmAAAAEgZwEiLl+AFAABIC5foBQAASAuX8AUAAEgLl/gFAABIC5cABgAASAuXCAYAADHJSCnRSBnSSCHCSIuHgAgAAEgh0EiJh4AIAAC+MAcAALrgBQAAuSACAAA="
+        r#"call {vg_p384_check_scalar}
+.base64 "SIuX4AUAAEgrV3BIi5foBQAASBtXeEiLl/AFAABIG5eAAAAASIuX+AUAAEgbl4gAAABIi5cABgAASBuXkAAAAEiLlwgGAABIG5eYAAAASBnASIuX4AUAAEgLl+gFAABIC5fwBQAASAuX+AUAAEgLlwAGAABIC5cIBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAL4wBwAAuuAFAAC5IAIAAA=="
 call {vg_p384_mul_mod_n_adx}
 .base64 "ww=="
 .p2align 6"#,
+        vg_p384_check_scalar = sym crate::ecdsa_p384::vg_p384_check_scalar::vg_p384_check_scalar,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
     )
 }

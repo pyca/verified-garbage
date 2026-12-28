@@ -45,7 +45,7 @@ def exchangeP384Avx2NoAdx : Prog isa :=
   exchangeByP384 p384xNoAdx.divs (mulQP384Vec .avx2 (Impl.Fe48.X86_64.P384.part .avx2) p384xNoAdx.divs) middleBaseP384
 
 /-- `exchangeP384Avx2NoAdx`, its repeated code shared. -/
-def exchangeP384Avx2NoAdxS : Prog isa := exchangeP384Avx2NoAdx.shareP384
+def exchangeP384Avx2NoAdxS : Prog isa := exchangeP384Avx2NoAdx.shareP384 "vg_ecdh_p384_avx2"
 
 end VG.Impl.Ecdh.X86_64
 

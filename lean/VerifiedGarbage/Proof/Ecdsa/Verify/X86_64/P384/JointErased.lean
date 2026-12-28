@@ -58,7 +58,7 @@ abbrev jointVerifyP384F : Prog isa :=
 
 theorem jointVerifyP384_inlineAll : (jointVerifyP384.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP384F.inline := by kernel_rfl
 
-theorem jointVerifyP384_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384 := by lit_decide
+theorem jointVerifyP384_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384 "vg_ecdsa_p384_verify" := by lit_decide
 
 /-- With its calls inlined, `jointVerifyP384S` runs as the code its proofs run. -/
 theorem jointVerifyP384_same : SameRuns jointVerifyP384F.inline jointVerifyP384S.inlineAll :=

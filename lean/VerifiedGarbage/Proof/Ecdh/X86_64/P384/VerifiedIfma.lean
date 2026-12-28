@@ -385,8 +385,8 @@ theorem mulQP384Vec_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384xNoAdx (mul
 method call the products, which call their tiles), and inlined at every depth it is the code the proofs run. -/
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 3 = true
-  shOk : code.shareP384.InlineOkN 3 = true
-  dead : Proof.P384.X86_64.Shared.Dead code
+  shOk : (code.shareP384 "vg_ecdh_p384_avx2").InlineOkN 3 = true
+  dead : Proof.P384.X86_64.Shared.Dead code "vg_ecdh_p384_avx2"
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xNoAdx (mulQV A) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -409,7 +409,7 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP3
 
 theorem ecdhS_inlineOk_avx2 : exchangeP384Avx2NoAdxS.InlineOkN 3 = true := by lit_decide
 
-theorem ecdh_dead_avx2 : Proof.P384.X86_64.Shared.Dead exchangeP384Avx2NoAdx := by lit_decide
+theorem ecdh_dead_avx2 : Proof.P384.X86_64.Shared.Dead exchangeP384Avx2NoAdx "vg_ecdh_p384_avx2" := by lit_decide
 
 theorem vecCode_avx2 : VecCode .avx2 exchangeP384Avx2NoAdx where
   ok := by lit_decide
@@ -440,7 +440,7 @@ theorem ecdh_patch24 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 
 theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    Verified X86_64.target code.shareP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
+    Verified X86_64.target (code.shareP384 "vg_ecdh_p384_avx2") (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst X86_64.abi 24) :=
   Verified.outlined h.ok h.shOk (Proof.P384.X86_64.Shared.same h.dead) (by decide)
     (fun s hs => ecdh_abi_of
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithV_ok (p384xNoAdx_ok hI) hL (mulQP384Vec_ok hI hL hO hK) (mulQP384Vec_w hI) (pre_of_x hs) true (h.all ▸ h.park) (h.all ▸ h.tail)))

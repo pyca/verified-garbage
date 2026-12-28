@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_check_point() {
     core::arch::naked_asm!(
-        r#".base64 "SIuXcAYAAEgrV0BIi5d4BgAASBtXSEiLl4AGAABIG1dQSIuXiAYAAEgbV1hIi5eQBgAASBtXYEiLl5gGAABIG1doSBnASInCSIuHgAgAAEgh0EiJh4AIAABIi5cABwAASCtXQEiLlwgHAABIG1dISIuXEAcAAEgbV1BIi5cYBwAASBtXWEiLlyAHAABIG1dgSIuXKAcAAEgbV2hIGcBIicJIi4eACAAASCHQSImHgAgAAL6gBgAAunAGAAC5kAcAAA=="
+        r#"call {vg_p384_check_x}
+call {vg_p384_check_y}
+.base64 "vqAGAAC6cAYAALmQBwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vtAGAAC6AAcAALmQBwAA"
 call {vg_p384_mul_mod_p}
@@ -29,10 +31,14 @@ call {vg_p384_add}
 call {vg_p384_add}
 .base64 "vvAHAAC6MAcAALkgCAAA"
 call {vg_p384_sub}
-.base64 "SIuX8AcAAEgLl/gHAABIC5cACAAASAuXCAgAAEgLlxAIAABIC5cYCAAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuPgAgAAEiLh8ABAABIi5egBgAASDHCSCHKSDHQSImHYAcAAEiLh8gBAABIi5eoBgAASDHCSCHKSDHQSImHaAcAAEiLh9ABAABIi5ewBgAASDHCSCHKSDHQSImHcAcAAEiLh9gBAABIi5e4BgAASDHCSCHKSDHQSImHeAcAAEiLh+ABAABIi5fABgAASDHCSCHKSDHQSImHgAcAAEiLh+gBAABIi5fIBgAASDHCSCHKSDHQSImHiAcAAEiLh/ABAABIi5fQBgAASDHCSCHKSDHQSImHUAgAAEiLh/gBAABIi5fYBgAASDHCSCHKSDHQSImHWAgAAEiLhwACAABIi5fgBgAASDHCSCHKSDHQSImHYAgAAEiLhwgCAABIi5foBgAASDHCSCHKSDHQSImHaAgAAEiLhxACAABIi5fwBgAASDHCSCHKSDHQSImHcAgAAEiLhxgCAABIi5f4BgAASDHCSCHKSDHQSImHeAgAAMM="
+call {vg_p384_check_curve}
+.base64 "ww=="
 .p2align 6"#,
+        vg_p384_check_x = sym crate::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,
+        vg_p384_check_y = sym crate::ec_p384_compressed::vg_p384_check_y::vg_p384_check_y,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
+        vg_p384_check_curve = sym crate::ec_p384_compressed::vg_p384_check_curve::vg_p384_check_curve,
     )
 }

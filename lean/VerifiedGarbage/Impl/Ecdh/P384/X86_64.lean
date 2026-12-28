@@ -44,7 +44,7 @@ def exchangeP384 : Prog isa :=
     (Cfg.mulQJA p384.divs (fun p => .call "vg_p384_double_in" (doubleIn p384.MH p384.rcbSlots p))) middleBaseP384
 
 /-- `exchangeP384`, its repeated code shared. -/
-def exchangeP384S : Prog isa := exchangeP384.shareP384
+def exchangeP384S : Prog isa := exchangeP384.shareP384 "vg_ecdh_p384"
 
 end VG.Impl.Ecdh.X86_64
 

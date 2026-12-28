@@ -104,30 +104,7 @@ vg_ec_p384_decompress_public_key:
 	mov rsi, rcx
 	mov rdx, rcx
 	call {vg_p384_setup}
-	movabs rax, -8589934591
-	mov QWORD PTR [rdi+1936], rax
-	movabs rax, 8589934592
-	mov QWORD PTR [rdi+1944], rax
-	movabs rax, -8589934592
-	mov QWORD PTR [rdi+1952], rax
-	movabs rax, 8589934592
-	mov QWORD PTR [rdi+1960], rax
-	mov eax, 1
-	mov QWORD PTR [rdi+1968], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+1976], rax
-	movabs rax, 581395848458481100
-	mov QWORD PTR [rdi+1984], rax
-	movabs rax, -636786727019859220
-	mov QWORD PTR [rdi+1992], rax
-	movabs rax, 8643006485390950958
-	mov QWORD PTR [rdi+2000], rax
-	movabs rax, -2074105615313827102
-	mov QWORD PTR [rdi+2008], rax
-	movabs rax, -5320121202432139116
-	mov QWORD PTR [rdi+2016], rax
-	movabs rax, -3672666480684580871
-	mov QWORD PTR [rdi+2024], rax
+	call {vg_p384_curve_consts}
 	movzx edx, BYTE PTR [r9]
 	mov QWORD PTR [rdi+1600], rdx
 	and rdx, -2
@@ -137,23 +114,7 @@ vg_ec_p384_decompress_public_key:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
-	mov rdx, QWORD PTR [rdi+1648]
-	sub rdx, QWORD PTR [rdi+64]
-	mov rdx, QWORD PTR [rdi+1656]
-	sbb rdx, QWORD PTR [rdi+72]
-	mov rdx, QWORD PTR [rdi+1664]
-	sbb rdx, QWORD PTR [rdi+80]
-	mov rdx, QWORD PTR [rdi+1672]
-	sbb rdx, QWORD PTR [rdi+88]
-	mov rdx, QWORD PTR [rdi+1680]
-	sbb rdx, QWORD PTR [rdi+96]
-	mov rdx, QWORD PTR [rdi+1688]
-	sbb rdx, QWORD PTR [rdi+104]
-	sbb rax, rax
-	mov rdx, rax
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
+	call {vg_p384_check_x}
 	mov esi, 1696
 	mov edx, 1648
 	mov ecx, 1936
@@ -588,30 +549,7 @@ vg_ec_p384_decompress_public_key_adx:
 	mov rsi, rcx
 	mov rdx, rcx
 	call {vg_p384_setup}
-	movabs rax, -8589934591
-	mov QWORD PTR [rdi+1936], rax
-	movabs rax, 8589934592
-	mov QWORD PTR [rdi+1944], rax
-	movabs rax, -8589934592
-	mov QWORD PTR [rdi+1952], rax
-	movabs rax, 8589934592
-	mov QWORD PTR [rdi+1960], rax
-	mov eax, 1
-	mov QWORD PTR [rdi+1968], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+1976], rax
-	movabs rax, 581395848458481100
-	mov QWORD PTR [rdi+1984], rax
-	movabs rax, -636786727019859220
-	mov QWORD PTR [rdi+1992], rax
-	movabs rax, 8643006485390950958
-	mov QWORD PTR [rdi+2000], rax
-	movabs rax, -2074105615313827102
-	mov QWORD PTR [rdi+2008], rax
-	movabs rax, -5320121202432139116
-	mov QWORD PTR [rdi+2016], rax
-	movabs rax, -3672666480684580871
-	mov QWORD PTR [rdi+2024], rax
+	call {vg_p384_curve_consts}
 	movzx edx, BYTE PTR [r9]
 	mov QWORD PTR [rdi+1600], rdx
 	and rdx, -2
@@ -621,23 +559,7 @@ vg_ec_p384_decompress_public_key_adx:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
-	mov rdx, QWORD PTR [rdi+1648]
-	sub rdx, QWORD PTR [rdi+64]
-	mov rdx, QWORD PTR [rdi+1656]
-	sbb rdx, QWORD PTR [rdi+72]
-	mov rdx, QWORD PTR [rdi+1664]
-	sbb rdx, QWORD PTR [rdi+80]
-	mov rdx, QWORD PTR [rdi+1672]
-	sbb rdx, QWORD PTR [rdi+88]
-	mov rdx, QWORD PTR [rdi+1680]
-	sbb rdx, QWORD PTR [rdi+96]
-	mov rdx, QWORD PTR [rdi+1688]
-	sbb rdx, QWORD PTR [rdi+104]
-	sbb rax, rax
-	mov rdx, rax
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
+	call {vg_p384_check_x}
 	mov esi, 1696
 	mov edx, 1648
 	mov ecx, 1936

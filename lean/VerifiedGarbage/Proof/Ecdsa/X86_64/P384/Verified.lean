@@ -546,7 +546,7 @@ theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX
 
 theorem signS_inlineOk : signP384S.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead : Proof.P384.X86_64.Shared.Dead signP384 := by lit_decide
+theorem sign_dead : Proof.P384.X86_64.Shared.Dead signP384 "vg_ecdsa_p384_sign_k" := by lit_decide
 
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 24 bytes below `rsp`. -/

@@ -28,7 +28,8 @@ def compress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Frame.X86_64.fram
 
 /-- `vg_ec_p384_decompress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
 def decompress.body (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
-  scrubAll .sse 32 16 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressChain c VG.Impl.EcKey.Compressed.X86_64.chainP384).shareP384
+  scrubAll .sse 32 16 <|
+    (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressChain c VG.Impl.EcKey.Compressed.X86_64.chainP384).shareP384 "vg_ec_p384_decompress_public_key"
 
 /-- `decompress.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def decompress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Frame.X86_64.framed (decompress.body c)

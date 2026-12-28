@@ -384,31 +384,7 @@ vg_p384_mul_base:
 	mov r8d, 208
 	mov r11d, 784
 	call {vg_p384_select}
-	xor rcx, -1
-	movabs rax, -4294967295
-	and rax, rcx
-	or rax, QWORD PTR [rdi+784]
-	mov QWORD PTR [rdi+784], rax
-	mov eax, -1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+792]
-	mov QWORD PTR [rdi+792], rax
-	mov eax, 1
-	and rax, rcx
-	or rax, QWORD PTR [rdi+800]
-	mov QWORD PTR [rdi+800], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+808]
-	mov QWORD PTR [rdi+808], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+816]
-	mov QWORD PTR [rdi+816], rax
-	xor eax, eax
-	and rax, rcx
-	or rax, QWORD PTR [rdi+824]
-	mov QWORD PTR [rdi+824], rax
+	call {vg_p384_out_fix}
 	mov rsi, QWORD PTR [rdi+2608]
 	mov rbx, QWORD PTR [rdi+1456]
 	mov r12, QWORD PTR [rdi+1472]

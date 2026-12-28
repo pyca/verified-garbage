@@ -17,7 +17,7 @@ open VG.X86_64 VG.Impl.Ecdsa.X86_64
 def publicKeyP384Avx2NoAdx : Prog isa := publicKeyBaseP384 callMulBaseP384Avx2NoAdx
 
 /-- `publicKeyP384Avx2NoAdx`, its repeated code shared. -/
-def publicKeyP384Avx2NoAdxS : Prog isa := publicKeyP384Avx2NoAdx.shareP384
+def publicKeyP384Avx2NoAdxS : Prog isa := publicKeyP384Avx2NoAdx.shareP384 "vg_ec_p384_public_key"
 
 end VG.Impl.EcKey.X86_64
 

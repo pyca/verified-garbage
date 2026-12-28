@@ -23,7 +23,9 @@ call {vg_inv6_ifma}
 call {vg_p384_mul_mod_p_adx}
 .base64 "vtAGAAC6oAYAALkAAQAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "TIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAARTH2TAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYcABwAATImPCAcAAEyJlxAHAABMiZ8YBwAATImnIAcAAEyJrygHAAC+MAcAALoQBgAAuSACAAA="
+.base64 "TIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAARTH2TAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAA=="
+call {vg_p384_reduce_n}
+.base64 "TImHAAcAAEyJjwgHAABMiZcQBwAATImfGAcAAEyJpyAHAABMia8oBwAAvjAHAAC6EAYAALkgAgAA"
 call {vg_p384_mul_mod_n_adx}
 call {vg_ecdsa_p384_sign_checks}
 .base64 "QblwAwAAQbhwAAAA"
@@ -40,7 +42,9 @@ call {vg_p384_mul_mod_n_adx}
 call {vg_p384_mul_mod_n_adx}
 .base64 "vvAHAAC6YAcAALmQBwAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAARTH2TAOHwAcAAEwTj8gHAABME5fQBwAATBOf2AcAAEwTp+AHAABME6/oBwAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYfwBwAATImP+AcAAEyJlwAIAABMiZ8ICAAATImnEAgAAEyJrxgIAAC+IAgAALqwBQAAufAHAAA="
+.base64 "TIuH8AcAAEyLj/gHAABMi5cACAAATIufCAgAAEyLpxAIAABMi68YCAAARTH2TAOHwAcAAEwTj8gHAABME5fQBwAATBOf2AcAAEwTp+AHAABME6/oBwAASYPWAA=="
+call {vg_p384_reduce_n}
+.base64 "TImH8AcAAEyJj/gHAABMiZcACAAATImfCAgAAEyJpxAIAABMia8YCAAAviAIAAC6sAUAALnwBwAA"
 call {vg_p384_mul_mod_n_adx}
 .base64 "vlAIAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n_adx}
@@ -52,6 +56,7 @@ call {vg_ecdsa_p384_sign_finish}
         vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_inv6_ifma = sym crate::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        vg_p384_reduce_n = sym crate::ecdsa_p384::vg_p384_reduce_n::vg_p384_reduce_n,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
         vg_ecdsa_p384_sign_checks = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_checks::vg_ecdsa_p384_sign_checks,
         vg_ecdsa_p384_sign_finish = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_finish::vg_ecdsa_p384_sign_finish,

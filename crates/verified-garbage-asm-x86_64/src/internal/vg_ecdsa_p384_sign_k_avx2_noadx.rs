@@ -17,14 +17,14 @@ call {vg_p384_mul_base_avx2_noadx}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 call {vg_ecdsa_p384_sign_middle}
 .base64 "QblwAwAAQbhwAAAA"
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbgwBwAA"
 call {vg_p384_copy}
-.base64 "SLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_p384_inv_consts_n}
 call {vg_inv6}
 call {vg_ecdsa_p384_sign_scalar}
 .base64 "ww=="
@@ -32,8 +32,10 @@ call {vg_ecdsa_p384_sign_scalar}
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym crate::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
         vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_p = sym crate::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ecdsa_p384_sign_middle = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_middle::vg_ecdsa_p384_sign_middle,
+        vg_p384_inv_consts_n = sym crate::ecdsa_p384::vg_p384_inv_consts_n::vg_p384_inv_consts_n,
         vg_ecdsa_p384_sign_scalar = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_scalar::vg_ecdsa_p384_sign_scalar,
     )
 }

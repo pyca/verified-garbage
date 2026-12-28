@@ -55,7 +55,7 @@ materialize_shared baseline := code false
 materialize_shared accelerated := code true
 
 /-- `code`, its repeated code shared. -/
-abbrev codeS (adx : Bool) : Prog isa := (code adx).shareP384 
+abbrev codeS (adx : Bool) : Prog isa := (code adx).shareP384 "vg_ec_p384_decompress_public_key"
 
 materialize_shared baselineS := codeS false
 materialize_shared acceleratedS := codeS true
@@ -94,7 +94,7 @@ theorem inlineOk2 (adx : Bool) : (code adx).InlineOkN 2 = true := by
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
   cases adx <;> lit_decide
 
-theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx)  := by
+theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx) "vg_ec_p384_decompress_public_key" := by
   cases adx <;> lit_decide
 
 theorem sat8 : ∃ s, (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 8).pre s := by

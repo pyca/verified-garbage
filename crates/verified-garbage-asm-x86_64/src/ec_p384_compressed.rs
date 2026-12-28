@@ -51,7 +51,10 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key(out: *mut 
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}
-.base64 "SLgBAAAA/v///0iJh5AHAABIuAAAAAACAAAASImHmAcAAEi4AAAAAP7///9IiYegBwAASLgAAAAAAgAAAEiJh6gHAAC4AQAAAEiJh7AHAAAxwEiJh7gHAABIuMwtQZ1xiBEISImHwAcAAEi47DJMetitKfdIiYfIBwAASLguAiAZmyDyd0iJh9AHAABIuOKKk5TuSzfjSImH2AcAAEi4lCACH/QhK7ZIiYfgBwAASLj5v09gSxEIzUiJh+gHAABBD7YRSImXQAYAAEiD4v5Ig/ICSIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXcAYAAEgrV0BIi5d4BgAASBtXSEiLl4AGAABIG1dQSIuXiAYAAEgbV1hIi5eQBgAASBtXYEiLl5gGAABIG1doSBnASInCSIuHgAgAAEgh0EiJh4AIAAC+oAYAALpwBgAAuZAHAAA="
+call {vg_p384_curve_consts}
+.base64 "QQ+2EUiJl0AGAABIg+L+SIPyAkiD+gFIGdJIi4eACAAASCHQSImHgAgAAA=="
+call {vg_p384_check_x}
+.base64 "vqAGAAC6cAYAALmQBwAA"
 call {vg_p384_mul_mod_p}
 .base64 "vvAHAAC6oAYAALmgBgAA"
 call {vg_p384_mul_mod_p}
@@ -156,6 +159,8 @@ call {vg_p384_sub}
 .base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
+        vg_p384_curve_consts = sym super::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
+        vg_p384_check_x = sym super::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sqr_n = sym super::ec_p384_compressed::vg_p384_sqr_n::vg_p384_sqr_n,
@@ -220,7 +225,10 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key_adx(out: *
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}
-.base64 "SLgBAAAA/v///0iJh5AHAABIuAAAAAACAAAASImHmAcAAEi4AAAAAP7///9IiYegBwAASLgAAAAAAgAAAEiJh6gHAAC4AQAAAEiJh7AHAAAxwEiJh7gHAABIuMwtQZ1xiBEISImHwAcAAEi47DJMetitKfdIiYfIBwAASLguAiAZmyDyd0iJh9AHAABIuOKKk5TuSzfjSImH2AcAAEi4lCACH/QhK7ZIiYfgBwAASLj5v09gSxEIzUiJh+gHAABBD7YRSImXQAYAAEiD4v5Ig/ICSIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXcAYAAEgrV0BIi5d4BgAASBtXSEiLl4AGAABIG1dQSIuXiAYAAEgbV1hIi5eQBgAASBtXYEiLl5gGAABIG1doSBnASInCSIuHgAgAAEgh0EiJh4AIAAC+oAYAALpwBgAAuZAHAAA="
+call {vg_p384_curve_consts}
+.base64 "QQ+2EUiJl0AGAABIg+L+SIPyAkiD+gFIGdJIi4eACAAASCHQSImHgAgAAA=="
+call {vg_p384_check_x}
+.base64 "vqAGAAC6cAYAALmQBwAA"
 call {vg_p384_mul_mod_p_adx}
 .base64 "vvAHAAC6oAYAALmgBgAA"
 call {vg_p384_mul_mod_p_adx}
@@ -325,6 +333,8 @@ call {vg_p384_sub}
 .base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
+        vg_p384_curve_consts = sym super::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
+        vg_p384_check_x = sym super::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_add = sym super::ec_p384::vg_p384_add::vg_p384_add,
         vg_p384_sqr_n_adx = sym super::ec_p384_compressed::vg_p384_sqr_n_adx::vg_p384_sqr_n_adx,
@@ -334,12 +344,28 @@ call {vg_p384_sub}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_check_curve.rs"]
+pub(crate) mod vg_p384_check_curve;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_check_point.rs"]
 pub(crate) mod vg_p384_check_point;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_check_point_adx.rs"]
 pub(crate) mod vg_p384_check_point_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_check_x.rs"]
+pub(crate) mod vg_p384_check_x;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_check_y.rs"]
+pub(crate) mod vg_p384_check_y;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_curve_consts.rs"]
+pub(crate) mod vg_p384_curve_consts;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_peer.rs"]

@@ -81,7 +81,7 @@ call {vg_p384_mul_base_avx2_noadx}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 call {vg_ec_p384_public_key_middle}
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
@@ -89,6 +89,7 @@ call {vg_ec_p384_public_key_middle}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym super::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_p = sym super::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
@@ -118,7 +119,7 @@ call {vg_p384_mul_base}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 call {vg_ec_p384_public_key_middle}
 .base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
@@ -126,6 +127,7 @@ call {vg_ec_p384_public_key_middle}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_p = sym super::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
@@ -150,6 +152,10 @@ pub(crate) mod vg_inv_ifma_pass;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add.rs"]
 pub(crate) mod vg_p384_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_carry_save_avx2.rs"]
+pub(crate) mod vg_p384_carry_save_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_chord8_ifma.rs"]
@@ -192,6 +198,10 @@ pub(crate) mod vg_p384_hcomb4_step_avx2;
 pub(crate) mod vg_p384_hcomb_point_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_inv_consts_p.rs"]
+pub(crate) mod vg_p384_inv_consts_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_mul2.rs"]
 pub(crate) mod vg_p384_mul2;
 
@@ -232,8 +242,16 @@ pub(crate) mod vg_p384_mul_mod_p_adx;
 pub(crate) mod vg_p384_mul_tiles_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_out_fix.rs"]
+pub(crate) mod vg_p384_out_fix;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_pair8_ifma.rs"]
 pub(crate) mod vg_p384_pair8_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_result_words.rs"]
+pub(crate) mod vg_p384_result_words;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_rise8_ifma.rs"]

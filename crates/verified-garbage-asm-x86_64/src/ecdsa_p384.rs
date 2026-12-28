@@ -200,7 +200,7 @@ call {vg_ecdsa_p384_verify_tail_adx}
 }
 
 /// The CPU features `vg_ecdsa_p384_verify_avx2` requires (`Artifact.features`).
-pub const VG_ECDSA_P384_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX);
+pub const VG_ECDSA_P384_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
 /// ECDSA signature verification over P-384 (FIPS 186-5 §6.4.2): whether the signature at `sig` (`r` then `s`, 48 bytes each, most significant first) of the hash at `digest` (`digest_len` bytes, the hash function's output, of any length; `e` is its leftmost 384 bits, or all of it if it is shorter) verifies with the public key at `public`, which must be a valid public key in the uncompressed form of SEC 1 §2.3.3 (`04`, then `x` and `y` in 48 bytes each, most significant first, both below `p`, on the curve; SP 800-56A §5.6.2.3.3). Returns 1 if it does, and 0 if it does not or the public key is not valid.
 ///
@@ -217,7 +217,7 @@ pub const VG_ECDSA_P384_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = v
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 144 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx2` and `avx` target features.
+/// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_avx2(public: *const [u8; 97], digest: *const u8, digest_len: usize, sig: *const [u8; 96], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
@@ -250,7 +250,7 @@ call {vg_ecdsa_p384_verify_scalars}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbgwBwAA"
 call {vg_p384_copy}
-.base64 "SLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_p384_inv_consts_n}
 call {vg_inv6}
 call {vg_ecdsa_p384_verify_uv}
 .base64 "uAEAAABIiYegAwAAMcBIiYeoAwAASImHsAMAAEiJh7gDAABIiYfAAwAASImHyAMAAL7gAgAAumAHAAC5oAMAAA=="
@@ -258,7 +258,8 @@ call {vg_p384_mul_mod_p}
 .base64 "vhADAAC6UAgAALmgAwAA"
 call {vg_p384_mul_mod_p}
 call {vg_p384_consts_avx2}
-.base64 "SYn6SYHC4AwAAMX978DF/n+HwAgAAMX+f4fgCAAAxf5/hwAJAADF/n+HIAkAAMX+f4dACQAAxf5/h2AJAADF/n+HgAkAAMX+f4egCQAAScfB/////0nB6RBIi4fgAgAASIuP6AIAAEiLl/ACAABJicBNIchMiYfACAAASMHoMEmJyEnB4BBMCcBMIchIiYfgCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ACQAASMHqEEiJlyAJAABIi4f4AgAASIuPAAMAAEiLlwgDAABJicBNIchMiYdACQAASMHoMEmJyEnB4BBMCcBMIchIiYdgCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ACQAASMHqEEiJl6AJAABIi4cQAwAASIuPGAMAAEiLlyADAABJicBNIchMiYfICAAASMHoMEmJyEnB4BBMCcBMIchIiYfoCAAASMHpIEmJ0EnB4CBMCcFMIclIiY8ICQAASMHqEEiJlygJAABIi4coAwAASIuPMAMAAEiLlzgDAABJicBNIchMiYdICQAASMHoMEmJyEnB4BBMCcBMIchIiYdoCQAASMHpIEmJ0EnB4CBMCcFMIclIiY+ICQAASMHqEEiJl6gJAAC4AQAAAEiJh9gIAADF/m+HwAgAAMX+b4/gCAAAxf5vlwAJAADF/m+fIAkAAMX+b6dACQAAxf5vr2AJAADF/m+3gAkAAMX+b7+gCQAA"
+call {vg_p384_table_first_avx2}
+.base64 "xf5vh8AIAADF/m+P4AgAAMX+b5cACQAAxf5vnyAJAADF/m+nQAkAAMX+b69gCQAAxf5vt4AJAADF/m+/oAkAAA=="
 call {vg_p384_table_double_avx2}
 .base64 "Mds="
 26:
@@ -282,7 +283,7 @@ call {vg_p384_copy}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbhAAwAA"
 call {vg_p384_copy}
-.base64 "SLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
+call {vg_p384_inv_consts_p}
 call {vg_inv6}
 .base64 "QbkAHwAAQbiwBQAA"
 call {vg_p384_copy}
@@ -351,13 +352,16 @@ call {vg_ecdsa_p384_verify_tail}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_ecdsa_p384_verify_scalars = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars::vg_ecdsa_p384_verify_scalars,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_n = sym super::ecdsa_p384::vg_p384_inv_consts_n::vg_p384_inv_consts_n,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ecdsa_p384_verify_uv = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv::vg_ecdsa_p384_verify_uv,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_consts_avx2 = sym super::ecdh_p384::vg_p384_consts_avx2::vg_p384_consts_avx2,
+        vg_p384_table_first_avx2 = sym super::ecdh_p384::vg_p384_table_first_avx2::vg_p384_table_first_avx2,
         vg_p384_table_double_avx2 = sym super::ecdh_p384::vg_p384_table_double_avx2::vg_p384_table_double_avx2,
         vg_p384_table_add_avx2 = sym super::ecdh_p384::vg_p384_table_add_avx2::vg_p384_table_add_avx2,
         vg_p384_table_z_avx2 = sym super::ecdh_p384::vg_p384_table_z_avx2::vg_p384_table_z_avx2,
+        vg_p384_inv_consts_p = sym super::ec_p384::vg_p384_inv_consts_p::vg_p384_inv_consts_p,
         vg_p384_table_entry_avx2 = sym super::ecdh_p384::vg_p384_table_entry_avx2::vg_p384_table_entry_avx2,
         vg_p384_joint_digits = sym super::ecdsa_p384::vg_p384_joint_digits::vg_p384_joint_digits,
         vg_p384_double_avx2 = sym super::ecdh_p384::vg_p384_double_avx2::vg_p384_double_avx2,
@@ -417,7 +421,7 @@ call {vg_ecdsa_p384_verify_scalars}
 call {vg_p384_copy}
 .base64 "QbmgAwAAQbgwBwAA"
 call {vg_p384_copy}
-.base64 "SLhF3I/oiWDUbkiJh9APAABIuFn+1UpPnpqISImH4AUAAEi4XYehMSoQmXJIiYfoBQAASLjs4JP6raAfk0iJh/AFAABIuGQe+gTzNjAYSImH+AUAAEi4+C3mWFW6SGpIiYcABgAASLigrkQzQdHbgkiJhwgGAAA="
+call {vg_p384_inv_consts_n}
 call {vg_inv6}
 call {vg_ecdsa_p384_verify_uv}
 call {vg_p384_joint_digits}
@@ -430,6 +434,7 @@ call {vg_ecdsa_p384_verify_tail}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_ecdsa_p384_verify_scalars = sym super::ecdsa_p384::vg_ecdsa_p384_verify_scalars::vg_ecdsa_p384_verify_scalars,
         vg_p384_copy = sym super::ec_p384::vg_p384_copy::vg_p384_copy,
+        vg_p384_inv_consts_n = sym super::ecdsa_p384::vg_p384_inv_consts_n::vg_p384_inv_consts_n,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_ecdsa_p384_verify_uv = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv::vg_ecdsa_p384_verify_uv,
         vg_p384_joint_digits = sym super::ecdsa_p384::vg_p384_joint_digits::vg_p384_joint_digits,
@@ -602,6 +607,14 @@ pub(crate) mod vg_ecdsa_p384_verify_uv_adx;
 pub(crate) mod vg_p384_add_or_set_avx2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_check_scalar.rs"]
+pub(crate) mod vg_p384_check_scalar;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_inv_consts_n.rs"]
+pub(crate) mod vg_p384_inv_consts_n;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_jac_add_affine.rs"]
 pub(crate) mod vg_p384_jac_add_affine;
 
@@ -628,3 +641,7 @@ pub(crate) mod vg_p384_mul_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_n_adx.rs"]
 pub(crate) mod vg_p384_mul_mod_n_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_reduce_n.rs"]
+pub(crate) mod vg_p384_reduce_n;

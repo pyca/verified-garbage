@@ -15,12 +15,15 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_middle() {
 call {vg_p384_mul_mod_p}
 .base64 "vtAGAAC6oAYAALkAAQAA"
 call {vg_p384_mul_mod_p}
-.base64 "TIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAARTH2TAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAEyJh9APAABMiY/YDwAATImX4A8AAEyJn+gPAABMiafwDwAATImv+A8AAEwrR3BMG094TBuXgAAAAEwbn4gAAABMG6eQAAAATBuvmAAAAEmD3gBMD0KH0A8AAEwPQo/YDwAATA9Cl+APAABMD0Kf6A8AAEwPQqfwDwAATA9Cr/gPAABMiYcABwAATImPCAcAAEyJlxAHAABMiZ8YBwAATImnIAcAAEyJrygHAAC+MAcAALoQBgAAuSACAAA="
+.base64 "TIuH0AYAAEyLj9gGAABMi5fgBgAATIuf6AYAAEyLp/AGAABMi6/4BgAARTH2TAOH0AAAAEwTj9gAAABME5fgAAAATBOf6AAAAEwTp/AAAABME6/4AAAASYPWAA=="
+call {vg_p384_reduce_n}
+.base64 "TImHAAcAAEyJjwgHAABMiZcQBwAATImfGAcAAEyJpyAHAABMia8oBwAAvjAHAAC6EAYAALkgAgAA"
 call {vg_p384_mul_mod_n}
 call {vg_ecdsa_p384_sign_checks}
 .base64 "ww=="
 .p2align 6"#,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_p384_reduce_n = sym crate::ecdsa_p384::vg_p384_reduce_n::vg_p384_reduce_n,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
         vg_ecdsa_p384_sign_checks = sym crate::ecdsa_p384::vg_ecdsa_p384_sign_checks::vg_ecdsa_p384_sign_checks,
     )

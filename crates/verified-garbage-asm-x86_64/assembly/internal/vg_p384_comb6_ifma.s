@@ -51,27 +51,7 @@ vg_p384_comb6_ifma:
 	mov QWORD PTR [rdi+3512], rax
 	mov eax, 64
 	mov QWORD PTR [rdi+3520], rax
-	mov r8, QWORD PTR [rdi+3472]
-	add r8, QWORD PTR [rdi+1552]
-	mov QWORD PTR [rdi+3472], r8
-	mov r8, QWORD PTR [rdi+3480]
-	adc r8, QWORD PTR [rdi+1560]
-	mov QWORD PTR [rdi+3480], r8
-	mov r8, QWORD PTR [rdi+3488]
-	adc r8, QWORD PTR [rdi+1568]
-	mov QWORD PTR [rdi+3488], r8
-	mov r8, QWORD PTR [rdi+3496]
-	adc r8, QWORD PTR [rdi+1576]
-	mov QWORD PTR [rdi+3496], r8
-	mov r8, QWORD PTR [rdi+3504]
-	adc r8, QWORD PTR [rdi+1584]
-	mov QWORD PTR [rdi+3504], r8
-	mov r8, QWORD PTR [rdi+3512]
-	adc r8, QWORD PTR [rdi+1592]
-	mov QWORD PTR [rdi+3512], r8
-	mov r8, QWORD PTR [rdi+3520]
-	adc r8, 0
-	mov QWORD PTR [rdi+3520], r8
+	call {vg_p384_add_scalar}
 	xor ebx, ebx
 20:
 	movzx eax, BYTE PTR [rdi+rbx*1+3472]
@@ -3534,25 +3514,7 @@ vg_p384_comb6_ifma:
 	adc r12, QWORD PTR [rdi+768]
 	adc r13, QWORD PTR [rdi+776]
 	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
+	call {vg_p384_reduce_p}
 	mov QWORD PTR [rdi+736], r8
 	mov QWORD PTR [rdi+744], r9
 	mov QWORD PTR [rdi+752], r10
@@ -3599,25 +3561,7 @@ vg_p384_comb6_ifma:
 	adc r12, QWORD PTR [rdi+816]
 	adc r13, QWORD PTR [rdi+824]
 	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
+	call {vg_p384_reduce_p}
 	mov QWORD PTR [rdi+784], r8
 	mov QWORD PTR [rdi+792], r9
 	mov QWORD PTR [rdi+800], r10
@@ -3664,25 +3608,7 @@ vg_p384_comb6_ifma:
 	adc r12, QWORD PTR [rdi+864]
 	adc r13, QWORD PTR [rdi+872]
 	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
+	call {vg_p384_reduce_p}
 	mov QWORD PTR [rdi+832], r8
 	mov QWORD PTR [rdi+840], r9
 	mov QWORD PTR [rdi+848], r10

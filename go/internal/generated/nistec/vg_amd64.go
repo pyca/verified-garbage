@@ -267,7 +267,7 @@ func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 //   - None of out, d, peer and scratch may overlap the return address on the
 //     stack or the 40 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx2 and avx CPU features.
+//   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
 func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
@@ -479,7 +479,7 @@ func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scrat
 //   - None of public, digest, sig and scratch may overlap the return address on
 //     the stack or the 144 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-//   - The CPU must support the avx2 and avx CPU features.
+//   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
 func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)

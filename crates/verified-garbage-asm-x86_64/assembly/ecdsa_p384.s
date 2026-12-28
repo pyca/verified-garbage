@@ -538,20 +538,7 @@ vg_ecdsa_p384_verify_avx2:
 	mov r9d, 928
 	mov r8d, 1840
 	call {vg_p384_copy}
-	movabs rax, 7986114184663260229
-	mov QWORD PTR [rdi+4048], rax
-	movabs rax, -8603390074742768039
-	mov QWORD PTR [rdi+1504], rax
-	movabs rax, 8257649165167855453
-	mov QWORD PTR [rdi+1512], rax
-	movabs rax, -7845375356762332948
-	mov QWORD PTR [rdi+1520], rax
-	movabs rax, 1742953473180835428
-	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 7658576042069995000
-	mov QWORD PTR [rdi+1536], rax
-	movabs rax, -9017383750916067680
-	mov QWORD PTR [rdi+1544], rax
+	call {vg_p384_inv_consts_n}
 	call {vg_inv6}
 	call {vg_ecdsa_p384_verify_uv}
 	mov eax, 1
@@ -571,101 +558,7 @@ vg_ecdsa_p384_verify_avx2:
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
 	call {vg_p384_consts_avx2}
-	mov r10, rdi
-	add r10, 3296
-	vpxor ymm0, ymm0, ymm0
-	vmovdqu YMMWORD PTR [rdi+2240], ymm0
-	vmovdqu YMMWORD PTR [rdi+2272], ymm0
-	vmovdqu YMMWORD PTR [rdi+2304], ymm0
-	vmovdqu YMMWORD PTR [rdi+2336], ymm0
-	vmovdqu YMMWORD PTR [rdi+2368], ymm0
-	vmovdqu YMMWORD PTR [rdi+2400], ymm0
-	vmovdqu YMMWORD PTR [rdi+2432], ymm0
-	vmovdqu YMMWORD PTR [rdi+2464], ymm0
-	mov r9, -1
-	shr r9, 16
-	mov rax, QWORD PTR [rdi+736]
-	mov rcx, QWORD PTR [rdi+744]
-	mov rdx, QWORD PTR [rdi+752]
-	mov r8, rax
-	and r8, r9
-	mov QWORD PTR [rdi+2240], r8
-	shr rax, 48
-	mov r8, rcx
-	shl r8, 16
-	or rax, r8
-	and rax, r9
-	mov QWORD PTR [rdi+2272], rax
-	shr rcx, 32
-	mov r8, rdx
-	shl r8, 32
-	or rcx, r8
-	and rcx, r9
-	mov QWORD PTR [rdi+2304], rcx
-	shr rdx, 16
-	mov QWORD PTR [rdi+2336], rdx
-	mov rax, QWORD PTR [rdi+760]
-	mov rcx, QWORD PTR [rdi+768]
-	mov rdx, QWORD PTR [rdi+776]
-	mov r8, rax
-	and r8, r9
-	mov QWORD PTR [rdi+2368], r8
-	shr rax, 48
-	mov r8, rcx
-	shl r8, 16
-	or rax, r8
-	and rax, r9
-	mov QWORD PTR [rdi+2400], rax
-	shr rcx, 32
-	mov r8, rdx
-	shl r8, 32
-	or rcx, r8
-	and rcx, r9
-	mov QWORD PTR [rdi+2432], rcx
-	shr rdx, 16
-	mov QWORD PTR [rdi+2464], rdx
-	mov rax, QWORD PTR [rdi+784]
-	mov rcx, QWORD PTR [rdi+792]
-	mov rdx, QWORD PTR [rdi+800]
-	mov r8, rax
-	and r8, r9
-	mov QWORD PTR [rdi+2248], r8
-	shr rax, 48
-	mov r8, rcx
-	shl r8, 16
-	or rax, r8
-	and rax, r9
-	mov QWORD PTR [rdi+2280], rax
-	shr rcx, 32
-	mov r8, rdx
-	shl r8, 32
-	or rcx, r8
-	and rcx, r9
-	mov QWORD PTR [rdi+2312], rcx
-	shr rdx, 16
-	mov QWORD PTR [rdi+2344], rdx
-	mov rax, QWORD PTR [rdi+808]
-	mov rcx, QWORD PTR [rdi+816]
-	mov rdx, QWORD PTR [rdi+824]
-	mov r8, rax
-	and r8, r9
-	mov QWORD PTR [rdi+2376], r8
-	shr rax, 48
-	mov r8, rcx
-	shl r8, 16
-	or rax, r8
-	and rax, r9
-	mov QWORD PTR [rdi+2408], rax
-	shr rcx, 32
-	mov r8, rdx
-	shl r8, 32
-	or rcx, r8
-	and rcx, r9
-	mov QWORD PTR [rdi+2440], rcx
-	shr rdx, 16
-	mov QWORD PTR [rdi+2472], rdx
-	mov eax, 1
-	mov QWORD PTR [rdi+2264], rax
+	call {vg_p384_table_first_avx2}
 	vmovdqu ymm0, YMMWORD PTR [rdi+2240]
 	vmovdqu ymm1, YMMWORD PTR [rdi+2272]
 	vmovdqu ymm2, YMMWORD PTR [rdi+2304]
@@ -736,20 +629,7 @@ vg_ecdsa_p384_verify_avx2:
 	mov r9d, 928
 	mov r8d, 832
 	call {vg_p384_copy}
-	movabs rax, 4294967297
-	mov QWORD PTR [rdi+4048], rax
-	xor eax, eax
-	mov QWORD PTR [rdi+1504], rax
-	movabs rax, -17592186042368
-	mov QWORD PTR [rdi+1512], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1520], rax
-	movabs rax, -17592186044416
-	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 17592186046463
-	mov QWORD PTR [rdi+1536], rax
-	mov eax, 2048
-	mov QWORD PTR [rdi+1544], rax
+	call {vg_p384_inv_consts_p}
 	call {vg_inv6}
 	mov r9d, 7936
 	mov r8d, 1456
@@ -1288,20 +1168,7 @@ vg_ecdsa_p384_verify:
 	mov r9d, 928
 	mov r8d, 1840
 	call {vg_p384_copy}
-	movabs rax, 7986114184663260229
-	mov QWORD PTR [rdi+4048], rax
-	movabs rax, -8603390074742768039
-	mov QWORD PTR [rdi+1504], rax
-	movabs rax, 8257649165167855453
-	mov QWORD PTR [rdi+1512], rax
-	movabs rax, -7845375356762332948
-	mov QWORD PTR [rdi+1520], rax
-	movabs rax, 1742953473180835428
-	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 7658576042069995000
-	mov QWORD PTR [rdi+1536], rax
-	movabs rax, -9017383750916067680
-	mov QWORD PTR [rdi+1544], rax
+	call {vg_p384_inv_consts_n}
 	call {vg_inv6}
 	call {vg_ecdsa_p384_verify_uv}
 	call {vg_p384_joint_digits}

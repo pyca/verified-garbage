@@ -403,7 +403,7 @@ theorem code_ok : jointVerifyP384Avx2NoAdxS.InlineOkN 5 = true :=
 theorem code_all : (jointVerifyP384Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline := by
   kernel_rfl
 
-theorem code_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384Avx2NoAdx := by lit_decide
+theorem code_dead : Proof.P384.X86_64.Shared.Dead jointVerifyP384Avx2NoAdx "vg_ecdsa_p384_verify_avx2" := by lit_decide
 
 /-- With its calls inlined, `jointVerifyP384Avx2NoAdxS` runs as the code its proofs run. -/
 theorem code_same : SameRuns (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p384v pointsI.inlineAll true).inline

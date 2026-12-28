@@ -372,7 +372,7 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP3
 
 theorem signS_inlineOk_ifma : signP384IfmaS.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead_ifma : Proof.P384.X86_64.Shared.Dead signP384Ifma := by lit_decide
+theorem sign_dead_ifma : Proof.P384.X86_64.Shared.Dead signP384Ifma "vg_ecdsa_p384_sign_k_ifma" := by lit_decide
 
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)

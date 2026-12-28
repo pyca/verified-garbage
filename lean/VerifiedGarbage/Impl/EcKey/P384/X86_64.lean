@@ -36,7 +36,7 @@ def publicKeyBaseP384 (P : Prog isa) : Prog isa :=
 def publicKeyP384 : Prog isa := publicKeyBaseP384 p384s.divs.gMulKC
 
 /-- `publicKeyP384`, its repeated code shared. -/
-def publicKeyP384S : Prog isa := publicKeyP384.shareP384
+def publicKeyP384S : Prog isa := publicKeyP384.shareP384 "vg_ec_p384_public_key"
 
 /-- `vg_ec_p384_public_key_adx`. -/
 def publicKeyP384Adx : Prog isa := Cfg.publicKey p384x.divs

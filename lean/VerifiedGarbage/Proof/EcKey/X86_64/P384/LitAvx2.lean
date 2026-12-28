@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.P384.X86_64.SharedLit
+meta import VerifiedGarbage.Proof.P384.X86_64.SharedLit
 import VerifiedGarbage.Proof.Weierstrass.X86_64.P384Literals
 public import VerifiedGarbage.Impl.EcKey.P384.X86_64.Avx2
 import VerifiedGarbage.Proof.Framework.Lit

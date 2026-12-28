@@ -5,32 +5,7 @@
 // gives.
 
 vg_ecdsa_p384_verify_scalars:
-	mov rdx, QWORD PTR [rdi+1552]
-	sub rdx, QWORD PTR [rdi+112]
-	mov rdx, QWORD PTR [rdi+1560]
-	sbb rdx, QWORD PTR [rdi+120]
-	mov rdx, QWORD PTR [rdi+1568]
-	sbb rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdi+1576]
-	sbb rdx, QWORD PTR [rdi+136]
-	mov rdx, QWORD PTR [rdi+1584]
-	sbb rdx, QWORD PTR [rdi+144]
-	mov rdx, QWORD PTR [rdi+1592]
-	sbb rdx, QWORD PTR [rdi+152]
-	sbb rax, rax
-	mov rdx, QWORD PTR [rdi+1552]
-	or rdx, QWORD PTR [rdi+1560]
-	or rdx, QWORD PTR [rdi+1568]
-	or rdx, QWORD PTR [rdi+1576]
-	or rdx, QWORD PTR [rdi+1584]
-	or rdx, QWORD PTR [rdi+1592]
-	xor ecx, ecx
-	sub rcx, rdx
-	sbb rdx, rdx
-	and rdx, rax
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
+	call {vg_p384_check_scalar}
 	mov rdx, QWORD PTR [rdi+1504]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1512]
