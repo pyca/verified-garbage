@@ -32,7 +32,7 @@ vg_p521_window_double:
 	movz x1, #1864, lsl #0
 	movz x2, #1072, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1072
 	add x3, x0, #1072
@@ -48,7 +48,7 @@ vg_p521_window_double:
 	movz x1, #1936, lsl #0
 	movz x2, #1936, lsl #0
 	movz x3, #1072, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1216
 	add x3, x0, #1216
@@ -122,7 +122,7 @@ vg_p521_window_double:
 	movz x1, #1144, lsl #0
 	movz x2, #1936, lsl #0
 	movz x3, #1144, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1144
 	add x3, x0, #1144

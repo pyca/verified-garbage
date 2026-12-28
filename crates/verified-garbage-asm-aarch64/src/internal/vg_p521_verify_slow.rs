@@ -63,7 +63,7 @@ bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2808f01,0xd280e002,0xd280e003
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2808601,0xd2815e02,0xd280e003
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x9110c005,0x9110c003,0x9110c004
 bl {vg_p521_add_mod_p}
 .inst 0x9110c005,0x9110c003,0x9110c004
@@ -83,7 +83,7 @@ bl {vg_p521_sub_mod_p}
 .inst 0x911e4005,0x9110c003,0x91178004
 bl {vg_p521_sub_mod_p}
 .inst 0x4e081fdd,0xd280c501,0xd280e902,0xd280f203
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x9111e005,0x9111e003,0x9111e004
 bl {vg_p521_add_mod_p}
 .inst 0x9111e005,0x9111e003,0x9111e004
@@ -101,11 +101,11 @@ bl {vg_p521_sub_mod_p}
 .inst 0x4e081fdd,0xd280e001,0xd280d702,0xd280d703
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2809801,0xd2809802,0xd280d703
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280bc01,0xd280bc02,0xd280e003
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280f201,0xd2808602,0xd280e003
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x911f6005,0x9118a003,0x9111e004
 bl {vg_p521_sub_mod_p}
 .inst 0x4e081fdd,0xd2810401,0xd280fb02,0xd280fb03
@@ -113,7 +113,7 @@ bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x911d2005,0x91178003,0x911e4004
 bl {vg_p521_sub_mod_p}
 .inst 0x4e081fdd,0xd280c501,0xd280c502,0xd280e903
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x9110c005,0x91208003,0x91178004
 bl {vg_p521_sub_mod_p}
 .inst 0x9110c005,0x9110c003,0x911e4004
@@ -121,7 +121,7 @@ bl {vg_p521_sub_mod_p}
 .inst 0x9111e005,0x91178003,0x9110c004
 bl {vg_p521_sub_mod_p}
 .inst 0x4e081fdd,0xd2808f01,0xd280fb02,0xd2808f03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x9111e005,0x9111e003,0x9118a004
 bl {vg_p521_sub_mod_p}
 .inst 0x4e083fde,0xf9421804,0xf90a1e84,0xf9421c04,0xf90a2284,0xf9422004,0xf90a2684,0xf9422404
@@ -141,7 +141,7 @@ cbnz x19, 26b
 .inst 0xd280d701,0xd280e902,0xd280e903
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280e001,0xd280e902,0xd280d703
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0xf9435c04,0xf90d7e84,0xf9436004,0xf90d8284,0xf9436404,0xf90d8684,0xf9436804
 .inst 0xf90d8a84,0xf9436c04,0xf90d8e84,0xf9437004,0xf90d9284,0xf9437404,0xf90d9684,0xf9437804
 .inst 0xf90d9a84,0xf9437c04,0xf90d9e84,0xf9438004,0xf90da284,0xf9438404,0xf90da684,0xf9438804
@@ -169,11 +169,11 @@ cbnz x19, 28b
 .inst 0xf9426801,0xf9034001,0xf9426c01,0xf9034401,0xf9427001,0xf9034801,0xf9427401,0xf9034c01
 .inst 0xf9427801,0xf9035001,0xf9427c01,0xf9035401,0xf9428001,0xf9035801,0x4e081fdd,0xd2808601
 .inst 0xd280bc02,0xd280ce03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd280d701,0xd280ce02,0xd280ce03
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2809801,0xd280d702,0xd280ce03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0xf9431408,0xf9431809,0xf9431c0a,0xf943200b,0xf943240c,0xf943280d,0xf9432c0e
 .inst 0xf943300f,0xf9433415,0xd2800007,0xf9408c02,0xab020108,0xf9409002,0xba020129,0xf9409402
 .inst 0xba02014a,0xf9409802,0xba02016b,0xf9409c02,0xba02018c,0xf940a002,0xba0201ad,0xf940a402
@@ -194,7 +194,7 @@ bl {vg_p521_prod_mod_p}
 .inst 0x4e083ebe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym crate::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
+        vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_add_mod_p = sym crate::ecdsa_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
         vg_p521_sub_mod_p = sym crate::ecdsa_p521::vg_p521_sub_mod_p::vg_p521_sub_mod_p,
         vg_ecdsa_p521_verify_digits = sym crate::ecdsa_p521::vg_ecdsa_p521_verify_digits::vg_ecdsa_p521_verify_digits,

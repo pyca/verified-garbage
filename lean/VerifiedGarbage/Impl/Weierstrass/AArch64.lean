@@ -188,11 +188,11 @@ def mulRegsBare (f : String) (M : Mod) (o a b : Nat) : Prog isa :=
 def sqrCall (o a : Nat) : Prog isa :=
   callProg (Impl.Weierstrass.Mont.p384p.fn "sqr") Mont.sqrFn384 o a a
 
-/-- `[o] = [a] [b] R⁻¹ mod p`, or the square where `a` is `b`, by a call of
-P-521's field functions. -/
+/-- `[o] = [a] [b] R⁻¹ mod p` by a call of `vg_p521_mul_mod_p`, or the square
+where `a` is `b` by one of `vg_p521_sqr_mod_p`. -/
 def fieldCall521 (o a b : Nat) : Prog isa :=
   if a == b then callProg (Impl.Weierstrass.Mont.p521p.fn "sqr") P521.sqrFn o a a
-  else callProg (Impl.Weierstrass.Mont.p521p.fn "prod") P521.prodFn o a b
+  else mulCall (Impl.Weierstrass.Mont.p521p.fn "mul") 9 Impl.Weierstrass.Mont.p521p.m o a b
 
 /-- The code of a field operation: a call for a product modulo a modulus
 whose products are functions (`Mont.callOf`), using the dedicated square for

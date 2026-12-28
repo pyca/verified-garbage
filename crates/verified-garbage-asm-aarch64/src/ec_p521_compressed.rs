@@ -140,9 +140,9 @@ bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2817901,0xd2813a02,0xd2813a03
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2818201,0xd2817902,0xd2813a03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2817901,0xd2803e02,0xd2813a03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0xf9460808,0xf9460c09,0xf946100a,0xf946140b,0xf946180c,0xf9461c0d,0xf946200e
 .inst 0xf946240f,0xf9462815,0xd2800007,0xf945e402,0xab020108,0xf945e802,0xba020129,0xf945ec02
 .inst 0xba02014a,0xf945f002,0xba02016b,0xf945f402,0xba02018c,0xf945f802,0xba0201ad,0xf945fc02
@@ -183,7 +183,7 @@ bl {vg_p521_mul_mod_p}
 .inst 0xca020021,0xf9054801,0xf9454c01,0xf9457002,0xca010042,0x8a030042,0xca020021,0xf9054c01
 .inst 0xf9455001,0xf9457402,0xca010042,0x8a030042,0xca020021,0xf9055001,0x4e081fdd,0xd2814301
 .inst 0xd2814c02,0xd2816703
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0x4e081fdd,0xd2817901,0xd2814302,0xd2814303
 bl {vg_p521_sqr_mod_p}
 .inst 0x4e083fbe,0xf945e408,0xf945e809,0xf945ec0a,0xf945f00b,0xf945f40c,0xf945f80d,0xf945fc0e
@@ -216,7 +216,6 @@ bl {vg_clear_regs}
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_sqr_mod_p = sym super::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym super::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
         vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
@@ -224,10 +223,6 @@ bl {vg_clear_regs}
 #[rustfmt::skip]
 #[path = "internal/vg_p521_check_point.rs"]
 pub(crate) mod vg_p521_check_point;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_prod_mod_p.rs"]
-pub(crate) mod vg_p521_prod_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_sqr_mod_p.rs"]
