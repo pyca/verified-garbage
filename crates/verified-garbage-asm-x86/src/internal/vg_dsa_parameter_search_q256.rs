@@ -32,7 +32,7 @@ jmp 28f
 27:
 .base64 "i5cUHAAA"
 28:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAABVU1JRUA=="
+.base64 "ifgFADoAALnIBQAAif6BxiAcAABWU1JRUA=="
 call {vg_dsa_probable_prime_256}
 .base64 "WVlZWVmJhygcAACD+AA="
 je 29f
@@ -152,14 +152,14 @@ jmp 241f
 240:
 .base64 "i5cUHAAA"
 241:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAACLdCQEgf4AAQAA"
+.base64 "ifgFADoAALnIBQAAif6BxiAcAACLTCQEgfkAAQAAucgFAAA="
 je 242f
-.base64 "VVNSUVA="
+.base64 "VlNSUVA="
 call {vg_dsa_probable_prime_3072}
 .base64 "WVlZWVk="
 jmp 243f
 242:
-.base64 "VVNSUVA="
+.base64 "VlNSUVA="
 call {vg_dsa_probable_prime_2048}
 .base64 "WVlZWVk="
 243:
@@ -300,9 +300,9 @@ jmp 283f
 283:
 jmp 281f
 280:
-.base64 "ifgFACEAAItMJCCLVCQEuyAAAACJ/oHGAGkAAItsJCRVVlNSUVA="
+.base64 "ifgFACEAAItMJCCLVCQEuyAAAACJ/oHGAGkAAIt8JCRXVlNSUVA="
 call {vg_dsa_check_parameters}
-.base64 "WVlZWVlZg/gB"
+.base64 "WVlZWVlZifeB7wBpAACD+AE="
 je 284f
 jmp 285f
 284:

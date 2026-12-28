@@ -431,7 +431,7 @@ theorem testEntry_facts {bits : Nat} {E : Env} (v : E.Valid) {s t : State} (B : 
   obtain fitT : 24 ≤ (t.gpr .esp).toNat := by rw [spT]; omega_arith
   obtain ⟨e0, e1, e2, e3, e4⟩ := testEntry_arg (E := E) (used := used) fitT
   obtain Fm := testEntry_mem (E := E) (used := used) fitT
-  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.ebp] at e4
+  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4
   obtain wsW := Scr.wide B.scr (d := sPP) (by simp only [sPP]; omega_arith)
   obtain uoW := Scr.wide B.scr (d := fUsedOut) (by simp only [fUsedOut, hdr]; omega_arith)
   have lenLt := v.witLen32
@@ -476,7 +476,7 @@ theorem testCall_ok {bits : Nat} {name : String} {callee : Prog isa}
   obtain ⟨e0, e1, e2, e3, e4⟩ := testEntry_arg (E := E) (used := used) fitT
   obtain Fm := testEntry_mem (E := E) (used := used) fitT
   simp only [testEntry] at e0 e1 e2 e3 e4 Fm
-  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.ebp] at e4
+  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4
   refine WP.of_syms (WP.callWithReturn verified.1 noSp (by decide) (by decide)
     (by rw [spT]; simp only [List.length_cons, List.length_nil]; omega_arith) cp fun u rdu wru csu Fu post usy => ?_)
   obtain ⟨s₂, m₂, ax₂, post⟩ := post

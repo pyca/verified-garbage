@@ -253,34 +253,36 @@ def test (name : String) (callee : Prog isa) : Prog isa := seqs [
   .block [.mov .ecx (.mem (sc fUsed)), .mov .edx (.mem (sc fWit)), .alu .add .edx (.reg .ecx),
     .mov .ebx (.mem (sc fWitLen)), .alu .sub .ebx (.reg .ecx)],
   .ite .e (.block [.mov .edx (.mem (sc fWit))]) (.block []),
-  .block (scr .eax sPP ++ [.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] ++ scr .ebp fUsedOut),
-  .frame (.push [.ebp, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 5),
+  .block (scr .eax sPP ++ [.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] ++ scr .esi fUsedOut),
+  .frame (.push [.esi, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 5),
   .block [.store (sc fRes) .eax, .alu .cmp .eax (.imm 0)],
   .ite .e (.block [])
     (.block [.mov .eax (.mem (sc fUsedOut)), .alu .add .eax (.mem (sc fUsed)), .store (sc fUsed) .eax])]
 
 /-- The probable-prime test's call. -/
 def testCall (name : String) (callee : Prog isa) : Prog isa :=
-  .frame (.push [.ebp, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 5)
+  .frame (.push [.esi, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 5)
 
 /-- `test`, with `pre` after its arguments and `call` for its call. -/
 def testBy (pre : List Instr) (call : Prog isa) : Prog isa := seqs [
   .block [.mov .ecx (.mem (sc fUsed)), .mov .edx (.mem (sc fWit)), .alu .add .edx (.reg .ecx),
     .mov .ebx (.mem (sc fWitLen)), .alu .sub .ebx (.reg .ecx)],
   .ite .e (.block [.mov .edx (.mem (sc fWit))]) (.block []),
-  .block (scr .eax sPP ++ [.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] ++ scr .ebp fUsedOut ++ pre),
+  .block (scr .eax sPP ++ [.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] ++ scr .esi fUsedOut ++ pre),
   call,
   .block [.store (sc fRes) .eax, .alu .cmp .eax (.imm 0)],
   .ite .e (.block [])
     (.block [.mov .eax (.mem (sc fUsedOut)), .alu .add .eax (.mem (sc fUsed)), .store (sc fUsed) .eax])]
 
-/-- `vg_dsa_check_parameters` of p||q||g: `fStatus` := 1 if it passes. -/
+/-- `vg_dsa_check_parameters` of p||q||g: `fStatus` := 1 if it passes. Its sixth
+argument goes in `edi`, which is set back from its fifth, `esi` (`edi + sChk`), which
+the call keeps. -/
 def check (dyn : Bool) (pLen qLen chkWords : Nat) (name : String) (callee : Prog isa) : Prog isa := seqs [
   .block (scr .eax sPk ++ [.mov .ecx (sz dyn iOut (2 * pLen + qLen)),
     .mov .edx (sz dyn iP pLen), .mov .ebx (.imm (BitVec.ofNat 32 qLen))] ++ scr .esi sChk ++
-    [.mov .ebp (sz dyn iChk chkWords)]),
-  .frame (.push [.ebp, .esi, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 6),
-  .block [.alu .cmp .eax (.imm 1)],
+    [.mov .edi (sz dyn iChk chkWords)]),
+  .frame (.push [.edi, .esi, .ebx, .edx, .ecx, .eax]) (.call name callee) (.pop .ecx 6),
+  .block [.mov .edi (.reg .esi), .alu .sub .edi (.imm (BitVec.ofNat 32 sChk)), .alu .cmp .eax (.imm 1)],
   .ite .e (.block (stImm fStatus 1)) (.block [])]
 
 /-! ## Loops over words, to a bound that is an operand
@@ -455,7 +457,8 @@ def pX : Prog isa := seqs [
 def pTest : Prog isa :=
   match S with
   | none => test g.pName g.pCode
-  | some (a, b) => testBy [.mov .esi (.mem (argOp iP)), .alu .cmp .esi (.imm (BitVec.ofNat 32 a.pLen))]
+  | some (a, b) => testBy [.mov .ecx (.mem (argOp iP)), .alu .cmp .ecx (.imm (BitVec.ofNat 32 a.pLen)),
+      .mov .ecx (.imm (BitVec.ofNat 32 ppWords))]
       (.ite .e (testCall a.pName a.pCode) (testCall b.pName b.pCode))
 
 /-- A counter's candidate: `fP` := 0 if the witnesses ran out, 1 if it is a
@@ -645,17 +648,20 @@ def entry : List Instr :=
     copyArg 4 fWitLen ++ copyArg 7 fStP ++ stImm fC 0 ++ stImm fStatus 0
 
 /-- From `eax` = `p_len`: the shared body's arguments (`iP` …), pushed in three frames,
-and its call. -/
+and its call. Each of the first two frames' blocks computes its last word in `eax`,
+and the next block takes `p_len` back from `ecx` (`256 p_len`, then `32 p_len`). -/
 def callShared (name : String) (body : Prog isa) : Prog isa :=
-  .seq (.block [.imul3 .ebp .eax 28, .alu .add .ebp (.imm (BitVec.ofNat 32 (sPP + 704))),
-      .mov .esi (.reg .eax), .alu .add .esi (.imm (BitVec.ofNat 32 (sX - 32))),
+  .seq (.block [.mov .esi (.reg .eax), .alu .add .esi (.imm (BitVec.ofNat 32 (sX - 32))),
       .mov .edx (.reg .eax), .alu .add .edx (.imm (BitVec.ofNat 32 sPk)),
-      .imul3 .ecx .eax 256, .imul3 .ebx .eax 32769])
-    (.frame (.push [.ebp, .esi, .edx, .ecx, .ebx])
-      (.seq (.block [.imul3 .ebp .eax 16, .imul3 .esi .eax 2, .alu .add .esi (.imm 32),
-          .imul3 .edx .eax 128, .imul3 .ecx .eax 32, .mov .ebx (.reg .eax), .shift .shr .ebx 5])
-        (.frame (.push [.ebp, .esi, .edx, .ecx, .ebx])
-          (.seq (.block [.imul3 .ecx .eax 8, .mov .ebx (.reg .edi), .alu .add .ebx (.reg .eax),
+      .imul3 .ecx .eax 256, .imul3 .ebx .eax 32769,
+      .imul3 .eax .eax 28, .alu .add .eax (.imm (BitVec.ofNat 32 (sPP + 704)))])
+    (.frame (.push [.eax, .esi, .edx, .ecx, .ebx])
+      (.seq (.block [.mov .eax (.reg .ecx), .shift .shr .eax 8, .imul3 .esi .eax 2, .alu .add .esi (.imm 32),
+          .imul3 .edx .eax 128, .imul3 .ecx .eax 32, .mov .ebx (.reg .eax), .shift .shr .ebx 5,
+          .imul3 .eax .eax 16])
+        (.frame (.push [.eax, .esi, .edx, .ecx, .ebx])
+          (.seq (.block [.mov .eax (.reg .ecx), .shift .shr .eax 5,
+              .imul3 .ecx .eax 8, .mov .ebx (.reg .edi), .alu .add .ebx (.reg .eax),
               .alu .add .ebx (.imm 4), .mov .edx (.reg .edi), .alu .add .edx (.reg .eax)])
             (.frame (.push [.ecx, .ebx, .edx, .eax]) (.call name body) (.pop .ecx 4)))
           (.pop .ecx 5)))

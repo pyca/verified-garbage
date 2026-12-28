@@ -41,7 +41,7 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Dsa.X86.Generation
 
 /-- The registers the check's call pushes, last argument first. -/
-abbrev chkRegs : List Reg := [.ebp, .esi, .ebx, .edx, .ecx, .eax]
+abbrev chkRegs : List Reg := [.edi, .esi, .ebx, .edx, .ecx, .eax]
 
 /-- The check's contract, as its registration gives it. -/
 abbrev chkContract : Contract isa := Proof.Dsa.checkParametersContract abi 108
@@ -64,8 +64,8 @@ structure ChkArgs (E : Env) (g : Geo) (s t : State) : Prop where
   edx : t.gpr .edx = BitVec.ofNat 32 g.pLen
   ebx : t.gpr .ebx = BitVec.ofNat 32 g.qLen
   esi : t.gpr .esi = s.gpr .edi + BitVec.ofNat 32 sChk
-  ebp : t.gpr .ebp = BitVec.ofNat 32 (16 * g.pLen)
-  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebx → r ≠ .esi → r ≠ .ebp → t.gpr r = s.gpr r
+  edi : t.gpr .edi = BitVec.ofNat 32 (16 * g.pLen)
+  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebx → r ≠ .esi → r ≠ .edi → t.gpr r = s.gpr r
   mem : t.mem = s.mem
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -78,7 +78,7 @@ theorem chkArgs_ok {E : Env} {g : Geo} {s : State} {dyn : Bool} {rest : Prog isa
     (k : ∀ t, ChkArgs E g s t → WP isa rest t Q) :
     WP isa (.seq (.block (scr .eax sPk ++ ([.mov .ecx (sz dyn iOut (2 * g.pLen + g.qLen)),
       .mov .edx (sz dyn iP g.pLen), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
-      ([.mov .ebp (sz dyn iChk (16 * g.pLen))] : List Instr))) rest) s Q := by
+      ([.mov .edi (sz dyn iChk (16 * g.pLen))] : List Instr))) rest) s Q := by
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.seq (scr_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ sy₁ =>
     wp_movS ((readSrc_sz_congr (g₁ _ (by decide)) m₁ rd₁ wr₁).trans h₁) fun s₂ u₂ _ =>
@@ -107,7 +107,7 @@ theorem chkArgs_ok {E : Env} {g : Geo} {s : State} {dyn : Bool} {rest : Prog isa
 theorem chkEntry_arg {E : Env} {s : State} (fit : 28 ≤ (s.gpr .esp).toNat) :
     arg (chkEntry E s) 0 = s.gpr .eax ∧ arg (chkEntry E s) 1 = s.gpr .ecx ∧
       arg (chkEntry E s) 2 = s.gpr .edx ∧ arg (chkEntry E s) 3 = s.gpr .ebx ∧
-      arg (chkEntry E s) 4 = s.gpr .esi ∧ arg (chkEntry E s) 5 = s.gpr .ebp := by
+      arg (chkEntry E s) 4 = s.gpr .esi ∧ arg (chkEntry E s) 5 = s.gpr .edi := by
   obtain fit' : 4 * chkRegs.length + 4 ≤ (s.gpr .esp).toNat := by simpa using fit
   obtain hrs : Reg.esp ∉ chkRegs := by decide
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -134,7 +134,7 @@ theorem check_pre {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen =
   obtain uarg0 : argAddr (chkEntry E s) 0 = (s.gpr .esp - 24#32).setWidth 64 := by
     rw [chkEntry, argAddr_withRegions]; exact callEntry_argAddr0 chkRegs s
   obtain ⟨a0, a1, a2, a3, a4, a5⟩ := chkEntry_arg (E := E) (s := s) (by rw [spU]; omega_arith)
-  rw [A.eax] at a0; rw [A.ecx] at a1; rw [A.edx] at a2; rw [A.ebx] at a3; rw [A.esi] at a4; rw [A.ebp] at a5
+  rw [A.eax] at a0; rw [A.ecx] at a1; rw [A.edx] at a2; rw [A.ebx] at a3; rw [A.esi] at a4; rw [A.edi] at a5
   have urd : (chkEntry E s).rd = chkRd E := rfl
   have uwr : (chkEntry E s).wr = chkWr E s := rfl
   obtain umem : Frame [below (s.gpr .esp) (4 * chkRegs.length + 4)] s.mem (chkEntry E s).mem :=
@@ -237,9 +237,9 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
       (Spec.Rsa.bytesAt s.mem (off E.base sPk) (2 * g.pLen + g.qLen))) s x → WP isa P x Q) :
     WP isa (Prog.chain [.block (scr .eax sPk ++ ([.mov .ecx (sz dyn iOut (2 * g.pLen + g.qLen)),
       .mov .edx (sz dyn iP g.pLen), .mov .ebx (.imm (BitVec.ofNat 32 g.qLen))] : List Instr) ++ scr .esi sChk ++
-      ([.mov .ebp (sz dyn iChk (16 * g.pLen))] : List Instr)),
-      .frame (.push [.ebp, .esi, .ebx, .edx, .ecx, .eax]) (.call g.checkName g.checkCode) (.pop .ecx 6),
-      .block [.alu .cmp .eax (.imm 1)]] P) s Q := by
+      ([.mov .edi (sz dyn iChk (16 * g.pLen))] : List Instr)),
+      .frame (.push [.edi, .esi, .ebx, .edx, .ecx, .eax]) (.call g.checkName g.checkCode) (.pop .ecx 6),
+      .block [.mov .edi (.reg .esi), .alu .sub .edi (.imm (BitVec.ofNat 32 sChk)), .alu .cmp .eax (.imm 1)]] P) s Q := by
   have sz := v.size_ge
   have bd := G.bounds
   have low := v.low
@@ -250,14 +250,12 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
   refine chkArgs_ok (E := E) h₁ h₂ h₃ fun t A => ?_
   obtain spT : t.gpr .esp = E.sp := by
     rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
-  obtain hsT : Scr t E.base E.size := Scr.of_eq B.scr (A.other _ (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide)) (by rw [spT, B.sp]) A.wr
   obtain cp := chk_callPre G v hp hq B A
   obtain fitT : 28 ≤ (t.gpr .esp).toNat := by rw [spT]; omega_arith
   obtain ⟨e0, e1, e2, e3, e4, e5⟩ := chkEntry_arg (E := E) (s := t) fitT
   obtain Fm := chkEntry_mem (E := E) (s := t) fitT
   simp only [chkEntry] at e0 e1 e2 e3 e4 e5 Fm
-  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4; rw [A.ebp] at e5
+  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4; rw [A.edi] at e5
   refine WP.seq (WP.of_syms (WP.callWithReturn G.cv.1 G.cNoSp (by decide) (by decide)
     (by rw [spT]; simp only [List.length_cons, List.length_nil]; omega_arith) cp fun u rdu wru csu Fu post usy => ?_))
   obtain ⟨s₂, m₂, ax₂, post⟩ := post
@@ -287,11 +285,8 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
     (Spec.Rsa.bytesAt s.mem (off E.base sPk) (2 * g.pLen + g.qLen)) = c at post k ⊢
   obtain uax : u.gpr .eax = BitVec.ofNat 32 (if c = true then 1 else 0) := by
     rw [← ax₂]; exact BitVec.eq_of_toNat_eq (by rw [post, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by split <;> decide)])
-  obtain tdi : t.gpr .edi = s.gpr .edi := A.other _ (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide)
-  obtain udi : u.gpr .edi = s.gpr .edi := (csu .edi (by decide)).trans tdi
+  obtain usi : u.gpr .esi = s.gpr .edi + BitVec.ofNat 32 sChk := (csu .esi (by decide)).trans A.esi
   obtain usp : u.gpr .esp = E.sp := (csu .esp (by decide)).trans spT
-  obtain hsU : Scr u E.base E.size := Scr.of_eq B.scr udi (usp.trans B.sp.symm) (wru.trans A.wr)
   obtain Ac : E.Apart [(sChk, 16 * g.pLen * 8), (fStatus, 4)] := by
     intro o ho
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
@@ -314,15 +309,21 @@ theorem checkMid_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen
     refine Env.Chg.word v CH0 (by simp only [fStatus, hdr]; omega_arith) fun o ho => ?_
     simp only [List.mem_singleton] at ho; subst ho
     simp only [sChk, fStatus, hdr]; omega_arith
-  refine WP.seq (wp_cmpi fun x₁ f₁ _ z₁ => WP.block_nil ?_)
+  refine WP.seq (wp_mov fun x₃ u₃ => wp_subi fun x₄ u₄ _ _ => wp_cmpi fun x₁ f₁ _ z₁ => WP.block_nil ?_)
+  obtain udi : x₁.gpr .edi = s.gpr .edi := by
+    rw [f₁.gpr, u₄.gpr, u₃.gpr, usi, BitVec.add_sub_cancel]
+  obtain usp' : x₁.gpr .esp = E.sp := by rw [f₁.gpr, u₄.other _ (by decide), u₃.other _ (by decide), usp]
   obtain zf₁ : isa.eval .e x₁ = some c := by
     show x₁.zf = _
-    rw [z₁, uax]; cases c <;> decide
-  obtain hsX : Scr x₁ E.base E.size := Scr.of_eq hsU (by rw [f₁.gpr]) (by rw [f₁.gpr]) f₁.wr
-  obtain B₁ : Base E x₁ := B.keep v (by rw [f₁.mem]; exact CH) Ac (by rw [f₁.gpr, udi]) (by rw [f₁.gpr, usp, B.sp])
-    (by rw [f₁.rd, urd]) (by rw [f₁.wr, uwr]) (by rw [f₁.syms, usy'])
-  exact k x₁ ⟨B₁, zf₁, by rw [f₁.mem]; exact CH, by rw [f₁.rd, urd], by rw [f₁.wr, uwr], by rw [f₁.syms, usy'],
-    by rw [f₁.mem, stU], by rw [f₁.gpr, udi], by rw [f₁.gpr, usp, B.sp]⟩
+    rw [z₁, u₄.other _ (by decide), u₃.other _ (by decide), uax]; cases c <;> decide
+  obtain m₁ : x₁.mem = u.mem := by rw [f₁.mem, u₄.mem, u₃.mem]
+  obtain rd₁ : x₁.rd = u.rd := by rw [f₁.rd, u₄.rd, u₃.rd]
+  obtain wr₁ : x₁.wr = u.wr := by rw [f₁.wr, u₄.wr, u₃.wr]
+  obtain sy₁ : x₁.syms = u.syms := by rw [f₁.syms, u₄.syms, u₃.syms]
+  obtain B₁ : Base E x₁ := B.keep v (by rw [m₁]; exact CH) Ac udi (by rw [usp', B.sp])
+    (by rw [rd₁, urd]) (by rw [wr₁, uwr]) (by rw [sy₁, usy'])
+  exact k x₁ ⟨B₁, zf₁, by rw [m₁]; exact CH, by rw [rd₁, urd], by rw [wr₁, uwr], by rw [sy₁, usy'],
+    by rw [m₁, stU], udi, by rw [usp', B.sp]⟩
 
 /-- The domain check of p||q||g: `fStatus` := 1 if it passes. -/
 theorem check_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)

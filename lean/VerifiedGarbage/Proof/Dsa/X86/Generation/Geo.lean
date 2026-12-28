@@ -423,6 +423,12 @@ theorem scr_ok {d : Reg} {o : Nat} {is : List Instr} {s : State} {Q : State → 
     (fun r hr => by rw [u₂.other r hr, u₁.other r hr]) (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd])
     (by rw [u₂.wr, u₁.wr]) (by rw [u₂.syms, u₁.syms])
 
+/-- `mov d, v`, which keeps the zero flag. -/
+theorem wp_moviZ {d : Reg} {v : BitVec 32} {is : List Instr} {s : State} {Q : State → Prop}
+    (k : ∀ s', Upd s s' d v → s'.zf = s.zf → WP isa (.block is) s' Q) :
+    WP isa (.block (.mov d (.imm v) :: is)) s Q :=
+  cons rfl (k _ (Upd.setReg _ _ _) rfl)
+
 /-- `edi + d`, widened: the address `d` bytes into the working space. -/
 theorem Scr.wide {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d : Nat} (hd : d < size) :
     (s.gpr .edi + BitVec.ofNat 32 d).setWidth 64 = off base d :=
@@ -1020,7 +1026,7 @@ structure TestArgs (base : Addr) (W : BitVec 32) (witLen used : Nat) (s t : Stat
   ecx : t.gpr .ecx = BitVec.ofNat 32 ppWords
   edx : t.gpr .edx = randPtr W witLen used
   ebx : t.gpr .ebx = BitVec.ofNat 32 (witLen - used)
-  ebp : t.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 fUsedOut
+  esi : t.gpr .esi = s.gpr .edi + BitVec.ofNat 32 fUsedOut
   other : ∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → r ≠ .esi → t.gpr r = s.gpr r
   mem : t.mem = s.mem
   rd : t.rd = s.rd
@@ -1076,7 +1082,7 @@ theorem testMid_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     {W : BitVec 32} {witLen used : Nat} (hW : s.mem.readW (off base fWit) 32 = W) {t : State}
     (H : TestHead base W witLen used s t) :
     WP isa (.seq (.ite .e (.block [.mov .edx (.mem (sc fWit))]) (.block []))
-      (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .ebp fUsedOut))) t
+      (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .esi fUsedOut))) t
       (TestArgs base W witLen used s) := by
   obtain szs : fWit + 4 ≤ size := by simp only [fWit, hdr, sPP] at hsz ⊢; omega_using [hsz]
   obtain edi₅ : t.gpr .edi = s.gpr .edi := H.other _ (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -1086,7 +1092,7 @@ theorem testMid_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
       x.gpr .ebx = BitVec.ofNat 32 (witLen - used) →
       (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → x.gpr r = s.gpr r) →
       x.mem = s.mem → x.rd = s.rd → x.wr = s.wr → x.syms = s.syms →
-      WP isa (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .ebp fUsedOut)) x
+      WP isa (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .esi fUsedOut)) x
         (TestArgs base W witLen used s) := by
     intro x xd xdx xbx xo xm xrd xwr xsy
     simp only [List.append_assoc]
@@ -1097,8 +1103,8 @@ theorem testMid_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     · rw [g₈ _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), xdx]
     · rw [g₈ _ (by decide), u₇.other _ (by decide), g₆ _ (by decide), xbx]
     · rw [e₈, u₇.other _ (by decide), g₆ _ (by decide), xd]
-    · intro r a b c d e _
-      rw [g₈ r e, u₇.other r c, g₆ r a, xo r a b c d e]
+    · intro r a b c d e f
+      rw [g₈ r f, u₇.other r c, g₆ r a, xo r a b c d e]
     · rw [m₈, u₇.mem, m₆, xm]
     · rw [rd₈, u₇.rd, rd₆, xrd]
     · rw [wr₈, u₇.wr, wr₆, xwr]
@@ -1127,7 +1133,7 @@ theorem testArgs_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
     WP isa (.seq (.block [.mov .ecx (.mem (sc fUsed)), .mov .edx (.mem (sc fWit)), .alu .add .edx (.reg .ecx),
         .mov .ebx (.mem (sc fWitLen)), .alu .sub .ebx (.reg .ecx)])
       (.seq (.ite .e (.block [.mov .edx (.mem (sc fWit))]) (.block []))
-        (.seq (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .ebp fUsedOut)) rest))) s
+        (.seq (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .esi fUsedOut)) rest))) s
       Q :=
   WP.seq (WP.mono (testHead_ok hs hsz hW hWL hU hu hwl) fun _ H =>
     WP.assoc (WP.seq (WP.mono (testMid_ok hs hsz hW H) k)))
@@ -1143,7 +1149,7 @@ open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.Dsa.X86.Generation
 
 /-- The registers a test's call pushes, last argument first. -/
-abbrev testRegs : List Reg := [.ebp, .ebx, .edx, .ecx, .eax]
+abbrev testRegs : List Reg := [.esi, .ebx, .edx, .ecx, .eax]
 
 /-- The test's contract, as `Generic/MillerRabin/X86/DsaProbablePrime.lean`
 registers it. -/
@@ -1229,7 +1235,7 @@ theorem rand_bytes {E : Env} {used : Nat} {m : Mem}
 theorem testEntry_arg {E : Env} {used : Nat} {s : State} (fit : 24 ≤ (s.gpr .esp).toNat) :
     arg (testEntry E used s) 0 = s.gpr .eax ∧ arg (testEntry E used s) 1 = s.gpr .ecx ∧
       arg (testEntry E used s) 2 = s.gpr .edx ∧ arg (testEntry E used s) 3 = s.gpr .ebx ∧
-      arg (testEntry E used s) 4 = s.gpr .ebp := by
+      arg (testEntry E used s) 4 = s.gpr .esi := by
   obtain fit' : 4 * testRegs.length + 4 ≤ (s.gpr .esp).toNat := by simpa using fit
   obtain hrs : Reg.esp ∉ testRegs := by decide
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -1303,7 +1309,7 @@ theorem test_pre {bits : Nat} {E : Env} (v : E.Valid) {s₀ s : State} (B : Base
   obtain a3 : arg (testEntry E used s) 3 = BitVec.ofNat 32 (E.witLen - used) := by
     rw [ua 3 (by decide), callEntry_arg fit hrs (by decide)]; exact A.ebx
   obtain a4 : arg (testEntry E used s) 4 = s₀.gpr .edi + BitVec.ofNat 32 fUsedOut := by
-    rw [ua 4 (by decide), callEntry_arg fit hrs (by decide)]; exact A.ebp
+    rw [ua 4 (by decide), callEntry_arg fit hrs (by decide)]; exact A.esi
   have urd : (testEntry E used s).rd = testRd E used := rfl
   have uwr : (testEntry E used s).wr = testWr E s := rfl
   have usy : (testEntry E used s).syms = s.syms := rfl

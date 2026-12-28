@@ -1482,17 +1482,17 @@ theorem pTest_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
     obtain r₀ : readSrc t (.mem (argOp iP)) = some (BitVec.ofNat 32 g.pLen) := by
       rw [← hp]; exact (readSrc_sz_congr (dyn := true) (i := iP) (v := 0) hsp A.mem A.rd A.wr).trans
         (B.arg v hd (by decide))
-    refine WP.seq (wp_movS r₀ fun t₁ u₁ _ => wp_cmpi fun t₂ f₂ _ z₂ => WP.block_nil ?_)
-    obtain g₂ : ∀ r, r ≠ .esi → t₂.gpr r = t.gpr r := fun r hr => by rw [f₂.gpr, u₁.other r hr]
-    obtain A₂ : TestArgs E.base (E.wit.setWidth 32) E.witLen used s t₂ := by
-      refine ⟨by rw [g₂ _ (by decide), A.eax], by rw [g₂ _ (by decide), A.ecx], by rw [g₂ _ (by decide), A.edx],
-        by rw [g₂ _ (by decide), A.ebx], by rw [g₂ _ (by decide), A.ebp], fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_,
-        by rw [f₂.mem, u₁.mem, A.mem], by rw [f₂.rd, u₁.rd, A.rd], by rw [f₂.wr, u₁.wr, A.wr],
-        by rw [f₂.syms, u₁.syms, A.syms]⟩
-      rw [g₂ r h₆, A.other r h₁ h₂ h₃ h₄ h₅ h₆]
-    obtain zf : isa.eval .e t₂ = some (decide (g.pLen = a.pLen)) := by
-      change t₂.zf = _
-      rw [z₂, u₁.gpr, ofNat_sub_beq (by omega_arith) ha]
+    refine WP.seq (wp_movS r₀ fun t₁ u₁ _ => wp_cmpi fun t₂ f₂ _ z₂ => wp_moviZ fun t₃ u₃ z₃ => WP.block_nil ?_)
+    obtain g₃ : ∀ r, r ≠ .ecx → t₃.gpr r = t.gpr r := fun r hr => by rw [u₃.other r hr, f₂.gpr, u₁.other r hr]
+    obtain A₂ : TestArgs E.base (E.wit.setWidth 32) E.witLen used s t₃ := by
+      refine ⟨by rw [g₃ _ (by decide), A.eax], by rw [u₃.gpr], by rw [g₃ _ (by decide), A.edx],
+        by rw [g₃ _ (by decide), A.ebx], by rw [g₃ _ (by decide), A.esi], fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_,
+        by rw [u₃.mem, f₂.mem, u₁.mem, A.mem], by rw [u₃.rd, f₂.rd, u₁.rd, A.rd], by rw [u₃.wr, f₂.wr, u₁.wr, A.wr],
+        by rw [u₃.syms, f₂.syms, u₁.syms, A.syms]⟩
+      rw [g₃ r h₃, A.other r h₁ h₂ h₃ h₄ h₅ h₆]
+    obtain zf : isa.eval .e t₃ = some (decide (g.pLen = a.pLen)) := by
+      change t₃.zf = _
+      rw [z₃, z₂, u₁.gpr, ofNat_sub_beq (by omega_arith) ha]
     rcases hg with rfl | rfl
     · exact WP.ite true (by rw [zf]; simp) (fun _ => testCall_ok G.pv G.pNoSp G.pStack v B A₂ hu lay odd len)
         (fun h => by cases h)

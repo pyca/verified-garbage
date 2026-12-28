@@ -142,9 +142,9 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	push ebp
+	mov esi, edi
+	add esi, 7200
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -562,12 +562,13 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	mov esi, DWORD PTR [esp+4]
-	cmp esi, 256
+	mov esi, edi
+	add esi, 7200
+	mov ecx, DWORD PTR [esp+4]
+	cmp ecx, 256
+	mov ecx, 1480
 	je 242f
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -580,7 +581,7 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	pop ecx
 	jmp 243f
 242:
-	push ebp
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -908,8 +909,8 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	mov ebx, 32
 	mov esi, edi
 	add esi, 26880
-	mov ebp, DWORD PTR [esp+36]
-	push ebp
+	mov edi, DWORD PTR [esp+36]
+	push edi
 	push esi
 	push ebx
 	push edx
@@ -922,6 +923,8 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov edi, esi
+	sub edi, 26880
 	cmp eax, 1
 	je 284f
 	jmp 285f

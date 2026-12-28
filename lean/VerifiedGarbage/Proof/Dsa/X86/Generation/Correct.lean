@@ -1590,49 +1590,49 @@ theorem mulAdd32 {x : BitVec 32} {P a c : Nat} (hx : x = BitVec.ofNat 32 P) :
 
 /-- After `callShared`'s first block: the first frame's words. -/
 structure Y1 (s t₅ y : State) : Prop where
-  ebp : y.gpr .ebp = BitVec.ofNat 32 (sPP + 704 + 28 * pLenOf s)
+  eax : y.gpr .eax = BitVec.ofNat 32 (sPP + 704 + 28 * pLenOf s)
   esi : y.gpr .esi = BitVec.ofNat 32 (sX - 32 + pLenOf s)
   edx : y.gpr .edx = BitVec.ofNat 32 (sPk + pLenOf s)
   ecx : y.gpr .ecx = BitVec.ofNat 32 (256 * pLenOf s)
   ebx : y.gpr .ebx = BitVec.ofNat 32 (32769 * pLenOf s)
-  other : ∀ r, r ≠ .ebp → r ≠ .esi → r ≠ .edx → r ≠ .ecx → r ≠ .ebx → y.gpr r = t₅.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edx → r ≠ .ecx → r ≠ .ebx → y.gpr r = t₅.gpr r
   mem : y.mem = t₅.mem
   rd : y.rd = t₅.rd
   wr : y.wr = t₅.wr
   syms : y.syms = t₅.syms
 
 theorem block1_ok {s t₅ : State} (pl : pLenOf s ≤ 384) (eax : t₅.gpr .eax = BitVec.ofNat 32 (pLenOf s)) :
-    WP isa (.block [.imul3 .ebp .eax 28, .alu .add .ebp (.imm (BitVec.ofNat 32 (sPP + 704))),
-      .mov .esi (.reg .eax), .alu .add .esi (.imm (BitVec.ofNat 32 (sX - 32))),
+    WP isa (.block [.mov .esi (.reg .eax), .alu .add .esi (.imm (BitVec.ofNat 32 (sX - 32))),
       .mov .edx (.reg .eax), .alu .add .edx (.imm (BitVec.ofNat 32 sPk)),
-      .imul3 .ecx .eax 256, .imul3 .ebx .eax 32769]) t₅ (Y1 s t₅) := by
-  refine wp_imul3 fun y₁ u₁ => wp_addi fun y₂ u₂ => wp_mov fun y₃ u₃ => wp_addi fun y₄ u₄ =>
-    wp_mov fun y₅ u₅ => wp_addi fun y₆ u₆ => wp_imul3 fun y₇ u₇ => wp_imul3 fun y₈ u₈ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_,
-      fun r h₁ h₂ h₃ h₄ h₅ => by rw [u₈.other _ h₅, u₇.other _ h₄, u₆.other _ h₃, u₅.other _ h₃, u₄.other _ h₂,
-        u₃.other _ h₂, u₂.other _ h₁, u₁.other _ h₁],
+      .imul3 .ecx .eax 256, .imul3 .ebx .eax 32769,
+      .imul3 .eax .eax 28, .alu .add .eax (.imm (BitVec.ofNat 32 (sPP + 704)))]) t₅ (Y1 s t₅) := by
+  refine wp_mov fun y₁ u₁ => wp_addi fun y₂ u₂ => wp_mov fun y₃ u₃ => wp_addi fun y₄ u₄ =>
+    wp_imul3 fun y₅ u₅ => wp_imul3 fun y₆ u₆ => wp_imul3 fun y₇ u₇ => wp_addi fun y₈ u₈ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_,
+      fun r h₁ h₂ h₃ h₄ h₅ => by rw [u₈.other _ h₁, u₇.other _ h₁, u₆.other _ h₅, u₅.other _ h₄, u₄.other _ h₃,
+        u₃.other _ h₃, u₂.other _ h₂, u₁.other _ h₂],
       by rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem],
       by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd],
       by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
       by rw [u₈.syms, u₇.syms, u₆.syms, u₅.syms, u₄.syms, u₃.syms, u₂.syms, u₁.syms]⟩
+  · rw [u₈.gpr, u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), eax]
+    exact mulAdd32 rfl
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
       u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.gpr, eax]
-    exact mulAdd32 rfl
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
       u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), eax]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.gpr, u₄.other _ (by decide),
-      u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), eax]
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
-    omega
-  · rw [u₈.other _ (by decide), u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+  · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), eax]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [u₈.gpr, u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+  · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), eax]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
@@ -1640,91 +1640,120 @@ theorem block1_ok {s t₅ : State} (pl : pLenOf s ≤ 384) (eax : t₅.gpr .eax 
 
 /-- After `callShared`'s second block: the second frame's words. -/
 structure Y2 (s z₀ z : State) : Prop where
-  ebp : z.gpr .ebp = BitVec.ofNat 32 (16 * pLenOf s)
+  eax : z.gpr .eax = BitVec.ofNat 32 (16 * pLenOf s)
   esi : z.gpr .esi = BitVec.ofNat 32 (2 * pLenOf s + 32)
   edx : z.gpr .edx = BitVec.ofNat 32 (128 * pLenOf s)
   ecx : z.gpr .ecx = BitVec.ofNat 32 (32 * pLenOf s)
   ebx : z.gpr .ebx = BitVec.ofNat 32 (pLenOf s / 32)
-  other : ∀ r, r ≠ .ebp → r ≠ .esi → r ≠ .edx → r ≠ .ecx → r ≠ .ebx → z.gpr r = z₀.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edx → r ≠ .ecx → r ≠ .ebx → z.gpr r = z₀.gpr r
   mem : z.mem = z₀.mem
   rd : z.rd = z₀.rd
   wr : z.wr = z₀.wr
   syms : z.syms = z₀.syms
 
-theorem block2_ok {s z₀ : State} (pl : pLenOf s ≤ 384) (eax : z₀.gpr .eax = BitVec.ofNat 32 (pLenOf s)) :
-    WP isa (.block [.imul3 .ebp .eax 16, .imul3 .esi .eax 2, .alu .add .esi (.imm 32),
-      .imul3 .edx .eax 128, .imul3 .ecx .eax 32, .mov .ebx (.reg .eax), .shift .shr .ebx 5]) z₀ (Y2 s z₀) := by
-  refine wp_imul3 fun z₁ v₁ => wp_imul3 fun z₂ v₂ => wp_addi fun z₃ v₃ => wp_imul3 fun z₄ v₄ =>
-    wp_imul3 fun z₅ v₅ => wp_mov fun z₆ v₆ => wp_shr (by decide) fun z₇ v₇ _ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_,
+/-- `p_len` back from `k p_len` in `ecx`, by a shift. -/
+theorem lenBack {x y : State} {p k j : Nat} (hk : k = 2 ^ j) (hp : k * p < 2 ^ 32)
+    (ecx : x.gpr .ecx = BitVec.ofNat 32 (k * p)) (h : y.gpr .eax = x.gpr .ecx >>> j) :
+    y.gpr .eax = BitVec.ofNat 32 p := by
+  obtain pk : p ≤ k * p := Nat.le_mul_of_pos_left p (hk ▸ Nat.two_pow_pos j)
+  rw [h, ecx]
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, ← hk]
+  rw [Nat.mod_eq_of_lt hp, Nat.mod_eq_of_lt (by omega)]
+  subst hk
+  exact Nat.mul_div_cancel_left _ (Nat.two_pow_pos j)
+
+theorem block2_ok {s z₀ : State} (pl : pLenOf s ≤ 384) (ecx : z₀.gpr .ecx = BitVec.ofNat 32 (256 * pLenOf s)) :
+    WP isa (.block [.mov .eax (.reg .ecx), .shift .shr .eax 8, .imul3 .esi .eax 2, .alu .add .esi (.imm 32),
+      .imul3 .edx .eax 128, .imul3 .ecx .eax 32, .mov .ebx (.reg .eax), .shift .shr .ebx 5,
+      .imul3 .eax .eax 16]) z₀ (Y2 s z₀) := by
+  refine wp_mov fun z₁ v₁ => wp_shr (by decide) fun z₂ v₂ _ => ?_
+  obtain e2 : z₂.gpr .eax = BitVec.ofNat 32 (pLenOf s) :=
+    lenBack (k := 256) (j := 8) rfl (by omega) ecx (by rw [v₂.gpr, v₁.gpr])
+  refine wp_imul3 fun z₃ v₃ => wp_addi fun z₄ v₄ =>
+    wp_imul3 fun z₅ v₅ => wp_imul3 fun z₆ v₆ => wp_mov fun z₇ v₇ => wp_shr (by decide) fun z₈ v₈ _ =>
+    wp_imul3 fun z₉ v₉ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_,
       fun r h₁ h₂ h₃ h₄ h₅ => by
-        rw [v₇.other _ h₅, v₆.other _ h₅, v₅.other _ h₄, v₄.other _ h₃, v₃.other _ h₂, v₂.other _ h₂, v₁.other _ h₁],
-      by rw [v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem],
-      by rw [v₇.rd, v₆.rd, v₅.rd, v₄.rd, v₃.rd, v₂.rd, v₁.rd],
-      by rw [v₇.wr, v₆.wr, v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr],
-      by rw [v₇.syms, v₆.syms, v₅.syms, v₄.syms, v₃.syms, v₂.syms, v₁.syms]⟩
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide),
-      v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr, eax]
+        rw [v₉.other _ h₁, v₈.other _ h₅, v₇.other _ h₅, v₆.other _ h₄, v₅.other _ h₃, v₄.other _ h₂,
+          v₃.other _ h₂, v₂.other _ h₁, v₁.other _ h₁],
+      by rw [v₉.mem, v₈.mem, v₇.mem, v₆.mem, v₅.mem, v₄.mem, v₃.mem, v₂.mem, v₁.mem],
+      by rw [v₉.rd, v₈.rd, v₇.rd, v₆.rd, v₅.rd, v₄.rd, v₃.rd, v₂.rd, v₁.rd],
+      by rw [v₉.wr, v₈.wr, v₇.wr, v₆.wr, v₅.wr, v₄.wr, v₃.wr, v₂.wr, v₁.wr],
+      by rw [v₉.syms, v₈.syms, v₇.syms, v₆.syms, v₅.syms, v₄.syms, v₃.syms, v₂.syms, v₁.syms]⟩
+  · rw [v₉.gpr, v₈.other _ (by decide), v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide),
+      v₄.other _ (by decide), v₃.other _ (by decide), e2]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.other _ (by decide),
-      v₃.gpr, v₂.gpr, v₁.other _ (by decide), eax]
+  · rw [v₉.other _ (by decide), v₈.other _ (by decide), v₇.other _ (by decide), v₆.other _ (by decide),
+      v₅.other _ (by decide), v₄.gpr, v₃.gpr, e2]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.other _ (by decide), v₄.gpr, v₃.other _ (by decide),
-      v₂.other _ (by decide), v₁.other _ (by decide), eax]
+  · rw [v₉.other _ (by decide), v₈.other _ (by decide), v₇.other _ (by decide), v₆.other _ (by decide), v₅.gpr,
+      v₄.other _ (by decide), v₃.other _ (by decide), e2]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [v₇.other _ (by decide), v₆.other _ (by decide), v₅.gpr, v₄.other _ (by decide), v₃.other _ (by decide),
-      v₂.other _ (by decide), v₁.other _ (by decide), eax]
+  · rw [v₉.other _ (by decide), v₈.other _ (by decide), v₇.other _ (by decide), v₆.gpr, v₅.other _ (by decide),
+      v₄.other _ (by decide), v₃.other _ (by decide), e2]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [v₇.gpr, v₆.gpr, v₅.other _ (by decide), v₄.other _ (by decide), v₃.other _ (by decide),
-      v₂.other _ (by decide), v₁.other _ (by decide), eax]
+  · rw [v₉.other _ (by decide), v₈.gpr, v₇.gpr, v₆.other _ (by decide), v₅.other _ (by decide),
+      v₄.other _ (by decide), v₃.other _ (by decide), e2]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
     omega
 
 /-- After `callShared`'s third block: the third frame's words. -/
 structure Y3 (s w₀ w : State) : Prop where
+  eax : w.gpr .eax = BitVec.ofNat 32 (pLenOf s)
   ecx : w.gpr .ecx = BitVec.ofNat 32 (8 * pLenOf s)
   ebx : w.gpr .ebx = BitVec.ofNat 32 ((callEnv s).base.toNat + pLenOf s + 4)
   edx : w.gpr .edx = BitVec.ofNat 32 ((callEnv s).base.toNat + pLenOf s)
-  other : ∀ r, r ≠ .ecx → r ≠ .ebx → r ≠ .edx → w.gpr r = w₀.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edx → w.gpr r = w₀.gpr r
   mem : w.mem = w₀.mem
   rd : w.rd = w₀.rd
   wr : w.wr = w₀.wr
   syms : w.syms = w₀.syms
 
-theorem block3_ok {s w₀ : State} (pl : pLenOf s ≤ 384) (eax : w₀.gpr .eax = BitVec.ofNat 32 (pLenOf s))
-    (edi : (w₀.gpr .edi).setWidth 64 = (callEnv s).base) (bp : (callEnv s).base.toNat + pLenOf s + 4 < 2 ^ 32) :
-    WP isa (.block [.imul3 .ecx .eax 8, .mov .ebx (.reg .edi), .alu .add .ebx (.reg .eax),
+theorem block3_ok {s w₀ : State} (pl : pLenOf s ≤ 384) (ecx : w₀.gpr .ecx = BitVec.ofNat 32 (32 * pLenOf s))
+    (edi₀ : (w₀.gpr .edi).setWidth 64 = (callEnv s).base) (bp : (callEnv s).base.toNat + pLenOf s + 4 < 2 ^ 32) :
+    WP isa (.block [.mov .eax (.reg .ecx), .shift .shr .eax 5,
+      .imul3 .ecx .eax 8, .mov .ebx (.reg .edi), .alu .add .ebx (.reg .eax),
       .alu .add .ebx (.imm 4), .mov .edx (.reg .edi), .alu .add .edx (.reg .eax)]) w₀ (Y3 s w₀) := by
-  refine wp_imul3 fun w₁ x₁ => wp_mov fun w₂ x₂ => wp_add fun w₃ x₃ _ => wp_addi fun w₄ x₄ =>
-    wp_mov fun w₅ x₅ => wp_add fun w₆ x₆ _ => WP.block_nil ⟨?_, ?_, ?_,
-      fun r h₁ h₂ h₃ => by rw [x₆.other _ h₃, x₅.other _ h₃, x₄.other _ h₂, x₃.other _ h₂, x₂.other _ h₂, x₁.other _ h₁],
-      by rw [x₆.mem, x₅.mem, x₄.mem, x₃.mem, x₂.mem, x₁.mem], by rw [x₆.rd, x₅.rd, x₄.rd, x₃.rd, x₂.rd, x₁.rd],
-      by rw [x₆.wr, x₅.wr, x₄.wr, x₃.wr, x₂.wr, x₁.wr],
-      by rw [x₆.syms, x₅.syms, x₄.syms, x₃.syms, x₂.syms, x₁.syms]⟩
-  · rw [x₆.other _ (by decide), x₅.other _ (by decide), x₄.other _ (by decide), x₃.other _ (by decide),
-      x₂.other _ (by decide), x₁.gpr, eax]
+  refine wp_mov fun w₁ x₁ => wp_shr (by decide) fun w₂ x₂ _ => ?_
+  obtain eax : w₂.gpr .eax = BitVec.ofNat 32 (pLenOf s) :=
+    lenBack (k := 32) (j := 5) rfl (by omega) ecx (by rw [x₂.gpr, x₁.gpr])
+  obtain edi : (w₂.gpr .edi).setWidth 64 = (callEnv s).base := by
+    rw [x₂.other _ (by decide), x₁.other _ (by decide), edi₀]
+  refine wp_imul3 fun w₃ x₃ => wp_mov fun w₄ x₄ => wp_add fun w₅ x₅ _ => wp_addi fun w₆ x₆ =>
+    wp_mov fun w₇ x₇ => wp_add fun w₈ x₈ _ => WP.block_nil ⟨?_, ?_, ?_, ?_,
+      fun r h₀ h₁ h₂ h₃ => by rw [x₈.other _ h₃, x₇.other _ h₃, x₆.other _ h₂, x₅.other _ h₂, x₄.other _ h₂,
+        x₃.other _ h₁, x₂.other _ h₀, x₁.other _ h₀],
+      by rw [x₈.mem, x₇.mem, x₆.mem, x₅.mem, x₄.mem, x₃.mem, x₂.mem, x₁.mem],
+      by rw [x₈.rd, x₇.rd, x₆.rd, x₅.rd, x₄.rd, x₃.rd, x₂.rd, x₁.rd],
+      by rw [x₈.wr, x₇.wr, x₆.wr, x₅.wr, x₄.wr, x₃.wr, x₂.wr, x₁.wr],
+      by rw [x₈.syms, x₇.syms, x₆.syms, x₅.syms, x₄.syms, x₃.syms, x₂.syms, x₁.syms]⟩
+  · rw [x₈.other _ (by decide), x₇.other _ (by decide), x₆.other _ (by decide), x₅.other _ (by decide),
+      x₄.other _ (by decide), x₃.other _ (by decide), eax]
+  · rw [x₈.other _ (by decide), x₇.other _ (by decide), x₆.other _ (by decide), x₅.other _ (by decide),
+      x₄.other _ (by decide), x₃.gpr, eax]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [x₆.other _ (by decide), x₅.other _ (by decide), x₄.gpr, x₃.gpr, x₂.gpr, x₂.other _ (by decide),
-      x₁.other _ (by decide), x₁.other _ (by decide), eax, edi_add edi (by omega)]
+  · rw [x₈.other _ (by decide), x₇.other _ (by decide), x₆.gpr, x₅.gpr, x₄.gpr, x₄.other _ (by decide),
+      x₃.other _ (by decide), x₃.other _ (by decide), eax, edi_add edi (by omega)]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.ofNat_eq_ofNat]
     omega
-  · rw [x₆.gpr, x₅.gpr, x₅.other _ (by decide), x₄.other _ (by decide), x₃.other _ (by decide),
-      x₄.other _ (by decide), x₃.other _ (by decide), x₂.other _ (by decide), x₂.other _ (by decide),
-      x₁.other _ (by decide), x₁.other _ (by decide), eax, edi_add edi (by omega)]
+  · rw [x₈.gpr, x₇.gpr, x₇.other _ (by decide), x₆.other _ (by decide), x₅.other _ (by decide),
+      x₆.other _ (by decide), x₅.other _ (by decide), x₄.other _ (by decide), x₄.other _ (by decide),
+      x₃.other _ (by decide), x₃.other _ (by decide), eax, edi_add edi (by omega)]
 
 /-- The registers of the first two frames, and of the third. -/
-abbrev rsA : List Reg := [.ebp, .esi, .edx, .ecx, .ebx]
+abbrev rsA : List Reg := [.eax, .esi, .edx, .ecx, .ebx]
 abbrev rsB : List Reg := [.ecx, .ebx, .edx, .eax]
 
 /-- The three frames that hold the shared body's arguments. -/
@@ -1760,7 +1789,7 @@ theorem entry_frame {s t₅ y z w : State} (F : CallFacts s) (B : Base (callEnv 
     rw [Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), pushed_esp, espY]
     simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul]
   obtain espW : w.gpr .esp = (callEnv s).sp - BitVec.ofNat 32 40 := by
-    rw [W.other _ (by decide) (by decide) (by decide), pushed_esp, espZ, BitVec.sub_sub, ← BitVec.ofNat_add]
+    rw [W.other _ (by decide) (by decide) (by decide) (by decide), pushed_esp, espZ, BitVec.sub_sub, ← BitVec.ofNat_add]
     simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul]
   obtain espC : (pushed rsB w).gpr .esp = (callEnv s).sp - BitVec.ofNat 32 56 := by
     rw [pushed_esp, espW, BitVec.sub_sub, ← BitVec.ofNat_add]
@@ -1797,8 +1826,8 @@ theorem entry_frame {s t₅ y z w : State} (F : CallFacts s) (B : Base (callEnv 
       ((F3.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact below_inner (by decide) (by omega)⟩).trans
       (F4.sub fun r hr => ⟨_, List.mem_singleton_self _, by rw [List.mem_singleton.mp hr]; exact below_inner (by decide) (by omega)⟩)),
     ?_, ?_, ?_, ?_, Z.mem, W.mem, by rw [← espZ, Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide)],
-    by rw [← espW, W.other _ (by decide) (by decide) (by decide)], F2, F3, F4⟩
-  · rw [State.callEntry_gpr _ (by decide), pushed_gpr _ _ (by decide), W.other _ (by decide) (by decide) (by decide),
+    by rw [← espW, W.other _ (by decide) (by decide) (by decide) (by decide)], F2, F3, F4⟩
+  · rw [State.callEntry_gpr _ (by decide), pushed_gpr _ _ (by decide), W.other _ (by decide) (by decide) (by decide) (by decide),
       pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
       pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
   · rw [State.callEntry_rd, pushed_rd, W.rd, pushed_rd, Z.rd, pushed_rd, Y.rd]
@@ -1810,7 +1839,7 @@ theorem entry_frame {s t₅ y z w : State} (F : CallFacts s) (B : Base (callEnv 
       show (pushed rsA y).syms = (pushRegs y rsA).syms from rfl, pushRegs_syms, Y.syms]
 
 /-- The shared body's arguments, at its entry. -/
-theorem entry_args {s t₅ y z w : State} (F : CallFacts s) (eax : t₅.gpr .eax = BitVec.ofNat 32 (pLenOf s))
+theorem entry_args {s t₅ y z w : State} (F : CallFacts s)
     (Y : Y1 s t₅ y) (Z : Y2 s (pushed rsA y) z) (W : Y3 s (pushed rsA z) w) (Fr : EFr s t₅ y z w) :
     ∀ i < 14, InRegions (argRegs s) ((sharedEnv s).argAddr i) 4 ∧
       (pushed rsB w).callEntry.mem.readW ((sharedEnv s).argAddr i) 32 =
@@ -1840,12 +1869,8 @@ theorem entry_args {s t₅ y z w : State} (F : CallFacts s) (eax : t₅.gpr .eax
     · rw [below_toNat (by omega), aN]; omega
     · rw [below_toNat (by omega), aN]; omega
     · rw [hw]
-      obtain eaxW : w.gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
-        rw [W.other _ (by decide) (by decide) (by decide), pushed_gpr _ _ (by decide),
-          Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), pushed_gpr _ _ (by decide),
-          Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide), eax]
       rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
-      · exact eaxW
+      · exact W.eax
       · exact W.edx
       · exact W.ebx
       · exact W.ecx
@@ -1874,7 +1899,7 @@ theorem entry_args {s t₅ y z w : State} (F : CallFacts s) (eax : t₅.gpr .eax
       · exact Z.ecx
       · exact Z.edx
       · exact Z.esi
-      · exact Z.ebp
+      · exact Z.eax
   have hw := pushed_word (rs := rsA) (s := y) (by decide)
     (by rw [Fr.espY]; simp only [List.length_cons, List.length_nil]; omega) (i := i - 9)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -1898,7 +1923,7 @@ theorem entry_args {s t₅ y z w : State} (F : CallFacts s) (eax : t₅.gpr .eax
     · exact Y.ecx
     · exact Y.edx
     · exact Y.esi
-    · exact Y.ebp
+    · exact Y.eax
 
 theorem sharedEnv_sp (s : State) : (sharedEnv s).sp = (callEnv s).sp - BitVec.ofNat 32 60 := by
   show s.gpr .esp - BitVec.ofNat 32 76 = s.gpr .esp - BitVec.ofNat 32 16 - BitVec.ofNat 32 60
@@ -1928,7 +1953,6 @@ theorem callN_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : a.pLe
     (ha : a.pLen < 2 ^ 32) {name : String} {s t₅ y z w : State} (F : CallFacts s) (hp : (callEnv s).pLen = g.pLen)
     (hq : (callEnv s).qLen = g.qLen) (n128 : pLenOf s ≠ 128) (B : Base (callEnv s) t₅)
     (hwr : t₅.wr = below (s.gpr .esp) 16 :: s.wr)
-    (eax : t₅.gpr .eax = BitVec.ofNat 32 (pLenOf s))
     (hL : t₅.mem.readW (off (callEnv s).base fSeedLeft) 32 = BitVec.ofNat 32 (callEnv s).k0)
     (hC : t₅.mem.readW (off (callEnv s).base fC) 32 = BitVec.ofNat 32 0)
     (hst : t₅.mem.readW (off (callEnv s).base fStatus) 32 = BitVec.ofNat 32 0)
@@ -1989,7 +2013,7 @@ theorem callN_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : a.pLe
   obtain Be : Base (sharedEnv s) ((pushed rsB w).withRegions (argRegs s ++ t₅.rd) t₅.wr).callEntry :=
     base_shared F n128 B Fr.fr Fr.edi espE (fun r hr => List.mem_append_right _ hr) (fun r hr => hr) awr Fr.syms
       fun i hi => by
-        obtain ⟨⟨r, hr, hc⟩, hv⟩ := entry_args F eax Y Z W Fr i hi
+        obtain ⟨⟨r, hr, hc⟩, hv⟩ := entry_args F Y Z W Fr i hi
         exact ⟨⟨r, List.mem_append_left _ (List.mem_append_left _ hr), hc⟩, hv⟩
   refine ⟨cov, covw, Fr.espC, Be, (word _ (by simp only [fSeedLeft, hdr]; omega_using [sz])).trans hL,
     (word _ (by simp only [fC, hdr]; omega_using [sz])).trans hC,
@@ -2040,7 +2064,6 @@ theorem call_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : a.pLen
     (ha : a.pLen < 2 ^ 32) {name : String} {s t₅ y z w : State} (F : CallFacts s) (hp : (callEnv s).pLen = g.pLen)
     (hq : (callEnv s).qLen = g.qLen) (n128 : pLenOf s ≠ 128) (B : Base (callEnv s) t₅)
     (hwr : t₅.wr = below (s.gpr .esp) 16 :: s.wr)
-    (eax : t₅.gpr .eax = BitVec.ofNat 32 (pLenOf s))
     (hL : t₅.mem.readW (off (callEnv s).base fSeedLeft) 32 = BitVec.ofNat 32 (callEnv s).k0)
     (hC : t₅.mem.readW (off (callEnv s).base fC) 32 = BitVec.ofNat 32 0)
     (hst : t₅.mem.readW (off (callEnv s).base fStatus) 32 = BitVec.ofNat 32 0)
@@ -2052,7 +2075,7 @@ theorem call_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : a.pLen
         t₅.wr)) := by
   have low := F.low
   have spNat := F.spNat
-  obtain N := callN_ok G hg hab ha F hp hq n128 B hwr eax hL hC hst Y Z W
+  obtain N := callN_ok G hg hab ha F hp hq n128 B hwr hL hC hst Y Z W
   have Fr := entry_frame F B Y Z W
   obtain pwr : (pushed rsB w).wr = argRegs s ++ t₅.wr := by rw [← State.callEntry_wr, Fr.wr]
   obtain prd : (pushed rsB w).rd = t₅.rd := by rw [← State.callEntry_rd, Fr.rd]
@@ -2093,9 +2116,9 @@ theorem callShared_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : 
         rw [espY] at h
         simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul] at h ⊢
         rw [BitVec.sub_zero]; exact h) un)
-  obtain eaxZ : (pushed rsA y).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
-    rw [pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide), eax]
-  refine WP.seq (WP.mono (block2_ok pl eaxZ) fun z Z => ?_)
+  obtain ecxZ : (pushed rsA y).gpr .ecx = BitVec.ofNat 32 (256 * pLenOf s) := by
+    rw [pushed_gpr _ _ (by decide), Y.ecx]
+  refine WP.seq (WP.mono (block2_ok pl ecxZ) fun z Z => ?_)
   obtain espZ : z.gpr .esp = (callEnv s).sp - BitVec.ofNat 32 20 := by
     rw [Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), pushed_esp, espY]
     simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul]
@@ -2108,19 +2131,19 @@ theorem callShared_ok {g a b : Geo} (G : GeoOk g) (hg : g = a ∨ g = b) (hab : 
         rw [espZ] at h
         simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul] at h ⊢
         exact h) un)
-  obtain eaxW : (pushed rsA z).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
-    rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), eaxZ]
+  obtain ecxW : (pushed rsA z).gpr .ecx = BitVec.ofNat 32 (32 * pLenOf s) := by
+    rw [pushed_gpr _ _ (by decide), Z.ecx]
   obtain ediW : ((pushed rsA z).gpr .edi).setWidth 64 = (callEnv s).base := by
     rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
       pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
     exact B.scr.edi
-  refine WP.seq (WP.mono (block3_ok pl eaxW ediW bp) fun w W => ?_)
+  refine WP.seq (WP.mono (block3_ok pl ecxW ediW bp) fun w W => ?_)
   obtain espW : w.gpr .esp = (callEnv s).sp - BitVec.ofNat 32 40 := by
-    rw [W.other _ (by decide) (by decide) (by decide), pushed_esp, espZ, BitVec.sub_sub, ← BitVec.ofNat_add]
+    rw [W.other _ (by decide) (by decide) (by decide) (by decide), pushed_esp, espZ, BitVec.sub_sub, ← BitVec.ofNat_add]
     simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.reduceMul]
   exact WP.frame (by decide) (by decide) (by decide) (by
       rw [espW, sub_toNat (by omega)]; simp only [List.length_cons, List.length_nil]; omega) hns3
-    (WP.mono (call_ok G hg hab ha F hp hq n128 B hwr eax hL hC hst hns3 hsu Y Z W)
+    (WP.mono (call_ok G hg hab ha F hp hq n128 B hwr hL hC hst hns3 hsu Y Z W)
       fun s₂ L m un Fm => Lvl.pop F G hp hq (k := 40) (n := 4) rfl (by decide) L (by
         have h := Fm
         rw [espW] at h

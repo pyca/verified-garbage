@@ -606,7 +606,7 @@ test's call leaves. -/
 theorem testBy_ct {bits : Nat} {pre : List Instr} {call : Prog isa}
     {E : Env} (v : E.Valid)
     (hpre : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi]))
-      (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .ebp fUsedOut))
+      (.block (scr .eax sPP ++ ([.mov .ecx (.imm (BitVec.ofNat 32 ppWords))] : List Instr) ++ scr .esi fUsedOut))
       fun _ _ => True)
     (hct : RelCT isa (Both (TA E bits)) (.seq (.block pre) call) fun _ _ => True)
     (hwp : ∀ p t, TA E bits p t → WP isa (.seq (.block pre) call) t (TR E bits p)) :
@@ -1100,7 +1100,8 @@ theorem paCopy_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen =
 /-- The shared body's choice of p's test, by the width. -/
 theorem pSel_ok {g a : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hd : E.dyn = true)
     (ha : a.pLen < 2 ^ 32) {p : Nat × Nat} {t : State} (h : TA E (8 * g.pLen) p t) :
-    WP isa (.block [.mov .esi (.mem (argOp iP)), .alu .cmp .esi (.imm (BitVec.ofNat 32 a.pLen))]) t
+    WP isa (.block [.mov .ecx (.mem (argOp iP)), .alu .cmp .ecx (.imm (BitVec.ofNat 32 a.pLen)),
+        .mov .ecx (.imm (BitVec.ofNat 32 ppWords))]) t
       (fun u => TA E (8 * g.pLen) p u ∧ isa.eval .e u = some (decide (g.pLen = a.pLen))) := by
   have bd := G.bounds
   obtain ⟨s, P, A⟩ := h
@@ -1109,15 +1110,15 @@ theorem pSel_ok {g a : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen =
   obtain r₀ : readSrc t (.mem (argOp iP)) = some (BitVec.ofNat 32 g.pLen) := by
     rw [← hp]; exact (readSrc_sz_congr (dyn := true) (i := iP) (v := 0) hsp A.mem A.rd A.wr).trans
       (P.1.arg v hd (by decide))
-  refine wp_movS r₀ fun t₁ u₁ _ => wp_cmpi fun t₂ f₂ _ z₂ => WP.block_nil ⟨⟨s, P, ?_⟩, ?_⟩
-  · obtain g₂ : ∀ r, r ≠ .esi → t₂.gpr r = t.gpr r := fun r hr => by rw [f₂.gpr, u₁.other r hr]
-    refine ⟨by rw [g₂ _ (by decide), A.eax], by rw [g₂ _ (by decide), A.ecx], by rw [g₂ _ (by decide), A.edx],
-      by rw [g₂ _ (by decide), A.ebx], by rw [g₂ _ (by decide), A.ebp], fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_,
-      by rw [f₂.mem, u₁.mem, A.mem], by rw [f₂.rd, u₁.rd, A.rd], by rw [f₂.wr, u₁.wr, A.wr],
-      by rw [f₂.syms, u₁.syms, A.syms]⟩
-    rw [g₂ r h₆, A.other r h₁ h₂ h₃ h₄ h₅ h₆]
-  · change t₂.zf = _
-    rw [z₂, u₁.gpr, ofNat_sub_beq (by omega_arith) ha]
+  refine wp_movS r₀ fun t₁ u₁ _ => wp_cmpi fun t₂ f₂ _ z₂ => wp_moviZ fun t₃ u₃ z₃ => WP.block_nil ⟨⟨s, P, ?_⟩, ?_⟩
+  · obtain g₃ : ∀ r, r ≠ .ecx → t₃.gpr r = t.gpr r := fun r hr => by rw [u₃.other r hr, f₂.gpr, u₁.other r hr]
+    refine ⟨by rw [g₃ _ (by decide), A.eax], by rw [u₃.gpr], by rw [g₃ _ (by decide), A.edx],
+      by rw [g₃ _ (by decide), A.ebx], by rw [g₃ _ (by decide), A.esi], fun r h₁ h₂ h₃ h₄ h₅ h₆ => ?_,
+      by rw [u₃.mem, f₂.mem, u₁.mem, A.mem], by rw [u₃.rd, f₂.rd, u₁.rd, A.rd], by rw [u₃.wr, f₂.wr, u₁.wr, A.wr],
+      by rw [u₃.syms, f₂.syms, u₁.syms, A.syms]⟩
+    rw [g₃ r h₃, A.other r h₁ h₂ h₃ h₄ h₅ h₆]
+  · change t₃.zf = _
+    rw [z₃, z₂, u₁.gpr, ofNat_sub_beq (by omega_arith) ha]
 
 /-- p's test: `g`'s, or in the shared body `a`'s or `b`'s by the width, which both runs share. -/
 theorem pTest_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen)
@@ -1137,8 +1138,8 @@ theorem pTest_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
     refine testBy_ct v (tcheck _ _ (by decide +kernel)) ?_ fun p t h => ?_
     · refine RelCT.seq (both_post (Ψ := fun p u => TA E (8 * g.pLen) p u ∧
           isa.eval .e u = some (decide (g.pLen = a.pLen)))
-        (both_agree [.esp] (fun _ _ => E.sp) hb (tcheckE _ _ (.block [.mov .esi (.mem (argOp iP)),
-          .alu .cmp .esi (.imm 0)]) rfl (by decide +kernel) (by decide +kernel)))
+        (both_agree [.esp] (fun _ _ => E.sp) hb (tcheckE _ _ (.block [.mov .ecx (.mem (argOp iP)),
+          .alu .cmp .ecx (.imm 0), .mov .ecx (.imm (BitVec.ofNat 32 ppWords))]) rfl (by decide +kernel) (by decide +kernel)))
         fun p t h => pSel_ok G v hp hd ha h) ?_
       refine both_ite (fun _ => decide (g.pLen = a.pLen)) (fun _ _ h => h.2) ?_ ?_
       · rcases hg with rfl | rfl
@@ -1979,18 +1980,18 @@ theorem wp_of_seq_nil {c : Prog isa} {s : State} {Q : State → Prop} (h : WP is
       obtain ⟨rfl, rfl⟩ := h₂
       exact ⟨_, _, e₁, q⟩
 
-/-- The check's call keeps `esp` and `edi`. -/
+/-- The check's call keeps `esp` and `esi`. -/
 theorem chkCall_regs {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = g.pLen) (hq : E.qLen = g.qLen)
     {s t : State} (B : Base E s) (A : ChkArgs E g s t) :
-    WP isa (.frame (.push [.ebp, .esi, .ebx, .edx, .ecx, .eax]) (.call g.checkName g.checkCode) (.pop .ecx 6)) t
-      fun u => u.gpr .esp = t.gpr .esp ∧ u.gpr .edi = t.gpr .edi := by
+    WP isa (.frame (.push [.edi, .esi, .ebx, .edx, .ecx, .eax]) (.call g.checkName g.checkCode) (.pop .ecx 6)) t
+      fun u => u.gpr .esp = t.gpr .esp ∧ u.gpr .esi = t.gpr .esi := by
   have low := v.low
   have cs := G.cStack
   obtain spT : t.gpr .esp = E.sp := by
     rw [A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), B.sp]
   exact WP.of_syms (WP.callWithReturn G.cv.1 G.cNoSp (by decide) (by decide)
     (by rw [spT]; simp only [List.length_cons, List.length_nil]; omega_using [low, cs]) (chk_callPre G v hp hq B A)
-    fun u _ _ csu _ _ _ => ⟨csu .esp (by decide), csu .edi (by decide)⟩)
+    fun u _ _ csu _ _ _ => ⟨csu .esp (by decide), csu .esi (by decide)⟩)
 
 /-- What the check sees: its arguments and p||q||g. -/
 theorem chkEntry_facts {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t : State} (B : Base E s) (A : ChkArgs E g s t) :
@@ -2014,7 +2015,7 @@ theorem chkEntry_facts {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s t : St
   obtain ⟨e0, e1, e2, e3, e4, e5⟩ := chkEntry_arg (E := E) (s := t) fitT
   obtain Fm := chkEntry_mem (E := E) (s := t) fitT
   simp only [chkEntry, chkWr_sp spT] at e0 e1 e2 e3 e4 e5 Fm
-  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4; rw [A.ebp] at e5
+  rw [A.eax] at e0; rw [A.ecx] at e1; rw [A.edx] at e2; rw [A.ebx] at e3; rw [A.esi] at e4; rw [A.edi] at e5
   refine ⟨?_, e0, e1, e2, e3, e4, e5, ?_⟩
   · change (pushed chkRegs t).callEntry.gpr .esp = _
     rw [callEntry_esp' chkRegs t, spT]; rfl
@@ -2056,17 +2057,17 @@ theorem check_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
       · obtain hq32 : g.qLen = 32 := hq ▸ (v.dynLens hSel.symm).2
         rw [hq32]
         exact tcheckEA _ _ (.block (scr .eax sPk ++ [.mov .ecx (VG.Impl.Dsa.X86.Generation.sz true iOut 0), .mov .edx (VG.Impl.Dsa.X86.Generation.sz true iP 0),
-          .mov .ebx (.imm (BitVec.ofNat 32 32))] ++ scr .esi sChk ++ [.mov .ebp (VG.Impl.Dsa.X86.Generation.sz true iChk 0)])) (by kernel_rfl)
+          .mov .ebx (.imm (BitVec.ofNat 32 32))] ++ scr .esi sChk ++ [.mov .edi (VG.Impl.Dsa.X86.Generation.sz true iChk 0)])) (by kernel_rfl)
           (by decide +kernel) (by decide +kernel)
-    obtain pins : ∀ (b : List Byte) t, (∃ s, CIn E g b s ∧ ChkArgs E g s t) → ∀ r ∈ [Reg.esp, .edi],
-        t.gpr r = baseVal E r := by
+    let chkVal : Reg → BitVec 32 := fun r => if r = .esp then E.sp else E.base.setWidth 32 + BitVec.ofNat 32 sChk
+    obtain pins : ∀ (b : List Byte) t, (∃ s, CIn E g b s ∧ ChkArgs E g s t) → ∀ r ∈ [Reg.esp, .esi],
+        t.gpr r = chkVal r := by
       rintro b t ⟨s, h, A⟩ r hr
-      rw [A.other r (by simp at hr; rcases hr with rfl | rfl <;> decide)
-        (by simp at hr; rcases hr with rfl | rfl <;> decide) (by simp at hr; rcases hr with rfl | rfl <;> decide)
-        (by simp at hr; rcases hr with rfl | rfl <;> decide) (by simp at hr; rcases hr with rfl | rfl <;> decide)
-        (by simp at hr; rcases hr with rfl | rfl <;> decide)]
-      exact base_pins h.1 r hr
-    let Pin : State → Prop := fun t => ∀ r ∈ [Reg.esp, .edi], t.gpr r = baseVal E r
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact (A.other _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans h.1.sp
+      · exact A.esi.trans (by rw [h.1.edi]; simp only [chkVal, reduceCtorEq, ↓reduceIte])
+    let Pin : State → Prop := fun t => ∀ r ∈ [Reg.esp, .esi], t.gpr r = chkVal r
     refine RelCT.seq (R := fun u₁ u₂ => Pin u₁ ∧ Pin u₂) ?_ ?_
     · -- The call.
       refine both_exists fun b => ?_
@@ -2103,7 +2104,7 @@ theorem check_ct {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) (hp : E.pLen = 
           rcases hr with rfl | rfl
           · rw [e₁]; exact pins b t₂ ⟨s, h, A⟩ _ (by simp)
           · rw [e₂]; exact pins b t₂ ⟨s, h, A⟩ _ (by simp)
-    · exact (tcheck [.esp, .edi] _ (by decide +kernel)).mono (fun s t h => agree_regs fun r hr =>
+    · exact (tcheck [.esp, .esi] _ (by decide +kernel)).mono (fun s t h => agree_regs fun r hr =>
         (h.1 r hr).trans (h.2 r hr).symm) fun _ _ h => h
   refine both_ite (fun b => Spec.Dsa.checkParametersBytes g.pLen g.qLen b) (fun b x h => by
       obtain ⟨s, _, M⟩ := h; exact M.zf)

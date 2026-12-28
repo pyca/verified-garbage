@@ -5690,7 +5690,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search_sha1_shani_sha256_shani(
     core::arch::naked_asm!(
         r#".base64 "U1VWV4t8JCiLRCQUiYcAHAAAi0QkHImHDBwAAItEJCCJhxQcAACLRCQkiYcYHAAAi0QkMImHEBwAALgAAAAAiYdMHAAAuAAAAACJh0QcAACLXCQwiwOJhwgcAACLQwg9gAAAAA=="
 je 20f
-.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICIn7AcODwwSJ+gHCUVNSUA=="
+.base64 "icaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAGvAHAXAPAAAUFZSUVOJyMHoCGvwAoPGIGnQgAAAAGvIIInDwesFa8AQUFZSUVOJyMHoBWvICIn7AcODwwSJ+gHCUVNSUA=="
 call {vg_dsa_parameter_search_q256_sha256_shani}
 .base64 "WVlZWVlZWVlZWVlZWVk="
 jmp 21f
@@ -5716,7 +5716,7 @@ jmp 210f
 29:
 .base64 "i5cUHAAA"
 210:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAABVU1JRUA=="
+.base64 "ifgFADoAALnIBQAAif6BxiAcAABWU1JRUA=="
 call {vg_dsa_probable_prime_160}
 .base64 "WVlZWVmJhygcAACD+AA="
 je 211f
@@ -5836,7 +5836,7 @@ jmp 243f
 242:
 .base64 "i5cUHAAA"
 243:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAABVU1JRUA=="
+.base64 "ifgFADoAALnIBQAAif6BxiAcAABWU1JRUA=="
 call {vg_dsa_probable_prime_1024}
 .base64 "WVlZWVmJhygcAACD+AA="
 je 244f
@@ -5944,9 +5944,9 @@ jmp 275f
 275:
 jmp 273f
 272:
-.base64 "ifgFACEAALkUAQAAuoAAAAC7FAAAAIn+gcYAaQAAvQAIAABVVlNSUVA="
+.base64 "ifgFACEAALkUAQAAuoAAAAC7FAAAAIn+gcYAaQAAvwAIAABXVlNSUVA="
 call {vg_dsa_check_parameters}
-.base64 "WVlZWVlZg/gB"
+.base64 "WVlZWVlZifeB7wBpAACD+AE="
 je 276f
 jmp 277f
 276:
@@ -6060,7 +6060,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: u
     core::arch::naked_asm!(
         r#".base64 "U1VWV4t8JCiLRCQUiYcAHAAAi0QkHImHDBwAAItEJCCJhxQcAACLRCQkiYcYHAAAi0QkMImHEBwAALgAAAAAiYdMHAAAuAAAAACJh0QcAACLXCQwiwOJhwgcAACLQwg9gAAAAA=="
 je 20f
-.base64 "a+gcgcXAPAAAicaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAFVWUlFTa+gQa/ACg8YgadCAAAAAa8ggicPB6wVVVlJRU2vICIn7AcODwwSJ+gHCUVNSUA=="
+.base64 "icaBxkAfAACJwoHCACEAAGnIAAEAAGnYAYAAAGvAHAXAPAAAUFZSUVOJyMHoCGvwAoPGIGnQgAAAAGvIIInDwesFa8AQUFZSUVOJyMHoBWvICIn7AcODwwSJ+gHCUVNSUA=="
 call {vg_dsa_parameter_search_q256}
 .base64 "WVlZWVlZWVlZWVlZWVk="
 jmp 21f
@@ -6086,7 +6086,7 @@ jmp 210f
 29:
 .base64 "i5cUHAAA"
 210:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAABVU1JRUA=="
+.base64 "ifgFADoAALnIBQAAif6BxiAcAABWU1JRUA=="
 call {vg_dsa_probable_prime_160}
 .base64 "WVlZWVmJhygcAACD+AA="
 je 211f
@@ -6206,7 +6206,7 @@ jmp 243f
 242:
 .base64 "i5cUHAAA"
 243:
-.base64 "ifgFADoAALnIBQAAif2BxSAcAABVU1JRUA=="
+.base64 "ifgFADoAALnIBQAAif6BxiAcAABWU1JRUA=="
 call {vg_dsa_probable_prime_1024}
 .base64 "WVlZWVmJhygcAACD+AA="
 je 244f
@@ -6314,9 +6314,9 @@ jmp 275f
 275:
 jmp 273f
 272:
-.base64 "ifgFACEAALkUAQAAuoAAAAC7FAAAAIn+gcYAaQAAvQAIAABVVlNSUVA="
+.base64 "ifgFACEAALkUAQAAuoAAAAC7FAAAAIn+gcYAaQAAvwAIAABXVlNSUVA="
 call {vg_dsa_check_parameters}
-.base64 "WVlZWVlZg/gB"
+.base64 "WVlZWVlZifeB7wBpAACD+AE="
 je 276f
 jmp 277f
 276:

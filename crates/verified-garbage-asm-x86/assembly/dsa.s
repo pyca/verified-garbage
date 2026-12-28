@@ -17951,31 +17951,35 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov eax, DWORD PTR [ebx+8]
 	cmp eax, 128
 	je 20f
-	imul ebp, eax, 28
-	add ebp, 15552
 	mov esi, eax
 	add esi, 8000
 	mov edx, eax
 	add edx, 8448
 	imul ecx, eax, 256
 	imul ebx, eax, 32769
-	push ebp
+	imul eax, eax, 28
+	add eax, 15552
+	push eax
 	push esi
 	push edx
 	push ecx
 	push ebx
-	imul ebp, eax, 16
+	mov eax, ecx
+	shr eax, 8
 	imul esi, eax, 2
 	add esi, 32
 	imul edx, eax, 128
 	imul ecx, eax, 32
 	mov ebx, eax
 	shr ebx, 5
-	push ebp
+	imul eax, eax, 16
+	push eax
 	push esi
 	push edx
 	push ecx
 	push ebx
+	mov eax, ecx
+	shr eax, 5
 	imul ecx, eax, 8
 	mov ebx, edi
 	add ebx, eax
@@ -18129,9 +18133,9 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	push ebp
+	mov esi, edi
+	add esi, 7200
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -18566,9 +18570,9 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	push ebp
+	mov esi, edi
+	add esi, 7200
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -18821,8 +18825,8 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov ebx, 20
 	mov esi, edi
 	add esi, 26880
-	mov ebp, 2048
-	push ebp
+	mov edi, 2048
+	push edi
 	push esi
 	push ebx
 	push edx
@@ -18835,6 +18839,8 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov edi, esi
+	sub edi, 26880
 	cmp eax, 1
 	je 276f
 	jmp 277f
@@ -19056,31 +19062,35 @@ vg_dsa_parameter_search:
 	mov eax, DWORD PTR [ebx+8]
 	cmp eax, 128
 	je 20f
-	imul ebp, eax, 28
-	add ebp, 15552
 	mov esi, eax
 	add esi, 8000
 	mov edx, eax
 	add edx, 8448
 	imul ecx, eax, 256
 	imul ebx, eax, 32769
-	push ebp
+	imul eax, eax, 28
+	add eax, 15552
+	push eax
 	push esi
 	push edx
 	push ecx
 	push ebx
-	imul ebp, eax, 16
+	mov eax, ecx
+	shr eax, 8
 	imul esi, eax, 2
 	add esi, 32
 	imul edx, eax, 128
 	imul ecx, eax, 32
 	mov ebx, eax
 	shr ebx, 5
-	push ebp
+	imul eax, eax, 16
+	push eax
 	push esi
 	push edx
 	push ecx
 	push ebx
+	mov eax, ecx
+	shr eax, 5
 	imul ecx, eax, 8
 	mov ebx, edi
 	add ebx, eax
@@ -19234,9 +19244,9 @@ vg_dsa_parameter_search:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	push ebp
+	mov esi, edi
+	add esi, 7200
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -19671,9 +19681,9 @@ vg_dsa_parameter_search:
 	mov eax, edi
 	add eax, 14848
 	mov ecx, 1480
-	mov ebp, edi
-	add ebp, 7200
-	push ebp
+	mov esi, edi
+	add esi, 7200
+	push esi
 	push ebx
 	push edx
 	push ecx
@@ -19926,8 +19936,8 @@ vg_dsa_parameter_search:
 	mov ebx, 20
 	mov esi, edi
 	add esi, 26880
-	mov ebp, 2048
-	push ebp
+	mov edi, 2048
+	push edi
 	push esi
 	push ebx
 	push edx
@@ -19940,6 +19950,8 @@ vg_dsa_parameter_search:
 	pop ecx
 	pop ecx
 	pop ecx
+	mov edi, esi
+	sub edi, 26880
 	cmp eax, 1
 	je 276f
 	jmp 277f

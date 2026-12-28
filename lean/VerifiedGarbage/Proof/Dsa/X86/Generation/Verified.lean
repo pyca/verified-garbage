@@ -499,7 +499,7 @@ theorem callShared_ct {a b : Geo} (Ga : GeoOk a) (Gb : GeoOk b) (h2 : a.pLen = 2
         ((pushed rsB w).withRegions (argRegs s ++ t₅.rd) t₅.wr) tr s' := by
     intro E s t₅ y z w hS Y Z W
     obtain B := baseOf hS
-    obtain ⟨hE, F, n, I, ax, hw⟩ := hS
+    obtain ⟨hE, F, n, I, _, hw⟩ := hS
     subst hE
     have qOf : ∀ {g : Geo}, GeoOk g → g.pLen ≠ 128 → (callEnv s).qLen = g.qLen := fun G hg => by
       have := G.lengths
@@ -507,11 +507,11 @@ theorem callShared_ct {a b : Geo} (Ga : GeoOk a) (Gb : GeoOk b) (h2 : a.pLen = 2
       simp only [n, ↓reduceIte]; omega
     rcases (by rcases F.pLens with h | h | h <;> omega : pLenOf s = 256 ∨ pLenOf s = 384) with h256 | h384
     · obtain hp : (callEnv s).pLen = a.pLen := by rw [h2]; exact h256
-      obtain N := callN_ok Ga (.inl rfl) hab ha F hp (qOf Ga (by rw [h2]; decide)) n B hw ax I.2.1 I.2.2.1 I.2.2.2 Y Z W
+      obtain N := callN_ok Ga (.inl rfl) hab ha F hp (qOf Ga (by rw [h2]; decide)) n B hw I.2.1 I.2.2.1 I.2.2.2 Y Z W
       obtain ⟨tr, s', e, _⟩ := N.wp
       exact ⟨N.cov, N.covw, ⟨N.base, N.left, N.cur, N.status⟩, tr, s', e⟩
     · obtain hp : (callEnv s).pLen = b.pLen := by rw [h3]; exact h384
-      obtain N := callN_ok Gb (.inr rfl) hab ha F hp (qOf Gb (by rw [h3]; decide)) n B hw ax I.2.1 I.2.2.1 I.2.2.2 Y Z W
+      obtain N := callN_ok Gb (.inr rfl) hab ha F hp (qOf Gb (by rw [h3]; decide)) n B hw I.2.1 I.2.2.1 I.2.2.2 Y Z W
       obtain ⟨tr, s', e, _⟩ := N.wp
       rw [hshare]
       exact ⟨N.cov, N.covw, ⟨N.base, N.left, N.cur, N.status⟩, tr, s', e⟩
@@ -530,10 +530,9 @@ theorem callShared_ct {a b : Geo} (Ga : GeoOk a) (Gb : GeoOk b) (h2 : a.pLen = 2
   refine RelCT.seq (both_post (Ψ := fun E z => ∃ s t₅ y, SF E s t₅ ∧ Y1 s t₅ y ∧ Y2 s (pushed rsA y) z)
     (reg _ (by decide +kernel)) fun E x h => by
       obtain ⟨y, ⟨s, t₅, hS, Y⟩, rfl⟩ := h
-      obtain eaxZ : (pushed rsA y).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
-        rw [pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
-        exact hS.2.2.2.2.1
-      exact WP.mono (block2_ok (pl hS.2.1) eaxZ) fun z Z => ⟨s, t₅, y, hS, Y, Z⟩) ?_
+      obtain ecxZ : (pushed rsA y).gpr .ecx = BitVec.ofNat 32 (256 * pLenOf s) := by
+        rw [pushed_gpr _ _ (by decide), Y.ecx]
+      exact WP.mono (block2_ok (pl hS.2.1) ecxZ) fun z Z => ⟨s, t₅, y, hS, Y, Z⟩) ?_
   obtain espZ : ∀ {E s t₅ y z}, SF E s t₅ → Y1 s t₅ y → Y2 s (pushed rsA y) z →
       z.gpr .esp = E.sp - BitVec.ofNat 32 20 := fun hS Y Z => by
     rw [Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide), pushed_esp, espY hS Y]
@@ -547,17 +546,15 @@ theorem callShared_ct {a b : Geo} (Ga : GeoOk a) (Gb : GeoOk b) (h2 : a.pLen = 2
       obtain B := baseOf hS
       obtain F := hS.2.1
       have v := F.valid
-      obtain eaxW : (pushed rsA z).gpr .eax = BitVec.ofNat 32 (pLenOf s) := by
-        rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
-          pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
-        exact hS.2.2.2.2.1
+      obtain ecxW : (pushed rsA z).gpr .ecx = BitVec.ofNat 32 (32 * pLenOf s) := by
+        rw [pushed_gpr _ _ (by decide), Z.ecx]
       obtain ediW : ((pushed rsA z).gpr .edi).setWidth 64 = (callEnv s).base := by
         rw [pushed_gpr _ _ (by decide), Z.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
           pushed_gpr _ _ (by decide), Y.other _ (by decide) (by decide) (by decide) (by decide) (by decide)]
         exact B.scr.edi
       obtain bp : (callEnv s).base.toNat + pLenOf s + 4 < 2 ^ 32 := by
         have := v.scratchFit; have := v.room; change 512 * pLenOf s + 8192 ≤ _ at this; omega
-      exact WP.mono (block3_ok (pl F) eaxW ediW bp) fun w W => ⟨s, t₅, y, z, hS, Y, Z, W⟩) ?_
+      exact WP.mono (block3_ok (pl F) ecxW ediW bp) fun w W => ⟨s, t₅, y, z, hS, Y, Z, W⟩) ?_
   obtain espW : ∀ {E s t₅ y z w}, SF E s t₅ → Y1 s t₅ y → Y2 s (pushed rsA y) z → Y3 s (pushed rsA z) w →
       w.gpr .esp = E.sp - BitVec.ofNat 32 40 := fun hS Y Z W => by
     rw [(entry_frame hS.2.1 (baseOf hS) Y Z W).espW, hS.1]
