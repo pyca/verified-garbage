@@ -92,6 +92,13 @@ def p521Wide : TableInstance := { p521 with scratchWords := EcKey.P521.wideScrat
 /-- `vg_ecdsa_p521_sign`, with 24 KiB of working space. -/
 def p521WideSignApi : Api := p521Wide.signApi
 
+/-- P-521 with 5,952 bytes of working space, for a target whose
+implementations all need no more. -/
+def p521Compact : TableInstance := { p521 with scratchWords := EcKey.P521.compactScratchWords }
+
+/-- `vg_ecdsa_p521_sign`, with 5,952 bytes of working space. -/
+def p521CompactSignApi : Api := p521Compact.signApi
+
 /-- secp256k1 (`Spec/Ecdsa/Secp256k1.lean`): `vg_ecdsa_secp256k1_sign`, in the
 module `ecdsa_secp256k1`. At most 8 candidates whatever the hash function: each is
 unsuitable with probability under `2^-127`
