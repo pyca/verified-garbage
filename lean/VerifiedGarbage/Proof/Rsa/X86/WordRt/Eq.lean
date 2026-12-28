@@ -8,11 +8,12 @@ import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Scalar
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 
 /-! # `WordModRt` on i686: a product compared with the modulus
 
 `eqWide_ok`: the header word `sl` one exactly when the `2 w` words at `o`
-are `[n]`, by `KeyRt`'s `eqLoop` on the low `w` words and an or of the
+are `[n]`, by `KeyRt`'s `eqLoopD` on the low `w` words and an or of the
 high `w` (`orLoop_ok`).
 -/
 
@@ -47,16 +48,16 @@ theorem val32_zero_iff (m : Mem) (W : Addr) (x N : Nat) :
         simpa [w32] using this
       · simpa [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using h (i + 1) (by omega_using [hi])
 
-/-- The loop or'ing `N` words at `ebp` into `ecx`. -/
+/-- The loop or'ing `N` words at `edi` into `ecx`. -/
 abbrev orLoop : Prog isa :=
-  .loop (.block [.alu .or .ecx (.mem (at_ .ebp 0)), .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+  .loop (.block [.alu .or .ecx (.mem (at_ .edi 0)), .alu .add .edi (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 theorem orLoop_ok {s : State} {W : Addr} {Z x N : Nat} (hw : Ws s W Z) (hN : 0 < N) (hx : x + 4 * N ≤ Z)
-    (hp : PtrAt s W .ebp x) (hn : (s.gpr .edx).toNat = 4 * N) :
+    (hp : PtrAt s W .edi x) (hn : (s.gpr .edx).toNat = 4 * N) :
     WP isa orLoop s fun u => u.mem = s.mem ∧
-      (u.gpr .ecx = 0 ↔ s.gpr .ecx = 0 ∧ val32 s.mem W x N = 0) ∧ Keeps [.ecx, .edx, .ebp] s u := by
-  refine WP.mono (countLoop hN (fun j t => Keeps [.ecx, .edx, .ebp] s t ∧ t.mem = s.mem ∧
-      PtrAt t W .ebp (x + 4 * j) ∧ (t.gpr .edx).toNat = 4 * (N - j) ∧
+      (u.gpr .ecx = 0 ↔ s.gpr .ecx = 0 ∧ val32 s.mem W x N = 0) ∧ Keeps [.ecx, .edx, .edi] s u := by
+  refine WP.mono (countLoop hN (fun j t => Keeps [.ecx, .edx, .edi] s t ∧ t.mem = s.mem ∧
+      PtrAt t W .edi (x + 4 * j) ∧ (t.gpr .edx).toNat = 4 * (N - j) ∧
       (t.gpr .ecx = 0 ↔ s.gpr .ecx = 0 ∧ ∀ i < j, s.mem.readW (off W (x + 4 * i)) 32 = 0)) ?_
     ⟨Keeps.refl _ _, rfl, by simpa using hp, by simpa using hn, by simp⟩)
     fun u ⟨K, m, _, _, e⟩ => ⟨m, e.trans (and_congr_right fun _ => (val32_zero_iff _ _ _ _).symm), K⟩
@@ -64,7 +65,7 @@ theorem orLoop_ok {s : State} {W : Addr} {Z x N : Nat} (hw : Ws s W Z) (hN : 0 <
   obtain ht := hw.of_keeps K
   refine wp_orS (readSrc_ptr ht p (d := 0) (by omega_using [hx, hj])) fun s1 U1 => wp_addS rfl fun s2 U2 _ =>
     wp_subZ rfl fun s3 U3 z3 => WP.block_nil ?_
-  obtain K3 : Keeps [.ecx, .edx, .ebp] t s3 :=
+  obtain K3 : Keeps [.ecx, .edx, .edi] t s3 :=
     ((U1.keeps.mono (by decide)).trans (U2.keeps.mono (by decide))).trans (U3.keeps.mono (by decide))
   obtain m3 : s3.mem = t.mem := by rw [U3.mem, U2.mem, U1.mem]
   obtain ⟨cn, cz⟩ := count_zf n hj
@@ -134,43 +135,53 @@ theorem eqWide_ok {L : Lay} {s : State} {B : Addr} {Z len N : Nat} (h : RtWs L s
   simp only [S] at fo
   unfold VG.Impl.Rsa.X86.WordModRt.eqWide
   simp only [VG.Impl.Rsa.X86.WordModRt.seqs, List.append_assoc]
-  refine WP.seq (arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .ebp) (t := .edx) (j := o) (by decide) (by decide)
-    (by omega_using [fo, nw]) fun s1 K1 m1 p1 _ => ?_)
+  refine WP.seq (arrPtr_ok (lenSrc h) h.lenLe h.edi (r := .ebx) (t := .edx) (j := n) (by decide) (by decide)
+    (by omega_using [fn, nw]) fun s1 K1 m1 p1 _ => ?_)
   obtain h1 := h.keep K1 (by decide) (by decide) (by rw [m1]; exact Outside.refl _ _ _ _)
-  refine arrPtr_ok (lenSrc h1) h1.lenLe h1.edi (r := .ebx) (t := .edx) (j := n) (by decide) (by decide) (by omega_using [fn, nw])
-    fun s2 K2 m2 p2 _ => ?_
-  obtain h2 := h1.keep K2 (by decide) (by decide) (by rw [m2]; exact Outside.refl _ _ _ _)
-  refine bytesB_ok (r := .edx) (lenSrc h2) h2.lenLe fun s3 K3 m3 n3 => wp_movS rfl fun s4 U4 _ => WP.block_nil ?_
-  obtain K4 : Keeps [.ebx, .ecx, .edx, .ebp] s s4 :=
+  refine arrPtr_ok (lenSrc h1) h1.lenLe h1.edi (r := .edi) (t := .edx) (j := o) (by decide) (by decide)
+    (by omega_using [fo, nw]) fun s2 K2 m2 p2 _ => ?_
+  obtain hl2 := (lenSrc h1).keep K2 (by decide) m2
+  refine bytesB_ok (r := .edx) hl2 h.lenLe fun s3 K3 m3 n3 => wp_movS rfl fun s4 U4 _ => WP.block_nil ?_
+  obtain K4 : Keeps [.ebx, .ecx, .edx, .edi] s s4 :=
     (((K1.mono (by decide)).trans (K2.mono (by decide))).trans (K3.mono (by decide))).trans (U4.keeps.mono (by decide))
   obtain m4 : s4.mem = s.mem := by rw [U4.mem, m3, m2, m1]
-  obtain h4 := h.keep K4 (by decide) (by decide) (by rw [m4]; exact Outside.refl _ _ _ _)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.KeyRt.eqLoop_ok h4.rt (x := arr (kw len) o) (y := arr (kw len) n)
+  obtain ws4 := h.rt.of_keeps K4
+  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.KeyRt.eqLoopD_ok ws4 (x := arr (kw len) o) (y := arr (kw len) n)
     wpos (by omega_using [fo]) (by omega_using [fn])
-    (by rw [PtrAt, U4.other _ (by decide), K3.1 _ (by decide), K2.1 _ (by decide)]; exact p1)
     (by rw [PtrAt, U4.other _ (by decide), K3.1 _ (by decide)]; exact p2)
+    (by rw [PtrAt, U4.other _ (by decide), K3.1 _ (by decide), K2.1 _ (by decide)]; exact p1)
     U4.gpr (by rw [U4.other _ (by decide)]; exact n3)) fun u ⟨mu, eu, Ku, pu⟩ => ?_)
-  obtain hu := h4.keep Ku (by decide) (by decide) (by rw [mu]; exact Outside.refl _ _ _ _)
+  obtain Ku' : Keeps [.eax, .ebx, .ecx, .edx, .edi] s u := (K4.mono (by decide)).trans Ku
+  obtain K2u : Keeps [.eax, .ebx, .ecx, .edx, .edi] s2 u := ((K3.mono (rs' := [.eax, .ebx, .ecx, .edx, .edi]) (by decide)).trans (U4.keeps.mono (by decide))).trans Ku
+  obtain hlu := hl2.keep K2u (by decide) (by rw [mu, U4.mem, m3])
   rw [← List.append_nil (bytesB L .edx)]
-  refine WP.seq (bytesB_ok (r := .edx) (lenSrc hu) hu.lenLe fun u1 Ku1 mu1 nu1 => WP.block_nil ?_)
-  refine WP.seq (WP.mono (orLoop_ok (hu.rt.of_keeps Ku1) wpos (x := arr (kw len) o + 4 * kw len) (by omega_using [fo])
-    (by rw [PtrAt, Ku1.1 _ (by decide)]; exact pu) nu1) fun v ⟨mv, ev, Kv⟩ => ?_)
-  obtain Kv' : Keeps [.eax, .ebx, .ecx, .edx, .ebp] s v :=
-    ((K4.mono (by decide)).trans Ku).trans ((Ku1.mono (by decide)).trans (Kv.mono (by decide)))
+  refine WP.seq (bytesB_ok (r := .edx) hlu h.lenLe fun u1 Ku1 mu1 nu1 => WP.block_nil ?_)
+  refine WP.seq (WP.mono (orLoop_ok ((h.rt.of_keeps Ku').of_keeps Ku1) wpos (x := arr (kw len) o + 4 * kw len)
+    (by omega_using [fo]) (by rw [PtrAt, Ku1.1 _ (by decide)]; exact pu) nu1) fun v ⟨mv, ev, Kv⟩ => ?_)
+  obtain KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s v :=
+    ((Ku'.mono (by decide)).trans (Ku1.mono (by decide))).trans (Kv.mono (by decide))
   obtain mv' : v.mem = s.mem := by rw [mv, mu1, mu, m4]
-  obtain hv := h.keep Kv' (by decide) (by decide) (by rw [mv']; exact Outside.refl _ _ _ _)
+  rw [restoreEdi, List.singleton_append]
+  refine wp_movS (h.wsArg.keep KK (by decide) (by rw [mv']; exact Outside.refl _ _ _ _)).readSrc
+    fun v0 V0 _ => ?_
+  obtain Kv0 : Keeps [.eax, .ebx, .ecx, .edx, .ebp] s v0 :=
+    VG.Proof.Bignum.X86.PublicRt.Keeps.drop_edi (rs := [.eax, .ebx, .ecx, .edx, .ebp])
+      (KK.trans (V0.keeps.mono (by decide))) (V0.gpr.trans h.edi_eq.symm)
+  obtain mv0 : v0.mem = s.mem := V0.mem.trans mv'
+  obtain hv := h.keep Kv0 (by decide) (by decide) (by rw [mv0]; exact Outside.refl _ _ _ _)
+  obtain ecx0 : v0.gpr .ecx = v.gpr .ecx := V0.other _ (by decide)
   refine wp_movS rfl fun v1 V1 _ => wp_subS rfl fun v2 V2 _ => wp_orS rfl fun v3 V3 =>
     VG.Proof.Bignum.X86.PublicRt.wp_shr (by decide) fun v4 V4 => wp_logicS (Or.inr rfl) rfl fun v5 V5 => ?_
-  obtain K5 : Keeps [.eax] v v5 := (((V1.keeps.trans V2.keeps).trans V3.keeps).trans V4.keeps).trans V5.keeps
+  obtain K5 : Keeps [.eax] v0 v5 := (((V1.keeps.trans V2.keeps).trans V3.keeps).trans V4.keeps).trans V5.keeps
   obtain h5 := hv.keep K5 (by decide) (by decide) (by rw [V5.mem, V4.mem, V3.mem, V2.mem, V1.mem]; exact Outside.refl _ _ _ _)
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.storeSlot_ok h5 hsl .eax) fun t ⟨ht, kt, et, Kt⟩ => ?_
-  obtain m5 : v5.mem = s.mem := by rw [V5.mem, V4.mem, V3.mem, V2.mem, V1.mem, mv']
-  refine ⟨ht, by rw [← m5]; exact kt, ?_, (Kv'.mono (by decide)).trans ((K5.mono (by decide)).trans (Kt.mono (by simp)))⟩
+  obtain m5 : v5.mem = s.mem := by rw [V5.mem, V4.mem, V3.mem, V2.mem, V1.mem, mv0]
+  refine ⟨ht, by rw [← m5]; exact kt, ?_, (Kv0.mono (by decide)).trans ((K5.mono (by decide)).trans (Kt.mono (by simp)))⟩
   obtain ecx : v4.gpr .ecx = v.gpr .ecx := by
-    rw [V4.other _ (by decide), V3.other _ (by decide), V2.other _ (by decide), V1.other _ (by decide)]
+    rw [V4.other _ (by decide), V3.other _ (by decide), V2.other _ (by decide), V1.other _ (by decide), ecx0]
   obtain eax : v5.gpr .eax = ((0 - v.gpr .ecx ||| v.gpr .ecx) >>> 31) ^^^ 1 := by
     rw [V5.gpr, ite_eq_right (by decide), V4.gpr, V3.gpr, V2.gpr, V2.other .ecx (by decide), V1.gpr,
-      V1.other .ecx (by decide)]
+      V1.other .ecx (by decide), ecx0]
   rw [et, eax, nz_bit]
   obtain key : v.gpr .ecx = 0 ↔ val32 s.mem B (arr (kw len) o) (2 * kw len) = num s.mem B (kw len) n := by
     rw [ev, Ku1.1 .ecx (by decide), eu, mu1, mu, m4, wide_eq_iff (val32_lt _ _ _ _)]

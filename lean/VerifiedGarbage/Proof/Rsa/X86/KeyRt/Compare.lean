@@ -44,59 +44,6 @@ theorem val32_eq_iff (m : Mem) (W : Addr) (x y N : Nat) :
         simpa [w32] using this
       · simpa [Nat.mul_add, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using h (i + 1) (by omega_using [hi])
 
-theorem eqLoop_ok {s : State} {W : Addr} {Z x y N : Nat} (hw : Ws s W Z)
-    (hN : 0 < N) (hx : x + 4 * N ≤ Z) (hy : y + 4 * N ≤ Z)
-    (hp : PtrAt s W .ebp x) (hb : PtrAt s W .ebx y)
-    (hc : s.gpr .ecx = 0) (hn : (s.gpr .edx).toNat = 4 * N) :
-    WP isa eqLoop s fun u => u.mem = s.mem ∧
-      (u.gpr .ecx = 0 ↔ val32 s.mem W x N = val32 s.mem W y N) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u ∧ PtrAt u W .ebp (x + 4 * N) := by
-  unfold eqLoop
-  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t ∧
-      t.mem = s.mem ∧ PtrAt t W .ebp (x + 4 * j) ∧ PtrAt t W .ebx (y + 4 * j) ∧
-      (t.gpr .edx).toNat = 4 * (N - j) ∧
-      (t.gpr .ecx = 0 ↔ ∀ i < j, s.mem.readW (off W (x + 4 * i)) 32 =
-        s.mem.readW (off W (y + 4 * i)) 32)) ?_
-    ⟨Keeps.refl _ _, rfl, by simpa using hp, by simpa using hb, by simpa using hn,
-      by simp [hc]⟩) fun u ⟨K, m, p, _, _, e⟩ => ⟨m, e.trans (val32_eq_iff _ _ _ _ _).symm, K, p⟩
-  rintro j t hj ⟨K, m, p, b, n, e⟩
-  have ht := hw.of_keeps K
-  refine wp_movS (readSrc_ptr ht p (d := 0) (by omega_using [hx, hj])) fun s1 U1 _ => ?_
-  have ht1 := ht.of_keeps U1.keeps
-  have b1 : PtrAt s1 W .ebx (y + 4 * j) := by rw [PtrAt, U1.other _ (by decide)]; exact b
-  refine wp_logicS (.inr rfl) (readSrc_ptr ht1 b1 (d := 0) (by omega_using [hy, hj])) fun s2 U2 => ?_
-  refine wp_orS rfl fun s3 U3 => wp_addS rfl fun s4 U4 _ => wp_addS rfl fun s5 U5 _ =>
-    wp_subZ rfl fun s6 U6 z6 => WP.block_nil ?_
-  have K3 : Keeps [.eax, .ecx] t s3 :=
-    ((U1.keeps.mono (by decide)).trans (U2.keeps.mono (by decide))).trans (U3.keeps.mono (by decide))
-  have K6 : Keeps [.eax, .ebx, .ecx, .edx, .ebp] t s6 :=
-    (((K3.mono (by decide)).widen U4.keeps).widen U5.keeps).widen U6.keeps
-  have m6 : s6.mem = t.mem := by rw [U6.mem, U5.mem, U4.mem, U3.mem, U2.mem, U1.mem]
-  obtain ⟨cn, cz⟩ := count_zf n hj
-  refine ⟨⟨K.trans K6, m6.trans m, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [PtrAt, U6.other _ (by decide), U5.other _ (by decide), U4.gpr, K3.1 _ (by decide)]
-    exact ptr4 p
-  · rw [PtrAt, U6.other _ (by decide), U5.gpr, U4.other _ (by decide), K3.1 _ (by decide)]
-    exact ptr4 b
-  · rw [U6.gpr, U5.other _ (by decide), U4.other _ (by decide), K3.1 _ (by decide)]
-    exact cn
-  · rw [U6.other _ (by decide), U5.other _ (by decide), U4.other _ (by decide), U3.gpr,
-      U2.other _ (by decide), U1.other _ (by decide), U2.gpr, ite_eq_right (by decide), U1.gpr,
-      U1.mem, m, Nat.add_zero, Nat.add_zero]
-    change (_ ||| _) = 0#32 ↔ _
-    rw [BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff]
-    change (t.gpr .ecx = 0) ∧ _ ↔ _
-    rw [e]
-    constructor
-    · rintro ⟨old, last⟩ i hi
-      by_cases eq : i = j
-      · simpa [eq] using last
-      · exact old i (by omega_using [hi, eq])
-    · intro all
-      exact ⟨fun i hi => all i (by omega_using [hi]), all j (by omega_using [])⟩
-  · rw [z6, U5.other _ (by decide), U4.other _ (by decide), K3.1 _ (by decide), cz]
-
-/-- `eqLoop_ok` with the first pointer in `edi`. -/
 theorem eqLoopD_ok {s : State} {W : Addr} {Z x y N : Nat} (hw : Ws s W Z)
     (hN : 0 < N) (hx : x + 4 * N ≤ Z) (hy : y + 4 * N ≤ Z)
     (hp : PtrAt s W .edi x) (hb : PtrAt s W .ebx y)

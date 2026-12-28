@@ -223,11 +223,11 @@ def mulShort (o a b : Nat) : Prog isa := seqs [zeroWide L o, zeroWide L (o + 1),
 
 /-- The header word `sl` one if the `2 w` words at `o` are `[n]`, else zero. -/
 def eqWide (sl o n : Nat) : Prog isa := seqs [
-  .block (arrPtr L .ebp o .edx ++ arrPtr L .ebx n .edx ++ bytesB L .edx ++ [.mov .ecx (.imm 0)]),
-  eqLoop,
+  .block (arrPtr L .ebx n .edx ++ arrPtr L .edi o .edx ++ bytesB L .edx ++ [.mov .ecx (.imm 0)]),
+  eqLoopD,
   .block (bytesB L .edx),
-  .loop (.block [.alu .or .ecx (.mem (at_ .ebp 0)), .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne,
-  .block [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .alu .or .eax (.reg .ecx), .shift .shr .eax 31,
-    .alu .xor .eax (.imm 1), .store (sc sl) .eax]]
+  .loop (.block [.alu .or .ecx (.mem (at_ .edi 0)), .alu .add .edi (.imm 4), .alu .sub .edx (.imm 4)]) .ne,
+  .block (restoreEdi L ++ [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .alu .or .eax (.reg .ecx), .shift .shr .eax 31,
+    .alu .xor .eax (.imm 1), .store (sc sl) .eax])]
 
 end VG.Impl.Rsa.X86.WordModRt

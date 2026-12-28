@@ -212,13 +212,7 @@ def eqS (d a b t : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
   .seq (sub3 L t a b run) (.seq (.block [.store (sc sT) .ebx]) (.seq (sub3 L t b a run)
     (.block [.alu .or .ebx (.mem (sc sT)), .alu .xor .ebx (.imm 1), .store (sc d) .ebx])))
 
-/-- OR the words' XORs into `ecx`, with public pointers and a byte count in `edx`. -/
-def eqLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
-    .alu .or .ecx (.reg .eax), .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
-    .alu .sub .edx (.imm 4)]) .ne
-
-/-- `eqLoop` with the first pointer in `edi`. -/
+/-- OR the words' XORs into `ecx`, with public pointers (`edi`, `ebx`) and a byte count in `edx`. -/
 def eqLoopD : Prog isa :=
   .loop (.block [.mov .eax (.mem (at_ .edi 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
     .alu .or .ecx (.reg .eax), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
