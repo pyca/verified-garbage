@@ -21,23 +21,60 @@ open VG.Proof.Fe48.X86_64.P521Tree8 (half_pts tail_pts)
 
 variable {C : Curve}
 
-/-- Half 1's leaves are the four-lane comb's round 1. -/
-theorem o1_eq (E₀ : Nat → Nat → Fe C) : P521Tree8.HV.o (fun v => E₀ (v + 22)) = TV.o1 E₀ := by
-  funext j k
-  simp only [P521Tree8.HV.o, TV.o1]
-  rw [show 2 * (11 + j) = 2 * j + 22 by omega, show 2 * j + 22 + 1 = 2 * j + 1 + 22 by omega]
+section Joins
+variable {P : Point C} (h : Half C P) (B : Nat) {T0 T1 : Nat → Point C}
+  (hR0 : ∀ l < 4, T0 l = zmul (wsum B (W.RP l 0)) P) (hR1 : ∀ l < 4, T1 l = zmul (wsum B (W.RP l 1)) P)
+include h hR0 hR1
+
+omit h in
+theorem PU8_pt (k : Nat) : P521Tree8.TlP.PU T0 T1 k = zmul (wsum B (W.PU k)) P := by
+  have hl : [0, 2].getD (k % 2) 0 < 4 := getD4_lt _ (by decide) _
+  unfold P521Tree8.TlP.PU W.PU
+  by_cases hk2 : k < 2
+  · simp only [hk2, ↓reduceIte]; exact hR0 _ hl
+  · simp only [hk2, ↓reduceIte]; exact hR1 _ hl
+
+omit h in
+theorem PV8_pt (k : Nat) : P521Tree8.TlP.PV T0 T1 k = zmul (wsum B (W.PV k)) P := by
+  have hl : [1, 3].getD (k % 2) 0 < 4 := getD4_lt _ (by decide) _
+  unfold P521Tree8.TlP.PV W.PV
+  by_cases hk2 : k < 2
+  · simp only [hk2, ↓reduceIte]; exact hR0 _ hl
+  · simp only [hk2, ↓reduceIte]; exact hR1 _ hl
+
+theorem PS8_pt (k : Nat) : P521Tree8.TlP.PS T0 T1 k = zmul (wsum B (W.PS k)) P :=
+  h.naddW B (PU8_pt B hR0 hR1 k) (PV8_pt B hR0 hR1 k)
+
+theorem PU28_pt {k : Nat} (hk : k < 2) : P521Tree8.TlP.PU2 T0 T1 k = zmul (wsum B (W.PS (2 * k))) P := by
+  match k, hk with
+  | 0, _ => exact PS8_pt h B hR0 hR1 _
+  | 1, _ => exact PS8_pt h B hR0 hR1 _
+
+theorem PV28_pt {k : Nat} (hk : k < 2) : P521Tree8.TlP.PV2 T0 T1 k = zmul (wsum B (W.PS (2 * k + 1))) P := by
+  match k, hk with
+  | 0, _ => exact PS8_pt h B hR0 hR1 _
+  | 1, _ => exact PS8_pt h B hR0 hR1 _
+
+/-- Lane `i`'s point after the second join: round `i`'s sum of every comb. -/
+theorem PW8_pt {i : Nat} (hi : i < 2) : P521Tree8.TlP.PW T0 T1 i = zmul (hLo B 6 i 44) P := by
+  rw [P521Tree8.TlP.PW, h.naddW B (PU28_pt h B hR0 hR1 hi) (PV28_pt h B hR0 hR1 hi), nadd, wsum_neg, wsum_append,
+    PS_sum B hi, isum_neg_one, Int.neg_neg]
+  rfl
+
+end Joins
 
 /-- The comb's result, from leaves that are the digits of `B = k + c₀` times `P = G / 2`, and a tail whose inputs
 are the halves' results: `[k]G` in projective coordinates, for `0 < k < n`. -/
 theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity)
     (ha : (Fin.ofNat C.p C.a : Fe C) = -3) (h2 : (2 : Fe C) ≠ 0) (hn : Spec.P521.curve.n = C.n)
-    {k : Nat} (hk0 : 0 < k) (hk : k < C.n) {E₀ : Nat → Nat → Fe C}
-    (hT0 : ∀ l < 4, ∀ t < 11, LP (TV.o0 E₀) l t = zmul (wsum (k + P521.hc0) (W.leaf l 0 t)) P)
-    (hT1 : ∀ l < 4, ∀ t < 11, LP (TV.o1 E₀) l t = zmul (wsum (k + P521.hc0) (W.leaf l 1 t)) P)
+    {k : Nat} (hk0 : 0 < k) (hk : k < C.n) {E₀ E₁ : Nat → Nat → Fe C}
+    (hT0 : ∀ l < 4, ∀ t < 11, LP (P521Tree8.HV.o E₀) l t = zmul (wsum (k + P521.hc0) (W.leaf l 0 t)) P)
+    (hT1 : ∀ l < 4, ∀ t < 11, LP (P521Tree8.HV.o E₁) l t = zmul (wsum (k + P521.hc0) (W.leaf l 1 t)) P)
     {Et : Nat → Nat → Fe C}
-    (h0 : ∀ l < 4, Et 0 l = (P521Tree8.HV.D E₀ 0 l).1 ∧ Et 1 l = (P521Tree8.HV.D E₀ 0 l).2 ∧ Et 2 l = P521Tree8.HV.G4 E₀ l)
-    (h1 : ∀ l < 4, Et 3 l = (P521Tree8.HV.D (fun v => E₀ (v + 22)) 0 l).1 ∧ Et 4 l = (P521Tree8.HV.D (fun v => E₀ (v + 22)) 0 l).2 ∧
-      Et 5 l = P521Tree8.HV.G4 (fun v => E₀ (v + 22)) l) :
+    (h0 : ∀ l < 4, Et 0 l = (P521Tree8.HV.D E₀ 0 l).1 ∧ Et 1 l = (P521Tree8.HV.D E₀ 0 l).2 ∧
+      Et 2 l = P521Tree8.HV.G4 E₀ l)
+    (h1 : ∀ l < 4, Et 3 l = (P521Tree8.HV.D E₁ 0 l).1 ∧ Et 4 l = (P521Tree8.HV.D E₁ 0 l).2 ∧
+      Et 5 l = P521Tree8.HV.G4 E₁ l) :
     ∃ W : Fe C, W ≠ 0 ∧ (∀ i < 3, P521Tree8.Tl.fin Et i = [afx (mul k (G C)) * W, afy (mul k (G C)) * W, W].getD i 0) ∧
       mul k (G C) = .affine (afx (mul k (G C))) (afy (mul k (G C))) := by
   generalize hB : k + P521.hc0 = B at hT0 hT1
@@ -47,17 +84,16 @@ theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity
   have hJk : W.joinOk C.n = true := by rw [← hn]; exact joinOk_p521
   simp only [W.joinOk, List.all_eq_true, List.mem_range, Bool.and_eq_true] at hJk
   -- the halves
-  have s0 : ∀ l < 4, Scl C (Et 0 l) (Et 1 l) (Et 2 l) (TVP.T0 E₀ l) := fun l hl => by
+  have s0 : ∀ l < 4, Scl C (Et 0 l) (Et 1 l) (Et 2 l) (RP (P521Tree8.HV.o E₀) l) := fun l hl => by
     obtain ⟨e0, e1, e2⟩ := h0 l hl
     rw [e0, e1, e2]
     exact (half_pts h.law h2 E₀ l (roundOk_pts h B (hT0 l hl) (hRk l hl 0 (by decide)))).2
-  have s1 : ∀ l < 4, Scl C (Et 3 l) (Et 4 l) (Et 5 l) (TVP.T1 E₀ l) := fun l hl => by
+  have s1 : ∀ l < 4, Scl C (Et 3 l) (Et 4 l) (Et 5 l) (RP (P521Tree8.HV.o E₁) l) := fun l hl => by
     obtain ⟨e0, e1, e2⟩ := h1 l hl
     rw [e0, e1, e2]
-    have r := (half_pts h.law h2 (fun v => E₀ (v + 22)) l (by
-      rw [o1_eq]; exact roundOk_pts h B (hT1 l hl) (hRk l hl 1 (by decide)))).2
-    rw [o1_eq] at r
-    exact r
+    exact (half_pts h.law h2 E₁ l (roundOk_pts h B (hT1 l hl) (hRk l hl 1 (by decide)))).2
+  have hR0 : ∀ l < 4, RP (P521Tree8.HV.o E₀) l = zmul (wsum B (W.RP l 0)) P := fun l hl => RP_pt h B (hT0 l hl)
+  have hR1 : ∀ l < 4, RP (P521Tree8.HV.o E₁) l = zmul (wsum B (W.RP l 1)) P := fun l hl => RP_pt h B (hT1 l hl)
   -- the two rounds' sums, and `2 A₁ + A₀`
   have a0 := ndv (P521.hcomb6Up B 0 (j := 44) (by decide) (by decide)).1
   have a1 := ndv (P521.hcomb6Up B 1 (j := 44) (by decide) (by decide)).1
@@ -72,8 +108,8 @@ theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity
     rw [← hn, ← e, hLo_round, hLo_round]; omega_using []
   have hs : ¬ (C.n : Int) ∣ hLo B 6 1 44 + hLo B 6 1 44 + hLo B 6 0 44 := by
     rw [hsum]; exact not_dvd_of_odd (by omega_using [h.odd]) (by omega_using [hk0]) (by omega_using [hk])
-  have hJ : TVP.JP E₀ = mul k (G C) := by
-    rw [TVP.JP, PW_pt h B hT0 hT1 (by decide), PW_pt h B hT0 hT1 (by decide), h.law.add_zmul h.onP,
+  have hJ : P521Tree8.TlP.JP (fun l => RP (P521Tree8.HV.o E₀) l) (fun l => RP (P521Tree8.HV.o E₁) l) = mul k (G C) := by
+    rw [P521Tree8.TlP.JP, PW8_pt h B hR0 hR1 (by decide), PW8_pt h B hR0 hR1 (by decide), h.law.add_zmul h.onP,
       h.law.add_zmul h.onP, hsum]
     have hf0 := hamb_final (N := 528) h.law h.onP h.dbl hordP hk (by rw [← hn]; exact Nat.le_of_lt P521.n_lt_528)
       (by decide) h.odd
@@ -83,23 +119,19 @@ theorem comb8_result {P : Point C} (h : Half C P) (hordP : mul C.n P = .infinity
     rw [hHi_zero, show 44 * 6 * 2 = 528 from rfl, Nat.mod_mod] at e
     rw [e] at hf0
     rw [← hn]; exact hf0
-  obtain ⟨W, hW, hf, hJa⟩ := tail_pts h.law ha h2 Et (TVP.T0 E₀) (TVP.T1 E₀) s0 s1
-    (fun l hl => by
-      show afx (TVP.PU E₀ l) ≠ afx (TVP.PV E₀ l)
-      rw [PU_pt h B hT0 hT1, PV_pt h B hT0 hT1]; exact h.pairW (hJk l hl).1 B)
+  obtain ⟨W, hW, hf, hJa⟩ := tail_pts h.law ha h2 Et (fun l => RP (P521Tree8.HV.o E₀) l)
+    (fun l => RP (P521Tree8.HV.o E₁) l) s0 s1
+    (fun l hl => by rw [PU8_pt B hR0 hR1, PV8_pt B hR0 hR1]; exact h.pairW (hJk l hl).1 B)
     (fun i hi => by
-      show afx (TVP.PU2 E₀ i) ≠ afx (TVP.PV2 E₀ i)
-      rw [PU2_pt h B hT0 hT1 hi, PV2_pt h B hT0 hT1 hi]
+      rw [PU28_pt h B hR0 hR1 hi, PV28_pt h B hR0 hR1 hi]
       refine h.afx_ne (wchk_ok h.odd (hJk _ (by omega)).2 B) (wchk_ok h.odd (hJk _ (by omega)).2 B) ?_ ?_
       · rw [PS_diff B hi]; exact ndv (ndvd_sgn B i fun c => by split <;> simp)
       · rw [PS_sum B hi]; exact ndv (ndvd_sgn B i fun _ => by simp))
-    (by show afy (TVP.PW E₀ 1) ≠ 0; rw [PW_pt h B hT0 hT1 (by decide)]; exact h.afy_ne a1)
+    (by rw [PW8_pt h B hR0 hR1 (by decide)]; exact h.afy_ne a1)
     (by
-      show afx (Spec.Weierstrass.add (TVP.PW E₀ 1) (TVP.PW E₀ 1)) ≠ afx (TVP.PW E₀ 0)
-      rw [PW_pt h B hT0 hT1 (by decide), PW_pt h B hT0 hT1 (by decide), h.law.add_zmul h.onP]
+      rw [PW8_pt h B hR0 hR1 (by decide), PW8_pt h B hR0 hR1 (by decide), h.law.add_zmul h.onP]
       refine h.afx_ne (fun d => a1 (hdvd_two h.odd (by rwa [Int.two_mul]))) a0 hdiff hs)
-  have hJ' : P521Tree8.TlP.JP (TVP.T0 E₀) (TVP.T1 E₀) = mul k (G C) := hJ
-  rw [hJ'] at hf hJa
+  rw [hJ] at hf hJa
   exact ⟨W, hW, hf, hJa⟩
 
 end VG.Proof.Fe48.X86_64.P521Digits
