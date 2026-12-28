@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_mulmm_ifma() {
         r#".base64 "YtH+KG8AYtH+KG9IAWLR/ihvUAJi0f4ob1gDYtH+KG9gBGLR/ihvaAVi0f4ob3AGYtH+KG94B2JR/ihvAWJR/ihvSQFiUf4ob1ECYlH+KG9ZA2JR/ihvYQRiUf4ob2kFYlH+KG9xBmJR/ihveQc="
 call {vg_p384_mulni_ifma}
 .base64 "YvH+KH8CYvH+KH9KAWLx/ih/UgJi8f4of1oDYvH+KH9iBGLx/ih/agVi8f4of3IGYvH+KH96B8M="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mulni_ifma = sym crate::ecdh_p384::vg_p384_mulni_ifma::vg_p384_mulni_ifma,
     )
 }

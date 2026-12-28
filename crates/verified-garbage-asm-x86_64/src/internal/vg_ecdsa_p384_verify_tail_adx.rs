@@ -26,7 +26,7 @@ call {vg_p384_mul_mod_p_adx}
 .base64 "vmAHAAC64AIAALnQBgAA"
 call {vg_p384_sub}
 .base64 "SIuXwAcAAEgLl8gHAABIC5fQBwAASAuX2AcAAEgLl+AHAABIC5foBwAASIP6AUgZ0kiJ0UiLlxAGAABIK1dwSIuXGAYAAEgbV3hIi5cgBgAASBuXgAAAAEiLlygGAABIG5eIAAAASIuXMAYAAEgbl5AAAABIi5c4BgAASBuXmAAAAEgZwEmJxEiLl2AHAABIC5doBwAASAuXcAcAAEgLl3gHAABIC5eABwAASAuXiAcAAEiD+gFIGdJMIeJICcpIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABIi4eACAAASIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
         vg_p384_sub = sym crate::ec_p384::vg_p384_sub::vg_p384_sub,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,

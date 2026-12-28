@@ -387,7 +387,7 @@ call {vg_p384_copy}
 .base64 "QbmACAAAQbiwAgAA"
 call {vg_p384_copy}
 .base64 "SIufgAIAAEyLp5ACAABMi6+YAgAATIu3oAIAAEyLv6gCAADD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_p384_sel_x8_ifma = sym crate::ec_p384::vg_p384_sel_x8_ifma::vg_p384_sel_x8_ifma,
         vg_p384_store8_ifma = sym crate::ec_p384::vg_p384_store8_ifma::vg_p384_store8_ifma,

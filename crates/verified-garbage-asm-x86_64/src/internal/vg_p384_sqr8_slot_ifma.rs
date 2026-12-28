@@ -14,7 +14,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_sqr8_slot_ifma() {
         r#".base64 "YtH+SG8AYtH+SG9IAWLR/khvUAJi0f5Ib1gDYtH+SG9gBGLR/khvaAVi0f5Ib3AGYtH+SG94Bw=="
 call {vg_p384_sqr8_ifma}
 .base64 "YvH+SH8CYvH+SH9KAWLx/kh/UgJi8f5If1oDYvH+SH9iBGLx/kh/agVi8f5If3IGYvH+SH96B8M="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_sqr8_ifma = sym crate::ec_p384::vg_p384_sqr8_ifma::vg_p384_sqr8_ifma,
     )
 }

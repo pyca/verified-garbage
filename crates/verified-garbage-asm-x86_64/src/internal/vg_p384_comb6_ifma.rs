@@ -608,7 +608,7 @@ call {vg_p384_reduce_p}
 .base64 "TImHQAMAAEyJj0gDAABMiZdQAwAATImfWAMAAEyJp2ADAABMia9oAwAATIuH0AAAAEyLj9gAAABMi5fgAAAATIuf6AAAAEyLp/AAAABMi6/4AAAATCuHEAMAAEwbjxgDAABMG5cgAwAATBufKAMAAEwbpzADAABMG684AwAASBnAicFIicJIweIgSYnGSdHmSQHISRHRTRHySRHDSRHESRHFTImH4AUAAEyJj+gFAABMiZfwBQAATImf+AUAAEyJpwAGAABMia8IBgAAD7aPsAgAAEiD6QFBuRADAABBuBADAABBu+AFAAA="
 call {vg_p384_select}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_select = sym crate::ec_p384::vg_p384_select::vg_p384_select,
         vg_p384_add_scalar = sym crate::ecdh_p384::vg_p384_add_scalar::vg_p384_add_scalar,
         vg_p384_mulni_ifma = sym crate::ecdh_p384::vg_p384_mulni_ifma::vg_p384_mulni_ifma,

@@ -16,7 +16,7 @@ call {vg_brainpoolp384r1_mul_p}
 .base64 "TIm3oAYAAEyJv6gGAABMiYewBgAATImPuAYAAEyJl8AGAABMiZ/IBgAAScfAoAYAAEnHwQABAAA="
 call {vg_brainpoolp384r1_mul_p}
 .base64 "TIm30AYAAEyJv9gGAABMiYfgBgAATImP6AYAAEyJl/AGAABMiZ/4BgAAww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_brainpoolp384r1_mul_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
     )
 }

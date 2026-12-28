@@ -33,7 +33,7 @@ call {vg_p384_add}
 call {vg_p384_sub}
 call {vg_p384_check_curve}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_check_x = sym crate::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,
         vg_p384_check_y = sym crate::ec_p384_compressed::vg_p384_check_y::vg_p384_check_y,
         vg_p384_mul_mod_p_adx = sym crate::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,

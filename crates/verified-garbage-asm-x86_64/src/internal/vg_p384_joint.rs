@@ -135,7 +135,7 @@ call {vg_p384_jac_add_affine}
 .base64 "SIXb"
 jne 22b
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_copy = sym crate::ec_p384::vg_p384_copy::vg_p384_copy,
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add = sym crate::ec_p384::vg_p384_add::vg_p384_add,

@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_p384_result_avx2() {
 call {vg_p384_carry_save_avx2}
 call {vg_p384_result_words}
 .base64 "SLgCAAAA/P///0iJh6ADAABIuAEAAAAEAAAASImHqAMAAEi4AAAAAPz///9IiYewAwAASLgBAAAABAAAAEiJh7gDAAC4AgAAAEiJh8ADAAAxwEiJh8gDAADD"
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_carry_save_avx2 = sym crate::ec_p384::vg_p384_carry_save_avx2::vg_p384_carry_save_avx2,
         vg_p384_result_words = sym crate::ec_p384::vg_p384_result_words::vg_p384_result_words,
     )

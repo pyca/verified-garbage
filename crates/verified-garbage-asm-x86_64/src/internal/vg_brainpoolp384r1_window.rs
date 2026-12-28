@@ -80,7 +80,7 @@ call {vg_brainpoolp384r1_add_complete}
 .base64 "SIuHcAMAAEiJh+ACAABIi4d4AwAASImH6AIAAEiLh4ADAABIiYfwAgAASIuHiAMAAEiJh/gCAABIi4eQAwAASImHAAMAAEiLh5gDAABIiYcIAwAASIuHoAMAAEiJhxADAABIi4eoAwAASImHGAMAAEiLh7ADAABIiYcgAwAASIuHuAMAAEiJhygDAABIi4fAAwAASImHMAMAAEiLh8gDAABIiYc4AwAASIuH0AMAAEiJh0ADAABIi4fYAwAASImHSAMAAEiLh+ADAABIiYdQAwAASIuH6AMAAEiJh1gDAABIi4fwAwAASImHYAMAAEiLh/gDAABIiYdoAwAASIXb"
 jne 21b
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_brainpoolp384r1_add_complete = sym crate::ecdh_brainpoolp384r1::vg_brainpoolp384r1_add_complete::vg_brainpoolp384r1_add_complete,
         vg_brainpoolp384r1_mul_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
     )

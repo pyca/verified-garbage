@@ -12,6 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_store8_ifma() {
     core::arch::naked_asm!(
         r#".base64 "YtH+SH8AYtH+SH9IAWLR/kh/UAJi0f5If1gDYtH+SH9gBGLR/kh/aAVi0f5If3AGYtH+SH94B8M="
-.p2align 6"#,
+.p2align 12"#,
     )
 }

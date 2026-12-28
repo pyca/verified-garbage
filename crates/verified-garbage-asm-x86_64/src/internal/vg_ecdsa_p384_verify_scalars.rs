@@ -15,7 +15,7 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_scalars() {
 .base64 "SIuX4AUAAEgrV3BIi5foBQAASBtXeEiLl/AFAABIG5eAAAAASIuX+AUAAEgbl4gAAABIi5cABgAASBuXkAAAAEiLlwgGAABIG5eYAAAASBnASIuX4AUAAEgLl+gFAABIC5fwBQAASAuX+AUAAEgLlwAGAABIC5cIBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAL4wBwAAuuAFAAC5IAIAAA=="
 call {vg_p384_mul_mod_n}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_check_scalar = sym crate::ecdsa_p384::vg_p384_check_scalar::vg_p384_check_scalar,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
     )

@@ -25,7 +25,7 @@ call {vg_p384_setup}
 call {vg_p384_peer}
 call {vg_p384_check_point}
 .base64 "ZkwPftZIi4+ACAAASIuXAAcAAEiD4gFIg8ICSCHKiBZIi4dwBgAASCHISA/ISIlGKUiLh3gGAABIIchID8hIiUYhSIuHgAYAAEghyEgPyEiJRhlIi4eIBgAASCHISA/ISIlGEUiLh5AGAABIIchID8hIiUYJSIuHmAYAAEghyEgPyEiJRgFIichIg+ABSIsfTItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
@@ -157,7 +157,7 @@ call {vg_p384_mul_mod_p}
 .base64 "vmAHAAC68AcAALkgCAAA"
 call {vg_p384_sub}
 .base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_curve_consts = sym super::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
         vg_p384_check_x = sym super::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,
@@ -195,7 +195,7 @@ call {vg_p384_setup}
 call {vg_p384_peer}
 call {vg_p384_check_point_adx}
 .base64 "ZkwPftZIi4+ACAAASIuXAAcAAEiD4gFIg8ICSCHKiBZIi4dwBgAASCHISA/ISIlGKUiLh3gGAABIIchID8hIiUYhSIuHgAYAAEghyEgPyEiJRhlIi4eIBgAASCHISA/ISIlGEUiLh5AGAABIIchID8hIiUYJSIuHmAYAAEghyEgPyEiJRgFIichIg+ABSIsfTItnEEyLbxhMi3cgTIt/KGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Aj2BCQATIkcJEiDxAhIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_peer = sym super::ec_p384_compressed::vg_p384_peer::vg_p384_peer,
         vg_p384_check_point_adx = sym super::ec_p384_compressed::vg_p384_check_point_adx::vg_p384_check_point_adx,
@@ -331,7 +331,7 @@ call {vg_p384_mul_mod_p_adx}
 .base64 "vmAHAAC68AcAALkgCAAA"
 call {vg_p384_sub}
 .base64 "SIuXYAcAAEgLl2gHAABIC5dwBwAASAuXeAcAAEgLl4AHAABIC5eIBwAASIP6AUgZ0kiLh4AIAABIIdBIiYeACAAASIuXAAcAAEgzl0AGAABIg+IBMclIKdFIicpIg/L/SIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuHcAYAAEghyEgPyEiJRilIi4d4BgAASCHISA/ISIlGIUiLh4AGAABIIchID8hIiUYZSIuHiAYAAEghyEgPyEiJRhFIi4eQBgAASCHISA/ISIlGCUiLh5gGAABIIchID8hIiUYBSIuHAAcAAEghyEgPyEiJRllIi4cIBwAASCHISA/ISIlGUUiLhxAHAABIIchID8hIiUZJSIuHGAcAAEghyEgPyEiJRkFIi4cgBwAASCHISA/ISIlGOUiLhygHAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_curve_consts = sym super::ec_p384_compressed::vg_p384_curve_consts::vg_p384_curve_consts,
         vg_p384_check_x = sym super::ec_p384_compressed::vg_p384_check_x::vg_p384_check_x,

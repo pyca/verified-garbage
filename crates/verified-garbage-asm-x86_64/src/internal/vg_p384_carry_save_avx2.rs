@@ -12,6 +12,6 @@
 pub(crate) unsafe extern "sysv64" fn vg_p384_carry_save_avx2() {
     core::arch::naked_asm!(
         r#".base64 "xMF91EJAxMF11EpgxMFt1JKAAAAAxMFl1FpgxMFd1GJgxMFV1GpgxMFN1HJgxMFF1Hpgxb1z1zDEwTVz8CDFvdTAxMF9+8HFvdTSxbXU0sRBfm86xYXb/8Wtc9Ywxa3U/8WF2/bFrXPVMMWt1PbFhdvtxa1z1DDFrdTtxYXb5MWtc9Mwxa3U5MWF29vFrXPSMMWt1NvFhdvSxa1z0TDFrdTSxYXbycWtc9Awxa3UycWF28DF/n+HwAsAAMX+f4/gCwAAxf5/lwAMAADF/n+fIAwAAMX+f6dADAAAxf5/r2AMAADF/n+3gAwAAMX+f7+gDAAAww=="
-.p2align 6"#,
+.p2align 12"#,
     )
 }

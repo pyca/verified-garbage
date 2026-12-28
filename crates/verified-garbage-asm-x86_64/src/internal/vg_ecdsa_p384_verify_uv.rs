@@ -24,7 +24,7 @@ call {vg_p384_mul_mod_n}
 .base64 "vtAGAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n}
 .base64 "ww=="
-.p2align 6"#,
+.p2align 12"#,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
     )
 }
