@@ -354,8 +354,8 @@ pub(crate) mod vg_p521_limbs_ifma;
 pub(crate) mod vg_p521_mul_cb_r_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_plane_dbl_ifma.rs"]
-pub(crate) mod vg_p521_plane_dbl_ifma;
+#[path = "internal/vg_p521_plane_dbls_ifma.rs"]
+pub(crate) mod vg_p521_plane_dbls_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_rcb3_tail.rs"]

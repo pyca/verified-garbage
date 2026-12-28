@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521KCode
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Window
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521Duo
 
 /-!
 # P-521 on x86-64 with AVX512_IFMA: `[k]P` by the six-base comb
@@ -524,17 +525,14 @@ def constW1 (i : Nat) : Nat := if i % 4 = 3 then limbW 1 (i / 4) else constW i
 
 def setOne : List Instr := setConst 44 CS (wordsNum constW1 44)
 
-/-- The plane's slot of constants: `3 p` and `2 p` in lanes 0 and 2 (limbs `3 (2 ^ w - 1)`, `2 (2 ^ w - 1)`). -/
+/-- The slot that the plane multiplies its state by: 1 in lanes 2 and 3, where the doublings write only lanes 0 and 1. -/
 def PS : Nat := 7648
 
-def planeW (i : Nat) : Nat :=
-  let r := i / 4
-  let k := i % 4
-  if k = 0 then 3 * (2 ^ P521.w r - 1) else if k = 2 then 2 * (2 ^ P521.w r - 1) else 0
+def planeW (i : Nat) : Nat := if i = 2 ∨ i = 3 then 1 else 0
 
 def setPS : List Instr := setConst 44 PS (wordsNum planeW 44)
 
-/-- The name of the static of the products' constants and the lookup's rows. -/
+/-- The name of the static of the comb's constants. -/
 def constsName : String := "VG_P521_ECDH_IFMA"
 
 /-- The lookup rows: word `i` is `2 ^ i`. -/
@@ -543,7 +541,9 @@ def selWords : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 
 /-- Where the lookup rows start in the static. -/
 def selOff : Nat := 8 * kwordsK.length
 
-def constsWords : List (BitVec 64) := kwordsK.map (BitVec.ofNat 64) ++ selWords
+/-- The products' constants, the lookup rows, and from `P521Duo.CB` the doublings' vectors. -/
+def constsWords : List (BitVec 64) :=
+  kwordsK.map (BitVec.ofNat 64) ++ selWords ++ List.replicate 4 0 ++ P521Duo.duoWords
 
 /-- The table of constants of the functions that run the comb (`Artifact.consts`). -/
 def ecdhConsts : List (String × List (BitVec 64)) := [(constsName, constsWords)]
@@ -624,39 +624,11 @@ def lookup (pre : List Instr) (d : Nat) : Prog isa :=
 /-- The working state's slot. -/
 def ST : Nat := 4032
 
-/-- Lane `l` of limb `j` of the state, broadcast. -/
-def stL (j l : Nat) : MemOp := at_ .rdi (ST + 32 * j + 8 * l)
-
-/-- Round 1's factor: `(H - s - t + 3 p, s, H - s + 2 p, t)` into `ymm0`–`ymm10` (`k6` lanes 0 and 2). -/
-def r1 : List Instr := (List.range 11).flatMap fun j =>
-  [.evLoad (vreg j) (at_ .rdi (PS + 32 * j)), .kAddSubBcst false (vreg j) .k6 (vreg j) (stL j 3),
-   .kAddSubBcst true (vreg j) .k6 (vreg j) (stL j 0), .kAddSubBcst true (vreg j) .k2 (vreg j) (stL j 2),
-   .kAddSubBcst false (vreg j) .k3 (vreg j) (stL j 0), .kAddSubBcst false (vreg j) .k5 (vreg j) (stL j 2)]
-
-/-- The other factor: lanes `(0, 0, 2, 3)` of the first. -/
-def perm1 : List Instr := (List.range 11).map fun j => .eop (.vpermq (vreg (11 + j)) (vreg j) 224)
-
-/-- Round 2's factors from round 1's product `(e, G, u, t')`: `F = G - u + 2 p`, `(e, eta, F, t')` and `(G, F, F, F)`. -/
-def r2 : List Instr := .eop (.bin .vpxorq (vreg 26) (vreg 26) (vreg 26)) :: (List.range 11).flatMap fun j =>
-  [.eop (.vpermq (vreg 22) (vreg j) 85), .eop (.vpermq (vreg (11 + j)) (vreg j) 170),
-   .eop (.bin .vpsubq (vreg (11 + j)) (vreg 22) (vreg (11 + j))), .evBroadcastLoad (vreg 24) (at_ .rdi (PS + 32 * j + 16)),
-   .eop (.bin .vpaddq (vreg (11 + j)) (vreg (11 + j)) (vreg 24)), .kAddSubBcst false (vreg j) .k3 (vreg 26) (stL j 1),
-   .kAddSub false (vreg j) .k4 (vreg (11 + j)) (vreg 26), .kAddSub false (vreg (11 + j)) .k2 (vreg 22) (vreg 26)]
-
-/-- `ymm0`–`ymm10` into the state's slot. -/
-def stSt : List Instr := (List.range 11).map fun j => .evStore (at_ .rdi (ST + 32 * j)) (vreg j)
-
-/-- One doubling of the state in its slot. -/
-def dblCode : Prog isa :=
-  .seq (.block (kpre 5 16 ++ r1)) <| .seq (.block carA) <| .seq (.block perm1) <| .seq (mlP false false) <|
-  .seq (.block r2) <| .seq (mlP true false) (.block stSt)
-
-def dblP : Prog isa := .call "vg_p521_plane_dbl_ifma" dblCode
-
-/-- `n` doublings, counted down in `rbx`. -/
-def dblLoop (n : Nat) : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))])
-    (.loop (.seq dblP (.block [.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)])) .ne)
+/-- `n` doublings of the state in its slot, counted down in `rbx`, and the product of what they leave, `(s, h, t, H)`, and
+`(1, F, 1, 1)` in the slot `PS`: `η` is `h F`. -/
+def dbls (n : Nat) : Prog isa :=
+  .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) <|
+  .seq (.call "vg_p521_plane_dbls_ifma" (P521Duo.dblsCode ST PS)) (steps [.mul true true ST PS ST])
 
 /-- The lanes of input 0, plainly. -/
 def idLanes : List (List Lanes.LT) := (List.range 4).map fun k => [⟨0, k, 1, false⟩]
@@ -666,9 +638,9 @@ def saveSt (d : Nat) : Prog isa := steps [.lin [ST / 32 + 32] [⟨d / 32 + 32, i
 
 /-- The states for 0, 1, 87, 174, 261, 348 and 435 doublings (the last left in the state's slot). -/
 def plane : Prog isa :=
-  .seq (.block setPS) <| .seq (saveSt 5536) <| .seq dblP <| .seq (saveSt 5888) <| .seq (dblLoop 86) <|
-  .seq (saveSt 6240) <| .seq (dblLoop 87) <| .seq (saveSt 6592) <| .seq (dblLoop 87) <| .seq (saveSt 6944) <|
-  .seq (dblLoop 87) <| .seq (saveSt 7296) <| dblLoop 87
+  .seq (.block setPS) <| .seq (saveSt 5536) <| .seq (dbls 1) <| .seq (saveSt 5888) <| .seq (dbls 86) <|
+  .seq (saveSt 6240) <| .seq (dbls 87) <| .seq (saveSt 6592) <| .seq (dbls 87) <| .seq (saveSt 6944) <|
+  .seq (dbls 87) <| .seq (saveSt 7296) <| dbls 87
 
 /-! ## The comb -/
 

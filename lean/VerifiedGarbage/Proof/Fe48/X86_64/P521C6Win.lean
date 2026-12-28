@@ -56,23 +56,22 @@ noncomputable def parF : Par := { parW with zs := [(0, 16384)] }
 
 theorem kwK_len : kwordsK.length = 60 := by decide +kernel
 
-theorem constsWords_length : constsWords.length = kwordsK.length + 32 := by
-  rw [constsWords, List.length_append, List.length_map, selWords, List.length_map, List.length_range]
+theorem constsWords_len : constsWords.length = 376 := by decide +kernel
+
+theorem constsWords_length : constsWords.length = kwordsK.length + 316 := by rw [constsWords_len, kwK_len]
 
 theorem parF_cst : parF.cst = kwordsK.lit := rfl
 
 theorem constsWords_small : constsWords.length < 2 ^ 32 := by rw [constsWords_length, kwK_len]; decide
 
 theorem constsWords_getD {i : Nat} (hi : i < kwordsK.length) :
-    constsWords.getD i 0 = BitVec.ofNat 64 (kwordsK.getD i 0) := by
-  rw [constsWords, List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [List.length_map]; exact hi),
-    List.getElem?_map, List.getD_eq_getElem?_getD]
-  cases kwordsK[i]? <;> rfl
+    constsWords.getD i 0 = BitVec.ofNat 64 (kwordsK.getD i 0) :=
+  (by decide +kernel : ∀ i < 60, constsWords.getD i 0 = BitVec.ofNat 64 (kwordsK.getD i 0)) i (kwK_len ▸ hi)
 
 /-- Ranges in two disjoint regions are separate. -/
-theorem sep_far {T base : Addr} {L : Nat} (hT : T.toNat + L ≤ 2 ^ 64) (hb : base.toNat + 16384 ≤ 2 ^ 64)
-    (hd : Region.Disjoint ⟨T, L⟩ ⟨base, 16384⟩) {d e k : Nat} (hdl : d + 32 ≤ L) (hek : e + k ≤ 16384) :
-    Mem.Sep (T + BitVec.ofNat 64 d) 32 (base + BitVec.ofNat 64 e) k := by
+theorem sep_far {T base : Addr} {L n : Nat} (hT : T.toNat + L ≤ 2 ^ 64) (hb : base.toNat + 16384 ≤ 2 ^ 64)
+    (hd : Region.Disjoint ⟨T, L⟩ ⟨base, 16384⟩) {d e k : Nat} (hdl : d + n ≤ L) (hek : e + k ≤ 16384) :
+    Mem.Sep (T + BitVec.ofNat 64 d) n (base + BitVec.ofNat 64 e) k := by
   intro x h₁ h₂
   rw [Offset.lt_iff x T (by omega)] at h₁
   rw [Offset.lt_iff x base (by omega)] at h₂
@@ -123,11 +122,26 @@ theorem ConstsAt.unch {base T : Addr} {s t : State} (h : ConstsAt base T s) (hy 
 theorem selOff_eq : selOff = 8 * kwordsK.length := rfl
 
 theorem constsWords_sel {i : Nat} (hi : i < 32) :
-    constsWords.getD (kwordsK.length + i) 0 = BitVec.ofNat 64 (2 ^ i) := by
-  rw [constsWords, List.getD_eq_getElem?_getD,
-    List.getElem?_append_right (by rw [List.length_map]; omega), List.length_map,
-    Nat.add_sub_cancel_left, selWords, List.getElem?_map, List.getElem?_range hi]
-  rfl
+    constsWords.getD (kwordsK.length + i) 0 = BitVec.ofNat 64 (2 ^ i) :=
+  (by decide +kernel : ∀ i < 32, constsWords.getD (kwordsK.length + i) 0 = BitVec.ofNat 64 (2 ^ i)) i hi
+
+theorem constsWords_duo : ∀ c < 35, ∀ j < 8, constsWords.getD (96 + 8 * c + j) 0 = P521Duo.duoC c j := by decide +kernel
+
+/-- The doublings' vectors, `P521Duo.CB` past the constants at `r10`. -/
+theorem dctx_of {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.gpr .r10 = T) (hC : ConstsAt base T s) :
+    P521Duo.DCtx zS s where
+  wr d hd := by rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by have := hs.nowrap; omega)⟩
+  rd c hc := by
+    rw [h10]
+    exact CallLay.inRegions_sub hC.mem.rd (by rw [constsWords_len]; unfold Impl.Fe48.X86_64.P521Duo.CB; omega)
+      (by rw [constsWords_len]; decide)
+  sep c hc z hz := by
+    rw [h10, hs.rdi]
+    exact sep_far hC.nowrap hs.nowrap hC.far (by rw [constsWords_len]; unfold Impl.Fe48.X86_64.P521Duo.CB; omega)
+      ((by decide : ∀ z ∈ zS, z.1 + z.2 ≤ 16384) z hz)
+  cst c hc j hj := by
+    rw [h10, BitVec.add_assoc, ← BitVec.ofNat_add, show Impl.Fe48.X86_64.P521Duo.CB + 64 * c + 8 * j = 8 * (96 + 8 * c + j) by
+      unfold Impl.Fe48.X86_64.P521Duo.CB; omega, hC.mem.val _ (by rw [constsWords_len]; omega), constsWords_duo c hc j hj]
 
 /-- The lookup's rows, `selOff` past the constants at `r10`. -/
 theorem selOk_of {base T : Addr} {s : State} (h10 : s.gpr .r10 = T) (hC : ConstsAt base T s) : SelOk s := by
@@ -678,10 +692,10 @@ theorem eK_eq : ∀ i < 8, eK.getD i .zero = if i < 4 then ⟨136, i, 16777216, 
 
 theorem eK_len : eK.length = 8 := by decide
 
-theorem dbK_eq : ∀ i < 8, dbK.getD i .zero = if i < 4 then eK1.getD i .zero else ⟨271, i - 4, (pBd (i - 4)).1, (pBd (i - 4)).2⟩ := by
+theorem dbK_eq : ∀ i < 6, dbK.getD i .zero = if i < 4 then eK1.getD i .zero else ⟨271, i - 2, 1, 0⟩ := by
   decide
 
-theorem dbK_len : dbK.length = 8 := by decide
+theorem dbK_len : dbK.length = 6 := by decide
 
 theorem eK1_len : eK1.length = 4 := by decide
 
@@ -695,8 +709,6 @@ theorem svPre_len : (svPre 6).length = 24 := by decide
 theorem out_cE : ∀ k < 4, OutZ (zE ++ [(7648, 352)] ++ zS) (cE k) := by decide
 
 theorem out_eK1 : ∀ i < 4, OutZ [(7648, 352)] (eK1.getD i .zero) := by decide
-
-theorem out_dbK : ∀ i < 8, OutZ zS (dbK.getD i .zero) ∨ True := fun _ _ => Or.inr trivial
 
 /-- The plane's state of `2^n P`. -/
 theorem pt_at {C : Curve} (hC : Law C) (ha : AM3 C) {P : Point C} (hG : Gen P) (n : Nat) :
@@ -775,19 +787,19 @@ theorem back6_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521
     fun s₂ ⟨⟨H₂, K₂, U₂⟩, e₂⟩ y₂ => ?_))
   have T₂ : St base T s₂ := T₁.step (K₂.gpr .rdi (by decide)) (K₂.gpr .r10 (by decide)) K₂.rd K₂.wr y₂ U₂ (by decide)
   have kk₂ : KOk kFix s₂ := fun k m e => by rw [e₂]; exact k₁ k m e
-  have HD : HoldsW UW 0 11 s₂ dbK (psV (entPS (ptX P) (ptY P))) := by
+  have HD : HoldsW UW 0 11 s₂ dbK (psW (entPS (ptX P) (ptY P))) := by
     intro i hi
     rw [dbK_len] at hi
     rw [dbK_eq i hi]
     by_cases h4 : i < 4
-    · simp only [h4, ↓reduceIte]
+    · simp only [psW, h4, ↓reduceIte]
       exact hdW_unch (T₂.scr.rdi.trans T₁.scr.rdi.symm) (by rw [T₁.scr.rdi]; exact U₂) (out_eK1 i h4)
         (H₁ i (by rw [eK1_len]; exact h4))
-    · simp only [h4, ↓reduceIte]
-      have := H₂ (i - 4) (by omega)
-      rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl <;> exact this
+    · simp only [psW, h4, ↓reduceIte]
+      have := H₂ (i - 2) (by omega)
+      rcases (by omega : i = 4 ∨ i = 5) with rfl | rfl <;> exact this
   -- the plane
-  refine WP.mono_syms (planeR_ok (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) T₂.ctx) kk₂ HD)
+  refine WP.mono_syms (planeR_ok (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) T₂.ctx) (dctx_of T₂.scr T₂.r10 T₂.cs) kk₂ HD)
     fun s₃ ⟨F₃, H₃, P₃⟩ y₃ => ?_
   have U₃ : Unch base zS s₂.mem s₃.mem := by rw [← T₂.scr.rdi]; exact F₃.mem
   have T₃ : St base T s₃ := T₂.step (F₃.gpr .rdi rfl (by decide)) (F₃.gpr .r10 rfl (by decide)) F₃.rd F₃.wr y₃ U₃
@@ -804,7 +816,8 @@ theorem back6_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521
       exact P₃ i (by rw [svPre_len]; exact h24)
     · by_cases h28 : i < 28
       · simp only [h24, h28, ↓reduceIte]
-        exact H₃ (i - 24) (by rw [dbK_len]; omega)
+        have := H₃ (i - 24) (by rw [dbK_len]; omega)
+        rwa [psW, ite_eq_left (by omega)] at this
       · simp only [h24, h28, ↓reduceIte]
         exact hdW_unch (T₃.scr.rdi.trans hT.scr.rdi.symm) (by rw [hT.scr.rdi]; exact U13) (out_cE (i - 28) (by omega))
           (hCs (i - 28) (by omega))
