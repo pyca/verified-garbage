@@ -1295,6 +1295,7 @@ structure XFn (enc : Bool) (f : Impl.Aes.X86.Blocks) : Prop where
   ct : ConstantTime isa (modeX86 (AesXts.xtsMode enc)).pre (modeX86 (AesXts.xtsMode enc)).pub f.code
   nosp : NoSp f.code
   stack : stackUse f.code ≤ 24
+  fp : noFp f.code = true
 
 section
 variable (s₀ : State)
@@ -1325,6 +1326,25 @@ theorem saved_bound : ∀ p ∈ saved, 2208 ≤ p.2 ∧ p.2 + 4 ≤ 2224 := by d
 theorem saved_ne_eax : ∀ p ∈ saved, p.1 ≠ .eax := by decide
 theorem save_eq : save = Spill.saveCode .eax saved := rfl
 theorem restore_eq : restore = .mov .eax (argOp 6) :: (Spill.restoreCode .eax saved ++ []) := rfl
+
+/-- No instruction of the encryption, or of `f`, writes `ebp`. -/
+theorem encrypt_fp {f : Impl.Aes.X86.Blocks} (hf : noFp f.code = true) : noFp (encrypt f) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at hf
+  simp only [noFp, Code.all, encrypt, tweak, pro, save, saved, copyI, copy, zeroZ, Impl.CmacAes.X86.zero4, tArgs,
+    xcall, argsAll, split, encSteal, lastAddr, swap, swapBody, argsL, restore, List.all_append, List.all_cons,
+    List.all_nil, List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hf, Bool.and_true]
+  decide
+
+/-- No instruction of the decryption, or of `e` and `d`, writes `ebp`. -/
+theorem decrypt_fp {e d : Impl.Aes.X86.Blocks} (he : noFp e.code = true) (hd : noFp d.code = true) :
+    noFp (decrypt e d) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at he hd
+  simp only [noFp, Code.all, decrypt, tweak, pro, save, saved, copyI, copy, zeroZ, Impl.CmacAes.X86.zero4, tArgs,
+    xcall, argsAll, argsHead, split, decSteal, nextT, Impl.AesXts.X86.mulA, lastAddr, swap, swapBody, argsL,
+    restore, List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, he, hd, Bool.and_true]
+  decide
 
 section
 variable {s₀ : State} (hp : UPre s₀)
@@ -1599,13 +1619,14 @@ theorem TwPost.keep {s s' : State} (h : TwPost s₀ s) (hesp : s'.gpr .esp = s.g
 /-! ## The epilogue -/
 
 theorem fin_wp {s : State} (h : Inv s₀ s) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block restore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   have hsc : (arg s₀ 6).toNat + 2432 ≤ 2 ^ 32 := hp.scr_fit
   rw [restore_eq]
   refine wp_argA (Inv.args hp h) (i := 6) (by decide) fun s₁ u₁ => ?_
   refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; omega_using [hsc]) saved_ne_eax (fun p hp' => ?_)
     (fun p hp' => by rw [u₁.gpr, u₁.mem]; exact h.saved p hp') fun s₂ r₂ => WP.block_nil
-      ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, by rw [r₂.mem, u₁.mem]⟩
+      ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩,
+        by rw [r₂.mem, u₁.mem]⟩
   · have hb := saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, h.rd, h.wr, hp.wr]
     exact ⟨scrR s₀, by simp, hp.cS _ _ (by omega_using [hb])⟩
@@ -1837,6 +1858,7 @@ theorem eval_b {s : State} (h : s.zf = some (decide (B s₀ = 0))) : isa.eval .e
 
 theorem encrypt_wp {f : Impl.Aes.X86.Blocks} (hf : XFn true f) :
     WP isa (encrypt f) s₀ fun s' => abiPreserved s₀ s' ∧ (unitX86 true).post s₀ s' := by
+  refine WP.of_fp (encrypt_fp hf.fp) ?_
   refine WP.seq (WP.mono (tweak_wp hp hf) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (ready_wp hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (blocks_call hp hf (by rw [len_eq s₀]; omega_using []) h₂.tw h₂.pre) fun s₃ ⟨h₃, _⟩ => ?_)
@@ -1845,7 +1867,7 @@ theorem encrypt_wp {f : Impl.Aes.X86.Blocks} (hf : XFn true f) :
     (fun hb => WP.block_nil (whole_fin h₄.all (by simpa using hb)))
     (fun hb => steal_wp hp h₄.all.inv (by simpa using hb) fun _ h' =>
       encLastCall_wp hp hf h' h₄.all.mem (by simpa using hb))) fun s₅ h₅ => ?_)
-  exact WP.mono (fin_wp hp h₅.inv) fun s' ⟨g, m⟩ => ⟨g, unit_post hp (by rw [m]; exact h₅.data)⟩
+  exact WP.mono (fin_wp hp h₅.inv) fun s' ⟨g, m⟩ hbp => ⟨g hbp, unit_post hp (by rw [m]; exact h₅.data)⟩
 
 end
 
@@ -2027,6 +2049,7 @@ theorem split_tw_wp {s : State} (h : TwPost s₀ s) :
 
 theorem decrypt_wp {e d : Impl.Aes.X86.Blocks} (he : XFn true e) (hd : XFn false d) :
     WP isa (decrypt e d) s₀ fun s' => abiPreserved s₀ s' ∧ (unitX86 false).post s₀ s' := by
+  refine WP.of_fp (decrypt_fp he.fp hd.fp) ?_
   refine WP.seq (WP.mono (tweak_wp hp he) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (split_tw_wp hp h₁) fun s₂ ⟨h₂, _, z₂⟩ => ?_)
   refine WP.seq (WP.mono (WP.ite (decide (B s₀ = 0)) (eval_b z₂) (fun hb => ?_)
@@ -2034,7 +2057,7 @@ theorem decrypt_wp {e d : Impl.Aes.X86.Blocks} (he : XFn true e) (hd : XFn false
   · refine WP.seq (WP.mono (ready_wp hp h₂) fun s₃ h₃ => ?_)
     exact WP.mono (blocks_call hp hd (by rw [len_eq s₀]; omega_using []) h₃.tw h₃.pre)
       fun s₄ h₄ => whole_fin h₄.1 (by simpa using hb)
-  · exact WP.mono (fin_wp hp h₅.inv) fun s' ⟨g, m⟩ => ⟨g, unit_post hp (by rw [m]; exact h₅.data)⟩
+  · exact WP.mono (fin_wp hp h₅.inv) fun s' ⟨g, m⟩ hbp => ⟨g hbp, unit_post hp (by rw [m]; exact h₅.data)⟩
 
 end
 
@@ -2367,6 +2390,7 @@ structure XtsImpl where
   encCt : ConstantTime isa (modeX86 (AesXts.xtsMode true)).pre (modeX86 (AesXts.xtsMode true)).pub enc.code
   encNosp : NoSp enc.code
   encSpSafe : enc.code.all (fun i => !isa.writesSp i) = true
+  encFp : noFp enc.code = true
   /-- `enc`'s code has no MMX instruction and makes no indirect call
   (`calleeOk`): what the cleanup of a function that calls it needs of it,
   with its stack (`X86.Scrub.calleeSide`). -/
@@ -2379,6 +2403,7 @@ structure XtsImpl where
   decCt : ConstantTime isa (modeX86 (AesXts.xtsMode false)).pre (modeX86 (AesXts.xtsMode false)).pub dec.code
   decNosp : NoSp dec.code
   decSpSafe : dec.code.all (fun i => !isa.writesSp i) = true
+  decFp : noFp dec.code = true
   /-- `encScrub`, of `dec`. -/
   decScrub : calleeOk dec.code = true
   /-- What the names of its callers' instances end with (e.g. `_aesni`;
@@ -2436,6 +2461,7 @@ def blocks (v : BlocksImpl) : XtsImpl where
   encCt := crypt_ct true v.encOk v.encCt v.encNosp v.encStack fun R w m p => (aesWith_state R w m p).symm
   encNosp := xtsE_nosp v
   encSpSafe := encrypt_spSafe v
+  encFp := Proof.AesCbc.X86.ends_fp (batch_fp v.encFp) (by decide)
   encScrub := xtsE_calleeOk v
   dec := ⟨"vg_aes_xts_decrypt" ++ v.suffix, Impl.AesXts.X86.decrypt v.dec⟩
   decStack := xtsD_stack v
@@ -2443,6 +2469,7 @@ def blocks (v : BlocksImpl) : XtsImpl where
   decCt := crypt_ct false v.decOk v.decCt v.decNosp v.decStack fun R w m p => (aesInvWith_state R w m p).symm
   decNosp := xtsD_nosp v
   decSpSafe := decrypt_spSafe v
+  decFp := Proof.AesCbc.X86.ends_fp (batch_fp v.decFp) (by decide)
   decScrub := xtsD_calleeOk v
   suffix := v.suffix
 
@@ -2454,6 +2481,7 @@ def aesni : XtsImpl where
   encCt := AesNi.encrypt_ct
   encNosp := AesNi.encrypt_noSp
   encSpSafe := AesNi.encrypt_spSafe
+  encFp := AesNi.encrypt_fp
   encScrub := AesNi.encrypt_calleeOk
   dec := ⟨"vg_aes_xts_decrypt_aesni", Impl.AesXts.X86AesNi.decrypt⟩
   decStack := Nat.le_trans (Nat.le_of_eq AesNi.decrypt_stack) (Nat.zero_le _)
@@ -2461,6 +2489,7 @@ def aesni : XtsImpl where
   decCt := AesNi.decrypt_ct
   decNosp := AesNi.decrypt_noSp
   decSpSafe := AesNi.decrypt_spSafe
+  decFp := AesNi.decrypt_fp
   decScrub := AesNi.decrypt_calleeOk
   suffix := "_aesni"
 
@@ -2472,9 +2501,9 @@ namespace VG.Proof.AesXts.X86.Unit
 
 open VG VG.X86 VG.Impl.AesXts.X86Unit
 
-theorem xfnE (v : XtsImpl) : XFn true v.enc := ⟨v.encOk, v.encCt, v.encNosp, v.encStack⟩
+theorem xfnE (v : XtsImpl) : XFn true v.enc := ⟨v.encOk, v.encCt, v.encNosp, v.encStack, v.encFp⟩
 
-theorem xfnD (v : XtsImpl) : XFn false v.dec := ⟨v.decOk, v.decCt, v.decNosp, v.decStack⟩
+theorem xfnD (v : XtsImpl) : XFn false v.dec := ⟨v.decOk, v.decCt, v.decNosp, v.decStack, v.decFp⟩
 
 theorem encrypt_spSafe (v : XtsImpl) : (encrypt v.enc).all (fun i => !isa.writesSp i) = true := by
   simp only [encrypt, tweak, encSteal, swap, xcall, Code.all, v.encSpSafe]

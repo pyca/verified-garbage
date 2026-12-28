@@ -9,7 +9,6 @@ vg_aes_xts_encrypt_unit_aesni:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -113,7 +112,6 @@ vg_aes_xts_encrypt_unit_aesni:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
@@ -142,7 +140,6 @@ vg_aes_xts_decrypt_unit_aesni:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -321,7 +318,6 @@ vg_aes_xts_decrypt_unit_aesni:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
@@ -350,7 +346,6 @@ vg_aes_xts_encrypt_unit_ssse3:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -454,7 +449,6 @@ vg_aes_xts_encrypt_unit_ssse3:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
@@ -483,7 +477,6 @@ vg_aes_xts_decrypt_unit_ssse3:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -662,7 +655,6 @@ vg_aes_xts_decrypt_unit_ssse3:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
@@ -691,7 +683,6 @@ vg_aes_xts_encrypt_unit:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -795,7 +786,6 @@ vg_aes_xts_encrypt_unit:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]
@@ -824,7 +814,6 @@ vg_aes_xts_decrypt_unit:
 	mov DWORD PTR [eax+2208], ebx
 	mov DWORD PTR [eax+2212], esi
 	mov DWORD PTR [eax+2216], edi
-	mov DWORD PTR [eax+2220], ebp
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [ecx]
@@ -1003,7 +992,6 @@ vg_aes_xts_decrypt_unit:
 	mov ebx, DWORD PTR [eax+2208]
 	mov esi, DWORD PTR [eax+2212]
 	mov edi, DWORD PTR [eax+2216]
-	mov ebp, DWORD PTR [eax+2220]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-52]

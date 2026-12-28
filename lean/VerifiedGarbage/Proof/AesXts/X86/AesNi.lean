@@ -1259,6 +1259,10 @@ theorem encrypt_spSafe : encrypt.all (fun i => !isa.writesSp i) = true := Code.a
 
 theorem decrypt_spSafe : decrypt.all (fun i => !isa.writesSp i) = true := Code.all_of_spTest (by lit_decide)
 
+/-- No instruction of either function writes `ebp`. -/
+theorem encrypt_fp : noFp encrypt = true := by lit_decide
+theorem decrypt_fp : noFp decrypt = true := by lit_decide
+
 theorem encrypt_calleeOk : calleeOk encrypt = true := by lit_decide
 
 theorem decrypt_calleeOk : calleeOk decrypt = true := by lit_decide

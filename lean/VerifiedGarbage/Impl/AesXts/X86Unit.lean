@@ -19,8 +19,8 @@ is emitted once for each (e.g. `vg_aes_xts_encrypt_unit_aesni` calls
 
 The scratch buffer (2432 bytes): `[0, 2176)` is the working space of the
 whole-block functions, `[2176, 2192)` the tweak (`tO`), `[2192, 2208)` a
-second tweak (`zO`), and `[2208, 2224)` our caller's `ebx`, `esi`, `edi`
-and `ebp`. The arguments are reloaded from the stack for each call, and
+second tweak (`zO`), and `[2208, 2220)` our caller's `ebx`, `esi` and
+`edi` (no instruction writes `ebp`). The arguments are reloaded from the stack for each call, and
 `b = len mod 16` is recomputed from `len` where it is needed.
 
 * The tweak `T = AES-enc(Key2, i)`: `i` is copied to the tweak, and the
@@ -57,7 +57,7 @@ def tO : Nat := 2176
 def zO : Nat := 2192
 
 /-- The callee-saved registers, and where they are saved in the scratch buffer. -/
-def saved : List (Reg × Nat) := [(.ebx, 2208), (.esi, 2212), (.edi, 2216), (.ebp, 2220)]
+def saved : List (Reg × Nat) := [(.ebx, 2208), (.esi, 2212), (.edi, 2216)]
 
 /-- Saves them, with the scratch buffer in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
