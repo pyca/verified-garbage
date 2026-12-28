@@ -95,34 +95,27 @@ theorem tail_ok {base : Addr} {s : State} {dd : Nat} (hs : Scr s base size dd) {
   refine wp_movS (restoreLd hs₈ hx₈ (d := 4) (by omega_arith)) fun s₉ u₉ _ => ?_
   obtain hs₉ := hs₈.of_keeps u₉.keeps (by decide)
   obtain hx₉ : s₉.gpr .edx = s₉.gpr .edi := by rw [u₉.other _ (by decide), u₉.other _ (by decide), hx₈]
-  refine wp_movS (restoreLd hs₉ hx₉ (d := 12) (by omega_arith)) fun s₁₀ u₁₀ _ => ?_
-  obtain hs₁₀ := hs₉.of_keeps u₁₀.keeps (by decide)
-  obtain hx₁₀ : s₁₀.gpr .edx = s₁₀.gpr .edi := by
-    rw [u₁₀.other _ (by decide), u₁₀.other _ (by decide), hx₉]
-  refine wp_movS (restoreLd hs₁₀ hx₁₀ (d := 8) (by omega_arith)) fun s₁₁ u₁₁ _ => WP.block_nil ?_
-  obtain hm₁₀ : s₁₀.mem = s.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, hm₆]
+  refine wp_movS (restoreLd hs₉ hx₉ (d := 8) (by omega_arith)) fun s₁₁ u₁₁ _ => WP.block_nil ?_
+  obtain hm₁₀ : s₉.mem = s.mem := by rw [u₉.mem, u₈.mem, u₇.mem, hm₆]
   refine ⟨by rw [u₁₁.mem, hm₁₀], ?_, fun rd hrd => ?_, fun r hr => ?_⟩
-  · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
+  · rw [u₁₁.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
       u₇.other _ (by decide), eax₆]
   · have hsv' := fun rd (h : rd ∈ Cfg.saved) => (congrArg (fun m => Mem.readW m (off base rd.2) 32) hm₁₀).trans
       (hsv rd h)
     simp only [Cfg.saved, List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rcases hrd with rfl | rfl | rfl | rfl
-    · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.mem]
-      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₁₀.mem by rw [hm₁₀, hm₆])).trans
+    rcases hrd with rfl | rfl | rfl
+    · rw [u₁₁.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.mem]
+      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₉.mem by rw [hm₁₀, hm₆])).trans
         (hsv' (.ebx, 0) (by simp [Cfg.saved]))
-    · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr, u₈.mem, u₇.mem]
-      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₁₀.mem by rw [hm₁₀, hm₆])).trans
+    · rw [u₁₁.other _ (by decide), u₉.gpr, u₈.mem, u₇.mem]
+      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₉.mem by rw [hm₁₀, hm₆])).trans
         (hsv' (.esi, 4) (by simp [Cfg.saved]))
-    · rw [u₁₁.gpr, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
-      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₁₀.mem by rw [hm₁₀, hm₆])).trans
+    · rw [u₁₁.gpr, u₉.mem, u₈.mem, u₇.mem]
+      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₉.mem by rw [hm₁₀, hm₆])).trans
         (hsv' (.edi, 8) (by simp [Cfg.saved]))
-    · rw [u₁₁.other _ (by decide), u₁₀.gpr, u₉.mem, u₈.mem, u₇.mem]
-      exact (congrArg (fun m => Mem.readW m _ 32) (show s₆.mem = s₁₀.mem by rw [hm₁₀, hm₆])).trans
-        (hsv' (.ebp, 12) (by simp [Cfg.saved]))
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
-    rw [u₁₁.other _ h5, u₁₀.other _ h6, u₉.other _ h4, u₈.other _ h2, u₇.other _ h3, k₆.1 _ (by simp [h1])]
+    rw [u₁₁.other _ h5, u₉.other _ h4, u₈.other _ h2, u₇.other _ h3, k₆.1 _ (by simp [h1])]
 
 /-- The result, the return value and the callee-saved registers. -/
 theorem finish_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c.dep) {o32 : BitVec 32}

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Comb
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
@@ -121,6 +122,9 @@ theorem ladderCT : VerifyLadderCT secp256k1Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem verify_sp : SpOk verifySecp256k1 secp256k1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem verify_fp : noFp verifySecp256k1 = true := by lit_decide
+
 theorem verifyBody_sp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody secp256k1Comb) secp256k1Comb.stk :=
   SpOk.right (a := secp256k1Comb.tableAddr) verify_sp
 
@@ -134,7 +138,7 @@ theorem verify_ok (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.
     (hp : VCombPre secp256k1Comb s₀) :
     WP isa verifySecp256k1 s₀ fun s' => abiPreserved s₀ s' ∧ VPost secp256k1Comb s₀ s' :=
   verifyComb_ok (d := secp256k1d) (secp256k1Comb_ok hI) hC nEnc (secp256k1Comb_tables hC) rfl secp256k1Comb_shape rfl
-    gMul_sp verifyBody_sp hp
+    gMul_sp verifyBody_sp verify_fp hp
 
 theorem verify_ct (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (VCombPre secp256k1Comb) (VCombPubL secp256k1d) verifySecp256k1 :=

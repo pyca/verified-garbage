@@ -537,8 +537,9 @@ says so (`divs`). -/
 def nPow : Prog isa := if c.divs = true then c.invN.inv (c.invFn false) else
   powScalar c.powN c.SN c.C.n
 
-/-- The callee-saved registers, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and
+where they are saved. -/
+def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- The constants, and `R = (0 : 1 : 0)`: slots and values. -/
 def consts : List (Nat × Nat) :=
@@ -644,7 +645,7 @@ def middle : Prog isa :=
 /-- The callee-saved registers restored, through `edx`, `edi` last. -/
 def restore : List Instr :=
   [.mov .edx (.reg .edi), .mov .ebx (.mem (at_ .edx 0)), .mov .esi (.mem (at_ .edx 4)),
-    .mov .ebp (.mem (at_ .edx 12)), .mov .edi (.mem (at_ .edx 8))]
+    .mov .edi (.mem (at_ .edx 8))]
 
 /-- `r ‖ s` (or zeros) to `out` (through `ebx`), the flag's low bit to `eax`,
 and the callee-saved registers restored. -/
@@ -723,7 +724,7 @@ def mulBody : Prog isa :=
 /-- The callee-saved registers restored, through `edx`, `edi` last. -/
 def mulRestore : List Instr :=
   [.mov .edx (.reg .edi), .mov .ebx (.mem (at_ .edx (c.sl nslots))), .mov .esi (.mem (at_ .edx (c.sl nslots + 4))),
-    .mov .ebp (.mem (at_ .edx (c.sl nslots + 12))), .mov .edi (.mem (at_ .edx (c.sl nslots + 8)))]
+    .mov .edi (.mem (at_ .edx (c.sl nslots + 8)))]
 
 /-- `vg_<curve>_mul(ws)`: the working space from its argument to `edi`, the
 callee-saved registers kept (`mulSaved`) around the body. -/

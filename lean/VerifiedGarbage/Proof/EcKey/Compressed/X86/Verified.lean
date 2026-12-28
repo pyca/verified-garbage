@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Impl.EcKey.Compressed.X86
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86.Contract
@@ -225,6 +226,7 @@ theorem compressFront_ok {c : Cfg} (hc : CfgOk c) {s : State}
 
 theorem compress_correct (c : Cfg) (hc : CfgOk c)
     (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) (28 + c.dep))
+    (hfp : noFp (Impl.EcKey.Compressed.X86.compress c) = true)
     (s : State) (hs : (compressContract c.C false (28 + c.dep)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86.compress c) s t s' ∧
       abiPreserved s s' ∧ (compressContract c.C false (28 + c.dep)).post s s' := by
@@ -275,7 +277,7 @@ theorem compress_correct (c : Cfg) (hc : CfgOk c)
     · exact saved (.ebx, 0) (by decide)
     · exact saved (.esi, 4) (by decide)
     · exact saved (.edi, 8) (by decide)
-    · exact saved (.ebp, 12) (by decide)
+    · exact VG.X86.Exec.fp hfp he
     · exact esp
   · refine W.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     rw [hwr] at hr
@@ -298,6 +300,7 @@ open VG.Proof.Weierstrass.X86
 
 theorem compress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (hC : c.C = I.curve)
     (hsp : SpOk (Impl.EcKey.Compressed.X86.compress c) (28 + c.dep))
+    (hfp : noFp (Impl.EcKey.Compressed.X86.compress c) = true)
     (hct : ConstantTime isa (compressContract c.C false (28 + c.dep)).pre (compressContract c.C false (28 + c.dep)).pub
       (Impl.EcKey.Compressed.X86.compress c))
     (hsig : ∃ s, (I.compressPublicKeyContract abi (28 + c.dep)).pre s) :
@@ -311,7 +314,7 @@ theorem compress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (hC
     exact codecWide_pre hs
   obtain localVerified : Verified target (Impl.EcKey.Compressed.X86.compress c) (compressContract I.curve false (28 + c.dep)) := by
     rw [← hC]
-    exact Verified.of_correct (compress_correct c hc hsp) hct (.refl localSat)
+    exact Verified.of_correct (compress_correct c hc hsp hfp) hct (.refl localSat)
   apply Verified.of_implies (Verified.narrowTo localVerified
     (codecRd (2 * I.curve.len + 1)) (codecWr (I.curve.len + 1))
     (fun _ h => codecWide_pre h) ?_ ?_ ?_ ?_ hsat) himp

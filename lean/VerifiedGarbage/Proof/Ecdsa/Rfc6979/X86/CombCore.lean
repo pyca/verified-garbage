@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Curve
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 
@@ -48,7 +49,7 @@ theorem signComb_spMul (hsp : SpOk c.signComb c.stk) : SpOk (c.signWithMul c.gMu
 
 /-- `vg_ecdsa_<curve>_sign_k`, with a comb, computes the signature. -/
 theorem coreX_comb (hc : CfgOk c) (hL : Weierstrass.Law c.C) (hT : CombTbls c) (hcd : c.comb = some d)
-    (hd : CombOk c d) (hsp : SpOk c.signComb c.stk) :
+    (hd : CombOk c d) (hsp : SpOk c.signComb c.stk) (hfp : noFp c.signComb = true) :
     ∀ s, (coreK c).pre s → ∃ t s', Exec isa c.signComb s t s' ∧ abiPreserved s s' ∧ (coreK c).post s s' := by
   intro s h
   have co : ∀ d', c.comb = some d' → CombOk c d' := by
@@ -58,7 +59,7 @@ theorem coreX_comb (hc : CfgOk c) (hL : Weierstrass.Law c.C) (hT : CombTbls c) (
   have hm := signComb_spMul hsp
   have hG : SpOk c.gMul c.stk := SpOk.left (SpOk.right (a := c.signPrep) hm)
   have hTl : SpOk c.signTail c.stk := SpOk.right (SpOk.right (a := c.signPrep) hm)
-  obtain ⟨tr, t, he, ha, hp⟩ := signComb_ok hc hL hT co hcd (SpOk.left hm) hG hTl (coreComb_pre h)
+  obtain ⟨tr, t, he, ha, hp⟩ := signComb_ok hc hL hT co hcd (SpOk.left hm) hG hTl hfp (coreComb_pre h)
   refine ⟨tr, t, he, ha, ?_⟩
   simp only [coreK, coreSigOf, SignPost, ptr, BitVec.setWidth_append_eq_right] at hp ⊢
   generalize Spec.Ecdsa.signWith c.C

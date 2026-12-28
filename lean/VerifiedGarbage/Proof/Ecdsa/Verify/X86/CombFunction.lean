@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86Comb
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMain
@@ -250,6 +251,7 @@ theorem p256Comb_nEnc : p256Comb.C.n < 2 ^ (8 * p256Comb.C.len) := by decide +ke
 
 theorem vComb_ok (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State} (hp : VCombPre p256Comb s₀) :
     WP isa vCombCode s₀ fun s' => abiPreserved s₀ s' ∧ VPost p256Comb s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have hCo : ∀ d, p256Comb.comb = some d → CombOk p256Comb d := by
     intro d h; have e : p256d = d := Option.some.inj h; rw [← e]; exact p256Comb_shape
   refine WP.seq (WP.mono (symFrame_ok p256d.tsym s₀ hp.sp4) fun s₁ P => ?_)
@@ -259,8 +261,8 @@ theorem vComb_ok (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.In
     (fun _ => p256Comb_am3) hp₁ (hp.keyStk P)
     (fun d hd => by have e : p256d = d := Option.some.inj hd; subst d; exact ht)
     (Cfg.stk_comb (d := p256d) rfl) signComb_spG vCombBody_sp)
-    fun s₂ ⟨K, post⟩ => ?_
-  have ha := K.abi hp₁
+    fun s₂ ⟨K, post⟩ hbp => ?_
+  have ha := K.abi hp₁ (hbp.trans (P.gpr .ebp (by decide)).symm)
   have he := P.gpr .esp (by decide)
   refine ⟨⟨fun r hr => (ha.1 r hr).trans (P.gpr r (by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr

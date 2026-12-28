@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombLays
 public import VerifiedGarbage.Proof.Ecdsa.X86.SCombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
@@ -49,6 +50,9 @@ theorem p256Comb_ok (hI : Weierstrass.X86.Inv.InvSounds) : CfgOk p256Comb :=
 /-- No instruction of the comb signature writes `esp`, and its calls use 24
 bytes of stack. -/
 theorem signComb_sp : X86.SpOk signP256Comb p256Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+
+/-- No instruction writes `ebp`. -/
+theorem signComb_fp : noFp signP256Comb = true := by lit_decide
 
 theorem signComb_spMul : X86.SpOk (p256Comb.signWithMul p256Comb.gMul) 24 :=
   X86.SpOk.right (a := p256Comb.tableAddr) signComb_sp

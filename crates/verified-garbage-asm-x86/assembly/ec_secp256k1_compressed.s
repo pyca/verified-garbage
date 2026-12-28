@@ -9,7 +9,6 @@ vg_ec_secp256k1_compress_public_key:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [ebx+28]
@@ -700,7 +699,6 @@ vg_ec_secp256k1_compress_public_key:
 	mov edx, edi
 	mov ebx, DWORD PTR [edx]
 	mov esi, DWORD PTR [edx+4]
-	mov ebp, DWORD PTR [edx+12]
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -729,7 +727,6 @@ vg_ec_secp256k1_decompress_public_key:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [ebx+28]
@@ -3552,7 +3549,6 @@ vg_ec_secp256k1_decompress_public_key:
 	mov edx, edi
 	mov ebx, DWORD PTR [edx]
 	mov esi, DWORD PTR [edx+4]
-	mov ebp, DWORD PTR [edx+12]
 	mov edi, DWORD PTR [edx+8]
 	pxor xmm0, xmm0
 	mov ecx, 0

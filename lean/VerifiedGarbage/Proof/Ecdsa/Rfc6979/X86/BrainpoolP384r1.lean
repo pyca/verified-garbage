@@ -64,7 +64,7 @@ def brainpoolp384r1 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) : RfcCurve
   coreN := "vg_ecdsa_brainpoolp384r1_sign_k"
   coreC := Impl.Ecdsa.X86.signBrainpoolP384r1Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_ok) hL (Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_shape
-    Proof.Ecdsa.X86.BrainpoolP384r1.signComb_sp
+    Proof.Ecdsa.X86.BrainpoolP384r1.signComb_sp Proof.Ecdsa.X86.BrainpoolP384r1.signComb_fp
   coreCT := coreCT_comb (Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_ok) hL (Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_shape
     (Proof.Ecdsa.X86.BrainpoolP384r1.brainpoolp384r1Comb_gMul hL) Proof.Ecdsa.X86.BrainpoolP384r1.signCT Proof.Ecdsa.X86.BrainpoolP384r1.signComb_sp
   coreNs := Proof.Ecdsa.X86.BrainpoolP384r1.signComb_sp.1

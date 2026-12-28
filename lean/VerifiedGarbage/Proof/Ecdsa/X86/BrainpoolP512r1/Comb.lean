@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.X86.SCombWCT
 import VerifiedGarbage.Proof.Ecdsa.X86.GMul
 import VerifiedGarbage.Proof.Ecdsa.X86.SComb
@@ -158,5 +159,8 @@ theorem signCT : SignStagesCT brainpoolp512r1Comb where
 
 /-- No instruction of the signature writes `esp`, and its calls use 24 bytes of stack. -/
 theorem signComb_sp : SpOk signBrainpoolP512r1Comb brainpoolp512r1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+
+/-- No instruction writes `ebp`. -/
+theorem signComb_fp : noFp signBrainpoolP512r1Comb = true := by lit_decide
 
 end VG.Proof.Ecdsa.X86.BrainpoolP512r1

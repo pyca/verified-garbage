@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP384r1.Comb
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
@@ -121,6 +122,9 @@ theorem ladderCT : VerifyLadderCT brainpoolp384r1Comb where
 /-- No instruction writes `esp`, and the calls use 28 bytes of stack. -/
 theorem verify_sp : SpOk verifyBrainpoolP384r1 brainpoolp384r1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem verify_fp : noFp verifyBrainpoolP384r1 = true := by lit_decide
+
 theorem verifyBody_sp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody brainpoolp384r1Comb) brainpoolp384r1Comb.stk :=
   SpOk.right (a := brainpoolp384r1Comb.tableAddr) verify_sp
 
@@ -134,7 +138,7 @@ theorem verify_ok (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) {s₀ : Stat
     (hp : VCombPre brainpoolp384r1Comb s₀) :
     WP isa verifyBrainpoolP384r1 s₀ fun s' => abiPreserved s₀ s' ∧ VPost brainpoolp384r1Comb s₀ s' :=
   verifyComb_ok (d := brainpoolp384r1d) (brainpoolp384r1Comb_ok) hC nEnc (brainpoolp384r1Comb_tables hC) rfl brainpoolp384r1Comb_shape rfl
-    gMul_sp verifyBody_sp hp
+    gMul_sp verifyBody_sp verify_fp hp
 
 theorem verify_ct (hC : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
     ConstantTime isa (VCombPre brainpoolp384r1Comb) (VCombPubL brainpoolp384r1d) verifyBrainpoolP384r1 :=

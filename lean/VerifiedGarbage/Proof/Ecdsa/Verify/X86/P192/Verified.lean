@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P192.Comb
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
@@ -121,6 +122,9 @@ theorem ladderCT : VerifyLadderCT p192Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem verify_sp : SpOk verifyP192 p192Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem verify_fp : noFp verifyP192 = true := by lit_decide
+
 theorem verifyBody_sp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody p192Comb) p192Comb.stk :=
   SpOk.right (a := p192Comb.tableAddr) verify_sp
 
@@ -134,7 +138,7 @@ theorem verify_ok (hC : Weierstrass.Law Spec.P192.curve) {s₀ : State}
     (hp : VCombPre p192Comb s₀) :
     WP isa verifyP192 s₀ fun s' => abiPreserved s₀ s' ∧ VPost p192Comb s₀ s' :=
   verifyComb_ok (d := p192d) (p192Comb_ok) hC nEnc (p192Comb_tables hC) rfl p192Comb_shape rfl
-    gMul_sp verifyBody_sp hp
+    gMul_sp verifyBody_sp verify_fp hp
 
 theorem verify_ct (hC : Weierstrass.Law Spec.P192.curve) :
     ConstantTime isa (VCombPre p192Comb) (VCombPubL p192d) verifyP192 :=

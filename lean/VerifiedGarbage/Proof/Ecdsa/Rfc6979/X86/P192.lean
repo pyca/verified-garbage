@@ -64,7 +64,7 @@ def p192 (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve where
   coreN := "vg_ecdsa_p192_sign_k"
   coreC := Impl.Ecdsa.X86.signP192Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.P192.p192Comb_ok) hL (Proof.Ecdsa.X86.P192.p192Comb_tables hL) rfl Proof.Ecdsa.X86.P192.p192Comb_shape
-    Proof.Ecdsa.X86.P192.signComb_sp
+    Proof.Ecdsa.X86.P192.signComb_sp Proof.Ecdsa.X86.P192.signComb_fp
   coreCT := coreCT_comb (Proof.Ecdsa.X86.P192.p192Comb_ok) hL (Proof.Ecdsa.X86.P192.p192Comb_tables hL) rfl Proof.Ecdsa.X86.P192.p192Comb_shape
     (Proof.Ecdsa.X86.P192.p192Comb_gMul hL) Proof.Ecdsa.X86.P192.signCT Proof.Ecdsa.X86.P192.signComb_sp
   coreNs := Proof.Ecdsa.X86.P192.signComb_sp.1

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP320r1.Comb
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP320r1
@@ -58,11 +59,14 @@ theorem pkCT : PkStagesCT brainpoolp320r1Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyBrainpoolP320r1 brainpoolp320r1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem pk_fp : noFp publicKeyBrainpoolP320r1 = true := by lit_decide
+
 theorem pk_ok (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) {s₀ : State}
     (hp : PkCombPre brainpoolp320r1Comb s₀) :
     WP isa publicKeyBrainpoolP320r1 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost brainpoolp320r1Comb s₀ s' :=
   publicKeyComb_ok (d := brainpoolp320r1d) (brainpoolp320r1Comb_ok) hC (brainpoolp320r1Comb_tables hC) rfl brainpoolp320r1Comb_shape
-    (PkCombSp.of pk_sp) hp
+    (PkCombSp.of pk_sp) pk_fp hp
 
 theorem pk_ct (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
     ConstantTime isa (PkCombPre brainpoolp320r1Comb) (PkCombPub brainpoolp320r1d) publicKeyBrainpoolP320r1 :=

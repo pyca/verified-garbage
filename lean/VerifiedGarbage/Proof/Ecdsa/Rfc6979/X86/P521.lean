@@ -58,7 +58,7 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSou
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.X86.signP521Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.P521.p521Comb_ok hI) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
-    Proof.Ecdsa.X86.P521.signComb_sp
+    Proof.Ecdsa.X86.P521.signComb_sp Proof.Ecdsa.X86.P521.signComb_fp
   coreCT := coreCT_comb (Proof.Ecdsa.X86.P521.p521Comb_ok hI) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
     (Proof.Ecdsa.X86.P521.p521Comb_gMul hL hI) Proof.Ecdsa.X86.P521.signCT Proof.Ecdsa.X86.P521.signComb_sp
   coreNs := Proof.Ecdsa.X86.P521.signComb_sp.1

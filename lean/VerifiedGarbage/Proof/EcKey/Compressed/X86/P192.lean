@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.EcKey.Compressed.X86.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86.P192.Verified
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Spec.EcKey.P192
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.LitAlias
@@ -42,6 +43,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulCodecSum : taint ({ codecMulT (Spec.P192.curve.len + 1) with regs := .ofList [.esp, .edi] })
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.p192p.k Impl.Weierstrass.Mont.p192p.m)
 
@@ -65,6 +69,6 @@ theorem sat : ∃ s, (Spec.EcKey.P192.inst.compressPublicKeyContract abi 28).pre
 
 theorem verified :
     Verified target code (Spec.EcKey.P192.inst.compressPublicKeyContract abi 28) :=
-  compress_verified (p192_ok) Spec.EcKey.P192.inst rfl sp ct sat
+  compress_verified (p192_ok) Spec.EcKey.P192.inst rfl sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.P192

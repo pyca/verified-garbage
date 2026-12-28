@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86.DecompressVerified
 import VerifiedGarbage.Proof.Ecdsa.X86.P521.Verified
 public import VerifiedGarbage.Spec.EcKey.P521
@@ -41,6 +42,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulCodecSum : taint (codecMulT (2 * Spec.P521.curve.len + 1))
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.p521p.k Impl.Weierstrass.Mont.p521p.m)
 
@@ -64,6 +68,6 @@ theorem sat : ∃ s, (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 28).p
 
 theorem verified (hL : Proof.Weierstrass.Law Spec.P521.curve) (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 28) :=
-  decompress_verified (p521_ok hI) Spec.EcKey.P521.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (p521_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
+  decompress_verified (p521_ok hI) Spec.EcKey.P521.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (p521_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.P521Decompress

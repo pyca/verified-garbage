@@ -64,7 +64,7 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve) : RfcCurve where
   coreN := "vg_ecdsa_p224_sign_k"
   coreC := Impl.Ecdsa.X86.signP224Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.P224.p224Comb_ok) hL (Proof.Ecdsa.X86.P224.p224Comb_tables hL) rfl Proof.Ecdsa.X86.P224.p224Comb_shape
-    Proof.Ecdsa.X86.P224.signComb_sp
+    Proof.Ecdsa.X86.P224.signComb_sp Proof.Ecdsa.X86.P224.signComb_fp
   coreCT := coreCT_comb (Proof.Ecdsa.X86.P224.p224Comb_ok) hL (Proof.Ecdsa.X86.P224.p224Comb_tables hL) rfl Proof.Ecdsa.X86.P224.p224Comb_shape
     (Proof.Ecdsa.X86.P224.p224Comb_gMul hL) Proof.Ecdsa.X86.P224.signCT Proof.Ecdsa.X86.P224.signComb_sp
   coreNs := Proof.Ecdsa.X86.P224.signComb_sp.1

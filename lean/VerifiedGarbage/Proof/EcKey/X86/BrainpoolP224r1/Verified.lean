@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP224r1.Comb
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
@@ -58,11 +59,14 @@ theorem pkCT : PkStagesCT brainpoolp224r1Comb where
 /-- No instruction writes `esp`, and the calls use 28 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyBrainpoolP224r1 brainpoolp224r1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem pk_fp : noFp publicKeyBrainpoolP224r1 = true := by lit_decide
+
 theorem pk_ok (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : PkCombPre brainpoolp224r1Comb s₀) :
     WP isa publicKeyBrainpoolP224r1 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost brainpoolp224r1Comb s₀ s' :=
   publicKeyComb_ok (d := brainpoolp224r1d) (brainpoolp224r1Comb_ok hI) hC (brainpoolp224r1Comb_tables hC) rfl brainpoolp224r1Comb_shape
-    (PkCombSp.of pk_sp) hp
+    (PkCombSp.of pk_sp) pk_fp hp
 
 theorem pk_ct (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre brainpoolp224r1Comb) (PkCombPub brainpoolp224r1d) publicKeyBrainpoolP224r1 :=

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86Comb
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombFunctionCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombHamCT
@@ -219,5 +220,8 @@ theorem signCT : SignStagesCT p521Comb where
 
 /-- No instruction of the signature writes `esp`, and its calls use 24 bytes of stack. -/
 theorem signComb_sp : SpOk signP521Comb p521Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
+
+/-- No instruction writes `ebp`. -/
+theorem signComb_fp : noFp signP521Comb = true := by lit_decide
 
 end VG.Proof.Ecdsa.X86.P521

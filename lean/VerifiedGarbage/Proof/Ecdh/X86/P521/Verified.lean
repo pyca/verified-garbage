@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Ecdh.X86.CallTaint
 public import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
 meta import VerifiedGarbage.Proof.Ecdh.X86.CallTaint
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaintMono
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Ecdsa.X86.P521.Verified
 public import VerifiedGarbage.Proof.Framework.X86.TaintMono
 public import VerifiedGarbage.Spec.EcKey.P521
@@ -161,7 +162,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.In
   · exact K.saved (.ebx, 0) (by decide)
   · exact K.saved (.esi, 4) (by decide)
   · exact K.saved (.edi, 8) (by decide)
-  · exact K.saved (.ebp, 12) (by decide)
+  · exact VG.X86.Exec.fp (by lit_decide) he
   · exact K.esp
 
 /-- The taint analysis starts with the stack arguments public, and the words

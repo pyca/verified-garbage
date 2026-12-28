@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86.CombMain
@@ -166,14 +167,14 @@ theorem TblsHeld.symAddr {s t : State} {name : String} {n : Nat} (hn : 4 ≤ n) 
 
 /-- The body preserves the return word as well as the callee-saved registers. -/
 theorem SignKeep.abi {s t : State} {extra : List Region} (hp : Pre c s extra)
-    (h : SignKeep c s t) : abiPreserved s t := by
+    (h : SignKeep c s t) (hbp : t.gpr .ebp = s.gpr .ebp) : abiPreserved s t := by
   refine ⟨fun r hr => ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact h.saved (.ebx, 0) (by decide)
     · exact h.saved (.esi, 4) (by decide)
     · exact h.saved (.edi, 8) (by decide)
-    · exact h.saved (.ebp, 12) (by decide)
+    · exact hbp
     · exact h.esp
   · exact h.ret hp
 
@@ -346,8 +347,9 @@ and preserves the cdecl ABI, including the return address. -/
 theorem signComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
     (hCo : ∀ d, c.comb = some d → CombOk c d)
     {d : CombData} (hcd : c.comb = some d) (hsp₀ : SpOk c.signPrep c.stk) (hsp₁ : SpOk c.gMul c.stk)
-    (hsp : SpOk c.signTail c.stk) {s₀ : State} (hp : CombSignPre c s₀) :
+    (hsp : SpOk c.signTail c.stk) (hfp : noFp c.signComb = true) {s₀ : State} (hp : CombSignPre c s₀) :
     WP isa c.signComb s₀ fun s' => abiPreserved s₀ s' ∧ SignPost c s₀ s' := by
+  refine WP.of_fp hfp ?_
   unfold Cfg.signComb Cfg.tableAddr
   rw [hcd]
   refine WP.seq (WP.mono (symFrame_ok d.tsym s₀ hp.sp4) fun s₁ P => ?_)
@@ -366,8 +368,8 @@ theorem signComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c)
   refine WP.mono (signCombBody_ok hc hC hT hCo hp₁ (fun d' hd' => by
     have : d' = d := Option.some.inj (hd'.symm.trans hcd)
     subst d'
-    rw [P.addr]; exact ht) hsp₀ hsp₁ hsp) fun s₂ ⟨K, post⟩ => ?_
-  have hAbi := K.abi hp₁
+    rw [P.addr]; exact ht) hsp₀ hsp₁ hsp) fun s₂ ⟨K, post⟩ hbp => ?_
+  have hAbi := K.abi hp₁ (hbp.trans (P.gpr .ebp (by decide)).symm)
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · exact (hAbi.1 r hr).trans (P.gpr r (by
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr

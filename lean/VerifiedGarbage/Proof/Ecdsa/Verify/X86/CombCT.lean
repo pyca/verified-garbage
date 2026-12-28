@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.Points
 public import VerifiedGarbage.Proof.Ecdsa.Verify.X86.CombMain
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
@@ -359,8 +360,8 @@ theorem VPre.symAddr {s t : State} {extra : List Region} {name : String}
     sp_lo := by rw [he]; exact hp.sp_lo
     stk_sc := by simpa only [stkR, ptr, he, ha 3 (by decide)] using hp.stk_sc }
 
-theorem VKeep.abi {s₀ s : State} {extra : List Region} (hp : VPre c s₀ extra) (K : VKeep c s₀ s) :
-    abiPreserved s₀ s := by
+theorem VKeep.abi {s₀ s : State} {extra : List Region} (hp : VPre c s₀ extra) (K : VKeep c s₀ s)
+    (hbp : s.gpr .ebp = s₀.gpr .ebp) : abiPreserved s₀ s := by
   refine ⟨?_, ?_⟩
   · intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -368,7 +369,7 @@ theorem VKeep.abi {s₀ s : State} {extra : List Region} (hp : VPre c s₀ extra
     · exact K.saved (.ebx, 0) (by decide)
     · exact K.saved (.esi, 4) (by decide)
     · exact K.saved (.edi, 8) (by decide)
-    · exact K.saved (.ebp, 12) (by decide)
+    · exact hbp
     · exact K.esp
   · exact K.ret hp
 
@@ -521,8 +522,10 @@ theorem pointsComb_ladder (hcd : c.comb = some d) (hj : d.jac = false) :
 theorem verifyComb_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.len)) (hT : CombTbls c)
     (hcd : c.comb = some d)
     (hd : CombOk c d) (hj : d.jac = false) (hspG : SpOk c.gMul c.stk)
-    (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) c.stk) {s₀ : State} (hp : VCombPre c s₀) :
+    (hsp : SpOk (Impl.Ecdsa.Verify.X86.Cfg.verifyCombBody c) c.stk)
+    (hfp : noFp (Impl.Ecdsa.Verify.X86.Cfg.verifyComb c) = true) {s₀ : State} (hp : VCombPre c s₀) :
     WP isa (Impl.Ecdsa.Verify.X86.Cfg.verifyComb c) s₀ fun s' => abiPreserved s₀ s' ∧ VPost c s₀ s' := by
+  refine WP.of_fp hfp ?_
   have hCo : ∀ d', c.comb = some d' → CombOk c d' := by
     intro d' h; have e : d = d' := Option.some.inj (hcd.symm.trans h); rw [← e]; exact hd
   unfold Impl.Ecdsa.Verify.X86.Cfg.verifyComb
@@ -533,8 +536,8 @@ theorem verifyComb_ok (hc : CfgOk c) (hC : Law c.C) (hne : c.C.n < 2 ^ (8 * c.C.
   refine WP.mono (verifyCombBody_ok hc hC hne hT hCo
     (fun h => absurd h.2 (by simp [Cfg.combJac, hcd, hj])) hp₁ (hp.keyStk P)
     (fun d' hd' => by have e : d = d' := Option.some.inj (hcd.symm.trans hd'); subst d'; exact ht)
-    (Cfg.stk_comb hcd) hspG hsp) fun s₂ ⟨K, post⟩ => ?_
-  have ha := K.abi hp₁
+    (Cfg.stk_comb hcd) hspG hsp) fun s₂ ⟨K, post⟩ hbp => ?_
+  have ha := K.abi hp₁ (hbp.trans (P.gpr .ebp (by decide)).symm)
   have he := P.gpr .esp (by decide)
   refine ⟨⟨fun r hr => (ha.1 r hr).trans (P.gpr r (by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
