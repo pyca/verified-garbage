@@ -176,11 +176,11 @@ def iQ : Nat := 11
 def iXT : Nat := 12
 def iCand : Nat := 13
 
-/-- A loop over the words below `scratch + v`'s test that `ebp` reached its end: `edx :=
+/-- A loop over the words below `scratch + v`'s test that `ebx` reached its end: `edx :=
 edi + v`, or (`dyn`) argument `i`, which holds it. -/
 def loopEnd (dyn : Bool) (i v : Nat) : List Instr :=
-  if dyn then [.alu .cmp .ebp (.mem (argOp i))]
-  else [.mov .edx (.reg .edi), .alu .add .edx (.imm (BitVec.ofNat 32 v)), .alu .cmp .ebp (.reg .edx)]
+  if dyn then [.alu .cmp .ebx (.mem (argOp i))]
+  else [.mov .edx (.reg .edi), .alu .add .edx (.imm (BitVec.ofNat 32 v)), .alu .cmp .ebx (.reg .edx)]
 
 /-- `n > 0` bytes from `esi` (set by `src`) to `scratch + dst`. -/
 def copyTo (src : List Instr) (dst n : Nat) : Prog isa :=
@@ -289,51 +289,54 @@ def check (dyn : Bool) (pLen qLen chkWords : Nat) (name : String) (callee : Prog
 bound `4 k` of each loop over `k` words an operand: an immediate, or an argument of the
 shared body. -/
 
-/-- `body` with `ebp = edi + 4 j`, until `b`, a `loopEnd`, finds `ebp` at the end. -/
+/-- `body` with `ebx = edi + 4 j`, until `b`, a `loopEnd`, finds `ebx` at the end. -/
 def wordLoopS (b : List Instr) (body : List Instr) : Prog isa :=
-  .seq (.block [.mov .ebp (.reg .edi)]) (.loop (.block (body ++ .alu .add .ebp (.imm 4) :: b)) .ne)
+  .seq (.block [.mov .ebx (.reg .edi)]) (.loop (.block (body ++ .alu .add .ebx (.imm 4) :: b)) .ne)
 
 /-- `[o] = 0`, to `b`. -/
 def zerosWS (o : Nat) (b : List Instr) : Prog isa :=
-  .seq (.block [.mov .eax (.imm 0)]) (wordLoopS b [.store (at_ .ebp o) .eax])
+  .seq (.block [.mov .eax (.imm 0)]) (wordLoopS b [.store (at_ .ebx o) .eax])
 
 /-- `[o] = [x] op [y]`, to `b`, the carry (or borrow) of `op'` left as a mask in `ecx`. -/
 def chainWS (op' : AluOp) (b : List Instr) (o x y : Nat) : Prog isa :=
-  .seq (.block [.mov .ecx (.imm 0)]) (wordLoopS b ([.mov .eax (.mem (at_ .ebp x))] ++ restore ++
-    [.alu op' .eax (.mem (at_ .ebp y)), .store (at_ .ebp o) .eax, .alu .sbb .ecx (.reg .ecx)]))
+  .seq (.block [.mov .ecx (.imm 0)]) (wordLoopS b ([.mov .eax (.mem (at_ .ebx x))] ++ restore ++
+    [.alu op' .eax (.mem (at_ .ebx y)), .store (at_ .ebx o) .eax, .alu .sbb .ecx (.reg .ecx)]))
 
 /-- `[o] = [tmp]` where the mask `ecx` is all ones, else `[src]`, to `b`. -/
 def selectsWS (b : List Instr) (src tmp o : Nat) : Prog isa :=
-  wordLoopS b [.mov .eax (.mem (at_ .ebp src)), .mov .edx (.mem (at_ .ebp tmp)),
+  wordLoopS b [.mov .eax (.mem (at_ .ebx src)), .mov .edx (.mem (at_ .ebx tmp)),
     .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
-    .store (at_ .ebp o) .eax]
+    .store (at_ .ebx o) .eax]
 
 /-- `loadBE` to the bound `b`. -/
 def loadBES (b : List Instr) (out : Nat) : Prog isa :=
   .seq (zerosWS out b) (.seq (.block (loadBEArgs out)) reverseBytes)
 
 /-- RSA's division (`Rsa.X86.Div.code`), its loops over `n` words to `k`, over `n + 1`
-to `k1`, and its count of steps `bits`. -/
+to `k1`, and its count of steps `bits`. Each bit goes into its array as soon as it is
+computed, while `ebx`, the loops' pointer, is free: the quotient's top bit into the
+doubled remainder before the quotient's copy, and the remainder's comparison into the
+quotient before the remainder's selection. -/
 def copyWordsS (k : List Instr) (src dst : Nat) : Prog isa :=
   .seq (.block [.mov .ecx (.imm 0)]) (selectsWS k src src dst)
 
-def shiftS (k : List Instr) (dst tmp : Nat) (saveCarry : Bool) : Prog isa :=
-  .seq (chainWS .adc k tmp dst dst)
-    (.seq (.block (if saveCarry then [.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)] else []))
-      (copyWordsS k tmp dst))
-
-def reduceS (k1 : List Instr) (rem divisor tmp : Nat) : Prog isa :=
-  .seq (chainWS .sbb k1 tmp rem divisor)
-    (.seq (.block Rsa.X86.Div.selectMask) (selectsWS k1 rem tmp rem))
+def shiftS (k : List Instr) (dst tmp : Nat) : Prog isa :=
+  .seq (chainWS .adc k tmp dst dst) (copyWordsS k tmp dst)
 
 def shiftArraysS (k k1 : List Instr) (quotient rem tmp : Nat) : Prog isa :=
-  .seq (shiftS k quotient tmp true)
-    (.seq (shiftS k1 rem tmp false) (.block (Rsa.X86.Div.insertBit rem)))
+  .seq (shiftS k1 rem tmp)
+    (.seq (chainWS .adc k tmp quotient quotient)
+      (.seq (.block ([.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)] ++ Rsa.X86.Div.insertBit rem))
+        (copyWordsS k tmp quotient)))
+
+def reduceS (k1 : List Instr) (quotient rem divisor tmp : Nat) : Prog isa :=
+  .seq (chainWS .sbb k1 tmp rem divisor)
+    (.seq (.block (Rsa.X86.Div.selectMask ++ Rsa.X86.Div.insertBit quotient)) (selectsWS k1 rem tmp rem))
 
 def stepS (k k1 : List Instr) (quotient rem divisor tmp : Nat) : Prog isa :=
   .seq (shiftArraysS k k1 quotient rem tmp)
-    (.seq (reduceS k1 rem divisor tmp)
-      (.block (Rsa.X86.Div.insertBit quotient ++ [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)])))
+    (.seq (reduceS k1 quotient rem divisor tmp)
+      (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)]))
 
 def divS (k k1 : List Instr) (bits : Src) (quotient rem divisor tmp : Nat) : Prog isa :=
   .seq (.seq (zerosWS rem k1) (.block [.mov .esi bits]))

@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Mont.X86.Csub
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Mont.X86.Loop
+import VerifiedGarbage.Proof.Framework.AddrArith
 /-!
 # The word loops of the runtime-modulus arithmetic (x86, 32-bit)
 
@@ -54,16 +55,16 @@ theorem LoopRegs.trans {r : Reg} {u₁ u₂ u₃ : State} (h₁ : LoopRegs r u�
   ⟨h₂.1.trans h₁.1, h₂.2.1.trans h₁.2.1, h₂.2.2.1.trans h₁.2.2.1,
     fun q a => (h₂.2.2.2 q a).trans (h₁.2.2.2 q a)⟩
 
-/-- `u'` is `u` but for `ebp`, `edx` and the flags: the loops of DSA's
-parameter generation (`Impl/Dsa/X86/Generation.lean`), which keep `ebp`. -/
+/-- `u'` is `u` but for `ebx`, `edx` and the flags: the loops of DSA's
+parameter generation (`Impl/Dsa/X86/Generation.lean`), which keep `ebx`. -/
 def LoopRegsE (u u' : State) : Prop :=
-  u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ ∀ r, r ≠ .ebp → r ≠ .edx → u'.gpr r = u.gpr r
+  u'.mem = u.mem ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧ ∀ r, r ≠ .ebx → r ≠ .edx → u'.gpr r = u.gpr r
 
 /-- An invariant `LoopRegsE` keeps. -/
 def LoopStableE (P : Nat → State → Prop) : Prop :=
   ∀ j u u', P j u → LoopRegsE u u' → P j u'
 
-theorem LoopRegsE.of_upd_ebp {u u' : State} {v : BitVec 32} (h : Upd u u' .ebp v) : LoopRegsE u u' :=
+theorem LoopRegsE.of_upd_ebx {u u' : State} {v : BitVec 32} (h : Upd u u' .ebx v) : LoopRegsE u u' :=
   ⟨h.mem, h.rd, h.wr, fun r h₁ _ => h.other r h₁⟩
 
 theorem LoopRegsE.of_upd_edx {u u' : State} {v : BitVec 32} (h : Upd u u' .edx v) : LoopRegsE u u' :=
@@ -160,16 +161,19 @@ theorem wp_restore {is : List Instr} {s : State} {Q : State → Prop} {c : Bool}
   rw [c₁, hc]
   cases c <;> rfl
 
-/-- `[ebp + d]`, at word `j` of the loop. -/
+/-- `[ebx + d]`, at word `j` of the loop. -/
 theorem Scr.ea_at' {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {j d : Nat}
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j < size) :
-    s.ea (at_ .ebp d) = off base (d + 4 * j) := by
-  rw [hs.ea_at hp (by omega_arith), Nat.add_comm]
+    (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j < size) :
+    s.ea (at_ .ebx d) = off base (d + 4 * j) := by
+  change ((s.gpr .ebx + BitVec.ofNat 32 d).setWidth 64) = _
+  rw [hp, Offset.add_add, Nat.add_comm]
+  exact hs.ea hd
 
 theorem readSrc_at' {s : State} {base : Addr} {size : Nat} {dd : Nat} (hs : Scr s base size dd) {j d : Nat}
-    (hp : s.gpr .ebp = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j + 4 ≤ size) :
-    readSrc s (.mem (at_ .ebp d)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
-  rw [readSrc_at hs hp (by omega_arith), Nat.add_comm]
+    (hp : s.gpr .ebx = s.gpr .edi + BitVec.ofNat 32 (4 * j)) (hd : d + 4 * j + 4 ≤ size) :
+    readSrc s (.mem (at_ .ebx d)) = some (s.mem.readW (off base (d + 4 * j)) 32) := by
+  show s.load32 (s.ea (at_ .ebx d)) = _
+  rw [hs.ea_at' hp (by omega_arith), State.load32, ite_eq_left_iff.mpr fun h => absurd (hs.read hd) h]
 
 /-- `[r + d + 4 k]`, at word `j` of the loop of `k` words over `r`. -/
 theorem Scr.ea_w {s : State} {base : Addr} {size dd : Nat} (hs : Scr s base size dd) {r : Reg} {k j d : Nat}
@@ -268,9 +272,9 @@ theorem chain_stable {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → 
     ⟨⟨fun r h => (hg r (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
       hm ▸ O, c, by rw [hg _ (by decide), e], hm ▸ V⟩
 
-/-- `chain_stable` for the loops that keep `ebp` (`LoopStableE`). -/
+/-- `chain_stable` for the loops that keep `ebx` (`LoopStableE`). -/
 theorem chain_stableE {s : State} {o k : Nat} {base : Addr} (R : Nat → Mem → Nat → Prop) :
-    LoopStableE fun j t => Keeps [.eax, .ecx, .edx, .ebp] s t ∧ Outside base o (4 * k) s.mem t.mem ∧
+    LoopStableE fun j t => Keeps [.eax, .ecx, .edx, .ebx] s t ∧ Outside base o (4 * k) s.mem t.mem ∧
       ∃ c : Bool, t.gpr .ecx = cmask c ∧ R j t.mem c.toNat :=
   fun j u u' ⟨K, O, c, e, V⟩ ⟨hm, hr, hw, hg⟩ =>
     ⟨⟨fun r h => (hg r (by simp_all) (by simp_all)).trans (K.1 r h), hr.trans K.2.1, hw.trans K.2.2⟩,
@@ -320,13 +324,13 @@ theorem chainStep_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr
     · rw [u₅.gpr, eax₂, m₂]; rfl
     · exact ((K₂.widen u₃.keeps).widen (m₄.keeps [])).widen u₅.keeps
 
-/-- `chainStep_ok` with the word at `ebp` (DSA's parameter generation). -/
+/-- `chainStep_ok` with the word at `ebx` (DSA's parameter generation). -/
 theorem chainStepE_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Scr t base size dd) {op' : AluOp}
     (hop : op' = .adc ∨ op' = .sbb) {o a b j : Nat} {c : Bool}
-    (hp : t.gpr .ebp = t.gpr .edi + BitVec.ofNat 32 (4 * j)) (hc : t.gpr .ecx = cmask c)
+    (hp : t.gpr .ebx = t.gpr .edi + BitVec.ofNat 32 (4 * j)) (hc : t.gpr .ecx = cmask c)
     (ho : o + 4 * j + 4 ≤ size) (ha : a + 4 * j + 4 ≤ size) (hb : b + 4 * j + 4 ≤ size) :
-    WP isa (.block (([.mov .eax (.mem (at_ .ebp a))] : List Instr) ++ restore ++
-      ([.alu op' .eax (.mem (at_ .ebp b)), .store (at_ .ebp o) .eax, .alu .sbb .ecx (.reg .ecx)] :
+    WP isa (.block (([.mov .eax (.mem (at_ .ebx a))] : List Instr) ++ restore ++
+      ([.alu op' .eax (.mem (at_ .ebx b)), .store (at_ .ebx o) .eax, .alu .sbb .ecx (.reg .ecx)] :
         List Instr))) t fun u =>
       u.mem = t.mem.writeW (off base (o + 4 * j)) (if op' = .adc then
         t.mem.readW (off base (a + 4 * j)) 32 + t.mem.readW (off base (b + 4 * j)) 32 + (BitVec.ofBool c).setWidth 32
@@ -342,14 +346,14 @@ theorem chainStepE_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Sc
   refine wp_restore (by rw [u₁.other _ (by decide), hc]) fun s₂ u₂ c₂ => ?_
   obtain K₂ : Keeps [.eax, .ecx] t s₂ := (u₁.keeps.mono (by decide)).widen u₂.keeps
   obtain hs₂ := ht.of_keeps K₂ (by decide)
-  obtain hp₂ : s₂.gpr .ebp = s₂.gpr .edi + BitVec.ofNat 32 (4 * j) := by
+  obtain hp₂ : s₂.gpr .ebx = s₂.gpr .edi + BitVec.ofNat 32 (4 * j) := by
     rw [K₂.1 _ (by decide), K₂.1 _ (by decide)]; exact hp
   obtain m₂ : s₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
   obtain eax₂ : s₂.gpr .eax = t.mem.readW (off base (a + 4 * j)) 32 := by rw [u₂.other _ (by decide), u₁.gpr]
   rcases hop with rfl | rfl
   · refine wp_adcS (readSrc_at' hs₂ hp₂ hb) c₂ fun s₃ u₃ c₃ => ?_
     obtain hs₃ := hs₂.of_keeps u₃.keeps (by decide)
-    obtain hp₃ : s₃.gpr .ebp = s₃.gpr .edi + BitVec.ofNat 32 (4 * j) := by
+    obtain hp₃ : s₃.gpr .ebx = s₃.gpr .edi + BitVec.ofNat 32 (4 * j) := by
       rw [u₃.other _ (by decide), u₃.other _ (by decide)]; exact hp₂
     refine wp_storeS (hs₃.ea_at' hp₃ (d := o) (by omega_arith)) (hs₃.write (d := o + 4 * j) (n := 4) (by omega_arith))
       fun s₄ m₄ => wp_sbb_self (by rw [m₄.cf]; exact c₃) fun s₅ u₅ => WP.block_nil ⟨?_, ?_, ?_⟩
@@ -358,7 +362,7 @@ theorem chainStepE_ok {t : State} {base : Addr} {size : Nat} {dd : Nat} (ht : Sc
     · exact ((K₂.widen u₃.keeps).widen (m₄.keeps [])).widen u₅.keeps
   · refine wp_sbbS (readSrc_at' hs₂ hp₂ hb) c₂ fun s₃ u₃ c₃ => ?_
     obtain hs₃ := hs₂.of_keeps u₃.keeps (by decide)
-    obtain hp₃ : s₃.gpr .ebp = s₃.gpr .edi + BitVec.ofNat 32 (4 * j) := by
+    obtain hp₃ : s₃.gpr .ebx = s₃.gpr .edi + BitVec.ofNat 32 (4 * j) := by
       rw [u₃.other _ (by decide), u₃.other _ (by decide)]; exact hp₂
     refine wp_storeS (hs₃.ea_at' hp₃ (d := o) (by omega_arith)) (hs₃.write (d := o + 4 * j) (n := 4) (by omega_arith))
       fun s₄ m₄ => wp_sbb_self (by rw [m₄.cf]; exact c₃) fun s₅ u₅ => WP.block_nil ⟨?_, ?_, ?_⟩
