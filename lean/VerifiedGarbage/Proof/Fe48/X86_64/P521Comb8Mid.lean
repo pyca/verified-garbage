@@ -232,11 +232,12 @@ theorem segM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {l : List P521C6.St
     WP isa (halfZ l).inlineAll a fun b => MI (base := base) (T := T) xy B d b ∧
       (∀ h < 2, HoldsW UW 0 11 (hview base W8 h b) K' fun i => evF (Eh xy B h) (S'.getD i [])) ∧
       Unch base (zH.map fun w => (2 * w.1, 2 * w.2)) a.mem b.mem ∧
-      ∀ h < 2, Unch base zH (hmem base W8 h a.mem) (hmem base W8 h b.mem) := by
+      (∀ h < 2, Unch base zH (hmem base W8 h a.mem) (hmem base W8 h b.mem)) ∧ b.gpr .rbx = a.gpr .rbx := by
   refine WP.mono (seg_ok (halfZ_eq hz) hrun hA hK hM.kw) fun b ⟨Ab, Fb, Kb, sb, Hb⟩ => ?_
   have U2 : Unch base (zH.map fun w => (2 * w.1, 2 * w.2)) a.mem b.mem :=
     unch_halves (by decide) (by decide) (by decide) (Hb 0 (by decide)).2 (Hb 1 (by decide)).2 Fb.mem
-  exact ⟨hM.mv hF Kb (by decide) sb U2 (by decide), fun h hh => (Hb h hh).1, U2, fun h hh => (Hb h hh).2⟩
+  exact ⟨hM.mv hF Kb (by decide) sb U2 (by decide), fun h hh => (Hb h hh).1, U2, fun h hh => (Hb h hh).2,
+    Kb.gpr .rbx (by decide)⟩
 
 theorem lateBlk_ok (s : State) (v : Nat) (i2 : (BitVec.ofNat 32 (2 * v)).signExtend 64 = BitVec.ofNat 64 (2 * v)) :
     WP isa (.block (P521Tree.setR10 P521.Comb.KC ++ [.mov .r15 (.reg .rdi), .alu .add .r15 (.imm (BitVec.ofNat 32 (2 * v)))]))
@@ -275,6 +276,78 @@ theorem lateM {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d b : State} (hF 
     by rw [kf.gpr .rbx (by decide), he.rbx]; simp only [dg, show ¬ 8 < 8 from by decide, ↓reduceIte], ?_, ?_⟩
   · rw [fm]; exact he.leafAt
   · rw [fm, ← cm]; exact he.unch
+
+theorem getD_app_lt' {α : Type} (a b : List α) (d : α) {i : Nat} (hi : i < a.length) :
+    (a ++ b).getD i d = a.getD i d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
+
+theorem getD_app_ge' {α : Type} (a b : List α) (d : α) {i : Nat} (hi : a.length ≤ i) :
+    (a ++ b).getD i d = b.getD (i - a.length) d := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_right hi]
+
+/-- Elements before a late leaf and the leaf's, as one list. -/
+theorem holds_join {xy : Nat → Nat → Fin p × Fin p} {B h : Nat} {u : State} {K L : List EntS} {S M : List (List Tm)}
+    (hl : K.length = S.length) (H1 : HoldsW UW 0 11 u K fun i => evF (Eh xy B h) (S.getD i []))
+    (H2 : HoldsW UW 0 11 u L fun i => evF (Eh xy B h) (M.getD i [])) :
+    HoldsW UW 0 11 u (K ++ L) fun i => evF (Eh xy B h) ((S ++ M).getD i []) :=
+  (H1.mk H2).congr fun i _ => by
+    by_cases hi : i < K.length
+    · simp only [hi, ↓reduceIte]; rw [getD_app_lt' _ _ _ (by omega)]
+    · simp only [hi, ↓reduceIte]; rw [getD_app_ge' _ _ _ (by omega), hl]
+
+theorem leafD_v (q : Nat) (hq : q < 9) : leafD q = 2 * (leafD q / 2) ∧ leafD q / 2 % 32 = 0 ∧ leafD q / 2 + 704 ≤ W8 := by
+  unfold leafD W8; split <;> omega
+
+open VG.Proof.Fe48.X86_64.P521Half (hO hO_ok hK0 hS0 hE2 hT2 hK3 hS3 hE4 hT4 hK5 hS5 hK12 hS12 run0 run1 run2) in
+open VG.Impl.Fe48.X86_64.P521Comb8 (halfZ late reset) in
+/-- The halves' code, with leaves 9 and 10 between its parts. -/
+theorem mid8_ok {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {d : State} (hF : Far24 base T 202752)
+    (hc : CR base d) (he : HEnt base T xy B d) (hS : Scr d base 24576) (hb : d.gpr .rbx = BitVec.ofNat 64 36)
+    (hL : ∀ q < 9, LeafAt8 xy B base d.mem (leafD q) (4 * q))
+    (hcw : ∀ h < 2, ∀ j < 44, word (hmem base W8 h d.mem) base (P521Half.CS + 8 * j) = BitVec.ofNat 64 (cwN >>> (64 * j)))
+    (hkw : ∀ h < 2, ∀ j < 60, word (hmem base W8 h d.mem) base (P521Half.KT + 8 * j) = BitVec.ofNat 64 (kwN >>> (64 * j))) :
+    WP isa (.seq (.block reset) (.seq (halfZ P521Half.stepsH0).inlineAll (.seq (late 5568).inlineAll
+      (.seq (.block reset) (.seq (halfZ P521Half.stepsH1).inlineAll (.seq (late 11552).inlineAll
+      (.seq (.block reset) (halfZ P521Half.stepsH2).inlineAll))))))) d fun f =>
+      MI (base := base) (T := T) xy B d f ∧
+      ∀ h < 2, HoldsW UW 0 11 (hview base W8 h f) hK12 fun i => evF (Eh xy B h) (hS12.getD i []) := by
+  have hok : ∀ h, ∀ q ∈ hO, Eh xy B h q.1 = evF (Eh xy B h) q.2.1 * evF (Eh xy B h) q.2.2 :=
+    fun h => envO_ok hO 92 _ hO_ok
+  have M0 : MI (base := base) (T := T) xy B d d :=
+    ⟨hc.scr, hc.kok, he, hS, ⟨fun _ _ => rfl, rfl, rfl⟩, rfl, Unch.refl _ _ _, hkw⟩
+  refine WP.seq (WP.mono (reset_ok hS) fun a ⟨Aa, am, ka, sa⟩ => ?_)
+  have Ma : MI (base := base) (T := T) xy B d a :=
+    M0.mv hF ka (by decide) sa (W := []) (by rw [am]; exact Unch.refl _ _ _) (by intro w hw; simp at hw)
+  have K0 : ∀ h < 2, HoldsW UW 0 11 (hview base W8 h a) hK0 fun i => evF (Eh xy B h) (hS0.getD i []) :=
+    fun h hh => holds0 (base := base) (u := hview base W8 h a) Aa.scr.rdi (fun q hq => by
+        obtain ⟨e1, e2, e3⟩ := leafD_v q hq
+        have hl : LeafAt8 xy B base a.mem (2 * (leafD q / 2)) (4 * q) := by rw [← e1, am]; exact hL q hq
+        exact leafAt_view (base := base) (h := h) hl hh e2 e3)
+      (fun j hj => by show word (hmem base W8 h a.mem) _ _ = _; rw [am]; exact hcw h hh j hj)
+  refine WP.seq (WP.mono (segM P521Comb8.hz0 (fun h _ t ht => run0 (Eh xy B h) (hok h) ht) hF Ma Aa K0)
+    fun b ⟨Mb, Hb, _, _, bbx⟩ => ?_)
+  refine P521.HComb.wpAssoc (WP.seq (WP.mono (lateM hF Mb (j := 36) (by decide)
+    (by rw [bbx, ka.gpr .rbx (by decide), hb]) (by decide) (by decide)) fun c ⟨Mc, Ac, cbx, Lc, Uc⟩ => ?_))
+  have K3 : ∀ h < 2, HoldsW UW 0 11 (hview base W8 h c) hK3 fun i => evF (Eh xy B h) (hS3.getD i []) := fun h hh => by
+    obtain ⟨e1, e2, e3⟩ := hK3_eq
+    rw [e1, e2]
+    refine holds_join e3 (holdsW_unchV (t := hview base W8 h b) (t' := hview base W8 h c) Mb.s8.rdi Mc.s8.rdi (Hb h hh)
+      (unch_view2 hh (Wv := [(1440, 96), (3616, 288), (5568, 704)]) (by decide) (Uc.cover (by decide))) hE2_kept) ?_
+    have := leafAt_view (base := base) (h := h) Lc hh (by decide) (by decide)
+    exact holdsLate (r := 0) (b := 206) (by decide) (by decide) Mc.s8.rdi this
+  refine WP.seq (WP.mono (segM P521Comb8.hz1 (fun h _ t ht => run1 (Eh xy B h) (hok h) ht) hF Mc Ac K3)
+    fun b1 ⟨Mb1, Hb1, _, _, b1bx⟩ => ?_)
+  refine P521.HComb.wpAssoc (WP.seq (WP.mono (lateM hF Mb1 (j := 40) (by decide)
+    (by rw [b1bx, cbx]) (by decide) (by decide)) fun c1 ⟨Mc1, Ac1, _, Lc1, Uc1⟩ => ?_))
+  have K5 : ∀ h < 2, HoldsW UW 0 11 (hview base W8 h c1) hK5 fun i => evF (Eh xy B h) (hS5.getD i []) := fun h hh => by
+    obtain ⟨e1, e2, e3⟩ := hK5_eq
+    rw [e1, e2]
+    refine holds_join e3 (holdsW_unchV (t := hview base W8 h b1) (t' := hview base W8 h c1) Mb1.s8.rdi Mc1.s8.rdi (Hb1 h hh)
+      (unch_view2 hh (Wv := [(1440, 96), (3616, 288), (11552, 704)]) (by decide) (Uc1.cover (by decide))) hE4_kept) ?_
+    have := leafAt_view (base := base) (h := h) Lc1 hh (by decide) (by decide)
+    exact holdsLate (r := 1) (b := 393) (by decide) (by decide) Mc1.s8.rdi this
+  exact WP.mono (segM P521Comb8.hz2 (fun h _ t ht => run2 (Eh xy B h) (hok h) ht) hF Mc1 Ac1 K5)
+    fun f ⟨Mf, Hf, _⟩ => ⟨Mf, Hf⟩
 
 end Mid
 
