@@ -19,8 +19,8 @@ namespace VG.Proof.Ffdh.X86.VettedValidation
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Proof.Bignum.X86
 open VG.Impl.Ffdh.X86.VettedValidation VG.Impl.Ffdh.VettedGroups
 
-theorem arg_read {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {s : State}
-    (h : Context base src sp table k dom s) (i : Nat) (hi : i < 3) :
+theorem arg_read {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) (i : Nat) (hi : i < 3) :
     InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) (4 + 4 * i)) 4 := by
   have read := CallLay.inRegions_sub h.argsRead (off := 4 * i) (l := 4) (by omega_using [hi]) (by decide)
   have pointer : addr (s.gpr .esp) (4 + 4 * i) = argAddr s 0 + BitVec.ofNat 64 (4 * i) := by
@@ -32,8 +32,8 @@ theorem arg_read {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {s 
   rw [pointer]
   exact read
 
-theorem header_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {s : State}
-    (h : Context base src sp table k dom s) (g : Group) (fit : g.len < 2 ^ 32) :
+theorem header_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) (g : Group) (fit : g.len < 2 ^ 32) :
     WP isa (.block (header g)) s fun t =>
       t.zf = some (decide (g.len = k)) ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
   unfold header
@@ -46,8 +46,8 @@ theorem header_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {s
   have hk : k < 2 ^ 32 := by have := h.upper; omega_using [this]
   simpa only [eq_comm] using sub_beq hk fit
 
-theorem args_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {s : State}
-    (h : Context base src sp table k dom s) :
+theorem args_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) :
     WP isa (.block (compareArgs offset)) s fun t =>
       t.gpr .esi = src ∧ t.gpr .edi = table + BitVec.ofNat 32 (offset + 8) ∧
       t.gpr .ecx = BitVec.ofNat 32 dom.length ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
@@ -69,11 +69,28 @@ theorem args_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byt
   · rw [T.other .ecx (by decide), W.other .ecx (by decide), V.gpr, U.other .esp (by decide), U.mem]
     exact h.length
 
-theorem test_ok (s : State) :
-    WP isa (.block [.alu .test .ebp (.reg .ebp)]) s fun t =>
-      t.zf = some (s.gpr .ebp == 0) ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
-  exact wp_test fun t T zero => WP.block_nil ⟨by simpa only [BitVec.and_self] using zero,
-    T.mem, T.keeps _⟩
+/-- `reload` after the comparison, from `s` where the context held: ZF says whether the result was
+zero, and `ebx` is the scratch again. -/
+theorem reload_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {o : Nat} {s u : State}
+    (h : Context base src sp table k dom o s) (mem : u.mem = s.mem) (rest : Keeps (.ebx :: clobbers) s u) :
+    WP isa (.block (reload o)) u fun t =>
+      t.zf = some (u.gpr .ebx == 0) ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
+  unfold reload
+  have stack : u.gpr .esp = s.gpr .esp := rest.1 .esp (by decide)
+  refine wp_mov fun v V => ?_
+  have read : InRegions (v.rd ++ v.wr) (addr (v.gpr .esp) o) 4 := by
+    rw [V.other .esp (by decide), V.rd, V.wr, stack, rest.2.1, rest.2.2, h.stack]; exact h.scratchRead
+  refine wp_ldm rfl read fun w W => wp_test fun t T zero => WP.block_nil ⟨?_, ?_, ?_⟩
+  · rw [zero, BitVec.and_self, W.other .eax (by decide), V.gpr]
+  · rw [T.mem, W.mem, V.mem, mem]
+  · refine ⟨fun r hr => ?_, by rw [T.rd, W.rd, V.rd, rest.2.1], by rw [T.wr, W.wr, V.wr, rest.2.2]⟩
+    rw [T.gpr]
+    by_cases e : r = .ebx
+    · subst e
+      rw [W.gpr, V.mem, mem, V.other .esp (by decide), stack, h.stack, h.baseReg]
+      exact h.scratch
+    · rw [W.other r e, V.other r (by intro x; subst x; exact hr (by decide))]
+      exact rest.1 r (by simp only [List.mem_cons, e, false_or]; exact hr)
 
 end VG.Proof.Ffdh.X86.VettedValidation
 
@@ -97,12 +114,12 @@ theorem recordPrefix {s : State} {ptr : Addr} {g : Group} {n : Nat}
   rw [h.bytes] at take
   exact take.symm
 
-theorem compare_record {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {s : State}
-    (h : Context base src sp table k dom s) (g : Group)
+theorem compare_record {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) (g : Group)
     (data : RecordAt (byteAddr table + BitVec.ofNat 64 offset) g s)
     (fit : offset + 8 + 3 * g.len ≤ 17744) (width : g.len = k) :
-    WP isa (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp)) s fun t =>
-      (t.gpr .ebp = 0 ↔ dom = g.domain.take dom.length) ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
+    WP isa (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebx)) s fun t =>
+      (t.gpr .ebx = 0 ↔ dom = g.domain.take dom.length) ∧ t.mem = s.mem ∧ Keeps (.ebx :: clobbers) s t := by
   have size : dom.length ≤ 3 * g.len := by rw [width]; rcases h.shape with hh | hh <;> omega_arith
   have positive : 0 < dom.length := by rcases h.shape with hh | hh <;> have := h.lower <;> omega_arith
   have small : dom.length < 2 ^ 32 := by rcases h.shape with hh | hh <;> have := h.upper <;> omega_arith
@@ -126,44 +143,52 @@ theorem compare_record {base src sp table : BitVec 32} {k offset : Nat} {dom : L
   · rw [restU.2.1, restU.2.2]; exact h.read
   · rw [restU.2.1, restU.2.2]; exact refRead
   · rintro t ⟨result, memT, restT⟩
-    refine ⟨?_, memT.trans memU, restU.trans (restT.mono (by decide))⟩
+    refine ⟨?_, memT.trans memU, (restU.mono (by decide)).trans (restT.mono (by decide))⟩
     rw [memU, h.bytes] at result
     have ref := recordPrefix data size
     rw [ptr] at ref
     rw [ref] at result
     exact result
 
-theorem record_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {s : State}
-    (h : Context base src sp table k dom s) (g : Group)
+/-- A record's comparison or its miss, after the header: ZF is the match. -/
+theorem choice_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) (g : Group)
+    (data : RecordAt (byteAddr table + BitVec.ofNat 64 offset) g s)
+    (fit : offset + 8 + 3 * g.len ≤ 17744) (zero : s.zf = some (decide (g.len = k))) :
+    WP isa (.ite .e (.seq (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebx)) (.block (reload o)))
+      (.block [.mov .eax (.imm 1), .alu .test .eax (.reg .eax)])) s fun t =>
+      t.zf = some (decide (g.len = k ∧ dom = g.domain.take dom.length)) ∧
+      t.mem = s.mem ∧ Keeps clobbers s t := by
+  apply WP.ite (decide (g.len = k)) (by simpa only [isa, eval] using zero)
+  · intro hit
+    have width := of_decide_eq_true hit
+    rw [WP.seq_iff]
+    refine WP.mono (compare_record h g data fit width) ?_
+    rintro u ⟨result, mem, rest⟩
+    refine WP.mono (reload_ok h mem rest) ?_
+    rintro t ⟨zeroT, memT, restT⟩
+    refine ⟨?_, memT, restT⟩
+    rw [zeroT]
+    congr 1
+    exact Bool.eq_iff_iff.mpr (by simpa only [beq_iff_eq, decide_eq_true_eq, width, true_and] using result)
+  · intro miss
+    refine wp_movi fun u U => wp_test fun t T zt => WP.block_nil ⟨?_, by rw [T.mem, U.mem],
+      (U.keeps.mono (by decide)).trans (T.keeps _)⟩
+    rw [zt, U.gpr]
+    simp [of_decide_eq_false miss]
+
+theorem record_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List Byte} {o : Nat} {s : State}
+    (h : Context base src sp table k dom o s) (g : Group)
     (data : RecordAt (byteAddr table + BitVec.ofNat 64 offset) g s)
     (fit : offset + 8 + 3 * g.len ≤ 17744) :
-    WP isa (record g offset) s fun t =>
+    WP isa (record g offset o) s fun t =>
       t.zf = some (decide (g.len = k ∧ dom = g.domain.take dom.length)) ∧
       t.mem = s.mem ∧ Keeps clobbers s t := by
   rw [record, WP.seq_iff]
   refine WP.mono (header_ok h g data.lenFit) ?_
   rintro u ⟨zero, memU, restU⟩
-  have choice : WP isa (.ite .e (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp))
-      (.block [.mov .ebp (.imm 1)])) u fun v =>
-      (v.gpr .ebp = 0 ↔ g.len = k ∧ dom = g.domain.take dom.length) ∧
-      v.mem = u.mem ∧ Keeps clobbers u v := by
-    apply WP.ite (decide (g.len = k)) (by simpa only [isa, eval] using zero)
-    · intro hit
-      have width := of_decide_eq_true hit
-      refine WP.mono (compare_record (h.after memU restU) g (data.after memU restU) fit width) ?_
-      rintro t ⟨result, mem, rest⟩
-      exact ⟨by simpa only [width, true_and] using result, mem, rest⟩
-    · intro miss
-      exact wp_movi fun t T => WP.block_nil ⟨by rw [T.gpr]; simp [of_decide_eq_false miss],
-        T.mem, T.keeps.mono (by decide)⟩
-  rw [WP.seq_iff]
-  refine WP.mono choice ?_
-  rintro v ⟨result, memV, restV⟩
-  refine WP.mono (test_ok v) ?_
-  rintro t ⟨zeroT, memT, restT⟩
-  refine ⟨?_, memT.trans (memV.trans memU), (restU.trans restV).trans restT⟩
-  rw [zeroT]
-  congr 1
-  exact Bool.eq_iff_iff.mpr (by simpa only [beq_iff_eq, decide_eq_true_eq] using result)
+  refine WP.mono (choice_ok (h.after memU restU) g (data.after memU restU) fit zero) ?_
+  rintro t ⟨zt, memT, restT⟩
+  exact ⟨zt, memT.trans memU, restU.trans restT⟩
 
 end VG.Proof.Ffdh.X86.VettedValidation

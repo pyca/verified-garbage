@@ -883,6 +883,26 @@ theorem recHead_ok (h : In Ex base bytes len args s) {T : BitVec 32}
   refine WP.seq (WP.mono (symFrame_ok _ s₁ (by rw [U₁.other _ (by decide)]; omega_using [low])) fun s₂ R => ?_)
   exact WP.seq (WP.mono (saveTable_ok h U₁ R) fun s₃ M₃ => k s₃ (rh_of h hT U₁ R M₃))
 
+/-- The scratch's address (`ebx`) to the frame's first word. -/
+theorem storeBx_ok (h : In Ex base bytes len args s) {t : State}
+    (sp : t.gpr .esp = s.gpr .esp - BitVec.ofNat 32 16)
+    (wr : t.wr = ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ :: s.wr)
+    (F : Frame [below (s.gpr .esp) 96] s.mem t.mem) {is : List Instr} {Q : State → Prop}
+    (k : ∀ u, Keeps [] t u → u.syms = t.syms →
+      u.mem = t.mem.writeW (addr (s.gpr .esp - BitVec.ofNat 32 16) 0) (t.gpr .ebx) →
+      Frame [below (s.gpr .esp) 96] s.mem u.mem → WP isa (.block is) u Q) :
+    WP isa (.block (.store (at_ .esp 0) .ebx :: is)) t Q := by
+  have low := h.room.low
+  obtain ea : t.ea (at_ .esp 0) = addr (s.gpr .esp - BitVec.ofNat 32 16) 0 := by
+    show addr (t.gpr .esp) 0 = _
+    rw [sp]
+  refine wp_storeS ea ⟨_, by rw [wr]; exact List.mem_cons_self .., alloc_in low (d := 0) (by decide)⟩
+    fun u M => k u (M.keeps []) M.syms M.mem ?_
+  rw [M.mem]
+  exact F.writeW (List.mem_singleton_self _) _ (by
+    have := alloc_contains low (d := 0) (by decide)
+    simpa only [addr] using this)
+
 /-- The scan's arguments, in its frame: the scan's context. -/
 theorem scanCtx_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo args base bytes len dlen s.rd s.wr)
     (RF : RoomF (s.gpr .esp) base bytes) (hb40 : Region.Disjoint ⟨byteAddr (args 2), dlen⟩ (below (s.gpr .esp) 176)) {T : BitVec 32}
@@ -893,7 +913,7 @@ theorem scanCtx_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo ar
     (H : RH Ex base bytes len args T s v) :
     WP isa (.block scanArgs) (allocFrame 16 v) fun w =>
       VettedValidation.Context (args 16) (args 2) (s.gpr .esp - BitVec.ofNat 32 16) T len
-        (Spec.Rsa.bytesAt s.mem (byteAddr (args 2)) dlen) w ∧
+        (Spec.Rsa.bytesAt s.mem (byteAddr (args 2)) dlen) 0 w ∧
       VettedValidation.TableAt (byteAddr T + BitVec.ofNat 64 0) VG.Impl.Ffdh.VettedGroups.groups w ∧
       w.rd = v.rd ∧ w.wr = ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ :: v.wr ∧
       Frame [below (s.gpr .esp) 96] v.mem w.mem ∧ w.gpr .esp = s.gpr .esp - BitVec.ofNat 32 16 ∧
@@ -917,22 +937,26 @@ theorem scanCtx_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo ar
   obtain ea16 : addr (args 16) 16 = off base 16 := by rw [h.edi_eq]; exact h.scratch.ea (d := 16) (by omega_using [nb, nd, en])
   unfold scanArgs
   obtain aesp : (allocFrame 16 v).gpr .esp = v.gpr .esp - BitVec.ofNat 32 16 := allocFrame_esp _ _
-  refine pass_ok h₃ (i := 2) (d := 4) (by decide) (by decide) aesp (allocFrame_rd _ _) (allocFrame_wr _ _)
-    (by rw [allocFrame_mem]; exact Frame.refl _ _) fun u₁ K₁ Y₁ M₁ F₁ => ?_
-  refine pass_ok h₃ (i := 12) (d := 8) (by decide) (by decide) (by rw [K₁.1 _ (by decide), aesp])
-    (by rw [K₁.2.1, allocFrame_rd]) (by rw [K₁.2.2, allocFrame_wr]) F₁ fun u₂ K₂' Y₂ M₂ F₂' => ?_
+  refine storeBx_ok h₃ aesp (allocFrame_wr _ _) (by rw [allocFrame_mem]; exact Frame.refl _ _)
+    fun u₀ K₀ Y₀ M₀ F₀ => ?_
+  refine pass_ok h₃ (i := 2) (d := 4) (by decide) (by decide) (by rw [K₀.1 _ (by decide), aesp])
+    (by rw [K₀.2.1, allocFrame_rd]) (by rw [K₀.2.2, allocFrame_wr]) F₀ fun u₁ K₁ Y₁ M₁ F₁ => ?_
+  refine pass_ok h₃ (i := 12) (d := 8) (by decide) (by decide) (by rw [K₁.1 _ (by decide), K₀.1 _ (by decide), aesp])
+    (by rw [K₁.2.1, K₀.2.1, allocFrame_rd]) (by rw [K₁.2.2, K₀.2.2, allocFrame_wr]) F₁ fun u₂ K₂' Y₂ M₂ F₂' => ?_
   refine pass_ok h₃ (i := 1) (d := 12) (by decide) (by decide)
-    (by rw [K₂'.1 _ (by decide), K₁.1 _ (by decide), aesp]) (by rw [K₂'.2.1, K₁.2.1, allocFrame_rd])
-    (by rw [K₂'.2.2, K₁.2.2, allocFrame_wr]) F₂' fun w Kw Yw Mw Fw => WP.block_nil ?_
-  rw [sp₃] at Fw Mw M₂ M₁
+    (by rw [K₂'.1 _ (by decide), K₁.1 _ (by decide), K₀.1 _ (by decide), aesp])
+    (by rw [K₂'.2.1, K₁.2.1, K₀.2.1, allocFrame_rd])
+    (by rw [K₂'.2.2, K₁.2.2, K₀.2.2, allocFrame_wr]) F₂' fun w Kw Yw Mw Fw => WP.block_nil ?_
+  rw [sp₃] at Fw Mw M₂ M₁ M₀
+  obtain bx₀ : (allocFrame 16 v).gpr .ebx = args 16 := by
+    rw [allocFrame_gpr _ _ (by decide), H.ebx, h.edi_eq]
   obtain wbx : w.gpr .ebx = args 16 := by
-    rw [Kw.1 _ (by decide), K₂'.1 _ (by decide), K₁.1 _ (by decide), allocFrame_gpr _ _ (by decide), H.ebx,
-      h.edi_eq]
-  obtain wrd' : w.rd = v.rd := by rw [Kw.2.1, K₂'.2.1, K₁.2.1, allocFrame_rd]
+    rw [Kw.1 _ (by decide), K₂'.1 _ (by decide), K₁.1 _ (by decide), K₀.1 _ (by decide), bx₀]
+  obtain wrd' : w.rd = v.rd := by rw [Kw.2.1, K₂'.2.1, K₁.2.1, K₀.2.1, allocFrame_rd]
   obtain wwr' : w.wr = ⟨(s.gpr .esp - BitVec.ofNat 32 16).setWidth 64, 16⟩ :: v.wr := by
-    rw [Kw.2.2, K₂'.2.2, K₁.2.2, allocFrame_wr, sp₃]
+    rw [Kw.2.2, K₂'.2.2, K₁.2.2, K₀.2.2, allocFrame_wr, sp₃]
   obtain wesp' : w.gpr .esp = s.gpr .esp - BitVec.ofNat 32 16 := by
-    rw [Kw.1 _ (by decide), K₂'.1 _ (by decide), K₁.1 _ (by decide), aesp, sp₃]
+    rw [Kw.1 _ (by decide), K₂'.1 _ (by decide), K₁.1 _ (by decide), K₀.1 _ (by decide), aesp, sp₃]
   obtain Fsw : Frame (frameF base (s.gpr .esp) (fR len)) s.mem w.mem := H.frame.trans (frameF_of (stk_frameR Fw))
   obtain dw : Spec.Rsa.bytesAt w.mem (byteAddr (args 2)) dlen = Spec.Rsa.bytesAt s.mem (byteAddr (args 2)) dlen :=
     KeyScan.bytes_keep h G.apart (by omega_using [dfit]) RF hb40 Fsw
@@ -948,14 +972,14 @@ theorem scanCtx_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo ar
     · exact List.mem_append_left _ hr
     · exact List.mem_append_right _ (List.mem_cons_of_mem _ hr)
   refine ⟨?_, ?_, wrd', wwr', Fw, wesp', wbx⟩
-  · have wmem : w.mem = ((v.mem.writeW (addr P 4) (args 2)).writeW (addr P 8) (args 12)).writeW (addr P 12)
-        (args 1) := by
-      rw [Mw, M₂, M₁, allocFrame_mem]
+  · have wmem : w.mem = (((v.mem.writeW (addr P 0) (args 16)).writeW (addr P 4) (args 2)).writeW (addr P 8)
+        (args 12)).writeW (addr P 12) (args 1) := by
+      rw [Mw, M₂, M₁, M₀, allocFrame_mem, bx₀]
     obtain Pfit : P.toNat + 16 ≤ 2 ^ 32 := by omega_using [Pn]
     obtain a0 : argAddr w 0 = addr P 4 := by show (w.gpr .esp + _).setWidth 64 = _; rw [wesp']; rfl
     obtain a1 : argAddr w 1 = addr P 8 := by show (w.gpr .esp + _).setWidth 64 = _; rw [wesp']; rfl
     obtain a2 : argAddr w 2 = addr P 12 := by show (w.gpr .esp + _).setWidth 64 = _; rw [wesp']; rfl
-    refine ⟨wbx, wesp', ?_, ?_, ?_, ?_, ?_, ?_, inw ?_, ?_, ?_, tfit, ?_, ?_, lw, up⟩
+    refine ⟨wbx, wesp', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, inw ?_, ?_, ?_, tfit, ?_, ?_, lw, up⟩
     · show w.mem.readW (argAddr w 0) 32 = _
       rw [a0, wmem, alloc_rw (.inl (by decide)) Pfit (by decide) (by decide),
         alloc_rw (.inl (by decide)) Pfit (by decide) (by decide), Mem.readW_writeW_self32]
@@ -963,6 +987,11 @@ theorem scanCtx_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo ar
       rw [a1, wmem, alloc_rw (.inl (by decide)) Pfit (by decide) (by decide), Mem.readW_writeW_self32, hlen, G.e12]
     · show w.mem.readW (argAddr w 2) 32 = _
       rw [a2, wmem, Mem.readW_writeW_self32, h.outLen]
+    · rw [wmem, alloc_rw (.inl (by decide)) Pfit (by decide) (by decide),
+        alloc_rw (.inl (by decide)) Pfit (by decide) (by decide),
+        alloc_rw (.inl (by decide)) Pfit (by decide) (by decide), Mem.readW_writeW_self32]
+    · exact ⟨_, List.mem_append_right _ (by rw [wwr]; exact List.mem_cons_self ..), alloc_in (sp := s.gpr .esp)
+        low (d := 0) (n := 4) (by decide) |> fun c => by rw [hP] at c; exact c⟩
     · rw [a0]
       exact ⟨_, List.mem_append_right _ (by rw [wwr]; exact List.mem_cons_self ..), alloc_in (sp := s.gpr .esp)
         low (d := 4) (n := 12) (by decide) |> fun c => by rw [hP] at c; exact c⟩
@@ -988,7 +1017,7 @@ theorem recScan_ok (h : In Ex base bytes len args s) {dlen : Nat} (G : DomGeo ar
     (tws : Region.Disjoint ⟨byteAddr T, 17744⟩ ⟨base, bytes⟩)
     (t40 : Region.Disjoint ⟨byteAddr T, 17744⟩ (below (s.gpr .esp) 176)) {s₃ : State}
     (H : RH Ex base bytes len args T s s₃) :
-    WP isa (.frame (.alloc 16) (.seq (.block scanArgs) (VG.Impl.Ffdh.X86.VettedValidation.scan
+    WP isa (.frame (.alloc 16) (.seq (.block scanArgs) (VG.Impl.Ffdh.X86.VettedValidation.scan 0
       VG.Impl.Ffdh.VettedGroups.groups 0)) (.free 16)) s₃ fun t => t.gpr .esp = s.gpr .esp ∧ t.rd = s₃.rd ∧
       t.wr = s₃.wr ∧ Frame [below (s.gpr .esp) 96] s₃.mem t.mem ∧
       t.gpr .eax = BitVec.ofNat 32 (VG.Impl.Ffdh.VettedGroups.recognizeList VG.Impl.Ffdh.VettedGroups.groups len

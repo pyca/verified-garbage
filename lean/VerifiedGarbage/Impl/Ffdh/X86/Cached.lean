@@ -75,9 +75,10 @@ namespace Precompute
 /-- `(ctx, ctx_len, domain, domain_len, p_len, scratch, scratch_len)`. -/
 def args : Args := { dom := 2, dlen := 3, plen := 4, ws := 5, ctx := some 0 }
 
-/-- The domain, its length and `p_len` (synthetic arguments 2, 12 and 1) as the scan's arguments. -/
+/-- The scratch's address in the frame's first word, for the scan to set `ebx` back from; the domain,
+its length and `p_len` (synthetic arguments 2, 12 and 1) as the scan's arguments. -/
 def scanArgs : List Instr :=
-  [.mov .eax (.mem (argAt 4 2)), .store (at_ .esp 4) .eax, .mov .eax (.mem (argAt 4 12)),
+  [.store (at_ .esp 0) .ebx, .mov .eax (.mem (argAt 4 2)), .store (at_ .esp 4) .eax, .mov .eax (.mem (argAt 4 12)),
     .store (at_ .esp 8) .eax, .mov .eax (.mem (argAt 4 1)), .store (at_ .esp 12) .eax]
 
 /-- The recognized width (0 for any other domain) to its header word. -/
@@ -85,7 +86,7 @@ def recognize : Prog isa :=
   .seq (.block [.mov .ebx (.reg .edi)]) <|
   .seq VettedValidation.tableAddress <|
   .seq (.block VettedValidation.saveTable) <|
-  .seq (.frame (.alloc 16) (.seq (.block scanArgs) (VettedValidation.scan VettedGroups.groups 0)) (.free 16))
+  .seq (.frame (.alloc 16) (.seq (.block scanArgs) (VettedValidation.scan 0 VettedGroups.groups 0)) (.free 16))
     (.block [.mov .edi (.reg .ebx), .store (sc recOff) .eax])
 
 /-- `eax :=` the bit length of the bound's first nonzero byte, from its mask (not zero). -/

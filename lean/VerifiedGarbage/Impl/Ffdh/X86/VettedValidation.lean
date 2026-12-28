@@ -25,17 +25,21 @@ def header (g : Group) : List Instr :=
 def compareArgs (offset : Nat) : List Instr :=
   [.mov .esi (.mem ⟨.esp, 4⟩), .mov .ecx (.mem ⟨.esp, 8⟩),
     .mov .edi (.mem ⟨.ebx, 16⟩), .alu .add .edi (.imm (BitVec.ofNat 32 (offset + 8)))]
-def record (g : Group) (offset : Nat) : Prog isa :=
-  .seq (.block (header g)) (.seq
-    (.ite .e (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp))
-      (.block [.mov .ebp (.imm 1)])) (.block [.alu .test .ebp (.reg .ebp)]))
-def scan : List Group → Nat → Prog isa
+/-- The comparison's result (`ebx`) into `eax` and its ZF, and `ebx` set back to the scratch from the
+stack word `[esp + o]` that holds its address. -/
+def reload (o : Nat) : List Instr := [.mov .eax (.reg .ebx), .mov .ebx (.mem ⟨.esp, o⟩), .alu .test .eax (.reg .eax)]
+def record (g : Group) (offset o : Nat) : Prog isa :=
+  .seq (.block (header g))
+    (.ite .e (.seq (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebx)) (.block (reload o)))
+      (.block [.mov .eax (.imm 1), .alu .test .eax (.reg .eax)]))
+/-- The groups' records from `offset` on, for the scratch's address at `[esp + o]`. -/
+def scan (o : Nat) : List Group → Nat → Prog isa
   | [], _ => .block [.mov .eax (.imm 0)]
-  | g :: gs, offset => .seq (record g offset)
-    (.ite .e (.block [.mov .eax (.imm (BitVec.ofNat 32 g.bits))]) (scan gs (offset + 8 + 3 * g.len)))
+  | g :: gs, offset => .seq (record g offset o)
+    (.ite .e (.block [.mov .eax (.imm (BitVec.ofNat 32 g.bits))]) (scan o gs (offset + 8 + 3 * g.len)))
 def restore : List Instr := saved.map (fun p => .mov p.1 (.mem ⟨.ebx, p.2⟩))
 def setup : Prog isa := .seq (.block entry) (.seq tableAddress (.block saveTable))
-def recognize : Prog isa := .seq setup (.seq (scan groups 0) (.block restore))
+def recognize : Prog isa := .seq setup (.seq (scan 16 groups 0) (.block restore))
 def code : Prog isa := .seq recognize (.seq (.block [.alu .test .eax (.reg .eax)])
   (.ite .ne (.block [.mov .eax (.imm 1)]) VG.Impl.Ffdh.X86.CheckDomain.code))
 

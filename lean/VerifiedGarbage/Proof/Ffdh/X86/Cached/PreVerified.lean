@@ -156,7 +156,7 @@ theorem recognize_trace {dlen : Nat} {D : List Byte} {T : BitVec 32} :
     simp only [VG.Impl.Ffdh.VettedGroups.groups, List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   let SC : State → Prop := fun w =>
-    VettedValidation.Context (args 16) (args 2) (sp - BitVec.ofNat 32 16) T len D w ∧
+    VettedValidation.Context (args 16) (args 2) (sp - BitVec.ofNat 32 16) T len D 0 w ∧
       VettedValidation.TableAt (byteAddr T + BitVec.ofNat 64 0) VG.Impl.Ffdh.VettedGroups.groups w
   obtain scanArgsCT : RelCT isa (fun a b => ∃ s₁ s₂, Both PC s₁ s₂ ∧ a = allocFrame 16 s₁ ∧ b = allocFrame 16 s₂)
       (.block scanArgs) (Both SC) := by
@@ -174,14 +174,14 @@ theorem recognize_trace {dlen : Nat} {D : List Byte} {T : BitVec 32} :
         rw [e, P.dom] at Cw
         exact ⟨Cw, TA⟩
       exact ⟨w P₁ H₁, w P₂ H₂⟩
-  obtain scanCT : RelCT isa (Both SC) (VG.Impl.Ffdh.X86.VettedValidation.scan VG.Impl.Ffdh.VettedGroups.groups 0)
+  obtain scanCT : RelCT isa (Both SC) (VG.Impl.Ffdh.X86.VettedValidation.scan 0 VG.Impl.Ffdh.VettedGroups.groups 0)
       fun _ _ => True :=
     VettedValidation.scan_ct (base := args 16) (src := args 2) (sp := sp - BitVec.ofNat 32 16) (table := T)
-      (k := len) (dom := D) _ 0 fit valid
+      (k := len) (dom := D) _ 0 fit valid VettedValidation.reload_check0
   let PD : State → Prop := fun t => ∃ s x, RP Ex base bytes len args sp dlen D T s ∧ RH Ex base bytes len args T s x ∧
     Keeps [.eax, .ecx, .edx, .esi, .edi, .ebp] x t
   obtain Dct : RelCT isa (Both PC) (.frame (.alloc 16) (.seq (.block scanArgs)
-      (VG.Impl.Ffdh.X86.VettedValidation.scan VG.Impl.Ffdh.VettedGroups.groups 0)) (.free 16)) (Both PD) :=
+      (VG.Impl.Ffdh.X86.VettedValidation.scan 0 VG.Impl.Ffdh.VettedGroups.groups 0)) (.free 16)) (Both PD) :=
     relCT_both (RelCT.frameAlloc (R := fun _ _ => True) (VG.RelCT.seq scanArgsCT scanCT)) fun x ⟨s, P, H⟩ => by
       have e := P.esp
       exact WP.mono (recScan_ok P.inp P.geo (by rw [e]; exact P.room) (by rw [e]; exact P.b40) P.tfit P.tread P.tbytes P.tws

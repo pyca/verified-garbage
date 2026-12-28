@@ -436,7 +436,7 @@ def setup : Prog isa := .seq (.block VG.Impl.Ffdh.X86.VettedValidation.entry)
 
 structure Ready (s t : State) : Prop where
   tracking : Tracking s t
-  context : Context (arg s 3) (arg s 0) (s.gpr .esp) (s.syms tableSym) (arg s 2).toNat (domain s) t
+  context : Context (arg s 3) (arg s 0) (s.gpr .esp) (s.syms tableSym) (arg s 2).toNat (domain s) 16 t
   saved : Saved t.mem (addr (arg s 3)) s.gpr saved
 
 theorem setup_ok {s : State} (h : contract.pre s) : WP isa setup s (Ready s) := by
@@ -492,10 +492,18 @@ theorem setup_ok {s : State} (h : contract.pre s) : WP isa setup s (Ready s) := 
   refine ⟨trackT, ?_, ?_⟩
   · have length : (domain s).length = (arg s 1).toNat := by
       simp only [domain, Spec.Rsa.bytesAt, List.length_map, List.length_range]
-    refine ⟨by rw [T.gpr]; exact baseV, trackT.stack, trackT.args h 0 (by decide), ?_, ?_, ?_, ?_, ?_,
+    refine ⟨by rw [T.gpr]; exact baseV, trackT.stack, trackT.args h 0 (by decide), ?_, ?_,
+      by rw [← trackT.stack]; exact trackT.args h 3 (by decide), ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, table_fit h, by have := stack_bound h; omega_arith, ?_, (geometry h).pLen.1, (geometry h).pLen.2⟩
     · rw [trackT.args h 1 (by decide), length, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     · rw [trackT.args h 2 (by decide), BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    · have read := CallLay.inRegions_sub (read_args h) (off := 12) (l := 4) (by decide) (by decide)
+      have pointer : addr (s.gpr .esp) 16 = argAddr s 0 + BitVec.ofNat 64 12 := by
+        change addr (s.gpr .esp) 16 = addr (s.gpr .esp) 4 + BitVec.ofNat 64 12
+        rw [addr_eq (x := s.gpr .esp) (k := 16) (by have := stack_bound h; omega_arith),
+          addr_eq (x := s.gpr .esp) (k := 4) (by have := stack_bound h; omega_arith), BitVec.add_assoc,
+          BitVec.ofNat_add_ofNat]
+      rw [trackT.rd, trackT.wr, pointer]; exact read
     · have read := CallLay.inRegions_sub (read_args h) (off := 0) (l := 12) (by decide) (by decide)
       simp only [BitVec.add_zero] at read
       rw [trackT.rd, trackT.wr, argAddr, trackT.stack]
@@ -834,7 +842,7 @@ theorem setup_ct (a : State) : RelCT isa (fun s t => Start a s ∧ Start a t)
   exact entryStage.seq (symbolStage.seq tableCT)
 
 def ScanAt (a t : State) : Prop :=
-  Context (arg a 3) (arg a 0) (a.gpr .esp) (a.syms tableSym) (arg a 2).toNat (domain a) t ∧
+  Context (arg a 3) (arg a 0) (a.gpr .esp) (a.syms tableSym) (arg a 2).toNat (domain a) 16 t ∧
     TableAt (byteAddr (a.syms tableSym)) groups t
 
 theorem recognize_ct (a : State) : RelCT isa (fun s t => Start a s ∧ Start a t) recognize (fun _ _ => True) := by
@@ -857,14 +865,14 @@ theorem recognize_ct (a : State) : RelCT isa (fun s t => Start a s ∧ Start a t
     intro g hg
     simp only [groups, List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  have scanCT : RelCT isa (fun s t => ScanAt a s ∧ ScanAt a t) (scan groups 0) (fun _ _ => True) :=
+  have scanCT : RelCT isa (fun s t => ScanAt a s ∧ ScanAt a t) (scan 16 groups 0) (fun _ _ => True) :=
     (scan_ct (base := arg a 3) (src := arg a 0) (sp := a.gpr .esp) (table := a.syms tableSym)
-      (k := (arg a 2).toNat) (dom := domain a) groups 0 fit valid).mono
+      (k := (arg a 2).toNat) (dom := domain a) groups 0 fit valid reload_check16).mono
       (fun _ _ h => by simpa only [BitVec.add_zero, ScanAt] using h) (fun _ _ h => h)
-  have scanWP (s : State) (h : ScanAt a s) : WP isa (scan groups 0) s (ScanAt a) :=
+  have scanWP (s : State) (h : ScanAt a s) : WP isa (scan 16 groups 0) s (ScanAt a) :=
     WP.mono (scan_ok groups 0 s h.1 (by simpa only [BitVec.add_zero] using h.2) fit)
       (fun t ⟨_, mem, rest⟩ => ⟨h.1.after mem rest, h.2.after mem rest⟩)
-  have scanStage : RelCT isa (fun s t => ScanAt a s ∧ ScanAt a t) (scan groups 0)
+  have scanStage : RelCT isa (fun s t => ScanAt a s ∧ ScanAt a t) (scan 16 groups 0)
       (fun s t => ScanAt a s ∧ ScanAt a t) :=
     ((scanCT.wp (fun s t h => ⟨scanWP s h.1, scanWP t h.2⟩)).mono
       (fun _ _ h => h) (fun _ _ h => ⟨h.2.1, h.2.2⟩))

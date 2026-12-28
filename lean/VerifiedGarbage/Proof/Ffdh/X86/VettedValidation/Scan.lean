@@ -18,12 +18,12 @@ theorem return_ok (s : State) (n : Nat) :
       t.gpr .eax = BitVec.ofNat 32 n ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
   exact wp_movi fun t T => WP.block_nil ⟨T.gpr, T.mem, T.keeps.mono (by decide)⟩
 
-theorem scan_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte}
+theorem scan_ok {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {o : Nat}
     (gs : List Group) (offset : Nat) (s : State)
-    (h : Context base src sp table k dom s)
+    (h : Context base src sp table k dom o s)
     (data : TableAt (byteAddr table + BitVec.ofNat 64 offset) gs s)
     (fit : offset + (gs.flatMap Group.bytes).length ≤ 17744) :
-    WP isa (scan gs offset) s fun t =>
+    WP isa (scan o gs offset) s fun t =>
       t.gpr .eax = BitVec.ofNat 32 (recognizeList gs k dom) ∧
       t.mem = s.mem ∧ Keeps clobbers s t := by
   induction gs generalizing offset s with

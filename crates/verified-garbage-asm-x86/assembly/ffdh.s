@@ -22,242 +22,272 @@ vg_ffdh_check_domain:
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 256
 	je 20f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 21f
 20:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 8
-	mov ebp, 0
+	mov ebx, 0
 22:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 22b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 21:
-	test ebp, ebp
 	je 23f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 256
 	je 25f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 26f
 25:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 784
-	mov ebp, 0
+	mov ebx, 0
 27:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 27b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 26:
-	test ebp, ebp
 	je 28f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 384
 	je 210f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 211f
 210:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 1560
-	mov ebp, 0
+	mov ebx, 0
 212:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 212b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 211:
-	test ebp, ebp
 	je 213f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 384
 	je 215f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 216f
 215:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 2720
-	mov ebp, 0
+	mov ebx, 0
 217:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 217b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 216:
-	test ebp, ebp
 	je 218f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 512
 	je 220f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 221f
 220:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 3880
-	mov ebp, 0
+	mov ebx, 0
 222:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 222b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 221:
-	test ebp, ebp
 	je 223f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 512
 	je 225f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 226f
 225:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 5424
-	mov ebp, 0
+	mov ebx, 0
 227:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 227b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 226:
-	test ebp, ebp
 	je 228f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 768
 	je 230f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 231f
 230:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 6968
-	mov ebp, 0
+	mov ebx, 0
 232:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 232b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 231:
-	test ebp, ebp
 	je 233f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 768
 	je 235f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 236f
 235:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 9280
-	mov ebp, 0
+	mov ebx, 0
 237:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 237b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 236:
-	test ebp, ebp
 	je 238f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 1024
 	je 240f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 241f
 240:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 11592
-	mov ebp, 0
+	mov ebx, 0
 242:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 242b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 241:
-	test ebp, ebp
 	je 243f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 1024
 	je 245f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 246f
 245:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 14672
-	mov ebp, 0
+	mov ebx, 0
 247:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 247b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp+16]
+	test eax, eax
 246:
-	test ebp, ebp
 	je 248f
 	mov eax, 0
 	jmp 249f
@@ -3855,6 +3885,7 @@ vg_ffdh_generate_key_precompute:
 	mov DWORD PTR [ebx+16], eax
 	lea esp, [esp-16]
 	test byte ptr [esp], 0
+	mov DWORD PTR [esp], ebx
 	mov eax, DWORD PTR [esp+28]
 	mov DWORD PTR [esp+4], eax
 	mov eax, DWORD PTR [esp+68]
@@ -3864,242 +3895,272 @@ vg_ffdh_generate_key_precompute:
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 256
 	je 20f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 21f
 20:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 8
-	mov ebp, 0
+	mov ebx, 0
 22:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 22b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 21:
-	test ebp, ebp
 	je 23f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 256
 	je 25f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 26f
 25:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 784
-	mov ebp, 0
+	mov ebx, 0
 27:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 27b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 26:
-	test ebp, ebp
 	je 28f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 384
 	je 210f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 211f
 210:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 1560
-	mov ebp, 0
+	mov ebx, 0
 212:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 212b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 211:
-	test ebp, ebp
 	je 213f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 384
 	je 215f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 216f
 215:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 2720
-	mov ebp, 0
+	mov ebx, 0
 217:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 217b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 216:
-	test ebp, ebp
 	je 218f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 512
 	je 220f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 221f
 220:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 3880
-	mov ebp, 0
+	mov ebx, 0
 222:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 222b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 221:
-	test ebp, ebp
 	je 223f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 512
 	je 225f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 226f
 225:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 5424
-	mov ebp, 0
+	mov ebx, 0
 227:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 227b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 226:
-	test ebp, ebp
 	je 228f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 768
 	je 230f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 231f
 230:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 6968
-	mov ebp, 0
+	mov ebx, 0
 232:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 232b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 231:
-	test ebp, ebp
 	je 233f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 768
 	je 235f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 236f
 235:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 9280
-	mov ebp, 0
+	mov ebx, 0
 237:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 237b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 236:
-	test ebp, ebp
 	je 238f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 1024
 	je 240f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 241f
 240:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 11592
-	mov ebp, 0
+	mov ebx, 0
 242:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 242b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 241:
-	test ebp, ebp
 	je 243f
 	mov eax, DWORD PTR [esp+12]
 	cmp eax, 1024
 	je 245f
-	mov ebp, 1
+	mov eax, 1
+	test eax, eax
 	jmp 246f
 245:
 	mov esi, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [ebx+16]
 	add edi, 14672
-	mov ebp, 0
+	mov ebx, 0
 247:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 247b
+	mov eax, ebx
+	mov ebx, DWORD PTR [esp]
+	test eax, eax
 246:
-	test ebp, ebp
 	je 248f
 	mov eax, 0
 	jmp 249f

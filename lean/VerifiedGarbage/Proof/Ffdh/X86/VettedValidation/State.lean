@@ -15,12 +15,14 @@ open VG.Impl.Ffdh.VettedGroups
 
 def clobbers : List Reg := [.eax, .ecx, .edx, .esi, .edi, .ebp]
 
-structure Context (base src sp table : BitVec 32) (k : Nat) (dom : List Byte) (s : State) : Prop where
+structure Context (base src sp table : BitVec 32) (k : Nat) (dom : List Byte) (o : Nat) (s : State) : Prop where
   baseReg : s.gpr .ebx = base
   stack : s.gpr .esp = sp
   source : arg s 0 = src
   length : arg s 1 = BitVec.ofNat 32 dom.length
   width : arg s 2 = BitVec.ofNat 32 k
+  scratch : s.mem.readW (addr sp o) 32 = base
+  scratchRead : InRegions (s.rd ++ s.wr) (addr sp o) 4
   argsRead : InRegions (s.rd ++ s.wr) (argAddr s 0) 12
   tableRead : InRegions (s.rd ++ s.wr) (addr base 16) 4
   tableWord : s.mem.readW (addr base 16) 32 = table
@@ -43,13 +45,13 @@ def TableAt (ptr : Addr) : List Group → State → Prop
   | [], _ => True
   | g :: gs, s => RecordAt ptr g s ∧ TableAt (ptr + BitVec.ofNat 64 (8 + 3 * g.len)) gs s
 
-theorem Context.after {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {s t : State}
-    (h : Context base src sp table k dom s) (mem : t.mem = s.mem) (rest : Keeps clobbers s t) :
-    Context base src sp table k dom t := by
+theorem Context.after {base src sp table : BitVec 32} {k : Nat} {dom : List Byte} {o : Nat} {s t : State}
+    (h : Context base src sp table k dom o s) (mem : t.mem = s.mem) (rest : Keeps clobbers s t) :
+    Context base src sp table k dom o t := by
   have stack := rest.1 .esp (by decide)
   have args (j : Nat) : arg t j = arg s j := by unfold arg argAddr; rw [stack, mem]
   refine ⟨(rest.1 .ebx (by decide)).trans h.baseReg, stack.trans h.stack,
-    (args 0).trans h.source, (args 1).trans h.length, (args 2).trans h.width, ?_, ?_, ?_, ?_, ?_,
+    (args 0).trans h.source, (args 1).trans h.length, (args 2).trans h.width, by rw [mem]; exact h.scratch, by rw [rest.2.1, rest.2.2]; exact h.scratchRead, ?_, ?_, ?_, ?_, ?_,
     h.sourceFits, h.tableFits, h.stackFits, h.shape, h.lower, h.upper⟩
   · unfold argAddr; rw [stack, rest.2.1, rest.2.2]; exact h.argsRead
   · rw [rest.2.1, rest.2.2]; exact h.tableRead
