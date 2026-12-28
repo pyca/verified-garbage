@@ -7,12 +7,10 @@ public import VerifiedGarbage.Spec.P384
 # P-384 keys: the contracts, on every target
 
 **Trusted** (as every file in `Spec/`). The `Instance` of P-384
-(`Spec/P384.lean`): `vg_ec_p384_public_key`, in the module `ec_p384`, with
-8 KiB of working space (`EcKey.scratchWords`), or 6,784 bytes
-(`midScratchWords`) or 5,984 bytes (`compactScratchWords`) on a target whose
-implementations need no more. Each target's registrations pick one of the
-three for all its implementations, and the function's signature on that
-target states it.
+(`Spec/P384.lean`): `vg_ec_p384_public_key`, in the module `ec_p384`. The
+working space of each of P-384's functions is a parameter of its contract, 8 KiB
+unless a target's registrations give another: one size for all of that target's
+implementations, which the function's signature on that target states.
 -/
 
 @[expose] public section
@@ -25,13 +23,16 @@ def inst : Instance where
   name := "p384"
   title := "P-384"
 
-/-- The shortest working space of P-384's functions in `u64`s. -/
+/-- 5,984 bytes of working space, in `u64`s, for a target whose
+implementations of P-384's functions all need no more. -/
 def compactScratchWords : Nat := 748
 
-/-- The working space between `compactScratchWords` and 8 KiB, in `u64`s. -/
+/-- 6,784 bytes of working space, in `u64`s, for a target whose
+implementations of a function all need no more, but more than
+`compactScratchWords`. -/
 def midScratchWords : Nat := 848
 
-/-- `vg_ec_p384_public_key`, with `words` of working space. -/
+/-- `vg_ec_p384_public_key` on every target, with `words` `u64`s of working space. -/
 def publicKeyApi (words : Nat := scratchWords) : Api := inst.publicKeyApi words
 
 end VG.Spec.EcKey.P384
