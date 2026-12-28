@@ -28,6 +28,7 @@ def variant : Proof.Sm4Gcm.X86.KeyImpl where
   stack := by lit_decide
   spSafe := Code.all_of_spTest (by lit_decide)
   scrub := by lit_decide
+  fp := by lit_decide
   suffix := "_aesni"
   features := ["aes", "ssse3"]
 

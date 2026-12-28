@@ -1407,7 +1407,8 @@ theorem openBody_eq (bad fail dec : Prog isa) : (openBody vg.callees bad fail de
 theorem openBody_pc [WSize N vg.ctr.scr] (M : OMode N vg) (q : OQ) :
     Pc (fun (s₀ : State) s => M.Pre s₀ ∧ ((pubSw 11 8 s₀, M.x s₀), (openRes s₀).isSome) = q ∧ s = s₀)
       (openBody vg.callees M.bad M.fail M.dec)
-      (fun s₀ s' => abiPreserved s₀ s' ∧ IX M.Pre M.x q s₀ ∧ PostO M.out M.fb q.1.1 q.1.2 s₀ s') := by
+      (fun s₀ s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ IX M.Pre M.x q s₀ ∧
+        PostO M.out M.fb q.1.1 q.1.2 s₀ s') := by
   by_cases hex : ∃ s₀, M.Pre s₀ ∧ ((pubSw 11 8 s₀, M.x s₀), (openRes s₀).isSome) = q
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1655,8 +1656,9 @@ theorem open_eq (N : Nat) [WSize N vg.ctr.scr] :
 theorem open_pc [WSize N vg.ctr.scr] (q : OQ) :
     Pc (fun (s₀ : State) s => openPre N s₀ ∧ ((pubSw 11 8 s₀, (0 : BitVec 32)), (openRes s₀).isSome) = q ∧ s = s₀)
       («open» vg.callees) (fun s₀ s' => abiPreserved s₀ s' ∧ (openX86 N).post s₀ s') := by
+  refine Pc.of_fp (open_fp vg) (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   rw [open_eq N]
-  refine Pc.mono (openBody_pc (inPlace N vg) q) (fun _ _ h => h) fun s₀ s' ⟨abi, hx, hpost⟩ => ⟨abi, ?_⟩
+  refine Pc.mono (openBody_pc (inPlace N vg) q) (fun _ _ h => h) fun s₀ s' ⟨abi, hx, hpost⟩ hbp => ⟨abi hbp, ?_⟩
   simp only [openX86, ret32_eq]
   rw [openRes_eq hx.pub, open_arg hx.pub (i := 6) (by decide), open_arg hx.pub (i := 7) (by decide)]
   exact hpost

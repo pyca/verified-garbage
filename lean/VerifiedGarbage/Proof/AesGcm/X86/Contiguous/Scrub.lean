@@ -261,12 +261,13 @@ theorem computeTag (v : GcmImpl) [WSize workBytes v.ctr.scr] (p : Params) (G : O
   rw [tag]
   simp only [tagAt,ctAt,Proof.Gcm.fullTag_eq,padded_eq,length_bytesAt,xA,jOf]
 
-/-- The restore block keeps the frame pointer as its current ESP. Its other
-four nonvolatile registers come from the caller saved by the entry block. -/
+/-- The restore block keeps the frame pointer as its current ESP. Three of
+its other nonvolatile registers come from the caller saved by the entry
+block, and `ebp`, which no instruction writes, is the caller's. -/
 abbrev frameCaller (p : Params) (ref : State) := ref.setReg .esp p.1
 
 structure Finished (p : Params) (tag : BitVec 32) (ref entry s : State) : Prop where
-  abi : abiPreserved (frameCaller p ref) s
+  abi : s.gpr .ebp = (frameCaller p ref).gpr .ebp → abiPreserved (frameCaller p ref) s
   rd : s.rd=ref.rd
   wr : s.wr=ref.wr
   ct : ctAt p s=ctAt p entry
@@ -323,7 +324,7 @@ abbrev sealedInput (p : Params) (ref s : State) :=
 abbrev sealWrites (p : Params) (dst tag : BitVec 32) := textWrites p dst ++ tagFrame (destParams p dst) tag
 
 structure Sealed (p : Params) (dst tag : BitVec 32) (ref entry s : State) : Prop where
-  abi : abiPreserved (frameCaller p ref) s
+  abi : s.gpr .ebp = (frameCaller p ref).gpr .ebp → abiPreserved (frameCaller p ref) s
   rd : s.rd=ref.rd
   wr : s.wr=ref.wr
   result : sealedInput p ref entry=(bytesAt s.mem (w64 dst) (p.2 7).toNat, bytesAt s.mem (w64 tag) 16)
@@ -408,9 +409,9 @@ theorem start_run (s : State) {W : BitVec 32} (work : s.gpr .esp + 12#32 = W)
     all_goals rfl
   obtain ⟨t, finish, regs2, mem2, rd2, wr2⟩ := statePtr
   have savedS : SavedAt v.mem W s := by
-    obtain ⟨b, i, d, p⟩ := saved
+    obtain ⟨b, i, d⟩ := saved
     exact ⟨b.trans (regs0 _ (by decide)), i.trans (regs0 _ (by decide)),
-      d.trans (regs0 _ (by decide)), p.trans (regs0 _ (by decide))⟩
+      d.trans (regs0 _ (by decide))⟩
   have fS : Frame [⟨w64 W + BitVec.ofNat 64 stP, 4⟩] v.mem t.mem := by
     rw [mem2]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have f0 : Frame [savedR W] s.mem v.mem := mem0 ▸ frame
@@ -853,8 +854,8 @@ private theorem retSeal {s : State} (l : Layout s) :
       exact (retOutside s).sub_right (tagWriteSub l h)
 
 structure Done (s z : State) : Prop where
-  saved : ∀ r ∈ calleeSaved, r≠.esp → z.gpr r=s.gpr r
-  sp : z.gpr .esp=sp s
+  saved : z.gpr .ebp=s.gpr .ebp → ∀ r ∈ calleeSaved, r≠.esp → z.gpr r=s.gpr r
+  sp : z.gpr .ebp=s.gpr .ebp → z.gpr .esp=sp s
   ret : z.mem.readW (w64 (caller s)) 32=s.mem.readW (w64 (caller s)) 32
   eqn : Equation s z.mem
 
@@ -866,9 +867,14 @@ theorem afterSetup_wp (v : GcmImpl) [WSize workBytes v.ctr.scr] {s ref e : State
   intro a ha
   have pay := (tailPc v l).wp (ref,a) a ⟨afterAad l h ha.1 ha.2,h.tag,h.tw⟩
   refine pay.mono fun z out => ⟨?_,?_,?_,sourceEquation l h ha.2 out⟩
-  · intro r hr ne
-    exact ((out.abi.1 r hr).trans (VG.X86.RegUpd.gpr_setReg_of_ne _ _ ne)).trans (h.saved r hr ne)
-  · exact (out.abi.1 .esp (by decide)).trans (VG.X86.RegUpd.gpr_setReg_self ..)
+  · intro hbp r hr ne
+    have abi := out.abi (hbp.trans ((VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)).trans
+      (h.saved .ebp (by decide) (by decide))).symm)
+    exact ((abi.1 r hr).trans (VG.X86.RegUpd.gpr_setReg_of_ne _ _ ne)).trans (h.saved r hr ne)
+  · intro hbp
+    have abi := out.abi (hbp.trans ((VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)).trans
+      (h.saved .ebp (by decide) (by decide))).symm)
+    exact (abi.1 .esp (by decide)).trans (VG.X86.RegUpd.gpr_setReg_self ..)
   · have q : z.mem.readW (w64 (caller s)) 32=a.mem.readW (w64 (caller s)) 32 := out.frame.readW (r:=retR s) (Region.contains_self _ _) (retSeal l) (by decide)
     have f := h.entryFrame.trans (aadFrame l ha.2)
     exact q.trans (f.readW (r:=retR s) (Region.contains_self _ _)
@@ -1091,8 +1097,8 @@ private theorem referenceTag {s t : State} (b : Bound s allArgs t) (l : Layout s
 
 private theorem referenceSaved {s t : State} (b : Bound s allArgs t) :
     SavedAt t.mem (work s) (reference s t) := by
-  obtain ⟨b0,b1,b2,b3⟩ := b.saved
-  exact ⟨b0,b1,b2,b3⟩
+  obtain ⟨b0,b1,b2⟩ := b.saved
+  exact ⟨b0,b1,b2⟩
 
 private theorem Bound.readable {s t : State} {ps} (b : Bound s ps t) {r : Region} (mem : r ∈ s.rd ++ s.wr) : Covers [r] (t.rd ++ t.wr) := by
   rw [b.rd,b.wr]
@@ -1226,6 +1232,12 @@ theorem bodySafe (v : GcmImpl) : (body v.callees).all (fun i => !isa.writesSp i)
     v.ctr.spSafe,v.gh.spSafe,Bool.and_true]
   cases size with | mk b => cases b <;> decide +kernel
 
+theorem coreFp (v : GcmImpl) : noFp (sealContiguous v.callees) = true := by
+  simp only [noFp,sealContiguous,body,Open.decTo,Open.wholeTo,Open.ctrToCall,absorb,absorbHead,absorbWhole,ctrCall,
+    flush,ghCall,ghash1,j0,j0hash,lens,oneAad,oneTag,tag,tagOut,Code.all,GcmImpl.callees,
+    ctr_fp v,gh_fp v,Bool.and_true]
+  cases size with | mk b => cases b <;> decide +kernel
+
 theorem coreSafe (v : GcmImpl) : (sealContiguous v.callees).all (fun i => !isa.writesSp i)=true := by
   change ((true && _) && true)=true
   rw [bodySafe]; rfl
@@ -1245,20 +1257,24 @@ private theorem releaseEqn {s z : State} (l : Layout s) {m : Mem} (h : Equation 
 theorem correct (v : GcmImpl) [WSize workBytes v.ctr.scr] (setup : SetupOk) (s : State) (hs : publicContract.pre s) :
     WP isa (sealContiguous v.callees) s fun z => abiPreserved s z ∧ publicContract.post s z := by
   have l := public_layout hs
+  refine WP.of_fp (coreFp v) ?_
   apply Gather.WP.alloc ⟨by frame_decide,by frame_decide,by frame_decide⟩ (by change privateFrameBytes≤(caller s).toNat; omega_using [l.down,frameFacts])
     (VG.X86.noSp_of_all (bodySafe v))
   refine WP.seq ((setup s l).mono ?_)
   intro e he
   obtain ⟨ref,h⟩ := he
   refine (afterSetup_wp v l h).mono ?_
-  intro out done m u f
+  intro out done m u f hbp
+  obtain e₁ : out.gpr .ebp = s.gpr .ebp :=
+    (gpr_setReg_of_ne out (r := .esp) (out.gpr .esp + BitVec.ofNat 32 privateFrameBytes)
+      (by decide : ¬Reg.ebp = .esp)).symm.trans hbp
   refine ⟨⟨?_,?_⟩,publicPost (releaseEqn l done.eqn f)⟩
   · intro r hr
     by_cases eq : r=.esp
     · subst r
       change out.gpr .esp+(BitVec.ofNat 32 privateFrameBytes)=caller s
-      rw [done.sp]; exact BitVec.sub_add_cancel _ _
-    · exact (gpr_setReg_of_ne _ _ eq).trans (done.saved r hr eq)
+      rw [done.sp e₁]; exact BitVec.sub_add_cancel _ _
+    · exact (gpr_setReg_of_ne _ _ eq).trans (done.saved e₁ r hr eq)
   · change m.readW (w64 (caller s)) 32=_
     refine Eq.trans (f.readW (r:=retR s) (Region.contains_self _ _) ?_ (by decide)) done.ret
     exact fun _ hq => List.mem_singleton.mp hq ▸ (retOutside s).sub_right (releaseSub l)

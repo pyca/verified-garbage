@@ -123,14 +123,14 @@ abbrev scrO : Nat := 512
 /-- The streaming state, whose address is kept at `W + stP`. -/
 def stS : Src := slot stP
 
-/-- Our caller's registers, saved at `W + 128` (with `W` in `eax`), and `esi := W`. -/
+/-- Our caller's registers, saved at `W + 128` (with `W` in `eax`), and `esi := W`:
+`ebx`, `esi` and `edi` (`W + 140` is unused), since no instruction writes `ebp`. -/
 def saveAt : List Instr :=
-  [.store (at_ .eax 128) .ebx, .store (at_ .eax 132) .esi, .store (at_ .eax 136) .edi,
-    .store (at_ .eax 140) .ebp, .mov .esi (.reg .eax)]
+  [.store (at_ .eax 128) .ebx, .store (at_ .eax 132) .esi, .store (at_ .eax 136) .edi, .mov .esi (.reg .eax)]
 
 /-- Restores them, `esi` last. -/
 def restore : List Instr :=
-  [.mov .ebx (slot 128), .mov .edi (slot 136), .mov .ebp (slot 140), .mov .esi (slot 132)]
+  [.mov .ebx (slot 128), .mov .edi (slot 136), .mov .esi (slot 132)]
 
 /-- The stack argument `i` kept at `W + o`. -/
 def keep (i o : Nat) : List Instr := [.mov .eax (argOp i), .store (at_ .esi o) .eax]

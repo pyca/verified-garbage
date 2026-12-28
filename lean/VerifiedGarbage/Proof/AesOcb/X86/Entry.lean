@@ -171,10 +171,10 @@ theorem entry_ok {s : State} (h : onePre s) : WP isa ocbEntry s (Entered s (prmO
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-    obtain ⟨a, b, c, d⟩ := this
-    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
+    obtain ⟨a, b, c⟩ := this
+    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
       simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax),
-        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
+        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax)]
   obtain sl : ∀ q ∈ entryPs, slotv s₃.mem (arg s 10) q.2 = arg s q.1 := fun q hq => by
     obtain e := sl₃ q hq
     obtain hq1 : q.1 < 11 := by

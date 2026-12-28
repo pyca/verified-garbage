@@ -1161,9 +1161,21 @@ theorem seal_eq : («seal» vg.callees ci.fn) = .seq (oneEntry 8 ([(7, tpO)].fla
     (.seq (oneAad vg.callees) (.seq (oneCrypt ci.fn) (.seq (oneTag vg.callees ci.fn 0)
       (.seq (tagOut 0) (.block restore))))) := rfl
 
+/-- No instruction of `seal`, or of what it calls, writes `ebp`. -/
+theorem sm4SealFp : noFp («seal» vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, «seal», «open», oneEntry, oneTag, oneCrypt, crypt, cryptTail, cryptWhole, ctrCall, ctrArgs, tag,
+    Impl.AesGcm.X86.oneAad, Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.tagLenOk, Impl.AesGcm.X86.setData, Impl.AesGcm.X86.j0, Impl.AesGcm.X86.j0hash,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem seal_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => sealPre s₀ ∧ pubSw 9 7 s₀ = p ∧ s = s₀) («seal» vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ sealX86.post s₀ s') := by
+  refine Pc.of_fp sm4SealFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, sealPre s₀ ∧ pubSw 9 7 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1217,7 +1229,7 @@ theorem seal_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     simp only [List.mem_singleton] at hr; subst hr; exact rt
   refine WP.mono (exit_ok (W := p.2 7) (by rw [bp, o₄.env.esi]) (by rw [sp, o₄.env.esp, esp])
     (by rw [rd, wr]; exact covers_left o₄.env.wW) L.fw (o₄.saved.frame f tS)
-    (by rw [esp, ret_kept f tR]; exact o₄.ret)) fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, ?_⟩
+    (by rw [esp, ret_kept f tR]; exact o₄.ret)) fun s' ⟨abi, m', _, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   have hD₂ : bytesAt s₂.mem (w64 (p.2 5)) (p.2 6).toNat = bytesAt s₀.mem (w64 (p.2 5)) (p.2 6).toNat := by
     rw [bytesAt_frame fA (d_oF G) (by have := G.fd; omega_using [])]; exact hE.data
   have hD₄ : bytesAt s.mem (w64 (p.2 5)) (p.2 6).toNat = bytesAt s₃.mem (w64 (p.2 5)) (p.2 6).toNat :=
@@ -1408,9 +1420,21 @@ theorem open_eq : («open» vg.callees ci.fn) = .seq (oneEntry 9 ([(7, tpO), (8,
       (.seq (.ite .e (.block []) (oneCrypt ci.fn)) (.block [.mov .eax (slot auxO)]))))))))
     (.block restore))) := rfl
 
+/-- No instruction of `open`, or of what it calls, writes `ebp`. -/
+theorem sm4OpenFp : noFp («open» vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, «seal», «open», oneEntry, oneTag, oneCrypt, crypt, cryptTail, cryptWhole, ctrCall, ctrArgs, tag,
+    Impl.AesGcm.X86.oneAad, Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.tagLenOk, Impl.AesGcm.X86.setData, Impl.AesGcm.X86.j0, Impl.AesGcm.X86.j0hash,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem open_pc (q : (BitVec 32 × (Nat → BitVec 32)) × Bool) :
     Pc (fun (s₀ : State) s => openPre s₀ ∧ (pubSw 10 7 s₀, (openRes s₀).isSome) = q ∧ s = s₀) («open» vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ openX86.post s₀ s') := by
+  refine Pc.of_fp sm4OpenFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, openPre s₀ ∧ (pubSw 10 7 s₀, (openRes s₀).isSome) = q
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1615,7 +1639,7 @@ theorem open_pc (q : (BitVec 32 × (Nat → BitVec 32)) × Bool) :
       simp only [List.mem_singleton] at hr; subst hr; rw [o₁.env.esi, o₂.env.esi]) (by taint_decide)
   obtain esp := pubSw_esp hx.pub
   refine WP.mono (exit_ok o.env.esi (by rw [o.env.esp, esp]) (covers_left o.env.wW) L.fw o.saved
-    (by rw [esp]; exact o.ret)) fun s' ⟨abi, m', ax, _, _⟩ => ⟨abi, ?_⟩
+    (by rw [esp]; exact o.ret)) fun s' ⟨abi, m', ax, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   simp only [openX86, ret32_eq]
   rw [openRes_eq hx.pub, open_arg hx.pub (i := 5) (by decide), open_arg hx.pub (i := 6) (by decide), m', ax]
   exact hpost

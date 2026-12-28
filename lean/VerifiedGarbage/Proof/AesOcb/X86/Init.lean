@@ -163,11 +163,10 @@ theorem iEntry_pc (p : BitVec 32 × (Nat → BitVec 32)) :
         obtain ⟨q, hq, rfl⟩ := hr
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl <;> exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-      obtain ⟨a, b, c, d⟩ := this
-      refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
+      obtain ⟨a, b, c⟩ := this
+      refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
         simp only [ht₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax),
-          gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax),
-          gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
+          gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax)]
     obtain sl : ∀ q ∈ initPs, slotv s₃.mem (arg s₀ 3) q.2 = p.2 q.1 := fun q hq => by
       obtain e := sl₃ q hq
       obtain hq1 : q.1 < 4 := by
@@ -478,9 +477,17 @@ theorem init_eq (v : BlocksImpl) : init (callees v) = .seq (entry 3 (keep 0 nO +
     (.seq (.block iArgs) (.seq (keyFrame (callees v)) (.seq (.block (mid1 ++ mid2))
       (.seq (blocksFrame (callees v).enc) (.block (([.alu .sub .esi (imm scrO)] : List Instr) ++ restore)))))) := rfl
 
+/-- No instruction of the key setup, or of what it calls, writes `ebp`. -/
+theorem init_fp (v : BlocksImpl) : noFp (init (callees v)) = true := by
+  have he : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  have hx : v.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := v.expandFp
+  simp only [noFp, init, Impl.AesGcm.X86.entry, keyFrame, blocksFrame, callees, Code.all, he, hx, Bool.and_true]
+  decide +kernel
+
 theorem init_pc (v : BlocksImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => initPre s₀ ∧ pubOf 4 s₀ = p ∧ s = s₀) (init (callees v))
       (fun s₀ s' => abiPreserved s₀ s' ∧ initX86.post s₀ s') := by
+  refine Pc.of_fp (init_fp v) (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   rw [init_eq]
   refine Pc.seq (iEntry_pc p) (Pc.seq (iArgs_pc p) ?_)
   refine Pc.seq (Pc.of (I := fun s => KeyCall s (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat ∧
@@ -531,7 +538,7 @@ theorem init_pc (v : BlocksImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
   refine WP.block_append (WP.of_runBlock ⟨_, by grun [bp, hb0], ?_⟩)
   refine WP.mono (exit_ok (W := p.2 3) (by gregs [bp, hb0])
     (by gregs [g.saved .esp (by decide), hm.esp, pubOf_esp hm.pub]) (by gmems []; exact covers_left wW) hc.fw
-    (by gmems []; exact hsv) (by gmems []; exact hret)) fun s'' ⟨abi, m'', _, _, _⟩ => ⟨abi, ?_⟩
+    (by gmems []; exact hsv) (by gmems []; exact hret)) fun s'' ⟨abi, m'', _, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   obtain hA : ∀ i, i < 4 → arg s₀ i = p.2 i := fun i hi => pubOf_arg hm.pub hi
   show KeyRepr s''.mem _ _
   rw [hA 0 (by decide), hA 1 (by decide), hA 2 (by decide), m'']

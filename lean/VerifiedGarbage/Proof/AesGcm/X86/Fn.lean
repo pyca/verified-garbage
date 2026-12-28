@@ -12,8 +12,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 # AES-GCM on x86: what every function does
 
 Untrusted: everything here is checked by Lean. Each function takes `W`
-from its stack arguments, saves our caller's `ebx, esi, edi, ebp` at
-`W + 128` (`save_ok`), copies arguments to their slots in `W` (`keeps_ok`)
+from its stack arguments, saves our caller's `ebx, esi, edi` at
+`W + 128` (`save_ok`; no instruction writes `ebp`), copies arguments to their slots in `W` (`keeps_ok`)
 and in the end restores the registers (`exit_ok`); the pieces it runs in
 between never write `W + 128` to `W + 240` (`keptR`).
 -/
@@ -50,8 +50,7 @@ theorem argA_contains {SP : BitVec 32} {n i : Nat} (hi : i < n) (hf : SP.toNat +
 
 /-- Where `saveAt` puts our caller's registers. -/
 def SavedAt (m : Mem) (W : BitVec 32) (s₀ : State) : Prop :=
-  slotv m W 128 = s₀.gpr .ebx ∧ slotv m W 132 = s₀.gpr .esi ∧ slotv m W 136 = s₀.gpr .edi ∧
-    slotv m W 140 = s₀.gpr .ebp
+  slotv m W 128 = s₀.gpr .ebx ∧ slotv m W 132 = s₀.gpr .esi ∧ slotv m W 136 = s₀.gpr .edi
 
 /-- The saved registers' slots. -/
 abbrev savedR (W : BitVec 32) : Region := ⟨w64 W + BitVec.ofNat 64 128, 16⟩
@@ -61,7 +60,7 @@ theorem SavedAt.frame {m m' : Mem} {W : BitVec 32} {s₀ : State} (h : SavedAt m
   have k : ∀ {o}, 128 ≤ o → o + 4 ≤ 144 → slotv m' W o = slotv m W o := fun h₁ h₂ =>
     slot_frame hf fun r hr => (hd r hr).sub_left (Offset.sub _ (by omega_using [h₁]) (by omega_using [h₂]))
   exact ⟨by rw [k (by decide) (by decide)]; exact h.1, by rw [k (by decide) (by decide)]; exact h.2.1,
-    by rw [k (by decide) (by decide)]; exact h.2.2.1, by rw [k (by decide) (by decide)]; exact h.2.2.2⟩
+    by rw [k (by decide) (by decide)]; exact h.2.2⟩
 
 theorem SavedAt.frameK {m m' : Mem} {W : BitVec 32} {s₀ : State} (h : SavedAt m W s₀) {rs : List Region}
     (hf : Frame rs m m') (hd : ∀ r ∈ rs, (keptR W).Disjoint r) : SavedAt m' W s₀ :=
@@ -82,15 +81,14 @@ theorem save_ok (s : State) {W : BitVec 32} (ha : s.gpr .eax = W) (hw : Covers [
   · intro r hr; simp only [gpr_setMem, gpr_setReg_of_ne _ _ hr]
   · simp only [rd_setMem, rd_setReg]
   · simp only [wr_setMem, wr_setReg]
-  · refine ⟨?_, ?_, ?_, ?_⟩ <;> (simp only [slotv_eq]; mems [])
+  · refine ⟨?_, ?_, ?_⟩ <;> (simp only [slotv_eq]; mems [])
   · have c : ∀ d, 128 ≤ d → d + 4 ≤ 144 →
         (⟨w64 W + BitVec.ofNat 64 128, 16⟩ : Region).Contains (w64 W + BitVec.ofNat 64 d) 4 :=
       fun d h₁ h₂ => Offset.contains _ h₁ (by omega_using [h₂]) (by omega_using [])
     simp only [mem_setMem, gpr_setMem, mem_setReg]
-    exact ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 128 (by decide) (by decide))).writeW
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (c 128 (by decide) (by decide))).writeW
       (List.mem_singleton_self _) _ (c 132 (by decide) (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 136 (by decide) (by decide))).writeW
-      (List.mem_singleton_self _) _ (c 140 (by decide) (by decide))
+      (List.mem_singleton_self _) _ (c 136 (by decide) (by decide))
 
 /-- What the copies of stack arguments into `W` need. -/
 structure KeepEnv (N : Nat) (W SP : BitVec 32) (n : Nat) (s : State) : Prop where
@@ -183,26 +181,27 @@ theorem keeps_ok {W SP : BitVec 32} {n : Nat} (ps : List (Nat × Nat))
   keeps_at id ps hps hnd h.esp h.esi h.wW h.fw h.big (fun _ hi => h.argIn hi)
     (fun _ hi => h.aw.sub_left (argA_sub hi h.fa))
 
-/-- The end of every function: our caller's registers restored. -/
+/-- The end of every function: our caller's registers restored, with `ebp`,
+which no instruction writes, as it was. -/
 theorem exit_ok {s s₀ : State} {W : BitVec 32} (hbp : s.gpr .esi = W) (hsp : s.gpr .esp = s₀.gpr .esp)
     (hr : Covers [⟨w64 W, N⟩] (s.rd ++ s.wr)) (fw : W.toNat + N ≤ 2 ^ 32) (hs : SavedAt s.mem W s₀)
     (hret : s.mem.readW (w64 (s₀.gpr .esp)) 32 = s₀.mem.readW (w64 (s₀.gpr .esp)) 32)
     (hN : 768 ≤ N := by wbig) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .eax = s.gpr .eax ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr := by
+    WP isa (.block restore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem ∧
+      s'.gpr .eax = s.gpr .eax ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have aW : ∀ {o}, o < 768 → w64 (W + BitVec.ofNat 32 o) = w64 W + BitVec.ofNat 64 o :=
     fun ho => w64_add (by omega_using [fw, ho, hN])
   have rIn : ∀ {o}, o + 4 ≤ 768 → InRegions (s.rd ++ s.wr) (w64 W + BitVec.ofNat 64 o) 4 :=
     fun ho => in_off hr (Nat.le_trans ho hN) (by omega_using [fw])
-  obtain ⟨e₁, e₂, e₃, e₄⟩ := hs
-  simp only [slotv_eq] at e₁ e₂ e₃ e₄
-  refine WP.of_runBlock ⟨_, by xrun [restore, hbp, aW, rIn], ⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  obtain ⟨e₁, e₂, e₃⟩ := hs
+  simp only [slotv_eq] at e₁ e₂ e₃
+  refine WP.of_runBlock ⟨_, by xrun [restore, hbp, aW, rIn], fun hfp => ⟨fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · regs [e₁]
     · regs [e₂]
     · regs [e₃]
-    · regs [e₄]
+    · exact hfp
     · regs [hsp]
   · simp only [mem_setReg]; exact hret
   · mems []
@@ -278,10 +277,10 @@ theorem entry_ok {s : State} {w nA : Nat} (ps : List (Nat × Nat)) (tail : List 
       obtain ⟨p, hp, rfl⟩ := hr
       have := hps p hp
       exact Lay.w_w (.inl (by omega_using [this])) (by decide) (by omega_using [this])
-    obtain ⟨a, b, c, d⟩ := this
-    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
+    obtain ⟨a, b, c⟩ := this
+    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
       simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax),
-        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
+        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax)]
   obtain ⟨s₄, run₄, q⟩ := ht s₃ ⟨by rw [g₃ _ (by decide), bp₁],
     by rw [g₃ _ (by decide), sp₁, hSP],
     by rw [g₃ _ (by decide), g₁ _ (by decide), hs₀, gpr_setReg_of_ne _ _ (by decide)],
@@ -289,5 +288,60 @@ theorem entry_ok {s : State} {w nA : Nat} (ps : List (Nat × Nat)) (tail : List 
     by rw [rd₃, rd₁]; rfl, by rw [wr₃, wr₁]; rfl, hsv,
     fun p hp => by rw [sl₃ p hp]; exact hA₁ p.1 (hps p hp).1, by rw [hSP]; exact hargs, f₃'⟩
   exact WP.of_runBlock ⟨s₄, runBlock_app_of run₁ (runBlock_app_of run₃ run₄), q⟩
+
+
+/-! ## `ebp`
+
+No instruction of the functions, or of the ones they call (`Ctr32Impl.fp`,
+`GhashImpl.fp`), writes `ebp`, so each returns with its caller's. -/
+
+section
+variable (vg : GcmImpl)
+
+theorem ctr_fp : vg.ctr.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := vg.ctr.fp
+theorem expand_fp : vg.ctr.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := vg.ctr.expandFp
+theorem gh_fp : vg.gh.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := vg.gh.fp
+
+theorem init_fp : noFp (init vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamInit_fp : noFp (streamInit vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamAad_fp : noFp (streamAad vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamEncrypt_fp : noFp (streamEncrypt vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamDecrypt_fp : noFp (streamDecrypt vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamFinish_fp : noFp (streamFinish vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem streamVerify_fp : noFp (streamVerify vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+theorem open_fp : noFp («open» vg.callees) = true := by
+  simp only [noFp, absorb, absorbHead, absorbWhole, crypt, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush, ghCall, ghash1, init, j0, j0hash, keyCall, lens, oneAad, oneCrypt, oneTag, streamAad, streamDecrypt, streamEncrypt, streamFinish, streamInit, streamVerify, tag, textAbsorb, tagOut, «open», openBody, «seal», Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    Bool.true_and, Bool.and_true]
+  decide +kernel
+
+end
 
 end VG.Proof.AesGcm.X86

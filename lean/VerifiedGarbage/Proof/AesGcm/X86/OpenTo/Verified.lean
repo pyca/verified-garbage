@@ -1776,9 +1776,21 @@ theorem frameBody_noSp : NoSp (.seq (.block frameArgs)
     show (toMode vg).fail = wipe from rfl, body_noEsp vg, Bool.and_true]
   decide
 
+/-- No instruction writes `ebp`. -/
+theorem openTo_fp : noFp (Open.openTo vg.callees (toFn vg)) = true := by
+  rw [openTo_eq]
+  simp only [noFp, absorb, absorbHead, absorbWhole, absorbTail, cmp, cmpTail, copyLoop, crypt,
+    cryptEntry, cryptHead, cryptTail, cryptWhole, ctrCall, finTag, firstFlush, flush,
+    ghCall, ghash1, j0, j0hash, lens, oneAad, oneEntry, oneTag, recv, tag, tagLenOk, openBody, decTo, wholeTo,
+    ctrToCall, wipe, wipeLoop, Code.all, GcmImpl.callees, ctr_fp vg, expand_fp vg, gh_fp vg,
+    show (toMode vg).dec = decTo vg.callees (toFn vg) wBackTo from rfl, show (toMode vg).bad = wipe from rfl,
+    show (toMode vg).fail = wipe from rfl, Bool.true_and, Bool.and_true]
+  decide +kernel
+
 theorem openTo_pc (q : OQ) :
     Pc (fun (a : State) s => toPre s ∧ idx s = q ∧ s = a) (Open.openTo vg.callees (toFn vg))
       (fun a s' => abiPreserved a s' ∧ toX86.post a s') := by
+  refine Pc.of_fp (openTo_fp vg) (fun a => a.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   rw [openTo_eq]
   refine Pc.frameAlloc (by decide) (by decide) (by decide) (fun a s ⟨hs, _, _⟩ => by
     have := (TP.of hs).sp; omega_using [this]) (frameBody_noSp vg) ?_
@@ -1803,6 +1815,8 @@ theorem openTo_pc (q : OQ) :
   · rw [← hq, he.pub_eq, show (toMode vg).x e = dstOf e from rfl, he.dst_eq, he.res (TP.of ha)]
   subst hq
   rw [hxe] at hfr
+  intro hbp
+  obtain abi := abi ((freed_gpr 48 s₂ (by decide)).symm.trans (hbp.trans (he.gpr _ (by decide) (by decide)).symm))
   obtain T := TP.of ha
   have hP := T.hP
   obtain eE : w64 (a.gpr .esp) = w64 (Pf a) + BitVec.ofNat 64 48 := by

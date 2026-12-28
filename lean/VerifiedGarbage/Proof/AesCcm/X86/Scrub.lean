@@ -101,6 +101,7 @@ theorem open_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
           (bytesAt s.mem (w64 D) n) (bytesAt s.mem (w64 A) al) (bytesAt s.mem (w64 T) tl) with
       | some pt => s'.gpr .eax = 1 ∧ bytesAt s'.mem (w64 D) n = pt
       | none => s'.gpr .eax = 0 ∧ bytesAt s'.mem (w64 D) n = Spec.Ccm.zeros n := by
+  refine WP.of_fp (open_fp v) ?_
   have L := Ar.lay
   obtain hnl := length_bytesAt s.mem (w64 N) nl
   obtain h7' : 7 ≤ (bytesAt s.mem (w64 N) nl).length := by rw [hnl]; exact Ar.h7
@@ -190,7 +191,7 @@ theorem open_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
   obtain wr₁₀' : s₁₀.wr = s.wr := by rw [wr₁₀, wr₉, wr₈']
   refine WP.mono (exit_ok (W := W) (s₀ := s) bp₁₀ (by rw [sp₁₀, hsp])
     (by rw [rd₁₀', wr₁₀']; exact covers_left Ar.perm.w) L.fw (by rw [hm₁₀]; exact sv₉)
-    (by rw [hm₁₀, hsp]; exact rt₉)) fun s' ⟨abi, m', ax', _, _⟩ => ⟨abi, ?_⟩
+    (by rw [hm₁₀, hsp]; exact rt₉)) fun s' ⟨abi, m', ax', _, _⟩ hbp => ⟨abi hbp, ?_⟩
   -- The plaintext, the tags and the comparison.
   obtain hBC : ∀ m : Mem, BlockCipher (Spec.Ccm.ctxCiph m (w64 K) R) := fun _ x => Proof.Cmac.aesWith_length _ _ x
   obtain ci₄ := (St.mut Ar f₂₄).2.2.1

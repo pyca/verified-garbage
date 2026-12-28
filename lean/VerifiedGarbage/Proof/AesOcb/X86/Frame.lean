@@ -2494,9 +2494,46 @@ theorem ret_front {p : Prm} (L4 : Lay4 p) : ∀ r ∈ frontR p, (⟨w64 p.SP, 4�
   · exact Proof.AesGcm.X86.ret_below L.sp
   · exact L.retD
 
+theorem wholes_seal (c : Callees) :
+    wholes c true = wholeNi true ∨ wholes c true = whole c.enc (addCk ++ xorOfs) xorOfs := by
+  unfold wholes; split
+  · exact .inl rfl
+  · exact .inr rfl
+
+theorem wholes_open (c : Callees) :
+    wholes c false = wholeNi false ∨ wholes c false = whole c.dec xorOfs (xorOfs ++ addCk) := by
+  unfold wholes; split
+  · exact .inl rfl
+  · exact .inr rfl
+
+/-- No instruction of sealing, or of what it calls, writes `ebp`. -/
+theorem seal_fp (v : BlocksImpl) : noFp («seal» (callees v)) = true := by
+  have he : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  have hd : v.dec.code.all (fun i => !Taint.clobbers i .ebp) = true := v.decFp
+  simp only [noFp, «seal», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
+  rcases wholes_seal (callees v) with h | h <;> rw [h] <;>
+    simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
+    Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
+    padCk, xorPad, Impl.AesGcm.X86.xorLoop, Impl.AesOcb.X86.tag, Impl.AesOcb.X86.tagOut, callBlocks, blocksFrame, callees, Code.all, he,
+    hd, Bool.and_true, ↓reduceIte] <;>
+    decide +kernel
+
+/-- No instruction of opening, or of what it calls, writes `ebp`. -/
+theorem open_fp (v : BlocksImpl) : noFp («open» (callees v)) = true := by
+  have he : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  have hd : v.dec.code.all (fun i => !Taint.clobbers i .ebp) = true := v.decFp
+  simp only [noFp, «open», front, Impl.AesOcb.X86.startCall, Impl.AesOcb.X86.start, body]
+  rcases wholes_open (callees v) with h | h <;> rw [h] <;>
+    simp only [ocbEntry, Impl.AesGcm.X86.entry, nonce, nonceBlock, Impl.AesGcm.X86.copyLoop,
+    Impl.AesOcb.X86.hash, hashChunk, hashFill, lNtz, hashSum, hashRest, padTo, whole, wholeIn, pass, quad, single, lAddr, rest,
+    padCk, xorPad, Impl.AesGcm.X86.xorLoop, Impl.AesOcb.X86.tag, Impl.AesOcb.X86.recv, Impl.AesOcb.X86.cmp, Impl.AesOcb.X86.mask, callBlocks, blocksFrame,
+    callees, Code.all, he, hd, Bool.false_eq_true, Bool.and_true, ↓reduceIte] <;>
+    decide +kernel
+
 /-- `vg_aes_ocb_seal`. -/
 theorem seal_wp (v : BlocksImpl) {s : State} (h : sealPre s) :
     WP isa («seal» (callees v)) s fun s' => abiPreserved s s' ∧ sealX86.post s s' := by
+  refine WP.of_fp (seal_fp v) ?_
   obtain h₁ := onePre_seal h
   obtain L4 := lay4_of h₁
   obtain L := L4.lay
@@ -2516,7 +2553,7 @@ theorem seal_wp (v : BlocksImpl) {s : State} (h : sealPre s) :
   -- `restore`.
   refine WP.mono (exit_ok (s₀ := s) (by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), F.env.esi])
     (by rw [g₆ _ (by decide) (by decide) (by decide) (by decide), F.env.esp]; rfl)
-    (by rw [rd₆, wr₆]; exact covers_left F.env.perm.w) L.ww S₆ hret) fun s₇ ⟨ab, m₇, _, _, _⟩ => ⟨ab, ?_⟩
+    (by rw [rd₆, wr₆]; exact covers_left F.env.perm.w) L.ww S₆ hret) fun s₇ ⟨ab, m₇, _, _, _⟩ hbp => ⟨ab hbp, ?_⟩
   obtain hd : bytesAt s₆.mem (w64 (prmOf s).D) (prmOf s).n = bytesAt s₅.mem (w64 (prmOf s).D) (prmOf s).n :=
     Proof.AesGcm.X86.bytesAt_frame f₆ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.t_d.symm) (by have := L.dw; omega_using [this])
@@ -2539,6 +2576,7 @@ theorem retEax_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) :
 /-- `vg_aes_ocb_open`. -/
 theorem open_wp (v : BlocksImpl) {s : State} (h : openPre s) :
     WP isa («open» (callees v)) s fun s' => abiPreserved s s' ∧ openX86.post s s' := by
+  refine WP.of_fp (open_fp v) ?_
   obtain h₁ := onePre_open h
   obtain L4 := lay4_of h₁
   obtain L := L4.lay
@@ -2586,7 +2624,7 @@ theorem open_wp (v : BlocksImpl) {s : State} (h : openPre s) :
     exact F.frame.readW (r := ⟨w64 p.SP, 4⟩) (Region.contains_self _ _) (ret_front L4) (by decide)
   refine WP.mono (exit_ok (s₀ := s) (by rw [g₉ _ (by decide), E₈.esi])
     (by rw [g₉ _ (by decide), E₈.esp]; rfl) (by rw [rd₉, wr₉]; exact covers_left E₈.perm.w) L.ww
-    (by rw [m₉]; exact SavedAt.mut L fr F.saved) hret) fun s₁₀ ⟨ab, m₁₀, ax₁₀, _, _⟩ => ⟨ab, ?_⟩
+    (by rw [m₉]; exact SavedAt.mut L fr F.saved) hret) fun s₁₀ ⟨ab, m₁₀, ax₁₀, _, _⟩ hbp => ⟨ab hbp, ?_⟩
   -- The values.
   obtain tg₆ : bytesAt s₆.mem (w64 p.W) p.tl = bytesAt s.mem (w64 p.T) p.tl := by
     have := bytesAt_writeBytes_self s₅.mem (w64 p.W) (bytesAt s₅.mem (w64 p.T) p.tl)
@@ -2786,18 +2824,6 @@ theorem noEsp_of {c : Prog isa} (h : NoSp c) :
     c.allInstrs (fun i => !Taint.clobbers i .esp) = true := by
   rw [Code.allInstrs_eq]
   exact List.all_eq_true.mpr fun i hi => by simp [h i hi]
-
-theorem wholes_seal (c : Callees) :
-    wholes c true = wholeNi true ∨ wholes c true = whole c.enc (addCk ++ xorOfs) xorOfs := by
-  unfold wholes; split
-  · exact .inl rfl
-  · exact .inr rfl
-
-theorem wholes_open (c : Callees) :
-    wholes c false = wholeNi false ∨ wholes c false = whole c.dec xorOfs (xorOfs ++ addCk) := by
-  unfold wholes; split
-  · exact .inl rfl
-  · exact .inr rfl
 
 variable (v : BlocksImpl)
 

@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Gcm.Stream
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Aes.X86.Variant
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyArith
 import VerifiedGarbage.Proof.Aes.X86.AesNi.Lit
 import VerifiedGarbage.Proof.Aes.X86.VariantProof
@@ -147,6 +148,11 @@ theorem taint {P Q : α → State → Prop} {c : Prog isa} (rs : List Reg) (hw :
 theorem nil {P : α → State → Prop} : Pc P (.block []) P :=
   ⟨fun _ _ h => WP.block_nil h, CT.nil⟩
 
+/-- Code that never writes `ebp` ends with it as it was, `g a` of the index. -/
+theorem of_fp {P Q : α → State → Prop} {c : Prog isa} (hc : noFp c = true) (g : α → BitVec 32)
+    (hg : ∀ a s, P a s → s.gpr .ebp = g a) (h : Pc P c fun a s' => s'.gpr .ebp = g a → Q a s') : Pc P c Q :=
+  ⟨fun a s hs => WP.of_fp hc (WP.mono (h.wp a s hs) fun _ q e => q (e.trans (hg a s hs))), h.ct⟩
+
 /-- A piece indexed by `α`, in code indexed by `β`: the index of the piece
 from that of the code and the state it starts in. Its postcondition holds
 of the state the piece started in, which has the permissions of the one it
@@ -248,6 +254,9 @@ structure GhashImpl where
   scrub : calleeOk fn.code = true
   suffix : String
   features : List String
+  /-- It never writes `ebp` (`noFp`), so that its callers keep their
+  caller's without saving it. -/
+  fp : noFp fn.code = true
 
 /-- The implementations a set of AES-GCM functions calls: of
 `vg_aes_ctr32_to` with its `vg_aes_expand_key_scratch` (`Ctr32Impl`), and of

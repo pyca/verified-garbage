@@ -10,6 +10,9 @@ import VerifiedGarbage.Proof.AesGcm.X86.Loops
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Impl.AesSiv.X86
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+import VerifiedGarbage.Proof.CmacAes.X86.UpdateCorrect
+import VerifiedGarbage.Proof.CmacAes.X86.Verified
 public import VerifiedGarbage.Proof.AesGcm.X86.Fn
 public import VerifiedGarbage.Proof.AesSiv.X86.Callee
 import VerifiedGarbage.Proof.Aes.X86.AesNi.Lit
@@ -569,10 +572,10 @@ theorem entry_ok {s : State} {W : BitVec 32} (hW : arg s 7 = W) (wW : Covers [�
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-    obtain ⟨a, b, c, d⟩ := this
-    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
+    obtain ⟨a, b, c⟩ := this
+    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
       simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax),
-        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
+        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax)]
   refine ⟨bp₃, by rw [sp₃, hSP], by rw [rd₃, rd₁]; rfl, by rw [wr₃, wr₁]; rfl, hsv, ?_, f₃'⟩
   intro p hp
   obtain e := sl₃ p hp
@@ -843,6 +846,16 @@ theorem sivOut_ok {C W SP : BitVec 32} (L : Lay C W SP) {s : State} (E : Env C W
   · cmems []
   · cmems []
 
+/-- No instruction of encryption, or of what it calls, writes `ebp`. -/
+theorem encrypt_fp (v : Ctr32Impl) : noFp (encrypt v.callee v.suffix) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  have hu : (Impl.CmacAes.X86.update v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.update_fp v
+  have hf : (Impl.CmacAes.X86.finalize v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.finalize_fp v
+  simp only [noFp, Code.all, Impl.AesSiv.X86.encrypt, Impl.AesSiv.X86.decrypt, Impl.AesSiv.X86.call6, Impl.AesSiv.X86.updCall, Impl.AesSiv.X86.finCall, Impl.AesSiv.X86.ctrCall, Impl.AesSiv.X86.macArgs, Impl.AesSiv.X86.start, Impl.AesSiv.X86.cmacPre, Impl.AesSiv.X86.cmacMid, Impl.AesSiv.X86.cmacOf, Impl.AesSiv.X86.dblAt, Impl.AesSiv.X86.xorInto, Impl.AesSiv.X86.adNext, Impl.AesSiv.X86.adStep, Impl.AesSiv.X86.s2vAds, Impl.AesSiv.X86.copyN, Impl.AesSiv.X86.shortTail, Impl.AesSiv.X86.shortMac, Impl.AesSiv.X86.longTail, Impl.AesSiv.X86.longMac, Impl.AesSiv.X86.finish, Impl.AesSiv.X86.counter, Impl.AesSiv.X86.ctrArgs, Impl.AesSiv.X86.ctrWhole, Impl.AesSiv.X86.ctrTail, Impl.AesSiv.X86.ctr, Impl.AesSiv.X86.compare, Impl.AesSiv.X86.mask, Impl.AesSiv.X86.sivEntry, Impl.AesSiv.X86.sivOut, Impl.AesSiv.X86.sivIn, Impl.AesSiv.X86.encS2v, hv, hu, hf, Bool.and_true]
+  decide
+
 /-- `vg_aes_siv_encrypt`: the synthetic IV at `T` and the ciphertext in place. -/
 theorem encrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s : State}
     (h : EPre C W SP A D T R N n s) (hTw : Covers [⟨w64 T, 16⟩] s.wr)
@@ -851,6 +864,7 @@ theorem encrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s :
       Spec.Siv.encryptWith (Spec.Siv.ctxMac s.mem (w64 C) R) (Spec.Siv.ctxCiph s.mem (w64 C) R)
           (Spec.Siv.components 32 s.mem (w64 A) N) (bytesAt s.mem (w64 D) n) =
         (bytesAt s'.mem (w64 T) 16, bytesAt s'.mem (w64 D) n) := by
+  refine WP.of_fp (encrypt_fp v) ?_
   have L := h.ads.lay
   have hR := h.ads.rounds
   obtain hRb := rounds_le hR
@@ -918,7 +932,7 @@ theorem encrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s :
   refine WP.mono (exit_ok (N := 2560) K₅.env.esi (by rw [K₅.env.esp, h.sp]) (covers_left (fun a m ⟨r, hr, hc⟩ => by
       simp only [List.mem_singleton] at hr; subst hr
       exact K₅.env.perm.w a m ⟨_, List.mem_singleton_self _, by simp only [Region.Contains] at hc ⊢; omega_arith⟩))
-    (by have := L.fw; omega_arith) K₅.saved hret) fun s₆ ⟨ab, m₆, _, _, _⟩ => ⟨ab, ?_⟩
+    (by have := L.fw; omega_arith) K₅.saved hret) fun s₆ ⟨ab, m₆, _, _, _⟩ hbp => ⟨ab hbp, ?_⟩
   obtain pD : bytesAt s₅.mem (w64 D) n = bytesAt s₄.mem (w64 D) n :=
     Proof.AesGcm.X86.bytesAt_frame f₅ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hTd.symm) (by have := h.data.buf.lt; omega_arith)
@@ -1215,6 +1229,16 @@ theorem w16_dis {C W SP D : BitVec 32} {n : Nat} (L : Lay C W SP)
   · simp only [List.mem_singleton] at hr'; subst hr'
     exact hD.sub_right hsub
 
+/-- No instruction of decryption, or of what it calls, writes `ebp`. -/
+theorem decrypt_fp (v : Ctr32Impl) : noFp (decrypt v.callee v.suffix) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  have hu : (Impl.CmacAes.X86.update v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.update_fp v
+  have hf : (Impl.CmacAes.X86.finalize v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.finalize_fp v
+  simp only [noFp, Code.all, Impl.AesSiv.X86.encrypt, Impl.AesSiv.X86.decrypt, Impl.AesSiv.X86.call6, Impl.AesSiv.X86.updCall, Impl.AesSiv.X86.finCall, Impl.AesSiv.X86.ctrCall, Impl.AesSiv.X86.macArgs, Impl.AesSiv.X86.start, Impl.AesSiv.X86.cmacPre, Impl.AesSiv.X86.cmacMid, Impl.AesSiv.X86.cmacOf, Impl.AesSiv.X86.dblAt, Impl.AesSiv.X86.xorInto, Impl.AesSiv.X86.adNext, Impl.AesSiv.X86.adStep, Impl.AesSiv.X86.s2vAds, Impl.AesSiv.X86.copyN, Impl.AesSiv.X86.shortTail, Impl.AesSiv.X86.shortMac, Impl.AesSiv.X86.longTail, Impl.AesSiv.X86.longMac, Impl.AesSiv.X86.finish, Impl.AesSiv.X86.counter, Impl.AesSiv.X86.ctrArgs, Impl.AesSiv.X86.ctrWhole, Impl.AesSiv.X86.ctrTail, Impl.AesSiv.X86.ctr, Impl.AesSiv.X86.compare, Impl.AesSiv.X86.mask, Impl.AesSiv.X86.sivEntry, Impl.AesSiv.X86.sivOut, Impl.AesSiv.X86.sivIn, Impl.AesSiv.X86.encS2v, hv, hu, hf, Bool.and_true]
+  decide
+
 /-- `vg_aes_siv_decrypt`: the plaintext and 1 if the IV at `T` is right,
 zeros and 0 if not. -/
 theorem decrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s : State}
@@ -1224,6 +1248,7 @@ theorem decrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s :
           (Spec.Siv.components 32 s.mem (w64 A) N) (bytesAt s.mem (w64 T) 16) (bytesAt s.mem (w64 D) n) with
       | some pt => s'.gpr .eax = 1 ∧ bytesAt s'.mem (w64 D) n = pt
       | none => s'.gpr .eax = 0 ∧ bytesAt s'.mem (w64 D) n = Spec.Siv.zeros n := by
+  refine WP.of_fp (decrypt_fp v) ?_
   have L := h.ads.lay
   have hR := h.ads.rounds
   obtain hRb := rounds_le hR
@@ -1320,7 +1345,7 @@ theorem decrypt_wp (v : Ctr32Impl) {C W SP A D T : BitVec 32} {R N n : Nat} {s :
   refine WP.mono (exit_ok (N := 2560) K₈.env.esi (by rw [K₈.env.esp, h.sp]) (covers_left (fun a m ⟨r, hr, hc⟩ => by
       simp only [List.mem_singleton] at hr; subst hr
       exact K₈.env.perm.w a m ⟨_, List.mem_singleton_self _, by simp only [Region.Contains] at hc ⊢; omega_arith⟩))
-    (by have := L.fw; omega_arith) K₈.saved hret) fun s₉ ⟨ab, m₉, ax₉, _, _⟩ => ⟨ab, ?_⟩
+    (by have := L.fw; omega_arith) K₈.saved hret) fun s₉ ⟨ab, m₉, ax₉, _, _⟩ hbp => ⟨ab hbp, ?_⟩
   -- The values.
   obtain iv₅ : bytesAt s₅.mem (w64 W) 16 = bytesAt s.mem (w64 T) 16 := by
     rw [Proof.AesGcm.X86.bytesAt_frame F.frame (w16_dis L dDW (finR_wR (.inr rfl))) (by decide),

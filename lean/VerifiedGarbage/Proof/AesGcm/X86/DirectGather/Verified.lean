@@ -90,7 +90,7 @@ theorem tag_suffix (v : GcmImpl) [WSize N v.ctr.scr] {s t z : State} (h : Gather
     (ti : OTIn N (pub t) t z)
     (ct : bytesAt z.mem (w64 (Gather.Dst s)) (Gather.L s) = (expected s).1) :
     WP isa (.seq (oneTag v.callees 0) (.seq (tagOut 0) (.block restore))) z fun u =>
-      abiPreserved t u ∧ Gather.gatherPost s u := by
+      (u.gpr .ebp = t.gpr .ebp → abiPreserved t u) ∧ Gather.gatherPost s u := by
   have ps := p.params
   have k := source h p
   have G := (p.op h).ol rfl (by decide) (p := pub t) rfl
@@ -151,6 +151,14 @@ theorem body_safe (v : GcmImpl) : (body v.callees).all (fun i => !isa.writesSp i
     v.ctr.spSafe,v.gh.spSafe,Bool.and_true]
   decide +kernel
 
+theorem sealGather_fp (v : GcmImpl) (hN : N = 768 ∨ N = 2560) :
+    noFp (Impl.AesGcm.X86.DirectGather.sealGather v.callees N) = true := by
+  simp only [noFp,Impl.AesGcm.X86.DirectGather.sealGather,body,pieces,partialHead,Open.decTo,Open.wholeTo,
+    Open.ctrToCall,absorb,absorbHead,absorbWhole,ctrCall,flush,ghCall,ghash1,j0,j0hash,
+    lens,oneAad,oneTag,tag,tagOut,Code.all,GcmImpl.callees,
+    ctr_fp v,gh_fp v,Bool.and_true]
+  rcases hN with rfl | rfl <;> decide +kernel
+
 theorem body_depth (v : GcmImpl) : stackUse (body v.callees) ≤ 32 := by
   simp only [body,pieces,partialHead,Open.decTo,Open.wholeTo,Open.ctrToCall,
     absorb,absorbHead,absorbWhole,ctrCall,flush,ghCall,ghash1,j0,j0hash,
@@ -169,7 +177,7 @@ theorem core_safe (v : GcmImpl) (hN : N = 768 ∨ N = 2560) :
   rw [before_safe v hN]; rfl
 
 theorem body_wp (v : GcmImpl) [WSize N v.ctr.scr] {s t : State} (h : Gather.Lay N s) (p : Prepared N s t) :
-    WP isa (body v.callees) t fun z => abiPreserved t z ∧ Gather.gatherPost s z := by
+    WP isa (body v.callees) t fun z => (z.gpr .ebp = t.gpr .ebp → abiPreserved t z) ∧ Gather.gatherPost s z := by
   let P := pub t
   have G := (p.op h).ol rfl (by decide) (p := P) rfl
   refine WP.seq (WP.mono ((entry_pc G).wp t t ⟨p.op h,rfl,rfl⟩) ?_)
@@ -208,13 +216,18 @@ theorem sealGather_verified (v : GcmImpl) [WSize N v.ctr.scr] (hN : N = 768 ∨ 
     exact X86.below_sub (by gdec) h.w₁
   have inner : WP isa (core N) s fun z =>
       (∀ r ∈ calleeSaved, z.gpr r=s.gpr r) ∧ Gather.gatherPost s z := by
+    refine WP.of_fp (sealGather_fp v hN) ?_
     apply Gather.WP.alloc ⟨by gdec,by gdec,by gdec⟩ (by omega_using [h.w₁])
       (VG.X86.noSp_of_all (before_safe v hN))
     obtain ⟨t,run,p⟩ := prepare_run h
     refine WP.seq ⟨_,t,Exec.block_iff.mpr run,?_⟩
     refine WP.mono (body_wp v h p) ?_
-    intro out hf m unk fr
+    intro out hf m unk fr hbp
     obtain ⟨abi,post⟩ := hf
+    obtain e₁ : out.gpr .ebp = s.gpr .ebp :=
+      (gpr_setReg_of_ne out (r := .esp) (out.gpr .esp + BitVec.ofNat 32 (N + 52))
+        (by decide : ¬Reg.ebp = .esp)).symm.trans hbp
+    obtain abi := abi (by rw [e₁, p.regs .ebp (by decide)]; exact (gpr_setReg_of_ne (s.setFlags none none none none) (r := .esp) (s.gpr .esp - BitVec.ofNat 32 (N + 52)) (by decide : ¬Reg.ebp = .esp)).symm)
     refine ⟨?_,?_⟩
     · intro r hr
       by_cases esp : r=.esp

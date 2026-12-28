@@ -472,7 +472,8 @@ apart from our caller's registers and the return address. -/
 theorem fin_exit {nA w : Nat} {p : BitVec 32 × (Nat → BitVec 32)} {s₀ s₁ s : State} (h₁ : FinEnt nA w p s₀ s₁)
     (FL : FinL p) (he : Env 2560 (p.2 0) (p.2 1) (p.2 6) p.1 s) {rs : List Region} (hf : Frame rs s₁.mem s.mem)
     (hS : ∀ r ∈ rs, (savedR (p.2 6)).Disjoint r) (hR : ∀ r ∈ rs, (⟨w64 p.1, 4⟩ : Region).Disjoint r) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .eax = s.gpr .eax := by
+    WP isa (.block restore) s fun s' =>
+      (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem ∧ s'.gpr .eax = s.gpr .eax := by
   have esp := pubSw_esp h₁.pub
   have hsv : SavedAt s.mem (p.2 6) s₀ := h₁.saved.frame hf hS
   have rE : ∀ r ∈ [(⟨w64 (p.2 6) + BitVec.ofNat 64 128, 2432⟩ : Region)], (⟨w64 p.1, 4⟩ : Region).Disjoint r :=
@@ -516,9 +517,22 @@ theorem slot_tagFrame {Ctx St W SP : BitVec 32} (L : Lay4 Ctx St W SP 1536) {m m
   · exact Lay.w_wN (d := 240) (k := 2320) (.inl (by omega_using [h₂])) (by omega_using [h₂]) (by decide)
   · exact (L.stk_w (by omega_using [h₂])).symm
 
+/-- No instruction of `streamFinish`, or of what it calls, writes `ebp`. -/
+theorem sm4StreamFinishFp : noFp (streamFinish vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, streamFinish, streamVerify, streamEncrypt, streamDecrypt, init, finEntry, finTag, cryptEntry,
+    crypt, cryptTail, cryptWhole, ctrCall, keyCall, ctrArgs, tag,
+    Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.setText, Impl.AesGcm.X86.textAbsorb, Impl.AesGcm.X86.firstFlush,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem streamFinish_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => finPre s₀ ∧ pubSw 8 6 s₀ = p ∧ s = s₀) (streamFinish vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ streamFinishX86.post s₀ s') := by
+  refine Pc.of_fp sm4StreamFinishFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, finPre s₀ ∧ pubSw 8 6 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -557,8 +571,8 @@ theorem streamFinish_pc (p : BitVec 32 × (Nat → BitVec 32)) :
   have he : Env 2560 (p.2 0) (p.2 1) (p.2 6) p.1 s'' := fo.env.keep bp sp rd wr (slot_frame f tS) (slot_frame f tS')
   have hf : Frame (tagFrame (p.2 1) (p.2 6) p.1 0 ++ [⟨w64 (p.2 7), 16⟩]) s.mem s''.mem :=
     (fo.frame.mono fun r hr => List.mem_append_left _ hr).trans (f.mono fun r hr => List.mem_append_right _ hr)
-  refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s₃ ⟨abi, m', _⟩ =>
-    ⟨abi, fun iv a c hr hl ht => ?_⟩
+  refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s₃ ⟨abi, m', _⟩ hbp =>
+    ⟨abi hbp, fun iv a c hr hl ht => ?_⟩
   · rcases List.mem_append.mp hr with hr | hr
     · exact saved_tagFrame L r hr
     · simp only [List.mem_singleton] at hr; subst hr; exact (tw.sub_right (Lay.wSubN (by decide))).symm
@@ -670,9 +684,22 @@ def VOut (p : BitVec 32 × (Nat → BitVec 32)) (s₀ s : State) : Prop :=
   ∃ s₁, FinEnt 9 8 p s₀ s₁ ∧ Env 2560 (p.2 0) (p.2 1) (p.2 6) p.1 s ∧
     Frame (rR (p.2 6) :: tagFrame (p.2 1) (p.2 6) p.1 0) s₁.mem s.mem ∧ streamVerifyX86.post s₀ s
 
+/-- No instruction of `streamVerify`, or of what it calls, writes `ebp`. -/
+theorem sm4StreamVerifyFp : noFp (streamVerify vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, streamFinish, streamVerify, streamEncrypt, streamDecrypt, init, finEntry, finTag, cryptEntry,
+    crypt, cryptTail, cryptWhole, ctrCall, keyCall, ctrArgs, tag,
+    Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.setText, Impl.AesGcm.X86.textAbsorb, Impl.AesGcm.X86.firstFlush,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem streamVerify_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => verifyPre s₀ ∧ pubSw 9 6 s₀ = p ∧ s = s₀) (streamVerify vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ streamVerifyX86.post s₀ s') := by
+  refine Pc.of_fp sm4StreamVerifyFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, verifyPre s₀ ∧ pubSw 9 6 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -801,7 +828,7 @@ theorem streamVerify_pc (p : BitVec 32 × (Nat → BitVec 32)) :
   -- The exit.
   refine Pc.taint [.esi] (fun s₀ s ⟨s₁, h₁, he, hf, hpost⟩ => ?_) (fun _ _ s₁ s₂ ⟨_, _, h₁, _⟩ ⟨_, _, h₂, _⟩ r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.esi, h₂.esi]) (by taint_decide)
-  refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s' ⟨abi, _, ax⟩ => ⟨abi, ?_⟩
+  refine WP.mono (fin_exit h₁ FL he hf (fun r hr => ?_) (fun r hr => ?_)) fun s' ⟨abi, _, ax⟩ hbp => ⟨abi hbp, ?_⟩
   · rcases List.mem_cons.mp hr with rfl | hr
     · exact Lay.w_wN (.inl (by decide)) (by decide) (by decide)
     · exact saved_tagFrame L r hr
@@ -1108,7 +1135,7 @@ theorem cr_exit {p : BitVec 32 × (Nat → BitVec 32)} (hc : CrPure p) {s₀ s�
     (he : Env 2560 (p.2 0) (p.2 1) (p.2 8) p.1 s)
     (hf : Frame (pslotR (p.2 8) :: crFrame (p.2 1) (p.2 8) p.1 1536 (p.2 6) (p.2 7).toNat ++
       taFrame 2560 (p.2 1) (p.2 8) p.1 28) s₁.mem s.mem) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block restore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   have L := hc.lay
   have esp := pubOf_esp h₁.pub
   have hsv : SavedAt s.mem (p.2 8) s₀ := h₁.saved.frameK hf fun r hr => by
@@ -1131,9 +1158,22 @@ theorem cr_exit {p : BitVec 32 × (Nat → BitVec 32)} (hc : CrPure p) {s₀ s�
   exact WP.mono (exit_ok he.esi (by rw [he.esp, esp]) (covers_left he.wW) L.fw hsv hret)
     fun s' ⟨abi, m', _, _, _⟩ => ⟨abi, m'⟩
 
+/-- No instruction of `streamEncrypt`, or of what it calls, writes `ebp`. -/
+theorem sm4StreamEncryptFp : noFp (streamEncrypt vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, streamFinish, streamVerify, streamEncrypt, streamDecrypt, init, finEntry, finTag, cryptEntry,
+    crypt, cryptTail, cryptWhole, ctrCall, keyCall, ctrArgs, tag,
+    Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.setText, Impl.AesGcm.X86.textAbsorb, Impl.AesGcm.X86.firstFlush,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem streamEncrypt_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => streamCryptPre s₀ ∧ pubOf 9 s₀ = p ∧ s = s₀) (streamEncrypt vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ streamEncryptX86.post s₀ s') := by
+  refine Pc.of_fp sm4StreamEncryptFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, streamCryptPre s₀ ∧ pubOf 9 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1160,7 +1200,7 @@ theorem streamEncrypt_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     ((fr.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self ..).trans
       ((co default).frame.mono fun r hr => List.mem_cons_of_mem _ (List.mem_append_left _ hr))).trans
       (ta.frame.mono fun r hr => List.mem_cons_of_mem _ (List.mem_append_right _ hr))
-  refine WP.mono (cr_exit hc h₁ ta.env hf) fun s' ⟨abi, m'⟩ => ⟨abi, fun iv a pt hr hl hpt => ?_⟩
+  refine WP.mono (cr_exit hc h₁ ta.env hf) fun s' ⟨abi, m'⟩ hbp => ⟨abi hbp, fun iv a pt hr hl hpt => ?_⟩
   have hA : ∀ i, i < 9 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
   dsimp only
   rw [hA 0 (by decide), hA 1 (by decide)] at hr
@@ -1269,9 +1309,22 @@ open VG.Proof.Gcm (Absorbed Ctr xorKs)
 theorem streamDecrypt_eq : (streamDecrypt vg.callees ci.fn) = .seq (entry 8 ((crKeeps.flatMap (fun p => keep p.1 p.2) ++ [])))
     (.seq (textAbsorb vg.callees) (.seq (.block setText) (.seq (crypt ci.fn) (.block restore)))) := rfl
 
+/-- No instruction of `streamDecrypt`, or of what it calls, writes `ebp`. -/
+theorem sm4StreamDecryptFp : noFp (streamDecrypt vg.callees ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  simp only [noFp, Code.all, streamFinish, streamVerify, streamEncrypt, streamDecrypt, init, finEntry, finTag, cryptEntry,
+    crypt, cryptTail, cryptWhole, ctrCall, keyCall, ctrArgs, tag,
+    Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.setText, Impl.AesGcm.X86.textAbsorb, Impl.AesGcm.X86.firstFlush,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, gh_fp vg]
+  decide
+
 theorem streamDecrypt_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => streamCryptPre s₀ ∧ pubOf 9 s₀ = p ∧ s = s₀) (streamDecrypt vg.callees ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ streamDecryptX86.post s₀ s') := by
+  refine Pc.of_fp sm4StreamDecryptFp (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, streamCryptPre s₀ ∧ pubOf 9 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1312,7 +1365,7 @@ theorem streamDecrypt_pc (p : BitVec 32 × (Nat → BitVec 32)) :
     ((ta.frame.mono fun r hr => List.mem_cons_of_mem _ (List.mem_append_right _ hr)).trans
       (fr.mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self ..)).trans
       ((co default).frame.mono fun r hr => List.mem_cons_of_mem _ (List.mem_append_left _ hr))
-  refine WP.mono (cr_exit hc h₁ (co default).env hf) fun s' ⟨abi, m'⟩ => ⟨abi, fun iv a c hr hl hct => ?_⟩
+  refine WP.mono (cr_exit hc h₁ (co default).env hf) fun s' ⟨abi, m'⟩ hbp => ⟨abi hbp, fun iv a c hr hl hct => ?_⟩
   obtain hA : ∀ i, i < 9 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
   dsimp only
   rw [hA 0 (by decide), hA 1 (by decide)] at hr
@@ -1708,9 +1761,23 @@ theorem iMid_ok {p : BitVec 32 × (Nat → BitVec 32)} (hc : InitPure p) {s₀ s
       simp only [List.mem_singleton] at hr; subst hr; exact cd, ← hZ₁, blockAt, zero4_bytes', ofBytes_zeros]
   · simp only [mem_setMem, mem_setReg, mem_arithFlags]; exact hsv
 
+/-- No instruction of `init`, or of what it calls, writes `ebp`. -/
+theorem sm4InitFp (ki : KeyImpl) (ci : CtrImpl) : noFp (init ki.fn ci.fn) = true := by
+  have hc : ci.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ci.fp
+  have hk : ki.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := ki.fp
+  simp only [noFp, Code.all, streamFinish, streamVerify, streamEncrypt, streamDecrypt, init, finEntry, finTag, cryptEntry,
+    crypt, cryptTail, cryptWhole, ctrCall, keyCall, ctrArgs, tag,
+    Impl.AesGcm.X86.absorb, Impl.AesGcm.X86.absorbHead, Impl.AesGcm.X86.absorbWhole,
+    Impl.AesGcm.X86.absorbTail, Impl.AesGcm.X86.flush, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.ghash1,
+    Impl.AesGcm.X86.lens, Impl.AesGcm.X86.tagOut, Impl.AesGcm.X86.recv, Impl.AesGcm.X86.cmp,
+    Impl.AesGcm.X86.setText, Impl.AesGcm.X86.textAbsorb, Impl.AesGcm.X86.firstFlush,
+    Impl.AesGcm.X86.entry, GcmImpl.callees, Bool.and_true, hc, hk]
+  decide
+
 theorem init_pc (ki : KeyImpl) (ci : CtrImpl) (p : BitVec 32 × (Nat → BitVec 32)) :
     Pc (fun (s₀ : State) s => initPre s₀ ∧ pubOf 3 s₀ = p ∧ s = s₀) (init ki.fn ci.fn)
       (fun s₀ s' => abiPreserved s₀ s' ∧ initX86.post s₀ s') := by
+  refine Pc.of_fp (sm4InitFp ki ci) (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   by_cases hex : ∃ s₀, initPre s₀ ∧ pubOf 3 s₀ = p
   swap
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
@@ -1791,7 +1858,7 @@ theorem init_pc (ki : KeyImpl) (ci : CtrImpl) (p : BitVec 32 × (Nat → BitVec 
     rw [hwr₀, hp.2.1, pubOf_arg h₁.pub (i := 2) (by decide)]; exact covers_of_mem (by simp)
   refine WP.mono (exit_ok (W := p.2 2) bp (by rw [g.saved .esp (by decide), hm.esp, pubOf_esp h₁.pub])
     (covers_left wW) hc.fw hsv hret)
-    fun s'' ⟨abi, m'', _, _, _⟩ => ⟨abi, ?_⟩
+    fun s'' ⟨abi, m'', _, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   obtain hA : ∀ i, i < 3 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
   show KeyRepr s''.mem _ _
   rw [hA 0 (by decide), hA 1 (by decide), m'']

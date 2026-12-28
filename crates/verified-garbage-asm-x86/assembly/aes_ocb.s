@@ -20,7 +20,6 @@ vg_aes_ocb_init_aesni:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+184], eax
@@ -69,7 +68,6 @@ vg_aes_ocb_init_aesni:
 	sub esi, 512
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
@@ -137,7 +135,6 @@ vg_aes_ocb_seal_aesni:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -1426,7 +1423,6 @@ vg_aes_ocb_seal_aesni:
 	jne 270b
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
@@ -1492,7 +1488,6 @@ vg_aes_ocb_open_aesni:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -2858,7 +2853,6 @@ vg_aes_ocb_open_aesni:
 	mov eax, DWORD PTR [esi+284]
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
@@ -2909,7 +2903,6 @@ vg_aes_ocb_init_ssse3:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+184], eax
@@ -2958,7 +2951,6 @@ vg_aes_ocb_init_ssse3:
 	sub esi, 512
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
@@ -3026,7 +3018,6 @@ vg_aes_ocb_seal_ssse3:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -3938,7 +3929,6 @@ vg_aes_ocb_seal_ssse3:
 	jne 245b
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
@@ -4004,7 +3994,6 @@ vg_aes_ocb_open_ssse3:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -4960,7 +4949,6 @@ vg_aes_ocb_open_ssse3:
 	mov eax, DWORD PTR [esi+284]
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
@@ -5011,7 +4999,6 @@ vg_aes_ocb_init:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+184], eax
@@ -5060,7 +5047,6 @@ vg_aes_ocb_init:
 	sub esi, 512
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
@@ -5128,7 +5114,6 @@ vg_aes_ocb_seal:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -6040,7 +6025,6 @@ vg_aes_ocb_seal:
 	jne 245b
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
@@ -6106,7 +6090,6 @@ vg_aes_ocb_open:
 	mov DWORD PTR [eax+128], ebx
 	mov DWORD PTR [eax+132], esi
 	mov DWORD PTR [eax+136], edi
-	mov DWORD PTR [eax+140], ebp
 	mov esi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [esi+176], eax
@@ -7062,7 +7045,6 @@ vg_aes_ocb_open:
 	mov eax, DWORD PTR [esi+284]
 	mov ebx, DWORD PTR [esi+128]
 	mov edi, DWORD PTR [esi+136]
-	mov ebp, DWORD PTR [esi+140]
 	mov esi, DWORD PTR [esi+132]
 	lea esp, [esp+2608]
 	pxor xmm0, xmm0
