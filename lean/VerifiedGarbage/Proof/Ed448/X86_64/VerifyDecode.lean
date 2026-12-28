@@ -41,7 +41,7 @@ theorem byteBlock_ok {s : State} {base p : Addr} (hs : Scr s base) (hp : s.gpr .
       t.mem = s.mem.writeW (off base SIGN) (BitVec.ofNat 64 ((s.mem (p + BitVec.ofNat 64 56)).toNat / 128)) ∧
       t.gpr .rdx = BitVec.ofNat 64 ((s.mem (p + BitVec.ofNat 64 56)).toNat % 128) ∧
       (∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
-  have wb : InRegions s.wr (base + BitVec.ofNat 64 SIGN) 8 := hs.wr.inRegions (contains_sc (by decide))
+  have wb : InRegions s.wr (base + BitVec.ofNat 64 SIGN) 8 := ⟨_, hs.wr, contains_sc (by decide)⟩
   erun [hp, hr, hs.rdi, wb]
   have hb := (s.mem (p + 56#64)).isLt
   refine ⟨?_, ?_, fun r h1 h2 => by simp only [h1, h2, ite_false]⟩
@@ -202,7 +202,7 @@ theorem signA_ok {s : State} {base : Addr} (hs : Scr s base) {sb : Nat} (hsb : w
       (t.gpr .rdx = 0 ↔ ∀ i < 7, s.gpr (w i) = 0) ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have rb : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 SIGN) 8 := hs.read (by decide)
-  have wb : InRegions s.wr (base + BitVec.ofNat 64 NEG) 8 := hs.wr.inRegions (contains_sc (by decide))
+  have wb : InRegions s.wr (base + BitVec.ofNat 64 NEG) 8 := ⟨_, hs.wr, contains_sc (by decide)⟩
   erun [hs.rdi, rb, wb, List.range_succ, List.range_zero, List.nil_append, List.map_append, List.map_cons,
     List.map_nil, w, W, List.getD_cons_succ, List.getD_cons_zero, Nat.reduceAdd, List.cons_append,
     List.append_assoc, List.singleton_append]

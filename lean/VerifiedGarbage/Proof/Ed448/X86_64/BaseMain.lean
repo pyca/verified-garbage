@@ -77,13 +77,13 @@ theorem digit_ok {s : State} {base : Addr} (hs : Scr s base) {t : Nat}
       u.gpr .r15 = BitVec.ofNat 64 (a + b * 2 + c * 4 + d * 8) ∧
       Keeps [Reg.rdx, .r15] s u := by
   obtain ia : InRegions (s.rd ++ s.wr) (off base (BITS + t)) 1 :=
-    (hs.wr.append _).inRegions (contains_sc (by simp only [BITS]; omega_using [ht]))
+    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [BITS]; omega_using [ht])⟩
   obtain ib : InRegions (s.rd ++ s.wr) (off base (BITS + 114 + t)) 1 :=
-    (hs.wr.append _).inRegions (contains_sc (by simp only [BITS]; omega_using [ht]))
+    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [BITS]; omega_using [ht])⟩
   obtain ic : InRegions (s.rd ++ s.wr) (off base (BITS + 228 + t)) 1 :=
-    (hs.wr.append _).inRegions (contains_sc (by simp only [BITS]; omega_using [ht]))
+    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [BITS]; omega_using [ht])⟩
   obtain id : InRegions (s.rd ++ s.wr) (off base (BITS + 342 + t)) 1 :=
-    (hs.wr.append _).inRegions (contains_sc (by simp only [BITS]; omega_using [ht]))
+    ⟨_, List.mem_append_right _ hs.wr, contains_sc (by simp only [BITS]; omega_using [ht])⟩
   apply WP.of_runBlock
   simp only [combDigit, Keeps, runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
     execAlu, State.load8, ea_set .r15 _ _ (by decide) (by decide), ea_set .rdx _ _ (by decide) (by decide), ea_flags, ea_bitsAt hs.rdi hb, ia, ib, ic, id, ba, bb, bc, bd,

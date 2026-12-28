@@ -49,7 +49,7 @@ theorem orBad_ok {s : State} {base : Addr} (hs : Scr s base) :
       t.mem = s.mem.writeW (off base BAD) (word s.mem base BAD ||| s.gpr .rdx) ∧
       (∀ r, r ≠ .rax → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   have rb : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 BAD) 8 := hs.read (by decide)
-  have wb : InRegions s.wr (base + BitVec.ofNat 64 BAD) 8 := hs.wr.inRegions (contains_sc (by decide))
+  have wb : InRegions s.wr (base + BitVec.ofNat 64 BAD) 8 := ⟨_, hs.wr, contains_sc (by decide)⟩
   erun [orBad, hs.rdi, rb, wb]
   exact fun r hr => by simp only [hr, ite_false]
 

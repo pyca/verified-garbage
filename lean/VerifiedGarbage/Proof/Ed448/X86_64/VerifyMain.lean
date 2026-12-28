@@ -87,7 +87,7 @@ theorem bitJO_ok {s : State} {base : Addr} (hs : Scr s base) {i : Nat} (hi : i <
       (∀ r, r ≠ .rdx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = s.mem.writeW (off base (o + (8 * i + j))) (BitVec.ofNat 8 ((b.toNat >>> j) &&& 1)) := by
   obtain w : InRegions s.wr (off base (o + (8 * i + j))) 1 :=
-    hs.wr.inRegions (contains_sc (by omega_arith))
+    ⟨_, hs.wr, contains_sc (by omega_arith)⟩
   obtain e := bit_byte b j hj
   apply WP.of_runBlock
   rcases Nat.eq_zero_or_pos j with rfl | hj0
@@ -844,7 +844,7 @@ theorem storeZ_ok {s : State} {base : Addr} (hs : Scr s base) (r : Reg) {d : Nat
     WP isa (.block ([.store (sc d) r] : List Instr)) s fun t =>
       t.mem = s.mem.writeW (off base d) (s.gpr r) ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
         t.zf = s.zf := by
-  obtain w : InRegions s.wr (base + BitVec.ofNat 64 d) 8 := hs.wr.inRegions (contains_sc hd)
+  obtain w : InRegions s.wr (base + BitVec.ofNat 64 d) 8 := ⟨_, hs.wr, contains_sc hd⟩
   erun [hs.rdi, w]
 
 theorem vdecodeInit_eq : ([.mov .rsi (.mem (sc PSIG)), .store (sc PCUR) .rsi, .mov32 .rbx (.imm 2),
