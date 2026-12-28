@@ -32,6 +32,8 @@ meta import VerifiedGarbage.TCB.Mem
 meta import VerifiedGarbage.TCB.X86.State
 meta import VerifiedGarbage.TCB.X86.Isa
 meta import VerifiedGarbage.Proof.Framework.X86.Exec
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 /-! ### `Rc4.X86.Apply`, which this module and modules that import it used -/
 
@@ -409,17 +411,16 @@ namespace VG.Proof.Rc4.X86
 open VG VG.X86 VG.Impl.Rc4.X86 VG.Proof.Rc4
 open VG.Proof.MlDsa.X86.Pack (Keep WP.keep writesOnly addr_of_fit)
 
-/-- The memory once `save` has stored `b`, `si`, `di` and `bp` at `S`. -/
-def savedMem (m : Mem) (S : BitVec 32) (b si di bp : BitVec 32) : Mem :=
-  (((m.writeW (S.setWidth 64 + BitVec.ofNat 64 0) b).writeW (S.setWidth 64 + BitVec.ofNat 64 4) si).writeW
-    (S.setWidth 64 + BitVec.ofNat 64 8) di).writeW (S.setWidth 64 + BitVec.ofNat 64 12) bp
+/-- The memory once `save` has stored `b`, `si` and `di` at `S`. -/
+def savedMem (m : Mem) (S : BitVec 32) (b si di : BitVec 32) : Mem :=
+  ((m.writeW (S.setWidth 64 + BitVec.ofNat 64 0) b).writeW (S.setWidth 64 + BitVec.ofNat 64 4) si).writeW
+    (S.setWidth 64 + BitVec.ofNat 64 8) di
 
-/-- Our caller's `ebx`, `esi`, `edi` and `ebp` (of `s₀`) are at `S` in `m`. -/
+/-- Our caller's `ebx`, `esi` and `edi` (of `s₀`) are at `S` in `m`. -/
 def Saved (m : Mem) (S : BitVec 32) (s₀ : State) : Prop :=
   m.readW (S.setWidth 64 + BitVec.ofNat 64 0) 32 = s₀.gpr .ebx ∧
     m.readW (S.setWidth 64 + BitVec.ofNat 64 4) 32 = s₀.gpr .esi ∧
-    m.readW (S.setWidth 64 + BitVec.ofNat 64 8) 32 = s₀.gpr .edi ∧
-    m.readW (S.setWidth 64 + BitVec.ofNat 64 12) 32 = s₀.gpr .ebp
+    m.readW (S.setWidth 64 + BitVec.ofNat 64 8) 32 = s₀.gpr .edi
 
 theorem save_addr {S : BitVec 32} (hS : S.toNat + 64 ≤ 2 ^ 32) {d : Nat} (hd : d < 64) :
     addr S d = S.setWidth 64 + BitVec.ofNat 64 d := addr_of_fit (by omega_using [hS, hd])
@@ -429,7 +430,7 @@ theorem save_ok (s : State) (S : BitVec 32) (hS : S.toNat + 64 ≤ 2 ^ 32)
     (hv : s.mem.readW (addr (s.gpr .esp) 16) 32 = S)
     (hw : InRegions s.wr (S.setWidth 64) 64) :
     WP isa (.block save) s fun t =>
-      t.mem = savedMem s.mem S (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) (s.gpr .ebp) ∧
+      t.mem = savedMem s.mem S (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) ∧
       Keep [.ecx] s t := by
   have w (d : Nat) (hd : d + 4 ≤ 64) : InRegions s.wr (addr S d) 4 := by
     rw [save_addr hS (by omega_using [hd])]
@@ -437,13 +438,12 @@ theorem save_ok (s : State) (S : BitVec 32) (hS : S.toNat + 64 ≤ 2 ^ 32)
   have w0 := w 0 (by decide)
   have w4 := w 4 (by decide)
   have w8 := w 8 (by decide)
-  have w12 := w 12 (by decide)
-  rw [save_addr hS (by decide)] at w0 w4 w8 w12
+  rw [save_addr hS (by decide)] at w0 w4 w8
   refine WP.mono (WP.keep (Q := fun t =>
-      t.mem = savedMem s.mem S (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi) (s.gpr .ebp)) [.ecx] ?_
+      t.mem = savedMem s.mem S (s.gpr .ebx) (s.gpr .esi) (s.gpr .edi)) [.ecx] ?_
     (by decide +kernel)) fun t ⟨h, hk⟩ => ⟨h, hk⟩
   unfold save
-  rrun [ha, hv, save_addr hS, w0, w4, w8, w12]
+  rrun [ha, hv, save_addr hS, w0, w4, w8]
   rfl
 
 theorem saved_sep (S : BitVec 32) {d e : Nat} (h : d + 4 ≤ e ∨ e + 4 ≤ d) (hd : d < 64)
@@ -453,25 +453,20 @@ theorem saved_sep (S : BitVec 32) {d e : Nat} (h : d + 4 ≤ e ∨ e + 4 ≤ d) 
   Offset.sep _ h (by omega_using [hd]) (by omega_using [he])
 
 theorem saved_savedMem (m : Mem) (S : BitVec 32) (s₀ : State) :
-    Saved (savedMem m S (s₀.gpr .ebx) (s₀.gpr .esi) (s₀.gpr .edi) (s₀.gpr .ebp)) S s₀ := by
+    Saved (savedMem m S (s₀.gpr .ebx) (s₀.gpr .esi) (s₀.gpr .edi)) S s₀ := by
   unfold savedMem Saved
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [Mem.readW_writeW_sep (saved_sep S (d := 0) (e := 12) (by omega_using []) (by omega_using []) (by omega_using []))
-      (by decide), Mem.readW_writeW_sep (saved_sep S (d := 0) (e := 8) (by omega_using []) (by omega_using [])
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Mem.readW_writeW_sep (saved_sep S (d := 0) (e := 8) (by omega_using []) (by omega_using [])
       (by omega_using [])) (by decide), Mem.readW_writeW_sep (saved_sep S (d := 0) (e := 4) (by omega_using [])
       (by omega_using []) (by omega_using [])) (by decide), Mem.readW_writeW_self32]
-  · rw [Mem.readW_writeW_sep (saved_sep S (d := 4) (e := 12) (by omega_using []) (by omega_using []) (by omega_using []))
-      (by decide), Mem.readW_writeW_sep (saved_sep S (d := 4) (e := 8) (by omega_using []) (by omega_using [])
+  · rw [Mem.readW_writeW_sep (saved_sep S (d := 4) (e := 8) (by omega_using []) (by omega_using [])
       (by omega_using [])) (by decide), Mem.readW_writeW_self32]
-  · rw [Mem.readW_writeW_sep (saved_sep S (d := 8) (e := 12) (by omega_using []) (by omega_using []) (by omega_using []))
-      (by decide), Mem.readW_writeW_self32]
   · rw [Mem.readW_writeW_self32]
 
 /-- What `save` writes lies within `scratch`. -/
-theorem savedMem_frame (m : Mem) (S : BitVec 32) (b si di bp : BitVec 32) :
-    Frame [⟨S.setWidth 64, 64⟩] m (savedMem m S b si di bp) := by
+theorem savedMem_frame (m : Mem) (S : BitVec 32) (b si di : BitVec 32) :
+    Frame [⟨S.setWidth 64, 64⟩] m (savedMem m S b si di) := by
   unfold savedMem
-  refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   refine Frame.writeW ?_ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
@@ -484,9 +479,8 @@ theorem Saved.frame {m m' : Mem} {S : BitVec 32} {s₀ : State} {rs : List Regio
   have e (d : Nat) (hd' : d + 4 ≤ 16) :
       m'.readW (S.setWidth 64 + BitVec.ofNat 64 d) 32 = m.readW (S.setWidth 64 + BitVec.ofNat 64 d) 32 :=
     hf.readW (Offset.contains_base _ hd' (by omega_using [hd'])) hd (by decide)
-  obtain ⟨h0, h4, h8, h12⟩ := h
-  exact ⟨(e 0 (by decide)).trans h0, (e 4 (by decide)).trans h4, (e 8 (by decide)).trans h8,
-    (e 12 (by decide)).trans h12⟩
+  obtain ⟨h0, h4, h8⟩ := h
+  exact ⟨(e 0 (by decide)).trans h0, (e 4 (by decide)).trans h4, (e 8 (by decide)).trans h8⟩
 
 theorem restore_ok (s₀ s : State) (S : BitVec 32) (hS : S.toNat + 64 ≤ 2 ^ 32)
     (ha : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 16) 4)
@@ -494,22 +488,21 @@ theorem restore_ok (s₀ s : State) (S : BitVec 32) (hS : S.toNat + 64 ≤ 2 ^ 3
     (hr : InRegions (s.rd ++ s.wr) (S.setWidth 64) 64) (hs : Saved s.mem S s₀) :
     WP isa (.block restore) s fun t =>
       t.gpr .ebx = s₀.gpr .ebx ∧ t.gpr .esi = s₀.gpr .esi ∧ t.gpr .edi = s₀.gpr .edi ∧
-      t.gpr .ebp = s₀.gpr .ebp ∧ t.mem = s.mem ∧ Keep [.ecx, .ebx, .esi, .edi, .ebp] s t := by
+      t.mem = s.mem ∧ Keep [.ecx, .ebx, .esi, .edi] s t := by
   have r (d : Nat) (hd : d + 4 ≤ 64) : InRegions (s.rd ++ s.wr) (addr S d) 4 := by
     rw [save_addr hS (by omega_using [hd])]
     exact region_offset _ _ _ _ _ (by omega_using [hd]) hd hr
   have r0 := r 0 (by decide)
   have r4 := r 4 (by decide)
   have r8 := r 8 (by decide)
-  have r12 := r 12 (by decide)
-  rw [save_addr hS (by decide)] at r0 r4 r8 r12
-  obtain ⟨h0, h4, h8, h12⟩ := hs
+  rw [save_addr hS (by decide)] at r0 r4 r8
+  obtain ⟨h0, h4, h8⟩ := hs
   refine WP.mono (WP.keep (Q := fun t =>
       t.gpr .ebx = s₀.gpr .ebx ∧ t.gpr .esi = s₀.gpr .esi ∧ t.gpr .edi = s₀.gpr .edi ∧
-      t.gpr .ebp = s₀.gpr .ebp ∧ t.mem = s.mem) [.ecx, .ebx, .esi, .edi, .ebp] ?_
-    (by decide +kernel)) fun t ⟨h, hk⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, hk⟩
+      t.mem = s.mem) [.ecx, .ebx, .esi, .edi] ?_
+    (by decide +kernel)) fun t ⟨h, hk⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, hk⟩
   unfold restore
-  rrun [ha, hv, save_addr hS, r0, r4, r8, r12, h0, h4, h8, h12]
+  rrun [ha, hv, save_addr hS, r0, r4, r8, h0, h4, h8]
 
 end VG.Proof.Rc4.X86
 
@@ -1237,6 +1230,7 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) :
         bytesAt t.mem (D.setWidth 64) L.toNat = (upd s P D L.toNat).2) ∧
       Frame (applyRegions P D L Sc) s.mem t.mem ∧ t.gpr .ebx = s.gpr .ebx ∧
       t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebp = s.gpr .ebp := by
+  refine WP.of_fp (by lit_decide : noFp VG.Impl.Rc4.X86.apply = true) ?_
   unfold VG.Impl.Rc4.X86.apply
   refine WP.seq (WP.mono (apply_entry s hp) fun a ⟨ham, hak, hax, haz⟩ => ?_)
   obtain hasp : a.gpr .esp = s.gpr .esp := hak.gpr (by decide)
@@ -1245,8 +1239,8 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) :
   · have hL : L.toNat = 0 := by rw [beq_iff_eq.mp hz]; rfl
     refine WP.block_nil ?_
     rw [hL, ham]
-    exact ⟨⟨rfl, rfl⟩, Frame.refl _ _, hak.gpr (by decide), hak.gpr (by decide),
-      hak.gpr (by decide), hak.gpr (by decide)⟩
+    exact fun hbp => ⟨⟨rfl, rfl⟩, Frame.refl _ _, hak.gpr (by decide), hak.gpr (by decide),
+      hak.gpr (by decide), hbp⟩
   obtain hL0 : L.toNat ≠ 0 := fun h => by
     have : L = 0#32 := BitVec.eq_of_toNat_eq h
     rw [this] at hnz
@@ -1258,7 +1252,7 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) :
     (by rw [hak.2.1, hak.2.2, hasp]; exact hp.arg_in (i := 3) (by decide))
     (by rw [ham, hasp]; exact hp.aS) hsc) fun b ⟨hbm, hbk⟩ => ?_
   obtain hsave : Frame [⟨Sc.setWidth 64, 64⟩] s.mem b.mem := by
-    rw [hbm, ham]; exact savedMem_frame _ _ _ _ _ _
+    rw [hbm, ham]; exact savedMem_frame _ _ _ _ _
   obtain hbf : Frame (applyRegions P D L Sc) s.mem b.mem :=
     hsave.mono fun r hr => by
       simp only [List.mem_singleton] at hr
@@ -1366,15 +1360,14 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) :
     (by rw [herd, hewr, hesp]; exact hp.arg_in (i := 3) (by decide))
     (by rw [hesp]; exact (hp.arg_eq hse (i := 3) (by decide)).trans hp.aS)
     (by rw [herd, hewr]; obtain ⟨r, hr, hc⟩ := hp.scratch; exact ⟨r, List.mem_append_right _ hr, hc⟩)
-    hsaved) fun g ⟨gbx, gsi, gdi, gbp, gm, _⟩ => ?_
+    hsaved) fun g ⟨gbx, gsi, gdi, gm, _⟩ hbp => ?_
   have hDP (o : Nat) (ho : o < 258) :
       Mem.Sep (D.setWidth 64) L.toNat (P.setWidth 64 + BitVec.ofNat 64 o) 1 :=
     sep_of_sub hp.ctxData.symm (contains_prefix _ (Nat.le_refl _))
       (Offset.contains_base _ (by omega_using [ho]) (by omega_using [ho]))
   obtain hLn : L.toNat < 2 ^ 64 := by have := L.isLt; omega_using []
   refine ⟨⟨?_, ?_⟩, by rw [gm]; exact hse, gbx.trans (hak.gpr (by decide)),
-    gsi.trans (hak.gpr (by decide)), gdi.trans (hak.gpr (by decide)),
-    gbp.trans (hak.gpr (by decide))⟩
+    gsi.trans (hak.gpr (by decide)), gdi.trans (hak.gpr (by decide)), hbp⟩
   · rw [gm, hem, context_finish]
     exact context_ext hd.table rfl rfl
   · rw [gm, hem, bytes_write_sep _ _ _ _ _ hLn (hDP 257 (by decide)),

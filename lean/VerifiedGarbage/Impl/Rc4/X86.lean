@@ -16,7 +16,7 @@ doubleword addresses, the PRGA index `i`, the key offset, the pointers and
 the lengths are public.
 
 Every argument is on the stack (cdecl), and no stack is used below them:
-our caller's `ebx`, `esi`, `edi` and `ebp` are saved in the first 16 bytes
+our caller's `ebx`, `esi` and `edi` are saved in the first 12 bytes
 of `scratch` (the stream function keeps `j` at `scratch[16]` during the
 keystream lookup) and restored from it at the end. Registers: the table at `edi`, the public index `i` in `esi`, the
 secret index of a lookup or replacement in `ebx`, its result in `eax`;
@@ -98,16 +98,16 @@ def replace : List Instr :=
 
 /-! ## Our caller's registers -/
 
-/-- Save our caller's `ebx`, `esi`, `edi` and `ebp` at the start of `scratch`
-(the fourth argument), through `ecx`. -/
+/-- Save our caller's `ebx`, `esi` and `edi` at the start of `scratch`
+(the fourth argument), through `ecx`; no instruction writes `ebp`. -/
 def save : List Instr :=
   [.mov .ecx (.mem (at_ .esp 16)), .store (at_ .ecx 0) .ebx, .store (at_ .ecx 4) .esi,
-   .store (at_ .ecx 8) .edi, .store (at_ .ecx 12) .ebp]
+   .store (at_ .ecx 8) .edi]
 
 /-- Restore them, through `ecx`. -/
 def restore : List Instr :=
   [.mov .ecx (.mem (at_ .esp 16)), .mov .ebx (.mem (at_ .ecx 0)), .mov .esi (.mem (at_ .ecx 4)),
-   .mov .edi (.mem (at_ .ecx 8)), .mov .ebp (.mem (at_ .ecx 12))]
+   .mov .edi (.mem (at_ .ecx 8))]
 
 /-! ## Initialization: `vg_rc4_init(key, key_len, ctx, scratch)` -/
 

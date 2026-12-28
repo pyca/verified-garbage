@@ -24,7 +24,6 @@ vg_rc4_init_ssse3:
 	mov DWORD PTR [ecx], ebx
 	mov DWORD PTR [ecx+4], esi
 	mov DWORD PTR [ecx+8], edi
-	mov DWORD PTR [ecx+12], ebp
 	mov edi, DWORD PTR [esp+12]
 	call 2f
 2:
@@ -274,7 +273,6 @@ vg_rc4_init_ssse3:
 	mov ebx, DWORD PTR [ecx]
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
-	mov ebp, DWORD PTR [ecx+12]
 	jmp 21f
 20:
 	mov eax, 1
@@ -326,7 +324,6 @@ vg_rc4_init:
 	mov DWORD PTR [ecx], ebx
 	mov DWORD PTR [ecx+4], esi
 	mov DWORD PTR [ecx+8], edi
-	mov DWORD PTR [ecx+12], ebp
 	mov edi, DWORD PTR [esp+12]
 	mov esi, 0
 22:
@@ -1284,7 +1281,6 @@ vg_rc4_init:
 	mov ebx, DWORD PTR [ecx]
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
-	mov ebp, DWORD PTR [ecx+12]
 	jmp 21f
 20:
 	mov eax, 1
@@ -1335,7 +1331,6 @@ vg_rc4_apply_ssse3:
 	mov DWORD PTR [ecx], ebx
 	mov DWORD PTR [ecx+4], esi
 	mov DWORD PTR [ecx+8], edi
-	mov DWORD PTR [ecx+12], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+4]
 	movzx ebx, BYTE PTR [edi+257]
@@ -1716,7 +1711,6 @@ vg_rc4_apply_ssse3:
 	mov ebx, DWORD PTR [ecx]
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
-	mov ebp, DWORD PTR [ecx+12]
 20:
 	lea esp, [esp+88]
 	pxor xmm0, xmm0
@@ -1767,7 +1761,6 @@ vg_rc4_apply:
 	mov DWORD PTR [ecx], ebx
 	mov DWORD PTR [ecx+4], esi
 	mov DWORD PTR [ecx+8], edi
-	mov DWORD PTR [ecx+12], ebp
 	mov esi, eax
 	mov edi, DWORD PTR [esp+4]
 	movzx ebx, BYTE PTR [edi+257]
@@ -3145,7 +3138,6 @@ vg_rc4_apply:
 	mov ebx, DWORD PTR [ecx]
 	mov esi, DWORD PTR [ecx+4]
 	mov edi, DWORD PTR [ecx+8]
-	mov ebp, DWORD PTR [ecx+12]
 20:
 	lea esp, [esp+84]
 	pxor xmm0, xmm0

@@ -40,8 +40,10 @@ public import VerifiedGarbage.Proof.Rc4.X86.ConstantTime
 public import VerifiedGarbage.Proof.Rc4.X86.Frame
 import VerifiedGarbage.Proof.Modes.X86.Ops
 import VerifiedGarbage.Proof.Framework.X86.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Impl.Rc4.X86.Ssse3
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 meta import VerifiedGarbage.Proof.Framework.X86.Taint
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 meta import VerifiedGarbage.Proof.Framework.Taint
@@ -2616,8 +2618,7 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) (
       (contextAt t.mem (P.setWidth 64) = (upd s P D L.toNat).1 ∧
         bytesAt t.mem (D.setWidth 64) L.toNat = (upd s P D L.toNat).2) ∧
       Frame (below (s.gpr .esp) 4 :: applyRegions P D L Sc) s.mem t.mem ∧ t.gpr .ebx = s.gpr .ebx ∧
-      t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebp = s.gpr .ebp ∧
-      t.gpr .esp = s.gpr .esp := by
+      t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .esp = s.gpr .esp := by
   have hLlt := L.isLt
   have mP : (⟨P.setWidth 64, 258⟩ : Region) ∈ applyRegions P D L Sc := List.mem_cons_self
   have mD : (⟨D.setWidth 64, L.toNat⟩ : Region) ∈ applyRegions P D L Sc :=
@@ -2632,7 +2633,7 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) (
     refine WP.block_nil ?_
     rw [hL, ham]
     exact ⟨⟨rfl, rfl⟩, Frame.refl _ _, hak.gpr (by decide), hak.gpr (by decide), hak.gpr (by decide),
-      hak.gpr (by decide), hasp⟩
+      hasp⟩
   obtain hL0 : L.toNat ≠ 0 := fun h => by
     have : L = 0#32 := BitVec.eq_of_toNat_eq h
     rw [this] at hnz
@@ -2645,7 +2646,7 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) (
     (by rw [hak.2.1, hak.2.2, hasp]; exact hp.arg_in (i := 3) (by decide))
     (by rw [ham, hasp]; exact hp.aS) hsc) fun b ⟨hbm, hbk⟩ => ?_
   obtain hsave : Frame [⟨Sc.setWidth 64, 64⟩] s.mem b.mem := by
-    rw [hbm, ham]; exact savedMem_frame _ _ _ _ _ _
+    rw [hbm, ham]; exact savedMem_frame _ _ _ _ _
   obtain hbf : Frame (applyRegions P D L Sc) s.mem b.mem :=
     hsave.mono fun r hr => by
       simp only [List.mem_singleton] at hr
@@ -2882,13 +2883,13 @@ theorem apply_ok (s : State) {P D L Sc : BitVec 32} (hp : ApplyPre s P D L Sc) (
       rw [show f.gpr .esp = e.gpr .esp from
         (hfk.gpr (by decide)).trans ((gg _ (by decide) (by decide) (by decide)).trans hg.sp)]
       exact (hpe.arg_eq hef (i := 3) (by decide)).trans hpe.aS)
-    (by rw [hfrd, hfwr]; exact (by obtain ⟨r, hr, hc⟩ := hp.scratch; exact ⟨r, List.mem_append_right _ hr, hc⟩ : InRegions (s.rd ++ s.wr) (Sc.setWidth 64) 64)) hsaved) fun h ⟨gbx, gsi, gdi, gbp, gm, gk⟩ => ?_
+    (by rw [hfrd, hfwr]; exact (by obtain ⟨r, hr, hc⟩ := hp.scratch; exact ⟨r, List.mem_append_right _ hr, hc⟩ : InRegions (s.rd ++ s.wr) (Sc.setWidth 64) 64)) hsaved) fun h ⟨gbx, gsi, gdi, gm, gk⟩ => ?_
   have hDP (o : Nat) (ho : o < 258) :
       Mem.Sep (D.setWidth 64) L.toNat (P.setWidth 64 + BitVec.ofNat 64 o) 1 :=
     sep_of_sub hp.ctxData.symm (contains_prefix _ (Nat.le_refl _))
       (Offset.contains_base _ (by omega) (by omega))
   refine ⟨⟨?_, ?_⟩, by rw [gm]; exact hsf, gbx.trans (hak.gpr (by decide)), gsi.trans (hak.gpr (by decide)),
-    gdi.trans (hak.gpr (by decide)), gbp.trans (hak.gpr (by decide)), (gk.gpr (by decide)).trans hfsp⟩
+    gdi.trans (hak.gpr (by decide)), (gk.gpr (by decide)).trans hfsp⟩
   · rw [gm, hfm, context_finish, ← hupd]
     exact context_ext hg.table rfl rfl
   · rw [gm, hfm, bytes_write_sep _ _ _ _ _ (by omega) (hDP 257 (by decide)),
@@ -3196,7 +3197,7 @@ theorem init_valid (s : State) (hp : InitPre s) (hlen : 1 ≤ (arg s 1).toNat �
       contextAt t.mem ((arg s 2).setWidth 64) =
         { table := keySchedule (bytesAt s.mem ((arg s 0).setWidth 64) (arg s 1).toNat), i := 0, j := 0 } ∧
       Frame [below (s.gpr .esp) 4, ⟨(arg s 2).setWidth 64, 258⟩, ⟨(arg s 3).setWidth 64, 64⟩] s.mem t.mem ∧
-      t.gpr .ebx = s.gpr .ebx ∧ t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebp = s.gpr .ebp ∧
+      t.gpr .ebx = s.gpr .ebx ∧ t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧
       t.gpr .esp = s.gpr .esp := by
   obtain fit : (arg s 2).toNat + 256 ≤ 2 ^ 32 := by have := hp.ctxFit; omega
   obtain hT : InRegions s.wr ((arg s 2).setWidth 64) 256 := by
@@ -3214,7 +3215,7 @@ theorem init_valid (s : State) (hp : InitPre s) (hlen : 1 ≤ (arg s 1).toNat �
     fun a ⟨ham, hak⟩ => ?_
   obtain haf : InitFrame s a.mem := by
     rw [ham]
-    exact (savedMem_frame _ _ _ _ _ _).mono fun r hr => by
+    exact (savedMem_frame _ _ _ _ _).mono fun r hr => by
       simp only [List.mem_singleton] at hr
       subst hr
       exact mS
@@ -3408,8 +3409,8 @@ theorem init_valid (s : State) (hp : InitPre s) (hlen : 1 ≤ (arg s 1).toNat �
   refine WP.mono (restore_ok s f' (arg s 3) hp.scratchFit
     (by rw [hfrd, hfwr, hfS]; exact hp.arg_in (i := 3) (by decide))
     (by rw [hfS]; exact argm f'.mem hdf 3 (by decide))
-    (by rw [hfrd, hfwr]; exact inr_wr hp.scratch) hsaved) fun z ⟨zbx, zsi, zdi, zbp, zm, zk⟩ => ?_
-  refine ⟨(zk.gpr (by decide)).trans fax, ?_, ?_, zbx, zsi, zdi, zbp, (zk.gpr (by decide)).trans hfS⟩
+    (by rw [hfrd, hfwr]; exact inr_wr hp.scratch) hsaved) fun z ⟨zbx, zsi, zdi, zm, zk⟩ => ?_
+  refine ⟨(zk.gpr (by decide)).trans fax, ?_, ?_, zbx, zsi, zdi, (zk.gpr (by decide)).trans hfS⟩
   · rw [zm, fm', context_finish, hh.table, ← keySchedule_eq, hkey]
     rfl
   · rw [zm]
@@ -3428,7 +3429,7 @@ theorem init_ok (s : State) (hp : InitPre s) (hsp4 : 4 ≤ (s.gpr .esp).toNat)
       | .ok ctx => t.gpr .eax = 0#32 ∧ contextAt t.mem ((arg s 2).setWidth 64) = ctx
       | .error .invalidKeyLength => t.gpr .eax = 1#32) ∧
       Frame [below (s.gpr .esp) 4, ⟨(arg s 2).setWidth 64, 258⟩, ⟨(arg s 3).setWidth 64, 64⟩] s.mem t.mem ∧
-      t.gpr .ebx = s.gpr .ebx ∧ t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebp = s.gpr .ebp ∧
+      t.gpr .ebx = s.gpr .ebx ∧ t.gpr .esi = s.gpr .esi ∧ t.gpr .edi = s.gpr .edi ∧
       t.gpr .esp = s.gpr .esp := by
   unfold Impl.Rc4.X86.Ssse3.init
   refine WP.seq ?_
@@ -3458,17 +3459,17 @@ theorem init_ok (s : State) (hp : InitPre s) (hsp4 : 4 ≤ (s.gpr .esp).toNat)
     change ¬ (1 ≤ (arg s 1).toNat ∧ (arg s 1).toNat ≤ 256) at hn'
     simp only [VG.Spec.Rc4.init, bytes_length, hn', ite_false]
     refine wp_movi fun u v => WP.block_nil ?_
-    refine ⟨v.gpr, by rw [v.mem, htm]; exact Frame.refl _ _, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    refine ⟨v.gpr, by rw [v.mem, htm]; exact Frame.refl _ _, ?_, ?_, ?_, ?_⟩ <;>
       exact (v.other _ (by decide)).trans (hg _ (by decide))
   · have hg' : good := Classical.not_not.mp (of_decide_eq_false hy)
     change 1 ≤ (arg s 1).toNat ∧ (arg s 1).toNat ≤ 256 at hg'
     simp only [VG.Spec.Rc4.init, bytes_length, hg', and_self, ite_true]
     refine WP.mono (init_valid t htp (by rw [ha]; exact hg') (by rw [hg _ (by decide)]; exact hsp4)
       (by rw [hg _ (by decide), ha, ha]; exact hkS)
-      (by rw [hg _ (by decide), ha]; exact hsS)) fun u ⟨hu0, huc, huf, hbx, hsi, hdi, hbp, hsp⟩ => ?_
+      (by rw [hg _ (by decide), ha]; exact hsS)) fun u ⟨hu0, huc, huf, hbx, hsi, hdi, hsp⟩ => ?_
     simp only [ha, htm, hg .esp (by decide)] at huc huf
     exact ⟨⟨hu0, huc⟩, huf, hbx.trans (hg _ (by decide)), hsi.trans (hg _ (by decide)),
-      hdi.trans (hg _ (by decide)), hbp.trans (hg _ (by decide)), hsp.trans (hg _ (by decide))⟩
+      hdi.trans (hg _ (by decide)), hsp.trans (hg _ (by decide))⟩
 
 /-! ## The contracts
 
@@ -3582,8 +3583,9 @@ theorem init_correct (s : State) (hs : initC4.pre s) :
       scratch := ⟨_, by rw [hwr]; exact List.mem_cons_of_mem _ List.mem_cons_self, Region.contains_self _ _⟩
       keyFit := kfit, ctxFit := cfit, scratchFit := sfit, spFit := spfit
       keyCtx := kc, keyScratch := ks, ctxScratch := cs, argsCtx := ac, argsScratch := as }
-  refine WP.mono (init_ok s hp sp4 hkS hsS) fun t ⟨hpost, hf, hbx, hsi, hdi, hbp, hsp⟩ =>
-    ⟨⟨callee_saved hsp hbx hsi hdi hbp, ?_⟩, ?_⟩
+  refine WP.of_fp (by lit_decide : noFp Impl.Rc4.X86.Ssse3.init = true)
+    (WP.mono (init_ok s hp sp4 hkS hsS) fun t ⟨hpost, hf, hbx, hsi, hdi, hsp⟩ hbp =>
+    ⟨⟨callee_saved hsp hbx hsi hdi hbp, ?_⟩, ?_⟩)
   · refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
@@ -3601,11 +3603,12 @@ theorem apply_correct (s : State) (hs : applyC4.pre s) :
   obtain ⟨hb, kc, kd, ks, sp4⟩ := hs
   obtain hp := applyPre_of hb
   obtain ⟨_, _, _, _, _, _, _, _, rc, rd, rs, _⟩ := hb
-  refine WP.mono (apply_ok s hp sp4 fun r hr => by
+  refine WP.of_fp (by lit_decide : noFp Impl.Rc4.X86.Ssse3.apply = true)
+    (WP.mono (apply_ok s hp sp4 fun r hr => by
       simp only [applyRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      exacts [kc, kd, ks]) fun t ⟨hpost, hf, hbx, hsi, hdi, hbp, hsp⟩ =>
-    ⟨⟨callee_saved hsp hbx hsi hdi hbp, ?_⟩, hpost⟩
+      exacts [kc, kd, ks]) fun t ⟨hpost, hf, hbx, hsi, hdi, hsp⟩ hbp =>
+    ⟨⟨callee_saved hsp hbx hsi hdi hbp, ?_⟩, hpost⟩)
   refine hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
   simp only [applyRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
