@@ -62,7 +62,7 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
       Ready g c capacity p t ∧ val32 t.mem g.W (g.array 9) g.words = one ∧
       val32 t.mem g.W (g.array 10) g.words = c - one ∧
       WorkspaceFrame g [(g.array 10, 4 * g.words)] s.mem t.mem ∧
-      Frame ([⟨g.W, g.L⟩] ++ [below p 80]) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+      Frame ([⟨g.W, g.L⟩] ++ [below p 80]) s.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   have sp := S.caller.sp
   have low := S.caller.low
   have C := S.context
@@ -89,7 +89,7 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
   refine WP.seq (WP.block_append (WP.mono (St.store 0 (by decide) .edi) fun e ⟨Me, Oe, Ke, Se⟩ => ?_))
   obtain ⟨Fe, We⟩ := frame_workspace nowrap apart (by decide) Oe
   obtain Ce := Context.keepWork v Ci Ke (by decide) We fun _ mem => nomatch mem
-  refine WP.block_append (WP.mono (WitnessRt.ptr_short v Ce 0 (by decide) .ebp) fun f1 ⟨Q1, N1, L1⟩ => ?_)
+  refine WP.block_append (WP.mono (WitnessRt.ptr_short v Ce 0 (by decide) .esi) fun f1 ⟨Q1, N1, L1⟩ => ?_)
   obtain Cf1 := Ce.keepMem L1 (by decide) N1
   refine WP.block_append (WP.mono (Cf1.ptr v 9 (by decide) .ebx (by decide) (by decide)) fun f2 ⟨Q2, N2, L2⟩ => ?_)
   obtain Cf2 := Cf1.keepMem L2 (by decide) N2
@@ -97,12 +97,12 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
   obtain Cf3 := Cf2.keepMem L3 (by decide) N3
   refine WP.block_append (WP.mono (WitnessRt.draw_ok v Cf3) fun f4 ⟨D4, N4, L4⟩ => ?_)
   refine wp_movS rfl fun f5 F5 _ => wp_movS rfl fun f F _ => WP.block_nil ?_
-  obtain Lf : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] e f :=
+  obtain Lf : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] e f :=
     (((((L1.mono (by decide)).widen L2).widen L3).widen L4).widen F5.keeps).widen F.keeps
   obtain Mf : f.mem = e.mem := by rw [F.mem, F5.mem, N4, N3, N2, N1]
-  obtain ebpF : PtrAt f g.W .ebp (g.array 0) := by
-    rw [PtrAt, F.other .ebp (by decide), F5.other .ebp (by decide), L4.1 .ebp (by decide), L3.1 .ebp (by decide),
-      L2.1 .ebp (by decide)]; exact Q1
+  obtain esiF : PtrAt f g.W .esi (g.array 0) := by
+    rw [PtrAt, F.other .esi (by decide), F5.other .esi (by decide), L4.1 .esi (by decide), L3.1 .esi (by decide),
+      L2.1 .esi (by decide)]; exact Q1
   obtain ebxF : PtrAt f g.W .ebx (g.array 9) := by
     rw [PtrAt, F.other .ebx (by decide), F5.other .ebx (by decide), L4.1 .ebx (by decide), L3.1 .ebx (by decide)]
     exact Q2
@@ -110,11 +110,11 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
     rw [PtrAt, F.other .edi (by decide), F5.gpr, L4.1 .eax (by decide)]; exact Q3
   obtain edxF : (f.gpr .edx).toNat = 4 * g.words := by
     rw [F.other .edx (by decide), F5.other .edx (by decide), D4, BitVec.toNat_ofNat]; have := v.maxWidth; omega_using [words, this]
-  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoop_ok (Ce.ws.of_keeps Lf) (a := g.array 0)
+  refine WP.seq (WP.mono (reduceLoopS_ok (Ce.ws.of_keeps Lf) (a := g.array 0)
     (m := g.array 9) (d := g.array 10) (N := g.words) (by omega_using [many]) fit0 fit9 fit10 (Or.inr a09) (Or.inr a910)
-    ebpF ebxF ediF edxF F.gpr) fun h ⟨Oh, _, ⟨borrow, _, equation⟩, Kh⟩ => ?_)
+    esiF ebxF ediF edxF F.gpr) fun h ⟨Oh, _, ⟨borrow, _, equation⟩, Kh⟩ => ?_)
   rw [Mf] at Oh equation
-  obtain Keh : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] e h := Lf.trans Kh
+  obtain Keh : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] e h := Lf.trans Kh
   refine wp_movS ((Se.keep Keh (by decide)).read 0 (by decide)) fun u U _ => WP.block_nil ?_
   intro mm uu fl
   have Mu : u.mem = h.mem := U.mem
@@ -125,14 +125,14 @@ theorem subtract_ok {g : Geometry} (v : g.Valid) {s : State} {c capacity one : N
       (by change g.L ≤ 2 ^ 64; omega_using [nowrap]) index
   obtain restored : u.gpr .edi = (allocFrame 20 s).gpr .edi := by
     rw [U.gpr, stack_read apart fit10 Oh, Me, Mem.readW_writeW_self32]
-  obtain Kall : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] (allocFrame 20 s) u :=
+  obtain Kall : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] (allocFrame 20 s) u :=
     ((Ke.mono (by decide)).trans Keh).widen U.keeps
-  obtain Kbody : Keeps [.eax, .ebx, .ecx, .edx, .ebp] (allocFrame 20 s) u := by
+  obtain Kbody : Keeps [.eax, .ebx, .ecx, .edx, .esi] (allocFrame 20 s) u := by
     refine ⟨fun r mem => ?_, Kall.2⟩
     by_cases same : r = .edi
     · subst r; exact restored
     · exact Kall.1 r (by cases r <;> simp_all)
-  obtain K : Keeps [.eax, .ebx, .ecx, .edx, .ebp] s { freed 20 u with mem := mm, unknowns := uu } :=
+  obtain K : Keeps [.eax, .ebx, .ecx, .edx, .esi] s { freed 20 u with mem := mm, unknowns := uu } :=
     VG.Proof.RsaKeyGen.X86.FilterStack.freed_keeps Kbody (by decide)
   obtain Ws : WorkspaceFrame g [(g.array 10, 4 * g.words)] s.mem mm :=
     ((We.mono fun _ mem => nomatch mem).trans

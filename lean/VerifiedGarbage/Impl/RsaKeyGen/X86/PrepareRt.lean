@@ -12,7 +12,8 @@ bit, `2^(64 w − 1)` in array 6, doubled `w + 1` times modulo the candidate
 (array 0) to `2^w R`, then squared six times. A doubling sums into array 2
 with its carry above it, subtracts the candidate into array 6 and selects
 the sum where it was below the candidate. Its loops take `edi` for a pointer
-or a count, so the doublings run in a frame that keeps the workspace pointer.
+or a count, so the doublings run in a frame that keeps the workspace pointer
+and the count of doublings left.
 -/
 
 @[expose] public section
@@ -21,21 +22,21 @@ open VG VG.X86 VG.Impl.Mont.X86
 open VG.Impl.MillerRabin.X86 (ptr mulY copy)
 open VG.Impl.RsaKeyGen.X86.WitnessRt (draw)
 
-/-- `ebp` at array 6, `ecx` its octets and `eax` zero. -/
-def zeroArgs : List Instr := ptr .ebp 6 ++ draw ++ [.mov .ecx (.reg .edx), .mov .eax (.imm 0)]
+/-- `ebx` at array 6, `ecx` its octets and `eax` zero. -/
+def zeroArgs : List Instr := ptr .ebx 6 ++ draw ++ [.mov .ecx (.reg .edx), .mov .eax (.imm 0)]
 
 def zeroLoop : Prog isa :=
-  .loop (.block [.store (at_ .ebp 0) .eax, .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
+  .loop (.block [.store (at_ .ebx 0) .eax, .alu .add .ebx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne
 
 /-- Array 6 zeroed. -/
 def zero : Prog isa := .seq (.block zeroArgs) zeroLoop
 
-/-- `ebp` at array 6 and `edx` its octets. -/
-def topArgs : List Instr := ptr .ebp 6 ++ draw
+/-- `ebx` at array 6 and `edx` its octets. -/
+def topArgs : List Instr := ptr .ebx 6 ++ draw
 
 /-- `2^31` in the top word. -/
 def topStore : List Instr :=
-  [.alu .add .ebp (.reg .edx), .alu .sub .ebp (.imm 4), .mov .eax (.imm 0x80000000), .store (at_ .ebp 0) .eax]
+  [.alu .add .ebx (.reg .edx), .alu .sub .ebx (.imm 4), .mov .eax (.imm 0x80000000), .store (at_ .ebx 0) .eax]
 
 /-- Array 6's top bit set. -/
 def top : List Instr := topArgs ++ topStore
@@ -43,47 +44,50 @@ def top : List Instr := topArgs ++ topStore
 /-- `2^(64 w − 1)` in array 6. -/
 def seed : Prog isa := .seq zero (.block top)
 
-/-- `ebx` at array 6, `ebp` at array 2, `edx` their octets and no carry. -/
-def doubleArgs : List Instr := ptr .ebx 6 ++ ptr .ebp 2 ++ draw ++ [.mov .ecx (.imm 0)]
+/-- `ebx` at array 6, `esi` at array 2, `edx` their octets and no carry. -/
+def doubleArgs : List Instr := ptr .ebx 6 ++ ptr .esi 2 ++ draw ++ [.mov .ecx (.imm 0)]
 
-/-- `[ebp] := 2 [ebx]`, `edx` octets, the carry a mask in `ecx`
+/-- `[esi] := 2 [ebx]`, `edx` octets, the carry a mask in `ecx`
 (`PublicRt.double`'s). -/
 def doubleLoop : Prog isa :=
   .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .alu .add .ecx (.reg .ecx),
-    .alu .adc .eax (.reg .eax), .store (at_ .ebp 0) .eax, .alu .sbb .ecx (.reg .ecx),
-    .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+    .alu .adc .eax (.reg .eax), .store (at_ .esi 0) .eax, .alu .sbb .ecx (.reg .ecx),
+    .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 /-- The carry, a word above the sum. -/
-def carry : List Instr := [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .ebp 0) .eax]
+def carry : List Instr := [.mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .esi 0) .eax]
 
-/-- `ebp` at the sum (array 2), `ebx` at the candidate, `edi` at array 6. -/
+/-- `esi` at the sum (array 2), `ebx` at the candidate, `edi` at array 6. -/
 def reduceArgs : List Instr :=
-  ptr .ebp 2 ++ ptr .ebx 0 ++ ptr .eax 6 ++ draw ++ [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]
+  ptr .esi 2 ++ ptr .ebx 0 ++ ptr .eax 6 ++ draw ++ [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]
 
-/-- `[edi] := [ebp] − [ebx]`, the borrow a mask in `ecx` (`PublicRt.reduce`'s). -/
+/-- `[edi] := [esi] − [ebx]`, the borrow a mask in `ecx` (`PublicRt.reduce`'s). -/
 def reduceLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx),
+  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
     .alu .sbb .eax (.mem (at_ .ebx 0)), .store (at_ .edi 0) .eax, .alu .sbb .ecx (.reg .ecx),
-    .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
+    .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
     .alu .sub .edx (.imm 4)]) .ne
 
 /-- `ecx` all ones when the sum with its carry is below the candidate. -/
 def below : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
+  [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx), .alu .sbb .eax (.imm 0),
     .alu .sbb .eax (.reg .eax), .mov .ecx (.reg .eax), .mov .edi (.mem (at_ .esp 0))]
 
-/-- `ebp` at the sum, `ebx` at array 6, `edi` their octets. -/
-def selectArgs : List Instr := ptr .ebp 2 ++ ptr .ebx 6 ++ draw ++ [.mov .edi (.reg .edx)]
+/-- `esi` at the sum, `ebx` at array 6, `edi` their octets. -/
+def selectArgs : List Instr := ptr .esi 2 ++ ptr .ebx 6 ++ draw ++ [.mov .edi (.reg .edx)]
 
-/-- `[ebx] := [ebp]` where `ecx` is all ones (`PublicRt.select`'s). -/
+/-- `[ebx] := [esi]` where `ecx` is all ones (`PublicRt.select`'s). -/
 def selectLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebp 0)),
+  .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .esi 0)),
     .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
-    .store (at_ .ebx 0) .eax, .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
+    .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .edi (.imm 4)]) .ne
 
-/-- The workspace pointer back, and one doubling fewer left. -/
-def next : List Instr := [.mov .edi (.mem (at_ .esp 0)), .alu .sub .esi (.imm 1)]
+/-- The workspace pointer back. -/
+def next : List Instr := [.mov .edi (.mem (at_ .esp 0))]
+
+/-- One doubling fewer left, counted in the frame's second word. -/
+def count : List Instr := [.mov .esi (.mem (at_ .esp 4)), .alu .sub .esi (.imm 1), .store (at_ .esp 4) .esi]
 
 /-- `2 [6]` in array 2, its carry above it. -/
 def sum : Prog isa := .seq (.block doubleArgs) (.seq doubleLoop (.block carry))
@@ -91,19 +95,20 @@ def sum : Prog isa := .seq (.block doubleArgs) (.seq doubleLoop (.block carry))
 /-- The sum less the candidate in array 6. -/
 def reduce : Prog isa := .seq (.block reduceArgs) reduceLoop
 
-/-- The sum in array 6 where it was below the candidate, and the next doubling. -/
+/-- The sum in array 6 where it was below the candidate, and the workspace pointer back. -/
 def select : Prog isa := .seq (.block selectArgs) (.seq selectLoop (.block next))
 
 /-- Array 6 doubled modulo the candidate. -/
 def double : Prog isa := .seq sum (.seq reduce (.seq (.block below) select))
 
-/-- The workspace pointer saved, and `w + 1` doublings to do. -/
+/-- The workspace pointer saved, and `w + 1` doublings to do in the frame's
+second word. -/
 def doublesArgs : List Instr :=
-  [.store (at_ .esp 0) .edi, .mov .esi (.mem (sc 48)), .alu .add .esi (.imm 1)]
+  [.store (at_ .esp 0) .edi, .mov .esi (.mem (sc 48)), .alu .add .esi (.imm 1), .store (at_ .esp 4) .esi]
 
 /-- `2^w R` in array 6. -/
 def doubles : Prog isa :=
-  .frame (.alloc 20) (.seq (.block doublesArgs) (.loop double .ne)) (.free 20)
+  .frame (.alloc 20) (.seq (.block doublesArgs) (.loop (.seq double (.block count)) .ne)) (.free 20)
 
 /-- `PreparedR2.codeAt (64 w − 1) w`: R² in array 4. -/
 def r2 (montName : String) (montCode : Prog isa) : Prog isa :=
@@ -111,14 +116,14 @@ def r2 (montName : String) (montCode : Prog isa) : Prog isa :=
     (copy 4 6)
 
 /-- One in the lowest word. -/
-def oneStore : List Instr := [.mov .eax (.imm 1), .store (at_ .ebp 0) .eax]
+def oneStore : List Instr := [.mov .eax (.imm 1), .store (at_ .ebx 0) .eax]
 
 /-- One in array 6. -/
-def one : Prog isa := .seq zero (.block (ptr .ebp 6 ++ oneStore))
+def one : Prog isa := .seq zero (.block (ptr .ebx 6 ++ oneStore))
 
-/-- `edi` at array 10, `ebp` at the candidate, `ebx` at array 9. -/
+/-- `edi` at array 10, `esi` at the candidate, `ebx` at array 9. -/
 def subtractArgs : List Instr :=
-  [.store (at_ .esp 0) .edi] ++ ptr .ebp 0 ++ ptr .ebx 9 ++ ptr .eax 10 ++ draw ++
+  [.store (at_ .esp 0) .edi] ++ ptr .esi 0 ++ ptr .ebx 9 ++ ptr .eax 10 ++ draw ++
     [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]
 
 /-- `[10] := [0] − [9]`, in a frame that keeps the workspace pointer. -/

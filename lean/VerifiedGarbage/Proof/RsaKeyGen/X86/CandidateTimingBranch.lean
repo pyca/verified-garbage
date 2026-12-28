@@ -1254,7 +1254,7 @@ open VG.Proof.RsaKeyGen.X86.PreparedR2 (Ready)
 structure Subtracting (g : Geometry) (q : BitVec 32) (s : State) : Prop where
   ws : Ws s g.W g.L
   stack : StackContext q s
-  ebp : PtrAt s g.W .ebp (g.array 0)
+  esi : PtrAt s g.W .esi (g.array 0)
   ebx : PtrAt s g.W .ebx (g.array 9)
   edi : PtrAt s g.W .edi (g.array 10)
   edx : (s.gpr .edx).toNat = 4 * g.words
@@ -1270,7 +1270,7 @@ theorem subtractArgs_ok {g : Geometry} (v : g.Valid) {a : State} {q : BitVec 32}
   refine WP.block_append (WP.mono (St.store 0 (by decide) .edi) fun e ⟨_, Oe, Ke, Se⟩ => ?_)
   obtain ⟨_, We⟩ := frame_workspace C.ws.nowrap apart (by decide) Oe
   obtain Ce := Context.keepWork v C Ke (by decide) We fun _ mem => nomatch mem
-  refine WP.block_append (WP.mono (WitnessRt.ptr_short v Ce 0 (by decide) .ebp) fun f1 ⟨Q1, N1, L1⟩ => ?_)
+  refine WP.block_append (WP.mono (WitnessRt.ptr_short v Ce 0 (by decide) .esi) fun f1 ⟨Q1, N1, L1⟩ => ?_)
   obtain Cf1 := Ce.keepMem L1 (by decide) N1
   refine WP.block_append (WP.mono (Cf1.ptr v 9 (by decide) .ebx (by decide) (by decide)) fun f2 ⟨Q2, N2, L2⟩ => ?_)
   obtain Cf2 := Cf1.keepMem L2 (by decide) N2
@@ -1278,11 +1278,11 @@ theorem subtractArgs_ok {g : Geometry} (v : g.Valid) {a : State} {q : BitVec 32}
   obtain Cf3 := Cf2.keepMem L3 (by decide) N3
   refine WP.block_append (WP.mono (WitnessRt.draw_ok v Cf3) fun f4 ⟨D4, N4, L4⟩ => ?_)
   refine wp_movS rfl fun f5 F5 _ => wp_movS rfl fun f F _ => WP.block_nil ?_
-  obtain Lf : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] e f :=
+  obtain Lf : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] e f :=
     (((((L1.mono (by decide)).widen L2).widen L3).widen L4).widen F5.keeps).widen F.keeps
   refine ⟨Ce.ws.of_keeps Lf, Se.keep Lf (by decide), ?_, ?_, ?_, ?_, F.gpr⟩
-  · rw [PtrAt, F.other .ebp (by decide), F5.other .ebp (by decide), L4.1 .ebp (by decide), L3.1 .ebp (by decide),
-      L2.1 .ebp (by decide)]; exact Q1
+  · rw [PtrAt, F.other .esi (by decide), F5.other .esi (by decide), L4.1 .esi (by decide), L3.1 .esi (by decide),
+      L2.1 .esi (by decide)]; exact Q1
   · rw [PtrAt, F.other .ebx (by decide), F5.other .ebx (by decide), L4.1 .ebx (by decide), L3.1 .ebx (by decide)]
     exact Q2
   · rw [PtrAt, F.other .edi (by decide), F5.gpr, L4.1 .eax (by decide)]; exact Q3
@@ -1322,20 +1322,20 @@ theorem subtract_trace (v : g.Valid) :
         ⟨⟨List.mem_cons_of_mem _ C.ws.wr, C.ws.nowrap⟩, by rw [PtrAt, allocFrame_gpr _ _ (by decide)]; exact C.base,
           C.width, C.stride, C.pointers⟩
       exact subtractArgs_ok v Ci St apart)
-  obtain loop := seg (X := Subtracting g (p - 20#32)) (Y := StackContext (p - 20#32)) [.ebp, .ebx, .edi, .edx]
-    (fun r => if r = .ebp then BitVec.ofNat 32 (g.W.toNat + g.array 0)
+  obtain loop := seg (X := Subtracting g (p - 20#32)) (Y := StackContext (p - 20#32)) [.esi, .ebx, .edi, .edx]
+    (fun r => if r = .esi then BitVec.ofNat 32 (g.W.toNat + g.array 0)
       else if r = .ebx then BitVec.ofNat 32 (g.W.toNat + g.array 9)
       else if r = .edi then BitVec.ofNat 32 (g.W.toNat + g.array 10) else BitVec.ofNat 32 (4 * g.words))
     (fun s S r mem => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl
-      · exact ptr_value S.ebp
+      · exact ptr_value S.esi
       · exact ptr_value S.ebx
       · exact ptr_value S.edi
       · exact nat_at S.edx) reduceLoop_raw (fun s S =>
-      WP.mono (VG.Proof.Bignum.X86.PublicRt.reduceLoop_ok S.ws (a := g.array 0) (m := g.array 9) (d := g.array 10)
+      WP.mono (PrepareRt.reduceLoopS_ok S.ws (a := g.array 0) (m := g.array 9) (d := g.array 10)
         (N := g.words) (by omega_using [many]) fit0 fit9 fit10 (Or.inr (g.arrayBefore (by decide)))
-        (Or.inr (g.arrayBefore (by decide))) S.ebp S.ebx S.edi S.edx S.ecx) fun _ ⟨_, _, _, K⟩ =>
+        (Or.inr (g.arrayBefore (by decide))) S.esi S.ebx S.edi S.edx S.ecx) fun _ ⟨_, _, _, K⟩ =>
         S.stack.keep K (by decide))
   obtain restore := seg (X := StackContext (p - 20#32)) (Y := fun _ => True) (c := .block [.mov .edi (.mem (VG.Impl.Mont.X86.at_ .esp 0))])
     [.esp] (fun _ => p - 20#32) (fun a A r mem => by obtain rfl := List.mem_singleton.mp mem; exact A.sp)
