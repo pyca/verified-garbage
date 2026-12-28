@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Rsa.X86.PrivReleaseTail
-import VerifiedGarbage.Proof.Rsa.X86.PrivMasks
+public import VerifiedGarbage.Proof.Rsa.X86.PrivMasks
 import VerifiedGarbage.Proof.Dsa.X86.TimingBlocks
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Impl.Rsa.X86.PrivChecked
@@ -19,9 +19,9 @@ open VG VG.X86 VG.Impl.Rsa.X86.PrivChecked VG.Proof.Dsa.X86
 
 def loopTaint : VG.X86.Taint.T := τr [.esp, .esi, .edi, .ecx]
 
-theorem compareBytes_relCT : RelCT isa (VG.X86.Taint.Agree loopTaint) compareBytes
+theorem compareBytes_relCT : RelCT isa (VG.X86.Taint.Agree loopTaint) (compareBytes .ebx)
     (VG.X86.Taint.Agree loopTaint) := by
-  apply checkedProgramChange (hint := VG.Taint.hintOf taint loopTaint compareBytes) rfl
+  apply checkedProgramChange (hint := VG.Taint.hintOf taint loopTaint (compareBytes .ebx)) rfl
   rfl
 
 theorem releaseLoop_relCT : RelCT isa (VG.X86.Taint.Agree loopTaint) releaseLoop
@@ -43,8 +43,7 @@ open VG VG.X86 VG.Impl.Rsa.X86.PrivChecked VG.Proof.Mont.X86 VG.Proof.Dsa.X86
 
 structure ReleaseState (dst tmp : BitVec 32) (k : Nat) (s : State) : Prop where
   input : ReleaseInput dst tmp k s
-  decision : ∃ accepted equal : Bool, s.gpr .ebx = BitVec.ofNat 32 accepted.toNat ∧
-    ((s.gpr .ebp = 0) ↔ equal = true)
+  decision : ∃ accepted equal : Bool, Packed (s.gpr .ebx) accepted equal
 
 theorem releaseArgs_relCT : RelCT isa (VG.X86.Taint.Agree (τr [.esp])) (.block releaseArgs)
     (VG.X86.Taint.Agree (τr [.esp])) := checkedBlockInvariant rfl rfl
@@ -73,15 +72,15 @@ theorem release_relCT {dst tmp : BitVec 32} {k : Nat} :
       release (fun _ _ => True) := by
   intro s t tr ur sf tf H E F
   rcases H with ⟨hs, ht, sp⟩
-  obtain ⟨as, es, gs, qs⟩ := hs.decision
-  obtain ⟨atb, et, gt, qt⟩ := ht.decision
+  obtain ⟨as, es, gs⟩ := hs.decision
+  obtain ⟨atb, et, gt⟩ := ht.decision
   cases E with
   | seq E1 E2 =>
     cases F with
     | seq F1 F2 =>
       have T1 := (masks_relCT _ _ _ _ _ _ (sp_agree sp) E1 F1).1
-      obtain ⟨_, _, Ms, Ks⟩ := wp_result (masks_ok s as es gs qs) E1
-      obtain ⟨_, _, Mt, Kt⟩ := wp_result (masks_ok t atb et gt qt) F1
+      obtain ⟨_, _, Ms, Ks⟩ := wp_result (masks_ok s as es gs) E1
+      obtain ⟨_, _, Mt, Kt⟩ := wp_result (masks_ok t atb et gt) F1
       have us := hs.input.of_mem Ms Ks (Ks.1 .esp (by decide))
       have ut := ht.input.of_mem Mt Kt (Kt.1 .esp (by decide))
       have sp1 := (Ks.1 .esp (by decide)).trans (sp.trans (Kt.1 .esp (by decide)).symm)

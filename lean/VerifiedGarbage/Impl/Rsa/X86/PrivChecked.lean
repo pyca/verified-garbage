@@ -44,33 +44,40 @@ def publicArgs : List Instr := [.store (stackAt precomputeStatusOffset) .eax] ++
   copyArgument 4 4 ++ copyArgument 5 5 ++ localArgument candidateOffset 6 ++ copyArgument 7 7 ++
   copyArgument 18 8 ++ copyArgument 19 9
 
+/-- EBX holds the acceptance bit as its top bit, below which the comparison
+ORs the byte differences. -/
 def compareArgs : List Instr :=
   [.alu .and .eax (.mem (stackAt crtStatusOffset)), .alu .and .eax (.mem (stackAt precomputeStatusOffset)),
-    .alu .and .eax (.imm 1), .mov .ebx (.reg .eax),
+    .alu .and .eax (.imm 1), .shift .ror .eax 1, .mov .ebx (.reg .eax),
     .mov .esi (.mem (incoming 0)), .mov .edi (.mem (incoming 6)),
-    .mov .ecx (.mem (incoming 3)), .mov .ebp (.imm 0)]
+    .mov .ecx (.mem (incoming 3))]
 
 /-- One byte pair, its difference ORed into `acc`. -/
-def compareStep (acc : Reg := .ebp) : List Instr :=
+def compareStep (acc : Reg) : List Instr :=
   [.movzx8 .eax ⟨.esi, 0⟩, .movzx8 .edx ⟨.edi, 0⟩, .alu .xor .eax (.reg .edx),
     .alu .or acc (.reg .eax), .alu .add .esi (.imm 1), .alu .add .edi (.imm 1),
     .alu .sub .ecx (.imm 1), .alu .cmp .ecx (.imm 0)]
 
-def compareBytes (acc : Reg := .ebp) : Prog isa := .loop (.block (compareStep acc)) .ne
+def compareBytes (acc : Reg) : Prog isa := .loop (.block (compareStep acc)) .ne
 
 /-- EAX is one if `acc` is zero, else zero. -/
-def zeroTest (acc : Reg := .ebp) : List Instr :=
+def zeroTest (acc : Reg) : List Instr :=
   [.mov .eax (.imm 0), .alu .sub .eax (.reg acc), .alu .or .eax (.reg acc),
     .shift .shr .eax 31, .alu .xor .eax (.imm 1)]
 
 def statusMask : List Instr :=
   [.mov .edx (.reg .ebx), .alu .and .edx (.reg .eax),
-    .mov .ebp (.imm 0), .alu .sub .ebp (.reg .edx), .mov .edx (.reg .ebp),
-    .mov .ebp (.imm 0), .alu .sub .ebp (.reg .ebx),
-    .mov .ebx (.imm 2), .alu .sub .ebx (.reg .eax), .alu .and .ebx (.reg .ebp)]
+    .mov .ecx (.imm 0), .alu .sub .ecx (.reg .edx), .mov .edx (.reg .ecx),
+    .mov .ecx (.imm 0), .alu .sub .ecx (.reg .ebx),
+    .mov .ebx (.imm 2), .alu .sub .ebx (.reg .eax), .alu .and .ebx (.reg .ecx)]
+
+/-- EDX, the low byte of EBX, is zero exactly when the results are equal, and
+EBX becomes the acceptance bit. -/
+def unpack : List Instr :=
+  [.mov .edx (.reg .ebx), .alu .and .edx (.imm 255)]
 
 /-- EDX becomes the release mask; EBX is zero, success (one), or fault (two). -/
-def masks : List Instr := zeroTest ++ statusMask
+def masks : List Instr := unpack ++ zeroTest .edx ++ [.shift .shr .ebx 31] ++ statusMask
 
 def releaseArgs : List Instr :=
   [.mov .edi (.mem (incoming 0)), .mov .esi (.reg .esp),
@@ -86,7 +93,7 @@ def releaseLoop : Prog isa := .loop (.block releaseStep) .ne
 def release : Prog isa := .seq (.block masks) (.seq (.block releaseArgs)
   (.seq releaseLoop (.block [.mov .eax (.reg .ebx)])))
 
-def tail : Prog isa := .seq (.block compareArgs) (.seq compareBytes release)
+def tail : Prog isa := .seq (.block compareArgs) (.seq (compareBytes .ebx) release)
 
 def check (preName : String) (pre : Prog isa) (publicName : String) (publicCode : Prog isa) : Prog isa :=
   .seq (.block precomputeArgs) (.seq (.call preName pre)

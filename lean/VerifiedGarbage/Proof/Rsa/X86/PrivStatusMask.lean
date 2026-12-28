@@ -18,7 +18,7 @@ theorem statusMask_ok (s : State) (accepted equal : Bool)
     WP isa (.block statusMask) s fun t =>
       t.gpr .edx = -BitVec.ofNat 32 (accepted && equal).toNat ∧
       t.gpr .ebx = (if accepted then if equal then 1 else 2 else 0) ∧
-      t.mem = s.mem ∧ Keeps [.edx, .ebp, .ebx] s t := by
+      t.mem = s.mem ∧ Keeps [.edx, .ecx, .ebx] s t := by
   unfold statusMask
   refine wp_movS rfl fun a A _ => ?_
   refine wp_logicS (.inl rfl) rfl fun b B => ?_
@@ -33,7 +33,7 @@ theorem statusMask_ok (s : State) (accepted equal : Bool)
     exact BitVec.zero_sub _
   refine wp_movS rfl fun f F _ => ?_
   refine wp_subS rfl fun g G _ => ?_
-  have acceptedMask : g.gpr .ebp = -BitVec.ofNat 32 accepted.toNat := by
+  have acceptedMask : g.gpr .ecx = -BitVec.ofNat 32 accepted.toNat := by
     rw [G.gpr, F.gpr, F.other .ebx (by decide), E.other .ebx (by decide), D.other .ebx (by decide),
       C.other .ebx (by decide), B.other .ebx (by decide), A.other .ebx (by decide), good]
     exact BitVec.zero_sub _
@@ -47,7 +47,7 @@ theorem statusMask_ok (s : State) (accepted equal : Bool)
   · rw [T.other .edx (by decide), I.other .edx (by decide), H.other .edx (by decide),
       G.other .edx (by decide), F.other .edx (by decide), mask]
   · rw [T.gpr, I.gpr, H.gpr, H.other .eax (by decide), equalBit,
-      I.other .ebp (by decide), H.other .ebp (by decide), acceptedMask, ite_eq_left rfl]
+      I.other .ecx (by decide), H.other .ecx (by decide), acceptedMask, ite_eq_left rfl]
     cases accepted <;> cases equal <;> rfl
   · exact T.mem.trans (I.mem.trans (H.mem.trans (G.mem.trans (F.mem.trans (E.mem.trans
       (D.mem.trans (C.mem.trans (B.mem.trans A.mem))))))))

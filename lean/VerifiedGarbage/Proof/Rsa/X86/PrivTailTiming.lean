@@ -17,32 +17,33 @@ structure CompareReady (dst tmp xp : BitVec 32) (k : Nat) (s : State) : Prop whe
   first : s.gpr .esi = dst
   second : s.gpr .edi = xp
   count : s.gpr .ecx = BitVec.ofNat 32 k
-  zero : s.gpr .ebp = 0
-  good : s.gpr .ebx = 0 ∨ s.gpr .ebx = 1
+  good : s.gpr .ebx = (0 : BitVec 32).rotateRight 1 ∨ s.gpr .ebx = (1 : BitVec 32).rotateRight 1
 
 theorem compareArgs_ready (s : State) {dst tmp xp : BitVec 32} {k : Nat} (h : TailInput dst tmp xp k s) :
     WP isa (.block compareArgs) s (CompareReady dst tmp xp k) := by
   refine WP.mono (compareArgs_ok s h.args) ?_
-  rintro t ⟨first, second, count, zero, good, mem, rest⟩
-  refine ⟨h.of_mem mem rest (rest.1 .esp (by decide)), first.trans h.release.output, second.trans h.input, count.trans h.release.count, zero, ?_⟩
-  rw [good]; exact successBits_cases _ _ _
+  rintro t ⟨first, second, count, good, mem, rest⟩
+  refine ⟨h.of_mem mem rest (rest.1 .esp (by decide)), first.trans h.release.output, second.trans h.input, count.trans h.release.count, ?_⟩
+  rw [good]
+  rcases successBits_cases (s.gpr .eax) (s.mem.readW (addr (s.gpr .esp) crtStatusOffset) 32)
+    (s.mem.readW (addr (s.gpr .esp) precomputeStatusOffset) 32) with hz | ho
+  · left; rw [hz]
+  · right; rw [ho]
 
 theorem comparison_ready (s : State) {dst tmp xp : BitVec 32} {k : Nat} (h : CompareReady dst tmp xp k s) :
-    WP isa compareBytes s (ReleaseState dst tmp k) := by
+    WP isa (compareBytes .ebx) s (ReleaseState dst tmp k) := by
   have outRead : InRegions (s.rd ++ s.wr) (byteAddr dst) k := by
     obtain ⟨r, hr, hc⟩ := h.input.release.outputWrite
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  refine WP.mono (compareBuffer_ok s h.input.release.positive h.input.release.countFit h.input.release.outputFit
-    h.input.inputFit outRead h.input.inputRead h.first h.second h.count h.zero) ?_
-  rintro t ⟨equal, mem, rest⟩
-  let a := decide (s.gpr .ebx = 1)
+  refine WP.mono (compareBufferP_ok s h.input.release.positive h.input.release.countFit h.input.release.outputFit
+    h.input.inputFit outRead h.input.inputRead h.first h.second h.count) ?_
+  rintro t ⟨⟨d, dlt, dv, dz⟩, mem, rest⟩
   let e := decide (Spec.Rsa.bytesAt s.mem (byteAddr dst) k = Spec.Rsa.bytesAt s.mem (byteAddr xp) k)
-  refine ⟨h.input.release.of_mem mem rest (rest.1 .esp (by decide)), a, e, ?_, ?_⟩
-  · rw [rest.1 .ebx (by decide)]
-    rcases h.good with hz | ho
-    · simp only [a, hz]; rfl
-    · simp only [a, ho]; rfl
-  · simpa only [e, decide_eq_true_eq] using equal
+  have de : d = 0 ↔ e = true := by simpa only [e, decide_eq_true_eq] using dz
+  refine ⟨h.input.release.of_mem mem rest (rest.1 .esp (by decide)), ?_⟩
+  rcases h.good with hz | ho
+  · exact ⟨false, e, d, dlt, by rw [dv, hz]; rfl, de⟩
+  · exact ⟨true, e, d, dlt, by rw [dv, ho]; rfl, de⟩
 
 theorem compareArgs_relCT : RelCT isa (VG.X86.Taint.Agree (τr [.esp])) (.block compareArgs)
     (VG.X86.Taint.Agree (τr [.esp])) := checkedBlockInvariant rfl rfl

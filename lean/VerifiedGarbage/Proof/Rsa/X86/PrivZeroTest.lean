@@ -13,11 +13,10 @@ import VerifiedGarbage.Proof.Framework.PlainSimp
 namespace VG.Proof.Rsa.X86.PrivChecked
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Impl.Rsa.X86.PrivChecked
 
-theorem zeroTest_ok (s : State) {acc : Reg} (hacc : acc = .ebp ∨ acc = .ebx := by decide) :
+theorem zeroTest_ok (s : State) {acc : Reg} (ne : acc ≠ .eax := by decide) :
     WP isa (.block (zeroTest acc)) s fun t =>
       t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr acc = 0)).toNat ∧
       t.mem = s.mem ∧ Keeps [.eax] s t := by
-  have ne : acc ≠ .eax := by rcases hacc with rfl | rfl <;> decide
   unfold zeroTest
   refine wp_movS rfl fun a A _ => ?_
   refine wp_subS rfl fun b B _ => ?_

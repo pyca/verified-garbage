@@ -3,7 +3,7 @@ module
 import VerifiedGarbage.Proof.Rsa.X86.PrivReleaseBuffer
 public import VerifiedGarbage.Proof.Bignum.X86.ReverseBytes
 public import VerifiedGarbage.Spec.Rsa.Contract
-import VerifiedGarbage.Proof.Rsa.X86.PrivMasks
+public import VerifiedGarbage.Proof.Rsa.X86.PrivMasks
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.PlainSimp
 public import VerifiedGarbage.Impl.Rsa.X86.PrivChecked
@@ -21,7 +21,7 @@ namespace VG.Proof.Rsa.X86.PrivChecked
 open VG VG.X86 VG.X86.Wp VG.Impl.Rsa.X86.PrivChecked VG.Proof.Mont.X86
 
 def incomingAddress (s : State) (i : Nat) : Addr :=
-  addr (s.gpr .esp) (frameBytes + 20 + 4 * i)
+  addr (s.gpr .esp) (VG.Impl.Rsa.X86.PrivChecked.frameBytes + 20 + 4 * i)
 
 theorem releaseArgs_ok (s : State)
     (outRead : InRegions (s.rd ++ s.wr) (incomingAddress s 0) 4)
@@ -82,8 +82,7 @@ theorem ReleaseInput.of_mem {s t : State} {dst tmp : BitVec 32} {k : Nat} {rs : 
     by rw [rest.2.2]; exact h.tempWrite, by rw [rest.2.2]; exact h.outputWrite, h.separate⟩
 
 theorem releaseTail_ok (s : State) {dst tmp : BitVec 32} {k : Nat} {accepted equal : Bool}
-    (h : ReleaseInput dst tmp k s) (good : s.gpr .ebx = BitVec.ofNat 32 accepted.toNat)
-    (eq : (s.gpr .ebp = 0) ↔ equal = true) :
+    (h : ReleaseInput dst tmp k s) (pack : Packed (s.gpr .ebx) accepted equal) :
     WP isa release s fun t =>
       t.gpr .eax = (if accepted then if equal then 1 else 2 else 0) ∧
       Spec.Rsa.bytesAt t.mem (byteAddr dst) k =
@@ -92,7 +91,7 @@ theorem releaseTail_ok (s : State) {dst tmp : BitVec 32} {k : Nat} {accepted equ
       Frame [⟨byteAddr dst, k⟩, ⟨byteAddr tmp, k⟩] s.mem t.mem ∧
       Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi, .ebp] s t := by
   rw [release, WP.seq_iff]
-  refine WP.mono (masks_ok s accepted equal good eq) ?_
+  refine WP.mono (masks_ok s accepted equal pack) ?_
   rintro u ⟨mask, status, memU, restU⟩
   rw [WP.seq_iff]
   refine WP.mono (releaseArgs_ok u

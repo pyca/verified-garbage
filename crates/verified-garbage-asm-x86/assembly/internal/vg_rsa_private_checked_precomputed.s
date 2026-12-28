@@ -109,36 +109,39 @@ vg_rsa_private_checked_precomputed:
 	and eax, DWORD PTR [esp+80]
 	and eax, DWORD PTR [esp+84]
 	and eax, 1
+	ror eax, 1
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+3348]
 	mov edi, DWORD PTR [esp+3372]
 	mov ecx, DWORD PTR [esp+3360]
-	mov ebp, 0
 20:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 20b
+	mov edx, ebx
+	and edx, 255
 	mov eax, 0
-	sub eax, ebp
-	or eax, ebp
+	sub eax, edx
+	or eax, edx
 	shr eax, 31
 	xor eax, 1
+	shr ebx, 31
 	mov edx, ebx
 	and edx, eax
-	mov ebp, 0
-	sub ebp, edx
-	mov edx, ebp
-	mov ebp, 0
-	sub ebp, ebx
+	mov ecx, 0
+	sub ecx, edx
+	mov edx, ecx
+	mov ecx, 0
+	sub ecx, ebx
 	mov ebx, 2
 	sub ebx, eax
-	and ebx, ebp
+	and ebx, ecx
 	mov edi, DWORD PTR [esp+3348]
 	mov esi, esp
 	add esi, 128

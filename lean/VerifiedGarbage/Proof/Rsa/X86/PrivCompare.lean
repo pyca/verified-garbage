@@ -24,13 +24,20 @@ structure CompareInv (s0 : State) (a b : BitVec 32) (n i : Nat) (s : State) (acc
   first : s.gpr .esi = a + BitVec.ofNat 32 i
   second : s.gpr .edi = b + BitVec.ofNat 32 i
   count : s.gpr .ecx = BitVec.ofNat 32 (n - i)
-  equal : s.gpr acc = 0 ↔ ∀ j < i,
-    s0.mem (byteAddr (a + BitVec.ofNat 32 j)) = s0.mem (byteAddr (b + BitVec.ofNat 32 j))
+  /-- `acc` is what it was, ORed with a byte that is zero exactly when the
+  bytes so far are equal. -/
+  equal : ∃ d : BitVec 32, d.toNat < 256 ∧ s.gpr acc = s0.gpr acc ||| d ∧ (d = 0 ↔ ∀ j < i,
+    s0.mem (byteAddr (a + BitVec.ofNat 32 j)) = s0.mem (byteAddr (b + BitVec.ofNat 32 j)))
   mem : s.mem = s0.mem
   rest : Keeps [.esi, .edi, acc, .eax, .edx, .ecx] s0 s
 
 theorem byte_xor_zero32 (a b : Byte) : a.setWidth 32 ^^^ b.setWidth 32 = 0 ↔ a = b :=
   VG.Proof.Rsa.byte_xor_zero32 a b
+
+theorem byte_xor_lt (a b : Byte) : (a.setWidth 32 ^^^ b.setWidth 32).toNat < 2 ^ 8 := by
+  rw [BitVec.toNat_xor, BitVec.toNat_setWidth, BitVec.toNat_setWidth,
+    Nat.mod_eq_of_lt (Nat.lt_trans a.isLt (by decide)), Nat.mod_eq_of_lt (Nat.lt_trans b.isLt (by decide))]
+  exact Nat.xor_lt_two_pow a.isLt b.isLt
 
 theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat} {acc : Reg}
     (ctx : CompareCtx s0 a b n) (inv : CompareInv s0 a b n i s acc) (hi : i < n)
@@ -42,7 +49,7 @@ theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat} {acc : Reg}
   rw [← inv.rest.2.1, ← inv.rest.2.2] at ra rb
   refine WP.mono (compareStep_ok s _ _ (by change byteAddr (s.gpr .esi + 0) = _; rw [inv.first]; simp)
     (by change byteAddr (s.gpr .edi + 0) = _; rw [inv.second]; simp) ra rb hacc) ?_
-  rintro t ⟨mem, first, second, acc, count, zero, rest⟩
+  rintro t ⟨mem, first, second, hA, count, zero, rest⟩
   refine ⟨⟨by omega_using [hi], ?_, ?_, ?_, ?_, mem.trans inv.mem, inv.rest.trans rest⟩, ?_⟩
   · rw [first, inv.first, BitVec.add_assoc]
     change a + (BitVec.ofNat 32 i + BitVec.ofNat 32 1) = _
@@ -54,8 +61,12 @@ theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat} {acc : Reg}
     change BitVec.ofNat 32 (n - i) - BitVec.ofNat 32 1 = _
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hi])]
     congr 1
-  · rw [acc, show (0 : BitVec 32) = 0#32 from rfl, BitVec.or_eq_zero_iff, ← show (0 : BitVec 32) = 0#32 from rfl,
-      byte_xor_zero32, inv.equal, inv.mem]
+  · obtain ⟨d, dlt, dv, dz⟩ := inv.equal
+    refine ⟨_, ?_, hA.trans ((congrArg (· ||| _) dv).trans (BitVec.or_assoc _ _ _)), ?_⟩
+    · rw [BitVec.toNat_or]
+      exact Nat.or_lt_two_pow (n := 8) dlt (byte_xor_lt _ _)
+    rw [show (0 : BitVec 32) = 0#32 from rfl, BitVec.or_eq_zero_iff, ← show (0 : BitVec 32) = 0#32 from rfl,
+      byte_xor_zero32, dz, inv.mem]
     constructor
     · rintro ⟨before, atI⟩ j hj
       by_cases eq : j = i
@@ -70,7 +81,7 @@ theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat} {acc : Reg}
 
 theorem compareBytes_ok (s : State) {a b : BitVec 32} {n : Nat} {acc : Reg}
     (ctx : CompareCtx s a b n) (hn : 0 < n)
-    (ha : s.gpr .esi = a) (hb : s.gpr .edi = b) (hc : s.gpr .ecx = BitVec.ofNat 32 n) (hz : s.gpr acc = 0)
+    (ha : s.gpr .esi = a) (hb : s.gpr .edi = b) (hc : s.gpr .ecx = BitVec.ofNat 32 n)
     (hacc : acc = .ebp ∨ acc = .ebx := by decide) :
     WP isa (compareBytes acc) s (fun t => CompareInv s a b n n t acc) := by
   let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ CompareInv s a b n i t acc
@@ -91,5 +102,6 @@ theorem compareBytes_ok (s : State) {a b : BitVec 32} {n : Nat} {acc : Reg}
       simp only [zero, he, decide_false, Option.map_some, Bool.not_false]
   · refine ⟨0, by omega_using [], hn, ?_⟩
     exact ⟨by omega_using [], by simpa using ha, by simpa using hb, by simpa using hc,
-      by simp [hz], rfl, Keeps.refl _ _⟩
+      ⟨0, by decide, BitVec.or_zero.symm, ⟨fun _ j hj => absurd hj (Nat.not_lt_zero _), fun _ => rfl⟩⟩,
+      rfl, Keeps.refl _ _⟩
 end VG.Proof.Rsa.X86.PrivChecked
