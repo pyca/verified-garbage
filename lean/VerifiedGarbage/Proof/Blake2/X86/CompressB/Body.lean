@@ -26,10 +26,10 @@ symbolic execution of `G` for any offsets of its words in `scratch`.
 namespace VG.Proof.Blake2.X86.CompressB
 
 open VG VG.X86
-open VG.Impl.Blake2.X86.CompressB (xor64 mask rorPair g)
+open VG.Impl.Blake2.X86.CompressB (xor64 xor64m mask rorPair g)
 open VG.Impl.Sha512.X86 (ld st add64 add64m)
 open VG.Proof.Sha512.X86 (Only Pair Acc rd64 write64 wp_ld wp_st wp_add64 wp_add64m wp_xorS
-  wp_andS wp_movS wp_ror rd64_write64_self rd64_write64_ne frame_write64)
+  wp_andS wp_movS wp_ror rd64_write64_self rd64_write64_ne frame_write64 readSrc_mem mem_rd lo_rd64 hi_rd64)
 open VG.Proof.Sha512.Word64 (lo hi lo_xor hi_xor lo_rotr hi_rotr lo_rotr' hi_rotr')
 open VG.Proof.Sha256.X86.Stream (Upd Mupd)
 
@@ -81,6 +81,27 @@ theorem wp_xor64 {dl dh l h : Reg} {x y : BitVec 64} (h₁ : dl ≠ dh) (h₂ : 
   refine wp_xorS rfl fun s₂ u₂ => k s₂ ((Only.of_upd u₁).trans (Only.of_upd u₂)) ⟨?_, ?_⟩
   · rw [u₂.other dl h₁, u₁.gpr, px.1, py.1, lo_xor]
   · rw [u₂.gpr, u₁.other dh (Ne.symm h₁), u₁.other h (Ne.symm h₂), px.2, py.2, hi_xor]
+
+/-- The exclusive or of a pair with a 64-bit word of `scratch`: the word first, as
+`Proof.Blake2.mix` has it. -/
+theorem wp_xor64m {dl dh : Reg} {x : BitVec 64} {B : BitVec 32} {off N : Nat} (h₁ : dl ≠ dh)
+    (h₂ : dl ≠ .esi) (hb : s.gpr .esi = B) (hA : Acc s.wr B N) (ho : off + 8 ≤ N) (px : Pair s dl dh x)
+    (k : ∀ s', Only [dl, dh] s s' → Pair s' dl dh (rd64 s.mem B off ^^^ x) → WP isa (.block rest) s' Q) :
+    WP isa (.block (xor64m dl dh off ++ rest)) s Q := by
+  simp only [xor64m, VG.Impl.Sha512.X86.sc, List.cons_append, List.nil_append]
+  refine wp_xorS (readSrc_mem hb (mem_rd (hA off (by omega_using [ho])))) fun s₁ u₁ => ?_
+  refine wp_xorS (readSrc_mem (by rw [u₁.other _ (Ne.symm h₂), hb])
+    (by rw [u₁.rd, u₁.wr]; exact mem_rd (hA (off + 4) (by omega_using [ho])))) fun s₂ u₂ =>
+    k s₂ ((Only.of_upd u₁).trans (Only.of_upd u₂)) ⟨?_, ?_⟩
+  · rw [u₂.other dl h₁, u₁.gpr, px.1, lo_xor, lo_rd64, BitVec.xor_comm]
+  · rw [u₂.gpr, u₁.other dh (Ne.symm h₁), u₁.mem, px.2, hi_xor, hi_rd64, BitVec.xor_comm]
+
+/-- `wp_add64m`, with the word of `scratch` first, as `Proof.Blake2.mix` has it. -/
+theorem wp_add64m' {dl dh : Reg} {x : BitVec 64} {B : BitVec 32} {off N : Nat} (h₁ : dl ≠ dh)
+    (h₂ : dl ≠ .esi) (hb : s.gpr .esi = B) (hA : Acc s.wr B N) (ho : off + 8 ≤ N) (px : Pair s dl dh x)
+    (k : ∀ s', Only [dl, dh] s s' → Pair s' dl dh (rd64 s.mem B off + x) → WP isa (.block rest) s' Q) :
+    WP isa (.block (add64m dl dh off ++ rest)) s Q :=
+  wp_add64m h₁ h₂ hb hA ho px fun s' o p => k s' o (by rw [BitVec.add_comm (rd64 s.mem B off) x]; exact p)
 
 theorem wp_rorPair {l h t : Reg} {k : Nat} (h0 : 0 < k) (hk : k < 32) (hlh : l ≠ h) (hlt : l ≠ t)
     (hht : h ≠ t) {P R : BitVec 32} (hl : s.gpr l = P) (hh : s.gpr h = R)
@@ -210,118 +231,116 @@ theorem g_ok {B : BitVec 32} (hfit : B.toNat + 512 ≤ 2 ^ 32) {a b c d x y : Na
     fun s₅ o₅ p₅ => ?_
   obtain k₅ := k₄.only o₅ (by decide)
   have p₅' := p₅.swap
+  refine wp_st (k₅.esi h0) (k₅.acc hA) (by omega_arith) p₅' fun s₆ u₆ => ?_
+  obtain k₆ := k₅.mupd u₆
+  have e₆ := u₆.mem
+  rw [o₅.mem, o₄.mem, e₄] at e₆
   -- c := c + d
-  refine wp_ld (by decide) (by decide) (k₅.esi h0) (k₅.acc hA) (by omega_arith) fun s₆ o₆ p₆ => ?_
-  obtain k₆ := k₅.only o₆ (by decide)
-  obtain e₆ : s₅.mem = s.mem := o₅.mem.trans (o₄.mem.trans e₄)
-  rw [e₆] at p₆
-  refine wp_add64 (by decide) (by decide) p₆ (p₅'.of_only o₆ (by decide) (by decide))
+  refine wp_add64m' (by decide) (by decide) (k₆.esi h0) (k₆.acc hA) (by omega_arith) (p₅'.mupd u₆)
     fun s₇ o₇ p₇ => ?_
   obtain k₇ := k₆.only o₇ (by decide)
-  refine wp_st (k₇.esi h0) (k₇.acc hA) (by omega_arith) ((p₅'.of_only o₆ (by decide) (by decide)).of_only
-    o₇ (by decide) (by decide)) fun s₈ u₈ => ?_
+  rw [e₆, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) scd.symm] at p₇
+  refine wp_st (k₇.esi h0) (k₇.acc hA) (by omega_arith) p₇ fun s₈ u₈ => ?_
   obtain k₈ := k₇.mupd u₈
   have e₈ := u₈.mem
-  rw [o₇.mem, o₆.mem, e₆] at e₈
+  rw [o₇.mem, u₆.mem, o₅.mem, o₄.mem, e₄] at e₈
   -- b := (b ^ c) >>> 24
-  refine wp_ld (by decide) (by decide) (k₈.esi h0) (k₈.acc hA) (by omega_arith) fun s₉ o₉ p₉ => ?_
+  refine wp_xor64m (by decide) (by decide) (k₈.esi h0) (k₈.acc hA) (by omega_arith) (p₇.mupd u₈)
+    fun s₉ o₉ p₉ => ?_
   obtain k₉ := k₈.only o₉ (by decide)
-  rw [e₈, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd.symm] at p₉
-  refine wp_xor64 (by decide) (by decide) p₉ ((p₇.mupd u₈).of_only o₉ (by decide) (by decide))
-    fun s₁₀ o₁₀ p₁₀ => ?_
+  rw [e₈, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbc.symm,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd.symm] at p₉
+  refine wp_rot (by decide) (by decide) (by decide) (by decide) (by decide) p₉ fun s₁₀ o₁₀ p₁₀ => ?_
   obtain k₁₀ := k₉.only o₁₀ (by decide)
-  refine wp_st (k₁₀.esi h0) (k₁₀.acc hA) (by omega_arith)
-    (((p₇.mupd u₈).of_only o₉ (by decide) (by decide)).of_only o₁₀ (by decide) (by decide))
-    fun s₁₁ u₁₁ => ?_
-  obtain k₁₁ := k₁₀.mupd u₁₁
-  have e₁₁ := u₁₁.mem
-  rw [o₁₀.mem, o₉.mem, e₈] at e₁₁
-  refine wp_rot (by decide) (by decide) (by decide) (by decide) (by decide) (p₁₀.mupd u₁₁)
+  -- a := a + b + y
+  obtain pa : Pair s₁₀ .eax .ebx _ :=
+    (((((p₃.of_only o₄ (by decide) (by decide)).of_only o₅ (by decide) (by decide)).mupd u₆).of_only o₇
+      (by decide) (by decide)).mupd u₈ |>.of_only o₉ (by decide) (by decide)).of_only o₁₀ (by decide) (by decide)
+  refine wp_add64 (by decide) (by decide) pa p₁₀ fun s₁₁ o₁₁ p₁₁ => ?_
+  obtain k₁₁ := k₁₀.only o₁₁ (by decide)
+  refine wp_add64m (by decide) (by decide) (k₁₁.esi h0) (k₁₁.acc hA) (by omega_arith) p₁₁
     fun s₁₂ o₁₂ p₁₂ => ?_
   obtain k₁₂ := k₁₁.only o₁₂ (by decide)
-  -- a := a + b + y
-  obtain pa : Pair s₁₂ .eax .ebx _ :=
-    ((((((((p₃.of_only o₄ (by decide) (by decide)).of_only o₅ (by decide) (by decide)).of_only o₆
-      (by decide) (by decide)).of_only o₇ (by decide) (by decide)).mupd u₈).of_only o₉ (by decide)
-      (by decide)).of_only o₁₀ (by decide) (by decide)).mupd u₁₁).of_only o₁₂ (by decide) (by decide)
-  refine wp_add64 (by decide) (by decide) pa p₁₂ fun s₁₃ o₁₃ p₁₃ => ?_
-  obtain k₁₃ := k₁₂.only o₁₃ (by decide)
-  refine wp_add64m (by decide) (by decide) (k₁₃.esi h0) (k₁₃.acc hA) (by omega_arith) p₁₃
-    fun s₁₄ o₁₄ p₁₄ => ?_
-  obtain k₁₄ := k₁₃.only o₁₄ (by decide)
-  obtain e₁₃ := o₁₃.mem.trans (o₁₂.mem.trans e₁₁)
-  rw [e₁₃, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) syc.symm,
-    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) syd.symm] at p₁₄
+  obtain e₁₁ : s₁₁.mem = s₈.mem := o₁₁.mem.trans (o₁₀.mem.trans o₉.mem)
+  rw [e₁₁, e₈, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) syc.symm,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) syd.symm] at p₁₂
+  refine wp_st (k₁₂.esi h0) (k₁₂.acc hA) (by omega_arith)
+    ((p₁₀.of_only o₁₁ (by decide) (by decide)).of_only o₁₂ (by decide) (by decide)) fun s₁₃ u₁₃ => ?_
+  obtain k₁₃ := k₁₂.mupd u₁₃
+  have e₁₃ := u₁₃.mem
+  rw [o₁₂.mem, e₁₁, e₈] at e₁₃
   -- d := (d ^ a) >>> 16
-  refine wp_ld (by decide) (by decide) (k₁₄.esi h0) (k₁₄.acc hA) (by omega_arith) fun s₁₅ o₁₅ p₁₅ => ?_
+  refine wp_ld (by decide) (by decide) (k₁₃.esi h0) (k₁₃.acc hA) (by omega_arith) fun s₁₄ o₁₄ p₁₄ => ?_
+  obtain k₁₄ := k₁₃.only o₁₄ (by decide)
+  rw [e₁₃, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) scd, rd64_write64_self _ _ (by omega_arith)] at p₁₄
+  refine wp_xor64 (by decide) (by decide) p₁₄ ((p₁₂.mupd u₁₃).of_only o₁₄ (by decide) (by decide))
+    fun s₁₅ o₁₅ p₁₅ => ?_
   obtain k₁₅ := k₁₄.only o₁₅ (by decide)
-  rw [o₁₄.mem, e₁₃, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) scd,
-    rd64_write64_self _ _ (by omega_arith)] at p₁₅
-  refine wp_xor64 (by decide) (by decide) p₁₅ (p₁₄.of_only o₁₅ (by decide) (by decide))
-    fun s₁₆ o₁₆ p₁₆ => ?_
-  obtain k₁₆ := k₁₅.only o₁₆ (by decide)
-  refine wp_st (k₁₆.esi h0) (k₁₆.acc hA) (by omega_arith)
-    ((p₁₄.of_only o₁₅ (by decide) (by decide)).of_only o₁₆ (by decide) (by decide))
-    fun s₁₇ u₁₇ => ?_
-  obtain k₁₇ := k₁₆.mupd u₁₇
-  have e₁₇ := u₁₇.mem
-  rw [o₁₆.mem, o₁₅.mem, o₁₄.mem, e₁₃] at e₁₇
-  refine wp_rot (by decide) (by decide) (by decide) (by decide) (by decide) (p₁₆.mupd u₁₇)
-    fun s₁₈ o₁₈ p₁₈ => ?_
-  obtain k₁₈ := k₁₇.only o₁₈ (by decide)
+  refine wp_st (k₁₅.esi h0) (k₁₅.acc hA) (by omega_arith)
+    (((p₁₂.mupd u₁₃).of_only o₁₄ (by decide) (by decide)).of_only o₁₅ (by decide) (by decide))
+    fun s₁₆ u₁₆ => ?_
+  obtain k₁₆ := k₁₅.mupd u₁₆
+  have e₁₆ := u₁₆.mem
+  rw [o₁₅.mem, o₁₄.mem, e₁₃] at e₁₆
+  refine wp_rot (by decide) (by decide) (by decide) (by decide) (by decide) (p₁₅.mupd u₁₆)
+    fun s₁₇ o₁₇ p₁₇ => ?_
+  obtain k₁₇ := k₁₆.only o₁₇ (by decide)
   -- c := c + d
+  refine wp_st (k₁₇.esi h0) (k₁₇.acc hA) (by omega_arith) p₁₇ fun s₁₈ u₁₈ => ?_
+  obtain k₁₈ := k₁₇.mupd u₁₈
+  have e₁₈ := u₁₈.mem
+  rw [o₁₇.mem, e₁₆] at e₁₈
   refine wp_ld (by decide) (by decide) (k₁₈.esi h0) (k₁₈.acc hA) (by omega_arith) fun s₁₉ o₁₉ p₁₉ => ?_
   obtain k₁₉ := k₁₈.only o₁₉ (by decide)
-  rw [o₁₈.mem, e₁₇, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sac,
+  rw [e₁₈, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) scd.symm,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sac,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbc,
     rd64_write64_self _ _ (by omega_arith)] at p₁₉
-  refine wp_add64 (by decide) (by decide) p₁₉ (p₁₈.of_only o₁₉ (by decide) (by decide))
+  refine wp_add64 (by decide) (by decide) p₁₉ ((p₁₇.mupd u₁₈).of_only o₁₉ (by decide) (by decide))
     fun s₂₀ o₂₀ p₂₀ => ?_
   obtain k₂₀ := k₁₉.only o₂₀ (by decide)
-  refine wp_st (k₂₀.esi h0) (k₂₀.acc hA) (by omega_arith)
-    ((p₁₈.of_only o₁₉ (by decide) (by decide)).of_only o₂₀ (by decide) (by decide))
-    fun s₂₁ u₂₁ => ?_
+  refine wp_st (k₂₀.esi h0) (k₂₀.acc hA) (by omega_arith) p₂₀ fun s₂₁ u₂₁ => ?_
   obtain k₂₁ := k₂₀.mupd u₂₁
+  have e₂₁ := u₂₁.mem
+  rw [o₂₀.mem, o₁₉.mem, e₁₈] at e₂₁
   -- b := (b ^ c) >>> 63
-  obtain pb : Pair s₂₁ .edx .ecx _ :=
-    (((((((((p₁₂.of_only o₁₃ (by decide) (by decide)).of_only o₁₄ (by decide) (by decide)).of_only
-      o₁₅ (by decide) (by decide)).of_only o₁₆ (by decide) (by decide)).mupd u₁₇).of_only o₁₈
-      (by decide) (by decide)).of_only o₁₉ (by decide) (by decide)).of_only o₂₀ (by decide)
-      (by decide)).mupd u₂₁)
-  refine wp_xor64 (by decide) (by decide) pb (p₂₀.mupd u₂₁) fun s₂₂ o₂₂ p₂₂ => ?_
+  refine wp_xor64m (by decide) (by decide) (k₂₁.esi h0) (k₂₁.acc hA) (by omega_arith) (p₂₀.mupd u₂₁)
+    fun s₂₂ o₂₂ p₂₂ => ?_
   obtain k₂₂ := k₂₁.only o₂₂ (by decide)
-  refine wp_st (k₂₂.esi h0) (k₂₂.acc hA) (by omega_arith)
-    ((p₂₀.mupd u₂₁).of_only o₂₂ (by decide) (by decide)) fun s₂₃ u₂₃ => ?_
-  obtain k₂₃ := k₂₂.mupd u₂₃
-  refine wp_rot' (by decide) (by decide) (by decide) (by decide) (by decide) (p₂₂.mupd u₂₃)
-    fun s₂₄ o₂₄ p₂₄ => ?_
-  obtain k₂₄ := k₂₃.only o₂₄ (by decide)
-  refine wp_st (k₂₄.esi h0) (k₂₄.acc hA) (by omega_arith) p₂₄ fun s₂₅ u₂₅ => WP.block_nil ?_
-  obtain k₂₅ := k₂₄.mupd u₂₅
-  have e₂₅ := u₂₅.mem
-  rw [o₂₄.mem, u₂₃.mem, o₂₂.mem, u₂₁.mem, o₂₀.mem, o₁₉.mem, o₁₈.mem, e₁₇] at e₂₅
-  refine ⟨k₂₅, ?_, ?_, ?_, ?_, fun o ho h1 h2 h3 h4 => ?_, ?_⟩
-  · rw [e₂₅, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sab.symm,
+  rw [e₂₁, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbc.symm,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd.symm,
+    rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sab,
+    rd64_write64_self _ _ (by omega_arith)] at p₂₂
+  refine wp_rot' (by decide) (by decide) (by decide) (by decide) (by decide) p₂₂ fun s₂₃ o₂₃ p₂₃ => ?_
+  obtain k₂₃ := k₂₂.only o₂₃ (by decide)
+  refine wp_st (k₂₃.esi h0) (k₂₃.acc hA) (by omega_arith) p₂₃ fun s₂₄ u₂₄ => WP.block_nil ?_
+  obtain k₂₄ := k₂₃.mupd u₂₄
+  have e₂₄ := u₂₄.mem
+  rw [o₂₃.mem, o₂₂.mem, e₂₁] at e₂₄
+  refine ⟨k₂₄, ?_, ?_, ?_, ?_, fun o ho h1 h2 h3 h4 => ?_, ?_⟩
+  · rw [e₂₄, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sab.symm,
       rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sac.symm,
       rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sad.symm, rd64_write64_self _ _ (by omega_arith)]
     rfl
-  · rw [e₂₅, rd64_write64_self _ _ (by omega_arith)]
+  · rw [e₂₄, rd64_write64_self _ _ (by omega_arith)]
     rfl
-  · rw [e₂₅, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbc, rd64_write64_self _ _ (by omega_arith)]
+  · rw [e₂₄, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbc, rd64_write64_self _ _ (by omega_arith)]
     rfl
-  · rw [e₂₅, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd,
+  · rw [e₂₄, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) sbd,
       rd64_write64_ne _ _ (by omega_arith) (by omega_arith) scd, rd64_write64_self _ _ (by omega_arith)]
     rfl
-  · rw [e₂₅, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h2,
+  · rw [e₂₄, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h2,
       rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h3, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h4,
-      rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h1, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h3,
-      rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h4]
-  · rw [e₂₅]
+      rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h1, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h2,
+      rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h3, rd64_write64_ne _ _ (by omega_arith) (by omega_arith) h4]
+  · rw [e₂₄]
     obtain hm : (⟨B.setWidth 64, 256⟩ : Region) ∈ [(⟨B.setWidth 64, 256⟩ : Region)] :=
       List.mem_singleton_self _
     obtain f : ∀ {m m' : Mem} {o : Nat} (v : BitVec 64), o + 8 ≤ 256 →
         Frame [⟨B.setWidth 64, 256⟩] m m' → Frame [⟨B.setWidth 64, 256⟩] m (write64 m' B o v) :=
       fun v ho h => frame_write64 h hm (by omega_arith) ho v
-    exact f _ hb (f _ hc (f _ hd (f _ ha (f _ hc (f _ hd (Frame.refl _ _))))))
+    exact f _ hb (f _ hc (f _ hd (f _ ha (f _ hb (f _ hc (f _ hd (Frame.refl _ _)))))))
 
 end VG.Proof.Blake2.X86.CompressB
 

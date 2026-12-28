@@ -27,9 +27,10 @@ arguments are at `[esp + 4]` (`state`), `[esp + 8]` (`blocks`), `[esp + 12]`
     128-bit offset counter (four words, least significant first), and the
     final block flag as all-zero or all-one bits (twice, as a 64-bit word);
   - `[288, 304)`: the saved `ebx`, `esi`, `edi`, `ebp`.
-* Each `G` loads the words it needs into the pairs `(eax, ebx)`,
-  `(ecx, edx)` and `(edi, ebp)` and stores them back as soon as they are
-  final for it (`g`). The rounds are fully unrolled.
+* Each `G` loads the words it needs into the pairs `(eax, ebx)` and
+  `(ecx, edx)`, with `edi` as a temporary, and stores them back as soon as
+  they are final for it (`g`); `ebp` is not written but saved and restored.
+  The rounds are fully unrolled.
 * The hash value's address is read from its argument slot when needed. Every
   address is `esp`, `esi`, `ecx` (holding `state`) or `edi` (holding the
   block's address) plus a constant, and the only branches are on the count
@@ -80,27 +81,31 @@ def rorPair (l h : Reg) (n : Nat) (t : Reg) : List Instr :=
 
 /-! ## The rounds -/
 
+/-- `(dl, dh) := (dl, dh) ^` the 64-bit word at offset `o` of `scratch`. -/
+def xor64m (dl dh : Reg) (o : Nat) : List Instr := [.alu .xor dl (sc o), .alu .xor dh (sc (o + 4))]
+
 /-- `G` (RFC 7693 §3.1) on the words of the work vector at offsets `a, b, c,
-d` of `scratch`, with the message words at offsets `x` and `y`. The rotation
-by 32 is the swap of the halves of `(ecx, edx)`, and that by 63 a swap and a
+d` of `scratch`, with the message words at offsets `x` and `y`, in the pairs
+`(eax, ebx)` and `(ecx, edx)` with `edi` as the temporary. The rotation by 32
+is the swap of the halves of `(ecx, edx)`, and that by 63 a swap and a
 rotation by 31. -/
 def g (a b c d x y : Nat) : List Instr :=
   -- a := a + b + x, in (eax, ebx)
   ld .eax .ebx a +++ add64m .eax .ebx b +++ add64m .eax .ebx x +++
   -- d := (d ^ a) >>> 32, in (edx, ecx)
-  ld .ecx .edx d +++ xor64 .ecx .edx .eax .ebx +++
-  -- c := c + d, in (edi, ebp)
-  ld .edi .ebp c +++ add64 .edi .ebp .edx .ecx +++ st .edx .ecx d +++
-  -- b := (b ^ c) >>> 24, in (edx, ecx)
-  ld .ecx .edx b +++ xor64 .ecx .edx .edi .ebp +++ st .edi .ebp c +++ rorPair .ecx .edx 24 .edi +++
+  ld .ecx .edx d +++ xor64 .ecx .edx .eax .ebx +++ st .edx .ecx d +++
+  -- c := c + d, in (edx, ecx)
+  add64m .edx .ecx c +++ st .edx .ecx c +++
+  -- b := (b ^ c) >>> 24, in (ecx, edx)
+  xor64m .edx .ecx b +++ rorPair .edx .ecx 24 .edi +++
   -- a := a + b + y
-  add64 .eax .ebx .edx .ecx +++ add64m .eax .ebx y +++
-  -- d := (d ^ a) >>> 16, in (ebp, edi)
-  ld .edi .ebp d +++ xor64 .edi .ebp .eax .ebx +++ st .eax .ebx a +++ rorPair .edi .ebp 16 .eax +++
+  add64 .eax .ebx .ecx .edx +++ add64m .eax .ebx y +++ st .ecx .edx b +++
+  -- d := (d ^ a) >>> 16, in (edx, ecx)
+  ld .ecx .edx d +++ xor64 .ecx .edx .eax .ebx +++ st .eax .ebx a +++ rorPair .ecx .edx 16 .edi +++
   -- c := c + d, in (eax, ebx)
-  ld .eax .ebx c +++ add64 .eax .ebx .ebp .edi +++ st .ebp .edi d +++
-  -- b := (b ^ c) >>> 63, in (edx, ecx)
-  xor64 .edx .ecx .eax .ebx +++ st .eax .ebx c +++ rorPair .ecx .edx 31 .eax +++ st .edx .ecx b
+  st .edx .ecx d +++ ld .eax .ebx c +++ add64 .eax .ebx .edx .ecx +++ st .eax .ebx c +++
+  -- b := (b ^ c) >>> 63, in (eax, ebx)
+  xor64m .eax .ebx b +++ rorPair .ebx .eax 31 .edi +++ st .eax .ebx b
 
 /-- `G(v, x, y, z, u, m[s[2i]], m[s[2i+1]])` of round `r` (the `i`-th `G` of the
 round). -/

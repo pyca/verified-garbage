@@ -177,61 +177,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -242,61 +240,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -307,61 +303,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -372,61 +366,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -437,61 +429,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -502,61 +492,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -567,61 +555,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -632,61 +618,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -697,61 +681,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -762,61 +744,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -827,61 +807,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -892,61 +870,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -957,61 +933,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -1022,61 +996,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -1087,61 +1059,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -1152,61 +1122,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -1217,61 +1185,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -1282,61 +1248,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi]
 	adc ebx, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -1347,61 +1311,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -1412,61 +1374,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -1477,61 +1437,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+112]
 	adc ebx, DWORD PTR [esi+116]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -1542,61 +1500,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -1607,61 +1563,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -1672,61 +1626,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+32]
 	adc ebx, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -1737,61 +1689,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -1802,61 +1752,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -1867,61 +1815,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -1932,61 +1878,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+112]
 	adc ebx, DWORD PTR [esi+116]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -1997,61 +1941,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -2062,61 +2004,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -2127,61 +2067,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi]
 	adc ebx, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -2192,61 +2130,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -2257,61 +2193,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi]
 	adc ebx, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -2322,61 +2256,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -2387,61 +2319,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+32]
 	adc ebx, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -2452,61 +2382,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -2517,61 +2445,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -2582,61 +2508,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -2647,61 +2571,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -2712,61 +2634,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -2777,61 +2697,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -2842,61 +2760,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -2907,61 +2823,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -2972,61 +2886,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -3037,61 +2949,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -3102,61 +3012,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -3167,61 +3075,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+112]
 	adc ebx, DWORD PTR [esi+116]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -3232,61 +3138,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -3297,61 +3201,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -3362,61 +3264,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -3427,61 +3327,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -3492,61 +3390,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -3557,61 +3453,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -3622,61 +3516,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -3687,61 +3579,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -3752,61 +3642,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -3817,61 +3705,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -3882,61 +3768,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+112]
 	adc ebx, DWORD PTR [esi+116]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -3947,61 +3831,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -4012,61 +3894,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -4077,61 +3957,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi]
 	adc ebx, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -4142,61 +4020,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+32]
 	adc ebx, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -4207,61 +4083,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -4272,61 +4146,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -4337,61 +4209,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -4402,61 +4272,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -4467,61 +4335,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -4532,61 +4398,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -4597,61 +4461,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -4662,61 +4524,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -4727,61 +4587,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+32]
 	adc ebx, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -4792,61 +4650,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -4857,61 +4713,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -4922,61 +4776,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+32]
 	adc ebx, DWORD PTR [esi+36]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -4987,61 +4839,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -5052,61 +4902,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -5117,61 +4965,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -5182,61 +5028,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+112]
 	adc ebx, DWORD PTR [esi+116]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -5247,61 +5091,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -5312,61 +5154,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi]
 	adc ebx, DWORD PTR [esi+4]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -5377,61 +5217,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+8]
 	adc ebx, DWORD PTR [esi+12]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -5442,61 +5280,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -5507,61 +5343,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+40]
 	adc ebx, DWORD PTR [esi+44]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -5572,61 +5406,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -5637,61 +5469,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+72]
 	adc ebx, DWORD PTR [esi+76]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -5702,61 +5532,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+88]
 	adc ebx, DWORD PTR [esi+92]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -5767,61 +5595,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+104]
 	adc ebx, DWORD PTR [esi+108]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -5832,61 +5658,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+160]
@@ -5897,61 +5721,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+80]
 	adc ebx, DWORD PTR [esi+84]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+168]
@@ -5962,61 +5784,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+64]
 	adc ebx, DWORD PTR [esi+68]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+176]
@@ -6027,61 +5847,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+120]
 	adc ebx, DWORD PTR [esi+124]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+184]
@@ -6092,61 +5910,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+48]
 	adc ebx, DWORD PTR [esi+52]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+128]
 	mov ebx, DWORD PTR [esi+132]
 	add eax, DWORD PTR [esi+168]
@@ -6157,61 +5973,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+252]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+208]
-	mov ebp, DWORD PTR [esi+212]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+248], edx
 	mov DWORD PTR [esi+252], ecx
-	mov ecx, DWORD PTR [esi+168]
-	mov edx, DWORD PTR [esi+172]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+208], edi
-	mov DWORD PTR [esi+212], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+208]
+	adc ecx, DWORD PTR [esi+212]
+	mov DWORD PTR [esi+208], edx
+	mov DWORD PTR [esi+212], ecx
+	xor edx, DWORD PTR [esi+168]
+	xor ecx, DWORD PTR [esi+172]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+96]
 	adc ebx, DWORD PTR [esi+100]
-	mov edi, DWORD PTR [esi+248]
-	mov ebp, DWORD PTR [esi+252]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+168], ecx
+	mov DWORD PTR [esi+172], edx
+	mov ecx, DWORD PTR [esi+248]
+	mov edx, DWORD PTR [esi+252]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+128], eax
 	mov DWORD PTR [esi+132], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+248], edx
+	mov DWORD PTR [esi+252], ecx
 	mov eax, DWORD PTR [esi+208]
 	mov ebx, DWORD PTR [esi+212]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+248], ebp
-	mov DWORD PTR [esi+252], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+208], eax
 	mov DWORD PTR [esi+212], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+168], edx
-	mov DWORD PTR [esi+172], ecx
+	xor eax, DWORD PTR [esi+168]
+	xor ebx, DWORD PTR [esi+172]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+168], eax
+	mov DWORD PTR [esi+172], ebx
 	mov eax, DWORD PTR [esi+136]
 	mov ebx, DWORD PTR [esi+140]
 	add eax, DWORD PTR [esi+176]
@@ -6222,61 +6036,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+228]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+216]
-	mov ebp, DWORD PTR [esi+220]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+224], edx
 	mov DWORD PTR [esi+228], ecx
-	mov ecx, DWORD PTR [esi+176]
-	mov edx, DWORD PTR [esi+180]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+216], edi
-	mov DWORD PTR [esi+220], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+216]
+	adc ecx, DWORD PTR [esi+220]
+	mov DWORD PTR [esi+216], edx
+	mov DWORD PTR [esi+220], ecx
+	xor edx, DWORD PTR [esi+176]
+	xor ecx, DWORD PTR [esi+180]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+16]
 	adc ebx, DWORD PTR [esi+20]
-	mov edi, DWORD PTR [esi+224]
-	mov ebp, DWORD PTR [esi+228]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+176], ecx
+	mov DWORD PTR [esi+180], edx
+	mov ecx, DWORD PTR [esi+224]
+	mov edx, DWORD PTR [esi+228]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+136], eax
 	mov DWORD PTR [esi+140], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+224], edx
+	mov DWORD PTR [esi+228], ecx
 	mov eax, DWORD PTR [esi+216]
 	mov ebx, DWORD PTR [esi+220]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+224], ebp
-	mov DWORD PTR [esi+228], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+216], eax
 	mov DWORD PTR [esi+220], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+176], edx
-	mov DWORD PTR [esi+180], ecx
+	xor eax, DWORD PTR [esi+176]
+	xor ebx, DWORD PTR [esi+180]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+176], eax
+	mov DWORD PTR [esi+180], ebx
 	mov eax, DWORD PTR [esi+144]
 	mov ebx, DWORD PTR [esi+148]
 	add eax, DWORD PTR [esi+184]
@@ -6287,61 +6099,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+236]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+192]
-	mov ebp, DWORD PTR [esi+196]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+232], edx
 	mov DWORD PTR [esi+236], ecx
-	mov ecx, DWORD PTR [esi+184]
-	mov edx, DWORD PTR [esi+188]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+192], edi
-	mov DWORD PTR [esi+196], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+192]
+	adc ecx, DWORD PTR [esi+196]
+	mov DWORD PTR [esi+192], edx
+	mov DWORD PTR [esi+196], ecx
+	xor edx, DWORD PTR [esi+184]
+	xor ecx, DWORD PTR [esi+188]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+56]
 	adc ebx, DWORD PTR [esi+60]
-	mov edi, DWORD PTR [esi+232]
-	mov ebp, DWORD PTR [esi+236]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+184], ecx
+	mov DWORD PTR [esi+188], edx
+	mov ecx, DWORD PTR [esi+232]
+	mov edx, DWORD PTR [esi+236]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+144], eax
 	mov DWORD PTR [esi+148], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+232], edx
+	mov DWORD PTR [esi+236], ecx
 	mov eax, DWORD PTR [esi+192]
 	mov ebx, DWORD PTR [esi+196]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+232], ebp
-	mov DWORD PTR [esi+236], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+192], eax
 	mov DWORD PTR [esi+196], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+184], edx
-	mov DWORD PTR [esi+188], ecx
+	xor eax, DWORD PTR [esi+184]
+	xor ebx, DWORD PTR [esi+188]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+184], eax
+	mov DWORD PTR [esi+188], ebx
 	mov eax, DWORD PTR [esi+152]
 	mov ebx, DWORD PTR [esi+156]
 	add eax, DWORD PTR [esi+160]
@@ -6352,61 +6162,59 @@ vg_blake2b_compress:
 	mov edx, DWORD PTR [esi+244]
 	xor ecx, eax
 	xor edx, ebx
-	mov edi, DWORD PTR [esi+200]
-	mov ebp, DWORD PTR [esi+204]
-	add edi, edx
-	adc ebp, ecx
 	mov DWORD PTR [esi+240], edx
 	mov DWORD PTR [esi+244], ecx
-	mov ecx, DWORD PTR [esi+160]
-	mov edx, DWORD PTR [esi+164]
-	xor ecx, edi
-	xor edx, ebp
-	mov DWORD PTR [esi+200], edi
-	mov DWORD PTR [esi+204], ebp
-	ror ecx, 24
+	add edx, DWORD PTR [esi+200]
+	adc ecx, DWORD PTR [esi+204]
+	mov DWORD PTR [esi+200], edx
+	mov DWORD PTR [esi+204], ecx
+	xor edx, DWORD PTR [esi+160]
+	xor ecx, DWORD PTR [esi+164]
 	ror edx, 24
-	mov edi, ecx
-	xor edi, edx
+	ror ecx, 24
+	mov edi, edx
+	xor edi, ecx
 	and edi, 255
-	xor ecx, edi
 	xor edx, edi
-	add eax, edx
-	adc ebx, ecx
+	xor ecx, edi
+	add eax, ecx
+	adc ebx, edx
 	add eax, DWORD PTR [esi+24]
 	adc ebx, DWORD PTR [esi+28]
-	mov edi, DWORD PTR [esi+240]
-	mov ebp, DWORD PTR [esi+244]
-	xor edi, eax
-	xor ebp, ebx
+	mov DWORD PTR [esi+160], ecx
+	mov DWORD PTR [esi+164], edx
+	mov ecx, DWORD PTR [esi+240]
+	mov edx, DWORD PTR [esi+244]
+	xor ecx, eax
+	xor edx, ebx
 	mov DWORD PTR [esi+152], eax
 	mov DWORD PTR [esi+156], ebx
-	ror edi, 16
-	ror ebp, 16
-	mov eax, edi
-	xor eax, ebp
-	and eax, 65535
-	xor edi, eax
-	xor ebp, eax
+	ror ecx, 16
+	ror edx, 16
+	mov edi, ecx
+	xor edi, edx
+	and edi, 65535
+	xor ecx, edi
+	xor edx, edi
+	mov DWORD PTR [esi+240], edx
+	mov DWORD PTR [esi+244], ecx
 	mov eax, DWORD PTR [esi+200]
 	mov ebx, DWORD PTR [esi+204]
-	add eax, ebp
-	adc ebx, edi
-	mov DWORD PTR [esi+240], ebp
-	mov DWORD PTR [esi+244], edi
-	xor edx, eax
-	xor ecx, ebx
+	add eax, edx
+	adc ebx, ecx
 	mov DWORD PTR [esi+200], eax
 	mov DWORD PTR [esi+204], ebx
-	ror ecx, 31
-	ror edx, 31
-	mov eax, ecx
-	xor eax, edx
-	and eax, 1
-	xor ecx, eax
-	xor edx, eax
-	mov DWORD PTR [esi+160], edx
-	mov DWORD PTR [esi+164], ecx
+	xor eax, DWORD PTR [esi+160]
+	xor ebx, DWORD PTR [esi+164]
+	ror ebx, 31
+	ror eax, 31
+	mov edi, ebx
+	xor edi, eax
+	and edi, 1
+	xor ebx, edi
+	xor eax, edi
+	mov DWORD PTR [esi+160], eax
+	mov DWORD PTR [esi+164], ebx
 	mov ecx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [ecx]
 	xor eax, DWORD PTR [esi+128]
