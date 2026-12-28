@@ -52,48 +52,48 @@ vg_ec_p384_public_key:
 	cbnz x19, 20b
 	bl {vg_p384_comb}
 	ldr x1, [x0, #64]
-	str x1, [x0, #3816]
+	str x1, [x0, #3096]
 	ldr x1, [x0, #72]
-	str x1, [x0, #3824]
+	str x1, [x0, #3104]
 	ldr x1, [x0, #80]
-	str x1, [x0, #3832]
+	str x1, [x0, #3112]
 	ldr x1, [x0, #88]
-	str x1, [x0, #3840]
+	str x1, [x0, #3120]
 	ldr x1, [x0, #96]
-	str x1, [x0, #3848]
+	str x1, [x0, #3128]
 	ldr x1, [x0, #104]
-	str x1, [x0, #3856]
+	str x1, [x0, #3136]
 	ldr x1, [x0, #832]
-	str x1, [x0, #3864]
+	str x1, [x0, #3144]
 	ldr x1, [x0, #840]
-	str x1, [x0, #3872]
+	str x1, [x0, #3152]
 	ldr x1, [x0, #848]
-	str x1, [x0, #3880]
+	str x1, [x0, #3160]
 	ldr x1, [x0, #856]
-	str x1, [x0, #3888]
+	str x1, [x0, #3168]
 	ldr x1, [x0, #864]
-	str x1, [x0, #3896]
+	str x1, [x0, #3176]
 	ldr x1, [x0, #872]
-	str x1, [x0, #3904]
-	str xzr, [x0, #3912]
+	str x1, [x0, #3184]
+	str xzr, [x0, #3192]
 	movz x1, #2048, lsl #0
 	movk x1, #61440, lsl #32
 	movk x1, #65535, lsl #48
-	str x1, [x0, #3920]
+	str x1, [x0, #3200]
 	movz x1, #2047, lsl #0
 	movk x1, #4096, lsl #32
-	str x1, [x0, #3928]
+	str x1, [x0, #3208]
 	movz x1, #61440, lsl #32
 	movk x1, #65535, lsl #48
-	str x1, [x0, #3936]
+	str x1, [x0, #3216]
 	movz x1, #2047, lsl #0
 	movk x1, #4096, lsl #32
-	str x1, [x0, #3944]
+	str x1, [x0, #3224]
 	movz x1, #2048, lsl #0
-	str x1, [x0, #3952]
+	str x1, [x0, #3232]
 	movz x1, #1, lsl #0
 	movk x1, #1, lsl #32
-	str x1, [x0, #3960]
+	str x1, [x0, #3240]
 	mov v29.d[0], x30
 	bl {vg_inv6}
 	umov x30, v29.d[0]

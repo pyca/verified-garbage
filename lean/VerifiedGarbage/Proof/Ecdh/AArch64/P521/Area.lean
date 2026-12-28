@@ -165,7 +165,7 @@ theorem Half.sm {C : Curve} {L : Nat} (hL : 1 ≤ L ∧ L ≤ 16) {P : Point C} 
 /-- The table's `L` sums, from a point, and the inverse of the last one, on an area of `A.n` words whose registers are
 kept at word `w`. -/
 theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) {o : Nat} (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ o + 8 * 180)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Area} (hA : A.base = base + BitVec.ofNat 64 o) (ho : InWork o A)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Wide} (hA : A.base = base + BitVec.ofNat 64 o) (ho : InWork o A)
     {L w : Nat} (hL : 2 ≤ L ∧ L ≤ 16) (hLn : 9 * (35 + 2 * L) ≤ A.n) (hw2 : w + 2 < A.n) (hB : 315 + 18 * L ≤ w)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :
@@ -184,7 +184,7 @@ theorem tableA_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch6
   rw [k1.svN hc (Nat.le_of_eq h9) hs (by decide) (by decide)] at v2
   have q2 := k1.trans k2
   have z2 := ho.scr h9 (q2.scr hs)
-  refine WP.seq (WP.mono (near_stA (W := mulWN c A.n o) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) hA z2 hw2 hB (fun m hx hm _ =>
+  refine WP.seq (WP.mono (near_stA (W := mulWN c A.n o) (V := lpV) (Q := fun m => ∃ f, f ≠ 0 ∧ Two c.C m 16 f ∧ Half L P f m) hA z2 (Nat.lt_of_succ_lt hw2) hB (fun m hx hm _ =>
     T.mono (tfwdL_ok H hP hP0 hL hLn hx
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 16) (o := 16) fun i hi => hm _ (by omega)).trans v1)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PX)))
       (((congrArg (Fin.ofNat c.C.p) ((sl_w (n := 17) (o := 17) fun i hi => hm _ (by omega)).trans v2)).trans (wv_toM H _)).trans (congrArg (· * R55 c.C) (t9 s PY))) hj) fun m' h => ⟨?_, h.ln1, ?_⟩) hW (by omega))
@@ -240,7 +240,7 @@ theorem table_v25 : (instrs (table Impl.Ecdsa.AArch64.p521 16 603 3304)).all (fu
 theorem tableF_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p)
     (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 3304 + 8 * 180)
     (hk : (instrs (table c 16 603 3304)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Area} (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {A : Wide} (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A)
     (hLn : 9 * (35 + 2 * 16) ≤ A.n) (hw2 : 603 + 2 < A.n)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true) (hP0 : P ≠ .infinity)
     (hj : InvJ c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) 1 P) :

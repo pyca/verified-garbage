@@ -47,7 +47,7 @@ theorem fchk : chk [cs, sh 0, ⟨kM, 2048, bd 9 cc ++ bd 9 cc⟩, adn 0 3712] [(
 
 /-! ## Places -/
 
-variable {b : Area} {C : Curve}
+variable {b : Wide} {C : Curve}
 
 /-- Where the regions are. -/
 def sg (l r o i t : Nat) (q : Nat) : Nat := match q with
@@ -92,7 +92,7 @@ theorem sg_ix {σ : Nat → Nat} {q j k : Nat} (h : k = 512 * q + j) (hj : j < 5
 
 theorem lpk {l r o i t : Nat} (h : apart l r o i t = true) (bd : List (Nat × Nat)) : Pk b (sg l r o i t) ⟨bd, lrd, (1536, 1572) :: (2560, 2586) :: lreg⟩ := by
   obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩, ⟨h5, h6⟩, h7, h8, h9, h10, h11, h12⟩ := apart_ok h
-  have hb := b.le
+  have hb := b.wide
   refine ⟨fun k hk => ?_, fun k hk h => ?_, fun k k' hk hk' h h' => ?_⟩
   · simp only [inR, lreg, List.any_cons, List.any_nil, Bool.or_eq_true, Bool.and_eq_true, Nat.ble_eq, Bool.or_false, Nat.blt_eq] at hk
     omega

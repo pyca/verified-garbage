@@ -17,23 +17,23 @@ namespace VG.Proof.P384.AArch64.TreeSteps
 
 open VG VG.AArch64 VG.Impl.P384.AArch64 VG.Proof.P384.AArch64 VG.Proof.P384.AArch64.TreeCol VG.Impl.P384.AArch64.Tree
 open VG.Proof.Mont.AArch64.P384Field (p)
-open VG.Proof.Fe58.AArch64 (T M Kv ex ins_ex M.set M.setV)
+open VG.Proof.Fe58.AArch64 (Area T M Kv ex ins_ex M.set M.setV)
 
 variable {q : Nat} [NeZero q]
 
 /-! ## Steps, and which slots they leave below `p` -/
 
 section
-variable {b : Addr}
+variable {b : Area}
 
-theorem stepsLt_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
+theorem stepsLt_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs 48 V ss = true →
     T b (steps ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
   | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kv.refl _ _ _ _⟩
   | s :: ss, E, V, L, m, h0, hV, hL, hs => by
     simp only [okSs, Bool.and_eq_true] at hs
     obtain ⟨⟨h1, h3⟩, h4⟩ := hs
-    have one := T.mono (step_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
-      (⟨q, hL.step h1 k.w l, k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ :
+    have one := T.mono (step_ok hq hh h0 hV h1.1 (below_n h1.2 b.six48) fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
+      (⟨q, hL.step h1.1 k.w l, k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ :
         Sv (upd E s.o (evS h E s)) (s.o :: V) m₁ ∧ Lt (ltV L [s]) m₁ ∧ Kv stepR [OV] (wrSs (s :: ss)) m m₁)
     match ss, h4 with
     | [], _ => exact one
@@ -51,7 +51,7 @@ theorem ltW {L : List Nat} {m n : M} (h : Lt L m) (w : n.w = m.w) : Lt L n :=
 
 /-- A column's function: its steps, `x30` kept in lane 0 of `v29`. -/
 theorem colFn_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {name : String} {ss : List Step} {E : Nat → Fin q} {V L : List Nat}
-    {m : M} (h0 : m.g .x0 = b) (hV : Sv E V m) (hL : Lt L m) (hs : okSs V ss = true) :
+    {m : M} (h0 : m.g .x0 = b) (hV : Sv E V m) (hL : Lt L m) (hs : okSs 48 V ss = true) :
     T b (colFn name ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV, .v29] (wrSs ss) m m' ∧
       m'.e = m.e := by
   refine T.callE fun n gn vn wn en => ?_
