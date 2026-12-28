@@ -110,21 +110,23 @@ vg_ffdh_prepare_public_wide:
 	and edx, -8
 	add edx, edx
 	add edx, 32
-	mov ebp, edi
-	add ebp, 3336
+	mov eax, edi
+	add eax, 3336
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
+	mov edi, eax
 	mov ecx, 0
 22:
 	mov eax, DWORD PTR [esi]
 	add ecx, ecx
-	sbb eax, DWORD PTR [ebp]
+	sbb eax, DWORD PTR [edi]
 	sbb ecx, ecx
 	add esi, 4
-	add ebp, 4
+	add edi, 4
 	sub edx, 4
 	jne 22b
+	mov edi, DWORD PTR [esp+68]
 	mov edx, DWORD PTR [edi+3336]
 	and edx, 1
 	mov eax, 0

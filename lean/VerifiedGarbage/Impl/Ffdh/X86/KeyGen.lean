@@ -42,7 +42,7 @@ def tOff : Nat := 28
 /-- The result, masked by the acceptance word, written to synthetic argument `p` (`l` bytes, at the
 synthetic argument `l`), and the acceptance's low bit in `eax`: `exportResult` for `p = 0`, `l = 1`. -/
 def exportTo (p l : Nat) : Prog isa :=
-  .seq (.block (ptrTo (.slot .wide 19) .ebp .edx ++ cntTo (one .wide) .edx ++ [.mov .ecx (.mem (sc accOff))])) <|
+  .seq (.block (ptrTo (.slot .wide 19) .ebx .edx ++ cntTo (one .wide) .edx ++ [.mov .ecx (.mem (sc accOff))])) <|
   .seq maskLoop <|
   .seq (.block ([.mov .ebx (.mem (argAt 0 p)), .mov .ecx (.mem (argAt 0 l))] ++ ptrTo (.slot .wide 19) .esi .edx ++
     [.alu .add .esi (.reg .ecx), .alu .sub .esi (.imm 1)]))

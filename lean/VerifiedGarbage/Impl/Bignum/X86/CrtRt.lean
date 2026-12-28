@@ -156,11 +156,11 @@ tails), with the carry in the output's next word (`Chain.loopS`). It is called
 def chainLoop (op : AluOp) (lp : Bool := false) : Prog isa :=
   if lp then VG.Impl.Rsa.X86.Chain.loopS op else VG.Impl.Rsa.X86.Chain.callS op
 
-/-- `ecx` all ones if `[esi]` is below `[ebp]`, `edx` bytes. -/
+/-- `ecx` all ones if `[esi]` is below `[edi]`, `edx` bytes. -/
 def compareLoop : Prog isa :=
   .loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
-    .alu .sbb .eax (.mem (at_ .ebp 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+    .alu .sbb .eax (.mem (at_ .edi 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
+    .alu .add .edi (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 /-- `[ebx]` shifted up by four bits, the carried bits in `ecx`, through `eax`
 alone (the word read again for its top bits); `edx` bytes. -/
@@ -170,10 +170,10 @@ def shiftLoop : Prog isa :=
     .alu .add .eax (.reg .eax), .alu .add .eax (.reg .ecx), .mov .ecx (.mem (at_ .ebx 0)), .shift .shr .ecx 28,
     .store (at_ .ebx 0) .eax, .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
-/-- `[ebp] &= ecx`, `edx` bytes. -/
+/-- `[ebx] &= ecx`, `edx` bytes. -/
 def maskLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .and .eax (.reg .ecx), .store (at_ .ebp 0) .eax,
-    .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+  .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .alu .and .eax (.reg .ecx), .store (at_ .ebx 0) .eax,
+    .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 /-- A product row: `[ebp] += [mo] [ecx]` with the carry word in `ebx`; `esi` bytes. -/
 def rowLoopAt (mo : Nat) : Prog isa := .loop (.block (Rt.mulStepAt mo)) .ne
@@ -211,7 +211,8 @@ def chain (op : AluOp) (o a b : Loc) (n : Cnt) (lp : Bool := false) : Prog isa :
 
 /-- `ecx` all ones if `a` is below `b`, else zero. -/
 def lessThan (a b : Loc) (n : Cnt) : Prog isa :=
-  .seq (.block (ptrTo a .esi .edx ++ ptrTo b .ebp .edx ++ cntTo n .edx ++ [.mov .ecx (.imm 0)])) compareLoop
+  .seq (.block (ptrTo a .esi .edx ++ ptrTo b .eax .edx ++ cntTo n .edx ++ [.mov .edi (.reg .eax), .mov .ecx (.imm 0)]))
+    (.seq compareLoop (.block restoreEdi))
 
 /-- `ecx` all ones if `a` equals `b`, else zero. -/
 def equal (a b : Loc) (n : Cnt) : Prog isa :=
@@ -552,7 +553,7 @@ def recombine (lp : Bool := false) : Prog isa :=
 
 /-- The result cleared unless accepted, its `n_len` bytes to `out`, and `eax` the acceptance. -/
 def exportResult : Prog isa :=
-  .seq (.block (ptrTo (.slot .wide 19) .ebp .edx ++ cntTo (one .wide) .edx ++ [.mov .ecx (.mem (sc accOff))])) <|
+  .seq (.block (ptrTo (.slot .wide 19) .ebx .edx ++ cntTo (one .wide) .edx ++ [.mov .ecx (.mem (sc accOff))])) <|
   .seq maskLoop <|
   .seq (.block (PublicFn.outputArgs ++ ptrTo (.slot .wide 19) .esi .edx ++ [.alu .add .esi (.reg .ecx), .alu .sub .esi (.imm 1)]))
     (.seq reverseBytes (.block [.mov .eax (.mem (sc accOff)), .alu .and .eax (.imm 1)]))

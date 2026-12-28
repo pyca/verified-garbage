@@ -787,8 +787,8 @@ theorem maskResult_ok (h : In Ex base bytes len args s) {c : Bool}
     (k : ∀ u, Outside base (lo len (.slot .wide 19)) (bc len .wide) s.mem u.mem →
       val32 u.mem base (lo len (.slot .wide 19)) (cwc len .wide) =
         (if c then val32 s.mem base (lo len (.slot .wide 19)) (cwc len .wide) else 0) →
-      Keeps [.eax, .ecx, .edx, .ebp] s u → WP isa P u Q) :
-    WP isa (.seq (.block (ptrTo (.slot .wide 19) .ebp .edx ++ cntTo (one .wide) .edx ++
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u → WP isa P u Q) :
+    WP isa (.seq (.block (ptrTo (.slot .wide 19) .ebx .edx ++ cntTo (one .wide) .edx ++
       ([.mov .ecx (.mem (sc accOff))] : List Instr))) (.seq maskLoop P)) s Q := by
   obtain f19 := h.slot_fit .wide (j := 19) (by decide)
   obtain bw := bc_eq_cwc len .wide
@@ -799,17 +799,17 @@ theorem maskResult_ok (h : In Ex base bytes len args s) {c : Bool}
   have nb : numBase = 3336 := rfl
   obtain cw1 : cw len (one .wide) = cwc len .wide := by simp [cw, cwc, cb, one]
   simp only [List.append_assoc]
-  refine WP.seq (ptrTo_ok (r := .ebp) (t := .edx) (x := .slot .wide 19) (by decide) (by decide) h.edi h.width
+  refine WP.seq (ptrTo_ok (r := .ebx) (t := .edx) (x := .slot .wide 19) (by decide) (by decide) h.edi h.width
     h.upper' (by omega_using [f19, bl]) fun u K m p => ?_)
   obtain hu := h.regs K m
   refine cntTo_ok (r := .edx) (n := one .wide) hu.width h.upper' (one_ok .wide).extra fun v Kv mv cv => ?_
   obtain hv := hu.regs Kv mv
   refine wp_movS (readSrc_sc hv.scratch (d := accOff) (by simp only [accOff]; omega_using [f19, est])) fun w uw _ =>
     WP.block_nil ?_
-  obtain Kw : Keeps [.ecx, .edx, .ebp] s w :=
+  obtain Kw : Keeps [.ebx, .ecx, .edx] s w :=
     ((K.mono (by decide)).trans (Kv.mono (by decide))).trans (uw.keeps.mono (by decide))
   obtain mw : w.mem = s.mem := by rw [uw.mem, mv, m]
-  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.maskLoop_ok (h.ws.of_keeps Kw) (x := lo len (.slot .wide 19))
+  refine WP.seq (WP.mono (maskLoopB_ok (h.ws.of_keeps Kw) (x := lo len (.slot .wide 19))
     (N := cwc len .wide) (c := c) (by omega) (by omega_using [f19, bw, est])
     (by rw [PtrAt, uw.other _ (by decide), Kv.1 _ (by decide)]; exact p)
     (by rw [uw.other _ (by decide), cnt_toNat h.upper' (one_ok .wide) cv, cw1])

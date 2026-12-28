@@ -234,19 +234,27 @@ theorem lessThan_ok (h : In Ex base bytes len args s) {a b : Loc} {n : Cnt} (N :
   refine WP.seq (ptrTo_ok (r := .esi) (t := .edx) (by decide) (by decide) h.edi h.width h.upper' (by omega_arith)
     fun u K m p => ?_)
   have hu := h.regs K m
-  refine ptrTo_ok (r := .ebp) (t := .edx) (by decide) (by decide) hu.edi hu.width h.upper' (by omega_arith)
+  refine ptrTo_ok (r := .eax) (t := .edx) (by decide) (by decide) hu.edi hu.width h.upper' (by omega_arith)
     fun v Kv mv pv => ?_
   have hv := hu.regs Kv mv
-  refine cntTo_ok (r := .edx) hv.width h.upper' N.extra fun w Kw mw cv => wp_movS rfl fun y uy _ => WP.block_nil ?_
-  have Ky : Keeps [.ecx, .edx, .ebp, .esi] s y :=
-    (((K.mono (by decide)).trans (Kv.mono (by decide))).trans (Kw.mono (by decide))).trans (uy.keeps.mono (by decide))
-  have my : y.mem = s.mem := by rw [uy.mem, mw, mv, m]
-  refine WP.mono (compareLoop_ok (h.ws.of_keeps Ky) (x := lo len a) (y := lo len b) (N := cw len n)
+  refine cntTo_ok (r := .edx) hv.width h.upper' N.extra fun w Kw mw cv =>
+    wp_movS rfl fun y₀ u₀ _ => wp_movS rfl fun y uy _ => WP.block_nil ?_
+  have Ky : Keeps [.eax, .ecx, .edx, .esi, .edi] s y :=
+    ((((K.mono (by decide)).trans (Kv.mono (by decide))).trans (Kw.mono (by decide))).trans
+      (u₀.keeps.mono (by decide))).trans (uy.keeps.mono (by decide))
+  have my : y.mem = s.mem := by rw [uy.mem, u₀.mem, mw, mv, m]
+  refine WP.seq (WP.mono (compareLoopD_ok (h.ws.of_keeps Ky) (x := lo len a) (y := lo len b) (N := cw len n)
     (cw_pos h.lower') (by omega_arith) (by omega_arith)
-    (by rw [PtrAt, uy.other _ (by decide), Kw.1 _ (by decide), Kv.1 _ (by decide)]; exact p)
-    (by rw [PtrAt, uy.other _ (by decide), Kw.1 _ (by decide)]; exact pv)
-    (by rw [uy.other _ (by decide)]; exact cnt_toNat h.upper' N cv) uy.gpr)
-    fun t ⟨mt, et, Kt⟩ => ⟨by rw [mt, my], by rw [et, my], (Ky.mono (by decide)).trans Kt⟩
+    (by rw [PtrAt, uy.other _ (by decide), u₀.other _ (by decide), Kw.1 _ (by decide), Kv.1 _ (by decide)]; exact p)
+    (by rw [PtrAt, uy.other _ (by decide), u₀.gpr, Kw.1 _ (by decide)]; exact pv)
+    (by rw [uy.other _ (by decide), u₀.other _ (by decide)]; exact cnt_toNat h.upper' N cv) uy.gpr)
+    fun t ⟨mt, et, Kt⟩ => ?_)
+  have Kall : Keeps [.eax, .ecx, .edx, .ebp, .esi, .edi] s t := (Ky.mono (by decide)).trans (Kt.mono (by decide))
+  have Oall : Outside base 0 bytes s.mem t.mem := by rw [mt, my]; exact Outside.refl _ _ _ _
+  refine wp_movS ((h.stack 16 (by decide)).keep Kall (by decide) Oall).readSrc fun t₁ u₁ _ => WP.block_nil ?_
+  have ed : t₁.gpr .edi = s.gpr .edi := by rw [u₁.gpr]; exact h.edi_eq
+  exact ⟨by rw [u₁.mem, mt, my], by rw [u₁.other _ (by decide), et, my],
+    PublicRt.Keeps.drop_edi (rs := [.eax, .ecx, .edx, .ebp, .esi]) (Kall.trans (u₁.keeps.mono (by decide))) ed⟩
 
 theorem cmask_or_not (x y : Bool) : (cmask x ||| cmask y) ^^^ BitVec.allOnes 32 = cmask (!(x || y)) := by
   cases x <;> cases y <;> rfl
