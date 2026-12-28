@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <time.h>
 void callw(void *f, void *area, long n); void spin(long);
-uint32_t vg_ecdh_p521(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*), vg_ecdh_p521_neon(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*);
+uint32_t hx_ecdh_p521(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*), vg_ecdh_p521(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*), vg_ecdh_p521_neon(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*);
 #define F(x) void x(void);
 F(vg_p521_dbl58)F(vg_p521_dbl58_neon)F(vg_p521_dbl58_neon_tail)F(vg_p521_madd58)F(vg_p521_madd58_neon)F(vg_p521_mul58)F(vg_p521_sqr58)F(vg_p521_ecdh_digit58)
 #ifndef __APPLE__
@@ -29,13 +29,12 @@ int main(void){setvbuf(stdout,0,_IONBF,0);
   printf("ours ok %u %u same %d\n",r1,r2,!memcmp(out,out2,66));
   uint64_t k[9]={0},P[27]={0},R[27];for(int i=0;i<66;i++)k[i/8]|=(uint64_t)d[65-i]<<(8*(i%8));
   limbs(peer+1,P);limbs(peer+67,P+9);P[18]=1;
-  BEST("ours ecdh",1,40,vg_ecdh_p521(out,d,peer,scr));
+  uint32_t r3=hx_ecdh_p521(out2,d,peer,scr);printf("ours new ok %u same %d\n",r3,!memcmp(out,out2,66));
+  BEST("ours NEW",1,40,hx_ecdh_p521(out2,d,peer,scr));BEST("ours ecdh",1,40,vg_ecdh_p521(out,d,peer,scr));
   BEST("ours ecdh neon",1,40,vg_ecdh_p521_neon(out,d,peer,scr));
 #ifndef __APPLE__
   BEST("theirs [k]P",1,40,theirs5(R,k,P));
   BEST("theirs [k]P +435 dbl",1,40,theirs10(R,k,P));
 #endif
-for(unsigned i=0;i<sizeof bias/sizeof*bias;i++) memcpy(area+bias[i].at,bias[i].w,80);
 #define H(f) BEST(#f,1000,1,callh((void*)f,area,1000))
-  VARS H(vg_p521_dbl58_neon_tail);
 }
