@@ -429,7 +429,7 @@ theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = 
   obtain F₃ := F₁.unch h7 hn fixedOk_winX U₃
   obtain e₃ : ∀ {i}, i < 45 → i ≠ K → sv c base s₃ i = sv c base s i := fun hi hne =>
     (sv_unch U₃ h7 hn hi (apart_winX hi)).trans (v₁ hi hne)
-  obtain hM₃ := modP_of hc F₃.mp
+  obtain hM₃ := modP_of (size := size) hc F₃.mp
   obtain tv : ∀ {i}, i < 45 → i ≠ K → tmv c.C c.n base s₃ (c.sl i) = tmv c.C c.n base s (c.sl i) :=
     fun hi hne => by show toM _ _ (sv c base s₃ _) = toM _ _ (sv c base s _); rw [e₃ hi hne]
   obtain hF : JacWinFixed (jwQ c) c.C base s₃ P (sv c base s₁ K) := by

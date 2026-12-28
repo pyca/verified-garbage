@@ -53,17 +53,17 @@ namespace VG.Proof.EcKey.Compressed.X86_64
 open VG VG.X86_64
 
 def decompressContract (C : Spec.Weierstrass.Curve)
-    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) : Contract isa where
+    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (size : Nat := 8192) : Contract isa where
   pre s :=
     let out : Region := ⟨s.gpr .rdi, 2 * C.len + 1⟩
     let pk : Region := ⟨s.gpr .rsi, C.len + 1⟩
-    let ws : Region := ⟨s.gpr .rdx, 8192⟩
+    let ws : Region := ⟨s.gpr .rdx, size⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [pk] ∧ s.wr = [out, ws] ∧
       pk.Disjoint out ∧ pk.Disjoint ws ∧ out.Disjoint ws ∧
       ret.Disjoint out ∧ ret.Disjoint ws ∧
       (s.gpr .rdi).toNat + 2 * C.len + 1 ≤ 2 ^ 64 ∧
-      (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .rdx).toNat + size ≤ 2 ^ 64
   post s s' :=
     match Impl.EcKey.Compressed.decode C root (Spec.EcKey.bytesAt s.mem (s.gpr .rsi) (C.len + 1)) with
     | some Q => (s'.gpr .rax).setWidth 32 = 1 ∧
@@ -76,36 +76,40 @@ def decompressContract (C : Spec.Weierstrass.Curve)
 theorem decompress_implies (I : Spec.EcKey.Instance)
     (root : Spec.Weierstrass.Fe I.curve → Spec.Weierstrass.Fe I.curve)
     (hf : RootFacts root)
-    (hsat : ∃ s, (I.decompressPublicKeyContract abi 8).pre s) :
-    (decompressContract I.curve root).Implies (I.decompressPublicKeyContract abi 8) where
+    {words : Nat} (hsat : ∃ s, (I.decompressPublicKeyContract abi 8 words).pre s) (hw : words = 1024 ∨ words = 512 := by decide) :
+    (decompressContract I.curve root (8 * words)).Implies (I.decompressPublicKeyContract abi 8 words) where
   pre := by
+    rcases hw with rfl | rfl <;>
     sig_implies_pre [Spec.EcKey.Instance.decompressPublicKeyContract,
       Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
       abi, argRegs, decompressContract]
   post := by
     intro s s' _ h
+    rcases hw with rfl | rfl <;>
     sig_post [Spec.EcKey.Instance.decompressPublicKeyContract,
       Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
       abi, argRegs, decompressContract]
-    cases he : Impl.EcKey.Compressed.decode I.curve root
-        (Spec.EcKey.bytesAt s.mem (s.gpr .rsi) (I.curve.len + 1)) with
-    | none =>
-      simp only [decompressContract, he] at h
-      exact Or.inr ⟨h.1, (decode_none_iff hf _).mp he, h.2⟩
-    | some Q =>
-      simp only [decompressContract, he] at h
-      exact Or.inl ⟨h.1, Q, decode_sound he, h.2⟩
+    all_goals
+      cases he : Impl.EcKey.Compressed.decode I.curve root
+          (Spec.EcKey.bytesAt s.mem (s.gpr .rsi) (I.curve.len + 1)) with
+      | none =>
+        simp only [decompressContract, he] at h
+        exact Or.inr ⟨h.1, (decode_none_iff hf _).mp he, h.2⟩
+      | some Q =>
+        simp only [decompressContract, he] at h
+        exact Or.inl ⟨h.1, Q, decode_sound he, h.2⟩
   pub := by
+    rcases hw with rfl | rfl <;>
     sig_implies_pub [Spec.EcKey.Instance.decompressPublicKeyContract,
       Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
       abi, argRegs, decompressContract]
   sat := hsat
 
-theorem decompress_post_patch (C : Spec.Weierstrass.Curve)
+theorem decompress_post_patch {size : Nat} (C : Spec.Weierstrass.Curve)
     (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (decompressContract C root).pre s) {H : Region} (hc : Clear H s)
-    (hp : (decompressContract C root).post s b) :
-    (decompressContract C root).post s (b.patch H hv u) := by
+    (hs : (decompressContract C root size).pre s) {H : Region} (hc : Clear H s)
+    (hp : (decompressContract C root size).post s b) :
+    (decompressContract C root size).post s (b.patch H hv u) := by
   have hn : 2 * C.len + 1 ≤ 2 ^ 64 := by
     obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := hs
     omega_using [hf]
@@ -113,7 +117,7 @@ theorem decompress_post_patch (C : Spec.Weierstrass.Curve)
     (by rw [hs.2.1]; simp) hn
   simpa only [decompressContract, State.patch_gpr, VG.X86_64.EcKey.bytesAt_patch hb] using hp
 
-def decompressSatState (len : Nat) : State where
+def decompressSatState (len : Nat) (size : Nat := 8192) : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000 | .rsp => 0x20000 | _ => 0
   cf := none
@@ -122,7 +126,7 @@ def decompressSatState (len : Nat) : State where
   of := none
   mem _ := 0
   rd := [⟨0x2000, len + 1⟩]
-  wr := [⟨0x1000, 2 * len + 1⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 2 * len + 1⟩, ⟨0x8000, size⟩]
 
 end VG.Proof.EcKey.Compressed.X86_64
 
@@ -145,7 +149,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
-theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
+theorem parityMask_ok {c : Cfg} {size : Nat} [Fits c size] {s : State} {base : Addr}
     (hs : Scr s base size) (hn : 0 < c.n)
     (hy : c.sl Impl.Ecdh.X86_64.QY + 8 ≤ size) (ht : c.sl D + 8 ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.X86_64.parityMask c)) s fun s' =>
@@ -241,7 +245,7 @@ open VG.Proof.Mont VG.Proof.Mont.X86_64
 
 /-- The square-root power uses the same accumulator and temporary as the
 existing powers, and a table separate from Montgomery's temporary area. -/
-theorem rootPow_lay {c : Cfg} (hc : BaseCfgOk c) {j : Nat} (hj : j < 3)
+theorem rootPow_lay {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {j : Nat} (hj : j < 3)
     (hsep : j ≠ 1 ∨ c.n ≠ 9) :
     PowLay (Impl.EcKey.Compressed.X86_64.rootPow c ACC j) size :=
   powLay_of hc (jm := MP) (by decide) _ hj (base := W2) (by decide) (by decide)
@@ -264,7 +268,7 @@ theorem rootPower_apart {c : Cfg} {i j : Nat} (hi : i < 45) (hw : i ∉ [EXPP, A
   · exact apart_slW (fun h => hw (List.mem_cons_of_mem _ h))
 
 /-- Materializing an exponent and running the field power. -/
-theorem rootPower_ok {c : Cfg} (hc : BaseCfgOk c) {e j : Nat}
+theorem rootPower_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {e j : Nat}
     (hj : j < 3) (hsep : j ≠ 1 ∨ c.n ≠ 9) (he : e < 2 ^ (64 * c.n))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
@@ -279,20 +283,20 @@ theorem rootPower_ok {c : Cfg} (hc : BaseCfgOk c) {e j : Nat}
   have h7 := hc.n10
   have hn := hs.nowrap
   have h0 := hc.n0
-  have hE := sl_le c h7 (i := EXPP) (by decide)
+  have hE := sl_leN size c h7 (i := EXPP) (by decide)
   rw [Impl.EcKey.Compressed.X86_64.rootPower]
   change WP isa (.seq (.block (setConst c.n (c.sl EXPP) e))
     (.seq (bits (c.sl EXPP) (bitsAt c.n j) (8 * c.n))
       (pow (Impl.EcKey.Compressed.X86_64.rootPow c ACC j)))) s _
   refine WP.seq (WP.mono (setConst_ok hs hE he) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_)
   have hs₁ := hs.of_keepRegs k₁ (by decide)
-  refine WP.seq (WP.mono (bits_ok hs₁ h0 (by omega_using [h7]) hE (bitsAt_le c h7 hj)
+  refine WP.seq (WP.mono (bits_ok hs₁ h0 (by omega_using [h7]) hE (bitsAt_leN size c h7 hj)
     (sl_apart_bits c (i := EXPP) (j := j) (by decide) (.inl (by decide)) (64 * c.n) (by omega_using [])))
     fun s₂ ⟨bits₂, k₂, O₂⟩ => ?_)
   have hs₂ := hs₁.of_keepRegs k₂ (by decide)
   have keep₂ {i : Nat} (hi : i < 45) (hiE : i ≠ EXPP) (hiT : i ≠ TMP) :
       sv c base s₂ i = sv c base s i := by
-    have hsl := sl_le c h7 hi
+    have hsl := sl_leN size c h7 hi
     rw [sv, O₂.wordsVal (sl_apart_bits c hi (.inl hiT) (64 * c.n) (by omega_using [])) (by omega_using [hn, hsl]),
       O₁.wordsVal (sl_apart c hiE) (by omega_using [hn, hsl])]
   have hM₂ : ModOkW c.MP' size c.C.p s₂.mem base := modP_of hc (by
@@ -318,7 +322,7 @@ theorem rootPower_ok {c : Cfg} (hc : BaseCfgOk c) {e j : Nat}
     exact v₃
 
 /-- The three-mod-four candidate uses an exponent derived from the prime. -/
-theorem rootThree_ok {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 = 3)
+theorem rootThree_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) (hp : c.C.p % 4 = 3)
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
     (hO : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
@@ -365,15 +369,15 @@ structure CandidatePost (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weier
 
 /-- What decompression needs of the square root's code `cand`, discharged by
 the assembly proofs for each root method. -/
-def CandidateWith (c : Cfg) (cand : Prog isa) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
+def CandidateWith (size : Nat) (c : Cfg) (cand : Prog isa) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
   ∀ (base : Addr) (s : State), Scr s base size →
     ModOkW c.MP' size c.C.p s.mem base → sv c base s W2 < c.C.p →
     sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
     WP isa cand.inline s (CandidatePost c root base s)
 
 /-- `CandidateWith` for `rootCandidate`. -/
-abbrev CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
-  CandidateWith c (Impl.EcKey.Compressed.X86_64.rootCandidate c) root
+abbrev CandidateCorrect (size : Nat) (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
+  CandidateWith size c (Impl.EcKey.Compressed.X86_64.rootCandidate c) root
 
 theorem candidate_fixed (c : Cfg) : FixedOk c (candidateWrites c) :=
   (fixedOk_slW (l := candidateSlots) (by decide)).append (by
@@ -392,8 +396,8 @@ theorem candidate_apart {c : Cfg} {i : Nat} (hi : i < 45) (hw : i ∉ candidateS
   · exact (apart_tbl (c := c) hi 1 (.inl (by intro he; exact hw (he ▸ (by decide))))) _ (by simp)
   · exact (apart_tbl (c := c) hi 2 (.inl (by intro he; exact hw (he ▸ (by decide))))) _ (by simp)
 
-theorem candidateThree_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 = 3) :
-    CandidateCorrect c Impl.EcKey.Compressed.rootThreeModFour := by
+theorem candidateThree_correct {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) (hp : c.C.p % 4 = 3) :
+    CandidateCorrect size c Impl.EcKey.Compressed.rootThreeModFour := by
   intro base s hs hM hB hO
   refine WP.mono (rootThree_ok hc hp hs hM hB hO) fun s' ⟨k, U, lt, v⟩ => ?_
   refine ⟨k, U.mono ?_, lt, ?_⟩
@@ -427,7 +431,7 @@ open VG.Proof.X25519.X86_64 (Keeps)
 `current^(2^remaining) = original^(2^count)` avoids any assumption about the
 input being a square or nonzero. -/
 
-structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
+structure SquareInv (size : Nat) (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
   scr : Scr s base size
   mod : ModOkW c.MP' size c.C.p s.mem base
   rbx : s.gpr .rbx = BitVec.ofNat 64 j
@@ -437,11 +441,11 @@ structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : 
   val : toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) ^ (2 ^ j) =
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s₀ T3) ^ (2 ^ count)
 
-theorem squareStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count j : Nat}
+theorem squareStep_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {count j : Nat}
     (hj : 1 ≤ j) (hcount : count < 2 ^ 31) (hjc : j ≤ count) {s₀ s : State}
-    (I : SquareInv c base count s₀ s j) :
+    (I : SquareInv size c base count s₀ s j) :
     WP isa (Impl.EcKey.Compressed.X86_64.squareStep c T3) s fun s' =>
-      SquareInv c base count s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
+      SquareInv size c base count s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
   have h7 := hc.n10
   have hn := I.scr.nowrap
   rw [Impl.EcKey.Compressed.X86_64.squareStep, WP.block_append_iff]
@@ -483,7 +487,7 @@ theorem squareStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count j : Nat}
           _ = 2 ^ j := by rw [Nat.sub_add_cancel hj]]
     exact I.val
 
-theorem squareLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
+theorem squareLoop_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .rbx = BitVec.ofNat 64 count)
     (hcount : count < 2 ^ 31) (hpos : 1 ≤ count) :
@@ -492,7 +496,7 @@ theorem squareLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {
       sv c base s' T3 < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s' T3) =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) ^ (2 ^ count) := by
-  apply countLoop_ok (Inv := fun j t => SquareInv c base count s t j)
+  apply countLoop_ok (Inv := fun j t => SquareInv size c base count s t j)
     (fun j t hj hjc hi => squareStep_ok hc hj hcount hjc hi) (n := count)
   · intro t I
     refine ⟨I.keep, I.unch, I.lt, ?_⟩
@@ -521,7 +525,7 @@ def chainPowers : Powers → List ChainStep → Option Powers
 def chainOk (ss : List ChainStep) (e : Nat) : Bool :=
   ((chainPowers [(W2, 1), (ONEP, 0)] ss).bind (·.lookup ACC)) == some e
 
-structure ChainInv (c : Cfg) (base : Addr) (B : Spec.Weierstrass.Fe c.C) (s₀ s : State) (E : Powers) : Prop where
+structure ChainInv (size : Nat) (c : Cfg) (base : Addr) (B : Spec.Weierstrass.Fe c.C) (s₀ s : State) (E : Powers) : Prop where
   scr : Scr s base size
   mod : ModOkW c.MP' size c.C.p s.mem base
   keep : KeepRegs (powClob c.n) s₀ s
@@ -543,7 +547,7 @@ theorem mem_of_lookup {E : Powers} {i e : Nat} (h : E.lookup i = some e) : (i, e
     · exact List.mem_cons_of_mem _ (ih h)
 
 /-- `T3 = [a]^(2^(n + 1))`. -/
-theorem chainSquares_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {a n : Nat} {s : State}
+theorem chainSquares_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {a n : Nat} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) (ha : a < 45) (hat : a ≠ TMP)
     (hlt : sv c base s a < c.C.p) (hn31 : n < 2 ^ 31) :
     WP isa (Impl.EcKey.Compressed.X86_64.chainSquares c a n).inline s fun s' =>
@@ -583,9 +587,9 @@ theorem chainSquares_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {a n : Nat} {
       change toM _ _ (sv c base s₁ T3) ^ _ = _
       rw [v₁, pow_mul_exponents, Nat.pow_succ, Nat.mul_comm 2]
 
-theorem chainStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ s : State}
-    {E E' : Powers} (I : ChainInv c base B s₀ s E) {st : ChainStep} (h : stepPowers E st = some E') :
-    WP isa (Impl.EcKey.Compressed.X86_64.chainStep c st).inline s fun s' => ChainInv c base B s₀ s' E' := by
+theorem chainStep_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ s : State}
+    {E E' : Powers} (I : ChainInv size c base B s₀ s E) {st : ChainStep} (h : stepPowers E st = some E') :
+    WP isa (Impl.EcKey.Compressed.X86_64.chainStep c st).inline s fun s' => ChainInv size c base B s₀ s' E' := by
   have h7 := hc.n10
   have hn := I.scr.nowrap
   unfold stepPowers at h
@@ -640,10 +644,10 @@ theorem chainStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weiers
       rw [f₂ i45 hne iT, e₁ i45 i3 iT]
       exact ⟨i45, i3, iT, ilt, iv⟩
 
-theorem chain_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ : State}
-    {E' : Powers} : ∀ (ss : List ChainStep) {E : Powers} {s : State}, ChainInv c base B s₀ s E →
+theorem chain_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ : State}
+    {E' : Powers} : ∀ (ss : List ChainStep) {E : Powers} {s : State}, ChainInv size c base B s₀ s E →
       chainPowers E ss = some E' →
-      WP isa (Impl.EcKey.Compressed.X86_64.chain c ss).inline s fun s' => ChainInv c base B s₀ s' E'
+      WP isa (Impl.EcKey.Compressed.X86_64.chain c ss).inline s fun s' => ChainInv size c base B s₀ s' E'
   | [], _, _, I, h => by
     cases h
     exact WP.block_nil I
@@ -652,9 +656,9 @@ theorem chain_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstras
     obtain ⟨E₁, h₁, h₂⟩ := Option.bind_eq_some_iff.mp h
     exact WP.seq (WP.mono (chainStep_ok hc I h₁) fun _ I₁ => chain_ok hc ss I₁ h₂)
 
-theorem candidateChain_correct {c : Cfg} (hc : BaseCfgOk c) {ss : List ChainStep}
+theorem candidateChain_correct {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {ss : List ChainStep}
     (h : chainOk ss ((c.C.p + 1) / 4) = true) :
-    CandidateWith c (Impl.EcKey.Compressed.X86_64.chain c ss) Impl.EcKey.Compressed.rootThreeModFour := by
+    CandidateWith size c (Impl.EcKey.Compressed.X86_64.chain c ss) Impl.EcKey.Compressed.rootThreeModFour := by
   intro base s hs hM hB hO
   rw [chainOk, beq_iff_eq] at h
   obtain ⟨E', h₁, h₂⟩ := Option.bind_eq_some_iff.mp h
@@ -698,7 +702,7 @@ theorem decompressFinish_eq (c : Cfg) : Impl.EcKey.Compressed.X86_64.decompressF
   simp only [Impl.EcKey.Compressed.X86_64.decompressFinish, List.append_assoc]; rfl
 
 /-- The result, the return value and the callee-saved registers. -/
-theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem decompressFinish_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
     (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out) (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size⟩) (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved s.mem base g Cfg.saved) (b : Bool)
@@ -714,9 +718,9 @@ theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : Stat
   have hn0 := hc.n0
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
   have hn := hs.nowrap
-  obtain hX := sl_le c h7 (i := E) (by decide)
-  obtain hY := sl_le c h7 (i := Impl.Ecdh.X86_64.QY) (by decide)
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  obtain hX := sl_leN size c h7 (i := E) (by decide)
+  obtain hY := sl_leN size c h7 (i := Impl.Ecdh.X86_64.QY) (by decide)
+  obtain hF := sl_leN size c h7 (i := FLAG) (by decide)
   obtain h1 : ∀ e, out + BitVec.ofNat 64 1 + BitVec.ofNat 64 e = out + BitVec.ofNat 64 (1 + e) := fun e => by
     rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat]
   obtain hq : ∀ d, d + c.C.len ≤ 1 + 2 * c.C.len → (out + BitVec.ofNat 64 d).toNat + c.C.len ≤ 2 ^ 64 :=
@@ -790,12 +794,12 @@ theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : Stat
   obtain hsv₅ : Spill.Saved s₅.mem base g Cfg.saved := by
     rw [k₅.2.1]
     obtain h48 : ∀ w ∈ [(size, 2 ^ 64)], 48 ≤ w.1 := fun w hw => by
-      simp only [List.mem_singleton] at hw; subst hw; decide
+      simp only [List.mem_singleton] at hw; subst hw; exact Nat.le_trans (by decide) (Fits.bounds (c := c)).1
     exact Saved.unch (Saved.unch (Saved.unch (hm₁ ▸ hsv) h48 U₂) h48 U₃) h48 U₄
   refine WP.mono (Spill.restore_ok .rdi Cfg.saved g s₅ (by decide) (fun p hp => ?_)
     (by rw [hs₅.rdi]; exact hsv₅)) fun s₆ ⟨g₆, r₆, m₆, _, _⟩ => ?_
   · have := saved_lt p hp
-    rw [hs₅.rdi]; exact (hs₅.wr.append _).inRegions (hs₅.contains (by have : size = 6784 := rfl; omega_arith) (by decide))
+    rw [hs₅.rdi]; exact (hs₅.wr.append _).inRegions (hs₅.contains (by have := Fits.bounds (c := c) (size := size); omega_arith) (by decide))
   refine ⟨?_, ?_, g₆, fun r hr => ?_⟩
   · rw [m₆, k₅.2.1, bytesAt_add, show 2 * c.C.len = c.C.len + c.C.len by omega_using [], bytesAt_add, lead, first,
       BitVec.add_assoc, BitVec.ofNat_add_ofNat, e₄, y₃]
@@ -842,7 +846,7 @@ private theorem tag_key : ∀ b : Byte,
       BitVec.signExtend 64 (2 : BitVec 32) = 0) = (b = 2 ∨ b = 3) := by
   decide
 
-theorem decompressTag_ok {c : Cfg} {s : State} {base q : Addr}
+theorem decompressTag_ok {c : Cfg} {size : Nat} [Fits c size] {s : State} {base q : Addr}
     (hs : Scr s base size) (hq : s.gpr .r9 = q)
     (hin : InRegions (s.rd ++ s.wr) q 1) (hD : c.sl D + 8 ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.X86_64.decompressTag c)) s fun s' =>
@@ -904,7 +908,7 @@ theorem decompressPeer_eq (c : Cfg) : Impl.EcKey.Compressed.X86_64.decompressPee
   simp only [Impl.EcKey.Compressed.X86_64.decompressPeer, Impl.Ecdh.X86_64.Cfg.consts,
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
-theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : State}
+theorem decompressPeer_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base q : Addr} {s : State}
     (hs : Scr s base size) (hq : s.gpr .r9 = q)
     (hin : (⟨q, c.C.len + 1⟩ : Region) ∈ s.rd ++ s.wr)
     (hd : Region.Disjoint ⟨q, c.C.len + 1⟩ ⟨base, size⟩)
@@ -918,13 +922,13 @@ theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : Stat
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 6784 := rfl
-  obtain hR := sl_le c h7 (i := R2P) (by decide)
-  obtain hB := sl_le c h7 (i := BP) (by decide)
-  obtain hD := sl_le c h7 (i := D) (by decide)
-  obtain hE := sl_le c h7 (i := E) (by decide)
-  obtain hM := sl_le c h7 (i := MP) (by decide)
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  have hsz := Fits.bounds (c := c) (size := size)
+  obtain hR := sl_leN size c h7 (i := R2P) (by decide)
+  obtain hB := sl_leN size c h7 (i := BP) (by decide)
+  obtain hD := sl_leN size c h7 (i := D) (by decide)
+  obtain hE := sl_leN size c h7 (i := E) (by decide)
+  obtain hM := sl_leN size c h7 (i := MP) (by decide)
+  obtain hF := sl_leN size c h7 (i := FLAG) (by decide)
   rw [decompressPeer_eq, WP.block_append_iff]
   refine WP.mono (setConst_ok hs hR (Nat.lt_trans (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) hc.p_lt))
     fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
@@ -934,7 +938,7 @@ theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : Stat
     Nat.lt_trans (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) hc.p_lt)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain W₂ : Outside base 0 size s.mem s₂.mem :=
-    (O₁.mono (Nat.zero_le _) hR).trans (O₂.mono (Nat.zero_le _) hB)
+    (O₁.mono (Nat.zero_le _) (by omega_using [hR])).trans (O₂.mono (Nat.zero_le _) (by omega_using [hB]))
   obtain q₂ : s₂.mem q = s.mem q := by
     obtain h := keep_of_disjoint' W₂ hd (by omega_using [hn]) (i := 0) (by omega_using []) (by have := hc.len_hi; omega_using [h7, this])
     simpa only [BitVec.add_zero] using h
@@ -1032,7 +1036,7 @@ theorem raw_r2_mul {c : Cfg} (hc : BaseCfgOk c) (a : Nat) :
   change Fin.ofNat c.C.p c.R * rinv c.C.p (2 ^ (64 * c.n)) = 1 at hu
   grind
 
-structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
+structure CheckPolyPost (size : Nat) (c : Cfg) (base : Addr) (s s' : State) : Prop where
   scr : Scr s' base size
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c [QYM, W1, W3, TMP]) s.mem s'.mem
@@ -1041,12 +1045,12 @@ structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     Fin.ofNat c.C.p (sv c base s QY) * Fin.ofNat c.C.p (sv c base s QY) -
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2)
 
-theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem checkPoly_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
     WP isa (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
-      (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline s (CheckPolyPost c base s) := by
+      (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline s (CheckPolyPost size c base s) := by
   have h7 := hc.n10
   obtain hL : Lay c.MP' size (· ∈ checkSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain I : Inv c.MP' base size c.C.p (· ∈ checkSlots.map c.sl) ([QY, R2P, W2].map c.sl)
@@ -1094,7 +1098,7 @@ theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2) at vt
     simpa only [hr2, raw_r2_mul hc] using vt
 
-structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' : State) : Prop where
+structure CheckRootPost (size : Nat) (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' : State) : Prop where
   scr : Scr s' base size
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c [QYM, W1, W3, TMP, FLAG]) s.mem s'.mem
@@ -1103,20 +1107,20 @@ structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' :
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2)) ∧
       sv c base s QY % 2 = (word s.mem base (c.sl D)).toNat % 2)
 
-theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem checkRoot_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) {P : Prop} [Decidable P]
     (hf : word s.mem base (c.sl FLAG) = mask P) :
-    WP isa (Impl.EcKey.Compressed.X86_64.checkRoot c).inline s (CheckRootPost c base P s) := by
+    WP isa (Impl.EcKey.Compressed.X86_64.checkRoot c).inline s (CheckRootPost size c base P s) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 6784 := rfl
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
-  obtain hW := sl_le c h7 (i := W3) (by decide)
-  obtain hY := sl_le c h7 (i := QY) (by decide)
-  obtain hD := sl_le c h7 (i := D) (by decide)
+  have hsz := Fits.bounds (c := c) (size := size)
+  obtain hF := sl_leN size c h7 (i := FLAG) (by decide)
+  obtain hW := sl_leN size c h7 (i := W3) (by decide)
+  obtain hY := sl_leN size c h7 (i := QY) (by decide)
+  obtain hD := sl_leN size c h7 (i := D) (by decide)
   change WP isa (.seq
     (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (Impl.EcKey.Compressed.X86_64.checkRootOps c)).inline
     (.block (Impl.EcKey.Compressed.X86_64.checkRootChecks c))) s _
@@ -1188,13 +1192,13 @@ open VG VG.X86_64 VG.Impl.Ecdsa.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
-structure DecompressPre (c : Cfg) (s : State) : Prop where
+structure DecompressPre (size : Nat) (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .rsi, c.C.len + 1⟩ : Region) ∈ s.rd ++ s.wr
   ws : Begins s.wr (s.gpr .rdx) size
   disjoint : Region.Disjoint ⟨s.gpr .rsi, c.C.len + 1⟩ ⟨s.gpr .rdx, size⟩
   fit : (s.gpr .rdx).toNat + size ≤ 2 ^ 64
 
-structure DecompressStart (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
+structure DecompressStart (size : Nat) (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
   scr : Scr s (s₀.gpr .rdx) size
   fixed : Fixed c (s₀.gpr .rdx) g s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
@@ -1206,18 +1210,18 @@ structure DecompressStart (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : 
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : DecompressPre c s₀)
+theorem decompressStart_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s₀ : State} (hp : DecompressPre size c s₀)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ g s, DecompressStart c s₀ g s → WP isa rest s Q) :
+    (h : ∀ g s, DecompressStart size c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
       (.seq (c.setupWith none) rest)) s₀ Q := by
-  have hsz : size = 6784 := rfl
+  have hsz := Fits.bounds (c := c) (size := size)
   have := hc.len8
   have := hc.len_hi
   have := hc.n10
   refine WP.seq (WP.mono (args_ok s₀) fun s₁ ⟨r8, r9, rcx, rsi, rdx, k₁⟩ => ?_)
   obtain rw₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]
-  obtain hsp : SetupPre c s₁ := by
+  obtain hsp : SetupPreN size c s₁ := by
     obtain hin : ∀ e, e + 8 ≤ c.C.len →
         InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rsi + 1 + BitVec.ofNat 64 e) 8 := by
       intro e he
@@ -1279,7 +1283,7 @@ theorem rhsTail_reads : readsOk rhsTail [QXM, AP, BP] = true := by decide
 theorem rhsTail_slots : ∀ op ∈ rhsTail, ∀ x ∈ op.out :: op.ins, x ∈ rhsSlots := by decide
 theorem rhsTail_out : ∀ op ∈ rhsTail, op.out ∈ [W1, W2, W3, TMP] := by decide
 
-structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
+structure RhsPost (size : Nat) (c : Cfg) (base : Addr) (s s' : State) : Prop where
   scr : Scr s' base size
   mod : ModOkW c.MP' size c.C.p s'.mem base
   gpr : ∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r
@@ -1291,11 +1295,11 @@ structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     let x := Fin.ofNat c.C.p (sv c base s E)
     x * x * x + Fin.ofNat c.C.p c.C.a * x + Fin.ofNat c.C.p c.C.b
 
-theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem rhs_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) :
-    WP isa (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (rhsOps c)).inline s (RhsPost c base s) := by
+    WP isa (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (rhsOps c)).inline s (RhsPost size c base s) := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -1378,7 +1382,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdh.X86_64
 abbrev CompressedPrefix (c : Cfg) (s : State) : Prop :=
   (s.mem (s.gpr .rsi) = 2 ∨ s.mem (s.gpr .rsi) = 3) ∧ keyX c s < c.C.p
 
-structure DecompressFront (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
+structure DecompressFront (size : Nat) (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
   scr : Scr s (s₀.gpr .rdx) size
   fixed : Fixed c (s₀.gpr .rdx) g s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
@@ -1395,12 +1399,12 @@ structure DecompressFront (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : 
   wr : s.wr = s₀.wr
 
 /-- Keep the input checks while a field-arithmetic phase writes other slots. -/
-theorem DecompressFront.frame {c : Cfg} (hc : BaseCfgOk c) {s₀ s t : State}
-    {g : Reg → BitVec 64} (F : DecompressFront c s₀ g s)
+theorem DecompressFront.frame {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s₀ s t : State}
+    {g : Reg → BitVec 64} (F : DecompressFront size c s₀ g s)
     (K : KeepRegs (powClob c.n) s t) (hx : t.xmm .xmm10 = s.xmm .xmm10) {W : List (Nat × Nat)}
     (U : Unch (s₀.gpr .rdx) W s.mem t.mem) (hW : FixedOk c W)
     (ha : ∀ i ∈ [E, D, R2P, W2, FLAG], ∀ w ∈ W,
-      c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i) : DecompressFront c s₀ g t := by
+      c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i) : DecompressFront size c s₀ g t := by
   have hn := F.scr.nowrap
   have h0 := hc.n0
   have h7 := hc.n10
@@ -1409,7 +1413,7 @@ theorem DecompressFront.frame {c : Cfg} (hc : BaseCfgOk c) {s₀ s t : State}
   have ew {i : Nat} (hi : i < 45) (hm : i ∈ [E, D, R2P, W2, FLAG]) :
       word t.mem (s₀.gpr .rdx) (c.sl i) = word s.mem (s₀.gpr .rdx) (c.sl i) :=
     U.word (fun w hw => by have := ha i hm w hw; omega_using [h0, this])
-      (by have := sl_le c h7 hi; omega_using [hn, h0, this])
+      (by have := sl_leN size c h7 hi; omega_using [hn, h0, this])
   refine ⟨F.scr.of_keepRegs K (rdi_not_powClob _), F.fixed.unch h7 hn hW U, F.original,
     by rw [hx]; exact F.out,
     (e (by decide) (by simp)).trans F.x, (ew (by decide) (by simp)).trans F.tag,
@@ -1418,9 +1422,9 @@ theorem DecompressFront.frame {c : Cfg} (hc : BaseCfgOk c) {s₀ s t : State}
   · rw [e (by decide) (by simp)]; exact F.rhs_lt
   · rw [e (by decide) (by simp)]; exact F.rhs
 
-theorem decompressFront_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : DecompressPre c s₀)
+theorem decompressFront_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s₀ : State} (hp : DecompressPre size c s₀)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ g s, DecompressFront c s₀ g s → WP isa rest s Q)
+    (h : ∀ g s, DecompressFront size c s₀ g s → WP isa rest s Q)
     (hxp : keepsXCode .xmm10 (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c)) = true)
     (hxr : keepsXCode .xmm10 (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP'
       (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline = true) :
@@ -1458,7 +1462,7 @@ theorem decompressFront_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
   · exact (R.unch.word (fun w hw => by
       have := apart_slW (c := c) (by decide : D ∉ [QXM, W1, W2, W3, TMP]) w hw
       have := hc.n0
-      omega_arith) (by have := sl_le c h7 (i := D) (by decide); omega_using [h0, hn, this])).trans tag₁
+      omega_arith) (by have := sl_leN size c h7 (i := D) (by decide); omega_using [h0, hn, this])).trans tag₁
   · simpa only [x₁] using R.val
   · rw [flag_unch R.unch h7 hc.n0 hn (by decide), flag₁]
   · rw [R.rd, k₁.rd, S.rd]
@@ -1483,7 +1487,7 @@ open VG.Impl.Ecdh.X86_64 (QY W0)
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
-structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
+structure SelectPost (size : Nat) (c : Cfg) (base : Addr) (s s' : State) : Prop where
   scr : Scr s' base size
   mod : ModOkW c.MP' size c.C.p s'.mem base
   keep : KeepRegs (clob c.n) s s'
@@ -1493,19 +1497,19 @@ structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     let y := toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC)
     if y.val % 2 = (word s.mem base (c.sl D)).toNat % 2 then y else -y
 
-theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem selectRoot_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hOne : sv c base s ONE = 1) (hZero : sv c base s ZERO = 0) :
-    WP isa (Impl.EcKey.Compressed.X86_64.selectRoot c).inline s (SelectPost c base s) := by
+    WP isa (Impl.EcKey.Compressed.X86_64.selectRoot c).inline s (SelectPost size c base s) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
   have hp3 := hc.p_ge
-  obtain hY := sl_le c h7 (i := QY) (by decide)
-  obtain hZ := sl_le c h7 (i := ZERO) (by decide)
-  obtain hW := sl_le c h7 (i := W0) (by decide)
-  obtain hD := sl_le c h7 (i := D) (by decide)
-  obtain hMP := sl_le c h7 (i := MP) (by decide)
+  obtain hY := sl_leN size c h7 (i := QY) (by decide)
+  obtain hZ := sl_leN size c h7 (i := ZERO) (by decide)
+  obtain hW := sl_leN size c h7 (i := W0) (by decide)
+  obtain hD := sl_leN size c h7 (i := D) (by decide)
+  obtain hMP := sl_leN size c h7 (i := MP) (by decide)
   change WP isa (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' [.mul (c.sl QY) (c.sl ACC) (c.sl ONE)]).inline
     (.block (opCode c.MP' (.sub (c.sl W0) (c.sl ZERO) (c.sl QY)) ++
       Impl.EcKey.Compressed.X86_64.parityMask c ++ sel c.n (c.sl QY) (c.sl QY) (c.sl W0)))) s _
@@ -1629,7 +1633,7 @@ def CompressedAccept (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstr
 instance (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) (s : State) :
     Decidable (CompressedAccept c root s) := inferInstanceAs (Decidable (_ ∧ (_ ∧ _)))
 
-structure DecompressChecked (c : Cfg)
+structure DecompressChecked (size : Nat) (c : Cfg)
     (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C)
     (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
   scr : Scr s (s₀.gpr .rdx) size
@@ -1642,16 +1646,16 @@ structure DecompressChecked (c : Cfg)
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
-theorem decompressMiddle_ok {c : Cfg} (hc : BaseCfgOk c)
+theorem decompressMiddle_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c)
     {cand : Prog isa} {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C}
-    (hroot : CandidateWith c cand root)
-    {s₀ s : State} {g : Reg → BitVec 64} (F : DecompressFront c s₀ g s)
+    (hroot : CandidateWith size c cand root)
+    {s₀ s : State} {g : Reg → BitVec 64} (F : DecompressFront size c s₀ g s)
     (hxm : keepsXCode .xmm10 (.seq cand.inline
       (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline
         (Impl.EcKey.Compressed.X86_64.checkRoot c).inline)) = true) :
     WP isa (.seq cand.inline
       (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline
-        (Impl.EcKey.Compressed.X86_64.checkRoot c).inline)) s (DecompressChecked c root s₀ g) := by
+        (Impl.EcKey.Compressed.X86_64.checkRoot c).inline)) s (DecompressChecked size c root s₀ g) := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := F.scr.nowrap
@@ -1728,23 +1732,20 @@ def decompressTailX : Prog isa → Bool
     keepsXCode .xmm10 p && keepsXCode .xmm10 q && keepsXCode .xmm10 r
   | _ => false
 
-theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c) {cand : Prog isa}
-    (root : Fe c.C → Fe c.C) (hroot : CandidateWith c cand root)
+theorem decompress_correct {size : Nat} (c : Cfg) [Fits c size] (hc : BaseCfgOk c) {cand : Prog isa}
+    (root : Fe c.C → Fe c.C) (hroot : CandidateWith size c cand root)
     (hi : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).InlineOk = true)
     (hmx : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).allInstrs (fun i => !loadsMxcsr i) = true)
     (hfp : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hx : decompressTailX (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline = true)
-    (s : State) (hs : (decompressContract c.C root).pre s) :
+    (s : State) (hs : (decompressContract c.C root size).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s t s' ∧
-      abiPreserved s s' ∧ (decompressContract c.C root).post s s' := by
+      abiPreserved s s' ∧ (decompressContract c.C root size).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
-  replace hpw := hpw.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
-  replace how := how.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
-  replace hwfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hwfit
-  obtain hp : DecompressPre c s :=
-    ⟨by rw [hrd]; simp, by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), hpw, hwfit⟩
+  obtain hp : DecompressPre size c s :=
+    ⟨by rw [hrd]; simp, by rw [hwr]; exact .of_mem (by simp), hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s fun s' =>
-      (decompressContract c.C root).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
+      (decompressContract c.C root size).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : decompressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
         (.seq (c.setupWith none) (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
         (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline

@@ -13,12 +13,12 @@
 ///
 /// * `out` must be valid for reads and writes of 49 bytes.
 /// * `public` must be valid for reads of 97 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ec_p384_compress_public_key(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ec_p384_compress_public_key(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}
@@ -42,12 +42,12 @@ call {vg_p384_check_point}
 ///
 /// * `out` must be valid for reads and writes of 97 bytes.
 /// * `public` must be valid for reads of 49 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}
@@ -182,13 +182,13 @@ pub const VG_EC_P384_COMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Fea
 ///
 /// * `out` must be valid for reads and writes of 49 bytes.
 /// * `public` must be valid for reads of 97 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ec_p384_compress_public_key_adx(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ec_p384_compress_public_key_adx(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}
@@ -215,13 +215,13 @@ pub const VG_EC_P384_DECOMPRESS_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::F
 ///
 /// * `out` must be valid for reads and writes of 97 bytes.
 /// * `public` must be valid for reads of 49 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 4096 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
 /// * None of `out`, `public` and `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key_adx(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ec_p384_decompress_public_key_adx(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 512]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
 call {vg_p384_setup}

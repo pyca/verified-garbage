@@ -28,13 +28,13 @@ namespace VG.Proof.EcKey.Validate.X86_64
 open VG VG.X86_64
 
 /-- The signature's obligations needed by the correctness proof. -/
-def keyContract (C : Spec.Weierstrass.Curve) : Contract isa where
+def keyContract (C : Spec.Weierstrass.Curve) (size : Nat := 8192) : Contract isa where
   pre s :=
     let pk : Region := ⟨s.gpr .rdi, 2 * C.len + 1⟩
-    let ws : Region := ⟨s.gpr .rsi, 8192⟩
+    let ws : Region := ⟨s.gpr .rsi, size⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [pk] ∧ s.wr = [ws] ∧ pk.Disjoint ws ∧ ret.Disjoint ws ∧
-      (s.gpr .rsi).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .rsi).toNat + size ≤ 2 ^ 64
   post s s' := (s'.gpr .rax).setWidth 32 =
     if (Spec.EcKey.decodePublicKey C (Spec.EcKey.bytesAt s.mem (s.gpr .rdi) (2 * C.len + 1))).isSome
       then 1 else 0
@@ -43,16 +43,16 @@ def keyContract (C : Spec.Weierstrass.Curve) : Contract isa where
 /-- The exported contract requires all of these facts and nothing about
 initial workspace contents or caller-provided curve constants. -/
 theorem implies (I : Spec.EcKey.Instance)
-    {st : Nat} (hsat : ∃ s, (I.validatePublicKeyContract abi st).pre s) (hst : st = 8 ∨ st = 16 := by decide) :
-    (keyContract I.curve).Implies (I.validatePublicKeyContract abi st) where
+    {st words : Nat} (hsat : ∃ s, (I.validatePublicKeyContract abi st words).pre s) (hst : st = 8 ∨ st = 16 := by decide) (hw : words = 1024 ∨ words = 512 := by decide) :
+    (keyContract I.curve (8 * words)).Implies (I.validatePublicKeyContract abi st words) where
   pre := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       sig_implies_pre [Spec.EcKey.Instance.validatePublicKeyContract,
         Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
         abi, argRegs, keyContract]
   post := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       intro s s' _ h
       sig_post [Spec.EcKey.Instance.validatePublicKeyContract,
@@ -60,7 +60,7 @@ theorem implies (I : Spec.EcKey.Instance)
         abi, argRegs, keyContract]
       exact h
   pub := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       sig_implies_pub [Spec.EcKey.Instance.validatePublicKeyContract,
         Spec.EcKey.Instance.validatePublicKeySig, Spec.EcKey.scratchWords,
@@ -68,7 +68,7 @@ theorem implies (I : Spec.EcKey.Instance)
   sat := hsat
 
 /-- A witness used to check each curve's exported precondition. -/
-def satState (len : Nat) : State where
+def satState (len : Nat) (size : Nat := 8192) : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 0x8000 | .rsp => 0x20000 | _ => 0
   cf := none
@@ -77,7 +77,7 @@ def satState (len : Nat) : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 2 * len + 1⟩]
-  wr := [⟨0x8000, 8192⟩]
+  wr := [⟨0x8000, size⟩]
 
 end VG.Proof.EcKey.Validate.X86_64
 
@@ -107,14 +107,14 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Validate.X86_64.finish c =
     (([.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] : List Instr) ++ Spill.restoreCode .rdi Cfg.saved) := rfl
 
 /-- No new arithmetic: reuse the flag-bit and register-restore proofs. -/
-theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ s : State} {g : Reg → BitVec 64}
-    (F : Front c s₀ g s) :
+theorem finish_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s₀ s : State} {g : Reg → BitVec 64}
+    (F : Front size c s₀ g s) :
     WP isa (.block (Impl.EcKey.Validate.X86_64.finish c)) s fun s' =>
       (s'.gpr .rax).setWidth 32 = (if KeyOk c s₀ then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) := by
-  have hsz : size = 6784 := rfl
+  have hsz := Fits.bounds (c := c) (size := size)
   have hF : c.sl FLAG + 8 ≤ size := by
-    have := sl_le c hc.n10 (i := FLAG) (by decide)
+    have := sl_leN size c hc.n10 (i := FLAG) (by decide)
     have := hc.n0
     omega_arith
   rw [finish_eq, WP.block_append_iff]
@@ -188,20 +188,18 @@ theorem decode_key (c : Cfg) (s : State) :
     exact (decide_eq_false_iff_not.mpr hk).symm
 
 /-- Correctness of the inlined code, with the ABI's register restores. -/
-theorem correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
+theorem correct {size : Nat} (c : Cfg) [Fits c size] (hc : BaseCfgOk c) {flat : Bool}
     (hi : (Impl.EcKey.Validate.X86_64.validate c flat).InlineOk = true)
     (hmx : (Impl.EcKey.Validate.X86_64.validate c flat).allInstrs (fun i => !loadsMxcsr i) = true)
     (hfp : (Impl.EcKey.Validate.X86_64.validate c flat).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
-    (s : State) (hs : (keyContract c.C).pre s) :
+    (s : State) (hs : (keyContract c.C size).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' ∧
-      abiPreserved s s' ∧ (keyContract c.C).post s s' := by
+      abiPreserved s s' ∧ (keyContract c.C size).post s s' := by
   obtain ⟨hrd, hwr, hd, hret, hfit⟩ := hs
-  replace hd := hd.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
-  replace hfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hfit
-  have hp : Pre c s :=
+  have hp : Pre size c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 from Nat.add_comm _ _]; simp,
-      by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), by simpa only [Nat.add_comm] using hd, hfit⟩
+      by rw [hwr]; exact .of_mem (by simp), by simpa only [Nat.add_comm] using hd, hfit⟩
   obtain ⟨t, s', he, hpost, saved⟩ := front_ok hc hp (fun g t F => finish_ok hc F) hci
   have he' : Exec isa (Impl.EcKey.Validate.X86_64.validate c flat).inline s t s' := he
   have hsp := Code.clobbers_rsp_of_inlineOk hi

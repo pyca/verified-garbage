@@ -138,7 +138,7 @@ open VG.Impl.EcKey.Compressed.X86_64 (rootQ)
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
-theorem tonelliSetup_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem tonelliSetup_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hr : sv c base s T5 < c.C.p) (ht : sv c base s ACC < c.C.p) :
     WP isa (.block (Impl.EcKey.Compressed.X86_64.tonelliSetup c)) s fun t =>
       KeepRegs [.rax] s t ∧ Unch base (slW c [T0, ACC, T1, T2]) s.mem t.mem ∧
@@ -153,11 +153,11 @@ theorem tonelliSetup_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
-  obtain hT0 := sl_le c h7 (i := T0) (by decide)
-  obtain hACC := sl_le c h7 (i := ACC) (by decide)
-  obtain hT5 := sl_le c h7 (i := T5) (by decide)
-  obtain hT1 := sl_le c h7 (i := T1) (by decide)
-  obtain hT2 := sl_le c h7 (i := T2) (by decide)
+  obtain hT0 := sl_leN size c h7 (i := T0) (by decide)
+  obtain hACC := sl_leN size c h7 (i := ACC) (by decide)
+  obtain hT5 := sl_leN size c h7 (i := T5) (by decide)
+  obtain hT1 := sl_leN size c h7 (i := T1) (by decide)
+  obtain hT2 := sl_leN size c h7 (i := T2) (by decide)
   rw [Impl.EcKey.Compressed.X86_64.tonelliSetup, List.append_assoc, List.append_assoc, WP.block_append_iff]
   refine WP.mono (copy_ok c.n hs hT0 hACC
     (by have := sl_apart c (i := T0) (j := ACC) (by decide); omega_using [this])) fun s₁ ⟨v₁, k₁, O₁⟩ => ?_
@@ -179,9 +179,9 @@ theorem tonelliSetup_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   refine WP.mono (setConst_ok (n := 1) hs₃ (by omega_using [h0, hT2] : c.sl T2 + 8 * 1 ≤ size)
     (by decide : 95 < 2 ^ (64 * 1))) fun t ⟨v₄, k₄, O₄⟩ => ?_
   have e₃ {i : Nat} (hi : i < 45) (hw : i ≠ T1) : sv c base s₃ i = sv c base s₂ i :=
-    O₃.wordsVal (sl_apart c hw) (by have := sl_le c h7 hi; omega_using [hn, this])
+    O₃.wordsVal (sl_apart c hw) (by have := sl_leN size c h7 hi; omega_using [hn, this])
   have e₄ {i : Nat} (hi : i < 45) (hw : i ≠ T2) : sv c base t i = sv c base s₃ i :=
-    O₄.wordsVal (by have := sl_apart c hw; omega_using [h0, this]) (by have := sl_le c h7 hi; omega_using [hn, this])
+    O₄.wordsVal (by have := sl_apart c hw; omega_using [h0, this]) (by have := sl_leN size c h7 hi; omega_using [hn, this])
   obtain r₄ : sv c base t ACC = sv c base s T5 := by
     rw [e₄ (by decide) (by decide), e₃ (by decide) (by decide), r₂]
   obtain t₄ : sv c base t T0 = sv c base s ACC := by
@@ -229,13 +229,13 @@ open VG.Proof.Ecdsa.X86_64
 open VG.Proof.Mont VG.Proof.Mont.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
-theorem loadRbx_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat}
+theorem loadRbx_ok {size : Nat} {s : State} {base : Addr} (hs : Scr s base size) {d : Nat}
     (hd : d + 8 ≤ size) :
     WP isa (.block [.mov .rbx (.mem (sc d))]) s fun s' =>
       s'.gpr .rbx = word s.mem base d ∧ Keeps [.rbx] s s' := by
   exact WP.mono (movMem_ok hs .rbx hd) fun _ ⟨h, _, k⟩ => ⟨h, k⟩
 
-theorem storeRbx_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat}
+theorem storeRbx_ok {size : Nat} {s : State} {base : Addr} (hs : Scr s base size) {d : Nat}
     (hd : d + 8 ≤ size) :
     WP isa (.block [.store (sc d) .rbx]) s fun s' =>
       word s'.mem base d = s.gpr .rbx ∧ KeepRegs [] s s' ∧
@@ -246,7 +246,7 @@ theorem storeRbx_ok {s : State} {base : Addr} (hs : Scr s base size) {d : Nat}
   · rw [hm]
     exact writeW_outside _ _ _ (by have := hs.nowrap; omega_using [hd, this])
 
-theorem descentCounter_ok {c : Cfg} {base : Addr} {s : State} {j : Nat}
+theorem descentCounter_ok {c : Cfg} {size : Nat} [Fits c size] {base : Addr} {s : State} {j : Nat}
     (hs : Scr s base size) (hd : c.sl T2 + 8 ≤ size)
     (hj : 1 ≤ j) (hj' : j < 2 ^ 64)
     (hword : word s.mem base (c.sl T2) = BitVec.ofNat 64 j) :
@@ -295,7 +295,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont.X86_64 VG.Proof.Mont
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
-theorem squarePower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
+theorem squarePower_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .rbx = BitVec.ofNat 64 count)
     (hcount : count < 2 ^ 31) :
@@ -343,7 +343,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
-theorem descentPower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
+theorem descentPower_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : sv c base s T0 < c.C.p) (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
     (hword : word s.mem base (c.sl T2) = BitVec.ofNat 64 j) :
@@ -355,14 +355,14 @@ theorem descentPower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
-  obtain h3 := sl_le c h7 (i := T3) (by decide)
-  obtain h2 := sl_le c h7 (i := T2) (by decide)
+  obtain h3 := sl_leN size c h7 (i := T3) (by decide)
+  obtain h2 := sl_leN size c h7 (i := T2) (by decide)
   change WP isa (.seq (.block (copy c.n (c.sl T3) (c.sl T0) ++
     ([.mov .rbx (.mem (sc (c.sl T2)))] ++ [.alu .sub .rbx (.imm 1)])))
     (Impl.EcKey.Compressed.X86_64.squarePower c)) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (copy_ok c.n hs h3 (sl_le c h7 (by decide))
+  refine WP.mono (copy_ok c.n hs h3 (sl_leN size c h7 (by decide))
     (by have := sl_apart c (i := T3) (j := T0) (by decide); omega)) fun s₁ ⟨v₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   obtain U₁ : Unch base (slW c [T3, TMP]) s.mem s₁.mem := slot_frame (by simp) (Nat.le_refl _) O₁
@@ -376,7 +376,7 @@ theorem descentPower_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {
   obtain m₃ : s₃.mem = s₁.mem := k₃.2.1.trans k₂.2.1
   obtain M₃ : ModOkW c.MP' size c.C.p s₃.mem base := modP_of hc (by
     rw [m₃, O₁.wordsVal (sl_apart c (i := MP) (j := T3) (by decide)) (by
-      have := sl_le c h7 (i := MP) (by decide); omega)]
+      have := sl_leN size c h7 (i := MP) (by decide); omega)]
     exact hM.val)
   refine WP.mono (squarePower_ok hc hs₃ M₃
     (by change wordsVal _ _ _ _ < _; rw [m₃, v₁]; exact hlt) hb₃ (by omega))
@@ -414,7 +414,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Ecdh.X86_64
 open VG.Proof.X25519.X86_64 (Keeps)
 
-theorem descentChoose_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem descentChoose_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (ht : sv c base s T3 < c.C.p) (hcval : sv c base s T1 < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
@@ -428,11 +428,11 @@ theorem descentChoose_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   have h0 := hc.n0
   have hn := hs.nowrap
   have hp := hc.p_ge
-  obtain hW := sl_le c h7 (i := W0) (by decide)
-  obtain hT := sl_le c h7 (i := T3) (by decide)
-  obtain hC := sl_le c h7 (i := T1) (by decide)
-  obtain hB := sl_le c h7 (i := T4) (by decide)
-  obtain hO := sl_le c h7 (i := ONEP) (by decide)
+  obtain hW := sl_leN size c h7 (i := W0) (by decide)
+  obtain hT := sl_leN size c h7 (i := T3) (by decide)
+  obtain hC := sl_leN size c h7 (i := T1) (by decide)
+  obtain hB := sl_leN size c h7 (i := T4) (by decide)
+  obtain hO := sl_leN size c h7 (i := ONEP) (by decide)
   obtain hOlt : sv c base s ONEP < c.C.p := by rw [hOne]; exact Nat.mod_lt _ (by omega)
   obtain ha := slots_apart (MP'_n c) (MP'_tmp c) (MP'_mo c)
     (o := W0) (a := T3) (b := ONEP) (by decide)
@@ -533,7 +533,7 @@ theorem descentN_reads : readsOk descentN descentFields = true := by decide
 theorem descentN_slots : ∀ op ∈ descentN, ∀ x ∈ op.out :: op.ins, x ∈ descentFields := by decide
 theorem descentN_out : ∀ op ∈ descentN, op.out ∈ descentWritten := by decide
 
-structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
+structure DescentUpdatePost (size : Nat) (c : Cfg) (base : Addr) (s s' : State) : Prop where
   scr : Scr s' base size
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c descentWritten) s.mem s'.mem
@@ -546,11 +546,11 @@ structure DescentUpdatePost (c : Cfg) (base : Addr) (s s' : State) : Prop where
   c : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' T1) =
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s T1)
 
-theorem descentUpdate_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
+theorem descentUpdate_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ descentFields, sv c base s i < c.C.p) :
     WP isa (Impl.Weierstrass.X86_64.fprogB c.MP'
-      (Impl.EcKey.Compressed.X86_64.descentOps c)).inline s (DescentUpdatePost c base s) := by
+      (Impl.EcKey.Compressed.X86_64.descentOps c)).inline s (DescentUpdatePost size c base s) := by
   have h7 := hc.n10
   obtain hL : Lay c.MP' size (· ∈ descentFields.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain I : Inv c.MP' base size c.C.p (· ∈ descentFields.map c.sl) (descentFields.map c.sl)
@@ -614,7 +614,7 @@ def roundSlots : List Nat := [T3, W0, T4, TMP, ACC, T0, T1, T2]
 abbrev fieldAt (c : Cfg) (base : Addr) (s : State) (i : Nat) :=
   toM c.C.p (2 ^ (64 * c.n)) (sv c base s i)
 
-structure DescentRoundPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Prop where
+structure DescentRoundPost (size : Nat) (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Prop where
   scr : Scr s' base size
   keep : KeepRegs (powClob c.n) s s'
   unch : Unch base (slW c roundSlots) s.mem s'.mem
@@ -624,13 +624,13 @@ structure DescentRoundPost (c : Cfg) (base : Addr) (j : Nat) (s s' : State) : Pr
   descent : rootDescent (j - 1) (fieldAt c base s' ACC) (fieldAt c base s' T0) (fieldAt c base s' T1) =
     rootDescent j (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1)
 
-theorem descentRound_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
+theorem descentRound_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} {j : Nat}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hj : 1 ≤ j) (hj' : j < 2 ^ 31)
     (hword : word s.mem base (c.sl T2) = BitVec.ofNat 64 j) :
-    WP isa (Impl.EcKey.Compressed.X86_64.descentRound c).inline s (DescentRoundPost c base j s) := by
+    WP isa (Impl.EcKey.Compressed.X86_64.descentRound c).inline s (DescentRoundPost size c base j s) := by
   have h7 := hc.n10
   have h0 := hc.n0
   have hn := hs.nowrap
@@ -677,11 +677,11 @@ theorem descentRound_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {
         (slots_widen V.unch (by decide))
     rw [U.word (fun w hw => by
       have := apart_slW (c := c) (by decide : T2 ∉ [T3, W0, T4, TMP, ACC, T0, T1]) w hw
-      omega_using [h0, this]) (by have := sl_le c h7 (i := T2) (by decide); omega_using [h0, hn, this]), hword]
-  refine WP.mono (descentCounter_ok V.scr (by have := sl_le c h7 (i := T2) (by decide); omega_using [h0, this])
+      omega_using [h0, this]) (by have := sl_leN size c h7 (i := T2) (by decide); omega_using [h0, hn, this]), hword]
+  refine WP.mono (descentCounter_ok V.scr (by have := sl_leN size c h7 (i := T2) (by decide); omega_using [h0, this])
     hj (by omega_using [hj']) w₃) fun s₄ ⟨word₄, zf₄, k₄, O₄⟩ => ?_
   have e₄ {i : Nat} (hi : i < 45) (hw : i ≠ T2) : sv c base s₄ i = sv c base s₃ i :=
-    O₄.wordsVal (by have := sl_apart c hw; omega_using [h0, this]) (by have := sl_le c h7 hi; omega_using [hn, this])
+    O₄.wordsVal (by have := sl_apart c hw; omega_using [h0, this]) (by have := sl_leN size c h7 hi; omega_using [hn, this])
   refine ⟨V.scr.of_keepRegs k₄ (by decide), ?_,
     unch_same U₁₂₃ (slot_frame (by decide : T2 ∈ roundSlots) (by omega_using [h0]) O₄), ?_, word₄, zf₄, ?_⟩
   · exact ((k₁.trans (k₂.mono (fun _ h => mem_powClob_of_clob h))).trans
@@ -735,7 +735,7 @@ theorem tonelliOps_rename (c : Cfg) :
     [FOp.mul (c.sl T5) (c.sl ACC) (c.sl W2), .mul (c.sl ACC) (c.sl ACC) (c.sl T5)] =
       tonelliOps.map (FOp.rename c.sl) := rfl
 
-theorem tonelliPowers_ok {c : Cfg} (hc : BaseCfgOk c) (hn9 : c.n ≠ 9) (hodd : rootQ c % 2 = 1)
+theorem tonelliPowers_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) (hn9 : c.n ≠ 9) (hodd : rootQ c % 2 = 1)
     {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hB : sv c base s W2 < c.C.p)
     (hO : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p) :
@@ -836,7 +836,7 @@ open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Impl.EcKey.Compressed (rootDescent)
 
-structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
+structure DescentInv (size : Nat) (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
   scr : Scr s base size
   mod : ModOkW c.MP' size c.C.p s.mem base
   one : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p
@@ -847,7 +847,7 @@ structure DescentInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j :
   val : rootDescent j (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1) =
     rootDescent count (fieldAt c base s₀ ACC) (fieldAt c base s₀ T0) (fieldAt c base s₀ T1)
 
-theorem descentLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {count : Nat}
+theorem descentLoop_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} {count : Nat}
     (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
     (hOne : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
     (hlt : ∀ i ∈ [ACC, T0, T1], sv c base s i < c.C.p)
@@ -859,7 +859,7 @@ theorem descentLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State} {c
         rootDescent count (fieldAt c base s ACC) (fieldAt c base s T0) (fieldAt c base s T1) := by
   have hn := hs.nowrap
   have h7 := hc.n10
-  apply countLoop_ok (Inv := fun j t => DescentInv c base count s t j) (n := count)
+  apply countLoop_ok (Inv := fun j t => DescentInv size c base count s t j) (n := count)
   · intro j t hj hjc I
     refine WP.mono (descentRound_ok hc I.scr I.mod I.lt I.one hj (by omega) I.counter)
       fun u R => ?_
@@ -904,9 +904,9 @@ private theorem power_writes_subset (c : Cfg) {j : Nat} (hj : j = 1 ∨ j = 2) :
     apply List.mem_append_left
     exact List.mem_map_of_mem ((by decide : ∀ i ∈ [ACC, PT, TMP], i ∈ candidateSlots) i hi)
 
-theorem candidateTonelli_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 ≠ 3)
+theorem candidateTonelli_correct {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) (hp : c.C.p % 4 ≠ 3)
     (hn9 : c.n ≠ 9) (hq : 0 < rootQ c) (hodd : rootQ c % 2 = 1) :
-    CandidateCorrect c (fun a => Impl.EcKey.Compressed.rootTonelli a (rootQ c) 96 (Fin.ofNat c.C.p 11)) := by
+    CandidateCorrect size c (fun a => Impl.EcKey.Compressed.rootTonelli a (rootQ c) 96 (Fin.ofNat c.C.p 11)) := by
   intro base s hs hM hB hO
   have h7 := hc.n10
   have hn := hs.nowrap

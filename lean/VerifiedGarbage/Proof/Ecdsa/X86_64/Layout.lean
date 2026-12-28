@@ -62,6 +62,15 @@ instance {s : State} {base : Addr} : Coe (Scr s base wide) (Scr s base size) := 
 instance {base : Addr} : Coe (base.toNat + wide ≤ 2 ^ 64) (base.toNat + size ≤ 2 ^ 64) :=
   ⟨Nat.le_trans (Nat.add_le_add_left (by decide) _)⟩
 
+/-- A working space of `size` bytes that holds the slots of the curve (`Cfg.sl`), which is all of it that the code
+apart from `[k]G` uses. -/
+class Fits (c : Cfg) (size : Nat) : Prop where
+  slots : c.n < 10 → 64 + 8 * c.n * 84 ≤ size
+  bounds : 736 ≤ size ∧ size ≤ 8192
+
+instance {c : Cfg} : Fits c size := ⟨fun h => by show _ ≤ 6784; omega, by decide⟩
+instance {c : Cfg} : Fits c wide := ⟨fun h => by show _ ≤ 8192; omega, by decide⟩
+
 /-- What the proof needs of a curve's comb: digits of `w ≤ 8` bits, whose
 `combJ` windows cover the `combBits` bits it reads and at most a word more
 (for `64 n` bits, the word past its table of bits), which are enough for `n`. That its tables are right (`CombTbls`) the
@@ -228,7 +237,7 @@ structure Pre (c : Cfg) (s : State) (N : Nat := 8192) : Prop where
 arguments of other functions that run it): the working space `scratch = r8`
 writable, and `k = rcx`, `d = rsi` and `digest = rdx` (`len` bytes each)
 readable and apart from it. -/
-structure SetupPre (c : Cfg) (s : State) : Prop where
+structure SetupPreN (size : Nat) (c : Cfg) (s : State) : Prop where
   wr : Begins s.wr (s.gpr .r8) size
   k_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .rcx + BitVec.ofNat 64 e) 8
   d_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofNat 64 e) 8
@@ -237,6 +246,9 @@ structure SetupPre (c : Cfg) (s : State) : Prop where
   digest_sc : Region.Disjoint ⟨s.gpr .rdx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   sc_fit : (s.gpr .r8).toNat + size ≤ 2 ^ 64
+
+/-- `SetupPreN` for the `size` bytes that signing uses around `[k]G`. -/
+abbrev SetupPre := SetupPreN size
 
 theorem Pre.setup {c : Cfg} {s : State} {N : Nat} (hp : Pre c s N) (hN : size ≤ N := by decide) : SetupPre c s where
   wr := ⟨N, hN, by rw [hp.wr]; simp⟩
@@ -270,7 +282,7 @@ registers in `[0, 48)`, `k`, `d` and the hash in their slots (the one in
 slot `hs` shifted right by `sh`), the constants in theirs, and the flag all
 ones; only `rax`, `rdi`, `r14`, `rsi` and `rdx` and the working space
 changed. -/
-structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
+structure SetupPostN (size : Nat) (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   out : (s.xmm .xmm10).extractLsb' 0 64 = s₀.gpr .rdi
   keep : KeepRegs [.rax, .rdi, .r14, .rsi, .rdx] s₀ s
@@ -281,6 +293,9 @@ structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s 
   e : sv c base s E = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .rdx) c.C.len) >>> shAt c hs E
   consts : ∀ ix ∈ c.consts, sv c base s ix.1 = ix.2
   flag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64
+
+/-- `SetupPostN` for the `size` bytes that signing uses around `[k]G`. -/
+abbrev SetupPost := SetupPostN size
 
 /-! ## Slots -/
 
@@ -415,7 +430,8 @@ theorem sl_inj (c : Cfg) (hn : 0 < c.n) {i j : Nat} (h : c.sl i = c.sl j) : i = 
   omega_using [hn, h, this]
 
 /-- Every slot and table is in the working space. -/
-theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ size := by
+theorem sl_leN (size : Nat) (c : Cfg) [Fits c size] (hn : c.n < 10) {i : Nat} (hi : i < 45) :
+    c.sl i + 8 * c.n ≤ size := by
   rw [sl_eq']
   have hix : ix c i < 84 := by
     have hT : TMP = 2 := rfl
@@ -424,9 +440,10 @@ theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c
     all_goals omega_arith
   have := Nat.mul_le_mul_left (8 * c.n) hix
   rw [Nat.mul_succ] at this
-  have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_using [hn])
-  show _ ≤ 6784
+  have := Fits.slots (size := size) hn
   omega_arith
+
+theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ size := sl_leN size c hn hi
 
 theorem sl_le84 (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 84) : c.sl i + 8 * c.n ≤ size := by
   rw [sl_eq']
@@ -439,6 +456,15 @@ theorem sl_le84 (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 84) : c.sl i + 8 *
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_using [hn])
   show _ ≤ 6784
+  omega_arith
+
+theorem bitsAt_leN (size : Nat) (c : Cfg) [Fits c size] (hn : c.n < 10) {j : Nat} (hj : j < 3) :
+    bitsAt c.n j + 64 * c.n ≤ size := by
+  rw [bitsAt_eq]
+  have := Nat.mul_le_mul_left (64 * c.n + 8) hj
+  rw [Nat.mul_succ] at this
+  have := Fits.slots (size := size) hn
+  have := Fits.bounds (c := c) (size := size)
   omega_arith
 
 theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ size := by

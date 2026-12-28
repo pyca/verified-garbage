@@ -64,15 +64,15 @@ open VG.Proof.Ecdsa.Verify.X86_64 (KeyOk keyX keyY)
 open VG.Impl.Ecdh.X86_64 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY)
 
 /-- The encoded public point and the writable working space. -/
-structure Pre (c : Cfg) (s : State) : Prop where
+structure Pre (size : Nat) (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr
   ws : Begins s.wr (s.gpr .rsi) size
   disjoint : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rsi, size⟩
   fit : (s.gpr .rsi).toNat + size ≤ 2 ^ 64
 
 /-- What signature setup already proves about its constants and saves. -/
-theorem setup_fixed {c : Cfg} {s₀ s : State} {base : Addr}
-    (P : SetupPost c none s₀ base s) : Fixed c base s₀.gpr s.mem :=
+theorem setup_fixed {c : Cfg} {size : Nat} [Fits c size] {s₀ s : State} {base : Addr}
+    (P : SetupPostN size c none s₀ base s) : Fixed c base s₀.gpr s.mem :=
   ⟨P.consts (MP, c.C.p) (by simp [Cfg.consts]), P.consts (MN, c.C.n) (by simp [Cfg.consts]),
     P.consts (ZERO, 0) (by simp [Cfg.consts]), P.consts (ONE, 1) (by simp [Cfg.consts]),
     (P.consts (ONEP, c.mont 1) (by simp [Cfg.consts])).trans (by simp only [Cfg.mont, Cfg.R, Nat.one_mul]),
@@ -84,7 +84,7 @@ theorem setup_fixed {c : Cfg} {s₀ s : State} {base : Addr}
     P.consts (ONEN, c.R % c.C.n) (by simp [Cfg.consts]), P.saved⟩
 
 /-- A point-check result and the original callee-saved registers. -/
-structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
+structure Front (size : Nat) (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
   scr : Scr s (s₀.gpr .rsi) size
   saved : Spill.Saved s.mem (s₀.gpr .rsi) g Cfg.saved
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
@@ -93,20 +93,20 @@ structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : P
   wr : s.wr = s₀.wr
 
 /-- The wrapper's setup and check, followed by any continuation. -/
-theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
+theorem front_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s₀ : State} (hp : Pre size c s₀)
     {rest : Prog isa} {Q : State → Prop}
-    (h : ∀ g s, Front c s₀ g s → WP isa rest s Q) {flat : Bool} (hci : CheckInl c flat) :
+    (h : ∀ g s, Front size c s₀ g s → WP isa rest s Q) {flat : Bool} (hci : CheckInl c flat) :
     WP isa (.seq (.block Impl.EcKey.Validate.X86_64.args)
       (.seq (c.setupWith none)
       (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
       (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 6784 := rfl
+  have hsz := Fits.bounds (c := c) (size := size)
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
   refine WP.seq (WP.mono (args_ok s₀) fun s₁ ⟨r8, r9, rcx, rsi, rdx, k₁⟩ => ?_)
   have rw₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]
-  have hsp : SetupPre c s₁ := by
+  have hsp : SetupPreN size c s₁ := by
     have hin : ∀ e, e + 8 ≤ c.C.len →
         InRegions (s₀.rd ++ s₀.wr) (s₀.gpr .rdi + 1 + BitVec.ofNat 64 e) 8 := by
       intro e he

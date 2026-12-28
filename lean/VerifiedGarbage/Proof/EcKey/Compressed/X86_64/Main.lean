@@ -33,17 +33,17 @@ namespace VG.Proof.EcKey.Compressed.X86_64
 
 open VG VG.X86_64
 
-def compressContract (C : Spec.Weierstrass.Curve) : Contract isa where
+def compressContract (C : Spec.Weierstrass.Curve) (size : Nat := 8192) : Contract isa where
   pre s :=
     let out : Region := ⟨s.gpr .rdi, C.len + 1⟩
     let pk : Region := ⟨s.gpr .rsi, 2 * C.len + 1⟩
-    let ws : Region := ⟨s.gpr .rdx, 8192⟩
+    let ws : Region := ⟨s.gpr .rdx, size⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [pk] ∧ s.wr = [out, ws] ∧
       pk.Disjoint out ∧ pk.Disjoint ws ∧ out.Disjoint ws ∧
       ret.Disjoint out ∧ ret.Disjoint ws ∧
       (s.gpr .rdi).toNat + C.len + 1 ≤ 2 ^ 64 ∧
-      (s.gpr .rdx).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .rdx).toNat + size ≤ 2 ^ 64
   post s s' :=
     match Spec.EcKey.compressPublicKey C (Spec.EcKey.bytesAt s.mem (s.gpr .rsi) (2 * C.len + 1)) with
     | some bs => (s'.gpr .rax).setWidth 32 = 1 ∧
@@ -54,16 +54,16 @@ def compressContract (C : Spec.Weierstrass.Curve) : Contract isa where
     s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx
 
 theorem compress_implies (I : Spec.EcKey.Instance)
-    {st : Nat} (hsat : ∃ s, (I.compressPublicKeyContract abi st).pre s) (hst : st = 8 ∨ st = 16 := by decide) :
-    (compressContract I.curve).Implies (I.compressPublicKeyContract abi st) where
+    {st words : Nat} (hsat : ∃ s, (I.compressPublicKeyContract abi st words).pre s) (hst : st = 8 ∨ st = 16 := by decide) (hw : words = 1024 ∨ words = 512 := by decide) :
+    (compressContract I.curve (8 * words)).Implies (I.compressPublicKeyContract abi st words) where
   pre := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       sig_implies_pre [Spec.EcKey.Instance.compressPublicKeyContract,
         Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
         abi, argRegs, compressContract]
   post := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       intro s s' _ h
       sig_post [Spec.EcKey.Instance.compressPublicKeyContract,
@@ -71,14 +71,14 @@ theorem compress_implies (I : Spec.EcKey.Instance)
         abi, argRegs, compressContract]
       exact h
   pub := by
-    rcases hst with rfl | rfl
+    rcases hw with rfl | rfl <;> rcases hst with rfl | rfl
     all_goals
       sig_implies_pub [Spec.EcKey.Instance.compressPublicKeyContract,
         Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
         abi, argRegs, compressContract]
   sat := hsat
 
-def satState (len : Nat) : State where
+def satState (len : Nat) (size : Nat := 8192) : State where
   gpr r := match r with
     | .rdi => 0x1000 | .rsi => 0x2000 | .rdx => 0x8000 | .rsp => 0x20000 | _ => 0
   cf := none
@@ -87,7 +87,7 @@ def satState (len : Nat) : State where
   of := none
   mem _ := 0
   rd := [⟨0x2000, 2 * len + 1⟩]
-  wr := [⟨0x1000, len + 1⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, len + 1⟩, ⟨0x8000, size⟩]
 
 end VG.Proof.EcKey.Compressed.X86_64
 
@@ -117,7 +117,7 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64
 private theorem eaRsi (s : State) : s.ea { base := .rsi } = s.gpr .rsi := by
   simp [State.ea]
 
-theorem tag_ok {c : Cfg} {s : State} {base : Addr} (hs : Scr s base size)
+theorem tag_ok {c : Cfg} {size : Nat} [Fits c size] {s : State} {base : Addr} (hs : Scr s base size)
     (hy : c.sl Impl.Ecdh.X86_64.QY + 8 ≤ size)
     (hw : InRegions s.wr (s.gpr .rsi) 1) :
     WP isa (.block (Impl.EcKey.Compressed.X86_64.compressTag c)) s fun s' =>
@@ -156,7 +156,7 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.X86_64.compressFinish c =
   simp only [Impl.EcKey.Compressed.X86_64.compressFinish, List.append_assoc]
   rfl
 
-theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
+theorem finish_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base out : Addr} {s : State}
     (hs : Scr s base size) (hrsi : (s.xmm .xmm10).extractLsb' 0 64 = out)
     (hw : (⟨out, c.C.len + 1⟩ : Region) ∈ s.wr)
     (hd : Region.Disjoint ⟨out, c.C.len + 1⟩ ⟨base, size⟩)
@@ -170,10 +170,10 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
       (s'.gpr .rax).setWidth 32 = (if b then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) := by
   have hn := hs.nowrap
-  have hsz : size = 6784 := rfl
-  obtain hE := sl_le c hc.n10 (i := E) (by decide)
-  obtain hY := sl_le c hc.n10 (i := Impl.Ecdh.X86_64.QY) (by decide)
-  obtain hF := sl_le c hc.n10 (i := FLAG) (by decide)
+  have hsz := Fits.bounds (c := c) (size := size)
+  obtain hE := sl_leN size c hc.n10 (i := E) (by decide)
+  obtain hY := sl_leN size c hc.n10 (i := Impl.Ecdh.X86_64.QY) (by decide)
+  obtain hF := sl_leN size c hc.n10 (i := FLAG) (by decide)
   have := hc.n0; have := hc.len8; have := hc.len_lo; have := hc.len_hi
   obtain htagd : Region.Disjoint ⟨base, size⟩ ⟨out, 1⟩ :=
     hd.symm.sub_right (by simpa using Offset.sub_base out (d := 0) (n := 1) (by omega_using [] : 0 + 1 ≤ c.C.len + 1))
@@ -239,7 +239,7 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
       intro w hw
       simp only [List.mem_singleton] at hw
       subst w
-      decide
+      exact Nat.le_trans (by decide) hsz.1
     exact Saved.unch (Saved.unch (k₁.2.1 ▸ hsv) h48 U₂) h48 U₃
   refine WP.mono (Spill.restore_ok .rdi Cfg.saved g s₄ (by decide) (fun p hp => ?_)
     (by rw [hs₄.rdi]; exact hsv₄)) fun s₅ ⟨g₅, r₅, m₅, _, _⟩ => ?_
@@ -304,24 +304,21 @@ def compressTailX : Prog isa → Bool
   | .seq _ (.seq _ (.seq p (.seq q _))) => keepsXCode .xmm10 p && keepsXCode .xmm10 q
   | _ => false
 
-theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
+theorem compress_correct {size : Nat} (c : Cfg) [Fits c size] (hc : BaseCfgOk c) {flat : Bool}
     (hi : (Impl.EcKey.Compressed.X86_64.compress c flat).InlineOk = true)
     (hmx : (Impl.EcKey.Compressed.X86_64.compress c flat).allInstrs (fun i => !loadsMxcsr i) = true)
     (hfp : (Impl.EcKey.Compressed.X86_64.compress c flat).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
     (hx : compressTailX (Impl.EcKey.Compressed.X86_64.compress c flat).inline = true)
     (hci : CheckInl c flat := by first | rfl | decide | (cases ‹Bool› <;> decide))
-    (s : State) (hs : (compressContract c.C).pre s) :
+    (s : State) (hs : (compressContract c.C size).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s t s' ∧
-      abiPreserved s s' ∧ (compressContract c.C).post s s' := by
+      abiPreserved s s' ∧ (compressContract c.C size).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
-  replace hpw := hpw.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
-  replace how := how.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
-  replace hwfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hwfit
-  obtain hp : Pre c s :=
+  obtain hp : Pre size c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp,
-      by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), by simpa only [Nat.add_comm] using hpw, hwfit⟩
+      by rw [hwr]; exact .of_mem (by simp), by simpa only [Nat.add_comm] using hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s fun s' =>
-      (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
+      (compressContract c.C size).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : compressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
         (.seq (c.setupWith none) (.seq (.block (Impl.Ecdh.X86_64.Cfg.peer c))
         (.seq (Impl.Ecdh.X86_64.Cfg.check c flat).inline
@@ -366,10 +363,10 @@ theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
       · exact hro
       · exact hrw) (by decide)
 
-theorem compress_post_patch (C : Curve) (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (compressContract C).pre s) {H : Region} (hc : Clear H s)
-    (hp : (compressContract C).post s b) :
-    (compressContract C).post s (b.patch H hv u) := by
+theorem compress_post_patch {size : Nat} (C : Curve) (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (compressContract C size).pre s) {H : Region} (hc : Clear H s)
+    (hp : (compressContract C size).post s b) :
+    (compressContract C size).post s (b.patch H hv u) := by
   obtain hn : C.len + 1 ≤ 2 ^ 64 := by
     obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := hs
     omega_using [hf]

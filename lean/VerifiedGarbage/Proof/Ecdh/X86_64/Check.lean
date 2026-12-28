@@ -28,7 +28,7 @@ open VG.Impl.Ecdh.X86_64 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY)
 variable {c : Cfg}
 
 /-- `x < p` and `y < p`: the flag `&=` their masks. -/
-theorem checkLts_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checkLts_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.checkLtP c (c.sl E) ++ Impl.Ecdh.X86_64.Cfg.checkLtP c (c.sl QY))) s
       fun s' => Scr s' base size ∧ KeepRegs [.rax, .rdx] s s' ∧ Outside base (c.sl FLAG) 8 s.mem s'.mem ∧
@@ -37,12 +37,12 @@ theorem checkLts_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hF : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  have hF : c.sl FLAG + 8 ≤ size := by have := sl_leN size c h7 (i := FLAG) (by decide); omega_arith
   rw [WP.block_append_iff]
-  refine WP.mono (checkLtP_ok c hs h0 (sl_le c h7 (i := E) (by decide)) (sl_le c h7 (i := MP) (by decide)) hF)
+  refine WP.mono (checkLtP_ok c hs h0 (sl_leN size c h7 (i := E) (by decide)) (sl_leN size c h7 (i := MP) (by decide)) hF)
     fun s₁ ⟨f₁, k₁, O₁⟩ => ?_
   have hs₁ := hs.of_keepRegs k₁ (by decide)
-  refine WP.mono (checkLtP_ok c hs₁ h0 (sl_le c h7 (i := QY) (by decide)) (sl_le c h7 (i := MP) (by decide)) hF)
+  refine WP.mono (checkLtP_ok c hs₁ h0 (sl_leN size c h7 (i := QY) (by decide)) (sl_leN size c h7 (i := MP) (by decide)) hF)
     fun s₂ ⟨f₂, k₂, O₂⟩ => ⟨hs₁.of_keepRegs k₂ (by decide), k₁.trans k₂, O₁.trans O₂, ?_⟩
   rw [f₂, f₁, sv_flag O₁ h0 h7 hn (i := QY) (by decide) (by decide),
     sv_flag O₁ h0 h7 hn (i := MP) (by decide) (by decide), show wordsVal s.mem base (c.sl MP) c.n = c.C.p from hmp]
@@ -54,7 +54,7 @@ abbrev CheckOk (c : Cfg) (base : Addr) (s : State) (P₀ : Prop) : Prop :=
 
 /-- What `checkBody` leaves, from `s` with the flag `mask P₀`, writing no
 register but those of `K`. -/
-structure CheckPost (c : Cfg) (K : List Reg) (base : Addr) (P₀ : Prop) [Decidable P₀] (s s' : State) :
+structure CheckPost (size : Nat) (c : Cfg) (K : List Reg) (base : Addr) (P₀ : Prop) [Decidable P₀] (s s' : State) :
     Prop where
   scr : Scr s' base size
   gpr : ∀ r, r ∉ K → s'.gpr r = s.gpr r
@@ -73,12 +73,12 @@ structure CheckPost (c : Cfg) (K : List Reg) (base : Addr) (P₀ : Prop) [Decida
 `peer` sets and the flag a mask: the flag `&=` the mask of the point's
 validity, `x R mod p` and `y R mod p`, and the point the scalar
 multiplication takes. -/
-theorem checkBody_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checkBody_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : word s.mem base (c.sl FLAG) = mask P₀) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.checkBody c).inline s (CheckPost c (clob c.n) base P₀ s) := by
+    WP isa (Impl.Ecdh.X86_64.Cfg.checkBody c).inline s (CheckPost size c (clob c.n) base P₀ s) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
@@ -113,12 +113,12 @@ def checkClob (n : Nat) : List Reg := clob n ++ Cfg.invKeptX.map Prod.fst
 
 /-- `vg_<curve>_check_point`: `checkBody` between copying the callee-saved
 registers into `xmm0`–`xmm5` and back. -/
-theorem checkFn_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checkFn_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : word s.mem base (c.sl FLAG) = mask P₀) :
-    WP isa (Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody c)).inline s (CheckPost c (checkClob c.n) base P₀ s) := by
+    WP isa (Cfg.invFnX (Impl.Ecdh.X86_64.Cfg.checkBody c)).inline s (CheckPost size c (checkClob c.n) base P₀ s) := by
   have hK : ∀ r, r ∉ checkClob c.n → r ∉ clob c.n := fun r hr h => hr (List.mem_append_left _ h)
   show WP isa (Code.seq (.block _) (Code.seq (Impl.Ecdh.X86_64.Cfg.checkBody c).inline (.block _))) s _
   refine WP.seq (WP.mono (savesX_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
@@ -147,12 +147,12 @@ abbrev CheckInl (c : Cfg) (flat : Bool) : Prop :=
 /-- `vg_<curve>_check_point`'s body (`checkFn`), inlined: `checkBody`, or
 `checkBody` between copying the callee-saved registers into `xmm0`–`xmm5`
 and back. -/
-theorem checkFnI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem checkFnI_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : word s.mem base (c.sl FLAG) = mask P₀) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.checkFn c).inline s (CheckPost c (checkClob c.n) base P₀ s) := by
+    WP isa (Impl.Ecdh.X86_64.Cfg.checkFn c).inline s (CheckPost size c (checkClob c.n) base P₀ s) := by
   have hK : ∀ r, r ∉ checkClob c.n → r ∉ clob c.n := fun r hr h => hr (List.mem_append_left _ h)
   unfold Impl.Ecdh.X86_64.Cfg.checkFn
   split
@@ -161,12 +161,12 @@ theorem checkFnI_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   · exact checkFn_ok hc hs hmp hap hr2 hbp hf
 
 /-- `check`, with its calls inlined: `checkFnI_ok`, or `checkBody_ok`. -/
-theorem check_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem check_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : word s.mem base (c.sl FLAG) = mask P₀) {flat : Bool} (hi : CheckInl c flat) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.check c flat).inline s (CheckPost c (checkClob c.n) base P₀ s) := by
+    WP isa (Impl.Ecdh.X86_64.Cfg.check c flat).inline s (CheckPost size c (checkClob c.n) base P₀ s) := by
   have hK : ∀ r, r ∉ checkClob c.n → r ∉ clob c.n := fun r hr h => hr (List.mem_append_left _ h)
   unfold Impl.Ecdh.X86_64.Cfg.check
   cases hcp : c.checkPoint with
@@ -190,8 +190,8 @@ theorem check_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
 /-- `CheckPost` with `G` where the caller keeps it (`Fixed`): the point for
 the scalar multiplication, below `p`, standing for the public point if it
 passes, else for `G`. -/
-theorem CheckPost.point (hc : BaseCfgOk c) {K : List Reg} {base : Addr} {P₀ : Prop} [Decidable P₀]
-    {s s' : State} (h : CheckPost c K base P₀ s s') {g : Reg → BitVec 64} (F : Fixed c base g s.mem) :
+theorem CheckPost.point {size : Nat} (hc : BaseCfgOk c) {K : List Reg} {base : Addr} {P₀ : Prop} [Decidable P₀]
+    {s s' : State} (h : CheckPost size c K base P₀ s s') {g : Reg → BitVec 64} (F : Fixed c base g s.mem) :
     sv c base s' PX < c.C.p ∧ sv c base s' PY < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s' PX) =
         (if CheckOk c base s P₀ then Fin.ofNat c.C.p (sv c base s E) else Fin.ofNat c.C.p c.C.gx) ∧

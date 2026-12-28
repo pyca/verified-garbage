@@ -17,12 +17,13 @@ macro_rules! validate {
             pub fn validate_public_key(public: &[u8; 2 * $len + 1]) -> bool {
                 use crate::arch::dispatch::$module::$validate;
                 let dit = crate::dit::public(crate::dit::Why::PublicKey);
-                let mut ws = $crate::align::CacheAligned([0u64; 1024]);
+                let mut ws = $crate::align::CacheAligned([0u64; _]);
                 // SAFETY: public is readable for the complete encoding;
-                // ws is a separate, writable 8192-byte Rust object. They
-                // cannot overlap each other or the call's stack frame, or
-                // wrap around the address space. The dispatcher calls only
-                // an implementation the CPU has the features of.
+                // ws is a separate, writable Rust object of the length the
+                // dispatcher takes on this architecture. They cannot overlap
+                // each other or the call's stack frame, or wrap around the
+                // address space. The dispatcher calls only an implementation
+                // the CPU has the features of.
                 let ok = unsafe { $validate(dit, public, &mut ws.0) };
                 // The verified contract returns exactly zero or one.
                 ok == 1
