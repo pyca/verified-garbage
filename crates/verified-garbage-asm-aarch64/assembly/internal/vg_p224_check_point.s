@@ -70,32 +70,18 @@ vg_p224_check_point:
 	str x13, [x0, #1384]
 	str x8, [x0, #1392]
 	str x9, [x0, #1400]
-	add x14, x0, #1376
-	add x15, x0, #1152
-	bl {vg_p224_mul4_mod_p}
-	str x12, [x0, #1408]
-	str x13, [x0, #1416]
-	str x8, [x0, #1424]
-	str x9, [x0, #1432]
-	add x14, x0, #256
-	add x15, x0, #1152
-	bl {vg_p224_mul4_mod_p}
-	str x12, [x0, #1376]
-	str x13, [x0, #1384]
-	str x8, [x0, #1392]
-	str x9, [x0, #1400]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1408]
-	ldr x9, [x0, #1416]
-	ldr x10, [x0, #1424]
-	ldr x11, [x0, #1432]
-	ldr x2, [x0, #1376]
+	ldr x8, [x0, #1376]
+	ldr x9, [x0, #1384]
+	ldr x10, [x0, #1392]
+	ldr x11, [x0, #1400]
+	ldr x2, [x0, #256]
 	adds x8, x8, x2
-	ldr x2, [x0, #1384]
+	ldr x2, [x0, #264]
 	adcs x9, x9, x2
-	ldr x2, [x0, #1392]
+	ldr x2, [x0, #272]
 	adcs x10, x10, x2
-	ldr x2, [x0, #1400]
+	ldr x2, [x0, #280]
 	adcs x11, x11, x2
 	adc x12, x7, x7
 	ldr x2, [x0, #64]
@@ -111,15 +97,22 @@ vg_p224_check_point:
 	csel x9, x3, x9, hs
 	csel x10, x4, x10, hs
 	csel x11, x5, x11, hs
-	str x8, [x0, #1280]
-	str x9, [x0, #1288]
-	str x10, [x0, #1296]
-	str x11, [x0, #1304]
+	str x8, [x0, #1408]
+	str x9, [x0, #1416]
+	str x10, [x0, #1424]
+	str x11, [x0, #1432]
+	add x14, x0, #1408
+	add x15, x0, #1152
+	bl {vg_p224_mul4_mod_p}
+	str x12, [x0, #1376]
+	str x13, [x0, #1384]
+	str x8, [x0, #1392]
+	str x9, [x0, #1400]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1280]
-	ldr x9, [x0, #1288]
-	ldr x10, [x0, #1296]
-	ldr x11, [x0, #1304]
+	ldr x8, [x0, #1376]
+	ldr x9, [x0, #1384]
+	ldr x10, [x0, #1392]
+	ldr x11, [x0, #1400]
 	ldr x2, [x0, #1344]
 	adds x8, x8, x2
 	ldr x2, [x0, #1352]
