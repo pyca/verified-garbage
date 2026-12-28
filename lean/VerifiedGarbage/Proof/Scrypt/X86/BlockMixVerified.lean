@@ -1,7 +1,9 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Spec.Scrypt.Contract
 meta import VerifiedGarbage.Spec.Scrypt.Contract
 import VerifiedGarbage.Proof.Framework.Omega
@@ -1147,7 +1149,7 @@ def xP32 : Nat → BitVec 32
   | 0 => bP s₀ + BitVec.ofNat 32 (128 * rr s₀ - 64)
   | k + 1 => yP s₀ + BitVec.ofNat 32 (64 * (rr s₀ + k))
 
-/-- Our caller's `ebx`, `esi`, `edi` and `ebp` are saved in the scratch space. -/
+/-- Our caller's `ebx`, `esi` and `edi` are saved in the scratch space. -/
 abbrev Saved (m : Mem) : Prop := Spill.Saved m (scA s₀ + BitVec.ofNat 64 ·) s₀.gpr bmSaved
 
 end
@@ -1433,7 +1435,7 @@ theorem saved_keep {s₀ : State} (hp : Pre s₀) {o : Nat} (ho : o + 64 ≤ 128
   rw [← h p hp']
   obtain hp4 : p.2 + 4 ≤ 128 ∧ 64 ≤ p.2 := by
     simp only [bmSaved, List.mem_cons, List.not_mem_nil, or_false] at hp'
-    rcases hp' with rfl | rfl | rfl | rfl <;> simp
+    rcases hp' with rfl | rfl | rfl <;> simp
   obtain hsub : Region.Sub ⟨scA s₀ + BitVec.ofNat 64 p.2, 4⟩ (scR s₀) := s_sub s₀ (by omega_arith)
   refine hf.readW (r := ⟨scA s₀ + BitVec.ofNat 64 p.2, 4⟩) (Region.contains_self _ _) (fun r hr => ?_)
     (by decide)
@@ -1820,7 +1822,8 @@ theorem epilogue_eq : bmEpilogue =
   rfl
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv s₀ (rr s₀) s) :
-    WP isa (.block bmEpilogue) s fun s' => s'.mem = s.mem ∧ (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
+    WP isa (.block bmEpilogue) s fun s' => s'.mem = s.mem ∧
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
   have hs := hp.s_nw
   rw [epilogue_eq]
   refine wp_movm (a := addr (esp₀ s₀) 20) (by rw [ea_at, h.esp])
@@ -1830,7 +1833,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv s₀ (rr 
   refine Spill.restore_ok bmSaved (by decide) (fun p hp' => ?_)
     (by rw [e, u₁.mem]; exact h.saved.congr (fun p hp' => (ha p hp').symm) fun _ _ => rfl)
     fun s₂ u => WP.block_nil ⟨by rw [u.mem, u₁.mem],
-      u.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp])⟩
+      fun hbp => u.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp⟩
   rw [e, u₁.rd, u₁.wr, h.rd, h.wr, hp.rd, hp.wr, ha p hp']
   exact InRegions.of_mem (by simp) (in_s s₀ (bmSaved_fits.1 p hp'))
 
@@ -1852,16 +1855,18 @@ theorem post_of {s₀ : State} {m : Mem}
     rw [add_ofNat, ← Nat.mul_add]
     exact (h i hi).2
 
-theorem correct {c : Prog isa} (hS : SalsaSpec c) {s₀ : State} (hp : Pre s₀) :
+theorem correct {c : Prog isa} (hS : SalsaSpec c) (hfp : noFp (blockMixWith c) = true) {s₀ : State}
+    (hp : Pre s₀) :
     WP isa (blockMixWith c) s₀ fun s' =>
       abiPreserved s₀ s' ∧ Proof.Scrypt.blockMixX86.post s₀ s' := by
+  refine WP.of_fp hfp ?_
   unfold blockMixWith
   refine WP.seq ?_
   rw [prologue_eq]
   refine save_ok hp fun s₁ g _ hrd hwr hf hsv => ?_
   refine WP.mono (setup_ok hp g hrd hwr hf hsv) fun s₂ h₂ => ?_
   refine WP.seq (WP.mono (loop_ok hS hp h₂) fun s₃ h₃ => ?_)
-  refine WP.mono (restore_ok hp h₃) fun s' ⟨hm', hg'⟩ => ⟨⟨hg', ?_⟩, ?_⟩
+  refine WP.mono (restore_ok hp h₃) fun s' ⟨hm', hg'⟩ hbp => ⟨⟨hg' hbp, ?_⟩, ?_⟩
   · rw [hm']
     refine h₃.frame.readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -2029,7 +2034,7 @@ theorem agree₀ {s₁ s₂ : State} (h₁ : Proof.Scrypt.blockMixX86.pre s₁)
 theorem blockMix_correct (s : State) (hs : Proof.Scrypt.blockMixX86.pre s) :
     ∃ t s', Exec isa Impl.Scrypt.X86.blockMix s t s' ∧ abiPreserved s s' ∧
       Proof.Scrypt.blockMixX86.post s s' := by
-  obtain ⟨t, s', he, h⟩ := BlockMix.correct salsaSpec (pre_of hs)
+  obtain ⟨t, s', he, h⟩ := BlockMix.correct salsaSpec (by lit_decide) (pre_of hs)
   exact ⟨t, s', he, h⟩
 
 theorem blockMix_ct : ConstantTime isa Proof.Scrypt.blockMixX86.pre Proof.Scrypt.blockMixX86.pub

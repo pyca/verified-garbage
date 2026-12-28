@@ -24,7 +24,7 @@ set, `esi` is a temporary of step 3, as are `eax`, `ecx` and `edx` (`ebp` is
 left for frame records). The pointers and
 `r` are read from the arguments when needed. `scratch` (`128 (r + 2)` bytes)
 holds scryptBlockMix's working space (`[0, 128)`), our caller's `ebx`,
-`esi`, `edi` and `ebp` (`[128, 144)`) and `T` (`[192, 192 + 128 r)`). Each
+`esi` and `edi` (`[128, 140)`; no instruction writes `ebp`) and `T` (`[192, 192 + 128 r)`). Each
 call of `vg_scrypt_blockmix` pushes its five arguments in a frame of its
 own, popped (into `eax`) when it returns: with the return address the call
 stores and the stack scryptBlockMix uses, it uses the 36 bytes below `esp`.
@@ -40,7 +40,7 @@ namespace VG.Impl.Scrypt.X86
 open VG.X86
 
 /-- The callee-saved registers, and where they are saved in `scratch`. -/
-def rmSaved : List (Reg × Nat) := [(.ebx, 128), (.esi, 132), (.edi, 136), (.ebp, 140)]
+def rmSaved : List (Reg × Nat) := [(.ebx, 128), (.esi, 132), (.edi, 136)]
 
 /-- The 16-byte blocks `[ecx] ← [eax]`, `edx` of them, through `xmm0`. -/
 def copyLoop : Prog isa :=

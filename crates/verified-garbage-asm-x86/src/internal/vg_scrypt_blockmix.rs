@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_scrypt_blockmix() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYQIlwRIl4SIloTItcJASLdCQMi0QkCLlAAAAA9+GJ9wHHidoBwgHCg+pA"
+        r#".base64 "i0QkFIlYQIlwRIl4SItcJASLdCQMi0QkCLlAAAAA9+GJ9wHHidoBwgHCg+pA"
 20:
 .base64 "8w9vAvMPbwtmD+/B8w9/BvMPb0IQ8w9vSxBmD+/B8w9/RhDzD29CIPMPb0sgZg/vwfMPf0Yg8w9vQjDzD29LMGYP78HzD39GMItEJBRQVg=="
 call {vg_salsa20_8}
@@ -19,7 +19,7 @@ call {vg_salsa20_8}
 call {vg_salsa20_8}
 .base64 "WFiDw0CDxkCLRCQIuUAAAAD34YtMJAwByIn6g8dAOcY="
 jne 20b
-.base64 "i0QkFItYQItwRIt4SItoTMM="
+.base64 "i0QkFItYQItwRIt4SMM="
 .p2align 6"#,
         vg_salsa20_8 = sym crate::scrypt::vg_salsa20_8::vg_salsa20_8,
     )

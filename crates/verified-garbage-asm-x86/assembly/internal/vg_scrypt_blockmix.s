@@ -9,7 +9,6 @@ vg_scrypt_blockmix:
 	mov DWORD PTR [eax+64], ebx
 	mov DWORD PTR [eax+68], esi
 	mov DWORD PTR [eax+72], edi
-	mov DWORD PTR [eax+76], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esp+8]
@@ -82,6 +81,5 @@ vg_scrypt_blockmix:
 	mov ebx, DWORD PTR [eax+64]
 	mov esi, DWORD PTR [eax+68]
 	mov edi, DWORD PTR [eax+72]
-	mov ebp, DWORD PTR [eax+76]
 	ret
 	.p2align 6

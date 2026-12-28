@@ -138,7 +138,7 @@ abbrev vAt32 (i : Nat) : BitVec 32 := vP s₀ + BitVec.ofNat 32 (128 * rr s₀ *
 abbrev tP : Addr := scA s₀ + BitVec.ofNat 64 192
 abbrev tP32 : BitVec 32 := sc s₀ + BitVec.ofNat 32 192
 
-/-- Our caller's `ebx`, `esi`, `edi` and `ebp` are saved in the scratch space. -/
+/-- Our caller's `ebx`, `esi` and `edi` are saved in the scratch space. -/
 abbrev Saved (m : Mem) : Prop := Spill.Saved m (scA s₀ + BitVec.ofNat 64 ·) s₀.gpr rmSaved
 
 /-- The regions the function writes, and the stack its calls use. -/
@@ -1362,7 +1362,8 @@ theorem epilogue_eq : rmEpilogue =
   rfl
 
 theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv3 s₀ (NN s₀) s) :
-    WP isa (.block rmEpilogue) s fun s' => s'.mem = s.mem ∧ (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
+    WP isa (.block rmEpilogue) s fun s' => s'.mem = s.mem ∧
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
   have hs := hp.s_nw
   rw [epilogue_eq]
   refine wp_arg (i := 4) hp h.toBase (by omega_arith) fun s₁ u₁ => ?_
@@ -1371,14 +1372,16 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Inv3 s₀ (NN
   refine Spill.restore_ok rmSaved (by decide) (fun p hp' => ?_)
     (by rw [e, u₁.mem]; exact h.saved.congr (fun p hp' => (ha p hp').symm) fun _ _ => rfl)
     fun s₂ u => WP.block_nil ⟨by rw [u.mem, u₁.mem],
-      u.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp])⟩
+      fun hbp => u.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp⟩
   rw [e, u₁.rd, u₁.wr, h.rd, h.wr, hp.rd, hp.wr, ha p hp']
   exact InRegions.of_mem (by simp) (in_s s₀ (by have := rmSaved_fits.1 p hp'; omega_arith))
 
 /-! ## The whole function -/
 
-theorem correct {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s₀) :
+theorem correct {c : Prog isa} (hS : BlockMixSpec c) (hfp : noFp (roMixWith c) = true) {s₀ : State}
+    (hp : Pre s₀) :
     WP isa (roMixWith c) s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Scrypt.roMixX86.post s₀ s' := by
+  refine WP.of_fp hfp ?_
   unfold roMixWith
   refine WP.seq (WP.mono (prologue_ok hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (nloop_ok hp h₁) fun s₂ h₂ => ?_)
@@ -1386,7 +1389,7 @@ theorem correct {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s�
   refine WP.seq (WP.mono (loop2_ok hS hp h₃) fun s₄ h₄ => ?_)
   refine WP.seq (WP.mono (mid_ok h₄) fun s₅ h₅ => ?_)
   refine WP.seq (WP.mono (loop3_ok hS hp h₅) fun s₆ h₆ => ?_)
-  refine WP.mono (restore_ok hp h₆) fun s' ⟨hm', hg'⟩ => ⟨⟨hg', ?_⟩, ?_⟩
+  refine WP.mono (restore_ok hp h₆) fun s' ⟨hm', hg'⟩ hbp => ⟨⟨hg' hbp, ?_⟩, ?_⟩
   · rw [hm']
     refine h₆.frame.readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -2002,7 +2005,7 @@ theorem pubEq_of {s₁ s₂ : State} (h : Proof.Scrypt.roMixX86.pub s₁ s₂) :
 theorem roMix_correct (s : State) (hs : Proof.Scrypt.roMixX86.pre s) :
     ∃ t s', Exec isa Impl.Scrypt.X86.roMix s t s' ∧ abiPreserved s s' ∧
       Proof.Scrypt.roMixX86.post s s' :=
-  correct blockMixSpec (pre_of hs)
+  correct blockMixSpec (by lit_decide) (pre_of hs)
 
 theorem roMix_ct : ConstantTime isa Proof.Scrypt.roMixX86.pre Proof.Scrypt.roMixX86.pub
     Impl.Scrypt.X86.roMix := by
