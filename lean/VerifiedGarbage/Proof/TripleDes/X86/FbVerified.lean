@@ -560,7 +560,7 @@ theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.TripleDes.Schedule} (hB :
   obtain esi₇ : s₇.gpr .esi = s.mem.readW (addr B (4 * dSlot)) 32 := by
     rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
-  obtain ebp₇ : s₇.gpr .ebp = s.mem.readW (addr B (4 * nSlot)) 32 := by
+  obtain ebx₇ : s₇.gpr .ebx = s.mem.readW (addr B (4 * nSlot)) 32 := by
     rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), u₂.gpr, u₁.mem]
   obtain eax₇ : s₇.gpr .eax = B := by
@@ -633,7 +633,7 @@ theorem crypt_wp {s : State} {B : BitVec 32} {k : Spec.TripleDes.Schedule} (hB :
   refine wp_stm (b := .edi) (B := B) (o := 4 * nSlot) ((congrFun u₈.gpr _).trans sb')
     ((u₈.wr.trans wr') ▸ inN) fun s₉ u₉ => WP.block_nil ?_
   obtain m₉ : s₉.mem = s'.mem := by
-    rw [u₉.mem, u₈.gpr, u₈.mem, hc.callee .esi (by decide), hc.callee .ebp (by decide), esi₇, ebp₇, ← keepD,
+    rw [u₉.mem, u₈.gpr, u₈.mem, hc.callee .esi (by decide), hc.callee .ebx (by decide), esi₇, ebx₇, ← keepD,
       writeW_readW, ← keepN, writeW_readW]
   obtain g₉ : ∀ r, s₉.gpr r = s'.gpr r := fun r => by rw [u₉.gpr, u₈.gpr]
   obtain copyOut : ∀ r ∈ [(⟨B.setWidth 64 + BitVec.ofNat 64 512, 8⟩ : Region), ⟨B.setWidth 64, 512⟩, below (s.gpr .esp) 16],
@@ -678,6 +678,8 @@ def dirCoreSpec : CoreSpec dirCore where
   ready_frame h hesp _ _ _ hf _ hd := ready_frame h hesp hf hd
   prepare_wp := prepare_wp
   crypt_wp := crypt_wp
+  prepare_fp := by lit_decide
+  crypt_fp := by lit_decide
 
 /-! ## The bitsliced core -/
 
@@ -823,6 +825,8 @@ def wideCoreSpec (d : Direction) : CoreSpec (wideCore d) where
   ready_frame h hesp _ _ _ hf _ hd := readyW_frame h hesp hf hd
   prepare_wp := prepareW_wp d
   crypt_wp := cryptW_wp d
+  prepare_fp := by cases d <;> lit_decide
+  crypt_fp := by cases d <;> lit_decide
 
 /-! ## What the modes' lemmas need of a core -/
 

@@ -915,6 +915,8 @@ def ssse3CoreSpec : CoreSpec core where
     rw [e] at hsk
     exact WP.block_nil ⟨⟨S, hS, hw, hsk, hsa, hsr _ hR, hs.fit⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
   crypt_wp hB hs hr hsp := crypt_wp hB hs hr hsp
+  prepare_fp := by lit_decide
+  crypt_fp := by lit_decide
 
 /-- It fits Blowfish's functions, with 53 words of working space and eight
 bytes of stack. -/

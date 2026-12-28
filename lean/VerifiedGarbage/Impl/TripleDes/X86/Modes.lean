@@ -72,10 +72,10 @@ def copySchedule : Prog isa := .seq (.block (copySetup schedSlot)) copyCall
 def dSlot : Nat := schedSlot + 100
 def nSlot : Nat := schedSlot + 101
 
-/-- The modes' state to `esi` and `ebp`, and the block function's arguments
+/-- The modes' state to `esi` and `ebx`, and the block function's arguments
 to `eax`, `ecx` and `edx`. -/
 def cryptSetup : List Instr :=
-  [.mov .esi (.mem (slotAt dSlot)), .mov .ebp (.mem (slotAt nSlot)), .mov .eax (.reg sb),
+  [.mov .esi (.mem (slotAt dSlot)), .mov .ebx (.mem (slotAt nSlot)), .mov .eax (.reg sb),
    .mov .ecx (.reg sb), .alu .add .ecx (.imm (BitVec.ofNat 32 (4 * bufSlot))),
    .mov .edx (.reg sb), .alu .add .edx (.imm (BitVec.ofNat 32 (4 * schedSlot)))]
 
@@ -85,7 +85,7 @@ def cryptCall : Prog isa :=
   .frame (.push [.eax, .ecx, .edx]) (.call "vg_triple_des_encrypt_block" encryptBlock) (.pop .eax 3)
 
 /-- The modes' state back to its slots. -/
-def cryptDone : List Instr := [.store (slotAt dSlot) .esi, .store (slotAt nSlot) .ebp]
+def cryptDone : List Instr := [.store (slotAt dSlot) .esi, .store (slotAt nSlot) .ebx]
 
 /-- Triple DES's core for the modes, a block at a time: encryption. -/
 def dirCore : Modes.X86.Core where

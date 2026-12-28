@@ -585,8 +585,8 @@ theorem crypt_wp {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up :
 /-- **CAST5's core over any look-up that fits it, encrypting (`up`) or
 decrypting, meets what the modes need**: its key the subkeys and the number
 of rounds, through the first two stack arguments (`KeyArgs`). -/
-def coreSpecWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up : Bool) :
-    CoreSpec (coreWith lk.code cs lk.n up) where
+def coreSpecWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up : Bool)
+    (hfp : noFp (cryptWith lk.code cs up) = true) : CoreSpec (coreWith lk.code cs lk.n up) where
   Key := Spec.Cast5.Schedule × Nat
   cipher kn := dirCipher up kn.1 kn.2
   KeyArgs := KeyArgs tab lk.n
@@ -609,6 +609,8 @@ def coreSpecWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (up :
       simp [blkAddr, slotA, coreWith, coreOf, bufSlot]
     rw [show 4 * (coreWith lk.code cs lk.n up).bw = 8 from rfl, e]
     exact h5
+  prepare_fp := rfl
+  crypt_fp := hfp
 
 
 /-- **The block of the buffer, encrypted (`up`) or decrypted in place by the call of
@@ -843,8 +845,8 @@ theorem crypt_call_wp {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) 
 /-- **CAST5's core over any look-up that fits it, its block a function, encrypting (`up`) or
 decrypting, meets what the modes need**: its key the subkeys and the number
 of rounds, through the first two stack arguments (`KeyArgs`). -/
-def coreSpecCallWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (nm : Bool → String) (up : Bool) :
-    CoreSpec (coreCallWith nm lk.code cs (lk.n + 4) up) where
+def coreSpecCallWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (nm : Bool → String) (up : Bool)
+    (hfp : noFp (cryptCallWith nm lk.code cs up) = true) : CoreSpec (coreCallWith nm lk.code cs (lk.n + 4) up) where
   Key := Spec.Cast5.Schedule × Nat
   cipher kn := dirCipher up kn.1 kn.2
   KeyArgs := KeyArgs tab (lk.n + 4)
@@ -867,6 +869,8 @@ def coreSpecCallWith {lk : Lk} {tab : Bool} {cs : Nat} (hc : LkCore lk tab cs) (
       simp [blkAddr, slotA, coreCallWith, coreOf, bufSlot]
     rw [show 4 * (coreCallWith nm lk.code cs (lk.n + 4) up).bw = 8 from rfl, e]
     exact h5
+  prepare_fp := rfl
+  crypt_fp := hfp
 
 /-- The scan fits the core of 66 slots, with the table. -/
 theorem scanCore : LkCore scanLk true 66 where
@@ -881,7 +885,8 @@ theorem scanCore : LkCore scanLk true 66 where
 @[simp] theorem dirCore_bw (up : Bool) : (dirCore up).bw = 2 := rfl
 
 /-- CAST5's core, encrypting (`up`) or decrypting, meets what the modes need. -/
-def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) := coreSpecCallWith scanCore blockFn up
+def dirCoreSpec (up : Bool) : CoreSpec (dirCore up) :=
+  coreSpecCallWith scanCore blockFn up (by cases up <;> lit_decide)
 
 end VG.Proof.Cast5.X86.Mode
 

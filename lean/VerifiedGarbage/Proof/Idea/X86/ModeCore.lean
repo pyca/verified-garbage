@@ -316,5 +316,7 @@ def modeCoreSpec : CoreSpec modeCore where
     WP.mono (prepare_wp hB hs hR hk) fun _ ⟨r, b, e, h⟩ => ⟨⟨r, hs.fit, by rw [e]; exact hsd⟩, b, e, h⟩
   crypt_wp hB hs hr _ := WP.mono (crypt_wp hB hs hr.1 hr.2.2) fun _ ⟨b, e, r, h⟩ =>
     ⟨b, e, ⟨r, hr.2.1, by rw [e]; exact hr.2.2⟩, h⟩
+  prepare_fp := by lit_decide
+  crypt_fp := by lit_decide
 
 end VG.Proof.Idea.X86

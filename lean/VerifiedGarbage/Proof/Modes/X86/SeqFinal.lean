@@ -923,6 +923,15 @@ abbrev tl0 (c : Core) (s₀ : State) : List Byte :=
 
 /-- `c.seqFinal M`, with `seq`'s precondition for a mode `M'` of steps of a
 byte (the data `len` bytes) that writes the IV back. -/
+theorem CoreSpec.seqFinal_fp {c : Core} (cs : CoreSpec c) (m : Mode) : noFp (c.seqFinal m) = true := by
+  have hp := cs.prepare_fp
+  have hc := cs.crypt_fp
+  unfold noFp at hp hc ⊢
+  simp only [Core.seqFinal, Core.seg, Core.segOp, Code.all, Core.ivIn, Core.ivBack, List.all_append, List.all_cons,
+    opsCode_fp, hp, hc, Bool.and_true, Bool.true_and]
+  simp [Core.entry, Core.args, Core.load, Core.restore, Core.savedRegs, sb, Taint.clobbers,
+      Taint.dst, show List.range 3 = [0, 1, 2] from rfl, Core.tailStart, Core.storeBack, Core.advanceBytes, tailByte]
+
 theorem seqFinal_wp (cs : CoreSpec c) {M M' : Mode} {F : StepFn} {s₀ : State} {k : cs.Key} (hp : SeqPre c M' s₀)
     (hst : M'.step = 1) (hiv : M'.ivOut = true) (hM : M.step = 4 * c.bw) (hpre : M.pre = copyBlk c.bw .buf .chn)
     (hpost : ∀ o ∈ M.post, o.InBounds (lens c (4 * c.bw))) (hcomp : Computes M (4 * c.bw) (cs.cipher k) F)
@@ -934,6 +943,7 @@ theorem seqFinal_wp (cs : CoreSpec c) {M M' : Mode} {F : StepFn} {s₀ : State} 
       bytesAt s'.mem ((P s₀ c).setWidth 64) (4 * c.bw) =
         if N s₀ c % (4 * c.bw) = 0 then (run F (iv0 c s₀) (wb0 c s₀)).2
         else cs.cipher k (run F (iv0 c s₀) (wb0 c s₀)).2 := by
+  refine WP.of_fp (cs.seqFinal_fp M) ?_
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
@@ -1029,7 +1039,7 @@ theorem seqFinal_wp (cs : CoreSpec c) {M M' : Mode} {F : StepFn} {s₀ : State} 
     · exact h1.sub_right dnScr
     · exact h3
     · exact h2
-  obtain sv₄ : ∀ i < 4, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+  obtain sv₄ : ∀ i < 3, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
     fun i hi => by
       rw [← h₃.saved i hi]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -1042,12 +1052,15 @@ theorem seqFinal_wp (cs : CoreSpec c) {M M' : Mode} {F : StepFn} {s₀ : State} 
   obtain ret₄ : s₄.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32 :=
     Mem.readW_congr fun u hu => big₀ (R := retR s₀) (bigScr hp.retScr hp.stkRet.symm retD)
       (by show 4 ≤ 2 ^ 64; omega_arith) (by simpa using hu)
-  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → t.gpr r = s₀.gpr r) → t.gpr .esp = s₀.gpr .esp →
+  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → t.gpr r = s₀.gpr r) →
+      t.gpr .ebp = s₀.gpr .ebp → t.gpr .esp = s₀.gpr .esp →
       t.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32 →
-      abiPreserved s₀ t := fun t hg he hm => ⟨fun r hr => by
+      abiPreserved s₀ t := fun t hg hb he hm => ⟨fun r hr => by
         by_cases h : r = .esp
         · subst h; exact he
-        · exact hg r hr h, hm⟩
+        · by_cases h' : r = .ebp
+          · subst h'; exact hb
+          · exact hg r hr h h', hm⟩
   rw [show c.ivBack ++ c.restore =
     .mov .esi (.mem (argOp c.ka)) :: (c.opsCode (copyBlk c.bw .dat .chn) ++ c.restore) by simp [Core.ivBack]]
   obtain argsOut : ∀ r ∈ fRegions c (S s₀ c) (Dp s₀ c) (N s₀ c) (E s₀), Region.Disjoint (argsR s₀ c) r :=
@@ -1084,13 +1097,13 @@ theorem seqFinal_wp (cs : CoreSpec c) {M M' : Mode} {F : StepFn} {s₀ : State} 
       (ivAreas c (P s₀ c) (S s₀ c)) [.dat], R.Disjoint r := fun h r hr => by
     simp only [areaRegions, ivAreas, List.map, List.mem_cons, List.not_mem_nil, or_false] at hr
     subst hr; exact h
-  obtain sv₆ : ∀ i < 4, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+  obtain sv₆ : ∀ i < 3, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
     fun i hi => by
       rw [← sv₄ i hi]
       exact f₆.readW (Region.contains_self _ _)
         (ivOnly (hp.ivScr.sub_right (VG.Offset.sub_base _ (by slot_omega))).symm) (by decide)
   refine restore_wp hp (by rw [g₆ _ (by decide) (by decide)]; exact b₅)
-    (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m => ⟨abi t g ?_ ?_, ?_, ?_, ?_⟩
+    (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m hb => ⟨abi t g hb ?_ ?_, ?_, ?_, ?_⟩
   · rw [e, g₆ _ (by decide) (by decide), u₅.other _ (by decide), esp₄]
   · rw [m, f₆.readW (Region.contains_self _ _) (ivOnly (hp.retIv hiv)) (by decide), ret₄]
   · rw [m, chunksAt_frame f₆ (ivOnly (ivD.sub_right sW).symm) (by omega_using [hdm, dFit]), h₄.data]

@@ -1744,6 +1744,8 @@ def coreSpec16 (up : Bool) : CoreSpec (core16 up) where
     obtain ⟨K, hb, hd⟩ := hk
     exact WP.block_nil ⟨⟨K, hb, (hd _ hR).2.2.2⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
   crypt_wp := fun {s B kn} hB hs hr _ => crypt_wp up hB hs hr
+  prepare_fp := by cases up <;> lit_decide
+  crypt_fp := by cases up <;> lit_decide
 
 /-- It fits CAST5's functions: no table in memory, 888 bytes of working
 space and eight bytes of stack. -/

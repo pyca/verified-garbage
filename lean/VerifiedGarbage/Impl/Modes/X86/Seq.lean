@@ -83,7 +83,9 @@ namespace Core
 
 variable (c : Core)
 
-def savedRegs : List Reg := [.ebx, .esi, .edi, .ebp]
+/-- The callee-saved registers the function writes; no instruction writes `ebp`, so it
+need not be saved (its slot, `savedSlot 3`, is unused). -/
+def savedRegs : List Reg := [.ebx, .esi, .edi]
 
 def savedSlot (i : Nat) : Nat := c.slots + i
 def dSlot : Nat := c.slots + 4
@@ -123,7 +125,7 @@ def opsCode (os : List Op) : List Instr := os.flatMap c.opCode
 their slots first. -/
 def entry : List Instr :=
   ([.mov .eax (.mem (argOp (c.ka + 3)))] : List Instr) ++
-    (List.range 4).map (fun i => .store (at_ .eax (4 * c.savedSlot i)) (savedRegs.getD i .ebx)) ++
+    (List.range 3).map (fun i => .store (at_ .eax (4 * c.savedSlot i)) (savedRegs.getD i .ebx)) ++
     [.mov sb (.reg .eax)]
 
 /-- The IV (argument `ka`, at `esi`, as the data area) to the chaining value. -/
@@ -156,7 +158,7 @@ def ivBack : List Instr := ([.mov .esi (.mem (argOp c.ka))] : List Instr) ++ c.o
 /-- The callee-saved registers restored (`sb` last). -/
 def restore : List Instr :=
   [.mov .ebx (.mem (slotAt (c.savedSlot 0))), .mov .esi (.mem (slotAt (c.savedSlot 1))),
-   .mov .ebp (.mem (slotAt (c.savedSlot 3))), .mov sb (.mem (slotAt (c.savedSlot 2)))]
+   .mov sb (.mem (slotAt (c.savedSlot 2)))]
 
 /-- The whole function. -/
 def seq (m : Mode) : Prog isa :=

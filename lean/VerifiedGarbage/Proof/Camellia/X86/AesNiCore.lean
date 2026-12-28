@@ -2230,6 +2230,8 @@ def coreSpec : CoreSpec core where
   ready_frame h e r w sy f hs hd := ready_frame h e r w sy f hs hd
   prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
   crypt_wp hB hs hr _ := crypt_ok hB hs hr
+  prepare_fp := by lit_decide
+  crypt_fp := by lit_decide
 
 end
 

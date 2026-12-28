@@ -1315,6 +1315,8 @@ def coreSpec (d : Direction) : CoreSpec (core d) where
   ready_frame h e _ _ sy f _ hd := ready_frame h e sy f hd
   prepare_wp hB hs hR hk _ := prepare_ok hB hs hR hk
   crypt_wp hB hs hr _ := crypt_ok hB hs hr
+  prepare_fp := by cases d <;> lit_decide
+  crypt_fp := by cases d <;> lit_decide
 
 end
 

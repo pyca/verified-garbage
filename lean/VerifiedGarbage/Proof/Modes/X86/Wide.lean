@@ -891,6 +891,38 @@ end
 
 /-! ## The function -/
 
+/-! ## No `ebp` written -/
+
+theorem CoreSpec.steps_fp {c : Core} (cs : CoreSpec c) (m : Mode) : noFp (c.steps m) = true := by
+  have hc := cs.crypt_fp
+  unfold noFp at hc ⊢
+  simp only [Core.steps, Core.body, Code.all, List.all_append, opsCode_fp, hc, Bool.and_true, Bool.true_and]
+  simp [Core.leftTest, Core.load, Core.advance, Taint.clobbers, Taint.dst]
+
+theorem CoreSpec.loopWide_fp {c : Core} (cs : CoreSpec c) (m : Mode) (g : Nat) : noFp (c.loopWide m g) = true := by
+  have hc := cs.crypt_fp
+  unfold noFp at hc ⊢
+  simp only [Core.loopWide, Core.bodyWide, Code.all, List.all_append, opsCode_fp, hc, Bool.and_true, Bool.true_and]
+  simp [Core.leftCmp, Core.load, Core.advanceWide, Taint.clobbers, Taint.dst]
+
+theorem CoreSpec.levels_fp {c : Core} (cs : CoreSpec c) (wide : Nat → Mode) (gs : List Nat) {rest : Prog isa}
+    (hr : noFp rest = true) : noFp (c.levels wide gs rest) = true := by
+  induction gs with
+  | nil => exact hr
+  | cons g gs ih =>
+    show (noFp (c.loopWide (wide g) g) && noFp (c.levels wide gs rest)) = true
+    rw [cs.loopWide_fp, ih, Bool.and_self]
+
+theorem CoreSpec.seqWith_fp {c : Core} (cs : CoreSpec c) {loops : Prog isa} (hl : noFp loops = true) (ivOut : Bool) :
+    noFp (c.seqWith loops ivOut) = true := by
+  have hp := cs.prepare_fp
+  unfold noFp at hp hl ⊢
+  cases ivOut <;>
+    simp only [Core.seqWith, Code.all, Core.ivIn, Core.ivBack, Bool.false_eq_true, ↓reduceIte,
+      List.all_append, List.all_cons, opsCode_fp, hp, hl, Bool.and_true, Bool.true_and] <;>
+    simp [Core.entry, Core.args, Core.restore, Core.savedRegs, sb, Taint.clobbers, Taint.dst,
+      show List.range 3 = [0, 1, 2] from rfl]
+
 /-- What the code `loops` must do, from the state after the setup, with the
 mode's first step to take: all of them. -/
 def LoopsOk (cs : CoreSpec c) (M : Mode) (F : StepFn) (s₀ : State) (k : cs.Key) (loops : Prog isa) : Prop :=
@@ -900,10 +932,12 @@ def LoopsOk (cs : CoreSpec c) (M : Mode) (F : StepFn) (s₀ : State) (k : cs.Key
 
 /-- `seq_wp`, for any loops that take all the steps. -/
 theorem seqWith_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.Key} {loops : Prog isa}
-    (hp : SeqPre c M s₀) (hloops : LoopsOk cs M F s₀ k loops) (hk : cs.KeyArgs s₀ [scrR s₀ c] k) :
+    (hp : SeqPre c M s₀) (hloops : LoopsOk cs M F s₀ k loops) (hfp : noFp loops = true)
+    (hk : cs.KeyArgs s₀ [scrR s₀ c] k) :
     WP isa (c.seqWith loops M.ivOut) s₀ fun s' => abiPreserved s₀ s' ∧
       chunksAt M.step s'.mem ((Dp s₀ c).setWidth 64) (N s₀ c) = (run F (iv0 c s₀) (xs0 c M s₀)).1 ∧
       (M.ivOut = true → bytesAt s'.mem ((P s₀ c).setWidth 64) (4 * c.bw) = (run F (iv0 c s₀) (xs0 c M s₀)).2) := by
+  refine WP.of_fp (cs.seqWith_fp hfp M.ivOut) ?_
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
@@ -945,7 +979,7 @@ theorem seqWith_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k :
   have b₄ : s₄.gpr sb = S s₀ c := h₄.b
   obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := by rw [h₄.esp, h₃.esp]
   obtain rw₄ : s₄.rd ++ s₄.wr = s₀.rd ++ s₀.wr := by rw [h₄.rd, h₄.wr, h₃.rd, h₃.wr]
-  obtain sv₄ : ∀ i < 4, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+  obtain sv₄ : ∀ i < 3, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
     fun i hi => by
       rw [← h₃.saved i hi]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -960,16 +994,19 @@ theorem seqWith_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k :
       (by show 4 ≤ 2 ^ 64; omega_arith) (by simpa using hu)
   obtain data₄ : chunksAt M.step s₄.mem ((Dp s₀ c).setWidth 64) (N s₀ c) = (run F (iv0 c s₀) (xs0 c M s₀)).1 := by
     rw [h₄.data, List.take_of_length_le (by omega_arith), List.drop_of_length_le (by omega_arith), List.append_nil]
-  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → t.gpr r = s₀.gpr r) → t.gpr .esp = s₀.gpr .esp →
+  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → t.gpr r = s₀.gpr r) →
+      t.gpr .ebp = s₀.gpr .ebp → t.gpr .esp = s₀.gpr .esp →
       t.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32 →
-      abiPreserved s₀ t := fun t hg he hm => ⟨fun r hr => by
+      abiPreserved s₀ t := fun t hg hb he hm => ⟨fun r hr => by
         by_cases h : r = .esp
         · subst h; exact he
-        · exact hg r hr h, hm⟩
+        · by_cases h' : r = .ebp
+          · subst h'; exact hb
+          · exact hg r hr h h', hm⟩
   cases hiv : M.ivOut
   · rw [show (if false = true then c.ivBack else []) ++ c.restore = c.restore by simp]
-    refine restore_wp hp b₄ rw₄ sv₄ fun t g e m => ⟨abi t g (by rw [e, esp₄]) (by rw [m, ret₄]), by rw [m, data₄],
-      fun h => by cases h⟩
+    refine restore_wp hp b₄ rw₄ sv₄ fun t g e m hb => ⟨abi t g hb (by rw [e, esp₄]) (by rw [m, ret₄]),
+      by rw [m, data₄], fun h => by cases h⟩
   · rw [show (if true = true then c.ivBack else []) ++ c.restore =
       .mov .esi (.mem (argOp c.ka)) :: (c.opsCode (copyBlk c.bw .dat .chn) ++ c.restore) by simp [Core.ivBack]]
     obtain argsOut : ∀ r ∈ big c (S s₀ c) (Dp s₀ c) (N s₀ c) M.step (E s₀), Region.Disjoint (argsR s₀ c) r :=
@@ -1006,13 +1043,13 @@ theorem seqWith_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k :
         (ivAreas c (P s₀ c) (S s₀ c)) [.dat], R.Disjoint r := fun h r hr => by
       simp only [areaRegions, ivAreas, List.map, List.mem_cons, List.not_mem_nil, or_false] at hr
       subst hr; exact h
-    obtain sv₆ : ∀ i < 4, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+    obtain sv₆ : ∀ i < 3, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
       fun i hi => by
         rw [← sv₄ i hi]
         exact f₆.readW (Region.contains_self _ _)
           (ivOnly (hp.ivScr.sub_right (VG.Offset.sub_base _ (by slot_omega))).symm) (by decide)
     refine restore_wp hp (by rw [g₆ _ (by decide) (by decide)]; exact b₅)
-      (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m => ⟨abi t g ?_ ?_, ?_, fun _ => ?_⟩
+      (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m hb => ⟨abi t g hb ?_ ?_, ?_, fun _ => ?_⟩
     · rw [e, g₆ _ (by decide) (by decide), u₅.other _ (by decide), esp₄]
     · rw [m, f₆.readW (Region.contains_self _ _) (ivOnly (hp.retIv hiv)) (by decide), ret₄]
     · rw [m, chunksAt_frame f₆ (ivOnly (hp.ivData hiv).symm) (by have := hp.dataFit; omega_arith), data₄]
@@ -1040,7 +1077,7 @@ theorem seqLevels_wp {wide : Nat → Mode} {gs : List Nat} {Mn : Mode} {F : Step
       (Mn.ivOut = true →
         bytesAt s'.mem ((P s₀ c).setWidth 64) (4 * c.bw) = (run F (iv0 c s₀) (xs0 c Mn s₀)).2) :=
   seqWith_wp cs hp (fun _ hF hI => levels_ok cs hw hFb (narrow_ok cs hpre hpost hcomp) hF.scr hF.layout
-    (BitVec.isLt _) (fun _ => hF) hI) hk
+    (BitVec.isLt _) (fun _ => hF) hI) (cs.levels_fp wide gs (cs.steps_fp Mn)) hk
 
 /-- What the levels `gs` need: groups of at most `G` blocks. -/
 abbrev LevelsFit (c : Core) (gs : List Nat) : Prop := ∀ g ∈ gs, 0 < g ∧ g ≤ c.G

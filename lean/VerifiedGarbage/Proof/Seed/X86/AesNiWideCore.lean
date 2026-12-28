@@ -1733,6 +1733,8 @@ def coreSpec (d : Direction) : CoreSpec (core d) where
   ready_frame h e _ _ sy f _ hd := ready_frame h e sy f hd
   prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
   crypt_wp hB hs hr _ := crypt_ok hB hs hr
+  prepare_fp := by cases d <;> lit_decide
+  crypt_fp := by cases d <;> lit_decide
 
 /-- The same core with the block function inlined (`coreInline d`), which ECB
 encryption keeps. -/
@@ -1748,6 +1750,8 @@ def coreSpecInline (d : Direction) : CoreSpec (coreInline d) where
   ready_frame h e _ _ sy f _ hd := ready_frame h e sy f hd
   prepare_wp hB hs hR hk hsp := prepare_ok hB hs hR hk hsp
   crypt_wp hB hs hr _ := cryptInline_ok hB hs hr
+  prepare_fp := by cases d <;> lit_decide
+  crypt_fp := by cases d <;> lit_decide
 
 end
 

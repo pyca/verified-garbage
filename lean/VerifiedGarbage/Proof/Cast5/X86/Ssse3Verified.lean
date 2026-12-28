@@ -94,7 +94,7 @@ theorem lookupCore : LkCore lookupLk false 148 where
 
 /-- CAST5's core over the look-ups by `pshufb`, encrypting (`up`) or
 decrypting, meets what the modes need. -/
-def coreSpec (up : Bool) : CoreSpec (core up) := coreSpecWith lookupCore up
+def coreSpec (up : Bool) : CoreSpec (core up) := coreSpecWith lookupCore up (by cases up <;> lit_decide)
 
 /-- The core fits: no table in memory, 632 bytes and eight of stack. -/
 def fits (up : Bool) : Fits (coreSpec up) false 632 8 where

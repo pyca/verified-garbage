@@ -30,7 +30,7 @@ open VG VG.X86
 inside their frame (region 0, the 12 bytes they push, all public, with the
 scratch buffer's base at 8). -/
 def τCall : VG.X86.Taint.T :=
-  { regs := .ofList [.eax, .ecx, .edx, .esp, .ebp, .esi, .edi], flags := true, lens := [12, 0, 8, 8 * 118],
+  { regs := .ofList [.eax, .ebx, .ecx, .edx, .esp, .esi, .edi], flags := true, lens := [12, 0, 8, 8 * 118],
     bases := [(.edi, 3, 0), (.eax, 3, 0), (.esp, 0, 0)], slots := ⟨[0xFFF, 0, 0, 0xFF <<< 920]⟩,
     wbases := [(0, 8, 3)], argLen := 24, argBases := [(12, 1), (8, 2), (20, 3)], stk := [some 12],
     room := 16 }

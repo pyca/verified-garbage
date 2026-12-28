@@ -4577,7 +4577,6 @@ vg_blowfish_ecb_encrypt_ssse3:
 	mov DWORD PTR [eax+848], ebx
 	mov DWORD PTR [eax+852], esi
 	mov DWORD PTR [eax+856], edi
-	mov DWORD PTR [eax+860], ebp
 	mov edi, eax
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [edi+864], eax
@@ -4927,7 +4926,6 @@ vg_blowfish_ecb_encrypt_ssse3:
 28:
 	mov ebx, DWORD PTR [edi+848]
 	mov esi, DWORD PTR [edi+852]
-	mov ebp, DWORD PTR [edi+860]
 	mov edi, DWORD PTR [edi+856]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -5123,7 +5121,6 @@ vg_blowfish_ecb_decrypt_ssse3:
 	mov DWORD PTR [eax+848], ebx
 	mov DWORD PTR [eax+852], esi
 	mov DWORD PTR [eax+856], edi
-	mov DWORD PTR [eax+860], ebp
 	mov edi, eax
 	mov eax, DWORD PTR [esp+8]
 	mov DWORD PTR [edi+864], eax
@@ -5653,7 +5650,6 @@ vg_blowfish_ecb_decrypt_ssse3:
 28:
 	mov ebx, DWORD PTR [edi+848]
 	mov esi, DWORD PTR [edi+852]
-	mov ebp, DWORD PTR [edi+860]
 	mov edi, DWORD PTR [edi+856]
 	pxor xmm0, xmm0
 	mov ecx, 0

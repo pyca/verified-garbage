@@ -22,7 +22,6 @@ vg_seed_cfb128_encrypt_aesni:
 	mov DWORD PTR [eax+608], ebx
 	mov DWORD PTR [eax+612], esi
 	mov DWORD PTR [eax+616], edi
-	mov DWORD PTR [eax+620], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -118,7 +117,6 @@ vg_seed_cfb128_encrypt_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+608]
 	mov esi, DWORD PTR [edi+612]
-	mov ebp, DWORD PTR [edi+620]
 	mov edi, DWORD PTR [edi+616]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -209,7 +207,6 @@ vg_seed_cfb128_encrypt:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -304,7 +301,6 @@ vg_seed_cfb128_encrypt:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -369,7 +365,6 @@ vg_seed_cfb128_decrypt_aesni:
 	mov DWORD PTR [eax+672], ebx
 	mov DWORD PTR [eax+676], esi
 	mov DWORD PTR [eax+680], edi
-	mov DWORD PTR [eax+684], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -671,7 +666,6 @@ vg_seed_cfb128_decrypt_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+672]
 	mov esi, DWORD PTR [edi+676]
-	mov ebp, DWORD PTR [edi+684]
 	mov edi, DWORD PTR [edi+680]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -766,7 +760,6 @@ vg_seed_cfb128_decrypt:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -1783,7 +1776,6 @@ vg_seed_cfb128_decrypt:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1848,7 +1840,6 @@ vg_seed_cfb128_encrypt_final_aesni:
 	mov DWORD PTR [eax+608], ebx
 	mov DWORD PTR [eax+612], esi
 	mov DWORD PTR [eax+616], edi
-	mov DWORD PTR [eax+620], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -1970,7 +1961,6 @@ vg_seed_cfb128_encrypt_final_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+608]
 	mov esi, DWORD PTR [edi+612]
-	mov ebp, DWORD PTR [edi+620]
 	mov edi, DWORD PTR [edi+616]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2061,7 +2051,6 @@ vg_seed_cfb128_encrypt_final:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -2182,7 +2171,6 @@ vg_seed_cfb128_encrypt_final:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2247,7 +2235,6 @@ vg_seed_cfb128_decrypt_final_aesni:
 	mov DWORD PTR [eax+608], ebx
 	mov DWORD PTR [eax+612], esi
 	mov DWORD PTR [eax+616], edi
-	mov DWORD PTR [eax+620], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -2369,7 +2356,6 @@ vg_seed_cfb128_decrypt_final_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+608]
 	mov esi, DWORD PTR [edi+612]
-	mov ebp, DWORD PTR [edi+620]
 	mov edi, DWORD PTR [edi+616]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2460,7 +2446,6 @@ vg_seed_cfb128_decrypt_final:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, DWORD PTR [esi]
@@ -2581,7 +2566,6 @@ vg_seed_cfb128_decrypt_final:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0

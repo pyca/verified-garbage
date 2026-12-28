@@ -395,7 +395,6 @@ vg_sm4_ecb_encrypt_aesni:
 	mov DWORD PTR [eax+688], ebx
 	mov DWORD PTR [eax+692], esi
 	mov DWORD PTR [eax+696], edi
-	mov DWORD PTR [eax+700], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -600,7 +599,6 @@ vg_sm4_ecb_encrypt_aesni:
 25:
 	mov ebx, DWORD PTR [edi+688]
 	mov esi, DWORD PTR [edi+692]
-	mov ebp, DWORD PTR [edi+700]
 	mov edi, DWORD PTR [edi+696]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -949,7 +947,6 @@ vg_sm4_ecb_decrypt_aesni:
 	mov DWORD PTR [eax+688], ebx
 	mov DWORD PTR [eax+692], esi
 	mov DWORD PTR [eax+696], edi
-	mov DWORD PTR [eax+700], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -1154,7 +1151,6 @@ vg_sm4_ecb_decrypt_aesni:
 25:
 	mov ebx, DWORD PTR [edi+688]
 	mov esi, DWORD PTR [edi+692]
-	mov ebp, DWORD PTR [edi+700]
 	mov edi, DWORD PTR [edi+696]
 	pxor xmm0, xmm0
 	mov ecx, 0

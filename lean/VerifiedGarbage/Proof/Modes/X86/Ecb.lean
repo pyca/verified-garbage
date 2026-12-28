@@ -219,7 +219,7 @@ structure EcbEntered (c : Core) (s₀ s : State) : Prop where
   esp : s.gpr .esp = s₀.gpr .esp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : ∀ i < 4, s.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
+  saved : ∀ i < 3, s.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
   frame : Frame [modeR c (eS s₀ c)] s₀.mem s.mem
 
 theorem ecbEntry_wp {s₀ : State} (hp : EcbPre c s₀) : WP isa (.block c.ecbEntry) s₀ (EcbEntered c s₀) := by
@@ -235,7 +235,7 @@ theorem ecbEntry_wp {s₀ : State} (hp : EcbPre c s₀) : WP isa (.block c.ecbEn
     fun i hi j hj hij => VG.Offset.disjoint _ (by slot_omega) (by slot_omega) (by slot_omega)
   obtain aS : ∀ i < 4, addr (eS s₀ c) (4 * c.savedSlot i) = slotA (eS s₀ c) (c.savedSlot i) := fun i hi =>
     addr_slotA hfit (by slot_omega)
-  simp only [Core.ecbEntry, range4_map, List.cons_append, List.nil_append, at_]
+  simp only [Core.ecbEntry, range3_map, List.cons_append, List.nil_append, at_]
   refine ecb_wp_arg hp rfl rfl (fun _ _ => rfl) (by omega_arith) fun s₁ u₁ => ?_
   have b₁ : s₁.gpr .eax = eS s₀ c := u₁.gpr
   refine wp_stm b₁ (by rw [u₁.wr]; exact slotW _ (by slot_omega)) fun s₂ u₂ => ?_
@@ -243,49 +243,41 @@ theorem ecbEntry_wp {s₀ : State} (hp : EcbPre c s₀) : WP isa (.block c.ecbEn
     fun s₃ u₃ => ?_
   refine wp_stm (B := eS s₀ c) (by rw [u₃.gpr, u₂.gpr]; exact b₁)
     (by rw [u₃.wr, u₂.wr, u₁.wr]; exact slotW _ (by slot_omega)) fun s₄ u₄ => ?_
-  refine wp_stm (B := eS s₀ c) (by rw [u₄.gpr, u₃.gpr, u₂.gpr]; exact b₁)
-    (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact slotW _ (by slot_omega)) fun s₅ u₅ => ?_
   refine wp_mov fun s₆ u₆ => WP.block_nil ?_
-  obtain g₅ : s₅.gpr = s₁.gpr := by rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr]
+  obtain g₅ : s₄.gpr = s₁.gpr := by rw [u₄.gpr, u₃.gpr, u₂.gpr]
   obtain vals : ∀ r, r ≠ .eax → s₁.gpr r = s₀.gpr r := fun r h => u₁.other r h
-  obtain m₅ : s₅.mem = (((s₀.mem.writeW (slotA (eS s₀ c) (c.savedSlot 0)) (s₀.gpr .ebx)).writeW
-      (slotA (eS s₀ c) (c.savedSlot 1)) (s₀.gpr .esi)).writeW (slotA (eS s₀ c) (c.savedSlot 2))
-      (s₀.gpr .edi)).writeW (slotA (eS s₀ c) (c.savedSlot 3)) (s₀.gpr .ebp) := by
-    rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₄.gpr, u₃.gpr, u₂.gpr, aS 0 (by decide), aS 1 (by decide),
-      aS 2 (by decide), aS 3 (by decide)]
+  obtain m₅ : s₄.mem = ((s₀.mem.writeW (slotA (eS s₀ c) (c.savedSlot 0)) (s₀.gpr .ebx)).writeW
+      (slotA (eS s₀ c) (c.savedSlot 1)) (s₀.gpr .esi)).writeW (slotA (eS s₀ c) (c.savedSlot 2)) (s₀.gpr .edi) := by
+    rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, aS 0 (by decide), aS 1 (by decide), aS 2 (by decide)]
     simp only [Core.savedRegs, List.getD_cons_zero, List.getD_cons_succ]
-    rw [vals _ (by decide), vals _ (by decide), vals _ (by decide), vals _ (by decide)]
-  obtain f₅ : Frame [modeR c (eS s₀ c)] s₀.mem s₅.mem := by
+    rw [vals _ (by decide), vals _ (by decide), vals _ (by decide)]
+  obtain f₅ : Frame [modeR c (eS s₀ c)] s₀.mem s₄.mem := by
     rw [m₅]
-    exact ((((Frame.refl _ _).writeW List.mem_cons_self _ (inMode 0 (by decide))).writeW List.mem_cons_self _
-      (inMode 1 (by decide))).writeW List.mem_cons_self _ (inMode 2 (by decide))).writeW List.mem_cons_self _
-      (inMode 3 (by decide))
+    exact (((Frame.refl _ _).writeW List.mem_cons_self _ (inMode 0 (by decide))).writeW List.mem_cons_self _
+      (inMode 1 (by decide))).writeW List.mem_cons_self _ (inMode 2 (by decide))
   refine ⟨by rw [u₆.gpr, g₅]; exact b₁, by rw [u₆.other _ (by decide), g₅, vals _ (by decide)],
-    by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
+    by rw [u₆.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd], by rw [u₆.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr],
     fun i hi => ?_, by rw [u₆.mem]; exact f₅⟩
   rw [u₆.mem, m₅]
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_arith) with rfl | rfl | rfl | rfl
-  · rw [readW_write_sep (sep 0 (by decide) 3 (by decide) (by decide)),
-      readW_write_sep (sep 0 (by decide) 2 (by decide) (by decide)),
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_arith) with rfl | rfl | rfl
+  · rw [readW_write_sep (sep 0 (by decide) 2 (by decide) (by decide)),
       readW_write_sep (sep 0 (by decide) 1 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
-  · rw [readW_write_sep (sep 1 (by decide) 3 (by decide) (by decide)),
-      readW_write_sep (sep 1 (by decide) 2 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
-  · rw [readW_write_sep (sep 2 (by decide) 3 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
+  · rw [readW_write_sep (sep 1 (by decide) 2 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
   · rw [Mem.readW_writeW_self32]; rfl
 
 /-! ## The exit -/
 
 theorem ecbRestore_wp {s₀ t : State} (hp : EcbPre c s₀) (hb : t.gpr sb = eS s₀ c)
     (hrw : t.rd ++ t.wr = s₀.rd ++ s₀.wr)
-    (hsv : ∀ i < 4, t.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx))
+    (hsv : ∀ i < 3, t.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx))
     {Q : State → Prop}
-    (k : ∀ t', (∀ r ∈ calleeSaved, r ≠ .esp → t'.gpr r = s₀.gpr r) → t'.gpr .esp = t.gpr .esp → t'.mem = t.mem →
+    (k : ∀ t', (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → t'.gpr r = s₀.gpr r) → t'.gpr .esp = t.gpr .esp → t'.mem = t.mem →
       Q t') :
     WP isa (.block c.restore) t Q := by
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
-  obtain slotR : ∀ i < 4, InRegions (t.rd ++ t.wr) (addr (eS s₀ c) (4 * c.savedSlot i)) 4 := fun i hi =>
+  obtain slotR : ∀ i < 3, InRegions (t.rd ++ t.wr) (addr (eS s₀ c) (4 * c.savedSlot i)) 4 := fun i hi =>
     ⟨_, by rw [hrw]; exact List.mem_append_right _ hp.scr.wr, by
       rw [addr_eq (by slot_omega)]; exact slot_contains hfit (by slot_omega)⟩
   obtain aS : ∀ i < 4, addr (eS s₀ c) (4 * c.savedSlot i) = slotA (eS s₀ c) (c.savedSlot i) := fun i hi =>
@@ -295,21 +287,17 @@ theorem ecbRestore_wp {s₀ t : State} (hp : EcbPre c s₀) (hb : t.gpr sb = eS 
   refine wp_ldm (B := eS s₀ c) (by rw [u₁.other _ (by decide)]; exact hb)
     (by rw [u₁.rd, u₁.wr]; exact slotR 1 (by decide)) fun t₂ u₂ => ?_
   refine wp_ldm (B := eS s₀ c) (by rw [u₂.other _ (by decide), u₁.other _ (by decide)]; exact hb)
-    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 3 (by decide)) fun t₃ u₃ => ?_
-  refine wp_ldm (B := eS s₀ c)
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]; exact hb)
-    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 2 (by decide)) fun t₄ u₄ => WP.block_nil ?_
-  obtain mm : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  refine k t₄ (fun r hr hne => ?_) (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 2 (by decide)) fun t₄ u₄ => WP.block_nil ?_
+  obtain mm : t₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
+  refine k t₄ (fun r hr hne hbp => ?_) (by rw [u₄.other _ (by decide), u₂.other _ (by decide),
     u₁.other _ (by decide)]) (by rw [u₄.mem, mm])
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, aS 0 (by decide),
-      hsv 0 (by decide)]; rfl
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, aS 1 (by decide), hsv 1 (by decide)]; rfl
+  · rw [u₄.other _ (by decide), u₂.other _ (by decide), u₁.gpr, aS 0 (by decide), hsv 0 (by decide)]; rfl
+  · rw [u₄.other _ (by decide), u₂.gpr, u₁.mem, aS 1 (by decide), hsv 1 (by decide)]; rfl
   · rw [show sb = .edi from rfl] at u₄
     rw [u₄.gpr, mm, aS 2 (by decide), hsv 2 (by decide)]; rfl
-  · rw [u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, aS 3 (by decide), hsv 3 (by decide)]; rfl
+  · exact absurd rfl hbp
   · exact absurd rfl hne
 
 /-! ## The setup -/
@@ -328,7 +316,7 @@ structure EcbSetUp (cs : CoreSpec c) (F : StepFn) (k : cs.Key) (s₀ s : State) 
   esp : s.gpr .esp = s₀.gpr .esp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : ∀ i < 4, s.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
+  saved : ∀ i < 3, s.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
   frame : Frame [modeR c (eS s₀ c), coreRegion c (eS s₀ c), stkRegion (E s₀) c.stack] s₀.mem s.mem
 
 theorem ecbSetup_wp (cs : CoreSpec c) {F : StepFn} {s₀ : State} {k : cs.Key} (hp : EcbPre c s₀)
@@ -454,6 +442,14 @@ theorem ecbSetup_wp (cs : CoreSpec c) {F : StepFn} {s₀ : State} {k : cs.Key} (
 
 /-! ## The function -/
 
+theorem CoreSpec.ecbWith_fp {c : Core} (cs : CoreSpec c) {loops : Prog isa} (hl : noFp loops = true) :
+    noFp (c.ecbWith loops) = true := by
+  have hp := cs.prepare_fp
+  unfold noFp at hp hl ⊢
+  simp only [Core.ecbWith, Code.all, hp, hl]
+  simp [Core.ecbEntry, Core.ecbArgs, Core.restore, Core.savedRegs, sb, Taint.clobbers, Taint.dst,
+    show List.range 3 = [0, 1, 2] from rfl]
+
 /-- What the code `loops` must do, from the state after the setup, with the
 first block to take and whatever chaining value the mode's slots hold: all
 the steps. -/
@@ -465,9 +461,11 @@ def EcbLoopsOk (cs : CoreSpec c) (F : StepFn) (s₀ : State) (k : cs.Key) (loops
 /-- The function, for any loops that take all the steps of a step function
 `F`. -/
 theorem ecbWith_wp (cs : CoreSpec c) {F : StepFn} {s₀ : State} {k : cs.Key} {loops : Prog isa}
-    (hp : EcbPre c s₀) (hloops : EcbLoopsOk cs F s₀ k loops) (hk : cs.KeyArgs s₀ [eScrR s₀ c] k) :
+    (hp : EcbPre c s₀) (hloops : EcbLoopsOk cs F s₀ k loops) (hfp : noFp loops = true)
+    (hk : cs.KeyArgs s₀ [eScrR s₀ c] k) :
     WP isa (c.ecbWith loops) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ c0,
       chunksAt (4 * c.bw) s'.mem ((eDp s₀ c).setWidth 64) (eN s₀ c) = (run F c0 (eXs0 c s₀)).1 := by
+  refine WP.of_fp (cs.ecbWith_fp hfp) ?_
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
@@ -508,7 +506,7 @@ theorem ecbWith_wp (cs : CoreSpec c) {F : StepFn} {s₀ : State} {k : cs.Key} {l
   have b₄ : s₄.gpr sb = eS s₀ c := h₄.b
   obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := by rw [h₄.esp, h₃.esp]
   obtain rw₄ : s₄.rd ++ s₄.wr = s₀.rd ++ s₀.wr := by rw [h₄.rd, h₄.wr, h₃.rd, h₃.wr]
-  obtain sv₄ : ∀ i < 4, s₄.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+  obtain sv₄ : ∀ i < 3, s₄.mem.readW (slotA (eS s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
     fun i hi => by
       rw [← h₃.saved i hi]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -524,10 +522,12 @@ theorem ecbWith_wp (cs : CoreSpec c) {F : StepFn} {s₀ : State} {k : cs.Key} {l
   obtain data₄ : chunksAt (4 * c.bw) s₄.mem ((eDp s₀ c).setWidth 64) (eN s₀ c) =
       (run F (eChn c s₀ s₃) (eXs0 c s₀)).1 := by
     rw [h₄.data, List.take_of_length_le (by omega_arith), List.drop_of_length_le (by omega_arith), List.append_nil]
-  refine ecbRestore_wp hp b₄ rw₄ sv₄ fun t g e m => ⟨⟨fun r hr => ?_, by rw [m, ret₄]⟩, _, by rw [m, data₄]⟩
+  refine ecbRestore_wp hp b₄ rw₄ sv₄ fun t g e m hb => ⟨⟨fun r hr => ?_, by rw [m, ret₄]⟩, _, by rw [m, data₄]⟩
   by_cases h : r = .esp
   · subst h; rw [e, esp₄]
-  · exact g r hr h
+  · by_cases h' : r = .ebp
+    · subst h'; exact hb
+    · exact g r hr h h'
 
 section
 variable (cs : CoreSpec c) {s₀ : State} {k : cs.Key}
@@ -549,7 +549,8 @@ theorem ecbLevels_wp {gs : List Nat} (hfit : LevelsFit c gs) (hp : EcbPre c s₀
   refine WP.mono (ecbWith_wp cs (F := ecbF (cs.cipher k)) hp (fun _ _ hF hI =>
     levels_ok cs (fun g hg => ecbWide_ok cs (hfit g hg).1 (hfit g hg).2) (ecbF_blockwise (cs.cipher_len k))
       (narrow_ok cs (copyBlk_inBounds (b _) (b _)) (copyBlk_inBounds (b _) (b _))
-        (ecbMode_computes (cs.cipher_len k))) hF.scr hF.layout (BitVec.isLt _) (fun _ => hF) hI) hk)
+        (ecbMode_computes (cs.cipher_len k))) hF.scr hF.layout (BitVec.isLt _) (fun _ => hF) hI)
+    (cs.levels_fp _ gs (cs.steps_fp _)) hk)
     fun s' ⟨h1, c0, h2⟩ => ⟨h1, ?_⟩
   rw [h2, ecbF_run]
 

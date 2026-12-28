@@ -1368,6 +1368,8 @@ def ssse3CoreSpec : VG.Proof.Modes.X86.CoreSpec core where
   ready_frame h _ _ _ hsy hf _ hd := ready_frame h hsy hf hd
   prepare_wp := prepare_wp
   crypt_wp hB hs hr _ := crypt_wp hB hs hr
+  prepare_fp := by lit_decide
+  crypt_fp := by lit_decide
 
 /-- The core fits Triple DES's functions, with 118 words. -/
 def ssse3Fits : Mode.Fits ssse3CoreSpec 118 := ⟨id, id, rfl, rfl, rfl, rfl⟩

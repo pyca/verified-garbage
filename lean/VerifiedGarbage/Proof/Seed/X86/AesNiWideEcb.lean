@@ -182,6 +182,8 @@ def ecbCoreSpec (d : Direction) : Proof.Modes.X86.CoreSpec (ecbCore d) where
     cases d
     · exact cryptInline_ok hB hs hr
     · exact crypt_ok hB hs hr
+  prepare_fp := by cases d <;> lit_decide
+  crypt_fp := by cases d <;> lit_decide
 
 /-- The mode's precondition, of ECB's core: the cores differ only in
 `crypt`, which it does not mention. -/

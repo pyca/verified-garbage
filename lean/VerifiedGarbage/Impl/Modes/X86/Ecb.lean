@@ -50,7 +50,7 @@ variable (c : Core)
 registers to their slots first. -/
 def ecbEntry : List Instr :=
   ([.mov .eax (.mem (argOp (c.ka + 2)))] : List Instr) ++
-    (List.range 4).map (fun i => .store (at_ .eax (4 * c.savedSlot i)) (savedRegs.getD i .ebx)) ++
+    (List.range 3).map (fun i => .store (at_ .eax (4 * c.savedSlot i)) (savedRegs.getD i .ebx)) ++
     [.mov sb (.reg .eax)]
 
 /-- The data pointer and `n` (arguments `ka` and `ka + 1`) to their slots. -/

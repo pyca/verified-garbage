@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Impl.Modes.X86.Seq
 public import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Spec.Cbc
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -29,6 +30,8 @@ proves `CoreSpec` of its own.
 * `prepare_wp`, `crypt_wp`: each changes only the core's slots and the
   `stack` bytes below `esp` in memory, and keeps `sb` and `esp`; every other
   register may change.
+* `prepare_fp`, `crypt_fp`: neither writes `ebp` (`noFp`), so the modes
+  need not save it: with their own code (`seq_fp`) they keep it.
 -/
 
 @[expose] public section
@@ -100,5 +103,30 @@ structure CoreSpec (c : Core) where
       (∀ j < c.G, bytesAt s'.mem (blkAddr c B j) (4 * c.bw) =
         cipher k (bytesAt s.mem (blkAddr c B j) (4 * c.bw))) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr
+  prepare_fp : noFp c.prepare = true
+  crypt_fp : noFp c.crypt = true
+
+/-! ## The modes' own code writes no `ebp` -/
+
+theorem opCode_fp (c : Core) (o : Op) : (c.opCode o).all (fun i => !Taint.clobbers i .ebp) = true := by
+  unfold Core.opCode
+  repeat' split
+  all_goals simp [incAt, inc32At, Taint.clobbers, Taint.dst]
+
+theorem opsCode_fp (c : Core) (os : List Op) : (c.opsCode os).all (fun i => !Taint.clobbers i .ebp) = true := by
+  simp only [Core.opsCode, List.all_eq_true, List.mem_flatMap]
+  rintro i ⟨o, -, hi⟩
+  exact List.all_eq_true.mp (opCode_fp c o) i hi
+
+theorem CoreSpec.seq_fp {c : Core} (cs : CoreSpec c) (m : Mode) : noFp (c.seq m) = true := by
+  have hp := cs.prepare_fp
+  have hc := cs.crypt_fp
+  unfold noFp at hp hc ⊢
+  simp only [Core.seq]
+  cases m.ivOut <;>
+    simp only [Core.body, Code.all, Core.ivIn, Core.ivBack, Bool.false_eq_true, ↓reduceIte,
+      List.all_append, List.all_cons, opsCode_fp, hp, hc, Bool.and_true, Bool.true_and] <;>
+    simp [Core.entry, Core.args, Core.load, Core.advance, Core.restore, Core.savedRegs, sb, Taint.clobbers,
+      Taint.dst, show List.range 3 = [0, 1, 2] from rfl]
 
 end VG.Proof.Modes.X86

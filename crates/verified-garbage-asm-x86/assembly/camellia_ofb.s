@@ -24,7 +24,6 @@ vg_camellia_ofb_aesni:
 	mov DWORD PTR [eax+504], ebx
 	mov DWORD PTR [eax+508], esi
 	mov DWORD PTR [eax+512], edi
-	mov DWORD PTR [eax+516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -648,7 +647,6 @@ vg_camellia_ofb_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+504]
 	mov esi, DWORD PTR [edi+508]
-	mov ebp, DWORD PTR [edi+516]
 	mov edi, DWORD PTR [edi+512]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -733,7 +731,6 @@ vg_camellia_ofb:
 	mov DWORD PTR [eax+1504], ebx
 	mov DWORD PTR [eax+1508], esi
 	mov DWORD PTR [eax+1512], edi
-	mov DWORD PTR [eax+1516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -841,7 +838,6 @@ vg_camellia_ofb:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1504]
 	mov esi, DWORD PTR [edi+1508]
-	mov ebp, DWORD PTR [edi+1516]
 	mov edi, DWORD PTR [edi+1512]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -906,7 +902,6 @@ vg_camellia_ofb_final_aesni:
 	mov DWORD PTR [eax+504], ebx
 	mov DWORD PTR [eax+508], esi
 	mov DWORD PTR [eax+512], edi
-	mov DWORD PTR [eax+516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -1556,7 +1551,6 @@ vg_camellia_ofb_final_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+504]
 	mov esi, DWORD PTR [edi+508]
-	mov ebp, DWORD PTR [edi+516]
 	mov edi, DWORD PTR [edi+512]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1641,7 +1635,6 @@ vg_camellia_ofb_final:
 	mov DWORD PTR [eax+1504], ebx
 	mov DWORD PTR [eax+1508], esi
 	mov DWORD PTR [eax+1512], edi
-	mov DWORD PTR [eax+1516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -1775,7 +1768,6 @@ vg_camellia_ofb_final:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1504]
 	mov esi, DWORD PTR [edi+1508]
-	mov ebp, DWORD PTR [edi+1516]
 	mov edi, DWORD PTR [edi+1512]
 	pxor xmm0, xmm0
 	mov ecx, 0

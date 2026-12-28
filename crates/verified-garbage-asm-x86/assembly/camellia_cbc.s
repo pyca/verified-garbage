@@ -24,7 +24,6 @@ vg_camellia_cbc_encrypt_chained_aesni:
 	mov DWORD PTR [eax+504], ebx
 	mov DWORD PTR [eax+508], esi
 	mov DWORD PTR [eax+512], edi
-	mov DWORD PTR [eax+516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -648,7 +647,6 @@ vg_camellia_cbc_encrypt_chained_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+504]
 	mov esi, DWORD PTR [edi+508]
-	mov ebp, DWORD PTR [edi+516]
 	mov edi, DWORD PTR [edi+512]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -733,7 +731,6 @@ vg_camellia_cbc_encrypt_chained:
 	mov DWORD PTR [eax+1504], ebx
 	mov DWORD PTR [eax+1508], esi
 	mov DWORD PTR [eax+1512], edi
-	mov DWORD PTR [eax+1516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -841,7 +838,6 @@ vg_camellia_cbc_encrypt_chained:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1504]
 	mov esi, DWORD PTR [edi+1508]
-	mov ebp, DWORD PTR [edi+1516]
 	mov edi, DWORD PTR [edi+1512]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -906,7 +902,6 @@ vg_camellia_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [eax+816], ebx
 	mov DWORD PTR [eax+820], esi
 	mov DWORD PTR [eax+824], edi
-	mov DWORD PTR [eax+828], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -1498,7 +1493,6 @@ vg_camellia_cbc_decrypt_chained_aesni:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+816]
 	mov esi, DWORD PTR [edi+820]
-	mov ebp, DWORD PTR [edi+828]
 	mov edi, DWORD PTR [edi+824]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1605,7 +1599,6 @@ vg_camellia_cbc_decrypt_chained:
 	mov DWORD PTR [eax+1504], ebx
 	mov DWORD PTR [eax+1508], esi
 	mov DWORD PTR [eax+1512], edi
-	mov DWORD PTR [eax+1516], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -2933,7 +2926,6 @@ vg_camellia_cbc_decrypt_chained:
 	mov DWORD PTR [esi+12], eax
 	mov ebx, DWORD PTR [edi+1504]
 	mov esi, DWORD PTR [edi+1508]
-	mov ebp, DWORD PTR [edi+1516]
 	mov edi, DWORD PTR [edi+1512]
 	pxor xmm0, xmm0
 	mov ecx, 0

@@ -24,7 +24,6 @@ vg_cast5_ofb_ssse3:
 	mov DWORD PTR [eax+592], ebx
 	mov DWORD PTR [eax+596], esi
 	mov DWORD PTR [eax+600], edi
-	mov DWORD PTR [eax+604], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -417,7 +416,6 @@ vg_cast5_ofb_ssse3:
 	mov DWORD PTR [esi+4], eax
 	mov ebx, DWORD PTR [edi+592]
 	mov esi, DWORD PTR [edi+596]
-	mov ebp, DWORD PTR [edi+604]
 	mov edi, DWORD PTR [edi+600]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -510,7 +508,6 @@ vg_cast5_ofb:
 	mov DWORD PTR [eax+264], ebx
 	mov DWORD PTR [eax+268], esi
 	mov DWORD PTR [eax+272], edi
-	mov DWORD PTR [eax+276], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -564,7 +561,6 @@ vg_cast5_ofb:
 	mov DWORD PTR [esi+4], eax
 	mov ebx, DWORD PTR [edi+264]
 	mov esi, DWORD PTR [edi+268]
-	mov ebp, DWORD PTR [edi+276]
 	mov edi, DWORD PTR [edi+272]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -634,7 +630,6 @@ vg_cast5_ofb_final_ssse3:
 	mov DWORD PTR [eax+592], ebx
 	mov DWORD PTR [eax+596], esi
 	mov DWORD PTR [eax+600], edi
-	mov DWORD PTR [eax+604], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -1049,7 +1044,6 @@ vg_cast5_ofb_final_ssse3:
 	mov DWORD PTR [esi+4], eax
 	mov ebx, DWORD PTR [edi+592]
 	mov esi, DWORD PTR [edi+596]
-	mov ebp, DWORD PTR [edi+604]
 	mov edi, DWORD PTR [edi+600]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1142,7 +1136,6 @@ vg_cast5_ofb_final:
 	mov DWORD PTR [eax+264], ebx
 	mov DWORD PTR [eax+268], esi
 	mov DWORD PTR [eax+272], edi
-	mov DWORD PTR [eax+276], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	mov eax, DWORD PTR [esi]
@@ -1218,7 +1211,6 @@ vg_cast5_ofb_final:
 	mov DWORD PTR [esi+4], eax
 	mov ebx, DWORD PTR [edi+264]
 	mov esi, DWORD PTR [edi+268]
-	mov ebp, DWORD PTR [edi+276]
 	mov edi, DWORD PTR [edi+272]
 	pxor xmm0, xmm0
 	mov ecx, 0

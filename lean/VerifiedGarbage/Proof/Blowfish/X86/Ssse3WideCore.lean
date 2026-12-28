@@ -1310,6 +1310,8 @@ def wideCoreSpec (up : Bool) : CoreSpec (core16 up) where
     rw [e] at hsk
     exact WP.block_nil ⟨⟨S, hS, hw, hsk, hsa, hsr _ hR, hs.fit⟩, hB, rfl, Frame.refl _ _, rfl, rfl⟩
   crypt_wp hB hs hr hsp := crypt_wp up hB hs hr hsp
+  prepare_fp := by cases up <;> lit_decide
+  crypt_fp := by cases up <;> lit_decide
 
 /-- It fits Blowfish's functions, with 111 words of working space and eight
 bytes of stack. -/

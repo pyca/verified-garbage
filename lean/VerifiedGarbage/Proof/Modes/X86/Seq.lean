@@ -773,6 +773,7 @@ local macro "slot_omega" : tactic =>
   `(tactic| plain_simp_names ((try simp only [Core.chnSlot, Core.dSlot, Core.nSlot, Core.savedSlot]); omega_arith))
 
 theorem range4_map {α : Type} (f : Nat → α) : (List.range 4).map f = [f 0, f 1, f 2, f 3] := rfl
+theorem range3_map {α : Type} (f : Nat → α) : (List.range 3).map f = [f 0, f 1, f 2] := rfl
 
 /-- The areas of the IV's copies: the IV as the data. -/
 def ivAreas (c : Core) (P B : BitVec 32) : Loc → Addr
@@ -831,7 +832,7 @@ structure Entered (c : Core) (s₀ s : State) : Prop where
   esp : s.gpr .esp = s₀.gpr .esp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : ∀ i < 4, s.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
+  saved : ∀ i < 3, s.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
   chn : bytesAt s.mem (slotA (S s₀ c) c.chnSlot) (4 * c.bw) = bytesAt s₀.mem ((P s₀ c).setWidth 64) (4 * c.bw)
   frame : Frame [modeR c (S s₀ c)] s₀.mem s.mem
 
@@ -852,7 +853,7 @@ theorem entry_wp {s₀ : State} (hp : SeqPre c M s₀) :
     VG.Offset.disjoint _ (by slot_omega) (by slot_omega) (by slot_omega)
   obtain aS : ∀ i < 4, addr (S s₀ c) (4 * c.savedSlot i) = slotA (S s₀ c) (c.savedSlot i) := fun i hi =>
     addr_slotA hfit (by slot_omega)
-  simp only [Core.entry, Core.ivIn, range4_map, List.cons_append,
+  simp only [Core.entry, Core.ivIn, range3_map, List.cons_append,
     List.nil_append, at_]
   refine wp_arg hp rfl rfl (fun _ _ => rfl) (by omega_arith) fun s₁ u₁ => ?_
   have b₁ : s₁.gpr .eax = (S s₀ c) := u₁.gpr
@@ -861,33 +862,25 @@ theorem entry_wp {s₀ : State} (hp : SeqPre c M s₀) :
     fun s₃ u₃ => ?_
   refine wp_stm (B := S s₀ c) (by rw [u₃.gpr, u₂.gpr]; exact b₁)
     (by rw [u₃.wr, u₂.wr, u₁.wr]; exact slotW _ (by slot_omega)) fun s₄ u₄ => ?_
-  refine wp_stm (B := S s₀ c) (by rw [u₄.gpr, u₃.gpr, u₂.gpr]; exact b₁)
-    (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact slotW _ (by slot_omega)) fun s₅ u₅ => ?_
   refine wp_mov fun s₆ u₆ => ?_
-  obtain g₅ : s₅.gpr = s₁.gpr := by rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr]
+  obtain g₅ : s₄.gpr = s₁.gpr := by rw [u₄.gpr, u₃.gpr, u₂.gpr]
   obtain vals : ∀ r, r ≠ .eax → s₁.gpr r = s₀.gpr r := fun r h => u₁.other r h
-  obtain m₅ : s₅.mem = (((s₀.mem.writeW (slotA (S s₀ c) (c.savedSlot 0)) (s₀.gpr .ebx)).writeW (slotA (S s₀ c) (c.savedSlot 1))
-      (s₀.gpr .esi)).writeW (slotA (S s₀ c) (c.savedSlot 2)) (s₀.gpr .edi)).writeW (slotA (S s₀ c) (c.savedSlot 3))
-      (s₀.gpr .ebp) := by
-    rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₄.gpr, u₃.gpr, u₂.gpr, aS 0 (by decide), aS 1 (by decide),
-      aS 2 (by decide), aS 3 (by decide)]
+  obtain m₅ : s₄.mem = ((s₀.mem.writeW (slotA (S s₀ c) (c.savedSlot 0)) (s₀.gpr .ebx)).writeW (slotA (S s₀ c) (c.savedSlot 1))
+      (s₀.gpr .esi)).writeW (slotA (S s₀ c) (c.savedSlot 2)) (s₀.gpr .edi) := by
+    rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, aS 0 (by decide), aS 1 (by decide), aS 2 (by decide)]
     simp only [Core.savedRegs, List.getD_cons_zero, List.getD_cons_succ]
-    rw [vals _ (by decide), vals _ (by decide), vals _ (by decide), vals _ (by decide)]
-  obtain f₅ : Frame [modeR c (S s₀ c)] s₀.mem s₅.mem := by
+    rw [vals _ (by decide), vals _ (by decide), vals _ (by decide)]
+  obtain f₅ : Frame [modeR c (S s₀ c)] s₀.mem s₄.mem := by
     rw [m₅]
-    exact ((((Frame.refl _ _).writeW List.mem_cons_self _ (inMode 0 (by decide))).writeW List.mem_cons_self _
-      (inMode 1 (by decide))).writeW List.mem_cons_self _ (inMode 2 (by decide))).writeW List.mem_cons_self _
-      (inMode 3 (by decide))
-  obtain sv₅ : ∀ i < 4, s₅.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) := by
+    exact (((Frame.refl _ _).writeW List.mem_cons_self _ (inMode 0 (by decide))).writeW List.mem_cons_self _
+      (inMode 1 (by decide))).writeW List.mem_cons_self _ (inMode 2 (by decide))
+  obtain sv₅ : ∀ i < 3, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) := by
     intro i hi
     rw [m₅]
-    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_arith) with rfl | rfl | rfl | rfl
-    · rw [readW_write_sep (sep 0 (by decide) 3 (by decide) (by decide)),
-        readW_write_sep (sep 0 (by decide) 2 (by decide) (by decide)),
+    rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_arith) with rfl | rfl | rfl
+    · rw [readW_write_sep (sep 0 (by decide) 2 (by decide) (by decide)),
         readW_write_sep (sep 0 (by decide) 1 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
-    · rw [readW_write_sep (sep 1 (by decide) 3 (by decide) (by decide)),
-        readW_write_sep (sep 1 (by decide) 2 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
-    · rw [readW_write_sep (sep 2 (by decide) 3 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
+    · rw [readW_write_sep (sep 1 (by decide) 2 (by decide) (by decide)), Mem.readW_writeW_self32]; rfl
     · rw [Mem.readW_writeW_self32]; rfl
   obtain argsK : ∀ i < c.ka + 4, s₆.mem.readW (argAddr s₀ i) 32 = arg s₀ i := fun i hi => by
     rw [u₆.mem]
@@ -895,8 +888,8 @@ theorem entry_wp {s₀ : State} (hp : SeqPre c M s₀) :
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.argsScr.sub_right (VG.Offset.sub_base _ (by slot_omega))) (by decide)
   obtain esp₆ : s₆.gpr .esp = s₀.gpr .esp := by rw [u₆.other _ (by decide), g₅, vals _ (by decide)]
-  obtain rd₆ : s₆.rd = s₀.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  obtain wr₆ : s₆.wr = s₀.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  obtain rd₆ : s₆.rd = s₀.rd := by rw [u₆.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  obtain wr₆ : s₆.wr = s₀.wr := by rw [u₆.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
   refine wp_arg hp esp₆ (by rw [rd₆, wr₆]) argsK (by omega_arith) fun s₇ u₇ => ?_
   obtain b₇ : s₇.gpr sb = (S s₀ c) := by rw [u₇.other _ (by decide), u₆.gpr, g₅]; exact b₁
   rw [← List.append_nil (c.opsCode _)]
@@ -932,38 +925,35 @@ theorem entry_wp {s₀ : State} (hp : SeqPre c M s₀) :
 
 theorem restore_wp {s₀ t : State} (hp : SeqPre c M s₀) (hb : t.gpr sb = S s₀ c)
     (hrw : t.rd ++ t.wr = s₀.rd ++ s₀.wr)
-    (hsv : ∀ i < 4, t.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx))
+    (hsv : ∀ i < 3, t.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx))
     {Q : State → Prop}
-    (k : ∀ t', (∀ r ∈ calleeSaved, r ≠ .esp → t'.gpr r = s₀.gpr r) → t'.gpr .esp = t.gpr .esp → t'.mem = t.mem →
+    (k : ∀ t', (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → t'.gpr r = s₀.gpr r) → t'.gpr .esp = t.gpr .esp → t'.mem = t.mem →
       Q t') :
     WP isa (.block c.restore) t Q := by
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
-  obtain slotR : ∀ i < 4, InRegions (t.rd ++ t.wr) (addr (S s₀ c) (4 * c.savedSlot i)) 4 := fun i hi =>
+  obtain slotR : ∀ i < 3, InRegions (t.rd ++ t.wr) (addr (S s₀ c) (4 * c.savedSlot i)) 4 := fun i hi =>
     ⟨_, by rw [hrw]; exact List.mem_append_right _ hp.scr.wr, by
       rw [addr_eq (by slot_omega)]; exact slot_contains hfit (by slot_omega)⟩
-  obtain aS : ∀ i < 4, addr (S s₀ c) (4 * c.savedSlot i) = slotA (S s₀ c) (c.savedSlot i) := fun i hi =>
+  obtain aS : ∀ i < 3, addr (S s₀ c) (4 * c.savedSlot i) = slotA (S s₀ c) (c.savedSlot i) := fun i hi =>
     addr_slotA hfit (by slot_omega)
   simp only [Core.restore, slotAt, at_]
   refine wp_ldm hb (slotR 0 (by decide)) fun t₁ u₁ => ?_
   refine wp_ldm (B := S s₀ c) (by rw [u₁.other _ (by decide)]; exact hb) (by rw [u₁.rd, u₁.wr]; exact slotR 1 (by decide))
     fun t₂ u₂ => ?_
   refine wp_ldm (B := S s₀ c) (by rw [u₂.other _ (by decide), u₁.other _ (by decide)]; exact hb)
-    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 3 (by decide)) fun t₃ u₃ => ?_
-  refine wp_ldm (B := S s₀ c) (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]; exact hb)
-    (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 2 (by decide)) fun t₄ u₄ => WP.block_nil ?_
-  obtain mm : t₃.mem = t.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
-  refine k t₄ (fun r hr hne => ?_) (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+    (by rw [u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact slotR 2 (by decide)) fun t₄ u₄ => WP.block_nil ?_
+  obtain mm : t₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
+  refine k t₄ (fun r hr hne hbp => ?_) (by rw [u₄.other _ (by decide), u₂.other _ (by decide),
     u₁.other _ (by decide)]) (by rw [u₄.mem, mm])
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, aS 0 (by decide),
-      hsv 0 (by decide)]; rfl
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, aS 1 (by decide), hsv 1 (by decide)]; rfl
+  · rw [u₄.other _ (by decide), u₂.other _ (by decide), u₁.gpr, aS 0 (by decide), hsv 0 (by decide)]; rfl
+  · rw [u₄.other _ (by decide), u₂.gpr, u₁.mem, aS 1 (by decide), hsv 1 (by decide)]; rfl
   · rw [show sb = .edi from rfl] at u₄
     rw [u₄.gpr, mm, aS 2 (by decide), hsv 2 (by decide)]; rfl
-  · rw [u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, aS 3 (by decide), hsv 3 (by decide)]; rfl
+  · exact absurd rfl hbp
   · exact absurd rfl hne
 
 /-! ## The setup -/
@@ -990,7 +980,7 @@ structure SetUp (cs : CoreSpec c) (M : Mode) (F : StepFn) (k : cs.Key) (s₀ s :
   esp : s.gpr .esp = s₀.gpr .esp
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  saved : ∀ i < 4, s.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
+  saved : ∀ i < 3, s.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx)
   frame : Frame [modeR c (S s₀ c), coreRegion c (S s₀ c), stkRegion (E s₀) c.stack] s₀.mem s.mem
 
 theorem setup_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.Key} (hp : SeqPre c M s₀)
@@ -1134,6 +1124,7 @@ theorem seq_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.
     WP isa (c.seq M) s₀ fun s' => abiPreserved s₀ s' ∧
       chunksAt M.step s'.mem ((Dp s₀ c).setWidth 64) (N s₀ c) = (run F (iv0 c s₀) (xs0 c M s₀)).1 ∧
       (M.ivOut = true → bytesAt s'.mem ((P s₀ c).setWidth 64) (4 * c.bw) = (run F (iv0 c s₀) (xs0 c M s₀)).2) := by
+  refine WP.of_fp (cs.seq_fp M) ?_
   have hL := hp.layout
   have hfit := hp.scr.fit
   have hroom := hL.room
@@ -1175,7 +1166,7 @@ theorem seq_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.
   have b₄ : s₄.gpr sb = S s₀ c := h₄.b
   obtain esp₄ : s₄.gpr .esp = s₀.gpr .esp := by rw [h₄.esp, h₃.esp]
   obtain rw₄ : s₄.rd ++ s₄.wr = s₀.rd ++ s₀.wr := by rw [h₄.rd, h₄.wr, h₃.rd, h₃.wr]
-  obtain sv₄ : ∀ i < 4, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+  obtain sv₄ : ∀ i < 3, s₄.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
     fun i hi => by
       rw [← h₃.saved i hi]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
@@ -1190,16 +1181,19 @@ theorem seq_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.
       (by show 4 ≤ 2 ^ 64; omega_arith) (by simpa using hu)
   obtain data₄ : chunksAt M.step s₄.mem ((Dp s₀ c).setWidth 64) (N s₀ c) = (run F (iv0 c s₀) (xs0 c M s₀)).1 := by
     rw [h₄.data, List.take_of_length_le (by omega_arith), List.drop_of_length_le (by omega_arith), List.append_nil]
-  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → t.gpr r = s₀.gpr r) → t.gpr .esp = s₀.gpr .esp →
+  obtain abi : ∀ t : State, (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → t.gpr r = s₀.gpr r) →
+      t.gpr .ebp = s₀.gpr .ebp → t.gpr .esp = s₀.gpr .esp →
       t.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32 →
-      abiPreserved s₀ t := fun t hg he hm => ⟨fun r hr => by
+      abiPreserved s₀ t := fun t hg hb he hm => ⟨fun r hr => by
         by_cases h : r = .esp
         · subst h; exact he
-        · exact hg r hr h, hm⟩
+        · by_cases h' : r = .ebp
+          · subst h'; exact hb
+          · exact hg r hr h h', hm⟩
   cases hiv : M.ivOut
   · rw [show (if false = true then c.ivBack else []) ++ c.restore = c.restore by simp]
-    refine restore_wp hp b₄ rw₄ sv₄ fun t g e m => ⟨abi t g (by rw [e, esp₄]) (by rw [m, ret₄]), by rw [m, data₄],
-      fun h => by cases h⟩
+    refine restore_wp hp b₄ rw₄ sv₄ fun t g e m hb => ⟨abi t g hb (by rw [e, esp₄]) (by rw [m, ret₄]),
+      by rw [m, data₄], fun h => by cases h⟩
   · rw [show (if true = true then c.ivBack else []) ++ c.restore =
       .mov .esi (.mem (argOp c.ka)) :: (c.opsCode (copyBlk c.bw .dat .chn) ++ c.restore) by simp [Core.ivBack]]
     obtain argsOut : ∀ r ∈ big c (S s₀ c) (Dp s₀ c) (N s₀ c) M.step (E s₀), Region.Disjoint (argsR s₀ c) r := fun r hr => by
@@ -1235,13 +1229,13 @@ theorem seq_wp (cs : CoreSpec c) {M : Mode} {F : StepFn} {s₀ : State} {k : cs.
         (ivAreas c (P s₀ c) (S s₀ c)) [.dat], R.Disjoint r := fun h r hr => by
       simp only [areaRegions, ivAreas, List.map, List.mem_cons, List.not_mem_nil, or_false] at hr
       subst hr; exact h
-    obtain sv₆ : ∀ i < 4, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
+    obtain sv₆ : ∀ i < 3, s₆.mem.readW (slotA (S s₀ c) (c.savedSlot i)) 32 = s₀.gpr (Core.savedRegs.getD i .ebx) :=
       fun i hi => by
         rw [← sv₄ i hi]
         exact f₆.readW (Region.contains_self _ _)
           (ivOnly (hp.ivScr.sub_right (VG.Offset.sub_base _ (by slot_omega))).symm) (by decide)
     refine restore_wp hp (by rw [g₆ _ (by decide) (by decide)]; exact b₅)
-      (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m => ⟨abi t g ?_ ?_, ?_, fun _ => ?_⟩
+      (by rw [rd₆, wr₆, u₅.rd, u₅.wr, rw₄]) sv₆ fun t g e m hb => ⟨abi t g hb ?_ ?_, ?_, fun _ => ?_⟩
     · rw [e, g₆ _ (by decide) (by decide), u₅.other _ (by decide), esp₄]
     · rw [m, f₆.readW (Region.contains_self _ _) (ivOnly (hp.retIv hiv)) (by decide), ret₄]
     · rw [m, chunksAt_frame f₆ (ivOnly (hp.ivData hiv).symm) (by have := hp.dataFit; omega_arith), data₄]

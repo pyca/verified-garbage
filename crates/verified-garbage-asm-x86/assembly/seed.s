@@ -475,7 +475,6 @@ vg_seed_ecb_encrypt_aesni:
 	mov DWORD PTR [eax+672], ebx
 	mov DWORD PTR [eax+676], esi
 	mov DWORD PTR [eax+680], edi
-	mov DWORD PTR [eax+684], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -1796,7 +1795,6 @@ vg_seed_ecb_encrypt_aesni:
 27:
 	mov ebx, DWORD PTR [edi+672]
 	mov esi, DWORD PTR [edi+676]
-	mov ebp, DWORD PTR [edi+684]
 	mov edi, DWORD PTR [edi+680]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1887,7 +1885,6 @@ vg_seed_ecb_encrypt:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -2513,7 +2510,6 @@ vg_seed_ecb_encrypt:
 29:
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2575,7 +2571,6 @@ vg_seed_ecb_decrypt_aesni:
 	mov DWORD PTR [eax+672], ebx
 	mov DWORD PTR [eax+676], esi
 	mov DWORD PTR [eax+680], edi
-	mov DWORD PTR [eax+684], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -2774,7 +2769,6 @@ vg_seed_ecb_decrypt_aesni:
 25:
 	mov ebx, DWORD PTR [edi+672]
 	mov esi, DWORD PTR [edi+676]
-	mov ebp, DWORD PTR [edi+684]
 	mov edi, DWORD PTR [edi+680]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2866,7 +2860,6 @@ vg_seed_ecb_decrypt:
 	mov DWORD PTR [eax+1792], ebx
 	mov DWORD PTR [eax+1796], esi
 	mov DWORD PTR [eax+1800], edi
-	mov DWORD PTR [eax+1804], ebp
 	mov edi, eax
 	call 2f
 2:
@@ -3492,7 +3485,6 @@ vg_seed_ecb_decrypt:
 29:
 	mov ebx, DWORD PTR [edi+1792]
 	mov esi, DWORD PTR [edi+1796]
-	mov ebp, DWORD PTR [edi+1804]
 	mov edi, DWORD PTR [edi+1800]
 	pxor xmm0, xmm0
 	mov ecx, 0
