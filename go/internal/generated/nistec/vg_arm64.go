@@ -55,7 +55,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//   - None of out, d and scratch may overlap the 96 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
 //
@@ -255,7 +255,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
 //     never do).
-//   - None of out, d and scratch may overlap the 64 bytes of stack below the
+//   - None of out, d and scratch may overlap the 96 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
 func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {

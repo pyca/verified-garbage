@@ -39,12 +39,12 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p521_combConsts : p521.combConsts = [(p521.tsym, p521.combWords)] := rfl
 
-theorem p521_tbl_len : Impl.P521.hcomb5.length = 15 := rfl
+theorem p521_tbl_len : Impl.P521.htree.length = 4 := rfl
 
 /-- Every table has 64 points (checked by `List.all`, which walks the tables
 once, rather than by `getD` at each index). -/
-theorem p521_tbl_lenH : ∀ j < 15, (Impl.P521.hcomb5.getD j []).length = 64 := by
-  have h := List.all_eq_true.mp (show Impl.P521.hcomb5.all (·.length == 64) = true by decide +kernel)
+theorem p521_tbl_lenH : ∀ j < 4, (Impl.P521.htree.getD j []).length = 64 := by
+  have h := List.all_eq_true.mp (show Impl.P521.htree.all (·.length == 64) = true by decide +kernel)
   intro j hj
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (p521_tbl_len ▸ hj), Option.getD_some]
   exact beq_iff_eq.mp (h _ (List.getElem_mem _))
@@ -52,8 +52,8 @@ theorem p521_tbl_lenH : ∀ j < 15, (Impl.P521.hcomb5.getD j []).length = 64 := 
 theorem limbs58_length (v : Nat) : (Impl.Ecdsa.AArch64.limbs58 v).length = 9 := by
   simp [Impl.Ecdsa.AArch64.limbs58]
 
-/-- The limbs of the table: `15 · 64 · 18` words. -/
-theorem p521LimbWords_length : Impl.Ecdsa.AArch64.p521LimbWords.length = 17280 := by
+/-- The limbs of the table: `4 · 64 · 18` words. -/
+theorem p521LimbWords_length : Impl.Ecdsa.AArch64.p521LimbWords.length = 4608 := by
   unfold Impl.Ecdsa.AArch64.p521LimbWords
   rw [Proof.Weierstrass.length_flatMap_uniform _ (64 * 18) _ (fun t ht => by
     obtain ⟨j', hj', rfl⟩ := List.getElem_of_mem ht
@@ -62,8 +62,8 @@ theorem p521LimbWords_length : Impl.Ecdsa.AArch64.p521LimbWords.length = 17280 :
     rw [Proof.Weierstrass.length_flatMap_uniform _ 18 _ fun xy _ => by
       rw [List.length_append, limbs58_length, limbs58_length], this]), p521_tbl_len]
 
-/-- `p521.combWords`, the table's limbs, has `15 · 64 · 18` words. -/
-theorem p521_combWords_length : p521.combWords.length = 17280 := p521LimbWords_length
+/-- `p521.combWords`, the table's limbs, has `4 · 64 · 18` words. -/
+theorem p521_combWords_length : p521.combWords.length = 4608 := p521LimbWords_length
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

@@ -81,7 +81,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 66⟩, ⟨0x100000, 138240⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x100000, 36864⟩]
   wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -201,8 +201,8 @@ theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstras
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
     (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
@@ -210,10 +210,10 @@ theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Pri
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.go
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (0 + 16 * 1 + 48)) 32 :=
-  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (0 + 16 * 2 + 64)) 32 :=
+  AArch64.goCalls_verified (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
-    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
+    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.add_le_add_left (by decide) _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
 
 end VG.Proof.EcKey.AArch64.P521
