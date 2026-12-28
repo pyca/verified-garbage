@@ -21,6 +21,12 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.ReadHalves
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86.Inline
+import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.X86.Lit
+meta import VerifiedGarbage.Proof.Framework.X86.Lit
+import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.SboxLit
+meta import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.SboxLit
 
 /-!
 # The bitsliced Triple DES functions on x86 (32-bit)
@@ -200,21 +206,21 @@ theorem batch_block (K : Schedule) (d : Direction) (m m' : Mem) (p : Addr)
 
 /-! ## Words of the working space -/
 
-/-- `mov d, [ebp + 4k]` -/
+/-- `mov d, [edi + 4k]` -/
 theorem wp_ldFw {s : State} (h : Room s) {k : Nat} (hk : k < wsWords) {d : Reg} {is : List Instr}
     {Q : State → Prop} (kont : ∀ s', Upd s s' d (fw s k) → WP isa (.block is) s' Q) :
     WP isa (.block (.mov d (.mem (ws k)) :: is)) s Q :=
-  wp_ldm (B := s.gpr .ebp) rfl (slot_rd h hk) kont
+  wp_ldm (B := s.gpr .edi) rfl (slot_rd h hk) kont
 
-/-- `mov [ebp + 4k], r` -/
+/-- `mov [edi + 4k], r` -/
 theorem wp_stFw {s : State} (h : Room s) {k : Nat} (hk : k < wsWords) {r : Reg} {is : List Instr}
     {Q : State → Prop}
     (kont : ∀ s', (∀ j < wsWords, fw s' j = if j = k then s.gpr r else fw s j) → s'.gpr = s.gpr →
       Kept (k + 1) s s' → WP isa (.block is) s' Q) :
     WP isa (.block (.store (ws k) r :: is)) s Q := by
-  refine wp_stm (B := s.gpr .ebp) rfl (slot_in h hk) fun s' u => ?_
-  have m : s'.mem = s.mem.writeW (wordAddr (s.gpr .ebp) k) (s.gpr r) := u.mem
-  have b : s'.gpr .ebp = s.gpr .ebp := by rw [u.gpr]
+  refine wp_stm (B := s.gpr .edi) rfl (slot_in h hk) fun s' u => ?_
+  have m : s'.mem = s.mem.writeW (wordAddr (s.gpr .edi) k) (s.gpr r) := u.mem
+  have b : s'.gpr .edi = s.gpr .edi := by rw [u.gpr]
   exact kont s' (fun j hj => fw_write h m b hk hj) u.gpr
     ⟨b, by rw [u.gpr], u.rd, u.wr, by rw [m]; exact stFw_frame h (Nat.lt_succ_self k) hk _⟩
 
@@ -266,7 +272,7 @@ theorem loadN_ok {n : Nat} (hn : n ≤ 64) {s : State} (h : Room s) :
       · rw [ite_eq_right (by unfold stSlot; omega_using [hlt])]; exact w₁ j hlt
       · exact ite_eq_left rfl
     · rw [f k hk', ite_eq_right (by unfold stSlot; omega_using [hk, hn])]; exact o₁ k hk hk'
-    · rw [k₃.ebp]; exact u₂.other _ (by decide)
+    · rw [k₃.edi]; exact u₂.other _ (by decide)
     · rw [k₃.esp]; exact u₂.other _ (by decide)
     · rw [k₃.rd, u₂.rd]
     · rw [k₃.wr, u₂.wr]
@@ -316,7 +322,7 @@ theorem storeN_ok {n : Nat} (hn : n ≤ 64) {s : State} (h : Room s) :
     · rw [f k (by unfold wsWords; unfold bufSlot at hk; omega_using [hk]),
         ite_eq_right (by omega_using [hk, blo])]
       exact o₁ k hk
-    · rw [k₃.ebp]; exact u₂.other _ (by decide)
+    · rw [k₃.edi]; exact u₂.other _ (by decide)
     · rw [k₃.esp]; exact u₂.other _ (by decide)
     · rw [k₃.rd, u₂.rd]
     · rw [k₃.wr, u₂.wr]
@@ -332,9 +338,8 @@ theorem enter_ok {s : State} {A Sb : BitVec 32}
     (r1 : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 8) 4)
     (hw : (⟨A.setWidth 64, 4 * wsWords⟩ : Region) ∈ s.wr) (hf : A.toNat + 4 * wsWords ≤ 2 ^ 32) :
     WP isa (.block enter) s fun s' =>
-      Room s' ∧ s'.gpr .ebp = A ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      fw s' schedSlot = Sb ∧ fw s' 83 = s.gpr .ebx ∧ fw s' 84 = s.gpr .esi ∧ fw s' 85 = s.gpr .edi ∧
-      fw s' 86 = s.gpr .ebp ∧
+      Room s' ∧ s'.gpr .edi = A ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      fw s' schedSlot = Sb ∧ fw s' 84 = s.gpr .ebx ∧ fw s' 85 = s.gpr .esi ∧ fw s' 86 = s.gpr .edi ∧
       (∀ j < wsWords, j < schedSlot ∨ 86 < j → fw s' j = s.mem.readW (wordAddr A j) 32) ∧
       Frame [⟨A.setWidth 64, 4 * 87⟩] s.mem s'.mem := by
   unfold enter
@@ -342,7 +347,7 @@ theorem enter_ok {s : State} {A Sb : BitVec 32}
   refine wp_ldm (B := s.gpr .esp) (u₁.other _ (by decide)) (by rw [u₁.rd, u₁.wr]; exact r1) fun s₂ u₂ => ?_
   refine wp_mov fun s₃ u₃ => ?_
   refine wp_mov fun s₄ u₄ => ?_
-  have b₄ : s₄.gpr .ebp = A := by
+  have b₄ : s₄.gpr .edi = A := by
     rw [u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; exact a0
   have m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   have wr₄ : s₄.wr = s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
@@ -354,9 +359,7 @@ theorem enter_ok {s : State} {A Sb : BitVec 32}
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
   have esi₄ : s₄.gpr .esi = s.gpr .esi := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  have edi₄ : s₄.gpr .edi = s.gpr .edi := by
-    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  have edx₄ : s₄.gpr .edx = s.gpr .ebp := by
+  have edx₄ : s₄.gpr .edx = s.gpr .edi := by
     rw [u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide)]
   have esp₄ : s₄.gpr .esp = s.gpr .esp := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
@@ -366,51 +369,43 @@ theorem enter_ok {s : State} {A Sb : BitVec 32}
   have h₆ := k₆.room h₅
   refine wp_stFw h₆ (by decide) fun s₇ f₇ g₇ k₇ => ?_
   have h₇ := k₇.room h₆
-  refine wp_stFw h₇ (by decide) fun s₈ f₈ g₈ k₈ => ?_
-  have h₈ := k₈.room h₇
-  refine wp_stFw h₈ (by decide) fun s₉ f₉ g₉ k₉ => WP.block_nil ?_
-  have kk : Kept 87 s₄ s₉ := (k₅.mono (by decide)).trans ((k₆.mono (by decide)).trans
-    ((k₇.mono (by decide)).trans ((k₈.mono (by decide)).trans k₉)))
-  have f : ∀ j < wsWords, fw s₉ j = if j = 86 then s.gpr .ebp else if j = 85 then s.gpr .edi
-      else if j = 84 then s.gpr .esi else if j = 83 then s.gpr .ebx else if j = schedSlot then Sb
+  refine wp_stFw h₇ (by decide) fun s₈ f₈ g₈ k₈ => WP.block_nil ?_
+  have kk : Kept 87 s₄ s₈ := (k₅.mono (by decide)).trans ((k₆.mono (by decide)).trans
+    ((k₇.mono (by decide)).trans k₈))
+  have f : ∀ j < wsWords, fw s₈ j = if j = 86 then s.gpr .edi
+      else if j = 85 then s.gpr .esi else if j = 84 then s.gpr .ebx else if j = schedSlot then Sb
       else fw s₄ j := by
     intro j hj
-    rw [f₉ j hj, f₈ j hj, f₇ j hj, f₆ j hj, f₅ j hj, g₈, g₇, g₆, g₅, edx₄, edi₄, esi₄, ebx₄, ecx₄]
-  refine ⟨kk.room h₄, kk.ebp.trans b₄, kk.esp.trans esp₄, kk.rd.trans rd₄, kk.wr.trans wr₄,
-    f schedSlot (by decide), f 83 (by decide), f 84 (by decide), f 85 (by decide), f 86 (by decide),
+    rw [f₈ j hj, f₇ j hj, f₆ j hj, f₅ j hj, g₇, g₆, g₅, edx₄, esi₄, ebx₄, ecx₄]
+  refine ⟨kk.room h₄, kk.edi.trans b₄, kk.esp.trans esp₄, kk.rd.trans rd₄, kk.wr.trans wr₄,
+    f schedSlot (by decide), f 84 (by decide), f 85 (by decide), f 86 (by decide),
     fun j hj hr => ?_, ?_⟩
   · unfold schedSlot at hr
     rw [f j hj, ite_eq_right (by omega_using [hr]), ite_eq_right (by omega_using [hr]),
-      ite_eq_right (by omega_using [hr]), ite_eq_right (by omega_using [hr]),
-      ite_eq_right (by unfold schedSlot; omega_using [hr]), fw, b₄, m₄]
+      ite_eq_right (by omega_using [hr]), ite_eq_right (by unfold schedSlot; omega_using [hr]), fw, b₄, m₄]
   · have := kk.frame
     rw [headR, b₄, m₄] at this; exact this
 
 theorem leave_ok {s : State} (h : Room s) :
     WP isa (.block leave) s fun s' =>
-      s'.gpr .ebx = fw s 83 ∧ s'.gpr .esi = fw s 84 ∧ s'.gpr .edi = fw s 85 ∧ s'.gpr .ebp = fw s 86 ∧
+      s'.gpr .ebx = fw s 84 ∧ s'.gpr .esi = fw s 85 ∧ s'.gpr .edi = fw s 86 ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
-  show WP isa (.block [.mov .ebx (.mem (ws 83)), .mov .esi (.mem (ws 84)), .mov .edi (.mem (ws 85)),
-    .mov .ebp (.mem (ws 86))]) s _
+  show WP isa (.block [.mov .ebx (.mem (ws 84)), .mov .esi (.mem (ws 85)), .mov .edi (.mem (ws 86))]) s _
   refine wp_ldFw h (by decide) fun s₁ u₁ => ?_
   have h₁ : Room s₁ := h.congr (u₁.other _ (by decide)) u₁.wr
   have e₁ : ∀ k, fw s₁ k = fw s k := fun k => by rw [fw, fw, u₁.other _ (by decide), u₁.mem]
   refine wp_ldFw h₁ (by decide) fun s₂ u₂ => ?_
   have h₂ : Room s₂ := h₁.congr (u₂.other _ (by decide)) u₂.wr
   have e₂ : ∀ k, fw s₂ k = fw s k := fun k => by rw [fw, u₂.other _ (by decide), u₂.mem]; exact e₁ k
-  refine wp_ldFw h₂ (by decide) fun s₃ u₃ => ?_
-  have h₃ : Room s₃ := h₂.congr (u₃.other _ (by decide)) u₃.wr
-  have e₃ : ∀ k, fw s₃ k = fw s k := fun k => by rw [fw, u₃.other _ (by decide), u₃.mem]; exact e₂ k
-  refine wp_ldFw h₃ (by decide) fun s₄ u₄ => WP.block_nil ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, e₁]
-  · rw [u₄.other _ (by decide), u₃.gpr, e₂]
-  · rw [u₄.gpr, e₃]
-  · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  · rw [u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  · rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  refine wp_ldFw h₂ (by decide) fun s₃ u₃ => WP.block_nil ?_
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
+  · rw [u₃.other _ (by decide), u₂.gpr, e₁]
+  · rw [u₃.gpr, e₂]
+  · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
+  · rw [u₃.mem, u₂.mem, u₁.mem]
+  · rw [u₃.rd, u₂.rd, u₁.rd]
+  · rw [u₃.wr, u₂.wr, u₁.wr]
 
 /-! ## The function -/
 
@@ -453,18 +448,18 @@ theorem transposeCall_ok {s : State} (h : Room s) (hst : (below (s.gpr .esp) 4).
   have hce : Frame [below (s.gpr .esp) 4] s.mem s.callEntry.mem := by
     rw [State.callEntry_mem]
     exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 4)
-  have ebp₀ : s.callEntry.gpr .ebp = s.gpr .ebp := State.callEntry_gpr _ (by decide)
-  have hc : Room s.callEntry := h.congr ebp₀ (State.callEntry_wr s)
+  have edi₀ : s.callEntry.gpr .edi = s.gpr .edi := State.callEntry_gpr _ (by decide)
+  have hc : Room s.callEntry := h.congr edi₀ (State.callEntry_wr s)
   have wc : ∀ j < 64, words s.callEntry j = words s j := fun j hj => by
     have hk : spills + j < wsWords := by unfold spills wsWords; omega_using [hj]
-    rw [words, words, fw, fw, ebp₀]
+    rw [words, words, fw, fw, edi₀]
     refine hce.readW (Region.contains_self _ 4) (fun r hr => ?_) (by decide)
     rw [List.mem_singleton] at hr; subst hr
     exact (hst.sub_right (word_sub h hk)).symm
   obtain ⟨u, run, w, b, sp, rd, wr, f⟩ := transpose_ok hc
   have hst' : ∀ r ∈ [stR s.callEntry], Region.Disjoint (below (s.gpr .esp) 4) r := fun r hr => by
     rw [List.mem_singleton] at hr; subst hr
-    rw [stR, headR_congr ebp₀]
+    rw [stR, headR_congr edi₀]
     exact hst.sub_right (Region.sub_prefix (by unfold spills wsWords; omega_using []))
   refine WP.callBody (WP.of_runBlock ⟨u, run, by rw [sp, State.callEntry_esp], ?_, fun j hj => ?_,
     ⟨?_, ?_, ?_, ?_, ?_⟩⟩)
@@ -478,7 +473,7 @@ theorem transposeCall_ok {s : State} (h : Room s) (hst : (below (s.gpr .esp) 4).
     intro b hb
     simp only [transposeW, VG.Bitslice.getLsbD_ofBits, hb, decide_true, Bool.true_and]
     rw [wc _ (by omega_using [hj, hb])]
-  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), b, ebp₀]
+  · rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), b, edi₀]
   · rw [RegUpd.gpr_setReg_self]
   · rw [RegUpd.rd_setReg, rd, State.callEntry_rd]
   · rw [RegUpd.wr_setReg, wr, State.callEntry_wr]
@@ -488,20 +483,32 @@ theorem transposeCall_ok {s : State} (h : Room s) (hst : (below (s.gpr .esp) 4).
       (f.mono fun r hr => by
         rw [List.mem_singleton] at hr; subst hr
         show headR s.callEntry (spills + 64) ∈ _
-        rw [headR_congr ebp₀]; exact List.mem_cons_self)
+        rw [headR_congr edi₀]; exact List.mem_cons_self)
+
+/-- No instruction of `batch d` writes `ebp`. -/
+theorem batch_ebp (d : Direction) : ∀ i ∈ instrs (batch d), Taint.clobbers i .ebp = false := by
+  have h : (batch d).allInstrs (fun i => !Taint.clobbers i .ebp) = true := by
+    cases d
+    · exact (by lit_decide : encryptBatch.allInstrs (fun i => !Taint.clobbers i .ebp) = true)
+    · exact (by lit_decide : decryptBatch.allInstrs (fun i => !Taint.clobbers i .ebp) = true)
+  rw [Code.allInstrs_eq, List.all_eq_true] at h
+  intro i hi
+  simpa using h i hi
 
 theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s A Sb) :
     WP isa (batch d) s (BatchPost d s A Sb) := by
+  suffices H : WP isa (batch d) s fun s' => s'.gpr .ebp = s.gpr .ebp → BatchPost d s A Sb s' from
+    WP.mono (WP.gpr H (batch_ebp d)) fun _ ⟨f, e⟩ => f e
   unfold batch
   apply WP.seq
   rw [WP.block_append_iff]
   refine WP.mono (enter_ok hp.a0 hp.a1 hp.r0 hp.r1 hp.space hp.fit)
-    fun s₁ ⟨h₁, b₁, sp₁, rd₁, wr₁, sc₁, x83, x84, x85, x86, o₁, fr₁⟩ => ?_
+    fun s₁ ⟨h₁, b₁, sp₁, rd₁, wr₁, sc₁, x84, x85, x86, o₁, fr₁⟩ => ?_
   refine WP.mono (loadN_ok (Nat.le_refl 64) h₁) fun s₂ ⟨w₂, o₂, k₂⟩ => ?_
   have h₂ : Room s₂ := k₂.room h₁
   have hst₁ : (below (s₁.gpr .esp) 4).Disjoint (frameR s₁) := by rw [sp₁, frameR, b₁]; exact hp.stk
   have hst₂ : (below (s₂.gpr .esp) 4).Disjoint (frameR s₂) := by
-    rw [k₂.esp, show frameR s₂ = frameR s₁ by rw [frameR, frameR, k₂.ebp]]; exact hst₁
+    rw [k₂.esp, show frameR s₂ = frameR s₁ by rw [frameR, frameR, k₂.edi]]; exact hst₁
   apply WP.seq
   refine WP.mono (transposeCall_ok h₂ hst₂) fun s₃ ⟨w₃, k₃⟩ => ?_
   have h₃ : Room s₃ := k₃.room h₂
@@ -511,21 +518,21 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
   have hsk₁ : (below (s₁.gpr .esp) 4).Disjoint ⟨Sb.setWidth 64, 384⟩ := by rw [sp₁]; exact hp.stkKey
   apply WP.seq
   have esp₃ : s₃.gpr .esp = s.gpr .esp := k₁₃.esp.trans sp₁
-  have ebp₃ : s₃.gpr .ebp = A := k₁₃.ebp.trans b₁
-  have hst₃ : (below (s₃.gpr .esp) 4).Disjoint (frameR s₃) := by rw [esp₃, frameR, ebp₃]; exact hp.stk
+  have edi₃ : s₃.gpr .edi = A := k₁₃.edi.trans b₁
+  have hst₃ : (below (s₃.gpr .esp) 4).Disjoint (frameR s₃) := by rw [esp₃, frameR, edi₃]; exact hp.stk
   refine WP.mono (passes_ok d h₃ (k₁₃.sched hs₁) ((k₁₃.fw h₁ hst₁ (by decide) (by decide)).trans sc₁) hst₃
       (by rw [esp₃]; exact hp.stkKey) (by rw [esp₃]; exact hp.sp4))
     fun s₄ ⟨w₄, k₄⟩ => ?_
   have h₄ : Room s₄ := k₄.toKeptS.room h₃
   have hst₄ : (below (s₄.gpr .esp) 4).Disjoint (frameR s₄) := by
-    rw [k₄.toKeptS.esp, show frameR s₄ = frameR s₃ by rw [frameR, frameR, k₄.toKeptS.ebp]]; exact hst₃
+    rw [k₄.toKeptS.esp, show frameR s₄ = frameR s₃ by rw [frameR, frameR, k₄.toKeptS.edi]]; exact hst₃
   apply WP.seq
   refine WP.mono (transposeCall_ok h₄ hst₄) fun s₅ ⟨w₅, k₅⟩ => ?_
   have h₅ : Room s₅ := k₅.room h₄
   rw [WP.block_append_iff]
   refine WP.mono (storeN_ok (Nat.le_refl 64) h₅) fun s₆ ⟨w₆, o₆, k₆⟩ => ?_
   have h₆ : Room s₆ := k₆.room h₅
-  refine WP.mono (leave_ok h₆) fun s₇ ⟨ebx₇, esi₇, edi₇, ebp₇, esp₇, m₇, rd₇, wr₇⟩ => ?_
+  refine WP.mono (leave_ok h₆) fun s₇ ⟨ebx₇, esi₇, edi₇, esp₇, m₇, rd₇, wr₇⟩ hbp => ?_
   -- the whole run, from the entry's working space on
   have k₁₆ : KeptS wsWords s₁ s₆ :=
     (k₁₃.mono (by decide)).trans ((k₄.toKeptS.mono (by decide)).trans ((k₅.mono (by decide)).trans k₆.toS))
@@ -545,7 +552,7 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
     refine (fr₁.sub fun r hr => ?_).trans (by have := k₁₆.frame; rwa [headR, b₁, sp₁] at this)
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_self, Region.sub_prefix (by decide)⟩
-  have fwA : ∀ k, s₇.mem.readW (wordAddr A k) 32 = fw s₆ k := fun k => by rw [m₇, fw, k₁₆.ebp, b₁]
+  have fwA : ∀ k, s₇.mem.readW (wordAddr A k) 32 = fw s₆ k := fun k => by rw [m₇, fw, k₁₆.edi, b₁]
   have sched : scheduleAt s₃.mem (Sb.setWidth 64) = scheduleAt s.mem (Sb.setWidth 64) := by
     rw [scheduleAt_frameS hs₁ hsk₁ (by decide) k₁₃.frame]
     exact VG.Proof.TripleDes.scheduleAt_eq_of_frame _ fr₁ fun r hr => by
@@ -555,10 +562,10 @@ theorem batch_wp (d : Direction) {s : State} {A Sb : BitVec 32} (hp : BatchPre s
     fun b hb => ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · rw [ebx₇, mid 83 (by decide) (by decide) (by decide), x83]
-    · rw [esi₇, mid 84 (by decide) (by decide) (by decide), x84]
-    · rw [edi₇, mid 85 (by decide) (by decide) (by decide), x85]
-    · rw [ebp₇, mid 86 (by decide) (by decide) (by decide), x86]
+    · rw [ebx₇, mid 84 (by decide) (by decide) (by decide), x84]
+    · rw [esi₇, mid 85 (by decide) (by decide) (by decide), x85]
+    · rw [edi₇, mid 86 (by decide) (by decide) (by decide), x86]
+    · exact hbp
     · rw [esp₇, k₁₆.esp, sp₁]
   · rw [fwA, mid k (by unfold schedSlot; omega_using [hlo]) hhi (by unfold stepSlot; omega_using [hlo]),
       o₁ k (by unfold wsWords; unfold bufSlot at hhi; omega_using [hhi]) (.inr (by omega_using [hlo]))]

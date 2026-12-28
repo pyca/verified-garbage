@@ -8,8 +8,8 @@ public import VerifiedGarbage.TCB.X86.Isa
 
 As on x86-64 (`Impl/TripleDes/X86_64/BitsliceAlloc.lean`), with fewer
 registers: compiles a circuit (`Bitslice.Gate`s on 32-bit words) to
-two-operand instructions, with the words in the six registers but `ebp` and
-`esp` and, when they run out, in 4-byte slots `[ebp + 4k]` of the working
+two-operand instructions, with the words in the five registers but `edi`, `ebp`
+and `esp` and, when they run out, in 4-byte slots `[edi + 4k]` of the working
 space, where the circuit's inputs start. A gate is computed
 in place when one of its operands dies there; otherwise its first operand
 is copied to a free register first. `a ∧ ¬b` is `¬b ∧ a` in place of a dead
@@ -29,7 +29,7 @@ namespace VG.Impl.TripleDes.X86.Bitslice
 open VG.X86 VG.Impl.TripleDes.Bitslice
 
 /-- Slot `k` of the working space. -/
-def spillAt (k : Nat) : MemOp := { base := .ebp, disp := 4 * k }
+def spillAt (k : Nat) : MemOp := { base := .edi, disp := 4 * k }
 
 /-- The allocation state. -/
 structure Alloc where

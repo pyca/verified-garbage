@@ -58,7 +58,7 @@ theorem transpose_kept : ((instrs transposeProg.lit).all fun i => i.dst != some 
 
 theorem transpose_ok {s : State} (h : Room s) :
     ∃ s', runBlock isa transpose s = some s' ∧ (∀ j < 64, words s' j = transposeW (words s) j) ∧
-      s'.gpr .ebp = s.gpr .ebp ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      s'.gpr .edi = s.gpr .edi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Frame [stR s] s.mem s'.mem := by
   have hrel : Rel (LaneRel 11 (assign (words s) (2 ^ 11))) varsCfg (fun _ => none) transEnv s := by
     refine ⟨(fun r a h => by cases h), (fun k a hk hsl => ?_),

@@ -15,8 +15,8 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 # The machine state of the bitsliced Triple DES code on x86 (32-bit)
 
 As on ARMv7 (`Proof/TripleDes/Arm/Bitsliced/Machine.lean`): the code keeps
-everything in its working space at `ebp` (`fw s k`, the word at
-`ebp + 4k`); its 64 state words are the words from `spills` on (`words`).
+everything in its working space at `edi` (`fw s k`, the word at
+`edi + 4k`); its 64 state words are the words from `spills` on (`words`).
 `Room` says that the working space is writable and does not wrap around.
 Blocks that only move and XOR words between registers and the state words
 are checked by evaluation over the variable domain (`Bitslice.vars`):
@@ -31,35 +31,35 @@ namespace VG.Proof.TripleDes.X86.Bitsliced
 open VG VG.X86 VG.X86.Straight VG.Bitslice VG.Impl.TripleDes.X86.Bitslice
 
 /-- Word `k` of the working space. -/
-def fw (s : State) (k : Nat) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .ebp) k) 32
+def fw (s : State) (k : Nat) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .edi) k) 32
 
 /-- The 64 state words. -/
 def words (s : State) (j : Nat) : BitVec 32 := fw s (spills + j)
 
 /-- The working space. -/
-def frameR (s : State) : Region := ⟨(s.gpr .ebp).setWidth 64, 4 * wsWords⟩
+def frameR (s : State) : Region := ⟨(s.gpr .edi).setWidth 64, 4 * wsWords⟩
 
 /-- The working space is a writable region and does not wrap around. -/
 structure Room (s : State) : Prop where
   frame : frameR s ∈ s.wr
-  fit : (s.gpr .ebp).toNat + 4 * wsWords ≤ 2 ^ 32
+  fit : (s.gpr .edi).toNat + 4 * wsWords ≤ 2 ^ 32
 
-theorem Room.congr {s s' : State} (h : Room s) (hb : s'.gpr .ebp = s.gpr .ebp) (hw : s'.wr = s.wr) :
+theorem Room.congr {s s' : State} (h : Room s) (hb : s'.gpr .edi = s.gpr .edi) (hw : s'.wr = s.wr) :
     Room s' where
   frame := by rw [frameR, hb, hw]; exact h.frame
   fit := by rw [hb]; exact h.fit
 
 /-- A word of the working space. -/
 theorem slot_in {s : State} (h : Room s) {k : Nat} (hk : k < wsWords) :
-    InRegions s.wr (wordAddr (s.gpr .ebp) k) 4 :=
+    InRegions s.wr (wordAddr (s.gpr .edi) k) 4 :=
   ⟨_, h.frame, slot_contains _ hk h.fit⟩
 
 theorem slot_rd {s : State} (h : Room s) {k : Nat} (hk : k < wsWords) :
-    InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .ebp) k) 4 :=
+    InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .edi) k) 4 :=
   let ⟨r, hr, hc⟩ := slot_in h hk; ⟨r, List.mem_append_right _ hr, hc⟩
 
 /-- The words of the working space from its base are accessible. -/
-theorem Room.ok {s : State} (h : Room s) {c : Cfg} (hb : c.base = .ebp) (hs : c.slots ≤ wsWords)
+theorem Room.ok {s : State} (h : Room s) {c : Cfg} (hb : c.base = .edi) (hs : c.slots ≤ wsWords)
     (he : c.exts = 0) : Ok c s where
   slotIn k hk := by rw [hb]; exact slot_in h (by omega_using [hk, hs])
   extIn k hk := by omega
@@ -67,32 +67,32 @@ theorem Room.ok {s : State} (h : Room s) {c : Cfg} (hb : c.base = .ebp) (hs : c.
   sep k _ j hj := by omega
 
 /-- The first `4 n` bytes of the working space. -/
-def headR (s : State) (n : Nat) : Region := ⟨(s.gpr .ebp).setWidth 64, 4 * n⟩
+def headR (s : State) (n : Nat) : Region := ⟨(s.gpr .edi).setWidth 64, 4 * n⟩
 
 /-- The circuits' words and the state words. -/
 def stR (s : State) : Region := headR s (spills + 64)
 
-theorem headR_congr {s s' : State} (hb : s'.gpr .ebp = s.gpr .ebp) (n : Nat) : headR s' n = headR s n := by
+theorem headR_congr {s s' : State} (hb : s'.gpr .edi = s.gpr .edi) (n : Nat) : headR s' n = headR s n := by
   simp only [headR, hb]
 
-theorem stR_congr {s s' : State} (hb : s'.gpr .ebp = s.gpr .ebp) : stR s' = stR s := headR_congr hb _
+theorem stR_congr {s s' : State} (hb : s'.gpr .edi = s.gpr .edi) : stR s' = stR s := headR_congr hb _
 
 /-- A word of the working space past the first `n` is not in them. -/
 theorem fw_frame {s : State} (h : Room s) {m : Mem} {n k : Nat} (hf : Frame [headR s n] s.mem m)
     (hn : n ≤ k) (hk : k < wsWords) :
-    m.readW (wordAddr (s.gpr .ebp) k) 32 = s.mem.readW (wordAddr (s.gpr .ebp) k) 32 := by
+    m.readW (wordAddr (s.gpr .edi) k) 32 = s.mem.readW (wordAddr (s.gpr .edi) k) 32 := by
   have fit := h.fit
   refine hf.readW (Region.contains_self _ 4) (fun r hr => ?_) (by decide)
   simp only [List.mem_singleton] at hr; subst hr
   rw [wordAddr, addr_eq (by unfold wsWords at fit hk; omega_using [fit, hk])]
-  exact Offset.disjoint_base ((s.gpr .ebp).setWidth 64) (d := 4 * k) (n := 4) (k := 4 * n)
+  exact Offset.disjoint_base ((s.gpr .edi).setWidth 64) (d := 4 * k) (n := 4) (k := 4 * n)
     (by omega_using [hn]) (by unfold wsWords at hk; omega_using [hk])
 
 /-! ## Words of the working space, loaded and stored -/
 
 /-- `s` with word `k` of the working space set to `v`. -/
 def stFw (s : State) (k : Nat) (v : BitVec 32) : State :=
-  { s with mem := s.mem.writeW (wordAddr (s.gpr .ebp) k) v }
+  { s with mem := s.mem.writeW (wordAddr (s.gpr .edi) k) v }
 
 theorem exec_ld {s : State} {t b : Reg} {off : Nat}
     (hin : InRegions (s.rd ++ s.wr) (addr (s.gpr b) off) 4) :
@@ -114,7 +114,7 @@ theorem exec_stFw {s : State} (h : Room s) {t : Reg} (k : Nat) (hlt : k < wsWord
 theorem fw_stFw {s : State} (h : Room s) {k j : Nat} (hk : k < wsWords) (hj : j < wsWords) (v : BitVec 32) :
     fw (stFw s k v) j = if j = k then v else fw s j := by
   have fit := h.fit
-  show (s.mem.writeW (wordAddr (s.gpr .ebp) k) v).readW (wordAddr (s.gpr .ebp) j) 32 = _
+  show (s.mem.writeW (wordAddr (s.gpr .edi) k) v).readW (wordAddr (s.gpr .edi) j) 32 = _
   split
   · rename_i e; subst e; exact Mem.readW_writeW_self32 _ _ _
   · rename_i e
@@ -125,7 +125,7 @@ theorem gpr_stFw (s : State) (k : Nat) (v : BitVec 32) (r : Reg) : (stFw s k v).
 theorem rd_stFw (s : State) (k : Nat) (v : BitVec 32) : (stFw s k v).rd = s.rd := rfl
 theorem wr_stFw (s : State) (k : Nat) (v : BitVec 32) : (stFw s k v).wr = s.wr := rfl
 
-theorem fw_setReg (s : State) {r : Reg} (hr : r ≠ .ebp) (x : BitVec 32) (k : Nat) :
+theorem fw_setReg (s : State) {r : Reg} (hr : r ≠ .edi) (x : BitVec 32) (k : Nat) :
     fw (s.setReg r x) k = fw s k := by
   rw [fw, fw, RegUpd.gpr_setReg_of_ne _ _ (Ne.symm hr)]; rfl
 
@@ -151,7 +151,7 @@ theorem headR_mono {s : State} {n n' : Nat} (hn : n ≤ n') {m m' : Mem} (hf : F
     exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_using [hn])⟩
 
 /-- A word of the working space past the first `n`, in a later state. -/
-theorem fw_of_frame {s s' : State} (h : Room s) (hb : s'.gpr .ebp = s.gpr .ebp) {n k : Nat}
+theorem fw_of_frame {s s' : State} (h : Room s) (hb : s'.gpr .edi = s.gpr .edi) {n k : Nat}
     (hf : Frame [headR s n] s.mem s'.mem) (hn : n ≤ k) (hk : k < wsWords) : fw s' k = fw s k := by
   rw [fw, hb]; exact fw_frame h hf hn hk
 
@@ -161,8 +161,8 @@ theorem runBlock_cat_some {a b : List Instr} {s s₁ s₂ : State} (h₁ : runBl
 
 /-! ## Blocks over the variable domain -/
 
-/-- The circuits' words and the state words, `[ebp + 4k]`, `k < spills + 64`. -/
-def varsCfg : Cfg := { base := .ebp, slots := spills + 64, ext := .ebp, exts := 0 }
+/-- The circuits' words and the state words, `[edi + 4k]`, `k < spills + 64`. -/
+def varsCfg : Cfg := { base := .edi, slots := spills + 64, ext := .edi, exts := 0 }
 
 /-- State word `k` is variable `k`; register `regs[i]` is variable `64 + i`. -/
 def varEnv (regs : List Reg) : Env Nat :=
