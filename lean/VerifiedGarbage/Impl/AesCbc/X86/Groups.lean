@@ -29,7 +29,7 @@ blocks, both kept by the callee; `edi` holds the number of blocks left until
 the call, which takes it for the working space, and is computed again from
 `esi` after it. The other arguments are reloaded from the stack where they
 are needed. Our caller's
-`ebx`, `esi`, `edi` and `ebp` are saved at `buf + 1024`.
+`ebx`, `esi` and `edi` are saved at `buf + 1024` (no instruction writes `ebp`).
 
 `buf` (1040 bytes) is a frame of the caller's (`framed`:
 `Impl.StackScratch.X86.withStackScratch`), which its cleanup zeroes with the
@@ -49,7 +49,7 @@ open VG.Impl.Aes.X86 (Blocks)
 open VG.Impl.CmacAes.X86 (argOp at_)
 
 /-- The callee-saved registers, and where they are saved in `buf`. -/
-def saved : List (Reg × Nat) := [(.ebx, 1024), (.esi, 1028), (.edi, 1032), (.ebp, 1036)]
+def saved : List (Reg × Nat) := [(.ebx, 1024), (.esi, 1028), (.edi, 1032)]
 
 /-- The registers saved in `buf` (our stack argument 6), the first block in
 `esi` and the number of blocks in `edi`; ZF set if there are none. -/

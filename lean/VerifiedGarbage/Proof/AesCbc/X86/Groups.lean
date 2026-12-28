@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.AesCbc.X86.Groups
 public import VerifiedGarbage.Proof.AesCbc.X86.Call
 public import VerifiedGarbage.Proof.AesCbc.Spec
@@ -503,7 +504,7 @@ theorem restore_eq : restore = .mov .eax (argOp 6) :: (Spill.restoreCode .eax sa
 /-- The registers restored. -/
 theorem restore_wp {P : Nat → List Byte} {w : Nat} (hw : w ≤ 2176) {s₀ : State} (hp : GPre s₀) {k : Nat} {s : State}
     (h : GInv P w s₀ k s) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block restore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   obtain big := big_of hw h.frame
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hs : Spill.Saved s.mem ((gB s₀).setWidth 64 + BitVec.ofNat 64 ·) s₀.gpr saved :=
@@ -530,7 +531,8 @@ theorem restore_wp {P : Nat → List Byte} {w : Nat} (hw : w ≤ 2176) {s₀ : S
   · have := saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, hrw, hp.rd, hp.wr]
     exact ⟨bufR s₀, by simp, Offset.contains_base _ this.2 (by omega_using [this])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, by rw [r₂.mem, u₁.mem]⟩
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩,
+    by rw [r₂.mem, u₁.mem]⟩
   rw [r₂.mem, u₁.mem]; exact hp.ret_keep big
 
 /-! ## A group: its size, and `buf` filled -/
@@ -1277,6 +1279,7 @@ structure Fn (b : Impl.Aes.X86.Blocks) (f : Nat → List Byte → Spec.Aes.State
   stack : stackUse b.code = 0
   le : w ≤ 2048
   eq : ∀ R k m p, (f R k (Spec.Aes.stateAt m p)).toList = F R k (bytesAt m p 16)
+  fp : noFp b.code = true
 
 section
 variable {b : Impl.Aes.X86.Blocks} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
@@ -1336,6 +1339,16 @@ theorem next_blocks (s₀ : State) :
     rw [ite_eq_right (Nat.succ_ne_zero n), Spec.Cbc.blocksAt, List.range_succ, List.map_append]
     simp
 
+/-- No instruction of the function, or of the block function it calls, writes `ebp`. -/
+theorem groups_fp (b : Impl.Aes.X86.Blocks) (cbc : Bool) (hb : noFp b.code = true) :
+    noFp (groups b cbc) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at hb
+  simp only [noFp, Code.all, groups, Impl.AesCbc.X86.Groups.setup, restore, saved, body, fill, size, sizePre,
+    fillPre, fillBody, callArgs, finish, xorPre, xorBody, recount, Impl.AesOcb.X86.blocksFrame, List.all_append,
+    List.all_cons, List.all_nil, List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hb, Bool.and_true]
+  decide
+
 /-- The contract's postcondition, from the invariant after all the blocks. -/
 theorem post_of {M : Mode} {cbc : Bool} {F : Nat → List Byte → List Byte → List Byte} (hM : Par M cbc F) {w : Nat}
     {s₀ : State} (hp : GPre s₀) {s s' : State}
@@ -1390,9 +1403,10 @@ theorem groups_correct (s : State) (hs : (groupsX86 M w).pre s) :
     ∃ t s', Exec isa (groups b cbc) s t s' ∧ abiPreserved s s' ∧ (groupsX86 M w).post s s' := by
   obtain hp := GPre.of hs
   show WP isa (groups b cbc) s fun s' => abiPreserved s s' ∧ (groupsX86 M w).post s s'
+  refine WP.of_fp (groups_fp b cbc hb.fp) ?_
   exact WP.seq (WP.mono (setup_wp hp) fun s₁ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (mid_wp hb hp h₁ z₁) fun s₂ h₂ =>
-      WP.mono (restore_wp hb.le' hp h₂) fun s₃ ⟨a, m⟩ => ⟨a, post_of hM hp h₂ m⟩))
+      WP.mono (restore_wp hb.le' hp h₂) fun s₃ ⟨a, m⟩ hbp => ⟨a hbp, post_of hM hp h₂ m⟩))
 
 end
 
@@ -1868,10 +1882,12 @@ theorem framed_ct {M : Mode} {cbc : Bool} {b : Impl.Aes.X86.Blocks}
 
 /-- `v`'s `vg_aes_decrypt_blocks`, for CBC. -/
 theorem fn_dec (v : BlocksImpl) : Fn v.dec Spec.Aes.invCipher (ciphOf false) v.decWritten :=
-  ⟨v.decOk, v.decCt, v.decWrittenOk, v.decNosp, v.decStack, v.decWrittenLe, fun R k m p => (aesInvWith_state R k m p).symm⟩
+  ⟨v.decOk, v.decCt, v.decWrittenOk, v.decNosp, v.decStack, v.decWrittenLe, fun R k m p => (aesInvWith_state R k m p).symm,
+    v.decFp⟩
 
 /-- `v`'s `vg_aes_encrypt_blocks`, for CFB128. -/
 theorem fn_enc (v : BlocksImpl) : Fn v.enc Spec.Aes.cipher Spec.Cbc.aesWith v.encWritten :=
-  ⟨v.encOk, v.encCt, v.encWrittenOk, v.encNosp, v.encStack, v.encWrittenLe, fun R k m p => (aesWith_state R k m p).symm⟩
+  ⟨v.encOk, v.encCt, v.encWrittenOk, v.encNosp, v.encStack, v.encWrittenLe, fun R k m p => (aesWith_state R k m p).symm,
+    v.encFp⟩
 
 end VG.Proof.AesCbc.X86.Groups

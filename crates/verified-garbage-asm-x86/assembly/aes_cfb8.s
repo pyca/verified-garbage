@@ -122,7 +122,6 @@ vg_aes_cfb8_decrypt_aesni:
 	mov DWORD PTR [eax+1024], ebx
 	mov DWORD PTR [eax+1028], esi
 	mov DWORD PTR [eax+1032], edi
-	mov DWORD PTR [eax+1036], ebp
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
 	test edi, edi
@@ -191,7 +190,6 @@ vg_aes_cfb8_decrypt_aesni:
 	mov ebx, DWORD PTR [eax+1024]
 	mov esi, DWORD PTR [eax+1028]
 	mov edi, DWORD PTR [eax+1032]
-	mov ebp, DWORD PTR [eax+1036]
 	lea esp, [esp+1084]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -343,7 +341,6 @@ vg_aes_cfb8_decrypt_ssse3:
 	mov DWORD PTR [eax+1024], ebx
 	mov DWORD PTR [eax+1028], esi
 	mov DWORD PTR [eax+1032], edi
-	mov DWORD PTR [eax+1036], ebp
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
 	test edi, edi
@@ -412,7 +409,6 @@ vg_aes_cfb8_decrypt_ssse3:
 	mov ebx, DWORD PTR [eax+1024]
 	mov esi, DWORD PTR [eax+1028]
 	mov edi, DWORD PTR [eax+1032]
-	mov ebp, DWORD PTR [eax+1036]
 	lea esp, [esp+1084]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -564,7 +560,6 @@ vg_aes_cfb8_decrypt:
 	mov DWORD PTR [eax+1024], ebx
 	mov DWORD PTR [eax+1028], esi
 	mov DWORD PTR [eax+1032], edi
-	mov DWORD PTR [eax+1036], ebp
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
 	test edi, edi
@@ -633,7 +628,6 @@ vg_aes_cfb8_decrypt:
 	mov ebx, DWORD PTR [eax+1024]
 	mov esi, DWORD PTR [eax+1028]
 	mov edi, DWORD PTR [eax+1032]
-	mov ebp, DWORD PTR [eax+1036]
 	lea esp, [esp+1084]
 	pxor xmm0, xmm0
 	mov ecx, 0

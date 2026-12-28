@@ -26,7 +26,6 @@ vg_aes_cbc_decrypt_unwiped:
 	mov DWORD PTR [eax+1024], ebx
 	mov DWORD PTR [eax+1028], esi
 	mov DWORD PTR [eax+1032], edi
-	mov DWORD PTR [eax+1036], ebp
 	mov esi, DWORD PTR [esp+16]
 	mov edi, DWORD PTR [esp+20]
 	test edi, edi
@@ -94,7 +93,6 @@ vg_aes_cbc_decrypt_unwiped:
 	mov ebx, DWORD PTR [eax+1024]
 	mov esi, DWORD PTR [eax+1028]
 	mov edi, DWORD PTR [eax+1032]
-	mov ebp, DWORD PTR [eax+1036]
 	lea esp, [esp+1084]
 	ret
 	.p2align 6

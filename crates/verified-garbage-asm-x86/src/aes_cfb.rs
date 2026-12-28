@@ -302,7 +302,7 @@ pub const VG_AES_CFB128_DECRYPT_SSSE3_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_ssse3(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -324,7 +324,7 @@ jne 25b
 .base64 "i3wkFAH/Af8B/wH/A3wkECn3we8Ehf8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b
@@ -472,7 +472,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -494,7 +494,7 @@ jne 25b
 .base64 "i3wkFAH/Af8B/wH/A3wkECn3we8Ehf8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAI2kJDwEAABmD+/AuQAAAACNpCSs+///9gQkAPMPf4QkQAQAAImMJFAEAACJ4YHBQAQAAA=="
 26:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 26b

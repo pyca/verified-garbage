@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_decrypt_unwiped_ssse3() {
     core::arch::naked_asm!(
-        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAiagMBAAAi3QkEIt8JBSF/w=="
+        r#".base64 "jaQkxPv///YEJACLhCRABAAAiUQkBIuEJEQEAACJRCQIi4QkSAQAAIlEJAyLhCRMBAAAiUQkEIuEJFAEAACJRCQUi4QkVAQAAIlEJBiJ4IPAIIlEJByLRCQciZgABAAAibAEBAAAibgIBAAAi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "u0AAAACD/0A="
@@ -33,7 +33,7 @@ jne 25b
 .base64 "i3wkFAH/Af8B/wH/A3wkECn3we8Ehf8="
 jne 21b
 20:
-.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAIuoDAQAAI2kJDwEAADD"
+.base64 "i0QkHIuYAAQAAIuwBAQAAIu4CAQAAI2kJDwEAADD"
 .p2align 6"#,
         vg_aes_decrypt_blocks_ssse3 = sym crate::aes::vg_aes_decrypt_blocks_ssse3::vg_aes_decrypt_blocks_ssse3,
     )
