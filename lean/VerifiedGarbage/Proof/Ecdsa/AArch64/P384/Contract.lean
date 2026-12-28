@@ -87,11 +87,11 @@ def signAArch64 : Contract AArch64.isa where
     let d : Region := ⟨s.gpr .x1, 48⟩
     let digest : Region := ⟨s.gpr .x2, 48⟩
     let k : Region := ⟨s.gpr .x3, 48⟩
-    let scratch : Region := ⟨s.gpr .x4, 8192⟩
+    let scratch : Region := ⟨s.gpr .x4, 5984⟩
     s.rd = [d, digest, k, ⟨s.syms p384.tsym, 8 * p384.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
+      (s.gpr .x0).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .x4).toNat + 5984 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
   post s s' :=
     match sig s.mem (s.gpr .x1) (s.gpr .x2) (s.gpr .x3) with
     | some rs => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 96 = encode Spec.P384.curve rs

@@ -47,10 +47,10 @@ def pkAArch64 : Contract AArch64.isa where
   pre s :=
     let out : Region := ⟨s.gpr .x0, 97⟩
     let d : Region := ⟨s.gpr .x1, 48⟩
-    let scratch : Region := ⟨s.gpr .x2, 8192⟩
+    let scratch : Region := ⟨s.gpr .x2, 5984⟩
     s.rd = [d, ⟨s.syms p384.tsym, 8 * p384.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 97 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
+      (s.gpr .x0).toNat + 97 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 5984 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
   post s s' :=
     match pk s.mem (s.gpr .x1) with
     | some (.affine x y) => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 97 = encodePoint (.affine x y)
@@ -61,16 +61,16 @@ def pkAArch64 : Contract AArch64.isa where
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
     (hrd : s.rd = [⟨s.gpr .x1, 48⟩, ⟨s.syms p384.tsym, 8 * p384.combWords.length⟩])
-    (hw : s.wr = [⟨s.gpr .x0, 97⟩, ⟨s.gpr .x2, 8192⟩])
+    (hw : s.wr = [⟨s.gpr .x0, 97⟩, ⟨s.gpr .x2, 5984⟩])
     (h1 : Region.Disjoint ⟨s.gpr .x0, 97⟩ ⟨s.gpr .x1, 48⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .x0, 97⟩ ⟨s.gpr .x2, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .x1, 48⟩ ⟨s.gpr .x2, 8192⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .x0, 97⟩ ⟨s.gpr .x2, 5984⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .x1, 48⟩ ⟨s.gpr .x2, 5984⟩)
     (f0 : (s.gpr .x0).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .x1).toNat + 48 ≤ 2 ^ 64)
-    (f2 : (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64) (ht : TblHeld s [⟨s.gpr .x0, 97⟩, ⟨s.gpr .x2, 8192⟩])
+    (f2 : (s.gpr .x2).toNat + 5984 ≤ 2 ^ 64) (ht : TblHeld s [⟨s.gpr .x0, 97⟩, ⟨s.gpr .x2, 5984⟩])
     (hal : (s.syms p384.tsym).toNat % 64 = 0) :
-    (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts)).pre s := by
+    (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
     AArch64.argRegs, p384_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   obtain ⟨held, fit, hdw⟩ := ht
   exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact hdw, hal, by rw [hrd]; rfl, hw, h1, h2, h3, f0, f1, f2⟩
@@ -82,11 +82,11 @@ def satState : State where
   sp := 0x20000
   mem := satMem
   rd := [⟨0x2000, 48⟩, ⟨0x100000, 49152⟩]
-  wr := [⟨0x1000, 97⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 97⟩, ⟨0x8000, 5984⟩]
   syms _ := 0x100000
 
 theorem sat_spec :
-    (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts)).pre satState := by
+    (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts)).pre satState := by
   have hl := p384_combWords_length
   have held : ∀ i < p384.combWords.length, satState.mem.readW (satState.syms p384.tsym +
       BitVec.ofNat 64 (8 * i)) 64 = p384.combWords.getD i 0 := satMem_held
@@ -99,10 +99,10 @@ theorem sat_spec :
     rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
 
 theorem implies : pkAArch64.Implies
-    (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts)) where
+    (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts)) where
   pre s h := by
     sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p384_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
       stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, -, ht, hw, h1, h2, h3, h4, -, h5⟩ := h
@@ -111,7 +111,7 @@ theorem implies : pkAArch64.Implies
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p384_combConsts, Abi.withConsts, pkAArch64, pk]
     simp only [pkAArch64, pk, Spec.P384.curve] at h
     revert h
@@ -119,7 +119,7 @@ theorem implies : pkAArch64.Implies
     rcases q with _ | _ | ⟨x, y⟩ <;> exact id
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p384_combConsts, Abi.withConsts] at h
     obtain ⟨hsp, hsy, h0, h1, h2⟩ := h
     exact ⟨h0, h1, h2, hsp, hsy⟩
@@ -185,35 +185,35 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP384 :=
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     Verified AArch64.target publicKeyP384
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts)) :=
+      (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts)) :=
   Verified.of_correct (pk_a64 hL hO hI) pk_ct implies
 
 /-- `pk_scrubbed`, before the function is put in its frame. -/
 theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384.body
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.publicKeyApi)
+      (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts)) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.compactScratchWords)
     { code := publicKeyP384, verified := pk_verified hL hO hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ Spec.EcKey.P384.compactScratchWords) (by dsimp only; lit_decide)
 
 /-- `vg_ec_p384_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP384`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (16 * 2 + 16)) 32 :=
-  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) n)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
+      (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts) (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _ Spec.EcKey.P384.compactScratchWords)
     (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p384_combWords_length (by decide)) trivial)
 
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP384.go
-      (Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) (0 + 16 * 2 + 48)) 32 :=
-  AArch64.goCalls_verified (d := 2) (K := fun n => Spec.EcKey.P384.inst.publicKeyContract (AArch64.abi.withConsts p384.combConsts) n)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _)
-    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
+      (Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts) (0 + 16 * 2 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 2) (K := fun n => Spec.EcKey.P384.inst.publicKeyContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts p384.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P384.inst _ Spec.EcKey.P384.compactScratchWords)
+    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ Spec.EcKey.P384.compactScratchWords) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p384_combWords_length (by decide)) trivial)
 
 end VG.Proof.EcKey.AArch64.P384

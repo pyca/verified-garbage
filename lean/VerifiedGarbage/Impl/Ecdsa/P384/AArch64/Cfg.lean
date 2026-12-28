@@ -34,8 +34,11 @@ def treeByte (o : Nat) : BitVec 8 :=
 def p384TreeWords : List (BitVec 64) :=
   (List.range 6144).map fun i => Mem.readW (fun a => treeByte a.toNat) (BitVec.ofNat 64 (8 * i)) 64
 
-/-- P-384 as the code has it. -/
+/-- P-384 as the code has it, in 5,984 bytes of working space. -/
 def p384 : Cfg := ⟨6, Spec.P384.curve, Impl.P384.htree, Impl.P384.p384Comb7Start, "VG_P384_TREE", true,
-  some Impl.Weierstrass.Inverse.p384, none, some p384TreeWords, .whole⟩
+  some Impl.Weierstrass.Inverse.p384, none, some p384TreeWords, .compact⟩
+
+/-- P-384 for compressing and decompressing public keys, whose contracts give 8 KiB. -/
+def p384Whole : Cfg := { p384 with room := .whole }
 
 end VG.Impl.Ecdsa.AArch64

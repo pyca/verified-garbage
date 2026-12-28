@@ -21,7 +21,7 @@ package nistec
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -31,7 +31,7 @@ package nistec
 //     does).
 //
 //go:noescape
-func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[748]uint64) (ret uint32)
 
 // vgECP521PublicKey implements P-521 public-key derivation (FIPS 186-5 §A.2, SP
 // 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (66
@@ -84,7 +84,7 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[744]uint64) (ret u
 //   - out must be valid for reads and writes of 48 bytes.
 //   - d must be valid for reads of 48 bytes.
 //   - peer must be valid for reads of 97 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -94,7 +94,7 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[744]uint64) (ret u
 //     object does).
 //
 //go:noescape
-func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
+func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[748]uint64) (ret uint32)
 
 // vgECDHP521 implements ECDH over P-521 (the ECC CDH primitive of SP 800-56A
 // §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
@@ -153,7 +153,7 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint6
 //   - public must be valid for reads of 97 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 96 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -163,7 +163,7 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uint6
 //     space (no Go object does).
 //
 //go:noescape
-func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
+func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[748]uint64) (ret uint32)
 
 // vgECDSAP521Verify implements ECDSA signature verification over P-521 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each, most
@@ -219,7 +219,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //
 //   - out must be valid for reads and writes of 97 bytes.
 //   - d must be valid for reads of 48 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other or d (distinct Go objects
@@ -227,7 +227,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //   - None of out, d and scratch may overlap the 80 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
-func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
+func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[748]uint64) uint32 {
 	return vgECP384PublicKey(out, d, scratch)
 }
 
@@ -286,7 +286,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[744]uint64) uint
 //   - out must be valid for reads and writes of 48 bytes.
 //   - d must be valid for reads of 48 bytes.
 //   - peer must be valid for reads of 97 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified and may contain
 //     secrets; the caller must destroy them after use.
 //   - out and scratch must not overlap each other, d or peer (distinct Go
@@ -294,7 +294,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[744]uint64) uint
 //   - None of out, d, peer and scratch may overlap the 64 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
+func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[748]uint64) uint32 {
 	return vgECDHP384(out, d, peer, scratch)
 }
 
@@ -359,7 +359,7 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uin
 //   - public must be valid for reads of 97 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 96 bytes.
-//   - scratch must be valid for reads and writes of 8192 bytes.
+//   - scratch must be valid for reads and writes of 5984 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -367,7 +367,7 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[744]uin
 //   - None of public, digest, sig and scratch may overlap the 144 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) uint32 {
+func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[748]uint64) uint32 {
 	return vgECDSAP384Verify(public, digest, sig, scratch)
 }
 

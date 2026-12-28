@@ -34,7 +34,7 @@ namespace VG.Proof.EcKey.Compressed.AArch64.P384
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Ecdsa.AArch64.P384
 
-abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.compress p384
+abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.compress p384Whole
 
 materialize_shared baseline := code
 
@@ -60,7 +60,7 @@ materialize_shared baseline := code
 
  theorem verified (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0) :=
-  Verified.of_correct (compress_correct p384 (p384_ok hI).toBaseCfgOk
+  Verified.of_correct (compress_correct p384Whole (p384Whole_ok hI)
     (by lit_decide)) ct (compress_implies _ sat)
 
 /-- `scrubbed`, before the function is put in its frame. -/

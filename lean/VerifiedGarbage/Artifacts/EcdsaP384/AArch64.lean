@@ -67,7 +67,7 @@ open VG.Proof.HmacTable.AArch64 (tables)
 open VG.Proof.Variants.MdHash.AArch64 (variants hashes)
 
 def artifacts : List (Artifact AArch64.target) := [
-  Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact AArch64.target {
+  (Spec.Ecdsa.Rfc6979.Curves.p384SignApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.AArch64.Fn.p384 hashes
     verified := Proof.Ecdsa.Rfc6979.AArch64.p384Sign_scrubbed hasLaw.law hasLaw.prime hasLaw.inv }]
@@ -79,7 +79,7 @@ namespace VG.Artifacts.EcdsaP384.AArch64
 open VG.Proof.P384.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
-  Spec.Ecdsa.P384.verifyHashApi.artifact AArch64.target {
+  (Spec.Ecdsa.P384.verifyHashApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP384
     verified := Proof.Ecdsa.Rfc6979.AArch64.p384Verify hasLaw.law hasLaw.prime hasLaw.inv (Proof.P384.gtabOk9 hasLaw.law) }] ++
   Rfc6979.artifacts

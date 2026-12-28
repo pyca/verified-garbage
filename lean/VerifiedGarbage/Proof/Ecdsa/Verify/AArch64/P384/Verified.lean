@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Area
 public import VerifiedGarbage.Proof.P384.AArch64.Joint
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P384Joint
@@ -511,11 +512,11 @@ def verifyGAArch64 : Contract AArch64.isa where
     let pk : Region := ⟨s.gpr .x0, 97⟩
     let digest : Region := ⟨s.gpr .x1, 48⟩
     let sig : Region := ⟨s.gpr .x2, 96⟩
-    let scratch : Region := ⟨s.gpr .x3, 8192⟩
+    let scratch : Region := ⟨s.gpr .x3, 5984⟩
     s.rd = [pk, digest, sig, ⟨s.syms "VG_P384_GTAB", 8 * gwords.length⟩] ∧
       s.wr = [scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧
-      (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldG s [scratch]
+      (s.gpr .x3).toNat + 5984 ≤ 2 ^ 64 ∧ TblHeldG s [scratch]
   post s s' := (s'.gpr .x0).setWidth 32 = if vfG s.mem (s.gpr .x0) (s.gpr .x1) (s.gpr .x2) then 1 else 0
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.sp = s₂.sp ∧ s₁.syms "VG_P384_GTAB" = s₂.syms "VG_P384_GTAB"
@@ -524,17 +525,17 @@ def verifyGAArch64 : Contract AArch64.isa where
 theorem spec_preG {s : State}
     (hrd : s.rd = [⟨s.gpr .x0, 97⟩, ⟨s.gpr .x1, 48⟩, ⟨s.gpr .x2, 96⟩,
       ⟨s.syms "VG_P384_GTAB", 8 * gwords.length⟩])
-    (hw : s.wr = [⟨s.gpr .x3, 8192⟩])
-    (h1 : Region.Disjoint ⟨s.gpr .x0, 97⟩ ⟨s.gpr .x3, 8192⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .x1, 48⟩ ⟨s.gpr .x3, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .x2, 96⟩ ⟨s.gpr .x3, 8192⟩)
+    (hw : s.wr = [⟨s.gpr .x3, 5984⟩])
+    (h1 : Region.Disjoint ⟨s.gpr .x0, 97⟩ ⟨s.gpr .x3, 5984⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .x1, 48⟩ ⟨s.gpr .x3, 5984⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .x2, 96⟩ ⟨s.gpr .x3, 5984⟩)
     (f0 : (s.gpr .x0).toNat + 97 ≤ 2 ^ 64) (f1 : (s.gpr .x1).toNat + 48 ≤ 2 ^ 64)
-    (f2 : (s.gpr .x2).toNat + 96 ≤ 2 ^ 64) (f3 : (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64)
-    (ht : TblHeldG s [⟨s.gpr .x3, 8192⟩])
+    (f2 : (s.gpr .x2).toNat + 96 ≤ 2 ^ 64) (f3 : (s.gpr .x3).toNat + 5984 ≤ 2 ^ 64)
+    (ht : TblHeldG s [⟨s.gpr .x3, 5984⟩])
     (hal : (s.syms "VG_P384_GTAB").toNat % 64 = 0) :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre s := by
+    (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre s := by
   sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P384.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+    Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   obtain ⟨held, fit, hdw⟩ := ht
   exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact hdw, hal, by rw [hrd]; rfl, hw, h1, h2, h3, f0, f1, f2,
@@ -547,11 +548,11 @@ def satStateG : State where
   sp := 0x20000
   mem := satMemG
   rd := [⟨0x1000, 97⟩, ⟨0x2000, 48⟩, ⟨0x3000, 96⟩, ⟨0x100000, 12288⟩]
-  wr := [⟨0x8000, 8192⟩]
+  wr := [⟨0x8000, 5984⟩]
   syms _ := 0x100000
 
 theorem sat_specG :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre
+    (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre
       satStateG := by
   have hl := gwords_length
   have held : ∀ i < gwords.length, satStateG.mem.readW (satStateG.syms "VG_P384_GTAB" +
@@ -565,32 +566,32 @@ theorem sat_specG :
     rintro r rfl; exact Region.disjoint_of_sep (by decide)
 
 theorem impliesG : verifyGAArch64.Implies
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)) where
+    (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)) where
   pre s h := by
     sig_pre [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-      Spec.P384.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+      Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
       Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, -, ht, hw, h1, h2, h3, -, -, -, h4⟩ := h
     refine ⟨?_, hw, h1, h2, h3, h4, hheld, hfit, by rw [hw] at hdw; exact hdw⟩
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
   post := by
     sig_implies_post [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract,
-      Proof.Ecdsa.verifySig, Spec.P384.curve, Spec.Ecdsa.scratchWords, AArch64.abi,
+      Proof.Ecdsa.verifySig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
       AArch64.argRegs, consts_eq, Abi.withConsts, verifyGAArch64, vfG]
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.Ecdsa.P384.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-      Spec.P384.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+      Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
       Abi.withConsts] at h
     obtain ⟨hsp, hsy, -, h0, h1, h2, h3⟩ := h
     exact ⟨h0, h1, h2, h3, hsp, hsy⟩
   sat := ⟨satStateG, sat_specG⟩
 
 theorem jacPublicG_of_spec {s₁ s₂ : State}
-    (pub : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst
+    (pub : (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst
       (AArch64.abi.withConsts P384Joint.consts)).pub s₁ s₂) :
     JacPublicT p384 "VG_P384_GTAB" s₁ s₂ := by
   sig_pub [Spec.Ecdsa.P384.inst,Proof.Ecdsa.verifyContract,Proof.Ecdsa.verifySig,
-    Spec.P384.curve,Spec.Ecdsa.scratchWords,AArch64.abi,AArch64.argRegs,consts_eq,
+    Spec.P384.curve,Spec.EcKey.P384.compactScratchWords,AArch64.abi,AArch64.argRegs,consts_eq,
     Abi.withConsts] at pub
   obtain ⟨hsp,hsy,inputs,h0,h1,h2,h3⟩ := pub
   refine ⟨⟨hsp,fun r hr => ?_⟩,hsy,?_,?_,?_⟩
@@ -631,8 +632,8 @@ theorem verify_ct (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prime
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P384.curve 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) :
     ConstantTime isa
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pub
+      (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pre
+      (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)).pub
       verifyP384 := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' pre₁ pre₂ pub e₁ e₂
   have hc := p384_ok hI
@@ -643,7 +644,7 @@ theorem verify_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P384.curve 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) :
     Verified AArch64.target verifyP384
-      (Proof.Ecdsa.verifyContract Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)) := by
+      (Proof.Ecdsa.verifyContract (words := Spec.EcKey.P384.compactScratchWords) Spec.Ecdsa.P384.inst (AArch64.abi.withConsts P384Joint.consts)) := by
   refine ⟨fun s hs => ?_, verify_ct hL hO hI hT, impliesG.sat⟩
   obtain ⟨t, s', he, ha, hp⟩ := verify_a64 hL hO hI hT s (impliesG.pre _ hs)
   exact ⟨t, s', he, ha, impliesG.post s s' hs hp⟩
@@ -657,7 +658,7 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierst
     (hT : Weierstrass.CombOkW Spec.P384.curve 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) :
     Verified AArch64.target
       (Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false verifyP384)
-      (Spec.Ecdsa.P384.inst.verifyHashContract (AArch64.abi.withConsts P384Joint.consts) 80) :=
+      (Spec.Ecdsa.P384.inst.verifyHashContract (words := Spec.EcKey.P384.compactScratchWords) (AArch64.abi.withConsts P384Joint.consts) 80) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (verify_verified hL hO hI hT)
     (by taint_decide) (Hash.hashSat_cons (by decide) sat_specG (by decide) fun r hr => by
       simp only [satStateG, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

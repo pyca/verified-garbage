@@ -43617,7 +43617,7 @@ TEXT vg_p521_verify_final<>(SB), NOSPLIT, $0-0
 	VMOV V21.D[0], R30
 	RET
 
-// func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[748]uint64) (ret uint32)
 TEXT ·vgECP384PublicKey(SB), $0-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
@@ -43641,7 +43641,7 @@ TEXT ·vgECP521PublicKey(SB), $0-28
 	MOVW R0, ret+24(FP)
 	RET
 
-// func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[748]uint64) (ret uint32)
 TEXT ·vgECDHP384(SB), $0-36
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
@@ -43667,7 +43667,7 @@ TEXT ·vgECDHP521(SB), $0-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
+// func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[748]uint64) (ret uint32)
 TEXT ·vgECDSAP384Verify(SB), $0-52
 	MOVD public+0(FP), R0
 	MOVD digest_base+8(FP), R1

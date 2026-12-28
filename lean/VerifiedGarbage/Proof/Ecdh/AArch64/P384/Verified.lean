@@ -55,10 +55,10 @@ def ecdhAArch64 : Contract AArch64.isa where
     let out : Region := ⟨s.gpr .x0, 48⟩
     let d : Region := ⟨s.gpr .x1, 48⟩
     let peer : Region := ⟨s.gpr .x2, 97⟩
-    let scratch : Region := ⟨s.gpr .x3, 8192⟩
+    let scratch : Region := ⟨s.gpr .x3, 5984⟩
     s.rd = [d, peer] ∧ s.wr = [out, scratch] ∧ out.Disjoint scratch ∧ out.Disjoint d ∧
       out.Disjoint peer ∧ d.Disjoint scratch ∧ peer.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 48 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .x0).toNat + 48 ≤ 2 ^ 64 ∧ (s.gpr .x3).toNat + 5984 ≤ 2 ^ 64
   post s s' :=
     match ex s.mem (s.gpr .x1) (s.gpr .x2) with
     | some z => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 48 = z
@@ -73,19 +73,19 @@ def satState : State where
   sp := 0x20000
   mem _ := 0
   rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩]
-  wr := [⟨0x1000, 48⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 48⟩, ⟨0x8000, 5984⟩]
 
 theorem implies :
-    ecdhAArch64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi) := by
+    ecdhAArch64.Implies (Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi) := by
   exact
     { pre := by
         sig_implies_pre [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
       post := by
         intro s s' _ h
         sig_post [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
         simp only [ecdhAArch64, ex, Spec.P384.curve] at h
         revert h
@@ -93,11 +93,11 @@ theorem implies :
         rcases q with _ | z <;> exact id
       pub := by
         sig_implies_pub [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64, ex]
       sat := by
         sig_implies_sat [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.P384.compactScratchWords, AArch64.abi,
           AArch64.argRegs, satState] [satState] using satState }
 
 end VG.Proof.Ecdh.AArch64.P384
@@ -278,17 +278,17 @@ theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP384 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     Verified AArch64.target exchangeP384
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi) :=
+      (Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi) :=
   Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct implies
 
 /-- `exchange_scrubbed`, before the function is put in its frame. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP384.body
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P384.exchangeApi)
+      (Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi) 32 :=
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P384.exchangeApi Spec.EcKey.P384.compactScratchWords)
     { code := exchangeP384, verified := ecdh_verified hL hI hO hK } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _) (by dsimp only; lit_decide)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.EcKey.P384.compactScratchWords) (by dsimp only; lit_decide)
 
 /-- ECDH over P-384 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP384`), meets its contract in constant time and
@@ -296,8 +296,8 @@ returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP384
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi n)
+      (Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi n)
     .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P384.inst _ AArch64.abi)
     (exchange_scrubbed.body hL hI hO hK) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
@@ -306,10 +306,10 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstra
 theorem exchange_scrubbed.go (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP384.go
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi (0 + 16 * 1 + 48)) 32 :=
-  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst AArch64.abi n)
+      (Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi (0 + 16 * 1 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.Ecdh.Instance.exchangeContract (words := Spec.EcKey.P384.compactScratchWords) Spec.EcKey.P384.inst AArch64.abi n)
     .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P384.inst _ AArch64.abi) (ecdh_verified hL hI hO hK)
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 16 (by decide)) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 16 (by decide) Spec.EcKey.P384.compactScratchWords) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P384

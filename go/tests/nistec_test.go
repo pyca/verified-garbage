@@ -51,23 +51,8 @@ func p384() curve {
 	return curve{
 		name: "P-384", size: 48,
 		publicKey: p384PublicKey(nistec.ECP384PublicKeyAuto),
-		ecdh: func(out, d, peer []byte) uint32 {
-			var s [1024]uint64
-			return nistec.ECDHP384Auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
-		},
-		verify: func(public, digest, sig []byte) uint32 {
-			var s [1024]uint64
-			return nistec.ECDSAP384VerifyAuto((*[97]byte)(public), digest, (*[96]byte)(sig), &s)
-		},
-	}
-}
-
-// p384PublicKey is for f's working space, S, which has its own length on each
-// architecture.
-func p384PublicKey[S any](f func(*[97]byte, *[48]byte, *S) uint32) publicKeyFn {
-	return func(out, d []byte) uint32 {
-		var s S
-		return f((*[97]byte)(out), (*[48]byte)(d), &s)
+		ecdh:      p384ECDH(nistec.ECDHP384Auto),
+		verify:    p384Verify(nistec.ECDSAP384VerifyAuto),
 	}
 }
 
@@ -80,8 +65,29 @@ func p521() curve {
 	}
 }
 
-// P-521's functions, whose working space, S, has its own length on each
+// The curves' functions, whose working space, S, has its own length on each
 // architecture.
+
+func p384PublicKey[S any](f func(*[97]byte, *[48]byte, *S) uint32) publicKeyFn {
+	return func(out, d []byte) uint32 {
+		var s S
+		return f((*[97]byte)(out), (*[48]byte)(d), &s)
+	}
+}
+
+func p384ECDH[S any](f func(*[48]byte, *[48]byte, *[97]byte, *S) uint32) ecdhFn {
+	return func(out, d, peer []byte) uint32 {
+		var s S
+		return f((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
+	}
+}
+
+func p384Verify[S any](f func(*[97]byte, []byte, *[96]byte, *S) uint32) verifyFn {
+	return func(public, digest, sig []byte) uint32 {
+		var s S
+		return f((*[97]byte)(public), digest, (*[96]byte)(sig), &s)
+	}
+}
 
 func p521PublicKey[S any](f func(*[133]byte, *[66]byte, *S) uint32) publicKeyFn {
 	return func(out, d []byte) uint32 {

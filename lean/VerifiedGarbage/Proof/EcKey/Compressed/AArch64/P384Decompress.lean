@@ -35,7 +35,7 @@ namespace VG.Proof.EcKey.Compressed.AArch64.P384Decompress
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Ecdsa.AArch64.P384
 
-abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress p384
+abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.decompress p384Whole
 
 materialize_shared baseline := code
 
@@ -60,15 +60,15 @@ materialize_shared baseline := code
     Spec.EcKey.Instance.decompressPublicKeySig, hlen, Spec.EcKey.scratchWords,
     abi, argRegs, decompressSatState] [decompressSatState] using (decompressSatState 48)
 
- theorem root_ok : RootOk p384 ((p384.C.p + 1) / 4) := by decide +kernel
+ theorem root_ok : RootOk p384Whole ((p384Whole.C.p + 1) / 4) := by decide +kernel
 
-theorem stepCall : StepCall p384 := stepCall_none (by decide +kernel)
+theorem stepCall : StepCall p384Whole := stepCall_none (by decide +kernel)
 
  theorem verified (hL : Proof.Weierstrass.Law Spec.P384.curve)
     (hI : Proof.Weierstrass.AArch64.InvSounds) :
     Verified target code (Spec.EcKey.P384.inst.decompressPublicKeyContract abi 0) := by
-  have hc := (p384_ok hI).toBaseCfgOk
-  exact Verified.of_correct (decompress_correct p384 hc stepCall _
+  have hc := p384Whole_ok hI
+  exact Verified.of_correct (decompress_correct p384Whole hc stepCall _
     (candidateThree_correct hc stepCall (by decide +kernel) root_ok)
     (by lit_decide)) ct
     (decompress_implies Spec.EcKey.P384.inst _

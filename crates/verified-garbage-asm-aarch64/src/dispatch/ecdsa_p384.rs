@@ -15,13 +15,13 @@
 /// * `public` must be valid for reads of 97 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 96 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 5984 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the 112 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, public: *const [u8; 97], digest: *const u8, digest_len: usize, sig: *const [u8; 96], scratch: *mut [u64; 1024]) -> u32 {
+pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, public: *const [u8; 97], digest: *const u8, digest_len: usize, sig: *const [u8; 96], scratch: *mut [u64; 748]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::ecdsa_p384::vg_ecdsa_p384_verify(public, digest, digest_len, sig, scratch) }
 }
@@ -39,7 +39,7 @@ pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 /// * `out` must be valid for reads and writes of 96 bytes.
 /// * `d` must be valid for reads of 48 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
+/// * `scratch` must be valid for reads and writes of 5984 bytes.
 /// * `hmac` must be valid for reads of `6 * size_of::<usize>()` bytes.
 /// * `digest_len` must be the digest length of the hash function `hmac` names.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
@@ -49,7 +49,7 @@ pub unsafe fn vg_ecdsa_p384_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pub
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_ecdsa_p384_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
+pub unsafe fn vg_ecdsa_p384_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, out: *mut [u8; 96], d: *const [u8; 48], digest: *const u8, digest_len: usize, scratch: *mut [u64; 748], hmac: *const [usize; 6]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::ecdsa_p384::vg_ecdsa_p384_sign(out, d, digest, digest_len, scratch, hmac) }
 }

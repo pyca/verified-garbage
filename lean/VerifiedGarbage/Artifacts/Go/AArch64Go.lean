@@ -46,19 +46,19 @@ namespace VG.Artifacts.Go.AArch64Go
 
 /-- The NIST curves' functions, in stack frames of Go's. -/
 def nistec : List (Artifact AArch64.target) := [
-  Spec.EcKey.P384.publicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP384.go
     verified := Proof.EcKey.AArch64.P384.pk_scrubbed.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.inv },
   (Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP521.go
     verified := Proof.EcKey.AArch64.P521.pk_scrubbed.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.inv },
-  Spec.Ecdh.P384.exchangeApi.artifact AArch64.target {
+  (Spec.Ecdh.P384.exchangeApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP384.go
     verified := Proof.Ecdh.AArch64.P384.exchange_scrubbed.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.inv Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.killed },
   (Spec.Ecdh.P521.exchangeApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdh.AArch64.Fn.exchangeP521.go
     verified := Proof.Ecdh.AArch64.P521.exchange_scrubbed.go Proof.P521.AArch64.hasLaw.law Proof.P521.AArch64.hasLaw.inv Proof.P521.AArch64.hasLaw.prime Proof.P521.AArch64.hasLaw.killed },
-  Spec.Ecdsa.P384.verifyHashApi.artifact AArch64.target {
+  (Spec.Ecdsa.P384.verifyHashApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP384.go
     verified := Proof.Ecdsa.Rfc6979.AArch64.p384Verify.go Proof.P384.AArch64.hasLaw.law Proof.P384.AArch64.hasLaw.prime Proof.P384.AArch64.hasLaw.inv (Proof.P384.gtabOk9 Proof.P384.AArch64.hasLaw.law) },
   (Spec.Ecdsa.P521.verifyHashApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
@@ -69,9 +69,12 @@ spec_apis nistec
 
 public def artifacts : List (Artifact AArch64Go.target) :=
   Artifact.toGoAArch64s
-    [Spec.EcKey.P384.publicKeyApi, Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords,
-      Spec.Ecdh.P384.exchangeApi, Spec.Ecdh.P521.exchangeApi Spec.EcKey.P521.compactScratchWords,
-      Spec.Ecdsa.P384.verifyHashApi, Spec.Ecdsa.P521.verifyHashApi Spec.EcKey.P521.compactScratchWords,
+    [Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.compactScratchWords,
+      Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords,
+      Spec.Ecdh.P384.exchangeApi Spec.EcKey.P384.compactScratchWords,
+      Spec.Ecdh.P521.exchangeApi Spec.EcKey.P521.compactScratchWords,
+      Spec.Ecdsa.P384.verifyHashApi Spec.EcKey.P384.compactScratchWords,
+      Spec.Ecdsa.P521.verifyHashApi Spec.EcKey.P521.compactScratchWords,
       Spec.MlKem.checkEkApi, Spec.MlKem.encapsApi, Spec.MlKem.encapsHApi,
       Spec.MlKem.keyGenMatrixApi, Spec.MlKem.decapsMatrixApi,
       Spec.MlKem1024.checkEkApi, Spec.MlKem1024.encapsApi, Spec.MlKem1024.encapsHApi,
