@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 public import VerifiedGarbage.Impl.TripleDes.X86.ExpandKey
 public import VerifiedGarbage.Proof.Rc2.X86.KeySteps
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -1700,7 +1701,7 @@ theorem expandKey_ok (s : State) (hp : HeadPre s) :
     WP isa Impl.TripleDes.X86.Key.expandKey s (ExpandPost s) := by
   rw [Impl.TripleDes.X86.Key.expandKey]
   apply WP.seq
-  apply WP.mono (saveWithArg_ok s 4 hp.argRead hp.scratchFit hp.saveWrites)
+  apply WP.mono (saveWithArg_ok s 4 hp.argRead hp.scratchFit fun i hi => hp.saveWrites i (by omega))
   intro s₁ h₁
   obtain sp₁ : s₁.gpr .esp = s.gpr .esp := h₁.reg .esp (by decide) (by decide)
   obtain ghostSP : (preparedKey s).gpr .esp = s.gpr .esp := gpr_setReg_of_ne s _ (by decide)
@@ -1743,7 +1744,7 @@ theorem expandKey_ok (s : State) (hp : HeadPre s) :
       (Region.contains_self _ _) (by
         intro r hr
         rcases List.mem_cons.mp hr with rfl | hr
-        · rw [output₁]; exact (hp.outputScratch.sub_right (scratchSub i hi)).symm
+        · rw [output₁]; exact (hp.outputScratch.sub_right (scratchSub i (by omega))).symm
         · obtain rfl := List.mem_singleton.mp hr
           obtain sep := savedSlot_work_disjoint s₁ i hi
           rw [h₁.bp] at sep
@@ -1751,11 +1752,11 @@ theorem expandKey_ok (s : State) (hp : HeadPre s) :
     obtain saved₁ := h₁.saved i hi
     rw [h₁.bp] at saved₁
     exact hm.trans saved₁
-  obtain reads₂ : ∀ i < 4, InRegions (s₂.rd ++ s₂.wr)
+  obtain reads₂ : ∀ i < 3, InRegions (s₂.rd ++ s₂.wr)
       (addr32 (s₂.gpr .edx) + BitVec.ofNat 64 (4 * i)) 4 := by
     intro i hi
     rw [h₂.rd, h₂.wr, h₁.rd, h₁.wr, bp₂]
-    obtain ⟨r, hr, hc⟩ := hp.saveWrites i hi
+    obtain ⟨r, hr, hc⟩ := hp.saveWrites i (by omega)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   apply WP.mono (blockRestore_ok s s₂ saved₂ (by rw [bp₂]; exact hp.scratchFit) reads₂)
   intro s₃ h₃
@@ -1922,14 +1923,16 @@ theorem expand_correct (s : State) (hs : contract.pre s) :
     WP isa Impl.TripleDes.X86.Key.expandKey s (fun s' => abiPreserved s s' ∧ contract.post s s') := by
   obtain hp := headPre_of_contract s hs
   obtain ⟨_, _, _, _, _, _, _, retOutput, retScratch, _⟩ := hs
+  refine WP.of_fp (show noFp Impl.TripleDes.X86.Key.expandKey = true by lit_decide) ?_
   apply WP.mono (expandKey_ok s hp)
-  intro s' hpost
+  intro s' hpost hbp
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
-    obtain regs : ∀ r ∈ calleeSaved, r ∈ Impl.TripleDes.X86.savedRegs ∨ r = .esp := by decide
-    rcases regs r hr with saved | rfl
+    obtain regs : ∀ r ∈ calleeSaved, r ∈ Impl.TripleDes.X86.savedRegs ∨ r = .esp ∨ r = .ebp := by decide
+    rcases regs r hr with saved | rfl | rfl
     · exact hpost.saved r saved
     · exact hpost.sp
+    · exact hbp
   · apply hpost.frame.readW (r := ⟨addr32 (s.gpr .esp), 4⟩) (Region.contains_self _ _) _ (by decide)
     intro r hr
     rcases List.mem_cons.mp hr with rfl | hr

@@ -23,7 +23,7 @@ saves and restores the caller's registers as `saveWithArg` and
 namespace VG.Impl.TripleDes.X86
 open VG.X86
 
-def savedRegs : List Reg := [.ebp, .ebx, .esi, .edi]
+def savedRegs : List Reg := [.ebx, .esi, .edi]
 def saveWithArg (slot : Nat) : List Instr :=
   ([.mov .eax (.mem (memOp .esp (4 * slot)))] : List Instr) ++
     savedRegs.zipIdx.map (fun (r, i) => .store (memOp .eax (4 * i)) r) ++

@@ -14,6 +14,7 @@ public import VerifiedGarbage.Proof.TripleDes.X86.Bitsliced.Batch
 public import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
 public import VerifiedGarbage.Spec.TripleDes
 public import VerifiedGarbage.TCB.X86.Target
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import Batteries.Logic
 import Std.Data.DTreeMap.Internal.Operations
 import VerifiedGarbage.Proof.CmacTripleDes.X86.Block
@@ -1457,41 +1458,36 @@ open VG.Proof.Rc2.X86 (Keep addr32)
 theorem subtract_zero (x : BitVec 32) : x - (0 : BitVec 32) = x := by bv_omega
 
 def savedMem (s : State) : Mem :=
-  (((s.mem.writeW (addr32 (s.gpr .eax) + BitVec.ofNat 64 512) (s.gpr .ebp)).writeW
-    (addr32 (s.gpr .eax) + BitVec.ofNat 64 516) (s.gpr .ebx)).writeW
-    (addr32 (s.gpr .eax) + BitVec.ofNat 64 520) (s.gpr .esi)).writeW
-    (addr32 (s.gpr .eax) + BitVec.ofNat 64 524) (s.gpr .edi)
+  ((s.mem.writeW (addr32 (s.gpr .eax) + BitVec.ofNat 64 512) (s.gpr .ebx)).writeW
+    (addr32 (s.gpr .eax) + BitVec.ofNat 64 516) (s.gpr .esi)).writeW
+    (addr32 (s.gpr .eax) + BitVec.ofNat 64 520) (s.gpr .edi)
 
 theorem save_ok (s : State) (fit : (s.gpr .eax).toNat + 1024 ≤ 2 ^ 32)
-    (hw : ∀ k ∈ [512, 516, 520, 524], InRegions s.wr (addr (s.gpr .eax) k) 4) :
+    (hw : ∀ k ∈ [512, 516, 520], InRegions s.wr (addr (s.gpr .eax) k) 4) :
     ∃ s', runBlock isa Impl.TripleDes.X86.Ecb.save s = some s' ∧ Keep [] {s with mem := savedMem s} s' := by
   obtain h0 := hw 512 (by decide)
   obtain h1 := hw 516 (by decide)
   obtain h2 := hw 520 (by decide)
-  obtain h3 := hw 524 (by decide)
-  simp only [addr] at h0 h1 h2 h3
+  simp only [addr] at h0 h1 h2
   refine ⟨_, by
-    change runBlock isa [.store (memOp .eax 512) .ebp, .store (memOp .eax 516) .ebx,
-      .store (memOp .eax 520) .esi, .store (memOp .eax 524) .edi] s = _
+    change runBlock isa [.store (memOp .eax 512) .ebx, .store (memOp .eax 516) .esi,
+      .store (memOp .eax 520) .edi] s = _
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.store32, State.ea,
-      memOp, h0, h1, h2, h3, ite_true]
+      memOp, h0, h1, h2, ite_true]
     rfl, ?_⟩
   refine ⟨fun _ _ => rfl, ?_, rfl, rfl⟩
-  change (((s.mem.writeW (addr (s.gpr .eax) 512) (s.gpr .ebp)).writeW
-    (addr (s.gpr .eax) 516) (s.gpr .ebx)).writeW
-    (addr (s.gpr .eax) 520) (s.gpr .esi)).writeW
-    (addr (s.gpr .eax) 524) (s.gpr .edi) = savedMem s
+  change ((s.mem.writeW (addr (s.gpr .eax) 512) (s.gpr .ebx)).writeW
+    (addr (s.gpr .eax) 516) (s.gpr .esi)).writeW
+    (addr (s.gpr .eax) 520) (s.gpr .edi) = savedMem s
   unfold savedMem
   rw [addr_eq (by omega_using [fit] : (s.gpr .eax).toNat + 512 < 2 ^ 32),
     addr_eq (by omega_using [fit] : (s.gpr .eax).toNat + 516 < 2 ^ 32),
-    addr_eq (by omega_using [fit] : (s.gpr .eax).toNat + 520 < 2 ^ 32),
-    addr_eq (by omega_using [fit] : (s.gpr .eax).toNat + 524 < 2 ^ 32)]
+    addr_eq (by omega_using [fit] : (s.gpr .eax).toNat + 520 < 2 ^ 32)]
   rfl
 
 theorem savedMem_frame (s : State) :
     Frame [⟨addr32 (s.gpr .eax), 1024⟩] s.mem (savedMem s) := by
   unfold savedMem
-  apply Frame.writeW _ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   apply Frame.writeW _ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   apply Frame.writeW _ (List.mem_singleton_self _) _ (Offset.contains_base _ (by decide) (by decide))
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _
@@ -1526,61 +1522,56 @@ theorem setup_ok (s : State)
 
 theorem restore_ok (original s : State)
     (ha : InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4)
-    (hr : ∀ k ∈ [512, 516, 520, 524], InRegions (s.rd ++ s.wr) (addr (arg s 3) k) 4)
-    (hv : ∀ i < 4, s.mem.readW (addr (arg s 3) (512 + 4 * i)) 32 = original.gpr (savedReg i)) :
+    (hr : ∀ k ∈ [512, 516, 520], InRegions (s.rd ++ s.wr) (addr (arg s 3) k) 4)
+    (hv : ∀ i < 3, s.mem.readW (addr (arg s 3) (512 + 4 * i)) 32 = original.gpr (savedReg i)) :
     ∃ s', runBlock isa Impl.TripleDes.X86.Ecb.restore s = some s' ∧
       (∀ r ∈ savedRegs, s'.gpr r = original.gpr r) ∧
       Keep (.eax :: savedRegs) s s' := by
   obtain h0 := hr 512 (by decide)
   obtain h1 := hr 516 (by decide)
   obtain h2 := hr 520 (by decide)
-  obtain h3 := hr 524 (by decide)
   obtain v0 := hv 0 (by decide)
   obtain v1 := hv 1 (by decide)
   obtain v2 := hv 2 (by decide)
-  obtain v3 := hv 3 (by decide)
-  simp only [addr] at h0 h1 h2 h3
+  simp only [addr] at h0 h1 h2
   obtain he : exec (.mov .eax (.mem (memOp .esp 16))) s = some (s.setReg .eax (arg s 3)) := by
     simp only [exec, readSrc, State.load32, State.ea, memOp]
     change (if InRegions (s.rd ++ s.wr) (wordAddr (s.gpr .esp) 4) 4 then
       some (s.mem.readW (wordAddr (s.gpr .esp) 4) 32) else none).map (s.setReg .eax) = _
     rw [ite_eq_left ha, ← argument_word s 3, Option.map_some]
   refine ⟨_, by
-    change runBlock isa [.mov .eax (.mem (memOp .esp 16)), .mov .ebp (.mem (memOp .eax 512)),
-      .mov .ebx (.mem (memOp .eax 516)), .mov .esi (.mem (memOp .eax 520)),
-      .mov .edi (.mem (memOp .eax 524))] s = _
+    change runBlock isa [.mov .eax (.mem (memOp .esp 16)), .mov .ebx (.mem (memOp .eax 512)),
+      .mov .esi (.mem (memOp .eax 516)), .mov .edi (.mem (memOp .eax 520))] s = _
     simp only [runBlock_cons, he, runStep_some]
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc,
-      State.load32, State.ea, memOp, h0, h1, h2, h3, ite_true, Option.map_some,
+      State.load32, State.ea, memOp, h0, h1, h2, ite_true, Option.map_some,
       gpr_setReg, mem_setReg, rd_setReg, wr_setReg, reduceCtorEq, ite_false]
     rfl, ?_, ?_⟩
   · intro r hr
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact v0
     · exact v1
     · exact v2
-    · exact v3
   · refine ⟨?_, rfl, rfl, rfl⟩
     intro r hr
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2, ite_false]
+    simp only [gpr_setReg, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2, ite_false]
 
 theorem savedMem_eq (s : State) : savedMem s = VG.Proof.Rc2.X86.saveMem s.mem
-    (addr32 (s.gpr .eax) + BitVec.ofNat 64 512) (fun i => s.gpr (savedReg i)) 4 := by
+    (addr32 (s.gpr .eax) + BitVec.ofNat 64 512) (fun i => s.gpr (savedReg i)) 3 := by
   simp only [VG.Proof.Rc2.X86.saveMem_succ]
-  change savedMem s = (((s.mem.writeW ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 0) (s.gpr .ebp)).writeW
-    ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 4) (s.gpr .ebx)).writeW
-    ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 8) (s.gpr .esi)).writeW
-    ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 12) (s.gpr .edi)
+  change savedMem s = ((s.mem.writeW ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 0) (s.gpr .ebx)).writeW
+    ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 4) (s.gpr .esi)).writeW
+    ((addr32 (s.gpr .eax) + BitVec.ofNat 64 512) + BitVec.ofNat 64 8) (s.gpr .edi)
   simp only [Offset.add_ofNat_add_ofNat]
   rfl
 
-theorem savedMem_read (s : State) (i : Nat) (hi : i < 4) :
+theorem savedMem_read (s : State) (i : Nat) (hi : i < 3) :
     (savedMem s).readW (addr32 (s.gpr .eax) + BitVec.ofNat 64 (512 + 4 * i)) 32 =
       s.gpr (savedReg i) := by
   rw [savedMem_eq, ← Offset.add_ofNat_add_ofNat]
-  exact VG.Proof.Rc2.X86.saveMem_read _ _ _ 4 (by decide) i hi
+  exact VG.Proof.Rc2.X86.saveMem_read _ _ _ 3 (by decide) i hi
 
 end VG.Proof.TripleDes.X86.Ecb
 
@@ -1646,6 +1637,11 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     obtain hc := argContainsCount s 4 spFit (i - 1) (by omega_using [hlo, hhi])
     rw [show 4 + 4 * (i - 1) = 4 * i by omega_using [hlo]] at hc
     exact ⟨⟨argAddr s 0, 16⟩, by simp, hc⟩
+  obtain hfp : noFp (Impl.TripleDes.X86.Ecb.ecb d) = true := by
+    cases d
+    · exact (show noFp Impl.TripleDes.X86.Ecb.encrypt = true by lit_decide)
+    · exact (show noFp Impl.TripleDes.X86.Ecb.decrypt = true by lit_decide)
+  refine WP.of_fp hfp ?_
   rw [Impl.TripleDes.X86.Ecb.ecb]
   apply WP.seq
   obtain ⟨s₀, run₀, buf₀, keep₀⟩ := loadScratch_ok s (argRead 4 (by decide) (by decide))
@@ -1657,10 +1653,10 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
     intro k hk
     rw [keep₀.wr, buf₀, addr_eq (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl <;> omega_using [bufFit])]
+      rcases hk with rfl | rfl | rfl <;> omega_using [bufFit])]
     exact writes k (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl <;> decide))
+      rcases hk with rfl | rfl | rfl <;> decide))
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   have g₁ (r : Reg) : s₁.gpr r = s₀.gpr r := keep₁.reg r (by simp)
   obtain sp₁ : s₁.gpr .esp = s.gpr .esp := (g₁ .esp).trans (g₀ .esp (by decide))
@@ -1730,33 +1726,34 @@ theorem ecb_correct (d : Spec.TripleDes.Direction) (s : State) (hs : (contract d
   obtain rd₃ := h₃.rd.trans rd₂
   obtain wr₃ := h₃.wr.trans wr₂
   obtain buf₃ : arg s₃ 3 = arg s 3 := h₃.buf.trans buf₂
-  obtain reads₃ : ∀ k ∈ [512, 516, 520, 524], InRegions (s₃.rd ++ s₃.wr) (addr (arg s₃ 3) k) 4 := by
+  obtain reads₃ : ∀ k ∈ [512, 516, 520], InRegions (s₃.rd ++ s₃.wr) (addr (arg s₃ 3) k) 4 := by
     intro k hk
     obtain bound : k + 4 ≤ 1024 := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-      rcases hk with rfl | rfl | rfl | rfl <;> decide
+      rcases hk with rfl | rfl | rfl <;> decide
     rw [rd₃, wr₃, buf₃, addr_eq (by omega_using [bufFit, bound])]
     obtain ⟨r, hr, hc⟩ := writes k bound
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  obtain stored₃ : ∀ i < 4, s₃.mem.readW (addr (arg s₃ 3) (512 + 4 * i)) 32 = s.gpr (savedReg i) := by
+  obtain stored₃ : ∀ i < 3, s₃.mem.readW (addr (arg s₃ 3) (512 + 4 * i)) 32 = s.gpr (savedReg i) := by
     intro i hi
-    obtain h := h₃.saved i hi
+    obtain h := h₃.saved i (by omega)
     rw [buf₂, mem₂, ← buf₀, savedMem_read s₀ i hi] at h
     rw [buf₀] at h
     rw [buf₃, addr_eq (by omega_using [bufFit, hi])]
-    obtain reg : savedReg i ≠ .eax := (show ∀ i < 4, savedReg i ≠ .eax by decide) i hi
+    obtain reg : savedReg i ≠ .eax := (show ∀ i < 3, savedReg i ≠ .eax by decide) i hi
     exact h.trans (g₀ _ reg)
   obtain ⟨s₄, run₄, saved₄, keep₄⟩ := restore_ok s s₃
     (by rw [rd₃, wr₃, h₃.reg .esp (by decide) (by decide) (by decide), sp₂]; exact argRead 4 (by decide) (by decide))
     reads₃ stored₃
-  refine WP.of_runBlock ⟨s₄, run₄, ?_⟩
+  refine WP.of_runBlock ⟨s₄, run₄, fun hbp => ?_⟩
   constructor
   · constructor
     · intro r hr
-      obtain regs : ∀ r ∈ calleeSaved, r ∈ savedRegs ∨ r = .esp := by decide
-      rcases regs r hr with saved | rfl
+      obtain regs : ∀ r ∈ calleeSaved, r ∈ savedRegs ∨ r = .esp ∨ r = .ebp := by decide
+      rcases regs r hr with saved | rfl | rfl
       · exact saved₄ r saved
       · rw [keep₄.reg .esp (by decide), h₃.reg .esp (by decide) (by decide) (by decide), sp₂]
+      · exact hbp
     · have stackRet : (Region.mk (addr32 (s.gpr .esp)) 4).Disjoint (below (s.gpr .esp) 16) := by
         change (Region.mk (addr32 (s.gpr .esp)) 4).Disjoint ⟨_, 16⟩
         rw [VG.X86.Taint.sub_setWidth stackLo]

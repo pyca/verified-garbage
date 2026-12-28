@@ -17,10 +17,9 @@ vg_triple_des_expand_key:
 	add eax, 20
 	mov DWORD PTR [esp+16], eax
 	mov eax, DWORD PTR [esp+16]
-	mov DWORD PTR [eax], ebp
-	mov DWORD PTR [eax+4], ebx
-	mov DWORD PTR [eax+8], esi
-	mov DWORD PTR [eax+12], edi
+	mov DWORD PTR [eax], ebx
+	mov DWORD PTR [eax+4], esi
+	mov DWORD PTR [eax+8], edi
 	mov edx, eax
 	mov ecx, DWORD PTR [esp+12]
 	mov DWORD PTR [edx+16], ecx
@@ -701,10 +700,9 @@ vg_triple_des_expand_key:
 	mov DWORD PTR [ecx+380], eax
 29:
 	mov eax, edx
-	mov ebp, DWORD PTR [eax]
-	mov ebx, DWORD PTR [eax+4]
-	mov esi, DWORD PTR [eax+8]
-	mov edi, DWORD PTR [eax+12]
+	mov ebx, DWORD PTR [eax]
+	mov esi, DWORD PTR [eax+4]
+	mov edi, DWORD PTR [eax+8]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+20], xmm0
@@ -767,10 +765,9 @@ vg_triple_des_ecb_encrypt:
 	add eax, 20
 	mov DWORD PTR [esp+16], eax
 	mov eax, DWORD PTR [esp+16]
-	mov DWORD PTR [eax+512], ebp
-	mov DWORD PTR [eax+516], ebx
-	mov DWORD PTR [eax+520], esi
-	mov DWORD PTR [eax+524], edi
+	mov DWORD PTR [eax+512], ebx
+	mov DWORD PTR [eax+516], esi
+	mov DWORD PTR [eax+520], edi
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+12]
@@ -833,10 +830,9 @@ vg_triple_des_ecb_encrypt:
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [eax+512]
-	mov ebx, DWORD PTR [eax+516]
-	mov esi, DWORD PTR [eax+520]
-	mov edi, DWORD PTR [eax+524]
+	mov ebx, DWORD PTR [eax+512]
+	mov esi, DWORD PTR [eax+516]
+	mov edi, DWORD PTR [eax+520]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	mov ecx, esp
@@ -891,10 +887,9 @@ vg_triple_des_ecb_decrypt:
 	add eax, 20
 	mov DWORD PTR [esp+16], eax
 	mov eax, DWORD PTR [esp+16]
-	mov DWORD PTR [eax+512], ebp
-	mov DWORD PTR [eax+516], ebx
-	mov DWORD PTR [eax+520], esi
-	mov DWORD PTR [eax+524], edi
+	mov DWORD PTR [eax+512], ebx
+	mov DWORD PTR [eax+516], esi
+	mov DWORD PTR [eax+520], edi
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+12]
@@ -957,10 +952,9 @@ vg_triple_des_ecb_decrypt:
 	jne 21b
 20:
 	mov eax, DWORD PTR [esp+16]
-	mov ebp, DWORD PTR [eax+512]
-	mov ebx, DWORD PTR [eax+516]
-	mov esi, DWORD PTR [eax+520]
-	mov edi, DWORD PTR [eax+524]
+	mov ebx, DWORD PTR [eax+512]
+	mov esi, DWORD PTR [eax+516]
+	mov edi, DWORD PTR [eax+520]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	mov ecx, esp
