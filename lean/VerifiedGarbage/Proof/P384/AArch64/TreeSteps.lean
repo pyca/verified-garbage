@@ -17,33 +17,33 @@ namespace VG.Proof.P384.AArch64.TreeSteps
 
 open VG VG.AArch64 VG.Impl.P384.AArch64 VG.Proof.P384.AArch64 VG.Proof.P384.AArch64.TreeCol VG.Impl.P384.AArch64.Tree
 open VG.Proof.Mont.AArch64.P384Field (p)
-open VG.Proof.Fe58.AArch64 (T M Kv ex ins_ex M.set M.setV)
+open VG.Proof.Fe58.AArch64 (Area T M Kv ex ins_ex M.set M.setV)
 
 variable {q : Nat} [NeZero q]
 
 /-! ## Steps, products by calls and additions inline -/
 
 section
-variable {b : Addr}
+variable {b : Area}
 
 theorem stepIn_eq (s : Step) : stepIn s = stepIC s := rfl
 
 theorem stepM_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {E : Nat → Fin q} {V : List Nat} {m : M} (h0 : m.g .x0 = b)
-    (hV : Sv E V m) {s : Step} (hs : okS s = true) (hr : ∀ n ∈ rdS s, n ∈ V) :
+    (hV : Sv E V m) {s : Step} (hs : okS s = true) (hn : 6 * s.o + 6 ≤ b.n ∧ 6 * s.a + 6 ≤ b.n ∧ 6 * s.b + 6 ≤ b.n) (hr : ∀ n ∈ rdS s, n ∈ V) :
     T b (stepM s) m fun m' => Sv (upd E s.o (evS h E s)) (s.o :: V) m' ∧ Kv stepR [OV] (wrS s.o) m m' ∧ (s.k = .mul ∨ s.k = .sqr → sl m' s.o < p) := by
   unfold stepM
   split
-  · rw [stepIn_eq]; exact stepI_ok hq hh h0 hV hs hr
-  · exact step_ok hq hh h0 hV hs hr
+  · rw [stepIn_eq]; exact stepI_ok hq hh h0 hV hs hn hr
+  · exact step_ok hq hh h0 hV hs hn hr
 
-theorem stepsM_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs V ss = true →
+theorem stepsM_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) : ∀ (ss : List Step) {E : Nat → Fin q} {V L : List Nat} {m : M}, m.g .x0 = b → Sv E V m → Lt L m → okSs 48 V ss = true →
     T b (stepsM ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV] (wrSs ss) m m'
   | [], _, _, _, _, _, hV, hL, _ => T.nil ⟨hV, hL, Kv.refl _ _ _ _⟩
   | s :: ss, E, V, L, m, h0, hV, hL, hs => by
     simp only [okSs, Bool.and_eq_true] at hs
     obtain ⟨⟨h1, h3⟩, h4⟩ := hs
-    refine T.seq (T.mono (stepM_ok hq hh h0 hV h1 fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
-      T.mono (stepsM_ok hq hh ss ((k.g _ (by decide)).trans h0) q (hL.step h1 k.w l) h4) fun m₂ ⟨q', l', k'⟩ =>
+    refine T.seq (T.mono (stepM_ok hq hh h0 hV h1.1 (below_n h1.2 b.six48) fun n hn => by simpa using List.all_eq_true.mp h3 n hn) fun m₁ ⟨q, k, l⟩ =>
+      T.mono (stepsM_ok hq hh ss ((k.g _ (by decide)).trans h0) q (hL.step h1.1 k.w l) h4) fun m₂ ⟨q', l', k'⟩ =>
         ⟨q', l', (⟨k.g, k.v, fun j hj => k.w j fun c => hj ⟨s, List.mem_cons_self, c⟩⟩ : Kv stepR [OV] (wrSs (s :: ss)) m m₁).trans k'
           (fun _ h => h) (fun _ h => h) fun j ⟨x, hx, hj⟩ => ⟨x, List.mem_cons_of_mem _ hx, hj⟩⟩)
 
@@ -57,7 +57,7 @@ theorem ltW {L : List Nat} {m n : M} (h : Lt L m) (w : n.w = m.w) : Lt L n :=
 
 /-- A column's function: its steps, `x30` kept in lane 0 of `v29`. -/
 theorem colFn_ok (hq : q = p) {h : Fin q} (hh : 2 * h = 1) {name : String} {ss : List Step} {E : Nat → Fin q} {V L : List Nat}
-    {m : M} (h0 : m.g .x0 = b) (hV : Sv E V m) (hL : Lt L m) (hs : okSs V ss = true) :
+    {m : M} (h0 : m.g .x0 = b) (hV : Sv E V m) (hL : Lt L m) (hs : okSs 48 V ss = true) :
     T b (colFn name ss) m fun m' => Sv (evs h E ss) (outV V ss) m' ∧ Lt (ltV L ss) m' ∧ Kv stepR [OV, .v29] (wrSs ss) m m' ∧
       m'.e = m.e := by
   refine T.callE fun n gn vn wn en => ?_

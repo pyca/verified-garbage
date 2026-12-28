@@ -10,8 +10,8 @@ public import VerifiedGarbage.Impl.Frame.AArch64
 
 /-! # ECDH over P-384 on AArch64
 
-`[k]P` by `Impl/P384/AArch64/Window.lean`, whose area is the second half of the
-working space: the table's sixteen sums, one inversion for their affine coordinates,
+`[k]P` by `Impl/P384/AArch64/Window.lean`, whose area is the working
+space's end: the table's sixteen sums, one inversion for their affine coordinates,
 and the main loop, which takes the scalar's odd digits. An invalid scalar
 executes as any other, and the final range check rejects it.
 -/
@@ -23,25 +23,30 @@ namespace VG.Impl.Ecdh.AArch64.P384Window
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdh.AArch64
 open VG.Impl.Fe58.AArch64.Area (near)
 
-/-- Slot `n` of the area. -/
-def at_ (n : Nat) : Nat := 4096 + 48 * n
+/-- Slot `n` of the area at byte `o`. -/
+def at_ (o n : Nat) : Nat := o + 48 * n
 
-/-- The table's sums, of entries 0 to `w`, and the inverse of the last one's `Z` in slot 12. -/
-def tableW (w : Nat) (c : Cfg) : Prog isa :=
-  .seq (.block (copy 6 (at_ 13) (c.sl ONEP) ++ copy 6 (at_ 14) (c.sl PX) ++ copy 6 (at_ 15) (c.sl PY))) <|
-  .seq (near (P384.AArch64.tfwdW w)) <|
-  .seq (.block (copy 6 (c.sl RZ) (at_ 12))) <|
-  .seq c.pPow (.block (copy 6 (at_ 12) (c.sl ACC)))
+/-- Where `[k]P`'s area is: the table's slots, from the thirteenth on, are past what an inversion
+writes (`Cfg.LowInv6`). -/
+def areaK : Nat := 2880
+
+/-- The table's sums, of entries 0 to `w`, and the inverse of the last one's `Z` in slot 12. The area at `o` has
+`6 (34 + 2 w)` words of slots, and two for saved registers. -/
+def tableW (o w : Nat) (c : Cfg) : Prog isa :=
+  .seq (.block (copy 6 (at_ o 13) (c.sl ONEP) ++ copy 6 (at_ o 14) (c.sl PX) ++ copy 6 (at_ o 15) (c.sl PY))) <|
+  .seq (near (P384.AArch64.tfwdW w) (6 * (34 + 2 * w)) o) <|
+  .seq (.block (copy 6 (c.sl RZ) (at_ o 12))) <|
+  .seq c.pPow (.block (copy 6 (at_ o 12) (c.sl ACC)))
 
 /-- The table of eight entries. -/
-def table (c : Cfg) : Prog isa := tableW 7 c
+def table (o : Nat) (c : Cfg) : Prog isa := tableW o 7 c
 
 /-- `[k]P` up to its sign: its affine `x` is `RX / RZ`. -/
 def multiply (c : Cfg) : Prog isa :=
-  .seq (tableW 15 c) <|
-  .seq (.block (copy 6 (at_ 10) (c.sl K) ++ copy 6 (at_ 11) (c.sl MN))) <|
-  .seq (near (.seq (P384.AArch64.tbackW 15) P384.AArch64.mult)) <|
-  .block (copy 6 (c.sl RX) (at_ 0) ++ copy 6 (c.sl RZ) (at_ 1))
+  .seq (tableW areaK 15 c) <|
+  .seq (.block (copy 6 (at_ areaK 10) (c.sl K) ++ copy 6 (at_ areaK 11) (c.sl MN))) <|
+  .seq (near (.seq (P384.AArch64.tbackW 15) P384.AArch64.mult) 384 areaK) <|
+  .block (copy 6 (c.sl RX) (at_ areaK 0) ++ copy 6 (c.sl RZ) (at_ areaK 1))
 
 end VG.Impl.Ecdh.AArch64.P384Window
 

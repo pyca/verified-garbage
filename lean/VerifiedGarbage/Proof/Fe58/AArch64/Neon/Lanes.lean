@@ -24,7 +24,7 @@ open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.
 open VG.Proof.Curve448.AArch64.Neon (toNat_vword toNat_vdword vdword_and vdword_words vword_lo umull_lane umlal_lane
   trn1_0 trn1_1 trn2_0 trn2_1 uzp1_0 uzp1_1 uzp1_2 uzp1_3 extv ext8_0 ext8_1 ext8_2 ext8_3)
 
-variable {b : Area}
+variable {b : Wide}
 
 /-! ## Registers -/
 

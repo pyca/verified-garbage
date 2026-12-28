@@ -18,7 +18,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 theorem C_lt27 {k : Nat} (hk : k < 18) : C k < 27 := by unfold C; split <;> omega
 

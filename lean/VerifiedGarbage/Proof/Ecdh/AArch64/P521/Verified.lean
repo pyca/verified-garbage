@@ -40,7 +40,7 @@ open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 3304 + 8 * 180)
     (hk : (instrs (table c 16 603 3304)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {A : Area} {D : Prog isa} (hD : DblOk c.C A D) {Ad : Prog isa} (hAd : MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c)) (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A) (hAn : 603 + 2 < A.n)
+    (H : Crv c.C) {A : Wide} {D : Prog isa} (hD : DblOk c.C A D) {Ad : Prog isa} (hAd : MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c)) (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A) (hAn : 603 + 2 < A.n)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     WP isa (multiply c D Ad) s fun t => Part (mulWN c A.n 3304) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
@@ -71,7 +71,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
   have t8 := t3.sm (by decide) fun n h1 h2 => g8 n h2 (by omega) (by omega)
   -- The multiplication.
   have z8 := ho.scr h9 (q8.scr hs)
-  refine WP.seq (WP.mono (near_stAW (W := mulWN c A.n 3304) (V := lpW) (B := fun j => j < 603 ∨ 606 ≤ j) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) hA z8 hAn (fun j hj => by omega) (fun m hx hm _ => ?_) hW)
+  refine WP.seq (WP.mono (near_stAW (W := mulWN c A.n 3304) (V := lpW) (B := fun j => j < 603 ∨ 606 ≤ j) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) hA z8 (Nat.lt_of_succ_lt hAn) (fun j hj => by omega) (fun m hx hm _ => ?_) hW)
     fun s9 ⟨⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩, _⟩ => ?_)
   · have s8 (n : Nat) (h : n < 67) : Sm m n (look A s8) n := fun i hi => hm _ (by omega)
     have t8 := t8.sm (by decide) fun n _ h => s8 n h
@@ -104,12 +104,12 @@ structure Mulled (c : Cfg) (base : Addr) (P : Point c.C) (s t : State) : Prop wh
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 3304 + 8 * 180)
     (hk : (instrs (table c 16 603 3304)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {D : Prog isa} (hD : ∀ A : Area, A.n = 611 → DblOk c.C A D) {Ad : Prog isa}
-    (hAd : ∀ A : Area, A.n = 611 → MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (H : Crv c.C) {D : Prog isa} (hD : ∀ A : Wide, A.n = 611 → DblOk c.C A D) {Ad : Prog isa}
+    (hAd : ∀ A : Wide, A.n = 611 → MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     WP isa (multiply c D Ad) s (Mulled c base P s) := by
-  obtain ⟨A, hA, hAn⟩ : ∃ A : Area, A.base = base + 3304#64 ∧ A.n = 611 := ⟨⟨base + 3304#64, 611, by decide, by decide⟩, rfl, rfl⟩
+  obtain ⟨A, hA, hAn⟩ : ∃ A : Wide, A.base = base + 3304#64 ∧ A.n = 611 := ⟨⟨⟨base + 3304#64, 611, by decide, by decide⟩, show 512 ≤ 611 by decide⟩, rfl, rfl⟩
   refine WP.mono (main_ok hc h9 hp hw hk H (hD A hAn) (hAd A hAn) hs hA ⟨by decide, by decide, by rw [hAn]⟩ (by omega) F hP hrep) fun s1 ⟨k, l, q⟩ => ⟨?_, l, q⟩
   rw [hAn] at k
   exact k
@@ -229,8 +229,8 @@ theorem last_v21 : (instrs (.seq p521.pPow (Impl.Ecdh.AArch64.Cfg.middle p521)))
 /-- The exchange computes the specification. -/
 theorem exchange_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) {D Ad : Prog isa}
-    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
-    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
+    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Wide, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
+    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Wide, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
     (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521)) (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521))
     {s : State} (hs : EPreX p521 [] s) : WP isa (P521Window.exchange D Ad) s (EFin p521 s) := by
   have hc := p521_ok hI
@@ -252,8 +252,8 @@ theorem exchange_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AAr
 /-- The exchange, with its multiplication's doublings by `D` and mixed additions by `Ad`, which keeps `v8`–`v15` (`hv`). -/
 theorem ecdh_with (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) {D Ad : Prog isa}
-    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
-    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
+    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Wide, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
+    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Wide, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
     (hnf : (P521Window.exchange D Ad).noFrames = true)
     (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521)) (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521))
     (hv : ∀ {s t s'}, Exec isa (P521Window.exchange D Ad) s t s' →

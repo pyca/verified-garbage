@@ -21,7 +21,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 /-! ## Independence of the woven code -/
 
@@ -371,7 +371,7 @@ theorem maddN_ev {p : Nat} [NeZero p] (E F G : Nat → Fin p) (hF : ∀ n ∈ [4
 
 /-- The mixed addition, its products two at a time in AdvSIMD where they do not wait on each other. -/
 theorem maddN_mok (H : Crv C) : MaddOk C b maddN := fun m c hB => by
-  have hn : 234 ≤ b.n := Nat.le_trans (by decide) b.le
+  have hn : 234 ≤ b.n := Nat.le_trans (by decide) b.wide
   refine T.seq (T.mono (stepsFn_ok H maddNH c hB (by decide)) fun m1 ⟨b1, e1, k1⟩ => ?_)
   have c1 : Cx b m1 := c.kv k1 (by decide)
   refine T.seq (T.call fun n gn vn wn => ?_)

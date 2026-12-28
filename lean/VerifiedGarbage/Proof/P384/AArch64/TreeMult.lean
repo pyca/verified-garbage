@@ -24,14 +24,14 @@ set_option exponentiation.threshold 1024
 namespace VG.Proof.P384.AArch64.TreeMult
 
 open VG VG.AArch64
-open VG.Proof.Fe58.AArch64 (T M Kp)
+open VG.Proof.Fe58.AArch64 (Area T M Kp)
 open VG.Proof.Fe58.AArch64.Comb (Tn)
 open VG.Proof.P384.AArch64 (wv)
-open VG.Proof.P384.AArch64.TreeLook (tb iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
+open VG.Proof.P384.AArch64.TreeLook (Room tb iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
   setV_v movz_ex subImm_ex addImm_ex)
 open VG.Impl.P384.AArch64.Tree (setJ next)
 
-variable {b : Addr}
+variable {b : Room}
 
 /-! ## The table's entries -/
 
@@ -40,7 +40,7 @@ def entW (e : Nat × Nat) (w : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (if w < 6 then e.1 / 2 ^ (64 * w) else e.2 / 2 ^ (64 * (w - 6)))
 
 /-- The table at `τ`: comb `c`'s entry `x` has the halves `hxy c x`, sixteen bytes of which `ent` reads. -/
-structure TT (b : Addr) (E : VG.Proof.Fe58.AArch64.Env) (τ : Addr) (hxy : Nat → Nat → Nat × Nat) : Prop where
+structure TT (b : Room) (E : VG.Proof.Fe58.AArch64.Env) (τ : Addr) (hxy : Nat → Nat → Nat × Nat) : Prop where
   tn : Tn (2048 * 24) b E τ
   ent : ∀ c < 4, ∀ g < 6, ∀ I : BitVec 128, ∀ i < 16, (vbyte I i).toNat < 128 → ∀ h < 2,
     vdword (ent E τ (2048 * (6 * c + g)) I i) h = entW (hxy c (vbyte I i).toNat) (2 * g + h)
@@ -603,7 +603,7 @@ theorem one_ok {m : M} (h0 : m.g .x0 = b) :
   rw [show one = .movz .x .x1 1 0 :: .movz .x .x2 0 0 :: VG.Impl.P384.AArch64.at_ PA 14 :: st2 PA rs 0 from rfl]
   let m1 := ((m.set .x1 1#64).set .x2 0#64).set PA (m.g .x0 + BitVec.ofNat 64 672)
   refine T.cons rfl (T.cons rfl (T.cons (m' := m1) rfl (T.mono (st2_ok (b := b) (u := 84) rs (o := 0) (k := 0) (by decide) ?_ rfl
-    (by decide) (by decide)) fun m' ⟨e, k⟩ => ?_)))
+    (Nat.le_trans (by decide) b.room) (by decide)) fun m' ⟨e, k⟩ => ?_)))
   · exact congrArg (· + _) h0
   · have e' : wv m'.w 84 6 = 1 := e.trans (by
       have g1 : m1.g .x1 = 1#64 := rfl
@@ -637,9 +637,9 @@ theorem digits_ok {m : M} (h0 : m.g .x0 = b) :
   refine T.mono (VG.Proof.Weierstrass.AArch64.HambDigits.prog_ok (b := b) (m := m) (n := 6) (kat := 480) (c0 := c0)
     (DW := VG.Impl.P384.AArch64.Tree.DW) (by decide) ⟨by decide⟩ (by decide)
     (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide)
-    (by show 480 / 8 + 6 ≤ 512; decide)
+    (Nat.le_trans (by decide) b.room)
     (by rw [show 480 / 8 = 60 from rfl, wvl_wv]; exact Nat.lt_of_lt_of_le (Nat.add_lt_add hk c0_lt) (by decide))
-    (by decide) (by show 960 / 8 + 4 * 12 < 512; decide) (by decide) (by decide) (by decide) (by decide)) fun m' ⟨d, _, k⟩ => ⟨fun i hi => ?_, k⟩
+    (by decide) (Nat.lt_of_lt_of_le (by decide) b.room) (by decide) (by decide) (by decide) (by decide)) fun m' ⟨d, _, k⟩ => ⟨fun i hi => ?_, k⟩
   have := d i (by decide +revert)
   rw [show 480 / 8 = 60 from rfl, wvl_wv, show wv m.w 60 6 = sl m 10 from (sl6 m (n := 10) (by decide)).symm] at this
   exact this
@@ -770,7 +770,7 @@ theorem mult_ok (H : Crv C) {P : Point C} {hxy : Nat → Nat → Nat × Nat} (hy
   refine T.seq (T.mono (one_ok I5.x0) fun m6 ⟨s14, k6⟩ => ?_)
   have x06 : m6.g .x0 = b := (k6.g _ (by decide)).trans I5.x0
   have s6 : ∀ n < 14, sl m6 n = sl m5 n := fun n hn => sl_kp k6 hn
-  refine T.mono (steps_lt H.p (half_ok H) finalSteps (V := [10, 11, 12, 14]) x06 (fun n hn _ => ?_) (by decide))
+  refine T.mono (steps_lt H.p (half_ok H) b.six48 finalSteps (V := [10, 11, 12, 14]) x06 (fun n hn _ => ?_) (by decide))
     fun m9 ⟨_, e9, l9, k9⟩ => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
     rcases hn with rfl | rfl | rfl | rfl
