@@ -380,15 +380,16 @@ end
 
 open VG.Impl.Rsa.X86.WordModRt (oJ) in
 /-- Row `j` (header word `oJ`): `[o] += [a] b_j 2^(32 j)` over `W + 1` words; `w` rows (the narrow
-words of `[b]`). -/
+words of `[b]`). The multiplier `b_j` waits in `xmm7`, read back into `edx` for each word. -/
 def rowW (o a b : Nat) : Prog isa := seqs [
   .block (arrPtr wid .ebx b .edx ++ [.mov .eax (.mem (sc oJ)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-    .alu .add .ebx (.reg .eax), .mov .ecx (.mem (at_ .ebx 0))] ++ arrPtr wid .ebp o .edx ++
-    [.alu .add .ebp (.reg .eax)] ++ arrPtr wid .esi a .edx ++ bytesB wid .edi ++ [.mov .ebx (.imm 0)]),
-  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .mul .ecx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
-    .alu .add .eax (.mem (at_ .ebp 0)), .alu .adc .edx (.imm 0), .store (at_ .ebp 0) .eax, .mov .ebx (.reg .edx),
-    .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
-  .block ([.store (at_ .ebp 0) .ebx] ++ VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++
+    .alu .add .ebx (.reg .eax)] ++ arrPtr wid .ecx o .edx ++
+    [.alu .add .ecx (.reg .eax)] ++ arrPtr wid .esi a .edx ++ bytesB wid .edi ++
+    [.mov .edx (.mem (at_ .ebx 0)), .xop (.movd .xmm7 .edx), .mov .ebx (.imm 0)]),
+  .loop (.block [.movdX .edx .xmm7, .mov .eax (.mem (at_ .esi 0)), .mul .edx, .alu .add .eax (.reg .ebx),
+    .alu .adc .edx (.imm 0), .alu .add .eax (.mem (at_ .ecx 0)), .alu .adc .edx (.imm 0), .store (at_ .ecx 0) .eax,
+    .mov .ebx (.reg .edx), .alu .add .esi (.imm 4), .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
+  .block ([.store (at_ .ecx 0) .ebx] ++ VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++
     [.mov .eax (.mem (sc oJ)), .alu .add .eax (.imm 1), .store (sc oJ) .eax] ++
     bytesB nar .ecx ++ [.shift .shr .ecx 2, .alu .cmp .eax (.reg .ecx)])]
 

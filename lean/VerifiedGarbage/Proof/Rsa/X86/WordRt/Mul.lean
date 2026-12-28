@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Bignum.X86.R2Words.Quot
 import VerifiedGarbage.Proof.X25519.X86.Column
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86.NoXmm
 
 /-! # `WordModRt` on i686: products
 
@@ -197,6 +198,202 @@ theorem rowLoop_ok {s u : State} {bytes xa xo W : Nat} (ws : Ws s B bytes)
   refine WP.loop (M := isa) (fun n u => ∃ i, n = W - i ∧ i < W ∧ RowI s B xa xo W i u) ?_ _ u ⟨0, rfl, by omega_using [hW1], I⟩
   rintro n u ⟨i, rfl, hi, I⟩
   refine WP.mono (rowStep_ok ws gw ga go gsep hW hi I) fun u' ⟨z, I'⟩ => ?_
+  by_cases e : i + 1 = W
+  · exact .inl ⟨by simp only [eval, z, e, decide_true, Option.map_some, Bool.not_true], e ▸ I'⟩
+  · exact .inr ⟨by simp only [eval, z, e, decide_false, Option.map_some, Bool.not_false], W - (i + 1),
+      by omega_using [hi], i + 1, rfl, by omega_using [hi, e], I'⟩
+
+/-! ## A row with its multiplier in `xmm7` (prime recovery's `rowW`) -/
+
+/-- The block of a row's word after its multiplier is read into `edx`. -/
+abbrev mulBodyE : List Instr :=
+  [.mov .eax (.mem (at_ .esi 0)), .mul .edx, .alu .add .eax (.reg .ebx), .alu .adc .edx (.imm 0),
+    .alu .add .eax (.mem (at_ .ecx 0)), .alu .adc .edx (.imm 0), .store (at_ .ecx 0) .eax, .mov .ebx (.reg .edx),
+    .alu .add .esi (.imm 4), .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]
+
+/-- The block of a row's word, its multiplier read from `xmm7`. -/
+abbrev mulBodyX : List Instr := .movdX .edx .xmm7 :: mulBodyE
+
+/-- `mulBody_ok` with `oᵢ` at `ecx` and `b_j` in `edx`. -/
+theorem mulBodyE_ok {t : State} {bytes xa xo : Nat} (ws : Ws t B bytes) (pa : PtrAt t B .esi xa)
+    (po : PtrAt t B .ecx xo) (ha : xa + 4 ≤ bytes) (ho : xo + 4 ≤ bytes) :
+    WP isa (.block mulBodyE) t fun t' =>
+      w32 t'.mem B xo + 2 ^ 32 * (t'.gpr .ebx).toNat =
+        w32 t.mem B xa * (t.gpr .edx).toNat + (t.gpr .ebx).toNat + w32 t.mem B xo ∧
+      t'.mem = t.mem.writeW (off B xo) (BitVec.ofNat 32 (w32 t'.mem B xo)) ∧
+      PtrAt t' B .esi (xa + 4) ∧ PtrAt t' B .ecx (xo + 4) ∧ t'.gpr .edi = t.gpr .edi - 4 ∧
+      t'.zf = some (t.gpr .edi - 4 == 0) ∧ Keeps [.eax, .ebx, .edx, .esi, .ecx, .edi] t t' := by
+  have nw := ws.nowrap
+  simp only [mulBodyE]
+  refine wp_movS (readSrc_ptr ws pa (d := 0) (by omega_using [ha])) fun t₁ U₁ _ => wp_mul fun t₂ U₂ => ?_
+  refine wp_addS rfl fun t₃ U₃ c₃ => wp_adcS rfl c₃ fun t₄ U₄ _ => ?_
+  obtain ws₄ := ws.of_wr (U₄.wr.trans (U₃.wr.trans (U₂.wr.trans U₁.wr)))
+  obtain po₄ : PtrAt t₄ B .ecx xo := by
+    rw [PtrAt, U₄.other _ (by decide), U₃.other _ (by decide), U₂.other _ (by decide) (by decide),
+      U₁.other _ (by decide)]; exact po
+  refine wp_addS (readSrc_ptr ws₄ po₄ (d := 0) (by omega_using [ho])) fun t₅ U₅ c₅ => wp_adcS rfl c₅ fun t₆ U₆ _ => ?_
+  obtain ws₆ := ws₄.of_wr (U₆.wr.trans U₅.wr)
+  obtain po₆ : PtrAt t₆ B .ecx xo := by rw [PtrAt, U₆.other _ (by decide), U₅.other _ (by decide)]; exact po₄
+  refine wp_storeS (ea_ptr ws₆ po₆ (d := 0) (by omega_using [ho])) (ws_write ws₆ (by omega_using [ho])) fun t₇ M₇ => ?_
+  refine wp_movS rfl fun t₈ U₈ _ => wp_addS rfl fun t₉ U₉ _ => wp_addS rfl fun t₁₀ U₁₀ _ =>
+    wp_subZ rfl fun t₁₁ U₁₁ z₁₁ => WP.block_nil ?_
+  -- The values.
+  obtain hA : (t₁.gpr .eax).toNat = w32 t.mem B xa := by rw [U₁.gpr, Nat.add_zero]
+  obtain hq : t₁.gpr .edx = t.gpr .edx := U₁.other _ (by decide)
+  obtain hc : t₂.gpr .ebx = t.gpr .ebx := by rw [U₂.other _ (by decide) (by decide), U₁.other _ (by decide)]
+  obtain hb : w32 t.mem B xa * (t.gpr .edx).toNat / 2 ^ 32 < 2 ^ 32 - 1 :=
+    (mul_words (t.mem.readW (off B xa) 32) (t.gpr .edx)).2
+  obtain lo₂ : (t₂.gpr .eax).toNat = w32 t.mem B xa * (t.gpr .edx).toNat % 2 ^ 32 := by
+    rw [U₂.eax, hA, hq, BitVec.toNat_ofNat]
+  obtain hi₂ : (t₂.gpr .edx).toNat = w32 t.mem B xa * (t.gpr .edx).toNat / 2 ^ 32 := by
+    rw [U₂.edx, hA, hq, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hb])
+  obtain m₆ : t₆.mem = t.mem := by rw [U₆.mem, U₅.mem, U₄.mem, U₃.mem, U₂.mem, U₁.mem]
+  obtain hO : (t₄.mem.readW (off B (xo + 0)) 32).toNat = w32 t.mem B xo := by
+    rw [U₄.mem, U₃.mem, U₂.mem, U₁.mem, Nat.add_zero]
+  -- `lo₃ + 2^32 c₃ = lo₂ + c`, `hi₄ = hi₂ + c₃`, `lo₅ + 2^32 c₅ = lo₃ + o`, `hi₆ = hi₄ + c₅`.
+  obtain e₃ := VG.Proof.Bignum.X86.R2Words.add32_toNat (t₂.gpr .eax) (t₂.gpr .ebx)
+  obtain e₅ := VG.Proof.Bignum.X86.R2Words.add32_toNat (t₄.gpr .eax) (t₄.mem.readW (off B (xo + 0)) 32)
+  obtain hc32 := (t.gpr .ebx).isLt
+  obtain ho32 : w32 t.mem B xo < 2 ^ 32 := (t.mem.readW _ 32).isLt
+  obtain hca : (t₃.gpr .eax).toNat + 2 ^ 32 * (decide (2 ^ 32 ≤ (t₂.gpr .eax).toNat + (t₂.gpr .ebx).toNat)).toNat =
+      (t₂.gpr .eax).toNat + (t₂.gpr .ebx).toNat := by rw [U₃.gpr]; exact e₃
+  obtain h₄ : (t₄.gpr .edx).toNat = (t₂.gpr .edx).toNat +
+      (decide (2 ^ 32 ≤ (t₂.gpr .eax).toNat + (t₂.gpr .ebx).toNat)).toNat := by
+    rw [U₄.gpr, add3_toNat, U₃.other .edx (by decide), show (0 : BitVec 32).toNat = 0 from rfl, Nat.add_zero]
+    apply Nat.mod_eq_of_lt
+    have := Bool.toNat_le (decide (2 ^ 32 ≤ (t₂.gpr .eax).toNat + (t₂.gpr .ebx).toNat))
+    rw [hi₂]; omega_using [hb, e₃]
+  obtain ea₄ : t₄.gpr .eax = t₃.gpr .eax := U₄.other _ (by decide)
+  rw [ea₄] at e₅
+  obtain hcb : (t₅.gpr .eax).toNat + 2 ^ 32 * (decide (2 ^ 32 ≤ (t₃.gpr .eax).toNat + w32 t.mem B xo)).toNat =
+      (t₃.gpr .eax).toNat + w32 t.mem B xo := by rw [U₅.gpr, ea₄, ← hO]; exact e₅
+  obtain hdiv := Nat.div_add_mod (w32 t.mem B xa * (t.gpr .edx).toNat) (2 ^ 32)
+  obtain hP : w32 t.mem B xa * (t.gpr .edx).toNat ≤ (2 ^ 32 - 1) * (2 ^ 32 - 1) :=
+    Nat.mul_le_mul (by have := (t.mem.readW (off B xa) 32).isLt; simp only [w32]; omega_using []) (by omega_using [])
+  rw [hc, lo₂] at hca
+  obtain hl3 := (t₃.gpr .eax).isLt
+  obtain hl5 := (t₅.gpr .eax).isLt
+  generalize hc1 : (decide (2 ^ 32 ≤ w32 t.mem B xa * (t.gpr .edx).toNat % 2 ^ 32 + (t.gpr .ebx).toNat)).toNat = c1
+    at hca h₄
+  generalize hc2 : (decide (2 ^ 32 ≤ (t₃.gpr .eax).toNat + w32 t.mem B xo)).toNat = c2 at hcb
+  obtain c1b : c1 ≤ 1 := hc1 ▸ Bool.toNat_le _
+  obtain c2b : c2 ≤ 1 := hc2 ▸ Bool.toNat_le _
+  obtain ⟨P, hPe⟩ : ∃ P, P = w32 t.mem B xa * (t.gpr .edx).toNat := ⟨_, rfl⟩
+  rw [← hPe] at hdiv hP hca hi₂
+  obtain hsum : 2 ^ 32 * (P / 2 ^ 32 + c1 + c2) + (t₅.gpr .eax).toNat = P + (t.gpr .ebx).toNat + w32 t.mem B xo := by
+    omega_using [hcb, hca]
+  obtain hX : P / 2 ^ 32 + c1 + c2 < 2 ^ 32 := by
+    by_contra hcon
+    obtain h1 := Nat.mul_le_mul_left (2 ^ 32) (Nat.le_of_not_lt hcon)
+    obtain h2 : (2 : Nat) ^ 32 * 2 ^ 32 = 2 ^ 64 := by decide
+    omega_using [ha, ho, nw, hA, hq, hc, hb, lo₂, hO, e₃, e₅, hc32, ho32, h₄, ea₄, hl3, hl5, hc1, hc2, hcb, c1b, c2b, hi₂, hca, hP, hdiv, hPe, hsum, hcon, h1, h2]
+  obtain e1 : (decide (2 ^ 32 ≤ (t₂.gpr .eax).toNat + (t₂.gpr .ebx).toNat)).toNat = c1 := by
+    rw [lo₂, hc, ← hc1]
+  obtain e4 : (t₄.gpr .edx).toNat = P / 2 ^ 32 + c1 := by rw [h₄, hi₂, e1]
+  obtain h₆ : (t₆.gpr .edx).toNat = (t₄.gpr .edx).toNat + c2 := by
+    rw [U₆.gpr, add3_toNat, U₅.other .edx (by decide), show (0 : BitVec 32).toNat = 0 from rfl, Nat.add_zero, ea₄,
+      hO, hc2]
+    apply Nat.mod_eq_of_lt
+    rw [e4]; exact hX
+  obtain m₇ : t₇.mem = t.mem.writeW (off B xo) (t₆.gpr .eax) := by rw [M₇.mem, m₆, Nat.add_zero]
+  obtain m₁₁ : t₁₁.mem = t₇.mem := by rw [U₁₁.mem, U₁₀.mem, U₉.mem, U₈.mem]
+  obtain bx : t₁₁.gpr .ebx = t₆.gpr .edx := by
+    rw [U₁₁.other _ (by decide), U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.gpr, M₇.gpr]
+  obtain K : Keeps [.eax, .ebx, .edx, .esi, .ecx, .edi] t t₁₁ := by
+    refine ((((U₁.keeps.mono (by decide)).trans (U₂.keeps.mono (by decide))).trans
+      ((U₃.keeps.mono (by decide)).trans (U₄.keeps.mono (by decide)))).trans
+      (((U₅.keeps.mono (by decide)).trans (U₆.keeps.mono (by decide))).trans (M₇.keeps _))).trans
+      (((U₈.keeps.mono (by decide)).trans (U₉.keeps.mono (by decide))).trans
+      ((U₁₀.keeps.mono (by decide)).trans (U₁₁.keeps.mono (by decide))))
+  obtain pa₇ : PtrAt t₇ B .esi xa := by
+    rw [PtrAt, M₇.gpr, U₆.other _ (by decide), U₅.other _ (by decide), U₄.other _ (by decide),
+      U₃.other _ (by decide), U₂.other _ (by decide) (by decide), U₁.other _ (by decide)]; exact pa
+  obtain po₇ : PtrAt t₇ B .ecx xo := by rw [PtrAt, M₇.gpr]; exact po₆
+  obtain di₇ : t₇.gpr .edi = t.gpr .edi := by
+    rw [M₇.gpr, U₆.other _ (by decide), U₅.other _ (by decide), U₄.other _ (by decide),
+      U₃.other _ (by decide), U₂.other _ (by decide) (by decide), U₁.other _ (by decide)]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, K⟩
+  · rw [m₁₁, m₇, w32_write_self, bx, U₆.other .eax (by decide), h₆, e4, ← hPe]
+    omega_using [hO, hc32, ho32, hl5, hcb, c1b, c2b, hi₂, hca, hP, hdiv, hPe, hsum, hX, e4, h₆]
+  · rw [m₁₁, m₇, w32_write_self, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [PtrAt, U₁₁.other _ (by decide), U₁₀.other _ (by decide), U₉.gpr, U₈.other _ (by decide), ptr_add pa₇]; rfl
+  · rw [PtrAt, U₁₁.other _ (by decide), U₁₀.gpr, U₉.other _ (by decide), U₈.other _ (by decide), ptr_add po₇]; rfl
+  · rw [U₁₁.gpr, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), di₇]
+  · rw [z₁₁, U₁₀.other _ (by decide), U₉.other _ (by decide), U₈.other _ (by decide), di₇]
+
+/-- The multiplier `xmm7` holds. -/
+abbrev xmmW (t : State) : Nat := ((t.xmm .xmm7).extractLsb' 0 32).toNat
+
+/-- `mulBodyE_ok` after the multiplier's read, and `xmm7` kept. -/
+theorem mulBodyX_ok {t : State} {bytes xa xo : Nat} (ws : Ws t B bytes) (pa : PtrAt t B .esi xa)
+    (po : PtrAt t B .ecx xo) (ha : xa + 4 ≤ bytes) (ho : xo + 4 ≤ bytes) :
+    WP isa (.block mulBodyX) t fun t' =>
+      w32 t'.mem B xo + 2 ^ 32 * (t'.gpr .ebx).toNat =
+        w32 t.mem B xa * xmmW t + (t.gpr .ebx).toNat + w32 t.mem B xo ∧
+      t'.mem = t.mem.writeW (off B xo) (BitVec.ofNat 32 (w32 t'.mem B xo)) ∧
+      PtrAt t' B .esi (xa + 4) ∧ PtrAt t' B .ecx (xo + 4) ∧ t'.gpr .edi = t.gpr .edi - 4 ∧
+      t'.zf = some (t.gpr .edi - 4 == 0) ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] t t' ∧
+      t'.xmm = t.xmm := by
+  let t₀ := t.setReg .edx ((t.xmm .xmm7).extractLsb' 0 32)
+  obtain U₀ : Upd t t₀ .edx ((t.xmm .xmm7).extractLsb' 0 32) := Upd.setReg _ _ _
+  refine Wp.cons (s' := t₀) rfl ?_
+  obtain ws₀ : Ws t₀ B bytes := ws.of_wr U₀.wr
+  obtain pa₀ : PtrAt t₀ B .esi xa := by rw [PtrAt, U₀.other _ (by decide)]; exact pa
+  obtain po₀ : PtrAt t₀ B .ecx xo := by rw [PtrAt, U₀.other _ (by decide)]; exact po
+  refine WP.mono (VG.X86.NoXmm.WP.keepX (by decide) (mulBodyE_ok ws₀ pa₀ po₀ ha ho))
+    fun t' ⟨⟨hv, hm, pa', po', di', z', K'⟩, hx⟩ => ?_
+  obtain e₀ : (t₀.gpr .edx).toNat = xmmW t := by rw [U₀.gpr]
+  rw [U₀.mem, e₀, U₀.other _ (by decide)] at hv
+  rw [U₀.mem] at hm
+  rw [U₀.other _ (by decide)] at di' z'
+  exact ⟨hv, hm, pa', po', di', z', (U₀.keeps.mono (by decide)).trans (K'.mono (by decide)), hx⟩
+
+/-- `RowI` with `oᵢ` at `ecx` and the multiplier `b` in `xmm7`. -/
+structure RowIX (s : State) (B : Addr) (xa xo W b : Nat) (i : Nat) (u : State) : Prop where
+  si : PtrAt u B .esi (xa + 4 * i)
+  bp : PtrAt u B .ecx (xo + 4 * i)
+  di : u.gpr .edi = BitVec.ofNat 32 (4 * (W - i))
+  xm : xmmW u = b
+  keep : Keeps [.eax, .ebx, .ecx, .edx, .esi, .edi] s u
+  out : Outside B xo (4 * i) s.mem u.mem
+  val : val32 u.mem B xo i + 2 ^ (32 * i) * (u.gpr .ebx).toNat =
+    val32 s.mem B xa i * b + val32 s.mem B xo i
+
+/-- A word of a row (`rowStep_ok`). -/
+theorem rowStepX_ok {s u : State} {bytes xa xo W b i : Nat} (ws : Ws s B bytes)
+    (gw : B.toNat + bytes ≤ 2 ^ 32) (ga : xa + 4 * W ≤ bytes) (go : xo + 4 * (W + 1) ≤ bytes)
+    (gsep : xa + 4 * W ≤ xo ∨ xo + 4 * (W + 1) ≤ xa) (hW : W < 2 ^ 30)
+    (hi : i < W) (I : RowIX s B xa xo W b i u) :
+    WP isa (.block mulBodyX) u fun u' => u'.zf = some (decide (i + 1 = W)) ∧ RowIX s B xa xo W b (i + 1) u' := by
+  obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
+  refine WP.mono (mulBodyX_ok wsu I.si I.bp (by omega_using [ga, hi]) (by omega_using [go, hi]))
+    fun u' ⟨hv, hm, pa', po', di', z', K', hx⟩ => ?_
+  obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := W) (x := u.gpr .edi)
+    (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hW])]) hi
+  obtain O' := writeW32_outside u.mem B (d := xo + 4 * i) (BitVec.ofNat 32 (w32 u'.mem B (xo + 4 * i))) (by omega_using [gw, go, hi])
+  rw [← hm] at O'
+  refine ⟨by rw [z', hc.2], ⟨?_, ?_, ?_, by rw [xmmW, hx]; exact I.xm, I.keep.trans K', ?_, ?_⟩⟩
+  · rw [show xa + 4 * (i + 1) = xa + 4 * i + 4 by omega_using []]; exact pa'
+  · rw [show xo + 4 * (i + 1) = xo + 4 * i + 4 by omega_using []]; exact po'
+  · apply BitVec.eq_of_toNat_eq
+    rw [di', hc.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hW])]
+  · exact (I.out.mono (by omega_using []) (by omega_using [])).trans (O'.mono (by omega_using []) (by omega_using []))
+  · have hA : w32 u.mem B (xa + 4 * i) = w32 s.mem B (xa + 4 * i) := I.out.w32 (by omega_using [gsep, hi]) (by omega_using [gw, ga, hi])
+    obtain hO : w32 u.mem B (xo + 4 * i) = w32 s.mem B (xo + 4 * i) := I.out.w32 (.inr (by omega_using [])) (by omega_using [gw, go, hi])
+    obtain hT : val32 u'.mem B xo i = val32 u.mem B xo i := O'.val32 (.inl (by omega_using [])) (by omega_using [gw, go, hi])
+    rw [hA, hO, I.xm] at hv
+    rw [val32_succ, val32_succ, val32_succ, hT, show 32 * (i + 1) = 32 * i + 32 by omega_using [], Nat.pow_add]
+    exact rowStep_val I.val hv
+
+/-- A row's loop (`rowLoop_ok`). -/
+theorem rowLoopX_ok {s u : State} {bytes xa xo W b : Nat} (ws : Ws s B bytes)
+    (gw : B.toNat + bytes ≤ 2 ^ 32) (ga : xa + 4 * W ≤ bytes) (go : xo + 4 * (W + 1) ≤ bytes)
+    (gsep : xa + 4 * W ≤ xo ∨ xo + 4 * (W + 1) ≤ xa) (hW : W < 2 ^ 30) (hW1 : 1 ≤ W)
+    (I : RowIX s B xa xo W b 0 u) :
+    WP isa (.loop (.block mulBodyX) .ne) u fun u' => RowIX s B xa xo W b W u' := by
+  refine WP.loop (M := isa) (fun n u => ∃ i, n = W - i ∧ i < W ∧ RowIX s B xa xo W b i u) ?_ _ u ⟨0, rfl, by omega_using [hW1], I⟩
+  rintro n u ⟨i, rfl, hi, I⟩
+  refine WP.mono (rowStepX_ok ws gw ga go gsep hW hi I) fun u' ⟨z, I'⟩ => ?_
   by_cases e : i + 1 = W
   · exact .inl ⟨by simp only [eval, z, e, decide_true, Option.map_some, Bool.not_true], e ▸ I'⟩
   · exact .inr ⟨by simp only [eval, z, e, decide_false, Option.map_some, Bool.not_false], W - (i + 1),
