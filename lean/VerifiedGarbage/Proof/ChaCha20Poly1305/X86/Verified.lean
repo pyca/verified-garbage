@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86.Stages
 meta import VerifiedGarbage.Proof.ChaCha20Poly1305.X86.Stages
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.ContractPost
 meta import VerifiedGarbage.Proof.Framework.ContractPost
 public import VerifiedGarbage.Proof.Framework.PowLit
@@ -161,8 +162,30 @@ theorem sealBody_eq (v : Impl.ChaCha20.X86.Callee) : sealBody v =
     (.seq (macPad (4 + 4 * 4) (8 + 4 * 4)) (.seq (absorbOne 32)
       (.seq (finalizeWith [.mov .ecx (.mem (Impl.ChaCha20.X86.at_ .esp 28))]) (.block restore))))))) := rfl
 
+/-- No instruction of the bodies, or of the functions they call, writes `ebp`. -/
+theorem body_fp (v : XorImpl) :
+    noFp (sealBody v.callee) = true ∧ noFp (openBody v.callee) = true := by
+  obtain hb : Impl.ChaCha20.X86.block.all (fun i => !Taint.clobbers i .ebp) = true :=
+    (by lit_decide : noFp Impl.ChaCha20.X86.block = true)
+  obtain hi : Impl.Poly1305.X86.init.all (fun i => !Taint.clobbers i .ebp) = true :=
+    (by lit_decide : noFp Impl.Poly1305.X86.init = true)
+  obtain hk : Impl.Poly1305.X86.blocks.all (fun i => !Taint.clobbers i .ebp) = true :=
+    (by lit_decide : noFp Impl.Poly1305.X86.blocks = true)
+  obtain hf : Impl.Poly1305.X86.finalize.all (fun i => !Taint.clobbers i .ebp) = true :=
+    (by lit_decide : noFp Impl.Poly1305.X86.finalize = true)
+  obtain hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  simp only [noFp, Code.all, sealBody, openBody, openMain, openTail, prologue, shortKey, longKey, macPad,
+    padTail, absorbOne, cryptAny, crypt, shortCrypt, finalizeTag, finalizeTo, finalizeWith, callWith,
+    zeroData, zeroLoop, Impl.ChaCha20.X86.Xor.xorWide, Impl.ChaCha20.X86.Xor.chunkBody,
+    Impl.ChaCha20.X86.Xor.xorBytesTo, Impl.ChaCha20.X86.Xor.xorToLoop, Impl.ChaCha20.X86.Xor.xorToBody,
+    Impl.ChaCha20.X86.xb, List.all_append, List.all_cons, List.all_nil,
+    hb, hi, hk, hf, hv, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst]
+  decide
+
 theorem sealBody_correct (v : XorImpl) {s₀ : State} (hp : APre true s₀) :
     WP isa (sealBody v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ sealX86.post s₀ s' := by
+  refine WP.of_fp (body_fp v).1 ?_
   obtain hL' := hL s₀
   rw [sealBody_eq]
   refine WP.seq (WP.mono (prologue_ok v hp) fun s₁ h₁ => ?_)
@@ -187,7 +210,7 @@ theorem sealBody_correct (v : XorImpl) {s₀ : State} (hp : APre true s₀) :
   refine WP.seq (WP.mono (absorbOne_ok hp i₅ (k := 32) (.inl (by omega_using [])))
     fun s₆ ⟨i₆, f₆, r₆⟩ => ?_)
   refine WP.seq (WP.mono (finalizeWith_ok hp i₆ (outOk_tag hp) (out_tag hp i₆)) fun s₇ ⟨h₇, f₇, tag₇⟩ => ?_)
-  refine WP.mono (restore_ok hp h₇) fun s₈ ⟨cs₈, _, m₈⟩ => ?_
+  refine WP.mono (restore_ok hp h₇) fun s₈ ⟨cs₈, _, m₈⟩ hbp => ?_
   obtain R₄ := Repr.frame f₄ (by rdisj_all) (Repr.frame f₃ (by rdisj_all) (r₂ (otk s₀) [] h₁.poly))
   obtain T₇ := tag₇ _ _ (r₆ _ _ (r₅ _ _ R₄))
   obtain L₅ : bytesAt s₅.mem (cx s₀ + BitVec.ofNat 64 32) 16 = leBytes 8 (AL s₀) ++ leBytes 8 (L s₀) := by
@@ -195,7 +218,7 @@ theorem sealBody_correct (v : XorImpl) {s₀ : State} (hp : APre true s₀) :
   obtain C₈ : bytesAt s₈.mem (dp s₀) (L s₀) = Spec.ChaCha20.encrypt (K s₀) 1 (N s₀) (D s₀) := by
     rw [m₈, bytesAt_frame f₇ (by rdisj_all) hL', bytesAt_frame f₆ (by rdisj_all) hL',
       bytesAt_frame f₅ (by rdisj_all) hL', C₄]
-  refine ⟨⟨cs₈, by rw [m₈]; exact ret_kept hp i₆.frame hp.ret_t f₇⟩, ?_⟩
+  refine ⟨⟨cs₈ hbp, by rw [m₈]; exact ret_kept hp i₆.frame hp.ret_t f₇⟩, ?_⟩
   show Spec.ChaCha20Poly1305.encrypt (K s₀) (N s₀) (A s₀) (D s₀) =
     (bytesAt s₈.mem (dp s₀) (L s₀), bytesAt s₈.mem (tp s₀) 16)
   rw [C₈, m₈, T₇, L₅, C₄, hA]
@@ -428,14 +451,15 @@ def OpenB (s₀ s' : State) : Prop :=
 
 theorem openBody_correct (v : XorImpl) {s₀ : State} (hp : APre false s₀) :
     WP isa (openBody v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ OpenB s₀ s' := by
+  refine WP.of_fp (body_fp v).2 ?_
   refine WP.seq (WP.mono (body_ok v hp) fun s₈ ⟨h₈, rax₈, z₈, P₈, ret₈, dp₈, ln₈⟩ => ?_)
   unfold openTail
   refine WP.seq ?_
   by_cases hc : mac (otk s₀) (macData (A s₀) (D s₀)) = T0 s₀
   · simp only [hc, ↓reduceIte] at rax₈
     refine WP.ite false (by show s₈.zf = some false; rw [z₈, rax₈]; rfl) (by simp) fun _ => WP.block_nil ?_
-    refine WP.mono (restore_ok hp h₈) fun s₉ ⟨cs₉, rax₉, m₉⟩ => ?_
-    refine ⟨⟨cs₉, by rw [m₉]; exact ret₈⟩, ?_⟩
+    refine WP.mono (restore_ok hp h₈) fun s₉ ⟨cs₉, rax₉, m₉⟩ hbp => ?_
+    refine ⟨⟨cs₉ hbp, by rw [m₉]; exact ret₈⟩, ?_⟩
     unfold OpenB
     split
     next pt hpt =>
@@ -446,10 +470,10 @@ theorem openBody_correct (v : XorImpl) {s₀ : State} (hp : APre false s₀) :
     refine WP.ite true (by show s₈.zf = some true; rw [z₈, rax₈]; rfl) (fun _ => ?_) (by simp)
     refine WP.mono (zeroData_ok hp h₈ rax₈ dp₈ ln₈)
       fun s₉ ⟨k₉, z₉⟩ => ?_
-    refine WP.mono (restore_ok hp k₉.fin) fun s₁₀ ⟨cs₁₀, rax₁₀, m₁₀⟩ => ?_
+    refine WP.mono (restore_ok hp k₉.fin) fun s₁₀ ⟨cs₁₀, rax₁₀, m₁₀⟩ hbp => ?_
     obtain r₁₀ : s₁₀.mem.readW ((E s₀).setWidth 64) 32 = s₀.mem.readW ((E s₀).setWidth 64) 32 := by
       rw [m₁₀, k₉.frame.readW (Region.contains_self _ _) (by rdisj_all) (by lit_omega)]; exact ret₈
-    refine ⟨⟨cs₁₀, r₁₀⟩, ?_⟩
+    refine ⟨⟨cs₁₀ hbp, r₁₀⟩, ?_⟩
     unfold OpenB
     split
     next pt hpt => exact absurd (decrypt_eq_some hpt).1 hc

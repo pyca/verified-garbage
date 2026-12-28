@@ -464,7 +464,7 @@ theorem Repr.frame {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {P : Add
 
 /-! ## The saved registers and the invariant -/
 
-/-- Our caller's `ebx, esi, edi, ebp`, saved in `ctx[0, 16)`. -/
+/-- Our caller's `ebx, esi, edi`, saved in `ctx[0, 12)`. -/
 abbrev Saved (s₀ : State) (m : Mem) : Prop := Spill.Saved m (cx s₀ + BitVec.ofNat 64 ·) s₀.gpr saved
 
 theorem saved_bound : ∀ p ∈ saved, 0 ≤ p.2 ∧ p.2 + 4 ≤ 16 := by decide
@@ -2824,15 +2824,15 @@ theorem out_tag {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s) :
 /-! ## Restoring the registers -/
 
 theorem restore_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Fin s₀ s) :
-    WP isa (.block restore) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
+    WP isa (.block restore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
       s'.gpr .eax = s.gpr .eax ∧ s'.mem = s.mem := by
   obtain e : ∀ p ∈ saved, addr (CX s₀) p.2 = cx s₀ + BitVec.ofNat 64 p.2 :=
     fun p h => hp.ea_ctx (by have := saved_bound p h; lit_omega)
-  rw [show restore = Spill.restoreCode .edi ([(.ebx, 0), (.esi, 4), (.ebp, 12)] ++ [(.edi, 8)]) ++ []
+  rw [show restore = Spill.restoreCode .edi ([(.ebx, 0), (.esi, 4)] ++ [(.edi, 8)]) ++ []
     from rfl]
   refine Spill.restoreBase_ok _ (by decide) (fun p hp' => ?_)
     (by rw [h.edi]; exact (h.saved.congr (fun p h => (e p h).symm) fun _ _ => rfl).sub (by decide))
-    fun s' r' => WP.block_nil ⟨r'.abi (by decide) (by decide) h.at_.esp, r'.other _ (by decide), r'.mem⟩
+    fun s' r' => WP.block_nil ⟨r'.abiFp (by decide) (by decide) h.at_.esp, r'.other _ (by decide), r'.mem⟩
   obtain hp'' : p ∈ saved := by revert p hp'; decide
   have := saved_bound p hp''
   rw [h.edi, e p hp'', h.at_.rd, h.at_.wr]

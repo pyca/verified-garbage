@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_core_ssse3() {
     core::arch::naked_asm!(
-        r#".base64 "jaQkjPz///YEJACLhCR4AwAAiUQkBIuEJHwDAACJRCQIi4QkgAMAAIlEJAyLhCSEAwAAiUQkEIuEJIgDAACJRCQUi4QkjAMAAIlEJBiLhCSQAwAAiUQkHIngg8AkiUQkIItEJCCLTCQUiUwkIIkYiXAEiXgIiWgMiceLTCQEi1QkCLhleHBhiUdAuG5kIDOJR0S4Mi1ieYlHSLh0ZSBriUdMiwGJR1CLQQSJR1SLQQiJR1iLQQyJR1yLQRCJR2CLQRSJR2SLQRiJR2iLQRyJR2y4AAAAAIlHcIsCiUd0i0IEiUd4i0IIiUd8ifmDwUCJ+oHCgAAAAItEJBiD6AE9wAAAAA=="
+        r#".base64 "jaQkjPz///YEJACLhCR4AwAAiUQkBIuEJHwDAACJRCQIi4QkgAMAAIlEJAyLhCSEAwAAiUQkEIuEJIgDAACJRCQUi4QkjAMAAIlEJBiLhCSQAwAAiUQkHIngg8AkiUQkIItEJCCLTCQUiUwkIIkYiXAEiXgIiceLTCQEi1QkCLhleHBhiUdAuG5kIDOJR0S4Mi1ieYlHSLh0ZSBriUdMiwGJR1CLQQSJR1SLQQiJR1iLQQyJR1yLQRCJR2CLQRSJR2SLQRiJR2iLQRyJR2y4AAAAAIlHcIsCiUd0i0IEiUd4i0IIiUd8ifmDwUCJ+oHCgAAAAItEJBiD6AE9wAAAAA=="
 jb 20f
 .base64 "UlE="
 call {vg_chacha20_block}
@@ -74,7 +74,7 @@ call {vg_poly1305_blocks}
 call {vg_poly1305_blocks}
 .base64 "WFhYifuBw0ACAACLTCQcuAAAAACJ/oHGwAEAAFNRUFBW"
 call {vg_poly1305_finalize_scratch}
-.base64 "WFhYWFiLH4t3BItvDIt/CI2kJHQDAADD"
+.base64 "WFhYWFiLH4t3BIt/CI2kJHQDAADD"
 .p2align 6"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,

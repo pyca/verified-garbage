@@ -30,7 +30,6 @@ vg_chacha20_poly1305_seal_core:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov edi, eax
 	mov ecx, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+8]
@@ -318,7 +317,6 @@ vg_chacha20_poly1305_seal_core:
 	pop eax
 	mov ebx, DWORD PTR [edi]
 	mov esi, DWORD PTR [edi+4]
-	mov ebp, DWORD PTR [edi+12]
 	mov edi, DWORD PTR [edi+8]
 	lea esp, [esp+884]
 	ret

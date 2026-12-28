@@ -28,7 +28,7 @@ written): `seal` and `open` in place, the data into `work`'s slot
 
 The working space (848 bytes, called the context below):
 
-* `[0, 16)`: our caller's `ebx, esi, edi, ebp`;
+* `[0, 16)`: our caller's `ebx, esi, edi` (no instruction writes `ebp`; `[12, 16)` is unused);
 * `[16, 32)`: the tag computed by `open`;
 * `[32, 48)`: the lengths block;
 * `[48, 64)`: the padded last block of the additional data or the data;
@@ -80,15 +80,14 @@ open VG.Impl.ChaCha20.X86 (at_)
 def ptr (d r : Reg) (k : Nat) : List Instr := [.mov d (.reg r), .alu .add d (.imm (BitVec.ofNat 32 k))]
 
 /-- Our caller's callee-saved registers, and where they are saved in the context. -/
-def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- Saves them, with the context in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
 
 /-- Restores them, with the context in `edi` (restored last). -/
 def restore : List Instr :=
-  [.mov .ebx (.mem (at_ .edi 0)), .mov .esi (.mem (at_ .edi 4)), .mov .ebp (.mem (at_ .edi 12)),
-   .mov .edi (.mem (at_ .edi 8))]
+  [.mov .ebx (.mem (at_ .edi 0)), .mov .esi (.mem (at_ .edi 4)), .mov .edi (.mem (at_ .edi 8))]
 
 /-- A call of `name`, whose code is `body`, with the arguments `rs` pushed
 (the last argument first) in a frame, popped into `eax` on return. -/
