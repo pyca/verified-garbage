@@ -1614,13 +1614,6 @@ theorem dblS_ev (E : Nat → Fin p) : (evs E dblS 4, evs E dblS 5, evs E dblS 6)
     simp only [evs, dblS, upd, h 4, h 5, h 6, h 7, h 8, h 9, h 10, h 11, Nat.reduceLT, ite_false]
 
 open VG.Proof.Weierstrass in
-theorem maddS_ev (E : Nat → Fin p) : (evs E (maddS 13 14) 4, evs E (maddS 13 14) 5, evs E (maddS 13 14) 6) = maddJF (E 4) (E 5) (E 6) (E 13) (E 14) := by
-  have o1 : Fin.ofNat p 1 = 1 := rfl
-  have o2 : Fin.ofNat p 2 = 2 := rfl
-  simp only [evs, maddS, upd, Step.ev, Fo.ev, Ad.ev, maddJF, Nat.reduceEqDiff, ite_true, ite_false, o1, o2, Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩ <;> grind
-
-open VG.Proof.Weierstrass in
 /-- The next sum, the doubled point (its `V` in slot 8), and `Z`, which is the next one's. -/
 theorem zadduS_ev (E : Nat → Fin p) {z : Fin p} (hz : E 6 = z * (E 4 - E 10)) :
     ((evs E zadduS 10, evs E zadduS 11, E 6), (evs E zadduS 4, evs E zadduS 8)) = zadduF (E 4) (E 5) (E 10) (E 11) z ∧

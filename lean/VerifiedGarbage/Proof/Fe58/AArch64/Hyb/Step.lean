@@ -1,8 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Words
-public import VerifiedGarbage.Impl.Fe58.AArch64.P521Neon
-import VerifiedGarbage.Proof.Fe58.AArch64.Neon.Lanes
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.StraightV
@@ -20,6 +18,34 @@ import VerifiedGarbage.Proof.Framework.Omega
 namespace VG.Proof.Fe58.AArch64.Hyb
 
 open VG VG.AArch64 VG.Proof.Fe58.AArch64
+
+/-! ## Lanes -/
+
+theorem d2_lane (f : (w : Nat) → BitVec w → BitVec w → BitVec w) (x y : BitVec 128) {e : Nat} (he : e < 2) :
+    vdword (VArr.d2.map2 f x y) e = f 64 (vdword x e) (vdword y e) := by
+  rcases (show e = 0 ∨ e = 1 by omega_using [he]) with rfl | rfl
+  · exact vdword_ofVDwords_0 _ _
+  · exact vdword_ofVDwords_1 _ _
+
+theorem vdword_ofVDwords {a c : BitVec 64} {e : Nat} (he : e < 2) : vdword (ofVDwords a c) e = if e = 0 then a else c := by
+  rcases (show e = 0 ∨ e = 1 by omega_using [he]) with rfl | rfl
+  · exact vdword_ofVDwords_0 _ _
+  · exact vdword_ofVDwords_1 _ _
+
+theorem ofVDwords_vdword (x : BitVec 128) : ofVDwords (vdword x 0) (vdword x 1) = x :=
+  vec64_ext (vdword_ofVDwords_0 _ _) (vdword_ofVDwords_1 _ _)
+
+theorem zip1_0 (x y : BitVec 128) : vdword (VPermOp.eval .zip1 .d2 x y) 0 = vdword x 0 := by
+  simp [VPermOp.eval, VArr.lanes, VArr.ofLanes, vdword_ofVDwords_0]
+
+theorem zip1_1 (x y : BitVec 128) : vdword (VPermOp.eval .zip1 .d2 x y) 1 = vdword y 0 := by
+  simp [VPermOp.eval, VArr.lanes, VArr.ofLanes, vdword_ofVDwords_1]
+
+theorem zip2_0 (x y : BitVec 128) : vdword (VPermOp.eval .zip2 .d2 x y) 0 = vdword x 1 := by
+  simp [VPermOp.eval, VArr.lanes, VArr.ofLanes, vdword_ofVDwords_0]
+
+theorem zip2_1 (x y : BitVec 128) : vdword (VPermOp.eval .zip2 .d2 x y) 1 = vdword y 1 := by
+  simp [VPermOp.eval, VArr.lanes, VArr.ofLanes, vdword_ofVDwords_1]
 
 /-! ## Words by their numbers -/
 
@@ -309,8 +335,8 @@ theorem sok_r (K : Pk b σ cf) {op : VOp} {e e' : En} {d : VReg} {f g : Nat → 
   have := st_setV (σ := σ) m h1 z
   exact ⟨m.setV d z, by simp only [ex, e1, Option.map_some], ⟨n2, R.t.put2 this.1 (K.lt _ h1) (K.lt _ h2) d1 d2, R.f, R.last⟩, this.2⟩
 
-theorem vd0 (x y : BitVec 64) : vdword (ofVDwords x y) 0 = x := by rw [Neon.vdword_ofVDwords (by decide)]; rfl
-theorem vd1 (x y : BitVec 64) : vdword (ofVDwords x y) 1 = y := by rw [Neon.vdword_ofVDwords (by decide)]; rfl
+theorem vd0 (x y : BitVec 64) : vdword (ofVDwords x y) 0 = x := by rw [vdword_ofVDwords (by decide)]; rfl
+theorem vd1 (x y : BitVec 64) : vdword (ofVDwords x y) 1 = y := by rw [vdword_ofVDwords (by decide)]; rfl
 
 theorem vk_inj {r s : VReg} (h : vk r = vk s) : r = s := by
   rw [(vk_eq r).1, (vk_eq s).1] at h
@@ -374,38 +400,38 @@ theorem stepV_ok (K : Pk b σ cf) {op : VOp} {e e' : En} (h : stepV cf e op = so
     subst h2
     exact sok_v K h' fun ρ m R => ⟨_, congrArg (fun x => some (d, x)) (BitVec.or_self), R.v _ (by decide), R.v _ (by decide)⟩
   · exact sok_r K h (msk_go_mono _ _ _) (msk_go_mono _ _ _) fun ρ m R => ⟨_, rfl, by rw [StraightV.vdword_and]; exact msk_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide)), by rw [StraightV.vdword_and]; exact msk_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide))⟩
-  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).add R.nm.z (R.v _ (by decide)), by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).add R.nm.z (R.v _ (by decide))⟩
-  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).sub R.nm.z (R.v _ (by decide)), by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).sub R.nm.z (R.v _ (by decide))⟩
-  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [Neon.zip1_0]; exact R.v _ (by decide), by rw [Neon.zip1_1]; exact R.v _ (by decide)⟩
-  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [Neon.zip2_0]; exact R.v _ (by decide), by rw [Neon.zip2_1]; exact R.v _ (by decide)⟩
+  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).add R.nm.z (R.v _ (by decide)), by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).add R.nm.z (R.v _ (by decide))⟩
+  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).sub R.nm.z (R.v _ (by decide)), by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).sub R.nm.z (R.v _ (by decide))⟩
+  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [zip1_0]; exact R.v _ (by decide), by rw [zip1_1]; exact R.v _ (by decide)⟩
+  · exact sok_v K h fun ρ m R => ⟨_, rfl, by rw [zip2_0]; exact R.v _ (by decide), by rw [zip2_1]; exact R.v _ (by decide)⟩
   · exact sok_v K h fun ρ m R => by
       rename_i d n k
       refine ⟨((m.v k ++ m.v n) >>> (8 * 8)).extractLsb' 0 128, rfl, ?_⟩
       have e : ((m.v k ++ m.v n) >>> (8 * 8)).extractLsb' 0 128 = ofVDwords (vdword (m.v n) 1) (vdword (m.v k) 0) := by
-        rw [← Neon.ofVDwords_vdword (m.v n), ← Neon.ofVDwords_vdword (m.v k), ext8_pair]
+        rw [← ofVDwords_vdword (m.v n), ← ofVDwords_vdword (m.v k), ext8_pair]
         simp only [vd0, vd1]
       rw [e, vd0, vd1]
       exact ⟨R.v _ (by decide), R.v _ (by decide)⟩
-  · exact sok_r K h (ush_mono _ _ _) (ush_mono _ _ _) fun ρ m R => ⟨_, rfl, by rw [Neon.d2_lane _ _ _ (by decide)]; exact ush_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide)), by rw [Neon.d2_lane _ _ _ (by decide)]; exact ush_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide))⟩
+  · exact sok_r K h (ush_mono _ _ _) (ush_mono _ _ _) fun ρ m R => ⟨_, rfl, by rw [d2_lane _ _ _ (by decide)]; exact ush_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide)), by rw [d2_lane _ _ _ (by decide)]; exact ush_ok R.nm.z (R.v _ (by decide)) (R.v _ (by decide))⟩
   · rename_i d n s
     cases h1 : Nat.beq s 3 <;> rw [h1] at h <;> simp only [Bool.cond_true, Bool.cond_false] at h
     · obtain ⟨h2, h⟩ := bif_some' h
       have h2 : s < 64 := Nat.le_of_ble_eq_true h2
-      exact sok_v K h fun ρ m R => ⟨_, shl_ev _ _ _ h2, by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).scl R.nm.z _,
-        by rw [Neon.d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).scl R.nm.z _⟩
+      exact sok_v K h fun ρ m R => ⟨_, shl_ev _ _ _ h2, by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).scl R.nm.z _,
+        by rw [d2_lane _ _ _ (by decide)]; exact (R.v _ (by decide)).scl R.nm.z _⟩
     · have h1 := Nat.eq_of_beq_eq_true h1
       subst h1
-      exact sok_r K h (ren_mono _) (ren_mono _) fun ρ m R => ⟨_, shl_ev _ _ _ (by decide), by rw [Neon.d2_lane _ _ _ (by decide)]; exact ren_ok R.nm.z (R.v _ (by decide)),
-        by rw [Neon.d2_lane _ _ _ (by decide)]; exact ren_ok R.nm.z (R.v _ (by decide))⟩
+      exact sok_r K h (ren_mono _) (ren_mono _) fun ρ m R => ⟨_, shl_ev _ _ _ (by decide), by rw [d2_lane _ _ _ (by decide)]; exact ren_ok R.nm.z (R.v _ (by decide)),
+        by rw [d2_lane _ _ _ (by decide)]; exact ren_ok R.nm.z (R.v _ (by decide))⟩
   · obtain ⟨h2, h⟩ := bif_some' h
     have h2 := sh_ok h2
-    exact sok_r K h (shr_mono _ _ _) (shr_mono _ _ _) fun ρ m R => ⟨_, ushr_ev _ _ _ h2, by rw [Neon.d2_lane _ _ _ (by decide)]; exact shr_ok R.nm.z h2 (R.v _ (by decide)),
-      by rw [Neon.d2_lane _ _ _ (by decide)]; exact shr_ok R.nm.z h2 (R.v _ (by decide))⟩
+    exact sok_r K h (shr_mono _ _ _) (shr_mono _ _ _) fun ρ m R => ⟨_, ushr_ev _ _ _ h2, by rw [d2_lane _ _ _ (by decide)]; exact shr_ok R.nm.z h2 (R.v _ (by decide)),
+      by rw [d2_lane _ _ _ (by decide)]; exact shr_ok R.nm.z h2 (R.v _ (by decide))⟩
   · obtain ⟨h2, h⟩ := bif_some' h
     have h2 := sh_ok h2
     exact sok_r K h (fun n l d hd => shr_mono _ _ _ n l d hd) (fun n l d hd => shr_mono _ _ _ n l d hd) fun ρ m R => ⟨_, usra_ev _ _ _ h2,
-      by rw [Neon.d2_lane _ _ _ (by decide)]; exact fun n l H F => have g := shr_ok R.nm.z h2 (R.v _ (by decide)) n l H F; ⟨g.1, (R.v _ (by decide)).add R.nm.z g.2⟩,
-      by rw [Neon.d2_lane _ _ _ (by decide)]; exact fun n l H F => have g := shr_ok R.nm.z h2 (R.v _ (by decide)) n l H F; ⟨g.1, (R.v _ (by decide)).add R.nm.z g.2⟩⟩
+      by rw [d2_lane _ _ _ (by decide)]; exact fun n l H F => have g := shr_ok R.nm.z h2 (R.v _ (by decide)) n l H F; ⟨g.1, (R.v _ (by decide)).add R.nm.z g.2⟩,
+      by rw [d2_lane _ _ _ (by decide)]; exact fun n l H F => have g := shr_ok R.nm.z h2 (R.v _ (by decide)) n l H F; ⟨g.1, (R.v _ (by decide)).add R.nm.z g.2⟩⟩
   · cases h
 
 /-! ## Loads and stores -/

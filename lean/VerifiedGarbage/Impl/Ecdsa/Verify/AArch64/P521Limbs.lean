@@ -34,20 +34,20 @@ def sum : List Instr :=
   Mont.AArch64.P521.add (p521.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (p521.sl RY) (at_ 18) (at_ 19) ++
     Mont.AArch64.P521.add (p521.sl RZ) (at_ 20) (at_ 21) ++ zeroMask 9 (p521.sl RZ)
 
-/-- The sum's fallback, which both variants call: `x30` in `v21`, which neither it nor the functions it calls write. -/
+/-- The sum's fallback, as a function: `x30` in `v21`, which neither it nor the functions it calls write. -/
 def slow : Prog isa :=
   .call "vg_p521_verify_slow" <|
     .seq (.block [.vop (.dup .d2 .v21 .x30)]) <| .seq P521Joint.points (.block [.umov .x .x30 .v21 0])
 
-/-- The table and both scalars' digits, which both variants call: `x30` in `v25`, which neither it nor the functions it
+/-- The table and both scalars' digits, as a function: `x30` in `v25`, which neither it nor the functions it
 calls write. -/
 def tablePrep : Prog isa :=
   .call "vg_p521_verify_table58" <|
     .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (.seq (table p521) prep) (.block [.umov .x .x30 .v25 0])
 
-/-- The sum, its doublings `dbl` and its mixed additions `madd`. -/
-def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
-  .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
+/-- The sum. -/
+def points : Prog isa :=
+  .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) Fe58.AArch64.jmult)) <| .seq (.block sum) <|
   .ite (.nonzero .x .x2) slow (.block [])
 
 /-- What comes before the sum: the checks of the key and the signature, and both scalars. -/
@@ -57,9 +57,8 @@ def before : Prog isa :=
   .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
   .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) (.block [])
 
-/-- The verification, its doublings `dbl` and its mixed additions `madd`; what comes before and after the sum are
-functions that both variants call. -/
-def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
-  .seq (part "vg_p521_verify_scalars" before) <| .seq (points dbl madd) (part "vg_p521_verify_final" (Cfg.tail p521))
+/-- The verification; what comes before and after the sum are functions. -/
+def verify : Prog isa :=
+  .seq (part "vg_p521_verify_scalars" before) <| .seq points (part "vg_p521_verify_final" (Cfg.tail p521))
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs

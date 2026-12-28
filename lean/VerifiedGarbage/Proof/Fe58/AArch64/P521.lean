@@ -1495,37 +1495,9 @@ theorem win_bits {k j : Nat} (hj : 1 ≤ j) (hj' : j ≤ 104) {R : Nat} (hR : R 
     rw [e, Nat.mul_comm k, Nat.mul_mod_mul_left, ← Nat.mul_assoc D, Nat.mul_div_mul_right _ _ (by decide), Nat.mul_div_mul_left _ _ hD, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
   · rw [Nat.mod_mul_mod, show 104 - (j - 1) = 104 - j + 1 by omega, Nat.pow_add 32 (104 - j) 1, Nat.pow_one, ← Nat.mul_assoc (2 ^ 55) (32 ^ (104 - j)) 32, ← Nat.mul_assoc k _ 32]
 
-/-- The vector registers a doubling may write: all but `v8`–`v15` and `v30`. -/
-abbrev dblV : List VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27,
-  .v28, .v29, .v31]
-/-- The words a doubling may write: the steps', and words 144 to 233, between slot 15 and the table. -/
-abbrev dblW : Nat → Prop := fun j => j < 117 ∨ 144 ≤ j ∧ j < 234
 /-- The vector registers the loop writes. -/
 abbrev lpW : List VReg := lpV ++ [.v8, .v9, .v21, .v22, .v23, .v25, .v26, .v27, .v28, .v29]
-/-- A doubling of the accumulator, which writes no more than `dblV` and `dblW`. -/
-def DblOk (C : Curve) (b : Area) (D : Prog isa) : Prop :=
-  ∀ m : M, Cx b m → Bd accV m → T b D m fun m' => Cx b m' ∧ Bd accV m' ∧
-    (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = dblJF (ev C.p m 4) (ev C.p m 5) (ev C.p m 6) ∧ Kv stepR dblV dblW m m'
-
-theorem dbl1_dok (H : Crv C) : DblOk C b dbl1 := fun m c hB =>
-  T.mono (dbl1_ok H c hB) fun m' ⟨b1, ⟨d1, _⟩, k1⟩ => ⟨c.kv k1 (by decide), fun i hi => b1 i ((by decide : ∀ i ∈ accV, i ∈ [4, 5, 6, 8, 10]) i hi), d1,
-    (Kv.refl stepR dblV dblW m).trans k1 (fun _ h => h) (by decide) fun _ h => .inl h⟩
-
-/-- The words a mixed addition may write: a doubling's, and slot 13. -/
-abbrev mdW : Nat → Prop := fun j => j < 126 ∨ 144 ≤ j ∧ j < 234
-
-/-- A mixed addition of the affine point in slots 13 and 14 to the accumulator, which writes no more than `dblV` and `mdW`. -/
-def MaddOk (C : Curve) (b : Area) (A : Prog isa) : Prop :=
-  ∀ m : M, Cx b m → Bd [4, 5, 6, 13, 14] m → T b A m fun m' => Cx b m' ∧ Bd accV m' ∧
-    (ev C.p m' 4, ev C.p m' 5, ev C.p m' 6) = maddJF (ev C.p m 4) (ev C.p m 5) (ev C.p m 6) (ev C.p m 13) (ev C.p m 14) ∧
-    Kv stepR dblV mdW m m'
-
-theorem maddF_mok (H : Crv C) : MaddOk C b maddF := fun m c hB =>
-  T.mono (stepsFn_ok H (maddS 13 14) c hB (by decide)) fun m' ⟨b', e', k⟩ =>
-    ⟨c.kv k (by decide), fun n hn => b' n ((by decide : ∀ n ∈ accV, n ∈ outV [4, 5, 6, 13, 14] (maddS 13 14)) n hn),
-      by rw [e' 4 (by decide), e' 5 (by decide), e' 6 (by decide)]; exact maddS_ev _,
-      (Kv.refl stepR dblV mdW m).trans k (fun _ h => h) (by decide) fun j hj => .inl (by simp only [stW] at hj; omega)⟩
-
+/-- The words the multiplication writes. -/
 abbrev mlW : Nat → Prop := fun j => j < 315
 
 /-- What the multiplication leaves: the result's `X`, and its `Z²`. -/

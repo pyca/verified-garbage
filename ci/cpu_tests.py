@@ -372,10 +372,6 @@ GROUPS = {
             "wycheproof::ecdsa_p521::ecdsa_secp521r1_sha512_p1363_test",
         ],
     },
-    "ecdsa_p521": {
-        "lib": [],
-        "tests": ["wycheproof::ecdsa_p521"],
-    },
     "p384": {
         "lib": ["ec::validate::tests::p384", "ec::compressed::tests::p384"],
         "tests": [
