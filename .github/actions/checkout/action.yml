@@ -4,7 +4,9 @@ description: >
   one by default; here it gives up on a transfer that gets under 1 kB/s for a
   minute. A composite action's steps take no `timeout-minutes`, so a
   workflow's step that uses this has one. Name it `$/.github/actions/checkout`,
-  which the runner fetches itself: `./` needs a checkout first.
+  which the runner fetches itself: `./` needs a checkout first. To do so it
+  downloads the whole repository's source archive, about 30 s in every job
+  (`export-ignore` would shrink that, but also the archives people download).
 
 inputs:
   repository:

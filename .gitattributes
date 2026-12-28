@@ -1,6 +1,2 @@
 # Test vectors are kept byte for byte as published (see vectors/sources/).
 vectors/** -text
-# The runner downloads the repository's whole source archive for a
-# `$/.github/actions/...` action, in every job: leave in it only the actions.
-/* export-ignore
-/.github -export-ignore
