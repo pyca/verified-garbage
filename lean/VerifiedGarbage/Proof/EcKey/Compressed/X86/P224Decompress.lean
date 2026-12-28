@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86.DecompressVerified
 import VerifiedGarbage.Proof.Ecdsa.X86.P224.Verified
 public import VerifiedGarbage.Spec.EcKey.P224
@@ -1478,6 +1479,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulSum : taint ({ codecMulT (2 * Spec.P224.curve.len + 1) with regs := .ofList [.esp, .edi, .esi], argLen := 0, argBases := [] })
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.p224p.k Impl.Weierstrass.Mont.p224p.m)
 
@@ -1523,6 +1527,6 @@ theorem sat : ∃ s, (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 28).p
 
 theorem verified (hL : Proof.Weierstrass.Law Spec.P224.curve) :
     Verified target code (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 28) :=
-  decompress_verified (p224_ok) Spec.EcKey.P224.inst rfl (fun a : Spec.Weierstrass.Fe Spec.P224.curve => Impl.EcKey.Compressed.rootTonelli a ((Spec.P224.curve.p - 1) / 2 ^ 96) 96 (Fin.ofNat Spec.P224.curve.p 11)) (candidateTonelli_correct (p224_ok) (by decide +kernel) (by decide +kernel)) (Proof.P224.rootFacts hL) sp ct sat
+  decompress_verified (p224_ok) Spec.EcKey.P224.inst rfl (fun a : Spec.Weierstrass.Fe Spec.P224.curve => Impl.EcKey.Compressed.rootTonelli a ((Spec.P224.curve.p - 1) / 2 ^ 96) 96 (Fin.ofNat Spec.P224.curve.p 11)) (candidateTonelli_correct (p224_ok) (by decide +kernel) (by decide +kernel)) (Proof.P224.rootFacts hL) sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.P224Decompress

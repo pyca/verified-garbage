@@ -37,12 +37,14 @@ call {vg_p384_mul_mod_p_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "vlAIAAC6YAcAALkAAQAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuH0AYAAEghyEgPyEiJRilIi4fYBgAASCHISA/ISIlGIUiLh+AGAABIIchID8hIiUYZSIuH6AYAAEghyEgPyEiJRhFIi4fwBgAASCHISA/ISIlGCUiLh/gGAABIIchID8hIiUYBSIuHUAgAAEghyEgPyEiJRllIi4dYCAAASCHISA/ISIlGUUiLh2AIAABIIchID8hIiUZJSIuHaAgAAEghyEgPyEiJRkFIi4dwCAAASCHISA/ISIlGOUiLh3gIAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9iof1A78BiofVA78lioe1A79JioeVA79tiod1A7+RiodVA7+1ioc1A7/ZiocVA7/9iAb1A78BiAbVA78liAa1A79JiAaVA79tiAZ1A7+RiAZVA7+1iAY1A7/ZiAYVA7/9FMdtIg+wI9gQkAEyJHCRIg+wQ9gQkAPMPfwQkSIPEEEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSxfRHycXsR9LF5EfbxdxH5MXUR+3FzEf2xcRH/0iDxAhdww=="
+call {vg_ec_p384_public_key_finish}
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftxcxH9sXER/9Ig8QIXcM="
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_ifma = sym super::ec_p384::vg_p384_mul_base_ifma::vg_p384_mul_base_ifma,
         vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
+        vg_ec_p384_public_key_finish = sym super::ec_p384::vg_ec_p384_public_key_finish::vg_ec_p384_public_key_finish,
     )
 }
 
@@ -72,20 +74,13 @@ call {vg_p384_setup}
 call {vg_p384_mul_base_avx2_noadx}
 .base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
 call {vg_inv6}
-.base64 "vqAGAAC64AIAALmwBQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vtAGAAC6oAYAALkAAQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vmAHAAC6EAMAALmwBQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vlAIAAC6YAcAALkAAQAA"
-call {vg_p384_mul_mod_p}
-.base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuH0AYAAEghyEgPyEiJRilIi4fYBgAASCHISA/ISIlGIUiLh+AGAABIIchID8hIiUYZSIuH6AYAAEghyEgPyEiJRhFIi4fwBgAASCHISA/ISIlGCUiLh/gGAABIIchID8hIiUYBSIuHUAgAAEghyEgPyEiJRllIi4dYCAAASCHISA/ISIlGUUiLh2AIAABIIchID8hIiUZJSIuHaAgAAEghyEgPyEiJRkFIi4dwCAAASCHISA/ISIlGOUiLh3gIAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg+wY9gQkAPMPf0QkCEyJHCRIg8QYSIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+call {vg_ec_p384_public_key_middle}
+.base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//RTHbSIPsCPYEJABMiRwkSIPsGPYEJADzD39EJAhMiRwkSIPEGEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base_avx2_noadx = sym super::ec_p384::vg_p384_mul_base_avx2_noadx::vg_p384_mul_base_avx2_noadx,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
 }
 
@@ -111,22 +106,23 @@ call {vg_p384_setup}
 call {vg_p384_mul_base}
 .base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
 call {vg_inv6}
-.base64 "vqAGAAC64AIAALmwBQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vtAGAAC6oAYAALkAAQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vmAHAAC6EAMAALmwBQAA"
-call {vg_p384_mul_mod_p}
-.base64 "vlAIAAC6YAcAALkAAQAA"
-call {vg_p384_mul_mod_p}
-.base64 "SIuXQAYAAEgrV3BIi5dIBgAASBtXeEiLl1AGAABIG5eAAAAASIuXWAYAAEgbl4gAAABIi5dgBgAASBuXkAAAAEiLl2gGAABIG5eYAAAASBnASIuXQAYAAEgLl0gGAABIC5dQBgAASAuXWAYAAEgLl2AGAABIC5doBgAAMclIKdFIGdJIIcJIi4eACAAASCHQSImHgAgAAEiLl0ADAABIC5dIAwAASAuXUAMAAEgLl1gDAABIC5dgAwAASAuXaAMAADHJSCnRSBnSSIuHgAgAAEgh0EiJh4AIAABmTA9+1kiLj4AIAAC4BAAAAEghyIgGSIuH0AYAAEghyEgPyEiJRilIi4fYBgAASCHISA/ISIlGIUiLh+AGAABIIchID8hIiUYZSIuH6AYAAEghyEgPyEiJRhFIi4fwBgAASCHISA/ISIlGCUiLh/gGAABIIchID8hIiUYBSIuHUAgAAEghyEgPyEiJRllIi4dYCAAASCHISA/ISIlGUUiLh2AIAABIIchID8hIiUZJSIuHaAgAAEghyEgPyEiJRkFIi4dwCAAASCHISA/ISIlGOUiLh3gIAABIIchID8hIiUYxSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
+call {vg_ec_p384_public_key_middle}
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base = sym super::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_ec_p384_public_key_middle = sym super::ec_p384::vg_ec_p384_public_key_middle::vg_ec_p384_public_key_middle,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p384_public_key_finish.rs"]
+pub(crate) mod vg_ec_p384_public_key_finish;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ec_p384_public_key_middle.rs"]
+pub(crate) mod vg_ec_p384_public_key_middle;
 
 #[rustfmt::skip]
 #[path = "internal/vg_inv6_ifma.rs"]

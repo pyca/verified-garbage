@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Poly1305.X86.Finalize
 public import VerifiedGarbage.Impl.StackScratch.X86
 public import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.StackScratch
 import VerifiedGarbage.Proof.Poly1305.X86.Lit
 import VerifiedGarbage.Proof.Framework.Contract
@@ -198,7 +199,7 @@ theorem uprologue_ok {s₀ : State} (hp : UPre s₀) :
   · rw [k₅.1 _ (by simp), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr,
       hp.arg_same A₁.frame (i := 3) (by decide)]
   · refine bytes_words hfit (fun k h₁ h₂ => ?_) (Nat.le_of_lt (kb_lt s₀))
-    rw [hw k (by omega_using [h₁, h₂]), hF'.low k (by omega_using [h₂]) (by omega_using [h₁, h₂])]
+    rw [hw k (by omega_using [h₁, h₂]), hF'.low k (by omega_using [h₂])]
   · exact acc_entry hfit hF' (fun k hk => hw k (by omega_using [hk])) hA
   · rw [z₅, hedx₄]
 
@@ -703,8 +704,8 @@ theorem upre : UPre t₀ :=
   hp.congr (by rw [h.gpr]) h.rd h.wr fun _ hi => h.arg_eq hp hi
 
 theorem setupF {F : Nat → Nat} (hF : SetupF s₀ F) : SetupF t₀ F := by
-  refine ⟨fun k h₁ h₂ => ?_, ?_, ?_⟩
-  · rw [h.stp_eq hp, h.words_eq hp (by omega_using [h₁])]; exact hF.low k h₁ h₂
+  refine ⟨fun k h₁ => ?_, ?_, ?_⟩
+  · rw [h.stp_eq hp, h.words_eq hp (by omega_using [h₁])]; exact hF.low k h₁
   · have := hF.saved
     unfold SavedIn at this ⊢
     simp only [v, h.gpr]; exact this
@@ -969,15 +970,14 @@ theorem rest_ok {s₀ : State} (hp : UPre s₀) {F : Nat → Nat} {s : State}
 theorem uepilogue_ok {s₀ : State} (hp : UPre s₀) {F : Nat → Nat} (hF : SetupF s₀ F) {s : State}
     (hd : Done s₀ F s) :
     WP isa (.block (reduce ++ restore)) s fun s' =>
-      abiPreserved s₀ s' ∧ Proof.Poly1305.updateX86.post s₀ s' := by
+      s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ Proof.Poly1305.updateX86.post s₀ s' := by
   have hfit := hp.st_fit
-  refine WP.mono (finish_ok hd.ctx) fun s₂ ⟨b₂, si₂, di₂, bp₂, sp₂, _, _, fr₂, z₂, hk₂, _, hr₂⟩ => ?_
+  refine WP.mono (finish_ok hd.ctx) fun s₂ ⟨b₂, si₂, di₂, _, sp₂, _, _, fr₂, hk₂, _, hr₂⟩ hbp => ?_
   obtain hframe : Frame [sR (stp s₀)] s₀.mem s₂.mem := hd.frame.trans fr₂
-  refine ⟨abi_of hF.saved ?_ ?_ ?_ ?_ (by rw [sp₂, hd.esp]) ?_, fun key msg hbuf hcnt => ?_⟩
+  refine ⟨abi_of hF.saved ?_ ?_ ?_ hbp (by rw [sp₂, hd.esp]) ?_, fun key msg hbuf hcnt => ?_⟩
   · rw [b₂, hd.keep 29 (by decide) (by decide) (by decide)]
   · rw [si₂, hd.keep 30 (by decide) (by decide) (by decide)]
   · rw [di₂, hd.keep 31 (by decide) (by decide) (by decide)]
-  · rw [bp₂, hd.keep 5 (by decide) (by decide) (by decide)]
   · exact hframe.readW (Region.contains_self _ _) (by simpa using hp.ret_st) (by decide)
   · obtain ⟨W, rfl, hrep⟩ := buffered_split hfit hbuf (count_mod16 hcnt)
     obtain ⟨X, Y, hacc, hX, hY, hXY, hbufY⟩ := hd.done
@@ -991,13 +991,16 @@ theorem uepilogue_ok {s₀ : State} (hp : UPre s₀) {F : Nat → Nat} (hF : Set
     · rw [List.length_append]; have := hrep.1; omega_using [hX, this]
     · rw [key_same hfit fun k h₁ h₂ => ?_]
       · exact hrep.2.1
-      · rw [hk₂ k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)) (by omega_using [h₁, h₂]),
-          hd.keep k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)) (by omega_using [h₁, h₂]), hF.low k (by omega_using [h₁, h₂]) (by omega_using [h₁, h₂])]
-    · rw [leNum_acc hfit (words_ok _ _), z₂, hcl, Poly1305.accumulate_append hrep.1, hac, hr₂ h4, hv,
+      · rw [hk₂ k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)),
+          hd.keep k (by omega_using [h₁, h₂]) (not_hS (.inl ⟨by omega_using [h₁, h₂], by omega_using [h₁, h₂]⟩)) (by omega_using [h₁, h₂]), hF.low k (by omega_using [h₁, h₂])]
+    · obtain z₂ : words s₂.mem (stp s₀) 5 = 0 := by
+        rw [hk₂ 5 (by decide) (by decide), hd.keep 5 (by decide) (by decide) (by decide), hF.low 5 (by decide)]
+        exact (acc_words hfit (words_ok _ _) hA).1
+      rw [leNum_acc hfit (words_ok _ _), z₂, hcl, Poly1305.accumulate_append hrep.1, hac, hr₂ h4, hv,
         Nat.mod_eq_of_lt (Poly1305.absorbAll_lt hA _)]
       simp
     · rw [← bq_eq hfit, bytes_words hfit (fun k h₁ h₂ => hk₂ k (by omega_using [h₁, h₂])
-        (by simp only [hS, List.mem_cons, List.not_mem_nil, or_false]; omega_using [h₁, h₂]) (by omega_using [h₁, h₂])) (by omega_using [hY]), hbufY]
+        (by simp only [hS, List.mem_cons, List.not_mem_nil, or_false]; omega_using [h₁, h₂])) (by omega_using [hY]), hbufY]
 
 /-! ## The whole function -/
 
@@ -1027,13 +1030,16 @@ theorem fillPart_ok {s₀ : State} (hp : UPre s₀) {F : Nat → Nat} (hF : Setu
 
 theorem update_correct {s₀ : State} (hp : UPre s₀) :
     WP isa update s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Poly1305.updateX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   rw [update_eq]
   refine WP.seq (WP.mono (uprologue_ok hp) fun s₁ ⟨F, hF, h₁, hedx, hz⟩ => ?_)
   refine WP.seq (WP.mono (fillPart_ok hp hF h₁ hedx hz) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (whole_ok hp hF h₂) fun s₃ ⟨t₀, hR, h₃⟩ => ?_)
   have hp' := hR.upre hp
   exact WP.seq (WP.mono (rest_ok hp' h₃) fun s₄ h₄ =>
-    WP.mono (uepilogue_ok hp' (hR.setupF hp hF) h₄) fun s₅ ⟨ha, hpo⟩ => ⟨hR.abi hp ha, hR.post hp hpo⟩)
+    WP.mono (uepilogue_ok hp' (hR.setupF hp hF) h₄) fun s₅ h hbp =>
+      let ⟨ha, hpo⟩ := h (by rw [hbp, hR.gpr])
+      ⟨hR.abi hp ha, hR.post hp hpo⟩)
 
 /-! ## Constant time and satisfiability -/
 

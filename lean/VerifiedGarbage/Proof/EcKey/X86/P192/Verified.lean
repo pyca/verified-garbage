@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P192.Comb
 public import VerifiedGarbage.Spec.EcKey.P192
@@ -58,11 +59,14 @@ theorem pkCT : PkStagesCT p192Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyP192 p192Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem pk_fp : noFp publicKeyP192 = true := by lit_decide
+
 theorem pk_ok (hC : Weierstrass.Law Spec.P192.curve) {s₀ : State}
     (hp : PkCombPre p192Comb s₀) :
     WP isa publicKeyP192 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost p192Comb s₀ s' :=
   publicKeyComb_ok (d := p192d) (p192Comb_ok) hC (p192Comb_tables hC) rfl p192Comb_shape
-    (PkCombSp.of pk_sp) hp
+    (PkCombSp.of pk_sp) pk_fp hp
 
 theorem pk_ct (hC : Weierstrass.Law Spec.P192.curve) :
     ConstantTime isa (PkCombPre p192Comb) (PkCombPub p192d) publicKeyP192 :=

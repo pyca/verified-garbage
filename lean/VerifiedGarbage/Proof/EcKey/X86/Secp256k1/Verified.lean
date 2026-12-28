@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Comb
 public import VerifiedGarbage.Spec.EcKey.Secp256k1
@@ -58,11 +59,14 @@ theorem pkCT : PkStagesCT secp256k1Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem pk_sp : SpOk publicKeySecp256k1 secp256k1Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem pk_fp : noFp publicKeySecp256k1 = true := by lit_decide
+
 theorem pk_ok (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : PkCombPre secp256k1Comb s₀) :
     WP isa publicKeySecp256k1 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost secp256k1Comb s₀ s' :=
   publicKeyComb_ok (d := secp256k1d) (secp256k1Comb_ok hI) hC (secp256k1Comb_tables hC) rfl secp256k1Comb_shape
-    (PkCombSp.of pk_sp) hp
+    (PkCombSp.of pk_sp) pk_fp hp
 
 theorem pk_ct (hC : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre secp256k1Comb) (PkCombPub secp256k1d) publicKeySecp256k1 :=

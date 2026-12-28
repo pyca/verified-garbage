@@ -9,7 +9,6 @@ vg_keccak_absorb_scratch:
 	mov DWORD PTR [eax+512], ebx
 	mov DWORD PTR [eax+516], esi
 	mov DWORD PTR [eax+520], edi
-	mov DWORD PTR [eax+524], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+12]
 	add ecx, ebx
@@ -75,6 +74,5 @@ vg_keccak_absorb_scratch:
 	mov ebx, DWORD PTR [ecx+512]
 	mov esi, DWORD PTR [ecx+516]
 	mov edi, DWORD PTR [ecx+520]
-	mov ebp, DWORD PTR [ecx+524]
 	ret
 	.p2align 6

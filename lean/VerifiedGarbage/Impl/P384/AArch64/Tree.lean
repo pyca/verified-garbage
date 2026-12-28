@@ -138,9 +138,8 @@ def finalSteps : List Step := [⟨.sqr, 13, 12, 0⟩, ⟨.mul, 2, 13, 12⟩, ⟨
 
 /-! ## The code -/
 
-/-- Words of the area: the digits', the table indices', and the entries looked up for six columns. -/
+/-- Words of the area: the digits', and the entries looked up for six columns. -/
 def DW : Nat := 960
-def TGT : Nat := 1360
 def BUF : Nat := 1424
 
 /-- `c₀ = (2^384 - 1 - n) / 2`. -/
@@ -155,17 +154,16 @@ def digits : Prog isa :=
 /-- The column `j`, in lane 0 of `v30`. -/
 def setJ (j : Nat) : List Instr := [.movz .x .x1 (BitVec.ofNat 16 j) 0, .vop (.ins .d2 .v30 0 .x1)]
 
-/-- `x2 = j` and `x4 = x0 + 32 j`, for the column `j` in lane 0 of `v30`. -/
-def colPtr : List Instr := [.umov .x .x2 .v30 0, .lsl .x .x4 .x2 5, .add .x .x4 .x4 .x0]
+/-- One comb's entries' numbers for six columns, from the digits at `x8` (which moves on to the next comb's), into the bytes
+`0` to `5` of `v20`, its other bytes `0`; and `v21 = v20 - 64`. -/
+def idx : List Instr :=
+  [.movz .x .x1 0 0] ++ (List.range 6).flatMap (fun i =>
+    [.ldr .x .x2 .x8 (32 * i), .andImm .x2 .x2 1 0 6, .lsl .x .x2 .x2 (8 * i), .logic .orr .x .x1 .x1 .x2]) ++
+  [.vop (.movi0 .v20), .vop (.ins .d2 .v20 0 .x1), .addImm .x .x8 .x8 8, .vop (.moviB .v21 64),
+   .vop (.sub .b16 .v21 .v20 .v21), .movz .x .x5 6 0]
 
-/-- The entries' numbers of columns `j + off` to `j + off + 5`, for each comb a vector at `TGT + 16 c` whose byte `i < 6`
-is column `j + off + i`'s, its other bytes `0`. -/
-def idxs (off : Nat) : List Instr :=
-  colPtr ++ (List.range 4).flatMap fun c =>
-    [.movz .x .x1 0 0] ++ (List.range 6).flatMap (fun i =>
-      [.ldr .x .x2 .x4 (DW + 32 * (off + i) + 8 * c), .andImm .x2 .x2 1 0 6, .lsl .x .x2 .x2 (8 * i),
-       .logic .orr .x .x1 .x1 .x2]) ++
-    [.str .x .x1 .x0 (TGT + 16 * c), .movz .x .x2 0 0, .str .x .x2 .x0 (TGT + 16 * c + 8)]
+/-- The digits of column `j`, for the lookups of six columns from it on. -/
+def digPtr (j : Nat) : List Instr := [.addImm .x .x8 .x0 (DW + 32 * j)]
 
 /-- The registers that receive two planes' bytes, zipped. -/
 def Q8 (t : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7].getD t .v0
@@ -192,28 +190,35 @@ def grp : List Instr :=
    .strq .v16 .x6 0, .strq .v17 .x6 384, .strq .v18 .x6 768, .strq .v19 .x6 1152, .strq .v23 .x6 1536,
    .strq .v24 .x6 1920]
 
-/-- The entries of six columns, from the indices at `TGT`: comb `c`'s of column `j + i` at `BUF + 384 i + 96 c`, the
-halves of its coordinates `x` then `y`. -/
+/-- The entries of six columns, whose digits are at `x8`: comb `c`'s of the `i`th at `BUF + 384 i + 96 c`, the halves of its
+coordinates `x` then `y`. -/
 def look : Prog isa :=
   .call "vg_p384_tree_look" <|
-  .seq (.block [.adrSym .x9 "VG_P384_TREE", .addImm .x .x6 .x0 BUF, .addImm .x .x8 .x0 TGT, .movz .x .x7 4 0]) <|
-  .loop (.seq (.block [.ldrq .v20 .x8 0, .addImm .x .x8 .x8 16, .vop (.moviB .v21 64), .vop (.sub .b16 .v21 .v20 .v21),
-      .movz .x .x5 6 0]) <|
+  .seq (.block [.adrSym .x9 "VG_P384_TREE", .addImm .x .x6 .x0 BUF, .movz .x .x7 4 0]) <|
+  .loop (.seq (.block idx) <|
     .seq (.loop (.block (grp ++ [.addImm .x .x6 .x6 16, .subImm .x .x5 .x5 1])) (.nonzero .x .x5))
       (.block [.subImm .x .x7 .x7 1]))
     (.nonzero .x .x7)
 
-/-- Column `j`'s entries (`j mod 6` in the six looked up) into slots 0 to 7: `x` of comb `c` in slot `c`, and `y` in slot
-`4 + c`, negated for a negative digit (or, with `flip`, a positive one). -/
-def moveSigned (flip : Bool) : List Instr :=
-  colPtr ++ [.movz .x .x3 43 0, .mul .x .x3 .x2 .x3, .lsr .x .x3 .x3 8, .movz .x .x5 6 0, .mul .x .x3 .x3 .x5,
-    .sub .x .x2 .x2 .x3, .lsl .x .x3 .x2 8, .lsl .x .x2 .x2 7, .add .x .x3 .x3 .x2, .add .x .x3 .x3 .x0,
-    .addImm .x .x3 .x3 BUF] ++
-  (List.range 4).flatMap fun c =>
-    ld2 .x3 tl (96 * c) ++ sto tl c ++
-    [.ldr .x .x5 .x4 (DW + 8 * c), .lsr .x .x5 .x5 7] ++ (if flip then [.movz .x .x6 1 0, .sub .x .x5 .x6 .x5] else []) ++
-    ld2 .x3 tl (96 * c + 48) ++ ([.movn .x .x24 0 0] : List Instr) ++ prime ++ subs true d6 ps tl ++ pick .x5 tl d6 ++
-    sto tl (4 + c)
+/-- For the column `j` in lane 0 of `v30`: `x3` to its entries (`j mod 6` in the six looked up), `x4` to its digits less
+`DW`, `x25` to slot 0, and four combs in `x7`. -/
+def movePre : List Instr :=
+  [.umov .x .x2 .v30 0, .lsl .x .x4 .x2 5, .add .x .x4 .x4 .x0, .movz .x .x3 43 0, .mul .x .x3 .x2 .x3, .lsr .x .x3 .x3 8,
+   .movz .x .x5 6 0, .mul .x .x3 .x3 .x5, .sub .x .x2 .x2 .x3, .lsl .x .x3 .x2 8, .lsl .x .x2 .x2 7, .add .x .x3 .x3 .x2,
+   .add .x .x3 .x3 .x0, .addImm .x .x3 .x3 BUF, .addImm .x .x25 .x0 0, .movz .x .x7 4 0]
+
+/-- One comb's entry: `x` into the slot at `x25` and `y` into the fourth after it, negated if the digit's sign and `x6`
+differ. -/
+def move1 : List Instr :=
+  ld2 .x3 tl 0 ++ (st2 .x25 tl 0 ++ ([.ldr .x .x5 .x4 DW, .lsr .x .x5 .x5 7, .logic .eor .x .x5 .x5 .x6] ++
+    ((ld2 .x3 tl 48 ++ ([.movn .x .x24 0 0] : List Instr) ++ prime ++ subs true d6 ps tl ++ pick .x5 tl d6) ++
+    (st2 .x25 tl 192 ++ [.addImm .x .x3 .x3 96, .addImm .x .x4 .x4 8, .addImm .x .x25 .x25 48, .subImm .x .x7 .x7 1]))))
+
+/-- The column's entries into slots 0 to 7: `x` of comb `c` in slot `c`, and `y` in slot `4 + c`, negated for a negative
+digit (or, with `flip`, a positive one). -/
+def moveSigned (flip : Bool) : Prog isa :=
+  .seq (.block [.movz .x .x6 (if flip then 1 else 0) 0]) <|
+  .call "vg_p384_tree_move" (.seq (.block movePre) (.loop (.block move1) (.nonzero .x .x7)))
 
 /-- A column's steps, a function: `x30` kept in lane 0 of `v29`. -/
 def colFn (name : String) (ss : List Step) : Prog isa :=
@@ -233,13 +238,13 @@ def one : List Instr :=
 /-- `k G` for the scalar `k` in slot 10: projective coordinates in slots 0 to 2. -/
 def mult : Prog isa :=
   .seq digits <|
-  .seq (.block (setJ 0 ++ idxs 0)) <|
+  .seq (.block (setJ 0 ++ digPtr 0)) <|
   .seq look <|
-  .seq (.block (moveSigned false)) <|
+  .seq (moveSigned false) <|
   .seq first <|
   .seq (.block (setJ 1)) <|
-  .seq (.loop (.seq (.block (moveSigned true ++ [.umov .x .x2 .v30 0, .subImm .x .x16 .x2 5])) <|
-      .seq (.ite (.nonzero .x .x16) (.block []) (.seq (.block (idxs 1)) look)) <|
+  .seq (.loop (.seq (moveSigned true) <| .seq (.block [.umov .x .x2 .v30 0, .subImm .x .x16 .x2 5]) <|
+      .seq (.ite (.nonzero .x .x16) (.block []) (.seq (.block (digPtr 6)) look)) <|
       .seq col (.block next))
     (.nonzero .x .x16)) <|
   .seq (.block one) (steps finalSteps)

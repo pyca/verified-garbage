@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombMain
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombLays
@@ -239,8 +240,8 @@ theorem PkPre.symAddr {s t : State} {extra : List Region} {name : String}
     stk_out := by simpa only [stkR, ptr, he, ha 0 (by decide)] using hp.stk_out
     stk_sc := by simpa only [stkR, ptr, he, ha 2 (by decide)] using hp.stk_sc }
 
-theorem PkKeep.abi {s₀ s : State} {extra : List Region} (hp : PkPre c s₀ extra) (K : PkKeep c s₀ s) :
-    abiPreserved s₀ s := by
+theorem PkKeep.abi {s₀ s : State} {extra : List Region} (hp : PkPre c s₀ extra) (K : PkKeep c s₀ s)
+    (hbp : s.gpr .ebp = s₀.gpr .ebp) : abiPreserved s₀ s := by
   refine ⟨?_, ?_⟩
   · intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -248,7 +249,7 @@ theorem PkKeep.abi {s₀ s : State} {extra : List Region} (hp : PkPre c s₀ ext
     · exact K.saved (.ebx, 0) (by decide)
     · exact K.saved (.esi, 4) (by decide)
     · exact K.saved (.edi, 8) (by decide)
-    · exact K.saved (.ebp, 12) (by decide)
+    · exact hbp
     · exact K.esp
   · exact K.ret hp
 
@@ -279,8 +280,10 @@ theorem PkCombSp.of (h : SpOk (Impl.EcKey.X86.Cfg.publicKeyComb c) c.stk) :
 
 /-- The public key by a comb: the specification's, the cdecl ABI kept. -/
 theorem publicKeyComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : c.comb = some d)
-    (hd : CombOk c d) (hsp : PkCombSp c) {s₀ : State} (hp : PkCombPre c s₀) :
+    (hd : CombOk c d) (hsp : PkCombSp c) (hfp : noFp (Impl.EcKey.X86.Cfg.publicKeyComb c) = true)
+    {s₀ : State} (hp : PkCombPre c s₀) :
     WP isa (Impl.EcKey.X86.Cfg.publicKeyComb c) s₀ fun s' => abiPreserved s₀ s' ∧ PkPost c s₀ s' := by
+  refine WP.of_fp hfp ?_
   have hCo : ∀ d', c.comb = some d' → CombOk c d' := by
     intro d' h; have e : d = d' := Option.some.inj (hcd.symm.trans h); rw [← e]; exact hd
   unfold Impl.EcKey.X86.Cfg.publicKeyComb
@@ -290,8 +293,8 @@ theorem publicKeyComb_ok (hc : CfgOk c) (hC : Law c.C) (hT : CombTbls c) (hcd : 
   have ht := pkPrefixTables hcd hp P
   refine WP.mono (publicKeyCombBody_ok hc hC hT hCo hp₁
     (fun d' hd' => by have e : d = d' := Option.some.inj (hcd.symm.trans hd'); subst d'; exact ht)
-    hsp.pr hsp.g hsp.p hsp.o) fun s₂ ⟨K, post⟩ => ?_
-  have ha := K.abi hp₁
+    hsp.pr hsp.g hsp.p hsp.o) fun s₂ ⟨K, post⟩ hbp => ?_
+  have ha := K.abi hp₁ (hbp.trans (P.gpr .ebp (by decide)).symm)
   have he := P.gpr .esp (by decide)
   refine ⟨⟨fun r hr => (ha.1 r hr).trans (P.gpr r (by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.ChaCha20.X86.Xor
 public import VerifiedGarbage.Impl.ChaCha20.X86.Callee
 import VerifiedGarbage.Proof.ChaCha20.X86.Lit
@@ -45,6 +46,8 @@ structure XorImpl where
   nosp : NoSp callee.code
   stack : stackUse callee.code = 12
   spSafe : callee.code.all (fun i => !isa.writesSp i) = true
+  /-- It never writes `ebp`. -/
+  fp : noFp callee.code = true
   /-- Its code, and the code it calls, has no MMX instruction and makes no indirect call (`calleeOk`):
   what the cleanup of every function that calls it needs of it, with its
   stack (`X86.Scrub.calleeSide`), so that each proves only its own code,
@@ -66,6 +69,7 @@ def sse2 : XorImpl where
   nosp := NoSp.of_all (by lit_decide)
   stack := by lit_decide
   spSafe := Code.all_of_spTest (by lit_decide)
+  fp := by lit_decide
   scrub := by lit_decide
   suffix := ""
   features := []
@@ -78,6 +82,7 @@ def ssse3 : XorImpl where
   nosp := NoSp.of_all (by lit_decide)
   stack := by lit_decide
   spSafe := Code.all_of_spTest (by lit_decide)
+  fp := by lit_decide
   scrub := by lit_decide
   suffix := "_ssse3"
   features := ["ssse3"]

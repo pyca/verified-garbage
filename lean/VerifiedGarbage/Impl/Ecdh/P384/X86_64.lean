@@ -16,13 +16,31 @@ as `vg_p384_double_in` and its ADX variant. -/
 
 namespace VG.Impl.Ecdh.X86_64
 
-open VG.X86_64
+open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
+
+/-- The checks of `d` and `Z` and the result, the end of `Cfg.middle`, a call: they are the same for every P-384
+exchange. -/
+def exchangeFinishP384 : Prog isa :=
+  .call "vg_ecdh_p384_finish" (.block (p384.checkRange (p384.sl D) ++ p384.checkNonzero (p384.sl RZ) ++ Cfg.finish p384))
+
+/-- `Cfg.middle` with its end a call. -/
+def middleP384 (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
+  progs [opProg c.MP' (.mul (c.sl XM) (c.sl RX) (c.sl ACC)),
+    opProg c.MP' (.mul (c.sl X) (c.sl XM) (c.sl ONE)),
+    exchangeFinishP384]
+
+/-- `Cfg.exchangeWith` with `middle` by `M`. -/
+def exchangeByP384 (c : VG.Impl.Ecdsa.X86_64.Cfg) (mq M : Prog isa) : Prog isa :=
+  .seq (.block Cfg.args) <| .seq (Cfg.prefixC c none) <| .seq (Cfg.peerC c) <| .seq (Cfg.check c) <|
+  .seq mq <| .seq c.pPow M
+
+/-- `vg_ecdh_p384_middle`: what follows the inversion, which the exchanges without BMI2 and ADX share. -/
+def middleBaseP384 : Prog isa := .call "vg_ecdh_p384_middle" (middleP384 p384)
 
 /-- `vg_ecdh_p384`. -/
 def exchangeP384 : Prog isa :=
-  Cfg.exchangeJA Impl.Ecdsa.X86_64.p384.divs
-    (fun p => .call "vg_p384_double_in"
-      (Impl.Weierstrass.X86_64.doubleIn Impl.Ecdsa.X86_64.p384.MH Impl.Ecdsa.X86_64.p384.rcbSlots p))
+  exchangeByP384 p384.divs
+    (Cfg.mulQJA p384.divs (fun p => .call "vg_p384_double_in" (doubleIn p384.MH p384.rcbSlots p))) middleBaseP384
 
 end VG.Impl.Ecdh.X86_64
 

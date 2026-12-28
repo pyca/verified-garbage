@@ -892,9 +892,9 @@ open VG VG.X86 VG.X86.RegUpd VG.Impl.Rc2.X86
 
 def savedReg (i : Nat) : Reg := saved.getD i .eax
 
-theorem keySave_eq : save = saveCode .eax savedReg 4 := rfl
+theorem keySave_eq : save = saveCode .eax savedReg 3 := rfl
 
-theorem keyRestore_eq : restore = restoreCode .eax savedReg (List.range 4) := rfl
+theorem keyRestore_eq : restore = restoreCode .eax savedReg (List.range 3) := rfl
 
 theorem argAddr_eq (s : State) (i : Nat) (fit : (s.gpr .esp).toNat + 4 + 4 * i < 2 ^ 32) :
     argAddr s i = addr32 (s.gpr .esp) + BitVec.ofNat 64 (4 + 4 * i) :=

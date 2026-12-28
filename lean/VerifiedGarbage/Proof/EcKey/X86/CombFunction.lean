@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 public import VerifiedGarbage.Proof.Ecdsa.X86.CombTaint
@@ -60,7 +61,7 @@ theorem pkComb_spO : SpOk (pkOps p256Comb) p256Comb.stk := by
 theorem pkComb_ok (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State} (hp : PkCombPre p256Comb s₀) :
     WP isa pkCombCode s₀ fun s' => abiPreserved s₀ s' ∧ PkPost p256Comb s₀ s' :=
   publicKeyComb_ok (d := p256d) (p256Comb_ok hI) hC (p256Comb_tables hC) rfl p256Comb_shape
-    ⟨pkComb_spPr, pkComb_spG, pkComb_spP, pkComb_spO⟩ hp
+    ⟨pkComb_spPr, pkComb_spG, pkComb_spP, pkComb_spO⟩ (by lit_decide) hp
 
 theorem pkComb_ct (hC : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre p256Comb) (PkCombPub p256d) pkCombCode :=

@@ -85,33 +85,25 @@ theorem setupSaves_ok {s : State} {base : Addr} (hb : (s.gpr .eax).setWidth 64 =
   refine wp_storeS (hea s 0 rfl (by decide)) (hin s 0 rfl (by decide)) fun s₁ m₁ => ?_
   refine wp_storeS (hea s₁ 4 (by rw [m₁.gpr]) (by decide)) (hin s₁ 4 m₁.wr (by decide)) fun s₂ m₂ => ?_
   refine wp_storeS (hea s₂ 8 (by rw [m₂.gpr, m₁.gpr]) (by decide)) (hin s₂ 8 (by rw [m₂.wr, m₁.wr])
-    (by decide)) fun s₃ m₃ => ?_
-  refine wp_storeS (hea s₃ 12 (by rw [m₃.gpr, m₂.gpr, m₁.gpr]) (by decide))
-    (hin s₃ 12 (by rw [m₃.wr, m₂.wr, m₁.wr]) (by decide)) fun s₄ m₄ => WP.block_nil
-    ⟨by rw [m₄.gpr, m₃.gpr, m₂.gpr, m₁.gpr], by rw [m₄.rd, m₃.rd, m₂.rd, m₁.rd],
-      by rw [m₄.wr, m₃.wr, m₂.wr, m₁.wr], ?_, ?_⟩
-  · rw [m₄.mem, m₃.mem, m₂.mem, m₁.mem]
-    exact ((((writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith)).trans
-      ((writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))).trans
+    (by decide)) fun s₃ m₃ => WP.block_nil
+    ⟨by rw [m₃.gpr, m₂.gpr, m₁.gpr], by rw [m₃.rd, m₂.rd, m₁.rd],
+      by rw [m₃.wr, m₂.wr, m₁.wr], ?_, ?_⟩
+  · rw [m₃.mem, m₂.mem, m₁.mem]
+    exact (((writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith)).trans
       ((writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))).trans
       ((writeW32_outside _ _ _ (by omega_arith)).mono (Nat.zero_le _) (by omega_arith))
-  · have g₃ : s₃.gpr = s.gpr := by rw [m₃.gpr, m₂.gpr, m₁.gpr]
-    obtain g₂ : s₂.gpr = s.gpr := by rw [m₂.gpr, m₁.gpr]
+  · obtain g₂ : s₂.gpr = s.gpr := by rw [m₂.gpr, m₁.gpr]
     have g₁ : s₁.gpr = s.gpr := m₁.gpr
     intro rd hrd
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrd
-    rw [m₄.mem, m₃.mem, m₂.mem, m₁.mem]
-    rcases hrd with rfl | rfl | rfl | rfl
+    rw [m₃.mem, m₂.mem, m₁.mem]
+    rcases hrd with rfl | rfl | rfl
     · rw [Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-        Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
         Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
         Mem.readW_writeW_self32]
     · rw [Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-        Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
         Mem.readW_writeW_self32, g₁]
-    · rw [Mem.readW_writeW_sep (Offset.sep base (by omega_arith) (by omega_arith) (by omega_arith)) (by decide),
-        Mem.readW_writeW_self32, g₂]
-    · rw [Mem.readW_writeW_self32, g₃]
+    · rw [Mem.readW_writeW_self32, g₂]
 
 /-! ## Reading `k`, `d` and the hash -/
 

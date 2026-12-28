@@ -22,8 +22,9 @@ namespace VG.Impl.Rc2.X86
 
 open VG.X86
 
-/-- ECX is also preserved so CBC can keep its IV pointer across calls. -/
-def blockSaved : List Reg := [.ebp, .ebx, .esi, .edi, .ecx]
+/-- The callee-saved registers but `ebp`, which no instruction writes; ECX is also preserved so CBC can keep
+its IV pointer across calls. -/
+def blockSaved : List Reg := [.ebx, .esi, .edi, .ecx]
 
 def blockSave : List Instr :=
   blockSaved.zipIdx |>.map fun (r, i) => .store (memOp .eax (4 * i)) r

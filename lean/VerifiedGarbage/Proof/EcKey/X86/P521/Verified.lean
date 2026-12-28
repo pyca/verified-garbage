@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.X86.CombCT
 public import VerifiedGarbage.Proof.Ecdsa.X86.P521.Comb
 public import VerifiedGarbage.Spec.EcKey.P521
@@ -58,11 +59,14 @@ theorem pkCT : PkStagesCT p521Comb where
 /-- No instruction writes `esp`, and the calls use 24 bytes of stack. -/
 theorem pk_sp : SpOk publicKeyP521 p521Comb.stk := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem pk_fp : noFp publicKeyP521 = true := by lit_decide
+
 theorem pk_ok (hC : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : PkCombPre p521Comb s₀) :
     WP isa publicKeyP521 s₀ fun s' => abiPreserved s₀ s' ∧ PkPost p521Comb s₀ s' :=
   publicKeyComb_ok (d := p521d) (p521Comb_ok hI) hC (p521Comb_tables hC) rfl p521Comb_shape
-    (PkCombSp.of pk_sp) hp
+    (PkCombSp.of pk_sp) pk_fp hp
 
 theorem pk_ct (hC : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (PkCombPre p521Comb) (PkCombPub p521d) publicKeyP521 :=

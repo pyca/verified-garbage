@@ -97,70 +97,7 @@ vg_ecdsa_p384_sign_k_ifma:
 	mov edx, 1552
 	mov ecx, 544
 	call {vg_p384_mul_mod_n_adx}
-	mov rdx, QWORD PTR [rdi+1600]
-	sub rdx, QWORD PTR [rdi+112]
-	mov rdx, QWORD PTR [rdi+1608]
-	sbb rdx, QWORD PTR [rdi+120]
-	mov rdx, QWORD PTR [rdi+1616]
-	sbb rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdi+1624]
-	sbb rdx, QWORD PTR [rdi+136]
-	mov rdx, QWORD PTR [rdi+1632]
-	sbb rdx, QWORD PTR [rdi+144]
-	mov rdx, QWORD PTR [rdi+1640]
-	sbb rdx, QWORD PTR [rdi+152]
-	sbb rax, rax
-	mov rdx, QWORD PTR [rdi+1600]
-	or rdx, QWORD PTR [rdi+1608]
-	or rdx, QWORD PTR [rdi+1616]
-	or rdx, QWORD PTR [rdi+1624]
-	or rdx, QWORD PTR [rdi+1632]
-	or rdx, QWORD PTR [rdi+1640]
-	xor ecx, ecx
-	sub rcx, rdx
-	sbb rdx, rdx
-	and rdx, rax
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
-	mov rdx, QWORD PTR [rdi+1552]
-	sub rdx, QWORD PTR [rdi+112]
-	mov rdx, QWORD PTR [rdi+1560]
-	sbb rdx, QWORD PTR [rdi+120]
-	mov rdx, QWORD PTR [rdi+1568]
-	sbb rdx, QWORD PTR [rdi+128]
-	mov rdx, QWORD PTR [rdi+1576]
-	sbb rdx, QWORD PTR [rdi+136]
-	mov rdx, QWORD PTR [rdi+1584]
-	sbb rdx, QWORD PTR [rdi+144]
-	mov rdx, QWORD PTR [rdi+1592]
-	sbb rdx, QWORD PTR [rdi+152]
-	sbb rax, rax
-	mov rdx, QWORD PTR [rdi+1552]
-	or rdx, QWORD PTR [rdi+1560]
-	or rdx, QWORD PTR [rdi+1568]
-	or rdx, QWORD PTR [rdi+1576]
-	or rdx, QWORD PTR [rdi+1584]
-	or rdx, QWORD PTR [rdi+1592]
-	xor ecx, ecx
-	sub rcx, rdx
-	sbb rdx, rdx
-	and rdx, rax
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
-	mov rdx, QWORD PTR [rdi+1792]
-	or rdx, QWORD PTR [rdi+1800]
-	or rdx, QWORD PTR [rdi+1808]
-	or rdx, QWORD PTR [rdi+1816]
-	or rdx, QWORD PTR [rdi+1824]
-	or rdx, QWORD PTR [rdi+1832]
-	xor ecx, ecx
-	sub rcx, rdx
-	sbb rdx, rdx
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
+	call {vg_ecdsa_p384_sign_checks}
 	mov rax, QWORD PTR [rdi+112]
 	mov QWORD PTR [rdi+880], rax
 	mov rax, QWORD PTR [rdi+120]
@@ -263,74 +200,6 @@ vg_ecdsa_p384_sign_k_ifma:
 	mov edx, 2080
 	mov ecx, 256
 	call {vg_p384_mul_mod_n_adx}
-	mov rdx, QWORD PTR [rdi+2128]
-	or rdx, QWORD PTR [rdi+2136]
-	or rdx, QWORD PTR [rdi+2144]
-	or rdx, QWORD PTR [rdi+2152]
-	or rdx, QWORD PTR [rdi+2160]
-	or rdx, QWORD PTR [rdi+2168]
-	xor ecx, ecx
-	sub rcx, rdx
-	sbb rdx, rdx
-	mov rax, QWORD PTR [rdi+2176]
-	and rax, rdx
-	mov QWORD PTR [rdi+2176], rax
-	movq rsi, xmm10
-	mov rcx, QWORD PTR [rdi+2176]
-	mov rax, QWORD PTR [rdi+1792]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+40], rax
-	mov rax, QWORD PTR [rdi+1800]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+32], rax
-	mov rax, QWORD PTR [rdi+1808]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+24], rax
-	mov rax, QWORD PTR [rdi+1816]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+16], rax
-	mov rax, QWORD PTR [rdi+1824]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+8], rax
-	mov rax, QWORD PTR [rdi+1832]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi], rax
-	mov rax, QWORD PTR [rdi+2128]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+88], rax
-	mov rax, QWORD PTR [rdi+2136]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+80], rax
-	mov rax, QWORD PTR [rdi+2144]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+72], rax
-	mov rax, QWORD PTR [rdi+2152]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+64], rax
-	mov rax, QWORD PTR [rdi+2160]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+56], rax
-	mov rax, QWORD PTR [rdi+2168]
-	and rax, rcx
-	bswap rax
-	mov QWORD PTR [rsi+48], rax
-	mov rax, rcx
-	and rax, 1
-	mov rbx, QWORD PTR [rdi]
-	mov r12, QWORD PTR [rdi+16]
-	mov r13, QWORD PTR [rdi+24]
-	mov r14, QWORD PTR [rdi+32]
-	mov r15, QWORD PTR [rdi+40]
+	call {vg_ecdsa_p384_sign_finish}
 	ret
 	.p2align 6

@@ -88,8 +88,9 @@ namespace VG.Impl.ChaCha20.X86.Xor
 open VG.X86
 open VG.Impl.ChaCha20.X86 (at_ block xb vqr vqr3 masks)
 
-/-- Our caller's callee-saved registers, and where they are saved in `buf`. -/
-def saved : List (Reg × Nat) := [(.ebx, 256), (.esi, 260), (.edi, 264), (.ebp, 268)]
+/-- Our caller's callee-saved registers but `ebp`, which no instruction
+writes, and where they are saved in `buf`. -/
+def saved : List (Reg × Nat) := [(.ebx, 256), (.esi, 260), (.edi, 264)]
 
 /-- Save them, with `buf` in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r

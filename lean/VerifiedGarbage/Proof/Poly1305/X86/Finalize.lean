@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Poly1305.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Poly1305.X86.Lit
 import VerifiedGarbage.Proof.Poly1305.Stream
 import VerifiedGarbage.Proof.Framework.Contract
@@ -413,7 +414,7 @@ theorem fprologue_ok {s₀ : State} (hp : FPre s₀) :
       fun k hk _ _ => hw k hk⟩, ?_, fun hA => ?_⟩, by rw [k₄.1 _ (by simp), hedx₃], by rw [z₄, hedx₃]⟩
   · rw [k₄.1 _ (by simp), u₃.other _ (by decide), u₂.other _ (by decide), esp₁]
   · refine bytes_words hfit (fun k h₁ h₂ => ?_) (Nat.le_of_lt (kb_lt s₀))
-    rw [hw k (by omega_using [h₁, h₂]), hF'.low k (by omega_using [h₂]) (by omega_using [h₁, h₂])]
+    rw [hw k (by omega_using [h₁, h₂]), hF'.low k (by omega_using [h₂])]
   · exact acc_entry hfit hF' (fun k hk => hw k (by omega_using [hk])) hA
 
 /-! ## Padding the buffer in place -/
@@ -794,7 +795,7 @@ theorem addS_ok {st o : BitVec 32} {s : State} (hc : Ctx st s) (ho : o.toNat + 1
 theorem fepilogue_ok {s₀ : State} (hp : FPre s₀) {F : Nat → Nat} (hF : SetupF s₀ F) {s : State}
     (hL : TInv s₀ F s) :
     WP isa (.block (reduce ++ addS ++ restore)) s
-      fun s' => abiPreserved s₀ s' ∧ Proof.Poly1305.finalizeX86.post s₀ s' := by
+      fun s' => s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ Proof.Poly1305.finalizeX86.post s₀ s' := by
   have hfit := hp.st_fit
   have ho := hp.o_fit
   refine WP.block_append (WP.block_append (WP.mono (reduceFull_ok hL.ctx) fun s₁ ⟨S₁, h₁⟩ => ?_))
@@ -805,7 +806,7 @@ theorem fepilogue_ok {s₀ : State} (hp : FPre s₀) {F : Nat → Nat} (hF : Set
     (by rw [S₁.rd, S₁.wr, hL.rd, hL.wr, esp₁]; exact hp.argIn (i := 3) (by decide))
     (by rw [S₁.wr, hL.wr]; exact hp.o_in) hp.st_o) fun s₂ ⟨g₂, rd₂, wr₂, f₂, o₂⟩ => ?_
   obtain c₂ : Ctx (stp s₀) s₂ := c₁.keep (g₂ _ (by decide) (by decide)) wr₂
-  refine WP.mono (restore_ok c₂) fun s₃ ⟨b₃, si₃, di₃, bp₃, sp₃, A₃⟩ => ?_
+  refine WP.mono (restore_ok c₂) fun s₃ ⟨b₃, si₃, di₃, sp₃, A₃⟩ hbp => ?_
   -- Words of the state that neither the reduction nor the tag changes.
   obtain hk : ∀ k < 32, k ∉ hS → words s₂.mem (stp s₀) k = words s.mem (stp s₀) k := by
     intro k hk h₁'
@@ -813,11 +814,10 @@ theorem fepilogue_ok {s₀ : State} (hp : FPre s₀) {F : Nat → Nat} (hF : Set
     exact S₁.same k hk h₁'
   obtain hframe : Frame [sR (stp s₀), oR s₀] s₀.mem s₃.mem :=
     hf₁.trans ((f₂.mono (by simp)).trans (A₃.frame.mono (by simp)))
-  refine ⟨abi_of hF.saved ?_ ?_ ?_ ?_ ?_ ?_, fun key msg hbuf hcnt => ?_⟩
+  refine ⟨abi_of hF.saved ?_ ?_ ?_ hbp ?_ ?_, fun key msg hbuf hcnt => ?_⟩
   · rw [b₃, hk 29 (by decide) (by decide), hL.keep 29 (by decide) (by decide) (by decide)]
   · rw [si₃, hk 30 (by decide) (by decide), hL.keep 30 (by decide) (by decide) (by decide)]
   · rw [di₃, hk 31 (by decide) (by decide), hL.keep 31 (by decide) (by decide) (by decide)]
-  · rw [bp₃, hk 5 (by decide) (by decide), hL.keep 5 (by decide) (by decide) (by decide)]
   · rw [sp₃, g₂ _ (by decide) (by decide), esp₁]
   · refine hframe.readW (Region.contains_self _ _) ?_ (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false]
@@ -837,7 +837,7 @@ theorem fepilogue_ok {s₀ : State} (hp : FPre s₀) {F : Nat → Nat} (hF : Set
       rw [show words s₁.mem (stp s₀) (10 + k) = wv s₁.mem (stp s₀) (4 * (10 + k)) from rfl,
         S₁.same _ (by omega_using [hk]) (not_hS (.inl ⟨by omega_using [hk], by omega_using [hk]⟩))]
       have := (hL.keep (10 + k) (by omega_using [hk]) (not_hS (.inl ⟨by omega_using [hk], by omega_using [hk]⟩)) (by omega_using [hk])).trans
-        (hF.low (10 + k) (by omega_using [hk]) (by omega_using [hk]))
+        (hF.low (10 + k) (by omega_using [hk]))
       simp only [words] at this
       rw [this, show 4 * (10 + k) = 24 + 16 + 4 * k by omega_using []]
     obtain hSk : leNum ((key.drop 16).take 16) = words s₁.mem (stp s₀) (10 + 0) +
@@ -877,6 +877,7 @@ theorem finalize_eq : finalize = .seq (.block (setup ++ ([.mov .edx (.mem (at_ .
 
 theorem finalize_correct {s₀ : State} (hp : FPre s₀) :
     WP isa finalize s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Poly1305.finalizeX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   rw [finalize_eq]
   refine WP.seq (WP.mono (fprologue_ok hp) fun s₁ ⟨F, hF, h₁, hedx, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := TInv s₀ F) ?_ fun s₂ h₂ => fepilogue_ok hp hF h₂)

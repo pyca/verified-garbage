@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Spec.EcKey.Compressed.Contract
 public import VerifiedGarbage.TCB.X86.Target
@@ -1438,6 +1439,7 @@ theorem decompressBody_ok {c : Cfg} (hc : CfgOk c)
 theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
     (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) (28 + c.dep))
+    (hfp : noFp (Impl.EcKey.Compressed.X86.decompress c) = true)
     (s : State) (hs : (decompressContract c.C root false (28 + c.dep)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86.decompress c) s t s' ∧
       abiPreserved s s' ∧ (decompressContract c.C root false (28 + c.dep)).post s s' := by
@@ -1494,7 +1496,7 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     · exact saved (.ebx, 0) (by decide)
     · exact saved (.esi, 4) (by decide)
     · exact saved (.edi, 8) (by decide)
-    · exact saved (.ebp, 12) (by decide)
+    · exact VG.X86.Exec.fp hfp he
     · exact esp
   · refine W.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     rw [hwr] at hr
@@ -1521,6 +1523,7 @@ theorem decompress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (
     (hroot : CandidateCorrect c root)
     (facts : RootFacts (hC ▸ root))
     (hsp : SpOk (Impl.EcKey.Compressed.X86.decompress c) (28 + c.dep))
+    (hfp : noFp (Impl.EcKey.Compressed.X86.decompress c) = true)
     (hct : ConstantTime isa (decompressContract c.C root false (28 + c.dep)).pre (decompressContract c.C root false (28 + c.dep)).pub
       (Impl.EcKey.Compressed.X86.decompress c))
     (hsig : ∃ s, (I.decompressPublicKeyContract abi (28 + c.dep)).pre s) :
@@ -1538,7 +1541,7 @@ theorem decompress_verified {c : Cfg} (hc : CfgOk c) (I : Spec.EcKey.Instance) (
     exact codecWide_pre hs
   have localVerified : Verified target (Impl.EcKey.Compressed.X86.decompress c) (decompressContract I.curve (hC ▸ root) false (28 + c.dep)) := by
     rw [← heq]
-    exact Verified.of_correct (decompress_correct c hc root hroot hsp) hct (.refl localSat)
+    exact Verified.of_correct (decompress_correct c hc root hroot hsp hfp) hct (.refl localSat)
   apply Verified.of_implies (Verified.narrowTo localVerified
     (codecRd (I.curve.len + 1)) (codecWr (2 * I.curve.len + 1))
     (fun _ h => codecWide_pre h) ?_ ?_ ?_ ?_ hsat) himp

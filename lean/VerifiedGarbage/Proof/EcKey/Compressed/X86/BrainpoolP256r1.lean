@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.EcKey.Compressed.X86.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP256r1.Verified
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP256r1
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.LitAlias
@@ -43,6 +44,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 32 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulCodecSum : taint ({ codecMulT (Spec.BrainpoolP256r1.curve.len + 1) 32 with regs := .ofList [.esp, .edi] })
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.brainpoolp256r1p.k Impl.Weierstrass.Mont.brainpoolp256r1p.m)
 
@@ -66,6 +70,6 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyContract 
 
 theorem verified (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.BrainpoolP256r1.inst.compressPublicKeyContract abi 32) :=
-  compress_verified (brainpoolp256r1_ok hI) Spec.EcKey.BrainpoolP256r1.inst rfl sp ct sat
+  compress_verified (brainpoolp256r1_ok hI) Spec.EcKey.BrainpoolP256r1.inst rfl sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.BrainpoolP256r1

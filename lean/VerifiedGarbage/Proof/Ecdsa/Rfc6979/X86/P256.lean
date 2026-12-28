@@ -93,7 +93,7 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSou
       have he : p256d = d := Option.some.inj hd
       rw [← he]; exact p256Comb_shape
     obtain ⟨tr, t, he, ha, hp⟩ := signComb_ok (p256Comb_ok hI) hL (p256Comb_tables hL) co rfl signComb_spPrep signComb_spG
-      signComb_spTail (core_pre_256 h)
+      signComb_spTail signComb_fp (core_pre_256 h)
     refine ⟨tr, t, he, ha, ?_⟩
     simp only [coreK, coreSigOf, SignPost, ptr, BitVec.setWidth_append_eq_right] at hp ⊢
     generalize Spec.Ecdsa.signWith p256Comb.C

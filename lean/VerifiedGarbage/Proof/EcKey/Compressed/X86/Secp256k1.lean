@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.EcKey.Compressed.X86.Verified
 import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Verified
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Spec.EcKey.Secp256k1
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.LitAlias
@@ -43,6 +44,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 28 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulCodecSum : taint ({ codecMulT (Spec.Secp256k1.curve.len + 1) with regs := .ofList [.esp, .edi] })
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.secp256k1p.k Impl.Weierstrass.Mont.secp256k1p.m)
 
@@ -66,6 +70,6 @@ theorem sat : ∃ s, (Spec.EcKey.Secp256k1.inst.compressPublicKeyContract abi 28
 
 theorem verified (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.Secp256k1.inst.compressPublicKeyContract abi 28) :=
-  compress_verified (secp256k1_ok hI) Spec.EcKey.Secp256k1.inst rfl sp ct sat
+  compress_verified (secp256k1_ok hI) Spec.EcKey.Secp256k1.inst rfl sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.Secp256k1

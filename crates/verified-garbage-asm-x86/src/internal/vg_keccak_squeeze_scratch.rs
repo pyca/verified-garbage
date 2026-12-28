@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_keccak_squeeze_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAImoDAIAAItcJASLTCQMAdmLVCQIi3QkEIt8JBSF/w=="
+        r#".base64 "i0QkGImYAAIAAImwBAIAAIm4CAIAAItcJASLTCQMAdmLVCQIi3QkEIt8JBSF/w=="
 je 20f
 21:
 .base64 "icgp2DnQ"
@@ -37,7 +37,7 @@ jmp 25f
 25:
 jne 21b
 20:
-.base64 "icgp2ItMJBiLmQACAACLsQQCAACLuQgCAACLqQwCAADD"
+.base64 "icgp2ItMJBiLmQACAACLsQQCAACLuQgCAADD"
 .p2align 6"#,
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )

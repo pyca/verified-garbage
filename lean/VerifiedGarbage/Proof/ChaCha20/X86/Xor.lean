@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.ChaCha20.X86.Block
 public import VerifiedGarbage.Proof.ChaCha20.X86.Kernels
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.Offset
@@ -175,7 +176,7 @@ theorem XPre.of (s₀ : State) (h : Proof.ChaCha20.xorX86.pre s₀) : XPre s₀ 
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
     h22, h23, h24⟩
 
-/-- Our caller's `ebx, esi, edi, ebp`, saved in `buf[256, 272)`. -/
+/-- Our caller's `ebx, esi, edi`, saved in `buf[256, 268)`. -/
 abbrev Saved (s₀ : State) (m : Mem) : Prop := Spill.Saved m (bp s₀ + BitVec.ofNat 64 ·) s₀.gpr saved
 
 theorem saved_fits : Spill.Fits 272 saved := by decide
@@ -1369,7 +1370,7 @@ theorem ret_stack (s₀ : State) : (retR s₀).Disjoint (stackR s₀) := by
 
 set_option simprocs false in
 theorem epilogue_ok {s₀ : State} (hp : XPre s₀) {s : State} (h : Done s₀ s) :
-    WP isa (.block (.mov .eax (.reg .edi) :: restore)) s fun s' =>
+    WP isa (.block (.mov .eax (.reg .edi) :: restore)) s fun s' => s'.gpr .ebp = s₀.gpr .ebp →
       (abiPreserved s₀ s' ∧ Proof.ChaCha20.xorX86.post s₀ s') ∧ s'.gpr .eax = BP s₀ := by
   obtain e : ∀ p ∈ saved, addr (BP s₀) p.2 = bp s₀ + BitVec.ofNat 64 p.2 :=
     fun p h => hp.eaB (by have := saved_fits.1 p h; lit_omega)
@@ -1378,8 +1379,8 @@ theorem epilogue_ok {s₀ : State} (hp : XPre s₀) {s : State} (h : Done s₀ s
   obtain hB : s₁.gpr .eax = BP s₀ := by rw [u₁.gpr, h.edi]
   refine Spill.restore_ok saved (by decide) (fun p hp' => ?_)
     (by rw [hB, u₁.mem]; exact h.saved.congr (fun p h => (e p h).symm) fun _ _ => rfl)
-    fun s' r' => WP.block_nil ⟨⟨⟨r'.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, ?_⟩,
-      by rw [r'.other _ (by decide), hB]⟩
+    fun s' r' => WP.block_nil fun hbp => ⟨⟨⟨VG.X86.Spill.Restored.abiFp r' (by decide) (by decide)
+      (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩, ?_⟩, by rw [r'.other _ (by decide), hB]⟩
   · have := saved_fits.1 p hp'
     rw [hB, u₁.rd, u₁.wr, e p hp']
     exact ⟨bR s₀, by simp [h.rd, h.wr, hp.rd, hp.wr], contains_off (by lit_omega) (by lit_omega)⟩
@@ -1470,7 +1471,7 @@ theorem test_ok {s₀ : State} {j : Nat} {s : State} (h : OInv s₀ j s) :
   rw [hz, h.ecx, BitVec.and_self, Wp.ofNat_beq_zero (by omega_using [hL])]
 
 theorem correct {k : Kernel} (Kk : Quad.KernelOk k) {s₀ : State} (hp : XPre s₀) :
-    WP isa (xorWith k) s₀ fun s' =>
+    WP isa (xorWith k) s₀ fun s' => s'.gpr .ebp = s₀.gpr .ebp →
       (abiPreserved s₀ s' ∧ Proof.ChaCha20.xorX86.post s₀ s') ∧ s'.gpr .eax = BP s₀ := by
   rw [xor_eq]
   refine WP.seq (WP.mono (load_buf_ok hp) fun s e => ?_)
@@ -1508,14 +1509,16 @@ recomputes pointers from it. -/
 theorem xor_eax (s : State) (hs : Proof.ChaCha20.xorX86.pre s) :
     ∃ t s', Exec isa Impl.ChaCha20.X86.Xor.xor s t s' ∧ abiPreserved s s' ∧
       (Proof.ChaCha20.xorX86.post s s' ∧ s'.gpr .eax = arg s 3) := by
-  obtain ⟨t, s', he, ⟨h, hr⟩⟩ := correct Kernels.sse2Ok (XPre.of s hs)
+  obtain ⟨t, s', he, H⟩ := correct Kernels.sse2Ok (XPre.of s hs)
+  obtain ⟨h, hr⟩ := H (VG.X86.Exec.fp (show noFp Impl.ChaCha20.X86.Xor.xor = true by lit_decide) he)
   exact ⟨t, s', he, h.1, h.2, hr⟩
 
 /-- `vg_chacha20_xor_ssse3` returns with `eax` holding `buf`. -/
 theorem xorSsse3_eax (s : State) (hs : Proof.ChaCha20.xorX86.pre s) :
     ∃ t s', Exec isa Impl.ChaCha20.X86.Xor.xorSsse3 s t s' ∧ abiPreserved s s' ∧
       (Proof.ChaCha20.xorX86.post s s' ∧ s'.gpr .eax = arg s 3) := by
-  obtain ⟨t, s', he, ⟨h, hr⟩⟩ := correct Kernels.ssse3Ok (XPre.of s hs)
+  obtain ⟨t, s', he, H⟩ := correct Kernels.ssse3Ok (XPre.of s hs)
+  obtain ⟨h, hr⟩ := H (VG.X86.Exec.fp (show noFp Impl.ChaCha20.X86.Xor.xorSsse3 = true by lit_decide) he)
   exact ⟨t, s', he, h.1, h.2, hr⟩
 
 /-! ## Constant time

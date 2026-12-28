@@ -139,3 +139,7 @@ pub(crate) mod vg_p384_tree_first;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_tree_look.rs"]
 pub(crate) mod vg_p384_tree_look;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_tree_move.rs"]
+pub(crate) mod vg_p384_tree_move;

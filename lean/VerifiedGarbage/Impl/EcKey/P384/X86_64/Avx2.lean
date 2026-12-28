@@ -14,7 +14,7 @@ namespace VG.Impl.EcKey.X86_64
 open VG.X86_64 VG.Impl.Ecdsa.X86_64
 
 /-- `vg_ec_p384_public_key_avx2` without ADX: the baseline's with `[d]G` in vectors. -/
-def publicKeyP384Avx2NoAdx : Prog isa := Cfg.publicKeyBy p384s.divs callMulBaseP384Avx2NoAdx (Cfg.middle p384s)
+def publicKeyP384Avx2NoAdx : Prog isa := publicKeyBaseP384 callMulBaseP384Avx2NoAdx
 
 end VG.Impl.EcKey.X86_64
 

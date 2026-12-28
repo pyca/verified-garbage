@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.X86.NativeHintData
 public import VerifiedGarbage.Proof.Framework.X86.TaintMono
 public import VerifiedGarbage.Spec.EcKey.Secp256k1
 public import VerifiedGarbage.Spec.Ecdh.Generic
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Verified
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -157,7 +158,7 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Inv.InvSounds
   · exact K.saved (.ebx, 0) (by decide)
   · exact K.saved (.esi, 4) (by decide)
   · exact K.saved (.edi, 8) (by decide)
-  · exact K.saved (.ebp, 12) (by decide)
+  · exact VG.X86.Exec.fp (by lit_decide) he
   · exact K.esp
 
 /-- The taint analysis starts with the stack arguments public, and the words

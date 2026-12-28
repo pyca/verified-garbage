@@ -71,7 +71,7 @@ def brainpoolp512r1 (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) : RfcCurve
   coreN := "vg_ecdsa_brainpoolp512r1_sign_k"
   coreC := Impl.Ecdsa.X86.signBrainpoolP512r1Comb
   coreX := coreX_comb (Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_ok) hL (Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_shape
-    Proof.Ecdsa.X86.BrainpoolP512r1.signComb_sp
+    Proof.Ecdsa.X86.BrainpoolP512r1.signComb_sp Proof.Ecdsa.X86.BrainpoolP512r1.signComb_fp
   coreCT := coreCT_comb (Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_ok) hL (Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_shape
     (Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1Comb_gMul hL) Proof.Ecdsa.X86.BrainpoolP512r1.signCT Proof.Ecdsa.X86.BrainpoolP512r1.signComb_sp
   coreNs := Proof.Ecdsa.X86.BrainpoolP512r1.signComb_sp.1

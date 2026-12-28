@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.EcKey.Compressed.X86.DecompressVerified
 import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP224r1.Verified
 public import VerifiedGarbage.Spec.EcKey.BrainpoolP224r1
@@ -42,6 +43,9 @@ materialize_shared baseline := code
 
 theorem sp : SpOk code 32 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
+/-- No instruction writes `ebp`. -/
+theorem fp : noFp code = true := by lit_decide
+
 taint_summary mulCodecSum : taint (codecMulT (2 * Spec.BrainpoolP224r1.curve.len + 1) 32)
   (Impl.Weierstrass.X86.Mont.mulFn Impl.Weierstrass.Mont.brainpoolp224r1p.k Impl.Weierstrass.Mont.brainpoolp224r1p.m)
 
@@ -65,6 +69,6 @@ theorem sat : ∃ s, (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContrac
 
 theorem verified (hL : Proof.Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.BrainpoolP224r1.inst.decompressPublicKeyContract abi 32) :=
-  decompress_verified (brainpoolp224r1_ok hI) Spec.EcKey.BrainpoolP224r1.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (brainpoolp224r1_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp ct sat
+  decompress_verified (brainpoolp224r1_ok hI) Spec.EcKey.BrainpoolP224r1.inst rfl Impl.EcKey.Compressed.rootThreeModFour (candidateThree_correct (brainpoolp224r1_ok hI) (by decide +kernel)) (Proof.Weierstrass.rootFacts_three_mod_four hL (by decide +kernel)) sp fp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.BrainpoolP224r1Decompress

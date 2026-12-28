@@ -11,13 +11,31 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
 
 namespace VG.Impl.EcKey.X86_64
 
-open VG.X86_64
+open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
+
+/-- The checks of `d` and `Z` and the result, the end of `Cfg.middle`, a call: they are the same for every P-384
+public key. -/
+def publicKeyFinishP384 : Prog isa :=
+  .call "vg_ec_p384_public_key_finish" (.block (p384.checkRange (p384.sl D) ++ p384.checkNonzero (p384.sl RZ) ++ Cfg.finish p384))
+
+/-- `Cfg.middle` with its end a call. -/
+def middleP384 (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
+  progs [c.mulPK (c.sl XM) (c.sl RX) (c.sl ACC),
+    c.mulPK (c.sl X) (c.sl XM) (c.sl ONE),
+    c.mulPK (c.sl YM) (c.sl RY) (c.sl ACC),
+    c.mulPK (c.sl Y) (c.sl YM) (c.sl ONE),
+    publicKeyFinishP384]
+
+/-- The baseline's public key with `[d]G` by `P`: what follows the inversion is a call, which the public keys
+without BMI2 and ADX share. -/
+def publicKeyBaseP384 (P : Prog isa) : Prog isa :=
+  Cfg.publicKeyBy p384s.divs P (.call "vg_ec_p384_public_key_middle" (middleP384 p384s))
 
 /-- `vg_ec_p384_public_key`. -/
-def publicKeyP384 : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384s.divs
+def publicKeyP384 : Prog isa := publicKeyBaseP384 p384s.divs.gMulKC
 
 /-- `vg_ec_p384_public_key_adx`. -/
-def publicKeyP384Adx : Prog isa := Cfg.publicKey Impl.Ecdsa.X86_64.p384x.divs
+def publicKeyP384Adx : Prog isa := Cfg.publicKey p384x.divs
 
 end VG.Impl.EcKey.X86_64
 
