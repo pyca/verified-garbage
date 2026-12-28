@@ -15,12 +15,12 @@ functions use the `64 k` bytes below byte 4096 of `ws` for themselves
 `tmpAt`) and the saved registers (`saveAt`). The
 modulus is in the code (immediates), so it is not stored.
 
-* `mulFn`: Montgomery's product: `ebx`, `esi`,
-  `edi` and `ebp` are saved in the own working space and `esi` points to
+* `mulFn`: Montgomery's product: `ebx`, `esi`
+  and `edi` are saved in the own working space and `esi` points to
   `[b]`. In the product by rows `edi` holds `ws`, and each row reads the
   pointer to `[a]` from the temporary area's first word (`aStore`); in the
-  product by columns `ebx` holds `ws` and `edi` points to `[a]`. `ebp` holds
-  no value of the product. Modulo P-521's `p`, it is coarsely integrated
+  product by columns `ebx` holds `ws` and `edi` points to `[a]`. No
+  instruction writes `ebp`. Modulo P-521's `p`, it is coarsely integrated
   operand scanning, as
   `Impl/Mont/X86.lean`'s `mul`, but with its rows unrolled: row `i` adds
   `a_i [b]` (`rowG`) and `q m` (`redRowI`: for P-521's `p = 2⁵²¹ - 1`, whose
@@ -79,7 +79,7 @@ def own (k : Nat) : Nat := Impl.Weierstrass.Mont.ownAt k
 /-- The temporary area, `N` words. -/
 def tmpAt (k : Nat) : Nat := own k + (16 * k + 4)
 
-/-- The saved `ebx`, `esi`, `edi` and `ebp`. -/
+/-- The saved `ebx`, `esi` and `edi`, and the word where `add` and `sub` save `ebx`. -/
 def saveAt (k : Nat) : Nat := tmpAt k + 8 * k
 
 /-- The modulus `m` of `k` words, as `Impl/Mont/X86.lean`'s operations have
@@ -276,21 +276,21 @@ def csubOut (k m src : Nat) (rest : List Instr) (b : Reg := .ebp) : List Instr :
 
 /-! ## The functions -/
 
-/-- `vg_<curve>_mul_mod_<p|n>`'s entry: `ebx`, `esi`, `edi` and `ebp` saved,
+/-- `vg_<curve>_mul_mod_<p|n>`'s entry: `ebx`, `esi` and `edi` saved,
 `b = ws` (`ebp`, or `ebx` for the product by columns), `esi = ws + b`,
 `edi = ws + a`. -/
 def mulEntry (k : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .eax (.mem (at_ .esp 4)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
-    .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
+    .store (at_ .eax (saveAt k + 8)) .edi,
     .mov b (.reg .eax),
     .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg b),
     .mov .edi (.mem (at_ .esp 12)), .alu .add .edi (.reg b)]
 
-/-- The product by rows's entry: `ebx`, `esi`, `edi` and `ebp` saved,
+/-- The product by rows's entry: `ebx`, `esi` and `edi` saved,
 `edi = ws`, `esi = ws + b`. -/
 def mulEntryR (k : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .esp 4)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
-    .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
+    .store (at_ .eax (saveAt k + 8)) .edi,
     .mov .edi (.reg .eax),
     .mov .esi (.mem (at_ .esp 16)), .alu .add .esi (.reg .edi)]
 
@@ -298,9 +298,8 @@ def mulEntryR (k : Nat) : List Instr :=
 def mulRestoreSI (k : Nat) (b : Reg := .ebp) : List Instr :=
   [.mov .esi (.mem (bp (saveAt k + 4) b)), .mov .edi (.mem (bp (saveAt k + 8) b))]
 
-/-- `ebp` and `ebx` restored, with `ws` in `ebx` (`ebx` last). -/
-def restoreBX (k : Nat) : List Instr :=
-  [.mov .ebp (.mem (bp (saveAt k + 12) .ebx)), .mov .ebx (.mem (bp (saveAt k) .ebx))]
+/-- `ebx` restored, from `ws` in `ebx`. -/
+def restoreBX (k : Nat) : List Instr := [.mov .ebx (.mem (bp (saveAt k) .ebx))]
 
 /-- Words `0 … j - 1` of the operand at `[r]` copied to `[b + d]`, before
 Comba uses the general-purpose registers for its accumulator. -/
@@ -559,7 +558,7 @@ def outPtrW : List Instr := [.mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.re
 /-- `mulEntry k .ebx`, the arguments a word further up the stack. -/
 def mulEntryW (k : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .esp 8)), .store (at_ .eax (saveAt k)) .ebx, .store (at_ .eax (saveAt k + 4)) .esi,
-    .store (at_ .eax (saveAt k + 8)) .edi, .store (at_ .eax (saveAt k + 12)) .ebp,
+    .store (at_ .eax (saveAt k + 8)) .edi,
     .mov .ebx (.reg .eax),
     .mov .esi (.mem (at_ .esp 20)), .alu .add .esi (.reg .ebx),
     .mov .edi (.mem (at_ .esp 16)), .alu .add .edi (.reg .ebx)]

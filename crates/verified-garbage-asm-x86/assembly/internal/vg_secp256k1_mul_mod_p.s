@@ -9,7 +9,6 @@ vg_secp256k1_mul_mod_p:
 	mov DWORD PTR [eax+3940], ebx
 	mov DWORD PTR [eax+3944], esi
 	mov DWORD PTR [eax+3948], edi
-	mov DWORD PTR [eax+3952], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	add esi, ebx
@@ -1764,7 +1763,6 @@ vg_secp256k1_mul_mod_p:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3900]
 	mov DWORD PTR [ecx+28], edx
-	mov ebp, DWORD PTR [ebx+3952]
 	mov ebx, DWORD PTR [ebx+3940]
 	ret
 	.p2align 6

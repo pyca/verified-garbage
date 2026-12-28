@@ -9,7 +9,6 @@ vg_p384_mul_mod_p:
 	mov DWORD PTR [eax+3860], ebx
 	mov DWORD PTR [eax+3864], esi
 	mov DWORD PTR [eax+3868], edi
-	mov DWORD PTR [eax+3872], ebp
 	mov ebx, eax
 	mov esi, DWORD PTR [esp+16]
 	add esi, ebx
@@ -3370,7 +3369,6 @@ vg_p384_mul_mod_p:
 	and edx, eax
 	xor edx, DWORD PTR [ebx+3804]
 	mov DWORD PTR [ecx+44], edx
-	mov ebp, DWORD PTR [ebx+3872]
 	mov ebx, DWORD PTR [ebx+3860]
 	ret
 	.p2align 6

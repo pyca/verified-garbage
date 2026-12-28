@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.X25519.X86.Arith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.Call
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Mont.X86.Chain
 import VerifiedGarbage.Proof.Mont.X86.Csub
@@ -526,8 +527,7 @@ theorem mulEntryW_ok (hp : PreW k s) :
       Outside ((arg s 1).setWidth 64) (saveAt k) 16 s.mem u.mem ∧
       w32 u.mem ((arg s 1).setWidth 64) (saveAt k) = (s.gpr .ebx).toNat ∧
       w32 u.mem ((arg s 1).setWidth 64) (saveAt k + 4) = (s.gpr .esi).toNat ∧
-      w32 u.mem ((arg s 1).setWidth 64) (saveAt k + 8) = (s.gpr .edi).toNat ∧
-      w32 u.mem ((arg s 1).setWidth 64) (saveAt k + 12) = (s.gpr .ebp).toNat := by
+      w32 u.mem ((arg s 1).setWidth 64) (saveAt k + 8) = (s.gpr .edi).toNat := by
   have hn := hp.ws_fit
   obtain hws : ((arg s 1).setWidth 64).toNat = (arg s 1).toNat := by simp only [BitVec.toNat_setWidth]; omega_arith
   obtain hn' : ((arg s 1).setWidth 64).toNat + 8192 ≤ 2 ^ 32 := by rw [hws]; exact hn
@@ -542,24 +542,20 @@ theorem mulEntryW_ok (hp : PreW k s) :
     (hwr (by rw [m₂.wr, u₁.wr]) (by omega_using [hsv])) fun s₃ m₃ => ?_
   refine wp_storeS (ea_base (by rw [m₃.gpr, m₂.gpr]; exact u₁.gpr) hn (d := saveAt k + 8) (by omega_using [hsv]))
     (hwr (by rw [m₃.wr, m₂.wr, u₁.wr]) (by omega_using [hsv])) fun s₄ m₄ => ?_
-  refine wp_storeS (ea_base (by rw [m₄.gpr, m₃.gpr, m₂.gpr]; exact u₁.gpr) hn (d := saveAt k + 12) (by omega_using [hsv]))
-    (hwr (by rw [m₄.wr, m₃.wr, m₂.wr, u₁.wr]) (by omega_using [hsv])) fun s₅ m₅ => ?_
-  obtain g₅ : s₅.gpr = s₁.gpr := by rw [m₅.gpr, m₄.gpr, m₃.gpr, m₂.gpr]
-  obtain hm₅ : s₅.mem = ((((s.mem.writeW (off ((arg s 1).setWidth 64) (saveAt k)) (s.gpr .ebx)).writeW
-      (off ((arg s 1).setWidth 64) (saveAt k + 4)) (s.gpr .esi)).writeW (off ((arg s 1).setWidth 64) (saveAt k + 8)) (s.gpr .edi)).writeW
-      (off ((arg s 1).setWidth 64) (saveAt k + 12)) (s.gpr .ebp)) := by
-    rw [m₅.mem, m₄.mem, m₃.mem, m₂.mem, m₄.gpr, m₃.gpr, m₂.gpr, u₁.mem, u₁.other .ebx (by decide),
-      u₁.other .esi (by decide), u₁.other .edi (by decide), u₁.other .ebp (by decide)]
-  obtain O₅ : Outside ((arg s 1).setWidth 64) (saveAt k) 16 s.mem s₅.mem := by
+  obtain g₅ : s₄.gpr = s₁.gpr := by rw [m₄.gpr, m₃.gpr, m₂.gpr]
+  obtain hm₅ : s₄.mem = (((s.mem.writeW (off ((arg s 1).setWidth 64) (saveAt k)) (s.gpr .ebx)).writeW
+      (off ((arg s 1).setWidth 64) (saveAt k + 4)) (s.gpr .esi)).writeW (off ((arg s 1).setWidth 64) (saveAt k + 8)) (s.gpr .edi)) := by
+    rw [m₄.mem, m₃.mem, m₂.mem, m₃.gpr, m₂.gpr, u₁.mem, u₁.other .ebx (by decide),
+      u₁.other .esi (by decide), u₁.other .edi (by decide)]
+  obtain O₅ : Outside ((arg s 1).setWidth 64) (saveAt k) 16 s.mem s₄.mem := by
     rw [hm₅]
     exact (((writeW32_outside _ _ _ (by omega_using [hsv])).mono (Nat.le_refl _) (by omega_using [])).trans
       ((writeW32_outside _ _ _ (by omega_using [hsv])).mono (by omega_using []) (by omega_using []))).trans
-      (((writeW32_outside _ _ _ (by omega_using [hsv])).mono (by omega_using []) (by omega_using [])).trans
-      ((writeW32_outside _ _ _ (by omega_using [hsv])).mono (by omega_using []) (by omega_using [])))
+      ((writeW32_outside _ _ _ (by omega_using [hsv])).mono (by omega_using []) (by omega_using []))
   obtain F₅ := Outside.frame O₅ (size := 8192) (by omega_using [hsv])
-  obtain esp₅ : s₅.gpr .esp = s.gpr .esp := by rw [g₅, u₁.other _ (by decide)]
-  obtain rd₅ : s₅.rd = s.rd := by rw [m₅.rd, m₄.rd, m₃.rd, m₂.rd, u₁.rd]
-  obtain wr₅ : s₅.wr = s.wr := by rw [m₅.wr, m₄.wr, m₃.wr, m₂.wr, u₁.wr]
+  obtain esp₅ : s₄.gpr .esp = s.gpr .esp := by rw [g₅, u₁.other _ (by decide)]
+  obtain rd₅ : s₄.rd = s.rd := by rw [m₄.rd, m₃.rd, m₂.rd, u₁.rd]
+  obtain wr₅ : s₄.wr = s.wr := by rw [m₄.wr, m₃.wr, m₂.wr, u₁.wr]
   refine wp_movS rfl fun s₆ u₆ _ => ?_
   refine wp_movS (hp.readArg (by rw [u₆.other _ (by decide), esp₅]) (by rw [u₆.rd, rd₅])
     (by rw [u₆.mem]; exact F₅) (i := 3) (by decide)) fun s₇ u₇ _ => ?_
@@ -568,7 +564,7 @@ theorem mulEntryW_ok (hp : PreW k s) :
     (by rw [u₈.rd, u₇.rd, u₆.rd, rd₅]) (by rw [u₈.mem, u₇.mem, u₆.mem]; exact F₅) (i := 2) (by decide))
     fun s₉ u₉ _ => ?_
   refine wp_addS rfl fun s₁₀ u₁₀ _ => WP.block_nil ?_
-  obtain mem₁₀ : s₁₀.mem = s₅.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem]
+  obtain mem₁₀ : s₁₀.mem = s₄.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem]
   obtain ebp₁₀ : s₁₀.gpr .ebx = arg s 1 := by
     rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr,
       g₅, u₁.gpr]
@@ -577,7 +573,7 @@ theorem mulEntryW_ok (hp : PreW k s) :
     refine ⟨by rw [ebp₁₀], by rw [u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, wr₅, hp.wr]; exact List.mem_singleton_self _, ?_,
       by decide⟩
     exact hn'
-  refine ⟨bx, ?_, ?_, ?_, ?_, by rw [mem₁₀]; exact O₅, ?_, ?_, ?_, ?_⟩
+  refine ⟨bx, ?_, ?_, ?_, ?_, by rw [mem₁₀]; exact O₅, ?_, ?_, ?_⟩
   · change s₁₀.gpr .esi = s₁₀.gpr .ebx + _
     rw [ebp₁₀, hof, u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr, u₇.gpr, u₇.other _ (by decide),
       u₆.gpr, g₅, u₁.gpr, BitVec.add_comm]
@@ -591,8 +587,6 @@ theorem mulEntryW_ok (hp : PreW k s) :
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), esp₅]
   all_goals rw [mem₁₀, hm₅]
-  · rw [w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []),
-      w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_self]
   · rw [w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []),
       w32_write_self]
   · rw [w32_write_ne hn' (by omega_using [hsv]) (by omega_using [hsv]) (by omega_using []), w32_write_self]
@@ -720,6 +714,7 @@ theorem ownW_mem (k : Nat) (s : State) : (own k, 64 * k) ∈ outsW k s := by sim
 theorem oW_mem (k : Nat) (s : State) : ((arg s 2).toNat, 8 * k) ∈ outsW k s := by simp
 
 theorem mulCoreFn_ok {m : Nat} (hM : MulOk k m) (hp : PreW k s) (hnp : p256Field k m = false)
+    (hfp : noFp (mulCoreFn k m) = true)
     (hMod : ModInB s.mem ((arg s 1).setWidth 64) k m)
     (hB : val32 s.mem ((arg s 1).setWidth 64) (arg s 4).toNat (2 * k) < m) :
     WP isa (mulCoreFn k m) s fun u => abiPreserved s u ∧ Outs ((arg s 1).setWidth 64) (outsW k s) s.mem u.mem ∧
@@ -732,8 +727,9 @@ theorem mulCoreFn_ok {m : Nat} (hM : MulOk k m) (hp : PreW k s) (hnp : p256Field
   have := hp.fo; have := hp.fa; have := hp.fb
   obtain hsv' : saveAt k = own k + 24 * k + 4 := by simp only [saveAt, tmpAt]; omega_arith
   obtain htmp : tmpAt k = own k + 16 * k + 4 := by simp only [tmpAt]; omega_arith
+  refine WP.of_fp hfp ?_
   simp only [mulCoreFn, List.append_assoc]
-  refine WP.seq (WP.mono (mulEntryW_ok hp) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃, v₄⟩ => ?_)
+  refine WP.seq (WP.mono (mulEntryW_ok hp) fun s₁ ⟨bx₁, pb₁, pa₁, K₁, esp₁, O₁, v₁, v₂, v₃⟩ => ?_)
   have hn := bx₁.nowrap
   obtain hB₁ : val32 s₁.mem ((arg s 1).setWidth 64) (arg s 4).toNat (2 * k) < m := by
     rw [O₁.val32 (by omega_using [this, hsv']) (by omega_using [hown])]; exact hB
@@ -800,26 +796,25 @@ theorem mulCoreFn_ok {m : Nat} (hM : MulOk k m) (hp : PreW k s) (hnp : p256Field
     rw [Outside.readW32 O₆ (by omega_arith) (by omega_using [hown, hsv', h2]),
       Outside.readW32 O₆t (by omega_using [hsv', htmp, h1]) (by omega_using [hown, hsv', h2]), mem₅, sv₃ d h1 h2]
   simp only [restoreBX]
-  refine wp_movS (readSrc_bp bx₆ (d := saveAt k + 12) (by omega_using [hown, hsv'])) fun s₇ u₇ _ => ?_
-  obtain bx₇ := bx₆.of_keeps u₇.keeps (by decide)
-  refine wp_movS (readSrc_bp bx₇ (d := saveAt k) (by omega_using [hown, hsv'])) fun s₈ u₈ _ => WP.block_nil ?_
-  obtain mem₈ : s₈.mem = s₆.mem := by rw [u₈.mem, u₇.mem]
+  refine wp_movS (readSrc_bp bx₆ (d := saveAt k) (by omega_using [hown, hsv'])) fun s₈ u₈ _ => WP.block_nil ?_
+  obtain mem₈ : s₈.mem = s₆.mem := u₈.mem
   obtain W₈ : Outs ((arg s 1).setWidth 64) (outsW k s) s.mem s₈.mem := by
     rw [mem₈]; exact ((W₃.trans (by rw [← mem₅]; exact Outs.refl _ _ _)).trans
       (Outside.outs O₆t (ownW_mem k s) (by omega_using [htmp]) (by omega_using [hk0, htmp]))).trans
       (Outside.outs O₆ (oW_mem k s) (by omega_using []) (by omega_using []))
   obtain rv : ∀ {d} {r : Reg}, w32 s₁.mem ((arg s 1).setWidth 64) d = (s.gpr r).toNat →
       s₁.mem.readW (off ((arg s 1).setWidth 64) d) 32 = s.gpr r := fun h => BitVec.eq_of_toNat_eq h
+  intro hbp
   refine ⟨⟨fun r hr => ?_, ?_⟩, W₈, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
-    · rw [u₈.gpr, u₇.mem, sv₆ _ (Nat.le_refl _) (by omega_using []), rv v₁]
-    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), u₅.other _ (by decide), u₄.gpr,
+    · rw [u₈.gpr, sv₆ _ (Nat.le_refl _) (by omega_using []), rv v₁]
+    · rw [u₈.other _ (by decide), K₆.1 _ (by decide), u₅.other _ (by decide), u₄.gpr,
         sv₃ _ (by omega_using []) (by omega_using []), rv v₂]
-    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), u₅.gpr, u₄.mem,
+    · rw [u₈.other _ (by decide), K₆.1 _ (by decide), u₅.gpr, u₄.mem,
         sv₃ _ (by omega_using []) (by omega_using []), rv v₃]
-    · rw [u₈.other _ (by decide), u₇.gpr, sv₆ _ (by omega_using []) (by omega_using []), rv v₄]
-    · rw [u₈.other _ (by decide), u₇.other _ (by decide), K₆.1 _ (by decide), K₅.1 _ (by decide),
+    · exact hbp
+    · rw [u₈.other _ (by decide), K₆.1 _ (by decide), K₅.1 _ (by decide),
         K₃.1 _ (by decide), K₁₂.1 _ (by decide)]
   · exact (Outs.frame W₈ hp.outsW_le).readW (r := ⟨(s.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ 4)
       (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.ret_ws) (by decide)
@@ -935,7 +930,7 @@ theorem w32_below {m m' : Mem} {base : Addr} {sp : BitVec 32} {n : Nat} (hf : Fr
 modulus stored, and the call of `mulCoreFn`, which uses the 4 bytes of stack
 below `esp`. -/
 theorem mulFnW_ok {c : String} {m : Nat} (hM : MulOk k m) (hp : Pre k s) (hnp : p256Field k m = false)
-    (hm0 : mw m 0 ≠ 0) (hns : NoSp (mulCoreFn k m)) (hstk : 4 ≤ (s.gpr .esp).toNat)
+    (hm0 : mw m 0 ≠ 0) (hns : NoSp (mulCoreFn k m)) (hfp : noFp (mulCoreFn k m) = true) (hstk : 4 ≤ (s.gpr .esp).toNat)
     (hsd : Region.Disjoint (below (s.gpr .esp) 4) ⟨wsOf s, 8192⟩)
     (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
     WP isa (mulFnW c k m) s fun u => abiPreserved s u ∧ OutsSp (wsOf s) (outs k s) (s.gpr .esp) 4 s.mem u.mem ∧
@@ -1000,7 +995,7 @@ theorem mulFnW_ok {c : String} {m : Nat} (hM : MulOk k m) (hp : Pre k s) (hnp : 
       pub := fun _ _ => True }
   refine WP.call (k := K) (fun u hu => by
       subst hu
-      obtain ⟨tr, u', he, A, O, L, C⟩ := mulCoreFn_ok hM hpw hnp hMt hBt
+      obtain ⟨tr, u', he, A, O, L, C⟩ := mulCoreFn_ok hM hpw hnp hfp hMt hBt
       exact ⟨tr, u', he, A, O, L, C⟩) hns (by rw [esp₁, show stackUse (mulCoreFn k m) = 0 from rfl]; exact hstk)
     (rd := [⟨argAddr s 0, 16⟩]) (wr := [⟨wsOf s, 8192⟩]) rfl ?_ ?_ ?_
   · refine Covers.append_left (Covers.of_mem fun r hr => ?_) (Covers.of_mem fun r hr => ?_)
@@ -1071,7 +1066,7 @@ variable {k : Nat} {s : State}
 /-- `vg_<curve>_mul_mod_<p|n>`: `[o] = [a] [b] R⁻¹ mod m`, changing memory
 outside `[o]` and its own working space only in the stack below `esp` that
 it uses. -/
-theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s) (hns : NoSp (mulFn k m))
+theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s) (hns : NoSp (mulFn k m)) (hfp : noFp (mulFn k m) = true)
     (hstk : stackUse (mulFn k m) ≤ (s.gpr .esp).toNat)
     (hsd : Region.Disjoint (below (s.gpr .esp) (stackUse (mulFn k m))) ⟨wsOf s, 8192⟩)
     (hB : val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) < m) :
@@ -1081,16 +1076,21 @@ theorem mulFn_ok {m : Nat} (hM : MulOk k m) (hp : Pre k s) (hns : NoSp (mulFn k 
       val32 u.mem (wsOf s) (arg s 1).toNat (2 * k) * 2 ^ (64 * k) % m =
         val32 s.mem (wsOf s) (arg s 2).toNat (2 * k) * val32 s.mem (wsOf s) (arg s 3).toNat (2 * k) % m := by
   rw [mulFn_stackUse] at hstk hsd ⊢
-  unfold mulFn at hns ⊢
+  unfold mulFn at hns hfp ⊢
   split at hns <;> rename_i c h
   · rw [h] at hstk hsd ⊢
     simp only [Option.isSome_some, ite_true] at hstk hsd ⊢
     obtain ⟨hnp, hm0⟩ := sharedCurve_facts h
+    obtain hw : noFp (mulFnW c k m) = true := by rw [h] at hfp; exact hfp
+    obtain hcf : noFp (mulCoreFn k m) = true := by
+      simp only [noFp, mulFnW, Code.all, Bool.and_eq_true] at hw; exact hw.2
     exact mulFnW_ok hM hp hnp hm0 (fun i hi => hns i (by simp only [mulFnW, instrs]; exact List.mem_append_right _ hi))
-      hstk hsd hB
-  · rw [h]
+      hcf hstk hsd hB
+  · obtain hi : noFp (mulFnI k m) = true := by rw [h] at hfp; exact hfp
+    rw [h]
     simp only [Option.isSome_none, Bool.false_eq_true, ite_false]
-    exact WP.mono (mulFnI_ok hM hp hB) fun u ⟨A, O, L, C⟩ => ⟨A, Outs.outsSp O _ _, L, C⟩
+    exact WP.of_fp hi (WP.mono (mulFnI_ok hM hp hB) fun u H hbp =>
+      let ⟨A, O, L, C⟩ := H hbp; ⟨A, Outs.outsSp O _ _, L, C⟩)
 
 end
 
@@ -1318,6 +1318,8 @@ structure FnOk (S : Impl.Weierstrass.Mont.Modulus) : Prop where
   mul : MulOk S.k S.m
   k9 : S.k ≤ 9
   nsMul : NoSp (mulFn S.k S.m)
+  /-- No instruction of the product writes `ebp`. -/
+  fpMul : noFp (mulFn S.k S.m) = true := by lit_decide
   nsAdd : NoSp (addFn S.k S.m)
   nsSub : NoSp (subFn S.k S.m)
   dep : stackUse (mulFn S.k S.m) = mulDepth S := by rw [mulFn_stackUse]; decide
@@ -1344,7 +1346,7 @@ theorem mulCall_ok {S : Impl.Weierstrass.Mont.Modulus} (hF : FnOk S) (hs : Scr s
         val32 m base a (2 * S.k) * val32 m base b (2 * S.k) % S.m)
     (fun t hp hws h1 h2 h3 hfr hst hd => ?_)
     (fun m m₁ m₂ hF h => by rw [frame_val32 hs₂₀ hF (by omega_arith)]; exact h)) fun s' ⟨K, m, hm, V₁, V₂⟩ => ?_
-  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul hst (by rw [hws]; exact hd) (by
+  · refine WP.mono (mulFn_ok hF.mul hp hF.nsMul hF.fpMul hst (by rw [hws]; exact hd) (by
       rw [hws, h3, frame_val32 hs₂₀ hfr (by omega_arith), ← wordsVal_eq_val32]; exact hB))
       fun t' ⟨A, O, L, C⟩ => ⟨A, hws ▸ O, ?_⟩
     rw [hws, h1] at L
