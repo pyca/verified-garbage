@@ -129,16 +129,16 @@ open VG.Proof.P521.X86_64 (hasLaw)
 public def artifacts : List (Artifact X86_64.target) := [
   Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
     { suffix := "_ifma"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 120
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521IfmaS 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
   Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
     { suffix := "_avx2"
-      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2NoAdx 120
+      code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2NoAdxS 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.NoAdx.verifyHashAvx2_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.NoAdx.verifyHashAvx2_spSafe },
   Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
-    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521 120
+    { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521S 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe }] ++
   Rfc6979.artifacts

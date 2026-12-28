@@ -66,42 +66,12 @@ vg_ecdsa_p521_sign_k:
 	shr rax, 7
 	mov QWORD PTR [rdi+2504], rax
 	call {vg_p521_mul_base}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+1288], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+1296], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+1304], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+1312], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+1320], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+1328], rax
-	mov rax, QWORD PTR [rdi+112]
-	mov QWORD PTR [rdi+1336], rax
-	mov rax, QWORD PTR [rdi+120]
-	mov QWORD PTR [rdi+1344], rax
-	mov rax, QWORD PTR [rdi+128]
-	mov QWORD PTR [rdi+1352], rax
-	mov rax, QWORD PTR [rdi+1216]
-	mov QWORD PTR [rdi+1360], rax
-	mov rax, QWORD PTR [rdi+1224]
-	mov QWORD PTR [rdi+1368], rax
-	mov rax, QWORD PTR [rdi+1232]
-	mov QWORD PTR [rdi+1376], rax
-	mov rax, QWORD PTR [rdi+1240]
-	mov QWORD PTR [rdi+1384], rax
-	mov rax, QWORD PTR [rdi+1248]
-	mov QWORD PTR [rdi+1392], rax
-	mov rax, QWORD PTR [rdi+1256]
-	mov QWORD PTR [rdi+1400], rax
-	mov rax, QWORD PTR [rdi+1264]
-	mov QWORD PTR [rdi+1408], rax
-	mov rax, QWORD PTR [rdi+1272]
-	mov QWORD PTR [rdi+1416], rax
-	mov rax, QWORD PTR [rdi+1280]
-	mov QWORD PTR [rdi+1424], rax
+	mov esi, 1288
+	mov edx, 64
+	call {vg_p521_copy}
+	mov esi, 1360
+	mov edx, 1216
+	call {vg_p521_copy}
 	mov eax, 1
 	mov QWORD PTR [rdi+4024], rax
 	xor eax, eax

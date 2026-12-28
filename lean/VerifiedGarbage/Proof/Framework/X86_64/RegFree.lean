@@ -144,9 +144,16 @@ theorem vperm2Qword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Qword d a b = s.
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
 
+/-- `i` reads or writes `q` without naming it. -/
+def _root_.VG.X86_64.Instr.implicit (q : Reg) : Instr → Bool
+  | .shiftCl .. => q == .rcx
+  | .mul _ => q == .rax || q == .rdx
+  | .mulx .. => q == .rdx
+  | _ => false
+
 /-- An instruction that does not touch `q` runs from `s` with another
 `q` as from `s`. -/
-theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = true) :
+theorem exec_setFree {i : Instr} (hq : i.implicit q = false) (hi : i.regFree q = true) :
     exec i (s.setReg q x) = (exec i s).map (·.setReg q x) := by
   cases i with
   | mov d src =>
@@ -176,7 +183,7 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     simp only [reduceExec,ea_setQ hi.1,setQ_gpr hi.2,store32_setQ]
   | shiftCl op d =>
     simp only [reduceRegFree,bne_iff_ne,ne_eq] at hi
-    simp only [reduceExec,execShiftCl,setQ_gpr hi,setQ_gpr (show Reg.rcx ≠ q by rcases hq with rfl | rfl <;> decide),Option.map_some,
+    simp only [reduceExec,execShiftCl,setQ_gpr hi,setQ_gpr (show Reg.rcx ≠ q by rintro rfl; simp [Instr.implicit] at hq),Option.map_some,
       setFlags_setQ,setReg_setQ hi]
     rfl
   | shift op d n =>
@@ -193,9 +200,9 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     · rfl
   | mul r =>
     simp only [reduceRegFree, bne_iff_ne, ne_eq] at hi
-    simp only [reduceExec, execMul, Option.map_some, setQ_gpr hi, setQ_gpr (show Reg.rax ≠ q by rcases hq with rfl | rfl <;> decide),
-      setFlags_setQ, setReg_setQ (show Reg.rax ≠ q by rcases hq with rfl | rfl <;> decide),
-      setReg_setQ (show Reg.rdx ≠ q by rcases hq with rfl | rfl <;> decide)]
+    simp only [reduceExec, execMul, Option.map_some, setQ_gpr hi, setQ_gpr (show Reg.rax ≠ q by rintro rfl; simp [Instr.implicit] at hq),
+      setFlags_setQ, setReg_setQ (show Reg.rax ≠ q by rintro rfl; simp [Instr.implicit] at hq),
+      setReg_setQ (show Reg.rdx ≠ q by rintro rfl; simp [Instr.implicit] at hq)]
   | imul d r =>
     simp only [reduceRegFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, execImul, Option.map_some, setQ_gpr hi.1, setQ_gpr hi.2, setFlags_setQ,
@@ -216,7 +223,7 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     cases src with
     | imm _ => rfl
     | _ => simp only [readSrc_setQ hi.2, Option.map_map, Function.comp_def,
-        setQ_gpr (show Reg.rdx ≠ q by rcases hq with rfl | rfl <;> decide), setReg_setQ hi.1.1, setReg_setQ hi.1.2]
+        setQ_gpr (show Reg.rdx ≠ q by rintro rfl; simp [Instr.implicit] at hq), setReg_setQ hi.1.1, setReg_setQ hi.1.2]
   | adcx d src =>
     simp only [reduceRegFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, execAdcx]
@@ -446,6 +453,11 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
     simp only [reduceExec,ea_setQ hi.1,setQ_gpr hi.2,storeMasked512B_setQ,Option.map_map]; rfl
   | _ => cases hi
+
+/-- `exec_setFree` of a register no instruction reads or writes unnamed. -/
+theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = true) :
+    exec i (s.setReg q x) = (exec i s).map (·.setReg q x) :=
+  exec_setFree (by rcases hq with rfl | rfl <;> cases i <;> rfl) hi
 
 theorem srcAddrs_setQ {src : Src} (h : src.noReg q = true) : srcAddrs (s.setReg q x) src = srcAddrs s src := by
   cases src with

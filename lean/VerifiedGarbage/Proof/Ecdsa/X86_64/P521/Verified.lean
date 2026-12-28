@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
@@ -484,12 +487,24 @@ theorem post_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk : signP521S.InlineOkN 3 = true := by lit_decide
+
+theorem sign_dead : Proof.P521.X86_64.Shared.Dead signP521 := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
-    ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
-  ok_of_inlineAll (k := signX86_64S) sign_inlineOk (by decide) (sign_x86 hL hO hI)
+    ∃ t s', Exec isa signP521S s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
+  ok_of_inlineAll (k := signX86_64S) signS_inlineOk (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hO hI s hs; ⟨t, s', Proof.P521.X86_64.Shared.same sign_dead _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signP521` is. -/
+theorem signS_ct (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
+    (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP521S :=
+  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.P521.X86_64.Shared.same sign_dead) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct _ _ _ _ _ _ h₁.1 h₂.1
 
 end VG.Proof.Ecdsa.X86_64.P521

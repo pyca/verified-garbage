@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -36,20 +38,26 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P521
 
 open VG VG.X86_64 VG.Impl.Ecdsa.Verify.X86_64
 
-/-- `jointVerifyP521` without its displacements, as a literal of shared blocks. -/
-def jointVerifyP521Erased : Prog isa := Code.erase jointVerifyP521
+/-- `jointVerifyP521S` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP521Erased : Prog isa := Code.erase jointVerifyP521S
 
 materialize_shared jointVerifyP521Erased
 
 /-- `InlineOkN`, calls nested three deep (the end of the additions calls the doubling, which
 calls the products). -/
-theorem jointVerifyP521_inlineOk : jointVerifyP521.InlineOkN 4 = true :=
+theorem jointVerifyP521_inlineOk : jointVerifyP521S.InlineOkN 4 = true :=
   Code.inlineOkN_of_erase (show jointVerifyP521Erased.InlineOkN 4 = true by lit_decide)
 
 theorem jointVerifyP521_inlineAll : (jointVerifyP521.joinCallsTo "vg_divsteps14").inlineAll = jointVerifyP521F.inline := by kernel_rfl
 
+theorem jointVerifyP521_dead : Proof.P521.X86_64.Shared.Dead jointVerifyP521 hotP521 := by lit_decide
+
+/-- With its calls inlined, `jointVerifyP521S` runs as the code its proofs run. -/
+theorem jointVerifyP521_same : SameRuns jointVerifyP521F.inline jointVerifyP521S.inlineAll :=
+  (SameRuns.of_joinCallsTo jointVerifyP521_inlineAll).trans (Proof.P521.X86_64.Shared.same jointVerifyP521_dead)
+
 theorem jointVerifyP521_rspMxcsr :
-    jointVerifyP521.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+    jointVerifyP521S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
   Code.rspMxcsr_of_erase (show jointVerifyP521Erased.allInstrs _ = true by lit_decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64.P521

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -123,16 +126,22 @@ theorem pk_ct_avx2 : ConstantTime isa pkX86_64S.pre pkX86_64S.pub publicKeyP521A
       · exact h3
       · exact h0, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩
 
+theorem pkS_inlineOk_avx2 : publicKeyP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
+
+theorem pk_dead_avx2 : Proof.P521.X86_64.Shared.Dead publicKeyP521Avx2NoAdx := by lit_decide
+
 theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P521.curve)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyP521Avx2NoAdx
+    Verified X86_64.target publicKeyP521Avx2NoAdxS
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_avx2 (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies16S
+  Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same pk_dead_avx2)
+    (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
-theorem publicKeyAvx2_codeSp : (publicKeyP521Avx2NoAdx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKeyAvx2_codeSp : publicKeyP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p521_public_key_avx2` without ADX as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx`), its cleanup included, meets its contract in
@@ -142,7 +151,7 @@ theorem publicKeyAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx.body (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyWideApi)
-    { code := publicKeyP521Avx2NoAdx
+    { code := publicKeyP521Avx2NoAdxS
       stack := 16
       verified := pk_widen (pk_verified_avx2 hL hO hI)
       spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
@@ -154,7 +163,7 @@ theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Avx2NoAdx
       (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP521Avx2NoAdx) (n := 16) (publicKeyAvx2_scrubbed.body hL hO hI)
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP521Avx2NoAdxS) (n := 16) (publicKeyAvx2_scrubbed.body hL hO hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
         Spec.EcKey.P521.wideScratchWords)) (publicKeyAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))

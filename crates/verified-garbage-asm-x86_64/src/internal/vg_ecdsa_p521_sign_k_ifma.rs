@@ -14,7 +14,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_k_ifma() {
         r#"call {vg_p521_setup}
 .base64 "SIuHiAkAAEjB6AdIi5eQCQAASIPif0jBygdICdBIiYeICQAASIuHkAkAAEjB6AdIi5eYCQAASIPif0jBygdICdBIiYeQCQAASIuHmAkAAEjB6AdIi5egCQAASIPif0jBygdICdBIiYeYCQAASIuHoAkAAEjB6AdIi5eoCQAASIPif0jBygdICdBIiYegCQAASIuHqAkAAEjB6AdIi5ewCQAASIPif0jBygdICdBIiYeoCQAASIuHsAkAAEjB6AdIi5e4CQAASIPif0jBygdICdBIiYewCQAASIuHuAkAAEjB6AdIi5fACQAASIPif0jBygdICdBIiYe4CQAASIuHwAkAAEjB6AdIi5fICQAASIPif0jBygdICdBIiYfACQAASIuHyAkAAEjB6AdIiYfICQAA"
 call {vg_p521_mul_base_ifma}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
+.base64 "vggFAAC6QAAAAA=="
+call {vg_p521_copy}
+.base64 "vlAFAAC6wAQAAA=="
+call {vg_p521_copy}
+.base64 "uAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
 call {vg_inv9_ifma}
 .base64 "vtAJAAC6MAQAALloCAAA"
 call {vg_p521_mul_mod_p_adx}
@@ -26,6 +30,7 @@ call {vg_ecdsa_p521_sign_scalar_ifma}
 .p2align 6"#,
         vg_p521_setup = sym crate::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_ifma = sym crate::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
+        vg_p521_copy = sym crate::ec_p521::vg_p521_copy::vg_p521_copy,
         vg_inv9_ifma = sym crate::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_ecdsa_p521_sign_r = sym crate::ecdsa_p521::vg_ecdsa_p521_sign_r::vg_ecdsa_p521_sign_r,

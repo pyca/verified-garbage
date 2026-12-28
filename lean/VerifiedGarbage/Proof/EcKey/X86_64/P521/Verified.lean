@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.EcKey.Widen
 import VerifiedGarbage.Proof.Ecdh.X86_64.Narrows
@@ -405,12 +408,18 @@ theorem pk_patchS (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64S, pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem pkS_inlineOk : publicKeyP521S.InlineOkN 2 = true := by lit_decide
+
+theorem pk_dead : Proof.P521.X86_64.Shared.Dead publicKeyP521 := by lit_decide
+
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyP521
+    Verified X86_64.target publicKeyP521S
       (Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hO hI) pk_ct implies16S
+  Verified.outlined pk_inlineOk pkS_inlineOk (Proof.P521.X86_64.Shared.same pk_dead)
+    (by decide) (pk_x86 hL hO hI) pk_ct implies16S
     (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patchS
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 /-- What is proven with 8 KiB of working space holds with the contract's. -/
 theorem pk_widen {c : Prog isa}
@@ -425,7 +434,7 @@ theorem pk_widen {c : Prog isa}
     (by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
           (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
-theorem publicKey_codeSp : (publicKeyP521).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKey_codeSp : publicKeyP521S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p521_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP521`), its cleanup included, meets its contract in
@@ -434,7 +443,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Wei
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521.body (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyWideApi)
-    { code := publicKeyP521
+    { code := publicKeyP521S
       stack := 16
       verified := pk_widen (pk_verified hL hO hI)
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
@@ -445,7 +454,7 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstr
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521
       (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := publicKeyP521) (n := 16) (publicKey_scrubbed.body hL hO hI)
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP521S) (n := 16) (publicKey_scrubbed.body hL hO hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
         Spec.EcKey.P521.wideScratchWords)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p521sW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))

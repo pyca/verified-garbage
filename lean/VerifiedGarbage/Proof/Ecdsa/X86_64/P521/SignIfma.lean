@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
@@ -225,11 +228,23 @@ theorem post_patchL (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 132) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64L, signX86_64S, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk_ifma : signP521IfmaS.InlineOkN 3 = true := by lit_decide
+
+theorem sign_dead_ifma : Proof.P521.X86_64.Shared.Dead signP521Ifma := by lit_decide
+
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P521.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64L.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
-    ∃ t s', Exec isa signP521Ifma s t s' ∧ abiPreserved s s' ∧ signX86_64L.post s s' :=
-  ok_of_inlineAll (k := signX86_64L) sign_inlineOk_ifma (by decide) (sign_x86_ifma hL hI hII)
+    ∃ t s', Exec isa signP521IfmaS s t s' ∧ abiPreserved s s' ∧ signX86_64L.post s s' :=
+  ok_of_inlineAll (k := signX86_64L) signS_inlineOk_ifma (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_ifma hL hI hII s hs; ⟨t, s', Proof.P521.X86_64.Shared.same sign_dead_ifma _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchL s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signP521Ifma` is. -/
+theorem signS_ct_ifma (hL : Law Spec.P521.curve)
+    (hI : InvSounds) (hII : InvSoundsI) : ConstantTime isa (signX86_64L.clearN 3).pre signX86_64L.pub signP521IfmaS :=
+  ConstantTime.outlined sign_inlineOk_ifma signS_inlineOk_ifma (Proof.P521.X86_64.Shared.same sign_dead_ifma) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_ifma hL hI hII s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct_ifma _ _ _ _ _ _ h₁.1 h₂.1
 
 end VG.Proof.Ecdsa.X86_64.P521

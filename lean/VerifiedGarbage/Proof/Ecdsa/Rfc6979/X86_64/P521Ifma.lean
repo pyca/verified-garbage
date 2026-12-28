@@ -26,8 +26,8 @@ namespace VG.Proof.Ecdsa.Rfc6979.X86_64
 
 open VG VG.X86_64
 
-/-- The tests of the instructions of `signP521Ifma`. -/
-theorem p521i_bits : Impl.Ecdsa.X86_64.signP521Ifma.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+/-- The tests of the instructions of `signP521IfmaS`. -/
+theorem p521i_bits : Impl.Ecdsa.X86_64.signP521IfmaS.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 theorem coreK_p521xs : coreK Impl.Ecdsa.X86_64.p521xs 24576 = Proof.Ecdsa.X86_64.P521.signX86_64L := by
@@ -51,9 +51,9 @@ def p521i (hL : Weierstrass.Law Spec.P521.curve)
   sh := 7
   sh_eq := Proof.Ecdsa.X86_64.P521.p521xs_sh
   coreN := "vg_ecdsa_p521_sign_k" ++ "_ifma"
-  coreC := Impl.Ecdsa.X86_64.signP521Ifma
+  coreC := Impl.Ecdsa.X86_64.signP521IfmaS
   coreX := by rw [coreK_p521xs]; exact Proof.Ecdsa.X86_64.P521.sign_call_x86_ifma hL hI hII
-  coreCT := by rw [coreK_p521xs]; exact coreCT_of Proof.Ecdsa.X86_64.P521.sign_ct_ifma
+  coreCT := by rw [coreK_p521xs]; exact Proof.Ecdsa.X86_64.P521.signS_ct_ifma hL hI hII
   coreNs := Code.noRsp_of_bits rfl p521i_bits
   coreSp := Code.sp_of_bits rfl p521i_bits
   coreMx := Code.noMx_of_bits rfl p521i_bits

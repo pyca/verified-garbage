@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.P521.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedIfma
 public import VerifiedGarbage.Proof.Ecdh.X86_64.P521.ContractC
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
@@ -254,6 +257,8 @@ comb, which calls the products and the plane doubling, which call the carries), 
 code the proofs run. -/
 structure CombCode (code : Prog isa) : Prop where
   ok : code.InlineOkN 3 = true
+  shOk : code.shareP521.InlineOkN 3 = true
+  dead : Proof.P521.X86_64.Shared.Dead code
   all : (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xi mulQC true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -261,8 +266,14 @@ structure CombCode (code : Prog isa) : Prop where
   park : exchangeParkM (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
   tail : exchangeTailK (code.joinCallsTo "vg_inv_ifma_pass").inlineAll = true
 
+theorem ecdhS_inlineOk_ifma : exchangeP521IfmaS.InlineOkN 3 = true := by lit_decide
+
+theorem ecdh_dead_ifma : Proof.P521.X86_64.Shared.Dead exchangeP521Ifma := by lit_decide
+
 theorem combCode_ifma : CombCode exchangeP521Ifma where
   ok := by lit_decide
+  shOk := ecdhS_inlineOk_ifma
+  dead := ecdh_dead_ifma
   all := by kernel_rfl
   mxcsr := by lit_decide
   fp := by lit_decide
@@ -273,15 +284,16 @@ theorem combCode_ifma : CombCode exchangeP521Ifma where
 theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
+    Verified X86_64.target code.shareP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
       (X86_64.abi.withConsts ecdhConsts) 24 Spec.Ecdh.P521.wideScratchWords) :=
-  Verified.of_inlineAll_ct h.ok (by decide)
+  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same h.dead) (by decide)
     (fun s hs => ecdh_abi_ofWC
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithKG_ok (p521xi_ok hI hII).toBaseCfgOk hL (mulQC_ok hI hII hL hO hK)
         mulQC_w (pre_of_xC hs) (fun _ hy hrd hb => (consts_start hs).keep hy hrd hb) true
         (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies24C (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) ecdh_patch24C
+    fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1
 
 
 
@@ -294,7 +306,7 @@ theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : 
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
       (Spec.Ecdh.P521.exchangeWideApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeWideApi)
-    { code := exchangeP521Ifma
+    { code := exchangeP521IfmaS
       stack := 24
       verified := ecdh_verified_comb combCode_ifma hL hI hII hO hK
       spSafe := exchangeIfma_codeSp } .evex
@@ -305,7 +317,7 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
       (Spec.Ecdh.P521.exchangeWideApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) (24 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := exchangeP521Ifma) (n := 24) (exchangeIfma_scrubbed.body hL hI hII hO hK)
+  VG.X86_64.goFramed_scrubKs (c := exchangeP521IfmaS) (n := 24) (exchangeIfma_scrubbed.body hL hI hII hO hK)
     (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P521C6.ecdhConsts Spec.Ecdh.P521.wideScratchWords)
     (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))

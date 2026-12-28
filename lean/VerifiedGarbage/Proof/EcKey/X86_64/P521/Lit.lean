@@ -28,5 +28,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.EcKey.X86_64.publicKeyP521
+materialize_code Impl.EcKey.X86_64.publicKeyP521S
 
 end VG

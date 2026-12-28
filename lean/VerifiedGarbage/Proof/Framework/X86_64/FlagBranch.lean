@@ -504,15 +504,13 @@ theorem Verified.widenFirstArrayW {c : Prog isa} {name : String} {e : Elem} {n n
 
 /-! ## More stack -/
 
-/-- A function whose calls and frames use `n` bytes of stack below the stack
-pointer meets the same contract with more, `n'`, reserved for them. -/
-theorem Verified.stack_mono {c : Prog isa} {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)}
+/-- A contract asks more with more stack, `n'` bytes, below the stack pointer. -/
+theorem Sig.stack_mono {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)}
     {post : sig.Post 64} {wa : Bool} {n n' : Nat}
     {leak : Option (Curry (sig.words 64) (Mem → List Nat))} (hn : n ≤ n')
-    (h : Verified target c (sig.contract abi pre post wa n leak))
     (hsat : ∃ s, (sig.contract abi pre post wa n' leak).pre s) :
-    Verified target c (sig.contract abi pre post wa n' leak) := by
-  refine h.of_implies ⟨fun s hs => ?_, fun _ _ _ q => q, fun _ _ _ _ q => q, hsat⟩
+    (sig.contract abi pre post wa n leak).Implies (sig.contract abi pre post wa n' leak) := by
+  refine ⟨fun s hs => ?_, fun _ _ _ q => q, fun _ _ _ _ q => q, hsat⟩
   dsimp only [Sig.contract] at hs ⊢
   split at hs
   · exact hs.elim
@@ -551,6 +549,16 @@ theorem Verified.stack_mono {c : Prog isa} {sig : Sig} {pre : Curry (sig.words 6
           exact (res _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)) a ha).sub_left
             (Offset.sub_below _ (a := k + 1) (n := k + 1) (b := k' + 1) (m := k' + 1) (by omega_using [hn])
               (by omega_using [hn]))
+
+/-- A function whose calls and frames use `n` bytes of stack below the stack
+pointer meets the same contract with more, `n'`, reserved for them. -/
+theorem Verified.stack_mono {c : Prog isa} {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)}
+    {post : sig.Post 64} {wa : Bool} {n n' : Nat}
+    {leak : Option (Curry (sig.words 64) (Mem → List Nat))} (hn : n ≤ n')
+    (h : Verified target c (sig.contract abi pre post wa n leak))
+    (hsat : ∃ s, (sig.contract abi pre post wa n' leak).pre s) :
+    Verified target c (sig.contract abi pre post wa n' leak) :=
+  h.of_implies (Sig.stack_mono hn hsat)
 
 /-! ## Leaking more -/
 

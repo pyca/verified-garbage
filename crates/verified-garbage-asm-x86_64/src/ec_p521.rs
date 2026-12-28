@@ -27,13 +27,18 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_ifma(out: *mut [u8; 1
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p521_setup}
 call {vg_p521_mul_base_ifma}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
+.base64 "vggFAAC6QAAAAA=="
+call {vg_p521_copy}
+.base64 "vlAFAAC6wAQAAA=="
+call {vg_p521_copy}
+.base64 "uAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
 call {vg_inv9_ifma}
 call {vg_ec_p521_public_key_out_adx}
 .base64 "xfnvwMXx78nF6e/SxeHv28XZ7+TF0e/txcnv9sXB7//EQTnvwMRBMe/JxEEp79LEQSHv28RBGe/kxEER7+3EQQnv9sRBAe//YqH9QO/AYqH1QO/JYqHtQO/SYqHlQO/bYqHdQO/kYqHVQO/tYqHNQO/2YqHFQO//YgG9QO/AYgG1QO/JYgGtQO/SYgGlQO/bYgGdQO/kYgGVQO/tYgGNQO/2YgGFQO//RTHbSIPsCPYEJABMiRwkSIPsEPYEJADzD38EJEiDxBBIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8nF7EfSxeRH28XcR+TF1EftxcxH9sXER/9Ig8QIXcM="
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
+        vg_p521_copy = sym super::ec_p521::vg_p521_copy::vg_p521_copy,
         vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_ec_p521_public_key_out_adx = sym super::ec_p521::vg_ec_p521_public_key_out_adx::vg_ec_p521_public_key_out_adx,
     )
@@ -63,7 +68,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key_avx2(out: *mut [u8; 1
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p521_setup}
 call {vg_p521_mul_base_avx2_noadx}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
+.base64 "vggFAAC6QAAAAA=="
+call {vg_p521_copy}
+.base64 "vlAFAAC6wAQAAA=="
+call {vg_p521_copy}
+.base64 "uAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
 call {vg_inv9}
 .base64 "vtAJAAC6MAQAALloCAAA"
 call {vg_p521_mul_mod_p}
@@ -77,6 +86,7 @@ call {vg_p521_mul_mod_p}
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base_avx2_noadx = sym super::ec_p521::vg_p521_mul_base_avx2_noadx::vg_p521_mul_base_avx2_noadx,
+        vg_p521_copy = sym super::ec_p521::vg_p521_copy::vg_p521_copy,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
@@ -102,7 +112,11 @@ pub(crate) unsafe extern "sysv64" fn vg_ec_p521_public_key(out: *mut [u8; 133], 
         r#".base64 "VUiJ5UiD7Aj2BCQASYnQSInxSIny"
 call {vg_p521_setup}
 call {vg_p521_mul_base}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
+.base64 "vggFAAC6QAAAAA=="
+call {vg_p521_copy}
+.base64 "vlAFAAC6wAQAAA=="
+call {vg_p521_copy}
+.base64 "uAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
 call {vg_inv9}
 .base64 "vtAJAAC6MAQAALloCAAA"
 call {vg_p521_mul_mod_p}
@@ -116,6 +130,7 @@ call {vg_p521_mul_mod_p}
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_mul_base = sym super::ec_p521::vg_p521_mul_base::vg_p521_mul_base,
+        vg_p521_copy = sym super::ec_p521::vg_p521_copy::vg_p521_copy,
         vg_inv9 = sym super::ec_p521::vg_inv9::vg_inv9,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
     )
@@ -146,8 +161,20 @@ pub(crate) mod vg_p521_add_ifma;
 pub(crate) mod vg_p521_add_ifma_zmm;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_add_mod_p.rs"]
+pub(crate) mod vg_p521_add_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_carry_r_ifma.rs"]
 pub(crate) mod vg_p521_carry_r_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_copy.rs"]
+pub(crate) mod vg_p521_copy;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_double_mod_p.rs"]
+pub(crate) mod vg_p521_double_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_dsub_ifma.rs"]
@@ -234,6 +261,10 @@ pub(crate) mod vg_p521_mulk_ifma;
 pub(crate) mod vg_p521_mulk_ifma_zmm;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_select.rs"]
+pub(crate) mod vg_p521_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_setup.rs"]
 pub(crate) mod vg_p521_setup;
 
@@ -252,6 +283,10 @@ pub(crate) mod vg_p521_sub3_ifma;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_sub3_ifma_zmm.rs"]
 pub(crate) mod vg_p521_sub3_ifma_zmm;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_sub_mod_p.rs"]
+pub(crate) mod vg_p521_sub_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_words_avx2.rs"]
