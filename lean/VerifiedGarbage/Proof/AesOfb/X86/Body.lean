@@ -72,11 +72,11 @@ open VG.Proof.Aes.X86 (BlocksImpl)
 the start of the scratch buffer. -/
 theorem blkPreIv {s₀ : State} (hp : UPre s₀) {s : State}
     (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1) (ebx : s.gpr .ebx = Iv s₀)
-    (edi : s.gpr .edi = 1) (ebp : s.gpr .ebp = S s₀) (esp : s.gpr .esp = E s₀)
+    (edi : s.gpr .edi = 1) (edx : s.gpr .edx = S s₀) (esp : s.gpr .esp = E s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    BlkPre s (W s₀) (Iv s₀) (S s₀) (R s₀) := by
+    BlkPre s (W s₀) (Iv s₀) (S s₀) (R s₀) .edx := by
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [esp]; exact hp.below_eq
-  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, ebp, hp.rounds, by rw [esp]; exact hp.esp24,
+  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, edx, hp.rounds, by rw [esp]; exact hp.esp24,
     hp.sch_iv, hp.sch_scr.sub_right (Region.sub_prefix (by decide)),
     hp.iv_scr.sub_right (Region.sub_prefix (by decide)), by rw [hb]; exact hp.b_sch, by rw [hb]; exact hp.b_iv,
     by rw [hb]; exact hp.b_scr.sub_right (Region.sub_prefix (by decide)), hp.sch_fit, hp.iv_fit,
@@ -94,7 +94,7 @@ theorem blkPreIv {s₀ : State} (hp : UPre s₀) {s : State}
 
 /-- What the code before the call leaves. -/
 structure IvA (s₀ : State) (s s₁ : State) : Prop where
-  pre : BlkPre s₁ (W s₀) (Iv s₀) (S s₀) (R s₀)
+  pre : BlkPre s₁ (W s₀) (Iv s₀) (S s₀) (R s₀) .edx
   esi : s₁.gpr .esi = s.gpr .esi
   esp : s₁.gpr .esp = s.gpr .esp
   mem : s₁.mem = s.mem
@@ -102,7 +102,7 @@ structure IvA (s₀ : State) (s s₁ : State) : Prop where
   wr : s₁.wr = s.wr
 
 theorem ivArgs_eq : ivArgs = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (argOp 2),
-    .mov .edi (.imm 1), .mov .ebp (argOp 5)] := rfl
+    .mov .edi (.imm 1), .mov .edx (argOp 5)] := rfl
 
 theorem ivA_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv M s₀ k s) :
     WP isa (.block ivArgs) s (IvA s₀ s) := by
@@ -120,7 +120,7 @@ theorem ivA_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} 
     (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hesp])
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide))
     (by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact hargs 5 (by decide)) fun s₅ u₅ => WP.block_nil ?_
-  obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → r ≠ .ebp → s₅.gpr r = s.gpr r :=
+  obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → r ≠ .edx → s₅.gpr r = s.gpr r :=
     fun r ha hc hb hd hp' => by
       rw [u₅.other _ hp', u₄.other _ hd, u₃.other _ hb, u₂.other _ hc, u₁.other _ ha]
   obtain rd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
@@ -232,7 +232,7 @@ theorem post_taint : ∃ h, (taint.check (argTaint [.esi] (4 + 4 * 6)) (.block p
 
 /-- What the code before the call leaves, as `Mid`. -/
 theorem mid_of {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s s₁ : State}
-    {M : Mode} (h : LInv M s₀ k s) (a : IvA s₀ s s₁) : Mid s₀ k (Iv s₀) s₁ :=
+    {M : Mode} (h : LInv M s₀ k s) (a : IvA s₀ s s₁) : Mid s₀ k (Iv s₀) s₁ .edx :=
   ⟨hk, a.pre, ⟨ivR s₀, by simp, fun _ h => h⟩, by rw [a.esi, h.esi],
     ⟨by rw [a.esp, h.esp], by rw [a.wr, h.wr], fun _ hi => by rw [a.mem]; exact hp.arg_keep (UPre.big_of h.frame) hi⟩,
     by rw [a.mem]; exact UPre.big_of h.frame⟩

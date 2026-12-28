@@ -711,12 +711,12 @@ theorem final_test_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {
   rw [z₃, u₂.gpr, u₁.gpr, and15, ofNat_and_self_beq (by omega_using [])]
 
 theorem ivArgs_eq : Impl.AesOfb.X86.ivArgs = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (argOp 2),
-    .mov .edi (.imm 1), .mov .ebp (argOp 5)] := rfl
+    .mov .edi (.imm 1), .mov .edx (argOp 5)] := rfl
 
 /-- The arguments of the call of the block function on the block at `iv`. -/
 theorem final_ivArgs_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s : State} (h : Whole M sk s₀ s) :
     WP isa (.block Impl.AesOfb.X86.ivArgs) s fun s' =>
-      Whole M sk s₀ s' ∧ BlkPre s' (fW s₀) (fIv s₀) (fS s₀) (fR s₀) := by
+      Whole M sk s₀ s' ∧ BlkPre s' (fW s₀) (fIv s₀) (fS s₀) (fR s₀) .edx := by
   obtain big := big_of h.frame'
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain ak : ∀ i < 7, s.mem.readW (argAddr s₀ i) 32 = arg s₀ i := fun i hi => hp.arg_keep big hi
@@ -787,8 +787,8 @@ structure Ciph (M : Mode) (sk : Nat) (s₀ s : State) : Prop where
     Spec.Cbc.aesWith (fR s₀) (fWk s₀) (M.chain (fR s₀) (fWk s₀) (fIv0 s₀) (fBlks s₀))
 
 theorem final_ciph_wp (v : BlocksImpl) {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s : State}
-    (h : Whole M sk s₀ s ∧ BlkPre s (fW s₀) (fIv s₀) (fS s₀) (fR s₀)) :
-    WP isa (Impl.AesCbc.X86.blkCall v.enc) s (Ciph M sk s₀) := by
+    (h : Whole M sk s₀ s ∧ BlkPre s (fW s₀) (fIv s₀) (fS s₀) (fR s₀) .edx) :
+    WP isa (Impl.AesCbc.X86.blkCall v.enc .edx) s (Ciph M sk s₀) := by
   obtain ⟨hw, hc⟩ := h
   refine WP.mono (blk_call v.encOk v.encNosp v.encStack hc) fun s' c => ?_
   obtain stk : Region.Sub (below (s.gpr .esp) 24) (fStk s₀ sk) := by rw [hw.esp]; exact hp.argsC_sub
@@ -1145,12 +1145,12 @@ theorem final_rel {enc : Bool} {M : Mode} {sk : Nat} {name : String} {whole : Pr
     obtain a₄ := ((RelCT.taint (A := taint)
       (P := fun a b => Whole M sk s₀ a ∧ Whole M sk s₀' b) _
       (fun a b h => Pt.agree (rs := []) hq hp hp' (h.1.pt hp) (h.2.pt hp') fun r hr => by simp at hr) t₄).wp
-      (F₁ := fun (s : State) => Whole M sk s₀ s ∧ BlkPre s (fW s₀) (fIv s₀) (fS s₀) (fR s₀))
-      (F₂ := fun (s : State) => Whole M sk s₀' s ∧ BlkPre s (fW s₀') (fIv s₀') (fS s₀') (fR s₀'))
+      (F₁ := fun (s : State) => Whole M sk s₀ s ∧ BlkPre s (fW s₀) (fIv s₀) (fS s₀) (fR s₀) .edx)
+      (F₂ := fun (s : State) => Whole M sk s₀' s ∧ BlkPre s (fW s₀') (fIv s₀') (fS s₀') (fR s₀') .edx)
       fun a b h => ⟨final_ivArgs_wp hp h.1, final_ivArgs_wp hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
-    obtain a₅ := ((blk_rel (b := v.enc) v.encOk v.encCt (E := fE s₀)
-      (P := fun a b => (Whole M sk s₀ a ∧ BlkPre a (fW s₀) (fIv s₀) (fS s₀) (fR s₀)) ∧
-        (Whole M sk s₀' b ∧ BlkPre b (fW s₀') (fIv s₀') (fS s₀') (fR s₀')))
+    obtain a₅ := ((blk_rel (b := v.enc) (w := .edx) v.encOk v.encCt (E := fE s₀)
+      (P := fun a b => (Whole M sk s₀ a ∧ BlkPre a (fW s₀) (fIv s₀) (fS s₀) (fR s₀) .edx) ∧
+        (Whole M sk s₀' b ∧ BlkPre b (fW s₀') (fIv s₀') (fS s₀') (fR s₀') .edx))
       fun a b h => by
         have e₂ := h.2.2
         rw [← qW, ← qIv, ← qS, ← qR] at e₂
@@ -1255,7 +1255,7 @@ theorem encryptFinal_stack (v : BlocksImpl) :
     stackUse (encryptFinal (encryptCode v) v.enc v.suffix) ≤ 52 := by
   have h := encryptCode_stack v
   obtain e6 : frameBytes (Instr.push [Reg.edi, Reg.esi, Reg.ebx, Reg.edx, Reg.ecx, Reg.eax]) = 24 := by decide
-  obtain e5 : frameBytes (Instr.push [Reg.ebp, Reg.edi, Reg.ebx, Reg.ecx, Reg.eax]) = 20 := by decide
+  obtain e5 : frameBytes (Instr.push [Reg.edx, Reg.edi, Reg.ebx, Reg.ecx, Reg.eax]) = 20 := by decide
   simp only [encryptFinal, final, wholeCall, finalTail, Impl.AesCbc.X86.blkCall, stackUse, v.encStack,
     Nat.max_le, e6, e5]
   omega_using [h]
@@ -1265,7 +1265,7 @@ theorem decryptFinal_stack (v : BlocksImpl) :
   have h := decryptCode_stack v
   have h24 : 24 ≤ decStack v := by rcases decStack_le v with h | h <;> rw [h] <;> decide
   obtain e6 : frameBytes (Instr.push [Reg.edi, Reg.esi, Reg.ebx, Reg.edx, Reg.ecx, Reg.eax]) = 24 := by decide
-  obtain e5 : frameBytes (Instr.push [Reg.ebp, Reg.edi, Reg.ebx, Reg.ecx, Reg.eax]) = 20 := by decide
+  obtain e5 : frameBytes (Instr.push [Reg.edx, Reg.edi, Reg.ebx, Reg.ecx, Reg.eax]) = 20 := by decide
   simp only [decryptFinal, final, wholeCall, finalTail, Impl.AesCbc.X86.blkCall, stackUse, v.encStack,
     Nat.max_le, e6, e5]
   omega_using [h]

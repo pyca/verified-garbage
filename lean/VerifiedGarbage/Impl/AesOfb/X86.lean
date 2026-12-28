@@ -40,16 +40,16 @@ open VG.Impl.AesCbc.X86 (whole blkCall wholeChain)
 
 /-- The arguments of the block function: the schedule and the rounds (our
 stack arguments 0 and 1), the block at `iv` (our stack argument 2), `n = 1`,
-and the working space (our stack argument 5). -/
+and the working space (our stack argument 5), in `edx`. -/
 def ivArgs : List Instr :=
-  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (argOp 2), .mov .edi (.imm 1), .mov .ebp (argOp 5)]
+  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (argOp 2), .mov .edi (.imm 1), .mov .edx (argOp 5)]
 
 /-- The output block XORed into the data block, and on to the next block. -/
 def post : List Instr := ([.mov .ebx (argOp 2)] : List Instr) ++ xor4 .esi .ebx .esi 0 0 0 ++ advance
 
 /-- One block: the output block `Oⱼ = CIPH_K(Oⱼ₋₁)` in place, XORed into the
 data block. -/
-def body (b : Blocks) : Prog isa := .seq (.block ivArgs) (.seq (blkCall b) (.block post))
+def body (b : Blocks) : Prog isa := .seq (.block ivArgs) (.seq (blkCall b .edx) (.block post))
 
 def crypt (b : Blocks) : Prog isa := whole (body b)
 

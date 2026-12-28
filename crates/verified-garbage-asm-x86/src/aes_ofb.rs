@@ -79,7 +79,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_final_aesni(schedule: *const [u8; 240
 call {vg_aes_ofb_aesni_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_aesni}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -164,7 +164,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_final_ssse3(schedule: *const [u8; 240
 call {vg_aes_ofb_ssse3_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_ssse3}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -200,7 +200,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb(schedule: *const [u8; 240], rounds: u
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMiwaLCzHIiQaLRgSLSwQxyIlGBItGCItLCDHIiUYIi0YMi0sMMciJRgyDxhCLRCQUAcABwAHAAcADRCQQOcY="
 jne 21b
@@ -234,7 +234,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_final(schedule: *const [u8; 240], rou
 call {vg_aes_ofb_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:

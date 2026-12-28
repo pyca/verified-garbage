@@ -605,8 +605,8 @@ vg_aes_cfb128_encrypt_final_aesni:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -720,8 +720,8 @@ vg_aes_cfb128_decrypt_final_aesni:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -1246,8 +1246,8 @@ vg_aes_cfb128_encrypt_final_ssse3:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -1361,8 +1361,8 @@ vg_aes_cfb128_decrypt_final_ssse3:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -1445,8 +1445,8 @@ vg_aes_cfb128_encrypt:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -1707,8 +1707,8 @@ vg_aes_cfb128_encrypt_final:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx
@@ -1822,8 +1822,8 @@ vg_aes_cfb128_decrypt_final:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx

@@ -14,7 +14,7 @@ pub(crate) unsafe extern "C" fn vg_aes_ofb_core() {
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMiwaLCzHIiQaLRgSLSwQxyIlGBItGCItLCDHIiUYIi0YMi0sMMciJRgyDxhCLRCQUAcABwAHAAcADRCQQOcY="
 jne 21b

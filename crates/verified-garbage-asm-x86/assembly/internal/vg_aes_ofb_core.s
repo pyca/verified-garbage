@@ -19,8 +19,8 @@ vg_aes_ofb_core:
 	mov ecx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
 	mov edi, 1
-	mov ebp, DWORD PTR [esp+24]
-	push ebp
+	mov edx, DWORD PTR [esp+24]
+	push edx
 	push edi
 	push ebx
 	push ecx

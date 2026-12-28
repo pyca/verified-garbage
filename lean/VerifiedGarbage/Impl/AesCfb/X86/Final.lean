@@ -79,7 +79,7 @@ def finalRestore : List Instr := .mov .eax (argOp 6) :: finalSaved.map fun p => 
 /-- The partial last segment: `Oₙ` in place at `iv`, and its first `u`
 bytes XORed into the data. -/
 def finalTail (b : Blocks) : Prog isa :=
-  .seq (.block ivArgs) (.seq (blkCall b) (.seq (.block xorArgs) (.loop (.block tailByte) .ne)))
+  .seq (.block ivArgs) (.seq (blkCall b .edx) (.seq (.block xorArgs) (.loop (.block tailByte) .ne)))
 
 /-- The whole function, around a call of the whole-block function `name`,
 `whole`. -/

@@ -180,7 +180,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final_aesni(schedule: *con
 call {vg_aes_cfb128_encrypt_aesni_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_aesni}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -221,7 +221,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_final_aesni(schedule: *con
 call {vg_aes_cfb128_decrypt_aesni_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_aesni}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -361,7 +361,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final_ssse3(schedule: *con
 call {vg_aes_cfb128_encrypt_ssse3_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_ssse3}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -402,7 +402,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_final_ssse3(schedule: *con
 call {vg_aes_cfb128_decrypt_ssse3_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks_ssse3}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -442,7 +442,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt(schedule: *const [u8; 240]
         r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMiwaLCzHIiQaLRgSLSwQxyIlGBItGCItLCDHIiUYIi0YMi0sMMciJRgy4AAAAAIkDiUMEiUMIiUMMiwOLDjHIiQOLQwSLTgQxyIlDBItDCItOCDHIiUMIi0MMi04MMciJQwyDxhCLRCQUAcABwAHAAcADRCQQOcY="
 jne 21b
@@ -527,7 +527,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final(schedule: *const [u8
 call {vg_aes_cfb128_encrypt_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:
@@ -564,7 +564,7 @@ pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_final(schedule: *const [u8
 call {vg_aes_cfb128_decrypt_core}
 .base64 "WFhYWFhYi0QkFIPgD4XA"
 je 20f
-.base64 "i0QkBItMJAiLXCQMvwEAAACLbCQYVVdTUVA="
+.base64 "i0QkBItMJAiLXCQMvwEAAACLVCQYUldTUVA="
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMi3QkEItUJBSJ0IPiDynQAcY="
 21:

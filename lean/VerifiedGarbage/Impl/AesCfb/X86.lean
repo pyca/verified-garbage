@@ -64,7 +64,7 @@ open VG.Impl.AesOfb.X86 (ivArgs)
 open VG.Impl.Aes.X86.AesNi (loadData regs6 regs3 regs2 regs1)
 
 /-- One block: the block at `iv` enciphered in place, and `post`. -/
-def body (b : Blocks) (post : List Instr) : Prog isa := .seq (.block ivArgs) (.seq (blkCall b) (.block post))
+def body (b : Blocks) (post : List Instr) : Prog isa := .seq (.block ivArgs) (.seq (blkCall b .edx) (.block post))
 
 /-- `Cⱼ = Pⱼ ⊕ CIPH_K(Cⱼ₋₁)`, and `Cⱼ` the block to continue from. -/
 def encPost : List Instr :=
