@@ -74,9 +74,9 @@ def forsFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.
 /-- `vg_slhdsa_shake_*_sign` for a SHAKE parameter set `p` and any
 implementation `T` of `thash4` meets `signContract` in constant time. -/
 theorem sign_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) {stack : Nat} (hst : T.stack + 104 ≤ stack) (h62 : stack < 2 ^ 62) :
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat} (hst : T.stack + 104 ≤ stack) (h62 : stack < 2 ^ 62) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Shake.sign p f) (Spec.SlhDsa.signContract p X86_64.abi stack) :=
-  sign_verified' hp hp.sz hp.hps T ht (forsFn hp T ht) hst (by show T.stack + 24 + 80 ≤ stack; omega) h62
+  sign_verified' hp hp.sz hp.hps T ht W (forsFn hp T ht) hst (by show T.stack + 24 + 80 ≤ stack; omega) h62
 
 /-! ## The stack pointer -/
 
@@ -106,13 +106,13 @@ theorem hashM_nosp (p : Params) (xs : List Arg) (dst : Arg) (len : Nat) : NoSp (
 
 /-- What follows the digest in every family's frame never writes `rsp` itself. -/
 theorem signTail_nosp {p : Params} (hS : VerifyTop.S7 p) (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (hF : NoSp (Impl.SlhDsa.X86_64.Shake.forsCode p f)) :
+    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (hF : NoSp (Impl.SlhDsa.X86_64.Shake.forsCode p f)) :
     NoSp (Impl.SlhDsa.X86_64.Shake.signTail p f) := by
   have hx : NoSp (Impl.SlhDsa.X86_64.Shake.xmssCode p f) := by
     have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-        Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+        Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
       rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
-    rw [hcode]; exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName T.nosp
+    rw [hcode]; exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName W.nosp T.nosp
   unfold Impl.SlhDsa.X86_64.Shake.signTail layerBody
   refine Levels.nosp_seq (Levels.nosp_block ?_)
       (Levels.nosp_seq (fun i hi => hF i hi) (Levels.nosp_seq (Levels.nosp_block ?_)
@@ -122,10 +122,10 @@ theorem signTail_nosp {p : Params} (hS : VerifyTop.S7 p) (hz : Wots4.Sz p) (T : 
 
 /-- The body of `sign`'s frame never writes `rsp` itself. -/
 theorem signBody_nosp {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : NoSp (signBody p f) := by
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : NoSp (signBody p f) := by
   unfold signBody
   refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (hashM_nosp _ _ _ _)
-    (Levels.nosp_seq (hashM_nosp _ _ _ _) (signTail_nosp ?_ hp.sz T ht (forsFn hp T ht).nosp)))
+    (Levels.nosp_seq (hashM_nosp _ _ _ _) (signTail_nosp ?_ hp.sz T ht W (forsFn hp T ht).nosp)))
   · rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
   · rcases hp with h | h | h | h | h | h
     exacts [.inl h, .inr (.inl h), .inr (.inr (.inl h)), .inr (.inr (.inr (.inl h))),
@@ -142,7 +142,7 @@ theorem signWith_spSafe {body : Prog isa} (hb : NoSp body) :
 
 /-- `sign` never writes `rsp` but in its frame's push and pop. -/
 theorem sign_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
-  signWith_spSafe (signBody_nosp hp T ht)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
+  signWith_spSafe (signBody_nosp hp T ht W)
 
 end VG.Proof.SlhDsa.X86_64.SignTop

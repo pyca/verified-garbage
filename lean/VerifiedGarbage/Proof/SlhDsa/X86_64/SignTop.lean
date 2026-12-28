@@ -337,12 +337,12 @@ theorem signWith_wp {p : Params} (hp : VPar p) {body : Prog isa} {stack : Nat} (
 
 theorem sign_wp {p : Params} (hS : VerifyTop.S6 p) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
     (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
+    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
     {stack : Nat} (hst : T.stack + 104 ≤ stack) (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62) {σ : State}
     (hK : SG p stack σ) :
     WP isa (Impl.SlhDsa.X86_64.Shake.sign p f) σ fun s' => abiPreserved σ s' ∧ (sgK p stack).post σ s' :=
   signWith_wp hS.par (by omega) h62 hK fun _ hL _ hpush =>
-    body_ok hS.shake T ht F ⟨⟨hS.par, hz, hh, rfl, rfl, rfl⟩, by simp only [SL.of]; omega,
+    body_ok hS.shake T ht W F ⟨⟨hS.par, hz, hh, rfl, rfl, rfl⟩, by simp only [SL.of]; omega,
       by simp only [SL.of]; omega, hL⟩ hpush
 
 end VG.Proof.SlhDsa.X86_64.SignTop

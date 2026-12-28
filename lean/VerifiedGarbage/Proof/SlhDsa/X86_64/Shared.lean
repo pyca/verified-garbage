@@ -146,8 +146,8 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen.body T.level p (fnsOf p T set) set)
       ((keyGenApi p module name).contract (X86_64.abi.withFns [t4Name p.n T.sfx]) 176) 0 :=
   verifiedScrubbedSlottedR (sig := keyGenSig p) (stack := 48) (bytes := 120) (j := 14) T.level
-    (KeyGen.keyGen_verified hp T rfl (by have := T.stack_le; omega) (by decide))
-    (slotC_slotted (m := 14) _ 0) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl)) hside
+    (KeyGen.keyGen_verified hp T rfl (Wots4.wotsFn hp.sz T _) (by have := T.stack_le; omega) (by decide))
+    (slotC_slotted (m := 14) _ 0) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl (Wots4.wotsFn hp.sz T _))) hside
     (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
     (fun vs m₁ m₂ hl _ h => by
       match vs, hl with
@@ -170,7 +170,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p
         show (Spec.Sha3.bytesAt m₂ sk p.skLen, Spec.Sha3.bytesAt m₂ pk p.pkLen) = _
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
         exact h)
-    (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (stack := 176) (by have := T.stack_le; omega) (by decide)).2.2
+    (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (Wots4.wotsFn hp.sz T _) (stack := 176) (by have := T.stack_le; omega) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match vs, hl with
@@ -216,21 +216,21 @@ theorem keyGen_scrubbed {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.fa
       (keyGenContract p (X86_64.abi.withFns [t4Name p.n T.sfx]) 176) 0 :=
     keyGen_scrubbed_of hp T module name set (keyGen_sideAll hp T set)
   have ho := keyGen_postOut p (t4Name p.n T.sfx) 176
-  have hs := (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (stack := 192) (by have := T.stack_le; omega)
+  have hs := (KeyGen.keyGen_verified hp T (f := fnsOf p T set) rfl (Wots4.wotsFn hp.sz T _) (stack := 192) (by have := T.stack_le; omega)
     (by decide)).2.2
   show VerifiedScrubbed target _ (keyGenContract p (X86_64.abi.withFns [t4Name p.n T.sfx]) (176 + 16)) 0
   unfold keyGenContract at hb ho hs ⊢
   unfold Impl.SlhDsa.X86_64.Shared.keyGen.body at hb
   unfold Impl.SlhDsa.X86_64.Shared.keyGen
   exact framedSlottedR (stack := 48) (bytes := 120) hb (slotC_slotted (m := 14) _ 0)
-    ((slotC_slotted (m := 14) _ 0).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl)))
+    ((slotC_slotted (m := 14) _ 0).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl (Wots4.wotsFn hp.sz T _))))
     (keyGen_sideAll hp T set) ho hs (by show 4 ≤ 6; decide) (by decide)
 
 theorem keyGen_spSafe {p : Params} (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.keyGen T.level p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true := by
   unfold Impl.SlhDsa.X86_64.Shared.keyGen
   exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardAt_spSafe ((slotC_slotted (m := 14) _ 0).all (fun _ => rfl)
-    (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl)))))
+    (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz T rfl (Wots4.wotsFn hp.sz T _))))))
 
 theorem keyGen128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.keyGen T.level shake_128s (fnsOf shake_128s T "128s") "128s")

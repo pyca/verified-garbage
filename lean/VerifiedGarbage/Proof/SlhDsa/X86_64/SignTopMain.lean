@@ -96,7 +96,7 @@ abbrev BodyPost (p : Params) (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (u s�
 
 /-- What follows the digest, in every family: from `R` at the signature's
 start and the digest at `oDigest`, FORS, the hypertree and the epilogue. -/
-theorem rest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem rest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) (hB : BP p L T F.stack) {u t₃ : State}
     (hc₃ : Ctx L g m₀ t₃)
     (hR₃ : bytesAt t₃.mem L.sig p.n = prfMsg p (bytesAt m₀ (L.sk + BitVec.ofNat 64 (p.n * 1)) p.n)
@@ -159,7 +159,7 @@ theorem rest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
       by rw [hmsg₆, hM₅]; rfl, hRt, by rw [hsig₆ (by have := hp.fsl; omega) hsubf, hF₅], by simp [bytesAt],
       mx₃.trans (mx₄.trans (mx₅.trans mx₆))⟩
   -- the layers
-  refine WP.seq (WP.mono (loop_ok T ht hP hB.st hL hIT hIL hi₀) fun t₇ hi₇ => ?_)
+  refine WP.seq (WP.mono (loop_ok T ht W hP hB.st hL hIT hIL hi₀) fun t₇ hi₇ => ?_)
   refine epi_ok hL hi₇.ctx fun t₈ hm₈ hr₈ hw₈ hsp₈ hcs₈ hax₈ mx₈ => ?_
   refine ⟨hsp₈, by rw [hw₈, hi₇.ctx.wr], by rw [hr₈, hi₇.ctx.rd], hcs₈, hax₈, ?_, by rw [hm₈]; exact hi₇.ctx.frame,
     hi₇.mx.trans mx₈⟩
@@ -188,7 +188,7 @@ theorem rest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
     hi₇.r, hi₇.f, hi₇.hs, hR₃, hmd', hsdD, e0, e2, e1]
 
 theorem body_ok {p : Params} (hfs : p.family = .shake) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) (hB : BP p L T F.stack) {u : State}
     (hu : Pushed L g m₀ u) :
     WP isa (Impl.SlhDsa.X86_64.Shake.signBody p f) u (BodyPost p L g m₀ u) := by
@@ -215,7 +215,7 @@ theorem body_ok {p : Params} (hfs : p.family = .shake) {f : Impl.SlhDsa.X86_64.S
           (hL.scr_sub (by simp only [show Layout.oDigest = 30304 from rfl]; have := hp.m64; omega))
       · exact (hL.cs_sig.sub_left (SL.Ok.below_cs L (by omega) hL)).symm.sub_left
           (Region.sub_prefix (by rw [← hn]; exact hL.sigN))) (by omega)
-  refine rest_ok T ht F hB hc₃ (by rw [hR₃, hR₂]; simp only [prfMsg, hfs]) (by rw [hD₃, hR₃]; simp only [hMsg, hfs])
+  refine rest_ok T ht W F hB hc₃ (by rw [hR₃, hR₂]; simp only [prfMsg, hfs]) (by rw [hD₃, hR₃]; simp only [hMsg, hfs])
     ((MxEq.of_eq hm₁).trans (mx₂.trans mx₃))
 
 end VG.Proof.SlhDsa.X86_64.SignTop

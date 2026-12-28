@@ -411,7 +411,7 @@ theorem wots4_ct {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : 
       (Wots.wotsLeaves4 (L p) name T.code) :=
   ct_of_rel fun hE₁ hE₂ hsp => wots_rel hE₁ hE₂ hsp hz T name rfl
 
-/-! ## The stack pointer, the depth of calls, and calls of `wotsLeaves4` -/
+/-! ## The stack pointer and the depth of calls -/
 
 theorem nosp_seq {a b : Prog isa} (ha : NoSp a) (hb : NoSp b) : NoSp (.seq a b) :=
   fun i hi => (List.mem_append.mp hi).elim (ha i) (hb i)
@@ -440,22 +440,6 @@ theorem wots4_nosp {L : Layout} (hL : Lays L) (name : String) {t4 : Prog isa} (h
 theorem wots4_depth (L : Layout) (name : String) (t4 : Prog isa) :
     (Wots.wotsLeaves4 L name t4).depth = t4.depth + 1 := by
   simp [Wots.wotsLeaves4, Wots.chainBody, Wots.stepBody, Wots.leaves, thashCall, Code.depth]
-
-/-- A call of `wotsLeaves4`, given its precondition at the call's entry
-(narrowed to the regions `rd` and `wr`). -/
-theorem wots4call_ok {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name wn : String) {s : State}
-    {rd wr : List Region} (hpre : (wots4Contract p (8 + T.stack)).pre (s.callEntry.withRegions rd wr))
-    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
-    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
-      Frame (wr ++ [below (s.gpr .rsp) (8 * (T.code.depth + 2))]) s.mem s'.mem →
-      (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
-        (wots4Contract p (8 + T.stack)).post (s.callEntry.withRegions rd wr) s₂) →
-      s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
-    WP isa (.call wn (Wots.wotsLeaves4 (L p) name T.code)) s Q := by
-  have hd := T.depth_le
-  exact WP.call_mx (wots4_correct hz T name) (wots4_nosp hz.lays name T.nosp)
-    (by rw [wots4_depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
-      hQ s' h₁ h₂ h₃ (by rw [wots4_depth] at h₄; exact h₄) h₆ h₇
 
 /-! ## A state satisfying the precondition -/
 
@@ -534,5 +518,35 @@ theorem wsat_pre {p : Params} (hz : Sz p) {stk : Nat} (hstk : stk ≤ 24) : (wot
 theorem wots4_verified {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
     Verified X86_64.target (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) (wots4Contract p (8 + T.stack)) :=
   ⟨wots4_correct hz T name, wots4_ct hz T name, ⟨wsat p, wsat_pre hz (by have := T.stack_le; omega_using [this])⟩⟩
+
+/-! ## The implementations of `wotsLeaves4` -/
+
+/-- `c` is an implementation of `wotsLeaves4` over the `thash4` `T`: what the
+code that calls it needs of it. -/
+structure WotsFn (p : Params) (T : Thash4Impl p.family p.n) (c : Prog isa) : Prop where
+  verified : Verified X86_64.target c (wots4Contract p (8 + T.stack))
+  nosp : NoSp c
+  depth : c.depth = T.code.depth + 1
+
+/-- `wotsLeaves4`, a chain of four lanes at a time. -/
+theorem wotsFn {p : Params} (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    WotsFn p T (Wots.wotsLeaves4 ⟨p.n, p.len⟩ name T.code) :=
+  ⟨wots4_verified hz T name, wots4_nosp hz.lays name T.nosp, wots4_depth _ name T.code⟩
+
+/-- A call of `wotsLeaves4`, given its precondition at the call's entry
+(narrowed to the regions `rd` and `wr`). -/
+theorem wots4call_ok {p : Params} {T : Thash4Impl p.family p.n} {c : Prog isa} (W : WotsFn p T c) (wn : String) {s : State}
+    {rd wr : List Region} (hpre : (wots4Contract p (8 + T.stack)).pre (s.callEntry.withRegions rd wr))
+    (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
+    (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
+      Frame (wr ++ [below (s.gpr .rsp) (8 * (T.code.depth + 2))]) s.mem s'.mem →
+      (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
+        (wots4Contract p (8 + T.stack)).post (s.callEntry.withRegions rd wr) s₂) →
+      s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
+    WP isa (.call wn c) s Q := by
+  have hd := T.depth_le
+  exact WP.call_mx W.verified.1 W.nosp
+    (by rw [W.depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
+      hQ s' h₁ h₂ h₃ (by rw [W.depth] at h₄; exact h₄) h₆ h₇
 
 end VG.Proof.SlhDsa.X86_64.Wots4

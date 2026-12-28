@@ -24,14 +24,15 @@ open VG.X86_64
 open VG.Spec.SlhDsa
 
 /-- The functions key generation calls, with an empty `thash4`, by names of the stub's own. -/
-def stubFns : Impl.SlhDsa.X86_64.Shake.Fns := ⟨"t", .block [], "w", "l", "x", "f"⟩
+def stubFns (p : Params) : Impl.SlhDsa.X86_64.Shake.Fns :=
+  ⟨"t", .block [], "w", Impl.SlhDsa.X86_64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ "t" (.block []), "l", "x", "f"⟩
 
-def stub128s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128s stubFns
-def stub128f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128f stubFns
-def stub192s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_192s stubFns
-def stub192f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_192f stubFns
-def stub256s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_256s stubFns
-def stub256f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_256f stubFns
+def stub128s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128s (stubFns shake_128s)
+def stub128f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128f (stubFns shake_128f)
+def stub192s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_192s (stubFns shake_192s)
+def stub192f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_192f (stubFns shake_192f)
+def stub256s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_256s (stubFns shake_256s)
+def stub256f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_256f (stubFns shake_256f)
 
 materialize_code stub128s
 materialize_code stub128f

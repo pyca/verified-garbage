@@ -241,12 +241,12 @@ theorem wotsSign_eq (M skSeed pkSeed a16 : List Byte) (idx : Nat) :
       (List.range p.len).flatMap fun i => wotsChainAt p skSeed pkSeed a16 idx i ((wotsDigits p M).getD i 0) := rfl
 
 /-- A group of four leaves, from the invariant after `j` groups. -/
-theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
+theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
     {j : Nat} (hj : 4 * (j + 1) ≤ 2 ^ p.hp) {u : State} (hI : LInv p stack σ S sig pk a sk M j u) :
-    WP isa (Impl.SlhDsa.X86_64.Xmss.leafBody (Wots4.L p) p.hp t4name wn T.code) u fun u' =>
+    WP isa (Impl.SlhDsa.X86_64.Xmss.leafBody p.hp wn wc) u fun u' =>
       isa.eval .ne u' = some (decide (4 * (j + 1) ≠ 2 ^ p.hp)) ∧ LInv p stack σ S sig pk a sk M (j + 1) u' := by
   have hn32 := hz.n32
   have hl := hz.len
@@ -295,7 +295,7 @@ theorem leaf_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : S
   obtain ⟨hpre, hc, hw⟩ := wots_pre hz (stk := 8 + T.stack) (by omega) hs63 hR hX (by omega) a1 a2
     (by rw [a3]; exact hidx) a4 asp awr (by rw [hm₄]; exact hI.env) hdig
   -- the call
-  refine WP.seq (Wots4.wots4call_ok hz T t4name wn hpre hc hw fun s' h₁ h₂ h₃ h₄ ⟨s₂, hm₂, _, hpost⟩ h₆ => ?_)
+  refine WP.seq (Wots4.wots4call_ok W wn hpre hc hw fun s' h₁ h₂ h₃ h₄ ⟨s₂, hm₂, _, hpost⟩ h₆ => ?_)
   generalize hE : u₄.callEntry.withRegions [] [⟨S, scratchLen⟩, ⟨sig, p.len * p.n⟩] = E at hpost
   have hEg : ∀ r, r ≠ .rsp → E.gpr r = u₄.gpr r := fun r h => by
     rw [← hE, State.withRegions_gpr, State.callEntry_gpr _ h]
@@ -439,19 +439,19 @@ def LI (p : Params) (stack : Nat) (σ : State) (S sig : Addr) (pk a sk M : List 
   ∃ j, m = 2 ^ (p.hp - 2) - j ∧ j < 2 ^ (p.hp - 2) ∧ LInv p stack σ S sig pk a sk M j s
 
 /-- A pass of the leaves' loop. -/
-theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
+theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32) :
     ∀ m s, LI p stack σ S sig pk a sk M m s →
-      WP isa (Impl.SlhDsa.X86_64.Xmss.leafBody (Wots4.L p) p.hp t4name wn T.code) s fun s' =>
+      WP isa (Impl.SlhDsa.X86_64.Xmss.leafBody p.hp wn wc) s fun s' =>
         isa.eval .ne s' = some (decide (m ≠ 1)) ∧
         (decide (m ≠ 1) = false → LInv p stack σ S sig pk a sk M (2 ^ (p.hp - 2)) s') ∧
         (decide (m ≠ 1) = true → m - 1 < m ∧ LI p stack σ S sig pk a sk M (m - 1) s') := by
   have h4 : 2 ^ p.hp = 4 * 2 ^ (p.hp - 2) := by
     rw [show p.hp = p.hp - 2 + 2 by omega, Nat.pow_add, Nat.add_sub_cancel]; omega
   intro m s ⟨j, hm, hj, hI⟩
-  refine WP.mono (leaf_step hz T t4name wn hst hs63 hhp9 hR hidx (by omega) hI) fun s' ⟨he, hI'⟩ =>
+  refine WP.mono (leaf_step hz T W wn hst hs63 hhp9 hR hidx (by omega) hI) fun s' ⟨he, hI'⟩ =>
     ⟨?_, fun hc => ?_, fun hc => ?_⟩
   · rw [he]; congr 1; subst hm; simp only [decide_eq_decide]; omega
   · have : j + 1 = 2 ^ (p.hp - 2) := by simp only [decide_eq_false_iff_not, Decidable.not_not] at hc; omega
@@ -460,15 +460,15 @@ theorem leaves_step (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn :
     exact ⟨by omega, j + 1, by omega, by omega, hI'⟩
 
 /-- The leaves' loop: `2^h′ / 4` groups of four. -/
-theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) (t4name wn : String) {stack : Nat}
+theorem leaves_ok (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {wc : Prog isa} (W : Wots4.WotsFn p T wc) (wn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) (hhp : 2 ≤ p.hp) (hhp9 : p.hp ≤ 9)
     {σ : State} {S sig : Addr} {pk a sk M : List Byte}
     (hR : Regions stack σ S [] ⟨sig, p.xmssSigLen⟩) (hidx : (σ.gpr .rsi).toNat < 2 ^ 32)
     {u : State} (h0 : LInv p stack σ S sig pk a sk M 0 u) :
-    WP isa (.loop (Impl.SlhDsa.X86_64.Xmss.leafBody (Wots4.L p) p.hp t4name wn T.code) .ne) u
+    WP isa (.loop (Impl.SlhDsa.X86_64.Xmss.leafBody p.hp wn wc) .ne) u
       (LInv p stack σ S sig pk a sk M (2 ^ (p.hp - 2))) :=
   Levels.wpLoop (fun m => decide (m ≠ 1)) (fun m => m - 1)
-    (leaves_step hz T t4name wn hst hs63 hhp hhp9 hR hidx) (2 ^ (p.hp - 2))
+    (leaves_step hz T W wn hst hs63 hhp hhp9 hR hidx) (2 ^ (p.hp - 2))
     ⟨0, by omega, Nat.one_le_two_pow, h0⟩
 
 theorem pro_digits_nm (L : Layout) :

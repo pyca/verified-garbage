@@ -120,7 +120,7 @@ structure LP (p : Params) (L : SL) : Prop where
   sigL : L.sigL = p.sigLen
   fam : L.fam = p.family
 
-theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (hP : LP p L) (hst : T.stack + 24 ≤ L.st) (hL : L.Ok) {R sigF M₀ : List Byte} {T₀ I₀ : Nat}
     (hT₀ : T₀ < 2 ^ 64) (hI₀ : I₀ < 2 ^ p.hp) {σ : State} {j : Nat} (hj : j < p.d) {t : State}
     (hi : LI p L g m₀ R sigF M₀ T₀ I₀ σ j t) :
@@ -157,7 +157,7 @@ theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl
       simp only [List.mem_singleton] at hr; subst hr
       exact Levels.disj_scr L.S (by simp only [Layout.oA, show oKgSave = 34080 from rfl]; omega)
         (by rw [show oKgSave = 34080 from rfl]; omega) (by simp only [Layout.oA]; omega)]
-  refine WP.seq (xmssCall_ok hP.fam T ht hP.hz hP.hh hst (by have := hL.st62; omega) hL hn
+  refine WP.seq (xmssCall_ok hP.fam T ht W hP.hz hP.hh hst (by have := hL.st62; omega) hL hn
     (o := p.n + p.forsSigLen + j * p.xmssSigLen) (by rw [Nat.add_assoc, ← Nat.succ_mul]; exact hsl)
     (by rw [Nat.add_assoc, ← Nat.succ_mul]; exact hlt) hc₁ ha₁ hIj h1 h2 h3
     fun t₂ hc₂ hv₂ hroot₂ hsig₂ hS₂ mx₂ => ?_)
@@ -210,7 +210,7 @@ theorem layer_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl
 
 /-! ## The loop -/
 
-theorem loop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem loop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (hP : LP p L) (hst : T.stack + 24 ≤ L.st) (hL : L.Ok) {R sigF M₀ : List Byte} {T₀ I₀ : Nat}
     (hT₀ : T₀ < 2 ^ 64) (hI₀ : I₀ < 2 ^ p.hp) {σ : State} {t : State}
     (hi : LI p L g m₀ R sigF M₀ T₀ I₀ σ 0 t) :
@@ -219,7 +219,7 @@ theorem loop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl 
   refine Levels.wpLoop (I := fun m s => 1 ≤ m ∧ m ≤ p.d ∧ LI p L g m₀ R sigF M₀ T₀ I₀ σ (p.d - m) s)
     (fun m => decide (m ≠ 1)) (fun m => m - 1) (fun m s ⟨h1, h2, hs⟩ => ?_) p.d ⟨hd1, Nat.le_refl _, by
       rw [Nat.sub_self]; exact hi⟩
-  refine WP.mono (layer_ok T ht hP hst hL hT₀ hI₀ (j := p.d - m) (by omega) hs) fun s' ⟨he, hs'⟩ => ⟨?_, ?_, ?_⟩
+  refine WP.mono (layer_ok T ht W hP hst hL hT₀ hI₀ (j := p.d - m) (by omega) hs) fun s' ⟨he, hs'⟩ => ⟨?_, ?_, ?_⟩
   · rw [he]; congr 1; simp only [decide_eq_decide]; omega
   · intro hc
     simp only [decide_eq_false_iff_not, Decidable.not_not] at hc

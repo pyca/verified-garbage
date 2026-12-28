@@ -672,7 +672,7 @@ theorem lb_ok {p : Params} (hP : LP p L) (hL : L.Ok) {j : Nat} (hj : j < p.d) {t
     exact Levels.disj_scr L.S (by simp only [Layout.oA, show Impl.SlhDsa.X86_64.Shake.oKgSave = 34080 from rfl]; omega)
       (by rw [show Impl.SlhDsa.X86_64.Shake.oKgSave = 34080 from rfl]; omega) (by simp only [Layout.oA]; omega)]
 
-theorem layerC_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem layerC_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (hP : LP p L) (hst : T.stack + 24 ≤ L.st) (hL : L.Ok) {j : Nat} (hj : j < p.d) {t : State}
     (hi : LC p L g m₀ j t) :
     WP isa (Impl.SlhDsa.X86_64.Shake.layerBody p f) t fun t' =>
@@ -685,7 +685,7 @@ theorem layerC_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   have hjm : (j + 1) * p.xmssSigLen = j * p.xmssSigLen + p.xmssSigLen := Nat.succ_mul _ _
   unfold Impl.SlhDsa.X86_64.Shake.layerBody
   refine WP.seq (WP.mono (lb_ok hP hL hj hi) fun t₁ ⟨⟨hbc, _, hba, _, hbi, hb1, hb2, hb3⟩, hv₁⟩ => ?_)
-  refine WP.seq (xmssCall_ok hP.fam T ht hP.hz hP.hh hst (by have := hL.st62; omega) hL hP.n
+  refine WP.seq (xmssCall_ok hP.fam T ht W hP.hz hP.hh hst (by have := hL.st62; omega) hL hP.n
     (o := p.n + p.forsSigLen + j * p.xmssSigLen) (by omega) (by omega) hbc hba hbi hb1 hb2 hb3
     fun t₂ hc₂ hv₂ _ _ _ _ => ?_)
   have hv : ∀ i < 4, t₂.mem.readW (L.var i) 64 = t.mem.readW (L.var i) 64 := fun i hi' => by
@@ -708,7 +708,7 @@ def FB (p : Params) (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t : State) : 
     t.gpr .rdi = L.S ∧ t.gpr .rsi = L.sig + BitVec.ofNat 64 p.n ∧ t.gpr .rdx = BitVec.ofNat 64 kp
 
 theorem rest_ct {p : Params} (hS : VerifyTop.S7 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) {L : SL} (hB : BP p L T F.stack)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) {L : SL} (hB : BP p L T F.stack)
     {g₁ : Reg → BitVec 64} {m₁ : Mem} {g₂ : Reg → BitVec 64} {m₂ : Mem} :
     RelCT isa (fun a b => Ctx L g₁ m₁ a ∧ Ctx L g₂ m₂ b) (Impl.SlhDsa.X86_64.Shake.signTail p f)
       fun _ _ => True := by
@@ -770,12 +770,12 @@ theorem rest_ct {p : Params} (hS : VerifyTop.S7 p) {f : Impl.SlhDsa.X86_64.Shake
       WP isa (Impl.SlhDsa.X86_64.Shake.layerBody p f) s fun s' => isa.eval .ne s' = some (decide (m ≠ 1)) ∧
         (decide (m ≠ 1) = false → Ctx L g m₀ s') ∧
         (decide (m ≠ 1) = true → m - 1 < m ∧ (1 ≤ m - 1 ∧ m - 1 ≤ p.d ∧ LC p L g m₀ (p.d - (m - 1)) s')) :=
-    fun m s ⟨h1, h2, hs⟩ => WP.mono (layerC_ok T ht hP hB.st hL (j := p.d - m) (by omega) hs) fun s' ⟨he, hs'⟩ =>
+    fun m s ⟨h1, h2, hs⟩ => WP.mono (layerC_ok T ht W hP hB.st hL (j := p.d - m) (by omega) hs) fun s' ⟨he, hs'⟩ =>
       ⟨by rw [he]; congr 1; simp only [decide_eq_decide]; omega, fun _ => hs'.ctx, fun hc => by
         simp only [decide_eq_true_eq] at hc
         exact ⟨by omega, by omega, by omega, by rw [show p.d - (m - 1) = p.d - m + 1 by omega]; exact hs'⟩⟩
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   have hhp2 : 2 ≤ p.hp := by rcases hP.hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := hp.hp9
@@ -799,14 +799,14 @@ theorem rest_ct {p : Params} (hS : VerifyTop.S7 p) {f : Impl.SlhDsa.X86_64.Shake
     have ho : p.n + p.forsSigLen + (p.d - m) * p.xmssSigLen + p.xmssSigLen < 2 ^ 31 := by
       have := hp.sigLt; rw [hP.sigL, hp.sigLen] at hsl'; rw [hp.sigLen] at this; omega
     refine Levels.relSeq (B₁ := Ctx L g₁ m₁) (B₂ := Ctx L g₂ m₂) ?_
-      (fun a ⟨hc, _, ha, _, hi, h1, h2, h3⟩ => xmssCall_ok hP.fam T ht hP.hz hP.hh hB.st (by have := hL.st62; omega) hL hn
+      (fun a ⟨hc, _, ha, _, hi, h1, h2, h3⟩ => xmssCall_ok hP.fam T ht W hP.hz hP.hh hB.st (by have := hL.st62; omega) hL hn
         (by omega) (by omega) hc ha hi h1 h2 h3 fun t' hc' _ _ _ _ _ => hc')
-      (fun b ⟨hc, _, ha, _, hi, h1, h2, h3⟩ => xmssCall_ok hP.fam T ht hP.hz hP.hh hB.st (by have := hL.st62; omega) hL hn
+      (fun b ⟨hc, _, ha, _, hi, h1, h2, h3⟩ => xmssCall_ok hP.fam T ht W hP.hz hP.hh hB.st (by have := hL.st62; omega) hL hn
         (by omega) (by omega) hc ha hi h1 h2 h3 fun t' hc' _ _ _ _ _ => hc') ?_
     · rw [hcode]
-      refine RelCT.call (XmssTree.xmss_correct hP.hz T f.t4name f.wotsName f.levelsName hB.st
+      refine RelCT.call (XmssTree.xmss_correct hP.hz T W f.t4name f.wotsName f.levelsName hB.st
           (by have := hL.st62; omega) hhp2 hhp9)
-        (XmssTree.xmss_ct hP.hz T f.t4name f.wotsName f.levelsName hB.st (by have := hL.st62; omega) hP.hh) []
+        (XmssTree.xmss_ct hP.hz T W f.t4name f.wotsName f.levelsName hB.st (by have := hL.st62; omega) hP.hh) []
         [⟨L.S, scratchLen⟩, ⟨L.sig + BitVec.ofNat 64 (p.n + p.forsSigLen + (p.d - m) * p.xmssSigLen), p.xmssSigLen⟩]
         fun x y ⟨⟨hcx, _, hax, _, hix, h1x, h2x, h3x⟩, ⟨hcy, _, hay, _, hiy, h1y, h2y, h3y⟩⟩ => ?_
       obtain ⟨px, cx, wx⟩ := xmss_pre hP.fam hhp9 hL hst8 hn (by omega) (by omega) hcx hax hix h1x h2x h3x
@@ -827,7 +827,7 @@ theorem rest_ct {p : Params} (hS : VerifyTop.S7 p) {f : Impl.SlhDsa.X86_64.Shake
   exact Levels.taintR [.rbx] (rg (fun x hx => ⟨_, _, hx⟩) (fun x hx => ⟨_, _, hx⟩) (by simp)) (by taint_decide)
 
 theorem body_ct {p : Params} (hS : VerifyTop.S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) {L : SL} (hB : BP p L T F.stack)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) {L : SL} (hB : BP p L T F.stack)
     {g₁ : Reg → BitVec 64} {m₁ : Mem} {g₂ : Reg → BitVec 64} {m₂ : Mem} :
     RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (Impl.SlhDsa.X86_64.Shake.signBody p f)
       fun _ _ => True := by
@@ -871,7 +871,7 @@ theorem body_ct {p : Params} (hS : VerifyTop.S6 p) {f : Impl.SlhDsa.X86_64.Shake
   refine Levels.relSeq (B₁ := Ctx L g₁ m₁) (B₂ := Ctx L g₂ m₂) (hashD_ct hL hn hp.m64 hst8)
     (fun a ha => hashD_ok hL ha hn hp.m64 hst8 fun t hc _ _ _ => hc)
     (fun b hb => hashD_ok hL hb hn hp.m64 hst8 fun t hc _ _ _ => hc) ?_
-  exact rest_ct hS.s7 T ht F hB
+  exact rest_ct hS.s7 T ht W F hB
 
 /-! ## The function -/
 
@@ -931,11 +931,11 @@ theorem signWith_ct {p : Params} (hp : VerifyTop.VPar p) {body : Prog isa} {stac
 
 /-- `sign` is constant time: its timing depends only on the pointers and the lengths. -/
 theorem sign_ct {p : Params} (hS : VerifyTop.S6 p) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (T : Thash4Impl p.family p.n)
-    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
+    {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f))
     {stack : Nat} (hst : T.stack + 104 ≤ stack) (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62) :
     ConstantTime isa (sgK p stack).pre (sgK p stack).pub (Impl.SlhDsa.X86_64.Shake.sign p f) :=
   signWith_ct hS.par (by omega) h62 fun _ _ _ _ hL =>
-    body_ct hS T ht F ⟨⟨hS.par, hz, hh, rfl, rfl, rfl⟩, by simp only [SL.of]; omega, by simp only [SL.of]; omega, hL⟩
+    body_ct hS T ht W F ⟨⟨hS.par, hz, hh, rfl, rfl, rfl⟩, by simp only [SL.of]; omega, by simp only [SL.of]; omega, hL⟩
 
 
 /-! ## The contract -/
@@ -1013,12 +1013,12 @@ theorem sg_implies {p : Params} (hp : VerifyTop.VPar p) (n : Nat) (hs : n + 1 < 
 /-- `vg_slhdsa_shake_*_sign` for a SHAKE parameter set `p`, any implementation
 `T` of `thash4` and any FORS signing function `F` meets `signContract` in constant time. -/
 theorem sign_verified' {p : Params} (hS : VerifyTop.S6 p) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
-    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code)
+    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     (F : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f)) {stack : Nat} (hst : T.stack + 104 ≤ stack)
     (hFs : F.stack + 80 ≤ stack) (h62 : stack < 2 ^ 62) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Shake.sign p f) (Spec.SlhDsa.signContract p X86_64.abi stack) := by
   obtain ⟨n, rfl⟩ : ∃ n, stack = n + 1 := ⟨stack - 1, by omega⟩
-  exact Verified.of_correct (fun s h => sign_wp hS hz hh T ht F hst hFs h62 h)
-    (sign_ct hS hz hh T ht F hst hFs h62) (sg_implies hS.par n (by omega))
+  exact Verified.of_correct (fun s h => sign_wp hS hz hh T ht W F hst hFs h62 h)
+    (sign_ct hS hz hh T ht W F hst hFs h62) (sg_implies hS.par n (by omega))
 
 end VG.Proof.SlhDsa.X86_64.SignTop

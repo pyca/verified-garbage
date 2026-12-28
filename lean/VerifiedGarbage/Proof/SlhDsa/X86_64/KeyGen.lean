@@ -406,7 +406,7 @@ theorem tail_nm (p : Params) : (Code.block (tailCode p) : Prog isa).allInstrs (f
 /-- After the prologue (`KPro`, which both families' prologues establish):
 the call of `xmssTree` and the keys. -/
 theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
-    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) {stack : Nat}
+    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat}
     (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} (hK : KG p stack σ) {S X : Addr}
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) {u : State} (hu : KPro p σ S X u) (hmu : u.mxcsr = σ.mxcsr) :
     WP isa (.seq (.call f.xmssName (Impl.SlhDsa.X86_64.Shake.xmssCode p f)) (.block (tailCode p))) u
@@ -424,10 +424,10 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
   have dS : (below (σ.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩ := by rw [← hS]; exact hK.stk_scr
   obtain ⟨hpre, hc, hw'⟩ := call_pre hz hh (by omega) hs63 hK hS hu
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   rw [hcode]
-  refine WP.seq (XmssTree.xmsscall_ok hz T f.t4name f.wotsName f.levelsName f.xmssName (stack := stack - 8)
+  refine WP.seq (XmssTree.xmsscall_ok hz T W f.t4name f.wotsName f.levelsName f.xmssName (stack := stack - 8)
     (by omega) (by omega) hhp hhp9 hpre hc hw' fun s' hrd hwr hcs hfr ⟨s₂, hm₂, _, hpost⟩ hmx => ?_)
   -- the call's entry
   generalize hv : u.callEntry.withRegions [] (callW p S) = v at hpost
@@ -531,7 +531,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
 /-- `Impl.SlhDsa.X86_64.Shake.keyGen` from `kgK`'s precondition: its postcondition and the calling convention. -/
 theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
     (hd : p.d - 1 < 2 ^ 31)
-    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) {stack : Nat}
+    (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat}
     (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} (hK : KG p stack σ) :
     WP isa (Impl.SlhDsa.X86_64.Shake.keyGen p f) σ fun s' => abiPreserved σ s' ∧ (kgK p stack).post σ s' := by
   have hn32 := hz.n32
@@ -550,6 +550,6 @@ theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh :
   have hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩ := by rw [← hX, ← hS]; exact hK.d_seed_scr
   unfold Impl.SlhDsa.X86_64.Shake.keyGen
   refine WP.seq (WP.mono_mx (pro_nm p) (pro_ok hfs hn32 hn8 hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis)
-    fun u hu hmu => kg_after hz hh T ht hst hs63 hK hS hX hu hmu)
+    fun u hu hmu => kg_after hz hh T ht W hst hs63 hK hS hX hu hmu)
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

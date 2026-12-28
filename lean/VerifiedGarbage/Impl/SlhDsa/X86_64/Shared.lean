@@ -83,6 +83,7 @@ def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (set : 
   t4name := t4name
   t4 := t4
   wotsName := s!"vg_slhdsa_shake_wots4_n{p.n}"
+  wots := Wots.wotsLeaves4 ⟨p.n, p.len⟩ t4name t4
   levelsName := s!"vg_slhdsa_shake_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_shake_xmss_{set}"
   forsName := s!"vg_slhdsa_shake_fors_{set}"
@@ -153,10 +154,11 @@ def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String
 
 /-! ## SHA2
 
-SHA2's code calls four functions of its implementation: `thash4`, the
-compression function, and SHA-256's streaming `update` and `finalize`
-(`init` is the same for every implementation). Their slots are consecutive,
-in that order, the first where SHAKE has `thash4`'s. The functions above them
+SHA2's code calls five functions of its implementation: `thash4`,
+`wotsLeaves4`, the compression function, and SHA-256's streaming `update` and
+`finalize` (`init` is the same for every implementation). Their slots are
+consecutive, in that order, the first where SHAKE has `thash4`'s; verification,
+which calls no `wotsLeaves4`, has no slot for it. The functions above them
 keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
 (`stripSfx`). -/
 
@@ -164,18 +166,25 @@ keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
 def stripSfx (sfx n : String) : String :=
   if n.toList.drop (n.length - sfx.length) == sfx.toList then String.ofList (n.toList.take (n.length - sfx.length)) else n
 
-/-- The functions of SHA2's implementation and their slots, the first `j`
-bytes above the shared code's stack pointer on entry. -/
-def sha2Targets (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
+/-- The functions of SHA2's implementation that verification calls and their
+slots, the first `j` bytes above the shared code's stack pointer on entry. -/
+def sha2TargetsV (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
   [(f.t4name, j), (f.cName, j + 8), (f.hs.updN, j + 16), (f.hs.finN, j + 24)]
 
 /-- Their names, in the order of their slots. -/
-def sha2Names (f : Sha2.Fns) : List String := [f.t4name, f.cName, f.hs.updN, f.hs.finN]
+def sha2NamesV (f : Sha2.Fns) : List String := [f.t4name, f.cName, f.hs.updN, f.hs.finN]
 
-/-- `c` with the calls of SHA2's implementation made through their slots,
-the first `j` bytes above the shared code's stack pointer on entry. -/
-def slotSha2 (f : Sha2.Fns) (sfx : String) (j : Nat) : Prog isa → Prog isa :=
-  slotCL (sha2Targets f j) j (stripSfx sfx) 0
+/-- Those that signing calls. -/
+def sha2Targets (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
+  [(f.t4name, j), (f.wotsName, j + 8), (f.cName, j + 16), (f.hs.updN, j + 24), (f.hs.finN, j + 32)]
+
+/-- Their names, in the order of their slots. -/
+def sha2Names (f : Sha2.Fns) : List String := [f.t4name, f.wotsName, f.cName, f.hs.updN, f.hs.finN]
+
+/-- `c` with the calls of the functions `ts` made through their slots, the
+first `j` bytes above the shared code's stack pointer on entry. -/
+def slotSha2 (ts : Nat → List (String × Nat)) (sfx : String) (j : Nat) : Prog isa → Prog isa :=
+  slotCL (ts j) j (stripSfx sfx) 0
 
 /-- The name of the signing code that SHA2's signing and deterministic
 signing share. -/
@@ -185,17 +194,17 @@ def signBodyNameSha2 (set : String) : String := s!"vg_slhdsa_sha2_{set}_sign_bod
 def signBodySlottedSha2 (set : String) : String := signBodyNameSha2 set ++ "_s48"
 
 /-- The functions of SHA2's implementation that key generation calls,
-`thash4` and the compression function, and their slots. -/
-def sha2TargetsKG (f : Sha2.Fns) (j : Nat) : List (String × Nat) := [(f.t4name, j), (f.cName, j + 8)]
+`thash4`, `wotsLeaves4` and the compression function, and their slots. -/
+def sha2TargetsKG (f : Sha2.Fns) (j : Nat) : List (String × Nat) := 
+  [(f.t4name, j), (f.wotsName, j + 8), (f.cName, j + 16)]
 
 /-- Their names, in the order of their slots. -/
-def sha2NamesKG (f : Sha2.Fns) : List String := [f.t4name, f.cName]
+def sha2NamesKG (f : Sha2.Fns) : List String := [f.t4name, f.wotsName, f.cName]
 
 /-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted: as SHAKE's, with the slots
-of `thash4` and the compression function at the top of a frame of 128
-bytes. -/
+of its functions (`sha2TargetsKG`) at the top of a frame of 136 bytes. -/
 def keyGenSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
+  scrubAll v 0 192 (ForwardCall.X86_64.forwardAt 136 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
     (slotCL (sha2TargetsKG f 120) 120 (stripSfx sfx) 0 (Sha2.keyGen p f)))
 
 /-- `keyGenSha2.body` saving its own frame record. -/
@@ -204,8 +213,8 @@ def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx :
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
 def signSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
-    (slotSha2 f sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
+  scrubAll v 32 208 (ForwardCall.X86_64.forwardSG 56 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+    (slotSha2 (sha2Targets f) sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `signSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signSha2.body` reads them. -/
@@ -214,9 +223,9 @@ def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : S
 
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's. -/
 def signDeterministicSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardSG 48 16 1 (signBodySlottedSha2 set :: sha2Names f)
+  scrubAll v 32 208 (ForwardCall.X86_64.forwardSG 56 16 1 (signBodySlottedSha2 set :: sha2Names f)
     s!"vg_slhdsa_sha2_{set}_sign_deterministic_shared"
-    (slotSha2 f sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
+    (slotSha2 (sha2Targets f) sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `signDeterministicSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signDeterministicSha2.body` reads them. -/
@@ -225,8 +234,8 @@ def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns)
 
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
 def verifySha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
-    (slotSha2 f sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
+  scrubAll v 32 168 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2NamesV f) s!"vg_slhdsa_sha2_{set}_verify_shared"
+    (slotSha2 (sha2TargetsV f) sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
 
 /-- `verifySha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `verifySha2.body` reads them. -/

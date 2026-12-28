@@ -24,12 +24,12 @@ open VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Proof.SlhDsa.X86_64.KeyGen (stubFns)
 
-def stubS128s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_128s stubFns
-def stubS128f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_128f stubFns
-def stubS192s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_192s stubFns
-def stubS192f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_192f stubFns
-def stubS256s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_256s stubFns
-def stubS256f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_256f stubFns
+def stubS128s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_128s (stubFns shake_128s)
+def stubS128f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_128f (stubFns shake_128f)
+def stubS192s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_192s (stubFns shake_192s)
+def stubS192f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_192f (stubFns shake_192f)
+def stubS256s : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_256s (stubFns shake_256s)
+def stubS256f : Prog isa := Impl.SlhDsa.X86_64.Shake.sign shake_256f (stubFns shake_256f)
 
 materialize_code stubS128s
 materialize_code stubS128f

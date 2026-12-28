@@ -57,9 +57,9 @@ theorem spSafe_of_nosp {c : Prog isa} (h : NoSp c) : c.all (fun i => !isa.writes
 
 /-- Key generation never writes `rsp` itself. -/
 theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : NoSp (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : NoSp (Impl.SlhDsa.X86_64.Shake.keyGen p f) := by
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   unfold Impl.SlhDsa.X86_64.Shake.keyGen Impl.SlhDsa.X86_64.Shake.keyGenPro
   rw [hcode]
@@ -68,7 +68,7 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
   · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
       Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, reduceClobbers, reduceDstOf]
-  · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName T.nosp i hi
+  · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName W.nosp T.nosp i hi
   · simp [Impl.SlhDsa.X86_64.Shake.writeKeys, Impl.SlhDsa.X86_64.Shake.kgRestore, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, reduceClobbers, reduceDstOf]
     decide

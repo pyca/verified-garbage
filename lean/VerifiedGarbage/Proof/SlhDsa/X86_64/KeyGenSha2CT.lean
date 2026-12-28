@@ -89,7 +89,7 @@ theorem call1 {stack : Nat} {so : Nat} (hso : so ≤ 560) {name : String} {code 
 
 /-- `Sha2.keyGen` is constant time: its timing depends only on the pointers. -/
 theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa.X86_64.Sha2.Fns}
-    (ht : f.t4 = T.code) {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn sha2_128s T f.wots) {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
     {stack : Nat} (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ConstantTime isa (kgK sha2_128s stack).pre (kgK sha2_128s stack).pub (Impl.SlhDsa.X86_64.Sha2.keyGen sha2_128s f) := by
   have hz := sz_128s
@@ -101,7 +101,7 @@ theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa
   obtain ⟨S, hS₁⟩ : ∃ S, s₁.gpr .rcx = S := ⟨_, rfl⟩
   have hS₂ : s₂.gpr .rcx = S := by rw [← p4, hS₁]
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode sha2_128s f.toFns =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L sha2_128s) sha2_128s.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L sha2_128s) sha2_128s.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.X86_64.Sha2.keyGen sha2_128s f) fun _ _ => True := by
     unfold Impl.SlhDsa.X86_64.Sha2.keyGen
@@ -136,12 +136,12 @@ theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa
       (fun x hx => tree_ok rfl rfl (by decide) (by rw [hK₁.wr, hS₁]; simp [scratchLen]) hx.1 hx.2)
       (fun y hy => tree_ok rfl rfl (by decide) (by rw [hK₂.wr, hS₂]; simp [scratchLen]) hy.1 hy.2) ?_
     · simp only [List.mem_singleton] at hr; subst hr; rw [hx.1.bx, hy.1.bx]
-    refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8)
+    refine Levels.relSeq (RelCT.call (XmssTree.xmss_correct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8)
         (by omega) (by omega) (by decide) (by decide))
-      (XmssTree.xmss_ct hz T f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)
+      (XmssTree.xmss_ct hz T W f.t4name f.wotsName f.levelsName (stack := stack - 8) (by omega) (by omega) hh)
       [] (KeyGen.callW sha2_128s S) fun x y ⟨hx, hy⟩ => ?_)
-      (fun x hx => call_after hz hh T _ _ _ _ hst hs63 hK₁ hS₁ hx)
-      (fun y hy => call_after hz hh T _ _ _ _ hst hs63 hK₂ hS₂ hy) (ct_tail fun x y ⟨hx, hy⟩ r hr => ?_)
+      (fun x hx => call_after hz hh T W _ _ _ _ hst hs63 hK₁ hS₁ hx)
+      (fun y hy => call_after hz hh T W _ _ _ _ hst hs63 hK₂ hS₂ hy) (ct_tail fun x y ⟨hx, hy⟩ r hr => ?_)
     · obtain ⟨q₁, c₁, w₁⟩ := call_pre hz hh (by omega) hs63 hK₁ hS₁ hx
       obtain ⟨q₂, c₂, w₂⟩ := call_pre hz hh (by omega) hs63 hK₂ hS₂ hy
       refine ⟨q₁, q₂, ?_, c₁, w₁, c₂, w₂, by rw [hx.sp, hy.sp, p5]⟩
@@ -160,13 +160,13 @@ theorem keyGen_ct (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa
 /-- `vg_slhdsa_sha2_128s_keygen` for any implementation `T` of `thash4`
 and compression function `f.cCode` meets `keyGenContract` in constant time. -/
 theorem keyGen_verified (T : Thash4Impl sha2_128s.family sha2_128s.n) {f : Impl.SlhDsa.X86_64.Sha2.Fns}
-    (ht : f.t4 = T.code) {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn sha2_128s T f.wots) {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
     (hcm : f.cCode.allInstrs (fun i => !loadsMxcsr i) = true) {stack : Nat} (hst : T.stack + 32 ≤ stack)
     (hs63 : stack < 2 ^ 63) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Sha2.keyGen sha2_128s f)
       (Spec.SlhDsa.keyGenContract sha2_128s X86_64.abi stack) := by
   obtain ⟨n, rfl⟩ : ∃ n, stack = n + 1 := ⟨stack - 1, by omega⟩
-  exact Verified.of_correct (fun s h => keyGen_wp rfl rfl sz_128s hps_128s (by decide) T ht hso hc hcm hst hs63 h)
-    (keyGen_ct T ht hso hc hst hs63) (kg_implies sz_128s n hs63)
+  exact Verified.of_correct (fun s h => keyGen_wp rfl rfl sz_128s hps_128s (by decide) T ht W hso hc hcm hst hs63 h)
+    (keyGen_ct T ht W hso hc hst hs63) (kg_implies sz_128s n hs63)
 
 end VG.Proof.SlhDsa.X86_64.KeyGenSha2

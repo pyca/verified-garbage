@@ -153,7 +153,7 @@ theorem pro1_ok {p : Params} (hn : p.n = 16) (hz : Wots4.Sz p) {stack : Nat} {σ
 
 /-- `Sha2.keyGen` from `kgK`'s precondition: its postcondition and the calling convention. -/
 theorem keyGen_wp {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
-    (hd : p.d - 1 < 2 ^ 31) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Sha2.Fns} (ht : f.t4 = T.code)
+    (hd : p.d - 1 < 2 ^ 31) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Sha2.Fns} (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots)
     {so : Nat} (hso : so ≤ 560) (hc : CalleeOk (P := Proof.Sha256.X86_64.Stream.paramsS so) md f.cCode)
     (hcm : f.cCode.allInstrs (fun i => !loadsMxcsr i) = true) {stack : Nat}
     (hst : T.stack + 32 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} (hK : KG p stack σ) :
@@ -179,6 +179,6 @@ theorem keyGen_wp {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hz : Wo
     fun u' ⟨r', w', cs', f', mt'⟩ hmu' => ?_)
   have hk' := KMid.of_call hn hso hk r' w' cs' f' dS8
   refine WP.seq (WP.mono_mx (kgTree_nm p) (tree_ok hf2 hn hd hw hk' mt') fun u'' hpro hmu'' => ?_)
-  exact KeyGen.kg_after hz hh T ht hst hs63 hK hS hX hpro (by rw [hmu'', hmu', hmu])
+  exact KeyGen.kg_after hz hh T ht W hst hs63 hK hS hX hpro (by rw [hmu'', hmu', hmu])
 
 end VG.Proof.SlhDsa.X86_64.KeyGenSha2

@@ -18,24 +18,24 @@ open VG.Proof.SlhDsa.X86_64 (Sha2Impl)
 
 def artifacts128s (V : Sha2Impl) : List (Artifact X86_64.target) := [
   Spec.SlhDsa.keyGenSha2_128sApi.artifact X86_64.target {
-    suffix := V.T.sfx
-    code := Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.T.sfx
+    suffix := V.sfx
+    code := Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.keyGenSha2_scrubbed V
     spSafe := Proof.SlhDsa.X86_64.Shared.keyGenSha2_spSafe V },
   Spec.SlhDsa.signSha2_128sApi.artifact X86_64.target {
-    suffix := V.T.sfx
-    code := Impl.SlhDsa.X86_64.Shared.signSha2 V.T.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.T.sfx
+    suffix := V.sfx
+    code := Impl.SlhDsa.X86_64.Shared.signSha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.signSha2_scrubbed V
     spSafe := Proof.SlhDsa.X86_64.Shared.signSha2_spSafe V },
   Spec.SlhDsa.signDeterministicSha2_128sApi.artifact X86_64.target {
-    suffix := V.T.sfx
-    code := Impl.SlhDsa.X86_64.Shared.signDeterministicSha2 V.T.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s")
-      "128s" V.T.sfx
+    suffix := V.sfx
+    code := Impl.SlhDsa.X86_64.Shared.signDeterministicSha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s")
+      "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.signDeterministicSha2_scrubbed V
     spSafe := Proof.SlhDsa.X86_64.Shared.signDeterministicSha2_spSafe V },
   Spec.SlhDsa.verifySha2_128sApi.artifact X86_64.target {
-    suffix := V.T.sfx
-    code := Impl.SlhDsa.X86_64.Shared.verifySha2 V.T.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.T.sfx
+    suffix := V.sfx
+    code := Impl.SlhDsa.X86_64.Shared.verifySha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.verifySha2_scrubbed V
     spSafe := Proof.SlhDsa.X86_64.Shared.verifySha2_spSafe V }]
 

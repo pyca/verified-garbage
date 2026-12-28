@@ -26,7 +26,7 @@ open VG.Spec.SlhDsa
 /-- The functions key generation calls, with an empty `thash4` and
 compression function, by names of the stub's own. -/
 def stubFns : Impl.SlhDsa.X86_64.Sha2.Fns :=
-  ⟨⟨"t", .block [], "w", "l", "x", "f"⟩, "c", .block [], ⟨64, 96, 32, 32, 76, "i", .block [], "u", .block [], "z", .block []⟩⟩
+  ⟨⟨"t", .block [], "w", .block [], "l", "x", "f"⟩, "c", .block [], ⟨64, 96, 32, 32, 76, "i", .block [], "u", .block [], "z", .block []⟩⟩
 
 def stub128s : Prog isa := Impl.SlhDsa.X86_64.Sha2.keyGen sha2_128s stubFns
 

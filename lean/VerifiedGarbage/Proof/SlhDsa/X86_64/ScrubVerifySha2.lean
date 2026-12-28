@@ -60,7 +60,7 @@ theorem init_nm : Impl.Sha256.X86_64.Stream.init.allInstrs (fun i => !loadsMxcsr
 
 /-- SHA2's `verify` over the variant `V` never writes `rsp` but in its frame's push and pop. -/
 theorem verify2_spSafe (V : Sha2Impl) (set : String) :
-    (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s set) (Impl.SlhDsa.X86_64.Sha2.vfnsOf set V.T.sfx)).all
+    (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s set) (Impl.SlhDsa.X86_64.Sha2.vfnsOf set V.sfx)).all
       (fun i => !isa.writesSp i) = true := by
   have hH := (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).stream
   exact verify2_codeAll _ (spSafe_of_nosp V.T.nosp) V.C.spSafe (spSafe_of_nosp hH.initSp) (spSafe_of_nosp hH.updSp)

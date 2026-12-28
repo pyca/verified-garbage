@@ -320,7 +320,7 @@ theorem forsCall_ok {p : Params} (hfs : L.fam = p.family) {c : Prog isa} (F : Fo
 /-! ## `xmssTree` -/
 
 theorem xmssCall_ok {p : Params} (hfs : L.fam = p.family) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (hst : T.stack + 24 ≤ L.st) (hs62 : L.st < 2 ^ 62) (hL : L.Ok)
+    (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp) (hst : T.stack + 24 ≤ L.st) (hs62 : L.st < 2 ^ 62) (hL : L.Ok)
     (hn : L.n = p.n) {o : Nat} (hsl : o + p.xmssSigLen ≤ L.sigL) (ho : o + p.xmssSigLen < 2 ^ 31) {t : State}
     (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) {idx : Nat} (hidx : idx < 2 ^ p.hp)
     (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = BitVec.ofNat 64 idx) (h3 : t.gpr .rdx = L.sig + BitVec.ofNat 64 o)
@@ -339,7 +339,7 @@ theorem xmssCall_ok {p : Params} (hfs : L.fam = p.family) {f : Impl.SlhDsa.X86_6
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hidx' : idx < 2 ^ 64 := Nat.lt_of_lt_of_le hidx (Nat.pow_le_pow_right (by decide) (by omega))
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
-      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   rw [hcode]
   let wr : List Region := [⟨L.S, scratchLen⟩, ⟨L.sig + BitVec.ofNat 64 o, p.xmssSigLen⟩]
@@ -365,7 +365,7 @@ theorem xmssCall_ok {p : Params} (hfs : L.fam = p.family) {f : Impl.SlhDsa.X86_6
       Nat.lt_of_lt_of_le hidx (Nat.pow_le_pow_right (by decide) (by omega))⟩
   obtain ⟨hcov, hcovw⟩ := covers_call (R := ⟨L.sig + BitVec.ofNat 64 o, p.xmssSigLen⟩) hc
     ⟨L.SIG, by simp, Offset.contains_base _ hsl (by omega)⟩
-  refine XmssTree.xmsscall_ok hz T f.t4name f.wotsName f.levelsName f.xmssName hst (by omega) hhp hhp9 hpre hcov
+  refine XmssTree.xmsscall_ok hz T W f.t4name f.wotsName f.levelsName f.xmssName hst (by omega) hhp hhp9 hpre hcov
     hcovw fun s' hrd hwr hcs _ ⟨s₂, hm₂, _, hpost⟩ hmx => ?_
   simp only [xmssContract, e1, e2, e3, hidx''] at hpost
   obtain ⟨_, hroot, hsig, hfr⟩ := hpost _ _ _ env sk

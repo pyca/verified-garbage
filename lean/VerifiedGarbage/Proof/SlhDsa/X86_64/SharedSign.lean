@@ -63,9 +63,9 @@ abbrev signFwd (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) (set : String) : 
 theorem signFwd_verified (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Verified X86_64.target (signFwd p (fnsOf p T set) set) (signContract p X86_64.abi 144) :=
   Verified.forward (sig := signSig p) (stack := 120) (bytes := 16)
-    (SignTop.sign_verified hp T (f := fnsOf p T set) rfl (by have := T.stack_le; omega) (by decide))
+    (SignTop.sign_verified hp T (f := fnsOf p T set) rfl (Wots4.wotsFn hp.sz T _) (by have := T.stack_le; omega) (by decide))
     (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 ≤ 16 ∧ 16 < 4096 ∧ 16 % 8 = 0; decide)
-    (by decide) (SignTop.sign_spSafe hp T rfl) (SignDet.depth_of_side (sign_side' hp T set))
+    (by decide) (SignTop.sign_spSafe hp T rfl (Wots4.wotsFn hp.sz T _)) (SignDet.depth_of_side (sign_side' hp T set))
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
@@ -104,7 +104,7 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (s
               signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
         rw [e]
         exact id)
-    (SignTop.sign_verified hp T (f := fnsOf p T set) (stack := 144) rfl (by have := T.stack_le; omega)
+    (SignTop.sign_verified hp T (f := fnsOf p T set) (stack := 144) rfl (Wots4.wotsFn hp.sz T _) (by have := T.stack_le; omega)
       (by decide)).2.2
     (fun vs m₁ m₂ hl hb _ => by
       match vs, hl with
@@ -127,7 +127,7 @@ theorem signFwd_side (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set :
 
 theorem signFwd_spSafe (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (signFwd p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true :=
-  forward_spSafe (SignTop.sign_spSafe hp T rfl)
+  forward_spSafe (SignTop.sign_spSafe hp T rfl (Wots4.wotsFn hp.sz T _))
 
 theorem sign_scrubbed (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.sign T.level p (fnsOf p T set) set)
@@ -173,7 +173,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (modu
               signInternal p M' (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m rnd p.n))
         rw [e]
         exact id)
-    (SignTop.sign_verified hp T (f := fnsOf p T set) (stack := 192) rfl (by have := T.stack_le; omega)
+    (SignTop.sign_verified hp T (f := fnsOf p T set) (stack := 192) rfl (Wots4.wotsFn hp.sz T _) (by have := T.stack_le; omega)
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
@@ -201,8 +201,8 @@ abbrev detCode (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) (set : String) : 
 theorem det_verified (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Verified X86_64.target (detCode p (fnsOf p T set) set) (signDeterministicContract p X86_64.abi 144) :=
   SignDet.signDet_verified (KeyGen.Sets7.of_shake hp)
-    (SignTop.sign_verified hp T (f := fnsOf p T set) rfl (by have := T.stack_le; omega) (by decide))
-    (SpSafe.of_all (SignTop.sign_spSafe hp T rfl)) (SignDet.depth_of_side (sign_side' hp T set))
+    (SignTop.sign_verified hp T (f := fnsOf p T set) rfl (Wots4.wotsFn hp.sz T _) (by have := T.stack_le; omega) (by decide))
+    (SpSafe.of_all (SignTop.sign_spSafe hp T rfl (Wots4.wotsFn hp.sz T _))) (SignDet.depth_of_side (sign_side' hp T set))
 
 theorem det_side (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     calleeSide (detCode p (fnsOf p T set) set) T.level.level 144 = true :=
@@ -211,7 +211,7 @@ theorem det_side (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : Str
 
 theorem det_spSafe' (hp : KeyGen.Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (detCode p (fnsOf p T set) set).all (fun i => !isa.writesSp i) = true := by
-  have h := SignTop.sign_spSafe hp T (f := fnsOf p T set) rfl
+  have h := SignTop.sign_spSafe hp T (f := fnsOf p T set) rfl (Wots4.wotsFn hp.sz T _)
   simp only [detCode, Impl.SlhDsa.X86_64.Fn.signDetBody, Impl.SlhDsa.X86_64.Fn.signDetArgs, Code.all, h]
   rfl
 

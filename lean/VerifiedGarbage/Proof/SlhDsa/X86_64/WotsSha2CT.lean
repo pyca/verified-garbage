@@ -117,4 +117,8 @@ theorem nosp (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : NoSp (V.w
 theorem depth (V : Vec) (name : String) (t4 : Prog isa) : (V.wotsLeaves name t4).depth = t4.depth + 1 := by
   simp [Vec.wotsLeaves, Vec.group, Vec.step, Vec.rounds, Wots.leaves, thashCall, Code.depth]
 
+/-- The vector `wotsLeaves4` over `T`. -/
+theorem wotsFn (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : WotsFn sha2_128s T (V.wotsLeaves name T.code) :=
+  ⟨verified G T name, nosp G T name, depth V name T.code⟩
+
 end VG.Proof.SlhDsa.X86_64.WotsSha2
