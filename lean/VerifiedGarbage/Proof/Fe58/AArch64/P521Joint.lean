@@ -344,7 +344,10 @@ end
 
 /-! ## The functions -/
 
-theorem dblF_st {b : Wide} {m : M} (hp : ∀ x ∈ dptr, m.g x.1 = b.base + BitVec.ofNat 64 x.2) (K : Cst C m) {p : Fe C × Fe C × Fe C} (S : DSt C m p.1 p.2.1 p.2.2) :
+/-- An address as the area of its 512 words. -/
+local instance : Coe Addr Tall := ⟨fun b => ⟨b, Nat.le_refl 512⟩⟩
+
+theorem dblF_st {b : Tall} {m : M} (hp : ∀ x ∈ dptr, m.g x.1 = b.base + BitVec.ofNat 64 x.2) (K : Cst C m) {p : Fe C × Fe C × Fe C} (S : DSt C m p.1 p.2.1 p.2.2) :
     T b Hyb.dblF m fun m' => (∃ x' y' z', DSt C m' x' y' z' ∧ (x', y', z') = dblS p) ∧ Kw (cwr ++ dblR) m m' ∧ Cst C m' ∧ m'.g .x0 = b.base := by
   refine callH fun n kn gn => T.mono (Hyb.dbl_ok (fun a ha => (gn _ ?_ ?_ ?_).trans (hp a ha)) (K.keep kn (by decide)) (S.keep kn (by decide)))
     fun m' ⟨⟨x', y', z', S', hz, hx, hy⟩, k', K', p'⟩ => ⟨k'.g _ (by decide), ⟨x', y', z', S', ?_⟩, kn.trans k', K', (p' _ (.head _)).trans (BitVec.add_zero _)⟩
@@ -597,7 +600,7 @@ theorem ldX_ok {s : State} {o : Nat} (ho : o = 0 ∨ o = 72) (hr : ∀ i < 9, In
     exact k1.trans (kp_set ..) (fun r h => List.mem_singleton.mp h ▸ mem_XR (by omega)) fun _ h => h
 
 /-- One of its numbers, as limbs. -/
-theorem limX_ok (H : Crv C) {s : State} {o n : Nat} (c : Cx b (look b s)) (ha : Ar b s) (hn : n < 56) (ho : o = 0 ∨ o = 72)
+theorem limX_ok (H : Crv C) {s : State} {o n : Nat} (c : Cx b (look b s)) (ha : Ar b s) (hn : n < 36) (ho : o = 0 ∨ o = 72)
     (hr : ∀ i < 9, InRegions (s.rd ++ s.wr) (s.gpr T1 + BitVec.ofNat 64 (o + 8 * i)) 8) {x : Fe C}
     (hx : Fin.ofNat C.p (wnum fun i => (s.mem.readW (s.gpr T1 + BitVec.ofNat 64 (o + 8 * i)) 64).toNat) = x * R55 C) :
     WP isa (.block (ld9 A T1 o ++ limbsA ++ sto n)) s fun t => ((∀ i < 9, (look b t).sl n i < 2 ^ 59) ∧ ev C.p (look b t) n = x ∧ Kp (frmR A) (slW n) (look b s) (look b t)) ∧ Fr b s t := by
@@ -673,9 +676,9 @@ theorem dig_y {w k j : Nat} (hw : FastNaf.Width w) (h : FastNaf.magnitude w k j 
   · rw [e1]; rcases hw with rfl | rfl <;> omega
   · rw [e1]; omega
 
-theorem str_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.str .x t .x0 o) m = some (m.put i (m.g t)) := by
+theorem str_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 328) : ex b (.str .x t .x0 o) m = some (m.put i (m.g t)) := by
   simp only [ex, ix_atA (u := 0) (x0_atA h0) i ho (by omega), Option.map_some, Nat.zero_add]
-theorem ldr_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 512) : ex b (.ldr .x t .x0 o) m = some (m.set t (m.w i)) := by
+theorem ldr_ok {b : Wide} {m : M} (h0 : m.g .x0 = b.base) {i o : Nat} {t : Reg} (ho : o = 8 * i) (hi : i < 328) : ex b (.ldr .x t .x0 o) m = some (m.set t (m.w i)) := by
   simp only [ex, ix_atA (u := 0) (x0_atA h0) i ho (by omega), Option.map_some, Nat.zero_add]
 
 theorem sg_turn (s : Bool) : (bif s then 8#64 else 0) ^^^ 8#64 = bif !s then 8 else 0 := by cases s <;> decide
@@ -802,7 +805,7 @@ theorem madd_D {c : Bool} {p : Fe C × Fe C × Fe C} {E : Fe C × Fe C} :
     D Hyb.maddF (LS b τ S G Q u v (Xe E (c, some p)) (j + 1) (c, some p)) (LS b τ S G Q u v X0 (j + 1) (aAdd E (c, some p))) := by
   refine D.t (rs := [.x0]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l ⟨be, ee, _⟩ => ?_
   · exact List.mem_singleton.mp hr ▸ h0
-  refine T.mono (Hyb.maddF_ok l.t.cx.x0 l.K (l.ds rfl) (slot_to (by decide) (lim_le (k := 512) (be 13 (by decide)))) (slot_to (by decide) (lim_le (k := 1024) (be 14 (by decide)))))
+  refine T.mono (Hyb.maddF_ok (b := b) l.t.cx.x0 l.K (l.ds rfl) (slot_to (by decide) (lim_le (k := 512) (be 13 (by decide)))) (slot_to (by decide) (lim_le (k := 1024) (be 14 (by decide)))))
     fun m' ⟨⟨x', y', z', S, q1, q2, q3⟩, k, _, _⟩ => ⟨l.set k (by decide) ((k.w 135 (.inr (by decide))).trans l.fl) ((k.w 136 (.inr (by decide))).trans l.sg) S rfl ?_, trivial⟩
   rw [q1, q2, q3, ← ee]; rfl
 
@@ -810,7 +813,7 @@ theorem first_D {c : Bool} {E : Fe C × Fe C} :
     D (.seq Hyb.initH (.block [.movz .x T0 1 0, .str .x T0 .x0 FL])) (LS b τ S G Q u v (Xe E (c, none)) (j + 1) (c, none)) (LS b τ S G Q u v X0 (j + 1) (aAdd E (c, none))) := by
   refine D.t (rs := [.x0]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l ⟨be, ee, _⟩ => ?_
   · exact List.mem_singleton.mp hr ▸ h0
-  refine T.seq (T.mono (init_ok l.t.cx.x0 l.K (slot_to (by decide) (lim_le (k := 512) (be 13 (by decide)))) (slot_to (by decide) (lim_le (k := 1024) (be 14 (by decide)))))
+  refine T.seq (T.mono (init_ok (b := b) l.t.cx.x0 l.K (slot_to (by decide) (lim_le (k := 512) (be 13 (by decide)))) (slot_to (by decide) (lim_le (k := 1024) (be 14 (by decide)))))
     fun m1 ⟨S, k1, _, p1⟩ => ?_)
   have k2 := kw_set m1 T0 1#64
   have g2 := set_g m1 T0 1#64
@@ -868,7 +871,7 @@ theorem dbl_D : D dblE (LS b τ S G Q u v X0 (j + 1) a) (LS b τ S G Q u v X0 (j
       change D (.seq (.block Hyb.bases) Hyb.dblF) _ _
       refine D.t (rs := [.x0]) (VG.Taint.constantTime (A := taintS ["VG_P521_GTAB"]) (Taint.ofRegs [.x0]) (fun _ _ _ _ h => h) (by taint_decide)) (fun _ => b) (fun m h0 _ r hr => ?_) fun m₀ m l _ => ?_
       · exact List.mem_singleton.mp hr ▸ h0
-      refine T.seq (T.mono (bases_ok l.t.cx.x0) fun m1 ⟨p1, k1⟩ => T.mono (dblF_st p1 (l.K.keep k1 (by decide)) ((l.ds rfl).keep k1 (by decide))) fun m' ⟨⟨x', y', z', S, e⟩, k, _, _⟩ => ?_)
+      refine T.seq (T.mono (bases_ok (b := b) l.t.cx.x0) fun m1 ⟨p1, k1⟩ => T.mono (dblF_st (b := b) p1 (l.K.keep k1 (by decide)) ((l.ds rfl).keep k1 (by decide))) fun m' ⟨⟨x', y', z', S, e⟩, k, _, _⟩ => ?_)
       have k := k1.trans k
       exact ⟨l.set k (by decide) ((k.w 135 (.inr (by decide))).trans l.fl) ((k.w 136 (.inr (by decide))).trans l.sg) S rfl e, trivial⟩
 
@@ -915,7 +918,7 @@ structure J0 (b τ S : Addr) (G Q : Point C) (u v : Nat) (s₀ s : State) : Prop
 
 theorem zers_chk : gchk zers [cs] [(46, 56), (144, 196)] [⟨El kE pX cc, .w 8, .k 0⟩, ⟨El kR pN cc, .w 8, .k 0⟩, ⟨El kE pZ cc, .w 8, .k 0⟩] = true := by decide +kernel
 
-theorem zers_ok {b : Wide} {m : M} (p : m.g .x0 = b.base) (K : Cst C m) : T b (.block zers) m fun m' => Co C m' (0, 0, 0) ∧ Kw ([(46, 56), (144, 196)] ++ greg) m m' ∧ Cst C m' := by
+theorem zers_ok {b : Tall} {m : M} (p : m.g .x0 = b.base) (K : Cst C m) : T b (.block zers) m fun m' => Co C m' (0, 0, 0) ∧ Kw ([(46, 56), (144, 196)] ++ greg) m m' ∧ Cst C m' := by
   refine T.mono (glue zers_chk (by decide) p K (xs := [0]) rfl (by decide) K.1) fun m' ⟨⟨h1, h2, h3⟩, k, K', _⟩ => ⟨⟨h1.to ?_, h2.to ?_, h3.to ?_⟩, k, K'⟩
   · show (0 : Fe C) = 3 * 0; grind
   · show (0 : Fe C) = 2 * 0; grind
@@ -943,11 +946,11 @@ theorem jinit_ok {m : M} (t : Tbl b 8 Q m) : T b (.block jinit) m fun m' => LM b
   have v3 : (m2.put 136 (m2.g T0)).hi .v30 = m.ln 1 := v2
   generalize m2.put 136 (m2.g T0) = m3 at *
   have p3 := (k3.g .x0 (by decide)).trans p2
-  refine hi_ok (b := (b : Wide)) m3 .v30 .v9 fun m4 h4 k4 => ?_
+  refine hi_ok (b := b) m3 .v30 .v9 fun m4 h4 k4 => ?_
   have p4 := (k4.g .x0 (by decide)).trans p3
-  refine T.app (T.mono (consts_ok (C := C) p4) fun m5 ⟨K5, k5⟩ => ?_)
+  refine T.app (T.mono (consts_ok (b := b) (C := C) p4) fun m5 ⟨K5, k5⟩ => ?_)
   have p5 := (k5.g .x0 (by decide)).trans p4
-  refine T.app (T.mono (zers_ok p5 K5) fun m6 ⟨c6, k6, K6⟩ => ?_)
+  refine T.app (T.mono (zers_ok (b := b) p5 K5) fun m6 ⟨c6, k6, K6⟩ => ?_)
   have p6 := (k6.g .x0 (by decide)).trans p5
   have k7 := kw_set m6 T0 522#64
   have g7 := set_g m6 T0 522#64
@@ -978,7 +981,7 @@ theorem jout_ok (H : Crv C) (hp : C.p = Hyb.Pr) {m₀ m : M} (l : LM b Q 0 a m�
     m'.hi .v30 = m₀.ln 1 ∧ m'.g .x0 = b ∧ Kw mlR m m' := by
   unfold jout
   simp only [List.append_assoc]
-  refine hi_ok (b := (b : Wide)) m .v9 .v30 fun m1 h1 k1 => ?_
+  refine hi_ok (b := b) m .v9 .v30 fun m1 h1 k1 => ?_
   have p1 := (k1.g .x0 (by decide)).trans l.t.cx.x0
   refine T.app (T.mono (lims_ok outX_chk (by decide) p1 (l.co.x.keep k1 (by decide))) fun m2 ⟨x2, k2⟩ => ?_)
   have p2 := (k2.g .x0 (by decide)).trans p1

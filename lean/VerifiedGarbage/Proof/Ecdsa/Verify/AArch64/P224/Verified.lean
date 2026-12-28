@@ -169,7 +169,7 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P224
 
 theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPre p224 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, held, fit, hdw⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+  exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (.head _)⟩⟩
 
 private theorem verify_abi : abiK verifyP224 = true := by lit_decide
 

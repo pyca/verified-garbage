@@ -163,7 +163,7 @@ open VG.Impl.Ecdsa.AArch64.BrainpoolP384r1 (combCfg combG)
 
 theorem pre_of {s : State} (h : pkAArch64.pre s) : PkPre combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, held, fit, hdw⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, ⟨by rw [h1]; simp, held, fit, hdw _ (.tail _ (.head _))⟩⟩
 
 theorem post_of {s s' : State} (h : PkPost combCfg s s') : pkAArch64.post s s' := by
   unfold PkPost at h

@@ -77,7 +77,7 @@ def p192 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSou
 /-- A state meets the contract of `vg_ecdsa_p192_sign` in its frame. -/
 theorem p192_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :
     ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.p192 [] vs).pre s :=
-  sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) rfl
+  sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) (by decide)
 
 /-- `vg_ecdsa_p192_sign`, with the tables of `vs`. -/
 theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :

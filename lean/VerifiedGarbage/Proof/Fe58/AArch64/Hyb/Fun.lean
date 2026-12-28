@@ -18,7 +18,7 @@ namespace VG.Proof.Fe58.AArch64.Hyb
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Hyb VG.Proof.Fe58.AArch64 VG.Spec.Weierstrass VG.Proof.Weierstrass Lean.Grind
 
-variable {b : Wide} {C : Curve}
+variable {b : Tall} {C : Curve}
 
 /-! ## Slots -/
 
@@ -187,7 +187,7 @@ def cstR : List (Nat × Nat) := [(226, 256), (4150, 4160), (4201, 4208), (4226, 
 theorem csts_chk : chk [] [(.x0, 0, 0)] [(0, 350)] cstR consts (csts.map fun s => ⟨s, .no, .nil⟩) = true := by decide +kernel
 
 theorem consts_ok {m : M} (h0 : m.g .x0 = b.base) : T b (.block consts) m fun m' => Cst C m' ∧ Kw cstR m m' := by
-  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.wide) csts_chk (by decide) (fun x hx => ?_) [] rfl trivial) fun m' ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨⟨h1, h2, h3, h4⟩, k⟩
+  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.tall) csts_chk (by decide) (fun x hx => ?_) [] rfl trivial) fun m' ⟨⟨h1, h2, h3, h4⟩, k⟩ => ⟨⟨h1, h2, h3, h4⟩, k⟩
   rw [List.mem_singleton.mp hx]
   exact h0.trans (BitVec.add_zero _).symm
 

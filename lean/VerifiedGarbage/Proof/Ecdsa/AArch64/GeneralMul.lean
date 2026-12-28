@@ -383,7 +383,7 @@ theorem bStep_ok [Full c] (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 
   refine WP.seq (WP.mono (setN_ok h8 t₁) fun t₂ ⟨e3, k₂⟩ => ?_)
   have m₂ : t₂.mem = t₁.mem := k₂.mem
   have hs₂ := hs₁.of_keeps k₂ (by decide)
-  refine WP.seq (WP.mono (Ecw.hStore_ok hs₂ hn e3 hj1 (by omega)
+  refine WP.seq (WP.mono (Ecw.hStore_ok (Full.scr hs₂) hn e3 hj1 (by omega)
     (by rw [k₂.gpr _ (by decide), K₁.gpr _ (fun h => (List.mem_cons.mp h).elim (by decide) (x19_not_clob _))]; exact I.x19)) fun t₃ ⟨C₃, U₃, K₃⟩ => ?_)
   have hs₃ := K₃.scr hs₂ (by decide)
   have b₃ : t₃.gpr .x19 = BitVec.ofNat 64 j := by
@@ -445,7 +445,7 @@ theorem buildW_ok [Full c] (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠
   refine WP.seq (WP.mono (setN_ok h8 s₀) fun s₁ ⟨e3, k₁⟩ => ?_)
   have hs₁ := hs.of_keeps k₁ (by decide)
   have m₁ : s₁.mem = s₀.mem := k₁.mem
-  refine WP.seq (WP.mono (Ecw.hInit_ok hs₁ hn e3) fun s₂ ⟨I₂, K₂⟩ => ?_)
+  refine WP.seq (WP.mono (Ecw.hInit_ok (Full.scr hs₁) hn e3) fun s₂ ⟨I₂, K₂⟩ => ?_)
   have hs₂ := K₂.scr hs₁ (by decide)
   rw [m₁] at I₂
   refine WP.seq (WP.mono (setCounter_ok s₂ (j := 14) (by decide)) fun s₃ ⟨b₃, k₃⟩ => ?_)
@@ -602,7 +602,7 @@ theorem qStep_ok [Full c] (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 
   refine WP.seq (WP.mono (setN_ok h8 t) fun t₁ ⟨e3, k₁⟩ => ?_)
   have hs₁ := I.scr.of_keeps k₁ (by decide)
   have m₁ : t₁.mem = t.mem := k₁.mem
-  refine WP.seq (WP.mono (Ecw.hDbl_ok hs₁ hn e3) fun t₂ ⟨C₂, U₂, K₂⟩ => ?_)
+  refine WP.seq (WP.mono (Ecw.hDbl_ok (Full.scr hs₁) hn e3) fun t₂ ⟨C₂, U₂, K₂⟩ => ?_)
   have hs₂ := K₂.scr hs₁ (by decide)
   rw [m₁] at C₂ U₂
   rw [so_eq, so_eq] at C₂
@@ -694,7 +694,7 @@ theorem stepW_ok [Full c] (hc : BaseCfgOk c) (hn : Ecw.NOk c.n) (ha : c.C.a ≠ 
   have hs₃ := Q₂.scr.of_keeps k₃ (by decide)
   have b₂ : t₂.gpr .x19 = BitVec.ofNat 64 (j - 1) := by rw [Q₂.x19, Nat.zero_mul, Nat.add_zero]
   rw [b₂] at e2
-  refine WP.seq (WP.mono (Ecw.hSelect_ok hs₃ hn e3 (j := j - 1) e2 (by omega)) fun t₄ ⟨C₄, U₄, K₄⟩ => ?_)
+  refine WP.seq (WP.mono (Ecw.hSelect_ok (Full.scr hs₃) hn e3 (j := j - 1) e2 (by omega)) fun t₄ ⟨C₄, U₄, K₄⟩ => ?_)
   have hs₄ := K₄.scr hs₃ (by decide)
   -- The digit.
   have hd : Ecw.dgt (t₃.mem (off base (Ecw.so c.n K + (j - 1) / 2))) (j - 1) = (k >>> (4 * (j - 1))) % 16 := by
@@ -782,7 +782,7 @@ theorem gMulBody_ok [Full c] (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 5 ∨ c.
   refine WP.seq (WP.mono (setN_ok h8 t₁) fun t₂ ⟨e3, k₂⟩ => ?_)
   have hs₂ := hs₁.of_keeps k₂ (by decide)
   have m₂ : t₂.mem = t₁.mem := k₂.mem
-  refine WP.seq (WP.mono (Ecw.hSetO_ok hs₂ hn e3) fun t₃ ⟨C₃, U₃, K₃⟩ => ?_)
+  refine WP.seq (WP.mono (Ecw.hSetO_ok (Full.scr hs₂) hn e3) fun t₃ ⟨C₃, U₃, K₃⟩ => ?_)
   have hs₃ := K₃.scr hs₂ (by decide)
   rw [m₂, so_eq] at C₃
   rw [m₂] at U₃

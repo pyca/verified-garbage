@@ -31,7 +31,7 @@ theorem packed_lay (hc : CfgOk c) (hn : c.n=9) : Lay (packedQ c).M (size c) (· 
  rw [packedSlots_eq]
  refine ⟨?_,?_,?_,?_⟩
  · intro x hx; obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
-   exact sl_le' c hc.n10 (hl i hi).1
+   exact sl_le' c hc.n10 hc.window_room (hl i hi).1
  · intro x y hx hy hxy
    obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
    obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hy
@@ -87,7 +87,7 @@ theorem packed_below (hn : c.n=9) {i : Nat} (hi : i≤94) : c.sl i + 8*c.n ≤ 6
  · subst h; rw [sl_tmp c (.inr (.inr hn)),hn]; decide
  · rw [sl_eq c i h,hn]; omega_using [hi]
 
-theorem packedCacheLay (_hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c) (size c) where
+theorem packedCacheLay (hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c) (size c) where
  slots := by
   intro x hx; rw [packedSlots_eq] at hx
   obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
@@ -99,7 +99,7 @@ theorem packedCacheLay (_hc : CfgOk c) (hn : c.n=9) : PubNaf.CacheLay (packedQ c
   rw [packedCacheAt]
   change c.sl WB + 4*(16*c.n+1) ≤ _
   rw [sl_eq c WB,hn]; decide
- top := by rw [packedCacheAt]; change 64+8*c.n*95+128*c.n≤size c; rw [size_of (by omega_using [hn]), hn]; decide
+ top := by rw [packedCacheAt]; change 64+8*c.n*95+128*c.n≤size c; have := hc.window_room; rw [hn] at this ⊢; exact Nat.le_trans (by decide) this
  al := by rw [packedCacheAt]; omega_using []
 
 theorem packedNafLay (hc : CfgOk c) (hn : c.n=9) : PubNaf.NafLay (packedQ c) (size c) where

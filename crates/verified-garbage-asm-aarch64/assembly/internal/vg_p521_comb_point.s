@@ -8,7 +8,7 @@ vg_p521_comb_point:
 	umov x17, v30.d[0]
 	lsl x10, x17, #3
 	sub x10, x0, x10
-	add x10, x10, #2808
+	add x10, x10, #2552
 	ldp x10, x11, [x10, #0]
 	movz x16, #0, lsl #0
 	sub x16, x16, x17

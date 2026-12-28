@@ -80,7 +80,7 @@ theorem p256_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
     ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.p256 Impl.P256.HCombW.combCfg.combConsts vs).pre s :=
   sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p256) h.1 Proof.Ecdsa.AArch64.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.p256_combWords_length]; decide) Proof.Ecdsa.AArch64.satMem_held (by decide) rfl
+    (by rw [Proof.Ecdsa.AArch64.p256_combWords_length]; decide) Proof.Ecdsa.AArch64.satMem_held (by decide) (by decide)
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `vs`. -/
 theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)

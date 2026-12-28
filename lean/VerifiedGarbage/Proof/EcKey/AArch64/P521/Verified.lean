@@ -26,9 +26,9 @@ section
 # P-521 public keys on AArch64: the contract the proof is written against
 
 The facts of `Spec.EcKey.P521.inst.publicKeyContract` for AArch64, under the
-calling convention with the comb's tables (`Abi.withConsts p521.combConsts`),
+calling convention with the comb's tables (`Abi.withConsts p521Compact.combConsts`),
 by name: `vg_ec_p521_public_key(out = x0, d = x1, scratch = x2)`, the result
-in `w0`, and the tables at the address of the static `p521.tsym`.
+in `w0`, and the tables at the address of the static `p521Compact.tsym`.
 -/
 
 @[expose] public section
@@ -36,7 +36,7 @@ in `w0`, and the tables at the address of the static `p521.tsym`.
 namespace VG.Proof.EcKey.AArch64.P521
 
 open VG VG.AArch64 Spec.Weierstrass Spec.EcKey
-open VG.Impl.Ecdsa.AArch64 (p521)
+open VG.Impl.Ecdsa.AArch64 (p521Compact)
 open VG.Proof.Ecdsa.AArch64.P521 (TblHeld p521_combConsts p521_combWords_length satMem satMem_held)
 
 /-- The public key of the private key at `d`, as the specification computes it. -/
@@ -47,30 +47,30 @@ def pkAArch64 : Contract AArch64.isa where
   pre s :=
     let out : Region := ⟨s.gpr .x0, 133⟩
     let d : Region := ⟨s.gpr .x1, 66⟩
-    let scratch : Region := ⟨s.gpr .x2, 8192⟩
-    s.rd = [d, ⟨s.syms p521.tsym, 8 * p521.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
+    let scratch : Region := ⟨s.gpr .x2, 5952⟩
+    s.rd = [d, ⟨s.syms p521Compact.tsym, 8 * p521Compact.combWords.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ d.Disjoint scratch ∧
-      (s.gpr .x0).toNat + 133 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
+      (s.gpr .x0).toNat + 133 ≤ 2 ^ 64 ∧ (s.gpr .x2).toNat + 5952 ≤ 2 ^ 64 ∧ TblHeld s [out, scratch]
   post s s' :=
     match pk s.mem (s.gpr .x1) with
     | some (.affine x y) => (s'.gpr .x0).setWidth 32 = 1 ∧ bytesAt s'.mem (s.gpr .x0) 133 = encodePoint (.affine x y)
     | _ => (s'.gpr .x0).setWidth 32 = 0 ∧ bytesAt s'.mem (s.gpr .x0) 133 = List.replicate 133 0
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
-    s₁.sp = s₂.sp ∧ s₁.syms p521.tsym = s₂.syms p521.tsym
+    s₁.sp = s₂.sp ∧ s₁.syms p521Compact.tsym = s₂.syms p521Compact.tsym
 
 /-- The shared contract's precondition, from its facts. -/
 theorem spec_pre {s : State}
-    (hrd : s.rd = [⟨s.gpr .x1, 66⟩, ⟨s.syms p521.tsym, 8 * p521.combWords.length⟩])
-    (hw : s.wr = [⟨s.gpr .x0, 133⟩, ⟨s.gpr .x2, 8192⟩])
+    (hrd : s.rd = [⟨s.gpr .x1, 66⟩, ⟨s.syms p521Compact.tsym, 8 * p521Compact.combWords.length⟩])
+    (hw : s.wr = [⟨s.gpr .x0, 133⟩, ⟨s.gpr .x2, 5952⟩])
     (h1 : Region.Disjoint ⟨s.gpr .x0, 133⟩ ⟨s.gpr .x1, 66⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .x0, 133⟩ ⟨s.gpr .x2, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .x1, 66⟩ ⟨s.gpr .x2, 8192⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .x0, 133⟩ ⟨s.gpr .x2, 5952⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .x1, 66⟩ ⟨s.gpr .x2, 5952⟩)
     (f0 : (s.gpr .x0).toNat + 133 ≤ 2 ^ 64) (f1 : (s.gpr .x1).toNat + 66 ≤ 2 ^ 64)
-    (f2 : (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64) (ht : TblHeld s [⟨s.gpr .x0, 133⟩, ⟨s.gpr .x2, 8192⟩])
-    (hal : (s.syms p521.tsym).toNat % 64 = 0) :
-    (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)).pre s := by
+    (f2 : (s.gpr .x2).toNat + 5952 ≤ 2 ^ 64) (ht : TblHeld s [⟨s.gpr .x0, 133⟩, ⟨s.gpr .x2, 5952⟩])
+    (hal : (s.syms p521Compact.tsym).toNat % 64 = 0) :
+    (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts)).pre s := by
   sig_pre [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+    Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
     AArch64.argRegs, p521_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   obtain ⟨held, fit, hdw⟩ := ht
   exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact hdw, hal, by rw [hrd]; rfl, hw, h1, h2, h3, f0, f1, f2⟩
@@ -82,14 +82,14 @@ def satState : State where
   sp := 0x20000
   mem := satMem
   rd := [⟨0x2000, 66⟩, ⟨0x100000, 36864⟩]
-  wr := [⟨0x1000, 133⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 133⟩, ⟨0x8000, 5952⟩]
   syms _ := 0x100000
 
 theorem sat_spec :
-    (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)).pre satState := by
+    (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts)).pre satState := by
   have hl := p521_combWords_length
-  have held : ∀ i < p521.combWords.length, satState.mem.readW (satState.syms p521.tsym +
-      BitVec.ofNat 64 (8 * i)) 64 = p521.combWords.getD i 0 := satMem_held
+  have held : ∀ i < p521Compact.combWords.length, satState.mem.readW (satState.syms p521Compact.tsym +
+      BitVec.ofNat 64 (8 * i)) 64 = p521Compact.combWords.getD i 0 := satMem_held
   refine spec_pre (by rw [hl]; rfl) rfl (Region.disjoint_of_sep (by decide))
     (Region.disjoint_of_sep (by decide)) (Region.disjoint_of_sep (by decide)) (by decide) (by decide)
     (by decide) ⟨held, ?_, ?_⟩ (by decide)
@@ -99,10 +99,10 @@ theorem sat_spec :
     rintro r (rfl | rfl) <;> exact Region.disjoint_of_sep (by decide)
 
 theorem implies : pkAArch64.Implies
-    (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) where
+    (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts)) where
   pre s h := by
     sig_pre [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p521_combConsts, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
       stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, -, ht, hw, h1, h2, h3, h4, -, h5⟩ := h
@@ -111,7 +111,7 @@ theorem implies : pkAArch64.Implies
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p521_combConsts, Abi.withConsts, pkAArch64, pk]
     simp only [pkAArch64, pk, Spec.P521.curve] at h
     revert h
@@ -119,7 +119,7 @@ theorem implies : pkAArch64.Implies
     rcases q with _ | _ | ⟨x, y⟩ <;> exact id
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords, AArch64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
       AArch64.argRegs, p521_combConsts, Abi.withConsts] at h
     obtain ⟨hsp, hsy, h0, h1, h2⟩ := h
     exact ⟨h0, h1, h2, hsp, hsy⟩
@@ -149,16 +149,16 @@ namespace VG.Proof.EcKey.AArch64.P521
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.EcKey.AArch64
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P521
 
-theorem pre_of {s : State} (h : pkAArch64.pre s) : PkPre p521 s := by
+theorem pre_of {s : State} (h : pkAArch64.pre s) : PkPre p521Compact s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, held, fit, hdw⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, ⟨by rw [h1]; simp, held, fit, hdw _ (.tail _ (.head _))⟩⟩
 
-theorem post_of {s s' : State} (h : PkPost p521 s s') : pkAArch64.post s s' := by
+theorem post_of {s s' : State} (h : PkPost p521Compact s s') : pkAArch64.post s s' := by
   unfold PkPost at h
   dsimp only [pkAArch64]
   revert h
   generalize hq : pk s.mem (s.gpr .x1) = q
-  rw [show Spec.EcKey.publicKey p521.C (dk p521 s) = pk s.mem (s.gpr .x1) from rfl, hq]
+  rw [show Spec.EcKey.publicKey p521Compact.C (dk p521Compact s) = pk s.mem (s.gpr .x1) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
 theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
@@ -168,13 +168,13 @@ theorem pk_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrd
   -- In steps: elaborated in one term, the unifier would compare P-521's
   -- terms before the literals' facts are known.
   have hv : publicKeyP521.allInstrs keepsV = true := by lit_decide
-  have ht : abiK (Impl.EcKey.AArch64.Cfg.middle p521) = true := by lit_decide
-  obtain ⟨t, s', he, hu, hsv, hpost⟩ := publicKeyWith_keep (p521_ok hI).toBaseCfgOk hL _
+  have ht : abiK (Impl.EcKey.AArch64.Cfg.middle p521Compact) = true := by lit_decide
+  obtain ⟨t, s', he, hu, hsv, hpost⟩ := publicKeyWith_keep (p521Compact_ok hI) hL _
     (Ecdsa.AArch64.P521.gMulP521_correct hL hO hI) (pre_of hs)
   exact ⟨t, s', he, abiPreserved_of_kept he hv (hu (keeps_of ht)) hsv, post_of hpost⟩
 
 theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
-  VG.Taint.constantTime (A := taintLS [p521.tsym]) (LaneTaint.ofRegs [.x0, .x1, .x2])
+  VG.Taint.constantTime (A := taintLS [p521Compact.tsym]) (LaneTaint.ofRegs [.x0, .x1, .x2])
     (fun _ _ _ _ ⟨h0, h1, h2, hsp, hsy⟩ => LaneSymTaint.agree_ofRegs ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
@@ -185,35 +185,35 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     Verified AArch64.target publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
+      (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts)) :=
   Verified.of_correct (pk_a64 hL hO hI) pk_ct implies
 
 /-- `pk_scrubbed`, before the function is put in its frame. -/
 theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.body
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi)
+      (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts)) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords)
     { code := publicKeyP521, verified := pk_verified hL hO hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ Spec.EcKey.P521.compactScratchWords) (by dsimp only; lit_decide)
 
 /-- `vg_ec_p521_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 2 + 16)) 32 :=
-  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
+      (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts) (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _ Spec.EcKey.P521.compactScratchWords)
     (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
 
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.go
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (0 + 16 * 2 + 64)) 32 :=
-  AArch64.goCalls_verified (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
-    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.add_le_add_left (by decide) _)
+      (Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts) (0 + 16 * 2 + 64)) 32 :=
+  AArch64.goCalls_verified (d := 2) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts p521Compact.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _ Spec.EcKey.P521.compactScratchWords)
+    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ Spec.EcKey.P521.compactScratchWords) (by decide) (by lit_decide) (by decide) (Nat.add_le_add_left (by decide) _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
 
 end VG.Proof.EcKey.AArch64.P521

@@ -69,7 +69,7 @@ def p384 (hs : List Hash) : Prog isa :=
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `hs`. -/
 def p521 (hs : List Hash) : Prog isa :=
-  sign Impl.Ecdsa.AArch64.p521 true 7 8
+  sign Impl.Ecdsa.AArch64.p521Compact true 7 8
     "vg_ecdsa_p521_sign_k" Impl.Ecdsa.AArch64.signP521 hs
 
 /-- `vg_ecdsa_p224_sign`, with the tables of `hs`. -/

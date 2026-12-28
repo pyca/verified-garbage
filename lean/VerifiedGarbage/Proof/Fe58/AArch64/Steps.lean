@@ -443,7 +443,7 @@ theorem v58 : decodeBitMaskValid 1 0 57 = true := by decide
 /-- The words of a result and of the number added. -/
 structure Rng (u : Nat) : Prop where
   lo : 36 ≤ u
-  hi : u + 9 ≤ 512
+  hi : u + 9 ≤ 328
   ad : u + 9 ≤ 108 ∨ 117 ≤ u
 
 theorem carry_ok {u pv : Nat} {P : Reg} (hu : Rng u) {a c : Nat → Nat} {m : M} (h : Opd b u a c m P pv) (ad : Bool) {k C e ci : Nat} (hk : k < 9) (hC : Col m C) (hl : C < 2 ^ 127)
@@ -948,18 +948,26 @@ theorem kp_set2 (m : M) (r : Reg) (x y : BitVec 64) : Kp [r] nW m ((m.set r x).s
   simp only [List.mem_singleton] at hr
   simp only [M.set, hr, ite_false], rfl, fun _ _ => rfl⟩
 
-theorem lod_ok {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 56) :
+theorem lod_okN {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : 9 * n + 9 ≤ b.n ∧ n < 56) :
     T b (.block (lod X n)) m fun m' => (∀ i < 9, m'.g (X i) = m.w (9 * n + i)) ∧ Kp (frmR X) nW m m' := by
-  refine T.cons (slp_ok h0 hn) (T.mono (ld9_ok (u := 9 * n) (k := 0) hX.inj (fun h => ?_) (by simp only [M.set, ite_true]) rfl (by have := b.wide; omega)) fun m₁ ⟨r1, k1⟩ =>
+  refine T.cons (slp_ok h0 hn.2) (T.mono (ld9_ok (u := 9 * n) (k := 0) hX.inj (fun h => ?_) (by simp only [M.set, ite_true]) rfl (by omega)) fun m₁ ⟨r1, k1⟩ =>
     ⟨r1, (kp_set _ _ _).mono (rs' := frmR X) (by simp) (fun _ h => h) |>.trans k1 (fun r hr => List.mem_append_right _ hr) fun _ h => h⟩)
   obtain ⟨i, hi, e⟩ := List.mem_map.mp h
   exact hX.ne i (List.mem_range.mp hi) (by rw [e]; simp)
 
+theorem lod_ok {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 36) :
+    T b (.block (lod X n)) m fun m' => (∀ i < 9, m'.g (X i) = m.w (9 * n + i)) ∧ Kp (frmR X) nW m m' :=
+  lod_okN hX h0 ⟨by have := b.wide; omega, by omega⟩
+
 /-- The registers `A` to a slot. -/
-theorem sto_ok {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 56) :
+theorem sto_okN {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : 9 * n + 9 ≤ b.n ∧ n < 56) :
     T b (.block (sto n)) m fun m' => (∀ i < 9, m'.w (9 * n + i) = m.g (A i)) ∧ Kp [OP] (fun j => 9 * n ≤ j ∧ j < 9 * n + 9) m m' := by
-  refine T.cons (slp_ok h0 hn) (T.mono (st9_ok (u := 9 * n) (k := 0) (by simp only [M.set, ite_true]) rfl (by have := b.wide; omega)) fun m₁ ⟨r1, k1⟩ =>
+  refine T.cons (slp_ok h0 hn.2) (T.mono (st9_ok (u := 9 * n) (k := 0) (by simp only [M.set, ite_true]) rfl (by omega)) fun m₁ ⟨r1, k1⟩ =>
     ⟨fun i hi => (r1 i hi).trans ((kp_set _ _ _).g _ ((by decide : ∀ i < 9, A i ∉ [OP]) i hi)), (kp_set _ _ _).mono (W' := fun j => 9 * n ≤ j ∧ j < 9 * n + 9) (fun _ h => h) (fun _ h => absurd h id) |>.trans k1 (by simp) fun _ h => h⟩)
+
+theorem sto_ok {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 36) :
+    T b (.block (sto n)) m fun m' => (∀ i < 9, m'.w (9 * n + i) = m.g (A i)) ∧ Kp [OP] (fun j => 9 * n ≤ j ∧ j < 9 * n + 9) m m' :=
+  sto_okN h0 ⟨by have := b.wide; omega, by omega⟩
 
 /-- Code for each limb, in `T0` and its register. -/
 theorem lanes_ok {X : Nat → Reg} (hX : Xr X) {code : Nat → List Instr} {w : Nat → Nat} {m : M}
@@ -1007,7 +1015,7 @@ def limF (l : Nat → Nat → Nat) : Fo → Nat → Nat
   | .diff n k, i => l n i + bi 4 i - l k i
 
 /-- A slot that an operand can be in. -/
-def okN (n : Nat) : Bool := 4 ≤ n && n < 56 && n != 12
+def okN (n : Nat) : Bool := 4 ≤ n && n < 36 && n != 12
 
 /-- The slots an operand reads. -/
 def rdF : Fo → List Nat
@@ -1077,14 +1085,14 @@ theorem bias_ok (m : M) {c h : Nat} (hc : c = 4 ∧ h = 12 ∨ c = 8 ∧ h = 13)
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [M.set, hr, ite_false]
 
-theorem x0_ldr {m : M} (h0 : m.g .x0 = b.base) {n i : Nat} (hn : n < 56) (hi : i < 9) : ex b (.ldr .x T0 .x0 (72 * n + 8 * i)) m = some (m.set T0 (m.w (9 * n + i))) := by
+theorem x0_ldr {m : M} (h0 : m.g .x0 = b.base) {n i : Nat} (hn : n < 36) (hi : i < 9) : ex b (.ldr .x T0 .x0 (72 * n + 8 * i)) m = some (m.set T0 (m.w (9 * n + i))) := by
   have e := ix_atA (x0_atA h0) (9 * n + i) (show 72 * n + 8 * i = 8 * (9 * n + i) by omega) (by omega)
   rw [Nat.zero_add] at e
   simp only [ex, e, Option.map_some]
 
 theorem form_ok {X : Nat → Reg} (hX : Xr X) {m : M} (h0 : m.g .x0 = b.base) {f : Fo} (hf : okF f = true) (hr : ∀ n ∈ rdF f, okN n = true ∧ ∀ i < 9, m.sl n i < lm n) :
     T b (.block (form X f)) m fun m' => (∀ i < 9, (m'.g (X i)).toNat = limF m.sl f i) ∧ Kp (frmR X) nW m m' := by
-  have lt {n : Nat} (h : okN n = true) : n < 56 := by
+  have lt {n : Nat} (h : okN n = true) : n < 36 := by
     simp only [okN, Bool.and_eq_true, decide_eq_true_eq] at h
     exact h.1.2
   have ks {m' m'' : M} {i : Nat} {x : BitVec 64} (k : Kp [T0, X i] nW m' m'') : Kp [T0, X i] nW m' (m''.set (X i) x) := ⟨fun r hr => by

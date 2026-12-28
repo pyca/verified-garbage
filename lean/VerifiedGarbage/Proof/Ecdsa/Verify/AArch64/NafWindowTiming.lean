@@ -134,7 +134,7 @@ theorem jacLay {c : Cfg} (hc : CfgOk c) (hn : c.n=4) : JacWinLay (jacWinCfg c) (
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
       have hb : i<136 := (show ∀ i∈roI++otherI++jacTblI,i<136 by decide) i hi
       change c.sl i + 8*c.n ≤ size c
-      rw [size_of (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; change 64+32*i+32≤8192; omega_arith
+      rw [size_of (by omega_using [hn]) (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; change 64+32*i+32≤8192; omega_arith
     · intro x y hx hy hxy
       obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx
       obtain ⟨j,_,rfl⟩ := List.mem_map.mp hy
@@ -158,7 +158,7 @@ theorem jacLay {c : Cfg} (hc : CfgOk c) (hn : c.n=4) : JacWinLay (jacWinCfg c) (
     simp only [WT] at h ⊢
     omega_arith
   · change c.sl WB+260≤size c
-    rw [size_of (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; decide
+    rw [size_of (by omega_using [hn]) (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; decide
   · intro w hw
     have he : jacWinWrites (jacWinCfg c)=(otherI++jacTblI).map c.sl := by
       rw [jacWinWrites,jacTblSlots_eq c hn,List.map_append]; rfl
