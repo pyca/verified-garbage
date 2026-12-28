@@ -243,12 +243,12 @@ theorem pow_tm {C : Curve} {n : Nat} {base : Addr} {c d : State} {x z : Nat} (hz
   rw [tmv9 hz]; exact h
 
 theorem implies16 : ecdhX86_64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
-    Spec.Ecdh.P521.scratchWords) :=
+    Spec.Ecdh.P521.wideScratchWords) :=
   impliesW.stack16_abi satW16
 
 /-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16 Spec.Ecdh.P521.scratchWords).pre s)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16 Spec.Ecdh.P521.wideScratchWords).pre s)
     (hp : ecdhX86_64W.post s b) : ecdhX86_64W.post s (b.patch (holeN (s.gpr .rsp) 2) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies16.pre s hs
   have hb := Clear.wr_bytes (Sig.clearN_of_pre (d := 1) hs) (p := s.gpr .rdi) (n := 66)
@@ -481,7 +481,7 @@ theorem ecdh_abi_ofW {code : Prog isa} {s : State}
 theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified X86_64.target code (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
-      Spec.Ecdh.P521.scratchWords) :=
+      Spec.Ecdh.P521.wideScratchWords) :=
   Verified.of_inlineAll_ct h.ok (by decide)
     (fun s hs => ecdh_abi_ofW
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
@@ -518,21 +518,21 @@ theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa
 included, meets its contract in constant time and returns without secret residue. -/
 theorem exchangeAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.body (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.body (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeWideApi)
     { code := exchangeP521Avx2NoAdx
       stack := 16
       verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
       spSafe := exchangeAvx2_codeSp } .avx
-      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
+      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.wideScratchWords)
 
 /-- `exchangeAvx2_scrubbed.body` in a frame record of Go's shape. -/
 theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx
-      (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+      (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi (16 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := exchangeP521Avx2NoAdx) (n := 16) (exchangeAvx2_scrubbed.body hL hI hO hK)
-    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)) (exchangeAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.wideScratchWords)) (exchangeAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem exchangeAvx2_spSafe :

@@ -78,7 +78,7 @@ def pkX86_64L : Contract X86_64.isa where
 
 /-- The contract of `vg_ec_p521_public_key`, with `stack` bytes of stack. -/
 abbrev specL (stack : Nat) : Contract X86_64.isa :=
-  Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) stack Spec.EcKey.P521.scratchWords
+  Spec.EcKey.P521.inst.publicKeyContract (X86_64.abi.withConsts p521s.combConsts) stack Spec.EcKey.P521.wideScratchWords
 
 theorem sat_specL {stack : Nat} (h : stack ≤ 2 ^ 20) : ∃ s, (specL stack).pre s := by
   exact VG.X86_64.sat_constsOf [] (by decide) h (by decide +kernel) (by decide +kernel)
@@ -87,7 +87,7 @@ theorem sat_specL {stack : Nat} (h : stack ≤ 2 ^ 20) : ∃ s, (specL stack).pr
 theorem impliesL : pkX86_64L.Implies (specL 0) where
   pre s h := by
     sig_pre [specL, Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, p521s_combConsts, Abi.withConsts, p521s_constRegions, Abi.constsHeld, stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, r1, -, r3, f0, -, f2⟩ := h
     refine ⟨?_, hw, h2, h1, h3, r1, r3, f0, f2, hheld, hfit, fun r hr => ?_⟩
@@ -100,7 +100,7 @@ theorem impliesL : pkX86_64L.Implies (specL 0) where
   post := by
     intro s s' _ h
     sig_post [specL, Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, p521s_combConsts, Abi.withConsts, pkX86_64L, pkX86_64S, pkX86_64, pk]
     simp only [pkX86_64L, pkX86_64S, pkX86_64, pk, Spec.P521.curve] at h
     revert h
@@ -108,7 +108,7 @@ theorem impliesL : pkX86_64L.Implies (specL 0) where
     rcases q with _ | _ | ⟨x, y⟩ <;> exact id
   pub s₁ s₂ _ _ h := by
     sig_pub [specL, Spec.EcKey.P521.inst, Spec.EcKey.Instance.publicKeyContract,
-      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.scratchWords, X86_64.abi,
+      Spec.EcKey.Instance.publicKeySig, Spec.P521.curve, Spec.EcKey.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, p521s_combConsts, Abi.withConsts] at h
     obtain ⟨h0, hs, h1, h2, h3⟩ := h
     exact ⟨h0, h1, h2, h3, hs⟩
@@ -216,22 +216,22 @@ theorem publicKeyIfma_codeSp : (publicKeyP521Ifma).all (fun i => !VG.X86_64.isa.
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.body (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.body (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyWideApi)
     { code := publicKeyP521Ifma
       stack := 24
       verified := pk_verified_ifma hL hI hII
       spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 24 Impl.Ecdsa.X86_64.p521s.combConsts
-        Spec.EcKey.P521.scratchWords)
+        Spec.EcKey.P521.wideScratchWords)
 
 /-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
-      (Spec.EcKey.P521.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (24 + 16)) 32 :=
+      (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521Ifma) (n := 24) (publicKeyIfma_scrubbed.body hL hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 24 Impl.Ecdsa.X86_64.p521s.combConsts
-        Spec.EcKey.P521.scratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+        Spec.EcKey.P521.wideScratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

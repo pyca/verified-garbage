@@ -11,8 +11,6 @@ meta import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Instrs
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Layout
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Table
-public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Widen
-import VerifiedGarbage.Proof.Ecdh.X86.Narrows
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Frame
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Correct
@@ -1420,21 +1418,10 @@ theorem tab_implies (hsw : T.scratchWords = 1024) (hO : OK vs)
 
 /-- `vg_ecdsa_<curve>_sign`, with the tables of `vs`, meets
 `TableInstance.signContract` (given a state that meets it). -/
-theorem signT_verified (hC : CurveT R T) (hsw : WordsOk T) (hO : OK vs)
+theorem signT_verified (hC : CurveT R T) (hsw : T.scratchWords = 1024) (hO : OK vs)
     (hsat : ∃ s, (specK T R.E.combConsts vs).pre s) :
     Verified X86.target (signCodeT R T.tries vs) (specK T R.E.combConsts vs) :=
-  have hN := (Proof.Ecdh.X86.narrows.withConsts R.E.combConsts).withTables (fun _ _ _ _ => rfl) T.signSig [("hmac", tables vs)]
-  have hwr := fun s : State => hN.wr s s.rd s.wr
-  have hC' : CurveT R (cut T) := ⟨hC.ecdsa, hC.tries_pos, hC.tries_lt⟩
-  have h : Verified X86.target (signCodeT R T.tries vs)
-      ((cut T).signContract ((X86.abi.withConsts R.E.combConsts).withTables T.signSig [("hmac", tables vs)]) stackT) := by
-    rw [← withTables_cut]
-    obtain ⟨s, hs⟩ := hsat
-    have hsat' : ∃ s, (specK (cut T) R.E.combConsts vs).pre s :=
-      ⟨_, by rw [specK, withTables_cut]; exact (pre_narrow hN hsw hs).2⟩
-    exact Verified.of_correct (fun _ h => signT_ok hC' h) (signT_ct hC') (tab_implies rfl hO hsat')
-  Verified.widen h (fun s => Proof.Ecdh.narrowWr 1024 s.wr) (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).2)
-    (fun s hs => hwr s ▸ (pre_narrow hN hsw hs).1) (fun _ _ _ h => post_narrow hN h) (fun _ _ _ _ h => pub_narrow hN h) hsat
+  Verified.of_correct (fun _ h => signT_ok hC h) (signT_ct hC) (tab_implies hsw hO hsat)
 
 end VG.Proof.Ecdsa.Rfc6979.X86
 
@@ -1523,9 +1510,8 @@ def symT (vs : List HVar) (n : String) : BitVec 32 :=
 def argsMem (m₀ : Mem) (D : Nat) : Mem := put6w m₀ 0x20004 0x1000 0x2000 0x3000 (BitVec.ofNat 32 D) 0x8000 0x300000
 
 /-- A state meeting the contract, for scalars of `Q` bytes, with the table
-of `w` and the memory `m₀` (the curve's tables of constants `Tr`), and `S`
-words of working space. -/
-def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) : State where
+of `w` and the memory `m₀` (the curve's tables of constants `Tr`). -/
+def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) : State where
   gpr r := if r = .esp then 0x20000 else 0
   cf := none
   zf := none
@@ -1536,24 +1522,24 @@ def satT (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (
     ((BitVec.ofNat 64 (Spec.HashTable.index w.G)).setWidth 32) ((BitVec.ofNat 64 w.G.len).setWidth 32)
     ((BitVec.ofNat 64 (Spec.HmacTable.blockSize w.G)).setWidth 32)
   rd := [⟨0x2000, Q⟩, ⟨0x3000, w.F.H.D⟩, ⟨0x300000, 24⟩] ++ Tr
-  wr := [⟨0x1000, 2 * Q⟩, ⟨0x8000, S * 8⟩, ⟨0x20004, 24⟩]
+  wr := [⟨0x1000, 2 * Q⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 24⟩]
   syms := symT vs
 
-theorem satT_held (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) :
-    Abi.tableHeld 32 (satT vs w m₀ Q Tr S).mem ((0x300000 : BitVec 32).setWidth 64)
-      (FnTable.words isa (satT vs w m₀ Q Tr S) (tableOf w)) := by
+theorem satT_held (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
+    Abi.tableHeld 32 (satT vs w m₀ Q Tr).mem ((0x300000 : BitVec 32).setWidth 64)
+      (FnTable.words isa (satT vs w m₀ Q Tr) (tableOf w)) := by
   intro i hi
-  have hl : (FnTable.words isa (satT vs w m₀ Q Tr S) (tableOf w)).length = 6 := rfl
+  have hl : (FnTable.words isa (satT vs w m₀ Q Tr) (tableOf w)).length = 6 := rfl
   rw [hl] at hi
   exact put6w_read (p := 0x300000) (by decide) _ _ _ _ _ _ i hi |>.trans (by
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl)
 
-theorem satT_arg (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) (S : Nat) :
-    ∀ i < 6, arg (satT vs w m₀ Q Tr S) i = [0x1000, 0x2000, 0x3000, BitVec.ofNat 32 w.F.H.D, 0x8000, 0x300000].getD i 0 := by
+theorem satT_arg (vs : List HVar) (w : HVar) (m₀ : Mem) (Q : Nat) (Tr : List Region) :
+    ∀ i < 6, arg (satT vs w m₀ Q Tr) i = [0x1000, 0x2000, 0x3000, BitVec.ofNat 32 w.F.H.D, 0x8000, 0x300000].getD i 0 := by
   intro i hi
-  have ha : argAddr (satT vs w m₀ Q Tr S) i = 0x20004 + BitVec.ofNat 64 (4 * i) := by
+  have ha : argAddr (satT vs w m₀ Q Tr) i = 0x20004 + BitVec.ofNat 64 (4 * i) := by
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega_using [hi]) with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  show (satT vs w m₀ Q Tr S).mem.readW (argAddr (satT vs w m₀ Q Tr S) i) 32 = _
+  show (satT vs w m₀ Q Tr).mem.readW (argAddr (satT vs w m₀ Q Tr) i) 32 = _
   have h4 : (0x20004 : Addr).toNat = 0x20004 := rfl
   rw [ha]
   simp only [satT]
@@ -1584,24 +1570,23 @@ macro "sat_close" : tactic => `(tactic| first
 theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK vs) {n : String}
     {W : List (BitVec 64)} (m₀ : Mem) (hna : n ∉ names vs) (hW : 8 * W.length ≤ 0x100000)
     (hm : ∀ i < W.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : WordsOk T) : ∃ s, (specK T [(n, W)] vs).pre s := by
-  have hS := hsw.le.2
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) : ∃ s, (specK T [(n, W)] vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hw := hO.2.2.2 w hv
-  refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords, ?_⟩
+  refine ⟨satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩], ?_⟩
   have hD : w.F.H.D ≤ 64 := by
     have := hw.2.1; simp only [shapes, List.mem_cons, List.not_mem_nil, or_false] at this
     rcases this with h | h | h | h | h | h | h | h <;> rw [Prod.mk.injEq] at h <;> omega_using [h]
-  have a := satT_arg vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords
+  have a := satT_arg vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]
   have a0 := a 0 (by decide); have a1 := a 1 (by decide); have a2 := a 2 (by decide)
   have a3 := a 3 (by decide); have a4 := a 4 (by decide); have a5 := a 5 (by decide)
   simp only [List.getD_cons_zero, List.getD_cons_succ] at a0 a1 a2 a3 a4 a5
-  have e : argAddr (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords) 0 = 0x20004 := rfl
-  have hG : Spec.HmacTable.hashAt 32 (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).mem
+  have e : argAddr (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]) 0 = 0x20004 := rfl
+  have hG : Spec.HmacTable.hashAt 32 (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).mem
       ((0x300000 : BitVec 32).setWidth 64) = some w.G :=
-    hashAt_tableOf (by decide) (held_tableOf (by decide) (satT_held vs w _ _ _ _)).2.1
-  have hheld := satT_held vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords
-  have hc : ∀ i < W.length, (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).mem.readW
+    hashAt_tableOf (by decide) (held_tableOf (by decide) (satT_held vs w _ _ _)).2.1
+  have hheld := satT_held vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]
+  have hc : ∀ i < W.length, (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).mem.readW
       (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W.getD i 0 := fun i hi => by
     have l1 : (0x100000 : Addr).toNat = 0x100000 := rfl
     have l2 : (0x20004 : Addr).toNat = 0x20004 := rfl
@@ -1612,17 +1597,17 @@ theorem sat_one {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} (hO : OK
     rw [put6w_out (by decide) (by decide) (by rw [h1, l3]; simp only [Nat.reduceDiv]; omega_using [hW, hi]) (by rw [h1]; omega_using [h1]),
       put6w_out (by decide) (by decide) (by rw [h1, l2]; simp only [Nat.reduceDiv]; omega_using []) (by rw [h1]; omega_using [h1])]
     exact hm i hi
-  have hrd : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).rd =
+  have hrd : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).rd =
       [⟨0x2000, T.ecdsa.curve.len⟩, ⟨0x3000, w.F.H.D⟩, ⟨0x300000, 24⟩] ++ [⟨0x100000, 8 * W.length⟩] := rfl
-  have hwr : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).wr =
-      [⟨0x1000, 2 * T.ecdsa.curve.len⟩, ⟨0x8000, T.scratchWords * 8⟩, ⟨0x20004, 24⟩] := rfl
-  have hesp : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).gpr .esp = 0x20000 := rfl
-  have hsy : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords).syms = symT vs := rfl
+  have hwr : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).wr =
+      [⟨0x1000, 2 * T.ecdsa.curve.len⟩, ⟨0x8000, 8192⟩, ⟨0x20004, 24⟩] := rfl
+  have hesp : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).gpr .esp = 0x20000 := rfl
+  have hsy : (satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩]).syms = symT vs := rfl
   have hsym : (symT vs n).setWidth 64 = 0x100000 := by simp only [symT, hna, ite_false]; rfl
-  generalize satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] T.scratchWords = s
+  generalize satT vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W.length⟩] = s
     at a0 a1 a2 a3 a4 a5 e hG hheld hc hrd hwr hesp hsy ⊢
   spec_pre_goal
-  simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy] at hG hheld ⊢
+  simp only [a0, a1, a2, a3, a4, a5, e, hrd, hwr, hesp, hsy, hsw] at hG hheld ⊢
   sig_and_intros
   all_goals try (intro c hc'; simp only [List.mem_singleton] at hc'; subst hc')
   all_goals try (intro t ht; rw [constRegions_symT vs n W hna, List.mem_singleton] at ht; subst ht)

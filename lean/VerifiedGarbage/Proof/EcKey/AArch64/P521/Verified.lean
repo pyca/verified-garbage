@@ -16,8 +16,6 @@ public import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
 import VerifiedGarbage.Proof.Framework.AArch64.GoEntry
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
 import VerifiedGarbage.Proof.EcKey.Local
-import VerifiedGarbage.Proof.EcKey.Widen
-import VerifiedGarbage.Proof.Ecdh.AArch64.Narrows
 import VerifiedGarbage.Proof.Framework.GetElem
 
 /-! ### `EcKey.AArch64.P521.Contract`, which only this module used -/
@@ -185,51 +183,37 @@ theorem pk_ct : ConstantTime isa pkAArch64.pre pkAArch64.pub publicKeyP521 :=
       · exact h2⟩, fun n hn => by
       simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩) (by taint_decide)
 
-theorem pk_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
+theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     Verified AArch64.target publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) :=
   Verified.of_correct (pk_a64 hL hO hI) pk_ct implies
 
-/-- `pk_verified8`, with the contract's working space. -/
-theorem pk_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
-    Verified AArch64.target publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) 0 Spec.EcKey.P521.scratchWords) :=
-  have hN := Proof.Ecdh.AArch64.narrows.withConsts p521.combConsts
-  Verified.widen (pk_verified8 hL hO hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
-    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).2)
-    (fun _ hs => (Proof.EcKey.pre_narrow hN (by decide) hs).1)
-    (fun _ _ _ h => Proof.EcKey.post_narrow hN h) (fun _ _ _ _ h => Proof.EcKey.pub_narrow hN h)
-    (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
-
 /-- `pk_scrubbed`, before the function is put in its frame. -/
 theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.body
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) 0 Spec.EcKey.P521.scratchWords) 32 :=
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts)) 32 :=
   AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P521.publicKeyApi)
     { code := publicKeyP521, verified := pk_verified hL hO hI } _
-    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ _) (by dsimp only; lit_decide)
+    (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by dsimp only; lit_decide)
 
 /-- `vg_ec_p521_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 1 + 16)
-        Spec.EcKey.P521.scratchWords) 32 :=
-  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n Spec.EcKey.P521.scratchWords)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _ Spec.EcKey.P521.scratchWords)
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (16 * 1 + 16)) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
     (pk_scrubbed.body hL hO hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
 
 /-- `pk_scrubbed`, for the function as Go's. -/
 theorem pk_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyP521.go
-      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (0 + 16 * 1 + 48)
-        Spec.EcKey.P521.scratchWords) 32 :=
-  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n Spec.EcKey.P521.scratchWords)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _ Spec.EcKey.P521.scratchWords)
-    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
+      (Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) (0 + 16 * 1 + 48)) 32 :=
+  AArch64.goCalls_verified (d := 1) (K := fun n => Spec.EcKey.P521.inst.publicKeyContract (AArch64.abi.withConsts p521.combConsts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.P521.inst _)
+    (pk_verified hL hO hI) (Proof.EcKey.AArch64.Scrub.publicKeyOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one p521_combWords_length (by decide)) trivial)
 
 end VG.Proof.EcKey.AArch64.P521

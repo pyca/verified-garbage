@@ -311,17 +311,17 @@ theorem ecdh_ct : ConstantTime isa ecdhAArch64W.pre ecdhAArch64W.pub exchangeP52
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified AArch64.target exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) :=
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.wideScratchWords) :=
   Verified.of_correct (ecdh_a64 hL hI hO hK) ecdh_ct impliesW
 
 /-- `exchange_scrubbed`, before the function is put in its frame. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521.body
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
-  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P521.exchangeApi)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0 Spec.Ecdh.P521.wideScratchWords) 32 :=
+  VG.AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdh.P521.exchangeWideApi)
     { code := exchangeP521, verified := ecdh_verified hL hI hO hK } _
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOk _ Spec.Ecdh.P521.wideScratchWords) (by dsimp only; lit_decide)
 
 /-- ECDH over P-521 as it is emitted, its cleanup included
 (`Impl.Ecdh.AArch64.Fn.exchangeP521`), meets its contract in constant time and
@@ -329,9 +329,9 @@ returns without secret residue. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (16 * 3 + 16) Spec.Ecdh.P521.scratchWords) 32 :=
-  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.scratchWords)
-    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst Spec.Ecdh.P521.scratchWords _)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (16 * 3 + 16) Spec.Ecdh.P521.wideScratchWords) 32 :=
+  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.wideScratchWords)
+    .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst Spec.Ecdh.P521.wideScratchWords _)
     (exchange_scrubbed.body hL hI hO hK) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
@@ -339,10 +339,10 @@ theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstra
 theorem exchange_scrubbed.go (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed AArch64.target VG.Impl.Ecdh.AArch64.Fn.exchangeP521.go
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (0 + 16 * 3 + 48) Spec.Ecdh.P521.scratchWords) 32 :=
-  AArch64.goCalls_verified (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.scratchWords)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi (0 + 16 * 3 + 48) Spec.Ecdh.P521.wideScratchWords) 32 :=
+  AArch64.goCalls_verified (d := 3) (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi n Spec.Ecdh.P521.wideScratchWords)
     .abi .abi (Proof.EcKey.exchange_local Spec.EcKey.P521.inst _ AArch64.abi) (ecdh_verified hL hI hO hK)
-    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 48 (by decide) Spec.Ecdh.P521.scratchWords) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
+    (VG.Proof.EcKey.AArch64.Scrub.exchangeOkW _ 48 (by decide) Spec.Ecdh.P521.wideScratchWords) (by decide) (by lit_decide) (by decide) (Nat.le_refl _)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 
 end VG.Proof.Ecdh.AArch64.P521

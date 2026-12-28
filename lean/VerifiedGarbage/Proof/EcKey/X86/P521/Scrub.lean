@@ -35,13 +35,12 @@ instance : SpSafeCode Impl.EcKey.X86.Fn.decompressP521 :=
 
 /-- `vg_ec_p521_public_key`. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
-    VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP521
-      (Proof.EcKey.X86.P521.pkSpec Spec.EcKey.P521.scratchWords) 32 :=
+    VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyP521 Proof.EcKey.X86.P521.pkSpec 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi)
     { code := Impl.EcKey.X86.publicKeyP521
       verified := Proof.EcKey.X86.P521.pk_verified hL hI
       spSafe := writesSp_of_noSp Proof.EcKey.X86.P521.pk_sp.1 }
-    (publicKeyOut Spec.EcKey.P521.inst 24 Impl.Ecdsa.X86.p521Comb.combConsts Spec.EcKey.P521.scratchWords)
+    (publicKeyOut Spec.EcKey.P521.inst 24 Impl.Ecdsa.X86.p521Comb.combConsts)
 
 /-- `vg_ec_p521_compress_public_key`. -/
 theorem compress_scrubbed (hI : Weierstrass.X86.Inv.InvSounds) :

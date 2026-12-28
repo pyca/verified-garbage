@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Table
+public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdsa.P192
 public import VerifiedGarbage.Spec.Ecdsa.P224
 public import VerifiedGarbage.Spec.Ecdsa.P256
@@ -76,15 +77,20 @@ def p384SignApi : Api := p384.signApi
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is
 unsuitable with probability under `2^-261`
-(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`. Its
-working space is 24 KiB. -/
+(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`. -/
 def p521 : TableInstance where
   ecdsa := Ecdsa.P521.inst
   tries := 8
-  scratchWords := 3072
 
-/-- `vg_ecdsa_p521_sign` on every target. -/
+/-- `vg_ecdsa_p521_sign`, with 8 KiB of working space. -/
 def p521SignApi : Api := p521.signApi
+
+/-- P-521 with 24 KiB of working space, for a target with an implementation
+that needs it: all of that target's implementations take it. -/
+def p521Wide : TableInstance := { p521 with scratchWords := EcKey.P521.wideScratchWords }
+
+/-- `vg_ecdsa_p521_sign`, with 24 KiB of working space. -/
+def p521WideSignApi : Api := p521Wide.signApi
 
 /-- secp256k1 (`Spec/Ecdsa/Secp256k1.lean`): `vg_ecdsa_secp256k1_sign`, in the
 module `ecdsa_secp256k1`. At most 8 candidates whatever the hash function: each is

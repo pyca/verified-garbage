@@ -79,11 +79,11 @@ theorem ecdhConsts_eq : ecdhConsts = [("VG_P521_ECDH_IFMA", constsWords)] := rfl
 
 theorem sat_specC :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 0
-      Spec.Ecdh.P521.scratchWords).pre satStateC := by
+      Spec.Ecdh.P521.wideScratchWords).pre satStateC := by
   have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P521_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
   sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length,
     Abi.constsHeld, stackBelow]
   sig_and_intros
@@ -91,11 +91,11 @@ theorem sat_specC :
 
 theorem sat_specC24 :
     (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
-      Spec.Ecdh.P521.scratchWords).pre satStateC := by
+      Spec.Ecdh.P521.wideScratchWords).pre satStateC := by
   have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P521_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
   sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, VG.Proof.Ecdsa.X86_64.constRegions_single, constsWords_length,
     Abi.constsHeld, stackBelow]
   sig_and_intros
@@ -103,10 +103,10 @@ theorem sat_specC24 :
 
 theorem impliesC :
     ecdhX86_64WC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 0
-      Spec.Ecdh.P521.scratchWords) where
+      Spec.Ecdh.P521.wideScratchWords) where
   pre s h := by
     sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, hdr, -, ht, hw, h1, h2, h3, h4, h5, r1, -, -, r4, f0, -, -, f3⟩ := h
     refine ⟨?_, hw, h3, h1, h2, h4, h5, r1, r4, f0, f3, hheld, hfit, fun r hr => ?_⟩
@@ -119,7 +119,7 @@ theorem impliesC :
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, ecdhConsts_eq, Abi.withConsts, ecdhX86_64WC, ecdhX86_64, ex]
     simp only [ecdhX86_64WC, ecdhX86_64, ex, Spec.P521.curve] at h
     revert h
@@ -127,7 +127,7 @@ theorem impliesC :
     rcases q with _ | z <;> exact id
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+      Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
       X86_64.argRegs, ecdhConsts_eq, Abi.withConsts] at h
     obtain ⟨h0, hs, -, h1, h2, h3, h4⟩ := h
     exact ⟨h0, h1, h2, h3, h4, hs⟩
@@ -167,13 +167,13 @@ theorem implies_stackSC {c : String × List (BitVec 64)} {cs : List (String × L
 /-- The contract with 24 bytes of stack, for the calls' return addresses (nested three deep). -/
 theorem implies24C :
     ecdhX86_64WC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
-      Spec.Ecdh.P521.scratchWords) :=
+      Spec.Ecdh.P521.wideScratchWords) :=
   implies_stackSC impliesC ⟨satStateC, sat_specC24⟩
 
 /-- The output is apart from the calls' return addresses. -/
 theorem ecdh_patch24C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (X86_64.abi.withConsts ecdhConsts) 24
-      Spec.Ecdh.P521.scratchWords).pre s)
+      Spec.Ecdh.P521.wideScratchWords).pre s)
     (hp : ecdhX86_64WC.post s b) : ecdhX86_64WC.post s (b.patch (holeN (s.gpr .rsp) 3) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies24C.pre s hs
   have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 2) hs) (p := s.gpr .rdi) (n := 66)

@@ -68,18 +68,33 @@ func p384() curve {
 func p521() curve {
 	return curve{
 		name: "P-521", size: 66,
-		publicKey: func(out, d []byte) uint32 {
-			var s [3072]uint64
-			return nistec.ECP521PublicKeyAuto((*[133]byte)(out), (*[66]byte)(d), &s)
-		},
-		ecdh: func(out, d, peer []byte) uint32 {
-			var s [2048]uint64
-			return nistec.ECDHP521Auto((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
-		},
-		verify: func(public, digest, sig []byte) uint32 {
-			var s [2048]uint64
-			return nistec.ECDSAP521VerifyAuto((*[133]byte)(public), digest, (*[132]byte)(sig), &s)
-		},
+		publicKey: p521PublicKey(nistec.ECP521PublicKeyAuto),
+		ecdh:      p521ECDH(nistec.ECDHP521Auto),
+		verify:    p521Verify(nistec.ECDSAP521VerifyAuto),
+	}
+}
+
+// P-521's functions, whose working space, S, has its own length on each
+// architecture.
+
+func p521PublicKey[S any](f func(*[133]byte, *[66]byte, *S) uint32) publicKeyFn {
+	return func(out, d []byte) uint32 {
+		var s S
+		return f((*[133]byte)(out), (*[66]byte)(d), &s)
+	}
+}
+
+func p521ECDH[S any](f func(*[66]byte, *[66]byte, *[133]byte, *S) uint32) ecdhFn {
+	return func(out, d, peer []byte) uint32 {
+		var s S
+		return f((*[66]byte)(out), (*[66]byte)(d), (*[133]byte)(peer), &s)
+	}
+}
+
+func p521Verify[S any](f func(*[133]byte, []byte, *[132]byte, *S) uint32) verifyFn {
+	return func(public, digest, sig []byte) uint32 {
+		var s S
+		return f((*[133]byte)(public), digest, (*[132]byte)(sig), &s)
 	}
 }
 

@@ -131,13 +131,12 @@ theorem p521Verify.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521.body
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) 80
-        Spec.Ecdsa.P521.scratchWords) 32 :=
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) 80) 32 :=
   AArch64.Scrub.verifiedScrubbedAllC (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.AArch64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.Verify.AArch64.verifyP521
-      verified := Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified_wide hL hO hI hT } _
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
+      verified := Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified hL hO hI hT } _
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by dsimp only; lit_decide)
 
 /-- `vg_ecdsa_p521_verify` as emitted, cleanup included
 (`Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521`): it meets its contract in
@@ -147,10 +146,9 @@ theorem p521Verify (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) (80 + 16 * 3 + 16)
-        Spec.Ecdsa.P521.scratchWords) 32 :=
-  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) n Spec.Ecdsa.P521.scratchWords)
-    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst Spec.Ecdsa.P521.scratchWords _)
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) (80 + 16 * 3 + 16)) 32 :=
+  AArch64.framed_recorded (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) n)
+    (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst _ _)
     (p521Verify.body hL hO hI hT) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.Verify.AArch64.P521.Joint.gwords_length (by decide)) trivial)
 
@@ -159,11 +157,11 @@ theorem p521Verify.go (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.P
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) :
     VerifiedScrubbed AArch64.target Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521.go
-      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) (80 + 16 * 3 + 80) Spec.Ecdsa.P521.scratchWords) 32 :=
-  AArch64.goCalls_verified (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) n Spec.Ecdsa.P521.scratchWords)
+      (Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) (80 + 16 * 3 + 80)) 32 :=
+  AArch64.goCalls_verified (d := 3) (K := fun n => Spec.Ecdsa.P521.inst.verifyHashContract (AArch64.abi.withConsts Impl.Ecdsa.Verify.AArch64.P521Joint.consts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.verifyHash_local Spec.Ecdsa.P521.inst _ _)
-    (Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified_wide hL hO hI hT)
-    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _ Spec.Ecdsa.P521.scratchWords) (by decide) (by lit_decide) (by decide) (Nat.add_le_add_left (by decide) _)
+    (Proof.Ecdsa.Verify.AArch64.P521.verifyHash_verified hL hO hI hT)
+    (Proof.EcKey.AArch64.Scrub.verifyHashOk_consts _ _ _) (by decide) (by lit_decide) (by decide) (Nat.add_le_add_left (by decide) _)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one Proof.Ecdsa.Verify.AArch64.P521.Joint.gwords_length (by decide)) trivial)
 
 end VG.Proof.Ecdsa.Rfc6979.AArch64

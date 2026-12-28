@@ -55562,7 +55562,7 @@ TEXT ·vgECP384PublicKey(SB), $0-28
 	MOVW R0, ret+24(FP)
 	RET
 
-// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[3072]uint64) (ret uint32)
+// func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 TEXT ·vgECP521PublicKey(SB), $0-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
@@ -55614,7 +55614,7 @@ TEXT ·vgECDSAP384Verify(SB), $0-52
 	MOVW R0, ret+48(FP)
 	RET
 
-// func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
+// func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[1024]uint64) (ret uint32)
 TEXT ·vgECDSAP521Verify(SB), $0-52
 	MOVD public+0(FP), R0
 	MOVD digest_base+8(FP), R1

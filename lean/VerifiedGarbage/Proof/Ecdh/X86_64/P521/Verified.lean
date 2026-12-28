@@ -179,7 +179,7 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
     Verified X86_64.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
-      Spec.Ecdh.P521.scratchWords) :=
+      Spec.Ecdh.P521.wideScratchWords) :=
   verified_wide (Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI hO) ecdh_ct impliesBase16
     (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch) satW16
 
@@ -192,21 +192,21 @@ theorem exchange_codeSp : exchangeP521.all (fun i => !VG.X86_64.isa.writesSp i) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521.body (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521.body (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeWideApi)
     { code := exchangeP521
       stack := 16
       verified := ecdh_verified hL hI hO
       spSafe := exchange_codeSp } .sse
-      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
+      (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.wideScratchWords)
 
 /-- `exchange_scrubbed.body` in a frame record of Go's shape. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521
-      (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+      (Spec.Ecdh.P521.exchangeWideApi.contract X86_64.abi (16 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := exchangeP521) (n := 16) (exchange_scrubbed.body hL hI hO)
-    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.wideScratchWords)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem exchange_spSafe :

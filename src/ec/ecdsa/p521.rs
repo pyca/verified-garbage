@@ -23,9 +23,10 @@ fn verify_with(
     digest: &[u8],
     signature: &[u8; 132],
 ) -> Result<(), InvalidSignature> {
-    let mut scratch = CacheAligned([0u64; 2048]);
+    let mut scratch = CacheAligned([0u64; _]);
     // SAFETY: `q` is valid for reads of 133 bytes, `digest` of `digest.len()`,
-    // `signature` of 132 and `scratch` for reads and writes of 16384; `scratch`
+    // `signature` of 132 and `scratch` for reads and writes of its length,
+    // which is the one the dispatcher takes on this architecture; `scratch`
     // is a distinct object from the others, so it overlaps neither them nor the
     // call's stack frame, and, as Rust objects, none wraps around the address
     // space. The dispatcher calls only an implementation the CPU has the
@@ -53,7 +54,7 @@ impl<H: HmacHash> sealed::Functions<P521> for H {
         d: &[u8; 66],
         digest: &H::Output,
     ) -> Result<[u8; 132], InvalidKey> {
-        sign_with::<H, 66, 132, 3072>(
+        sign_with::<H, 66, 132, _>(
             dit,
             |dit, out, d, digest, scratch, table| {
                 // SAFETY: as `sign_with` says of its arguments; the dispatcher
