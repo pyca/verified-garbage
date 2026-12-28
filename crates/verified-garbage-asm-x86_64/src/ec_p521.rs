@@ -134,12 +134,16 @@ pub(crate) mod vg_inv9;
 pub(crate) mod vg_inv9_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_add3_ifma.rs"]
-pub(crate) mod vg_p521_add3_ifma;
+#[path = "internal/vg_p521_add3_ifma_zmm.rs"]
+pub(crate) mod vg_p521_add3_ifma_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_add_ifma.rs"]
 pub(crate) mod vg_p521_add_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_add_ifma_zmm.rs"]
+pub(crate) mod vg_p521_add_ifma_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_carry_r_ifma.rs"]
@@ -150,12 +154,20 @@ pub(crate) mod vg_p521_carry_r_ifma;
 pub(crate) mod vg_p521_dsub_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_dsub_ifma_zmm.rs"]
+pub(crate) mod vg_p521_dsub_ifma_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_avx2.rs"]
 pub(crate) mod vg_p521_hcomb_point_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_hcomb_point_ifma.rs"]
 pub(crate) mod vg_p521_hcomb_point_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_leaf8_ifma.rs"]
+pub(crate) mod vg_p521_leaf8_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul4_avx2.rs"]
@@ -178,16 +190,32 @@ pub(crate) mod vg_p521_mul_base_ifma;
 pub(crate) mod vg_p521_mul_ca_cb_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ca_cb_ifma_zmm.rs"]
+pub(crate) mod vg_p521_mul_ca_cb_ifma_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_ca_ifma.rs"]
 pub(crate) mod vg_p521_mul_ca_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ca_ifma_zmm.rs"]
+pub(crate) mod vg_p521_mul_ca_ifma_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_cb_ifma.rs"]
 pub(crate) mod vg_p521_mul_cb_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mul_cb_ifma_zmm.rs"]
+pub(crate) mod vg_p521_mul_cb_ifma_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_mul_ifma.rs"]
 pub(crate) mod vg_p521_mul_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul_ifma_zmm.rs"]
+pub(crate) mod vg_p521_mul_ifma_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]
@@ -202,6 +230,10 @@ pub(crate) mod vg_p521_mul_mod_p_adx;
 pub(crate) mod vg_p521_mulk_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_mulk_ifma_zmm.rs"]
+pub(crate) mod vg_p521_mulk_ifma_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_setup.rs"]
 pub(crate) mod vg_p521_setup;
 
@@ -210,12 +242,16 @@ pub(crate) mod vg_p521_setup;
 pub(crate) mod vg_p521_sub2_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_sub2_ifma_zmm.rs"]
+pub(crate) mod vg_p521_sub2_ifma_zmm;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_sub3_ifma.rs"]
 pub(crate) mod vg_p521_sub3_ifma;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_tree_leaf_ifma.rs"]
-pub(crate) mod vg_p521_tree_leaf_ifma;
+#[path = "internal/vg_p521_sub3_ifma_zmm.rs"]
+pub(crate) mod vg_p521_sub3_ifma_zmm;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_words_avx2.rs"]

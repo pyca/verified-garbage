@@ -97,7 +97,7 @@ def late (v : Nat) : Prog isa :=
   .seq (.block (setR10 KC ++ [.mov .r15 (.reg .rdi), .alu .add .r15 (.imm (BitVec.ofNat 32 (2 * v)))])) leafCode
 
 /-- The 512-bit functions' names. -/
-def zName (n : String) : String := (n.dropEnd 5).toString ++ "_zmm_ifma"
+def zName (n : String) : String := n ++ "_zmm"
 
 /-- A part of the halves' code, as four lanes: its constants' pointer and masks, then its steps. -/
 def half (l : List P521C6.Step) : Prog isa :=

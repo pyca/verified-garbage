@@ -4,10 +4,9 @@ public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64.Ifma
-public import VerifiedGarbage.Proof.Fe48.X86_64.P521TreeComb
+public import VerifiedGarbage.Proof.Fe48.X86_64.P521Comb8Run
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.Verified
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedIfma
-public import VerifiedGarbage.Proof.Fe48.X86_64.P521TreeComb
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
 import VerifiedGarbage.Proof.Ecdsa.X86_64.MulFn
@@ -132,10 +131,10 @@ theorem preXL_of {s : State} (h : signX86_64L.pre s) : Pre p521xs (split ⟨s.gp
     List.cons_append, List.nil_append, State.withRegions_gpr]; rfl, rfl, h3.sub_right hsub, h4, h5, h6, h7.sub_right hsub, h8.sub_right hsub,
     h9.sub_right hsub, h12, h13, tbls_of (s := s) (wr := [_, _]) ht sub_split⟩
 
-/-! ## `[k]G` for a secret scalar: the comb of four lanes, in 24 KiB -/
+/-! ## `[k]G` for a secret scalar: the comb of eight lanes, in 24 KiB -/
 
 /-- What `vg_p521_mul_base_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
-abbrev mbW24 : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521.HComb.fW24
+abbrev mbW24 : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521Comb8.fW8
 
 theorem fixed_mbW24 : FixedOk p521xs mbW24 := by unfold FixedOk; decide
 
@@ -160,9 +159,9 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521
   refine ⟨fixed_mbW24, by decide, fun {hs s₀} hp {s} hS => ?_⟩
   obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
-  exact mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Tree.combCode p521xs.MP').inlineAll) (by decide) hI hII hL
+  exact mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP').inlineAll) (by decide) hI hII hL
     hS.scr hS.fixed hTM hout hS.k fun s₁ hs₁ hw hM hT hent hk =>
-      VG.Proof.Fe48.X86_64.P521.HComb.treeComb_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁
+      VG.Proof.Fe48.X86_64.P521Comb8.comb8_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁
         (hp.scr_longer (List.mem_singleton_self _) hs₁.rdi (hw.trans hS.wr)) (hS.syms ▸ far24 hp) hM hT (half_ok hL)
         (Proof.P521.hcomb6Ok hL).ord (p521xs_ok hI hII).am3 hent hk
 
