@@ -19,7 +19,6 @@ vg_cast5_expand_key_ssse3:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [eax+64], ebx
 	mov DWORD PTR [eax+72], edi
-	mov DWORD PTR [eax+76], ebp
 	mov DWORD PTR [eax+68], esi
 	mov esi, eax
 	mov edi, DWORD PTR [esp+4]
@@ -360,7 +359,6 @@ vg_cast5_expand_key_ssse3:
 	jne 21b
 	mov ebx, DWORD PTR [esi+64]
 	mov edi, DWORD PTR [esi+72]
-	mov ebp, DWORD PTR [esi+76]
 	mov esi, DWORD PTR [esi+68]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -449,7 +447,6 @@ vg_cast5_expand_key:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [eax+64], ebx
 	mov DWORD PTR [eax+72], edi
-	mov DWORD PTR [eax+76], ebp
 	mov DWORD PTR [eax+68], esi
 	mov esi, eax
 	mov edi, DWORD PTR [esp+4]
@@ -1252,7 +1249,6 @@ vg_cast5_expand_key:
 	jne 21b
 	mov ebx, DWORD PTR [esi+64]
 	mov edi, DWORD PTR [esi+72]
-	mov ebp, DWORD PTR [esi+76]
 	mov esi, DWORD PTR [esi+68]
 	mov eax, 0
 	mov edx, 0
@@ -1756,7 +1752,6 @@ vg_cast5_ecb_encrypt:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], edi
-	mov DWORD PTR [eax+44], ebp
 	mov DWORD PTR [eax+36], esi
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+4]
@@ -2466,7 +2461,6 @@ vg_cast5_ecb_encrypt:
 20:
 	mov ebx, DWORD PTR [esi+32]
 	mov edi, DWORD PTR [esi+40]
-	mov ebp, DWORD PTR [esi+44]
 	mov esi, DWORD PTR [esi+36]
 	mov eax, 0
 	mov edx, 0
@@ -2970,7 +2964,6 @@ vg_cast5_ecb_decrypt:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax+32], ebx
 	mov DWORD PTR [eax+40], edi
-	mov DWORD PTR [eax+44], ebp
 	mov DWORD PTR [eax+36], esi
 	mov esi, eax
 	mov ecx, DWORD PTR [esp+4]
@@ -3683,7 +3676,6 @@ vg_cast5_ecb_decrypt:
 20:
 	mov ebx, DWORD PTR [esi+32]
 	mov edi, DWORD PTR [esi+40]
-	mov ebp, DWORD PTR [esi+44]
 	mov esi, DWORD PTR [esi+36]
 	mov eax, 0
 	mov edx, 0

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Cast5.Memory
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -2010,7 +2011,7 @@ theorem arg_in {s : State} (h : EPre s) {i : Nat} (hi : i < 5) :
   exact CallLay.inRegions_sub hA (by omega_arith) (by decide)
 
 /-- The saved registers. -/
-def savedL : List (Reg × Nat) := [(.ebx, savedOff), (.edi, savedOff + 8), (.ebp, savedOff + 12)]
+def savedL : List (Reg × Nat) := [(.ebx, savedOff), (.edi, savedOff + 8)]
 
 theorem saved_eq : saved = savedL ++ [(.esi, savedOff + 4)] := rfl
 theorem restore_eq : restore = Spill.restoreCode .esi saved := rfl
@@ -2021,14 +2022,14 @@ theorem saved_contains {S : BitVec 32} (hfit : S.toNat + 256 ≤ 2 ^ 32) :
     ∀ p ∈ saved, Region.Contains (slotR S 32 16) (addr S p.2) 4 := by
   intro p hp
   simp only [saved, savedOff, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl <;>
   · rw [addr_off hfit _ (by decide)]; exact Offset.contains _ (by decide) (by decide) (by decide)
 
 theorem saved_in {S : BitVec 32} (hfit : S.toNat + 256 ≤ 2 ^ 32) :
     ∀ p ∈ saved, Region.Contains ⟨S.setWidth 64, 256⟩ (addr S p.2) 4 := by
   intro p hp
   simp only [saved, savedOff, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl <;>
   · rw [addr_off hfit _ (by decide)]; exact Offset.contains_base _ (by decide) (by decide)
 
 theorem ofNat_toNat32 (x : BitVec 32) : BitVec.ofNat 32 x.toNat = x := by
@@ -2048,6 +2049,8 @@ theorem argMem_frame (m : Mem) {S : BitVec 32} (hfit : S.toNat + 256 ≤ 2 ^ 32)
 
 theorem ecb_correct (up : Bool) (s : State) (h : EPre s) :
     WP isa (ecb up) s fun s' => abiPreserved s s' ∧ (ecbX up).post s s' := by
+  obtain hfp : noFp (ecb up) = true := by cases up <;> lit_decide
+  refine WP.of_fp hfp ?_
   obtain ⟨S, hS⟩ : ∃ S, arg s 4 = S := ⟨_, rfl⟩
   obtain ⟨K, hK⟩ : ∃ K, arg s 0 = K := ⟨_, rfl⟩
   obtain ⟨R, hR⟩ : ∃ R, arg s 1 = R := ⟨_, rfl⟩
@@ -2137,7 +2140,7 @@ theorem ecb_correct (up : Bool) (s : State) (h : EPre s) :
       rw [Mem.readW_writeW_self32, Nat.sub_zero, ofNat_toNat32]
   -- The registers restored, and the blocks as the contract says.
   obtain fin : ∀ u, LInv s m0 up S D (Spec.Cast5.scheduleAt s.mem (K.setWidth 64)) R.toNat N.toNat N.toNat u →
-      WP isa (.block restore) u fun s' => abiPreserved s s' ∧ (ecbX up).post s s' := by
+      WP isa (.block restore) u fun s' => s'.gpr .ebp = s.gpr .ebp → abiPreserved s s' ∧ (ecbX up).post s s' := by
     intro u hu
     obtain hd := loopMem_disjoint hl
     obtain hs0 : Spill.Saved SM (addr S) g saved := Spill.saveMem_saved_addr s.mem g saved_fits fitS
@@ -2149,7 +2152,7 @@ theorem ecb_correct (up : Bool) (s : State) (h : EPre s) :
         ((hd r hr).2.2.symm).sub_left (Offset.sub _ (by decide) (by decide))
     rw [restore_eq, saved_eq, ← List.append_nil (Spill.restoreCode _ _)]
     refine Spill.restoreBase_ok savedL (by decide) (fun p hp => ?_) (by rw [hu.si, ← saved_eq]; exact hs2)
-      fun s' hr => WP.block_nil ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
+      fun s' hr => WP.block_nil fun hbp => ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
     · rw [hu.si, hu.rd, hu.wr]
       rw [← saved_eq] at hp
       exact slot_rd fitS wS (d := p.2) (n := 4) (by have := saved_fits.1 p hp; omega_arith)
@@ -2158,7 +2161,7 @@ theorem ecb_correct (up : Bool) (s : State) (h : EPre s) :
       · exact (hr.gpr (.ebx, savedOff) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
       · exact (hr.gpr (.esi, savedOff + 4) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
       · exact (hr.gpr (.edi, savedOff + 8) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
-      · exact (hr.gpr (.ebp, savedOff + 12) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
+      · exact hbp
       · exact (hr.other .esp (by decide)).trans hu.sp
     · have dR : ∀ r ∈ loopMem S D N.toNat (s.gpr .esp), Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r := by
         intro r hr'

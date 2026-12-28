@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Cast5.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Mem
@@ -792,8 +793,9 @@ theorem argY_in {s : State} (h : KPreK s) {i : Nat} (hi : i < 4) :
 
 /-- **Key expansion over any look-ups**: the schedule of the key, with the
 callee-saved registers and the return address as they were. -/
-theorem expandKeyWith_wp {lk : Prog isa} (hlk : KeyLk lk) (s : State) (h : KPreK s) :
-    WP isa (expandKeyWith lk) s fun s' => abiPreserved s s' ∧ keyY.post s s' := by
+theorem expandKeyWith_wp {lk : Prog isa} (hlk : KeyLk lk) (hfp : noFp (expandKeyWith lk) = true) (s : State)
+    (h : KPreK s) : WP isa (expandKeyWith lk) s fun s' => abiPreserved s s' ∧ keyY.post s s' := by
+  refine WP.of_fp hfp ?_
   obtain ⟨kk, hkk⟩ : ∃ x, arg s 0 = x := ⟨_, rfl⟩
   obtain ⟨L, hL⟩ : ∃ x, arg s 1 = x := ⟨_, rfl⟩
   obtain ⟨K32, hK32⟩ : ∃ x, arg s 2 = x := ⟨_, rfl⟩
@@ -975,7 +977,7 @@ theorem expandKeyWith_wp {lk : Prog isa} (hlk : KeyLk lk) (s : State) (h : KPreK
         · rw [vsp]; exact dSb.sub_left sv64
       rw [keyRestore_eq, keySaved_eq, ← List.append_nil (Spill.restoreCode _ _)]
       refine Spill.restoreBase_ok keySavedL (by decide) (fun p hp => ?_) (by rw [vsi, ← keySaved_eq]; exact hs2)
-        fun s' hr => WP.block_nil ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
+        fun s' hr => WP.block_nil fun hbp => ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
       · rw [vsi, vrd, vwr]
         rw [← keySaved_eq] at hp
         exact slot_rd fitS wS (d := p.2) (n := 4) (by have := keySaved_fits.1 p hp; omega)
@@ -984,7 +986,7 @@ theorem expandKeyWith_wp {lk : Prog isa} (hlk : KeyLk lk) (s : State) (h : KPreK
         · exact (hr.gpr (.ebx, keySavedOff) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.gpr (.esi, keySavedOff + 4) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.gpr (.edi, keySavedOff + 8) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
-        · exact (hr.gpr (.ebp, keySavedOff + 12) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
+        · exact hbp
         · exact (hr.other .esp (by decide)).trans vsp
       · have dR : ∀ r ∈ ([loR S, ⟨K32.setWidth 64, 128⟩, lkR S, below (v.gpr .esp) 8] : List Region),
             Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r := by
@@ -1207,7 +1209,7 @@ theorem lookupLk : KeyLk (.call lookName lookup) where
 /-- **Key expansion**, with its working space as the fourth argument. -/
 theorem expandKey_wp (s : State) (h : KPreK s) :
     WP isa Impl.Cast5.X86.Ssse3.Key.expandKey s fun s' => abiPreserved s s' ∧ keyY.post s s' :=
-  expandKeyWith_wp lookupLk s h
+  expandKeyWith_wp lookupLk (by lit_decide) s h
 
 /-! ## Constant time -/
 

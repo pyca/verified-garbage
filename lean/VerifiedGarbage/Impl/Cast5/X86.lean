@@ -270,10 +270,10 @@ def advance : List Instr :=
   [.mov .edx (.mem (at_ .esi dataOff)), .alu .add .edx (imm 8), .store (at_ .esi dataOff) .edx,
    .mov .edx (.mem (at_ .esi nOff)), .alu .sub .edx (imm 1), .store (at_ .esi nOff) .edx]
 
-/-- The registers saved in the working space, and where; `esi`, the base,
-is restored last. -/
+/-- The registers saved in the working space (no instruction writes `ebp`),
+and where; `esi`, the base, is restored last. -/
 def saved : List (Reg × Nat) :=
-  [(.ebx, savedOff), (.edi, savedOff + 8), (.ebp, savedOff + 12), (.esi, savedOff + 4)]
+  [(.ebx, savedOff), (.edi, savedOff + 8), (.esi, savedOff + 4)]
 
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
 def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .esi d))
@@ -374,9 +374,10 @@ def copyStep : List Instr :=
   [.movzx8 .ecx (at_ .edi 0), .store8 (at_ .eax 0) .cl, .alu .add .edi (imm 1),
    .alu .add .eax (imm 1), .alu .sub .ebx (imm 1)]
 
-/-- The registers key expansion saves, and where; `esi` is restored last. -/
+/-- The registers key expansion saves (no instruction writes `ebp`), and
+where; `esi` is restored last. -/
 def keySaved : List (Reg × Nat) :=
-  [(.ebx, keySavedOff), (.edi, keySavedOff + 8), (.ebp, keySavedOff + 12), (.esi, keySavedOff + 4)]
+  [(.ebx, keySavedOff), (.edi, keySavedOff + 8), (.esi, keySavedOff + 4)]
 
 def keySave : List Instr := keySaved.map fun (r, d) => .store (at_ .eax d) r
 def keyRestore : List Instr := keySaved.map fun (r, d) => .mov r (.mem (at_ .esi d))

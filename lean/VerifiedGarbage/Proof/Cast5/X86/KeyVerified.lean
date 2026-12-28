@@ -8,6 +8,7 @@ meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.X86.TaintSym
 meta import VerifiedGarbage.Spec.Cast5.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Cast5.X86.Ecb
@@ -861,7 +862,7 @@ def keyX : Contract isa where
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ (∀ i < 4, arg s₁ i = arg s₂ i) ∧ s₁.syms x5678Sym = s₂.syms x5678Sym
 
 /-- The registers key expansion saves. -/
-def keySavedL : List (Reg × Nat) := [(.ebx, keySavedOff), (.edi, keySavedOff + 8), (.ebp, keySavedOff + 12)]
+def keySavedL : List (Reg × Nat) := [(.ebx, keySavedOff), (.edi, keySavedOff + 8)]
 
 theorem keySaved_eq : keySaved = keySavedL ++ [(.esi, keySavedOff + 4)] := rfl
 theorem keyRestore_eq : keyRestore = Spill.restoreCode .esi keySaved := rfl
@@ -872,14 +873,14 @@ theorem keySaved_contains {S : BitVec 32} (hfit : S.toNat + 256 ≤ 2 ^ 32) :
     ∀ p ∈ keySaved, Region.Contains (slotR S 64 16) (addr S p.2) 4 := by
   intro p hp
   simp only [keySaved, keySavedOff, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl <;>
   · rw [addr_off hfit _ (by decide)]; exact Offset.contains _ (by decide) (by decide) (by decide)
 
 theorem keySaved_in {S : BitVec 32} (hfit : S.toNat + 256 ≤ 2 ^ 32) :
     ∀ p ∈ keySaved, Region.Contains ⟨S.setWidth 64, 256⟩ (addr S p.2) 4 := by
   intro p hp
   simp only [keySaved, keySavedOff, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;>
+  rcases hp with rfl | rfl | rfl <;>
   · rw [addr_off hfit _ (by decide)]; exact Offset.contains_base _ (by decide) (by decide)
 
 theorem argK_in {s : State} (h : KPre s) {i : Nat} (hi : i < 4) :
@@ -898,6 +899,7 @@ theorem addr_shift (x : BitVec 32) (a : Nat) : addr (x + BitVec.ofNat 32 a) 0 = 
 
 theorem key_correct (s : State) (h : KPre s) :
     WP isa expandKey s fun s' => abiPreserved s s' ∧ keyX.post s s' := by
+  refine WP.of_fp (show noFp expandKey = true by lit_decide) ?_
   obtain ⟨kk, hkk⟩ : ∃ x, arg s 0 = x := ⟨_, rfl⟩
   obtain ⟨L, hL⟩ : ∃ x, arg s 1 = x := ⟨_, rfl⟩
   obtain ⟨K32, hK32⟩ : ∃ x, arg s 2 = x := ⟨_, rfl⟩
@@ -1077,7 +1079,7 @@ theorem key_correct (s : State) (h : KPre s) :
         · rw [vsp, ← hS]; exact h.dS.sub_left (by rw [hS]; exact slot_sub S (by decide))
       rw [keyRestore_eq, keySaved_eq, ← List.append_nil (Spill.restoreCode _ _)]
       refine Spill.restoreBase_ok keySavedL (by decide) (fun p hp => ?_) (by rw [vsi, ← keySaved_eq]; exact hs2)
-        fun s' hr => WP.block_nil ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
+        fun s' hr => WP.block_nil fun hbp => ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
       · rw [vsi, vrd, vwr]
         rw [← keySaved_eq] at hp
         exact slot_rd fitS wS (d := p.2) (n := 4) (by have := keySaved_fits.1 p hp; omega_arith)
@@ -1086,7 +1088,7 @@ theorem key_correct (s : State) (h : KPre s) :
         · exact (hr.gpr (.ebx, keySavedOff) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.gpr (.esi, keySavedOff + 4) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
         · exact (hr.gpr (.edi, keySavedOff + 8) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
-        · exact (hr.gpr (.ebp, keySavedOff + 12) (by decide)).trans (gpr_setReg_of_ne _ _ (by decide))
+        · exact hbp
         · exact (hr.other .esp (by decide)).trans vsp
       · have dR : ∀ r ∈ ([⟨S.setWidth 64, 64⟩, ⟨K32.setWidth 64, 128⟩, below (v.gpr .esp) 8] : List Region),
             Region.Disjoint ⟨(s.gpr .esp).setWidth 64, 4⟩ r := by
