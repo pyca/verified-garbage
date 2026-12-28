@@ -1462,7 +1462,7 @@ theorem search_run_ct (srch : Srch) : RelCT isa (Two GenCTL) (searchRun srch.cal
       show s.mem.readW _ 32 = _
       rw [← F0.input.stp_eq]; exact low_half L.state.phase
     rw [show [.mov .eax (.mem (param searchWords 7))] ++ searchArgs.drop 1 = searchArgs from rfl]
-    exact WP.of_syms (WP.mono (searchArgs_ok F0 (by rw [allocFrame_gpr _ _ (by decide)]; exact L.ebp)
+    exact WP.of_syms (WP.mono (searchArgs_ok F0 (by rw [allocFrame_gpr _ _ (by decide)]; exact L.edi)
       (by rw [allocFrame_gpr _ _ (by decide)]; exact L.esi) hph hph1 L.used_le) fun u ⟨⟨ha, hfr⟩, k⟩ sy =>
         ⟨o, st, s, a, L, w, F0.stores (by decide) k sy hfr, ha, hfr⟩)
 
@@ -1490,17 +1490,17 @@ open VG.Proof.RsaKeyGen.KeySearch
 /-- A state in the frame, of the public data `q.inputs`. -/
 def AnyFrame (q : GenPoint) (s : State) : Prop := ∃ o used st, GenFrame q.inputs o used st s
 
-theorem anyFrame_pins : Pins AnyFrame [.esp, .ebp] := by
+theorem anyFrame_pins : Pins AnyFrame [.esp, .edi] := by
   rintro q s₁ s₂ ⟨_, _, _, g₁⟩ ⟨_, _, _, g₂⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · rw [g₁.sp, g₂.sp]
-  · rw [g₁.ebp, g₂.ebp]
+  · rw [g₁.edi, g₂.edi]
 
 /-- A state in the frame with `r` loaded with argument `i`. -/
 def Loaded (r : Reg) (i : Nat) (q : GenPoint) (t : State) : Prop :=
   (∃ o, GenInput q.inputs o ∧ t.gpr r = arg o i) ∧ t.gpr .esp = q.inputs.S1 ∧
-    t.gpr .ebp = BitVec.ofNat 32 q.inputs.L
+    t.gpr .edi = BitVec.ofNat 32 q.inputs.L
 
 theorem arg_pub {q : GenPoint} {o₁ o₂ : State} (h₁ : GenInput q.inputs o₁) (h₂ : GenInput q.inputs o₂) {i : Nat}
     (hi : i = 0 ∨ i = 2 ∨ i = 7) : arg o₁ i = arg o₂ i := by
@@ -1509,7 +1509,7 @@ theorem arg_pub {q : GenPoint} {o₁ o₂ : State} (h₁ : GenInput q.inputs o�
   · rw [← h₁.up_eq, ← h₂.up_eq]
   · rw [← h₁.stp_eq, ← h₂.stp_eq]
 
-theorem loaded_pins (r : Reg) {i : Nat} (hi : i = 0 ∨ i = 2 ∨ i = 7) : Pins (Loaded r i) [r, .esp, .ebp] := by
+theorem loaded_pins (r : Reg) {i : Nat} (hi : i = 0 ∨ i = 2 ∨ i = 7) : Pins (Loaded r i) [r, .esp, .edi] := by
   rintro q s₁ s₂ ⟨⟨o₁, i₁, e₁⟩, sp₁, bp₁⟩ ⟨⟨o₂, i₂, e₂⟩, sp₂, bp₂⟩ x hx
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl
@@ -1518,43 +1518,43 @@ theorem loaded_pins (r : Reg) {i : Nat} (hi : i = 0 ∨ i = 2 ∨ i = 7) : Pins 
   · rw [bp₁, bp₂]
 
 /-- An argument loaded from the stack. -/
-theorem load_ok {q : GenPoint} {s : State} (h : AnyFrame q s) (r : Reg) (hr : r ≠ .esp ∧ r ≠ .ebp) {i : Nat}
+theorem load_ok {q : GenPoint} {s : State} (h : AnyFrame q s) (r : Reg) (hr : r ≠ .esp ∧ r ≠ .edi) {i : Nat}
     (hi : i < 8) : WP isa (.block [.mov r (.mem (param 0 i))]) s (Loaded r i q) := by
   obtain ⟨o, used, st, g⟩ := h
   have hb := g.toGenBase
   refine WP.mono (WP.blockKeep [r] (Q := fun t => t.gpr r = arg o i) ?_ (by cases r <;> rfl))
     fun t ⟨e, k, _⟩ => ⟨⟨o, hb.input, e⟩, (k.gpr (by simp [hr.1.symm])).trans hb.sp,
-      (k.gpr (by simp [hr.2.symm])).trans g.ebp⟩
+      (k.gpr (by simp [hr.2.symm])).trans g.edi⟩
   simp only [param_eq, pushWords, Nat.reduceMul, Nat.add_zero]
   xrun [State.ea, at_, hb.arg_ea (i := i) (d := 4 + 4 * i + 16) (by omega_using []), hb.arg_in hi, hb.arg_val hi]
 
-theorem anyFrame_load (r : Reg) (hr : r ≠ .esp ∧ r ≠ .ebp) {i : Nat} (hi : i < 8) :
+theorem anyFrame_load (r : Reg) (hr : r ≠ .esp ∧ r ≠ .edi) {i : Nat} (hi : i < 8) :
     ∀ q s, AnyFrame q s → WP isa (.block [.mov r (.mem (param 0 i))]) s (Loaded r i q) :=
   fun _ _ h => load_ok h r hr hi
 
 theorem finishWith1_ct : RelCT isa (Two AnyFrame) (.block (finishWith 1)) fun _ _ => True := by
   rw [show finishWith 1 = [.mov .eax (.mem (param 0 7))] ++ (finishWith 1).drop 1 from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.eax, .esp, .ebp] anyFrame_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.eax, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .eax (by decide) (by decide)) (loaded_pins .eax (by decide)) (by taint_decide)
 
 theorem finishWith2_ct : RelCT isa (Two AnyFrame) (.block (finishWith 2)) fun _ _ => True := by
   rw [show finishWith 2 = [.mov .eax (.mem (param 0 7))] ++ (finishWith 2).drop 1 from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.eax, .esp, .ebp] anyFrame_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.eax, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .eax (by decide) (by decide)) (loaded_pins .eax (by decide)) (by taint_decide)
 
 theorem finishWith3_ct : RelCT isa (Two AnyFrame) (.block (finishWith 3)) fun _ _ => True := by
   rw [show finishWith 3 = [.mov .eax (.mem (param 0 7))] ++ (finishWith 3).drop 1 from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.eax, .esp, .ebp] anyFrame_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.eax, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .eax (by decide) (by decide)) (loaded_pins .eax (by decide)) (by taint_decide)
 
 theorem nextPrime0_ct : RelCT isa (Two AnyFrame) (.block (nextPrime 0)) fun _ _ => True := by
   rw [show nextPrime 0 = [.mov .eax (.mem (param 0 7))] ++ (nextPrime 0).drop 1 from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.eax, .esp, .ebp] anyFrame_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.eax, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .eax (by decide) (by decide)) (loaded_pins .eax (by decide)) (by taint_decide)
 
 theorem nextPrime1_ct : RelCT isa (Two AnyFrame) (.block (nextPrime 1)) fun _ _ => True := by
   rw [show nextPrime 1 = [.mov .eax (.mem (param 0 7))] ++ (nextPrime 1).drop 1 from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.eax, .esp, .ebp] anyFrame_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.eax, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .eax (by decide) (by decide)) (loaded_pins .eax (by decide)) (by taint_decide)
 
 /-- The key's buffer's pointer and length in `edx` and `ecx`. -/
@@ -1563,7 +1563,7 @@ def ClearAt (q : GenPoint) (v : State) : Prop :=
 
 theorem clearB_ok {q : GenPoint} {s : State} (h : AnyFrame q s) :
     WP isa (.block (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++ ([.alu .add .ecx (.reg .ecx),
-      .alu .add .ecx (.reg .ebp), .mov .eax (.imm 0)] : List Instr))) s (ClearAt q) := by
+      .alu .add .ecx (.reg .edi), .mov .eax (.imm 0)] : List Instr))) s (ClearAt q) := by
   obtain ⟨o, used, st, hf⟩ := h
   have hi := hf.input
   have hv := hi.len_valid
@@ -1572,7 +1572,7 @@ theorem clearB_ok {q : GenPoint} {s : State} (h : AnyFrame q s) :
     fun v ⟨⟨hd, hc⟩, k, _⟩ => ⟨by rw [hd, hi.kp_eq], hc, (k.gpr (by decide)).trans hf.sp⟩
   simp only [four, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd, List.cons_append, List.nil_append]
   xrun [State.ea, at_, hf.arg_ea (i := 0) (d := 20) rfl, hf.arg_in (i := 0) (by decide),
-    hf.arg_val (i := 0) (by decide), hf.ebp, four_val]
+    hf.arg_val (i := 0) (by decide), hf.edi, four_val]
   simp only [← BitVec.ofNat_add]; congr 1; omega_using []
 
 theorem clearAt_pins : Pins ClearAt [.edx, .ecx, .esp] := by
@@ -1586,10 +1586,10 @@ theorem clearAt_pins : Pins ClearAt [.edx, .ecx, .esp] := by
 theorem clearAll_ct : RelCT isa (Two AnyFrame) clearAll fun _ _ => True := by
   unfold clearAll
   refine RelCT.seq (two_post (Ψ := ClearAt) ?_ fun q s h => clearB_ok h) (two_taint _ clearAt_pins (by taint_decide))
-  rw [show ([.mov .edx (.mem (param 0 0))] ++ four ++ [.alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ebp),
+  rw [show ([.mov .edx (.mem (param 0 0))] ++ four ++ [.alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .edi),
     .mov .eax (.imm 0)] : List Instr) = [.mov .edx (.mem (param 0 0))] ++ (four ++ [.alu .add .ecx (.reg .ecx),
-    .alu .add .ecx (.reg .ebp), .mov .eax (.imm 0)]) from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.edx, .esp, .ebp] anyFrame_pins (by taint_decide)
+    .alu .add .ecx (.reg .edi), .mov .eax (.imm 0)]) from rfl]
+  exact two_split0 _ _ [.esp, .edi] [.edx, .esp, .edi] anyFrame_pins (by taint_decide)
     (anyFrame_load .edx (by decide) (by decide)) (loaded_pins .edx (by decide)) (by taint_decide)
 
 theorem fail2_ct : RelCT isa (Two AnyFrame) (fail 2) fun _ _ => True := by
@@ -1751,7 +1751,7 @@ theorem key_run_ct (key : KeyImpl) : RelCT isa (Two KeyIn) (keyRun key.call) fun
     rw [allocFrame_esp, allocFrame_esp, g₁.sp, g₂.sp]
   · rintro q f ⟨s, ⟨o, used, st, g, hk⟩, rfl⟩
     obtain F0 := g.toGenBase.alloc (n := 72) (by decide)
-    exact WP.of_syms (WP.mono (keyArgs_ok F0 (by rw [allocFrame_gpr _ _ (by decide)]; exact g.ebp))
+    exact WP.of_syms (WP.mono (keyArgs_ok F0 (by rw [allocFrame_gpr _ _ (by decide)]; exact g.edi))
       fun u ⟨⟨ha, hfr⟩, k⟩ sy => ⟨o, used, st, s, g, hk, F0.stores (by decide) (k.mono (by decide)) sy hfr, ha, hfr⟩)
 
 end VG.Proof.RsaKeyGen.X86.Generate
@@ -1778,13 +1778,13 @@ open VG.Proof.RsaKeyGen.KeySearch
 def DecAt (q : GenPoint) (s : State) : Prop :=
   ∃ o used st, GenFrame q.inputs o used st s ∧ s.gpr .eax = arg o 7 ∧ 1 ≤ st.left
 
-theorem decAt_pins : Pins DecAt [.eax, .esp, .ebp] := by
+theorem decAt_pins : Pins DecAt [.eax, .esp, .edi] := by
   rintro q s₁ s₂ ⟨o₁, _, _, g₁, e₁, _⟩ ⟨o₂, _, _, g₂, e₂, _⟩ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
   · rw [e₁, e₂, arg_pub (i := 7) g₁.input g₂.input (.inr (.inr rfl))]
   · rw [g₁.sp, g₂.sp]
-  · rw [g₁.ebp, g₂.ebp]
+  · rw [g₁.edi, g₂.edi]
 
 theorem decNext_ct : RelCT isa (Two DecAt) (.block (([.mov .ecx (.mem (st 40)), .alu .sub .ecx (.imm 1),
     .store (st 40) .ecx, .mov .ecx (.mem (st 44)), .alu .sbb .ecx (.imm 0), .store (st 44) .ecx] : List Instr) ++
@@ -1794,7 +1794,7 @@ theorem decNext_ct : RelCT isa (Two DecAt) (.block (([.mov .ecx (.mem (st 40)), 
       .alu .sbb .ecx (.imm 0), .store (st 44) .ecx] ++ nextPrime 0 : List Instr) =
     ([.mov .ecx (.mem (st 40)), .alu .sub .ecx (.imm 1), .store (st 40) .ecx, .mov .ecx (.mem (st 44)),
       .alu .sbb .ecx (.imm 0), .store (st 44) .ecx] ++ [.mov .eax (.mem (param 0 7))]) ++ (nextPrime 0).drop 1 from rfl]
-  refine two_split0 _ _ [.eax, .esp, .ebp] [.eax, .esp, .ebp] decAt_pins (by taint_decide) ?_
+  refine two_split0 _ _ [.eax, .esp, .edi] [.eax, .esp, .edi] decAt_pins (by taint_decide) ?_
     (loaded_pins .eax (i := 7) (by decide)) (by taint_decide)
   rintro q s ⟨o, used, st, g, hax, hl⟩
   exact WP.block_append (WP.mono (dec_ok g hax hl) fun t ⟨g1, _, _⟩ => load_ok ⟨o, used, _, g1⟩ .eax (by decide)
@@ -1829,7 +1829,7 @@ theorem head_ct : RelCT isa (Two AfterCT) (.block [.mov .edx (.mem (param 0 2)),
   rw [show ([.mov .edx (.mem (param 0 2)), .mov .ecx (.mem (at_ .edx 0)), .alu .add .esi (.reg .ecx),
       .alu .cmp .eax (.imm 0)] : List Instr) = [.mov .edx (.mem (param 0 2))] ++
     [.mov .ecx (.mem (at_ .edx 0)), .alu .add .esi (.reg .ecx), .alu .cmp .eax (.imm 0)] from rfl]
-  refine two_split _ _ [.esp, .ebp] [.edx, .esp, .ebp]
+  refine two_split _ _ [.esp, .edi] [.edx, .esp, .edi]
     (fun q s₁ s₂ h₁ h₂ => anyFrame_pins q s₁ s₂ h₁.any h₂.any) (by taint_decide)
     (fun q s h => load_ok h.any .edx (by decide) (by decide)) (loaded_pins .edx (i := 2) (.inr (.inl rfl)))
     (by taint_decide) ?_
@@ -1853,7 +1853,7 @@ theorem exhausted_ct : RelCT isa (Two MidCT) exhaustedGen fun _ _ => True := by
       [.mov .ecx (.mem (st 44)), .alu .cmp .ecx (.imm 1), .alu .sbb .ecx (.reg .ecx), .mov .edx (.mem (st 40)),
         .alu .cmp .edx (.imm 2), .alu .sbb .edx (.reg .edx), .alu .and .ecx (.reg .edx),
         .alu .test .ecx (.reg .ecx)] from rfl]
-    refine two_split _ _ [.esp, .ebp] [.eax, .esp, .ebp]
+    refine two_split _ _ [.esp, .edi] [.eax, .esp, .edi]
       (fun q s₁ s₂ h₁ h₂ => anyFrame_pins q s₁ s₂ h₁.any h₂.any) (by taint_decide)
       (fun q s h => load_ok h.any .eax (by decide) (by decide)) (loaded_pins .eax (i := 7) (.inr (.inr rfl)))
       (by taint_decide) ?_
@@ -1913,7 +1913,7 @@ theorem accepted_ct (key : KeyImpl) :
   refine RelCT.seq (M := isa) (R := Two PhCT) ?_ ?_
   · rw [show ([.mov .eax (.mem (param 0 7)), .mov .ecx (.mem (st 32)), .alu .cmp .ecx (.imm 0)] : List Instr) =
       [.mov .eax (.mem (param 0 7))] ++ [.mov .ecx (.mem (st 32)), .alu .cmp .ecx (.imm 0)] from rfl]
-    refine two_split _ _ [.esp, .ebp] [.eax, .esp, .ebp]
+    refine two_split _ _ [.esp, .edi] [.eax, .esp, .edi]
       (fun q s₁ s₂ h₁ h₂ => anyFrame_pins q s₁ s₂ h₁.1.any h₂.1.any) (by taint_decide)
       (fun q s h => load_ok h.1.any .eax (by decide) (by decide)) (loaded_pins .eax (i := 7) (.inr (.inr rfl)))
       (by taint_decide) ?_
@@ -2087,7 +2087,7 @@ theorem loop_done (srch : Srch) (key : KeyImpl) (q : GenPoint) (s : State) (h : 
 
 theorem finish_ct : RelCT isa (Two DoneCT) (.block finish) fun _ _ => True := by
   rw [show finish = [.mov .edx (.mem (param 0 2))] ++ (results.drop 1 ++ Impl.Mont.X86.Compact.restoreRegs) from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.edx, .esp, .ebp]
+  exact two_split0 _ _ [.esp, .edi] [.edx, .esp, .edi]
     (fun q s₁ s₂ ⟨o₁, _, d₁⟩ ⟨o₂, _, d₂⟩ => anyFrame_pins q s₁ s₂ ⟨o₁, _, _, d₁.1⟩ ⟨o₂, _, _, d₂.1⟩)
     (by taint_decide) (fun q s ⟨o, _, d⟩ => load_ok ⟨o, _, _, d.1⟩ .edx (by decide) (by decide))
     (loaded_pins .edx (i := 2) (.inr (.inl rfl))) (by taint_decide)
@@ -2128,11 +2128,11 @@ theorem clearLoB_ok {q : GenPoint} {t : State} (h : ClrF q t) :
     fun v ⟨⟨hd, hc⟩, k, _⟩ => ⟨by rw [hd, hi.kp_eq], hc, (k.gpr (by decide)).trans hf.sp⟩
   simp only [four, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd, List.cons_append, List.nil_append]
   xrun [State.ea, at_, hf.arg_ea (i := 0) (d := 20) rfl, hf.arg_in (i := 0) (by decide),
-    hf.arg_val (i := 0) (by decide), hf.ebp, four_val]
+    hf.arg_val (i := 0) (by decide), hf.edi, four_val]
 
 theorem clearHiB_ok {q : GenPoint} {t : State} (h : ClrF q t) :
     WP isa (.block (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++ ([.alu .add .edx (.reg .ecx),
-      .alu .add .edx (.reg .ebp), .mov .eax (.imm 0)] : List Instr))) t (ZeroHi q) := by
+      .alu .add .edx (.reg .edi), .mov .eax (.imm 0)] : List Instr))) t (ZeroHi q) := by
   obtain ⟨o, st, hf⟩ := h
   have hi := hf.input
   refine WP.mono (WP.blockKeep [.eax, .ecx, .edx] (Q := fun v =>
@@ -2141,10 +2141,10 @@ theorem clearHiB_ok {q : GenPoint} {t : State} (h : ClrF q t) :
     fun v ⟨⟨hd, hc⟩, k, _⟩ => ⟨by rw [hd, hi.kp_eq], hc, (k.gpr (by decide)).trans hf.sp⟩
   simp only [four, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd, List.cons_append, List.nil_append]
   xrun [State.ea, at_, hf.arg_ea (i := 0) (d := 20) rfl, hf.arg_in (i := 0) (by decide),
-    hf.arg_val (i := 0) (by decide), hf.ebp, four_val]
+    hf.arg_val (i := 0) (by decide), hf.edi, four_val]
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, show 4 * q.inputs.L + q.inputs.L = 5 * q.inputs.L by omega_using []]
 
-theorem clrF_pins : Pins ClrF [.esp, .ebp] :=
+theorem clrF_pins : Pins ClrF [.esp, .edi] :=
   fun q s₁ s₂ ⟨o₁, st₁, g₁⟩ ⟨o₂, st₂, g₂⟩ => anyFrame_pins q s₁ s₂ ⟨o₁, 0, st₁, g₁⟩ ⟨o₂, 0, st₂, g₂⟩
 
 theorem clearLo_ct : RelCT isa (Two ClrF) (.seq (.block (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++
@@ -2152,19 +2152,19 @@ theorem clearLo_ct : RelCT isa (Two ClrF) (.seq (.block (([.mov .edx (.mem (para
   refine RelCT.seq (two_post (Ψ := ZeroLo) ?_ fun q t h => clearLoB_ok h) (two_taint _ zeroLo_pins (by taint_decide))
   rw [show (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++ ([.mov .eax (.imm 0)] : List Instr)) =
     [.mov .edx (.mem (param 0 0))] ++ (four ++ [.mov .eax (.imm 0)]) from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.edx, .esp, .ebp] clrF_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.edx, .esp, .edi] clrF_pins (by taint_decide)
     (fun q s ⟨o, st, g⟩ => load_ok ⟨o, 0, st, g⟩ .edx (by decide) (by decide))
     (loaded_pins .edx (i := 0) (.inl rfl)) (by taint_decide)
 
 theorem clearHi_ct : RelCT isa (Two ClrF) (.seq (.block (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++
-    ([.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .ebp), .mov .eax (.imm 0)] : List Instr))) zeroLoop)
+    ([.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .edi), .mov .eax (.imm 0)] : List Instr))) zeroLoop)
     fun _ _ => True := by
   refine RelCT.seq (two_post (Ψ := ZeroHi) ?_ fun q t h => clearHiB_ok h) (two_taint _ zeroHi_pins (by taint_decide))
   rw [show (([.mov .edx (.mem (param 0 0))] : List Instr) ++ four ++
-      ([.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .ebp), .mov .eax (.imm 0)] : List Instr)) =
-    [.mov .edx (.mem (param 0 0))] ++ (four ++ [.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .ebp),
+      ([.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .edi), .mov .eax (.imm 0)] : List Instr)) =
+    [.mov .edx (.mem (param 0 0))] ++ (four ++ [.alu .add .edx (.reg .ecx), .alu .add .edx (.reg .edi),
       .mov .eax (.imm 0)]) from rfl]
-  exact two_split0 _ _ [.esp, .ebp] [.edx, .esp, .ebp] clrF_pins (by taint_decide)
+  exact two_split0 _ _ [.esp, .edi] [.edx, .esp, .edi] clrF_pins (by taint_decide)
     (fun q s ⟨o, st, g⟩ => load_ok ⟨o, 0, st, g⟩ .edx (by decide) (by decide))
     (loaded_pins .edx (i := 0) (.inl rfl)) (by taint_decide)
 

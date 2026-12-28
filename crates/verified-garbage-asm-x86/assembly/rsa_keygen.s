@@ -144,27 +144,11 @@ vg_rsa_generate:
 	push esi
 	push edi
 	mov eax, DWORD PTR [esp+48]
-	mov ebp, DWORD PTR [eax+8]
+	mov edi, DWORD PTR [eax+8]
 	mov esi, 0
 	mov ebx, 4
-	mov ecx, DWORD PTR [eax+52]
-	xor ecx, 50331648
-	or ecx, DWORD PTR [eax+48]
-	cmp ecx, 1
-	sbb ecx, ecx
-	mov edx, ebp
-	add edx, edx
-	add edx, edx
-	add edx, edx
-	mov edi, edx
-	add edi, edi
-	add edi, edx
-	and edi, ecx
-	mov eax, 40
-	mul ebp
-	add edi, eax
 	mov edx, DWORD PTR [esp+20]
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	mov eax, 0
@@ -174,11 +158,11 @@ vg_rsa_generate:
 	sub ecx, 1
 	jne 20b
 	mov edx, DWORD PTR [esp+20]
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	add edx, ecx
-	add edx, ebp
+	add edx, edi
 	mov eax, 0
 21:
 	mov BYTE PTR [edx], al
@@ -192,16 +176,16 @@ vg_rsa_generate:
 	mov ecx, DWORD PTR [eax+32]
 	mov edx, 0
 	sub edx, ecx
-	and edx, ebp
+	and edx, edi
 	mov DWORD PTR [esp+24], edx
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, DWORD PTR [esp+68]
 	mov DWORD PTR [esp+20], ecx
 	add ecx, edx
 	mov DWORD PTR [esp], ecx
-	mov DWORD PTR [esp+4], ebp
+	mov DWORD PTR [esp+4], edi
 	mov ecx, DWORD PTR [esp+76]
 	mov DWORD PTR [esp+8], ecx
 	mov ecx, eax
@@ -242,7 +226,7 @@ vg_rsa_generate:
 	lea esp, [esp-72]
 	test byte ptr [esp], 0
 	mov ecx, DWORD PTR [esp+92]
-	mov edx, ebp
+	mov edx, edi
 	add edx, edx
 	mov DWORD PTR [esp], ecx
 	mov DWORD PTR [esp+4], edx
@@ -251,19 +235,19 @@ vg_rsa_generate:
 	mov DWORD PTR [esp+12], edx
 	add ecx, edx
 	mov DWORD PTR [esp+16], ecx
-	mov DWORD PTR [esp+20], ebp
-	add ecx, ebp
+	mov DWORD PTR [esp+20], edi
+	add ecx, edi
 	mov DWORD PTR [esp+24], ecx
-	mov DWORD PTR [esp+28], ebp
-	add ecx, ebp
+	mov DWORD PTR [esp+28], edi
+	add ecx, edi
 	mov DWORD PTR [esp+32], ecx
-	mov DWORD PTR [esp+36], ebp
-	add ecx, ebp
+	mov DWORD PTR [esp+36], edi
+	add ecx, edi
 	mov DWORD PTR [esp+40], ecx
-	mov DWORD PTR [esp+44], ebp
-	add ecx, ebp
+	mov DWORD PTR [esp+44], edi
+	add ecx, edi
 	mov DWORD PTR [esp+48], ecx
-	mov DWORD PTR [esp+52], ebp
+	mov DWORD PTR [esp+52], edi
 	mov ecx, DWORD PTR [esp+120]
 	add ecx, 48
 	mov DWORD PTR [esp+56], ecx
@@ -280,11 +264,11 @@ vg_rsa_generate:
 	cmp eax, 2
 	je 213f
 	mov edx, DWORD PTR [esp+20]
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
-	add ecx, ebp
+	add ecx, edi
 	mov eax, 0
 215:
 	mov BYTE PTR [edx], al
@@ -301,7 +285,22 @@ vg_rsa_generate:
 	jmp 214f
 213:
 	mov eax, DWORD PTR [esp+48]
-	mov DWORD PTR [eax], edi
+	mov ecx, DWORD PTR [eax+52]
+	xor ecx, 50331648
+	or ecx, DWORD PTR [eax+48]
+	cmp ecx, 1
+	sbb ecx, ecx
+	mov edx, edi
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	and ecx, edx
+	add ecx, edx
+	add edx, edx
+	add edx, ecx
+	add edx, ecx
+	add edx, ecx
+	mov DWORD PTR [eax], edx
 	mov ecx, 0
 	mov DWORD PTR [eax+4], ecx
 	mov ecx, 0
@@ -321,7 +320,22 @@ vg_rsa_generate:
 	jmp 210f
 29:
 	mov eax, DWORD PTR [esp+48]
-	mov DWORD PTR [eax], edi
+	mov ecx, DWORD PTR [eax+52]
+	xor ecx, 50331648
+	or ecx, DWORD PTR [eax+48]
+	cmp ecx, 1
+	sbb ecx, ecx
+	mov edx, edi
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	and ecx, edx
+	add ecx, edx
+	add edx, edx
+	add edx, ecx
+	add edx, ecx
+	add edx, ecx
+	mov DWORD PTR [eax], edx
 	mov ecx, 0
 	mov DWORD PTR [eax+4], ecx
 	mov ecx, 1
@@ -331,11 +345,11 @@ vg_rsa_generate:
 	jmp 28f
 27:
 	mov edx, DWORD PTR [esp+20]
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
-	add ecx, ebp
+	add ecx, edi
 	mov eax, 0
 216:
 	mov BYTE PTR [edx], al
@@ -369,7 +383,22 @@ vg_rsa_generate:
 	sbb ecx, 0
 	mov DWORD PTR [eax+44], ecx
 	mov eax, DWORD PTR [esp+48]
-	mov DWORD PTR [eax], edi
+	mov ecx, DWORD PTR [eax+52]
+	xor ecx, 50331648
+	or ecx, DWORD PTR [eax+48]
+	cmp ecx, 1
+	sbb ecx, ecx
+	mov edx, edi
+	add edx, edx
+	add edx, edx
+	add edx, edx
+	and ecx, edx
+	add ecx, edx
+	add edx, edx
+	add edx, ecx
+	add edx, ecx
+	add edx, ecx
+	mov DWORD PTR [eax], edx
 	mov ecx, 0
 	mov DWORD PTR [eax+4], ecx
 	mov ecx, 0
@@ -378,11 +407,11 @@ vg_rsa_generate:
 	jmp 218f
 217:
 	mov edx, DWORD PTR [esp+20]
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
-	add ecx, ebp
+	add ecx, edi
 	mov eax, 0
 219:
 	mov BYTE PTR [edx], al

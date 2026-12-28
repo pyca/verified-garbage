@@ -54,16 +54,16 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4tEJDCLaAi+AAAAALsEAAAAi0g0gfEAAAADC0gwg/kBGcmJ6gHSAdIB0onXAf8B1yHPuCgAAAD35QHHi1QkFInpAckBybgAAAAA"
+        r#".base64 "U1VWV4tEJDCLeAi+AAAAALsEAAAAi1QkFIn5AckBybgAAAAA"
 20:
 .base64 "iAKDwgGD6QE="
 jne 20b
-.base64 "i1QkFInpAckByQHKAeq4AAAAAA=="
+.base64 "i1QkFIn5AckByQHKAfq4AAAAAA=="
 21:
 .base64 "iAKDwgGD6QE="
 jne 21b
 22:
-.base64 "jWQk0PYEJACLRCRgi0ggugAAAAApyiHqiVQkGInpAckByQNMJESJTCQUAdGJDCSJbCQEi0wkTIlMJAiJwYPBMIlMJAy5CAAAAIlMJBCLTCRUKfGJTCQgg/kBGdIh8otMJFAB8SnRiUwkHItMJFiJTCQki0wkXIlMJCiJRCQs"
+.base64 "jWQk0PYEJACLRCRgi0ggugAAAAApyiH6iVQkGIn5AckByQNMJESJTCQUAdGJDCSJfCQEi0wkTIlMJAiJwYPBMIlMJAy5CAAAAIlMJBCLTCRUKfGJTCQgg/kBGdIh8otMJFAB8SnRiUwkHItMJFiJTCQki0wkXIlMJCiJRCQs"
 call {vg_rsa_prime_search}
 .base64 "jWQkMItUJByLCgHOg/gA"
 je 23f
@@ -73,20 +73,20 @@ je 25f
 je 27f
 .base64 "i0QkMItIIIP5AA=="
 je 29f
-.base64 "jWQkuPYEJACLTCRcieoB0okMJIlUJAQB0YlMJAiJVCQMAdGJTCQQiWwkFAHpiUwkGIlsJBwB6YlMJCCJbCQkAemJTCQoiWwkLAHpiUwkMIlsJDSLTCR4g8EwiUwkOLkIAAAAiUwkPItMJHCJTCRAi0wkdIlMJEQ="
+.base64 "jWQkuPYEJACLTCRcifoB0okMJIlUJAQB0YlMJAiJVCQMAdGJTCQQiXwkFAH5iUwkGIl8JBwB+YlMJCCJfCQkAfmJTCQoiXwkLAH5iUwkMIl8JDSLTCR4g8EwiUwkOLkIAAAAiUwkPItMJHCJTCRAi0wkdIlMJEQ="
 call {vg_rsa_keygen_key}
 .base64 "jWQkSIP4AQ=="
 je 211f
 .base64 "g/gC"
 je 213f
-.base64 "i1QkFInpAckByQHJAem4AAAAAA=="
+.base64 "i1QkFIn5AckByQHJAfm4AAAAAA=="
 215:
 .base64 "iAKDwgGD6QE="
 jne 215b
 .base64 "i0QkMLkAAAAAiUggiUgkiUgoiUgsuwIAAAA="
 jmp 214f
 213:
-.base64 "i0QkMIk4uQAAAACJSAS5AAAAAIlIILsEAAAA"
+.base64 "i0QkMItINIHxAAAAAwtIMIP5ARnJifoB0gHSAdIh0QHRAdIBygHKAcqJELkAAAAAiUgEuQAAAACJSCC7BAAAAA=="
 214:
 jmp 212f
 211:
@@ -94,11 +94,11 @@ jmp 212f
 212:
 jmp 210f
 29:
-.base64 "i0QkMIk4uQAAAACJSAS5AQAAAIlIILsEAAAA"
+.base64 "i0QkMItINIHxAAAAAwtIMIP5ARnJifoB0gHSAdIh0QHRAdIBygHKAcqJELkAAAAAiUgEuQEAAACJSCC7BAAAAA=="
 210:
 jmp 28f
 27:
-.base64 "i1QkFInpAckByQHJAem4AAAAAA=="
+.base64 "i1QkFIn5AckByQHJAfm4AAAAAA=="
 216:
 .base64 "iAKDwgGD6QE="
 jne 216b
@@ -108,10 +108,10 @@ jmp 26f
 25:
 .base64 "i0QkMItILIP5ARnJi1Aog/oCGdIh0YXJ"
 jne 217f
-.base64 "i0gog+kBiUgoi0gsg9kAiUgsi0QkMIk4uQAAAACJSAS5AAAAAIlIILsEAAAA"
+.base64 "i0gog+kBiUgoi0gsg9kAiUgsi0QkMItINIHxAAAAAwtIMIP5ARnJifoB0gHSAdIh0QHRAdIBygHKAcqJELkAAAAAiUgEuQAAAACJSCC7BAAAAA=="
 jmp 218f
 217:
-.base64 "i1QkFInpAckByQHJAem4AAAAAA=="
+.base64 "i1QkFIn5AckByQHJAfm4AAAAAA=="
 219:
 .base64 "iAKDwgGD6QE="
 jne 219b

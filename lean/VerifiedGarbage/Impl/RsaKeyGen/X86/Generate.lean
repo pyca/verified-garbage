@@ -16,9 +16,10 @@ and the generations left) and, for `q`'s search, `p` in the key's buffer.
 
 As the prime search does (`Impl/RsaKeyGen/X86/Search.lean`), the controller's
 own state is in the callee-saved registers, which both callees keep: the
-octets consumed in `esi`, the status in `ebx` (4 while the search goes on),
-the counted candidates each prime's search starts with in `edi`, and the
-primes' octets `p_len` in `ebp`. It saves them in a frame of 16 bytes; the
+octets consumed in `esi`, the status in `ebx` (4 while the search goes on)
+and the primes' octets `p_len` in `edi`; the counted candidates each prime's
+search starts with come from `p_len` and the exponent when it starts. It
+saves them in a frame of 16 bytes; the
 pointers and lengths it reads from its own stack arguments each time, and
 passes each call's in a frame of its arguments. The state's `u64` words are
 read and written as their halves; the generations left, which the caller
@@ -48,35 +49,38 @@ def param (extra i : Nat) : MemOp := argAt (pushWords + extra) i
 /-- `[eax + d]`: the state's bytes from `d`, its pointer in `eax`. -/
 def st (d : Nat) : MemOp := at_ .eax d
 
-/-- `p_len`, nothing consumed, the search goes on, and the counted
-candidates of a prime's search: `40 p_len`, or `64 p_len` for an exponent of
-3 (its eight octets, most significant first: the low half zero and the high
-half `3 · 2^24`), from the mask `ecx` of `e = 3`. -/
+/-- `p_len`, nothing consumed, and the search goes on. -/
 def entry : List Instr :=
-  [.mov .eax (.mem (param 0 7)), .mov .ebp (.mem (st 8)), .mov .esi (.imm 0), .mov .ebx (.imm 4),
-    .mov .ecx (.mem (st 52)), .alu .xor .ecx (.imm 0x03000000), .alu .or .ecx (.mem (st 48)),
+  [.mov .eax (.mem (param 0 7)), .mov .edi (.mem (st 8)), .mov .esi (.imm 0), .mov .ebx (.imm 4)]
+
+/-- The counted candidates of a prime's search, in `edx`: `40 p_len`, or
+`64 p_len` for an exponent of 3 (its eight octets, most significant first:
+the low half zero and the high half `3 · 2^24`), from the mask `ecx` of
+`e = 3`, as `16 p_len + 3 (8 p_len + (8 p_len & mask))`. -/
+def limit : List Instr :=
+  [.mov .ecx (.mem (st 52)), .alu .xor .ecx (.imm 0x03000000), .alu .or .ecx (.mem (st 48)),
     .alu .cmp .ecx (.imm 1), .alu .sbb .ecx (.reg .ecx),
-    .mov .edx (.reg .ebp), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
-    .mov .edi (.reg .edx), .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edx), .alu .and .edi (.reg .ecx),
-    .mov .eax (.imm 40), .mul .ebp, .alu .add .edi (.reg .eax)]
+    .mov .edx (.reg .edi), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
+    .alu .and .ecx (.reg .edx), .alu .add .ecx (.reg .edx), .alu .add .edx (.reg .edx),
+    .alu .add .edx (.reg .ecx), .alu .add .edx (.reg .ecx), .alu .add .edx (.reg .ecx)]
 
 /-- `ecx` zeros from `edx` (at least one), `eax` zero. -/
 def zeroLoop : Prog isa :=
   .loop (.block [.store8 (at_ .edx 0) .al, .alu .add .edx (.imm 1), .alu .sub .ecx (.imm 1)]) .ne
 
 /-- `ecx := 4 p_len`. -/
-def four : List Instr := [.mov .ecx (.reg .ebp), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx)]
+def four : List Instr := [.mov .ecx (.reg .edi), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx)]
 
 /-- The key's buffer but `p`: `4 p_len` octets from `key`, then from
 `key + 5 p_len`. -/
 def clearAround : Prog isa :=
   .seq (.seq (.block ([.mov .edx (.mem (param 0 0))] ++ four ++ [.mov .eax (.imm 0)])) zeroLoop)
     (.seq (.block ([.mov .edx (.mem (param 0 0))] ++ four ++ [.alu .add .edx (.reg .ecx),
-      .alu .add .edx (.reg .ebp), .mov .eax (.imm 0)])) zeroLoop)
+      .alu .add .edx (.reg .edi), .mov .eax (.imm 0)])) zeroLoop)
 
 /-- The whole key's buffer, `9 p_len` octets. -/
 def clearAll : Prog isa := .seq
-  (.block ([.mov .edx (.mem (param 0 0))] ++ four ++ [.alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ebp),
+  (.block ([.mov .edx (.mem (param 0 0))] ++ four ++ [.alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .edi),
     .mov .eax (.imm 0)]))
   zeroLoop
 
@@ -89,10 +93,10 @@ no region holds: `edx` all ones when the length left is 0 masks `used`).
 In the call's frame of arguments. -/
 def searchArgs : List Instr :=
   [.mov .eax (.mem (param searchWords 7)), .mov .ecx (.mem (st 32)), .mov .edx (.imm 0),
-    .alu .sub .edx (.reg .ecx), .alu .and .edx (.reg .ebp), .store (at_ .esp 24) .edx,
-    .mov .ecx (.reg .ebp), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
+    .alu .sub .edx (.reg .ecx), .alu .and .edx (.reg .edi), .store (at_ .esp 24) .edx,
+    .mov .ecx (.reg .edi), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
     .alu .add .ecx (.mem (param searchWords 0)), .store (at_ .esp 20) .ecx, .alu .add .ecx (.reg .edx),
-    .store (at_ .esp 0) .ecx, .store (at_ .esp 4) .ebp,
+    .store (at_ .esp 0) .ecx, .store (at_ .esp 4) .edi,
     .mov .ecx (.mem (param searchWords 2)), .store (at_ .esp 8) .ecx,
     .mov .ecx (.reg .eax), .alu .add .ecx (.imm 48), .store (at_ .esp 12) .ecx,
     .mov .ecx (.imm 8), .store (at_ .esp 16) .ecx,
@@ -109,14 +113,14 @@ p_len` for `j = 0, 2, 4, 5, 6, 7, 8`, of `2 p_len` octets for `n` and `d`
 and `p_len` for the others; `e` the state's last word, of 8 octets; the
 working space. In the call's frame of arguments. -/
 def keyArgs : List Instr :=
-  [.mov .ecx (.mem (param keyWords 0)), .mov .edx (.reg .ebp), .alu .add .edx (.reg .edx),
+  [.mov .ecx (.mem (param keyWords 0)), .mov .edx (.reg .edi), .alu .add .edx (.reg .edx),
     .store (at_ .esp 0) .ecx, .store (at_ .esp 4) .edx, .alu .add .ecx (.reg .edx),
     .store (at_ .esp 8) .ecx, .store (at_ .esp 12) .edx, .alu .add .ecx (.reg .edx),
-    .store (at_ .esp 16) .ecx, .store (at_ .esp 20) .ebp, .alu .add .ecx (.reg .ebp),
-    .store (at_ .esp 24) .ecx, .store (at_ .esp 28) .ebp, .alu .add .ecx (.reg .ebp),
-    .store (at_ .esp 32) .ecx, .store (at_ .esp 36) .ebp, .alu .add .ecx (.reg .ebp),
-    .store (at_ .esp 40) .ecx, .store (at_ .esp 44) .ebp, .alu .add .ecx (.reg .ebp),
-    .store (at_ .esp 48) .ecx, .store (at_ .esp 52) .ebp,
+    .store (at_ .esp 16) .ecx, .store (at_ .esp 20) .edi, .alu .add .ecx (.reg .edi),
+    .store (at_ .esp 24) .ecx, .store (at_ .esp 28) .edi, .alu .add .ecx (.reg .edi),
+    .store (at_ .esp 32) .ecx, .store (at_ .esp 36) .edi, .alu .add .ecx (.reg .edi),
+    .store (at_ .esp 40) .ecx, .store (at_ .esp 44) .edi, .alu .add .ecx (.reg .edi),
+    .store (at_ .esp 48) .ecx, .store (at_ .esp 52) .edi,
     .mov .ecx (.mem (param keyWords 7)), .alu .add .ecx (.imm 48), .store (at_ .esp 56) .ecx,
     .mov .ecx (.imm 8), .store (at_ .esp 60) .ecx,
     .mov .ecx (.mem (param keyWords 5)), .store (at_ .esp 64) .ecx,
@@ -132,9 +136,9 @@ def searchRun : Prog isa :=
 def keyRun : Prog isa :=
   .frame (.alloc (4 * keyWords)) (.seq (.block keyArgs) key) (.free (4 * keyWords))
 
-/-- The next prime's search, from all its counted candidates, in `phase`. -/
+/-- The next prime's search, from all its counted candidates (`limit`), in `phase`. -/
 def nextPrime (phase : Nat) : List Instr :=
-  [.mov .eax (.mem (param 0 7)), .store (st 0) .edi, .mov .ecx (.imm 0), .store (st 4) .ecx,
+  [.mov .eax (.mem (param 0 7))] ++ limit ++ [.store (st 0) .edx, .mov .ecx (.imm 0), .store (st 4) .ecx,
     .mov .ecx (.imm (BitVec.ofNat 32 phase)), .store (st 32) .ecx, .mov .ebx (.imm 4)]
 
 /-- The search ends with `status`: no phase or generations left. -/

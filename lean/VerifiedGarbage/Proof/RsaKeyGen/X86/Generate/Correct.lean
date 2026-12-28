@@ -172,7 +172,7 @@ theorem head_ok {p : GenPublic} {o s t : State} {final : KeySearchResult} {used 
     have hreq := ha.req
     rw [← hu'] at hreq
     obtain F' : GenFrame p o (used + (rOf p o used st).used) ⟨st.left, st.phase, (rOf p o used st).remaining⟩ u :=
-      ⟨hb.step k (by decide) sy hm, hle, (k.gpr (by decide)).trans hf.ebp,
+      ⟨hb.step k (by decide) sy hm, hle,
         by rw [hsi, ← BitVec.ofNat_add], (k.gpr (by decide)).trans hf.edi, by rw [hu']; exact hf.random,
         by rw [hu']; exact hf.state⟩
     obtain hbx : u.gpr .ebx = 4 := (k.gpr (by decide)).trans ha.ebx
@@ -251,7 +251,7 @@ theorem clearAll_ok {p : GenPublic} {o t : State} {used : Nat} {st : KeyProgress
     fun v ⟨⟨hd, hc, ha, hm⟩, k, sy⟩ => ?_)
   · simp only [four, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd, List.cons_append, List.nil_append]
     xrun [State.ea, at_, hf.arg_ea (i := 0) (d := 20) rfl, hf.arg_in (i := 0) (by decide),
-      hf.arg_val (i := 0) (by decide), hf.ebp, four_val]
+      hf.arg_val (i := 0) (by decide), hf.edi, four_val]
     simp only [← BitVec.ofNat_add]; congr 1; omega_using []
   obtain hfv : GenFrame p o used st v := hf.keyWrite (k.mono (by simp)) sy (R := kR o)
     (fun x hx => hx) (by rw [hm]; exact Frame.refl _ _)
@@ -282,7 +282,7 @@ theorem GenFrame.stateWrite {p : GenPublic} {o t u : State} {used : Nat} {st st'
   obtain fc : Frame (changes o) t.mem u.mem := fr.sub fun r hr => by
     obtain rfl := List.mem_singleton.mp hr; exact ⟨sR o, by simp [changes], hS⟩
   refine ⟨hf.toGenBase.keep k (fun h => (hrs _ h).1 rfl) sy sv fc, hf.used_le,
-    (k.gpr fun h => (hrs _ h).2.1 rfl).trans hf.ebp, (k.gpr fun h => (hrs _ h).2.2.1 rfl).trans hf.esi,
+    (k.gpr fun h => (hrs _ h).2.2.1 rfl).trans hf.esi,
     (k.gpr fun h => (hrs _ h).2.2.2 rfl).trans hf.edi, ?_, hst⟩
   rw [← hf.random]
   refine bytes_keep (R := ⟨p.rp.setWidth 64, p.randLen⟩) fr (fun q hq => ?_) (by have := hi.rBound'; simp; omega_using [this])
@@ -382,20 +382,45 @@ theorem hi_zero {m : Mem} {B : Addr} {d x : Nat} (h : m.readW (B + BitVec.ofNat 
 theorem limit_lt (L : Nat) (eB : List Byte) (hL : L ≤ 512) : limitOf L eB < 2 ^ 32 := by
   unfold limitOf primeLimit; split <;> omega_using [hL]
 
+theorem eight_val (L : Nat) :
+    BitVec.ofNat 32 L + BitVec.ofNat 32 L + (BitVec.ofNat 32 L + BitVec.ofNat 32 L) +
+      (BitVec.ofNat 32 L + BitVec.ofNat 32 L + (BitVec.ofNat 32 L + BitVec.ofNat 32 L)) = BitVec.ofNat 32 (8 * L) := by
+  simp only [← BitVec.ofNat_add]; congr 1; omega_using []
+
+theorem limit_val8 (L : Nat) (eB : List Byte) :
+    BitVec.ofNat 32 (8 * L) + BitVec.ofNat 32 (8 * L) +
+          ((KeyInit.mk (decide (Spec.Rsa.os2ip eB = 3)) &&& BitVec.ofNat 32 (8 * L)) + BitVec.ofNat 32 (8 * L)) +
+        ((KeyInit.mk (decide (Spec.Rsa.os2ip eB = 3)) &&& BitVec.ofNat 32 (8 * L)) + BitVec.ofNat 32 (8 * L)) +
+      ((KeyInit.mk (decide (Spec.Rsa.os2ip eB = 3)) &&& BitVec.ofNat 32 (8 * L)) + BitVec.ofNat 32 (8 * L)) =
+      BitVec.ofNat 32 (limitOf L eB) := by
+  unfold limitOf primeLimit
+  by_cases h3 : Spec.Rsa.os2ip eB = 3
+  · rw [decide_eq_true h3, Proof.RsaKeyGen.X86.KeyInit.mk_true, BitVec.and_comm, Proof.RsaKeyGen.X86.KeyInit.and_ones,
+      ite_eq_left_of_eq_true _ _ (eq_true h3)]
+    simp only [← BitVec.ofNat_add]; congr 1; omega_using []
+  · rw [decide_eq_false h3, Proof.RsaKeyGen.X86.KeyInit.mk_false, BitVec.zero_and, BitVec.zero_add,
+      ite_eq_right_of_eq_false _ _ (eq_false h3)]
+    simp only [← BitVec.ofNat_add]; congr 1; omega_using []
+
 /-- The next prime's search, of the phase `phase`, from all its counted candidates. -/
 theorem nextPrime_ok {p : GenPublic} {o s : State} {used : Nat} {st : KeyProgress} (phase : KeyPhase)
     (hf : GenFrame p o used st s) :
     WP isa (.block (nextPrime (phaseWord phase))) s fun t =>
       GenFrame p o used ⟨st.left, phase, limitOf p.L p.eB⟩ t ∧ t.gpr .ebx = 4 ∧
         Frame [⟨p.stp.setWidth 64 + BitVec.ofNat 64 0, 36⟩] s.mem t.mem ∧
-        word t.mem p.stp 24 = word s.mem p.stp 24 ∧ Keep [.eax, .ecx, .ebx] s t := by
+        word t.mem p.stp 24 = word s.mem p.stp 24 ∧ Keep [.eax, .ecx, .edx, .ebx] s t := by
   have hb := hf.toGenBase
   have hi := hb.input
   have hs := hi.sBound'
   have hv := hi.len_valid
   obtain hlim := limit_lt p.L p.eB (by omega_using [hv])
   obtain hph : phaseWord phase < 2 ^ 32 := by unfold phaseWord; split <;> decide
-  refine WP.mono (WP.blockKeep [.eax, .ecx, .ebx] (Q := fun t =>
+  obtain e52 : (arg o 7).setWidth 64 + BitVec.ofNat 64 52 = ((arg o 7).setWidth 64 + BitVec.ofNat 64 48) + BitVec.ofNat 64 4 := by
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+  obtain three := three_iff s.mem ((arg o 7).setWidth 64 + BitVec.ofNat 64 48)
+  rw [← e52, show Spec.Rsa.bytesAt s.mem ((arg o 7).setWidth 64 + BitVec.ofNat 64 48) 8 = p.eB by
+    rw [← hi.stp_eq]; exact hf.state.e] at three
+  refine WP.mono (WP.blockKeep [.eax, .ecx, .edx, .ebx] (Q := fun t =>
       t.gpr .ebx = 4 ∧
       (t.mem.readW ((arg o 7).setWidth 64 + BitVec.ofNat 64 0) 32 = BitVec.ofNat 32 (limitOf p.L p.eB) ∧
         t.mem.readW ((arg o 7).setWidth 64 + BitVec.ofNat 64 4) 32 = 0 ∧
@@ -405,13 +430,18 @@ theorem nextPrime_ok {p : GenPublic} {o s : State} {used : Nat} {st : KeyProgres
       Frame [⟨(arg o 7).setWidth 64 + BitVec.ofNat 64 0, 8⟩, ⟨(arg o 7).setWidth 64 + BitVec.ofNat 64 32, 4⟩]
         s.mem t.mem) ?_ (by rfl))
     fun t ⟨⟨hbx, ⟨h0, h4, h32, h36⟩, fr⟩, k, sy⟩ => ?_
-  · simp only [nextPrime, VG.Impl.RsaKeyGen.X86.Generate.st, param_eq, pushWords, Nat.reduceMul, Nat.reduceAdd]
+  · simp only [nextPrime, limit, List.cons_append, List.nil_append, VG.Impl.RsaKeyGen.X86.Generate.st, param_eq,
+      pushWords, Nat.reduceMul, Nat.reduceAdd]
     xrun [State.ea, at_, hb.arg_ea (i := 7) (d := 48) rfl, hb.arg_in (i := 7) (by decide),
-      hb.arg_val (i := 7) (by decide), st_ea hi (d := 0) (by decide), st_ea hi (d := 4) (by decide),
+      hb.arg_val (i := 7) (by decide), st_ea hi (d := 48) (by decide), st_ea hi (d := 52) (by decide),
+      hb.st_in (d := 48) (n := 4) (by decide), hb.st_in (d := 52) (n := 4) (by decide),
+      Proof.RsaKeyGen.X86.KeyInit.mk_def, three, show (1 : BitVec 32).toNat = 1 from rfl,
+      st_ea hi (d := 0) (by decide), st_ea hi (d := 4) (by decide),
       st_ea hi (d := 32) (by decide), hb.st_inW (d := 0) (n := 4) (by decide),
       hb.st_inW (d := 4) (n := 4) (by decide), hb.st_inW (d := 32) (n := 4) (by decide), hf.edi]
     refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
     · simp (disch := decide) only [rdS, rdN]
+      rw [eight_val, limit_val8]
     · simp (disch := decide) only [rdS, rdN]
     · simp only [rdS]
     · simp (disch := decide) only [rdN]
@@ -614,7 +644,7 @@ theorem beq_nat {x : BitVec 32} {n k : Nat} (hx : x.toNat = n) (hk : k < 2 ^ 32)
 
 theorem GenFrame.same {p : GenPublic} {o s t : State} {used : Nat} {st : KeyProgress} (h : GenFrame p o used st s)
     (k : Keep [] s t) (sy : t.syms = s.syms) (hm : t.mem = s.mem) : GenFrame p o used st t :=
-  ⟨h.toGenBase.step k (by decide) sy hm, h.used_le, (k.gpr (by decide)).trans h.ebp,
+  ⟨h.toGenBase.step k (by decide) sy hm, h.used_le,
     (k.gpr (by decide)).trans h.esi, (k.gpr (by decide)).trans h.edi, by rw [hm]; exact h.random,
     by rw [hm]; exact h.state⟩
 
@@ -759,8 +789,7 @@ theorem GenFrame.keepRegs {p : GenPublic} {o s t : State} {used : Nat} {st : Key
     (h : GenFrame p o used st s) {rs : List Reg} (k : Keep rs s t)
     (hrs : ∀ r ∈ rs, r ≠ .esp ∧ r ≠ .ebp ∧ r ≠ .esi ∧ r ≠ .edi) (sy : t.syms = s.syms) (hm : t.mem = s.mem) :
     GenFrame p o used st t :=
-  ⟨h.toGenBase.step k (fun h => (hrs _ h).1 rfl) sy hm, h.used_le, (k.gpr fun h => (hrs _ h).2.1 rfl).trans h.ebp,
-    (k.gpr fun h => (hrs _ h).2.2.1 rfl).trans h.esi, (k.gpr fun h => (hrs _ h).2.2.2 rfl).trans h.edi,
+  ⟨h.toGenBase.step k (fun h => (hrs _ h).1 rfl) sy hm, h.used_le, (k.gpr fun h => (hrs _ h).2.2.1 rfl).trans h.esi, (k.gpr fun h => (hrs _ h).2.2.2 rfl).trans h.edi,
     by rw [hm]; exact h.random, by rw [hm]; exact h.state⟩
 
 theorem rOf_status (r : PrimeSearchResult) : r.status = r.outcome.status := rfl
