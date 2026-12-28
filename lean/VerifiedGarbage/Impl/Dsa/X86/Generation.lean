@@ -235,8 +235,8 @@ def ivStore (iv : List (BitVec 32)) : List Instr :=
 def hashTo (H : Impl.Pbkdf2.Md.X86.Hash) (iv : List (BitVec 32)) (n : Nat) (dst : List Instr) : Prog isa := seqs [
   .block (scr .ebx sState ++ ivStore iv ++
     Impl.Pbkdf2.Md.X86.storeW .ebx (H.N + n) (padBytes n) ((64 - n) / 4) ++
-    [.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 H.N))] ++ scr .ebp sHScr),
-  Impl.MdStream.X86.compressAt H.compN H.compC .ebx .ebp,
+    [.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 H.N))] ++ scr .edx sHScr),
+  Impl.MdStream.X86.compressAt H.compN H.compC .ebx .edx,
   .block (scr .ebx sState ++ dst ++ H.out)]
 
 /-- `hashTo` with the digest to `scratch + dst`. -/

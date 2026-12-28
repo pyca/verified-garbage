@@ -68,10 +68,10 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	mov DWORD PTR [ebx+92], ecx
 	mov eax, ebx
 	add eax, 32
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -247,10 +247,10 @@ vg_dsa_parameter_search_q256_sha256_shani:
 	mov DWORD PTR [ebx+92], ecx
 	mov eax, ebx
 	add eax, 32
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx

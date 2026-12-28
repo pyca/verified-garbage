@@ -18066,10 +18066,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov DWORD PTR [ebx+80], ecx
 	mov eax, ebx
 	add eax, 20
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -18234,10 +18234,10 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	mov DWORD PTR [ebx+80], ecx
 	mov eax, ebx
 	add eax, 20
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -19171,10 +19171,10 @@ vg_dsa_parameter_search:
 	mov DWORD PTR [ebx+80], ecx
 	mov eax, ebx
 	add eax, 20
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -19339,10 +19339,10 @@ vg_dsa_parameter_search:
 	mov DWORD PTR [ebx+80], ecx
 	mov eax, ebx
 	add eax, 20
-	mov ebp, edi
-	add ebp, 7424
+	mov edx, edi
+	add edx, 7424
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx

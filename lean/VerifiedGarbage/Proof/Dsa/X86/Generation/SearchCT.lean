@@ -226,12 +226,12 @@ theorem base_pins {E : Env} {s : State} (B : Base E s) : ∀ r ∈ [Reg.esp, .ed
 /-- After the hash's first block: the compression function's arguments. -/
 def HashMid (E : Env) (g : Geo) (t : State) : Prop :=
   CmpArgs g.H.N g.H.B g.H.so t (E.base.setWidth 32 + BitVec.ofNat 32 sState)
-    (E.base.setWidth 32 + BitVec.ofNat 32 sHScr) ∧ t.gpr .esp = E.sp ∧ t.gpr .edi = E.base.setWidth 32
+    (E.base.setWidth 32 + BitVec.ofNat 32 sHScr) .edx ∧ t.gpr .esp = E.sp ∧ t.gpr .edi = E.base.setWidth 32
 
 theorem hashPrep_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s : State} (B : Base E s) :
     WP isa (.block (scr .ebx sState ++ ivStore g.iv ++
       Impl.Pbkdf2.Md.X86.storeW .ebx (g.H.N + g.qLen) (padBytes g.qLen) ((64 - g.qLen) / 4) ++
-      ([.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 g.H.N))] : List Instr) ++ scr .ebp sHScr)) s
+      ([.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 g.H.N))] : List Instr) ++ scr .edx sHScr)) s
       fun t => HashMid E g t ∧ t.gpr .esi = s.gpr .esi := by
   have sz := v.size_ge
   have nl := G.hash.N_le
@@ -256,7 +256,7 @@ theorem hashPrep_ok {g : Geo} (G : GeoOk g) {E : Env} (v : E.Valid) {s : State} 
   have hstk : (stk s).Disjoint E.scratchRegion := v.scratchStack.symm.sub_left stkSub
   rw [B.edi] at eb ea ep yNat yW cNat cW
   have cargs : CmpArgs g.H.N g.H.B g.H.so t (E.base.setWidth 32 + BitVec.ofNat 32 sState)
-      (E.base.setWidth 32 + BitVec.ofNat 32 sHScr) :=
+      (E.base.setWidth 32 + BitVec.ofNat 32 sHScr) .edx :=
     { ebx := eb
       eax := ea
       ebp := ep
