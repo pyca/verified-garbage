@@ -31,13 +31,7 @@ def compactScratchWords : Nat := 748
 /-- The working space between `compactScratchWords` and 8 KiB, in `u64`s. -/
 def midScratchWords : Nat := 848
 
-/-- `vg_ec_p384_public_key`, with 8 KiB of working space. -/
-def publicKeyApi : Api := inst.publicKeyApi
-
-/-- `vg_ec_p384_public_key`, with 5,984 bytes of working space. -/
-def publicKeyCompactApi : Api := inst.publicKeyApi compactScratchWords
-
-/-- `vg_ec_p384_public_key`, with 6,784 bytes of working space. -/
-def publicKeyMidApi : Api := inst.publicKeyApi midScratchWords
+/-- `vg_ec_p384_public_key`, with `words` of working space. -/
+def publicKeyApi (words : Nat := scratchWords) : Api := inst.publicKeyApi words
 
 end VG.Spec.EcKey.P384

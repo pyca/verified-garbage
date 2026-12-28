@@ -119,8 +119,12 @@ open VG VG.X86_64
 
 /-! ## The function as emitted -/
 
+/-- P-384 with the working space of its x86-64 functions. -/
+abbrev p384T : Spec.Ecdsa.Rfc6979.TableInstance :=
+  { Spec.Ecdsa.Rfc6979.Curves.p384 with scratchWords := Spec.EcKey.P384.midScratchWords }
+
 theorem p384_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Shared.Scrub.WrapStub (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384Mid.tries := by
+    Shared.Scrub.WrapStub (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
   dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p384]
   exact ⟨by lit_decide, by decide, by decide, by lit_decide⟩
 
@@ -129,15 +133,15 @@ cleanup included, meets its contract in constant time and returns without secret
 theorem p384T_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384Mid.tries vs))
-      (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p384Mid Impl.Ecdsa.X86_64.p384s.combConsts vs (p384 hL hO hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384Mid.tries vs) + 16)) 32 :=
-  Shared.Scrub.wrapT_scrubbed (R := (p384 hL hO hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p384Mid) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
-    (fun k hk => Shared.sat_oneW (T := Spec.Ecdsa.Rfc6979.Curves.p384Mid) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384_stub hL hO hI)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
+      (Shared.specKW p384T Impl.Ecdsa.X86_64.p384s.combConsts vs (p384 hL hO hI).coreN
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs) + 16)) 32 :=
+  Shared.Scrub.wrapT_scrubbed (R := (p384 hL hO hI)) (T := p384T) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
+    (fun k hk => Shared.sat_oneW (T := p384T) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384_stub hL hO hI)
 
 theorem p384T_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :
-    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384Mid.tries vs)).all
+    (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
   Shared.Scrub.wrapT_spSafe _ _ _ (by decide) .sse
 

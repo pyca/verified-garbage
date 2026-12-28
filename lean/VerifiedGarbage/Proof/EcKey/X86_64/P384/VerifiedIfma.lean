@@ -295,8 +295,8 @@ theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyMidApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyMidApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body ((Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords)
     { code := publicKeyP384Ifma
       stack := 24
       verified := pk_verified_ifma hL hO hI hII
@@ -307,7 +307,7 @@ theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO :
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
-      (Spec.EcKey.P384.publicKeyMidApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
+      ((Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 24) (publicKeyIfma_scrubbed.body hL hO hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 24 Impl.Ecdsa.X86_64.p384xs.combConsts
         Spec.EcKey.P384.midScratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
