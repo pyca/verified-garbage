@@ -37,5 +37,5 @@ int main(void){setvbuf(stdout,0,_IONBF,0);
 #endif
 for(unsigned i=0;i<sizeof bias/sizeof*bias;i++) memcpy(area+bias[i].at,bias[i].w,80);
 #define H(f) BEST(#f,1000,1,callh((void*)f,area,1000))
-  VARS H(vg_p521_dbl58);H(vg_p521_madd58);H(vg_p521_ecdh_digit58);H(vg_p521_dbl58_neon);H(vg_p521_madd58_neon);
+  VARS H(vg_p521_dbl58_neon_tail);
 }

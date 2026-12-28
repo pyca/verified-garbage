@@ -257,6 +257,7 @@ def alloc(s,fixed={},free0=None):
     return r,peak
 LAG=(0,1)
 def weave(a,b):
+    LAG=sys.modules['gen'].LAG if 'gen' in sys.modules else (0,1)
     """b runs while a goes from the fraction LAG[0] to LAG[1]"""
     n,m=len(a),len(b); i=j=0; r=[]; p,q=LAG
     while i<n or j<m:
@@ -278,7 +279,7 @@ if __name__=='__main__':
     sys.modules['gen']=sys.modules['__main__']
     segs=doubling(); f=open(sys.argv[1],'w'); f.write('\t.text\n'); names=[]
     for nm,l in VARS.items():
-        LAG=l; t=text(segs,nm!='hyb_dbl'); names.append(nm)
+        t=text(segs,nm!='hyb_dbl'); names.append(nm)
         f.write('\t.globl %s\n\t.p2align 6\n%s:\n'%(nm,nm)+''.join('\t'+x+'\n' for x in t)+'\tret\n')
     import madd
     for nm,t in madd.functions().items(): names.append(nm); f.write('\t.globl %s\n\t.p2align 6\n%s:\n'%(nm,nm)+''.join('\t'+x+'\n' for x in t)+'\tret\n')
@@ -286,5 +287,5 @@ if __name__=='__main__':
     h=open(sys.argv[2],'w')
     h.write('\n'.join('#define O_%s %d'%(n,getattr(K,n)) for n in('U','V','X','G','L','D','Z','N','NB','PA','PB','PG','PZ','F','v','GG','CONSTS'))+'\n')
     h.write('static const struct{int at;uint64_t w[10];} bias[]={'+','.join('{%d,{%s}}'%(at,','.join('%dull'%biasval(*kj)[i] for i in LANE+[6])) for kj,at in BIAS.items())+'};\n')
-    h.write(''.join('void %s(void);'%n for n in names)+'\n#define EL_ENTRY %d\n#define VARS '%madd.el('entry')+' '.join('H(%s);'%n for n in names if n not in('hyb_leaf','hyb_fin'))+'\n')
+    h.write(''.join('void %s(void);'%n for n in names)+'\n#define EL_ENTRY %d\n#define VARS '%madd.el('entry')+' '.join('H(%s);'%n for n in names if 'leaf' not in n and n!='hyb_fin')+'\n')
     h.write('#define AREA %d\n'%(2304+288*len(madd.EL))); h.close()

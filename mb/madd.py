@@ -140,4 +140,9 @@ def functions():
     s2=Seg('fin'); finglue(s2); nf,_=alloc(s2,fx,range(5,26))
     a=addition()
     print('leaf %d (scalar %d neon %d peak %d) fin %d addition %d; elements to %d'%(len(s.sc)+len(ne),len(s.sc),len(ne),peak,len(nf),len(a),2304+288*len(EL)),file=sys.stderr)
-    return {'hyb_leaf':s.sc[:5]+weave(s.sc[5:],ne),'hyb_fin':nf,'hyb_add':['str x30, [x0, #%d]'%(el('entry')+80)]+a+['ldr x30, [x0, #%d]'%(el('entry')+80)]}
+    out={}
+    for nm,l in {'':(0,1),'8':(0,.8),'6':(0,.6),'5':(0,.5),'4':(0,.4),'3':(0,.3)}.items():
+        gen.LAG=l; out['hyb_leaf'+nm]=s.sc[:5]+weave(s.sc[5:],ne)
+        out['hyb_add'+nm]=['str x30, [x0, #%d]'%(el('entry')+80)]+[x.replace('hyb_leaf','hyb_leaf'+nm) for x in a]+['ldr x30, [x0, #%d]'%(el('entry')+80)]
+    gen.LAG=(0,1); out['hyb_fin']=nf
+    return out
