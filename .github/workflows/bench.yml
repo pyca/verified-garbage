@@ -1,0 +1,26 @@
+name: Benchmarks
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: script under k/ to run
+        default: run.sh
+permissions:
+  contents: read
+jobs:
+  k:
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1, 2, 3, 4]
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          grep -m1 'CPU part' /proc/cpuinfo; nproc
+          sh k/$S
+        env:
+          S: ${{ inputs.script }}

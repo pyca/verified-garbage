@@ -1,0 +1,99 @@
+name: Upload an artifact
+description: >
+  `actions/upload-artifact`, tried up to three times. The artifact service
+  sometimes times out (`Failed to FinalizeArtifact: … ETIMEDOUT`), which
+  failed a merge queue run whose every test had passed; a later attempt
+  replaces whatever the failed one left (`overwrite`). A composite action's
+  steps take no `timeout-minutes`, so a workflow's step that uses this has
+  one, for all the attempts: 10 minutes, unless its job has less, is enough
+  for each attempt to stall (at most 2 minutes, below) and for the waits
+  between them; an upload that works takes seconds. Every job uploads
+  through this, but `all-green`'s metrics, which it uploads without a
+  checkout and whose failure it ignores.
+
+inputs:
+  name:
+    description: The artifact's name.
+    required: true
+  path:
+    description: The files to upload (upload-artifact's `path`).
+    required: true
+  if-no-files-found:
+    description: upload-artifact's, with its default.
+    default: warn
+  retention-days:
+    description: upload-artifact's (empty for the repository's default).
+    default: ""
+  compression-level:
+    description: upload-artifact's, with its default.
+    default: "6"
+  archive:
+    description: >
+      upload-artifact's, with its default: `false` uploads one file as it
+      is, not zipped, named by the file rather than `name`.
+    default: "true"
+
+outputs:
+  artifact-url:
+    description: The uploaded artifact's URL, from whichever attempt uploaded it.
+    value: ${{ steps.first.outputs.artifact-url || steps.second.outputs.artifact-url || steps.third.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    # Each attempt fails once its transfer makes no progress for a minute,
+    # not upload-artifact's 5, which it checks for as often (so a stall lasts
+    # at most twice that).
+    - id: first
+      continue-on-error: true
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}
+        compression-level: ${{ inputs.compression-level }}
+        archive: ${{ inputs.archive }}
+    - if: ${{ steps.first.outcome == 'failure' }}
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.name }}
+      run: |
+        echo "::warning::Uploading $ARTIFACT failed: trying again."
+        sleep 15
+    - id: second
+      if: ${{ steps.first.outcome == 'failure' }}
+      continue-on-error: true
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}
+        compression-level: ${{ inputs.compression-level }}
+        archive: ${{ inputs.archive }}
+        overwrite: true
+    - if: ${{ steps.second.outcome == 'failure' }}
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.name }}
+      run: |
+        echo "::warning::Uploading $ARTIFACT failed again: trying a last time."
+        sleep 60
+    - id: third
+      if: ${{ steps.second.outcome == 'failure' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      env:
+        ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: "60000"
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}
+        compression-level: ${{ inputs.compression-level }}
+        archive: ${{ inputs.archive }}
+        overwrite: true

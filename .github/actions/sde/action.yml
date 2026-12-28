@@ -1,0 +1,25 @@
+name: Download Intel SDE
+description: >
+  Downloads Intel's Software Development Emulator, checked against its
+  SHA-256, into $RUNNER_TEMP/sde, patches it, and sets SDE to its sde64, for the jobs
+  that run tests on CPUs the runner is not (`rust-cpu-features`, `go`).
+  Linux x86-64 only.
+
+runs:
+  using: composite
+  steps:
+    - name: Download Intel SDE
+      shell: bash
+      env:
+        SDE_URL: https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz
+        SDE_SHA256: 3e09681a4580a9385fb9446b949797ac2a36478aa0af6486ccab96481361035c
+      run: |
+        curl -sSfLo "$RUNNER_TEMP/sde.tar.xz" "$SDE_URL"
+        echo "$SDE_SHA256  $RUNNER_TEMP/sde.tar.xz" | sha256sum -c
+        mkdir "$RUNNER_TEMP/sde"
+        tar -xJf "$RUNNER_TEMP/sde.tar.xz" -C "$RUNNER_TEMP/sde" --strip-components 1
+        rm "$RUNNER_TEMP/sde.tar.xz"
+        echo "SDE=$RUNNER_TEMP/sde/sde64" >> "$GITHUB_ENV"
+    - name: Patch Intel SDE
+      shell: bash
+      run: python3 ci/sde/patch.py "$RUNNER_TEMP/sde"
