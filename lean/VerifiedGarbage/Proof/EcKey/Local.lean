@@ -24,13 +24,13 @@ theorem publicKey_local (I : Instance) {M : ISA} (A : Abi M) (words : Nat := Spe
   entry_local [publicKeySig]
 
 open Spec.EcKey.Instance in
-theorem compress_local (I : Instance) {M : ISA} (A : Abi M) :
-    LocalContract A (compressPublicKeySig I) fun n => compressPublicKeyContract I A n := by
+theorem compress_local (I : Instance) {M : ISA} (A : Abi M) (words : Nat := Spec.EcKey.scratchWords) :
+    LocalContract A (compressPublicKeySig I words) fun n => compressPublicKeyContract I A n words := by
   entry_local [compressPublicKeySig]
 
 open Spec.EcKey.Instance in
-theorem decompress_local (I : Instance) {M : ISA} (A : Abi M) :
-    LocalContract A (decompressPublicKeySig I) fun n => decompressPublicKeyContract I A n := by
+theorem decompress_local (I : Instance) {M : ISA} (A : Abi M) (words : Nat := Spec.EcKey.scratchWords) :
+    LocalContract A (decompressPublicKeySig I words) fun n => decompressPublicKeyContract I A n words := by
   entry_local [decompressPublicKeySig]
 
 theorem exchange_local (I : Instance) (w : Nat) {M : ISA} (A : Abi M) :

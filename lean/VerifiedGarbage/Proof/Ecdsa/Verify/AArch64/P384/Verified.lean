@@ -109,7 +109,7 @@ theorem gen_of (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9
     exact ⟨r, hr, Region.contains_off hc (by omega)⟩
   · have := ho (i / 8) (by omega) (i % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
-    have hz := size_ge p384
+    have hz := size_ge6 (c := p384) rfl nofun
     simp only [ofs, areaV] at this ⊢
     rw [sub_sub]
     generalize τ + BitVec.ofNat 64 i - base = y at *

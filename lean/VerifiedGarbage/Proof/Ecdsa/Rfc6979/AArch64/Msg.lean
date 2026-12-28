@@ -423,7 +423,7 @@ theorem tail_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (h9 : u.gpr .x9 = 
   rw [← h₁.mem]
   -- `d`'s bytes, then `h`'s, each copied from where nothing written since is.
   have dS : Region.Disjoint ⟨L.d, Q⟩ ⟨L.scr + BitVec.ofNat 64 (16 + 1), Q⟩ :=
-    (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; omega_arith))
+    (hL.dc.sub_left (Region.sub_prefix hq)).sub_right (Offset.sub_base _ (by have := L.room; omega_arith))
   have hS : ∀ {m m' : Mem} {e : Nat}, Frame [⟨L.scr + BitVec.ofNat 64 e, Q⟩] m m' → e + Q ≤ 5952 →
       Spec.Sha256.bytesAt m' (L.B + BitVec.ofNat 64 (16 + ho)) Q =
         Spec.Sha256.bytesAt m (L.B + BitVec.ofNat 64 (16 + ho)) Q :=
@@ -531,7 +531,7 @@ theorem msg_ok (hL : L.Ok) (hq : L.q = P.Q) {t : State} (hc : Ctx L g m₀ t) (h
       have hdq : Spec.Sha256.bytesAt u.mem L.d P.Q = Spec.Sha256.bytesAt t.mem L.d P.Q :=
         bytesAt_frame hf (fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr
-          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; omega_arith)))
+          exact (hL.dc.sub_left (Region.sub_prefix (by rw [hq]))).sub_right (Offset.sub_base _ (by have := L.room; omega_arith)))
           (by anums)
       rw [hdq]
       refine congrArg (Spec.Sha256.bytesAt t.mem L.d P.Q ++ ·) ?_

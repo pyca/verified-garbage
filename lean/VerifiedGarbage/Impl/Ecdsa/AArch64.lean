@@ -133,6 +133,8 @@ inductive Room where
   | whole
   /-- What public keys and signing need for the curve, where that is less. -/
   | compact
+  /-- What the functions on public points alone need for the curve, where that is less. -/
+  | points
 
 /-- A curve as the code has it: `n` words, its parameters, the fixed-base
 comb's tables for `G` (`tbl[j][k - 1]` is `[k 2^(7j)]G`, affine, for

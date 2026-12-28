@@ -38,7 +38,7 @@ def p384TreeWords : List (BitVec 64) :=
 def p384 : Cfg := ⟨6, Spec.P384.curve, Impl.P384.htree, Impl.P384.p384Comb7Start, "VG_P384_TREE", true,
   some Impl.Weierstrass.Inverse.p384, none, some p384TreeWords, .compact⟩
 
-/-- P-384 for compressing and decompressing public keys, whose contracts give 8 KiB. -/
-def p384Whole : Cfg := { p384 with room := .whole }
+/-- P-384 for compressing and decompressing public keys, which take 4 KiB. -/
+def p384Points : Cfg := { p384 with room := .points }
 
 end VG.Impl.Ecdsa.AArch64

@@ -41,19 +41,26 @@ def size (c : Cfg) : Nat :=
   match c.room with
   | .whole => 8192
   | .compact => if c.n = 6 then 5984 else if c.n = 9 then 5952 else 8192
+  | .points => if c.n = 6 then 4096 else 8192
 
 /-- What the proofs that hold for every curve know of the size: curves of six and nine words may have a smaller one. -/
-theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5984 ∨ c.n = 9 ∧ size c = 5952 := by
+theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ (size c = 5984 ∨ size c = 4096) ∨ c.n = 9 ∧ size c = 5952 := by
   unfold size; split <;> grind
 
 theorem size_pos (c : Cfg) : 0 < size c := by have := size_cases c; omega
 
-theorem size_ge (c : Cfg) : 5952 ≤ size c := by have := size_cases c; omega
+theorem size_ge (c : Cfg) : 4096 ≤ size c := by have := size_cases c; omega
+
+/-- The curves whose working space holds what signing keeps there: all but those of
+functions on public points alone (`Room.points`). -/
+class Keys (c : Cfg) : Prop where
+  ge : 5952 ≤ size c
 
 theorem size_le (c : Cfg) : size c ≤ 8192 := by have := size_cases c; omega
 
 /-- What P-384's point arithmetic takes. -/
-theorem size_ge6 {c : Cfg} (h : c.n = 6) : 5984 ≤ size c := by have := size_cases c; omega
+theorem size_ge6 {c : Cfg} (h : c.n = 6) (hr : c.room ≠ .points) : 5984 ≤ size c := by
+  unfold size; split <;> simp_all
 
 theorem size_of {c : Cfg} (h : c.n ≠ 6) (h9 : c.n ≠ 9) : size c = 8192 := by have := size_cases c; omega
 

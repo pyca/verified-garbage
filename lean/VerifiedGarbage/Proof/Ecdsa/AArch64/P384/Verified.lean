@@ -96,7 +96,7 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
   padd := fun h => absurd rfl h
   check_fn := fun _ => ⟨by lit_decide, by lit_decide, by lit_decide⟩
 
-theorem p384Whole_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk p384Whole :=
+theorem p384Points_ok (hI : Weierstrass.AArch64.InvSounds) : BaseCfgOk p384Points :=
   (p384_ok hI).toBaseCfgOk.withRoom (by decide +kernel)
 
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p384 s := by
@@ -121,7 +121,7 @@ open VG.Impl.Ecdsa.AArch64 (p384TreeWords treeByte treeHalf treeEntW p384Half)
 /-- The comb's area: up to word 466, and two words for saved registers. -/
 abbrev AG (base : Addr) : VG.Proof.P384.AArch64.TreeLook.Room := ⟨⟨base + BitVec.ofNat 64 areaG, 468, by decide, by decide⟩, show 466 ≤ 468 by decide⟩
 
-theorem aG_on {c : Cfg} (h6 : c.n = 6) (base : Addr) : On c base areaG (AG base) := ⟨rfl, by decide, size_ge6 h6, by decide⟩
+theorem aG_on {c : Cfg} (h6 : c.n = 6) (hroom : c.room ≠ .points) (base : Addr) : On c base areaG (AG base) := ⟨rfl, by decide, size_ge6 h6 hroom, by decide⟩
 
 theorem byteW (m : Mem) (a : Addr) {j : Nat} (hj : j < 8) :
     m (a + BitVec.ofNat 64 j) = (m.readW a 64).extractLsb' (8 * j) 8 := by
@@ -144,7 +144,7 @@ theorem treeByte_mem {s : State} {τ : Addr} (hT : TblMem s τ p384TreeWords) {o
   rw [← BitVec.ofNat_add, BitVec.toNat_ofNat, Nat.div_add_mod, Nat.mod_eq_of_lt (by omega)]
 
 /-- The tree comb's table, from the words in memory. -/
-theorem tt_of {c : Cfg} (h6 : c.n = 6) (hs : c.tsym = "VG_P384_TREE") (hw : c.words = some p384TreeWords) {base τ : Addr} {s : State}
+theorem tt_of {c : Cfg} (h6 : c.n = 6) (hroom : c.room ≠ .points) (hs : c.tsym = "VG_P384_TREE") (hw : c.words = some p384TreeWords) {base τ : Addr} {s : State}
     (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords)
     (ho : ∀ i < c.combWords.length, ∀ b < 8, size c ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     TT (AG base) (env (AG base) s) ((env (AG base) s).sy "VG_P384_TREE") treeHalf := by
@@ -160,7 +160,7 @@ theorem tt_of {c : Cfg} (h6 : c.n = 6) (hs : c.tsym = "VG_P384_TREE") (hw : c.wo
     have := ho (u / 8) (by omega) (u % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
     generalize τ + BitVec.ofNat 64 u = x at *
-    have hz := size_ge6 h6
+    have hz := size_ge6 h6 hroom
     simp only [ofs, areaG] at this ⊢
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
@@ -186,11 +186,11 @@ theorem vOk_tV (z : VReg) (hz : z ∉ tV) : vOk z = false := by
 theorem stepR_tR : ∀ r ∈ VG.Proof.P384.AArch64.stepR, r ∈ tR := by decide
 
 /-- The comb computes `[k]G`. -/
-theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_TREE")
+theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (hroom : c.room ≠ .points) (H : Crv c.C) (hs : c.tsym = "VG_P384_TREE")
     (hw : c.words = some p384TreeWords) {P : Point c.C} (hh : Hyp c.C P treeHalf) : CombCorrect c c.combPlain := by
   intro base k τ s hsc hm hf ⟨hk, _⟩
   have h7 := hc.n10
-  have hA := aG_on (c := c) h6 base
+  have hA := aG_on (c := c) h6 hroom base
   let W : List (Nat × Nat) := (areaG, 8 * 468) :: slW c [RX, RY, RZ]
   have hW : (areaG, 8 * 468) ∈ W := List.mem_cons_self ..
   have hR : ∀ i ∈ [RX, RY, RZ], (c.sl i, 8 * c.n) ∈ W := fun i hi =>
@@ -198,7 +198,7 @@ theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (h
   have cover : ∀ w ∈ W, ∃ w' ∈ combPW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := fun w hw => by
     rcases List.mem_cons.mp hw with rfl | hw
     · refine ⟨(bitsAt c.n 0, size c - bitsAt c.n 0), List.mem_append_right _ (List.mem_cons_self ..), ?_⟩
-      have := size_ge6 h6
+      have := size_ge6 h6 hroom
       rw [bitsAt_eq, h6]
       show 2224 ≤ 2240 ∧ 2240 + 3744 ≤ 2224 + (size c - 2224)
       omega
@@ -214,11 +214,11 @@ theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (h
     WP.mono_syms (cp_ok (W := [(areaG, 8 * 468)]) h6 hA (k1.scr hsc) (n := 11) (i := MN) (show 6 * 11 + 6 ≤ 468 by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 10) (by decide) fun i h1 h2 => w2 _ (show _ < 468 by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tt_of h6 hs hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (fun w hw => by rw [List.mem_singleton.mp hw]; exact size_ge6 h6) hf.out) hf.out
+  have t2 := tt_of h6 hroom hs hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (fun w hw => by rw [List.mem_singleton.mp hw]; exact size_ge6 h6 hroom) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
   refine WP.seq (WP.mono (near_stA (W := W) (V := tV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C))))
-      (A := (AG base).toArea) rfl (q2.scr hsc) (w := 466) (show 466 + 1 < 468 by decide) (B := 466) (Nat.le_refl _) (fun m hx hm he => ?_) hW (by decide) (size_ge6 h6))
+      (A := (AG base).toArea) rfl (q2.scr hsc) (w := 466) (show 466 + 1 < 468 by decide) (B := 466) (Nat.le_refl _) (fun m hx hm he => ?_) hW (by decide) (size_ge6 h6 hroom))
     fun s3 ⟨⟨m, ⟨l3, r3⟩, g3⟩, k3⟩ => ?_)
   · have e (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (AG base) s2) n := sl_w h8 fun i h1 h2 => hm i (by omega)
     refine T.mono (mult_ok H hh hx (by rw [he]; exact t2)) fun m' h => ⟨⟨h.lt, ?_⟩, h.ln1, ?_⟩
@@ -290,7 +290,7 @@ theorem combP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.c
   have hc := p384_ok hI
   have H := VG.Proof.Ecdh.AArch64.P384.Window.crv hL hO hc.am3
   show CombCorrect p384 p384.combPlain
-  exact combTree_ok hc.toBaseCfgOk rfl H rfl rfl (hy_of hL).choose_spec
+  exact combTree_ok hc.toBaseCfgOk rfl (fun h => nomatch h) H rfl rfl (hy_of hL).choose_spec
 
 end Comb
 

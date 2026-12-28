@@ -225,6 +225,7 @@ macro "rfcT_decide" : tactic => `(tactic| exact
 structure RfcCurve where
   /-- The curve, as the code of `vg_ecdsa_<curve>_sign_k` has it. -/
   E : Impl.Ecdsa.AArch64.Cfg
+  keys : Ecdsa.AArch64.Keys E := by exact ⟨by decide⟩
   /-- The instance of ECDSA. -/
   inst : Spec.Ecdsa.Instance
   curve : inst.curve = E.C
@@ -252,6 +253,8 @@ structure RfcCurve where
   coreKeepsV : coreC.allInstrs keepsV = true
   /-- The taint checks and instruction facts of the curve's blocks. -/
   blk : RfcT (cfgC E big sh)
+
+attribute [instance] RfcCurve.keys
 
 namespace RfcCurve
 
@@ -361,6 +364,8 @@ structure Lay (dn : Nat) (E : Impl.Ecdsa.AArch64.Cfg) where
   f : Fns
   /-- The addresses of `H`'s HMAC functions, public. -/
   fa : String → Addr
+  /-- What signing keeps in the working space fits. -/
+  room : 5952 ≤ Ecdsa.AArch64.size E
 
 namespace Lay
 
@@ -424,8 +429,8 @@ theorem within_off (p : Addr) {d n k : Nat} (h : d + n ≤ k) :
     Within ⟨p + BitVec.ofNat 64 d, n⟩ ⟨p, k⟩ := ⟨d, rfl, h⟩
 
 /-- A region of the working space. -/
-theorem within_scr {E : Impl.Ecdsa.AArch64.Cfg} (p : Addr) {d n : Nat} (h : d + n ≤ 5952) :
-    Within ⟨p + BitVec.ofNat 64 d, n⟩ ⟨p, Ecdsa.AArch64.size E⟩ := within_off p (Nat.le_trans h (Ecdsa.AArch64.size_ge E))
+theorem within_scr {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) {d n : Nat} (h : d + n ≤ 5952) :
+    Within ⟨L.scr + BitVec.ofNat 64 d, n⟩ L.SCR := within_off L.scr (Nat.le_trans h L.room)
 
 theorem within_base (p : Addr) {n k : Nat} (h : n ≤ k) : Within ⟨p, n⟩ ⟨p, k⟩ :=
   ⟨0, (BitVec.add_zero p).symm, by simpa using h⟩
@@ -461,7 +466,7 @@ theorem Safe.of_sub {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} {L : Lay dn E} {r r'
 
 theorem safe_scr {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} (L : Lay dn E) {d n : Nat} (h : d + n ≤ 5952) :
     Safe L ⟨L.scr + BitVec.ofNat 64 d, n⟩ :=
-  .inr (.inl (Offset.sub_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E))))
+  .inr (.inl (Offset.sub_base _ (Nat.le_trans h L.room)))
 
 namespace Lay.Ok
 
@@ -469,11 +474,11 @@ variable {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} {L : Lay dn E}
 
 theorem stk_scr (h : L.Ok) {d n e k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : e + k ≤ 5952) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
+  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Offset.sub_base _ (Nat.le_trans h₂ L.room))
 
 theorem stk_scr0 (h : L.Ok) {d n k : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) (h₂ : k ≤ 5952) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ ⟨L.scr, k⟩ :=
-  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Region.sub_prefix (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
+  (h.kc.sub_left (Offset.sub_base _ h₁)).sub_right (Region.sub_prefix (Nat.le_trans h₂ L.room))
 
 theorem stk_SCR (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) :
     Region.Disjoint ⟨L.B + BitVec.ofNat 64 d, n⟩ L.SCR := h.kc.sub_left (Offset.sub_base _ h₁)
@@ -484,7 +489,7 @@ theorem stk_OUT (h : L.Ok) {d n : Nat} (h₁ : d + n ≤ 256 + 8 * L.e) :
 /-- The 16 bytes the calls use, apart from `scratch`. -/
 theorem low_scr (h : L.Ok) {e k : Nat} (h₂ : e + k ≤ 5952) :
     Region.Disjoint ⟨L.B, 16⟩ ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
-  (h.kc.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Offset.sub_base _ (Nat.le_trans h₂ (Ecdsa.AArch64.size_ge E)))
+  (h.kc.sub_left (Region.sub_prefix (by omega_arith))).sub_right (Offset.sub_base _ (Nat.le_trans h₂ L.room))
 
 /-- A region at an offset of the stack apart from every safe region: at or
 above the pointers and below `h`'s place, or above the table's slot. -/
@@ -618,12 +623,12 @@ theorem inFrW (hc : Ctx L g m₀ t) {d n : Nat} (h₁ : 16 ≤ d) (h₂ : d + n 
 theorem inScr (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 5952) :
     InRegions (t.rd ++ t.wr) (L.scr + BitVec.ofNat 64 o) n :=
   have := Ecdsa.AArch64.size_enc E
-  ⟨L.SCR, by rw [hc.rd, hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E)) (by omega_arith)⟩
+  ⟨L.SCR, by rw [hc.rd, hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h L.room) (by omega_arith)⟩
 
 theorem inScrW (hc : Ctx L g m₀ t) {o n : Nat} (h : o + n ≤ 5952) :
     InRegions t.wr (L.scr + BitVec.ofNat 64 o) n :=
   have := Ecdsa.AArch64.size_enc E
-  ⟨L.SCR, by rw [hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h (Ecdsa.AArch64.size_ge E)) (by omega_arith)⟩
+  ⟨L.SCR, by rw [hc.wr]; simp, Offset.contains_base _ (Nat.le_trans h L.room) (by omega_arith)⟩
 
 theorem inTab (hL : L.Ok) (hc : Ctx L g m₀ t) {o : Nat} (h : o + 8 ≤ 48) :
     InRegions (t.rd ++ t.wr) (L.tab + BitVec.ofNat 64 o) 8 :=
@@ -663,10 +668,10 @@ end Ctx
 /-- The layout of a call from `s`, with a digest of `dn` bytes, scalars of
 `q`, `e` words above the pointers, and the hash function `H`'s HMAC through
 the table, whose functions an indirect call reaches among `f`'s. -/
-def lay (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (e : Nat) (he : e = 48) (H : Hash) (f : Fns) (s : State) :
+def lay (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (e : Nat) (he : e = 48) (H : Hash) (f : Fns) (s : State) :
     Lay dn E :=
   ⟨s.gpr .x0, s.gpr .x1, s.gpr .x2, s.gpr .x4, s.gpr .x5, s.sp - BitVec.ofNat 64 (256 + 8 * e), q,
-    tableAddr E s.syms, e, he, H, f, fun n => if n ∈ [H.hmacInitAnyN, H.updN, H.hmacFinN] then s.syms n else 0⟩
+    tableAddr E s.syms, e, he, H, f, fun n => if n ∈ [H.hmacInitAnyN, H.updN, H.hmacFinN] then s.syms n else 0, Ecdsa.AArch64.Keys.ge⟩
 
 /-- What the contract says of the table at `x5`, after the entry: it holds
 `H`'s HMAC functions, which an indirect call of `f`'s reaches, and `x6` and
@@ -675,11 +680,11 @@ def tabFacts (H : Hash) (f : Fns) (s : State) : Prop :=
   TabOK H f s.syms ∧ TabMem H s.syms (s.gpr .x5) s.mem ∧ s.gpr .x6 = BitVec.ofNat 64 H.D ∧
     s.gpr .x7 = BitVec.ofNat 64 H.P.B
 
-theorem lay_top (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (e : Nat) (he : e = 48) (H : Hash) (f : Fns)
+theorem lay_top (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (e : Nat) (he : e = 48) (H : Hash) (f : Fns)
     (s : State) : (lay dn q E e he H f s).B + BitVec.ofNat 64 (256 + 8 * e) = s.sp :=
   BitVec.sub_add_cancel _ _
 
-theorem lay_ok {E : Impl.Ecdsa.AArch64.Cfg} {I : Proof.Ecdsa.Rfc6979.Instance} {e : Nat} (he : e = 48)
+theorem lay_ok {E : Impl.Ecdsa.AArch64.Cfg} [Ecdsa.AArch64.Keys E] {I : Proof.Ecdsa.Rfc6979.Instance} {e : Nat} (he : e = 48)
     {H : Hash} {f : Fns} {ns : List String} {s : State}
     (h : (rfcAArch64 E I (256 + 8 * e) (tabFacts H f) ns).pre s) :
     (lay I.hashLen I.ecdsa.curve.len E e he H f s).Ok := by
@@ -700,17 +705,17 @@ def entered (s : State) : State :=
 @[simp] theorem entered_gpr (s : State) : (entered s).gpr = s.gpr := rfl
 @[simp] theorem entered_syms (s : State) : (entered s).syms = s.syms := rfl
 
-theorem entered_sp (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (H : Hash) (f : Fns) (s : State) :
+theorem entered_sp (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (H : Hash) (f : Fns) (s : State) :
     (entered s).sp = (lay dn q E 48 rfl H f s).B + BitVec.ofNat 64 16 := by
   show s.sp - 16 - BitVec.ofNat 64 608 = s.sp - BitVec.ofNat 64 (256 + 8 * 48) + BitVec.ofNat 64 16
   bv_omega
 
-theorem lr_slot (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (H : Hash) (f : Fns) (s : State) :
+theorem lr_slot (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (H : Hash) (f : Fns) (s : State) :
     s.sp - 16 = (lay dn q E 48 rfl H f s).B + BitVec.ofNat 64 (240 + 8 * (lay dn q E 48 rfl H f s).e) := by
   show s.sp - 16 = s.sp - BitVec.ofNat 64 (256 + 8 * 48) + BitVec.ofNat 64 (240 + 8 * 48)
   bv_omega
 
-theorem entered_wr (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (H : Hash) (f : Fns) (s : State) :
+theorem entered_wr (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (H : Hash) (f : Fns) (s : State) :
     (entered s).wr = (lay dn q E 48 rfl H f s).FR :: (lay dn q E 48 rfl H f s).LR :: s.wr := by
   show (⟨s.sp - 16 - BitVec.ofNat 64 608, 608⟩ : Region) :: ⟨s.sp - 16, 16⟩ :: s.wr = _
   rw [show s.sp - 16 - BitVec.ofNat 64 608 = (lay dn q E 48 rfl H f s).B + BitVec.ofNat 64 16 from
@@ -724,7 +729,7 @@ theorem write8 (m : Mem) (a : Addr) (v : BitVec 64) : m.write a 8 v = m.writeW a
 theorem read8 (m : Mem) (a : Addr) : m.read a 8 = m.readW a 64 := by
   simp only [Mem.readW, Nat.reduceDiv, BitVec.setWidth_eq]
 
-theorem entered_mem (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) (H : Hash) (f : Fns) (s : State) :
+theorem entered_mem (dn q : Nat) (E : Impl.Ecdsa.AArch64.Cfg) [Ecdsa.AArch64.Keys E] (H : Hash) (f : Fns) (s : State) :
     (entered s).mem =
       s.mem.writeW ((lay dn q E 48 rfl H f s).B + BitVec.ofNat 64 (240 + 8 * (lay dn q E 48 rfl H f s).e))
         (s.gpr .x30) := by
@@ -766,7 +771,7 @@ theorem saved_ok (B : Addr) (m : Mem) (o d g c l b t : BitVec 64) :
   simp (disch := decide) only [saved, rdW_sep, Mem.readW_writeW_self64]
 
 /-- The arguments, `D`, `B` and the table's address saved in the frame: `Ctx` holds. -/
-theorem save_ctx {E : Impl.Ecdsa.AArch64.Cfg} {I : Proof.Ecdsa.Rfc6979.Instance} {H : Hash} {f : Fns}
+theorem save_ctx {E : Impl.Ecdsa.AArch64.Cfg} [Ecdsa.AArch64.Keys E] {I : Proof.Ecdsa.Rfc6979.Instance} {H : Hash} {f : Fns}
     {ns : List String} {s : State} (h : (rfcAArch64 E I (256 + 8 * 48) (tabFacts H f) ns).pre s) :
     WP isa (.block Impl.Ecdsa.Rfc6979.AArch64.Cfg.saveArgs) (entered s)
       (Ctx (lay I.hashLen I.ecdsa.curve.len E 48 rfl H f s) s.gpr s.mem) := by

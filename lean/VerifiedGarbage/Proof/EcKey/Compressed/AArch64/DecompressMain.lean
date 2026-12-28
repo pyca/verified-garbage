@@ -2687,16 +2687,16 @@ def decompressContract (C : Spec.Weierstrass.Curve)
 theorem decompress_implies (I : Spec.EcKey.Instance)
     (root : Spec.Weierstrass.Fe I.curve → Spec.Weierstrass.Fe I.curve)
     (hf : RootFacts root)
-    (hsat : ∃ s, (I.decompressPublicKeyContract abi 0).pre s) :
-    (decompressContract I.curve root).Implies (I.decompressPublicKeyContract abi 0) where
+    {words : Nat} (hsat : ∃ s, (I.decompressPublicKeyContract abi 0 words).pre s) :
+    (decompressContract I.curve root (8 * words)).Implies (I.decompressPublicKeyContract abi 0 words) where
   pre := by
     sig_implies_pre [Spec.EcKey.Instance.decompressPublicKeyContract,
-      Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.decompressPublicKeySig,
       abi, argRegs, decompressContract]
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.Instance.decompressPublicKeyContract,
-      Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.decompressPublicKeySig,
       abi, argRegs, decompressContract]
     cases he : Impl.EcKey.Compressed.decode I.curve root
         (Spec.EcKey.bytesAt s.mem (s.gpr .x1) (I.curve.len + 1)) with
@@ -2708,18 +2708,18 @@ theorem decompress_implies (I : Spec.EcKey.Instance)
       exact Or.inl ⟨h.1, Q, decode_sound he, h.2⟩
   pub := by
     sig_implies_pub [Spec.EcKey.Instance.decompressPublicKeyContract,
-      Spec.EcKey.Instance.decompressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.decompressPublicKeySig,
       abi, argRegs, decompressContract]
   sat := hsat
 
-def decompressSatState (len : Nat) : State where
+def decompressSatState (len : Nat) (ws : Nat := 8192) : State where
   gpr r := match r with
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   c := false
   mem _ := 0
   rd := [⟨0x2000, len + 1⟩]
-  wr := [⟨0x1000, 2 * len + 1⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, 2 * len + 1⟩, ⟨0x8000, ws⟩]
 
 end VG.Proof.EcKey.Compressed.AArch64
 
