@@ -24,6 +24,7 @@ import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
 import VerifiedGarbage.Proof.RsaKeyGen.X86.SigMask
 import VerifiedGarbage.Proof.RsaKeyGen.WitnessBits32
 import VerifiedGarbage.Proof.Mont.X86.Instr
+import VerifiedGarbage.Proof.Rsa.KeyBits32
 public import VerifiedGarbage.Proof.MillerRabin.X86.Context
 import VerifiedGarbage.Proof.RsaKeyGen.X86.ImportLoop
 import VerifiedGarbage.Proof.Bignum.ByteWords
@@ -79,6 +80,41 @@ theorem orLoop_ok {t₀ : State} {W : Addr} {L x N : Nat} (hw : Ws t₀ W L) (po
       have product : 2 ^ (32 * j) * w32 t₀.mem W (x + 4 * j) = 0 := by omega_using [sum]
       exact ⟨by omega_using [sum], (Nat.mul_eq_zero.mp product).resolve_left (Nat.ne_of_gt power)⟩
 
+/-- `orLoop_ok` through `edx`. -/
+theorem orLoopD_ok {t₀ : State} {W : Addr} {L x N : Nat} (hw : Ws t₀ W L) (positive : 0 < N)
+    (fit : x + 4 * N ≤ L) (P : PtrAt t₀ W .edx x) (count : (t₀.gpr .ecx).toNat = N) (zero : t₀.gpr .ebx = 0#32) :
+    WP isa (.loop (.block [.alu .or .ebx (.mem (at_ .edx 0)), .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]) .ne) t₀
+      fun u => (u.gpr .ebx = 0#32 ↔ val32 t₀.mem W x N = 0) ∧ u.mem = t₀.mem ∧
+        PtrAt u W .edx (x + 4 * N) ∧ Keeps [.ebx, .edx, .ecx] t₀ u := by
+  have nowrap := hw.nowrap
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.countLoop positive (fun j t =>
+      Keeps [.ebx, .edx, .ecx] t₀ t ∧ t.mem = t₀.mem ∧ PtrAt t W .edx (x + 4 * j) ∧
+      (t.gpr .ecx).toNat = N - j ∧ (t.gpr .ebx = 0#32 ↔ val32 t₀.mem W x j = 0)) ?_
+    ⟨Keeps.refl _ _, rfl, by simpa using P, by simpa using count, by rw [zero]; exact ⟨fun _ => rfl, fun _ => rfl⟩⟩)
+    fun u ⟨K, M, Pu, _, Z⟩ => ⟨Z, M, Pu, K⟩
+  rintro j t index ⟨K, M, Pt, cnt, Z⟩
+  have ht := hw.of_keeps K
+  refine wp_orS (readSrc_ptr ht Pt (d := 0) (by omega_using [fit, index])) fun a A => wp_addS rfl fun b B _ =>
+    wp_subZ rfl fun u U Zf => WP.block_nil ?_
+  obtain ⟨next, last⟩ := VG.Proof.Bignum.X86.PublicRt.count1_zf cnt index
+  have ecxB : b.gpr .ecx = t.gpr .ecx := by rw [B.other .ecx (by decide), A.other .ecx (by decide)]
+  refine ⟨⟨K.trans (((A.keeps.mono (by decide)).widen B.keeps).widen U.keeps), ?_, ?_, by rw [U.gpr, ecxB]; exact next, ?_⟩,
+    by rw [Zf, ecxB, last]⟩
+  · rw [U.mem, B.mem, A.mem, M]
+  · rw [PtrAt, U.other .edx (by decide), B.gpr, A.other .edx (by decide)]
+    exact VG.Proof.Bignum.X86.PublicRt.ptr4 Pt
+  · rw [U.other .ebx (by decide), B.other .ebx (by decide), A.gpr, BitVec.or_eq_zero_iff, Z, M, Nat.add_zero]
+    have wordZero : t₀.mem.readW (off W (x + 4 * j)) 32 = 0#32 ↔ w32 t₀.mem W (x + 4 * j) = 0 :=
+      ⟨fun H => congrArg BitVec.toNat H, fun H => BitVec.eq_of_toNat_eq H⟩
+    rw [wordZero, val32_succ]
+    have power : 0 < 2 ^ (32 * j) := Nat.two_pow_pos _
+    constructor
+    · rintro ⟨left, right⟩
+      rw [left, right, Nat.mul_zero]
+    · intro sum
+      have product : 2 ^ (32 * j) * w32 t₀.mem W (x + 4 * j) = 0 := by omega_using [sum]
+      exact ⟨by omega_using [sum], (Nat.mul_eq_zero.mp product).resolve_left (Nat.ne_of_gt power)⟩
+
 end VG.Proof.RsaKeyGen.X86.FrontRt
 
 end
@@ -108,109 +144,181 @@ namespace VG.Proof.RsaKeyGen.X86.WitnessRt
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.MillerRabin.X86
 open VG.Impl.RsaKeyGen.X86.WitnessRt
 
-theorem markAt_ok {s : State} {W : Addr} {L x n : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x)
-    (positive : 0 < n) (fit : x + 4 * n ≤ L) :
-    WP isa (.block markAt) s fun t =>
-      val32 t.mem W x n = val32 s.mem W x n + (1 - val32 s.mem W x n % 2) ∧
-      t.gpr .ebx = s.mem.readW (off W x) 32 ∧ Outside W x 4 s.mem t.mem ∧ Keeps [.eax, .ebx] s t := by
-  have nowrap := hw.nowrap
-  unfold markAt
-  refine wp_movS (readSrc_ptr hw P (d := 0) (by omega_using [positive, fit])) fun b B _ => wp_movS rfl fun c Cc _ =>
-    wp_orS rfl fun d D => ?_
-  obtain Kd : Keeps [.eax, .ebx] s d := ((B.keeps.mono (by decide)).widen Cc.keeps).widen D.keeps
-  obtain wd := hw.of_keeps Kd
-  obtain Pd : PtrAt d W .ebp x := by rw [PtrAt, Kd.1 .ebp (by decide)]; exact P
-  refine wp_storeS (ea_ptr wd Pd (d := 0) (by omega_using [positive, fit])) (ws_write wd (y := x + 0) (n := 4) (by omega_using [positive, fit]))
-    fun t T => WP.block_nil ?_
-  obtain Mt : t.mem = s.mem.writeW (off W x) (d.gpr .eax) := by
-    rw [T.mem, D.mem, Cc.mem, B.mem, Nat.add_zero]
-  obtain O : Outside W x 4 s.mem t.mem := by
-    rw [Mt]; exact writeW32_outside _ _ _ (by omega_using [fit, nowrap])
-  obtain low : w32 t.mem W x = w32 s.mem W x ||| 1 := by
-    rw [Mt, w32_write_self, D.gpr, Cc.gpr, B.gpr, Nat.add_zero, BitVec.toNat_or]
-    rfl
-  refine ⟨val32_low_or_one positive (by omega_using [fit, nowrap]) O low, ?_, O, Kd.widen (T.keeps [])⟩
-  rw [(T.keeps []).1 .ebx (by decide), D.other .ebx (by decide), Cc.other .ebx (by decide), B.gpr, Nat.add_zero]
+theorem lt_split {a b X Y : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
+    decide (X < Y + (decide (a < b)).toNat) = decide (a + 2 ^ 32 * X < b + 2 ^ 32 * Y) := by
+  by_cases h : a < b
+  · rw [decide_eq_true h, Bool.toNat_true]; exact decide_eq_decide.mpr (by omega_using [h, ha, hb])
+  · rw [decide_eq_false h, Bool.toNat_false]; exact decide_eq_decide.mpr (by omega_using [h, ha, hb])
 
-theorem mark_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
-    WP isa (.block mark) s fun t =>
-      val32 t.mem g.W (g.array 6) g.words =
-        val32 s.mem g.W (g.array 6) g.words + (1 - val32 s.mem g.W (g.array 6) g.words % 2) ∧
-      t.gpr .ebx = s.mem.readW (off g.W (g.array 6)) 32 ∧ Outside g.W (g.array 6) 4 s.mem t.mem ∧
-      Keeps [.eax, .ebx, .ebp, .edx] s t := by
-  obtain ⟨fit, -, many, -⟩ := fits v
-  unfold mark
-  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .ebp (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_)
-  refine WP.mono (markAt_ok (C.ws.of_keeps K) P (n := g.words) (by omega_using [many]) fit) fun t ⟨V, E, O, Kt⟩ => ?_
-  rw [M] at V E O
-  exact ⟨V, E, O, (K.mono (by decide)).widen Kt⟩
+theorem lessSetup_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
+    WP isa (.block (VG.Impl.MillerRabin.X86.ptr .esi 6 ++ VG.Impl.MillerRabin.X86.ptr .ebx 0 ++ draw)) s fun t =>
+      PtrAt t g.W .esi (g.array 6) ∧ PtrAt t g.W .ebx (g.array 0) ∧ (t.gpr .edx).toNat = 4 * g.words ∧
+      t.mem = s.mem ∧ Keeps [.ebx, .edx, .esi] s t := by
+  obtain ⟨fit, below, many, words⟩ := fits v
+  have bound := v.maxWidth
+  refine WP.block_append (WP.block_append (WP.mono (C.ptr v 6 (by decide) .esi (by decide) (by decide))
+    fun a ⟨Pa, Ma, Ka⟩ => ?_))
+  obtain Ca := C.keepMem Ka (by decide) Ma
+  refine WP.mono (Ca.ptr v 0 (by decide) .ebx (by decide) (by decide)) fun b ⟨Pb, Mb, Kb⟩ => ?_
+  obtain Cb := Ca.keepMem Kb (by decide) Mb
+  refine WP.mono (draw_ok v Cb) fun c ⟨D, Mc, Kc⟩ => ⟨?_, ?_, ?_, by rw [Mc, Mb, Ma],
+    ((Ka.mono (by decide)).widen Kb).widen Kc⟩
+  · rw [PtrAt, Kc.1 .esi (by decide), Kb.1 .esi (by decide)]; exact Pa
+  · rw [PtrAt, Kc.1 .ebx (by decide)]; exact Pb
+  · rw [D, BitVec.toNat_ofNat]; omega_using [words, bound]
+
+theorem lessFirst_ok {s : State} {W : Addr} {L x y N : Nat} (hw : Ws s W L) (Px : PtrAt s W .esi x)
+    (Py : PtrAt s W .ebx y) (fx : x + 4 ≤ L) (fy : y + 4 ≤ L) (positive : 0 < N)
+    (edx : (s.gpr .edx).toNat = 4 * N) :
+    WP isa (.block lessFirst) s fun t =>
+      PtrAt t W .esi (x + 4) ∧ PtrAt t W .ebx (y + 4) ∧ (t.gpr .edx).toNat = 4 * (N - 1) ∧
+      t.gpr .ecx = cmask (decide (w32 s.mem W x ||| 1 < w32 s.mem W y)) ∧
+      t.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
+  unfold lessFirst
+  refine wp_movS (readSrc_ptr hw Px (d := 0) (by omega_using [fx])) fun d Dd _ => wp_orS rfl fun e E => ?_
+  obtain Ke : Keeps [.eax] s e := (Dd.keeps.mono (by decide)).widen E.keeps
+  obtain Pye : PtrAt e W .ebx y := by rw [PtrAt, Ke.1 .ebx (by decide)]; exact Py
+  refine wp_subS (readSrc_ptr (hw.of_keeps Ke) Pye (d := 0) (by omega_using [fy])) fun f F cf => ?_
+  refine wp_sbb_self cf fun h H => wp_addS rfl fun i I _ => wp_addS rfl fun j J _ => wp_subS rfl fun t T _ =>
+    WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [PtrAt, T.other .esi (by decide), J.other .esi (by decide), I.gpr, H.other .esi (by decide),
+      F.other .esi (by decide), Ke.1 .esi (by decide)]
+    exact ptr_add Px 4
+  · rw [PtrAt, T.other .ebx (by decide), J.gpr, I.other .ebx (by decide), H.other .ebx (by decide),
+      F.other .ebx (by decide)]
+    exact ptr_add Pye 4
+  · obtain E' : (j.gpr .edx).toNat = 4 * N := by
+      rw [J.other .edx (by decide), I.other .edx (by decide), H.other .edx (by decide), F.other .edx (by decide),
+        Ke.1 .edx (by decide)]; exact edx
+    rw [T.gpr, BitVec.toNat_sub_of_le (by rw [BitVec.le_def, E']; change 4 ≤ _; omega_using [positive]), E']
+    change 4 * N - 4 = _
+    omega_using []
+  · rw [T.other .ecx (by decide), J.other .ecx (by decide), I.other .ecx (by decide), H.gpr]
+    congr 2
+    rw [E.gpr, Dd.gpr, E.mem, Dd.mem, Nat.add_zero, Nat.add_zero, BitVec.toNat_or]
+    rfl
+  · rw [T.mem, J.mem, I.mem, H.mem, F.mem, E.mem, Dd.mem]
+  · exact (((((Ke.mono (by decide)).widen F.keeps).widen H.keeps).widen I.keeps).widen J.keeps).widen T.keeps
 
 theorem lessArgs_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     WP isa (.block lessArgs) s fun t =>
-      PtrAt t g.W .esi (g.array 6) ∧ PtrAt t g.W .ebp (g.array 0) ∧ (t.gpr .edx).toNat = 4 * g.words ∧
-      t.gpr .ecx = cmask false ∧ t.mem = s.mem ∧ Keeps [.ecx, .edx, .ebp, .esi] s t := by
+      PtrAt t g.W .esi (g.array 6 + 4) ∧ PtrAt t g.W .ebx (g.array 0 + 4) ∧
+      (t.gpr .edx).toNat = 4 * (g.words - 1) ∧
+      t.gpr .ecx = cmask (decide (w32 s.mem g.W (g.array 6) ||| 1 < w32 s.mem g.W (g.array 0))) ∧
+      t.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   obtain ⟨fit, below, many, words⟩ := fits v
   have bound := v.maxWidth
   unfold lessArgs
-  simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .esi (by decide) (by decide)) fun a ⟨Pa, Ma, Ka⟩ => ?_)
-  obtain Ca := C.keepMem Ka (by decide) Ma
-  refine WP.block_append (WP.mono (Ca.ptr v 0 (by decide) .ebp (by decide) (by decide)) fun b ⟨Pb, Mb, Kb⟩ => ?_)
-  obtain Cb := Ca.keepMem Kb (by decide) Mb
-  refine WP.block_append (WP.mono (draw_ok v Cb) fun c ⟨D, Mc, Kc⟩ => ?_)
-  refine wp_movS rfl fun d Dd _ => WP.block_nil ⟨?_, ?_, ?_, Dd.gpr, by rw [Dd.mem, Mc, Mb, Ma],
-    (((Ka.mono (by decide)).widen Kb).widen Kc).widen Dd.keeps⟩
-  · rw [PtrAt, Dd.other .esi (by decide), Kc.1 .esi (by decide), Kb.1 .esi (by decide)]; exact Pa
-  · rw [PtrAt, Dd.other .ebp (by decide), Kc.1 .ebp (by decide)]; exact Pb
-  · rw [Dd.other .edx (by decide), D, BitVec.toNat_ofNat]; omega_using [words, bound]
+  refine WP.block_append (WP.mono (lessSetup_ok v C) fun c ⟨Pa, Pb, D, Mc, Kc⟩ => ?_)
+  refine WP.mono (lessFirst_ok (N := g.words) (C.ws.of_keeps Kc) Pa Pb (by omega_using [fit, many])
+    (by omega_using [fit, below, many]) (by omega_using [many]) D)
+    fun t ⟨Pa', Pb', D', E, Mt, Kt⟩ => ⟨Pa', Pb', D', by rw [E, Mc], by rw [Mt, Mc], (Kc.mono (by decide)).trans Kt⟩
+
+open VG.Proof.Bignum.X86.PublicRt (countLoop wp_carry ptr4) in
+/-- `PublicRt.compareLoop_ok` through `ebx`, with a borrow in. -/
+theorem compareLoopB_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {x y N : Nat} (hN : 0 < N)
+    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L) (hesi : PtrAt t₀ W .esi x) (hebx : PtrAt t₀ W .ebx y)
+    (hedx : (t₀.gpr .edx).toNat = 4 * N) {c₀ : Bool} (hecx : t₀.gpr .ecx = cmask c₀) :
+    WP isa lessLoop t₀
+      fun u => u.mem = t₀.mem ∧ u.gpr .ecx = cmask (decide (val32 t₀.mem W x N < val32 t₀.mem W y N + c₀.toNat)) ∧
+        Keeps [.eax, .ecx, .edx, .ebx, .esi] t₀ u := by
+  have hn := hw.nowrap
+  unfold lessLoop
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .edx, .ebx, .esi] t₀ t ∧ t.mem = t₀.mem ∧
+      PtrAt t W .esi (x + 4 * j) ∧ PtrAt t W .ebx (y + 4 * j) ∧ (t.gpr .edx).toNat = 4 * (N - j) ∧
+      ∃ c : Bool, t.gpr .ecx = cmask c ∧ ∃ D, c₀.toNat ≤ D ∧ D < 2 ^ (32 * j) + c₀.toNat ∧
+        D + val32 t₀.mem W y j = val32 t₀.mem W x j + 2 ^ (32 * j) * c.toNat) ?_
+    ⟨Keeps.refl _ _, rfl, by simpa using hesi, by simpa using hebx, by simpa using hedx, c₀, hecx, c₀.toNat,
+      Nat.le_refl _, by rw [Nat.mul_zero, Nat.pow_zero]; omega, by simp [val32]⟩) fun u ⟨K, m, _, _, _, c, ec, D, hD0, hD, V⟩ => ⟨m, ?_, K⟩
+  · rintro j t hj ⟨Kt, mt, esi, ebx, edx, c, ec, D, hD0, hD, V⟩
+    have ht := hw.of_keeps Kt
+    refine wp_movS (readSrc_ptr ht esi (d := 0) (by omega_using [hx, hj])) fun s₁ u₁ _ => ?_
+    refine wp_carry (by rw [u₁.other _ (by decide), ec]) fun s₂ u₂ c₂ => ?_
+    have K₂ : Keeps [.eax, .ecx] t s₂ := (u₁.keeps.mono (by decide)).widen u₂.keeps
+    have ht₂ := ht.of_keeps K₂
+    have ebx₂ : PtrAt s₂ W .ebx (y + 4 * j) := by rw [PtrAt, K₂.1 _ (by decide)]; exact ebx
+    refine wp_sbbS (readSrc_ptr ht₂ ebx₂ (d := 0) (by omega_using [hy, hj])) c₂ fun s₃ u₃ c₃ => ?_
+    refine wp_sbb_self c₃ fun s₄ u₄ => ?_
+    refine wp_addS rfl fun s₅ u₅ _ => wp_addS rfl fun s₆ u₆ _ => wp_subZ rfl fun s₇ u₇ z₇ => WP.block_nil ?_
+    obtain ⟨c₁, c₂'⟩ := count_zf edx hj
+    have K₄ : Keeps [.eax, .ecx] t s₄ := (K₂.widen u₃.keeps).widen u₄.keeps
+    have r₄ : ∀ r, r = .esi ∨ r = .ebx ∨ r = .edx → s₄.gpr r = t.gpr r := by
+      intro r hr; apply K₄.1; rcases hr with rfl | rfl | rfl <;> decide
+    have m₂ : s₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
+    refine ⟨⟨(((Kt.widen K₄).widen u₅.keeps).widen u₆.keeps).widen u₇.keeps, ?_, ?_, ?_, ?_,
+      decide (w32 t₀.mem W (x + 4 * j) < w32 t₀.mem W (y + 4 * j) + c.toNat), ?_, ?_⟩, ?_⟩
+    · rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, m₂, mt]
+    · rw [PtrAt, u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, r₄ _ (.inl rfl)]; exact ptr4 esi
+    · rw [PtrAt, u₇.other _ (by decide), u₆.gpr, u₅.other _ (by decide), r₄ _ (.inr (.inl rfl))]; exact ptr4 ebx
+    · rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), r₄ _ (.inr (.inr rfl))]; exact c₁
+    · rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]
+      have eax₂ : (s₂.gpr .eax).toNat = w32 t₀.mem W (x + 4 * j) := by
+        rw [u₂.other _ (by decide), u₁.gpr, Nat.add_zero, mt]
+      have src₂ : (s₂.mem.readW (off W (y + 4 * j + 0)) 32).toNat = w32 t₀.mem W (y + 4 * j) := by
+        rw [m₂, mt, Nat.add_zero]
+      rw [eax₂, src₂]
+    · have h := sbb_rel (s₂.gpr .eax) (s₂.mem.readW (off W (y + 4 * j + 0)) 32) c
+      have eax₂ : (s₂.gpr .eax).toNat = w32 t₀.mem W (x + 4 * j) := by
+        rw [u₂.other _ (by decide), u₁.gpr, Nat.add_zero, mt]
+      have src₂ : (s₂.mem.readW (off W (y + 4 * j + 0)) 32).toNat = w32 t₀.mem W (y + 4 * j) := by
+        rw [m₂, mt, Nat.add_zero]
+      rw [eax₂, src₂] at h
+      refine ⟨D + 2 ^ (32 * j) * (s₂.gpr .eax - s₂.mem.readW (off W (y + 4 * j + 0)) 32 -
+        (BitVec.ofBool c).setWidth 32).toNat, by omega_using [hD0], ?_, ?_⟩
+      · have := (s₂.gpr .eax - s₂.mem.readW (off W (y + 4 * j + 0)) 32 - (BitVec.ofBool c).setWidth 32).isLt
+        rw [pow32_succ]
+        have : 2 ^ (32 * j) * (s₂.gpr .eax - s₂.mem.readW (off W (y + 4 * j + 0)) 32 -
+            (BitVec.ofBool c).setWidth 32).toNat ≤ 2 ^ (32 * j) * (2 ^ 32 - 1) :=
+          Nat.mul_le_mul_left _ (by omega_using [])
+        have : 2 ^ (32 * j) * (2 ^ 32 - 1) + 2 ^ (32 * j) = 2 ^ (32 * j) * 2 ^ 32 := by
+          rw [Nat.mul_sub, Nat.mul_one, Nat.sub_add_cancel (Nat.le_mul_of_pos_right _ (by decide))]
+        omega_arith
+      · rw [val32_succ t₀.mem W x, val32_succ t₀.mem W y, pow32_succ]
+        exact chain_sub_step V h
+    · rw [z₇, u₆.other _ (by decide), u₅.other _ (by decide), r₄ _ (.inr (.inr rfl)), c₂']
+  · -- The borrow of the whole difference.
+    have hX := val32_lt t₀.mem W x N
+    have hY := val32_lt t₀.mem W y N
+    rw [ec]
+    congr 1
+    cases c
+    · simp only [Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at V
+      exact (decide_eq_false (by omega_using [V, hD0])).symm
+    · simp only [Bool.toNat_true, Nat.mul_one] at V
+      exact (decide_eq_true (by omega_using [hD, V])).symm
 
 theorem less_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     WP isa less s fun t =>
-      t.gpr .ecx = cmask (decide (val32 s.mem g.W (g.array 6) g.words < val32 s.mem g.W (g.array 0) g.words)) ∧
-      t.mem = s.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .esi] s t := by
+      t.gpr .esi = cmask (decide (val32 s.mem g.W (g.array 6) g.words + (1 - val32 s.mem g.W (g.array 6) g.words % 2) <
+        val32 s.mem g.W (g.array 0) g.words)) ∧
+      t.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] s t := by
   obtain ⟨fit, below, many, words⟩ := fits v
   unfold less
-  refine WP.seq (WP.mono (lessArgs_ok v C) fun d ⟨esi, ebp, edx, ecx, Md, K⟩ => ?_)
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.compareLoop_ok (C.ws.of_keeps K) (x := g.array 6) (y := g.array 0)
-    (N := g.words) (by omega_using [many]) (by omega_using [fit]) (by omega_using [fit, below]) esi ebp edx ecx) fun t ⟨Mt, E, Kt⟩ => ?_
-  rw [Md] at Mt E
-  exact ⟨E, Mt, (K.mono (by decide)).trans Kt⟩
-
-theorem restoreAt_ok {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x) (fit : x + 4 ≤ L) :
-    WP isa (.block restoreAt) s fun t =>
-      w32 t.mem W x = (s.gpr .ebx).toNat ∧ Outside W x 4 s.mem t.mem ∧ t.gpr .esi = s.gpr .ecx ∧
-      Keeps [.esi] s t := by
-  have nowrap := hw.nowrap
-  unfold restoreAt
-  refine wp_storeS (ea_ptr hw P (d := 0) (by omega_using [fit])) (ws_write hw (y := x + 0) (n := 4) (by omega_using [fit]))
-    fun b B => wp_movS rfl fun t T _ => WP.block_nil ?_
-  obtain Mt : t.mem = s.mem.writeW (off W x) (s.gpr .ebx) := by rw [T.mem, B.mem, Nat.add_zero]
-  refine ⟨by rw [Mt, w32_write_self], by rw [Mt]; exact writeW32_outside _ _ _ (by omega_using [fit, nowrap]), ?_,
-    ((B.keeps []).mono (by decide)).widen T.keeps⟩
-  rw [T.gpr, B.gpr]
-
-theorem restore_ok {g : Geometry} (v : g.Valid) {s original : State} (C : Context g s)
-    (O : Outside g.W (g.array 6) 4 original.mem s.mem)
-    (saved : s.gpr .ebx = original.mem.readW (off g.W (g.array 6)) 32) :
-    WP isa (.block restore) s fun t =>
-      val32 t.mem g.W (g.array 6) g.words = val32 original.mem g.W (g.array 6) g.words ∧
-      Outside g.W (g.array 6) 4 original.mem t.mem ∧ t.gpr .esi = s.gpr .ecx ∧
-      Keeps [.ebp, .edx, .esi] s t := by
-  obtain ⟨fit, -, many, -⟩ := fits v
-  have nowrap := C.ws.nowrap
-  unfold restore
-  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .ebp (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_)
-  refine WP.mono (restoreAt_ok (C.ws.of_keeps K) P (by omega_using [fit, many])) fun t ⟨low, Ot, E, Kt⟩ => ?_
-  rw [M] at Ot
-  obtain low' : w32 t.mem g.W (g.array 6) = w32 original.mem g.W (g.array 6) := by
-    rw [low, K.1 .ebx (by decide), saved]
-  refine ⟨val32_restore_low (by omega_using [many]) (by omega_using [fit, nowrap]) (O.trans Ot) low', O.trans Ot, ?_, (K.mono (by decide)).widen Kt⟩
-  rw [E, K.1 .ecx (by decide)]
+  refine WP.seq (WP.mono (lessArgs_ok v C) fun d ⟨esi, ebx, edx, ecx, Md, K⟩ => ?_)
+  refine WP.seq (WP.mono (compareLoopB_ok (C.ws.of_keeps K) (x := g.array 6 + 4) (y := g.array 0 + 4)
+    (N := g.words - 1) (by omega_using [many]) (by omega_using [fit, many]) (by omega_using [fit, below, many])
+    esi ebx edx ecx) fun e ⟨Me, E, Ke⟩ => ?_)
+  refine wp_movS rfl fun t T _ => WP.block_nil ⟨?_, by rw [T.mem, Me, Md], ?_⟩
+  · rw [T.gpr, E, Md]
+    congr 1
+    obtain ⟨n, hn⟩ : ∃ n, g.words = n + 1 := ⟨g.words - 1, by omega_using [many]⟩
+    obtain e6 : val32 s.mem g.W (g.array 6) g.words =
+        w32 s.mem g.W (g.array 6) + 2 ^ 32 * val32 s.mem g.W (g.array 6 + 4) (g.words - 1) := by
+      rw [hn, Nat.add_sub_cancel]; rfl
+    obtain e0 : val32 s.mem g.W (g.array 0) g.words =
+        w32 s.mem g.W (g.array 0) + 2 ^ 32 * val32 s.mem g.W (g.array 0 + 4) (g.words - 1) := by
+      rw [hn, Nat.add_sub_cancel]; rfl
+    obtain low := VG.Proof.Rsa.KeyBits32.or_one (w32 s.mem g.W (g.array 6))
+    obtain h6 : w32 s.mem g.W (g.array 6) < 2 ^ 32 := BitVec.isLt _
+    obtain h0 : w32 s.mem g.W (g.array 0) < 2 ^ 32 := BitVec.isLt _
+    rw [lt_split (by omega_using [low, h6]) h0, e6, e0]
+    exact decide_eq_decide.mpr (by omega_using [low, h6, h0])
+  · exact ((K.mono (by decide)).trans (Ke.mono (by decide))).widen T.keeps
 
 theorem scanArgs_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     WP isa (.block scanArgs) s fun t =>
-      PtrAt t g.W .ebp (g.array 6 + 4) ∧ (t.gpr .ecx).toNat = g.words - 1 ∧ t.gpr .ebx = 0#32 ∧
-      t.mem = s.mem ∧ Keeps [.ebx, .ebp, .ecx, .edx] s t := by
+      PtrAt t g.W .edx (g.array 6 + 4) ∧ (t.gpr .ecx).toNat = g.words - 1 ∧ t.gpr .ebx = 0#32 ∧
+      t.mem = s.mem ∧ Keeps [.ebx, .ecx, .edx] s t := by
   obtain ⟨fit, -, many, words⟩ := fits v
   have bound := v.maxWidth
   have head := v.headerFit
@@ -219,9 +327,9 @@ theorem scanArgs_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
   simp only [List.singleton_append]
   refine wp_movS rfl fun a A _ => ?_
   obtain Ca := C.keepMem A.keeps (by decide) A.mem
-  refine WP.block_append (WP.mono (Ca.ptr v 6 (by decide) .ebp (by decide) (by decide)) fun b ⟨P, Mb, Kb⟩ => ?_)
+  refine WP.block_append (WP.mono (ptr_short v Ca 6 (by decide) .edx) fun b ⟨P, Mb, Kb⟩ => ?_)
   refine wp_addS rfl fun c Cc _ => ?_
-  obtain Kc : Keeps [.ebx, .ebp, .edx] s c := ((A.keeps.mono (by decide)).widen Kb).widen Cc.keeps
+  obtain Kc : Keeps [.ebx, .edx] s c := ((A.keeps.mono (by decide)).widen Kb).widen Cc.keeps
   refine wp_movS (readSrc_ptr (C.ws.of_keeps Kc) (r := .edi) (x := 0) (d := 48)
     (by rw [PtrAt, Kc.1 .edi (by decide)]; exact C.base) (by omega_using [head])) fun d Dd _ =>
     wp_addS rfl fun e E _ => wp_subS rfl fun f F _ => WP.block_nil ?_
@@ -229,7 +337,7 @@ theorem scanArgs_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     rw [Dd.gpr, Cc.mem, Mb, A.mem]; exact C.width
   refine ⟨?_, ?_, ?_, by rw [F.mem, E.mem, Dd.mem, Cc.mem, Mb, A.mem],
     (((Kc.mono (by decide)).widen Dd.keeps).widen E.keeps).widen F.keeps⟩
-  · rw [PtrAt, F.other .ebp (by decide), E.other .ebp (by decide), Dd.other .ebp (by decide), Cc.gpr]
+  · rw [PtrAt, F.other .edx (by decide), E.other .edx (by decide), Dd.other .edx (by decide), Cc.gpr]
     exact ptr_add P 4
   · rw [F.gpr, E.gpr, BitVec.toNat_sub_of_le, BitVec.toNat_add, width]
     · change (g.w + g.w) % 2 ^ 32 - 1 = g.words - 1
@@ -244,18 +352,18 @@ theorem scanArgs_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
 theorem scan_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) :
     WP isa scan s fun t =>
       (t.gpr .ebx = 0#32 ↔ val32 s.mem g.W (g.array 6 + 4) (g.words - 1) = 0) ∧ t.mem = s.mem ∧
-      Keeps [.ebx, .ebp, .ecx, .edx] s t := by
+      Keeps [.ebx, .ecx, .edx] s t := by
   obtain ⟨fit, -, many, words⟩ := fits v
   unfold scan
   refine WP.seq (WP.mono (scanArgs_ok v C) fun f ⟨Pf, count, zero, Mf, Kf⟩ => ?_)
-  refine WP.mono (FrontRt.orLoop_ok (C.ws.of_keeps Kf) (by omega_using [many]) (by omega_using [fit, many]) Pf count zero) fun t ⟨Z, Mt, _, Kt⟩ => ?_
+  refine WP.mono (FrontRt.orLoopD_ok (C.ws.of_keeps Kf) (by omega_using [many]) (by omega_using [fit, many]) Pf count zero) fun t ⟨Z, Mt, _, Kt⟩ => ?_
   rw [Mf] at Z Mt
   exact ⟨Z, Mt, Kf.trans (Kt.mono (by decide))⟩
 
 theorem cmask_and (x y : Bool) : cmask x &&& cmask y = cmask (x && y) := by
   cases x <;> cases y <;> rfl
 
-theorem lowerAt_ok {s : State} {W : Addr} {L x n : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x)
+theorem lowerAt_ok {s : State} {W : Addr} {L x n : Nat} (hw : Ws s W L) (P : PtrAt s W .edx x)
     (positive : 0 < n) (fit : x + 4 * n ≤ L) {b : Bool}
     (zero : s.gpr .ebx = 0#32 ↔ val32 s.mem W (x + 4) (n - 1) = 0) (mask : s.gpr .esi = cmask b) :
     WP isa (.block lowerAt) s fun t =>
@@ -293,17 +401,17 @@ theorem lower_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) {b :
     (mask : s.gpr .esi = cmask b) :
     WP isa (.block lower) s fun t =>
       t.gpr .eax = cmask (decide (2 ≤ val32 s.mem g.W (g.array 6) g.words) && b) ∧ t.mem = s.mem ∧
-      Keeps [.eax, .ebx, .ebp, .edx] s t := by
+      Keeps [.eax, .ebx, .edx] s t := by
   obtain ⟨fit, -, many, -⟩ := fits v
   unfold lower
-  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .ebp (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_)
+  refine WP.block_append (WP.mono (ptr_short v C 6 (by decide) .edx) fun a ⟨P, M, K⟩ => ?_)
   refine WP.mono (lowerAt_ok (b := b) (C.ws.of_keeps K) P (n := g.words) (by omega_using [many]) fit
     (by rw [K.1 .ebx (by decide), M]; exact zero) (by rw [K.1 .esi (by decide)]; exact mask))
     fun t ⟨E, Mt, Kt⟩ => ?_
   rw [M] at E
   exact ⟨E, Mt.trans M, (K.mono (by decide)).widen Kt⟩
 
-theorem fallbackLow_ok {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x)
+theorem fallbackLow_ok {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .esi x)
     (fit : x + 4 ≤ L) {uniform : Bool} (mask : s.gpr .eax = cmask uniform) :
     WP isa (.block fallbackLow) s fun t =>
       w32 t.mem W x = (if uniform then w32 s.mem W x else w32 s.mem W x ||| 2) ∧
@@ -311,13 +419,13 @@ theorem fallbackLow_ok {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : P
   unfold fallbackLow
   refine wp_movS rfl fun a A _ => wp_logicS (.inr rfl) rfl fun b B => wp_logicS (.inl rfl) rfl fun c C => ?_
   obtain Kc : Keeps [.ecx] s c := (A.keeps.widen B.keeps).widen C.keeps
-  obtain Pc : PtrAt c W .ebp x := by rw [PtrAt, Kc.1 .ebp (by decide)]; exact P
+  obtain Pc : PtrAt c W .esi x := by rw [PtrAt, Kc.1 .esi (by decide)]; exact P
   obtain load := readSrc_ptr (hw.of_keeps Kc) Pc (d := 0) (by omega_using [fit])
   rw [C.mem, B.mem, A.mem, Nat.add_zero] at load
   refine wp_orS load fun d D => ?_
   obtain Kd : Keeps [.ecx] s d := Kc.widen D.keeps
   obtain wd := hw.of_keeps Kd
-  obtain Pd : PtrAt d W .ebp x := by rw [PtrAt, Kd.1 .ebp (by decide)]; exact P
+  obtain Pd : PtrAt d W .esi x := by rw [PtrAt, Kd.1 .esi (by decide)]; exact P
   refine wp_storeS (ea_ptr wd Pd (d := 0) (by omega_using [fit])) (ws_write wd (y := x + 0) (n := 4) (by omega_using [fit]))
     fun t T => WP.block_nil ?_
   obtain V : d.gpr .ecx = (((cmask uniform ^^^ BitVec.allOnes 32) &&& 2#32) ||| s.mem.readW (off W x) 32) := by
@@ -358,7 +466,7 @@ theorem fallbackHigh_ok {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : 
     exact writeW32_outside _ _ _ (by have := hw.nowrap; omega_using [fit, this])
 
 theorem fallbackTop_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s)
-    (P : PtrAt s g.W .ebp (g.array 6)) :
+    (P : PtrAt s g.W .esi (g.array 6)) :
     WP isa (.block fallbackTop) s fun t =>
       PtrAt t g.W .ebx (g.array 6 + 4 * g.words - 4) ∧ t.mem = s.mem ∧ Keeps [.ebx, .edx] s t := by
   obtain ⟨fit, -, many, words⟩ := fits v
@@ -367,10 +475,10 @@ theorem fallbackTop_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s
   unfold fallbackTop
   refine WP.block_append (WP.mono (draw_ok v C) fun c ⟨D, Mc, Kc⟩ => ?_)
   refine wp_movS rfl fun d Dd _ => wp_addS rfl fun e E _ => wp_subS rfl fun f F _ => WP.block_nil ?_
-  obtain ebp : (c.gpr .ebp).toNat = (g.W.toNat + g.array 6) % 2 ^ 32 := by
-    rw [Kc.1 .ebp (by decide)]; exact P
+  obtain esi : (c.gpr .esi).toNat = (g.W.toNat + g.array 6) % 2 ^ 32 := by
+    rw [Kc.1 .esi (by decide)]; exact P
   obtain sum : PtrAt e g.W .ebx (g.array 6 + 4 * g.words) := by
-    rw [PtrAt, E.gpr, Dd.gpr, Dd.other .edx (by decide), ptr_add ebp, D, BitVec.toNat_ofNat]
+    rw [PtrAt, E.gpr, Dd.gpr, Dd.other .edx (by decide), ptr_add esi, D, BitVec.toNat_ofNat]
     congr 2
     omega_using [words, bound]
   refine ⟨?_, by rw [F.mem, E.mem, Dd.mem, Mc], (((Kc.mono (by decide)).widen Dd.keeps).widen E.keeps).widen F.keeps⟩
@@ -383,21 +491,21 @@ theorem fallback_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) {
       val32 t.mem g.W (g.array 6) g.words =
         (if uniform then val32 s.mem g.W (g.array 6) g.words
           else (val32 s.mem g.W (g.array 6) g.words ||| 2) % 2 ^ (32 * g.words - 1)) ∧
-      Outside g.W (g.array 6) (4 * g.words) s.mem t.mem ∧ Keeps [.ebx, .ecx, .ebp, .edx] s t := by
+      Outside g.W (g.array 6) (4 * g.words) s.mem t.mem ∧ Keeps [.ebx, .ecx, .edx, .esi] s t := by
   obtain ⟨fit, -, many, words⟩ := fits v
   have bound := v.maxWidth
   have nowrap := C.ws.nowrap
   obtain header := v.arrayHeader 6
   unfold fallback
   simp only [List.append_assoc]
-  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .ebp (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_)
+  refine WP.block_append (WP.mono (C.ptr v 6 (by decide) .esi (by decide) (by decide)) fun a ⟨P, M, K⟩ => ?_)
   obtain Ca := C.keepMem K (by decide) M
   refine WP.block_append (WP.mono (fallbackLow_ok (uniform := uniform) Ca.ws P (by omega_using [fit, many]) (by rw [K.1 .eax (by decide)]; exact mask))
     fun b ⟨low, Ob, Kb⟩ => ?_)
   obtain Cb := Ca.keepOutside Kb (by decide) Ob header
-  refine WP.block_append (WP.mono (fallbackTop_ok v Cb (by rw [PtrAt, Kb.1 .ebp (by decide)]; exact P))
+  refine WP.block_append (WP.mono (fallbackTop_ok v Cb (by rw [PtrAt, Kb.1 .esi (by decide)]; exact P))
     fun f ⟨Pf, Mf, Kcf⟩ => ?_)
-  obtain Kf : Keeps [.ebx, .ecx, .ebp, .edx] s f := (((K.mono (by decide)).widen Kb).widen Kcf)
+  obtain Kf : Keeps [.ebx, .ecx, .edx, .esi] s f := (((K.mono (by decide)).widen Kb).widen Kcf)
   refine WP.mono (fallbackHigh_ok (uniform := uniform) (Cb.ws.of_keeps Kcf)
     Pf (by omega_using [fit, many]) (by
       rw [Kcf.1 .eax (by decide), Kb.1 .eax (by decide), K.1 .eax (by decide)]
@@ -442,37 +550,25 @@ theorem sample_ok {g : Geometry} (v : g.Valid) {s : State} (C : Context g s) {c 
   obtain bound : x < 2 ^ (32 * g.words) := witness ▸ val32_lt s.mem g.W (g.array 6) g.words
   obtain sampled := VG.Proof.RsaKeyGen.witness_sampleAt shape bound
   unfold sample
-  refine WP.seq (WP.mono (mark_ok v C) fun a ⟨Va, saved, Oa, Ka⟩ => ?_)
-  rw [witness] at Va
-  obtain Ca := C.keepOutside Ka (by decide) Oa header
-  refine WP.seq (WP.mono (less_ok v Ca) fun b ⟨lt, Mb, Kb⟩ => ?_)
-  obtain Cb := Ca.keepMem Kb (by decide) Mb
-  obtain modA : val32 a.mem g.W (g.array 0) g.words = c := by
-    rw [Oa.val32 (by omega_using [below]) (by omega_using [fit, below, nowrap])]; exact candidate
-  rw [Va, modA] at lt
-  refine WP.seq (WP.mono (restore_ok (original := s) v Cb (by rw [Mb]; exact Oa)
-    (by rw [Kb.1 .ebx (by decide)]; exact saved)) fun d ⟨Vd, Od, esi, Kd⟩ => ?_)
-  rw [witness] at Vd
-  obtain Kad : Keeps clob s d := (((Ka.mono (by unfold clob; decide)).widen Kb (by unfold clob; decide)).widen Kd
-    (by unfold clob; decide))
-  obtain Cd := C.keepOutside Kad (by unfold clob; decide) Od header
-  refine WP.seq (WP.mono (scan_ok v Cd) fun e ⟨Z, Me, Ke⟩ => ?_)
+  refine WP.seq (WP.mono (less_ok v C) fun b ⟨lt, Mb, Kb⟩ => ?_)
+  rw [witness, candidate] at lt
+  obtain Cb := C.keepMem Kb (by decide) Mb
+  refine WP.seq (WP.mono (scan_ok v Cb) fun e ⟨Z, Me, Ke⟩ => ?_)
   rw [← Me] at Z
-  obtain Ce := Cd.keepMem Ke (by decide) Me
+  obtain Ce := Cb.keepMem Ke (by decide) Me
   refine WP.block_append (WP.mono (lower_ok v Ce Z (b := decide (x + (1 - x % 2) < c))
-    (by rw [Ke.1 .esi (by decide), esi, lt])) fun f ⟨eax, Mf, Kf⟩ => ?_)
+    (by rw [Ke.1 .esi (by decide)]; exact lt)) fun f ⟨eax, Mf, Kf⟩ => ?_)
   obtain Cf := Ce.keepMem Kf (by decide) Mf
-  obtain Ve : val32 e.mem g.W (g.array 6) g.words = x := by rw [Me]; exact Vd
+  obtain Ve : val32 e.mem g.W (g.array 6) g.words = x := by rw [Me, Mb]; exact witness
   obtain uniform : (decide (2 ≤ x) && decide (x + (1 - x % 2) < c)) = decide (2 ≤ x ∧ x < c - 1) := by
     rw [← Bool.decide_and]; exact decide_eq_decide.mpr (by omega_using [odd])
   rw [Ve, uniform] at eax
   refine WP.mono (fallback_ok v Cf eax) fun t ⟨V, Ot, Kt⟩ => ?_
   rw [Mf, Ve] at V
-  rw [Mf, Me] at Ot
-  obtain O : Outside g.W (g.array 6) (4 * g.words) s.mem t.mem := (Od.mono (by omega_using []) (by omega_using [many])).trans Ot
-  obtain K : Keeps clob s t := ((Kad.widen Ke (by unfold clob; decide)).widen Kf (by unfold clob; decide)).widen Kt
-    (by unfold clob; decide)
-  refine ⟨?_, ?_, O, K, C.keepOutside K (by unfold clob; decide) O header⟩
+  rw [Mf, Me, Mb] at Ot
+  obtain K : Keeps clob s t := (((Kb.mono (by unfold clob; decide)).widen Ke (by unfold clob; decide)).widen Kf
+    (by unfold clob; decide)).widen Kt (by unfold clob; decide)
+  refine ⟨?_, ?_, Ot, K, C.keepOutside K (by unfold clob; decide) Ot header⟩
   · rw [sampled]; exact V
   · rw [Kt.1 .eax (by decide), eax, sampled]
 

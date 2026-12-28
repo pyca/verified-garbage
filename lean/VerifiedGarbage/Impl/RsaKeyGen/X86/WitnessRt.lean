@@ -49,53 +49,50 @@ def importArgs : List Instr :=
 /-- The witness drawn into array 6. -/
 def load : Prog isa := .seq (.block importArgs) Import.code
 
-/-- The witness's low bit set, its low word saved in `ebx`. -/
-def markAt : List Instr :=
-  [.mov .ebx (.mem (at_ .ebp 0)), .mov .eax (.reg .ebx), .alu .or .eax (.imm 1), .store (at_ .ebp 0) .eax]
-
-def mark : List Instr := ptr .ebp 6 ++ markAt
-
-/-- The loop of a comparison `[esi] < [ebp]`, `edx` octets, its borrow a
-mask in `ecx` (`PublicRt.compareAt`'s). -/
+/-- The loop of a comparison `[esi] < [ebx]` with the borrow in, `edx`
+octets, its borrow a mask in `ecx` (`PublicRt.compareAt`'s, through `ebx`). -/
 def lessLoop : Prog isa :=
   .loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
-    .alu .sbb .eax (.mem (at_ .ebp 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+    .alu .sbb .eax (.mem (at_ .ebx 0)), .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4),
+    .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
-/-- `lessLoop`'s pointers at the witness and the candidate, `edx` their octets. -/
-def lessArgs : List Instr := ptr .esi 6 ++ ptr .ebp 0 ++ draw ++ [.mov .ecx (.imm 0)]
+/-- The comparison's lowest word from the pointers in `esi` and `ebx`, with
+the witness's low bit set, its borrow a mask in `ecx`; the pointers moved to
+the next words, `edx` the remaining octets. -/
+def lessFirst : List Instr :=
+  [.mov .eax (.mem (at_ .esi 0)), .alu .or .eax (.imm 1), .alu .sub .eax (.mem (at_ .ebx 0)),
+    .alu .sbb .ecx (.reg .ecx), .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .sub .edx (.imm 4)]
 
-/-- `ecx` all ones when the marked witness is below the candidate. -/
-def less : Prog isa := .seq (.block lessArgs) lessLoop
+/-- `lessLoop`'s arguments after the comparison's lowest word of the
+witness and the candidate. -/
+def lessArgs : List Instr := ptr .esi 6 ++ ptr .ebx 0 ++ draw ++ lessFirst
 
-/-- The witness's low word restored, the comparison's mask kept in `esi`. -/
-def restoreAt : List Instr := [.store (at_ .ebp 0) .ebx, .mov .esi (.reg .ecx)]
+/-- `esi` all ones when the witness, its low bit set, is below the candidate. -/
+def less : Prog isa := .seq (.block lessArgs) (.seq lessLoop (.block [.mov .esi (.reg .ecx)]))
 
-def restore : List Instr := ptr .ebp 6 ++ restoreAt
-
-/-- The loop of an OR scan of `ecx` words at `ebp` into `ebx`. -/
+/-- The loop of an OR scan of `ecx` words at `edx` into `ebx`. -/
 def orLoop : Prog isa :=
-  .loop (.block [.alu .or .ebx (.mem (at_ .ebp 0)), .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 1)]) .ne
+  .loop (.block [.alu .or .ebx (.mem (at_ .edx 0)), .alu .add .edx (.imm 4), .alu .sub .ecx (.imm 1)]) .ne
 
 /-- `ebx` the OR of the witness's words but its lowest. -/
 def scanArgs : List Instr :=
-  [.mov .ebx (.imm 0)] ++ ptr .ebp 6 ++
-    [.alu .add .ebp (.imm 4), .mov .ecx (.mem (sc 48)), .alu .add .ecx (.reg .ecx), .alu .sub .ecx (.imm 1)]
+  [.mov .ebx (.imm 0)] ++ ptr .edx 6 ++
+    [.alu .add .edx (.imm 4), .mov .ecx (.mem (sc 48)), .alu .add .ecx (.reg .ecx), .alu .sub .ecx (.imm 1)]
 
 def scan : Prog isa := .seq (.block scanArgs) orLoop
 
 /-- `eax` all ones when the witness is at least two and below `c − 1`. -/
 def lowerAt : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .or .eax (.imm 1), .alu .xor .eax (.imm 1),
+  [.mov .eax (.mem (at_ .edx 0)), .alu .or .eax (.imm 1), .alu .xor .eax (.imm 1),
     .alu .or .ebx (.reg .eax), .alu .cmp .ebx (.imm 1), .alu .sbb .ebx (.reg .ebx),
     .alu .xor .ebx (.imm (BitVec.allOnes 32)), .mov .eax (.reg .esi), .alu .and .eax (.reg .ebx)]
 
-def lower : List Instr := ptr .ebp 6 ++ lowerAt
+def lower : List Instr := ptr .edx 6 ++ lowerAt
 
-/-- Unless `eax` is all ones, bit one of the word at `ebp` set. -/
+/-- Unless `eax` is all ones, bit one of the word at `esi` set. -/
 def fallbackLow : List Instr :=
   [.mov .ecx (.reg .eax), .alu .xor .ecx (.imm (BitVec.allOnes 32)), .alu .and .ecx (.imm 2),
-    .alu .or .ecx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .ecx]
+    .alu .or .ecx (.mem (at_ .esi 0)), .store (at_ .esi 0) .ecx]
 
 /-- Unless `eax` is all ones, the top bit of the word at `ebx` cleared. -/
 def fallbackHigh : List Instr :=
@@ -104,15 +101,14 @@ def fallbackHigh : List Instr :=
 
 /-- `ebx` at the witness's top word. -/
 def fallbackTop : List Instr :=
-  draw ++ [.mov .ebx (.reg .ebp), .alu .add .ebx (.reg .edx), .alu .sub .ebx (.imm 4)]
+  draw ++ [.mov .ebx (.reg .esi), .alu .add .ebx (.reg .edx), .alu .sub .ebx (.imm 4)]
 
 /-- Where the witness is not uniform: its bit one set and its top bit
 cleared; `eax`, the mask, is kept. -/
-def fallback : List Instr := ptr .ebp 6 ++ fallbackLow ++ fallbackTop ++ fallbackHigh
+def fallback : List Instr := ptr .esi 6 ++ fallbackLow ++ fallbackTop ++ fallbackHigh
 
 /-- The witness sampled in array 6, and its uniformity mask in `eax`. -/
-def sample : Prog isa :=
-  .seq (.block mark) (.seq less (.seq (.block restore) (.seq scan (.block (lower ++ fallback)))))
+def sample : Prog isa := .seq less (.seq scan (.block (lower ++ fallback)))
 
 /-- A witness drawn and sampled. -/
 def drawn : Prog isa := .seq load sample

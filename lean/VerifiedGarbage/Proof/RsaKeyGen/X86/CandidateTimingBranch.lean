@@ -1470,16 +1470,23 @@ theorem baseSeg {X Y : State → Prop} {c : Prog isa} (work : ∀ s, X s → Wor
 def At (g : Geometry) (capacity : Nat) (p : BitVec 32) (r : Reg) (x : Nat) (s : State) : Prop :=
   Work g capacity p s ∧ PtrAt s g.W r x
 
-theorem ptr6_trace (v : g.Valid) :
-    RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) (.block (VG.Impl.MillerRabin.X86.ptr .ebp 6))
-      (fun u z => At g capacity p .ebp (g.array 6) u ∧ At g capacity p .ebp (g.array 6) z) :=
+theorem ptr6E_trace (v : g.Valid) :
+    RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) (.block (VG.Impl.MillerRabin.X86.ptr .edx 6))
+      (fun u z => At g capacity p .edx (g.array 6) u ∧ At g capacity p .edx (g.array 6) z) :=
   baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
-    WP.mono (ptr_short v S.context 6 (by decide) .ebp) fun _ ⟨P, M, K⟩ =>
+    WP.mono (ptr_short v S.context 6 (by decide) .edx) fun _ ⟨P, M, K⟩ =>
+      ⟨S.keepMem v K (by decide) (by decide) M, P⟩
+
+theorem ptr6S_trace (v : g.Valid) :
+    RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) (.block (VG.Impl.MillerRabin.X86.ptr .esi 6))
+      (fun u z => At g capacity p .esi (g.array 6) u ∧ At g capacity p .esi (g.array 6) z) :=
+  baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
+    WP.mono (ptr_short v S.context 6 (by decide) .esi) fun _ ⟨P, M, K⟩ =>
       ⟨S.keepMem v K (by decide) (by decide) M, P⟩
 
 /-! ## Frames of the blocks whose results the trace does not need -/
 
-theorem lowerAt_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x) (fit : x + 4 ≤ L) :
+theorem lowerAt_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .edx x) (fit : x + 4 ≤ L) :
     WP isa (.block lowerAt) s fun t => t.mem = s.mem ∧ Keeps [.eax, .ebx] s t := by
   unfold lowerAt
   refine wp_movS (readSrc_ptr hw P (d := 0) (by omega_using [fit])) fun b B _ => wp_orS rfl fun c Cc =>
@@ -1490,17 +1497,17 @@ theorem lowerAt_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : Pt
     (((((((((B.keeps.mono (by decide)).widen Cc.keeps).widen D.keeps).widen E.keeps).trans
       (F.keeps _)).widen H.keeps).widen I.keeps).widen J.keeps).widen T.keeps)⟩
 
-theorem fallbackLow_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .ebp x)
+theorem fallbackLow_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P : PtrAt s W .esi x)
     (fit : x + 4 ≤ L) :
     WP isa (.block fallbackLow) s fun t => Outside W x 4 s.mem t.mem ∧ Keeps [.ecx] s t := by
   unfold fallbackLow
   refine wp_movS rfl fun a A _ => wp_logicS (.inr rfl) rfl fun b B => wp_logicS (.inl rfl) rfl fun c C => ?_
   obtain Kc : Keeps [.ecx] s c := (A.keeps.widen B.keeps).widen C.keeps
-  obtain Pc : PtrAt c W .ebp x := by rw [PtrAt, Kc.1 .ebp (by decide)]; exact P
+  obtain Pc : PtrAt c W .esi x := by rw [PtrAt, Kc.1 .esi (by decide)]; exact P
   refine wp_orS (readSrc_ptr (hw.of_keeps Kc) Pc (d := 0) (by omega_using [fit])) fun d D => ?_
   obtain Kd : Keeps [.ecx] s d := Kc.widen D.keeps
   obtain wd := hw.of_keeps Kd
-  obtain Pd : PtrAt d W .ebp x := by rw [PtrAt, Kd.1 .ebp (by decide)]; exact P
+  obtain Pd : PtrAt d W .esi x := by rw [PtrAt, Kd.1 .esi (by decide)]; exact P
   refine wp_storeS (ea_ptr wd Pd (d := 0) (by omega_using [fit])) (ws_write wd (y := x + 0) (n := 4) (by omega_using [fit]))
     fun t T => WP.block_nil ⟨?_, Kd.widen (T.keeps [])⟩
   rw [T.mem, D.mem, C.mem, B.mem, A.mem, Nat.add_zero]
@@ -1525,25 +1532,20 @@ theorem fallbackHigh_frame {s : State} {W : Addr} {L x : Nat} (hw : Ws s W L) (P
 
 /-! ## The sampler's segments -/
 
-theorem mark_trace (v : g.Valid) :
-    RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) (.block mark)
-      (fun u z => Work g capacity p u ∧ Work g capacity p z) := by
-  obtain ⟨fit, -, many, -⟩ := fits v
-  unfold mark
-  exact RelCT.block_append (RelCT.seq (ptr6_trace v)
-    (ptrSeg .ebp (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
-      fun s S => WP.mono (markAt_ok S.1.context.ws S.2 (n := g.words) (by omega_using [many]) fit) fun _ ⟨_, _, O, K⟩ =>
-        S.1.keep v K (by decide) (by decide) (O.mono (by omega_using []) (by omega_using [many]))))
-
-/-- About to compare the witness with the candidate. -/
+/-- About to compare the witness with the candidate above their lowest words. -/
 def Comparing (g : Geometry) (capacity : Nat) (p : BitVec 32) (s : State) : Prop :=
-  Work g capacity p s ∧ PtrAt s g.W .esi (g.array 6) ∧ PtrAt s g.W .ebp (g.array 0) ∧
-    (s.gpr .edx).toNat = 4 * g.words ∧ s.gpr .ecx = cmask false
+  Work g capacity p s ∧ PtrAt s g.W .esi (g.array 6 + 4) ∧ PtrAt s g.W .ebx (g.array 0 + 4) ∧
+    (s.gpr .edx).toNat = 4 * (g.words - 1) ∧ ∃ c, s.gpr .ecx = cmask c
 
-theorem lessLoop_raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .esi, .ebp, .edx])) lessLoop
+/-- About to compare the witness's lowest word with the candidate's. -/
+def LessSetup (g : Geometry) (capacity : Nat) (p : BitVec 32) (s : State) : Prop :=
+  Work g capacity p s ∧ PtrAt s g.W .esi (g.array 6) ∧ PtrAt s g.W .ebx (g.array 0) ∧
+    (s.gpr .edx).toNat = 4 * g.words
+
+theorem lessLoop_raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .esi, .ebx, .edx])) lessLoop
     (fun _ _ => True) :=
   (erased_relCT (σ := τr []) lessLoop lessLoop
-    (VG.Taint.hintOf taint (τr [.esp, .edi, .esi, .ebp, .edx]) (Code.erase lessLoop))
+    (VG.Taint.hintOf taint (τr [.esp, .edi, .esi, .ebx, .edx]) (Code.erase lessLoop))
     (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel)).mono (fun _ _ h => h) (fun _ _ _ => trivial)
 
 theorem less_trace (v : g.Valid) :
@@ -1553,12 +1555,34 @@ theorem less_trace (v : g.Valid) :
   have bound := v.maxWidth
   have nowrap := v.headerFit
   unfold less
+  obtain setupT : RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t)
+      (.block (VG.Impl.MillerRabin.X86.ptr .esi 6 ++ VG.Impl.MillerRabin.X86.ptr .ebx 0 ++ draw))
+      (fun u z => LessSetup g capacity p u ∧ LessSetup g capacity p z) :=
+    baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
+      WP.mono (lessSetup_ok v S.context) fun _ ⟨esi, ebx, edx, M, K⟩ =>
+        ⟨S.keepMem v K (by decide) (by decide) M, esi, ebx, edx⟩
+  obtain firstT : RelCT isa (fun s t => LessSetup g capacity p s ∧ LessSetup g capacity p t) (.block lessFirst)
+      (fun u z => Comparing g capacity p u ∧ Comparing g capacity p z) := by
+    refine seg [.esp, .edi, .esi, .ebx, .edx] (regs g p fun r => if r = .esi then BitVec.ofNat 32 (g.W.toNat + g.array 6)
+      else if r = .ebx then BitVec.ofNat 32 (g.W.toNat + g.array 0) else BitVec.ofNat 32 (4 * g.words))
+      (fun s S r mem => ?_) (rawBlock (by decide +kernel)) fun s S => ?_
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+      rcases mem with rfl | rfl | rfl | rfl | rfl
+      · exact S.1.sp
+      · exact edi_value S.1.context
+      · exact ptr_value S.2.1
+      · exact ptr_value S.2.2.1
+      · exact toNat_value S.2.2.2
+    · exact WP.mono (lessFirst_ok (N := g.words) S.1.context.ws S.2.1 S.2.2.1 (by omega_using [fit, many])
+        (by omega_using [fit, below, many]) (by omega_using [many]) S.2.2.2) fun _ ⟨esi, ebx, edx, ecx, M, K⟩ =>
+          ⟨S.1.keepMem v K (by decide) (by decide) M, esi, ebx, edx, _, ecx⟩
   refine RelCT.seq (R := fun u z => Comparing g capacity p u ∧ Comparing g capacity p z)
-    (baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
-      WP.mono (lessArgs_ok v S.context) fun _ ⟨esi, ebp, edx, ecx, M, K⟩ =>
-        ⟨S.keepMem v K (by decide) (by decide) M, esi, ebp, edx, ecx⟩) ?_
-  refine seg [.esp, .edi, .esi, .ebp, .edx] (regs g p fun r => if r = .esi then BitVec.ofNat 32 (g.W.toNat + g.array 6)
-    else if r = .ebp then BitVec.ofNat 32 (g.W.toNat + g.array 0) else BitVec.ofNat 32 (4 * g.words))
+    (RelCT.block_append (RelCT.seq setupT firstT))
+    (RelCT.seq (R := fun u z => Work g capacity p u ∧ Work g capacity p z) ?_
+      (baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
+        wp_movS rfl fun t T _ => WP.block_nil (S.keepMem v T.keeps (by decide) (by decide) T.mem)))
+  refine seg [.esp, .edi, .esi, .ebx, .edx] (regs g p fun r => if r = .esi then BitVec.ofNat 32 (g.W.toNat + (g.array 6 + 4))
+    else if r = .ebx then BitVec.ofNat 32 (g.W.toNat + (g.array 0 + 4)) else BitVec.ofNat 32 (4 * (g.words - 1)))
     (fun s S r mem => ?_) lessLoop_raw fun s S => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl
@@ -1567,26 +1591,17 @@ theorem less_trace (v : g.Valid) :
     · exact ptr_value S.2.1
     · exact ptr_value S.2.2.1
     · exact toNat_value S.2.2.2.1
-  · exact WP.mono (VG.Proof.Bignum.X86.PublicRt.compareLoop_ok S.1.context.ws (x := g.array 6) (y := g.array 0)
-      (N := g.words) (by omega_using [many]) (by omega_using [fit]) (by omega_using [fit, below]) S.2.1 S.2.2.1 S.2.2.2.1 S.2.2.2.2) fun _ ⟨M, _, K⟩ =>
-        S.1.keepMem v K (by decide) (by decide) M
-
-theorem restore_trace (v : g.Valid) :
-    RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) (.block restore)
-      (fun u z => Work g capacity p u ∧ Work g capacity p z) := by
-  obtain ⟨fit, -, many, -⟩ := fits v
-  unfold restore
-  exact RelCT.block_append (RelCT.seq (ptr6_trace v)
-    (ptrSeg .ebp (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
-      fun s S => WP.mono (restoreAt_ok S.1.context.ws S.2 (by omega_using [fit, many])) fun _ ⟨_, O, _, K⟩ =>
-        S.1.keep v K (by decide) (by decide) (O.mono (by omega_using []) (by omega_using [many]))))
+  · obtain ⟨c₀, hc⟩ := S.2.2.2.2
+    exact WP.mono (compareLoopB_ok S.1.context.ws (x := g.array 6 + 4) (y := g.array 0 + 4)
+      (N := g.words - 1) (by omega_using [many]) (by omega_using [fit, many]) (by omega_using [fit, below, many])
+      S.2.1 S.2.2.1 S.2.2.2.1 hc) fun _ ⟨M, _, K⟩ => S.1.keepMem v K (by decide) (by decide) M
 
 /-- About to scan the witness's words above its lowest. -/
 def Scanning (g : Geometry) (capacity : Nat) (p : BitVec 32) (s : State) : Prop :=
-  Work g capacity p s ∧ PtrAt s g.W .ebp (g.array 6 + 4) ∧ (s.gpr .ecx).toNat = g.words - 1 ∧ s.gpr .ebx = 0#32
+  Work g capacity p s ∧ PtrAt s g.W .edx (g.array 6 + 4) ∧ (s.gpr .ecx).toNat = g.words - 1 ∧ s.gpr .ebx = 0#32
 
-theorem orLoop_raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .ebp, .ecx])) orLoop (fun _ _ => True) :=
-  (erased_relCT (σ := τr []) orLoop orLoop (VG.Taint.hintOf taint (τr [.esp, .edi, .ebp, .ecx]) (Code.erase orLoop))
+theorem orLoop_raw : RelCT isa (VG.X86.Taint.Agree (τr [.esp, .edi, .edx, .ecx])) orLoop (fun _ _ => True) :=
+  (erased_relCT (σ := τr []) orLoop orLoop (VG.Taint.hintOf taint (τr [.esp, .edi, .edx, .ecx]) (Code.erase orLoop))
     (by kernel_rfl) (by kernel_rfl) (by kernel_rfl) (by decide +kernel)).mono (fun _ _ h => h) (fun _ _ _ => trivial)
 
 theorem scan_trace (v : g.Valid) :
@@ -1598,7 +1613,7 @@ theorem scan_trace (v : g.Valid) :
     (baseSeg (fun _ S => S) (rawBlock (by decide +kernel)) fun s S =>
       WP.mono (scanArgs_ok v S.context) fun _ ⟨P, count, zero, M, K⟩ =>
         ⟨S.keepMem v K (by decide) (by decide) M, P, count, zero⟩) ?_
-  refine seg [.esp, .edi, .ebp, .ecx] (regs g p fun r => if r = .ebp then BitVec.ofNat 32 (g.W.toNat + (g.array 6 + 4))
+  refine seg [.esp, .edi, .edx, .ecx] (regs g p fun r => if r = .edx then BitVec.ofNat 32 (g.W.toNat + (g.array 6 + 4))
     else BitVec.ofNat 32 (g.words - 1)) (fun s S r mem => ?_) orLoop_raw fun s S => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl
@@ -1606,7 +1621,7 @@ theorem scan_trace (v : g.Valid) :
     · exact edi_value S.1.context
     · exact ptr_value S.2.1
     · exact toNat_value S.2.2.1
-  · exact WP.mono (FrontRt.orLoop_ok S.1.context.ws (by omega_using [many]) (by omega_using [fit, many]) S.2.1 S.2.2.1 S.2.2.2) fun _ ⟨_, M, _, K⟩ =>
+  · exact WP.mono (FrontRt.orLoopD_ok S.1.context.ws (by omega_using [many]) (by omega_using [fit, many]) S.2.1 S.2.2.1 S.2.2.2) fun _ ⟨_, M, _, K⟩ =>
       S.1.keepMem v K (by decide) (by decide) M
 
 theorem finish_trace (v : g.Valid) :
@@ -1615,18 +1630,18 @@ theorem finish_trace (v : g.Valid) :
   obtain ⟨fit, -, many, words⟩ := fits v
   unfold lower fallback
   simp only [List.append_assoc]
-  obtain lowerT : RelCT isa (fun s t => At g capacity p .ebp (g.array 6) s ∧ At g capacity p .ebp (g.array 6) t)
+  obtain lowerT : RelCT isa (fun s t => At g capacity p .edx (g.array 6) s ∧ At g capacity p .edx (g.array 6) t)
       (.block lowerAt) (fun u z => Work g capacity p u ∧ Work g capacity p z) :=
-    ptrSeg .ebp (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
+    ptrSeg .edx (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
       fun s S => WP.mono (lowerAt_frame S.1.context.ws S.2 (by omega_using [fit, many])) fun _ ⟨M, K⟩ =>
         S.1.keepMem v K (by decide) (by decide) M
-  obtain lowT : RelCT isa (fun s t => At g capacity p .ebp (g.array 6) s ∧ At g capacity p .ebp (g.array 6) t)
-      (.block fallbackLow) (fun u z => At g capacity p .ebp (g.array 6) u ∧ At g capacity p .ebp (g.array 6) z) :=
-    ptrSeg .ebp (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
+  obtain lowT : RelCT isa (fun s t => At g capacity p .esi (g.array 6) s ∧ At g capacity p .esi (g.array 6) t)
+      (.block fallbackLow) (fun u z => At g capacity p .esi (g.array 6) u ∧ At g capacity p .esi (g.array 6) z) :=
+    ptrSeg .esi (g.array 6) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2) (rawBlock (by decide +kernel))
       fun s S => WP.mono (fallbackLow_frame S.1.context.ws S.2 (by omega_using [fit, many])) fun _ ⟨O, K⟩ =>
         ⟨S.1.keep v K (by decide) (by decide) (O.mono (by omega_using []) (by omega_using [many])), by
-          rw [PtrAt, K.1 .ebp (by decide)]; exact S.2⟩
-  obtain topT : RelCT isa (fun s t => At g capacity p .ebp (g.array 6) s ∧ At g capacity p .ebp (g.array 6) t)
+          rw [PtrAt, K.1 .esi (by decide)]; exact S.2⟩
+  obtain topT : RelCT isa (fun s t => At g capacity p .esi (g.array 6) s ∧ At g capacity p .esi (g.array 6) t)
       (.block fallbackTop) (fun u z => At g capacity p .ebx (g.array 6 + 4 * g.words - 4) u ∧
         At g capacity p .ebx (g.array 6 + 4 * g.words - 4) z) :=
     baseSeg (fun _ S => S.1) (rawBlock (by decide +kernel)) fun s S =>
@@ -1637,16 +1652,15 @@ theorem finish_trace (v : g.Valid) :
     ptrSeg .ebx (g.array 6 + 4 * g.words - 4) (by decide) (by decide) (fun _ S => S.1) (fun _ S => S.2)
       (rawBlock (by decide +kernel)) fun s S => WP.mono (fallbackHigh_frame S.1.context.ws S.2 (by omega_using [fit, many]))
         fun _ ⟨O, K⟩ => S.1.keep v K (by decide) (by decide) (O.mono (by omega_using [many]) (by omega_using [many]))
-  exact RelCT.block_append (RelCT.seq (ptr6_trace v) (RelCT.block_append (RelCT.seq lowerT
-    (RelCT.block_append (RelCT.seq (ptr6_trace v) (RelCT.block_append (RelCT.seq lowT
+  exact RelCT.block_append (RelCT.seq (ptr6E_trace v) (RelCT.block_append (RelCT.seq lowerT
+    (RelCT.block_append (RelCT.seq (ptr6S_trace v) (RelCT.block_append (RelCT.seq lowT
       (RelCT.block_append (RelCT.seq topT highT)))))))))
 
 theorem sample_trace (v : g.Valid) :
     RelCT isa (fun s t => Work g capacity p s ∧ Work g capacity p t) sample
       (fun u z => Work g capacity p u ∧ Work g capacity p z) := by
   unfold sample
-  exact RelCT.seq (mark_trace v) (RelCT.seq (less_trace v) (RelCT.seq (restore_trace v)
-    (RelCT.seq (scan_trace v) (finish_trace v))))
+  exact RelCT.seq (less_trace v) (RelCT.seq (scan_trace v) (finish_trace v))
 
 /-! ## The witness's draw -/
 
