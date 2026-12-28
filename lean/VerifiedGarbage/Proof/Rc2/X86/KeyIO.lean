@@ -41,8 +41,8 @@ theorem fillKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P) 
   obtain ⟨s₁, run₁, out₁, keep₁⟩ := fillInput_ok s readLo readHi
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
   rw [WP.block_append_iff]
-  apply WP.mono (L.run s₁ (L.keep s s₁ hP keep₁.wr (keep₁.reg .edi (by decide)) (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+  apply WP.mono (L.run s₁ (L.keep s s₁ hP keep₁.wr (keep₁.reg .edi (by decide)) (keep₁.reg .esp (by decide))
+    (runBlock_syms run₁) (by rw [keep₁.mem]; exact Frame.refl _ _)))
   intro s₂ h₂
   have k₁ : Keep keyTemps s s₁ := keep₁.weaken (by
     intro r hr
@@ -110,8 +110,8 @@ theorem reduceKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look P
   have index := keep₁.reg .ecx (by decide)
   have valid : InRegions s₁.wr (addr32 (s₁.gpr .edi + s₁.gpr .ecx)) 1 := by
     rw [keep₁.wr, ptr, index]; exact writable
-  apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+  apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .esp (by decide))
+    (runBlock_syms run₁) (by rw [keep₁.mem]; exact Frame.refl _ _)))
   intro s₂ h₂
   refine ⟨h₂.1.trans index, ?_⟩
   constructor
@@ -143,8 +143,8 @@ theorem descendKey_ok {look : List Instr} {P : State → Prop} (L : LookOk look 
   have valid : InRegions s₁.wr (addr32 (s₁.gpr .edi + s₁.gpr .ecx)) 1 := by
     rw [keep₁.wr, ptr, index₁]; exact writable
   rw [← List.append_assoc, WP.block_append_iff]
-  apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .ebp (by decide))
-    (runBlock_syms run₁)))
+  apply WP.mono (piStore_ok L s₁ valid (L.keep s s₁ hP keep₁.wr ptr (keep₁.reg .esp (by decide))
+    (runBlock_syms run₁) (by rw [keep₁.mem]; exact Frame.refl _ _)))
   intro s₂ h₂
   obtain ⟨s₃, run₃, flag₃, keep₃⟩ := cmpZero_ok s₂
   refine WP.of_runBlock ⟨s₃, run₃, ?_⟩
@@ -449,7 +449,7 @@ theorem descendLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look
   have readHi : InRegions (s₁.rd ++ s₁.wr) (addr32 (s₁.gpr .edi + (s₁.gpr .ecx - 1 + s₁.gpr .esi))) 1 := by
     rw [hiAddr]; exact read₁ _ (by omega_arith)
   apply VG.X86.WP.mono_syms (descendKey_ok L s₁ readLo readHi write₁
-    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) syms₁))
+    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .esp (by decide)) syms₁ frame₁.mem))
   intro s₂ h₂ sy₂
   let b := Spec.Rc2.pi ((descend l t8 j).getD (127 - t8 - j + 1) 0 ^^^
     (descend l t8 j).getD (127 - t8 - j + t8) 0)
@@ -530,7 +530,7 @@ theorem fillLoop_ok {look : List Instr} {P : State → Prop} (L : LookOk look P)
   have readHi : InRegions (s₁.rd ++ s₁.wr) (addr32 (s₁.gpr .edi + (s₁.gpr .ecx - s₁.gpr .esi))) 1 := by
     rw [hiAddr]; exact read₁ _ (by omega_arith)
   apply VG.X86.WP.mono_syms (fillKey_ok L s₁ readLo readHi write₁
-    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .ebp (by decide)) syms₁))
+    (L.keep s s₁ hP frame₁.wr outPtr (frame₁.reg .esp (by decide)) syms₁ frame₁.mem))
   intro s₂ h₂ sy₂
   let b := Spec.Rc2.pi ((fill key j).getD (key.length + j - 1) 0 + (fill key j).getD j 0)
   have keep₂ : Keep keyTemps {s₁ with
@@ -662,7 +662,8 @@ theorem maybeFill_ok {look : List Instr} {P : State → Prop} (L : LookOk look P
         rw [keep₁.mem, ptr₁]; exact initialPrefix
       apply WP.mono (fillLoop_ok L s₁ key ht (by omega_arith) (by rw [ptr₁]; exact outFit)
         ((keep₁.reg .esi (by simp)).trans len) ((keep₁.reg .ecx (by simp)).trans start) writes
-        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (runBlock_syms run₁)) initial)
+        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .esp (by simp)) (runBlock_syms run₁)
+          (by rw [keep₁.mem]; exact Frame.refl _ _)) initial)
       intro s₂ h₂
       exact ⟨h₂.1, frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
     · simp
@@ -738,7 +739,8 @@ theorem maybeDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk loo
         rw [keep₁.mem, ptr₁]; exact initialPrefix
       apply WP.mono (descendLoop_ok L s₁ l t8 ht (by omega_arith) (by rw [ptr₁]; exact outFit)
         ((keep₁.reg .esi (by simp)).trans len) ((keep₁.reg .ecx (by simp)).trans start) writes
-        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by simp)) (runBlock_syms run₁)) initial)
+        (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .esp (by simp)) (runBlock_syms run₁)
+          (by rw [keep₁.mem]; exact Frame.refl _ _)) initial)
       intro s₂ h₂
       exact ⟨frame₁.trans h₂.2.1, by rw [ptr₁] at h₂; exact h₂.2.2⟩
     · simp
@@ -840,7 +842,7 @@ theorem reduceDescend_ok {look : List Instr} {P : State → Prop} (L : LookOk lo
     rw [keep₁.wr, ptr₁]; exact writable
   apply WP.mono (maybeDescend_ok L s₁ (reduce l bits) ((bits + 7) / 8) bound.1 bound.2 (by rw [ptr₁]; exact outFit)
     ((keep₁.reg .esi (by decide)).trans len) (h₁.1.trans index) write₁
-    (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .ebp (by decide)) sy₁)
+    (L.keep s s₁ hP keep₁.wr ptr₁ (keep₁.reg .esp (by decide)) sy₁ frame₁.mem)
     (by rw [ptr₁]; exact prefix₁))
   intro s₂ h₂
   exact ⟨frame₁.trans h₂.1, by rw [ptr₁] at h₂; exact h₂.2⟩
@@ -872,8 +874,8 @@ theorem expandReduce_ok {look : List Instr} {P : State → Prop} (L : LookOk loo
     rw [frame.wr, ptr₂]; exact writable
   apply WP.mono (reduceDescend_ok L s₂ l bits hb hb' (by rw [ptr₂]; exact outFit)
     ((h₂.2.reg .esi (by decide)).trans len₁) ((h₂.2.reg .ecx (by decide)).trans index₁) h₂.1 writes
-    (L.keep s s₂ hP frame.wr ptr₂ ((h₂.2.reg .ebp (by decide)).trans (keep₁.reg .ebp (by decide)))
-      (sy₂.trans (runBlock_syms run₁)))
+    (L.keep s s₂ hP frame.wr ptr₂ (frame.reg .esp (by decide))
+      (sy₂.trans (runBlock_syms run₁)) frame.mem)
     (by rw [ptr₂, h₂.2.mem, keep₁.mem]; exact initialPrefix))
   intro s₃ h₃
   exact ⟨frame.trans (CoreFrame.of_key h₃.1), by rw [ptr₂] at h₃; exact h₃.2⟩

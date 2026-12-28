@@ -22,9 +22,12 @@ in byte `r`; `pshufb` with `x`'s high nibble (`xmm5`) then leaves the table's
 byte at `x` in byte 0, which goes to EAX through the 16 bytes at EDI, as the
 baseline's does (`extract`).
 
-The table's address is in EBP, which the key expansion no longer needs once
-it has copied the key: `expandKey` takes it then (`tableBase`, in a frame of
-four bytes), and restores ECX, the copy's counter, from the key's length.
+The table's address is in the four bytes at ESP, the word of a frame that
+`expandKey` pushes around the fill and again around the reduction
+(`withTable`, after `tableBase` has put the address in EAX), and each
+look-up loads it into EBX once it has the index's high nibble in `xmm5`.
+The reduction's setup reads its argument before the second frame, so that
+no argument is read inside one.
 -/
 
 @[expose] public section
@@ -35,8 +38,8 @@ open VG.X86
 open VG.Impl.Rc2 (piSym piQuads)
 open VG.Impl.Rc2.X86.Stream (initWith)
 
-/-- The table's 16 bytes at `off` (a row) into `d`; the table's address is in EBP. -/
-def tb (d : XReg) (off : Nat) : Instr := .movdquTbl d (memOp .ebp off) piSym piQuads
+/-- The table's 16 bytes at `off` (a row) into `d`; the table's address is in EBX. -/
+def tb (d : XReg) (off : Nat) : Instr := .movdquTbl d (memOp .ebx off) piSym piQuads
 
 /-- `EBX := (EAX >> 4) & 15` and `xmm5` its doubleword; `xmm6` the
 doubleword `EAX & 15 | 0x80808000` and `xmm7` that rotated left by 8. -/
@@ -71,27 +74,39 @@ def extract : List Instr :=
   [.movdquLoad .xmm7 (memOp .edi 0), .movdquStore (memOp .edi 0) .xmm1,
    .mov .eax (.mem (memOp .edi 0)), .movdquStore (memOp .edi 0) .xmm7, .alu .and .eax (.imm 255)]
 
-/-- Select PITABLE[EAX & 255], with the table's address in EBP; clobbers
+/-- Select PITABLE[EAX & 255], with the table's address at ESP; clobbers
 EAX, EBX, `xmm0`–`xmm7` and the flags, and needs the 16 bytes at EDI
 readable and writable. -/
-def piLookup : List Instr := start ++ rows ++ extract
+def piLookup : List Instr := start ++ (.mov .ebx (.mem (memOp .esp 0)) :: rows) ++ extract
 
 /-- The table's address into EAX; ECX changes. -/
 def tableBase : Prog isa := .frame (.symPush .eax piSym) (.block []) (.pop .ecx 1)
 
+/-- `body` in a frame whose four bytes hold EAX, the table's address; EDX changes. -/
+def withTable (body : Prog isa) : Prog isa := .frame (.push [.eax]) body (.pop .edx 1)
+
+/-- The reduction's look-ups, after its setup and mask. -/
+def reduceDescend : Prog isa :=
+  .seq (.block (reduceKeyWith piLookup)) (.seq (.block [.alu .cmp .ecx (.imm 0)])
+    (.ite .ne (.loop (.block (descendKeyWith piLookup)) .ne) (.block [])))
+
 /-- `vg_rc2_expand_key_ssse3(key, key_len, effective_bits, out, scratch)`:
-the baseline's function, with the table's address in EBP from the end of the
-copy of the key. -/
+the baseline's function, with the table's address at ESP in the fill and
+the reduction. -/
 def expandKey : Prog isa :=
   .seq (.block [.mov .eax (.mem (memOp .esp 20))])
-    (.seq (.block (save ++
-        ([.mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
-          .mov .edi (.mem (memOp .esp 16)), imm .ecx 0] : List Instr)))
-      (.seq (.loop (.block copyKey) .ne)
-        (.seq tableBase
-          (.seq (.block [rr .ebp .eax, rr .ecx .esi])
-            (.seq (maybeFillWith piLookup) (.seq (expandReduceWith piLookup)
-              (.block (([.mov .eax (.mem (memOp .esp 20))] : List Instr) ++ restore))))))))
+  (.seq (.block (save ++
+      ([.mov .ebx (.mem (memOp .esp 4)), .mov .esi (.mem (memOp .esp 8)),
+        .mov .edi (.mem (memOp .esp 16)), imm .ecx 0] : List Instr)))
+  (.seq (.loop (.block copyKey) .ne)
+  (.seq tableBase
+  (.seq (.block [rr .ecx .esi])
+  (.seq (withTable (maybeFillWith piLookup))
+  (.seq tableBase
+  (.seq (.block reduceSetup)
+  (.seq maskCode
+  (.seq (withTable reduceDescend)
+    (.block (([.mov .eax (.mem (memOp .esp 20))] : List Instr) ++ restore)))))))))))
 
 /-- The function's name. -/
 def keyName : String := "vg_rc2_expand_key_ssse3"

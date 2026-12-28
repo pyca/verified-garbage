@@ -30,8 +30,8 @@ vg_rc2_expand_key_ssse3:
 	.byte 0x81, 192
 	.long {VG_RC2_PITABLE}
 	pop ecx
-	mov ebp, eax
 	mov ecx, esi
+	push eax
 	cmp ecx, 128
 	jne 21f
 	jmp 22f
@@ -56,48 +56,49 @@ vg_rc2_expand_key_ssse3:
 	movd xmm6, eax
 	ror eax, 24
 	movd xmm7, eax
-	movdqu xmm1, XMMWORD PTR [ebp]
+	mov ebx, DWORD PTR [esp]
+	movdqu xmm1, XMMWORD PTR [ebx]
 	pshufb xmm1, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+16]
+	movdqu xmm0, XMMWORD PTR [ebx+16]
 	pshufb xmm0, xmm7
 	por xmm1, xmm0
-	movdqu xmm2, XMMWORD PTR [ebp+32]
+	movdqu xmm2, XMMWORD PTR [ebx+32]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+48]
+	movdqu xmm0, XMMWORD PTR [ebx+48]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
 	punpcklwd xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+64]
+	movdqu xmm2, XMMWORD PTR [ebx+64]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+80]
+	movdqu xmm0, XMMWORD PTR [ebx+80]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+96]
+	movdqu xmm3, XMMWORD PTR [ebx+96]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+112]
+	movdqu xmm0, XMMWORD PTR [ebx+112]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
 	punpckldq xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+128]
+	movdqu xmm2, XMMWORD PTR [ebx+128]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+144]
+	movdqu xmm0, XMMWORD PTR [ebx+144]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+160]
+	movdqu xmm3, XMMWORD PTR [ebx+160]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+176]
+	movdqu xmm0, XMMWORD PTR [ebx+176]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
-	movdqu xmm3, XMMWORD PTR [ebp+192]
+	movdqu xmm3, XMMWORD PTR [ebx+192]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+208]
+	movdqu xmm0, XMMWORD PTR [ebx+208]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
-	movdqu xmm4, XMMWORD PTR [ebp+224]
+	movdqu xmm4, XMMWORD PTR [ebx+224]
 	pshufb xmm4, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+240]
+	movdqu xmm0, XMMWORD PTR [ebx+240]
 	pshufb xmm0, xmm7
 	por xmm4, xmm0
 	punpcklwd xmm3, xmm4
@@ -116,6 +117,13 @@ vg_rc2_expand_key_ssse3:
 	cmp ecx, 128
 	jne 23b
 22:
+	pop edx
+	call 2f
+2:
+	mov eax, DWORD PTR [esp]
+	.byte 0x81, 192
+	.long {VG_RC2_PITABLE}
+	pop ecx
 	mov esi, DWORD PTR [esp+12]
 	add esi, 7
 	shr esi, 3
@@ -166,6 +174,7 @@ vg_rc2_expand_key_ssse3:
 216:
 	mov ebx, 127
 217:
+	push eax
 	mov edx, edi
 	add edx, ecx
 	movzx eax, BYTE PTR [edx]
@@ -179,48 +188,49 @@ vg_rc2_expand_key_ssse3:
 	movd xmm6, eax
 	ror eax, 24
 	movd xmm7, eax
-	movdqu xmm1, XMMWORD PTR [ebp]
+	mov ebx, DWORD PTR [esp]
+	movdqu xmm1, XMMWORD PTR [ebx]
 	pshufb xmm1, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+16]
+	movdqu xmm0, XMMWORD PTR [ebx+16]
 	pshufb xmm0, xmm7
 	por xmm1, xmm0
-	movdqu xmm2, XMMWORD PTR [ebp+32]
+	movdqu xmm2, XMMWORD PTR [ebx+32]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+48]
+	movdqu xmm0, XMMWORD PTR [ebx+48]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
 	punpcklwd xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+64]
+	movdqu xmm2, XMMWORD PTR [ebx+64]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+80]
+	movdqu xmm0, XMMWORD PTR [ebx+80]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+96]
+	movdqu xmm3, XMMWORD PTR [ebx+96]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+112]
+	movdqu xmm0, XMMWORD PTR [ebx+112]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
 	punpckldq xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+128]
+	movdqu xmm2, XMMWORD PTR [ebx+128]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+144]
+	movdqu xmm0, XMMWORD PTR [ebx+144]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+160]
+	movdqu xmm3, XMMWORD PTR [ebx+160]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+176]
+	movdqu xmm0, XMMWORD PTR [ebx+176]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
-	movdqu xmm3, XMMWORD PTR [ebp+192]
+	movdqu xmm3, XMMWORD PTR [ebx+192]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+208]
+	movdqu xmm0, XMMWORD PTR [ebx+208]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
-	movdqu xmm4, XMMWORD PTR [ebp+224]
+	movdqu xmm4, XMMWORD PTR [ebx+224]
 	pshufb xmm4, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+240]
+	movdqu xmm0, XMMWORD PTR [ebx+240]
 	pshufb xmm0, xmm7
 	por xmm4, xmm0
 	punpcklwd xmm3, xmm4
@@ -260,48 +270,49 @@ vg_rc2_expand_key_ssse3:
 	movd xmm6, eax
 	ror eax, 24
 	movd xmm7, eax
-	movdqu xmm1, XMMWORD PTR [ebp]
+	mov ebx, DWORD PTR [esp]
+	movdqu xmm1, XMMWORD PTR [ebx]
 	pshufb xmm1, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+16]
+	movdqu xmm0, XMMWORD PTR [ebx+16]
 	pshufb xmm0, xmm7
 	por xmm1, xmm0
-	movdqu xmm2, XMMWORD PTR [ebp+32]
+	movdqu xmm2, XMMWORD PTR [ebx+32]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+48]
+	movdqu xmm0, XMMWORD PTR [ebx+48]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
 	punpcklwd xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+64]
+	movdqu xmm2, XMMWORD PTR [ebx+64]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+80]
+	movdqu xmm0, XMMWORD PTR [ebx+80]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+96]
+	movdqu xmm3, XMMWORD PTR [ebx+96]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+112]
+	movdqu xmm0, XMMWORD PTR [ebx+112]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
 	punpckldq xmm1, xmm2
-	movdqu xmm2, XMMWORD PTR [ebp+128]
+	movdqu xmm2, XMMWORD PTR [ebx+128]
 	pshufb xmm2, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+144]
+	movdqu xmm0, XMMWORD PTR [ebx+144]
 	pshufb xmm0, xmm7
 	por xmm2, xmm0
-	movdqu xmm3, XMMWORD PTR [ebp+160]
+	movdqu xmm3, XMMWORD PTR [ebx+160]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+176]
+	movdqu xmm0, XMMWORD PTR [ebx+176]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
 	punpcklwd xmm2, xmm3
-	movdqu xmm3, XMMWORD PTR [ebp+192]
+	movdqu xmm3, XMMWORD PTR [ebx+192]
 	pshufb xmm3, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+208]
+	movdqu xmm0, XMMWORD PTR [ebx+208]
 	pshufb xmm0, xmm7
 	por xmm3, xmm0
-	movdqu xmm4, XMMWORD PTR [ebp+224]
+	movdqu xmm4, XMMWORD PTR [ebx+224]
 	pshufb xmm4, xmm6
-	movdqu xmm0, XMMWORD PTR [ebp+240]
+	movdqu xmm0, XMMWORD PTR [ebx+240]
 	pshufb xmm0, xmm7
 	por xmm4, xmm0
 	punpcklwd xmm3, xmm4
@@ -319,6 +330,7 @@ vg_rc2_expand_key_ssse3:
 	cmp ecx, 0
 	jne 220b
 219:
+	pop edx
 	mov eax, DWORD PTR [esp+20]
 	mov ebp, DWORD PTR [eax]
 	mov ebx, DWORD PTR [eax+4]

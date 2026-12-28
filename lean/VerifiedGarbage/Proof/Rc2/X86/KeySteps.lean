@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Rc2.X86.ExpandKey
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Rc2.X86.PiLookup
 public import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Rc2.Select32
 import VerifiedGarbage.Proof.Framework.X86.Syms
@@ -74,18 +75,19 @@ theorem runBlock_syms {is : List Instr} {s s' : State} (h : runBlock isa is s = 
 
 /-- What key expansion needs of a look-up `look` of PITABLE[EAX & 255] into
 EAX: where `P` holds it runs, keeping memory and every register but EAX, EBX
-and EDX; and `P` is about the writable regions, EDI, EBP and the statics'
-addresses only, so it holds throughout the key expansion's loops. -/
+and EDX; and `P` is about the writable regions, EDI, ESP, the statics'
+addresses and the memory outside the schedule only, so it holds throughout
+the key expansion's loops. -/
 structure LookOk (look : List Instr) (P : State → Prop) : Prop where
   run : ∀ s, P s → WP isa (.block look) s (fun s' =>
     s'.gpr .eax = (Spec.Rc2.pi ((s.gpr .eax).setWidth 8)).setWidth 32 ∧ Keep [.eax, .ebx, .edx] s s')
-  keep : ∀ s s', P s → s'.wr = s.wr → s'.gpr .edi = s.gpr .edi → s'.gpr .ebp = s.gpr .ebp →
-    s'.syms = s.syms → P s'
+  keep : ∀ s s', P s → s'.wr = s.wr → s'.gpr .edi = s.gpr .edi → s'.gpr .esp = s.gpr .esp →
+    s'.syms = s.syms → Frame [⟨addr32 (s.gpr .edi), 128⟩] s.mem s'.mem → P s'
 
 /-- The baseline's look-up passes its result through the 16 bytes at EDI. -/
 theorem piLookup_lookOk : LookOk piLookup (fun s => InRegions s.wr (addr32 (s.gpr .edi)) 16) where
   run s h := piLookup_ok s h
-  keep s s' h wr edi _ _ := by rw [wr, edi]; exact h
+  keep s s' h wr edi _ _ _ := by rw [wr, edi]; exact h
 
 /-- The public zero flag controls the key-expansion loops. -/
 def zeroFlag (s : State) : Option Bool := s.zf

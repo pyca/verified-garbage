@@ -69,7 +69,7 @@ meta import VerifiedGarbage.Spec.Rc2.Contract
 
 `Impl.Rc2.X86.Ssse3.piLookup` leaves PITABLE[EAX & 255] in EAX
 (`piLookup_ok`), keeping memory, as the baseline's look-up does
-(`piLookupSse_ok`), when EBP holds the address of the table.
+(`piLookupSse_ok`), when the word at ESP holds the address of the table.
 
 The values the registers take are functions of the index (`evV`, `odV`,
 `hiV`, then `pairV`, `quadV`, `octV`, `allV` and `resV`, as the code makes
@@ -252,7 +252,7 @@ theorem start_ok (s : State) :
     simp only [ha, hb, ite_false]
 
 /-- The sixteen rows, read once. -/
-theorem rows_ok (s : State) (a : BitVec 32) (hb : s.gpr .ebp = s.syms piSym) (h5 : s.xmm .xmm5 = hiV a)
+theorem rows_ok (s : State) (a : BitVec 32) (hb : s.gpr .ebx = s.syms piSym) (h5 : s.xmm .xmm5 = hiV a)
     (h6 : s.xmm .xmm6 = evV a) (h7 : s.xmm .xmm7 = odV a) :
     WP isa (.block rows) s fun t =>
       t.xmm .xmm1 = resV a ∧ t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
@@ -265,22 +265,38 @@ theorem rows_ok (s : State) (a : BitVec 32) (hb : s.gpr .ebp = s.syms piSym) (h5
   · simp only [rd_setXmm]
   · simp only [wr_setXmm]
 
-/-- PITABLE[EAX & 255] into EAX, keeping memory; the table's address is in EBP. -/
+/-- The table's address from the word at ESP into EBX, then the sixteen rows. -/
+theorem loadRows_ok (s : State) (a : BitVec 32) (hin : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 0) 4)
+    (hv : s.mem.readW (addr (s.gpr .esp) 0) 32 = s.syms piSym) (h5 : s.xmm .xmm5 = hiV a)
+    (h6 : s.xmm .xmm6 = evV a) (h7 : s.xmm .xmm7 = odV a) :
+    WP isa (.block (.mov .ebx (.mem (memOp .esp 0)) :: rows)) s fun t =>
+      t.xmm .xmm1 = resV a ∧ (∀ r, r ≠ .ebx → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧
+        t.wr = s.wr := by
+  refine VG.X86.Wp.cons (s' := s.setReg .ebx (s.mem.readW (addr (s.gpr .esp) 0) 32))
+    (by simp [memOp, reduceExec, VG.X86.Wp.readSrc_mem rfl hin]) ?_
+  refine WP.mono (rows_ok _ a (by rw [gpr_setReg, ite_eq_left rfl, hv]; rfl) h5 h6 h7)
+    fun u ⟨u1, ug, um, urd, uwr⟩ => ⟨u1, fun r hr => ?_, um, urd, uwr⟩
+  rw [ug, gpr_setReg, ite_eq_right hr]
+
+/-- PITABLE[EAX & 255] into EAX, keeping memory; the table's address is the word at ESP. -/
 theorem piLookup_ok (s : State) (hw : InRegions s.wr (addr (s.gpr .edi) 0) 16)
-    (hb : s.gpr .ebp = s.syms piSym) :
+    (hin : InRegions (s.rd ++ s.wr) (addr (s.gpr .esp) 0) 4)
+    (hv : s.mem.readW (addr (s.gpr .esp) 0) 32 = s.syms piSym) :
     WP isa (.block Ssse3.piLookup) s fun t =>
       t.gpr .eax = (Spec.Rc2.pi ((s.gpr .eax).setWidth 8)).setWidth 32 ∧
       (∀ r, r ≠ .eax → r ≠ .ebx → r ≠ .edx → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   rw [Ssse3.piLookup, List.append_assoc, WP.block_append_iff]
   refine VG.X86.WP.mono_syms (start_ok s) fun t ⟨t5, t6, t7, tg, tm, trd, twr⟩ ts => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (rows_ok t (s.gpr .eax) (by rw [tg .ebp (by decide) (by decide), ts]; exact hb) t5 t6 t7)
+  have esp : t.gpr .esp = s.gpr .esp := tg .esp (by decide) (by decide)
+  refine WP.mono (loadRows_ok t (s.gpr .eax) (by rw [trd, twr, esp]; exact hin)
+    (by rw [tm, esp, ts]; exact hv) t5 t6 t7)
     fun u ⟨u1, ug, um, urd, uwr⟩ => ?_
-  have edi : u.gpr .edi = s.gpr .edi := by rw [ug]; exact tg .edi (by decide) (by decide)
+  have edi : u.gpr .edi = s.gpr .edi := by rw [ug _ (by decide)]; exact tg .edi (by decide) (by decide)
   refine WP.mono (extract_ok u (by rw [uwr, twr, edi]; exact hw)) fun y ⟨y1, yg, ym, yrd, ywr⟩ =>
     ⟨?_, fun r ha hb' _ => ?_, ?_, ?_, ?_⟩
   · rw [y1, u1, resV_dword]
-  · rw [yg r ha, ug, tg r ha hb']
+  · rw [yg r ha, ug r hb', tg r ha hb']
   · rw [ym, um, tm]
   · rw [yrd, urd, trd]
   · rw [ywr, uwr, twr]
@@ -307,38 +323,43 @@ namespace VG.Proof.Rc2.X86.Ssse3
 open VG VG.X86 VG.X86.RegUpd VG.Impl.Rc2.X86 VG.Impl.Rc2.X86.Ssse3
 open VG.Impl.Rc2 (piSym)
 
-/-- What the look-up needs: the 16 bytes at EDI writable, and the table's address in EBP. -/
-def LookPre (s : State) : Prop := InRegions s.wr (addr32 (s.gpr .edi)) 16 ∧ s.gpr .ebp = s.syms piSym
+/-- What the look-up needs: the 16 bytes at EDI writable, and the table's address in the
+word at ESP, apart from the schedule. -/
+def LookPre (s : State) : Prop :=
+  InRegions s.wr (addr32 (s.gpr .edi)) 16 ∧ InRegions s.wr (addr (s.gpr .esp) 0) 4 ∧
+    s.mem.readW (addr (s.gpr .esp) 0) 32 = s.syms piSym ∧
+    (Region.mk (addr (s.gpr .esp) 0) 4).Disjoint ⟨addr32 (s.gpr .edi), 128⟩
 
 theorem lookOk : LookOk Ssse3.piLookup LookPre where
   run s h := by
     have hw : InRegions s.wr (addr (s.gpr .edi) 0) 16 := by
       rw [show addr (s.gpr .edi) 0 = (s.gpr .edi).setWidth 64 by simp only [addr, BitVec.add_zero]]
       exact h.1
-    refine WP.mono (piLookup_ok s hw h.2) fun t ⟨h1, hg, hm, hrd, hwr⟩ => ⟨h1, ⟨fun r hr => ?_, hm, hrd, hwr⟩⟩
+    obtain ⟨R, hR, hc⟩ := h.2.1
+    refine WP.mono (piLookup_ok s hw ⟨R, List.mem_append_right _ hR, hc⟩ h.2.2.1)
+      fun t ⟨h1, hg, hm, hrd, hwr⟩ => ⟨h1, ⟨fun r hr => ?_, hm, hrd, hwr⟩⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     exact hg r hr.1 hr.2.1 hr.2.2
-  keep s s' h wr edi ebp sy := by
-    refine ⟨?_, ?_⟩
-    · rw [wr, edi]; exact h.1
-    · rw [ebp, sy]; exact h.2
+  keep s s' h wr edi esp sy fr := by
+    obtain ⟨h1, h2, h3, h4⟩ := h
+    refine ⟨by rw [wr, edi]; exact h1, by rw [wr, esp]; exact h2, ?_, by rw [esp, edi]; exact h4⟩
+    rw [esp, sy, ← h3]
+    exact fr.readW (Region.contains_self _ _) (by simpa using h4) (by decide)
 
-/-- The table's address from EAX into EBP, and the count of the copy back into ECX. -/
-theorem takeBase_ok (s : State) :
-    ∃ s', runBlock isa [rr .ebp .eax, rr .ecx .esi] s = some s' ∧
-      s'.gpr .ebp = s.gpr .eax ∧ s'.gpr .ecx = s.gpr .esi ∧ Keep [.ebp, .ecx] s s' := by
-  refine ⟨(s.setReg .ebp (s.gpr .eax)).setReg .ecx (s.gpr .esi), by
-    simp only [runBlock_cons, reduceExec, rr, readSrc, Option.map_some, runStep_some, runBlock_nil,
-      gpr_setReg, reduceCtorEq, ↓reduceIte], ?_, ?_, ?_⟩
-  · simp only [gpr_setReg, reduceCtorEq, ↓reduceIte]
-  · simp only [gpr_setReg, ↓reduceIte]
-  · constructor
-    · intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [gpr_setReg, hr.1, hr.2, ite_false]
-    · simp only [mem_setReg]
-    · simp only [rd_setReg]
-    · simp only [wr_setReg]
+/-- The look-up's needs in a frame that pushed EAX, the table's address. -/
+theorem lookPre_pushed (s : State) (h4 : 4 ≤ (s.gpr .esp).toNat) (hb : s.gpr .eax = s.syms piSym)
+    (hw : InRegions s.wr (addr32 (s.gpr .edi)) 16)
+    (hd : (below (s.gpr .esp) 4).Disjoint ⟨addr32 (s.gpr .edi), 128⟩) : LookPre (pushed [.eax] s) := by
+  have slot : Region.mk (addr ((pushed [.eax] s).gpr .esp) 0) 4 = below (s.gpr .esp) 4 := by
+    simp [addr, below, pushed_esp]
+  obtain ⟨R, hR, hc⟩ := hw
+  refine ⟨by rw [pushed_wr, pushed_gpr _ _ (by decide)]; exact ⟨R, List.mem_cons_of_mem _ hR, hc⟩,
+    ⟨below (s.gpr .esp) 4, by simp, by rw [← slot]; exact Region.contains_self _ _⟩, ?_,
+    by rw [slot, pushed_gpr _ _ (by decide)]; exact hd⟩
+  rw [show addr ((pushed [.eax] s).gpr .esp) 0 =
+      ((pushed [.eax] s).gpr .esp + BitVec.ofNat 32 (4 * 0)).setWidth 64 from rfl,
+    pushed_word (by decide) (by simpa using h4) (by decide)]
+  exact hb
 
 theorem prefix_frame {m m' : Mem} {p : Addr} {l : Proof.Rc2.KeyBytes} {n : Nat} {rs : List Region}
     (h : Proof.Rc2.BytesPrefix m p l n) (hn : n ≤ 128) (frame : Frame rs m m')
@@ -346,6 +367,43 @@ theorem prefix_frame {m m' : Mem} {p : Addr} {l : Proof.Rc2.KeyBytes} {n : Nat} 
   intro i hi
   rw [← h i hi]
   exact frame.bytes (R := ⟨p, 128⟩) sep (show (128 : Nat) ≤ 2 ^ 64 by decide) (show i < 128 by omega_using [hi, hn])
+
+theorem key_nosp : NoSp Ssse3.expandKey := NoSp.of_all (by lit_decide)
+
+theorem fill_nosp : NoSp (maybeFillWith Ssse3.piLookup) := fun i hi =>
+  key_nosp i (by simp only [Ssse3.expandKey, withTable, instrs, List.mem_append, List.mem_cons]; simp [hi])
+
+theorem reduceDescend_nosp : NoSp Ssse3.reduceDescend := fun i hi =>
+  key_nosp i (by simp only [Ssse3.expandKey, withTable, instrs, List.mem_append, List.mem_cons]; simp [hi])
+
+/-- A body in the frame of the table's address that keeps ESP and EDI and writes only the
+schedule at EDI keeps them, and the frame's word is lost. -/
+private theorem withTable_ok {body : Prog isa} (hsp : NoSp body) {s : State} (h4 : 4 ≤ (s.gpr .esp).toNat)
+    {o : Addr} {l : Proof.Rc2.KeyBytes} (hdis : (below (s.gpr .esp) 4).Disjoint ⟨o, 128⟩)
+    (hb : WP isa body (pushed [.eax] s) fun t =>
+      CoreFrame (pushed [.eax] s) t ∧ Proof.Rc2.BytesPrefix t.mem o l 128) :
+    WP isa (withTable body) s fun t => t.gpr .edi = s.gpr .edi ∧ t.gpr .esp = s.gpr .esp ∧
+      t.rd = s.rd ∧ t.wr = s.wr ∧ Frame [⟨addr32 (s.gpr .edi), 128⟩, below (s.gpr .esp) 4] s.mem t.mem ∧
+      Proof.Rc2.BytesPrefix t.mem o l 128 := by
+  rw [withTable]
+  refine WP.frame (by simp) (by decide) (by decide) (by simpa using h4) hsp
+    (WP.mono hb fun t ⟨cf, pre⟩ m u fm => ?_)
+  have pedi : (pushed [.eax] s).gpr .edi = s.gpr .edi := pushed_gpr _ _ (by decide)
+  have fm' : Frame [below (s.gpr .esp) 4] t.mem m := by simpa using fm
+  refine ⟨?_, ?_, ?_, ?_, ?_, prefix_frame pre (Nat.le_refl _) fm' (by simpa using hdis.symm)⟩
+  · show (popped .edx 1 t).gpr .edi = _
+    rw [popped_gpr _ _ _ (by decide) (by decide), cf.reg .edi (by decide), pedi]
+  · show (popped .edx 1 t).gpr .esp = _
+    rw [popped_esp, cf.reg .esp (by decide), pushed_esp]; exact BitVec.sub_add_cancel _ _
+  · show (popped .edx 1 t).rd = _
+    rw [popped_rd, cf.rd, pushed_rd]
+  · show (popped .edx 1 t).wr = _
+    rw [popped_wr, cf.wr, pushed_wr]; rfl
+  · show Frame _ s.mem m
+    have f₁ := cf.mem
+    rw [pedi] at f₁
+    exact ((pushed_frame (rs := [.eax]) (by decide) (by simpa using h4)).mono (by simp)).trans
+      ((f₁.mono (by simp)).trans (fm'.mono (by simp)))
 
 theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     WP isa Ssse3.expandKey s (fun s' => abiPreserved s s' ∧ keyContract.post s s') := by
@@ -429,7 +487,7 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
   obtain outFrame₃ : Frame [⟨addr32 (arg s 3), 128⟩] s₂.mem s₃.mem := by
     have h := frame₃.mem
     rw [ptr₂] at h; exact h
-  -- The table's address.
+  -- The table's address, and the count of the copy back into ECX.
   apply WP.seq
   rw [tableBase]
   apply WP.mono (symFrame_ok piSym s₃ (by rw [sp₃]; exact spLo))
@@ -438,73 +496,147 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     have h := h₄.frame
     rw [sp₃] at h; exact h
   apply WP.seq
-  obtain ⟨s₅, run₅, base₅, count₅, keep₅⟩ := takeBase_ok s₄
-  refine WP.of_runBlock ⟨s₅, run₅, ?_⟩
-  have gpr₅ (r : Reg) (h₁ : r ≠ .eax) (h₂ : r ≠ .ecx) (h₃ : r ≠ .ebp) : s₅.gpr r = s₃.gpr r :=
-    (keep₅.reg r (by simp [h₂, h₃])).trans (h₄.gpr r (by simp [h₁, h₂]))
+  refine VG.X86.Wp.wp_mov fun s₅ u₅ => WP.block_nil ?_
+  have gpr₅ (r : Reg) (h₁ : r ≠ .eax) (h₂ : r ≠ .ecx) : s₅.gpr r = s₃.gpr r :=
+    (u₅.other r h₂).trans (h₄.gpr r (by simp [h₁, h₂]))
   obtain ptr₅ : s₅.gpr .edi = arg s 3 :=
-    (gpr₅ .edi (by decide) (by decide) (by decide)).trans ((frame₃.reg .edi (by decide)).trans ptr₂)
+    (gpr₅ .edi (by decide) (by decide)).trans ((frame₃.reg .edi (by decide)).trans ptr₂)
   obtain len₅ : s₅.gpr .esi = arg s 1 :=
-    (gpr₅ .esi (by decide) (by decide) (by decide)).trans ((frame₃.reg .esi (by decide)).trans len₂)
-  obtain sp₅ : s₅.gpr .esp = s.gpr .esp := (gpr₅ .esp (by decide) (by decide) (by decide)).trans sp₃
-  obtain rd₅ : s₅.rd = s.rd := keep₅.rd.trans (h₄.rd.trans (frame₃.rd.trans rd₂))
-  obtain wr₅ : s₅.wr = s.wr := keep₅.wr.trans (h₄.wr.trans (frame₃.wr.trans wr₂))
-  obtain look₅ : LookPre s₅ := by
-    refine ⟨?_, ?_⟩
-    · rw [wr₅, ptr₅, hwr]
-      exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, by simp [Region.Contains]⟩
-    · rw [base₅, h₄.addr, runBlock_syms run₅, h₄.syms]
-  obtain write₅ : ∀ i < 128, InRegions s₅.wr (addr32 (s₅.gpr .edi) + BitVec.ofNat 64 i) 1 := by
-    intro i hi
+    (gpr₅ .esi (by decide) (by decide)).trans ((frame₃.reg .esi (by decide)).trans len₂)
+  obtain count₅ : s₅.gpr .ecx = arg s 1 := by
+    rw [u₅.gpr, h₄.gpr .esi (by decide)]; exact (frame₃.reg .esi (by decide)).trans len₂
+  obtain base₅ : s₅.gpr .eax = s₅.syms piSym := by
+    rw [u₅.other _ (by decide), h₄.addr, u₅.syms, h₄.syms]
+  obtain sp₅ : s₅.gpr .esp = s.gpr .esp := (gpr₅ .esp (by decide) (by decide)).trans sp₃
+  obtain rd₅ : s₅.rd = s.rd := u₅.rd.trans (h₄.rd.trans (frame₃.rd.trans rd₂))
+  obtain wr₅ : s₅.wr = s.wr := u₅.wr.trans (h₄.wr.trans (frame₃.wr.trans wr₂))
+  obtain lanes₅ : InRegions s₅.wr (addr32 (s₅.gpr .edi)) 16 := by
     rw [wr₅, ptr₅, hwr]
-    exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+    exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, by simp [Region.Contains]⟩
+  obtain stk₅ : (below (s₅.gpr .esp) 4).Disjoint ⟨addr32 (s₅.gpr .edi), 128⟩ := by
+    rw [sp₅, ptr₅]; exact stkOut
   obtain prefix₅ : Proof.Rc2.BytesPrefix s₅.mem (addr32 (arg s 3))
       (Proof.Rc2.fill (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat) 0) (arg s 1).toNat := by
-    rw [keep₅.mem]
+    rw [u₅.mem]
     exact prefix_frame prefix₃ ht' stkFrame₄ (by simpa using stkOut.symm)
-  -- The fill, and the reduction.
+  -- The fill, with the table's address in the frame's word.
+  obtain fillIn : WP isa (maybeFillWith Ssse3.piLookup) (pushed [.eax] s₅) fun t =>
+      CoreFrame (pushed [.eax] s₅) t ∧ Proof.Rc2.BytesPrefix t.mem (addr32 (arg s 3))
+        (Proof.Rc2.fill (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
+          (128 - (arg s 1).toNat)) 128 := by
+    have pg (r : Reg) (h : r ≠ .esp) : (pushed [.eax] s₅).gpr r = s₅.gpr r := pushed_gpr _ _ h
+    have pf : Frame [below (s₅.gpr .esp) 4] s₅.mem (pushed [.eax] s₅).mem := by
+      simpa using pushed_frame (rs := [.eax]) (s := s₅) (by decide) (by rw [sp₅]; simpa using spLo)
+    have writes : ∀ i < 128, InRegions (pushed [.eax] s₅).wr
+        (addr32 ((pushed [.eax] s₅).gpr .edi) + BitVec.ofNat 64 i) 1 := by
+      intro i hi
+      rw [pushed_wr, pg .edi (by decide), wr₅, ptr₅, hwr]
+      exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+    refine WP.mono (maybeFill_ok lookOk (pushed [.eax] s₅) (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
+      (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [pg .edi (by decide), ptr₅]; exact outFit)
+      (by rw [length, pg .esi (by decide), len₅]; simp) (by rw [length, pg .ecx (by decide), count₅]; simp)
+      writes (lookPre_pushed s₅ (by rw [sp₅]; exact spLo) base₅ lanes₅ stk₅)
+      (by rw [pg .edi (by decide), ptr₅, length]
+          exact prefix_frame prefix₅ ht' pf (by rw [sp₅]; simpa using stkOut.symm)))
+      fun t ⟨_, kf, pre⟩ => ⟨CoreFrame.of_key kf, by rw [pg .edi (by decide), ptr₅, length] at pre; exact pre⟩
   apply WP.seq
-  apply VG.X86.WP.mono_syms (maybeFill_ok lookOk s₅ (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
-    (by rw [length]; exact ht) (by rw [length]; exact ht') (by rw [ptr₅]; exact outFit)
-    (by rw [length, len₅]; simp) (by rw [length, count₅, h₄.gpr .esi (by decide), frame₃.reg .esi (by decide), len₂]; simp)
-    write₅ look₅ (by rw [ptr₅, length]; exact prefix₅))
-  intro s₆ ⟨_, frame₆, prefix₆⟩ sy₆
-  rw [ptr₅, length] at prefix₆
-  obtain ptr₆ : s₆.gpr .edi = arg s 3 := (frame₆.reg .edi (by decide)).trans ptr₅
-  obtain sp₆ : s₆.gpr .esp = s.gpr .esp := (frame₆.reg .esp (by decide)).trans sp₅
-  obtain outFrame₆ : Frame [⟨addr32 (arg s 3), 128⟩] s₅.mem s₆.mem := by
-    have h := frame₆.mem
-    rw [ptr₅] at h; exact h
-  -- Memory from the entry: the saved registers, the schedule and the stack.
-  obtain frame₆' : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s.mem s₆.mem := by
-    refine (scratchFrame.mono (by simp)).trans ((outFrame₃.mono (by simp)).trans ((stkFrame₄.mono (by simp)).trans ?_))
-    rw [← keep₅.mem]
-    exact outFrame₆.mono (by simp)
-  obtain args₆ := args_frame frame₆' sp₆ spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
+  apply VG.X86.WP.mono_syms (withTable_ok fill_nosp (by rw [sp₅]; exact spLo) (by rw [sp₅]; exact stkOut) fillIn)
+  intro s₆ ⟨edi₆, sp₆, rd₆, wr₆, frame₆, prefix₆⟩ sy₆
+  rw [ptr₅, sp₅] at frame₆
+  obtain ptr₆ : s₆.gpr .edi = arg s 3 := edi₆.trans ptr₅
+  obtain sp₆' : s₆.gpr .esp = s.gpr .esp := sp₆.trans sp₅
+  obtain rd₆' : s₆.rd = s.rd := rd₆.trans rd₅
+  obtain wr₆' : s₆.wr = s.wr := wr₆.trans wr₅
+  -- The table's address again, then the reduction's setup and mask.
   apply WP.seq
-  apply WP.mono (expandReduce_ok lookOk s₆ _ (arg s 2).toNat hb hb' (by rw [ptr₆]; exact outFit)
-    (argRead s₆ (frame₆.rd.trans rd₅) (frame₆.wr.trans wr₅) sp₆ 2 (by decide))
-    (by simpa only [arg, argAddr, Nat.reduceMul, Nat.reduceAdd, BitVec.ofNat_toNat, BitVec.setWidth_eq, addr32,
-      BitVec.ofNat_eq_ofNat] using args₆ 2 (by decide))
-    (by rw [frame₆.wr, frame₆.reg .edi (by decide)]; exact write₅)
-    (lookOk.keep s₅ s₆ look₅ frame₆.wr (frame₆.reg .edi (by decide)) (frame₆.reg .ebp (by decide)) sy₆)
-    (by rw [ptr₆]; exact prefix₆))
-  intro s₇ h₇
-  obtain core := h₇.1
-  obtain outFrame₇ : Frame [⟨addr32 (arg s 3), 128⟩] s₆.mem s₇.mem := by
-    have h := core.mem
-    rw [ptr₆] at h; exact h
-  obtain sp₇ : s₇.gpr .esp = s.gpr .esp := (core.reg .esp (by decide)).trans sp₆
-  obtain rd₇ := core.rd.trans (frame₆.rd.trans rd₅)
-  obtain wr₇ := core.wr.trans (frame₆.wr.trans wr₅)
+  apply WP.mono (symFrame_ok piSym s₆ (by rw [sp₆']; exact spLo))
+  intro s₇a h₇a
+  obtain stkA : Frame [below (s.gpr .esp) 4] s₆.mem s₇a.mem := by
+    have h := h₇a.frame
+    rw [sp₆'] at h; exact h
+  obtain laterA : Frame [⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s₂.mem s₇a.mem := by
+    refine (outFrame₃.mono (by simp)).trans ((stkFrame₄.mono (by simp)).trans ?_)
+    rw [← u₅.mem]
+    exact (frame₆.mono (by simp)).trans (stkA.mono (by simp))
+  obtain frameA : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s.mem s₇a.mem :=
+    (scratchFrame.mono (by simp)).trans (laterA.mono (by simp))
+  obtain spA : s₇a.gpr .esp = s.gpr .esp := (h₇a.gpr .esp (by decide)).trans sp₆'
+  obtain rdA : s₇a.rd = s.rd := h₇a.rd.trans rd₆'
+  obtain wrA : s₇a.wr = s.wr := h₇a.wr.trans wr₆'
+  obtain argsA := args_frame frameA spA spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
+  obtain bitsIn : s₇a.mem.readW (addr32 (s₇a.gpr .esp + 12)) 32 = BitVec.ofNat 32 (arg s 2).toNat := by
+    simpa only [arg, argAddr, Nat.reduceMul, Nat.reduceAdd, BitVec.ofNat_toNat, BitVec.setWidth_eq, addr32,
+      BitVec.ofNat_eq_ofNat] using argsA 2 (by decide)
+  obtain bitsRd : InRegions (s₇a.rd ++ s₇a.wr) (addr32 (s₇a.gpr .esp + 12)) 4 :=
+    argRead s₇a rdA wrA spA 2 (by decide)
+  apply WP.seq
+  obtain ⟨s₈a, run₈a, len₈, index₈, keep₈a⟩ := setReduction_ok s₇a (arg s 2).toNat hb hb' bitsRd bitsIn
+  refine WP.of_runBlock ⟨s₈a, run₈a, ?_⟩
+  apply WP.seq
+  have stack₈ := keep₈a.reg .esp (by decide)
+  apply VG.X86.WP.mono_syms (maskCode_ok s₈a (arg s 2).toNat hb hb'
+    (by rw [keep₈a.rd, keep₈a.wr, stack₈]; exact bitsRd) (by rw [keep₈a.mem, stack₈]; exact bitsIn))
+  intro s₉ h₉ sy₉
+  have g₉ (r : Reg) (h₁ : r ≠ .ebx) (h₂ : r ≠ .edx) (h₃ : r ≠ .esi) (h₄ : r ≠ .ecx) : s₉.gpr r = s₇a.gpr r :=
+    (h₉.2.reg r (by simp [h₁, h₂])).trans (keep₈a.reg r (by simp [h₃, h₄]))
+  obtain ptr₉ : s₉.gpr .edi = arg s 3 :=
+    (g₉ .edi (by decide) (by decide) (by decide) (by decide)).trans ((h₇a.gpr .edi (by decide)).trans ptr₆)
+  obtain sp₉ : s₉.gpr .esp = s.gpr .esp := (g₉ .esp (by decide) (by decide) (by decide) (by decide)).trans spA
+  obtain wr₉ : s₉.wr = s.wr := h₉.2.wr.trans (keep₈a.wr.trans wrA)
+  obtain base₉ : s₉.gpr .eax = s₉.syms piSym := by
+    rw [g₉ .eax (by decide) (by decide) (by decide) (by decide), h₇a.addr, sy₉, runBlock_syms run₈a, h₇a.syms]
+  obtain prefix₉ : Proof.Rc2.BytesPrefix s₉.mem (addr32 (arg s 3))
+      (Proof.Rc2.fill (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
+        (128 - (arg s 1).toNat)) 128 := by
+    rw [h₉.2.mem, keep₈a.mem]
+    exact prefix_frame prefix₆ (Nat.le_refl _) stkA (by simpa using stkOut.symm)
+  -- The reduction, with the table's address in the frame's word.
+  obtain reduceIn : WP isa Ssse3.reduceDescend (pushed [.eax] s₉) fun t =>
+      CoreFrame (pushed [.eax] s₉) t ∧ Proof.Rc2.BytesPrefix t.mem (addr32 (arg s 3))
+        (descend (reduce (Proof.Rc2.fill (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat)
+          (128 - (arg s 1).toNat)) (arg s 2).toNat) (((arg s 2).toNat + 7) / 8)
+          (128 - ((arg s 2).toNat + 7) / 8)) 128 := by
+    have pg (r : Reg) (h : r ≠ .esp) : (pushed [.eax] s₉).gpr r = s₉.gpr r := pushed_gpr _ _ h
+    have pf : Frame [below (s₉.gpr .esp) 4] s₉.mem (pushed [.eax] s₉).mem := by
+      simpa using pushed_frame (rs := [.eax]) (s := s₉) (by decide) (by rw [sp₉]; simpa using spLo)
+    have writes : ∀ i < 128, InRegions (pushed [.eax] s₉).wr
+        (addr32 ((pushed [.eax] s₉).gpr .edi) + BitVec.ofNat 64 i) 1 := by
+      intro i hi
+      rw [pushed_wr, pg .edi (by decide), wr₉, ptr₉, hwr]
+      exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
+    have lanes₉ : InRegions s₉.wr (addr32 (s₉.gpr .edi)) 16 := by
+      rw [wr₉, ptr₉, hwr]
+      exact ⟨⟨addr32 (arg s 3), 128⟩, by simp, by simp [Region.Contains]⟩
+    rw [Ssse3.reduceDescend]
+    refine WP.mono (reduceDescend_ok lookOk (pushed [.eax] s₉)
+      (Proof.Rc2.fill (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat) (128 - (arg s 1).toNat))
+      (arg s 2).toNat hb hb'
+      (by rw [pg .edi (by decide), ptr₉]; exact outFit)
+      (by rw [pg .esi (by decide), h₉.2.reg .esi (by decide)]; exact len₈)
+      (by rw [pg .ecx (by decide), h₉.2.reg .ecx (by decide)]; exact index₈)
+      (by rw [pg .ebx (by decide)]; exact h₉.1) writes
+      (lookPre_pushed s₉ (by rw [sp₉]; exact spLo) base₉ lanes₉ (by simpa only [sp₉, ptr₉] using stkOut))
+      (by rw [pg .edi (by decide), ptr₉]
+          exact prefix_frame prefix₉ (Nat.le_refl _) pf (by rw [sp₉]; simpa using stkOut.symm)))
+      fun t ⟨kf, pre⟩ => ⟨CoreFrame.of_key kf, by rw [pg .edi (by decide), ptr₉] at pre; exact pre⟩
+  apply WP.seq
+  apply WP.mono (withTable_ok reduceDescend_nosp (by rw [sp₉]; exact spLo) (by rw [sp₉]; exact stkOut)
+    reduceIn)
+  intro s₇ ⟨_, sp₇', rd₇', wr₇', frame₇', expanded'⟩
+  rw [ptr₉, sp₉] at frame₇'
+  obtain sp₇ : s₇.gpr .esp = s.gpr .esp := sp₇'.trans sp₉
+  obtain rd₇ : s₇.rd = s.rd := rd₇'.trans (h₉.2.rd.trans (keep₈a.rd.trans rdA))
+  obtain wr₇ : s₇.wr = s.wr := wr₇'.trans wr₉
   obtain expanded : Proof.Rc2.BytesPrefix s₇.mem (addr32 (arg s 3))
       (Spec.Rc2.expandBytes (Spec.Rc2.bytesAt s.mem (addr32 (arg s 0)) (arg s 1).toNat) (arg s 2).toNat) 128 := by
-    have h := h₇.2
-    rw [ptr₆] at h
-    rw [Proof.Rc2.expandBytes_eq, length]; exact h
+    rw [Proof.Rc2.expandBytes_eq, length]; exact expanded'
   rw [WP.block_append_iff]
+  obtain later : Frame [⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s₂.mem s₇.mem := by
+    refine laterA.trans ?_
+    rw [← keep₈a.mem, ← h₉.2.mem]
+    exact frame₇'.mono (by simp)
   obtain frame₇ : Frame [⟨addr32 (arg s 4), 512⟩, ⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s.mem s₇.mem :=
-    frame₆'.trans (outFrame₇.mono (by simp))
+    (scratchFrame.mono (by simp)).trans (later.mono (by simp))
   obtain args₇ := args_frame frame₇ sp₇ spFit (by simpa using ⟨argsScratch, argsOut, argsStk⟩)
   obtain ⟨s₈, run₈, base₈, keep₈⟩ := loadArg_ok s₇ .eax 4 (argRead s₇ rd₇ wr₇ sp₇ 4 (by decide))
   refine WP.of_runBlock ⟨s₈, run₈, ?_⟩
@@ -517,11 +649,6 @@ theorem key_body_correct (s : State) (hs : (keyContractS 4).pre s) :
     rw [rd₈, wr₈, base₈, hrd, hwr]
     obtain bound := List.mem_range.mp hi
     exact ⟨⟨addr32 (arg s 4), 512⟩, by simp, Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound])⟩
-  -- After the saves, only the schedule and the stack change.
-  obtain later : Frame [⟨addr32 (arg s 3), 128⟩, below (s.gpr .esp) 4] s₂.mem s₇.mem := by
-    refine (outFrame₃.mono (by simp)).trans ((stkFrame₄.mono (by simp)).trans ?_)
-    rw [← keep₅.mem]
-    exact (outFrame₆.mono (by simp)).trans (outFrame₇.mono (by simp))
   obtain stored : ∀ i ∈ List.range 4,
       s₈.mem.readW (addr32 (s₈.gpr .eax) + BitVec.ofNat 64 (4 * i)) 32 = s.gpr (savedReg i) := by
     intro i hi
@@ -611,8 +738,6 @@ theorem expandKey_constantTime : ConstantTime isa (keyContractS 4).pre keyContra
     (by taint_decide)
 
 /-! ## The key expansion `init` calls -/
-
-theorem key_nosp : NoSp Ssse3.expandKey := NoSp.of_all (by lit_decide)
 
 theorem key_stack : stackUse Ssse3.expandKey = 4 := by lit_decide
 
