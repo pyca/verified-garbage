@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Mont.X86.Rt.Step
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Bignum.X86.CrtRt.SelectX
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Ctx
 public import VerifiedGarbage.Proof.Mont.X86.WindowWords
@@ -729,17 +730,179 @@ theorem rowLoopAt_ok {mo : Nat} {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t�
   generalize 2 ^ (32 * j) = P at *
   grind
 
-/-- `rowLoopAt_ok` with the multiplier at `multOff`. -/
+/-- A word of `Outs`'s second memory apart from every range that changed. -/
+theorem rowOuts_w32 {W : Addr} {rs : List (Nat × Nat)} {m m' : Mem} (h : Outs W rs m m') {d : Nat}
+    (hd : ∀ r ∈ rs, d + 4 ≤ r.1 ∨ r.1 + r.2 ≤ d) (hd' : d + 4 ≤ 2 ^ 64) : w32 m' W d = w32 m W d := by
+  rw [← w32_val32_one, ← w32_val32_one]
+  exact h.val32 (fun r hr => by have := hd r hr; omega_arith) (by omega_arith)
+
+/-- One step of a row: `[ebx] += [edi + multOff] · [ecx]` with the carry at `[edi + carryOff]`,
+both pointers up a word and the count `esi` down by 4, ZF when it reaches zero. -/
+theorem rowStep_ok {t : State} {W : Addr} {L : Nat} (hw : Ws t W L) {S bx w j N : Nat}
+    (hedi : PtrAt t W .edi S) (hecx : PtrAt t W .ecx (bx + 4 * j)) (hebx : PtrAt t W .ebx (w + 4 * j))
+    (hesi : (t.gpr .esi).toNat = 4 * (N - j)) (hj : j < N)
+    (hm : S + carryOff + 4 ≤ L) (hb : bx + 4 * j + 4 ≤ L) (ht : w + 4 * j + 4 ≤ L) :
+    WP isa (.block rowStep) t fun u =>
+      (∃ cv : BitVec 32, cv.toNat = (w32 t.mem W (S + multOff) * w32 t.mem W (bx + 4 * j) +
+          w32 t.mem W (S + carryOff) + w32 t.mem W (w + 4 * j)) / 2 ^ 32 ∧
+        u.mem = (t.mem.writeW (off W (w + 4 * j)) (BitVec.ofNat 32
+          (w32 t.mem W (S + multOff) * w32 t.mem W (bx + 4 * j) + w32 t.mem W (S + carryOff) +
+            w32 t.mem W (w + 4 * j)))).writeW (off W (S + carryOff)) cv) ∧
+      PtrAt u W .ecx (bx + 4 * (j + 1)) ∧ PtrAt u W .ebx (w + 4 * (j + 1)) ∧
+      (u.gpr .esi).toNat = 4 * (N - (j + 1)) ∧
+      u.zf = some (decide (j + 1 = N)) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .esi] t u := by
+  have hn := hw.nowrap
+  have mo : multOff = 48 := rfl
+  have co : carryOff = 52 := rfl
+  simp only [rowStep]
+  refine wp_movS (readSrc_ptr hw hedi (d := multOff) (by omega_using [hm, mo, co])) fun s₀ u₀ _ => ?_
+  have hw₀ := hw.of_keeps u₀.keeps
+  have hecx₀ : PtrAt s₀ W .ecx (bx + 4 * j) := by rw [PtrAt, u₀.other _ (by decide)]; exact hecx
+  refine wp_movS (readSrc_ptr hw₀ hecx₀ (d := 0) (by omega_using [hb])) fun s₁ u₁ _ => ?_
+  refine wp_mul fun s₂ m₂ => ?_
+  have K₂ : Keeps [.eax, .edx] t s₂ := ((u₀.keeps.mono (by decide)).widen u₁.keeps).widen m₂.keeps
+  have hw₂ := hw.of_keeps K₂
+  have hp₂ : PtrAt s₂ W .ebx (w + 4 * j) := by rw [PtrAt, K₂.1 _ (by decide)]; exact hebx
+  refine wp_addS (readSrc_ptr hw₂ hp₂ (d := 0) (by omega_using [ht])) fun s₃ u₃ c₃ => ?_
+  refine wp_adcS rfl c₃ fun s₄ u₄ c₄ => ?_
+  have K₄ : Keeps [.eax, .edx] t s₄ := (K₂.widen u₃.keeps).widen u₄.keeps
+  have hw₄ := hw.of_keeps K₄
+  have hd₄ : PtrAt s₄ W .edi S := by rw [PtrAt, K₄.1 _ (by decide)]; exact hedi
+  refine wp_addS (readSrc_ptr hw₄ hd₄ (d := carryOff) (by omega_using [hm])) fun s₅ u₅ c₅ => ?_
+  refine wp_adcS rfl c₅ fun s₆ u₆ c₆ => ?_
+  have K₆ : Keeps [.eax, .edx] t s₆ := (K₄.widen u₅.keeps).widen u₆.keeps
+  have hw₆ := hw.of_keeps K₆
+  have hp₆ : PtrAt s₆ W .ebx (w + 4 * j) := by rw [PtrAt, K₆.1 _ (by decide)]; exact hebx
+  refine wp_storeS (ea_ptr hw₆ hp₆ (d := 0) (by omega_using [ht])) (ws_write hw₆ (y := w + 4 * j + 0) (n := 4) (by omega_using [ht]))
+    fun s₇ m₇ => ?_
+  have hw₇ := hw₆.of_keeps (m₇.keeps [])
+  have hd₇ : PtrAt s₇ W .edi S := by rw [PtrAt, m₇.gpr, K₆.1 _ (by decide)]; exact hedi
+  refine wp_storeS (ea_ptr hw₇ hd₇ (d := carryOff) (by omega_using [hm]))
+    (ws_write hw₇ (y := S + carryOff) (n := 4) (by omega_using [hm])) fun s₈ m₈ => ?_
+  refine wp_addS rfl fun s₉ u₉ _ => ?_
+  refine wp_addS rfl fun s₁₀ u₁₀ _ => ?_
+  refine wp_subZ rfl fun s₁₁ u₁₁ z₁₁ => WP.block_nil ?_
+  -- The registers and memory along the way.
+  have m₂' : s₂.mem = t.mem := by rw [m₂.mem, u₁.mem, u₀.mem]
+  have m₄ : s₄.mem = t.mem := by rw [u₄.mem, u₃.mem, m₂']
+  have m₆ : s₆.mem = t.mem := by rw [u₆.mem, u₅.mem, m₄]
+  have eax₁ : s₁.gpr .eax = t.mem.readW (off W (S + multOff)) 32 := by rw [u₁.other _ (by decide), u₀.gpr]
+  have eax₂ := m₂.eax
+  have edx₂ := m₂.edx
+  rw [eax₁, u₁.gpr, u₀.mem, Nat.add_zero] at eax₂ edx₂
+  have eax₃ : s₃.gpr .eax = s₂.gpr .eax + t.mem.readW (off W (w + 4 * j)) 32 := by
+    rw [u₃.gpr, m₂', Nat.add_zero]
+  have edx₄ : s₄.gpr .edx = s₃.gpr .edx + 0 + (BitVec.ofBool _).setWidth 32 := u₄.gpr
+  have eax₄ : s₄.gpr .eax = s₃.gpr .eax := u₄.other _ (by decide)
+  have edx₃ : s₃.gpr .edx = s₂.gpr .edx := u₃.other _ (by decide)
+  have eax₅ : s₅.gpr .eax = s₄.gpr .eax + t.mem.readW (off W (S + carryOff)) 32 := by rw [u₅.gpr, m₄]
+  have edx₆ : s₆.gpr .edx = s₅.gpr .edx + 0 + (BitVec.ofBool _).setWidth 32 := u₆.gpr
+  have eax₆ : s₆.gpr .eax = s₅.gpr .eax := u₆.other _ (by decide)
+  have edx₅ : s₅.gpr .edx = s₄.gpr .edx := u₅.other _ (by decide)
+  have hpost := step_regs (t.mem.readW (off W (bx + 4 * j)) 32) (t.mem.readW (off W (S + multOff)) 32)
+    (t.mem.readW (off W (w + 4 * j)) 32) (t.mem.readW (off W (S + carryOff)) 32) _ _ rfl rfl
+  rw [Nat.mul_comm (t.mem.readW (off W (bx + 4 * j)) 32).toNat] at hpost
+  have ex₆ : s₆.gpr .eax = BitVec.ofNat 32 ((t.mem.readW (off W (S + multOff)) 32).toNat *
+      (t.mem.readW (off W (bx + 4 * j)) 32).toNat) + t.mem.readW (off W (w + 4 * j)) 32 +
+      t.mem.readW (off W (S + carryOff)) 32 := by
+    rw [eax₆, eax₅, eax₄, eax₃, eax₂]
+  have dx₆ := edx₆
+  rw [edx₅, edx₄, edx₃, edx₂, eax₄, eax₃, eax₂, m₂', m₄] at dx₆
+  simp only [Nat.add_zero] at dx₆
+  have hx : s₆.gpr .eax = BitVec.ofNat 32 (w32 t.mem W (S + multOff) * w32 t.mem W (bx + 4 * j) +
+      w32 t.mem W (S + carryOff) + w32 t.mem W (w + 4 * j)) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [ex₆, hpost.1, BitVec.toNat_ofNat, Nat.add_right_comm]
+  have K₈ : Keeps [.eax, .edx] t s₈ := (K₆.widen (m₇.keeps [])).widen (m₈.keeps [])
+  have K₁₁ : Keeps [.eax, .ebx, .ecx, .edx, .esi] t s₁₁ :=
+    (((K₈.mono (by decide)).widen u₉.keeps).widen u₁₀.keeps).widen u₁₁.keeps
+  have ecx₁₀ : s₁₀.gpr .ecx = t.gpr .ecx + 4 := by
+    rw [u₁₀.other _ (by decide), u₉.gpr, K₈.1 _ (by decide)]
+  have ebx₁₀ : s₁₀.gpr .ebx = t.gpr .ebx + 4 := by
+    rw [u₁₀.gpr, u₉.other _ (by decide), K₈.1 _ (by decide)]
+  have esi₁₀ : s₁₀.gpr .esi = t.gpr .esi := by
+    rw [u₁₀.other _ (by decide), u₉.other _ (by decide), K₈.1 _ (by decide)]
+  obtain ⟨c₁, c₂⟩ := count_zf hesi hj
+  refine ⟨⟨s₇.gpr .edx, ?_, ?_⟩, ?_, ?_, by rw [u₁₁.gpr, esi₁₀]; exact c₁, by rw [z₁₁, esi₁₀, c₂], K₁₁⟩
+  · rw [m₇.gpr, dx₆, hpost.2, Nat.add_right_comm]
+  · rw [u₁₁.mem, u₁₀.mem, u₉.mem, m₈.mem, m₇.mem, m₆, hx, Nat.add_zero]
+  · rw [PtrAt, u₁₁.other _ (by decide), ecx₁₀, ptr_add hecx 4]
+    rw [show (4 : BitVec 32).toNat = 4 from rfl]; omega_using []
+  · rw [PtrAt, u₁₁.other _ (by decide), ebx₁₀, ptr_add hebx 4]
+    rw [show (4 : BitVec 32).toNat = 4 from rfl]; omega_using []
+
+/-- A row: the `N` words at `ebx = W + w` `+= [W + S + multOff] ·` the `N` words at `ecx = W + bx`,
+the carry out at `W + S + carryOff`, zero at the start. -/
 theorem rowLoop_ok {t₀ : State} {W : Addr} {L : Nat} (hw : Ws t₀ W L) {S bx w N : Nat} (hN : 0 < N)
-    (hedi : PtrAt t₀ W .edi S) (hecx : PtrAt t₀ W .ecx bx) (hebp : PtrAt t₀ W .ebp w)
-    (hesi : (t₀.gpr .esi).toNat = 4 * N) (hebx : t₀.gpr .ebx = 0) (hm : S + multOff + 4 ≤ L)
+    (hedi : PtrAt t₀ W .edi S) (hecx : PtrAt t₀ W .ecx bx) (hebx : PtrAt t₀ W .ebx w)
+    (hesi : (t₀.gpr .esi).toNat = 4 * N) (hc0 : w32 t₀.mem W (S + carryOff) = 0) (hm : S + carryOff + 4 ≤ L)
     (hb : bx + 4 * N ≤ L) (ht : w + 4 * N ≤ L)
-    (hsep : bx + 4 * N ≤ w ∨ w + 4 * N ≤ bx) (hsm : S + multOff + 4 ≤ w ∨ w + 4 * N ≤ S + multOff) :
-    WP isa rowLoop t₀ fun u => Outside W w (4 * N) t₀.mem u.mem ∧
-      val32 u.mem W w N + 2 ^ (32 * N) * (u.gpr .ebx).toNat =
+    (hsep : bx + 4 * N ≤ w ∨ w + 4 * N ≤ bx) (hsm : S + carryOff + 4 ≤ w ∨ w + 4 * N ≤ S + multOff)
+    (hsb : S + carryOff + 4 ≤ bx ∨ bx + 4 * N ≤ S + multOff) :
+    WP isa rowLoop t₀ fun u => Outs W [(S + carryOff, 4), (w, 4 * N)] t₀.mem u.mem ∧
+      val32 u.mem W w N + 2 ^ (32 * N) * w32 u.mem W (S + carryOff) =
         val32 t₀.mem W w N + w32 t₀.mem W (S + multOff) * val32 t₀.mem W bx N ∧
-      PtrAt u W .ebp (w + 4 * N) ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] t₀ u :=
-  rowLoopAt_ok hw hN hedi hecx hebp hesi hebx hm hb ht hsep hsm
+      PtrAt u W .ebx (w + 4 * N) ∧ Keeps [.eax, .ebx, .ecx, .edx, .esi] t₀ u := by
+  have hn := hw.nowrap
+  have mo : multOff = 48 := rfl
+  have co : carryOff = 52 := rfl
+  unfold rowLoop
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ebx, .ecx, .edx, .esi] t₀ t ∧
+      PtrAt t W .ecx (bx + 4 * j) ∧ PtrAt t W .ebx (w + 4 * j) ∧ (t.gpr .esi).toNat = 4 * (N - j) ∧
+      Outs W [(S + carryOff, 4), (w, 4 * j)] t₀.mem t.mem ∧
+      val32 t.mem W w j + 2 ^ (32 * j) * w32 t.mem W (S + carryOff) =
+        val32 t₀.mem W w j + w32 t₀.mem W (S + multOff) * val32 t₀.mem W bx j) ?_
+    ⟨Keeps.refl _ _, by simpa using hecx, by simpa using hebx, by simpa using hesi, Outs.refl _ _ _,
+      by rw [hc0]; simp [val32]⟩)
+    fun u ⟨K, _, ebx, _, O, V⟩ => ⟨O, V, ebx, K⟩
+  rintro j t hj ⟨K, ecx, ebx, esi, O, V⟩
+  obtain ht' := hw.of_keeps K
+  obtain edi : PtrAt t W .edi S := by rw [PtrAt, K.1 _ (by decide)]; exact hedi
+  -- The words the step reads, kept since the start.
+  obtain mk : w32 t.mem W (S + multOff) = w32 t₀.mem W (S + multOff) :=
+    rowOuts_w32 O (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp only [mo, co] at * <;> omega_arith) (by omega_arith)
+  obtain bk : w32 t.mem W (bx + 4 * j) = w32 t₀.mem W (bx + 4 * j) :=
+    rowOuts_w32 O (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp only [mo, co] at * <;> omega_arith) (by omega_arith)
+  obtain tk : w32 t.mem W (w + 4 * j) = w32 t₀.mem W (w + 4 * j) :=
+    rowOuts_w32 O (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> simp only [mo, co] at * <;> omega_arith) (by omega_arith)
+  refine WP.mono (rowStep_ok ht' edi ecx ebx esi hj (by omega_arith) (by omega_arith) (by omega_arith))
+    fun u ⟨⟨cv, hcv, mu⟩, cu, pu, su, zu, Ku⟩ => ?_
+  rw [mk, bk, tk] at mu hcv
+  generalize hX : w32 t₀.mem W (S + multOff) * w32 t₀.mem W (bx + 4 * j) + w32 t.mem W (S + carryOff) +
+    w32 t₀.mem W (w + 4 * j) = X at mu hcv
+  obtain O₁ := writeW32_outside t.mem W (d := w + 4 * j) (BitVec.ofNat 32 X) (by omega_arith)
+  obtain O₂ := writeW32_outside (t.mem.writeW (off W (w + 4 * j)) (BitVec.ofNat 32 X)) W (d := S + carryOff) cv
+    (by omega_arith)
+  refine ⟨⟨K.trans Ku, cu, pu, su, fun y hy => ?_, ?_⟩, zu⟩
+  · have h1 := hy _ (List.mem_cons_self)
+    have h2 := hy _ (List.mem_cons_of_mem _ List.mem_cons_self)
+    simp only at h1 h2
+    rw [mu, O₂ y h1, O₁ y (by omega_arith)]
+    exact O y fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact h1
+      · simp only; omega_arith
+  · obtain hlow : val32 u.mem W w j = val32 t.mem W w j := by
+      rw [mu, O₂.val32 (by omega_using [hsm, hj, mo, co]) (by omega_using [ht, hj, hn]),
+        O₁.val32 (.inl (Nat.le_refl _)) (by omega_using [ht, hj, hn])]
+    obtain htop : w32 u.mem W (w + 4 * j) = X % 2 ^ 32 := by
+      rw [mu, O₂.w32 (by omega_using [hsm, hj, mo, co]) (by omega_using [ht, hj, hn]), w32_write_self, BitVec.toNat_ofNat]
+    obtain hcar : w32 u.mem W (S + carryOff) = X / 2 ^ 32 := by
+      rw [mu, w32_write_self, hcv]
+    rw [val32_succ, val32_succ, val32_succ, hlow, htop, hcar, pow32_succ]
+    obtain hx := Nat.div_add_mod X (2 ^ 32)
+    generalize w32 t.mem W (S + carryOff) = c at *
+    generalize 2 ^ (32 * j) = P at *
+    subst hX
+    grind
 
 /-- `c r` sets `r` to `4 N` from any state of a run, keeping memory and the
 other registers: the bytes of `N` words. -/
@@ -769,21 +932,23 @@ theorem endsAt_nil {len : Nat} {args : Nat → BitVec 32} {N : Nat} : EndsAt [] 
 section
 variable {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitVec 32}
 
-/-- A row's multiplier, word `i` of `mulA`, into the header, and the pointers and count of the row. -/
+/-- A row's multiplier, word `i` of `mulA`, into the header, its carry word zeroed, and the pointer
+and count of the row. -/
 theorem rowSetup_ok (h : In Ex base bytes len args s) {cols : Reg → List Instr} {Nc : Nat}
     (hc : Counts cols len args Nc) {b : Loc} (hb : lo len b + bc len .wide ≤ bytes) {i : Nat}
-    (hi : i < cwc len .wide) (hp : PtrAt s base .ebp (prodOff + 4 * i)) {Q : State → Prop}
-    (k : ∀ u, Keeps [.eax, .ebx, .ecx, .edx, .esi] s u → Outside base multOff 4 s.mem u.mem →
-      w32 u.mem base multOff = w32 s.mem base (mulAOff + 4 * i) → PtrAt u base .ecx (lo len b) →
-      u.gpr .esi = BitVec.ofNat 32 (4 * Nc) → u.gpr .ebx = 0 → Q u) :
-    WP isa (.block (([.mov .eax (.mem (at_ .ebp (mulAOff - prodOff))), .store (sc multOff) .eax] : List Instr) ++
-      ptrTo b .ecx .edx ++ cols .esi ++ ([.mov .ebx (.imm 0)] : List Instr))) s Q := by
+    (hi : i < cwc len .wide) (hp : PtrAt s base .ebx (prodOff + 4 * i)) {Q : State → Prop}
+    (k : ∀ u, Keeps [.eax, .ecx, .edx, .esi] s u → Outside base multOff 8 s.mem u.mem →
+      w32 u.mem base multOff = w32 s.mem base (mulAOff + 4 * i) → w32 u.mem base carryOff = 0 →
+      PtrAt u base .ecx (lo len b) → u.gpr .esi = BitVec.ofNat 32 (4 * Nc) → Q u) :
+    WP isa (.block (([.mov .eax (.mem (at_ .ebx (mulAOff - prodOff))), .store (sc multOff) .eax,
+      .mov .eax (.imm 0), .store (sc carryOff) .eax] : List Instr) ++ ptrTo b .ecx .edx ++ cols .esi)) s Q := by
   have pf := h.prod_fit
   obtain bw := bc_eq_cwc len .wide
   have bl := h.bytes_lt
   obtain hbw := bc_le h.upper' .wide
   have nw := h.scratch.nowrap
   have mo : multOff = 48 := rfl
+  have co : carryOff = 52 := rfl
   have po : prodOff = 256 := rfl
   have ma : mulAOff = 2312 := rfl
   simp only [List.cons_append, List.append_assoc]
@@ -795,67 +960,81 @@ theorem rowSetup_ok (h : In Ex base bytes len args s) {cols : Reg → List Instr
     rw [m₂.mem, a₁.mem]; exact writeW32_outside _ _ _ (by omega_arith)
   obtain K₂ : Keeps [.eax] s u₂ := a₁.keeps.trans (m₂.keeps _)
   obtain h₂ := h.keep K₂ (by decide) (by decide) (O₂.mono (Nat.zero_le _) (by omega_arith))
-  refine ptrTo_ok (r := .ecx) (t := .edx) (x := b) (by decide) (by decide) h₂.edi h₂.width h.upper' (by omega_arith)
-    fun u₃ K₃ m₃ p₃ => ?_
-  obtain h₃ := h₂.regs K₃ m₃
-  refine hc .esi h₃ fun u₄ K₄ m₄ e₄ => ?_
-  refine wp_movS rfl fun u₅ a₅ _ => WP.block_nil ?_
-  obtain mem₅ : u₅.mem = u₂.mem := by rw [a₅.mem, m₄, m₃]
-  refine k u₅ ((((K₂.mono (by decide)).trans (K₃.mono (by decide))).trans (K₄.mono (by decide))).trans
-    (a₅.keeps.mono (by decide))) (by rw [mem₅]; exact O₂) ?_ ?_ ?_ (by rw [a₅.gpr])
-  · rw [mem₅, m₂.mem, w32_write_self, a₁.gpr, show prodOff + 4 * i + (mulAOff - prodOff) =
-      mulAOff + 4 * i by omega_arith]
-  · rw [PtrAt, a₅.other _ (by decide), K₄.1 _ (by decide)]; exact p₃
-  · rw [a₅.other _ (by decide), e₄]
+  refine wp_movS rfl fun u₃ a₃ _ => ?_
+  obtain h₃ := h₂.regs a₃.keeps a₃.mem
+  refine wp_storeS (h₃.scratch.ea (d := carryOff) (by omega_arith)) (h₃.scratch.write (d := carryOff) (n := 4)
+    (by omega_arith)) fun u₄ m₄ => ?_
+  obtain O₄ : Outside base carryOff 4 u₂.mem u₄.mem := by
+    rw [m₄.mem, a₃.mem]; exact writeW32_outside _ _ _ (by omega_arith)
+  obtain O₄' : Outside base multOff 8 s.mem u₄.mem :=
+    (O₂.mono (Nat.le_refl _) (by omega_arith)).trans (O₄.mono (by omega_arith) (by omega_arith))
+  obtain K₄ : Keeps [.eax] s u₄ := (K₂.trans a₃.keeps).trans (m₄.keeps _)
+  obtain h₄ := h.keep K₄ (by decide) (by decide) (O₄'.mono (Nat.zero_le _) (by omega_arith))
+  refine ptrTo_ok (r := .ecx) (t := .edx) (x := b) (by decide) (by decide) h₄.edi h₄.width h.upper' (by omega_arith)
+    fun u₅ K₅ m₅ p₅ => ?_
+  obtain h₅ := h₄.regs K₅ m₅
+  rw [← List.append_nil (cols .esi)]
+  refine hc .esi h₅ fun u₆ K₆ m₆ e₆ => WP.block_nil ?_
+  obtain mem₆ : u₆.mem = u₄.mem := by rw [m₆, m₅]
+  refine k u₆ (((K₄.mono (by decide)).trans (K₅.mono (by decide))).trans (K₆.mono (by decide)))
+    (by rw [mem₆]; exact O₄') ?_ ?_ ?_ e₆
+  · rw [mem₆, O₄.w32 (.inl (by omega_arith)) (by omega_arith), m₂.mem, w32_write_self, a₁.gpr,
+      show prodOff + 4 * i + (mulAOff - prodOff) = mulAOff + 4 * i by omega_arith]
+  · rw [mem₆, m₄.mem, w32_write_self, a₃.gpr]; rfl
+  · rw [PtrAt, K₆.1 _ (by decide)]; exact p₅
 
 /-- The end of a row: its carry word stored, `ebp` at the next row, and ZF after the last. -/
 theorem rowTail_ok (h : In Ex base bytes len args s) {cols : Reg → List Instr} {rowsEnd : List Instr}
     {Nc Nr : Nat} (hc : Counts cols len args Nc) (he : EndsAt rowsEnd len args Nc Nr) (hNc : Nc ≤ cwc len .wide)
-    (hNr : Nr ≤ cwc len .wide) {i : Nat} (hi : i < Nr) (hp : PtrAt s base .ebp (prodOff + 4 * i + 4 * Nc)) :
-    WP isa (.block (([.store (at_ .ebp 0) .ebx] : List Instr) ++ cols .eax ++
-      ([.alu .sub .ebp (.reg .eax), .alu .add .ebp (.imm 4)] : List Instr) ++ rowsEnd ++
-      ([.alu .add .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 prodOff)), .alu .cmp .ebp (.reg .eax)] :
+    (hNr : Nr ≤ cwc len .wide) {i : Nat} (hi : i < Nr) (hp : PtrAt s base .ebx (prodOff + 4 * i + 4 * Nc)) :
+    WP isa (.block (([.mov .eax (.mem (sc carryOff)), .store (at_ .ebx 0) .eax] : List Instr) ++ cols .eax ++
+      ([.alu .sub .ebx (.reg .eax), .alu .add .ebx (.imm 4)] : List Instr) ++ rowsEnd ++
+      ([.alu .add .eax (.reg .edi), .alu .add .eax (.imm (BitVec.ofNat 32 prodOff)), .alu .cmp .ebx (.reg .eax)] :
         List Instr))) s fun u =>
       Outside base (prodOff + 4 * (i + Nc)) 4 s.mem u.mem ∧
-      w32 u.mem base (prodOff + 4 * (i + Nc)) = (s.gpr .ebx).toNat ∧
-      PtrAt u base .ebp (prodOff + 4 * (i + 1)) ∧ u.zf = some (decide (i + 1 = Nr)) ∧
-      Keeps [.eax, .ebp] s u := by
+      w32 u.mem base (prodOff + 4 * (i + Nc)) = w32 s.mem base carryOff ∧
+      PtrAt u base .ebx (prodOff + 4 * (i + 1)) ∧ u.zf = some (decide (i + 1 = Nr)) ∧
+      Keeps [.eax, .ebx] s u := by
   have pf := h.prod_fit
   obtain bw := bc_eq_cwc len .wide
   obtain hbw := bc_le h.upper' .wide
   have nw := h.scratch.nowrap
   have po : prodOff = 256 := rfl
   have ma : mulAOff = 2312 := rfl
+  have co : carryOff = 52 := rfl
   simp only [List.cons_append, List.append_assoc]
-  refine wp_storeS (ea_ptr h.ws hp (d := 0) (by omega_arith))
-    (ws_write h.ws (y := prodOff + 4 * i + 4 * Nc + 0) (n := 4) (by omega_arith)) fun u₁ m₁ => ?_
+  refine wp_movS (readSrc_sc h.scratch (d := carryOff) (by omega_arith)) fun u₀ a₀ _ => ?_
+  obtain h₀ := h.regs a₀.keeps a₀.mem
+  obtain hp₀ : PtrAt u₀ base .ebx (prodOff + 4 * i + 4 * Nc) := by rw [PtrAt, a₀.other _ (by decide)]; exact hp
+  refine wp_storeS (ea_ptr h₀.ws hp₀ (d := 0) (by omega_arith))
+    (ws_write h₀.ws (y := prodOff + 4 * i + 4 * Nc + 0) (n := 4) (by omega_arith)) fun u₁ m₁ => ?_
   obtain O₁ : Outside base (prodOff + 4 * (i + Nc)) 4 s.mem u₁.mem := by
-    rw [m₁.mem, show prodOff + 4 * (i + Nc) = prodOff + 4 * i + 4 * Nc + 0 by omega_arith]
+    rw [m₁.mem, a₀.mem, show prodOff + 4 * (i + Nc) = prodOff + 4 * i + 4 * Nc + 0 by omega_arith]
     exact writeW32_outside _ _ _ (by omega_arith)
-  obtain h₁ := h.keep (m₁.keeps []) (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_arith))
+  obtain h₁ := h.keep (a₀.keeps.trans (m₁.keeps _)) (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_arith))
   refine hc .eax h₁ fun u₂ K₂ m₂ e₂ => ?_
   refine wp_subS rfl fun u₃ a₃ _ => wp_addS rfl fun u₄ a₄ _ => ?_
-  obtain K₄ : Keeps [.eax, .ebp] u₁ u₄ := (K₂.mono (by decide)).trans ((a₃.keeps.trans a₄.keeps).mono (by decide))
+  obtain K₄ : Keeps [.eax, .ebx] u₁ u₄ := (K₂.mono (by decide)).trans ((a₃.keeps.trans a₄.keeps).mono (by decide))
   obtain m₄ : u₄.mem = u₁.mem := by rw [a₄.mem, a₃.mem, m₂]
   obtain eax₄ : u₄.gpr .eax = BitVec.ofNat 32 (4 * Nc) := by rw [a₄.other _ (by decide), a₃.other _ (by decide), e₂]
   refine he (h₁.regs K₄ m₄) eax₄ fun u₅ K₅ m₅ e₅ => ?_
   refine wp_addS rfl fun u₆ a₆ _ => wp_addS rfl fun u₇ a₇ _ => wp_cmpS rfl fun u₈ f₈ z₈ => WP.block_nil ?_
-  obtain ebp₂ : PtrAt u₂ base .ebp (prodOff + 4 * i + 4 * Nc) := by
-    rw [PtrAt, K₂.1 _ (by decide), m₁.gpr]; exact hp
+  obtain ebp₂ : PtrAt u₂ base .ebx (prodOff + 4 * i + 4 * Nc) := by
+    rw [PtrAt, K₂.1 _ (by decide), m₁.gpr]; exact hp₀
   obtain eC : (BitVec.ofNat 32 (4 * Nc)).toNat = 4 * Nc := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
   obtain eR : (BitVec.ofNat 32 (4 * Nr)).toNat = 4 * Nr := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
-  obtain ebp₃ : PtrAt u₃ base .ebp (prodOff + 4 * i) := by
+  obtain ebp₃ : PtrAt u₃ base .ebx (prodOff + 4 * i) := by
     rw [PtrAt, a₃.gpr, e₂, ptr_sub ebp₂ _ (by omega_using [eC]), eC, Nat.add_sub_cancel]
-  obtain ebp₄ : PtrAt u₄ base .ebp (prodOff + 4 * (i + 1)) := by
+  obtain ebp₄ : PtrAt u₄ base .ebx (prodOff + 4 * (i + 1)) := by
     rw [PtrAt, a₄.gpr, ptr_add ebp₃]
     rw [show (4 : BitVec 32).toNat = 4 from rfl]; omega_arith
-  obtain ebp₈ : PtrAt u₈ base .ebp (prodOff + 4 * (i + 1)) := by
+  obtain ebp₈ : PtrAt u₈ base .ebx (prodOff + 4 * (i + 1)) := by
     rw [PtrAt, f₈.gpr, a₇.other _ (by decide), a₆.other _ (by decide), K₅.1 _ (by decide)]; exact ebp₄
   obtain edi₅ : (u₅.gpr .edi).toNat = base.toNat := by
     rw [K₅.1 _ (by decide), a₄.other _ (by decide), a₃.other _ (by decide), K₂.1 _ (by decide), m₁.gpr]
-    exact h.edi
+    exact h₀.edi
   obtain eax₈ : PtrAt u₈ base .eax (prodOff + 4 * Nr) := by
     rw [PtrAt, f₈.gpr, a₇.gpr, a₆.gpr, e₅, BitVec.toNat_add,
       BitVec.toNat_add, eR, edi₅, BitVec.toNat_ofNat (x := prodOff)]
@@ -863,17 +1042,17 @@ theorem rowTail_ok (h : In Ex base bytes len args s) {cols : Reg → List Instr}
   obtain mem₈ : u₈.mem = u₁.mem := by rw [f₈.mem, a₇.mem, a₆.mem, m₅, m₄]
   refine ⟨by rw [mem₈]; exact O₁, ?_, ebp₈, ?_, ?_⟩
   · rw [mem₈, m₁.mem, show prodOff + 4 * (i + Nc) = prodOff + 4 * i + 4 * Nc + 0 by omega_arith,
-      w32_write_self]
-  · have ebp₇ : PtrAt u₇ base .ebp (prodOff + 4 * (i + 1)) := by rw [PtrAt, ← f₈.gpr]; exact ebp₈
+      w32_write_self, a₀.gpr]
+  · have ebp₇ : PtrAt u₇ base .ebx (prodOff + 4 * (i + 1)) := by rw [PtrAt, ← f₈.gpr]; exact ebp₈
     obtain eax₇ : PtrAt u₇ base .eax (prodOff + 4 * Nr) := by rw [PtrAt, ← f₈.gpr]; exact eax₈
     rw [z₈, ptr_beq ebp₇ eax₇ (by omega_arith) (by omega_arith)]
     congr 1
     exact decide_eq_decide.mpr (by omega_arith)
-  · exact (((((m₁.keeps []).mono (by decide)).trans K₄).trans (K₅.mono (by decide))).trans
-      ((a₆.keeps.trans a₇.keeps).mono (by decide))).trans (f₈.keeps _)
+  · exact ((((((a₀.keeps.trans (m₁.keeps _)).mono (by decide)).trans K₄).trans (K₅.mono (by decide))).trans
+      ((a₆.keeps.trans a₇.keeps).mono (by decide))).trans (f₈.keeps _))
 
 /-- The ranges a product changes. -/
-abbrev prodR (len : Nat) : List (Nat × Nat) := [(multOff, 4), (prodOff, 2 * bc len .wide + 4)]
+abbrev prodR (len : Nat) : List (Nat × Nat) := [(multOff, 8), (prodOff, 2 * bc len .wide + 4)]
 
 theorem prodR_fit (h : In Ex base bytes len args s) : ∀ p ∈ prodR len, p.1 + p.2 ≤ bytes := by
   have pf := h.prod_fit
@@ -888,6 +1067,25 @@ theorem prodR_keep (h : In Ex base bytes len args s) {sp : BitVec 32} {m m' : Me
   refine frameR_val32 F R h.scratch.nowrap hk ?_ (prodR_fit h)
   intro p hp; simp only [prodR, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl <;> simp only [multOff, prodOff, mulAOff, numBase] at * <;> omega_arith
+
+/-- Changes within ranges that lie within `[o, o + n)`. -/
+theorem outs_hull {rs : List (Nat × Nat)} {m m' : Mem} (O : Outs base rs m m') {o n : Nat}
+    (h : ∀ r ∈ rs, o ≤ r.1 ∧ r.1 + r.2 ≤ o + n) : Outside base o n m m' :=
+  fun x hx => O x fun r hr => by have := h r hr; omega_arith
+
+/-- Changes within ranges, each within one of a frame's. -/
+theorem frameR_of_outs {sp : BitVec 32} {rs ws : List (Nat × Nat)} {m m' : Mem} (O : Outs base rs m m')
+    (h : ∀ r ∈ rs, ∃ q ∈ ws, q.1 ≤ r.1 ∧ r.1 + r.2 ≤ q.1 + q.2) (fit : ∀ q ∈ ws, q.1 + q.2 ≤ 2 ^ 64) :
+    Frame (frameR base sp ws) m m' := by
+  intro a ha
+  refine O a fun r hr => ?_
+  obtain ⟨q, hq, h₁, h₂⟩ := h r hr
+  have H := ha ⟨off base q.1, q.2⟩ (by
+    simp only [frameR, List.mem_cons, List.mem_map]; exact .inr ⟨q, hq, rfl⟩)
+  have I := Offset.lt_iff a base (fit q hq)
+  change ¬ ((a - off base q.1).toNat + 1 ≤ q.2) at H
+  change (a - off base q.1).toNat < q.2 ↔ q.1 ≤ ofs base a ∧ ofs base a < q.1 + q.2 at I
+  omega_using [H, I, h₁, h₂]
 
 /-- The product of the first `Nr` words of the multiplicand at `mulAOff` and
 the first `Nc` of the number `b` (`Nr, Nc ≤ W`, the words of `B` bytes), into
@@ -910,6 +1108,7 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
   have po : prodOff = 256 := rfl
   have ma : mulAOff = 2312 := rfl
   have mo : multOff = 48 := rfl
+  have co : carryOff = 52 := rfl
   have nb : numBase = 3336 := rfl
   obtain fitP := prodR_fit h
   obtain N : CntOk { c := .wide, two := true, extra := 4 } := ⟨show 4 ≤ 64 by decide, show 4 % 4 = 0 from rfl⟩
@@ -924,8 +1123,8 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
     fun u₁ ⟨O₁, Z₁, K₁⟩ => ?_)
   simp only [prod, lo, cbn, cwn] at O₁ Z₁
   obtain h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_arith))
-  rw [← List.append_nil (ptrTo prod .ebp .edx)]
-  refine WP.seq (ptrTo_ok (r := .ebp) (t := .edx) (x := prod) (by decide) (by decide) h₁.edi h₁.width h.upper'
+  rw [← List.append_nil (ptrTo prod .ebx .edx)]
+  refine WP.seq (ptrTo_ok (r := .ebx) (t := .edx) (x := prod) (by decide) (by decide) h₁.edi h₁.width h.upper'
     (by simp only [prod, lo]; omega_arith) fun u₂ K₂ m₂ p₂ => WP.block_nil ?_)
   simp only [prod, lo] at p₂
   obtain F₂ : Frame (frameR base (s.gpr .esp) (prodR len)) s.mem u₂.mem := by
@@ -941,7 +1140,7 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
   -- The rows.
   refine WP.mono (countLoop (N := Nr) hNr0 (fun i t =>
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t ∧ In Ex base bytes len args t ∧
-      PtrAt t base .ebp (prodOff + 4 * i) ∧ Frame (frameR base (s.gpr .esp) (prodR len)) s.mem t.mem ∧
+      PtrAt t base .ebx (prodOff + 4 * i) ∧ Frame (frameR base (s.gpr .esp) (prodR len)) s.mem t.mem ∧
       val32 t.mem base prodOff (i + Nc) = val32 s.mem base mulAOff i * Bv ∧
       val32 t.mem base (prodOff + 4 * (i + Nc)) (2 * cn + 1 - Nc - i) = 0) ?step
     ⟨((K₁.mono (by decide)).trans (K₂.mono (by decide))), h₁.regs K₂ m₂, by simpa using p₂, F₂,
@@ -955,22 +1154,33 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
   obtain sp : t.gpr .esp = s.gpr .esp := Kt.1 _ (by decide)
   rw [sp] at room
   -- The multiplier and the pointers.
-  refine WP.seq (rowSetup_ok It hc hb (by omega_arith) pt fun u₃ K₃ O₃ M₃ c₃ e₃ b₃ => ?_)
+  refine WP.seq (rowSetup_ok It hc hb (by omega_arith) pt fun u₃ K₃ O₃ M₃ C₃ c₃ e₃ => ?_)
   obtain I₃ := It.keep K₃ (by decide) (by decide) (O₃.mono (Nat.zero_le _) (by omega_arith))
   obtain edi₃ : PtrAt u₃ base .edi 0 := by
     rw [PtrAt, I₃.edi, Nat.add_zero, Nat.mod_eq_of_lt (by omega_arith)]
-  obtain ebp₃ : PtrAt u₃ base .ebp (prodOff + 4 * i) := by rw [PtrAt, K₃.1 _ (by decide)]; exact pt
+  obtain ebp₃ : PtrAt u₃ base .ebx (prodOff + 4 * i) := by rw [PtrAt, K₃.1 _ (by decide)]; exact pt
+  obtain C₃' : w32 u₃.mem base (0 + carryOff) = 0 := by rw [Nat.zero_add]; exact C₃
   obtain e₃' : (u₃.gpr .esi).toNat = 4 * Nc := by rw [e₃, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_arith)]
   refine WP.seq (WP.mono (rowLoop_ok I₃.ws (S := 0) (bx := lo len b) (w := prodOff + 4 * i) (N := Nc)
-    hNc0 edi₃ c₃ ebp₃ e₃' b₃ (by omega_arith) (by omega_arith) (by omega_arith) (.inr (by omega_arith)) (.inl (by omega_arith)))
+    hNc0 edi₃ c₃ ebp₃ e₃' C₃' (by omega_arith) (by omega_arith) (by omega_arith) (.inr (by omega_arith))
+    (.inl (by omega_arith)) (.inl (by omega_arith)))
     fun u₄ ⟨O₄, V₄, p₄, K₄⟩ => ?_)
-  obtain I₄ := I₃.keep K₄ (by decide) (by decide) (O₄.mono (Nat.zero_le _) (by omega_arith))
+  obtain O₄h : Outside base 0 bytes u₃.mem u₄.mem := outs_hull O₄ fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> simp only <;> omega_arith
+  obtain I₄ := I₃.keep K₄ (by decide) (by decide) O₄h
   refine WP.mono (rowTail_ok I₄ hc he hNc hNr hi p₄) fun u₅ ⟨O₅, W₅, p₅, z₅, K₅⟩ => ⟨⟨?_, ?_, p₅, ?_, ?_, ?_⟩, z₅⟩
-  · exact ((Kt.trans (K₃.mono (by decide))).trans K₄).trans (K₅.mono (by decide))
+  · exact ((Kt.trans (K₃.mono (by decide))).trans (K₄.mono (by decide))).trans (K₅.mono (by decide))
   · exact I₄.keep K₅ (by decide) (by decide) (O₅.mono (Nat.zero_le _) (by omega_arith))
   · exact Ft.trans ((frameR_of_outside O₃ (by omega_arith) (by simp)).trans
-      ((frameR_of_outside (O₄.mono (o' := prodOff) (n' := 2 * bc len .wide + 4) (by omega_arith) (by omega_arith))
-        (by omega_arith) (by simp)).trans
+      ((frameR_of_outs O₄ (fun r hr => by
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl
+          · exact ⟨(multOff, 8), by simp, by simp only; omega_arith, by simp only; omega_arith⟩
+          · exact ⟨(prodOff, 2 * bc len .wide + 4), by simp, by simp only; omega_arith, by simp only; omega_arith⟩)
+        (fun q hq => by
+          simp only [prodR, List.mem_cons, List.not_mem_nil, or_false] at hq
+          rcases hq with rfl | rfl <;> simp only <;> omega_arith)).trans
       (frameR_of_outside (O₅.mono (o' := prodOff) (n' := 2 * bc len .wide + 4) (by omega_arith) (by omega_arith))
         (by omega_arith) (by simp))))
   · -- The new row's value.
@@ -980,13 +1190,16 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
     obtain b₃ : val32 u₃.mem base (lo len b) Nc = Bv := by
       rw [O₃.val32 (.inr (by omega_arith)) (by omega_arith)]; exact prodR_keep h Ft h.room (by omega_arith) (by omega_arith)
     obtain lo₅ : val32 u₅.mem base prodOff i = val32 t.mem base prodOff i := by
-      rw [O₅.val32 (.inl (by omega_arith)) (by omega_arith), O₄.val32 (.inl (by omega_arith)) (by omega_arith),
+      rw [O₅.val32 (.inl (by omega_arith)) (by omega_arith), O₄.val32 (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp only <;> omega_arith) (by omega_arith),
         O₃.val32 (.inr (by omega_arith)) (by omega_arith)]
     obtain w₅ : val32 u₅.mem base (prodOff + 4 * i) Nc = val32 u₄.mem base (prodOff + 4 * i) Nc :=
       O₅.val32 (.inl (by omega_arith)) (by omega_arith)
     obtain w₃ : val32 u₃.mem base (prodOff + 4 * i) Nc = val32 t.mem base (prodOff + 4 * i) Nc :=
       O₃.val32 (.inr (by omega_arith)) (by omega_arith)
-    obtain top₅ : w32 u₅.mem base (prodOff + 4 * i + 4 * Nc) = (u₄.gpr .ebx).toNat := by
+    obtain top₅ : w32 u₅.mem base (prodOff + 4 * i + 4 * Nc) = w32 u₄.mem base (0 + carryOff) := by
+      rw [Nat.zero_add]
       rw [show prodOff + 4 * i + 4 * Nc = prodOff + 4 * (i + Nc) by omega_arith]; exact W₅
     obtain split := val32_append t.mem base prodOff i Nc
     rw [V1] at split
@@ -1007,7 +1220,9 @@ theorem productBy_ok (h : In Ex base bytes len args s) {cols : Reg → List Inst
       rcases Nat.eq_zero_of_add_eq_zero V2 with ⟨_, z⟩
       exact (Nat.mul_eq_zero.mp z).resolve_left (by omega_arith)
     rw [show prodOff + 4 * (i + 1 + Nc) = prodOff + 4 * (i + Nc) + 4 * 1 by omega_arith,
-      O₅.val32 (.inr (by omega_arith)) (by omega_arith), O₄.val32 (.inr (by omega_arith)) (by omega_arith),
+      O₅.val32 (.inr (by omega_arith)) (by omega_arith), O₄.val32 (fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> simp only <;> omega_arith) (by omega_arith),
       O₃.val32 (.inr (by omega_arith)) (by omega_arith)]
     exact z
 

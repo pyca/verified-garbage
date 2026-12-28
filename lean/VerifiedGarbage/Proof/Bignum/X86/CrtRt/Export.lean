@@ -675,7 +675,7 @@ open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
 
 /-- The ranges the recombination changes. -/
 abbrev reR (len : Nat) : List (Nat × Nat) :=
-  [(multOff, 4), (prodOff, 2 * bc len .wide + 4), (mulAOff, bc len .wide),
+  [(multOff, 8), (prodOff, 2 * bc len .wide + 4), (mulAOff, bc len .wide),
     (lo len (.slot .wide 19), 2 * bc len .wide)]
 
 section

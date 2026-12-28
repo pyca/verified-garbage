@@ -22,7 +22,7 @@ open VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
 
 /-- The ranges the acceptance changes. -/
 abbrev valR (len : Nat) : List (Nat × Nat) :=
-  [(accOff, 4), (multOff, 4), (prodOff, 2 * bc len .wide + 4), (mulAOff, bc len .wide)]
+  [(accOff, 4), (multOff, 8), (prodOff, 2 * bc len .wide + 4), (mulAOff, bc len .wide)]
 
 /-- The low `a` words of a number below `2^(32 a)` are the number. -/
 theorem val32_low {m : Mem} {base : Addr} {d a b v : Nat} (h : val32 m base d (a + b) = v)

@@ -6591,11 +6591,13 @@ vg_rsa_private_crt_precomputed:
 	add edx, 4
 	sub ecx, 4
 	jne 2233b
-	mov ebp, edi
-	add ebp, 256
+	mov ebx, edi
+	add ebx, 256
 2234:
-	mov eax, DWORD PTR [ebp+2056]
+	mov eax, DWORD PTR [ebx+2056]
 	mov DWORD PTR [edi+48], eax
+	mov eax, 0
+	mov DWORD PTR [edi+52], eax
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -6607,30 +6609,30 @@ vg_rsa_private_crt_precomputed:
 	mov esi, DWORD PTR [esp+8]
 	add esi, 7
 	and esi, -8
-	mov ebx, 0
 2235:
 	mov eax, DWORD PTR [edi+48]
 	mov edx, DWORD PTR [ecx]
 	mul edx
-	add eax, DWORD PTR [ebp]
+	add eax, DWORD PTR [ebx]
 	adc edx, 0
-	add eax, ebx
+	add eax, DWORD PTR [edi+52]
 	adc edx, 0
-	mov DWORD PTR [ebp], eax
-	mov ebx, edx
+	mov DWORD PTR [ebx], eax
+	mov DWORD PTR [edi+52], edx
 	add ecx, 4
-	add ebp, 4
+	add ebx, 4
 	sub esi, 4
 	jne 2235b
-	mov DWORD PTR [ebp], ebx
+	mov eax, DWORD PTR [edi+52]
+	mov DWORD PTR [ebx], eax
 	mov eax, DWORD PTR [esp+8]
 	add eax, 7
 	and eax, -8
-	sub ebp, eax
-	add ebp, 4
+	sub ebx, eax
+	add ebx, 4
 	add eax, edi
 	add eax, 256
-	cmp ebp, eax
+	cmp ebx, eax
 	jne 2234b
 	mov ebx, edi
 	add ebx, 256

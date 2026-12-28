@@ -60,6 +60,8 @@ def otherLenOff : Nat := 20
 def leftOff : Nat := 24
 /-- The header word holding a product row's multiplier. -/
 def multOff : Nat := 48
+/-- The header word holding a product row's carry. -/
+def carryOff : Nat := 52
 /-- The product of two numbers: `2 B + 4` bytes. -/
 def prodOff : Nat := 256
 /-- The multiplicand of a product, `B` bytes, at a fixed distance from the product. -/
@@ -178,8 +180,19 @@ def maskLoop : Prog isa :=
 /-- A product row: `[ebp] += [mo] [ecx]` with the carry word in `ebx`; `esi` bytes. -/
 def rowLoopAt (mo : Nat) : Prog isa := .loop (.block (Rt.mulStepAt mo)) .ne
 
-/-- `rowLoopAt` with the multiplier at `multOff`. -/
-def rowLoop : Prog isa := rowLoopAt multOff
+/-- One word of a product row: `[ebx] += [edi + multOff] [ecx]` with the
+carry word at `carryOff`, both pointers up a word, `esi` down 4; ZF when it
+reaches zero. -/
+def rowStep : List Instr :=
+  [.mov .eax (.mem (sc multOff)), .mov .edx (.mem (at_ .ecx 0)), .mul .edx,
+   .alu .add .eax (.mem (at_ .ebx 0)), .alu .adc .edx (.imm 0),
+   .alu .add .eax (.mem (sc carryOff)), .alu .adc .edx (.imm 0),
+   .store (at_ .ebx 0) .eax, .store (sc carryOff) .edx,
+   .alu .add .ecx (.imm 4), .alu .add .ebx (.imm 4), .alu .sub .esi (.imm 4)]
+
+/-- A product row: `[ebx] += [multOff] [ecx]`, `esi` bytes, the carry word at
+`carryOff`. -/
+def rowLoop : Prog isa := .loop (.block rowStep) .ne
 
 /-! ## Numbers -/
 
@@ -438,13 +451,13 @@ bytes of `b`'s words, and `rowsEnd`, from `eax` so set, `eax` to the bytes of
 `mulA`'s. -/
 def productBy (cols : Reg → List Instr) (rowsEnd : List Instr) (b : Loc) : Prog isa :=
   .seq (zero prod { c := .wide, two := true, extra := 4 }) <|
-  .seq (.block (ptrTo prod .ebp .edx))
-    (.loop (.seq (.block ([.mov .eax (.mem (at_ .ebp (mulAOff - prodOff))), .store (sc multOff) .eax] ++
-        ptrTo b .ecx .edx ++ cols .esi ++ [.mov .ebx (.imm 0)])) <|
+  .seq (.block (ptrTo prod .ebx .edx))
+    (.loop (.seq (.block ([.mov .eax (.mem (at_ .ebx (mulAOff - prodOff))), .store (sc multOff) .eax,
+        .mov .eax (.imm 0), .store (sc carryOff) .eax] ++ ptrTo b .ecx .edx ++ cols .esi)) <|
       .seq rowLoop
-        (.block ([.store (at_ .ebp 0) .ebx] ++ cols .eax ++
-          [.alu .sub .ebp (.reg .eax), .alu .add .ebp (.imm 4)] ++ rowsEnd ++ [.alu .add .eax (.reg .edi),
-            .alu .add .eax (.imm (BitVec.ofNat 32 prodOff)), .alu .cmp .ebp (.reg .eax)]))) .ne)
+        (.block ([.mov .eax (.mem (sc carryOff)), .store (at_ .ebx 0) .eax] ++ cols .eax ++
+          [.alu .sub .ebx (.reg .eax), .alu .add .ebx (.imm 4)] ++ rowsEnd ++ [.alu .add .eax (.reg .edi),
+            .alu .add .eax (.imm (BitVec.ofNat 32 prodOff)), .alu .cmp .ebx (.reg .eax)]))) .ne)
 
 /-- The product of `mulA` and `b` (`B` bytes each) into `prod`. -/
 def wideProduct (b : Loc) : Prog isa := productBy (widthC 0 .wide) [] b
