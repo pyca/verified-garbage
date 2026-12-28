@@ -16,7 +16,8 @@ namespace VG.Impl.Rc2.X86
 
 open VG.X86
 
-def saved : List Reg := [.ebp, .ebx, .esi, .edi]
+/-- The callee-saved registers but `ebp`, which no instruction writes. -/
+def saved : List Reg := [.ebx, .esi, .edi]
 
 def save : List Instr :=
   saved.zipIdx |>.map fun (r, i) => .store (memOp .eax (4 * i)) r

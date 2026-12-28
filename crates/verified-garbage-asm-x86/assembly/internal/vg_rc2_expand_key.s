@@ -6,10 +6,9 @@
 
 vg_rc2_expand_key:
 	mov eax, DWORD PTR [esp+20]
-	mov DWORD PTR [eax], ebp
-	mov DWORD PTR [eax+4], ebx
-	mov DWORD PTR [eax+8], esi
-	mov DWORD PTR [eax+12], edi
+	mov DWORD PTR [eax], ebx
+	mov DWORD PTR [eax+4], esi
+	mov DWORD PTR [eax+8], edi
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+16]
@@ -1287,9 +1286,8 @@ vg_rc2_expand_key:
 	jne 220b
 219:
 	mov eax, DWORD PTR [esp+20]
-	mov ebp, DWORD PTR [eax]
-	mov ebx, DWORD PTR [eax+4]
-	mov esi, DWORD PTR [eax+8]
-	mov edi, DWORD PTR [eax+12]
+	mov ebx, DWORD PTR [eax]
+	mov esi, DWORD PTR [eax+4]
+	mov edi, DWORD PTR [eax+8]
 	ret
 	.p2align 6

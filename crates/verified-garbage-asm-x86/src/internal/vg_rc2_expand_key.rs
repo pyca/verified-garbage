@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_expand_key() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkoiVgEiXAIiXgMi1wkBIt0JAiLfCQQuQAAAAA="
+        r#".base64 "i0QkFIkYiXAEiXgIi1wkBIt0JAiLfCQQuQAAAAA="
 20:
 .base64 "idoByg+2Aon6AcqIAoPBATnx"
 jne 20b
@@ -73,7 +73,7 @@ jmp 219f
 .base64 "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"
 jne 220b
 219:
-.base64 "i0QkFIsoi1gEi3AIi3gMww=="
+.base64 "i0QkFIsYi3AEi3gIww=="
 .p2align 6"#,
     )
 }

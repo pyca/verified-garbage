@@ -18,17 +18,16 @@ namespace VG.Impl.Rc2.X86.Cbc
 
 open VG.X86
 
+/-- Saves the callee-saved registers but `ebp`, which no instruction writes. -/
 def save : List Instr :=
-  [.store (memOp .eax 264) .ebp, .store (memOp .eax 268) .ebx,
-    .store (memOp .eax 272) .esi, .store (memOp .eax 276) .edi]
+  [.store (memOp .eax 268) .ebx, .store (memOp .eax 272) .esi, .store (memOp .eax 276) .edi]
 
 def setup : List Instr :=
   [.mov .ebx (.mem (memOp .esp 4)), .mov .ecx (.mem (memOp .esp 8)),
     .mov .esi (.mem (memOp .esp 12)), .mov .edi (.mem (memOp .esp 16)), .alu .cmp .edi (.imm 0)]
 
 def restore : List Instr :=
-  [.mov .ebp (.mem (memOp .eax 264)), .mov .ebx (.mem (memOp .eax 268)),
-    .mov .esi (.mem (memOp .eax 272)), .mov .edi (.mem (memOp .eax 276))]
+  [.mov .ebx (.mem (memOp .eax 268)), .mov .esi (.mem (memOp .eax 272)), .mov .edi (.mem (memOp .eax 276))]
 
 def copy64 (src dst : Reg) (a b : Nat) : List Instr :=
   [.mov .edx (.mem (memOp src a)), .store (memOp dst b) .edx,

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_expand_key_ssse3() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkoiVgEiXAIiXgMi1wkBIt0JAiLfCQQuQAAAAA="
+        r#".base64 "i0QkFIkYiXAEiXgIi1wkBIt0JAiLfCQQuQAAAAA="
 20:
 .base64 "idoByg+2Aon6AcqIAoPBATnx"
 jne 20b
@@ -84,7 +84,7 @@ jmp 219f
 .base64 "g+kBifoByoPCAQ+2AonLAfOJ+gHaD7YaMdiJw8HrBIPjD2YPbuuD4A8NAICAgGYPbvDByBhmD274ixwk8w9vC2YPOADO8w9vQxBmDzgAx2YP68jzD29TIGYPOADW8w9vQzBmDzgAx2YP69BmD2HK8w9vU0BmDzgA1vMPb0NQZg84AMdmD+vQ8w9vW2BmDzgA3vMPb0NwZg84AMdmD+vYZg9h02YPYsrzD2+TgAAAAGYPOADW8w9vg5AAAABmDzgAx2YP69DzD2+boAAAAGYPOADe8w9vg7AAAABmDzgAx2YP69hmD2HT8w9vm8AAAABmDzgA3vMPb4PQAAAAZg84AMdmD+vY8w9vo+AAAABmDzgA5vMPb4PwAAAAZg84AMdmD+vgZg9h3GYPYtNmD2zKZg84AM3zD28/8w9/D4sH8w9/PyX/AAAAifoByogCg/kA"
 jne 220b
 219:
-.base64 "WotEJBSLKItYBItwCIt4DMM="
+.base64 "WotEJBSLGItwBIt4CMM="
 .p2align 6"#,
         VG_RC2_PITABLE = sym crate::consts::VG_RC2_PITABLE,
     )

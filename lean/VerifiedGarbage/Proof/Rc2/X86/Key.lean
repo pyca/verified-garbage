@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.Taint
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
 public import VerifiedGarbage.Spec.Rc2.Contract
 public import VerifiedGarbage.Proof.Rc2.Contract
@@ -58,8 +59,9 @@ def keyContract : Contract isa where
 
 theorem key_body_correct (s : State) (hs : keyContract.pre s) :
     WP isa expandKey s (fun s' => abiPreserved s s' ∧ keyContract.post s s') := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain ⟨hrd, hwr, keyOut, keyScratch, outScratch, argsOut, argsScratch, retOut, retScratch, keyFit, outFit, scratchFit, spFit, ht, ht', hb, hb'⟩ := hs
-  obtain writes : ∀ i < 4, InRegions s.wr (addr32 (arg s 4) + BitVec.ofNat 64 (4 * i)) 4 := by
+  obtain writes : ∀ i < 3, InRegions s.wr (addr32 (arg s 4) + BitVec.ofNat 64 (4 * i)) 4 := by
     intro i hi
     rw [hwr]
     exact ⟨⟨addr32 (arg s 4), 512⟩, by simp, Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])⟩
@@ -76,13 +78,13 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
   have gpr₀ (r : Reg) (hr : r ≠ .eax) : s₀.gpr r = s.gpr r := keep₀.reg r (by simpa using hr)
   apply WP.seq
   rw [WP.block_append_iff, keySave_eq]
-  apply WP.mono (saveCode_ok s₀ .eax savedReg 4 (by decide)
+  apply WP.mono (saveCode_ok s₀ .eax savedReg 3 (by decide)
     (by rw [scratch₀]; omega_using [scratchFit]) (by rw [keep₀.wr, scratch₀]; exact writes))
   intro s₁ h₁
   obtain sp₁ : s₁.gpr .esp = s.gpr .esp := by rw [h₁.1]; exact gpr₀ .esp (by decide)
   obtain savedFrame : Frame [⟨addr32 (arg s 4), 512⟩] s.mem s₁.mem := by
     rw [h₁.2.2.2, keep₀.mem, scratch₀]
-    apply (saveMem_frame_le _ _ _ 4 64 (by decide) (by decide)).sub
+    apply (saveMem_frame_le _ _ _ 3 64 (by decide) (by decide)).sub
     intro r hr
     simp only [List.mem_singleton] at hr
     subst r
@@ -160,36 +162,38 @@ theorem key_body_correct (s : State) (hs : keyContract.pre s) :
   rw [args₄ 4 (by decide)] at base₅
   obtain rd₅ := keep₅.rd.trans rd₄
   obtain wr₅ := keep₅.wr.trans wr₄
-  obtain scratchRead : ∀ i ∈ List.range 4,
+  obtain scratchRead : ∀ i ∈ List.range 3,
       InRegions (s₅.rd ++ s₅.wr) (addr32 (s₅.gpr .eax) + BitVec.ofNat 64 (4 * i)) 4 := by
     intro i hi
     rw [rd₅, wr₅, base₅, hrd, hwr]
     obtain bound := List.mem_range.mp hi
     exact ⟨⟨addr32 (arg s 4), 512⟩, by simp, Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound])⟩
-  obtain stored : ∀ i ∈ List.range 4,
+  obtain stored : ∀ i ∈ List.range 3,
       s₅.mem.readW (addr32 (s₅.gpr .eax) + BitVec.ofNat 64 (4 * i)) 32 = s.gpr (savedReg i) := by
     intro i hi
     obtain bound := List.mem_range.mp hi
     rw [keep₅.mem, base₅, outFrame.readW (r := ⟨addr32 (arg s 4), 512⟩)
       (Offset.contains_base _ (by omega_using [bound]) (by omega_using [bound])) (by simpa using outScratch.symm) (by decide),
       keep₂.mem, h₁.2.2.2, scratch₀]
-    rw [saveMem_read _ _ _ 4 (by decide) i bound]
+    rw [saveMem_read _ _ _ 3 (by decide) i bound]
     exact gpr₀ _ (by
-      obtain sep : ∀ i ∈ List.range 4, savedReg i ≠ .eax := by decide
+      obtain sep : ∀ i ∈ List.range 3, savedReg i ≠ .eax := by decide
       exact sep i hi)
   rw [keyRestore_eq]
-  apply WP.mono (restoreCode_ok s₅ .eax savedReg (List.range 4) s.gpr (by rw [base₅]; omega_using [scratchFit])
+  apply WP.mono (restoreCode_ok s₅ .eax savedReg (List.range 3) s.gpr (by rw [base₅]; omega_using [scratchFit])
     (by decide) (by decide) scratchRead stored)
-  intro s₆ h₆
+  intro s₆ h₆ hbp
   constructor
   · constructor
     · intro r hr
+      by_cases hb : r = .ebp
+      · subst r; exact hbp
       by_cases he : r = .esp
       · subst r
         exact (h₆.2.reg .esp (by decide)).trans ((keep₅.reg .esp (by decide)).trans sp₄)
       · exact h₆.1 r (by
-          obtain covered : ∀ r ∈ calleeSaved, r ≠ .esp → r ∈ (List.range 4).map savedReg := by decide
-          exact covered r hr he)
+          obtain covered : ∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → r ∈ (List.range 3).map savedReg := by decide
+          exact covered r hr he hb)
     · rw [h₆.2.mem, keep₅.mem]
       exact frame₄.readW (Region.contains_self _ _) (by simpa [addr32] using And.intro retScratch retOut) (by decide)
   · change Spec.Rc2.scheduleAt s₆.mem (addr32 (arg s 3)) = _
