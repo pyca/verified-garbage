@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ed25519.X86.ScalarBaseVerified
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.X25519.X86.Lit
 import VerifiedGarbage.Proof.X25519.X86.Field32.Pow250Sum
 import VerifiedGarbage.Proof.Ed25519.X86.CommonCT
@@ -264,13 +265,16 @@ theorem comb_ok {s₀ s : State} (h : BaseRegions s₀) (hr : Ready s₀ s) :
 
 theorem x25519BaseBody_correct {s : State} (h : BodyPre s) :
     WP isa x25519BaseBody s fun t => abiPreserved s t ∧ x25519BaseLocal.post s t := by
+  refine WP.of_fp (show noFp x25519BaseBody = true by lit_decide) ?_
   obtain ⟨hp, _, ho⟩ := scalarBase_pre h.1
   rw [x25519BaseBody]
   refine WP.seq (WP.mono (start_ok h) fun c hc => ?_)
   refine WP.seq (WP.mono (comb_ok h.1 hc) fun d ⟨pd, hd⟩ => ?_)
   refine WP.seq (WP.mono (uEncode_ok (hd.ctx hp.fit hp.wr hp.stk)) fun e ⟨ke, ve⟩ => ?_)
   have he := hd.ikeep hp.fit ke
-  refine WP.mono (finishWords_ok hp ho he (src := 64) (by decide)) fun t ⟨abi_t, et⟩ => ⟨abi_t, ?_⟩
+  refine WP.mono (finishWords_ok hp ho he (src := 64) (by decide)) fun t h hbp => ?_
+  obtain ⟨abi_t, et⟩ := h hbp
+  refine ⟨abi_t, ?_⟩
   change Spec.X25519.bytesAt t.mem ((arg s 0).setWidth 64) 32 =
     Spec.X25519.x25519 (Spec.X25519.bytesAt s.mem ((arg s 1).setWidth 64) 32) Spec.X25519.basePoint
   rw [bytesAt_eq, bytesAt_eq, et, ve,

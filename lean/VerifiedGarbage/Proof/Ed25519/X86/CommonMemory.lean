@@ -83,22 +83,22 @@ theorem copyWords_ok {x p : BitVec 32} {s₀ : State} (hc : Ctx x s₀)
         exact hu.words j (by omega_using [hj, e])
 
 theorem restore_eq : restore =
-    .mov .eax (.reg .edi) :: (Spill.restoreCode .eax [(.ebx, 0), (.esi, 4), (.ebp, 12), (.edi, 8)] ++ []) := rfl
+    .mov .eax (.reg .edi) :: (Spill.restoreCode .eax [(.ebx, 0), (.esi, 4), (.edi, 8)] ++ []) := rfl
 
 /-- The saved registers restored. -/
 theorem abiRestore_ok {x : BitVec 32} {s : State} {g : Reg → BitVec 32} (hc : Ctx x s)
     (hs : Spill.Saved s.mem (addr x) g savedSlots) :
-    WP isa (.block restore) s fun s' => (∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = g r) ∧
+    WP isa (.block restore) s fun s' => (∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = g r) ∧
       s'.gpr .esp = s.gpr .esp ∧ s'.gpr .edx = s.gpr .edx ∧ s'.mem = s.mem := by
   rw [restore_eq]
   refine Wp.wp_mov fun s₁ u₁ => ?_
   have ea : s₁.gpr .eax = x := by rw [u₁.gpr, hc.edi]
-  refine Spill.restore_ok (g := g) [(.ebx, 0), (.esi, 4), (.ebp, 12), (.edi, 8)] (by decide)
+  refine Spill.restore_ok (g := g) [(.ebx, 0), (.esi, 4), (.edi, 8)] (by decide)
     (fun p h => by
       rw [ea, u₁.rd, u₁.wr]
       exact hc.inRW (by have := savedSlots_bound p (by revert p h; decide); omega_using [this]) (by decide))
     (by rw [ea, u₁.mem]; exact hs.sub (by decide)) fun s' r => WP.block_nil
-      ⟨fun q hq hsp => r.regs q (by revert hsp; revert hq; revert q; decide),
+      ⟨fun q hq hsp hbp => r.regs q (by revert hbp; revert hsp; revert hq; revert q; decide),
         by rw [r.other _ (by decide), u₁.other _ (by decide)],
         by rw [r.other _ (by decide), u₁.other _ (by decide)], by rw [r.mem, u₁.mem]⟩
 

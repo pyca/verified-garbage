@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ed25519.X86.Whole.HashPre
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -89,6 +90,7 @@ open VG VG.X86 VG.Impl.X25519.X86 VG.Impl.Ed25519.X86
 
 theorem scalarReduce_correct {s : State} (h : scalarReduceLocal.pre s) :
     WP isa scalarReduce s fun t => abiPreserved s t ∧ scalarReduceLocal.post s t := by
+  refine WP.of_fp (show noFp scalarReduce = true by lit_decide) ?_
   obtain ⟨hp, hi, ho⟩ := scalarReduce_pre h
   simp only [scalarReduce, List.append_assoc]
   refine WP.seq (WP.block_append (WP.mono (abiSave_ok hp) fun u hu => ?_))
@@ -96,7 +98,9 @@ theorem scalarReduce_correct {s : State} (h : scalarReduceLocal.pre s) :
     fun v ⟨hv, words, _⟩ => ?_
   refine WP.seq (WP.mono (scalarEngine_ok (hv.ctx hp.fit hp.wr hp.stk)) fun w ⟨kw, fw, vw⟩ => ?_)
   have hw := hv.scalarEngine hp.fit kw fw
-  refine WP.mono (finishWords_ok hp ho hw (src := scalarR) (by decide)) fun t ⟨abi_t, et⟩ => ⟨abi_t, ?_⟩
+  refine WP.mono (finishWords_ok hp ho hw (src := scalarR) (by decide)) fun t h hbp => ?_
+  obtain ⟨abi_t, et⟩ := h hbp
+  refine ⟨abi_t, ?_⟩
   change Spec.Ed25519.bytesAt t.mem ((arg s 0).setWidth 64) 32 = _
   rw [et, vw, Spec.Ed25519.scalarReduce, scalarInput_num v.mem hp.fit]
   apply congrArg (Spec.Ed25519.encodeLE 32)

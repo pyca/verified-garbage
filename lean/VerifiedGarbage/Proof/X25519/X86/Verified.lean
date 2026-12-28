@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.Taint
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.X25519.X86.Lit
 public import VerifiedGarbage.Impl.X25519.X86.Fn
 import VerifiedGarbage.Proof.Framework.Contract
@@ -179,7 +180,7 @@ open VG VG.X86 VG.Impl.X25519.X86 VG.Spec.X25519
 
 /-- The callee-saved registers and their slots in the working space, in the
 order `save` stores them. -/
-def savedSlots : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def savedSlots : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 theorem savedSlots_bound : ∀ p ∈ savedSlots, p.2 + 4 ≤ 16 := by decide
 
@@ -630,12 +631,12 @@ theorem outWords_ok {s₀ sF : State} (hp : Pre s₀) (hsF : sF.wr = s₀.wr) : 
       outWord_ok hp hsF (by omega_using [hn]) h₁)
 
 theorem restore_eq : restore =
-    .mov .eax (.reg .edi) :: (Spill.restoreCode .eax [(.ebx, 0), (.esi, 4), (.ebp, 12), (.edi, 8)] ++ []) := rfl
+    .mov .eax (.reg .edi) :: (Spill.restoreCode .eax [(.ebx, 0), (.esi, 4), (.edi, 8)] ++ []) := rfl
 
 /-- The saved registers restored. -/
 theorem restore_ok {x : BitVec 32} {s s₀ : State} (hc : Ctx 4096 x s) (hs : Spill.Saved s.mem (addr x) s₀.gpr savedSlots) :
     WP isa (.block restore) s fun s' =>
-      s'.mem = s.mem ∧ s'.gpr .esp = s.gpr .esp ∧ ∀ r ∈ calleeSaved, r ≠ .esp → s'.gpr r = s₀.gpr r := by
+      s'.mem = s.mem ∧ s'.gpr .esp = s.gpr .esp ∧ ∀ r ∈ calleeSaved, r ≠ .esp → r ≠ .ebp → s'.gpr r = s₀.gpr r := by
   rw [restore_eq]
   refine Wp.wp_mov fun s₁ u₁ => ?_
   obtain ea : s₁.gpr .eax = x := by rw [u₁.gpr, hc.edi]
@@ -645,7 +646,7 @@ theorem restore_ok {x : BitVec 32} {s s₀ : State} (hc : Ctx 4096 x s) (hs : Sp
         (by decide))
     (by rw [ea, u₁.mem]; exact hs.sub (by decide)) fun s' r' => WP.block_nil ⟨by rw [r'.mem, u₁.mem],
       by rw [r'.other _ (by decide), u₁.other _ (by decide)],
-      fun r hr hsp => r'.regs r (by revert hsp; revert hr; revert r; decide)⟩
+      fun r hr hsp hbp => r'.regs r (by revert hbp; revert hsp; revert hr; revert r; decide)⟩
 
 end VG.Proof.X25519.X86
 
@@ -1386,7 +1387,7 @@ theorem finish_eq : finish = opsS ([.mul X2 X2 Field32.E1] : List Op) ++ (freeze
 
 /-- The result `r`, as the words of its value at `[x + X2]`, to `out`, and the registers restored. -/
 theorem finish_ok {s₀ s : State} (hp : Pre s₀) (hb : After (arg s₀ 3) s₀ s) :
-    WP isa (.block finish) s fun s' => abiPreserved s₀ s' ∧
+    WP isa (.block finish) s fun s' => s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧
       Spec.X25519.bytesAt s'.mem ((arg s₀ 0).setWidth 64) 32 =
         encodeUCoordinate (F s.mem (arg s₀ 3) X2 * F s.mem (arg s₀ 3) Field32.E1) := by
   have hfit := hp.sc_fit
@@ -1419,11 +1420,13 @@ theorem finish_ok {s₀ s : State} (hp : Pre s₀) (hb : After (arg s₀ 3) s₀
       refine Region.Disjoint.symm (hp.out_sc.sub_right ?_)
       rw [scR_eq]; exact sub_sub hfit (Nat.zero_le _) (by omega_using [this]) (by omega_using [this]),
       u₃.mem]
-  refine WP.mono (restore_ok c₄ sv) fun s₅ ⟨m₅, esp₅, g₅⟩ => ⟨?_, ?_⟩
+  refine WP.mono (restore_ok c₄ sv) fun s₅ ⟨m₅, esp₅, g₅⟩ hbp => ⟨?_, ?_⟩
   · refine ⟨fun r hr => ?_, ?_⟩
-    · by_cases h : r = .esp
+    · by_cases hb : r = .ebp
+      · subst hb; exact hbp
+      by_cases h : r = .esp
       · subst h; rw [esp₅, o₄.esp, u₃.other _ (by decide), b₂.esp]
-      · exact g₅ r hr h
+      · exact g₅ r hr h hb
     · rw [m₅]
       obtain r₄ : s₄.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₃.mem.readW ((s₀.gpr .esp).setWidth 64) 32 :=
         o₄.frame.readW (Region.contains_self _ _) (by simp only [List.mem_singleton]; rintro r rfl; exact hp.ret_out)
@@ -1446,6 +1449,7 @@ theorem ladderAfter_255_eq (k : Nat) (x1 : Fe) :
 /-- The function's correctness. -/
 theorem x25519_correct {s₀ : State} (hp : Pre s₀) :
     WP isa Impl.X25519.X86.x25519 s₀ fun s' => abiPreserved s₀ s' ∧ Proof.X25519.x25519X86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   rw [x25519_code]
   refine WP.seq (WP.mono (setup_ok hp) fun s₁ ⟨b₁, x1₁, x2₁, z2₁, x3₁, z3₁, sw₁⟩ => ?_)
   have hfit := b₁.ctx.fit
@@ -1472,7 +1476,9 @@ theorem x25519_correct {s₀ : State} (hp : Pre s₀) :
   refine WP.mono (ladderLoop_ok L₂) fun s₃ L₃ => ?_
   refine WP.seq (WP.mono (lastSwap_ok L₃) fun s₄ ⟨b₄, x2₄, z2₄⟩ => ?_)
   refine WP.seq (WP.mono (invert_ok b₄ hp.sp_room hp.sc_callStk) fun s₅ ⟨b₅, t1₅, x2₅⟩ => ?_)
-  refine WP.mono (finish_ok hp b₅) fun s₆ ⟨abi, out⟩ => ⟨abi, ?_⟩
+  refine WP.mono (finish_ok hp b₅) fun s₆ h hbp => ?_
+  obtain ⟨abi, out⟩ := h hbp
+  refine ⟨abi, ?_⟩
   show Spec.X25519.bytesAt s₆.mem ((arg s₀ 0).setWidth 64) 32 = _
   rw [out, t1₅, x2₅, x2₄, z2₄, x25519_eq]
 

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 
@@ -1432,6 +1433,7 @@ open VG VG.X86 VG.Impl.Ed25519.X86
 
 theorem scalarBaseBody_correct {s : State} (h : BodyPre s) :
     WP isa scalarBaseBody s fun t => abiPreserved s t ∧ scalarBaseLocal.post s t := by
+  refine WP.of_fp (show noFp scalarBaseBody = true by lit_decide) ?_
   obtain ⟨hp, _, ho⟩ := scalarBase_pre h.1
   rw [scalarBaseBody]
   refine WP.seq (WP.mono (scalarBaseStart_ok h) fun c ⟨hc, mc, pc, tc⟩ => ?_)
@@ -1440,7 +1442,9 @@ theorem scalarBaseBody_correct {s : State} (h : BodyPre s) :
   have hd := hc.mulkeep hp.fit kd
   refine WP.seq (WP.mono (pointEncode_value (hd.ctx hp.fit hp.wr hp.stk)) fun e ⟨ke, ve⟩ => ?_)
   have he := hd.ikeep hp.fit ke
-  refine WP.mono (finishWords_ok hp ho he (src := 96) (by decide)) fun t ⟨abi_t, et⟩ => ⟨abi_t, ?_⟩
+  refine WP.mono (finishWords_ok hp ho he (src := 96) (by decide)) fun t h hbp => ?_
+  obtain ⟨abi_t, et⟩ := h hbp
+  refine ⟨abi_t, ?_⟩
   change Spec.Ed25519.bytesAt t.mem ((arg s 0).setWidth 64) 32 = _
   rw [et, ve, encodePoint_rep pd, Spec.Ed25519.scalarBase,
     encodePoint_rep (pointMul_rep _ basePoint_rep)]

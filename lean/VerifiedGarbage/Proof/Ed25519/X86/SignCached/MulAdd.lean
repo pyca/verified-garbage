@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Ed25519.X86.Whole.Hash
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.Inline
 public import VerifiedGarbage.Spec.Ed25519.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Ed25519.X86.CommonMemory
 import VerifiedGarbage.Proof.Ed25519.X86.MulAddLit
 import VerifiedGarbage.Proof.Ed25519.X86.ScalarCodec
@@ -288,6 +289,7 @@ open VG.Proof.X25519.X86 (accS KeepS KeepE zeroAccS_ok colsS_ok)
 
 theorem scalarMulAdd_correct {s : State} (h : scalarMulAddLocal.pre s) :
     WP isa scalarMulAdd s fun t => abiPreserved s t ∧ scalarMulAddLocal.post s t := by
+  refine WP.of_fp (show noFp scalarMulAdd = true by lit_decide) ?_
   obtain ⟨hp, hA, hB, hC, ho⟩ := scalarMulAdd_pre h
   simp only [scalarMulAdd, List.append_assoc]
   refine WP.seq (WP.block_append (WP.mono (abiSave_ok hp) fun u hu => ?_))
@@ -296,7 +298,9 @@ theorem scalarMulAdd_correct {s : State} (h : scalarMulAddLocal.pre s) :
   have hw := hv.of_offset hp.fit (KeepS.scalar kw) fw (by decide) (by decide) (by decide)
   refine WP.seq (WP.mono (scalarEngine_ok (hw.ctx hp.fit hp.wr hp.stk)) fun z ⟨kz, fz, ez⟩ => ?_)
   have hz := hw.scalarEngine hp.fit kz fz
-  refine WP.mono (finishWords_ok hp ho hz (src := scalarR) (by decide)) fun t ⟨abi_t, et⟩ => ⟨abi_t, ?_⟩
+  refine WP.mono (finishWords_ok hp ho hz (src := scalarR) (by decide)) fun t h hbp => ?_
+  obtain ⟨abi_t, et⟩ := h hbp
+  refine ⟨abi_t, ?_⟩
   change Spec.Ed25519.bytesAt t.mem ((arg s 0).setWidth 64) 32 = _
   rw [et, ez, scalarInput_num w.mem hp.fit, ew, evA, evB, evC, Spec.Ed25519.scalarMulAdd]
   rw [Nat.add_comm]

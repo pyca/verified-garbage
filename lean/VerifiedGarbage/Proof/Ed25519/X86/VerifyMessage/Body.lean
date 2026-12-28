@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ed25519.X86.Whole.Setup
 public import VerifiedGarbage.Spec.Ed25519.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Ed25519.X86.Whole.HashPre
 import Mathlib.FieldTheory.Finite.Basic
@@ -777,10 +778,13 @@ theorem verifyBody_ok {s₀ s : State} (hp : VerifyPre s₀) (hs : Saved s₀ (a
 
 theorem verify_correct {s : State} (h : verifyLocal.pre s) :
     WP isa verifyEquation s fun t => abiPreserved s t ∧ verifyLocal.post s t := by
+  refine WP.of_fp (show noFp verifyEquation = true by lit_decide) ?_
   have hp := verify_pre h
   refine WP.seq (WP.mono_syms (abiSave_ok hp.scratch) fun a ha ya => ?_)
   refine WP.seq (WP.mono (verifyBody_ok hp ha ya) fun b ⟨hb, vb⟩ => ?_)
-  refine WP.mono (verifyFinish_ok hp.scratch hb) fun t ⟨abi_t, vt, _⟩ => ⟨abi_t, ?_⟩
+  refine WP.mono (verifyFinish_ok hp.scratch hb) fun t h hbp => ?_
+  obtain ⟨abi_t, vt, _⟩ := h hbp
+  refine ⟨abi_t, ?_⟩
   change t.gpr .eax = _
   rw [vt, vb, verifyEquation_result hp]
 

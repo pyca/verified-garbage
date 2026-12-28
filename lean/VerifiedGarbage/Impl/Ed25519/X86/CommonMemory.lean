@@ -9,7 +9,7 @@ open VG.X86 VG.Impl.X25519.X86
 
 def abiSave (scidx : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .esp (4 + 4 * scidx))), .store (at_ .eax 0) .ebx,
-    .store (at_ .eax 4) .esi, .store (at_ .eax 8) .edi, .store (at_ .eax 12) .ebp,
+    .store (at_ .eax 4) .esi, .store (at_ .eax 8) .edi,
     .mov .edi (.reg .eax)]
 
 def copyWords (dst n : Nat) : List Instr := (List.range n).flatMap fun k =>

@@ -334,8 +334,8 @@ def freeze (o : Nat) (t : Reg := .ebp) : List Instr :=
     [.mov .eax (.mem (sc (o + 4 * k))), .mov .edx (.mem (sc (T + 4 * k))), .alu .xor .edx (.reg .eax),
       .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx), .store (sc (o + 4 * k)) .eax]
 
-/-- The callee-saved registers, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and where they are saved. -/
+def saved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- The working space (`[esp + 16]`) into `edi`, saving the callee-saved
 registers in it (via `eax`). -/
@@ -346,7 +346,7 @@ def save : List Instr :=
 /-- Restores them (via `eax`, from `edi`, which is restored last). -/
 def restore : List Instr :=
   [.mov .eax (.reg .edi), .mov .ebx (.mem (at_ .eax 0)), .mov .esi (.mem (at_ .eax 4)),
-    .mov .ebp (.mem (at_ .eax 12)), .mov .edi (.mem (at_ .eax 8))]
+    .mov .edi (.mem (at_ .eax 8))]
 
 /-- The u-coordinate (`[esp + 12]`) with its top bit masked, into `X1`. -/
 def loadPoint : List Instr :=

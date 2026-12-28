@@ -79,7 +79,7 @@ structure OutputPre (s₀ : State) (scidx : Nat) : Prop where
 theorem finishWords_ok {s₀ s : State} {scidx argc src : Nat}
     (hp : ScratchPre s₀ scidx argc) (ho : OutputPre s₀ scidx)
     (h : Saved s₀ (arg s₀ scidx) s) (hsrc : src + 32 ≤ 8192) :
-    WP isa (.block (finishWords src)) s fun t => abiPreserved s₀ t ∧
+    WP isa (.block (finishWords src)) s fun t => t.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ t ∧
       Spec.Ed25519.bytesAt t.mem ((arg s₀ 0).setWidth 64) 32 =
         Spec.Ed25519.encodeLE 32 (fe s.mem (arg s₀ scidx) src) := by
   simp only [finishWords, List.append_assoc]
@@ -103,11 +103,13 @@ theorem finishWords_ok {s₀ s : State} {scidx argc src : Nat}
     refine hsep.sub_left ?_
     rw [scR_eq]
     exact sub_sub hp.fit (Nat.zero_le _) (by omega_using [this]) (by omega_using [this])
-  refine WP.mono (abiRestore_ok cv saved) fun t ⟨gt, st, _, mt⟩ => ?_
+  refine WP.mono (abiRestore_ok cv saved) fun t ⟨gt, st, _, mt⟩ hbp => ?_
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · by_cases h : r = .esp
+  · by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    by_cases h : r = .esp
     · subst h; exact st.trans (hv.keep.esp.trans hu.esp)
-    · exact gt r hr h
+    · exact gt r hr h hb
   · rw [mt]
     have hvret : v.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = u.mem.readW ((s₀.gpr .esp).setWidth 64) 32 :=
       hv.frame.readW (Region.contains_self _ _) (by

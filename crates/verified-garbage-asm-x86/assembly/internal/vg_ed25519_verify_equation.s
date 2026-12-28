@@ -9,7 +9,6 @@ vg_ed25519_verify_equation:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	add esi, 32
@@ -9021,7 +9020,6 @@ vg_ed25519_verify_equation:
 	mov eax, edi
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
-	mov ebp, DWORD PTR [eax+12]
 	mov edi, DWORD PTR [eax+8]
 	mov eax, edx
 	ret
