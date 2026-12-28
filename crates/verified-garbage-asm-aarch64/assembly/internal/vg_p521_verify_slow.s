@@ -248,7 +248,7 @@ vg_p521_verify_slow:
 	movz x1, #1072, lsl #0
 	movz x2, #2800, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1072
 	add x3, x0, #1072
@@ -292,7 +292,7 @@ vg_p521_verify_slow:
 	movz x1, #1576, lsl #0
 	movz x2, #1864, lsl #0
 	movz x3, #1936, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1144
 	add x3, x0, #1144
@@ -331,19 +331,19 @@ vg_p521_verify_slow:
 	movz x1, #1216, lsl #0
 	movz x2, #1216, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1504, lsl #0
 	movz x2, #1504, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1936, lsl #0
 	movz x2, #1072, lsl #0
 	movz x3, #1792, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #2008
 	add x3, x0, #1576
@@ -363,7 +363,7 @@ vg_p521_verify_slow:
 	movz x1, #1576, lsl #0
 	movz x2, #1576, lsl #0
 	movz x3, #1864, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1072
 	add x3, x0, #2080
@@ -381,7 +381,7 @@ vg_p521_verify_slow:
 	movz x1, #1144, lsl #0
 	movz x2, #2008, lsl #0
 	movz x3, #1144, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	add x5, x0, #1144
 	add x3, x0, #1144
@@ -481,7 +481,7 @@ vg_p521_verify_slow:
 	movz x1, #1792, lsl #0
 	movz x2, #1864, lsl #0
 	movz x3, #1720, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	ldr x4, [x0, #1720]
 	str x4, [x20, #6904]
@@ -621,7 +621,7 @@ vg_p521_verify_slow:
 	movz x1, #1072, lsl #0
 	movz x2, #1504, lsl #0
 	movz x3, #1648, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
 	movz x1, #1720, lsl #0
@@ -633,7 +633,7 @@ vg_p521_verify_slow:
 	movz x1, #1216, lsl #0
 	movz x2, #1720, lsl #0
 	movz x3, #1648, lsl #0
-	bl {vg_p521_prod_mod_p}
+	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
 	ldr x8, [x0, #1576]
 	ldr x9, [x0, #1584]
