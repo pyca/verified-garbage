@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.AesGcm.X86.CtrCall
 public import VerifiedGarbage.Proof.AesGcm.X86.Common
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.AesGcm.X86.Common
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
@@ -255,6 +256,9 @@ structure CtrImpl where
   stack (`X86.Scrub.calleeSide`), so that each proves only its own code,
   whatever the implementation (`Proof/Framework/X86/ScrubCall.lean`). -/
   scrub : calleeOk fn.code = true
+  /-- No instruction of its code writes `ebp`, which its callers then need
+  not save. -/
+  fp : noFp fn.code = true
   /-- What the names of its callers' instances end with (nothing for the
   baseline implementation). -/
   suffix : String
@@ -281,6 +285,7 @@ def scalar : CtrImpl where
   stack := Nat.le_of_eq ctr_stack
   spSafe := ctr_spSafe
   scrub := ctr_calleeOk
+  fp := by unfold ctrFn; lit_decide
   suffix := ""
   features := []
 
@@ -409,6 +414,9 @@ structure KeyImpl where
   stack (`X86.Scrub.calleeSide`), so that each proves only its own code,
   whatever the implementation (`Proof/Framework/X86/ScrubCall.lean`). -/
   scrub : calleeOk fn.code = true
+  /-- No instruction of its code writes `ebp`, which its callers then need
+  not save. -/
+  fp : noFp fn.code = true
   /-- What the names of its callers' instances end with (nothing for the
   baseline implementation). -/
   suffix : String
@@ -435,6 +443,7 @@ def scalar : KeyImpl where
   stack := Nat.le_of_eq key_stack'
   spSafe := key_spSafe
   scrub := key_calleeOk
+  fp := by unfold keyFn; lit_decide
   suffix := ""
   features := []
 

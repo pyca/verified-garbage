@@ -74,9 +74,9 @@ open VG.Impl.Ecdh.AArch64 (QY R2P BP QXM QYM W0 W1 W2 W3 PX PY)
 /-- The encoded public point and the writable working space. -/
 structure Pre (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .x1, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr
-  ws : (⟨s.gpr .x2, size⟩ : Region) ∈ s.wr
-  disjoint : Region.Disjoint ⟨s.gpr .x1, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size⟩
-  fit : (s.gpr .x2).toNat + size ≤ 2 ^ 64
+  ws : (⟨s.gpr .x2, size c⟩ : Region) ∈ s.wr
+  disjoint : Region.Disjoint ⟨s.gpr .x1, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size c⟩
+  fit : (s.gpr .x2).toNat + size c ≤ 2 ^ 64
 
 abbrev keyX (c : Cfg) (s : State) : Nat :=
   Spec.Weierstrass.ofBytes (Spec.Ecdsa.bytesAt s.mem (s.gpr .x1 + 1) c.C.len)
@@ -88,7 +88,7 @@ abbrev KeyOk (c : Cfg) (s : State) : Prop :=
 
 /-- A point-check result and the original callee-saved registers. -/
 structure Front (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s (s₀.gpr .x2) size
+  scr : Scr s (s₀.gpr .x2) (size c)
   saved : Spill.Saved (s₀.gpr .x2) g Cfg.saved s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
   out : s.gpr .x20 = s₀.gpr .x0
@@ -117,7 +117,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
       (.seq (Impl.Ecdh.AArch64.Cfg.validate c) rest)))) s₀ Q := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
   refine WP.seq (WP.mono (args_ok s₀) fun s₁ ⟨r8, r9, rcx, rsi, rdx, k₁⟩ => ?_)
   have rw₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.rd, k₁.wr]
@@ -127,7 +127,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
       intro e he
       rw [BitVec.add_assoc, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add_ofNat]
       exact ⟨_, hp.pk, Offset.contains_base _ (by omega_using [he]) (by omega_using [h7, this, he])⟩
-    have hd : Region.Disjoint ⟨s₀.gpr .x1 + 1, c.C.len⟩ ⟨s₀.gpr .x2, size⟩ :=
+    have hd : Region.Disjoint ⟨s₀.gpr .x1 + 1, c.C.len⟩ ⟨s₀.gpr .x2, size c⟩ :=
       hp.disjoint.sub_left (Offset.sub_base _ (d := 1) (by omega_using []))
     exact ⟨by rw [k₁.wr, r8]; exact hp.ws,
       by rw [rcx, rw₁]; exact hin, by rw [rsi, rw₁]; exact hin,
@@ -140,7 +140,7 @@ theorem front_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Pre c s₀)
   have out₂ : s₂.gpr .x20 = s₀.gpr .x0 := S.x20.trans (k₁.gpr _ (by decide))
   have hq₂ : s₂.gpr .x6 = s₀.gpr .x1 := (S.keep.gpr _ (by decide)).trans r9
   have rw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S.keep.rd, S.keep.wr, rw₁]
-  have W₂ : Outside (s₀.gpr .x2) 0 size s₀.mem s₂.mem := by
+  have W₂ : Outside (s₀.gpr .x2) 0 (size c) s₀.mem s₂.mem := by
     rw [← k₁.mem]; exact S.unch.outside (by simp)
   have x₂ : sv c (s₀.gpr .x2) s₂ E = keyX c s₀ := by
     rw [S.e, shAt_none, Nat.shiftRight_zero, rdx, k₁.mem]

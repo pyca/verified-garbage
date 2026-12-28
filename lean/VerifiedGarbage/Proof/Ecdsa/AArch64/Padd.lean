@@ -31,7 +31,7 @@ theorem _root_.VG.Proof.Mont.Lay.congr {M : Mod} {size : Nat} {Sl Sl' : Nat → 
 /-- Numbered slots and `EM`'s, laid out together. -/
 theorem lay_map_em (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l ++ [EM], i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
-    Lay M size fun x => x ∈ l.map c.sl ∨ x = c.sl EM :=
+    Lay M (size c) fun x => x ∈ l.map c.sl ∨ x = c.sl EM :=
   (lay_map hc hmo htmp hMn hl).congr fun x => by
     simp only [List.map_append, List.map_cons, List.map_nil, List.mem_append, List.mem_singleton]
 
@@ -44,8 +44,8 @@ theorem padd_bAt {f : AddFn} (h : c.padd = some f) : f.bAt = c.sl EM := by
 
 /-- The complete additions' calls, on slots `Sl` laid out with `EM`'s. -/
 theorem addOk_of (hc : BaseCfgOk c) {Sl : Nat → Prop}
-    (hL : Lay c.MP' size fun x => Sl x ∨ x = c.sl EM) :
-    AddOk c.MP' size Sl c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) c.padd := by
+    (hL : Lay c.MP' (size c) fun x => Sl x ∨ x = c.sl EM) :
+    AddOk c.MP' (size c) Sl c.rcbSlots (c.pt RX RY RZ) (c.pt TX TY TZ) (c.pt DX DY DZ) c.padd := by
   unfold Cfg.padd
   cases h : c.pointOps with
   | none => trivial

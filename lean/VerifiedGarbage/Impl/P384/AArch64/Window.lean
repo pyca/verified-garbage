@@ -101,29 +101,97 @@ def affS (i : Nat) : List Step := [
   ⟨.mul, 3, 12, 3⟩,
   ⟨.mul, 33 + 2 * i, 33 + 2 * i, 3⟩]
 
-/-- The sums `3 P`, …, `15 P`, which both tables compute first: a function, `x30` in lane 0 of `v31`, which its callees do not
-write. -/
-def tfwdHead : Prog isa :=
-  .call "vg_p384_table_head" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <|
-  .seq (.seq start <| .seq (steps [⟨.mul, 32, 14, 13⟩]) <| .seq dbl1 (steps (dbluS ++ (List.range 7).flatMap zadduS)))
-    (.block [.umov .x .x30 .v31 0])
+/-! The sums and the conversions are loops over the entries, `x19` pointing `96 i` bytes past the area's start at entry `i`. -/
 
-/-- The sums `3 P`, …, `(2 w + 1) P`, and in slot 12 the last one's `Z` times `R²`. -/
-def tfwdW (w : Nat) : Prog isa :=
-  .seq tfwdHead <|
-  .seq (steps ((List.range (w - 7)).flatMap (fun i => zadduS (7 + i)) ++ ([⟨.mul, 12, 2, 13⟩] : List Step))) (step ⟨.mul, 12, 12, 13⟩)
+/-- A slot of a loop's step, at entry `i`. -/
+inductive Slot where
+  /-- Slot `n`. -/
+  | at0 (n : Nat)
+  /-- Slot `n + i`. -/
+  | at1 (n : Nat)
+  /-- Slot `n + 2 i`. -/
+  | at2 (n : Nat)
+  deriving DecidableEq, Repr
 
-/-- The steps of `tbackW w`. -/
-def tbackS (w : Nat) : List Step := (List.range w).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)) ++ affS 0
+/-- The slot's number at entry `i`. -/
+def Slot.no (i : Nat) : Slot → Nat
+  | .at0 n => n
+  | .at1 n => n + i
+  | .at2 n => n + 2 * i
 
-/-- The last entries of the table in affine coordinates, the first eight, which both tables do last: a function, `x30` in lane 0
-of `v31`, which its callees do not write. -/
-def tbackTail : Prog isa :=
-  .call "vg_p384_table_back" <| .seq (.block [.vop (.ins .d2 .v31 0 .x30)]) <| .seq (steps (tbackS 7)) (.block [.umov .x .x30 .v31 0])
+/-- Its address. -/
+def Slot.ptr (d : Reg) : Slot → List Instr
+  | .at0 n => [.addImm .x d .x0 (48 * n)]
+  | .at1 n => [.sub .x d .x19 .x0, .lsr .x d d 1, .add .x d d .x0, .addImm .x d d (48 * n)]
+  | .at2 n => [.addImm .x d .x19 (48 * n)]
 
-/-- The sums in affine coordinates, from the inverse of the last one's `Z` in slot 12. -/
-def tbackW (w : Nat) : Prog isa :=
-  .seq (steps ((List.range (w - 7)).flatMap (fun i => affS (w - i) ++ ([⟨.mul, 12, 12, 16 + w - i⟩] : List Step)))) tbackTail
+/-- A loop's step, `o = a k b`. -/
+structure LStep where
+  k : Op
+  o : Slot
+  a : Slot
+  b : Slot := .at0 0
+
+/-- The step at entry `i`. -/
+def LStep.at_ (i : Nat) (s : LStep) : Step := ⟨s.k, s.o.no i, s.a.no i, s.b.no i⟩
+
+def lstep (s : LStep) : Prog isa :=
+  .seq (.block (s.o.ptr PA ++ ([.vop (.ins .d2 OV 0 PA)] ++ (s.a.ptr PA ++ s.b.ptr PB)))) (.call s.k.name (.block s.k.code))
+
+/-- A loop's steps, one after the other. -/
+def lsteps : List LStep → Prog isa
+  | [] => .block []
+  | [s] => lstep s
+  | s :: ss => .seq (lstep s) (lsteps ss)
+
+/-- `zadduS i` for the loop. -/
+def zadduL : List LStep := [
+  ⟨.sub, .at1 17, .at0 0, .at2 32⟩,
+  ⟨.sqr, .at0 3, .at1 17, .at0 0⟩,
+  ⟨.mul, .at0 4, .at2 32, .at0 3⟩,
+  ⟨.mul, .at0 0, .at0 0, .at0 3⟩,
+  ⟨.sub, .at0 5, .at0 1, .at2 33⟩,
+  ⟨.sub, .at0 6, .at0 0, .at0 4⟩,
+  ⟨.mul, .at0 1, .at0 1, .at0 6⟩,
+  ⟨.add, .at0 7, .at0 0, .at0 4⟩,
+  ⟨.sqr, .at0 3, .at0 5, .at0 0⟩,
+  ⟨.sub, .at2 34, .at0 3, .at0 7⟩,
+  ⟨.sub, .at0 6, .at0 0, .at2 34⟩,
+  ⟨.mul, .at0 6, .at0 5, .at0 6⟩,
+  ⟨.sub, .at2 35, .at0 6, .at0 1⟩,
+  ⟨.mul, .at0 2, .at0 2, .at1 17⟩]
+
+/-- `affS i` for the loop, and the inverse of the entry's `Z` before it. -/
+def affL : List LStep := [
+  ⟨.sqr, .at0 3, .at0 12, .at0 0⟩,
+  ⟨.mul, .at2 32, .at2 32, .at0 3⟩,
+  ⟨.mul, .at0 3, .at0 12, .at0 3⟩,
+  ⟨.mul, .at2 33, .at2 33, .at0 3⟩,
+  ⟨.mul, .at0 12, .at0 12, .at1 16⟩]
+
+/-- Code as a function that keeps `x30` and `x19` in `v31`, which its callees do not write. -/
+def fn31 (name : String) (c : Prog isa) : Prog isa :=
+  .call name <| .seq (.block [.vop (.ins .d2 .v31 0 .x30), .vop (.ins .d2 .v31 1 .x19)]) <| .seq c
+    (.block [.umov .x .x30 .v31 0, .umov .x .x19 .v31 1])
+
+/-- The sums `3 P`, …, `(2 w + 1) P`, and in slot 12 the last one's `Z` times `R²`, for `96 w` in `x1`: a function, the last
+entry's `x19` in lane 0 of `v19`. -/
+def tfwdF : Prog isa :=
+  fn31 "vg_p384_table_forward" <|
+  .seq (.block [.add .x .x1 .x1 .x0, .vop (.ins .d2 .v19 0 .x1)]) <|
+  .seq start <| .seq (steps [⟨.mul, 32, 14, 13⟩]) <| .seq dbl1 <| .seq (steps dbluS) <| .seq (.block [.addImm .x .x19 .x0 0]) <|
+  .seq (.loop (.seq (lsteps zadduL) (.block [.addImm .x .x19 .x19 96, .umov .x .x16 .v19 0, .sub .x .x16 .x16 .x19])) (.nonzero .x .x16))
+    (steps [⟨.mul, 12, 2, 13⟩, ⟨.mul, 12, 12, 13⟩])
+
+/-- The sums in affine coordinates, from the inverse of the last one's `Z` in slot 12, for `96 w` in `x1`: a function. -/
+def tbackF : Prog isa :=
+  fn31 "vg_p384_table_back" <|
+  .seq (.block [.add .x .x19 .x1 .x0]) <|
+  .seq (.loop (.seq (lsteps affL) (.block [.subImm .x .x19 .x19 96, .sub .x .x16 .x19 .x0])) (.nonzero .x .x16)) (steps (affS 0))
+
+/-- `tfwdF` and `tbackF` for entries 0 to `w`. -/
+def tfwdW (w : Nat) : Prog isa := .seq (.block [.movz .x .x1 (BitVec.ofNat 16 (96 * w)) 0]) tfwdF
+def tbackW (w : Nat) : Prog isa := .seq (.block [.movz .x .x1 (BitVec.ofNat 16 (96 * w)) 0]) tbackF
 
 /-- The table of eight entries. -/
 def tfwd : Prog isa := tfwdW 7

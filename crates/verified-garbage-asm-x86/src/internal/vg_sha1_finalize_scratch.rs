@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha1_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYcIlwdIl4eIlofItcJASLfCQIg+c/idoB+rmAAAAAiEoUg8cBvgAAAACD/zk="
+        r#".base64 "i0QkFIlYcIlwdIl4eItcJASLfCQIg+c/idoB+rmAAAAAiEoUg8cBvgAAAACD/zk="
 jae 20f
 jmp 21f
 20:
@@ -40,7 +40,7 @@ jmp 28f
 call {vg_sha1_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0QkFItYcItwdIt4eItofMM="
+.base64 "i0QkEIsLD8mJCItLBA/JiUgEi0sID8mJSAiLSwwPyYlIDItLEA/JiUgQi0QkFItYcItwdIt4eMM="
 .p2align 6"#,
         vg_sha1_compress = sym crate::sha1::vg_sha1_compress::vg_sha1_compress,
     )

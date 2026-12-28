@@ -98,7 +98,7 @@ theorem safe52 : ∀ k < Spec.P224.curve.n, k ≠ 211 → k ≠ Spec.P224.curve.
 /-! ## The comb's function -/
 
 /-- The doubling's and the conversion's field programs, whose products are calls. -/
-theorem arP224_correct : FieldCompilerCorrect arP224 size :=
+theorem arP224_correct : FieldCompilerCorrect arP224 (size p224) :=
   fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => fprogL_ok (by decide) hL hAl hm ops hI hS hLo hR
 
 /-- The woven addition's code: its scalar code storing within the working space, writing no
@@ -123,12 +123,12 @@ private theorem fixW_sub : ∀ w ∈ slW p224 [DX, DY, DZ, TX, RX, RY, RZ], w �
 /-- The body of `vg_p224_comb`: for `k < n` at `XM`, `R = [k]G`, with only the comb's slots
 written. -/
 theorem combP224_ok (hc : BaseCfgOk p224) (hL : Law Spec.P224.curve) {base : Addr} {k : Nat} {T : Addr}
-    {s : State} (hs : Scr s base size) (hm : ModOkA p224.combCfg.M size p224.C.p s.mem base)
+    {s : State} (hs : Scr s base (size p224)) (hm : ModOkA p224.combCfg.M (size p224) p224.C.p s.mem base)
     (hf : HFixed p224 base s T) (hkK : sv p224 base s XM = k) :
     WP isa combP224 s fun s' =>
       KeepRegs (tcombClob p224.combCfg.M.n) s s' ∧
       Unch base (hPrepW p224 ++ tcombW cfg5P224) s.mem s'.mem ∧
-      ModOkA p224.combCfg.M size p224.C.p s'.mem base ∧
+      ModOkA p224.combCfg.M (size p224) p224.C.p s'.mem base ∧
       (∀ x ∈ [p224.combCfg.A.x, p224.combCfg.A.y, p224.combCfg.A.z],
         wordsVal s'.mem base x p224.combCfg.M.n < p224.C.p) ∧
       sv p224 base s' XM = k ∧
@@ -216,12 +216,12 @@ theorem combCall_lane {n : Nat} {body : Prog isa} {v : VReg} (hk : body.allInstr
 /-- A call of `vg_p224_comb`: for `k < n` at `XM`, `R = [k]G`, with only the comb's slots
 written. -/
 theorem gMulVP224_ok (hc : BaseCfgOk p224) (hL : Law Spec.P224.curve) {base : Addr} {T : Addr}
-    {s : State} (hs : Scr s base size) (hm : ModOkA p224.combCfg.M size p224.C.p s.mem base)
+    {s : State} (hs : Scr s base (size p224)) (hm : ModOkA p224.combCfg.M (size p224) p224.C.p s.mem base)
     (hf : HFixed p224 base s T) :
     WP isa gMulVP224 s fun s' =>
       KeepRegs (tcombClob p224.combCfg.M.n) s s' ∧
       Unch base (hPrepW p224 ++ tcombW cfg5P224) s.mem s'.mem ∧
-      ModOkA p224.combCfg.M size p224.C.p s'.mem base ∧
+      ModOkA p224.combCfg.M (size p224) p224.C.p s'.mem base ∧
       (∀ x ∈ [p224.combCfg.A.x, p224.combCfg.A.y, p224.combCfg.A.z],
         wordsVal s'.mem base x p224.combCfg.M.n < p224.C.p) ∧
       (sv p224 base s XM < p224.C.n → Rep p224.C (tmv p224.C p224.combCfg.M.n base s' p224.combCfg.A.x)
@@ -231,7 +231,7 @@ theorem gMulVP224_ok (hc : BaseCfgOk p224) (hL : Law Spec.P224.curve) {base : Ad
     by rw [← e]; exact L, fun h => ?_⟩) fun s₁ e₁ e₂ e₃ e₄ e₅ => ?_
   · show Rep _ (toM _ _ (wordsVal b.mem _ _ _)) (toM _ _ (wordsVal b.mem _ _ _)) (toM _ _ (wordsVal b.mem _ _ _)) _
     rw [← e]; exact R h
-  · obtain hs₁ : Scr s₁ base size := ⟨by rw [e₅]; exact hs.x0, by rw [e₃]; exact hs.wr, hs.nowrap, hs.enc⟩
+  · obtain hs₁ : Scr s₁ base (size p224) := ⟨by rw [e₅]; exact hs.x0, by rw [e₃]; exact hs.wr, hs.nowrap, hs.enc⟩
     refine WP.mono (combP224_ok hc hL hs₁ (by rw [e₁]; exact hm) (hfixed_of_same hf e₁ e₂ e₃ e₄)
       (k := sv p224 base s XM) (by show wordsVal _ _ _ _ = _; rw [e₁]))
       fun s' ⟨K, U, M, L, _, R⟩ => ⟨K, by rw [← e₁]; exact U, M, L, R⟩
@@ -291,7 +291,7 @@ theorem gMulP224_correct (hc : BaseCfgOk p224) (hL : Law Spec.P224.curve) : Comb
     fun i hi hne => sv_unch U₁ h7 hn hi (apart_slW (l := [XM]) (by simpa using hne))
   obtain tv : ∀ i, i < 45 → i ≠ XM → tmv p224.C p224.n base s₁ (p224.sl i) = tmv p224.C p224.n base s (p224.sl i) :=
     fun i hi hne => by show toM _ _ _ = toM _ _ _; rw [svu i hi hne]
-  obtain hW₁ : ∀ w ∈ slW p224 [XM], w.1 + w.2 ≤ size := fun w hw => by
+  obtain hW₁ : ∀ w ∈ slW p224 [XM], w.1 + w.2 ≤ size p224 := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact sl_le p224 h7 (i := XM) (by decide)
   obtain hf' := hf.hfixed
   obtain hf₁ : HFixed p224 base s₁ T := by
@@ -304,7 +304,7 @@ theorem gMulP224_correct (hc : BaseCfgOk p224) (hL : Law Spec.P224.curve) : Comb
     · show wordsVal s₁.mem base (p224.sl AP) p224.n < _; rw [svu AP (by decide) (by decide)]; exact this
     · show wordsVal s₁.mem base (p224.sl BM) p224.n < _; rw [svu BM (by decide) (by decide)]; exact this
     · show wordsVal s₁.mem base (p224.sl ZERO) p224.n < _; rw [svu ZERO (by decide) (by decide)]; exact this
-  obtain hm₁ : ModOkA p224.combCfg.M size p224.C.p s₁.mem base :=
+  obtain hm₁ : ModOkA p224.combCfg.M (size p224) p224.C.p s₁.mem base :=
     hm.unch U₁ (apart_slW (c := p224) (i := MP) (l := [XM]) (by decide)) hn
   obtain hx₁ : sv p224 base s₁ XM = k := by rw [e₁]; exact hk
   refine WP.mono (gMulVP224_ok hc hL hs₁ hm₁ hf₁) fun s' ⟨K, U, M, L, R⟩ =>

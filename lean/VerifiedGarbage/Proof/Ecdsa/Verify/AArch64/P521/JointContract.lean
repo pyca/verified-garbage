@@ -182,7 +182,7 @@ open VG.Impl.Ecdsa.Verify.AArch64.P521Joint (gwords)
 
 theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPreT p521 "VG_P521_GTAB" gwords s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, held, fit, hdw⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp)⟩⟩
+  exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
 
 /-- The verification with the doubling `dbl` and the mixed addition `madd`, which double and add in any area (`DblOk`,
 `MaddOk`) in constant time, and keeps the low

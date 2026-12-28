@@ -32,13 +32,13 @@ theorem middle_eq (c : Cfg) : c.middle = .seq (c.mulPPC (c.sl XM) (c.sl RX) (c.s
 
 /-- What `middle`'s field operations leave. -/
 structure MidPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   gpr : ∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   unch : Unch base ([XM, X, RR, KM, TMP].map fun i => (c.sl i, 8 * c.n)) s.mem s'.mem
-  modP : ModOkA c.MP' size c.C.p s'.mem base
-  modN : ModOkA c.MN' size c.C.n s'.mem base
+  modP : ModOkA c.MP' (size c) c.C.p s'.mem base
+  modN : ModOkA c.MN' (size c) c.C.n s'.mem base
   x_lt : sv c base s' X < c.C.p
   x : Fin.ofNat c.C.p (sv c base s' X) =
     toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC)
@@ -56,8 +56,8 @@ theorem unch_slots {base : Addr} {m₁ m₂ : Mem} {o : Nat} {l : List Nat} {M :
     · exact List.mem_map_of_mem ht
 
 /-- The four field operations of `middle`. -/
-theorem midOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMP : ModOkA c.MP' size c.C.p s.mem base) (hMN : ModOkA c.MN' size c.C.n s.mem base)
+theorem midOps_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (hMP : ModOkA c.MP' (size c) c.C.p s.mem base) (hMN : ModOkA c.MN' (size c) c.C.n s.mem base)
     (hacc : sv c base s ACC < c.C.p) (hone : sv c base s ONE = 1) (hzero : sv c base s ZERO = 0)
     (hr2 : sv c base s R2N = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n) {rest : Prog isa}
     {Q : State → Prop} (h : ∀ s', MidPost c base s s' → WP isa rest s' Q) :

@@ -59,7 +59,7 @@ abbrev params := Impl.Sha512.X86.Stream.params
 theorem dims : Dims params 272 := ⟨.inr rfl, by decide, by decide, by decide, by decide⟩
 
 theorem callee : CalleeOk (P := params) md Impl.Sha512.X86.compress :=
-  ⟨Compress.compress_verified.1, NoSp.of_all (by lit_decide), by lit_decide⟩
+  ⟨Compress.compress_verified.1, NoSp.of_all (by lit_decide), by lit_decide, by lit_decide⟩
 
 namespace Update
 
@@ -193,6 +193,8 @@ theorem shape : Shape (P := params) md where
     refine (out64_ok (n := 8) (by decide) hbx hax hin hout hd).mono fun s' ⟨g, rd, wr, m⟩ =>
       ⟨g, rd, wr, ?_⟩
     rw [m, digest_eq]
+  lenFp := by decide
+  outFp := by decide
 
 namespace Finalize
 

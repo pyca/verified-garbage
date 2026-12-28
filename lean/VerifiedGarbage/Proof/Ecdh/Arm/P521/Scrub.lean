@@ -3,8 +3,6 @@ module
 public import VerifiedGarbage.Impl.Ecdh.P521.Arm
 public import VerifiedGarbage.Impl.Ecdh.P521.ArmFn
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
-public import VerifiedGarbage.Proof.Ecdh.Arm.Narrows
-public import VerifiedGarbage.Proof.Ecdh.Widen
 public import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -254,55 +252,15 @@ theorem ecdhWith_verified (hL : Weierstrass.Law Spec.P521.curve) (u : Bool)
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With u).constsK)) :=
   Verified.of_correct (ecdh_arm hL u) hct (ecdhAC_implies u)
 
-theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
     Verified Arm.target exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With false).constsK)) :=
   ecdhWith_verified hL false ecdh_ct
 
-theorem ecdhU_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdhU_verified (hL : Weierstrass.Law Spec.P521.curve) :
     Verified Arm.target exchangeP521U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With true).constsK)) :=
   ecdhWith_verified hL true ecdhU_ct
-
-/-! ## With `vg_ecdh_p521`'s working space -/
-
-/-- `satStateC` with `vg_ecdh_p521`'s working space. -/
-def satStateCW (u : Bool) : State := { satStateC u with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
-
-theorem satCW (u : Bool) :
-    ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With u).constsK) 0
-      Spec.Ecdh.P521.scratchWords).pre s :=
-  sat_consts (s := satStateCW u)
-    (by cases u <;> sig_sat_check [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, ecdhArm, ex, Arm.abi,
-          Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Arm.State.addr])
-    (constsOk_tbl _ (T := 0x100000) rfl rfl (by cases u <;> decide) (by decide) (by cases u <;> decide)
-      (by cases u <;> decide))
-
-/-- Code proven with 8 KiB of working space, with `vg_ecdh_p521`'s. -/
-theorem verified_wide {c : Prog isa} (u : Bool)
-    (h : Verified Arm.target c
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With u).constsK))) :
-    Verified Arm.target c
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With u).constsK) 0
-        Spec.Ecdh.P521.scratchWords) :=
-  Verified.widen h (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
-    (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).2)
-    (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).1)
-    (fun _ _ _ h => Proof.Ecdh.post_narrow (narrows.withConsts _) h)
-    (fun _ _ _ _ h => Proof.Ecdh.pub_narrow (narrows.withConsts _) h) (satCW u)
-
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With false).constsK) 0
-        Spec.Ecdh.P521.scratchWords) :=
-  verified_wide false (ecdh_verified8 hL)
-
-theorem ecdhU_verified (hL : Weierstrass.Law Spec.P521.curve) :
-    Verified Arm.target exchangeP521U
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (Arm.abi.withConsts (p521With true).constsK) 0
-        Spec.Ecdh.P521.scratchWords) :=
-  verified_wide true (ecdhU_verified8 hL)
 
 end VG.Proof.Ecdh.Arm.P521
 
@@ -339,7 +297,7 @@ open VG VG.Arm VG.Arm.Scrub
 theorem exchangeP521 (hC : Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK) 0 Spec.Ecdh.P521.scratchWords) 32 :=
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With false).constsK)) 32 :=
   verifiedScrubbed (api := Spec.Ecdh.P521.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeP521
       verified := VG.Proof.Ecdh.Arm.P521.ecdh_verified hC }
@@ -349,7 +307,7 @@ theorem exchangeP521 (hC : Weierstrass.Law Spec.P521.curve) :
 theorem exchangeP521U (hC : Weierstrass.Law Spec.P521.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeP521U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK) 0 Spec.Ecdh.P521.scratchWords) 32 :=
+        (abi.withConsts (Impl.Ecdsa.Arm.p521With true).constsK)) 32 :=
   verifiedScrubbed (api := Spec.Ecdh.P521.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeP521U
       verified := VG.Proof.Ecdh.Arm.P521.ecdhU_verified hC }

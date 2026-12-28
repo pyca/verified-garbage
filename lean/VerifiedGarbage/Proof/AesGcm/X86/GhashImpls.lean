@@ -38,6 +38,7 @@ def scalar : GhashImpl where
   scrub := by lit_decide
   suffix := ""
   features := []
+  fp := by lit_decide
 
 /-- `vg_ghash_pclmul`. -/
 def pclmul : GhashImpl where
@@ -50,6 +51,7 @@ def pclmul : GhashImpl where
   scrub := by lit_decide
   suffix := "_pclmul"
   features := ["pclmulqdq", "ssse3"]
+  fp := by lit_decide
 
 end GhashImpl
 

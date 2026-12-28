@@ -17,7 +17,7 @@ structure Post (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop extends
   e : sv c base s E = ev c s₀
   flag : word s.mem base (c.sl FLAG) = BitVec.allOnes 64
   gpr : ∀r,r∉[.x0,.x1,.x2,.x5,.x16,.x17,.x19,.x20] → s.gpr r=s₀.gpr r
-  unch : Unch base [(0,size)] s₀.mem s.mem
+  unch : Unch base [(0,size c)] s₀.mem s.mem
   rd : s.rd=s₀.rd
 
 theorem setup_only_ok {c : Cfg} (hc : CfgOk c) {s₀ : State} (hp : SetupPre c s₀) :

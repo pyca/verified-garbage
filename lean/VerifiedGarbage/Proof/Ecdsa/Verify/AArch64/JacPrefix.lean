@@ -57,7 +57,7 @@ theorem mid_publicU {c : Cfg} {s₀ s : State} {base : Addr} {g : Reg → BitVec
 /-- The state needed at the boundary of `[u]G`, from the state `s₀` at the
 start: what `GMulOk` needs, and `u` in `U`. -/
 def CombReady (c : Cfg) (s₀ s : State) : Prop :=
-  Scr s (s₀.gpr .x3) size ∧ ModOkA c.combCfg.M size c.C.p s.mem (s₀.gpr .x3) ∧
+  Scr s (s₀.gpr .x3) (size c) ∧ ModOkA c.combCfg.M (size c) c.C.p s.mem (s₀.gpr .x3) ∧
     HFixed c (s₀.gpr .x3) s (s₀.syms c.tsym) ∧
     AddReady (s₀.gpr .x3) c.combCfg.M s.mem c.combCfg.S c.padd ∧
     sv c (s₀.gpr .x3) s U = publicU c s₀
@@ -130,8 +130,8 @@ def VerifyPublic (c : Cfg) (a b : State) : Prop :=
 /-- `[u]G`, `gmul`, takes as long from two states where `GMulOk` holds and
 `u` is the same. -/
 def GMulCT (c : Cfg) (gmul : Prog isa) : Prop :=
-  ∀ {base T : Addr}, RelCT isa (fun a b => Scr a base size ∧ Scr b base size ∧ a.sp = b.sp ∧
-    ModOkA c.combCfg.M size c.C.p a.mem base ∧ ModOkA c.combCfg.M size c.C.p b.mem base ∧
+  ∀ {base T : Addr}, RelCT isa (fun a b => Scr a base (size c) ∧ Scr b base (size c) ∧ a.sp = b.sp ∧
+    ModOkA c.combCfg.M (size c) c.C.p a.mem base ∧ ModOkA c.combCfg.M (size c) c.C.p b.mem base ∧
     HFixed c base a T ∧ HFixed c base b T ∧
     AddReady base c.combCfg.M a.mem c.combCfg.S c.padd ∧ AddReady base c.combCfg.M b.mem c.combCfg.S c.padd ∧
     sv c base a U = sv c base b U) gmul (fun _ _ => True)
@@ -157,7 +157,7 @@ theorem verify_public_ctWithWindow (gmul window : Prog isa) (hgm : GMulOk c gmul
   obtain ⟨_, rfl⟩ := Exec.det ep₂ wp₂
   have base : s₁.gpr .x3 = s₂.gpr .x3 := pub.2 .x3 (by decide)
   have sp : a₁.sp = a₂.sp := (Exec.rdwr ep₁).2.2.trans (pub.1.trans (Exec.rdwr ep₂).2.2.symm)
-  have second : Scr a₂ (s₁.gpr .x3) size ∧ ModOkA c.combCfg.M size c.C.p a₂.mem (s₁.gpr .x3) ∧
+  have second : Scr a₂ (s₁.gpr .x3) (size c) ∧ ModOkA c.combCfg.M (size c) c.C.p a₂.mem (s₁.gpr .x3) ∧
       HFixed c (s₁.gpr .x3) a₂ (s₁.syms c.tsym) ∧
       AddReady (s₁.gpr .x3) c.combCfg.M a₂.mem c.combCfg.S c.padd ∧
       sv c (s₁.gpr .x3) a₂ U = publicU c s₁ := by

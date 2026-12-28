@@ -85,12 +85,12 @@ private theorem combWW_cover {nf : Nat} (hnc : 12 * nf ≤ 64 * c.n + 64) {base 
 
 theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} (h : CombZOk c nf t P)
     (hnf2 : 2 ≤ nf) {arM ar : Mod → List FOp → Prog isa} {mc : List Instr} {name : String} {X : List Reg}
-    (har : FieldCompilerCorrect arM size)
+    (har : FieldCompilerCorrect arM (size c))
     (hblk : arM (CombZ.cfgZ c nf).M (maddZIP (CombZ.cfgZ c nf).S (CombZ.cfgZ c nf).A (CombZ.cfgZ c nf).E
       (CombZ.cfgZ c nf).zzz) = .block mc)
-    (hck : HWChecks (CombZ.cfgZ c nf) size mc)
+    (hck : HWChecks (CombZ.cfgZ c nf) (size c) mc)
     (hnegv : ∀ i < 2, ((CombZ.cfgZ c nf).hnegY 2 i).all (fun x => (vdstOf x).isNone) = true)
-    (hon : FieldCompilerOn (CombZ.cfgZ c nf).M c.C X ar size)
+    (hon : FieldCompilerOn (CombZ.cfgZ c nf).M c.C X ar (size c))
     (hX : ∀ r ∈ X, r ∈ tcombClob (CombZ.cfgZ c nf).M.n ∧ r ≠ .x19) :
     CombCorrect c (CombW.comb c K 6 nf t ((CombW.cfg c 6 nf).maddCallW name mc) ar) := by
   intro base k T s hs hm hf' hk
@@ -102,7 +102,7 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   have hn := hs.nowrap
   have hb4 := bitsAt0_le c h7
   have hb0 := bitsAt_eq c 0
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have hN := h.N
   have ht := h.tb
   have hnf := h.nfb
@@ -142,12 +142,12 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> decide
     exact sv_unch U₂ h7 hn this.1 (apart_hPrepW this.1 this.2.1 this.2.2)
-  obtain hW₂ : ∀ w ∈ hPrepW c, w.1 + w.2 ≤ size := by
+  obtain hW₂ : ∀ w ∈ hPrepW c, w.1 + w.2 ≤ size c := by
     intro w hw
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.map_cons,
       List.map_nil] at hw
     rcases hw with (rfl | rfl) | rfl <;> dsimp only <;> omega_arith
-  obtain hM₂ : ModOkA c.combCfg.M size c.C.p s₂.mem base := hm.unch U₂ (fun w hw => by
+  obtain hM₂ : ModOkA c.combCfg.M (size c) c.C.p s₂.mem base := hm.unch U₂ (fun w hw => by
     rcases apart_hPrepW (c := c) (i := MP) (by decide) (by decide) (by decide) w hw with h | h
     · exact .inl h
     · exact .inr h) hn
@@ -175,16 +175,16 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   obtain ⟨hTF, hTT⟩ := tblMem_append hTM
   rw [← hrT] at hTT
   obtain houtF : ∀ i < (tcombWords c.n c.R c.C.p (c.tbl.take nf)).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb =>
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb =>
     hf.out i (by rw [hsplit, List.length_append]; omega_using [hi]) b hb
   obtain houtT : ∀ i < (tcombWords c.n c.R c.C.p [c.tbl.getD nf []]).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 ((CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes) +
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 ((CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes) +
         BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb => by
     rw [hrT, BitVec.add_assoc T, BitVec.ofNat_add_ofNat, ← Nat.mul_add]
     exact hf.out _ (by rw [hsplit, List.length_append]; omega_using [hi]) b hb
   -- What the comb reads.
   obtain hone : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by rw [toM_cmont hc]; rfl
-  obtain hF : HFixedZ (CombZ.cfgZ c nf) c.C base size 2 t s₂ (k + CombZ.c0 c nf t)
+  obtain hF : HFixedZ (CombZ.cfgZ c nf) c.C base (size c) 2 t s₂ (k + CombZ.c0 c nf t)
       ((k + CombZ.c0 c nf t) / 2 ^ (2 * (nf * 6))) T
       (tcombWords (CombZ.cfgZ c nf).M.n (2 ^ (64 * (CombZ.cfgZ c nf).M.n)) c.C.p (c.tbl.take nf))
       (tcombWords (CombZ.cfgZ c nf).M.n (2 ^ (64 * (CombZ.cfgZ c nf).M.n)) c.C.p [c.tbl.getD nf []])
@@ -211,7 +211,7 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
         show bitsAt c.n 0 + nf * (6 * 2) + q = bitsAt c.n 0 + (q + 2 * (nf * 6)) by omega_arith]
       exact b₂ _ (by omega_arith)
   -- The comb.
-  obtain hZ : HCombZ (CombZ.cfgZ c nf) c.C base size nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) :=
+  obtain hZ : HCombZ (CombZ.cfgZ c nf) c.C base (size c) nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) :=
     ⟨⟨layZ hc hnf.1 (by omega_arith), combAZ hc nf, hC, hc.p_lt, rfl, by show 6 * 2 < 65536; decide, h.n8, combCfg_exy c⟩,
       ⟨layZT hc (by omega_arith) ⟨ht.1, by omega_arith⟩, combAZT hc nf t, hC, hc.p_lt, rfl,
         by show t * 2 < 65536; omega_arith, h.n8, combCfg_exy c⟩,
@@ -224,7 +224,7 @@ theorem combW_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
          have : nf * 2 ^ (6 - t) ≤ nf * 2 ^ 4 := Nat.mul_le_mul_left _ this
          omega_arith,
       hnf.1⟩
-  obtain hW : HWComb (CombZ.cfgZ c nf) c.C size nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) arM mc :=
+  obtain hW : HWComb (CombZ.cfgZ c nf) c.C (size c) nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) arM mc :=
     ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, har, hblk, hck, hnegv⟩, hZ.Ot, hZ.R, hZ.r, hnf2⟩
   refine WP.mono (combHW_ok (name := name)
       (g := k < c.C.n ∧ ¬ (c.C.n : Int) ∣ ((k : Int) - hDig (k + CombZ.c0 c nf t) 6 2 0 0))

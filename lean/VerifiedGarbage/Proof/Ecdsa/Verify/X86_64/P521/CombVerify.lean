@@ -86,7 +86,7 @@ theorem p521vxc_combConsts :
 /-- `vg_ecdsa_p521_verify_ifma`'s contract with `st` bytes of stack. -/
 abbrev specC (st : Nat) : Contract isa :=
   Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86_64.abi.withConsts p521vxc.combConsts) st
-    Spec.Ecdsa.P521.scratchWords
+    Spec.Ecdsa.P521.wideScratchWords
 
 /-- Both tables at their statics, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
@@ -144,7 +144,7 @@ def satStateC : State where
 
 theorem sat_specC32 : (specC 32).pre satStateC := by
   sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
+    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
     Abi.withConsts, Abi.constRegions_cons, Abi.constRegions_nil, p521sW_length, constsWords_length,
     Abi.constsHeld, stackBelow, constsName]
   sig_and_intros
@@ -159,7 +159,7 @@ theorem sat_specC32 : (specC 32).pre satStateC := by
 /-- The facts of the widened state, from the contract's. -/
 theorem pre_widenC {s : State} (h : (specC 0).pre s) : verifyX86_64C.pre (widen s) := by
   sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
+    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
   obtain ⟨hd, hheld, hheldT, hfit, hdw, hdr, hfitT, hdwT, hdrT, -, -, ht, hw, h1, h2, h3, -, -, -, r4, -, -, -,
     f4⟩ := h
@@ -179,7 +179,7 @@ theorem pre_widenC {s : State} (h : (specC 0).pre s) : verifyX86_64C.pre (widen 
 /-- `verifyX86_64C`'s postcondition gives the contract's. -/
 theorem post_specC : ∀ s s', (specC 0).pre s → verifyX86_64C.post s s' → (specC 0).post s s' := by
   sig_implies_post [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract,
-    Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi,
+    Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, p521vxc_combConsts, Abi.withConsts, verifyX86_64C, verifyX86_64, vf]
 
 /-- The contract's states, widened, with `verifyX86_64C`'s postcondition. -/
@@ -222,7 +222,7 @@ theorem verified_narrowC {c : Prog isa} {st : Nat} (h0 : ∀ s, (specC st).pre s
 
 theorem rsp_of_pubC {a b : State} (h : verifyX86_64C.pub a b) : a.gpr .rsp = b.gpr .rsp := by
   sig_pub [verifyX86_64C, Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
+    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
     Abi.withConsts] at h
   exact h.1
 
@@ -703,7 +703,7 @@ theorem jointVerifyWith_ct_of_pointsR {c : Cfg} {pts : Prog isa} {flat : Bool} {
 /-- The contract's public inputs give the pointers and the tables' addresses. -/
 theorem pubC_of {a b : State} (h : verifyX86_64C.pub a b) : PubC a b := by
   sig_pub [verifyX86_64C, Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.P521.scratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
+    Spec.P521.curve, Spec.Ecdsa.P521.wideScratchWords, X86_64.abi, X86_64.argRegs, p521vxc_combConsts,
     Abi.withConsts] at h
   obtain ⟨-, hs, hsT, inputs, h1, h2, h3, h4⟩ := h
   have eqBytes := (List.map_inj_right (fun (a b : BitVec 8) h => BitVec.eq_of_toNat_eq h)).mp inputs

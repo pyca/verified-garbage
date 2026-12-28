@@ -90,10 +90,10 @@ theorem zwZ (nf : Nat) : (CombZ.cfgZ c nf).zw = 0 := by
 
 /-- The full combs' slots and table of bits (`12 nf` bytes at `bitsAt n 0`). -/
 theorem layZ (hc : BaseCfgOk c) {nf : Nat} (h1 : 1 ≤ nf) (hN : 12 * nf ≤ 64 * c.n + 64) :
-    TCombLay (CombZ.cfgZ c nf) size := by
+    TCombLay (CombZ.cfgZ c nf) (size c) := by
   have h7 := hc.n10
   have hb4 := bitsAt0_le c h7
-  have hT : TCombLay (combNegAt c EXPP) size := tcombLayAt hc (.inr rfl)
+  have hT : TCombLay (combNegAt c EXPP) (size c) := tcombLayAt hc (.inr rfl)
   have hC := hT.comb
   have hz := zwZ (c := c) nf
   have hJ : (CombZ.cfgZ c nf).toComb.J = 2 * nf := by rw [TCombCfg.toComb_J]; rfl
@@ -103,13 +103,13 @@ theorem layZ (hc : BaseCfgOk c) {nf : Nat} (h1 : 1 ≤ nf) (hN : 12 * nf ≤ 64 
   refine ⟨⟨hC.lay, hC.add, hC.ro, hC.nodup, ⟨by rw [hJ]; omega_arith, by rw [hJ]; omega_arith⟩, ?_, hC.bits4, ?_⟩,
     by show 4 ≤ 6 ∧ 6 < 9; decide, by show 12 * nf ≤ 6 * (2 * nf); omega_arith, ?_,
     fun h => absurd h (by rw [hz]; decide), ?_, ?_, ?_, hT.n8, hT.n2, hT.e16, ?_⟩
-  · rw [hJ]; show bitsAt c.n 0 + 4 * (2 * nf) ≤ 8192; omega_arith
+  · rw [hJ]; show bitsAt c.n 0 + 4 * (2 * nf) ≤ size c; have := size_cases c; omega_arith
   · intro w hw
     rw [hW] at hw
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hw
     rw [hJ]
     exact sl_bits0 c (hl x hx) (by omega_arith)
-  · rw [hz]; show bitsAt c.n 0 + 12 * nf + 8 * 0 ≤ 8192; omega_arith
+  · rw [hz]; show bitsAt c.n 0 + 12 * nf + 8 * 0 ≤ size c; have := size_cases c; omega_arith
   · show bitsAt c.n 0 + 6 * (2 * nf) ≤ 4096; omega_arith
   · intro w hw
     rw [hW] at hw
@@ -138,10 +138,10 @@ theorem topCfgZ_eq (nf t : Nat) : (CombZ.cfgZ c nf).topCfg 2 t =
 
 /-- The top comb's: `t` teeth, its `2 t` bits past the full combs'. -/
 theorem layZT (hc : BaseCfgOk c) {nf t : Nat} (hN : 12 * nf + 2 * t + 8 ≤ 64 * c.n + 64) (ht : 2 ≤ t ∧ t < 9) :
-    TCombLayR ((CombZ.cfgZ c nf).topCfg 2 t) size := by
+    TCombLayR ((CombZ.cfgZ c nf).topCfg 2 t) (size c) := by
   have h7 := hc.n10
   have hb4 := bitsAt0_le c h7
-  have hT : TCombLay (combNegAt c EXPP) size := tcombLayAt hc (.inr rfl)
+  have hT : TCombLay (combNegAt c EXPP) (size c) := tcombLayAt hc (.inr rfl)
   have hC := hT.comb
   have hW : combW ((CombZ.cfgZ c nf).topCfg 2 t).toComb = slW c [RX, RY, RZ, TX, TY, TZ, EXPP, T0, T1, T2,
     T3, T4, T5, DX, DY, DZ, TMP] := rfl
@@ -153,7 +153,7 @@ theorem layZT (hc : BaseCfgOk c) {nf t : Nat} (hN : 12 * nf + 2 * t + 8 ≤ 64 *
   refine ⟨⟨hC.lay, hC.add, hC.ro, hC.nodup, ⟨by rw [TCombCfg.toComb_J]; show 1 ≤ 2; decide,
       by rw [TCombCfg.toComb_J]; show 2 ≤ 4096; decide⟩, ?_, ?_, ?_⟩,
     ⟨ht.1, ht.2⟩, Nat.le_refl _, ?_, ?_, ?_, hT.n8, hT.e16, ?_⟩
-  · show bitsAt c.n 0 + nf * (6 * 2) + 4 * 2 ≤ 8192; omega_arith
+  · show bitsAt c.n 0 + nf * (6 * 2) + 4 * 2 ≤ size c; have := size_cases c; omega_arith
   · show bitsAt c.n 0 + nf * (6 * 2) + 3 < 4096; omega_arith
   · intro w hw
     rw [hW] at hw
@@ -161,8 +161,8 @@ theorem layZT (hc : BaseCfgOk c) {nf t : Nat} (hN : 12 * nf + 2 * t + 8 ≤ 64 *
     have := sl_bits0 c (hl x hx) (L := nf * (6 * 2) + 4 * 2) (by omega_arith)
     show bitsAt c.n 0 + nf * (6 * 2) + 4 * 2 ≤ c.sl x ∨ c.sl x + 8 * c.n ≤ bitsAt c.n 0 + nf * (6 * 2)
     omega_arith
-  · show bitsAt c.n 0 + nf * (6 * 2) + t * 2 + 8 * ((t * 2 - t * 2 + 7) / 8) ≤ 8192
-    rw [Nat.sub_self]; omega_arith
+  · show bitsAt c.n 0 + nf * (6 * 2) + t * 2 + 8 * ((t * 2 - t * 2 + 7) / 8) ≤ size c
+    have := size_cases c; rw [Nat.sub_self]; omega_arith
   · show bitsAt c.n 0 + nf * (6 * 2) + t * 2 ≤ 4096; omega_arith
   · intro w hw
     rw [hW] at hw
@@ -257,7 +257,7 @@ theorem combZ_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   have hn := hs.nowrap
   have hb4 := bitsAt0_le c h7
   have hb0 := bitsAt_eq c 0
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have hN := h.N
   have ht := h.tb
   have hnf := h.nfb
@@ -296,12 +296,12 @@ theorem combZ_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> decide
     exact sv_unch U₂ h7 hn this.1 (apart_hPrepW this.1 this.2.1 this.2.2)
-  obtain hW₂ : ∀ w ∈ hPrepW c, w.1 + w.2 ≤ size := by
+  obtain hW₂ : ∀ w ∈ hPrepW c, w.1 + w.2 ≤ size c := by
     intro w hw
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.map_cons,
       List.map_nil] at hw
     rcases hw with (rfl | rfl) | rfl <;> dsimp only <;> omega_arith
-  obtain hM₂ : ModOkA c.combCfg.M size c.C.p s₂.mem base := hm.unch U₂ (fun w hw => by
+  obtain hM₂ : ModOkA c.combCfg.M (size c) c.C.p s₂.mem base := hm.unch U₂ (fun w hw => by
     rcases apart_hPrepW (c := c) (i := MP) (by decide) (by decide) (by decide) w hw with h | h
     · exact .inl h
     · exact .inr h) hn
@@ -329,16 +329,16 @@ theorem combZ_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
   obtain ⟨hTF, hTT⟩ := tblMem_append hTM
   rw [← hrT] at hTT
   obtain houtF : ∀ i < (tcombWords c.n c.R c.C.p (c.tbl.take nf)).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb =>
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb =>
     hf.out i (by rw [hsplit, List.length_append]; omega_using [hi]) b hb
   obtain houtT : ∀ i < (tcombWords c.n c.R c.C.p [c.tbl.getD nf []]).length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 ((CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes) +
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 ((CombZ.cfgZ c nf).topRow 2 t * ((CombZ.cfgZ c nf).topCfg 2 t).tblBytes) +
         BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb => by
     rw [hrT, BitVec.add_assoc T, BitVec.ofNat_add_ofNat, ← Nat.mul_add]
     exact hf.out _ (by rw [hsplit, List.length_append]; omega_using [hi]) b hb
   -- What the comb reads.
   obtain hone : toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 := by rw [toM_cmont hc]; rfl
-  obtain hF : HFixedZ (CombZ.cfgZ c nf) c.C base size 2 t s₂ (k + CombZ.c0 c nf t)
+  obtain hF : HFixedZ (CombZ.cfgZ c nf) c.C base (size c) 2 t s₂ (k + CombZ.c0 c nf t)
       ((k + CombZ.c0 c nf t) / 2 ^ (2 * (nf * 6))) T
       (tcombWords (CombZ.cfgZ c nf).M.n (2 ^ (64 * (CombZ.cfgZ c nf).M.n)) c.C.p (c.tbl.take nf))
       (tcombWords (CombZ.cfgZ c nf).M.n (2 ^ (64 * (CombZ.cfgZ c nf).M.n)) c.C.p [c.tbl.getD nf []])
@@ -365,7 +365,7 @@ theorem combZ_ok (hc : BaseCfgOk c) (hC : Law c.C) {nf t : Nat} {P : Point c.C} 
         show bitsAt c.n 0 + nf * (6 * 2) + q = bitsAt c.n 0 + (q + 2 * (nf * 6)) by omega_arith]
       exact b₂ _ (by omega_arith)
   -- The comb.
-  obtain hZ : HCombZ (CombZ.cfgZ c nf) c.C base size nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) :=
+  obtain hZ : HCombZ (CombZ.cfgZ c nf) c.C base (size c) nf 2 t (2 * (nf * 6)) P (c.tbl.take nf) (c.tbl.getD nf []) :=
     ⟨⟨layZ hc hnf.1 (by omega_arith), combAZ hc nf, hC, hc.p_lt, rfl, by show 6 * 2 < 65536; decide, h.n8, combCfg_exy c⟩,
       ⟨layZT hc (by omega_arith) ⟨ht.1, by omega_arith⟩, combAZT hc nf t, hC, hc.p_lt, rfl,
         by show t * 2 < 65536; omega_arith, h.n8, combCfg_exy c⟩,

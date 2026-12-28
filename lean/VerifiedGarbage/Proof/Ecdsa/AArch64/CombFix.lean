@@ -147,16 +147,16 @@ theorem eqTail_ok (s : State) (d : Reg) :
       (kt.mono (by sub_regs))
 
 /-- `d` all ones where the scalar at `src`'s slot is `v`, zero otherwise. -/
-theorem eqMask_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) {src v : Nat}
+theorem eqMask_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) {src v : Nat}
     (hsrc : src < 45) (hsrcT : src ≠ TMP) (hv : v < 2 ^ (64 * c.n)) (d : Reg) :
     WP isa (.block (c.eqMask src v d)) s fun t =>
       t.gpr d = (if sv c base s src = v then BitVec.allOnes 64 else 0) ∧
       Keeps [.x2, .x3, .x4, .x5, .x7, .x16, d] s t := by
   have h7 := hc.n10
-  have hsl : c.sl src + 8 * c.n ≤ size := by
+  have hsl : c.sl src + 8 * c.n ≤ size c := by
     rw [sl_eq c src hsrcT]
     have := Nat.mul_le_mul (Nat.mul_le_mul_left 8 (Nat.le_of_lt_succ h7)) (Nat.le_of_lt_succ hsrc)
-    have hsz : size = 8192 := rfl
+    have hsz := size_cases c
     omega_using [this, hsz, h7]
   unfold Cfg.eqMask
   rw [List.append_assoc, WP.block_append_iff]
@@ -198,7 +198,7 @@ private theorem mask_dec (A : Prop) [Decidable A] :
 
 /-- `Cfg.fix`: `R = (x R : y R : R) mod p` where the scalar `k` at `src` is `e` and
 `(x R : -y R : R) mod p` where it is `n - e`, for `[e]G = (x, y)`; `R` kept otherwise. -/
-theorem fix_ok (hc : BaseCfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : Scr s base size)
+theorem fix_ok (hc : BaseCfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : Scr s base (size c))
     {src k e x y : Nat} (hsrc : src < 45) (hsrcT : src ≠ TMP) (hk : sv c base s src = k)
     (he : e < c.C.n)
     (hlt : ∀ i ∈ [RX, RY, RZ], sv c base s i < c.C.p)
@@ -219,7 +219,7 @@ theorem fix_ok (hc : BaseCfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs :
   obtain hen : c.C.n - e < 2 ^ (64 * c.n) := by have := hc.n_lt; omega_using [this]
   obtain he2 : e ≠ c.C.n - e := by have := hc.n_odd; omega_using [this, he]
   obtain hel : e < 2 ^ (64 * c.n) := by have := hc.n_lt; omega_using [this, he]
-  obtain hsl : ∀ i < 45, c.sl i + 8 * c.n ≤ size := fun i hi => sl_le c h7 hi
+  obtain hsl : ∀ i < 45, c.sl i + 8 * c.n ≤ size c := fun i hi => sl_le c h7 hi
   unfold Cfg.fix
   simp only [List.append_assoc]
   -- the masks

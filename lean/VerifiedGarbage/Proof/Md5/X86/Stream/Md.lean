@@ -203,9 +203,11 @@ theorem shape : Shape (P := params) md where
     refine (out32_ok (n := 4) false (by decide) hbx hax hin hout hd).mono fun s' ⟨g, rd, wr, m⟩ =>
       ⟨g, rd, wr, ?_⟩
     rw [m, digest_eq]
+  lenFp := by decide
+  outFp := by decide
 
 theorem callee : CalleeOk (P := params) md Impl.Md5.X86.compress :=
-  ⟨compress_verified.1, NoSp.of_all (by lit_decide), by lit_decide⟩
+  ⟨compress_verified.1, NoSp.of_all (by lit_decide), by lit_decide, by lit_decide⟩
 
 namespace Update
 

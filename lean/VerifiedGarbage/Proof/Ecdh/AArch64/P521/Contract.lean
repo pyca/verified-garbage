@@ -13,7 +13,7 @@ public import VerifiedGarbage.Spec.Ecdh.P521
 /-!
 # ECDH over P-521 on AArch64: the contract the proof is written against
 
-The facts of `Spec.Ecdh.P521.exchangeApi`'s contract for AArch64, by name:
+The facts of `Spec.Ecdh.P521.exchangeWideApi`'s contract for AArch64, by name:
 `vg_ecdh_p521(out = x0, d = x1, peer = x2, scratch = x3)`, the result in
 `w0`.
 -/
@@ -83,9 +83,9 @@ theorem implies :
 def satStateW : State := { satState with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
 
 theorem satW : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0
-    Spec.Ecdh.P521.scratchWords).pre s := by
+    Spec.Ecdh.P521.wideScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, AArch64.abi,
     AArch64.argRegs, satStateW, satState] [satStateW, satState] using satStateW
 
 /-- `ecdhAArch64` with `vg_ecdh_p521`'s working space, 16 KiB. -/
@@ -102,16 +102,16 @@ def ecdhAArch64W : Contract AArch64.isa where
   pub := ecdhAArch64.pub
 
 theorem impliesW : ecdhAArch64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst AArch64.abi 0
-    Spec.Ecdh.P521.scratchWords) := by
+    Spec.Ecdh.P521.wideScratchWords) := by
   exact
     { pre := by
         sig_implies_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
       post := by
         intro s s' _ h
         sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
         simp only [ecdhAArch64W, ecdhAArch64, ex, Spec.P521.curve] at h
         revert h
@@ -119,7 +119,7 @@ theorem impliesW : ecdhAArch64W.Implies (Spec.Ecdh.Instance.exchangeContract Spe
         rcases q with _ | z <;> exact id
       pub := by
         sig_implies_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, AArch64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, AArch64.abi,
           AArch64.argRegs, ecdhAArch64W, ecdhAArch64, ex]
       sat := satW }
 

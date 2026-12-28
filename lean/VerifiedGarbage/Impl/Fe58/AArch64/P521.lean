@@ -400,25 +400,30 @@ def mult (D : Prog isa := dbl1) (A : Prog isa := maddF) : Prog isa :=
 
 end VG.Impl.Fe58.AArch64
 
-/-! ## The area in the working space of ECDH and ECDSA: its second half -/
+/-! ## The area in the working space of ECDH and ECDSA: its second half, unless the caller chooses another place -/
 
 namespace VG.Impl.Fe58.AArch64.Area
 
 open VG VG.AArch64
 
-/-- Slot `n` of the area. -/
-def at_ (n : Nat) : Nat := 4096 + 72 * n
+/-- Slot `n` of the area at byte `o`. -/
+def at_ (n : Nat) (o : Nat := 4096) : Nat := o + 72 * n
 
-/-- `x0` at the area, and the registers it writes that its callers need in its words from `w`, or in `v30`, where the output's
+/-- `x0` up or down by `o < 6144` bytes: below 4,096, by one instruction. -/
+def up (o : Nat) : List Instr :=
+  if o < 4096 then [.addImm .x .x0 .x0 o] else [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 (o - 2048)]
+def down (o : Nat) : List Instr :=
+  if o < 4096 then [.subImm .x .x0 .x0 o] else [.subImm .x .x0 .x0 2048, .subImm .x .x0 .x0 (o - 2048)]
+
+/-- `x0` at the area, at byte `o`, and the registers it writes that its callers need in its words from `w`, or in `v30`, where the output's
 address stays public. -/
-def enter (w : Nat := 495) : List Instr :=
-  [.addImm .x .x0 .x0 2048, .addImm .x .x0 .x0 2048, .str .x .x26 .x0 (8 * w), .str .x .x27 .x0 (8 * w + 8),
-    .vop (.ins .d2 .v30 1 .x20)]
-def leave (w : Nat := 495) : List Instr :=
-  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 (8 * w), .ldr .x .x27 .x0 (8 * w + 8), .subImm .x .x0 .x0 2048,
-    .subImm .x .x0 .x0 2048]
+def enter (w : Nat := 495) (o : Nat := 4096) : List Instr :=
+  up o ++ [.str .x .x26 .x0 (8 * w), .str .x .x27 .x0 (8 * w + 8), .vop (.ins .d2 .v30 1 .x20)]
+def leave (w : Nat := 495) (o : Nat := 4096) : List Instr :=
+  [.umov .x .x20 .v30 1, .ldr .x .x26 .x0 (8 * w), .ldr .x .x27 .x0 (8 * w + 8)] ++ down o
 
-/-- `q` on the area. -/
-def near (q : Prog isa) (w : Nat := 495) : Prog isa := .seq (.block (enter w)) (.seq q (.block (leave w)))
+/-- `q` on the area at byte `o`. -/
+def near (q : Prog isa) (w : Nat := 495) (o : Nat := 4096) : Prog isa :=
+  .seq (.block (enter w o)) (.seq q (.block (leave w o)))
 
 end VG.Impl.Fe58.AArch64.Area

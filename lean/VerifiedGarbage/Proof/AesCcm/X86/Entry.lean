@@ -92,10 +92,10 @@ theorem entry_ok {s : State} {W : BitVec 32} (hW : arg s 10 = W) (wW : Covers [�
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-    obtain ⟨a, b, c, d⟩ := this
-    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
+    obtain ⟨a, b, c⟩ := this
+    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
       simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax),
-        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax)]
+        gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax)]
   refine ⟨bp₃, by rw [sp₃, hSP], by rw [rd₃, rd₁]; rfl, by rw [wr₃, wr₁]; rfl, hsv, ?_, f₃'⟩
   intro p hp
   have e := sl₃ p hp

@@ -49,7 +49,7 @@ theorem fprogBI_inline_self {M : Mod} (h₁ : M.fn = none) (h₂ : Mont.callOf M
   | [], _ => rfl
   | op :: ops, i => by
     have hop : opProg M op = .block (opCode M op) := by
-      cases op <;> simp [opProg, fnCall?, opCall?, h₁, h₂]
+      rw [opProg_eq h₁, opCall?_none h₂]; rfl
     simp only [fprogBI, Code.inline, hop, fprogBI_inline_self h₁ h₂ side ops (i + 1)]
 
 /-- `xcall_inline`, for field operations with side code. -/

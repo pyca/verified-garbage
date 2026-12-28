@@ -51,7 +51,7 @@ theorem combAtW_eq (c : Cfg) (i : Nat) : combW (combNegAt c i).toComb = slW c [R
 theorem combAtSlots_eq (c : Cfg) (i : Nat) : combSlots (combNegAt c i).toComb = [AP, BM, ZERO, RX, RY, RZ, TX, TY,
     TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ].map c.sl := rfl
 
-theorem combLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : CombLay (combNegAt c i).toComb size := by
+theorem combLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : CombLay (combNegAt c i).toComb (size c) := by
   have hn := hc.n0
   have h7 := hc.n10
   have hJ : (combNegAt c i).toComb.J = Cfg.combJ c.n := by rw [TCombCfg.toComb_J]; rfl
@@ -65,7 +65,7 @@ theorem combLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : Comb
   · exact map_sl_disj hn (l₁ := [AP, BM, ZERO])
       (l₂ := [RX, RY, RZ, TX, TY, TZ, i, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
       (by rcases hi with rfl | rfl <;> decide) (h₂ := by rcases hi with rfl | rfl <;> decide)
-  · rw [hJ]; show bitsAt c.n 0 + 4 * ((64 * c.n + 6) / 7) ≤ 8192; omega_arith
+  · rw [hJ]; show bitsAt c.n 0 + 4 * ((64 * c.n + 6) / 7) ≤ size c; have := size_cases c; omega_arith
   · show bitsAt c.n 0 + 3 < 4096; omega_arith
   · intro w hw
     rw [combAtW_eq] at hw
@@ -74,11 +74,11 @@ theorem combLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : Comb
       rcases hi with rfl | rfl <;> decide
     exact sl_bits0 c (hl x hx) (by rw [hJ]; unfold Cfg.combJ; omega_arith)
 
-theorem combLay (hc : BaseCfgOk c) : CombLay c.combCfg.toComb size := combLayAt hc (.inl rfl)
+theorem combLay (hc : BaseCfgOk c) : CombLay c.combCfg.toComb (size c) := combLayAt hc (.inl rfl)
 
 /-- The comb's additions, inline or by calls. -/
 theorem combAddOk (hc : BaseCfgOk c) :
-    AddOk c.combCfg.M size (· ∈ combSlots c.combCfg.toComb) c.combCfg.S c.combCfg.A c.combCfg.E
+    AddOk c.combCfg.M (size c) (· ∈ combSlots c.combCfg.toComb) c.combCfg.S c.combCfg.A c.combCfg.E
       c.combCfg.D c.padd :=
   addOk_of hc (by
     rw [combSlots_eq]
@@ -90,7 +90,7 @@ theorem combCfg_exy (c : Cfg) : c.combCfg.E.y = c.combCfg.E.x + 8 * c.combCfg.M.
   show 64 + 8 * c.n * 21 = 64 + 8 * c.n * 20 + 8 * c.n
   rw [Nat.mul_succ]; omega_arith
 
-theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCombLay (combNegAt c i) size := by
+theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCombLay (combNegAt c i) (size c) := by
   have hn := hc.n0
   have h7 := hc.n10
   have hb := bitsAt_le c h7 (j := 1) (by decide)
@@ -109,7 +109,7 @@ theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCo
       by show 64 + 8 * c.n * 21 = 64 + 8 * c.n * 20 + 8 * c.n; rw [Nat.mul_succ]; omega_arith⟩,
     ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
   · rw [hk, hw, hJ]; omega_arith
-  · rw [hbits, hk]; show _ ≤ 8192; omega_arith
+  · rw [hbits, hk]; have := size_cases c; omega_arith
   · intro _; rw [hbits, hk, ← hb0]; exact bitsAt_mod8 c 1
   · rw [hbits, hw, hJ]; omega_arith
   · intro w hw
@@ -135,7 +135,7 @@ theorem tcombLayAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : TCo
   · show 16 * c.n * 2 ^ (7 - 1) ≤ 32768; omega_arith
   · show 16 * c.n * 2 ^ (7 - 1) < 65536; omega_arith
 
-theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg size := tcombLayAt hc (.inl rfl)
+theorem tcombLay (hc : BaseCfgOk c) : TCombLay c.combCfg (size c) := tcombLayAt hc (.inl rfl)
 
 theorem combAAt (hc : BaseCfgOk c) {i : Nat} (hi : i = PT ∨ i = EXPP) : CombA (combNegAt c i).toComb where
   sl := by
@@ -159,14 +159,14 @@ theorem mont_lt (hc : BaseCfgOk c) (x : Nat) : c.mont x < c.C.p :=
 
 /-- The tables, from the arguments' facts, at a state whose regions are the
 arguments' and whose memory changed only in the working space. -/
-theorem tbl_of {ws : List (BitVec 64)} {s₀ s : State} {T base : Addr} (hp : TblPreW ws s₀ T base)
+theorem tbl_of {ws : List (BitVec 64)} {s₀ s : State} {T base : Addr} (hp : TblPreW (size c) ws s₀ T base)
     (hrd : s.rd = s₀.rd)
-    (hu : Unch base [(0, size)] s₀.mem s.mem) :
+    (hu : Unch base [(0, size c)] s₀.mem s.mem) :
     TblMem s T ws ∧ ∀ i < ws.length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
   have hf := hp.fit
   have hout : ∀ i < ws.length, ∀ b < 8,
-      size ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb => by
+      (size c) ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := fun i hi b hb => by
     have hc : (⟨T, 8 * ws.length⟩ : Region).Contains
         (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) 1 := by
       rw [Offset.add_add]; exact Offset.contains_base T (by omega_arith) (by omega_arith)
@@ -234,7 +234,7 @@ theorem apart_combP (h7 : c.n < 10) {i : Nat} (hi : i < 45)
     · exact .inl h
 
 theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
-    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) :
+    (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size c ≤ 2 ^ 64) :
     word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
   have hF := sl_le c h7 (i := FLAG) (by decide)
   refine hu.word (fun w hw => ?_) (by omega_arith)
@@ -243,7 +243,7 @@ theorem flag_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m 
   · exact Or.inr h
 
 theorem sv_unch_combP {base : Addr} {m m' : Mem} (hu : Unch base (combPW c) m m')
-    (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45)
+    (h7 : c.n < 10) (hn : base.toNat + size c ≤ 2 ^ 64) {i : Nat} (hi : i < 45)
     (hl : i ∉ [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP, EM, EXPP, XM]) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n :=
   sv_unch hu h7 hn hi (apart_combP h7 hi hl)

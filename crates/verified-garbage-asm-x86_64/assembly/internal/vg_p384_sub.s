@@ -5,18 +5,20 @@
 // gives.
 
 vg_p384_sub:
-	mov r8, QWORD PTR [rdi+rsi*1]
-	mov r9, QWORD PTR [rdi+rsi*1+8]
-	mov r10, QWORD PTR [rdi+rsi*1+16]
-	mov r11, QWORD PTR [rdi+rsi*1+24]
-	mov r12, QWORD PTR [rdi+rsi*1+32]
-	mov r13, QWORD PTR [rdi+rsi*1+40]
-	sub r8, QWORD PTR [rdi+rbx*1]
-	sbb r9, QWORD PTR [rdi+rbx*1+8]
-	sbb r10, QWORD PTR [rdi+rbx*1+16]
-	sbb r11, QWORD PTR [rdi+rbx*1+24]
-	sbb r12, QWORD PTR [rdi+rbx*1+32]
-	sbb r13, QWORD PTR [rdi+rbx*1+40]
+	add rdx, rdi
+	add rcx, rdi
+	mov r8, QWORD PTR [rdx]
+	mov r9, QWORD PTR [rdx+8]
+	mov r10, QWORD PTR [rdx+16]
+	mov r11, QWORD PTR [rdx+24]
+	mov r12, QWORD PTR [rdx+32]
+	mov r13, QWORD PTR [rdx+40]
+	sub r8, QWORD PTR [rcx]
+	sbb r9, QWORD PTR [rcx+8]
+	sbb r10, QWORD PTR [rcx+16]
+	sbb r11, QWORD PTR [rcx+24]
+	sbb r12, QWORD PTR [rcx+32]
+	sbb r13, QWORD PTR [rcx+40]
 	sbb rax, rax
 	mov ecx, eax
 	mov rdx, rax
@@ -29,11 +31,11 @@ vg_p384_sub:
 	adc r11, rax
 	adc r12, rax
 	adc r13, rax
-	mov QWORD PTR [rdi+r15*1], r8
-	mov QWORD PTR [rdi+r15*1+8], r9
-	mov QWORD PTR [rdi+r15*1+16], r10
-	mov QWORD PTR [rdi+r15*1+24], r11
-	mov QWORD PTR [rdi+r15*1+32], r12
-	mov QWORD PTR [rdi+r15*1+40], r13
+	mov QWORD PTR [rdi+rsi*1], r8
+	mov QWORD PTR [rdi+rsi*1+8], r9
+	mov QWORD PTR [rdi+rsi*1+16], r10
+	mov QWORD PTR [rdi+rsi*1+24], r11
+	mov QWORD PTR [rdi+rsi*1+32], r12
+	mov QWORD PTR [rdi+rsi*1+40], r13
 	ret
 	.p2align 6

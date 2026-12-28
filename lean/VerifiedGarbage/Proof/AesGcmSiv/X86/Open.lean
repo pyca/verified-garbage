@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.AesGcmSiv.X86.Keys
 import VerifiedGarbage.Proof.AesGcmSiv.X86.TagIO
 import VerifiedGarbage.Proof.AesGcmSiv.X86.Cmp
@@ -1789,9 +1790,9 @@ theorem entry_ok {s : State} (h : onePre s) : WP isa sivEntry s (Entered s (prmO
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact Lay.w_w (.inl (by decide)) (by decide) (by decide)
-    obtain ⟨a, b, c, d⟩ := this
-    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_, d.trans ?_⟩ <;>
-      simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.ebp ≠ .eax),
+    obtain ⟨a, b, c⟩ := this
+    refine ⟨a.trans ?_, b.trans ?_, c.trans ?_⟩ <;>
+      simp only [hs₀, gpr_setReg_of_ne _ _ (by decide : Reg.ebx ≠ .eax),
         gpr_setReg_of_ne _ _ (by decide : Reg.edi ≠ .eax), gpr_setReg_of_ne _ _ (by decide : Reg.esi ≠ .eax)]
   have sl : ∀ q ∈ entryPs, slotv s₃.mem (arg s 8) q.2 = arg s q.1 := fun q hq => by
     have e := sl₃ q hq
@@ -1847,7 +1848,7 @@ abbrev TagInputEq : Prop := ∀ a n pt d : List Byte, Spec.GcmSiv.tagInput a n p
 /-- The end: our caller's registers restored. -/
 theorem exit_ok {p : Prm} (L : Lay p) {s₀ t : State} (E : Env p t) (hsp : p.SP = s₀.gpr .esp)
     (hs : SavedAt t.mem p.W s₀) (hret : t.mem.readW (w64 p.SP) 32 = s₀.mem.readW (w64 p.SP) 32) :
-    WP isa (.block Impl.AesGcm.X86.restore) t fun s' => abiPreserved s₀ s' ∧ s'.mem = t.mem ∧
+    WP isa (.block Impl.AesGcm.X86.restore) t fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = t.mem ∧
       s'.gpr .eax = t.gpr .eax :=
   WP.mono (Proof.AesGcm.X86.exit_ok E.esi (by rw [E.esp, hsp]) (covers_left E.perm.w2560)
     (by have := L.ww; omega_using [this]) hs (by rw [← hsp]; exact hret)) fun _ ⟨a, m, r, _⟩ => ⟨a, m, r⟩
@@ -1875,9 +1876,22 @@ theorem entered_mut {s : State} {p : Prm} {s₁ : State} (L : Lay p) (En : Enter
   rw [Proof.AesGcm.X86.bytesAt_frame f (d (L.k_w.sub_left (Region.sub_prefix L.rounds_le)))
     (by have := L.rounds_le; omega_using [this])]
 
+/-- No instruction of `seal`, or of what it calls, writes `ebp`. -/
+theorem seal_fp (v : GcmImpl) : noFp («seal» v.callees) = true := by
+  have hc : v.ctr.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.ctr.fp
+  have he : v.ctr.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := v.ctr.expandFp
+  have hg : v.gh.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := v.gh.fp
+  simp only [noFp, Code.all, Impl.AesGcmSiv.X86.copy16, Impl.AesGcmSiv.X86.callCtr, Impl.AesGcmSiv.X86.callGh, Impl.AesGcmSiv.X86.callKey, Impl.AesGcmSiv.X86.ctrArgs, Impl.AesGcmSiv.X86.deriveBlock, Impl.AesGcmSiv.X86.derivePost, Impl.AesGcmSiv.X86.derive, Impl.AesGcmSiv.X86.expandArgs, Impl.AesGcmSiv.X86.expand, Impl.AesGcmSiv.X86.hkeyW, Impl.AesGcmSiv.X86.hkey, Impl.AesGcmSiv.X86.keys, Impl.AesGcmSiv.X86.chunkLen, Impl.AesGcmSiv.X86.revLoop, Impl.AesGcmSiv.X86.shufBody, Impl.AesGcmSiv.X86.revShuf, Impl.AesGcmSiv.X86.rev, Impl.AesGcmSiv.X86.chunkArgs, Impl.AesGcmSiv.X86.chunkPre, Impl.AesGcmSiv.X86.wholeLeft, Impl.AesGcmSiv.X86.chunk, Impl.AesGcmSiv.X86.anyLeft, Impl.AesGcmSiv.X86.absTailPre, Impl.AesGcmSiv.X86.absTail, Impl.AesGcmSiv.X86.absorb, Impl.AesGcmSiv.X86.le64At, Impl.AesGcmSiv.X86.lensBlock, Impl.AesGcmSiv.X86.lens, Impl.AesGcmSiv.X86.tagInW, Impl.AesGcmSiv.X86.tagIn, Impl.AesGcmSiv.X86.onStr, Impl.AesGcmSiv.X86.polyval, Impl.AesGcmSiv.X86.tag, Impl.AesGcmSiv.X86.cryptHead, Impl.AesGcmSiv.X86.blockArgs, Impl.AesGcmSiv.X86.blockNext, Impl.AesGcmSiv.X86.cryptBlock, Impl.AesGcmSiv.X86.niPre, Impl.AesGcmSiv.X86.niBlock, Impl.AesGcmSiv.X86.niRegs, Impl.AesGcmSiv.X86.niCtrs, Impl.AesGcmSiv.X86.niSix, Impl.AesGcmSiv.X86.niPost, Impl.AesGcmSiv.X86.niBlocks, Impl.AesGcmSiv.X86.blocks, Impl.AesGcmSiv.X86.cryptTail, Impl.AesGcmSiv.X86.crypt, Impl.AesGcmSiv.X86.cmp, Impl.AesGcmSiv.X86.mask, Impl.AesGcmSiv.X86.sivEntry, Impl.AesGcmSiv.X86.recvTag, Impl.AesGcmSiv.X86.tagOut, Impl.AesGcmSiv.X86.«seal», Impl.AesGcmSiv.X86.«open», Impl.AesGcm.X86.ctrCall, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.keyCall, GcmImpl.callees, hc, he, hg, Bool.and_true]
+  by_cases h₁ : Impl.AesGcmSiv.X86.hardware ⟨⟨v.ctr.callee.name, v.ctr.callee.code⟩,
+      ⟨v.ctr.expand.name, v.ctr.expand.code⟩, v.gh.fn⟩ = true <;>
+    by_cases h₂ : Impl.AesGcmSiv.X86.shuffles ⟨⟨v.ctr.callee.name, v.ctr.callee.code⟩,
+      ⟨v.ctr.expand.name, v.ctr.expand.code⟩, v.gh.fn⟩ = true <;>
+    simp only [h₁, h₂, Code.all, Impl.AesGcm.X86.ctrCall, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.keyCall, hc, he, hg, ↓reduceIte, Bool.false_eq_true, Bool.and_true] <;> decide
+
 /-- `vg_aes_gcm_siv_seal`. -/
 theorem seal_wp (v : GcmImpl) (hti : TagInputEq) {s : State} (hs : sealPre s) :
     WP isa («seal» v.callees) s fun s' => abiPreserved s s' ∧ sealX86.post s s' := by
+  refine WP.of_fp (seal_fp v) ?_
   obtain h := onePre_seal hs
   obtain tW : Covers [⟨w64 (prmOf s).T, 16⟩] s.wr := covers_of_mem (by rw [hs.2.1]; exact List.mem_cons_of_mem _ List.mem_cons_self)
   obtain L := lay_of h
@@ -1912,7 +1926,7 @@ theorem seal_wp (v : GcmImpl) (hti : TagInputEq) {s : State} (hs : sealPre s) :
     Proof.AesGcm.X86.bytesAt_frame f₆ (fun q hq => by
       simp only [List.mem_singleton] at hq; subst hq; exact L.t_d.symm) (by omega_using [hn])
   -- `restore`.
-  refine WP.mono (exit_ok L E₆ rfl sv₆ ret₆) fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+  refine WP.mono (exit_ok L E₆ rfl sv₆ ret₆) fun s' ⟨ga, hm, _⟩ hbp => ⟨ga hbp, ?_⟩
   show Spec.GcmSiv.encryptWith (Spec.GcmSiv.ctxCiph s.mem (w64 (prmOf s).K) (prmOf s).R)
       (Spec.GcmSiv.keyLen (prmOf s).R) (bytesAt s.mem (w64 (prmOf s).N) 12)
       (bytesAt s.mem (w64 (prmOf s).D) (prmOf s).n) (bytesAt s.mem (w64 (prmOf s).A) (prmOf s).al) =
@@ -2057,9 +2071,22 @@ theorem keys_crypt {p : Prm} (L : Lay p) {σ s₂ s₃ : State} (Ky : KeysPost p
   · rw [Proof.AesGcm.X86.blockAt_frame Cr.frame (dCr (by decide) (by decide)), Ky.hkey, a₃]
   · rw [Proof.AesGcm.X86.blockAt_frame Cr.frame (dCr (by decide) (by decide)), Ky.acc]
 
+/-- No instruction of `open`, or of what it calls, writes `ebp`. -/
+theorem open_fp (v : GcmImpl) : noFp («open» v.callees) = true := by
+  have hc : v.ctr.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.ctr.fp
+  have he : v.ctr.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := v.ctr.expandFp
+  have hg : v.gh.fn.code.all (fun i => !Taint.clobbers i .ebp) = true := v.gh.fp
+  simp only [noFp, Code.all, Impl.AesGcmSiv.X86.copy16, Impl.AesGcmSiv.X86.callCtr, Impl.AesGcmSiv.X86.callGh, Impl.AesGcmSiv.X86.callKey, Impl.AesGcmSiv.X86.ctrArgs, Impl.AesGcmSiv.X86.deriveBlock, Impl.AesGcmSiv.X86.derivePost, Impl.AesGcmSiv.X86.derive, Impl.AesGcmSiv.X86.expandArgs, Impl.AesGcmSiv.X86.expand, Impl.AesGcmSiv.X86.hkeyW, Impl.AesGcmSiv.X86.hkey, Impl.AesGcmSiv.X86.keys, Impl.AesGcmSiv.X86.chunkLen, Impl.AesGcmSiv.X86.revLoop, Impl.AesGcmSiv.X86.shufBody, Impl.AesGcmSiv.X86.revShuf, Impl.AesGcmSiv.X86.rev, Impl.AesGcmSiv.X86.chunkArgs, Impl.AesGcmSiv.X86.chunkPre, Impl.AesGcmSiv.X86.wholeLeft, Impl.AesGcmSiv.X86.chunk, Impl.AesGcmSiv.X86.anyLeft, Impl.AesGcmSiv.X86.absTailPre, Impl.AesGcmSiv.X86.absTail, Impl.AesGcmSiv.X86.absorb, Impl.AesGcmSiv.X86.le64At, Impl.AesGcmSiv.X86.lensBlock, Impl.AesGcmSiv.X86.lens, Impl.AesGcmSiv.X86.tagInW, Impl.AesGcmSiv.X86.tagIn, Impl.AesGcmSiv.X86.onStr, Impl.AesGcmSiv.X86.polyval, Impl.AesGcmSiv.X86.tag, Impl.AesGcmSiv.X86.cryptHead, Impl.AesGcmSiv.X86.blockArgs, Impl.AesGcmSiv.X86.blockNext, Impl.AesGcmSiv.X86.cryptBlock, Impl.AesGcmSiv.X86.niPre, Impl.AesGcmSiv.X86.niBlock, Impl.AesGcmSiv.X86.niRegs, Impl.AesGcmSiv.X86.niCtrs, Impl.AesGcmSiv.X86.niSix, Impl.AesGcmSiv.X86.niPost, Impl.AesGcmSiv.X86.niBlocks, Impl.AesGcmSiv.X86.blocks, Impl.AesGcmSiv.X86.cryptTail, Impl.AesGcmSiv.X86.crypt, Impl.AesGcmSiv.X86.cmp, Impl.AesGcmSiv.X86.mask, Impl.AesGcmSiv.X86.sivEntry, Impl.AesGcmSiv.X86.recvTag, Impl.AesGcmSiv.X86.tagOut, Impl.AesGcmSiv.X86.«seal», Impl.AesGcmSiv.X86.«open», Impl.AesGcm.X86.ctrCall, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.keyCall, GcmImpl.callees, hc, he, hg, Bool.and_true]
+  by_cases h₁ : Impl.AesGcmSiv.X86.hardware ⟨⟨v.ctr.callee.name, v.ctr.callee.code⟩,
+      ⟨v.ctr.expand.name, v.ctr.expand.code⟩, v.gh.fn⟩ = true <;>
+    by_cases h₂ : Impl.AesGcmSiv.X86.shuffles ⟨⟨v.ctr.callee.name, v.ctr.callee.code⟩,
+      ⟨v.ctr.expand.name, v.ctr.expand.code⟩, v.gh.fn⟩ = true <;>
+    simp only [h₁, h₂, Code.all, Impl.AesGcm.X86.ctrCall, Impl.AesGcm.X86.ghCall, Impl.AesGcm.X86.keyCall, hc, he, hg, ↓reduceIte, Bool.false_eq_true, Bool.and_true] <;> decide
+
 /-- `vg_aes_gcm_siv_open`. -/
 theorem open_wp (v : GcmImpl) (hti : TagInputEq) {s : State} (hs : openPre s) :
     WP isa («open» v.callees) s fun s' => abiPreserved s s' ∧ openX86.post s s' := by
+  refine WP.of_fp (open_fp v) ?_
   obtain h := onePre_open hs
   obtain L := lay_of h
   have hRb := L.rounds_le
@@ -2116,7 +2143,7 @@ theorem open_wp (v : GcmImpl) (hti : TagInputEq) {s : State} (hs : openPre s) :
   obtain f₂₇ : Frame (mutR (prmOf s)) s₁.mem s₇.mem := ((f₂.trans f₃).trans (f₄.trans f₅)).trans (hm₆ ▸ fM)
   -- The restore.
   refine WP.mono (exit_ok L Mk.env rfl (SavedAt.mut L f₂₇ sv₁) (by rw [ret_mut L f₂₇, ret₁]))
-    fun s' ⟨ga, hm, hax⟩ => ⟨ga, ?_⟩
+    fun s' ⟨ga, hm, hax⟩ hbp => ⟨ga hbp, ?_⟩
   -- What the pieces read.
   obtain n₃ : bytesAt s₃.mem (w64 (prmOf s).N) 12 = bytesAt s.mem (w64 (prmOf s).N) 12 := by
     rw [nonce_mut L (f₂.trans f₃), n₁]

@@ -120,12 +120,12 @@ open Spec.Weierstrass
 
 structure PkPre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x1, c.C.len⟩]
-  wr : s.wr = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s.gpr .x2, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size⟩
+  wr : s.wr = [⟨s.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s.gpr .x2, size c⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x2, size c⟩
   out_d : Region.Disjoint ⟨s.gpr .x0, 1 + 2 * c.C.len⟩ ⟨s.gpr .x1, c.C.len⟩
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x2, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x2, size c⟩
   out_fit : (s.gpr .x0).toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64
-  sc_fit : (s.gpr .x2).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .x2).toNat + size c ≤ 2 ^ 64
 
 
 theorem publicKeyWithStage_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Law c.C)
@@ -161,9 +161,9 @@ theorem publicKeyWithStage_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Law c.C)
   have g₂ : s₂.gpr = s₂N.gpr := rfl
   have m₂ : s₂.mem = s₂N.mem := rfl
   have w₂ : s₂.wr = s₁.wr := S₂.wr
-  have hwr₁ : s₁.wr = [⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s₀.gpr .x2, size⟩] := by rw [k₁.wr, hp.wr]
+  have hwr₁ : s₁.wr = [⟨s₀.gpr .x0, 1 + 2 * c.C.len⟩, ⟨s₀.gpr .x2, size c⟩] := by rw [k₁.wr, hp.wr]
   have sv₂ : ∀ i, sv c (s₀.gpr .x2) s₂ i = sv c (s₀.gpr .x2) s₂N i := fun _ => rfl
-  have hs₂' : Scr s₂ (s₀.gpr .x2) size := S₂.scr
+  have hs₂' : Scr s₂ (s₀.gpr .x2) (size c) := S₂.scr
   have F₂ : Fixed c (s₀.gpr .x2) sN.gpr s₂.mem := S₂.fixed
   obtain ⟨t', s', exm, xv, yv, hxl, hx, hyl, hy, bytes, rax, saved⟩ :=
     middle_ok hc hs₂' F₂ (by rw [sv₂]; exact S₂.acc_lt) (by rw [m₂]; exact S₂.flag)

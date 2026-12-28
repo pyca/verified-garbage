@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Narrows
 public import VerifiedGarbage.Proof.Ecdh.PPC64LE.Main
 public import VerifiedGarbage.Impl.Ecdh.P521.PPC64LE
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
@@ -10,8 +9,6 @@ public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Setup
 public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdh.Generic
-public import VerifiedGarbage.Proof.Ecdh.Widen
-public import VerifiedGarbage.Spec.Ecdh.P521
 import VerifiedGarbage.Proof.Ecdh.PPC64LE.P521.Lit
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P521
 import VerifiedGarbage.Proof.Framework.Contract
@@ -219,46 +216,9 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK)) :=
   Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
-
-/-! ## With `vg_ecdh_p521`'s working space -/
-
-/-- `satStateC` with `vg_ecdh_p521`'s working space. -/
-def satStateCW : State := { satStateC with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
-
-theorem satCW_pre :
-    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (abi.withConsts p521.constsK) 0
-      Spec.Ecdh.P521.scratchWords).pre satStateCW := by
-  have hl := constTbl_length p521
-  have held := tblSatMem_held p521 (by decide)
-  obtain ⟨W, eW⟩ : ∃ W, p521.constTbl = W := ⟨_, rfl⟩
-  have hk : p521.constsK = [(p521.constSym, W)] := by rw [← eW]; rfl
-  rw [hk]
-  rw [eW] at hl held
-  generalize e : satStateCW = s
-  sig_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract, Spec.Ecdh.Instance.exchangeSig,
-    Spec.P521.curve, Spec.Ecdh.P521.scratchWords, abi, argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld,
-    stackBelow]
-  subst e
-  rw [hl]
-  refine ⟨rfl, fun i hi => held i (by rw [hl]; exact hi), by decide, fun r hr => ?_, by decide, ?_⟩
-  · change r ∈ [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] at hr
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-  · repeat' apply And.intro
-    all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
-
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
-    Verified PPC64LE.target exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK) 0
-        Spec.Ecdh.P521.scratchWords) :=
-  Verified.widen (ecdh_verified8 hL hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
-    (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).2)
-    (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).1)
-    (fun _ _ _ h => Proof.Ecdh.post_narrow (narrows.withConsts _) h)
-    (fun _ _ _ _ h => Proof.Ecdh.pub_narrow (narrows.withConsts _) h) ⟨satStateCW, satCW_pre⟩
 
 end VG.Proof.Ecdh.PPC64LE.P521

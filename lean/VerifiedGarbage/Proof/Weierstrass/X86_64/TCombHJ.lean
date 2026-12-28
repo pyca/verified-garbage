@@ -58,7 +58,7 @@ variable {C : Curve}
 theorem fprogB_inline_self {M : Mod} (h₁ : M.fn = none) (h₂ : Mont.callOf M = none) (ops : List FOp) :
     (fprogB M ops).inline = fprogB M ops := by
   have hop : ∀ op, opProg M op = .block (opCode M op) := fun op => by
-    cases op <;> simp [opProg, fnCall?, opCall?, h₁, h₂]
+    rw [opProg_eq h₁, opCall?_none h₂]; rfl
   unfold fprogB
   induction ops with
   | nil => rfl

@@ -1935,14 +1935,12 @@ returns without secret residue. -/
 theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p521Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)) 56
-        Spec.Ecdh.P521.scratchWords) 32 :=
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)) 56) 32 :=
   framedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP521
       verified := Proof.Ecdh.PPC64LE.P521.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)
-      Spec.Ecdh.P521.scratchWords)
+    (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521))
     (by dsimp only; lit_decide)
     (hsat := by ppc_frame_sat)
 

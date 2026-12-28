@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.Mont.X86_64.MulP
 import VerifiedGarbage.Proof.Mont.X86_64.Ops
 import VerifiedGarbage.Proof.Weierstrass.X86_64.MontCall
+import VerifiedGarbage.Proof.Weierstrass.X86_64.SumCall
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 import VerifiedGarbage.Proof.Framework.Block
 
 /-!
@@ -281,6 +283,10 @@ theorem fnCall_wp {M : Mod} {op : FOp} {p : Prog isa} (h : fnCall? M op = some p
     rw [WP.block_append_iff, WP.block_append_iff] at hin
     exact WP.seq (WP.mono hin fun _ h => WP.seq h)
 
+/-- No function, no call. -/
+theorem opCall?_none {M : Mod} (h : Mont.callOf M = none) (op : FOp) : opCall? M op = none := by
+  cases op <;> simp only [opCall?, h, Mont.sumOf_none h, callFn?]
+
 /-- A call of P-521's or P-384's function (`opCall?`), inlined (`Code.inline`). -/
 theorem opCall_ok {M : Mod} {op : FOp} {p : Prog isa} (hc : opCall? M op = some p) {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hm : UnitMod m (2 ^ (64 * M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
@@ -289,40 +295,47 @@ theorem opCall_ok {M : Mod} {op : FOp} {p : Prog isa} (hc : opCall? M op = some 
     WP isa p.inline s fun s' =>
       OpKeep M base op.out s s' ∧ Inv M base size m Sl (op.out :: V) (op.run E) s' := by
   cases op with
-  | add o a b => simp [opCall?] at hc
-  | sub o a b => simp [opCall?] at hc
+  | add o a b =>
+    obtain ⟨f, body, hcall, hlow, rfl⟩ := callFn?_some hc
+    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hS hR
+    have hA := hI.lt a hR.1
+    have hB := hI.lt b hR.2
+    refine WP.mono (Mont.addCall_ok hcall hI.scr hI.mod hlow (hL.le o hS.1) (hL.le a hS.2.1) (hL.le b hS.2.2)
+      (by omega_using [hA, hB])) fun s' ⟨hk, heq⟩ => ⟨hk, hI.update hL hS.1 hk ?_ ?_⟩
+    · rw [heq]; exact Nat.mod_lt _ (by omega_using [hA])
+    · rw [heq, toM_add, hI.val a hR.1, hI.val b hR.2]
+  | sub o a b =>
+    obtain ⟨f, body, hcall, hlow, rfl⟩ := callFn?_some hc
+    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hS hR
+    have hA := hI.lt a hR.1
+    have hB := hI.lt b hR.2
+    refine WP.mono (Mont.subCall_ok hcall hI.scr hI.mod hlow (hL.le o hS.1) (hL.le a hS.2.1) (hL.le b hS.2.2) hA hB)
+      fun s' ⟨hk, heq⟩ => ⟨hk, hI.update hL hS.1 hk ?_ ?_⟩
+    · rw [heq]; exact Nat.mod_lt _ (by omega_using [hA])
+    · rw [heq, toM_sub (by omega_using [hB]), hI.val a hR.1, hI.val b hR.2]
   | mul o a b =>
-    simp only [opCall?] at hc
-    split at hc
-    · rename_i f body hcall
-      split at hc
-      · rename_i hlow
-        cases hc
-        simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false,
-          forall_eq_or_imp, forall_eq] at hS hR
-        rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
-            ⟨hn6, hf, ht, hbody⟩
-        · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
-            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-        · refine WP.mono (Mont.mulCall6_ok hbody hI.scr hI.mod hsp ht (hn6 ▸ hlow) (hL.le o hS.1)
-            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-        · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hL.le o hS.1)
-            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-        · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
-            (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
-            fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
-          rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
-      · cases hc
-    · cases hc
+    obtain ⟨f, body, hcall, hlow, rfl⟩ := callFn?_some hc
+    simp only [FOp.out, FOp.ins, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hS hR
+    rcases callOf_some hcall with ⟨hn9, hred, ht, hbody⟩ | ⟨hn6, hsp, ht, hbody⟩ | ⟨hn9, hf, ht, rfl⟩ |
+        ⟨hn6, hf, ht, hbody⟩
+    · refine WP.mono (Mont.mulCall_ok hbody hI.scr hI.mod hred ht (hn9 ▸ hlow) (hL.le o hS.1)
+        (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+        fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+      rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+    · refine WP.mono (Mont.mulCall6_ok hbody hI.scr hI.mod hsp ht (hn6 ▸ hlow) (hL.le o hS.1)
+        (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+        fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+      rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+    · refine WP.mono (Mont.mulCallN_ok hI.scr hI.mod hf hn9 ht (hn9 ▸ hlow) (hL.le o hS.1)
+        (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+        fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+      rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
+    · refine WP.mono (Mont.mulCallN6_ok hbody hI.scr hI.mod hf hn6 ht (hn6 ▸ hlow) (hL.le o hS.1)
+        (hL.le a hS.2.1) (hL.le b hS.2.2) (hI.lt b hR.2))
+        fun s' ⟨hk, hlt, heq⟩ => ⟨hk, hI.update hL hS.1 hk hlt ?_⟩
+      rw [toM_mul hm heq, hI.val a hR.1, hI.val b hR.2]
 
-/-- One operation, a call for a product modulo P-521's or P-384's `p` with the
-functions' temporary area, or P-521's `n` (`opProg`), inlined
+/-- One operation, a call where `opCall?` makes one (`opProg`), inlined
 (`Code.inline`). -/
 theorem opProg_ok {M : Mod} {base : Addr} {size m : Nat} [NeZero m] {Sl : Nat → Prop} (hL : Lay M size Sl)
     (hm : UnitMod m (2 ^ (64 * M.n))) {V : List Nat} {E : Nat → Fin m} {s : State}
@@ -354,7 +367,7 @@ theorem opMulN_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
   cases hfc : fnCall? M (.mul o a b) with
   | some p => exact fnCall_wp hfc hin
   | none =>
-  simp only [Option.getD_none, opCall?]
+  simp only [Option.getD_none, opCall?, callFn?]
   cases hcall : Mont.callOf M with
   | none => exact hin
   | some p =>
@@ -419,7 +432,7 @@ theorem opMulP_ok {M : Mod} {base : Addr} {Z m : Nat} {s : State} (hs : Scr s ba
   cases hfc : fnCall? M (.mul o a b) with
   | some p => exact fnCall_wp hfc hin
   | none =>
-  simp only [Option.getD_none, opCall?]
+  simp only [Option.getD_none, opCall?, callFn?]
   cases hcall : Mont.callOf M with
   | none => exact hin
   | some p =>
@@ -440,7 +453,7 @@ function (`vg_<curve>_add_complete`), runs as they do inlined. -/
 theorem fprogB_noCalls {M : Mod} (hf : M.fn = none) (h : Mont.callOf M = none) (ops : List FOp) :
     (fprogB M ops).noCalls = true := by
   obtain hop : ∀ op, (opProg M op).noCalls = true := fun op => by
-    rw [opProg_eq hf]; cases op <;> simp [opCall?, h, Code.noCalls]
+    rw [opProg_eq hf, opCall?_none h]; rfl
   unfold fprogB
   induction ops with
   | nil => rfl

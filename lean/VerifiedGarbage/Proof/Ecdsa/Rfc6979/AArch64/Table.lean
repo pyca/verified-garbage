@@ -1389,7 +1389,7 @@ theorem ce_two {t₁ t₂ : State} {r : Reg} (hr : r ∉ linkRegs) {x : BitVec 6
 
 theorem scr_sub {dn : Nat} {E : Impl.Ecdsa.AArch64.Cfg} {L : Lay dn E} {r : Region}
     (h : Region.Sub r ⟨L.scr + BitVec.ofNat 64 1216, 3792⟩) : Safe L r :=
-  .inr (.inl (sub_trans h (Offset.sub_base _ (by omega_using []))))
+  .inr (.inl (sub_trans h (Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E]))))
 
 theorem hinit_piece : Piece P (IA P) (.call P.H.hmacInitAnyN P.H.hmacInitAny) (Tt P) := by
   refine Piece.of (AArch64.RelCT.callEx P.A.1 P.A.2.1 fun _ _ ⟨⟨L, _, _, _, _⟩, hL, _, _, c₁, c₂, a₁, a₂⟩ => by
@@ -1529,7 +1529,7 @@ theorem cp_ct {Φ : Pr P} {p q : Lay P.I.hashLen P.R.E → Addr} {n : Nat}
 
 /-- The copy of the 384 bytes at `scratch + a` to `scratch + d`, apart. -/
 theorem copy384_piece {Φ : Pr P} {a d : Nat} (ha : a < 4096) (hd : d < 4096) (hsep : a + 384 ≤ d ∨ d + 384 ≤ a)
-    (hd₂ : d + 384 ≤ 8192) (ht : TaintOk [] (([.ldrSp .x9 fScratch] : List Instr) ++ ([.addImm .x .x11 .x9 a] : List Instr) ++
+    (hd₂ : d + 384 ≤ 5952) (ht : TaintOk [] (([.ldrSp .x9 fScratch] : List Instr) ++ ([.addImm .x .x11 .x9 a] : List Instr) ++
       ([.addImm .x .x12 .x9 d] : List Instr) ++ ([.movz .x .x13 (BitVec.ofNat 16 384) 0] : List Instr))) :
     Piece P Φ (.seq (.block (([.ldrSp .x9 fScratch] : List Instr) ++ ([.addImm .x .x11 .x9 a] : List Instr) ++
       ([.addImm .x .x12 .x9 d] : List Instr) ++ ([.movz .x .x13 (BitVec.ofNat 16 384) 0] : List Instr))) Cfg.cpLoop) (Tt P) :=

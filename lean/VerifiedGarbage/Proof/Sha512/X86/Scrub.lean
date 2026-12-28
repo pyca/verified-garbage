@@ -148,16 +148,22 @@ theorem shape384 : ShapeD (P := params384) md 48 where
   le := by decide
   len := shape.len
   out s hbx hax hin hout hd := out64_take (n := 6) (by decide) s hbx hax hin hout hd
+  lenFp := shape.lenFp
+  outFp := by decide
 
 theorem shape512_256 : ShapeD (P := params512_256) md 32 where
   le := by decide
   len := shape.len
   out s hbx hax hin hout hd := out64_take (n := 4) (by decide) s hbx hax hin hout hd
+  lenFp := shape.lenFp
+  outFp := by decide
 
 theorem shape512_224 : ShapeD (P := params512_224) md 28 where
   le := by decide
   len := shape.len
   out s hbx hax hin hout hd := out224_ok s hbx hax hin hout hd
+  lenFp := shape.lenFp
+  outFp := by decide
 
 namespace Finalize
 

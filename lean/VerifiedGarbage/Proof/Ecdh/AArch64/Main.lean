@@ -47,9 +47,9 @@ theorem finish_eq (c : Cfg) : Impl.Ecdh.AArch64.Cfg.finish c =
   simp only [Impl.Ecdh.AArch64.Cfg.finish, List.append_assoc]
 
 /-- `x` or zeros, the return value and the callee-saved registers. -/
-theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {out : Addr}
+theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + c.C.len ≤ 2 ^ 64) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size c⟩)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.Ecdh.AArch64.Cfg.finish c)) s fun s' =>
@@ -85,12 +85,12 @@ theorem ecFinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s bas
   obtain hx3₂ : s₂.gpr .x3 = if b then BitVec.allOnes 64 else 0 := by
     rw [k₂.gpr _ (by decide), e₁, hf]
   obtain hsv₂ : Spill.Saved base g Cfg.saved s₂.mem := by
-    obtain h16 : ∀ w ∈ [(size, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
-      simp only [List.mem_singleton] at hw; subst hw; decide
+    obtain h16 : ∀ w ∈ [(size c, 2 ^ 64)], 64 ≤ w.1 := fun w hw => by
+      simp only [List.mem_singleton] at hw; subst hw; have := size_cases c; dsimp only; omega_arith
     exact Saved.unch (hm₁ ▸ hsv) h16 U₂
   refine restores_ok hs₂.x0 (fun p hp => ?_) hsv₂ fun s₃ R₃ => ?_
   · have := saved_lt p hp
-    exact ⟨_, List.mem_append_right _ hs₂.wr, hs₂.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    exact ⟨_, List.mem_append_right _ hs₂.wr, hs₂.contains (by have := size_cases c; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₃) fun s₄ ⟨e₄, k₄⟩ => ⟨?_, ?_, fun r hr => ?_⟩
   · rw [k₄.mem, R₃.mem, e₂, hm₁]
   · have hx3 : Reg.x3 ∉ Cfg.saved.map Prod.fst := by decide
@@ -112,11 +112,11 @@ abbrev ok (c : Cfg) (base : Addr) (s : State) (V : Prop) [Decidable V] : Bool :=
   decide ((V ∧ 0 < sv c base s D ∧ sv c base s D < c.C.n) ∧ sv c base s RZ ≠ 0)
 
 /-- `x`, the checks of `d` and `Z`, and the result. -/
-theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hacc : sv c base s ACC < c.C.p)
     {V : Prop} [Decidable V] (hflag : word s.mem base (c.sl FLAG) = mask V) {out : Addr}
     (hx20 : s.gpr .x20 = out) (hfit : out.toNat + c.C.len ≤ 2 ^ 64) (hw : (⟨out, c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size⟩) :
+    (hd : Region.Disjoint ⟨out, c.C.len⟩ ⟨base, size c⟩) :
     WP isa (Impl.Ecdh.AArch64.Cfg.middle c) s fun s' => ∃ xv, xv < c.C.p ∧
       Fin.ofNat c.C.p xv =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RX) * toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) ∧
@@ -129,7 +129,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq]
   obtain hM := modP_of hc F.mp
   have hone : sv c base s ONE = 1 := F.one
@@ -213,23 +213,23 @@ variable {c : Cfg}
 the contract says and apart from each other as it says. -/
 structure EPre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, 1 + 2 * c.C.len⟩]
-  wr : s.wr = [⟨s.gpr .x0, c.C.len⟩, ⟨s.gpr .x3, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .x0, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  peer_sc : Region.Disjoint ⟨s.gpr .x2, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
+  wr : s.wr = [⟨s.gpr .x0, c.C.len⟩, ⟨s.gpr .x3, size c⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .x0, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .x2, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
   out_fit : (s.gpr .x0).toNat + c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .x3).toNat + size c ≤ 2 ^ 64
 
 /-- `EPre`, where the code may also write the working space at lengths `Z`
 (a multiplication that uses more of it than `size`). -/
 structure EPreX (c : Cfg) (Z : List Nat) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, 1 + 2 * c.C.len⟩]
-  wr : s.wr = [⟨s.gpr .x0, c.C.len⟩, ⟨s.gpr .x3, size⟩] ++ Z.map fun z => ⟨s.gpr .x3, z⟩
-  out_sc : Region.Disjoint ⟨s.gpr .x0, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size⟩
-  peer_sc : Region.Disjoint ⟨s.gpr .x2, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size⟩
+  wr : s.wr = [⟨s.gpr .x0, c.C.len⟩, ⟨s.gpr .x3, size c⟩] ++ Z.map fun z => ⟨s.gpr .x3, z⟩
+  out_sc : Region.Disjoint ⟨s.gpr .x0, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x3, size c⟩
+  peer_sc : Region.Disjoint ⟨s.gpr .x2, 1 + 2 * c.C.len⟩ ⟨s.gpr .x3, size c⟩
   out_fit : (s.gpr .x0).toNat + c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .x3).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .x3).toNat + size c ≤ 2 ^ 64
   z_fit : ∀ z ∈ Z, (s.gpr .x3).toNat + z ≤ 2 ^ 64
   z_enc : ∀ z ∈ Z, z ≤ 32768
 
@@ -318,7 +318,7 @@ theorem exchangeWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   rw [exchangeWithWindow_eq]
@@ -355,7 +355,7 @@ theorem exchangeWithWindow_ok (window : Prog isa) (hwindow : WindowOk (winQ c) c
     sv_unch U₃ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
   obtain x₃ : sv c (s₀.gpr .x3) s₃ E = sv c (s₀.gpr .x3) s₂ E := e₃ (by decide) (by decide) (by decide)
   -- The peer's key has not changed.
-  obtain W₂ : Outside (s₀.gpr .x3) 0 size s₀.mem s₂.mem := fun x hx =>
+  obtain W₂ : Outside (s₀.gpr .x3) 0 (size c) s₀.mem s₂.mem := fun x hx =>
     (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.mem x)
   obtain hq0 : s₂.mem (s₀.gpr .x2) = s₀.mem (s₀.gpr .x2) := by
     have := keep_of_disjoint' W₂ hp.peer_sc (by omega_arith) (i := 0) (by omega_arith) (by omega_arith)

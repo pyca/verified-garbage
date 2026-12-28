@@ -19,7 +19,7 @@ What the proof of `Impl.Ecdsa.AArch64.Cfg.sign` needs of a curve (`CfgOk`)
 and of its arguments (`Pre`), for any curve of `n` words, and the state
 `setup` leaves (`SetupPost`), as on x86-64 (`Proof/Ecdsa/X86_64/Layout.lean`).
 
-The working space is the `8192` bytes at `scratch`: the saved registers in
+The working space is the `size c` bytes at `scratch` (8,192 bytes for every curve so far): the saved registers in
 `[0, 64)`, the slots `c.sl i = 64 + 8 n i` of `n` words for `i < nslots` (but,
 for six or nine words, the temporary area `TMP`, at `Mont.moAt n`, where a
 call of a Montgomery product's function may write: `sl_tmp`), and
@@ -37,7 +37,23 @@ open VG.Impl.Ecdsa.AArch64
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 
 /-- The size of the working space, in bytes. -/
-abbrev size : Nat := 8192
+def size (_c : Cfg) : Nat := 8192
+
+/-- What the proofs that hold for every curve know of the size: a six-word curve may have a smaller one. -/
+theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5952 := .inl rfl
+
+theorem size_pos (c : Cfg) : 0 < size c := by have := size_cases c; omega
+
+theorem size_ge (c : Cfg) : 5952 ≤ size c := by have := size_cases c; omega
+
+theorem size_of {c : Cfg} (h : c.n ≠ 6) : size c = 8192 := by have := size_cases c; omega
+
+theorem size_enc (c : Cfg) : size c ≤ 32768 := by have := size_cases c; omega
+
+/-- The curves that have all of the 8,192 bytes, which the joint table of verification and
+the general multiplication's table fill. -/
+class Full (c : Cfg) : Prop where
+  size : size c = 8192
 
 /-- What the calls of the complete addition's function need of the curve
 (`Cfg.pointOps`): at most four words, a callee keeping the callee-saved
@@ -99,11 +115,11 @@ structure BaseCfgOk (c : Cfg) : Prop where
   `CT`, or past the registers or between the numbered slots and the working
   slots, in the working space and not the products' (`moAt`). -/
   inv_at : c.inverse = none ∨ (c.sl CT ≤ c.invTbl ∧ c.invTbl % 8 = 0 ∧
-    c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ size ∧
+    c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ size c ∧
     ((c.invTmp = slot c.n TMP ∧ c.invTmp + 8 * c.n ≤ c.sl CT) ∨
       ((c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ c.invTmp ∨
           (c.sl nslots ≤ c.invTmp ∧ c.invTmp + 8 * c.n ≤ c.invTbl)) ∧
-        c.invTmp + 8 * c.n ≤ size ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
+        c.invTmp + 8 * c.n ≤ size c ∧ c.invTmp % 8 = 0 ∧ c.invTmp ≠ Mont.moAt c.n)))
   /-- The inversion's function keeps the callee-saved registers but those it saves
   (`invKept`) and `x30`, and its code writes neither `v29` nor the low halves of the callee-saved vector registers, and
   opens no frame. -/
@@ -133,14 +149,14 @@ instance {c : Cfg} : Coe (CfgOk c) (BaseCfgOk c) := ⟨CfgOk.toBaseCfgOk⟩
 
 /-- A table of constants `ws` at `T`: readable, held, not wrapping around,
 and apart from the working space at `base`. -/
-structure TblPreW (ws : List (BitVec 64)) (s : State) (T base : Addr) : Prop where
+structure TblPreW (len : Nat) (ws : List (BitVec 64)) (s : State) (T base : Addr) : Prop where
   rd : (⟨T, 8 * ws.length⟩ : Region) ∈ s.rd
   held : ∀ i < ws.length, s.mem.readW (T + BitVec.ofNat 64 (8 * i)) 64 = ws.getD i 0
   fit : T.toNat + 8 * ws.length ≤ 2 ^ 64
-  sc : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, size⟩
+  sc : Region.Disjoint ⟨T, 8 * ws.length⟩ ⟨base, len⟩
 
 /-- The comb's tables (`Cfg.combWords`) at `T`. -/
-abbrev TblPre (c : Cfg) := TblPreW c.combWords
+abbrev TblPre (c : Cfg) := TblPreW (size c) c.combWords
 
 /-- The arguments: `out = x0` (`2 len` bytes), `d = x1`, `digest = x2`,
 `k = x3` (`len` bytes each) and `scratch = x4`, and the comb's tables at
@@ -149,22 +165,22 @@ contract says and apart from each other as it says. -/
 structure Pre (c : Cfg) (s : State) : Prop where
   rd : s.rd = [⟨s.gpr .x1, c.C.len⟩, ⟨s.gpr .x2, c.C.len⟩, ⟨s.gpr .x3, c.C.len⟩,
     ⟨s.syms c.tsym, 8 * c.combWords.length⟩]
-  wr : s.wr = [⟨s.gpr .x0, 2 * c.C.len⟩, ⟨s.gpr .x4, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x4, size⟩
+  wr : s.wr = [⟨s.gpr .x0, 2 * c.C.len⟩, ⟨s.gpr .x4, size c⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x4, size c⟩
   out_d : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x1, c.C.len⟩
   out_digest : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x2, c.C.len⟩
   out_k : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x3, c.C.len⟩
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x4, size⟩
-  digest_sc : Region.Disjoint ⟨s.gpr .x2, c.C.len⟩ ⟨s.gpr .x4, size⟩
-  k_sc : Region.Disjoint ⟨s.gpr .x3, c.C.len⟩ ⟨s.gpr .x4, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x4, size c⟩
+  digest_sc : Region.Disjoint ⟨s.gpr .x2, c.C.len⟩ ⟨s.gpr .x4, size c⟩
+  k_sc : Region.Disjoint ⟨s.gpr .x3, c.C.len⟩ ⟨s.gpr .x4, size c⟩
   out_fit : (s.gpr .x0).toNat + 2 * c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .x4).toNat + size ≤ 2 ^ 64
+  sc_fit : (s.gpr .x4).toNat + size c ≤ 2 ^ 64
   tbl : TblPre c s (s.syms c.tsym) (s.gpr .x4)
 
 /-- The output facts used after scalar multiplication. -/
 structure SignOutput (c : Cfg) (s : State) : Prop where
-  wr : s.wr = [⟨s.gpr .x0, 2 * c.C.len⟩, ⟨s.gpr .x4, size⟩]
-  out_sc : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x4, size⟩
+  wr : s.wr = [⟨s.gpr .x0, 2 * c.C.len⟩, ⟨s.gpr .x4, size c⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .x0, 2 * c.C.len⟩ ⟨s.gpr .x4, size c⟩
   out_fit : (s.gpr .x0).toNat + 2 * c.C.len ≤ 2 ^ 64
 
 instance {c : Cfg} {s : State} : Coe (Pre c s) (SignOutput c s) :=
@@ -175,14 +191,14 @@ arguments of other functions that run it): the working space `scratch = x4`
 writable, and `k = x3`, `d = x1` and `digest = x2` (`len` bytes each)
 readable and apart from it. -/
 structure SetupPre (c : Cfg) (s : State) : Prop where
-  wr : (⟨s.gpr .x4, size⟩ : Region) ∈ s.wr
+  wr : (⟨s.gpr .x4, size c⟩ : Region) ∈ s.wr
   k_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .x3 + BitVec.ofNat 64 e) 8
   d_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 e) 8
   digest_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .x2 + BitVec.ofNat 64 e) 8
-  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x4, size⟩
-  digest_sc : Region.Disjoint ⟨s.gpr .x2, c.C.len⟩ ⟨s.gpr .x4, size⟩
-  k_sc : Region.Disjoint ⟨s.gpr .x3, c.C.len⟩ ⟨s.gpr .x4, size⟩
-  sc_fit : (s.gpr .x4).toNat + size ≤ 2 ^ 64
+  d_sc : Region.Disjoint ⟨s.gpr .x1, c.C.len⟩ ⟨s.gpr .x4, size c⟩
+  digest_sc : Region.Disjoint ⟨s.gpr .x2, c.C.len⟩ ⟨s.gpr .x4, size c⟩
+  k_sc : Region.Disjoint ⟨s.gpr .x3, c.C.len⟩ ⟨s.gpr .x4, size c⟩
+  sc_fit : (s.gpr .x4).toNat + size c ≤ 2 ^ 64
 
 theorem Pre.setup {c : Cfg} {s : State} (hp : Pre c s) (hc : BaseCfgOk c) : SetupPre c s where
   wr := by rw [hp.wr]; simp
@@ -221,10 +237,10 @@ working space at `base = x4`: `x0 = base`, `out` in `x20`, `x19`–`x25` in
 `shAt`), the constants in theirs, and the flag all ones; only `x0`, `x1`,
 `x2`, `x5`, `x16`, `x17` and `x20` and the working space changed. -/
 structure SetupPost (c : Cfg) (hs : Option Nat) (s₀ : State) (base : Addr) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   x20 : s.gpr .x20 = s₀.gpr .x0
   keep : KeepRegs [.x0, .x1, .x2, .x5, .x16, .x17, .x20] s₀ s
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   saved : Spill.Saved base s₀.gpr Cfg.saved s.mem
   k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x3) c.C.len) >>> shAt c hs K
   d : sv c base s D = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x1) c.C.len) >>> shAt c hs D
@@ -356,17 +372,17 @@ theorem sl_inj (c : Cfg) (hn : 0 < c.n) {i j : Nat} (h : c.sl i = c.sl j)
   omega_arith
 
 /-- Every slot is in the working space. -/
-theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ size := by
+theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ size c := by
   by_cases hiT : i = TMP
   · subst hiT
     rw [Cfg.sl]; split
-    · simp only [Mont.moAt]; show _ ≤ 8192; omega_arith
-    · simp only [slot, TMP]; show _ ≤ 8192; omega_arith
+    · simp only [Mont.moAt]; have := size_cases c; omega_arith
+    · simp only [slot, TMP]; have := size_cases c; omega_arith
   rw [sl_eq c i hiT]
   have := Nat.mul_le_mul_left (8 * c.n) hi
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_arith)
-  show _ ≤ 8192
+  have := size_cases c
   omega_arith
 
 /-- A slot below `45` is apart from the scalar's table of bits and the
@@ -399,13 +415,13 @@ theorem sl_own (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hT : i ≠ TMP
   omega_arith
 
 /-- Every table is in the working space. -/
-theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ size := by
+theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ size c := by
   rw [bitsAt_eq]
   have := Nat.mul_le_mul_left (64 * c.n) hj
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_arith)
   have : 64 * c.n * 3 ≤ 64 * 9 * 3 := Nat.mul_le_mul_right _ (by omega_arith)
-  show _ ≤ 8192
+  have := size_cases c
   omega_arith
 
 /-- The table of the scalar's bits, and a word past it, are in the first

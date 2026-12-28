@@ -37,9 +37,9 @@ namespace VG.Artifacts.Go.X86_64Go
 
 public def artifacts : List (Artifact X86_64Go.target) :=
   Artifact.toGoX86_64s
-    [Spec.EcKey.P384.publicKeyApi, Spec.EcKey.P521.publicKeyApi,
-      Spec.Ecdh.P384.exchangeApi, Spec.Ecdh.P521.exchangeApi,
-      Spec.Ecdsa.P384.verifyHashApi, Spec.Ecdsa.P521.verifyHashApi,
+    [Spec.EcKey.P384.publicKeyApi, Spec.EcKey.P521.publicKeyWideApi,
+      Spec.Ecdh.P384.exchangeApi, Spec.Ecdh.P521.exchangeWideApi,
+      Spec.Ecdsa.P384.verifyHashApi, Spec.Ecdsa.P521.verifyHashWideApi,
       Spec.MlKem.checkEkApi, Spec.MlKem.encapsApi, Spec.MlKem.encapsHApi,
       Spec.MlKem.keyGenMatrixApi, Spec.MlKem.decapsMatrixApi,
       Spec.MlKem1024.checkEkApi, Spec.MlKem1024.encapsApi, Spec.MlKem1024.encapsHApi,

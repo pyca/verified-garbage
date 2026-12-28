@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFImY4AAAAImw5AAAAIm46AAAAImo7AAAAItcJASLfCQIg+d/idoB+rmAAAAAiEpAg8cBvgAAAACD/3E="
+        r#".base64 "i0QkFImY4AAAAImw5AAAAIm46AAAAItcJASLfCQIg+d/idoB+rmAAAAAiEpAg8cBvgAAAACD/3E="
 jae 20f
 jmp 21f
 20:
@@ -40,7 +40,7 @@ jmp 28f
 call {vg_sha512_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i0QkEItLBA/JiQiLCw/JiUgEi0sMD8mJSAiLSwgPyYlIDItLFA/JiUgQi0sQD8mJSBSLSxwPyYlIGItLGA/JiUgci0skD8mJSCCLSyAPyYlIJItLLA/JiUgoi0soD8mJSCyLSzQPyYlIMItLMA/JiUg0i0s8D8mJSDiLSzgPyYlIPItEJBSLmOAAAACLsOQAAACLuOgAAACLqOwAAADD"
+.base64 "i0QkEItLBA/JiQiLCw/JiUgEi0sMD8mJSAiLSwgPyYlIDItLFA/JiUgQi0sQD8mJSBSLSxwPyYlIGItLGA/JiUgci0skD8mJSCCLSyAPyYlIJItLLA/JiUgoi0soD8mJSCyLSzQPyYlIMItLMA/JiUg0i0s8D8mJSDiLSzgPyYlIPItEJBSLmOAAAACLsOQAAACLuOgAAADD"
 .p2align 6"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )

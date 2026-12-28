@@ -13,15 +13,16 @@ namespace VG.Proof.EcKey.Compressed.AArch64
 
 open VG VG.AArch64
 
-def compressContract (C : Spec.Weierstrass.Curve) : Contract isa where
+/-- The contract with a working space of `len` bytes. -/
+def compressContract (C : Spec.Weierstrass.Curve) (len : Nat := 8192) : Contract isa where
   pre s :=
     let out : Region := ⟨s.gpr .x0, C.len + 1⟩
     let pk : Region := ⟨s.gpr .x1, 2 * C.len + 1⟩
-    let ws : Region := ⟨s.gpr .x2, 8192⟩
+    let ws : Region := ⟨s.gpr .x2, len⟩
     s.rd = [pk] ∧ s.wr = [out, ws] ∧
       pk.Disjoint out ∧ pk.Disjoint ws ∧ out.Disjoint ws ∧
       (s.gpr .x0).toNat + C.len + 1 ≤ 2 ^ 64 ∧
-      (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .x2).toNat + len ≤ 2 ^ 64
   post s s' :=
     match Spec.EcKey.compressPublicKey C (Spec.EcKey.bytesAt s.mem (s.gpr .x1) (2 * C.len + 1)) with
     | some bs => (s'.gpr .x0).setWidth 32 = 1 ∧
@@ -50,7 +51,7 @@ theorem compress_implies (I : Spec.EcKey.Instance)
       abi, argRegs, compressContract]
   sat := hsat
 
-def satState (len : Nat) : State where
+def satState (len : Nat := 8192) : State where
   gpr r := match r with
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000

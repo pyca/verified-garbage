@@ -717,7 +717,7 @@ theorem exec_mov32_immB (r : Reg) (v : BitVec 32) (s : State) :
 theorem opProg_mul_call {f : String} {body : Prog isa} {M : Mod} (hc : Mont.callOf M = some (f, body))
     (hfn : M.fn = none) {o a b : Nat} (hl : Mont.lowArgs M.n o a b = true) :
     opProg M (.mul o a b) = Mont.mulCall f body o a b := by
-  simp only [opProg, fnCall?, hfn, Option.bind_none, Option.getD_none, opCall?, hc, hl, ↓reduceIte,
+  simp only [opProg, fnCall?, hfn, Option.bind_none, Option.getD_none, opCall?, callFn?, hc, hl, ↓reduceIte,
     Option.getD_some]
 
 /-- `sub rbx, d` then `cmp rbx, k`, for `rbx = x ≥ d`. -/

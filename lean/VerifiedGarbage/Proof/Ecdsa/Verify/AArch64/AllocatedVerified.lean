@@ -203,7 +203,7 @@ theorem verify_of_joint_inverse (hc : CfgOk c) {ts : String} {ws : List (BitVec 
       (.seq inverse (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c)
       (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))))
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
-      Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
+      Mid c s₀ base g s → TblPreW (size c) ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
       Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
         (tmv c.C c.n base s (c.sl ONEP)) P →
@@ -1549,7 +1549,7 @@ open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstra
 open VG.Proof.Ecdsa.AArch64 Spec.Weierstrass
 
 theorem jointPrep_trace {base : Addr} :
-    RelCT isa (fun s t => Scr s base size ∧ Scr t base size ∧ s.sp=t.sp ∧
+    RelCT isa (fun s t => Scr s base (size p256) ∧ Scr t base (size p256) ∧ s.sp=t.sp ∧
       sv p256 base s U=sv p256 base t U ∧ sv p256 base s V=sv p256 base t V)
       jointPrepProgram (fun _ _ => True) := by
   intro s t ts tt s' t' ⟨hs,ht,hsp,hu,hv⟩ es et
@@ -1653,8 +1653,8 @@ theorem jointBoundary_generators (hc : CfgOk p256) (hC : Law p256.C)
   have ls := JointGenerator.of_pre hc hC hT ps.tbl rfl
   have rt := JointGenerator.of_pre hc hC hT pt.tbl rfl
   rw [←bs,←pub.table] at rt
-  exact ⟨jointGenerator_unch ls ms.unch ms.rd ms.wr ms.syms (by simp),
-    jointGenerator_unch rt mt.unch mt.rd mt.wr mt.syms (by simp)⟩
+  exact ⟨jointGenerator_unch ls ms.unch ms.rd ms.wr ms.syms (by simp [Ecdsa.AArch64.size]),
+    jointGenerator_unch rt mt.unch mt.rd mt.wr mt.syms (by simp [Ecdsa.AArch64.size])⟩
 
 end VG.Proof.Ecdsa.Verify.AArch64
 
@@ -1752,10 +1752,10 @@ theorem allocatedPrepTable_relCT (hc : CfgOk p256) (hC : Law p256.C) (hO : Prime
 
 theorem AllocatedTablePair.generators {base T : Addr} {P G : Point p256.C} {u v : Nat}
     {a b s t : State} (h : AllocatedTablePair base P u v a b s t)
-    (ga : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base size G T a)
-    (gb : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base size G T b) :
-    Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base size G T s ∧
-    Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base size G T t := by
+    (ga : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base (size p256) G T a)
+    (gb : Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base (size p256) G T b) :
+    Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base (size p256) G T s ∧
+    Weierstrass.AArch64.JointGenerator P256Joint.cfg p256.C base (size p256) G T t := by
   obtain ⟨_,_,_,_,_,pa,pb,ka,kb,sa,sb,_,_⟩ := h
   have ga' := jointGenerator_unch ga pa.unch pa.keep.rd pa.keep.wr pa.syms (by decide +kernel)
   have gb' := jointGenerator_unch gb pb.unch pb.keep.rd pb.keep.wr pb.syms (by decide +kernel)
@@ -2023,7 +2023,7 @@ theorem jacPublicG_of_spec {s₁ s₂ : State}
 /-- The precondition the proofs are written against. -/
 theorem vpreG_of {s : State} (h : verifyGAArch64.pre s) : VPreG s := by
   obtain ⟨h1,h2,h3,h4,h5,h6,held,fit,hdw⟩ := h
-  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp)⟩⟩
+  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp [Ecdsa.AArch64.size])⟩⟩
 
 end VG.Proof.Ecdsa.Verify.AArch64
 
@@ -2191,9 +2191,9 @@ theorem mid_with_inverse_ok (hc : CfgOk c)
     (h0r : Reg.x0∉rs) (hfixed : FixedOk c W)
     (hsep : ∀ {i},i<45 → i∉[ACC,TMP] → ∀ w∈W,
       c.sl i+8*c.n≤w.1 ∨ w.1+w.2≤c.sl i)
-    (hbound : ∀ w∈W,w.1+w.2≤size)
-    (hinverse : ∀ {s : State} {base : Addr},Scr s base size →
-      ModOkA c.MN' size c.C.n s.mem base → wordsVal s.mem base (c.sl KM) c.n<c.C.n →
+    (hbound : ∀ w∈W,w.1+w.2≤(size c))
+    (hinverse : ∀ {s : State} {base : Addr},Scr s base (size c) →
+      ModOkA c.MN' (size c) c.C.n s.mem base → wordsVal s.mem base (c.sl KM) c.n<c.C.n →
       WP isa inverse s fun t => KeepRegs rs s t ∧ Unch base W s.mem t.mem ∧
         wordsVal t.mem base (c.sl ACC) c.n<c.C.n ∧
         toM c.C.n (2^(64*c.n)) (wordsVal t.mem base (c.sl ACC) c.n)=
@@ -2208,7 +2208,7 @@ theorem mid_with_inverse_ok (hc : CfgOk c)
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   have hn3 := hc.n_ge
   have F := hF.fixed
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   obtain hr2lt : ∀ {m : Mem}, wordsVal m base (c.sl R2N) c.n = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n →
       wordsVal m base (c.sl R2N) c.n < c.C.n := fun h => by rw [h]; exact Nat.mod_lt _ (by omega_arith)
   rw [scalars_eq]
@@ -2379,16 +2379,16 @@ theorem allocatedInverse_fixed : FixedOk p256 invAllocatedOuterW := by unfold Fi
 theorem allocatedInverse_apart : ∀ i<45,i∉[ACC,TMP] → ∀ w∈invAllocatedOuterW,
     p256.sl i+8*p256.n≤w.1 ∨ w.1+w.2≤p256.sl i := by decide +kernel
 
-theorem allocatedInverse_bound : ∀ w∈invAllocatedOuterW,w.1+w.2≤size := by decide
+theorem allocatedInverse_bound : ∀ w∈invAllocatedOuterW,w.1+w.2≤(size p256) := by decide
 
 /-- P-256's powers' modulus modulo `n` is `MN'`: its inversions are inline. -/
-theorem p256_invM (hI : InvSounds) {base : Addr} {m : Mem} (hm : ModOkA p256.MN' size p256.C.n m base) :
-    ModOkA invAllocatedCfg.M size p256.C.n m base :=
+theorem p256_invM (hI : InvSounds) {base : Addr} {m : Mem} (hm : ModOkA p256.MN' (size p256) p256.C.n m base) :
+    ModOkA invAllocatedCfg.M (size p256) p256.C.n m base :=
   modOkA_inv (p256_ok hI) hm (.inr rfl) rfl rfl
 
 theorem allocatedInverse_ok (hI : InvSounds) (hT : InvToM p256.C.n)
-    {s : State} {base : Addr} (hs : Scr s base size)
-    (hm : ModOkA p256.MN' size p256.C.n s.mem base)
+    {s : State} {base : Addr} (hs : Scr s base (size p256))
+    (hm : ModOkA p256.MN' (size p256) p256.C.n s.mem base)
     (hx : wordsVal s.mem base (p256.sl KM) p256.n<p256.C.n) :
     WP isa P256Allocated.inverse s fun t =>
       KeepRegs invAllocatedOuterRegs s t ∧ Unch base invAllocatedOuterW s.mem t.mem ∧

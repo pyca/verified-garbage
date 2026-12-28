@@ -216,7 +216,6 @@ vg_sha512_update:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
@@ -330,7 +329,6 @@ vg_sha512_update:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	lea esp, [esp+1404]
 	pxor xmm0, xmm0
 	lea esp, [esp-1424]
@@ -380,7 +378,6 @@ vg_sha512_finalize:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 127
@@ -510,7 +507,6 @@ vg_sha512_finalize:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	lea esp, [esp+1400]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -563,7 +559,6 @@ vg_sha384_finalize:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 127
@@ -681,7 +676,6 @@ vg_sha384_finalize:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	lea esp, [esp+1400]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -734,7 +728,6 @@ vg_sha512_256_finalize:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 127
@@ -840,7 +833,6 @@ vg_sha512_256_finalize:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	lea esp, [esp+1400]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -893,7 +885,6 @@ vg_sha512_224_finalize:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 127
@@ -996,7 +987,6 @@ vg_sha512_224_finalize:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	lea esp, [esp+1400]
 	pxor xmm0, xmm0
 	mov ecx, 0

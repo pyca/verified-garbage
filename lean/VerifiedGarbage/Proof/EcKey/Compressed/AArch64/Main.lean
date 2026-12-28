@@ -42,8 +42,8 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (read_x)
 
- theorem tag_ok {c : Cfg} {s : State} {base out : Addr} (hs : Scr s base size)
-    (hy : c.sl Impl.Ecdh.AArch64.QY + 8 ≤ size)
+ theorem tag_ok {c : Cfg} {s : State} {base out : Addr} (hs : Scr s base (size c))
+    (hy : c.sl Impl.Ecdh.AArch64.QY + 8 ≤ size c)
     (hout : s.gpr .x20 = out) (hw : InRegions s.wr out 1) (b : Bool)
     (hf : s.gpr .x3 = if b then BitVec.allOnes 64 else 0) (hn : 0 < c.n) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.compressTag c)) s fun s' =>
@@ -99,9 +99,9 @@ theorem finish_eq (c : Cfg) : Impl.EcKey.Compressed.AArch64.compressFinish c =
   simp only [Impl.EcKey.Compressed.AArch64.compressFinish, List.append_assoc]
 
 theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
-    (hs : Scr s base size) (hrsi : s.gpr .x20 = out)
+    (hs : Scr s base (size c)) (hrsi : s.gpr .x20 = out)
     (hw : (⟨out, c.C.len + 1⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, c.C.len + 1⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, c.C.len + 1⟩ ⟨base, size c⟩)
     (hfit : out.toNat + c.C.len + 1 ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
@@ -113,14 +113,14 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) := by
   have hn := hs.nowrap
   have := hc.n10
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hE := sl_le c hc.n10 (i := E) (by decide)
   obtain hY := sl_le c hc.n10 (i := Impl.Ecdh.AArch64.QY) (by decide)
   obtain hF := sl_le c hc.n10 (i := FLAG) (by decide)
   have := hc.n0; have := hc.len8; have := hc.len_lo; have := hc.len_hi
-  obtain htagd : Region.Disjoint ⟨base, size⟩ ⟨out, 1⟩ :=
+  obtain htagd : Region.Disjoint ⟨base, size c⟩ ⟨out, 1⟩ :=
     hd.symm.sub_right (by simpa using Offset.sub_base out (d := 0) (n := 1) (by omega_using [] : 0 + 1 ≤ c.C.len + 1))
-  obtain hxd : Region.Disjoint ⟨base, size⟩ ⟨out + 1, c.C.len⟩ := by
+  obtain hxd : Region.Disjoint ⟨base, size c⟩ ⟨out + 1, c.C.len⟩ := by
     exact hd.symm.sub_right (Offset.sub_base out (d := 1) (by omega_using []))
   rw [finish_eq, WP.block_append_iff]
   refine WP.mono (ld_ok hs (d := c.sl FLAG) (by omega_arith) (sl_mod8 c FLAG) .x3) fun s₁ ⟨e₁, k₁, _⟩ => ?_
@@ -170,10 +170,10 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
     obtain he : s₃.mem out = s₂.mem out := by simpa [Spec.Ecdsa.bytesAt] using hb
     exact he.trans lead₂
   obtain hsv₃ : Spill.Saved base g Cfg.saved s₃.mem := by
-    obtain h64 : ∀ w ∈ [(size, 2 ^ 64)], 64 ≤ w.1 := by
+    obtain h64 : ∀ w ∈ [(size c, 2 ^ 64)], 64 ≤ w.1 := by
       intro w hw
       obtain rfl := List.mem_singleton.mp hw
-      decide
+      exact Nat.le_trans (by decide) (size_ge c)
     exact Saved.unch (Saved.unch (k₁.mem ▸ hsv) h64 U₂) h64 U₃
   refine restores_ok hs₃.x0 (fun p hp => ?_) hsv₃
     fun s₄ R₄ => ?_
@@ -238,15 +238,15 @@ theorem compress_key (c : Cfg) (s : State) :
 
 theorem compress_correct (c : Cfg) (hc : BaseCfgOk c)
     (ha : abiK (Impl.EcKey.Compressed.AArch64.compress c) = true)
-    (s : State) (hs : (compressContract c.C).pre s) :
+    (s : State) (hs : (compressContract c.C (size c)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.AArch64.compress c) s t s' ∧
-      abiPreserved s s' ∧ (compressContract c.C).post s s' := by
+      abiPreserved s s' ∧ (compressContract c.C (size c)).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hfit, hwfit⟩ := hs
   obtain hp : Pre c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp,
       by rw [hwr]; simp, by simpa only [Nat.add_comm] using hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.AArch64.compress c) s fun s' =>
-      (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
+      (compressContract c.C (size c)).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     apply front_ok hc hp
     intro g t F
     refine WP.mono (finish_ok hc F.scr F.out (by rw [F.wr, hwr]; simp) how hfit F.saved

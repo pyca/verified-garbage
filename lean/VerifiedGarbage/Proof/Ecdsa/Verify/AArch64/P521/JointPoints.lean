@@ -27,14 +27,14 @@ theorem point_fixed : FixedOk p521 pointRanges := by unfold FixedOk; decide
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 theorem points_ok (hc : CfgOk p521) (hC : Law p521.C) (hO : PrimeOrder p521.C) (hn : 17≤p521.C.n)
- {s : State} {base T : Addr} {g : Reg→BitVec 64} (hs : Scr s base size) (F : Fixed p521 base g s.mem)
+ {s : State} {base T : Addr} {g : Reg→BitVec 64} (hs : Scr s base (size p521)) (F : Fixed p521 base g s.mem)
  (px : sv p521 base s PX<p521.C.p) (py : sv p521 base s PY<p521.C.p)
  (source : FixedGenerator p521.C base 8192 (G p521.C) T s)
  (ub : sv p521 base s U<2^521) (vb : sv p521 base s V<2^521)
  {P : Point p521.C} (hP : onCurve p521.C P=true)
  (hr : Rep p521.C (tmv p521.C p521.n base s (p521.sl PX)) (tmv p521.C p521.n base s (p521.sl PY))
   (tmv p521.C p521.n base s (p521.sl ONEP)) P) :
- WP isa P521Joint.points s fun t=>Scr t base size ∧ Unch base pointRanges s.mem t.mem ∧
+ WP isa P521Joint.points s fun t=>Scr t base (size p521) ∧ Unch base pointRanges s.mem t.mem ∧
   sv p521 base t RX<p521.C.p ∧ sv p521 base t RZ<p521.C.p ∧
   Rep p521.C (tmv p521.C p521.n base t (p521.sl RX)) (tmv p521.C p521.n base t (p521.sl RY))
    (tmv p521.C p521.n base t (p521.sl RZ))

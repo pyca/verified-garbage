@@ -3,6 +3,8 @@ module
 import VerifiedGarbage.Proof.AesCcm.BytesAt
 import VerifiedGarbage.Proof.AesCcm.X86.Mac
 public import VerifiedGarbage.Proof.AesCcm.X86.Run
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+import VerifiedGarbage.Proof.CmacAes.X86.UpdateCorrect
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.AesCcm.BytesAt
 meta import VerifiedGarbage.Proof.AesCcm.X86.Mac
@@ -2109,6 +2111,24 @@ theorem macData_ok (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R n
     rw [← e, length_ptOf]
   rw [e, Proof.AesCcm.format_eq tl (by rw [hnl]; have := Ar.h13; omega_using [this]), l, length_bytesAt]
 
+/-- No instruction of sealing, or of what it calls, writes `ebp`. -/
+theorem seal_fp (v : Ctr32Impl) : noFp («seal» v.callee v.suffix) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  have hu : (Impl.CmacAes.X86.update v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.update_fp v
+  simp only [noFp, Code.all, Impl.AesCcm.X86.ctrCall, Impl.AesCcm.X86.updCall, Impl.AesCcm.X86.keyArgs, Impl.AesCcm.X86.updBlock, Impl.AesCcm.X86.absorbTail, Impl.AesCcm.X86.absorbPad, Impl.AesCcm.X86.header, Impl.AesCcm.X86.aadHead, Impl.AesCcm.X86.aad, Impl.AesCcm.X86.ctrs, Impl.AesCcm.X86.ctrAt, Impl.AesCcm.X86.b0, Impl.AesCcm.X86.macPre, Impl.AesCcm.X86.tag, Impl.AesCcm.X86.pick, Impl.AesCcm.X86.updStep, Impl.AesCcm.X86.ctrStep, Impl.AesCcm.X86.advance, Impl.AesCcm.X86.chunk, Impl.AesCcm.X86.ctrTail, Impl.AesCcm.X86.dataWhole, Impl.AesCcm.X86.data, Impl.AesCcm.X86.mask, Impl.AesCcm.X86.tagOut, Impl.AesCcm.X86.ccmEntry, Impl.AesCcm.X86.«seal», Impl.AesCcm.X86.«open», hv, hu, Bool.and_true]
+  generalize Impl.Aes.X86.Chain.isAesNi v.callee.name = b
+  cases b <;> simp only [Code.all, hv, hu, ↓reduceIte, Bool.false_eq_true, Bool.and_true] <;> decide
+
+/-- No instruction of opening, or of what it calls, writes `ebp`. -/
+theorem open_fp (v : Ctr32Impl) : noFp («open» v.callee v.suffix) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  have hu : (Impl.CmacAes.X86.update v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.update_fp v
+  simp only [noFp, Code.all, Impl.AesCcm.X86.ctrCall, Impl.AesCcm.X86.updCall, Impl.AesCcm.X86.keyArgs, Impl.AesCcm.X86.updBlock, Impl.AesCcm.X86.absorbTail, Impl.AesCcm.X86.absorbPad, Impl.AesCcm.X86.header, Impl.AesCcm.X86.aadHead, Impl.AesCcm.X86.aad, Impl.AesCcm.X86.ctrs, Impl.AesCcm.X86.ctrAt, Impl.AesCcm.X86.b0, Impl.AesCcm.X86.macPre, Impl.AesCcm.X86.tag, Impl.AesCcm.X86.pick, Impl.AesCcm.X86.updStep, Impl.AesCcm.X86.ctrStep, Impl.AesCcm.X86.advance, Impl.AesCcm.X86.chunk, Impl.AesCcm.X86.ctrTail, Impl.AesCcm.X86.dataWhole, Impl.AesCcm.X86.data, Impl.AesCcm.X86.mask, Impl.AesCcm.X86.tagOut, Impl.AesCcm.X86.ccmEntry, Impl.AesCcm.X86.«seal», Impl.AesCcm.X86.«open», hv, hu, Bool.and_true]
+  generalize Impl.Aes.X86.Chain.isAesNi v.callee.name = b
+  cases b <;> simp only [Code.all, hv, hu, ↓reduceIte, Bool.false_eq_true, Bool.and_true] <;> decide
+
 /-- `vg_aes_ccm_seal`, for its arguments. -/
 theorem seal_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl al n tl : Nat}
     (Ar : Args s K W SP N A D T R nl al n tl) (hsp : s.gpr .esp = SP) (a0 : arg s 0 = K)
@@ -2118,6 +2138,7 @@ theorem seal_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
     WP isa («seal» v.callee v.suffix) s fun s' => abiPreserved s s' ∧
       Spec.Ccm.encryptWith (Spec.Ccm.ctxCiph s.mem (w64 K) R) tl (bytesAt s.mem (w64 N) nl) (bytesAt s.mem (w64 D) n)
         (bytesAt s.mem (w64 A) al) = (bytesAt s'.mem (w64 D) n, bytesAt s'.mem (w64 T) tl) := by
+  refine WP.of_fp (seal_fp v) ?_
   have L := Ar.lay
   obtain hnl := length_bytesAt s.mem (w64 N) nl
   obtain h7' : 7 ≤ (bytesAt s.mem (w64 N) nl).length := by rw [hnl]; exact Ar.h7
@@ -2157,7 +2178,7 @@ theorem seal_wp' (v : Ctr32Impl) {s : State} {K W SP N A D T : BitVec 32} {R nl 
   -- The exit.
   refine WP.mono (exit_ok (W := W) (s₀ := s) E₆.esi (by rw [E₆.esp, hsp])
     (by rw [rd₆, wr₆, rd₅', wr₅']; exact covers_left Ar.perm.w) L.fw sv₆ (by rw [hsp]; exact rt₆))
-    fun s₇ ⟨abi, m₇, _, _, _⟩ => ⟨abi, ?_⟩
+    fun s₇ ⟨abi, m₇, _, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   obtain hBC : ∀ m : Mem, BlockCipher (Spec.Ccm.ctxCiph m (w64 K) R) := fun _ x => Proof.Cmac.aesWith_length _ _ x
   obtain e0 : w64 W + BitVec.ofNat 64 0 = w64 W := BitVec.add_zero _
   have o₃ := M₃.mac

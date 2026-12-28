@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImY4AAAAImw5AAAAIm46AAAAImo7AAAAItcJASLVCQQi3QkFIt8JAiD538="
+        r#".base64 "i0QkGImY4AAAAImw5AAAAIm46AAAAItcJASLVCQQi3QkFIt8JAiD538="
 20:
 .base64 "hf8="
 je 21f
@@ -69,7 +69,7 @@ call {vg_sha512_compress}
 .base64 "WFhYWIn6vwAAAAC5AQAAAIXJ"
 218:
 jne 20b
-.base64 "i0QkGIuY4AAAAIuw5AAAAIu46AAAAIuo7AAAAMM="
+.base64 "i0QkGIuY4AAAAIuw5AAAAIu46AAAAMM="
 .p2align 6"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )

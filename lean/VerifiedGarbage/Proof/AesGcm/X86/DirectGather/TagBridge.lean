@@ -139,11 +139,10 @@ theorem tagBridge_ok : TagBridge N := by
     · exact (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.zO
     · exact (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.nlO
     · exact (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans o.tp
-    · rcases o.saved with ⟨rbx,rsi,rdi,rbp⟩
+    · rcases o.saved with ⟨rbx,rsi,rdi⟩
       exact ⟨(sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans rbx,
         (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans rsi,
-        (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans rdi,
-        (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans rbp⟩
+        (sl (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)).trans rdi⟩
     · rw [par.sp]; exact setup.zero.trans h.ret.symm
     · rw [ciph_frame fr ctx G.rounds]; exact o.ciph
     · rw [show Hk z.mem ((pub e).2 0)=Hk aad.mem ((pub e).2 0) from

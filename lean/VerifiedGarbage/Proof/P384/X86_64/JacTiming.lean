@@ -90,6 +90,8 @@ theorem p384T_ok : p384T.Ok p384.MP' where
     rw [p384_callOf, Option.some.injEq, Prod.mk.injEq] at hf
     obtain ⟨rfl, rfl⟩ := hf
     kernel_rfl
+  addCall _ _ h _ _ _ := by cases h; kernel_rfl
+  subCall _ _ h _ _ _ := by cases h; kernel_rfl
 
 end VG.Proof.P384.X86_64
 

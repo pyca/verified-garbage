@@ -73,8 +73,8 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 
  theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
-    (hs : Scr s base size) (hn : 0 < c.n)
-    (hy : c.sl Impl.Ecdh.AArch64.QY + 8 ≤ size) (ht : c.sl D + 8 ≤ size) :
+    (hs : Scr s base (size c)) (hn : 0 < c.n)
+    (hy : c.sl Impl.Ecdh.AArch64.QY + 8 ≤ size c) (ht : c.sl D + 8 ≤ size c) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.parityMask c)) s fun t =>
       t.gpr .x3 = mask (sv c base s Impl.Ecdh.AArch64.QY % 2 ≠
         (word s.mem base (c.sl D)).toNat % 2) ∧ Keeps [.x1, .x2, .x3, .x7] s t := by
@@ -1481,15 +1481,15 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
   · exact sl_apart c ht (.inl ht) (.inr (by omega_using [_hi]))
 
  theorem rootChain_lay {c : Cfg} (hc : BaseCfgOk c) (e : Nat) :
-    ChainLay (rootChain c e) size := by
-  change ChainLay (ChainCfg.ofExp c.MP' (c.sl ACC) (c.sl W2) (c.sl RX) e) size
+    ChainLay (rootChain c e) (size c) := by
+  change ChainLay (ChainCfg.ofExp c.MP' (c.sl ACC) (c.sl W2) (c.sl RX) e) (size c)
   dsimp only [ChainCfg.ofExp]
   refine ⟨hc.n0, sl_le c hc.n10 (i := ACC) (by decide), sl_le c hc.n10 (i := W2) (by decide), ?_,
     sl_mod8 c ACC, sl_mod8 c W2, sl_mod8 c RX, MP'_A c, sl_apart c (i := ACC) (j := W2) (by decide),
     ?_, ?_, sl_apart c (i := ACC) (j := TMP) (by decide),
     sl_apart c (i := W2) (j := TMP) (by decide),
     ?_, ?_, sl_apart c (i := W2) (j := MP) (by decide)⟩
-  · change c.sl RX + 9 * (8 * c.n) ≤ size
+  · change c.sl RX + 9 * (8 * c.n) ≤ size c
     rw [rootTable_end]; have := sl_le c hc.n10 (i := T0) (by decide); omega_using [this]
   · exact .inr (by change c.sl RX + 9 * (8 * c.n) ≤ c.sl ACC; rw [rootTable_end]; exact Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide : T0 < ACC)))
   · exact .inr (by change c.sl RX + 9 * (8 * c.n) ≤ c.sl W2; rw [rootTable_end]; exact Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide : T0 < W2)))
@@ -1521,7 +1521,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 
  theorem rootPower_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {e : Nat}
     (he : RootOk c e) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hB : sv c base s W2 < c.C.p) :
     WP isa (rootPower c e) s fun t => KeepRegs (powClob c.n) s t ∧
       Unch base (rootWrites c) s.mem t.mem ∧ sv c base t ACC < c.C.p ∧
@@ -1552,10 +1552,10 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
   · exact .inr hw
 
  theorem KeepA.scr {c : Cfg} {base : Addr} {W : List Nat} {s s' : State} (h : KeepA c base W s s')
-    (hs : Scr s base size) : Scr s' base size := hs.of_keepRegs h.keep (x0_not_clob' _)
+    (hs : Scr s base (size c)) : Scr s' base (size c) := hs.of_keepRegs h.keep (x0_not_clob' _)
 
  theorem KeepA.sv {c : Cfg} {base : Addr} {W : List Nat} {s s' : State} (h : KeepA c base W s s')
-    (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hw : i ∉ W ++ [ACC, TMP]) :
+    (h7 : c.n < 10) (hn : base.toNat + size c ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hw : i ∉ W ++ [ACC, TMP]) :
     VG.Proof.Ecdsa.AArch64.sv c base s' i = VG.Proof.Ecdsa.AArch64.sv c base s i := by
   refine sv_unch h.unch h7 hn hi fun w hm => ?_
   obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hm
@@ -1564,7 +1564,7 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
 
 /-- `[o] = [a] [b] R⁻¹ mod p`, by a call or inline (`mulA`). -/
  theorem mulA_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hoT : o ≠ TMP) (haT : a ≠ TMP) (hbT : b ≠ TMP) (hoA : o ≠ ACC) (hbA : b ≠ ACC)
     (hB : sv c base s b < c.C.p) :
     WP isa (mulA c (c.sl o) (c.sl a) (c.sl b)) s fun t => KeepA c base [o] s t ∧ sv c base t o < c.C.p ∧
@@ -1598,7 +1598,7 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
     have hu := hs.of_keepRegs ku (x0_not_clob' _)
     have hmp : sv c base u MP = sv c base s MP :=
       Ou.wordsVal (sl_apart c (by decide)) (by have := sl_le c h7 (i := MP) (by decide); omega_arith)
-    have hMu : ModOkA c.MP' size c.C.p u.mem base := modP_of hc (hmp.trans hM.val)
+    have hMu : ModOkA c.MP' (size c) c.C.p u.mem base := modP_of hc (hmp.trans hM.val)
     have ebu : sv c base u b = sv c base s b :=
       Ou.wordsVal (sl_apart c hbA (.inl hbT) (.inl hAT)) (by have := sl_le c h7 hb; omega_arith)
     have hn16 : (0 : Nat) + 1 < 2 ^ 16 := by decide
@@ -1618,11 +1618,11 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
       rw [eto, ev, eu, ebu]
 
 /-- An operation writing only `o` and `ACC` or the temporary area keeps the invariant. -/
- theorem inv_updateA {c : Cfg} (hc : BaseCfgOk c) {L : List Nat} (hL : Lay c.MP' size (· ∈ L.map c.sl))
+ theorem inv_updateA {c : Cfg} (hc : BaseCfgOk c) {L : List Nat} (hL : Lay c.MP' (size c) (· ∈ L.map c.sl))
     (hLs : ∀ i ∈ L, i < 45 ∧ i ≠ TMP ∧ i ≠ ACC) {base : Addr} {V : List Nat} {E : Nat → Fin c.C.p} {s t : State}
-    (hI : Inv c.MP' base size c.C.p (· ∈ L.map c.sl) V E s) {o : Nat} (ho : o ∈ L) (hk : KeepA c base [o] s t)
+    (hI : Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) V E s) {o : Nat} (ho : o ∈ L) (hk : KeepA c base [o] s t)
     (hr : sv c base t o < c.C.p) {v : Fin c.C.p} (hv : toM c.C.p (2 ^ (64 * c.n)) (sv c base t o) = v) :
-    Inv c.MP' base size c.C.p (· ∈ L.map c.sl) (c.sl o :: V) (Fun.update E (c.sl o) v) t := by
+    Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) (c.sl o :: V) (Fun.update E (c.sl o) v) t := by
   have h7 := hc.n10
   have hn := hI.scr.nowrap
   have keep : ∀ x ∈ V, x ≠ c.sl o → wordsVal t.mem base x c.n = wordsVal s.mem base x c.n := fun x hx hxo => by
@@ -1657,18 +1657,18 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
 
 /-- One operation (`opA`). -/
  theorem opA_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {L : List Nat}
-    (hL : Lay c.MP' size (· ∈ L.map c.sl)) (hLs : ∀ i ∈ L, i < 45 ∧ i ≠ TMP ∧ i ≠ ACC) {base : Addr}
-    {V : List Nat} {E : Nat → Fin c.C.p} {s : State} (hI : Inv c.MP' base size c.C.p (· ∈ L.map c.sl) V E s) {op : FOp}
+    (hL : Lay c.MP' (size c) (· ∈ L.map c.sl)) (hLs : ∀ i ∈ L, i < 45 ∧ i ≠ TMP ∧ i ≠ ACC) {base : Addr}
+    {V : List Nat} {E : Nat → Fin c.C.p} {s : State} (hI : Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) V E s) {op : FOp}
     (hS : ∀ x ∈ op.out :: op.ins, x ∈ L) (hR : ∀ x ∈ (op.rename c.sl).ins, x ∈ V) :
     WP isa (opA c (op.rename c.sl)) s fun t => KeepA c base [op.out] s t ∧
-      Inv c.MP' base size c.C.p (· ∈ L.map c.sl) ((op.rename c.sl).out :: V) ((op.rename c.sl).run E) t := by
+      Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) ((op.rename c.sl).out :: V) ((op.rename c.sl).run E) t := by
   have hS' : ∀ x ∈ (op.rename c.sl).out :: (op.rename c.sl).ins, ∃ i ∈ L, x = c.sl i := fun x hx => by
     have hx' : x ∈ (op.out :: op.ins).map c.sl := by
       cases op <;> simpa [FOp.rename, FOp.out, FOp.ins] using hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx'
     exact ⟨i, hS i hi, rfl⟩
   have direct : WP isa (Impl.Weierstrass.AArch64.opProg c.MP' (op.rename c.sl)) s fun t => KeepA c base [op.out] s t ∧
-      Inv c.MP' base size c.C.p (· ∈ L.map c.sl) ((op.rename c.sl).out :: V) ((op.rename c.sl).run E) t := by
+      Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) ((op.rename c.sl).out :: V) ((op.rename c.sl).run E) t := by
     refine WP.mono (opProg_ok hL ⟨fun x hx => by
         obtain ⟨i, _, rfl⟩ := List.mem_map.mp hx
         exact sl_mod8 c i, MP'_A c, fun f m h => (hc.call_p f m h).2⟩ (unitMod_pow_two hc.p_odd (64 * c.n)) hI
@@ -1701,12 +1701,12 @@ structure KeepA (c : Cfg) (base : Addr) (W : List Nat) (s s' : State) : Prop whe
 
 /-- A field program (`fprogA`). -/
  theorem fprogA_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {L : List Nat}
-    (hL : Lay c.MP' size (· ∈ L.map c.sl)) (hLs : ∀ i ∈ L, i < 45 ∧ i ≠ TMP ∧ i ≠ ACC) {base : Addr} :
+    (hL : Lay c.MP' (size c) (· ∈ L.map c.sl)) (hLs : ∀ i ∈ L, i < 45 ∧ i ≠ TMP ∧ i ≠ ACC) {base : Addr} :
     ∀ (ops : List FOp) {V : List Nat} {E : Nat → Fin c.C.p} {s : State},
-      Inv c.MP' base size c.C.p (· ∈ L.map c.sl) V E s → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, x ∈ L) →
+      Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) V E s → (∀ op ∈ ops, ∀ x ∈ op.out :: op.ins, x ∈ L) →
       readsOk (ops.map (FOp.rename c.sl)) V = true →
       WP isa (fprogA c (ops.map (FOp.rename c.sl))) s fun t => KeepA c base (ops.map FOp.out) s t ∧
-        Inv c.MP' base size c.C.p (· ∈ L.map c.sl) (validAfter (ops.map (FOp.rename c.sl)) V)
+        Inv c.MP' base (size c) c.C.p (· ∈ L.map c.sl) (validAfter (ops.map (FOp.rename c.sl)) V)
           (runOps (ops.map (FOp.rename c.sl)) E) t
   | [], _, _, s, hI, _, _ => WP.block_nil ⟨⟨⟨fun _ _ => rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _⟩, hI⟩
   | [op], V, E, s, hI, hS, hR => by
@@ -1750,8 +1750,8 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
     root (toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2))
 
  def CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
-  ∀ (base : Addr) (s : State), Scr s base size →
-    ModOkA c.MP' size c.C.p s.mem base → sv c base s W2 < c.C.p →
+  ∀ (base : Addr) (s : State), Scr s base (size c) →
+    ModOkA c.MP' (size c) c.C.p s.mem base → sv c base s W2 < c.C.p →
     sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
     WP isa (rootCandidate c) s (CandidatePost c root base s)
 
@@ -1809,8 +1809,8 @@ theorem toM_mul_toM_one {m R q a : Nat} [NeZero m] (hR : UnitMod m R) (h : toM m
   simpa only [toM, u, one, Lean.Grind.Semiring.mul_one] using e
 
 structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
-  mod : ModOkA c.MP' size c.C.p s'.mem base
+  scr : Scr s' base (size c)
+  mod : ModOkA c.MP' (size c) c.C.p s'.mem base
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c [QY, W0, ACC, TMP]) s.mem s'.mem
   lt : sv c base s' QY < c.C.p
@@ -1819,7 +1819,7 @@ structure SelectPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     if y.val % 2 = (word s.mem base (c.sl D)).toNat % 2 then y else -y
 
 theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hOne : sv c base s ONE = 1) (hZero : sv c base s ZERO = 0) :
     WP isa (Impl.EcKey.Compressed.AArch64.selectRoot c) s (SelectPost c base s) := by
   have h0 := hc.n0
@@ -1838,7 +1838,7 @@ theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Ad
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by rw [hOne]; omega_using [hp3])) fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)
   obtain hs₁ := k₁.scr hs
-  have hM₁ : ModOkA c.MP' size c.C.p s₁.mem base := modP_of hc
+  have hM₁ : ModOkA c.MP' (size c) c.C.p s₁.mem base := modP_of hc
     ((k₁.sv h7 hn (i := MP) (by decide) (by decide)).trans hM.val)
   obtain normal : Fin.ofNat c.C.p (sv c base s₁ QY) =
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s ACC) :=
@@ -1880,7 +1880,7 @@ theorem selectRoot_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Ad
     hY hY hW (sl_mod8 c QY) (sl_mod8 c QY) (sl_mod8 c W0) (Or.inl (Nat.le_refl _))
     (by have := sl_apart c (i := QY) (j := W0) (by decide); omega_using [this])) fun s₄ ⟨e₄, k₄, O₄⟩ => ?_
   obtain hs₄ := hs₃.of_keepRegs k₄ (by decide)
-  obtain hM₄ : ModOkA c.MP' size c.C.p s₄.mem base := modP_of hc (by
+  obtain hM₄ : ModOkA c.MP' (size c) c.C.p s₄.mem base := modP_of hc (by
     rw [O₄.wordsVal (d := c.sl MP) (k := c.n)
       (sl_apart c (i := MP) (j := QY) (by decide)) (by omega_using [hn, hMP]), k₃.mem]
     exact hM₂.val)
@@ -1967,7 +1967,7 @@ theorem raw_r2_mul {c : Cfg} (hc : BaseCfgOk c) (a : Nat) :
   grind
 
 structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c [QYM, W1, W3, ACC, TMP]) s.mem s'.mem
   lt : sv c base s' W3 < c.C.p
@@ -1976,14 +1976,14 @@ structure CheckPolyPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2)
 
 theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
     WP isa (Impl.EcKey.Compressed.AArch64.fprogA c
       (Impl.EcKey.Compressed.AArch64.checkRootOps c)) s (CheckPolyPost c base s) := by
   have h7 := hc.n10
-  obtain hL : Lay c.MP' size (· ∈ checkSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
-  obtain I : Inv c.MP' base size c.C.p (· ∈ checkSlots.map c.sl) ([QY, R2P, W2].map c.sl)
+  obtain hL : Lay c.MP' (size c) (· ∈ checkSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain I : Inv c.MP' base (size c) c.C.p (· ∈ checkSlots.map c.sl) ([QY, R2P, W2].map c.sl)
       (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base o c.n)) s := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
@@ -2017,7 +2017,7 @@ theorem checkPoly_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Add
     simpa only [hr2, raw_r2_mul hc] using vt
 
 structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base (size c)
   keep : KeepRegs (clob c.n) s s'
   unch : Unch base (slW c [QYM, W1, W3, ACC, TMP, FLAG]) s.mem s'.mem
   flag : word s'.mem base (c.sl FLAG) = mask
@@ -2026,7 +2026,7 @@ structure CheckRootPost (c : Cfg) (base : Addr) (P : Prop) [Decidable P] (s s' :
       sv c base s QY % 2 = (word s.mem base (c.sl D)).toNat % 2)
 
 theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hy : sv c base s QY < c.C.p) (hr : sv c base s W2 < c.C.p)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p) {P : Prop} [Decidable P]
     (hf : word s.mem base (c.sl FLAG) = mask P) :
@@ -2034,7 +2034,7 @@ theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Add
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hF := sl_le c h7 (i := FLAG) (by decide)
   obtain hW := sl_le c h7 (i := W3) (by decide)
   obtain hY := sl_le c h7 (i := QY) (by decide)
@@ -2142,8 +2142,8 @@ open VG.Proof.Ed25519.AArch64 (Keeps read_x)
   simp only [RegUpd.gpr_write, hr.1, hr.2, ite_false]
 
  theorem decompressTag_ok {c : Cfg} {s : State} {base q : Addr}
-    (hs : Scr s base size) (hq : s.gpr .x6 = q)
-    (hin : InRegions (s.rd ++ s.wr) q 1) (hD : c.sl D + 8 ≤ size) :
+    (hs : Scr s base (size c)) (hq : s.gpr .x6 = q)
+    (hin : InRegions (s.rd ++ s.wr) q 1) (hD : c.sl D + 8 ≤ size c) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.decompressTag c)) s fun t =>
       t.gpr .x2 = mask (s.mem q = 2 ∨ s.mem q = 3) ∧
       word t.mem base (c.sl D) = (s.mem q).setWidth 64 ∧
@@ -2195,12 +2195,12 @@ theorem decompressPeer_eq (c : Cfg) : Impl.EcKey.Compressed.AArch64.decompressPe
     List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
 theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : State}
-    (hs : Scr s base size) (hq : s.gpr .x6 = q)
+    (hs : Scr s base (size c)) (hq : s.gpr .x6 = q)
     (hin : (⟨q, c.C.len + 1⟩ : Region) ∈ s.rd ++ s.wr)
-    (hd : Region.Disjoint ⟨q, c.C.len + 1⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨q, c.C.len + 1⟩ ⟨base, size c⟩)
     (hmp : sv c base s MP = c.C.p) (hf : word s.mem base (c.sl FLAG) = BitVec.allOnes 64) :
     WP isa (.block (Impl.EcKey.Compressed.AArch64.decompressPeer c)) s fun s' =>
-      Scr s' base size ∧ KeepRegs [.x1, .x2, .x5, .x7, .x16] s s' ∧
+      Scr s' base (size c) ∧ KeepRegs [.x1, .x2, .x5, .x7, .x16] s s' ∧
       Unch base (slW c [R2P, BP, D, FLAG]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       word s'.mem base (c.sl D) = (s.mem q).setWidth 64 ∧
@@ -2208,7 +2208,7 @@ theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : Stat
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   obtain hR := sl_le c h7 (i := R2P) (by decide)
   obtain hB := sl_le c h7 (i := BP) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
@@ -2223,8 +2223,8 @@ theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : Stat
   refine WP.mono (setConst_ok hs₁ hB (sl_mod8 c BP) (show c.mont c.C.b < 2 ^ (64 * c.n) from
     Nat.lt_trans (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) hc.p_lt)) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
-  obtain W₂ : Outside base 0 size s.mem s₂.mem :=
-    (O₁.mono (Nat.zero_le _) hR).trans (O₂.mono (Nat.zero_le _) hB)
+  obtain W₂ : Outside base 0 (size c) s.mem s₂.mem :=
+    (O₁.mono (Nat.zero_le _) ((Nat.zero_add _).symm ▸ hR)).trans (O₂.mono (Nat.zero_le _) ((Nat.zero_add _).symm ▸ hB))
   obtain q₂ : s₂.mem q = s.mem q := by
     obtain h := keep_of_disjoint' W₂ hd (by omega_using [hn]) (i := 0) (by omega_using []) (by have := hc.len_hi; omega_using [h7, this])
     simpa only [BitVec.add_zero] using h
@@ -2297,19 +2297,19 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
 
 structure DecompressPre (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .x1, c.C.len + 1⟩ : Region) ∈ s.rd ++ s.wr
-  ws : (⟨s.gpr .x2, size⟩ : Region) ∈ s.wr
-  disjoint : Region.Disjoint ⟨s.gpr .x1, c.C.len + 1⟩ ⟨s.gpr .x2, size⟩
-  fit : (s.gpr .x2).toNat + size ≤ 2 ^ 64
+  ws : (⟨s.gpr .x2, size c⟩ : Region) ∈ s.wr
+  disjoint : Region.Disjoint ⟨s.gpr .x1, c.C.len + 1⟩ ⟨s.gpr .x2, size c⟩
+  fit : (s.gpr .x2).toNat + size c ≤ 2 ^ 64
 
 structure DecompressStart (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s (s₀.gpr .x2) size
+  scr : Scr s (s₀.gpr .x2) (size c)
   fixed : Fixed c (s₀.gpr .x2) g s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
   out : s.gpr .x20 = s₀.gpr .x0
   pk : s.gpr .x6 = s₀.gpr .x1
   x : sv c (s₀.gpr .x2) s E = keyX c s₀
   flag : word s.mem (s₀.gpr .x2) (c.sl FLAG) = BitVec.allOnes 64
-  outside : Outside (s₀.gpr .x2) 0 size s₀.mem s.mem
+  outside : Outside (s₀.gpr .x2) 0 (size c) s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
@@ -2318,7 +2318,7 @@ theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     (h : ∀ g s, DecompressStart c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.AArch64.args)
       (.seq (c.setupP none) rest)) s₀ Q := by
-  have hsz : size = 8192 := rfl
+  have hsz := size_cases c
   have := hc.len8
   have := hc.len_hi
   have := hc.n10
@@ -2330,7 +2330,7 @@ theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
       intro e he
       rw [BitVec.add_assoc, show (1 : BitVec 64) = BitVec.ofNat 64 1 from rfl, BitVec.ofNat_add_ofNat]
       exact ⟨_, hp.pk, Offset.contains_base _ (by omega_using [he]) (by omega_arith)⟩
-    obtain hd : Region.Disjoint ⟨s₀.gpr .x1 + 1, c.C.len⟩ ⟨s₀.gpr .x2, size⟩ :=
+    obtain hd : Region.Disjoint ⟨s₀.gpr .x1 + 1, c.C.len⟩ ⟨s₀.gpr .x2, size c⟩ :=
       hp.disjoint.sub_left (Offset.sub_base _ (d := 1) (by omega_using []))
     exact ⟨by rw [k₁.wr, r8]; exact hp.ws,
       by rw [rcx, rw₁]; exact hin, by rw [rsi, rw₁]; exact hin,
@@ -2382,8 +2382,8 @@ theorem rhsTail_reads : readsOk rhsTail [QXM, AP, BP] = true := by decide
 theorem rhsTail_slots : ∀ op ∈ rhsTail, ∀ x ∈ op.out :: op.ins, x ∈ rhsSlots := by decide
 
 structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
-  scr : Scr s' base size
-  mod : ModOkA c.MP' size c.C.p s'.mem base
+  scr : Scr s' base (size c)
+  mod : ModOkA c.MP' (size c) c.C.p s'.mem base
   gpr : ∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -2394,7 +2394,7 @@ structure RhsPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
     x * x * x + Fin.ofNat c.C.p c.C.a * x + Fin.ofNat c.C.p c.C.b
 
 theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) :
     WP isa (Impl.EcKey.Compressed.AArch64.rhs c) s (RhsPost c base s) := by
@@ -2408,7 +2408,7 @@ theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s 
     (by rw [hr2]; exact Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])))
     fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)
   obtain hs₁ := k₁.scr hs
-  have hM₁ : ModOkA c.MP' size c.C.p s₁.mem base := modP_of hc
+  have hM₁ : ModOkA c.MP' (size c) c.C.p s₁.mem base := modP_of hc
     ((k₁.sv h7 hn (i := MP) (by decide) (by decide)).trans hM.val)
   obtain v₁ : toM c.C.p (2 ^ (64 * c.n)) (sv c base s₁ QXM) = Fin.ofNat c.C.p (sv c base s E) := by
     rw [e₁, hr2, raw_r2_mul hc]
@@ -2416,8 +2416,8 @@ theorem rhs_ok {c : Cfg} (hc : BaseCfgOk c) (hst : StepCall c) {base : Addr} {s 
     (k₁.sv h7 hn (by decide) (by decide)).trans hap
   obtain b₁ : sv c base s₁ BP = c.mont c.C.b :=
     (k₁.sv h7 hn (by decide) (by decide)).trans hbp
-  obtain hL : Lay c.MP' size (· ∈ rhsSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
-  obtain I : Inv c.MP' base size c.C.p (· ∈ rhsSlots.map c.sl) ([QXM, AP, BP].map c.sl)
+  obtain hL : Lay c.MP' (size c) (· ∈ rhsSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  obtain I : Inv c.MP' base (size c) c.C.p (· ∈ rhsSlots.map c.sl) ([QXM, AP, BP].map c.sl)
       (fun o => toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base o c.n)) s₁ := by
     refine ⟨hs₁, hM₁, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
@@ -2473,7 +2473,7 @@ abbrev CompressedPrefix (c : Cfg) (s : State) : Prop :=
   (s.mem (s.gpr .x1) = 2 ∨ s.mem (s.gpr .x1) = 3) ∧ keyX c s < c.C.p
 
 structure DecompressFront (c : Cfg) (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s (s₀.gpr .x2) size
+  scr : Scr s (s₀.gpr .x2) (size c)
   fixed : Fixed c (s₀.gpr .x2) g s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
   out : s.gpr .x20 = s₀.gpr .x0
@@ -2587,7 +2587,7 @@ instance (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) 
 structure DecompressChecked (c : Cfg)
     (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C)
     (s₀ : State) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s (s₀.gpr .x2) size
+  scr : Scr s (s₀.gpr .x2) (size c)
   saved : Spill.Saved (s₀.gpr .x2) g Cfg.saved s.mem
   original : ∀ r ∈ Cfg.saved.map Prod.fst, g r = s₀.gpr r
   out : s.gpr .x20 = s₀.gpr .x0
@@ -2664,16 +2664,17 @@ namespace VG.Proof.EcKey.Compressed.AArch64
 
 open VG VG.AArch64
 
+/-- The contract with a working space of `len` bytes. -/
 def decompressContract (C : Spec.Weierstrass.Curve)
-    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) : Contract isa where
+    (root : Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C) (len : Nat := 8192) : Contract isa where
   pre s :=
     let out : Region := ⟨s.gpr .x0, 2 * C.len + 1⟩
     let pk : Region := ⟨s.gpr .x1, C.len + 1⟩
-    let ws : Region := ⟨s.gpr .x2, 8192⟩
+    let ws : Region := ⟨s.gpr .x2, len⟩
     s.rd = [pk] ∧ s.wr = [out, ws] ∧
       pk.Disjoint out ∧ pk.Disjoint ws ∧ out.Disjoint ws ∧
       (s.gpr .x0).toNat + 2 * C.len + 1 ≤ 2 ^ 64 ∧
-      (s.gpr .x2).toNat + 8192 ≤ 2 ^ 64
+      (s.gpr .x2).toNat + len ≤ 2 ^ 64
   post s s' :=
     match Impl.EcKey.Compressed.decode C root (Spec.EcKey.bytesAt s.mem (s.gpr .x1) (C.len + 1)) with
     | some Q => (s'.gpr .x0).setWidth 32 = 1 ∧
@@ -2742,9 +2743,9 @@ open VG.Proof.Ecdsa.AArch64 VG.Proof.Mont VG.Proof.Mont.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 
  theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
-    (hs : Scr s base size) {out : Addr} (hout : s.gpr .x20 = out)
+    (hs : Scr s base (size c)) {out : Addr} (hout : s.gpr .x20 = out)
     (hw : (⟨out, 1 + 2 * c.C.len⟩ : Region) ∈ s.wr)
-    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size⟩)
+    (hd : Region.Disjoint ⟨out, 1 + 2 * c.C.len⟩ ⟨base, size c⟩)
     (hfit : out.toNat + (1 + 2 * c.C.len) ≤ 2 ^ 64)
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
@@ -2788,14 +2789,14 @@ theorem decompress_key (c : Cfg) (root : Fe c.C → Fe c.C) (s : State) :
 theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c) (hst : StepCall c)
     (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
     (ha : abiK (Impl.EcKey.Compressed.AArch64.decompress c) = true)
-    (s : State) (hs : (decompressContract c.C root).pre s) :
+    (s : State) (hs : (decompressContract c.C root (size c)).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.AArch64.decompress c) s t s' ∧
-      abiPreserved s s' ∧ (decompressContract c.C root).post s s' := by
+      abiPreserved s s' ∧ (decompressContract c.C root (size c)).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hfit, hwfit⟩ := hs
   have hp : DecompressPre c s :=
     ⟨by rw [hrd]; simp, by rw [hwr]; simp, hpw, hwfit⟩
   have hrun : WP isa (Impl.EcKey.Compressed.AArch64.decompress c) s fun s' =>
-      (decompressContract c.C root).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
+      (decompressContract c.C root (size c)).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     apply decompressFront_ok hc hst hp
     intro g t F
     refine WP.seq (WP.mono (decompressMiddle_ok hc hst hroot F) fun u U => ?_)

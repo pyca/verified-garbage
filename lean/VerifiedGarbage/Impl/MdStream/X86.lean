@@ -27,10 +27,10 @@ pushes its four arguments (`scratch`, `1`, the block and `state`) in a frame
 of its own, popped (into `eax`) when it returns: with the return address the
 call stores, it uses the 20 bytes below `esp`. The compression function
 preserves `ebx`, `esi`, `edi` and `ebp`, so our variables live in the first
-three across it, and our caller's values of the four are saved in
-`scratch[so..so+16)`. Neither function writes `ebp` but to restore it:
-`scratch` and the other arguments are read from their argument words when
-needed. Every address and branch depends only on `esp`, the pointers,
+three across it, and our caller's values of those three are saved in
+`scratch[so..so+12)`. No instruction of either function writes `ebp`, which
+is not saved: `scratch` and the other arguments are read from their argument
+words when needed. Every address and branch depends only on `esp`, the pointers,
 `count` and `len`.
 -/
 
@@ -64,7 +64,7 @@ structure Params where
 variable (P : Params)
 
 /-- The callee-saved registers, and where they are saved in `scratch`. -/
-def saved : List (Reg × Nat) := [(.ebx, P.so), (.esi, P.so + 4), (.edi, P.so + 8), (.ebp, P.so + 12)]
+def saved : List (Reg × Nat) := [(.ebx, P.so), (.esi, P.so + 4), (.edi, P.so + 8)]
 
 /-- Save them, with `scratch` in `b`. -/
 def save (b : Reg) : List Instr := (saved P).map fun (r, d) => .store (at_ b d) r

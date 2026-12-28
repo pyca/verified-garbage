@@ -89,31 +89,37 @@ theorem callOf_flat {M : Mod} {f : String} {b : Prog isa} (h : VG.Impl.Weierstra
   repeat' split at h
   all_goals first | (cases h; rfl) | cases h
 
-theorem opCall_inlineAll (M : Mod) (o a b : Nat) (c : Prog isa) (hc : c.inlineAll = c.inline) :
-    (((match Mont.callOf M with
-      | some (f, body) => if Mont.lowArgs M.n o a b = true then some (Mont.mulCall f body o a b) else none
-      | none => none) : Option (Prog isa)).getD c).inlineAll =
-    (((match Mont.callOf M with
-      | some (f, body) => if Mont.lowArgs M.n o a b = true then some (Mont.mulCall f body o a b) else none
-      | none => none) : Option (Prog isa)).getD c).inline := by
-  rcases h : Mont.callOf M with _ | ⟨g, body⟩
+/-- A call of a function that calls nothing. -/
+theorem callFn_inlineAll {fn : Option (String × Prog isa)} (h : ∀ f b, fn = some (f, b) → b.inlineAll = b) (n o a b : Nat)
+    (c : Prog isa) (hc : c.inlineAll = c.inline) :
+    ((callFn? fn n o a b).getD c).inlineAll = ((callFn? fn n o a b).getD c).inline := by
+  rcases fn with _ | ⟨g, body⟩
   · exact hc
-  · simp only
+  · simp only [callFn?]
     split
-    · simp only [Option.getD, Mont.mulCall, Code.inlineAll, Code.inline, callOf_flat h]
+    · simp only [Option.getD, Mont.mulCall, Code.inlineAll, Code.inline, h g body rfl]
     · exact hc
+
+/-- The bodies of the sums' functions call nothing. -/
+theorem sumOf_flat {M : Mod} {sub : Bool} (f : String) (b : Prog isa) (h : Mont.sumOf M sub = some (f, b)) :
+    b.inlineAll = b := by
+  unfold Mont.sumOf at h
+  split at h
+  · cases sub <;> (cases h; rfl)
+  · cases h
 
 theorem opProg_inlineAll (M : Mod) (op : VG.Impl.Weierstrass.FOp) : (opProg M op).inlineAll = (opProg M op).inline := by
   cases op with
   | mul o a b =>
     rcases hf : M.fn with _ | f
     · simp only [opProg, fnCall?, opCall?, hf, Option.bind]
-      exact opCall_inlineAll M o a b _ rfl
+      exact callFn_inlineAll (fun _ _ => callOf_flat) _ o a b _ rfl
     · rcases hp : Impl.Mont.X86_64.ptrOf M with _ | P
       · simp only [opProg, fnCall?, opCall?, hf, hp, Option.bind, Option.map]
-        exact opCall_inlineAll M o a b _ rfl
+        exact callFn_inlineAll (fun _ _ => callOf_flat) _ o a b _ rfl
       · simp only [opProg, fnCall?, hf, hp, Option.bind, Option.map, Option.getD]; rfl
-  | _ => rfl
+  | add o a b => exact callFn_inlineAll sumOf_flat _ o a b _ rfl
+  | sub o a b => exact callFn_inlineAll sumOf_flat _ o a b _ rfl
 
 /-- `fprogB`'s calls call nothing: inlined at every depth, it is inlined once. -/
 theorem fprogB_inlineAll (M : Mod) (ops : List VG.Impl.Weierstrass.FOp) : (fprogB M ops).inlineAll = (fprogB M ops).inline := by

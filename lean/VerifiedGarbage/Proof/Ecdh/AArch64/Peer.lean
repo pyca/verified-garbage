@@ -185,18 +185,18 @@ theorem peer_eq (c : Cfg) : Impl.Ecdh.AArch64.Cfg.peer c =
 
 /-- A slot apart from the one an operation wrote keeps its number. -/
 theorem sv_out {base : Addr} {m m' : Mem} {j : Nat} (h : Outside base (c.sl j) (8 * c.n) m m')
-    (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hij : i ≠ j)
+    (h7 : c.n < 10) (hn : base.toNat + size c ≤ 2 ^ 64) {i : Nat} (hi : i < 45) (hij : i ≠ j)
     (hjA : j ≠ 54 ∧ j ≠ 61 ∧ j ≠ 82 := by first | decide | exact ⟨by omega_arith, by omega_arith⟩) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n := by
   have := sl_le c h7 hi
   exact h.wordsVal (sl_apart c hij (.inr hjA)) (by omega_arith)
 
 /-- The constants, the peer's `y` and the check of its first byte. -/
-theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {q : Addr}
+theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c)) {q : Addr}
     (hq : s.gpr .x6 = q) (hin : (⟨q, 1 + 2 * c.C.len⟩ : Region) ∈ s.rd ++ s.wr)
-    (hd : Region.Disjoint ⟨q, 1 + 2 * c.C.len⟩ ⟨base, size⟩) :
+    (hd : Region.Disjoint ⟨q, 1 + 2 * c.C.len⟩ ⟨base, size c⟩) :
     WP isa (.block (Impl.Ecdh.AArch64.Cfg.peer c)) s fun s' =>
-      Scr s' base size ∧ KeepRegs [.x1, .x2, .x5, .x7, .x16, .x17] s s' ∧
+      Scr s' base (size c) ∧ KeepRegs [.x1, .x2, .x5, .x7, .x16, .x17] s s' ∧
       Unch base (slW c [R2P, BP, QY] ++ [(c.sl FLAG, 8)]) s.mem s'.mem ∧
       sv c base s' R2P = c.R * c.R % c.C.p ∧ sv c base s' BP = c.mont c.C.b ∧
       sv c base s' QY = ofBytes (Spec.Ecdsa.bytesAt s.mem (q + BitVec.ofNat 64 (1 + c.C.len)) c.C.len) ∧
@@ -209,8 +209,8 @@ theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   have hl8 := hc.len8
   have hlo := hc.len_lo
   have hhi := hc.len_hi
-  have hsz : size = 8192 := rfl
-  obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  have hsz := size_cases c
+  obtain hF : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   obtain hR2 := sl_le c h7 (i := R2P) (by decide)
   obtain hB := sl_le c h7 (i := BP) (by decide)
   obtain hY := sl_le c h7 (i := QY) (by decide)
@@ -245,7 +245,7 @@ theorem peer_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
   obtain hq₄ : s₄.gpr .x6 = q := by rw [k₄.gpr _ (by decide), hq₃]
   obtain hrw₄ : s₄.rd ++ s₄.wr = s.rd ++ s.wr := by rw [k₄.rd, k₄.wr, hrw₃]
   -- What the stores so far keep: everything apart from the working space.
-  obtain W₄ : Outside base 0 size s.mem s₄.mem :=
+  obtain W₄ : Outside base 0 (size c) s.mem s₄.mem :=
     ((O₁.mono (Nat.zero_le _) (by omega_arith)).trans (O₂.mono (Nat.zero_le _) (by omega_arith))).trans
       (O₄'.mono (Nat.zero_le _) (by omega_arith))
   obtain hq0 : s₄.mem q = s.mem q := by

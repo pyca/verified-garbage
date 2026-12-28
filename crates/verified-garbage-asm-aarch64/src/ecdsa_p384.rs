@@ -96,12 +96,8 @@ bl {vg_p384_mul_mod_n}
 .inst 0xf9095401,0xf943b801,0xf9095801,0xf943bc01,0xf9095c01,0xf943c001,0xf9096001,0xf943c401
 .inst 0xf9096401,0xf9442801,0xf9096801,0xf9442c01,0xf9096c01,0xf9443001,0xf9097001,0xf9443401
 .inst 0xf9097401,0xf9443801,0xf9097801,0xf9443c01,0xf9097c01,0x91200000,0x91200000,0xf907bc1a
-.inst 0xf907c01b,0x4e181e9e
-bl {vg_p384_table_head}
-.inst 0x9109001a,0x4e081f56,0x9101801a,0x9109c01b
-bl {vg_p384_plain_mul}
-.inst 0x9109001a,0x4e081f56,0x9109001a,0x9109c01b
-bl {vg_p384_plain_mul}
+.inst 0xf907c01b,0x4e181e9e,0xd2805401
+bl {vg_p384_table_forward}
 .inst 0x4e183fd4,0xf947bc1a,0xf947c01b,0xd1200000,0xd1200000,0xf9492001,0xf901a001,0xf9492401
 .inst 0xf901a401,0xf9492801,0xf901a801,0xf9492c01,0xf901ac01,0xf9493001,0xf901b001,0xf9493401
 .inst 0xf901b401,0xf9402001,0xf9077401,0xf9402401,0xf9077801,0xf9402801,0xf9077c01,0xf9402c01
@@ -141,7 +137,7 @@ b 210f
 .inst 0xfa030129,0xfa03014a,0xfa03016b,0x93c504c5,0x93c604e6,0x93c70507,0x93c80528,0x93c90549
 .inst 0x93ca056a,0xd341fd6b,0xd1000673
 cbnz x19, 28b
-.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0x4e181e9e
+.inst 0x91200000,0x91200000,0xf907bc1a,0xf907c01b,0x4e181e9e,0xd2805401
 bl {vg_p384_table_back}
 .inst 0xd2800001,0xd2800002,0x9100001a,0xa9000b41,0xa9010b42,0xa9020b42,0xd2800001,0xd2800002
 .inst 0x9100c01a,0xa9000b41,0xa9010b42,0xa9020b42,0xd2800001,0xd2800002,0x9101801a,0xa9000b41
@@ -246,12 +242,12 @@ bl {vg_clear_regs}
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_mul_mod_n = sym super::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
         vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
-        vg_p384_table_head = sym super::ecdh_p384::vg_p384_table_head::vg_p384_table_head,
-        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
+        vg_p384_table_forward = sym super::ecdh_p384::vg_p384_table_forward::vg_p384_table_forward,
         vg_p384_table_back = sym super::ecdh_p384::vg_p384_table_back::vg_p384_table_back,
         vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_joint_add = sym super::ecdsa_p384::vg_p384_joint_add::vg_p384_joint_add,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
+        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,

@@ -31,10 +31,10 @@ theorem kit : WinKit secp256k1 := ⟨rfl, by decide, mulFn_v, mulFn_nf⟩
 abbrev gW : List (Nat × Nat) := gwAtW secp256k1
 
 theorem gMul_ok (hc : BaseCfgOk secp256k1) (hC : Law secp256k1.C)
-    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base size)
+    {base : Addr} {g : Reg → BitVec 64} {s : State} (hs : Scr s base (size secp256k1))
     (F : Fixed secp256k1 base g s.mem) :
     WP isa gMul s fun s' => KeepRegs (powClob 4) s s' ∧ Unch base gW s.mem s'.mem ∧
-      Fixed secp256k1 base g s'.mem ∧ ModOkA secp256k1.MP' size secp256k1.C.p s'.mem base ∧
+      Fixed secp256k1 base g s'.mem ∧ ModOkA secp256k1.MP' (size secp256k1) secp256k1.C.p s'.mem base ∧
       (∀ x ∈ [secp256k1.sl RX, secp256k1.sl RY, secp256k1.sl RZ], wordsVal s'.mem base x 4 < secp256k1.C.p) ∧
       Rep secp256k1.C (tmv secp256k1.C 4 base s' (secp256k1.sl RX))
         (tmv secp256k1.C 4 base s' (secp256k1.sl RY))

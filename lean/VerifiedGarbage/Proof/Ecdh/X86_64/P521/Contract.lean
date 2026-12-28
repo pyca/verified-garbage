@@ -13,7 +13,7 @@ public import VerifiedGarbage.Spec.Ecdh.P521
 /-!
 # ECDH over P-521 on x86-64: the contract the proof is written against
 
-The facts of `Spec.Ecdh.P521.exchangeApi`'s contract for x86-64, by name:
+The facts of `Spec.Ecdh.P521.exchangeWideApi`'s contract for x86-64, by name:
 `vg_ecdh_p521(out = rdi, d = rsi, peer = rdx, scratch = rcx)`, the result
 in `eax`.
 -/
@@ -89,15 +89,15 @@ theorem implies :
 def satStateW : State := { satState with wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩] }
 
 theorem satW8 : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 8
-    Spec.Ecdh.P521.scratchWords).pre s := by
+    Spec.Ecdh.P521.wideScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, satStateW, satState] [satStateW, satState] using satStateW
 
 theorem satW16 : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
-    Spec.Ecdh.P521.scratchWords).pre s := by
+    Spec.Ecdh.P521.wideScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+    Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
     X86_64.argRegs, satStateW, satState] [satStateW, satState] using satStateW
 
 /-- `ecdhX86_64` with `vg_ecdh_p521`'s working space, 16 KiB. -/
@@ -116,16 +116,16 @@ def ecdhX86_64W : Contract X86_64.isa where
   pub := ecdhX86_64.pub
 
 theorem impliesW : ecdhX86_64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 0
-    Spec.Ecdh.P521.scratchWords) := by
+    Spec.Ecdh.P521.wideScratchWords) := by
   exact
     { pre := by
         sig_implies_pre [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
           X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
       post := by
         intro s s' _ h
         sig_post [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
           X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
         simp only [ecdhX86_64W, ecdhX86_64, ex, Spec.P521.curve] at h
         revert h
@@ -133,11 +133,11 @@ theorem impliesW : ecdhX86_64W.Implies (Spec.Ecdh.Instance.exchangeContract Spec
         rcases q with _ | z <;> exact id
       pub := by
         sig_implies_pub [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
           X86_64.argRegs, ecdhX86_64W, ecdhX86_64, ex]
       sat := by
         sig_implies_sat [Spec.EcKey.P521.inst, Spec.Ecdh.Instance.exchangeContract,
-          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86_64.abi,
+          Spec.Ecdh.Instance.exchangeSig, Spec.P521.curve, Spec.Ecdh.P521.wideScratchWords, X86_64.abi,
           X86_64.argRegs, satStateW, satState] [satStateW, satState] using satStateW }
 
 /-- Code proven with 8 KiB of working space, with `vg_ecdh_p521`'s. -/
@@ -145,9 +145,9 @@ theorem verified_wide {c : Prog isa} {stack : Nat}
     (h : Verified X86_64.target c
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi stack))
     (hsat : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi stack
-      Spec.Ecdh.P521.scratchWords).pre s) :
+      Spec.Ecdh.P521.wideScratchWords).pre s) :
     Verified X86_64.target c (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi stack
-      Spec.Ecdh.P521.scratchWords) :=
+      Spec.Ecdh.P521.wideScratchWords) :=
   Verified.widen h (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).2)
     (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).1)

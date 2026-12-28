@@ -127,14 +127,14 @@ theorem jacSlots_eq (c : Cfg) (hn : c.n=4) :
     jacWinSlots (jacWinCfg c) = (roI++otherI++jacTblI).map c.sl := by
   rw [jacWinSlots,jacTblSlots_eq c hn,List.map_append,List.map_append]; rfl
 
-theorem jacLay {c : Cfg} (hc : CfgOk c) (hn : c.n=4) : JacWinLay (jacWinCfg c) size := by
-  have hSl : Lay c.MP' size (·∈(roI++otherI++jacTblI).map c.sl) := by
+theorem jacLay {c : Cfg} (hc : CfgOk c) (hn : c.n=4) : JacWinLay (jacWinCfg c) (size c) := by
+  have hSl : Lay c.MP' (size c) (·∈(roI++otherI++jacTblI).map c.sl) := by
     refine ⟨?_,?_,?_,?_⟩
     · intro x hx
       obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hx
       have hb : i<136 := (show ∀ i∈roI++otherI++jacTblI,i<136 by decide) i hi
-      change c.sl i + 8*c.n ≤ size
-      rw [sl_eq4 c (Nat.le_of_eq hn), hn]; change 64+32*i+32≤8192; omega_arith
+      change c.sl i + 8*c.n ≤ size c
+      rw [size_of (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; change 64+32*i+32≤8192; omega_arith
     · intro x y hx hy hxy
       obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx
       obtain ⟨j,_,rfl⟩ := List.mem_map.mp hy
@@ -157,8 +157,8 @@ theorem jacLay {c : Cfg} (hc : CfgOk c) (hn : c.n=4) : JacWinLay (jacWinCfg c) s
     rw [sl_eq4 c (Nat.le_of_eq hn), sl_eq4 c (Nat.le_of_eq hn), hn]
     simp only [WT] at h ⊢
     omega_arith
-  · change c.sl WB+260≤8192
-    rw [sl_eq4 c (Nat.le_of_eq hn), hn]; decide
+  · change c.sl WB+260≤size c
+    rw [size_of (by omega_using [hn]), sl_eq4 c (Nat.le_of_eq hn), hn]; decide
   · intro w hw
     have he : jacWinWrites (jacWinCfg c)=(otherI++jacTblI).map c.sl := by
       rw [jacWinWrites,jacTblSlots_eq c hn,List.map_append]; rfl
@@ -208,7 +208,7 @@ open VG.Impl.Ecdsa.Verify.AArch64 (V)
 open VG.Impl.Ecdsa.Verify.AArch64.Cfg (jacWinCfg jacWinPrep)
 
 structure JacWinState (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   fixed : ∃ g, Fixed c base g s.mem
   px : sv c base s PX<c.C.p
   py : sv c base s PY<c.C.p

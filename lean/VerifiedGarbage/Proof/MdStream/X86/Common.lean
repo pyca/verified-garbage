@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Impl.MdStream.X86
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.Proof.Framework.X86.Call
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Sha256.Stream
@@ -343,19 +344,18 @@ end
 
 theorem restore_eq (P : Params) (b : Reg) : restore P b = [
     .mov .ebx (.mem (at_ b P.so)), .mov .esi (.mem (at_ b (P.so + 4))),
-    .mov .edi (.mem (at_ b (P.so + 8))), .mov .ebp (.mem (at_ b (P.so + 12)))] :=
+    .mov .edi (.mem (at_ b (P.so + 8)))] :=
   rfl
 
 theorem save_eq (P : Params) (b : Reg) : save P b = [
-    .store (at_ b P.so) .ebx, .store (at_ b (P.so + 4)) .esi, .store (at_ b (P.so + 8)) .edi,
-    .store (at_ b (P.so + 12)) .ebp] :=
+    .store (at_ b P.so) .ebx, .store (at_ b (P.so + 4)) .esi, .store (at_ b (P.so + 8)) .edi] :=
   rfl
 
 /-- The saved registers are outside the part of the scratch space the
 compression function uses, before `count` and `out`. -/
 theorem saved_offset {P : Params} {p : Reg × Nat} (hp : p ∈ saved P) : P.so ≤ p.2 ∧ p.2 + 4 ≤ P.so + 16 := by
   simp only [saved, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+  rcases hp with rfl | rfl | rfl <;> dsimp only <;> omega_arith
 
 /-! ## The contracts
 
@@ -507,6 +507,9 @@ structure Shape {P : Params} (H : Md P.B P.N P.L) : Prop where
     WP isa (.block P.out) s fun s' =>
       (∀ r, r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .eax).setWidth 64) (H.digest (H.stateAt s.mem ((s.gpr .ebx).setWidth 64)))
+  /-- No instruction of the length field's code or the digest's writes `ebp`. -/
+  lenFp : P.len.all (fun i => !Taint.clobbers i .ebp) = true
+  outFp : P.out.all (fun i => !Taint.clobbers i .ebp) = true
 
 /-- `Shape` for a `P.out` that writes only the first `D` bytes of the digest
 (a truncated digest, such as SHA-384's). -/
@@ -528,11 +531,13 @@ structure ShapeD {P : Params} (H : Md P.B P.N P.L) (D : Nat) : Prop where
       (∀ r, r ≠ .ecx → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.mem = writeBytes s.mem ((s.gpr .eax).setWidth 64)
         ((H.digest (H.stateAt s.mem ((s.gpr .ebx).setWidth 64))).take D)
+  lenFp : P.len.all (fun i => !Taint.clobbers i .ebp) = true
+  outFp : P.out.all (fun i => !Taint.clobbers i .ebp) = true
 
 /-- The whole digest is its first `N` bytes. -/
 theorem Shape.toD {P : Params} {H : Md P.B P.N P.L} (hs : Shape H) : ShapeD H P.N :=
   ⟨Nat.le_refl _, hs.len, fun s hb ha hin hout hd => (hs.out s hb ha hin hout hd).mono fun _ ⟨g, rd, wr, m⟩ =>
-    ⟨g, rd, wr, by rw [m, List.take_of_length_le (by rw [H.digest_length])]⟩⟩
+    ⟨g, rd, wr, by rw [m, List.take_of_length_le (by rw [H.digest_length])]⟩, hs.lenFp, hs.outFp⟩
 
 /-! ## The compression function -/
 
@@ -544,11 +549,13 @@ structure CalleeOk {P : Params} (H : Md P.B P.N P.L) (code : Prog isa) : Prop wh
     ∃ t s', Exec isa code s t s' ∧ abiPreserved s s' ∧ (compressK H).post s s'
   nosp : NoSp code
   stack : stackUse code = 0
+  /-- No instruction of it writes `ebp`, which its callers then need not save. -/
+  fp : noFp code = true
 
 /-- `CalleeOk` does not depend on the length field or the digest. -/
 theorem CalleeOk.withOut {P : Params} {H : Md P.B P.N P.L} {code : Prog isa} (hf : CalleeOk H code)
     (o : List Instr) : CalleeOk (P := { P with out := o }) H code :=
-  ⟨hf.verified, hf.nosp, hf.stack⟩
+  ⟨hf.verified, hf.nosp, hf.stack, hf.fp⟩
 
 /-- The 20 bytes of stack below `E`, as the contracts write them. -/
 theorem stk_eq {E : BitVec 32} (h : 20 ≤ E.toNat) : below E 20 = ⟨E.setWidth 64 - 20, 20⟩ := by

@@ -9,7 +9,6 @@ vg_sha512_update_scratch:
 	mov DWORD PTR [eax+224], ebx
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
-	mov DWORD PTR [eax+236], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
@@ -123,6 +122,5 @@ vg_sha512_update_scratch:
 	mov ebx, DWORD PTR [eax+224]
 	mov esi, DWORD PTR [eax+228]
 	mov edi, DWORD PTR [eax+232]
-	mov ebp, DWORD PTR [eax+236]
 	ret
 	.p2align 6

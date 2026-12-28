@@ -40,7 +40,7 @@ open VG.Impl.Ecdsa.Verify.AArch64 (RM')
 The point-multiplication proof supplies its group result separately. -/
 structure FinalState (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64)
     (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base (size c)
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -49,7 +49,7 @@ structure FinalState (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 
   rm_lt : sv c base s RM' < c.C.n
   rm : toM c.C.n (2 ^ (64 * c.n)) (sv c base s RM') = Fin.ofNat c.C.n (sigR c s₀)
   rz_lt : sv c base s RZ < c.C.p
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, size c)] s₀.mem s.mem
   k : sv c base s K = sigR c s₀
   rx_lt : sv c base s RX < c.C.p
 
@@ -94,7 +94,7 @@ theorem vfinish_eq (c : Cfg) : Impl.Ecdsa.Verify.AArch64.Cfg.finish c =
   simp only [Impl.Ecdsa.Verify.AArch64.Cfg.finish, List.append_assoc]
 
 /-- The return value and the callee-saved registers. -/
-theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g Cfg.saved s.mem) (b : Bool)
     (hf : word s.mem base (c.sl FLAG) = if b then BitVec.allOnes 64 else 0) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.finish c)) s fun s' =>
@@ -108,7 +108,7 @@ theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
   refine restores_ok hs₁.x0 (fun p hp => ?_) (by rw [k₁.mem]; exact hsv)
     fun s₂ R₂ => ?_
   · have := saved_lt p hp
-    exact ⟨_, List.mem_append_right _ hs₁.wr, hs₁.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    exact ⟨_, List.mem_append_right _ hs₁.wr, hs₁.contains (by have := size_cases c; omega_arith) (by decide)⟩
   refine WP.mono (retBit_ok s₂) fun s₃ ⟨e₃, k₃⟩ => ⟨?_, fun r hr => ?_⟩
   · have hx3 : Reg.x3 ∉ Cfg.saved.map Prod.fst := by decide
     rw [e₃, R₂.other _ hx3, e₁, hf, mask_bit]
@@ -120,7 +120,7 @@ theorem vfinish_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base
 
 /-- `[o] = ([a] - [b]) mod m`, on slots. -/
 theorem slSub_ok {M : Mod} {m : Nat} (hMn : M.n = c.n) (h7 : c.n < 10) {base : Addr} {s : State}
-    (hs : Scr s base size) (hM : ModOkA M size m s.mem base) (hMA : ModA M) {o a b : Nat} (ho : o < 45)
+    (hs : Scr s base (size c)) (hM : ModOkA M (size c) m s.mem base) (hMA : ModA M) {o a b : Nat} (ho : o < 45)
     (ha : a < 45) (hb : b < 45) (hA : sv c base s a < m) (hB : sv c base s b < m) :
     WP isa (.block (Impl.Mont.AArch64.sub M (c.sl o) (c.sl a) (c.sl b))) s fun s' =>
       OpKeep M base (c.sl o) s s' ∧ sv c base s' o = (sv c base s a + m - sv c base s b) % m := by
@@ -157,7 +157,7 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
   have hp3 := hc.p_ge
   have hn3 := hc.n_ge
   have F := hP.fixed
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hf : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   -- `Z^(p-2)`.
   refine WP.seq (WP.mono (pPow_ok hc hP.scr (modP_of hc F.mp) hP.rz_lt)
     fun s₁ ⟨K₁, U₁, lt₁, v₁⟩ => ?_)
@@ -328,7 +328,7 @@ theorem projective_mask_or (p q : Prop) [Decidable p] [Decidable q] :
   by_cases hp : p <;> by_cases hq : q <;> simp [mask, hp, hq]
 
 /-- The public-coordinate comparisons leave their combined mask in `x2`. -/
-theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveMatch c)) s fun t =>
       t.gpr .x2 = mask (sv c base s W = 0 ∨
         (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) ∧
@@ -361,7 +361,7 @@ theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Sc
 
 
 /-- The comparisons, nonzero test, return value and ABI restoration. -/
-theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (hsv : Spill.Saved base g VG.Impl.Ecdsa.AArch64.Cfg.saved s.mem)
     (A : Prop) [Decidable A] (hf : word s.mem base (c.sl FLAG) = mask A) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveChecks c)) s fun t =>
@@ -370,7 +370,7 @@ theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : S
         (sv c base s W = 0 ∨ (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) then 1 else 0 := by
   have h0 := hc.n0
   have h7 := hc.n10
-  obtain hflag : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
+  obtain hflag : c.sl FLAG + 8 ≤ size c := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   rw [Impl.Ecdsa.Verify.AArch64.Cfg.projectiveChecks]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -446,21 +446,21 @@ theorem projectiveOps_run (hc : BaseCfgOk c) (e : Nat → Fe c.C) :
 
 /-- The five field operations compute both projective differences. -/
 theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c) s fun t =>
-      Scr t base size ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
+      Scr t base (size c) ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - tmv c.C c.n base s (c.sl XM) * tmv c.C c.n base s (c.sl RZ) ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t XN) =
         tmv c.C c.n base s (c.sl RX) -
           (tmv c.C c.n base s (c.sl XM) + tmv c.C c.n base s (c.sl ACC)) * tmv c.C c.n base s (c.sl RZ) := by
-  have hL : Lay c.MP' size (· ∈ projectiveSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
+  have hL : Lay c.MP' (size c) (· ∈ projectiveSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   have hAl : Aligned c.MP' (· ∈ projectiveSlots.map c.sl) := ⟨fun x hx => by
     obtain ⟨i, _, rfl⟩ := List.mem_map.mp hx; exact sl_mod8 c i, MP'_A c,
     fun f m' h => (hc.call_p f m' h).2⟩
-  have I : Inv c.MP' base size c.C.p (· ∈ projectiveSlots.map c.sl) (projectiveReads.map c.sl)
+  have I : Inv c.MP' base (size c) c.C.p (· ∈ projectiveSlots.map c.sl) (projectiveReads.map c.sl)
       (tmv c.C c.n base s) s := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
@@ -487,7 +487,7 @@ theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
       exact sl_own c hc.n10 (key i hi).1 (key i hi).2
   obtain D : WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c) s fun s' =>
       ProgKeep c.MP' base ((projectiveOps c.sl).map FOp.out) s s' ∧
-        Inv c.MP' base size c.C.p (· ∈ projectiveSlots.map c.sl)
+        Inv c.MP' base (size c) c.C.p (· ∈ projectiveSlots.map c.sl)
           (validAfter (projectiveOps c.sl) (projectiveReads.map c.sl))
           (runOps (projectiveOps c.sl) (tmv c.C c.n base s)) s' := by
     unfold Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs
@@ -506,9 +506,9 @@ theorem projectiveOps_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
 abbrev projectivePrepareW : List Nat := [XM, ACC, MN]
 abbrev projectiveAllW : List Nat := [XM, ACC, MN, X, W, XN, TMP]
 
-theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c)) :
     WP isa (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectivePrepare c)) s fun t =>
-      Scr t base size ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
+      Scr t base (size c) ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
       sv c base t XM = c.R * c.R % c.C.p ∧ sv c base t ACC = c.mont c.C.n ∧
       sv c base t MN = c.C.p - c.C.n := by
   have hp := hc.p_ge
@@ -533,7 +533,7 @@ theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : 
 
 /-- Convert `r`, with the field's product when available. -/
 theorem projectiveConvert_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hM : ModOkA c.MP' size c.C.p s.mem base)
+    (hs : Scr s base (size c)) (hM : ModOkA c.MP' (size c) c.C.p s.mem base)
     (hB : sv c base s XM < c.C.p) :
     WP isa (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveConvert c) s fun t =>
       OpKeep c.MP' base (c.sl XM) s t ∧ sv c base t XM < c.C.p ∧
@@ -543,12 +543,12 @@ theorem projectiveConvert_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
 
 /-- Prepare constants, convert `r`, and compute both differences. -/
 theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hmp : sv c base s MP = c.C.p)
+    (hs : Scr s base (size c)) (hmp : sv c base s MP = c.C.p)
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.projectivePrepare c))
       (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveConvert c)
         (Impl.Ecdsa.Verify.AArch64.Cfg.projectiveDiffs c))) s fun t =>
-      Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
+      Scr t base (size c) ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - Fin.ofNat c.C.p (sv c base s K) * tmv c.C c.n base s (c.sl RZ) ∧
@@ -562,7 +562,7 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
   refine WP.seq (WP.mono (projectivePrepare_ok hc hs) fun s₁ ⟨hs₁,U₁,xm₁,acc₁,mn₁⟩ => ?_)
   have v₁ : ∀ {i}, i < 45 → i ∉ projectivePrepareW → sv c base s₁ i = sv c base s i :=
     fun hi hl => sv_unch U₁ h7 hn hi (apart_slW hl)
-  have M₁ : ModOkA c.MP' size c.C.p s₁.mem base := modP_of hc
+  have M₁ : ModOkA c.MP' (size c) c.C.p s₁.mem base := modP_of hc
     ((v₁ (i := MP) (by decide) (by decide)).trans hmp)
   refine WP.seq (WP.mono (projectiveConvert_ok hc hs₁ M₁ (by rw [xm₁]; exact Nat.mod_lt _ (by omega_arith)))
     fun s₂ ⟨k₂,lt₂,e₂⟩ => ?_)

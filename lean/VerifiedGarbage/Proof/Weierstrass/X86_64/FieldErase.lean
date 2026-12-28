@@ -37,7 +37,8 @@ open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Mont
 /-- The code of the field operations without displacements and immediates:
 a product of two different slots (`mul`) or a square (`sqr`), a sum of two
 different slots (`add`) or a double (`dbl`), a difference (`sub`), and a
-product by a call (`call`, if the modulus has one). -/
+product, a sum and a difference by a call (`call`, `addCall` and `subCall`, if the
+modulus has them). -/
 structure FieldTmpl where
   mul : List Instr
   sqr : List Instr
@@ -45,6 +46,8 @@ structure FieldTmpl where
   dbl : List Instr
   sub : List Instr
   call : Prog isa
+  addCall : Prog isa
+  subCall : Prog isa
   deriving Lean.ToExpr
 
 open Lean Meta Elab Term Command in
@@ -72,7 +75,10 @@ elab doc:(docComment)? "def_literal " id:ident " := " t:term : command => do
 /-- The erased code of a field operation, as the templates give it. -/
 def FieldTmpl.op (T : FieldTmpl) (M : Mod) (op : FOp) : Prog isa :=
   match opCall? M op with
-  | some _ => T.call
+  | some _ => match op with
+    | .mul .. => T.call
+    | .add .. => T.addCall
+    | .sub .. => T.subCall
   | none => .block (match op with
     | .mul _ a b => bif Nat.beq a b then T.sqr else T.mul
     | .add _ a b => bif Nat.beq a b then T.dbl else T.add
@@ -94,6 +100,15 @@ structure FieldTmpl.Ok (T : FieldTmpl) (M : Mod) : Prop where
   sub : ∀ o a b, KList.map Instr.erase (Impl.Mont.X86_64.sub M o a b) = T.sub
   call : ∀ f body, Impl.Weierstrass.X86_64.Mont.callOf M = some (f, body) → ∀ o a b,
     Code.erase (Impl.Weierstrass.X86_64.Mont.mulCall f body o a b) = T.call
+  addCall : ∀ f body, Impl.Weierstrass.X86_64.Mont.sumOf M false = some (f, body) → ∀ o a b,
+    Code.erase (Impl.Weierstrass.X86_64.Mont.mulCall f body o a b) = T.addCall := by intro _ _ h; cases h
+  subCall : ∀ f body, Impl.Weierstrass.X86_64.Mont.sumOf M true = some (f, body) → ∀ o a b,
+    Code.erase (Impl.Weierstrass.X86_64.Mont.mulCall f body o a b) = T.subCall := by intro _ _ h; cases h
+
+/-- The erased code of a call of `fn`, if any. -/
+def FieldTmpl.callAt : Option (String × Prog isa) → Prog isa
+  | some (f, body) => Code.erase (Impl.Weierstrass.X86_64.Mont.mulCall f body 0 8 16)
+  | none => .block []
 
 /-- The templates at slots `0`, `8` and `16` (or `0` and `8`). -/
 def FieldTmpl.ofMod (M : Mod) : FieldTmpl where
@@ -102,9 +117,9 @@ def FieldTmpl.ofMod (M : Mod) : FieldTmpl where
   add := KList.map Instr.erase (Impl.Mont.X86_64.add M 0 8 16)
   dbl := KList.map Instr.erase (Impl.Mont.X86_64.add M 0 8 8)
   sub := KList.map Instr.erase (Impl.Mont.X86_64.sub M 0 8 16)
-  call := match Impl.Weierstrass.X86_64.Mont.callOf M with
-    | some (f, body) => Code.erase (Impl.Weierstrass.X86_64.Mont.mulCall f body 0 8 16)
-    | none => .block []
+  call := callAt (Impl.Weierstrass.X86_64.Mont.callOf M)
+  addCall := callAt (Impl.Weierstrass.X86_64.Mont.sumOf M false)
+  subCall := callAt (Impl.Weierstrass.X86_64.Mont.sumOf M true)
 
 theorem progs_erase : ∀ ps : List (Prog isa), Code.erase (progs ps) = progs (ps.map Code.erase)
   | [] => rfl
@@ -114,6 +129,19 @@ theorem progs_erase : ∀ ps : List (Prog isa), Code.erase (progs ps) = progs (p
     rw [progs_erase (q :: ps)]; rfl
 
 variable {T : FieldTmpl} {M : Mod}
+
+/-- The function, and the bounds, of an operation by a call (`callFn?`). -/
+theorem callFn?_some {fn : Option (String × Prog isa)} {n o a b : Nat} {p : Prog isa} (h : callFn? fn n o a b = some p) :
+    ∃ f body, fn = some (f, body) ∧ Impl.Weierstrass.X86_64.Mont.lowArgs n o a b = true ∧ p = Impl.Weierstrass.X86_64.Mont.mulCall f body o a b := by
+  unfold callFn? at h
+  split at h
+  · rename_i f body
+    split at h
+    · rename_i hl
+      cases h
+      exact ⟨f, body, rfl, hl, rfl⟩
+    · cases h
+  · cases h
 
 private theorem opProg_eq (h : M.fn = none) (op : FOp) :
     Impl.Weierstrass.X86_64.opProg M op = (opCall? M op).getD (.block (opCode M op)) := by
@@ -126,23 +154,10 @@ theorem FieldTmpl.Ok.opProg (hT : T.Ok M) (op : FOp) :
   cases hc : opCall? M op with
   | some p =>
     simp only [Option.getD_some]
-    obtain ⟨o, a, b, f, body, hf, rfl⟩ : ∃ o a b f body,
-        Impl.Weierstrass.X86_64.Mont.callOf M = some (f, body) ∧
-          p = Impl.Weierstrass.X86_64.Mont.mulCall f body o a b := by
-      cases op with
-      | mul o a b =>
-        simp only [opCall?] at hc
-        cases hf : Impl.Weierstrass.X86_64.Mont.callOf M with
-        | none => rw [hf] at hc; cases hc
-        | some fb =>
-          obtain ⟨f, body⟩ := fb
-          rw [hf] at hc
-          by_cases hl : Impl.Weierstrass.X86_64.Mont.lowArgs M.n o a b = true
-          · simp only [hl, ite_true, Option.some.injEq] at hc
-            exact ⟨o, a, b, f, body, rfl, hc.symm⟩
-          · simp only [hl] at hc; cases hc
-      | _ => cases hc
-    exact hT.call f body hf o a b
+    cases op with
+    | mul o a b => obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc; exact hT.call f body hf o a b
+    | add o a b => obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc; exact hT.addCall f body hf o a b
+    | sub o a b => obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc; exact hT.subCall f body hf o a b
   | none =>
     simp only [Option.getD_none]
     show Code.block (KList.map Instr.erase (opCode M op)) = _
@@ -234,7 +249,8 @@ theorem FieldTmpl.Ok.programB4 (hT : T.Ok M) (hn : M.n = 4) (hx : M.adx = false)
   show Code.erase ((opCall? M op).getD (.block (ForwardField.code M op))) = (T.withDbl d).op M op
   cases op with
   | add o a b =>
-    have hc : opCall? M (.add o a b) = none := rfl
+    have hc : opCall? M (.add o a b) = none := by
+      simp only [opCall?, callFn?, Impl.Weierstrass.X86_64.Mont.sumOf, hn, show ¬ (4 = 6) by decide, false_and, ite_false]
     simp only [hc, Option.getD_none, FieldTmpl.op]
     show Code.block (KList.map Instr.erase (ForwardField.code M (.add o a b))) = _
     by_cases h : a = b

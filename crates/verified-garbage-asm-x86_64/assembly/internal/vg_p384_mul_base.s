@@ -204,12 +204,12 @@ vg_p384_mul_base:
 	mov r13d, 1168
 	call {vg_p384_mul2}
 	mov esi, 1120
-	mov ebx, 736
-	mov r15d, 1120
+	mov edx, 1120
+	mov ecx, 736
 	call {vg_p384_sub}
 	mov esi, 1168
-	mov ebx, 784
-	mov r15d, 1168
+	mov edx, 1168
+	mov ecx, 784
 	call {vg_p384_sub}
 	mov esi, 1120
 	mov r12d, 0
@@ -231,21 +231,21 @@ vg_p384_mul_base:
 	mov r15d, 1312
 	mov r13d, 1504
 	call {vg_p384_mul2}
+	mov esi, 736
+	mov edx, 1264
+	mov ecx, 1312
+	call {vg_p384_sub}
+	mov esi, 736
+	mov edx, 736
+	mov ecx, 1360
+	call {vg_p384_sub}
+	mov esi, 736
+	mov edx, 736
+	mov ecx, 1360
+	call {vg_p384_sub}
 	mov esi, 1264
-	mov ebx, 1312
-	mov r15d, 736
-	call {vg_p384_sub}
-	mov esi, 736
-	mov ebx, 1360
-	mov r15d, 736
-	call {vg_p384_sub}
-	mov esi, 736
-	mov ebx, 1360
-	mov r15d, 736
-	call {vg_p384_sub}
-	mov esi, 1360
-	mov ebx, 736
-	mov r15d, 1264
+	mov edx, 1360
+	mov ecx, 736
 	call {vg_p384_sub}
 	mov esi, 832
 	mov r12d, 1216
@@ -254,9 +254,9 @@ vg_p384_mul_base:
 	mov r15d, 1264
 	mov r13d, 1360
 	call {vg_p384_mul2}
-	mov esi, 1360
-	mov ebx, 1504
-	mov r15d, 784
+	mov esi, 784
+	mov edx, 1360
+	mov ecx, 1504
 	call {vg_p384_sub}
 	mov rbx, QWORD PTR [rdi+2024]
 	mov rax, rbx
@@ -273,9 +273,9 @@ vg_p384_mul_base:
 	test rbx, rbx
 	je 24f
 	call {vg_p384_comb_one}
-	mov esi, 784
-	mov ebx, 784
-	mov r15d, 1120
+	mov esi, 1120
+	mov edx, 784
+	mov ecx, 784
 	call {vg_p384_add}
 	mov esi, 832
 	mov r12d, 1072
@@ -284,13 +284,13 @@ vg_p384_mul_base:
 	mov r15d, 1120
 	mov r13d, 1168
 	call {vg_p384_mul2}
-	mov esi, 736
-	mov ebx, 1216
-	mov r15d, 1264
+	mov esi, 1264
+	mov edx, 736
+	mov ecx, 1216
 	call {vg_p384_sub}
-	mov esi, 736
-	mov ebx, 1216
-	mov r15d, 1312
+	mov esi, 1312
+	mov edx, 736
+	mov ecx, 1216
 	call {vg_p384_add}
 	mov esi, 1120
 	mov r12d, 1168
@@ -306,13 +306,13 @@ vg_p384_mul_base:
 	mov r15d, 832
 	mov r13d, 832
 	call {vg_p384_mul2}
-	mov esi, 1024
-	mov ebx, 1024
-	mov r15d, 1264
+	mov esi, 1264
+	mov edx, 1024
+	mov ecx, 1024
 	call {vg_p384_add}
 	mov esi, 1264
-	mov ebx, 1024
-	mov r15d, 1264
+	mov edx, 1264
+	mov ecx, 1024
 	call {vg_p384_add}
 	mov esi, 1360
 	mov r12d, 1408
@@ -327,17 +327,17 @@ vg_p384_mul_base:
 	mov r14d, 208
 	mov r13d, 1120
 	call {vg_p384_mul2}
-	mov esi, 1024
-	mov ebx, 1504
-	mov r15d, 736
+	mov esi, 736
+	mov edx, 1024
+	mov ecx, 1504
 	call {vg_p384_sub}
 	mov esi, 736
-	mov ebx, 1504
-	mov r15d, 736
+	mov edx, 736
+	mov ecx, 1504
 	call {vg_p384_sub}
 	mov esi, 1504
-	mov ebx, 736
-	mov r15d, 1504
+	mov edx, 1504
+	mov ecx, 736
 	call {vg_p384_sub}
 	mov esi, 1264
 	mov r12d, 1504
@@ -346,9 +346,9 @@ vg_p384_mul_base:
 	mov r15d, 208
 	mov r13d, 1120
 	call {vg_p384_mul2}
-	mov esi, 1024
-	mov ebx, 1312
-	mov r15d, 784
+	mov esi, 784
+	mov edx, 1024
+	mov ecx, 1312
 	call {vg_p384_sub}
 	mov rbx, QWORD PTR [rdi+2024]
 	test rbx, rbx

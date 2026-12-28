@@ -8,7 +8,10 @@ public import VerifiedGarbage.Spec.P521
 
 **Trusted** (as every file in `Spec/`). The `Instance` of P-521
 (`Spec/P521.lean`): `vg_ec_p521_public_key`, in the module `ec_p521`, with
-24 KiB of working space (`scratchWords`).
+8 KiB of working space (`EcKey.scratchWords`), or 24 KiB (`wideScratchWords`)
+on a target with an implementation that needs it. Each target's registrations
+pick one of the two for all its implementations, and the function's signature
+on that target states it.
 -/
 
 @[expose] public section
@@ -21,10 +24,13 @@ def inst : Instance where
   name := "p521"
   title := "P-521"
 
-/-- The working space of `vg_ec_p521_public_key` in `u64`s. -/
-def scratchWords : Nat := 3072
+/-- The longer working space of `vg_ec_p521_public_key` in `u64`s. -/
+def wideScratchWords : Nat := 3072
 
-/-- `vg_ec_p521_public_key` on every target. -/
-def publicKeyApi : Api := inst.publicKeyApi scratchWords
+/-- `vg_ec_p521_public_key`, with 8 KiB of working space. -/
+def publicKeyApi : Api := inst.publicKeyApi
+
+/-- `vg_ec_p521_public_key`, with 24 KiB of working space. -/
+def publicKeyWideApi : Api := inst.publicKeyApi wideScratchWords
 
 end VG.Spec.EcKey.P521

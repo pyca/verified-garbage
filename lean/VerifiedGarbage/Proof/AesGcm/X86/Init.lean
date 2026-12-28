@@ -394,6 +394,7 @@ theorem init_pc (p : BitVec 32 × (Nat → BitVec 32)) :
   · exact Pc.vacuous fun a s ⟨h₁, h₂, _⟩ => hex ⟨a, h₁, h₂⟩
   obtain ⟨z, hz, hzp⟩ := hex
   obtain hc := initPure_of hz hzp
+  refine Pc.of_fp (init_fp vg) (fun s₀ => s₀.gpr .ebp) (fun _ _ h => by rw [h.2.2]) ?_
   rw [init_eq]
   refine Pc.seq (iEntry_pc p) ?_
   refine Pc.seq (Pc.of (I := fun s => KeyCall s (p.2 0) (p.2 2) (p.2 3 + BitVec.ofNat 32 512) (p.2 1).toNat ∧
@@ -474,7 +475,7 @@ theorem init_pc (p : BitVec 32 × (Nat → BitVec 32)) :
   refine WP.block_append (WP.of_runBlock ⟨_, by xrun [unscr, bp, hb0], ?_⟩)
   refine WP.mono (exit_ok (W := p.2 3) (by regs []) (by regs [g.saved .esp (by decide), hm.esp, pubOf_esp h₁.pub])
     (by mems []; exact covers_left wW) hc.fw (by mems []; exact hsv) (by mems []; exact hret))
-    fun s'' ⟨abi, m'', _, _, _⟩ => ⟨abi, ?_⟩
+    fun s'' ⟨abi, m'', _, _, _⟩ hbp => ⟨abi hbp, ?_⟩
   obtain hA : ∀ i, i < 4 → arg s₀ i = p.2 i := fun i hi => pubOf_arg h₁.pub hi
   show KeyRepr s''.mem _ _
   rw [hA 0 (by decide), hA 1 (by decide), hA 2 (by decide), m'']

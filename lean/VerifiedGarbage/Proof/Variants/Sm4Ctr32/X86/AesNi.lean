@@ -140,6 +140,7 @@ def variant : Proof.Sm4Gcm.X86.CtrImpl where
   stack := by unfold ctr32Framed; lit_decide
   spSafe := Code.all_of_spTest (by unfold ctr32Framed; lit_decide)
   scrub := by unfold ctr32Framed; lit_decide
+  fp := by unfold ctr32Framed; lit_decide
   suffix := "_aesni"
   features := ["aes", "ssse3"]
 

@@ -139,7 +139,7 @@ theorem combPost_of {c : Cfg} {base : Addr} {k : Nat} {s s₀ s₂ u : State}
     (hrd₂ : u.rd = s₂.rd) (hwr₂ : u.wr = s₂.wr) (hsp₂ : u.sp = s₂.sp) (hm₂ : u.mem = s₂.mem)
     (h : KeepRegs (tcombClob c.combCfg.M.n) s₀ s₂ ∧
       Unch base (combPW c) s₀.mem s₂.mem ∧
-      ModOkA c.combCfg.M size c.C.p s₂.mem base ∧
+      ModOkA c.combCfg.M (size c) c.C.p s₂.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal s₂.mem base x c.combCfg.M.n < c.C.p) ∧
       (0 < k → k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.x)
@@ -147,7 +147,7 @@ theorem combPost_of {c : Cfg} {base : Addr} {k : Nat} {s s₀ s₂ u : State}
         (tmv c.C c.combCfg.M.n base s₂ c.combCfg.A.z) (mul k (G c.C)))) :
     KeepRegs (tcombClob c.combCfg.M.n) s u ∧
       Unch base (combPW c) s.mem u.mem ∧
-      ModOkA c.combCfg.M size c.C.p u.mem base ∧
+      ModOkA c.combCfg.M (size c) c.C.p u.mem base ∧
       (∀ x ∈ [c.combCfg.A.x,c.combCfg.A.y,c.combCfg.A.z],
         wordsVal u.mem base x c.combCfg.M.n < c.C.p) ∧
       (0 < k → k < c.C.n → Rep c.C (tmv c.C c.combCfg.M.n base u c.combCfg.A.x)
@@ -175,12 +175,12 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
   obtain hL := linkRegs_tcombClob c.combCfg.M.n
   obtain K₀ : ∀ r, r ∉ tcombClob c.combCfg.M.n → s.callEntry.gpr r = s.gpr r :=
     fun r hr => State.callEntry_gpr s fun h => hr (hL r h)
-  obtain hs₀ : Scr s.callEntry base size :=
+  obtain hs₀ : Scr s.callEntry base (size c) :=
     ⟨by rw [State.callEntry_gpr s (by decide)]; exact hs.x0, by rw [State.callEntry_wr]; exact hs.wr,
       hs.nowrap, hs.enc⟩
-  obtain hm₀ : ModOkA c.combCfg.M size c.C.p s.callEntry.mem base := by
+  obtain hm₀ : ModOkA c.combCfg.M (size c) c.C.p s.callEntry.mem base := by
     rw [State.callEntry_mem]; exact hm
-  obtain hf₀ : TCombFixed c.combCfg c.C base size s.callEntry k T c.combWords :=
+  obtain hf₀ : TCombFixed c.combCfg c.C base (size c) s.callEntry k T c.combWords :=
     hf.of_same (State.callEntry_mem s) (State.callEntry_rd s) (State.callEntry_wr s) rfl
   obtain ha₀ : wordsVal s.callEntry.mem base (c.sl K) c.n = k ∧
       wordsVal s.callEntry.mem base (c.sl MN) c.n = c.C.n := by
@@ -202,7 +202,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     obtain hrl : r ∉ linkRegs := fun h => by rw [List.contains_iff_mem.mpr h] at hrl; cases hrl
     refine WP.seq (WP.mono (save_gpr_ok _ r) fun s₁ e₁ => ?_)
     subst e₁
-    obtain hs₁ : Scr (s.callEntry.write .x r (s.callEntry.gpr .x30)) base size :=
+    obtain hs₁ : Scr (s.callEntry.write .x r (s.callEntry.gpr .x30)) base (size c) :=
       ⟨by rw [RegUpd.gpr_write_of_ne _ _ _ (Ne.symm hr0)]; exact hs₀.x0, hs₀.wr, hs₀.nowrap, hs₀.enc⟩
     obtain ⟨t, s₂, he, h⟩ := hcomb hs₁ hm₀ (hf₀.of_same rfl rfl rfl rfl) ha₀
     obtain h₂ : s₂.gpr r = s.callEntry.gpr .x30 := by
@@ -221,7 +221,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     obtain hk : comb.allInstrs (fun i => !vclobbers i v) = true := hk
     refine WP.seq (WP.mono (save_vec_ok _ v) fun s₁ e₁ => ?_)
     subst e₁
-    obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 0 (s.callEntry.gpr .x30))) base size :=
+    obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 0 (s.callEntry.gpr .x30))) base (size c) :=
       ⟨by rw [RegUpd.gpr_setV]; exact hs₀.x0, hs₀.wr, hs₀.nowrap, hs₀.enc⟩
     obtain ⟨t, s₂, he, h⟩ := hcomb hs₁ hm₀ (hf₀.of_same rfl rfl rfl rfl) ha₀
     obtain h₂ : (s₂.v v).extractLsb' 0 64 = s.callEntry.gpr .x30 := by
@@ -243,7 +243,7 @@ theorem combCorrect_call {c : Cfg} {comb : Prog isa} (hcomb : CombCorrect c comb
     obtain hk : comb.allInstrs (keepsLane v 1) = true := hk
     refine WP.seq (WP.mono (save_lane_ok _ v) fun s₁ e₁ => ?_)
     subst e₁
-    obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 1 (s.callEntry.gpr .x30))) base size :=
+    obtain hs₁ : Scr (s.callEntry.setV v (setLane (s.callEntry.v v) 64 1 (s.callEntry.gpr .x30))) base (size c) :=
       ⟨by rw [RegUpd.gpr_setV]; exact hs₀.x0, hs₀.wr, hs₀.nowrap, hs₀.enc⟩
     obtain ⟨t, s₂, he, h⟩ := hcomb hs₁ hm₀ (hf₀.of_same rfl rfl rfl rfl) ha₀
     obtain h₂ : laneOf s₂ v 1 = s.callEntry.gpr .x30 := by
