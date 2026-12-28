@@ -28,7 +28,7 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul_neg}
 .inst 0x91000013
 20:
-.inst 0xcb00027a,0xd341ff5a,0x8b00035a,0x910cc35a,0x4e081f56,0x9100001a,0x9118027b
+.inst 0xcb000265,0xd341fca5,0x8b0000a5,0x910cc0a5,0x9100001a,0x9118027b
 bl {vg_p384_plain_sub}
 .inst 0x9102401a,0x4e081f56,0xcb00027a,0xd341ff5a,0x8b00035a,0x910cc35a,0x9100001b
 bl {vg_p384_plain_sqr}
@@ -36,23 +36,23 @@ bl {vg_p384_plain_sqr}
 bl {vg_p384_plain_mul}
 .inst 0x9100001a,0x4e081f56,0x9100001a,0x9102401b
 bl {vg_p384_plain_mul}
-.inst 0x9103c01a,0x4e081f56,0x9100c01a,0x9118c27b
+.inst 0x9103c005,0x9100c01a,0x9118c27b
 bl {vg_p384_plain_sub}
-.inst 0x9104801a,0x4e081f56,0x9100001a,0x9103001b
+.inst 0x91048005,0x9100001a,0x9103001b
 bl {vg_p384_plain_sub}
 .inst 0x9100c01a,0x4e081f56,0x9100c01a,0x9104801b
 bl {vg_p384_plain_mul}
-.inst 0x9105401a,0x4e081f56,0x9100001a,0x9103001b
+.inst 0x91054005,0x9100001a,0x9103001b
 bl {vg_p384_plain_add}
 .inst 0x9102401a,0x4e081f56,0x9103c01a,0x9100001b
 bl {vg_p384_plain_sqr}
-.inst 0x9119827a,0x4e081f56,0x9102401a,0x9105401b
+.inst 0x91198265,0x9102401a,0x9105401b
 bl {vg_p384_plain_sub}
-.inst 0x9104801a,0x4e081f56,0x9100001a,0x9119827b
+.inst 0x91048005,0x9100001a,0x9119827b
 bl {vg_p384_plain_sub}
 .inst 0x9104801a,0x4e081f56,0x9103c01a,0x9104801b
 bl {vg_p384_plain_mul}
-.inst 0x911a427a,0x4e081f56,0x9104801a,0x9100c01b
+.inst 0x911a4265,0x9104801a,0x9100c01b
 bl {vg_p384_plain_sub}
 .inst 0x9101801a,0x4e081f56,0x9101801a,0xcb00027b,0xd341ff7b,0x8b00037b,0x910cc37b
 bl {vg_p384_plain_mul}
@@ -67,8 +67,8 @@ bl {vg_p384_plain_mul}
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sub = sym crate::ecdh_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_sub = sym crate::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_add = sym crate::ecdh_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_add = sym crate::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
     )
 }
