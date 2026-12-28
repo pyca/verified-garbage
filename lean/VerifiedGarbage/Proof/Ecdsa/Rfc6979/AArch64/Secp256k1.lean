@@ -77,7 +77,7 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArc
 /-- A state meets the contract of `vg_ecdsa_secp256k1_sign` in its frame. -/
 theorem secp256k1_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :
     ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.secp256k1 [] vs).pre s :=
-  sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) rfl
+  sat_nil (T := Spec.Ecdsa.Rfc6979.Curves.secp256k1) h (by decide) (by decide)
 
 /-- `vg_ecdsa_secp256k1_sign`, with the tables of `vs`. -/
 theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash) (h : OK vs) :

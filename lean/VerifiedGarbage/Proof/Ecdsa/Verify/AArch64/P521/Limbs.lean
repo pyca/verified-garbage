@@ -268,7 +268,8 @@ theorem gen_of (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G
   · have := ho (18 * i + k) (by omega) c hc
     rw [show 8 * (18 * i + k) = 144 * i + 8 * k by omega, ← Offset.add_add] at this
     rw [gA]
-    simp only [ofs, size] at this ⊢
+    rw [show size p521 = 8192 from rfl] at this
+    simp only [ofs] at this ⊢
     rw [sub_sub]
     generalize τ + BitVec.ofNat 64 (144 * i) + BitVec.ofNat 64 (8 * k) + BitVec.ofNat 64 c - base = y at *
     bv_omega

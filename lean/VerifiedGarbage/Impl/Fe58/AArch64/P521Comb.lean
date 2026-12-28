@@ -26,7 +26,7 @@ open VG VG.AArch64
 
 /-- Words of the area: the digit's byte and the digits' words. -/
 def DG : Nat := 1520
-def DW : Nat := 2200
+def DW : Nat := 1872
 
 /-- The comb's shape: combs, teeth, rounds, digits. -/
 def NC : Nat := 15
@@ -133,12 +133,12 @@ def body : Prog isa :=
 /-- The coordinates as projective ones. -/
 def proj : List Step := [⟨8, .sc 1 4, some (.sc 1 7), .no⟩, ⟨9, .sc 1 5, some (.sc 1 6), .no⟩, ⟨10, .sc 1 6, some (.sc 1 7), .no⟩]
 
-/-- `k G` for the scalar in slot 18: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. -/
+/-- `k G` for the scalar in slot 18: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 19 and 20. -/
 def mult : Prog isa :=
   .seq digits <| .seq (.block (cnt (ND + 1))) <| .seq point <|
   .seq (.block (cp 13 4 ++ one 6 ++ one 7)) <| .seq (steps [⟨5, .sc 1 14, some (.sc 1 6), .no⟩]) <| .seq (.block next) <| .seq point <|
   .seq (.block next) <|
   .seq (.loop body (.nonzero .x T0)) <|
-  .seq (steps proj) (.block (words 8 22 ++ words 9 24 ++ words 10 26))
+  .seq (steps proj) (.block (words 8 22 ++ words 9 24 ++ words 10 19))
 
 end VG.Impl.Fe58.AArch64.Comb

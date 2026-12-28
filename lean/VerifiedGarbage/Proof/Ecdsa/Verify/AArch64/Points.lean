@@ -921,7 +921,7 @@ theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwind
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
       rw [hw]; have := bitsAt0_le c h7; have := size_cases c; omega_arith
     · simp only [winX, List.mem_cons, List.not_mem_nil, or_false] at hw
-      have := sl_le' c h7 (i := WT) (by decide)
+      have := sl_le' c h7 hc.window_room (i := WT) (by decide)
       obtain e1 : c.sl WK + 16 * c.n ≤ c.sl WT := by simp (disch := decide) only [sl_eq]; unfold WK WT; omega_arith
       obtain e2 : c.sl WB + 64 * (c.n + 1) ≤ c.sl WT := by
         simp (disch := decide) only [sl_eq]; unfold WB WT
@@ -931,6 +931,6 @@ theorem pointsWithWindow_ok (gmul window : Prog isa) (hg : GMulOk c gmul) (hwind
       · show c.sl WK + 16 * c.n ≤ (size c); omega_arith
       · show c.sl WB + 64 * (c.n + 1) ≤ (size c); omega_arith
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-      exact sl_le' c h7 ((show ∀ i ∈ ptsW ++ tblI, i < 112 by decide) i hi)
+      exact sl_le' c h7 hc.window_room ((show ∀ i ∈ ptsW ++ tblI, i < 112 by decide) i hi)
 
 end VG.Proof.Ecdsa.Verify.AArch64

@@ -58,6 +58,7 @@ theorem p384_nBits : 64 * p384.n ≤ Spec.Ecdsa.nBits p384.C := by
 
 theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
   window_tmp := by decide +kernel
+  window_room := by decide
   n0 := by decide
   n10 := by decide
   onG := Proof.P384.onCurve_G
@@ -98,7 +99,7 @@ theorem p384_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p384 where
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p384 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (.tail _ (.head _))⟩⟩
 
 /-! ## `[k]G` -/
 

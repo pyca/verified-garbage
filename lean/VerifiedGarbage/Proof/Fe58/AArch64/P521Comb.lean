@@ -33,7 +33,7 @@ open VG.Proof.Mont (off word ofs)
 open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.OddComb
 open VG.Proof.Weierstrass.AArch64.HambDigits (T.ldr T.str T.iteZ dec_w hW hW_lt hW_v_idx hW_v_neg)
 
-variable {b : Addr}
+variable {b : Wide}
 
 theorem scal_mul : (mulC false).all (scal OP) = true := by decide +kernel
 
@@ -115,7 +115,7 @@ theorem sel9_ok {τ : Addr} {x : BitVec 64} {e : Nat} {m : M} (H : Tn 9216 b m.e
 /-! ## Steps that select -/
 
 /-- A selection after `e` entries, and where the next one is. -/
-structure Sp (b : Addr) (τ : Addr) (x : BitVec 64) (e : Nat) (m : M) : Prop where
+structure Sp (b : Wide) (τ : Addr) (x : BitVec 64) (e : Nat) (m : M) : Prop where
   s : Se τ x e m
   p : (m.v .v29).extractLsb' (64 * 1) 64 = τ + BitVec.ofNat 64 (144 * e)
   H : Tn 9216 b m.e τ
@@ -124,19 +124,19 @@ theorem Sp.kv {τ : Addr} {x : BitVec 64} {e : Nat} {m m' : M} (h : Sp b τ x e 
   obtain ⟨⟨a, c, o, q⟩, p, H⟩ := h
   exact ⟨⟨by rw [hv]; exact a, by rw [hv]; exact c, by rw [hv]; exact o, fun i hi => by rw [hv, he]; exact q i hi⟩, by rw [hv]; exact p, by rw [he]; exact H⟩
 
-theorem ap_of {τ : Addr} {e u : Nat} {s : State} (H : Tn 9216 b (look b s).e τ) (h0 : (look b s).g .x0 = b) (ho : (look b s).g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
+theorem ap_of {τ : Addr} {e u : Nat} {s : State} (H : Tn 9216 b (look b s).e τ) (h0 : (look b s).g .x0 = b.base) (ho : (look b s).g OP = b.base + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 2624)
     (he : e + 9 ≤ 64) (hn : (look b s).g .x30 = τ + BitVec.ofNat 64 (144 * e)) : Ap OP 1296 s := by
-  have k (v : Nat) (hv : v < 4096) (t : Nat) (ht : t < 1296) : b + BitVec.ofNat 64 v ≠ s.gpr .x30 + BitVec.ofNat 64 t := fun c => by
+  have k (v : Nat) (hv : v < 2624) (t : Nat) (ht : t < 1296) : b.base + BitVec.ofNat 64 v ≠ s.gpr .x30 + BitVec.ofNat 64 t := fun c => by
     have a := H.ap (144 * e + t) (by omega)
     rw [BitVec.ofNat_add, ← BitVec.add_assoc, ← hn] at a
-    have a' : 4096 ≤ (s.gpr .x30 + BitVec.ofNat 64 t - b).toNat := a
+    have a' : 2624 ≤ (s.gpr .x30 + BitVec.ofNat 64 t - b.base).toNat := Nat.le_trans (Nat.mul_le_mul_left 8 b.wide) a
     rw [← c, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat] at a'
     omega
   refine ⟨fun o ho t ht c => k o (by omega) t ht ?_, fun o ho' t ht c => k (u + o) (by omega) t ht ?_⟩
   · rw [← c]; exact congrArg (· + _) h0.symm
   · rw [← c, BitVec.ofNat_add, ← BitVec.add_assoc]; exact congrArg (· + _) ho.symm
 
-theorem weave_t {τ : Addr} {e u : Nat} {m : M} (H : Tn 9216 b m.e τ) (h0 : m.g .x0 = b) (ho : m.g OP = b + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 4096)
+theorem weave_t {τ : Addr} {e u : Nat} {m : M} (H : Tn 9216 b m.e τ) (h0 : m.g .x0 = b.base) (ho : m.g OP = b.base + BitVec.ofNat 64 u) (hu : u + 1024 ≤ 2624)
     (he : e + 9 ≤ 64) (hn : m.g .x30 = τ + BitVec.ofNat 64 (144 * e)) {Q : M → Prop} (h : T b (.block (sel9 ++ mulC false)) m Q) :
     T b (.block (Impl.Weave.weave (mulC false) sel9)) m Q := fun s hs hm => by
   subst hm
@@ -145,7 +145,7 @@ theorem weave_t {τ : Addr} {e u : Nat} {m : M} (H : Tn 9216 b m.e τ) (h0 : m.g
 theorem num0 : num (fun _ => 0) = 0 := by simp only [num, sumN, Nat.zero_mul, Nat.add_zero]
 
 /-- A product with nine entries' selection. -/
-theorem mulS_ok {τ : Addr} {x : BitVec 64} {e u : Nat} (hu : Rng u) (hu' : 8 * u + 1024 ≤ 4096) {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61)
+theorem mulS_ok {τ : Addr} {x : BitVec 64} {e u : Nat} (hu : Rng u) (hu' : 8 * u + 1024 ≤ 2624) {a c : Nat → Nat} (ha : ∀ i < 9, a i < 2 ^ 61) (hc : ∀ i < 9, c i < 2 ^ 61)
     {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) {m : M} (h : Opd b u a c m) (I : Sp b τ x e m) (he : e + 9 ≤ 64) :
     T b mulS m fun m' => Res Z u (num a * num c) m' ∧ Sp b τ x (e + 9) m' ∧ Kv (.x30 :: mulR) (.v29 :: selV) (fun j => j < 36 ∨ u ≤ j ∧ j < u + 9) m m' := by
   refine T.callE fun n gn vn wn en => ?_
@@ -207,7 +207,7 @@ abbrev spV : List VReg := .v29 :: selV
 
 /-- A step with nine entries' selection. -/
 theorem stepS_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {τ : Addr} {x : BitVec 64} {k : Nat} (hk : k + 9 ≤ 64) {E : Nat → Fin p} {V : List Nat} {m : M} (c : Cx b m)
-    (hV : Sv E V m) (I : Sp b τ x k m) {o : Nat} {e f : Fo} (hs : okS ⟨o, e, some f, .no⟩ = true) (ho' : o < 42) (hr : ∀ n ∈ rdS ⟨o, e, some f, .no⟩, n ∈ V) :
+    (hV : Sv E V m) (I : Sp b τ x k m) {o : Nat} {e f : Fo} (hs : okS ⟨o, e, some f, .no⟩ = true) (ho' : o < 23) (hr : ∀ n ∈ rdS ⟨o, e, some f, .no⟩, n ∈ V) :
     T b (stepS ⟨o, e, some f, .no⟩) m fun m' => Sv (upd E o (Step.ev E ⟨o, e, some f, .no⟩)) (o :: V) m' ∧ Sp b τ x (k + 9) m' ∧ Kv stepR spV (wrS o) m m' := by
   have rd : ∀ n ∈ rdS ⟨o, e, some f, .no⟩, okN n = true ∧ ∀ i < 9, m.sl n i < lm n := fun n hn => ⟨hV.ok n (hr n hn), hV.lt n (hr n hn)⟩
   refine T.seq (T.mono (T.env' (pre_ok c.x0 hs rd)) fun m₁ ⟨h, e1⟩ => ?_)
@@ -246,7 +246,7 @@ theorem stepsS_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {τ : A
     simp only [okT, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hs
     obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, hd⟩, h4⟩ := hs
     have hr : ∀ n ∈ rdS s, n ∈ V := fun n hn => by simpa using List.all_eq_true.mp h3 n hn
-    have h42 : s.o < 42 := by omega
+    have h23 : s.o < 23 := by omega
     have w : ∀ j, wrS s.o j → mW j := fun j hj => by rcases hj with h | h | h <;> show j < 117 ∨ _ <;> omega
     have hk' : k + (if d then 9 else 0) ≤ 64 ∧ k + (if d then 9 else 0) + cntS ss = k + cntS ((d, s) :: ss) := by
       have e : cntS ((d, s) :: ss) = (if d then 9 else 0) + cntS ss := rfl
@@ -260,7 +260,7 @@ theorem stepsS_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) {τ : A
         match f, hd with
         | some f, hd =>
           obtain rfl : ad = .no := hd.2
-          exact T.mono (stepS_ok hZ hp hk'.1 c hV I h1 h42 hr) fun m' ⟨q, J, kk⟩ => ⟨q, J, kk.mono' (fun _ h => h) w⟩
+          exact T.mono (stepS_ok hZ hp hk'.1 c hV I h1 h23 hr) fun m' ⟨q, J, kk⟩ => ⟨q, J, kk.mono' (fun _ h => h) w⟩
     match ss, h4, hk' with
     | [], _, _ => exact one
     | s' :: ss, h4, hk' =>
@@ -313,9 +313,9 @@ theorem tau_eq (E : Env) (cb : Nat) : BitVec.ofNat 64 cb * 9216#64 + E.sy "VG_P5
   refine congrArg (E.sy "VG_P521_COMB" + ·) (BitVec.eq_of_toNat_eq ?_)
   simp only [BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.mod_mul_mod, Nat.mul_comm]
 
-theorem DG_ix {m : M} (h0 : m.g .x0 = b) : m.ix b .x0 DG = some 190 := ix_at (b := b) (n := .x0) (u := 0) (o := 1520) (h0.trans (BitVec.add_zero b).symm) 190 rfl (by decide)
+theorem DG_ix {m : M} (h0 : m.g .x0 = b.base) : m.ix b .x0 DG = some 190 := ix_atA (n := .x0) (u := 0) (o := 1520) (h0.trans (BitVec.add_zero b.base).symm) 190 rfl (by decide)
 
-theorem hdig_addr : ∀ c < 77, 1 ≤ c → BitVec.ofNat 64 2808 - BitVec.ofNat 64 c <<< 3 = BitVec.ofNat 64 (8 * (351 - c)) := by decide
+theorem hdig_addr : ∀ c < 77, 1 ≤ c → BitVec.ofNat 64 2480 - BitVec.ofNat 64 c <<< 3 = BitVec.ofNat 64 (8 * (310 - c)) := by decide
 
 theorem dbm7 : decodeBitMask 1 0 7 = 255#64 := by decide
 theorem dbm5 : decodeBitMask 1 0 5 = 63#64 := by decide
@@ -349,17 +349,17 @@ theorem kp_put (m : M) (i : Nat) (x : BitVec 64) : Kp [] (fun j => j = i) m (m.p
 abbrev hdK : List Reg := [T0, T1, A 0, B 0, B 1]
 
 /-- The word of the digit by the count `c` in lane 0 of `v30`, and its table. -/
-theorem hdig_ok {m : M} (h0 : m.g .x0 = b) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
-    T b (.block hdig) m fun m' => m'.g (B 1) = m.w (351 - c) &&& 63#64 ∧ m'.w 190 = m.w (351 - c) &&& 255#64 ∧
+theorem hdig_ok {m : M} (h0 : m.g .x0 = b.base) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c) :
+    T b (.block hdig) m fun m' => m'.g (B 1) = m.w (310 - c) &&& 63#64 ∧ m'.w 190 = m.w (310 - c) &&& 255#64 ∧
       m'.g T0 = tau m.e ((76 - c) % 15) ∧ Kp hdK (fun j => j = 190) m m' := by
-  let m4 := (((m.set T1 (m.ln 0)).set (B 0) (m.ln 0 <<< 3)).set (B 0) (m.g .x0 - m.ln 0 <<< 3)).set (B 0) (m.g .x0 - m.ln 0 <<< 3 + 2808#64)
-  have a4 : m4.g (B 0) = b + BitVec.ofNat 64 (8 * (351 - c)) := by
-    show m.g .x0 - m.ln 0 <<< 3 + 2808#64 = _
+  let m4 := (((m.set T1 (m.ln 0)).set (B 0) (m.ln 0 <<< 3)).set (B 0) (m.g .x0 - m.ln 0 <<< 3)).set (B 0) (m.g .x0 - m.ln 0 <<< 3 + 2480#64)
+  have a4 : m4.g (B 0) = b.base + BitVec.ofNat 64 (8 * (310 - c)) := by
+    show m.g .x0 - m.ln 0 <<< 3 + 2480#64 = _
     rw [h0, hl, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm (-_), ← BitVec.sub_eq_add_neg, hdig_addr c (by omega) hc.1]
-  have i4 : m4.ix b (B 0) 0 = some (351 - c) := (ix_at a4 0 rfl (by omega)).trans (by rw [Nat.add_zero])
-  let w := m.w (351 - c)
+  have i4 : m4.ix b (B 0) 0 = some (310 - c) := (ix_atA a4 0 rfl (by omega)).trans (by rw [Nat.add_zero])
+  let w := m.w (310 - c)
   let m7 := ((m4.set (B 0) w).set (B 1) (w &&& decodeBitMask 1 0 5)).set (B 0) (w &&& decodeBitMask 1 0 7)
-  have x7 : m7.g .x0 = b := h0
+  have x7 : m7.g .x0 = b.base := h0
   let m8 := m7.put 190 (w &&& decodeBitMask 1 0 7)
   have g8 : m8.g T1 = BitVec.ofNat 64 c := hl
   refine T.cons (m' := m.set T1 (m.ln 0)) rfl (T.cons (m' := (m.set T1 (m.ln 0)).set (B 0) (m.ln 0 <<< 3)) rfl
@@ -447,12 +447,12 @@ theorem start_ok {m : M} {τ : Addr} {x : BitVec 64} (H : Tn 9216 b m.e τ) (hT 
     · exact (M.vn _ _ fun e => hr (by rw [e]; decide)).trans (v2 r fun n hn e => hr (by rw [e]; exact .tail _ (Q_mem hn)))
 
 /-- The entry selected, in slots 13 and 14 as words. -/
-theorem ent_ok {m : M} (h0 : m.g .x0 = b) :
+theorem ent_ok {m : M} (h0 : m.g .x0 = b.base) :
     T b (.block (([.addImm .x T0 .x0 936] : List Instr) ++ (List.range 9).map fun i => .strq (Q i) T0 (16 * i))) m fun m' =>
       (∀ i < 9, m'.w (117 + 2 * i) = vdword (m.v (Q i)) 0 ∧ m'.w (117 + (2 * i + 1)) = vdword (m.v (Q i)) 1) ∧ Kp [T0] entW m m' := by
   obtain ⟨m4, hm⟩ : ∃ m4 : M, m.set T0 (m.g .x0 + 936#64) = m4 := ⟨_, rfl⟩
   refine T.app (T.run (m' := m4) (by rw [← hm]; rfl) ?_)
-  have t4 : m4.g T0 = b + BitVec.ofNat 64 (8 * 117) := by rw [← hm, ← h0]; rfl
+  have t4 : m4.g T0 = b.base + BitVec.ofNat 64 (8 * 117) := by rw [← hm, ← h0]; rfl
   have k4 : Kp [T0] nW m m4 := by rw [← hm]; exact kp_set _ _ _
   clear hm
   refine T.mono (T.eachI (fun i m' => m'.g = m4.g ∧ m'.v = m.v ∧ (∀ j, ¬ entW j → m'.w j = m.w j) ∧
@@ -460,7 +460,7 @@ theorem ent_ok {m : M} (h0 : m.g .x0 = b) :
     (fun i hi m' ⟨g, v, w, q⟩ => ⟨(m'.put (117 + 2 * i) (vdword (m'.v (Q i)) 0)).put (117 + (2 * i + 1)) (vdword (m'.v (Q i)) 1), ?_, g, v, fun j hj => ?_, fun n hn => ?_⟩)
     ⟨rfl, k4.v, fun j _ => k4.w _ id, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun m5 ⟨g5, v5, w5, q5⟩ => ⟨q5, fun r hr => by rw [g5]; exact k4.g r hr, v5, w5⟩
   · have t := (congrFun g T0).trans t4
-    simp only [ex, show 16 * i % 16 = 0 by omega, ite_true, ix_at (o := 16 * i) t (2 * i) (by omega) (by omega), ix_at (o := 16 * i + 8) t (2 * i + 1) (by omega) (by omega)]
+    simp only [ex, show 16 * i % 16 = 0 by omega, ite_true, ix_atA (o := 16 * i) t (2 * i) (by omega) (by omega), ix_atA (o := 16 * i + 8) t (2 * i + 1) (by omega) (by omega)]
   · exact (ite_eq_right (by omega)).trans ((ite_eq_right (by omega)).trans (w j hj))
   · rw [v]
     by_cases h : n = i
@@ -553,7 +553,7 @@ abbrev hdR : List Reg := B 1 :: dgR
 abbrev hdW : Nat → Prop := fun j => j = 190
 
 /-- The selection of the entry `v % 64` of table `cb` started; the byte `v` stored. -/
-structure Hd (b : Addr) (v cb : Nat) (m m' : M) : Prop where
+structure Hd (b : Wide) (v cb : Nat) (m m' : M) : Prop where
   sp : Sp b (tau m.e cb) (BitVec.ofNat 64 (v % 64)) 1 m'
   dg : m'.w 190 = BitVec.ofNat 64 v
   e : m'.e = m.e
@@ -561,8 +561,8 @@ structure Hd (b : Addr) (v cb : Nat) (m m' : M) : Prop where
 
 /-- The word of the digit by the count `c`, `v`, and the selection started in the table of its place
 in the round. -/
-theorem head_ok {m : M} (h0 : m.g .x0 = b) (H : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c)
-    {v : Nat} (hv : v < 256) (hw : m.w (351 - c) = BitVec.ofNat 64 v) :
+theorem head_ok {m : M} (h0 : m.g .x0 = b.base) (H : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) (hl : m.ln 0 = BitVec.ofNat 64 c)
+    {v : Nat} (hv : v < 256) (hw : m.w (310 - c) = BitVec.ofNat 64 v) :
     T b (.block (hdig ++ start)) m (Hd b v ((76 - c) % 15) m) := by
   obtain ⟨d1, d2⟩ := dec_w hv
   refine T.app (T.mono (T.env' (hdig_ok h0 hc hl)) fun m1 ⟨⟨a1, b1, t1, k1⟩, e1⟩ => ?_)
@@ -576,7 +576,7 @@ abbrev ptR : List Reg := .x30 :: hdR
 abbrev ptW : Nat → Prop := fun j => entW j ∨ hdW j
 
 /-- The digit's point, in slots 13 and 14. -/
-structure Pt (b : Addr) (C : Curve) (v cb : Nat) (m m' : M) : Prop where
+structure Pt (b : Wide) (C : Curve) (v cb : Nat) (m m' : M) : Prop where
   bd : Bd [13, 14] m'
   x : ev C.p m' 13 = tw C m.e (tau m.e cb) (144 * (v % 64))
   y : ∃ y, ev C.p m' 14 = sgn (decide (v / 128 = 1)) y ∧ y = tw C m.e (tau m.e cb) (144 * (v % 64) + 72)
@@ -611,8 +611,8 @@ theorem selL_ok {τ : Addr} {x : BitVec 64} {m2 : M} (hTn : Tn 9216 b m2.e τ) (
     · rw [g4]
       exact (by decide : ∀ i < 7, BitVec.ofNat 64 i = 0 ↔ i = 0) i (by omega)
 
-theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) (hL : ∀ j < 15, Lt m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76)
-    (hl : m.ln 0 = BitVec.ofNat 64 c) {v : Nat} (hv : v < 256) (hw : m.w (351 - c) = BitVec.ofNat 64 v)
+theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b.base) (hT : ∀ j < 15, Tn 9216 b m.e (tau m.e j)) (hL : ∀ j < 15, Lt m.e (tau m.e j)) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76)
+    (hl : m.ln 0 = BitVec.ofNat 64 c) {v : Nat} (hv : v < 256) (hw : m.w (310 - c) = BitVec.ofNat 64 v)
     {cb : Nat} (hcbe : (76 - c) % 15 = cb) : T b point m (Pt b C v cb m) := by
   have hcb : cb < 15 := hcbe ▸ Nat.mod_lt _ (by decide)
   have cx : Cx b m := ⟨h0⟩
@@ -664,7 +664,7 @@ theorem point_ok (H : Crv C) {m : M} (h0 : m.g .x0 = b) (hT : ∀ j < 15, Tn 921
 /-! ## The loop -/
 
 /-- The comb's tables, with the entries `xy`. -/
-structure Tbs (b : Addr) (C : Curve) (xy : Nat → Nat → Fe C × Fe C) (E : Env) : Prop where
+structure Tbs (b : Wide) (C : Curve) (xy : Nat → Nat → Fe C × Fe C) (E : Env) : Prop where
   tn : ∀ j < 15, Tn 9216 b E (tau E j)
   x : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e) = (xy j e).1
   y : ∀ j < 15, ∀ e < 64, tw C E (tau E j) (144 * e + 72) = (xy j e).2
@@ -733,7 +733,7 @@ def okD (V : List Nat) : List Step → Bool
 
 abbrev dW : Nat → Prop := fun j => j < 117 ∨ 135 ≤ j ∧ j < 144
 
-theorem stepsD_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) : ∀ (ss : List Step) {E : Nat → Fin p} {V : List Nat} {m : M}, m.g .x0 = b →
+theorem stepsD_ok {Z : Nat} (hZ : Z + 2 = (2 ^ 58) ^ 9) (hp : Z = 2 * p) : ∀ (ss : List Step) {E : Nat → Fin p} {V : List Nat} {m : M}, m.g .x0 = b.base →
     Sv E V m → okD V ss = true →
     T b (steps ss) m fun m' => Sv (evs E ss) (outV V ss) m' ∧ Kp stepR dW m m'
   | [], _, _, _, _, hV, _ => T.nil ⟨hV, Kp.refl _ _ _⟩
@@ -767,26 +767,26 @@ theorem dbl_ok (H : Crv C) {m : M} (c : Cx b m) {A : J3 C.p} (hA : Acc 4 A m) :
 /-! ## The loop -/
 
 abbrev bdV : List VReg := .v30 :: .v21 :: .v24 :: spV
-abbrev bdW : Nat → Prop := fun j => j < 180 ∨ j = 190
+abbrev bdW : Nat → Prop := fun j => j < 189 ∨ j = 190
 
 /-- The digits' words, for `B`. -/
 structure Dw (B : Nat) (m : M) : Prop where
-  w : ∀ d < 75, m.w (275 + d) = BitVec.ofNat 64 (hW B 7 5 15 ord d)
-  z : m.w 350 = 0
+  w : ∀ d < 75, m.w (234 + d) = BitVec.ofNat 64 (hW B 7 5 15 ord d)
+  z : m.w 309 = 0
 
 /-- The word by the count `c`: digit `76 - c`'s, or the end's. -/
 theorem word_of {B : Nat} {m : M} (D : Dw B m) {c : Nat} (hc : 1 ≤ c ∧ c ≤ 76) :
-    ∃ v, m.w (351 - c) = BitVec.ofNat 64 v ∧ v < 256 ∧
+    ∃ v, m.w (310 - c) = BitVec.ofNat 64 v ∧ v < 256 ∧
       (2 ≤ c → v = hIdx B 7 5 (ord.getD ((76 - c) % 15) 0) (4 - (76 - c) / 15) + 128 * (if hTop B 7 5 (ord.getD ((76 - c) % 15) 0) (4 - (76 - c) / 15) then 0 else 1)) := by
   by_cases h1 : c = 1
   · subst h1
     exact ⟨0, D.z, by decide, fun h => absurd h (by decide)⟩
   · have e := D.w (76 - c) (by omega)
-    rw [show 275 + (76 - c) = 351 - c by omega] at e
+    rw [show 234 + (76 - c) = 310 - c by omega] at e
     exact ⟨_, e, hW_lt _ _ _ _ _ _ (by decide), fun _ => rfl⟩
 
 /-- With `i` digits to read, digit `75 - i`'s point in slots 13 and 14. -/
-structure LI (b : Addr) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M) (i : Nat) (m : M) : Prop where
+structure LI (b : Wide) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M) (i : Nat) (m : M) : Prop where
   cx : Cx b m
   l0 : m.ln 0 = BitVec.ofNat 64 i
   l1 : m.ln 1 = m₀.ln 1
@@ -798,7 +798,7 @@ structure LI (b : Addr) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M
   fr : Kv stepR bdV bdW m₀ m
 
 /-- Before digit `j`'s addition: the accumulator, doubled at the first position of a round. -/
-abbrev Dq (b : Addr) (C : Curve) (P : Point C) (V : Prop) (B j : Nat) (m m' : M) : Prop :=
+abbrev Dq (b : Wide) (C : Curve) (P : Point C) (V : Prop) (B j : Nat) (m m' : M) : Prop :=
   Cx b m' ∧ (∃ A : J3 C.p, Acc 4 A m' ∧ (V → InvJ C A.X A.Y A.Z (zmul (hAcc1 ord B 7 5 15 (5 - 1 - j / 15) (j % 15)) P))) ∧
     Kp stepR dW m m'
 
@@ -834,7 +834,7 @@ theorem body_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   have em : m.e = m₀.e := I.e
   -- The next digit's word.
   obtain ⟨v, hw, hv, hd⟩ := word_of D (c := i + 1) (by omega)
-  have hw' : m2.w (351 - (i + 1)) = BitVec.ofNat 64 v := (hw2 _ (by omega)).trans ((I.fr.w _ (by omega)).trans hw)
+  have hw' : m2.w (310 - (i + 1)) = BitVec.ofNat 64 v := (hw2 _ (by omega)).trans ((I.fr.w _ (by omega)).trans hw)
   refine T.seq (T.mono (head_ok c2.x0 (by rw [e2', em]; exact t.tn) (by omega) l2 hv hw') fun m3 h3 => ?_)
   have hcb : (76 - (i + 1)) % 15 < 15 := Nat.mod_lt _ (by decide)
   generalize hcbe : (76 - (i + 1)) % 15 = cb at h3 hcb
@@ -929,7 +929,7 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
   obtain ⟨v', hw', hv', hd'⟩ := word_of D (c := 75) (by decide)
   have rv' : v' = hIdx (K + c0) 7 5 (ord.getD 1 0) 4 + 128 * (if hTop (K + c0) 7 5 (ord.getD 1 0) 4 then 0 else 1) := hd' (by decide)
   subst rv'
-  have hw6 : m6.w (351 - 75) = _ := (k6.w _ id).trans ((k5.w _ (by omega)).trans ((k4.w _ (by simp only [slW]; omega)).trans ((k3.w _ (by simp only [slW]; omega)).trans
+  have hw6 : m6.w (310 - 75) = _ := (k6.w _ id).trans ((k5.w _ (by omega)).trans ((k4.w _ (by simp only [slW]; omega)).trans ((k3.w _ (by simp only [slW]; omega)).trans
     ((k2.w _ (by simp only [slW]; omega)).trans ((p1.kp.w _ (by omega)).trans hw')))))
   refine T.seq (T.mono (point_ok H c6.x0 (by rw [em6]; exact t.tn) (by rw [em6]; exact t.lt) (c := 75) (by decide) n0 hv' hw6 (cb := 1) rfl) fun m7 p7 => ?_)
   have c7 := c6.kv p7.kp (by decide)
@@ -958,12 +958,12 @@ theorem init_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} {V
     exact f2.trans k8 (by decide) (by decide) fun _ h => absurd h id
 
 abbrev muR : List Reg := stepR
-abbrev muW : Nat → Prop := fun j => j < 180 ∨ j = 190 ∨ 198 ≤ j ∧ j < 252 ∨ 275 ≤ j ∧ j ≤ 350
+abbrev muW : Nat → Prop := fun j => j < 189 ∨ j = 190 ∨ 198 ≤ j ∧ j < 234 ∨ 234 ≤ j ∧ j ≤ 309
 
 /-- What the multiplication leaves: the result's projective coordinates. -/
 structure Mu (C : Curve) (K : Nat) (m m' : M) : Prop where
   ln1 : m'.ln 1 = m.ln 1
-  r : ∃ X Y Z, Two C m' 22 X ∧ Two C m' 24 Y ∧ Two C m' 26 Z ∧ (1 ≤ K → K < C.n → Rep C X Y Z (mul K (G C)))
+  r : ∃ X Y Z, Two C m' 22 X ∧ Two C m' 24 Y ∧ Two C m' 19 Z ∧ (1 ≤ K → K < C.n → Rep C X Y Z (mul K (G C)))
   fr : Kv muR bdV muW m m'
 
 theorem wvl_lt (w : Nat → BitVec 64) : ∀ u k, VG.Proof.Weierstrass.AArch64.HambDigits.wvl w u k < 2 ^ (64 * k)
@@ -978,13 +978,13 @@ theorem wvl_wnum (m : M) : VG.Proof.Weierstrass.AArch64.HambDigits.wvl m.w 162 9
   simp only [VG.Proof.Weierstrass.AArch64.HambDigits.wvl, wnum, sumN, M.sl, M.l, Nat.reduceMul, Nat.reduceAdd, Nat.reducePow, Nat.add_zero, Nat.pow_zero, Nat.mul_one, Nat.pow_one]
   omega
 
-theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (hy : Hy C P xy) {m : M} (h0 : m.g .x0 = b) (t : Tbs b C xy m.e) :
+theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (hy : Hy C P xy) {m : M} (h0 : m.g .x0 = b.base) (t : Tbs b C xy m.e) :
     T b Comb.mult m (Mu C (wnum (m.sl 18)) m) := by
   have hk := wvl_lt m.w 162 9
   refine T.seq (T.mono (T.env' (VG.Proof.Weierstrass.AArch64.HambDigits.prog_ok (b := b) (m := m) (n := 9) (kat := 1296) (c0 := c0) (DW := DW)
-    (by decide) ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (by show 1296 / 8 + 9 ≤ 512; decide)
+    (by decide) ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (Nat.le_trans (by decide) b.wide)
     (Nat.lt_of_lt_of_le (Nat.add_lt_add hk (show c0 < 2 ^ 524 by unfold c0 NC NT NS; simp only [Nat.reduceMul, Nat.reducePow]; omega)) (by decide))
-    (by decide) (by show DW / 8 + NC * NS < 512; decide) (by decide) (by decide) (by decide) (by decide))) fun m1 ⟨⟨d1, z1, k1⟩, e1⟩ => ?_)
+    (by decide) (Nat.lt_of_lt_of_le (show DW / 8 + NC * NS < 328 by decide) b.wide) (by decide) (by decide) (by decide) (by decide))) fun m1 ⟨⟨d1, z1, k1⟩, e1⟩ => ?_)
   rw [show 1296 / 8 = 162 from rfl, wvl_wnum] at d1
   have v0 : m1.ln 1 = m.ln 1 := congrArg (BitVec.extractLsb' (64 * 1) 64) (congrFun k1.v _)
   generalize wnum (m.sl 18) = K at *
@@ -1011,7 +1011,7 @@ theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h
   have c10 := c9.kp k10 (by decide)
   refine T.app (T.mono (words_ok c10.x0 (n := 9) (o := 24) (by decide) (by decide)) fun m11 ⟨s11, k11⟩ => ?_)
   have c11 := c10.kp k11 (by decide)
-  refine T.mono (words_ok c11.x0 (n := 10) (o := 26) (by decide) (by decide)) fun m12 ⟨s12, k12⟩ => ?_
+  refine T.mono (words_ok c11.x0 (n := 10) (o := 19) (by decide) (by decide)) fun m12 ⟨s12, k12⟩ => ?_
   have t10 : Sm m10 9 m9 9 := k10.sm fun i hi => by omega
   have t11 : Sm m11 10 m9 10 := (k11.sm fun i hi => by omega).trans (k10.sm fun i hi => by omega)
   have x10 := words_ev H (b9 8 (by decide)) s10
@@ -1036,8 +1036,8 @@ theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h
     · simp only [evs, proj, upd, Step.ev, Fo.ev, Ad.ev, ite_true, ite_false, Nat.reduceEqDiff, o1, hA.zz, hA.zzz]
       grind
   · have f1 := ((k1.kv bdV).mono' (rs' := muR) (W' := muW) (by decide) fun j hj => by
-      have e : DW / 8 + NC * NS = 350 := rfl
-      have e' : DW / 8 = 275 := rfl
+      have e : DW / 8 + NC * NS = 309 := rfl
+      have e' : DW / 8 = 234 := rfl
       omega).trans k3 (by decide) (by decide) fun _ h => absurd h id
     have f2 := (f1.trans I.fr (fun _ h => h) (fun _ h => h) (by omega)).trans (k9.kv []) (fun _ h => h) (by simp) (by omega)
     exact ((f2.trans (k10.kv []) (by decide) (by simp) (by omega)).trans (k11.kv []) (by decide) (by simp) (by omega)).trans (k12.kv []) (by decide) (by simp) (by omega)
