@@ -1064,38 +1064,39 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul eax, edx, 31
+	add eax, edi
+	add eax, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	add ebp, edx
-	mov DWORD PTR [ebp], ebx
+	add eax, edx
+	mov DWORD PTR [eax], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul edx, edx, 31
+	add edi, edx
+	add edi, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 264:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
-	mov ecx, DWORD PTR [ebp]
+	mov ecx, DWORD PTR [edi]
 	shr ecx, 1
 	add ecx, eax
-	mov DWORD PTR [ebp], ecx
-	add ebp, 4
+	mov DWORD PTR [edi], ecx
+	add edi, 4
 	sub edx, 4
 	jne 264b
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [edi]
 	shr eax, 1
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edi], eax
+	mov edi, DWORD PTR [esp+84]
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
 	mov eax, DWORD PTR [esp+32]
@@ -1208,38 +1209,39 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul eax, edx, 31
+	add eax, edi
+	add eax, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	add ebp, edx
-	mov DWORD PTR [ebp], ebx
+	add eax, edx
+	mov DWORD PTR [eax], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul edx, edx, 31
+	add edi, edx
+	add edi, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 277:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
-	mov ecx, DWORD PTR [ebp]
+	mov ecx, DWORD PTR [edi]
 	shr ecx, 1
 	add ecx, eax
-	mov DWORD PTR [ebp], ecx
-	add ebp, 4
+	mov DWORD PTR [edi], ecx
+	add edi, 4
 	sub edx, 4
 	jne 277b
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [edi]
 	shr eax, 1
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edi], eax
+	mov edi, DWORD PTR [esp+84]
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
 	mov eax, DWORD PTR [esp+32]
@@ -1352,38 +1354,39 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul eax, edx, 31
+	add eax, edi
+	add eax, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	add ebp, edx
-	mov DWORD PTR [ebp], ebx
+	add eax, edx
+	mov DWORD PTR [eax], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 31
-	add ebp, edi
-	add ebp, 160
+	imul edx, edx, 31
+	add edi, edx
+	add edi, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 290:
-	mov eax, DWORD PTR [ebp+4]
+	mov eax, DWORD PTR [edi+4]
 	and eax, 1
 	ror eax, 1
-	mov ecx, DWORD PTR [ebp]
+	mov ecx, DWORD PTR [edi]
 	shr ecx, 1
 	add ecx, eax
-	mov DWORD PTR [ebp], ecx
-	add ebp, 4
+	mov DWORD PTR [edi], ecx
+	add edi, 4
 	sub edx, 4
 	jne 290b
-	mov eax, DWORD PTR [ebp]
+	mov eax, DWORD PTR [edi]
 	shr eax, 1
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [edi], eax
+	mov edi, DWORD PTR [esp+84]
 	mov ecx, 0
 	sub ecx, DWORD PTR [edi+92]
 	mov eax, DWORD PTR [esp+32]

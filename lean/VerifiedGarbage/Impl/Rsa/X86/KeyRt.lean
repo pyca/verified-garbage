@@ -73,12 +73,12 @@ def restoreEdi : List Instr := [.mov .edi (.mem (argOp L.ws))]
 
 /-! ## Loops -/
 
-/-- `[ebp]` halved, a word at a time from the bottom, each taking the low bit of the
+/-- `[edi]` halved, a word at a time from the bottom, each taking the low bit of the
 word above it: `edx` bytes. -/
 def shiftDownLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 4)), .alu .and .eax (.imm 1), .shift .ror .eax 1,
-    .mov .ecx (.mem (at_ .ebp 0)), .shift .shr .ecx 1, .alu .add .ecx (.reg .eax),
-    .store (at_ .ebp 0) .ecx, .alu .add .ebp (.imm 4), .alu .sub .edx (.imm 4)]) .ne
+  .loop (.block [.mov .eax (.mem (at_ .edi 4)), .alu .and .eax (.imm 1), .shift .ror .eax 1,
+    .mov .ecx (.mem (at_ .edi 0)), .shift .shr .ecx 1, .alu .add .ecx (.reg .eax),
+    .store (at_ .edi 0) .ecx, .alu .add .edi (.imm 4), .alu .sub .edx (.imm 4)]) .ne
 
 /-- `[edi] = [ebx]` where the mask `ecx` is all ones, else `[ebp]`; `edx` bytes. -/
 def select3Loop : Prog isa :=
@@ -161,10 +161,11 @@ def sel (o a b sl : Nat) : Prog isa :=
 
 /-- `[j]` halved with `ebx` as its word `w`'s, `w + 1` words. -/
 def half (j : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp j .edx ++ bytesB L .edx ++ [.alu .add .ebp (.reg .edx), .store (at_ .ebp 0) .ebx] ++
-      arrPtr L .ebp j .edx ++ bytesB L .edx))
+  .seq (.block (arrPtr L .eax j .edx ++ bytesB L .edx ++ [.alu .add .eax (.reg .edx), .store (at_ .eax 0) .ebx] ++
+      arrPtr L .edi j .edx ++ bytesB L .edx))
     (.seq shiftDownLoop
-      (.block [.mov .eax (.mem (at_ .ebp 0)), .shift .shr .eax 1, .store (at_ .ebp 0) .eax]))
+      (.seq (.block [.mov .eax (.mem (at_ .edi 0)), .shift .shr .eax 1, .store (at_ .edi 0) .eax])
+        (.block (restoreEdi L))))
 
 /-- The header word `sl` the low bit of `[j]`. -/
 def bitOf (sl j : Nat) : List Instr :=
@@ -194,10 +195,16 @@ def eqLoop : Prog isa :=
     .alu .or .ecx (.reg .eax), .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .edx (.imm 4)]) .ne
 
+/-- `eqLoop` with the first pointer in `edi`. -/
+def eqLoopD : Prog isa :=
+  .loop (.block [.mov .eax (.mem (at_ .edi 0)), .alu .xor .eax (.mem (at_ .ebx 0)),
+    .alu .or .ecx (.reg .eax), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
+    .alu .sub .edx (.imm 4)]) .ne
+
 /-- Compare `[a]` and `[b]`, leaving zero in `ecx` exactly when they agree. -/
 def eqArrays (a b : Nat) : Prog isa :=
-  .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ bytesB L .edx ++
-    [.mov .ecx (.imm 0)])) eqLoop
+  .seq (.block (arrPtr L .ebx b .edx ++ arrPtr L .edi a .edx ++ bytesB L .edx ++
+    [.mov .ecx (.imm 0)])) (.seq eqLoopD (.block (restoreEdi L)))
 
 /-- The header word `d` one if `[a] = [b]`, else zero, without a scratch array. -/
 def eqSFast (d a b : Nat) : Prog isa :=
