@@ -9,7 +9,6 @@ vg_gf448_r32_mul_a24:
 	mov DWORD PTR [eax+4080], ebx
 	mov DWORD PTR [eax+4084], esi
 	mov DWORD PTR [eax+4088], edi
-	mov DWORD PTR [eax+4092], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+12]
 	add esi, edi
@@ -200,7 +199,6 @@ vg_gf448_r32_mul_a24:
 	mov DWORD PTR [esi+28], eax
 	mov ebx, DWORD PTR [edi+4080]
 	mov esi, DWORD PTR [edi+4084]
-	mov ebp, DWORD PTR [edi+4092]
 	mov edi, DWORD PTR [edi+4088]
 	ret
 	.p2align 6

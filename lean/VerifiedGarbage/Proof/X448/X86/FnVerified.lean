@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.Call
 import VerifiedGarbage.Proof.Framework.X86.CallWith
@@ -1089,7 +1090,7 @@ structure FnOut (base : Addr) (o : Nat) (s t : State) : Prop where
   mem : FieldMem base o s.mem t.mem
 
 /-- Where the field functions save the callee-saved registers. -/
-def fnSlots : Spill.Slots := [(.ebx, SAVE), (.esi, SAVE + 4), (.edi, SAVE + 8), (.ebp, SAVE + 12)]
+def fnSlots : Spill.Slots := [(.ebx, SAVE), (.esi, SAVE + 4), (.edi, SAVE + 8)]
 
 theorem fnSlots_fits : Spill.Fits 8192 fnSlots := by decide
 
@@ -1130,12 +1131,12 @@ theorem fnEntry_ok {s : State} {base : Addr} {n o a : Nat} (h : FnEntry s base n
 theorem fnExit_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitVec 32}
     (hsv : FnSaved base g s.mem) :
     WP isa (.block fnExit) s fun t =>
-      (∀ r ∈ [Reg.ebx, .esi, .edi, .ebp], t.gpr r = g r) ∧ t.mem = s.mem ∧
-      Keeps [.ebx, .esi, .edi, .ebp] s t := by
-  change WP isa (.block (Spill.restoreCode .edi ([(.ebx, SAVE), (.esi, SAVE + 4), (.ebp, SAVE + 12)] ++
+      (∀ r ∈ [Reg.ebx, .esi, .edi], t.gpr r = g r) ∧ t.mem = s.mem ∧
+      Keeps [.ebx, .esi, .edi] s t := by
+  change WP isa (.block (Spill.restoreCode .edi ([(.ebx, SAVE), (.esi, SAVE + 4)] ++
     [(.edi, SAVE + 8)]) ++ [])) s _
   have hb : (s.gpr .edi).setWidth 64 = base := hs.edi
-  obtain slot : ∀ p ∈ ([(.ebx, SAVE), (.esi, SAVE + 4), (.ebp, SAVE + 12)] ++ [(.edi, SAVE + 8)] : Spill.Slots),
+  obtain slot : ∀ p ∈ ([(.ebx, SAVE), (.esi, SAVE + 4)] ++ [(.edi, SAVE + 8)] : Spill.Slots),
       p ∈ fnSlots := by decide
   refine Spill.restoreBase_ok (g := g) _ (by decide) (fun p hp => ?_) (fun p hp => ?_) fun t ht => WP.block_nil ?_
   · have := fnSlots_fits.1 p (slot p hp)
@@ -1147,7 +1148,7 @@ theorem fnExit_ok {s : State} {base : Addr} (hs : Scr s base) {g : Reg → BitVe
   · refine ⟨fun r hr => ?_, ht.mem, ⟨fun r hr => ht.other r (by
       simp only [List.map_append, List.map_cons, List.map_nil, List.mem_append, List.mem_cons,
         List.not_mem_nil, or_false, not_or] at hr ⊢
-      exact ⟨⟨hr.1, hr.2.1, hr.2.2.2⟩, hr.2.2.1⟩), ht.rd, ht.wr⟩⟩
+      exact ⟨⟨hr.1, hr.2.1⟩, hr.2.2⟩), ht.rd, ht.wr⟩⟩
     have := ht.regs r (by revert r hr; decide)
     exact this
 
@@ -1167,14 +1168,16 @@ theorem fnExit_out {s t u : State} {base : Addr} {n o a : Nat} (tc : FnCtx t bas
     (tv : FnSaved base s.gpr t.mem) (tm : Outside base SAVE 16 s.mem t.mem) (tk : Keeps [.eax, .edi] s t)
     {rs : List Reg} (hrs : .esp ∉ rs) (uk : Keeps rs t u) (us : Scr u base)
     (um : FieldMem base o t.mem u.mem WORK) :
-    WP isa (.block fnExit) u fun w => FnOut base o s w ∧ w.mem = u.mem := by
-  refine WP.mono (fnExit_ok us (tv.keep tc.slotO um)) fun w ⟨wr, wm, wk⟩ => ?_
+    WP isa (.block fnExit) u fun w => w.gpr .ebp = s.gpr .ebp → FnOut base o s w ∧ w.mem = u.mem := by
+  refine WP.mono (fnExit_ok us (tv.keep tc.slotO um)) fun w ⟨wr, wm, wk⟩ hbp => ?_
   refine ⟨⟨⟨fun r hr => ?_, wk.2.1.trans (uk.2.1.trans tk.2.1), wk.2.2.trans (uk.2.2.trans tk.2.2)⟩,
     ?_⟩, wm⟩
-  · by_cases hs : r ∈ [Reg.ebx, .esi, .edi, .ebp]
+  · by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    by_cases hs : r ∈ [Reg.ebx, .esi, .edi]
     · exact wr r hs
     · have hr' : r = .esp := by
-        cases r <;> first | rfl | exact absurd (by decide) hr | exact absurd (by decide) hs
+        cases r <;> first | rfl | exact absurd (by decide) hr | exact absurd (by decide) hs | exact absurd rfl hb
       subst hr'
       rw [wk.1 _ (by decide), uk.1 _ hrs, tk.1 _ (by decide)]
   · rw [wm]
@@ -1182,16 +1185,17 @@ theorem fnExit_out {s t u : State} {base : Addr} {n o a : Nat} (tc : FnCtx t bas
 
 /-- A field function of one block: its entry, its `body`, and its exit. -/
 theorem fnBlock_ok {s : State} {base : Addr} {n o a : Nat} (h : FnEntry s base n o a) {body : List Instr}
-    {Q : Mem → Prop}
+    {Q : Mem → Prop} (hfp : noFp (.block (fnEntry ++ body ++ fnExit) : Prog isa) = true)
     (hb : ∀ t, FnCtx t base n o a → Outside base SAVE 16 s.mem t.mem → Keeps [.eax, .edi] s t →
       WP isa (.block body) t fun u => FnPost base o t u ∧ Q u.mem) :
     WP isa (.block (fnEntry ++ body ++ fnExit)) s fun w => FnOut base o s w ∧ Q w.mem := by
+  refine WP.of_fp hfp ?_
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (fnEntry_ok h) fun t ⟨tc, tv, tm, tk⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (hb t tc tm tk) fun u ⟨⟨uk, um⟩, uq⟩ => ?_
   refine WP.mono (fnExit_out tc tv tm tk (by decide) uk (tc.scr.of_keeps uk (by decide)) um)
-    fun w ⟨hw, wm⟩ => ⟨hw, by rw [wm]; exact uq⟩
+    fun w h hbp => ⟨(h hbp).1, by rw [(h hbp).2]; exact uq⟩
 
 /-- The third argument after the entry. -/
 theorem argB_keep {s t : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o a)
@@ -1232,7 +1236,8 @@ theorem mulA24Fn_ok {s : State} {base : Addr} {o a : Nat} (h : FnEntry s base 3 
     WP isa mulA24Fn s fun t => FnOut base o s t ∧ F t.mem base o = Spec.X448.a24 * F s.mem base a := by
   rw [show mulA24Fn = .block (fnEntry ++ (argPtr .esi 2 ++ operand PA ++ argPtr .esi 1 ++ mulA24) ++ fnExit)
     by simp only [mulA24Fn, List.append_assoc]]
-  refine fnBlock_ok (Q := fun m => F m base o = Spec.X448.a24 * F s.mem base a) h fun t tc tm _ => ?_
+  refine fnBlock_ok (Q := fun m => F m base o = Spec.X448.a24 * F s.mem base a) h
+    (by simpa only [mulA24Fn, List.append_assoc] using (show noFp mulA24Fn = true by lit_decide)) fun t tc tm _ => ?_
   exact WP.mono (a24Body_ok tc) fun u ⟨up, uv⟩ => ⟨up, by rw [uv, F, F, entry_operand h.slotA tm]⟩
 
 theorem addFn_ok {s : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o a)
@@ -1240,7 +1245,8 @@ theorem addFn_ok {s : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o
     WP isa addFn s fun t => FnOut base o s t ∧ F t.mem base o = F s.mem base a + F s.mem base b := by
   rw [show addFn = .block (fnEntry ++ (argPtrs ++ addSub .adc) ++ fnExit)
     by simp only [addFn, List.append_assoc]]
-  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a + F s.mem base b) h fun t tc tm tk => ?_
+  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a + F s.mem base b) h
+    (by simpa only [addFn, List.append_assoc] using (show noFp addFn = true by lit_decide)) fun t tc tm tk => ?_
   refine WP.mono (addSubBody_ok (.inl rfl) tc (argB_keep h hvb tk tm) hb hoa hob)
     fun u ⟨up, R₁, c₁, hc, hR, h₁, hF⟩ => ⟨up, ?_⟩
   rw [entry_operand h.slotA tm, entry_operand hb tm] at h₁
@@ -1251,7 +1257,8 @@ theorem subFn_ok {s : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o
     WP isa subFn s fun t => FnOut base o s t ∧ F t.mem base o = F s.mem base a - F s.mem base b := by
   rw [show subFn = .block (fnEntry ++ (argPtrs ++ addSub .sbb) ++ fnExit)
     by simp only [subFn, List.append_assoc]]
-  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a - F s.mem base b) h fun t tc tm tk => ?_
+  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a - F s.mem base b) h
+    (by simpa only [subFn, List.append_assoc] using (show noFp subFn = true by lit_decide)) fun t tc tm tk => ?_
   refine WP.mono (addSubBody_ok (.inr rfl) tc (argB_keep h hvb tk tm) hb hoa hob)
     fun u ⟨up, R₁, c₁, hc, hR, h₁, hF⟩ => ⟨up, ?_⟩
   rw [entry_operand h.slotA tm, entry_operand hb tm] at h₁
@@ -1262,7 +1269,8 @@ theorem mulFn_ok {s : State} {base : Addr} {o a b : Nat} (h : FnEntry s base 4 o
     WP isa mulFn s fun t => FnOut base o s t ∧ F t.mem base o = F s.mem base a * F s.mem base b := by
   rw [show mulFn = .block (fnEntry ++ (argPtr .esi 2 ++ operand PA ++ argPtr .esi 3 ++ operand PB ++
     prodWords prodTerms) ++ fnExit) by simp only [mulFn, List.append_assoc]]
-  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a * F s.mem base b) h fun t tc tm tk => ?_
+  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a * F s.mem base b) h
+    (by simpa only [mulFn, List.append_assoc] using (show noFp mulFn = true by lit_decide)) fun t tc tm tk => ?_
   exact WP.mono (mulBody_ok tc (argB_keep h hvb tk tm) hb) fun u ⟨up, uv⟩ =>
     ⟨up, by rw [uv, F, F, F, F, entry_operand h.slotA tm, entry_operand hb tm]⟩
 
@@ -1270,7 +1278,8 @@ theorem sqrFn_ok {s : State} {base : Addr} {o a : Nat} (h : FnEntry s base 3 o a
     WP isa sqrFn s fun t => FnOut base o s t ∧ F t.mem base o = F s.mem base a * F s.mem base a := by
   rw [show sqrFn = .block (fnEntry ++ (argPtr .esi 2 ++ operand PA ++ prodWords sqrTerms) ++
     fnExit) by simp only [sqrFn, List.append_assoc]]
-  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a * F s.mem base a) h fun t tc tm tk => ?_
+  refine fnBlock_ok (Q := fun m => F m base o = F s.mem base a * F s.mem base a) h
+    (by simpa only [sqrFn, List.append_assoc] using (show noFp sqrFn = true by lit_decide)) fun t tc tm tk => ?_
   exact WP.mono (sqrBody_ok tc) fun u ⟨up, uv⟩ => ⟨up, by rw [uv, F, F, entry_operand h.slotA tm]⟩
 
 end VG.Proof.X448.X86

@@ -110,15 +110,14 @@ def SAVE : Nat := 4080
 /-- Argument `i` of a field function. -/
 def argOp (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
 
-/-- `edi = ws`, and `ebx`, `esi`, `edi` and `ebp` saved at `SAVE`, through `eax`. -/
+/-- `edi = ws`, and `ebx`, `esi` and `edi` saved at `SAVE`, through `eax` (no instruction writes `ebp`). -/
 def fnEntry : List Instr :=
   [.mov .eax (.mem (argOp 0)), .store (at_ .eax SAVE) .ebx, .store (at_ .eax (SAVE + 4)) .esi,
-    .store (at_ .eax (SAVE + 8)) .edi, .store (at_ .eax (SAVE + 12)) .ebp, .mov .edi (.reg .eax)]
+    .store (at_ .eax (SAVE + 8)) .edi, .mov .edi (.reg .eax)]
 
 /-- The registers restored, `edi` last. -/
 def fnExit : List Instr :=
-  [.mov .ebx (.mem (sc SAVE)), .mov .esi (.mem (sc (SAVE + 4))), .mov .ebp (.mem (sc (SAVE + 12))),
-    .mov .edi (.mem (sc (SAVE + 8)))]
+  [.mov .ebx (.mem (sc SAVE)), .mov .esi (.mem (sc (SAVE + 4))), .mov .edi (.mem (sc (SAVE + 8)))]
 
 /-- `r = ws + ` argument `i`. -/
 def argPtr (r : Reg) (i : Nat) : List Instr := [.mov r (.mem (argOp i)), .alu .add r (.reg .edi)]
