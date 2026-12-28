@@ -28,23 +28,26 @@ def p521LimbWords : List (BitVec 64) :=
 
 /-- P-521 as the code has it. -/
 def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.htree, Impl.P521.p521Comb75Start, "VG_P521_COMB", true,
-  some Impl.Weierstrass.Inverse.p521, none, some p521LimbWords⟩
+  some Impl.Weierstrass.Inverse.p521, none, some p521LimbWords, .whole⟩
 
-/-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the second half of the working space
+/-- P-521 for public keys and signing, which take 5,952 bytes of working space. -/
+def p521Compact : Cfg := { p521 with room := .compact }
+
+/-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the working space from byte 3328
 (`Impl/Fe58/AArch64/P521Comb.lean`). -/
 def Cfg.comb58 (c : Cfg) : Prog isa :=
-  .seq (.block (copy 9 (at_ 18) (c.sl K))) <|
-  .seq (near Fe58.AArch64.Comb.mult) <|
-  .block (Mont.AArch64.P521.add (c.sl RX) (at_ 22) (at_ 23) ++
-    (Mont.AArch64.P521.add (c.sl RY) (at_ 24) (at_ 25) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 26) (at_ 27)))
+  .seq (.block (copy 9 (at_ 18 3328) (c.sl K))) <|
+  .seq (near Fe58.AArch64.Comb.mult 320 3328) <|
+  .block (Mont.AArch64.P521.add (c.sl RX) (at_ 22 3328) (at_ 23 3328) ++
+    (Mont.AArch64.P521.add (c.sl RY) (at_ 24 3328) (at_ 25 3328) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 19 3328) (at_ 20 3328)))
 
 /-- The body of `vg_p521_comb`, which signatures and public keys call. -/
-def combP521 : Prog isa := p521.comb58
+def combP521 : Prog isa := p521Compact.comb58
 
 /-- `[k]G`, by a call of `vg_p521_comb`: `x30` kept in lane 0 of `v27`, which the comb does not write. -/
 def gMulP521 : Prog isa := combCall "vg_p521_comb" (.vec .v27) combP521
 
 /-- `vg_ecdsa_p521_sign`. -/
-def signP521 : Prog isa := p521.signWith gMulP521
+def signP521 : Prog isa := p521Compact.signWith gMulP521
 
 end VG.Impl.Ecdsa.AArch64

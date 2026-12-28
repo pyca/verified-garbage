@@ -1653,8 +1653,8 @@ theorem jointBoundary_generators (hc : CfgOk p256) (hC : Law p256.C)
   have ls := JointGenerator.of_pre hc hC hT ps.tbl rfl
   have rt := JointGenerator.of_pre hc hC hT pt.tbl rfl
   rw [←bs,←pub.table] at rt
-  exact ⟨jointGenerator_unch ls ms.unch ms.rd ms.wr ms.syms (by simp [Ecdsa.AArch64.size]),
-    jointGenerator_unch rt mt.unch mt.rd mt.wr mt.syms (by simp [Ecdsa.AArch64.size])⟩
+  exact ⟨jointGenerator_unch ls ms.unch ms.rd ms.wr ms.syms (by simp [Ecdsa.AArch64.size, p256]),
+    jointGenerator_unch rt mt.unch mt.rd mt.wr mt.syms (by simp [Ecdsa.AArch64.size, p256])⟩
 
 end VG.Proof.Ecdsa.Verify.AArch64
 
@@ -2023,7 +2023,7 @@ theorem jacPublicG_of_spec {s₁ s₂ : State}
 /-- The precondition the proofs are written against. -/
 theorem vpreG_of {s : State} (h : verifyGAArch64.pre s) : VPreG s := by
   obtain ⟨h1,h2,h3,h4,h5,h6,held,fit,hdw⟩ := h
-  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp [Ecdsa.AArch64.size])⟩⟩
+  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (.head _)⟩⟩
 
 end VG.Proof.Ecdsa.Verify.AArch64
 

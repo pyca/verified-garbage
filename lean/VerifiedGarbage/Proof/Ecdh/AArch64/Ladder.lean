@@ -65,7 +65,7 @@ theorem qMul_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : Str
     rw [F.onep]; exact toM_one hpR
   rw [hone] at hG
   have hPe := affine_of_rep_one hC hG
-  have : Full c := ⟨size_of (by have := hk.n4; omega)⟩
+  have : Full c := ⟨size_of (by have := hk.n4; omega) (by have := hk.n4; omega)⟩
   refine WP.mono (gMulAt_ok hc (.inl hk.n4) hk.a0 hC hk.v hk.nf
     (name := name) (px := PX) (py := PY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F hpx

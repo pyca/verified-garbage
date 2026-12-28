@@ -17,7 +17,7 @@ namespace VG.Proof.Fe58.AArch64.Hyb
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Hyb VG.Proof.Fe58.AArch64 VG.Spec.Weierstrass VG.Proof.Weierstrass Lean.Grind
 
-variable {b : Wide} {C : Curve}
+variable {b : Tall} {C : Curve}
 
 /-! ## The frames -/
 
@@ -237,7 +237,7 @@ theorem bodyH_ok (H : Crv C) (hp : C.p = Pr) {P : Point C} (hP : onCurve C P = t
 theorem lims_ok {pre s : Sp} {wr : List (Nat × Nat)} {c : List Instr} (h : chk [pre] [(.x0, 0, 0)] [(0, 350)] wr c [⟨s, .w 1 0 id, .c 1024 1 0 .nil⟩] = true)
     (o : (below 350 ((0, 350) :: wr) && wr.all fun x => Nat.ble x.2 4299) = true) {m : M} (h0 : m.g .x0 = b.base) {x : Fe C} (hx : Hf C m pre x) :
     T b (.block c) m fun m' => Hf C m' s x ∧ Kw wr m m' := by
-  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.wide) h o (fun a ha => ?_) [x] rfl hx) fun m' ⟨h1, k⟩ => ⟨Hf.to h1 ?_, k⟩
+  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.tall) h o (fun a ha => ?_) [x] rfl hx) fun m' ⟨h1, k⟩ => ⟨Hf.to h1 ?_, k⟩
   · rw [List.mem_singleton.mp ha]
     exact h0.trans (BitVec.add_zero _).symm
   · show (Semiring.natCast.natCast 1 - Semiring.natCast.natCast 0) * x * 1 + 0 = x
@@ -263,7 +263,7 @@ theorem multH_ok (H : Crv C) (hp : C.p = Pr) {P : Point C} (hP : onCurve C P = t
   refine T.app (T.mono (cp_ok p3 (n := 35) (o := 13) (by decide) (by decide)) fun m4 ⟨s4, k4⟩ => ?_)
   have k4 := Kw.of (k4.kv []) [(117, 135), (4201, 4228)] (by decide) fun i hi => ⟨by simp only [slW] at hi; omega, in_1 (by simp only [slW] at hi; omega)⟩
   have p4 := (k4.g .x0 (by decide)).trans p3
-  refine T.app (T.mono (cp_ok p4 (n := 36) (o := 14) (by decide) (by decide)) fun m5 ⟨s5, k5⟩ => ?_)
+  refine T.app (T.mono (cp_okN p4 (n := 36) (o := 14) (by omega) (by omega)) fun m5 ⟨s5, k5⟩ => ?_)
   have s5' : Sm m5 13 m4 13 := k5.sm fun i hi => by simp only [slW]; omega
   have k5 := Kw.of (k5.kv []) [(117, 135), (4201, 4228)] (by decide) fun i hi => ⟨by simp only [slW] at hi; omega, in_1 (by simp only [slW] at hi; omega)⟩
   have p5 := (k5.g .x0 (by decide)).trans p4

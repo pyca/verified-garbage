@@ -19,7 +19,7 @@ What the proof of `Impl.Ecdsa.AArch64.Cfg.sign` needs of a curve (`CfgOk`)
 and of its arguments (`Pre`), for any curve of `n` words, and the state
 `setup` leaves (`SetupPost`), as on x86-64 (`Proof/Ecdsa/X86_64/Layout.lean`).
 
-The working space is the `size c` bytes at `scratch` (8,192 bytes for every curve so far): the saved registers in
+The working space is the `size c` bytes at `scratch` (8,192 bytes, or less for a curve whose `Cfg.room` says so): the saved registers in
 `[0, 64)`, the slots `c.sl i = 64 + 8 n i` of `n` words for `i < nslots` (but,
 for six or nine words, the temporary area `TMP`, at `Mont.moAt n`, where a
 call of a Montgomery product's function may write: `sl_tmp`), and
@@ -37,19 +37,25 @@ open VG.Impl.Ecdsa.AArch64
 open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.Weierstrass Spec.Weierstrass
 
 /-- The size of the working space, in bytes. -/
-def size (_c : Cfg) : Nat := 8192
+def size (c : Cfg) : Nat :=
+  match c.room with
+  | .whole => 8192
+  | .compact => if c.n = 6 then 5984 else if c.n = 9 then 5952 else 8192
 
-/-- What the proofs that hold for every curve know of the size: a six-word curve may have a smaller one. -/
-theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5984 := .inl rfl
+/-- What the proofs that hold for every curve know of the size: curves of six and nine words may have a smaller one. -/
+theorem size_cases (c : Cfg) : size c = 8192 ∨ c.n = 6 ∧ size c = 5984 ∨ c.n = 9 ∧ size c = 5952 := by
+  unfold size; split <;> grind
 
 theorem size_pos (c : Cfg) : 0 < size c := by have := size_cases c; omega
 
 theorem size_ge (c : Cfg) : 5952 ≤ size c := by have := size_cases c; omega
 
+theorem size_le (c : Cfg) : size c ≤ 8192 := by have := size_cases c; omega
+
 /-- What P-384's point arithmetic takes. -/
 theorem size_ge6 {c : Cfg} (h : c.n = 6) : 5984 ≤ size c := by have := size_cases c; omega
 
-theorem size_of {c : Cfg} (h : c.n ≠ 6) : size c = 8192 := by have := size_cases c; omega
+theorem size_of {c : Cfg} (h : c.n ≠ 6) (h9 : c.n ≠ 9) : size c = 8192 := by have := size_cases c; omega
 
 theorem size_enc (c : Cfg) : size c ≤ 32768 := by have := size_cases c; omega
 
@@ -57,6 +63,9 @@ theorem size_enc (c : Cfg) : size c ≤ 32768 := by have := size_cases c; omega
 the general multiplication's table fill. -/
 class Full (c : Cfg) : Prop where
   size : size c = 8192
+
+theorem Full.scr {c : Cfg} [Full c] {s : State} {base : Addr} (h : Scr s base (Ecdsa.AArch64.size c)) : Scr s base 8192 :=
+  Full.size (c := c) ▸ h
 
 /-- What the calls of the complete addition's function need of the curve
 (`Cfg.pointOps`): at most four words, a callee keeping the callee-saved
@@ -148,8 +157,44 @@ structure CfgOk (c : Cfg) : Prop extends BaseCfgOk c where
   am3 : AM3 c.C
   /-- The window bit table is apart from the multiplication workspace. -/
   window_tmp : c.sl WB + 4 * (16 * c.n + 1) ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ c.sl WB
+  /-- The window method's slots are in the working space. -/
+  window_room : 64 + 8 * c.n * 112 ≤ size c
 
 instance {c : Cfg} : Coe (CfgOk c) (BaseCfgOk c) := ⟨CfgOk.toBaseCfgOk⟩
+
+/-- The room of the working space matters only to where the powers' slots are. -/
+theorem BaseCfgOk.withRoom {c : Cfg} (h : BaseCfgOk c) {r : Room}
+    (ha : (c.invTbl + 9 * (8 * c.n) ≤ size { c with room := r } ∧ c.invSave + c.invRoom ≤ size { c with room := r } ∧
+      c.invTmp + 8 * c.n ≤ size { c with room := r })) : BaseCfgOk { c with room := r } where
+  n0 := h.n0
+  n10 := h.n10
+  onG := h.onG
+  p_odd := h.p_odd
+  n_odd := h.n_odd
+  p_lt := h.p_lt
+  n_lt := h.n_lt
+  p_ge := h.p_ge
+  n_ge := h.n_ge
+  p_lt_2n := h.p_lt_2n
+  minv_p := h.minv_p
+  minv_n := h.minv_n
+  red_p := h.red_p
+  red_n := h.red_n
+  len8 := h.len8
+  len_lo := h.len_lo
+  len_hi := h.len_hi
+  sh := h.sh
+  n4 := h.n4
+  sound_p := h.sound_p
+  inv_p := h.inv_p
+  inv_n := h.inv_n
+  chain_n := h.chain_n
+  call_p := h.call_p
+  call_n := h.call_n
+  inv_fn := h.inv_fn
+  padd := fun e => let ⟨a, b, c, d, f⟩ := h.padd e; ⟨a, b, c, d, f⟩
+  check_fn := h.check_fn
+  inv_at := h.inv_at.imp id fun ⟨⟨a, b, _⟩, ⟨d, e, _⟩, ⟨f, _⟩, g⟩ => ⟨⟨a, b, ha.1⟩, ⟨d, e, ha.2.1⟩, ⟨f, ha.2.2⟩, g⟩
 
 /-- A table of constants `ws` at `T`: readable, held, not wrapping around,
 and apart from the working space at `base`. -/

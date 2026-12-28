@@ -59,18 +59,18 @@ open VG VG.AArch64
 
 /-! ## The curve's blocks -/
 
-theorem p521_blk : RfcT (cfgC Impl.Ecdsa.AArch64.p521 true 7) := by rfcT_decide
+theorem p521_blk : RfcT (cfgC Impl.Ecdsa.AArch64.p521Compact true 7) := by rfcT_decide
 
 /-- P-521, with the group law `hL`, the order `hO` and the inversions' soundness `hI`. -/
 def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) : RfcCurve where
-  E := Impl.Ecdsa.AArch64.p521
+  E := Impl.Ecdsa.AArch64.p521Compact
   inst := Spec.Ecdsa.P521.inst
   curve := rfl
   big := true
-  sizes := ⟨rfl, rfl, Proof.Ecdsa.AArch64.P521.p521_nBits⟩
+  sizes := ⟨rfl, rfl, Proof.Ecdsa.AArch64.P521.p521Compact_nBits⟩
   n_lt := by decide +kernel
   sh := 7
-  sh_eq := Proof.Ecdsa.AArch64.P521.p521_sh
+  sh_eq := Proof.Ecdsa.AArch64.P521.p521Compact_sh
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.AArch64.signP521
   coreX := Proof.Ecdsa.AArch64.P521.sign_a64 hL hO hI
@@ -82,15 +82,15 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spe
 /-- A state meets the contract of `vg_ecdsa_p521_sign` in its frame. -/
 theorem p521_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
-    ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts vs).pre s :=
-  sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p521) h.1 Proof.Ecdsa.AArch64.P521.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.P521.p521_combWords_length]; decide) Proof.Ecdsa.AArch64.P521.satMem_held (by decide) rfl
+    ∃ s, (specF (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.compactScratchWords) Impl.Ecdsa.AArch64.p521Compact.combConsts vs).pre s :=
+  sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.compactScratchWords) h.1 Proof.Ecdsa.AArch64.P521.satMem h.2
+    (by rw [Proof.Ecdsa.AArch64.P521.p521_combWords_length]; decide) Proof.Ecdsa.AArch64.P521.satMem_held (by decide) (by decide)
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`. -/
 theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.AArch64.names vs) :
-    Verified AArch64.target (signCodeT (p521 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts vs) := by
+    Verified AArch64.target (signCodeT (p521 hL hO hI) (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.compactScratchWords).tries vs)
+      (specK (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.compactScratchWords) Impl.Ecdsa.AArch64.p521Compact.combConsts vs) := by
   have hsat := (p521_sat vs h).imp fun _ => specF_pre
   exact signT_verified ⟨rfl, by decide, by decide⟩ rfl rfl h.1 hsat
 
@@ -117,7 +117,7 @@ apart. -/
 theorem p521Sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target
       (Impl.Ecdsa.Rfc6979.AArch64.Fn.p521 Proof.Variants.MdHash.AArch64.hashes)
-      (specF Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.AArch64.p521.combConsts
+      (specF (Spec.Ecdsa.Rfc6979.Curves.p521 Spec.EcKey.P521.compactScratchWords) Impl.Ecdsa.AArch64.p521Compact.combConsts
         Proof.Variants.MdHash.AArch64.variants)
       32 :=
   Scrub.sign_scrubbed (R := p521 hL hO hI)

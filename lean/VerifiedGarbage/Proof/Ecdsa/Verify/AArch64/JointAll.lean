@@ -309,7 +309,7 @@ theorem sum_points {base : Addr} {s : State} (hc : BaseCfgOk c) (hC : Law c.C)
     · exact hp.1 _ (by jd c)
     · exact hp.1 _ (by jd c)
     · exact hp.1 _ (by jd c)
-  obtain ⟨trace,t,he,ht,rd,wr,unch,_,bounds,result⟩ := sum_full_ok hc hs (fun h => ha.trans (by rw [h]; rfl)) hm hi
+  obtain ⟨trace,t,he,ht,rd,wr,unch,_,bounds,result⟩ := sum_full_ok hc (by rw [Full.size]; exact hs) (fun h => ha.trans (by rw [h]; rfl)) (by rw [Full.size]; exact hm) hi
   refine ⟨trace,t,he,⟨ht.x0.trans hs.x0.symm,rd,wr,VG.AArch64.Exec.sp he,unch⟩,⟨?_,?_⟩,Exec.gpr Kit.sum_counter he⟩
   · intro o ho
     simp only [coordinates,resultPt,Cfg.pt,List.mem_cons,List.not_mem_nil,or_false] at ho
@@ -1396,8 +1396,8 @@ theorem prepare_ok {base : Addr} {s₀ s : State} {g : Reg → BitVec 64} {P : P
     · exact hM.py_lt
     · rw [num,hM.fixed.onep]; exact Nat.mod_lt _ hm0
   obtain I : Inputs c base (G c.C) P t := by
-    refine ⟨W.scr hs,modP_of hc F.mp,?_,?_,?_,?_,generator_point hc hC F,
-      W.point hs hqp (by jd c) (by jd c)⟩
+    refine ⟨W.scr (Full.scr hs),by rw [← Full.size (c := c)]; exact modP_of hc F.mp,?_,?_,?_,?_,generator_point hc hC F,
+      W.point (Full.scr hs) hqp (by jd c) (by jd c)⟩
     · rw [num,F.ap]; exact hm _
     · rw [num,b₃]; exact hm _
     · exact (congrArg (fun x => toM c.C.p (2^(64*c.n)) x) F.ap).trans (toM_cmont hc _)
@@ -1474,7 +1474,7 @@ theorem final_state {base : Addr} {s₀ s t : State} {g : Reg → BitVec 64} {P 
     h.mem.wordsVal hap (by omega_using [hn8, hle])
   obtain r := same RM' (by jd c) (by jd c)
   obtain k := same Impl.Ecdsa.AArch64.K (by jd c) (by jd c)
-  refine ⟨h.scr hM.scr,h.wr.trans hM.wr,h.rd.trans hM.rd,
+  refine ⟨by rw [Full.size]; exact h.scr (Full.scr hM.scr),h.wr.trans hM.wr,h.rd.trans hM.rd,
     hM.fixed.unch hc.n10 hn (by unfold FixedOk work loopWork addWork entryWork; jd c) h.mem,?_,?_,?_,?_,?_,?_,?_⟩
   · rw [h.mem.word (by jd c) (by omega_using [flagBound])]
     exact hM.flag

@@ -37,12 +37,12 @@ theorem _root_.VG.Proof.Fe58.AArch64.T.env' {c : Prog isa} {m : M} {Q : M → Pr
 
 /-- A scalar instruction that stores only into the area, at `x0` or where the result goes. -/
 def scal1 (op : Reg) (i : Instr) : Bool :=
-  scalOk .x0 .x30 1024 i && scalOk .x0 op 1024 i || scalOk op .x30 1024 i && scalOk op .x0 1024 i
+  scalOk .x0 .x30 512 i && scalOk .x0 op 512 i || scalOk op .x30 512 i && scalOk op .x0 512 i
 
 /-- The table's next `T` bytes are apart from where the product's instructions store. -/
 structure Ap (op : Reg) (T : Nat) (s : State) : Prop where
-  x0 : TabApart .x0 .x30 1024 T s
-  op : TabApart op .x30 1024 T s
+  x0 : TabApart .x0 .x30 512 T s
+  op : TabApart op .x30 512 T s
 
 /-- A pair of loads or stores as two. -/
 def two : Instr → Option (Instr × Instr)

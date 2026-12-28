@@ -63,15 +63,13 @@ theorem winWs_eq (c : Cfg) : winWs (winQ c) = (otherI ++ tblI).map c.sl := by
 theorem winIdx_lt : ∀ i ∈ roI ++ otherI ++ tblI, i < 112 ∧ i ≠ MP ∧ i ≠ TMP ∧ i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 := by
   decide
 
-/-- Every slot below `112` is in the working space. -/
-theorem sl_le' (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 112) : c.sl i + 8 * c.n ≤ size c := by
+/-- Every slot below `112` is in the working space (`CfgOk.window_room`). -/
+theorem sl_le' (c : Cfg) (hn : c.n < 10) (hw : 64 + 8 * c.n * 112 ≤ size c) {i : Nat} (hi : i < 112) : c.sl i + 8 * c.n ≤ size c := by
   by_cases hT : i = TMP
   · subst hT; exact sl_le c hn (by decide)
   rw [sl_eq c i hT]
   have := Nat.mul_le_mul_left (8 * c.n) hi
   rw [Nat.mul_succ] at this
-  have : 8 * c.n * 112 ≤ 8 * 9 * 112 := Nat.mul_le_mul_right _ (by omega_arith)
-  have := size_cases c
   omega_arith
 
 theorem lay_map' (hc : CfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
@@ -79,7 +77,7 @@ theorem lay_map' (hc : CfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp =
     Lay M (size c) (· ∈ l.map c.sl) := by
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    rw [hMn]; exact sl_le' c hc.n10 (hl i hi).1
+    rw [hMn]; exact sl_le' c hc.n10 hc.window_room (hl i hi).1
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
     rw [hMn]; exact sl_apart c (fun h => hxy (h ▸ rfl)) (.inl (hl i hi).2.2.1) (.inl (hl j hj).2.2.1)
@@ -244,7 +242,7 @@ theorem winMulWith_ok {pa : Option AddFn} (window : Prog isa)
   obtain hk : wordsVal s.mem base (c.sl ks) c.n < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
   obtain hrec := recode_lt hk
   obtain hWK : c.sl WK + 16 * c.n ≤ size c := by
-    have := sl_le' c h7 (i := WK + 1) (by decide)
+    have := sl_le' c hc.n10 hc.window_room (i := WK + 1) (by decide)
     simp (disch := decide) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   obtain hKW := sl_lt c (show ks < WK by unfold WK; omega_arith) hksT
   obtain h16 : (16 : Nat) ^ (16 * c.n + 1) ≤ 2 ^ (64 * (c.n + 1)) := by
@@ -262,7 +260,7 @@ theorem winMulWith_ok {pa : Option AddFn} (window : Prog isa)
     simp (disch := decide) only [sl_eq]; unfold WB WT
     have : 8 * c.n * 87 = 8 * c.n * 55 + 256 * c.n := by omega_arith
     omega_arith
-  obtain hTs := sl_le' c h7 (i := WT) (by decide)
+  obtain hTs := sl_le' c hc.n10 hc.window_room (i := WT) (by decide)
   rw [Cfg.winPrep]
   refine WP.seq (WP.seq ?_)
   rw [hK, offset_eq]
