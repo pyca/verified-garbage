@@ -25,13 +25,11 @@ bl {vg_brainpoolp320r1_prod}
 bl {vg_brainpoolp320r1_prod}
 .inst 0x911aa015,0x91164016,0x91164017
 bl {vg_brainpoolp320r1_prod}
-.inst 0x911b4015,0x911aa016,0x91164017
-bl {vg_brainpoolp320r1_prod}
-.inst 0x911aa015,0x9104c016,0x91164017
-bl {vg_brainpoolp320r1_prod}
-.inst 0x9118c015,0x911b4016,0x911aa017
+.inst 0x911b4015,0x911aa016,0x9104c017
 bl {vg_add5_mod}
-.inst 0x911b4015,0x9118c016,0x911a0017
+.inst 0x911aa015,0x911b4016,0x91164017
+bl {vg_brainpoolp320r1_prod}
+.inst 0x911b4015,0x911aa016,0x911a0017
 bl {vg_add5_mod}
 .inst 0x911aa015,0x91182016,0x911b4017
 bl {vg_sub5_mod}

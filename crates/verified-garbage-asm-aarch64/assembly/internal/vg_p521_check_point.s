@@ -100,45 +100,33 @@ vg_p521_check_point:
 	movz x3, #2512, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3088, lsl #0
-	movz x2, #3016, lsl #0
-	movz x3, #2512, lsl #0
-	bl {vg_p521_prod_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #3016, lsl #0
-	movz x2, #496, lsl #0
-	movz x3, #2512, lsl #0
-	bl {vg_p521_prod_mod_p}
-	umov x30, v29.d[0]
-	ldr x8, [x0, #3088]
-	ldr x9, [x0, #3096]
-	ldr x10, [x0, #3104]
-	ldr x11, [x0, #3112]
-	ldr x12, [x0, #3120]
-	ldr x13, [x0, #3128]
-	ldr x14, [x0, #3136]
-	ldr x15, [x0, #3144]
-	ldr x21, [x0, #3152]
+	ldr x8, [x0, #3016]
+	ldr x9, [x0, #3024]
+	ldr x10, [x0, #3032]
+	ldr x11, [x0, #3040]
+	ldr x12, [x0, #3048]
+	ldr x13, [x0, #3056]
+	ldr x14, [x0, #3064]
+	ldr x15, [x0, #3072]
+	ldr x21, [x0, #3080]
 	movz x7, #0, lsl #0
-	ldr x2, [x0, #3016]
+	ldr x2, [x0, #496]
 	adds x8, x8, x2
-	ldr x2, [x0, #3024]
+	ldr x2, [x0, #504]
 	adcs x9, x9, x2
-	ldr x2, [x0, #3032]
+	ldr x2, [x0, #512]
 	adcs x10, x10, x2
-	ldr x2, [x0, #3040]
+	ldr x2, [x0, #520]
 	adcs x11, x11, x2
-	ldr x2, [x0, #3048]
+	ldr x2, [x0, #528]
 	adcs x12, x12, x2
-	ldr x2, [x0, #3056]
+	ldr x2, [x0, #536]
 	adcs x13, x13, x2
-	ldr x2, [x0, #3064]
+	ldr x2, [x0, #544]
 	adcs x14, x14, x2
-	ldr x2, [x0, #3072]
+	ldr x2, [x0, #552]
 	adcs x15, x15, x2
-	ldr x2, [x0, #3080]
+	ldr x2, [x0, #560]
 	adcs x21, x21, x2
 	movz x2, #1, lsl #0
 	subs x1, x7, x2
@@ -163,24 +151,30 @@ vg_p521_check_point:
 	adcs x14, x14, x1
 	adcs x15, x15, x1
 	adcs x21, x21, x2
-	str x8, [x0, #2800]
-	str x9, [x0, #2808]
-	str x10, [x0, #2816]
-	str x11, [x0, #2824]
-	str x12, [x0, #2832]
-	str x13, [x0, #2840]
-	str x14, [x0, #2848]
-	str x15, [x0, #2856]
-	str x21, [x0, #2864]
-	ldr x8, [x0, #2800]
-	ldr x9, [x0, #2808]
-	ldr x10, [x0, #2816]
-	ldr x11, [x0, #2824]
-	ldr x12, [x0, #2832]
-	ldr x13, [x0, #2840]
-	ldr x14, [x0, #2848]
-	ldr x15, [x0, #2856]
-	ldr x21, [x0, #2864]
+	str x8, [x0, #3088]
+	str x9, [x0, #3096]
+	str x10, [x0, #3104]
+	str x11, [x0, #3112]
+	str x12, [x0, #3120]
+	str x13, [x0, #3128]
+	str x14, [x0, #3136]
+	str x15, [x0, #3144]
+	str x21, [x0, #3152]
+	mov v29.d[0], x30
+	movz x1, #3016, lsl #0
+	movz x2, #3088, lsl #0
+	movz x3, #2512, lsl #0
+	bl {vg_p521_prod_mod_p}
+	umov x30, v29.d[0]
+	ldr x8, [x0, #3016]
+	ldr x9, [x0, #3024]
+	ldr x10, [x0, #3032]
+	ldr x11, [x0, #3040]
+	ldr x12, [x0, #3048]
+	ldr x13, [x0, #3056]
+	ldr x14, [x0, #3064]
+	ldr x15, [x0, #3072]
+	ldr x21, [x0, #3080]
 	movz x7, #0, lsl #0
 	ldr x2, [x0, #2944]
 	adds x8, x8, x2

@@ -92,18 +92,14 @@ vg_brainpoolp512r1_check_point:
 	bl {vg_brainpoolp512r1_prod}
 	add x23, x0, #2752
 	add x25, x0, #2688
-	add x24, x0, #2240
-	bl {vg_brainpoolp512r1_prod}
-	add x23, x0, #2688
-	add x25, x0, #448
-	add x24, x0, #2240
-	bl {vg_brainpoolp512r1_prod}
-	add x23, x0, #2496
-	add x25, x0, #2752
-	add x24, x0, #2688
+	add x24, x0, #448
 	bl {vg_add8_mod}
+	add x23, x0, #2688
+	add x25, x0, #2752
+	add x24, x0, #2240
+	bl {vg_brainpoolp512r1_prod}
 	add x23, x0, #2752
-	add x25, x0, #2496
+	add x25, x0, #2688
 	add x24, x0, #2624
 	bl {vg_add8_mod}
 	add x23, x0, #2688

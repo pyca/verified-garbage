@@ -77,36 +77,24 @@ vg_p384_check_point:
 	movz x3, #1696, lsl #0
 	bl {vg_p384_sqr_mod_p}
 	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2080, lsl #0
-	movz x2, #2032, lsl #0
-	movz x3, #1696, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
-	mov v29.d[0], x30
-	movz x1, #2032, lsl #0
-	movz x2, #352, lsl #0
-	movz x3, #1696, lsl #0
-	bl {vg_p384_mul_mod_p}
-	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #2080]
-	ldr x9, [x0, #2088]
-	ldr x10, [x0, #2096]
-	ldr x11, [x0, #2104]
-	ldr x12, [x0, #2112]
-	ldr x13, [x0, #2120]
-	ldr x2, [x0, #2032]
+	ldr x8, [x0, #2032]
+	ldr x9, [x0, #2040]
+	ldr x10, [x0, #2048]
+	ldr x11, [x0, #2056]
+	ldr x12, [x0, #2064]
+	ldr x13, [x0, #2072]
+	ldr x2, [x0, #352]
 	adds x8, x8, x2
-	ldr x2, [x0, #2040]
+	ldr x2, [x0, #360]
 	adcs x9, x9, x2
-	ldr x2, [x0, #2048]
+	ldr x2, [x0, #368]
 	adcs x10, x10, x2
-	ldr x2, [x0, #2056]
+	ldr x2, [x0, #376]
 	adcs x11, x11, x2
-	ldr x2, [x0, #2064]
+	ldr x2, [x0, #384]
 	adcs x12, x12, x2
-	ldr x2, [x0, #2072]
+	ldr x2, [x0, #392]
 	adcs x13, x13, x2
 	adc x14, x7, x7
 	ldr x2, [x0, #64]
@@ -128,19 +116,25 @@ vg_p384_check_point:
 	csel x11, x5, x11, hs
 	csel x12, x6, x12, hs
 	csel x13, x16, x13, hs
-	str x8, [x0, #1888]
-	str x9, [x0, #1896]
-	str x10, [x0, #1904]
-	str x11, [x0, #1912]
-	str x12, [x0, #1920]
-	str x13, [x0, #1928]
+	str x8, [x0, #2080]
+	str x9, [x0, #2088]
+	str x10, [x0, #2096]
+	str x11, [x0, #2104]
+	str x12, [x0, #2112]
+	str x13, [x0, #2120]
+	mov v29.d[0], x30
+	movz x1, #2032, lsl #0
+	movz x2, #2080, lsl #0
+	movz x3, #1696, lsl #0
+	bl {vg_p384_mul_mod_p}
+	umov x30, v29.d[0]
 	movz x7, #0, lsl #0
-	ldr x8, [x0, #1888]
-	ldr x9, [x0, #1896]
-	ldr x10, [x0, #1904]
-	ldr x11, [x0, #1912]
-	ldr x12, [x0, #1920]
-	ldr x13, [x0, #1928]
+	ldr x8, [x0, #2032]
+	ldr x9, [x0, #2040]
+	ldr x10, [x0, #2048]
+	ldr x11, [x0, #2056]
+	ldr x12, [x0, #2064]
+	ldr x13, [x0, #2072]
 	ldr x2, [x0, #1984]
 	adds x8, x8, x2
 	ldr x2, [x0, #1992]
