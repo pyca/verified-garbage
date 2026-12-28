@@ -162,31 +162,37 @@ def oddFlag (input : Nat) : List Instr :=
 def oddModulus (input out : Nat) : Prog isa := seqs [
   cn aT1 3, sub aT2 input aT1, .block (oddFlag input), sel out aT1 input kFlag]
 
-/-- The header word holding a product row's multiplier. -/
-def multSlot : Nat := 128
-
 /-- The `left + right + 2` words of `out` zeroed. -/
 def productZero (left right : Width) (out : Loc) : Prog isa :=
   .seq (.block (ptr out .edx .eax ++ bytes left .ecx ++ bytes right .eax ++
     [.alu .add .ecx (.reg .eax), .alu .add .ecx (.imm 8), .mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoopD
 
-/-- Row `i` (`ebp` at word `i` of `out`): word `i` of `a` into the multiplier slot, `ecx` at `b`,
-`esi` its bytes and no carry. -/
+/-- Row `i` (`ecx` at word `i` of `out`): word `i` of `a` into `xmm7`, `esi` at `b`, `edi` its
+bytes and no carry. -/
 def productRow (right : Width) (out a b : Loc) : List Instr :=
-  ptr out .eax .edx ++ [.mov .ecx (.reg .ebp), .alu .sub .ecx (.reg .eax)] ++
-    ptr a .eax .edx ++ [.alu .add .eax (.reg .ecx), .mov .edx (.mem (at_ .eax 0)), .store (sc multSlot) .edx] ++
-    ptr b .ecx .edx ++ bytes right .esi ++ [.mov .ebx (.imm 0)]
+  ptr out .eax .edx ++ [.mov .edx (.reg .ecx), .alu .sub .edx (.reg .eax)] ++
+    ptr a .eax .ebx ++ [.alu .add .eax (.reg .edx), .mov .edx (.mem (at_ .eax 0))] ++
+    ptr b .esi .ebx ++ bytes right .edi ++ [.xop (.movd .xmm7 .edx), .mov .ebx (.imm 0)]
 
-/-- The row's carry above it, `ebp` at the next row, and ZF after the last. -/
+/-- One word of a row: `[ecx] += xmm7 · [esi]` with the carry word in `ebx`, both pointers up a
+word, `edi` down 4; ZF when it reaches zero. -/
+def productStep : List Instr :=
+  [.movdX .edx .xmm7, .mov .eax (.mem (at_ .esi 0)), .mul .edx, .alu .add .eax (.reg .ebx),
+    .alu .adc .edx (.imm 0), .alu .add .eax (.mem (at_ .ecx 0)), .alu .adc .edx (.imm 0), .store (at_ .ecx 0) .eax,
+    .mov .ebx (.reg .edx), .alu .add .esi (.imm 4), .alu .add .ecx (.imm 4), .alu .sub .edi (.imm 4)]
+
+/-- The row's carry above it, `edi` back to the working space, `ecx` at the next row, and ZF
+after the last. -/
 def productNext (left right : Width) (out : Loc) : List Instr :=
-  [.store (at_ .ebp 0) .ebx] ++ bytes right .eax ++ [.alu .sub .ebp (.reg .eax), .alu .add .ebp (.imm 4)] ++
-    ptr out .eax .edx ++ bytes left .edx ++ [.alu .add .eax (.reg .edx), .alu .cmp .ebp (.reg .eax)]
+  [.store (at_ .ecx 0) .ebx] ++ restore ++ bytes right .eax ++
+    [.alu .sub .ecx (.reg .eax), .alu .add .ecx (.imm 4)] ++
+    ptr out .eax .edx ++ bytes left .edx ++ [.alu .add .eax (.reg .edx), .alu .cmp .ecx (.reg .eax)]
 
 /-- `[out] = [a] [b]`, `left` and `right` words, one row of `b` for each word of `a`. -/
 def product (left right : Width) (out a b : Loc) : Prog isa :=
-  .seq (productZero left right out) (.seq (.block (ptr out .ebp .edx))
+  .seq (productZero left right out) (.seq (.block (ptr out .ecx .edx))
     (.loop (.seq (.block (productRow right out a b))
-      (.seq (VG.Impl.Bignum.X86.CrtRt.rowLoopAt multSlot) (.block (productNext left right out)))) .ne))
+      (.seq (.loop (.block productStep) .ne) (.block (productNext left right out)))) .ne))
 
 def primeProduct (out a b : Nat) : Prog isa := product .prime .prime (arr out) (arr a) (arr b)
 
