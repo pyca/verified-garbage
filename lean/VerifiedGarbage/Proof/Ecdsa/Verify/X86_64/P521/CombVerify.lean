@@ -138,7 +138,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 202752⟩, ⟨0x200000, 736⟩]
+  rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 202752⟩, ⟨0x200000, 3008⟩]
   wr := [⟨0x8000, 16384⟩]
   syms n := if n = "VG_P521_ECDH_IFMA" then 0x200000 else 0x100000
 
