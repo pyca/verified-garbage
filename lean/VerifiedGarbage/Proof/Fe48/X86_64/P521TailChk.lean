@@ -78,4 +78,12 @@ theorem h_sym6 : symRun hS6 (hL6.flatMap BlkW.blks) hI6 = hS7 := by decide +kern
 
 theorem h_obl6 : oblig hS6 (hL6.flatMap BlkW.blks) hI6 = hO6 := by decide +kernel
 
+theorem h_run7 : RunW parTr Ya Yb Yc Yo (2 ^ 39 - 1) zK hK7 hL7 hK8 := by decide +kernel
+
+theorem h_num7 : numbered (hL7.flatMap BlkW.blks) hI7 = true := by decide +kernel
+
+theorem h_sym7 : symRun hS7 (hL7.flatMap BlkW.blks) hI7 = hS8 := by decide +kernel
+
+theorem h_obl7 : oblig hS7 (hL7.flatMap BlkW.blks) hI7 = hO7 := by decide +kernel
+
 end VG.Proof.Fe48.X86_64.P521Tail

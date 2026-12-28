@@ -70,18 +70,24 @@ theorem tc6 (E : Nat → Fin p) (hok : ∀ q ∈ hO6, E q.1 = evF E q.2.1 * evF 
     rw [seqX_sym E (hL6.flatMap BlkW.blks) hS6 hI6 h_num6 (by rw [h_obl6]; exact hok), h_sym6])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
-def hKf (i : Nat) : List EntS := [hK0, hK1, hK2, hK3, hK4, hK5, hK6, hK7].getD i []
+theorem tc7 (E : Nat → Fin p) (hok : ∀ q ∈ hO7, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
+    (h : TI E s hK7 hS7 t) : WP isa (seqCW (.block carA) mlW hL7) t (TI E s hK8 hS8) :=
+  WP.mono (run_okW parL_Tr hX39 (by decide) prodsTr h_run7 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
+    rw [seqX_sym E (hL7.flatMap BlkW.blks) hS7 hI7 h_num7 (by rw [h_obl7]; exact hok), h_sym7])
+    fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
-def hSf (i : Nat) : List (List Tm) := [hS0, hS1, hS2, hS3, hS4, hS5, hS6, hS7].getD i []
+def hKf (i : Nat) : List EntS := [hK0, hK1, hK2, hK3, hK4, hK5, hK6, hK7, hK8].getD i []
 
-def hLf (i : Nat) : List BlkW := [hL0, hL1, hL2, hL3, hL4, hL5, hL6].getD i []
+def hSf (i : Nat) : List (List Tm) := [hS0, hS1, hS2, hS3, hS4, hS5, hS6, hS7, hS8].getD i []
 
-def hOf (i : Nat) : List (Nat × List Tm × List Tm) := [hO0, hO1, hO2, hO3, hO4, hO5, hO6].getD i []
+def hLf (i : Nat) : List BlkW := [hL0, hL1, hL2, hL3, hL4, hL5, hL6, hL7].getD i []
 
-def hO : List (Nat × List Tm × List Tm) := (List.range 7).flatMap hOf
+def hOf (i : Nat) : List (Nat × List Tm × List Tm) := [hO0, hO1, hO2, hO3, hO4, hO5, hO6, hO7].getD i []
 
-theorem tcAll (E : Nat → Fin p) (hok : ∀ i < 7, ∀ q ∈ hOf i, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
-    ∀ i < 6 + 1, ∀ {t : State}, TI E s (hKf i) (hSf i) t →
+def hO : List (Nat × List Tm × List Tm) := (List.range 8).flatMap hOf
+
+theorem tcAll (E : Nat → Fin p) (hok : ∀ i < 8, ∀ q ∈ hOf i, E q.1 = evF E q.2.1 * evF E q.2.2) {s : State} :
+    ∀ i < 7 + 1, ∀ {t : State}, TI E s (hKf i) (hSf i) t →
       WP isa (seqCW (.block carA) mlW (hLf i)) t (TI E s (hKf (i + 1)) (hSf (i + 1)))
   | 0, _, _, h => tc0 E (hok 0 (by decide)) h
   | 1, _, _, h => tc1 E (hok 1 (by decide)) h
@@ -90,15 +96,16 @@ theorem tcAll (E : Nat → Fin p) (hok : ∀ i < 7, ∀ q ∈ hOf i, E q.1 = evF
   | 4, _, _, h => tc4 E (hok 4 (by decide)) h
   | 5, _, _, h => tc5 E (hok 5 (by decide)) h
   | 6, _, _, h => tc6 E (hok 6 (by decide)) h
-  | n + 7, hn, _, _ => absurd hn (by omega)
+  | 7, _, _, h => tc7 E (hok 7 (by decide)) h
+  | n + 8, hn, _, _ => absurd hn (by omega)
 
 theorem t_eq : (P521C6.steps stepsT).inlineAll =
-    seqCW (.block carA) mlW ((List.range 7).flatMap hLf) := by kernel_rfl
+    seqCW (.block carA) mlW ((List.range 8).flatMap hLf) := by kernel_rfl
 
 theorem runT (E : Nat → Fin p) (hok : ∀ q ∈ hO, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
-    (h : TI E s hK0 hS0 t) : WP isa (P521C6.steps stepsT).inlineAll t (TI E s hK7 hS7) := by
+    (h : TI E s hK0 hS0 t) : WP isa (P521C6.steps stepsT).inlineAll t (TI E s hK8 hS8) := by
   rw [t_eq]
-  exact chainW E s hKf hSf hLf (List.cons_ne_nil _ _) 6
+  exact chainW E s hKf hSf hLf (List.cons_ne_nil _ _) 7
     (tcAll E fun i hi q hq => hok q (List.mem_flatMap.2 ⟨i, List.mem_range.2 hi, hq⟩)) h
 
 /-! ## The atoms are the statements' -/
@@ -116,14 +123,14 @@ def zAt (a : Nat) : Bool := a == 24 || a == 25 || a == 26
 
 theorem chk_ok : chkL atmT zAt hO P521Tree8.tailProg.1 = true := by decide +kernel
 
-theorem canon_ok : (List.range 4).all (fun k => canon zAt (hS7.getD k []) ==
+theorem canon_ok : (List.range 4).all (fun k => canon zAt (hS8.getD k []) ==
     canon zAt (srunL atmT P521Tree8.tailProg.1 P521Tree8.tailProg.2 k)) = true := by
   decide +kernel
 
 /-- The code's result is the statements', from the atoms of the inputs. -/
 theorem fin_eq {x : Nat → Fin p} (hZ : ∀ a, zAt a = true → x a = 0)
     (hO' : ∀ q ∈ hO, x q.1 = evF x q.2.1 * evF x q.2.2) :
-    ∀ k < 4, evF x (hS7.getD k []) =
+    ∀ k < 4, evF x (hS8.getD k []) =
       P384Tree.run (fun v k => x (4 * v + k)) P521Tree8.tailProg.1 P521Tree8.tailProg.2 k := fun k hk => by
   have h := List.all_eq_true.1 canon_ok k (List.mem_range.2 hk)
   rw [beq_iff_eq] at h

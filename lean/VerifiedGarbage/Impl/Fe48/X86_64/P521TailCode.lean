@@ -156,7 +156,8 @@ def stepsT : List P521C6.Step := [
   .mul false false 4032 8544 4032,
   .mul false false 8544 4384 8544,
   .lin [147, 158, 299, 136]
-    [⟨147, [[⟨2, 0, 2, false⟩], [⟨0, 0, 1, true⟩, ⟨3, 0, 3, false⟩], [⟨1, 0, 2, false⟩], []]⟩]
+    [⟨147, [[⟨2, 0, 2, false⟩], [⟨0, 0, 1, true⟩, ⟨3, 0, 3, false⟩], [⟨1, 0, 2, false⟩], []]⟩],
+  .car 3680 0
 ]
 
 end VG.Impl.Fe48.X86_64.P521Tail
