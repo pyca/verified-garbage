@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.Wide
+public import VerifiedGarbage.Impl.Fe48.X86_64.Halves
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.Omega
@@ -19,6 +20,8 @@ then proven for each half of its eight-lane copy.
 @[expose] public section
 
 namespace VG.Proof.Fe48.X86_64.Halves
+
+open VG.Impl.Fe48.X86_64.Halves
 
 open VG.Impl.Rsa.X86_64.CrtIfma (at_)
 open VG VG.X86_64 VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.Wide VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64 VG.Proof.Mont VG.Proof.Mont.X86_64 VG.Proof.P256.X86_64.Ifma
@@ -93,16 +96,6 @@ theorem hmem_write {base : Addr} {W h : Nat} {m : Mem} {v : Nat} (hv : v % 32 = 
 
 /-! ## The state of a half -/
 
-/-- The registers that hold offsets in the working space (`base` plus them in a half). -/
-def isPtr : Reg → Bool
-  | .r8 | .r9 | .rdx | .r10 | .r11 => true
-  | _ => false
-
-/-- The opmask registers whose bits 7:4 are bits 3:0. -/
-def symK : KReg → Bool
-  | .k2 | .k3 | .k4 | .k5 | .k6 | .k7 => true
-  | _ => false
-
 def Sym (x : BitVec 64) : Prop := ∀ j < 4, x.getLsbD (4 + j) = x.getLsbD j
 
 /-- Half `h` of the state: of each `zmm` register, lanes `2 h` and `2 h + 1`; of memory, `hmem`; the pointers plus
@@ -147,14 +140,6 @@ end
 
 /-! ## Memory operands -/
 
-/-- The operand that both halves access through for a half's operand: `[rdi + 2 d]` for `[rdi + d]`, and
-`[rdi + 2 p + 2 d]` for `[p + d]`. -/
-def wideM (m : MemOp) : MemOp :=
-  if m.base = .rdi then { base := .rdi, disp := 2 * m.disp } else { base := .rdi, index := some m.base, scale := 2, disp := 2 * m.disp }
-
-def okM (m : MemOp) : Bool :=
-  m.index == none && (m.base == .rdi || isPtr m.base) && decide (0 ≤ m.disp) && decide (m.disp % 32 = 0)
-
 theorem add_sub_left (a b : BitVec 64) : a + b - a = b := by
   apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_sub]; omega
 
@@ -193,17 +178,6 @@ theorem ea_wide {s : State} (hs : At W base s) {m : MemOp} (hm : okM m = true) :
 end
 
 /-! ## Instructions -/
-
-/-- The instruction on `zmm` registers that does in each half what `o` does. -/
-def wideO : EOp → Option E5Op
-  | .bin o d a b => some (.bin o d a b)
-  | .shift o d a n => some (.shift o d a n)
-  | .vpermq d a o => some (.vpermq d a o)
-  | .vpmadd52 h d a b => some (.vpmadd52 h d a b)
-  | .vpternlogq d a b n => some (.vpternlogq d a b n)
-  | .vpsraq d a n => some (.vpsraq d a n)
-  | .vmovdqa64 d a => some (.vmovdqa64 d a)
-  | _ => none
 
 theorem narO_wideO {o : EOp} {o' : E5Op} (e : wideO o = some o') : narO o' = some o := by
   cases o <;> (simp only [wideO, Option.some.injEq, reduceCtorEq] at e) <;> (subst e; rfl)
@@ -560,10 +534,6 @@ end
 section
 variable {base : Addr} {W : Nat}
 
-/-- The end of a limb loop's body: the pointer to the next limb, and the count. -/
-def tailV : List Instr := [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)]
-def tailZ : List Instr := [.lea .r11 { base := .r11, disp := 32 }, .alu .sub .rcx (.imm 1)]
-
 theorem tail_ok {s : State} (hs : At W base s) {Q : Nat → State → Prop} (H : ∀ h < 2, WP isa (.block tailV) (hview base W h s) (Q h)) :
     WP isa (.block tailZ) s fun t => At W base t ∧ Fr W base s t ∧ ∀ h < 2, Q h (hview base W h t) := by
   obtain ⟨t1, ht1⟩ : ∃ t1, t1 = s.setReg .r11 (s.gpr .r11 + BitVec.ofInt 64 32) := ⟨_, rfl⟩
@@ -603,25 +573,6 @@ theorem tail_ok {s : State} (hs : At W base s) {Q : Nat → State → Prop} (H :
 end
 
 /-! ## Code -/
-
-/-- The instruction on `zmm` registers for a half's instruction, if it has one. -/
-def wide1 : Instr → Option Instr
-  | .eop o => (wideO o).map .e5op
-  | .evLoad d m => if okM m then some (.e5Load d (wideM m)) else none
-  | .evStore m r => if okM m then some (.e5Store (wideM m) r) else none
-  | .kAddSub sub d k a b => if symK k then some (.ekop (.bin (if sub then .vpsubq else .vpaddq) a b) d k false) else none
-  | .lea p m => if isPtr p && m == at_ .rdi m.disp.toNat && decide (0 ≤ m.disp) && decide (m.disp.toNat % 32 = 0) &&
-      decide (m.disp.toNat < 2 ^ 31) then some (.mov32 p (.imm (BitVec.ofNat 32 m.disp.toNat))) else none
-  | .mov32 .rax (.imm v) => if v.toNat < 16 then some (.mov32 .rax (.imm (BitVec.ofNat 32 (17 * v.toNat)))) else none
-  | .mov32 .rcx (.imm v) => some (.mov32 .rcx (.imm v))
-  | .kmovwK k .rax => if symK k then some (.kmovwK k .rax) else none
-  | _ => none
-
-/-- The code on `zmm` registers for a half's code. -/
-def wideL : List Instr → Option (List Instr)
-  | [] => some []
-  | .alu .add .r11 (.imm 32) :: .alu .sub .rcx (.imm 1) :: r => (wideL r).map (tailZ ++ ·)
-  | i :: r => (wide1 i).bind fun i' => (wideL r).map (i' :: ·)
 
 section
 variable {base : Addr} {W : Nat}
@@ -709,12 +660,6 @@ theorem wideL_ok (hW : 2 * W ≤ 2 ^ 64) (hW32 : W % 32 = 0) (l : List Instr) : 
 end
 
 /-! ## Programs -/
-
-def wideP : Prog isa → Option (Prog isa)
-  | .block l => (wideL l).map .block
-  | .seq a b => (wideP a).bind fun a' => (wideP b).map (.seq a')
-  | .loop b c => (wideP b).map (.loop · c)
-  | _ => none
 
 theorem eval_hview {base : Addr} {W h : Nat} (c : Cond) (t : State) : isa.eval c (hview base W h t) = isa.eval c t := by
   cases c <;> rfl
@@ -811,14 +756,6 @@ theorem wideP_ok (hW : 2 * W ≤ 2 ^ 64) (hW32 : W % 32 = 0) : ∀ (V : Prog isa
     obtain ⟨b', h1, rfl⟩ := Option.map_eq_some_iff.1 e
     exact Sim.loop (wideP_ok hW hW32 b h1) c
   | .ite .., _, e | .call .., _, e | .frame .., _, e | .icall .., _, e => by simp only [wideP, reduceCtorEq] at e
-
-/-- As `wideP`, also through calls: each function called is the 512-bit one of the 256-bit one's, named by `nm`. -/
-def wideC (nm : String → String) : Prog isa → Option (Prog isa)
-  | .block l => (wideL l).map .block
-  | .seq a b => (wideC nm a).bind fun a' => (wideC nm b).map (.seq a')
-  | .loop b c => (wideC nm b).map (.loop · c)
-  | .call n b => (wideC nm b).map (.call (nm n))
-  | _ => none
 
 /-- Inlined, it is `wideP`'s of the inlined code. -/
 theorem wideC_inline (nm : String → String) : ∀ (V : Prog isa) {Z : Prog isa}, wideC nm V = some Z →
