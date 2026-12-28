@@ -220,14 +220,14 @@ theorem vinit_ok {c : Joint.Cfg} {base T : Addr} {size u v : Nat} {G Q : Point C
   have hrdK (d : Nat) (hd : d + 32 ≤ 1760) :
       InRegions (a.rd ++ a.wr) (base + BitVec.ofNat 64 KB + BitVec.ofNat 64 d) 32 := by
     rw [ka.rd, ka.wr, Offset.add_add]
-    exact ⟨⟨base, size⟩, List.mem_append_right _ hsf.wr,
-      Region.contains_off (Region.contains_self base size) (by simp only [KB]; omega_using [hpool, hd])⟩
+    exact (hsf.wr.append _).inRegions
+      (Region.contains_off (Region.contains_self base size) (by simp only [KB]; omega_using [hpool, hd]))
   obtain hca : Ctx par a := by
     refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => all1 ?_, fun d hd => ?_, fun d hd => all1 ?_,
       fun i hi => ?_, by decide⟩
     · rw [ka.wr, ka.gpr .rdi (by decide), hsf.rdi]
       have hwin : par.win = 5920 := rfl
-      exact ⟨⟨base, size⟩, hsf.wr, Region.contains_off (Region.contains_self base size) (by omega_using [hbig, hd, hwin])⟩
+      exact hsf.wr.inRegions (Region.contains_off (Region.contains_self base size) (by omega_using [hbig, hd, hwin]))
     · rw [hreg b d hd]; exact hrdK d (by have := hlim b; omega_using [hd, this])
     · rw [hreg b d hd, ka.gpr .rdi (by decide), hsf.rdi]
       exact sep_pool (by have := hlim b; omega_using [hd, this])

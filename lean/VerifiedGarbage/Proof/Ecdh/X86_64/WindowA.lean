@@ -63,7 +63,7 @@ theorem winLayQA (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQA c) wide := 
   have hK : (winQA c).tbl = c.sl WT := rfl
   have hMn : (winQA c).M.n = c.n := rfl
   refine ⟨?_, ?_, ?_, ?_, hn, ⟨by omega_arith, by omega_arith⟩, ?_, ?_⟩
-  · rw [winSlotsA_eq]; exact lay_win h9 rfl rfl rfl winIdxA_lt
+  · rw [winSlotsA_eq]; exact lay_win (winN_wide h9) rfl rfl rfl winIdxA_lt
   · exact map_sl_disj hn (l₁ := roIA) (l₂ := otherI) (by decide)
   · exact map_sl_nodup hn (l := otherI) (by decide)
   · intro x hx
@@ -167,7 +167,7 @@ theorem winMulA_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Ad
   obtain F₂ := F.unch h7 hn fixedOk_winX U₂
   obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi =>
     sv_unch U₂ h7 hn hi (apart_winX hi)
-  obtain hM₂ := modP_of hc F₂.mp
+  obtain hM₂ := modPW_of hc F₂.mp
   obtain tv : ∀ {i}, i < 45 → tmv c.C c.n base s₂ (c.sl i) = tmv c.C c.n base s (c.sl i) := fun hi => by
     show toM _ _ (sv c base s₂ _) = toM _ _ (sv c base s _); rw [e₂ hi]
   obtain hF : WinFixedA (winQA c) c.C base s₂ P (wordsVal s.mem base (c.sl ks) c.n + 8 * geom c.winJ) := by
@@ -233,7 +233,7 @@ theorem mulPowA_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9 : c.n ≤ 9) (hnc : Mon
     (by rw [tv₁ (by decide) (by decide), tv₁ (by decide) (by decide), tv₁ (by decide) (by decide)]; exact hrep)
     (ks := K) (by decide) (by rw [e₁]; exact Nat.mod_lt _ (Nat.pow_pos (by decide))) (fun s₃ W => ?_) hnc)
   obtain rz₃ : wordsVal s₃.mem base (c.sl RZ) c.n < c.C.p := W.lt _ (by simp)
-  refine WP.seq (WP.mono (pPow_ok hc W.scr W.mod rz₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => h s₄ ?_)
+  refine WP.seq (WP.mono (pPow_ok hc (W.scr : Scr s₃ base wide) (modP_of hc W.mod.val) rz₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => h s₄ ?_)
   obtain r₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi h₁ =>
     sv_unch U₄ h7 hn hi (apart_pwW hi h₁)
   refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), fun r hr => ?_, by rw [K₄.rd, W.keep.rd, k₁.rd],

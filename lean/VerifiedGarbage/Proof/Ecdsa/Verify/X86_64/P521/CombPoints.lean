@@ -412,7 +412,7 @@ theorem addStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) (h
         (Spec.Weierstrass.add A B) := by
   have hp0 : 0 < p521vxc.C.p := by have := hc.p_odd; omega
   have hMn : p521vxc.MP'.n = p521vxc.n := rfl
-  obtain hL : Lay p521vxc.MP' wide SlC := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay p521vxc.MP' wide SlC := lay_mapW hc rfl rfl rfl (by decide)
   obtain I : Inv p521vxc.MP' base wide p521vxc.C.p SlC (rcbR comb521S comb521R comb521T)
       (tmv p521vxc.C p521vxc.MP'.n base z) z := by
     refine ⟨hs, modPW_of hc F.mp, by decide, fun x hx => ?_, fun _ _ => rfl⟩
@@ -468,7 +468,7 @@ theorem jacStage_ok (hc : BaseCfgOk p521vxc) (hC : Weierstrass.Law p521vxc.C) {t
   have hn := hs.nowrap
   have hsz : wide = 8192 := rfl
   have hMn : p521vxc.MP'.n = p521vxc.n := rfl
-  obtain hL : Lay p521vxc.MP' wide SlC := lay_map hc rfl rfl rfl (by decide)
+  obtain hL : Lay p521vxc.MP' wide SlC := lay_mapW hc rfl rfl rfl (by decide)
   refine WP.seq (WP.mono (fprogB_ok hL (unitMod_pow_two hc.p_odd _) comb521Jac I (by decide) (by decide))
     fun t₁ ⟨P₁, I₁⟩ => ?_)
   have hs₁ := P₁.scr hs

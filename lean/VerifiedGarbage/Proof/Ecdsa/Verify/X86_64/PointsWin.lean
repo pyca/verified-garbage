@@ -114,8 +114,8 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
     · show sv c base s₄ TX < _; rw [tx₄]; exact hlt _ (by simp)
     · show sv c base s₄ TY < _; rw [ty₄]; exact hlt _ (by simp)
     · show sv c base s₄ TZ < _; rw [tz₄]; exact hlt _ (by simp)
-  obtain W := winAdd3N_ok (cold := some c.mulPFn) (winLayM hc h9) hpR hs₄
-    ((modPW_of hc F₄.mp).inl c.hot) hlt₄
+  obtain W := winAdd3N_ok (cold := some c.mulPFn) (winLayM hc h4) hpR hs₄
+    ((modP_of hc F₄.mp).inl c.hot) hlt₄
   simp only [Code.inline, copyPt, List.append_assoc] at W
   refine WP.mono W fun s₅ S => ?_
   obtain ev : ∀ {i j}, sv c base s₄ i = sv c base s j →
@@ -133,7 +133,7 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
       slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := rfl
   obtain U₅ := S.unch
   rw [hO] at U₅
-  refine ⟨S.scr, by rw [S.keep.rd, k₄.rd, k₃.rd, k₂.rd, k₁.rd], by rw [S.keep.wr, k₄.wr, k₃.wr, k₂.wr, k₁.wr],
+  refine ⟨hs₄.of_keepRegs S.keep (rdi_not_clob _), by rw [S.keep.rd, k₄.rd, k₃.rd, k₂.rd, k₁.rd], by rw [S.keep.wr, k₄.wr, k₃.wr, k₂.wr, k₁.wr],
     (U₄.trans U₅).mono fun w hw => ?_, trivial, S.lt _ (List.mem_cons_self ..),
     S.lt _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), ?_⟩
   · simp only [slW, ← List.map_append] at hw
@@ -368,7 +368,7 @@ theorem pointsWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (hC : Law c.C) (ha3 : c.C.
     · exact hWW w hw
     · rcases List.mem_append.mp hw with hw | hw
       · exact slW_le84 h7 (by decide) w hw
-      · rw [List.mem_singleton.mp hw]; have := bitsAt_le_pad c h7 (j := 0) (by decide); dsimp only; omega_arith
+      · rw [List.mem_singleton.mp hw]; have := bitsAt_le_pad c h7 (j := 0) (by decide); have hsz : wide = 8192 := rfl; have hsz₁ : size = 6784 := rfl; dsimp only; omega_arith
 
 
 end VG.Proof.Ecdsa.Verify.X86_64

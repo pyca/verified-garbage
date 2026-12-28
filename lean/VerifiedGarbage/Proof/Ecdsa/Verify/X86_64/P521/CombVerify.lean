@@ -415,7 +415,7 @@ theorem points521C_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vx
     WP isa points521Comb.inlineAll.inline s (JointPointsPost p521vxc s₀ s g Q) := by
   have hcc := p521vxc_ok hI hII
   rw [inline_inlineAll, points_link]
-  exact pointsC_ok hI hII hcc.toBaseCfgOk hL hO hK hcc.am3 h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩
+  exact pointsC_ok hI hII hcc.toBaseCfgOk hL hO hK hcc.am3 h ⟨h.scr.rdi, by rw [h.wr]; exact .of_mem hW, hf⟩
     (consts_of hp hW h) (tbl_of hp hW h) hQ hq
 
 /-! ### Timing
@@ -535,7 +535,7 @@ theorem pointsX_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p521vxc s
       wordsVal u.mem (s₀.gpr .rcx) 2296 9 = sv p521vxc (s₀.gpr .rcx) s U := by
   have hc := (p521vxc_ok hI hII).toBaseCfgOk
   obtain ⟨Q, hQ, rep⟩ := peer_rep hL hI hII h
-  refine WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h ⟨h.scr.rdi, by rw [h.wr]; exact hW, hf⟩ (consts_of hp hW h)
+  refine WP.seq (WP.mono (stageA_ok hI hII hc hL hO hK h ⟨h.scr.rdi, by rw [h.wr]; exact .of_mem hW, hf⟩ (consts_of hp hW h)
     hQ rep) fun t ⟨hst, rdt, _, syt, Ft, Ut, dt, _⟩ => ?_)
   refine WP.mono_syms (stageMid_ok hst) fun u ⟨hsu, k, syu, V, _, _, _, kv⟩ _ => ?_
   exact ⟨hsu, k.rd.trans rdt, syu.trans syt, Ft.unch hc.n10 hst.nowrap (by unfold FixedOk; decide) V,
@@ -584,13 +584,12 @@ theorem pointsMb_narrow {s₀ s u u' : State} {g : Reg → BitVec 64} {l : List 
     fun v hrd hsy hm hs => by
       obtain ⟨hT, ho⟩ := tbl_of hp hW h v hrd hsy (by rw [hm]; exact Uu)
       exact ⟨hs, by rw [hm]; exact VG.Proof.Ecdsa.Verify.X86_64.CombSteps.Fixed.cfg (c := p521vxc) (c' := p521xs) rfl rfl Fu, hT, ho⟩
-  have hsz : wide = 8192 := rfl
-  refine ⟨regionModel.trace_narrow (r := u.rd) (w := [⟨s₀.gpr .rcx, 8192⟩]) hv (pre_of _ rdu syu rfl ⟨hu.rdi, List.mem_singleton_self _, hn⟩)
-    (Covers.of_mem fun r hr => ?_) (Covers.of_mem fun r hr => ?_) e, ?_⟩
+  refine ⟨regionModel.trace_narrow (r := u.rd) (w := [⟨s₀.gpr .rcx, 8192⟩]) hv (pre_of _ rdu syu rfl ⟨hu.rdi, .of_mem (List.mem_singleton_self _), hn⟩)
+    (fun a n ⟨r, hr, hc⟩ => ?_) (fun a n ⟨r, hr, hc⟩ => ?_) e, ?_⟩
   · rcases List.mem_append.mp hr with hr | hr
-    · exact List.mem_append_left _ hr
-    · rw [List.mem_singleton.mp hr]; exact List.mem_append_right _ (hsz ▸ hu.wr)
-  · rw [List.mem_singleton.mp hr]; exact hsz ▸ hu.wr
+    · exact ⟨r, List.mem_append_left _ hr, hc⟩
+    · rw [List.mem_singleton.mp hr] at hc; exact (hu.wr.append _).inRegions hc
+  · rw [List.mem_singleton.mp hr] at hc; exact hu.wr.inRegions hc
   obtain ⟨_, _, e', kv⟩ := hv u (pre_of u rdu syu rfl hu)
   obtain ⟨-, rfl⟩ := Exec.det e e'
   exact ⟨(kv.gpr .rdi (by decide)).trans hu.rdi, Exec.syms e⟩

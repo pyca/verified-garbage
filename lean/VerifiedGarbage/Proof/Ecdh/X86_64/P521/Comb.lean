@@ -138,7 +138,7 @@ theorem mulQCP_ok (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.
   have hCa : ConstsAt base (s.syms constsName) a := by
     rw [← ya]; exact (hG.keep ya ka.rd (Unch.beyond Ua (by decide))).at
   refine WP.seq (WP.mono (VG.Proof.Fe48.X86_64.P521C6.combWin_ok mp point_inl toW_inl hL hO (p521xi_ok hI hII).am3 hP hP0
-    za sa hCa (modP_of hc Fa.mp) (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' rfl) fun b ⟨kb, Ub, _, lb, rb⟩ => ?_)
+    za sa hCa (modPW_of hc Fa.mp) (by rw [ex]; exact hpx) (by rw [ey]; exact hpy) hj' rfl) fun b ⟨kb, Ub, _, lb, rb⟩ => ?_)
   have Fb := Fa.unch h7 hs.nowrap (by unfold FixedOk; decide) Ub
   have sb : Scr b base 8192 := sa.of_keepRegs kb (by decide)
   have tb : b.mem (off base 3304) = if k.testBit 0 then 1 else 0 :=

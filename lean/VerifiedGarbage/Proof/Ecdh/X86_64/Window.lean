@@ -72,24 +72,30 @@ theorem winWs_eq (c : Cfg) : winWs (winQ c) = (otherI ++ tblI).map c.sl := by
 /-- The indices of the window method's slots. -/
 theorem winIdx_lt : ∀ i ∈ roI ++ otherI ++ tblI, i < 108 ∧ i ≠ MP ∧ i ≠ TMP := by decide
 
-/-- Every slot below `108` is in the working space, for up to nine words. -/
-theorem sl_le_win (c : Cfg) (h9 : c.n ≤ 9) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ wide := by
+/-- Every slot below `108` is in `N` bytes that hold as many. -/
+theorem sl_le_winN (c : Cfg) {N : Nat} (hN : 64 + 864 * c.n ≤ N) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ N := by
   obtain hix : ix c i < 108 := by
     have := tk_le c
     rcases ix_cases c i with ⟨_, _, h⟩ | ⟨_, _, h⟩ | h <;> rw [h] <;> first | decide | omega_arith
   rw [sl_eq']
   have := Nat.mul_le_mul_left (8 * c.n) hix
   rw [Nat.mul_succ] at this
-  have : 8 * c.n * 108 ≤ 8 * 9 * 108 := Nat.mul_le_mul_right _ (by omega_arith)
-  show _ ≤ 8192
+  have : 8 * c.n * 108 = 864 * c.n := by omega_arith
   omega_arith
 
-theorem lay_win (h9 : c.n ≤ 9) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+/-- The slots that `wide` holds, for up to nine words. -/
+theorem winN_wide (h9 : c.n ≤ 9) : 64 + 864 * c.n ≤ wide := by show _ ≤ 8192; omega_arith
+
+/-- Every slot below `108` is in the working space, for up to nine words. -/
+theorem sl_le_win (c : Cfg) (h9 : c.n ≤ 9) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ wide :=
+  sl_le_winN c (winN_wide h9) hi
+
+theorem lay_win {N : Nat} (hN : 64 + 864 * c.n ≤ N) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 108 ∧ i ≠ MP ∧ i ≠ TMP) :
-    Lay M wide (· ∈ l.map c.sl) := by
+    Lay M N (· ∈ l.map c.sl) := by
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    rw [hMn]; exact sl_le_win c h9 (hl i hi).1
+    rw [hMn]; exact sl_le_winN c hN (hl i hi).1
   · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
     rw [hMn]; exact sl_apart c fun h => hxy (h ▸ rfl)
@@ -111,7 +117,7 @@ theorem winLayQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQ c) wide := by
   have hK : (winQ c).tbl = c.sl WT := rfl
   have hMn : (winQ c).M.n = c.n := rfl
   refine ⟨?_, ?_, ?_, ?_, hn, ⟨by omega_arith, by omega_arith⟩, ?_, ?_⟩
-  · rw [winSlots_eq]; exact lay_win h9 rfl rfl rfl winIdx_lt
+  · rw [winSlots_eq]; exact lay_win (winN_wide h9) rfl rfl rfl winIdx_lt
   · exact map_sl_disj hn (l₁ := roI) (l₂ := otherI) (by decide)
   · exact map_sl_nodup hn (l := otherI) (by decide)
   · intro x hx
@@ -359,11 +365,11 @@ theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base w
 /-! ## `[d]P` by windows -/
 
 /-- What the window method leaves: `R` represents `[k]P`. -/
-structure WinMulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base wide
+structure WinMulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : State) (N : Nat := wide) : Prop where
+  scr : Scr s' base N
   keep : KeepRegs (powClob c.n) s s'
   unch : Unch base (winX c ++ slW c (otherI ++ tblI ++ [TMP])) s.mem s'.mem
-  mod : ModOkW c.MP' wide c.C.p s'.mem base
+  mod : ModOkW c.MP' N c.C.p s'.mem base
   lt : ∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p
   q : Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
     (tmv c.C c.n base s' (c.sl RZ)) (mul k P)

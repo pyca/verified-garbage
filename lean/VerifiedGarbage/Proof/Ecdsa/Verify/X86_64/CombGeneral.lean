@@ -124,7 +124,7 @@ theorem pointsGM_ok (hc : BaseCfgOk c) (hC : Law c.C) (h9n : c.n ≤ 9) {gm : Pr
   unfold Impl.Ecdsa.Verify.X86_64.Cfg.pointsGW
   refine WP.seq ?_
   -- `[u]G`.
-  refine WP.seq (WP.mono (hgm hM.scr F htb hsc (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.syms hM.unch)
+  refine WP.seq (WP.mono (hgm hM.scr F htb (.of_mem hsc) (fun r hr => by rw [hM.rd]; exact hrdT r hr) hM.syms hM.unch)
     fun s₂ ⟨K₂, U₂, M₂, L₂, q₂⟩ => ?_)
   obtain hs₂ := hM.scr.of_keepRegs K₂ (rdi_not_powClob _)
   obtain F₂ := F.unch h7 hn fixedOk_hW U₂
