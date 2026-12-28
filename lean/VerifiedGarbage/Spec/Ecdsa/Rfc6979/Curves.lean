@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Table
+public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdsa.P192
 public import VerifiedGarbage.Spec.Ecdsa.P224
@@ -71,8 +72,22 @@ def p384 : TableInstance where
   ecdsa := Ecdsa.P384.inst
   tries := 8
 
-/-- `vg_ecdsa_p384_sign` on every target. -/
+/-- `vg_ecdsa_p384_sign`, with 8 KiB of working space. -/
 def p384SignApi : Api := p384.signApi
+
+/-- P-384 with 5,984 bytes of working space, for a target whose
+implementations all need no more. -/
+def p384Compact : TableInstance := { p384 with scratchWords := EcKey.P384.compactScratchWords }
+
+/-- `vg_ecdsa_p384_sign`, with 5,984 bytes of working space. -/
+def p384CompactSignApi : Api := p384Compact.signApi
+
+/-- P-384 with 6,784 bytes of working space, for a target whose
+implementations all need no more. -/
+def p384Mid : TableInstance := { p384 with scratchWords := EcKey.P384.midScratchWords }
+
+/-- `vg_ecdsa_p384_sign`, with 6,784 bytes of working space. -/
+def p384MidSignApi : Api := p384Mid.signApi
 
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is
