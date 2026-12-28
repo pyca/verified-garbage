@@ -67,7 +67,7 @@ A registration file of a Go target (`Artifacts/Go/<T>Go.lean`, for the targets
     (Artifact <T>.target) := [ … ]`, each with its `spec_apis <name>`, held to
     all that a registration file of `<T>` is (`target_problems`);
   * its list, the implementations of the functions it names (`Api`s of
-    `Spec/`) among those and the artifacts of registration files of `<T>`
+    `Spec/`, some applied to a constant of `Spec/`) among those and the artifacts of registration files of `<T>`
     (`<Alg>.<T>.artifacts`, or `<Alg>.<T>.artifactsFor .go`), as
     artifacts of the Go target (`GO_TARGETS`' function, which `Proof/`
     defines), and `spec_apis artifacts`.
@@ -410,9 +410,11 @@ def go_problems(rel: str, target: str, code: str, line) -> list[str]:
             at = m.end()
         base = "(?:" + "|".join([r"\w+\." + target + r"\.artifacts",
                                  r"\w+\." + target + r"\.artifactsFor \.go", *lists]) + ")"
+        # A contract, or one applied to a constant of `Spec/` (its working space).
+        api = r"Spec\.[\w.]+(?: Spec\.[\w.]+)?"
         shape = re.compile(
             r"public def artifacts : List \(Artifact " + target + r"Go\.target\) :=\s+"
-            r"Artifact\." + GO_TARGETS[target] + r"\s+\[Spec\.[\w.]+(?:,\s+Spec\.[\w.]+)*\]\s+"
+            r"Artifact\." + GO_TARGETS[target] + r"\s+\[" + api + r"(?:,\s+" + api + r")*\]\s+"
             r"\(" + base + r"(?:\s+\+\+\s+" + base + r")*\)\s+"
             r"spec_apis artifacts\s+"
             r"end VG\.Artifacts\." + name + r"\s*")
