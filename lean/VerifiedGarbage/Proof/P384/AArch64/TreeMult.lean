@@ -27,7 +27,7 @@ open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M Kp)
 open VG.Proof.Fe58.AArch64.Comb (Tn)
 open VG.Proof.P384.AArch64 (wv)
-open VG.Proof.P384.AArch64.TreeLook (tb iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
+open VG.Proof.P384.AArch64.TreeLook (tb iw iw_congr ent LW LP Ix mvX mvY mvS mvC moveSigned_ok look_ok wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
   setV_v movz_ex subImm_ex addImm_ex)
 open VG.Impl.P384.AArch64.Tree (setJ next)
 
@@ -75,10 +75,10 @@ theorem wv_words (f : Nat → BitVec 64) : ∀ (k u v : Nat), (∀ i < k, f (u +
       show 64 * (k + 1) = 64 + 64 * k by omega, Nat.pow_add, Nat.mod_mul]
 
 /-- The words of comb `c`'s entry of column offset `i`, from the lookups. -/
-theorem buf_ent {E : VG.Proof.Fe58.AArch64.Env} {τ : Addr} {hxy : Nat → Nat → Nat × Nat} (H : TT b E τ hxy)
-    {m0 m : M} (L : LW τ m0 24 m) (hE : m0.e = E) (hI : ∀ c < 4, ∀ i < 16, (vbyte (Ix m0 c) i).toNat < 128)
+theorem buf_ent {E : VG.Proof.Fe58.AArch64.Env} {u : Nat} {τ : Addr} {hxy : Nat → Nat → Nat × Nat} (H : TT b E τ hxy)
+    {m0 m : M} (L : LW τ u m0 24 m) (hE : m0.e = E) (hI : ∀ c < 4, ∀ i < 16, (vbyte (Ix u m0 c) i).toNat < 128)
     {i c w : Nat} (hi : i < 6) (hc : c < 4) (hw : w < 12) :
-    m.w (178 + 48 * i + 12 * c + w) = entW (hxy c (vbyte (Ix m0 c) i).toNat) w := by
+    m.w (178 + 48 * i + 12 * c + w) = entW (hxy c (vbyte (Ix u m0 c) i).toNat) w := by
   have e := L.dn (6 * c + w / 2) (by omega) i hi (w % 2) (Nat.mod_lt _ (by decide))
   rw [show 178 + 48 * i + 2 * (6 * c + w / 2) + w % 2 = 178 + 48 * i + 12 * c + w by omega,
     show (6 * c + w / 2) / 6 = c by omega, hE, H.ent c hc (w / 2) (by omega) _ i (by omega) (hI c hc i (by omega)) (w % 2)
@@ -283,9 +283,9 @@ theorem p_lt : p < 2 ^ 384 := by decide
 theorem mv_ok (hp : C.p = p) {B : Nat} {hxy : Nat → Nat → Nat × Nat} (hT : ∀ c < 4, ∀ x < 128, (hxy c x).1 < p ∧ (hxy c x).2 < p)
     {m : M} {j : Nat} {flip : Bool} (hj : j < 12) (hf : flip = decide (j ≠ 0)) (h0 : m.g .x0 = b)
     (h30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j) (D : Dg B m) (W : WinJ B hxy m j) :
-    T b (.block (moveSigned flip)) m fun m' => (∀ c < 4, Fin.ofNat C.p (sl m' c) = exs C B hxy (11 - j) c ∧
+    T b (moveSigned flip) m fun m' => (∀ c < 4, Fin.ofNat C.p (sl m' c) = exs C B hxy (11 - j) c ∧
       Fin.ofNat C.p (sl m' (4 + c)) = eys C B hxy (11 - j) c ∧ sl m' c ≤ p ∧ sl m' (4 + c) ≤ p) ∧
-      Kp (.x3 :: .x4 :: mvR) (fun i => i < 48) m m' := by
+      Kp mvC (fun i => i < 48) m m' := by
   have dw (c : Nat) (hc : c < 4) : m.w (4 * j + 120 + c) = BitVec.ofNat 64 (hW B 8 12 4 [0, 1, 2, 3] (4 * j + c)) := by
     rw [← D (4 * j + c) (by omega), show 120 + (4 * j + c) = 4 * j + 120 + c by omega]
   have ent (c : Nat) (hc : c < 4) := wv_ent (W c hc) (Nat.lt_trans (hT c hc _ (hIdx_lt B 8 12 c (11 - j))).1 p_lt)
@@ -319,21 +319,17 @@ theorem mv_ok (hp : C.p = p) {B : Nat} {hxy : Nat → Nat → Nat × Nat} (hT : 
     · exact Nat.sub_le _ _
     · exact Nat.le_of_lt lt.2
 
-/-- The lookups of six columns from `j + off`, their indices in place: each column's entries in its place. -/
-theorem look_win {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m : M} {j off : Nat} (hj : j + off + 5 ≤ 11) (hjo : (j + off) % 6 = 0)
-    (h0 : m.g .x0 = b) (H : TT b m.e (m.e.sy "VG_P384_TREE") hxy) (D : Dg B m)
-    (hI : ∀ c < 4, m.w (170 + 2 * c) = ixW m j off c ∧ m.w (171 + 2 * c) = 0) :
-    T b VG.Impl.P384.AArch64.Tree.look m fun m' => LP m m' ∧ (∀ i < 6, WinJ B hxy m' (j + off + i)) := by
-  have ix : ∀ c < 4, Ix m c = ofVDwords (ixW m j off c) 0 := fun c hc => by
-    rw [Ix, (hI c hc).1, (hI c hc).2]
-  have lt : ∀ c < 4, ∀ i < 16, (vbyte (Ix m c) i).toNat < 128 := fun c hc i hi => by
-    rw [ix c hc]; exact ix_lt _ hi
-  refine look_ok h0 H.tn lt fun m' L => ⟨L, fun i hi c hc w hw => ?_⟩
+/-- The lookups of six columns from `j`: each column's entries in its place. -/
+theorem look_win {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m : M} {j : Nat} (hj : j + 5 ≤ 11) (hj6 : j % 6 = 0)
+    (h0 : m.g .x0 = b) (h8 : m.g .x8 = b + BitVec.ofNat 64 (8 * (120 + 4 * j))) (H : TT b m.e (m.e.sy "VG_P384_TREE") hxy) (D : Dg B m) :
+    T b VG.Impl.P384.AArch64.Tree.look m fun m' => LP (120 + 4 * j) m m' ∧ (∀ i < 6, WinJ B hxy m' (j + i)) := by
+  have lt : ∀ c < 4, ∀ i < 16, (vbyte (Ix (120 + 4 * j) m c) i).toNat < 128 := fun c hc i hi => ix_lt _ hi
+  refine look_ok (by omega) h0 h8 H.tn lt fun m' L => ⟨L, fun i hi c hc w hw => ?_⟩
   have e := buf_ent H L.L rfl lt hi hc hw
-  rw [show (j + off + i) % 6 = i by omega, e, ix c hc, ixW, ix_val _ hi,
-    show 4 * j + (120 + 4 * (off + i) + c) = 120 + (4 * (j + off + i) + c) by omega, D _ (by omega), BitVec.toNat_ofNat,
+  rw [show (j + i) % 6 = i by omega, e, Ix, ix_val _ hi,
+    show 120 + 4 * j + 4 * i + c = 120 + (4 * (j + i) + c) by omega, D _ (by omega), BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (Nat.lt_trans (hW_lt _ _ _ _ _ _ (by decide)) (by decide)), dg_word B (by omega) hc]
-  have hi' : hIdx B 8 12 c (11 - (j + off + i)) < 128 := hIdx_lt B 8 12 c _
+  have hi' : hIdx B 8 12 c (11 - (j + i)) < 128 := hIdx_lt B 8 12 c _
   congr 3
   split <;> omega
 
@@ -467,7 +463,7 @@ theorem tail_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m₀ m
     exact I.fv z hz
   · rw [w5, w4 _ (by omega)]; exact I.fw i hi
 
-theorem un_lo {τ : Addr} {m0 m : M} {n : Nat} (L : LW τ m0 n m) (hn : n ≤ 24) {i : Nat} (hi : i < 178 ∨ 466 ≤ i) :
+theorem un_lo {u : Nat} {τ : Addr} {m0 m : M} {n : Nat} (L : LW τ u m0 n m) (hn : n ≤ 24) {i : Nat} (hi : i < 178 ∨ 466 ≤ i) :
     m.w i = m0.w i :=
   L.un i fun n' hn' i' hi' h hh => by omega
 
@@ -482,14 +478,14 @@ theorem slw {m m' : M} {n : Nat} (h : ∀ i, 6 * n ≤ i → i < 6 * n + 12 → 
 theorem body_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat}
     (hT : ∀ c < 4, ∀ x < 128, (hxy c x).1 < p ∧ (hxy c x).2 < p) {m₀ : M} (Tt : TT b m₀.e (m₀.e.sy "VG_P384_TREE") hxy)
     {m : M} {j : Nat} (hj : j < 12) (I : LS (b := b) C B hxy m₀ j m) :
-    T b (.seq (.block (VG.Impl.P384.AArch64.Tree.moveSigned true ++ [.umov .x .x2 .v30 0, .subImm .x .x16 .x2 5])) <|
-      .seq (.ite (.nonzero .x .x16) (.block []) (.seq (.block (VG.Impl.P384.AArch64.Tree.idxs 1)) VG.Impl.P384.AArch64.Tree.look)) <|
+    T b (.seq (VG.Impl.P384.AArch64.Tree.moveSigned true) <| .seq (.block [.umov .x .x2 .v30 0, .subImm .x .x16 .x2 5]) <|
+      .seq (.ite (.nonzero .x .x16) (.block []) (.seq (.block (VG.Impl.P384.AArch64.Tree.digPtr 6)) VG.Impl.P384.AArch64.Tree.look)) <|
       .seq col (.block VG.Impl.P384.AArch64.Tree.next)) m
       fun m' => LS (b := b) C B hxy m₀ (j + 1) m' ∧ (m'.g .x16 = 0 ↔ j = 11) := by
   have hj1 := I.j1.1
-  refine T.seq (T.app (T.mono (T.env' (mv_ok (C := C) H.p hT hj (decide_eq_true (by omega)).symm I.x0 I.j30 I.dg
-    (I.win j (Nat.le_refl _) hj (by omega)))) fun m1 ⟨⟨S1, k1⟩, e1⟩ => ?_))
-  refine T.cons (m' := m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)) rfl (T.cons (subImm_ex _ _ (by decide) _) (T.nil ?_))
+  refine T.seq (T.mono (T.env' (mv_ok (C := C) H.p hT hj (decide_eq_true (by omega)).symm I.x0 I.j30 I.dg
+    (I.win j (Nat.le_refl _) hj (by omega)))) fun m1 ⟨⟨S1, k1⟩, e1⟩ => ?_)
+  refine T.seq (T.cons (m' := m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)) rfl (T.cons (subImm_ex _ _ (by decide) _) (T.nil ?_)))
   obtain ⟨m2, hm2⟩ : ∃ m2, (m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)).set .x16
       ((m1.set .x2 ((m1.v .v30).extractLsb' (64 * 0) 64)).g .x2 - BitVec.ofNat 64 5) = m2 := ⟨_, rfl⟩
   rw [hm2]
@@ -527,22 +523,26 @@ theorem body_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat}
   · -- the lookups of columns 6 to 11
     have h5 : j = 5 := x16.1 hz
     subst h5
-    refine T.seq (idxs_ok (j := 5) (off := 1) (by decide) x02 j2 fun m3 hI w3 g3 v3 e3 _ => ?_)
-    have w3' : ∀ i, (i < 170 ∨ 178 ≤ i) → m3.w i = m2.w i := fun i hi => w3 i fun c hc => ⟨by omega, by omega⟩
-    have hI' : ∀ c < 4, m3.w (170 + 2 * c) = ixW m3 5 1 c ∧ m3.w (171 + 2 * c) = 0 := fun c hc => by
-      rw [(hI c hc).1, (hI c hc).2, ixW, ixW, iw_congr fun i hi => w3' _ (by omega)]
-      exact ⟨rfl, rfl⟩
-    have Dg3 : Dg B m3 := fun d hd => by rw [w3' _ (by omega), w2 _ (by omega)]; exact I.dg d hd
-    refine T.mono (look_win (hxy := hxy) (j := 5) (off := 1) (by decide) (by decide) ((g3 _ (by decide) (by decide) (by decide)).trans x02)
-      (by rw [e3, e2]; exact Tt) Dg3 hI') fun m4 ⟨L, W⟩ => ?_
+    refine T.seq (T.cons (addImm_ex _ _ (by decide) _) (T.nil ?_))
+    obtain ⟨m3, hm3⟩ : ∃ m3, m2.set .x8 (m2.g .x0 + BitVec.ofNat 64 (VG.Impl.P384.AArch64.Tree.DW + 32 * 6)) = m3 := ⟨_, rfl⟩
+    rw [hm3]
+    have x8 : m3.g .x8 = b + BitVec.ofNat 64 (8 * (120 + 4 * 6)) := by rw [← hm3, set_g, x02]; rfl
+    have g3 : ∀ r, r ≠ .x8 → m3.g r = m2.g r := fun r hr => by rw [← hm3, set_g]; exact ite_eq_right hr
+    have v3 : m3.v = m2.v := by rw [← hm3]; rfl
+    have w3 : m3.w = m2.w := by rw [← hm3]; rfl
+    have e3 : m3.e = m2.e := by rw [← hm3]; rfl
+    clear hm3
+    have Dg3 : Dg B m3 := fun d hd => by rw [w3, w2 _ (by omega)]; exact I.dg d hd
+    refine T.mono (look_win (hxy := hxy) (j := 6) (by decide) (by decide) ((g3 _ (by decide)).trans x02) x8
+      (by rw [e3, e2]; exact Tt) Dg3) fun m4 ⟨L, W⟩ => ?_
     have w4 : ∀ i, (i < 170 ∨ 466 ≤ i) → m4.w i = m2.w i := fun i hi => by
-      rw [un_lo L.L (Nat.le_refl _) (by omega), w3' i (by omega)]
+      rw [un_lo L.L (Nat.le_refl _) (by omega), w3]
     have v4 : ∀ z, wg z = false → z ≠ .v20 → z ≠ .v21 → m4.v z = m.v z := fun z h1 h2 h3 => by
       rw [L.v z h1 h2 h3, v3, v2]
     have g4 : ∀ r, r ∉ stepR → m4.g r = m₀.g r := fun r hr => by
       have n1 : ∀ x : Reg, x ∈ stepR → r ≠ x := fun x hx e => hr (e ▸ hx)
       rw [L.g r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide))
-        (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)), g3 r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide))]
+        (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)), g3 r (n1 _ (by decide))]
       exact g2 r hr
     have r4 : ∀ n, n < 13 → sl m4 n = sl m2 n := fun n hn => slw fun i _ _ => w4 i (by omega)
     refine tail_ok H hj1 hj ⟨(g4 .x0 (by decide)).trans ((I.fg .x0 (by decide)).symm.trans I.x0), by rw [L.e, e3, e2],
@@ -552,7 +552,7 @@ theorem body_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat}
     · show (m4.v .v30).extractLsb' _ _ = _; rw [v4 _ (by decide) (by decide) (by decide)]; exact I.l1
     · rw [w4 _ (by omega), w2 _ (by omega)]; exact I.dg d hd
     · have := W (j' - 6) (by omega)
-      rwa [show 5 + 1 + (j' - 6) = j' by omega] at this
+      rwa [show 6 + (j' - 6) = j' by omega] at this
     · rw [r4 n h2, r2 n h1 h2]; exact I.le n h1 h2
     · rw [r4 10 (by decide), r4 11 (by decide), r4 12 (by decide), r2 10 (by decide) (by decide), r2 11 (by decide) (by decide),
         r2 12 (by decide) (by decide)]
@@ -576,7 +576,7 @@ open VG.Proof.Mont.AArch64.P384Field (p)
 open VG.Proof.P384.AArch64 (sl sl6 Sv okN okSs outV ltV wrSs evs ev stepR half_ok hf Crv Bd steps_lt st2_ok rv wv6)
 open VG.Proof.P384.AArch64.TreeCol (colF combF Scl3 comb_mul)
 open VG.Proof.P384.AArch64.TreeSteps (colFn_ok first_ev)
-open VG.Impl.P384.AArch64.Tree (first firstSteps finalSteps moveSigned idxs digits one c0 mult)
+open VG.Impl.P384.AArch64.Tree (first firstSteps finalSteps moveSigned digPtr digits one c0 mult)
 open VG.Impl.P384.AArch64 (PA st2)
 
 variable {C : Curve}
@@ -650,28 +650,33 @@ theorem ofNat_one (n : Nat) [NeZero n] : Fin.ofNat n 1 = 1 := rfl
 theorem init_ok (H : Crv C) {hxy : Nat → Nat → Nat × Nat} (hT : ∀ c < 4, ∀ x < 128, (hxy c x).1 < p ∧ (hxy c x).2 < p)
     {m : M} (h0 : m.g .x0 = b) (Tt : TT b m.e (m.e.sy "VG_P384_TREE") hxy) {c : Prog isa} {Q : M → Prop}
     (hQ : ∀ m', LS (b := b) C (sl m 10 + c0) hxy m 1 m' → T b c m' Q) :
-    T b (.seq digits <| .seq (.block (VG.Impl.P384.AArch64.Tree.setJ 0 ++ idxs 0)) <| .seq VG.Impl.P384.AArch64.Tree.look <|
-      .seq (.block (moveSigned false)) <| .seq first <| .seq (.block (VG.Impl.P384.AArch64.Tree.setJ 1)) c) m Q := by
+    T b (.seq digits <| .seq (.block (VG.Impl.P384.AArch64.Tree.setJ 0 ++ digPtr 0)) <| .seq VG.Impl.P384.AArch64.Tree.look <|
+      .seq (moveSigned false) <| .seq first <| .seq (.block (VG.Impl.P384.AArch64.Tree.setJ 1)) c) m Q := by
   generalize hB : sl m 10 + c0 = B at hQ
   refine T.seq (T.mono (T.env' (digits_ok h0)) fun m1 ⟨⟨D1, k1⟩, e1⟩ => ?_)
   rw [hB] at D1
   have g1 : ∀ r, r ∉ stepR → m1.g r = m.g r := fun r hr => k1.g r (sub_not (by decide) hr)
   have x01 : m1.g .x0 = b := (g1 .x0 (by decide)).trans h0
   refine T.seq (setJ_ok (j := 0) (by decide) fun m2 g2 j2 l2 v2 w2 e2 =>
-    idxs_ok (j := 0) (off := 0) (by decide) ((g2 _ (by decide)).trans x01) j2 fun m3 hI w3 g3 v3 e3 _ => ?_)
-  have w3' : ∀ i, (i < 170 ∨ 178 ≤ i) → m3.w i = m1.w i := fun i hi => by
-    rw [w3 i fun c hc => ⟨by omega, by omega⟩, w2]
-  have hI' : ∀ c < 4, m3.w (170 + 2 * c) = ixW m3 0 0 c ∧ m3.w (171 + 2 * c) = 0 := fun c hc => by
-    refine ⟨(hI c hc).1.trans (iw_congr fun i hi => (w3 _ fun c' hc' => ⟨by omega, by omega⟩).symm), (hI c hc).2⟩
-  have D3 : Dg B m3 := fun d hd => by rw [w3' _ (by omega)]; exact D1 d hd
-  have x03 : m3.g .x0 = b := (g3 _ (by decide) (by decide) (by decide)).trans ((g2 _ (by decide)).trans x01)
+    T.cons (addImm_ex _ _ (by decide) _) (T.nil ?_))
+  obtain ⟨m3, hm3⟩ : ∃ m3, m2.set .x8 (m2.g .x0 + BitVec.ofNat 64 (VG.Impl.P384.AArch64.Tree.DW + 32 * 0)) = m3 := ⟨_, rfl⟩
+  rw [hm3]
+  have x02 : m2.g .x0 = b := (g2 _ (by decide)).trans x01
+  have x8 : m3.g .x8 = b + BitVec.ofNat 64 (8 * (120 + 4 * 0)) := by rw [← hm3, set_g, x02]; rfl
+  have g3 : ∀ r, r ≠ .x8 → m3.g r = m2.g r := fun r hr => by rw [← hm3, set_g]; exact ite_eq_right hr
+  have v3 : m3.v = m2.v := by rw [← hm3]; rfl
+  have w3 : m3.w = m1.w := by rw [← hm3]; exact w2
+  have e3 : m3.e = m2.e := by rw [← hm3]; rfl
+  clear hm3
+  have D3 : Dg B m3 := fun d hd => by rw [w3]; exact D1 d hd
+  have x03 : m3.g .x0 = b := (g3 _ (by decide)).trans x02
   have em3 : m3.e = m.e := by rw [e3, e2, e1]
-  refine T.seq (T.mono (look_win (hxy := hxy) (j := 0) (off := 0) (by decide) (by decide) x03 (by rw [em3]; exact Tt) D3 hI')
+  refine T.seq (T.mono (look_win (hxy := hxy) (j := 0) (by decide) (by decide) x03 x8 (by rw [em3]; exact Tt) D3)
     fun m4 ⟨L, W⟩ => ?_)
   have w4 : ∀ i, (i < 170 ∨ 466 ≤ i) → m4.w i = m1.w i := fun i hi => by
-    rw [un_lo L.L (Nat.le_refl _) (by omega), w3' i (by omega)]
+    rw [un_lo L.L (Nat.le_refl _) (by omega), w3]
   have x04 : m4.g .x0 = b := (L.g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide)).trans x03
+    (by decide) (by decide) (by decide)).trans x03
   have v4 : ∀ z, wg z = false → z ≠ .v20 → z ≠ .v21 → m4.v z = m2.v z := fun z h1 h2 h3 => by rw [L.v z h1 h2 h3, v3]
   have j4 : (m4.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 0 := by rw [v4 _ (by decide) (by decide) (by decide)]; exact j2
   have D4 : Dg B m4 := fun d hd => by rw [w4 _ (by omega)]; exact D1 d hd
@@ -729,7 +734,7 @@ theorem init_ok (H : Crv C) {hxy : Nat → Nat → Nat × Nat} (hT : ∀ c < 4, 
   · intro c hc w hw
     rw [w7' _ (by omega)]
     have := W j' (by omega) c hc w hw
-    rwa [show 0 + 0 + j' = j' by omega] at this
+    rwa [Nat.zero_add] at this
   · rw [s7]
     have hm : ∀ n < 13, 10 ≤ n → n ∈ outV [0, 1, 2, 3, 4, 5, 6, 7] firstSteps := by decide
     exact S6.le n (hm n h2 h1) (by omega)
@@ -738,7 +743,7 @@ theorem init_ok (H : Crv C) {hxy : Nat → Nat → Nat × Nat} (hT : ∀ c < 4, 
   · rw [g7 r (fun e => hr (by rw [e]; decide)), K6.g r hr, k5.g r (sub_not (by decide) hr)]
     have n1 : ∀ x : Reg, x ∈ stepR → r ≠ x := fun x hx e => hr (e ▸ hx)
     rw [L.g r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide))
-      (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)), g3 r (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)),
+      (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)) (n1 _ (by decide)), g3 r (n1 _ (by decide)),
       g2 r (n1 _ (by decide))]
     exact g1 r hr
   · rw [w7' i (by omega), w4 i (by omega)]
