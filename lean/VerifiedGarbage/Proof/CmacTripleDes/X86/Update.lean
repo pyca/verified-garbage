@@ -33,7 +33,8 @@ section
 Untrusted: everything here is checked by Lean. Each function saves our
 caller's `ebx`, `esi`, `edi` and `ebp` to bytes `[84, 100)` of the scratch
 buffer through `eax` (`save`, a `Spill.saveCode`), and restores them from
-there through `ebp`, `ebp` last (`restore`). It loads its arguments from the stack (`wp_arg`).
+there through `eax`, reloaded from the scratch buffer's stack argument
+(`restore`). It loads its arguments from the stack (`wp_arg`).
 -/
 
 @[expose] public section
@@ -98,30 +99,39 @@ theorem saved_of {s₀ : State} {S : BitVec 32} {m : Mem}
 
 /-! ## Restoring -/
 
-/-- The registers but `ebp`, and where they are saved. -/
-def saved3 : List (Reg × Nat) := [(.ebx, 84), (.esi, 88), (.edi, 92)]
+/-- What `restore` leaves: the registers of `saved` as `g` gives them, the
+stack pointer and the memory kept. -/
+def Reloaded (s s' : State) (g : Reg → BitVec 32) : Prop :=
+  ∃ s₁, s₁.gpr .esp = s.gpr .esp ∧ s₁.mem = s.mem ∧ Spill.Restored s₁ s' g saved
 
-theorem restore_eq : restore = Spill.restoreCode .ebp (saved3 ++ [(.ebp, 96)]) ++ [] := rfl
+theorem Reloaded.mem {s s' : State} {g : Reg → BitVec 32} (h : Reloaded s s' g) : s'.mem = s.mem :=
+  let ⟨_, _, m, r⟩ := h; r.mem.trans m
 
-/-- `restore` from the scratch buffer at `S`, whose slots hold `g`. -/
-theorem restore_ok {s : State} {S : BitVec 32} {g : Reg → BitVec 32} (hb : s.gpr .ebp = S)
-    (hS : S.toNat + 100 ≤ 2 ^ 32)
-    (hr : ∀ d, 84 ≤ d → d + 4 ≤ 100 → InRegions (s.rd ++ s.wr) (S.setWidth 64 + BitVec.ofNat 64 d) 4)
-    (hs : Spill.Saved s.mem (S.setWidth 64 + BitVec.ofNat 64 ·) g saved) :
-    WP isa (.block restore) s (Spill.Restored s · g saved) := by
-  obtain ha := Spill.addr_eq_of_fits hS saved_fits
+theorem restore_eq (d : Nat) : restore d = .mov .eax (stk d) :: (Spill.restoreCode .eax saved ++ []) := rfl
+
+/-- `restore` from the scratch buffer, the stack argument `i` of the entry
+state `s₀`, whose slots hold `g`. -/
+theorem restore_ok {s₀ s : State} {i : Nat} {g : Reg → BitVec 32}
+    (hesp : s.gpr .esp = s₀.gpr .esp) (hin : InRegions (s.rd ++ s.wr) (argAddr s₀ i) 4)
+    (hv : s.mem.readW (argAddr s₀ i) 32 = arg s₀ i) (hS : (arg s₀ i).toNat + 100 ≤ 2 ^ 32)
+    (hr : ∀ d, 84 ≤ d → d + 4 ≤ 100 → InRegions (s.rd ++ s.wr) ((arg s₀ i).setWidth 64 + BitVec.ofNat 64 d) 4)
+    (hs : Spill.Saved s.mem ((arg s₀ i).setWidth 64 + BitVec.ofNat 64 ·) g saved) :
+    WP isa (.block (restore (4 + 4 * i))) s fun s' => Reloaded s s' g := by
   rw [restore_eq]
-  refine Spill.restoreBase_ok saved3 (by decide) (fun p hp => ?_)
-    (by rw [hb]; exact hs.congr (fun p hp => (ha p hp).symm) fun _ _ => rfl) fun s' u => WP.block_nil u
+  refine wp_arg (s₀ := s₀) i rfl hesp hin hv fun s₁ u₁ => ?_
+  refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; exact hS) saved_ne_eax (fun p hp => ?_)
+    (by rw [u₁.gpr, u₁.mem]; exact hs) fun s₂ r₂ =>
+      WP.block_nil ⟨s₁, by rw [u₁.other _ (by decide)], u₁.mem, r₂⟩
   obtain h := saved_bound p hp
-  rw [hb, ha p hp]; exact hr _ h.1 h.2
+  rw [u₁.gpr, u₁.rd, u₁.wr]; exact hr _ h.1 h.2
 
 /-- The registers restored from slots holding those of `s₀`, with the stack
 pointer and the return address kept. -/
-theorem restored {s₀ s s' : State} (h : Spill.Restored s s' s₀.gpr saved) (hsp : s.gpr .esp = s₀.gpr .esp)
+theorem restored {s₀ s s' : State} (h : Reloaded s s' s₀.gpr) (hsp : s.gpr .esp = s₀.gpr .esp)
     (hret : s'.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32) :
     abiPreserved s₀ s' :=
-  ⟨h.abi (by decide) (by decide) hsp, hret⟩
+  let ⟨_, e, _, r⟩ := h
+  ⟨r.abi (by decide) (by decide) (e.trans hsp), hret⟩
 
 end VG.Proof.CmacTripleDes.X86
 
@@ -632,7 +642,6 @@ theorem UPre.of {s₀ : State} (h : updateX86.pre s₀) : UPre s₀ :=
 and the number left in `ebx`. -/
 structure LInv (s₀ : State) (k : Nat) (s : State) : Prop where
   esi : s.gpr .esi = W s₀
-  ebp : s.gpr .ebp = S s₀
   esp : s.gpr .esp = s₀.gpr .esp
   edi : s.gpr .edi = Dp s₀ + BitVec.ofNat 32 (8 * k)
   ebx : s.gpr .ebx = BitVec.ofNat 32 (N s₀ - k)
@@ -862,7 +871,21 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
   refine wp_store (a := (St s₀).setWidth 64 + BitVec.ofNat 64 4)
     (by rw [ea_at', w₇.gpr, r1₆]; exact addr_eq (by omega_arith))
     (by rw [w₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₁.wr]; exact stW 4 (by decide)) fun s₈ w₈ => ?_
-  refine wp_mov fun s₉ u₉ => wp_mov fun s₁₀ u₁₀ => WP.block_nil ?_
+  refine wp_mov fun s₉ u₉ => ?_
+  obtain m₉ : s₉.mem = (s.mem.writeW ((St s₀).setWidth 64) (s₆.gpr .eax)).writeW
+      ((St s₀).setWidth 64 + BitVec.ofNat 64 4) (s₆.gpr .edx) := by
+    rw [u₉.mem, w₈.mem, w₇.gpr, w₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₁.mem]
+  obtain c4 : (stR s₀).Contains ((St s₀).setWidth 64 + BitVec.ofNat 64 4) (32 / 8) :=
+    Offset.contains_base _ (by decide) (by omega_arith)
+  obtain c0 : (stR s₀).Contains ((St s₀).setWidth 64) (32 / 8) := by
+    simpa [add0] using Offset.contains_base ((St s₀).setWidth 64) (d := 0) (n := 4) (k := 8) (by decide) (by decide)
+  obtain f₉ : Frame (chg s₀) (savedMem s₀ (S s₀)) s₉.mem := by
+    rw [m₉]; exact (h.frame.writeW (r := stR s₀) (by simp) _ c0).writeW (r := stR s₀) (by simp) _ c4
+  refine wp_arg (s₀ := s₀) 4 rfl (by rw [u₉.other _ (by decide), w₈.gpr, w₇.gpr, u₆.other _ (by decide),
+      u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), h.esp])
+    (hp.argIn (by rw [u₉.rd, w₈.rd, w₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₁.rd, h.rd])
+      (by rw [u₉.wr, w₈.wr, w₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₁.wr, h.wr]) (by decide))
+    (hp.arg_eq f₉ (by decide)) fun s₁₀ u₁₀ => WP.block_nil ?_
   -- What `chainIn` leaves.
   obtain g₁₀ : ∀ r, r ∉ [Reg.eax, .ecx, .edx] → s₁₀.gpr r = s.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
@@ -878,25 +901,17 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
     rw [u₆.gpr, u₅.other _ (by decide), u₄.gpr, u₅.mem, u₄.mem, u₃.mem, u₁.mem]
   obtain m₁₀ : s₁₀.mem = (s.mem.writeW ((St s₀).setWidth 64) (s₆.gpr .eax)).writeW
       ((St s₀).setWidth 64 + BitVec.ofNat 64 4) (s₆.gpr .edx) := by
-    rw [u₁₀.mem, u₉.mem, w₈.mem, w₇.gpr, w₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₁.mem]
-  obtain c4 : (stR s₀).Contains ((St s₀).setWidth 64 + BitVec.ofNat 64 4) (32 / 8) :=
-    Offset.contains_base _ (by decide) (by omega_arith)
-  obtain c0 : (stR s₀).Contains ((St s₀).setWidth 64) (32 / 8) := by
-    simpa [add0] using Offset.contains_base ((St s₀).setWidth 64) (d := 0) (n := 4) (k := 8) (by decide) (by decide)
-  obtain f₁₀ : Frame (chg s₀) (savedMem s₀ (S s₀)) s₁₀.mem := by
-    rw [m₁₀]; exact (h.frame.writeW (r := stR s₀) (by simp) _ c0).writeW (r := stR s₀) (by simp) _ c4
+    rw [u₁₀.mem, m₉]
+  obtain f₁₀ : Frame (chg s₀) (savedMem s₀ (S s₀)) s₁₀.mem := by rw [u₁₀.mem]; exact f₉
   -- The block function's call.
   refine WP.seq (WP.mono (blockCall_ok s₁₀ (UPre.call hp (by rw [u₁₀.other _ (by decide), u₉.gpr, w₈.gpr, w₇.gpr,
       u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       u₁.other _ (by decide), h.esi])
     (by rw [u₁₀.other _ (by decide), u₉.other _ (by decide), w₈.gpr, w₇.gpr, r1₆])
-    (by rw [u₁₀.gpr, u₉.other _ (by decide), w₈.gpr, w₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), h.ebp])
+    u₁₀.gpr
     (by rw [g₁₀ _ (by decide), h.esp]) (by rw [rd₁₀, h.rd]) (by rw [wr₁₀, h.wr]))) fun t ht => ?_)
   obtain ecx₁₀ : s₁₀.gpr .ecx = St s₀ := by rw [u₁₀.other _ (by decide), u₉.other _ (by decide), w₈.gpr, w₇.gpr, r1₆]
-  obtain eax₁₀ : s₁₀.gpr .eax = S s₀ := by
-    rw [u₁₀.gpr, u₉.other _ (by decide), w₈.gpr, w₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), h.ebp]
+  obtain eax₁₀ : s₁₀.gpr .eax = S s₀ := u₁₀.gpr
   obtain edx₁₀ : s₁₀.gpr .edx = W s₀ := by
     rw [u₁₀.other _ (by decide), u₉.gpr, w₈.gpr, w₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide),
       u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), h.esi]
@@ -913,9 +928,8 @@ theorem body_ok {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s :
     rcases hr with rfl | rfl | rfl | rfl <;> simp
   simp only [chainOut]
   refine wp_addi fun t₁ v₁ => wp_subi fun t₂ v₂ z₂ => WP.block_nil ?_
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), tg _ (by simp [calleeSaved]), h.esi]
-  · rw [v₂.other _ (by decide), v₁.other _ (by decide), tg _ (by simp [calleeSaved]), h.ebp]
   · rw [v₂.other _ (by decide), v₁.other _ (by decide), tg _ (by simp [calleeSaved]), h.esp]
   · rw [v₂.other _ (by decide), v₁.gpr, tg _ (by simp [calleeSaved]), h.edi,
       show (8 : BitVec 32) = BitVec.ofNat 32 8 from rfl, Offset.add_add, show 8 * k + 8 = 8 * (k + 1) by omega_arith]
@@ -960,7 +974,7 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
   have hsc := hp.scr_fit
   obtain hN : N s₀ < 2 ^ 32 := (arg s₀ 3).isLt
   rw [show updPre = .mov .eax (stk 20) :: (Spill.saveCode .eax saved ++
-    ([.mov .ebp (.reg .eax), .mov .esi (stk 4), .mov .edi (stk 12), .mov .ebx (stk 16),
+    ([.mov .esi (stk 4), .mov .edi (stk 12), .mov .ebx (stk 16),
       .alu .cmp .ebx (.imm 0)] : List Instr)) from rfl]
   simp only [stk]
   refine wp_arg (s₀ := s₀) 4 rfl rfl (hp.argIn rfl rfl (by decide)) rfl fun s₁ u₁ => ?_
@@ -973,35 +987,33 @@ theorem prologue_wp {s₀ : State} (hp : UPre s₀) :
   obtain hm₂ : s₂.mem = savedMem s₀ (S s₀) := by
     rw [u₂.mem, u₁.mem, u₁.gpr, savedMem]
     exact Spill.saveMem_congr _ _ (fun _ _ => rfl) fun p hp' => u₁.other _ (saved_ne_eax p hp')
-  refine wp_mov fun s₃ u₃ => ?_
-  obtain rd₃ : s₃.rd = s₀.rd := by rw [u₃.rd, u₂.rd, u₁.rd]
-  obtain wr₃ : s₃.wr = s₀.wr := by rw [u₃.wr, u₂.wr, u₁.wr]
-  obtain esp₃ : s₃.gpr .esp = s₀.gpr .esp := by rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
+  obtain rd₃ : s₂.rd = s₀.rd := by rw [u₂.rd, u₁.rd]
+  obtain wr₃ : s₂.wr = s₀.wr := by rw [u₂.wr, u₁.wr]
+  obtain esp₃ : s₂.gpr .esp = s₀.gpr .esp := by rw [u₂.gpr, u₁.other _ (by decide)]
   refine wp_arg (s₀ := s₀) 0 rfl esp₃ (hp.argIn rd₃ wr₃ (by decide))
-    (by rw [u₃.mem, hm₂]; exact hp.arg_saved (by decide)) fun s₄ u₄ => ?_
+    (by rw [hm₂]; exact hp.arg_saved (by decide)) fun s₄ u₄ => ?_
   refine wp_arg (s₀ := s₀) 2 rfl (by rw [u₄.other _ (by decide), esp₃])
     (hp.argIn (by rw [u₄.rd, rd₃]) (by rw [u₄.wr, wr₃]) (by decide))
-    (by rw [u₄.mem, u₃.mem, hm₂]; exact hp.arg_saved (by decide)) fun s₅ u₅ => ?_
+    (by rw [u₄.mem, hm₂]; exact hp.arg_saved (by decide)) fun s₅ u₅ => ?_
   refine wp_arg (s₀ := s₀) 3 rfl (by rw [u₅.other _ (by decide), u₄.other _ (by decide), esp₃])
     (hp.argIn (by rw [u₅.rd, u₄.rd, rd₃]) (by rw [u₅.wr, u₄.wr, wr₃]) (by decide))
-    (by rw [u₅.mem, u₄.mem, u₃.mem, hm₂]; exact hp.arg_saved (by decide)) fun s₆ u₆ =>
+    (by rw [u₅.mem, u₄.mem, hm₂]; exact hp.arg_saved (by decide)) fun s₆ u₆ =>
     wp_cmpi fun s₇ f₇ _ z₇ => WP.block_nil ?_
-  obtain g₇ : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .ebp → r ≠ .edi → r ≠ .ebx → s₇.gpr r = s₀.gpr r :=
-    fun r ha hs hb hd hx => by
-      rw [f₇.gpr, u₆.other _ hx, u₅.other _ hd, u₄.other _ hs, u₃.other _ hb, u₂.gpr, u₁.other _ ha]
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  obtain g₇ : ∀ r, r ≠ .eax → r ≠ .esi → r ≠ .edi → r ≠ .ebx → s₇.gpr r = s₀.gpr r :=
+    fun r ha hs hd hx => by
+      rw [f₇.gpr, u₆.other _ hx, u₅.other _ hd, u₄.other _ hs, u₂.gpr, u₁.other _ ha]
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [f₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]
-  · rw [f₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.gpr]
-  · rw [g₇ _ (by decide) (by decide) (by decide) (by decide) (by decide)]
+  · rw [g₇ _ (by decide) (by decide) (by decide) (by decide)]
   · rw [f₇.gpr, u₆.other _ (by decide), u₅.gpr]
     show Dp s₀ = Dp s₀ + BitVec.ofNat 32 (8 * 0); rw [show BitVec.ofNat 32 (8 * 0) = 0#32 from rfl, BitVec.add_zero]
   · rw [f₇.gpr, u₆.gpr, Nat.sub_zero]; simp [N]
   · rw [f₇.rd, u₆.rd, u₅.rd, u₄.rd, rd₃]
   · rw [f₇.wr, u₆.wr, u₅.wr, u₄.wr, wr₃]
-  · rw [f₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, hm₂]; exact Frame.refl _ _
+  · rw [f₇.mem, u₆.mem, u₅.mem, u₄.mem, hm₂]; exact Frame.refl _ _
   · rw [List.take_zero, show Spec.Cmac.chain (ciph s₀) (Spec.Aes.bytesAt s₀.mem ((St s₀).setWidth 64) 8) [] =
       Spec.Aes.bytesAt s₀.mem ((St s₀).setWidth 64) 8 from rfl]
-    rw [f₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, hm₂]
+    rw [f₇.mem, u₆.mem, u₅.mem, u₄.mem, hm₂]
     exact bytesAt_frame (savedMem_frame s₀ (S s₀)) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.st_scr.sub_right (Offset.sub_base _ (by decide))) (by decide)
@@ -1033,10 +1045,12 @@ theorem UPre.ret_kept {s₀ : State} (hp : UPre s₀) {m : Mem} (hf : Frame (chg
     · exact hp.b_ret.symm
 
 theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv s₀ (N s₀) s₂) :
-    WP isa (.block restore) s₂ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+    WP isa (.block (restore 20)) s₂ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
   have hsc := hp.scr_fit
-  refine WP.mono (restore_ok h₂.ebp (by omega_arith) (fun d h₁ h₂' => ?_) (saved_of fun d h₁ h₂' => ?_))
-    fun s' r' => ⟨restored r' h₂.esp (by rw [r'.mem]; exact hp.ret_kept h₂.frame), ?_⟩
+  refine WP.mono (restore_ok (i := 4) (g := s₀.gpr) h₂.esp (hp.argIn h₂.rd h₂.wr (by decide))
+    (hp.arg_eq h₂.frame (by decide)) (show (S s₀).toNat + 100 ≤ 2 ^ 32 by omega_arith) (fun d h₁ h₂' => ?_)
+    (saved_of (s₀ := s₀) fun d h₁ h₂' => ?_)) fun s' r' =>
+      ⟨restored r' h₂.esp (by rw [r'.mem]; exact hp.ret_kept h₂.frame), ?_⟩
   · rw [h₂.rd, h₂.wr, hp.rd, hp.wr]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   · refine h₂.frame.readW (r := ⟨(S s₀).setWidth 64 + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)

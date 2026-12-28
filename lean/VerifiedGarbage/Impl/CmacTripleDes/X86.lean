@@ -12,9 +12,9 @@ public import VerifiedGarbage.Impl.TripleDes.X86.Block
 stack (cdecl). Each encrypts a block in place by calling Triple DES's block
 function, `vg_triple_des_encrypt_block` (`blockCall`, `Impl/TripleDes/X86/Block.lean`:
 CMAC's `block`, `X86/Round.lean`, on the 8 bytes at its second argument), with
-the key schedule at `esi` and the scratch buffer at `ebp` as its working
-space. The functions save our caller's `ebx`, `esi`, `edi` and `ebp` in the
-scratch buffer, and reload their arguments from the stack.
+the key schedule at `esi` and the scratch buffer, reloaded from the stack,
+as its working space. The functions save our caller's `ebx`, `esi`, `edi` and
+`ebp` in the scratch buffer, and reload their arguments from the stack.
 
 The scratch buffer: bytes `[0, 84)` and `[128, 144)` are the block
 function's (its slots, and the registers it keeps); `[84, 100)` hold our
@@ -47,15 +47,16 @@ open VG.X86
 /-- `[esp + d]`: on entry, the argument `d / 4 - 1`. -/
 def stk (d : Nat) : Src := .mem (at_ .esp d)
 
-/-- Our caller's callee-saved registers, and where they are saved (`ebp`,
+/-- Our caller's callee-saved registers, and where they are saved (`ebp`
 the base of the restore, last). -/
 def saved : List (Reg × Nat) := [(.ebx, 84), (.esi, 88), (.edi, 92), (.ebp, 96)]
 
 /-- Saves the registers to the scratch buffer at `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
 
-/-- Restores the registers, with `ebp` (restored last) the scratch buffer. -/
-def restore : List Instr := saved.map fun (r, d) => .mov r (.mem (at_ .ebp d))
+/-- Restores the registers from the scratch buffer, its address loaded into
+`eax` from the stack argument at `[esp + d]`. -/
+def restore (d : Nat) : List Instr := .mov .eax (stk d) :: saved.map fun (r, o) => .mov r (.mem (at_ .eax o))
 
 /-- `vg_triple_des_encrypt_block` (`Impl.TripleDes.X86.encryptBlock`) on the
 block at `ecx`, in place, with the key schedule at `edx` and the working
@@ -66,19 +67,20 @@ def blockCall : Prog isa :=
 
 /-! ## `vg_cmac_triple_des_init` -/
 
-/-- The word at `[ecx + d]`, byte-reversed, to `[ebp + o]`. -/
-def keyWord (d o : Nat) : List Instr := [.mov .eax (.mem (at_ .ecx d)), .bswap .eax, .store (at_ .ebp o) .eax]
+/-- The word at `[ecx + d]`, byte-reversed, to `[esi + o]`. -/
+def keyWord (d o : Nat) : List Instr := [.mov .eax (.mem (at_ .ecx d)), .bswap .eax, .store (at_ .esi o) .eax]
 
-/-- Saves the registers, and the three DES keys to `[ebp + 100]` (`K3` is
-`K1` if `key_len` is 16), with `esi` pointing at them, `edi` at `out` and
-`edx` counting them. -/
+/-- Saves the registers, and the three DES keys to `[esi]`, the scratch
+buffer's byte 100 (`K3` is `K1` if `key_len` is 16), with `edi` pointing at
+`out` and `edx` counting them. -/
 def initPre : Prog isa :=
-  .seq (.block ([.mov .eax (stk 16)] ++ save ++ [.mov .ebp (.reg .eax), .mov .ecx (stk 4)] ++ keyWord 0 100 ++
-      keyWord 4 104 ++ keyWord 8 108 ++ keyWord 12 112 ++ [.mov .eax (stk 8), .alu .cmp .eax (.imm 16)]))
+  .seq (.block ([.mov .eax (stk 16)] ++ save ++ [.mov .esi (.reg .eax), .alu .add .esi (.imm 100),
+      .mov .ecx (stk 4)] ++ keyWord 0 0 ++ keyWord 4 4 ++ keyWord 8 8 ++ keyWord 12 12 ++
+      [.mov .eax (stk 8), .alu .cmp .eax (.imm 16)]))
     (.seq (.ite .e (.block [.mov .eax (.mem (at_ .ecx 0)), .mov .edx (.mem (at_ .ecx 4))])
         (.block [.mov .eax (.mem (at_ .ecx 16)), .mov .edx (.mem (at_ .ecx 20))]))
-      (.block [.bswap .eax, .bswap .edx, .store (at_ .ebp 116) .eax, .store (at_ .ebp 120) .edx,
-        .mov .esi (.reg .ebp), .alu .add .esi (.imm 100), .mov .edi (stk 12), .mov .edx (.imm 3)]))
+      (.block [.bswap .eax, .bswap .edx, .store (at_ .esi 16) .eax, .store (at_ .esi 20) .edx,
+        .mov .edi (stk 12), .mov .edx (.imm 3)]))
 
 /-- The round keys of the DES key at `[esi]` to `[edi]`, and on to the next. -/
 def keysBody : List Instr :=
@@ -98,7 +100,7 @@ place: the schedule (`out`) in `edx`, the block in `ecx` and the working
 space (the scratch buffer) in `eax`. -/
 def initMid : List Instr :=
   [.mov .ecx (stk 12), .alu .add .ecx (.imm 384), .mov .eax (.imm 0), .store (at_ .ecx 0) .eax,
-   .store (at_ .ecx 4) .eax, .mov .edx (stk 12), .mov .eax (.reg .ebp)]
+   .store (at_ .ecx 4) .eax, .mov .edx (stk 12), .mov .eax (stk 16)]
 
 /-- `L`, from `out + 384`, as a big-endian integer into `eax:edx`, with `edi`
 pointing there. -/
@@ -108,7 +110,7 @@ def initL : List Instr :=
 
 def init : Prog isa :=
   .seq initPre (.seq (.loop (.block keysBody) .ne)
-    (.seq (.block initMid) (.seq blockCall (.block (initL ++ dbl 0 ++ dbl 8 ++ restore)))))
+    (.seq (.block initMid) (.seq blockCall (.block (initL ++ dbl 0 ++ dbl 8 ++ restore 16)))))
 
 /-! ## `vg_cmac_triple_des_update` -/
 
@@ -117,14 +119,14 @@ the data in `edi` and the number of blocks in `ebx`; ZF is set if there are
 none. -/
 def updPre : List Instr :=
   [.mov .eax (stk 20)] ++ save ++
-  [.mov .ebp (.reg .eax), .mov .esi (stk 4), .mov .edi (stk 12), .mov .ebx (stk 16), .alu .cmp .ebx (.imm 0)]
+  [.mov .esi (stk 4), .mov .edi (stk 12), .mov .ebx (stk 16), .alu .cmp .ebx (.imm 0)]
 
 /-- `C ⊕ Mᵢ` to the state, and the arguments of its encryption in place: the
 key schedule in `edx`, the state in `ecx` and the working space in `eax`. -/
 def chainIn : List Instr :=
   [.mov .ecx (stk 8), .mov .eax (.mem (at_ .ecx 0)), .mov .edx (.mem (at_ .ecx 4)),
    .alu .xor .eax (.mem (at_ .edi 0)), .alu .xor .edx (.mem (at_ .edi 4)), .store (at_ .ecx 0) .eax,
-   .store (at_ .ecx 4) .edx, .mov .edx (.reg .esi), .mov .eax (.reg .ebp)]
+   .store (at_ .ecx 4) .edx, .mov .edx (.reg .esi), .mov .eax (stk 20)]
 
 /-- On to the next block (ZF is set when none are left). -/
 def chainOut : List Instr := [.alu .add .edi (.imm 8), .alu .sub .ebx (.imm 1)]
@@ -132,7 +134,7 @@ def chainOut : List Instr := [.alu .add .edi (.imm 8), .alu .sub .ebx (.imm 1)]
 def updBody : Prog isa := .seq (.block chainIn) (.seq blockCall (.block chainOut))
 
 def update : Prog isa :=
-  .seq (.block updPre) (.seq (.ite .e (.block []) (.loop updBody .ne)) (.block restore))
+  .seq (.block updPre) (.seq (.ite .e (.block []) (.loop updBody .ne)) (.block (restore 20)))
 
 /-! ## `vg_cmac_triple_des_finalize` -/
 
@@ -141,11 +143,12 @@ def full : List Instr :=
   [.mov .ecx (stk 12), .mov .eax (.mem (at_ .ecx 0)), .mov .edx (.mem (at_ .ecx 4)),
    .alu .xor .eax (.mem (at_ .esi 384)), .alu .xor .edx (.mem (at_ .esi 388))]
 
-/-- `[ebp + 136]` zeroed, with `edi` pointing at it, `ecx` at the last bytes
-and `edx` counting them; ZF is set if `last_len` is 0. -/
+/-- The scratch buffer's bytes `[136, 144)` zeroed, with `edi` pointing at
+them, `ecx` at the last bytes and `edx` counting them; ZF is set if
+`last_len` is 0. -/
 def zero : List Instr :=
-  [.mov .eax (.imm 0), .store (at_ .ebp 136) .eax, .store (at_ .ebp 140) .eax, .mov .edi (.reg .ebp),
-   .alu .add .edi (.imm 136), .mov .ecx (stk 12), .mov .edx (stk 16), .alu .cmp .edx (.imm 0)]
+  [.mov .edi (stk 20), .alu .add .edi (.imm 136), .mov .eax (.imm 0), .store (at_ .edi 0) .eax,
+   .store (at_ .edi 4) .eax, .mov .ecx (stk 12), .mov .edx (stk 16), .alu .cmp .edx (.imm 0)]
 
 /-- The `edx` (nonzero) bytes at `ecx` copied to `edi`, advancing both. -/
 def copy : Prog isa :=
@@ -155,8 +158,8 @@ def copy : Prog isa :=
 /-- `0x80` after the bytes (at `edi`), and the block XORed with `K2` (at
 `esi + 392`) into `eax:edx`. -/
 def padK2 : List Instr :=
-  [.mov .eax (.imm 0x80), .store8 (at_ .edi 0) .al, .mov .eax (.mem (at_ .ebp 136)),
-   .mov .edx (.mem (at_ .ebp 140)), .alu .xor .eax (.mem (at_ .esi 392)), .alu .xor .edx (.mem (at_ .esi 396))]
+  [.mov .eax (.imm 0x80), .store8 (at_ .edi 0) .al, .mov .edx (stk 20), .mov .eax (.mem (at_ .edx 136)),
+   .mov .edx (.mem (at_ .edx 140)), .alu .xor .eax (.mem (at_ .esi 392)), .alu .xor .edx (.mem (at_ .esi 396))]
 
 /-- `Mₙ = K2 ⊕ (Mₙ* ‖ 10ʲ)` into `eax:edx`, for a partial last block (`last_len < 8`). -/
 def partialBlock : Prog isa :=
@@ -165,15 +168,15 @@ def partialBlock : Prog isa :=
 /-- Saves the registers and sets them up; `Mₙ` into `eax:edx`. -/
 def finPre : Prog isa :=
   .seq (.block ([.mov .eax (stk 20)] ++ save ++
-      [.mov .ebp (.reg .eax), .mov .esi (stk 4), .mov .eax (stk 16), .alu .cmp .eax (.imm 8)]))
+      [.mov .esi (stk 4), .mov .eax (stk 16), .alu .cmp .eax (.imm 8)]))
     (.ite .e (.block full) partialBlock)
 
 /-- `C ⊕ Mₙ` to the state, and the arguments of its encryption in place: the
 key schedule in `edx`, the state in `ecx` and the working space in `eax`. -/
 def finMid : List Instr :=
   [.mov .ecx (stk 8), .alu .xor .eax (.mem (at_ .ecx 0)), .alu .xor .edx (.mem (at_ .ecx 4)),
-   .store (at_ .ecx 0) .eax, .store (at_ .ecx 4) .edx, .mov .edx (.reg .esi), .mov .eax (.reg .ebp)]
+   .store (at_ .ecx 0) .eax, .store (at_ .ecx 4) .edx, .mov .edx (.reg .esi), .mov .eax (stk 20)]
 
-def finalize : Prog isa := .seq finPre (.seq (.block finMid) (.seq blockCall (.block restore)))
+def finalize : Prog isa := .seq finPre (.seq (.block finMid) (.seq blockCall (.block (restore 20))))
 
 end VG.Impl.CmacTripleDes.X86
