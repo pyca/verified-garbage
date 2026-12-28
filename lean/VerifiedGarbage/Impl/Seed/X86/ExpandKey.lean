@@ -45,9 +45,9 @@ def savedSlot : Nat := 180
 /-- The number of slots. -/
 def kSlots : Nat := 184
 
-/-- The callee-saved registers, and their slots. -/
+/-- The callee-saved registers that the code writes (not `ebp`), and their slots. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.ebx, savedSlot), (.esi, savedSlot + 1), (.edi, savedSlot + 2), (.ebp, savedSlot + 3)]
+  [(.ebx, savedSlot), (.esi, savedSlot + 1), (.edi, savedSlot + 2)]
 
 /-- Load the scratch buffer's address (argument `k`) to `edi`, saving the
 registers there first. -/
@@ -56,7 +56,7 @@ def saveRegs (k : Nat) : List Instr :=
 
 /-- Restore the registers (`edi`, the base, last). -/
 def restoreRegs : List Instr :=
-  [movS .ebx savedSlot, movS .esi (savedSlot + 1), movS .ebp (savedSlot + 3), movS .edi (savedSlot + 2)]
+  [movS .ebx savedSlot, movS .esi (savedSlot + 1), movS .edi (savedSlot + 2)]
 
 def addS (d : Reg) (k : Nat) : Instr := .alu .add d (.mem (slotAt sb k))
 def subS (d : Reg) (k : Nat) : Instr := .alu .sub d (.mem (slotAt sb k))

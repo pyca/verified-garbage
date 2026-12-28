@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.Framework.X86.ScrubSel
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.Straight
 public import VerifiedGarbage.TCB.X86.Target
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Seed.KeyRot
 import VerifiedGarbage.Proof.Seed.Memory
 import VerifiedGarbage.Proof.Seed.X86.ExpandKeyLit
@@ -334,26 +335,26 @@ theorem ldW_list_ok (n : Reg) {b : BitVec 32} : ∀ (L : List (Reg × Nat)) (s :
 /-- The callee-saved registers, in the order of `savedRegs`. -/
 def sreg (i : Nat) : Reg := ((savedRegs.map (·.1))[i]?).getD .ebx
 
-theorem savedRegs_eq : savedRegs = (List.range 4).map fun i => (sreg i, savedSlot + i) := by decide
+theorem savedRegs_eq : savedRegs = (List.range 3).map fun i => (sreg i, savedSlot + i) := by decide
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 4, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 3, m.readW (wordAddr b (savedSlot + i)) 32 = s₀.gpr (sreg i)
 
 theorem save_ok {s : State} {b : BitVec 32} {k : Nat} (hw : ScrIn s.wr b)
     (ha : InRegions (s.rd ++ s.wr) (s.ea (argOp k)) 4) (hb : s.mem.readW (s.ea (argOp k)) 32 = b) :
     ∃ s', runBlock isa (saveRegs k) s = some s' ∧ s'.gpr .edi = b ∧
       (∀ r, r ≠ .eax → r ≠ .edi → s'.gpr r = s.gpr r) ∧ Saved s b s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨b.setWidth 64, 4 * kSlots⟩] s.mem s'.mem ∧
-      ∀ k, (k < savedSlot ∨ savedSlot + 4 ≤ k) → k < kSlots →
+      ∀ k, (k < savedSlot ∨ savedSlot + 3 ≤ k) → k < kSlots →
         s'.mem.readW (wordAddr b k) 32 = s.mem.readW (wordAddr b k) 32 := by
   obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := ldArg_ok s .eax k ha
   rw [hb] at v₁
-  let L : List (Nat × Reg) := (List.range 4).map fun i => (savedSlot + i, sreg i)
+  let L : List (Nat × Reg) := (List.range 3).map fun i => (savedSlot + i, sreg i)
   have hL : savedRegs.map (fun (r, j) => Instr.store (slotAt .eax j) r) =
       L.map fun x => .store (slotAt .eax x.1) x.2 := by
     rw [savedRegs_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 4).map fun i => savedSlot + i := by
+  have hslots : L.map (·.1) = (List.range 3).map fun i => savedSlot + i := by
     simp only [L, List.map_map]; rfl
   obtain ⟨s₂, e₂, g₂, rd₂, wr₂, f₂, o₂, v₂⟩ := stW_list_ok .eax L s₁ v₁ (by rw [wr₁]; exact hw)
     (by rw [hslots]; decide)
@@ -374,29 +375,27 @@ theorem save_ok {s : State} {b : BitVec 32} {k : Nat} (hw : ScrIn s.wr b)
 
 theorem restore_ok {s₀ s : State} {b : BitVec 32} (hw : ScrIn s.wr b) (hb : s.gpr .edi = b)
     (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 4, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 4, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 3, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 3, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  let L : List (Reg × Nat) := [(.ebx, savedSlot), (.esi, savedSlot + 1), (.ebp, savedSlot + 3)]
+  let L : List (Reg × Nat) := [(.ebx, savedSlot), (.esi, savedSlot + 1)]
   obtain ⟨s₁, e₁, m₁, rd₁, wr₁, o₁, v₁⟩ := ldW_list_ok .edi L s hb hw (by decide) (by decide)
     (by intro x hx; simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl <;> simp only [savedSlot_eq, slots_eq] <;> omega_arith)
+        rcases hx with rfl | rfl <;> simp only [savedSlot_eq, slots_eq] <;> omega_arith)
   obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂, -, -⟩ := lptrSlot_ok s₁ .edi .edi (k := savedSlot + 2)
     (by rw [o₁ _ (by decide), hb]) (by rw [savedSlot_eq, slots_eq]; omega_arith) (by rw [wr₁]; exact hw)
   refine ⟨s₂, ?_, fun i hi => ?_, fun r hr => ?_, by rw [m₂, m₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩
   · rw [show restoreRegs = (L.map fun x => .mov x.1 (.mem (slotAt .edi x.2))) ++
         [.mov .edi (.mem (slotAt .edi (savedSlot + 2)))] from rfl, runBlock_append, e₁, Option.bind_some, e₂]
-  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_arith) with rfl | rfl | rfl | rfl
+  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_arith) with rfl | rfl | rfl
     · show s₂.gpr .ebx = _
       rw [o₂ _ (by decide), v₁ (.ebx, savedSlot) (by simp [L])]; exact hs 0 (by decide)
     · show s₂.gpr .esi = _
       rw [o₂ _ (by decide), v₁ (.esi, savedSlot + 1) (by simp [L])]; exact hs 1 (by decide)
     · rw [show sreg 2 = .edi from rfl, v₂, m₁]; exact hs 2 (by decide)
-    · show s₂.gpr .ebp = _
-      rw [o₂ _ (by decide), v₁ (.ebp, savedSlot + 3) (by simp [L])]; exact hs 3 (by decide)
   · rw [o₂ r (hr 2 (by decide)), o₁ r (by
       simp only [L, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨hr 0 (by decide), hr 1 (by decide), hr 3 (by decide)⟩)]
+      exact ⟨hr 0 (by decide), hr 1 (by decide)⟩)]
 
 theorem ea_arg {s₀ s : State} (h : s.gpr .esp = s₀.gpr .esp) (i : Nat) : s.ea (argOp i) = argAddr s₀ i := by
   show (s.gpr .esp + BitVec.ofNat 32 (4 + 4 * i)).setWidth 64 = _
@@ -1046,6 +1045,7 @@ theorem ret_below {E : BitVec 32} (h : 4 ≤ E.toNat) : Region.Disjoint ⟨E.set
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyX86.pre s₀) :
     WP isa expandKey s₀ fun s' => abiPreserved s₀ s' ∧ expandKeyX86.post s₀ s' := by
+  refine WP.of_fp (show noFp expandKey = true by lit_decide) ?_
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dAS, dAB, dRS, dRB, fitK, fitS, fitB, fitE, dkS, dkB, fLo⟩ := hp
   rw [← below_eq fLo] at dkS dkB
   let K := arg s₀ 0
@@ -1155,13 +1155,13 @@ theorem expandKey_wp {s₀ : State} (hp : expandKeyX86.pre s₀) :
     · unfold chunkR at f₈
       rw [esp₇, u₇.mem] at f₈
       exact f₈
-  refine WP.of_runBlock ⟨s₉, e₉, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₉, e₉, fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rg₉ 0 (by decide)
     · exact rg₉ 1 (by decide)
     · exact rg₉ 2 (by decide)
-    · exact rg₉ 3 (by decide)
+    · exact hbp
     · rw [o₉ _ (fun i hi => by revert i; decide), g₈, esp₇]
   · rw [m₉]
     exact f₀₈.readW (r := ⟨(s₀.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => by

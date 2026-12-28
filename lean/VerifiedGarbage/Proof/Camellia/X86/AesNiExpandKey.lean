@@ -526,7 +526,7 @@ def sat : State where
 
 theorem expandKey_verified :
     Verified X86.target expandKey (Proof.Camellia.expandKeyScratchContract X86.abi 48 4) :=
-  Verified.of_correct (fun _ hs => expandKey_wp (by decide) mid_ok hs) expandKey_ct (by
+  Verified.of_correct (fun _ hs => expandKey_wp (by decide) mid_ok (by lit_decide) hs) expandKey_ct (by
     sig_implies [Proof.Camellia.expandKeyScratchContract, Proof.Camellia.expandKeyScratchSig,
       Spec.Camellia.expandKeySig, Spec.Camellia.expandKeyPre, Spec.Camellia.expandKeyPost, expandKeyC, expandKeyX86N,
       X86.abi, X86.argSlots, X86.argVal, X86.argBytes]

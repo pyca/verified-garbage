@@ -43,8 +43,8 @@ def kbSlot : Nat := 88
 /-- The callee-saved registers' slots, after the values'. -/
 def savedSlot : Nat := 92
 
-/-- The callee-saved registers, and their slots from `j`. -/
-def savedRegsAt (j : Nat) : List (Reg × Nat) := [(.ebx, j), (.esi, j + 1), (.edi, j + 2), (.ebp, j + 3)]
+/-- The callee-saved registers that the code writes (not `ebp`), and their slots from `j`. -/
+def savedRegsAt (j : Nat) : List (Reg × Nat) := [(.ebx, j), (.esi, j + 1), (.edi, j + 2)]
 
 /-- Load the scratch buffer's address (argument `k`) to `edi`, saving the
 registers in the slots from `j` there first. -/
@@ -52,7 +52,7 @@ def saveRegsAt (j k : Nat) : List Instr :=
   [.mov .eax (.mem (argOp k))] ++ (savedRegsAt j).map (fun (r, i) => .store (slotAt .eax i) r) ++ [movR .edi .eax]
 
 /-- Restore the registers from the slots from `j` (`edi`, the base, last). -/
-def restoreRegsAt (j : Nat) : List Instr := [movS .ebx j, movS .esi (j + 1), movS .ebp (j + 3), movS .edi (j + 2)]
+def restoreRegsAt (j : Nat) : List Instr := [movS .ebx j, movS .esi (j + 1), movS .edi (j + 2)]
 
 /-- Load the key (at `ecx`): `KL`, and `KR` by the key's length. -/
 def loadKey : Prog isa :=

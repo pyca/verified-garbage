@@ -18,7 +18,6 @@ vg_seed_expand_key:
 	mov DWORD PTR [eax+720], ebx
 	mov DWORD PTR [eax+724], esi
 	mov DWORD PTR [eax+728], edi
-	mov DWORD PTR [eax+732], ebp
 	mov edi, eax
 	mov ecx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [ecx]
@@ -382,7 +381,6 @@ vg_seed_expand_key:
 	movdqu XMMWORD PTR [esi+112], xmm0
 	mov ebx, DWORD PTR [edi+720]
 	mov esi, DWORD PTR [edi+724]
-	mov ebp, DWORD PTR [edi+732]
 	mov edi, DWORD PTR [edi+728]
 	pxor xmm0, xmm0
 	mov ecx, 0

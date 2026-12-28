@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.Proof.Framework.X86.Straight
 public import VerifiedGarbage.Proof.Camellia.Common
@@ -222,27 +223,27 @@ theorem ldW_list_ok {N : Nat} (n : Reg) {b : BitVec 32} : ∀ (L : List (Reg × 
 /-! ## Saving and restoring the callee-saved registers -/
 
 /-- The callee-saved registers, in the order of `savedRegsAt`. -/
-def sreg (i : Nat) : Reg := (([.ebx, .esi, .edi, .ebp] : List Reg)[i]?).getD .ebx
+def sreg (i : Nat) : Reg := (([.ebx, .esi, .edi] : List Reg)[i]?).getD .ebx
 
-theorem savedRegsAt_eq (j : Nat) : savedRegsAt j = (List.range 4).map fun i => (sreg i, j + i) := rfl
+theorem savedRegsAt_eq (j : Nat) : savedRegsAt j = (List.range 3).map fun i => (sreg i, j + i) := rfl
 
 /-- The saved registers are in their N, from `j`. -/
 def SavedAt (j : Nat) (s₀ : State) (b : BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 4, m.readW (wordAddr b (j + i)) 32 = s₀.gpr (sreg i)
+  ∀ i < 3, m.readW (wordAddr b (j + i)) 32 = s₀.gpr (sreg i)
 
 theorem saveAt_ok {N : Nat} {s : State} {b : BitVec 32} {j k : Nat} (hj : j + 4 ≤ N) (hw : ScrInN N s.wr b)
     (ha : InRegions (s.rd ++ s.wr) (s.ea (argOp k)) 4) (hb : s.mem.readW (s.ea (argOp k)) 32 = b) :
     ∃ s', runBlock isa (saveRegsAt j k) s = some s' ∧ s'.gpr .edi = b ∧
       (∀ r, r ≠ .eax → r ≠ .edi → s'.gpr r = s.gpr r) ∧ SavedAt j s b s'.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨b.setWidth 64, 4 * N⟩] s.mem s'.mem ∧
-      ∀ i, i < N → (i < j ∨ j + 4 ≤ i) → s'.mem.readW (wordAddr b i) 32 = s.mem.readW (wordAddr b i) 32 := by
+      ∀ i, i < N → (i < j ∨ j + 3 ≤ i) → s'.mem.readW (wordAddr b i) 32 = s.mem.readW (wordAddr b i) 32 := by
   obtain ⟨s₁, e₁, v₁, o₁, m₁, rd₁, wr₁⟩ := ldArg_ok s .eax k ha
   rw [hb] at v₁
-  let L : List (Nat × Reg) := (List.range 4).map fun i => (j + i, sreg i)
+  let L : List (Nat × Reg) := (List.range 3).map fun i => (j + i, sreg i)
   have hL : (savedRegsAt j).map (fun (r, i) => Instr.store (slotAt .eax i) r) =
       L.map fun x => .store (slotAt .eax x.1) x.2 := by
     rw [savedRegsAt_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 4).map fun i => j + i := by
+  have hslots : L.map (·.1) = (List.range 3).map fun i => j + i := by
     simp only [L, List.map_map]; rfl
   obtain ⟨s₂, e₂, g₂, rd₂, wr₂, f₂, o₂, v₂⟩ := stW_list_ok .eax L s₁ v₁ (by rw [wr₁]; exact hw)
     (by rw [hslots]; exact List.pairwise_map.mpr (List.nodup_range.imp fun h e => h (Nat.add_left_cancel e)))
@@ -263,32 +264,30 @@ theorem saveAt_ok {N : Nat} {s : State} {b : BitVec 32} {j k : Nat} (hj : j + 4 
 
 theorem restoreAt_ok {N : Nat} {s₀ s : State} {b : BitVec 32} {j : Nat} (hj : j + 4 ≤ N) (hw : ScrInN N s.wr b)
     (hb : s.gpr .edi = b) (hs : SavedAt j s₀ b s.mem) :
-    ∃ s', runBlock isa (restoreRegsAt j) s = some s' ∧ (∀ i < 4, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 4, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa (restoreRegsAt j) s = some s' ∧ (∀ i < 3, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 3, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  let L : List (Reg × Nat) := [(.ebx, j), (.esi, j + 1), (.ebp, j + 3)]
-  have hLr : L.map (·.1) = [.ebx, .esi, .ebp] := rfl
+  let L : List (Reg × Nat) := [(.ebx, j), (.esi, j + 1)]
+  have hLr : L.map (·.1) = [.ebx, .esi] := rfl
   obtain ⟨s₁, e₁, m₁, rd₁, wr₁, o₁, v₁⟩ := ldW_list_ok .edi L s hb hw
     (by intro x hx; simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl <;> simp only <;> decide) (by rw [hLr]; decide)
+        rcases hx with rfl | rfl <;> simp only <;> decide) (by rw [hLr]; decide)
     (by intro x hx; simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl <;> simp only <;> omega_using [hj])
+        rcases hx with rfl | rfl <;> simp only <;> omega_using [hj])
   obtain ⟨s₂, e₂, v₂, o₂, m₂, rd₂, wr₂, -, -⟩ := ldSlot_ok (N := N) s₁ .edi .edi (k := j + 2)
     (by rw [o₁ _ (by rw [hLr]; decide), hb]) (by omega_using [hj]) (by rw [wr₁]; exact hw)
   refine ⟨s₂, ?_, fun i hi => ?_, fun r hr => ?_, by rw [m₂, m₁], by rw [rd₂, rd₁], by rw [wr₂, wr₁]⟩
   · rw [show restoreRegsAt j = (L.map fun x => .mov x.1 (.mem (slotAt .edi x.2))) ++
         [.mov .edi (.mem (slotAt .edi (j + 2)))] from rfl, runBlock_app, e₁, Option.bind_some, e₂]
-  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_using [hi]) with rfl | rfl | rfl | rfl
+  · rcases (show i = 0 ∨ i = 1 ∨ i = 2 by omega_using [hi]) with rfl | rfl | rfl
     · show s₂.gpr .ebx = _
       rw [o₂ _ (by decide), v₁ (.ebx, j) (by simp [L])]; exact hs 0 (by decide)
     · show s₂.gpr .esi = _
       rw [o₂ _ (by decide), v₁ (.esi, j + 1) (by simp [L])]; exact hs 1 (by decide)
     · rw [show sreg 2 = .edi from rfl, v₂, m₁]; exact hs 2 (by decide)
-    · show s₂.gpr .ebp = _
-      rw [o₂ _ (by decide), v₁ (.ebp, j + 3) (by simp [L])]; exact hs 3 (by decide)
   · rw [o₂ r (hr 2 (by decide)), o₁ r (by
       simp only [hLr, List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨hr 0 (by decide), hr 1 (by decide), hr 3 (by decide)⟩)]
+      exact ⟨hr 0 (by decide), hr 1 (by decide)⟩)]
 
 /-! ## The values -/
 
@@ -1262,7 +1261,8 @@ theorem ekTail_wp {N j₀ : Nat} {s₀ s : State} (hp : (expandKeyX86N N).pre s�
     WP isa (.seq (.block (revValues ++ ([.mov .edx (.mem (argOp 2)), .mov .eax (.mem (argOp 1)),
         .alu .cmp .eax (.imm 16)] : List Instr)))
       (.seq (.ite .e (.block (storeSubkeys Impl.Camellia.subkeys128)) (.block (storeSubkeys Impl.Camellia.subkeys256)))
-        (.block (restoreRegsAt j₀)))) s fun s' => abiPreserved s₀ s' ∧ (expandKeyX86N N).post s₀ s' := by
+        (.block (restoreRegsAt j₀)))) s fun s' =>
+      s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ (expandKeyX86N N).post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dAS, dAB, dRS, dRB, fitK, fitS, fitB, fitE, hlen⟩ := hp
   let key := Spec.Camellia.bytesAt s₀.mem ((arg s₀ 0).setWidth 64) (arg s₀ 1).toNat
   let len := (arg s₀ 1).toNat
@@ -1328,17 +1328,17 @@ theorem ekTail_wp {N j₀ : Nat} {s₀ s : State} (hp : (expandKeyX86N N).pre s�
   obtain hb₅ : s₅.gpr sb = b := by rw [h₅.regs _ (by decide) (by decide), hb₃]
   obtain hsv : SavedAt j₀ s₀ b s₅.mem := fun i hi => by
     rw [hS₃.slot hfit h₅.frame (fun _ h => h) (by omega_using [hi, hj]), hm₃,
-      k₁ (j₀ + i) (by omega_using [hi, hj]) (hnr i hi)]
+      k₁ (j₀ + i) (by omega_using [hi, hj]) (hnr i (by omega_using [hi]))]
     exact h.saved i hi
   obtain ⟨s₆, e₆, rg₆, o₆, m₆, -, -⟩ := restoreAt_ok (s₀ := s₀) (b := b) hj
     (.exact (by rw [h₅.wr, wr₃', hwr]; simp [b]) hfit h.scr.min) hb₅ hsv
-  refine WP.of_runBlock ⟨s₆, e₆, ⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.of_runBlock ⟨s₆, e₆, fun hbp => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rg₆ 0 (by decide)
     · exact rg₆ 1 (by decide)
     · exact rg₆ 2 (by decide)
-    · exact rg₆ 3 (by decide)
+    · exact hbp
     · rw [o₆ _ (fun i hi => by revert i; decide), h₅.regs _ (by decide) (by decide), o₃ _ (by decide), esp₂]
   · rw [m₆, h₅.frame.readW (r := ⟨(s₀.gpr .esp).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact dRS) (by decide), hm₃]
@@ -1364,7 +1364,8 @@ variable {N : Nat} {table : String} {mid : Prog isa} {s₀ : State}
 
 /-- The function after the table's address is in `edx`. -/
 theorem main_wp (hN : 96 ≤ N) (hmid : MidOk N table mid) (hp : (expandKeyX86N N).pre s₀) (ht : s₀.gpr .edx = s₀.syms table) :
-    WP isa (expandKeyMain mid) s₀ fun s' => abiPreserved s₀ s' ∧ (expandKeyX86N N).post s₀ s' := by
+    WP isa (expandKeyMain mid) s₀ fun s' =>
+      s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ (expandKeyX86N N).post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dAS, dAB, dRS, dRB, fitK, fitS, fitB, fitE, hlen⟩ := id hp
   let K := arg s₀ 0
   let len := (arg s₀ 1).toNat
@@ -1461,9 +1462,10 @@ theorem pre_split {N : Nat} {s : State} (h : (expandKeyC N).pre s) : (expandKeyX
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, k, d, b, e⟩ := h
   exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩, ⟨by rw [below_eq e]; exact k, d, b, e⟩⟩
 
-theorem expandKey_wp {N : Nat} {table : String} {mid : Prog isa} (hN : 96 ≤ N) (hmid : MidOk N table mid) {s₀ : State}
-    (h : (expandKeyC N).pre s₀) :
+theorem expandKey_wp {N : Nat} {table : String} {mid : Prog isa} (hN : 96 ≤ N) (hmid : MidOk N table mid)
+    (hfp : noFp (expandKey table mid) = true) {s₀ : State} (h : (expandKeyC N).pre s₀) :
     WP isa (expandKey table mid) s₀ fun s' => abiPreserved s₀ s' ∧ (expandKeyC N).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain ⟨hp, hB⟩ := pre_split h
   obtain ⟨hrd, hwr, dKS, dKB, dSB, dAS, dAB, dRS, dRB, fitK, fitS, fitB, fitE, hlen⟩ := id hp
   unfold expandKey
@@ -1478,7 +1480,9 @@ theorem expandKey_wp {N : Nat} {table : String} {mid : Prog isa} (hN : 96 ≤ N)
     simp only [expandKeyX86N, args₂ 0 (by decide), args₂ 1 (by decide), args₂ 2 (by decide), args₂ 3 (by decide), adr₂, esp₂,
       u₂.rd, u₂.wr, a₁.rd, a₁.wr]
     exact hp
-  refine WP.mono (main_wp hN hmid hp₂ (by rw [u₂.gpr, a₁.addr, u₂.syms, a₁.syms])) fun s' ⟨⟨hr, hm⟩, hpost⟩ => ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
+  refine WP.mono (main_wp hN hmid hp₂ (by rw [u₂.gpr, a₁.addr, u₂.syms, a₁.syms])) fun s' h' hbp => ?_
+  obtain ⟨⟨hr, hm⟩, hpost⟩ := h' (by rw [hbp, u₂.other _ (by decide), a₁.gpr _ (by decide)])
+  refine ⟨⟨fun r hr' => ?_, ?_⟩, ?_⟩
   · rw [hr r hr']
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl <;> rw [u₂.other _ (by decide), a₁.gpr _ (by decide)]

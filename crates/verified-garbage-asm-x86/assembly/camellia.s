@@ -27,7 +27,6 @@ vg_camellia_expand_key_aesni:
 	mov DWORD PTR [eax+368], ebx
 	mov DWORD PTR [eax+372], esi
 	mov DWORD PTR [eax+376], edi
-	mov DWORD PTR [eax+380], ebp
 	mov edi, eax
 	mov ecx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [ecx]
@@ -1460,7 +1459,6 @@ vg_camellia_expand_key_aesni:
 25:
 	mov ebx, DWORD PTR [edi+368]
 	mov esi, DWORD PTR [edi+372]
-	mov ebp, DWORD PTR [edi+380]
 	mov edi, DWORD PTR [edi+376]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1538,7 +1536,6 @@ vg_camellia_expand_key:
 	mov DWORD PTR [eax+368], ebx
 	mov DWORD PTR [eax+372], esi
 	mov DWORD PTR [eax+376], edi
-	mov DWORD PTR [eax+380], ebp
 	mov edi, eax
 	mov ecx, DWORD PTR [esp+4]
 	mov eax, DWORD PTR [ecx]
@@ -3671,7 +3668,6 @@ vg_camellia_expand_key:
 26:
 	mov ebx, DWORD PTR [edi+368]
 	mov esi, DWORD PTR [edi+372]
-	mov ebp, DWORD PTR [edi+380]
 	mov edi, DWORD PTR [edi+376]
 	pxor xmm0, xmm0
 	mov ecx, 0
