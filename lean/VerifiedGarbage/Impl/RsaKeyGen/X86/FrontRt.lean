@@ -49,46 +49,46 @@ def count : List Instr :=
 def load : Prog isa :=
   .seq (.block [.mov .esi (.mem (sc 28))]) (.seq (importAt 0) (.block (bits ++ count)))
 
-/-- The loop of a subtraction `[edi] := [ebp] − [ebx]`, `edx` bytes, its borrow a
+/-- The loop of a subtraction `[edi] := [esi] − [ebx]`, `edx` bytes, its borrow a
 mask in `ecx`. -/
 def subLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebp 0)), .alu .add .ecx (.reg .ecx),
+  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .alu .add .ecx (.reg .ecx),
     .alu .sbb .eax (.mem (at_ .ebx 0)), .store (at_ .edi 0) .eax, .alu .sbb .ecx (.reg .ecx),
-    .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
+    .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4),
     .alu .sub .edx (.imm 4)]) .ne
 
 /-- `[out] := [a] − [b]`, its borrow a mask in `ecx`; `edi` set back. -/
 def sub (out a b : Nat) : Prog isa :=
-  .seq (.block (lenPtr .ebp .edx a ++ lenPtr .ebx .edx b ++ lenPtr .eax .edx out ++
+  .seq (.block (lenPtr .esi .edx a ++ lenPtr .ebx .edx b ++ lenPtr .eax .edx out ++
     [.mov .edx (.mem (sc 4)), .mov .edi (.reg .eax), .mov .ecx (.imm 0)]))
     (.seq subLoop (.block [.mov .edi (.mem (at_ .esp 0))]))
 
-/-- The loop of a select `[ebx] := [ebp]` where the mask `ecx` is all ones,
+/-- The loop of a select `[ebx] := [esi]` where the mask `ecx` is all ones,
 `edi` bytes. -/
 def selectLoop : Prog isa :=
-  .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebp 0)),
+  .loop (.block [.mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .esi 0)),
     .alu .xor .edx (.reg .eax), .alu .and .edx (.reg .ecx), .alu .xor .eax (.reg .edx),
-    .store (at_ .ebx 0) .eax, .alu .add .ebp (.imm 4), .alu .add .ebx (.imm 4),
+    .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .edi (.imm 4)]) .ne
 
-/-- `|c − p|` into array 2, through array 3: `c − p`, `p − c`, and the second
-where the first borrowed. -/
+/-- `|c − p|` into array 2, through array 3: `p − c`, `c − p`, and the first
+where the second borrowed, its borrow mask still in `ecx`. -/
 def difference : Prog isa :=
-  .seq (sub 2 0 4) (.seq (.block [.mov .esi (.reg .ecx)]) (.seq (sub 3 4 0)
-    (.seq (.block (lenPtr .ebp .edx 3 ++ lenPtr .ebx .edx 2 ++ [.mov .edi (.mem (sc 4)), .mov .ecx (.reg .esi)]))
-      (.seq selectLoop (.block [.mov .edi (.mem (at_ .esp 0))])))))
+  .seq (sub 3 4 0) (.seq (sub 2 0 4)
+    (.seq (.block (lenPtr .esi .edx 3 ++ lenPtr .ebx .edx 2 ++ [.mov .edi (.mem (sc 4))]))
+      (.seq selectLoop (.block [.mov .edi (.mem (at_ .esp 0))]))))
 
-/-- `ebx` the OR of array 2's words but its top four, `ebp` past them. -/
+/-- `ebx` the OR of array 2's words but its top four, `esi` past them. -/
 def orScan : Prog isa :=
-  .seq (.block ([.mov .ebx (.imm 0)] ++ lenPtr .ebp .edx 2 ++
+  .seq (.block ([.mov .ebx (.imm 0)] ++ lenPtr .esi .edx 2 ++
     [.mov .ecx (.mem (sc 4)), .shift .shr .ecx 2, .alu .sub .ecx (.imm 4)]))
-    (.loop (.block [.alu .or .ebx (.mem (at_ .ebp 0)), .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
+    (.loop (.block [.alu .or .ebx (.mem (at_ .esi 0)), .alu .add .esi (.imm 4), .alu .sub .ecx (.imm 1)]) .ne)
 
-/-- `Near.top` at `ebp`, the top four words. -/
+/-- `Near.top` at `esi`, the top four words. -/
 def top : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .mov .ecx (.reg .eax), .shift .shr .ecx 28,
+  [.mov .eax (.mem (at_ .esi 0)), .mov .ecx (.reg .eax), .shift .shr .ecx 28,
     .alu .and .eax (.imm 0x0fffffff), .alu .or .ebx (.reg .eax),
-    .mov .edx (.mem (at_ .ebp 4)), .alu .or .edx (.mem (at_ .ebp 8)), .alu .or .edx (.mem (at_ .ebp 12))]
+    .mov .edx (.mem (at_ .esi 4)), .alu .or .edx (.mem (at_ .esi 8)), .alu .or .edx (.mem (at_ .esi 12))]
 
 /-- `eax = 1` when `|c − p|` is at most the threshold. -/
 def near : Prog isa := .seq orScan (.block (top ++ Near.finish))
