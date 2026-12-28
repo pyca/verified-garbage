@@ -96,7 +96,7 @@ materialize_code sha1Finalize
 
 theorem callee : CalleeOk (P := params) md cmpC :=
   ⟨Proof.Sha1.X86.ShaNi.compress_verified.1, Proof.Sha1.X86.ShaNi.compress_nosp,
-    Proof.Sha1.X86.ShaNi.compress_stack⟩
+    Proof.Sha1.X86.ShaNi.compress_stack, by lit_decide⟩
 
 theorem update_ct : ConstantTime isa (updK (P := params) md 160).pre
     (updK (P := params) md 160).pub sha1Update :=

@@ -48,7 +48,6 @@ vg_md5_update:
 	mov DWORD PTR [eax+64], ebx
 	mov DWORD PTR [eax+68], esi
 	mov DWORD PTR [eax+72], edi
-	mov DWORD PTR [eax+76], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
@@ -162,7 +161,6 @@ vg_md5_update:
 	mov ebx, DWORD PTR [eax+64]
 	mov esi, DWORD PTR [eax+68]
 	mov edi, DWORD PTR [eax+72]
-	mov ebp, DWORD PTR [eax+76]
 	lea esp, [esp+140]
 	pxor xmm0, xmm0
 	lea esp, [esp-160]
@@ -210,7 +208,6 @@ vg_md5_finalize:
 	mov DWORD PTR [eax+64], ebx
 	mov DWORD PTR [eax+68], esi
 	mov DWORD PTR [eax+72], edi
-	mov DWORD PTR [eax+76], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
@@ -292,7 +289,6 @@ vg_md5_finalize:
 	mov ebx, DWORD PTR [eax+64]
 	mov esi, DWORD PTR [eax+68]
 	mov edi, DWORD PTR [eax+72]
-	mov ebp, DWORD PTR [eax+76]
 	lea esp, [esp+136]
 	pxor xmm0, xmm0
 	mov ecx, 0

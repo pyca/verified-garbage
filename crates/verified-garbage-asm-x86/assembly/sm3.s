@@ -56,7 +56,6 @@ vg_sm3_update:
 	mov DWORD PTR [eax+112], ebx
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
-	mov DWORD PTR [eax+124], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
@@ -170,7 +169,6 @@ vg_sm3_update:
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]
-	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+188]
 	pxor xmm0, xmm0
 	lea esp, [esp-208]
@@ -221,7 +219,6 @@ vg_sm3_finalize:
 	mov DWORD PTR [eax+112], ebx
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
-	mov DWORD PTR [eax+124], ebp
 	mov ebx, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
@@ -321,7 +318,6 @@ vg_sm3_finalize:
 	mov ebx, DWORD PTR [eax+112]
 	mov esi, DWORD PTR [eax+116]
 	mov edi, DWORD PTR [eax+120]
-	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+184]
 	pxor xmm0, xmm0
 	mov ecx, 0
