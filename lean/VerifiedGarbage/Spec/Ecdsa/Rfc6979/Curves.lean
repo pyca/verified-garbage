@@ -71,8 +71,8 @@ def p384 : TableInstance where
   ecdsa := Ecdsa.P384.inst
   tries := 8
 
-/-- `vg_ecdsa_p384_sign` on every target. -/
-def p384SignApi : Api := p384.signApi
+/-- `vg_ecdsa_p384_sign` on every target, with `words` `u64`s of working space. -/
+def p384SignApi (words : Nat := Ecdsa.scratchWords) : Api := TableInstance.signApi { p384 with scratchWords := words }
 
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is

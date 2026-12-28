@@ -14,7 +14,8 @@ module `ecdsa_p384`, for P-384's `Ecdsa.Instance`.
 
 namespace VG.Spec.Ecdsa.P384
 
-/-- `vg_ecdsa_p384_verify` on every target, taking the hash function's output. -/
-def verifyHashApi : Api := inst.verifyHashApi
+/-- `vg_ecdsa_p384_verify` on every target, taking the hash function's
+output, with `words` `u64`s of working space. -/
+def verifyHashApi (words : Nat := scratchWords) : Api := inst.verifyHashApi words
 
 end VG.Spec.Ecdsa.P384

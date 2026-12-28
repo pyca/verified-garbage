@@ -14,7 +14,7 @@ public import VerifiedGarbage.Spec.EcKey.P384
 
 namespace VG.Spec.Ecdh.P384
 
-/-- `vg_ecdh_p384` on every target. -/
-def exchangeApi : Api := Instance.exchangeApi EcKey.P384.inst
+/-- `vg_ecdh_p384` on every target, with `words` `u64`s of working space. -/
+def exchangeApi (words : Nat := EcKey.scratchWords) : Api := Instance.exchangeApi EcKey.P384.inst words
 
 end VG.Spec.Ecdh.P384
