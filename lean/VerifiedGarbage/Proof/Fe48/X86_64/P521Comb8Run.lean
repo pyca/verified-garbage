@@ -124,4 +124,67 @@ theorem res8_ok {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} (h : Terms.
 
 end Result
 
+/-! ## The whole comb -/
+
+/-- What the comb writes. -/
+def fW8 : List (Nat × Nat) := VG.Proof.Fe48.X86_64.P521.Comb.fW ++ [(3328, 21248)]
+
+section Comb
+variable {base : Addr}
+open VG.Proof.Fe48.X86_64.P521.HComb (HTab Far24 wpAssoc wpUnder)
+open VG.Proof.Fe48.X86_64.P521 (tm)
+open VG.Impl.Fe48.X86_64.P521Comb8 (combCode init mid reset halfZ late out KT4 leaves)
+attribute [local irreducible] VG.Spec.P521.p
+open VG.Impl.Fe48.X86_64.P521.Comb (KC)
+
+theorem comb8_ok {M : Impl.Mont.Mod} (h : VG.Proof.Fe48.X86_64.P521.MP M)
+    (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
+    {T : Addr} {xy : Nat → Nat → Fin p × Fin p} {P : Point Cv} {s : State} (hs : Scr s base 8192)
+    (hS : Scr s base 24576) (hF : Far24 base T 202752) (hM : ModOkW M 8192 p s.mem base) (hT : HTab base T xy s)
+    (hH : Terms.Half Cv P) (hordP : mul Cv.n P = .infinity) (ha : AM3 Cv)
+    (hent : ∀ c < 44, ∀ e < 32, Rep Cv (xy c e).1 (xy c e).2 1 (zmul (hVal 6 2 c e) P))
+    {k : Nat} (hk : wordsVal s.mem base 2296 9 = k) :
+    WP isa (combCode M).inlineAll s fun t => KeepRegs (powClob 9) s t ∧ Unch base fW8 s.mem t.mem ∧
+      ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
+      (0 < k → k < Cv.n → Rep Cv (tm base t.mem 1072) (tm base t.mem 1144) (tm base t.mem 1216) (mul k (G Cv))) := by
+  have e : (combCode M).inlineAll = .seq (.block init) (.seq leaves.inlineAll (.seq (.block mid)
+      (.seq leaves.inlineAll (.seq (.block reset) (.seq (halfZ P521Half.stepsH0).inlineAll
+      (.seq (late 5568).inlineAll (.seq (.block reset) (.seq (halfZ P521Half.stepsH1).inlineAll
+      (.seq (late 11552).inlineAll (.seq (.block reset) (.seq (halfZ P521Half.stepsH2).inlineAll
+      (.seq (.block (out ++ P521Tree.setR10 KT4 ++ VG.Impl.Fe48.X86_64.LanesK.kInit))
+      (.seq (P521C6.steps P521Tail.stepsT).inlineAll
+      (.seq (.block (P521Tree.setR10 KC)) (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll)))))))))))))) := by
+    rfl
+  rw [e]
+  refine wpUnder (fun _ h => wpUnder (fun _ h => wpAssoc h) (wpAssoc h)) (wpAssoc ?_)
+  refine WP.seq (WP.mono (front8_ok hs hS hF hT (B := k + VG.Proof.P521.hc0) (by rw [hk]; rfl))
+    fun d ⟨cd, hed, Sd, hbd, hLd, cwd, kwd, kd, Ud, _⟩ => ?_)
+  refine wpUnder (fun _ h => wpUnder (fun _ h => wpUnder (fun _ h => wpUnder (fun _ h => wpUnder
+    (fun _ h => wpUnder (fun _ h => wpAssoc h) (wpAssoc h)) (wpAssoc h)) (wpAssoc h)) (wpAssoc h)) (wpAssoc h))
+    (wpAssoc ?_)
+  refine WP.seq (WP.mono (mid8_ok hF cd hed Sd hbd hLd cwd kwd) fun f ⟨Mf, Hf⟩ => ?_)
+  refine WP.seq (WP.mono (out8_ok Mf.s24) fun g ⟨g10, kg, kk, _, Ug, Wg⟩ => ?_)
+  have Sg : Scr g base 24576 := Mf.s24.of_keepRegs kg (by decide)
+  have sg8 : Scr g base 8192 := Mf.s8.of_keepRegs kg (by decide)
+  have ti := tiT (B := k + VG.Proof.P521.hc0) Mf.s24.rdi Hf Wg Mf.kw Sg g10 kk
+  have Usg : Unch base (frW8 ++ miW8 ++ outW) s.mem g.mem := (Ud.trans Mf.unch).trans Ug
+  refine WP.mono (tailBack_ok h htI (E := EtO xy (k + VG.Proof.P521.hc0)) (envO_ok _ 28 _ P521Tail.hO_ok) ti sg8
+      (Mf.kat.unch Ug (by decide)) (hM.unch Usg (by rw [h.n, h.mo]; decide) hs.nowrap))
+    fun t ⟨Kt, Ut, Mt, Lt, Rt⟩ => ?_
+  refine ⟨((kd.mono (by decide)).trans ((Mf.keep.mono (by decide)).trans (kg.mono (by decide)))).trans Kt,
+    (Usg.trans Ut).cover (by decide), Mt, Lt, fun hk0 hkn => ?_⟩
+  refine Exists.elim (res8_ok hH hordP ha hent hk0 hkn) fun W hWa => ?_
+  have ex : (tm base t.mem 1072 : Fe Cv) = (2 : Fe Cv) * (afx (mul k (G Cv)) * W) :=
+    (Rt 0 (by decide)).trans (congrArg (fun x => 2 * x) (hWa.2.1 0 (by decide)))
+  have ey : (tm base t.mem 1144 : Fe Cv) = (2 : Fe Cv) * (afy (mul k (G Cv)) * W) :=
+    (Rt 1 (by decide)).trans (congrArg (fun x => 2 * x) (hWa.2.1 1 (by decide)))
+  have ez : (tm base t.mem 1216 : Fe Cv) = (2 : Fe Cv) * W :=
+    (Rt 2 (by decide)).trans (congrArg (fun x => 2 * x) (hWa.2.1 2 (by decide)))
+  have hr := VG.Proof.Fe48.X86_64.P521C6.rep2 hH.law (fun h => absurd (congrArg Fin.val h) (by decide +kernel)) hWa.1
+    ex ey ez rfl rfl
+  rw [hWa.2.2]
+  exact hr
+
+end Comb
+
 end VG.Proof.Fe48.X86_64.P521Comb8
