@@ -500,93 +500,52 @@ vg_p521_comb6_ifma:
 	lea r8, QWORD PTR [rdi+10816]
 	lea rdx, QWORD PTR [rdi+4032]
 	call {vg_p521_carry_ifma}
-	movabs rax, 844424930131965
+	xor eax, eax
 	mov QWORD PTR [rdi+7648], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7656], rax
-	movabs rax, 562949953421310
+	mov eax, 1
 	mov QWORD PTR [rdi+7664], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7672], rax
-	movabs rax, 422212465065981
+	xor eax, eax
 	mov QWORD PTR [rdi+7680], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7688], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7696], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7704], rax
-	movabs rax, 844424930131965
 	mov QWORD PTR [rdi+7712], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7720], rax
-	movabs rax, 562949953421310
 	mov QWORD PTR [rdi+7728], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7736], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7744], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7752], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7760], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7768], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7776], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7784], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7792], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7800], rax
-	movabs rax, 844424930131965
 	mov QWORD PTR [rdi+7808], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7816], rax
-	movabs rax, 562949953421310
 	mov QWORD PTR [rdi+7824], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7832], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7840], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7848], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7856], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7864], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7872], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7880], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7888], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7896], rax
-	movabs rax, 844424930131965
 	mov QWORD PTR [rdi+7904], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7912], rax
-	movabs rax, 562949953421310
 	mov QWORD PTR [rdi+7920], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7928], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7936], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7944], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7952], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7960], rax
-	movabs rax, 422212465065981
 	mov QWORD PTR [rdi+7968], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7976], rax
-	movabs rax, 281474976710654
 	mov QWORD PTR [rdi+7984], rax
-	xor eax, eax
 	mov QWORD PTR [rdi+7992], rax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
@@ -596,7 +555,12 @@ vg_p521_comb6_ifma:
 	add r11, 32
 	sub rcx, 1
 	jne 27b
-	call {vg_p521_plane_dbl_ifma}
+	mov ebx, 1
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
 28:
@@ -606,70 +570,70 @@ vg_p521_comb6_ifma:
 	sub rcx, 1
 	jne 28b
 	mov ebx, 86
-29:
-	call {vg_p521_plane_dbl_ifma}
-	sub rbx, 1
-	test rbx, rbx
-	jne 29b
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-210:
+29:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+4032]
 	vmovdqu64 YMMWORD PTR [r11+6240], ymm16
 	add r11, 32
 	sub rcx, 1
-	jne 210b
+	jne 29b
 	mov ebx, 87
-211:
-	call {vg_p521_plane_dbl_ifma}
-	sub rbx, 1
-	test rbx, rbx
-	jne 211b
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-212:
+210:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+4032]
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm16
 	add r11, 32
 	sub rcx, 1
-	jne 212b
+	jne 210b
 	mov ebx, 87
-213:
-	call {vg_p521_plane_dbl_ifma}
-	sub rbx, 1
-	test rbx, rbx
-	jne 213b
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-214:
+211:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+4032]
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm16
 	add r11, 32
 	sub rcx, 1
-	jne 214b
+	jne 211b
 	mov ebx, 87
-215:
-	call {vg_p521_plane_dbl_ifma}
-	sub rbx, 1
-	test rbx, rbx
-	jne 215b
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-216:
+212:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+4032]
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm16
 	add r11, 32
 	sub rcx, 1
-	jne 216b
+	jne 212b
 	mov ebx, 87
-217:
-	call {vg_p521_plane_dbl_ifma}
-	sub rbx, 1
-	test rbx, rbx
-	jne 217b
+	call {vg_p521_plane_dbls_ifma}
+	lea r8, QWORD PTR [rdi+4032]
+	lea r9, QWORD PTR [rdi+7648]
+	lea rdx, QWORD PTR [rdi+4032]
+	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-218:
+213:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+5536]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+6240]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+6592]
@@ -700,17 +664,17 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm23
 	add r11, 32
 	sub rcx, 1
-	jne 218b
+	jne 213b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-219:
+214:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12224]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+11872]
 	vpaddq ymm18, ymm16, ymm17
 	vmovdqu64 YMMWORD PTR [r11+12576], ymm18
 	add r11, 32
 	sub rcx, 1
-	jne 219b
+	jne 214b
 	lea r8, QWORD PTR [rdi+11872]
 	lea r9, QWORD PTR [rdi+12224]
 	lea rdx, QWORD PTR [rdi+12224]
@@ -741,7 +705,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-220:
+215:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12928]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+11872]
 	vmovdqa64 ymm18, ymm16
@@ -750,7 +714,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+13632], ymm18
 	add r11, 32
 	sub rcx, 1
-	jne 220b
+	jne 215b
 	lea r8, QWORD PTR [rdi+13632]
 	lea r9, QWORD PTR [rdi+13632]
 	lea rdx, QWORD PTR [rdi+13984]
@@ -761,7 +725,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-221:
+216:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+13984]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+12576]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -784,7 +748,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14336], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 221b
+	jne 216b
 	lea r8, QWORD PTR [rdi+13280]
 	lea r9, QWORD PTR [rdi+13280]
 	lea rdx, QWORD PTR [rdi+14688]
@@ -797,7 +761,7 @@ vg_p521_comb6_ifma:
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-222:
+217:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+7296]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+4032]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+5888]
@@ -823,17 +787,17 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+8352], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 222b
+	jne 217b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-223:
+218:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8352]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15744]
 	vpaddq ymm18, ymm16, ymm17
 	vmovdqu64 YMMWORD PTR [r11+9056], ymm18
 	add r11, 32
 	sub rcx, 1
-	jne 223b
+	jne 218b
 	lea r8, QWORD PTR [rdi+15744]
 	lea r9, QWORD PTR [rdi+8352]
 	lea rdx, QWORD PTR [rdi+8352]
@@ -864,7 +828,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-224:
+219:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8000]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15744]
 	vmovdqa64 ymm18, ymm16
@@ -873,7 +837,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7648], ymm18
 	add r11, 32
 	sub rcx, 1
-	jne 224b
+	jne 219b
 	lea r8, QWORD PTR [rdi+7648]
 	lea r9, QWORD PTR [rdi+7648]
 	lea rdx, QWORD PTR [rdi+8704]
@@ -884,7 +848,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-225:
+220:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8704]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9056]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -907,7 +871,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+9408], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 225b
+	jne 220b
 	lea r8, QWORD PTR [rdi+9760]
 	lea r9, QWORD PTR [rdi+9760]
 	lea rdx, QWORD PTR [rdi+10464]
@@ -922,26 +886,26 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-226:
+221:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+10112]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r11+10816], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 226b
+	jne 221b
 	lea r8, QWORD PTR [rdi+10112]
 	lea r9, QWORD PTR [rdi+10816]
 	lea rdx, QWORD PTR [rdi+5536]
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-227:
+222:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+5536]
 	vpermq ymm17, ymm16, 78
 	vmovdqu64 YMMWORD PTR [r11+6240], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 227b
+	jne 222b
 	lea r8, QWORD PTR [rdi+10816]
 	lea r9, QWORD PTR [rdi+6240]
 	lea rdx, QWORD PTR [rdi+10816]
@@ -976,7 +940,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-228:
+223:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+14688]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqa64 ymm30, ymm16
@@ -987,7 +951,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 228b
+	jne 223b
 	lea r8, QWORD PTR [rdi+13280]
 	lea r9, QWORD PTR [rdi+9408]
 	lea rdx, QWORD PTR [rdi+13280]
@@ -998,7 +962,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-229:
+224:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12224]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqa64 ymm30, ymm16
@@ -1016,7 +980,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+11520], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 229b
+	jne 224b
 	lea r8, QWORD PTR [rdi+10816]
 	lea r9, QWORD PTR [rdi+10816]
 	lea rdx, QWORD PTR [rdi+11168]
@@ -1035,7 +999,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-230:
+225:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+10464]
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqa64 ymm30, ymm16
@@ -1046,7 +1010,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+11872], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 230b
+	jne 225b
 	lea r8, QWORD PTR [rdi+9760]
 	lea r9, QWORD PTR [rdi+10816]
 	lea rdx, QWORD PTR [rdi+9760]
@@ -1061,7 +1025,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-231:
+226:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8352]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+11872]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+6944]
@@ -1085,14 +1049,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12576], ymm20
 	add r11, 32
 	sub rcx, 1
-	jne 231b
+	jne 226b
 	mov eax, 5
 	kmovw k6, eax
 	mov eax, 10
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-232:
+227:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12928]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+11520]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11872]
@@ -1117,14 +1081,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm23
 	add r11, 32
 	sub rcx, 1
-	jne 232b
+	jne 227b
 	mov eax, 3
 	kmovw k6, eax
 	mov eax, 12
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-233:
+228:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+11520]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+12928]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+4032]
@@ -1143,29 +1107,29 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15040], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 233b
+	jne 228b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-234:
+229:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+15040]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r11+15744], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 234b
+	jne 229b
 	lea r8, QWORD PTR [rdi+15040]
 	lea r9, QWORD PTR [rdi+15744]
 	lea rdx, QWORD PTR [rdi+8000]
 	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-235:
+230:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8000]
 	vpermq ymm17, ymm16, 78
 	vmovdqu64 YMMWORD PTR [r11+9056], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 235b
+	jne 230b
 	lea r8, QWORD PTR [rdi+9056]
 	lea r9, QWORD PTR [rdi+15744]
 	lea rdx, QWORD PTR [rdi+9056]
@@ -1196,7 +1160,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-236:
+231:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+5888]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13984]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1219,7 +1183,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14336], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 236b
+	jne 231b
 	lea r8, QWORD PTR [rdi+9056]
 	lea r9, QWORD PTR [rdi+14336]
 	lea rdx, QWORD PTR [rdi+14336]
@@ -1230,7 +1194,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-237:
+232:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+12576]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+4032]
@@ -1255,14 +1219,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14688], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 237b
+	jne 232b
 	lea r8, QWORD PTR [rdi+14336]
 	lea r9, QWORD PTR [rdi+14688]
 	lea rdx, QWORD PTR [rdi+14336]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-238:
+233:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+14336]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+6240]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1290,7 +1254,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+13280], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 238b
+	jne 233b
 	lea r8, QWORD PTR [rdi+9056]
 	lea r9, QWORD PTR [rdi+13280]
 	lea rdx, QWORD PTR [rdi+9056]
@@ -1301,7 +1265,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-239:
+234:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12224]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+12576]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+4032]
@@ -1326,14 +1290,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7648], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 239b
+	jne 234b
 	lea r8, QWORD PTR [rdi+9056]
 	lea r9, QWORD PTR [rdi+7648]
 	lea rdx, QWORD PTR [rdi+9056]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-240:
+235:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9056]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+6240]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1345,7 +1309,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+10464], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 240b
+	jne 235b
 	lea r8, QWORD PTR [rdi+8704]
 	lea r9, QWORD PTR [rdi+7296]
 	lea rdx, QWORD PTR [rdi+8704]
@@ -1364,7 +1328,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-241:
+236:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+11168]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+9408]
@@ -1389,10 +1353,10 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm25
 	add r11, 32
 	sub rcx, 1
-	jne 241b
+	jne 236b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-242:
+237:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8704]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+5536]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+8352]
@@ -1413,29 +1377,29 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12928], ymm23
 	add r11, 32
 	sub rcx, 1
-	jne 242b
+	jne 237b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-243:
+238:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12928]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r11+8000], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 243b
+	jne 238b
 	lea r8, QWORD PTR [rdi+12928]
 	lea r9, QWORD PTR [rdi+8000]
 	lea rdx, QWORD PTR [rdi+15744]
 	call {vg_p521_mul_ca_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-244:
+239:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+15744]
 	vpermq ymm17, ymm16, 78
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 244b
+	jne 239b
 	lea r8, QWORD PTR [rdi+6592]
 	lea r9, QWORD PTR [rdi+8000]
 	lea rdx, QWORD PTR [rdi+6592]
@@ -1466,7 +1430,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-245:
+240:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6944]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9760]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1478,7 +1442,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+5888], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 245b
+	jne 240b
 	lea r8, QWORD PTR [rdi+6592]
 	lea r9, QWORD PTR [rdi+5888]
 	lea rdx, QWORD PTR [rdi+5888]
@@ -1489,7 +1453,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-246:
+241:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+13280]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+8352]
@@ -1514,14 +1478,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+4032], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 246b
+	jne 241b
 	lea r8, QWORD PTR [rdi+5888]
 	lea r9, QWORD PTR [rdi+4032]
 	lea rdx, QWORD PTR [rdi+5888]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-247:
+242:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+5888]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13984]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1545,7 +1509,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7648], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 247b
+	jne 242b
 	lea r8, QWORD PTR [rdi+6592]
 	lea r9, QWORD PTR [rdi+7648]
 	lea rdx, QWORD PTR [rdi+6592]
@@ -1556,7 +1520,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-248:
+243:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9056]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+8352]
@@ -1581,14 +1545,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 248b
+	jne 243b
 	lea r8, QWORD PTR [rdi+6592]
 	lea r9, QWORD PTR [rdi+7296]
 	lea rdx, QWORD PTR [rdi+6592]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-249:
+244:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13984]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1600,7 +1564,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15392], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 249b
+	jne 244b
 	lea r8, QWORD PTR [rdi+11872]
 	lea r9, QWORD PTR [rdi+14688]
 	lea rdx, QWORD PTR [rdi+11872]
@@ -1619,7 +1583,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-250:
+245:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12576]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+6240]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+12224]
@@ -1650,10 +1614,10 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+9408], ymm23
 	add r11, 32
 	sub rcx, 1
-	jne 250b
+	jne 245b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-251:
+246:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+11168]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1687,7 +1651,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15744], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 251b
+	jne 246b
 	lea r8, QWORD PTR [rdi+10464]
 	lea r9, QWORD PTR [rdi+8704]
 	lea rdx, QWORD PTR [rdi+8000]
@@ -1702,26 +1666,26 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-252:
+247:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+4032]
 	vpermq ymm17, ymm16, 177
 	vmovdqu64 YMMWORD PTR [r11+5888], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 252b
+	jne 247b
 	lea r8, QWORD PTR [rdi+4032]
 	lea r9, QWORD PTR [rdi+5888]
 	lea rdx, QWORD PTR [rdi+9760]
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-253:
+248:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9760]
 	vpermq ymm17, ymm16, 78
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 253b
+	jne 248b
 	lea r8, QWORD PTR [rdi+5888]
 	lea r9, QWORD PTR [rdi+6944]
 	lea rdx, QWORD PTR [rdi+5888]
@@ -1788,13 +1752,13 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-254:
+249:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+3680]
 	vpermq ymm17, ymm16, 255
 	vmovdqu64 YMMWORD PTR [r11+8352], ymm17
 	add r11, 32
 	sub rcx, 1
-	jne 254b
+	jne 249b
 	lea r8, QWORD PTR [rdi+8352]
 	lea r9, QWORD PTR [rdi+10112]
 	lea rdx, QWORD PTR [rdi+8352]
@@ -1809,7 +1773,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-255:
+250:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1824,7 +1788,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 255b
+	jne 250b
 	lea r8, QWORD PTR [rdi+8704]
 	lea r9, QWORD PTR [rdi+7296]
 	lea rdx, QWORD PTR [rdi+7296]
@@ -1835,7 +1799,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-256:
+251:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -1862,14 +1826,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14688], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 256b
+	jne 251b
 	lea r8, QWORD PTR [rdi+7296]
 	lea r9, QWORD PTR [rdi+14688]
 	lea rdx, QWORD PTR [rdi+7296]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-257:
+252:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+7296]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1887,7 +1851,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14336], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 257b
+	jne 252b
 	lea r8, QWORD PTR [rdi+13984]
 	lea rdx, QWORD PTR [rdi+13984]
 	call {vg_p521_carry_ifma}
@@ -1896,7 +1860,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-258:
+253:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1914,7 +1878,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12928], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 258b
+	jne 253b
 	lea r8, QWORD PTR [rdi+8704]
 	lea r9, QWORD PTR [rdi+12928]
 	lea rdx, QWORD PTR [rdi+8704]
@@ -1925,7 +1889,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-259:
+254:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12576]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -1952,14 +1916,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 259b
+	jne 254b
 	lea r8, QWORD PTR [rdi+8704]
 	lea r9, QWORD PTR [rdi+12224]
 	lea rdx, QWORD PTR [rdi+8704]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-260:
+255:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8704]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -1977,7 +1941,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15392], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 260b
+	jne 255b
 	lea r8, QWORD PTR [rdi+6240]
 	lea rdx, QWORD PTR [rdi+6240]
 	call {vg_p521_carry_ifma}
@@ -1986,7 +1950,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-261:
+256:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2001,7 +1965,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+9760], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 261b
+	jne 256b
 	lea r8, QWORD PTR [rdi+13280]
 	lea r9, QWORD PTR [rdi+9760]
 	lea rdx, QWORD PTR [rdi+9760]
@@ -2012,7 +1976,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-262:
+257:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6944]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2039,14 +2003,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+10464], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 262b
+	jne 257b
 	lea r8, QWORD PTR [rdi+9760]
 	lea r9, QWORD PTR [rdi+10464]
 	lea rdx, QWORD PTR [rdi+9760]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-263:
+258:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9760]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2064,7 +2028,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+5536], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 263b
+	jne 258b
 	lea r8, QWORD PTR [rdi+5888]
 	lea rdx, QWORD PTR [rdi+5888]
 	call {vg_p521_carry_ifma}
@@ -2073,7 +2037,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-264:
+259:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2091,7 +2055,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+4032], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 264b
+	jne 259b
 	lea r8, QWORD PTR [rdi+13280]
 	lea r9, QWORD PTR [rdi+4032]
 	lea rdx, QWORD PTR [rdi+13280]
@@ -2102,7 +2066,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-265:
+260:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+7648]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2129,14 +2093,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 265b
+	jne 260b
 	lea r8, QWORD PTR [rdi+13280]
 	lea r9, QWORD PTR [rdi+6592]
 	lea rdx, QWORD PTR [rdi+13280]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-266:
+261:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+13280]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2154,7 +2118,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+14688], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 266b
+	jne 261b
 	lea r8, QWORD PTR [rdi+10112]
 	lea rdx, QWORD PTR [rdi+10112]
 	call {vg_p521_carry_ifma}
@@ -2163,7 +2127,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-267:
+262:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2178,7 +2142,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 267b
+	jne 262b
 	lea r8, QWORD PTR [rdi+15744]
 	lea r9, QWORD PTR [rdi+7296]
 	lea rdx, QWORD PTR [rdi+7296]
@@ -2189,7 +2153,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-268:
+263:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12928]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2216,14 +2180,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 268b
+	jne 263b
 	lea r8, QWORD PTR [rdi+7296]
 	lea r9, QWORD PTR [rdi+12224]
 	lea rdx, QWORD PTR [rdi+7296]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-269:
+264:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+7296]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2241,7 +2205,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+8704], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 269b
+	jne 264b
 	lea r8, QWORD PTR [rdi+12576]
 	lea rdx, QWORD PTR [rdi+12576]
 	call {vg_p521_carry_ifma}
@@ -2250,7 +2214,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-270:
+265:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2268,7 +2232,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 270b
+	jne 265b
 	lea r8, QWORD PTR [rdi+15744]
 	lea r9, QWORD PTR [rdi+6944]
 	lea rdx, QWORD PTR [rdi+15744]
@@ -2279,7 +2243,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-271:
+266:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+10464]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2306,14 +2270,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+4032], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 271b
+	jne 266b
 	lea r8, QWORD PTR [rdi+15744]
 	lea r9, QWORD PTR [rdi+4032]
 	lea rdx, QWORD PTR [rdi+15744]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-272:
+267:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+15744]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2331,7 +2295,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7648], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 272b
+	jne 267b
 	lea r8, QWORD PTR [rdi+9760]
 	lea rdx, QWORD PTR [rdi+9760]
 	call {vg_p521_carry_ifma}
@@ -2340,7 +2304,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-273:
+268:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2355,7 +2319,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 273b
+	jne 268b
 	lea r8, QWORD PTR [rdi+8000]
 	lea r9, QWORD PTR [rdi+6592]
 	lea rdx, QWORD PTR [rdi+6592]
@@ -2366,7 +2330,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-274:
+269:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+13280]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2393,14 +2357,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 274b
+	jne 269b
 	lea r8, QWORD PTR [rdi+6592]
 	lea r9, QWORD PTR [rdi+12224]
 	lea rdx, QWORD PTR [rdi+6592]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-275:
+270:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2418,7 +2382,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+7296], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 275b
+	jne 270b
 	lea r8, QWORD PTR [rdi+12928]
 	lea rdx, QWORD PTR [rdi+12928]
 	call {vg_p521_carry_ifma}
@@ -2427,7 +2391,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_carry_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-276:
+271:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+13632]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2445,7 +2409,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6944], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 276b
+	jne 271b
 	lea r8, QWORD PTR [rdi+8000]
 	lea r9, QWORD PTR [rdi+6944]
 	lea rdx, QWORD PTR [rdi+8000]
@@ -2456,7 +2420,7 @@ vg_p521_comb6_ifma:
 	call {vg_p521_mul_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-277:
+272:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+10464]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -2483,14 +2447,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15744], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 277b
+	jne 272b
 	lea r8, QWORD PTR [rdi+8000]
 	lea r9, QWORD PTR [rdi+15744]
 	lea rdx, QWORD PTR [rdi+8000]
 	call {vg_p521_mul_cb_ifma}
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-278:
+273:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8000]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+10816]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2508,7 +2472,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+13280], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 278b
+	jne 273b
 	lea r8, QWORD PTR [rdi+4032]
 	lea rdx, QWORD PTR [rdi+4032]
 	call {vg_p521_carry_ifma}
@@ -2653,7 +2617,7 @@ vg_p521_comb6_ifma:
 	vpsraq ymm28, ymm28, 63
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-279:
+274:
 	vpxorq ymm16, ymm16, ymm16
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [r11+13984]
@@ -2705,10 +2669,10 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 279b
+	jne 274b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-280:
+275:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+12224]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+3680]
 	vpermq ymm18, ymm16, 238
@@ -2718,10 +2682,10 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 280b
+	jne 275b
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-281:
+276:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+11520]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+3680]
 	vpxorq ymm18, ymm18, ymm18
@@ -2734,13 +2698,13 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+9408], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 281b
+	jne 276b
 	lea r8, QWORD PTR [rdi+9408]
 	lea r9, QWORD PTR [rdi+13632]
 	lea rdx, QWORD PTR [rdi+9408]
 	call {vg_p521_mul_ifma}
 	mov ebx, 87
-282:
+277:
 	lea rcx, QWORD PTR [rbx-2]
 	mov rdx, rcx
 	sar rdx, 63
@@ -2795,7 +2759,7 @@ vg_p521_comb6_ifma:
 	vpsraq ymm28, ymm28, 63
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-283:
+278:
 	vpxorq ymm16, ymm16, ymm16
 	vpxorq ymm17, ymm17, ymm17
 	vmovdqu64 ymm18, YMMWORD PTR [r11+13984]
@@ -2847,12 +2811,12 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 283b
+	jne 278b
 	mov eax, 7
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-284:
+279:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2886,7 +2850,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+15040], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 284b
+	jne 279b
 	lea r8, QWORD PTR [rdi+15040]
 	lea r9, QWORD PTR [rdi+6944]
 	lea rdx, QWORD PTR [rdi+15040]
@@ -2897,7 +2861,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-285:
+280:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+15040]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -2949,7 +2913,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+11168], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 285b
+	jne 280b
 	lea r8, QWORD PTR [rdi+6944]
 	lea r9, QWORD PTR [rdi+11168]
 	lea rdx, QWORD PTR [rdi+11168]
@@ -2960,7 +2924,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-286:
+281:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+3680]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+11168]
@@ -3000,7 +2964,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+10464], ymm20
 	add r11, 32
 	sub rcx, 1
-	jne 286b
+	jne 281b
 	lea r8, QWORD PTR [rdi+6944]
 	lea r9, QWORD PTR [rdi+10464]
 	lea rdx, QWORD PTR [rdi+10464]
@@ -3009,7 +2973,7 @@ vg_p521_comb6_ifma:
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-287:
+282:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+11168]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -3049,7 +3013,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+6592], ymm22
 	add r11, 32
 	sub rcx, 1
-	jne 287b
+	jne 282b
 	lea r8, QWORD PTR [rdi+6944]
 	lea r9, QWORD PTR [rdi+6592]
 	lea rdx, QWORD PTR [rdi+6592]
@@ -3060,7 +3024,7 @@ vg_p521_comb6_ifma:
 	kmovw k7, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-288:
+283:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+10464]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+12224]
@@ -3084,7 +3048,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+9408], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 288b
+	jne 283b
 	lea r8, QWORD PTR [rdi+9408]
 	lea r9, QWORD PTR [rdi+6944]
 	lea rdx, QWORD PTR [rdi+9408]
@@ -3093,7 +3057,7 @@ vg_p521_comb6_ifma:
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-289:
+284:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+12224]
 	vpxorq ymm18, ymm18, ymm18
@@ -3104,14 +3068,14 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+12224], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 289b
+	jne 284b
 	sub rbx, 1
-	jne 282b
+	jne 277b
 	mov eax, 7
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-290:
+285:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+6592]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9408]
 	vpxorq ymm18, ymm18, ymm18
@@ -3131,7 +3095,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+8000], ymm19
 	add r11, 32
 	sub rcx, 1
-	jne 290b
+	jne 285b
 	lea r8, QWORD PTR [rdi+8000]
 	lea r9, QWORD PTR [rdi+15744]
 	lea rdx, QWORD PTR [rdi+8000]
@@ -3140,7 +3104,7 @@ vg_p521_comb6_ifma:
 	kmovw k6, eax
 	lea r11, QWORD PTR [rdi]
 	mov ecx, 11
-291:
+286:
 	vmovdqu64 ymm16, YMMWORD PTR [r11+8000]
 	vmovdqu64 ymm17, YMMWORD PTR [r11+9408]
 	vmovdqu64 ymm18, YMMWORD PTR [r11+3680]
@@ -3163,7 +3127,7 @@ vg_p521_comb6_ifma:
 	vmovdqu64 YMMWORD PTR [r11+11872], ymm21
 	add r11, 32
 	sub rcx, 1
-	jne 291b
+	jne 286b
 	lea r8, QWORD PTR [rdi+11872]
 	lea r9, QWORD PTR [rdi+10816]
 	call {vg_p521_mul_cb_r_ifma}
