@@ -328,11 +328,12 @@ theorem keyBody_ok {s : State} (hL : (layK w s).Ok) (hk : KOk w (layK w s)) (he 
 
 /-- `vg_hkdf_key`: its frame, the arguments, and HMAC's `init` through the table. -/
 theorem key_correct {s : State} (hw : HOk w) (hsp : NoSp (Impl.Hkdf.X86.keyBody f))
+    (hfp : noFp (Impl.Hkdf.X86.keyBody f) = true)
     (hp : (keyR w f ns kStack).pre s) :
     WP isa (Impl.Hkdf.X86.key f) s fun s' => abiPreserved s s' ∧ (keyR w f ns kStack).post s s' := by
   obtain ⟨hL, hk⟩ := layK_ok hw hp
   have he := entryK hp
-  refine WP.mono (frame_ok hL he hsp (keyBody_ok hL hk he)) fun s' ⟨ha, u, ⟨hi, ho⟩, hm⟩ => ⟨ha, ?_, ?_⟩
+  refine WP.mono (frame_ok hL he hsp hfp (keyBody_ok hL hk he)) fun s' ⟨ha, u, ⟨hi, ho⟩, hm⟩ => ⟨ha, ?_, ?_⟩
   all_goals
     have hS : w.ok.hH.SH.stateBytes ≤ 192 := by rw [w.ok.hH.hS]; exact hk.hw.2.1
     have nk := hk.nk; rw [layK_a (by decide)] at nk
@@ -954,11 +955,11 @@ theorem extractBody_ok {s : State} (hL : (layX w s).Ok) (hx : XOk w (layX w s)) 
 /-- `vg_hkdf_extract`: its frame, `B`, and HMAC's `init`, `update` and
 `finalize` through the table. -/
 theorem extract_correct {w : HVar} {f : Fns} {ns : List String} {s : State} (hw : HOk w)
-    (hsp : NoSp (Impl.Hkdf.X86.extractBody f)) (hp : (extractR w f ns xStack).pre s) :
+    (hsp : NoSp (Impl.Hkdf.X86.extractBody f)) (hfp : noFp (Impl.Hkdf.X86.extractBody f) = true) (hp : (extractR w f ns xStack).pre s) :
     WP isa (Impl.Hkdf.X86.extract f) s fun s' => abiPreserved s s' ∧ (extractR w f ns xStack).post s s' := by
   obtain ⟨hL, hx⟩ := layX_ok hw hp
   have he := entryX hp
-  refine WP.mono (frame_ok hL he hsp (extractBody_ok hL hx he)) fun s' ⟨ha, u, hu, hm⟩ => ⟨ha, ?_⟩
+  refine WP.mono (frame_ok hL he hsp hfp (extractBody_ok hL hx he)) fun s' ⟨ha, u, hu, hm⟩ => ⟨ha, ?_⟩
   show Spec.Sha256.bytesAt s'.mem ((arg s 4).setWidth 64) w.F.H.D = Spec.Hmac.hmacBlockKey w.ok.hH.SH.H _ _
   rw [← hu]
   simp only [Spec.Sha256.bytesAt]

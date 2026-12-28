@@ -1303,12 +1303,12 @@ theorem expandBody_ok {s : State} (hL : (layE w s).Ok) (hx : EOk w (layE w s)) (
 /-- `vg_hkdf_expand`: its frame, `D` and `B`, and for each block HMAC's
 `update` and `finalize` through the table. -/
 theorem expand_correct {w : HVar} {f : Fns} {ns : List String} {s : State} (hw : HOk w)
-    (hsp : NoSp (Impl.Hkdf.X86.expandBody f)) (hp : (expandR w f ns eStack).pre s) :
+    (hsp : NoSp (Impl.Hkdf.X86.expandBody f)) (hfp : noFp (Impl.Hkdf.X86.expandBody f) = true) (hp : (expandR w f ns eStack).pre s) :
     WP isa (Impl.Hkdf.X86.expand f) s fun s' => abiPreserved s s' ∧ (expandR w f ns eStack).post s s' := by
   obtain ⟨hL, hx⟩ := layE_ok hw hp
   have he := entryE hp
   have ol : (arg s 4).toNat ≤ 255 * w.F.H.D := hp.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine WP.mono (frame_ok hL he hsp (expandBody_ok hL hx he)) fun s' ⟨ha, u, hu, hm⟩ => ⟨ha, fun prk hk => ?_⟩
+  refine WP.mono (frame_ok hL he hsp hfp (expandBody_ok hL hx he)) fun s' ⟨ha, u, hu, hm⟩ => ⟨ha, fun prk hk => ?_⟩
   have a0 := layE_a (w := w) (s := s) (i := 0) (by decide)
   have a1 := layE_a (w := w) (s := s) (i := 1) (by decide)
   have a2 := layE_a (w := w) (s := s) (i := 2) (by decide)

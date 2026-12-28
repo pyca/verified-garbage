@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.HmacTable.X86
 public import VerifiedGarbage.Impl.Hkdf.X86
 public import VerifiedGarbage.Proof.Framework.X86.Wp
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
 public import VerifiedGarbage.Proof.Framework.X86.Taint
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
@@ -24,7 +25,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 # HKDF on x86 (32-bit): where everything is, between a frame's entry and release
 
 The three functions share a shape (`Impl/Hkdf/X86.lean`): a frame of `FB`
-bytes, whose first 16 hold our caller's `ebx`, `esi`, `edi` and `ebp`,
+bytes, whose first 16 hold our caller's `ebx`, `esi` and `edi`,
 below which the calls use `cb` bytes; our `NA` arguments above it and the
 return address, one of them (`ti`) the table `hmac`; and one buffer they
 write (`W`). `Lay` is what of a call is public: `esp` on entry (`E`), the
@@ -606,15 +607,17 @@ theorem entry_ok (hL : L.Ok) {s : State} (he : Entry K L s) :
 the allocation, and ends in `Ctx` with our caller's registers restored; on
 return, `abiPreserved` holds, and the memory is the body's but in the frame. -/
 theorem frame_ok (hL : L.Ok) {s : State} (he : Entry K L s) {body : Prog isa} (hsp : NoSp body)
-    {R : State → Prop}
+    (hfp : noFp body = true) {R : State → Prop}
     (hb : WP isa body (allocFrame S.FB s) fun u => Ctx K L s.gpr s.mem s.syms u ∧
       (∀ p ∈ Impl.Hkdf.X86.saved, u.gpr p.1 = s.gpr p.1) ∧ R u) :
     WP isa (.frame (.alloc S.FB) body (.free S.FB)) s fun s' => abiPreserved s s' ∧
       ∃ u, R u ∧ Frame [L.FR] u.mem s'.mem := by
   have := hL.e0; have := hL.s0; have := S.N_eq
+  refine WP.of_fp (by simp only [noFp, Code.all] at hfp ⊢; rw [hfp]; rfl) ?_
   refine WP.frameAlloc (by omega_arith) hL.s1 hL.s2 (by rw [he.esp]; omega_arith) hsp
     (WP.mono hb fun u ⟨hc, hs, hr⟩ m v hm => ?_)
   rw [he.esp, hL.FR_eq] at hm
+  intro hbp
   refine ⟨⟨fun r hr => ?_, ?_⟩, u, hr, hm⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -624,8 +627,7 @@ theorem frame_ok (hL : L.Ok) {s : State} (he : Entry K L s) {body : Prog isa} (h
         freed_gpr S.FB u (q := .esi) (by decide)]; exact hs (.esi, 4) (by decide)
     · rw [show ({ freed S.FB u with mem := m, unknowns := v } : State).gpr .edi = u.gpr .edi from
         freed_gpr S.FB u (q := .edi) (by decide)]; exact hs (.edi, 8) (by decide)
-    · rw [show ({ freed S.FB u with mem := m, unknowns := v } : State).gpr .ebp = u.gpr .ebp from
-        freed_gpr S.FB u (q := .ebp) (by decide)]; exact hs (.ebp, 12) (by decide)
+    · exact hbp
     · show (freed S.FB u).gpr .esp = s.gpr .esp
       rw [freed_esp, hc.esp, he.esp, BitVec.sub_add_cancel]
   · have hret : (s.gpr .esp).setWidth 64 = L.B + BitVec.ofNat 64 S.N := by rw [he.esp, hL.B_eq, BitVec.sub_add_cancel]

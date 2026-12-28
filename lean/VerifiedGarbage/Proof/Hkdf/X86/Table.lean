@@ -109,38 +109,61 @@ theorem args_of7 {s₁ s₂ : State} (e₀ : arg s₁ 0 = arg s₂ 0) (e₁ : ar
 
 /-! ## No instruction writes `esp` but the frames' -/
 
+/-- No instruction of `x` writes `r`. -/
+abbrev OkR (r : Reg) (x : Prog isa) : Prop := x.allInstrs (fun i => !Taint.clobbers i r) = true
+
 /-- No instruction of `x` writes `esp`. -/
-abbrev OkP (x : Prog isa) : Prop := x.allInstrs (fun i => !Taint.clobbers i .esp) = true
+abbrev OkP (x : Prog isa) : Prop := OkR .esp x
 
-theorem okP_seq {a b : Prog isa} (ha : OkP a) (hb : OkP b) : OkP (.seq a b) := by
+section
+variable {r : Reg}
+
+theorem okP_seq {a b : Prog isa} (ha : OkR r a) (hb : OkR r b) : OkR r (.seq a b) := by
   show (a.allInstrs _ && b.allInstrs _) = true; rw [ha, hb]; rfl
 
-theorem okP_ite {cnd : Cond} {a b : Prog isa} (ha : OkP a) (hb : OkP b) : OkP (.ite cnd a b) := by
+theorem okP_ite {cnd : Cond} {a b : Prog isa} (ha : OkR r a) (hb : OkR r b) : OkR r (.ite cnd a b) := by
   show (a.allInstrs _ && b.allInstrs _) = true; rw [ha, hb]; rfl
 
-theorem okP_loop {cnd : Cond} {a : Prog isa} (ha : OkP a) : OkP (.loop a cnd) := ha
+theorem okP_loop {cnd : Cond} {a : Prog isa} (ha : OkR r a) : OkR r (.loop a cnd) := ha
+
+end
+
+/-- `Code.allInstrs p` from `Code.all p`. -/
+theorem allInstrs_of_all {p : Instr → Bool} {c : Prog isa} (h : c.all p = true) : c.allInstrs p = true := by
+  induction c with
+  | block is => induction is <;> simp_all [Code.all, Code.allInstrs]
+  | _ => simp_all [Code.all, Code.allInstrs]
 
 theorem okP_of_noSp {c : Prog isa} (h : NoSp c) : OkP c := by
-  rw [OkP, Code.allInstrs_eq, List.all_eq_true]
+  rw [OkP, OkR, Code.allInstrs_eq, List.all_eq_true]
   intro i hi; simp [h i hi]
 
-/-- No instruction of any of the functions `ts` writes `esp`. -/
-def FnsOk (ts : List (String × Prog isa)) : Prop := ∀ q ∈ ts, OkP q.2
+/-- No instruction of any of the functions `ts` writes `r`. -/
+abbrev FnsOkR (r : Reg) (ts : List (String × Prog isa)) : Prop := ∀ q ∈ ts, OkR r q.2
 
-theorem icalls_okP : ∀ {ts : List (String × Prog isa)}, FnsOk ts → OkP (Code.icalls (.callr .eax) ts)
+/-- No instruction of any of the functions `ts` writes `esp`. -/
+abbrev FnsOk (ts : List (String × Prog isa)) : Prop := FnsOkR .esp ts
+
+theorem icalls_okP {r : Reg} (hr : r = .esp ∨ r = .ebp) :
+    ∀ {ts : List (String × Prog isa)}, FnsOkR r ts → OkR r (Code.icalls (.callr .eax) ts)
   | [], _ => rfl
   | q :: ts, h => by
     have hq := h q (List.mem_cons_self ..)
-    have ih := icalls_okP (ts := ts) fun r hr => h r (List.mem_cons_of_mem _ hr)
+    have ih := icalls_okP hr (ts := ts) fun r hr => h r (List.mem_cons_of_mem _ hr)
     show (Code.icalls (.callr .eax) (q :: ts)).allInstrs _ = true
     simp only [Code.icalls, Code.allInstrs, show q.2.allInstrs _ = true from hq,
-      show (Code.icalls (.callr .eax) ts).allInstrs _ = true from ih, Bool.and_true]; rfl
+      show (Code.icalls (.callr .eax) ts).allInstrs _ = true from ih, Bool.and_true]
+    rcases hr with rfl | rfl <;> rfl
+
+theorem tcall_okR {r : Reg} (hr : r = .esp ∨ r = .ebp) {F ti j : Nat} {ts : List (String × Prog isa)}
+    {rs : List Reg} (h : FnsOkR r ts) : OkR r (Impl.Hkdf.X86.tcall F ti j ts rs) := by
+  show ((!Taint.clobbers (.push rs) r) && ((!Taint.clobbers (.mov .eax _) r && true) &&
+    ((!Taint.clobbers (.mov .eax _) r && true) && (Code.icalls (.callr .eax) ts).allInstrs _)) &&
+    !Taint.clobbers (.pop .eax rs.length) r) = true
+  rw [icalls_okP hr h]; rcases hr with rfl | rfl <;> rfl
 
 theorem tcall_okP {F ti j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (h : FnsOk ts) :
-    OkP (Impl.Hkdf.X86.tcall F ti j ts rs) := by
-  show ((!Taint.clobbers (.push rs) .esp) && (true && (true && (Code.icalls (.callr .eax) ts).allInstrs _)) &&
-    !Taint.clobbers (.pop .eax rs.length) .esp) = true
-  rw [icalls_okP h]; rfl
+    OkP (Impl.Hkdf.X86.tcall F ti j ts rs) := tcall_okR (.inl rfl) h
 
 theorem fnsOk_of (vs : List HVar) : FnsOk (fnsOf vs).init ∧ FnsOk (fnsOf vs).upd ∧ FnsOk (fnsOf vs).fin := by
   refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq
@@ -165,12 +188,40 @@ theorem block_okP (vs : List HVar) : OkP (Impl.Hkdf.X86.block (fnsOf vs)) := by
 theorem expandBody_okP (vs : List HVar) : OkP (Impl.Hkdf.X86.expandBody (fnsOf vs)) :=
   okP_seq rfl (okP_seq rfl (okP_seq (okP_ite (okP_loop (block_okP vs)) rfl) rfl))
 
+/-! ## No instruction writes `ebp` -/
+
+theorem fnsFp_of (vs : List HVar) :
+    FnsOkR .ebp (fnsOf vs).init ∧ FnsOkR .ebp (fnsOf vs).upd ∧ FnsOkR .ebp (fnsOf vs).fin := by
+  refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq
+  · exact allInstrs_of_all (Proof.Pbkdf2.Whole.X86.Any.hmacInitAny_fp (F := w.F) w.ok)
+  · exact allInstrs_of_all w.ok.hH.updFp
+  · exact allInstrs_of_all w.ok.hfFp
+
+theorem keyBody_fp (vs : List HVar) : noFp (Impl.Hkdf.X86.keyBody (fnsOf vs)) = true :=
+  Code.all_of_allInstrs (okP_seq (r := .ebp) rfl (okP_seq rfl (okP_seq (tcall_okR (.inr rfl) (fnsFp_of vs).1) rfl)))
+
+theorem extractBody_fp (vs : List HVar) : noFp (Impl.Hkdf.X86.extractBody (fnsOf vs)) = true := by
+  have h := fnsFp_of vs
+  have hr : Reg.ebp = .esp ∨ Reg.ebp = .ebp := .inr rfl
+  exact Code.all_of_allInstrs (okP_seq (r := .ebp) rfl (okP_seq rfl (okP_seq rfl (okP_seq (tcall_okR hr h.1)
+    (okP_seq rfl (okP_seq (tcall_okR hr h.2.1) (okP_seq rfl (okP_seq (tcall_okR hr h.2.2) rfl))))))))
+
+theorem block_fp (vs : List HVar) : OkR .ebp (Impl.Hkdf.X86.block (fnsOf vs)) := by
+  have h := fnsFp_of vs
+  have hr : Reg.ebp = .esp ∨ Reg.ebp = .ebp := .inr rfl
+  exact okP_seq rfl (okP_seq rfl (okP_seq rfl (okP_seq (tcall_okR hr h.2.1) (okP_seq rfl (okP_seq (tcall_okR hr h.2.1)
+    (okP_seq rfl (okP_seq (tcall_okR hr h.2.1) (okP_seq rfl (okP_seq (tcall_okR hr h.2.2)
+    (okP_seq (okP_seq rfl (okP_ite rfl rfl)) (okP_seq rfl (okP_seq rfl rfl))))))))))))
+
+theorem expandBody_fp (vs : List HVar) : noFp (Impl.Hkdf.X86.expandBody (fnsOf vs)) = true :=
+  Code.all_of_allInstrs (okP_seq (r := .ebp) rfl (okP_seq rfl (okP_seq (okP_ite (okP_loop (block_fp vs)) rfl) rfl)))
+
 /-- The frame's body of a function whose instructions write no `esp`, and
 the function, whose only writes of it are its frame's. -/
 theorem frame_sp {n : Nat} {c : Prog isa} (h : OkP c) :
     (Code.frame (.alloc n) c (.free n) : Prog isa).all (fun i => !isa.writesSp i) = true := by
   refine Code.all_of_allInstrs ?_
-  simp only [OkP, Proof.Pbkdf2.Whole.X86.clobbers_esp] at h
+  simp only [OkP, OkR, Proof.Pbkdf2.Whole.X86.clobbers_esp] at h
   simp only [Code.allInstrs, h]
   rfl
 
@@ -199,7 +250,7 @@ theorem keyT_ok (hO : OK vs) (hS : Streams vs) {s : State} (h : (keyTab vs).pre 
     WP isa (Impl.Hkdf.X86.key (fnsOf vs)) s fun s' => abiPreserved s s' ∧ (keyTab vs).post s s' := by
   obtain ⟨w, hv, hp, hix⟩ := h
   have nt : (arg s 3).toNat + 24 ≤ 2 ^ 32 := hp.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine WP.mono (key_correct (hO.2.2.2 w hv) (NoSp.of_all (keyBody_okP vs)) hp) fun s' ⟨hg, hpost⟩ =>
+  refine WP.mono (key_correct (hO.2.2.2 w hv) (NoSp.of_all (keyBody_okP vs)) (keyBody_fp vs) hp) fun s' ⟨hg, hpost⟩ =>
     ⟨hg, fun H S hH hSt => ?_⟩
   rw [streams_of hS hv nt hix hH hSt]
   exact hpost
@@ -480,7 +531,7 @@ theorem extractT_ok (hO : OK vs) {s : State} (h : (extractTab vs).pre s) :
   obtain ⟨w, hv, hp, hix⟩ := h
   have hw := hO.2.2.2 w hv
   have nt : (arg s 6).toNat + 24 ≤ 2 ^ 32 := hp.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine WP.mono (extract_correct hw (NoSp.of_all (extractBody_okP vs)) hp) fun s' ⟨hg, hpost⟩ =>
+  refine WP.mono (extract_correct hw (NoSp.of_all (extractBody_okP vs)) (extractBody_fp vs) hp) fun s' ⟨hg, hpost⟩ =>
     ⟨hg, fun H F hH hF => ?_⟩
   obtain rfl := Option.some.inj (hH.symm.trans (hashAt_tableOf nt hix))
   obtain rfl := Option.some.inj (hF.symm.trans hw.hmac)
@@ -628,7 +679,7 @@ theorem expandT_ok (hO : OK vs) (hS : Streams vs) {s : State} (h : (expandTab vs
     WP isa (Impl.Hkdf.X86.expand (fnsOf vs)) s fun s' => abiPreserved s s' ∧ (expandTab vs).post s s' := by
   obtain ⟨w, hv, hp, hix⟩ := h
   have nt : (arg s 5).toNat + 24 ≤ 2 ^ 32 := hp.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  refine WP.mono (expand_correct (hO.2.2.2 w hv) (NoSp.of_all (expandBody_okP vs)) hp) fun s' ⟨hg, hpost⟩ =>
+  refine WP.mono (expand_correct (hO.2.2.2 w hv) (NoSp.of_all (expandBody_okP vs)) (expandBody_fp vs) hp) fun s' ⟨hg, hpost⟩ =>
     ⟨hg, _, _, hashAt_tableOf nt hix, hS w hv, fun prk hK => ?_⟩
   rw [w.glen]
   exact hpost prk hK
