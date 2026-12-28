@@ -8,7 +8,7 @@ vg_mldsa65_verify_entry:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, 0
 	mov DWORD PTR [esi+1088], eax
@@ -31,7 +31,6 @@ vg_mldsa65_verify_entry:
 	pop ecx
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

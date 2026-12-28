@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_row_products7() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSJ8AUABAAAi0wkHIHBAAQAAItUJBiDwgBSUVA="
+        r#".base64 "U1ZXV4t0JBSJ8AUABAAAi0wkHIHBAAQAAItUJBiDwgBSUVA="
 call {vg_mldsa_multiply_ntt}
 .base64 "WFhYifAFAAQAAItMJByBwQAIAACLVCQYgcIABAAAUlFQ"
 call {vg_mldsa_multiply_add_ntt}
@@ -29,7 +29,7 @@ call {vg_mldsa_multiply_add_ntt}
 call {vg_mldsa_multiply_ntt}
 .base64 "WFhYifAFAAQAAInxg8EAUVA="
 call {vg_mldsa_sub}
-.base64 "WFiLdCQIi3wkBIssJFtbW1vD"
+.base64 "WFiLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
         vg_mldsa_multiply_ntt = sym crate::mldsa44::vg_mldsa_multiply_ntt::vg_mldsa_multiply_ntt,
         vg_mldsa_multiply_add_ntt = sym crate::mldsa44::vg_mldsa_multiply_add_ntt::vg_mldsa_multiply_add_ntt,

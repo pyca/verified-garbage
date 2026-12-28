@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_sample_ntt() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JByJ84HDSAMAALgAAAAAuTIAAAA="
+        r#".base64 "U1ZXV4t0JByJ84HDSAMAALgAAAAAuTIAAAA="
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
@@ -88,7 +88,7 @@ jmp 221f
 .base64 "g8YDg+sB"
 jne 213b
 211:
-.base64 "icjB6AiLdCQIi3wkBIssJFtbW1vD"
+.base64 "icjB6AiLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

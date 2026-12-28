@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Seeds
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.NoSp
 import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Prim
 import VerifiedGarbage.Proof.Framework.Sig
@@ -886,6 +887,26 @@ theorem body_nosp {P : Prims} (hP : PrimsOk P) (p : Params) : NoSp (body P p) :=
         (NoSp.seq (NoSp.callP hP.invNtt.nosp) (NoSp.seq (NoSp.callP hP.add.nosp) (NoSp.seq
           (NoSp.callP hP.power2Round.nosp) (NoSp.seq (NoSp.callP hP.simpleBitPack.nosp) (NoSp.callP hP.bitPack.nosp))))))
 
+theorem body_fp {P : Prims} (hP : PrimsOk P) (p : Params) : noFp (body P p) = true := by
+  unfold body
+  refine noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl) (noFp_seq
+    (Fp.seqR (fun r => ?_) _ _) (noFp_seq (by kernel_rfl)
+    (noFp_seq (Fp.seqR (fun r => Fp.callP hP.bitPack.fp) _ _) (noFp_seq (Fp.seqR (fun j =>
+      Fp.callP hP.ntt.fp) _ _) (noFp_seq (Fp.seqR (fun i => ?_) _ _) (noFp_seq (by kernel_rfl)
+    (by kernel_rfl))))))))
+  · unfold expS
+    exact noFp_seq (by kernel_rfl) (noFp_seq (Fp.callPR hP.rejBounded.fp)
+      (by kernel_rfl))
+  · unfold rowA
+    refine noFp_seq (Fp.seqR (fun j => ?_) _ _) ?_
+    · unfold expA
+      exact noFp_seq (by kernel_rfl) (noFp_seq (by kernel_rfl)
+        (noFp_seq (Fp.callPR hP.rejNtt.fp) (by kernel_rfl)))
+    · unfold row
+      exact noFp_seq (Fp.callP hP.mul.fp) (noFp_seq (Fp.seqR (fun j => Fp.callP hP.mulAdd.fp) _ _)
+        (noFp_seq (Fp.callP hP.invNtt.fp) (noFp_seq (Fp.callP hP.add.fp) (noFp_seq
+          (Fp.callP hP.power2Round.fp) (noFp_seq (Fp.callP hP.simpleBitPack.fp) (Fp.callP hP.bitPack.fp))))))
+
 /-! ## The keys in memory -/
 
 theorem flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ {l : List α}, (∀ x ∈ l, f x = g x) →
@@ -1620,7 +1641,7 @@ theorem main_piece : Piece BPre BPub (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece BPre BPub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Sample.rejBounded :=
-  Piece.leaf L.W (NoSp.of_all (by decide +kernel))
+  Piece.leaf L.W (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨by have := hp.1.sp; omega_using [this], by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1.1)
     (main_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.frame, h.esp, h.rd, h.wr⟩, h⟩)
@@ -1880,7 +1901,7 @@ theorem p2rInit_piece : Piece P2Pre P2Pub (fun s₀ s => s = P0 s₀) P2S (.bloc
 
 theorem p2r_piece : Piece P2Pre P2Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (P2Inv s₀ 256) s₀ s')
     power2Round := by
-  refine Piece.leaf (fun s₀ => [pR (pA s₀ 1), pR (pA s₀ 2)]) (NoSp.of_all (by decide +kernel))
+  refine Piece.leaf (fun s₀ => [pR (pA s₀ 1), pR (pA s₀ 2)]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_arith⟩) (fun _ hp r hr => ?_) (fun _ _ _ _ hq => hq.1)
     ((Piece.seq p2rInit_piece (Piece.seq (B := (P2Inv · 0)) ?_ ?_)).mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.frame, h.esp, h.rd, h.wr⟩, h⟩)
@@ -1997,7 +2018,7 @@ theorem keyGen_verified {P : Prims} (hP : PrimsOk P) (p : Params)
     (hp : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     Verified X86.target (keyGen P p) (Spec.MlDsa.keyGenContract p X86.abi 96) := by
   have hF := pfacts hp
-  refine Piece.verified (((topLeaf (body_nosp hP p) (body_piece hP hF)).pre_mono (fun _ h => pre_of h)
+  refine Piece.verified (((topLeaf (body_nosp hP p) (body_fp hP p) (body_piece hP hF)).pre_mono (fun _ h => pre_of h)
     fun _ _ _ _ h => pub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
     refine ⟨habi, ?_⟩
@@ -2040,17 +2061,17 @@ open VG VG.X86
 open VG.Impl.MlDsa.X86.KeyGen (prims keyGen44 keyGen65 keyGen87)
 
 theorem prims_ok : PrimsOk prims where
-  ntt := ⟨⟨15, by decide, Arith.NttFwd.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  invNtt := ⟨⟨15, by decide, Arith.NttInvP.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  mul := ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  mulAdd := ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  add := ⟨⟨15, by decide, Arith.add_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  rejNtt := ⟨⟨55, by decide, Sample.RejNtt.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  rejBounded := ⟨⟨55, by decide, Sample.RejBounded.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
-  power2Round := ⟨⟨15, by decide, Round.power2Round_verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+  ntt := ⟨⟨15, by decide, Arith.NttFwd.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  invNtt := ⟨⟨15, by decide, Arith.NttInvP.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  mul := ⟨⟨15, by decide, Arith.mul_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  mulAdd := ⟨⟨15, by decide, Arith.mulAdd_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  add := ⟨⟨15, by decide, Arith.add_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  rejNtt := ⟨⟨55, by decide, Sample.RejNtt.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  rejBounded := ⟨⟨55, by decide, Sample.RejBounded.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
+  power2Round := ⟨⟨15, by decide, Round.power2Round_verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
   simpleBitPack := ⟨⟨15, by decide, Pack.SimpleBitPack.verified⟩, by lit_decide,
-    NoSp.of_all (by lit_decide)⟩
-  bitPack := ⟨⟨15, by decide, Pack.BitPack.verified⟩, by lit_decide, NoSp.of_all (by lit_decide)⟩
+    NoSp.of_all (by lit_decide), by lit_decide⟩
+  bitPack := ⟨⟨15, by decide, Pack.BitPack.verified⟩, by lit_decide, NoSp.of_all (by lit_decide), by lit_decide⟩
 
 /-- `vg_mldsa{44,65,87}_keygen` never write `esp`. -/
 theorem keyGen_nosp (p : Spec.MlDsa.Params) : NoSp (Impl.MlDsa.X86.KeyGen.keyGen prims p) := NoSp.leaf (body_nosp prims_ok p)

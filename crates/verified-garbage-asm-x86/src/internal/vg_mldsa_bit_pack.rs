@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_bit_pack() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLfCQgi0QkHIP4Ag=="
+        r#".base64 "U1ZXV4t0JBSLfCQgi0QkHIP4Ag=="
 je 20f
 .base64 "g/gE"
 je 22f
@@ -51,7 +51,7 @@ jmp 21f
 .base64 "uwAAAAC4AgAAACsGGdKB4gHgfwAB0AHDuAIAAAArRgQZ0oHiAeB/AAHQwcgdAcO4AgAAACtGCBnSgeIB4H8AAdDByBoBw4gfwesIuAIAAAArRgwZ0oHiAeB/AAHQwcgfAcO4AgAAACtGEBnSgeIB4H8AAdDByBwBw7gCAAAAK0YUGdKB4gHgfwAB0MHIGQHDiF8BwesIuAIAAAArRhgZ0oHiAeB/AAHQwcgeAcO4AgAAACtGHBnSgeIB4H8AAdDByBsBw4hfAsHrCIPGIIPHA4PpAQ=="
 jne 212b
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
     )
 }

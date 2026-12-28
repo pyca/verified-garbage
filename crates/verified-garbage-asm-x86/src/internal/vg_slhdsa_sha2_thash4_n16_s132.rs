@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_thash4_n16_s132() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLfCQc"
+        r#".base64 "U1ZXV4t0JBSLfCQc"
 20:
 .base64 "ifmDwS7B6QZryQSJ2mYP78A="
 21:
@@ -23,7 +23,7 @@ jne 21b
 jne 22b
 .base64 "uIAAAACIAon4g8Ama8AID8iJ+YPBLsHpBmvJQAHZg+kEiQGJ2AWAAgAAifqDwi7B6gaJ2YHBoAIAAFFSU1CLhCSkAAAA/9BYWFhYi4OAAgAAD8iJRjCLg4QCAAAPyIlGNIuDiAIAAA/IiUY4i4OMAgAAD8iJRjwDdCQYi0QkGGvABANEJBQ5xg=="
 jne 20b
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
     )
 }

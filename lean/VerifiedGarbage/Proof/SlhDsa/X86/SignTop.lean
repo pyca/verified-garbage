@@ -103,6 +103,53 @@ theorem hashD_nosp (p : Params) : NoSp (hashM' p [.mem Impl.SlhDsa.X86.Shake.aSi
 theorem nospL {is : List Instr} (h : is.all (fun i => !Taint.clobbers i .esp) = true) : NoSp (.block is) :=
   fun i hi => by simpa using List.all_eq_true.mp h i hi
 
+theorem argSet_fp {d : Reg} (hd : d ≠ .ebp) (a : Arg) :
+    ∀ i ∈ Arg.set d a, Taint.clobbers i .ebp = false := by
+  cases a <;> simp only [Arg.set] <;> (try split) <;> simp [Impl.SlhDsa.X86.scr, Taint.clobbers, Taint.dst, hd]
+
+theorem setArgs_fp : ∀ (as : List (Reg × Arg)), (as.all fun x => x.1 != .ebp) = true →
+    noFp (.block (setArgs as)) = true
+  | [], _ => rfl
+  | (d, a) :: as, h => noFp_of_instrs fun i hi => by
+    simp only [List.all_cons, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    simp only [setArgs, List.flatMap_cons, VG.instrs, List.mem_append] at hi
+    rcases hi with hi | hi
+    · exact argSet_fp h.1 a i hi
+    · exact noFp_instrs (setArgs_fp as h.2) i (by simpa [VG.instrs, setArgs] using hi)
+
+theorem unKs_fp : noFp (.block Impl.SlhDsa.X86.Shake.unKs) = true := by kernel_rfl
+
+theorem absorb_fp : noFp Impl.Sha3.X86.Stream.absorb = true := by lit_decide
+theorem pad_fp : noFp Impl.Sha3.X86.Stream.pad = true := by lit_decide
+theorem squeeze_fp : noFp Impl.Sha3.X86.Stream.squeeze = true := by lit_decide
+
+theorem kabs_fp (src len pos : Arg) : noFp (kabs src len pos) = true :=
+  noFp_seq (noFp_seq (setArgs_fp _ rfl) (noFp_frame rfl (noFp_call absorb_fp) rfl)) unKs_fp
+
+theorem kpad_fp (pos : Arg) : noFp (kpad pos) = true :=
+  noFp_seq (setArgs_fp _ rfl) (Fp.callWith pad_fp)
+
+theorem ksqz_fp (dst : Arg) (len : Nat) : noFp (ksqz dst len) = true :=
+  noFp_seq (noFp_seq (setArgs_fp _ rfl) (Fp.callWith squeeze_fp)) unKs_fp
+
+theorem zero_fp : noFp (.block zeroState) = true := by kernel_rfl
+
+theorem hashR_fp (p : Params) : noFp (hashM' p [.scr Layout.oSkPrf, .mem Impl.SlhDsa.X86.Shake.aRnd]
+    (.mem Impl.SlhDsa.X86.Shake.aSig) p.n) = true := by
+  rw [hashR_eq]
+  exact noFp_seq zero_fp (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _)
+    (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _) (noFp_seq (kpad_fp _) (ksqz_fp _ _)))))))
+
+theorem hashD_fp (p : Params) : noFp (hashM' p [.mem Impl.SlhDsa.X86.Shake.aSig, .scr Layout.oPkSeed,
+    .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m) = true := by
+  rw [hashD_eq]
+  exact noFp_seq zero_fp (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _)
+    (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _) (noFp_seq (kabs_fp _ _ _)
+      (noFp_seq (kpad_fp _) (ksqz_fp _ _))))))))
+
+theorem fpL {is : List Instr} (h : is.all (fun i => !Taint.clobbers i .ebp) = true) : noFp (.block is) = true :=
+  noFp_block h
+
 /-- The blocks of `sign` that the kernel checks for each parameter set. -/
 structure NB (p : Params) : Prop where
   pro : NoSp (.block (Impl.SlhDsa.X86.Shake.signPro p))
@@ -110,6 +157,11 @@ structure NB (p : Params) : Prop where
   pre : NoSp (.block (preC p))
   la : NoSp (.block (laC p))
   lc : NoSp (.block (lcC p))
+  fpPro : noFp (.block (Impl.SlhDsa.X86.Shake.signPro p)) = true
+  fpA : noFp (.block (blkA p)) = true
+  fpPre : noFp (.block (preC p)) = true
+  fpLa : noFp (.block (laC p)) = true
+  fpLc : noFp (.block (lcC p)) = true
 
 theorem signTail_nosp {p : Params} (nb : NB p) {f : Impl.SlhDsa.X86.Shake.Fns}
     (hspF : NoSp (Impl.SlhDsa.X86.Shake.forsCode p f)) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) :
@@ -126,6 +178,23 @@ theorem sign_nosp {p : Params} (nb : NB p) {f : Impl.SlhDsa.X86.Shake.Fns}
     (hspF : NoSp (Impl.SlhDsa.X86.Shake.forsCode p f)) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) :
     NoSp (Impl.SlhDsa.X86.Shake.sign p f) :=
   NoSp.leaf (NoSp.seq (nospL (by decide)) (NoSp.ite (signBody_nosp nb hspF hspX) (nospL (by decide))))
+
+theorem signTail_fp {p : Params} (nb : NB p) {f : Impl.SlhDsa.X86.Shake.Fns}
+    (hspF : noFp (Impl.SlhDsa.X86.Shake.forsCode p f) = true) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
+    noFp (Impl.SlhDsa.X86.Shake.signTail p f) = true :=
+  noFp_seq nb.fpA (noFp_seq (Fp.callWith hspF) (noFp_seq nb.fpPre
+    (noFp_seq (noFp_loop (noFp_seq nb.fpLa (noFp_seq (Fp.callWith hspX) nb.fpLc))) (fpL (by decide)))))
+
+theorem signBody_fp {p : Params} (nb : NB p) {f : Impl.SlhDsa.X86.Shake.Fns}
+    (hspF : noFp (Impl.SlhDsa.X86.Shake.forsCode p f) = true) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
+    noFp (Impl.SlhDsa.X86.Shake.signBody p f) = true :=
+  noFp_seq nb.fpPro (noFp_seq (hashR_fp p) (noFp_seq (hashD_fp p) (signTail_fp nb hspF hspX)))
+
+/-- The leaf's body writes `ebp` only if its body for `ctx_len < 256` does. -/
+theorem topB_fp {body : Prog isa} (h : noFp body = true) :
+    noFp (.seq (.block [.mov .eax (.mem Impl.SlhDsa.X86.Shake.aCtxLen), .alu .cmp .eax (.imm 256)])
+      (.ite .b body (.block [.mov .eax (.imm 2)]))) = true :=
+  noFp_seq (fpL (by decide)) (noFp_ite h (fpL (by decide)))
 
 
 /-! ## The signature -/
@@ -295,6 +364,8 @@ structure Hyp (p : Params) (f : Impl.SlhDsa.X86.Shake.Fns) (stkF stkX : Nat) : P
   vX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode p f) (xmssContract p stkX)
   spX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)
   suX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX
+  fpF : noFp (Impl.SlhDsa.X86.Shake.forsCode p f) = true
+  fpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true
 
 section
 variable {p : Params} {f : Impl.SlhDsa.X86.Shake.Fns} {stkF stkX stack : Nat}
@@ -314,13 +385,14 @@ end
 /-- `signWith body`, in the leaf's frame, from its body's piece for `ctx_len < 256`. -/
 theorem signWith_piece {p : Params} {stack : Nat} {body : Prog isa}
     (hb : Piece (Ent p stack) (SPub p) (fun s₀ s => Only [.eax] (P0 s₀) s)
-      (fun s₀ s => LeafEnd s₀ (WB p stack s₀) s ∧ TopB p s₀ s) body) (hsp : NoSp body) :
+      (fun s₀ s => LeafEnd s₀ (WB p stack s₀) s ∧ TopB p s₀ s) body) (hsp : NoSp body)
+    (hfp : noFp body = true) :
     Piece (TP p stack) (SPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (TopB p s₀) s₀ s')
       (Impl.SlhDsa.X86.Shake.signWith body) := by
   have hb := Piece.cond (fun s₀ => (arg s₀ 4).toNat < 256)
     (hb.pre_mono (Pre' := fun s₀ => TP p stack s₀ ∧ (arg s₀ 4).toNat < 256)
       (fun _ h => h.1.ent h.2) fun _ _ _ _ h => h)
-  refine Piece.leaf (WB p stack) (NoSp.seq (nospL (by decide)) (NoSp.ite hsp (nospL (by decide))))
+  refine Piece.leaf (WB p stack) (NoSp.seq (nospL (by decide)) (NoSp.ite hsp (nospL (by decide)))) (topB_fp hfp)
     (fun s₀ h => ⟨by show 16 ≤ (s₀.gpr .esp).toNat; have := h.1.sp; have := h.2.1; omega_arith,
       by show (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32; have := h.1.spA; omega_arith⟩)
     (fun s₀ h => h.W) (fun _ _ _ _ hq => hq.esp) ?_
@@ -344,7 +416,7 @@ variable {p : Params} {f : Impl.SlhDsa.X86.Shake.Fns} {stkF stkX stack : Nat}
 theorem sign_piece (H : Hyp p f stkF stkX) (hF : stkF + 28 ≤ stack) (hX : stkX + 28 ≤ stack) :
     Piece (TP p stack) (SPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (TopB p s₀) s₀ s')
       (Impl.SlhDsa.X86.Shake.sign p f) :=
-  signWith_piece (body_piece H hF hX) (signBody_nosp H.nb H.spF H.spX)
+  signWith_piece (body_piece H hF hX) (signBody_nosp H.nb H.spF H.spX) (signBody_fp H.nb H.fpF H.fpX)
 
 end
 

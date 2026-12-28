@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.MlKem.X86.Piece
 public import VerifiedGarbage.Impl.MlKem.X86.Basic
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.MlKem.X86.Piece
 meta import VerifiedGarbage.Impl.MlKem.X86.Basic
@@ -11,10 +12,11 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 # ML-KEM on x86 (32-bit): leaf functions
 
 A function that calls no other one (`Impl.MlKem.X86.leaf`) pushes its caller's
-`ebx`, `esi`, `edi` and `ebp` in a frame of 16 bytes, runs its body, reloads
-`esi`, `edi` and `ebp` from the frame, and pops the frame into `ebx`. If the
-body changes memory only within regions `W` apart from the frame and the
-return address, the function meets the calling convention (`Piece.leaf`).
+`ebx`, `esi` and `edi` (and `edi` again) in a frame of 16 bytes, runs its
+body, reloads `esi` and `edi` from the frame, and pops the frame into `ebx`.
+If the body changes memory only within regions `W` apart from the frame and
+the return address, and never writes `ebp` (`noFp`), the function meets the
+calling convention (`Piece.leaf`).
 -/
 
 @[expose] public section
@@ -89,20 +91,18 @@ structure LeafEnd (s₀ : State) (W : List Region) (s : State) : Prop where
 
 /-- The final state of a leaf whose body ends in `s`. -/
 def leafFinal (s : State) : State :=
-  popped .ebx 4 (((s.setReg .esi (s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 8).setWidth 64) 32)).setReg
-    .edi (s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 4).setWidth 64) 32)).setReg
-    .ebp (s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 0).setWidth 64) 32))
+  popped .ebx 4 ((s.setReg .esi (s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 8).setWidth 64) 32)).setReg
+    .edi (s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 4).setWidth 64) 32))
 
 theorem restore_run (s : State)
     (h : ∀ i < 3, InRegions (s.rd ++ s.wr) ((s.gpr .esp + BitVec.ofNat 32 (4 * i)).setWidth 64) 4) :
     WP isa (.block restore) s fun s' => popped .ebx 4 s' = leafFinal s := by
   have h8 := h 2 (by omega_using [])
   have h4 := h 1 (by omega_using [])
-  have h0 := h 0 (by omega_using [])
-  simp only [Nat.reduceMul] at h8 h4 h0
+  simp only [Nat.reduceMul] at h8 h4
   apply WP.of_runBlock
   simp only [reduceCtorEq, ↓reduceIte, restore, at_, runBlock_cons, runStep_some, runBlock_nil, exec,
-    readSrc, State.ea, State.load32, State.setReg, Option.map_some, h8, h4, h0, 
+    readSrc, State.ea, State.load32, State.setReg, Option.map_some, h8, h4,
     Option.some.injEq, exists_eq_left']
   rfl
 
@@ -121,7 +121,7 @@ theorem leaf_keep {s₀ : State} {m m' : Mem} (hm : Frame [frameR s₀] m m') {r
 theorem leafFinal_ok {s₀ s : State} {W : List Region} {B : State → Prop}
     (hE : 16 ≤ (E0 s₀).toNat)
     (hW : ∀ r ∈ W, (frameR s₀).Disjoint r ∧ (retR s₀).Disjoint r) (h : LeafEnd s₀ W s) (hb : B s)
-    {m : Mem} (fl : Frame [frameR s₀] s.mem m) (u : Nat → BitVec 32) :
+    (hbp : s.gpr .ebp = s₀.gpr .ebp) {m : Mem} (fl : Frame [frameR s₀] s.mem m) (u : Nat → BitVec 32) :
     LeafPost B s₀ { leafFinal s with mem := m, unknowns := u } := by
   have hwf : ∀ i (hi : i < 4), s.mem.readW ((s.gpr .esp + BitVec.ofNat 32 (4 * i)).setWidth 64) 32 =
       s₀.gpr (saveRegs[3 - i]'(by simp [saveRegs]; omega_using [])) := fun i hi => by
@@ -131,22 +131,20 @@ theorem leafFinal_ok {s₀ s : State} {W : List Region} {B : State → Prop}
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [leafFinal, popped, popReg_last _ (by decide) 3]
-      simp only [State.setReg, show Reg.esp ≠ Reg.ebp by decide, show Reg.esp ≠ Reg.edi by decide,
-        show Reg.esp ≠ Reg.esi by decide, ite_false]
       exact hwf 3 (by omega_using [])
     · rw [leafFinal, popped_gpr _ _ _ (by decide) (by decide)]
-      simp only [State.setReg, show Reg.esi ≠ Reg.ebp by decide, show Reg.esi ≠ Reg.edi by decide,
-        ite_false, ite_true]
+      simp only [State.setReg, show Reg.esi ≠ Reg.edi by decide, ite_false, ite_true]
       exact hwf 2 (by omega_using [])
     · rw [leafFinal, popped_gpr _ _ _ (by decide) (by decide)]
-      simp only [State.setReg, show Reg.edi ≠ Reg.ebp by decide, ite_false, ite_true]
+      simp only [State.setReg, ite_true]
       exact hwf 1 (by omega_using [])
     · rw [leafFinal, popped_gpr _ _ _ (by decide) (by decide)]
-      simp only [State.setReg, ite_true]
-      exact hwf 0 (by omega_using [])
+      simp only [State.setReg, show Reg.ebp ≠ Reg.edi by decide, show Reg.ebp ≠ Reg.esi by decide,
+        ite_false]
+      exact hbp
     · rw [leafFinal, popped_esp]
-      simp only [State.setReg, show Reg.esp ≠ Reg.ebp by decide, show Reg.esp ≠ Reg.edi by decide,
-        show Reg.esp ≠ Reg.esi by decide, ite_false, h.esp, P0_esp]
+      simp only [State.setReg, show Reg.esp ≠ Reg.edi by decide, show Reg.esp ≠ Reg.esi by decide,
+        ite_false, h.esp, P0_esp]
       rw [show BitVec.ofNat 32 (4 * 4) = 16 from rfl, BitVec.sub_add_cancel]
   · show m.readW _ 32 = _
     rw [fl.readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => by
@@ -172,13 +170,27 @@ theorem leafFinal_ok {s₀ s : State} {W : List Region} {B : State → Prop}
   · rw [leafFinal, popped_gpr _ _ _ (by decide) (by decide)]
     simp [State.setReg]
 
+/-- A leaf writes `ebp` only if its body does. -/
+theorem noFp_leaf {body : Prog isa} (h : noFp body = true) : noFp (leaf body) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at h
+  simp only [noFp, Code.all, leaf, restore, List.all_cons, List.all_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, h]
+  decide
+
 namespace Piece
 
 variable {Pre : State → Prop} {Pub : State → State → Prop}
 
+/-- Code that never writes `ebp` leaves it as it was, `E s₀`. -/
+theorem fp {A B : State → State → Prop} {c : Prog isa} (hc : noFp c = true) (E : State → BitVec 32)
+    (hE : ∀ s₀ s, Pre s₀ → A s₀ s → s.gpr .ebp = E s₀) (h : Piece Pre Pub A B c) :
+    Piece Pre Pub A (fun s₀ s' => B s₀ s' ∧ s'.gpr .ebp = E s₀) c where
+  wp s₀ s h₀ ha := WP.of_fp hc ((h.wp s₀ s h₀ ha).mono fun _ hb e => ⟨hb, e.trans (hE _ _ h₀ ha)⟩)
+  ct := h.ct
+
 /-- A leaf, from its body. -/
 theorem leaf {body : Prog isa} {B : State → State → Prop} (W : State → List Region)
-    (hsp : NoSp body)
+    (hsp : NoSp body) (hfp : noFp body = true)
     (hE : ∀ s₀, Pre s₀ → 16 ≤ (E0 s₀).toNat ∧ (E0 s₀).toNat + 4 ≤ 2 ^ 32)
     (hW : ∀ s₀, Pre s₀ → ∀ r ∈ W s₀, (frameR s₀).Disjoint r ∧ (retR s₀).Disjoint r)
     (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → E0 s₀ = E0 s₀')
@@ -193,9 +205,10 @@ theorem leaf {body : Prog isa} {B : State → State → Prop} (W : State → Lis
     rcases hi with hi | hi
     · exact hsp i hi
     · simp only [restore, List.mem_cons, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> rfl
-  refine Piece.seq (hb.mono (fun s₀ s _ ⟨s₁, e₁, e₂⟩ => e₁ ▸ e₂) fun _ _ _ h => h) ?_
-  refine Piece.taint [.esp] (fun s₀ s h₀ ⟨he, hb'⟩ => ?_) ?_ (by taint_decide)
+      rcases hi with rfl | rfl <;> rfl
+  refine Piece.seq ((hb.fp hfp (fun s₀ => s₀.gpr .ebp) fun s₀ s _ e => by
+    rw [e]; exact pushed_gpr _ _ (by decide)).mono (fun s₀ s _ ⟨s₁, e₁, e₂⟩ => e₁ ▸ e₂) fun _ _ _ h => h) ?_
+  refine Piece.taint [.esp] (fun s₀ s h₀ ⟨⟨he, hb'⟩, hbp⟩ => ?_) ?_ (by taint_decide)
   · have hE' := hE s₀ h₀
     refine (restore_run s fun i hi => ?_).mono fun s' e m u fl => ?_
     · rw [he.rd, he.wr, he.esp, P0_wr]
@@ -206,8 +219,8 @@ theorem leaf {body : Prog isa} {B : State → State → Prop} (W : State → Lis
         simpa [leafFinal, State.setReg] using this
       rw [show saveRegs.length = 4 from rfl, e]
       rw [hm] at fl
-      exact leafFinal_ok hE'.1 (hW s₀ h₀) he hb' fl u
-  · intro s₀ s₀' s s' h₀ h₀' hp ⟨e, _⟩ ⟨e', _⟩ r hr
+      exact leafFinal_ok hE'.1 (hW s₀ h₀) he hb' hbp fl u
+  · intro s₀ s₀' s s' h₀ h₀' hp ⟨⟨e, _⟩, _⟩ ⟨⟨e', _⟩, _⟩ r hr
     simp only [List.mem_singleton] at hr
     subst hr
     rw [e.esp, e'.esp, P0_esp, P0_esp, hpub _ _ h₀ h₀' hp]
@@ -256,6 +269,7 @@ variable {Pre : State → Prop} {Pub : State → State → Prop}
 theorem leafLoop {init body : List Instr} {N : Nat} (W : State → List Region)
     (Inv : Nat → State → State → Prop)
     (hsp : NoSp (.seq (.block init) (.loop (.block body) .ne)))
+    (hfp : noFp (.seq (.block init) (.loop (.block body) .ne)) = true)
     (hE : ∀ s₀, Pre s₀ → 16 ≤ (E0 s₀).toNat ∧ (E0 s₀).toNat + 4 ≤ 2 ^ 32)
     (hW : ∀ s₀, Pre s₀ → ∀ r ∈ W s₀, (frameR s₀).Disjoint r ∧ (retR s₀).Disjoint r)
     (hpub : ∀ s₀ s₀', Pre s₀ → Pre s₀' → Pub s₀ s₀' → E0 s₀ = E0 s₀')
@@ -264,7 +278,7 @@ theorem leafLoop {init body : List Instr} {N : Nat} (W : State → List Region)
     (hend : ∀ s₀ s, Pre s₀ → Inv N s₀ s → LeafEnd s₀ (W s₀) s) :
     Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Inv N s₀) s₀ s')
       (Impl.MlKem.X86.leaf (.seq (.block init) (.loop (.block body) .ne))) :=
-  Piece.leaf W hsp hE hW hpub
+  Piece.leaf W hsp hfp hE hW hpub
     ((Piece.seq hinit hloop).mono (fun _ _ _ h => h) fun s₀ s h₀ h => ⟨hend s₀ s h₀ h, h⟩)
 
 end Piece

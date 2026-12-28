@@ -659,6 +659,17 @@ theorem body_nosp {P : Prims} (hP : PrimsOk P) (p : Params) (k : KeyKind) : NoSp
   cases k
   exacts [NoSp.callP hP.unpackT1.nosp, NoSp.callP hP.bitUnpack.nosp]
 
+/-- The body never writes `ebp`. -/
+theorem body_fp {P : Prims} (hP : PrimsOk P) (p : Params) (k : KeyKind) : noFp (body P p k) = true := by
+  have cw : ∀ a b w, noFp (copyW 2 a b w) = true := fun a b w => (by unfold copyW ptrTo; split <;> split <;> rfl)
+  have hs : ∀ v e, noFp (.block (st8 v e)) = true := fun _ _ => (by kernel_rfl)
+  refine noFp_seq (noFp_seq (by kernel_rfl) (noFp_seq (cw _ _ _) (noFp_seq (cw _ _ _)
+    (noFp_seq (by kernel_rfl) (by kernel_rfl))))) (noFp_seq (Fp.seqR (fun r => ?_) _ _) (cw _ _ _))
+  refine noFp_seq ?_ (noFp_seq (Fp.callP hP.ntt.fp) (Fp.seqR (fun e => noFp_seq (noFp_seq (hs _ _) (hs _ _)) (
+    (noFp_seq (Fp.callPR hP.rejNtt.fp) (by kernel_rfl)))) _ _))
+  cases k
+  exacts [Fp.callP hP.unpackT1.fp, Fp.callP hP.bitUnpack.fp]
+
 /-- The functions never write `esp`. -/
 theorem prepare_nosp {P : Prims} (hP : PrimsOk P) (p : Params) (k : KeyKind) : NoSp (prepare P p k) :=
   NoSp.leaf (body_nosp hP p k)
@@ -678,7 +689,8 @@ theorem done_leaf {k : KeyKind} {s₀ s s' : State} (hp : TPre (YP p k) s₀) (h
 theorem public_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified X86.target (prepare P p .verifying) (publicContract p X86.abi 96) := by
   have F := PF.of hp3 .verifying
-  refine Piece.verified (((topLeaf (body_nosp hP.toPrimsOk p .verifying) (body_piece F hP)).pre_mono (fun _ h => pub_pre_of h)
+  refine Piece.verified (((topLeaf (body_nosp hP.toPrimsOk p .verifying)
+    (body_fp hP.toPrimsOk p .verifying) (body_piece F hP)).pre_mono (fun _ h => pub_pre_of h)
     fun _ _ _ _ h => pub_pub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, h, hm, -⟩ := hq
     refine ⟨habi, ?_⟩
@@ -702,7 +714,8 @@ theorem secret_sat {stack : Nat} (h : stack = 96 ∨ stack = 128) (hp3 : p = mlD
 theorem secret_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified X86.target (prepare P p .signing) (secretContract p X86.abi 96) := by
   have F := PF.of hp3 .signing
-  refine Piece.verified (((topLeaf (body_nosp hP.toPrimsOk p .signing) (body_piece F hP)).pre_mono (fun _ h => sec_pre_of h)
+  refine Piece.verified (((topLeaf (body_nosp hP.toPrimsOk p .signing)
+    (body_fp hP.toPrimsOk p .signing) (body_piece F hP)).pre_mono (fun _ h => sec_pre_of h)
     fun _ _ _ _ h => sec_pub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, h, hm, -⟩ := hq
     refine ⟨habi, ?_⟩

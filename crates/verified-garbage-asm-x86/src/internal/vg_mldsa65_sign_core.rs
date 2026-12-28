@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign_core() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLRCQUi4DADwAAhcA="
+        r#".base64 "U1ZXV4t0JCSLRCQUi4DADwAAhcA="
 jne 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -531,7 +531,7 @@ call {vg_mldsa_hint_bit_pack}
 247:
 .base64 "i4ZIAwAA"
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,

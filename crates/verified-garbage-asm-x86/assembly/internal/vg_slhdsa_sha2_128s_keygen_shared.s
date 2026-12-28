@@ -8,7 +8,7 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov ebx, DWORD PTR [esp+32]
 	mov esi, DWORD PTR [esp+20]
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -191,7 +191,6 @@ vg_slhdsa_sha2_128s_keygen_shared:
 	movdqu XMMWORD PTR [esi+16], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

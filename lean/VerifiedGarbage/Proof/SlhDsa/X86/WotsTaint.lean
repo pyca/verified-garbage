@@ -72,12 +72,24 @@ structure NoSpOk (L : Layout) : Prop where
   leaf : (Wots.leafPtr L ++ (List.range 4).flatMap fun k =>
     copyWords .edx (L.n * k) .ebx (Layout.laneB k + L.msgOff) (L.n / 4)).all
       (fun i => !VG.X86.Taint.clobbers i .esp) = true
+  fpSetup : (Wots.setup L).all (fun i => !VG.X86.Taint.clobbers i .ebp) = true
+  fpPrf : (Wots.prfLanes L).all (fun i => !VG.X86.Taint.clobbers i .ebp) = true
+  fpHashType : (Wots.hashType L).all (fun i => !VG.X86.Taint.clobbers i .ebp) = true
+  fpStepPre : (Wots.capture L ++ Wots.hashAdrs L).all (fun i => !VG.X86.Taint.clobbers i .ebp) = true
+  fpFinal : (Wots.capture L ++ (Wots.toB L ++
+    ([.alu .add .esi (.imm 1), .alu .cmp .esi (.imm (BitVec.ofNat 32 L.len))] : List Instr))).all
+      (fun i => !VG.X86.Taint.clobbers i .ebp) = true
+  fpLeaf : (Wots.leafPtr L ++ (List.range 4).flatMap fun k =>
+    copyWords .edx (L.n * k) .ebx (Layout.laneB k + L.msgOff) (L.n / 4)).all
+      (fun i => !VG.X86.Taint.clobbers i .ebp) = true
 
 theorem noSpOk16 : NoSpOk L16 :=
-  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl,
+    by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 theorem noSpOk32 : NoSpOk L32 :=
-  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl,
+    by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 /-- A step's counter, which reads no memory. -/
 theorem stepEnd_taint :

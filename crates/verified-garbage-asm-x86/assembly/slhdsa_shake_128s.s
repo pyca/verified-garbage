@@ -8,7 +8,7 @@ vg_slhdsa_shake_128s_keygen:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov ebx, DWORD PTR [esp+32]
 	mov esi, DWORD PTR [esp+20]
 	movdqu xmm1, XMMWORD PTR [esi]
@@ -151,7 +151,6 @@ vg_slhdsa_shake_128s_keygen:
 	movdqu XMMWORD PTR [esi+16], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -186,7 +185,7 @@ vg_slhdsa_shake_128s_sign:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 256
 	jb 20f
@@ -802,7 +801,6 @@ vg_slhdsa_shake_128s_sign:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -887,7 +885,7 @@ vg_slhdsa_shake_128s_verify:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 256
 	jb 20f
@@ -1363,7 +1361,6 @@ vg_slhdsa_shake_128s_verify:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

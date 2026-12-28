@@ -248,10 +248,10 @@ theorem body_piece [CeOK L] [Enc.BaseOK L] [Enc.YOK L] [Enc.EntOK L] [Enc.RowOK 
   start_piece <| .seq (Enc.encrypt_piece (hS L) (hρ L) hk) fin_piece
 
 theorem piece [CeOK L] [Enc.BaseOK L] [Enc.YOK L] [Enc.EntOK L] [Enc.RowOK L] [Enc.VOK L] (hk : 0 < L.p.k)
-    (hsp : NoSp (encapsBody L)) :
+    (hsp : NoSp (encapsBody L)) (hfp : noFp (encapsBody L) = true) :
     Piece (TPre (Y L)) (TPub (Y L) (lk L)) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin L s₀) s₀ s')
       (leaf (encapsBody L)) :=
-  topLeaf hsp ((body_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
+  topLeaf hsp hfp ((body_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
 
 omit [EncapsOK L] in
 /-- The postcondition, from the final state of the body. -/
@@ -467,10 +467,10 @@ theorem bodyH_piece [CeOK L] [Enc.BaseOK L] [Enc.YOK L] [Enc.EntOK L] [Enc.RowOK
   startH_piece <| .seq (Enc.encrypt_piece (hSH L) (hρH L) hk) finH_piece
 
 theorem pieceH [CeOK L] [Enc.BaseOK L] [Enc.YOK L] [Enc.EntOK L] [Enc.RowOK L] [Enc.VOK L] (hk : 0 < L.p.k)
-    (hsp : NoSp (encapsHBody L)) :
+    (hsp : NoSp (encapsHBody L)) (hfp : noFp (encapsHBody L) = true) :
     Piece (TPre (YH L)) (TPub (YH L) (lk L)) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (FinH L s₀) s₀ s')
       (leaf (encapsHBody L)) :=
-  topLeaf hsp ((bodyH_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
+  topLeaf hsp hfp ((bodyH_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
 
 omit [EncapsHOK L] in
 /-- The postcondition, from the final state of the body, when `h` holds `H(ek)`. -/

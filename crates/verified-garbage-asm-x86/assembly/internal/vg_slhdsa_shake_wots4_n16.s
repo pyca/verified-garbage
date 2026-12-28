@@ -8,7 +8,7 @@ vg_slhdsa_shake_wots4_n16:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov ecx, DWORD PTR [esp+20]
 	add ecx, 0
 	mov eax, ecx
@@ -489,7 +489,6 @@ vg_slhdsa_shake_wots4_n16:
 	movdqu XMMWORD PTR [edx+48], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

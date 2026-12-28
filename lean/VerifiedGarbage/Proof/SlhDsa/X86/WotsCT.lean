@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.SlhDsa.X86.WotsMain
 public import VerifiedGarbage.Proof.SlhDsa.X86.WotsTaint
 public import VerifiedGarbage.Impl.SlhDsa.X86.Shake
@@ -313,6 +314,10 @@ theorem nosp_block {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobber
     NoSp (.block is) :=
   fun i hi => by simpa using List.all_eq_true.mp h i hi
 
+theorem fp_block {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobbers i .ebp) = true) :
+    noFp (.block is) = true :=
+  noFp_of_instrs fun i hi => by simpa using List.all_eq_true.mp h i hi
+
 /-- The body of the leaf never writes `esp` itself. -/
 theorem body_nosp {L : Layout} (hN : NoSpOk L) (t4name : String) {t4 : Prog isa} (hsp : NoSp t4) :
     NoSp (.seq (.block (Wots.setup L)) (.seq (.loop (Wots.chainBody L t4name t4) .ne) (Wots.leaves L t4name t4))) :=
@@ -322,10 +327,24 @@ theorem body_nosp {L : Layout} (hN : NoSpOk L) (t4name : String) {t4 : Prog isa}
       (nosp_block hN.final))))))
     (NoSp.seq (thashCall_nosp _ _ _ hsp) (nosp_block hN.leaf)))
 
+/-- The body of the leaf never writes `ebp` itself. -/
+theorem body_fp {L : Layout} (hN : NoSpOk L) (t4name : String) {t4 : Prog isa} (hsp : noFp t4 = true) :
+    noFp (.seq (.block (Wots.setup L)) (.seq (.loop (Wots.chainBody L t4name t4) .ne) (Wots.leaves L t4name t4))) = true :=
+  noFp_seq (fp_block hN.fpSetup) (noFp_seq (noFp_loop (noFp_seq (fp_block hN.fpPrf)
+    (noFp_seq (thashCall_fp _ _ _ hsp) (noFp_seq (fp_block hN.fpHashType) (noFp_seq (noFp_loop
+      (noFp_seq (fp_block hN.fpStepPre) (noFp_seq (thashCall_fp _ _ _ hsp) (fp_block rfl))))
+      (fp_block hN.fpFinal))))))
+    (noFp_seq (thashCall_fp _ _ _ hsp) (fp_block hN.fpLeaf)))
+
 /-- `wotsLeaves4` never writes `esp` itself. -/
 theorem wots4_nosp {L : Layout} (hN : NoSpOk L) (t4name : String) {t4 : Prog isa} (hsp : NoSp t4) :
     NoSp (Wots.wotsLeaves4 L t4name t4) :=
   NoSp.leaf (body_nosp hN t4name hsp)
+
+/-- `wotsLeaves4` never writes `ebp` itself. -/
+theorem wots4_fp {L : Layout} (hN : NoSpOk L) (t4name : String) {t4 : Prog isa} (hsp : noFp t4 = true) :
+    noFp (Wots.wotsLeaves4 L t4name t4) = true :=
+  Fp.leaf (body_fp hN t4name hsp)
 
 /-- The stack `wotsLeaves4` and its calls use: its frame, a call's frames
 and return address, and `thash4`'s. -/
@@ -365,14 +384,15 @@ theorem leafEnd {t : State} (hb : Base p stk4 σ S sig kp t) : LeafEnd σ (wch p
 
 /-- `wotsLeaves4` as a piece: from its entry state, correct and constant time. -/
 theorem wots4_piece (hz : Sz p) (t4name : String) {t4 : Prog isa}
-    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) :
+    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4)
+    (hfp : noFp t4 = true) (hsu : stackUse t4 ≤ stk4) :
     Piece (Pre p stk4) (Pub p stk4) (fun s₀ s => s = s₀)
       (fun s₀ s' => abiPreserved s₀ s' ∧ (wots4Contract p (stk4 + 36)).post s₀ s')
       (Wots.wotsLeaves4 (L p) t4name t4) := by
   have hb := (bodyPiece hz hv hsp hsu hz.taintOk (t4name := t4name)).mono (A' := fun s₀ s => s = P0 s₀)
     (B' := fun s₀ s => LeafEnd s₀ (wch p stk4 s₀ (scrA s₀) (sigOf s₀) (kpOf s₀)) s ∧ DN p stk4 s₀ s)
     (fun _ _ _ h => h) fun s₀ s _ h => ⟨leafEnd h.base, h⟩
-  refine (Piece.leaf (fun s₀ => wch p stk4 s₀ (scrA s₀) (sigOf s₀) (kpOf s₀)) (body_nosp hz.noSpOk t4name hsp)
+  refine (Piece.leaf (fun s₀ => wch p stk4 s₀ (scrA s₀) (sigOf s₀) (kpOf s₀)) (body_nosp hz.noSpOk t4name hsp) (body_fp hz.noSpOk t4name hfp)
     (fun s₀ h₀ => ⟨by have := (entryOf h₀).esp36; show 16 ≤ (s₀.gpr .esp).toNat; omega_using [this],
       by have := (entryOf h₀).reg.sp'; show (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32; omega_using [this]⟩)
     (fun s₀ h₀ => wch_leaf (entryOf h₀) hz) (fun _ _ _ _ hp => hp.2.1) hb).mono (fun _ _ _ h => h) ?_
@@ -503,10 +523,11 @@ theorem wsat_pre (hz : Sz p) (hf : Proof.SlhDsa.Fam7 p) (hstk : stk4 ≤ 4096) :
 `stk4` bytes of stack, meets `wots4Contract` with `stk4 + 36` bytes. -/
 theorem wots4_verified (hn : p.n = 16 ∨ p.n = 32) (hlen : p.len = 2 * p.n + 3) (hw : p.lgw = 4)
     (hf : Proof.SlhDsa.Fam7 p) (hstk : stk4 ≤ 4096) (t4name : String) {t4 : Prog isa}
-    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4) :
+    (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hfp : noFp t4 = true)
+    (hsu : stackUse t4 ≤ stk4) :
     Verified X86.target (Wots.wotsLeaves4 (Shake.layout p) t4name t4) (wots4Contract p (stk4 + 36)) :=
   have hz : Sz p := ⟨hn, hlen, hw, FamOk.of_fam7 hf⟩
-  Piece.verified (wots4_piece hz t4name hv hsp hsu) ⟨wsat p, wsat_pre hz hf hstk⟩
+  Piece.verified (wots4_piece hz t4name hv hsp hfp hsu) ⟨wsat p, wsat_pre hz hf hstk⟩
 
 /-- `wotsLeaves4` never writes `esp` itself. -/
 theorem wotsLeaves4_nosp (hn : p.n = 16 ∨ p.n = 32) (hlen : p.len = 2 * p.n + 3) (t4name : String) {t4 : Prog isa}
@@ -519,6 +540,18 @@ theorem wotsLeaves4_nosp (hn : p.n = 16 ∨ p.n = 32) (hlen : p.len = 2 * p.n + 
     rcases hl with e | e <;> rw [e]
     exacts [noSpOk16, noSpOk32]
   exact wots4_nosp hN t4name hsp
+
+/-- `wotsLeaves4` never writes `ebp` itself. -/
+theorem wotsLeaves4_fp (hn : p.n = 16 ∨ p.n = 32) (hlen : p.len = 2 * p.n + 3) (t4name : String) {t4 : Prog isa}
+    (hsp : noFp t4 = true) : noFp (Wots.wotsLeaves4 (Shake.layout p) t4name t4) = true := by
+  have hl : L p = L16 ∨ L p = L32 := by
+    rcases hn with e | e
+    · left; show (⟨p.n, p.len⟩ : Layout) = ⟨16, 35⟩; rw [hlen, e]
+    · right; show (⟨p.n, p.len⟩ : Layout) = ⟨32, 67⟩; rw [hlen, e]
+  have hN : NoSpOk (L p) := by
+    rcases hl with e | e <;> rw [e]
+    exacts [noSpOk16, noSpOk32]
+  exact wots4_fp hN t4name hsp
 
 /-- The stack `wotsLeaves4` and its calls use. -/
 theorem wotsLeaves4_stackUse (t4name : String) {t4 : Prog isa} (hsu : stackUse t4 ≤ stk4) :

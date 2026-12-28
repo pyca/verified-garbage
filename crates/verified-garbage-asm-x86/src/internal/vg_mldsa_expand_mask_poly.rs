@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_expand_mask_poly() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCJ84PDALgAAAAAuTIAAAA="
+        r#".base64 "U1ZXV4t0JCCJ84PDALgAAAAAuTIAAAA="
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
@@ -34,7 +34,7 @@ jmp 22f
 .base64 "iwYl//8DALoAAAIAKcIZwCUB4H8AAcKJF4tGAsHoAiX//wMAugAAAgApwhnAJQHgfwABwolXBItGBMHoBCX//wMAugAAAgApwhnAJQHgfwABwolXCItGBsHoBiX//wMAugAAAgApwhnAJQHgfwABwolXDIPGCYPHEIPpAQ=="
 jne 24b
 22:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

@@ -375,6 +375,12 @@ structure Hyp2 (p : Params) (f : Impl.SlhDsa.X86.Sha2.Fns) (H : Impl.Pbkdf2.Stre
   spI : NoSp H.initC
   spU : NoSp H.updC
   spFin : NoSp H.finC
+  fpF : noFp (Impl.SlhDsa.X86.Shake.forsCode p f.toFns) = true
+  fpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f.toFns) = true
+  fpC : noFp f.cCode = true
+  fpI : noFp H.initC = true
+  fpU : noFp H.updC = true
+  fpFin : noFp H.finC = true
 
 section
 variable {p : Params} {f : Impl.SlhDsa.X86.Sha2.Fns} {H : Impl.Pbkdf2.Stream.X86.Hash} {hH : HashOK H}
@@ -416,6 +422,27 @@ theorem hashD_nosp2 : NoSp (Impl.SlhDsa.X86.Sha2.hashD p f Impl.SlhDsa.X86.Shake
 end
 
 section
+variable {p : Params} (h16 : p.n = 16) {f : Impl.SlhDsa.X86.Sha2.Fns} (hI : noFp f.hs.initC = true)
+  (hU : noFp f.hs.updC = true) (hF : noFp f.hs.finC = true)
+include h16 hI hU hF
+
+theorem hashR_fp2 : noFp (Impl.SlhDsa.X86.Sha2.hashR p f) = true := by
+  unfold Impl.SlhDsa.X86.Sha2.hashR Impl.SlhDsa.X86.Sha2.hashM Impl.SlhDsa.X86.Sha2.padKey
+    Impl.SlhDsa.X86.Sha2.sInit Impl.SlhDsa.X86.Sha2.sUpd Impl.SlhDsa.X86.Sha2.sFin
+  simp only [h16, Impl.SlhDsa.X86.Sha2.sPieces, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  repeat (first | apply noFp_seq | exact Fp.callWith hU | exact Fp.callWith hF | exact Fp.callWith hI |
+    exact fpL (by decide))
+
+theorem hashD_fp2 : noFp (Impl.SlhDsa.X86.Sha2.hashD p f Impl.SlhDsa.X86.Shake.aSig) = true := by
+  unfold Impl.SlhDsa.X86.Sha2.hashD Impl.SlhDsa.X86.Sha2.hashM Impl.SlhDsa.X86.Sha2.mgfPrep
+    Impl.SlhDsa.X86.Sha2.sInit Impl.SlhDsa.X86.Sha2.sUpd Impl.SlhDsa.X86.Sha2.sFin
+  simp only [h16, Impl.SlhDsa.X86.Sha2.sPieces, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  repeat (first | apply noFp_seq | exact Fp.callWith hU | exact Fp.callWith hF | exact Fp.callWith hI |
+    exact fpL (by decide))
+
+end
+
+section
 variable {p : Params} {f : Impl.SlhDsa.X86.Sha2.Fns} {H : Impl.Pbkdf2.Stream.X86.Hash} {hH : HashOK H}
   {stkF stkX : Nat}
 
@@ -431,13 +458,22 @@ theorem body2_nosp (Y : Hyp2 p f H hH stkF stkX) : NoSp (Impl.SlhDsa.X86.FnSha2.
 theorem sign2_nosp (Y : Hyp2 p f H hH stkF stkX) : NoSp (Impl.SlhDsa.X86.FnSha2.signCode p f) :=
   NoSp.leaf (NoSp.seq (nospL (by decide)) (NoSp.ite (body2_nosp Y) (nospL (by decide))))
 
+theorem Hyp2.fpI' (Y : Hyp2 p f H hH stkF stkX) : noFp f.hs.initC = true := by rw [Y.hs]; exact Y.fpI
+theorem Hyp2.fpU' (Y : Hyp2 p f H hH stkF stkX) : noFp f.hs.updC = true := by rw [Y.hs]; exact Y.fpU
+theorem Hyp2.fpFin' (Y : Hyp2 p f H hH stkF stkX) : noFp f.hs.finC = true := by rw [Y.hs]; exact Y.fpFin
+
+theorem body2_fp (Y : Hyp2 p f H hH stkF stkX) : noFp (Impl.SlhDsa.X86.FnSha2.signBody p f) = true :=
+  noFp_seq Y.nb.fpPro (noFp_seq (Sha2Mid.midState_fp Y.p2.n16 Y.fpC)
+    (noFp_seq (hashR_fp2 Y.p2.n16 Y.fpI' Y.fpU' Y.fpFin') (noFp_seq (hashD_fp2 Y.p2.n16 Y.fpI' Y.fpU' Y.fpFin')
+      (signTail_fp Y.nb Y.fpF Y.fpX))))
+
 /-- SHA2's `sign` meets `signContract` with `stack` bytes, for a `stack` the
 precondition can hold with. -/
 theorem sign2_verified_of {stack : Nat} (Y : Hyp2 p f H hH stkF stkX) (hF : stkF + 28 ≤ stack)
     (hX : stkX + 28 ≤ stack) (h64 : 64 ≤ stack) (hs : stack ≤ 2 ^ 16)
     (hsat : ∃ s, (signContract p X86.abi stack).pre s) :
     Verified X86.target (Impl.SlhDsa.X86.FnSha2.signCode p f) (signContract p X86.abi stack) :=
-  signWith_verified (signWith_piece (body2_piece Y hF hX) (body2_nosp Y)) h64 hs hsat
+  signWith_verified (signWith_piece (body2_piece Y hF hX) (body2_nosp Y) (body2_fp Y)) h64 hs hsat
 
 end
 

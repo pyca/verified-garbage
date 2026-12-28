@@ -8,7 +8,7 @@ vg_mldsa_row_products4:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+20]
 	mov eax, esi
 	add eax, 1024
@@ -86,7 +86,6 @@ vg_mldsa_row_products4:
 	pop eax
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

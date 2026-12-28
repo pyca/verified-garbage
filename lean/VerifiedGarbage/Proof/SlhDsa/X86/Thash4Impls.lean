@@ -37,13 +37,13 @@ def base16 : Thash4Impl .shake 16 :=
   ⟨"", Impl.SlhDsa.X86.Thash4.thash4 16, 28, Thash4.verified16, Thash4.thash4_nosp 16, by decide,
     X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 16) base_calleeOk16, Impl.SlhDsa.X86.Thash4.thash4 16,
     verified_thash1 Thash4.verified16, Thash4.thash4_nosp 16,
-    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 16) base_calleeOk16⟩
+    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 16) base_calleeOk16, Thash4.thash4_fp 16, Thash4.thash4_fp 16⟩
 
 /-- The baseline `thash4` for outputs of 32 bytes. -/
 def base32 : Thash4Impl .shake 32 :=
   ⟨"", Impl.SlhDsa.X86.Thash4.thash4 32, 28, Thash4.verified32, Thash4.thash4_nosp 32, by decide,
     X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 32) base_calleeOk32, Impl.SlhDsa.X86.Thash4.thash4 32,
     verified_thash1 Thash4.verified32, Thash4.thash4_nosp 32,
-    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 32) base_calleeOk32⟩
+    X86.Scrub.calleeSide_of_eq (Thash4.thash4_stack 32) base_calleeOk32, Thash4.thash4_fp 32, Thash4.thash4_fp 32⟩
 
 end VG.Proof.SlhDsa.X86

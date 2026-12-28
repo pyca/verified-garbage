@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86.Pack.Hint
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.MlDsa.X86.Sample.Ball
 public import VerifiedGarbage.Impl.MlDsa.X86.Sample.ExpandMask
 public import VerifiedGarbage.Impl.MlDsa.X86.Sample.RejNtt
@@ -337,7 +338,7 @@ theorem main_piece : Piece EPre (PubP L) (fun s₀ s => s = P0 s₀) Fin
 
 theorem piece : Piece EPre (PubP L) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin s₀) s₀ s')
     Impl.MlDsa.X86.Sample.expandMask :=
-  Piece.leaf L.W (NoSp.of_all (by decide +kernel))
+  Piece.leaf L.W (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨by have := hp.1.sp; omega_using [this], by have := hp.1.sp'; omega_using [this]⟩)
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1)
     (main_piece.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h⟩)
@@ -825,7 +826,7 @@ theorem body_piece : Piece Pre Pub (fun s₀ s => s = P0 s₀)
 
 theorem piece : Piece Pre Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (PI s₀ (K s₀)) s₀ s')
     Impl.MlDsa.X86.Pack.hintBitPack :=
-  Piece.leaf (fun s₀ => [yR s₀]) (NoSp.of_all (by decide +kernel))
+  Piece.leaf (fun s₀ => [yR s₀]) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_arith⟩) (fun _ hp => hp.wW) (fun _ _ _ _ hq => hq.e0) body_piece
 
 end Pk
@@ -1623,10 +1624,10 @@ theorem pre_pure {Pre : State → Prop} {Pub : State → State → Prop} {A B : 
 abbrev KPre (p : Params) (s₀ : State) : Prop := TPre (Y p) s₀ ∧ KeyOk p s₀
 
 /-- `vg_mldsa*_sign_core`, a leaf around `body`. -/
-theorem piece (F : PrimsOk P) (ps : PS p) (hsp : NoSp (body P p)) :
+theorem piece (F : PrimsOk P) (ps : PS p) (hsp : NoSp (body P p)) (hfp : noFp (body P p) = true) :
     Piece (KPre p) (SPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Done p s₀) s₀ s') (sign P p) := by
   have hb := pre_pure (KeyOk p) (body_piece F ps)
-  exact Piece.leaf (W (Y p)) hsp (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩) (fun _ hp => hp.1.hW)
+  exact Piece.leaf (W (Y p)) hsp hfp (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩) (fun _ hp => hp.1.hW)
     (fun _ _ _ _ hq => hq.1.1) (hb.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
 
 theorem core_pub_of {s₀ s₀' : State} (h : (coreContract p).pub s₀ s₀') : SPub p s₀ s₀' := by
@@ -1682,10 +1683,10 @@ theorem sat (hp : Ok3 p) : ∃ s, (coreContract p).pre s := by
       | decide +kernel
 
 /-- `vg_mldsa{44,65,87}_sign_core`, with the primitives `P`, is verified against `coreContract`. -/
-theorem verified (F : PrimsOk P) (h3 : Ok3 p) (hsp : NoSp (body P p)) :
+theorem verified (F : PrimsOk P) (h3 : Ok3 p) (hsp : NoSp (body P p)) (hfp : noFp (body P p) = true) :
     Verified X86.target (sign P p) (coreContract p) := by
   have ps := PS.of h3
-  refine Piece.verified (((piece F ps hsp).pre_mono
+  refine Piece.verified (((piece F ps hsp hfp).pre_mono
     (fun _ h => ⟨(core_pre_of h).1, (core_pre_of h).2⟩)
     fun _ _ _ _ hq => core_pub_of hq).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) (sat h3)
@@ -1723,21 +1724,30 @@ open VG.Spec.MlDsa
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body44_nosp : NoSp (body prims mlDsa44) := NoSp.of_all (by lit_decide)
 
+/-- The body of `vg_mldsa44_sign_core` never writes `ebp`. -/
+theorem body44_fp : noFp (body prims mlDsa44) = true := by lit_decide
+
 theorem signCore44_verified : Verified X86.target (sign prims mlDsa44) (coreContract mlDsa44) :=
-  verified prims_ok (.inl rfl) body44_nosp
+  verified prims_ok (.inl rfl) body44_nosp body44_fp
 
 /-- The body of `vg_mldsa65_sign_core` never writes `esp`: the one evaluation
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body65_nosp : NoSp (body prims mlDsa65) := NoSp.of_all (by lit_decide)
 
+/-- The body of `vg_mldsa65_sign_core` never writes `ebp`. -/
+theorem body65_fp : noFp (body prims mlDsa65) = true := by lit_decide
+
 theorem signCore65_verified : Verified X86.target (sign prims mlDsa65) (coreContract mlDsa65) :=
-  verified prims_ok (.inr (.inl rfl)) body65_nosp
+  verified prims_ok (.inr (.inl rfl)) body65_nosp body65_fp
 
 /-- The body of `vg_mldsa87_sign_core` never writes `esp`: the one evaluation
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body87_nosp : NoSp (body prims mlDsa87) := NoSp.of_all (by lit_decide)
 
+/-- The body of `vg_mldsa87_sign_core` never writes `ebp`. -/
+theorem body87_fp : noFp (body prims mlDsa87) = true := by lit_decide
+
 theorem signCore87_verified : Verified X86.target (sign prims mlDsa87) (coreContract mlDsa87) :=
-  verified prims_ok (.inr (.inr rfl)) body87_nosp
+  verified prims_ok (.inr (.inr rfl)) body87_nosp body87_fp
 
 end VG.Proof.MlDsa.X86.Sign

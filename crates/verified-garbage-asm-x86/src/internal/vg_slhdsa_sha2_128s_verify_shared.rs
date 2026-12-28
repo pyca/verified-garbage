@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify_shared() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYtEJCQ9AAEAAA=="
+        r#".base64 "U1ZXV4tEJCQ9AAEAAA=="
 jb 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -42,7 +42,7 @@ jmp 26f
 26:
 23:
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_slhdsa_sha2_forspk_128s_s64 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s_s64::vg_slhdsa_sha2_forspk_128s_s64,

@@ -10,10 +10,10 @@ with one conditional subtraction without a branch (`csub`): `sub x, q`
 borrows exactly when `x < q`, `sbb t, t` turns the borrow into the mask
 `t = 0` or `t = 0xffffffff`, and `q & t` is added back.
 
-A function that calls no other one (`leaf`) saves its caller's `ebx`, `esi`,
-`edi` and `ebp` in a frame of 16 bytes, `[esp + 12]`, `[esp + 8]`,
-`[esp + 4]` and `[esp]`, and reloads them at the end; the frame's pop
-reloads `ebx`. Its arguments are then at `[esp + 20]`, `[esp + 24]`, …
+A function that calls no other one (`leaf`) saves its caller's `ebx`, `esi` and
+`edi` in a frame of 16 bytes, `[esp + 12]`, `[esp + 8]` and `[esp + 4]`
+(`[esp]` holds `edi` again), and reloads them at the end; the frame's pop
+reloads `ebx`. It never writes `ebp`. Its arguments are then at `[esp + 20]`, `[esp + 24]`, …
 (cdecl, above the return address at `[esp + 16]`).
 
 * `add(f, g)`: `f[i] ← (f[i] + g[i]) mod q`;
@@ -45,12 +45,14 @@ def Q : BitVec 32 := 3329
 def csub (r t : Reg) : List Instr :=
   [.alu .sub r (.imm Q), .alu .sbb t (.reg t), .alu .and t (.imm Q), .alu .add r (.reg t)]
 
-/-- The caller's registers a leaf saves, in the order they are pushed. -/
-def saveRegs : List Reg := [.ebx, .esi, .edi, .ebp]
+/-- The caller's registers a leaf saves, in the order they are pushed: `ebx`,
+`esi` and `edi`, and `edi` again, which keeps the frame 16 bytes (the offsets
+of the arguments count on it). A leaf never writes `ebp`, the frame pointer. -/
+def saveRegs : List Reg := [.ebx, .esi, .edi, .edi]
 
-/-- Reload `esi`, `edi` and `ebp` from the frame. -/
+/-- Reload `esi` and `edi` from the frame. -/
 def restore : List Instr :=
-  [.mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 4)), .mov .ebp (.mem (at_ .esp 0))]
+  [.mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 4))]
 
 /-- A function that calls no other one, around its `body`. -/
 def leaf (body : Prog isa) : Prog isa :=

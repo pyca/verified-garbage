@@ -145,6 +145,50 @@ theorem fors_nosp : NoSp (Impl.SlhDsa.X86.Fors.forsSign (LL p) p.a p.k nm lv t4)
 
 end
 
+theorem fp_list {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobbers i .ebp) = true) :
+    noFp (.block is) = true :=
+  noFp_of_instrs fun i hi => by simpa using List.all_eq_true.mp h i hi
+
+/-- The leaf's body writes `ebp` only if its callees do. -/
+theorem fors_body_fp {p : Params} {nm lv : String} {t4 : Prog isa} (hps : PSet p) (hsp : noFp t4 = true)
+    (hspL : noFp (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) = true) : noFp (.seq (.block (Impl.SlhDsa.X86.Fors.indices p.a p.k))
+    (.seq (.loop (Impl.SlhDsa.X86.Fors.treeBody (LL p) p.a p.k nm lv t4) .ne)
+      (Impl.SlhDsa.X86.Fors.pkFors (LL p) p.k nm t4))) = true := by
+  have tc := fun o st len => thashCall_fp (name := nm) o st len hsp
+  have hleaf : noFp (Impl.SlhDsa.X86.Fors.leafBody (LL p) p.a nm t4) = true := by
+    rw [leafBody_eq]
+    refine noFp_seq ?_ (noFp_seq (tc _ _ _) (noFp_seq ?_ (noFp_seq (tc _ _ _) ?_))) <;>
+      rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  have hsub : noFp (Impl.SlhDsa.X86.Fors.subtreeBody (LL p) p.a nm lv t4) = true := by
+    rw [subtreeBody_eq, subtreeHeights_eq]
+    refine noFp_seq (noFp_loop hleaf) (noFp_seq (noFp_seq ?_ (noFp_seq (Fp.callWith hspL) (noFp_seq ?_ ?_))) ?_) <;>
+      rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  have htop : noFp (Impl.SlhDsa.X86.Fors.topHeights (LL p) p.a nm lv t4) = true := by
+    by_cases hlt : sA p < p.a
+    · rw [topHeights_lt _ _ _ _ hlt]
+      refine noFp_seq (noFp_seq ?_ (Fp.callWith hspL)) ?_ <;>
+        rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+    · rw [topHeights_ge _ _ _ _ hlt]
+      refine noFp_seq (fp_list (by kernel_rfl)) ?_
+      rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  have htree : noFp (Impl.SlhDsa.X86.Fors.treeBody (LL p) p.a p.k nm lv t4) = true := by
+    rw [treeBody_eq]
+    refine noFp_seq ?_ (noFp_seq (noFp_loop hsub) (noFp_seq htop ?_)) <;>
+      rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  have hpk : noFp (Impl.SlhDsa.X86.Fors.pkFors (LL p) p.k nm t4) = true := by
+    rw [pkFors_eq]
+    refine noFp_seq ?_ (noFp_seq (tc _ _ _) ?_) <;>
+      rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  refine noFp_seq ?_ (noFp_seq (noFp_loop htree) hpk)
+  rcases hps with rfl | rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+
+/-- `forsSign` writes `ebp` only if its callees do. -/
+theorem fors_fp {p : Params} {nm lv : String} {t4 : Prog isa} (hps : PSet p) (hsp : noFp t4 = true)
+    (hspL : noFp (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) = true) :
+    noFp (Impl.SlhDsa.X86.Fors.forsSign (LL p) p.a p.k nm lv t4) = true :=
+  Fp.leaf (fors_body_fp hps hsp hspL)
+
+
 /-- The stack `forsSign`'s frames and calls use: its frame and, below it, a
 call of `thash4` or of `levels`. -/
 theorem fors_stackUse {p : Params} {nm lv : String} {t4 : Prog isa} {stk4 stkL : Nat} (hsu : stackUse t4 ≤ stk4)

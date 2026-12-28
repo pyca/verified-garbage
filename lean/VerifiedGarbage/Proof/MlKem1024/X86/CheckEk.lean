@@ -35,7 +35,7 @@ theorem Pre.of {s₀ : State} (h : (Spec.MlKem1024.checkEkContract X86.abi 16).p
 def satMem : Mem := fun _ => 0
 
 theorem verified : Verified X86.target Impl.MlKem1024.X86.checkEk (Spec.MlKem1024.checkEkContract X86.abi 16) := by
-  refine Piece.verified (((piece (p := mlKem1024) (by decide) (NoSp.of_all (by decide +kernel))).pre_mono
+  refine Piece.verified (((piece (p := mlKem1024) (by decide) (NoSp.of_all (by decide +kernel)) (by lit_decide)).pre_mono
     (fun _ h => Pre.of h) fun s s' _ _ h => by
       sig_pub [Spec.MlKem1024.checkEkContract, Spec.MlKem1024.checkEkSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
       exact h).mono (fun _ _ _ h => h) fun s₀ s' _ hq => ?_) ?_

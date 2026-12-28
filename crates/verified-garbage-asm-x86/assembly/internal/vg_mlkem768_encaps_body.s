@@ -8,7 +8,7 @@ vg_mlkem768_encaps_body:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+36]
 	mov edi, DWORD PTR [esp+20]
 	add edi, 0
@@ -1594,7 +1594,6 @@ vg_mlkem768_encaps_body:
 	mov eax, DWORD PTR [esi+13256]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

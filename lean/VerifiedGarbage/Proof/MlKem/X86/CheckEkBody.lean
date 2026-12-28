@@ -225,9 +225,10 @@ theorem loop_piece (hk : 0 < p.k) : Piece (Pre p) Pub (Inv p · 0) (Inv p · (12
       · rw [h.ecx, h'.ecx]) (by taint_decide)
 
 theorem piece (hk : 0 < p.k) (hsp : NoSp (.seq (.block (ekInitN (128 * p.k)))
-      (.seq (.loop (.block ekBody) .ne) (.block ekEnd)))) :
+      (.seq (.loop (.block ekBody) .ne) (.block ekEnd))))
+    (hfp : noFp (.seq (.block (ekInitN (128 * p.k))) (.seq (.loop (.block ekBody) .ne) (.block ekEnd))) = true) :
     Piece (Pre p) Pub (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin p s₀) s₀ s') (checkEkN (128 * p.k)) :=
-  Piece.leaf (fun _ => []) hsp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_arith⟩)
+  Piece.leaf (fun _ => []) hsp hfp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_arith⟩)
     (fun _ _ r hr => absurd hr (by simp)) (fun _ _ _ _ hq => hq.1)
     ((Piece.seq init_piece (Piece.seq (loop_piece hk) end_piece)).mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨by rw [h.mem]; exact Frame.refl _ _, h.esp, h.rd, h.wr⟩ |> fun e => ⟨e, h⟩)

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem768_encaps_body() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSLfCQUg8cAifKBwswzAAC5KAEAAA=="
+        r#".base64 "U1ZXV4t0JCSLfCQUg8cAifKBwswzAAC5KAEAAA=="
 20:
 .base64 "iweJAoPHBIPCBIPpAQ=="
 jne 20b
@@ -267,7 +267,7 @@ jne 220b
 221:
 .base64 "iweJAoPHBIPCBIPpAQ=="
 jne 221b
-.base64 "i4bIMwAAi3QkCIt8JASLLCRbW1tbww=="
+.base64 "i4bIMwAAi3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

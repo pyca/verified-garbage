@@ -55,6 +55,7 @@ open VG.Spec.MlDsa
 structure VerifyFn (p : Params) (K : KeyArg) (c : Prog isa) : Prop where
   ver : Verified X86.target c (verifyKContract p K X86.abi 136)
   nosp : NoSp c
+  fp : noFp c = true
   su : stackUse c ≤ 136
 
 /-- The size of the working space of the functions on `μ`. -/
@@ -435,6 +436,14 @@ theorem cachedRest_nosp (W : Nat) {n : String} {f : Prog isa} (hf : NoSp f) :
         (Impl.MlKem.X86.callRet [.ebx, .edx, .ecx, .eax] n f))) :=
   nosp_seq (muHash_nosp 6 W (NoSp.of_all (by decide +kernel))) (nosp_seq (NoSp.of_all (by decide +kernel)) (callRet_nosp hf))
 
+/-- What `verify_message_cached` runs after `enter` never writes `ebp`, if the
+verification function it calls does not. -/
+theorem cachedRest_fp (W : Nat) {n : String} {f : Prog isa} (hf : noFp f = true) :
+    noFp (.seq (muHash 6 W (.arg 7))
+      (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]))
+        (Impl.MlKem.X86.callRet [.ebx, .edx, .ecx, .eax] n f))) = true :=
+  noFp_seq (muHash_fp 6 W (by lit_decide)) (noFp_seq (by lit_decide) (callRet_fp hf))
+
 /-- `verify_message_cached` never writes `esp`, if the verification function it
 calls does not. -/
 theorem verifyMessageCached_nosp (p : Params) {n : String} {f : Prog isa} (hf : NoSp f)
@@ -449,7 +458,8 @@ theorem verifyMessageCached_piece (hK : K.Ok p.pkLen) {n : String} {f : Prog isa
     Piece (CPre p K) (VPub p K 8) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (fun s => (256 ≤ (arg s₀ 4).toNat ∧
       s.gpr .eax = 2 ∧ s.mem = (P0 s₀).mem) ∨ VB p K 8 s₀ s) s₀ s') (verifyMessageCached n f p K.form) :=
   top_piece ((vShape hK).pre_mono fun _ h => h.toVPre) tt (vW p K 8) (fun s₀ h₀ => verify_hW s₀ h₀.toVPre)
-    (topBody_nosp 6 _ (cachedRest_nosp _ hf.nosp)) (cachedRest_piece hK hf tt)
+    (topBody_nosp 6 _ (cachedRest_nosp _ hf.nosp)) (topBody_fp 6 _ (cachedRest_fp _ hf.fp))
+    (cachedRest_piece hK hf tt)
 
 /-- Memory with the arguments `0`, `0x2000`, `0`, `0x2000`, `0`, `0x3000`,
 `0x10000` and `0x8000` at `0x5004`. -/

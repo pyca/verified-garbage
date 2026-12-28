@@ -211,7 +211,7 @@ theorem rejNtt_piece {c : Prog isa} (hc : Callee c fun stk => Proof.MlDsa.rejNTT
   rejNttR_piece (R := fun _ _ => True)
     ⟨hc.verified.imp fun _ h => ⟨h.1, fun s hs => by
       obtain ⟨t, s', e, a, po⟩ := h.2.1 s hs
-      exact ⟨t, s', e, a, po, trivial⟩, h.2.2⟩, hc.stack, hc.nosp⟩ da dO aa ao wa wo hk hN tt hA hseed
+      exact ⟨t, s', e, a, po, trivial⟩, h.2.2⟩, hc.stack, hc.nosp, hc.fp⟩ da dO aa ao wa wo hk hN tt hA hseed
     fun s₀ s s' hp ha h' fr red out _ => hQ s₀ s s' hp ha h' fr red out
 
 /-! ## Three polynomials: `vg_mldsa_multiply_ntt`, `vg_mldsa_multiply_add_ntt`, `vg_mldsa_power2round` -/

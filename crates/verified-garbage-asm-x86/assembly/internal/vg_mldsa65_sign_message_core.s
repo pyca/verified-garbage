@@ -8,7 +8,7 @@ vg_mldsa65_sign_message_core:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov eax, DWORD PTR [esp+36]
 	cmp eax, 256
 	jae 20f
@@ -228,7 +228,6 @@ vg_mldsa65_sign_message_core:
 21:
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

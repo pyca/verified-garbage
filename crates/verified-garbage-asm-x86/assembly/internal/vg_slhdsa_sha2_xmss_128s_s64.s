@@ -8,7 +8,7 @@ vg_slhdsa_sha2_xmss_128s_s64:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov edx, 0
 	movzx eax, BYTE PTR [ebx+30496]
 	mov ecx, eax
@@ -206,7 +206,6 @@ vg_slhdsa_sha2_xmss_128s_s64:
 	movdqu XMMWORD PTR [ebx+30496], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

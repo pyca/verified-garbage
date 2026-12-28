@@ -93,12 +93,13 @@ theorem fors_piece {stk4 stkL : Nat} {nm lv : String} {t4 : Prog isa} (hps : PSe
     (hv : Verified X86.target t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp t4) (hsu : stackUse t4 ≤ stk4)
     (hvL : Verified X86.target (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) (levelsContract p stkL))
     (hspL : NoSp (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4))
-    (hsuL : stackUse (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) ≤ stkL) :
+    (hsuL : stackUse (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) ≤ stkL) (hfp : noFp t4 = true)
+    (hfpL : noFp (Impl.SlhDsa.X86.Tree.levels (LL p) nm t4) = true) :
     Piece (FP p stack) (PubF p stack) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (PKE p stack s₀) s₀ s')
       (Impl.SlhDsa.X86.Fors.forsSign (LL p) p.a p.k nm lv t4) := by
   have hb := body_piece (lv := lv) hps h4 hL hv hsp hsu hvL hspL hsuL
   have hnb := fors_body_nosp (lv := lv) hps hsp hspL
-  exact (Piece.leaf (WF p stack) hnb
+  exact (Piece.leaf (WF p stack) hnb (fors_body_fp (lv := lv) hps hfp hfpL)
     (fun s₀ h₀ => ⟨h₀.E16 hst, by have := h₀.R.sp'; show (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32; omega_using [this]⟩)
     (fun s₀ h₀ => WF_apart hp hst h₀)
     (fun s₀ s₀' _ _ hpub => by obtain ⟨-, e₂, -⟩ := hpub; exact e₂)
@@ -299,18 +300,24 @@ theorem forsSign_verified (hps : PSet p) (h4 : stk4 + 36 ≤ stack) (hL : stkL +
     (hv : Verified X86.target f.t4 (thash4Contract (famOf p) p.n stk4)) (hsp : NoSp f.t4)
     (hsu : stackUse f.t4 ≤ stk4)
     (hvL : Verified X86.target (Impl.SlhDsa.X86.Shake.levelsCode p f) (levelsContract p stkL))
-    (hspL : NoSp (Impl.SlhDsa.X86.Shake.levelsCode p f)) (hsuL : stackUse (Impl.SlhDsa.X86.Shake.levelsCode p f) ≤ stkL) :
+    (hspL : NoSp (Impl.SlhDsa.X86.Shake.levelsCode p f)) (hsuL : stackUse (Impl.SlhDsa.X86.Shake.levelsCode p f) ≤ stkL)
+    (hfp : noFp f.t4 = true) (hfpL : noFp (Impl.SlhDsa.X86.Shake.levelsCode p f) = true) :
     Verified X86.target (Impl.SlhDsa.X86.Shake.forsCode p f) (forsContract p stack) := by
   have hp := hps.pf
   have hst : 36 ≤ stack := by omega_using [h4]
   exact Piece.verified (((fors_piece (lv := f.levelsName) hp hst hps (by omega_using [h4]) (by omega_using [hL])
-    hv hsp hsu hvL hspL hsuL).pre_mono (fun _ h => FP_of h) fun _ _ _ _ h => h).mono (fun _ _ _ h => h)
+    hv hsp hsu hvL hspL hsuL hfp hfpL).pre_mono (fun _ h => FP_of h) fun _ _ _ _ h => h).mono (fun _ _ _ h => h)
     fun s₀ s' h₀ hq => post_of hp hst (FP_of h₀) hq) ⟨fsat p, fsat_pre hp hs30⟩
 
 /-- `forsSign` writes `esp` only by frames and calls. -/
 theorem forsSign_nosp (hps : PSet p) (hsp : NoSp f.t4) (hspL : NoSp (Impl.SlhDsa.X86.Shake.levelsCode p f)) :
     NoSp (Impl.SlhDsa.X86.Shake.forsCode p f) :=
   fors_nosp hps hsp hspL
+
+/-- `forsSign` writes `ebp` only if its callees do. -/
+theorem forsSign_fp (hps : PSet p) (hsp : noFp f.t4 = true)
+    (hspL : noFp (Impl.SlhDsa.X86.Shake.levelsCode p f) = true) : noFp (Impl.SlhDsa.X86.Shake.forsCode p f) = true :=
+  fors_fp hps hsp hspL
 
 /-- The stack `forsSign`'s frames and calls use. -/
 theorem forsSign_stackUse (hsu : stackUse f.t4 ≤ stk4)

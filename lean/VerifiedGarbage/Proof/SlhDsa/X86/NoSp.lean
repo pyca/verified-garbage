@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.X86.Basic
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 /-!
 # SLH-DSA on x86 (32-bit): code that writes `esp` only by frames and calls
@@ -10,7 +11,8 @@ public import VerifiedGarbage.Proof.Framework.X86.CallWith
 frame (`leaf`) and calls in a frame of their arguments (`callWith`), each
 from that of its parts, so that the code of a callee is never evaluated
 again in its callers'. Straight-line code is checked by evaluation
-(`NoSp.of_all`).
+(`NoSp.of_all`). `noFp`, that no instruction writes `ebp`, composes the same
+way (`noFp_seq`, `Fp.leaf`, `Fp.callWith`, …).
 -/
 
 @[expose] public section
@@ -50,6 +52,15 @@ theorem NoSp.callWith {rs : List Reg} {nm : String} {c : Prog isa} (hc : NoSp c)
   · rfl
   · exact hc i hi
   · rfl
+
+/-- A function's frame writes `ebp` only if its body does. -/
+theorem Fp.leaf {b : Prog isa} (hb : noFp b = true) : noFp (Impl.MlKem.X86.leaf b) = true :=
+  noFp_frame rfl (noFp_seq hb rfl) rfl
+
+/-- A call writes `ebp` only if its callee does. -/
+theorem Fp.callWith {rs : List Reg} {nm : String} {c : Prog isa} (hc : noFp c = true) :
+    noFp (Impl.MlKem.X86.callWith rs nm c) = true :=
+  noFp_frame rfl (noFp_call hc) rfl
 
 /-- `Artifact.spSafe` of code that never writes `esp`: what the proofs show of
 the code by composition, its registration takes without evaluating the code. -/

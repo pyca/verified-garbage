@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix_entry() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCCLRCQUi4AgCgAAhcA="
+        r#".base64 "U1ZXV4t0JCCLRCQUi4AgCgAAhcA="
 jne 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -20,7 +20,7 @@ jmp 21f
 call {vg_mldsa87_verify_core}
 .base64 "WVlZWQ=="
 21:
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_mldsa87_verify_core = sym crate::mldsa87::vg_mldsa87_verify_core::vg_mldsa87_verify_core,
     )

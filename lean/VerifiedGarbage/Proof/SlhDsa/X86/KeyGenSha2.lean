@@ -231,20 +231,31 @@ theorem body_nosp (hsp : NoSp f.cCode) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssC
   NoSp.seq (nosp_list (by kernel_rfl)) (NoSp.seq (Sha2Mid.midState_nosp rfl hsp)
     (NoSp.seq (nosp_list (by kernel_rfl)) (NoSp.seq (NoSp.callWith hspX) (nosp_list (by kernel_rfl)))))
 
+theorem body_fp (hsp : noFp f.cCode = true) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) = true) :
+    noFp (body sha2_128s f) = true :=
+  noFp_seq (fp_list (by kernel_rfl)) (noFp_seq (Sha2Mid.midState_fp rfl hsp)
+    (noFp_seq (fp_list (by kernel_rfl)) (noFp_seq (Fp.callWith hspX) (fp_list (by kernel_rfl)))))
+
 theorem keyGenBody_nosp (hsp : NoSp f.cCode) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns)) :
     NoSp (Impl.SlhDsa.X86.FnSha2.keyGenBody sha2_128s f) := by
   rw [keyGenBody_eq]; exact NoSp.leaf (body_nosp hsp hspX)
 
+theorem keyGenBody_fp (hsp : noFp f.cCode = true) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) = true) :
+    noFp (Impl.SlhDsa.X86.FnSha2.keyGenBody sha2_128s f) = true := by
+  rw [keyGenBody_eq]; exact Fp.leaf (body_fp hsp hspX)
+
 /-- Key generation, for any compression function and `xmssTree` verified
 with at most 108 bytes of stack, meets `keyGenContract` with 136. -/
 theorem keyGenBody_verified {stkX : Nat} (hst : stkX ≤ 108)
-    (hv : Verified X86.target f.cCode Proof.Sha256.compressX86) (hsp : NoSp f.cCode) (hs0 : stackUse f.cCode = 0)
+    (hv : Verified X86.target f.cCode Proof.Sha256.compressX86) (hsp : NoSp f.cCode)
+    (hfp : noFp f.cCode = true) (hs0 : stackUse f.cCode = 0)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) (xmssContract sha2_128s stkX))
     (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns))
-    (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) ≤ stkX) :
+    (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) ≤ stkX)
+    (hfpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode sha2_128s f.toFns) = true) :
     Verified X86.target (Impl.SlhDsa.X86.FnSha2.keyGenBody sha2_128s f) (keyGenContract sha2_128s X86.abi 136) := by
   rw [keyGenBody_eq, show (136 : Nat) = kgStk sha2_128s from rfl]
-  have hl := Piece.leaf (WK sha2_128s) (body_nosp hsp hspX)
+  have hl := Piece.leaf (WK sha2_128s) (body_nosp hsp hspX) (body_fp hfp hfpX)
     (fun _ hp => ⟨hp.E0_big, by have := hp.sp'; rw [Y_n] at this; omega⟩)
     (fun _ hp => hp.hW) (fun _ _ _ _ hq => hq.1)
     ((body_piece hst hv hsp hs0 hvX hspX hsuX).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.kc.leafEnd, h⟩)

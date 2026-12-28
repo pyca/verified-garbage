@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86.Thash4Contract
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 /-!
 # SLH-DSA on x86 (32-bit): an implementation of `thash4`
@@ -51,6 +52,9 @@ structure Thash4Impl (φ : Spec.SlhDsa.Family) (n : Nat) where
   verified1 : Verified X86.target code1 (thash4Contract (Thash4Fam.of φ) n stack 1)
   nosp1 : NoSp code1
   side1 : X86.Scrub.calleeSide code1 stack = true
+  /-- Neither writes `ebp`, the frame pointer. -/
+  fp : noFp code = true
+  fp1 : noFp code1 = true
 
 namespace Thash4Impl
 

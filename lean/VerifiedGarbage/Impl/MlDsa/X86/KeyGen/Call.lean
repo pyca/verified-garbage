@@ -30,8 +30,9 @@ inductive Arg
   | buf (b : Buf)
   | imm (v : Nat)
 
-/-- The registers the arguments are set in, in order. -/
-def argRegs : List Reg := [.eax, .ecx, .edx, .ebx, .edi, .ebp]
+/-- The registers the arguments are set in, in order: at most five, since `ebp`,
+the frame pointer, is never written. -/
+def argRegs : List Reg := [.eax, .ecx, .edx, .ebx, .edi]
 
 /-- `r ← a`. -/
 def Arg.set (sc : Nat) (r : Reg) : Arg → List Instr

@@ -8,7 +8,7 @@ vg_mldsa_rej_ntt_poly:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+28]
 	mov ebx, esi
 	add ebx, 0
@@ -216,7 +216,6 @@ vg_mldsa_rej_ntt_poly:
 	shr eax, 8
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

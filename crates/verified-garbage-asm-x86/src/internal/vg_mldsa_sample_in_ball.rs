@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_sample_in_ball() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JCSJ84PDALgAAAAAuTIAAAA="
+        r#".base64 "U1ZXV4t0JCSJ84PDALgAAAAAuTIAAAA="
 20:
 .base64 "iQODwwSD6QE="
 jne 20b
@@ -45,7 +45,7 @@ jmp 27f
 24:
 .base64 "g8YBg+kB"
 jne 22b
-.base64 "ifjB6AiLdCQIi3wkBIssJFtbW1vD"
+.base64 "ifjB6AiLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

@@ -84,8 +84,8 @@ theorem keyGen_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
   have := InstSha2.stack_le T
   obtain ⟨hd, -, hm, -⟩ := of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")
   have hv := KeyGenSha2.keyGenBody_verified (f := fnsOf T b "128s") (stkX := T.stack + 72) (by omega) b.cmp
-    b.cmpSp b.cmpStack (InstSha2.xmss_verified T "128s") (InstSha2.xmss_nosp T "128s")
-    (InstSha2.xmss_stackUse T "128s")
+    b.cmpSp b.cmpFp b.cmpStack (InstSha2.xmss_verified T "128s") (InstSha2.xmss_nosp T "128s")
+    (InstSha2.xmss_stackUse T "128s") (InstSha2.xmss_fp T "128s")
   refine verifiedScrubbedSlotted (sig := keyGenSig sha2_128s) (stack := 136) hv
     ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (by decide)
     (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
@@ -232,6 +232,8 @@ theorem verify_verified (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Variants
   exact VerifyTop.verifyWith_verified VerifySha2.hP
     (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream) (InstSha2.forsPk_nosp T "128s")
       (InstSha2.xmssPk_nosp T "128s"))
+    (VerifySha2.body_fp b.cmpFp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream) (InstSha2.forsPk_fp T "128s")
+      (InstSha2.xmssPk_fp T "128s"))
     (VerifySha2.body_piece b.cmp b.cmpSp b.cmpStack (Proof.Pbkdf2.Stream.X86.sha256OK b.stream) rfl (Nat.le_refl _)
       rfl rfl (fun _ => rfl) (stk := T.stack + 36) (by omega) (InstSha2.forsPk_verified T "128s")
       (InstSha2.forsPk_nosp T "128s") (InstSha2.forsPk_stackUse T "128s") (InstSha2.xmssPk_verified T "128s")

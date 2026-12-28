@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix_core() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JByLfCQUg8cAi1QkGIPCALnIBAAA"
+        r#".base64 "U1ZXV4t0JByLfCQUg8cAi1QkGIPCALnIBAAA"
 20:
 .base64 "iweJAoPHBIPCBIPpAQ=="
 jne 20b
@@ -167,7 +167,7 @@ call {vg_mldsa_rej_ntt_poly}
 22:
 .base64 "iweJAoPHBIPCBIPpAQ=="
 jne 22b
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
         vg_mldsa_bit_unpack = sym crate::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,

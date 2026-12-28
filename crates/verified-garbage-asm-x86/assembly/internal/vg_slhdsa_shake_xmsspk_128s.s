@@ -8,7 +8,7 @@ vg_slhdsa_shake_xmsspk_128s:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov edx, 0
 	movzx eax, BYTE PTR [ebx+30496]
 	mov ecx, eax
@@ -538,7 +538,6 @@ vg_slhdsa_shake_xmsspk_128s:
 	movdqu XMMWORD PTR [ebx+30496], xmm1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

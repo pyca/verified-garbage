@@ -42,15 +42,18 @@ theorem checks {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shak
   · exact ⟨⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩,
       ⟨_, by taint_decide⟩⟩, ⟨by taint_decide, by taint_decide, by taint_decide, by taint_decide, by taint_decide,
       by taint_decide, by taint_decide, by taint_decide, by taint_decide⟩, ⟨nospL (by kernel_rfl),
-      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl)⟩⟩
+      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), fpL (by kernel_rfl),
+      fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl)⟩⟩
   · exact ⟨⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩,
       ⟨_, by taint_decide⟩⟩, ⟨by taint_decide, by taint_decide, by taint_decide, by taint_decide, by taint_decide,
       by taint_decide, by taint_decide, by taint_decide, by taint_decide⟩, ⟨nospL (by kernel_rfl),
-      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl)⟩⟩
+      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), fpL (by kernel_rfl),
+      fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl)⟩⟩
   · exact ⟨⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩,
       ⟨_, by taint_decide⟩⟩, ⟨by taint_decide, by taint_decide, by taint_decide, by taint_decide, by taint_decide,
       by taint_decide, by taint_decide, by taint_decide, by taint_decide⟩, ⟨nospL (by kernel_rfl),
-      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl)⟩⟩
+      nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), nospL (by kernel_rfl), fpL (by kernel_rfl),
+      fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl), fpL (by kernel_rfl)⟩⟩
 
 /-! ## A state the precondition holds in -/
 
@@ -77,7 +80,8 @@ theorem hyp_of {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shak
     (T : Thash4Impl p.family p.n) (set : String) :
     Hyp p (Inst.fnsOf p T set) (T.stack + 72) (T.stack + 72) :=
   ⟨PF.of hp, by rcases hp with rfl | rfl | rfl <;> rfl, (checks hp).1, (checks hp).2.1, (checks hp).2.2, Inst.fors_verified hp T set, Inst.fors_nosp hp T set,
-    Inst.fors_stackUse T set, Inst.xmss_verified hp T set, Inst.xmss_nosp hp T set, Inst.xmss_stackUse T set⟩
+    Inst.fors_stackUse T set, Inst.xmss_verified hp T set, Inst.xmss_nosp hp T set, Inst.xmss_stackUse T set,
+    Inst.fors_fp hp T set, Inst.xmss_fp hp T set⟩
 
 /-- `sign` over any implementation `T` of `thash4` meets `signContract`
 with 128 bytes of stack. -/

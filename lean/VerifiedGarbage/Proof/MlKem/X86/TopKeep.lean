@@ -93,9 +93,9 @@ theorem bytes_split (hp : TPre Y s₀) (m : Mem) {a o o' l₁ l₂ L : Nat} (ho 
 
 /-- A top-level function, from its body. -/
 theorem topLeaf {lk : State → List Byte} {body : Prog isa} {B : State → State → Prop} (hsp : NoSp body)
-    (hb : Piece (TPre Y) (TPub Y lk) (fun s₀ s => s = P0 s₀) (fun s₀ s => Ctx Y s₀ s ∧ B s₀ s) body) :
+    (hfp : noFp body = true) (hb : Piece (TPre Y) (TPub Y lk) (fun s₀ s => s = P0 s₀) (fun s₀ s => Ctx Y s₀ s ∧ B s₀ s) body) :
     Piece (TPre Y) (TPub Y lk) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (B s₀) s₀ s') (leaf body) :=
-  Piece.leaf (W Y) hsp (fun _ hp => ⟨hp.E0_big, by have := hp.sp'; omega_using [this]⟩) (fun _ hp => hp.hW)
+  Piece.leaf (W Y) hsp hfp (fun _ hp => ⟨hp.E0_big, by have := hp.sp'; omega_using [this]⟩) (fun _ hp => hp.hW)
     (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
 
 end VG.Proof.MlKem.X86.Top

@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.MlKem.X86.Common
 import VerifiedGarbage.Proof.MlKem.Mem
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.SlhDsa.X86.XmssTHeights
 public import VerifiedGarbage.Proof.SlhDsa.X86.XmssTDigits
 public import VerifiedGarbage.Proof.SlhDsa.X86.TabWitness
@@ -297,6 +298,49 @@ theorem xmss_nosp {p : Params} {t4name wn ln : String} {t4 : Prog isa} (hW : NoS
     NoSp (Impl.SlhDsa.X86.Xmss.xmssTree (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name wn ln t4) := by
   rw [xmss_eq]; exact NoSp.leaf (nosp_body hW hL)
 
+theorem fp_digits (L : Layout) : noFp (.block (Impl.SlhDsa.X86.Xmss.digits L)) = true := by
+  refine noFp_of_instrs fun i hi => ?_
+  simp only [VG.instrs, Impl.SlhDsa.X86.Xmss.digits, Impl.SlhDsa.X86.Xmss.digitByte, List.mem_cons, List.mem_append,
+    List.mem_flatMap, List.mem_range, List.not_mem_nil, or_false] at hi
+  rcases hi with (rfl | ⟨b, -, hb⟩) | hi
+  · rfl
+  · rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  · rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+theorem fp_copy (w : Nat) :
+    noFp (.block (Impl.SlhDsa.X86.copyWords .ebx Layout.oMsg .ebx Layout.oN w)) = true := by
+  refine noFp_of_instrs fun i hi => ?_
+  simp only [VG.instrs, Copy.copyWords_split, List.mem_append, List.mem_flatMap, List.mem_range, List.mem_cons,
+    List.not_mem_nil, or_false] at hi
+  rcases hi with ⟨b, -, rfl | rfl⟩ | ⟨b, -, rfl | rfl⟩ <;> rfl
+
+theorem fp_hb (p : Params) : noFp (.block (hb1 p ++ hb2 p)) = true := by
+  refine noFp_of_instrs ?_
+  show ∀ i ∈ hb1 p ++ hb2 p, Taint.clobbers i .ebp = false
+  simp only [hb1, hb2, Copy.zeroWords_split, Impl.SlhDsa.X86.Tree.setParams, Impl.SlhDsa.X86.scr,
+    List.forall_mem_cons, List.forall_mem_append, List.forall_mem_map]
+  repeat' (first | (intro _ h; exact absurd h List.not_mem_nil) | (intro _ _) | constructor)
+
+theorem fp_leafBody {p : Params} {t4name wn : String} {t4 : Prog isa} (h : noFp (wotsC p t4name t4) = true) :
+    noFp (Impl.SlhDsa.X86.Xmss.leafBody (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name wn t4) = true :=
+  noFp_seq (noFp_of_instrs fun i hi => by
+      simp only [VG.instrs, List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl | rfl <;> rfl)
+    (noFp_seq (Fp.callWith h) <| noFp_of_instrs fun i hi => by
+      simp only [VG.instrs, List.mem_cons, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl <;> rfl)
+
+theorem fp_body {p : Params} {t4name wn ln : String} {t4 : Prog isa} (hW : noFp (wotsC p t4name t4) = true)
+    (hL : noFp (levelsC p t4name t4) = true) : noFp (body p t4name wn ln t4) = true :=
+  noFp_seq (fp_digits _) (noFp_seq (noFp_loop (fp_leafBody hW))
+    (noFp_seq (by rw [hb_eq]; exact noFp_seq (fp_hb p) (Fp.callWith hL)) (fp_copy _)))
+
+/-- `xmssTree` writes `ebp` only if its callees do. -/
+theorem xmss_fp {p : Params} {t4name wn ln : String} {t4 : Prog isa} (hW : noFp (wotsC p t4name t4) = true)
+    (hL : noFp (levelsC p t4name t4) = true) :
+    noFp (Impl.SlhDsa.X86.Xmss.xmssTree (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name wn ln t4) = true := by
+  rw [xmss_eq]; exact Fp.leaf (fp_body hW hL)
+
 /-- The stack `xmssTree`'s frames and calls use. -/
 theorem xmss_stackUse {p : Params} {t4name wn ln : String} {t4 : Prog isa} {stkW stkL : Nat}
     (hW : stackUse (wotsC p t4name t4) ≤ stkW) (hL : stackUse (levelsC p t4name t4) ≤ stkL) :
@@ -382,12 +426,12 @@ variable {p : Params} {stack stkW stkL : Nat} {t4name wn ln : String} {t4 : Prog
   (hsuL : stackUse (levelsC p t4name t4) ≤ stkL) (hL : 36 + stkL ≤ stack)
 include hps hvW hspW hsuW hW hvL hspL hsuL hL
 
-theorem xmss_piece :
+theorem xmss_piece (hfpW : noFp (wotsC p t4name t4) = true) (hfpL : noFp (levelsC p t4name t4) = true) :
     Piece (Ent p stack) (xmssContract p stack).pub (fun s₀ s => s = s₀)
       (fun s₀ s' => abiPreserved s₀ s' ∧ (xmssContract p stack).post s₀ s')
       (Impl.SlhDsa.X86.Xmss.xmssTree (Impl.SlhDsa.X86.Shake.layout p) p.hp t4name wn ln t4) := by
   rw [xmss_eq]
-  exact (Piece.leaf (W p stack) (nosp_body hspW hspL)
+  exact (Piece.leaf (W p stack) (nosp_body hspW hspL) (fp_body hfpW hfpL)
     (fun s₀ he => by
       show 16 ≤ (s₀.gpr .esp).toNat ∧ (s₀.gpr .esp).toNat + 4 ≤ 2 ^ 32
       have := he.sp; have := he.st; have := he.sp'; omega_arith)
@@ -506,9 +550,11 @@ theorem xmss_verified
     (hvL : Verified X86.target (Impl.SlhDsa.X86.Shake.levelsCode p f) (levelsContract p stkL))
     (hspL : NoSp (Impl.SlhDsa.X86.Shake.levelsCode p f))
     (hsuL : stackUse (Impl.SlhDsa.X86.Shake.levelsCode p f) ≤ stkL)
+    (hfpW : noFp (Impl.SlhDsa.X86.Wots.wotsLeaves4 (Impl.SlhDsa.X86.Shake.layout p) f.t4name f.t4) = true)
+    (hfpL : noFp (Impl.SlhDsa.X86.Shake.levelsCode p f) = true)
     (hW20 : stkW ≤ 2 ^ 20) (hL20 : stkL ≤ 2 ^ 20) :
     Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode p f) (xmssContract p (max (stkW + 32) (stkL + 36))) :=
-  Piece.verified ((xmss_piece hps hvW hspW hsuW (by omega_arith) hvL hspL hsuL (by omega_arith)).pre_mono
+  Piece.verified ((xmss_piece hps hvW hspW hsuW (by omega_arith) hvL hspL hsuL (by omega_arith) hfpW hfpL).pre_mono
     (fun _ h => Ent.of hps (by omega_arith) h) fun _ _ _ _ h => h)
     ⟨xsat p, xsat_pre hps (by omega_arith)⟩
 
@@ -517,6 +563,12 @@ theorem xmssCode_nosp
     (hspW : NoSp (Impl.SlhDsa.X86.Wots.wotsLeaves4 (Impl.SlhDsa.X86.Shake.layout p) f.t4name f.t4))
     (hspL : NoSp (Impl.SlhDsa.X86.Shake.levelsCode p f)) : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f) :=
   xmss_nosp hspW hspL
+
+/-- `xmssTree` writes `ebp` only if its callees do. -/
+theorem xmssCode_fp
+    (hspW : noFp (Impl.SlhDsa.X86.Wots.wotsLeaves4 (Impl.SlhDsa.X86.Shake.layout p) f.t4name f.t4) = true)
+    (hspL : noFp (Impl.SlhDsa.X86.Shake.levelsCode p f) = true) : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true :=
+  xmss_fp hspW hspL
 
 /-- The stack `xmssTree`'s frames and calls use. -/
 theorem xmssCode_stackUse

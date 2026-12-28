@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86.Fn
 public import VerifiedGarbage.Impl.MlDsa.X86.PkTr
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.MlDsa.X86.KeyGen.Inst
 public import VerifiedGarbage.Proof.MlDsa.X86.Message.Verified
@@ -103,6 +104,8 @@ theorem body_piece {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa8
 
 theorem body_nosp (p : Params) : NoSp (body p) := NoSp.of_all (by kernel_rfl)
 
+theorem body_fp (p : Params) : noFp (body p) = true := by kernel_rfl
+
 /-- `vg_mldsa{44,65,87}_pk_tr` never write `esp`. -/
 theorem pkTr_nosp (p : Params) : NoSp (pkTr p) := KeyGen.NoSp.leaf (body_nosp p)
 
@@ -176,7 +179,7 @@ def pkTrSat (p : Params) : State :=
 
 theorem pkTr_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified X86.target (pkTr p) (Spec.MlDsa.pkTrContract p X86.abi 56) := by
-  refine Piece.verified (((topLeaf (body_nosp p) (body_piece hp)).pre_mono (fun _ h => pre_of h)
+  refine Piece.verified (((topLeaf (body_nosp p) (body_fp p) (body_piece hp)).pre_mono (fun _ h => pre_of h)
     fun _ _ _ _ h => pub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
   · obtain ⟨habi, -, -, s, hd, hm, -⟩ := hq
     refine ⟨habi, ?_⟩

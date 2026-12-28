@@ -566,7 +566,7 @@ theorem body_piece {core : Nat → List Instr} {Vf : Nat → Nat → Nat} (hc : 
     · rw [e]; exact h
 
 theorem leaf_piece {core : Nat → List Instr} {Vf : Nat → Nat → Nat} (hc : ∀ g ∈ gamma2s, Core1 (core g) (Vf g))
-    (hsp : NoSp (.seq (.block bitsInit) (.ite .e (cntLoop (core g32 ++ cntTail)) (cntLoop (core g88 ++ cntTail)))))
+    (hsp : NoSp (.seq (.block bitsInit) (.ite .e (cntLoop (core g32 ++ cntTail)) (cntLoop (core g88 ++ cntTail))))) (hfp : noFp (.seq (.block bitsInit) (.ite .e (cntLoop (core g32 ++ cntTail)) (cntLoop (core g88 ++ cntTail)))) = true)
     {h₁ : Taint.Hint VG.X86.Taint.T}
     (t₁ : (VG.X86.taint.check (τr [.esp, .esi, .edi, .ecx]) (.block (core g32 ++ cntTail)) h₁).isSome = true)
     {h₂ : Taint.Hint VG.X86.Taint.T}
@@ -574,7 +574,7 @@ theorem leaf_piece {core : Nat → List Instr} {Vf : Nat → Nat → Nat} (hc : 
     Piece BitsPre BitsPub (fun s₀ s => s = s₀)
       (fun s₀ s' => LeafPost (fun s => BInv (Vf (arg s₀ 1).toNat) s₀ 256 s) s₀ s')
       (leaf (.seq (.block bitsInit) (.ite .e (cntLoop (core g32 ++ cntTail)) (cntLoop (core g88 ++ cntTail))))) :=
-  Piece.leaf (fun s₀ => [pR (pA s₀ 2)]) hsp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
+  Piece.leaf (fun s₀ => [pR (pA s₀ 2)]) hsp hfp (fun _ hp => ⟨hp.sp, by have := hp.sp'; omega_using [this]⟩)
     (fun _ hp r hr => by
       simp only [List.mem_singleton] at hr
       subst hr
@@ -607,7 +607,7 @@ theorem reduced_zero {m : Mem} (hm : ∀ a : Addr, a.toNat < 0x5000 → m a = 0)
   simp [VG.Proof.MlDsa.coeffAt, Mem.readW, Mem.read]
 
 theorem highBits_verified : Verified X86.target highBits (highBitsContract X86.abi 16) := by
-  refine Piece.verified (((leaf_piece (fun g hg => hbCore_spec hg) (NoSp.of_all (by decide +kernel))
+  refine Piece.verified (((leaf_piece (fun g hg => hbCore_spec hg) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (by native_taint_decide) (by native_taint_decide)).pre_mono (fun _ h => BitsPre.of_hb h) fun s s' _ _ h => by
       sig_pub [highBitsContract, bitsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
       exact h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_
@@ -633,7 +633,7 @@ theorem highBits_verified : Verified X86.target highBits (highBitsContract X86.a
       | decide
 
 theorem lowBits_verified : Verified X86.target lowBits (lowBitsContract X86.abi 16) := by
-  refine Piece.verified (((leaf_piece (fun g hg => lbCore_spec hg) (NoSp.of_all (by decide +kernel))
+  refine Piece.verified (((leaf_piece (fun g hg => lbCore_spec hg) (NoSp.of_all (by decide +kernel)) (by lit_decide)
     (by native_taint_decide) (by native_taint_decide)).pre_mono (fun _ h => BitsPre.of_lb h) fun s s' _ _ h => by
       sig_pub [lowBitsContract, bitsSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
       exact h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) ?_

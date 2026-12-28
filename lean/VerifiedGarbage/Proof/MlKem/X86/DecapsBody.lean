@@ -420,10 +420,10 @@ theorem body_piece [CeOK L] [DecOK L] [CmpOK L] [DecapsOK L] [Enc.BaseOK L] [Enc
   start_piece hk <| .seq (Enc.encrypt_piece (hS L) (hρ L) hk) fin_piece
 
 theorem piece [CeOK L] [DecOK L] [CmpOK L] [DecapsOK L] [Enc.BaseOK L] [Enc.YOK L] [Enc.EntOK L]
-    [Enc.RowOK L] [Enc.VOK L] (hk : 0 < L.p.k) (hsp : NoSp (decapsBody L)) :
+    [Enc.RowOK L] [Enc.VOK L] (hk : 0 < L.p.k) (hsp : NoSp (decapsBody L)) (hfp : noFp (decapsBody L) = true) :
     Piece (TPre (Y L)) (TPub (Y L) (lk L)) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Fin L s₀) s₀ s')
       (leaf (decapsBody L)) :=
-  topLeaf hsp ((body_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
+  topLeaf hsp hfp ((body_piece hk).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, h⟩)
 
 /-- The postcondition, from the final state of the body. -/
 theorem post [Enc.VOK L] (hη : L.p.η₁ = 2 ∧ L.p.η₂ = 2) {s₀ s : State} (hp : TPre (Y L) s₀) (h : Fin L s₀ s) :

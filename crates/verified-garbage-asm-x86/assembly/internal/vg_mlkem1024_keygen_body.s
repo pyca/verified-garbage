@@ -8,7 +8,7 @@ vg_mlkem1024_keygen_body:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+32]
 	mov eax, 1
 	mov DWORD PTR [esi+15376], eax
@@ -1966,7 +1966,6 @@ vg_mlkem1024_keygen_body:
 	mov eax, DWORD PTR [esi+15376]
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx

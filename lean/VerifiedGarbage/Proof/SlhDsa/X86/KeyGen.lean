@@ -793,6 +793,10 @@ theorem nosp_list {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobbers
     NoSp (.block is) :=
   fun i hi => by simpa using List.all_eq_true.mp h i hi
 
+theorem fp_list {is : List Instr} (h : is.all (fun i => !VG.X86.Taint.clobbers i .ebp) = true) :
+    noFp (.block is) = true :=
+  noFp_of_instrs fun i hi => by simpa using List.all_eq_true.mp h i hi
+
 theorem body_nosp {f : Impl.SlhDsa.X86.Shake.Fns} (hps : Sets p) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) :
     NoSp (body p f) := by
   have h₁ : NoSp (.block (b0 ++ b1 p)) := by
@@ -801,10 +805,23 @@ theorem body_nosp {f : Impl.SlhDsa.X86.Shake.Fns} (hps : Sets p) (hspX : NoSp (I
     rcases hps with rfl | rfl | rfl <;> exact nosp_list (by kernel_rfl)
   exact NoSp.seq h₁ (NoSp.seq (NoSp.callWith hspX) h₂)
 
+theorem body_fp {f : Impl.SlhDsa.X86.Shake.Fns} (hps : Sets p) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
+    noFp (body p f) = true := by
+  have h₁ : noFp (.block (b0 ++ b1 p)) = true := by
+    rcases hps with rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  have h₂ : noFp (.block (tailC p)) = true := by
+    rcases hps with rfl | rfl | rfl <;> exact fp_list (by kernel_rfl)
+  exact noFp_seq h₁ (noFp_seq (Fp.callWith hspX) h₂)
+
 /-- Key generation writes `esp` only by frames and calls. -/
 theorem keyGen_nosp {f : Impl.SlhDsa.X86.Shake.Fns} (hps : Sets p) (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) :
     NoSp (Impl.SlhDsa.X86.Shake.keyGen p f) := by
   rw [keyGen_eq]; exact NoSp.leaf (body_nosp hps hspX)
+
+/-- Key generation writes `esp` only by frames and calls. -/
+theorem keyGen_fp {f : Impl.SlhDsa.X86.Shake.Fns} (hps : Sets p) (hspX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
+    noFp (Impl.SlhDsa.X86.Shake.keyGen p f) = true := by
+  rw [keyGen_eq]; exact Fp.leaf (body_fp hps hspX)
 
 /-- The stack key generation's frames and calls use: its frame, the call's
 arguments and return address, and `xmssTree`'s. -/
@@ -822,10 +839,11 @@ theorem keyGen_stackUse {f : Impl.SlhDsa.X86.Shake.Fns} {stkX : Nat}
 
 theorem leaf_piece {f : Impl.SlhDsa.X86.Shake.Fns} {stkX : Nat} (hps : Sets p) (hst : stkX ≤ 100)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode p f) (xmssContract p stkX))
-    (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX) :
+    (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX)
+    (hfpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
     Piece (TPre (Y p)) (TPub (Y p) lk) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Done p s₀) s₀ s')
       (Impl.MlKem.X86.leaf (body p f)) :=
-  Piece.leaf (WK p) (body_nosp hps hspX) (fun _ hp => ⟨hp.E0_big, by have := hp.sp'; rw [Y_n] at this; omega⟩)
+  Piece.leaf (WK p) (body_nosp hps hspX) (body_fp hps hfpX) (fun _ hp => ⟨hp.E0_big, by have := hp.sp'; rw [Y_n] at this; omega⟩)
     (fun _ hp => hp.hW) (fun _ _ _ _ hq => hq.1)
     ((body_piece hps hst hvX hspX hsuX).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.kc.leafEnd, h⟩)
 
@@ -852,10 +870,11 @@ theorem done_post {s₀ s s' : State} {k : Nat} (hp : TPre (Y p) s₀) (hd : Don
 stack, meets `keyGenContract` with 128. -/
 theorem keyGen_verified {f : Impl.SlhDsa.X86.Shake.Fns} {stkX : Nat} (hps : Sets p) (hst : stkX ≤ 100)
     (hvX : Verified X86.target (Impl.SlhDsa.X86.Shake.xmssCode p f) (xmssContract p stkX))
-    (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX) :
+    (hspX : NoSp (Impl.SlhDsa.X86.Shake.xmssCode p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Shake.xmssCode p f) ≤ stkX)
+    (hfpX : noFp (Impl.SlhDsa.X86.Shake.xmssCode p f) = true) :
     Verified X86.target (Impl.SlhDsa.X86.Shake.keyGen p f) (keyGenContract p X86.abi 128) := by
   rw [keyGen_eq, ← kgStk_shake hps.fam]
-  refine Piece.verified (((leaf_piece hps hst hvX hspX hsuX).pre_mono (fun _ h => pre_of h)
+  refine Piece.verified (((leaf_piece hps hst hvX hspX hsuX hfpX).pre_mono (fun _ h => pre_of h)
     fun _ _ _ _ h => pub_of h).mono (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) (sat (.inl hps))
   have hp := pre_of h₀
   obtain ⟨habi, -, -, s, hd, hm, -⟩ := hq

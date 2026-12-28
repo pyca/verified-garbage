@@ -11,11 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mlkem_add() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLfCQYuQABAAA="
+        r#".base64 "U1ZXV4t0JBSLfCQYuQABAAA="
 20:
 .base64 "iwYDBy0BDQAAGdKB4gENAAAB0IkGg8YEg8cEg+kB"
 jne 20b
-.base64 "i3QkCIt8JASLLCRbW1tbww=="
+.base64 "i3QkCIt8JARbW1tbww=="
 .p2align 6"#,
     )
 }

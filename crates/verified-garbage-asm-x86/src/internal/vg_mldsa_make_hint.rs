@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_make_hint() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYtUJByLdCQUi3wkGItcJCCJ2AUABAAAiUQkHLkAAAAAgfoA/wMA"
+        r#".base64 "U1ZXV4tUJByLdCQUi3wkGItcJCCJ2AUABAAAiUQkHLkAAAAAgfoA/wMA"
 je 20f
 22:
 .base64 "iweDwH/B6Ae6CywAAPfiBQAAgADB6BiD6CwZ0oPiLAHQiQOLBwMGLQHgfwAZ0oHiAeB/AAHQg8B/wegHugssAAD34gUAAIAAwegYg+gsGdKD4iwB0DMDg8A/wegGAcGJA4PGBIPHBIPDBDtcJBw="
@@ -22,7 +22,7 @@ jmp 21f
 .base64 "iweDwH/B6Ae6AQQAAPfiBQAAIADB6BaD6BAZ0oPiEAHQiQOLBwMGLQHgfwAZ0oHiAeB/AAHQg8B/wegHugEEAAD34gUAACAAwegWg+gQGdKD4hAB0DMDg8A/wegGAcGJA4PGBIPHBIPDBDtcJBw="
 jne 23b
 21:
-.base64 "iciLdCQIi3wkBIssJFtbW1vD"
+.base64 "iciLdCQIi3wkBFtbW1vD"
 .p2align 6"#,
     )
 }

@@ -8,7 +8,7 @@ vg_mlkem_sample_ntt:
 	push ebx
 	push esi
 	push edi
-	push ebp
+	push edi
 	mov esi, DWORD PTR [esp+28]
 	mov ebx, esi
 	add ebx, 840
@@ -248,7 +248,6 @@ vg_mlkem_sample_ntt:
 	shr eax, 8
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp]
 	pop ebx
 	pop ebx
 	pop ebx
