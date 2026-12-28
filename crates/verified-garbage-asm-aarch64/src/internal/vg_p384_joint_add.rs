@@ -16,6 +16,20 @@ cbnz x1, 20f
 .inst 0x9107801a,0xa9405b51,0xa9412f57,0xa942374c,0x9100001a,0xa9005b51,0xa9012f57,0xa902374c
 .inst 0x9108401a,0xa9405b51,0xa9412f57,0xa942374c,0x9100c01a,0xa9005b51,0xa9012f57,0xa902374c
 .inst 0xd2800021,0xd2800002,0x9101801a,0xa9000b41,0xa9010b42,0xa9020b42,0xd2800021,0xf9012001
+.inst 0x9102401a,0x4e081f56,0x9101801a,0x9100001b
+bl {vg_p384_plain_sqr}
+.inst 0x91030005,0x9100001a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9102401b
+bl {vg_p384_plain_add}
+.inst 0x91024005,0x9103001a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x91030005,0x9102401a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x9106001a,0x4e081f56,0x9103001a,0x9103c01b
+bl {vg_p384_plain_mul_wide}
+.inst 0x91024005,0x9102401a,0x9102401b
+bl {vg_p384_plain_sub}
 b 21f
 20:
 .inst 0x9102401a,0x4e081f56,0x9101801a,0x9100001b
@@ -28,28 +42,34 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x91024005,0x9102401a,0x9100001b
 bl {vg_p384_plain_sub}
-.inst 0x91030005,0x9100c01a,0x9103001b
+.inst 0x91030005,0x9103001a,0x9100c01b
 bl {vg_p384_plain_sub}
 .inst 0x9103c01a,0x4e081f56,0x9102401a,0x9100001b
 bl {vg_p384_plain_sqr}
 .inst 0x9101801a,0x4e081f56,0x9101801a,0x9102401b
 bl {vg_p384_plain_mul}
-.inst 0x9102401a,0x4e081f56,0x9102401a,0x9103c01b
+.inst 0x9104801a,0x4e081f56,0x9100001a,0x9103c01b
 bl {vg_p384_plain_mul_neg}
-.inst 0x9103c01a,0x4e081f56,0x9100001a,0x9103c01b
-bl {vg_p384_plain_mul_neg}
-.inst 0x9100001a,0x4e081f56,0x9103001a,0x9103c01b
+.inst 0x9105401a,0x4e081f56,0x9102401a,0x9103c01b
+bl {vg_p384_plain_mul}
+.inst 0x9102401a,0x4e081f56,0x9103001a,0x9100001b
+bl {vg_p384_plain_half}
+.inst 0x9100001a,0x4e081f56,0x9102401a,0x9104801b
 bl {vg_p384_plain_sqr_add}
-.inst 0x91000005,0x9100001a,0x9102401b
+.inst 0x91000005,0x9100001a,0x9105401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9104801b
 bl {vg_p384_plain_add}
-.inst 0x9103c005,0x9100001a,0x9103c01b
-bl {vg_p384_plain_add}
-.inst 0x9106001a,0x4e081f56,0x9100c01a,0x9102401b
+.inst 0x9106001a,0x4e081f56,0x9105401a,0x9100c01b
 bl {vg_p384_plain_mul_wide}
 .inst 0x9100c01a,0x4e081f56,0x9103001a,0x9103c01b
 bl {vg_p384_plain_mul_add}
-.inst 0x9101801a,0xa9405b51,0xa9412f57,0xa942374c,0xd2800001,0xaa110021,0xaa160021,0xaa170021
-.inst 0xaa0b0021,0xaa0c0021,0xaa0d0021
+.inst 0x91048005,0x9103c01a,0x9105401b
+bl {vg_p384_plain_sub}
+.inst 0x9106001a,0x4e081f56,0x9103c01a,0x9104801b
+bl {vg_p384_plain_mul_wide}
+.inst 0xf9412401,0xd2800022,0xca020021,0xf9012401,0x9101801a,0xa9405b51,0xa9412f57,0xa942374c
+.inst 0xd2800001,0xaa110021,0xaa160021,0xaa170021,0xaa0b0021,0xaa0c0021,0xaa0d0021
 cbnz x1, 22f
 .inst 0x9103c01a,0x4e081f56,0x9103001a,0x9100001b
 bl {vg_p384_plain_sqr}
@@ -59,6 +79,20 @@ cbnz x1, 23f
 .inst 0x9107801a,0xa9405b51,0xa9412f57,0xa942374c,0x9100001a,0xa9005b51,0xa9012f57,0xa902374c
 .inst 0x9108401a,0xa9405b51,0xa9412f57,0xa942374c,0x9100c01a,0xa9005b51,0xa9012f57,0xa902374c
 .inst 0xd2800021,0xd2800002,0x9101801a,0xa9000b41,0xa9010b42,0xa9020b42,0xd2800021,0xf9012001
+.inst 0x9102401a,0x4e081f56,0x9101801a,0x9100001b
+bl {vg_p384_plain_sqr}
+.inst 0x91030005,0x9100001a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9102401b
+bl {vg_p384_plain_add}
+.inst 0x91024005,0x9103001a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x91030005,0x9102401a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x9106001a,0x4e081f56,0x9103001a,0x9103c01b
+bl {vg_p384_plain_mul_wide}
+.inst 0x91024005,0x9102401a,0x9102401b
+bl {vg_p384_plain_sub}
 bl {vg_p384_plain_double}
 b 24f
 23:
@@ -69,12 +103,13 @@ b 24f
 .inst 0x4e083ffe,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
-        vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
         vg_p384_plain_sub = sym crate::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
-        vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sqr_add = sym crate::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
         vg_p384_plain_add = sym crate::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
         vg_p384_plain_mul_wide = sym crate::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
+        vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
+        vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
+        vg_p384_plain_half = sym crate::ecdh_p384::vg_p384_plain_half::vg_p384_plain_half,
+        vg_p384_plain_sqr_add = sym crate::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
         vg_p384_plain_mul_add = sym crate::ec_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
         vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
     )

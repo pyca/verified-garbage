@@ -46,39 +46,44 @@ bl {vg_p384_check_point}
 .inst 0xf9094401,0xf940a801,0xf9094801,0xf940ac01,0xf9094c01,0xf943b001,0xf9095001,0xf943b401
 .inst 0xf9095401,0xf943b801,0xf9095801,0xf943bc01,0xf9095c01,0xf943c001,0xf9096001,0xf943c401
 .inst 0xf9096401,0xf9442801,0xf9096801,0xf9442c01,0xf9096c01,0xf9443001,0xf9097001,0xf9443401
-.inst 0xf9097401,0xf9443801,0xf9097801,0xf9443c01,0xf9097c01,0x91200000,0x91200000,0xf907bc1a
+.inst 0xf9097401,0xf9443801,0xf9097801,0xf9443c01,0xf9097c01,0xf9430801,0xf90e0001,0xf9430c01
+.inst 0xf90e0401,0xf9431001,0xf90e0801,0xf9431401,0xf90e0c01,0xf9431801,0xf90e1001,0xf9431c01
+.inst 0xf90e1401,0xf9403801,0xf90e1801,0xf9403c01,0xf90e1c01,0xf9404001,0xf90e2001,0xf9404401
+.inst 0xf90e2401,0xf9404801,0xf90e2801,0xf9404c01,0xf90e2c01,0x91200000,0x91200000,0xf907bc1a
 .inst 0xf907c01b,0x4e181e9e,0xd280b401
 bl {vg_p384_table_forward}
-.inst 0x4e183fd4,0xf947bc1a,0xf947c01b,0xd1200000,0xd1200000,0xf9492001,0xf901a001,0xf9492401
-.inst 0xf901a401,0xf9492801,0xf901a801,0xf9492c01,0xf901ac01,0xf9493001,0xf901b001,0xf9493401
-.inst 0xf901b401,0xf9402001,0xf9077401,0xf9402401,0xf9077801,0xf9402801,0xf9077c01,0xf9402c01
-.inst 0xf9078001,0xf9403001,0xf9078401,0xf9403401,0xf9078801,0xf941a001,0xf9078c01,0xf941a401
-.inst 0xf9079001,0xf941a801,0xf9079401,0xf941ac01,0xf9079801,0xf941b001,0xf9079c01,0xf941b401
-.inst 0xf907a001,0xf907a41f,0xd2810001,0xf2de0001,0xf2ffffe1,0xf907a801,0xd280ffe1,0xf2c20001
-.inst 0xf907ac01,0xd2de0001,0xf2ffffe1,0xf907b001,0xd280ffe1,0xf2c20001,0xf907b401,0xd2810001
-.inst 0xf907b801,0xd2800021,0xf2c00021,0xf907bc01,0x4e081fdd
-bl {vg_inv6}
-.inst 0x4e083fbe,0xf942d801,0xf9092001,0xf942dc01,0xf9092401,0xf942e001,0xf9092801,0xf942e401
-.inst 0xf9092c01,0xf942e801,0xf9093001,0xf942ec01,0xf9093401,0xf9430801,0xf908f001,0xf9430c01
-.inst 0xf908f401,0xf9431001,0xf908f801,0xf9431401,0xf908fc01,0xf9431801,0xf9090001,0xf9431c01
-.inst 0xf9090401,0xf9403801,0xf9090801,0xf9403c01,0xf9090c01,0xf9404001,0xf9091001,0xf9404401
-.inst 0xf9091401,0xf9404801,0xf9091801,0xf9404c01,0xf9091c01,0x91200000,0x91200000,0xf907bc1a
-.inst 0xf907c01b,0x4e181e9e,0xd280b401
+.inst 0x9101801a,0xa9405b51,0xa9412f57,0xa942374c,0x9109c01a,0xa9005b51,0xa9012f57,0xa902374c
+.inst 0x9109001a,0xd2800021,0xd2800002,0xa9000b41,0xa9010b42,0xa9020b42,0xd280b401
 bl {vg_p384_table_back}
-.inst 0xd2800007,0x9107801a,0xa9405b51,0xa9412f57,0xa942374c,0x9108401a,0xa9400b41,0xa9412748
+.inst 0xd2800007,0x9130001a,0xa9405b51,0xa9412f57,0xa942374c,0x9130c01a,0xa9400b41,0xa9412748
 .inst 0xa942434a,0xeb11002e,0xfa16004f,0xfa170115,0xfa0b0124,0xfa0c0145,0xfa0d0206,0xd2800023
 .inst 0x8a030223,0xd2800034,0xeb140063,0x9a9121d1,0x9a9621f6,0x9a9722b7,0x9a8b208b,0x9a8c20ac
 .inst 0x9a8d20cd,0xab010231,0xba0202d6,0xba0802f7,0xba09016b,0xba0a018c,0xba1001ad,0x9a0700e6
 .inst 0x93cd08d8,0x93cc09b0,0x93cb098a,0x93d70969,0x93d60ae8,0x93d10ac2,0xd3420621,0x9109001a
-.inst 0xa9002342,0xa9012b49,0xa9026350,0xf9018001,0x9109c01a,0xa9405b51,0xa9412f57,0xa942374c
-.inst 0x9101801a,0xa9005b51,0xa9012f57,0xa902374c,0x9100001a,0x4e081f56,0x910a801a,0x9109c01b
-bl {vg_p384_plain_mul}
-.inst 0x9100c01a,0x4e081f56,0x910b401a,0x9109c01b
-bl {vg_p384_plain_mul}
-.inst 0x9100c01a,0x4e081f56,0x9100c01a,0x9109c01b
-bl {vg_p384_plain_mul}
-.inst 0xd28009b0,0x4e081e1e
+.inst 0xa9002342,0xa9012b49,0xa9026350,0xf9018001,0x9118001a,0xa9405b51,0xa9412f57,0xa942374c
+.inst 0x9100001a,0xa9005b51,0xa9012f57,0xa902374c,0x9102401a,0x4e081f56,0x9109c01a,0x9100001b
+bl {vg_p384_plain_sqr}
+.inst 0x91030005,0x9100001a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9102401b
+bl {vg_p384_plain_add}
+.inst 0x91024005,0x9103001a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x91030005,0x9102401a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x9106001a,0x4e081f56,0x9103001a,0x9103c01b
+bl {vg_p384_plain_mul_wide}
+.inst 0x91024005,0x9102401a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9100c005,0x9102401a,0x9118c01b
+bl {vg_p384_plain_sub}
+.inst 0x9101801a,0xd2800021,0xd2800002,0xa9000b41,0xa9010b42,0xa9020b42,0xd28009b0,0x4e081e1e
 21:
+bl {vg_p384_plain_double}
+bl {vg_p384_plain_double}
+bl {vg_p384_plain_double}
+bl {vg_p384_plain_double}
+bl {vg_p384_plain_double}
 .inst 0x4e083fc4,0x4e183fc5,0xf9418006,0x9109001a,0xa9405b51,0xa9412f57,0xa942374c,0xd37bfdb8
 .inst 0x93ccedb0,0x93cbed8a,0x93d7ed69,0x93d6eee8,0x93d1eec2,0x93c6ee21,0xd37be8ce,0xf901800e
 .inst 0x9109001a,0xa9000b41,0xa9012748,0xa902434a,0xd344ff03,0xd1000463,0xca030301,0xd28001e2
@@ -118,11 +123,6 @@ bl {vg_p384_plain_mul}
 .inst 0x92800018,0xd360ff0e,0xd3607f0f,0x8b180315,0xeb1101c1,0xfa1601e2,0xfa1702a8,0xfa0b0309
 .inst 0xfa0c030a,0xfa0d0310,0xd2800034,0xeb140063,0x9a912031,0x9a962056,0x9a972117,0x9a8b212b
 .inst 0x9a8c214c,0x9a8d220d,0x9108401a,0xa9005b51,0xa9012f57,0xa902374c,0x4e081c9e,0x4e181cbe
-bl {vg_p384_plain_double}
-bl {vg_p384_plain_double}
-bl {vg_p384_plain_double}
-bl {vg_p384_plain_double}
-bl {vg_p384_plain_double}
 .inst 0x9102401a,0x4e081f56,0x9101801a,0x9100001b
 bl {vg_p384_plain_sqr}
 .inst 0x9103001a,0x4e081f56,0x9101801a,0x9102401b
@@ -133,28 +133,36 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x91024005,0x9102401a,0x9100001b
 bl {vg_p384_plain_sub}
-.inst 0x91030005,0x9100c01a,0x9103001b
+.inst 0x91030005,0x9103001a,0x9100c01b
 bl {vg_p384_plain_sub}
 .inst 0x9103c01a,0x4e081f56,0x9102401a,0x9100001b
 bl {vg_p384_plain_sqr}
 .inst 0x9101801a,0x4e081f56,0x9101801a,0x9102401b
 bl {vg_p384_plain_mul}
-.inst 0x9102401a,0x4e081f56,0x9102401a,0x9103c01b
+.inst 0x9104801a,0x4e081f56,0x9100001a,0x9103c01b
 bl {vg_p384_plain_mul_neg}
-.inst 0x9103c01a,0x4e081f56,0x9100001a,0x9103c01b
-bl {vg_p384_plain_mul_neg}
-.inst 0x9100001a,0x4e081f56,0x9103001a,0x9103c01b
+.inst 0x9105401a,0x4e081f56,0x9102401a,0x9103c01b
+bl {vg_p384_plain_mul}
+.inst 0x9102401a,0x4e081f56,0x9103001a,0x9100001b
+bl {vg_p384_plain_half}
+.inst 0x9100001a,0x4e081f56,0x9102401a,0x9104801b
 bl {vg_p384_plain_sqr_add}
-.inst 0x91000005,0x9100001a,0x9102401b
+.inst 0x91000005,0x9100001a,0x9105401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9104801b
 bl {vg_p384_plain_add}
-.inst 0x9103c005,0x9100001a,0x9103c01b
-bl {vg_p384_plain_add}
-.inst 0x9106001a,0x4e081f56,0x9100c01a,0x9102401b
+.inst 0x9106001a,0x4e081f56,0x9105401a,0x9100c01b
 bl {vg_p384_plain_mul_wide}
 .inst 0x9100c01a,0x4e081f56,0x9103001a,0x9103c01b
 bl {vg_p384_plain_mul_add}
+.inst 0x91048005,0x9103c01a,0x9105401b
+bl {vg_p384_plain_sub}
+.inst 0x9106001a,0x4e081f56,0x9103c01a,0x9104801b
+bl {vg_p384_plain_mul_wide}
 .inst 0x4e083fd0,0xd1000610,0x4e081e1e
 cbnz x16, 21b
+.inst 0x9101801a,0x4e081f56,0x9101801a,0x9109c01b
+bl {vg_p384_plain_mul}
 .inst 0x9100c01a,0x4e081f56,0x9101801a,0x9100001b
 bl {vg_p384_plain_sqr}
 .inst 0x4e183fd4,0xf947bc1a,0xf947c01b,0xd1200000,0xd1200000,0xf9480001,0xf9017001,0xf9480401
@@ -190,17 +198,18 @@ bl {vg_clear_regs}
         vg_p384_setup = sym super::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_check_point = sym super::ec_p384_compressed::vg_p384_check_point::vg_p384_check_point,
         vg_p384_table_forward = sym super::ecdh_p384::vg_p384_table_forward::vg_p384_table_forward,
-        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_table_back = sym super::ecdh_p384::vg_p384_table_back::vg_p384_table_back,
-        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
-        vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
         vg_p384_plain_sqr = sym super::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_sub = sym super::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
-        vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sqr_add = sym super::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
         vg_p384_plain_add = sym super::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
         vg_p384_plain_mul_wide = sym super::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
+        vg_p384_plain_double = sym super::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
+        vg_p384_plain_mul = sym super::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
+        vg_p384_plain_mul_neg = sym super::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
+        vg_p384_plain_half = sym super::ecdh_p384::vg_p384_plain_half::vg_p384_plain_half,
+        vg_p384_plain_sqr_add = sym super::ec_p384::vg_p384_plain_sqr_add::vg_p384_plain_sqr_add,
         vg_p384_plain_mul_add = sym super::ec_p384::vg_p384_plain_mul_add::vg_p384_plain_mul_add,
+        vg_inv6 = sym super::ec_brainpoolp384r1::vg_inv6::vg_inv6,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
@@ -209,6 +218,10 @@ bl {vg_clear_regs}
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_double.rs"]
 pub(crate) mod vg_p384_plain_double;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_half.rs"]
+pub(crate) mod vg_p384_plain_half;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_table_back.rs"]

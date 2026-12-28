@@ -158,65 +158,56 @@ vg_p384_plain_mul_neg:
 	adcs x5, x5, x2
 	umulh x2, x1, x25
 	adc x6, x6, x2
-	extr x24, x7, x6, #32
-	extr x16, x6, x5, #32
-	extr x10, x5, x4, #32
-	extr x9, x4, x21, #32
-	extr x8, x21, x15, #32
+	movz x10, #1, lsl #0
+	extr x8, x7, x6, #32
+	extr x3, x6, x5, #32
+	extr x2, x5, x4, #32
+	lsl x1, x4, #32
+	adds x11, x11, x4
+	adcs x12, x12, x5
+	adcs x13, x13, x6
+	adcs x14, x14, x5
+	adcs x15, x15, x6
+	adc x9, x7, x7
+	subs x11, x11, x1
+	sbcs x1, x1, x2
+	sbcs x2, x2, x3
+	sbcs x3, x3, x8
+	sbc x8, x8, x7
+	adds x2, x2, x4
+	adcs x3, x3, x10
+	adc x8, x8, x7
+	adds x12, x12, x1
+	adcs x13, x13, x2
+	adcs x14, x14, x3
+	adcs x15, x15, x8
+	adcs x21, x21, x9
+	adc x4, x7, x7
+	extr x8, x4, x21, #32
+	extr x3, x21, x15, #32
 	extr x2, x15, x14, #32
 	lsl x1, x14, #32
 	adds x17, x17, x14
 	adcs x22, x22, x15
 	adcs x23, x23, x21
-	adcs x11, x11, x4
-	adcs x12, x12, x5
-	adcs x13, x13, x6
-	adc x25, x7, x7
-	adds x14, x2, x14
-	adcs x15, x8, x15
-	adcs x21, x9, x21
-	adcs x4, x10, x4
-	adcs x5, x16, x5
-	adcs x6, x24, x6
-	adc x3, x7, x7
-	adds x22, x22, x1
-	adcs x23, x23, x14
 	adcs x11, x11, x15
 	adcs x12, x12, x21
-	adcs x13, x13, x4
-	adcs x25, x25, x5
-	adcs x6, x6, x7
-	adcs x3, x3, x7
+	adc x9, x4, x7
 	subs x17, x17, x1
-	sbcs x22, x22, x2
-	sbcs x23, x23, x8
-	sbcs x11, x11, x9
-	sbcs x12, x12, x10
-	sbcs x13, x13, x16
-	sbcs x25, x25, x24
-	sbcs x6, x6, x7
-	sbcs x3, x3, x7
-	extr x8, x3, x6, #32
-	extr x2, x6, x25, #32
-	lsl x1, x25, #32
-	adds x9, x6, x1
-	adcs x10, x25, x2
-	adcs x16, x6, x8
-	adcs x24, x3, x7
-	sub x8, x8, x3
-	subs x25, x25, x1
-	sbcs x9, x9, x2
-	sbcs x10, x10, x8
-	sbcs x16, x16, x7
-	sbcs x24, x24, x7
-	adds x17, x17, x25
-	adcs x22, x22, x9
-	adcs x23, x23, x10
-	adcs x11, x11, x16
-	adcs x12, x12, x24
-	adcs x13, x13, x7
-	adc x6, x7, x7
-	movn x24, #0, lsl #0
+	sbcs x1, x1, x2
+	sbcs x2, x2, x3
+	sbcs x3, x3, x8
+	sbc x8, x8, x7
+	adds x2, x2, x14
+	adcs x3, x3, x4
+	adc x8, x8, x7
+	adds x22, x22, x1
+	adcs x23, x23, x2
+	adcs x11, x11, x3
+	adcs x12, x12, x8
+	adcs x13, x13, x9
+	adc x24, x7, x7
+	sub x24, x7, x24
 	lsr x14, x24, #32
 	lsl x15, x24, #32
 	add x21, x24, x24
@@ -226,16 +217,6 @@ vg_p384_plain_mul_neg:
 	sbcs x11, x24, x11
 	sbcs x12, x24, x12
 	sbcs x13, x24, x13
-	sbc x24, x7, x6
-	lsr x14, x24, #32
-	lsl x15, x24, #32
-	add x21, x24, x24
-	adds x17, x17, x14
-	adcs x22, x22, x15
-	adcs x23, x23, x21
-	adcs x11, x11, x24
-	adcs x12, x12, x24
-	adcs x13, x13, x24
 	umov x26, v22.d[0]
 	stp x17, x22, [x26, #0]
 	stp x23, x11, [x26, #16]

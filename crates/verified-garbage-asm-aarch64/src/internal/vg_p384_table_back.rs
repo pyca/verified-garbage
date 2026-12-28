@@ -21,6 +21,8 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x9118c27a,0x4e081f56,0x9118c27a,0x9102401b
 bl {vg_p384_plain_mul}
+.inst 0x9118c265,0x9118c27a,0x9118c27b
+bl {vg_p384_plain_add}
 .inst 0x9109001a,0x4e081f56,0x9109001a,0xcb00027b,0xd341ff7b,0x8b00037b,0x910c037b
 bl {vg_p384_plain_mul}
 .inst 0xd1018273,0xcb000270
@@ -33,9 +35,12 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x9118c01a,0x4e081f56,0x9118c01a,0x9102401b
 bl {vg_p384_plain_mul}
+.inst 0x9118c005,0x9118c01a,0x9118c01b
+bl {vg_p384_plain_add}
 .inst 0x4e083ffe,0x4e183ff3,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
+        vg_p384_plain_add = sym crate::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
     )
 }

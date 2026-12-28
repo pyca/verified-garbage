@@ -28,7 +28,7 @@ open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
 /-- A slot's number. -/
-theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s) n = wordsVal s.mem base (at_ n) 6 := by
+theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 85) (h8 : n ≠ 8) : sl (look (base + 4096#64) s) n = wordsVal s.mem base (at_ n) 6 := by
   rw [sl6 _ h8]
   have h (i : Nat) (hi : i < 6) : (look (base + 4096#64) s).w (6 * n + i) = word s.mem base (at_ n + 8 * i) :=
     (look_w base s (by omega)).trans (by rw [at_]; congr 1; omega)
@@ -37,7 +37,7 @@ theorem look_sl (base : Addr) (s : State) {n : Nat} (hn : n < 48) (h8 : n ≠ 8)
   simp only [wv, wordsVal, Nat.add_assoc, Nat.reduceAdd, ← h 1 (by decide), ← h 2 (by decide), ← h 3 (by decide), ← h 4 (by decide), ← h 5 (by decide), h0, Nat.mul_zero, Nat.add_zero]
 
 /-- A number copied to slot `n`. -/
-theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP)
+theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 85) (h8 : n ≠ 8) (hi : i < 45) (ht : i ≠ TMP)
     (hW : (4096, 4096) ∈ W := by simp [mulW]) :
     WP isa (.block (copy 6 (at_ n) (c.sl i))) s fun t => sl (look (base + 4096#64) t) n = sv c base s i ∧ Part W base s t ∧
       ∀ j < 512, (j < 6 * n ∨ 6 * n + 6 ≤ j) → (look (base + 4096#64) t).w j = (look (base + 4096#64) s).w j := by
@@ -50,7 +50,7 @@ theorem cp_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s 
   · rw [List.mem_singleton.mp hw]; simp only [at_]; omega
 
 /-- Slot `n`'s number copied out. -/
-theorem out_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 48) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ])
+theorem out_ok {W : List (Nat × Nat)} {c : Cfg} (h6 : c.n = 6) {base : Addr} {s : State} (hs : Scr s base (size c)) {n i : Nat} (hn : n < 85) (h8 : n ≠ 8) (hi : i ∈ [RX, RY, RZ])
     (hW : (c.sl i, 8 * c.n) ∈ W := by simp [mulW]) :
     WP isa (.block (copy 6 (c.sl i) (at_ n))) s fun t => sv c base t i = sl (look (base + 4096#64) s) n ∧ Part W base s t ∧ Unch base (slW c [i]) s.mem t.mem := by
   have hi' := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
@@ -110,22 +110,22 @@ theorem Part.look {W : List (Nat × Nat)} {base : Addr} {s t : State} (u : Unch 
     sl (look (base + 4096#64) t) n = sl (look (base + 4096#64) s) n :=
   sl_w h8 fun i h1 h2 => look_keep u (by omega) fun w hw => .inr (by have := hW w hw; omega)
 
-/-- The table's sums, of entries 0 to `w`, and the inverse of the last one's `Z`. -/
+/-- The table's sums of `-P`, of entries 0 to `w`, and the inverse of the last one's `Z`. -/
 structure TabW (w : Nat) {C : Curve} (P : Point C) (m : M) : Prop where
   pt : Pt P m
-  f : ∃ f, FwdW w P f m ∧ ev C.p m 12 * f = 1
+  f : ∃ f, FwdW w (negPt P) f m ∧ ev C.p m 12 * f = 1
   l : sl m 12 ≤ p
 
 /-- Those of eight entries. -/
 abbrev Tab {C : Curve} (P : Point C) (m : M) : Prop := TabW 7 P m
 
-theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
-    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+/-- The point, in slots 13 to 15, over `Z = R`. -/
+theorem point_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C}
     (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    P ≠ .infinity ∧ WP isa (tableW w c) s fun t => Part (mulW c) base s t ∧ TabW w P (look (base + 4096#64) t) := by
+    P ≠ .infinity ∧ WP isa (.block (point c)) s fun t => Part (mulW c) base s t ∧ Pt P (look (base + 4096#64) t) ∧ ev c.C.p (look (base + 4096#64) t) 13 = r6 c.C := by
   have h9 : c.n ≤ 9 := by omega
-  have hw15 := hT.le
   have t6 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 6)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
     show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h6]
   have fe (t : State) (i : Nat) : Fin.ofNat c.C.p (sv c base t i) = tmv c.C c.n base t (c.sl i) * r6 c.C := (fe_toM hc.p_odd _).trans (congrArg (· * r6 c.C) (t6 t i))
@@ -137,9 +137,8 @@ theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
   have hP0 : P ≠ .infinity := fun e => H.law.one_ne_zero (hrep.z_eq_zero_iff.mpr e)
   have hR : r6 c.C ≠ 0 := fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind)
   refine ⟨hP0, ?_⟩
-  rw [tableW]
-  -- The point, then the table's sums.
-  refine WP.seq (WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h6 hs (n := 13) (i := ONEP) (by decide) (by decide) (by decide) (by decide)) fun s1 ⟨v1, k1, w1⟩ =>
+  rw [point]
+  refine (WP.block_append_iff.2 (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h6 hs (n := 13) (i := ONEP) (by decide) (by decide) (by decide) (by decide)) fun s1 ⟨v1, k1, w1⟩ =>
     WP.mono (cp_ok (W := mulW c) h6 (k1.scr hs) (n := 14) (i := PX) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_)))
   refine WP.mono (cp_ok (W := mulW c) h6 ((k1.trans k2).scr hs) (n := 15) (i := PY) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
   have q3 := (k1.trans k2).trans k3
@@ -163,11 +162,28 @@ theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
       refine ⟨x, y, rfl, ?_, ?_⟩
       · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v2).trans ((fe s PX).trans (by rw [hrep.2.1]; grind))
       · rw [e13]; exact (congrArg (Fin.ofNat c.C.p) v3).trans ((fe s PY).trans (by rw [hrep.2.2]; grind))⟩
-  refine WP.seq (WP.mono (near_st (W := mulW c) (V := [.v19, .v31, VG.Impl.P384.AArch64.OV]) (Q := fun m => Pt P m ∧ ∃ f, FwdW w P f m ∧ sl m 12 < p ∧ ev c.C.p m 12 = f * r6 c.C * r6 c.C) (q3.scr hs) fun m hx hm _ => ?_)
+  exact ⟨q3, P3, e13⟩
+
+theorem tableW_ok {w : Nat} (hT : TOk w) {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 4096)
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
+    (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
+    (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
+    P ≠ .infinity ∧ WP isa (tableW w c) s fun t => Part (mulW c) base s t ∧ TabW w P (look (base + 4096#64) t) := by
+  have h9 : c.n ≤ 9 := by omega
+  have hw15 := hT.le
+  have t6 (t : State) (i : Nat) : toM c.C.p (2 ^ (64 * 6)) (sv c base t i) = tmv c.C c.n base t (c.sl i) := by
+    show _ = toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n); rw [sv, h6]
+  have fe (t : State) (i : Nat) : Fin.ofNat c.C.p (sv c base t i) = tmv c.C c.n base t (c.sl i) * r6 c.C := (fe_toM hc.p_odd _).trans (congrArg (· * r6 c.C) (t6 t i))
+  have hR : r6 c.C ≠ 0 := fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind)
+  obtain ⟨hP0, hp⟩ := point_ok hc h6 H hs F lx ly hrep
+  refine ⟨hP0, ?_⟩
+  rw [tableW]
+  refine WP.seq (WP.mono hp fun s3 ⟨q3, P3, e13⟩ => ?_)
+  refine WP.seq (WP.mono (near_st (W := mulW c) (V := [.v19, .v31, VG.Impl.P384.AArch64.OV]) (Q := fun m => Pt P m ∧ ∃ f, FwdW w (negPt P) f m ∧ sl m 12 < p ∧ ev c.C.p m 12 = f * r6 c.C * r6 c.C) (q3.scr hs) fun m hx hm _ => ?_)
     fun s4 ⟨⟨m, ⟨p4, f, f4, l4, e4⟩, g4⟩, k4⟩ => ?_)
   · have sm (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
     have pm := pt_w P3 fun n h1 h2 => sm n (by omega) (by omega)
-    refine T.mono (tfwdW_ok H hT hP hP0 hx pm) fun m' ⟨f, a1, a2, a3, a4⟩ => ⟨⟨?_, f, a1, a2, ?_⟩, ?_, ?_⟩
+    refine T.mono (tfwdW_ok H hT hP hP0 hx pm) fun m' ⟨f, a1, a2, a3, _, _, a4⟩ => ⟨⟨?_, f, a1, a2, ?_⟩, ?_, ?_⟩
     · exact pt_w pm fun n h1 h2 => sl_w (by omega) fun i h3 h4 => a4.w i (by simp only [tfWW]; omega)
     · rw [a3, ev_w (sm 13 (by decide) (by decide)), e13]
     · rw [M.ln, M.ln, a4.v _ (by decide)]
