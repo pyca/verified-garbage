@@ -24,7 +24,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 /-- Independent blocks, interleaved, as the first and then the second. -/
 theorem T.weave {a c : List Instr} (hind : Interleave.Indeps .x0 a c) {m : M} {Q : M → Prop}
@@ -629,7 +629,7 @@ theorem dblN_ev {p : Nat} [NeZero p] (E F : Nat → Fin p) (hF : ∀ n ∈ [4, 6
 
 /-- The doubling, two of its products at a time in AdvSIMD. -/
 theorem dblN_dok (H : Crv C) : DblOk C b dblN := fun m c hB => by
-  have hn : 234 ≤ b.n := Nat.le_trans (by decide) b.le
+  have hn : 234 ≤ b.n := Nat.le_trans (by decide) b.wide
   refine T.seq (T.call fun n gn vn wn => ?_)
   have cn : Cx b n := ⟨(gn _ (by decide) (by decide) (by decide)).trans c.x0⟩
   have en (i : Nat) : Sm n i m i := fun j _ => by rw [wn]

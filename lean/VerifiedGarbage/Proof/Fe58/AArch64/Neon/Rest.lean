@@ -23,7 +23,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 open VG.Proof.Curve448.AArch64.Neon (toNat_vword toNat_vdword vdword_words vword_lo)
 
-variable {b : Area}
+variable {b : Wide}
 
 /-! ## Words and doublewords -/
 
@@ -840,7 +840,7 @@ theorem mul_res {y y' : Nat → Nat → Nat} {e : Nat} {L L' : Nat → Nat} (hL 
   exact ⟨K1 + K2 + d * P' + d' * P + d * d' * Z, 0, by grind⟩
 
 /-- Two squares, as `Res`: `f₁²` into slot `o₁`, `f₂²` into `o₂`. -/
-theorem sqr2_res {b : Area} {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤ b.n) {f₁ f₂ : Fo}
+theorem sqr2_res {b : Wide} {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤ b.n) {f₁ f₂ : Fo}
     (hf₁ : okU f₁ = true) (hf₂ : okU f₂ = true) (hs₁ : SlotOk b m f₁) (hs₂ : SlotOk b m f₂) {o₁ o₂ : Nat}
     (he₁ : o₁ % 2 = 0) (he₂ : o₂ % 2 = 0) (hne : o₁ ≠ o₂) (hn₁ : 9 * o₁ + 10 ≤ b.n) (hn₂ : 9 * o₂ + 10 ≤ b.n) {Z : Nat}
     (hZ : Z + 2 = (2 ^ 58) ^ 9) :
@@ -860,7 +860,7 @@ theorem sqr2_res {b : Area} {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB
     · rw [num_congr fun i hi => (l i hi).2]; exact h
 
 /-- Two products' results, from the `fin` of their columns. -/
-theorem mul2_res_of {b : Area} {m m' : M} {f₁ g₁ f₂ g₂ : Fo}
+theorem mul2_res_of {b : Wide} {m m' : M} {f₁ g₁ f₂ g₂ : Fo}
     (hf₁ : okU f₁ = true) (hf₂ : okU f₂ = true) (hg₁ : okU g₁ = true) (hg₂ : okU g₂ = true)
     (hs₁ : SlotOk b m f₁) (hs₂ : SlotOk b m f₂) (ht₁ : SlotOk b m g₁) (ht₂ : SlotOk b m g₂) {o₁ o₂ : Nat} {Z : Nat}
     (hZ : Z + 2 = (2 ^ 58) ^ 9)
@@ -882,7 +882,7 @@ theorem mul2_res_of {b : Area} {m m' : M} {f₁ g₁ f₂ g₂ : Fo}
     · rw [num_congr fun i hi => (l i hi).2]; exact h
 
 /-- Two products, as `Res`: `f₁ g₁` into slot `o₁`, `f₂ g₂` into `o₂`. -/
-theorem mul2_res {b : Area} {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤ b.n) {f₁ g₁ f₂ g₂ : Fo}
+theorem mul2_res {b : Wide} {m : M} (h0 : m.g .x0 = b.base) (hC : Cs m) (hn : SB / 8 + 2 ≤ b.n) {f₁ g₁ f₂ g₂ : Fo}
     (hf₁ : okU f₁ = true) (hf₂ : okU f₂ = true) (hg₁ : okU g₁ = true) (hg₂ : okU g₂ = true)
     (hs₁ : SlotOk b m f₁) (hs₂ : SlotOk b m f₂) (ht₁ : SlotOk b m g₁) (ht₂ : SlotOk b m g₂)
     (hl₁ : ∀ n ∈ rdF g₁, 9 * n + 9 ≤ SL / 8) (hl₂ : ∀ n ∈ rdF g₂, 9 * n + 9 ≤ SL / 8) {o₁ o₂ : Nat}

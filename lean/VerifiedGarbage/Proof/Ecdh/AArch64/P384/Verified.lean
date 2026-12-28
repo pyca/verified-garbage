@@ -120,7 +120,7 @@ open VG VG.AArch64
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdh.AArch64.P384Window
 open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdh.AArch64.Area
 open VG.Proof.Mont.AArch64.P384Field (p)
-open VG.Proof.Fe58.AArch64 (T M look Kp Kv)
+open VG.Proof.Fe58.AArch64 (T M Area look Kp Kv)
 open VG.Proof.P384.AArch64 (sl ev wv sl6 sl_w ev_w Crv Pt Bd tableF_ok tFW mult_ok mul_evK evK tfWW lpV lpW stepR blw)
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
@@ -140,65 +140,73 @@ theorem odd_rep {C : Curve} (H : Crv C) (hK : KilledByN C) {P : Point C} (hP : o
 
 /-! ### The multiplication -/
 
-theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6)
+/-- The area: 66 slots, and two words for saved registers. -/
+abbrev AK (base : Addr) : Area := ⟨base + BitVec.ofNat 64 areaK, 398, by decide, by decide⟩
+
+theorem aK_on {c : Cfg} (hz : areaK + 8 * 398 ≤ size c) (base : Addr) : On c base areaK (AK base) := ⟨rfl, by decide, hz, by decide⟩
+
+theorem main_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hz : areaK + 8 * 398 ≤ size c)
     (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c)) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (lx : sv c base s PX < c.C.p) (ly : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    WP isa (multiply c) s fun t => Part (mulW c) base s t ∧ sv c base t RZ < c.C.p ∧ P ≠ .infinity ∧ ∃ X Y Z r, r ≠ 0 ∧ tmv c.C c.n base t (c.sl RX) = X * r ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z * r ∧
+    WP isa (multiply c) s fun t => Part (mulWN c 398 areaK) base s t ∧ sv c base t RZ < c.C.p ∧ P ≠ .infinity ∧ ∃ X Y Z r, r ≠ 0 ∧ tmv c.C c.n base t (c.sl RX) = X * r ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z * r ∧
       (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (c.C.n + evK c.C.n (sv c base s K)) P)) := by
   have h9 : c.n ≤ 9 := by omega
-  obtain ⟨hP0, ht⟩ := point_ok hc h6 H hs F lx ly hrep
+  have ho : 64 + 360 * c.n ≤ areaK := by rw [h6]; decide
+  have hA := aK_on hz base
+  obtain ⟨hP0, ht⟩ := point_ok hc h6 hA H hs F lx ly hrep
   rw [multiply]
   refine WP.seq (WP.mono ht fun s1 ⟨q1, t1, _⟩ => ?_)
   -- The scalar and the order.
-  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulW c) h6 (q1.scr hs) (n := 64) (i := K) (by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_))
-  refine WP.mono (cp_ok (W := mulW c) h6 ((q1.trans k2).scr hs) (n := 65) (i := MN) (by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
-  have v2 := (sl_w (n := 64) (by decide) fun i h1 h2 => w3 i (by omega) (by omega)).trans v2
-  rw [q1.sv hc h9 hs (by decide) (by decide)] at v2
-  rw [(q1.trans k2).sv hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v3
+  refine WP.seq (WP.block_append_iff.2 (WP.mono (cp_ok (W := mulWN c 398 areaK) h6 hA (q1.scr hs) (n := 64) (i := K) (show 6 * 64 + 6 ≤ 398 by decide) (by decide) (by decide) (by decide)) fun s2 ⟨v2, k2, w2⟩ => ?_))
+  refine WP.mono (cp_ok (W := mulWN c 398 areaK) h6 hA ((q1.trans k2).scr hs) (n := 65) (i := MN) (show 6 * 65 + 6 ≤ 398 by decide) (by decide) (by decide) (by decide)) fun s3 ⟨v3, k3, w3⟩ => ?_
+  have v2 := (sl_w (n := 64) (by decide) fun i h1 h2 => w3 i (show i < 398 by omega) (by omega)).trans v2
+  rw [q1.svN hc h9 hs (by decide) (by decide)] at v2
+  rw [(q1.trans k2).svN hc h9 hs (by decide) (by decide), show sv c base s MN = c.C.n from F.mn] at v3
   have q3 := (q1.trans k2).trans k3
-  have m3 (n : Nat) (h1 : 12 ≤ n) (h : n < 64) : sl (look (base + 4096#64) s3) n = sl (look (base + 4096#64) s1) n :=
-    sl_w (by omega) fun i h1 h2 => (w3 i (by omega) (by omega)).trans (w2 i (by omega) (by omega))
+  have m3 (n : Nat) (h1 : 12 ≤ n) (h : n < 64) : sl (look (AK base) s3) n = sl (look (AK base) s1) n :=
+    sl_w (by omega) fun i h1 h2 => (w3 i (show i < 398 by omega) (by omega)).trans (w2 i (show i < 398 by omega) (by omega))
   -- The table and the multiplication.
-  refine WP.seq (WP.mono (near_st (W := mulW c) (V := lpV) (Q := fun m => ∃ X Y Z, ev c.C.p m 0 = X ∧ ev c.C.p m 1 = Z * Z ∧ sl m 0 ≤ p ∧ sl m 1 < p ∧
-      (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (c.C.n + evK c.C.n (sv c base s K)) P))) (q3.scr hs) fun m hx hm _ => ?_)
+  refine WP.seq (WP.mono (near_stA (W := mulWN c 398 areaK) (B := 396) (V := lpV) (Q := fun m => ∃ X Y Z, ev c.C.p m 0 = X ∧ ev c.C.p m 1 = Z * Z ∧ sl m 0 ≤ p ∧ sl m 1 < p ∧
+      (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (c.C.n + evK c.C.n (sv c base s K)) P))) hA.at_ (q3.scr hs) (show 396 + 1 < 398 by decide) (Nat.le_refl _) (fun m hx hm _ => ?_) (by simp [mulWN]) (by decide) hz)
     fun s4 ⟨⟨m, ⟨X, Y, Z, x4, z4, _, l4, r4⟩, g4⟩, k4⟩ => ?_)
-  · have sm (n : Nat) (h : n < 80) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
-    refine T.seq (T.mono (tableF_ok H hP hP0 hx (pt_w t1 fun n h1 h2 => (sm n (by omega) (by omega)).trans (m3 n (by omega) (by omega)))) fun m1 ⟨t5, l5, n5, k5⟩ => ?_)
+  · have sm (n : Nat) (h : n < 66) (h8 : n ≠ 8) : sl m n = sl (look (AK base) s3) n := sl_w h8 fun i h1 h2 => hm i (by omega)
+    refine T.seq (T.mono (tableF_ok H (show 384 ≤ 398 by decide) hP hP0 hx (pt_w t1 fun n h1 h2 => (sm n (by omega) (by omega)).trans (m3 n (by omega) (by omega)))) fun m1 ⟨t5, l5, n5, k5⟩ => ?_)
     have s5 (n : Nat) (h : 64 ≤ n) (h' : n < 66) : sl m1 n = sl m n := sl_w (by omega) fun i h3 h4 => k5.w i (by simp only [tFW]; omega)
-    refine T.mono (mult_ok H hP hP0 ((k5.g .x0 (by decide)).trans hx) t5 ⟨l5, rfl, n5⟩
+    refine T.mono (mult_ok H (show 6 * 66 ≤ 398 by decide) hP hP0 ((k5.g .x0 (by decide)).trans hx) t5 ⟨l5, rfl, n5⟩
       ((s5 65 (by decide) (by decide)).trans ((sm 65 (by decide) (by decide)).trans v3))) fun m2 h2 => ⟨?_, h2.ln1.trans (by rw [M.ln, M.ln, k5.v _ (by decide)]), ?_⟩
     · have h := h2.r
       rw [(s5 64 (by decide) (by decide)).trans ((sm 64 (by decide) (by decide)).trans v2)] at h
       exact h
     · exact ((Kv.refl _ VG.Proof.P384.AArch64.lpV _ _).trans k5 (by decide) (by decide) fun j hj => by simp only [tFW] at hj; omega).trans h2.fr (by decide) (fun _ h => h) fun j hj => by simp only [lpW] at hj; omega
-  have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (base + 4096#64) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
+  have m4 (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl (look (AK base) s4) n = sl m n := sl_w h8 fun i h1 h2 => g4 i (by omega)
   have q4 := q3.trans k4
-  refine WP.block_append_iff.2 (WP.mono (out_ok (W := mulW c) h6 (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
-  refine WP.mono (out_ok (W := mulW c) h6 ((q4.trans k5).scr hs) (n := 1) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨vt, kt, ut⟩ => ?_
-  have u5' (w : Nat × Nat) (hw : w ∈ slW c [RX]) : w.1 + w.2 ≤ 4096 := by
+  refine WP.block_append_iff.2 (WP.mono (out_ok (W := mulWN c 398 areaK) h6 hA (q4.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp)) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  refine WP.mono (out_ok (W := mulWN c 398 areaK) h6 hA ((q4.trans k5).scr hs) (n := 1) (i := RZ) (by decide) (by decide) (by simp)) fun t ⟨vt, kt, ut⟩ => ?_
+  have u5' (w : Nat × Nat) (hw : w ∈ slW c [RX]) : w.1 + w.2 ≤ areaK + 48 * 0 := by
     rw [List.mem_singleton.mp hw]
-    have := (sl9 h9 (i := RX) (by decide) (by decide)).1
+    have := sl_last (c := c) (i := RX) (by decide) (by decide)
     dsimp only; omega
-  have vt := vt.trans ((Part.look u5 u5' (by decide) (by decide)).trans (m4 1 (by decide) (by decide)))
+  have vt := vt.trans ((Part.look hA u5 0 u5' (by decide) (show 6 * 1 + 6 ≤ 398 by decide) (by decide)).trans (m4 1 (by decide) (by decide)))
   have vx : sv c base t RX = sl m 0 := ((sv_unch ut hc.n10 hs.nowrap (by decide) (apart_slW (by decide))).trans v5).trans (m4 0 (by decide) (by decide))
   have t6 (i : Nat) {x : Fe c.C} {n : Nat} (h : sv c base t i = sl m n) (hx : ev c.C.p m n = x) : tmv c.C c.n base t (c.sl i) = x * rinv c.C.p (2 ^ (64 * 6)) := by
     show toM _ (2 ^ (64 * c.n)) (wordsVal _ _ _ c.n) = _
     rw [← hx, show wordsVal t.mem base (c.sl i) c.n = sl m n from h, h6, toM]
   exact ⟨(q4.trans k5).trans kt, by rw [vt, H.p]; exact l4, hP0, X, Y, Z, _, fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind), t6 RX vx x4, t6 RZ vt z4, r4⟩
 
-theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hK : KilledByN c.C) : MulOk c (multiply c) := by
+theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hz : areaK + 8 * 398 ≤ size c) (H : Crv c.C) (hK : KilledByN c.C) : MulOk c (multiply c) := by
   intro base s hs g F P hP lx ly hrep rest R h
   have h9 : c.n ≤ 9 := by omega
-  refine WP.seq (WP.mono (main_ok hc h6 H hs F hP lx ly hrep) fun s1 ⟨k1, l1, hP0, X, Y, Z, u, hu, x1, z1, r1⟩ => ?_)
-  have F1 := F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k1.mem
+  have ho : 64 + 360 * c.n ≤ areaK := by rw [h6]; decide
+  refine WP.seq (WP.mono (main_ok hc h6 hz H hs F hP lx ly hrep) fun s1 ⟨k1, l1, hP0, X, Y, Z, u, hu, x1, z1, r1⟩ => ?_)
+  have F1 := F.unch hc.n10 hs.nowrap (mulWN_fixed hc 398) k1.mem
   refine WP.seq (WP.mono (pPow_ok hc.toBaseCfgOk (k1.scr hs) (modP_of hc.toBaseCfgOk F1.mp) l1) fun t ⟨K, U, l, v⟩ => h t ?_)
   have k := k1.trans (Part.of K.gpr (by rw [h6]; decide) K.rd K.wr K.sp U fun w hw => ⟨w, List.mem_append_right _ hw, Nat.le_refl _, Nat.le_refl _⟩)
   have e {i : Nat} (hi : i < 45) (h : i ∉ [ACC, TMP]) : sv c base t i = sv c base s1 i := sv_unch U hc.n10 hs.nowrap hi (apart_chainWc hc.toBaseCfgOk hi h)
-  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulW_fixed hc h9) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
-    k.sv hc h9 hs (by decide) (by decide), ?_, l, ?_, ?_⟩
+  refine ⟨k.scr hs, F.unch hc.n10 hs.nowrap (mulWN_fixed hc 398) k.mem, fun r hr => k.gpr r ((by decide : ∀ r ∈ [Reg.x26, .x27, .x28], r ∉ tcombClob 9) r hr), k.gpr _ (by decide), k.rd, k.wr, ?_,
+    k.svN hc h9 hs (by decide) (by decide), ?_, l, ?_, ?_⟩
   · refine k.mem.word (fun w hw => ?_) (by have := (sl9 h9 (i := FLAG) (by decide) (by decide)).2; omega)
-    have := mulW_apart hc h9 (i := FLAG) (by decide) (by decide) w hw
+    have := mulWN_apart hc h9 (N := 398) (i := FLAG) (by decide) (by decide) ho w hw
     omega
   · by_cases hk : 1 ≤ sv c base s Impl.Ecdsa.AArch64.K ∧ sv c base s Impl.Ecdsa.AArch64.K < c.C.n
     · obtain ⟨y, h2⟩ := odd_rep H hK hP hP0 hk.1 hk.2 (r1 hk.1 hk.2)
@@ -250,7 +258,7 @@ theorem ecdh_a64 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.AArch6
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p384) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p384) (by lit_decide)
   have hc := p384_ok hI
-  have hm : Ecdh.AArch64.MulOk p384 (P384Window.multiply p384) := Window.multiply_ok hc rfl (Window.crv hL hO hc.am3) hK
+  have hm : Ecdh.AArch64.MulOk p384 (P384Window.multiply p384) := Window.multiply_ok hc rfl (by decide) (Window.crv hL hO hc.am3) hK
   obtain ⟨t, s', he, hsv, hun, hpost⟩ := exchangeWith_ok' (c := p384) hc hL hm (by decide +kernel) hmc hmu (pre_of hs)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV he hv⟩, post_of hpost⟩
   by_cases h : r ∈ untouched

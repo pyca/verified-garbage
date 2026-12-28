@@ -21,8 +21,8 @@ open VG.Impl.Mont.AArch64.P384Field (tl th)
 open VG.Impl.Fe58.AArch64 (T0 cnt next)
 
 /-- The distances below the area of the digits' tables, for a digit's number plus one. -/
-def QD : Nat := 4096 - 2704 + 1
-def GD : Nat := 4096 - 3152 + 2
+def QD : Nat := 3392 - 2224 + 1
+def GD : Nat := 3392 - 2616 + 2
 
 /-- A word that says whether the accumulator is a point in slots 0 to 2, or infinity. -/
 def FL : Nat := 576

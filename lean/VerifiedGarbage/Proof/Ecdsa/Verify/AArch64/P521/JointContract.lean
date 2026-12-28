@@ -190,9 +190,9 @@ halves of the vector registers the calling convention preserves in each run of t
 theorem verify_a64_with (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.AArch64.InvSounds)
     (hT : Weierstrass.CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa}
-    (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
+    (hD : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Wide, VG.Proof.Fe58.AArch64.DblOk Spec.P521.curve b dbl)
     (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa}
-    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
+    (hA : VG.Proof.Fe58.AArch64.Crv Spec.P521.curve → ∀ b : VG.Proof.Fe58.AArch64.Wide, VG.Proof.Fe58.AArch64.MaddOk Spec.P521.curve b madd)
     (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd)
     (hv : ∀ {s s' : State} {t : List Leak}, Exec isa (P521Limbs.verify dbl madd) s t s' →
       ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64)

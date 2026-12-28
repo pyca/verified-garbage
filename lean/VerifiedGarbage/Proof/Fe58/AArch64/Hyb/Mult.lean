@@ -17,7 +17,7 @@ namespace VG.Proof.Fe58.AArch64.Hyb
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Hyb VG.Proof.Fe58.AArch64 VG.Spec.Weierstrass VG.Proof.Weierstrass Lean.Grind
 
-variable {b : Area} {C : Curve}
+variable {b : Wide} {C : Curve}
 
 /-! ## The frames -/
 
@@ -237,7 +237,7 @@ theorem bodyH_ok (H : Crv C) (hp : C.p = Pr) {P : Point C} (hP : onCurve C P = t
 theorem lims_ok {pre s : Sp} {wr : List (Nat × Nat)} {c : List Instr} (h : chk [pre] [(.x0, 0, 0)] [(0, 350)] wr c [⟨s, .w 1 0 id, .c 1024 1 0 .nil⟩] = true)
     (o : (below 350 ((0, 350) :: wr) && wr.all fun x => Nat.ble x.2 4299) = true) {m : M} (h0 : m.g .x0 = b.base) {x : Fe C} (hx : Hf C m pre x) :
     T b (.block c) m fun m' => Hf C m' s x ∧ Kw wr m m' := by
-  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.le) h o (fun a ha => ?_) [x] rfl hx) fun m' ⟨h1, k⟩ => ⟨Hf.to h1 ?_, k⟩
+  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.wide) h o (fun a ha => ?_) [x] rfl hx) fun m' ⟨h1, k⟩ => ⟨Hf.to h1 ?_, k⟩
   · rw [List.mem_singleton.mp ha]
     exact h0.trans (BitVec.add_zero _).symm
   · show (Semiring.natCast.natCast 1 - Semiring.natCast.natCast 0) * x * 1 + 0 = x

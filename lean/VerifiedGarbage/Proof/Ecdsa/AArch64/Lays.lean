@@ -101,10 +101,11 @@ theorem ct_tmp (c : Cfg) : c.sl CT + 9 * (8 * c.n) ≤ c.sl TMP ∨ c.sl TMP + 8
 /-! ## The powers' working slots and temporary area -/
 
 theorem invTbl_none (h : c.inverse = none) : c.invTbl = c.sl CT := by
-  rw [Cfg.invTbl, ite_eq_right fun l => l.1 h]
+  rw [Cfg.invTbl, ite_eq_right fun l => l.1 h, ite_eq_right fun l => l.1 h]
 theorem invSave_none (h : c.inverse = none) : c.invSave = c.sl CT + 9 * (8 * c.n) := by
   rw [Cfg.invSave, ite_eq_right fun l => l.1 h, invTbl_none h]
-theorem invTmp_none (h : c.inverse = none) : c.invTmp = c.sl TMP := by simp only [Cfg.invTmp, h]
+theorem invTmp_none (h : c.inverse = none) : c.invTmp = c.sl TMP := by
+  rw [Cfg.invTmp, ite_eq_right fun l => l.1 h, h]
 
 theorem invSaveLen_le (c : Cfg) : c.invSaveLen ≤ 48 := by
   unfold Cfg.invSaveLen Cfg.invKept Cfg.invRegs
