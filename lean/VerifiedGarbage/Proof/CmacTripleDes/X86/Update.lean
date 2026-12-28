@@ -185,14 +185,14 @@ def blockContractS : Contract isa where
   pub s₁ s₂ := s₁.gpr .esp = s₂.gpr .esp ∧ ∀ i < 3, arg s₁ i = arg s₂ i
 
 private theorem encHead_eqS : encSave ++ encLoad =
-    ([.mov .eax (.mem ⟨.esp, 12⟩), .store ⟨.eax, 128⟩ .ebp, .store ⟨.eax, 132⟩ .ebx,
-      .store ⟨.eax, 136⟩ .esi, .store ⟨.eax, 140⟩ .edi, .mov .ebp (.reg .eax),
+    ([.mov .eax (.mem ⟨.esp, 12⟩), .store ⟨.eax, 132⟩ .ebx,
+      .store ⟨.eax, 136⟩ .esi, .store ⟨.eax, 140⟩ .edi, .mov .esi (.reg .eax),
       .mov .ecx (.mem ⟨.esp, 8⟩), .mov .eax (.mem ⟨.ecx, 0⟩), .mov .edx (.mem ⟨.ecx, 4⟩),
-      .bswap .eax, .bswap .edx, .mov .esi (.mem ⟨.esp, 4⟩)] : List Instr) := rfl
+      .bswap .eax, .bswap .edx, .mov .edi (.mem ⟨.esp, 4⟩)] : List Instr) := rfl
 
 private theorem encStore_eqS : encStore =
-    ([.bswap .eax, .bswap .edx, .mov .ecx (.reg .ebp), .mov .ebx (.mem ⟨.ecx, 132⟩),
-      .mov .esi (.mem ⟨.ecx, 136⟩), .mov .edi (.mem ⟨.ecx, 140⟩), .mov .ebp (.mem ⟨.ecx, 128⟩),
+    ([.bswap .eax, .bswap .edx, .mov .ecx (.reg .esi), .mov .ebx (.mem ⟨.ecx, 132⟩),
+      .mov .esi (.mem ⟨.ecx, 136⟩), .mov .edi (.mem ⟨.ecx, 140⟩),
       .mov .ecx (.mem ⟨.esp, 8⟩), .store ⟨.ecx, 0⟩ .eax, .store ⟨.ecx, 4⟩ .edx] : List Instr) := rfl
 
 /-- `vg_triple_des_encrypt_block` meets `blockContractS`. -/
@@ -241,28 +241,23 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   -- The working space's address, and the registers saved in it.
   refine wp_ldm (B := s.gpr .esp) rfl (argIn 2 (by decide)) fun s₁ u₁ => ?_
   obtain a₁ : s₁.gpr .eax = arg s 2 := u₁.gpr
-  refine wp_stm (B := arg s 2) a₁ (by rw [u₁.wr]; exact hiW 128 (by decide) (by decide)) fun s₂ u₂ => ?_
-  refine wp_stm (B := arg s 2) (by rw [u₂.gpr]; exact a₁)
-    (by rw [u₂.wr, u₁.wr]; exact hiW 132 (by decide) (by decide)) fun s₃ u₃ => ?_
-  refine wp_stm (B := arg s 2) (by rw [u₃.gpr, u₂.gpr]; exact a₁)
-    (by rw [u₃.wr, u₂.wr, u₁.wr]; exact hiW 136 (by decide) (by decide)) fun s₄ u₄ => ?_
-  refine wp_stm (B := arg s 2) (by rw [u₄.gpr, u₃.gpr, u₂.gpr]; exact a₁)
-    (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hiW 140 (by decide) (by decide)) fun s₅ u₅ => ?_
+  refine wp_stm (B := arg s 2) a₁ (by rw [u₁.wr]; exact hiW 132 (by decide) (by decide)) fun s₃ u₃ => ?_
+  refine wp_stm (B := arg s 2) (by rw [u₃.gpr]; exact a₁) (by rw [u₃.wr, u₁.wr]; exact hiW 136 (by decide) (by decide))
+    fun s₄ u₄ => ?_
+  refine wp_stm (B := arg s 2) (by rw [u₄.gpr, u₃.gpr]; exact a₁)
+    (by rw [u₄.wr, u₃.wr, u₁.wr]; exact hiW 140 (by decide) (by decide)) fun s₅ u₅ => ?_
   obtain g₅ : ∀ r, r ≠ .eax → s₅.gpr r = s.gpr r := fun r hr => by
-    rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other r hr]
-  obtain m₅ : s₅.mem = (((s.mem.writeW (addr (arg s 2) 128) (s.gpr .ebp)).writeW (addr (arg s 2) 132)
-      (s.gpr .ebx)).writeW (addr (arg s 2) 136) (s.gpr .esi)).writeW (addr (arg s 2) 140) (s.gpr .edi) := by
-    rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other .ebp (by decide),
-      u₁.other .ebx (by decide), u₁.other .esi (by decide), u₁.other .edi (by decide)]
+    rw [u₅.gpr, u₄.gpr, u₃.gpr, u₁.other r hr]
+  obtain m₅ : s₅.mem = ((s.mem.writeW (addr (arg s 2) 132) (s.gpr .ebx)).writeW (addr (arg s 2) 136)
+      (s.gpr .esi)).writeW (addr (arg s 2) 140) (s.gpr .edi) := by
+    rw [u₅.mem, u₄.mem, u₃.mem, u₁.mem, u₄.gpr, u₃.gpr, u₁.other .ebx (by decide), u₁.other .esi (by decide),
+      u₁.other .edi (by decide)]
   obtain f₅ : Frame [wLo (arg s 2), wHi (arg s 2)] s.mem s₅.mem := by
     rw [m₅]
-    exact ((((Frame.refl _ _).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _
-      (hiC 128 (by decide) (by decide))).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _
-      (hiC 132 (by decide) (by decide))).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _
-      (hiC 136 (by decide) (by decide))).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _
-      (hiC 140 (by decide) (by decide))
-  obtain rd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  obtain wr₅ : s₅.wr = s.wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+    exact (((Frame.refl _ _).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _ (hiC 132 (by decide) (by decide))).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _
+      (hiC 136 (by decide) (by decide))).writeW (List.mem_cons_of_mem _ List.mem_cons_self) _ (hiC 140 (by decide) (by decide))
+  obtain rd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₁.rd]
+  obtain wr₅ : s₅.wr = s.wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₁.wr]
   refine wp_mov fun s₆ u₆ => ?_
   -- The block's words and the schedule's address.
   refine wp_ldm (B := s.gpr .esp) (by rw [u₆.other _ (by decide), g₅ _ (by decide)])
@@ -288,10 +283,13 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   obtain trd : t.rd = s.rd := by rw [ut.rd, rd₁₁]
   obtain twr : t.wr = s.wr := by rw [ut.wr, wr₁₁]
   obtain tsp : t.gpr .esp = s.gpr .esp := by rw [ut.other _ (by decide), sp₁₁]
-  obtain tsi : t.gpr .esi = arg s 0 := by rw [ut.gpr, m₁₁]; exact argRd f₅ 0 (by decide)
-  obtain tbp : t.gpr .ebp = arg s 2 := by
+  obtain tdi : t.gpr .edi = arg s 0 := by rw [ut.gpr, m₁₁]; exact argRd f₅ 0 (by decide)
+  obtain tsi : t.gpr .esi = arg s 2 := by
     rw [ut.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide),
-      u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, a₁]
+      u₈.other _ (by decide), u₇.other _ (by decide), u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, a₁]
+  obtain tbp : t.gpr .ebp = s.gpr .ebp := by
+    rw [ut.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide),
+      u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), g₅ _ (by decide)]
   obtain tax : t.gpr .eax = bswap (s.mem.readW (addr (arg s 1) 0) 32) := by
     rw [ut.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr, u₉.other _ (by decide), u₈.gpr, u₇.mem,
       u₆.mem]
@@ -300,15 +298,18 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
     rw [ut.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide), u₉.gpr, u₈.mem, u₇.mem, u₆.mem]
     exact congrArg bswap (datRd f₅ 4 (by decide))
   obtain hp : BlockPre t :=
-    ⟨⟨384, by rw [trd, twr, hrd, tsi]; exact List.mem_append_left _ List.mem_cons_self, Nat.le_refl _,
-        by rw [tsi]; exact keyFit⟩,
-      ⟨84, by rw [twr, hwr, tbp]; exact List.mem_cons_of_mem _ List.mem_cons_self, by decide,
-        by rw [tbp]; omega_using [scratchFit]⟩,
-      by rw [tbp, tsi]; exact keySep.symm⟩
-  refine WP.seq (WP.mono (block_ok hp) fun u ⟨same, usi, uval⟩ => ?_)
+    ⟨⟨384, by rw [trd, twr, hrd, tdi]; exact List.mem_append_left _ List.mem_cons_self, Nat.le_refl _,
+        by rw [tdi]; exact keyFit⟩,
+      ⟨84, by rw [twr, hwr, tsi]; exact List.mem_cons_of_mem _ List.mem_cons_self, by decide,
+        by rw [tsi]; omega_using [scratchFit]⟩,
+      by rw [twr, tsi]; exact hiW 128 (by decide) (by decide),
+      by rw [tsi]; show (arg s 2).toNat + 4 * 32 + 4 ≤ 2 ^ 32; omega_using [scratchFit],
+      by rw [tsi, tdi]; exact keySep.symm,
+      by rw [kR, tsi, tdi]; exact keyHi.symm.sub_left (Region.sub_prefix (by decide))⟩
+  refine WP.seq (WP.mono (block_ok hp) fun u ⟨same, uval⟩ => ?_)
   -- The schedule and the block it was run on.
   obtain ksch : sch t = Spec.TripleDes.scheduleAt s.mem ((arg s 0).setWidth 64) := by
-    rw [sch, tsi, tm]
+    rw [sch, tdi, tm]
     exact VG.Proof.TripleDes.scheduleAt_eq_of_frame _ f₅ (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -324,28 +325,34 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   obtain fu : Frame [wLo (arg s 2), wHi (arg s 2)] s.mem u.mem := by
     refine f₅.trans (by
       rw [← tm]
-      exact same.frame.sub fun r hr => ⟨_, List.mem_cons_self, by
-        rw [List.mem_singleton.mp hr, xR, tbp]; exact fun _ h => h⟩)
-  obtain ubp : u.gpr .ebp = arg s 2 := same.ebp.trans tbp
+      exact same.frame.sub fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact ⟨_, List.mem_cons_self, by rw [xR, tsi]; exact fun _ h => h⟩
+        · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, by
+            rw [kR, tsi]; exact Region.sub_prefix (by decide)⟩)
+  obtain usi : u.gpr .esi = arg s 2 := same.esi.trans tsi
+  obtain uebp : u.gpr .ebp = s.gpr .ebp := same.ebp.trans tbp
   obtain usp : u.gpr .esp = s.gpr .esp := same.esp.trans tsp
   obtain urd : u.rd = s.rd := same.rd.trans trd
   obtain uwr : u.wr = s.wr := same.wr.trans twr
   -- The saved registers' words, which CMAC's block does not write.
-  obtain svd : ∀ k v, (k = 128 ∨ k = 132 ∨ k = 136 ∨ k = 140) → s₅.mem.readW (addr (arg s 2) k) 32 = v →
+  obtain svd : ∀ k v, (k = 132 ∨ k = 136 ∨ k = 140) → s₅.mem.readW (addr (arg s 2) k) 32 = v →
       u.mem.readW (addr (arg s 2) k) 32 = v := fun k v hk hv => by
     rw [← hv, ← tm]
     refine same.frame.readW (r := ⟨addr (arg s 2) k, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
-    rw [List.mem_singleton.mp hr, xR, tbp, addr_eq (by omega_using [scratchFit, hk])]
-    exact Offset.disjoint_base _ (by omega_using [hk]) (by omega_using [hk])
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rw [addr_eq (by omega_using [scratchFit, hk])]
+    rcases hr with rfl | rfl
+    · rw [xR, tsi]; exact Offset.disjoint_base _ (by omega_using [hk]) (by omega_using [hk])
+    · rw [kR, tsi, show 4 * Impl.CmacTripleDes.X86.slotKey = 128 from rfl]
+      exact Offset.disjoint _ (Or.inr (by omega_using [hk])) (by omega_using [hk]) (by decide)
   -- Reading a word of the working space after a write of another.
   obtain rdw : ∀ (m : Mem) (j k : Nat) (v : BitVec 32), j + 4 ≤ k ∨ k + 4 ≤ j → j + 4 ≤ 144 → k + 4 ≤ 144 →
       (m.writeW (addr (arg s 2) k) v).readW (addr (arg s 2) j) 32 = m.readW (addr (arg s 2) j) 32 :=
     fun m j k v h hj hk => by
       rw [addr_eq (k := j) (by omega_using [scratchFit, hj]), addr_eq (k := k) (by omega_using [scratchFit, hk])]
       exact Mem.readW_writeW_sep (Offset.sep _ h (by omega_using [hj]) (by omega_using [hk])) (by decide)
-  obtain sv0 : u.mem.readW (addr (arg s 2) 128) 32 = s.gpr .ebp := svd 128 _ (by decide) (by
-    rw [m₅, rdw _ _ _ _ (by decide) (by decide) (by decide), rdw _ _ _ _ (by decide) (by decide) (by decide),
-      rdw _ _ _ _ (by decide) (by decide) (by decide), Mem.readW_writeW_self32])
   obtain sv1 : u.mem.readW (addr (arg s 2) 132) 32 = s.gpr .ebx := svd 132 _ (by decide) (by
     rw [m₅, rdw _ _ _ _ (by decide) (by decide) (by decide), rdw _ _ _ _ (by decide) (by decide) (by decide),
       Mem.readW_writeW_self32])
@@ -359,7 +366,7 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   rw [encStore_eqS]
   refine wp_bswap fun v₁ w₁ => wp_bswap fun v₂ w₂ => wp_mov fun v₃ w₃ => ?_
   obtain c₃ : v₃.gpr .ecx = arg s 2 := by
-    rw [w₃.gpr, w₂.other _ (by decide), w₁.other _ (by decide), ubp]
+    rw [w₃.gpr, w₂.other _ (by decide), w₁.other _ (by decide), usi]
   obtain m₃ : v₃.mem = u.mem := by rw [w₃.mem, w₂.mem, w₁.mem]
   obtain rd₃ : v₃.rd = s.rd := by rw [w₃.rd, w₂.rd, w₁.rd, urd]
   obtain wr₃ : v₃.wr = s.wr := by rw [w₃.wr, w₂.wr, w₁.wr, uwr]
@@ -367,16 +374,12 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   refine wp_ldm (B := arg s 2) (by rw [w₄.other _ (by decide)]; exact c₃)
     (by rw [w₄.rd, w₄.wr, rd₃, wr₃]; exact scrIn 136 (by decide) (by decide)) fun v₅ w₅ => ?_
   refine wp_ldm (B := arg s 2) (by rw [w₅.other _ (by decide), w₄.other _ (by decide)]; exact c₃)
-    (by rw [w₅.rd, w₅.wr, w₄.rd, w₄.wr, rd₃, wr₃]; exact scrIn 140 (by decide) (by decide)) fun v₆ w₆ => ?_
-  refine wp_ldm (B := arg s 2)
-    (by rw [w₆.other _ (by decide), w₅.other _ (by decide), w₄.other _ (by decide)]; exact c₃)
-    (by rw [w₆.rd, w₆.wr, w₅.rd, w₅.wr, w₄.rd, w₄.wr, rd₃, wr₃]; exact scrIn 128 (by decide) (by decide))
-    fun v₇ w₇ => ?_
-  obtain m₇ : v₇.mem = u.mem := by rw [w₇.mem, w₆.mem, w₅.mem, w₄.mem, m₃]
-  obtain rd₇ : v₇.rd = s.rd := by rw [w₇.rd, w₆.rd, w₅.rd, w₄.rd, rd₃]
-  obtain wr₇ : v₇.wr = s.wr := by rw [w₇.wr, w₆.wr, w₅.wr, w₄.wr, wr₃]
+    (by rw [w₅.rd, w₅.wr, w₄.rd, w₄.wr, rd₃, wr₃]; exact scrIn 140 (by decide) (by decide)) fun v₇ w₇ => ?_
+  obtain m₇ : v₇.mem = u.mem := by rw [w₇.mem, w₅.mem, w₄.mem, m₃]
+  obtain rd₇ : v₇.rd = s.rd := by rw [w₇.rd, w₅.rd, w₄.rd, rd₃]
+  obtain wr₇ : v₇.wr = s.wr := by rw [w₇.wr, w₅.wr, w₄.wr, wr₃]
   obtain sp₇ : v₇.gpr .esp = s.gpr .esp := by
-    rw [w₇.other _ (by decide), w₆.other _ (by decide), w₅.other _ (by decide), w₄.other _ (by decide),
+    rw [w₇.other _ (by decide), w₅.other _ (by decide), w₄.other _ (by decide),
       w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide), usp]
   refine wp_ldm (B := s.gpr .esp) sp₇ (by rw [rd₇, wr₇]; exact argIn 1 (by decide)) fun v₈ w₈ => ?_
   obtain c₈ : v₈.gpr .ecx = arg s 1 := by rw [w₈.gpr, m₇]; exact argRd fu 1 (by decide)
@@ -386,21 +389,21 @@ theorem encBlockS_correct (s : State) (hs : blockContractS.pre s) :
   -- The registers on return.
   obtain g : ∀ r, v₁₀.gpr r = v₈.gpr r := fun r => by rw [w₁₀.gpr, w₉.gpr]
   obtain ebx : v₁₀.gpr .ebx = s.gpr .ebx := by
-    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₆.other _ (by decide), w₅.other _ (by decide),
-      w₄.gpr, m₃, sv1]
+    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₅.other _ (by decide), w₄.gpr, m₃, sv1]
   obtain esi : v₁₀.gpr .esi = s.gpr .esi := by
-    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₆.other _ (by decide), w₅.gpr, w₄.mem, m₃, sv2]
+    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₅.gpr, w₄.mem, m₃, sv2]
   obtain edi : v₁₀.gpr .edi = s.gpr .edi := by
-    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₆.gpr, w₅.mem, w₄.mem, m₃, sv3]
+    rw [g, w₈.other _ (by decide), w₇.gpr, w₅.mem, w₄.mem, m₃, sv3]
   obtain ebp : v₁₀.gpr .ebp = s.gpr .ebp := by
-    rw [g, w₈.other _ (by decide), w₇.gpr, w₆.mem, w₅.mem, w₄.mem, m₃, sv0]
+    rw [g, w₈.other _ (by decide), w₇.other _ (by decide), w₅.other _ (by decide), w₄.other _ (by decide),
+      w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide), uebp]
   obtain esp : v₁₀.gpr .esp = s.gpr .esp := by rw [g, w₈.other _ (by decide), sp₇]
   -- The memory on return: the result over the block.
   obtain eax₈ : v₈.gpr .eax = bswap (u.gpr .eax) := by
-    rw [w₈.other _ (by decide), w₇.other _ (by decide), w₆.other _ (by decide), w₅.other _ (by decide),
+    rw [w₈.other _ (by decide), w₇.other _ (by decide), w₅.other _ (by decide),
       w₄.other _ (by decide), w₃.other _ (by decide), w₂.other _ (by decide), w₁.gpr]
   obtain edx₈ : v₈.gpr .edx = bswap (u.gpr .edx) := by
-    rw [w₈.other _ (by decide), w₇.other _ (by decide), w₆.other _ (by decide), w₅.other _ (by decide),
+    rw [w₈.other _ (by decide), w₇.other _ (by decide), w₅.other _ (by decide),
       w₄.other _ (by decide), w₃.other _ (by decide), w₂.gpr, w₁.other _ (by decide)]
   obtain mem : v₁₀.mem = u.mem.writeW ((arg s 1).setWidth 64) (byteRev64 (u.gpr .eax ++ u.gpr .edx)) := by
     rw [w₁₀.mem, w₉.mem, w₉.gpr, w₈.mem, m₇, eax₈, edx₈, a0, a4, writeW_pair, bswapPair]

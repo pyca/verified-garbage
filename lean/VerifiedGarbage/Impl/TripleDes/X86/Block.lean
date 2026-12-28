@@ -30,30 +30,32 @@ def saveWithArg (slot : Nat) : List Instr :=
     [rr .edx .eax]
 def blockRestore : List Instr :=
   [rr .eax .edx] ++ savedRegs.zipIdx.map fun (r, i) => .mov r (.mem (memOp .eax (4 * i)))
-/-- Where the encryption block saves the caller's registers: the words
-after its 21 slots. -/
-def encSaveAt : Nat := 128
+/-- Where the encryption block saves the caller's `ebx`, `esi` and `edi`:
+the words after its slots and the round key's address (`Impl/CmacTripleDes/X86/Round.lean`,
+`slotKey`). -/
+def encSaveAt : Nat := 132
 
-/-- The working space into `ebp`, with the caller's registers saved in it. -/
+/-- The registers the encryption block saves. -/
+def encSaved : List Reg := [.ebx, .esi, .edi]
+
+/-- The working space into `esi`, with the caller's registers saved in it. -/
 def encSave : List Instr :=
   ([.mov .eax (.mem (memOp .esp 12))] : List Instr) ++
-    savedRegs.zipIdx.map (fun (r, i) => .store (memOp .eax (encSaveAt + 4 * i)) r) ++
-    [rr .ebp .eax]
+    encSaved.zipIdx.map (fun (r, i) => .store (memOp .eax (encSaveAt + 4 * i)) r) ++
+    [rr .esi .eax]
 
 /-- The block into `eax:edx`, its high and low words as big-endian integers,
-and the schedule's address into `esi`. -/
+and the schedule's address into `edi`. -/
 def encLoad : List Instr :=
   [.mov .ecx (.mem (memOp .esp 8)), .mov .eax (.mem (memOp .ecx 0)), .mov .edx (.mem (memOp .ecx 4)),
-    .bswap .eax, .bswap .edx, .mov .esi (.mem (memOp .esp 4))]
+    .bswap .eax, .bswap .edx, .mov .edi (.mem (memOp .esp 4))]
 
-/-- The caller's registers back, `ebp` last, and then `eax:edx` to the
-block: the store is through a pointer, after every load from the working
-space. -/
+/-- The caller's registers back, and then `eax:edx` to the block: the store
+is through a pointer, after every load from the working space. -/
 def encStore : List Instr :=
-  [.bswap .eax, .bswap .edx, rr .ecx .ebp, .mov .ebx (.mem (memOp .ecx (encSaveAt + 4))),
-    .mov .esi (.mem (memOp .ecx (encSaveAt + 8))), .mov .edi (.mem (memOp .ecx (encSaveAt + 12))),
-    .mov .ebp (.mem (memOp .ecx encSaveAt)), .mov .ecx (.mem (memOp .esp 8)),
-    .store (memOp .ecx 0) .eax, .store (memOp .ecx 4) .edx]
+  [.bswap .eax, .bswap .edx, rr .ecx .esi, .mov .ebx (.mem (memOp .ecx encSaveAt)),
+    .mov .esi (.mem (memOp .ecx (encSaveAt + 4))), .mov .edi (.mem (memOp .ecx (encSaveAt + 8))),
+    .mov .ecx (.mem (memOp .esp 8)), .store (memOp .ecx 0) .eax, .store (memOp .ecx 4) .edx]
 
 def encryptBlock : Prog isa :=
   .seq (.block (encSave ++ encLoad)) (.seq Impl.CmacTripleDes.X86.block (.block encStore))

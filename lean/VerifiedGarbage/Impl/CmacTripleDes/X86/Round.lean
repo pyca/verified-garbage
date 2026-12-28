@@ -15,8 +15,8 @@ are XORs of rotated and masked *groups* of a source word (`groups`,
 the 48 bits of `E(R) ⊕ K` two halves of 24 bits (half 0 holds boxes 4–7,
 half 1 boxes 0–3), each broadcast to six slots and evaluated by its own
 tree. With seven registers, the round's words live in slots of the scratch
-buffer at `ebp`, and the round key at `[esi]` (its low word, then its high
-word):
+buffer at `esi`, and the round key at `[edi]` (its low word, then its high
+word), its address loaded from a slot at each round:
 
 * slots 0–5 and 7–12: the broadcast inputs of halves 0 and 1 (half `h` in
   slots `7 h …`);
@@ -24,7 +24,8 @@ word):
 * slots 14 and 15: the halves' outputs;
 * slots 16 and 17: `L` and `R`;
 * slots 18–20: the round counter, the pass counter and the step from one
-  round key to the next (8 or −8).
+  round key to the next (8 or −8);
+* slot 32: the round key's address.
 -/
 
 @[expose] public section
@@ -37,7 +38,7 @@ open VG.X86 VG.Impl.CmacTripleDes
 def at_ (b : Reg) (d : Nat) : MemOp := { base := b, disp := d }
 
 /-- Slot `k` of the scratch buffer. -/
-def slot (k : Nat) : Src := .mem (at_ .ebp (4 * k))
+def slot (k : Nat) : Src := .mem (at_ .esi (4 * k))
 
 /-- The slots of `L` and `R`, and of the counters. -/
 def slotL : Nat := 16
@@ -45,6 +46,9 @@ def slotR : Nat := 17
 def slotRounds : Nat := 18
 def slotPasses : Nat := 19
 def slotStep : Nat := 20
+/-- The slot of the next round key's address: the word after the caller's
+(`[84, 128)` belong to CMAC's functions). -/
+def slotKey : Nat := 32
 
 /-! ## Bit permutations -/
 
@@ -93,15 +97,15 @@ half 1 in `ebx`. -/
 def inputs : List Instr :=
   linCode (slot slotR) .eax .ecx true (groups (eSrc 0) 24) ++
   linCode (slot slotR) .ebx .ecx true (groups (eSrc 1) 24) ++
-  [.alu .xor .eax (.mem (at_ .esi 0)), .mov .ecx (.mem (at_ .esi 0)), .shift .shr .ecx 24,
-   .alu .xor .ebx (.reg .ecx), .mov .ecx (.mem (at_ .esi 4)), .alu .and .ecx (.imm 0xffff),
+  [.alu .xor .eax (.mem (at_ .edi 0)), .mov .ecx (.mem (at_ .edi 0)), .shift .shr .ecx 24,
+   .alu .xor .ebx (.reg .ecx), .mov .ecx (.mem (at_ .edi 4)), .alu .and .ecx (.imm 0xffff),
    .shift .ror .ecx 24, .alu .xor .ebx (.reg .ecx)] ++
   ([Reg.eax, .ebx].zipIdx.flatMap fun (v, h) => (List.range 6).flatMap fun k =>
     [.mov .ecx (.reg v)] ++ (if k = 0 then [] else [.shift .shr .ecx k]) ++
     [.alu .and .ecx (.imm (BitVec.ofNat 32 lanes6)),
      .mov .edx (.reg .ecx), .shift .ror .edx 31, .alu .xor .ecx (.reg .edx),
      .mov .edx (.reg .ecx), .shift .ror .edx 30, .alu .xor .ecx (.reg .edx),
-     .store (at_ .ebp (4 * (7 * h + k))) .ecx])
+     .store (at_ .esi (4 * (7 * h + k))) .ecx])
 
 /-- The box in lane `j` of half `h`. -/
 def boxOf (h j : Nat) : Nat := 7 - 4 * h - j
@@ -135,13 +139,13 @@ def mux (h : Nat) : Nat → Nat → Reg → List Instr
 /-- Half `h`'s tree, into `ebx`: its first subtree is kept in slot `7 h + 6`
 while the second is formed. -/
 def tree (h : Nat) : List Instr :=
-  mux h 5 0 .eax ++ [.store (at_ .ebp (4 * (7 * h + 6))) .eax] ++ mux h 5 1 .eax ++
+  mux h 5 0 .eax ++ [.store (at_ .esi (4 * (7 * h + 6))) .eax] ++ mux h 5 1 .eax ++
     [.mov .ebx (slot (7 * h + 6)), .alu .xor .ebx (.reg .eax), .alu .and .ebx (slot (7 * h + 5)),
      .alu .xor .ebx (slot (7 * h + 6))]
 
 /-- The S-boxes: each half's outputs to slot `14 + h`. -/
 def sboxes : List Instr :=
-  tree 0 ++ [.store (at_ .ebp (4 * 14)) .ebx] ++ tree 1 ++ [.store (at_ .ebp (4 * 15)) .ebx]
+  tree 0 ++ [.store (at_ .esi (4 * 14)) .ebx] ++ tree 1 ++ [.store (at_ .esi (4 * 15)) .ebx]
 
 /-- Bit `u` of the S-boxes' outputs is bit `outPos u` of half `outHalf u`. -/
 def outHalf (u : Nat) : Nat := if u / 4 < 4 then 0 else 1
@@ -154,32 +158,36 @@ def output : List Instr :=
     (groups (fun j => if j < 32 ∧ outHalf (pSrc j) = 0 then some (outPos (pSrc j)) else none) 32) ++
   linCode (slot 15) .edi .ecx false
     (groups (fun j => if j < 32 ∧ outHalf (pSrc j) = 1 then some (outPos (pSrc j)) else none) 32) ++
-  [.mov .eax (slot slotR), .store (at_ .ebp (4 * slotL)) .eax, .store (at_ .ebp (4 * slotR)) .edi]
+  [.mov .eax (slot slotR), .store (at_ .esi (4 * slotL)) .eax, .store (at_ .esi (4 * slotR)) .edi]
 
 /-- One round: `(L, R) := (R, L ⊕ f(R, K))`. -/
 def round : List Instr := inputs ++ sboxes ++ output
 
 /-! ## The block -/
 
+/-- The round key's address into `edi`. -/
+def keyLoad : List Instr := [.mov .edi (slot slotKey)]
+
 /-- The next round key, and the round counter decremented (ZF set at 0). -/
 def roundTail : List Instr :=
-  [.mov .eax (slot slotStep), .alu .add .esi (.reg .eax), .mov .eax (slot slotRounds), .alu .sub .eax (.imm 1),
-   .store (at_ .ebp (4 * slotRounds)) .eax]
+  [.mov .eax (slot slotStep), .alu .add .eax (slot slotKey), .store (at_ .esi (4 * slotKey)) .eax,
+   .mov .eax (slot slotRounds), .alu .sub .eax (.imm 1), .store (at_ .esi (4 * slotRounds)) .eax]
 
-/-- Sixteen rounds, with the round keys from `[esi]` on, a step apart. -/
+/-- Sixteen rounds, with the round keys from slot `slotKey`'s address on, a
+step apart. -/
 def pass : Prog isa :=
-  .seq (.block [.mov .eax (.imm 16), .store (at_ .ebp (4 * slotRounds)) .eax])
-    (.loop (.block (round ++ roundTail)) .ne)
+  .seq (.block [.mov .eax (.imm 16), .store (at_ .esi (4 * slotRounds)) .eax])
+    (.loop (.block (keyLoad ++ round ++ roundTail)) .ne)
 
-/-- Between passes: `esi` to the next pass's first round key (`128 − step`
-on), the step negated, `L` and `R` exchanged, and the pass counter
-decremented (ZF set at 0). -/
+/-- Between passes: the round key's address to the next pass's first round
+key (`128 − step` on), the step negated, `L` and `R` exchanged, and the pass
+counter decremented (ZF set at 0). -/
 def passTail : List Instr :=
-  [.mov .ecx (slot slotStep), .mov .eax (.imm 128), .alu .sub .eax (.reg .ecx), .alu .add .esi (.reg .eax),
-   .mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .ebp (4 * slotStep)) .eax,
-   .mov .eax (slot slotL), .mov .ecx (slot slotR), .store (at_ .ebp (4 * slotL)) .ecx,
-   .store (at_ .ebp (4 * slotR)) .eax,
-   .mov .eax (slot slotPasses), .alu .sub .eax (.imm 1), .store (at_ .ebp (4 * slotPasses)) .eax]
+  [.mov .ecx (slot slotStep), .mov .eax (.imm 128), .alu .sub .eax (.reg .ecx), .alu .add .eax (slot slotKey),
+   .store (at_ .esi (4 * slotKey)) .eax, .mov .eax (.imm 0), .alu .sub .eax (.reg .ecx), .store (at_ .esi (4 * slotStep)) .eax,
+   .mov .eax (slot slotL), .mov .ecx (slot slotR), .store (at_ .esi (4 * slotL)) .ecx,
+   .store (at_ .esi (4 * slotR)) .eax,
+   .mov .eax (slot slotPasses), .alu .sub .eax (.imm 1), .store (at_ .esi (4 * slotPasses)) .eax]
 
 /-- `IP` of the block in slots 0 (its high word) and 1 (its low word): its
 high half into `L`, its low half into `R`. -/
@@ -188,12 +196,12 @@ def ipCode : List Instr :=
     (groups (fun t => if t < 32 ∧ 32 ≤ ipSrc (32 + t) then some (ipSrc (32 + t) - 32) else none) 32) ++
   linCode (slot 1) .ecx .ebx false
     (groups (fun t => if t < 32 ∧ ipSrc (32 + t) < 32 then some (ipSrc (32 + t)) else none) 32) ++
-  [.store (at_ .ebp (4 * slotL)) .ecx] ++
+  [.store (at_ .esi (4 * slotL)) .ecx] ++
   linCode (slot 0) .ecx .ebx true
     (groups (fun t => if t < 32 ∧ 32 ≤ ipSrc t then some (ipSrc t - 32) else none) 32) ++
   linCode (slot 1) .ecx .ebx false
     (groups (fun t => if t < 32 ∧ ipSrc t < 32 then some (ipSrc t) else none) 32) ++
-  [.store (at_ .ebp (4 * slotR)) .ecx]
+  [.store (at_ .esi (4 * slotR)) .ecx]
 
 /-- `IP⁻¹(R ‖ L)` into slots 0 (high word) and 1 (low word), with `R` in
 slot `L` and `L` in slot `R` (after the last pass's exchange). -/
@@ -202,23 +210,23 @@ def fpCode : List Instr :=
     (groups (fun t => if t < 32 ∧ 32 ≤ fpSrc (32 + t) then some (fpSrc (32 + t) - 32) else none) 32) ++
   linCode (slot slotR) .ecx .ebx false
     (groups (fun t => if t < 32 ∧ fpSrc (32 + t) < 32 then some (fpSrc (32 + t)) else none) 32) ++
-  [.store (at_ .ebp 0) .ecx] ++
+  [.store (at_ .esi 0) .ecx] ++
   linCode (slot slotL) .ecx .ebx true
     (groups (fun t => if t < 32 ∧ 32 ≤ fpSrc t then some (fpSrc t - 32) else none) 32) ++
   linCode (slot slotR) .ecx .ebx false
     (groups (fun t => if t < 32 ∧ fpSrc t < 32 then some (fpSrc t) else none) 32) ++
-  [.store (at_ .ebp 4) .ecx]
+  [.store (at_ .esi 4) .ecx]
 
 /-- TDEA encryption (`E_K3(D_K2(E_K1(x)))`) of the block `x` in `eax:edx`
-(its high and low words), into `eax:edx`, with the key schedule at `esi`:
-the passes share one `IP` and one `IP⁻¹`, which cancel between them. `esi`
-is restored. -/
+(its high and low words), into `eax:edx`, with the key schedule at `edi`
+and the scratch buffer at `esi`: the passes share one `IP` and one `IP⁻¹`,
+which cancel between them. -/
 def block : Prog isa :=
-  .seq (.block ([.store (at_ .ebp 0) .eax, .store (at_ .ebp 4) .edx] ++ ipCode ++
-      [.mov .eax (.imm 3), .store (at_ .ebp (4 * slotPasses)) .eax, .mov .eax (.imm 8),
-       .store (at_ .ebp (4 * slotStep)) .eax]))
+  .seq (.block ([.store (at_ .esi 0) .eax, .store (at_ .esi 4) .edx, .store (at_ .esi (4 * slotKey)) .edi] ++ ipCode ++
+      [.mov .eax (.imm 3), .store (at_ .esi (4 * slotPasses)) .eax, .mov .eax (.imm 8),
+       .store (at_ .esi (4 * slotStep)) .eax]))
     (.seq (.loop (.seq pass (.block passTail)) .ne)
-      (.block ([.alu .sub .esi (.imm 504)] ++ fpCode ++ [.mov .eax (slot 0), .mov .edx (slot 1)])))
+      (.block (fpCode ++ [.mov .eax (slot 0), .mov .edx (slot 1)])))
 
 /-! ## The key schedule -/
 
