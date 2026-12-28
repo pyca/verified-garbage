@@ -332,14 +332,16 @@ def withParams (fix : Nat) (fixCode : List Instr) : Prog isa :=
   .frame (.push [.eax, .ebx, .ecx, .edx, .esi, .edi, .eax])
     (.seq (.block (fixCode ++ [.store (prm 0 fix) .eax])) kernel) (.pop .eax 7)
 
-/-- The callee-saved registers back from their frame, `ebx` by its pop. -/
+/-- The callee-saved registers back from their frame, `ebx` by its pop
+(`ebp`, which no instruction writes, is not saved: the frame's last word is
+a second copy of `edi`, which keeps the frame's 16 bytes). -/
 def restoreRegs : List Instr :=
-  [.mov .ebp (.mem (at_ .esp 0)), .mov .edi (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 8))]
+  [.mov .edi (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 8))]
 
 /-- A function: the callee-saved registers saved, the parameters from
 `params`, then parameter `fix` from `fixCode`, the kernel. -/
 def body (params : List Instr) (fix : Nat) (fixCode : List Instr) : Prog isa :=
-  .frame (.push [.ebx, .esi, .edi, .ebp]) (seqs [.block params, withParams fix fixCode, .block restoreRegs])
+  .frame (.push [.ebx, .esi, .edi, .edi]) (seqs [.block params, withParams fix fixCode, .block restoreRegs])
     (.pop .ebx 4)
 
 /-! ## The two functions' parameters -/

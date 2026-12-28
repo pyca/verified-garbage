@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Mont.X86.Sse2.Body
 public import VerifiedGarbage.Proof.Mont.X86.Rt.Body
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Mont.X86.ArgWs
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
@@ -794,7 +796,8 @@ theorem at_correct (s : State) (h : (Proof.Rsa.MontMul.mulContract abi 56).pre s
     ∃ tr t, Exec isa atBody s tr t ∧ abiPreserved s t ∧ (Proof.Rsa.MontMul.mulContract abi 56).post s t := by
   have A := atAbi_of h
   have R := atReady A
-  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly atBody_noSp R.par R.inv R.bLt
+  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly atBody_noSp
+    (show noFp atBody = true by lit_decide) R.par R.inv R.bLt
   have hso := A.so
   have hol := A.o_le
   have hscr := A.s_le

@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Mont.X86.Sse2.AtVerified
 public import VerifiedGarbage.Proof.Mont.X86.Rt.Body
 public import VerifiedGarbage.Proof.Rsa.MontContract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Mont.X86.ArgWs
 import VerifiedGarbage.Proof.Mont.X86.Compact.Prepared
 import VerifiedGarbage.Proof.Mont.X86.Compact.Arithmetic
@@ -421,7 +423,8 @@ theorem prepared_correct (s : State) (h : (Proof.Rsa.Mont.mulContract abi 56).pr
     ∃ tr t, Exec isa preparedBody s tr t ∧ abiPreserved s t ∧ (Proof.Rsa.Mont.mulContract abi 56).post s t := by
   obtain A := prAbi_of h
   obtain R := prReady A
-  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly preparedBody_noSp R.par R.inv R.bLt
+  obtain ⟨tr, t, E, lt, cong, mem, cs, -, -⟩ := body_ok (by decide) R.entry R.ly preparedBody_noSp
+    (show noFp preparedBody = true by lit_decide) R.par R.inv R.bLt
   have Ly := A.lay
   have hs := Ly.s_le
   have hol := Ly.o_le
