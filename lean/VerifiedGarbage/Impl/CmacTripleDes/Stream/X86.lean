@@ -30,8 +30,8 @@ subkeys (384–399), the chaining value (400–407) and the bytes held back
 * `absorb` and `finish` keep our caller's `ebx`, `esi`, `edi` and `ebp` in
   `[640, 656)` of their working space (688 bytes), and reload everything
   else from their own stack arguments after each run, as AES-CMAC's do
-  (`Impl/CmacAes/Stream/X86.lean`): `absorb` keeps the number of bytes of
-  data consumed in `ebp`. With `h` bytes held back (`count` modulo 8, but 8
+  (`Impl/CmacAes/Stream/X86.lean`): `absorb` computes `f` again from them
+  after each run. With `h` bytes held back (`count` modulo 8, but 8
   for a multiple of 8 and 0 for the empty message), `absorb` copies
   `f = min(len, 8 - h)` bytes after them; if data is left, it chains that
   block, then the whole blocks of what is left but its last 1 to 8 bytes,
@@ -114,22 +114,28 @@ def streamInit : Prog isa := .seq (.block initPre) (.seq initFrame (.block initP
 /-- Saves the registers. -/
 def absSave : List Instr := [.mov .eax (.mem (argOp 5))] ++ save
 
-/-- `f = min(len, 8 - h)` (`h` in `eax`) in `ecx` and `ebp`, the data in
-`esi` and the destination `state + 408 + h` in `edi`. -/
-def fill : Prog isa :=
+/-- `f = min(len, 8 - h)` (`h` in `eax`) in `ecx`, and `len` in `edx`. -/
+def fmin : Prog isa :=
   .seq (.block [.mov .ecx (.imm 8), .alu .sub .ecx (.reg .eax), .mov .edx (.mem (argOp 4)),
       .alu .cmp .edx (.reg .ecx)])
-    (.seq (.ite .b (.block [.mov .ecx (.reg .edx)]) (.block []))
-      (.block [.mov .ebp (.reg .ecx), .mov .esi (.mem (argOp 3)), .mov .edi (.mem (argOp 0)),
-        .alu .add .edi (.imm 408), .alu .add .edi (.reg .eax)]))
+    (.ite .b (.block [.mov .ecx (.reg .edx)]) (.block []))
+
+/-- `f`, from the arguments, in `ecx` (`h` in `eax`, `len` in `edx`). -/
+def fcalc : Prog isa := .seq (countHeld .eax) fmin
+
+/-- `f` in `ecx`, the data in `esi` and the destination `state + 408 + h` in
+`edi`. -/
+def fill : Prog isa :=
+  .seq fmin (.block [.mov .esi (.mem (argOp 3)), .mov .edi (.mem (argOp 0)), .alu .add .edi (.imm 408),
+    .alu .add .edi (.reg .eax)])
 
 /-- The arguments of `update(schedule = eax, state = edx, data = ebx, n = esi,
 scratch = edi)` for the block held back: `n = 1` if data is left, else 0. -/
 def chain1 : Prog isa :=
-  .seq (.block [.mov .esi (.imm 0), .mov .edx (.mem (argOp 4)), .alu .sub .edx (.reg .ebp)])
+  .seq fcalc (.seq (.block [.mov .esi (.imm 0), .mov .edx (.mem (argOp 4)), .alu .sub .edx (.reg .ecx)])
     (.seq (.ite .e (.block []) (.block [.mov .esi (.imm 1)]))
       (.block [.mov .eax (.mem (argOp 0)), .mov .edx (.reg .eax), .alu .add .edx (.imm 400),
-        .mov .ebx (.reg .eax), .alu .add .ebx (.imm 408), .mov .edi (.mem (argOp 5))]))
+        .mov .ebx (.reg .eax), .alu .add .ebx (.imm 408), .mov .edi (.mem (argOp 5))])))
 
 /-- A run of `update` in the frame of its arguments (and `ecx` in the return
 address's place). -/
@@ -137,29 +143,32 @@ def updFrame : Prog isa :=
   .frame (.push [.edi, .esi, .ebx, .edx, .eax, .ecx]) Impl.CmacTripleDes.X86.update (.pop .eax 6)
 
 /-- `8 nb` in `ecx` for the `nb` whole blocks of the data left but its last
-1 to 8 bytes (none if no data is left), `ebp` advanced past them, and the
-arguments of `update` for them: the data left, at `data + f` (with no data
-left, the bytes held back, which it reads none of, as `data + f` may be the
-end of the address space). -/
+1 to 8 bytes (none if no data is left), and the arguments of `update` for
+them: the data left, at `data + f` (with no data left, the bytes held back,
+which it reads none of, as `data + f` may be the end of the address space). -/
 def chain2 : Prog isa :=
-  .seq (.block [.mov .ecx (.imm 0), .mov .ebx (.mem (argOp 0)), .alu .add .ebx (.imm 408),
-      .mov .edx (.mem (argOp 4)), .alu .sub .edx (.reg .ebp)])
-    (.seq (.ite .e (.block [])
+  .seq fcalc (.seq (.block [.mov .ebx (.reg .ecx), .mov .ecx (.imm 0), .mov .edx (.mem (argOp 4)),
+      .alu .sub .edx (.reg .ebx)])
+    (.seq (.ite .e (.block [.mov .ebx (.mem (argOp 0)), .alu .add .ebx (.imm 408)])
         (.block [.mov .ecx (.reg .edx), .alu .sub .ecx (.imm 1), .mov .eax (.reg .ecx), .alu .and .eax (.imm 7),
-          .alu .sub .ecx (.reg .eax), .mov .ebx (.mem (argOp 3)), .alu .add .ebx (.reg .ebp)]))
-      (.block [.mov .esi (.reg .ecx), .shift .shr .esi 3, .alu .add .ebp (.reg .ecx), .mov .eax (.mem (argOp 0)),
-        .mov .edx (.reg .eax), .alu .add .edx (.imm 400), .mov .edi (.mem (argOp 5))]))
+          .alu .sub .ecx (.reg .eax), .mov .eax (.reg .ebx), .mov .ebx (.mem (argOp 3)), .alu .add .ebx (.reg .eax)]))
+      (.block [.mov .esi (.reg .ecx), .shift .shr .esi 3, .mov .eax (.mem (argOp 0)),
+        .mov .edx (.reg .eax), .alu .add .edx (.imm 400), .mov .edi (.mem (argOp 5))])))
 
-/-- The arguments of the copy of the rest to the start of the bytes held back. -/
-def rest : List Instr :=
-  [.mov .esi (.mem (argOp 3)), .alu .add .esi (.reg .ebp), .mov .edi (.mem (argOp 0)), .alu .add .edi (.imm 408),
-   .mov .ecx (.mem (argOp 4)), .alu .sub .ecx (.reg .ebp)]
+/-- The arguments of the copy of the rest, its last `r` bytes, to the start
+of the bytes held back: `data + f + 8 nb` in `esi` and `r` in `ecx`. -/
+def rest : Prog isa :=
+  .seq fcalc (.seq (.block [.mov .esi (.mem (argOp 3)), .alu .add .esi (.reg .ecx), .alu .sub .edx (.reg .ecx)])
+    (.seq (.ite .e (.block [.mov .ecx (.imm 0)])
+        (.block [.alu .sub .edx (.imm 1), .mov .ecx (.reg .edx), .alu .and .ecx (.imm 7), .alu .sub .edx (.reg .ecx),
+          .alu .add .esi (.reg .edx), .alu .add .ecx (.imm 1)]))
+      (.block [.mov .edi (.mem (argOp 0)), .alu .add .edi (.imm 408)])))
 
 /-- Everything before the first run of `update`. -/
 def absorbPre : Prog isa := .seq (.block absSave) (.seq (countHeld .eax) (.seq fill (.seq copy chain1)))
 
 /-- Everything after the second. -/
-def absorbPost : Prog isa := .seq (.block rest) (.seq copy (.block (restore 5)))
+def absorbPost : Prog isa := .seq rest (.seq copy (.block (restore 5)))
 
 /-- `absorb` over the code `u` of a run of `update` on registers: the key
 schedule in `eax`, the chaining value's address in `edx`, the blocks' in
