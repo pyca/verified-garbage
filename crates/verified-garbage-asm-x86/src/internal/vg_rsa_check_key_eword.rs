@@ -11,8 +11,8 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key_eword() {
     core::arch::naked_asm!(
-        r#".base64 "i1QkDIPCB4Pi+IPCCGvqDAH9gcWgAAAAi1QkDIPCB4Pi+IPCCGvaDwH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LkAAAAA"
-call {vg_rsa_chain_sbb}
+        r#".base64 "i1QkDIPCB4Pi+IPCCGvaDAH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvKDwH5gcGgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LgAAAAA"
+call {vg_rsa_chain_sbb_s}
 .base64 "i3wkSInLg+MBiV90i0d4I0d0iUd4i0wkDIPBB4Ph+IPBCGvREAH6gcKgAAAAi0wkDIPBB4Ph+IPBBLgAAAAA"
 20:
 .base64 "iQKDwgSD6QQ="
@@ -59,12 +59,12 @@ jne 210b
 jne 211b
 .base64 "i3wkSItHSIPoAYlHSA=="
 jne 28b
-.base64 "i1QkDIPCB4Pi+IPCCGvqEgH9gcWgAAAAi1QkDIPCB4Pi+IPCCIn7gcOgAAAAAdOLVCQMg8IHg+L4g8IIa9IXAdeBx6AAAACLVCQMg8IHg+L4uQAAAAA="
-call {vg_rsa_chain_sbb}
-.base64 "i3wkSInLg+MBiV9wi1QkDIPCB4Pi+IPCCIn9gcWgAAAAAdWLVCQMg8IHg+L4g8IIa9oSAfuBw6AAAACLVCQMg8IHg+L4g8IIa9IXAdeBx6AAAACLVCQMg8IHg+L4uQAAAAA="
-call {vg_rsa_chain_sbb}
+.base64 "i1QkDIPCB4Pi+IPCCGvaEgH7gcOgAAAAi1QkDIPCB4Pi+IPCCIn5gcGgAAAAAdGLVCQMg8IHg+L4g8IIa9IXAdeBx6AAAACLVCQMg8IHg+L4uAAAAAA="
+call {vg_rsa_chain_sbb_s}
+.base64 "i3wkSInLg+MBiV9wi1QkDIPCB4Pi+IPCCIn7gcOgAAAAAdOLVCQMg8IHg+L4g8IIa8oSAfmBwaAAAACLVCQMg8IHg+L4g8IIa9IXAdeBx6AAAACLVCQMg8IHg+L4uAAAAAA="
+call {vg_rsa_chain_sbb_s}
 .base64 "i3wkSInLg+MBC19wg/MBiV90i0d4I0d0iUd4ww=="
 .p2align 6"#,
-        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
+        vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
     )
 }

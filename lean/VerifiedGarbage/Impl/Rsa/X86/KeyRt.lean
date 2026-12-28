@@ -112,16 +112,28 @@ def select3LoopX : Prog isa :=
 /-! ## Operations -/
 
 /-- `[o] = [a] op [b]` (`adc` or `sbb`), `w` words or `w + 1` with `extra`, the carry (or
-borrow) as a mask in `ecx`, by the carry chain's loop `run`: in line (`Chain.loop op`), or a
-call of it (`Chain.call op`). -/
-def chain (op : AluOp) (o a b : Nat) (extra : Bool) (run : Prog isa := VG.Impl.Rsa.X86.Chain.call op) :
+borrow) as a mask in `ecx`, by a carry chain's loop, called or in line (`run`): in place
+(`o = a`) `Chain.loopI` (`a` at `ebx`, `b` at `ecx`, the mask in `edi`), and for an output
+apart from both inputs `Chain.loopS` (`a` at `ebx`, `b` at `ecx`, the output at `edi`).
+An output that is `b` alone, which no operation asks for, takes `Chain.loop`, which keeps
+`a` in `ebp`. -/
+def chain (op : AluOp) (o a b : Nat) (extra : Bool) (run : VG.Impl.Rsa.X86.Chain.Run := .call) :
     Prog isa :=
-  .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
-      [.mov .ecx (.imm 0)]))
-    (.seq run (.block (restoreEdi L)))
+  if o = a then
+    .seq (.block (arrPtr L .ebx a .edx ++ arrPtr L .ecx b .edx ++ count L .edx extra ++
+        [.mov .edi (.imm 0)]))
+      (.seq (run.loopI op) (.block (restoreEdi L)))
+  else if o = b then
+    .seq (.block (arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
+        [.mov .ecx (.imm 0)]))
+      (.seq (run.loop op) (.block (restoreEdi L)))
+  else
+    .seq (.block (arrPtr L .ebx a .edx ++ arrPtr L .ecx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
+        [.mov .eax (.imm 0)]))
+      (.seq (run.loopS op) (.block (restoreEdi L)))
 
 /-- `[o] = [a] - [b]`, `w` words, and `ebx` the borrow, by the loop `run` (`chain`). -/
-def sub3 (o a b : Nat) (run : Prog isa := VG.Impl.Rsa.X86.Chain.call .sbb) : Prog isa :=
+def sub3 (o a b : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
   .seq (chain L .sbb o a b false run) (.block [.mov .ebx (.reg .ecx), .alu .and .ebx (.imm 1)])
 
 /-- `[o] = [a]` where the mask `ecx` is all ones, else kept; `w` words, or `w + 1` with `extra`. -/
@@ -172,7 +184,7 @@ def clrLow (j : Nat) : List Instr :=
     [.mov .ecx (.mem (at_ .eax 0)), .alu .or .ecx (.imm 1), .alu .xor .ecx (.imm 1), .store (at_ .eax 0) .ecx]
 
 /-- The header word `d` one if `[a] = [b]`, else zero, through `[t]`. -/
-def eqS (d a b t : Nat) (run : Prog isa := VG.Impl.Rsa.X86.Chain.call .sbb) : Prog isa :=
+def eqS (d a b t : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
   .seq (sub3 L t a b run) (.seq (.block [.store (sc sT) .ebx]) (.seq (sub3 L t b a run)
     (.block [.alu .or .ebx (.mem (sc sT)), .alu .xor .ebx (.imm 1), .store (sc d) .ebx])))
 
@@ -217,12 +229,12 @@ the temporary `t`, kept where it did not borrow, and that bit into the
 quotient's bottom. -/
 
 /-- One step of the division. -/
-def divStep (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
-  .seq (chain L .adc q q q false (run .adc)) <|
+def divStep (q r d t : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
+  .seq (chain L .adc q q q false run) <|
   .seq (.block [.mov .eax (.reg .ecx), .alu .and .eax (.imm 1), .store (sc sCy) .eax]) <|
-  .seq (chain L .adc r r r true (run .adc)) <|
+  .seq (chain L .adc r r r true run) <|
   .seq (.block (addLow L r sCy)) <|
-  .seq (chain L .sbb t r d true (run .sbb)) <|
+  .seq (chain L .sbb t r d true run) <|
   .seq (.block ([.mov .ebx (.reg .ecx), .alu .xor .ebx (.imm (-1)), .alu .and .ebx (.imm 1),
     .alu .xor .ecx (.imm (-1)), .store (sc sQb) .ebx])) <|
   .seq (selectIn L r t true) <|
@@ -230,7 +242,7 @@ def divStep (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.c
 
 /-- `[q] = [r₀] / [d]` and `[r] = [r₀] mod [d]` for the dividend `r₀` in `q`: `q`'s bits
 shifted through `r`. -/
-def div (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
+def div (q r d t : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
   .seq (.seq (zeroWide L r) (.block (bits L))) (.loop (divStep L q r d t run) .ne)
 
 /-! ## The inverse
@@ -238,15 +250,15 @@ def div (q r d t : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call)
 The inverse's schedule and arrays, every operation the run-time width's. -/
 
 /-- `[o] := [a] - [b] mod m` for `[a], [b] < m`, through `aT1` and `aT4`. -/
-def subModP (o a b : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : List (Prog isa) :=
-  [sub3 L aT1 a b (run .sbb), .block [.store (sc sB) .ebx], sel L aT4 aZero aNM sB, sub3 L o aT1 aT4 (run .sbb)]
+def subModP (o a b : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : List (Prog isa) :=
+  [sub3 L aT1 a b run, .block [.store (sc sB) .ebx], sel L aT4 aZero aNM sB, sub3 L o aT1 aT4 run]
 
 /-- One step from the bank at `A` to the bank at `B`. -/
-def invStep (A B : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa := seqs ([
+def invStep (A B : Nat) (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa := seqs ([
   .block (bitOf L sOdd A),
-  sub3 L aT1 A (A + 1) (run .sbb),
+  sub3 L aT1 A (A + 1) run,
   .block ([.store (sc sB) .ebx] ++ andS sC sOdd sB),
-  sub3 L aT2 (A + 1) A (run .sbb),
+  sub3 L aT2 (A + 1) A run,
   sel L (B + 1) (A + 1) A sC,
   sel L aT3 aT1 aT2 sC,
   sel L B A aT3 sOdd,
@@ -258,12 +270,12 @@ def invStep (A B : Nat) (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call)
   sel L aT3 (A + 2) aT1 sOdd,
   .block (bitOf L sB aT3),
   sel L aT4 aZero aNM sB,
-  sub3 L (B + 2) aT3 aT4 (run .sbb),
+  sub3 L (B + 2) aT3 aT4 run,
   .block [.alu .xor .ebx (.mem (sc sB))],
   half L (B + 2)])
 
 /-- `32 w` iterations of two steps, counted down in `esi`. -/
-def inverse (run : AluOp → Prog isa := VG.Impl.Rsa.X86.Chain.call) : Prog isa :=
+def inverse (run : VG.Impl.Rsa.X86.Chain.Run := .call) : Prog isa :=
   .seq (.block (bits L))
     (.loop (.seq (invStep L 0 4 run) (.seq (invStep L 4 0 run) (.block [.alu .sub .esi (.imm 1), .alu .cmp .esi (.imm 0)]))) .ne)
 

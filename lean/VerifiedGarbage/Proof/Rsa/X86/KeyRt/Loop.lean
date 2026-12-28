@@ -18,7 +18,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 
 /-! # The run-time width's carry chains in line
 
-`div` with the chain's loop in line (`Chain.loop`), as check_key's division runs it;
+`div` with the chain's loop in line (`Run.inline`), as check_key's division runs it;
 the other uses call it (`KeyRt.Chain`, `KeyRt.Div`). -/
 
 @[expose] public section
@@ -35,65 +35,29 @@ variable {L : Lay} {B : Addr} {Z len N : Nat}
 /-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`. -/
 theorem chainSub_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
     (extra : Bool) :
-    WP isa (chain L .sbb o a b extra (VG.Impl.Rsa.X86.Chain.loop .sbb)) s fun t =>
+    WP isa (chain L .sbb o a b extra .inline) s fun t =>
       RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
           val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have fa := h.ws.arr_fit ha
-  have fb := h.ws.arr_fit hb
-  have fo := h.ws.arr_fit ho
-  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
-    have := Bool.toNat_le extra; simp only [kk]; omega_arith
-  simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok (h.rt.of_keeps K) (n := kk len extra)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (arr_order _ _ _ hK)
-    (arr_order _ _ _ hK) pa pb po e c) fun t ⟨O, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  have O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
-  unfold restoreEdi
-  refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  obtain ⟨c, ec, V⟩ := V
-  exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  chainSubLoop_ok h ho ha hb extra
 
 /-- `[o] = [a] + [b]`, `K` words, the carry as a mask in `ecx`. -/
 theorem chainAdd_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
     (extra : Bool) :
-    WP isa (chain L .adc o a b extra (VG.Impl.Rsa.X86.Chain.loop .adc)) s fun t =>
+    WP isa (chain L .adc o a b extra .inline) s fun t =>
       RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
           val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have fa := h.ws.arr_fit ha
-  have fb := h.ws.arr_fit hb
-  have fo := h.ws.arr_fit ho
-  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
-    have := Bool.toNat_le extra; simp only [kk]; omega_arith
-  simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok (h.rt.of_keeps K) (n := kk len extra)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (arr_order _ _ _ hK)
-    (arr_order _ _ _ hK) pa pb po e c) fun t ⟨O, _, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  have O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
-  unfold restoreEdi
-  refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  obtain ⟨c, ec, V⟩ := V
-  exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  chainAddLoop_ok h ho ha hb extra
 
 theorem divStep_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q < N) (hr : r < N) (hd : d < N)
     (ht : t < N) (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t)
     (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.divStep L q r d t VG.Impl.Rsa.X86.Chain.loop) s fun u => RtWs L u B Z len N ∧
+    WP isa (VG.Impl.Rsa.X86.KeyRt.divStep L q r d t .inline) s fun u => RtWs L u B Z len N ∧
       Keep B (kw len) [q, r, t] [sCy, sQb] s.mem u.mem ∧
       u.gpr .esi = s.gpr .esi - 1 ∧ u.zf = some (s.gpr .esi - 1 == 0) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u ∧
@@ -284,7 +248,7 @@ structure DivInv (L : Lay) (B : Addr) (Z len N : Nat) (q r d t : Nat) (s₀ : St
 theorem divLoop_ok {s₀ s : State} {q r d t D Q : Nat} (hq : q < N) (hr : r < N) (hd : d < N) (ht : t < N)
     (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t) (hdt : d ≠ t)
     (h : DivInv L B Z len N q r d t s₀ D Q 0 s) (boundQ : Q < 2 ^ (32 * kw len)) :
-    WP isa (.loop (VG.Impl.Rsa.X86.KeyRt.divStep L q r d t VG.Impl.Rsa.X86.Chain.loop) .ne) s (DivInv L B Z len N q r d t s₀ D Q (32 * kw len)) := by
+    WP isa (.loop (VG.Impl.Rsa.X86.KeyRt.divStep L q r d t .inline) .ne) s (DivInv L B Z len N q r d t s₀ D Q (32 * kw len)) := by
   have positive := h.ws.kw_pos
   have wle := h.ws.ws.wle
   obtain fd := h.ws.ws.fit64 hd
@@ -328,7 +292,7 @@ theorem divLoop_ok {s₀ s : State} {q r d t D Q : Nat} (hq : q < N) (hr : r < N
 theorem div_ok {s : State} (h : RtWs L s B Z len N) {q r d t : Nat} (hq : q < N) (hr : r < N) (hd : d < N)
     (ht : t < N) (hqr : q ≠ r) (hqd : q ≠ d) (hqt : q ≠ t) (hrd : r ≠ d) (hrt : r ≠ t) (hdt : d ≠ t)
     (top : w32 s.mem B (arr (kw len) d + 4 * kw len) = 0) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.div L q r d t VG.Impl.Rsa.X86.Chain.loop) s fun u => RtWs L u B Z len N ∧
+    WP isa (VG.Impl.Rsa.X86.KeyRt.div L q r d t .inline) s fun u => RtWs L u B Z len N ∧
       Keep B (kw len) [q, r, t] [sCy, sQb] s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s u ∧
       (0 < num s.mem B (kw len) d →
         num u.mem B (kw len) q = num s.mem B (kw len) q / num s.mem B (kw len) d ∧

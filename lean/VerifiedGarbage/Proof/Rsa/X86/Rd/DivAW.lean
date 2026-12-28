@@ -824,7 +824,7 @@ theorem KS.topBit_ok {a : Nat} {is : List Instr} {Q : State → Prop} (h : KS g 
 /-- `[wA]` doubled over its `W + 1` words (the extra word too). -/
 theorem KS.dblX (h : KS g s0 A live AW liveW V ls s) (hA : wA ∈ liveW) (hl : ∀ i ∈ live, i / 2 ≠ wA)
     {X : Nat} (hX : val32 s.mem g.B (arr g.W wA) (g.W + 1) = X) (hX2 : 2 * X < 2 ^ (32 * (g.W + 1))) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
+    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true .call) s fun t =>
       KS g s0 A live (upd AW wA (2 * X % 2 ^ (32 * g.W))) (wA :: liveW) V ls t ∧
       val32 t.mem g.B (arr g.W wA) (g.W + 1) = 2 * X := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rtW (o := wA) (a := wA) (b := wA)
@@ -866,8 +866,8 @@ theorem normStep_ok {ok n x z a : Nat} {t : State} (h : NS g s0 A ok n x z t)
     (ha : g.args VG.Impl.Rsa.X86.RecoverDetRt.nl = BitVec.ofNat 32 a) (ha1 : a ≤ 1024)
     (hw1 : 1 ≤ wq a) (hw : wq a ≤ g.w) (hx : x < 2 ^ (32 * g.W)) (hz : z < 31)
     (hn : n * 2 ^ (z + 1) < 2 ^ (32 * wq a)) :
-    WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc),
-      VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc),
+    WP isa (seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false .call,
+      VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true .call,
       .block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] : List Instr) ++ topBit)])
       t fun u =>
       NS g s0 A ok n x (z + 1) u ∧

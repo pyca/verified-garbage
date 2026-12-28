@@ -209,7 +209,7 @@ theorem sub3_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) 
 difference's from `s` with a word `v` stored below `esp`. -/
 theorem sub3Call_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
     (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 L o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 L o a b .call) s fun t =>
       RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
       num t.mem B (kw len) o + num s.mem B (kw len) b =
         num s.mem B (kw len) a + 2 ^ (32 * kw len) * (t.gpr .ebx).toNat ∧

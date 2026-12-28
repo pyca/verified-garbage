@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Base
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Rsa.X86.Chain
+public import VerifiedGarbage.Proof.Rsa.X86.Chain
 public import VerifiedGarbage.Proof.Mont.X86.Rt.Base
 public import VerifiedGarbage.Proof.Mont.X86.WordOps
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops2
@@ -28,7 +28,7 @@ namespace VG.Proof.Rsa.X86.KeyRt
 
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86
-open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR RetFar arr num S arr_mono arr_end)
+open VG.Proof.Rsa.X86.Keys (Ws Keep KeepR RetFar arr num S arr_mono arr_end arr_disj)
 
 variable {L : Lay} {B : Addr} {Z len N : Nat}
 
@@ -98,63 +98,70 @@ theorem chain_frame {s t : State} (h : RtWs L s B Z len N) {o : Nat} (ho : o < N
   exact ⟨h.keep K' (by decide) (by decide) (O.mono (Nat.zero_le _) (by simp only [S] at fo; omega_arith)),
     Keep.of_arr (d := 0) (by simpa using O) (by simp only [S]; omega_arith) (by simp), K'⟩
 
-/-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`. -/
-theorem chainSubLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
-    (extra : Bool) :
-    WP isa (chain L .sbb o a b extra (VG.Impl.Rsa.X86.Chain.loop .sbb)) s fun t =>
-      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
-      (∃ c : Bool, t.gpr .ecx = cmask c ∧
-        val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
-          val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have fa := h.ws.arr_fit ha
-  have fb := h.ws.arr_fit hb
-  have fo := h.ws.arr_fit ho
-  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
-    have := Bool.toNat_le extra; simp only [kk]; omega_arith
-  simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok (h.rt.of_keeps K) (n := kk len extra)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (arr_order _ _ _ hK)
-    (arr_order _ _ _ hK) pa pb po e c) fun t ⟨O, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  have O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
-  unfold restoreEdi
-  refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  obtain ⟨c, ec, V⟩ := V
-  exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
 
-/-- `[o] = [a] + [b]`, `K` words, the carry as a mask in `ecx`. -/
-theorem chainAddLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
-    (extra : Bool) :
-    WP isa (chain L .adc o a b extra (VG.Impl.Rsa.X86.Chain.loop .adc)) s fun t =>
-      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
-      (∃ c : Bool, t.gpr .ecx = cmask c ∧
-        val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
-          val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+/-- The setup of `chain` in place: the pointers at `a` and `b`, the count, no carry. -/
+theorem chainSetupI_ok {s : State} (h : RtWs L s B Z len N)
+    {a b : Nat} (ha : a < N) (hb : b < N) (extra : Bool) :
+    WP isa (.block (arrPtr L .ebx a .edx ++ arrPtr L .ecx b .edx ++ count L .edx extra ++
+      ([.mov .edi (.imm 0)] : List Instr))) s fun u =>
+      Keeps [.ebx, .ecx, .edx, .edi] s u ∧ u.mem = s.mem ∧ PtrAt u B .ebx (arr (kw len) a) ∧
+      PtrAt u B .ecx (arr (kw len) b) ∧
+      (u.gpr .edx).toNat = 4 * kk len extra ∧ u.gpr .edi = cmask false := by
+  have hn := h.ws.workspace.nowrap
+  have fa := h.ws.arr_fit ha
+  have fb := h.ws.arr_fit hb
+  have hl := lenSrc h
+  have hle := h.lenLe
+  simp only [S] at fa fb
+  simp only [List.append_assoc]
+  refine arrPtr_ok hl hle h.edi (by decide) (by decide) (by omega_arith) fun u₁ K₁ m₁ p₁ _ => ?_
+  have hl₁ := hl.keep K₁ (by decide) m₁
+  have edi₁ : (u₁.gpr .edi).toNat = B.toNat := by rw [K₁.1 _ (by decide)]; exact h.edi
+  refine arrPtr_ok hl₁ hle edi₁ (by decide) (by decide) (by omega_arith) fun u₂ K₂ m₂ p₂ _ => ?_
+  have hl₂ := hl₁.keep K₂ (by decide) m₂
+  refine count_ok hl₂ hle fun u₄ K₄ m₄ c₄ => wp_movS rfl fun u U _ => WP.block_nil ?_
+  have K : Keeps [.ebx, .ecx, .edx, .edi] s u :=
+    (((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans
+      (K₄.mono (by decide))).trans (U.keeps.mono (by decide))
+  refine ⟨K, by rw [U.mem, m₄, m₂, m₁], ?_, ?_, ?_, U.gpr⟩
+  · rw [PtrAt, U.other _ (by decide), K₄.1 _ (by decide), K₂.1 _ (by decide)]; exact p₁
+  · rw [PtrAt, U.other _ (by decide), K₄.1 _ (by decide)]; exact p₂
+  · rw [U.other _ (by decide)]; exact c₄
+
+/-- The setup of `chain` with the output apart: the pointers at `a`, `b` and `o`, the
+count, `eax` zero. -/
+theorem chainSetupS_ok {s : State} (h : RtWs L s B Z len N)
+    {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N) (extra : Bool) :
+    WP isa (.block (arrPtr L .ebx a .edx ++ arrPtr L .ecx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
+      ([.mov .eax (.imm 0)] : List Instr))) s fun u =>
+      Keeps [.eax, .ebx, .ecx, .edx, .edi] s u ∧ u.mem = s.mem ∧ PtrAt u B .ebx (arr (kw len) a) ∧
+      PtrAt u B .ecx (arr (kw len) b) ∧ PtrAt u B .edi (arr (kw len) o) ∧
+      (u.gpr .edx).toNat = 4 * kk len extra ∧ u.gpr .eax = 0 := by
+  have hn := h.ws.workspace.nowrap
   have fa := h.ws.arr_fit ha
   have fb := h.ws.arr_fit hb
   have fo := h.ws.arr_fit ho
-  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
-    have := Bool.toNat_le extra; simp only [kk]; omega_arith
+  have hl := lenSrc h
+  have hle := h.lenLe
   simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
-  refine WP.seq (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok (h.rt.of_keeps K) (n := kk len extra)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith) (arr_order _ _ _ hK)
-    (arr_order _ _ _ hK) pa pb po e c) fun t ⟨O, _, _, V, Kt⟩ => ?_)
-  rw [m] at O V
-  have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
-  have O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
-  unfold restoreEdi
-  refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-  obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
-  obtain ⟨c, ec, V⟩ := V
-  exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
+  simp only [List.append_assoc]
+  refine arrPtr_ok hl hle h.edi (by decide) (by decide) (by omega_arith) fun u₁ K₁ m₁ p₁ _ => ?_
+  have hl₁ := hl.keep K₁ (by decide) m₁
+  have edi₁ : (u₁.gpr .edi).toNat = B.toNat := by rw [K₁.1 _ (by decide)]; exact h.edi
+  refine arrPtr_ok hl₁ hle edi₁ (by decide) (by decide) (by omega_arith) fun u₂ K₂ m₂ p₂ _ => ?_
+  have hl₂ := hl₁.keep K₂ (by decide) m₂
+  have edi₂ : (u₂.gpr .edi).toNat = B.toNat := by rw [K₂.1 _ (by decide)]; exact edi₁
+  refine arrPtr_ok hl₂ hle edi₂ (by decide) (by decide) (by omega_arith) fun u₃ K₃ m₃ p₃ _ => ?_
+  have hl₃ := hl₂.keep K₃ (by decide) m₃
+  refine count_ok hl₃ hle fun u₄ K₄ m₄ c₄ => wp_movS rfl fun u U _ => WP.block_nil ?_
+  have K : Keeps [.eax, .ebx, .ecx, .edx, .edi] s u :=
+    ((((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide))).trans
+      (K₄.mono (by decide))).trans (U.keeps.mono (by decide))
+  refine ⟨K, by rw [U.mem, m₄, m₃, m₂, m₁], ?_, ?_, ?_, ?_, U.gpr⟩
+  · rw [PtrAt, U.other _ (by decide), K₄.1 _ (by decide), K₃.1 _ (by decide), K₂.1 _ (by decide)]; exact p₁
+  · rw [PtrAt, U.other _ (by decide), K₄.1 _ (by decide), K₃.1 _ (by decide)]; exact p₂
+  · rw [PtrAt, U.other _ (by decide), K₄.1 _ (by decide)]; exact p₃
+  · rw [U.other _ (by decide)]; exact c₄
 
 /-! ## The carry chain as a call
 
@@ -350,16 +357,152 @@ theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.toRet {w : Nat} {js ds : List Nat} {s
 theorem _root_.VG.Proof.Rsa.X86.Keys.KeepR.sp {w : Nat} {js ds : List Nat} {sp sp' : BitVec 32} {m m' : Mem}
     (k : KeepR B w js ds sp m m') (e : sp = sp') : KeepR B w js ds sp' m m' := e ▸ k
 
-/-- `[o] = [a] - [b]` by a call of the chain's loop (`chainSubLoop_ok`): the memory is the
-inline chain's from `s` with a word `v` stored below `esp`. -/
-theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
-    (hb : b < N) (extra : Bool)
-    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
-    WP isa (chain L .sbb o a b extra (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
-      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+
+/-! ## The three loops, called or in line -/
+
+open VG.Impl.Rsa.X86.Chain (Run)
+open VG.Proof.Rsa.X86.Chain (Rel)
+
+/-- What a chain's loop gives from the state `u` it starts in: `[o] = [a] op [b]`, `K` words,
+from no carry, the carry's mask in `ecx`, and nothing else written. -/
+def LoopOk (op : AluOp) (B : Addr) (w o a b K : Nat) (u t : State) : Prop :=
+  Outside B (arr w o) (4 * K) u.mem t.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] u t ∧
+  ∃ c : Bool, t.gpr .ecx = cmask c ∧
+    Rel op (val32 t.mem B (arr w o) K) (val32 u.mem B (arr w a) K) (val32 u.mem B (arr w b) K)
+      (2 ^ (32 * K)) 0 c.toNat
+
+/-- What `chain`'s setup leaves for its loop `P`: from any state with the same registers but
+`esp` (the setup's, or a call's entry), `P` does what `LoopOk` says. -/
+def SetupOk (op : AluOp) (P : Prog isa) (B : Addr) (Z w o a b K : Nat) (s u : State) : Prop :=
+  Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s u ∧ u.mem = s.mem ∧
+  ∀ u', (∀ r, r ≠ .esp → u'.gpr r = u.gpr r) → Rt.Ws u' B Z → WP isa P u' (LoopOk op B w o a b K u')
+
+/-- `chain`'s setup and loop: a case for each output, with the loop called or in line. -/
+theorem chain_eq (op : AluOp) (o a b : Nat) (extra : Bool) (run : Run) :
+    ∃ (setup : List Instr) (P : Prog isa) (n : String),
+      (run = .call → chain L op o a b extra run = .seq (.block setup) (.seq (.call n P) (.block (restoreEdi L)))) ∧
+      (run = .inline → chain L op o a b extra run = .seq (.block setup) (.seq P (.block (restoreEdi L)))) ∧
+      ∀ {s : State}, RtWs L s B Z len N → o < N → a < N → b < N → (op = .adc ∨ op = .sbb) →
+        WP isa (.block setup) s (SetupOk op P B Z (kw len) o a b (kk len extra) s) := by
+  have hK : ∀ extra : Bool, 4 * kk len extra ≤ 4 * (kw len + 2) := fun extra => by
+    have := Bool.toNat_le extra; simp only [kk]; omega_arith
+  unfold VG.Impl.Rsa.X86.KeyRt.chain
+  by_cases hoa : o = a
+  · subst hoa
+    refine ⟨arrPtr L .ebx o .edx ++ arrPtr L .ecx b .edx ++ count L .edx extra ++ [.mov .edi (.imm 0)],
+      VG.Impl.Rsa.X86.Chain.loopI op, VG.Impl.Rsa.X86.Chain.nameI op,
+      fun e => by subst e; simp only [↓reduceIte, Run.loopI, VG.Impl.Rsa.X86.Chain.callI],
+      fun e => by subst e; simp only [↓reduceIte, Run.loopI], fun {s} h ho _ hb hop => ?_⟩
+    have hK' := hK extra
+    have fa := h.ws.arr_fit ho
+    have fb := h.ws.arr_fit hb
+    simp only [S] at fa fb
+    refine WP.mono (chainSetupI_ok h ho hb extra) fun u ⟨K, m, pa, pb, e, c⟩ =>
+      ⟨K.mono (by decide), m, fun u' g w => ?_⟩
+    refine WP.mono (VG.Proof.Rsa.X86.Chain.loopI_ok w hop (n := kk len extra)
+      (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (arr_order _ _ _ (hK extra))
+      (by rw [PtrAt, g _ (by decide)]; exact pa) (by rw [PtrAt, g _ (by decide)]; exact pb)
+      (by rw [g _ (by decide)]; exact e) (by rw [g _ (by decide)]; exact c))
+      fun t ⟨O, Kt, _, c, C, V⟩ => ⟨O, Kt.mono (by decide), c, C, V⟩
+  · by_cases hob : o = b
+    · refine ⟨arrPtr L .ebp a .edx ++ arrPtr L .ebx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
+          [.mov .ecx (.imm 0)], VG.Impl.Rsa.X86.Chain.loop op, VG.Impl.Rsa.X86.Chain.name op,
+        fun e => by subst e; rw [ite_eq_right hoa, ite_eq_left hob]; rfl,
+        fun e => by subst e; rw [ite_eq_right hoa, ite_eq_left hob]; rfl, fun {s} h ho ha hb hop => ?_⟩
+      have hK' := hK extra
+      have fa := h.ws.arr_fit ha
+      have fb := h.ws.arr_fit hb
+      have fo := h.ws.arr_fit ho
+      simp only [S] at fa fb fo
+      refine WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ =>
+        ⟨K.mono (by decide), m, fun u' g w => ?_⟩
+      refine WP.mono (VG.Proof.Rsa.X86.Chain.loop_ok w hop (n := kk len extra)
+        (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+        (arr_order _ _ _ (hK extra)) (arr_order _ _ _ (hK extra))
+        (by rw [PtrAt, g _ (by decide)]; exact pa) (by rw [PtrAt, g _ (by decide)]; exact pb)
+        (by rw [PtrAt, g _ (by decide)]; exact po) (by rw [g _ (by decide)]; exact e) (by rw [g _ (by decide)]; exact c))
+        fun t I => ⟨I.frame, I.keep, I.value⟩
+    · refine ⟨arrPtr L .ebx a .edx ++ arrPtr L .ecx b .edx ++ arrPtr L .edi o .edx ++ count L .edx extra ++
+          [.mov .eax (.imm 0)], VG.Impl.Rsa.X86.Chain.loopS op, VG.Impl.Rsa.X86.Chain.nameS op,
+        fun e => by subst e; rw [ite_eq_right hoa, ite_eq_right hob]; rfl,
+        fun e => by subst e; rw [ite_eq_right hoa, ite_eq_right hob]; rfl, fun {s} h ho ha hb hop => ?_⟩
+      have hK' := hK extra
+      have fa := h.ws.arr_fit ha
+      have fb := h.ws.arr_fit hb
+      have fo := h.ws.arr_fit ho
+      obtain da := arr_disj (w := kw len) hoa
+      obtain db := arr_disj (w := kw len) hob
+      simp only [S] at fa fb fo da db
+      refine WP.mono (chainSetupS_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ =>
+        ⟨K.mono (by decide), m, fun u' g w => ?_⟩
+      refine WP.mono (VG.Proof.Rsa.X86.Chain.loopS_ok w hop (n := kk len extra)
+        (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
+        (by have := hK extra; omega_arith) (by have := hK extra; omega_arith)
+        (by rw [PtrAt, g _ (by decide)]; exact pa) (by rw [PtrAt, g _ (by decide)]; exact pb)
+        (by rw [PtrAt, g _ (by decide)]; exact po) (by rw [g _ (by decide)]; exact e) (by rw [g _ (by decide)]; exact c))
+        fun t ⟨O, Kt, _, _, c, C, V⟩ => ⟨O, Kt.mono (by decide), c, C, V⟩
+
+/-- `chain` in line: `[o] = [a] op [b]`, `K` words, the carry (or borrow) as a mask in `ecx`. -/
+theorem chainLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    {op : AluOp} (hop : op = .adc ∨ op = .sbb) (extra : Bool) :
+    WP isa (chain L op o a b extra .inline) s fun t =>
+      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        Rel op (val32 t.mem B (arr (kw len) o) (kk len extra)) (val32 s.mem B (arr (kw len) a) (kk len extra))
+          (val32 s.mem B (arr (kw len) b) (kk len extra)) (2 ^ (32 * kk len extra)) 0 c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
+  have fo := h.ws.arr_fit ho
+  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
+    have := Bool.toNat_le extra; simp only [kk]; omega_arith
+  simp only [S] at fo
+  obtain ⟨setup, P, n, _, hi, hs⟩ := chain_eq (L := L) (B := B) (Z := Z) (len := len) (N := N) op o a b extra .inline
+  rw [hi rfl]
+  refine WP.seq (WP.mono (hs h ho ha hb hop) fun u ⟨K, m, k⟩ => ?_)
+  refine WP.seq (WP.mono (k u (fun _ _ => rfl) (h.rt.of_keeps K)) fun t ⟨O, Kt, V⟩ => ?_)
+  rw [m] at O V
+  have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans Kt
+  have O0 : Outside B 0 Z s.mem t.mem := O.mono (Nat.zero_le _) (by omega_arith)
+  unfold restoreEdi
+  refine wp_movS (h.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
+  obtain ⟨F, Kp, Kr⟩ := chain_frame h ho hK (by rw [U.mem]; exact O) (KK.trans (U.keeps.mono (by decide))) U.gpr
+  obtain ⟨c, ec, V⟩ := V
+  exact ⟨F, Kp, ⟨c, by rw [U.other _ (by decide)]; exact ec, by rw [U.mem]; exact V⟩, Kr⟩
+
+/-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`. -/
+theorem chainSubLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (extra : Bool) :
+    WP isa (chain L .sbb o a b extra .inline) s fun t =>
+      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
           val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainLoop_ok h ho ha hb (.inr rfl) extra) fun _ ⟨W, K, ⟨c, C, V⟩, R⟩ =>
+    ⟨W, K, ⟨c, C, by simpa [Rel] using V⟩, R⟩
+
+/-- `[o] = [a] + [b]`, `K` words, the carry as a mask in `ecx`. -/
+theorem chainAddLoop_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N) (hb : b < N)
+    (extra : Bool) :
+    WP isa (chain L .adc o a b extra .inline) s fun t =>
+      RtWs L t B Z len N ∧ Keep B (kw len) [o] [] s.mem t.mem ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainLoop_ok h ho ha hb (.inl rfl) extra) fun _ ⟨W, K, ⟨c, C, V⟩, R⟩ =>
+    ⟨W, K, ⟨c, C, by simpa only [Rel, ite_true, Nat.add_zero] using V⟩, R⟩
+
+
+/-- `chain` as a call of its loop: the memory is the inline chain's from `s` with a word `v`
+stored below `esp`. -/
+theorem chainCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
+    (hb : b < N) {op : AluOp} (hop : op = .adc ∨ op = .sbb) (extra : Bool)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
+    WP isa (chain L op o a b extra .call) s fun t =>
+      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        Rel op (val32 t.mem B (arr (kw len) o) (kk len extra)) (val32 s.mem B (arr (kw len) a) (kk len extra))
+          (val32 s.mem B (arr (kw len) b) (kk len extra)) (2 ^ (32 * kk len extra)) 0 c.toNat) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
   have fa := h.ws.arr_fit ha
   have fb := h.ws.arr_fit hb
@@ -369,8 +512,9 @@ theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
   obtain ⟨far, far'⟩ := Scr.ret_far h.ws.workspace
   have nw := h.ws.workspace.nowrap
   simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain VG.Impl.Rsa.X86.Chain.call
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
+  obtain ⟨setup, P, n, hc, _, hs⟩ := chain_eq (L := L) (B := B) (Z := Z) (len := len) (N := N) op o a b extra .call
+  rw [hc rfl]
+  refine WP.seq (WP.mono (hs h ho ha hb hop) fun u ⟨K, m, k⟩ => ?_)
   have uesp : u.gpr .esp = s.gpr .esp := K.1 _ (by decide)
   have ce : u.callEntry.mem = (withRet s (u.unknowns 0)).mem := by
     rw [State.callEntry_mem, m, uesp]
@@ -378,13 +522,7 @@ theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
   have wsE : VG.Proof.Mont.X86.Rt.Ws u.callEntry B Z :=
     (h.rt.of_keeps K).of_wr (State.callEntry_wr u)
   have pE : ∀ r : Reg, r ≠ .esp → u.callEntry.gpr r = u.gpr r := fun r hr => State.callEntry_gpr u hr
-  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.subLoop_ok wsE (n := kk len extra)
-    (a := arr (kw len) a) (b := arr (kw len) b) (d := arr (kw len) o)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-    (arr_order _ _ _ hK) (arr_order _ _ _ hK)
-    (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
-    (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact e)
-    (by rw [pE _ (by decide)]; exact c)) fun t' ⟨O, _, V, Kt⟩ => ?_))
+  refine WP.seq (WP.callBody (WP.mono (k _ pE wsE) fun t' ⟨O, Kt, V⟩ => ?_))
   rw [ce] at O V
   refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
   · rw [show u.gpr .esp - 4 = s.gpr .esp - 4 by rw [uesp]]
@@ -402,9 +540,9 @@ theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
       refine ⟨fun r hr => ?_, ?_, ?_⟩
       · by_cases hre : r = .esp
         · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, uesp]
-        · have hrK : r ∉ [Reg.ebx, .ecx, .edx, .ebp, .edi] := fun hm => hr (by
+        · have hrK : r ∉ [Reg.eax, .ebx, .ecx, .edx, .ebp, .edi] := fun hm => hr (by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
-            rcases hm with e | e | e | e | e <;> simp [e])
+            rcases hm with e | e | e | e | e | e <;> simp [e])
           rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hrK]
       · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
       · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
@@ -427,82 +565,33 @@ theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho :
     · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
     · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
 
-/-- `[o] = [a] + [b]` by a call of the chain's loop (`chainAddLoop_ok`): the memory is the
+/-- `[o] = [a] - [b]` by a call of the chain's loop: the memory is the
+inline chain's from `s` with a word `v` stored below `esp`. -/
+theorem chainSubCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
+    (hb : b < N) (extra : Bool)
+    (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
+    WP isa (chain L .sbb o a b extra .call) s fun t =>
+      RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
+      (∃ c : Bool, t.gpr .ecx = cmask c ∧
+        val32 t.mem B (arr (kw len) o) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra) =
+          val32 s.mem B (arr (kw len) a) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat) ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainCall_ok h ho ha hb (.inr rfl) extra top) fun _ ⟨W, K, ⟨c, C, V⟩, R⟩ =>
+    ⟨W, K, ⟨c, C, by simpa [Rel] using V⟩, R⟩
+
+/-- `[o] = [a] + [b]` by a call of the chain's loop: the memory is the
 inline chain's from `s` with a word `v` stored below `esp`. -/
 theorem chainAddCall_ok {s : State} (h : RtWs L s B Z len N) {o a b : Nat} (ho : o < N) (ha : a < N)
     (hb : b < N) (extra : Bool)
     (top : (s.gpr .esp).toNat + 4 + 4 * L.len + 4 ≤ 2 ^ 32 ∧ (s.gpr .esp).toNat + 4 + 4 * L.ws + 4 ≤ 2 ^ 32) :
-    WP isa (chain L .adc o a b extra (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
+    WP isa (chain L .adc o a b extra .call) s fun t =>
       RtWs L t B Z len N ∧ (∃ v, Keep B (kw len) [o] [] (withRet s v).mem t.mem) ∧
       (∃ c : Bool, t.gpr .ecx = cmask c ∧
         val32 t.mem B (arr (kw len) o) (kk len extra) + 2 ^ (32 * kk len extra) * c.toNat =
           val32 s.mem B (arr (kw len) a) (kk len extra) + val32 s.mem B (arr (kw len) b) (kk len extra)) ∧
-      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t := by
-  have fa := h.ws.arr_fit ha
-  have fb := h.ws.arr_fit hb
-  have fo := h.ws.arr_fit ho
-  have hK : 4 * kk len extra ≤ 4 * (kw len + 2) := by
-    have := Bool.toNat_le extra; simp only [kk]; omega_arith
-  obtain ⟨far, far'⟩ := Scr.ret_far h.ws.workspace
-  have nw := h.ws.workspace.nowrap
-  simp only [S] at fa fb fo
-  unfold VG.Impl.Rsa.X86.KeyRt.chain VG.Impl.Rsa.X86.Chain.call
-  refine WP.seq (WP.mono (chainSetup_ok h ho ha hb extra) fun u ⟨K, m, pa, pb, po, e, c⟩ => ?_)
-  have uesp : u.gpr .esp = s.gpr .esp := K.1 _ (by decide)
-  have ce : u.callEntry.mem = (withRet s (u.unknowns 0)).mem := by
-    rw [State.callEntry_mem, m, uesp]
-  have h' := h.withRet top (u.unknowns 0)
-  have wsE : VG.Proof.Mont.X86.Rt.Ws u.callEntry B Z :=
-    (h.rt.of_keeps K).of_wr (State.callEntry_wr u)
-  have pE : ∀ r : Reg, r ≠ .esp → u.callEntry.gpr r = u.gpr r := fun r hr => State.callEntry_gpr u hr
-  refine WP.seq (WP.callBody (WP.mono (VG.Proof.Rsa.X86.Chain.addLoop_ok wsE (n := kk len extra)
-    (a := arr (kw len) a) (b := arr (kw len) b) (d := arr (kw len) o)
-    (by have := h.kw_pos; simp only [kk]; omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
-    (arr_order _ _ _ hK) (arr_order _ _ _ hK)
-    (by rw [PtrAt, pE _ (by decide)]; exact pa) (by rw [PtrAt, pE _ (by decide)]; exact pb)
-    (by rw [PtrAt, pE _ (by decide)]; exact po) (by rw [pE _ (by decide)]; exact e)
-    (by rw [pE _ (by decide)]; exact c)) fun t' ⟨O, _, _, V, Kt⟩ => ?_))
-  rw [ce] at O V
-  refine ⟨by rw [Kt.1 _ (by decide), State.callEntry_esp], ?_, ?_⟩
-  · rw [show u.gpr .esp - 4 = s.gpr .esp - 4 by rw [uesp]]
-    have hr : t'.mem.readW ((s.gpr .esp - 4).setWidth 64) 32 =
-        (withRet s (u.unknowns 0)).mem.readW ((s.gpr .esp - 4).setWidth 64) 32 :=
-      Mem.readW_congr fun i hi => O _ (.inr (by
-        have e : ofs B ((s.gpr .esp - 4).setWidth 64 + BitVec.ofNat 64 i) =
-            ofs B ((s.gpr .esp - 4).setWidth 64) + i := by
-          simp only [ofs] at far' ⊢; bv_omega
-        rw [e]; omega_arith))
-    rw [hr]
-    exact Mem.readW_writeW_self32 _ _ _
-  · have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] (withRet s (u.unknowns 0))
-        (t'.setReg .esp (u.gpr .esp)) := by
-      refine ⟨fun r hr => ?_, ?_, ?_⟩
-      · by_cases hre : r = .esp
-        · subst hre; rw [VG.X86.RegUpd.gpr_setReg_self, uesp]
-        · have hrK : r ∉ [Reg.ebx, .ecx, .edx, .ebp, .edi] := fun hm => hr (by
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
-            rcases hm with e | e | e | e | e <;> simp [e])
-          rw [VG.X86.RegUpd.gpr_setReg_of_ne _ _ hre, Kt.1 _ hr, pE _ hre, K.1 _ hrK]
-      · rw [VG.X86.RegUpd.rd_setReg, Kt.2.1, State.callEntry_rd, K.2.1]
-      · rw [VG.X86.RegUpd.wr_setReg, Kt.2.2, State.callEntry_wr, K.2.2]
-    have O' : Outside B (arr (kw len) o) (4 * kk len extra) (withRet s (u.unknowns 0)).mem
-        (t'.setReg .esp (u.gpr .esp)).mem := by rw [VG.X86.RegUpd.mem_setReg]; exact O
-    have O0 : Outside B 0 Z (withRet s (u.unknowns 0)).mem (t'.setReg .esp (u.gpr .esp)).mem :=
-      O'.mono (Nat.zero_le _) (by omega_arith)
-    unfold restoreEdi
-    refine wp_movS (h'.wsArg.keep KK (by decide) O0).readSrc fun t₁ U _ => WP.block_nil ?_
-    obtain ⟨F, Kp, Kr⟩ := chain_frame h' ho hK (by rw [U.mem]; exact O') (KK.trans (U.keeps.mono (by decide)))
-      U.gpr
-    obtain ⟨cv, ec, V⟩ := V
-    have keepV : ∀ j, j < N → val32 (withRet s (u.unknowns 0)).mem B (arr (kw len) j) (kk len extra) =
-        val32 s.mem B (arr (kw len) j) (kk len extra) := fun j hj => by
-      have fj := h.ws.arr_fit hj
-      simp only [S] at fj
-      exact Outs.val32 (outs_writeW32 s.mem B _ _ far') (fun r hr => by
-        rw [List.mem_singleton.mp hr]; exact .inl (by dsimp only; omega_arith)) (by omega_arith)
-    refine ⟨F, ⟨_, Kp⟩, ⟨cv, ?_, ?_⟩, Kr⟩
-    · rw [U.other _ (by decide), VG.X86.RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact ec
-    · rw [U.mem, VG.X86.RegUpd.mem_setReg, ← keepV a ha, ← keepV b hb]; exact V
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s t :=
+  WP.mono (chainCall_ok h ho ha hb (.inl rfl) extra top) fun _ ⟨W, K, ⟨c, C, V⟩, R⟩ =>
+    ⟨W, K, ⟨c, C, by simpa only [Rel, ite_true, Nat.add_zero] using V⟩, R⟩
 
 /-- `[o] = [a] - [b]`, `K` words, the borrow as a mask in `ecx`, by a call of the chain's loop:
 `chainSubCall_ok`, its frame `KeepR`. -/

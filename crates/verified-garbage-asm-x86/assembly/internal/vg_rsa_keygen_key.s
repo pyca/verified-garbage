@@ -287,16 +287,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 16
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 16
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 17
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 17
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -307,8 +307,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -478,9 +478,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 16
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 16
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 10
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -492,32 +515,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 16
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 16
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -528,8 +528,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -603,16 +603,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 16
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 16
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 12
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 12
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -623,48 +623,11 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 10
-	add ebx, edi
-	add ebx, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -676,14 +639,51 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
+	imul ecx, edx, 10
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
 	imul edx, edx, 11
 	add edi, edx
 	add edi, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 17
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -757,16 +757,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 17
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 12
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 12
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -777,8 +777,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -1645,16 +1645,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 30
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 30
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -1665,8 +1665,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -1883,16 +1883,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -1903,8 +1903,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -2438,16 +2438,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
@@ -2458,8 +2458,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -2511,9 +2511,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
+	mov ebx, edi
+	add ebx, 160
+	add ebx, edx
+	mov edx, DWORD PTR [esp+80]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 12
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+80]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+80]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
@@ -2525,32 +2548,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+80]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+80]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 12
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+80]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebx, edi
-	add ebx, 160
-	add ebx, edx
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
@@ -2561,8 +2561,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+80]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -2599,16 +2599,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 21
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 21
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -2619,8 +2619,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3016,15 +3016,15 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
+	mov ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 30
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 30
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3035,8 +3035,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov eax, 0
+	call {vg_rsa_chain_adc_s}
 	mov edi, DWORD PTR [esp+84]
 	jmp 2148f
 2147:
@@ -3070,16 +3070,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 21
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 21
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3090,8 +3090,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3442,16 +3442,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3462,8 +3462,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3515,9 +3515,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
+	mov ebx, edi
+	add ebx, 160
+	add ebx, edx
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 12
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3529,32 +3552,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 12
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebx, edi
-	add ebx, 160
-	add ebx, edx
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3565,8 +3565,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3689,9 +3689,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 21
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 21
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 15
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3703,32 +3726,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 15
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 21
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 21
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3739,8 +3739,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3799,16 +3799,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 22
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 22
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3819,8 +3819,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -3858,16 +3858,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 16
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 16
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -3878,8 +3878,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -4096,16 +4096,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -4116,8 +4116,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -4169,9 +4169,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
+	mov ebx, edi
+	add ebx, 160
+	add ebx, edx
+	mov edx, DWORD PTR [esp+40]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 12
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+40]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+40]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -4183,32 +4206,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+40]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+40]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 12
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+40]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebx, edi
-	add ebx, 160
-	add ebx, edx
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
@@ -4219,8 +4219,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+40]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -4307,9 +4307,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 18
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 12
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4321,32 +4344,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 12
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 11
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 18
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 18
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4357,8 +4357,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -4590,9 +4590,32 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 19
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 12
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+84]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4604,32 +4627,9 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 12
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+84]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 11
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 19
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -4640,8 +4640,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1
@@ -5030,16 +5030,16 @@ vg_rsa_keygen_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 27
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 27
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 11
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 11
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -5050,8 +5050,8 @@ vg_rsa_keygen_key:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+84]
 	mov ebx, ecx
 	and ebx, 1

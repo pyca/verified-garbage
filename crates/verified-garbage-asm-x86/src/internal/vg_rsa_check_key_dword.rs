@@ -41,12 +41,12 @@ jne 26b
 jne 27b
 .base64 "i3wkSItHSIPoAYlHSA=="
 jne 24b
-.base64 "i1QkDIPCB4Pi+IPCCGvqDQH9gcWgAAAAi1QkDIPCB4Pi+IPCCGvaDAH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LkAAAAA"
-call {vg_rsa_chain_sbb}
-.base64 "i3wkSInLg+MBiV9wi1QkDIPCB4Pi+IPCCGvqDAH9gcWgAAAAi1QkDIPCB4Pi+IPCCGvaDQH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LkAAAAA"
-call {vg_rsa_chain_sbb}
+.base64 "i1QkDIPCB4Pi+IPCCGvaDQH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvKDAH5gcGgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LgAAAAA"
+call {vg_rsa_chain_sbb_s}
+.base64 "i3wkSInLg+MBiV9wi1QkDIPCB4Pi+IPCCGvaDAH7gcOgAAAAi1QkDIPCB4Pi+IPCCGvKDQH5gcGgAAAAi1QkDIPCB4Pi+IPCCGvSFwHXgcegAAAAi1QkDIPCB4Pi+LgAAAAA"
+call {vg_rsa_chain_sbb_s}
 .base64 "i3wkSInLg+MBC19wg/MBiV90i0d4I0d0iUd4ww=="
 .p2align 6"#,
-        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
+        vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
     )
 }

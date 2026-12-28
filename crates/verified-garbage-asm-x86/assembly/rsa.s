@@ -232,17 +232,17 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
+	mov ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 5
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 5
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -257,8 +257,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -268,18 +268,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 3
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 3
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 6
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 6
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -294,8 +294,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -305,18 +305,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 7
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 7
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 4
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 4
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -331,8 +331,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -414,8 +414,36 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
+	mov ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+24]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 24
+	add edx, 8
+	imul ecx, edx, 2
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+24]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 24
+	add edx, 8
+	imul edx, edx, 6
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+24]
+	add edx, 7
+	and edx, -8
+	add edx, edx
+	add edx, 24
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+44]
+	mov ebx, ecx
+	and ebx, 1
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -431,37 +459,9 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 6
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+44]
-	mov ebx, ecx
-	and ebx, 1
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
-	imul ebp, edx, 2
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
-	imul ebx, edx, 6
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 6
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -476,8 +476,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -487,18 +487,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 7
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 7
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 4
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 4
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -513,8 +513,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -676,18 +676,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 3
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 3
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 9
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 9
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -702,8 +702,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -714,18 +714,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 9
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 9
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -740,8 +740,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -822,17 +822,17 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 32
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 32
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebx, edx, 22
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 22
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -845,8 +845,8 @@ vg_rsa_recover_primes_det:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -1714,15 +1714,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 14
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 14
 	add ebx, edi
 	add ebx, 160
@@ -1732,16 +1723,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 14
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov eax, DWORD PTR [edi+100]
 	sub eax, 1
@@ -4256,15 +4247,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 19
 	add ebx, edi
 	add ebx, 160
@@ -4274,26 +4256,17 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 19
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -4309,17 +4282,17 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 17
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 17
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 4
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov eax, DWORD PTR [edi+104]
 	add eax, 1
@@ -4926,18 +4899,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 17
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 19
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -4952,8 +4925,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -5029,17 +5002,17 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 32
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 32
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebx, edx, 40
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 40
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -5052,8 +5025,8 @@ vg_rsa_recover_primes_det:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -5062,17 +5035,17 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 34
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 34
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebx, edx, 26
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 26
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -5085,8 +5058,8 @@ vg_rsa_recover_primes_det:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov eax, 0
+	call {vg_rsa_chain_adc_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 7
@@ -5624,15 +5597,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 14
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 14
 	add ebx, edi
 	add ebx, 160
@@ -5642,16 +5606,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 14
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov eax, DWORD PTR [edi+100]
 	sub eax, 1
@@ -5785,15 +5749,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 14
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 14
 	add ebx, edi
 	add ebx, 160
@@ -5803,16 +5758,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 14
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov eax, DWORD PTR [edi+100]
 	sub eax, 1
@@ -6394,15 +6349,7 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 30
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	add edx, 8
-	imul ebx, edx, 26
+	imul ebx, edx, 30
 	add ebx, edi
 	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
@@ -6410,15 +6357,15 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul edx, edx, 30
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 26
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 7
@@ -6527,15 +6474,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 19
 	add ebx, edi
 	add ebx, 160
@@ -6545,16 +6483,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 19
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
@@ -6562,15 +6500,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 19
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 19
 	add ebx, edi
 	add ebx, 160
@@ -6580,16 +6509,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 19
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 7
@@ -6629,18 +6558,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 17
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 19
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -6655,8 +6584,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -6667,18 +6596,18 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 20
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 20
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebx, edx, 21
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 21
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -6693,8 +6622,8 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -7065,15 +6994,6 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul ebp, edx, 14
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+24]
-	add edx, 7
-	and edx, -8
-	add edx, edx
-	add edx, 24
-	add edx, 8
 	imul ebx, edx, 14
 	add ebx, edi
 	add ebx, 160
@@ -7083,16 +7003,16 @@ vg_rsa_recover_primes_det:
 	add edx, edx
 	add edx, 24
 	add edx, 8
-	imul edx, edx, 14
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, edx
 	add edx, 24
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+44]
 	mov eax, DWORD PTR [edi+100]
 	sub eax, 1
@@ -8455,17 +8375,17 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 30
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 30
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebx, edx, 4
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 4
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -8478,8 +8398,8 @@ vg_rsa_recover_primes_det:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov eax, 0
+	call {vg_rsa_chain_adc_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, 0
 	mov edx, DWORD PTR [esp+24]
@@ -8527,17 +8447,17 @@ vg_rsa_recover_primes_det:
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebp, edx, 30
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 30
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
 	add edx, 8
 	add edx, 8
-	imul ebx, edx, 4
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 4
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+24]
 	add edx, 7
 	and edx, -8
@@ -8550,8 +8470,8 @@ vg_rsa_recover_primes_det:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+44]
 	mov ebx, ecx
 	and ebx, 1
@@ -9994,16 +9914,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 17
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10014,8 +9934,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10152,15 +10072,15 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
+	mov ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 19
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 19
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10171,8 +10091,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10180,16 +10100,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 18
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 20
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 20
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10200,8 +10120,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10209,16 +10129,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 21
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 21
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10229,8 +10149,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10302,8 +10222,30 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
+	mov ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 17
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 20
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+68]
+	mov ebx, ecx
+	and ebx, 1
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10315,31 +10257,9 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 20
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+68]
-	mov ebx, ecx
-	and ebx, 1
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 17
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 20
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 20
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10350,8 +10270,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10359,16 +10279,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 21
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 21
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 14
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 14
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10379,8 +10299,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10492,9 +10412,32 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 18
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 23
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+68]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10506,32 +10449,9 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 23
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+68]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 18
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 18
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10542,8 +10462,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10560,16 +10480,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 9
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 9
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 2
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 2
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10580,8 +10500,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10700,9 +10620,32 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 13
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 6
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 23
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+68]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10714,32 +10657,9 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 23
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+68]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 6
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 13
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 13
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10750,8 +10670,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -10872,9 +10792,32 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 13
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 13
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 7
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 23
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+68]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10886,32 +10829,9 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 23
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+68]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 7
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 13
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 13
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -10922,8 +10842,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -11153,16 +11073,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 8
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 8
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 4
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 4
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -11173,8 +11093,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -11640,9 +11560,32 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 18
+	add ebx, edi
+	add ebx, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 23
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+8]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+68]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -11654,32 +11597,9 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 23
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+68]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
-	mov edx, DWORD PTR [esp+8]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebx, edx, 18
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 18
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -11690,8 +11610,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -11705,16 +11625,16 @@ vg_rsa_check_key:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 9
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 9
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 2
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 2
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
@@ -11725,8 +11645,8 @@ vg_rsa_check_key:
 	mov edx, DWORD PTR [esp+8]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+68]
 	mov ebx, ecx
 	and ebx, 1
@@ -12600,16 +12520,16 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -12620,8 +12540,8 @@ vg_rsa_crt_values:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+60]
 	mov ebx, ecx
 	and ebx, 1
@@ -12752,16 +12672,16 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 10
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 10
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 8
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 8
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -12772,8 +12692,8 @@ vg_rsa_crt_values:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+60]
 	mov ebx, ecx
 	and ebx, 1
@@ -16010,9 +15930,32 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	mov ebp, edi
-	add ebp, 160
-	add ebp, edx
+	mov ebx, edi
+	add ebx, 160
+	add ebx, edx
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul ecx, edx, 15
+	add ecx, edi
+	add ecx, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	add edx, 8
+	imul edx, edx, 11
+	add edi, edx
+	add edi, 160
+	mov edx, DWORD PTR [esp+32]
+	add edx, 7
+	and edx, -8
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
+	mov edi, DWORD PTR [esp+60]
+	mov ebx, ecx
+	and ebx, 1
+	mov DWORD PTR [edi+112], ebx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16024,32 +15967,9 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 11
-	add edi, edx
-	add edi, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
-	mov edi, DWORD PTR [esp+60]
-	mov ebx, ecx
-	and ebx, 1
-	mov DWORD PTR [edi+112], ebx
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 15
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	mov ebx, edi
-	add ebx, 160
-	add ebx, edx
+	mov ecx, edi
+	add ecx, 160
+	add ecx, edx
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16060,8 +15980,8 @@ vg_rsa_crt_values:
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+60]
 	mov ebx, ecx
 	and ebx, 1
@@ -16222,13 +16142,6 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
 	imul ebx, edx, 18
 	add ebx, edi
 	add ebx, 160
@@ -16236,25 +16149,18 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 18
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 18
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+60]
 	mov eax, ecx
 	and eax, 1
 	mov DWORD PTR [edi+136], eax
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 22
-	add ebp, edi
-	add ebp, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16266,15 +16172,15 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 22
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 22
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 4
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+60]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -16290,16 +16196,16 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 22
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 22
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 20
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 20
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16311,8 +16217,8 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 4
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+60]
 	mov ebx, ecx
 	xor ebx, -1
@@ -16530,13 +16436,6 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 18
-	add ebp, edi
-	add ebp, 160
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
 	imul ebx, edx, 18
 	add ebx, edi
 	add ebx, 160
@@ -16544,25 +16443,18 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 18
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 18
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+60]
 	mov eax, ecx
 	and eax, 1
 	mov DWORD PTR [edi+136], eax
-	mov edx, DWORD PTR [esp+32]
-	add edx, 7
-	and edx, -8
-	add edx, 8
-	imul ebp, edx, 23
-	add ebp, edi
-	add ebp, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16574,15 +16466,15 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul edx, edx, 23
-	add edi, edx
-	add edi, 160
+	imul ecx, edx, 23
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 4
-	mov ecx, 0
-	call {vg_rsa_chain_adc}
+	mov edi, 0
+	call {vg_rsa_chain_adc_i}
 	mov edi, DWORD PTR [esp+60]
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
@@ -16598,16 +16490,16 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebp, edx, 23
-	add ebp, edi
-	add ebp, 160
+	imul ebx, edx, 23
+	add ebx, edi
+	add ebx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
 	add edx, 8
-	imul ebx, edx, 20
-	add ebx, edi
-	add ebx, 160
+	imul ecx, edx, 20
+	add ecx, edi
+	add ecx, 160
 	mov edx, DWORD PTR [esp+32]
 	add edx, 7
 	and edx, -8
@@ -16619,8 +16511,8 @@ vg_rsa_crt_values:
 	add edx, 7
 	and edx, -8
 	add edx, 4
-	mov ecx, 0
-	call {vg_rsa_chain_sbb}
+	mov eax, 0
+	call {vg_rsa_chain_sbb_s}
 	mov edi, DWORD PTR [esp+60]
 	mov ebx, ecx
 	xor ebx, -1

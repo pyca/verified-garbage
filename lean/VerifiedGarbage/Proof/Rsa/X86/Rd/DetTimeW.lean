@@ -514,8 +514,8 @@ def NA1 (g : Geo) (n a : Nat) (s : State) : Prop :=
 abbrev nBlk0 : Prog isa := .block ([.mov .eax (.imm 0), .store (sc sZ) .eax] ++ topBit)
 
 /-- `normA`'s doubling. -/
-abbrev nBody : Prog isa := seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc),
-  VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc),
+abbrev nBody : Prog isa := seqs [VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false .call,
+  VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true .call,
   .block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] : List Instr) ++ topBit)]
 
 /-- `normA`'s loop after `k` doublings, and whether another follows. -/
@@ -567,15 +567,15 @@ theorem nBody_ok {k : Nat} (h : NK g n a k t) (ha1 : a ≤ 1024) (hw1 : 1 ≤ wq
 end
 
 theorem c_nBlk0 : OkK [] nBlk0 := ⟨_, by taint_decide⟩
-theorem c_chN : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
-theorem c_chA : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
+theorem c_chN : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wN wN wN false .call) := ⟨_, by taint_decide⟩
+theorem c_chA : OkK [sZ] (VG.Impl.Rsa.X86.KeyRt.chain wid .adc wA wA wA true .call) := ⟨_, by taint_decide⟩
 theorem c_nZ : OkK [sZ] (.block (([.mov .eax (.mem (sc sZ)), .alu .add .eax (.imm 1), .store (sc sZ) .eax] :
     List Instr) ++ topBit)) := ⟨_, by taint_decide⟩
 
 /-- A chain's frame: the leaf's start kept, `sZ` too. -/
 theorem chain_frame {g : Geo} {s : State} {o x y v : Nat} {extra : Bool} (h : P0 g s)
     (ho : o < 22) (hx : x < 22) (hy : y < 22) (hv : w32 s.mem g.B sZ = v) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc o x y extra (VG.Impl.Rsa.X86.Chain.call .adc)) s fun w =>
+    WP isa (VG.Impl.Rsa.X86.KeyRt.chain wid .adc o x y extra .call) s fun w =>
       P0 g w ∧ ∀ d ∈ [sZ], w32 w.mem g.B d = (fun _ => v) d := by
   have top : (s.gpr .esp).toNat + 52 ≤ 2 ^ 32 := h.2.2.argsOk.1
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.1 ho hx hy extra (by
@@ -827,7 +827,7 @@ theorem unnormA_rel {g : Geo} (pg : PubG g) {n a : Nat} (z32 : zN n a < 2 ^ 32) 
 /-! ## `divA` -/
 
 /-- `divA`'s end: `n` wide again, and whether `m < n`. -/
-abbrev divATail : List (Prog isa) := [wideN, VG.Impl.Rsa.X86.KeyRt.sub3 wid wT wA wN (VG.Impl.Rsa.X86.Chain.call .sbb), .block [.store (sc sLt) .ebx]]
+abbrev divATail : List (Prog isa) := [wideN, VG.Impl.Rsa.X86.KeyRt.sub3 wid wT wA wN .call, .block [.store (sc sLt) .ebx]]
 
 theorem tailA_ok {g : Geo} {s : State} {n a : Nat} (h : DA5 g n a s) : WP isa (seqs divATail) s (DA1 g n) := by
   obtain ⟨_, s0, A, AW, V, h₅, _, hzA, hnA⟩ := h
@@ -1088,13 +1088,13 @@ theorem sqRow_step {g : Geo} {k : Nat} {s : State} (hs : SqRows g k s) (hk : k <
     exact h.sl _ (by simp)
 
 /-- `square`'s start: `b = q + 1`, then `mulWide`'s clearing and count, grouped to the left. -/
-abbrev sqStart : Prog isa := .seq (.seq (.seq (chain nar .adc aD aD aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc)) (zeroWide nar (2 * wA)))
+abbrev sqStart : Prog isa := .seq (.seq (.seq (chain nar .adc aD aD aOne1 false .call) (zeroWide nar (2 * wA)))
   (zeroWide nar (2 * wA + 1))) (.block [.mov .eax (.imm 0), .store (sc oJ) .eax])
 
 theorem sqStart_pub : PubA sqStart := ⟨_, by taint_decide⟩
 theorem sqRow_ok : OkK [oJ] sqRow := ⟨_, by taint_decide⟩
 
-theorem square_split : square = .seq (chain nar .adc aD aD aOne1 false (VG.Impl.Rsa.X86.Chain.call .adc)) (.seq (zeroWide nar (2 * wA))
+theorem square_split : square = .seq (chain nar .adc aD aD aOne1 false .call) (.seq (zeroWide nar (2 * wA))
     (.seq (zeroWide nar (2 * wA + 1)) (.seq (.block [.mov .eax (.imm 0), .store (sc oJ) .eax])
       (.loop sqRow .ne)))) :=
   rfl
@@ -1337,7 +1337,7 @@ theorem twC_su : OkK [] (sel nar aU aU aTmp sStg) := ⟨_, by taint_decide⟩
 theorem twC_sx : OkK [] (sel nar aX2 aX2 aTmp sStg) := ⟨_, by taint_decide⟩
 theorem twC_sw : OkK [] (sel wid wX3 wX3 wT sStg) := ⟨_, by taint_decide⟩
 theorem twC_half : OkK [] (.seq (.block [.mov .ebx (.imm 0)]) (half nar aTmp)) := ⟨_, by taint_decide⟩
-theorem twC_dbl : OkK [] (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc)) := ⟨_, by taint_decide⟩
+theorem twC_dbl : OkK [] (chain wid .adc wT wT wT false .call) := ⟨_, by taint_decide⟩
 theorem twC_bc0 : OkK [sB] (.block [.mov .eax (.mem (sc sB)), .store (sc sBc) .eax]) := ⟨_, by taint_decide⟩
 theorem twC_bcd : OkK [sBc] (.block downBc) := ⟨_, by taint_decide⟩
 theorem twC_c4i : OkK [] (.block [.mov .eax (.imm (BitVec.ofNat 32 (4 * 2 ^ 7))), .store (sc sC4) .eax]) :=
@@ -1438,7 +1438,7 @@ theorem twBitBody (joint : Bool) {w0 j : Nat} {g : Geo} (pg : PubG g) (hj : 2 ^ 
         (.seq (sel nar aU aU aTmp sStg)
           (.seq (.seq (copy nar aTmp aX2) (timesH (.seq (.block [.mov .ebx (.imm 0)]) (half nar aTmp))))
             (.seq (sel nar aX2 aX2 aTmp sStg)
-              (.seq (.seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false (VG.Impl.Rsa.X86.Chain.call .adc))))
+              (.seq (.seq (copy wid wT wX3) (timesH (chain wid .adc wT wT wT false .call)))
                 (sel wid wX3 wX3 wT sStg)))))))) from rfl]
     refine VG.RelCT.assoc (VG.RelCT.assoc ?_)
     refine VG.RelCT.seq (L0 true twC_b0t) (VG.RelCT.seq (VG.RelCT.seq LCu T1) (VG.RelCT.seq LSu

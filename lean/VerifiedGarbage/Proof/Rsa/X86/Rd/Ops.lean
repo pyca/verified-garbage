@@ -44,7 +44,7 @@ theorem sum_carry {x a b P : Nat} {c : Bool} (hx : x < P) (e : x + P * c.toNat =
 
 theorem KS.addC_w {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (chain nar .adc o a b false (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
+    WP isa (chain nar .adc o a b false .call) s fun t =>
       KS g s0 (upd A o ((A a + A b) % 2 ^ (32 * g.w))) (o :: live) AW liveW V ls t ∧
       t.gpr .ecx = cmask (decide (2 ^ (32 * g.w) ≤ A a + A b)) := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb) false
@@ -59,7 +59,7 @@ theorem KS.addC_w {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
 
 theorem KS.addC_W {o a b : Nat} (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (chain wid .adc o a b false (VG.Impl.Rsa.X86.Chain.call .adc)) s fun t =>
+    WP isa (chain wid .adc o a b false .call) s fun t =>
       KS g s0 A live (upd AW o ((AW a + AW b) % 2 ^ (32 * g.W))) (o :: liveW) V ls t ∧
       t.gpr .ecx = cmask (decide (2 ^ (32 * g.W) ≤ AW a + AW b)) := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.chainAddCall_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb) false

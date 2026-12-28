@@ -17,12 +17,12 @@ pub(crate) unsafe extern "C" fn vg_rsa_keygen_div() {
 jne 20b
 .base64 "i3QkJIPGB4Pm+AH2AfYB9g=="
 21:
-.base64 "i1QkJIPCB4Pi+IPCCIn9gcWgAAAAi1QkJIPCB4Pi+IPCCIn7gcOgAAAAi1QkJIPCB4Pi+IPCCIn/gcegAAAAi1QkJIPCB4Pi+LkAAAAA"
-call {vg_rsa_chain_adc}
-.base64 "i3wkWInIg+ABiYeIAAAAi1QkJIPCB4Pi+IPCCIn9gcWgAAAAAdWLVCQkg8IHg+L4g8IIifuBw6AAAAAB04tUJCSDwgeD4viDwgiJ/4HHoAAAAAHXi1QkJIPCB4Pi+IPCBLkAAAAA"
-call {vg_rsa_chain_adc}
-.base64 "i3wkWItUJCSDwgeD4viDwgiJ+AWgAAAAAdCLCAOPiAAAAIkIi1QkJIPCB4Pi+IPCCIn9gcWgAAAAAdWLVCQkg8IHg+L4g8IIa9oCAfuBw6AAAACLVCQkg8IHg+L4g8IIa9IDAdeBx6AAAACLVCQkg8IHg+L4g8IEuQAAAAA="
-call {vg_rsa_chain_sbb}
+.base64 "i1QkJIPCB4Pi+IPCCIn7gcOgAAAAi1QkJIPCB4Pi+IPCCIn5gcGgAAAAi1QkJIPCB4Pi+L8AAAAA"
+call {vg_rsa_chain_adc_i}
+.base64 "i3wkWInIg+ABiYeIAAAAi1QkJIPCB4Pi+IPCCIn7gcOgAAAAAdOLVCQkg8IHg+L4g8IIifmBwaAAAAAB0YtUJCSDwgeD4viDwgS/AAAAAA=="
+call {vg_rsa_chain_adc_i}
+.base64 "i3wkWItUJCSDwgeD4viDwgiJ+AWgAAAAAdCLCAOPiAAAAIkIi1QkJIPCB4Pi+IPCCIn7gcOgAAAAAdOLVCQkg8IHg+L4g8IIa8oCAfmBwaAAAACLVCQkg8IHg+L4g8IIa9IDAdeBx6AAAACLVCQkg8IHg+L4g8IEuAAAAAA="
+call {vg_rsa_chain_sbb_s}
 .base64 "i3wkWInLg/P/g+MBg/H/iZ+MAAAAi0QkJIPAB4Pg+IPACGvQAwH6gcKgAAAAi0QkJIPAB4Pg+IPACIn7gcOgAAAAAcOLfCQkg8cHg+f4g8cEifjB6ARmD275Zg9w/wA="
 jne 22f
 jmp 23f
@@ -43,7 +43,7 @@ jne 27b
 jne 21b
 .base64 "ww=="
 .p2align 6"#,
-        vg_rsa_chain_adc = sym crate::rsa::vg_rsa_chain_adc::vg_rsa_chain_adc,
-        vg_rsa_chain_sbb = sym crate::rsa::vg_rsa_chain_sbb::vg_rsa_chain_sbb,
+        vg_rsa_chain_adc_i = sym crate::rsa::vg_rsa_chain_adc_i::vg_rsa_chain_adc_i,
+        vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
     )
 }

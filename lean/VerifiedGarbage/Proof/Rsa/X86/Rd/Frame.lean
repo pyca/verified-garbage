@@ -519,7 +519,7 @@ theorem KS.sub3C_w {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (_hoa : o ≠ a) (_hob : o ≠ b)
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.nar o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.nar o a b .call) s
       fun t => ∃ X, KS g s0 (upd A o X) (o :: live) AW liveW V ls t ∧ Keeps opRegs s t ∧
         X + A b = A a + 2 ^ (32 * g.w) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3Call_ok h.rt ho (h.live_lt a ha) (h.live_lt b hb) (h.retTop _))
@@ -534,7 +534,7 @@ theorem KS.sub3C_W {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (_hoa : o ≠ a) (_hob : o ≠ b)
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.wid o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s
+    WP isa (VG.Impl.Rsa.X86.KeyRt.sub3 VG.Impl.Rsa.X86.RecoverRt.wid o a b .call) s
       fun t => ∃ X, KS g s0 A live (upd AW o X) (o :: liveW) V ls t ∧ Keeps opRegs s t ∧
         X + AW b = AW a + 2 ^ (32 * g.W) * (t.gpr .ebx).toNat ∧ (t.gpr .ebx).toNat ≤ 1 := by
   refine WP.mono (VG.Proof.Rsa.X86.KeyRt.sub3Call_ok h.rtW ho (h.liveW_lt a ha) (h.liveW_lt b hb) (h.retTop _))
@@ -629,7 +629,7 @@ theorem KS.subWrap {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat}
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < nArr) (ha : a ∈ live) (hb : b ∈ live) (hoa : o ≠ a) (hob : o ≠ b)
     (hlW : ∀ j ∈ liveW, o / 2 ≠ j) :
-    WP isa (sub3 nar o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
+    WP isa (sub3 nar o a b .call) s fun t =>
       KS g s0 (upd A o (sub32 g.w (A a) (A b))) (o :: live) AW liveW V ls t ∧
       (t.gpr .ebx).toNat = b2n (decide (A a < A b)) := by
   refine WP.mono (h.sub3C_w ho ha hb hoa hob hlW) fun t ⟨X, ht, _, value, borrow⟩ => ?_
@@ -649,7 +649,7 @@ theorem KS.subWrap_W {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat
     (h : KS g s0 A live AW liveW V ls s)
     (ho : o < 22) (ha : a ∈ liveW) (hb : b ∈ liveW) (hoa : o ≠ a) (hob : o ≠ b)
     (hl : ∀ j ∈ live, j / 2 ≠ o) :
-    WP isa (sub3 wid o a b (VG.Impl.Rsa.X86.Chain.call .sbb)) s fun t =>
+    WP isa (sub3 wid o a b .call) s fun t =>
       KS g s0 A live (upd AW o (sub32 g.W (AW a) (AW b))) (o :: liveW) V ls t ∧
       (t.gpr .ebx).toNat = b2n (decide (AW a < AW b)) := by
   refine WP.mono (h.sub3C_W ho ha hb hoa hob hl) fun t ⟨X, ht, _, value, borrow⟩ => ?_
