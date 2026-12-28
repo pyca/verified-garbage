@@ -544,6 +544,9 @@ def sCt : Nat := 96
 def sKw : Nat := 104
 def sZb : Nat := 108
 def sZf : Nat := 124
+/-- The first digit's header words: the top two words `T` (high `hTh`, low `hTl`), two temporaries
+and the count. -/
+def hTh : Nat := 136
 def hTl : Nat := 36
 def hTa : Nat := 40
 def hTb : Nat := 44
@@ -591,16 +594,17 @@ def normX : Prog isa := seqs ([clearAboveH, zeroX] ++
       .alu .add .edx (.mem (sc sZb)), .store (sc sZb) .edx]),
     upBitsSelH sqZ])])
 
-/-- A bit pair of the first digit: `rem := 4 rem + ` the top two bits of `T` (`ebp`, `hTl`),
+/-- A bit pair of the first digit: `rem := 4 rem + ` the top two bits of `T` (`hTh`, `hTl`),
 `T := 4 T`, and the root `ebx := 2 ebx + 1` with `rem := rem - (4 ebx + 1)` if that does not borrow
 (`rem` in `esi:ecx`). -/
 def isqBody : List Instr := [
   .mov .eax (.reg .ecx), .shift .shr .eax 30, .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi),
   .alu .add .esi (.reg .eax),
-  .mov .eax (.reg .ebp), .shift .shr .eax 30, .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
-  .alu .add .ecx (.reg .eax),
-  .mov .edx (.mem (sc hTl)), .mov .eax (.reg .edx), .shift .shr .eax 30, .alu .add .ebp (.reg .ebp),
-  .alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .eax), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
+  .mov .edx (.mem (sc hTh)), .mov .eax (.reg .edx), .shift .shr .eax 30, .alu .add .ecx (.reg .ecx),
+  .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .eax),
+  .mov .eax (.mem (sc hTl)), .shift .shr .eax 30, .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
+  .alu .add .edx (.reg .eax), .store (sc hTh) .edx,
+  .mov .edx (.mem (sc hTl)), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
   .store (sc hTl) .edx,
   .mov .eax (.reg .ebx), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .or .eax (.imm 1),
   .store (sc hTa) .eax, .mov .edx (.reg .ebx), .shift .shr .edx 30, .store (sc hTb) .edx,
@@ -616,8 +620,8 @@ open VG.Impl.Rsa.X86.WordModRt (topPtr oD recip) in
 /-- `s₀`, the root of `X'`'s top two words, its remainder in their place; `D`'s words `W' - 1` and `W'`
 from `2 s₀`; `d = s₀` and its reciprocal. -/
 def firstX : Prog isa := seqs [zeroWide wid sqD,
-  .block (topH .eax sqZ 1 .edx ++ [.mov .ebp (.mem (at_ .eax 0)), .alu .sub .eax (.imm 4), .mov .edx (.mem (at_ .eax 0)),
-    .store (sc hTl) .edx, .mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .esi (.imm 0), .mov .eax (.imm 32),
+  .block (topH .eax sqZ 1 .edx ++ [.mov .edx (.mem (at_ .eax 0)), .store (sc hTh) .edx, .alu .sub .eax (.imm 4),
+    .mov .edx (.mem (at_ .eax 0)), .store (sc hTl) .edx, .mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .esi (.imm 0), .mov .eax (.imm 32),
     .store (sc hCnt) .eax]),
   .loop (.block isqBody) .ne,
   .block (topH .eax sqZ 1 .edx ++ [.store (at_ .eax 0) .esi, .alu .sub .eax (.imm 4), .store (at_ .eax 0) .ecx,

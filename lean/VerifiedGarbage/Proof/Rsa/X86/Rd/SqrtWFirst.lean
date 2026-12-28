@@ -43,25 +43,35 @@ theorem quad_shr (x y : BitVec 32) :
 
 /-! ## The bit-pair loop's body, in pieces between its header stores -/
 
-abbrev isq1 : List Instr := [
+abbrev isq1a : List Instr := [
   .mov .eax (.reg .ecx), .shift .shr .eax 30, .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi),
   .alu .add .esi (.reg .eax),
-  .mov .eax (.reg .ebp), .shift .shr .eax 30, .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
-  .alu .add .ecx (.reg .eax),
-  .mov .edx (.mem (sc hTl)), .mov .eax (.reg .edx), .shift .shr .eax 30, .alu .add .ebp (.reg .ebp),
-  .alu .add .ebp (.reg .ebp), .alu .add .ebp (.reg .eax), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx)]
+  .mov .edx (.mem (sc hTh)), .mov .eax (.reg .edx), .shift .shr .eax 30, .alu .add .ecx (.reg .ecx),
+  .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .eax),
+  .mov .eax (.mem (sc hTl)), .shift .shr .eax 30, .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx),
+  .alu .add .edx (.reg .eax)]
 
-theorem isq1_ok {s : State} {B : Addr} {bytes : Nat} (ws : VG.Proof.Mont.X86.Rt.Ws s B bytes)
-    (di : PtrAt s B .edi 0) (hb : hTl + 4 ≤ bytes) :
-    WP isa (.block isq1) s fun t => t.mem = s.mem ∧
+theorem isq1a_ok {s : State} {B : Addr} {bytes : Nat} (ws : VG.Proof.Mont.X86.Rt.Ws s B bytes)
+    (di : PtrAt s B .edi 0) (hh : hTh + 4 ≤ bytes) (hb : hTl + 4 ≤ bytes) :
+    WP isa (.block isq1a) s fun t => t.mem = s.mem ∧
       (t.gpr .esi).toNat = (4 * (s.gpr .esi).toNat + (s.gpr .ecx).toNat / 2 ^ 30) % 2 ^ 32 ∧
-      (t.gpr .ecx).toNat = (4 * (s.gpr .ecx).toNat + (s.gpr .ebp).toNat / 2 ^ 30) % 2 ^ 32 ∧
-      (t.gpr .ebp).toNat = (4 * (s.gpr .ebp).toNat + w32 s.mem B hTl / 2 ^ 30) % 2 ^ 32 ∧
-      (t.gpr .edx).toNat = 4 * w32 s.mem B hTl % 2 ^ 32 ∧ t.gpr .ebx = s.gpr .ebx := by
+      (t.gpr .ecx).toNat = (4 * (s.gpr .ecx).toNat + w32 s.mem B hTh / 2 ^ 30) % 2 ^ 32 ∧
+      (t.gpr .edx).toNat = (4 * w32 s.mem B hTh + w32 s.mem B hTl / 2 ^ 30) % 2 ^ 32 ∧
+      t.gpr .ebx = s.gpr .ebx := by
+  obtain ⟨hdi, aH, rH⟩ := hdr_read (o := hTh) ws di hh
+  obtain ⟨-, aT, rT⟩ := hdr_read (o := hTl) ws di hb
+  xrun [hdi, aH, rH, aT, rT, sc]
+  simp only [Nat.zero_add, quad_shr, w32]
+  exact ⟨trivial, trivial, trivial⟩
+
+abbrev isq1b : List Instr := [.mov .edx (.mem (sc hTl)), .alu .add .edx (.reg .edx), .alu .add .edx (.reg .edx)]
+
+theorem isq1b_ok {s : State} {B : Addr} {bytes : Nat} (ws : VG.Proof.Mont.X86.Rt.Ws s B bytes)
+    (di : PtrAt s B .edi 0) (hb : hTl + 4 ≤ bytes) :
+    WP isa (.block isq1b) s fun t => t.mem = s.mem ∧ (t.gpr .edx).toNat = 4 * w32 s.mem B hTl % 2 ^ 32 := by
   obtain ⟨hdi, aT, rT⟩ := hdr_read (o := hTl) ws di hb
   xrun [hdi, aT, rT, sc]
-  simp only [Nat.zero_add, quad_shr, quad_toNat, w32]
-  exact ⟨trivial, trivial, trivial, trivial⟩
+  simp only [Nat.zero_add, quad_toNat, w32]
 
 abbrev isq2 : List Instr :=
   [.mov .eax (.reg .ebx), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .or .eax (.imm 1)]
@@ -244,17 +254,18 @@ theorem dec_beq {k : Nat} (h1 : 1 ≤ k) (h2 : k < 2 ^ 32) : (BitVec.ofNat 32 k 
 
 /-! ## A run of the loop -/
 
-theorem isqBody_eq : isqBody = isq1 ++ (([.store (sc hTl) .edx] : List Instr) ++ (isq2 ++
+theorem isqBody_eq : isqBody = isq1a ++ (([.store (sc hTh) .edx] : List Instr) ++ (isq1b ++
+    (([.store (sc hTl) .edx] : List Instr) ++ (isq2 ++
     (([.store (sc hTa) .eax] : List Instr) ++ (isq3 ++ (([.store (sc hTb) .edx] : List Instr) ++ (isq4 ++
-    (([.store (sc hTa) .edx] : List Instr) ++ (isq5 ++ ([.store (sc hCnt) .eax] : List Instr))))))))) := rfl
+    (([.store (sc hTa) .edx] : List Instr) ++ (isq5 ++ ([.store (sc hCnt) .eax] : List Instr))))))))))) := rfl
 
 /-- After `i` runs of `isqBody` on the top two words `T`: the root `y` of `T`'s top `i` pairs in
-`ebx`, its remainder `R ≤ 2 y` in `esi:ecx`, `T 4^i mod 2^64` in `ebp:hTl`, `32 - i` in `hCnt`. -/
+`ebx`, its remainder `R ≤ 2 y` in `esi:ecx`, `T 4^i mod 2^64` in `hTh:hTl`, `32 - i` in `hCnt`. -/
 def IsqI (g : Geo) (s0 : State) (A : Nat → Nat) (live : List Nat) (AW : Nat → Nat) (liveW : List Nat)
     (V0 : Nat → Nat) (T i : Nat) (u : State) : Prop :=
-  ∃ V y R, KS g s0 A live AW liveW V (hTl :: hCnt :: lsN) u ∧ (∀ d ∈ lsN, V d = V0 d) ∧
+  ∃ V y R, KS g s0 A live AW liveW V (hTh :: hTl :: hCnt :: lsN) u ∧ (∀ d ∈ lsN, V d = V0 d) ∧
     V hTl = T * 4 ^ i % 2 ^ 64 % 2 ^ 32 ∧ V hCnt = 32 - i ∧
-    (u.gpr .ebp).toNat = T * 4 ^ i % 2 ^ 64 / 2 ^ 32 ∧
+    V hTh = T * 4 ^ i % 2 ^ 64 / 2 ^ 32 ∧
     (u.gpr .esi).toNat * 2 ^ 32 + (u.gpr .ecx).toNat = R ∧ (u.gpr .ebx).toNat = y ∧
     y * y + R = T / 4 ^ (32 - i) ∧ R ≤ 2 * y
 
@@ -270,7 +281,7 @@ theorem KS.hdrAcc (h : KS g s0 A live AW liveW V ls s) :
   refine ⟨ws, ?_, hz⟩
   rw [PtrAt, h.rt.edi, Nat.add_zero, Nat.mod_eq_of_lt (by omega_using [nw, hz])]
 
-theorem lsN_slots : ∀ d ∈ lsN, d ≠ hTl ∧ d ≠ hTa ∧ d ≠ hTb ∧ d ≠ hCnt := by decide
+theorem lsN_slots : ∀ d ∈ lsN, d ≠ hTl ∧ d ≠ hTa ∧ d ≠ hTb ∧ d ≠ hCnt ∧ d ≠ hTh := by decide
 
 theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64)
     (I : IsqI g s0 A live AW liveW V0 T i s) :
@@ -281,11 +292,24 @@ theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64
   obtain p31 : 2 ^ i ≤ 2 ^ 31 := Nat.pow_le_pow_right (by decide) (by omega_using [hi])
   obtain ⟨ws, di, hz⟩ := h.hdrAcc
   rw [isqBody_eq, WP.block_append_iff]
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax, .ecx, .edx, .esi, .ebp] (isq1_ok ws di (by simp only [hTl]; omega_using [hz])) rfl)
-    fun u₁ ⟨⟨m₁, si₁, cx₁, bp₁, dx₁, bx₁⟩, K₁⟩ => ?_
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax, .ecx, .edx, .esi]
+    (isq1a_ok ws di (by simp only [hTh]; omega_using [hz]) (by simp only [hTl]; omega_using [hz])) rfl)
+    fun u₁ ⟨⟨m₁, si₁, cx₁, dxh, bx₁⟩, K₁⟩ => ?_
   obtain h₁ := h.of_rest K₁ (by decide) m₁
   rw [WP.block_append_iff]
-  refine WP.mono (h₁.storeSlot (d := hTl) (by decide) .edx) fun u₂ ⟨h₂, _, K₂⟩ => ?_
+  refine WP.mono (h₁.storeSlot (d := hTh) (by decide) .edx) fun u₁' ⟨h₁', _, K₁'⟩ => ?_
+  obtain ⟨ws₁', di₁', -⟩ := h₁'.hdrAcc
+  rw [WP.block_append_iff]
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.edx] (isq1b_ok ws₁' di₁' (by simp only [hTl]; omega_using [hz])) rfl)
+    fun u₁'' ⟨⟨m₁'', dx₁⟩, K₁''⟩ => ?_
+  obtain h₁'' := h₁'.of_rest K₁'' (by decide) m₁''
+  obtain eTl₁ : w32 u₁'.mem g.B hTl = w32 s.mem g.B hTl := by
+    exact (h₁'.sl hTl (by simp)).trans ((by simp [upd, hTh, hTl] : upd V hTh (u₁.gpr .edx).toNat hTl = V hTl).trans
+      (h.sl hTl (by simp)).symm)
+  rw [eTl₁] at dx₁
+  rw [WP.block_append_iff]
+  refine WP.mono (h₁''.storeSlot (d := hTl) (by decide) .edx) fun u₂ ⟨h₂, _, K₂'⟩ => ?_
+  obtain K₂ : Keeps [.edx] u₁ u₂ := ((K₁'.mono (by decide)).trans K₁'').trans (K₂'.mono (by decide))
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax] isq2_ok rfl) fun u₃ ⟨⟨m₃, ax₃⟩, K₃⟩ => ?_
   obtain h₃ := h₂.of_rest K₃ (by decide) m₃
@@ -311,12 +335,13 @@ theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64
   refine WP.mono (h₉.storeSlot (d := hCnt) (by decide) .eax) fun t ⟨ht, zt, Kt⟩ => ?_
   -- The header words read back.
   obtain eTl : w32 s.mem g.B hTl = T * 4 ^ i % 2 ^ 64 % 2 ^ 32 := (h.sl hTl (by simp)).trans hVt
+  obtain eTh : w32 s.mem g.B hTh = T * 4 ^ i % 2 ^ 64 / 2 ^ 32 := (h.sl hTh (by simp)).trans hbp
   obtain eTa6 : w32 u₆.mem g.B hTa = (u₃.gpr .eax).toNat := (h₆.sl hTa (by simp)).trans (by simp [upd, hTa, hTb])
   obtain eTa8 : w32 u₈.mem g.B hTa = (u₇.gpr .edx).toNat := (h₈.sl hTa (by simp)).trans (by simp [upd, hTa])
   obtain eTb8 : w32 u₈.mem g.B hTb = (u₅.gpr .edx).toNat := (h₈.sl hTb (by simp)).trans (by simp [upd, hTa, hTb])
   obtain eC8 : u₈.mem.readW (off g.B hCnt) 32 = BitVec.ofNat 32 (32 - i) := BitVec.eq_of_toNat_eq (by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [])]
-    exact (h₈.sl hCnt (by simp)).trans (by simp [upd, hTa, hTb, hTl, hCnt]; exact hVc))
+    exact (h₈.sl hCnt (by simp)).trans (by simp [upd, hTa, hTb, hTl, hCnt, hTh]; exact hVc))
   -- The registers through the stores.
   obtain bx₂ : u₂.gpr .ebx = s.gpr .ebx := by rw [K₂.1 _ (by decide), bx₁]
   obtain bx₈ : u₈.gpr .ebx = s.gpr .ebx := by
@@ -330,9 +355,6 @@ theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64
   obtain ax₆ : u₆.gpr .eax = u₃.gpr .eax := by rw [K₆.1 _ (by decide), K₅.1 _ (by decide), K₄.1 _ (by decide)]
   obtain si₈ : u₈.gpr .esi = u₁.gpr .esi := by rw [K₈.1 _ (by decide), K₇.1 _ (by decide), si₆]
   obtain cx₈ : u₈.gpr .ecx = u₁.gpr .ecx := by rw [K₈.1 _ (by decide), cx₇, cx₆]
-  obtain bpt : t.gpr .ebp = u₁.gpr .ebp := by
-    rw [Kt.1 _ (by decide), K₉.1 _ (by decide), K₈.1 _ (by decide), K₇.1 _ (by decide), K₆.1 _ (by decide),
-      K₅.1 _ (by decide), K₄.1 _ (by decide), K₃.1 _ (by decide), K₂.1 _ (by decide)]
   -- The numbers.
   generalize hcb : (!decide ((u₆.gpr .esi).toNat < (u₆.gpr .edx).toNat +
     (decide ((u₆.gpr .ecx).toNat < (u₆.gpr .eax).toNat)).toNat)) = cb at ax₇ dx₇ si₉ bx₉
@@ -343,15 +365,15 @@ theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64
   rw [bx₈, hy] at bx₉
   rw [eC8, dec_beq (by omega_using [hi]) (by omega_using [])] at zf₉
   rw [eC8] at ax₉
-  rw [eTl] at bp₁ dx₁
-  rw [hbp] at cx₁ bp₁
+  rw [eTl] at dxh dx₁
+  rw [eTh] at cx₁ dxh
   rw [bx₂, hy] at ax₃
   rw [K₄.1 _ (by decide), K₃.1 _ (by decide), bx₂, hy] at dx₅
   rw [ax₃] at dx₇
   rw [dx₇] at cx₉
   rw [dx₅] at si₉
   obtain hp := pair_top T hi
-  generalize hTq : T * 4 ^ i % 2 ^ 64 = Tq at hbp eTl bp₁ dx₁ cx₁ hp
+  generalize hTq : T * 4 ^ i % 2 ^ 64 = Tq at hbp eTl eTh dxh dx₁ cx₁ hp
   obtain hTq64 : Tq < 2 ^ 64 := hTq ▸ Nat.mod_lt _ (by decide)
   obtain hRl := (s.gpr .ecx).isLt
   obtain ⟨eR, eB⟩ := isq_regs (e0 := (s.gpr .esi).toNat) (Th := Tq / 2 ^ 32) (y := y) hRl
@@ -367,19 +389,20 @@ theorem isqIter_ok {V0 : Nat → Nat} {T i : Nat} (hi : i < 32) (hT : T < 2 ^ 64
   rw [eR'] at eS
   obtain ⟨yS, rS⟩ := isq_step (N := T / 4 ^ (32 - i)) (p := Tq / 2 ^ 62) (by omega_using [hTq]) hyR hRy
   rw [← eB] at yS rS
-  obtain sub : ∀ d ∈ hTl :: hCnt :: lsN, d ∈ hCnt :: hTa :: hTb :: hTa :: hTl :: hTl :: hCnt :: lsN := by decide
+  obtain sub : ∀ d ∈ hTh :: hTl :: hCnt :: lsN, d ∈ hCnt :: hTa :: hTb :: hTa :: hTl :: hTh :: hTh :: hTl :: hCnt :: lsN := by decide
   obtain cb1 := Bool.toNat_le cb
   refine ⟨by rw [zt, zf₉]; exact congrArg some (decide_eq_decide.mpr ⟨fun _ => by omega_arith, fun _ => by omega_arith⟩), _, 2 * y + cb.toNat,
     4 * R + Tq / 2 ^ 62 - cb.toNat * (4 * y + 1),
     ht.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨hj, rfl⟩) (fun d hd => ⟨sub d hd, rfl⟩),
     fun d hd => ?_, ?_, ?_, ?_, ?_, ?_, by rw [hp]; exact yS, rS⟩
-  · obtain ⟨n1, n2, n3, n4⟩ := lsN_slots d hd
-    rw [upd_ne _ _ n4, upd_ne _ _ n2, upd_ne _ _ n3, upd_ne _ _ n2, upd_ne _ _ n1]; exact hV d hd
+  · obtain ⟨n1, n2, n3, n4, n5⟩ := lsN_slots d hd
+    rw [upd_ne _ _ n4, upd_ne _ _ n2, upd_ne _ _ n3, upd_ne _ _ n2, upd_ne _ _ n1, upd_ne _ _ n5]; exact hV d hd
   · simp only [upd, hTa, hTb, hTl, hCnt, ↓reduceIte, Nat.reduceEqDiff]
     rw [dx₁, quad_mod, hTq]; omega_using []
   · simp only [upd, hCnt, ↓reduceIte]
     rw [ax₉, dec_toNat (by omega_using [hi]) (by omega_using [])]; omega_using []
-  · rw [bpt, bp₁, quad_mod, hTq]; omega_using [hTq64]
+  · simp only [upd, hTa, hTb, hTl, hCnt, hTh, ↓reduceIte, Nat.reduceEqDiff]
+    rw [dxh, quad_mod, hTq]; omega_using [hTq64]
   · rw [Kt.1 _ (by decide), Kt.1 _ (by decide)]; exact eS
   · rw [Kt.1 _ (by decide), bx₉, Nat.mod_eq_of_lt (by omega_using [yl, p31, cb1])]
   
@@ -477,14 +500,14 @@ theorem kwW2 (g : Geo) : kw (16 * g.n + 24) = 2 * g.w + 2 := by rw [kw_wid]; rfl
 
 open VG.Proof.Mont.X86.Rt (readSrc_ptr ptr_sub)
 
-/-- The loop's set-up: the radicand's top two words `T` in `ebp` and `hTl`, the root and remainder
+/-- The loop's set-up: the radicand's top two words `T` in `hTh` and `hTl`, the root and remainder
 zero, the count 32. -/
 theorem firstSetup_ok {u : State} {AW V : Nat → Nat} {X a : Nat}
     (h : KS g s0 A live AW liveW V lsN u) (hR : wR ∈ liveW) (hX : AW wR = X)
     (hm : MLen u g.B g.Z nl a) (ha0 : 1 ≤ a) (haw : wq a ≤ g.w) (hXa : X < 2 ^ (64 * wq a)) :
-    WP isa (.block (topH .eax sqZ 1 .edx ++ ([.mov .ebp (.mem (at_ .eax 0)), .alu .sub .eax (.imm 4),
-      .mov .edx (.mem (at_ .eax 0)), .store (sc hTl) .edx, .mov .ebx (.imm 0), .mov .ecx (.imm 0),
-      .mov .esi (.imm 0), .mov .eax (.imm 32), .store (sc hCnt) .eax] : List Instr))) u
+    WP isa (.block (topH .eax sqZ 1 .edx ++ ([.mov .edx (.mem (at_ .eax 0)), .store (sc hTh) .edx,
+      .alu .sub .eax (.imm 4), .mov .edx (.mem (at_ .eax 0)), .store (sc hTl) .edx, .mov .ebx (.imm 0),
+      .mov .ecx (.imm 0), .mov .esi (.imm 0), .mov .eax (.imm 32), .store (sc hCnt) .eax] : List Instr))) u
       (IsqI g s0 A live AW liveW V (X / 2 ^ (64 * (wq a - 1))) 0) := by
   have hr := h.rtW
   obtain eW := kwW2 g
@@ -500,14 +523,16 @@ theorem firstSetup_ok {u : State} {AW V : Nat → Nat} {X a : Nat}
   obtain ⟨ws₁, -, -⟩ := h₁.hdrAcc
   have aW : arr g.W wR = arr (2 * g.w + 2) wR := rfl
   refine wp_movS (readSrc_ptr ws₁ p₁ (d := 0) (by rw [show sqZ = wR from rfl]; omega_using [haw, fit])) fun u₂ U₂ _ => ?_
+  obtain h₂ := h₁.of_rest (U₂.keeps.mono (by decide) : Keeps [.edx] u₁ u₂) (by decide) U₂.mem
+  refine storeHdr h₂.ws (d := hTh) (by decide) .edx fun u₂' K₂ e₂ k₂ _ _ => ?_
+  obtain h₂' := h₂.slot1 K₂ (by decide) (k₂.mono (by decide)) e₂
   refine wp_subS rfl fun u₃ U₃ _ => ?_
   obtain p₃ : PtrAt u₃ g.B .eax (arr (2 * g.w + 2) sqZ + 8 * wq a - 4 * 1 - 4) := by
-    rw [PtrAt, U₃.gpr, U₂.other _ (by decide), ptr_sub p₁ _ (by simp; omega_using [wl])]; simp
-  obtain ws₃ := ws₁.of_wr (U₃.wr.trans U₂.wr)
+    rw [PtrAt, U₃.gpr, k₂.1 _ (by decide), U₂.other _ (by decide), ptr_sub p₁ _ (by simp; omega_using [wl])]; simp
+  obtain h₃ := h₂'.of_rest (U₃.keeps.mono (by decide) : Keeps [.eax] u₂' u₃) (by decide) U₃.mem
+  obtain ⟨ws₃, -, -⟩ := h₃.hdrAcc
   refine wp_movS (readSrc_ptr ws₃ p₃ (d := 0) (by rw [show sqZ = wR from rfl]; omega_using [haw, fit])) fun u₄ U₄ _ => ?_
-  obtain K₄ : Keeps [.ebp, .eax, .edx] u₁ u₄ :=
-    (U₂.keeps.mono (by decide)).trans ((U₃.keeps.mono (by decide)).trans (U₄.keeps.mono (by decide)))
-  obtain h₄ := h₁.of_rest K₄ (by decide) (by rw [U₄.mem, U₃.mem, U₂.mem])
+  obtain h₄ := h₃.of_rest (U₄.keeps.mono (by decide) : Keeps [.edx] u₃ u₄) (by decide) U₄.mem
   refine storeHdr h₄.ws (d := hTl) (by decide) .edx fun u₅ K₅ e₅ k₅ _ _ => ?_
   obtain h₅ := h₄.slot1 K₅ (by decide) (k₅.mono (by decide)) e₅
   refine wp_movS rfl fun u₆ U₆ _ => wp_movS rfl fun u₇ U₇ _ => wp_movS rfl fun u₈ U₈ _ =>
@@ -520,25 +545,26 @@ theorem firstSetup_ok {u : State} {AW V : Nat → Nat} {X a : Nat}
   -- The top two words.
   obtain ⟨e1, e2, hT⟩ := top2_split wl hXa
   obtain num_u : val32 u.mem g.B (arr (2 * g.w + 2) wR) (2 * g.w + 2) = X := (h.arrsW wR hR).trans hX
+  obtain num_u₂ : val32 u₂'.mem g.B (arr (2 * g.w + 2) wR) (2 * g.w + 2) = X :=
+    (h₂'.arrsW wR hR).trans hX
   obtain w1 := VG.Proof.Rsa.X86.WordRt.w32_of_val32 u.mem g.B (d := arr (2 * g.w + 2) wR) (n := 2 * g.w + 2)
     (k := 2 * wq a - 1) (by omega_using [haw])
-  obtain w2 := VG.Proof.Rsa.X86.WordRt.w32_of_val32 u.mem g.B (d := arr (2 * g.w + 2) wR) (n := 2 * g.w + 2)
+  obtain w2 := VG.Proof.Rsa.X86.WordRt.w32_of_val32 u₂'.mem g.B (d := arr (2 * g.w + 2) wR) (n := 2 * g.w + 2)
     (k := 2 * wq a - 2) (by omega_using [haw])
   rw [num_u, e1] at w1
-  rw [num_u, e2] at w2
-  obtain sub : ∀ d ∈ hTl :: hCnt :: lsN, d ∈ hCnt :: hTl :: lsN := by decide
+  rw [num_u₂, e2] at w2
+  obtain sub : ∀ d ∈ hTh :: hTl :: hCnt :: lsN, d ∈ hCnt :: hTl :: hTh :: lsN := by decide
   refine ⟨_, 0, 0, ht.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨hj, rfl⟩) (fun d hd => ⟨sub d hd, rfl⟩),
     fun d hd => ?_, ?_, ?_, ?_, ?_, ?_, ?_, Nat.le_refl _⟩
-  · obtain ⟨n1, -, -, n4⟩ := lsN_slots d hd
-    rw [upd_ne _ _ n4, upd_ne _ _ n1]
+  · obtain ⟨n1, -, -, n4, n5⟩ := lsN_slots d hd
+    rw [upd_ne _ _ n4, upd_ne _ _ n1, upd_ne _ _ n5]
   · rw [upd_ne _ _ (by decide), upd_self, Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hT]
-    rw [U₄.gpr, U₃.mem, U₂.mem, m₁, show arr (2 * g.w + 2) sqZ + 8 * wq a - 4 * 1 - 4 + 0 =
+    rw [U₄.gpr, U₃.mem, show arr (2 * g.w + 2) sqZ + 8 * wq a - 4 * 1 - 4 + 0 =
       arr (2 * g.w + 2) wR + 4 * (2 * wq a - 2) by rw [show sqZ = wR from rfl]; omega_using [wl]]
     exact w2
   · rw [upd_self, U₉.gpr]; rfl
-  · rw [Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hT, kt.1 _ (by decide), U₉.other _ (by decide),
-      U₈.other _ (by decide), U₇.other _ (by decide), U₆.other _ (by decide), k₅.1 _ (by decide),
-      U₄.other _ (by decide), U₃.other _ (by decide), U₂.gpr, m₁, show arr (2 * g.w + 2) sqZ + 8 * wq a - 4 * 1 + 0 =
+  · rw [upd_ne _ _ (by decide), upd_ne _ _ (by decide), upd_self, Nat.pow_zero, Nat.mul_one, Nat.mod_eq_of_lt hT,
+      U₂.gpr, m₁, show arr (2 * g.w + 2) sqZ + 8 * wq a - 4 * 1 + 0 =
       arr (2 * g.w + 2) wR + 4 * (2 * wq a - 1) by rw [show sqZ = wR from rfl]; omega_using [wl]]
     exact w1
   · rw [kt.1 .esi (by decide), kt.1 .ecx (by decide), U₉.other .esi (by decide), U₉.other .ecx (by decide),
@@ -743,7 +769,7 @@ theorem firstX_ok {g : Geo} {s0 u : State} {A AW V : Nat → Nat} {X a : Nat}
     rw [h₆.sl oD (by simp), upd_self, K₄.1 _ (by decide), hy]
   refine WP.mono (VG.Proof.Rsa.X86.WordRt.recip_ok hr₆ sD y31 y32) fun v ⟨_, kv, ev, rv⟩ => ?_
   obtain hv := h₆.slot1 kv (by decide) (rv.mono (by decide)) ev
-  obtain sub : ∀ d ∈ oD :: oV :: lsN, d ∈ oV :: oD :: hTl :: hCnt :: lsN := by decide
+  obtain sub : ∀ d ∈ oD :: oV :: lsN, d ∈ oV :: oD :: hTh :: hTl :: hCnt :: lsN := by decide
   refine ⟨_, _, y, R, hv.mono (fun j hj => ⟨hj, rfl⟩) (fun j hj => ⟨by simp at hj ⊢; omega_using [hj], rfl⟩)
     (fun d hd => ⟨sub d hd, rfl⟩), fun d hd => ?_, ?_⟩
   · have n1 : d ≠ oV := by revert d; decide
