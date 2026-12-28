@@ -63,8 +63,7 @@ def cpW : List (Nat × Nat) := [(7808, 1664)]
 def cpAll : List (Nat × Nat) := cpH 11 CS4 P521Half.CS ++ cpH 15 KT4 P521Half.KT
 
 theorem cpAll_ok : (∀ x ∈ cpAll, x.1 + 32 ≤ 24576 ∧ x.2 + 32 ≤ 24576) ∧
-    (∀ x ∈ cpAll, ∀ y ∈ cpAll, y.1 + 32 ≤ x.2 ∨ x.2 + 32 ≤ y.1) ∧
-    cpAll.Pairwise (fun x y => x.2 + 32 ≤ y.2 ∨ y.2 + 32 ≤ x.2) ∧
+    cpAll.Pairwise (fun x y => (x.2 + 32 ≤ y.2 ∨ y.2 + 32 ≤ x.2) ∧ (x.2 + 32 ≤ y.1 ∨ y.1 + 32 ≤ x.2)) ∧
     (∀ x ∈ cpAll, x.1 + 32 ≤ 7808 ∨ 9472 ≤ x.1) ∧ ∀ w ∈ cpAll.map (fun x => (x.2, 32)), ∃ w' ∈ cpW, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
   decide +kernel
 
@@ -96,8 +95,8 @@ theorem init8_ok {s : State} (hs : Scr s base 8192) (hS : Scr s base 24576) :
     fun c ⟨⟨wc, _⟩, kc, Oc⟩ => ?_
   rw [toHalves_eq, toHalves_eq, ← List.append_assoc, ← List.flatMap_append, WP.block_append_iff]
   have Sc : Scr c base 24576 := ((hS.of_keepRegs ka (by decide)).of_keepRegs kb (by decide)).of_keepRegs kc (by decide)
-  obtain ⟨o1, o2, o3, o5, o4⟩ := cpAll_ok
-  refine WP.mono (mvs_ok cpAll c Sc o1 o2 o3) fun e ⟨⟨eg, erd, ewr, _, _⟩, Ue, We⟩ => ?_
+  obtain ⟨o1, o3, o5, o4⟩ := cpAll_ok
+  refine WP.mono (mvs_ok cpAll c Sc o1 o3) fun e ⟨⟨eg, erd, ewr, _, _⟩, Ue, We⟩ => ?_
   have ke : KeepRegs [] c e := ⟨fun r _ => by rw [eg], erd, ewr⟩
   have Uce : Unch base cpW c.mem e.mem := Ue.cover o4
   refine WP.mono (movs8_ok e (2 * 1664) 2 (by decide)) fun d ⟨⟨d15, d13, dm⟩, kd⟩ => ?_

@@ -242,16 +242,16 @@ theorem word_wr256 (m : Mem) (o : Nat) (v : BitVec 256) {k : Nat} (hk : k < 4) :
   exact r1
 
 open VG.Impl.Fe48.X86_64.P521Comb8 (mv) in
-/-- Copies from `x.1` to `x.2`, sources apart from every destination, destinations apart from each other. -/
+/-- Copies from `x.1` to `x.2`, each destination apart from the later copies' sources and destinations. -/
 theorem mvs_ok {N : Nat} : ∀ (xs : List (Nat × Nat)) (s : State), Scr s base N →
-    (∀ x ∈ xs, x.1 + 32 ≤ N ∧ x.2 + 32 ≤ N) → (∀ x ∈ xs, ∀ y ∈ xs, y.1 + 32 ≤ x.2 ∨ x.2 + 32 ≤ y.1) →
-    xs.Pairwise (fun x y => x.2 + 32 ≤ y.2 ∨ y.2 + 32 ≤ x.2) →
+    (∀ x ∈ xs, x.1 + 32 ≤ N ∧ x.2 + 32 ≤ N) →
+    xs.Pairwise (fun x y => (x.2 + 32 ≤ y.2 ∨ y.2 + 32 ≤ x.2) ∧ (x.2 + 32 ≤ y.1 ∨ y.1 + 32 ≤ x.2)) →
     WP isa (.block (xs.flatMap fun x => mv x.1 x.2)) s fun t =>
       (t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧ t.syms = s.syms) ∧
       Unch base (xs.map fun x => (x.2, 32)) s.mem t.mem ∧
       ∀ x ∈ xs, ∀ k < 4, word t.mem base (x.2 + 8 * k) = word s.mem base (x.1 + 8 * k)
-  | [], s, _, _, _, _ => WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, fun _ h => absurd h List.not_mem_nil⟩
-  | (a, o) :: rest, s, hs, hxs, hsep, hp => by
+  | [], s, _, _, _ => WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, Unch.refl _ _ _, fun _ h => absurd h List.not_mem_nil⟩
+  | (a, o) :: rest, s, hs, hxs, hp => by
     have ho := hxs (a, o) (List.mem_cons_self ..)
     have hn := hs.nowrap
     dsimp only at ho
@@ -281,8 +281,7 @@ theorem mvs_ok {N : Nat} : ∀ (xs : List (Nat × Nat)) (s : State), Scr s base 
     have hs₂ : Scr { s₁ with mem := s.mem.writeW (off base o) v } base N :=
       ⟨by show s₁.gpr .rdi = _; rw [g₁]; exact hs.rdi, by show _ ∈ s₁.wr; rw [wr₁]; exact hs.wr, hn⟩
     have hp' := List.pairwise_cons.1 hp
-    refine WP.mono (mvs_ok rest _ hs₂ (fun x hx => hxs x (List.mem_cons_of_mem _ hx))
-      (fun x hx y hy => hsep x (List.mem_cons_of_mem _ hx) y (List.mem_cons_of_mem _ hy)) hp'.2)
+    refine WP.mono (mvs_ok rest _ hs₂ (fun x hx => hxs x (List.mem_cons_of_mem _ hx)) hp'.2)
       fun t ⟨⟨g, rd, wr, k, sy⟩, U, W⟩ => ⟨⟨g.trans g₁, rd.trans rd₁, wr.trans wr₁, k.trans k₁, sy.trans y₁'⟩, ?_, ?_⟩
     · have U0 : Unch base [(o, 32)] s.mem (s.mem.writeW (off base o) v) := unch_wr256 _ _ _ (by omega)
       exact (U0.trans U).mono fun w hw => by simpa only [List.map_cons, List.mem_cons, List.singleton_append] using hw
@@ -292,7 +291,7 @@ theorem mvs_ok {N : Nat} : ∀ (xs : List (Nat × Nat)) (s : State), Scr s base 
         have hd := hp'.1
         rw [U.word (fun w hw => by
             obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hw
-            have := hd y hy; dsimp only at this ⊢; omega) (by omega),
+            have := (hd y hy).1; dsimp only at this ⊢; omega) (by omega),
           word_wr256 _ _ _ hk, ← hv]
         have r2 := readW_extract s.mem (off base a) (w := 256) (k := 8 * k) (n := 8) (by omega)
         rw [show 64 * k = 8 * (8 * k) by omega, r2]
@@ -300,7 +299,7 @@ theorem mvs_ok {N : Nat} : ∀ (xs : List (Nat × Nat)) (s : State), Scr s base 
         rw [BitVec.ofNat_add, ← BitVec.add_assoc]
       · rw [W x hx k hk]
         have := hxs x (List.mem_cons_of_mem _ hx)
-        have hs' := hsep (a, o) (List.mem_cons_self ..) x (List.mem_cons_of_mem _ hx)
+        have hs' := (hp'.1 x hx).2
         dsimp only at hs'
         exact (unch_wr256 (base := base) s.mem o v (by omega)).word (fun w hw => by
           rw [List.mem_singleton.1 hw]; dsimp only; omega) (by omega)
