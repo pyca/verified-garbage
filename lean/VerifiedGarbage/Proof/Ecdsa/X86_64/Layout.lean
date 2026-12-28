@@ -29,7 +29,7 @@ What the proof of `Impl.Ecdsa.X86_64.Cfg.sign` needs of a curve (`CfgOk`)
 and of its arguments (`Pre`), for any curve of `n` words, and the state
 `setup` leaves (`SetupPost`).
 
-The working space is the `8192` bytes at `scratch`: the saved registers in
+The working space is at least the `size` bytes at `scratch`: the saved registers in
 `[0, 48)`, the slots `c.sl i = 64 + 8 n i` of `n` words for `i < nslots`, and
 the tables of bits `bitsAt n j` (`64 n` bytes each, `j < 3`, each followed
 by a word that the comb's last digit may read).
@@ -48,8 +48,19 @@ namespace VG.Proof.Ecdsa.X86_64
 open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstrass VG.Impl.Ecdsa.X86_64
 open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass
 
-/-- The size of the working space, in bytes. -/
-abbrev size : Nat := 8192
+/-- The bytes of the working space that the code around `[k]G` uses; what a function is given may be longer
+(`Pre`). -/
+abbrev size : Nat := 6784
+
+/-- The working space of verification and of ECDH, in bytes. -/
+abbrev wide : Nat := 8192
+
+/-- The code that needs `size` bytes, where there are `wide`. -/
+instance {s : State} {base : Addr} : Coe (Scr s base wide) (Scr s base size) := ⟨fun h => h.mono (by decide)⟩
+
+/-- What holds of `wide` bytes that do not wrap around holds of the first `size`. -/
+instance {base : Addr} : Coe (base.toNat + wide ≤ 2 ^ 64) (base.toNat + size ≤ 2 ^ 64) :=
+  ⟨Nat.le_trans (Nat.add_le_add_left (by decide) _)⟩
 
 /-- What the proof needs of a curve's comb: digits of `w ≤ 8` bits, whose
 `combJ` windows cover the `combBits` bits it reads and at most a word more
@@ -193,39 +204,24 @@ def TblsHeld (c : Cfg) (s : State) (wr : List Region) : Prop :=
     ∀ t ∈ Abi.constRegions (fun n => s.syms n) c.combConsts, t.base.toNat + t.len ≤ 2 ^ 64 ∧
       ∀ r ∈ wr, t.Disjoint r
 
-/-- The working space at `base`, at each of the lengths `xs`. -/
-def longer (base : Addr) (xs : List Nat) : List Region := xs.map fun n => ⟨base, n⟩
-
-/-- The longest of the lengths `xs` and `size`. -/
-def longest (xs : List Nat) : Nat := xs.foldr max size
-
-theorem size_le_longest : ∀ xs, size ≤ longest xs
-  | [] => Nat.le_refl _
-  | _ :: xs => Nat.le_trans (size_le_longest xs) (Nat.le_max_right _ _)
-
-theorem le_longest {n : Nat} : ∀ {xs : List Nat}, n ∈ xs → n ≤ longest xs
-  | _ :: xs, h => (List.mem_cons.mp h).elim (fun e => e ▸ Nat.le_max_left _ _)
-      fun h => Nat.le_trans (le_longest h) (Nat.le_max_right _ (xs.foldr max size))
-
 /-- The arguments: `out = rdi` (`2 len` bytes), `d = rsi`, `digest = rdx`,
 `k = rcx` (`len` bytes each) and `scratch = r8`, readable and writable as
 the contract says and apart from each other as it says, and the comb's
-tables, if any. Where the working space is longer than the `size` bytes the
-code around `[k]G` uses, it is writable at the lengths `xs` too (`longer`),
-which `[k]G`'s code may use. -/
-structure Pre (c : Cfg) (s : State) (xs : List Nat := []) : Prop where
+tables, if any. The working space is `N` bytes, of which the code around `[k]G`
+uses the first `size`, and `[k]G`'s code any. -/
+structure Pre (c : Cfg) (s : State) (N : Nat := 8192) : Prop where
   rd : s.rd = [⟨s.gpr .rsi, c.C.len⟩, ⟨s.gpr .rdx, c.C.len⟩, ⟨s.gpr .rcx, c.C.len⟩] ++
     Abi.constRegions (fun n => s.syms n) c.combConsts
-  wr : s.wr = ⟨s.gpr .rdi, 2 * c.C.len⟩ :: ⟨s.gpr .r8, size⟩ :: longer (s.gpr .r8) xs
-  out_sc : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .r8, size⟩
+  wr : s.wr = ⟨s.gpr .rdi, 2 * c.C.len⟩ :: [⟨s.gpr .r8, N⟩]
+  out_sc : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .r8, N⟩
   out_d : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .rsi, c.C.len⟩
   out_digest : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .rdx, c.C.len⟩
   out_k : Region.Disjoint ⟨s.gpr .rdi, 2 * c.C.len⟩ ⟨s.gpr .rcx, c.C.len⟩
-  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .r8, size⟩
-  digest_sc : Region.Disjoint ⟨s.gpr .rdx, c.C.len⟩ ⟨s.gpr .r8, size⟩
-  k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, size⟩
+  d_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .r8, N⟩
+  digest_sc : Region.Disjoint ⟨s.gpr .rdx, c.C.len⟩ ⟨s.gpr .r8, N⟩
+  k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, N⟩
   out_fit : (s.gpr .rdi).toNat + 2 * c.C.len ≤ 2 ^ 64
-  sc_fit : (s.gpr .r8).toNat + longest xs ≤ 2 ^ 64
+  sc_fit : (s.gpr .r8).toNat + N ≤ 2 ^ 64
   tbls : TblsHeld c s s.wr
 
 /-- What `setup` needs of its arguments (`Pre` gives it, and so can the
@@ -233,7 +229,7 @@ arguments of other functions that run it): the working space `scratch = r8`
 writable, and `k = rcx`, `d = rsi` and `digest = rdx` (`len` bytes each)
 readable and apart from it. -/
 structure SetupPre (c : Cfg) (s : State) : Prop where
-  wr : (⟨s.gpr .r8, size⟩ : Region) ∈ s.wr
+  wr : Begins s.wr (s.gpr .r8) size
   k_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .rcx + BitVec.ofNat 64 e) 8
   d_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .rsi + BitVec.ofNat 64 e) 8
   digest_in : ∀ e, e + 8 ≤ c.C.len → InRegions (s.rd ++ s.wr) (s.gpr .rdx + BitVec.ofNat 64 e) 8
@@ -242,24 +238,20 @@ structure SetupPre (c : Cfg) (s : State) : Prop where
   k_sc : Region.Disjoint ⟨s.gpr .rcx, c.C.len⟩ ⟨s.gpr .r8, size⟩
   sc_fit : (s.gpr .r8).toNat + size ≤ 2 ^ 64
 
-theorem Pre.setup {c : Cfg} {s : State} {xs : List Nat} (hp : Pre c s xs) : SetupPre c s where
-  wr := by rw [hp.wr]; simp
+theorem Pre.setup {c : Cfg} {s : State} {N : Nat} (hp : Pre c s N) (hN : size ≤ N := by decide) : SetupPre c s where
+  wr := ⟨N, hN, by rw [hp.wr]; simp⟩
   k_in := inRegions_words (by rw [hp.rd]; simp) (by have := hp.out_fit; omega_using [this])
   d_in := inRegions_words (by rw [hp.rd]; simp) (by have := hp.out_fit; omega_using [this])
   digest_in := inRegions_words (by rw [hp.rd]; simp) (by have := hp.out_fit; omega_using [this])
-  d_sc := hp.d_sc
-  digest_sc := hp.digest_sc
-  k_sc := hp.k_sc
-  sc_fit := Nat.le_trans (Nat.add_le_add_left (size_le_longest xs) _) hp.sc_fit
+  d_sc := hp.d_sc.sub_right (Region.sub_prefix hN)
+  digest_sc := hp.digest_sc.sub_right (Region.sub_prefix hN)
+  k_sc := hp.k_sc.sub_right (Region.sub_prefix hN)
+  sc_fit := Nat.le_trans (Nat.add_le_add_left hN _) hp.sc_fit
 
-/-- The working space at each of the lengths `xs`. -/
-theorem Pre.scr_longer {c : Cfg} {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs) {n : Nat} (hn : n ∈ xs)
-    (hd : s.gpr .rdi = s₀.gpr .r8) (hw : s.wr = s₀.wr) : Scr s (s₀.gpr .r8) n where
-  rdi := hd
-  wr := by
-    rw [hw, hp.wr]
-    exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_map_of_mem hn))
-  nowrap := Nat.le_trans (Nat.add_le_add_left (le_longest hn) _) hp.sc_fit
+/-- All of the working space. -/
+theorem Pre.scr {c : Cfg} {s₀ s : State} {N : Nat} (hp : Pre c s₀ N) (hd : s.gpr .rdi = s₀.gpr .r8) (hw : s.wr = s₀.wr) :
+    Scr s (s₀.gpr .r8) N :=
+  ⟨hd, .of_mem (by rw [hw, hp.wr]; simp), hp.sc_fit⟩
 
 /-- The number in slot `i`. -/
 abbrev sv (c : Cfg) (base : Addr) (s : State) (i : Nat) : Nat := wordsVal s.mem base (c.sl i) c.n
@@ -433,7 +425,7 @@ theorem sl_le (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c
   have := Nat.mul_le_mul_left (8 * c.n) hix
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_using [hn])
-  show _ ≤ 8192
+  show _ ≤ 6784
   omega_arith
 
 theorem sl_le84 (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 84) : c.sl i + 8 * c.n ≤ size := by
@@ -446,15 +438,21 @@ theorem sl_le84 (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 84) : c.sl i + 8 *
   have := Nat.mul_le_mul_left (8 * c.n) hix
   rw [Nat.mul_succ] at this
   have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_using [hn])
-  show _ ≤ 8192
+  show _ ≤ 6784
   omega_arith
 
 theorem bitsAt_le (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ size := by
   rw [bitsAt_eq]
   have := Nat.mul_le_mul_left (64 * c.n + 8) hj
   rw [Nat.mul_succ] at this
-  show _ ≤ 8192
+  show _ ≤ 6784
   omega_using [hn, this]
+
+theorem sl_leW (c : Cfg) (hn : c.n < 10) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ wide :=
+  Nat.le_trans (sl_le c hn hi) (by decide)
+
+theorem bitsAt_leW (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) : bitsAt c.n j + 64 * c.n ≤ wide :=
+  Nat.le_trans (bitsAt_le c hn hj) (by decide)
 
 /-- The word past a table of bits is in the working space too. -/
 theorem bitsAt_le_pad (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) :
@@ -462,7 +460,7 @@ theorem bitsAt_le_pad (c : Cfg) (hn : c.n < 10) {j : Nat} (hj : j < 3) :
   rw [bitsAt_eq]
   have := Nat.mul_le_mul_left (64 * c.n + 8) hj
   rw [Nat.mul_succ] at this
-  show _ ≤ 8192
+  show _ ≤ 6784
   omega_using [hn, this]
 
 end VG.Proof.Ecdsa.X86_64

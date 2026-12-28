@@ -208,7 +208,7 @@ theorem seg_ok {l : List P521C6.Step} {Z : Prog isa} (hz : Halves.wideC zName (h
     (P521Half.steps P521Half.CS P521Half.mulKLit l).inlineAll) _ _
   refine WP.seq (WP.mono (hblk_ok _) fun t ⟨t10, tm, kt, kk, st, vt⟩ => ?_)
   have tdi : t.gpr .rdi = base := (kt.gpr .rdi (by decide)).trans udi
-  have St : Scr t base W8 := ⟨tdi, by rw [kt.wr]; exact List.mem_singleton.2 rfl, by unfold W8 at nw ⊢; omega⟩
+  have St : Scr t base W8 := ⟨tdi, by rw [kt.wr]; exact .of_mem (List.mem_singleton.2 rfl), by unfold W8 at nw ⊢; omega⟩
   have T0 : TI (E h) t K S t := ⟨VsL.refl _ _, ctxH St (by rw [t10, udi]) (by rw [tm]; exact hkw h hh), kk,
     holdsW_vk vt tm (kt.gpr .rdi (by decide)) (hK h hh)⟩
   refine WP.mono (hrun h hh T0) fun t' ⟨V, _, _, H⟩ => ⟨⟨H, ?_⟩, V.syms'.trans (by rw [st]; rfl), fun r hr => ?_⟩
@@ -281,7 +281,7 @@ theorem mvs_ok {N : Nat} : ∀ (xs : List (Nat × Nat)) (s : State), Scr s base 
     rw [y₁, m₁, ea1, ea0]
     generalize hv : s.mem.readW (off base a) 256 = v
     have hs₂ : Scr { s₁ with mem := s.mem.writeW (off base o) v } base N :=
-      ⟨by show s₁.gpr .rdi = _; rw [g₁]; exact hs.rdi, by show _ ∈ s₁.wr; rw [wr₁]; exact hs.wr, hn⟩
+      ⟨by show s₁.gpr .rdi = _; rw [g₁]; exact hs.rdi, by show Begins s₁.wr _ _; rw [wr₁]; exact hs.wr, hn⟩
     have hp' := List.pairwise_cons.1 hp
     refine WP.mono (mvs_ok rest _ hs₂ (fun x hx => hxs x (List.mem_cons_of_mem _ hx)) hp'.2)
       fun t ⟨⟨g, rd, wr, k, sy⟩, U, W⟩ => ⟨⟨g.trans g₁, rd.trans rd₁, wr.trans wr₁, k.trans k₁, sy.trans y₁'⟩, ?_, ?_⟩

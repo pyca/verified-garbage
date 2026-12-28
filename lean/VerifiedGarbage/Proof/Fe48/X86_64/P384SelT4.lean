@@ -454,7 +454,7 @@ theorem store_ok {base : Addr} {size : Nat} (s : State) (hs : Scr s base size) {
       (∀ D < 8, t.mem.readW (off base (EN + 32 * b + 4 * D)) 32 = dw s .xmm14 D) ∧
       Outside base (EN + 32 * b) 32 s.mem t.mem ∧ t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ (∀ r l, t.lane r l = s.lane r l) := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base (EN + 32 * b)) 32 := ⟨_, hs.wr, hs.contains (by omega) (by decide)⟩
+  have hw : InRegions s.wr (off base (EN + 32 * b)) 32 := hs.wr.inRegions (hs.contains (by omega) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_at, hs.rdi, State.store256, hw, ite_true,
     Option.some.injEq, exists_eq_left']
@@ -1013,7 +1013,7 @@ theorem prep_ok {base : Addr} {size : Nat} {b : Bool} (s : State) (hs : Scr s ba
     rw [VG.Proof.Fe48.X86_64.ea_at, g, hs.rdi]
   have rr (t : State) (g : t.gpr = s.gpr) (rd : t.rd = s.rd) (wr : t.wr = s.wr) (o : Nat) (ho : o + 32 ≤ 96) :
       InRegions (t.rd ++ t.wr) (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (EN + o))) 32 := by
-    rw [ea t g, rd, wr]; exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega) (by omega)⟩
+    rw [ea t g, rd, wr]; exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega) (by omega))
   refine VG.Proof.Fe48.X86_64.vld (by decide) (rr s rfl rfl rfl 0 (by decide)) fun t1 q1 => ?_
   refine VG.Proof.Fe48.X86_64.vld (by decide) (rr t1 q1.gpr q1.rd q1.wr 32 (by decide)) fun t2 q2 => ?_
   have g2 := q2.gpr.trans q1.gpr
@@ -1191,8 +1191,8 @@ theorem conv_ok {base : Addr} {size : Nat} {b : Bool} (s : State) (hs : Scr s ba
       t.mem.readW (t.ea (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdi (VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK + 16 * (2 * q)))) 256 = maskV q ++ maskV q := by
     intro n t h q hq
     rw [VG.Proof.Fe48.X86_64.ea_at, h.gpr, hs.rdi, h.rd, h.wr, h.mem]
-    exact ⟨⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)
-      (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)⟩, mask_rd hm hq⟩
+    exact ⟨(hs.wr.append _).inRegions (Offset.contains_base base (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)
+      (by unfold VG.Impl.Fe48.X86_64.P384.Avx2.HComb4.MK at hM ⊢; omega)), mask_rd hm hq⟩
   rw [t4Conv_eq, WP.block_append_iff]
   refine WP.mono (prep_ok s hs hE h9) fun t0 c0 => ?_
   rw [WP.block_append_iff]

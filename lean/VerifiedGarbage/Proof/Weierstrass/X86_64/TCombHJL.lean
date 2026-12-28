@@ -102,7 +102,7 @@ theorem hdigitR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     fun b ⟨b2, kb⟩ => ?_
   · obtain hj' := hjb j hj
     rw [hea]
-    refine ⟨⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩, ?_⟩
+    refine ⟨(Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide)), ?_⟩
     rw [ka.2.1, show K.bits + j * st + (K.w * st * c + i) = K.bits + (i + j * st + K.w * st * c) by omega_arith,
       hbits _ (by omega_arith), show K.bits + j * st - K.bits + i + K.w * st * c = i + j * st + K.w * st * c by
         omega_arith, hBitN]
@@ -123,7 +123,7 @@ theorem hdigitR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     have heb : b.ea (winByte (K.bits + (K.w - 1) * st)) = off base (K.bits + (i + (K.w - 1) * st + K.w * st * c)) := by
       rw [ea_winByte hdi hcx]; exact congrArg (off base) (by omega_arith)
     have hrb : InRegions (b.rd ++ b.wr) (off base (K.bits + (i + (K.w - 1) * st + K.w * st * c))) 1 :=
-      ⟨_, List.mem_append_right _ (kb.2.2.2 ▸ ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+      (Begins.append (kb.2.2.2 ▸ ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
     have hmb : b.mem (off base (K.bits + (i + (K.w - 1) * st + K.w * st * c))) =
         BitVec.ofNat 8 (if hTop B K.w st c i then 1 else 0) := by
       rw [kb.2.1, ka.2.1, hbits _ htq]
@@ -173,7 +173,7 @@ theorem hsignMaskR_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs 
     rw [ea_winByte ((ka.1 .rdi (by decide)).trans hs.rdi) a1]
     exact congrArg (off base) (by omega_arith)
   have hr : InRegions (a.rd ++ a.wr) (off base (K.bits + (i + (K.w - 1) * st + K.w * st * c))) 1 :=
-    ⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+    (Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
   have hm : a.mem (off base (K.bits + (i + (K.w - 1) * st + K.w * st * c))) =
       if hTop B K.w st c i then 1 else 0 := by
     rw [ka.2.1, hbits _ htq]

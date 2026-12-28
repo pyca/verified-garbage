@@ -119,7 +119,7 @@ theorem colsVal_of_shifts (m : Mem) (T : Addr) : ∀ (d n x : Nat), x < 2 ^ (64 
 theorem htab4_of {base T : Addr} {s : State} (hs : s.syms "VG_P384_HCOMB64" = T) (hok : HambOk Cv (ptN Cv Proof.P384.hcomb64P) 16 6 4 Impl.P384.hcomb64)
     (hT : TblMem s T (tcombWordsCols 6 Impl.P384.hcomb64))
     (hlen : (tcombWordsCols 6 Impl.P384.hcomb64).length = 6144)
-    (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    (hout : ∀ i < (tcombWordsCols 6 Impl.P384.hcomb64).length, ∀ b < 8, 6784 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
     HTab4 base T xyS4 s := by
   rw [hlen] at hout
   refine ⟨hs, by have := hT.rd; rw [hlen] at this; exact this, fun i hi => ?_, fun j hj e he => ?_⟩
@@ -161,21 +161,21 @@ theorem wordsP : p384s.combWords p384h4.d = tcombWordsCols 6 Impl.P384.hcomb64 :
 theorem fprog_inlineOk : (fprogB p384s.MP' [.mul 832 832 880]).InlineOk = true := by decide +kernel
 
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) :
-    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA := by
+    GMul p384s true mulBaseP384Avx2NoAdx.inlineAll mbWA 6784 := by
   have hc := (p384s_ok hI).toBaseCfgOk
-  refine ⟨fixed_mbWA, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl hp hS.rd hS.unch
+  refine ⟨by decide, fixed_mbWA, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p384h4.d) rfl (by decide) hp hS.rd hS.unch
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
   have hs := hS.scr
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   show WP isa (.seq (.block (Spill.saveCode .rdi mulBaseSavedP384Avx2 ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Avx2.HComb4.comb p384s.MP').inlineAll
     (.block (Impl.Fe48.X86_64.P384.HComb.fix.flatMap p384s.hfixOne ++ Spill.restoreCode .rdi mulBaseSavedP384Avx2)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi mulBaseSavedP384Avx2 .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_atA q hq
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base [(6080, 48)] s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun q hq => by
     have := saved_atA q hq
@@ -214,7 +214,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P384.curve) (hO : Prime
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₃, K₂₃.wr, wr₁]
     have := saved_atA q hq
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
   refine ⟨⟨fun r hr => ?_, by rw [rds, K₂₃.rd, rd₁], by rw [wrs, K₂₃.wr, wr₁]⟩, by rw [ms]; exact U₂₃,
     by rw [ms]; exact M₂.unch U₃ (by decide) hn, by rw [ms]; exact L₃, fun h h' => ?_⟩
   · by_cases h : r ∈ mulBaseSavedP384Avx2.map Prod.fst

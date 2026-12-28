@@ -20,7 +20,7 @@ open VG VG.X86_64
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
 open VG.Impl.Fe48.X86_64.HalfC
 
-def WIN : Nat := 2240
+def WIN : Nat := 1088
 
 /-- Slot `s`'s place. -/
 def slot (s : Nat) : Nat := WIN + 512 * s

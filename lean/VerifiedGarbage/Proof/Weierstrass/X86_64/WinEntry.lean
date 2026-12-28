@@ -1033,7 +1033,7 @@ theorem winSelect_ok (K : WinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
     have := hpo16 c hc
     have := Nat.mul_le_mul_left (24 * K.M.n) (show e + 1 ≤ 8 by omega_using [he])
     rw [Nat.mul_succ] at this
-    exact ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+    exact (Begins.append (k₁.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
   obtain hX : ∀ d, word s.mem (base + BitVec.ofNat 64 K.tbl) d = word s.mem base (K.tbl + d) := fun d => by
     rw [Mont.word, Mont.word, off, off, Offset.add_add]
   obtain hpass : WP isa (.block (WinCfg.selPassW K)) s₁ fun s₂ =>

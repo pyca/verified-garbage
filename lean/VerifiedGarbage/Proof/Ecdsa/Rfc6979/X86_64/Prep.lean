@@ -209,7 +209,7 @@ open VG VG.X86_64 VG.Impl.Ecdsa.Rfc6979.X86_64
 above HMAC's working space. -/
 def DataOk {dn : Nat} (L : Lay dn) (da : Addr) (len : Nat) : Prop :=
   (∃ o, da = L.B + BitVec.ofNat 64 o ∧ 24 ≤ o ∧ o + len ≤ 208) ∨
-    (∃ o, da = L.scr + BitVec.ofNat 64 o ∧ 3488 ≤ o ∧ o + len ≤ 8192)
+    (∃ o, da = L.scr + BitVec.ofNat 64 o ∧ 3488 ≤ o ∧ o + len ≤ 6784)
 
 variable {P : RfcHash} {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem}
 
@@ -771,7 +771,7 @@ variable {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem}
 
 /-- `8 K` bytes copied to `scratch + d` by `copyN`, with `Ctx` kept. -/
 theorem copy_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {src : Reg} {S : Addr} (hs : u.gpr src = S)
-    (hsr : src ≠ .rax) (hdi : u.gpr .rdi = L.scr) {so d K : Nat} (hd : d + 8 * K ≤ 8192)
+    (hsr : src ≠ .rax) (hdi : u.gpr .rdi = L.scr) {so d K : Nat} (hd : d + 8 * K ≤ 6784)
     (hr : ∀ j < K, InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 (so + 8 * j)) 8)
     (hsep : Region.Disjoint ⟨S + BitVec.ofNat 64 so, 8 * K⟩ ⟨L.scr + BitVec.ofNat 64 d, 8 * K⟩) :
     WP isa (.block (Cfg.copyN K src so .rdi d)) u fun u' => Ctx L g m₀ u' ∧ u'.rd = u.rd ∧ u'.wr = u.wr ∧
@@ -802,7 +802,7 @@ theorem ptrs_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
 
 /-- `Q` bytes copied to `scratch + d` by `copyBytes`, with `Ctx` kept. -/
 theorem copyB_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) {src : Reg} {S : Addr} (hs : u.gpr src = S)
-    (hsr : src ≠ .rax) (hdi : u.gpr .rdi = L.scr) {so d Q : Nat} (h8 : 8 ≤ Q) (hd : d + Q ≤ 8192)
+    (hsr : src ≠ .rax) (hdi : u.gpr .rdi = L.scr) {so d Q : Nat} (h8 : 8 ≤ Q) (hd : d + Q ≤ 6784)
     (hso : so + Q < 2 ^ 64)
     (hr : ∀ j, j + 8 ≤ Q → InRegions (u.rd ++ u.wr) (S + BitVec.ofNat 64 (so + j)) 8)
     (hsep : Region.Disjoint ⟨S + BitVec.ofNat 64 so, Q⟩ ⟨L.scr + BitVec.ofNat 64 d, Q⟩) :
@@ -844,7 +844,7 @@ theorem byte_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (hdi : t.gpr .rdi 
 /-- `d ‖ h`, `Q` bytes each, at `scratch + a`, with `scratch` in `rdi` and
 `d` in `rsi`, `h` at `ho` in the frame. -/
 theorem tail_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hdi : u.gpr .rdi = L.scr) (hsi : u.gpr .rsi = L.d)
-    {a Q ho : Nat} (ha : a + 2 * Q ≤ 8192) (h8 : 8 ≤ Q) (hQ : Q ≤ 66) (hho : 24 + ho + Q ≤ 240 + 8 * L.e)
+    {a Q ho : Nat} (ha : a + 2 * Q ≤ 6784) (h8 : 8 ≤ Q) (hQ : Q ≤ 66) (hho : 24 + ho + Q ≤ 240 + 8 * L.e)
     (hq : Q ≤ L.q) :
     WP isa (.block (Cfg.copyBytes Q .rsi 0 .rdi a ++ Cfg.copyBytes Q .rsp ho .rdi (a + Q))) u
       fun u' => Ctx L g m₀ u' ∧ Frame [⟨L.scr + BitVec.ofNat 64 a, 2 * Q⟩] u.mem u'.mem ∧
@@ -1022,7 +1022,7 @@ theorem W_save (hL : L.Ok) : ∀ r ∈ W L, Region.Disjoint (SaveR L) r := by
 
 /-- `copyN`'s 384 bytes copied within `scratch` by a call, with `Ctx` kept. -/
 theorem copyCall_ok {name : String} (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) (hdi : u.gpr .rdi = L.scr)
-    {so d : Nat} (hd : d + 8 * 48 ≤ 8192) (hso : so + 8 * 48 ≤ 8192)
+    {so d : Nat} (hd : d + 8 * 48 ≤ 6784) (hso : so + 8 * 48 ≤ 6784)
     (hsep : Region.Disjoint ⟨L.scr + BitVec.ofNat 64 so, 8 * 48⟩ ⟨L.scr + BitVec.ofNat 64 d, 8 * 48⟩) :
     WP isa (.call name (.block (Cfg.copyN 48 .rdi so .rdi d))) u fun u' => Ctx L g m₀ u' ∧
       Frame [⟨L.scr + BitVec.ofNat 64 d, 8 * 48⟩, ⟨L.B, 24⟩] u.mem u'.mem ∧
@@ -1186,7 +1186,7 @@ theorem wd_save (hL : L.Ok) {dst : Nat} (hdst : dst + P.H.D ≤ 184) :
     exact (hL.stk_scr (by have := L.he; nums) (by decide)).symm
 
 /-- The message's bytes survive HMAC's writes. -/
-theorem msg_W (hL : L.Ok) {m m' : Mem} (hf : Frame (W L) m m') {len : Nat} (hlen : 3488 + len ≤ 8192) :
+theorem msg_W (hL : L.Ok) {m m' : Mem} (hf : Frame (W L) m m') {len : Nat} (hlen : 3488 + len ≤ 6784) :
     Spec.Sha256.bytesAt m' (L.scr + BitVec.ofNat 64 3488) len = Spec.Sha256.bytesAt m (L.scr + BitVec.ofNat 64 3488) len :=
   bytesAt_frame hf (fun r hr => by
     simp only [W, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1735,7 +1735,7 @@ open VG.Proof.Weierstrass.X86_64 (loadBytes_ok shrWords_ok storeBytes_ok)
 variable {P : RfcHash} {dn : Nat} {L : Lay dn} {g : Reg → BitVec 64} {m₀ : Mem}
 
 theorem scr_of (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) (hdi : t.gpr .rdi = L.scr) : Scr t L.scr L.sz :=
-  ⟨hdi, by rw [hc.wr]; simp, hL.nc⟩
+  ⟨hdi, .of_mem (by rw [hc.wr]; simp), hL.nc⟩
 
 theorem scr_keep {s s' : State} {base : Addr} {size : Nat} (h : Scr s base size) (hdi : s'.gpr .rdi = s.gpr .rdi)
     (hwr : s'.wr = s.wr) : Scr s' base size :=

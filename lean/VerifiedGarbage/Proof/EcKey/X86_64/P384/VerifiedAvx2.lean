@@ -123,11 +123,11 @@ theorem pkS_inlineOk_avx2 : publicKeyP384Avx2NoAdxS.InlineOkN 4 = true := by lit
 theorem pk_dead_avx2 : Proof.P384.X86_64.Shared.Dead publicKeyP384Avx2NoAdx "vg_ec_p384_public_key" := by lit_decide
 
 theorem sat_spec32S :
-    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32).pre satStateS := by
+    (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords).pre satStateS := by
   have held : ∀ i < p384sW.length, satStateS.mem.readW (satStateS.syms "VG_P384_HCOMB64" +
       BitVec.ofNat 64 (8 * i)) 64 = p384sW.getD i 0 := satMemS_held
   sig_pre [Spec.EcKey.P384.inst, Spec.EcKey.Instance.publicKeyContract,
-    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.scratchWords, X86_64.abi,
+    Spec.EcKey.Instance.publicKeySig, Spec.P384.curve, Spec.EcKey.P384.midScratchWords, X86_64.abi,
     X86_64.argRegs, p384s_combConsts, Abi.withConsts, p384s_constRegions, Abi.constsHeld, stackBelow]
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
@@ -135,12 +135,12 @@ theorem sat_spec32S :
 /-- The contract with 32 bytes of stack, for the calls' return addresses (`vg_p384_mul_base_avx2_noadx`'s calls nest
 three deep). -/
 theorem implies32S :
-    pkX86_64S.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32) :=
+    pkX86_64S.Implies (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords) :=
   Proof.Ecdsa.X86_64.P384.implies_stack impliesS ⟨satStateS, sat_spec32S⟩
 
 /-- The output is apart from the calls' return addresses. -/
 theorem pk_patch32S (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32).pre s)
+    (hs : (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords).pre s)
     (hp : pkX86_64S.post s b) : pkX86_64S.post s (b.patch (holeN (s.gpr .rsp) 4) hv u) := by
   obtain ⟨-, hwr, -⟩ := implies32S.pre s hs
   have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 3) hs) (p := s.gpr .rdi) (n := 97)
@@ -150,7 +150,7 @@ theorem pk_patch32S (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 theorem pk_verified_avx2 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP384Avx2NoAdxS
-      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32) :=
+      (Spec.EcKey.P384.inst.publicKeyContract (X86_64.abi.withConsts p384s.combConsts) 32 Spec.EcKey.P384.midScratchWords) :=
   Verified.outlined pk_inlineOk_avx2 pkS_inlineOk_avx2 (Proof.P384.X86_64.Shared.same pk_dead_avx2)
     (by decide) (pk_x86_avx2 hL hO hI) pk_ct_avx2 implies32S
     (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) pk_patch32S
@@ -164,20 +164,21 @@ theorem publicKeyAvx2_codeSp : publicKeyP384Avx2NoAdxS.all (fun i => !VG.X86_64.
 constant time and returns without secret residue. -/
 theorem publicKeyAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 32) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.body ((Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 32) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords)
     { code := publicKeyP384Avx2NoAdxS
       stack := 32
       verified := pk_verified_avx2 hL hO hI
-      spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts)
+      spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts
+        Spec.EcKey.P384.midScratchWords)
 
 /-- `publicKeyAvx2_scrubbed.body` in a frame record of Go's shape. -/
 theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) (32 + 16)) 32 :=
+      ((Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) (32 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP384Avx2NoAdxS) (n := 32) (publicKeyAvx2_scrubbed.body hL hO hI)
-    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts)) (publicKeyAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts Spec.EcKey.P384.midScratchWords)) (publicKeyAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

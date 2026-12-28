@@ -9,7 +9,8 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.Halves
 `flatP` reads code on `zmm` registers as the straight-line code on `ymm` registers that it does in each 256-bit half: its
 pointers followed, its loops over limbs (`rax` counting down from 64 by 8) and calls written out, and each
 operand in the working space replaced by its place in a half's own (`Proof/Fe48/X86_64/HalfC.lean`), where the slots are
-rows of 32 bytes at `rdi`, not 64, and the constants that the code broadcasts are rows of four copies at `r10`.
+rows of 32 bytes at `rdi`, not 64, and the constants that the code broadcasts, words of a static at `r10`, are rows of four
+copies there.
 
 Nothing here is trusted or proved.
 -/
@@ -38,9 +39,9 @@ def setV (r : Reg) (v : Val) : Regs → Regs
   | [] => [(r, v)]
   | (q, w) :: l => if q = r then (r, v) :: l else (q, w) :: setV r v l
 
-/-- Where an operand's base is in the working space: `r10` is at the constants. -/
+/-- Where an operand's base is in the working space. -/
 def baseO (e : Regs) (r : Reg) : Option Nat :=
-  if r = .rdi then some 0 else if r = .r10 then some 1760 else match getV e r with
+  if r = .rdi then some 0 else match getV e r with
     | some (.ptr o) => some o
     | _ => none
 
@@ -57,14 +58,18 @@ def offO (e : Regs) (m : MemOp) : Option Nat :=
   (baseO e m.base).bind fun b => (idxO e m).bind fun i =>
     if 0 ≤ (b : Int) + i + m.disp then some ((b : Int) + i + m.disp).toNat else none
 
-/-- A half's place of a slot's row. -/
+/-- An operand's offset in the constants, which are at `r10`. -/
+def offK (e : Regs) (m : MemOp) : Option Nat :=
+  if m.base = .r10 then (idxO e m).bind fun i => if 0 ≤ (i : Int) + m.disp then some ((i : Int) + m.disp).toNat else none else none
+
+/-- A half's place of a slot's row: the slots are at 1088. -/
 def rowO (e : Regs) (m : MemOp) : Option Nat :=
-  (offO e m).bind fun o => if 2240 ≤ o ∧ o % 64 = 0 ∧ o + 64 ≤ 7936 then some ((o - 2240) / 2) else none
+  (offO e m).bind fun o => if 1088 ≤ o ∧ o % 64 = 0 ∧ o + 64 ≤ 6784 then some ((o - 1088) / 2) else none
 
 /-- A half's row of a constant that is broadcast. -/
 def cstO (e : Regs) (m : MemOp) : Option MemOp :=
-  (offO e m).bind fun o => if o % 8 = 0 ∧ 1760 ≤ o ∧ o < 2032 then some (at_ .r10 (4 * (o - 1760)))
-    else if o % 8 = 0 ∧ 2064 ≤ o ∧ o < 2128 then some (at_ .rdi (2848 + 4 * (o - 2064))) else none
+  (offK e m).bind fun o => if o % 8 = 0 ∧ o < 272 then some (at_ .r10 (4 * o))
+    else if o % 8 = 0 ∧ 304 ≤ o ∧ o < 368 then some (at_ .rdi (2848 + 4 * (o - 304))) else none
 
 /-- An instruction on vectors in a half. -/
 def flatV (e : Regs) : Instr → Option Instr
@@ -80,7 +85,7 @@ def flatV (e : Regs) : Instr → Option Instr
   | .e5Load d m => (rowO e m).map fun v => .evLoad d (at_ .rdi v)
   | .e5Store m r => (rowO e m).map fun v => .evStore (at_ .rdi v) r
   | .emem .vpbroadcastq d m => (cstO e m).map (.evLoad d)
-  | .e5Broadcast d m => if offO e m = some 2032 then some (.evLoad d (at_ .r10 1088)) else none
+  | .e5Broadcast d m => if offK e m = some 272 then some (.evLoad d (at_ .r10 1088)) else none
   | .ekop (.bin .vpaddq a b) d k false => if k ≠ .k0 ∧ k ≠ .k7 then some (.kAddSub false d k a b) else none
   | .ekop (.bin .vpsubq a b) d k false => if k ≠ .k0 ∧ k ≠ .k7 then some (.kAddSub true d k a b) else none
   | _ => none
@@ -128,9 +133,9 @@ def flatP (e : Regs) : Prog isa → Option (List Instr × Regs)
 and its slot is row 88 of the working space. `xmm16` is free where a factor is a constant. -/
 def wideI : Instr → List Instr
   | .eop o => (Halves.wideO o).toList.map .e5op
-  | .evLoad d m => if m.base = .rdi then [.e5Load d (at_ .rdi 7872)] else
+  | .evLoad d m => if m.base = .rdi then [.e5Load d (at_ .rdi 6720)] else
       if m.disp = 1088 then [.e5Broadcast d (at_ .r10 272)] else [.emem .vpbroadcastq d (at_ .r10 (m.disp.toNat / 4))]
-  | .evStore _ r => [.e5Store (at_ .rdi 7872) r]
+  | .evStore _ r => [.e5Store (at_ .rdi 6720) r]
   | .evMadd52Load h d a m => [.emem .vpbroadcastq (.hi .xmm16) (at_ .r10 (m.disp.toNat / 4)), .e5op (.vpmadd52 h d a (.hi .xmm16))]
   | _ => []
 

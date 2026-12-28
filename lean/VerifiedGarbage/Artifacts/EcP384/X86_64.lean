@@ -129,17 +129,17 @@ open VG.Proof.P384.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) :=
   Compressed.artifacts ++ [
-  Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
+  (Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
       verified := Proof.EcKey.X86_64.P384.publicKeyIfma_scrubbed hasLaw.law hasLaw.prime hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI
       spSafe := Proof.EcKey.X86_64.P384.publicKeyIfma_spSafe },
-  Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
+  (Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
       verified := Proof.EcKey.X86_64.P384.NoAdx.publicKeyAvx2_scrubbed hasLaw.law hasLaw.prime hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P384.NoAdx.publicKeyAvx2_spSafe },
-  Spec.EcKey.P384.publicKeyApi.artifact X86_64.target
+  (Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.midScratchWords).artifact X86_64.target
     { code := Impl.EcKey.X86_64.Fn.publicKeyP384
       verified := Proof.EcKey.X86_64.P384.publicKey_scrubbed hasLaw.law hasLaw.prime hasLaw.inv
       spSafe := Proof.EcKey.X86_64.P384.publicKey_spSafe }] ++

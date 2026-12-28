@@ -804,7 +804,7 @@ theorem storeR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     WP isa (.block [.store (sc d) r]) s fun t => word t.mem base d = s.gpr r ∧
       Outside base d 8 s.mem t.mem ∧ (∀ q, t.gpr q = s.gpr q) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.xmm = s.xmm := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base d) 8 := ⟨_, hs.wr, hs.contains (d := d) hd (by decide)⟩
+  have hw : InRegions s.wr (off base d) 8 := hs.wr.inRegions (hs.contains (d := d) hd (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store64, hw, ↓reduceIte,
     Option.some.injEq, exists_eq_left']

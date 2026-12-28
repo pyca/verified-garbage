@@ -53,10 +53,10 @@ abbrev ptsWr (c : Cfg) : List (Nat × Nat) := ptsMWr c ++ (mulSaveW c ++ mulWW c
 /-- `R = U + R` by the windows' addition for `a = -3` (`D = R + E`, `E = U`,
 `b R mod p` in `PT`), whose sum is that of `U` and `R`. -/
 theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {base : Addr}
-    {g : Reg → BitVec 64} (hs : Scr s base size) (F : Fixed c base g s.mem)
+    {g : Reg → BitVec 64} (hs : Scr s base wide) (F : Fixed c base g s.mem)
     (hlt : ∀ i ∈ sumR, sv c base s i < c.C.p) :
     WP isa (sumWP c).inline s fun s' =>
-      Scr s' base size ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
+      Scr s' base wide ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Unch base (slW c sumCW) s.mem s'.mem ∧
       True ∧
       sv c base s' RX < c.C.p ∧ sv c base s' RZ < c.C.p ∧
       (tmv c.C c.n base s' (c.sl RX), tmv c.C c.n base s' (c.sl RY), tmv c.C c.n base s' (c.sl RZ)) =
@@ -114,7 +114,7 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
     · show sv c base s₄ TX < _; rw [tx₄]; exact hlt _ (by simp)
     · show sv c base s₄ TY < _; rw [ty₄]; exact hlt _ (by simp)
     · show sv c base s₄ TZ < _; rw [tz₄]; exact hlt _ (by simp)
-  obtain W := winAdd3N_ok (cold := some c.mulPFn) (winLayM hc h9) hpR hs₄
+  obtain W := winAdd3N_ok (cold := some c.mulPFn) (winLayM hc h4) hpR hs₄
     ((modP_of hc F₄.mp).inl c.hot) hlt₄
   simp only [Code.inline, copyPt, List.append_assoc] at W
   refine WP.mono W fun s₅ S => ?_
@@ -133,7 +133,7 @@ theorem sumWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (ha3 : AM3 c.C) {s : State} {
       slW c [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] := rfl
   obtain U₅ := S.unch
   rw [hO] at U₅
-  refine ⟨S.scr, by rw [S.keep.rd, k₄.rd, k₃.rd, k₂.rd, k₁.rd], by rw [S.keep.wr, k₄.wr, k₃.wr, k₂.wr, k₁.wr],
+  refine ⟨hs₄.of_keepRegs S.keep (rdi_not_clob _), by rw [S.keep.rd, k₄.rd, k₃.rd, k₂.rd, k₁.rd], by rw [S.keep.wr, k₄.wr, k₃.wr, k₂.wr, k₁.wr],
     (U₄.trans U₅).mono fun w hw => ?_, trivial, S.lt _ (List.mem_cons_self ..),
     S.lt _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), ?_⟩
   · simp only [slW, ← List.map_append] at hw
@@ -352,11 +352,11 @@ theorem pointsWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (hC : Law c.C) (ha3 : c.C.
     ⟨_, _, _, _, _, _, R₅, R₁₀, by
       rw [tt (by decide) (by decide), tt (by decide) (by decide), tt (by decide) (by decide), t₁₁, ta, tb,
         tu (by decide) ux₆, tu (by decide) uy₆, tu (by decide) uz₆]⟩, ?_⟩
-  · rw [U₁₂.word (fun w hw => ?_) (by have := sl_le c h7 (i := FLAG) (by decide); omega_arith)]
+  · rw [U₁₂.word (fun w hw => ?_) (by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith)]
     · exact hM.flag
     · exact (apW (i := FLAG) (by decide) (by decide) (by decide)) w hw |>.elim
         (fun h => Or.inl (by omega_arith)) (fun h => Or.inr h)
-  · obtain hWW : ∀ w ∈ mulSaveW c ++ mulWW c, w.1 + w.2 ≤ size := by
+  · obtain hWW : ∀ w ∈ mulSaveW c ++ mulWW c, w.1 + w.2 ≤ wide := by
       simp only [mulWW, slW, winX, Cfg.winK, Cfg.winBits, Cfg.sl, h4, otherI, List.map_cons,
         List.cons_append, List.nil_append, List.map]
       decide
@@ -368,7 +368,7 @@ theorem pointsWP_ok (h4 : c.n = 4) (hc : BaseCfgOk c) (hC : Law c.C) (ha3 : c.C.
     · exact hWW w hw
     · rcases List.mem_append.mp hw with hw | hw
       · exact slW_le84 h7 (by decide) w hw
-      · rw [List.mem_singleton.mp hw]; have := bitsAt_le_pad c h7 (j := 0) (by decide); dsimp only; omega_arith
+      · rw [List.mem_singleton.mp hw]; have := bitsAt_le_pad c h7 (j := 0) (by decide); have hsz : wide = 8192 := rfl; have hsz₁ : size = 6784 := rfl; dsimp only; omega_arith
 
 
 end VG.Proof.Ecdsa.Verify.X86_64

@@ -765,8 +765,8 @@ theorem vc1_ok {s : State} (hs : Scr s base size) {a b : Nat} (ha : a + 32 ≤ s
     WP isa (.block [A.ldm A.cp ms, A.stm md A.cp]) s fun t => Cp s t A.cp ∧ Unch base [(b, 32)] s.mem t.mem ∧
       ∀ k < 4, word t.mem base (b + 8 * k) = word s.mem base (a + 8 * k) := by
   have hn := hs.nowrap
-  have r1 : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 a) 32 := ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base ha (by omega)⟩
-  have r2 : InRegions s.wr (base + BitVec.ofNat 64 b) 32 := ⟨_, hs.wr, Offset.contains_base base hb (by omega)⟩
+  have r1 : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 a) 32 := (hs.wr.append _).inRegions (Offset.contains_base base ha (by omega))
+  have r2 : InRegions s.wr (base + BitVec.ofNat 64 b) 32 := hs.wr.inRegions (Offset.contains_base base hb (by omega))
   refine WP.block_cons_iff.2 ⟨s.setVy (v A.cp) (s.mem.readW (base + BitVec.ofNat 64 a) 256), by simp only [ldm_eq, State.load256, es, r1, ite_true, Option.map_some], ?_⟩
   generalize hx : s.mem.readW (base + BitVec.ofNat 64 a) 256 = x
   have g : (s.setVy (v A.cp) x).gpr = s.gpr := by unfold v; cases A <;> rfl
@@ -1045,7 +1045,7 @@ end
 
 open VG.Proof.Mont.X86_64 in
 theorem in_wr {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) (hn : 0 < n) : InRegions s.wr (base + BitVec.ofNat 64 d) n :=
-  ⟨_, hs.wr, Offset.contains_base base hd (by have := hs.nowrap; omega)⟩
+  hs.wr.inRegions (Offset.contains_base base hd (by have := hs.nowrap; omega))
 
 open VG.Proof.Mont.X86_64 in
 theorem in_rd {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d n : Nat} (hd : d + n ≤ size) (hn : 0 < n) : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 d) n :=

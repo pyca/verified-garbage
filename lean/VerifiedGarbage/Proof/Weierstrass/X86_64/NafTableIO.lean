@@ -37,8 +37,8 @@ theorem nafCopyPiece_ok {s : State} {base : Addr} {size a o : Nat} {src dst : Me
       t.mem.readW (off base o) 128=s.mem.readW (off base a) 128 ∧
       Outside base o 16 s.mem t.mem ∧ t.gpr=s.gpr ∧ t.rd=s.rd ∧ t.wr=s.wr := by
   have hr : InRegions (s.rd++s.wr) (off base a) 16 :=
-    ⟨_,List.mem_append_right _ hs.wr,hs.contains ha (by decide)⟩
-  have hw : InRegions s.wr (off base o) 16 := ⟨_,hs.wr,hs.contains ho (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains ha (by decide))
+  have hw : InRegions s.wr (off base o) 16 := hs.wr.inRegions (hs.contains ho (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.load128,State.store128,
     ea,hr,ite_true,Option.map_some,RegUpd.wr_setXmm,ea_congr (RegUpd.gpr_setXmm ..),eo,hw,

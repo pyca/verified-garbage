@@ -302,15 +302,15 @@ theorem gMulK_ok' (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {base : Ad
           (Nat.mod_lt _ (Nat.two_pow_pos _)) hs₁ hM₁ hF
 
 /-- `R = [k]G` for a secret `k`, after the setup and the tables. -/
-theorem gMulK_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {hs : Option Nat} {s₀ : State} (hp : Pre c s₀)
-    {s : State} (hS : St₁ c hs s₀ (s₀.gpr .r8) s) :
+theorem gMulK_ok (hc : BaseCfgOk c) (hC : Law c.C) (hT : CombTbls c) {hs : Option Nat} {s₀ : State} {N : Nat} (hp : Pre c s₀ N)
+    {s : State} (hS : St₁ c hs s₀ (s₀.gpr .r8) s) (hN : size ≤ N := by decide) :
     WP isa c.gMulK.inline s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch (s₀.gpr .r8) (gW c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem (s₀.gpr .r8) ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem (s₀.gpr .r8) x c.n < c.C.p) ∧
       (kv c s₀ < c.C.n → Rep c.C (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RX)) (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RY))
         (tmv c.C c.n (s₀.gpr .r8) s' (c.sl RZ)) (mul (kv c s₀) (G c.C))) :=
   gMulK_ok' hc hC hT hS.scr hS.fixed (hS.k ▸ wordsVal_lt _ _ _ _) hS.rx hS.ry hS.rz (hS.t₀ rfl) fun d hcd => by
-    rw [hS.syms]; exact tbl_of hcd hp hS.rd hS.unch
+    rw [hS.syms]; exact tbl_of hcd hN hp hS.rd hS.unch
 
 end VG.Proof.Ecdsa.X86_64
 
@@ -524,7 +524,7 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
         (tmv c.C c.n base s' (c.sl RZ)) (mul (wordsVal s.mem base (c.sl K) c.n) (G c.C))) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have hsl := mulBaseSaved_slots (c := c) h3
   have hle : ∀ i ∈ c.mulBaseSlots, c.sl i + 8 * c.n ≤ size := fun i hi =>
     sl_le c h7 (by rcases mulBaseSlots_sub hi with rfl | rfl <;> decide)
@@ -536,7 +536,7 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
   · rw [hs.rdi]
     obtain ⟨i, hi, -, h₂⟩ := hsl p hp
     have := hle i hi
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [h₂, this]) (by omega_using [hn, h₂, this])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [h₂, this]) (by omega_using [hn, h₂, this]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base (slW c c.mulBaseSlots) s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun p hp => by
     obtain ⟨i, hi, h₁, h₂⟩ := hsl p hp
@@ -583,7 +583,7 @@ theorem mulBaseFn_ok (hc : BaseCfgOk c) (h3 : 3 ≤ c.n) {d : CombData}
   · rw [rdi₂, K₂.wr, wr₁]
     obtain ⟨i, hi, -, h₂⟩ := hsl p hp
     have := hle i hi
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [h₂, this]) (by omega_using [hn, h₂, this])⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [h₂, this]) (by omega_using [hn, h₂, this]))
   have hsv : c.mulBaseSaved.map Prod.fst = Cfg.saved.map Prod.fst := by
     simp [Cfg.mulBaseSaved, Cfg.saved]
   rw [hsv] at gs go
@@ -631,14 +631,14 @@ theorem MulBaseOk.toI {c : Cfg} (h : MulBaseOk c) : MulBaseOkI c :=
 
 /-- The tables `vg_<curve>_mul_base` reads, from the facts the calling
 convention gives. -/
-theorem tbl_of_mulBaseTbl {d : CombData} (hcd : c.mulBaseTbl = some d) {s₀ s : State} (hp : Pre c s₀)
+theorem tbl_of_mulBaseTbl {d : CombData} (hcd : c.mulBaseTbl = some d) {s₀ s : State} {N : Nat} (hN : size ≤ N) (hp : Pre c s₀ N)
     (hrd : s.rd = s₀.rd) (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
   unfold Cfg.mulBaseTbl at hcd
   split at hcd
-  · exact tbl_of hcd hp hrd hu
-  · exact tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls (by rw [hp.wr]; simp)
+  · exact tbl_of hcd hN hp hrd hu
+  · exact tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls ⟨N, hN, by rw [hp.wr]; simp⟩
       (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
 
 /-- `vg_<curve>_mul_base`'s body gives `[k]G`: by the comb of `comb`
@@ -1717,7 +1717,7 @@ theorem mulWA_sub :
 if `vg_<curve>_mul_base` or `vg_<curve>_mul` makes it): by their calls, or
 inline (`gMulK_ok`). -/
 theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : CombTbls c) {hs : Option Nat}
-    {s₀ : State} (hp : Pre c s₀) {s : State} (hS : St₁ c hs s₀ (s₀.gpr .r8) s c.callsMul) :
+    {s₀ : State} {N : Nat} (hp : Pre c s₀ N) {s : State} (hS : St₁ c hs s₀ (s₀.gpr .r8) s c.callsMul) (hN : size ≤ N := by decide) :
     WP isa (gMulKCI c) s fun s' => KeepRegs (powClob c.n) s s' ∧ Unch (s₀.gpr .r8) (gWA c) s.mem s'.mem ∧
       ModOkW c.MP' size c.C.p s'.mem (s₀.gpr .r8) ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem (s₀.gpr .r8) x c.n < c.C.p) ∧
@@ -1727,10 +1727,10 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
   cases hm : c.mulBase with
   | some C =>
     obtain ⟨d, hcd, h3⟩ := hmb.1 (by rw [hm]; rfl)
-    obtain ⟨hTM, hout⟩ := tbl_of_mulBaseTbl hcd hp hS.rd hS.unch
+    obtain ⟨hTM, hout⟩ := tbl_of_mulBaseTbl hcd hN hp hS.rd hS.unch
     rw [← hS.syms] at hTM hout
     have htop : TopTbl c (s₀.gpr .r8) s := fun h => by
-      obtain ⟨hT, ho⟩ := tbl_of_held_mem (gtop_mem_consts h) hp.tbls (by rw [hp.wr]; simp)
+      obtain ⟨hT, ho⟩ := tbl_of_held_mem (gtop_mem_consts h) hp.tbls ⟨N, hN, by rw [hp.wr]; simp⟩
         (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
       rw [← hS.syms] at hT ho
       exact ⟨hT, ho⟩
@@ -1746,7 +1746,7 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
     cases hm₂ : c.mul with
     | none =>
       rw [show c.callsMul = false by simp [Cfg.callsMul, hm, hm₂]] at hS
-      exact WP.mono (gMulK_ok hc hC hT hp hS) fun s' ⟨K', U', M', L', R'⟩ =>
+      exact WP.mono (gMulK_ok hc hC hT hp hS hN) fun s' ⟨K', U', M', L', R'⟩ =>
         ⟨K', U'.mono fun w hw => List.mem_append_left _ hw, M', L', R'⟩
     | some C =>
       obtain ⟨h4, hnc, hnca⟩ := hmb.2.1 (by rw [hm₂]; rfl)

@@ -170,7 +170,7 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
       (s'.gpr .rax).setWidth 32 = (if b then 1 else 0) ∧
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) := by
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hE := sl_le c hc.n10 (i := E) (by decide)
   obtain hY := sl_le c hc.n10 (i := Impl.Ecdh.X86_64.QY) (by decide)
   obtain hF := sl_le c hc.n10 (i := FLAG) (by decide)
@@ -245,7 +245,7 @@ theorem finish_ok {c : Cfg} (hc : BaseCfgOk c) {base out : Addr} {s : State}
     (by rw [hs₄.rdi]; exact hsv₄)) fun s₅ ⟨g₅, r₅, m₅, _, _⟩ => ?_
   · have := saved_lt p hp
     rw [hs₄.rdi]
-    exact ⟨_, List.mem_append_right _ hs₄.wr, hs₄.contains (by omega_using [hsz, this]) (by decide)⟩
+    exact (hs₄.wr.append _).inRegions (hs₄.contains (by omega_using [hsz, this]) (by decide))
   refine ⟨?_, ?_, g₅⟩
   · rw [m₅, k₄.2.1, show c.C.len + 1 = 1 + c.C.len by omega_using [], bytesAt_add, e₃, x₂]
     obtain hb : Spec.Ecdsa.bytesAt s₃.mem out 1 = [s₃.mem out] := by simp [Spec.Ecdsa.bytesAt]
@@ -314,9 +314,12 @@ theorem compress_correct (c : Cfg) (hc : BaseCfgOk c) {flat : Bool}
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s t s' ∧
       abiPreserved s s' ∧ (compressContract c.C).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
+  replace hpw := hpw.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
+  replace how := how.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
+  replace hwfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hwfit
   obtain hp : Pre c s :=
     ⟨by rw [hrd, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp,
-      by rw [hwr]; simp, by simpa only [Nat.add_comm] using hpw, hwfit⟩
+      by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), by simpa only [Nat.add_comm] using hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.compress c flat).inline s fun s' =>
       (compressContract c.C).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : compressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)

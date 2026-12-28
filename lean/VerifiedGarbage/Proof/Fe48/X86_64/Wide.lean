@@ -1188,7 +1188,7 @@ theorem rhoB_ok {s : State} (hs : Scr s base 8192) {N d : Nat} {L : Nat → Nat}
     refine WP.mono (rhoB_ok hs hN hd hr n (by omega)) fun t ⟨⟨tg, tm, td, tw⟩, hi, ho⟩ => ?_
     have e : t.ea (VG.Impl.Mont.X86_64.sc (d + 8 * n)) = off base (d + 8 * n) := by rw [VG.Proof.Mont.X86_64.ea_sc, tg, hs.rdi]
     refine wbcast (by omega) (by
-      rw [e, td, tw]; exact ⟨_, List.mem_append_right _ hs.wr, hs.contains (by omega) (by decide)⟩) fun u q => WP.block_nil ?_
+      rw [e, td, tw]; exact (hs.wr.append _).inRegions (hs.contains (by omega) (by decide))) fun u q => WP.block_nil ?_
     refine ⟨⟨q.gpr.trans tg, q.mem.trans tm, q.rd.trans td, q.wr.trans tw⟩, fun i hi' k hk => ?_, fun r hr k => ?_⟩
     · by_cases h : i = n
       · subst h

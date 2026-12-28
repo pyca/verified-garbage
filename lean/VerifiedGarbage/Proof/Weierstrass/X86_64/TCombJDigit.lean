@@ -94,7 +94,7 @@ theorem bdigit_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs : Sc
   refine WP.mono (winIndex_ok s (by omega_arith) hj32 hx) fun a ⟨a1, ka⟩ => ?_
   have hda : a.gpr .rdi = base := (ka.1 .rdi (by decide)).trans hs.rdi
   have hreg : ∀ t < N, InRegions (a.rd ++ a.wr) (off base (K.bits + t)) 1 := fun t ht =>
-    ⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+    (Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
   rw [WP.block_append_iff]
   have hv : ∀ i, (fun t => (k.testBit (K.w * j + (t - K.bits))).toNat) i ≤ 1 := fun _ => Bool.toNat_le _
   refine WP.mono (hornerBits_ok hv K.w K.bits (s := a) (by omega_arith) fun i hi => ?_)
@@ -305,7 +305,7 @@ theorem bsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {size : Nat} (hs :
     rw [ea_winByte ((ka.1 .rdi (by decide)).trans hs.rdi) a1]
     exact congrArg (off base) (by omega_arith)
   have hr : InRegions (a.rd ++ a.wr) (off base (K.bits + (K.w * j + (K.w - 1)))) 1 :=
-    ⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+    (Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
   have hm : a.mem (off base (K.bits + (K.w * j + (K.w - 1)))) = BitVec.ofNat 8 (bcar K.w k (j + 1)) := by
     rw [ka.2.1, hbits _ (by omega_arith), bcar_succ_testBit hw1, byte_testBit]
   have hb := bcar_le K.w k (j + 1)

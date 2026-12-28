@@ -80,7 +80,7 @@ theorem ea_rb (s : State) (o j : Nat) :
 
 theorem inW {base : Addr} {s : State} (hs : Scr s base 8192) {o n : Nat} (h : o + n ≤ 8192) :
     InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 o) n := by
-  rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ h (by have := hs.nowrap; omega)⟩
+  rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ h (by have := hs.nowrap; omega))
 
 theorem inRW {base : Addr} {s : State} (hs : Scr s base 8192) {o n : Nat} (h : o + n ≤ 8192) :
     InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 o) n := by

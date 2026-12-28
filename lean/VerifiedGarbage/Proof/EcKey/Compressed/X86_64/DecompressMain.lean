@@ -795,7 +795,7 @@ theorem decompressFinish_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : Stat
   refine WP.mono (Spill.restore_ok .rdi Cfg.saved g s₅ (by decide) (fun p hp => ?_)
     (by rw [hs₅.rdi]; exact hsv₅)) fun s₆ ⟨g₆, r₆, m₆, _, _⟩ => ?_
   · have := saved_lt p hp
-    rw [hs₅.rdi]; exact ⟨_, List.mem_append_right _ hs₅.wr, hs₅.contains (by have : size = 8192 := rfl; omega_arith) (by decide)⟩
+    rw [hs₅.rdi]; exact (hs₅.wr.append _).inRegions (hs₅.contains (by have : size = 6784 := rfl; omega_arith) (by decide))
   refine ⟨?_, ?_, g₆, fun r hr => ?_⟩
   · rw [m₆, k₅.2.1, bytesAt_add, show 2 * c.C.len = c.C.len + c.C.len by omega_using [], bytesAt_add, lead, first,
       BitVec.add_assoc, BitVec.ofNat_add_ofNat, e₄, y₃]
@@ -918,7 +918,7 @@ theorem decompressPeer_ok {c : Cfg} (hc : BaseCfgOk c) {base q : Addr} {s : Stat
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hR := sl_le c h7 (i := R2P) (by decide)
   obtain hB := sl_le c h7 (i := BP) (by decide)
   obtain hD := sl_le c h7 (i := D) (by decide)
@@ -1112,7 +1112,7 @@ theorem checkRoot_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {s : State}
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hF := sl_le c h7 (i := FLAG) (by decide)
   obtain hW := sl_le c h7 (i := W3) (by decide)
   obtain hY := sl_le c h7 (i := QY) (by decide)
@@ -1190,7 +1190,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
 structure DecompressPre (c : Cfg) (s : State) : Prop where
   pk : (⟨s.gpr .rsi, c.C.len + 1⟩ : Region) ∈ s.rd ++ s.wr
-  ws : (⟨s.gpr .rdx, size⟩ : Region) ∈ s.wr
+  ws : Begins s.wr (s.gpr .rdx) size
   disjoint : Region.Disjoint ⟨s.gpr .rsi, c.C.len + 1⟩ ⟨s.gpr .rdx, size⟩
   fit : (s.gpr .rdx).toNat + size ≤ 2 ^ 64
 
@@ -1211,7 +1211,7 @@ theorem decompressStart_ok {c : Cfg} (hc : BaseCfgOk c) {s₀ : State} (hp : Dec
     (h : ∀ g s, DecompressStart c s₀ g s → WP isa rest s Q) :
     WP isa (.seq (.block Impl.EcKey.Compressed.X86_64.args)
       (.seq (c.setupWith none) rest)) s₀ Q := by
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have := hc.len8
   have := hc.len_hi
   have := hc.n10
@@ -1738,8 +1738,11 @@ theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c) {cand : Prog isa}
     ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s t s' ∧
       abiPreserved s s' ∧ (decompressContract c.C root).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
+  replace hpw := hpw.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
+  replace how := how.sub_right (Region.sub_prefix (show size ≤ 8192 by decide))
+  replace hwfit := Nat.le_trans (Nat.add_le_add_left (show size ≤ 8192 by decide) _) hwfit
   obtain hp : DecompressPre c s :=
-    ⟨by rw [hrd]; simp, by rw [hwr]; simp, hpw, hwfit⟩
+    ⟨by rw [hrd]; simp, by rw [hwr]; exact Begins.mono (.of_mem (by simp)) (show size ≤ 8192 by decide), hpw, hwfit⟩
   obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s fun s' =>
       (decompressContract c.C root).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : decompressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)

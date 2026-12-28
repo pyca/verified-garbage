@@ -59,7 +59,7 @@ theorem jwW_eq (c : Cfg) : jwW (jwQ c) = slW c (otherJ ++ gridJ ++ [TMP]) := by
 theorem jwIdx_lt : ∀ i ∈ roJ ++ otherJ ++ gridJ, i < 169 ∧ i ≠ MP ∧ i ≠ TMP := by decide
 
 /-- Every slot below `169` is in the working space, for four or six words. -/
-theorem sl_le_jw (c : Cfg) (h46 : c.n = 4 ∨ c.n = 6) {i : Nat} (hi : i < 169) : c.sl i + 8 * c.n ≤ size := by
+theorem sl_le_jw (c : Cfg) (h46 : c.n = 4 ∨ c.n = 6) {i : Nat} (hi : i < 169) : c.sl i + 8 * c.n ≤ wide := by
   have hix : ix c i < 169 := by
     have := tk_le c
     rcases ix_cases c i with ⟨_, _, h⟩ | ⟨_, _, h⟩ | h <;> rw [h] <;> first | decide | omega_arith
@@ -68,7 +68,7 @@ theorem sl_le_jw (c : Cfg) (h46 : c.n = 4 ∨ c.n = 6) {i : Nat} (hi : i < 169) 
 
 theorem lay_jw (h46 : c.n = 4 ∨ c.n = 6) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 169 ∧ i ≠ MP ∧ i ≠ TMP) :
-    Lay M size (· ∈ l.map c.sl) := by
+    Lay M wide (· ∈ l.map c.sl) := by
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     rw [hMn]; exact sl_le_jw c h46 (hl i hi).1
@@ -83,7 +83,7 @@ theorem lay_jw (h46 : c.n = 4 ∨ c.n = 6) {M : Mod} (hmo : M.mo = c.sl MP) (htm
 theorem jwinJ_le (hc : CfgOk c) : Impl.Ecdh.X86_64.Cfg.jwinJ c ≤ 13 * c.n + 1 := by
   unfold Impl.Ecdh.X86_64.Cfg.jwinJ; have := hc.len_hi; have := hc.nbits_le; omega_arith
 
-theorem jwLayQ (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) : JacWinLay (jwQ c) size := by
+theorem jwLayQ (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) : JacWinLay (jwQ c) wide := by
   have hn := hc.n0
   have hJ : (jwQ c).J = Impl.Ecdh.X86_64.Cfg.jwinJ c := rfl
   have hJle := jwinJ_le hc

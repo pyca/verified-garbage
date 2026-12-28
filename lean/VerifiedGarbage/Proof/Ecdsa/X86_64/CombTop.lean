@@ -83,7 +83,7 @@ theorem tcombLayAt (hc : BaseCfgOk c) {d : CombData} {s w J kb off ap : Nat} {ts
   · exact map_sl_disj hn (l₁ := [ap, ap, ZERO])
       (l₂ := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ])
       (by rcases hap with rfl | rfl <;> decide)
-  · rw [TCombCfg.toComb_J]; show bitsAt c.n 0 + off + 4 * J ≤ 8192; rw [hb0]; omega_arith
+  · rw [TCombCfg.toComb_J]; show bitsAt c.n 0 + off + 4 * J ≤ 6784; rw [hb0]; omega_arith
   · show bitsAt c.n 0 + off + 3 < 4096; rw [hb0]; omega_arith
   · intro w' hw'
     rw [combWAt_eq, combW_eq] at hw'
@@ -96,7 +96,7 @@ theorem tcombLayAt (hc : BaseCfgOk c) {d : CombData} {s w J kb off ap : Nat} {ts
       · exact Or.inr (by omega_arith)
       · exact Or.inl (by omega_arith)
     · have := sl_below_bits c (hl i hi) 0 0 (.inl hT); exact Or.inr (by omega_arith)
-  · rw [hzw, hbits]; show bitsAt c.n 0 + off + kb + 8 * ((w * J - kb + 7) / 8) ≤ 8192; rw [hb0]; omega_arith
+  · rw [hzw, hbits]; show bitsAt c.n 0 + off + kb + 8 * ((w * J - kb + 7) / 8) ≤ 6784; rw [hb0]; omega_arith
   · intro w' hw'
     rw [combWAt_eq, combW_eq] at hw'
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw'

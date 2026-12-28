@@ -141,15 +141,11 @@ private theorem pk_parkP_ifma : pkParkP (publicKeyP521Ifma.joinCallsTo "vg_inv_i
 
 private theorem pk_tailXP_ifma : pkTailXP (publicKeyP521Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = true := by lit_decide
 
-theorem pre_ofXL {s : State} (h : pkX86_64L.pre s) :
-    PkPre p521xs (split ⟨s.gpr .rdi, 133⟩ (s.gpr .rdx) s) [24576] := by
+theorem pre_ofXL {s : State} (h : pkX86_64L.pre s) : PkPre p521xs s 24576 := by
   obtain ⟨h1, h2, h3, h4, h5, -, -, h8, h9, ht⟩ := h
-  have hsub : Region.Sub ⟨s.gpr .rdx, 8192⟩ ⟨s.gpr .rdx, 24576⟩ := Region.sub_prefix (by decide)
   exact ⟨by
-    show s.rd = _
-    rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; simp only [
-    List.cons_append, List.nil_append, State.withRegions_gpr]; rfl, rfl, h3.sub_right hsub, h4, h5.sub_right hsub,
-    h8, h9, tbls_of (s := s) (wr := [_, _]) ht sub_split⟩
+    rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; rfl, h2, h3, h4, h5, h8, h9,
+    h2 ▸ tbls_of (wr := [_, _]) ht⟩
 
 theorem post_ofXL {s s' : State} (h : PkPost p521xs s s') : pkX86_64L.post s s' := by
   unfold PkPost at h
@@ -165,7 +161,7 @@ theorem pk_x86_ifma (hL : Weierstrass.Law Spec.P521.curve)
   obtain ⟨t, s', he, hsv, hpost⟩ := publicKey_okV (p521xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL)
     (by have h := pk_parkP_ifma; rw [pk_inlineAll_ifma] at h; exact h)
     (by have h := pk_tailXP_ifma; rw [pk_inlineAll_ifma] at h; exact h) (pre_ofXL hs)
-  replace he := Exec.of_split hs.2.1 (SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he)
+  replace he := SameRuns.of_joinCallsTo pk_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN pk_inlineOk_ifma
   have F := (Exec.regions he (Code.noCalls_inlineAll pk_inlineOk_ifma)).2.2
   obtain ⟨-, hwr, -, -, -, hro, hrs, -, -, -⟩ := hs

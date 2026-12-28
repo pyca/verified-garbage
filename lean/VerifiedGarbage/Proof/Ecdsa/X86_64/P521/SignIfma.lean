@@ -46,8 +46,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.FieldErase
 
 The signature's proof (`sign_okV`) takes any program that computes `[k]G` (`GMul`): here the comb of eight lanes
 (`comb8_ok`), between saving and restoring the callee-saved registers (`mulBaseWith_ok`). It uses 24 KiB of working
-space, of which the rest of the signature uses the first 8: the proof runs from a state whose regions list both
-(`split`), and a run from there is one from the contract's (`Exec.of_split`).
+space, of which the rest of the signature uses the start.
 -/
 
 @[expose] public section
@@ -81,58 +80,20 @@ def signX86_64L : Contract X86_64.isa where
   post := signX86_64S.post
   pub := signX86_64S.pub
 
-/-- `s`, which may write `out` and the 24 KiB at `base`, with the first 8 KiB as a region of its own too: what the
-code around `[k]G` is proven from (`Pre`). -/
-abbrev split (out : Region) (base : Addr) (s : State) : State :=
-  s.withRegions s.rd [out, ⟨base, 8192⟩, ⟨base, 24576⟩]
-
-theorem Exec.of_split {c : Prog isa} {out : Region} {base : Addr} {s s' : State} {t : List Leak}
-    (hw : s.wr = [out, ⟨base, 24576⟩]) (h : Exec isa c (split out base s) t s') :
-    Exec isa c s t (s'.withRegions s.rd s.wr) := by
-  have cov : ∀ r ∈ [out, ⟨base, 8192⟩, ⟨base, 24576⟩], ∃ r' ∈ s.wr, Region.Prefix r r' := fun r hr => by
-    rw [hw]
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · exact ⟨_, List.mem_cons_self .., rfl, Nat.le_refl _⟩
-    · exact ⟨⟨base, 24576⟩, by simp, rfl, by dsimp only; decide⟩
-    · exact ⟨_, by simp, rfl, Nat.le_refl _⟩
-  have pre : ∀ {r r' : Region}, Region.Prefix r r' → r.base = r'.base + BitVec.ofNat 64 0 ∧ 0 + r.len ≤ r'.len :=
-    fun h => ⟨h.1.trans (BitVec.add_zero _).symm, by rw [Nat.zero_add]; exact h.2⟩
-  have h' := Exec.widen h (rd := s.rd) (wr := s.wr)
-    (Covers.of_sub fun r hr => (List.mem_append.mp hr).elim
-      (fun hr => ⟨r, List.mem_append_left _ hr, 0, (BitVec.add_zero _).symm, Nat.le_of_eq (Nat.zero_add _)⟩)
-      fun hr => have ⟨r', hr', hp⟩ := cov r hr; ⟨r', List.mem_append_right _ hr', 0, pre hp⟩)
-    (Covers.of_sub fun r hr => have ⟨r', hr', hp⟩ := cov r hr; ⟨r', hr', 0, pre hp⟩)
-  rwa [State.withRegions_withRegions, State.withRegions_self] at h'
-
 /-- The table's facts, from the contract's. -/
-theorem tbls_of {s : State} {wr : List Region} {ret : Region}
-    (h : TblHeldS s (wr ++ [ret])) {wr' : List Region} (hs : ∀ r ∈ wr', ∃ r' ∈ wr, Region.Sub r r') :
-    TblsHeld p521xs s wr' := by
+theorem tbls_of {s : State} {wr : List Region} {ret : Region} (h : TblHeldS s (wr ++ [ret])) : TblsHeld p521xs s wr := by
   obtain ⟨held, fit, hdw⟩ := h
   rw [TblsHeld, p521xs_combConsts]
   refine ⟨fun c hc => ?_, fun t ht => ?_⟩
   · simp only [List.mem_singleton] at hc; subst hc; exact held
   · simp only [p521s_constRegions, List.mem_singleton] at ht; subst ht
-    exact ⟨fit, fun r hr => have ⟨r', hr', hsub⟩ := hs r hr
-      (hdw r' (List.mem_append_left _ hr')).sub_right hsub⟩
+    exact ⟨fit, fun r hr => hdw r (List.mem_append_left _ hr)⟩
 
-theorem sub_split {out : Region} {base : Addr} : ∀ r ∈ [out, ⟨base, 8192⟩, ⟨base, 24576⟩],
-    ∃ r' ∈ [out, ⟨base, 24576⟩], Region.Sub r r' := fun r hr => by
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · exact ⟨_, List.mem_cons_self .., fun _ h => h⟩
-  · exact ⟨⟨base, 24576⟩, by simp, Region.sub_prefix (by decide)⟩
-  · exact ⟨_, by simp, fun _ h => h⟩
-
-theorem preXL_of {s : State} (h : signX86_64L.pre s) : Pre p521xs (split ⟨s.gpr .rdi, 132⟩ (s.gpr .r8) s) [24576] := by
+theorem preXL_of {s : State} (h : signX86_64L.pre s) : Pre p521xs s 24576 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, ht⟩ := h
-  have hsub : Region.Sub ⟨s.gpr .r8, 8192⟩ ⟨s.gpr .r8, 24576⟩ := Region.sub_prefix (by decide)
   exact ⟨by
-    show s.rd = _
-    rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; simp only [
-    List.cons_append, List.nil_append, State.withRegions_gpr]; rfl, rfl, h3.sub_right hsub, h4, h5, h6, h7.sub_right hsub, h8.sub_right hsub,
-    h9.sub_right hsub, h12, h13, tbls_of (s := s) (wr := [_, _]) ht sub_split⟩
+    rw [h1, p521xs_combConsts, p521s_constRegions, show p521xs.C.len = 66 from rfl]; rfl, h2, h3, h4, h5, h6, h7, h8,
+    h9, h12, h13, h2 ▸ tbls_of (wr := [_, _]) ht⟩
 
 /-! ## `[k]G` for a secret scalar: the comb of eight lanes, in 24 KiB -/
 
@@ -146,26 +107,28 @@ theorem half_ok (hL : Law Spec.P521.curve) : VG.Proof.Weierstrass.Terms.Half Cv 
   ⟨hL, hT6.onP, hT6.dbl, Proof.P521.mul_n_of hL, by decide, Proof.P521.n_cop, by decide +kernel⟩
 
 /-- The table is apart from the working space at each length the arguments give. -/
-theorem far24 {s₀ : State} (hp : Pre p521xs s₀ [24576]) :
+theorem far24 {s₀ : State} (hp : Pre p521xs s₀ 24576) :
     VG.Proof.Fe48.X86_64.P521.HComb.Far24 (s₀.gpr .r8) (s₀.syms "VG_P521_HCOMB6") 202752 := fun i hi => by
   obtain ⟨-, fit⟩ := hp.tbls
   rw [p521xs_combConsts, p521s_constRegions] at fit
   obtain ⟨hf, hd⟩ := fit _ (List.mem_singleton_self _)
-  have := hd ⟨s₀.gpr .r8, 24576⟩ (by rw [hp.wr]; simp [longer]) _
+  have := hd ⟨s₀.gpr .r8, 24576⟩ (by rw [hp.wr]; simp) _
     (Offset.contains_base (d := i) (n := 1) (k := 202752) (s₀.syms "VG_P521_HCOMB6") (by omega_using [hi]) (by dsimp only at hf; omega_using [hf, hi]))
   simp only [Region.Contains] at this
   unfold ofs
   omega_using [this]
 
 theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) :
-    GMul p521xs true mulBaseP521Ifma.inlineAll mbW24 [24576] := by
-  refine ⟨fixed_mbW24, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
+    GMul p521xs true mulBaseP521Ifma.inlineAll mbW24 24576 := by
+  refine ⟨by decide, fixed_mbW24, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  have hs24 : Scr s (s₀.gpr .r8) 24576 := ⟨hS.scr.rdi, by rw [hS.wr, hp.wr]; exact .of_mem (by simp), hp.sc_fit⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (S := wide) (gtab_mem_consts (c := p521xs) (d := p521h.d) rfl) hp.tbls
+    ⟨24576, by decide, by rw [hp.wr]; simp⟩ (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) (hS.unch.cover (by decide))
   rw [← hS.syms] at hTM hout
   exact mulBaseWith_ok (cmb := (VG.Impl.Fe48.X86_64.P521Comb8.combCode p521xs.MP').inlineAll) (by decide) hI hII hL
-    hS.scr hS.fixed hTM hout hS.k fun s₁ hs₁ hw hM hT hent hk =>
+    (hs24.mono (by decide)) hS.fixed hTM hout hS.k fun s₁ hs₁ hw hM hT hent hk =>
       VG.Proof.Fe48.X86_64.P521Comb8.comb8_ok ⟨rfl, rfl, rfl⟩ (by kernel_rfl) hs₁
-        (hp.scr_longer (List.mem_singleton_self _) hs₁.rdi (hw.trans hS.wr)) (hS.syms ▸ far24 hp) hM hT (half_ok hL)
+        (hs24.regrow hs₁ hw) (hS.syms ▸ far24 hp) hM hT (half_ok hL)
         (Proof.P521.hcomb6Ok hL).ord (p521xs_ok hI hII).am3 hent hk
 
 /-- `InlineOk`, checked once for every theorem that needs it. -/
@@ -184,7 +147,7 @@ theorem sign_x86_ifma (hL : Law Spec.P521.curve)
   obtain ⟨t, s', he, hsv, hpost⟩ := sign_okV (p521xs_ok hI hII).toBaseCfgOk hL (mulBaseIfma_gMul hI hII hL)
     (by have h := sign_parkP_ifma; rw [sign_inlineAll_ifma] at h; exact h)
     (by have h := sign_tailXP_ifma; rw [sign_inlineAll_ifma] at h; exact h) (preXL_of hs)
-  replace he := Exec.of_split hs.2.1 (SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he)
+  replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP521Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
     exact Code.allInstrs_inlineAll (by lit_decide)

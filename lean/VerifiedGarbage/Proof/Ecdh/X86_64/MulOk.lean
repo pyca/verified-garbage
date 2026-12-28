@@ -35,7 +35,7 @@ variable {c : Cfg}
 represents `[k]P` for `k` in `[1, n-1]`, and `ACC` holds `Z^(p-2)`. -/
 structure MulPostW (c : Cfg) (W : List (Nat × Nat)) (base : Addr) (P : Point c.C) (k : Nat)
     (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base wide
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   unch : Unch base W s.mem s'.mem
@@ -48,7 +48,7 @@ structure MulPostW (c : Cfg) (W : List (Nat × Nat)) (base : Addr) (P : Point c.
 /-- `mq`, then the power, computes `[k]P` and `Z^(p-2)` (`MulPostW`), writing only
 `W`, from the state the exchange leaves before it. -/
 def MulOk (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size →
+  ∀ {base : Addr} {s : State}, Scr s base wide →
     ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → sv c base s BP = c.mont c.C.b →
     ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -62,7 +62,7 @@ def MulOk (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) : Prop :=
 /-- `MulOk`, for a multiplication that also writes beyond `size`: the state
 it starts from may also write the working space at lengths `Z`. -/
 def MulOkX (c : Cfg) (mq : Prog isa) (W : List (Nat × Nat)) (Z : List Nat) : Prop :=
-  ∀ {base : Addr} {s : State}, Scr s base size → (∀ z ∈ Z, Scr s base z) →
+  ∀ {base : Addr} {s : State}, Scr s base wide → (∀ z ∈ Z, Scr s base z) →
     ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → sv c base s BP = c.mont c.C.b →
     ∀ {P : Point c.C}, onCurve c.C P = true → sv c base s PX < c.C.p → sv c base s PY < c.C.p →
     Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))

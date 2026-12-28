@@ -34,7 +34,7 @@ private theorem saveMask_ok (s : State) (dst src : Reg) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [RegUpd.gpr_setReg, hr, ite_false]
 
-theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide) :
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMatch c)) s fun t =>
       t.gpr .rdx = mask (sv c base s W = 0 ∨
         (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) ∧
@@ -42,18 +42,18 @@ theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Sc
   rw [Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMatch]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (zero_ok c hs hc.n0 (sl_le c hc.n10 (i := W) (by decide))) fun s₁ ⟨w₁,k₁⟩ => ?_
+  refine WP.mono (zero_ok c hs hc.n0 (sl_leW c hc.n10 (i := W) (by decide))) fun s₁ ⟨w₁,k₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (saveMask_ok s₁ .rcx .rdx) fun s₂ ⟨w₂,k₂⟩ => ?_
   have hs₂ := (hs.of_keeps k₁ (by decide)).of_keeps k₂ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (ltN_ok c hs₂ hc.n0 (sl_le c hc.n10 (i := K) (by decide))
-    (sl_le c hc.n10 (i := MN) (by decide))) fun s₃ ⟨lt₃,k₃⟩ => ?_
+  refine WP.mono (ltN_ok c hs₂ hc.n0 (sl_leW c hc.n10 (i := K) (by decide))
+    (sl_leW c hc.n10 (i := MN) (by decide))) fun s₃ ⟨lt₃,k₃⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (saveMask_ok s₃ .r12 .rax) fun s₄ ⟨lt₄,k₄⟩ => ?_
   have hs₄ := (hs₂.of_keeps k₃ (by decide)).of_keeps k₄ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (zero_ok c hs₄ hc.n0 (sl_le c hc.n10 (i := XN) (by decide))) fun s₅ ⟨xn₅,k₅⟩ => ?_
+  refine WP.mono (zero_ok c hs₄ hc.n0 (sl_leW c hc.n10 (i := XN) (by decide))) fun s₅ ⟨xn₅,k₅⟩ => ?_
   refine WP.mono (projectiveMerge_ok s₅) fun t ⟨m₆,k₆⟩ => ?_
   refine ⟨?_, (((((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans
     (k₃.mono (by decide))).trans (k₄.mono (by decide))).trans (k₅.mono (by decide))).trans
@@ -67,14 +67,14 @@ theorem projectiveMatch_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Sc
     by_cases h3 : sv c base s W = 0 <;> simp [mask,h1,h2,h3]
 
 /-- Combine the projective comparisons with the input checks and reject infinity. -/
-theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size)
+theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide)
     {g : Reg → BitVec 64} (saved : Spill.Saved s.mem base g VG.Impl.Ecdsa.X86_64.Cfg.saved)
     (A : Prop) [Decidable A] (flag : word s.mem base (c.sl FLAG) = mask A) :
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveChecks c)) s fun t =>
       (∀ r ∈ VG.Impl.Ecdsa.X86_64.Cfg.saved.map Prod.fst, t.gpr r = g r) ∧
       (t.gpr .rax).setWidth 32 = if A ∧ sv c base s RZ ≠ 0 ∧
         (sv c base s W = 0 ∨ (sv c base s K < sv c base s MN ∧ sv c base s XN = 0)) then 1 else 0 := by
-  have hf : c.sl FLAG + 8 ≤ size := by have := sl_le c hc.n10 (i := FLAG) (by decide); have := hc.n0; omega_arith
+  have hf : c.sl FLAG + 8 ≤ wide := by have := sl_leW c hc.n10 (i := FLAG) (by decide); have := hc.n0; omega_arith
   rw [Impl.Ecdsa.Verify.X86_64.Cfg.projectiveChecks]
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
@@ -84,14 +84,14 @@ theorem projectiveChecks_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : S
   refine WP.mono (andFlag_ok' c hs₁ hf) fun s₂ ⟨f₂,k₂,O₂⟩ => ?_
   have hs₂ := hs₁.of_keepRegs k₂ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (checkNonzero_ok c hs₂ hc.n0 (sl_le c hc.n10 (i := RZ) (by decide)) hf)
+  refine WP.mono (checkNonzero_ok c hs₂ hc.n0 (sl_leW c hc.n10 (i := RZ) (by decide)) hf)
     fun s₃ ⟨f₃,k₃,O₃⟩ => ?_
   have U : Unch base [(c.sl FLAG,8)] s.mem s₃.mem := by
     rw [← k₁.2.1]; exact (O₂.unch.trans O₃.unch).mono (by simp)
   have saved₃ := Saved.unch saved (fun w hw => by rw [List.mem_singleton.mp hw]; simp (disch := sl_ne) only [sl_eq]; omega_using []) U
   have hz : sv c base s₂ RZ = sv c base s RZ := by
     rw [sv, O₂.wordsVal (by have := sl_apart c (i := RZ) (j := FLAG) (by decide); have := hc.n0; omega_arith)
-      (by have := sl_le c hc.n10 (i := RZ) (by decide); have := hs.nowrap; omega_arith), k₁.2.1]
+      (by have := sl_leW c hc.n10 (i := RZ) (by decide); have := hs.nowrap; omega_arith), k₁.2.1]
   have f : word s₃.mem base (c.sl FLAG) = mask (A ∧ sv c base s RZ ≠ 0 ∧
       (sv c base s W = 0 ∨ (sv c base s K < sv c base s MN ∧ sv c base s XN = 0))) := by
     change wordsVal s₂.mem base (c.sl RZ) c.n = sv c base s RZ at hz

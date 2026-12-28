@@ -61,8 +61,9 @@ theorem winWM_eq (c : Cfg) : winW (winM c) = slW c (otherI ++ tblI ++ [TMP]) := 
 
 theorem winIdxM_lt : ∀ i ∈ roIM ++ otherI ++ tblI, i < 108 ∧ i ≠ MP ∧ i ≠ TMP := by decide
 
-theorem winLayM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winM c) size := by
+theorem winLayM (hc : BaseCfgOk c) (h4 : c.n = 4) : WinLay (winM c) size := by
   have hn := hc.n0
+  have h9 : c.n ≤ 9 := by omega_arith
   have hJ : (winM c).J = c.winJ := rfl
   obtain hJle : c.winJ ≤ 16 * c.n + 1 := by
     unfold Cfg.winJ; have := hc.len_hi; have := hc.nbits_le; omega_arith
@@ -71,7 +72,7 @@ theorem winLayM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winM c) size := by
   have hK : (winM c).tbl = c.sl WT := rfl
   have hMn : (winM c).M.n = c.n := rfl
   refine ⟨?_, ?_, ?_, ?_, hn, ⟨by omega_arith, by omega_arith⟩, ?_, ?_⟩
-  · rw [winSlotsM_eq]; exact lay_win h9 rfl rfl rfl winIdxM_lt
+  · rw [winSlotsM_eq]; exact lay_win (by show _ ≤ 6784; omega_arith) rfl rfl rfl winIdxM_lt
   · exact map_sl_disj hn (l₁ := roIM) (l₂ := otherI) (by decide)
   · exact map_sl_nodup hn (l := otherI) (by decide)
   · intro x hx
@@ -80,11 +81,12 @@ theorem winLayM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winM c) size := by
     obtain key : ∀ i ∈ roIM ++ otherI, i < WT := by decide
     have := key i hi
     rw [hK, hMn]; exact Or.inl (sl_lt c this)
-  · exact (winLayQ hc h9).bits
+  · rw [hb, hJ]; simp (disch := sl_ne) only [sl_eq]; unfold WB; show _ ≤ 6784
+    rw [h4]; omega_arith
   · exact (winLayQ hc h9).bits_w
 
-theorem winXM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winM c) size where
-  n := by show 1 ≤ c.n ∧ c.n ≤ 9; exact ⟨hc.n0, h9⟩
+theorem winXM (hc : BaseCfgOk c) (h4 : c.n = 4) : WinX (winM c) size where
+  n := by show 1 ≤ c.n ∧ c.n ≤ 9; exact ⟨hc.n0, by omega_arith⟩
   tbl := by
     show c.sl WT < 2 ^ 31
     simp (disch := sl_ne) only [sl_eq]; unfold WT; have : 8 * c.n * 84 ≤ 8 * 9 * 84 := Nat.mul_le_mul_right _ (by omega_arith); omega_arith
@@ -96,7 +98,7 @@ theorem winXM (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winM c) size where
 
 /-- `k + 8 Σ_{j<J} 16^j` and its bits, from `K`'s slot, then `window0` on the
 point at `ACC`, `EM`, `ONEP`: `[k]P`. -/
-theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+theorem winMul0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
     {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -105,11 +107,12 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl ACC)) (tmv c.C c.n base s (c.sl EM))
       (tmv c.C c.n base s (c.sl ONEP)) P) (hk8 : sv c base s K < 2 ^ c.nbits) :
     WP isa (.seq (c.winPrep (c.sl K)) c.mulWindow.inline) s
-      (WinMulPost c base P (sv c base s K) s) := by
+      fun s' => WinMulPost c base P (sv c base s K) s s' size := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
+  have h9 : c.n ≤ 9 := by omega_arith
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
@@ -124,10 +127,10 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c
   have hK : c.winK = c.sl WK := rfl
   have hB : c.winBits = c.sl WB := rfl
   obtain e82 : c.sl WK + 16 * c.n = c.sl WB := by simp (disch := sl_ne) only [sl_eq]; unfold WK WB; omega_arith
-  obtain h4 := (hc.inv (by omega_arith)).1
+  obtain hn4 := (hc.inv (by omega_arith)).1
   obtain hB8 : c.sl WB + 64 * (c.n + 1) ≤ c.sl WB + 80 * c.n := by omega_arith
   obtain hBs : c.sl WB + 80 * c.n ≤ size := by
-    have := sl_le_win c h9 (i := WB + 9) (by decide)
+    have := sl_le_winN c (N := size) (by omega_arith) (i := WB + 9) (by decide)
     simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   rw [Cfg.winPrep]
   refine WP.seq (WP.seq ?_)
@@ -176,12 +179,12 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c
     unfold Cfg.mulWindow
     by_cases ha : (c.C.a == 0) = true
     · rw [ite_eq_left ha]
-      exact window0_ok (winLayM hc h9) (winXM hc h9) hpR hC hP hc.p_lt (hmont 1)
+      exact window0_ok (winLayM hc h4) (winXM hc h4) hpR hC hP hc.p_lt (hmont 1)
         (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
         (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) (ha03.resolve_right
           fun h => h.1 (beq_iff_eq.mp ha)).2
     · rw [ite_eq_right_iff.mpr (fun h => absurd h ha)]
-      exact window3_ok (winLayM hc h9) (winXM hc h9) hpR hC hP hc.p_lt (hmont 1)
+      exact window3_ok (winLayM hc h4) (winXM hc h4) hpR hC hP hc.p_lt (hmont 1)
         (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
         (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) (hmont _) (toM_cmont hc _) (ha03.resolve_left
           fun h => ha (beq_iff_eq.mpr h.1)).2
@@ -208,7 +211,7 @@ abbrev mulWW (c : Cfg) : List (Nat × Nat) := slW c [ACC, EM] ++ (winX c ++ slW 
 /-- `vg_<curve>_mul`'s body by windows: `Q` (in `R`'s first two slots) copied
 to `ACC` and `EM`, then `[k]Q` by `winMul0_ok`, for `k` at `K` (any number of
 `n` words, whose bits the window method's scalars have: `hnb`). -/
-theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
+theorem mulBodyW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
     {base : Addr} {s : State} (hkb : sv c base s K < 2 ^ c.nbits)
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
@@ -255,7 +258,7 @@ theorem mulBodyW_ok (hc : BaseCfgOk c) (h9 : c.n ≤ 9) (hC : Law c.C) (ha03 : (
     exact rep_affine' hC _ _
   obtain k₂' : sv c base s₂ K = sv c base s K := e₂ (by decide) (by decide)
   obtain hk : sv c base s₂ K < 2 ^ c.nbits := by rw [k₂']; exact hkb
-  refine WP.mono (winMul0_ok hc h9 hC ha03 hs₂ ((e₂ (by decide) (by decide)).trans hmp)
+  refine WP.mono (winMul0_ok hc h4 hC ha03 hs₂ ((e₂ (by decide) (by decide)).trans hmp)
     ((e₂ (by decide) (by decide)).trans hz) one₂ ((e₂ (by decide) (by decide)).trans hap)
     ((e₂ (by decide) (by decide)).trans hb3) hQ (by rw [acc₂]; exact hqx) (by rw [em₂]; exact hqy) hG hk)
     fun s₃ V => ⟨?_, U₂.trans V.unch, V.mod, V.lt, by rw [← k₂']; exact V.q⟩
@@ -298,7 +301,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   have h9 : c.n ≤ 9 := by omega_arith
   obtain hsl : ∀ p ∈ c.mulWinSaved, bitsAt c.n 0 ≤ p.2 ∧ p.2 + 8 ≤ bitsAt c.n 0 + 48 := by
     simp only [Cfg.mulWinSaved, Cfg.saved, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
@@ -317,7 +320,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ => ?_)
   · rw [hs.rdi]
     obtain ⟨h₁, h₂⟩ := hsl p hp
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base (mulSaveW c) s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun p hp => by
     obtain ⟨h₁, h₂⟩ := hsl p hp
@@ -330,7 +333,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
     rw [e₁ (by decide) (by decide), e₁ (by decide) (by decide)]
   -- The body.
-  refine WP.seq (WP.mono (mulBodyW_ok hc h9 hC ha03 (by rw [e₁ (by decide) (by decide)]; exact hkb) hs₁ ((e₁ (by decide) (by decide)).trans hmp)
+  refine WP.seq (WP.mono (mulBodyW_ok hc h4 hC ha03 (by rw [e₁ (by decide) (by decide)]; exact hkb) hs₁ ((e₁ (by decide) (by decide)).trans hmp)
     ((e₁ (by decide) (by decide)).trans hz) ((e₁ (by decide) (by decide)).trans hone)
     ((e₁ (by decide) (by decide)).trans hap) ((e₁ (by decide) (by decide)).trans hb3)
     (by rw [e₁ (by decide) (by decide)]; exact hqx) (by rw [e₁ (by decide) (by decide)]; exact hqy)
@@ -347,7 +350,7 @@ theorem mulFnW_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     fun s' ⟨gs, go, ms, rds, wrs⟩ => ?_
   · rw [rdi₂, K₂.wr, wr₁]
     obtain ⟨h₁, h₂⟩ := hsl p hp
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle])⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [h₂, hle]) (by omega_using [hn, h₂, hle]))
   have hsv : c.mulWinSaved.map Prod.fst = Cfg.saved.map Prod.fst := by
     simp [Cfg.mulWinSaved, Cfg.saved]
   rw [hsv] at gs go
@@ -392,7 +395,7 @@ words and `a = 0`. -/
 theorem gMulW_gMul (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.a = 0 ∧ A0 c.C) ∨ (c.C.a ≠ 0 ∧ AM3 c.C))
     (hnb : 8 * c.C.len ≤ c.nbits) :
     GMul c c.callsMul (gMulW c) (gMulWW c) := by
-  refine ⟨fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
+  refine ⟨by decide, fixedOk_gMulWW, apart_gMulWW, fun {hs s₀} hp {s} hS => ?_⟩
   have F := hS.fixed
   have hs := hS.scr
   have h7 := hc.n10
@@ -463,6 +466,8 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     c.mulFnWP.inline) (.seq c.pPow.inline rest)) s R
   refine WP.seq (WP.seq ?_)
   rw [WP.block_append_iff]
+  have hsW := hs
+  have hs : Scr s base size := hsW
   refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl RX) (a := c.sl PX)
     (sz (by decide)) (sz (by decide)) (by rcases sl_apart c (i := RX) (j := PX) (by decide) with h | h <;> omega_arith))
     fun s₁ ⟨v₁, k₁, O₁⟩ => ?_
@@ -516,7 +521,7 @@ theorem mulQW0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C.
     obtain hk₁ : ∀ r ∈ [Reg.rax], r ∈ powClob c.n := fun r hr => by
       simp only [List.mem_singleton] at hr; simp [hr, powClob, clob]
     obtain K₃' := ((k₁.mono hk₁).trans (k₂.mono hk₁)).trans K₃
-    refine ⟨(hs₂.of_keepRegs K₃ (rdi_not_powClob _)).of_keepRegs K₄ (rdi_not_invClob _),
+    refine ⟨(hsW.of_keepRegs K₃' (rdi_not_powClob _)).of_keepRegs K₄ (rdi_not_invClob _),
       fun r hr => ?_, by rw [K₄.rd, K₃'.rd], by rw [K₄.wr, K₃'.wr],
       (U₃'.trans U₄).cover (W' := mulQW' c) ?_, fun _ => ?_, lt₄, ?_, ?_⟩
     · rw [K₄.gpr r hr, K₃'.gpr r (fun h => hr (mem_invClob_of_powClob h))]

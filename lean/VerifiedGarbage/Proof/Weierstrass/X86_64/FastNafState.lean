@@ -127,7 +127,7 @@ theorem fastStore_ok {s : State} {base : Addr} {size bits w k j : Nat}
     WP isa (.block [.store8 (tbl bits) .rcx]) s fun t =>
       t.mem=s.mem.writeW (off base (bits+j)) (FastNaf.byte w k j) ∧ KeepRegs [] s t := by
   have hw : InRegions s.wr (off base (bits+j)) 1 :=
-    ⟨_,hs.wr,hs.contains (by omega_arith) (by decide)⟩
+    hs.wr.inRegions (hs.contains (by omega_arith) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons,runStep_some,runBlock_nil,exec,State.store8,
     ea_tbl hs.rdi hc,hw,hd,fastByte_word,ite_true,Option.some.injEq,exists_eq_left']

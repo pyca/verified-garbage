@@ -110,6 +110,29 @@ def jwindow (J : JacWinCfg) (c : Joint.Cfg) (inv : Prog isa) (r2 ri u v : Nat) (
   .seq (.loop (jstep J c add a f) .ne) <| .seq (outR J r2 a f) <|
   .seq (.block (Jacobian.zeroTest c.K.M.n c.K.R.z)) (.ite .e win (.block []))
 
+/-- `c` with `Q` at `P`, and `b` for the slot of `3b`, which the formulas for this curve do not read. -/
+def setP (c : Joint.Cfg) (P : Pt) (b : Nat) : Joint.Cfg := { c with K := { c.K with P := P, S := { c.K.S with b3 := b } } }
+
+/-- `c` with the coordinates of `Q` at `x` and `y`. -/
+def atP (c : Joint.Cfg) (x y : Nat) : Joint.Cfg := setP c ⟨x, y, c.K.P.z⟩ c.K.S.a
+
+/-- The copies of `n` words from the second to the first of each pair. -/
+def moves (n : Nat) (L : List (Nat × Nat)) : List Instr := L.flatMap fun p => copy n p.1 p.2
+
+/-- The coordinates of `Q` to `x` and `y`. -/
+def mvTo (c : Joint.Cfg) (x y : Nat) : List (Nat × Nat) := [(x, c.K.P.x), (y, c.K.P.y)]
+
+/-- Those from `x` and `y`, and a number below `p` for the slot of `3b`. -/
+def mvBack (c : Joint.Cfg) (x y : Nat) : List (Nat × Nat) := [(c.K.P.x, x), (c.K.P.y, y), (c.K.S.b3, c.K.S.a)]
+
+/-- `jwindow` where the products in vectors write the slots of `Q`, which `win` reads: with `Q` at `x` and `y`, and back in
+its slots before `win`. -/
+def jwindowP (J : JacWinCfg) (c : Joint.Cfg) (x y : Nat) (inv : Prog isa) (r2 ri u v : Nat) (win : Prog isa)
+    (a : Vec := .ifma) (add : Prog isa := addOrSet a)
+    (f : String → Prog isa → Prog isa := fun _ c => c) (prep : Prog isa := Joint.prep c u v) : Prog isa :=
+  .seq (.block (moves c.K.M.n (mvTo c x y))) <| jwindow { J with P := (atP c x y).K.P } (atP c x y) inv r2 ri u v
+    (.seq (.block (moves c.K.M.n (mvBack c x y))) win) a add f prep
+
 end
 
 end VG.Impl.Fe48.X86_64.P384

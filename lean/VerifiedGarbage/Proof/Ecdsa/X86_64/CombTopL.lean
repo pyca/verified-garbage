@@ -196,6 +196,8 @@ theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
   intro s₀ base g s hs F htb hsc hrd hsy hu
   obtain ⟨hTM, hout⟩ := tbl_of_held_mem (gtab_mem_consts hcd) htb hsc hrd hu
   obtain ⟨hTMt, houtT⟩ := tbl_of_held_mem (gtop_mem_consts hct) htb hsc hrd hu
+  replace hout := fun i hi b hb => Nat.le_trans (show size ≤ wide by decide) (hout i hi b hb)
+  replace houtT := fun i hi b hb => Nat.le_trans (show size ≤ wide by decide) (houtT i hi b hb)
   rw [← hsy] at hTM hout hTMt houtT
   have h0 := hc.n0
   have h7 := hc.n10
@@ -203,7 +205,7 @@ theorem gMulHTL_src (hc : BaseCfgOk c) (hC : Law c.C) {d : CombData} {st t : Nat
   have hN := hd.N
   have h8 := hd.n8
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : size = 6784 := rfl
   obtain hWK : c.sl WK = 64 + 8 * c.n * 71 := sl_eq c WK
   obtain hsrcle := sl_le c h7 hsrc
   obtain hsrcWK := sl_lt c (show src < WK by unfold WK; omega_arith) (.inl hsT)

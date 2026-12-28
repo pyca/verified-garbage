@@ -132,13 +132,13 @@ vg_ecdsa_p384_verify_ifma:
 	sbb rdx, rdx
 	mov QWORD PTR [rdi+2216], rdx
 	call {vg_p384_comb6_ifma}
-	mov r9d, 1024
+	mov r9d, 6784
 	mov r8d, 736
 	call {vg_p384_copy}
-	mov r9d, 1072
+	mov r9d, 6832
 	mov r8d, 784
 	call {vg_p384_copy}
-	mov r9d, 1120
+	mov r9d, 6880
 	mov r8d, 832
 	call {vg_p384_copy}
 	mov r9d, 1552
@@ -168,17 +168,17 @@ vg_ecdsa_p384_verify_ifma:
 	mov r11d, 832
 	call {vg_p384_select}
 	mov rcx, QWORD PTR [rdi+2216]
-	mov r9d, 1024
+	mov r9d, 6784
 	mov r8d, 208
-	mov r11d, 1024
+	mov r11d, 6784
 	call {vg_p384_select}
-	mov r9d, 1072
+	mov r9d, 6832
 	mov r8d, 304
-	mov r11d, 1072
+	mov r11d, 6832
 	call {vg_p384_select}
-	mov r9d, 1120
+	mov r9d, 6880
 	mov r8d, 208
-	mov r11d, 1120
+	mov r11d, 6880
 	call {vg_p384_select}
 	movabs rax, 581395848458481100
 	mov QWORD PTR [rdi+1504], rax
@@ -194,23 +194,23 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+1544], rax
 	mov esi, 1168
 	mov edx, 736
-	mov ecx, 1024
+	mov ecx, 6784
 	call {vg_p384_mul_mod_p_adx}
 	mov esi, 1216
 	mov edx, 784
-	mov ecx, 1072
+	mov ecx, 6832
 	call {vg_p384_mul_mod_p_adx}
 	mov esi, 1264
 	mov edx, 832
-	mov ecx, 1120
+	mov ecx, 6880
 	call {vg_p384_mul_mod_p_adx}
 	mov esi, 1312
 	mov edx, 736
 	mov ecx, 784
 	call {vg_p384_add}
 	mov esi, 1360
-	mov edx, 1024
-	mov ecx, 1072
+	mov edx, 6784
+	mov ecx, 6832
 	call {vg_p384_add}
 	mov esi, 1312
 	mov edx, 1312
@@ -229,8 +229,8 @@ vg_ecdsa_p384_verify_ifma:
 	mov ecx, 832
 	call {vg_p384_add}
 	mov esi, 880
-	mov edx, 1072
-	mov ecx, 1120
+	mov edx, 6832
+	mov ecx, 6880
 	call {vg_p384_add}
 	mov esi, 1360
 	mov edx, 1360
@@ -249,8 +249,8 @@ vg_ecdsa_p384_verify_ifma:
 	mov ecx, 832
 	call {vg_p384_add}
 	mov esi, 928
-	mov edx, 1024
-	mov ecx, 1120
+	mov edx, 6784
+	mov ecx, 6880
 	call {vg_p384_add}
 	mov esi, 880
 	mov edx, 880
@@ -541,6 +541,12 @@ vg_ecdsa_p384_verify_avx2:
 	call {vg_p384_inv_consts_n}
 	call {vg_inv6}
 	call {vg_ecdsa_p384_verify_uv}
+	mov r9d, 1600
+	mov r8d, 1888
+	call {vg_p384_copy}
+	mov r9d, 1648
+	mov r8d, 2128
+	call {vg_p384_copy}
 	mov eax, 1
 	mov QWORD PTR [rdi+928], rax
 	xor eax, eax
@@ -550,11 +556,11 @@ vg_ecdsa_p384_verify_avx2:
 	mov QWORD PTR [rdi+960], rax
 	mov QWORD PTR [rdi+968], rax
 	mov esi, 736
-	mov edx, 1888
+	mov edx, 1600
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
 	mov esi, 784
-	mov edx, 2128
+	mov edx, 1648
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
 	call {vg_p384_consts_avx2}
@@ -1042,6 +1048,15 @@ vg_ecdsa_p384_verify_avx2:
 	je 211f
 	jmp 212f
 211:
+	mov r9d, 1888
+	mov r8d, 1600
+	call {vg_p384_copy}
+	mov r9d, 2128
+	mov r8d, 1648
+	call {vg_p384_copy}
+	mov r9d, 1984
+	mov r8d, 352
+	call {vg_p384_copy}
 	call {vg_p384_joint}
 212:
 	call {vg_ecdsa_p384_verify_tail}

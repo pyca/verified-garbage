@@ -399,7 +399,7 @@ theorem storeAccY_ok {base : Addr} {size o n : Nat} {q : Nat → Nat} {V : Nat �
     refine WP.mono (storeAccY_ok hon k s hs (fun c hc => hq c (by omega_arith)) (fun c hc => hV c (by omega_arith)))
       fun s₁ ⟨a₁, O₁, g₁, r₁, w₁, x₁⟩ => ?_
     have hw : InRegions s₁.wr (off base (o + 16 * q k)) 32 := by
-      rw [w₁]; exact ⟨_, hs.wr, hs.contains (by omega_arith) (by decide)⟩
+      rw [w₁]; exact hs.wr.inRegions (hs.contains (by omega_arith) (by decide))
     have hd₁ : s₁.gpr .rdi = base := by rw [g₁]; exact hs.rdi
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hd₁, State.store256, hw,

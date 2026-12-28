@@ -943,7 +943,7 @@ theorem joint_mul_checks : JointMulChecks p224v publicJointF :=
     joint_infinity_ct,joint_counter_ct,fastGenerator_checks,fastPeer_checks⟩
 
 theorem joint_doubler (hc : CfgOk p224v) (hC : Weierstrass.Law p224v.C) :
-    JointDoubler publicJointF p224v.C size (jointDouble publicJointF.K true) :=
+    JointDoubler publicJointF p224v.C wide (jointDouble publicJointF.K true) :=
   call_doubler (doubleBody_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _)
     (Weierstrass.jdblOk_dblJMul hC hc.am3) jointDouble_ct joint_cached_checks.copy) (by decide +kernel)
     (by decide) _

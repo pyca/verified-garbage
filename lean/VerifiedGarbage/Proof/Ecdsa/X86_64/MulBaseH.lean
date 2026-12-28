@@ -80,7 +80,7 @@ theorem combLayHJ {h : HCombData} {P : Point c.C} (hc : BaseCfgOk c) (hf : HComb
       T4, T5, DX, DY, DZ]) (by decide)
   · exact map_sl_disj hn (l₁ := [EM, EM, ZERO])
       (l₂ := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (by decide)
-  · rw [hJ]; show bitsAt c.n 0 + 4 * (h.s * c.hcombNc h.d h.s) ≤ 8192; rw [bitsAt_eq]; omega_arith
+  · rw [hJ]; show bitsAt c.n 0 + 4 * (h.s * c.hcombNc h.d h.s) ≤ 6784; rw [bitsAt_eq]; omega_arith
   · show bitsAt c.n 0 + 3 < 4096; rw [bitsAt_eq]; omega_arith
   · intro w hw
     rw [show combW (c.combCfgHJ h).toComb = combW (c.combCfg h.d).toComb from rfl, combW_eq] at hw
