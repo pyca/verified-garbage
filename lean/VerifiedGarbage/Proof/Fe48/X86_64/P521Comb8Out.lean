@@ -173,6 +173,51 @@ theorem tiT {xy : Nat → Nat → Fin p × Fin p} {B : Nat} {f g : State} (fdi :
         k hk4
       exact this
 
+/-! ## The tail and the conversion -/
+
+open VG.Proof.Fe48.X86_64.P521Tree (TI zTr) in
+open VG.Proof.Fe48.X86_64.P521.Comb (CR) in
+open VG.Impl.Fe48.X86_64.P521.Comb (KC) in
+open VG.Proof.Weierstrass.X86_64 (powClob) in
+open VG.Proof.Fe48.X86_64.P521 (KAt tm) in
+theorem tailBack_ok {M : Impl.Mont.Mod} (h : VG.Proof.Fe48.X86_64.P521.MP M)
+    (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
+    {E : Nat → Fin p} (hok : ∀ q ∈ P521Tail.hO, E q.1 = evF E q.2.1 * evF E q.2.2) {i : State}
+    (hT : TI E i P521Tail.hK0 P521Tail.hS0 i) (s8 : Scr i base 8192) (ka : KAt base 2560 i.mem)
+    (hM : ModOkW M 8192 p i.mem base) :
+    WP isa (.seq (P521C6.steps P521Tail.stepsT).inlineAll
+        (.seq (.block (P521Tree.setR10 KC)) (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll)) i
+      fun t => KeepRegs (powClob 9) i t ∧ Unch base (zTr ++ VG.Proof.Fe48.X86_64.P521.wW) i.mem t.mem ∧
+        ModOkW M 8192 p t.mem base ∧ (∀ a ∈ [1072, 1144, 1216], wordsVal t.mem base a 9 < p) ∧
+        (∀ k < 3, tm base t.mem (1072 + 72 * k) = 2 * evF E (P521Tail.hS8.getD k [])) := by
+  have nw := s8.nowrap
+  refine WP.seq (WP.mono_syms (P521Tail.runT E hok hT) fun j ⟨Vj, _, _, Hj⟩ yj => ?_)
+  have dj : j.gpr .rdi = base := Vj.rdi.trans s8.rdi
+  refine WP.seq (WP.mono (vk (by decide) (P521.HComb.setR10_ok j KC (by decide))) fun u ⟨⟨⟨u10, um⟩, ku⟩, vu⟩ => ?_)
+  have du : u.gpr .rdi = base := (ku.gpr .rdi (by decide)).trans dj
+  have Uj : Unch base zTr i.mem j.mem := by rw [← s8.rdi]; exact Vj.mem
+  have Uu : Unch base zTr i.mem u.mem := by rw [um]; exact Uj
+  have su : Scr u base 8192 := ⟨du, by rw [ku.wr, Vj.wr]; exact s8.wr, nw⟩
+  have cu : CR base u := ⟨su, ka.unch Uu (by decide), by rw [u10, dj]; rfl⟩
+  have Hu : HoldsW UW 0 11 u P521Tail.hK8 fun idx => evF E (P521Tail.hS8.getD idx []) :=
+    holdsW_vk vu um ((ku.gpr .rdi (by decide))) Hj
+  have H4 : ∀ l < 4, HdW UW 0 11 u ⟨0, l, 16777217, 0⟩ (evF E (P521Tail.hS8.getD l [])) :=
+    fun l hl => by
+      have := Hu l (by simp only [P521Tail.hK8, List.length_cons, List.length_nil]; omega)
+      rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> exact this
+  have hMu : ModOkW M 8192 p u.mem base := hM.unch Uu (by rw [h.n, h.mo]; decide) nw
+  rw [htI]
+  refine WP.mono (VG.Proof.Fe48.X86_64.P521.toW_ok h su hMu (cu.ctx.zs (by decide) (by decide)) (by decide)
+      (VG.Proof.Fe48.X86_64.P521C6.hold4 H4)) fun t ⟨Ft, Mt, lt, ex, ey, ez⟩ => ?_
+  have Kiu : KeepRegs (powClob 9) i u :=
+    (⟨fun r hr => Vj.gpr r (by revert hr; cases r <;> decide), Vj.rd, Vj.wr⟩ : KeepRegs (powClob 9) i j).trans
+      (ku.mono (by decide))
+  refine ⟨Kiu.trans (Ft.keep.mono (by decide)), Uu.trans Ft.unch, Mt, lt, fun k hk => ?_⟩
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2) with rfl | rfl | rfl
+  · exact ex
+  · exact ey
+  · exact ez
+
 end Out
 
 end VG.Proof.Fe48.X86_64.P521Comb8
