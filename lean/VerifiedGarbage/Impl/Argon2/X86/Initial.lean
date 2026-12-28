@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Argon2.X86.HPrime
 /-!
 # Argon2 on x86 (32-bit): the parameters and H₀
 
-`ebp` points to the derivation's locals (`Impl/Argon2/X86/Layout.lean`).
+`esp` points to the derivation's locals (`Impl/Argon2/X86/Layout.lean`).
 
 * `parameters`: the segment length `⌊memory_cost / (4 · lanes)⌋`, by the
   fixed-time division, the lane length (four segments) and its size in
@@ -26,18 +26,18 @@ namespace VG.Impl.Argon2.X86.Derive
 open VG.X86
 open VG.Impl.Sha512.X86 (at_)
 
-/-- `[ebp + d]` -/
-def fr (d : Nat) : Src := .mem (at_ .ebp d)
+/-- `[esp + d]` -/
+def fr (d : Nat) : Src := .mem (at_ .esp d)
 
 /-! ## The parameters -/
 
 def parameters : List Instr :=
   ([.mov .eax (fr (argOff lanesArg)), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax),
-    .store (at_ .ebp divisorOff) .eax, .mov .ecx (fr (argOff memoryCostArg))] : List Instr) ++
+    .store (at_ .esp divisorOff) .eax, .mov .ecx (fr (argOff memoryCostArg))] : List Instr) ++
   Divide.code divisorOff ++
-  ([.store (at_ .ebp segLenOff) .ecx, .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
-    .store (at_ .ebp laneLenOff) .ecx] : List Instr) ++
-  List.replicate 10 (.alu .add .ecx (.reg .ecx)) ++ ([.store (at_ .ebp strideOff) .ecx] : List Instr)
+  ([.store (at_ .esp segLenOff) .ecx, .alu .add .ecx (.reg .ecx), .alu .add .ecx (.reg .ecx),
+    .store (at_ .esp laneLenOff) .ecx] : List Instr) ++
+  List.replicate 10 (.alu .add .ecx (.reg .ecx)) ++ ([.store (at_ .esp strideOff) .ecx] : List Instr)
 
 /-! ## H₀ -/
 
@@ -60,13 +60,13 @@ def start : Prog isa :=
   (.seq HPrime.init
   (.seq (.block header)
   (.seq (HPrime.absorbFixed 768 24)
-    (.block [.mov .eax (.imm 24), .store (at_ .ebp countLoOff) .eax, .mov .eax (.imm 0),
-      .store (at_ .ebp countHiOff) .eax]))))
+    (.block [.mov .eax (.imm 24), .store (at_ .esp countLoOff) .eax, .mov .eax (.imm 0),
+      .store (at_ .esp countHiOff) .eax]))))
 
 /-- Add `src` to the 64-bit byte count. -/
 def addCount (src : Src) : List Instr :=
   [.mov .ecx (fr countLoOff), .mov .edx (fr countHiOff), .alu .add .ecx src, .alu .adc .edx (.imm 0),
-    .store (at_ .ebp countLoOff) .ecx, .store (at_ .ebp countHiOff) .edx]
+    .store (at_ .esp countLoOff) .ecx, .store (at_ .esp countHiOff) .edx]
 
 /-- Absorb LE32(length) and the input (`ptr`, `len` are its arguments). -/
 def absorb (ptr len : Nat) : Prog isa :=
@@ -79,7 +79,7 @@ def absorb (ptr len : Nat) : Prog isa :=
 
 /-- Copy the digest's word `j` to the locals. -/
 def copyWord (j : Nat) : List Instr :=
-  [.mov .eax (.mem (at_ .ebx (768 + 4 * j))), .store (at_ .ebp (4 * j)) .eax]
+  [.mov .eax (.mem (at_ .ebx (768 + 4 * j))), .store (at_ .esp (4 * j)) .eax]
 
 /-- Finalize, and copy H₀ to the locals. -/
 def finish : Prog isa :=

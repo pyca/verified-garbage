@@ -11,8 +11,8 @@ memory_cost, lanes, threads, secret, secret_len, associated_data, ad_len,
 memory, blocks, scratch, out, out_len)`, cdecl.
 
 The caller's `ebp`, `edi`, `esi` and `ebx` are pushed in frames of their own,
-then the locals (`Impl/Argon2/X86/Layout.lean`), at which `ebp` points
-throughout. The derivation computes the parameters and H₀, initializes the
+then the locals (`Impl/Argon2/X86/Layout.lean`), at which `esp` points
+throughout but inside the frames of calls, and `ebp` is not written. The derivation computes the parameters and H₀, initializes the
 memory, fills it, XORs the last block of every lane into the first block of
 the memory, and writes H′ of it to `out`. The lanes are evaluated serially,
 which every positive `threads` permits.
@@ -30,7 +30,7 @@ open VG.Impl.Sha512.X86 (at_)
 /-- Zero the memory's first block. -/
 def reduceClear : Prog isa := .seq (.block [.mov .edi (fr (argOff memoryArg))]) (zeroWords .edi 256)
 
-/-- The address of the last block of lane `[ebp + laneOff]`, in `eax`. -/
+/-- The address of the last block of lane `[esp + laneOff]`, in `eax`. -/
 def reduceLane : List Instr :=
   ([.mov .eax (fr laneOff), .mov .ecx (fr laneLenOff), .alu .sub .ecx (.imm 1)] : List Instr) ++ blockAddr
 
@@ -52,7 +52,7 @@ def finalOutput : Prog isa :=
 /-! ## The whole function -/
 
 def body : Prog isa :=
-  .seq (.block (.mov .ebp (.reg .esp) :: parameters))
+  .seq (.block parameters)
   (.seq code
   (.seq memoryInit
   (.seq passesLoop

@@ -7,9 +7,9 @@ public import VerifiedGarbage.Impl.Argon2.X86.Initial
 
 The whole matrix is cleared, then `vg_argon2_hprime` computes the first two
 blocks of every lane, B[lane][column] = H′(1024, H₀ ‖ LE32(column) ‖
-LE32(lane)), from the 72 bytes at the start of the locals (`ebp`), with
-`scratch` as its working space. `esi` counts the lanes and `edi` points to
-the block being initialized; both are kept across the calls, as `ebp` is.
+LE32(lane)), from the 72 bytes at the start of the locals (`esp`, passed in `ebx`),
+with `scratch` as its working space. `esi` counts the lanes and `edi` points
+to the block being initialized; both are kept across the calls.
 -/
 
 @[expose] public section
@@ -21,9 +21,9 @@ open VG.Impl.Sha512.X86 (at_)
 
 def hPrimeName : String := "vg_argon2_hprime"
 
-/-- `hprime(ebp, eax, edi, ecx, edx)`, its arguments pushed last to first. -/
+/-- `hprime(ebx, eax, edi, ecx, edx)`, its arguments pushed last to first. -/
 def hPrimeCall : Prog isa :=
-  .frame (.push [.edx, .ecx, .edi, .eax, .ebp]) (.call hPrimeName HPrime.code) (.pop .eax 5)
+  .frame (.push [.edx, .ecx, .edi, .eax, .ebx]) (.call hPrimeName HPrime.code) (.pop .eax 5)
 
 /-- Zero `blocks · 256` words from `memory` on. -/
 def clearSetup : List Instr :=
@@ -39,9 +39,9 @@ def clear : Prog isa := .seq (.block clearSetup) (.loop (.block clearWord) .ne)
 
 /-- B[esi][column], at `edi`. -/
 def initBlock (column : Nat) : Prog isa :=
-  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 column)), .store (at_ .ebp columnOff) .eax,
-      .store (at_ .ebp laneWordOff) .esi, .mov .eax (.imm 72), .mov .ecx (.imm 1024),
-      .mov .edx (fr (argOff scratchArg))])
+  .seq (.block [.mov .eax (.imm (BitVec.ofNat 32 column)), .store (at_ .esp columnOff) .eax,
+      .store (at_ .esp laneWordOff) .esi, .mov .eax (.imm 72), .mov .ecx (.imm 1024),
+      .mov .edx (fr (argOff scratchArg)), .mov .ebx (.reg .esp)])
     hPrimeCall
 
 /-- The next lane's first block, and the comparison of the lane with the

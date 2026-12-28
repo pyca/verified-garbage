@@ -104,14 +104,14 @@ theorem refLaneBlk_ok {s : State} {pass slice lane index ctr : Nat} {st : FillSt
   simp only [List.cons_append]
   refine wp_ldloc hp h.fs.inv (d := j2Off) (by decide) fun s₁ u₁ => ?_
   obtain h₁ := h.of_keep (Divide.Keep.of_upd u₁ (by simp))
-  refine Divide.code_ok (D := arg s₀ 7) (by omega_arith) (by omega_arith) h₁.fs.inv.ebp (h₁.fs.inv.arg_in hp (by decide))
+  refine Divide.code_ok (D := arg s₀ 7) (by omega_arith) (by omega_arith) h₁.fs.inv.esp (h₁.fs.inv.arg_in hp (by decide))
     (h₁.fs.inv.arg hp (by decide)) fun s₂ _ r₂ k₂ => ?_
   obtain h₂ := h₁.of_keep k₂
   refine wp_stloc hp h₂.fs.inv (d := refLaneOff) (by decide) fun s₃ i₃ v₃ _ g₃ m₃ => ?_
   obtain h₃ := h₂.store hp i₃ (d := refLaneOff) (by decide) (by decide) (by decide) (by decide) (by decide) m₃
   refine wp_ldloc hp h₃.fs.inv (d := passOff) (by decide) fun s₄ u₄ => ?_
   obtain h₄ := h₃.of_keep (Divide.Keep.of_upd u₄ (by simp))
-  refine wp_orm h₄.fs.inv.ebp (loc_in' hp h₄.fs.inv (d := sliceOff) (by decide)) fun s₅ u₅ z₅ => WP.block_nil ?_
+  refine wp_orm h₄.fs.inv.esp (loc_in' hp h₄.fs.inv (d := sliceOff) (by decide)) fun s₅ u₅ z₅ => WP.block_nil ?_
   obtain h₅ := h₄.of_keep (Divide.Keep.of_upd u₅ (by simp))
   obtain r : s₂.gpr .eax = BitVec.ofNat 32 (J2.toNat % lanesN s₀) := BitVec.eq_of_toNat_eq (by
     rw [r₂, u₁.gpr, h.j2, Wp.toNat_ofNat_lt (by have := J2.isLt; have := Nat.mod_le J2.toNat (lanesN s₀); omega_arith)])
@@ -226,7 +226,7 @@ theorem countBase_ok {s : State} {pass slice lane index ctr : Nat} {st : FillSta
     rw [a, u₄.other _ (by decide), u₃.gpr, u₄.gpr, lw_mem u₃.mem, h₂.fs.pos.slice, h₂.fs.pr.segLen,
       Wp.toNat_ofNat_lt (by omega_arith), Wp.toNat_ofNat_lt (by omega_arith), baseV, ite_eq_left (of_decide_eq_true hb)]
   · refine wp_ldloc hp h₂.fs.inv (d := laneLenOff) (by decide) fun s₃ u₃ =>
-      Divide.wp_subm (h₂.of_keep (Divide.Keep.of_upd u₃ (by simp))).fs.inv.ebp
+      Divide.wp_subm (h₂.of_keep (Divide.Keep.of_upd u₃ (by simp))).fs.inv.esp
         (loc_in' hp (h₂.of_keep (Divide.Keep.of_upd u₃ (by simp))).fs.inv (d := segLenOff) (by decide))
         fun t u _ => WP.block_nil ⟨k₂.trans ((Divide.Keep.of_upd u₃ (by simp)).trans
           (Divide.Keep.of_upd u (by simp))), ?_⟩
@@ -313,7 +313,7 @@ theorem countSelect_ok {s : State} {pass slice lane index ctr : Nat} {st : FillS
   simp only [List.cons_append, List.nil_append]
   refine wp_mov fun s₁ u₁ => ?_
   obtain h₁ := h.of_keep (Divide.Keep.of_upd u₁ (by simp))
-  refine wp_addm h₁.fs.inv.ebp (loc_in' hp h₁.fs.inv (d := indexOff) (by decide)) fun s₂ u₂ =>
+  refine wp_addm h₁.fs.inv.esp (loc_in' hp h₁.fs.inv (d := indexOff) (by decide)) fun s₂ u₂ =>
     wp_subi fun s₃ u₃ _ _ => ?_
   obtain K₃ : Divide.Keep s s₃ :=
     ((Divide.Keep.of_upd u₁ (by simp)).trans (Divide.Keep.of_upd u₂ (by simp))).trans (Divide.Keep.of_upd u₃ (by simp))
@@ -323,7 +323,7 @@ theorem countSelect_ok {s : State} {pass slice lane index ctr : Nat} {st : FillS
     (Divide.Keep.of_upd u₅ (by simp))).trans (Divide.Keep.of_upd u₆ (by simp))).trans (Divide.Keep.of_upd u₇ (by simp))
   refine wp_ldloc hp (h.of_keep K₇).fs.inv (d := refLaneOff) (by decide) fun s₈ u₈ => ?_
   obtain K₈ := K₇.trans (Divide.Keep.of_upd u₈ (by simp))
-  refine wp_xorm (h.of_keep K₈).fs.inv.ebp (loc_in' hp (h.of_keep K₈).fs.inv (d := laneOff) (by decide))
+  refine wp_xorm (h.of_keep K₈).fs.inv.esp (loc_in' hp (h.of_keep K₈).fs.inv (d := laneOff) (by decide))
     fun s₉ u₉ => wp_subi fun s₁₀ u₁₀ c₁₀ _ => wp_sbb_self c₁₀ fun s₁₁ u₁₁ => wp_xor fun s₁₂ u₁₂ =>
     wp_and fun s₁₃ u₁₃ => wp_xor fun s₁₄ u₁₄ => ?_
   obtain K₁₄ : Divide.Keep s s₁₄ := ((((((K₈.trans (Divide.Keep.of_upd u₉ (by simp))).trans
@@ -440,12 +440,12 @@ theorem wrap_ok {s : State} {pass slice lane index ctr : Nat} {st : FillState} {
     omega_arith
   unfold Impl.Argon2.X86.Derive.wrap
   simp only [List.cons_append, List.nil_append]
-  refine wp_addm h.fs.inv.ebp (loc_in' hp h.fs.inv (d := startOff) (by decide)) fun s₁ u₁ => ?_
+  refine wp_addm h.fs.inv.esp (loc_in' hp h.fs.inv (d := startOff) (by decide)) fun s₁ u₁ => ?_
   obtain K₁ := Divide.Keep.of_upd u₁ (by simp)
-  refine Divide.wp_subm (h.of_keep K₁).fs.inv.ebp (loc_in' hp (h.of_keep K₁).fs.inv (d := laneLenOff) (by decide))
+  refine Divide.wp_subm (h.of_keep K₁).fs.inv.esp (loc_in' hp (h.of_keep K₁).fs.inv (d := laneLenOff) (by decide))
     fun s₂ u₂ c₂ => wp_sbb_self c₂ fun s₃ u₃ => ?_
   obtain K₃ := (K₁.trans (Divide.Keep.of_upd u₂ (by simp))).trans (Divide.Keep.of_upd u₃ (by simp))
-  refine Divide.wp_andm (h.of_keep K₃).fs.inv.ebp (loc_in' hp (h.of_keep K₃).fs.inv (d := laneLenOff) (by decide))
+  refine Divide.wp_andm (h.of_keep K₃).fs.inv.esp (loc_in' hp (h.of_keep K₃).fs.inv (d := laneLenOff) (by decide))
     fun s₄ u₄ => wp_add fun t u _ => k t ?_ ?_
   · have x₁ : s₁.gpr .eax = BitVec.ofNat 32 (stt + rel) := by
       rw [u₁.gpr, ha, show s.mem.readW (addr (E s₀) startOff) 32 = lw s₀ s startOff from rfl, hst,
@@ -1149,7 +1149,7 @@ theorem FB.of_upd {st : FillState} {s t : State} {r : Reg} {v : BitVec 32} (h : 
     (h1 : r ≠ .esp) (h2 : r ≠ .ebp) : FB s₀ st t :=
   ⟨h.inv.upd u h1 h2, h.pr.of_mem u.mem, by rw [u.mem]; exact h.mem⟩
 
-/-- `advance d src`: `[ebp + d] += 1`, compared with `src`. -/
+/-- `advance d src`: `[esp + d] += 1`, compared with `src`. -/
 theorem advance_ok {s : State} (h : Inv s₀ s) {d n : Nat} (hd : d + 4 ≤ 144) (hn : lw s₀ s d = BitVec.ofNat 32 n)
     (hn' : n + 1 < 2 ^ 32) {src : Src} {B : Nat} (hB : B < 2 ^ 32)
     (hsrc : ∀ t : State, Inv s₀ t → t.mem = s.mem.writeW (addr (E s₀) d) (BitVec.ofNat 32 (n + 1)) →
@@ -1225,7 +1225,7 @@ theorem segStartBlk_ok {s : State} {pass slice lane : Nat} {st : FillState} (h :
       lw_mem u₁.mem]
   refine wp_ldloc hp f₂.inv (d := passOff) (by decide) fun s₃ u₃ => ?_
   have f₃ := f₂.of_upd u₃ (by decide) (by decide)
-  refine wp_orm f₃.inv.ebp (loc_in' hp f₃.inv (d := sliceOff) (by decide)) fun s₄ u₄ z₄ => WP.block_nil ?_
+  refine wp_orm f₃.inv.esp (loc_in' hp f₃.inv (d := sliceOff) (by decide)) fun s₄ u₄ z₄ => WP.block_nil ?_
   have f₄ := f₃.of_upd u₄ (by decide) (by decide)
   have m₄ : s₄.mem = s₂.mem := by rw [u₄.mem, u₃.mem]
   refine ⟨⟨f₄, by rw [lw_mem m₄, L₂ _ (by simp)]; exact h.pass, by rw [lw_mem m₄, L₂ _ (by simp)]; exact h.slice,
@@ -1277,7 +1277,7 @@ theorem segCmp_ok {s : State} {pass slice lane S ctr : Nat} {st : FillState}
   have sl := segLen_lt hp
   refine wp_ldloc hp h.inv (d := indexOff) (by decide) fun t₂ u₂ => ?_
   have h₂ := h.of_upd u₂ (by decide) (by decide)
-  refine wp_cmpm h₂.inv.ebp (loc_in' hp h₂.inv (d := segLenOff) (by decide)) fun t₃ f₃ c₃ _ => WP.block_nil ?_
+  refine wp_cmpm h₂.inv.esp (loc_in' hp h₂.inv (d := segLenOff) (by decide)) fun t₃ f₃ c₃ _ => WP.block_nil ?_
   refine ⟨h₂.of_keep (Divide.Keep.of_fupd f₃), ?_⟩
   rw [c₃, u₂.gpr, show t₂.mem.readW (addr (E s₀) segLenOff) 32 = lw s₀ t₂ segLenOff from rfl, h₂.pr.segLen,
     h.pos.index, Wp.toNat_ofNat_lt (by omega_arith), Wp.toNat_ofNat_lt (by omega_arith)]
@@ -1295,8 +1295,8 @@ theorem segStep_ok {t : State} {pass slice lane i c : Nat} {X : FillState}
   refine WP.seq ((fillBlock_ok hp ht hpass hl hs hi active).mono fun u hu => ?_)
   refine (advance_ok hp hu.inv (d := indexOff) (n := i) (by decide) hu.pos.index (by omega_arith)
     (B := (prm s₀).segmentLen) (by omega_arith) fun v iv mv => ?_).mono fun v ⟨iv, mv, cv, _⟩ => ⟨hu.next hp iv mv, cv⟩
-  rw [show Impl.Argon2.X86.Derive.fr segLenOff = .mem ⟨.ebp, segLenOff⟩ from rfl,
-    Wp.readSrc_mem iv.ebp (loc_in' hp iv (d := segLenOff) (by decide))]
+  rw [show Impl.Argon2.X86.Derive.fr segLenOff = .mem ⟨.esp, segLenOff⟩ from rfl,
+    Wp.readSrc_mem iv.esp (loc_in' hp iv (d := segLenOff) (by decide))]
   show some (lw s₀ v segLenOff) = _
   rw [(loc_store hp (d := indexOff) (by decide) mv).1 _ (by decide) (by decide), hu.pr.segLen]
 
@@ -1386,8 +1386,8 @@ theorem laneStep_ok {t : State} {pass slice l : Nat} {X : FillState} (ht : LS s�
   refine WP.seq ((segment_ok hp ht hpass hs hl).mono fun u hu => ?_)
   refine (advance_ok hp hu.fb.inv (d := laneOff) (n := l) (by decide) hu.lane (by omega_arith) (B := lanesN s₀)
     (by omega_arith) fun v iv _ => ?_).mono fun v ⟨iv, mv, cv, _⟩ => ⟨?_, cv⟩
-  · rw [show Impl.Argon2.X86.Derive.fr (argOff 7) = .mem ⟨.ebp, argOff 7⟩ from rfl,
-      Wp.readSrc_mem iv.ebp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
+  · rw [show Impl.Argon2.X86.Derive.fr (argOff 7) = .mem ⟨.esp, argOff 7⟩ from rfl,
+      Wp.readSrc_mem iv.esp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
     simp
   obtain ⟨lv, _, _⟩ := loc_store hp (d := laneOff) (by decide) mv
   refine ⟨hu.fb.store hp iv (d := laneOff) (by decide) (by decide) mv, ?_, ?_, ?_⟩
@@ -1470,8 +1470,8 @@ theorem passStep_ok {t : State} {k : Nat} {X : FillState} (ht : PS s₀ X k t) (
   refine WP.seq ((slices_ok hp ht (by omega_arith)).mono fun u hu => ?_)
   refine (advance_ok hp hu.fb.inv (d := passOff) (n := k) (by decide) hu.pass (by omega_arith) (B := itersN s₀)
     hpl fun v iv _ => ?_).mono fun v ⟨iv, mv, cv, _⟩ => ⟨?_, cv⟩
-  · rw [show Impl.Argon2.X86.Derive.fr (argOff 5) = .mem ⟨.ebp, argOff 5⟩ from rfl,
-      Wp.readSrc_mem iv.ebp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
+  · rw [show Impl.Argon2.X86.Derive.fr (argOff 5) = .mem ⟨.esp, argOff 5⟩ from rfl,
+      Wp.readSrc_mem iv.esp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
     simp
   refine ⟨hu.fb.store hp iv (d := passOff) (by decide) (by decide) mv, ?_⟩
   show v.mem.readW _ 32 = _

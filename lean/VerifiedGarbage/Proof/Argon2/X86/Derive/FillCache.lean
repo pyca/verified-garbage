@@ -448,7 +448,7 @@ theorem cacheWord_ok {s : State} {pass slice lane index ctr : Nat} {st : FillSta
   have a₅ : s₅.gpr .eax = BitVec.ofNat 32 (8 * (index % 128)) := by
     rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, h.pos.index, and127 (by omega_arith), dbl32, dbl32, dbl32]
     congr 1; omega_arith
-  refine wp_addm h₅.inv.ebp (h₅.inv.arg_in hp (i := 15) (by decide)) fun s₆ u₆ => ?_
+  refine wp_addm h₅.inv.esp (h₅.inv.arg_in hp (i := 15) (by decide)) fun s₆ u₆ => ?_
   have h₆ := h₅.of_keep (Divide.Keep.of_upd u₆ (by simp))
   have a₆ : s₆.gpr .eax = scrP s₀ + BitVec.ofNat 32 (8 * (index % 128)) := by
     rw [u₆.gpr, h₅.inv.arg hp (by decide), a₅, BitVec.add_comm]; rfl
@@ -512,7 +512,7 @@ theorem cacheCheck_ok {s : State} {pass slice lane index ctr : Nat} {st : FillSt
   have a₃ : s₃.gpr .eax = BitVec.ofNat 32 (index / 128 + 1) := by
     rw [u₃.gpr, u₂.gpr, u₁.gpr, h.pos.index, shr7 (by omega_arith), show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
       BitVec.ofNat_add_ofNat]
-  refine wp_cmpm h₃.inv.ebp (loc_in' hp h₃.inv (d := counterOff) (by decide)) fun s₄ f₄ _ z₄ => WP.block_nil ?_
+  refine wp_cmpm h₃.inv.esp (loc_in' hp h₃.inv (d := counterOff) (by decide)) fun s₄ f₄ _ z₄ => WP.block_nil ?_
   exact ⟨h₃.of_keep (Divide.Keep.of_fupd f₄), by rw [f₄.gpr, a₃], by rw [z₄, a₃, lw_mem f₄.mem]⟩
 
 /-- The address block of the index's group, regenerated unless it is cached. -/

@@ -7,8 +7,8 @@ public import VerifiedGarbage.Spec.Argon2.Contract
 /-!
 # Argon2 on x86 (32-bit): filling the memory
 
-The pass, lane, slice and index are in the locals (`ebp`), so every register
-but `ebp` and `esp` is free within a block's update (`fillBlock`):
+The pass, lane, slice and index are in the locals (`esp`), so every register
+but `esp` and the caller's `ebp` is free within a block's update (`fillBlock`):
 
 * the random word (J₁, J₂) is read from the previous block (data-dependent
   addressing) or from the cached address block in `scratch[6144, 7168)`,
@@ -39,8 +39,8 @@ open VG.Impl.Sha512.X86 (at_)
 /-- `++`, grouping to the right (see `Impl/Blake2/X86/CompressB.lean`). -/
 local infixr:65 " +++ " => HAppend.hAppend
 
-/-- `[ebp + d] := r` -/
-def st (d : Nat) (r : Reg) : Instr := .store (at_ .ebp d) r
+/-- `[esp + d] := r` -/
+def st (d : Nat) (r : Reg) : Instr := .store (at_ .esp d) r
 
 /-! ## Block addresses -/
 
@@ -189,11 +189,11 @@ def wrap : List Instr :=
   [.alu .add .eax (fr startOff), .alu .sub .eax (fr laneLenOff), .alu .sbb .edx (.reg .edx),
     .alu .and .edx (fr laneLenOff), .alu .add .eax (.reg .edx)]
 
-/-- The reference block's address, to `[ebp + tmpOff]`. -/
+/-- The reference block's address, to `[esp + tmpOff]`. -/
 def refPointer : List Instr :=
   [.mov .ecx (.reg .eax), .mov .eax (fr refLaneOff)] +++ blockAddr +++ [st tmpOff .eax]
 
-/-- The current block's address, to `[ebp + curOff]`. -/
+/-- The current block's address, to `[esp + curOff]`. -/
 def curPointer : List Instr := column +++ .mov .eax (fr laneOff) :: blockAddr +++ [st curOff .eax]
 
 def reference : Prog isa :=
@@ -233,11 +233,11 @@ def fillBlock : Prog isa := .seq randomSource (.seq reference (.seq fillCompress
 
 /-! ## The loops -/
 
-/-- `[ebp + d] += 1`, compared with `src`. -/
+/-- `[esp + d] += 1`, compared with `src`. -/
 def advance (d : Nat) (src : Src) : List Instr :=
   [.mov .eax (fr d), .alu .add .eax (.imm 1), st d .eax, .alu .cmp .eax src]
 
-/-- `[ebp + d] := v` -/
+/-- `[esp + d] := v` -/
 def setLocal (d : Nat) (v : BitVec 32) : List Instr := [.mov .eax (.imm v), st d .eax]
 
 /-- The first index of a segment: 2 in the first slice of the first pass

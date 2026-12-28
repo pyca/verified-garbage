@@ -137,12 +137,12 @@ theorem le32_arg (x : BitVec 32) : Spec.Argon2.le32 x.toNat = Spec.Blake2.wordBy
   simp only [Spec.Argon2.le32, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 theorem header_eq : Impl.Argon2.X86.Derive.header =
-    [.mov .eax (.mem ⟨.ebp, argOff 7⟩), .store ⟨.ebx, 768⟩ .eax,
-     .mov .eax (.mem ⟨.ebp, argOff 17⟩), .store ⟨.ebx, 772⟩ .eax,
-     .mov .eax (.mem ⟨.ebp, argOff 6⟩), .store ⟨.ebx, 776⟩ .eax,
-     .mov .eax (.mem ⟨.ebp, argOff 5⟩), .store ⟨.ebx, 780⟩ .eax,
+    [.mov .eax (.mem ⟨.esp, argOff 7⟩), .store ⟨.ebx, 768⟩ .eax,
+     .mov .eax (.mem ⟨.esp, argOff 17⟩), .store ⟨.ebx, 772⟩ .eax,
+     .mov .eax (.mem ⟨.esp, argOff 6⟩), .store ⟨.ebx, 776⟩ .eax,
+     .mov .eax (.mem ⟨.esp, argOff 5⟩), .store ⟨.ebx, 780⟩ .eax,
      .mov .eax (.imm 0x13), .store ⟨.ebx, 784⟩ .eax,
-     .mov .eax (.mem ⟨.ebp, argOff 0⟩), .store ⟨.ebx, 788⟩ .eax] := rfl
+     .mov .eax (.mem ⟨.esp, argOff 0⟩), .store ⟨.ebx, 788⟩ .eax] := rfl
 
 section
 variable {s₀ : State} (hp : DPre s₀)
@@ -329,8 +329,8 @@ theorem stFix_ok {s : State}
 theorem stCnt_ok {s : State}
     (h : Inv s₀ s ∧ Prm s₀ s ∧ s.gpr .ebx = scrP s₀ ∧
       Repr b (Spec.Blake2.init b 64 0) s.mem ((scrP s₀).setWidth 64) (Proof.Argon2.initialHeader (prm s₀))) :
-    WP isa (.block [.mov .eax (.imm 24), .store ⟨.ebp, countLoOff⟩ .eax, .mov .eax (.imm 0),
-      .store ⟨.ebp, countHiOff⟩ .eax]) s (HI s₀ (Proof.Argon2.initialHeader (prm s₀))) := by
+    WP isa (.block [.mov .eax (.imm 24), .store ⟨.esp, countLoOff⟩ .eax, .mov .eax (.imm 0),
+      .store ⟨.esp, countHiOff⟩ .eax]) s (HI s₀ (Proof.Argon2.initialHeader (prm s₀))) := by
   obtain ⟨i₅, pr₄, b₅, r₅⟩ := h
   refine wp_movi fun s₆ u₆ => ?_
   obtain i₆ := i₅.upd u₆ (by decide) (by decide)
@@ -577,8 +577,8 @@ theorem absC_ok {len : Nat} (hlen : len < 18) {data : List Byte} {c : Nat} {s : 
   rw [← List.append_nil (Impl.Argon2.X86.Derive.addCount _)]
   refine count_ok hp h.inv (x := (arg s₀ len).toNat) (arg s₀ len).isLt h.lo h.hi
     (fun t it mt => by
-      show readSrc t (.mem ⟨.ebp, argOff len⟩) = _
-      rw [VG.X86.Wp.readSrc_mem it.ebp (it.arg_in hp hlen), it.arg hp hlen, BitVec.ofNat_toNat,
+      show readSrc t (.mem ⟨.esp, argOff len⟩) = _
+      rw [VG.X86.Wp.readSrc_mem it.esp (it.arg_in hp hlen), it.arg hp hlen, BitVec.ofNat_toNat,
         BitVec.setWidth_eq])
     fun t it lo hi o g mt _ _ => WP.block_nil ⟨it, Prm.of_lw h.prm fun d hd => ?_, ?_, ?_, lo, hi⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
@@ -766,7 +766,7 @@ section
 # Argon2 on x86 (32-bit): calls of H′ in the derivation
 
 The derivation calls `vg_argon2_hprime` in a frame of its five arguments,
-`hprime(r, eax, edi, ecx, edx)` with `r` the input's pointer (`ebp` for the
+`hprime(r, eax, edi, ecx, edx)` with `r` the input's pointer (`ebx` for the
 first blocks of a lane, `esi` for the tag), from the body (`Inv`).
 `hcall_ok` runs one: its input lies in the memory matrix or the locals, its
 output in the memory matrix or `out`, and `scratch` is its working space. The
@@ -1450,22 +1450,24 @@ theorem initBlock_ok {s : State} (h : Inv s₀ s) (pr : Prm s₀ s) {h0 : List B
   refine wp_stloc hp i₁ (d := 64) (by decide) fun s₂ i₂ v₂ o₂ g₂ m₂ => ?_
   refine wp_stloc hp i₂ (d := 68) (by decide) fun s₃ i₃ v₃ o₃ g₃ m₃ => ?_
   refine wp_movi fun s₄ u₄ => wp_movi fun s₅ u₅ => wp_ldarg hp ((i₃.upd u₄ (by decide) (by decide)).upd u₅
-    (by decide) (by decide)) (i := 15) (by decide) fun s₆ u₆ => WP.block_nil ?_
-  obtain i₆ := ((i₃.upd u₄ (by decide) (by decide)).upd u₅ (by decide) (by decide)).upd u₆ (by decide) (by decide)
-  obtain m₆ : s₆.mem = s₃.mem := by rw [u₆.mem, u₅.mem, u₄.mem]
-  obtain g₆ : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → s₆.gpr r = s.gpr r := fun r a b d => by
-    rw [u₆.other _ d, u₅.other _ b, u₄.other _ a, g₃, g₂, u₁.other _ a]
-  have ebp₆ : s₆.gpr .ebp = E s₀ := i₆.ebp
-  obtain eax₆ : (s₆.gpr .eax).toNat = 72 := by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]; rfl
-  obtain ecx₆ : (s₆.gpr .ecx).toNat = 1024 := by rw [u₆.other _ (by decide), u₅.gpr]; rfl
-  obtain edi₆ : s₆.gpr .edi = s.gpr .edi := g₆ _ (by decide) (by decide) (by decide)
+    (by decide) (by decide)) (i := 15) (by decide) fun s₅' u₆ => wp_mov fun s₆ u₇ => WP.block_nil ?_
+  obtain i₅' := ((i₃.upd u₄ (by decide) (by decide)).upd u₅ (by decide) (by decide)).upd u₆ (by decide) (by decide)
+  obtain i₆ := i₅'.upd u₇ (by decide) (by decide)
+  obtain m₆ : s₆.mem = s₃.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem]
+  obtain g₆ : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebx → s₆.gpr r = s.gpr r := fun r a b d e => by
+    rw [u₇.other _ e, u₆.other _ d, u₅.other _ b, u₄.other _ a, g₃, g₂, u₁.other _ a]
+  obtain ebx₆ : s₆.gpr .ebx = E s₀ := by rw [u₇.gpr]; exact i₅'.esp
+  obtain eax₆ : (s₆.gpr .eax).toNat = 72 := by
+    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr]; rfl
+  obtain ecx₆ : (s₆.gpr .ecx).toNat = 1024 := by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]; rfl
+  obtain edi₆ : s₆.gpr .edi = s.gpr .edi := g₆ _ (by decide) (by decide) (by decide) (by decide)
   obtain O : (s₆.gpr .edi).setWidth 64 = matrixCell (memB s₀) (l * (prm s₀).laneLen + c) := by
     rw [edi₆, edi, cell_addr hp hcell]
   obtain sO : Region.Sub ⟨(s₆.gpr .edi).setWidth 64, (s₆.gpr .ecx).toNat⟩ (memR s₀) := by
     rw [O, ecx₆]; exact cell_in_mem hcell
   obtain hcell' : (l * (prm s₀).laneLen + c) * 1024 + 1024 ≤ blocksN s₀ * 1024 := by omega_arith
-  refine hcall_ok hp i₆ (r := .ebp) (by decide) u₆.gpr
-    ⟨locR s₀, by simp, 0, by rw [ebp₆]; simp, by rw [eax₆]; show 0 + 72 ≤ 144; omega_arith⟩ (by rw [ebp₆, eax₆]; omega_arith)
+  refine hcall_ok hp i₆ (r := .ebx) (by decide) (by rw [u₇.other _ (by decide)]; exact u₆.gpr)
+    ⟨locR s₀, by simp, 0, by rw [ebx₆]; simp, by rw [eax₆]; show 0 + 72 ≤ 144; omega_arith⟩ (by rw [ebx₆, eax₆]; omega_arith)
     ⟨memR s₀, by simp, (l * (prm s₀).laneLen + c) * 1024, by rw [O]; rfl, by rw [ecx₆]; exact hcell'⟩
     (by rw [edi₆, edi, ecx₆, add_nat (by omega_arith)]; omega_arith) (by rw [ecx₆]; decide)
     fun t it cs fr post => ⟨it, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -1477,10 +1479,10 @@ theorem initBlock_ok {s : State} (h : Inv s₀ s) (pr : Prm s₀ s) {h0 : List B
         o₂ d (by omega_arith) (by omega_arith), lw_mem u₁.mem]
   · rw [bytes_keep fr (h0_call hp (.inl sO)) (by omega_arith), m₆, m₃,
       loc_bytes_store hp (by decide) (by decide), m₂, loc_bytes_store hp (by decide) (by decide), u₁.mem, b0]
-  · rw [cs .esi (by decide), g₆ _ (by decide) (by decide) (by decide)]
+  · rw [cs .esi (by decide), g₆ _ (by decide) (by decide) (by decide) (by decide)]
   · rw [cs .edi (by decide), edi₆]
   · refine Proof.Argon2.blockAt_of_initialBytes _ _ _ _ _ ?_
-    rw [← O, ← ecx₆, post, ecx₆, ebp₆, eax₆, bytes72, m₆]
+    rw [← O, ← ecx₆, post, ecx₆, ebx₆, eax₆, bytes72, m₆]
     obtain w64 : s₃.mem.readW ((E s₀).setWidth 64 + BitVec.ofNat 64 64) 32 = BitVec.ofNat 32 c := by
       rw [← addr_eq (by omega_arith)]
       show lw s₀ s₃ 64 = _
@@ -1556,7 +1558,7 @@ theorem lane_ok {h0 : List Byte} {l : Nat} {s : State} (hl : l < lanesN s₀) (h
     rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), e₃,
       u₂.other _ (by decide), e₁, h.esi, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
       BitVec.ofNat_add_ofNat]
-  refine wp_cmpm i₇.ebp (i₇.arg_in hp (i := 7) (by decide)) fun t f c _ => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine wp_cmpm i₇.esp (i₇.arg_in hp (i := 7) (by decide)) fun t f c _ => WP.block_nil ⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · exact i₇.step (by rw [f.gpr]) (by rw [f.gpr]) f.rd f.wr (by rw [f.mem]; exact Frame.refl _ _)
   · exact p₃.of_mem (by rw [f.mem, m₇])
   · rw [f.mem, m₇, b₃]
@@ -1768,7 +1770,7 @@ theorem blockAddr_ok {s : State} (h : Inv s₀ s) (pr : Prm s₀ s) {lane col : 
       Wp.toNat_ofNat_lt lL, Wp.toNat_ofNat_lt (k := col) (by omega_arith), Nat.mod_eq_of_lt (by omega_arith)]
   refine dblA_ok 10 (by rw [e₃]; omega_arith) fun s₄ e₄ k₄ o₄ => ?_
   have i₄ := i₃.keep k₄
-  refine wp_addm i₄.ebp (i₄.arg_in hp (i := 13) (by decide)) fun s₅ u₅ => k s₅ ?_ ?_ ?_
+  refine wp_addm i₄.esp (i₄.arg_in hp (i := 13) (by decide)) fun s₅ u₅ => k s₅ ?_ ?_ ?_
   · rw [u₅.gpr, i₄.arg hp (by decide), BitVec.add_comm]
     congr 1
     apply BitVec.eq_of_toNat_eq
@@ -1829,7 +1831,7 @@ theorem column_ok {s : State} (h : Inv s₀ s) (pr : Prm s₀ s) {pass slice lan
   refine wp_ldloc hp i₁ (d := segLenOff) (by decide) fun s₂ u₂ => wp_mul fun s₃ a₃ _ k₃ _ => ?_
   have i₃ := (i₁.upd u₂ (by decide) (by decide)).keep k₃
   have m₃ : s₃.mem = s.mem := by rw [k₃.mem, u₂.mem, u₁.mem]
-  refine wp_addm i₃.ebp (loc_in' hp i₃ (d := indexOff) (by decide)) fun s₄ u₄ => wp_mov fun t u => k t ?_ ?_ ?_
+  refine wp_addm i₃.esp (loc_in' hp i₃ (d := indexOff) (by decide)) fun s₄ u₄ => wp_mov fun t u => k t ?_ ?_ ?_
   · have e : s₄.gpr .eax = BitVec.ofNat 32 (slice * (prm s₀).segmentLen + index) := by
       rw [u₄.gpr, a₃, u₂.other _ (by decide), u₁.gpr, u₂.gpr, lw_mem u₁.mem, ps.slice, pr.segLen,
         show s₃.mem.readW (addr (E s₀) indexOff) 32 = lw s₀ s₃ indexOff from rfl, lw_mem m₃, ps.index,

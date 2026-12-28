@@ -22,7 +22,7 @@ import VerifiedGarbage.Proof.Sha256.X86.Stream.Common
 
 `code_ok`: `Impl.Argon2.X86.Divide.code d` leaves `n / D` in `ecx` and
 `n mod D` in `eax`, for the numerator `n` in `ecx` and the divisor `D` at
-`[ebp + d]`, `0 < D < 2³¹`. After `k` bits (`bits_ok`) `ecx` holds the `32 - k`
+`[esp + d]`, `0 < D < 2³¹`. After `k` bits (`bits_ok`) `ecx` holds the `32 - k`
 bits of `n` not yet consumed above the quotient of the `k` consumed ones,
 and `eax` their remainder: each bit is one step of binary long division
 (`Proof.Argon2.divide_step`).
@@ -87,7 +87,7 @@ def Stage (n D k : Nat) (s : State) : Prop :=
 
 /-- One bit. -/
 theorem bit_ok {s : State} {D : BitVec 32} (hD : 0 < D.toNat) (hD2 : D.toNat < 2 ^ 31) {B : BitVec 32} {d : Nat}
-    (hb : s.gpr .ebp = B) (hin : InRegions (s.rd ++ s.wr) (addr B d) 4)
+    (hb : s.gpr .esp = B) (hin : InRegions (s.rd ++ s.wr) (addr B d) 4)
     (hDv : s.mem.readW (addr B d) 32 = D) {n k : Nat} (hn : n < 2 ^ 32) (hk : k < 32)
     (h : Stage n D.toNat k s) {is : List Instr} {Q : State → Prop}
     (hq : ∀ t, Stage n D.toNat (k + 1) t → Keep s t → WP isa (.block is) t Q) :
@@ -194,7 +194,7 @@ theorem bit_ok {s : State} {D : BitVec 32} (hD : 0 < D.toNat) (hD2 : D.toNat < 2
 
 theorem bits_ok {D : BitVec 32} (hD : 0 < D.toNat) (hD2 : D.toNat < 2 ^ 31) {B : BitVec 32} {d n : Nat}
     (hn : n < 2 ^ 32) {is : List Instr} {Q : State → Prop} :
-    ∀ k ≤ 32, ∀ s : State, s.gpr .ebp = B → InRegions (s.rd ++ s.wr) (addr B d) 4 →
+    ∀ k ≤ 32, ∀ s : State, s.gpr .esp = B → InRegions (s.rd ++ s.wr) (addr B d) 4 →
       s.mem.readW (addr B d) 32 = D → Stage n D.toNat 0 s →
       (∀ t, Stage n D.toNat k t → Keep s t → WP isa (.block is) t Q) →
       WP isa (.block (bits d k ++ is)) s Q
@@ -208,7 +208,7 @@ theorem bits_ok {D : BitVec 32} (hD : 0 < D.toNat) (hD2 : D.toNat < 2 ^ 31) {B :
 
 /-- The division: `ecx := n / D`, `eax := n mod D`. -/
 theorem code_ok {s : State} {D : BitVec 32} (hD : 0 < D.toNat) (hD2 : D.toNat < 2 ^ 31) {B : BitVec 32}
-    {d : Nat} (hb : s.gpr .ebp = B) (hin : InRegions (s.rd ++ s.wr) (addr B d) 4)
+    {d : Nat} (hb : s.gpr .esp = B) (hin : InRegions (s.rd ++ s.wr) (addr B d) 4)
     (hDv : s.mem.readW (addr B d) 32 = D) {is : List Instr} {Q : State → Prop}
     (hq : ∀ t, (t.gpr .ecx).toNat = (s.gpr .ecx).toNat / D.toNat →
       (t.gpr .eax).toNat = (s.gpr .ecx).toNat % D.toNat → Keep s t → WP isa (.block is) t Q) :
@@ -680,7 +680,7 @@ end
 /-!
 # Argon2 on x86 (32-bit): the state of the derivation's body
 
-`Inv s₀ s`: in the body, `esp` and `ebp` point to the locals (`E s₀`), the
+`Inv s₀ s`: in the body, `esp` points to the locals (`E s₀`), `ebp` is the caller's, the
 permissions are those of the body's entry, and memory has changed only in
 the memory matrix, `scratch`, the output, the locals and the 84 bytes of
 stack below them. The arguments, the inputs, the saved registers and the
@@ -857,7 +857,7 @@ theorem wr_mem (s₀ : State) {r : Region} (h : r ∈ s₀.wr) : r ∈ (entry s�
 /-- The state of the body. -/
 structure Inv (s₀ s : State) : Prop where
   esp : s.gpr .esp = E s₀
-  ebp : s.gpr .ebp = E s₀
+  ebp : s.gpr .ebp = (entry s₀).gpr .ebp
   rd : s.rd = s₀.rd
   wr : s.wr = (entry s₀).wr
   frame : Frame (bodyW s₀) (entry s₀).mem s.mem
@@ -968,7 +968,7 @@ theorem Inv.done {s : State} (h : Inv s₀ s) : BodyDone s₀ s := by
     · exact hp.ret_w _ (by simp)
     · exact hp.ret_w _ (by simp)
 
-/-- The arguments' addresses, from `ebp`. -/
+/-- The arguments' addresses, from `esp`. -/
 theorem arg_addr {i : Nat} (hi : i < 18) :
     addr (E s₀) (Impl.Argon2.X86.Derive.argOff i) = argAddr s₀ i := by
   have := hp.esp_lo; have := hp.esp_hi; have : (E0 s₀).toNat = (s₀.gpr .esp).toNat := rfl
@@ -1059,7 +1059,7 @@ section
 /-!
 # Argon2 on x86 (32-bit): the derivation's locals
 
-`lw s₀ s d`: the word at `[ebp + d]` in the body. A store to the locals keeps
+`lw s₀ s d`: the word at `[esp + d]` in the body. A store to the locals keeps
 the invariant and every other word (`Inv.store_loc`); writes to the memory
 matrix, `scratch`, the output or the stack below the locals keep all of them
 (`lw_keep`).
@@ -1071,7 +1071,7 @@ open VG VG.X86
 open VG.X86.Wp (Upd Mupd)
 open VG.Spec.Blake2 (bytesAt)
 
-/-- The word at `[ebp + d]`. -/
+/-- The word at `[esp + d]`. -/
 abbrev lw (s₀ s : State) (d : Nat) : BitVec 32 := s.mem.readW (addr (E s₀) d) 32
 
 section
@@ -1100,28 +1100,28 @@ theorem Inv.store_loc {s t : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 1
   · show t.mem.readW _ 32 = _
     rw [u.mem, lw_store hp (by omega_arith) he hde]
 
-/-- `mov [ebp + d], r` -/
+/-- `mov [esp + d], r` -/
 theorem wp_stloc {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 144) {r : Reg} {is : List Instr}
     {Q : State → Prop}
     (k : ∀ t, Inv s₀ t → lw s₀ t d = s.gpr r → (∀ e, e + 4 ≤ 236 → (d + 4 ≤ e ∨ e + 4 ≤ d) →
       lw s₀ t e = lw s₀ s e) → t.gpr = s.gpr → t.mem = s.mem.writeW (addr (E s₀) d) (s.gpr r) →
       WP isa (.block is) t Q) :
-    WP isa (.block (.store ⟨.ebp, d⟩ r :: is)) s Q :=
-  VG.X86.Wp.wp_stm h.ebp (loc_in hp h hd) fun t u =>
+    WP isa (.block (.store ⟨.esp, d⟩ r :: is)) s Q :=
+  VG.X86.Wp.wp_stm h.esp (loc_in hp h hd) fun t u =>
     let ⟨i, v, o⟩ := h.store_loc hp hd u
     k t i v o u.gpr u.mem
 
-/-- `mov r, [ebp + d]` -/
+/-- `mov r, [esp + d]` -/
 theorem wp_ldloc {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 144) {r : Reg} {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Upd s t r (lw s₀ s d) → WP isa (.block is) t Q) :
-    WP isa (.block (.mov r (.mem ⟨.ebp, d⟩) :: is)) s Q :=
-  VG.X86.Wp.wp_ldm h.ebp (loc_in' hp h hd) k
+    WP isa (.block (.mov r (.mem ⟨.esp, d⟩) :: is)) s Q :=
+  VG.X86.Wp.wp_ldm h.esp (loc_in' hp h hd) k
 
-/-- `mov r, [ebp + argOff i]` -/
+/-- `mov r, [esp + argOff i]` -/
 theorem wp_ldarg {s : State} (h : Inv s₀ s) {i : Nat} (hi : i < 18) {r : Reg} {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Upd s t r (arg s₀ i) → WP isa (.block is) t Q) :
-    WP isa (.block (.mov r (.mem ⟨.ebp, Impl.Argon2.X86.Derive.argOff i⟩) :: is)) s Q :=
-  VG.X86.Wp.wp_ldm h.ebp (h.arg_in hp hi) fun t u => k t (by rw [h.arg hp hi] at u; exact u)
+    WP isa (.block (.mov r (.mem ⟨.esp, Impl.Argon2.X86.Derive.argOff i⟩) :: is)) s Q :=
+  VG.X86.Wp.wp_ldm h.esp (h.arg_in hp hi) fun t u => k t (by rw [h.arg hp hi] at u; exact u)
 
 /-- The locals are outside the memory matrix, `scratch`, the output and the stack below them. -/
 theorem loc_disj {d : Nat} (hd : d + 4 ≤ 144) :
@@ -1147,14 +1147,9 @@ theorem lw_keep {s t : State} {rs : List Region} (f : Frame rs s.mem t.mem)
 
 end
 
-/-- The body's first instruction points `ebp` to the locals. -/
-theorem inv_start {s₀ : State} {is : List Instr} {Q : State → Prop}
-    (k : ∀ t, Inv s₀ t → t.mem = (entry s₀).mem → (∀ r, r ≠ .ebp → t.gpr r = (entry s₀).gpr r) →
-      WP isa (.block is) t Q) :
-    WP isa (.block (.mov .ebp (.reg .esp) :: is)) (entry s₀) Q :=
-  VG.X86.Wp.wp_mov fun t u => k t
-    ⟨by rw [u.other _ (by decide), entry_esp], by rw [u.gpr, entry_esp], by rw [u.rd, entry_rd],
-      by rw [u.wr], by rw [u.mem]; exact Frame.refl _ _⟩ u.mem u.other
+/-- The body starts in the invariant. -/
+theorem inv_start (s₀ : State) : Inv s₀ (entry s₀) :=
+  ⟨entry_esp s₀, rfl, entry_rd s₀, rfl, Frame.refl _ _⟩
 
 end VG.Proof.Argon2.X86.Derive
 
@@ -1163,8 +1158,7 @@ end
 /-!
 # Argon2 on x86 (32-bit): the parameters
 
-`parameters_ok`: the body's first instructions point `ebp` to the locals and
-store there `4 · lanes` (the divisor), the segment length (by the fixed-time
+`parameters_ok`: the body's first instructions store there `4 · lanes` (the divisor), the segment length (by the fixed-time
 division), the lane length and its size in bytes (`Prm`).
 -/
 
@@ -1217,7 +1211,7 @@ include hp
 
 theorem parameters_ok {is : List Instr} {Q : State → Prop}
     (k : ∀ t, Inv s₀ t → Prm s₀ t → WP isa (.block is) t Q) :
-    WP isa (.block ((.mov .ebp (.reg .esp) :: parameters) ++ is)) (entry s₀) Q := by
+    WP isa (.block (parameters ++ is)) (entry s₀) Q := by
   have hL := hp.lanes_lt
   have hL1 := hp.lanes_pos
   have hBl := hp.blocks_lt
@@ -1225,7 +1219,7 @@ theorem parameters_ok {is : List Instr} {Q : State → Prop}
   have hseg := hp.segLen_eq
   have hlane := hp.laneLen_eq
   simp only [parameters, Impl.Argon2.X86.Derive.fr, List.cons_append, List.append_assoc]
-  refine inv_start fun s₁ i₁ _ _ => ?_
+  have i₁ := inv_start s₀
   refine wp_ldarg hp i₁ (i := Impl.Argon2.X86.Derive.lanesArg) (by decide) fun s₂ u₂ => ?_
   have i₂ := i₁.upd u₂ (by decide) (by decide)
   refine wp_add fun s₃ u₃ _ => wp_add fun s₄ u₄ _ => ?_
@@ -1241,7 +1235,7 @@ theorem parameters_ok {is : List Instr} {Q : State → Prop}
   refine wp_ldarg hp i₅ (i := Impl.Argon2.X86.Derive.memoryCostArg) (by decide) fun s₆ u₆ => ?_
   have i₆ := i₅.upd u₆ (by decide) (by decide)
   have d₆ : lw s₀ s₆ divisorOff = s₄.gpr .eax := by rw [lw_mem u₆.mem, v₅]
-  refine Divide.code_ok (D := s₄.gpr .eax) (by rw [e₄]; omega_arith) (by rw [e₄]; omega_arith) i₆.ebp
+  refine Divide.code_ok (D := s₄.gpr .eax) (by rw [e₄]; omega_arith) (by rw [e₄]; omega_arith) i₆.esp
     (loc_in' hp i₆ (by decide)) d₆ fun s₇ c₇ _ k₇ => ?_
   have i₇ := i₆.keep k₇
   rw [u₆.gpr, e₄] at c₇

@@ -26,11 +26,10 @@ section
 /-!
 # Argon2 on x86 (32-bit): the derivation's taint analysis
 
-The body reads its arguments through `ebp`, which the taint analysis only
-knows to be public through `esp`. So its pieces are analysed from states
+The body reads its arguments through `esp`, above the locals. Its pieces are analysed from states
 with more permissions (`RelCT.taintW`, by `Exec.widen`): the locals and the
 saved registers as one writable region, the memory matrix, `scratch`, the
-output, and the arguments (`wide`). `τB sl` makes `esp` and `ebp`, the
+output, and the arguments (`wide`). `τB sl` makes `esp`, the
 arguments and the locals' slots `sl` public, and knows which arguments are
 the base addresses of the matrix, `scratch` and the output; `agreeB` gives it
 from what two runs of the body are known to share.
@@ -80,8 +79,8 @@ def wide (s₀ : State) : List Region :=
 /-- The taint state of the body, with the locals' slots `sl` and the registers
 `rs` public. -/
 def τB (sl : List (Nat × Nat × Nat)) (rs : List Reg := []) : VG.X86.Taint.T :=
-  { regs := .ofList (.esp :: .ebp :: rs), flags := false, lens := [160, 1024, 16384, 0, 72],
-    bases := [(.ebp, 4, 164), (.ebp, 0, 0), (.esp, 4, 164), (.esp, 0, 0)], slots := VG.Slots.ofList (sl ++ [(4, 0, 72)]),
+  { regs := .ofList (.esp :: rs), flags := false, lens := [160, 1024, 16384, 0, 72],
+    bases := [(.esp, 4, 164), (.esp, 0, 0)], slots := VG.Slots.ofList (sl ++ [(4, 0, 72)]),
     wbases := [(4, 52, 1), (4, 60, 2), (4, 64, 3)] }
 
 
@@ -210,11 +209,7 @@ theorem wf_wide (sl : List (Nat × Nat × Nat)) (rs : List Reg) {s : State} (h :
     · show ((E0 s₀ + BitVec.ofNat 32 4).setWidth 64).toNat + 72 ≤ 2 ^ 32
       rw [toNat_w, a4]; omega_using [hhi]
   · simp only [τB, List.mem_cons, List.not_mem_nil, or_false] at hp'
-    rcases hp' with rfl | rfl | rfl | rfl
-    · show addr (s.gpr .ebp) 164 = argAddr s₀ 0
-      rw [h.ebp]; exact arg_addr hp (i := 0) (by decide)
-    · show addr (s.gpr .ebp) 0 = (E s₀).setWidth 64
-      rw [h.ebp]; simp [addr]
+    rcases hp' with rfl | rfl
     · show addr (s.gpr .esp) 164 = argAddr s₀ 0
       rw [h.esp]; exact arg_addr hp (i := 0) (by decide)
     · show addr (s.gpr .esp) 0 = (E s₀).setWidth 64
@@ -279,9 +274,8 @@ theorem agreeB {s₀₁ s₀₂ s₁ s₂ : State} (hp₁ : DPre s₀₁) (hp₂
       fun i k hk => ?_, fun h0 => absurd h0 (Nat.lt_irrefl 0),
       fun _ _ h0 => absurd h0 (Nat.not_lt_zero _)⟩⟩
   · simp only [τB, RegSet.mem_ofList, List.mem_cons] at hr
-    rcases hr with rfl | rfl | hr
+    rcases hr with rfl | hr
     · rw [State.withRegions_gpr, State.withRegions_gpr, h₁.esp, h₂.esp, pb.E]
-    · rw [State.withRegions_gpr, State.withRegions_gpr, h₁.ebp, h₂.ebp, pb.E]
     · rw [State.withRegions_gpr, State.withRegions_gpr]; exact hrs r hr
   · have hlen := hok i k hk
     rw [show (τB sl rs).slots = VG.Slots.ofList (sl ++ [(4, 0, 72)]) from rfl, VG.Slots.has_ofList] at hk
@@ -730,7 +724,7 @@ theorem cacheWord1_ok {s : State} {pass slice lane index ctr : Nat} (h : W s₀ 
   have a₅ : s₅.gpr .eax = BitVec.ofNat 32 (8 * (index % 128)) := by
     rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, h.pos.index, and127 (by omega_arith), dbl32, dbl32, dbl32]
     congr 1; omega_arith
-  refine wp_addm h₅.inv.ebp (h₅.inv.arg_in hp (i := 15) (by decide)) fun s₆ u₆ => WP.block_nil
+  refine wp_addm h₅.inv.esp (h₅.inv.arg_in hp (i := 15) (by decide)) fun s₆ u₆ => WP.block_nil
     ⟨h₅.of_keep (Divide.Keep.of_upd u₆ (by simp)), ?_⟩
   rw [u₆.gpr, h₅.inv.arg hp (by decide), a₅, BitVec.add_comm]
 

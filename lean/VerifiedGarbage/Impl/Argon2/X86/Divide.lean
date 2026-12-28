@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.Sha512.X86
 /-!
 # Fixed-time unsigned division on x86 (32-bit)
 
-`ecx` holds the numerator and `[ebp + d]` the positive divisor, below 2³¹.
+`ecx` holds the numerator and `[esp + d]` the positive divisor, below 2³¹.
 Each of the 32 bits, from the most significant, takes the same eight
 instructions: `add ecx, ecx` shifts the next numerator bit out into CF
 (and makes room for a quotient bit at the bottom of `ecx`), `adc` shifts it
@@ -22,11 +22,11 @@ namespace VG.Impl.Argon2.X86.Divide
 open VG.X86
 open VG.Impl.Sha512.X86 (at_)
 
-/-- One bit of the division by `[ebp + d]`. -/
+/-- One bit of the division by `[esp + d]`. -/
 def bit (d : Nat) : List Instr :=
-  [.alu .add .ecx (.reg .ecx), .alu .adc .eax (.reg .eax), .alu .sub .eax (.mem (at_ .ebp d)),
+  [.alu .add .ecx (.reg .ecx), .alu .adc .eax (.reg .eax), .alu .sub .eax (.mem (at_ .esp d)),
     .alu .sbb .edx (.reg .edx), .alu .add .ecx (.imm 1), .alu .add .ecx (.reg .edx),
-    .alu .and .edx (.mem (at_ .ebp d)), .alu .add .eax (.reg .edx)]
+    .alu .and .edx (.mem (at_ .esp d)), .alu .add .eax (.reg .edx)]
 
 /-- `n` bits. -/
 def bits (d : Nat) : Nat → List Instr

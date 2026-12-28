@@ -172,8 +172,8 @@ theorem reduceLane_ok {s : State} {M : Array Block} {l : Nat} (h : RI s₀ M l s
       exact (loc_disj hp hd (memR s₀) (by simp)).sub_right (cell_in_mem b1)) (by decide)
   refine (advance_ok hp i₇ (d := laneOff) (n := l) (by decide) (by rw [lt₇ _ (by decide)]; exact h.lane)
     (by omega_using [hl, hlt]) (B := lanesN s₀) (by omega_using [hlt]) fun v iv _ => ?_).mono fun t ⟨it, mt, ct, _⟩ => ⟨?_, ct⟩
-  · rw [show Impl.Argon2.X86.Derive.fr (argOff Impl.Argon2.X86.Derive.lanesArg) = .mem ⟨.ebp, argOff 7⟩ from rfl,
-      Wp.readSrc_mem iv.ebp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
+  · rw [show Impl.Argon2.X86.Derive.fr (argOff Impl.Argon2.X86.Derive.lanesArg) = .mem ⟨.esp, argOff 7⟩ from rfl,
+      Wp.readSrc_mem iv.esp (iv.arg_in hp (by decide)), iv.arg hp (by decide)]
     simp
   obtain ⟨lt, _, ct⟩ := loc_store hp (d := laneOff) (by decide) mt
   obtain new : blockAt t₇.mem (matrixCell (memB s₀) 0) =
@@ -328,7 +328,7 @@ theorem body_ok : WP isa Impl.Argon2.X86.Derive.body (entry s₀) fun t => BodyD
       Spec.Argon2.derive (prm s₀) (pwB s₀) (saltB s₀) (secB s₀) (adB s₀) := by
   unfold Impl.Argon2.X86.Derive.body
   refine WP.seq ?_
-  rw [← List.append_nil (Instr.mov .ebp (.reg .esp) :: Impl.Argon2.X86.Derive.parameters)]
+  rw [← List.append_nil Impl.Argon2.X86.Derive.parameters]
   refine parameters_ok hp fun s₁ i₁ p₁ => WP.block_nil ?_
   refine WP.seq ((code_ok hp i₁ p₁).mono fun s₂ ⟨i₂, p₂, b₂⟩ => ?_)
   refine WP.seq ((memoryInit_ok hp i₂ p₂ b₂).mono fun s₃ ⟨i₃, p₃, m₃⟩ => ?_)
@@ -1411,21 +1411,26 @@ theorem nextBlock_w {h0 : List Byte} {l : Nat} {s : State} (h : IB s₀ h0 l 0 s
 
 /-- The instructions before `initBlock`'s call of H′. -/
 theorem ibBlk_ok {s : State} (h : Inv s₀ s) (c : Nat) :
-    WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 c)), .store (at_ .ebp columnOff) .eax,
-      .store (at_ .ebp laneWordOff) .esi, .mov .eax (.imm 72), .mov .ecx (.imm 1024),
-      .mov .edx (Impl.Argon2.X86.Derive.fr (argOff 15))]) s fun t => Inv s₀ t ∧ t.gpr .edx = scrP s₀ ∧
-      t.gpr .eax = 72 ∧ t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi := by
+    WP isa (.block [.mov .eax (.imm (BitVec.ofNat 32 c)), .store (at_ .esp columnOff) .eax,
+      .store (at_ .esp laneWordOff) .esi, .mov .eax (.imm 72), .mov .ecx (.imm 1024),
+      .mov .edx (Impl.Argon2.X86.Derive.fr (argOff 15)), .mov .ebx (.reg .esp)]) s fun t => Inv s₀ t ∧
+      t.gpr .edx = scrP s₀ ∧ t.gpr .eax = 72 ∧ t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi ∧
+      t.gpr .ebx = E s₀ := by
   refine wp_movi fun s₁ u₁ => ?_
   have i₁ := h.upd u₁ (by decide) (by decide)
   refine wp_stloc hp i₁ (d := 64) (by decide) fun s₂ i₂ _ _ g₂ _ => ?_
   refine wp_stloc hp i₂ (d := 68) (by decide) fun s₃ i₃ _ _ g₃ _ => ?_
   refine wp_movi fun s₄ u₄ => wp_movi fun s₅ u₅ => wp_ldarg hp ((i₃.upd u₄ (by decide) (by decide)).upd u₅
-    (by decide) (by decide)) (i := 15) (by decide) fun s₆ u₆ => WP.block_nil
-    ⟨((i₃.upd u₄ (by decide) (by decide)).upd u₅ (by decide) (by decide)).upd u₆ (by decide) (by decide),
-      u₆.gpr, by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr],
-      by rw [u₆.other _ (by decide), u₅.gpr],
-      by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), g₃, g₂,
-        u₁.other _ (by decide)]⟩
+    (by decide) (by decide)) (i := 15) (by decide) fun s₆ u₆ => ?_
+  have i₆ := ((i₃.upd u₄ (by decide) (by decide)).upd u₅ (by decide) (by decide)).upd u₆ (by decide) (by decide)
+  refine wp_mov fun s₇ u₇ => WP.block_nil
+    ⟨i₆.upd u₇ (by decide) (by decide),
+      by rw [u₇.other _ (by decide), u₆.gpr], by rw [u₇.other _ (by decide), u₆.other _ (by decide),
+        u₅.other _ (by decide), u₄.gpr],
+      by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr],
+      by rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
+        g₃, g₂, u₁.other _ (by decide)],
+      by rw [u₇.gpr]; exact i₆.esp⟩
 
 end
 
@@ -1436,8 +1441,9 @@ include T
 /-- `initBlock c` leaks the same trace in two runs at the same lane. -/
 theorem initBlock_rel {h₁ h₂ : List Byte} {l c : Nat} (hl : l < lanesN s₀₁) (hc : c < 2)
     (hchk : ∃ hc, (VG.Taint.check taint (τB [] []) (.block [.mov .eax (.imm (BitVec.ofNat 32 c)),
-      .store (at_ .ebp columnOff) .eax, .store (at_ .ebp laneWordOff) .esi, .mov .eax (.imm 72),
-      .mov .ecx (.imm 1024), .mov .edx (Impl.Argon2.X86.Derive.fr (argOff 15))]) hc).isSome = true) :
+      .store (at_ .esp columnOff) .eax, .store (at_ .esp laneWordOff) .esi, .mov .eax (.imm 72),
+      .mov .ecx (.imm 1024), .mov .edx (Impl.Argon2.X86.Derive.fr (argOff 15)), .mov .ebx (.reg .esp)])
+      hc).isSome = true) :
     RelCT isa (fun s₁ s₂ => IB s₀₁ h₁ l c s₁ ∧ IB s₀₂ h₂ l c s₂) (Impl.Argon2.X86.Derive.initBlock c)
       fun _ _ => True := by
   have pe := T.pb.prm_eq
@@ -1452,13 +1458,14 @@ theorem initBlock_rel {h₁ h₂ : List Byte} {l c : Nat} (hl : l < lanesN s₀�
         omega_using [hc, L2, this]
       exact ⟨by omega_using [this], this⟩
   have pre : ∀ {s₀ : State}, DPre s₀ → l < lanesN s₀ → ∀ {s t : State}, IB s₀ h₁ l c s ∨ IB s₀ h₂ l c s →
-      Inv s₀ t ∧ t.gpr .edx = scrP s₀ ∧ t.gpr .eax = 72 ∧ t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi →
+      Inv s₀ t ∧ t.gpr .edx = scrP s₀ ∧ t.gpr .eax = 72 ∧ t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi ∧
+        t.gpr .ebx = E s₀ →
       Inv s₀ t ∧ t.gpr .edx = scrP s₀ ∧
-        (∃ R ∈ [memR s₀, locR s₀], ∃ off, (t.gpr .ebp).setWidth 64 = R.base + BitVec.ofNat 64 off ∧
-          off + (t.gpr .eax).toNat ≤ R.len) ∧ (t.gpr .ebp).toNat + (t.gpr .eax).toNat ≤ 2 ^ 32 ∧
+        (∃ R ∈ [memR s₀, locR s₀], ∃ off, (t.gpr .ebx).setWidth 64 = R.base + BitVec.ofNat 64 off ∧
+          off + (t.gpr .eax).toNat ≤ R.len) ∧ (t.gpr .ebx).toNat + (t.gpr .eax).toNat ≤ 2 ^ 32 ∧
         (∃ R ∈ [memR s₀, outR s₀], ∃ off, (t.gpr .edi).setWidth 64 = R.base + BitVec.ofNat 64 off ∧
           off + (t.gpr .ecx).toNat ≤ R.len) ∧ (t.gpr .edi).toNat + (t.gpr .ecx).toNat ≤ 2 ^ 32 ∧
-        1 ≤ (t.gpr .ecx).toNat := fun {s₀} hp hl {s t} hs ⟨i, d, a, c', e⟩ => by
+        1 ≤ (t.gpr .ecx).toNat := fun {s₀} hp hl {s t} hs ⟨i, d, a, c', e, eb⟩ => by
     have hE := E_hi hp
     have hm := hp.mem_fits
     obtain ⟨hc', hk⟩ := cellF hp hl
@@ -1466,24 +1473,24 @@ theorem initBlock_rel {h₁ h₂ : List Byte} {l c : Nat} (hl : l < lanesN s₀�
       rw [e]; rcases hs with hs | hs <;> exact hs.2.2.2.2
     have an : (memP s₀ + BitVec.ofNat 32 ((l * (prm s₀).laneLen + c) * 1024)).toNat =
         (memP s₀).toNat + (l * (prm s₀).laneLen + c) * 1024 := add_nat (by omega_using [hm, hc'])
-    refine ⟨i, d, ⟨locR s₀, by simp, 0, by rw [i.ebp]; simp, by rw [a]; show 0 + 72 ≤ 144; decide⟩,
-      by rw [i.ebp, a]; show (E s₀).toNat + 72 ≤ 2 ^ 32; omega_using [hE],
+    refine ⟨i, d, ⟨locR s₀, by simp, 0, by rw [eb]; simp, by rw [a]; show 0 + 72 ≤ 144; decide⟩,
+      by rw [eb, a]; show (E s₀).toNat + 72 ≤ 2 ^ 32; omega_using [hE],
       ⟨memR s₀, by simp, (l * (prm s₀).laneLen + c) * 1024, by rw [ed, cell_addr hp hk]; rfl,
         by rw [c']; exact hc'⟩, by rw [ed, c', an]; show _ + 1024 ≤ 2 ^ 32; omega_using [hm, hc'],
       by rw [c']; decide⟩
   unfold Impl.Argon2.X86.Derive.initBlock Impl.Argon2.X86.Derive.hPrimeCall
   refine RelCT.seqW (T.leafI [] (fun s₁ s₂ h => ⟨h.1.1, h.2.1, by simp⟩) hchk)
     (G₁ := fun t => ∃ s, IB s₀₁ h₁ l c s ∧ Inv s₀₁ t ∧ t.gpr .edx = scrP s₀₁ ∧ t.gpr .eax = 72 ∧
-      t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi)
+      t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebx = E s₀₁)
     (G₂ := fun t => ∃ s, IB s₀₂ h₂ l c s ∧ Inv s₀₂ t ∧ t.gpr .edx = scrP s₀₂ ∧ t.gpr .eax = 72 ∧
-      t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi)
+      t.gpr .ecx = 1024 ∧ t.gpr .edi = s.gpr .edi ∧ t.gpr .ebx = E s₀₂)
     (fun s h => (ibBlk_ok T.hp₁ h.1 c).mono fun t ht => ⟨s, h, ht⟩)
     (fun s h => (ibBlk_ok T.hp₂ h.1 c).mono fun t ht => ⟨s, h, ht⟩) ?_
-  refine T.hcall_rel (r := .ebp) (by decide) fun s₁ s₂ ⟨a₁, g₁, k₁⟩ ⟨a₂, g₂, k₂⟩ =>
+  refine T.hcall_rel (r := .ebx) (by decide) fun s₁ s₂ ⟨a₁, g₁, k₁⟩ ⟨a₂, g₂, k₂⟩ =>
     ⟨pre T.hp₁ hl (.inl g₁) k₁, pre T.hp₂ (T.pb.lanesN_eq ▸ hl) (.inr g₂) k₂, ?_, ?_, ?_, ?_⟩
-  · rw [k₁.1.ebp, k₂.1.ebp, T.pb.E]
+  · rw [k₁.2.2.2.2.2, k₂.2.2.2.2.2, T.pb.E]
   · rw [k₁.2.2.1, k₂.2.2.1]
-  · rw [k₁.2.2.2.2, k₂.2.2.2.2, g₁.2.2.2.2, g₂.2.2.2.2, pe, T.pb.memP_eq]
+  · rw [k₁.2.2.2.2.1, k₂.2.2.2.2.1, g₁.2.2.2.2, g₂.2.2.2.2, pe, T.pb.memP_eq]
   · rw [k₁.2.2.2.1, k₂.2.2.2.1]
 
 /-- `initLane` leaks the same trace in two runs at the same lane. -/
@@ -1556,15 +1563,9 @@ include T
 /-- The parameters' block leaks the same trace in two runs. -/
 theorem parameters_rel :
     RelCT isa (fun s₁ s₂ => s₁ = entry s₀₁ ∧ s₂ = entry s₀₂)
-      (.block (.mov .ebp (.reg .esp) :: Impl.Argon2.X86.Derive.parameters)) fun _ _ => True := by
-  rw [← List.singleton_append]
-  refine RelCT.block_split (RelCT.seqW (F₁ := fun s => s = entry s₀₁) (F₂ := fun s => s = entry s₀₂)
-    (RelCT.taint (A := taint) (τr [.esp]) (fun s₁ s₂ h => agree_regs fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      rw [h.1, h.2, entry_esp, entry_esp, T.pb.E]) (by taint_decide))
-    (fun s h => by subst h; exact inv_start fun t i _ _ => WP.block_nil i)
-    (fun s h => by subst h; exact inv_start fun t i _ _ => WP.block_nil i) ?_)
-  exact T.leafI [] (fun s₁ s₂ h => ⟨h.1, h.2, by simp⟩) ⟨_, by taint_decide⟩
+      (.block Impl.Argon2.X86.Derive.parameters) fun _ _ => True :=
+  T.leafI [] (fun s₁ s₂ h => ⟨by rw [h.1]; exact inv_start s₀₁, by rw [h.2]; exact inv_start s₀₂, by simp⟩)
+    ⟨_, by taint_decide⟩
 
 /-- The body leaks the same trace in two runs with the same data-dependent
 references. -/
@@ -1582,11 +1583,11 @@ theorem body_rel
     (G₂ := fun t => Inv s₀₂ t ∧ Prm s₀₂ t)
     (fun s h => by
       subst h
-      rw [← List.append_nil (Instr.mov .ebp (.reg .esp) :: Impl.Argon2.X86.Derive.parameters)]
+      rw [← List.append_nil Impl.Argon2.X86.Derive.parameters]
       exact parameters_ok T.hp₁ fun t i p => WP.block_nil ⟨i, p⟩)
     (fun s h => by
       subst h
-      rw [← List.append_nil (Instr.mov .ebp (.reg .esp) :: Impl.Argon2.X86.Derive.parameters)]
+      rw [← List.append_nil Impl.Argon2.X86.Derive.parameters]
       exact parameters_ok T.hp₂ fun t i p => WP.block_nil ⟨i, p⟩) ?_
   refine RelCT.seqW T.code_rel (fun s h => code_ok T.hp₁ h.1 h.2) (fun s h => code_ok T.hp₂ h.1 h.2) ?_
   refine RelCT.seqW T.memoryInit_rel (fun s h => memoryInit_ok T.hp₁ h.1 h.2.1 h.2.2)
