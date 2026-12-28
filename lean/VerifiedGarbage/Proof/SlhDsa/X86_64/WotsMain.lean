@@ -2401,13 +2401,13 @@ theorem start_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
     simp only [List.mem_singleton] at hr; subst hr
     exact hE.reg.out_scr.sub_left (Offset.sub_base sig hl)) (by omega_using [hn])
 
-theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
-    (name : String) (hs : stk = 8 + T.stack) :
-    WP isa (Wots.wotsLeaves4 (L p) name T.code) σ (Wots4Post hE) := by
+/-- The restore, after the public keys. -/
+theorem end_ok (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) {t₁ t₂ : State} (h₁ : ChainInv hE p.len t₁)
+    (h₂ : Base hE t₂ ∧
+      t₂.mxcsr.extractLsb' 6 10 = σ.mxcsr.extractLsb' 6 10 ∧
+      (∀ k < 4, bytesAt t₂.mem (at' S (Layout.oN + (kp + k) * p.n)) p.n = wotsPkGen p skSeed pkSeed (wotsAdrs a16 (kp + k))) ∧
+      ∀ i' < p.len, sigC p t₂.mem sig i' = sigC p t₁.mem sig i') : WP isa (.block (restoreRegs 0)) t₂ (Wots4Post hE) := by
   have hn := hz.n32
-  refine WP.seq (WP.mono (start_ok hE hz) fun t h0 => ?_)
-  refine WP.seq (WP.mono (chains_ok hE hz T name hs h0) fun t₁ h₁ => ?_)
-  refine WP.seq (WP.mono (leaves_ok hE hz T name hs h₁) fun t₂ h₂ => ?_)
   refine restore_ok hE h₂.1 fun t₃ m₃ mx₃ cs₃ => ⟨cs₃, by rw [mx₃]; exact h₂.2.1, by rw [m₃]; exact h₂.1.frame,
     by rw [m₃]; exact h₂.1.env hz, by rw [m₃]; exact h₂.2.2.1, fun i hi => ?_⟩
   show bytesAt _ _ _ = _
@@ -2417,6 +2417,15 @@ theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
   by_cases hP : InR kp idx
   · rw [ite_eq_left (⟨hP, hi⟩ : InR kp idx ∧ i < p.len), ite_eq_left hP]
   · rw [ite_eq_right (fun h => hP h.1), ite_eq_right hP]
+
+theorem wots4_wp (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
+    (name : String) (hs : stk = 8 + T.stack) :
+    WP isa (Wots.wotsLeaves4 (L p) name T.code) σ (Wots4Post hE) := by
+  have hn := hz.n32
+  refine WP.seq (WP.mono (start_ok hE hz) fun t h0 => ?_)
+  refine WP.seq (WP.mono (chains_ok hE hz T name hs h0) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (leaves_ok hE hz T name hs h₁) fun t₂ h₂ => ?_)
+  exact end_ok hE hz h₁ h₂
 
 /-! ## The contract -/
 
@@ -2446,18 +2455,18 @@ theorem sig_flat (m : Mem) (sig : Addr) (n L : Nat) :
   simp only [at', Nat.zero_add] at this
   rwa [show sig + BitVec.ofNat 64 0 = sig from BitVec.add_zero sig] at this
 
-/-- The first part of `Verified`: from every state of the precondition,
-`wotsLeaves4` returns, keeping what the calling convention keeps, in a state
-of the postcondition. -/
-theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    ∀ s, (wots4Contract p (8 + T.stack)).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4 (L p) name T.code) s t s' ∧
-      abiPreserved s s' ∧ (wots4Contract p (8 + T.stack)).post s s' := by
+/-- Code that does what `Wots4Post` says from every entry state returns, from
+every state of the precondition, keeping what the calling convention keeps,
+in a state of the postcondition. -/
+theorem correct_of_wp (hz : Sz p) {stk : Nat} (hstk : stk + 8 ≤ 2 ^ 64) {c : Prog isa}
+    (h : ∀ {σ : State} {S sig : Addr} {kp idx : Nat} {pkSeed a16 skSeed : List Byte}
+      (hE : Entry p stk σ S sig kp idx pkSeed a16 skSeed), WP isa c σ (Wots4Post hE)) :
+    ∀ s, (wots4Contract p stk).pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (wots4Contract p stk).post s s' := by
   intro s ⟨hreg, ⟨pkSeed, a16, henv⟩, hkp4, hkpN, hidx, hdig⟩
-  have hE : Entry p (8 + T.stack) s (s.gpr .rdi) (s.gpr .rcx) (s.gpr .rsi).toNat (s.gpr .rdx).toNat pkSeed a16
+  have hE : Entry p stk s (s.gpr .rdi) (s.gpr .rcx) (s.gpr .rsi).toNat (s.gpr .rdx).toNat pkSeed a16
       (bytesAt s.mem (at' (s.gpr .rdi) Layout.oSkSeed) p.n) :=
     ⟨rfl, by simp, by simp, rfl, hreg, henv, rfl, hkp4, hkpN, hidx, hdig⟩
-  obtain ⟨t, s', he, q⟩ := wots4_wp hE hz T name rfl
-  have hstk : 8 + T.stack + 8 ≤ 2 ^ 64 := by have := T.stack_le; omega_using [this]
+  obtain ⟨t, s', he, q⟩ := h hE
   refine ⟨t, s', he, ⟨q.cs, q.frame.readW (r := retR s) (by simp [Region.Contains]) (wch_ret hz hreg hkpN hstk)
     (by decide), q.mx⟩, ?_⟩
   intro pkSeed' a16' skSeed' henv' hsk'
@@ -2471,4 +2480,11 @@ theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) 
   rw [sig_flat, sig_flat]
   exact flatMap_range_congr fun i hi => by have := q.sigs i hi; rw [ite_eq_right hP] at this; exact this
 
+/-- The first part of `Verified`: from every state of the precondition,
+`wotsLeaves4` returns, keeping what the calling convention keeps, in a state
+of the postcondition. -/
+theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    ∀ s, (wots4Contract p (8 + T.stack)).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4 (L p) name T.code) s t s' ∧
+      abiPreserved s s' ∧ (wots4Contract p (8 + T.stack)).post s s' :=
+  correct_of_wp hz (by have := T.stack_le; omega_using [this]) fun hE => wots4_wp hE hz T name rfl
 end VG.Proof.SlhDsa.X86_64.Wots4
