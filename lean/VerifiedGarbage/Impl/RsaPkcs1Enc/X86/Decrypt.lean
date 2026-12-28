@@ -123,46 +123,46 @@ def dCopy : List Instr :=
 
 /-- The registers `update`'s frame pushes: the state (`edi`), the count
 (`esi`, and `eax` its high word), the data (`edx`) and its length (`ecx`),
-the working space (`ebp`). -/
-abbrev upd6 : List Reg := [.ebp, .ecx, .edx, .eax, .esi, .edi]
+the working space (`ebx`). -/
+abbrev upd6 : List Reg := [.ebx, .ecx, .edx, .eax, .esi, .edi]
 
 /-- The registers `finalize`'s frame pushes: the state (`edi`), the count
 (`eax`, and `ecx` its high word), the digest's place (`edx`), the working
-space (`ebp`). -/
-abbrev fin5 : List Reg := [.ebp, .edx, .ecx, .eax, .edi]
+space (`ebx`). -/
+abbrev fin5 : List Reg := [.ebx, .edx, .ecx, .eax, .edi]
 
 /-- The registers HMAC's `init` frame pushes: the states (`edi`, `esi`), the
-key (`edx`) and its length (`ecx`), the working space (`ebp`). -/
-abbrev hi5 : List Reg := [.ebp, .ecx, .edx, .esi, .edi]
+key (`edx`) and its length (`ecx`), the working space (`ebx`). -/
+abbrev hi5 : List Reg := [.ebx, .ecx, .edx, .esi, .edi]
 
 /-- The registers HMAC's `finalize` frame pushes: the states (`edx`,
 `esi`), the count (`eax`, and `ecx` its high word), the MAC's place
-(`edi`), the working space (`ebp`). -/
-abbrev hf6 : List Reg := [.ebp, .edi, .ecx, .eax, .esi, .edx]
+(`edi`), the working space (`ebx`). -/
+abbrev hf6 : List Reg := [.ebx, .edi, .ecx, .eax, .esi, .edx]
 
 /-- `init(state)`. -/
 def shaInitArgs : List Instr := scr .edi sSt
 
 /-- `update(state, 0, D, k)`. -/
 def shaUpdArgs : List Instr :=
-  scr .edi sSt ++ [movI .esi 0, movI .eax 0] ++ scr .edx sD ++ [.mov .ecx (arg 4)] ++ scr .ebp sW
+  scr .edi sSt ++ [movI .esi 0, movI .eax 0] ++ scr .edx sD ++ [.mov .ecx (arg 4)] ++ scr .ebx sW
 
 /-- `finalize(state, k, DH)`. -/
 def shaFinArgs : List Instr :=
-  scr .edi sSt ++ [.mov .eax (arg 4), movI .ecx 0] ++ scr .edx sDH ++ scr .ebp sW
+  scr .edi sSt ++ [.mov .eax (arg 4), movI .ecx 0] ++ scr .edx sDH ++ scr .ebx sW
 
 /-- HMAC's `init(inner, outer, scratch + key, 32)`. -/
 def macInitArgs (key : Nat) : List Instr :=
-  scr .edi sSt ++ scr .esi sOuter ++ scr .edx key ++ [movI .ecx 32] ++ scr .ebp sW
+  scr .edi sSt ++ scr .esi sOuter ++ scr .edx key ++ [movI .ecx 32] ++ scr .ebx sW
 
 /-- `update(inner, 64, C, k)`. -/
 def kdkUpdArgs : List Instr :=
-  scr .edi sSt ++ [movI .esi 64, movI .eax 0, .mov .edx (arg 9), .mov .ecx (arg 4)] ++ scr .ebp sW
+  scr .edi sSt ++ [movI .esi 64, movI .eax 0, .mov .edx (arg 9), .mov .ecx (arg 4)] ++ scr .ebx sW
 
 /-- HMAC's `finalize(inner, outer, 64 + k, KDK)`. -/
 def kdkFinArgs : List Instr :=
   scr .edx sSt ++ scr .esi sOuter ++ [.mov .eax (arg 4), .alu .add .eax (.imm 64), movI .ecx 0] ++
-    scr .edi sKDK ++ scr .ebp sW
+    scr .edi sKDK ++ scr .ebx sW
 
 variable (F : Fns)
 
@@ -211,14 +211,14 @@ def msgPtr : List Instr := scr .ebx sMsg ++ [.mov .ecx (.mem (stk oI)), .mov .ed
 
 /-- `update(inner, 64, msg, len)`. -/
 def prfUpdArgs (len : Nat) : List Instr :=
-  scr .edi sSt ++ [movI .esi 64, movI .eax 0] ++ scr .edx sMsg ++ [movI .ecx len] ++ scr .ebp sW
+  scr .edi sSt ++ [movI .esi 64, movI .eax 0] ++ scr .edx sMsg ++ [movI .ecx len] ++ scr .ebx sW
 
 /-- HMAC's `finalize(inner, outer, 64 + len, scratch + dst + 32 i)`. -/
 def prfFinArgs (len dst : Nat) : List Instr :=
   scr .edx sSt ++ scr .esi sOuter ++ [movI .eax (64 + len), movI .ecx 0, .mov .edi (.mem (stk oI)),
     .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edi),
     .alu .add .edi (.reg .edi), .alu .add .edi (.reg .edi), .alu .add .edi (arg 21),
-    .alu .add .edi (.imm (BitVec.ofNat 32 dst))] ++ scr .ebp sW
+    .alu .add .edi (.imm (BitVec.ofNat 32 dst))] ++ scr .ebx sW
 
 /-- One more block: the counter to its slot, compared with the number of
 blocks. -/
@@ -258,17 +258,17 @@ def maskBody : List Instr := [.alu .add .eax (.reg .eax), .alu .add .eax (.imm 1
 
 def maskLoop : Prog isa := .loop (.block maskBody) .b
 
-/-- `CL` in `esi`, the mask in `edi`, `k - 11` in `ebp`, `AL` (`ebx`) zero
-and the candidates left (`ecx`) 128. -/
+/-- `CL` in `esi`, the mask in `edi`, `k - 11` in `AL`'s slot (`oAL`), `AL`
+(`ebx`) zero and the candidates left (`ecx`) 128. -/
 def alInit : List Instr :=
-  scr .esi sCL ++ [.mov .edi (.reg .eax), .mov .ebp (.reg .ecx), movI .ebx 0, movI .ecx 128]
+  scr .esi sCL ++ [.mov .edi (.reg .eax), .store (stk oAL) .ecx, movI .ebx 0, movI .ecx 128]
 
 /-- One candidate: `c = (256 CL[2i] + CL[2i + 1]) & mask` (`eax`), the mask
 `keep` (`edx`), all ones exactly when `c ≤ k - 11`, and
 `AL := AL ^ ((AL ^ c) & keep)`. -/
 def alBody : List Instr :=
   [.movzx8 .eax (at_ .esi 0), .shift .ror .eax 24, .movzx8 .edx (at_ .esi 1), .alu .or .eax (.reg .edx),
-    .alu .and .eax (.reg .edi), .mov .edx (.reg .ebp), .alu .sub .edx (.reg .eax), .alu .sbb .edx (.reg .edx),
+    .alu .and .eax (.reg .edi), .mov .edx (.mem (stk oAL)), .alu .sub .edx (.reg .eax), .alu .sbb .edx (.reg .edx),
     .alu .xor .edx (.imm (BitVec.allOnes 32)), .alu .xor .eax (.reg .ebx), .alu .and .eax (.reg .edx),
     .alu .xor .ebx (.reg .eax), .alu .add .esi (.imm 2), .alu .sub .ecx (.imm 1)]
 
@@ -290,19 +290,19 @@ def scanInit : List Instr :=
     movI .ebx 0, movI .edi 0]
 
 /-- Byte `i` (`edx`): the mask `z` (`eax`) of `EM[i] = 0`,
-`sep |= i & z & ~found`, `found |= z`. -/
+`sep |= i & z & ~found` and `found |= z`, as `eax := found | z`, then
+`found ^ eax = z & ~found`. -/
 def scanBody : List Instr :=
-  [.movzx8 .eax (at_ .esi 0), .alu .sub .eax (.imm 1), .alu .sbb .eax (.reg .eax), .mov .ebp (.reg .ebx),
-    .alu .xor .ebp (.imm (BitVec.allOnes 32)), .alu .and .ebp (.reg .eax), .alu .and .ebp (.reg .edx),
-    .alu .or .edi (.reg .ebp), .alu .or .ebx (.reg .eax), .alu .add .edx (.imm 1), .alu .add .esi (.imm 1),
-    .alu .sub .ecx (.imm 1)]
+  [.movzx8 .eax (at_ .esi 0), .alu .sub .eax (.imm 1), .alu .sbb .eax (.reg .eax), .alu .or .eax (.reg .ebx),
+    .alu .xor .ebx (.reg .eax), .alu .and .ebx (.reg .edx), .alu .or .edi (.reg .ebx), .mov .ebx (.reg .eax),
+    .alu .add .edx (.imm 1), .alu .add .esi (.imm 1), .alu .sub .ecx (.imm 1)]
 
 def scanLoop : Prog isa := .loop (.block scanBody) .ne
 
 /-- The validity mask `V` (`eax`, to its slot) of
 `EM[0] = 0 ∧ EM[1] = 2 ∧ found ∧ sep ≥ 10`; the selected length
 `len = AL ^ ((AL ^ L) & V)` (`edx`) for `L = k - sep - 1`; the mask `OK`
-of `r = 1` (to its slot); `k - len` (`ebx`), and `len` masked by `OK`
+of `r = 1` (to its slot); `len` (`ebx`), and `len` masked by `OK`
 (`edx`). -/
 def validBlock : List Instr :=
   [.mov .esi (arg 0), .movzx8 .eax (at_ .esi 0), .alu .sub .eax (.imm 1), .alu .sbb .eax (.reg .eax),
@@ -313,23 +313,23 @@ def validBlock : List Instr :=
     .mov .edx (arg 4), .alu .sub .edx (.reg .edi), .alu .sub .edx (.imm 1), .mov .ecx (.mem (stk oAL)),
     .alu .xor .edx (.reg .ecx), .alu .and .edx (.reg .eax), .alu .xor .edx (.reg .ecx),
     .mov .eax (.mem (stk oR)), .alu .xor .eax (.imm 1), .alu .sub .eax (.imm 1), .alu .sbb .eax (.reg .eax),
-    .store (stk oOK) .eax, .mov .ebx (arg 4), .alu .sub .ebx (.reg .edx), .alu .and .edx (.reg .eax)]
+    .store (stk oOK) .eax, .mov .ebx (.reg .edx), .alu .and .edx (.reg .eax)]
 
 /-- `*msg_len := len & OK`, as two words. -/
 def mlStore : List Instr := [.mov .esi (arg 2), .store (at_ .esi 0) .edx, movI .eax 0, .store (at_ .esi 4) .eax]
 
-/-- `out` in `esi`, `AM` in `edi`, the index `edx` from 0, and the bytes
-left `ecx` (`k`). -/
-def selInit : List Instr := [.mov .esi (arg 0)] ++ scr .edi sAM ++ [movI .edx 0, .mov .ecx (arg 4)]
+/-- `out` in `esi`, `AM` in `edi` and the bytes left `edx` (`k`). -/
+def selInit : List Instr := [.mov .esi (arg 0)] ++ scr .edi sAM ++ [.mov .edx (arg 4)]
 
 /-- Byte `i` (`edx`) of `out`:
-`(AM[i] ^ ((AM[i] ^ EM[i]) & V)) & ~(i < k - len ? ~0 : 0) & OK`. -/
+`(AM[i] ^ ((AM[i] ^ EM[i]) & V)) & ~(i < k - len ? ~0 : 0) & OK`, through
+`ecx`, with `i < k - len` as the borrow of `len - (k - i)` (`ebx - edx`). -/
 def selBody : List Instr :=
-  [.movzx8 .eax (at_ .esi 0), .movzx8 .ebp (at_ .edi 0), .alu .xor .eax (.reg .ebp),
-    .alu .and .eax (.mem (stk oV)), .alu .xor .eax (.reg .ebp), .mov .ebp (.reg .edx),
-    .alu .sub .ebp (.reg .ebx), .alu .sbb .ebp (.reg .ebp), .alu .xor .ebp (.imm (BitVec.allOnes 32)),
-    .alu .and .ebp (.mem (stk oOK)), .alu .and .eax (.reg .ebp), .store8 (at_ .esi 0) .al,
-    .alu .add .esi (.imm 1), .alu .add .edi (.imm 1), .alu .add .edx (.imm 1), .alu .sub .ecx (.imm 1)]
+  [.movzx8 .eax (at_ .esi 0), .movzx8 .ecx (at_ .edi 0), .alu .xor .eax (.reg .ecx),
+    .alu .and .eax (.mem (stk oV)), .alu .xor .eax (.reg .ecx), .mov .ecx (.reg .ebx),
+    .alu .sub .ecx (.reg .edx), .alu .sbb .ecx (.reg .ecx), .alu .xor .ecx (.imm (BitVec.allOnes 32)),
+    .alu .and .ecx (.mem (stk oOK)), .alu .and .eax (.reg .ecx), .store8 (at_ .esi 0) .al,
+    .alu .add .esi (.imm 1), .alu .add .edi (.imm 1), .alu .sub .edx (.imm 1)]
 
 def selLoop : Prog isa := .loop (.block selBody) .ne
 

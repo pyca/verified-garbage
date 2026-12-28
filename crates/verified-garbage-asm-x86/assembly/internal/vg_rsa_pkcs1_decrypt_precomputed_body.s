@@ -92,9 +92,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 1552
 	mov ecx, DWORD PTR [esp+140]
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -113,9 +113,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 0
 	mov edx, DWORD PTR [esp+208]
 	add edx, 208
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -133,9 +133,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 208
 	mov ecx, 32
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -152,9 +152,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov eax, 0
 	mov edx, DWORD PTR [esp+160]
 	mov ecx, DWORD PTR [esp+140]
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -176,9 +176,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov ecx, 0
 	mov edi, DWORD PTR [esp+208]
 	add edi, 240
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push edi
 	push ecx
 	push eax
@@ -226,9 +226,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 240
 	mov ecx, 32
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -246,9 +246,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 192
 	mov ecx, 10
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -275,9 +275,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	add edi, edi
 	add edi, DWORD PTR [esp+208]
 	add edi, 272
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push edi
 	push ecx
 	push eax
@@ -338,9 +338,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 240
 	mov ecx, 32
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -358,9 +358,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov edx, DWORD PTR [esp+208]
 	add edx, 192
 	mov ecx, 11
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -387,9 +387,9 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	add edi, edi
 	add edi, DWORD PTR [esp+208]
 	add edi, 528
-	mov ebp, DWORD PTR [esp+208]
-	add ebp, 2576
-	push ebp
+	mov ebx, DWORD PTR [esp+208]
+	add ebx, 2576
+	push ebx
 	push edi
 	push ecx
 	push eax
@@ -418,7 +418,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov esi, DWORD PTR [esp+208]
 	add esi, 272
 	mov edi, eax
-	mov ebp, ecx
+	mov DWORD PTR [esp+92], ecx
 	mov ebx, 0
 	mov ecx, 128
 25:
@@ -427,7 +427,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	movzx edx, BYTE PTR [esi+1]
 	or eax, edx
 	and eax, edi
-	mov edx, ebp
+	mov edx, DWORD PTR [esp+92]
 	sub edx, eax
 	sbb edx, edx
 	xor edx, -1
@@ -449,12 +449,11 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	movzx eax, BYTE PTR [esi]
 	sub eax, 1
 	sbb eax, eax
-	mov ebp, ebx
-	xor ebp, -1
-	and ebp, eax
-	and ebp, edx
-	or edi, ebp
-	or ebx, eax
+	or eax, ebx
+	xor ebx, eax
+	and ebx, edx
+	or edi, ebx
+	mov ebx, eax
 	add edx, 1
 	add esi, 1
 	sub ecx, 1
@@ -487,8 +486,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	sub eax, 1
 	sbb eax, eax
 	mov DWORD PTR [esp+100], eax
-	mov ebx, DWORD PTR [esp+140]
-	sub ebx, edx
+	mov ebx, edx
 	and edx, eax
 	mov esi, DWORD PTR [esp+132]
 	mov DWORD PTR [esi], edx
@@ -497,25 +495,23 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	mov esi, DWORD PTR [esp+124]
 	mov edi, DWORD PTR [esp+208]
 	add edi, 528
-	mov edx, 0
-	mov ecx, DWORD PTR [esp+140]
+	mov edx, DWORD PTR [esp+140]
 27:
 	movzx eax, BYTE PTR [esi]
-	movzx ebp, BYTE PTR [edi]
-	xor eax, ebp
+	movzx ecx, BYTE PTR [edi]
+	xor eax, ecx
 	and eax, DWORD PTR [esp+96]
-	xor eax, ebp
-	mov ebp, edx
-	sub ebp, ebx
-	sbb ebp, ebp
-	xor ebp, -1
-	and ebp, DWORD PTR [esp+100]
-	and eax, ebp
+	xor eax, ecx
+	mov ecx, ebx
+	sub ecx, edx
+	sbb ecx, ecx
+	xor ecx, -1
+	and ecx, DWORD PTR [esp+100]
+	and eax, ecx
 	mov BYTE PTR [esi], al
 	add esi, 1
 	add edi, 1
-	add edx, 1
-	sub ecx, 1
+	sub edx, 1
 	jne 27b
 	mov eax, DWORD PTR [esp+80]
 	lea esp, [esp+104]

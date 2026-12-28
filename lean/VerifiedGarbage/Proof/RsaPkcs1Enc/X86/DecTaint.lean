@@ -49,7 +49,7 @@ theorem amInit_taint : TaintOk [.esp] (.block amInit) := ⟨_, by taint_decide�
 theorem maskInit_taint : TaintOk [.esp] (.block maskInit) := ⟨_, by taint_decide⟩
 theorem maskBody_taint : TaintOk [.eax, .ecx] (.block maskBody) := ⟨_, by taint_decide⟩
 theorem alInit_taint : TaintOk [.esp] (.block alInit) := ⟨_, by taint_decide⟩
-theorem alBody_taint : TaintOk [.esi, .ecx] (.block alBody) := ⟨_, by taint_decide⟩
+theorem alBody_taint : TaintOk [.esp, .esi, .ecx] (.block alBody) := ⟨_, by taint_decide⟩
 theorem alSave_taint : TaintOk [.esp] (.block alSave) := ⟨_, by taint_decide⟩
 theorem scanInit_taint : TaintOk [.esp] (.block scanInit) := ⟨_, by taint_decide⟩
 theorem scanBody_taint : TaintOk [.esi, .ecx] (.block scanBody) := ⟨_, by taint_decide⟩
@@ -58,7 +58,7 @@ theorem validRest_taint : TaintOk [.esp, .esi] (.block (validBlock.drop 1)) := �
 theorem mlHead_taint : TaintOk [.esp] (.block (mlStore.take 1)) := ⟨_, by taint_decide⟩
 theorem mlRest_taint : TaintOk [.esi] (.block (mlStore.drop 1)) := ⟨_, by taint_decide⟩
 theorem selInit_taint : TaintOk [.esp] (.block selInit) := ⟨_, by taint_decide⟩
-theorem selBody_taint : TaintOk [.esp, .esi, .edi, .ecx] (.block selBody) := ⟨_, by taint_decide⟩
+theorem selBody_taint : TaintOk [.esp, .esi, .edi, .edx] (.block selBody) := ⟨_, by taint_decide⟩
 theorem fin_taint : TaintOk [.esp] (.block fin) := ⟨_, by taint_decide⟩
 
 end VG.Proof.RsaPkcs1Enc.X86.Dec
