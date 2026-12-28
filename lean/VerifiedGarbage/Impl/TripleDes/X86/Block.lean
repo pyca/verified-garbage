@@ -27,9 +27,9 @@ def savedRegs : List Reg := [.ebp, .ebx, .esi, .edi]
 def saveWithArg (slot : Nat) : List Instr :=
   ([.mov .eax (.mem (memOp .esp (4 * slot)))] : List Instr) ++
     savedRegs.zipIdx.map (fun (r, i) => .store (memOp .eax (4 * i)) r) ++
-    [rr .ebp .eax]
+    [rr .edx .eax]
 def blockRestore : List Instr :=
-  [rr .eax .ebp] ++ savedRegs.zipIdx.map fun (r, i) => .mov r (.mem (memOp .eax (4 * i)))
+  [rr .eax .edx] ++ savedRegs.zipIdx.map fun (r, i) => .mov r (.mem (memOp .eax (4 * i)))
 /-- Where the encryption block saves the caller's registers: the words
 after its 21 slots. -/
 def encSaveAt : Nat := 128

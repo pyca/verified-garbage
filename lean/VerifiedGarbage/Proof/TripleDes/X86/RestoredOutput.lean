@@ -310,15 +310,15 @@ open VG.Proof.Rc2.X86 (addr32 Keep)
 
 /-- The round-key pointer and the count of rounds left, words 4 and 5 of
 the working space. -/
-def roundKeyPtr (s : State) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .ebp) 4) 32
-def roundCount (s : State) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .ebp) 5) 32
+def roundKeyPtr (s : State) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .edx) 4) 32
+def roundCount (s : State) : BitVec 32 := s.mem.readW (wordAddr (s.gpr .edx) 5) 32
 
 /-- The working space past the saved registers. -/
-def workRegion (s : State) : Region := ⟨addr32 (s.gpr .ebp) + BitVec.ofNat 64 16, 432⟩
+def workRegion (s : State) : Region := ⟨addr32 (s.gpr .edx) + BitVec.ofNat 64 16, 432⟩
 
-theorem counter_ptr_sep (s : State) (fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32) :
-    Mem.Sep (wordAddr (s.gpr .ebp) 5) 4 (wordAddr (s.gpr .ebp) 4) 4 := by
-  change Mem.Sep (addr (s.gpr .ebp) 20) 4 (addr (s.gpr .ebp) 16) 4
+theorem counter_ptr_sep (s : State) (fit : (s.gpr .edx).toNat + 512 ≤ 2 ^ 32) :
+    Mem.Sep (wordAddr (s.gpr .edx) 5) 4 (wordAddr (s.gpr .edx) 4) 4 := by
+  change Mem.Sep (addr (s.gpr .edx) 20) 4 (addr (s.gpr .edx) 16) 4
   rw [addr_eq (by omega_using [fit]), addr_eq (by omega_using [fit])]
   exact Offset.sep _ (by decide) (by decide) (by decide)
 
@@ -328,14 +328,14 @@ def scratchArg (s : State) (slot : Nat) : BitVec 32 :=
   s.mem.readW (wordAddr (s.gpr .esp) slot) 32
 
 def Saved (original current : State) : Prop :=
-  ∀ i < 4, current.mem.readW (addr32 (current.gpr .ebp) + BitVec.ofNat 64 (4 * i)) 32 =
+  ∀ i < 4, current.mem.readW (addr32 (current.gpr .edx) + BitVec.ofNat 64 (4 * i)) 32 =
     original.gpr (savedReg i)
 
 structure SavePost (slot : Nat) (original current : State) : Prop where
-  bp : current.gpr .ebp = scratchArg original slot
+  bp : current.gpr .edx = scratchArg original slot
   rd : current.rd = original.rd
   wr : current.wr = original.wr
-  reg : ∀ r, r ≠ .eax → r ≠ .ebp → current.gpr r = original.gpr r
+  reg : ∀ r, r ≠ .eax → r ≠ .edx → current.gpr r = original.gpr r
   saved : Saved original current
   frame : Frame [⟨addr32 (scratchArg original slot), 16⟩] original.mem current.mem
 
@@ -346,7 +346,7 @@ theorem saveWithArg_ok (s : State) (slot : Nat)
     WP isa (.block (saveWithArg slot)) s (SavePost slot s) := by
   have code : saveWithArg slot =
       (([.mov .eax (.mem (memOp .esp (4 * slot)))] : List Instr) ++
-        VG.Proof.Rc2.X86.saveCode .eax savedReg 4) ++ [rr .ebp .eax] := by
+        VG.Proof.Rc2.X86.saveCode .eax savedReg 4) ++ [rr .edx .eax] := by
     unfold saveWithArg
     congr 1
   rw [code, WP.block_append_iff, WP.block_append_iff]
@@ -365,7 +365,7 @@ theorem saveWithArg_ok (s : State) (slot : Nat)
   apply WP.mono (VG.Proof.Rc2.X86.saveCode_ok s₀ .eax savedReg 4 (by decide)
     (by rw [ptr₀]; omega_using [fit]) hw₀)
   intro s₁ h₁
-  refine WP.of_runBlock ⟨s₁.setReg .ebp (s₁.gpr .eax), by
+  refine WP.of_runBlock ⟨s₁.setReg .edx (s₁.gpr .eax), by
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, rr, readSrc, Option.map_some], ?_⟩
   have ptr₁ : s₁.gpr .eax = scratchArg s slot := by rw [h₁.1]; exact ptr₀
   refine ⟨ptr₁, h₁.2.1, h₁.2.2.1, ?_, ?_, ?_⟩
@@ -387,23 +387,23 @@ structure RestorePost (original origin current : State) : Prop where
   rd : current.rd = origin.rd
   wr : current.wr = origin.wr
   sp : current.gpr .esp = origin.gpr .esp
-  ptr : current.gpr .eax = origin.gpr .ebp
+  ptr : current.gpr .eax = origin.gpr .edx
 
 theorem blockRestore_ok (original s : State) (hsaved : Saved original s)
-    (fit : (s.gpr .ebp).toNat + 512 ≤ 2 ^ 32)
+    (fit : (s.gpr .edx).toNat + 512 ≤ 2 ^ 32)
     (hread : ∀ i < 4, InRegions (s.rd ++ s.wr)
-      (addr32 (s.gpr .ebp) + BitVec.ofNat 64 (4 * i)) 4) :
+      (addr32 (s.gpr .edx) + BitVec.ofNat 64 (4 * i)) 4) :
     WP isa (.block blockRestore) s (RestorePost original s) := by
-  have code : blockRestore = ([rr .eax .ebp] : List Instr) ++
+  have code : blockRestore = ([rr .eax .edx] : List Instr) ++
       VG.Proof.Rc2.X86.restoreCode .eax savedReg (List.range 4) := by
     unfold blockRestore
     congr 1
   rw [code, WP.block_append_iff]
-  let s₀ := s.setReg .eax (s.gpr .ebp)
+  let s₀ := s.setReg .eax (s.gpr .edx)
   refine WP.of_runBlock ⟨s₀, by
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, rr, readSrc, Option.map_some]
     rfl, ?_⟩
-  have hptr : s₀.gpr .eax = s.gpr .ebp := gpr_setReg_self _ _ _
+  have hptr : s₀.gpr .eax = s.gpr .edx := gpr_setReg_self _ _ _
   have hregs : (List.range 4).map savedReg = savedRegs := by decide
   have separate : ∀ i ∈ List.range 4, savedReg i ≠ .eax := by decide
   have h := VG.Proof.Rc2.X86.restoreCode_ok s₀ .eax savedReg (List.range 4)
@@ -419,16 +419,16 @@ theorem blockRestore_ok (original s : State) (hsaved : Saved original s)
     (h₁.2.reg .eax (by decide)).trans hptr⟩
 
 theorem savedSlot_work_disjoint (s : State) (i : Nat) (hi : i < 4) :
-    (⟨addr32 (s.gpr .ebp) + BitVec.ofNat 64 (4 * i), 4⟩ : Region).Disjoint (workRegion s) :=
+    (⟨addr32 (s.gpr .edx) + BitVec.ofNat 64 (4 * i), 4⟩ : Region).Disjoint (workRegion s) :=
   Offset.disjoint _ (by omega_using [hi]) (by omega_using [hi]) (by decide)
 
 theorem Saved.congr {original s t : State} (hs : Saved original s)
-    (hbase : t.gpr .ebp = s.gpr .ebp) (hf : Frame [workRegion s] s.mem t.mem) :
+    (hbase : t.gpr .edx = s.gpr .edx) (hf : Frame [workRegion s] s.mem t.mem) :
     Saved original t := by
   intro i hi
   rw [hbase]
-  have hm := hf.readW (a := addr32 (s.gpr .ebp) + BitVec.ofNat 64 (4 * i)) (w := 32)
-    (r := ⟨addr32 (s.gpr .ebp) + BitVec.ofNat 64 (4 * i), 4⟩)
+  have hm := hf.readW (a := addr32 (s.gpr .edx) + BitVec.ofNat 64 (4 * i)) (w := 32)
+    (r := ⟨addr32 (s.gpr .edx) + BitVec.ofNat 64 (4 * i), 4⟩)
     (Region.contains_self _ _) (fun q hq => by
       obtain rfl := List.mem_singleton.mp hq
       exact savedSlot_work_disjoint s i hi) (by decide)
