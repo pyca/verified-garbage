@@ -9,7 +9,6 @@ vg_chacha20_xor_ssse3:
 	mov DWORD PTR [eax+256], ebx
 	mov DWORD PTR [eax+260], esi
 	mov DWORD PTR [eax+264], edi
-	mov DWORD PTR [eax+268], ebp
 	mov edx, esi
 	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
@@ -670,6 +669,5 @@ vg_chacha20_xor_ssse3:
 	mov ebx, DWORD PTR [eax+256]
 	mov esi, DWORD PTR [eax+260]
 	mov edi, DWORD PTR [eax+264]
-	mov ebp, DWORD PTR [eax+268]
 	ret
 	.p2align 6

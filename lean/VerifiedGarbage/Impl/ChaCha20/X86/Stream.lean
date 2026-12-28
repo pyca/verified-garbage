@@ -16,7 +16,7 @@ at `[esp + 4]`, `[esp + 8]`, …. The streaming state of
   first);
 * `[192, 256)`: the copy of the 16-word state that `vg_chacha20_xor` is
   given (it leaves its state unspecified), `[256, 576)`: its working space;
-* `[576, 592)`: our caller's `ebx, esi, edi, ebp`; `[600, 608)`: the number
+* `[576, 588)`: our caller's `ebx, esi, edi`; `[600, 608)`: the number
   of bytes left after `apply`, stored there first since the block function
   overwrites `[64, 320)`.
 
@@ -95,7 +95,7 @@ arguments where they are kept, and compares the bytes left in the buffered
 block (`eax`) with `len` (`ecx`). -/
 def start : List Instr :=
   [.store (at_ .eax 576) .ebx, .store (at_ .eax 580) .esi, .store (at_ .eax 584) .edi,
-   .store (at_ .eax 588) .ebp, .store (at_ .eax 600) .ecx, .store (at_ .eax 604) .edx,
+   .store (at_ .eax 600) .ecx, .store (at_ .eax 604) .edx,
    .mov .ebx (.reg .eax), .mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 12)),
    .mov .eax (.mem (at_ .ebx 128)), .alu .and .eax (.imm 63), .mov .ecx (.reg .edi),
    .alu .cmp .eax (.reg .edi)]
@@ -153,7 +153,7 @@ def part3 : Prog isa :=
 def finish : List Instr :=
   [.mov .eax (.mem (at_ .ebx 600)), .store (at_ .ebx 128) .eax, .mov .eax (.mem (at_ .ebx 604)),
    .store (at_ .ebx 132) .eax, .mov .esi (.mem (at_ .ebx 580)), .mov .edi (.mem (at_ .ebx 584)),
-   .mov .ebp (.mem (at_ .ebx 588)), .mov .ebx (.mem (at_ .ebx 576)), .mov .eax (.imm 1)]
+   .mov .ebx (.mem (at_ .ebx 576)), .mov .eax (.imm 1)]
 
 def apply (v : Callee) : Prog isa :=
   .seq (.block [.mov .eax (.mem (at_ .esp 4))]) (.seq (.block check)

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_xor() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEImYAAEAAImwBAEAAIm4CAEAAImoDAEAAInyiceLXCQEi3QkCItMJAyD+UE="
+        r#".base64 "i0QkEImYAAEAAImwBAEAAIm4CAEAAInyiceLXCQEi3QkCItMJAyD+UE="
 jb 20f
 21:
 .base64 "8w9vI2YPcMQA8w9/B2YPcMRV8w9/RxBmD3DEqvMPf0cgZg9wxP/zD39HMPMPb2MQZg9wxADzD39HQGYPcMRV8w9/R1BmD3DEqvMPf0dgZg9wxP/zD39HcPMPb2MgZg9wxADzD3+HgAAAAGYPcMRV8w9/h5AAAABmD3DEqvMPf4egAAAAZg9wxP/zD3+HsAAAAPMPb2MwZg9wxADzD3+HwAAAAGYPcMRV8w9/h9AAAABmD3DEqvMPf4fgAAAAZg9wxP/zD3+H8AAAAItDMImHwAAAAImHEAEAAIPAAYmHxAAAAImHFAEAAIPAAYmHyAAAAImHGAEAAIPAAYmHzAAAAImHHAEAAIPAAfMPb18w8w9vZ0DzD293cPMPb6+AAAAA8w9vv8AAAADzD2+P0AAAALgKAAAA"
@@ -212,7 +212,7 @@ jne 260b
 259:
 256:
 253:
-.base64 "ifiLmAABAACLsAQBAACLuAgBAACLqAwBAADD"
+.base64 "ifiLmAABAACLsAQBAACLuAgBAADD"
 .p2align 6"#,
         vg_chacha20_block = sym crate::chacha20::vg_chacha20_block::vg_chacha20_block,
     )

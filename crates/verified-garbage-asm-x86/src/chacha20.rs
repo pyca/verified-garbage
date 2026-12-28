@@ -67,7 +67,7 @@ pub(crate) unsafe extern "C" fn vg_chacha20_apply_ssse3(state: *mut [u64; 96], d
     core::arch::naked_asm!(
         r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
 jb 20f
-.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
+.base64 "iZhAAgAAibBEAgAAibhIAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
 jmp 23f
 22:
@@ -96,7 +96,7 @@ je 28f
 jne 29b
 28:
 27:
-.base64 "i4NYAgAAiYOAAAAAi4NcAgAAiYOEAAAAi7NEAgAAi7tIAgAAi6tMAgAAi5tAAgAAuAEAAAA="
+.base64 "i4NYAgAAiYOAAAAAi4NcAgAAiYOEAAAAi7NEAgAAi7tIAgAAi5tAAgAAuAEAAAA="
 jmp 21f
 20:
 .base64 "uAAAAAA="
@@ -127,7 +127,7 @@ pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *
     core::arch::naked_asm!(
         r#".base64 "i0QkBIuIgAAAAIuQhAAAACtMJAyD2gA="
 jb 20f
-.base64 "iZhAAgAAibBEAgAAibhIAgAAiahMAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
+.base64 "iZhAAgAAibBEAgAAibhIAgAAiYhYAgAAiZBcAgAAicOLdCQIi3wkDIuDgAAAAIPgP4n5Ofg="
 jb 22f
 jmp 23f
 22:
@@ -156,7 +156,7 @@ je 28f
 jne 29b
 28:
 27:
-.base64 "i4NYAgAAiYOAAAAAi4NcAgAAiYOEAAAAi7NEAgAAi7tIAgAAi6tMAgAAi5tAAgAAuAEAAAA="
+.base64 "i4NYAgAAiYOAAAAAi4NcAgAAiYOEAAAAi7NEAgAAi7tIAgAAi5tAAgAAuAEAAAA="
 jmp 21f
 20:
 .base64 "uAAAAAA="

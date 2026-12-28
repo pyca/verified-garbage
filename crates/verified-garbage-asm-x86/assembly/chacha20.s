@@ -109,7 +109,6 @@ vg_chacha20_apply_ssse3:
 	mov DWORD PTR [eax+576], ebx
 	mov DWORD PTR [eax+580], esi
 	mov DWORD PTR [eax+584], edi
-	mov DWORD PTR [eax+588], ebp
 	mov DWORD PTR [eax+600], ecx
 	mov DWORD PTR [eax+604], edx
 	mov ebx, eax
@@ -207,7 +206,6 @@ vg_chacha20_apply_ssse3:
 	mov DWORD PTR [ebx+132], eax
 	mov esi, DWORD PTR [ebx+580]
 	mov edi, DWORD PTR [ebx+584]
-	mov ebp, DWORD PTR [ebx+588]
 	mov ebx, DWORD PTR [ebx+576]
 	mov eax, 1
 	jmp 21f
@@ -243,7 +241,6 @@ vg_chacha20_apply:
 	mov DWORD PTR [eax+576], ebx
 	mov DWORD PTR [eax+580], esi
 	mov DWORD PTR [eax+584], edi
-	mov DWORD PTR [eax+588], ebp
 	mov DWORD PTR [eax+600], ecx
 	mov DWORD PTR [eax+604], edx
 	mov ebx, eax
@@ -341,7 +338,6 @@ vg_chacha20_apply:
 	mov DWORD PTR [ebx+132], eax
 	mov esi, DWORD PTR [ebx+580]
 	mov edi, DWORD PTR [ebx+584]
-	mov ebp, DWORD PTR [ebx+588]
 	mov ebx, DWORD PTR [ebx+576]
 	mov eax, 1
 	jmp 21f
