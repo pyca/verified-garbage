@@ -100,18 +100,11 @@ theorem ct_tmp (c : Cfg) : c.sl CT + 9 * (8 * c.n) ≤ c.sl TMP ∨ c.sl TMP + 8
 
 /-! ## The powers' working slots and temporary area -/
 
-theorem invTbl_none (_ : c.inverse = none) : c.invTbl = c.sl CT := rfl
+theorem invTbl_none (h : c.inverse = none) : c.invTbl = c.sl CT := by
+  rw [Cfg.invTbl, ite_eq_right fun l => l.1 h]
+theorem invSave_none (h : c.inverse = none) : c.invSave = c.sl CT + 9 * (8 * c.n) := by
+  rw [Cfg.invSave, ite_eq_right fun l => l.1 h, invTbl_none h]
 theorem invTmp_none (h : c.inverse = none) : c.invTmp = c.sl TMP := by simp only [Cfg.invTmp, h]
-
-theorem invTbl_ge (hc : BaseCfgOk c) : c.sl CT ≤ c.invTbl := by
-  rcases hc.inv_at with h | h
-  · rw [invTbl_none h]
-  · exact h.1
-
-theorem invTbl_le (hc : BaseCfgOk c) : c.invTbl + 9 * (8 * c.n) ≤ size c := by
-  rcases hc.inv_at with h | h
-  · rw [invTbl_none h]; exact ct_le c hc.n10
-  · have := h.2.2.1; omega_arith
 
 theorem invSaveLen_le (c : Cfg) : c.invSaveLen ≤ 48 := by
   unfold Cfg.invSaveLen Cfg.invKept Cfg.invRegs
@@ -119,58 +112,81 @@ theorem invSaveLen_le (c : Cfg) : c.invSaveLen ≤ 48 := by
 
 theorem invSaveLen_le_room (c : Cfg) : c.invSaveLen ≤ c.invRoom := Nat.le_add_right _ _
 
-theorem invTbl_le8 (hc : BaseCfgOk c) : c.invTbl + (9 * (8 * c.n) + c.invRoom) ≤ size c := by
+theorem invTbl_ge (hc : BaseCfgOk c) : c.sl nslots ≤ c.invTbl := by
   rcases hc.inv_at with h | h
-  · rw [invTbl_none h, sl_eq c CT]
+  · rw [invTbl_none h]; exact Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (by decide) (by decide) (by decide))
+  · exact h.1.1
+
+theorem invSave_ge (hc : BaseCfgOk c) : c.sl nslots ≤ c.invSave := by
+  rcases hc.inv_at with h | h
+  · rw [invSave_none h]
+    have := sl_lt c (i := nslots) (j := CT) (by decide) (by decide) (by decide)
+    omega_arith
+  · exact h.2.1.1
+
+theorem invTbl_le (hc : BaseCfgOk c) : c.invTbl + 9 * (8 * c.n) ≤ size c := by
+  rcases hc.inv_at with h | h
+  · rw [invTbl_none h]; exact ct_le c hc.n10
+  · exact h.1.2.2
+
+theorem invSave_le (hc : BaseCfgOk c) : c.invSave + c.invRoom ≤ size c := by
+  rcases hc.inv_at with h | h
+  · rw [invSave_none h, sl_eq c CT]
     have := hc.n10
     have := invSaveLen_le c
-    show 64 + 8 * c.n * 69 + (9 * (8 * c.n) + (c.invSaveLen + 8 * (3 * c.n + 1))) ≤ size c
+    show 64 + 8 * c.n * 69 + 9 * (8 * c.n) + (c.invSaveLen + 8 * (3 * c.n + 1)) ≤ size c
     have := size_cases c
     omega_arith
-  · have := h.2.2.1; omega_arith
+  · exact h.2.1.2.2
 
 theorem invTmp_ge64 (hc : BaseCfgOk c) : 64 ≤ c.invTmp := by
   rcases hc.inv_at with h | h
   · rw [invTmp_none h]; exact sl_ge64 c _
-  · rcases h.2.2.2 with h' | h'
-    · rw [h'.1]; exact Nat.le_add_right _ _
-    · have := sl_ge64 c CT
-      have := sl_ge64 c nslots
-      omega_arith
+  · rcases h.2.2.2.2.2.2 with h' | h'
+    · rw [h']; exact Nat.le_add_right _ _
+    · exact Nat.le_trans (sl_ge64 c nslots) h'.1
 
 theorem invTbl8 (hc : BaseCfgOk c) : c.invTbl % 8 = 0 := by
   rcases hc.inv_at with h | h
   · rw [invTbl_none h]; exact sl_mod8 c _
-  · exact h.2.1
+  · exact h.1.2.1
+
+theorem invSave8 (hc : BaseCfgOk c) : c.invSave % 8 = 0 := by
+  rcases hc.inv_at with h | h
+  · rw [invSave_none h]; have := sl_mod8 c CT; omega_arith
+  · exact h.2.1.2.1
 
 theorem invTmp8 (hc : BaseCfgOk c) : c.invTmp % 8 = 0 := by
   rcases hc.inv_at with h | h
   · rw [invTmp_none h]; exact sl_mod8 c _
-  · rcases h.2.2.2 with h' | h'
-    · rw [h'.1]; simp only [slot, Nat.mul_assoc]; omega_arith
-    · exact h'.2.2.1
+  · exact h.2.2.1.1
 
 theorem invTmp_le (hc : BaseCfgOk c) : c.invTmp + 8 * c.n ≤ size c := by
   rcases hc.inv_at with h | h
   · rw [invTmp_none h]; exact sl_le c hc.n10 (by decide)
-  · rcases h.2.2.2 with h' | h'
-    · rw [h'.1]; have := hc.n10; simp only [slot, TMP]; have := size_cases c; omega_arith
-    · exact h'.2.1
+  · exact h.2.2.1.2
 
 theorem invTbl_tmp (hc : BaseCfgOk c) :
     c.invTbl + 9 * (8 * c.n) ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invTbl := by
   rcases hc.inv_at with h | h
   · rw [invTbl_none h, invTmp_none h]; exact ct_tmp c
-  · rcases h.2.2.2 with h' | h'
-    · exact Or.inr (by omega_arith)
-    · rcases h'.1 with h'' | h''
-      · exact Or.inl (by omega_arith)
-      · exact Or.inr (by omega_arith)
+  · exact h.2.2.2.2.1
+
+theorem invTbl_save (hc : BaseCfgOk c) :
+    c.invTbl + 9 * (8 * c.n) ≤ c.invSave ∨ c.invSave + c.invRoom ≤ c.invTbl := by
+  rcases hc.inv_at with h | h
+  · rw [invTbl_none h, invSave_none h]; exact Or.inl (Nat.le_refl _)
+  · exact h.2.2.2.1
 
 /-- A numbered slot below the tables is below the powers' working slots. -/
 theorem sl_invTbl (hc : BaseCfgOk c) {i : Nat} (hi : i < 45) (hT : i ≠ TMP) :
     c.sl i + 8 * c.n ≤ c.invTbl :=
-  Nat.le_trans (sl_lt c (show i < CT by unfold CT; omega_arith) hT) (invTbl_ge hc)
+  Nat.le_trans (sl_lt c (show i < nslots from hi) hT) (invTbl_ge hc)
+
+/-- A numbered slot below the tables is below the registers and arguments of the inversions. -/
+theorem sl_le_invSave (hc : BaseCfgOk c) {i : Nat} (hi : i < 45) (hT : i ≠ TMP) :
+    c.sl i + 8 * c.n ≤ c.invSave :=
+  Nat.le_trans (sl_lt c (show i < nslots from hi) hT) (invSave_ge hc)
 
 /-- A numbered slot below the tables, but `TMP`, is apart from the powers'
 temporary area. -/
@@ -178,34 +194,26 @@ theorem sl_invTmp (hc : BaseCfgOk c) {i : Nat} (hi : i < 45) (hT : i ≠ TMP) :
     c.sl i + 8 * c.n ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.sl i := by
   rcases hc.inv_at with h | h
   · rw [invTmp_none h]; exact sl_apart c hT
-  · rcases h.2.2.2 with h' | h'
-    · rw [h'.1]; exact sl_apart_raw_tmp c hT
-    · rcases h'.1 with h'' | h''
-      · have := sl_invTbl hc hi hT
-        exact Or.inl (by omega_arith)
-      · have := sl_lt c (j := nslots) (by unfold nslots; omega_arith) hT (by decide)
-        exact Or.inl (by omega_arith)
+  · rcases h.2.2.2.2.2.2 with h' | h'
+    · rw [h']; exact sl_apart_raw_tmp c hT
+    · exact Or.inl (Nat.le_trans (sl_lt c (show i < nslots from hi) hT) h'.1)
 
-/-- The room past the working slots is apart from the temporary area, with them. -/
-theorem invRoom_tmp (hc : BaseCfgOk c) (hI : c.inverse ≠ none) :
-    c.invTbl + 9 * (8 * c.n) + c.invRoom ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invTbl := by
+/-- The room for registers and arguments is apart from the temporary area. -/
+theorem invSave_tmp (hc : BaseCfgOk c) (hI : c.inverse ≠ none) :
+    c.invSave + c.invRoom ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invSave := by
   rcases hc.inv_at with h | h
   · exact absurd h hI
-  · rcases h.2.2.2 with h' | h'
-    · have := h.1; exact Or.inr (by omega_arith)
-    · rcases h'.1 with h'' | h''
-      · exact Or.inl h''
-      · exact Or.inr (by omega_arith)
+  · exact h.2.2.2.2.2.1
 
-/-- The shared inversion's arguments follow its working slots and the registers it keeps. -/
+/-- The shared inversion's arguments follow the registers it keeps. -/
 theorem invArg_eq (c : Cfg) (i : Nat) :
-    c.invArg i = c.invTbl + 9 * (8 * c.n) + c.invSaveLen + 8 * c.n * i := rfl
+    c.invArg i = c.invSave + c.invSaveLen + 8 * c.n * i := rfl
 
 theorem invRoom_eq (c : Cfg) : c.invRoom = c.invSaveLen + 8 * (3 * c.n + 1) := rfl
 
 /-- Past the registers, the room is the arguments. -/
 theorem invArg_mod8 (hc : BaseCfgOk c) (i : Nat) : c.invArg i % 8 = 0 := by
-  have := invTbl8 hc
+  have := invSave8 hc
   rw [invArg_eq, Cfg.invSaveLen, Nat.mul_assoc 8 c.n i]; omega_arith
 
 theorem invLayS (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} (hn : M.n = c.n) (m : Nat) :
@@ -215,9 +223,13 @@ theorem invLayS (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} (hn : M.n
   have e0 := invArg_eq c 0
   have e1 := invArg_eq c 1
   have r := invRoom_eq c
-  have t := invTbl_le8 hc
-  have tt := invRoom_tmp hc hI
+  have t := invTbl_le hc
+  have t' := invSave_le hc
+  have ts := invTbl_save hc
+  have tt := invSave_tmp hc hI
+  have tm := invTbl_tmp hc
   have a := sl_invTbl hc (i := ACC) (by decide) (by decide)
+  have a' := sl_le_invSave hc (i := ACC) (by decide) (by decide)
   simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] at e0 e1
   refine ⟨by rw [show (c.invS M m).M.n = c.n from hn]; exact hc.n4, by rw [show (c.invS M m).M.n = c.n from hn]; exact h7,
     ?_, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -232,11 +244,11 @@ theorem invLayS (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} (hn : M.n
   · exact invTmp8 hc
   · exact Or.inl (by omega_arith)
   · exact Or.inl a
-  · exact Or.inr (by omega_arith)
+  · omega_arith
   · exact sl_invTmp hc (by decide) (by decide)
   · omega_arith
   · exact Or.inr (by omega_arith)
-  · exact Or.inr (by omega_arith)
+  · omega_arith
   · omega_arith
   · exact Or.inr (by omega_arith)
 

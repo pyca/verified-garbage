@@ -165,7 +165,7 @@ theorem tbl_apart_slW {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ TMP) (j
 /-- What a power writes: `ACC`, its table (and, for a function, where it
 keeps registers) and the temporary area. -/
 abbrev chainWc (c : Cfg) : List (Nat × Nat) :=
-  [(c.sl ACC, 8 * c.n), (c.invTbl, 9 * (8 * c.n) + c.invRoom), (c.invTmp, 8 * c.n)]
+  [(c.sl ACC, 8 * c.n), (c.invTbl, 9 * (8 * c.n)), (c.invSave, c.invRoom), (c.invTmp, 8 * c.n)]
 
 theorem invW_cover {P : InvCfg} (ha : P.acc = c.sl ACC) (ht : P.tbl = c.invTbl) (hn : P.M.n = c.n)
     (hm : P.M.tmp = c.invTmp) : ∀ w ∈ invW P, ∃ w' ∈ chainWc c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
@@ -173,9 +173,8 @@ theorem invW_cover {P : InvCfg} (ha : P.acc = c.sl ACC) (ht : P.tbl = c.invTbl) 
   simp only [invW, ha, ht, hn, hm, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
-  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, by dsimp only; omega_arith⟩
-  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Nat.le_refl _,
-      Nat.le_refl _⟩
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨_, by simp only [List.mem_cons, true_or, or_true], Nat.le_refl _, Nat.le_refl _⟩
 
 theorem chainWN_cover (c : Cfg) :
     ∀ w ∈ chainW c.powN, ∃ w' ∈ chainWc c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
@@ -183,35 +182,33 @@ theorem chainWN_cover (c : Cfg) :
   simp only [chainW, Cfg.powN, ChainCfg.ofExp, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
-  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, by
-      have : c.MN'.n = c.n := rfl
-      dsimp only; omega_arith⟩
-  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), Nat.le_refl _,
-      Nat.le_refl _⟩
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), Nat.le_refl _, Nat.le_refl _⟩
 
 theorem fixedOk_chainWc (hc : BaseCfgOk c) : FixedOk c (chainWc c) := by
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (show 12 < ACC by decide)))
   · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_invTbl hc (show 12 < 45 by decide) (by decide)))
+  · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_le_invSave hc (show 12 < 45 by decide) (by decide)))
   · rcases hc.inv_at with h | h
     · have H : FixedOk c (slW c [TMP]) := fixedOk_slW (by simp)
       simpa only [slW, List.map_cons, List.map_nil, invTmp_none h] using H _ (List.mem_cons_self ..)
-    · rcases h.2.2.2 with h' | h'
-      · exact Or.inl ⟨h'.1, rfl⟩
-      · have := sl_invTbl hc (show 12 < 45 by decide) (by decide)
-        have := sl_lt c (i := 12) (j := nslots) (by decide) (by decide) (by decide)
-        exact Or.inr (by rcases h'.1 with h'' | h'' <;> (dsimp only; omega_arith))
+    · rcases h.2.2.2.2.2.2 with h' | h'
+      · exact Or.inl ⟨h', rfl⟩
+      · have := sl_lt c (i := 12) (j := nslots) (by decide) (by decide) (by decide)
+        exact Or.inr (by have := h'.1; dsimp only; omega_arith)
 
 /-- A slot but `ACC` and `TMP` is apart from what a power writes. -/
 theorem apart_chainWc (hc : BaseCfgOk c) {i : Nat} (hi : i < 45) (hl : i ∉ [ACC, TMP]) :
     ∀ w ∈ chainWc c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   intro w hw
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hw hl
-  rcases hw with rfl | rfl | rfl
+  rcases hw with rfl | rfl | rfl | rfl
   · exact sl_apart c hl.1
   · exact Or.inl (sl_invTbl hc hi hl.2)
+  · exact Or.inl (sl_le_invSave hc hi hl.2)
   · exact sl_invTmp hc hi hl.2
 
 /-- The flag survives a power and changes of other slots. -/
@@ -264,11 +261,11 @@ theorem modOkA_inv {M : Mod} (hc : BaseCfgOk c) {m : Nat} {base : Addr} {mem : M
       rw [htmp]; exact e
     rcases hc.inv_at with h | h
     · exact hM.call f m' (hT (invTmp_none h))
-    · rcases h.2.2.2 with h' | h'
+    · rcases h.2.2.2.2.2.2 with h' | h'
       · have hn10 := hc.n10
         have ht : slot c.n TMP ≠ Mont.moAt c.n := by simp only [slot, TMP, Mont.moAt]; omega_arith
-        simp only [Mont.callOf, hn, h'.1, ht, ite_false, reduceCtorEq] at e
-      · simp only [Mont.callOf, hn, h'.2.2.2, ite_false, reduceCtorEq] at e
+        simp only [Mont.callOf, hn, h', ht, ite_false, reduceCtorEq] at e
+      · simp only [Mont.callOf, hn, h'.2, ite_false, reduceCtorEq] at e
 
 /-- `ACC = RZ^(p - 2)` (in Montgomery form), by divsteps, inline. -/
 theorem pPowI_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (size c))
@@ -304,19 +301,12 @@ theorem nPowI_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base (
 
 theorem invSave_facts (hc : BaseCfgOk c) (hI : c.inverse ≠ none) :
     (c.invSave + c.invSaveLen ≤ c.invTmp ∨ c.invTmp + 8 * c.n ≤ c.invSave) ∧ c.invSave % 8 = 0 ∧
-      c.invSave = c.invTbl + 9 * (8 * c.n) ∧ c.invSave + c.invSaveLen ≤ size c := by
-  rcases hc.inv_at with h | h
-  · exact absurd h hI
-  · have := h.2.1
-    have := h.1
-    have := h.2.2.1
-    have := invSaveLen_le_room c
-    refine ⟨?_, by unfold Cfg.invSave; omega_arith, rfl, by unfold Cfg.invSave; omega_arith⟩
-    rcases h.2.2.2 with h' | h'
-    · exact Or.inr (by unfold Cfg.invSave; omega_arith)
-    · rcases h'.1 with h'' | h''
-      · exact Or.inl (by unfold Cfg.invSave; omega_arith)
-      · exact Or.inr (by unfold Cfg.invSave; omega_arith)
+      (c.invTbl + 9 * (8 * c.n) ≤ c.invSave ∨ c.invSave + c.invSaveLen ≤ c.invTbl) ∧ c.invSave + c.invSaveLen ≤ size c := by
+  have := invSaveLen_le_room c
+  have := invSave_le hc
+  have := invSave_tmp hc hI
+  have := invTbl_save hc
+  exact ⟨by omega_arith, invSave8 hc, by omega_arith, by omega_arith⟩
 
 /-- The words from `d` hold `g` of the registers `rs`, in order. -/
 def SavedAt (m : Mem) (base : Addr) (g : Reg → BitVec 64) : Nat → List Reg → Prop
@@ -379,7 +369,7 @@ theorem invKept_ne_x0 (c : Cfg) : ∀ r ∈ c.invKept, r ≠ .x0 := by
 /-- The registers a function changes: `clob`'s, but those it keeps. -/
 def invClob (c : Cfg) : List Reg := (clob c.n).filter fun r => r ∉ c.invKept
 
-/-- A power `body` between saving `invKept` past its working slots and
+/-- A power `body` between saving `invKept` at `invSave` and
 restoring them: the function keeps them, and writes no more than `chainWc`. -/
 theorem invFn_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {body : Prog isa} {s : State}
     {base : Addr} (hs : Scr s base (size c)) {R : Mem → Mem → Prop}
@@ -415,7 +405,7 @@ theorem invFn_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {body : Prog isa} 
     simp only [List.mem_append, List.mem_singleton] at hw
     rcases hw with rfl | hw
     · have := invSaveLen_le_room c
-      exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega_arith, by dsimp only; omega_arith⟩
+      exact ⟨(c.invSave, c.invRoom), by simp only [List.mem_cons, true_or, or_true], Nat.le_refl _, by dsimp only; omega_arith⟩
     · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
 
 /-- `x30` into lane 0 of `v29`. -/
@@ -495,22 +485,13 @@ theorem invSave_apart (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {P : InvCfg} 
     (ht : P.tbl = c.invTbl) (hn : P.M.n = c.n) (hm : P.M.tmp = c.invTmp) :
     ∀ w ∈ invW P, c.invSave + c.invSaveLen ≤ w.1 ∨ w.1 + w.2 ≤ c.invSave := by
   obtain ⟨h1, -, h3, -⟩ := invSave_facts hc hI
-  have := sl_invTbl hc (i := ACC) (by decide) (by decide)
+  have := sl_le_invSave hc (i := ACC) (by decide) (by decide)
   intro w hw
   simp only [invW, ha, ht, hn, hm, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact Or.inr (by dsimp only; omega_arith)
-  · exact Or.inr (by dsimp only; omega_arith)
   · dsimp only; omega_arith
-
-/-- A slot below the tables, but `TMP`, is apart from where a function keeps registers. -/
-theorem sl_invSave (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {i : Nat} (hi : i < 45) (hT : i ≠ TMP) :
-    ∀ w ∈ [(c.invSave, c.invSaveLen)], c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
-  obtain ⟨-, -, h3, -⟩ := invSave_facts hc hI
-  have := sl_invTbl hc hi hT
-  intro w hw
-  rw [List.mem_singleton.mp hw]
-  exact Or.inl (by dsimp only; omega_arith)
+  · dsimp only; omega_arith
 
 /-- The arguments of the shared inversion. -/
 theorem invArgs_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat}
@@ -524,13 +505,13 @@ theorem invArgs_ok (hc : BaseCfgOk c) {M : Mod} {m : Nat}
       Outside base (c.invArg 0) (8 * (3 * c.n + 1)) s.mem t.mem := by
   have hnw := hs.nowrap
   have r := invRoom_eq c
-  have hle := invTbl_le8 hc
+  have hle := invSave_le hc
   have e0 := invArg_eq c 0
   have e1 := invArg_eq c 1
   have e2 := invArg_eq c 2
   have e3 := invArg_eq c 3
-  have lm := sl_invTbl hc hjm hjT
-  have lb := sl_invTbl hc hb45 hbT
+  have lm := sl_le_invSave hc hjm hjT
+  have lb := sl_le_invSave hc hb45 hbT
   simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] at e0 e1
   have a8 := fun i => invArg_mod8 hc i
   simp only [Cfg.invArgs, List.append_assoc, hmo]
@@ -572,14 +553,14 @@ theorem invShared_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} {m b
         toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl b) c.n) ^ (m - 2) := by
   have hnw := hs.nowrap
   have r := invRoom_eq c
-  have hle := invTbl_le8 hc
+  have hle := invSave_le hc
   have e0 := invArg_eq c 0
   have e1 := invArg_eq c 1
   have e2 := invArg_eq c 2
   have e3 := invArg_eq c 3
   simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] at e0 e1
-  have tt := invRoom_tmp hc hI
-  obtain ⟨-, -, eS, hsz⟩ := invSave_facts hc hI
+  have tt := invSave_tmp hc hI
+  have ts := invTbl_save hc
   have hmR : m < 2 ^ (64 * c.n) := by
     have := hM.val ▸ wordsVal_lt s.mem base M.mo M.n; rw [hn] at this; exact this
   have hL := invLayS hc hI hn m
@@ -589,7 +570,7 @@ theorem invShared_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} {m b
   have hs₁ := hs.of_keepRegs k₁ (by decide)
   have U₁ : Unch base (chainWc c) s.mem s₁.mem := O₁.unch.cover fun w hw => by
     rw [List.mem_singleton.mp hw]
-    exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by dsimp only; omega_arith, by dsimp only; omega_arith⟩
+    exact ⟨(c.invSave, c.invRoom), by simp only [List.mem_cons, true_or, or_true], by dsimp only; omega_arith, by dsimp only; omega_arith⟩
   refine WP.mono (invCall_ok (name := c.invName) hs₁ (R := fun _ m' => wordsVal m' base (c.sl ACC) c.n < m ∧
       toM m (2 ^ (64 * c.n)) (wordsVal m' base (c.sl ACC) c.n) =
         toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl b) c.n) ^ (m - 2))
@@ -616,10 +597,10 @@ theorem invShared_ok (hc : BaseCfgOk c) (hI : c.inverse ≠ none) {M : Mod} {m b
     obtain ⟨rfl, rfl⟩ : c.invArg 2 = sd ∧ c.invArg 3 = md := by
       have : some (c.invArg 2, c.invArg 3) = some (sd, md) := e
       simpa using this
-    refine ⟨?_, invArg_mod8 hc 2, by omega_arith, invArg_mod8 hc 3, Or.inr ?_, Or.inr ?_, ?_, ?_⟩
-    · show c.invArg 2 + 8 * M.n ≤ (size c); rw [hn]; omega_arith
-    · show c.invTbl + 9 * (8 * M.n) ≤ c.invArg 2; rw [hn]; omega_arith
-    · show c.invTbl + 9 * (8 * M.n) ≤ c.invArg 3; rw [hn]; omega_arith
+    refine ⟨?_, invArg_mod8 hc 2, by omega_arith, invArg_mod8 hc 3, ?_, ?_, ?_, ?_⟩
+    · show c.invArg 2 + 8 * M.n ≤ size c; rw [hn]; omega_arith
+    · show c.invArg 2 + 8 * M.n ≤ c.invTbl ∨ c.invTbl + 9 * (8 * M.n) ≤ c.invArg 2; rw [hn]; omega_arith
+    · show c.invArg 3 + 8 ≤ c.invTbl ∨ c.invTbl + 9 * (8 * M.n) ≤ c.invArg 3; rw [hn]; omega_arith
     · show wordsVal u.mem base (c.invArg 2) M.n = _
       rw [hn, rd (by omega_arith) (by omega_arith), vs]
     · show word u.mem base (c.invArg 3) = M.minv
