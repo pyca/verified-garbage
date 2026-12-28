@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.CmacTripleDes.X86
 public import VerifiedGarbage.Proof.CmacTripleDes.X86.Contract
 public import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.CmacTripleDes.X86.Finalize
 import VerifiedGarbage.Proof.CmacTripleDes.Words
 import VerifiedGarbage.Proof.TripleDes.X86.RestoredOutput
@@ -724,6 +725,7 @@ theorem decode_encode (y : BitVec 64) : Spec.TripleDes.decodeBlock (Spec.TripleD
 theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
     WP isa init s₀ fun s' => abiPreserved s₀ s' ∧ initX86.post s₀ s' := by
   obtain hp := IPre.of h0
+  refine WP.of_fp (show noFp init = true by lit_decide) ?_
   have sf := hp.scr_fit
   have of := hp.out_fit
   have of' : (arg s₀ 2).toNat + 400 ≤ 2 ^ 32 := hp.out_fit
@@ -942,7 +944,7 @@ theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
       (show (Sc s₀).toNat + 100 ≤ 2 ^ 32 by omega_arith) (fun d h₁' h₂' => by
       rw [rdwr₁₀]; exact in_rw (r := iscrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
       (saved_of (S := Sc s₀) fun d h₁' h₂' => ?_))
-    fun s' r' => ⟨restored r' ?_ ?_, ?_, ?_⟩
+    fun s' r' hbp => ⟨restored r' ?_ ?_ hbp, ?_, ?_⟩
   · refine F₁₀.readW (r := ⟨(Sc s₀).setWidth 64 + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
       (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1182,6 +1184,7 @@ open VG.Proof.MdStream.X86 (Upd Mupd wp_mov wp_movm wp_store wp_bswap)
 theorem finalize_wp {s₀ : State} (h0 : finalizeX86.pre s₀) :
     WP isa finalize s₀ fun s' => abiPreserved s₀ s' ∧ finalizeX86.post s₀ s' := by
   obtain hp := FPre.of h0
+  refine WP.of_fp (show noFp finalize = true by lit_decide) ?_
   have sf := hp.scr_fit
   have kf := hp.key_fit
   have tf := hp.st_fit
@@ -1342,7 +1345,7 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeX86.pre s₀) :
       (by decide)) argT (show (FS s₀).toNat + 100 ≤ 2 ^ 32 by omega_arith) (fun d h₁' h₂' => by
       rw [rdwrT]; exact in_rw (r := fscrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith)))
       (saved_of slots))
-    fun s' r' => ⟨restored r' espT (by rw [r'.mem, ret]), ?_⟩
+    fun s' r' hbp => ⟨restored r' espT (by rw [r'.mem, ret]) hbp, ?_⟩
   intro hk msg hml hne hst
   obtain F₁ : Frame [fscrR s₀] s₀.mem s₁.mem :=
     ((savedMem_frame s₀ (FS s₀)).sub fun r hr => ⟨fscrR s₀, by simp, by

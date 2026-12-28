@@ -47,9 +47,9 @@ open VG.X86
 /-- `[esp + d]`: on entry, the argument `d / 4 - 1`. -/
 def stk (d : Nat) : Src := .mem (at_ .esp d)
 
-/-- Our caller's callee-saved registers, and where they are saved (`ebp`
-the base of the restore, last). -/
-def saved : List (Reg × Nat) := [(.ebx, 84), (.esi, 88), (.edi, 92), (.ebp, 96)]
+/-- Our caller's callee-saved registers, and where they are saved (no
+instruction writes `ebp`). -/
+def saved : List (Reg × Nat) := [(.ebx, 84), (.esi, 88), (.edi, 92)]
 
 /-- Saves the registers to the scratch buffer at `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r

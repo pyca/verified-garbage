@@ -62,7 +62,7 @@ def argOp (i : Nat) : MemOp := at_ .esp (4 + 4 * i)
 
 /-- Our caller's callee-saved registers, and where they are saved in the
 scratch buffer. -/
-def saved : List (Reg × Nat) := [(.ebx, 640), (.esi, 644), (.edi, 648), (.ebp, 652)]
+def saved : List (Reg × Nat) := [(.ebx, 640), (.esi, 644), (.edi, 648)]
 
 /-- Save them, with the scratch buffer in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r

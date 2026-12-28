@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.CmacTripleDes.StreamScratch
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Cmac.TripleDesContract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.StackScratch
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -1461,12 +1462,12 @@ open VG.Proof.CmacTripleDes.Stream.X86 (absorbX86 finishX86 absorbWith_wp finish
 /-- **`absorb`**, with its working space as an argument. -/
 theorem absorb_wp {s₀ : State} (h0 : absorbX86.pre s₀) :
     WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ absorbX86.post s₀ s' :=
-  absorbWith_wp (fun h => run_wp h) h0
+  absorbWith_wp (fun h => run_wp h) (show noFp absorb = true by lit_decide) h0
 
 /-- **`finish`**, with its working space as an argument. -/
 theorem finish_wp {s₀ : State} (h0 : finishX86.pre s₀) :
     WP isa finish s₀ fun s' => abiPreserved s₀ s' ∧ finishX86.post s₀ s' :=
-  finishWith_wp (fun h => fin_wp h) h0
+  finishWith_wp (fun h => fin_wp h) (show noFp finish = true by lit_decide) h0
 
 /-! ## Constant time -/
 

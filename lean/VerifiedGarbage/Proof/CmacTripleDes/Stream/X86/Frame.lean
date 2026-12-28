@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.X86
 public import VerifiedGarbage.Impl.StackScratch.X86
 import VerifiedGarbage.Proof.Framework.X86.StackScratch
@@ -967,8 +968,9 @@ theorem bytesAt_zero (m : Mem) (p : Addr) : Spec.Aes.bytesAt m p 0 = [] := rfl
 does (`upd_wp`). -/
 theorem absorbWith_wp {u : Prog isa}
     (hu : ∀ {s : State} {W C D S : BitVec 32} {n : Nat}, UArgsB b s W C D S n → WP isa u s (UPostB b s W C D S n))
-    {s₀ : State} (h0 : (absorbX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
+    (hfp : noFp (absorbWith u) = true) {s₀ : State} (h0 : (absorbX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
     WP isa (absorbWith u) s₀ fun s' => abiPreserved s₀ s' ∧ (absorbX86B b).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hp := APre.ofB hb h0
   have hL := hp.lt
   have fSt : (aSt s₀).toNat + 416 ≤ 2 ^ 32 := hp.fSt
@@ -1110,7 +1112,7 @@ theorem absorbWith_wp {u : Prog isa}
     · exact hp.ret_s.sub_right (Region.sub_prefix (by decide))
     · exact ret_below e24
     · exact hp.ret_st.sub_right (Offset.sub_base _ (by omega_using [hrr]))
-  refine ⟨⟨hcs, F11.readW (r := ⟨(aE s₀).setWidth 64, 4⟩) (Region.contains_self _ _) dRet (by decide)⟩, ?_⟩
+  refine fun hbp => ⟨⟨hcs hbp, F11.readW (r := ⟨(aE s₀).setWidth 64, 4⟩) (Region.contains_self _ _) dRet (by decide)⟩, ?_⟩
   intro key msg hr hcnt hlen
   show Spec.Cmac.tdesRepr s₁₁.mem ((aSt s₀).setWidth 64) key
     (msg ++ Spec.Aes.bytesAt s₀.mem ((aD s₀).setWidth 64) (aL s₀))
@@ -1233,7 +1235,8 @@ theorem absorbWith_wp {u : Prog isa}
         List.drop_drop, ← hn, hf']
 
 theorem absorb_wp {s₀ : State} (h0 : (absorbX86B 40).pre s₀) :
-    WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ (absorbX86B 40).post s₀ s' := absorbWith_wp upd_wp h0
+    WP isa absorb s₀ fun s' => abiPreserved s₀ s' ∧ (absorbX86B 40).post s₀ s' :=
+  absorbWith_wp upd_wp (show noFp absorb = true by lit_decide) h0
 
 end VG.Proof.CmacTripleDes.Stream.X86
 
@@ -1527,8 +1530,9 @@ theorem finPre_wp {s₀ : State} (hp : HPre b s₀) : WP isa finPre s₀ (HMid b
 frame does (`fin_wp`). -/
 theorem finishWith_wp {f : Prog isa}
     (hf : ∀ {s : State} {K St P S : BitVec 32} {L : Nat}, FArgsB b s K St P S L → WP isa f s (FPostB b s K St P S L))
-    {s₀ : State} (h0 : (finishX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
+    (hfp : noFp (finishWith f) = true) {s₀ : State} (h0 : (finishX86B b).pre s₀) (hb : 24 ≤ b := by decide) :
     WP isa (finishWith f) s₀ fun s' => abiPreserved s₀ s' ∧ (finishX86B b).post s₀ s' := by
+  refine WP.of_fp hfp ?_
   obtain hp := HPre.ofB hb h0
   have fS : (arg s₀ 4).toNat + 688 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 416 ≤ 2 ^ 32 := hp.fSt
@@ -1568,7 +1572,7 @@ theorem finishWith_wp {f : Prog isa}
       exact Covers.of_sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨hscR s₀, by simp, 0, by simp, by simp⟩) slots)
     fun s₃ ⟨hcs, m₃⟩ => ?_
-  refine ⟨⟨hcs, ?_⟩, ?_⟩
+  refine fun hbp => ⟨⟨hcs hbp, ?_⟩, ?_⟩
   · rw [m₃]
     refine F₂.readW (r := ⟨(hE s₀).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1618,7 +1622,8 @@ theorem finishWith_wp {f : Prog isa}
 /-! ## Constant time -/
 
 theorem finish_wp {s₀ : State} (h0 : (finishX86B 40).pre s₀) :
-    WP isa finish s₀ fun s' => abiPreserved s₀ s' ∧ (finishX86B 40).post s₀ s' := finishWith_wp fin_wp h0
+    WP isa finish s₀ fun s' => abiPreserved s₀ s' ∧ (finishX86B 40).post s₀ s' :=
+  finishWith_wp fin_wp (show noFp finish = true by lit_decide) h0
 
 /-- What `finalize` leaves. -/
 structure HAft (b : Nat) (s₀ s : State) : Prop where

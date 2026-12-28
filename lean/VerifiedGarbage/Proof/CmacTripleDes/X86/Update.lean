@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MdStream.X86.Common
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Impl.CmacTripleDes.X86
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.CmacTripleDes.X86.RoundLit
@@ -128,10 +129,10 @@ theorem restore_ok {s₀ s : State} {i : Nat} {g : Reg → BitVec 32}
 /-- The registers restored from slots holding those of `s₀`, with the stack
 pointer and the return address kept. -/
 theorem restored {s₀ s s' : State} (h : Reloaded s s' s₀.gpr) (hsp : s.gpr .esp = s₀.gpr .esp)
-    (hret : s'.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32) :
-    abiPreserved s₀ s' :=
+    (hret : s'.mem.readW ((s₀.gpr .esp).setWidth 64) 32 = s₀.mem.readW ((s₀.gpr .esp).setWidth 64) 32)
+    (hbp : s'.gpr .ebp = s₀.gpr .ebp) : abiPreserved s₀ s' :=
   let ⟨_, e, _, r⟩ := h
-  ⟨r.abi (by decide) (by decide) (e.trans hsp), hret⟩
+  ⟨r.abiFp (by decide) (by decide) (e.trans hsp) hbp, hret⟩
 
 end VG.Proof.CmacTripleDes.X86
 
@@ -1045,12 +1046,12 @@ theorem UPre.ret_kept {s₀ : State} (hp : UPre s₀) {m : Mem} (hf : Frame (chg
     · exact hp.b_ret.symm
 
 theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv s₀ (N s₀) s₂) :
-    WP isa (.block (restore 20)) s₂ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+    WP isa (.block (restore 20)) s₂ fun s' => s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
   have hsc := hp.scr_fit
   refine WP.mono (restore_ok (i := 4) (g := s₀.gpr) h₂.esp (hp.argIn h₂.rd h₂.wr (by decide))
     (hp.arg_eq h₂.frame (by decide)) (show (S s₀).toNat + 100 ≤ 2 ^ 32 by omega_arith) (fun d h₁ h₂' => ?_)
-    (saved_of (s₀ := s₀) fun d h₁ h₂' => ?_)) fun s' r' =>
-      ⟨restored r' h₂.esp (by rw [r'.mem]; exact hp.ret_kept h₂.frame), ?_⟩
+    (saved_of (s₀ := s₀) fun d h₁ h₂' => ?_)) fun s' r' hbp =>
+      ⟨restored r' h₂.esp (by rw [r'.mem]; exact hp.ret_kept h₂.frame) hbp, ?_⟩
   · rw [h₂.rd, h₂.wr, hp.rd, hp.wr]
     exact in_rw (r := scrR s₀) (by simp) (Offset.contains_base _ (by omega_arith) (by omega_arith))
   · refine h₂.frame.readW (r := ⟨(S s₀).setWidth 64 + BitVec.ofNat 64 d, 4⟩) (Region.contains_self _ _)
@@ -1067,6 +1068,7 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s₂ : State} (h₂ : LInv 
 theorem update_wp {s₀ : State} (h0 : updateX86.pre s₀) :
     WP isa update s₀ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
   obtain hp := UPre.of h0
+  refine WP.of_fp (show noFp update = true by lit_decide) ?_
   exact WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨h₁, z₁⟩ =>
     WP.seq (WP.mono (mid_wp hp h₁ z₁) fun _ h₂ => epilogue_wp hp h₂))
 

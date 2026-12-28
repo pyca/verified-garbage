@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Spill
 public import VerifiedGarbage.Proof.MdStream.X86.Common
 public import VerifiedGarbage.Proof.CmacTripleDes.Stream
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.X86
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Cmac.Stream
 import VerifiedGarbage.Proof.CmacTripleDes.X86.Finalize
 import VerifiedGarbage.Proof.Cmac.Block
@@ -415,13 +416,13 @@ theorem restore_wp {s₀ s : State} {i : Nat} {Sc : BitVec 32} (hesp : s.gpr .es
     (hfit : Sc.toNat + 688 ≤ 2 ^ 32) (hr : Covers [⟨Sc.setWidth 64, 688⟩] (s.rd ++ s.wr))
     (hs : ∀ r d, (r, d) ∈ saved → s.mem.readW (Sc.setWidth 64 + BitVec.ofNat 64 d) 32 = s₀.gpr r) :
     WP isa (.block (restore i)) s fun s' =>
-      (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
   rw [restore_eq]
   refine VG.Proof.MdStream.X86.wp_movm (a := argAddr s₀ i) (by rw [argOp, ea_at', hesp]; rfl) hin fun s₁ u₁ => ?_
   rw [hv] at u₁
   refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; omega_arith) saved_ne_eax (fun p hp' => ?_)
     (fun p hp' => by rw [u₁.gpr, u₁.mem]; exact hs p.1 p.2 hp') fun s₂ r₂ =>
-      WP.block_nil ⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), hesp]), by rw [r₂.mem, u₁.mem]⟩
+      WP.block_nil ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), hesp]), by rw [r₂.mem, u₁.mem]⟩
   have hb := saved_bound p hp'
   rw [u₁.gpr, u₁.rd, u₁.wr]
   exact hr _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
