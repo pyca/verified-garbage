@@ -20,7 +20,7 @@ static void limbs(const uint8_t*b,uint64_t*l){memset(l,0,72);for(int i=0;i<521;i
 #include "/tmp/dbl.h"
 void callh(void*,void*,long);
 int main(void){setvbuf(stdout,0,_IONBF,0);
-  static uint8_t area[16384*2] __attribute__((aligned(64)));static uint64_t scr[2048] __attribute__((aligned(64)));
+  static uint8_t area[65536] __attribute__((aligned(64)));static uint64_t scr[2048] __attribute__((aligned(64)));
   uint8_t peer[133],d[66],out[66],out2[66];peer[0]=4;hex(GX,peer+1);hex(GY,peer+67);
   for(int i=0;i<66;i++)d[i]=i*37+5;d[0]=0;
   double b=1e18;for(int r=0;r<200;r++){double t=now();spin(20000);t=now()-t;if(t<b)b=t;}ghz=160000/b;printf("clock %.3f GHz\n",ghz);
@@ -37,5 +37,5 @@ int main(void){setvbuf(stdout,0,_IONBF,0);
 #endif
 for(unsigned i=0;i<sizeof bias/sizeof*bias;i++) memcpy(area+bias[i].at,bias[i].w,80);
 #define H(f) BEST(#f,1000,1,callh((void*)f,area,1000))
-  VARS
+  VARS H(vg_p521_dbl58);H(vg_p521_madd58);H(vg_p521_ecdh_digit58);H(vg_p521_dbl58_neon);H(vg_p521_madd58_neon);
 }

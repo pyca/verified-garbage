@@ -32,7 +32,11 @@ def mulp(v):
     return m
 words(O['Z'],{k:q for k,q in T(z).items() if k<176}); f=lim(F); words(O['F'],{8*n:f[gen.LANE[min(n,8)]] for n in range(10)})
 n=int(sys.argv[1])
-r=subprocess.run(['qemu-aarch64','/tmp/t.bin',str(n)],input='\n'.join(out),text=True,capture_output=True).stdout.split()
+qx,qy=Gx,Gy
+for _ in range(3): qx,qy=dbl((qx,qy))
+E=int(re.search(r'#define EL_ENTRY (\d+)',open('/tmp/dbl.h').read())[1])
+words(E,{8*i:a for i,a in enumerate(lim(qx))}); words(E+144,{8*i:a for i,a in enumerate(lim(qy))})
+r=subprocess.run(['qemu-aarch64','/tmp/t.bin',str(n)]+sys.argv[2:],input='\n'.join(out),text=True,capture_output=True).stdout.split()
 r=[int(x,16) for x in r]
 g64=lambda at:r[at//8]
 rd=lambda at,off:sum((g64(at+off(i))>>3)<<(58*i) for i in range(9))%P
@@ -56,9 +60,13 @@ def fm(at):
 z=rdT(O['Z'])%P
 p=(Gx,Gy)
 for _ in range(n): p=dbl(p)
+if len(sys.argv)>2:
+    if n&1: p=(p[0],P-p[1])
+    l=(p[1]-qy)*inv(p[0]-qx)%P; x3=(l*l-p[0]-qx)%P; p=(x3,(l*(qx-x3)-qy)%P)
+    if len(sys.argv)>3: p=dbl(dbl(dbl(p)))
 got=(X*inv(3*z*z)%P, N*inv(2*z**3)%P)
 print(got[0]==p[0], got[1] in (p[1],P-p[1]), 'neg' if got[1]!=p[1] else '')
-if n==1 and got[0]!=p[0]:
+if n==1 and len(sys.argv)<3 and got[0]!=p[0]:
     X0=3*x*z0*z0%P
     L=(U0*V0-F+g)%P; v=X0*g%P; D=(L*L-v)%P; X1=(3*D+v)%P; G=g*g%P; Fn=L*D%P; Zn=z0*N0%P; Nn=(2*Fn+G)%P; Un=(D+Nn)%P; Vn=(D+L-Nn)%P
     print('formula',X1*inv(3*Zn*Zn)%P==p[0], Nn*inv(2*Zn**3)%P in(p[1],P-p[1]))

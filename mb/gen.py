@@ -5,6 +5,9 @@ U=1<<58; P=(1<<521)-1
 LANE=[1,2,4,5,7,8,0,3,6]           # five vectors: (1,2) (4,5) (7,8) (0,3) (6,6)
 XR=['x%d'%i for i in list(range(1,18))+list(range(19,27))]
 
+class At(tuple):
+    def __new__(c,r,o): return tuple.__new__(c,(r,o))
+    def __add__(a,n): return At(a[0],a[1]+n)
 class Seg:
     """One product's scalar code woven with NEON code."""
     def __init__(s,k): s.k=k; s.sc=[]; s.ne=[]; s.nv=0
@@ -16,6 +19,7 @@ class K:                       # the layout and the constants
     base={}
 
 def addr(at,reach):
+    if isinstance(at,tuple): return at
     # two base registers: x0 and x27 = x0+1024
     for r,b in (('x0',0),('x27',1024)):
         if -reach<=at-b<=reach-(32 if reach>512 else 16): return r,at-b
@@ -206,14 +210,14 @@ def doubling():
     left(s,carry(s,lin(s,[(1,d),(1,l),(-1,n)])),K.V)
     return segs
 CONS=['m','m8','c57','s6','s1']
-def alloc(s):
+def alloc(s,fixed={},free0=None):
     """SSA to registers; pairs of loads and stores are joined"""
     last={}
     for i,(op,d,src,imm,tied,mem) in enumerate(s.ne):
         for q in src:
             if isinstance(q,int): last[q]=i
-    free=list(range(0,27)); reg={}; out=[]; peak=0
-    V=lambda q: CONST[q] if isinstance(q,str) else reg[q]
+    free=list(free0 or range(0,27)); reg={}; out=[]; peak=0
+    V=lambda q: fixed.get(q,CONST.get(q)) if isinstance(q,str) else reg[q]
     for i,(op,d,src,imm,tied,mem) in enumerate(s.ne):
         t=[V(q) for q in src]
         dying=[q for q in dict.fromkeys(q for q in src if isinstance(q,int)) if last[q]==i]
@@ -226,11 +230,13 @@ def alloc(s):
         if d is not None and not tied: 
             if d not in last: raise Exception('dead %s'%op)
             reg[d]=free.pop(0) if free else 1/0
-        peak=max(peak,27-len(free))
+        peak=max(peak,(27 if free0 is None else len(free0))-len(free))
         D=reg.get(d)
         if op=='ld': out.append(('ld',D,mem))
         elif op=='st': out.append(('st',t[0],mem))
         elif op in('add','sub','zip1','zip2','ushl'): out.append(('%s v%d.2d, v%d.2d, v%d.2d'%(op,D,t[0],t[1]),None))
+        elif op=='out': out.append(('mov v%d.16b, v%d.16b'%(imm,t[0]),None))
+        elif op=='zero': out.append(('movi v%d.2d, #0'%D,None))
         elif op=='and': out.append(('and v%d.16b, v%d.16b, v%d.16b'%(D,t[0],t[1]),None))
         elif op=='ext': out.append(('ext v%d.16b, v%d.16b, v%d.16b, #8'%(D,t[0],t[1]),None))
         elif op in('shl','ushr'): out.append(('%s v%d.2d, v%d.2d, #%d'%(op,D,t[0],imm),None))
@@ -242,10 +248,10 @@ def alloc(s):
         x=out[i]
         if x[0] in('ld','st'):
             y=out[i+1] if i+1<len(out) else (None,)
-            if y[0]==x[0] and y[2]==x[2]+16 and x[1]!=y[1]:
+            if y[0]==x[0] and y[2]==x[2]+16 and (x[0]=='st' or x[1]!=y[1]):
                 try: b,q=addr(x[2],1024); r.append('%sp q%d, q%d, [%s, #%d]'%(x[0],x[1],y[1],b,q)); i+=2; continue
                 except Exception: pass
-            b,q=('x0',x[2]) if x[2]>=0 else 1/0
+            b,q=x[2] if isinstance(x[2],tuple) else ('x0',x[2])
             r.append('%s q%d, [%s, #%d]'%({'ld':'ldr','st':'str'}[x[0]] if q>=0 else {'ld':'ldur','st':'stur'}[x[0]],x[1],b,q)); i+=1
         else: r.append(x[0]); i+=1
     return r,peak
@@ -267,15 +273,18 @@ def text(segs,quiet=False):
 def biasval(k,j):
     l=[k*U-j]+[k*(U-1)]*7+[j*(U//2)-k]
     assert sum(x<<(58*i) for i,x in enumerate(l))%P==0; return l
-VARS={'hyb_dbl':(0,1),'hyb_0_7':(0,.7),'hyb_0_5':(0,.5),'hyb_1_8':(.1,.8),'hyb_1_1':(.1,1),'hyb_2_1':(.2,1),'hyb_3_1':(.3,1),'hyb_2_8':(.2,.8)}
+VARS={'hyb_dbl':(0,1)}
 if __name__=='__main__':
+    sys.modules['gen']=sys.modules['__main__']
     segs=doubling(); f=open(sys.argv[1],'w'); f.write('\t.text\n'); names=[]
     for nm,l in VARS.items():
         LAG=l; t=text(segs,nm!='hyb_dbl'); names.append(nm)
         f.write('\t.globl %s\n\t.p2align 6\n%s:\n'%(nm,nm)+''.join('\t'+x+'\n' for x in t)+'\tret\n')
+    import madd
+    for nm,t in madd.functions().items(): names.append(nm); f.write('\t.globl %s\n\t.p2align 6\n%s:\n'%(nm,nm)+''.join('\t'+x+'\n' for x in t)+'\tret\n')
     f.close()
     h=open(sys.argv[2],'w')
     h.write('\n'.join('#define O_%s %d'%(n,getattr(K,n)) for n in('U','V','X','G','L','D','Z','N','NB','PA','PB','PG','PZ','F','v','GG','CONSTS'))+'\n')
     h.write('static const struct{int at;uint64_t w[10];} bias[]={'+','.join('{%d,{%s}}'%(at,','.join('%dull'%biasval(*kj)[i] for i in LANE+[6])) for kj,at in BIAS.items())+'};\n')
-    h.write(''.join('void %s(void);'%n for n in names)+'\n#define VARS '+' '.join('H(%s);'%n for n in names)+'\n')
-    h.write('#define AREA %d\n'%o); h.close()
+    h.write(''.join('void %s(void);'%n for n in names)+'\n#define EL_ENTRY %d\n#define VARS '%madd.el('entry')+' '.join('H(%s);'%n for n in names if n not in('hyb_leaf','hyb_fin'))+'\n')
+    h.write('#define AREA %d\n'%(2304+288*len(madd.EL))); h.close()
