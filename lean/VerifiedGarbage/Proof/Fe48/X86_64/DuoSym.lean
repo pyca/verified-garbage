@@ -380,24 +380,27 @@ def prods (V : List Nat) (m : List Nat) : List Nat → List Nat → List (Nat ×
   | w :: W, a :: l => merge 1000 (row w a V m) (prods V m W l)
   | _, _ => []
 
-/-- A term of what an element should be, added or subtracted: an element, a product of two, or `n` in each limb. -/
-inductive Tm
+/-- A term of what an element should be, added or subtracted: an element, a product of two, `n` in each limb,
+or the number `n`. -/
+inductive ETm
   | el (sub : Bool) (x : El)
   | mul (sub : Bool) (x y : El)
   | all (sub : Bool) (n : Nat)
+  | num (sub : Bool) (n : Nat)
 
 /-- The powers of two `W` added up. -/
 def sumW : List Nat → Nat
   | [] => 0
   | w :: W => 2 ^ w + sumW W
 
-def Tm.sub : Tm → Bool
-  | .el s _ | .mul s _ _ | .all s _ => s
+def ETm.sub : ETm → Bool
+  | .el s _ | .mul s _ _ | .all s _ | .num s _ => s
 
-def Tm.form (W : List Nat) : Tm → List (Nat × Nat)
+def ETm.form (W : List Nat) : ETm → List (Nat × Nat)
   | .el _ x => lin W x.at
   | .mul _ x y => prods W y.at W x.at
   | .all _ n => [(key one one 0 0, n * sumW W)]
+  | .num _ n => [(key one one 0 0, n)]
 
 /-- What was recorded of the atom `a`. -/
 def find (a : Nat) : Defs → Q
@@ -413,7 +416,7 @@ def forms (D : Defs) : List Nat → List Nat → Option (List (Nat × Nat))
   | _, _ => some []
 
 /-- Minus the terms, added. -/
-def tms (p : Nat) (W : List Nat) : List Tm → List (Nat × Nat)
+def tms (p : Nat) (W : List Nat) : List ETm → List (Nat × Nat)
   | [] => []
   | t :: l => merge 1000 (bif t.sub then t.form W else mapC (neg p) (t.form W)) (tms p W l)
 
@@ -434,9 +437,37 @@ def zchk (p : Nat) : Nat → Nat → List (Nat × Nat) → Bool
     else false
 
 /-- Whether the element `x` is the sum of the terms `l` modulo `p`, by what was recorded. -/
-def eqChk (p : Nat) (W : List Nat) (D : Defs) (e : El × List Tm) : Bool :=
+def eqChk (p : Nat) (W : List Nat) (D : Defs) (e : El × List ETm) : Bool :=
   match forms D W e.1.at with
   | some f => zchk p 0 0 (merge 1000 f (tms p W e.2))
   | none => false
+
+/-- What a program is to leave in quadword `j` of register `r` (or of row `r`): the atom `a`, from `lo` to `hi`. -/
+structure QOut where
+  row : Bool
+  r : Nat
+  j : Nat
+  lo : Nat
+  hi : Nat
+  a : Nat
+
+def outOk (S : SS) (o : QOut) : Bool :=
+  match nth .top (nth [] (bif o.row then S.m else S.r) o.r) o.j with
+  | .sv lo hi _ [(k, c)] =>
+    Nat.ble o.lo lo && Nat.ble hi o.hi && Nat.beq k (key o.a one 0 0) && Nat.beq c 1 && Nat.ble (o.a + 1) one &&
+      Nat.ble (o.j + 1) 8
+  | _ => false
+
+/-- The atoms of a term's elements are below `one`. -/
+def ETm.ok : ETm → Bool
+  | .mul _ x y => x.at.all (fun b => decide (b < one)) && y.at.all fun b => decide (b < one)
+  | .el .. | .all .. | .num .. => true
+
+/-- What a program with the constants `K`, its cuts, and bounds of the registers and rows before it gives: the equations
+`eqs`, and `outs`. -/
+def runChk (p : Nat) (K : List (List Nat)) (W : List Nat) (R M : List (List (Option (Nat × Nat)))) (is : List (DI × Bool))
+    (eqs : List (El × List ETm)) (outs : List QOut) : Bool :=
+  match symRun p K 1 ⟨start 0 R, start 524288 M⟩ [] is with
+  | (S, D) => eqs.all (fun e => eqChk p W D e && e.2.all ETm.ok) && outs.all (outOk S)
 
 end VG.Proof.Fe48.X86_64.Duo

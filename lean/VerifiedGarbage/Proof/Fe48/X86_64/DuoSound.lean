@@ -777,38 +777,35 @@ theorem forms_ok {D : Defs} (hD : GoodD p A D) : ∀ (W l : List Nat) (f : List 
     · cases h
 
 /-- A term's value. -/
-def Tm.val (W : List Nat) (A : Nat → Nat) : Tm → Nat
+def ETm.val (W : List Nat) (A : Nat → Nat) : ETm → Nat
   | .el _ x => x.val W A
   | .mul _ x y => x.val W A * y.val W A
   | .all _ n => n * sumW W
+  | .num _ n => n
 
 /-- The value of the terms subtracted (`s`), or of those added. -/
-def tv (W : List Nat) (A : Nat → Nat) (s : Bool) : List Tm → Nat
+def tv (W : List Nat) (A : Nat → Nat) (s : Bool) : List ETm → Nat
   | [] => 0
   | t :: l => (if t.sub = s then t.val W A else 0) + tv W A s l
 
-/-- The atoms of a term's elements are below `one`. -/
-def Tm.ok : Tm → Bool
-  | .el _ _ => true
-  | .mul _ x y => x.at.all (fun b => decide (b < one)) && y.at.all fun b => decide (b < one)
-  | .all .. => true
-
-theorem Tm.form_ok (W : List Nat) {t : Tm} (h : t.ok = true) : ev A (t.form W) = t.val W A := by
+theorem ETm.form_ok (W : List Nat) {t : ETm} (h : t.ok = true) : ev A (t.form W) = t.val W A := by
   cases t with
   | el s x => rfl
   | mul s x y =>
-    simp only [Tm.ok, Bool.and_eq_true] at h
+    simp only [ETm.ok, Bool.and_eq_true] at h
     exact ev_prods W _ h.2 W _ h.1
   | all s n =>
     rw [form, ev, ev, kv_plain A (by decide), av_one, Nat.mul_one, Nat.add_zero]; rfl
+  | num s n =>
+    rw [form, ev, ev, kv_plain A (by decide), av_one, Nat.mul_one, Nat.add_zero]; rfl
 
-theorem tms_ok (hp : 0 < p) (W : List Nat) : ∀ l : List Tm, l.all Tm.ok = true →
+theorem tms_ok (hp : 0 < p) (W : List Nat) : ∀ l : List ETm, l.all ETm.ok = true →
     (ev A (tms p W l) + tv W A false l) % p = tv W A true l % p
   | [], _ => rfl
   | t :: l, h => by
     rw [List.all_cons, Bool.and_eq_true] at h
     have ih := tms_ok hp W l h.2
-    have ht := Tm.form_ok (A := A) W h.1
+    have ht := ETm.form_ok (A := A) W h.1
     rw [tms, ev_merge, tv, tv]
     cases hs : t.sub
     · have hn := ev_neg A hp (t.form W)
@@ -822,8 +819,8 @@ theorem tms_ok (hp : 0 < p) (W : List Nat) : ∀ l : List Tm, l.all Tm.ok = true
         t.val W A + (ev A (tms p W l) + tv W A false l) by omega, Nat.add_mod, ih, ← Nat.add_mod]
 
 /-- What `eqChk` accepts holds: the element and the terms subtracted are the terms added, modulo `p`. -/
-theorem eqChk_ok (hp : 0 < p) {W : List Nat} {D : Defs} (hD : GoodD p A D) {e : El × List Tm}
-    (h : eqChk p W D e = true) (hok : e.2.all Tm.ok = true) :
+theorem eqChk_ok (hp : 0 < p) {W : List Nat} {D : Defs} (hD : GoodD p A D) {e : El × List ETm}
+    (h : eqChk p W D e = true) (hok : e.2.all ETm.ok = true) :
     (e.1.val W A + tv W A true e.2) % p = tv W A false e.2 % p := by
   unfold eqChk at h
   cases hf : forms D W e.1.at with
@@ -836,6 +833,88 @@ theorem eqChk_ok (hp : 0 < p) {W : List Nat} {D : Defs} (hD : GoodD p A D) {e : 
     have h2 := tms_ok (A := A) hp W e.2 hok
     show (ev A (lin W e.1.at) + _) % p = _
     rw [Nat.add_mod, h1, ← h2, ← Nat.add_mod, ← Nat.add_assoc, Nat.add_mod, hz, Nat.zero_add, Nat.mod_mod]
+
+/-! ## Values in the field -/
+
+section
+variable [NeZero p]
+
+/-- An element's value in the field. -/
+def fe (W : List Nat) (A : Nat → Nat) (x : El) : Fin p := Fin.ofNat p (x.val W A)
+
+/-- What the terms add up to. -/
+def ft (W : List Nat) (A : Nat → Nat) : List ETm → Fin p
+  | [] => 0
+  | t :: l =>
+    let v : Fin p := match t with
+      | .el _ x => fe W A x
+      | .mul _ x y => fe W A x * fe W A y
+      | .all _ n => Fin.ofNat p n * Fin.ofNat p (sumW W)
+      | .num _ n => Fin.ofNat p n
+    (if t.sub = true then -v else v) + ft W A l
+
+theorem ft_eq (W : List Nat) : ∀ l : List ETm, (ft W A l : Fin p) + Fin.ofNat p (tv W A true l) = Fin.ofNat p (tv W A false l)
+  | [] => by rw [ft, tv, tv]; exact Fin.zero_add _
+  | t :: l => by
+    have ih := ft_eq W l
+    have ha : ∀ a b : Nat, Fin.ofNat p (a + b) = Fin.ofNat p a + Fin.ofNat p b := fun a b => by
+      apply Fin.ext; simp [Fin.val_add]
+    have hm : ∀ a b : Nat, Fin.ofNat p (a * b) = Fin.ofNat p a * Fin.ofNat p b := fun a b => by
+      apply Fin.ext; simp [Fin.val_mul, Nat.mul_mod]
+    have h0 : Fin.ofNat p 0 = 0 := rfl
+    rw [tv, tv, ha, ha, ← ih]
+    cases t <;> rename_i s _ <;> cases s <;>
+      simp only [ft, ETm.sub, ETm.val, ↓reduceIte, Bool.false_eq_true, Bool.true_eq_false, h0, hm, fe] <;> grind
+end
+
+/-- A quadword's bounds and value. -/
+def OutIs (p : Nat) (A : Nat → Nat) (u : MS) (o : QOut) : Prop :=
+  let v := ((bif o.row then u.m else u.r) o.r o.j).toNat
+  o.lo ≤ v ∧ v ≤ o.hi ∧ v % p = A o.a % p ∧ o.a < one
+
+/-- What `runChk` accepts holds, of the atoms `A` of the run. -/
+theorem runChk_ok [NeZero p] {C : Nat → Nat → BitVec 64} {K : List (List Nat)} (hC : ConstsQ C K)
+    {is : List (DI × Bool)} (hok : is.all diOk = true) (hl : is.length ≤ 2046) {u : MS}
+    {R M : List (List (Option (Nat × Nat)))} (hR : R.length ≤ 32) (hM : M.length ≤ 1024) (hr : InB R u.r)
+    (hm : InB M u.m) {W : List Nat} {eqs : List (El × List ETm)} {outs : List QOut} (h : runChk p K W R M is eqs outs = true) :
+    let A := atomsOf C u (is.map Prod.fst)
+    (∀ e ∈ eqs, (fe W A e.1 : Fin p) = ft W A e.2) ∧ ∀ o ∈ outs, OutIs p A (run C u (is.map Prod.fst)) o := by
+  intro A
+  have hp : 0 < p := Nat.pos_of_ne_zero (NeZero.ne p)
+  obtain ⟨g1, g2, g3⟩ := run_sym hp hC hok hl hR hM hr hm
+  unfold runChk at h
+  rcases hS : symRun p K 1 ⟨start 0 R, start 524288 M⟩ [] is with ⟨S, D⟩
+  rw [hS] at h g1 g2 g3
+  rw [Bool.and_eq_true, List.all_eq_true, List.all_eq_true] at h
+  refine ⟨fun e he => ?_, fun o ho => ?_⟩
+  · have := h.1 e he
+    rw [Bool.and_eq_true] at this
+    have hx := eqChk_ok hp g3 this.1 this.2
+    have h2 := ft_eq (p := p) (A := A) W e.2
+    have h3 : Fin.ofNat p (e.1.val W A) + Fin.ofNat p (tv W A true e.2) = Fin.ofNat p (tv W A false e.2) := by
+      apply Fin.ext; simpa [Fin.val_add] using hx
+    rw [← h2] at h3
+    unfold fe
+    grind
+  · have := h.2 o ho
+    have g : o.j < 8 → Good p A (nth .top (nth [] (bif o.row then S.m else S.r) o.r) o.j)
+        ((bif o.row then (run C u (is.map Prod.fst)).m else (run C u (is.map Prod.fst)).r) o.r o.j).toNat := by
+      intro hj
+      cases o.row
+      · exact g1 _ _ hj
+      · exact g2 _ _ hj
+    unfold outOk at this
+    split at this
+    · rename_i lo hi _ k c e
+      rw [e] at g
+      simp only [Bool.and_eq_true] at this
+      obtain ⟨⟨⟨⟨⟨a1, a2⟩, a3⟩, a4⟩, a5⟩, a6⟩ := this
+      replace g := g (Nat.le_of_ble_eq_true a6)
+      have a5 := Nat.le_of_ble_eq_true a5
+      refine ⟨Nat.le_trans (Nat.le_of_ble_eq_true a1) g.1, Nat.le_trans g.2.1 (Nat.le_of_ble_eq_true a2), ?_, a5⟩
+      rw [g.2.2.2, ev, ev, Nat.eq_of_beq_eq_true a3, Nat.eq_of_beq_eq_true a4, Nat.one_mul, Nat.add_zero,
+        kv_plain A (Nat.lt_succ_of_lt a5), av, ite_eq_right (Nat.ne_of_lt a5)]
+    · cases this
 
 end
 
