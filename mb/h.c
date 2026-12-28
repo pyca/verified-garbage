@@ -15,6 +15,8 @@ static const char*GX="00c6858e06b70404e9cd9e3ecb662395b4429c648139053fb521f828af
 static const char*GY="011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd17273e662c97ee72995ef42640c550b9013fad0761353c7086a272c24088be94769fd16650";
 static void hex(const char*s,uint8_t*o){for(int i=0;i<66;i++){unsigned v;sscanf(s+2*i,"%2x",&v);o[i]=v;}}
 static void limbs(const uint8_t*b,uint64_t*l){memset(l,0,72);for(int i=0;i<521;i++)if(b[65-i/8]>>(i%8)&1)l[i/58]|=1ull<<(i%58);}
+#include "/tmp/dbl.h"
+void hyb_dbl(void);void callh(void*,void*,long);
 int main(void){setvbuf(stdout,0,_IONBF,0);
   static uint8_t area[16384*2] __attribute__((aligned(64)));static uint64_t scr[2048] __attribute__((aligned(64)));
   uint8_t peer[133],d[66],out[66],out2[66];peer[0]=4;hex(GX,peer+1);hex(GY,peer+67);
@@ -29,6 +31,7 @@ int main(void){setvbuf(stdout,0,_IONBF,0);
   BEST("ours ecdh neon",1,40,vg_ecdh_p521_neon(out,d,peer,scr));
   BEST("theirs [k]P",1,40,theirs5(R,k,P));
   BEST("theirs [k]P +435 dbl",1,40,theirs10(R,k,P));
-#define K(f) BEST(#f,1000,1,callw((void*)f,area,1000))
-  K(vg_p521_mul58);K(vg_p521_sqr58);K(vg_p521_dbl58);K(vg_p521_dbl58_neon);K(vg_p521_dbl58_neon_tail);K(vg_p521_madd58);K(vg_p521_ecdh_digit58);
+for(unsigned i=0;i<sizeof bias/sizeof*bias;i++) memcpy(area+bias[i].at,bias[i].w,80);
+#define H(f) BEST(#f,1000,1,callh((void*)f,area,1000))
+  H(hyb_dbl);
 }
