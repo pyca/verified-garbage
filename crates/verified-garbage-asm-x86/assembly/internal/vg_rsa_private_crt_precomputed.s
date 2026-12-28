@@ -684,14 +684,14 @@ vg_rsa_private_crt_precomputed:
 	and eax, -8
 	add eax, eax
 	add eax, 32
-	imul ebp, eax, 4
-	add ebp, edi
-	add ebp, 3336
+	imul ebx, eax, 4
+	add ebx, edi
+	add ebx, 3336
 230:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
-	add ebp, 4
+	add ebx, 4
 	sub ecx, 4
 	jne 230b
 	mov esi, DWORD PTR [esp+8]
@@ -1911,14 +1911,14 @@ vg_rsa_private_crt_precomputed:
 	shr eax, 1
 	add eax, eax
 	add eax, 32
-	imul ebp, eax, 4
-	add ebp, edi
-	add ebp, 3336
+	imul ebx, eax, 4
+	add ebx, edi
+	add ebx, 3336
 268:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
-	add ebp, 4
+	add ebx, 4
 	sub ecx, 4
 	jne 268b
 	mov esi, DWORD PTR [esp+8]
@@ -3953,14 +3953,14 @@ vg_rsa_private_crt_precomputed:
 	and eax, -8
 	add eax, eax
 	add eax, 32
-	imul ebp, eax, 4
-	add ebp, edi
-	add ebp, 3336
+	imul ebx, eax, 4
+	add ebx, edi
+	add ebx, 3336
 2132:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
-	add ebp, 4
+	add ebx, 4
 	sub ecx, 4
 	jne 2132b
 	mov esi, DWORD PTR [esp+8]
@@ -4924,14 +4924,14 @@ vg_rsa_private_crt_precomputed:
 	shr eax, 1
 	add eax, eax
 	add eax, 32
-	imul ebp, eax, 4
-	add ebp, edi
-	add ebp, 3336
+	imul ebx, eax, 4
+	add ebx, edi
+	add ebx, 3336
 2169:
 	mov eax, DWORD PTR [esi]
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
-	add ebp, 4
+	add ebx, 4
 	sub ecx, 4
 	jne 2169b
 	mov esi, DWORD PTR [esp+8]

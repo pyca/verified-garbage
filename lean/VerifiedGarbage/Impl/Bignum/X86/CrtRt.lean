@@ -310,7 +310,7 @@ def primeBytes (r t : Reg) : List Instr :=
 /-- The current factor's `R_pre² mod p` (`R_pre = 2^(64 w)`, `8 w` bytes in
 `pre`, from argument 18, after the first factor's for the second) into slot 4,
 zero above: slot 4 zeroed, then `edx = 8 w` from the factor's length (the
-header word at `lenOff`), `ecx` the same, `ebp` at slot 4 and `esi` at the
+header word at `lenOff`), `ecx` the same, `ebx` at slot 4 and `esi` at the
 value: argument 18, plus the first factor's bytes when the count of factors
 left (at `leftOff`) is odd. -/
 def loadHead (c : Ctx) : Prog isa :=
@@ -319,14 +319,14 @@ def loadHead (c : Ctx) : Prog isa :=
     [.mov .eax (.mem (sc leftOff)), .alu .and .eax (.imm 1), .alu .sub .eax (.imm 1),
       .alu .xor .eax (.imm (BitVec.allOnes 32)), .alu .and .edx (.reg .eax),
       .mov .esi (.mem (argAt 0 preArg)), .alu .add .esi (.reg .edx), .mov .edx (.mem (sc lenOff))] ++
-    primeBytes .edx .eax ++ [.mov .ecx (.reg .edx)] ++ ptrTo (.slot c 4) .ebp .eax)
+    primeBytes .edx .eax ++ [.mov .ecx (.reg .edx)] ++ ptrTo (.slot c 4) .ebx .eax)
 
 /-- The copy of `loadHead`'s value, and `esi` the doublings that take it to
 `R² mod p` for the context's `R = 2^(8 Bc)`: `16 (Bc - 8 w)`, ZF when there
 are none. -/
 def loadTail (c : Ctx) : Prog isa :=
-  .seq (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-      .alu .add .ebp (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) <|
+  .seq (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ebx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) <|
   .block (widthC 0 c .esi ++ [.alu .sub .esi (.reg .edx), .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi),
     .alu .add .esi (.reg .esi), .alu .add .esi (.reg .esi)])
 

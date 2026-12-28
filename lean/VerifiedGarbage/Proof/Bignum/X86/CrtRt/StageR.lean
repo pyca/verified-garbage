@@ -227,14 +227,14 @@ theorem and_oddMask (v x : BitVec 32) :
       BitVec.and_allOnes]
 
 /-- `loadHead`: slot 4 zeroed, `edx` and `ecx` the bytes of the current factor `i`'s cached value, `esi`
-at it, and `ebp` at slot 4. -/
+at it, and `ebx` at slot 4. -/
 theorem loadHead_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : Nat}
     (P : PreR2 s base bytes len args i p) (H : PreHdr s base args i) (fits : 8 * preW args i ≤ bc len c) :
     WP isa (loadHead c) s fun u => In Ex base bytes len args u ∧
       u.gpr .edx = BitVec.ofNat 32 (8 * preW args i) ∧ u.gpr .ecx = BitVec.ofNat 32 (8 * preW args i) ∧
-      PtrAt u (byteAddr (args preArg)) .esi (preOff args i) ∧ PtrAt u base .ebp (lo len (.slot c 4)) ∧
+      PtrAt u (byteAddr (args preArg)) .esi (preOff args i) ∧ PtrAt u base .ebx (lo len (.slot c 4)) ∧
       val32 u.mem base (lo len (.slot c 4)) (cwc len c) = 0 ∧
-      Outside base (lo len (.slot c 4)) (bc len c) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .esi] s u := by
+      Outside base (lo len (.slot c 4)) (bc len c) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebx, .ebp, .esi] s u := by
   have bl := h.bytes_lt
   obtain f8 := h.slot_fit c (j := 8) (by decide)
   obtain s48 : lo len (.slot c 4) + st len c ≤ lo len (.slot c 8) := sl_le (len := len) c (by decide)
@@ -311,8 +311,8 @@ theorem loadHead_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : N
     (((U₁₁.keeps.mono (by decide)).trans (K₁₂.mono (by decide))).trans (U₁₃.keeps.mono (by decide)))
   obtain m₁₃ : u₁₃.mem = u₁.mem := by rw [U₁₃.mem, m₁₂, U₁₁.mem, m₁₀]
   obtain h₁₃ := h₁.regs K₁₃ m₁₃
-  rw [← List.append_nil (ptrTo (.slot c 4) .ebp .eax)]
-  refine ptrTo_ok (r := .ebp) (t := .eax) (by decide) (by decide) h₁₃.edi h₁₃.width h.upper'
+  rw [← List.append_nil (ptrTo (.slot c 4) .ebx .eax)]
+  refine ptrTo_ok (r := .ebx) (t := .eax) (by decide) (by decide) h₁₃.edi h₁₃.width h.upper'
     (by omega_using [bl, f8, s48]) fun w Kw mw pw => WP.block_nil ?_
   obtain mw₁ : w.mem = u₁.mem := by rw [mw, m₁₃]
   obtain edx₁₃ : u₁₃.gpr .edx = BitVec.ofNat 32 (8 * preW args i) := by rw [U₁₃.other _ (by decide), e₁₂]
@@ -322,18 +322,71 @@ theorem loadHead_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : N
     exact esi₁₀
   · exact (K₁.mono (by decide)).trans ((K₁₃.mono (by decide)).trans (Kw.mono (by decide)))
 
+section
+open VG.Proof.Bignum.X86.PublicRt VG.Proof.Bignum.X86.PrecomputedRt
+
+/-- `PrecomputedRt.copyLoop_ok` with the destination in `ebx`. -/
+theorem copyLoopB_ok {t₀ : State} {W P : Addr} {L L' : Nat} (hw : Ws t₀ W L)
+    (hr : InRegions (t₀.rd ++ t₀.wr) P L') (hn : P.toNat + L' ≤ 2 ^ 32)
+    (hap : Region.Disjoint ⟨P, L'⟩ ⟨W, L⟩) {x y N : Nat} (hN : 0 < N)
+    (hx : x + 4 * N ≤ L) (hy : y + 4 * N ≤ L') (hebx : PtrAt t₀ W .ebx x) (hesi : PtrAt t₀ P .esi y)
+    (hecx : (t₀.gpr .ecx).toNat = 4 * N) :
+    WP isa (.loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4),
+      .alu .add .ebx (.imm 4), .alu .sub .ecx (.imm 4)]) .ne) t₀
+      fun u => Outside W x (4 * N) t₀.mem u.mem ∧ val32 u.mem W x N = val32 t₀.mem P y N ∧
+        Keeps [.eax, .ecx, .ebx, .esi] t₀ u := by
+  have hwn := hw.nowrap
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ecx, .ebx, .esi] t₀ t ∧ PtrAt t W .ebx (x + 4 * j) ∧
+      PtrAt t P .esi (y + 4 * j) ∧ (t.gpr .ecx).toNat = 4 * (N - j) ∧ Outside W x (4 * j) t₀.mem t.mem ∧
+      val32 t.mem W x j = val32 t₀.mem P y j) ?_
+    ⟨Keeps.refl _ _, by simpa using hebx, by simpa using hesi, by simpa using hecx, Outside.refl _ _ _ _, rfl⟩)
+    fun u ⟨K, _, _, _, O, V⟩ => ⟨O, V, K⟩
+  rintro j t hj ⟨Kt, ebx, esi, ecx, O, V⟩
+  have ht := hw.of_keeps Kt
+  have hrt : InRegions (t.rd ++ t.wr) P L' := by rw [Kt.2.1, Kt.2.2]; exact hr
+  refine wp_movS (readSrc_rd hrt hn esi (d := 0) (by omega_using [hy, hj])) fun s₁ u₁ _ => ?_
+  have ht₁ := ht.of_keeps u₁.keeps
+  have ebx₁ : PtrAt s₁ W .ebx (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebx
+  refine wp_storeS (ea_ptr ht₁ ebx₁ (d := 0) (by omega_using [hx, hj]))
+    (ws_write ht₁ (y := x + 4 * j + 0) (n := 4) (by omega_using [hx, hj])) fun s₂ m₂ => ?_
+  refine wp_addS rfl fun s₃ u₃ _ => wp_addS rfl fun s₄ u₄ _ => wp_subZ rfl fun s₅ u₅ z₅ => WP.block_nil ?_
+  obtain ⟨c₁, c₂⟩ := count_zf ecx hj
+  have ecx₄ : s₄.gpr .ecx = t.gpr .ecx := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
+  -- The source word, unchanged since the start.
+  have word : (t.mem.readW (off P (y + 4 * j + 0)) 32).toNat = w32 t₀.mem P (y + 4 * j) := by
+    rw [Nat.add_zero]
+    refine congrArg BitVec.toNat (Mem.readW_congr fun i hi => outside_apart O (L := L) (by omega_using [hx, hj]) ?_)
+    intro hc
+    refine hap _ ?_ hc
+    rw [Offset.add_add]
+    exact Region.contains_ofNat P (by omega_using [hy, hj, hi])
+  refine ⟨⟨(((Kt.widen (u₁.keeps.widen (m₂.keeps []))).widen u₃.keeps).widen u₄.keeps).widen u₅.keeps,
+    ?_, ?_, by rw [u₅.gpr, ecx₄]; exact c₁, ?_, ?_⟩, by rw [z₅, ecx₄, c₂]⟩
+  · rw [PtrAt, u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), m₂.gpr, u₁.other _ (by decide)]
+    exact ptr4 ebx
+  · rw [PtrAt, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, m₂.gpr, u₁.other _ (by decide)]
+    exact ptr4 esi
+  · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero]
+    exact (O.mono (Nat.le_refl _) (by omega_using [])).trans
+      ((writeW32_outside _ _ _ (by omega_using [hx, hj, hwn])).mono (by omega_using []) (by omega_using []))
+  · rw [u₅.mem, u₄.mem, u₃.mem, m₂.mem, u₁.mem, Nat.add_zero, val32_store hwn (by omega_using [hx, hj]), V,
+      u₁.gpr, val32_succ t₀.mem P y, ← word, Nat.add_zero]
+
+end
+
 /-- `loadTail`: the current factor `i`'s cached value copied into slot 4 (zero above it), and `esi` its
 doublings to the context's radix. -/
 theorem loadTail_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : Nat}
     (P : PreR2 s base bytes len args i p) (fits : 8 * preW args i ≤ bc len c)
     (edx : s.gpr .edx = BitVec.ofNat 32 (8 * preW args i)) (ecx : s.gpr .ecx = BitVec.ofNat 32 (8 * preW args i))
-    (esi : PtrAt s (byteAddr (args preArg)) .esi (preOff args i)) (ebp : PtrAt s base .ebp (lo len (.slot c 4)))
+    (esi : PtrAt s (byteAddr (args preArg)) .esi (preOff args i)) (ebp : PtrAt s base .ebx (lo len (.slot c 4)))
     (Z : val32 s.mem base (lo len (.slot c 4)) (cwc len c) = 0) :
     WP isa (loadTail c) s fun u => In Ex base bytes len args u ∧
       sv u.mem base len c 4 = 2 ^ (128 * preW args i) % p ∧
       (u.gpr .esi).toNat = 16 * (bc len c - 8 * preW args i) ∧
       u.zf = some (u.gpr .esi == 0) ∧
-      Outside base (lo len (.slot c 4)) (bc len c) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebp, .esi] s u := by
+      Outside base (lo len (.slot c 4)) (bc len c) s.mem u.mem ∧ Keeps [.eax, .ecx, .edx, .ebx, .esi] s u := by
   have nw' := h.scratch.nowrap
   have bl := h.bytes_lt
   obtain f8 := h.slot_fit c (j := 8) (by decide)
@@ -348,7 +401,7 @@ theorem loadTail_ok (h : In Ex base bytes len args s) {i : Nat} {c : Ctx} {p : N
     simp [byteAddr, BitVec.toNat_setWidth]; omega_using []
   unfold loadTail
   -- The copy.
-  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PrecomputedRt.copyLoop_ok (N := 2 * preW args i)
+  refine WP.seq (WP.mono (copyLoopB_ok (N := 2 * preW args i)
     (x := lo len (.slot c 4)) (y := preOff args i) h.ws P.read
     (by rw [bA]; exact P.fit) P.apart (by omega_using [pw2, pwE]) (by omega_using [fits, fitsW, pwE, f8, s48, est]) (by omega_using [])
     ebp esi (by rw [ecx, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [fits, fitsW, pwE, hb])]; omega_using []))
@@ -465,7 +518,7 @@ theorem preparePre_ok {lp : Bool} (h : In Ex base bytes len args s) {i : Nat} {c
   obtain P₇ := P₈.keepO K₇ (by decide) (O₇.mono (Nat.zero_le _) (by omega_arith)) (by omega_arith)
   refine WP.seq (WP.mono (loadTail_ok h₇ P₇ fits edx₇ ecx₇ esi₇ ebp₇ Z₇) fun u₉ ⟨h₉, V₉, esi₉, z₉, O₉', K₉'⟩ => ?_)
   obtain O₉ : Outside base (lo len (.slot c 4)) (bc len c) u₈.mem u₉.mem := O₇.trans O₉'
-  obtain K₉ : Keeps [.eax, .ecx, .edx, .ebp, .esi] u₈ u₉ := K₇.trans K₉'
+  obtain K₉ : Keeps [.eax, .ecx, .edx, .ebx, .ebp, .esi] u₈ u₉ := K₇.trans (K₉'.mono (by decide))
   obtain sp₉ : u₉.gpr .esp = s.gpr .esp := by rw [K₉.1 _ (by decide), sp₈]
   obtain F₉ : Frame (frameR base (s.gpr .esp) (powR len c)) u₈.mem u₉.mem :=
     frameR_of_outside O₉ (by omega_arith) (by simp [powR])

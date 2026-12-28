@@ -121,7 +121,7 @@ theorem preparePre_wst {c : Ctx} {i : Nat} (X : PrepP Ex base bytes len args sp 
 /-- `τP` with the registers `loadHead` sets for `loadTail` public too: they are functions of the
 public arguments (`MidP`). -/
 def τQ : VG.X86.Taint.T :=
-  { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebp], flags := false, argLen := 80, room := 4 }
+  { regs := .ofList [.edi, .esp, .ecx, .edx, .esi, .ebx], flags := false, argLen := 80, room := 4 }
 
 theorem τQ_wf {s : State} (A : ArgsOkP s) (B : ArgsOk s) : VG.X86.Taint.Wf τQ s :=
   VG.X86.Taint.Wf.entryRoom rfl ⟨fun h => absurd rfl h, fun _ h => (List.not_mem_nil h).elim,
@@ -133,7 +133,7 @@ def MidP (Ex : List Region → List Region → Prop) (base : Addr) (bytes len : 
     (sp : BitVec 32) (c : Ctx) (i : Nat) (s : State) : Prop :=
   Run Ex base bytes len args sp s ∧ (∃ p, PreR2 s base bytes len args i p) ∧ ArgWr s ∧
     s.gpr .edx = BitVec.ofNat 32 (8 * preW args i) ∧ s.gpr .ecx = BitVec.ofNat 32 (8 * preW args i) ∧
-    PtrAt s (byteAddr (args preArg)) .esi (preOff args i) ∧ PtrAt s base .ebp (lo len (.slot c 4))
+    PtrAt s (byteAddr (args preArg)) .esi (preOff args i) ∧ PtrAt s base .ebx (lo len (.slot c 4))
 
 theorem agreeQ {c : Ctx} {i : Nat} {s₁ s₂ : State} (X₁ : MidP Ex base bytes len args sp c i s₁)
     (X₂ : MidP Ex base bytes len args sp c i s₂) : VG.X86.Taint.Agree τQ s₁ s₂ := by
