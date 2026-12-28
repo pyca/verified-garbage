@@ -51,42 +51,41 @@ theorem exponentAccumulate_ok (s : State) {p : Addr}
       t.zf = some (((((s.gpr .edx <<< 8) + (s.gpr .ebx >>> 24)) >>> 1)) == 0) ∧
       t.mem = s.mem ∧ Keeps [.eax, .ebx, .edx, .ebp] s t := by
   unfold exponentAccumulate
-  refine wp_loadByte ptr read fun s1 u1 => ?_
-  refine wp_movS rfl fun s2 u2 _ => ?_
-  refine wp_shr (by decide) fun s3 u3 _ => ?_
-  refine wp_ror (by decide) fun s4 u4 => ?_
-  refine wp_logicS (.inl rfl) rfl fun s5 u5 => ?_
-  refine wp_addS rfl fun s6 u6 _ => ?_
+  refine wp_movS rfl fun s1 u1 _ => ?_
+  refine wp_shr (by decide) fun s2 u2 _ => ?_
+  refine wp_ror (by decide) fun s3 u3 => ?_
+  refine wp_logicS (.inl rfl) rfl fun s4 u4 => ?_
+  refine wp_addS rfl fun s5 u5 _ => ?_
+  have k5 : Keeps [.eax, .edx] s s5 :=
+    ((((u1.keeps.mono (by decide)).widen u2.keeps).widen u3.keeps).widen u4.keeps).widen u5.keeps
+  have ptr5 : s5.ea ⟨.esi, 0⟩ = p := by rw [ea_mk, k5.1 .esi (by decide), ← ea_mk]; exact ptr
+  have mem5 : s5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+  refine wp_loadByte ptr5 (by rw [k5.2.1, k5.2.2]; exact read) fun s6 u6 => ?_
   refine wp_ror (by decide) fun s7 u7 => ?_
   refine wp_logicS (.inl rfl) rfl fun s8 u8 => ?_
   refine wp_addS rfl fun s9 u9 _ => ?_
   refine wp_movS rfl fun s10 u10 _ => ?_
   refine wp_shr (by decide) fun s11 u11 _ => ?_
   refine wp_cmpS rfl fun t ft zt => WP.block_nil ?_
-  have high : s6.gpr .edx = (s.gpr .edx <<< 8) + (s.gpr .ebx >>> 24) := by
-    rw [u6.gpr, u5.gpr, u4.gpr, u3.other .edx (by decide), u2.other .edx (by decide),
-      u1.other .edx (by decide), u5.other .ebp (by decide),
-      u4.other .ebp (by decide), u3.gpr, u2.gpr, u1.other .ebx (by decide)]
+  have high : s5.gpr .edx = (s.gpr .edx <<< 8) + (s.gpr .ebx >>> 24) := by
+    rw [u5.gpr, u4.gpr, u3.gpr, u2.other .edx (by decide), u1.other .edx (by decide),
+      u4.other .eax (by decide), u3.other .eax (by decide), u2.gpr, u1.gpr]
     simp only [ite_true, BitVec.ofNat_eq_ofNat]
     exact congrArg (fun v => v + (s.gpr .ebx >>> 24)) (rotate_mask_byte (s.gpr .edx))
+  have high9 : s9.gpr .edx = (s.gpr .edx <<< 8) + (s.gpr .ebx >>> 24) := by
+    rw [u9.other .edx (by decide), u8.other .edx (by decide), u7.other .edx (by decide),
+      u6.other .edx (by decide), high]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · rw [ft.gpr, u11.other .ebx (by decide), u10.other .ebx (by decide), u9.gpr,
-      u8.gpr, u7.gpr, u6.other .ebx (by decide), u5.other .ebx (by decide),
-      u4.other .ebx (by decide), u3.other .ebx (by decide), u2.other .ebx (by decide),
-      u1.other .ebx (by decide), u8.other .eax (by decide),
-      u7.other .eax (by decide), u6.other .eax (by decide), u5.other .eax (by decide),
-      u4.other .eax (by decide), u3.other .eax (by decide), u2.other .eax (by decide), u1.gpr]
+      u8.gpr, u7.gpr, u6.other .ebx (by decide), k5.1 .ebx (by decide),
+      u8.other .eax (by decide), u7.other .eax (by decide), u6.gpr, mem5]
     simp only [ite_true, BitVec.ofNat_eq_ofNat]
     exact congrArg (fun v => v + (s.mem p).setWidth 32) (rotate_mask_byte (s.gpr .ebx))
-  · rw [ft.gpr, u11.other .edx (by decide), u10.other .edx (by decide),
-      u9.other .edx (by decide), u8.other .edx (by decide), u7.other .edx (by decide), high]
-  · rw [zt, u11.gpr, u10.gpr, u9.other .edx (by decide),
-      u8.other .edx (by decide), u7.other .edx (by decide), high]
+  · rw [ft.gpr, u11.other .edx (by decide), u10.other .edx (by decide), high9]
+  · rw [zt, u11.gpr, u10.gpr, high9]
     simp only [BitVec.ofNat_eq_ofNat, BitVec.sub_zero]
-  · rw [ft.mem, u11.mem, u10.mem, u9.mem, u8.mem, u7.mem, u6.mem, u5.mem,
-      u4.mem, u3.mem, u2.mem, u1.mem]
-  · exact (((((((((((u1.keeps.mono (by decide)).widen u2.keeps).widen u3.keeps).widen
-      u4.keeps).widen u5.keeps).widen u6.keeps).widen u7.keeps).widen u8.keeps).widen
+  · rw [ft.mem, u11.mem, u10.mem, u9.mem, u8.mem, u7.mem, u6.mem, mem5]
+  · exact (((((((k5.mono (by decide)).widen u6.keeps).widen u7.keeps).widen u8.keeps).widen
       u9.keeps).widen u10.keeps).widen u11.keeps).trans (ft.keeps _)
 
 end VG.Proof.Bignum.X86

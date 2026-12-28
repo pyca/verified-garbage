@@ -14,10 +14,11 @@ namespace VG.Impl.Bignum.X86
 open VG VG.X86
 
 def exponentAccumulate : List Instr :=
-  [.movzx8 .eax ⟨.esi, 0⟩, .mov .ebp (.reg .ebx), .shift .shr .ebp 24,
-   .shift .ror .edx 24, .alu .and .edx (.imm 0xffffff00), .alu .add .edx (.reg .ebp),
+  [.mov .eax (.reg .ebx), .shift .shr .eax 24,
+   .shift .ror .edx 24, .alu .and .edx (.imm 0xffffff00), .alu .add .edx (.reg .eax),
+   .movzx8 .eax ⟨.esi, 0⟩,
    .shift .ror .ebx 24, .alu .and .ebx (.imm 0xffffff00), .alu .add .ebx (.reg .eax),
-   .mov .ebp (.reg .edx), .shift .shr .ebp 1, .alu .cmp .ebp (.imm 0)]
+   .mov .eax (.reg .edx), .shift .shr .eax 1, .alu .cmp .eax (.imm 0)]
 
 def exponentAdvance : List Instr :=
   [.alu .add .esi (.imm 1), .alu .sub .ecx (.imm 1), .alu .cmp .ecx (.imm 0)]
@@ -31,13 +32,13 @@ def exponentScan : Prog isa :=
   .seq (.block [.mov .ebx (.imm 0), .mov .edx (.imm 0)]) (.loop exponentByte .ne)
 
 def exponentBoundsTest : List Instr :=
-  [.mov .ebp (.reg .edx), .shift .shr .ebp 1,
+  [.mov .ecx (.reg .edx), .shift .shr .ecx 1,
    .mov .eax (.reg .ebx), .alu .and .eax (.imm 1), .alu .xor .eax (.imm 1),
-   .alu .or .ebp (.reg .eax), .alu .cmp .ebp (.imm 0)]
+   .alu .or .ecx (.reg .eax), .alu .cmp .ecx (.imm 0)]
 
 def exponentOneTest : List Instr :=
-  [.mov .ebp (.reg .ebx), .alu .xor .ebp (.imm 1), .alu .or .ebp (.reg .edx),
-   .alu .cmp .ebp (.imm 0)]
+  [.mov .ecx (.reg .ebx), .alu .xor .ecx (.imm 1), .alu .or .ecx (.reg .edx),
+   .alu .cmp .ecx (.imm 0)]
 
 def exponentResult (b : Bool) : Prog isa := .block [.mov .eax (.imm (BitVec.ofNat 32 b.toNat))]
 
