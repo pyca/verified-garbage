@@ -142,14 +142,14 @@ def decompressFinish (c : Cfg) : List Instr :=
   [.mov .rax (.reg .rcx), .alu .and .rax (.imm 1)] ++
   Cfg.saved.map (fun (r, d) => .mov r (.mem (sc d)))
 
-/-- Recover and validate the coordinate before writing any output. -/
-def recoverCoordinate (c : Cfg) : Prog isa :=
-  .seq (rootCandidate c) (.seq (selectRoot c) (checkRoot c))
-
-def decompress (c : Cfg) : Prog isa :=
+/-- Decompression with the square root's code `cand`: recover and validate the
+coordinate before writing any output. -/
+def decompressWith (c : Cfg) (cand : Prog isa) : Prog isa :=
   progs [.block args, c.setupC none, .block (decompressPeer c),
-    coldFB c.decFn c.MP' (rhsOps c), recoverCoordinate c,
+    coldFB c.decFn c.MP' (rhsOps c), .seq cand (.seq (selectRoot c) (checkRoot c)),
     .block (decompressFinish c)]
+
+def decompress (c : Cfg) : Prog isa := decompressWith c (rootCandidate c)
 
 /-! ## The square root's power with its multiply as a call
 
@@ -175,11 +175,54 @@ def rootPowerC (c : Cfg) (e table : Nat) : Prog isa :=
     bits (c.sl EXPP) (bitsAt c.n table) (8 * c.n), powC (rootPow c ACC table)]
 
 /-- `decompress` for `p ≡ 3 (mod 4)`, its square root by `rootPowerC`. -/
-def decompressC (c : Cfg) : Prog isa :=
-  progs [.block args, c.setupC none, .block (decompressPeer c),
-    coldFB c.decFn c.MP' (rhsOps c),
-    .seq (rootPowerC c ((c.C.p + 1) / 4) 2) (.seq (selectRoot c) (checkRoot c)),
-    .block (decompressFinish c)]
+def decompressC (c : Cfg) : Prog isa := decompressWith c (rootPowerC c ((c.C.p + 1) / 4) 2)
+
+/-! ## The square root's power by a chain
+
+For a `p` whose `(p + 1) / 4` has long runs of equal bits, a fixed chain of
+squarings with few products between them. -/
+
+/-- A step of the chain: slot `out` becomes `[a]^(2^(n + 1)) · [b]`. -/
+structure ChainStep where
+  out : Nat
+  a : Nat
+  n : Nat
+  b : Nat
+
+/-- `T3` squared `rbx` times, one function for all steps. -/
+def squaresFn (c : Cfg) : Prog isa :=
+  .call (c.partName (if c.adx then "sqr_n_adx" else "sqr_n")) (.loop (squareStep c T3) .ne)
+
+/-- `T3 = [a]²`, squared `n` times more. -/
+def chainSquares (c : Cfg) (a n : Nat) : Prog isa :=
+  .seq (opProg c.MP' (.mul (c.sl T3) (c.sl a) (c.sl a)))
+    (if n = 0 then .block [] else .seq (.block [.mov32 .rbx (.imm (BitVec.ofNat 32 n))]) (squaresFn c))
+
+def chainStep (c : Cfg) (s : ChainStep) : Prog isa :=
+  .seq (chainSquares c s.a s.n) (opProg c.MP' (.mul (c.sl s.out) (c.sl T3) (c.sl s.b)))
+
+def chain (c : Cfg) : List ChainStep → Prog isa
+  | [] => .block []
+  | s :: ss => .seq (chainStep c s) (chain c ss)
+
+/-- The chain for P-384's `(p + 1) / 4 = 2^30 (2^64 (2^33 (2^255 - 1) + 2^32 - 1) + 1)`,
+from the base in `W2` to `ACC`; `x_k` is the base to the power `2^k - 1`. -/
+def chainP384 : List ChainStep :=
+  [⟨T0, W2, 0, W2⟩,      -- `x_2`
+    ⟨T1, T0, 0, W2⟩,     -- `x_3`
+    ⟨ACC, T1, 2, T1⟩,    -- `x_6`
+    ⟨ACC, ACC, 5, ACC⟩,  -- `x_12`
+    ⟨T2, ACC, 2, T1⟩,    -- `x_15`
+    ⟨ACC, T2, 14, T2⟩,   -- `x_30`
+    ⟨T4, ACC, 1, T0⟩,    -- `x_32`
+    ⟨ACC, ACC, 29, ACC⟩, -- `x_60`
+    ⟨ACC, ACC, 59, ACC⟩, -- `x_120`
+    ⟨ACC, ACC, 119, ACC⟩, -- `x_240`
+    ⟨ACC, ACC, 14, T2⟩,  -- `x_255`
+    ⟨ACC, ACC, 32, T4⟩, ⟨ACC, ACC, 63, W2⟩, ⟨ACC, ACC, 29, ONEP⟩]
+
+/-- `decompress` with its square root by a chain. -/
+def decompressChain (c : Cfg) (ss : List ChainStep) : Prog isa := decompressWith c (chain c ss)
 
 end VG.Impl.EcKey.Compressed.X86_64
 
@@ -201,5 +244,14 @@ def decompressC.body (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 
 
 /-- `decompressC.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def decompressC (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Frame.X86_64.framed (decompressC.body c)
+
+/-- `vg_ec_<curve>_decompress_public_key` as emitted with its square root by a
+chain (`decompressChain`): its code, then its cleanup. -/
+def decompressChain.body (c : VG.Impl.Ecdsa.X86_64.Cfg) (ss : List ChainStep) : Prog isa :=
+  scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.decompressChain c ss)
+
+/-- `decompressChain.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def decompressChain (c : VG.Impl.Ecdsa.X86_64.Cfg) (ss : List ChainStep) : Prog isa :=
+  Impl.Frame.X86_64.framed (decompressChain.body c ss)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn

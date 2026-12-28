@@ -136,13 +136,9 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
   obtain hxm : sv c base s₁ XM < c.C.p := by rw [xm₁]; exact Nat.mod_lt _ (by omega_using [hrx])
   obtain mul₁ : WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul c).inline s₁ fun s' =>
       OpKeep c.MP' base (c.sl XM) s₁ s' ∧ sv c base s' XM < c.C.p ∧
-        sv c base s' XM * 2 ^ (64 * c.n) % c.C.p = sv c base s₁ K * sv c base s₁ XM % c.C.p := by
-    rw [Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul]
-    split
-    · exact slMul_ok (MP'_n c) rfl rfl h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
-        (by decide) (by decide) (by decide) (by decide) hxm
-    · exact slMulC_ok h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
-        (by decide) (by decide) (by decide) (by decide) hxm
+        sv c base s' XM * 2 ^ (64 * c.n) % c.C.p = sv c base s₁ K * sv c base s₁ XM % c.C.p :=
+    slMulC_ok h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
+      (by decide) (by decide) (by decide) (by decide) hxm
   refine WP.seq (WP.mono mul₁ fun s₂ ⟨k₂,lt₂,e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
   obtain v₂ : ∀ {i}, i < 45 → i ≠ XM → i ≠ TMP → sv c base s₂ i = sv c base s₁ i :=

@@ -23,6 +23,8 @@ import VerifiedGarbage.Proof.Ecdh.X86_64.Peer
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Copy
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
+import VerifiedGarbage.Proof.Weierstrass.Sqrt
 import VerifiedGarbage.Proof.Mont.X86_64.Blocks
 import VerifiedGarbage.Proof.Mont.X86_64.Ops
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Fprog
@@ -361,12 +363,17 @@ structure CandidatePost (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weier
   val : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) =
     root (toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2))
 
-/-- This is discharged by the assembly proofs for each root method. -/
-def CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
+/-- What decompression needs of the square root's code `cand`, discharged by
+the assembly proofs for each root method. -/
+def CandidateWith (c : Cfg) (cand : Prog isa) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
   ∀ (base : Addr) (s : State), Scr s base size →
     ModOkW c.MP' size c.C.p s.mem base → sv c base s W2 < c.C.p →
     sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p →
-    WP isa (Impl.EcKey.Compressed.X86_64.rootCandidate c).inline s (CandidatePost c root base s)
+    WP isa cand.inline s (CandidatePost c root base s)
+
+/-- `CandidateWith` for `rootCandidate`. -/
+abbrev CandidateCorrect (c : Cfg) (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C) : Prop :=
+  CandidateWith c (Impl.EcKey.Compressed.X86_64.rootCandidate c) root
 
 theorem candidate_fixed (c : Cfg) : FixedOk c (candidateWrites c) :=
   (fixedOk_slW (l := candidateSlots) (by decide)).append (by
@@ -400,6 +407,269 @@ theorem candidateThree_correct {c : Cfg} (hc : BaseCfgOk c) (hp : c.C.p % 4 = 3)
 end VG.Proof.EcKey.Compressed.X86_64
 
 end
+
+end
+
+/-! # The square root's power by a chain -/
+
+@[expose] public section
+
+namespace VG.Proof.EcKey.Compressed.X86_64
+
+open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Weierstrass.X86_64
+open VG.Impl.EcKey.Compressed.X86_64 (ChainStep)
+open VG.Impl.Ecdh.X86_64 (W2)
+open VG.Proof.Ecdsa.X86_64 VG.Proof.Mont.X86_64 VG.Proof.Mont
+open VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
+open VG.Proof.X25519.X86_64 (Keeps)
+
+/-! Repeated squaring: the backwards invariant
+`current^(2^remaining) = original^(2^count)` avoids any assumption about the
+input being a square or nonzero. -/
+
+structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : Nat) : Prop where
+  scr : Scr s base size
+  mod : ModOkW c.MP' size c.C.p s.mem base
+  rbx : s.gpr .rbx = BitVec.ofNat 64 j
+  keep : KeepRegs (powClob c.n) s₀ s
+  unch : Unch base (slW c [T3, TMP]) s₀.mem s.mem
+  lt : sv c base s T3 < c.C.p
+  val : toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) ^ (2 ^ j) =
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base s₀ T3) ^ (2 ^ count)
+
+theorem squareStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count j : Nat}
+    (hj : 1 ≤ j) (hcount : count < 2 ^ 31) (hjc : j ≤ count) {s₀ s : State}
+    (I : SquareInv c base count s₀ s j) :
+    WP isa (Impl.EcKey.Compressed.X86_64.squareStep c T3) s fun s' =>
+      SquareInv c base count s₀ s' (j - 1) ∧ s'.zf = some (decide (j - 1 = 0)) := by
+  have h7 := hc.n10
+  have hn := I.scr.nowrap
+  rw [Impl.EcKey.Compressed.X86_64.squareStep, WP.block_append_iff]
+  refine WP.mono (slMul_ok (MP'_n c) (MP'_tmp c) (MP'_mo c) h7 I.scr I.mod
+    (o := T3) (a := T3) (b := T3) (by decide) (by decide) (by decide) (by decide) I.lt)
+    fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_
+  obtain hs₁ := k₁.scr I.scr
+  obtain hm₁ := I.mod.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₁ (by decide) (by decide)
+  obtain hb₁ : s₁.gpr .rbx = BitVec.ofNat 64 j :=
+    (k₁.gpr _ (rbx_not_clob c.n)).trans I.rbx
+  obtain U₁ : Unch base (slW c [T3, TMP]) s.mem s₁.mem :=
+    unch_slots (MP'_n c) rfl k₁.unch (by simp) (by simp)
+  obtain v₁ : toM c.C.p (2 ^ (64 * c.n)) (sv c base s₁ T3) =
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) ^ 2 := by
+    rw [toM_mul (unitMod_pow_two hc.p_odd (64 * c.n)) e₁, Lean.Grind.Semiring.pow_two]
+  rw [show ([.alu .sub .rbx (.imm 1), .alu .test .rbx (.reg .rbx)] : List Instr) =
+      [.alu .sub .rbx (.imm 1)] ++ [.alu .test .rbx (.reg .rbx)] from rfl,
+    WP.block_append_iff]
+  refine WP.mono (decRbx_ok s₁ hj (by omega) hb₁) fun s₂ ⟨hb₂, k₂⟩ => ?_
+  refine WP.mono (testRbx_ok s₂ (by omega) hb₂) fun s₃ ⟨hz₃, k₃⟩ => ?_
+  obtain m₃ : s₃.mem = s₁.mem := k₃.2.1.trans k₂.2.1
+  refine ⟨⟨(hs₁.of_keeps k₂ (by decide)).of_keeps k₃ (by decide), by rw [m₃]; exact hm₁,
+    by rw [k₃.1 _ (by decide), hb₂], ?_, ?_, by rw [sv, m₃]; exact lt₁, ?_⟩, hz₃⟩
+  · refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · have hr' : r ∉ clob c.n := fun h => hr (mem_powClob_of_clob h)
+      obtain hrb : r ≠ .rbx := fun h => hr (h ▸ List.mem_cons_self ..)
+      rw [k₃.1 _ (by simp), k₂.1 _ (by simp [hrb]), k₁.gpr r hr', I.keep.gpr r hr]
+    · rw [k₃.2.2.1, k₂.2.2.1, k₁.rd, I.keep.rd]
+    · rw [k₃.2.2.2, k₂.2.2.2, k₁.wr, I.keep.wr]
+  · rw [m₃]
+    exact (I.unch.trans U₁).mono (by intro w hw; simpa only [List.mem_append, or_self] using hw)
+  · rw [sv, m₃]
+    change toM c.C.p (2 ^ (64 * c.n)) (sv c base s₁ T3) ^ (2 ^ (j - 1)) = _
+    rw [v₁, pow_mul_exponents,
+      show 2 * 2 ^ (j - 1) = 2 ^ j by
+        calc
+          2 * 2 ^ (j - 1) = 2 ^ (j - 1) * 2 := Nat.mul_comm _ _
+          _ = 2 ^ (j - 1 + 1) := (Nat.pow_succ _ _).symm
+          _ = 2 ^ j := by rw [Nat.sub_add_cancel hj]]
+    exact I.val
+
+theorem squareLoop_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {count : Nat} {s : State}
+    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .rbx = BitVec.ofNat 64 count)
+    (hcount : count < 2 ^ 31) (hpos : 1 ≤ count) :
+    WP isa (.loop (Impl.EcKey.Compressed.X86_64.squareStep c T3) .ne) s fun s' =>
+      KeepRegs (powClob c.n) s s' ∧ Unch base (slW c [T3, TMP]) s.mem s'.mem ∧
+      sv c base s' T3 < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s' T3) =
+        toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) ^ (2 ^ count) := by
+  apply countLoop_ok (Inv := fun j t => SquareInv c base count s t j)
+    (fun j t hj hjc hi => squareStep_ok hc hj hcount hjc hi) (n := count)
+  · intro t I
+    refine ⟨I.keep, I.unch, I.lt, ?_⟩
+    simpa only [Nat.pow_zero, Lean.Grind.Semiring.pow_one] using I.val
+  · exact hpos
+  · exact ⟨hs, hM, hb, ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, hlt, rfl⟩
+
+/-- What is known of the slots: each holds, in Montgomery form, the base to
+the power beside it. -/
+abbrev Powers := List (Nat × Nat)
+
+/-- The powers after a step, if it reads known slots and writes one it may. -/
+def stepPowers (E : Powers) (s : ChainStep) : Option Powers :=
+  match E.lookup s.a, E.lookup s.b with
+  | some x, some y =>
+    if s.out ∈ [ACC, T0, T1, T2, T4, T5] ∧ s.n < 2 ^ 31 then
+      some ((s.out, x * 2 ^ (s.n + 1) + y) :: E.filter (·.1 != s.out))
+    else none
+  | _, _ => none
+
+def chainPowers : Powers → List ChainStep → Option Powers
+  | E, [] => some E
+  | E, s :: ss => (stepPowers E s).bind (chainPowers · ss)
+
+/-- The chain leaves the base of `W2` to the power `e` in `ACC`. -/
+def chainOk (ss : List ChainStep) (e : Nat) : Bool :=
+  ((chainPowers [(W2, 1), (ONEP, 0)] ss).bind (·.lookup ACC)) == some e
+
+structure ChainInv (c : Cfg) (base : Addr) (B : Spec.Weierstrass.Fe c.C) (s₀ s : State) (E : Powers) : Prop where
+  scr : Scr s base size
+  mod : ModOkW c.MP' size c.C.p s.mem base
+  keep : KeepRegs (powClob c.n) s₀ s
+  unch : Unch base (candidateWrites c) s₀.mem s.mem
+  slots : ∀ q ∈ E, q.1 < 45 ∧ q.1 ≠ T3 ∧ q.1 ≠ TMP ∧ sv c base s q.1 < c.C.p ∧
+    toM c.C.p (2 ^ (64 * c.n)) (sv c base s q.1) = B ^ q.2
+
+theorem mem_of_lookup {E : Powers} {i e : Nat} (h : E.lookup i = some e) : (i, e) ∈ E := by
+  induction E with
+  | nil => simp at h
+  | cons q E ih =>
+    obtain ⟨a, b⟩ := q
+    rw [List.lookup_cons] at h
+    split at h
+    · rename_i hq
+      rw [beq_iff_eq] at hq
+      rw [hq, Option.some.inj h]
+      exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (ih h)
+
+/-- `T3 = [a]^(2^(n + 1))`. -/
+theorem chainSquares_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {a n : Nat} {s : State}
+    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base) (ha : a < 45) (hat : a ≠ TMP)
+    (hlt : sv c base s a < c.C.p) (hn31 : n < 2 ^ 31) :
+    WP isa (Impl.EcKey.Compressed.X86_64.chainSquares c a n).inline s fun s' =>
+      Scr s' base size ∧ ModOkW c.MP' size c.C.p s'.mem base ∧
+      KeepRegs (powClob c.n) s s' ∧ Unch base (slW c [T3, TMP]) s.mem s'.mem ∧
+      sv c base s' T3 < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s' T3) =
+        toM c.C.p (2 ^ (64 * c.n)) (sv c base s a) ^ (2 ^ (n + 1)) := by
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  rw [Impl.EcKey.Compressed.X86_64.chainSquares]
+  refine WP.seq (WP.mono (slMulP_ok h7 hs hM (o := T3) (a := a) (b := a) (by decide) ha ha
+    ⟨by decide, hat, hat, by decide⟩ hlt) fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)
+  obtain hs₁ := k₁.scr hs
+  obtain hm₁ := hM.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₁ (by decide) (by decide)
+  obtain K₁ : KeepRegs (powClob c.n) s s₁ :=
+    ⟨fun r hr => k₁.gpr r fun h => hr (mem_powClob_of_clob h), k₁.rd, k₁.wr⟩
+  obtain U₁ : Unch base (slW c [T3, TMP]) s.mem s₁.mem :=
+    unch_slots (MP'_n c) rfl k₁.unch (by simp) (by simp)
+  obtain v₁ : toM c.C.p (2 ^ (64 * c.n)) (sv c base s₁ T3) =
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s a) ^ 2 := by
+    rw [toM_mul (unitMod_pow_two hc.p_odd (64 * c.n)) e₁, Lean.Grind.Semiring.pow_two]
+  by_cases h0 : n = 0
+  · subst h0
+    simp only [↓reduceIte]
+    exact WP.block_nil ⟨hs₁, hm₁, K₁, U₁, lt₁, v₁⟩
+  · simp only [h0, ↓reduceIte]
+    refine WP.seq (WP.mono (mov32Rbx_ok s₁ hn31) fun s₂ ⟨b₂, k₂⟩ => ?_)
+    refine WP.mono (squareLoop_ok hc (hs₁.of_keeps k₂ (by decide)) (k₂.2.1 ▸ hm₁)
+      (by rw [sv, k₂.2.1]; exact lt₁) b₂ hn31 (Nat.pos_of_ne_zero h0)) fun t ⟨kt, Ut, lt, vt⟩ => ?_
+    have U : Unch base (slW c [T3, TMP]) s.mem t.mem :=
+      (U₁.trans (k₂.2.1 ▸ Ut)).mono (by intro w hw; simpa only [List.mem_append, or_self] using hw)
+    refine ⟨(hs₁.of_keeps k₂ (by decide)).of_keepRegs kt (rdi_not_powClob _), modP_of hc ?_,
+      (K₁.trans ((Keeps.regs k₂).mono (by simp [powClob]))).trans kt, U, lt, ?_⟩
+    · exact (sv_unch U h7 hn (by decide) (apart_slW (by decide))).trans hM.val
+    · rw [vt, sv, k₂.2.1]
+      change toM _ _ (sv c base s₁ T3) ^ _ = _
+      rw [v₁, pow_mul_exponents, Nat.pow_succ, Nat.mul_comm 2]
+
+theorem chainStep_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ s : State}
+    {E E' : Powers} (I : ChainInv c base B s₀ s E) {st : ChainStep} (h : stepPowers E st = some E') :
+    WP isa (Impl.EcKey.Compressed.X86_64.chainStep c st).inline s fun s' => ChainInv c base B s₀ s' E' := by
+  have h7 := hc.n10
+  have hn := I.scr.nowrap
+  unfold stepPowers at h
+  split at h
+  swap
+  · cases h
+  rename_i x y hx hy
+  split at h
+  swap
+  · cases h
+  rename_i ho
+  obtain ⟨ho, hn31⟩ := ho
+  cases h
+  obtain ⟨a45, -, aT, alt, av⟩ := I.slots _ (mem_of_lookup hx)
+  obtain ⟨b45, b3, bT, blt, bv⟩ := I.slots _ (mem_of_lookup hy)
+  dsimp only at a45 aT alt av b45 b3 bT blt bv
+  obtain ho' : ∀ o ∈ [ACC, T0, T1, T2, T4, T5], o < 45 ∧ o ≠ T3 ∧ o ≠ TMP ∧ o ≠ MP ∧ o ∈ candidateSlots := by decide
+  obtain ⟨o45, o3, oT, oM, oC⟩ := ho' _ ho
+  rw [Impl.EcKey.Compressed.X86_64.chainStep]
+  refine WP.seq (WP.mono (chainSquares_ok hc I.scr I.mod a45 aT alt hn31)
+    fun s₁ ⟨hs₁, hm₁, K₁, U₁, lt₁, v₁⟩ => ?_)
+  have e₁ {i : Nat} (hi : i < 45) (h3 : i ≠ T3) (hT : i ≠ TMP) : sv c base s₁ i = sv c base s i :=
+    sv_unch U₁ h7 hn hi (apart_slW (by simp [h3, hT]))
+  refine WP.mono (slMulP_ok h7 hs₁ hm₁ (o := st.out) (a := T3) (b := st.b) o45 (by decide) b45
+    ⟨oT, by decide, bT, oM⟩ (by rw [e₁ b45 b3 bT]; exact blt)) fun s₂ ⟨k₂, lt₂, e₂⟩ => ?_
+  have f₂ {i : Nat} (hi : i < 45) (hio : i ≠ st.out) (hT : i ≠ TMP) : sv c base s₂ i = sv c base s₁ i :=
+    sv_keep (MP'_n c) rfl h7 hn k₂ hi hio hT
+  obtain U₂ : Unch base (slW c [st.out, TMP]) s₁.mem s₂.mem :=
+    unch_slots (MP'_n c) rfl k₂.unch (by simp) (by simp)
+  refine ⟨k₂.scr hs₁, hm₁.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₂ oM.symm (by decide),
+    (I.keep.trans K₁).trans ⟨fun r hr => k₂.gpr r fun h => hr (mem_powClob_of_clob h), k₂.rd, k₂.wr⟩,
+    ((I.unch.trans U₁).trans U₂).mono fun w hw => ?_, fun q hq => ?_⟩
+  · rcases List.mem_append.mp hw with hw | hw
+    · rcases List.mem_append.mp hw with hw | hw
+      · exact hw
+      · refine List.mem_append_left _ ?_
+        simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
+        rcases hw with rfl | rfl <;> exact List.mem_map_of_mem (by decide)
+    · refine List.mem_append_left _ ?_
+      simp only [slW, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
+      rcases hw with rfl | rfl
+      · exact List.mem_map_of_mem oC
+      · exact List.mem_map_of_mem (by decide)
+  · rcases List.mem_cons.mp hq with rfl | hq
+    · refine ⟨o45, o3, oT, lt₂, ?_⟩
+      dsimp only
+      rw [toM_mul (unitMod_pow_two hc.p_odd (64 * c.n)) e₂, v₁, e₁ b45 b3 bT, av, bv, pow_mul_exponents,
+        ← Lean.Grind.Semiring.pow_add]
+    · obtain ⟨hq, hne⟩ := List.mem_filter.mp hq
+      obtain ⟨i45, i3, iT, ilt, iv⟩ := I.slots q hq
+      have hne : q.1 ≠ st.out := by simpa using hne
+      rw [f₂ i45 hne iT, e₁ i45 i3 iT]
+      exact ⟨i45, i3, iT, ilt, iv⟩
+
+theorem chain_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} {B : Spec.Weierstrass.Fe c.C} {s₀ : State}
+    {E' : Powers} : ∀ (ss : List ChainStep) {E : Powers} {s : State}, ChainInv c base B s₀ s E →
+      chainPowers E ss = some E' →
+      WP isa (Impl.EcKey.Compressed.X86_64.chain c ss).inline s fun s' => ChainInv c base B s₀ s' E'
+  | [], _, _, I, h => by
+    cases h
+    exact WP.block_nil I
+  | st :: ss, E, s, I, h => by
+    rw [chainPowers] at h
+    obtain ⟨E₁, h₁, h₂⟩ := Option.bind_eq_some_iff.mp h
+    exact WP.seq (WP.mono (chainStep_ok hc I h₁) fun _ I₁ => chain_ok hc ss I₁ h₂)
+
+theorem candidateChain_correct {c : Cfg} (hc : BaseCfgOk c) {ss : List ChainStep}
+    (h : chainOk ss ((c.C.p + 1) / 4) = true) :
+    CandidateWith c (Impl.EcKey.Compressed.X86_64.chain c ss) Impl.EcKey.Compressed.rootThreeModFour := by
+  intro base s hs hM hB hO
+  rw [chainOk, beq_iff_eq] at h
+  obtain ⟨E', h₁, h₂⟩ := Option.bind_eq_some_iff.mp h
+  refine WP.mono (chain_ok hc ss (B := toM c.C.p (2 ^ (64 * c.n)) (sv c base s W2)) (s₀ := s)
+    ⟨hs, hM, ⟨fun _ _ => rfl, rfl, rfl⟩, Unch.refl _ _ _, fun q hq => ?_⟩ h₁) fun s' I => ?_
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl
+    · exact ⟨by decide, by decide, by decide, hB, (Lean.Grind.Semiring.pow_one _).symm⟩
+    · refine ⟨by decide, by decide, by decide, ?_, ?_⟩
+      · dsimp only; rw [hO]; exact Nat.mod_lt _ (m_pos hB)
+      · dsimp only; rw [hO, toM_one (unitMod_pow_two hc.p_odd (64 * c.n)), Lean.Grind.Semiring.pow_zero]
+  · obtain ⟨-, -, -, lt, v⟩ := I.slots _ (mem_of_lookup h₂)
+    exact ⟨I.keep, I.unch, lt, by simpa only [Impl.EcKey.Compressed.rootThreeModFour, pow_eq_npow] using v⟩
+
+end VG.Proof.EcKey.Compressed.X86_64
 
 end
 
@@ -1373,12 +1643,13 @@ structure DecompressChecked (c : Cfg)
   wr : s.wr = s₀.wr
 
 theorem decompressMiddle_ok {c : Cfg} (hc : BaseCfgOk c)
-    {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C} (hroot : CandidateCorrect c root)
+    {cand : Prog isa} {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C}
+    (hroot : CandidateWith c cand root)
     {s₀ s : State} {g : Reg → BitVec 64} (F : DecompressFront c s₀ g s)
-    (hxm : keepsXCode .xmm10 (.seq (Impl.EcKey.Compressed.X86_64.rootCandidate c).inline
+    (hxm : keepsXCode .xmm10 (.seq cand.inline
       (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline
         (Impl.EcKey.Compressed.X86_64.checkRoot c).inline)) = true) :
-    WP isa (.seq (Impl.EcKey.Compressed.X86_64.rootCandidate c).inline
+    WP isa (.seq cand.inline
       (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline
         (Impl.EcKey.Compressed.X86_64.checkRoot c).inline)) s (DecompressChecked c root s₀ g) := by
   have h7 := hc.n10
@@ -1457,24 +1728,24 @@ def decompressTailX : Prog isa → Bool
     keepsXCode .xmm10 p && keepsXCode .xmm10 q && keepsXCode .xmm10 r
   | _ => false
 
-theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c)
-    (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root)
-    (hi : (Impl.EcKey.Compressed.X86_64.decompress c).InlineOk = true)
-    (hmx : (Impl.EcKey.Compressed.X86_64.decompress c).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hfp : (Impl.EcKey.Compressed.X86_64.decompress c).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
-    (hx : decompressTailX (Impl.EcKey.Compressed.X86_64.decompress c).inline = true)
+theorem decompress_correct (c : Cfg) (hc : BaseCfgOk c) {cand : Prog isa}
+    (root : Fe c.C → Fe c.C) (hroot : CandidateWith c cand root)
+    (hi : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).InlineOk = true)
+    (hmx : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hfp : (Impl.EcKey.Compressed.X86_64.decompressWith c cand).allInstrs (fun i => !Taint.clobbers i .rbp) = true)
+    (hx : decompressTailX (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline = true)
     (s : State) (hs : (decompressContract c.C root).pre s) :
-    ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.decompress c).inline s t s' ∧
+    ∃ t s', Exec isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s t s' ∧
       abiPreserved s s' ∧ (decompressContract c.C root).post s s' := by
   obtain ⟨hrd, hwr, hpo, hpw, how, hro, hrw, hfit, hwfit⟩ := hs
   obtain hp : DecompressPre c s :=
     ⟨by rw [hrd]; simp, by rw [hwr]; simp, hpw, hwfit⟩
-  obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.decompress c).inline s fun s' =>
+  obtain hrun : WP isa (Impl.EcKey.Compressed.X86_64.decompressWith c cand).inline s fun s' =>
       (decompressContract c.C root).post s s' ∧ ∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s.gpr r := by
     have hx' : decompressTailX (.seq (.block Impl.EcKey.Compressed.X86_64.args)
         (.seq (c.setupWith none) (.seq (.block (Impl.EcKey.Compressed.X86_64.decompressPeer c))
         (.seq (Impl.Weierstrass.X86_64.coldFB c.decFn c.MP' (Impl.EcKey.Compressed.X86_64.rhsOps c)).inline
-        (.seq (.seq (Impl.EcKey.Compressed.X86_64.rootCandidate c).inline
+        (.seq (.seq cand.inline
           (.seq (Impl.EcKey.Compressed.X86_64.selectRoot c).inline (Impl.EcKey.Compressed.X86_64.checkRoot c).inline))
         (.block (Impl.EcKey.Compressed.X86_64.decompressFinish c))))))) = true := hx
     obtain ⟨⟨hxp, hxr⟩, hxm⟩ : (_ ∧ _) ∧ _ := by simpa only [decompressTailX, Bool.and_eq_true] using hx'
