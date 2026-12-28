@@ -120,105 +120,113 @@ def recip : Prog isa := seqs [
 
 /-! ## A step -/
 
-/-- From `ebx` at `x[W' - 4]`: `u₁` into `ebp`, and `u₂` into `eax` and at 188, the words `W' - 2` and
+/-- From `ebx` at `x[W' - 4]`: `u₁` at 172, and `u₂` into `eax` and at 188, the words `W' - 2` and
 `W' - 1` of `2^z x` for `x` number 4: `lo(x[W' - 2] p) + hi(x[W' - 3] p)` and
 `lo(x[W' - 1] p) + hi(x[W' - 2] p)`; and the word `W' - 3`, `u₀ =
 lo(x[W' - 3] p) + hi(x[W' - 4] p)`, at 184. -/
 def topWords : List Instr :=
   [.mov .esi (.mem (hd oP)), .mov .eax (.mem (at_ .ebx 0)), .mul .esi, .mov .ecx (.reg .edx),
-    .mov .eax (.mem (at_ .ebx 4)), .mul .esi, .alu .add .eax (.reg .ecx), .mov .ebp (.reg .eax), .mov .ecx (.reg .edx),
+    .mov .eax (.mem (at_ .ebx 4)), .mul .esi, .alu .add .eax (.reg .ecx), .mov .ecx (.reg .edx),
+    .store (hd oU0) .eax,
     .mov .eax (.mem (at_ .ebx 8)), .mul .esi, .alu .add .eax (.reg .ecx), .mov .ecx (.reg .edx),
-    .mov .ebx (.mem (at_ .ebx 12)), .store (hd oU0) .ebp, .mov .ebp (.reg .eax),
+    .mov .ebx (.mem (at_ .ebx 12)), .store (hd oMask) .eax,
     .mov .eax (.reg .ebx), .mul .esi, .alu .add .eax (.reg .ecx), .store (hd oU2) .eax]
 
 /-- `topWords` from a pointer to `x[W' - 4]`. -/
 def top : List Instr := topPtr .ebx 4 4 .ecx ++ topWords
 
-/-- `q̂` at 180 from `u₂` (`eax`) and `u₁` (`ebp`): the mask of `u₂ = d`
-(as `u₂ ≤ d`, of `d - u₂ < 1`) at 172 and `u₂` cleared under it; `(q₁, q₀)
+/-- `q̂` at 180 from `u₂` (`eax`) and `u₁` (172): the mask of `u₂ = d`
+(as `u₂ ≤ d`, of `d - u₂ < 1`) at 180 and `u₂` cleared under it; `(q₁, q₀)
 = v u₂ + (u₂, u₁)`, the candidate `q₁ + 1` (`ebx`) and its remainder `r =
 u₁ - (q₁ + 1) d mod 2^32` (`edx`); one less and `r + d` if `r > q₀`, one
 more if then `r ≥ d`; and all ones where `u₂ = d`. -/
 def quot (h : Nat := 160) : List Instr :=
   [.mov .ecx (.mem (hd (oD h))), .alu .sub .ecx (.reg .eax), .alu .cmp .ecx (.imm 1), .alu .sbb .ecx (.reg .ecx),
-    .store (hd (oMask h)) .ecx, .alu .xor .ecx (.imm (-1)), .alu .and .eax (.reg .ecx),
-    .mov .ecx (.reg .eax), .mov .eax (.mem (hd (oV h))), .mul .ecx, .alu .add .eax (.reg .ebp),
+    .store (hd (oQ h)) .ecx, .alu .xor .ecx (.imm (-1)), .alu .and .eax (.reg .ecx),
+    .mov .ecx (.reg .eax), .mov .eax (.mem (hd (oV h))), .mul .ecx, .alu .add .eax (.mem (hd (oMask h))),
     .alu .adc .edx (.reg .ecx),
     .mov .ebx (.reg .edx), .alu .add .ebx (.imm 1), .mov .ecx (.reg .eax), .mov .eax (.reg .ebx),
-    .mov .esi (.mem (hd (oD h))), .mul .esi, .mov .edx (.reg .ebp), .alu .sub .edx (.reg .eax),
+    .mov .esi (.mem (hd (oD h))), .mul .esi, .mov .edx (.mem (hd (oMask h))), .alu .sub .edx (.reg .eax),
     .alu .cmp .ecx (.reg .edx), .alu .sbb .eax (.reg .eax), .alu .add .ebx (.reg .eax),
     .alu .and .eax (.reg .esi), .alu .add .edx (.reg .eax),
     .mov .eax (.reg .esi), .alu .sub .eax (.imm 1), .alu .cmp .eax (.reg .edx), .alu .adc .ebx (.imm 0),
-    .alu .or .ebx (.mem (hd (oMask h))), .store (hd (oQ h)) .ebx]
+    .alu .or .ebx (.mem (hd (oQ h))), .store (hd (oQ h)) .ebx]
 
-/-- `t = U - q̂ D` over three words, into `eax`, `ebp`, `esi`, for `q̂` (180)
-into `ecx`, `U = (u₂, u₁, u₀)` (188, `ebp`, 184) and `D = (d, d₁)` (164,
-192): `q̂ D` into `edx`, `eax`, `ebx`, and its subtraction. -/
+/-- `t = U - q̂ D` over three words, into `eax`, `ecx`, `esi`, for `q̂` (180),
+`U = (u₂, u₁, u₀)` (188, 172, 184) and `D = (d, d₁)` (164, 192): `q̂ D` into
+`edx`, `eax`, `ebx`, and its subtraction. -/
 def quot3 (h : Nat := 160) : List Instr :=
   [.mov .ecx (.mem (hd (oQ h))), .mov .eax (.mem (hd (oD1 h))), .mul .ecx, .mov .ebx (.reg .eax), .mov .esi (.reg .edx),
     .mov .eax (.mem (hd (oD h))), .mul .ecx, .alu .add .eax (.reg .esi), .alu .adc .edx (.imm 0),
-    .mov .esi (.mem (hd (oU0 h))), .alu .sub .esi (.reg .ebx), .alu .sbb .ebp (.reg .eax),
+    .mov .esi (.mem (hd (oU0 h))), .alu .sub .esi (.reg .ebx), .mov .ecx (.mem (hd (oMask h))), .alu .sbb .ecx (.reg .eax),
     .mov .eax (.mem (hd (oU2 h))), .alu .sbb .eax (.reg .edx)]
 
-/-- If `t` is negative (the top bit of `eax`): `q̂ := q̂ - 1` and `t := t + D`,
-by a mask. -/
+/-- If `t` is negative (the top bit of `eax`): `q̂ := q̂ - 1` (180) and
+`t := t + D`, by a mask. -/
 def fix3 (h : Nat := 160) : List Instr :=
-  [.mov .edx (.reg .eax), .alu .add .edx (.reg .edx), .alu .sbb .edx (.reg .edx), .alu .add .ecx (.reg .edx),
+  [.mov .edx (.reg .eax), .alu .add .edx (.reg .edx), .alu .sbb .edx (.reg .edx),
+    .mov .ebx (.mem (hd (oQ h))), .alu .add .ebx (.reg .edx), .store (hd (oQ h)) .ebx,
     .mov .ebx (.reg .edx), .alu .and .ebx (.mem (hd (oD1 h))), .alu .and .edx (.mem (hd (oD h))),
-    .alu .add .esi (.reg .ebx), .alu .adc .ebp (.reg .edx), .alu .adc .eax (.imm 0)]
+    .alu .add .esi (.reg .ebx), .alu .adc .ecx (.reg .edx), .alu .adc .eax (.imm 0)]
 
 /-- `q̂` at 180 refined to the 3-by-2 estimate `min(⌊U / D⌋, 2^32 - 1)`, which
 is at least the quotient `q` and at most `q + 1`, by `quot3` and `fix3`
 twice. -/
-def refine3 (h : Nat := 160) : List Instr := quot3 h ++ fix3 h ++ fix3 h ++ [.store (hd (oQ h)) .ecx]
+def refine3 (h : Nat := 160) : List Instr := quot3 h ++ fix3 h ++ fix3 h
 
-/-- `mulSub`'s pointers: `ebx` at `M`, `esi` at `x`, `ebp` at `t`, and
-`ecx = q̂`. -/
+/-- `mulSub`'s pointers: `ebx` at `M`, `esi` at `x`, `ecx = q̂`, and `edi`
+at `t`. -/
 def subPtrs : List Instr :=
-  slotPtr .ebx 0 .edx ++ slotPtr .esi 4 .edx ++ slotPtr .ebp 5 .edx ++ [.mov .ecx (.mem (hd oQ))]
+  slotPtr .ebx 0 .edx ++ slotPtr .esi 4 .edx ++ [.mov .ecx (.mem (hd oQ))] ++ slotPtr .edi 5 .edx
 
 /-- Word 0 of `t = x 2^32 - q̂ M`: `0 - lo(q̂ M₀)`, and the carry
 `hi(q̂ M₀) + borrow` into the next word of `t`, which word 1 replaces once it
-has read it; then `ebx` at `M₁`, `ebp` at `t₁`, and `edi` counting the
-`4 (W' - 1)` bytes of the words before the top. -/
+has read it; then `ebx` at `M₁` and `edi` at `t₁`. -/
 def subHead : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .store (at_ .ebp 4) .edx, .mov .edx (.imm 0),
-    .alu .sub .edx (.reg .eax), .store (at_ .ebp 0) .edx, .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ebp 4)),
-    .alu .sub .edx (.reg .eax), .store (at_ .ebp 4) .edx] ++ width4 .edi ++
-  [.alu .sub .edi (.imm 4), .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4)]
+  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .store (at_ .edi 4) .edx, .mov .edx (.imm 0),
+    .alu .sub .edx (.reg .eax), .store (at_ .edi 0) .edx, .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .edi 4)),
+    .alu .sub .edx (.reg .eax), .store (at_ .edi 4) .edx, .alu .add .ebx (.imm 4), .alu .add .edi (.imm 4)]
 
 /-- Word `i` of `t`: `x[i - 1] - lo(q̂ Mᵢ + c)` for the carry `c` in it, and
 the carry `hi(q̂ Mᵢ + c) + borrow` into the next. -/
-def subBody : List Instr :=
-  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .alu .add .eax (.mem (at_ .ebp 0)), .alu .adc .edx (.imm 0),
-    .store (at_ .ebp 4) .edx, .mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 0) .edx,
-    .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ebp 4)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 4) .edx,
-    .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
+def subWord : List Instr :=
+  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .alu .add .eax (.mem (at_ .edi 0)), .alu .adc .edx (.imm 0),
+    .store (at_ .edi 4) .edx, .mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.reg .eax), .store (at_ .edi 0) .edx,
+    .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .edi 4)), .alu .sub .edx (.reg .eax), .store (at_ .edi 4) .edx,
+    .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .add .edi (.imm 4)]
+
+/-- Whether `ebx` is still below `M`'s word `W'`: the borrow of
+`ebx - ws - 256 - n_len`, for `ws` and `n_len` the arguments 4 and 1. -/
+def subTest : List Instr :=
+  [.mov .eax (.reg .ebx), .alu .sub .eax (.mem (argAt 0 4)), .alu .sub .eax (.imm 256), .alu .cmp .eax (.mem (argAt 0 1))]
+
+/-- A word of `mulSub`'s loop, and whether another follows. -/
+def subBody : List Instr := subWord ++ subTest
 
 /-- Word `W'` of `t`: `x[W' - 1] - c`; and `edi` set back from argument 4. -/
 def subTop : List Instr :=
-  [.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .edx,
+  [.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .edi 0)), .store (at_ .edi 0) .edx,
     .mov .edi (.mem (argAt 0 4))]
 
 /-- `t := x 2^32 - q̂ M` over `W' + 1` words, modulo `2^(32 (W' + 1))`. -/
-def mulSub : Prog isa := seqs [.block (subPtrs ++ subHead), .loop (.block subBody) .ne, .block subTop]
+def mulSub : Prog isa := seqs [.block (subPtrs ++ subHead), .loop (.block subBody) .b, .block subTop]
 
 /-- The mask of `t`'s sign (the top bit of its word `W'`) into `ecx`, no
-carry in `esi`; `ebx` at `M`, `ebp` at `t`, `edi` counting `4 W'` bytes. -/
+carry in `esi`; `ebx` at `M`, `edx` at `t`, `edi` counting `4 W'` bytes. -/
 def addHead : List Instr :=
-  slotPtr .ebx 0 .edx ++ slotPtr .ebp 5 .edx ++ width4 .edi ++
-  [.mov .eax (.reg .ebp), .alu .add .eax (.reg .edi), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax),
+  slotPtr .ebx 0 .edx ++ slotPtr .edx 5 .eax ++ width4 .edi ++
+  [.mov .eax (.reg .edx), .alu .add .eax (.reg .edi), .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax),
     .alu .sbb .ecx (.reg .ecx), .mov .esi (.imm 0)]
 
 /-- Word `i` of `t := t + (M & mask)`, the carry in `esi` (a mask). -/
 def addBody : List Instr :=
   [.mov .eax (.mem (at_ .ebx 0)), .alu .and .eax (.reg .ecx), .alu .add .esi (.reg .esi),
-    .alu .adc .eax (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .eax, .alu .sbb .esi (.reg .esi),
-    .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
+    .alu .adc .eax (.mem (at_ .edx 0)), .store (at_ .edx 0) .eax, .alu .sbb .esi (.reg .esi),
+    .alu .add .ebx (.imm 4), .alu .add .edx (.imm 4), .alu .sub .edi (.imm 4)]
 
 /-- Word `W'` of `t` plus the carry; `edi` set back from argument 4. -/
 def addTop : List Instr :=
-  [.mov .eax (.mem (at_ .ebp 0)), .alu .sub .eax (.reg .esi), .store (at_ .ebp 0) .eax,
+  [.mov .eax (.mem (at_ .edx 0)), .alu .sub .eax (.reg .esi), .store (at_ .edx 0) .eax,
     .mov .edi (.mem (argAt 0 4))]
 
 /-- `t := t + M` if `t` is negative, modulo `2^(32 (W' + 1))`. -/
@@ -226,9 +234,9 @@ def addBack : Prog isa := seqs [.block addHead, .loop (.block addBody) .ne, .blo
 
 /-- The `W'` words of `t` into `x`; `edi` set back from argument 4. -/
 def copyBack : Prog isa := seqs [
-  .block (slotPtr .esi 5 .edx ++ slotPtr .ebp 4 .edx ++ width4 .edi),
-  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4),
-    .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
+  .block (slotPtr .esi 5 .edx ++ slotPtr .edx 4 .eax ++ width4 .edi),
+  .loop (.block [.mov .eax (.mem (at_ .esi 0)), .store (at_ .edx 0) .eax, .alu .add .esi (.imm 4),
+    .alu .add .edx (.imm 4), .alu .sub .edi (.imm 4)]) .ne,
   .block [.mov .edi (.mem (argAt 0 4))]]
 
 /-- `x := x 2^32 mod M`. -/
@@ -269,5 +277,59 @@ def prep : Prog isa := seqs [norm, recip, seedX, .block count]
 
 /-- Number 4 set to `2^(10 B) mod M`. -/
 def run : Prog isa := .seq prep (.seq stepLoop tail)
+
+/-! ## The step's pieces with `ebp`, which `WordModRt` and `RecoverDetRt` still run -/
+
+/-- `q̂` at 180 from `u₂` (`eax`) and `u₁` (`ebp`): the mask of `u₂ = d`
+(as `u₂ ≤ d`, of `d - u₂ < 1`) at 172 and `u₂` cleared under it; `(q₁, q₀)
+= v u₂ + (u₂, u₁)`, the candidate `q₁ + 1` (`ebx`) and its remainder `r =
+u₁ - (q₁ + 1) d mod 2^32` (`edx`); one less and `r + d` if `r > q₀`, one
+more if then `r ≥ d`; and all ones where `u₂ = d`. -/
+def quotE (h : Nat := 160) : List Instr :=
+  [.mov .ecx (.mem (hd (oD h))), .alu .sub .ecx (.reg .eax), .alu .cmp .ecx (.imm 1), .alu .sbb .ecx (.reg .ecx),
+    .store (hd (oMask h)) .ecx, .alu .xor .ecx (.imm (-1)), .alu .and .eax (.reg .ecx),
+    .mov .ecx (.reg .eax), .mov .eax (.mem (hd (oV h))), .mul .ecx, .alu .add .eax (.reg .ebp),
+    .alu .adc .edx (.reg .ecx),
+    .mov .ebx (.reg .edx), .alu .add .ebx (.imm 1), .mov .ecx (.reg .eax), .mov .eax (.reg .ebx),
+    .mov .esi (.mem (hd (oD h))), .mul .esi, .mov .edx (.reg .ebp), .alu .sub .edx (.reg .eax),
+    .alu .cmp .ecx (.reg .edx), .alu .sbb .eax (.reg .eax), .alu .add .ebx (.reg .eax),
+    .alu .and .eax (.reg .esi), .alu .add .edx (.reg .eax),
+    .mov .eax (.reg .esi), .alu .sub .eax (.imm 1), .alu .cmp .eax (.reg .edx), .alu .adc .ebx (.imm 0),
+    .alu .or .ebx (.mem (hd (oMask h))), .store (hd (oQ h)) .ebx]
+
+/-- `t = U - q̂ D` over three words, into `eax`, `ebp`, `esi`, for `q̂` (180)
+into `ecx`, `U = (u₂, u₁, u₀)` (188, `ebp`, 184) and `D = (d, d₁)` (164,
+192): `q̂ D` into `edx`, `eax`, `ebx`, and its subtraction. -/
+def quot3E (h : Nat := 160) : List Instr :=
+  [.mov .ecx (.mem (hd (oQ h))), .mov .eax (.mem (hd (oD1 h))), .mul .ecx, .mov .ebx (.reg .eax), .mov .esi (.reg .edx),
+    .mov .eax (.mem (hd (oD h))), .mul .ecx, .alu .add .eax (.reg .esi), .alu .adc .edx (.imm 0),
+    .mov .esi (.mem (hd (oU0 h))), .alu .sub .esi (.reg .ebx), .alu .sbb .ebp (.reg .eax),
+    .mov .eax (.mem (hd (oU2 h))), .alu .sbb .eax (.reg .edx)]
+
+/-- If `t` is negative (the top bit of `eax`): `q̂ := q̂ - 1` and `t := t + D`,
+by a mask. -/
+def fix3E (h : Nat := 160) : List Instr :=
+  [.mov .edx (.reg .eax), .alu .add .edx (.reg .edx), .alu .sbb .edx (.reg .edx), .alu .add .ecx (.reg .edx),
+    .mov .ebx (.reg .edx), .alu .and .ebx (.mem (hd (oD1 h))), .alu .and .edx (.mem (hd (oD h))),
+    .alu .add .esi (.reg .ebx), .alu .adc .ebp (.reg .edx), .alu .adc .eax (.imm 0)]
+
+/-- `q̂` at 180 refined to the 3-by-2 estimate `min(⌊U / D⌋, 2^32 - 1)`, which
+is at least the quotient `q` and at most `q + 1`, by `quot3` and `fix3`
+twice. -/
+def refine3E (h : Nat := 160) : List Instr := quot3E h ++ fix3E h ++ fix3E h ++ [.store (hd (oQ h)) .ecx]
+
+/-- Word `i` of `t`: `x[i - 1] - lo(q̂ Mᵢ + c)` for the carry `c` in it, and
+the carry `hi(q̂ Mᵢ + c) + borrow` into the next. -/
+def subBodyE : List Instr :=
+  [.mov .eax (.mem (at_ .ebx 0)), .mul .ecx, .alu .add .eax (.mem (at_ .ebp 0)), .alu .adc .edx (.imm 0),
+    .store (at_ .ebp 4) .edx, .mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 0) .edx,
+    .alu .sbb .eax (.reg .eax), .mov .edx (.mem (at_ .ebp 4)), .alu .sub .edx (.reg .eax), .store (at_ .ebp 4) .edx,
+    .alu .add .ebx (.imm 4), .alu .add .esi (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
+
+/-- Word `i` of `t := t + (M & mask)`, the carry in `esi` (a mask). -/
+def addBodyE : List Instr :=
+  [.mov .eax (.mem (at_ .ebx 0)), .alu .and .eax (.reg .ecx), .alu .add .esi (.reg .esi),
+    .alu .adc .eax (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .eax, .alu .sbb .esi (.reg .esi),
+    .alu .add .ebx (.imm 4), .alu .add .ebp (.imm 4), .alu .sub .edi (.imm 4)]
 
 end VG.Impl.Bignum.X86.R2Words

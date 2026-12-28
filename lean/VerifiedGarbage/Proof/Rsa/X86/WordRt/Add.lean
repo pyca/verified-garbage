@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Bignum.X86.R2Words.Add
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the word steps' proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
@@ -91,13 +92,13 @@ structure AddI (s : State) (B : Addr) (mo to W : Nat) (c : Bool) (j : Nat) (u : 
 /-- A word of `addBack`'s loop. -/
 theorem addStep_ok {s u : State} {bytes mo to W : Nat} {c : Bool} {j : Nat} (ws : Ws s B bytes)
     (g : SubGeo B bytes mo mo to W) (hj : j < W) (I : AddI s B mo to W c j u) :
-    WP isa (.block VG.Impl.Bignum.X86.R2Words.addBody) u fun u' => u'.zf = some (decide (j + 1 = W)) ∧
+    WP isa (.block VG.Impl.Bignum.X86.R2Words.addBodyE) u fun u' => u'.zf = some (decide (j + 1 = W)) ∧
       AddI s B mo to W c (j + 1) u' := by
   have nw := g.nw
   obtain gm := g.m; have gt := g.t; have gmt := g.mt
   obtain wsu : Ws u B bytes := ws.of_wr I.keep.2.2
   obtain ⟨c₀, hsi, hval⟩ := I.val
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.addBody_ok wsu I.bx I.bp (by omega_using [hj, gm]) (by omega_using [hj, gt]) I.cx hsi)
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.addBodyE_ok wsu I.bx I.bp (by omega_using [hj, gm]) (by omega_using [hj, gt]) I.cx hsi)
     fun u' ⟨c', si', hv, hm, pb', pp', di', z', K'⟩ => ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := W) (x := u.gpr .edi)
     (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [nw, gt])]) hj
@@ -120,7 +121,7 @@ theorem addStep_ok {s u : State} {bytes mo to W : Nat} {c : Bool} {j : Nat} (ws 
 /-- `addBack`'s loop: words `0, …, W' - 1`. -/
 theorem addLoop_ok {s u : State} {bytes mo to W : Nat} {c : Bool} (ws : Ws s B bytes)
     (g : SubGeo B bytes mo mo to W) (I : AddI s B mo to W c 0 u) :
-    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.addBody) .ne) u fun u' => AddI s B mo to W c W u' := by
+    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.addBodyE) .ne) u fun u' => AddI s B mo to W c W u' := by
   have hw := g.w2
   refine WP.loop (M := isa) (fun n u => ∃ j, n = W - j ∧ j < W ∧ AddI s B mo to W c j u) ?_ _ u
     ⟨0, rfl, by omega_using [hw], I⟩

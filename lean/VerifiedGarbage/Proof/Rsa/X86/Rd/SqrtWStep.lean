@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Bignum.WordTop32
 import VerifiedGarbage.Proof.Rsa.X86.Rd.SqrtWFix
 import VerifiedGarbage.Proof.Rsa.X86.Rd.SqrtWSub
 import VerifiedGarbage.Proof.Rsa.X86.WordRt.Loop
+import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the digit step, its own proof, which `SqrtW` and the timing import
 
@@ -24,7 +25,7 @@ import VerifiedGarbage.Proof.Rsa.X86.WordRt.Loop
 
 `stepX`, with `j` digits left (`sCt`) and `m = j - 1`: the 3-by-2 estimate `q̂` of
 `⌊R / (2 s β)⌋` (`R = r β² + P`, `β = 2^32`) from the top three words of `⌊R / 2⌋` and the
-top two of `s β` (`estX`, `R2Words.quot` and `refine3`), `T = R - (2 s β + q̂) q̂`
+top two of `s β` (`estX`, `R2Words.quotE` and `refine3`), `T = R - (2 s β + q̂) q̂`
 (`mulSubX`), three masked corrections (`fixX`, `SqrtRem.correction_step`), `D := 2 s' β^m`
 (`toE`, `updX`) and `T` back in place of `R` (`copyBackX`).
 -/
@@ -445,7 +446,7 @@ theorem estX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s
   have hu2d : u2 ≤ d := hud
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax, .ebx, .ecx, .edx, .esi]
-    (VG.Proof.Bignum.X86.R2Words.quot_ok (h := h0) (h.rt.of_keeps K₁₅) di₁₅ (by simp only [h0]; omega_using [hh])
+    (VG.Proof.Bignum.X86.R2Words.quotE_ok (h := h0) (h.rt.of_keeps K₁₅) di₁₅ (by simp only [h0]; omega_using [hh])
       ax₁₅ bp₁₅ wD wV hd1 hd2 hu2d lu1) rfl) fun t₁ ⟨⟨q₁, O₁, _, K₁'⟩, KK⟩ => ?_
   rw [VG.Proof.Bignum.WordTop32.qhat_min hu2d lu1 (by omega_using [hd1])] at q₁
   obtain K₁₆ : Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp] s t₁ := K₁₅.trans K₁'
@@ -471,7 +472,7 @@ theorem estX_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen s
   obtain eD1 : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oD1 h0) = d1 := (w₁' _ (by decide) (by decide)).trans sD1
   obtain eD : w32 t₁.mem B (VG.Impl.Bignum.X86.R2Words.oD h0) = d := (w₁ _ (by decide)).trans wD
   obtain qb := quot2_bounds (u2 := u2) (u1 := u1) lu0 ld1 hd1
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3_ok (h := h0) (h.rt.of_keeps K₁₆) di₁₆
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3E_ok (h := h0) (h.rt.of_keeps K₁₆) di₁₆
     (by simp only [h0]; omega_using [hh]) (U := U) (D := D)
     (by rw [eU2, bp₁₆, eU0, BitVec.toNat_ofNat, Nat.mod_eq_of_lt lu1, hU])
     (by rw [eD, eD1, hDd]) (by rw [hDd]; omega_using [hd1]) hUD

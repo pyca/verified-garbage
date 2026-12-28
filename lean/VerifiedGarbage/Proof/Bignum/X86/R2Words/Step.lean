@@ -130,38 +130,50 @@ theorem step_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
   -- `top`, `quot` and `refine3`.
   unfold step
   simp only [seqs, List.append_assoc]
-  refine WP.seq (top_ok h fun t₁ K₁ m₁ bp₁ ax₁ => ?_)
-  rw [hP, ← hu1] at bp₁
+  refine WP.seq (top_ok h fun t₁ K₁ m₁ ax₁ => ?_)
   rw [hP, ← hu2] at ax₁
-  rw [hP, ← hu0, ← hu2] at m₁
-  obtain O₁ : Outside base oU0 8 s.mem t₁.mem := by
-    rw [m₁]
-    exact ((writeW32_outside _ base _ (d := oU0) (by simp only [oU0]; omega_using [])).mono (by omega_using []) (by simp only [oU0]; omega_using [])).trans
-      ((writeW32_outside _ base _ (d := oU2) (by simp only [oU2]; omega_using [])).mono (by simp only [oU0, oU2]; omega_using [])
-        (by simp only [oU0, oU2]; omega_using []))
-  obtain h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (by omega_using []) (by simp only [oU0]; omega_using [f5, e5]))
+  rw [hP, ← hu0, ← hu1, ← hu2] at m₁
+  obtain WU0 := writeW32_outside s.mem base (d := oU0) (BitVec.ofNat 32 u0) (by simp only [oU0]; omega_using [])
+  obtain WM := writeW32_outside (s.mem.writeW (off base oU0) (BitVec.ofNat 32 u0)) base (d := oMask) (BitVec.ofNat 32 u1)
+    (by simp only [oMask]; omega_using [])
+  obtain WU2 := writeW32_outside ((s.mem.writeW (off base oU0) (BitVec.ofNat 32 u0)).writeW (off base oMask) (BitVec.ofNat 32 u1))
+    base (d := oU2) (BitVec.ofNat 32 u2) (by simp only [oU2]; omega_using [])
+  rw [← m₁] at WU2
+  obtain O₁ : Outside base oMask 20 s.mem t₁.mem :=
+    ((WU0.mono (by simp only [oMask, oU0]; omega_using []) (by simp only [oMask, oU0]; omega_using [])).trans
+      (WM.mono (by omega_using []) (by simp only [oMask]; omega_using []))).trans
+      (WU2.mono (by simp only [oMask, oU2]; omega_using []) (by simp only [oMask, oU2]; omega_using []))
+  obtain h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (by omega_using []) (by simp only [oMask]; omega_using [f5, e5]))
   obtain di₁ : PtrAt t₁ base .edi 0 := by rw [PtrAt, Nat.add_zero, Nat.mod_eq_of_lt (by omega_using [nw, f5])]; exact h₁.edi
-  obtain w₁ : ∀ o, o + 4 ≤ oU0 → w32 t₁.mem base o = w32 s.mem base o := fun o ho =>
-    O₁.w32 (d := o) (.inl ho) (by simp only [oU0] at ho; omega_using [ho])
+  obtain w₁ : ∀ o, o + 4 ≤ oMask → w32 t₁.mem base o = w32 s.mem base o := fun o ho =>
+    O₁.w32 (d := o) (.inl ho) (by simp only [oMask] at ho; omega_using [ho])
+  obtain hb1 : w32 t₁.mem base oMask = u1 := by
+    rw [WU2.w32 (d := oMask) (.inl (by simp only [oMask, oU2]; omega_using [])) (by simp only [oMask]; omega_using []),
+      w32_write_self, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu1']
+  obtain wS1 : w32 t₁.mem base oSteps = w32 s.mem base oSteps := by
+    rw [WU2.w32 (d := oSteps) (.inl (by simp only [oSteps, oU2]; omega_using [])) (by simp only [oSteps]; omega_using []),
+      WM.w32 (d := oSteps) (.inr (by simp only [oSteps, oMask]; omega_using [])) (by simp only [oSteps]; omega_using []),
+      WU0.w32 (d := oSteps) (.inl (by simp only [oSteps, oU0]; omega_using [])) (by simp only [oSteps]; omega_using [])]
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx, .esi] (quot_ok h₁.ws di₁ (by omega_using [f5, e5]) ax₁ bp₁
-    (by rw [w₁ _ (by simp only [oD, oU0]; omega_using [])]; exact hD) (by rw [w₁ _ (by simp only [oV, oU0]; omega_using [])]; exact hV)
+  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx, .esi] (quot_ok h₁.ws di₁ (by omega_using [f5, e5]) ax₁ hb1
+    (by rw [w₁ _ (by simp only [oD, oMask]; omega_using [])]; exact hD) (by rw [w₁ _ (by simp only [oV, oMask]; omega_using [])]; exact hV)
     hd1 hd2 hud hu1') rfl) fun s₁ ⟨⟨hq₁, O₁', C₁, K₁'⟩, KK⟩ => ?_
   rw [qhat_min hud hu1' (by omega_using [hd1])] at hq₁
-  obtain bp₂ : s₁.gpr .ebp = BitVec.ofNat 32 u1 := (KK.1 _ (by decide)).trans bp₁
+  obtain wM : w32 s₁.mem base oMask = u1 := by
+    rw [O₁'.w32 (d := oMask) (.inl (by simp only [oMask, oQ]; omega_using [])) (by simp only [oMask]; omega_using []), hb1]
   obtain K₀₁ : Keeps k6 s s₁ := K₁.trans K₁'
   obtain O₀₁ : Outside base oMask 20 s.mem s₁.mem :=
-    (O₁.mono (by simp only [oMask, oU0]; omega_using []) (by simp only [oMask, oU0]; omega_using [])).trans
-      (O₁'.mono (by omega_using []) (by simp only [oMask]; omega_using []))
+    O₁.trans (O₁'.mono (by simp only [oMask, oQ]; omega_using []) (by simp only [oMask, oQ]; omega_using []))
   obtain hs₁ := h.keep K₀₁ (by decide) (by decide) (O₀₁.mono (by omega_using []) (by simp only [oMask]; omega_using [f5, e5]))
   obtain di₂ : PtrAt s₁ base .edi 0 := by rw [PtrAt, Nat.add_zero, Nat.mod_eq_of_lt (by omega_using [nw, f5])]; exact hs₁.edi
   -- `s₁`'s header words.
   obtain wU0 : w32 s₁.mem base oU0 = u0 := by
-    rw [O₁'.w32 (d := oU0) (.inr (by simp only [oMask, oU0]; omega_using [])) (by simp only [oU0]; omega_using []), m₁,
-      (writeW32_outside _ base _ (d := oU2) (by simp only [oU2]; omega_using [])).w32 (d := oU0) (.inl (by simp only [oU0, oU2]; omega_using []))
-        (by simp only [oU0]; omega_using []), w32_write_self, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu0']
+    rw [O₁'.w32 (d := oU0) (.inr (by simp only [oQ, oU0]; omega_using [])) (by simp only [oU0]; omega_using []),
+      WU2.w32 (d := oU0) (.inl (by simp only [oU0, oU2]; omega_using [])) (by simp only [oU0]; omega_using []),
+      WM.w32 (d := oU0) (.inr (by simp only [oU0, oMask]; omega_using [])) (by simp only [oU0]; omega_using []),
+      w32_write_self, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu0']
   obtain wU2 : w32 s₁.mem base oU2 = u2 := by
-    rw [O₁'.w32 (d := oU2) (.inr (by simp only [oMask, oU2]; omega_using [])) (by simp only [oU2]; omega_using []), m₁, w32_write_self,
+    rw [O₁'.w32 (d := oU2) (.inr (by simp only [oQ, oU2]; omega_using [])) (by simp only [oU2]; omega_using []), m₁, w32_write_self,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu2']
   obtain wD : w32 s₁.mem base oD = d := by
     rw [O₀₁.w32 (d := oD) (.inl (by simp only [oD, oMask]; omega_using [])) (by simp only [oD]; omega_using []), hD]
@@ -169,7 +181,7 @@ theorem step_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
     (by simp only [oD1]; omega_using [])
   refine WP.mono (refine3_ok hs₁.ws di₂ (by omega_using [f5, e5]) (U := u2 * 2 ^ 64 + u1 * 2 ^ 32 + u0)
     (D := d * 2 ^ 32 + w32 s.mem base oD1)
-    (by rw [wU2, bp₂, wU0, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu1']) (by rw [wD, wD1])
+    (by rw [wU2, wM, wU0]) (by rw [wD, wD1])
     (by omega_using [hd1]) hUD (by rw [hq₁]; exact hq1) (by rw [hq₁]; exact hq2)) fun s₂ ⟨m₂, K₂⟩ => ?_
   generalize hQ : min ((u2 * 2 ^ 64 + u1 * 2 ^ 32 + u0) / (d * 2 ^ 32 + w32 s.mem base oD1)) (2 ^ 32 - 1) = Q
     at m₂ hge hle
@@ -212,7 +224,7 @@ theorem step_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
     have : w32 s₄.mem base (numAt len 5 + 4 * wp len) = 0 := by
       by_contra hc
       have := Nat.mul_le_mul_left (2 ^ (32 * wp len)) (show 1 ≤ w32 s₄.mem base (numAt len 5 + 4 * wp len) by omega_using [hc])
-      omega_using [hz, hP, hMw, hD1, hM, hx, hxm, nw, dims, f5, hwp, hl, hwp16, e0, e4, e5, hV, hd1, hD, hdd, hd2, hz0, hxz, hk, hx3, hu2, hu1, hu1', hu2', hui, hud, hu0, hu0', hU3, hDd, hUD, hq1, hq2, bp₁, ax₁, hq₁, C₁, bp₂, wU0, wU2, wD, wD1, hQ, hge, hle, hQlt, wQ, M₂, X₂, hb, hv₃, M₃, hc1, hv₄, hv₄', hm32, hMW, hT, hv₅, hr, hc, this]
+      omega_using [hz, hP, hMw, hD1, hM, hx, hxm, nw, dims, f5, hwp, hl, hwp16, e0, e4, e5, hV, hd1, hD, hdd, hd2, hz0, hxz, hk, hx3, hu2, hu1, hu1', hu2', hui, hud, hu0, hu0', hU3, hDd, hUD, hq1, hq2, hb1, ax₁, hq₁, C₁, wM, wU0, wU2, wD, wD1, hQ, hge, hle, hQlt, wQ, M₂, X₂, hb, hv₃, M₃, hc1, hv₄, hv₄', hm32, hMW, hT, hv₅, hr, hc, this]
     rw [this, Nat.mul_zero, Nat.add_zero]
   · exact ((((O₀₁.mono (by omega_using []) (by simp only [oMask]; omega_using [e5])).trans (O₂.mono (by simp only [oMask, oQ]; omega_using [])
       (by simp only [oMask, oQ]; omega_using [e5]))).trans (O₃.mono (by simp only [oMask]; omega_using [e5]) (by simp only [oMask]; omega_using []))).trans
@@ -228,6 +240,5 @@ theorem step_ok {s : State} {base : Addr} {bytes len : Nat} {args : Nat → BitV
   · rw [O₅.w32 (d := oSteps) (.inl (by simp only [oSteps]; omega_using [e4])) (by simp only [oSteps]; omega_using []),
       O₄.w32 (d := oSteps) (.inl (by simp only [oSteps]; omega_using [e5])) (by simp only [oSteps]; omega_using []),
       O₃.w32 (d := oSteps) (.inl (by simp only [oSteps]; omega_using [e5])) (by simp only [oSteps]; omega_using []),
-      O₂.w32 (d := oSteps) (.inl (by simp only [oSteps, oQ]; omega_using [])) (by simp only [oSteps]; omega_using []), C₁,
-      O₁.w32 (d := oSteps) (.inl (by simp only [oSteps, oU0]; omega_using [])) (by simp only [oSteps]; omega_using [])]
+      O₂.w32 (d := oSteps) (.inl (by simp only [oSteps, oQ]; omega_using [])) (by simp only [oSteps]; omega_using []), C₁, wS1]
 end VG.Proof.Bignum.X86.R2Words

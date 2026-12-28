@@ -92,7 +92,7 @@ def subTop : List Instr :=
   [.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .edx] ++ restoreEdi L
 
 def mulSub (ml r m t : Nat) : Prog isa :=
-  seqs [.block (subPtrs L r m t ++ subHead ml), .loop (.block R2Words.subBody) .ne, .block (subTop L)]
+  seqs [.block (subPtrs L r m t ++ subHead ml), .loop (.block R2Words.subBodyE) .ne, .block (subTop L)]
 
 def addHead (ml m t : Nat) : List Instr :=
   arrPtr L .ebx m .edx ++ arrPtr L .ebp t .edx ++ width4 ml .edi ++
@@ -102,7 +102,7 @@ def addHead (ml m t : Nat) : List Instr :=
 def addTop : List Instr :=
   [.mov .eax (.mem (at_ .ebp 0)), .alu .sub .eax (.reg .esi), .store (at_ .ebp 0) .eax] ++ restoreEdi L
 
-def addBack (ml m t : Nat) : Prog isa := seqs [.block (addHead L ml m t), .loop (.block R2Words.addBody) .ne, .block (addTop L)]
+def addBack (ml m t : Nat) : Prog isa := seqs [.block (addHead L ml m t), .loop (.block R2Words.addBodyE) .ne, .block (addTop L)]
 
 def copyBack (ml r t : Nat) : Prog isa := seqs [
   .block (arrPtr L .esi t .edx ++ arrPtr L .ebp r .edx ++ width4 ml .edi),
@@ -111,7 +111,7 @@ def copyBack (ml r t : Nat) : Prog isa := seqs [
   .block (restoreEdi L)]
 
 def step (ml r m t : Nat) : Prog isa :=
-  seqs [.block (topPtr L ml .ebx r 3 .ecx ++ topWords ++ R2Words.quot h0 ++ R2Words.refine3 h0), mulSub L ml r m t, addBack L ml m t,
+  seqs [.block (topPtr L ml .ebx r 3 .ecx ++ topWords ++ R2Words.quotE h0 ++ R2Words.refine3E h0), mulSub L ml r m t, addBack L ml m t,
     copyBack L ml r t]
 
 /-! ## The remainder -/

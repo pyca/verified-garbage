@@ -9,13 +9,14 @@ import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Mont.X86.Instr
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the digit step's multiply-subtract and copy-back, proven apart from the step so a change rebuilds only them
 
 /-! # The square root by words on i686: a digit step's multiply-subtract and copy-back
 
 `mulSubX`: `D`'s word `m` set to `q̂`, then `T = R - q̂ D` over the window's `L + 1` words, from
-`R2Words.subBody` a word at a time from word 0 and `WordModRt.subTop` for the top word
+`R2Words.subBodyE` a word at a time from word 0 and `WordModRt.subTop` for the top word
 (`mulSubX_ok`). `copyBackX`: `T`'s `L + 1` words back over the remainder's window
 (`copyBackX_ok`).
 -/
@@ -166,10 +167,10 @@ theorem subJStep_ok {s v : State} {bytes mo xo to K q j : Nat} (ws : Ws s B byte
     (gm : mo + 4 * K ≤ bytes) (gx : xo + 4 * (K + 1) ≤ bytes) (gt : to + 4 * (K + 1) ≤ bytes)
     (gmt : mo + 4 * K ≤ to ∨ to + 4 * (K + 1) ≤ mo) (gxt : xo + 4 * (K + 1) ≤ to ∨ to + 4 * (K + 1) ≤ xo)
     (hj : j < K) (I : SubJ s B mo xo to K q j v) :
-    WP isa (.block VG.Impl.Bignum.X86.R2Words.subBody) v fun v' => v'.zf = some (decide (j + 1 = K)) ∧
+    WP isa (.block VG.Impl.Bignum.X86.R2Words.subBodyE) v fun v' => v'.zf = some (decide (j + 1 = K)) ∧
       SubJ s B mo xo to K q (j + 1) v' := by
   obtain wsv : Ws v B bytes := ws.of_wr I.keep.2.2
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.subBody_ok wsv I.bx I.si I.bp (by omega_using [gm, hj]) (by omega_using [gx, hj]) (by omega_using [gt, hj])
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.subBodyE_ok wsv I.bx I.si I.bp (by omega_using [gm, hj]) (by omega_using [gx, hj]) (by omega_using [gt, hj])
     (by omega_using [gxt, hj])) fun v' ⟨hv, O', pb', ps', pp', di', z', K'⟩ => ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := K) (x := v.gpr .edi)
     (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [nw, gx])]) hj
@@ -194,7 +195,7 @@ theorem subJLoop_ok {s v : State} {bytes mo xo to K q : Nat} (ws : Ws s B bytes)
     (gm : mo + 4 * K ≤ bytes) (gx : xo + 4 * (K + 1) ≤ bytes) (gt : to + 4 * (K + 1) ≤ bytes)
     (gmt : mo + 4 * K ≤ to ∨ to + 4 * (K + 1) ≤ mo) (gxt : xo + 4 * (K + 1) ≤ to ∨ to + 4 * (K + 1) ≤ xo)
     (hK : 0 < K) (I : SubJ s B mo xo to K q 0 v) :
-    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.subBody) .ne) v fun v' => SubJ s B mo xo to K q K v' := by
+    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.subBodyE) .ne) v fun v' => SubJ s B mo xo to K q K v' := by
   refine WP.loop (M := isa) (fun n v => ∃ j, n = K - j ∧ j < K ∧ SubJ s B mo xo to K q j v) ?_ _ v
     ⟨0, rfl, hK, I⟩
   rintro n v ⟨j, rfl, hj, I⟩

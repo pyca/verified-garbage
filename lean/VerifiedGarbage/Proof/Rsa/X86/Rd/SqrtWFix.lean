@@ -348,7 +348,7 @@ theorem fixHL_ok {s : State} (h : RtWs wid s B Z len 22) {a j : Nat} (hm : MLen 
       ([.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx), .mov .eax (.mem (at_ .eax 0)),
         .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
         .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)] : List Instr)))
-      (.loop (.block VG.Impl.Bignum.X86.R2Words.addBody) .ne)) s fun v =>
+      (.loop (.block VG.Impl.Bignum.X86.R2Words.addBodyE) .ne)) s fun v =>
       Keeps [.eax, .ebx, .ecx, .edx, .esi, .ebp, .edi] s v ∧ Outside B 0 Z s.mem v.mem ∧
       slot v.mem B sCt = j ∧ ∃ cb, BitVec.ofNat 32 (slot v.mem B hCnt) = VG.Proof.Bignum.X86.R2Words.bmask cb := by
   have nw := h.ws.workspace.nowrap

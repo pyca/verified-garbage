@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ptr
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 -- separate module: the word steps' proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
@@ -172,12 +173,12 @@ theorem subStepD_val {T q M Y G t' A C c' Xw : Nat}
 /-- A word of `mulSub`'s loop. -/
 theorem subStep_ok {s v : State} {bytes mo xo to W q u j : Nat} (ws : Ws s B bytes) (g : SubGeo B bytes mo xo to W)
     (hj1 : 1 ≤ j) (hj : j < W) (I : SubI s B mo xo to W q u j v) :
-    WP isa (.block VG.Impl.Bignum.X86.R2Words.subBody) v fun v' => v'.zf = some (decide (j + 1 = W)) ∧
+    WP isa (.block VG.Impl.Bignum.X86.R2Words.subBodyE) v fun v' => v'.zf = some (decide (j + 1 = W)) ∧
       SubI s B mo xo to W q u (j + 1) v' := by
   have nw := g.nw
   obtain gm := g.m; have gx := g.x; have gt := g.t; have gmt := g.mt; have gxt := g.xt
   obtain wsv : Ws v B bytes := ws.of_wr I.keep.2.2
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.subBody_ok wsv I.bx I.si I.bp (by omega_using [hj, gm]) (by omega_using [hj, gx]) (by omega_using [hj, gt])
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.subBodyE_ok wsv I.bx I.si I.bp (by omega_using [hj, gm]) (by omega_using [hj, gx]) (by omega_using [hj, gt])
     (by omega_using [hj, gxt])) fun v' ⟨hv, O', pb', ps', pp', di', z', K'⟩ => ?_
   obtain hc := VG.Proof.Mont.X86.Rt.count_zf (N := W) (x := v.gpr .edi)
     (by rw [I.di, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hj1, nw, gm])]) hj
@@ -205,7 +206,7 @@ theorem subStep_ok {s v : State} {bytes mo xo to W q u j : Nat} (ws : Ws s B byt
 /-- `mulSub`'s loop: words `1, …, W - 1`. -/
 theorem subLoop_ok {s v : State} {bytes mo xo to W q u : Nat} (ws : Ws s B bytes) (g : SubGeo B bytes mo xo to W)
     (I : SubI s B mo xo to W q u 1 v) :
-    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.subBody) .ne) v fun v' => SubI s B mo xo to W q u W v' := by
+    WP isa (.loop (.block VG.Impl.Bignum.X86.R2Words.subBodyE) .ne) v fun v' => SubI s B mo xo to W q u W v' := by
   have hw := g.w2
   refine WP.loop (M := isa) (fun n v => ∃ j, n = W - j ∧ 1 ≤ j ∧ j < W ∧ SubI s B mo xo to W q u j v) ?_ _ v
     ⟨1, rfl, Nat.le_refl _, by omega_using [hw], I⟩

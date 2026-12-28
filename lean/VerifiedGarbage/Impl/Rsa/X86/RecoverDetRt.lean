@@ -436,7 +436,7 @@ open VG.Impl.Rsa.X86.WordModRt hiding seqs in
 /-- A step of `wordMod`, its quotient digit (`q̂`, less one where the step adds `m` back) into the
 header word `sQd`. -/
 def stepQ (ml r m t : Nat) : Prog isa :=
-  seqs [.block (topPtr wid ml .ebx r 3 .ecx ++ topWords ++ R2Words.quot h0 ++ R2Words.refine3 h0),
+  seqs [.block (topPtr wid ml .ebx r 3 .ecx ++ topWords ++ R2Words.quotE h0 ++ R2Words.refine3E h0),
     mulSub wid ml r m t,
     .block (arrPtr wid .ebp t .edx ++ width4 ml .eax ++ [.alu .add .ebp (.reg .eax), .mov .eax (.mem (at_ .ebp 0)),
       .alu .add .eax (.reg .eax), .alu .sbb .eax (.reg .eax), .alu .add .eax (.mem (sc oQ)), .store (sc sQd) .eax]),
@@ -533,7 +533,7 @@ def minus4n : Prog isa := seqs [chain wid .adc wN wN wN false (VG.Impl.Rsa.X86.C
 `X` (wide `sqZ`, below `2^(32 H)`, `H = 2 W'`) normalized in place to `X' = X 4^c` with its word
 `H - 1` at least `2^30` (stages of words, then of even bits, under masks; `X = 0` made one); its
 first digit `s₀` (from the top two words, by bit pairs), then `W' - 1` digits: a 3-by-2 estimate
-`q̂` of `⌊R / 2⌋`'s top words by `s`'s top two (`R2Words.quot`, `refine3`), `T = R - q̂ D` with
+`q̂` of `⌊R / 2⌋`'s top words by `s`'s top two (`R2Words.quotE`, `refine3`), `T = R - q̂ D` with
 `D = 2 s β + q̂` aligned at the step's word `m`, three masked corrections, `D := 2 s' β^m`. The
 root `D / 2`, shifted back by `c`. -/
 
@@ -645,14 +645,14 @@ def estX : List Instr :=
   winPtrs ++ [.alu .add .esi (.reg .edx), .alu .sub .esi (.imm 16), .alu .add .ebx (.reg .edx), .alu .sub .ebx (.imm 16)] ++
   halfW .esi 0 ++ [.store (sc oU0) .eax] ++ halfW .ebx 0 ++ [.store (sc oD1) .eax] ++
   halfW .esi 2 ++ [.store (sc oU2) .eax, .mov .edx (.reg .eax)] ++ halfW .esi 1 ++
-  [.mov .ebp (.reg .eax), .mov .eax (.reg .edx)] ++ R2Words.quot h0 ++ R2Words.refine3 h0
+  [.mov .ebp (.reg .eax), .mov .eax (.reg .edx)] ++ R2Words.quotE h0 ++ R2Words.refine3E h0
 
 open VG.Impl.Rsa.X86.WordModRt (oQ) in
 /-- `D`'s word `m := q̂`; `T := R - q̂ D` into `sqT`, `L + 1` words. -/
 def mulSubX : Prog isa := seqs [
   .block (winPtrs ++ [.mov .ecx (.mem (sc oQ)), .store (at_ .ebx 0) .ecx] ++ arrPtr wid .ebp sqT .eax ++
     [.mov .eax (.imm 0), .store (at_ .ebp 0) .eax, .mov .edi (.reg .edx)]),
-  .loop (.block R2Words.subBody) .ne,
+  .loop (.block R2Words.subBodyE) .ne,
   .block ([.mov .edx (.mem (at_ .esi 0)), .alu .sub .edx (.mem (at_ .ebp 0)), .store (at_ .ebp 0) .edx] ++
     VG.Impl.Rsa.X86.KeyRt.restoreEdi wid)]
 
@@ -666,7 +666,7 @@ def fixX : Prog isa := seqs [
   .block (winPtrs ++ arrPtr wid .ebp sqT .eax ++ [.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx),
     .mov .eax (.mem (at_ .eax 0)), .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
     .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)]),
-  .loop (.block R2Words.addBody) .ne,
+  .loop (.block R2Words.addBodyE) .ne,
   .block (VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++ winPtrs ++ [.mov .ecx (.mem (sc hCnt)), .alu .and .ecx (.imm 2),
     .mov .eax (.mem (at_ .ebx 0)), .mov .edx (.mem (at_ .ebx 4)), .alu .sub .eax (.reg .ecx), .alu .sbb .edx (.imm 0),
     .store (at_ .ebx 0) .eax, .store (at_ .ebx 4) .edx])]

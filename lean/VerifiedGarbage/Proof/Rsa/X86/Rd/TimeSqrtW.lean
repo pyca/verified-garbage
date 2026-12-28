@@ -221,7 +221,7 @@ abbrev fixHd : Prog isa := .block (winPtrs ++ VG.Impl.Rsa.X86.KeyRt.arrPtr wid .
   ([.mov .eax (.reg .ebp), .alu .add .eax (.reg .edx), .mov .eax (.mem (at_ .eax 0)),
     .alu .add .eax (.reg .eax), .alu .sbb .ecx (.reg .ecx), .store (sc hCnt) .ecx,
     .mov .esi (.imm 0), .mov .edi (.reg .edx), .alu .add .edi (.imm 4)] : List Instr))
-abbrev fixLp : Prog isa := .loop (.block VG.Impl.Bignum.X86.R2Words.addBody) .ne
+abbrev fixLp : Prog isa := .loop (.block VG.Impl.Bignum.X86.R2Words.addBodyE) .ne
 abbrev fixTl : Prog isa := .block (VG.Impl.Rsa.X86.KeyRt.restoreEdi wid ++ winPtrs ++
   ([.mov .ecx (.mem (sc hCnt)), .alu .and .ecx (.imm 2), .mov .eax (.mem (at_ .ebx 0)),
     .mov .edx (.mem (at_ .ebx 4)), .alu .sub .eax (.reg .ecx), .alu .sbb .edx (.imm 0),

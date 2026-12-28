@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Rsa.X86.WordRt.Loop
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Zero
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Ptr
+import VerifiedGarbage.Proof.Bignum.X86.R2Words.Ebp
 
 /-! # Prime recovery's division by words on i686: a step with its digit
 
@@ -239,7 +240,7 @@ theorem stepQ_ok {s : State} (h : RtWs VG.Impl.Rsa.X86.RecoverRt.wid s B Z len N
     O₁.w32 (d := o) (.inl ho) (by rw [oU0_val] at ho; omega_using [ho])
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Bignum.X86.R2Words.WP.keeps [.eax, .ebx, .ecx, .edx, .esi]
-    (VG.Proof.Bignum.X86.R2Words.quot_ok (h := h0) (ws.of_keeps K₀₁) di₁ (by simp only [h0]; omega_using [hdr]) ax₁ bp₁
+    (VG.Proof.Bignum.X86.R2Words.quotE_ok (h := h0) (ws.of_keeps K₀₁) di₁ (by simp only [h0]; omega_using [hdr]) ax₁ bp₁
       (d := d) (by rw [w₁ _ (by decide)]; exact H.d.trans hdd.symm)
       (by rw [w₁ _ (by decide), hdd]; exact H.v) hd1 hd2 hud hu1') rfl)
     fun s₁ ⟨⟨hq₁, O₁', C₁, K₁'⟩, KK⟩ => ?_
@@ -258,7 +259,7 @@ theorem stepQ_ok {s : State} (h : RtWs VG.Impl.Rsa.X86.RecoverRt.wid s B Z len N
     rw [O₁'.w32 (d := oD) (.inl (by decide)) (by decide), w₁ _ (by decide)]; exact H.d.trans hdd.symm
   obtain wD1 : w32 s₁.mem B oD1 = slot s.mem B oD1 := by
     rw [O₁'.w32 (d := oD1) (.inr (by decide)) (by decide), O₁.w32 (.inr (by decide)) (by decide)]
-  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3_ok (h := h0) (ws.of_keeps K₀s₁) di₂
+  refine WP.mono (VG.Proof.Bignum.X86.R2Words.refine3E_ok (h := h0) (ws.of_keeps K₀s₁) di₂
     (by simp only [h0]; omega_using [hdr]) (U := u2 * 2 ^ 64 + u1 * 2 ^ 32 + u0) (D := d * 2 ^ 32 + slot s.mem B oD1)
     (by rw [show VG.Impl.Bignum.X86.R2Words.oU2 h0 = oU2 from rfl, wU2, bp₂,
       show VG.Impl.Bignum.X86.R2Words.oU0 h0 = oU0 from rfl, wU0, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hu1'])
