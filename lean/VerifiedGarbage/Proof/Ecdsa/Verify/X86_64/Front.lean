@@ -41,11 +41,11 @@ structure VPre (c : Cfg) (s : State) : Prop where
     Abi.constRegions (fun n => s.syms n) c.combConsts
   /-- The working space is writable: the regions may list it more than once,
   as for a proof that also sees a longer working space at `rcx`. -/
-  wr : (⟨s.gpr .rcx, size⟩ : Region) ∈ s.wr
-  pk_sc : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  dg_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  sig_sc : Region.Disjoint ⟨s.gpr .rdx, 2 * c.C.len⟩ ⟨s.gpr .rcx, size⟩
-  sc_fit : (s.gpr .rcx).toNat + size ≤ 2 ^ 64
+  wr : (⟨s.gpr .rcx, wide⟩ : Region) ∈ s.wr
+  pk_sc : Region.Disjoint ⟨s.gpr .rdi, 1 + 2 * c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  dg_sc : Region.Disjoint ⟨s.gpr .rsi, c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  sig_sc : Region.Disjoint ⟨s.gpr .rdx, 2 * c.C.len⟩ ⟨s.gpr .rcx, wide⟩
+  sc_fit : (s.gpr .rcx).toNat + wide ≤ 2 ^ 64
   tbls : TblsHeld c s s.wr
 
 /-- The key's `x` and `y`, the hash's integer `e`, and the signature's `r`
@@ -68,7 +68,7 @@ abbrev KeyOk (c : Cfg) (s₀ : State) : Prop :=
 /-- After the key's checks, from the state `s₀` at entry, with the working
 space at `base` and the callee-saved registers `g`. -/
 structure Front (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base wide
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -86,7 +86,7 @@ structure Front (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (
   py : toM c.C.p (2 ^ (64 * c.n)) (sv c base s PY) =
     if KeyOk c s₀ then Fin.ofNat c.C.p (keyY c s₀) else Fin.ofNat c.C.p c.C.gy
   /-- Memory outside the working space is unchanged. -/
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, wide)] s₀.mem s.mem
   syms : s.syms = s₀.syms
 
 theorem args_ok (c : Cfg) (s : State) (hl : c.C.len < 128) :
@@ -106,23 +106,23 @@ theorem args_ok (c : Cfg) (s : State) (hl : c.C.len < 128) :
 
 /-- Ranges of the working space, as one. -/
 theorem unch_whole {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (h : Unch base W m m')
-    (hW : ∀ w ∈ W, w.1 + w.2 ≤ size) : Unch base [(0, size)] m m' :=
+    (hW : ∀ w ∈ W, w.1 + w.2 ≤ wide) : Unch base [(0, wide)] m m' :=
   (h.outside fun w hw => ⟨Nat.zero_le _, by have := hW w hw; omega_arith⟩).unch
 
-theorem slW_le (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 45) : ∀ w ∈ slW c l, w.1 + w.2 ≤ size := by
+theorem slW_le (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 45) : ∀ w ∈ slW c l, w.1 + w.2 ≤ wide := by
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-  exact sl_le c h7 (hl i hi)
+  exact sl_leW c h7 (hl i hi)
 
-theorem slW_le84 (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 84) : ∀ w ∈ slW c l, w.1 + w.2 ≤ size := by
+theorem slW_le84 (h7 : c.n < 10) {l : List Nat} (hl : ∀ i ∈ l, i < 84) : ∀ w ∈ slW c l, w.1 + w.2 ≤ wide := by
   intro w hw
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-  exact sl_le84 c h7 (hl i hi)
+  exact Nat.le_trans (sl_le84 c h7 (hl i hi)) (by decide)
 
-theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ size := by
+theorem flag_le (h0 : 0 < c.n) (h7 : c.n < 10) : ∀ w ∈ [(c.sl FLAG, 8)], w.1 + w.2 ≤ wide := by
   intro w hw
   rw [List.mem_singleton.mp hw]
-  have := sl_le c h7 (i := FLAG) (by decide)
+  have := sl_leW c h7 (i := FLAG) (by decide)
   dsimp only; omega_arith
 
 /-- `args`, the signature's setup, `s`, and the checks of the key. -/
@@ -136,35 +136,37 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
   have h0 := hc.n0
   have h7 := hc.n10
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   refine WP.seq (WP.mono_syms (args_ok c s₀ (by omega_arith)) fun s₁ ⟨r8₁, r9₁, rcx₁, r10₁, rdx₁, k₁⟩ sy₁ => ?_)
   obtain rsi₁ : s₁.gpr .rsi = s₀.gpr .rsi := k₁.1 _ (by decide)
   obtain hrd₁ : s₁.rd ++ s₁.wr = s₀.rd ++ s₀.wr := by rw [k₁.2.2.1, k₁.2.2.2]
+  have hsub : Region.Sub ⟨s₀.gpr .rcx, size⟩ ⟨s₀.gpr .rcx, wide⟩ := Region.sub_prefix (by decide)
   obtain hsp : SetupPre c s₁ := by
-    refine ⟨by rw [k₁.2.2.2, r8₁]; exact hp.wr, fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
-      by rw [r8₁]; exact hp.sc_fit⟩
+    refine ⟨by rw [k₁.2.2.2, r8₁]; exact (Begins.of_mem hp.wr).mono (by decide), fun e he => ?_, fun e he => ?_, fun e he => ?_, ?_, ?_, ?_,
+      by rw [r8₁]; exact Nat.le_trans (Nat.add_le_add_left (by decide) _) hp.sc_fit⟩
     · rw [rcx₁, hrd₁, hp.rd]
       exact ⟨⟨s₀.gpr .rdx, 2 * c.C.len⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
     · rw [rsi₁, hrd₁, hp.rd]
       exact ⟨_, by simp, Offset.contains_base _ he (by omega_arith)⟩
     · rw [rdx₁, hrd₁, hp.rd, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
       exact ⟨⟨s₀.gpr .rdi, 1 + 2 * c.C.len⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-    · rw [rsi₁, r8₁]; exact hp.dg_sc
-    · rw [rdx₁, r8₁]; exact hp.pk_sc.sub_left (Offset.sub_base _ (by omega_arith))
-    · rw [rcx₁, r8₁]; exact hp.sig_sc.sub_left (Region.sub_prefix (by omega_arith))
+    · rw [rsi₁, r8₁]; exact hp.dg_sc.sub_right hsub
+    · rw [rdx₁, r8₁]; exact (hp.pk_sc.sub_left (Offset.sub_base _ (by omega_arith))).sub_right hsub
+    · rw [rcx₁, r8₁]; exact (hp.sig_sc.sub_left (Region.sub_prefix (by omega_arith))).sub_right hsub
   refine WP.seq (WP.mono (stage₁ hc (hs := some D) (Or.inr (Or.inl rfl)) hsp (rest := .block [])
     (Q := fun s => St₁ c (some D) s₁ (s₁.gpr .r8) s true)
     fun _ S => WP.block_nil S) fun s₂ S₂ => ?_)
   rw [r8₁] at S₂
-  have hn := S₂.scr.nowrap
+  have hs₂ : Scr s₂ (s₀.gpr .rcx) wide := ⟨S₂.scr.rdi, .of_mem (by rw [S₂.wr, k₁.2.2.2]; exact hp.wr), hp.sc_fit⟩
+  have hn := hs₂.nowrap
   obtain hrw₂ : s₂.rd ++ s₂.wr = s₀.rd ++ s₀.wr := by rw [S₂.rd, S₂.wr, hrd₁]
-  obtain W₂ : Outside (s₀.gpr .rcx) 0 size s₀.mem s₂.mem := fun x hx =>
-    (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx).trans (congrFun k₁.2.1 x)
+  obtain W₂ : Outside (s₀.gpr .rcx) 0 wide s₀.mem s₂.mem := fun x hx =>
+    (S₂.unch x fun w hw => by rw [List.mem_singleton.mp hw]; exact hx.imp_right (Nat.le_trans (by decide))).trans (congrFun k₁.2.1 x)
   -- `s`.
   obtain hr10 : s₂.gpr .r10 = s₀.gpr .rdx + BitVec.ofNat 64 c.C.len := by rw [S₂.gpr _ (by decide), r10₁]
-  obtain hPT := sl_le c h7 (i := PT) (by decide)
+  obtain hPT := sl_leW c h7 (i := PT) (by decide)
   rw [Impl.Ecdsa.Verify.X86_64.Cfg.loadS]
-  refine WP.seq (WP.mono_syms (loadBytes_ok S₂.scr (src := .r10) (by decide) hPT hc.len8 hc.len_lo hc.len_hi
+  refine WP.seq (WP.mono_syms (loadBytes_ok hs₂ (src := .r10) (by decide) hPT hc.len8 hc.len_lo hc.len_hi
     (fun d hd => by
       rw [hrw₂, hp.rd, hr10, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
       exact ⟨⟨s₀.gpr .rdx, 2 * c.C.len⟩, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩)
@@ -172,7 +174,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
       rw [hr10]
       exact (hp.sig_sc.sub_left (Offset.sub_base _ (by omega_arith))).sub_right
         (Offset.sub_base _ hPT))) fun s₃ ⟨e₃, k₃, O₃⟩ sy₃ => ?_)
-  obtain hs₃ := S₂.scr.of_keepRegs k₃ (by decide)
+  obtain hs₃ := hs₂.of_keepRegs k₃ (by decide)
   have U₃ : Unch (s₀.gpr .rcx) (slW c [PT]) s₂.mem s₃.mem := O₃.unch
   obtain F₃ := S₂.fixed.unch h7 hn (fixedOk_slW (l := [PT]) (by decide)) U₃
   obtain v₃ : ∀ {i}, i < 45 → i ≠ PT → sv c (s₀.gpr .rcx) s₃ i = sv c (s₀.gpr .rcx) s₂ i := fun hi hl =>
@@ -183,13 +185,15 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
   -- The key.
   obtain hq₃ : s₃.gpr .r9 = s₀.gpr .rdi := by rw [k₃.gpr _ (by decide), S₂.gpr _ (by decide), r9₁]
   obtain hrw₃ : s₃.rd ++ s₃.wr = s₀.rd ++ s₀.wr := by rw [k₃.rd, k₃.wr, hrw₂]
-  refine WP.seq (WP.mono_syms (peer_ok hc hs₃ hq₃ (by rw [hrw₃, hp.rd]; simp) hp.pk_sc)
-    fun s₄ ⟨hs₄, k₄, U₄, r2₄, bp₄, y₄, f₄⟩ sy₄ => ?_)
+  refine WP.seq (WP.mono_syms (peer_ok hc hs₃ hq₃ (by rw [hrw₃, hp.rd]; simp)
+    (hp.pk_sc.sub_right (Region.sub_prefix (by decide))))
+    fun s₄ ⟨hz₄, k₄, U₄, r2₄, bp₄, y₄, f₄⟩ sy₄ => ?_)
+  have hs₄ := hs₃.regrow hz₄ k₄.wr
   obtain F₄ := F₃.unch h7 hn ((fixedOk_slW (l := [R2P, BP, QY]) (by decide)).append fixedOk_flag) U₄
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [R2P, BP, QY] → i ≠ FLAG →
       sv c (s₀.gpr .rcx) s₄ i = sv c (s₀.gpr .rcx) s₃ i := fun hi hl hf =>
     sv_unch U₄ h7 hn hi (apart_append (apart_slW hl) (apart_flag h0 hf))
-  obtain W₃ : Outside (s₀.gpr .rcx) 0 size s₀.mem s₃.mem :=
+  obtain W₃ : Outside (s₀.gpr .rcx) 0 wide s₀.mem s₃.mem :=
     W₂.trans ((U₃.outside fun w hw => by
       simp only [List.map_cons, List.map_nil, List.mem_singleton] at hw; subst hw
       exact ⟨Nat.zero_le _, hPT⟩))
@@ -206,7 +210,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
   refine WP.seq (WP.mono_syms (check_ok hc hs₄ F₄.mp F₄.ap r2₄ bp₄ hf₄ hci)
     fun s₅ C₅ sy₅ => h s₁.gpr s₅ (fun r hr => k₁.1 r (by revert r; decide)) ?_)
   obtain ⟨px_lt, py_lt, px, py⟩ := C₅.point hc F₄
-  have hs₅ := C₅.scr
+  have hs₅ := hs₄.regrow C₅.scr C₅.wr
   have rd₅ := C₅.rd
   have wr₅ := C₅.wr
   have U₅ := C₅.unch
@@ -241,7 +245,7 @@ theorem front_ok (hc : BaseCfgOk c) {s₀ : State} (hp : VPre c s₀) {rest : Pr
   refine unch_whole U fun w hw => ?_
   simp only [List.mem_append] at hw
   rcases hw with ((hw | hw) | (hw | hw)) | (hw | hw)
-  · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
+  · rw [List.mem_singleton.mp hw]; exact by decide
   · exact slW_le h7 (by decide) w hw
   · exact slW_le h7 (by decide) w hw
   · exact flag_le h0 h7 w hw

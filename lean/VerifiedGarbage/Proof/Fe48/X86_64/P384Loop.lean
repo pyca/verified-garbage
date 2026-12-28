@@ -57,16 +57,16 @@ def cst (A : Vec := .ifma) : List Nat := match A with | .ifma => kwLit | .avx2 =
 /-- The parts of the working space with the products' own slots, and those of them that are apart from the other slots. -/
 def pz (A : Vec := .ifma) : List (Nat × Nat) := match A with | .ifma => [(3264, 32)] | .avx2 => Avx2.zones
 def xz (A : Vec := .ifma) : List (Nat × Nat) :=
-  match A with | .ifma => [] | .avx2 => [(640, 96), (832, 704), (1792, 96), (1952, 32), (2048, 64), (3968, 64), (7936, 256)]
+  match A with | .ifma => [] | .avx2 => [(640, 96), (832, 704), (1792, 384), (3520, 32), (3968, 64), (160, 32)]
 
-theorem xz_at {A : Vec} : ∀ w ∈ xz A, w.1 + w.2 ≤ 2240 ∨ 3536 ≤ w.1 := by cases A <;> decide
+theorem xz_at {A : Vec} : ∀ w ∈ xz A, w.1 + w.2 ≤ 2240 ∨ 3296 + 8 * (cst A).length ≤ w.1 := by cases A <;> decide
 
 /-- How much of the working space the vectors' code needs. -/
-def wz (A : Vec := .ifma) : Nat := match A with | .ifma => 3536 | .avx2 => 8192
+def wz (A : Vec := .ifma) : Nat := match A with | .ifma => 3536 | .avx2 => 6784
 
 /-- The slots are from `2240` of the working space, the first, which the blocks only read, before `2496`, and the products' own from `3264`
 and for AVX2 in other parts too. -/
-def par (A : Vec := .ifma) : Par := ⟨.r10, cst A, fun _ => 0, match A with | .ifma => 3296 | .avx2 => 8192, (2496, 800) :: xz A, 0⟩
+def par (A : Vec := .ifma) : Par := ⟨.r10, cst A, fun _ => 0, match A with | .ifma => 3296 | .avx2 => 6784, (2496, 800) :: xz A, 0⟩
 
 theorem fld : FldOk par p 8 [(3264, 32)] carI car2I sqrI mulI :=
   ⟨by decide, by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel⟩
@@ -190,29 +190,33 @@ theorem holds_unch {s t : State} {base : Addr} {W : List (Nat × Nat)} (hs : s.g
   obtain ⟨h1, h2, h3⟩ := hK _ ha
   exact hd_unch hs ht hU ⟨by omega, by omega, h3⟩ (fun w hw j hj => by have := hW w hw; omega) (h i hi)
 
-/-- The blocks' constants. -/
-def KOk (base : Addr) (m : Mem) (A : Vec := .ifma) : Prop := ∀ i < (cst A).length, word m base (3296 + 8 * i) = BitVec.ofNat 64 ((cst A).getD i 0)
+/-- The blocks' constants, from byte `kb` of the working space. -/
+def KOk (base : Addr) (m : Mem) (A : Vec := .ifma) (kb : Nat := 3296) : Prop := ∀ i < (cst A).length, word m base (kb + 8 * i) = BitVec.ofNat 64 ((cst A).getD i 0)
 
 theorem cst_len : (cst A).length ≤ 30 := by cases A <;> decide
 
-theorem KOk.unch {base : Addr} {m m' : Mem} (h : KOk base m A) {W : List (Nat × Nat)} (hU : Unch base W m m')
-    (hW : ∀ w ∈ W, 3536 ≤ w.1 ∨ w.1 + w.2 ≤ 3296) : KOk base m' A := fun i hi => by
+theorem KOk.unchN {base : Addr} {m m' : Mem} {kb : Nat} (h : KOk base m A kb) {W : List (Nat × Nat)} (hU : Unch base W m m')
+    (hW : ∀ w ∈ W, kb + 8 * (cst A).length ≤ w.1 ∨ w.1 + w.2 ≤ kb) (hk : kb < 2 ^ 20 := by decide) : KOk base m' A kb := fun i hi => by
   have := cst_len (A := A)
   rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
 
-theorem ctxG_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {cst : List Nat} (hz : 3296 + 8 * cst.length ≤ size)
-    (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : ∀ i < cst.length, word s.mem base (3296 + 8 * i) = BitVec.ofNat 64 (cst.getD i 0))
-    (hw : (par0 A).win ≤ size) (hx : ∀ w ∈ xz A, w.1 + w.2 ≤ size ∧ (w.1 + w.2 ≤ 3296 ∨ 3296 + 8 * cst.length ≤ w.1)) : Ctx { par0 A with cst } s := by
+theorem KOk.unch {base : Addr} {m m' : Mem} (h : KOk base m A) {W : List (Nat × Nat)} (hU : Unch base W m m')
+    (hW : ∀ w ∈ W, 3536 ≤ w.1 ∨ w.1 + w.2 ≤ 3296) : KOk base m' A :=
+  h.unchN hU fun w hw => by have := cst_len (A := A); have := hW w hw; omega
+
+theorem ctxG_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {kb : Nat} {cst : List Nat} (hkb : 3296 ≤ kb) (hz : kb + 8 * cst.length ≤ size)
+    (h10 : s.gpr .r10 = base + BitVec.ofNat 64 kb) (hk : ∀ i < cst.length, word s.mem base (kb + 8 * i) = BitVec.ofNat 64 (cst.getD i 0))
+    (hw : (par0 A).win ≤ size) (hx : ∀ w ∈ xz A, w.1 + w.2 ≤ size ∧ (w.1 + w.2 ≤ kb ∨ kb + 8 * cst.length ≤ w.1)) : Ctx { par0 A with cst } s := by
   have hn := hs.nowrap
   have hin : ∀ d n, d + n ≤ size → 0 < n → InRegions s.wr (base + BitVec.ofNat 64 d) n := fun d n hd h0 =>
-    ⟨⟨base, size⟩, hs.wr, Offset.contains_base base hd (by omega)⟩
+    hs.wr.inRegions (Offset.contains_base base hd (by omega))
   refine ⟨fun d hd => ?_, (by cases A <;> decide : (par0 A).win < 2 ^ 62), fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega),
     fun b d _ _ hd => absurd (show d + 32 ≤ 0 from hd) (by omega), fun d hd => ?_, fun d hd z hz' => ?_, fun i hi => ?_, (by decide : Reg.r10 ≠ .rdi)⟩
   · rw [hs.rdi]; exact hin _ _ (Nat.le_trans hd hw) (by decide)
   · dsimp only at hd
     show InRegions _ (s.gpr .r10 + _) 32
     rw [h10, Offset.add_add]
-    obtain ⟨r, hr, hc⟩ := hin (3296 + d) 32 (by omega) (by decide)
+    obtain ⟨r, hr, hc⟩ := hin (kb + d) 32 (by omega) (by decide)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   · dsimp only at hd
     show Mem.Sep (s.gpr .r10 + _) 32 (s.gpr .rdi + BitVec.ofNat 64 z.1) z.2
@@ -230,7 +234,7 @@ theorem wz_le : 3536 ≤ wz A := by cases A <;> decide
 
 theorem ctx0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) (hz : wz A ≤ size)
     (h10 : s.gpr .r10 = base + BitVec.ofNat 64 3296) (hk : KOk base s.mem A) : Ctx (par0 A) s :=
-  ctxG_ok hs (cst := cst A) (by have := cst_len (A := A); have := wz_le (A := A); omega) h10 hk (Nat.le_trans win_le hz) (fun w hw => by
+  ctxG_ok hs (cst := cst A) (by decide) (by have := cst_len (A := A); have := wz_le (A := A); omega) h10 hk (Nat.le_trans win_le hz) (fun w hw => by
     have := cst_len (A := A)
     have h := xz_at w hw
     have : w.1 + w.2 ≤ wz A := (by cases A <;> decide : ∀ w ∈ xz A, w.1 + w.2 ≤ wz A) w hw
@@ -318,7 +322,7 @@ theorem split3_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
   have hn := hs.nowrap
   have e (t : State) (d : Nat) : t.ea (sc d) = t.gpr .rdi + BitVec.ofNat 64 d := ea_sc t d
   have w (d : Nat) (hd : d + 8 ≤ size) : InRegions s.wr (base + BitVec.ofNat 64 d) 8 :=
-    ⟨_, hs.wr, Offset.contains_base base hd (by omega)⟩
+    hs.wr.inRegions (Offset.contains_base base hd (by omega))
   have r (d : Nat) (hd : d + 8 ≤ size) : InRegions (s.rd ++ s.wr) (base + BitVec.ofNat 64 d) 8 :=
     let ⟨r, h, c⟩ := w d hd; ⟨r, List.mem_append_right _ h, c⟩
   obtain r0 := r a (by omega); obtain r1 := r (a + 8) (by omega); obtain r2 := r (a + 16) (by omega)
@@ -519,7 +523,7 @@ structure VLay (K : JacWinCfg) (size : Nat) (A : Vec := .ifma) : Prop where
   mt : K.M.mo + 48 ≤ K.tbl ∨ K.tbl + 3840 ≤ K.M.mo
   wz : wz A ≤ size
   xmo : ∀ w ∈ xz A, K.M.mo + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo
-  xro : ∀ w ∈ xz A, ∀ x ∈ jwRo K, x + 48 ≤ w.1 ∨ w.1 + w.2 ≤ x
+  xzero : ∀ w ∈ xz A, K.zero + 48 ≤ w.1 ∨ w.1 + w.2 ≤ K.zero
   xbits : ∀ w ∈ xz A, K.bits + 5 * K.J ≤ w.1 ∨ w.1 + w.2 ≤ K.bits
   xtbl : ∀ w ∈ xz A, K.tbl + 3840 ≤ w.1 ∨ w.1 + w.2 ≤ K.tbl
   xr : ∀ w ∈ xz A, K.R.x + 96 ≤ w.1 ∨ w.1 + w.2 ≤ K.R.x
@@ -544,7 +548,7 @@ def TblA (K : JacWinCfg) (base : Addr) (P : Point Cv) (m : Mem) : Prop :=
 structure VPr (K : JacWinCfg) (base : Addr) (size : Nat) (V : List (Nat × Nat)) (P : Point Cv) (k : Nat) (s₀ t : State) : Prop where
   scr : Scr t base size
   mod : ModOkW K.M size Cv.p t.mem base
-  fix : JacWinFixedO K Cv base t P k
+  fix : JacWinBits K base t k
   tbl : TblA K base P t.mem
   keep : KeepRegs (powClob 6) s₀ t
   unch : Unch base (jwW K ++ V) s₀.mem t.mem
@@ -567,11 +571,12 @@ theorem VPr.next {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Na
     · exact hJ.w_mo h.mod w (jwLoopW_sub K w h')
     · have := hL.mo; rw [hL.n6]; omega
     · have := hL.xmo w h'; rw [hL.n6]; omega
-  · refine fixedO_unch hJ h.fix hU hn (fun x hx w hw => ?_) (fun w hw => ?_)
+  · have hx : K.zero ∈ jwRo K := by jw_mem
+    refine h.fix.unch hJ hU hn (fun w hw => ?_) (fun w hw => ?_)
     · rcases hW w hw with h' | h' | h'
       · exact hJ.ro_w hx w (jwLoopW_sub K w h')
-      · have := hL.sl x (ro_mem hx); rw [hL.n6]; omega
-      · have := hL.xro w h' x hx; rw [hL.n6]; omega
+      · have := hL.sl _ (ro_mem hx); rw [hL.n6]; omega
+      · have := hL.xzero w h'; rw [hL.n6]; omega
     · rcases hW w hw with h' | h' | h'
       · exact hJ.bits_w w (jwLoopW_sub K w h')
       · have := hL.bits; omega
@@ -598,7 +603,8 @@ theorem VPr.next {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Na
 theorem VFr.next {K : JacWinCfg} {base : Addr} {size : Nat} {V : List (Nat × Nat)} {P : Point Cv} {k : Nat} {s₀ s t : State}
     (hL : VLay K size A) (hV : VV V A) (h : VFr K base size V P k s₀ s A) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem)
     (hk : KeepRegs (powClob 6) s t) (hW : ∀ w ∈ W, w ∈ jwLoopW K ∨ 2240 ≤ w.1 ∧ w.1 + w.2 ≤ 3296 ∨ w ∈ xz A) : VFr K base size V P k s₀ t A :=
-  ⟨h.toVPr.next hL hV hU hk fun w hw => (hW w hw).imp id fun h => h.imp (fun h => ⟨h.1, by omega⟩) id, h.kok.unch hU fun w hw => by
+  ⟨h.toVPr.next hL hV hU hk fun w hw => (hW w hw).imp id fun h => h.imp (fun h => ⟨h.1, by omega⟩) id, h.kok.unchN hU fun w hw => by
+    have := cst_len (A := A)
     rcases hW w hw with h' | h' | h'
     · have := hL.loopW w h'; omega
     · omega

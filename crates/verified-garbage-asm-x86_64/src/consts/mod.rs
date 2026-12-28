@@ -191,6 +191,10 @@ mod vg_p256_gtab;
 pub use vg_p256_gtab::VG_P256_GTAB;
 
 #[rustfmt::skip]
+mod vg_p384_comb_ifma;
+pub use vg_p384_comb_ifma::VG_P384_COMB_IFMA;
+
+#[rustfmt::skip]
 mod vg_p384_ecdh_ifma;
 pub use vg_p384_ecdh_ifma::VG_P384_ECDH_IFMA;
 

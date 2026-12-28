@@ -99,7 +99,7 @@ theorem bitJP_ok {st : State} {base : Addr} {size : Nat} (hs : Scr st base size)
     WP isa (.block (bitJP s N dst j)) st fun st' => KeepRegs [.rdx] st st' ∧
       st'.mem = st.mem.writeW (off base (dst + plPos s N (8 * i + j))) (if b.getLsbD j then 1 else 0 : BitVec 8) := by
   have w : InRegions st.wr (off base (dst + plPos s N (8 * i + j))) 1 :=
-    ⟨_, hs.wr, hs.contains (n := 1) hd (by decide)⟩
+    hs.wr.inRegions (hs.contains (n := 1) hd (by decide))
   apply WP.of_runBlock
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp only [bitJP, ite_true, List.nil_append, List.cons_append, runBlock_cons, runStep_some,
@@ -165,7 +165,7 @@ theorem bitsBodyP_ok {st : State} {base : Addr} {size : Nat} (hs : Scr st base s
         if (st.mem (off base (src + i))).getLsbD j then 1 else 0) ∧
       (∀ x, (∀ j < 8, ofs base x ≠ dst + plPos s (s * M) (8 * i + j)) → st'.mem x = st.mem x) := by
   have hr : InRegions (st.rd ++ st.wr) (off base (src + i)) 1 :=
-    ⟨_, List.mem_append_right _ hs.wr, hs.contains (n := 1) hsrc (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (n := 1) hsrc (by decide))
   rw [bitsBodyP, List.append_assoc, WP.block_append_iff]
   refine WP.mono (show WP isa (.block [.movzx8 .rax (tbl src)]) st (fun s₁ =>
       s₁.gpr .rax = (st.mem (off base (src + i))).setWidth 64 ∧ Keeps [.rax] st s₁) by

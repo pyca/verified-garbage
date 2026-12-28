@@ -50,10 +50,7 @@ type curve struct {
 func p384() curve {
 	return curve{
 		name: "P-384", size: 48,
-		publicKey: func(out, d []byte) uint32 {
-			var s [1024]uint64
-			return nistec.ECP384PublicKeyAuto((*[97]byte)(out), (*[48]byte)(d), &s)
-		},
+		publicKey: p384PublicKey(nistec.ECP384PublicKeyAuto),
 		ecdh: func(out, d, peer []byte) uint32 {
 			var s [1024]uint64
 			return nistec.ECDHP384Auto((*[48]byte)(out), (*[48]byte)(d), (*[97]byte)(peer), &s)
@@ -62,6 +59,15 @@ func p384() curve {
 			var s [1024]uint64
 			return nistec.ECDSAP384VerifyAuto((*[97]byte)(public), digest, (*[96]byte)(sig), &s)
 		},
+	}
+}
+
+// p384PublicKey is for f's working space, S, which has its own length on each
+// architecture.
+func p384PublicKey[S any](f func(*[97]byte, *[48]byte, *S) uint32) publicKeyFn {
+	return func(out, d []byte) uint32 {
+		var s S
+		return f((*[97]byte)(out), (*[48]byte)(d), &s)
 	}
 }
 

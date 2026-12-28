@@ -82,7 +82,7 @@ theorem ctxF {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.gpr .r
     Ctx parF s where
   win d hd := by
     have hd : d + 32 ≤ 16384 := hd
-    rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by have := hs.nowrap; omega)⟩
+    rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ hd (by have := hs.nowrap; omega))
   small := by decide
   rd b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
   sep b d _ _ h := absurd h (by show ¬ d + 32 ≤ 0; omega)
@@ -124,7 +124,7 @@ theorem constsWords_duo : ∀ c < 42, ∀ j < 8, constsWords.getD (64 + 8 * c + 
 /-- The doublings' and the columns' vectors, `P521Duo.CB` past the constants at `r10`. -/
 theorem dctx_of {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.gpr .r10 = T) (hC : ConstsAt base T s)
     {zs : List (Nat × Nat)} (hz : ∀ z ∈ zs, z.1 + z.2 ≤ 16384) : P521Duo.DCtx zs s where
-  wr d hd := by rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by have := hs.nowrap; omega)⟩
+  wr d hd := by rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ hd (by have := hs.nowrap; omega))
   rd c hc := by
     rw [h10]
     exact CallLay.inRegions_sub hC.mem.rd (by rw [constsWords_len]; unfold Impl.Fe48.X86_64.P521Duo.CB; omega)

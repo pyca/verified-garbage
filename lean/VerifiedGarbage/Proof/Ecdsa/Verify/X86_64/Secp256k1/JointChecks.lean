@@ -1093,7 +1093,7 @@ theorem joint_mul_checks : JointMulChecks secp256k1v publicJointF :=
 theorem secp256k1_a0 : Weierstrass.A0 Spec.Secp256k1.curve := rfl
 
 theorem joint_doubler (hc : BaseCfgOk secp256k1v) (hC : Weierstrass.Law secp256k1v.C) :
-    JointDoubler publicJointF secp256k1v.C size (jointDouble publicJointF.K true) :=
+    JointDoubler publicJointF secp256k1v.C wide (jointDouble publicJointF.K true) :=
   call_doubler (doubleBody_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _)
     (Weierstrass.jdblOk_dblJ0 hC secp256k1_a0) jointDouble_ct joint_cached_checks.copy) (by decide +kernel)
     (by decide) _

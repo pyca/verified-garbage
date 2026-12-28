@@ -39,17 +39,20 @@ open VG.Impl.Rsa.X86_64.CrtIfma (at_)
 
 /-! ## The memory of a half -/
 
-/-- Half `h` of the memory at offset `o` from its slots: the slots in the first 2848 bytes, then eight rows of the multiple
-of the prime, and the constants from byte 8192 on. -/
-def zo (h o : Nat) : Nat :=
-  if o < 2848 then 2240 + hs h o else if o < 3104 then 2064 + 8 * ((o - 2848) / 32) + o % 8
-  else if o < 9280 then 1760 + 8 * ((o - 8192) / 32) + o % 8 else 2032 + o % 32
+/-- Where the constants are that a half has from offset `o ≥ 2848` of its slots on: eight rows of the multiple of the prime, and
+from byte 8192 on the products' constants. -/
+def zk (o : Nat) : Nat :=
+  if o < 3104 then 304 + 8 * ((o - 2848) / 32) + o % 8 else if o < 9280 then 8 * ((o - 8192) / 32) + o % 8 else 272 + o % 32
 
-def zmem (base : Addr) (h : Nat) (m : Mem) : Mem := fun x => m (off base (zo h (ofs (off base 2240) x)))
+/-- Half `h` of the memory at offset `o` from its slots: the slots in the first 2848 bytes, then the constants, which are at
+`kb`. -/
+def za (base kb : Addr) (h o : Nat) : Addr := if o < 2848 then off base (1088 + hs h o) else off kb (zk o)
 
-variable {base : Addr} {h : Nat}
+def zmem (base kb : Addr) (h : Nat) (m : Mem) : Mem := fun x => m (za base kb h (ofs (off base 1088) x))
 
-theorem zmem_off {m : Mem} {o : Nat} (ho : o < 2 ^ 64) : zmem base h m (off (off base 2240) o) = m (off base (zo h o)) := by
+variable {base kb : Addr} {h : Nat}
+
+theorem zmem_off {m : Mem} {o : Nat} (ho : o < 2 ^ 64) : zmem base kb h m (off (off base 1088) o) = m (za base kb h o) := by
   unfold zmem; rw [ofs_off' _ ho]
 
 theorem off_off (b : Addr) (x y : Nat) : off (off b x) y = off b (x + y) := by
@@ -60,18 +63,18 @@ theorem off_add (b : Addr) (x y : Nat) : off b x + BitVec.ofNat 64 y = off b (x 
 
 /-- A row of a slot. -/
 theorem zmem_slot {m : Mem} {v : Nat} (hv : v % 32 = 0) (hvW : v + 32 ≤ 2848) :
-    (zmem base h m).readW (off (off base 2240) v) 256 = m.readW (off base (2240 + 2 * v + 32 * h)) 256 :=
+    (zmem base kb h m).readW (off (off base 1088) v) 256 = m.readW (off base (1088 + 2 * v + 32 * h)) 256 :=
   readW_congr2 fun i hi => by
     rw [off_add, off_add, zmem_off (by omega)]
-    unfold zo
+    unfold za
     rw [ite_eq_left (by omega), hs_slot hv (by omega)]
     congr 2; omega
 
 /-- A row of 32 bytes for both halves. -/
-theorem zmem_pat {m : Mem} : (zmem base h m).readW (off (off base 2240) 9280) 256 = m.readW (off base 2032) 256 :=
+theorem zmem_pat {m : Mem} : (zmem base kb h m).readW (off (off base 1088) 9280) 256 = m.readW (off kb 272) 256 :=
   readW_congr2 fun i hi => by
     rw [off_add, off_add, zmem_off (by omega)]
-    unfold zo
+    unfold za zk
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
     congr 2; omega
 
@@ -95,46 +98,49 @@ theorem read_rep {m m' : Mem} {a b : Addr} (H : ∀ i < 32, m (a + BitVec.ofNat 
   · exact E.2.2.1.symm
   · exact E.2.2.2.symm
 
-theorem zmem_cst {m : Mem} {i : Nat} (hi : i < 34) : (zmem base h m).readW (off (off base 2240) (8192 + 32 * i)) 256 =
-    (m.readW (off base (1760 + 8 * i)) 64 ++ m.readW (off base (1760 + 8 * i)) 64) ++
-      (m.readW (off base (1760 + 8 * i)) 64 ++ m.readW (off base (1760 + 8 * i)) 64) :=
+theorem zmem_cst {m : Mem} {i : Nat} (hi : i < 34) : (zmem base kb h m).readW (off (off base 1088) (8192 + 32 * i)) 256 =
+    (m.readW (off kb (8 * i)) 64 ++ m.readW (off kb (8 * i)) 64) ++
+      (m.readW (off kb (8 * i)) 64 ++ m.readW (off kb (8 * i)) 64) :=
   read_rep fun j hj => by
     rw [off_add, off_add, zmem_off (by omega)]
-    unfold zo
+    unfold za zk
     rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left (by omega)]
     congr 2; omega
 
-theorem zmem_bias {m : Mem} {i : Nat} (hi : i < 8) : (zmem base h m).readW (off (off base 2240) (2848 + 32 * i)) 256 =
-    (m.readW (off base (2064 + 8 * i)) 64 ++ m.readW (off base (2064 + 8 * i)) 64) ++
-      (m.readW (off base (2064 + 8 * i)) 64 ++ m.readW (off base (2064 + 8 * i)) 64) :=
+theorem zmem_bias {m : Mem} {i : Nat} (hi : i < 8) : (zmem base kb h m).readW (off (off base 1088) (2848 + 32 * i)) 256 =
+    (m.readW (off kb (304 + 8 * i)) 64 ++ m.readW (off kb (304 + 8 * i)) 64) ++
+      (m.readW (off kb (304 + 8 * i)) 64 ++ m.readW (off kb (304 + 8 * i)) 64) :=
   read_rep fun j hj => by
     rw [off_add, off_add, zmem_off (by omega)]
-    unfold zo
+    unfold za zk
     rw [ite_eq_right (by omega), ite_eq_left (by omega)]
     congr 2; omega
 
-theorem zo_out {o : Nat} (ho : 2848 ≤ o) : zo h o < 2128 := by
-  unfold zo
-  rw [ite_eq_right (by omega)]
+/-- The constants, of 368 bytes, are apart from the working space. -/
+abbrev Apart (base kb : Addr) : Prop := ∀ i < 368, 6784 ≤ ofs base (off kb i)
+
+theorem zk_lt {o : Nat} (ho : 2848 ≤ o) : zk o < 368 := by
+  unfold zk
   split
   · omega
   · split <;> omega
 
 /-- A half of a store to a row. -/
-theorem zmem_write {m : Mem} {v : Nat} (hv : v % 32 = 0) (hvW : v + 32 ≤ 2848) (hh : h < 2) (V : BitVec 512) :
-    zmem base h (m.writeW (off base (2240 + 2 * v)) V) = (zmem base h m).writeW (off (off base 2240) v) (V.extractLsb' (256 * h) 256) := by
+theorem zmem_write {m : Mem} {v : Nat} (hv : v % 32 = 0) (hvW : v + 32 ≤ 2848) (hh : h < 2) (hk : Apart base kb) (V : BitVec 512) :
+    zmem base kb h (m.writeW (off base (1088 + 2 * v)) V) = (zmem base kb h m).writeW (off (off base 1088) v) (V.extractLsb' (256 * h) 256) := by
   funext x
-  have hx : x = off (off base 2240) (ofs (off base 2240) x) := (off_ofs _ x).symm
-  have hlt : ofs (off base 2240) x < 2 ^ 64 := (x - off base 2240).isLt
-  generalize ofs (off base 2240) x = o at hx hlt
+  have hx : x = off (off base 1088) (ofs (off base 1088) x) := (off_ofs _ x).symm
+  have hlt : ofs (off base 1088) x < 2 ^ 64 := (x - off base 1088).isLt
+  generalize ofs (off base 1088) x = o at hx hlt
   subst hx
   by_cases hin : v ≤ o ∧ o < v + 32
-  · have e1 := writeW_byte (zmem base h m) (off (off base 2240) v) (V.extractLsb' (256 * h) 256) (k := o - v) (by omega) (by omega)
+  · have e1 := writeW_byte (zmem base kb h m) (off (off base 1088) v) (V.extractLsb' (256 * h) 256) (k := o - v) (by omega) (by omega)
     rw [off_add, show v + (o - v) = o by omega] at e1
     rw [e1, zmem_off hlt]
-    have e2 := writeW_byte m (off base (2240 + 2 * v)) V (k := 32 * h + (o - v)) (by omega) (by omega)
+    have e2 := writeW_byte m (off base (1088 + 2 * v)) V (k := 32 * h + (o - v)) (by omega) (by omega)
     rw [off_add] at e2
-    rw [show zo h o = 2240 + 2 * v + (32 * h + (o - v)) by unfold zo hs; rw [ite_eq_left (by omega)]; omega]
+    rw [show za base kb h o = off base (1088 + 2 * v + (32 * h + (o - v))) by
+      unfold za hs; rw [ite_eq_left (by omega)]; congr 1; omega]
     refine e2.trans ?_
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
@@ -143,22 +149,24 @@ theorem zmem_write {m : Mem} {v : Nat} (hv : v % 32 = 0) (hvW : v + 32 ≤ 2848)
     simp only [this, decide_true, Bool.true_and]
   · rw [writeW_byte_off _ _ _ _ (by rw [off_sub hlt (by omega)]; omega), zmem_off hlt, zmem_off hlt]
     by_cases ho : o < 2848
-    · rw [writeW_byte_off _ _ _ _ (by
-        rw [off_sub (by unfold zo hs; rw [ite_eq_left ho]; omega) (by omega)]; unfold zo hs; rw [ite_eq_left ho]; omega)]
-    · have := zo_out (h := h) (o := o) (by omega)
-      rw [writeW_byte_off _ _ _ _ (by rw [off_sub (by omega) (by omega)]; omega)]
+    · unfold za hs
+      rw [ite_eq_left ho, writeW_byte_off _ _ _ _ (by rw [off_sub (by omega) (by omega)]; omega)]
+    · have := hk _ (zk_lt (o := o) (by omega))
+      have hl : ofs base (off kb (zk o)) < 2 ^ 64 := BitVec.isLt _
+      unfold za
+      rw [ite_eq_right ho, ← off_ofs base (off kb (zk o)), writeW_byte_off _ _ _ _ (by rw [off_sub hl (by omega)]; omega)]
 
 /-! ## The state of a half -/
 
 /-- Half `h` of the state. -/
-def zv (base : Addr) (h : Nat) (s : State) : State :=
+def zv (base kb : Addr) (h : Nat) (s : State) : State :=
   { view ⟨0, 0, 0, 0⟩ base h s with
-    gpr := fun r => if r = .rdi then off base 2240 else if r = .r10 then off (off base 2240) 8192 else 0
+    gpr := fun r => if r = .rdi then off base 1088 else if r = .r10 then off (off base 1088) 8192 else 0
     kreg := fun k => s.kreg k &&& 15
     cf := none, zf := none, sf := none, of := none
-    mem := zmem base h s.mem
-    rd := [⟨off (off base 2240) 8192, 1120⟩]
-    wr := [⟨off base 2240, 3104⟩] }
+    mem := zmem base kb h s.mem
+    rd := [⟨off (off base 1088) 8192, 1120⟩]
+    wr := [⟨off base 1088, 3104⟩] }
 
 /-- A register's value. -/
 def Val.ev (base : Addr) : Val → BitVec 64
@@ -166,9 +174,11 @@ def Val.ev (base : Addr) : Val → BitVec 64
   | .num n => BitVec.ofNat 64 n
 
 /-- What is known in a state. -/
-structure At (base : Addr) (e : Regs) (s : State) : Prop where
-  scr : Scr s base 8192
-  r10 : s.gpr .r10 = off base 1760
+structure At (base kb : Addr) (e : Regs) (s : State) : Prop where
+  scr : Scr s base 6784
+  r10 : s.gpr .r10 = kb
+  krd : ∀ i n, i + n ≤ 368 → InRegions s.rd (off kb i) n
+  kap : Apart base kb
   rs : ∀ r v, getV e r = some v → s.gpr r = Val.ev base v
   sym : ∀ k, k ≠ .k0 → k ≠ .k7 → Sym (s.kreg k)
 
@@ -176,74 +186,86 @@ structure At (base : Addr) (e : Regs) (s : State) : Prop where
 structure Fr (base : Addr) (s t : State) : Prop where
   keep : KeepRegs chg s t
   kreg : t.kreg = s.kreg
-  mem : Unch base [(2240, 5696)] s.mem t.mem
+  mem : Unch base [(1088, 5696)] s.mem t.mem
 
 theorem Fr.refl (s : State) : Fr base s s := ⟨⟨fun _ _ => rfl, rfl, rfl⟩, rfl, Unch.refl _ _ _⟩
 theorem Fr.trans {s t u : State} (a : Fr base s t) (b : Fr base t u) : Fr base s u :=
   ⟨⟨fun r hr => (b.keep.gpr r hr).trans (a.keep.gpr r hr), b.keep.rd.trans a.keep.rd, b.keep.wr.trans a.keep.wr⟩, b.kreg.trans a.kreg,
     (a.mem.trans b.mem).mono (by simp)⟩
 
-theorem zv_vy (s : State) (r : VReg) : (zv base h s).vy r = s.vz r (2 * h + 1) ++ s.vz r (2 * h) := by cases r <;> rfl
+theorem zv_vy (s : State) (r : VReg) : (zv base kb h s).vy r = s.vz r (2 * h + 1) ++ s.vz r (2 * h) := by cases r <;> rfl
 
 theorem zv_exec (hh : h < 2) {s s' : State} {d : VReg} (L : Nat → BitVec 128) {v : BitVec 256}
     (e : s' = s.setVz d (L 0) (L 1) (L 2) (L 3)) (ev : L (2 * h + 1) ++ L (2 * h) = v) :
-    zv base h s' = (zv base h s).setVy d v := by
+    zv base kb h s' = (zv base kb h s).setVy d v := by
   have := view_set (g := ⟨0, 0, 0, 0⟩) (base := base) hh s d L
   subst e; subst ev
   unfold zv; rw [this]
   cases d <;> rfl
 
-theorem At.setVz {e : Regs} {s : State} (hs : At base e s) (d : VReg) (a b c f : BitVec 128) : At base e (s.setVz d a b c f) := by
-  cases d <;> exact ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.rs, hs.sym⟩
+theorem At.setVz {e : Regs} {s : State} (hs : At base kb e s) (d : VReg) (a b c f : BitVec 128) : At base kb e (s.setVz d a b c f) := by
+  cases d <;> exact ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.krd, hs.kap, hs.rs, hs.sym⟩
 
 theorem Fr.setVz (s : State) (d : VReg) (a b c f : BitVec 128) : Fr base s (s.setVz d a b c f) := by
   cases d <;> exact ⟨⟨fun _ _ => rfl, rfl, rfl⟩, rfl, Unch.refl _ _ _⟩
 
 /-- What one instruction does. -/
-def Step1 (base : Addr) (e : Regs) (i j : Instr) (s : State) : Prop :=
-  ∃ t, exec i s = some t ∧ At base e t ∧ Fr base s t ∧ t.gpr = s.gpr ∧ ∀ h < 2, exec j (zv base h s) = some (zv base h t)
+def Step1 (base kb : Addr) (e : Regs) (i j : Instr) (s : State) : Prop :=
+  ∃ t, exec i s = some t ∧ At base kb e t ∧ Fr base s t ∧ t.gpr = s.gpr ∧ ∀ h < 2, exec j (zv base kb h s) = some (zv base kb h t)
 
-theorem step_vz {e : Regs} {i j : Instr} {s : State} (hs : At base e s) (d : VReg) (L : Nat → BitVec 128) (v : Nat → BitVec 256)
+theorem step_vz {e : Regs} {i j : Instr} {s : State} (hs : At base kb e s) (d : VReg) (L : Nat → BitVec 128) (v : Nat → BitVec 256)
     (e1 : exec i s = some (s.setVz d (L 0) (L 1) (L 2) (L 3))) (ev : ∀ h < 2, L (2 * h + 1) ++ L (2 * h) = v h)
-    (e2 : ∀ h < 2, exec j (zv base h s) = some ((zv base h s).setVy d (v h))) : Step1 base e i j s :=
+    (e2 : ∀ h < 2, exec j (zv base kb h s) = some ((zv base kb h s).setVy d (v h))) : Step1 base kb e i j s :=
   ⟨_, e1, hs.setVz _ _ _ _ _, .setVz _ _ _ _ _ _, by cases d <;> rfl, fun h hh => (e2 h hh).trans
     (congrArg some (zv_exec hh L rfl (ev h hh)).symm)⟩
 
 /-! ## Operands -/
 
-theorem baseO_ok {e : Regs} {s : State} (hs : At base e s) {r : Reg} {o : Nat} (hb : baseO e r = some o) : s.gpr r = off base o := by
+theorem baseO_ok {e : Regs} {s : State} (hs : At base kb e s) {r : Reg} {o : Nat} (hb : baseO e r = some o) : s.gpr r = off base o := by
   unfold baseO at hb
   split at hb
   · rename_i hr; subst hr; cases hb; rw [hs.scr.rdi]; exact (BitVec.add_zero _).symm
   · split at hb
-    · rename_i hr; subst hr; cases hb; exact hs.r10
-    · split at hb
-      · rename_i h1; cases hb; exact hs.rs _ _ h1
-      · cases hb
+    · rename_i h1; cases hb; exact hs.rs _ _ h1
+    · cases hb
 
-theorem offO_ok {e : Regs} {s : State} (hs : At base e s) {m : MemOp} {o : Nat} (hb : offO e m = some o) : s.ea m = off base o := by
+theorem ea_idx {e : Regs} {s : State} (hs : At base kb e s) {m : MemOp} {i : Nat} (h3 : idxO e m = some i) :
+    s.ea m = s.gpr m.base + BitVec.ofNat 64 i + BitVec.ofInt 64 m.disp := by
+  unfold idxO at h3; unfold State.ea
+  split at h3
+  · rename_i hi; cases h3; rw [hi]; dsimp only; exact congrArg (· + _) (BitVec.add_zero _).symm
+  · rename_i j hi
+    split at h3
+    · rename_i n hn; cases h3; rw [hi]; dsimp only
+      rw [hs.rs _ _ hn, Val.ev, BitVec.ofNat_mul]
+    · cases h3
+
+theorem offK_ok {e : Regs} {s : State} (hs : At base kb e s) {m : MemOp} {o : Nat} (hb : offK e m = some o) : s.ea m = off kb o := by
+  unfold offK at hb
+  split at hb
+  · rename_i hr
+    obtain ⟨i, h3, h4⟩ := Option.bind_eq_some_iff.1 hb
+    split at h4
+    · simp only [Option.some.injEq] at h4
+      have h5 : ((i : Int) + m.disp) = (o : Int) := by omega
+      rw [ea_idx hs h3, hr, hs.r10, off, BitVec.add_assoc, ← BitVec.ofInt_natCast (n := o), ← h5, BitVec.ofInt_add, BitVec.ofInt_natCast]
+    · cases h4
+  · cases hb
+
+theorem offO_ok {e : Regs} {s : State} (hs : At base kb e s) {m : MemOp} {o : Nat} (hb : offO e m = some o) : s.ea m = off base o := by
   unfold offO at hb
   obtain ⟨b, h1, h2⟩ := Option.bind_eq_some_iff.1 hb
   obtain ⟨i, h3, h4⟩ := Option.bind_eq_some_iff.1 h2
   split at h4
   · rename_i h0
     simp only [Option.some.injEq] at h4
-    have key : s.ea m = s.gpr m.base + BitVec.ofNat 64 i + BitVec.ofInt 64 m.disp := by
-      unfold idxO at h3; unfold State.ea
-      split at h3
-      · rename_i hi; cases h3; rw [hi]; dsimp only; exact congrArg (· + _) (BitVec.add_zero _).symm
-      · rename_i j hi
-        split at h3
-        · rename_i n hn; cases h3; rw [hi]; dsimp only
-          rw [hs.rs _ _ hn, Val.ev, BitVec.ofNat_mul]
-        · cases h3
     have h5 : ((b : Int) + i + m.disp) = (o : Int) := by omega
-    rw [key, baseO_ok hs h1, off, off, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofInt_natCast (n := o), ← h5,
+    rw [ea_idx hs h3, baseO_ok hs h1, off, off, BitVec.add_assoc, BitVec.add_assoc, ← BitVec.ofInt_natCast (n := o), ← h5,
       BitVec.ofInt_add, BitVec.ofInt_add, BitVec.ofInt_natCast, BitVec.ofInt_natCast, BitVec.add_assoc]
   · cases h4
 
-theorem rowO_ok {e : Regs} {s : State} (hs : At base e s) {m : MemOp} {v : Nat} (hb : rowO e m = some v) :
-    v % 32 = 0 ∧ v + 32 ≤ 2848 ∧ s.ea m = off base (2240 + 2 * v) := by
+theorem rowO_ok {e : Regs} {s : State} (hs : At base kb e s) {m : MemOp} {v : Nat} (hb : rowO e m = some v) :
+    v % 32 = 0 ∧ v + 32 ≤ 2848 ∧ s.ea m = off base (1088 + 2 * v) := by
   unfold rowO at hb
   obtain ⟨o, h1, h2⟩ := Option.bind_eq_some_iff.1 hb
   split at h2
@@ -253,23 +275,23 @@ theorem rowO_ok {e : Regs} {s : State} (hs : At base e s) {m : MemOp} {v : Nat} 
     rw [offO_ok hs h1]; congr 1; omega
   · cases h2
 
-theorem zv_di (s : State) (v : Nat) : (zv base h s).ea (at_ .rdi v) = off (off base 2240) v := by
+theorem zv_di (s : State) (v : Nat) : (zv base kb h s).ea (at_ .rdi v) = off (off base 1088) v := by
   rw [Fe48.X86_64.ea_at]; rfl
-theorem zv_r10 (s : State) (v : Nat) : (zv base h s).ea (at_ .r10 v) = off (off base 2240) (8192 + v) := by
+theorem zv_r10 (s : State) (v : Nat) : (zv base kb h s).ea (at_ .r10 v) = off (off base 1088) (8192 + v) := by
   rw [Fe48.X86_64.ea_at, ← off_off]; rfl
 
-theorem ld_di {s : State} {v : Nat} (hv : v + 32 ≤ 3104) (d : VReg) : exec (.evLoad d (at_ .rdi v)) (zv base h s) =
-    some ((zv base h s).setVy d ((zmem base h s.mem).readW (off (off base 2240) v) 256)) := by
+theorem ld_di {s : State} {v : Nat} (hv : v + 32 ≤ 3104) (d : VReg) : exec (.evLoad d (at_ .rdi v)) (zv base kb h s) =
+    some ((zv base kb h s).setVy d ((zmem base kb h s.mem).readW (off (off base 1088) v) 256)) := by
   show (State.load256 _ _).map _ = _
-  have : InRegions ((zv base h s).rd ++ (zv base h s).wr) (off (off base 2240) v) 32 :=
-    ⟨⟨off base 2240, 3104⟩, List.mem_append_right _ (List.mem_singleton_self _), Offset.contains_base _ hv (by omega)⟩
+  have : InRegions ((zv base kb h s).rd ++ (zv base kb h s).wr) (off (off base 1088) v) 32 :=
+    ⟨⟨off base 1088, 3104⟩, List.mem_append_right _ (List.mem_singleton_self _), Offset.contains_base _ hv (by omega)⟩
   rw [State.load256, zv_di, ite_eq_left this]; rfl
 
-theorem ld_r10 {s : State} {v : Nat} (hv : v + 32 ≤ 1120) (d : VReg) : exec (.evLoad d (at_ .r10 v)) (zv base h s) =
-    some ((zv base h s).setVy d ((zmem base h s.mem).readW (off (off base 2240) (8192 + v)) 256)) := by
+theorem ld_r10 {s : State} {v : Nat} (hv : v + 32 ≤ 1120) (d : VReg) : exec (.evLoad d (at_ .r10 v)) (zv base kb h s) =
+    some ((zv base kb h s).setVy d ((zmem base kb h s.mem).readW (off (off base 1088) (8192 + v)) 256)) := by
   show (State.load256 _ _).map _ = _
-  have : InRegions ((zv base h s).rd ++ (zv base h s).wr) (off (off base 2240) (8192 + v)) 32 :=
-    ⟨⟨off (off base 2240) 8192, 1120⟩, List.mem_append_left _ (List.mem_singleton_self _), by
+  have : InRegions ((zv base kb h s).rd ++ (zv base kb h s).wr) (off (off base 1088) (8192 + v)) 32 :=
+    ⟨⟨off (off base 1088) 8192, 1120⟩, List.mem_append_left _ (List.mem_singleton_self _), by
       rw [← off_off]; exact Offset.contains_base _ hv (by omega)⟩
   rw [State.load256, zv_r10, ite_eq_left this]; rfl
 
@@ -289,8 +311,8 @@ theorem exec_rep {o : E5Op} {o' : EOp} (e : narO o = some o') (t : State) (G : R
   | vmovdqa64 d _ => cases e; cases d <;> rfl
   | _ => cases e
 
-theorem eop_ok {o : E5Op} {o' : EOp} (e : narO o = some o') {E : Regs} {s : State} (hs : At base E s) :
-    Step1 base E (.e5op o) (.eop o') s := by
+theorem eop_ok {o : E5Op} {o' : EOp} (e : narO o = some o') {E : Regs} {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.e5op o) (.eop o') s := by
   obtain ⟨d, L, eL⟩ := Halves.e5_fields o s
   refine ⟨_, rfl, by rw [eL]; exact hs.setVz _ _ _ _ _, by rw [eL]; exact .setVz _ _ _ _ _ _, by rw [eL]; cases d <;> rfl, fun h hh => ?_⟩
   have := narO_ok (g := ⟨0, 0, 0, 0⟩) (base := base) hh e s
@@ -300,74 +322,73 @@ theorem eop_ok {o : E5Op} {o' : EOp} (e : narO o = some o') {E : Regs} {s : Stat
   rw [this, exec_rep e, eL]
   cases d <;> rfl
 
-theorem load_ok {d : VReg} {m : MemOp} {v : Nat} {E : Regs} (hm : rowO E m = some v) {s : State} (hs : At base E s) :
-    Step1 base E (.e5Load d m) (.evLoad d (at_ .rdi v)) s := by
+theorem load_ok {d : VReg} {m : MemOp} {v : Nat} {E : Regs} (hm : rowO E m = some v) {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.e5Load d m) (.evLoad d (at_ .rdi v)) s := by
   obtain ⟨h1, h2, hea⟩ := rowO_ok hs hm
-  have hr5 : InRegions (s.rd ++ s.wr) (off base (2240 + 2 * v)) 64 := in_rd hs.scr (by omega) (by decide)
-  generalize hV : s.mem.readW (off base (2240 + 2 * v)) 512 = V
+  have hr5 : InRegions (s.rd ++ s.wr) (off base (1088 + 2 * v)) 64 := in_rd hs.scr (by omega) (by decide)
+  generalize hV : s.mem.readW (off base (1088 + 2 * v)) 512 = V
   refine step_vz hs d (X86_64.pick4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 256 128) (V.extractLsb' 384 128))
     (fun h => V.extractLsb' (256 * h) 256) ?_ (fun h hh => cat4 V hh) fun h hh => ?_
   · show (State.load512 _ _).map _ = _
     rw [State.load512, hea, ite_eq_left hr5, ← hV]; rfl
   · rw [ld_di (by omega), zmem_slot h1 h2, ← hV, half_read _ _ _ hh, off_add]
 
-theorem At.setMem {E : Regs} {s : State} (hs : At base E s) (M : Mem) : At base E (s.setMem M) :=
-  ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.rs, hs.sym⟩
+theorem At.setMem {E : Regs} {s : State} (hs : At base kb E s) (M : Mem) : At base kb E (s.setMem M) :=
+  ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.krd, hs.kap, hs.rs, hs.sym⟩
 
-theorem store_ok {r : VReg} {m : MemOp} {v : Nat} {E : Regs} (hm : rowO E m = some v) {s : State} (hs : At base E s) :
-    Step1 base E (.e5Store m r) (.evStore (at_ .rdi v) r) s := by
+theorem store_ok {r : VReg} {m : MemOp} {v : Nat} {E : Regs} (hm : rowO E m = some v) {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.e5Store m r) (.evStore (at_ .rdi v) r) s := by
   obtain ⟨h1, h2, hea⟩ := rowO_ok hs hm
-  have hw5 : InRegions s.wr (off base (2240 + 2 * v)) 64 := in_wr hs.scr (by omega) (by decide)
+  have hw5 : InRegions s.wr (off base (1088 + 2 * v)) 64 := in_wr hs.scr (by omega) (by decide)
   generalize hV : s.vz r 3 ++ s.vz r 2 ++ s.vz r 1 ++ s.vz r 0 = V
-  refine ⟨s.setMem (s.mem.writeW (off base (2240 + 2 * v)) V), ?_, hs.setMem _, ⟨⟨fun _ _ => rfl, rfl, rfl⟩, rfl,
+  refine ⟨s.setMem (s.mem.writeW (off base (1088 + 2 * v)) V), ?_, hs.setMem _, ⟨⟨fun _ _ => rfl, rfl, rfl⟩, rfl,
     (wr_unch (w := 512) _ _ (by omega)).cover ?_⟩, rfl, fun h hh => ?_⟩
   · show s.store512 _ _ = _
     rw [State.store512_eq, hea, ite_eq_left hw5, hV]
   · simp only [List.mem_singleton, forall_eq, exists_eq_left]; omega
-  · have e : zv base h (s.setMem (s.mem.writeW (off base (2240 + 2 * v)) V)) =
-        (zv base h s).setMem ((zmem base h s.mem).writeW (off (off base 2240) v) (V.extractLsb' (256 * h) 256)) := by
-      rw [← zmem_write h1 h2 hh]; rfl
+  · have e : zv base kb h (s.setMem (s.mem.writeW (off base (1088 + 2 * v)) V)) =
+        (zv base kb h s).setMem ((zmem base kb h s.mem).writeW (off (off base 1088) v) (V.extractLsb' (256 * h) 256)) := by
+      rw [← zmem_write h1 h2 hh hs.kap]; rfl
     rw [e, ← hV, half_app _ _ _ _ hh]
     show State.store256 _ _ _ = _
-    have : InRegions (zv base h s).wr (off (off base 2240) v) 32 :=
-      ⟨⟨off base 2240, 3104⟩, List.mem_singleton_self _, Offset.contains_base _ (by omega) (by omega)⟩
+    have : InRegions (zv base kb h s).wr (off (off base 1088) v) 32 :=
+      ⟨⟨off base 1088, 3104⟩, List.mem_singleton_self _, Offset.contains_base _ (by omega) (by omega)⟩
     rw [State.store256_eq, zv_di, ite_eq_left this, zv_vy]
     rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl <;> rfl
 
-theorem bcst_ok {d : VReg} {m m' : MemOp} {E : Regs} (hm : cstO E m = some m') {s : State} (hs : At base E s) :
-    Step1 base E (.emem .vpbroadcastq d m) (.evLoad d m') s := by
+theorem bcst_ok {d : VReg} {m m' : MemOp} {E : Regs} (hm : cstO E m = some m') {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.emem .vpbroadcastq d m) (.evLoad d m') s := by
   unfold cstO at hm
   obtain ⟨o, h1, h2⟩ := Option.bind_eq_some_iff.1 hm
-  have hea := offO_ok hs h1
-  have key (hc : o + 8 ≤ 8192) (H : ∀ h < 2, exec (.evLoad d m') (zv base h s) = some ((zv base h s).setVy d
-      ((s.mem.readW (off base o) 64 ++ s.mem.readW (off base o) 64) ++ (s.mem.readW (off base o) 64 ++ s.mem.readW (off base o) 64)))) :
-      Step1 base E (.emem .vpbroadcastq d m) (.evLoad d m') s := by
-    have hr : InRegions (s.rd ++ s.wr) (off base o) 8 := in_rd hs.scr hc (by decide)
-    refine step_vz hs d (fun _ => s.mem.readW (off base o) 64 ++ s.mem.readW (off base o) 64) _ ?_ (fun _ _ => rfl) H
+  have hea := offK_ok hs h1
+  have key (hc : o + 8 ≤ 368) (H : ∀ h < 2, exec (.evLoad d m') (zv base kb h s) = some ((zv base kb h s).setVy d
+      ((s.mem.readW (off kb o) 64 ++ s.mem.readW (off kb o) 64) ++ (s.mem.readW (off kb o) 64 ++ s.mem.readW (off kb o) 64)))) :
+      Step1 base kb E (.emem .vpbroadcastq d m) (.evLoad d m') s := by
+    have hr : InRegions (s.rd ++ s.wr) (off kb o) 8 := (hs.krd _ _ hc).imp fun _ h => ⟨List.mem_append_left _ h.1, h.2⟩
+    refine step_vz hs d (fun _ => s.mem.readW (off kb o) 64 ++ s.mem.readW (off kb o) 64) _ ?_ (fun _ _ => rfl) H
     show (if (s.ea m).toNat % 1 = 0 then (s.loadZ (s.ea m) 8).map _ else none) = _
     rw [ite_eq_left (Nat.mod_one _), State.loadZ, hea, ite_eq_left hr]
-    have e : ((s.mem.readW (off base o) (8 * 8)).setWidth 512).setWidth 64 = s.mem.readW (off base o) 64 :=
+    have e : ((s.mem.readW (off kb o) (8 * 8)).setWidth 512).setWidth 64 = s.mem.readW (off kb o) 64 :=
       (BitVec.setWidth_setWidth_of_le _ (by decide)).trans (BitVec.setWidth_eq _)
     simp only [Option.map_some, EMemOp.lane, e]
   split at h2
   · rename_i hc
     cases h2
     refine key (by omega) fun h _ => ?_
-    rw [ld_r10 (by omega), show 8192 + 4 * (o - 1760) = 8192 + 32 * ((o - 1760) / 8) by omega, zmem_cst (by omega),
-      show 1760 + 8 * ((o - 1760) / 8) = o by omega]
+    rw [ld_r10 (by omega), show 8192 + 4 * o = 8192 + 32 * (o / 8) by omega, zmem_cst (by omega), show 8 * (o / 8) = o by omega]
   · split at h2
     · rename_i hc
       cases h2
       refine key (by omega) fun h _ => ?_
-      rw [ld_di (by omega), show 2848 + 4 * (o - 2064) = 2848 + 32 * ((o - 2064) / 8) by omega, zmem_bias (by omega),
-        show 2064 + 8 * ((o - 2064) / 8) = o by omega]
+      rw [ld_di (by omega), show 2848 + 4 * (o - 304) = 2848 + 32 * ((o - 304) / 8) by omega, zmem_bias (by omega),
+        show 304 + 8 * ((o - 304) / 8) = o by omega]
     · cases h2
 
-theorem pat_ok {d : VReg} {m : MemOp} {E : Regs} (hm : offO E m = some 2032) {s : State} (hs : At base E s) :
-    Step1 base E (.e5Broadcast d m) (.evLoad d (at_ .r10 1088)) s := by
-  have hea := offO_ok hs hm
-  have hr : InRegions (s.rd ++ s.wr) (off base 2032) 32 := in_rd hs.scr (by omega) (by decide)
-  generalize hV : s.mem.readW (off base 2032) 256 = V
+theorem pat_ok {d : VReg} {m : MemOp} {E : Regs} (hm : offK E m = some 272) {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.e5Broadcast d m) (.evLoad d (at_ .r10 1088)) s := by
+  have hea := offK_ok hs hm
+  have hr : InRegions (s.rd ++ s.wr) (off kb 272) 32 := (hs.krd _ _ (by omega)).imp fun _ h => ⟨List.mem_append_left _ h.1, h.2⟩
+  generalize hV : s.mem.readW (off kb 272) 256 = V
   refine step_vz hs d (X86_64.pick4 (V.extractLsb' 0 128) (V.extractLsb' 128 128) (V.extractLsb' 0 128) (V.extractLsb' 128 128))
     (fun _ => V) ?_ (fun h hh => ?_) fun h hh => ?_
   · show (State.load256 _ _).map _ = _
@@ -375,19 +396,19 @@ theorem pat_ok {d : VReg} {m : MemOp} {E : Regs} (hm : offO E m = some 2032) {s 
   · rcases (by omega : h = 0 ∨ h = 1) with rfl | rfl <;> exact VG.Proof.Bignum.X86_64.Ifma.extract_cat V
   · rw [ld_r10 (by omega), zmem_pat, hV]
 
-theorem kadd_ok {sub : Bool} {d a b : VReg} {k : KReg} (hk : k ≠ .k0 ∧ k ≠ .k7) {E : Regs} {s : State} (hs : At base E s) :
-    Step1 base E (.ekop (.bin (if sub then .vpsubq else .vpaddq) a b) d k false) (.kAddSub sub d k a b) s := by
+theorem kadd_ok {sub : Bool} {d a b : VReg} {k : KReg} (hk : k ≠ .k0 ∧ k ≠ .k7) {E : Regs} {s : State} (hs : At base kb E s) :
+    Step1 base kb E (.ekop (.bin (if sub then .vpsubq else .vpaddq) a b) d k false) (.kAddSub sub d k a b) s := by
   have hK := hs.sym k hk.1 hk.2
   have hk := hk.1
   refine step_vz hs d (fun i => maskLane 8 (s.kreg k) (eQ sub (s.vz a i) (s.vz b i)) (s.vz d i) i) _ ?_
     (fun h hh => mask_half hK (s.vz d) (s.vz a) (s.vz b) hh) fun h hh => ?_
   · cases k <;> first | exact absurd rfl hk | skip
     all_goals cases sub <;> rfl
-  · rw [← zv_vy (base := base), ← zv_vy (base := base), ← zv_vy (base := base)]
+  · rw [← zv_vy (base := base) (kb := kb), ← zv_vy (base := base) (kb := kb), ← zv_vy (base := base) (kb := kb)]
     cases k <;> first | exact absurd rfl hk | skip
     all_goals rfl
 
-theorem flatV_ok {E : Regs} {i j : Instr} (e : flatV E i = some j) {s : State} (hs : At base E s) : Step1 base E i j s := by
+theorem flatV_ok {E : Regs} {i j : Instr} (e : flatV E i = some j) {s : State} (hs : At base kb E s) : Step1 base kb E i j s := by
   cases i with
   | e5op o => cases o <;> simp only [flatV, Option.some.injEq, reduceCtorEq] at e <;> subst e <;> exact eop_ok rfl hs
   | e5Load d m => obtain ⟨v, h1, rfl⟩ := Option.map_eq_some_iff.1 e; exact load_ok h1 hs
@@ -427,10 +448,10 @@ theorem getV_setV (r q : Reg) (v : Val) : ∀ l, getV (setV r v l) q = if r = q 
       · subst h'; simp only [↓reduceIte, Ne.symm h]
       · simp only [h', ↓reduceIte]
 
-theorem At.setReg {E : Regs} {s : State} (hs : At base E s) {r : Reg} (hr : r ≠ .rdi) (hr' : r ≠ .r10) {v : Val} {x : BitVec 64} (hx : x = Val.ev base v) :
-    At base (setV r v E) (s.setReg r x) := by
+theorem At.setReg {E : Regs} {s : State} (hs : At base kb E s) {r : Reg} (hr : r ≠ .rdi) (hr' : r ≠ .r10) {v : Val} {x : BitVec 64} (hx : x = Val.ev base v) :
+    At base kb (setV r v E) (s.setReg r x) := by
   subst hx
-  refine ⟨⟨?_, hs.scr.wr, hs.scr.nowrap⟩, by simp only [State.setReg, Ne.symm hr', ↓reduceIte]; exact hs.r10, fun q w hq => ?_, hs.sym⟩
+  refine ⟨⟨?_, hs.scr.wr, hs.scr.nowrap⟩, by simp only [State.setReg, Ne.symm hr', ↓reduceIte]; exact hs.r10, hs.krd, hs.kap, fun q w hq => ?_, hs.sym⟩
   · simp only [State.setReg, Ne.symm hr, ↓reduceIte]; exact hs.scr.rdi
   · rw [getV_setV] at hq
     simp only [State.setReg]
@@ -441,8 +462,8 @@ theorem At.setReg {E : Regs} {s : State} (hs : At base E s) {r : Reg} (hr : r �
 theorem Fr.setReg (s : State) {r : Reg} (hr : r ∈ chg) (x : BitVec 64) : Fr base s (s.setReg r x) :=
   ⟨⟨fun q hq => by simp only [State.setReg]; rw [ite_eq_right (by rintro rfl; exact hq hr)], rfl, rfl⟩, rfl, Unch.refl _ _ _⟩
 
-theorem flatG_ok {E E' : Regs} {i : Instr} (e : flatG E i = some E') {s : State} (hs : At base E s) :
-    ∃ t, exec i s = some t ∧ At base E' t ∧ Fr base s t ∧ ∀ h < 2, zv base h t = zv base h s := by
+theorem flatG_ok {E E' : Regs} {i : Instr} (e : flatG E i = some E') {s : State} (hs : At base kb E s) :
+    ∃ t, exec i s = some t ∧ At base kb E' t ∧ Fr base s t ∧ ∀ h < 2, zv base kb h t = zv base kb h s := by
   cases i with
   | lea r m =>
     simp only [flatG] at e
@@ -466,9 +487,9 @@ theorem flatG_ok {E E' : Regs} {i : Instr} (e : flatG E i = some E') {s : State}
 
 /-! ## Code -/
 
-theorem flatL_ok : ∀ (is : List Instr) {E E' : Regs} {js : List Instr}, flatL E is = some (js, E') → ∀ {s : State}, At base E s →
-    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base h s) (Q h)) →
-      WP isa (.block is) s fun t => At base E' t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base h t)
+theorem flatL_ok : ∀ (is : List Instr) {E E' : Regs} {js : List Instr}, flatL E is = some (js, E') → ∀ {s : State}, At base kb E s →
+    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base kb h s) (Q h)) →
+      WP isa (.block is) s fun t => At base kb E' t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base kb h t)
   | [], E, E', js, e, s, hs, Q, H => by
     cases e
     exact WP.block_nil ⟨hs, .refl s, fun h hh => WP.block_nil_iff.1 (H h hh)⟩
@@ -489,9 +510,9 @@ theorem flatL_ok : ∀ (is : List Instr) {E E' : Regs} {js : List Instr}, flatL 
       rw [vt h hh]; exact H h hh
 
 /-- A pass of a loop's body. -/
-theorem flatB_ok {E : Regs} : ∀ (is : List Instr) {js : List Instr}, is.mapM (flatV E) = some js → ∀ {s : State}, At base E s →
-    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base h s) (Q h)) →
-      WP isa (.block is) s fun t => At base E t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base h t)
+theorem flatB_ok {E : Regs} : ∀ (is : List Instr) {js : List Instr}, is.mapM (flatV E) = some js → ∀ {s : State}, At base kb E s →
+    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base kb h s) (Q h)) →
+      WP isa (.block is) s fun t => At base kb E t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base kb h t)
   | [], js, e, s, hs, Q, H => by
     cases e
     exact WP.block_nil ⟨hs, .refl s, fun h hh => WP.block_nil_iff.1 (H h hh)⟩
@@ -509,13 +530,13 @@ theorem flatB_ok {E : Regs} : ∀ (is : List Instr) {js : List Instr}, is.mapM (
 theorem getV_dec (E : Regs) (v w : Val) (q : Reg) : getV (setV .rax w (setV .rax v E)) q = getV (setV .rax w E) q := by
   simp only [getV_setV]; split <;> rfl
 
-theorem At.congr {E E' : Regs} {s : State} (hs : At base E s) (e : ∀ q, getV E' q = getV E q) : At base E' s :=
-  ⟨hs.scr, hs.r10, fun r v h => hs.rs r v ((e r).symm.trans h), hs.sym⟩
+theorem At.congr {E E' : Regs} {s : State} (hs : At base kb E s) (e : ∀ q, getV E' q = getV E q) : At base kb E' s :=
+  ⟨hs.scr, hs.r10, hs.krd, hs.kap, fun r v h => hs.rs r v ((e r).symm.trans h), hs.sym⟩
 
 /-- The end of a pass. -/
-theorem dec_ok {E : Regs} {n : Nat} (hn : n < 2 ^ 32) {s : State} (hs : At base (setV .rax (.num (8 * (n + 1))) E) s) :
-    ∃ t, exec dec s = some t ∧ At base (setV .rax (.num (8 * n)) E) t ∧ Fr base s t ∧ isa.eval .ne t = some (!decide (n = 0)) ∧
-      ∀ h < 2, zv base h t = zv base h s := by
+theorem dec_ok {E : Regs} {n : Nat} (hn : n < 2 ^ 32) {s : State} (hs : At base kb (setV .rax (.num (8 * (n + 1))) E) s) :
+    ∃ t, exec dec s = some t ∧ At base kb (setV .rax (.num (8 * n)) E) t ∧ Fr base s t ∧ isa.eval .ne t = some (!decide (n = 0)) ∧
+      ∀ h < 2, zv base kb h t = zv base kb h s := by
   have hx := hs.rs .rax (.num (8 * (n + 1))) (by rw [getV_setV]; rfl)
   have e : s.gpr .rax - (8 : BitVec 32).signExtend 64 = BitVec.ofNat 64 (8 * n) := by
     rw [hx]; apply BitVec.eq_of_toNat_eq
@@ -523,7 +544,7 @@ theorem dec_ok {E : Regs} {n : Nat} (hn : n < 2 ^ 32) {s : State} (hs : At base 
   let r := s.gpr .rax - (8 : BitVec 32).signExtend 64
   let u := arithFlags s r ((s.gpr .rax).toNat < ((8 : BitVec 32).signExtend 64).toNat)
     (subOverflow (s.gpr .rax) ((8 : BitVec 32).signExtend 64) r)
-  have hu : At base (setV .rax (.num (8 * (n + 1))) E) u := ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.rs, hs.sym⟩
+  have hu : At base kb (setV .rax (.num (8 * (n + 1))) E) u := ⟨⟨hs.scr.rdi, hs.scr.wr, hs.scr.nowrap⟩, hs.r10, hs.krd, hs.kap, hs.rs, hs.sym⟩
   refine ⟨u.setReg .rax r, rfl, ((hu.setReg (by decide) (by decide) (v := .num (8 * n)) e).congr fun q => (getV_dec E _ _ q).symm),
     Fr.trans (t := u) ⟨⟨fun _ _ => rfl, rfl, rfl⟩, rfl, Unch.refl _ _ _⟩ (.setReg _ (by decide) _), ?_, fun h _ => rfl⟩
   show Option.map (!·) (some (r == 0#64)) = _
@@ -538,9 +559,9 @@ theorem dec_ok {E : Regs} {n : Nat} (hn : n < 2 ^ 32) {s : State} (hs : At base 
     simp only [BitVec.toNat_ofNat] at this; omega
 
 theorem flatN_ok {E : Regs} {is : List Instr} : ∀ (n : Nat) {js : List Instr}, n < 2 ^ 32 → flatN E is (n + 1) = some js →
-    ∀ {s : State}, At base (setV .rax (.num (8 * (n + 1))) E) s →
-    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base h s) (Q h)) →
-      WP isa (limbs is) s fun t => At base (setV .rax (.num 0) E) t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base h t) := by
+    ∀ {s : State}, At base kb (setV .rax (.num (8 * (n + 1))) E) s →
+    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base kb h s) (Q h)) →
+      WP isa (limbs is) s fun t => At base kb (setV .rax (.num 0) E) t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base kb h t) := by
   intro n
   induction n with
   | zero =>
@@ -564,9 +585,9 @@ theorem flatN_ok {E : Regs} {is : List Instr} : ∀ (n : Nat) {js : List Instr},
     rw [vu h hh]; exact q h hh
 
 /-- What code on `zmm` registers does in each half. -/
-theorem flatP_ok : ∀ (Z : Prog isa) {E E' : Regs} {js : List Instr}, flatP E Z = some (js, E') → ∀ {s : State}, At base E s →
-    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base h s) (Q h)) →
-      WP isa Z.inlineAll s fun t => At base E' t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base h t)
+theorem flatP_ok : ∀ (Z : Prog isa) {E E' : Regs} {js : List Instr}, flatP E Z = some (js, E') → ∀ {s : State}, At base kb E s →
+    ∀ {Q : Nat → State → Prop}, (∀ h < 2, WP isa (.block js) (zv base kb h s) (Q h)) →
+      WP isa Z.inlineAll s fun t => At base kb E' t ∧ Fr base s t ∧ ∀ h < 2, Q h (zv base kb h t)
   | .block l, _, _, _, e, _, hs, _, H => flatL_ok l e hs H
   | .seq a b, E, E', js, e, s, hs, Q, H => by
     obtain ⟨⟨j1, E1⟩, h1, h2⟩ := Option.bind_eq_some_iff.1 e
@@ -784,14 +805,14 @@ end
 /-! ## Parts -/
 
 /-- What a state's halves hold. -/
-def Rel {m : Nat} [NeZero m] (U : Nat) (P : Par) (n : Nat) (base : Addr) (K : List EntS) (E : Nat → Nat → Fin m) (s : State) : Prop :=
-  ∀ h < 2, HoldsS U P.al n (zv base h s) K (xOf K E h)
+def Rel {m : Nat} [NeZero m] (U : Nat) (P : Par) (n : Nat) (base kb : Addr) (K : List EntS) (E : Nat → Nat → Fin m) (s : State) : Prop :=
+  ∀ h < 2, HoldsS U P.al n (zv base kb h s) K (xOf K E h)
 
-/-- What a program needs: its working space and registers, its constants (`C`, of the memory before the slots) and masks. -/
-structure Rdy (P : Par) (km : List (KReg × Nat)) (C : Mem → Prop) (base : Addr) (e : Regs) (s : State) : Prop where
-  at_ : At base e s
+/-- What a program needs: its working space and registers, its constants (`C`) and masks. -/
+structure Rdy (P : Par) (km : List (KReg × Nat)) (C : Mem → Prop) (base kb : Addr) (e : Regs) (s : State) : Prop where
+  at_ : At base kb e s
   cst : C s.mem
-  ks : ∀ h, KOk km (zv base h s)
+  ks : ∀ h, KOk km (zv base kb h s)
 
 /-- What the checks are of. -/
 structure Set8 (m U : Nat) [NeZero m] where
@@ -810,8 +831,8 @@ structure Set8 (m U : Nat) [NeZero m] where
   flat : ∀ s e, flatP e (core s) = some (cv s, e)
   hX : X * U < 2 ^ 63
   hal : P.al < 32
-  ctx : ∀ base h s, C base s.mem → Ctx P (zv base h s)
-  keep : ∀ {base m m'}, C base m → Unch base [(2240, 5696)] m m' → C base m'
+  ctx : ∀ base kb h s, C kb s.mem → Ctx P (zv base kb h s)
+  keep : ∀ {base kb m m'}, Apart base kb → C kb m → Unch base [(1088, 5696)] m m' → C kb m'
 
 /-- A part of a step. -/
 inductive PC where
@@ -840,16 +861,16 @@ noncomputable def PC.okF (p : PC) (k : Regs → List EntS → Bool) (e : Regs) (
     (fun s => bif decide (ArgsS S.P.al S.n 8 (if s then S.Ys else S.Y) S.Yl S.zs (cOf s) K) then
       forceK (one4S ++ K.drop (cOf s)) (k e) else false) p
 
-variable {S} {base : Addr} {e : Regs} {K : List EntS} {E : Nat → Nat → Fin m} {s : State}
+variable {S} {base kb : Addr} {e : Regs} {K : List EntS} {E : Nat → Nat → Fin m} {s : State}
 
-theorem Rdy.fr {e' : Regs} (h : Rdy S.P S.km (S.C base) base e s) {t : State} (ht : At base e' t) (hf : Fr base s t) :
-    Rdy S.P S.km (S.C base) base e' t :=
-  ⟨ht, S.keep h.cst hf.mem, fun q k m e => by
+theorem Rdy.fr {e' : Regs} (h : Rdy S.P S.km (S.C kb) base kb e s) {t : State} (ht : At base kb e' t) (hf : Fr base s t) :
+    Rdy S.P S.km (S.C kb) base kb e' t :=
+  ⟨ht, S.keep h.at_.kap h.cst hf.mem, fun q k m e => by
       show _ ∧ ∀ j < 4, (((t.kreg k) &&& 15).getLsbD j) = _
       rw [hf.kreg]; exact h.ks q k m e⟩
 
-theorem Rdy.nil (h : Rdy S.P S.km (S.C base) base e s) : Rdy S.P S.km (S.C base) base [] s :=
-  ⟨⟨h.at_.scr, h.at_.r10, fun _ _ e => (nomatch e), h.at_.sym⟩, h.cst, h.ks⟩
+theorem Rdy.nil (h : Rdy S.P S.km (S.C kb) base kb e s) : Rdy S.P S.km (S.C kb) base kb [] s :=
+  ⟨⟨h.at_.scr, h.at_.r10, h.at_.krd, h.at_.kap, fun _ _ e => (nomatch e), h.at_.sym⟩, h.cst, h.ks⟩
 
 theorem args_val {sq : Bool} (hb : ArgsS S.P.al S.n 8 (if sq then S.Ys else S.Y) S.Yl S.zs (cOf sq) K) (h : Nat) :
     ∀ i < (one4S ++ K.drop (cOf sq)).length, (if sq then sq4 (xOf K E h) i else ml4 (xOf K E h) i) =
@@ -892,10 +913,10 @@ theorem args_val {sq : Bool} (hb : ArgsS S.P.al S.n 8 (if sq then S.Ys else S.Y)
     · show (if i < 4 then _ else xOf K E h (i - 4 + 4)) = _
       rw [ite_eq_right h4, Nat.add_comm]; rfl
 
-theorem PC.ok {p : PC} {k : Regs → List EntS → Bool} (hk : p.okF S k e K = true) (hs : Rdy S.P S.km (S.C base) base e s)
-    (hR : Rel U S.P S.n base K E s) :
-    ∃ e' K', k e' K' = true ∧ WP isa (p.prog S).inlineAll s fun t => Fr base s t ∧ Rdy S.P S.km (S.C base) base e' t ∧
-      Rel U S.P S.n base K' (p.sem E) t := by
+theorem PC.ok {p : PC} {k : Regs → List EntS → Bool} (hk : p.okF S k e K = true) (hs : Rdy S.P S.km (S.C kb) base kb e s)
+    (hR : Rel U S.P S.n base kb K E s) :
+    ∃ e' K', k e' K' = true ∧ WP isa (p.prog S).inlineAll s fun t => Fr base s t ∧ Rdy S.P S.km (S.C kb) base kb e' t ∧
+      Rel U S.P S.n base kb K' (p.sem E) t := by
   cases p with
   | ptrs Z =>
     have h2 : (Option.rec false (fun r => bif r.1.isEmpty then k r.2 K else false) (flatP e Z) : Bool) = true := hk
@@ -920,7 +941,7 @@ theorem PC.ok {p : PC} {k : Regs → List EntS → Bool} (hk : p.okF S k e K = t
       obtain ⟨h3, h4⟩ := okF_lin.1 h2
       refine ⟨e', _, h4, WP.mono (flatP_ok Z hf hs.at_ (Q := fun q t => HoldsS U S.P.al S.n t (outKS K (outsOf K sp))
         (outX (xOf K E q) (outsOf K sp))) fun q hq => ?_) fun t ⟨a, f, H⟩ => ⟨f, hs.fr a f, fun q hq => (H q hq).congrX (outs_val h1 hq)⟩⟩
-      exact WP.mono (lin_okSK S.hX S.hal (S.ctx base q s hs.cst) (hs.ks q) (hR q hq) h3) fun _ r => r.2
+      exact WP.mono (lin_okSK S.hX S.hal (S.ctx base kb q s hs.cst) (hs.ks q) (hR q hq) h3) fun _ r => r.2
   | core sq =>
     obtain ⟨h1, h2⟩ := bif_true hk
     have h1 := of_decide_eq_true h1
@@ -930,8 +951,8 @@ theorem PC.ok {p : PC} {k : Regs → List EntS → Bool} (hk : p.okF S k e K = t
       (fun i => if sq then sq4 (xOf K E q) i else ml4 (xOf K E q) i)) fun q hq => ?_)
       fun t ⟨a, f, H⟩ => ⟨f, hs.fr a f, fun q hq => (H q hq).congrX (args_val h1 q)⟩⟩
     cases sq
-    · exact WP.mono (S.prods.mul_ok (S.ctx base q s hs.cst) h1 (hR q hq)) fun _ r => r.2
-    · exact WP.mono (S.prods.sqr_ok (S.ctx base q s hs.cst) h1 (hR q hq)) fun _ r => r.2
+    · exact WP.mono (S.prods.mul_ok (S.ctx base kb q s hs.cst) h1 (hR q hq)) fun _ r => r.2
+    · exact WP.mono (S.prods.sqr_ok (S.ctx base kb q s hs.cst) h1 (hR q hq)) fun _ r => r.2
 
 variable (S)
 
@@ -949,9 +970,9 @@ noncomputable def pcsF (l : List PC) (k : List EntS → Bool) : Regs → List En
 variable {S}
 
 theorem pcs_ok : ∀ {l : List PC} {k : List EntS → Bool} {e : Regs} {K : List EntS} {E : Nat → Nat → Fin m} {s : State},
-    pcsF S l k e K = true → Rdy S.P S.km (S.C base) base e s → Rel U S.P S.n base K E s →
-    WP isa (pcs S l).inlineAll s fun t => ∃ K', k K' = true ∧ Fr base s t ∧ Rdy S.P S.km (S.C base) base [] t ∧
-      Rel U S.P S.n base K' (pcsE l E) t
+    pcsF S l k e K = true → Rdy S.P S.km (S.C kb) base kb e s → Rel U S.P S.n base kb K E s →
+    WP isa (pcs S l).inlineAll s fun t => ∃ K', k K' = true ∧ Fr base s t ∧ Rdy S.P S.km (S.C kb) base kb [] t ∧
+      Rel U S.P S.n base kb K' (pcsE l E) t
   | [], _, _, K, _, s, h, hs, hR => WP.block_nil ⟨K, h, Fr.refl s, hs.nil, hR⟩
   | [p], k, e, K, E, s, h, hs, hR => by
     obtain ⟨e', K', h1, h2⟩ := PC.ok (k := fun _ K => k K) h hs hR

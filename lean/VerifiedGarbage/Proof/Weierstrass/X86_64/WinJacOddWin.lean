@@ -446,7 +446,7 @@ theorem digitO_ok (K : JacWinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
   · have he : a.ea (winByte (K.bits + i)) = off base (K.bits + (5 * j + i)) := by
       rw [ea_winByte ((ka.1 .rdi (by decide)).trans hs.rdi) a1]
       exact congrArg (off base) (by omega_arith)
-    refine ⟨by rw [he]; exact ⟨_, List.mem_append_right _ (ka.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩, ?_⟩
+    refine ⟨by rw [he]; exact (Begins.append (ka.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide)), ?_⟩
     rw [he, ka.2.1, hbits _ (by omega_arith), show K.bits + i - K.bits = i by omega_arith]
     cases k.testBit (5 * j + i) <;> rfl
   · have hw' : hornerVal (fun t => (k.testBit (5 * j + (t - K.bits))).toNat) K.bits 5 = Window5.nib k j := by
@@ -458,8 +458,8 @@ theorem digitO_ok (K : JacWinCfg) {s : State} {base : Addr} {size : Nat} (hs : S
       ⟨t1, t2, ((ka.mono (by decide)).trans (kb.mono (by decide))).trans (kt.mono (by decide))⟩
 
 /-- The table of bits survives the method. -/
-theorem JFrame.bitsO (hL : JacWinLay K size) {base : Addr} {s₀ s : State} {P : Point C} {k : Nat}
-    (hF : JacWinFixedO K C base s₀ P k) (hf : JFrame K C base size s₀ s) :
+theorem JFrame.bitsO (hL : JacWinLay K size) {base : Addr} {s₀ s : State} {k : Nat}
+    (hF : JacWinBits K base s₀ k) (hf : JFrame K C base size s₀ s) :
     ∀ t < 5 * K.J, s.mem (off base (K.bits + t)) = if (OddWin.oq K.J k).testBit t then 1 else 0 := by
   intro t ht
   have hb := hL.bits
@@ -478,8 +478,8 @@ structure JEntO (K : JacWinCfg) (C : Curve) (base : Addr) (size : Nat) (P : Poin
   ent : JPt C K.M.n base t (TS K) (OddWin.oddPt C P K.J k j)
 
 /-- The negation of `T`'s `Y` for a digit's window `e < 16`. -/
-theorem jnegYO_ok (hL : JacWinLay K size) {base : Addr} {P : Point C} {s₀ : State} {k : Nat}
-    (hF : JacWinFixedO K C base s₀ P k) {s₂ : State} {j : Nat} (hj : j < K.J)
+theorem jnegYO_ok (hL : JacWinLay K size) {base : Addr} {s₀ : State} {k : Nat}
+    (hF : JacWinBits K base s₀ k) {s₂ : State} {j : Nat} (hj : j < K.J)
     (F₂ : JFrame K C base size s₀ s₂) (hb : s₂.gpr .rbx = BitVec.ofNat 64 j)
     (hy₂ : wordsVal s₂.mem base K.E.y K.M.n < C.p) :
     WP isa (.block K.tc.negY) s₂ fun s₅ => JFrame K C base size s₀ s₅ ∧
@@ -491,7 +491,7 @@ theorem jnegYO_ok (hL : JacWinLay K size) {base : Addr} {P : Point C} {s₀ : St
   have hs₂ := F₂.scr
   have hn := hs₂.nowrap
   have hbl := hL.bits
-  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) (hF.ro_lt K.P.x (by simp))
+  obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) hy₂
   obtain hbits := F₂.bitsO hL hF
   generalize hk' : OddWin.oq K.J k = k' at hbits ⊢
   obtain hwj : 5 * j + 5 ≤ 5 * K.J := by omega_arith
@@ -590,7 +590,7 @@ theorem jnegO_ok (hL : JacWinLay K size) {base : Addr} {P : Point C} {s₀ : Sta
   obtain hp0 : 0 < C.p := Nat.lt_of_le_of_lt (Nat.zero_le _) (hF.ro_lt K.P.x (by simp))
   obtain ⟨tx, ty, tz, t2, t3⟩ := hL.TS_eq
   have hy₂ : wordsVal s₂.mem base K.E.y K.M.n < C.p := by rw [← ty]; exact T₂.lt 1 (by decide)
-  refine WP.mono (jnegYO_ok hL hF hj F₂ hb hy₂) fun s₅ ⟨F₅, hU, kk, keepT, keepY⟩ => ⟨F₅, hU, kk, ?_⟩
+  refine WP.mono (jnegYO_ok hL hF.toBits hj F₂ hb hy₂) fun s₅ ⟨F₅, hU, kk, keepT, keepY⟩ => ⟨F₅, hU, kk, ?_⟩
   generalize hk' : OddWin.oq K.J k = k' at T₂ keepY
   generalize ha : magO (Window5.nib k' j) = a at T₂
   obtain tv : ∀ {x y : Nat}, wordsVal s₅.mem base x K.M.n = wordsVal s₂.mem base y K.M.n →
@@ -639,7 +639,7 @@ theorem jentryO_ok (hL : JacWinLay K size) {base : Addr} {P : Point C} {s₀ : S
       WP isa (.block K.tc.negY) s₂ (JEntO K C base size P s₀ k j s) := by
   have hs := hf.scr
   have hn := hs.nowrap
-  obtain hbits := hf.bitsO hL hF
+  obtain hbits := hf.bitsO hL hF.toBits
   obtain hwj : 5 * j + 5 ≤ 5 * K.J := by omega_arith
   have hbl := hL.bits
   rw [WP.block_append_iff]

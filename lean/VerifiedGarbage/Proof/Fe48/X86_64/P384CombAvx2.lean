@@ -106,34 +106,19 @@ theorem CK.vs0 {rs : List Reg} {s t : State} (hdi : s.gpr .rdi = base) (v : Vs (
 theorem CK.vs {rs : List Reg} {s t : State} (hdi : s.gpr .rdi = base) (v : Vs (par .avx2) s t) : CK base rs s t :=
   ⟨⟨fun r _ => by rw [v.gpr], v.rd, v.wr⟩, by have := v.mem; rw [hdi] at this; exact this.cover (by decide)⟩
 
-/-- What the blocks need: the constants at `r10`. -/
+/-- What the blocks need: the constants at `r10`, `HComb4.KC`. -/
 structure CR (base : Addr) (s : State) : Prop where
-  scr : Scr s base 8192
-  kok : KOk base s.mem .avx2
-  r10 : s.gpr .r10 = base + BitVec.ofNat 64 3296
+  scr : Scr s base 6784
+  kok : KOk base s.mem .avx2 5568
+  r10 : s.gpr .r10 = base + BitVec.ofNat 64 5568
 
 theorem CR.ck {rs : List Reg} {s t : State} (h : CR base s) (k : CK base rs s t) (hr : .rdi ∉ rs ∧ .r10 ∉ rs) : CR base t :=
-  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unch k.unch (by decide), (k.keep.gpr _ hr.2).trans h.r10⟩
+  ⟨h.scr.of_keepRegs k.keep hr.1, h.kok.unchN k.unch (by decide), (k.keep.gpr _ hr.2).trans h.r10⟩
 
-theorem CR.ctx {s : State} (h : CR base s) : Ctx (par0 .avx2) s := ctx0_ok h.scr (by decide) h.r10 h.kok
+theorem CR.ctx {s : State} (h : CR base s) : Ctx (par0 .avx2) s :=
+  ctxG_ok (A := .avx2) h.scr (cst := cst .avx2) (by decide) (by decide) h.r10 h.kok (by decide) (by decide)
 
-theorem CR.ctxp {s : State} (h : CR base s) : Ctx (par .avx2) s := ctx_ok h.scr (by decide) h.r10 h.kok
-
-/-- The mask that keeps the accumulator. -/
-def Mk (base : Addr) (z : Bool) (m : Mem) : Prop := ∀ i < 4, Mont.word m base (3296 + 224 + 8 * i) = sg z
-
-theorem Mk.ctx {s : State} (hc : CR base s) {z : Bool} (h : Mk base z s.mem) : Ctx (kPar (par0 .avx2) z) s :=
-  ctxG_ok (A := .avx2) hc.scr (cst := (par0 .avx2).cst ++ List.replicate 4 (if z then 2 ^ 64 - 1 else 0)) (by cases z <;> decide) hc.r10 (fun i hi => by
-    have hi : i < 32 := by cases z <;> exact hi
-    by_cases h3 : i < 28
-    · rw [hc.kok i h3]
-      exact congrArg _ (by rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left h3]; rfl)
-    · have e := h (i - 28) (by omega)
-      rw [show 3296 + 224 + 8 * (i - 28) = 3296 + 8 * i by omega] at e
-      rw [e]
-      clear e h
-      rcases (by omega : i = 28 ∨ i = 29 ∨ i = 30 ∨ i = 31) with rfl | rfl | rfl | rfl <;> cases z <;> decide)
-    (by decide) (by cases z <;> decide)
+theorem CR.ctxp {s : State} (h : CR base s) : Ctx (par .avx2) s := h.ctx.zs (by decide) (by decide)
 
 /-- Elements in slots between `lo` and `hi` are kept where nothing is written there. -/
 theorem holds_un (lo hi : Nat) {s t : State} (hs : s.gpr .rdi = base) (ht : t.gpr .rdi = base) {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem)
@@ -200,19 +185,6 @@ theorem save_ok {s : State} (hc : CR base s) {x y : Fin p} (hE : Holds 0 8 s one
 
 end
 
-/-! ## The loop -/
-
-section
-variable {base T : Addr}
-
-/-- The constants are kept where nothing is written there. -/
-theorem kok_unch {m m' : Mem} (h : KOk base m .avx2) {W : List (Nat × Nat)} (hU : Unch base W m m')
-    (hW : ∀ w ∈ W, 3520 ≤ w.1 ∨ w.1 + w.2 ≤ 3296) : KOk base m' .avx2 := fun i hi => by
-  have : i < 28 := hi
-  rw [hU.word (fun w hw => by have := hW w hw; omega) (by omega), h i hi]
-
-end
-
 /-! ## The conversion -/
 
 section
@@ -222,9 +194,9 @@ variable {base T : Addr}
 def oW : List (Nat × Nat) := [(736, 192), (2240, 1056), (4048, 48)] ++ xz .avx2
 
 /-- A lane of the last product into words. -/
-theorem lane_ok {M : Impl.Mont.Mod} (h : MP M) {s t : State} (F : Fr base 8192 oW s t) (hM : ModOkW M 8192 p s.mem base) {l o : Nat} (hl : l < 4)
+theorem lane_ok {M : Impl.Mont.Mod} (h : MP M) {s t : State} (F : Fr base 6784 oW s t) (hM : ModOkW M 6784 p s.mem base) {l o : Nat} (hl : l < 4)
     (ho : o = 736 ∨ o = 784 ∨ o = 832) (hb : ln base t.mem l < 2 * p) :
-    WP isa (.block (pack M l o)) t fun u => wordsVal u.mem base o 6 = ln base t.mem l % p ∧ Fr base 8192 oW s u ∧
+    WP isa (.block (pack M l o)) t fun u => wordsVal u.mem base o 6 = ln base t.mem l % p ∧ Fr base 6784 oW s u ∧
       Unch base [(o, 48), (4048, 48)] t.mem u.mem := by
   have hM' := hM.unch F.unch (by rw [h.n, h.mo]; decide) F.scr.nowrap
   refine WP.mono (pack_ok (m := p) F.scr (by decide) h.n hM' (by rw [h.tmp]; decide) hl (by omega) (by omega) (by rw [h.mo]; omega) hb) fun u ⟨v, k, U⟩ => ?_
@@ -234,16 +206,6 @@ theorem lane_ok {M : Impl.Mont.Mod} (h : MP M) {s t : State} (F : Fr base 8192 o
   rcases hw with rfl | rfl
   · exact ⟨(736, 192), by simp [oW], by dsimp only; omega, by dsimp only; omega⟩
   · exact ⟨(4048, 48), by simp [oW], by decide, by decide⟩
-
-end
-
-/-! ## The comb -/
-
-section
-variable {base T : Addr} {xy : Nat → Nat → Fin p × Fin p}
-
-/-- What the comb writes. -/
-def fW : List (Nat × Nat) := [(640, 896), (1792, 96), (1952, 32), (2048, 64), (2240, 1312), (3648, 96), (3776, 64), (3968, 64), (4048, 48), (6016, 64), (7936, 256)]
 
 end
 

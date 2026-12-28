@@ -72,24 +72,30 @@ theorem winWs_eq (c : Cfg) : winWs (winQ c) = (otherI ++ tblI).map c.sl := by
 /-- The indices of the window method's slots. -/
 theorem winIdx_lt : ∀ i ∈ roI ++ otherI ++ tblI, i < 108 ∧ i ≠ MP ∧ i ≠ TMP := by decide
 
-/-- Every slot below `108` is in the working space, for up to nine words. -/
-theorem sl_le_win (c : Cfg) (h9 : c.n ≤ 9) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ size := by
+/-- Every slot below `108` is in `N` bytes that hold as many. -/
+theorem sl_le_winN (c : Cfg) {N : Nat} (hN : 64 + 864 * c.n ≤ N) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ N := by
   obtain hix : ix c i < 108 := by
     have := tk_le c
     rcases ix_cases c i with ⟨_, _, h⟩ | ⟨_, _, h⟩ | h <;> rw [h] <;> first | decide | omega_arith
   rw [sl_eq']
   have := Nat.mul_le_mul_left (8 * c.n) hix
   rw [Nat.mul_succ] at this
-  have : 8 * c.n * 108 ≤ 8 * 9 * 108 := Nat.mul_le_mul_right _ (by omega_arith)
-  show _ ≤ 8192
+  have : 8 * c.n * 108 = 864 * c.n := by omega_arith
   omega_arith
 
-theorem lay_win (h9 : c.n ≤ 9) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+/-- The slots that `wide` holds, for up to nine words. -/
+theorem winN_wide (h9 : c.n ≤ 9) : 64 + 864 * c.n ≤ wide := by show _ ≤ 8192; omega_arith
+
+/-- Every slot below `108` is in the working space, for up to nine words. -/
+theorem sl_le_win (c : Cfg) (h9 : c.n ≤ 9) {i : Nat} (hi : i < 108) : c.sl i + 8 * c.n ≤ wide :=
+  sl_le_winN c (winN_wide h9) hi
+
+theorem lay_win {N : Nat} (hN : 64 + 864 * c.n ≤ N) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 108 ∧ i ≠ MP ∧ i ≠ TMP) :
-    Lay M size (· ∈ l.map c.sl) := by
+    Lay M N (· ∈ l.map c.sl) := by
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    rw [hMn]; exact sl_le_win c h9 (hl i hi).1
+    rw [hMn]; exact sl_le_winN c hN (hl i hi).1
   · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
     rw [hMn]; exact sl_apart c fun h => hxy (h ▸ rfl)
@@ -101,7 +107,7 @@ theorem lay_win (h9 : c.n ≤ 9) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp 
 theorem winW_eq (c : Cfg) : winW (winQ c) = slW c (otherI ++ tblI ++ [TMP]) := by
   rw [winW, winWs_eq]; simp only [slW, List.map_append, List.map_map]; rfl
 
-theorem winLayQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQ c) size := by
+theorem winLayQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQ c) wide := by
   have hn := hc.n0
   have hJ : (winQ c).J = c.winJ := rfl
   obtain hJle : c.winJ ≤ 16 * c.n + 1 := by
@@ -111,7 +117,7 @@ theorem winLayQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQ c) size := by
   have hK : (winQ c).tbl = c.sl WT := rfl
   have hMn : (winQ c).M.n = c.n := rfl
   refine ⟨?_, ?_, ?_, ?_, hn, ⟨by omega_arith, by omega_arith⟩, ?_, ?_⟩
-  · rw [winSlots_eq]; exact lay_win h9 rfl rfl rfl winIdx_lt
+  · rw [winSlots_eq]; exact lay_win (winN_wide h9) rfl rfl rfl winIdx_lt
   · exact map_sl_disj hn (l₁ := roI) (l₂ := otherI) (by decide)
   · exact map_sl_nodup hn (l := otherI) (by decide)
   · intro x hx
@@ -151,7 +157,7 @@ theorem winLayQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinLay (winQ c) size := by
       have : 8 * c.n * 84 = 8 * c.n * 73 + 88 * c.n := by omega_arith
       omega_arith
 
-theorem winXQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQ c) size where
+theorem winXQ (hc : BaseCfgOk c) (h9 : c.n ≤ 9) : WinX (winQ c) wide where
   n := by show 1 ≤ c.n ∧ c.n ≤ 9; exact ⟨hc.n0, h9⟩
   tbl := by
     show c.sl WT < 2 ^ 31
@@ -308,9 +314,9 @@ theorem mask_arith {L B T m : Nat} (hL : L < B) :
   rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
 
 /-- ECDH's `d` at `K` reduced below `2^nbits` (`maskK`). -/
-theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide)
     (hk8 : sv c base s K < 2 ^ (8 * c.C.len)) :
-    WP isa (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) s fun s' => Scr s' base size ∧
+    WP isa (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) s fun s' => Scr s' base wide ∧
       KeepRegs [.r8] s s' ∧ sv c base s' K = sv c base s K % 2 ^ c.nbits ∧
       Unch base (slW c [K]) s.mem s'.mem := by
   have h0 := hc.n0
@@ -320,8 +326,8 @@ theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
   split
   · rename_i hlt
     obtain ⟨hm1, hm2⟩ := hc.mask hlt
-    obtain hK := sl_le c h7 (i := K) (by decide)
-    obtain hd : c.sl K + 8 * (c.n - 1) + 8 ≤ size := by
+    obtain hK := sl_leW c h7 (i := K) (by decide)
+    obtain hd : c.sl K + 8 * (c.n - 1) + 8 ≤ wide := by
       have : 8 * (c.n - 1) + 8 = 8 * c.n := by omega_arith
       omega_arith
     rw [show ([.mov .r8 (.mem (sc (c.sl K + 8 * (c.n - 1)))),
@@ -333,7 +339,7 @@ theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
     refine WP.mono (movAnd_ok hs hd hm2) fun s₁ ⟨e₁, k₁⟩ => ?_
     obtain hs₁ := hs.of_keeps k₁ (by decide)
     refine WP.mono (storeX_ok hs₁ .r8 hd) fun s₂ ⟨m₂, g₂, _, _, rd₂, wr₂⟩ => ?_
-    obtain hs₂ : Scr s₂ base size := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hs₁.nowrap⟩
+    obtain hs₂ : Scr s₂ base wide := ⟨by rw [g₂]; exact hs₁.rdi, by rw [wr₂]; exact hs₁.wr, hs₁.nowrap⟩
     obtain O₂ : Outside base (c.sl K + 8 * (c.n - 1)) 8 s.mem s₂.mem := by
       rw [m₂, k₁.2.1]; exact writeW_outside _ _ _ (by omega_arith)
     refine ⟨hs₂, ⟨fun r hr => by rw [g₂]; exact k₁.1 r hr, by rw [rd₂, k₁.2.2.1], by rw [wr₂, k₁.2.2.2]⟩,
@@ -359,11 +365,11 @@ theorem maskK_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
 /-! ## `[d]P` by windows -/
 
 /-- What the window method leaves: `R` represents `[k]P`. -/
-structure WinMulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+structure WinMulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : State) (N : Nat := wide) : Prop where
+  scr : Scr s' base N
   keep : KeepRegs (powClob c.n) s s'
   unch : Unch base (winX c ++ slW c (otherI ++ tblI ++ [TMP])) s.mem s'.mem
-  mod : ModOkW c.MP' size c.C.p s'.mem base
+  mod : ModOkW c.MP' N c.C.p s'.mem base
   lt : ∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p
   q : Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
     (tmv c.C c.n base s' (c.sl RZ)) (mul k P)
@@ -371,7 +377,7 @@ structure WinMulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : S
 /-- `k + 8 Σ_{j<J} 16^j` and its bits, from the slot `ks`, then the window
 method on `P`: `[k]P`. -/
 theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c.C) {base : Addr} {s : State}
-    (hs : Scr s base size) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hbp : sv c base s BP = c.mont c.C.b)
+    (hs : Scr s base wide) {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hbp : sv c base s BP = c.mont c.C.b)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
       (tmv c.C c.n base s (c.sl ONEP)) P) {ks : Nat} (hks : ks < 45)
@@ -381,14 +387,14 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
   obtain hrec : wordsVal s.mem base (c.sl ks) c.n + 8 * geom c.winJ < 16 ^ c.winJ := recode_lt_bits hk8
   obtain hJle : c.winJ ≤ 16 * c.n + 1 := by
     unfold Cfg.winJ; have := hc.len_hi; have := hc.nbits_le; omega_arith
-  obtain hWK : c.sl WK + 16 * c.n ≤ size := by
+  obtain hWK : c.sl WK + 16 * c.n ≤ wide := by
     have := sl_le_win c h9 (i := WK + 1) (by decide)
     simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   obtain hKW := sl_lt c (show ks < WK by unfold WK; omega_arith) (.inl hkT)
@@ -401,14 +407,14 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
   obtain e82 : c.sl WK + 16 * c.n = c.sl WB := by simp (disch := sl_ne) only [sl_eq]; unfold WK WB; omega_arith
   obtain h4 := (hc.inv (by omega_arith)).1
   obtain hB8 : c.sl WB + 64 * (c.n + 1) ≤ c.sl WB + 80 * c.n := by omega_arith
-  obtain hBs : c.sl WB + 80 * c.n ≤ size := by
+  obtain hBs : c.sl WB + 80 * c.n ≤ wide := by
     have := sl_le_win c h9 (i := WB + 9) (by decide)
     simp (disch := sl_ne) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   rw [Cfg.winPrep]
   refine WP.seq (WP.seq (WP.seq ?_))
   rw [hK, offset_eq]
   refine WP.mono (addConst_ok hs (n := c.n) (src := c.sl ks) (dst := c.sl WK)
-    (c := 8 * geom c.winJ) h0 (sl_le c h7 hks) (by omega_arith)
+    (c := 8 * geom c.winJ) h0 (sl_leW c h7 hks) (by omega_arith)
     (Or.inl (by omega_arith)) (by omega_arith) (by omega_arith)) fun s₁ ⟨e₁, k₁, O₁⟩ => ?_
   obtain hs₁ := hs.of_keepRegs k₁ (by decide)
   rw [hB]
@@ -423,7 +429,6 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
   obtain F₂ := F.unch h7 hn fixedOk_winX U₂
   obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi =>
     sv_unch U₂ h7 hn hi (apart_winX hi)
-  obtain hM₂ := modP_of hc F₂.mp
   obtain tv : ∀ {i}, i < 45 → tmv c.C c.n base s₂ (c.sl i) = tmv c.C c.n base s (c.sl i) := fun hi => by
     show toM _ _ (sv c base s₂ _) = toM _ _ (sv c base s _); rw [e₂ hi]
   obtain hF : WinFixed (winQ c) c.C base s₂ P (wordsVal s.mem base (c.sl ks) c.n + 8 * geom c.winJ) := by
@@ -444,7 +449,7 @@ theorem winMul_ok (hc : BaseCfgOk c) (hA : AM3 c.C) (h9 : c.n ≤ 9) (hC : Law c
     · rw [hJ] at ht
       exact b₂ t (by omega_arith)
   refine WP.mono (window_ok (winLayQ hc h9) (winXQ hc h9) hpR hC hA hP hc.p_lt (hmont 1)
-    (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ (hM₂.inl c.hot) hF
+    (show toM c.C.p (2 ^ (64 * c.n)) (c.mont 1) = 1 by rw [toM_cmont hc]; rfl) hs₂ ((modPW_of hc F₂.mp).inl c.hot) hF
     (by rw [hJ]; exact hrec) (Nat.le_add_left _ _) c.winAddFn c.winDblFn) fun s₃ ⟨K₃, U₃, M₃, L₃, R₃⟩ => h s₃ ?_
   rw [winW_eq] at U₃
   rw [hJ, Nat.add_sub_cancel] at R₃
@@ -492,7 +497,7 @@ abbrev mulQW' (c : Cfg) : List (Nat × Nat) := winX c ++ slW c mulI ++ pwW c ++ 
 /-- What `mulQ` and the power leave: `R` represents `[k]P` (for `k < 2^nbits`;
 for more words, any `k`). -/
 structure MulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : State) : Prop where
-  scr : Scr s' base size
+  scr : Scr s' base wide
   gpr : ∀ r, r ∉ invClob c.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -505,7 +510,7 @@ structure MulPost (c : Cfg) (base : Addr) (P : Point c.C) (k : Nat) (s s' : Stat
 
 /-- `[k]P`, for `k` at `K` (and its bits in the first table), by windows for
 up to nine words and by the ladder for more, then `Z^(p-2)`. -/
-theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
+theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base wide)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) (hbp : sv c base s BP = c.mont c.C.b)
     {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
@@ -536,7 +541,7 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
       (ks := K) (by decide) (by rw [e₁]; exact Nat.mod_lt _ (Nat.pow_pos (by decide))) fun s₃ W => ?_)
     obtain F₃ := F₁.unch h7 hn (fixedOk_winX.append (fixedOk_slW (by decide))) W.unch
     obtain rz₃ : wordsVal s₃.mem base (c.sl RZ) c.n < c.C.p := W.lt _ (by simp)
-    refine WP.seq (WP.mono (pPow_ok hc W.scr W.mod rz₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => h s₄ ?_)
+    refine WP.seq (WP.mono (pPow_ok hc W.scr (modP_of hc W.mod.val) rz₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ => h s₄ ?_)
     obtain r₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi h₁ =>
       sv_unch U₄ h7 hn hi (apart_pwW hi h₁)
     refine ⟨W.scr.of_keepRegs K₄ (rdi_not_invClob _), fun r hr => ?_, by rw [K₄.rd, W.keep.rd, k₁.rd],
@@ -577,7 +582,7 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
         hrep
       refine ladPow_ok hc hs F hstep (by rw [shiftRight_eq_zero hk', mul_zero_pt]; exact rep_infinity' hC)
         hpx hpy hrx hry hrz ht₀ fun s₅ L => h s₅ ?_
-      refine ⟨L.scr, L.gpr, L.rd, L.wr, L.unch.mono ?_, fun _ => by have := L.q; rwa [Nat.shiftRight_zero] at this,
+      refine ⟨⟨L.scr.rdi, L.wr ▸ hs.wr, hn⟩, L.gpr, L.rd, L.wr, L.unch.mono ?_, fun _ => by have := L.q; rwa [Nat.shiftRight_zero] at this,
         L.acc_lt, L.acc, L.rz_lt⟩
       intro w hw
       refine List.mem_append_left _ ?_
@@ -588,16 +593,16 @@ theorem mulPow_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (h
       obtain ⟨h4, hnc, hnca⟩ := hm (by rw [hm₂]; rfl)
       have hp3 := hc.p_ge
       obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)
-      obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ size := fun hi => sl_le c h7 hi
+      obtain sz : ∀ {i}, i < 45 → c.sl i + 8 * c.n ≤ wide := fun hi => sl_leW c h7 hi
       show WP isa (.seq (.seq (.block (copy c.n (c.sl RX) (c.sl PX) ++ copy c.n (c.sl RY) (c.sl PY)))
         (c.mulRun C).inline) (.seq c.pPow.inline rest)) s R
       refine WP.seq (WP.seq ?_)
       rw [WP.block_append_iff]
-      refine WP.mono (copy_ok (size := size) c.n hs (o := c.sl RX) (a := c.sl PX)
+      refine WP.mono (copy_ok (size := wide) c.n hs (o := c.sl RX) (a := c.sl PX)
         (sz (by decide)) (sz (by decide)) (by rcases sl_apart c (i := RX) (j := PX) (by decide) with h | h <;> omega_arith))
         fun s₁ ⟨v₁, k₁, O₁⟩ => ?_
       obtain hs₁ := hs.of_keepRegs k₁ (by decide)
-      refine WP.mono (copy_ok (size := size) c.n hs₁ (o := c.sl RY) (a := c.sl PY)
+      refine WP.mono (copy_ok (size := wide) c.n hs₁ (o := c.sl RY) (a := c.sl PY)
         (sz (by decide)) (sz (by decide)) (by rcases sl_apart c (i := RY) (j := PY) (by decide) with h | h <;> omega_arith))
         fun s₂ ⟨v₂, k₂, O₂⟩ => ?_
       obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)

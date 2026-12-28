@@ -782,7 +782,8 @@ theorem loop_frame (C : Cfg) (hS : Shape C) (P0 : PIn) (hC' : C.L = P0.U.L) {n0 
   have hF : FrameOk s := h.1.1
   have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area s]) :=
     ⟨area s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area,
-      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME_eq]; omega⟩
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl],
+      by simp only [State.withRegions_gpr, area, BitVec.sub_self, BitVec.toNat_zero, FRAME_eq]; omega⟩
   refine regionModel.wp_narrow (r := s.rd ++ s.wr) (w := [area s])
     (loop_ok C hS P0 hC' h1 h2 (h.ofF (fun _ _ => rfl) (fun _ => rfl) rfl hF' fun _ _ _ _ _ => rfl) hc)
     (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)

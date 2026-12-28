@@ -72,7 +72,7 @@ theorem wordOf_wd (v w : Nat) : Impl.Weierstrass.wordOf v w = P384.CombSel.wd v 
 structure Tab8 (base T : Addr) (s : State) : Prop where
   sym : s.syms "VG_P384_HCOMB64" = T
   mem : TblMem s T words
-  far : ∀ i < words.length, ∀ b < 8, 8192 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
+  far : ∀ i < words.length, ∀ b < 8, 6784 ≤ ofs base (T + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)
 
 theorem tab_ok (hL : Law Spec.P384.curve) {m : Mem} {T : Addr}
     (h : ∀ i < words.length, m.readW (T + BitVec.ofNat 64 (8 * i)) 64 = words.getD i 0) :
@@ -117,10 +117,10 @@ theorem ops3 (E : Nat → Fin p) : runOps [.mul 736 736 880, .mul 784 784 880, .
     runOps [.mul 736 736 880, .mul 784 784 880, .mul 832 832 880] E 832 = E 832 * E 880 :=
   ⟨rfl, rfl, rfl⟩
 
-theorem toR8_ok {M : Mod} (h : MP M) {s : State} (hc : CR base s) (hM : ModOkW M 8192 p s.mem base) {K : List Ent}
+theorem toR8_ok {M : Mod} (h : MP M) {s : State} (hc : CR base s 6784) (hM : ModOkW M 6784 p s.mem base) {K : List Ent}
     (hK : 4 ≤ K.length ∧ ∀ i < 4, (K.getD i .zero).b = 0 ∧ (K.getD i .zero).k = i ∧ (K.getD i .zero).u ≤ 41)
     {x : Nat → Fin p} (hH : Holds 0 8 s K x) :
-    WP isa (Comb8.toR M).inline s fun t => Fr base 8192 P384.Comb.oW s t ∧ ModOkW M 8192 p t.mem base ∧
+    WP isa (Comb8.toR M).inline s fun t => Fr base 6784 P384.Comb.oW s t ∧ ModOkW M 6784 p t.mem base ∧
       (∀ a ∈ [736, 784, 832], wordsVal t.mem base a 6 < p) ∧
       tm base t.mem 736 = x 0 ∧ tm base t.mem 784 = x 1 ∧ tm base t.mem 832 = x 2 := by
   have e0 : (Comb8.toR M).inline = Code.seq (.block ((carI ++ save Impl.Fe48.X86_64.ST) ++ (vzOut ++
@@ -129,12 +129,12 @@ theorem toR8_ok {M : Mod} (h : MP M) {s : State} (hc : CR base s) (hM : ModOkW M
     simp only [Comb8.toR, Code.inline, List.append_assoc]; rfl
   have hn := hc.scr.nowrap
   have hp0 : 0 < p := by decide +kernel
-  have Cs : Ctx P384.par s := hc.ctx.zs (by decide) (by decide)
+  have Cs : Ctx P384.par s := (P384.ctx0_ok hc.scr (by decide) hc.r10 hc.kok).zs (by decide) (by decide)
   rw [e0]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (P384.ln_ok Cs hc.scr.rdi hK hH) fun a ⟨va, ha⟩ => ?_
-  have Fa : Fr base 8192 P384.Comb.oW s a := (Fr.refl hc.scr).vs va (by simp [P384.Comb.oW, P384.xz])
+  have Fa : Fr base 6784 P384.Comb.oW s a := (Fr.refl hc.scr).vs va (by simp [P384.Comb.oW, P384.xz])
   rw [WP.block_append_iff]
   refine WP.mono (vzOut_ok a) fun b ⟨bm, kb⟩ => ?_
   have Fb := Fa.regs kb (by decide) bm
@@ -194,7 +194,7 @@ open VG.Proof.Fe48.X86_64.P384.Comb (MP CR tm)
 open Spec.Weierstrass
 
 /-- What the comb writes. -/
-def fW8 : List (Nat × Nat) := [(736, 192), (1696, 440), (2240, 5920)]
+def fW8 : List (Nat × Nat) := [(736, 192), (1088, 5696)]
 
 theorem c0_eq : P384.HComb.c0 = (2 ^ 384 - 1 - Spec.P384.curve.n) / 2 := by unfold P384.HComb.c0; rfl
 

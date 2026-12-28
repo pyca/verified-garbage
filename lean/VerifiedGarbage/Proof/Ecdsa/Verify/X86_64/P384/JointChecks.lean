@@ -246,7 +246,7 @@ theorem joint_mul_checks : JointMulChecks p384v publicJointF :=
     joint_infinity_ct,joint_counter_ct,fastGenerator16_checks,fastPeer_checks⟩
 
 theorem joint_doubler (hc : CfgOk p384v) (hC : Weierstrass.Law p384v.C) :
-    JointDoubler publicJointF p384v.C size (jointDouble publicJointF.K) :=
+    JointDoubler publicJointF p384v.C wide (jointDouble publicJointF.K) :=
   doubleIn_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3
     (by decide) jointDouble_ct
 

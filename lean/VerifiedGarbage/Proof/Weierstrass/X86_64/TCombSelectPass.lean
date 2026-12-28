@@ -229,7 +229,7 @@ theorem storeAcc_ok {base : Addr} {size o : Nat} : ∀ k, ∀ (s : State), Scr s
     rw [List.range_succ, List.map_append, List.map_singleton, WP.block_append_iff]
     refine WP.mono (storeAcc_ok k s hs (by omega_arith)) fun s₁ ⟨a₁, O₁, g₁, r₁, w₁, x₁⟩ => ?_
     have hw : InRegions s₁.wr (off base (o + 16 * k)) 16 := by
-      rw [w₁]; exact ⟨_, hs.wr, hs.contains (by omega_arith) (by decide)⟩
+      rw [w₁]; exact hs.wr.inRegions (hs.contains (by omega_arith) (by decide))
     have hd₁ : s₁.gpr .rdi = base := by rw [g₁]; exact hs.rdi
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hd₁, State.store128, hw,
@@ -249,7 +249,7 @@ theorem store128_ok {base : Addr} {size d : Nat} (s : State) (hs : Scr s base si
       t.mem.readW (off base d) 128 = s.xmm r ∧ Outside base d 16 s.mem t.mem ∧ t.gpr = s.gpr ∧
         t.rd = s.rd ∧ t.wr = s.wr ∧ t.xmm = s.xmm := by
   have hn := hs.nowrap
-  have hw : InRegions s.wr (off base d) 16 := ⟨_, hs.wr, hs.contains (by omega_arith) (by decide)⟩
+  have hw : InRegions s.wr (off base d) 16 := hs.wr.inRegions (hs.contains (by omega_arith) (by decide))
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec, ea_sc, hs.rdi, State.store128, hw,
     ite_true, Option.some.injEq, exists_eq_left']

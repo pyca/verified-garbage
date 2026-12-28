@@ -33,7 +33,7 @@ abbrev midW : List Nat := [SM', TMP, ACC, PT, EM', RM', UM, VM, U, V, DX, DY]
 
 /-- After `u` and `v`. -/
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base wide
   wr : s.wr = s₀.wr
   rd : s.rd = s₀.rd
   fixed : Fixed c base g s.mem
@@ -57,7 +57,7 @@ structure Mid (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s 
   v_lt : sv c base s V < c.C.n
   v : Fin.ofNat c.C.n (sv c base s V) =
     Fin.ofNat c.C.n (sigR c s₀) * Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2)
-  unch : Unch base [(0, size)] s₀.mem s.mem
+  unch : Unch base [(0, wide)] s₀.mem s.mem
   syms : s.syms = s₀.syms
   em_lt : sv c base s EM' < c.C.n
   em : toM c.C.n (2 ^ (64 * c.n)) (sv c base s EM') = Fin.ofNat c.C.n (dig c s₀)
@@ -78,11 +78,11 @@ theorem uv_eq (c : Cfg) : (Impl.Ecdsa.Verify.X86_64.Cfg.uv c).inline =
 
 /-- One multiplication modulo `n`, on numbered slots: it keeps the modulus and
 every other slot but the temporary area's. -/
-theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMN : ModOkW c.MN' size c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
+theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide)
+    (hMN : ModOkW c.MN' wide c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
     (hS : SlotsOk o a b MN) (hB : sv c base s b < c.C.n) (hoN : o ≠ MN) :
     WP isa (mulN c o a b) s fun s' =>
-      Scr s' base size ∧ ModOkW c.MN' size c.C.n s'.mem base ∧
+      Scr s' base wide ∧ ModOkW c.MN' wide c.C.n s'.mem base ∧
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (slW c [o, TMP]) s.mem s'.mem ∧
       (∀ {i}, i < 45 → i ≠ o → i ≠ TMP → sv c base s' i = sv c base s i) ∧
@@ -90,18 +90,18 @@ theorem mulN_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
       sv c base s' o * 2 ^ (64 * c.n) % c.C.n = sv c base s a * sv c base s b % c.C.n := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  exact WP.mono (opMulNF_ok hs hMN rfl rfl (sl_le c h7 ho) (sl_le c h7 ha) (sl_le c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs hMN ho ha hb hS hB))
+  exact WP.mono (opMulNF_ok hs hMN rfl rfl (sl_leW c h7 ho) (sl_leW c h7 ha) (sl_leW c h7 hb) hB (slMul_ok (MN'_n c) (MN'_tmp c) (MN'_mo c) h7 hs (modN_of hc hMN.val) ho ha hb hS hB))
     fun s' ⟨k, lt, e⟩ =>
-    ⟨k.scr hs, hMN.keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide),
+    ⟨k.scr hs, modNW_of hc ((modN_of hc hMN.val).keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide)).val,
       k.gpr, k.rd, k.wr, unch_slots (MN'_n c) rfl k.unch (l := [o, TMP]) (by simp) (by simp),
       fun hi h₁ h₂ => sv_keep (MN'_n c) rfl h7 hn k hi h₁ h₂, lt, e⟩
 
 /-- Shared multiplication with its high temporary slot included in the frame. -/
-theorem mulNS_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
-    (hMN : ModOkW c.MN' size c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
+theorem mulNS_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base wide)
+    (hMN : ModOkW c.MN' wide c.C.n s.mem base) {o a b : Nat} (ho : o < 45) (ha : a < 45) (hb : b < 45)
     (hS : SlotsOk o a b MN) (hB : sv c base s b < c.C.n) (hoN : o ≠ MN) :
     WP isa (mulNS c o a b) s fun s' =>
-      Scr s' base size ∧ ModOkW c.MN' size c.C.n s'.mem base ∧
+      Scr s' base wide ∧ ModOkW c.MN' wide c.C.n s'.mem base ∧
       (∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       Unch base (slW c [o, TMP]) s.mem s'.mem ∧
       (∀ {i}, i < 45 → i ≠ o → i ≠ TMP → sv c base s' i = sv c base s i) ∧
@@ -109,8 +109,8 @@ theorem mulNS_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
       sv c base s' o * 2 ^ (64 * c.n) % c.C.n = sv c base s a * sv c base s b % c.C.n := by
   have h7 := hc.n10
   have hn := hs.nowrap
-  exact WP.mono (slMulN_ok h7 hs hMN ho ha hb hS hB) fun s' ⟨k, lt, e⟩ =>
-    ⟨k.scr hs, hMN.keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide),
+  exact WP.mono (slMulN_ok h7 hs (modN_of hc hMN.val) ho ha hb hS hB) fun s' ⟨k, lt, e⟩ =>
+    ⟨k.scr hs, modNW_of hc ((modN_of hc hMN.val).keep (j := MN) (by decide) rfl rfl rfl rfl h7 hn k (Ne.symm hoN) (by decide)).val,
       k.gpr, k.rd, k.wr,
       unch_slots (MN'_n c) rfl k.unch (l := [o, TMP]) (by simp) (by simp),
       fun hi h₁ h₂ => sv_keep (MN'_n c) rfl h7 hn k hi h₁ h₂, lt, e⟩
@@ -133,19 +133,19 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
   obtain hnR := unitMod_pow_two hc.n_odd (64 * c.n)
   have hn3 := hc.n_ge
   have F := hF.fixed
-  obtain hf : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
+  obtain hf : c.sl FLAG + 8 ≤ wide := by have := sl_leW c h7 (i := FLAG) (by decide); omega_using [h0, this]
   obtain hr2lt : ∀ {m : Mem}, wordsVal m base (c.sl R2N) c.n = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n →
       wordsVal m base (c.sl R2N) c.n < c.C.n := fun h => by rw [h]; exact Nat.mod_lt _ (by omega_using [hn3])
   rw [scalars_eq]
   -- The checks.
   refine WP.seq (WP.seq ?_)
   rw [WP.block_append_iff]
-  refine WP.mono_syms (checkRange_ok c hF.scr h0 (sl_le c h7 (i := K) (by decide)) (sl_le c h7 (i := MN) (by decide))
+  refine WP.mono_syms (checkRange_ok c hF.scr h0 (sl_leW c h7 (i := K) (by decide)) (sl_leW c h7 (i := MN) (by decide))
     hf) fun s₁ ⟨f₁, k₁, O₁⟩ sy₁ => ?_
   obtain hs₁ := hF.scr.of_keepRegs k₁ (by decide)
   obtain v₁ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₁ i = sv c base s i := fun hi hf =>
     sv_flag O₁ h0 h7 hn hi hf
-  refine WP.mono_syms (checkRange_ok c hs₁ h0 (sl_le c h7 (i := PT) (by decide)) (sl_le c h7 (i := MN) (by decide))
+  refine WP.mono_syms (checkRange_ok c hs₁ h0 (sl_leW c h7 (i := PT) (by decide)) (sl_leW c h7 (i := MN) (by decide))
     hf) fun s₂ ⟨f₂, k₂, O₂⟩ sy₂ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain v₂ : ∀ {i}, i < 45 → i ≠ FLAG → sv c base s₂ i = sv c base s i := fun hi hf =>
@@ -163,13 +163,13 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     rw [f₂, f₁, hF.flag, mask_and, mask_and, hmn₁, hmn, hk, hpt₁]
     simp only [and_assoc]
   -- `s R mod n`.
-  refine WP.mono_syms (mulN_ok hc hs₂ (modN_of hc F₂.mn) (o := SM') (a := PT) (b := R2N) (by decide) (by decide)
+  refine WP.mono_syms (mulN_ok hc hs₂ (modNW_of hc F₂.mn) (o := SM') (a := PT) (b := R2N) (by decide) (by decide)
     (by decide) (by decide) (hr2lt F₂.r2n) (by decide)) fun s₃ ⟨hs₃, M₃, g₃, rd₃, wr₃, U₃, v₃, lt₃, e₃⟩ sy₃ => ?_
   obtain F₃ := F₂.unch h7 hn (fixedOk_slW (by decide)) U₃
   obtain sm₃ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₃ SM') = Fin.ofNat c.C.n (sigS c s₀) := by
     rw [toM_r2 hnR (by rw [e₃, show sv c base s₂ R2N = _ from F₂.r2n]), v₂ (by decide) (by decide), hF.pt]
   -- `w = s^(n-2)`.
-  refine WP.seq (WP.mono_syms (nPow_ok hc hs₃ M₃ lt₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ sy₄ => ?_)
+  refine WP.seq (WP.mono_syms (nPow_ok hc hs₃ (modN_of hc M₃.val) lt₃) fun s₄ ⟨K₄, U₄, lt₄, v₄⟩ sy₄ => ?_)
   obtain hs₄ := hs₃.of_keepRegs K₄ (rdi_not_invClob _)
   obtain F₄ := F₃.unch h7 hn fixedOk_pwW U₄
   obtain e₄ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₄ i = sv c base s₃ i := fun hi hl =>
@@ -179,7 +179,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
   -- `u` and `v`.
   rw [uv_eq]
   refine WP.seq ?_
-  refine WP.seq (WP.mono_syms (mulNS_ok hc hs₄ (modN_of hc F₄.mn) (o := EM') (a := D) (b := R2N) (by decide)
+  refine WP.seq (WP.mono_syms (mulNS_ok hc hs₄ (modNW_of hc F₄.mn) (o := EM') (a := D) (b := R2N) (by decide)
     (by decide) (by decide) (by decide) (hr2lt F₄.r2n) (by decide)) fun s₅ ⟨hs₅, M₅, g₅, rd₅, wr₅, U₅, v₅, lt₅, e₅⟩ sy₅ => ?_)
   obtain F₅ := F₄.unch h7 hn (fixedOk_slW (by decide)) U₅
   refine WP.seq (WP.mono_syms (mulNS_ok hc hs₅ M₅ (o := RM') (a := K) (b := R2N) (by decide)
@@ -275,6 +275,6 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     · rw [List.mem_singleton.mp hw]; exact Nat.le_of_eq (Nat.zero_add _)
     · exact flag_le h0 h7 w hw
     · exact slW_le84 h7 (by decide) w hw
-    · rw [List.mem_singleton.mp hw]; exact pwA_le' h7
+    · rw [List.mem_singleton.mp hw]; exact Nat.le_trans (pwA_le' h7) (by decide)
 
 end VG.Proof.Ecdsa.Verify.X86_64

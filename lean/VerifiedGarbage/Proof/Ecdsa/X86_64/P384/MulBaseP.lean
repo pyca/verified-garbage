@@ -54,11 +54,11 @@ private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
     have e1 : (p384s.combCfgHJ p384h4).M.n = 6 := rfl
     have e2 : (p384s.combCfgHJ p384h4).M.mo = 64 := rfl
     have e3 : (p384s.combCfgHJ p384h4).M.tmp = 4048 := rfl
-    have hs : size = 8192 := rfl
+    have hs : size = 6784 := rfl
     refine ⟨fun x hx => ?_, fun x y hx hy hne => ?_, fun x hx => ?_, fun x hx => ?_⟩ <;> rw [e1] <;>
       [rw [hs]; skip; rw [e2]; rw [e3]]
     · have key : ∀ x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208],
-          x + 8 * 6 ≤ 8192 := by decide
+          x + 8 * 6 ≤ 6784 := by decide
       exact key x (cSl_list hx)
     · have key : ∀ x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208],
           ∀ y ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208],
@@ -79,8 +79,8 @@ private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
     simp only [VG.Proof.P384.X86_64.Pairs.Tmp, VG.Impl.P384.X86_64.Pairs.P1L, VG.Impl.P384.X86_64.Pairs.P2L,
       VG.Impl.P384.X86_64.Pairs.O1W, VG.Impl.P384.X86_64.Pairs.CTR, VG.Impl.P384.X86_64.Pairs.P2H] at ht
     rcases hx' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
-  sz := by show 4096 ≤ 8192; decide
-  sz' := by show 8192 ≤ 2 ^ 31; decide
+  sz := by show 4096 ≤ 6784; decide
+  sz' := by show 6784 ≤ 2 ^ 31; decide
   addE o a b := by
     have e1 : (p384s.combCfgHJ p384h4).M.n = 6 := rfl
     show VG.Impl.Mont.X86_64.add _ o a b = _

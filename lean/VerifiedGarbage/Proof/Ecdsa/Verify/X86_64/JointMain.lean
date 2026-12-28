@@ -225,7 +225,7 @@ theorem jointMid_generatorS {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
     JointGenerator j c.C (s₀.gpr .rcx) (s₀.syms d.tsym) S
       (jointCombRow (j:=j) hc hC hG) s := by
   have hjn : j.K.M.n=c.n := by rw [hK]; rfl
-  have table := tbl_of_held_mem hG.mem hp.tbls hp.wr
+  have table := tbl_of_held_mem hG.mem hp.tbls (.of_mem hp.wr)
     (s:=s) (fun r hr => by rw [h.rd,hp.rd]; simp [hr]) h.unch
   have ws : c.combWords d=tcombWords j.K.M.n (2^(64*j.K.M.n)) c.C.p d.tbl := by
     simp only [Cfg.combWords,hG.rows,Bool.false_eq_true,↓reduceIte,Cfg.R,hjn]
@@ -242,16 +242,16 @@ theorem jointMid_generator {c : Cfg} {j : Joint.Cfg} {d : CombData} {J : Nat}
     (hc : BaseCfgOk c) (hC : Law c.C) (hG : JointGTable c j d J)
     (hK : j.K=c.winCfg PX PY BP)
     {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀) (h : Mid c s₀ (s₀.gpr .rcx) g s) :
-    JointGenerator j c.C (s₀.gpr .rcx) (s₀.syms d.tsym) size
+    JointGenerator j c.C (s₀.gpr .rcx) (s₀.syms d.tsym) wide
       (jointCombRow (j:=j) hc hC hG) s :=
   jointMid_generatorS hc hC hG hK hp h hp.wr
 
 /-- The field facts of `Mid`, over the `S ≥ size` bytes of a writable region at `base`. -/
 theorem Inv.widenS {M : Mod} {base : Addr} {m : Nat} [NeZero m] {Sl : Nat → Prop} {V : List Nat}
-    {E : Nat → Fin m} {s : State} {S : Nat} (h : Inv M base size m Sl V E s)
-    (hW : (⟨base, S⟩ : Region) ∈ s.wr) (hfit : base.toNat + S ≤ 2 ^ 64) (hS : size ≤ S) :
+    {E : Nat → Fin m} {s : State} {S : Nat} (h : Inv M base wide m Sl V E s)
+    (hW : (⟨base, S⟩ : Region) ∈ s.wr) (hfit : base.toNat + S ≤ 2 ^ 64) (hS : wide ≤ S) :
     Inv M base S m Sl V E s :=
-  ⟨⟨h.scr.rdi, hW, hfit⟩, ⟨h.mod.n0, Nat.le_trans h.mod.mo hS, Nat.le_trans h.mod.tmp hS, h.mod.sep,
+  ⟨⟨h.scr.rdi, .of_mem hW, hfit⟩, ⟨h.mod.n0, Nat.le_trans h.mod.mo hS, Nat.le_trans h.mod.tmp hS, h.mod.sep,
     h.mod.val, h.mod.inv, h.mod.red⟩, h.sl, h.lt, h.val⟩
 
 end VG.Proof.Ecdsa.Verify.X86_64
@@ -290,7 +290,7 @@ theorem frame_input {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c)
     (hK : j.K=c.winCfg PX PY BP) {W : List (Nat×Nat)} (hF : FrameLayout c W)
     {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid c s₀ base g s)
     {S : Nat} {Q A : Point c.C} {u v : Nat} {External : State → Prop}
-    (ht : JointCore j c.C base S Q u v External A t) (hscr : Scr t base size)
+    (ht : JointCore j c.C base S Q u v External A t) (hscr : Scr t base wide)
     (hu : Unch base W s.mem t.mem) : ProjectiveInput c s₀ base g t := by
   have rx := ht.field.lt j.K.R.x (jointLive_R j _ (by simp [jacCoords]))
   have rz := ht.field.lt j.K.R.z (jointLive_R j _ (by simp [jacCoords]))
@@ -298,7 +298,7 @@ theorem frame_input {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c)
   refine ⟨hscr,h.fixed.unch hc.n10 h.scr.nowrap hF.fixed hu,
     (sv_unch hu hc.n10 h.scr.nowrap (by decide) hF.k).trans h.k,?_,rx,rz⟩
   refine (hu.word hF.flag ?_).trans h.flag
-  have := sl_le c hc.n10 (i:=FLAG) (by decide)
+  have := sl_leW c hc.n10 (i:=FLAG) (by decide)
   have := hc.n0
   have := h.scr.nowrap
   omega_arith
@@ -307,7 +307,7 @@ theorem jointFrame_input {c : Cfg} {j : Joint.Cfg} (hc : BaseCfgOk c)
     (hK : j.K=c.winCfg PX PY BP) (hF : JointFrameLayout c j)
     {s₀ s t : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid c s₀ base g s)
     {S : Nat} {Q A : Point c.C} {u v : Nat} {External : State → Prop}
-    (ht : JointCore j c.C base S Q u v External A t) (hscr : Scr t base size)
+    (ht : JointCore j c.C base S Q u v External A t) (hscr : Scr t base wide)
     (hu : Unch base (jointRanges j) s.mem t.mem) : ProjectiveInput c s₀ base g t :=
   frame_input hc hK hF h ht hscr hu
 
@@ -345,7 +345,7 @@ precedes and follows it of the first `size`. -/
 theorem jointPointsS_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) {J : Nat} (hG : JointGTable c j d J)
     (hK : j.K=c.winCfg PX PY BP) (hd : JDblOk c.C j.dbl)
-    (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j)) {S : Nat} (hS : size ≤ S)
+    (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j)) {S : Nat} (hS : wide ≤ S)
     (hL : JointAddLayout j S) (hInit : JointInitLayout j S)
     (hPrep : JointPrepLayout j S (c.sl U) (c.sl V)) (hFrame : JointFrameLayout c j)
     (hD : JointDoubler j c.C S double) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
@@ -385,9 +385,9 @@ theorem jointPointsS_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog 
 theorem jointPoints_ok {c : Cfg} {j : Joint.Cfg} {d : CombData} {double : Prog isa}
     (hc : BaseCfgOk c) (hC : Law c.C) {J : Nat} (hG : JointGTable c j d J)
     (hK : j.K=c.winCfg PX PY BP) (hd : JDblOk c.C j.dbl)
-    (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j)) (hL : JointAddLayout j size) (hInit : JointInitLayout j size)
-    (hPrep : JointPrepLayout j size (c.sl U) (c.sl V)) (hFrame : JointFrameLayout c j)
-    (hD : JointDoubler j c.C size double) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
+    (hn : c.C.n≤c.C.p ∧ c.C.n<2^(Joint.sbits j)) (hL : JointAddLayout j wide) (hInit : JointInitLayout j wide)
+    (hPrep : JointPrepLayout j wide (c.sl U) (c.sl V)) (hFrame : JointFrameLayout c j)
+    (hD : JointDoubler j c.C wide double) (hZ : j.coZ=true → PrimeOrder c.C ∧ 17≤c.C.n ∧ AM3 c.C)
     {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre c s₀) (h : Mid c s₀ (s₀.gpr .rcx) g s)
     {Q : Point c.C} (hQ : onCurve c.C Q=true)
     (hq : Rep c.C (tmv c.C c.n (s₀.gpr .rcx) s (c.sl PX))

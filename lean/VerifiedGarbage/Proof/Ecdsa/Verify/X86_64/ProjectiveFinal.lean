@@ -42,18 +42,18 @@ theorem projectiveOps_run (hc : BaseCfgOk c) (e : Nat → Fe c.C) :
 
 /-- The five field operations compute both projective differences. -/
 theorem projectiveOps_ok (hc : BaseCfgOk c) {fn : Option String} {s : State} {base : Addr}
-    (hs : Scr s base size) (hM : ModOkW c.MP' size c.C.p s.mem base)
+    (hs : Scr s base wide) (hM : ModOkW c.MP' wide c.C.p s.mem base)
     (hlt : ∀ i ∈ projectiveReads, sv c base s i < c.C.p) :
     WP isa (coldFB fn c.MP' (projectiveOps c.sl)).inline s fun t =>
-      Scr t base size ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
+      Scr t base wide ∧ Unch base (slW c projectiveWrites) s.mem t.mem ∧
       sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - tmv c.C c.n base s (c.sl XM) * tmv c.C c.n base s (c.sl RZ) ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t XN) =
         tmv c.C c.n base s (c.sl RX) -
           (tmv c.C c.n base s (c.sl XM) + tmv c.C c.n base s (c.sl ACC)) * tmv c.C c.n base s (c.sl RZ) := by
-  obtain hL : Lay c.MP' size (· ∈ projectiveSlots.map c.sl) := lay_map hc rfl rfl rfl (by decide)
-  obtain I : Inv c.MP' base size c.C.p (· ∈ projectiveSlots.map c.sl) (projectiveReads.map c.sl)
+  obtain hL : Lay c.MP' wide (· ∈ projectiveSlots.map c.sl) := lay_mapW hc rfl rfl rfl (by decide)
+  obtain I : Inv c.MP' base wide c.C.p (· ∈ projectiveSlots.map c.sl) (projectiveReads.map c.sl)
       (tmv c.C c.n base s) s := by
     refine ⟨hs, hM, ?_, ?_, fun _ _ => rfl⟩
     · intro x hx
@@ -85,9 +85,9 @@ theorem projectiveOps_ok (hc : BaseCfgOk c) {fn : Option String} {s : State} {ba
 abbrev projectivePrepareW : List Nat := [XM, ACC, MN]
 abbrev projectiveAllW : List Nat := [XM, ACC, MN, X, W, XN, TMP]
 
-theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base size) :
+theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : Scr s base wide) :
     WP isa (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectivePrepare c)) s fun t =>
-      Scr t base size ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
+      Scr t base wide ∧ Unch base (slW c projectivePrepareW) s.mem t.mem ∧
       sv c base t XM = c.R * c.R % c.C.p ∧ sv c base t ACC = c.mont c.C.n ∧
       sv c base t MN = c.C.p - c.C.n := by
   have hp := hc.p_ge
@@ -112,12 +112,12 @@ theorem projectivePrepare_ok (hc : BaseCfgOk c) {s : State} {base : Addr} (hs : 
 
 /-- Prepare constants, convert `r`, and compute both differences. -/
 theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
-    (hs : Scr s base size) (hmp : sv c base s MP = c.C.p)
+    (hs : Scr s base wide) (hmp : sv c base s MP = c.C.p)
     (hrx : sv c base s RX < c.C.p) (hrz : sv c base s RZ < c.C.p) :
     WP isa (Code.seq (.block (Impl.Ecdsa.Verify.X86_64.Cfg.projectivePrepare c))
       (.seq (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul c)
         (coldFB c.verifyColdFn c.MP' (projectiveOps c.sl)))).inline s fun t =>
-      Scr t base size ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
+      Scr t base wide ∧ Unch base (slW c projectiveAllW) s.mem t.mem ∧
       sv c base t MN = c.C.p - c.C.n ∧ sv c base t W < c.C.p ∧ sv c base t XN < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base t W) =
         tmv c.C c.n base s (c.sl RX) - Fin.ofNat c.C.p (sv c base s K) * tmv c.C c.n base s (c.sl RZ) ∧
@@ -131,19 +131,19 @@ theorem projectiveArithmetic_ok (hc : BaseCfgOk c) {s : State} {base : Addr}
   refine WP.seq (WP.mono (projectivePrepare_ok hc hs) fun s₁ ⟨hs₁,U₁,xm₁,acc₁,mn₁⟩ => ?_)
   obtain v₁ : ∀ {i}, i < 45 → i ∉ projectivePrepareW → sv c base s₁ i = sv c base s i :=
     fun hi hl => sv_unch U₁ h7 hn hi (apart_slW hl)
-  obtain M₁ : ModOkW c.MP' size c.C.p s₁.mem base := modP_of hc
+  obtain M₁ : ModOkW c.MP' wide c.C.p s₁.mem base := modPW_of hc
     ((v₁ (i := MP) (by decide) (by decide)).trans hmp)
   obtain hxm : sv c base s₁ XM < c.C.p := by rw [xm₁]; exact Nat.mod_lt _ (by omega_using [hrx])
   obtain mul₁ : WP isa (Impl.Ecdsa.Verify.X86_64.Cfg.projectiveMul c).inline s₁ fun s' =>
       OpKeep c.MP' base (c.sl XM) s₁ s' ∧ sv c base s' XM < c.C.p ∧
         sv c base s' XM * 2 ^ (64 * c.n) % c.C.p = sv c base s₁ K * sv c base s₁ XM % c.C.p :=
-    slMulC_ok h7 hs₁ M₁ (o := XM) (a := K) (b := XM)
+    slMulC_ok h7 hs₁ (modP_of hc M₁.val) (o := XM) (a := K) (b := XM)
       (by decide) (by decide) (by decide) (by decide) hxm
   refine WP.seq (WP.mono mul₁ fun s₂ ⟨k₂,lt₂,e₂⟩ => ?_)
   obtain hs₂ := k₂.scr hs₁
   obtain v₂ : ∀ {i}, i < 45 → i ≠ XM → i ≠ TMP → sv c base s₂ i = sv c base s₁ i :=
     fun hi hio hit => sv_keep (MP'_n c) rfl h7 hn k₂ hi hio hit
-  obtain M₂ := M₁.keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₂ (by decide) (by decide)
+  obtain M₂ := modPW_of hc ((modP_of hc M₁.val).keep (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₂ (by decide) (by decide)).val
   obtain xm₂ : tmv c.C c.n base s₂ (c.sl XM) = Fin.ofNat c.C.p (sv c base s K) := by
     show toM _ _ (sv c base s₂ XM) = _
     rw [toM_r2 (A := sv c base s₁ K) hpR (by rw [e₂, xm₁]; rfl), v₁ (by decide) (by decide)]
@@ -196,7 +196,7 @@ variable {c : VG.Impl.Ecdsa.X86_64.Cfg}
 /-- The final public comparison needs the canonical X/Z fields and the saved verifier inputs. -/
 structure ProjectiveInput (c : VG.Impl.Ecdsa.X86_64.Cfg) (s₀ : State) (base : Addr)
     (g : Reg → BitVec 64) (s : State) : Prop where
-  scr : Scr s base size
+  scr : Scr s base wide
   fixed : Fixed c base g s.mem
   k : sv c base s K = sigR c s₀
   flag : word s.mem base (c.sl FLAG) =
@@ -233,7 +233,7 @@ theorem projectiveFinal_fields_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnp : c.C.n
     show 48 ≤ c.sl i
     rw [sl_eq']; omega_using []) U
   obtain flag : word t.mem base (c.sl FLAG) = mask A := by
-    rw [U.word (fun w hw => ?_) (by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, hn, this])]
+    rw [U.word (fun w hw => ?_) (by have := sl_leW c h7 (i := FLAG) (by decide); omega_using [h0, hn, this])]
     · exact hP.flag
     · exact (apart_slW (c := c) (i := FLAG) (by decide)) w hw |>.elim
         (fun h => Or.inl (by have := hc.n0; omega_using [h0, h])) Or.inr

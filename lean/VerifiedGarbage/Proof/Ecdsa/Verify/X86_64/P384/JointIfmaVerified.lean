@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.LitShare
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
+import VerifiedGarbage.Proof.Framework.Apart
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Fe48.X86_64.P384Joint
@@ -58,7 +59,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 # ECDSA verification over P-384 on x86-64 with AVX512_IFMA and AVX2: `Verified`
 
 The verifier with AVX512_IFMA, its points by ECDH's comb (`CombVerify.lean`), and the one in AVX2 without ADX,
-with `jwindow` for its points, meet the contract of `vg_ecdsa_p384_verify`, as the other
+with `jwindowP` for its points, meet the contract of `vg_ecdsa_p384_verify`, as the other
 joint verifiers do (`JointVerified.lean`).
 -/
 
@@ -70,11 +71,11 @@ open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG
 open VG.Proof.Mont VG.Proof.Mont.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384 VG.Proof.Ecdh.X86_64 Spec.Weierstrass
 open VG.Impl.Ecdh.X86_64 (PX PY BP)
-open VG.Impl.Fe48.X86_64.P384 (rInv jwindow)
+open VG.Impl.Fe48.X86_64.P384 (rInv jwindowP atP moves mvTo mvBack)
 open VG.Impl.Ecdsa.Verify.X86_64 (U V p384vxi)
 open VG.Impl.P384.X86_64 VG.Proof.P384.X86_64
 open VG.Proof.Fe48.X86_64 (JSt GTab)
-open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwWr ofNat_rinv)
+open VG.Proof.Fe48.X86_64.P384 (JWLay JChecks Cv jwpWr JPLay ofNat_rinv)
 open VG.Proof.Ecdh.X86_64.P384 (eV)
 
 variable {A : Impl.Fe48.X86_64.Vec}
@@ -90,7 +91,7 @@ include hL hI hO in
 theorem winOk_base {base T : Addr} {u v : Nat} {Q : Point Cv}
     {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
-    Fe48.X86_64.P384.WinOk publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+    Fe48.X86_64.P384.WinOk publicJointF base T wide u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
   have hcc := p384v_ok hI
   have hc := hcc.toBaseCfgOk
   have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
@@ -105,7 +106,7 @@ include hL hI hO in
 theorem winCT_base {base T : Addr} {u v : Nat} {Q : Point Cv}
     {row : JointGeneratorRow publicJointF.K.M.n Cv (G Cv) (jointGTop publicJointF)} (hQ : onCurve Cv Q = true)
     (hu : u < 2 ^ Joint.sbits publicJointF) (hv : v < 2 ^ Joint.sbits publicJointF) :
-    Fe48.X86_64.P384.WinCT publicJointF base T size u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
+    Fe48.X86_64.P384.WinCT publicJointF base T wide u v Q row (Joint.window publicJointF (jointDouble publicJointF.K)) := by
   have hcc := p384v_ok hI
   have hc := hcc.toBaseCfgOk
   have hm : UnitMod p384v.C.p (2 ^ (64 * publicJointF.K.M.n)) := unitMod_pow_two hc.p_odd _
@@ -181,7 +182,7 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_specC40 (by decide) fun r hr => by
       simp only [Comb.satStateC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hI hII hO hK in
 theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
@@ -225,13 +226,81 @@ open VG.Impl.Ecdh.X86_64 (p384xNoAdx)
 
 /-- The points' code, with its calls inlined but those of the products. -/
 abbrev pointsI : Prog isa :=
-  jwindow (jwQO p384xNoAdx) publicJointF (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
+  jwindowP (jwQO p384xNoAdx) publicJointF (p384v.sl D) (p384v.sl E) (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
     (2 * (2 ^ (64 * publicJointF.K.M.n) * 2 ^ (64 * publicJointF.K.M.n)) % Cv.p) rInv
     (p384v.sl U) (p384v.sl V) (Joint.window publicJointF (jointDouble publicJointF.K)) .avx2
 
+/-- The loops' configurations, with `Q` in the slots `D` and `E`. -/
+abbrev cM : Joint.Cfg := atP publicJointF (p384v.sl D) (p384v.sl E)
+
+abbrev jM : JacWinCfg := { jwQO p384xNoAdx with P := cM.K.P }
+
+theorem mv_ct : RegCT [.rdi] (.block (moves publicJointF.K.M.n (mvTo publicJointF (p384v.sl D) (p384v.sl E)))) :=
+  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
+theorem mv_back_ct : RegCT [.rdi] (.block (moves publicJointF.K.M.n (mvBack publicJointF (p384v.sl D) (p384v.sl E)))) :=
+  VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
+
+/-- The inversion with the point it does not read elsewhere. -/
+theorem invSpecJ_at {K : JacWinCfg} {C : Curve} {base : Addr} {size : Nat} {inv : Prog isa} {IW : List (Nat × Nat)} {P : Pt}
+    (h : InvSpecJ K C base size inv IW) (hw : ∀ w ∈ IW, w = (K.E.x, 8 * K.M.n) ∨ w = (K.M.tmp, 8 * K.M.n) ∨
+      ((K.M.mo + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ K.M.mo) ∧
+        ∀ x ∈ jwSlots { K with P := P }, x + 8 * K.M.n ≤ w.1 ∨ w.1 + w.2 ≤ x) ∨
+      w = (K.D.x, 8 * K.M.n) ∨ w = (K.D.y, 8 * K.M.n)) : InvSpecJ { K with P := P } C base size inv IW :=
+  ⟨h.ok, hw, h.bits⟩
+
+theorem jM_vLay (hI : InvSounds) : Fe48.X86_64.P384.VLay jM wide .avx2 where
+  lay := by
+    have h := Ecdh.X86_64.P384.NoAdx.vLay (A := .avx2) hI |>.lay
+    exact ⟨h.n46, ⟨by decide +kernel, fun x y hx hy => (apart_of (by decide +kernel) : ∀ x ∈ jwSlots jM, ∀ y ∈ jwSlots jM, x ≠ y →
+      x + 8 * jM.M.n ≤ y ∨ y + 8 * jM.M.n ≤ x) x hx y hy, by decide +kernel, by decide +kernel⟩, by decide +kernel, h.nodup, by decide +kernel, h.T, h.J, h.tbl31, h.bits, h.bits_w⟩
+  n6 := rfl
+  sz := by decide
+  sl := by decide +kernel
+  tmp := by decide
+  mo := by decide
+  bits := by decide
+  ry := by decide
+  dy := by decide
+  imm := by decide
+  tv := by decide
+  tt := by decide
+  mt := by decide
+  wz := by decide
+  xmo := by decide +kernel
+  xzero := by decide +kernel
+  xbits := by decide +kernel
+  xtbl := by decide +kernel
+  xr := by decide +kernel
+
+theorem jM_vW : Fe48.X86_64.P384.VW jM (Ecdh.X86_64.P384.NoAdx.eV .avx2) (Ecdh.X86_64.invJACallW p384xNoAdx) .avx2 :=
+  let h := Ecdh.X86_64.P384.NoAdx.vW (A := .avx2)
+  { h with }
+
+theorem jM_layout : JointLayout cM wide :=
+  ⟨⟨by decide +kernel, fun x y hx hy => (apart_of (by decide +kernel) : ∀ x ∈ jointSlots cM, ∀ y ∈ jointSlots cM, x ≠ y →
+      x + 8 * cM.K.M.n ≤ y ∨ y + 8 * cM.K.M.n ≤ x) x hx y hy, by decide +kernel, by decide +kernel⟩,
+    joint_layout.n, by decide +kernel, by decide +kernel, joint_layout.gw⟩
+
+theorem jM_naf : NafLay cM.K wide :=
+  have hs : ∀ x ∈ nafSlots cM.K, x ∈ jointSlots cM := fun _ hx => List.mem_append_left _ (List.mem_append_left _ hx)
+  have h := joint_naf_layout
+  { h with
+    lay := ⟨fun x hx => jM_layout.lay.le x (hs x hx), fun x y hx hy => jM_layout.lay.apart x y (hs x hx) (hs y hy),
+      fun x hx => jM_layout.lay.mo x (hs x hx), fun x hx => jM_layout.lay.tmp x (hs x hx)⟩
+    ro := by decide +kernel
+    tbl := by decide +kernel }
+
+theorem jM_init : JointInitLayout cM wide :=
+  have h := joint_init_layout
+  { h with layout := jM_layout, naf := jM_naf, cacheFar := by decide +kernel, tableCall := fun h => absurd h (by decide) }
+
+theorem jM_prep : JointPrepLayout cM wide (p384v.sl U) (p384v.sl V) := by
+  constructor <;> decide +kernel
+
 theorem jw_lay (hI : InvSounds) :
-    JWLay (jwQO p384xNoAdx) publicJointF size (p384v.sl U) (p384v.sl V) (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2 where
-  vl := Ecdh.X86_64.P384.NoAdx.vLay hI
+    JWLay jM cM wide (p384v.sl U) (p384v.sl V) (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2 where
+  vl := jM_vLay hI
   jl :=
     { n := rfl, g9 := rfl, sz := by decide, tbl := by decide, wz := by decide, xt := by decide
       xr := by decide, ap := { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel } }
@@ -248,11 +317,21 @@ theorem jw_lay (hI : InvSounds) :
   tri := by decide
   out := { live := by decide +kernel, mo := by decide +kernel, bits := by decide +kernel, sz := by decide +kernel }
 
-theorem jw_frame : FrameLayout p384v (jwWr (jwQO p384xNoAdx) publicJointF (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2) := by
+theorem jp_lay (hI : InvSounds) : JPLay (jwQO p384xNoAdx) publicJointF (p384v.sl D) (p384v.sl E) wide (p384v.sl U) (p384v.sl V)
+    (Ecdh.X86_64.P384.NoAdx.eV .avx2) (Ecdh.X86_64.invJACallW p384xNoAdx) .avx2 where
+  lay := jw_lay hI
+  vw := jM_vW
+  init := jM_init
+  prep := jM_prep
+  mvTo := by constructor <;> decide +kernel
+  mvBack := by constructor <;> decide +kernel
+  src := by decide +kernel
+
+theorem jw_frame : FrameLayout p384v (jwpWr (jwQO p384xNoAdx) publicJointF (p384v.sl D) (p384v.sl E) (Ecdh.X86_64.P384.NoAdx.eV .avx2) .avx2) := by
   constructor
   all_goals first | (unfold VG.Proof.Ecdsa.X86_64.FixedOk; decide +kernel) | decide +kernel
 
-theorem jw_checks : JChecks .avx2 (jwQO p384xNoAdx) publicJointF (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
+theorem jw_checks : JChecks .avx2 jM cM (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx)
     (2 * (2 ^ (64 * publicJointF.K.M.n) * 2 ^ (64 * publicJointF.K.M.n)) % Cv.p) rInv where
   tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   init := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
@@ -271,7 +350,7 @@ variable (hL : Law Spec.P384.curve)
     (hI : InvSounds) (hO : PrimeOrder Spec.P384.curve)
 
 theorem jw_gtab {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀) (h : Mid p384v s₀ (s₀.gpr .rcx) g s) :
-    GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size s := by
+    GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide s := by
   refine gtab_of (gtab_mem_consts rfl) ?_ hp h
   rw [show (p384v.combWords p384GTab).length = 1536 from p384GW_length]
   decide
@@ -280,7 +359,7 @@ include hL
 
 theorem jw_start {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀) (h : Mid p384v s₀ (s₀.gpr .rcx) g s)
     (hG : JointGTable p384v publicJointF p384GTab 1) (hc : BaseCfgOk p384v) :
-    JSt publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size (p384v.sl U) (p384v.sl V) (sv p384v (s₀.gpr .rcx) s U)
+    JSt publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide (p384v.sl U) (p384v.sl V) (sv p384v (s₀.gpr .rcx) s U)
       (sv p384v (s₀.gpr .rcx) s V) (jointCombRow hc hL hG) (tmv Cv publicJointF.K.M.n (s₀.gpr .rcx) s) s :=
   ⟨jointMid_field hc rfl (by decide +kernel) h, jointMid_generator hc hL hG rfl hp h, rfl, rfl, jw_gtab hp h⟩
 
@@ -300,11 +379,13 @@ theorem points_ok {s₀ s : State} {g : Reg → BitVec 64} (hp : VPre p384v s₀
   have nlt : p384v.C.n < 2 ^ Joint.sbits publicJointF := n_ltJ hc rfl rfl
   have mp := mid_pt (j := publicJointF) hc hL rfl h hq
   have st := jw_start hL hp h hG hc
-  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv₀ := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv : InvSpecJ jM p384v.C (s₀.gpr .rcx) wide (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx) (Ecdh.X86_64.invJACallW p384xNoAdx) :=
+    invSpecJ_at iv₀ (by decide +kernel)
   have ul := Nat.lt_trans h.u_lt nlt
   have vl := Nat.lt_trans h.v_lt nlt
   have hW := winOk_base hL hI hO (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (row := jointCombRow hc hL hG) hQ ul vl
-  refine WP.mono (Fe48.X86_64.P384.jwindow_ok (jw_lay hI) Ecdh.X86_64.P384.NoAdx.vW joint_init_layout joint_prep_layout hm hL
+  refine WP.mono (Fe48.X86_64.P384.jwindowP_ok (jp_lay hI) hm hL
     hcc.am3 hO (by decide +kernel) (by decide +kernel) (by decide +kernel) r1 r2
     (by decide +kernel) (by decide +kernel) hW hc.onG hQ ul vl mp iv (by kernel_rfl) (by kernel_rfl) st) fun t ⟨ft, ut⟩ => ?_
   exact jfin_post hc rfl jw_frame h ft ut
@@ -337,21 +418,23 @@ theorem points_relCT {s₀ t₀ : State} (ps : VPre p384v s₀) (pt : VPre p384v
     (mid_publicU ht').trans (pub.u.symm.trans (mid_publicU hs).symm)
   have v : sv p384v (s₀.gpr .rcx) t V = sv p384v (s₀.gpr .rcx) s V :=
     (mid_publicV ht').trans (pub.v.symm.trans (mid_publicV hs).symm)
-  have genT : JointGenerator publicJointF p384v.C (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size (jointCombRow hc hL hG) t := by
+  have genT : JointGenerator publicJointF p384v.C (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide (jointCombRow hc hL hG) t := by
     rw [base, pub.sym]
     exact jointMid_generator hc hL hG rfl pt ht
-  have tabT : GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) size t := by
+  have tabT : GTab publicJointF (s₀.gpr .rcx) (s₀.syms p384GTab.tsym) wide t := by
     rw [base, pub.sym]
     exact jw_gtab pt ht
   have mp := mid_pt (j := publicJointF) hc hL rfl hs rep
-  have iv := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv₀ := Ecdh.X86_64.P384.invSpecJO (Ecdh.X86_64.P384.NoAdx.p384xNoAdx_ok hI) rfl nofun (base := s₀.gpr .rcx) (by decide +kernel)
+  have iv : InvSpecJ jM p384v.C (s₀.gpr .rcx) wide (Impl.Ecdh.X86_64.Cfg.invJACall p384xNoAdx) (Ecdh.X86_64.invJACallW p384xNoAdx) :=
+    invSpecJ_at iv₀ (by decide +kernel)
   have ul := Nat.lt_trans hs.u_lt nlt
   have vl := Nat.lt_trans hs.v_lt nlt
   have hW := winCT_base hL hI hO (base := s₀.gpr .rcx) (T := s₀.syms p384GTab.tsym) (row := jointCombRow hc hL hG) hQ ul vl
-  obtain ⟨trace, post⟩ := Fe48.X86_64.P384.jwindow_relCT (jw_lay hI) Ecdh.X86_64.P384.NoAdx.vW joint_init_layout joint_prep_layout hm hL
+  obtain ⟨trace, post⟩ := Fe48.X86_64.P384.jwindowP_relCT (jp_lay hI) hm hL
     hcc.am3 hO (by decide +kernel) (by decide +kernel) r1 r2
     (by decide +kernel) (by decide +kernel) hQ jw_checks (fastGenerator16_checks : JointPrepGChecks publicJointF (p384v.sl U))
-    (fastPeer_checks : JointPrepQChecks publicJointF (p384v.sl V)) hW mp iv (by kernel_rfl) (by kernel_rfl) _ _ _ _ _ _
+    (fastPeer_checks : JointPrepQChecks publicJointF (p384v.sl V)) mv_ct mv_back_ct hW mp iv (by kernel_rfl) (by kernel_rfl) _ _ _ _ _ _
     ⟨js, ⟨fields.2, genT, u, v, tabT⟩⟩ es et
   refine ⟨trace, Taint.agree_ofRegs fun r hr => ?_⟩
   rw [List.mem_singleton] at hr; subst hr

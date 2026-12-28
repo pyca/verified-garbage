@@ -266,7 +266,7 @@ theorem cp : p521v.C.p = VG.Spec.P521.p := rfl
 
 theorem invOk (hI : InvSounds) (base : Addr) : Fe48.X86_64.P521.InvOk p521v.MP' p521v.pPow base := by
   intro s hs hM hB hO
-  refine WP.mono (pPow_ok (c := p521v) (p521v_ok hI).toBaseCfgOk hs hM hB) fun t ⟨k, U, l, v⟩ => ?_
+  refine WP.mono (pPow_ok (c := p521v) (p521v_ok hI).toBaseCfgOk hs (modP_of (p521v_ok hI).toBaseCfgOk hM.val) hB) fun t ⟨k, U, l, v⟩ => ?_
   exact ⟨k, U.cover (by decide), l, Ecdh.X86_64.P521.pow9 n9 cp v⟩
 
 /-- The working space. -/

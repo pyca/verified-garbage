@@ -11,9 +11,10 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384Comb8
 of the combs of half `h` in round `t`, each a tree of additions with one scale; then the lanes' sums added, the two halves'
 of a round first (`ops`, in eleven slots; `Proof/Fe48/X86_64/P384HalfPts.lean` has the formulas).
 
-The working space: `B` at `BOFF`, the products' constants and the multiple of the prime at `KI` (`r10`), the slots from
-`P384Half.WIN` on with the products' own after them, and the selection's constants at `HalfSel.SC`. Its result, `(x W, y W, W)`, is
-in half 0 of slot `RES`, and `toR` converts it.
+The working space: `B` at `BOFF`, where the result goes in the end, and the slots from `P384Half.WIN` on with the products'
+own after them, up to byte 6784. The constants are in the static `VG_P384_COMB_IFMA` (`cwords`), at `r10`: the products' and
+the multiple of the prime, then the selection's (`HalfSel.SC`). The comb's result, `(x W, y W, W)`, is in half 0 of slot `RES`,
+and `toR` converts it.
 -/
 
 @[expose] public section
@@ -165,24 +166,22 @@ def opsC : List Op → Prog isa
 
 /-! ## The constants -/
 
-def KI : Nat := 1760
-
 /-- Four times the prime, each limb of 48 bits at least `3 (2^48 + 2^45)`. -/
 def biasN (p : Nat) : List Nat := (List.range 8).map fun j =>
   (if j < 7 then 4 * p / 2 ^ (48 * j) % 2 ^ 48 + 4 * 2 ^ 48 else 4 * p / 2 ^ 336) - (if j = 0 then 0 else 4)
 
-/-- The words at `KI`: the products' constants, one of each four alike, their last row, and the multiple of the prime. -/
+/-- The steps' constants: the products' constants, one of each four alike, their last row, and the multiple of the prime. -/
 def words : List Nat := ((List.range 34).map fun i => P384N.kwordsN.getD (4 * i) 0) ++ (List.range 4).map (fun i => P384N.kwordsN.getD (136 + i) 0) ++
   biasN Spec.P384.p
 
-/-- Words as one number, as `setConst` writes it. -/
-def num (l : List Nat) : Nat := l.foldr (fun w acc => w + 2 ^ 64 * acc) 0
+/-- `VG_P384_COMB_IFMA`: the steps' constants, two words of zeros, so that the selection's row is aligned, and the
+selection's. -/
+def cwords : List (BitVec 64) := (words ++ [0, 0] ++ P384.HalfSel.consts Spec.P384.p).map (BitVec.ofNat 64)
 
-/-- `B` from `k`, the constants and their pointer `r10`, the tables' `r9`, and the masks. -/
+/-- `B` from `k`, the constants' pointer `r10`, the tables' `r9`, and the masks. -/
 def init : List Instr :=
-  WinCfg.addConst 6 P384.Comb.KS P384.HalfSel.BOFF P384.HComb.c0 ++ setConst 46 KI (num words) ++
-    setConst 21 P384.HalfSel.SC (num (P384.HalfSel.consts Spec.P384.p)) ++
-    [.lea .r10 (at_ .rdi KI), .leaSym .r9 "VG_P384_HCOMB64"] ++
+  WinCfg.addConst 6 P384.Comb.KS P384.HalfSel.BOFF P384.HComb.c0 ++
+    [.leaSym .r10 "VG_P384_COMB_IFMA", .leaSym .r9 "VG_P384_HCOMB64"] ++
     masks.flatMap fun p => [.mov32 .rax (.imm (BitVec.ofNat 32 (17 * p.2))), .kmovwK p.1 .rax]
 
 /-- The result to `zmm0`-`zmm7`, and the constants where `toR` reads them. -/

@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.Scrub
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitAdx
@@ -57,7 +58,7 @@ theorem p384_nBits : Spec.Ecdsa.nBits Spec.P384.curve = 384 := by
 
 /-- `coreK` of `p384s`, whose `[k]G` is by the signed comb, is
 `Proof.Ecdsa.X86_64.P384.signX86_64S`. -/
-theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s = Proof.Ecdsa.X86_64.P384.signX86_64S := by
+theorem coreK_p384s : coreK Impl.Ecdsa.X86_64.p384s 6784 = Proof.Ecdsa.X86_64.P384.signX86_64S := by
   simp only [coreK, TblsOk, Proof.Ecdsa.X86_64.P384.p384s_combConsts, Abi.constRegions_cons,
     Abi.constRegions_nil, Sig.forall_mem_const_single]
   simp only [Abi.constsHeld, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
@@ -81,6 +82,8 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spe
   inst := Spec.Ecdsa.P384.inst
   curve := rfl
   big := false
+  scr := 6784
+  scrW := 848
   sizes := ⟨.inr (.inl rfl), .inl rfl, p384_nBits, by decide +kernel⟩
   n_lt := by decide +kernel
   sh := 0
@@ -117,6 +120,10 @@ open VG VG.X86_64
 
 /-! ## The function as emitted -/
 
+/-- P-384 with the working space of its x86-64 functions. -/
+abbrev p384T : Spec.Ecdsa.Rfc6979.TableInstance :=
+  { Spec.Ecdsa.Rfc6979.Curves.p384 with scratchWords := Spec.EcKey.P384.midScratchWords }
+
 theorem p384_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Shared.Scrub.WrapStub (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries := by
   dsimp only [Shared.Scrub.WrapStub, cfgS, cfgT, p384]
@@ -125,13 +132,13 @@ theorem p384_stub (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.Prime
 /-- `vg_ecdsa_p384_sign`, with the tables of `vs`, as emitted (`Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign`), its
 cleanup included, meets its contract in constant time and returns without secret residue. -/
 theorem p384T_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
-    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs)
+    (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) (h : OK vs ∧ "VG_P384_HCOMB64" ∉ Proof.HmacTable.X86_64.names vs ∧ "VG_P384_COMB_IFMA" ∉ Proof.HmacTable.X86_64.names vs)
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
-      (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs (p384 hL hO hI).coreN
+      (Shared.specKW p384T Impl.Ecdsa.X86_64.p384s.combConsts vs (p384 hL hO hI).coreN
         (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs) + 16)) 32 :=
-  Shared.Scrub.wrapT_scrubbed (R := (p384 hL hO hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p384) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
-    (fun k hk => Shared.sat_oneW (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384_stub hL hO hI)
+  Shared.Scrub.wrapT_scrubbed (R := (p384 hL hO hI)) (T := p384T) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
+    (fun k hk => Shared.sat_oneW (T := p384T) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2.1 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384_stub hL hO hI)
 
 theorem p384T_spSafe (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (vs : List Proof.Pbkdf2.Md.X86_64.MdHash) :

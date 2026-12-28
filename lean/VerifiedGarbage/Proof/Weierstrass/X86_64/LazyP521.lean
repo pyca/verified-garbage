@@ -646,7 +646,7 @@ theorem mulFn_ok {s : State} {base : Addr} {Z a b m : Nat} (hs : Scr s base Z) (
   have hm₂ : s₂.mem = s₁.mem := k₂.2.1
   obtain hbx₂ : s₂.gpr .rbx = off base b := by rw [v₂, k₁.gpr _ (by decide), hcx]
   obtain hpa : PtrC s₂ .rdi base Z 0 :=
-    ⟨by rw [hs₂.rdi]; simp [off], ⟨_, List.mem_append_right _ hs₂.wr, fun d hd => hs₂.contains hd (by decide)⟩,
+    ⟨by rw [hs₂.rdi]; simp [off], let ⟨R, hR, hc⟩ := hs₂.wr.region s₂.rd; ⟨R, hR, fun d hd => hc (hs₂.contains hd (by decide))⟩,
       hnw, Or.inl rfl⟩
   obtain hpb := Mont.ptrC_of hs₂ hbx₂ (show b + 72 ≤ Z by omega_using [hZ, hb]) (by decide) (Or.inr rfl)
   obtain hat : ∀ n < 9, Apart base ((Mont.fnMod true).tmp + 8 * n) 8 base (Mont.fnMod true).tmp (8 * n) :=

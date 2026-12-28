@@ -233,13 +233,13 @@ def signX86_64S : Contract X86_64.isa where
     let d : Region := ⟨s.gpr .rsi, 48⟩
     let digest : Region := ⟨s.gpr .rdx, 48⟩
     let k : Region := ⟨s.gpr .rcx, 48⟩
-    let scratch : Region := ⟨s.gpr .r8, 8192⟩
+    let scratch : Region := ⟨s.gpr .r8, 6784⟩
     let ret : Region := ⟨s.gpr .rsp, 8⟩
     s.rd = [d, digest, k, ⟨s.syms "VG_P384_HCOMB64", 8 * p384sW.length⟩] ∧ s.wr = [out, scratch] ∧
       out.Disjoint scratch ∧ out.Disjoint d ∧ out.Disjoint digest ∧ out.Disjoint k ∧
       d.Disjoint scratch ∧ digest.Disjoint scratch ∧ k.Disjoint scratch ∧
       ret.Disjoint out ∧ ret.Disjoint scratch ∧
-      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
+      (s.gpr .rdi).toNat + 96 ≤ 2 ^ 64 ∧ (s.gpr .r8).toNat + 6784 ≤ 2 ^ 64 ∧ TblHeldS s [out, scratch, ret]
   post := signX86_64.post
   pub s₁ s₂ := s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧
     s₁.gpr .rdx = s₂.gpr .rdx ∧ s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧
@@ -414,7 +414,7 @@ theorem p384s_tbls (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) 
   cases h
   exact ⟨_, p384s_hfacts hL hO⟩
 
-theorem preS_of {s : State} (h : signX86_64S.pre s) : Pre p384s s := by
+theorem preS_of {s : State} (h : signX86_64S.pre s) : Pre p384s s 6784 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, h12, h13, held, fit, hdw⟩ := h
   refine ⟨by rw [h1, p384s_combConsts, show p384s.C.len = 48 from rfl]; simp only [Abi.constRegions_cons,
     Abi.constRegions_nil, List.cons_append, List.nil_append], h2, h3, h4, h5, h6, h7, h8, h9, h12, h13, ?_⟩
@@ -479,7 +479,7 @@ theorem sign_x86 (hL : Law Spec.P384.curve)
 /-- The base taint of the check: the arguments public, `out` and `scratch` the writable regions at `rdi` and
 `r8`. -/
 def signTB : VG.X86_64.Taint.T :=
-  { regs := .ofList [.rdi, .rsi, .rdx, .rcx, .r8, .rsp], flags := false, lens := [96, 8192],
+  { regs := .ofList [.rdi, .rsi, .rdx, .rcx, .r8, .rsp], flags := false, lens := [96, 6784],
     bases := [(.rdi, 0, 0), (.r8, 1, 0)] }
 
 theorem signTB_agree {s₁ s₂ : State} (h₁ : signX86_64S.pre s₁) (h₂ : signX86_64S.pre s₂)
@@ -494,7 +494,7 @@ theorem signTB_agree {s₁ s₂ : State} (h₁ : signX86_64S.pre s₁) (h₂ : s
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · show 96 ≤ 2 ^ 64; decide
-      · show 8192 ≤ 2 ^ 64; decide
+      · show 6784 ≤ 2 ^ 64; decide
     · simp only [signTB, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;> simp only [Taint.region, hw, List.getD_cons_succ, List.getD_cons_zero, BitVec.add_zero]
   refine ⟨⟨fun r hr => ?_, fun hf => (by cases hf)⟩, fun _ => ?_, wf h₁, wf h₂, fun _ h => (by cases h),

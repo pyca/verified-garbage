@@ -84,7 +84,7 @@ theorem combLay {d : CombData} (hc : BaseCfgOk c) (hd : CombOk c d) : CombLay (c
       T4, T5, DX, DY, DZ]) (by decide)
   · exact map_sl_disj hn (l₁ := [EM, EM, ZERO])
       (l₂ := [RX, RY, RZ, TX, TY, TZ, PT, T0, T1, T2, T3, T4, T5, DX, DY, DZ]) (by decide)
-  · rw [hJ]; show bitsAt c.n 0 + 4 * c.combJ d.w ≤ 8192; rw [bitsAt_eq]; omega_using [h7, hJb]
+  · rw [hJ]; show bitsAt c.n 0 + 4 * c.combJ d.w ≤ 6784; rw [bitsAt_eq]; omega_using [h7, hJb]
   · show bitsAt c.n 0 + 3 < 4096; rw [bitsAt_eq]; omega_using [h7]
   · intro w hw
     rw [combW_eq] at hw
@@ -189,23 +189,25 @@ theorem gtop_mem_consts {n : String} {row : List (Nat × Nat)} (h : c.gtop = som
 
 /-- A table of constants, from the facts the calling convention gives at `s₀`
 (`TblsHeld`), at a state that may read their regions and whose memory changed
-only in the working space at `base`, a writable region at `s₀`. -/
+only in the `S` bytes at `base`, writable at `s₀`. -/
 theorem tbl_of_held_mem {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) ∈ c.combConsts)
-    {s₀ s : State} {base : Addr}
-    (ht : TblsHeld c s₀ s₀.wr) (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
+    {s₀ s : State} {base : Addr} {S : Nat}
+    (ht : TblsHeld c s₀ s₀.wr) (hsc : Begins s₀.wr base S)
     (hrd : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s.rd)
-    (hu : Unch base [(0, size)] s₀.mem s.mem) :
+    (hu : Unch base [(0, S)] s₀.mem s.mem) :
     TblMem s (s₀.syms sym) ws ∧ ∀ i < ws.length, ∀ b < 8,
-      size ≤ ofs base (s₀.syms sym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
+      S ≤ ofs base (s₀.syms sym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) := by
   obtain ⟨held, fit⟩ := ht
   have hr : (⟨s₀.syms sym, 8 * ws.length⟩ : Region) ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts := by
     unfold Abi.constRegions
     exact List.mem_map.mpr ⟨_, hm, rfl⟩
   obtain ⟨hf, hdj⟩ := fit _ hr
-  have hsc' : Region.Disjoint ⟨s₀.syms sym, 8 * ws.length⟩ ⟨base, size⟩ := hdj _ hsc
+  have hsc' : Region.Disjoint ⟨s₀.syms sym, 8 * ws.length⟩ ⟨base, S⟩ :=
+    let ⟨_, h1, h2⟩ := hsc
+    (hdj _ h2).sub_right (Region.sub_prefix h1)
   dsimp only at hf
   have hout : ∀ i < ws.length, ∀ b < 8,
-      size ≤ ofs base (s₀.syms sym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
+      S ≤ ofs base (s₀.syms sym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
     fun i hi b hb => by
       have hc : (⟨s₀.syms sym, 8 * ws.length⟩ : Region).Contains
           (s₀.syms sym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) 1 := by
@@ -222,29 +224,29 @@ theorem tbl_of_held_mem {sym : String} {ws : List (BitVec 64)} (hm : (sym, ws) �
   exact Or.inr (by have := hout i hi b (by omega_using [hb]); dsimp only; omega_using [this])
 
 /-- The comb's tables, by `tbl_of_held_mem`. -/
-theorem tbl_of_held {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {base : Addr}
-    (ht : TblsHeld c s₀ s₀.wr) (hsc : (⟨base, size⟩ : Region) ∈ s₀.wr)
+theorem tbl_of_held {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {base : Addr} {S : Nat}
+    (ht : TblsHeld c s₀ s₀.wr) (hsc : Begins s₀.wr base S)
     (hrd : ∀ r ∈ Abi.constRegions (fun n => s₀.syms n) c.combConsts, r ∈ s.rd)
-    (hu : Unch base [(0, size)] s₀.mem s.mem) :
+    (hu : Unch base [(0, S)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
-      size ≤ ofs base (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
+      S ≤ ofs base (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
   tbl_of_held_mem (comb_mem_consts hcd) ht hsc hrd hu
 
 /-- The tables, from the arguments' facts, at a state whose regions are the
 arguments' and whose memory changed only in the working space. -/
-theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs) (hrd : s.rd = s₀.rd)
+theorem tbl_of {d : CombData} (hcd : c.comb = some d) {s₀ s : State} {N : Nat} (hN : size ≤ N) (hp : Pre c s₀ N) (hrd : s.rd = s₀.rd)
     (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
-  tbl_of_held hcd hp.tbls (by rw [hp.wr]; simp) (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
+  tbl_of_held hcd hp.tbls ⟨N, hN, by rw [hp.wr]; simp⟩ (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
 
 /-- The comb's tables, from the arguments' facts, for the configuration's
 `gtab`. -/
-theorem tbl_of_gtab {d : CombData} (hcd : c.gtab = some d) {s₀ s : State} {xs : List Nat} (hp : Pre c s₀ xs)
+theorem tbl_of_gtab {d : CombData} (hcd : c.gtab = some d) {s₀ s : State} {N : Nat} (hN : size ≤ N) (hp : Pre c s₀ N)
     (hrd : s.rd = s₀.rd) (hu : Unch (s₀.gpr .r8) [(0, size)] s₀.mem s.mem) :
     TblMem s (s₀.syms d.tsym) (c.combWords d) ∧ ∀ i < (c.combWords d).length, ∀ b < 8,
       size ≤ ofs (s₀.gpr .r8) (s₀.syms d.tsym + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b) :=
-  tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls (by rw [hp.wr]; simp)
+  tbl_of_held_mem (gtab_mem_consts hcd) hp.tbls ⟨N, hN, by rw [hp.wr]; simp⟩
     (fun r hr => by rw [hrd, hp.rd]; simp [hr]) hu
 
 end VG.Proof.Ecdsa.X86_64

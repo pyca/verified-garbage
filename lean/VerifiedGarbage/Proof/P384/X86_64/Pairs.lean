@@ -40,7 +40,7 @@ theorem ea_ix {s : State} {base : Addr} {r : Reg} {c : Nat} (hd : s.gpr .rdi = b
 theorem load_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
     (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) :
     s.load64 (s.ea (ix r d)) = some (word s.mem base (c + d)) := by
-  rw [ea_ix hs.rdi hr, State.load64, ite_eq_left ⟨_, List.mem_append_right _ hs.wr, hs.contains h (by decide)⟩]
+  rw [ea_ix hs.rdi hr, State.load64, ite_eq_left ((hs.wr.append _).inRegions (hs.contains h (by decide)))]
 
 theorem readSrc_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
     (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) :
@@ -49,7 +49,7 @@ theorem readSrc_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
 theorem store_ix {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {r : Reg} {c d : Nat}
     (hr : s.gpr r = BitVec.ofNat 64 c) (h : c + d + 8 ≤ size) (v : BitVec 64) :
     s.store64 (s.ea (ix r d)) v = some { s with mem := s.mem.writeW (off base (c + d)) v } := by
-  rw [ea_ix hs.rdi hr, State.store64, ite_eq_left ⟨_, hs.wr, hs.contains h (by decide)⟩]
+  rw [ea_ix hs.rdi hr, State.store64, ite_eq_left (hs.wr.inRegions (hs.contains h (by decide)))]
 
 /-! ## The accumulator -/
 
@@ -1336,7 +1336,7 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   rw [selW_sz] at hsz
   rw [selUnit, List.append_assoc, WP.block_append_iff]
   have hctr : InRegions (s.rd ++ s.wr) (off base CTR) 16 :=
-    ⟨_, List.mem_append_right _ hs.wr, hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
+    (hs.wr.append _).inRegions (hs.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
   refine WP.mono (show WP isa (.block [.mov .rax (.mem (sc COLP)), .movdquLoad .xmm13 (sc CTR),
       .xop (.bin .pcmpeqd .xmm13 .xmm15)]) s fun s₁ =>
       s₁.gpr .rax = σ.colp ∧ s₁.xmm .xmm13 = XBinOp.eval .pcmpeqd σ.ctr idx ∧ s₁.mem = s.mem ∧
@@ -1359,8 +1359,8 @@ theorem selUnit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
   have hs₂ : Scr s₂ base size := ⟨by rw [g₂, g₁ _ (by decide)]; exact hs.rdi, by rw [wr₂, wr₁]; exact hs.wr, hn⟩
   have hctr₂ : InRegions (s₂.rd ++ s₂.wr) (off base CTR) 16 := by rw [rd₂, wr₂, rd₁, wr₁]; exact hctr
   have hctrw : InRegions s₂.wr (off base CTR) 16 :=
-    ⟨_, hs₂.wr, hs₂.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide)⟩
-  have hwr : InRegions s₂.wr (off base COLP) 8 := ⟨_, hs₂.wr, hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide)⟩
+    hs₂.wr.inRegions (hs₂.contains (d := CTR) (by unfold CTR; omega_using [hsz]) (by decide))
+  have hwr : InRegions s₂.wr (off base COLP) 8 := hs₂.wr.inRegions (hs₂.contains (d := COLP) (by unfold COLP; omega_using [hsz]) (by decide))
   have hc₂ : s₂.mem.readW (off base CTR) 128 = σ.ctr := by rw [m₂, m₁]; exact hσ.ctr
   have hst := stepV_eq (s₂.xmm .xmm13)
   rw [← hσ.inc] at hst

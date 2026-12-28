@@ -82,25 +82,27 @@ theorem n9 : p521s.n = 9 := rfl
 theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve) :
     GMul p521s true mulBaseP521Avx2NoAdx.inline mbW := by
   have hc := (p521s_ok hI).toBaseCfgOk
-  refine ⟨fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_gtab (d := p521h.d) rfl hp hS.rd hS.unch
+  refine ⟨by decide, fixed_mbW, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (S := wide) (gtab_mem_consts (c := p521s) (d := p521h.d) rfl) hp.tbls
+    (.of_mem (by rw [hp.wr]; simp)) (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) (hS.unch.cover (by decide))
+  have hsW : Scr s (s₀.gpr .r8) wide := ⟨hS.scr.rdi, by rw [hS.wr, hp.wr]; exact .of_mem (by simp), hp.sc_fit⟩
   rw [← hS.syms] at hTM hout
   generalize hb : s₀.gpr .r8 = base at *
-  have hs := hS.scr
+  have hs := hsW
   have hn := hs.nowrap
-  have hsz : size = 8192 := rfl
+  have hsz : wide = 8192 := rfl
   show WP isa (.seq (.block (Spill.saveCode .rdi p521s.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P521.Avx2.HComb.comb p521s.MP').inline
     (.block (Spill.restoreCode .rdi p521s.mulBaseSaved)))) s _
   refine WP.seq (WP.mono_syms (Spill.save_park_ok .rdi p521s.mulBaseSaved .rsi .xmm10 s fun q hq => ?_) fun s₁ ⟨g₁, rd₁, wr₁, m₁⟩ sy₁ => ?_)
   · rw [hs.rdi]
     have := saved_at q hq
-    exact ⟨_, hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
+    exact hs.wr.inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
   rw [hs.rdi] at m₁
   have U₁ : Unch base [(2152, 72)] s.mem s₁.mem := m₁ ▸ saveMem_unch_of _ _ _ _ _ fun q hq => by
     have := saved_at q hq
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr p521s.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
-  have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
+  have hs₁ : Scr s₁ base wide := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
   have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
@@ -111,7 +113,7 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
   rw [words9 (c := p521s) rfl rfl rfl p521h.d] at hTM₁ hout
   have hk : wordsVal s₁.mem base 2296 9 = kv p521s s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
   have hT6 := Proof.P521.hcomb6Ok hL
-  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp)
+  refine WP.seq (WP.mono_syms (VG.Proof.Fe48.X86_64.P521.Avx2.HComb.comb_ok ⟨rfl, rfl, rfl⟩ hs₁ (modPW_of hc F₁.mp)
     (htab_of (by rw [sy₁]; rfl) (by decide +kernel) (p_lt9 (n := p521s.n) (m := p521s.C.p) rfl rfl hc.p_lt) hTM₁ hlen hout)
     hL (p521s_ok hI).am3 hO hT6.onP (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord (hent_of hL) hk) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have sv₂ : Spill.Saved s₂.mem base s.gpr p521s.mulBaseSaved := fun q hq => by
@@ -124,8 +126,8 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     fun s' ⟨gs, go, ms, rds, wrs⟩ sy' => ?_
   · rw [rdi₂, K₂.wr, wr₁]
     have := saved_at q hq
-    exact ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this])⟩
-  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁.trans U₂, by rw [ms]; exact M₂, by rw [ms]; exact L₂, fun h h' => ?_⟩
+    exact (hs.wr.append _).inRegions (Offset.contains_base base (by omega_using [hsz, this]) (by omega_using [hn, this]))
+  refine ⟨⟨fun r hr => ?_, by rw [rds, K₂.rd, rd₁], by rw [wrs, K₂.wr, wr₁]⟩, by rw [ms]; exact U₁.trans U₂, by rw [ms]; exact modP_of hc M₂.val, by rw [ms]; exact L₂, fun h h' => ?_⟩
   · by_cases h : r ∈ p521s.mulBaseSaved.map Prod.fst
     · exact gs r h
     · rw [go r h, K₂.gpr r hr, g₁ r (by rintro rfl; exact hr (by decide))]

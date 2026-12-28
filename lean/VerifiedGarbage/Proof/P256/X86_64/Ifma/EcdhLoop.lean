@@ -184,7 +184,7 @@ theorem kb0 : 32 * poolLit.idxOf (K4.lanes (if false = true then 3 else 0)) + 32
 /-- The blocks may run with `rdi` moved by `EO`: their slots are above the window method's part of
 the working space, and so are their constants, at `r10`; `rcx` and `rdx` are at an entry's words, and
 `r9` at the mask of an entry that is not negated. -/
-theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : (⟨base, size⟩ : Region) ∈ t.wr)
+theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : Begins t.wr base size)
     (hnw : base.toNat + size ≤ 2 ^ 64) (hsz : 8192 ≤ size) (hdi : t.gpr .rdi = base + BitVec.ofNat 64 EO)
     (h10 : t.gpr .r10 = base + BitVec.ofNat 64 EKB) {x₀ z₀ : Nat} (hcx : t.gpr .rcx = base + BitVec.ofNat 64 x₀)
     (hx₀ : x₀ + 96 ≤ 5504) (hdx : t.gpr .rdx = base + BitVec.ofNat 64 z₀) (hz₀ : z₀ + 64 ≤ 5504)
@@ -194,13 +194,13 @@ theorem ectx {t : State} {base : Addr} {size : Nat} (hwr : (⟨base, size⟩ : R
   have hwin : par.win = 5920 := rfl
   have hreg (d n : Nat) (hd : d + n ≤ size) (hn : 0 < n) :
       InRegions (t.rd ++ t.wr) (base + BitVec.ofNat 64 d) n :=
-    ⟨⟨base, size⟩, List.mem_append_right _ hwr, Offset.contains_base base hd (by omega_using [hnw, hd, hn])⟩
+    (hwr.append _).inRegions (Offset.contains_base base hd (by omega_using [hnw, hd, hn]))
   have k0 := kb0
   rw [par_cst_length] at k0
   refine ⟨fun d hd => ?_, by decide, fun b d _ _ hd => ?_, fun b d _ _ hd => all1 ?_, fun d hd => ?_, fun d hd => all1 ?_,
     fun i hi => ?_, by decide⟩
   · rw [hdi, Offset.add_add]
-    exact ⟨⟨base, size⟩, hwr, Offset.contains_base base (by simp only [EO]; omega_using [hsz, hwin, hd]) (by simp only [EO]; omega_using [hwin, hd])⟩
+    exact hwr.inRegions (Offset.contains_base base (by simp only [EO]; omega_using [hsz, hwin, hd]) (by simp only [EO]; omega_using [hwin, hd]))
   · by_cases h1 : b = .rcx
     · subst h1
       have hd' : d + 32 ≤ 96 := hd
@@ -317,7 +317,7 @@ structure EVLay (K : JacWinCfg) (size : Nat) : Prop where
 /-- What the loop needs of memory, wherever `rdi` is: the working space, the modulus, what the window
 method reads, its table, and the blocks' constants. -/
 structure EMem (K : JacWinCfg) (base : Addr) (size : Nat) (P : Point Cv) (k : Nat) (t : State) : Prop where
-  wr : (⟨base, size⟩ : Region) ∈ t.wr
+  wr : Begins t.wr base size
   nw : base.toNat + size ≤ 2 ^ 64
   mod : ModOkW K.M size Cv.p t.mem base
   fix : JacWinFixedO K Cv base t P k

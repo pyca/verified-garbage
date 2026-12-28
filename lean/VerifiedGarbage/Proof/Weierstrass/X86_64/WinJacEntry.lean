@@ -117,14 +117,14 @@ theorem jselect_ok {K : JacWinCfg} {size : Nat} (hL : JacWinLay K size) {s : Sta
   have hH : (selTc K).H = 16 := rfl
   have hnt : (selTc K).M.n = K.np16 := rfl
   obtain hreg : InRegions (s₁.rd ++ s₁.wr) (base + BitVec.ofNat 64 K.tbl) (16 * K.np16 * 16) :=
-    ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (d := K.tbl) (by omega_arith) (by omega_arith)⟩
+    (Begins.append (k₁.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (d := K.tbl) (by omega_arith) (by omega_arith))
   obtain hr : ∀ e < 16, ∀ c < K.np16, InRegions (s₁.rd ++ s₁.wr)
       (base + BitVec.ofNat 64 K.tbl + BitVec.ofNat 64 (K.st * e + 16 * c)) 16 := by
     intro e he c hc
     rw [Offset.add_add]
     have := Nat.mul_le_mul_left K.st (show e + 1 ≤ 16 by omega_arith)
     rw [Nat.mul_succ] at this
-    exact ⟨_, List.mem_append_right _ (k₁.2.2.2 ▸ hs.wr), hs.contains (by omega_arith) (by decide)⟩
+    exact (Begins.append (k₁.2.2.2 ▸ hs.wr) _).inRegions (hs.contains (by omega_arith) (by decide))
   -- The pass, as the comb's.
   obtain hpass : WP isa (.block (if K.avx2 then selPassY K.T 16 K.st K.np32 (qY K.np16)
       else if K.np16 ≤ 14 then selPassAt K.T 16 K.st K.np16 K.po
