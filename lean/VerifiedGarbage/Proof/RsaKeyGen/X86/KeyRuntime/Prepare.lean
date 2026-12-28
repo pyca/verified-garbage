@@ -906,7 +906,7 @@ open VG VG.X86 VG.X86.Wp VG.Proof.Mont VG.Proof.Mont.X86
 open VG.Impl.RsaKeyGen.X86.KeyRuntime
 open VG.Proof.Mont.X86.Rt (PtrAt)
 
-theorem subtractPair_ok {s : State} {B : Addr} {Z out a b : Nat} (h : Scr s B Z) (P : PtrAt s B .ebp out)
+theorem subtractPair_ok {s : State} {B : Addr} {Z out a b : Nat} (h : Scr s B Z) (P : PtrAt s B .ecx out)
     (fa : a + 8 ≤ Z) (fb : b + 8 ≤ Z) (fo : out + 8 ≤ Z) :
     WP isa (.block (subtractPair a b)) s fun t =>
       Outside B out 8 s.mem t.mem ∧
@@ -929,12 +929,12 @@ theorem subtractPair_ok {s : State} {B : Addr} {Z out a b : Nat} (h : Scr s B Z)
   refine wp_sbbS hiRead cfW fun x X _ => ?_
   obtain Kx : Keeps [.eax, .edx] s x := Kw.widen X.keeps
   obtain hx := h.of_keeps Kx (by decide)
-  obtain Px : PtrAt x B .ebp out := by rw [PtrAt, Kx.1 _ (by decide)]; exact P
+  obtain Px : PtrAt x B .ecx out := by rw [PtrAt, Kx.1 _ (by decide)]; exact P
   obtain Rx : VG.Proof.Mont.X86.Rt.Ws x B Z := ⟨hx.wr, hx.nowrap⟩
   refine wp_storeS (VG.Proof.Mont.X86.Rt.ea_ptr Rx Px (d := 0) (by omega_using [fo]))
     (VG.Proof.Mont.X86.Rt.ws_write Rx (by omega_using [fo])) fun y Y => ?_
   obtain hy := hx.of_keeps (Y.keeps []) (by decide)
-  obtain Py : PtrAt y B .ebp out := by rw [PtrAt, Y.gpr]; exact Px
+  obtain Py : PtrAt y B .ecx out := by rw [PtrAt, Y.gpr]; exact Px
   obtain Ry : VG.Proof.Mont.X86.Rt.Ws y B Z := ⟨hy.wr, hy.nowrap⟩
   refine wp_storeS (VG.Proof.Mont.X86.Rt.ea_ptr Ry Py (d := 4) (by omega_using [fo]))
     (VG.Proof.Mont.X86.Rt.ws_write Ry (by omega_using [fo])) fun t T => WP.block_nil ?_

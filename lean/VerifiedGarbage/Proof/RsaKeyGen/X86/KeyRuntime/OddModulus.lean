@@ -58,7 +58,7 @@ theorem small_ok {s : State} {B : Addr} {Z n N j : Nat} (h : Ws s B Z n N)
   have Kac : Keeps [.eax, .ecx, .edx, .ebp] a c := (Kb.mono (by decide)).trans
     (C.keeps.mono (by decide))
   have hw := ha.full.rt.of_keeps Kac
-  have pc : PtrAt c B .ebp (Loc.offset n (.array w j)) := by
+  have pc : PtrAt c B .ecx (Loc.offset n (.array w j)) := by
     rw [PtrAt, C.other _ (by decide)]; exact P
   refine wp_storeS (VG.Proof.Mont.X86.Rt.ea_ptr hw pc (d := 0) (by omega_using [fit]))
     (VG.Proof.Mont.X86.Rt.ws_write hw (y := Loc.offset n (.array w j) + 0) (n := 4)
@@ -160,29 +160,29 @@ theorem oddFlag_ok {s : State} {B : Addr} {Z n N input : Nat}
   have fit := h.arr_fit hi
   have nowrap := h.old.workspace.nowrap
   unfold oddFlag
-  simp only [List.cons_append, List.nil_append]
-  refine wp_movS rfl fun u U _ => wp_subS rfl fun v V _ => ?_
-  have Kv : Keeps [.eax] s v := U.keeps.trans V.keeps
-  have mv : v.mem = s.mem := V.mem.trans U.mem
-  have hv := h.keep Kv (by rw [mv]; exact Outside.refl _ _ _ _)
-  refine hv.ptr_ok (arr input) (by decide) (by decide)
+  refine h.ptr_ok (arr input) (r := .eax) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold VG.Proof.Rsa.X86.Keys.S at fit; omega)
     fun w Kw mw P => ?_
-  have hw := hv.keep Kw (by rw [mw]; exact Outside.refl _ _ _ _)
-  refine wp_logicS (.inl rfl) (VG.Proof.Mont.X86.Rt.readSrc_ptr hw.full.rt P
+  have hw := h.keep Kw (by rw [mw]; exact Outside.refl _ _ _ _)
+  refine wp_movS (VG.Proof.Mont.X86.Rt.readSrc_ptr hw.full.rt P
     (d := 0) (by simp only [arr, offset_array, Width.words]
-                 unfold VG.Proof.Rsa.X86.Keys.S at fit; omega)) fun x X => ?_
+                 unfold VG.Proof.Rsa.X86.Keys.S at fit; omega)) fun a A _ => ?_
+  refine wp_movS rfl fun u U _ => wp_subS rfl fun v V _ => ?_
+  refine wp_logicS (.inl rfl) rfl fun x X => ?_
   refine wp_logicS (.inl rfl) rfl fun y Y => ?_
   have K : Keeps [.eax, .edx, .ebp] s y :=
-    ((Kv.mono (by decide)).trans (Kw.mono (by decide))).trans
-      ((X.keeps.mono (by decide)).trans (Y.keeps.mono (by decide)))
-  have memory : y.mem = s.mem := Y.mem.trans (X.mem.trans (mw.trans mv))
+    ((Kw.mono (by decide)).trans ((A.keeps.mono (by decide)).trans (U.keeps.mono (by decide)))).trans
+      ((V.keeps.mono (by decide)).trans ((X.keeps.mono (by decide)).trans (Y.keeps.mono (by decide))))
+  have memory : y.mem = s.mem := Y.mem.trans (X.mem.trans (V.mem.trans (U.mem.trans (A.mem.trans mw))))
   have hy := h.keep K (by rw [memory]; exact Outside.refl _ _ _ _)
   have value : y.gpr .eax = ((1 : BitVec 32) - s.gpr .ebx) &&&
       s.mem.readW (off B (VG.Proof.Rsa.X86.Keys.arr n input)) 32 &&& (1 : BitVec 32) := by
-    rw [Y.gpr, X.gpr, Kw.1 _ (by decide), V.gpr, U.gpr, U.other _ (by decide),
-      mw, V.mem, U.mem, Nat.add_zero, arr, offset_array, Width.words]
-    rfl
+    have e1 : v.gpr .edx = s.mem.readW (off B (VG.Proof.Rsa.X86.Keys.arr n input)) 32 := by
+      rw [V.other _ (by decide), U.other _ (by decide), A.gpr, mw, Nat.add_zero, arr, offset_array, Width.words]
+    have e2 : v.gpr .eax = 1 - s.gpr .ebx := by
+      rw [V.gpr, U.gpr, U.other .ebx (by decide), A.other _ (by decide), Kw.1 _ (by decide)]
+    rw [Y.gpr, X.gpr]
+    simp only [↓reduceIte, e1, e2]
   refine WP.mono (store_slot hy (d := kFlag) (by decide) .eax) fun t ⟨ht, O, flag, Kt⟩ => ?_
   rw [memory] at O
   refine ⟨ht, O, ?_, K.trans (Kt.mono (by decide))⟩

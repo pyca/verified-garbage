@@ -153,9 +153,9 @@ theorem clearTop_ok {s : State} {B : Addr} {Z n N j : Nat} (h : Ws s B Z n N)
     ((K1.mono (by decide)).trans (K2.mono (by decide))).trans
       ((C.keeps.mono (by decide)).trans (U.keeps.mono (by decide)))
   have hw := h.full.rt.of_keeps K
-  have P2 : PtrAt b B .ebp (Loc.offset n (.array w j)) := by
+  have P2 : PtrAt b B .eax (Loc.offset n (.array w j)) := by
     rw [PtrAt, K2.1 _ (by decide)]; exact P1
-  have P : PtrAt d B .ebp (Loc.offset n (.array w j) + 4 * w.words n) := by
+  have P : PtrAt d B .eax (Loc.offset n (.array w j) + 4 * w.words n) := by
     rw [PtrAt, U.other _ (by decide), C.gpr, VG.Proof.Mont.X86.Rt.ptr_add P2, count]
   refine wp_storeS (VG.Proof.Mont.X86.Rt.ea_ptr hw P (d := 0) (by omega))
     (VG.Proof.Mont.X86.Rt.ws_write hw (y := Loc.offset n (.array w j) + 4 * w.words n + 0)

@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Address
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Power
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.SelectX
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
@@ -34,19 +35,19 @@ theorem copy_loc_ok {s : State} {B : Addr} {Z n N : Nat} (h : Ws s B Z n N)
   refine ha.ptr_ok out (by decide) (by decide) (by omega_using [fo, nowrap, wp]) fun b K2 m2 P2 => ?_
   have hb := ha.keep K2 (by rw [m2]; exact Outside.refl _ _ _ _)
   refine hb.bytes_ok w .edi fun c K3 m3 count => wp_movS rfl fun d U _ => WP.block_nil ?_
-  have K : Keeps [.ebx, .ecx, .edx, .ebp, .edi] s d :=
+  have K : Keeps [.eax, .ebx, .ecx, .edx, .edi] s d :=
     ((K1.mono (by decide)).trans (K2.mono (by decide))).trans
       ((K3.mono (by decide)).trans (U.keeps.mono (by decide)))
   have m : d.mem = s.mem := U.mem.trans (m3.trans (m2.trans m1))
-  have psrc : PtrAt d B .ebp (src.offset n) := by
+  have psrc : PtrAt d B .edx (src.offset n) := by
     rw [PtrAt, U.other _ (by decide), K3.1 _ (by decide), K2.1 _ (by decide)]
     exact P1
   have pout : PtrAt d B .ebx (out.offset n) := by
     rw [PtrAt, U.other _ (by decide), K3.1 _ (by decide)]
     exact P2
-  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.PublicRt.selectLoop_ok (h.full.rt.of_keeps K)
+  refine WP.seq (WP.mono (VG.Proof.Bignum.X86.CrtRt.selectLoopE_ok (h.full.rt.of_keeps K)
     true wp fs fo sep psrc pout (by rw [U.other _ (by decide)]; exact count) U.gpr)
-    fun t ⟨O, V, _, Kt⟩ => ?_)
+    fun t ⟨O, V, _, _, Kt⟩ => ?_)
   rw [m] at O V
   have KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K.mono (by decide)).trans
     (Kt.mono (by decide))

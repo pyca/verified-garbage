@@ -1,7 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Address
-import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Frame
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyRuntime.Workspace
@@ -34,7 +34,7 @@ theorem zero_ok {s : State} {B : Addr} {Z n N : Nat} (h : Ws s B Z n N)
     ((K1.mono (by decide)).trans (K2.mono (by decide))).trans
       ((A.keeps.mono (by decide)).trans (U.keeps.mono (by decide)))
   have m : b.mem = s.mem := U.mem.trans (A.mem.trans (m2.trans m1))
-  have pointer : PtrAt b B .ebp (out.offset n) := by
+  have pointer : PtrAt b B .edx (out.offset n) := by
     rw [PtrAt, U.other _ (by decide), A.other _ (by decide), K2.1 _ (by decide)]
     exact P1
   have ecx : (b.gpr .ecx).toNat = 4 * (w.words n + 2) := by
@@ -42,7 +42,7 @@ theorem zero_ok {s : State} {B : Addr} {Z n N : Nat} (h : Ws s B Z n N)
     change (4 * Width.words n w + 8) % 2 ^ 32 = _
     rw [Nat.mod_eq_of_lt (by omega_using [wBound])]
     omega_using []
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.full.rt.of_keeps K)
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoopD_ok (h.full.rt.of_keeps K)
     (by omega_using [] : 0 < w.words n + 2) fit pointer ecx U.gpr) fun t ⟨O, V, Kt⟩ => ?_
   rw [m] at O
   have allK := K.trans (Kt.mono (by decide))

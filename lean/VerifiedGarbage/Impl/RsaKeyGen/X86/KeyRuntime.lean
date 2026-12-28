@@ -68,13 +68,13 @@ def clear (w : Width) (k : Nat) : Prog isa :=
   | _ => VG.Impl.Rsa.X86.KeyRt.zeroArrays w.lay k
 
 def zero (w : Width) (out : Loc) : Prog isa :=
-  .seq (.block (ptr out .ebp .edx ++ bytes w .ecx ++
-    [.alu .add .ecx (.imm 8), .mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoop
+  .seq (.block (ptr out .edx .eax ++ bytes w .ecx ++
+    [.alu .add .ecx (.imm 8), .mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoopD
 
 def copy (w : Width) (out src : Loc) : Prog isa :=
-  .seq (.block (ptr src .ebp .edx ++ ptr out .ebx .edx ++ bytes w .edi ++
+  .seq (.block (ptr src .edx .eax ++ ptr out .ebx .eax ++ bytes w .edi ++
       [.mov .ecx (.imm (-1))]))
-    (.seq VG.Impl.Bignum.X86.CrtRt.selectLoop (.block restore))
+    (.seq VG.Impl.Bignum.X86.CrtRt.selectLoopE (.block restore))
 
 def widenTo (target w : Width) (out src : Loc) : Prog isa :=
   .seq (zero target out) (copy w out src)
@@ -83,8 +83,8 @@ def widen (w : Width) (out src : Loc) : Prog isa := widenTo .modulus w out src
 
 def small (w : Width) (j : Nat) (x : BitVec 32) : Prog isa :=
   .seq (zero w (.array w j))
-    (.block (ptr (.array w j) .ebp .edx ++
-      [.mov .eax (.imm x), .store (at_ .ebp 0) .eax]))
+    (.block (ptr (.array w j) .ecx .edx ++
+      [.mov .eax (.imm x), .store (at_ .ecx 0) .eax]))
 
 def full : VG.Impl.Rsa.X86.KeyRt.Lay := Width.modulus.lay
 def sub (o a b : Nat) : Prog isa := VG.Impl.Rsa.X86.KeyRt.sub3 full o a b
@@ -109,8 +109,8 @@ def divide (w : Width) : Prog isa :=
   | _ => VG.Impl.Rsa.X86.KeyRt.div w.lay 0 1 2 3
 
 def clearTop (w : Width) (j : Nat) : Prog isa :=
-  .block (ptr (.array w j) .ebp .edx ++ bytes w .edx ++
-    [.alu .add .ebp (.reg .edx), .mov .eax (.imm 0), .store (at_ .ebp 0) .eax])
+  .block (ptr (.array w j) .eax .edx ++ bytes w .edx ++
+    [.alu .add .eax (.reg .edx), .mov .edx (.imm 0), .store (at_ .eax 0) .edx])
 
 def divisionLoad (w : Width) (src divisor : Loc) : Prog isa := seqs [
   clearTop w 2, copy w (.array w 0) src, copy w (.array w 2) divisor]
@@ -155,9 +155,8 @@ def gcdIsOne (w : Width) : Prog isa :=
 
 /-- Combine the comparison borrow and the runtime array's parity. -/
 def oddFlag (input : Nat) : List Instr :=
-  [.mov .eax (.imm 1), .alu .sub .eax (.reg .ebx)] ++
-    ptr (arr input) .ebp .edx ++ [.alu .and .eax (.mem (at_ .ebp 0)),
-      .alu .and .eax (.imm 1), .store (sc kFlag) .eax]
+  ptr (arr input) .eax .edx ++ [.mov .edx (.mem (at_ .eax 0)), .mov .eax (.imm 1), .alu .sub .eax (.reg .ebx),
+    .alu .and .eax (.reg .edx), .alu .and .eax (.imm 1), .store (sc kFlag) .eax]
 
 /-- Select a valid odd inverse modulus, recording whether the input qualified. -/
 def oddModulus (input out : Nat) : Prog isa := seqs [
@@ -168,8 +167,8 @@ def multSlot : Nat := 128
 
 /-- The `left + right + 2` words of `out` zeroed. -/
 def productZero (left right : Width) (out : Loc) : Prog isa :=
-  .seq (.block (ptr out .ebp .edx ++ bytes left .ecx ++ bytes right .eax ++
-    [.alu .add .ecx (.reg .eax), .alu .add .ecx (.imm 8), .mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoop
+  .seq (.block (ptr out .edx .eax ++ bytes left .ecx ++ bytes right .eax ++
+    [.alu .add .ecx (.reg .eax), .alu .add .ecx (.imm 8), .mov .eax (.imm 0)])) VG.Impl.Bignum.X86.CrtRt.zeroLoopD
 
 /-- Row `i` (`ebp` at word `i` of `out`): word `i` of `a` into the multiplier slot, `ecx` at `b`,
 `esi` its bytes and no carry. -/
@@ -240,14 +239,14 @@ def lcmPart : Prog isa := seqs [twos, gcdPart, divFull aPhi aDen aL aT1]
 def lAtLeastTwo : Prog isa := seqs [cn aT1 2, sub aT2 aL aT1,
   .block VG.Impl.RsaKeyGen.X86.Key.borrowMask]
 
-/-- Subtract fixed header pairs before writing either word through EBP. -/
+/-- Subtract fixed header pairs before writing either word through `ecx`. -/
 def subtractPair (a b : Nat) : List Instr :=
   [.mov .eax (.mem (sc a)), .mov .edx (.mem (sc (a + 4))),
    .alu .sub .eax (.mem (sc b)), .alu .sbb .edx (.mem (sc (b + 4))),
-   .store (at_ .ebp 0) .eax, .store (at_ .ebp 4) .edx]
+   .store (at_ .ecx 0) .eax, .store (at_ .ecx 4) .edx]
 
 def complement : Prog isa := .seq (zero .modulus (arr aDen))
-  (.block (ptr (arr aDen) .ebp .edx ++ subtractPair kEv (slot 2 3)))
+  (.block (ptr (arr aDen) .ecx .edx ++ subtractPair kEv (slot 2 3)))
 
 def correctionNumerator : Prog isa := seqs [
   product .exponent .exponent (.array .correction 1) (arr aV) (arr aDen),
@@ -293,16 +292,16 @@ def crtPart : Prog isa := seqs [divisorOf aPm, divFull aD aDen aU aDp,
   divisorOf aQm, divFull aD aDen aU aDq]
 
 def smallConstant : Prog isa := .seq (cn aT1 1)
-  (.block (ptr (arr aT1) .ebp .edx ++ bytes .prime .edx ++
-    [.alu .add .ebp (.reg .edx), .mov .eax (.imm 1), .store (at_ .ebp 0) .eax]))
+  (.block (ptr (arr aT1) .eax .edx ++ bytes .prime .edx ++
+    [.alu .add .eax (.reg .edx), .mov .edx (.imm 1), .store (at_ .eax 0) .edx]))
 
 def smallMask : Prog isa := seqs [smallConstant, sub aT2 aD aT1,
   .block [.mov .eax (.mem (sc kOk)), .alu .and .eax (.reg .ebx), .alu .cmp .eax (.imm 0)]]
 
 def withFlag (c : Prog isa) : Prog isa := .seq c (.block (andS kOk kOk kFlag))
 
-def topBit : List Instr := ptr (arr aN) .ebp .edx ++ bytes .modulus .edx ++
-  [.alu .add .ebp (.reg .edx), .alu .sub .ebp (.imm 4), .mov .eax (.mem (at_ .ebp 0)),
+def topBit : List Instr := ptr (arr aN) .eax .edx ++ bytes .modulus .edx ++
+  [.alu .add .eax (.reg .edx), .alu .sub .eax (.imm 4), .mov .eax (.mem (at_ .eax 0)),
    .shift .shr .eax 31, .store (sc kFlag) .eax]
 
 def exponentAtLeastThree : Prog isa := seqs [cn aT1 3, sub aT2 aE aT1,

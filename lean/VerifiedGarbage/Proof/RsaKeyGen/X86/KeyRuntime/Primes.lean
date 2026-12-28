@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.RsaKeyGen.WordBounds32
 import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Mont.Words32
 import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Product
+import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Frame
 import VerifiedGarbage.Proof.Bignum.X86.PublicRt.Loops
 import VerifiedGarbage.Proof.Rsa.X86.KeyRt.Chain
 import VerifiedGarbage.Proof.Mont.X86.Instr
@@ -123,7 +124,7 @@ theorem productZero_ok (h : Ws s B Z n N) (left right : Width) (out : Loc)
     (((K1.mono (by decide)).trans (K2.mono (by decide))).trans (K3.mono (by decide))).trans
       (((A.keeps.mono (by decide)).trans (Bb.keeps.mono (by decide))).trans (U.keeps.mono (by decide)))
   obtain m : c.mem = s.mem := by rw [U.mem, Bb.mem, A.mem, m3, m2, m1]
-  obtain pointer : PtrAt c B .ebp (out.offset n) := by
+  obtain pointer : PtrAt c B .edx (out.offset n) := by
     rw [PtrAt, U.other _ (by decide), Bb.other _ (by decide), A.other _ (by decide), K3.1 _ (by decide),
       K2.1 _ (by decide)]
     exact P1
@@ -131,7 +132,7 @@ theorem productZero_ok (h : Ws s B Z n N) (left right : Width) (out : Loc)
     rw [U.other _ (by decide), Bb.gpr, A.gpr, BitVec.toNat_add, BitVec.toNat_add, cr, K3.1 _ (by decide), cl]
     change ((4 * left.words n + 4 * right.words n) % 2 ^ 32 + 8) % 2 ^ 32 = _
     omega_using [lb, rb]
-  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoop_ok (h.full.rt.of_keeps K)
+  refine WP.mono (VG.Proof.Bignum.X86.PublicRt.zeroLoopD_ok (h.full.rt.of_keeps K)
     (by omega_using [] : 0 < left.words n + right.words n + 2) fit pointer ecx U.gpr) fun t ⟨O, V, Kt⟩ => ?_
   rw [m] at O
   obtain allK := K.trans (Kt.mono (by decide))

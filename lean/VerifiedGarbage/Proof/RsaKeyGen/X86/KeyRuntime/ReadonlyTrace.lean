@@ -412,7 +412,7 @@ theorem smallConstant_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) 
   unfold smallConstant
   refine WP.seq (WP.mono (constant_ok h (by decide) (1 : BitVec 32)) fun u ⟨hu, Ou, one, Ku⟩ => ?_)
   change num u.mem B n aT1 = 1 at one
-  refine hu.ptr_ok (arr aT1) (r := .ebp) (t := .edx) (by decide) (by decide)
+  refine hu.ptr_ok (arr aT1) (r := .eax) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold S at fit; omega_arith)
     fun v Kv mv Pv => ?_
   have hv := hu.keep Kv (by rw [mv]; exact Outside.refl _ _ _ _)
@@ -423,7 +423,7 @@ theorem smallConstant_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) 
     ((Kw.mono (by decide)).trans ((X.keeps.mono (by decide)).trans (Y.keeps.mono (by decide))))
   have memory : y.mem = u.mem := Y.mem.trans (X.mem.trans (mw.trans mv))
   have hy := hu.keep K (by rw [memory]; exact Outside.refl _ _ _ _)
-  have Py : PtrAt y B .ebp (VG.Proof.Rsa.X86.Keys.arr n aT1 + 4 * (n / 2)) := by
+  have Py : PtrAt y B .eax (VG.Proof.Rsa.X86.Keys.arr n aT1 + 4 * (n / 2)) := by
     rw [PtrAt, Y.other _ (by decide), X.gpr, VG.Proof.Mont.X86.Rt.ptr_add]
     · rw [count]
     · rw [PtrAt, Kw.1 _ (by decide)]; exact Pv
@@ -785,18 +785,18 @@ theorem topBit_ok {s : State} {B : Addr} {Z n : Nat} (h : Ws s B Z n 32) :
   have positive := h.wpos
   have nowrap := h.old.workspace.nowrap
   unfold topBit
-  refine h.ptr_ok (arr aN) (r := .ebp) (t := .edx) (by decide) (by decide)
+  refine h.ptr_ok (arr aN) (r := .eax) (t := .edx) (by decide) (by decide)
     (by simp only [arr, offset_array, Width.words]; unfold VG.Proof.Rsa.X86.Keys.S at fits; omega_using [fits, nowrap])
     fun u Ku mu Pu => ?_
   obtain hu := h.keep Ku (by rw [mu]; exact Outside.refl _ _ _ _)
   refine hu.bytes_ok .modulus .edx fun v Kv mv count => ?_
   change (v.gpr .edx).toNat = 4 * n at count
   refine wp_addS rfl fun w W _ => wp_subS rfl fun x X _ => ?_
-  obtain Kx : Keeps [.ebp, .edx] s x := (Ku.trans (Kv.mono (by decide))).trans
+  obtain Kx : Keeps [.eax, .edx] s x := (Ku.trans (Kv.mono (by decide))).trans
     ((W.keeps.mono (by decide)).trans (X.keeps.mono (by decide)))
   obtain mx : x.mem = s.mem := X.mem.trans (W.mem.trans (mv.trans mu))
   obtain hx := h.keep Kx (by rw [mx]; exact Outside.refl _ _ _ _)
-  obtain Px : PtrAt x B .ebp (VG.Proof.Rsa.X86.Keys.arr n aN + 4 * (n - 1)) := by
+  obtain Px : PtrAt x B .eax (VG.Proof.Rsa.X86.Keys.arr n aN + 4 * (n - 1)) := by
     rw [PtrAt, X.gpr, W.gpr, BitVec.toNat_sub, BitVec.toNat_add,
       Kv.1 _ (by decide), Pu, count]
     simp only [arr, offset_array, Width.words] at *
