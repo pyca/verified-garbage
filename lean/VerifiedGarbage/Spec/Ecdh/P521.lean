@@ -8,10 +8,11 @@ public import VerifiedGarbage.Spec.EcKey.P521
 
 **Trusted** (as every file in `Spec/`). `vg_ecdh_p521`, in the module
 `ecdh_p521`, for P-521's `EcKey.Instance`, with 8 KiB of working space
-(`EcKey.scratchWords`), or 16 KiB (`wideScratchWords`) on a target with an
-implementation that needs it. Each target's registrations pick one of the two
-for all its implementations, and the function's signature on that target
-states it.
+(`EcKey.scratchWords`), 16 KiB (`wideScratchWords`) on a target with an
+implementation that needs it, or 5,952 bytes
+(`EcKey.P521.compactScratchWords`) on one whose implementations need no more.
+Each target's registrations pick one of the three for all its implementations,
+and the function's signature on that target states it.
 -/
 
 @[expose] public section
