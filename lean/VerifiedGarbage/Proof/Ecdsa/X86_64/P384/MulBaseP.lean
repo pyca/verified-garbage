@@ -46,20 +46,6 @@ private theorem pk_p384s : PK (p384s.combCfgHJ p384h4) (p384s.sl ONE) :=
 private theorem p384_eq : Spec.P384.curve.p = VG.Proof.P384.X86_64.Pairs.p384 := by
   rw [show Spec.P384.curve.p = 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 by decide +kernel]
 
-private theorem scal_p384s (o a b : Nat) :
-    scalCode (.block (opCode (p384s.combCfgHJ p384h4).M (.add o a b))) = true ∧
-      scalCode (.block (opCode (p384s.combCfgHJ p384h4).M (.sub o a b))) = true := by
-  have e1 : (p384s.combCfgHJ p384h4).M.n = 6 := rfl
-  have e2 : (p384s.combCfgHJ p384h4).M.adx = false := rfl
-  generalize (p384s.combCfgHJ p384h4).M = M at e1 e2 ⊢
-  constructor
-  · cases hs : M.sparse <;>
-    simp [scalCode, opCode, VG.Impl.Mont.X86_64.add, addR, csub, csubS, csubM, selects, loads, chain, stores, low,
-      acc, top, scalarI, e1, hs, p384MaskR, p384AddR]
-  · cases hs : M.sparse <;>
-    simp [scalCode, opCode, VG.Impl.Mont.X86_64.sub, sub384, subR, masked, loads, chain, stores, low, acc, p384MaskR,
-      p384AddR, scalarI, e1, e2, hs]
-
 private theorem cSl_list {x : Nat} (h : cSl x) :
     x ∈ [736, 784, 832, 1408, 1024, 1072, 1120, 1168, 1216, 1264, 1312, 1360, 1504, 256, 208] := h
 
@@ -111,7 +97,7 @@ private theorem pctx_p384s : PCtx (p384s.combCfgHJ p384h4).M size cSl where
     have hx' := cSl_list hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
     omega
-  scal := scal_p384s
+  sp := by decide +kernel
 
 /-- What the comb of products in pairs needs of a configuration and its signed comb: P-384's, on the table by
 columns at `t`, with no scalars to fix. -/

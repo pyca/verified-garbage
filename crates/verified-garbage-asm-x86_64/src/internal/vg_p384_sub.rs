@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_sub() {
     core::arch::naked_asm!(
-        r#".base64 "TIsEN0yLTDcITItUNxBMi1w3GEyLZDcgTItsNyhMKwQfTBtMHwhMG1QfEEwbXB8YTBtkHyBMG2wfKEgZwInBSInCSMHiIEmJxknR5kkByEkR0U0R8kkRw0kRxEkRxU6JBD9OiUw/CE6JVD8QTolcPxhOiWQ/IE6JbD8oww=="
+        r#".base64 "SAH6SAH5TIsCTItKCEyLUhBMi1oYTItiIEyLaihMKwFMG0kITBtREEwbWRhMG2EgTBtpKEgZwInBSInCSMHiIEmJxknR5kkByEkR0U0R8kkRw0kRxEkRxUyJBDdMiUw3CEyJVDcQTIlcNxhMiWQ3IEyJbDcoww=="
 .p2align 6"#,
     )
 }

@@ -221,7 +221,7 @@ theorem mulPF_of_affineOn (hc : BaseCfgOk c) (h : c.affineOn = true) (o a b : Na
     c.mulPF o a b = .block (opCode c.MP' (.mul o a b)) := by
   simp only [Cfg.affineOn, Bool.and_eq_true, bne_iff_ne, ne_eq, Option.isNone_iff_eq_none] at h
   obtain ⟨-, hcall⟩ := h
-  simp only [Cfg.mulPF, opProg_eq hc.mp_fn, opCall?, hcall, Option.getD_none]
+  simp only [Cfg.mulPF, opProg_eq hc.mp_fn, opCall?_none hcall, Option.getD_none]
 
 /-- A call of `vg_<curve>_affine_x`, inlined, runs as its two products do. -/
 theorem affineX_wp (hc : BaseCfgOk c) (h : c.affineOn = true) {rest : Prog isa} {s : State} {Q : State → Prop} :

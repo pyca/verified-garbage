@@ -51,13 +51,18 @@ def blocks : List (List Instr) → Prog isa
   | [b] => .block b
   | b :: bs => .seq (.block b) (blocks bs)
 
-/-- A product by a call of a function (`Mont.callOf`), for operands it can
-take, else none. -/
+/-- An operation by a call of the function `fn`, if any, for operands it can take. -/
+def callFn? (fn : Option (String × Prog isa)) (n o a b : Nat) : Option (Prog isa) :=
+  match fn with
+  | some (f, body) => if Mont.lowArgs n o a b then some (Mont.mulCall f body o a b) else none
+  | none => none
+
+/-- An operation by a call of a function (`Mont.callOf`, `Mont.sumOf`), for operands it
+can take, else none. -/
 def opCall? (M : Mod) : FOp → Option (Prog isa)
-  | .mul o a b => match Mont.callOf M with
-    | some (f, body) => if Mont.lowArgs M.n o a b then some (Mont.mulCall f body o a b) else none
-    | none => none
-  | _ => none
+  | .mul o a b => callFn? (Mont.callOf M) M.n o a b
+  | .add o a b => callFn? (Mont.sumOf M false) M.n o a b
+  | .sub o a b => callFn? (Mont.sumOf M true) M.n o a b
 
 /-- `mulPtr`, its product a call of the function `f`. -/
 def ptrCall (f : String) (M : Mod) (o a b : Nat) : Prog isa :=

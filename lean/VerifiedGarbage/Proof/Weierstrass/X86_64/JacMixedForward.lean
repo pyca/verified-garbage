@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.JacMixedForward
+import VerifiedGarbage.Proof.Weierstrass.X86_64.SumCall
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.JacAdd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacMixedAdd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.JacDoubleForward
@@ -103,23 +104,19 @@ theorem Mont.callOf_body {M : Mod} {f : String} {body : Prog isa} (h : Mont.call
   · split at h <;> simp only [Option.some.injEq, Prod.mk.injEq] at h <;> simp [h.2.symm]
   · cases h
 
-/-- A product's call, inlined, calls nothing: the functions of `Mont.callOf` do not. -/
+/-- An operation's call, inlined, calls nothing: the functions of `Mont.callOf` and `Mont.sumOf` do not. -/
 theorem opCall_inline_noCalls (M : Mod) (op : FOp) :
     ((opCall? M op).getD (.block (ForwardField.code M op))).inline.noCalls = true := by
-  cases op with
-  | add o a b => rfl
-  | sub o a b => rfl
-  | mul o a b =>
-    simp only [opCall?]
-    cases hcall : Mont.callOf M with
-    | none => rfl
-    | some q =>
-      obtain ⟨f, body⟩ := q
-      simp only
-      split
-      · rcases Mont.callOf_body hcall with h | h | h | h | h | h | h <;>
-          · subst h; rfl
-      · rfl
+  cases hc : opCall? M op with
+  | none => rfl
+  | some p =>
+    cases op with
+    | add o a b => obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc; rw [(Mont.sumOf_some hf).2.2.2]; rfl
+    | sub o a b => obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc; rw [(Mont.sumOf_some hf).2.2.2]; rfl
+    | mul o a b =>
+      obtain ⟨f, body, hf, -, rfl⟩ := callFn?_some hc
+      rcases Mont.callOf_body hf with h | h | h | h | h | h | h <;>
+        · subst h; rfl
 
 /-- The code `CachedJac.dblEnd` inlines calls nothing once inlined. -/
 theorem programB_inline_noCalls {M : Mod} (hn : M.n = 6) (ops : List FOp) :
@@ -156,11 +153,12 @@ theorem opProg_cold_noCalls {M : Mod} (h : CachedJac.coldDbl M = true) (op : FOp
   simp only [CachedJac.coldDbl, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at h
   obtain ⟨⟨⟨⟨hn, -⟩, hv⟩, ho⟩, ht⟩ := h
   have hc : Mont.callOf (coldMod "" M) = none := by simp [Mont.callOf, coldMod, hn]
+  rw [opProg, opCall?_none hc]
   cases op with
   | add o a b => rfl
   | sub o a b => rfl
   | mul o a b =>
-    simp only [opProg, fnCall?, opCall?, hc, Option.getD_none]
+    simp only [fnCall?, Option.getD_none]
     cases ptrOf (coldMod "" M) <;> rfl
 
 /-- The doubling in general arithmetic with its calls inlined, inlined: the program's code inlined. -/

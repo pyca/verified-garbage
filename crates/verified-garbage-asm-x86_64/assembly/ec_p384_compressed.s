@@ -170,84 +170,14 @@ vg_ec_p384_decompress_public_key:
 	mov edx, 352
 	mov ecx, 1696
 	call {vg_p384_mul_mod_p}
-	mov r8, QWORD PTR [rdi+2080]
-	mov r9, QWORD PTR [rdi+2088]
-	mov r10, QWORD PTR [rdi+2096]
-	mov r11, QWORD PTR [rdi+2104]
-	mov r12, QWORD PTR [rdi+2112]
-	mov r13, QWORD PTR [rdi+2120]
-	xor r14d, r14d
-	add r8, QWORD PTR [rdi+2032]
-	adc r9, QWORD PTR [rdi+2040]
-	adc r10, QWORD PTR [rdi+2048]
-	adc r11, QWORD PTR [rdi+2056]
-	adc r12, QWORD PTR [rdi+2064]
-	adc r13, QWORD PTR [rdi+2072]
-	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+1888], r8
-	mov QWORD PTR [rdi+1896], r9
-	mov QWORD PTR [rdi+1904], r10
-	mov QWORD PTR [rdi+1912], r11
-	mov QWORD PTR [rdi+1920], r12
-	mov QWORD PTR [rdi+1928], r13
-	mov r8, QWORD PTR [rdi+1888]
-	mov r9, QWORD PTR [rdi+1896]
-	mov r10, QWORD PTR [rdi+1904]
-	mov r11, QWORD PTR [rdi+1912]
-	mov r12, QWORD PTR [rdi+1920]
-	mov r13, QWORD PTR [rdi+1928]
-	xor r14d, r14d
-	add r8, QWORD PTR [rdi+1984]
-	adc r9, QWORD PTR [rdi+1992]
-	adc r10, QWORD PTR [rdi+2000]
-	adc r11, QWORD PTR [rdi+2008]
-	adc r12, QWORD PTR [rdi+2016]
-	adc r13, QWORD PTR [rdi+2024]
-	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+2080], r8
-	mov QWORD PTR [rdi+2088], r9
-	mov QWORD PTR [rdi+2096], r10
-	mov QWORD PTR [rdi+2104], r11
-	mov QWORD PTR [rdi+2112], r12
-	mov QWORD PTR [rdi+2120], r13
+	mov esi, 1888
+	mov edx, 2080
+	mov ecx, 2032
+	call {vg_p384_add}
+	mov esi, 2080
+	mov edx, 1888
+	mov ecx, 1984
+	call {vg_p384_add}
 	mov eax, 1073741824
 	mov QWORD PTR [rdi+640], rax
 	movabs rax, -4611686019501129728
@@ -1211,36 +1141,10 @@ vg_ec_p384_decompress_public_key:
 	mov edx, 1744
 	mov ecx, 1744
 	call {vg_p384_mul_mod_p}
-	mov r8, QWORD PTR [rdi+2032]
-	mov r9, QWORD PTR [rdi+2040]
-	mov r10, QWORD PTR [rdi+2048]
-	mov r11, QWORD PTR [rdi+2056]
-	mov r12, QWORD PTR [rdi+2064]
-	mov r13, QWORD PTR [rdi+2072]
-	sub r8, QWORD PTR [rdi+2080]
-	sbb r9, QWORD PTR [rdi+2088]
-	sbb r10, QWORD PTR [rdi+2096]
-	sbb r11, QWORD PTR [rdi+2104]
-	sbb r12, QWORD PTR [rdi+2112]
-	sbb r13, QWORD PTR [rdi+2120]
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+1888], r8
-	mov QWORD PTR [rdi+1896], r9
-	mov QWORD PTR [rdi+1904], r10
-	mov QWORD PTR [rdi+1912], r11
-	mov QWORD PTR [rdi+1920], r12
-	mov QWORD PTR [rdi+1928], r13
+	mov esi, 1888
+	mov edx, 2032
+	mov ecx, 2080
+	call {vg_p384_sub}
 	mov rdx, QWORD PTR [rdi+1888]
 	or rdx, QWORD PTR [rdi+1896]
 	or rdx, QWORD PTR [rdi+1904]
@@ -1522,84 +1426,14 @@ vg_ec_p384_decompress_public_key_adx:
 	mov edx, 352
 	mov ecx, 1696
 	call {vg_p384_mul_mod_p_adx}
-	mov r8, QWORD PTR [rdi+2080]
-	mov r9, QWORD PTR [rdi+2088]
-	mov r10, QWORD PTR [rdi+2096]
-	mov r11, QWORD PTR [rdi+2104]
-	mov r12, QWORD PTR [rdi+2112]
-	mov r13, QWORD PTR [rdi+2120]
-	xor r14d, r14d
-	add r8, QWORD PTR [rdi+2032]
-	adc r9, QWORD PTR [rdi+2040]
-	adc r10, QWORD PTR [rdi+2048]
-	adc r11, QWORD PTR [rdi+2056]
-	adc r12, QWORD PTR [rdi+2064]
-	adc r13, QWORD PTR [rdi+2072]
-	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+1888], r8
-	mov QWORD PTR [rdi+1896], r9
-	mov QWORD PTR [rdi+1904], r10
-	mov QWORD PTR [rdi+1912], r11
-	mov QWORD PTR [rdi+1920], r12
-	mov QWORD PTR [rdi+1928], r13
-	mov r8, QWORD PTR [rdi+1888]
-	mov r9, QWORD PTR [rdi+1896]
-	mov r10, QWORD PTR [rdi+1904]
-	mov r11, QWORD PTR [rdi+1912]
-	mov r12, QWORD PTR [rdi+1920]
-	mov r13, QWORD PTR [rdi+1928]
-	xor r14d, r14d
-	add r8, QWORD PTR [rdi+1984]
-	adc r9, QWORD PTR [rdi+1992]
-	adc r10, QWORD PTR [rdi+2000]
-	adc r11, QWORD PTR [rdi+2008]
-	adc r12, QWORD PTR [rdi+2016]
-	adc r13, QWORD PTR [rdi+2024]
-	adc r14, 0
-	sub r8, QWORD PTR [rdi+64]
-	sbb r9, QWORD PTR [rdi+72]
-	sbb r10, QWORD PTR [rdi+80]
-	sbb r11, QWORD PTR [rdi+88]
-	sbb r12, QWORD PTR [rdi+96]
-	sbb r13, QWORD PTR [rdi+104]
-	sbb r14, 0
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+2080], r8
-	mov QWORD PTR [rdi+2088], r9
-	mov QWORD PTR [rdi+2096], r10
-	mov QWORD PTR [rdi+2104], r11
-	mov QWORD PTR [rdi+2112], r12
-	mov QWORD PTR [rdi+2120], r13
+	mov esi, 1888
+	mov edx, 2080
+	mov ecx, 2032
+	call {vg_p384_add}
+	mov esi, 2080
+	mov edx, 1888
+	mov ecx, 1984
+	call {vg_p384_add}
 	mov eax, 1073741824
 	mov QWORD PTR [rdi+640], rax
 	movabs rax, -4611686019501129728
@@ -2298,36 +2132,10 @@ vg_ec_p384_decompress_public_key_adx:
 	mov edx, 1744
 	mov ecx, 1744
 	call {vg_p384_mul_mod_p_adx}
-	mov r8, QWORD PTR [rdi+2032]
-	mov r9, QWORD PTR [rdi+2040]
-	mov r10, QWORD PTR [rdi+2048]
-	mov r11, QWORD PTR [rdi+2056]
-	mov r12, QWORD PTR [rdi+2064]
-	mov r13, QWORD PTR [rdi+2072]
-	sub r8, QWORD PTR [rdi+2080]
-	sbb r9, QWORD PTR [rdi+2088]
-	sbb r10, QWORD PTR [rdi+2096]
-	sbb r11, QWORD PTR [rdi+2104]
-	sbb r12, QWORD PTR [rdi+2112]
-	sbb r13, QWORD PTR [rdi+2120]
-	sbb rax, rax
-	mov ecx, eax
-	mov rdx, rax
-	shl rdx, 32
-	mov r14, rax
-	shl r14, 1
-	add r8, rcx
-	adc r9, rdx
-	adc r10, r14
-	adc r11, rax
-	adc r12, rax
-	adc r13, rax
-	mov QWORD PTR [rdi+1888], r8
-	mov QWORD PTR [rdi+1896], r9
-	mov QWORD PTR [rdi+1904], r10
-	mov QWORD PTR [rdi+1912], r11
-	mov QWORD PTR [rdi+1920], r12
-	mov QWORD PTR [rdi+1928], r13
+	mov esi, 1888
+	mov edx, 2032
+	mov ecx, 2080
+	call {vg_p384_sub}
 	mov rdx, QWORD PTR [rdi+1888]
 	or rdx, QWORD PTR [rdi+1896]
 	or rdx, QWORD PTR [rdi+1904]

@@ -325,6 +325,48 @@ def mulN6 (adx : Bool) : List Instr :=
 def mulFnN6 (adx : Bool) : Prog isa :=
   .seq (.block zext) (.seq (.block setup) (.seq (.block (mulN6 adx)) (.block restores)))
 
+/-! ## P-384's sums and differences modulo `p`, relocated
+
+`vg_p384_add` and `vg_p384_sub` (`addR` and `sub384`, `Impl/Mont/X86_64.lean`) take
+the offsets that `mulCall` passes, zero-extended. The masked modulus overwrites `rcx`
+and `rdx` only after the last read of `[a]` and `[b]` through them; `[o]` is
+written last, so the slots may overlap. They write no memory but `[o]`. -/
+
+/-- P-384's `p` as the sums take it, in the working space at the offset where every P-384
+configuration has it. -/
+def sumMod6 : Mod where
+  n := 6
+  mo := 64
+  tmp := fnTmp6
+  minv := BitVec.ofNat 64 0x100000001
+  sparse := true
+
+/-- `rdx = ws + a`, `rcx = ws + b`. -/
+def sumPtrs : List Instr := [.alu .add .rdx (.reg .rdi), .alu .add .rcx (.reg .rdi)]
+
+/-- `[a] + [b]` in registers, `[a]` through `rdx` and `[b]` through `rcx`. -/
+def addIn6 : List Instr := reloc [(mA, .rdx), (mB, .rcx)]
+  (loads (low 6) mA ++ ([.alu32 .xor (top 6) (.reg (top 6))] : List Instr) ++ chain .add .adc (low 6) mB)
+
+/-- `[a] - [b]` in registers, likewise. -/
+def subIn6 : List Instr := reloc [(mA, .rdx), (mB, .rcx)] (loads (low 6) mA ++ chain .sub .sbb (low 6) mB)
+
+/-- The reduction of the sum. -/
+def addRed6 : List Instr := ([.alu .adc (top 6) (.imm 0)] : List Instr) ++ csub sumMod6 (low 6) (top 6)
+
+/-- The reduction of the difference. -/
+def subRed6 : List Instr := ([.alu .sbb .rax (.reg .rax)] : List Instr) ++ p384MaskR .r14 ++ p384AddR .r14 (low 6)
+
+/-- The result stored at `ws + rsi`: indexed, as the residue analysis bounds where a store
+by an index reaches. -/
+def sumOut6 : List Instr := relocIdx [(mO, .rsi)] (stores (low 6) mO)
+
+/-- `vg_p384_add`. -/
+def addFn6 : Prog isa := .block (sumPtrs ++ (addIn6 ++ (addRed6 ++ sumOut6)))
+
+/-- `vg_p384_sub`. -/
+def subFn6 : Prog isa := .block (sumPtrs ++ (subIn6 ++ (subRed6 ++ sumOut6)))
+
 /-- The function the products modulo `M` call, and its code: P-521's `p`, with
 the temporary area the functions' (`fnTmp`), or P-384's (`fnTmp6`) unless its
 products are written out (`Mod.inl`), with or without BMI2 and ADX; P-521's
@@ -343,6 +385,13 @@ def callOf (M : Mod) : Option (String × Prog isa) :=
   else if M.n = 6 ∧ M.fnN ∧ M.tmp = fnTmp6 then
     some (if M.adx then ("vg_p384_mul_mod_n" ++ "_adx", mulFnN6 true)
       else ("vg_p384_mul_mod_n", mulFnN6 false))
+  else none
+
+/-- The function that the sums modulo `M` (the differences, if `sub`) call, and its
+code: P-384's `p` where its products are calls (`callOf`); none otherwise. -/
+def sumOf (M : Mod) (sub : Bool) : Option (String × Prog isa) :=
+  if M.n = 6 ∧ M.sparse ∧ M.tmp = fnTmp6 ∧ M.inl = false ∧ M.mo = sumMod6.mo then
+    some (if sub then ("vg_p384_sub", subFn6) else ("vg_p384_add", addFn6))
   else none
 
 /-- Whether a product's offsets suit the functions of `n` words: for
