@@ -237,24 +237,31 @@ def digit : List Instr :=
 /-- The registers that a selection sums in. -/
 def Q (i : Nat) : VReg := [.v0, .v1, .v2, .v3, .v4, .v5].getD i .v0
 
-/-- The entry into slots 10 and 11. -/
-def select : List Instr :=
-  [.addImm .x .x16 .x0 1536, .movz .x .x17 1 0, .vop (.dup .d2 .v20 .x17), .vop (.movi0 .v19)] ++ (List.range 6).map (fun i => .vop (.movi0 (Q i))) ++
-  ((List.range 16).flatMap fun _ => ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
-    ((List.range 6).flatMap fun i => [.ldrq .v17 .x16 (16 * i), .vop (.bsel .bit (Q i) .v17 .v18)]) ++ ([.addImm .x .x16 .x16 96] : List Instr)) ++
-  [.addImm .x .x16 .x0 480] ++ (List.range 6).map fun i => .strq (Q i) .x16 (16 * i)
+/-- The sum's part from the entry at `x16 + 96 e`, whose number is in `v19`: the entry if that is the number in `v24`. -/
+def sel1 (e : Nat) : List Instr :=
+  ([.vop (.cmeq .d2 .v18 .v19 .v24), .vop (.add .d2 .v19 .v19 .v20)] : List Instr) ++
+    (List.range 3).flatMap fun i => [.ldpq .v16 .v17 .x16 (96 * e + 32 * i), .vop (.bsel .bit (Q (2 * i)) .v16 .v18),
+      .vop (.bsel .bit (Q (2 * i + 1)) .v17 .v18)]
+
+/-- The entry into slots 10 and 11, from all sixteen, two at a time. -/
+def select : Prog isa :=
+  .seq (.block ([.addImm .x .x16 .x0 1536, .movz .x .x17 1 0, .vop (.dup .d2 .v20 .x17), .vop (.movi0 .v19), .movz .x .x17 8 0] ++
+    (List.range 6).map fun i => .vop (.movi0 (Q i)))) <|
+  .seq (.loop (.block (sel1 0 ++ (sel1 1 ++ [.addImm .x .x16 .x16 192, .subImm .x .x17 .x17 1]))) (.nonzero .x .x17)) <|
+  .block ([.addImm .x .x16 .x0 480] ++ (List.range 6).map fun i => .strq (Q i) .x16 (16 * i))
 
 /-- The entry's `y` negated if the digit is negative. -/
 def negY : List Instr :=
   lod tl 11 ++ ([.movn .x .x24 0 0] : List Instr) ++ prime ++ subs true d6 ps tl ++ pick .x3 tl d6 ++ sto tl 11
 
 /-- The next digit's entry, into slots 10 and 11, which the doublings use for spills: its `y` negated if the digit is negative. -/
-def nextEntry : List Instr :=
-  [.umov .x .x4 .v30 0, .umov .x .x5 .v30 1] ++ digit ++ select ++ negY ++ ([.vop (.ins .d2 .v30 0 .x4), .vop (.ins .d2 .v30 1 .x5)] : List Instr)
+def nextEntry : Prog isa :=
+  .seq (.block (([.umov .x .x4 .v30 0, .umov .x .x5 .v30 1] : List Instr) ++ digit)) <| .seq select <|
+    .block (negY ++ ([.vop (.ins .d2 .v30 0 .x4), .vop (.ins .d2 .v30 1 .x5)] : List Instr))
 
 /-- Thirty-two times the accumulator, and the next digit's multiple of `P`, each step negating the accumulator. -/
 def body : Prog isa :=
-  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq (.block nextEntry) <| .seq (steps (maddS 10 11)) (.block Fe58.AArch64.next)
+  .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq dbl1 <| .seq nextEntry <| .seq (steps (maddS 10 11)) (.block Fe58.AArch64.next)
 
 /-- The number in slot `n` also in slot `o`. -/
 def cp (o n : Nat) : List Instr := lod tl n ++ sto tl o
