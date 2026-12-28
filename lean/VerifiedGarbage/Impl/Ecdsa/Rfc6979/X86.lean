@@ -100,7 +100,7 @@ def stk (d : Nat) : MemOp := { base := .esp, disp := d }
 /-! Where things are in the frame. -/
 def fK : Nat := 0
 def fV : Nat := 64
-/-- Our caller's `ebx`, `esi`, `edi` and `ebp`. -/
+/-- Our caller's `ebx`, `esi` and `edi` (no instruction writes `ebp`), and a free word. -/
 def fSave : Nat := 128
 /-- The digest length `D` and HMAC's block size `B`. -/
 def fDl : Nat := 144
@@ -133,8 +133,9 @@ def sSlot : Nat := 4096
 /-- A copy of HMAC's two states just after `init`, for the key `K`. -/
 def sSave : Nat := 4608
 
-/-- Our caller's registers, where the frame keeps them. -/
-def saved : List (Reg × Nat) := [(.ebx, fSave), (.esi, fSave + 4), (.edi, fSave + 8), (.ebp, fSave + 12)]
+/-- Our caller's registers, where the frame keeps them: the callee-saved ones but `ebp`, which no
+instruction writes. -/
+def saved : List (Reg × Nat) := [(.ebx, fSave), (.esi, fSave + 4), (.edi, fSave + 8)]
 
 /-- The functions an indirect call of each of a table's functions may
 reach: for each of `init`, `update` and `finalize`, that function of every

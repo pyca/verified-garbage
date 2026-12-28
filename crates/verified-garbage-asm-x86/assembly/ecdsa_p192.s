@@ -3123,7 +3123,6 @@ vg_ecdsa_p192_sign:
 	mov DWORD PTR [esp+128], ebx
 	mov DWORD PTR [esp+132], esi
 	mov DWORD PTR [esp+136], edi
-	mov DWORD PTR [esp+140], ebp
 	mov eax, DWORD PTR [esp+536]
 	mov ecx, DWORD PTR [eax+16]
 	mov DWORD PTR [esp+144], ecx
@@ -4126,7 +4125,6 @@ vg_ecdsa_p192_sign:
 	mov ebx, DWORD PTR [esp+128]
 	mov esi, DWORD PTR [esp+132]
 	mov edi, DWORD PTR [esp+136]
-	mov ebp, DWORD PTR [esp+140]
 	lea esp, [esp+512]
 	pxor xmm0, xmm0
 	mov ecx, 0

@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Layout
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Table
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.Frame
+import VerifiedGarbage.Proof.Pbkdf2.Whole.X86.AnyKeyCT
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86.Correct
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.X86.TaintErase
@@ -1076,6 +1077,16 @@ theorem body_okP_cfgT (R : RfcCurve) (tries : Nat) (vs : List HVar) : OkP (cfgT 
 theorem body_noSp (R : RfcCurve) (tries : Nat) (vs : List HVar) : NoSp (cfgT R tries vs).body :=
   NoSp.of_all (body_okP_cfgT R tries vs)
 
+theorem fnsFp_of (vs : List HVar) : FnsFp (fnsOf vs).init ∧ FnsFp (fnsOf vs).upd ∧ FnsFp (fnsOf vs).fin := by
+  refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq
+  · exact fpP_of_noFp (Proof.Pbkdf2.Whole.X86.Any.hmacInitAny_fp (F := w.F) w.ok)
+  · exact fpP_of_noFp w.ok.hH.updFp
+  · exact fpP_of_noFp w.ok.hfFp
+
+/-- No instruction of the frame's body writes `ebp`. -/
+theorem body_fp (R : RfcCurve) (tries : Nat) (vs : List HVar) : noFp (cfgT R tries vs).body = true :=
+  Code.all_of_allInstrs (body_fpP (c := cfgT R tries vs) R.blk (fnsFp_of vs) (fpP_of_noFp R.coreFp))
+
 /-- `esp` is written only by the frame's allocation and release. -/
 theorem signCode_sp (R : RfcCurve) (tries : Nat) (vs : List HVar) :
     (signCodeT R tries vs).all (fun i => !isa.writesSp i) = true := by
@@ -1094,7 +1105,7 @@ theorem signT_ok (hC : CurveT R T) {s : State} (h : (tabK R T vs).pre s) :
   obtain ⟨w, -, hw, hp⟩ := h
   unfold signCodeT signCode
   rw [cfgT_eq hC vs hw]
-  refine WP.mono (sign_ok (P := hashOf hC vs w hw) (body_noSp R T.tries vs) hp.1) fun s' ⟨hg, hpost⟩ =>
+  refine WP.mono (sign_ok (P := hashOf hC vs w hw) (body_noSp R T.tries vs) (body_fp R T.tries vs) hp.1) fun s' ⟨hg, hpost⟩ =>
     ⟨hg, fun w' _ hw' hp' => ?_⟩
   obtain ⟨hG, hH⟩ := same_hash hw hw' (hp'.2.symm.trans hp.2)
   rw [hG, hH]

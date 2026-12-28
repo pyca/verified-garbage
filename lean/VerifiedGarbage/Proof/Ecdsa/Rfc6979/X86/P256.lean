@@ -107,6 +107,7 @@ def p256 (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86.Inv.InvSou
       p256SignCT signComb_spMul
       s t tr₁ tr₂ s' t' (core_pre_256 hs) (core_pre_256 ht) (core_pub_256 hp)
   coreNs := by exact signComb_sp.1
+  coreFp := by exact signComb_fp
   coreStack := by exact signComb_sp.2
   blk := p256_blk
 

@@ -68,6 +68,7 @@ def brainpoolp256r1 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Proo
   coreCT := coreCT_comb (Proof.Ecdsa.X86.BrainpoolP256r1.brainpoolp256r1Comb_ok hI) hL (Proof.Ecdsa.X86.BrainpoolP256r1.brainpoolp256r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP256r1.brainpoolp256r1Comb_shape
     (Proof.Ecdsa.X86.BrainpoolP256r1.brainpoolp256r1Comb_gMul hL hI) Proof.Ecdsa.X86.BrainpoolP256r1.signCT Proof.Ecdsa.X86.BrainpoolP256r1.signComb_sp
   coreNs := Proof.Ecdsa.X86.BrainpoolP256r1.signComb_sp.1
+  coreFp := Proof.Ecdsa.X86.BrainpoolP256r1.signComb_fp
   coreStack := Proof.Ecdsa.X86.BrainpoolP256r1.signComb_sp.2
   blk := brainpoolp256r1_blk
 

@@ -276,19 +276,17 @@ theorem restoreRegs_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) :
     WP isa (.block Cfg.restoreRegs) u fun u' => Ctx L g m₀ u' ∧ u'.mem = u.mem ∧ u'.gpr .eax = u.gpr .eax ∧
       ∀ p ∈ saved, u'.gpr p.1 = g p.1 := by
   rw [show Cfg.restoreRegs = [.mov .ebx (.mem (stk 128))] ++ ([.mov .esi (.mem (stk 132))] ++
-    ([.mov .edi (.mem (stk 136))] ++ [.mov .ebp (.mem (stk 140))])) from rfl]
+    [.mov .edi (.mem (stk 136))]) from rfl]
   refine WP.block_append (WP.mono (restoreOne_ok hL hc (by decide) (by decide)) fun u₁ h₁ => ?_)
   refine WP.block_append (WP.mono (restoreOne_ok hL h₁.ctx (by decide) (by decide)) fun u₂ h₂ => ?_)
-  refine WP.block_append (WP.mono (restoreOne_ok hL h₂.ctx (by decide) (by decide)) fun u₃ h₃ => ?_)
-  refine WP.mono (restoreOne_ok hL h₃.ctx (by decide) (by decide)) fun u₄ h₄ =>
-    ⟨h₄.ctx, by rw [h₄.mem, h₃.mem, h₂.mem, h₁.mem], ?_, fun p hp => ?_⟩
-  · rw [h₄.keep _ (by decide), h₃.keep _ (by decide), h₂.keep _ (by decide), h₁.keep _ (by decide)]
+  refine WP.mono (restoreOne_ok hL h₂.ctx (by decide) (by decide)) fun u₃ h₃ =>
+    ⟨h₃.ctx, by rw [h₃.mem, h₂.mem, h₁.mem], ?_, fun p hp => ?_⟩
+  · rw [h₃.keep _ (by decide), h₂.keep _ (by decide), h₁.keep _ (by decide)]
   · simp only [saved, fSave, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl
-    · rw [h₄.keep _ (by decide), h₃.keep _ (by decide), h₂.keep _ (by decide), h₁.val]
-    · rw [h₄.keep _ (by decide), h₃.keep _ (by decide), h₂.val]
-    · rw [h₄.keep _ (by decide), h₃.val]
-    · exact h₄.val
+    rcases hp with rfl | rfl | rfl
+    · rw [h₃.keep _ (by decide), h₂.keep _ (by decide), h₁.val]
+    · rw [h₃.keep _ (by decide), h₂.val]
+    · exact h₃.val
 
 /-- `k` zero words stored at the frame's top. -/
 theorem zeroH_ok (hL : L.Ok) {u : State} (hc : Ctx L g m₀ u) : ∀ k ≤ 90,

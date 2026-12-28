@@ -80,6 +80,7 @@ def brainpoolp320r1 (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) : RfcCurve
   coreCT := coreCT_comb (Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_ok) hL (Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_tables hL) rfl Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_shape
     (Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1Comb_gMul hL) Proof.Ecdsa.X86.BrainpoolP320r1.signCT Proof.Ecdsa.X86.BrainpoolP320r1.signComb_sp
   coreNs := Proof.Ecdsa.X86.BrainpoolP320r1.signComb_sp.1
+  coreFp := Proof.Ecdsa.X86.BrainpoolP320r1.signComb_fp
   coreStack := Proof.Ecdsa.X86.BrainpoolP320r1.signComb_sp.2
   blk := brainpoolp320r1_blk
 
