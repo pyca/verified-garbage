@@ -246,6 +246,8 @@ structure CtrImpl where
   nosp : NoSp code
   stack : stackUse code ≤ 1580
   spSafe : code.all (fun i => !isa.writesSp i) = true
+  /-- It never writes `ebp`. -/
+  fp : noFp code = true
   /-- What the name of `vg_camellia_ctr_final`'s instance that calls it ends
   with (nothing for the baseline implementation). -/
   suffix : String
@@ -1191,7 +1193,7 @@ theorem mid_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Whole s₀ s) (h
 theorem restore_eq : ctrFinalRestore = .mov .eax (argOp 5) :: (Spill.restoreCode .eax finalSaved ++ []) := rfl
 
 theorem end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ s) :
-    WP isa (.block ctrFinalRestore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block ctrFinalRestore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   obtain big := big_of h.frame
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hs : Spill.Saved s.mem ((fV s₀).setWidth 64 + BitVec.ofNat 64 ·) s₀.gpr finalSaved :=
@@ -1214,18 +1216,30 @@ theorem end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ s) :
   · have := AesCfb.X86.finalSaved_fits.1 p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, hrw, hp.rd, hp.wr]
     exact ⟨cSv s₀, by simp, Offset.contains_base _ (by omega_using [this]) (by omega_using [this])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, by rw [r₂.mem, u₁.mem]⟩
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩,
+    by rw [r₂.mem, u₁.mem]⟩
   rw [r₂.mem, u₁.mem]; exact hp.ret_keep big
 
 /-! ## The whole function -/
 
+/-- No instruction of the function, or of the implementation it calls, writes `ebp`. -/
+theorem ctrFinal_fp (ci : CtrImpl) : noFp (ctrFinal ci.name ci.code) = true := by
+  obtain hc := ci.fp
+  simp only [noFp, Taint.clobbers, Taint.dst] at hc
+  simp only [noFp, Code.all, Impl.Camellia.X86.ctrFinalSave, Impl.Camellia.X86.ctrFinalArgs, Impl.Camellia.X86.ctrCall, Impl.Camellia.X86.ctrFinalTailArgs, Impl.Camellia.X86.ctrFinalXorArgs, Impl.Camellia.X86.ctrFinalRestore, Impl.Camellia.X86.ctrFinalTail, Impl.Camellia.X86.ctrFinal, Impl.AesCfb.X86.tailTest, Impl.AesCfb.X86.finalSaved,
+    Impl.AesCtr.X86.zeroSlots, Impl.Modes.X86.tailByte, List.all_append, List.all_cons, List.all_nil,
+    List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hc, Bool.and_true]
+  decide
+
 theorem final_wp {s₀ : State} (hp : CPre s₀) :
     WP isa (ctrFinal ci.name ci.code) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done s₀ s₁ ∧ s'.mem = s₁.mem := by
+  refine WP.of_fp (ctrFinal_fp ci) ?_
   refine WP.seq (WP.mono (setup_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (whole_wp hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (test_wp hp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
   refine WP.seq (WP.mono (mid_wp hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (end_wp hp h₄) fun _ ⟨g, m⟩ => ⟨g, s₄, h₄, m⟩
+  exact WP.mono (end_wp hp h₄) fun _ ⟨g, m⟩ hbp => ⟨g hbp, s₄, h₄, m⟩
 
 /-- `Spec.Ctr.CryptFinal`, from what the function leaves. -/
 theorem final_post {s₀ s₁ s' : State} (h : Done s₀ s₁) (hm : s'.mem = s₁.mem) : ctrFinalX86.post s₀ s' := by

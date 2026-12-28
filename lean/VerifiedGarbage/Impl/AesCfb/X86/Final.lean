@@ -48,7 +48,7 @@ open VG.Impl.AesOfb.X86 (ivArgs)
 open VG.Impl.Modes.X86 (tailByte)
 
 /-- The slots of the registers this code saves, in `save`. -/
-def finalSaved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+def finalSaved : List (Reg × Nat) := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 /-- `save` (our stack argument 6) to `eax`, and the registers saved there. -/
 def finalSave : List Instr := .mov .eax (argOp 6) :: finalSaved.map fun p => .store (at_ .eax p.2) p.1

@@ -972,7 +972,7 @@ theorem final_mid_wp (v : BlocksImpl) {M : Mode} {sk : Nat} {s₀ : State} (hp :
 theorem restore_eq : finalRestore = .mov .eax (argOp 6) :: (Spill.restoreCode .eax finalSaved ++ []) := rfl
 
 theorem final_end_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s : State} (h : Done M sk s₀ s) :
-    WP isa (.block finalRestore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block finalRestore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   obtain big := big_of h.frame
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hs : Spill.Saved s.mem ((fV s₀).setWidth 64 + BitVec.ofNat 64 ·) s₀.gpr finalSaved :=
@@ -993,21 +993,34 @@ theorem final_end_wp {M : Mode} {sk : Nat} {s₀ : State} (hp : FPre sk s₀) {s
   · have := finalSaved_fits.1 p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, hrw, hp.rd, hp.wr]
     exact ⟨fSv s₀, by simp, Offset.contains_base _ (by omega_using [this]) (by omega_using [this])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, by rw [r₂.mem, u₁.mem]⟩
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩,
+    by rw [r₂.mem, u₁.mem]⟩
   rw [r₂.mem, u₁.mem]; exact hp.ret_keep big
 
 /-! ## The whole function -/
 
+/-- No instruction of the function writes `ebp`, if none of `whole` and `b` does. -/
+theorem final_fp {name : String} {whole : Prog isa} {b : Impl.Aes.X86.Blocks} (hw : noFp whole = true)
+    (hb : noFp b.code = true) : noFp (final name whole b) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at hw hb
+  simp only [noFp, Code.all, final, finalSave, finalSaved, wholeArgs, wholeCall, tailTest, finalTail,
+    Impl.AesOfb.X86.ivArgs, Impl.AesCbc.X86.blkCall, xorArgs, Impl.Modes.X86.tailByte, finalRestore,
+    List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hw, hb, Bool.and_true]
+  decide
+
 theorem final_wp {M : Mode} {sk : Nat} {name : String} {whole : Prog isa}
     (hv : ∀ s, (wholeX86 M sk).pre s →
       ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (wholeX86 M sk).post s s')
-    (hsp : NoSp whole) (hst : stackUse whole ≤ sk) (v : BlocksImpl) {s₀ : State} (hp : FPre sk s₀) :
+    (hsp : NoSp whole) (hst : stackUse whole ≤ sk) (hw : noFp whole = true) (v : BlocksImpl) {s₀ : State}
+    (hp : FPre sk s₀) :
     WP isa (final name whole v.enc) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done M sk s₀ s₁ ∧ s'.mem = s₁.mem := by
+  refine WP.of_fp (final_fp hw v.encFp) ?_
   refine WP.seq (WP.mono (final_setup_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (whole_wp hv hsp hst hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (final_test_wp hp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
   refine WP.seq (WP.mono (final_mid_wp v hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ => ⟨g, s₄, h₄, m⟩
+  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ hbp => ⟨g hbp, s₄, h₄, m⟩
 
 /-- The specification's results, from what the function leaves. -/
 theorem final_post {enc : Bool} {sk : Nat} {s₀ s₁ s' : State} (h : Done (cfbMode enc) sk s₀ s₁) (hm : s'.mem = s₁.mem) :
@@ -1025,9 +1038,10 @@ theorem final_post {enc : Bool} {sk : Nat} {s₀ s₁ s' : State} (h : Done (cfb
 theorem final_correct {enc : Bool} {sk : Nat} {name : String} {whole : Prog isa}
     (hv : ∀ s, (wholeX86 (cfbMode enc) sk).pre s →
       ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (wholeX86 (cfbMode enc) sk).post s s')
-    (hsp : NoSp whole) (hst : stackUse whole ≤ sk) (v : BlocksImpl) (s : State) (hs : (finalX86 enc sk).pre s) :
+    (hsp : NoSp whole) (hst : stackUse whole ≤ sk) (hw : noFp whole = true) (v : BlocksImpl) (s : State)
+    (hs : (finalX86 enc sk).pre s) :
     ∃ t s', Exec isa (final name whole v.enc) s t s' ∧ abiPreserved s s' ∧ (finalX86 enc sk).post s s' := by
-  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp hv hsp hst v (FPre.of hs)
+  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp hv hsp hst hw v (FPre.of hs)
   exact ⟨t, s', he, hg, final_post h₁ hm⟩
 
 /-! ## Constant time -/
@@ -1287,7 +1301,8 @@ theorem decryptFinal_spSafe (v : BlocksImpl) :
 theorem encryptFinal_verified (v : BlocksImpl) :
     Verified X86.target (encryptFinal (encryptCode v) v.enc v.suffix) (finalScratchContract true 24) :=
   Verified.of_correct
-    (final_correct (fun s hs => encryptCode_correct v s hs.1) (encryptCode_noSp v) (encryptCode_stack v) v)
+    (final_correct (fun s hs => encryptCode_correct v s hs.1) (encryptCode_noSp v) (encryptCode_stack v)
+      (encryptCode_fp v) v)
     (final_ct (fun s hs => encryptCode_correct v s hs.1)
       (fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => encryptCode_ct v s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1) (encryptCode_noSp v)
       (encryptCode_stack v) v)
@@ -1297,7 +1312,7 @@ theorem decryptFinal_verified (v : BlocksImpl) :
     Verified X86.target (decryptFinal (decryptCode v) v.enc v.suffix)
       (finalScratchContract false (decStack v)) :=
   Verified.of_correct
-    (final_correct (decryptCode_correct v) (decryptCode_noSp v) (decryptCode_stack v) v)
+    (final_correct (decryptCode_correct v) (decryptCode_noSp v) (decryptCode_stack v) (decryptCode_fp v) v)
     (final_ct (decryptCode_correct v) (decryptCode_ct v) (decryptCode_noSp v) (decryptCode_stack v) v)
     (final_implies false (decStack_le v))
 

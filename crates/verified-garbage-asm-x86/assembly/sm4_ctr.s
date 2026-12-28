@@ -1308,7 +1308,6 @@ vg_sm4_ctr_final_aesni:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov eax, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
@@ -1369,7 +1368,6 @@ vg_sm4_ctr_final_aesni:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+24], xmm0
@@ -1428,7 +1426,6 @@ vg_sm4_ctr_final:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov eax, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+8]
 	mov ebx, DWORD PTR [esp+12]
@@ -1489,7 +1486,6 @@ vg_sm4_ctr_final:
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
 	mov edi, DWORD PTR [eax+8]
-	mov ebp, DWORD PTR [eax+12]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	movdqu XMMWORD PTR [esp+24], xmm0

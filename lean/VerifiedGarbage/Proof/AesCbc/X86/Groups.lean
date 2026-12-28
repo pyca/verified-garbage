@@ -1771,6 +1771,14 @@ theorem framed_spSafe (b : Impl.Aes.X86.Blocks) (cbc : Bool) (h : b.code.all (fu
   simp only [framed, Impl.StackScratch.X86.withStackScratch, groups, body, Impl.AesOcb.X86.blocksFrame, Code.all, h]
   cases cbc <;> decide +kernel
 
+/-- No instruction of `framed b cbc`, or of `b`, writes `ebp`. -/
+theorem framed_fp (b : Impl.Aes.X86.Blocks) (cbc : Bool) (hb : noFp b.code = true) :
+    noFp (framed b cbc) = true := by
+  obtain h := groups_fp b cbc hb
+  simp only [noFp] at h
+  simp only [noFp, framed, Impl.StackScratch.X86.withStackScratch, Code.all, h, Bool.and_true]
+  decide
+
 /-! ## `Verified` -/
 
 theorem frameSat_pre (post : Spec.Cbc.aesSig.Post X86.abi.ptrBits) :

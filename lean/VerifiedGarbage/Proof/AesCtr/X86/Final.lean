@@ -1385,7 +1385,7 @@ theorem final_mid_wp {name : String} {whole : Prog isa}
 /-! ## Restoring the registers -/
 
 theorem final_end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ s) :
-    WP isa (.block finalRestore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem := by
+    WP isa (.block finalRestore) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ s'.mem = s.mem := by
   obtain big := big_of h.frame
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hs : Spill.Saved s.mem ((fV s₀).setWidth 64 + BitVec.ofNat 64 ·) s₀.gpr finalSaved :=
@@ -1409,21 +1409,34 @@ theorem final_end_wp {s₀ : State} (hp : CPre s₀) {s : State} (h : Done s₀ 
   · have := AesCfb.X86.finalSaved_fits.1 p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, hrw, hp.rd, hp.wr]
     exact ⟨cSv s₀, by simp, Offset.contains_base _ (by omega_using [this]) (by omega_using [this])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, by rw [r₂.mem, u₁.mem]⟩
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩,
+    by rw [r₂.mem, u₁.mem]⟩
   rw [r₂.mem, u₁.mem]; exact hp.ret_keep big
 
 /-! ## The whole function -/
 
+/-- No instruction of the function writes `ebp`, if none of `whole` does. -/
+theorem final_fp {name : String} {whole : Prog isa} (hw : noFp whole = true) : noFp (final name whole) = true := by
+  simp only [noFp, Taint.clobbers, Taint.dst] at hw
+  simp only [noFp, Code.all, final, Impl.AesCfb.X86.finalSave, Impl.AesCfb.X86.finalSaved,
+    Impl.AesCfb.X86.wholeArgs, Impl.AesCfb.X86.wholeCall, Impl.AesCfb.X86.tailTest, finalTail,
+    Impl.AesCtr.X86.tailArgs, Impl.AesCtr.X86.zeroBlock, Impl.AesCtr.X86.zeroSlots, Impl.AesCtr.X86.tailMoves,
+    Impl.AesCtr.X86.xorArgs, Impl.Modes.X86.tailByte, Impl.AesCfb.X86.finalRestore,
+    List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst, hw, Bool.and_true]
+  decide
+
 theorem final_wp {name : String} {whole : Prog isa}
     (hv : ∀ s, (modeX86 AesCtr.ctrMode).pre s →
       ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (modeX86 AesCtr.ctrMode).post s s')
-    (hsp : NoSp whole) (hst : stackUse whole = 24) {s₀ : State} (hp : CPre s₀) :
+    (hsp : NoSp whole) (hst : stackUse whole = 24) (hw : noFp whole = true) {s₀ : State} (hp : CPre s₀) :
     WP isa (final name whole) s₀ fun s' => abiPreserved s₀ s' ∧ ∃ s₁, Done s₀ s₁ ∧ s'.mem = s₁.mem := by
+  refine WP.of_fp (final_fp hw) ?_
   refine WP.seq (WP.mono (final_setup_wp hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (whole_wp hv hsp hst hp h₁) fun s₂ h₂ => ?_)
   refine WP.seq (WP.mono (final_test_wp hp h₂) fun s₃ ⟨h₃, z₃⟩ => ?_)
   refine WP.seq (WP.mono (final_mid_wp hv hsp hst hp h₃ z₃) fun s₄ h₄ => ?_)
-  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ => ⟨g, s₄, h₄, m⟩
+  exact WP.mono (final_end_wp hp h₄) fun _ ⟨g, m⟩ hbp => ⟨g hbp, s₄, h₄, m⟩
 
 /-- `Spec.Ctr.CryptFinal`, from what the function leaves. -/
 theorem final_post {s₀ s₁ s' : State} (h : Done s₀ s₁) (hm : s'.mem = s₁.mem) : ctrFinalX86.post s₀ s' := by
@@ -1435,9 +1448,9 @@ theorem final_post {s₀ s₁ s' : State} (h : Done s₀ s₁) (hm : s'.mem = s�
 theorem final_correct {name : String} {whole : Prog isa}
     (hv : ∀ s, (modeX86 AesCtr.ctrMode).pre s →
       ∃ t s', Exec isa whole s t s' ∧ abiPreserved s s' ∧ (modeX86 AesCtr.ctrMode).post s s')
-    (hsp : NoSp whole) (hst : stackUse whole = 24) (s : State) (hs : ctrFinalX86.pre s) :
+    (hsp : NoSp whole) (hst : stackUse whole = 24) (hw : noFp whole = true) (s : State) (hs : ctrFinalX86.pre s) :
     ∃ t s', Exec isa (final name whole) s t s' ∧ abiPreserved s s' ∧ ctrFinalX86.post s s' := by
-  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp hv hsp hst (CPre.of hs)
+  obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ := final_wp hv hsp hst hw (CPre.of hs)
   exact ⟨t, s', he, hg, final_post h₁ hm⟩
 
 /-! ## Constant time -/
@@ -1651,7 +1664,9 @@ theorem whole_ok (v : BlocksImpl) : ∀ s, (modeX86 AesCtr.ctrMode).pre s →
 
 theorem cryptFinal_verified (v : BlocksImpl) :
     Verified X86.target (cryptFinal v.enc v.suffix) finalScratchContract :=
-  Verified.of_correct (final_correct (whole_ok v) (crypt_noSp v) (crypt_stack v))
+  Verified.of_correct (final_correct (whole_ok v) (crypt_noSp v) (crypt_stack v)
+      (Proof.AesCbc.X86.ends_fp (mid := .loop (body v.enc) .ne) (by simpa [noFp, Code.all] using body_fp v)
+        (by decide)))
     (final_ct (whole_ok v) (AesCbc.X86.whole_ct (body_ok v) (body_ct v)) (crypt_noSp v) (crypt_stack v))
     final_implies
 

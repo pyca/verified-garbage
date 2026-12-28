@@ -134,6 +134,13 @@ theorem cryptCode_spSafe (v : BlocksImpl) : (cryptCode v).all (fun i => !isa.wri
   · exact Chained.spSafe h
   · exact crypt_spSafe v
 
+/-- No instruction of `cryptCode v`, or of the block function it calls, writes `ebp`. -/
+theorem cryptCode_fp (v : BlocksImpl) : noFp (cryptCode v) = true := by
+  rcases cryptCode_cases v with ⟨c, h, e⟩ | e <;> rw [e]
+  · exact Chained.fp h
+  · exact Proof.AesCbc.X86.ends_fp (mid := .loop (body v.enc) .ne) (by simpa [noFp, Code.all] using body_fp v)
+      (by decide)
+
 end VG.Proof.AesOfb.X86
 
 end
@@ -217,7 +224,8 @@ theorem final_correct (v : BlocksImpl) (hsp : NoSp (cryptCode v)) (hst : stackUs
     ∃ t s', Exec isa (cryptFinal (cryptCode v) v.enc v.suffix) s t s' ∧ abiPreserved s s' ∧
       ofbFinalX86.post s s' := by
   obtain ⟨t, s', he, hg, s₁, h₁, hm⟩ :=
-    final_wp (M := ofbMode) (fun s hs => cryptCode_correct v s hs.1) hsp hst v (FPre.of (enc := true) hs)
+    final_wp (M := ofbMode) (fun s hs => cryptCode_correct v s hs.1) hsp hst (cryptCode_fp v) v
+      (FPre.of (enc := true) hs)
   exact ⟨t, s', he, hg, final_post h₁ hm⟩
 
 /-! ## The code's properties -/
