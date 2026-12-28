@@ -348,8 +348,8 @@ def batchG (h : Bool) : Prog isa :=
        .store (sc (win + 8)) .eax] ++ setConst 2 (win + 12) (1 + 2 ^ 96)),
     wordSteps win 30,
     .block coefMasks,
-    row wid false fgArr fgSz o [u, v] [u, v],
-    row wid false fgArr fgSz (o + 4) [q, r] [q, r]]
+    row wid fgArr fgSz o [u, v] none [u, v],
+    row wid fgArr fgSz (o + 4) [q, r] none [q, r]]
 
 /-- `gcd(m, x)` (`m = [aGm]` odd, `x = [aGx]`) into `[aG]`: `f = m`, `g = x + (m if x is even)`
 interleaved, an odd number (at least `3 (w + 2)`) of fused batches, `|f|`. -/

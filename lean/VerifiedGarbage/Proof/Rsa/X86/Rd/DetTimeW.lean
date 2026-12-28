@@ -193,8 +193,8 @@ structure GwChecks (i o : Nat) : Prop where
   start : gwOk (.block (VG.Proof.Rsa.X86.InvBatchRt.F.startF wid i))
   steps : gwOk (VG.Impl.Weierstrass.X86.Inv.wordSteps win 30)
   masks : gwOk (.block coefMasks)
-  r₁ : RowChecks wid false fgArr fgSz o [tU i, tV i] [tU i, tV i]
-  r₂ : RowChecks wid false fgArr fgSz (o + 4) [tQ i, tR i] [tQ i, tR i]
+  r₁ : RowChecks wid fgArr fgSz o [tU i, tV i] none [tU i, tV i]
+  r₂ : RowChecks wid fgArr fgSz (o + 4) [tQ i, tR i] none [tQ i, tR i]
 
 theorem gw_eW (g : Geo) : g.W = 4 * g.n + 6 := by
   simp only [Geo.W, VG.Impl.Rsa.X86.Recover.wide, VG.Impl.Rsa.X86.Recover.width]; omega_using []
@@ -208,8 +208,8 @@ theorem gw_nw (F : GwFit g) : 160 + 16 * (8 * VG.Proof.Rsa.X86.InvBatchRt.nw (16
 theorem gwBatchCode (F : GwFit g) {i o : Nat} (hio : i = 0 ∧ o = 8 ∨ i = 8 ∧ o = 0) (K : GwChecks i o) :
     RelCT isa (gwB g C) (seqs [.block (VG.Proof.Rsa.X86.InvBatchRt.F.startF wid i),
       VG.Impl.Weierstrass.X86.Inv.wordSteps win 30, .block coefMasks,
-      row wid false fgArr fgSz o [tU i, tV i] [tU i, tV i],
-      row wid false fgArr fgSz (o + 4) [tQ i, tR i] [tQ i, tR i]]) (gwB g C) := by
+      row wid fgArr fgSz o [tU i, tV i] none [tU i, tV i],
+      row wid fgArr fgSz (o + 4) [tQ i, tR i] none [tQ i, tR i]]) (gwB g C) := by
   have fit := F.fit
   have lo := F.lo
   obtain eW := gw_eW g
@@ -244,19 +244,19 @@ theorem gwBatchCode (F : GwFit g) {i o : Nat} (hio : i = 0 ∧ o = 8 ∨ i = 8 �
   refine RelCT.seq (relStartF (by omega_using [hio, efs]) hnw K.start) ?_
   refine RelCT.seq (relWordSteps (stable_true _) hnw K.steps.choose_spec) ?_
   refine RelCT.seq (relCoefMasks (i := i) K.masks) ?_
-  refine RelCT.seq (relRow H₁ K.r₁) ?_
-  exact (relRow H₂ K.r₂).mono (fun _ _ h => h)
+  refine RelCT.seq (relRow (pt := none) H₁ K.r₁) ?_
+  exact (relRow (pt := none) H₂ K.r₂).mono (fun _ _ h => h)
     fun _ _ ⟨ps, pt⟩ => ⟨⟨ps.1, ps.2.1, ps.2.2.1, trivial, trivial⟩, ⟨pt.1, pt.2.1, pt.2.2.1, trivial, trivial⟩⟩
 
 theorem gw_batchT : VG.Impl.Rsa.X86.RecoverDetRt.batchG true = seqs [.block (VG.Proof.Rsa.X86.InvBatchRt.F.startF wid 0),
     VG.Impl.Weierstrass.X86.Inv.wordSteps win 30, .block coefMasks,
-    row wid false fgArr fgSz 8 [tU 0, tV 0] [tU 0, tV 0],
-    row wid false fgArr fgSz (8 + 4) [tQ 0, tR 0] [tQ 0, tR 0]] := rfl
+    row wid fgArr fgSz 8 [tU 0, tV 0] none [tU 0, tV 0],
+    row wid fgArr fgSz (8 + 4) [tQ 0, tR 0] none [tQ 0, tR 0]] := rfl
 
 theorem gw_batchF : VG.Impl.Rsa.X86.RecoverDetRt.batchG false = seqs [.block (VG.Proof.Rsa.X86.InvBatchRt.F.startF wid 8),
     VG.Impl.Weierstrass.X86.Inv.wordSteps win 30, .block coefMasks,
-    row wid false fgArr fgSz 0 [tU 8, tV 8] [tU 8, tV 8],
-    row wid false fgArr fgSz (0 + 4) [tQ 8, tR 8] [tQ 8, tR 8]] := rfl
+    row wid fgArr fgSz 0 [tU 8, tV 8] none [tU 8, tV 8],
+    row wid fgArr fgSz (0 + 4) [tQ 8, tR 8] none [tQ 8, tR 8]] := rfl
 
 theorem gwChecks₀ : GwChecks 0 8 :=
   ⟨⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩, ⟨_, by taint_decide⟩,

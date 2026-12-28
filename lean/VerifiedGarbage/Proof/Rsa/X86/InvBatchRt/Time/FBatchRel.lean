@@ -592,11 +592,11 @@ structure BatchChecks (L : Lay) (i o : Nat) : Prop where
   start : Ok L (.block (startF L i))
   steps : Ok L (VG.Impl.Weierstrass.X86.Inv.wordSteps win 30)
   masks : Ok L (.block coefMasks)
-  r₁ : RowChecks L false fgArr fgSz o [tU i, tV i] [tU i, tV i]
-  r₂ : RowChecks L false fgArr fgSz (o + 4) [tQ i, tR i] [tQ i, tR i]
+  r₁ : RowChecks L fgArr fgSz o [tU i, tV i] none [tU i, tV i]
+  r₂ : RowChecks L fgArr fgSz (o + 4) [tQ i, tR i] none [tQ i, tR i]
   mdme : Ok L (.block (mdme L i))
-  r₃ : RowChecks L true deArr deSz o [tU i, tV i, tD] [tU i, tV i]
-  r₄ : RowChecks L true deArr deSz (o + 4) [tQ i, tR i, tE] [tQ i, tR i]
+  r₃ : RowChecks L deArr deSz o [tU i, tV i] (some tD) [tU i, tV i]
+  r₄ : RowChecks L deArr deSz (o + 4) [tQ i, tR i] (some tE) [tQ i, tR i]
 
 theorem relBatchCodeF (F : Fits Z len) {i o : Nat} (hio : i = 0 ∧ o = 8 ∨ i = 8 ∧ o = 0) (K : BatchChecks L i o) :
     RelCT isa (Both L B Z len N (nw len) args sp C T2) (batchCodeF L i o)
@@ -654,10 +654,10 @@ theorem relBatchCodeF (F : Fits Z len) {i o : Nat} (hio : i = 0 ∧ o = 8 ∨ i 
   refine RelCT.seq (relStartF (by omega_using [hio, efs]) F1 K.start) ?_
   refine RelCT.seq (relWordSteps (stable_true _) F1 (K.steps.choose_spec)) ?_
   refine RelCT.seq (relCoefMasks (i := i) K.masks) ?_
-  refine RelCT.seq (relRow H₁ K.r₁) ?_
-  refine RelCT.seq (relRow H₂ K.r₂) ?_
+  refine RelCT.seq (relRow (pt := none) H₁ K.r₁) ?_
+  refine RelCT.seq (relRow (pt := none) H₂ K.r₂) ?_
   refine RelCT.seq (relMdme (by omega_using [hio, eds]) K.mdme) ?_
-  refine RelCT.seq (relRow H₃ K.r₃) ?_
-  exact (relRow H₄ K.r₄).mono (fun _ _ h => mono4 _ _ h) toBoth
+  refine RelCT.seq (relRow (ts := [tU i, tV i]) (pt := some tD) H₃ K.r₃) ?_
+  exact (relRow (ts := [tQ i, tR i]) (pt := some tE) H₄ K.r₄).mono (fun _ _ h => mono4 _ _ h) toBoth
 
 end VG.Proof.Rsa.X86.InvBatchRt.Time

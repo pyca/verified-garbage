@@ -447,10 +447,10 @@ def batchCodeF (L : Lay) (i o : Nat) : Prog isa :=
   let q : Term := ⟨i, win + 20, sMu + 8⟩
   let r : Term := ⟨i + 4, win + 24, sMu + 12⟩
   seqs [.block (startF L i), VG.Impl.Weierstrass.X86.Inv.wordSteps win 30, .block coefMasks,
-    row L false fgArr fgSz o [u, v] [u, v], row L false fgArr fgSz (o + 4) [q, r] [q, r],
+    row L fgArr fgSz o [u, v] none [u, v], row L fgArr fgSz (o + 4) [q, r] none [q, r],
     .block (mdme L i),
-    row L true deArr deSz o [u, v, ⟨16, sMd + 8, sMm⟩] [u, v],
-    row L true deArr deSz (o + 4) [q, r, ⟨16, sMd + 12, sMm + 4⟩] [q, r]]
+    row L deArr deSz o [u, v] (some ⟨16, sMd + 8, sMm⟩) [u, v],
+    row L deArr deSz (o + 4) [q, r] (some ⟨16, sMd + 12, sMm + 4⟩) [q, r]]
 
 theorem batchF_eq (L : Lay) (h : Bool) :
     batchF L h = batchCodeF L (if h then 0 else 8) (if h then 8 else 0) := by

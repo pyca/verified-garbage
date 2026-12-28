@@ -83,7 +83,7 @@ namespace VG.Proof.Rsa.X86.InvBatchRt.Time
 open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Rsa.X86.KeyRt VG.Impl.Rsa.X86.InvBatchRt
 open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Rsa.X86.KeyRt VG.Proof.Rsa.X86.InvBatchRt
 open VG.Proof.Weierstrass (Unch)
-open VG.Proof.Rsa.X86.InvBatchRt.F (maskW TermOk wordN_ok wordW_ok termSum acc64 acc96 advCmp_ok addEsi_ok
+open VG.Proof.Rsa.X86.InvBatchRt.F (maskW TermOk wordAny_ok allT termSum acc64 advCmp_ok addEsi_ok
   topFixes_ok lastWord_ok mul_step mul_mono rowSetup_ok HdrFrame)
 
 /-- The masks of `ms` are their coefficients' signs. -/
@@ -175,38 +175,28 @@ theorem keepE {s t : State} {rs : List Reg} {ws : List (Nat × Nat)} {ms : List 
 /-! ## Each run's frame -/
 
 /-- A word of a row writes only its output word and `sP`. -/
-theorem wordFr {s : State} {W : Addr} {bytes e sz o k y : Nat} {wide : Bool} (ws : Ws s W bytes)
+theorem wordFr {s : State} {W : Addr} {bytes e sz o k y : Nat} {pt : Option Term} (ws : Ws s W bytes)
     (di : PtrAt s W .edi 0) (si : PtrAt s W .esi e) {ts : List Term}
-    (hts : ∀ t ∈ ts, t.c + 4 ≤ bytes ∧ t.m + 4 ≤ bytes ∧ e + (t.x + k) + 4 ≤ bytes)
-    (hm : ∀ t ∈ ts, s.mem.readW (off W t.m) 32 = maskW (s.mem.readW (off W t.c) 32))
+    (hts : ∀ t ∈ allT ts pt, t.c + 4 ≤ bytes ∧ t.m + 4 ≤ bytes ∧ e + (t.x + k) + 4 ≤ bytes)
+    (hm : ∀ t ∈ allT ts pt, s.mem.readW (off W t.m) 32 = maskW (s.mem.readW (off W t.c) 32))
     (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes)
     (hP : sP + 4 ≤ bytes) :
-    WP isa (.block (wordI wide ts sz o k)) s fun u =>
+    WP isa (.block (wordI ts pt sz o k)) s fun u =>
       Unch W [(y, 4), (sP, 4)] s.mem u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  obtain ok : ∀ t ∈ ts.map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t := by
+  obtain ok : ∀ t ∈ (allT ts pt).map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t := by
     intro t ht
     obtain ⟨t', ht', rfl⟩ := List.mem_map.mp ht
     obtain ⟨h1, h2, h3⟩ := hts t' ht'
     exact ⟨h1, h2, by simp only; omega_using [h3], hm t' ht'⟩
   have nw := ws.nowrap
-  obtain hb := (s.gpr .ebx).isLt; have hc := (s.gpr .ecx).isLt; have hp := (s.gpr .ebp).isLt
-  cases wide with
-  | false =>
-    refine WP.mono (wordN_ok ws di si ok hy hyb he (C := ((acc64 s : Int) + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) + 2 ^ 63) % 2 ^ 64 - 2 ^ 63 -
-        termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-      (by simp only [acc64]; omega_using []) (by omega_using []) (by omega_using [])) fun u ⟨mu, _, _, ku⟩ => ⟨?_, ku⟩
-    rw [mu]
-    exact (writeW32_outside _ _ _ (by omega_using [hy])).unch.cover fun w hw => by
-      simp only [List.mem_singleton] at hw; subst hw
-      exact ⟨_, (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
-  | true =>
-    refine WP.mono (wordW_ok ws di si ok hy hyb he hP (C := ((acc96 s : Int) + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) + 2 ^ 95) % 2 ^ 96 - 2 ^ 95 -
-        termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-      (by simp only [acc96, acc64]; omega_using []) (by omega_using []) (by omega_using [])) fun u ⟨mu, _, ku⟩ => ⟨?_, ku⟩
-    rw [mu]
-    exact (writeW32_outside _ _ _ (by omega_using [hy])).unch.trans (writeW32_outside _ _ _ (by omega_using [hP, nw])).unch
+  obtain hb := (s.gpr .ebx).isLt; have hc := (s.gpr .ecx).isLt
+  refine WP.mono (wordAny_ok ws di si ok hy hyb he hP (C := ((acc64 s : Int) + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) + 2 ^ 63) % 2 ^ 64 - 2 ^ 63 -
+      termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+    (by simp only [acc64]; omega_using []) (by omega_using []) (by omega_using [])) fun u ⟨mu, _, ku⟩ => ⟨?_, ku⟩
+  rw [mu]
+  exact (writeW32_outside _ _ _ (by omega_using [hy])).unch.trans (writeW32_outside _ _ _ (by omega_using [hP, nw])).unch
 
-variable {arr sz o : Nat} {ts signed ms : List Term} {wide : Bool} {C : Nat → Prop}
+variable {arr sz o : Nat} {ts signed ms : List Term} {pt : Option Term} {C : Nat → Prop}
 
 theorem RowHyp.mask (H : RowHyp len Z n arr sz o ts signed ms) {m : Mem} (hm : MasksOk m B ms) :
     ∀ t ∈ ts, m.readW (off B t.m) 32 = maskW (m.readW (off B t.c) 32) :=
@@ -224,8 +214,7 @@ theorem RowHyp.apart (H : RowHyp len Z n arr sz o ts signed ms) {ws : List (Nat 
 
 theorem rowStart_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
     (ps : Pre L B Z len N n args sp (ME B C ms) s) :
-    WP isa (.block (rowStart L arr sz ++ ([.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] : List Instr) ++
-      (if wide then [.store (sc sP) .ebx] else []))) s
+    WP isa (.block (rowStart L arr sz ++ ([.mov .ebx (.imm 0), .mov .ecx (.imm 0), .store (sc sP) .ebx] : List Instr))) s
       (Pre L B Z len N n args sp (RowE B C ms (rv (kw len) { arr := arr } n) sz n (rv (kw len) { arr := arr } n + sz))) := by
   obtain ⟨h, hp, hE⟩ := ps
   have hn := h.nowrap
@@ -247,8 +236,8 @@ theorem rowStart_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
   obtain hh : u.mem.readW (off B halfSlot) 32 = BitVec.ofNat 32 (4 * n) := by
     rw [m₁, h.slots.halfW]
   simp only [← List.append_assoc]
-  refine WP.mono (rowSetup_ok (wide := wide) wsu diu p₁ hh H.hsz (by omega_using [hfit, harr, eE, eP]) (by omega_using [hZ])
-    (by omega_using [hn, hfit, mfit])) fun v ⟨_, _, _, F₀, E₀, _, K₀⟩ => ?_
+  refine WP.mono (rowSetup_ok wsu diu p₁ hh H.hsz (by omega_using [hfit, harr, eE, eP]) (by omega_using [hZ])
+    (by omega_using [hn, hfit, mfit])) fun v ⟨_, _, F₀, E₀, _, K₀⟩ => ?_
   rw [m₁] at F₀
   obtain K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s v := (K₁.mono (by decide)).trans (K₀.mono (by decide))
   obtain U : Unch B [(sP, 8)] s.mem v.mem := fun x hx => F₀ x (hx _ (List.mem_singleton_self _))
@@ -258,10 +247,10 @@ theorem rowStart_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
   exact ⟨P.1, P.2.1, P.2.2.1, P.2.2.2, by rw [K₀.1 _ (by decide)]; exact p₁, E₀⟩
 
 /-- Two words of the loop. -/
-theorem rowPair_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms) {i : Nat} (hi : 2 * i + 2 ≤ n)
+theorem rowPair_fr {s : State} (H : RowHyp len Z n arr sz o (allT ts pt) signed ms) {i : Nat} (hi : 2 * i + 2 ≤ n)
     (ps : Pre L B Z len N n args sp
       (RowE B C ms (rv (kw len) { arr := arr } n) sz n (rv (kw len) { arr := arr } n + sz + sz * (2 * i))) s) :
-    WP isa (.block (wordI wide ts sz o 0 ++ wordI wide ts sz o sz)) s
+    WP isa (.block (wordI ts pt sz o 0 ++ wordI ts pt sz o sz)) s
       (Pre L B Z len N n args sp
         (RowE B C ms (rv (kw len) { arr := arr } n) sz n (rv (kw len) { arr := arr } n + sz + sz * (2 * i)))) := by
   obtain ⟨h, hp, hC, hm, si, hE⟩ := ps
@@ -340,14 +329,13 @@ theorem rowAdv_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms) {i : Na
   rw [decide_eq_decide.mpr key]
 
 /-- The row's end: word `n`, the signed terms' corrections, the last output word, `edi` again. -/
-theorem rowEnd_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
+theorem rowEnd_fr {s : State} (H : RowHyp len Z n arr sz o (allT ts pt) signed ms)
     (ps : Pre L B Z len N n args sp
       (RowE B C ms (rv (kw len) { arr := arr } n) sz n (rv (kw len) { arr := arr } n + sz + sz * n)) s) :
-    WP isa (.block (wordI wide ts sz o 0 ++ [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++
-        signed.flatMap (topFix wide sz) ++
-        [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx)] ++
-        (if wide then [.alu .add .ebx (.mem (sc sP))] else [.alu .add .ebx (.reg .ebp)]) ++
-        [.store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)) s
+    WP isa (.block (wordI ts pt sz o 0 ++ [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++
+        signed.flatMap (topFix sz) ++
+        [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx), .alu .add .ebx (.mem (sc sP)),
+          .store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)) s
       (Pre L B Z len N n args sp (ME B C ms)) := by
   obtain ⟨h, hp, hC, hm, si, hE⟩ := ps
   have hn := h.nowrap
@@ -385,17 +373,17 @@ theorem rowEnd_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
   obtain ws₂ := ws.of_keeps K₂
   obtain di₂ : PtrAt u₂ B .edi 0 := by rw [PtrAt, K₂.1 _ (by decide)]; exact di
   rw [WP.block_append_iff]
-  refine WP.mono (topFixes_ok (wide := wide) (sz := sz) (b := (rv (kw len) { arr := arr } n) + sz * (n + 1)) (by omega_using [mn']) (by omega_using [hn, hfit, mn]) signed ws₂
+  refine WP.mono (topFixes_ok (sz := sz) (b := (rv (kw len) { arr := arr } n) + sz * (n + 1)) (by omega_using [mn']) (by omega_using [hn, hfit, mn]) signed ws₂
     di₂ si₂ (fun t ht => by
       have := H.hms t (H.hts t (H.hsg t ht)).1; have := (H.hts t (H.hsg t ht)).2; omega_arith) (by omega_using [hfit, mn]))
-    fun u₃ ⟨_, mu₃, ku₃, _⟩ => ?_
+    fun u₃ ⟨_, mu₃, ku₃⟩ => ?_
   obtain K₃ := K₂.trans (ku₃.mono (by decide))
   obtain ws₃ := ws.of_keeps K₃
   obtain di₃ : PtrAt u₃ B .edi 0 := by rw [PtrAt, K₃.1 _ (by decide)]; exact di
   obtain si₃ : PtrAt u₃ B .esi ((rv (kw len) { arr := arr } n) + sz * (n + 1) + sz) := by rw [PtrAt, ku₃.1 _ (by decide)]; exact si₂
-  rw [show ∀ (x y z w : List Instr), x ++ (y ++ (z ++ w)) = (x ++ y ++ z) ++ w by intros; simp, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (lastWord_ok (o := o) (y := (rv (kw len) { arr := arr } n) + o + sz * (n + 1)) ws₃ di₃ si₃ (by unfold neg; omega_using [hn, hfit, ho, mn])
-    (by unfold neg; omega_using [hn, hfit, ho, mn]) (by omega_using [hfit, ho, mn]) (by omega_using [hfit, mn]) (fun _ => by omega_using [hfit, harr])) fun w ⟨mw, kw₁⟩ => ?_
+    (by unfold neg; omega_using [hn, hfit, ho, mn]) (by omega_using [hfit, ho, mn]) (by omega_using [hfit, mn]) (by omega_using [hfit, harr])) fun w ⟨mw, kw₁⟩ => ?_
   obtain K₄ : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s w := K₃.trans (kw₁.mono (by decide))
   obtain U : Unch B [((rv (kw len) { arr := arr } n), sz * (n + 2)), (sP, 4)] s.mem w.mem := by
     obtain U₂ : Unch B [((rv (kw len) { arr := arr } n) + o + sz * (n + 1), 4)] u₃.mem w.mem := by
@@ -421,22 +409,20 @@ theorem rowEnd_fr {s : State} (H : RowHyp len Z n arr sz o ts signed ms)
 /-! ## Both runs -/
 
 /-- The analysis's checks of a row's blocks: its start from `τS`, the rest with `esi` public. -/
-def RowChecks (L : Lay) (wide : Bool) (arr sz o : Nat) (ts signed : List Term) : Prop :=
+def RowChecks (L : Lay) (arr sz o : Nat) (ts : List Term) (pt : Option Term) (signed : List Term) : Prop :=
   (∃ hc, (VG.Taint.check sseTaint (τS L) (.block (rowStart L arr sz ++
-      [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] ++
-      (if wide then [.store (sc sP) .ebx] else []))) hc).isSome = true) ∧
-  (∃ hc, (VG.Taint.check sseTaint (τI L) (.block (wordI wide ts sz o 0 ++ wordI wide ts sz o sz)) hc).isSome = true) ∧
+      [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .store (sc sP) .ebx])) hc).isSome = true) ∧
+  (∃ hc, (VG.Taint.check sseTaint (τI L) (.block (wordI ts pt sz o 0 ++ wordI ts pt sz o sz)) hc).isSome = true) ∧
   (∃ hc, (VG.Taint.check sseTaint (τI L)
       (.block [.alu .add .esi (.imm (BitVec.ofNat 32 (2 * sz))), .alu .cmp .esi (.mem (sc sE))]) hc).isSome = true) ∧
-  (∃ hc, (VG.Taint.check sseTaint (τI L) (.block (wordI wide ts sz o 0 ++
-      [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++ signed.flatMap (topFix wide sz) ++
-      [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx)] ++
-      (if wide then [.alu .add .ebx (.mem (sc sP))] else [.alu .add .ebx (.reg .ebp)]) ++
-      [.store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)) hc).isSome = true)
+  (∃ hc, (VG.Taint.check sseTaint (τI L) (.block (wordI ts pt sz o 0 ++
+      [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++ signed.flatMap (topFix sz) ++
+      [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx), .alu .add .ebx (.mem (sc sP)),
+        .store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)) hc).isSome = true)
 
-theorem relRow (H : RowHyp len Z n arr sz o ts signed ms) (hk : RowChecks L wide arr sz o ts signed) :
+theorem relRow (H : RowHyp len Z n arr sz o (allT ts pt) signed ms) (hk : RowChecks L arr sz o ts pt signed) :
     RelCT isa (fun s t => Pre L B Z len N n args sp (ME B C ms) s ∧ Pre L B Z len N n args sp (ME B C ms) t)
-      (row L wide arr sz o ts signed)
+      (row L arr sz o ts pt signed)
       (fun s t => Pre L B Z len N n args sp (ME B C ms) s ∧ Pre L B Z len N n args sp (ME B C ms) t) := by
   obtain he := H.even; have h2 := H.n2
   obtain ⟨⟨_, h₁⟩, ⟨_, h₂⟩, ⟨_, h₃⟩, ⟨_, h₄⟩⟩ := hk
@@ -447,7 +433,7 @@ theorem relRow (H : RowHyp len Z n arr sz o ts signed ms) (hk : RowChecks L wide
     agreeI ⟨ps.1, pt.1, ps.2.1, pt.2.1⟩ (BitVec.eq_of_toNat_eq (ps.2.2.2.2.1.trans pt.2.2.2.2.1.symm))
   unfold row
   refine RelCT.seq (leafT (τS L) (fun _ _ ps pt => agreeS ⟨ps.1, pt.1, ps.2.1, pt.2.1⟩)
-    (fun s ps => rowStart_fr (wide := wide) H ps) h₁) (RelCT.seq ?_
+    (fun s ps => rowStart_fr H ps) h₁) (RelCT.seq ?_
       (leafT (τI L) (hAI _) (fun s ps => rowEnd_fr H ps) h₄))
   -- The loop: `i` pairs of words done, `n / 2 - i` to go.
   let I : Nat → Nat → State → State → Prop := fun k i s t => (k = n / 2 - i ∧ 2 * i < n) ∧
@@ -465,7 +451,7 @@ theorem relRow (H : RowHyp len Z n arr sz o ts signed ms) (hk : RowChecks L wide
   obtain hi2 : 2 * i + 2 ≤ n := by omega_using [he, hi]
   unfold rowStep
   refine (RelCT.block_append (RelCT.seq
-      (leafT (τI L) (hAI _) (fun s ps => rowPair_fr (wide := wide) H hi2 ps) h₂)
+      (leafT (τI L) (hAI _) (fun s ps => rowPair_fr H hi2 ps) h₂)
       (leafT (τI L) (hAI _) (fun s ps => rowAdv_fr H hi2 ps) h₃))).mono (fun _ _ h => ⟨h.2.1, h.2.2⟩)
     fun s t ⟨⟨ps, es⟩, ⟨pt, et⟩⟩ => ⟨by rw [es, et], fun hx => ?_, fun hx => ⟨k - 1, by omega_using [he, hi], i + 1, ⟨by omega_using [hi], ?_⟩, ps, pt⟩⟩
   · rw [es] at hx

@@ -292,7 +292,7 @@ theorem rowTwo_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n %
         V * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₂.x) sz (n)) / 2 ^ 30 ∧
       (U * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₁.x) sz (n) +
         V * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₂.x) sz (n)) / 2 ^ 30 < 2 ^ (32 * n) * 2 ^ 31) :
-    WP isa (row L false arr sz o [t₁, t₂] [t₁, t₂]) s fun t =>
+    WP isa (row L arr sz o [t₁, t₂] none [t₁, t₂]) s fun t =>
       Bx L t B Z len N n ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t ∧
       RowWr B (rv (kw len) { arr := arr } n) sz o (n) s.mem t.mem ∧
       sval t.mem B (rv (kw len) { arr := arr } n + sz + o) sz (n) =
@@ -300,13 +300,14 @@ theorem rowTwo_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n %
           V * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₂.x) sz (n)) / 2 ^ 30 := by
   have hu : |U| ≤ 2 ^ 31 - 1 := by have := abs_nonneg V; omega_using [huv, this]
   have hv : |V| ≤ 2 ^ 31 - 1 := by have := abs_nonneg U; omega_using [huv, this]
-  have bound : cB s.mem B [t₁, t₂] * 2 ^ 32 ≤ if false = true then 2 ^ 94 else 2 ^ 62 := by
+  have bound : cB s.mem B [t₁, t₂] * 2 ^ 32 ≤ 2 ^ 62 := by
     simp only [cB, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hU, hV, ofInt_toInt hu,
-      ofInt_toInt hv, Bool.false_eq_true, ↓reduceIte]
+      ofInt_toInt hv]
     have : (U.natAbs : Int) + V.natAbs ≤ 2 ^ 30 := by rw [Int.natCast_natAbs, Int.natCast_natAbs]; exact huv
     omega_using [this]
-  refine WP.mono (row_ok h hn2 he hsz ho hfit harr hts (fun t ht => ht) bound) fun t ⟨Ht, Kt, Ft, Vt⟩ =>
+  refine WP.mono (row_ok (pt := none) h hn2 he hsz ho hfit harr hts (fun t ht => ht) bound) fun t ⟨Ht, Kt, Ft, Vt⟩ =>
     ⟨Ht, Kt, Ft, ?_⟩
+  simp only [allT] at Vt
   rw [rowT_two, hU, hV, ofInt_toInt hu, ofInt_toInt hv] at Vt
   rw [show rv (kw len) { arr := arr } n + sz + o = rv (kw len) { arr := arr } n + o + sz by omega_using []]
   exact sval_of_mod Vt hr.1 hr.2
@@ -317,7 +318,7 @@ theorem rowThree_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n
     (hfit : rv (kw len) { arr := arr } n + sz * (n + 2) < Z) (harr : sP + 8 ≤ rv (kw len) { arr := arr } n)
     (hts : TermsOk s.mem B (rv (kw len) { arr := arr } n) sz o [t₁, t₂, t₃]) {U V M : Int}
     (hU : s.mem.readW (off B t₁.c) 32 = BitVec.ofInt 32 U) (hV : s.mem.readW (off B t₂.c) 32 = BitVec.ofInt 32 V)
-    (hM : (s.mem.readW (off B t₃.c) 32).toInt = M) (huv : |U| + |V| ≤ 2 ^ 30) (hm : |M| ≤ 2 ^ 31)
+    (hM : (s.mem.readW (off B t₃.c) 32).toInt = M) (huv : |U| + |V| ≤ 2 ^ 30)
     (hr : -(2 ^ (32 * n) * 2 ^ 31) ≤ (U * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₁.x) sz (n) +
         V * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₂.x) sz (n) +
         M * (sv s.mem B (rv (kw len) { arr := arr } n + sz + t₃.x) sz (n + 1) : Int)) / 2 ^ 30 ∧
@@ -325,7 +326,7 @@ theorem rowThree_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n
         V * sval s.mem B (rv (kw len) { arr := arr } n + sz + t₂.x) sz (n) +
         M * (sv s.mem B (rv (kw len) { arr := arr } n + sz + t₃.x) sz (n + 1) : Int)) / 2 ^ 30 <
         2 ^ (32 * n) * 2 ^ 31) :
-    WP isa (row L true arr sz o [t₁, t₂, t₃] [t₁, t₂]) s fun t =>
+    WP isa (row L arr sz o [t₁, t₂] (some t₃) [t₁, t₂]) s fun t =>
       Bx L t B Z len N n ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t ∧
       RowWr B (rv (kw len) { arr := arr } n) sz o (n) s.mem t.mem ∧
       sval t.mem B (rv (kw len) { arr := arr } n + sz + o) sz (n) =
@@ -334,15 +335,15 @@ theorem rowThree_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n
           M * (sv s.mem B (rv (kw len) { arr := arr } n + sz + t₃.x) sz (n + 1) : Int)) / 2 ^ 30 := by
   have hu : |U| ≤ 2 ^ 31 - 1 := by have := abs_nonneg V; omega_using [huv, this]
   have hv : |V| ≤ 2 ^ 31 - 1 := by have := abs_nonneg U; omega_using [huv, this]
-  have bound : cB s.mem B [t₁, t₂, t₃] * 2 ^ 32 ≤ if true = true then 2 ^ 94 else 2 ^ 62 := by
-    simp only [cB, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hU, hV, hM, ofInt_toInt hu,
-      ofInt_toInt hv, ↓reduceIte]
-    have : (U.natAbs : Int) + V.natAbs + M.natAbs ≤ 2 ^ 30 + 2 ^ 31 := by
-      rw [Int.natCast_natAbs, Int.natCast_natAbs, Int.natCast_natAbs]; omega_using [huv, hm]
+  have bound : cB s.mem B [t₁, t₂] * 2 ^ 32 ≤ 2 ^ 62 := by
+    simp only [cB, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, hU, hV, ofInt_toInt hu,
+      ofInt_toInt hv]
+    have : (U.natAbs : Int) + V.natAbs ≤ 2 ^ 30 := by
+      rw [Int.natCast_natAbs, Int.natCast_natAbs]; exact huv
     omega_using [this]
-  refine WP.mono (row_ok h hn2 he hsz ho hfit harr hts (fun t ht => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at ht ⊢; rcases ht with h | h <;> simp [h]) bound)
+  refine WP.mono (row_ok (pt := some t₃) h hn2 he hsz ho hfit harr hts (fun t ht => ht) bound)
     fun t ⟨Ht, Kt, Ft, Vt⟩ => ⟨Ht, Kt, Ft, ?_⟩
+  simp only [allT, List.cons_append, List.nil_append] at Vt
   rw [rowT_three, hU, hV, hM, ofInt_toInt hu, ofInt_toInt hv] at Vt
   rw [show rv (kw len) { arr := arr } n + sz + o = rv (kw len) { arr := arr } n + o + sz by omega_using []]
   exact sval_of_mod Vt hr.1 hr.2

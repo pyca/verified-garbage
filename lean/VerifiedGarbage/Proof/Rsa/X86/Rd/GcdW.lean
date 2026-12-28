@@ -85,9 +85,9 @@ theorem batchG_ok {s : State} (h : Bx wid s B Z len N n) (hn2 : 2 ≤ n) (he : n
   simp only [Divstep.MSt.bnd] at bnd
   obtain code : VG.Impl.Rsa.X86.RecoverDetRt.batchG (i = 0) = seqs [.block (startF wid i),
       VG.Impl.Weierstrass.X86.Inv.wordSteps win 30, .block coefMasks,
-      row wid false fgArr fgSz o [⟨i, win + 12, sMu⟩, ⟨i + 4, win + 16, sMu + 4⟩]
+      row wid fgArr fgSz o [⟨i, win + 12, sMu⟩, ⟨i + 4, win + 16, sMu + 4⟩] none
         [⟨i, win + 12, sMu⟩, ⟨i + 4, win + 16, sMu + 4⟩],
-      row wid false fgArr fgSz (o + 4) [⟨i, win + 20, sMu + 8⟩, ⟨i + 4, win + 24, sMu + 12⟩]
+      row wid fgArr fgSz (o + 4) [⟨i, win + 20, sMu + 8⟩, ⟨i + 4, win + 24, sMu + 12⟩] none
         [⟨i, win + 20, sMu + 8⟩, ⟨i + 4, win + 24, sMu + 12⟩]] := by
     rcases hio with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rfl
   rw [code]

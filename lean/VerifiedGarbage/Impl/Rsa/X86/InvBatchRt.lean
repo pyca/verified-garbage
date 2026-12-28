@@ -221,7 +221,8 @@ array 11 (element size 20), `n + 1` words each, two's complement. A batch reads 
 element and writes the other, the next batch the other way. Each output is a row
 `(c₁ x + c₂ y (+ c₃ p)) / 2^30` in one pass over the words: the products as unsigned ones less
 `2^32 x` where the coefficient is negative, a signed 64-bit accumulator in `ebx:ecx`, and the
-words shifted by 30 as they go (`sP` keeps the previous word's top two bits). `d, e` divide by
+words shifted by 30 as they go (`sP` keeps the previous word's top two bits); the `p` term, the last
+of a `d, e` row, takes the sum to three words, `eax:edx:ecx`. `d, e` divide by
 `2^30` modulo `p` exactly: `md, me` clear the low 30 bits (`-p⁻¹ mod 2^32`), with `u`, `v` added
 where `d`, `e` are negative, which keeps them in `(-2p, p)`. -/
 
@@ -247,45 +248,57 @@ structure Term where
   c : Nat
   m : Nat
 
-/-- `ebx:ecx(:ebp) += c · [esi + x]` for the signed coefficient `c`: the accumulator three words
-wide (`ebp` its top) where `wide`. -/
-def termI (wide : Bool) (t : Term) : List Instr :=
+/-- `ebx:ecx += c · [esi + x]` modulo `2^64` for the signed coefficient `c`: the unsigned product
+less `2^32 [esi + x]` where `c` is negative (its mask). -/
+def termI (t : Term) : List Instr :=
   [.mov .eax (.mem (sc t.c)), .mov .edx (.mem (at_ .esi t.x)), .mul .edx,
-   .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx)] ++
-  (if wide then [.alu .adc .ebp (.imm 0)] else []) ++
-  [.mov .eax (.mem (at_ .esi t.x)), .alu .and .eax (.mem (sc t.m)), .alu .sub .ecx (.reg .eax)] ++
-  (if wide then [.alu .sbb .ebp (.imm 0)] else [])
+   .alu .add .ebx (.reg .eax), .alu .adc .ecx (.reg .edx),
+   .mov .eax (.mem (at_ .esi t.x)), .alu .and .eax (.mem (sc t.m)), .alu .sub .ecx (.reg .eax)]
+
+/-- The last term of a wide row: `eax:edx:ecx = ebx:ecx + c · [esi + x]`, three words, the
+accumulator `ebx:ecx` sign-extended (its sign from `ecx`, as the carry into the top word). -/
+def termP (t : Term) : List Instr :=
+  [.mov .eax (.mem (sc t.c)), .mov .edx (.mem (at_ .esi t.x)), .mul .edx,
+   .alu .add .eax (.reg .ebx), .alu .adc .edx (.reg .ecx), .mov .ebx (.imm 0), .alu .adc .ebx (.imm 0),
+   .alu .add .ecx (.reg .ecx), .alu .sbb .ecx (.reg .ecx), .alu .add .ecx (.reg .ebx),
+   .mov .ebx (.mem (at_ .esi t.x)), .alu .and .ebx (.mem (sc t.m)), .alu .sub .edx (.reg .ebx),
+   .alu .sbb .ecx (.imm 0)]
 
 /-- `eax` all ones where it is negative. -/
 def signEax : List Instr := [.alu .add .eax (.reg .eax), .alu .sbb .eax (.reg .eax)]
 
-/-- The end of a word of a row (see `wordI`). -/
-def tailI (wide : Bool) (sz o k : Nat) : List Instr :=
-  [.mov .eax (.reg .ebx), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax)] ++
-  (if wide then [.alu .add .eax (.mem (sc sP))] else [.alu .add .eax (.reg .ebp)]) ++
-  [.store (at_ .esi ((neg sz + o + k) % 2 ^ 32)) .eax, .shift .shr .ebx 30] ++
-  (if wide then [.store (sc sP) .ebx, .mov .ebx (.reg .ecx), .mov .ecx (.reg .ebp), .alu .add .ebp (.reg .ebp),
-      .alu .sbb .ebp (.reg .ebp)]
-   else [.mov .ebp (.reg .ebx), .mov .ebx (.reg .ecx), .alu .add .ecx (.reg .ecx), .alu .sbb .ecx (.reg .ecx)])
+/-- The end of a word of a narrow row (see `wordI`), the sum `S` in `ebx:ecx`. -/
+def tailI (sz o k : Nat) : List Instr :=
+  [.mov .eax (.reg .ebx), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.mem (sc sP)),
+   .store (at_ .esi ((neg sz + o + k) % 2 ^ 32)) .eax, .shift .shr .ebx 30, .store (sc sP) .ebx,
+   .mov .ebx (.reg .ecx), .alu .add .ecx (.reg .ecx), .alu .sbb .ecx (.reg .ecx)]
 
-/-- A word of a row at byte `k` from `esi`: the sum's word `S` in `ebx`; the previous element's
-output word `prev + S · 4`; the top bits of `S` kept (in `ebp` for a narrow row, else at `sP`);
-the accumulator shifted down a word, with its sign. -/
-def wordI (wide : Bool) (ts : List Term) (sz o k : Nat) : List Instr :=
-  (ts.map fun t => { t with x := t.x + k }).flatMap (termI wide) ++ tailI wide sz o k
+/-- The end of a word of a wide row, the sum `S` in `eax:edx:ecx`. -/
+def tailP (sz o k : Nat) : List Instr :=
+  [.mov .ebx (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.mem (sc sP)),
+   .store (at_ .esi ((neg sz + o + k) % 2 ^ 32)) .eax, .shift .shr .ebx 30, .store (sc sP) .ebx,
+   .mov .ebx (.reg .edx)]
+
+/-- A word of a row at byte `k` from `esi`: the sum's word `S`; the previous element's output word
+`prev + S · 4`; the top bits of `S` kept at `sP`; the accumulator shifted down a word, with its
+sign. A wide row's last term `pt` takes the sum to three words. -/
+def wordI (ts : List Term) (pt : Option Term) (sz o k : Nat) : List Instr :=
+  (ts.map fun t => { t with x := t.x + k }).flatMap termI ++
+  match pt with
+  | none => tailI sz o k
+  | some p => termP { p with x := p.x + k } ++ tailP sz o k
 
 /-- Two words of a row, then on to the next two. -/
-def rowStep (wide : Bool) (ts : List Term) (sz o : Nat) : List Instr :=
-  wordI wide ts sz o 0 ++ wordI wide ts sz o sz ++
+def rowStep (ts : List Term) (pt : Option Term) (sz o : Nat) : List Instr :=
+  wordI ts pt sz o 0 ++ wordI ts pt sz o sz ++
   [.alu .add .esi (.imm (BitVec.ofNat 32 (2 * sz))), .alu .cmp .esi (.mem (sc sE))]
 
 /-- The sign of the top word of a signed input, times its coefficient, taken from the
-accumulator. -/
-def topFix (wide : Bool) (sz : Nat) (t : Term) : List Instr :=
+accumulator's low word. -/
+def topFix (sz : Nat) (t : Term) : List Instr :=
   [.mov .eax (.mem (at_ .esi (neg sz + t.x)))] ++ signEax ++
   [.alu .and .eax (.mem (sc t.c)), .mov .edx (.reg .eax), .alu .add .edx (.reg .edx), .alu .sbb .edx (.reg .edx),
-   .alu .sub .ebx (.reg .eax), .alu .sbb .ecx (.reg .edx)] ++
-  (if wide then [.alu .sbb .ebp (.reg .edx)] else [])
+   .alu .sub .ebx (.reg .eax), .alu .sbb .ecx (.reg .edx)]
 
 /-- `esi` at the first element of the array `arr` (after its scratch element), and `sE` past its
 first `n` elements of `sz` bytes. -/
@@ -296,17 +309,16 @@ def rowStart (arr sz : Nat) : List Instr :=
    else [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .edx)]) ++
   [.alu .add .eax (.reg .esi), .store (sc sE) .eax]
 
-/-- A row: `(Σ cᵢ xᵢ) / 2^30` into byte `o` of each element, the terms `signed` sign-extended: two
-words at a time over the first `n` (`n` even), then word `n`. -/
-def row (wide : Bool) (arr sz o : Nat) (ts signed : List Term) : Prog isa :=
-  .seq (.block (rowStart L arr sz ++ [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] ++
-      (if wide then [.store (sc sP) .ebx] else [])))
-    (.seq (.loop (.block (rowStep wide ts sz o)) .ne)
-      (.block (wordI wide ts sz o 0 ++ [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++
-        signed.flatMap (topFix wide sz) ++
-        [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx)] ++
-        (if wide then [.alu .add .ebx (.mem (sc sP))] else [.alu .add .ebx (.reg .ebp)]) ++
-        [.store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)))
+/-- A row: `(Σ cᵢ xᵢ) / 2^30` into byte `o` of each element, over the terms `ts` and, for a wide
+row, `pt`, the terms `signed` sign-extended: two words at a time over the first `n` (`n` even),
+then word `n`. -/
+def row (arr sz o : Nat) (ts : List Term) (pt : Option Term) (signed : List Term) : Prog isa :=
+  .seq (.block (rowStart L arr sz ++ [.mov .ebx (.imm 0), .mov .ecx (.imm 0), .store (sc sP) .ebx]))
+    (.seq (.loop (.block (rowStep ts pt sz o)) .ne)
+      (.block (wordI ts pt sz o 0 ++ [.alu .add .esi (.imm (BitVec.ofNat 32 sz))] ++
+        signed.flatMap (topFix sz) ++
+        [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx), .alu .add .ebx (.mem (sc sP)),
+         .store (at_ .esi (neg sz + o)) .ebx] ++ restoreEdi L)))
 
 /-- The masks of the matrix's signs. -/
 def coefMasks : List Instr :=
@@ -352,11 +364,11 @@ def batchF (h : Bool) : Prog isa :=
        .store (sc (win + 8)) .eax] ++ setConst 2 (win + 12) (1 + 2 ^ 96)),
     wordSteps win 30,
     .block coefMasks,
-    row L false fgArr fgSz o [u, v] [u, v],
-    row L false fgArr fgSz (o + 4) [q, r] [q, r],
+    row L fgArr fgSz o [u, v] none [u, v],
+    row L fgArr fgSz (o + 4) [q, r] none [q, r],
     .block (mdme L i),
-    row L true deArr deSz o [u, v, ⟨16, sMd + 8, sMm⟩] [u, v],
-    row L true deArr deSz (o + 4) [q, r, ⟨16, sMd + 12, sMm + 4⟩] [q, r]]
+    row L deArr deSz o [u, v] (some ⟨16, sMd + 8, sMm⟩) [u, v],
+    row L deArr deSz (o + 4) [q, r] (some ⟨16, sMd + 12, sMm + 4⟩) [q, r]]
 
 /-- `[esi + x]` for `n + 1` elements of `sz` bytes from `[edx]`, words; `ecx` the count. -/
 def scatterLoop (sz x : Nat) : Prog isa :=

@@ -286,9 +286,6 @@ theorem batchGen_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) (he 
     rw [M₅.md, hu₄, hv₄, mdWord_spec (by rw [tu, tv]; exact huv) sd se d0 e0 np, tu, tv]
   obtain me : (s₅.mem.readW (off B (sMd + 12)) 32).toInt = Divstep.mdOf 30 iv T.q T.r d e := by
     rw [M₅.me, hq₄, hr₄, mdWord_spec (by rw [tq, tr]; exact hqr) sd se d0 e0 np, tq, tr]
-  obtain mdb := Divstep.mdOf_abs (N := 30) (np := (iv : Int)) (d := d) (e := e) huv
-  obtain meb := Divstep.mdOf_abs (N := 30) (np := (iv : Int)) (d := d) (e := e) hqr
-  simp only [Nat.reduceAdd] at mdb meb
   obtain hAD32 : AD ≤ 2 ^ 32 := by omega_using [hdit32]
   -- The row of `d`.
   obtain h₅ : ∀ d, d + 4 ≤ sP → s₅.mem.readW (off B d) 32 = s₂.mem.readW (off B d) 32 := fun d hd => by
@@ -321,7 +318,7 @@ theorem batchGen_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) (he 
   obtain rd := rowThree_ok H₅ hn2 he (arr := deArr) (sz := deSz) (o := o) (t₁ := ⟨i, win + 12, sMu⟩)
     (t₂ := ⟨i + 4, win + 16, sMu + 4⟩) (t₃ := ⟨16, sMd + 8, sMm⟩) (Or.inr rfl) (by rw [eds]; omega_using [hio])
     (by rw [hD]; omega) (by rw [hD]; omega_using [eP, hAD]) (by rw [hD]; exact ts₅) (by rw [h₅ (win + 12) (by omega_using [e16, eP])]; exact hu₂)
-    (by rw [h₅ (win + 16) (by omega_using [e16, eP])]; exact hv₂) md huv (by rw [abs_le]; omega_using [mdb])
+    (by rw [h₅ (win + 16) (by omega_using [e16, eP])]; exact hv₂) md huv
     (by dsimp only; rw [hD, Sd₅.sval_eq, Se₅.sval_eq, Sp₅.sv, Fd, Fe, Fp]; exact hd')
   refine WP.seq (WP.mono rd fun s₆ ⟨H₆, K₆, F₆, V₆⟩ => ?_)
   rw [hD] at F₆ V₆
@@ -348,7 +345,6 @@ theorem batchGen_ok {s : State} (h : Bx L s B Z len N) (hn2 : 2 ≤ nw len) (he 
     (t₂ := ⟨i + 4, win + 24, sMu + 12⟩) (t₃ := ⟨16, sMd + 12, sMm + 4⟩) (Or.inr rfl) (by rw [eds]; omega_using [hio])
     (by rw [hD]; omega) (by rw [hD]; omega_using [eP, hAD]) (by rw [hD]; exact ts₆) (by rw [h₆ (win + 20) (by omega_using [e16, eP])]; exact hq₂)
     (by rw [h₆ (win + 24) (by omega_using [e16, eP])]; exact hr₂) me₆ hqr
-    (by rw [abs_le]; omega_using [meb])
     (by dsimp only; rw [hD, Sd₆.sval_eq, Se₆.sval_eq, Sp₆.sv, Fd, Fe, Fp]; exact he')
   refine WP.mono re fun t ⟨H₇, K₇, F₇, V₇⟩ => ?_
   rw [hD] at F₇ V₇

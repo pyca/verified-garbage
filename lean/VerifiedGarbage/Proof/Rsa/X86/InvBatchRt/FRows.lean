@@ -36,7 +36,8 @@ open VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Rt VG.Proof.Bignum.X86.R2
 
 /-- The accumulator, two words or three. -/
 abbrev acc64 (s : State) : Nat := (s.gpr .ebx).toNat + 2 ^ 32 * (s.gpr .ecx).toNat
-abbrev acc96 (s : State) : Nat := acc64 s + 2 ^ 64 * (s.gpr .ebp).toNat
+/-- A wide row's sum after its last term: `eax:edx:ecx`. -/
+abbrev accP (s : State) : Nat := (s.gpr .eax).toNat + 2 ^ 32 * (s.gpr .edx).toNat + 2 ^ 64 * (s.gpr .ecx).toNat
 
 /-- A word's sign mask. -/
 def maskW (c : BitVec 32) : BitVec 32 := if 2 ^ 31 ≤ c.toNat then -1 else 0
@@ -61,7 +62,7 @@ theorem ptrRead {s : State} {W : Addr} {bytes : Nat} (ws : Ws s W bytes) {r : Re
 theorem termN_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
     (si : PtrAt s W .esi e) {t : Term} (hc : t.c + 4 ≤ bytes) (hm : t.m + 4 ≤ bytes) (hx : e + t.x + 4 ≤ bytes)
     (hmask : s.mem.readW (off W t.m) 32 = maskW (s.mem.readW (off W t.c) 32)) :
-    WP isa (.block (termI false t)) s fun u =>
+    WP isa (.block (termI t)) s fun u =>
       (acc64 u : Int) = ((acc64 s : Int) + (s.mem.readW (off W t.c) 32).toInt * w32 s.mem W (e + t.x)) % 2 ^ 64 ∧
       u.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx] s u := by
   refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx] (Q := fun u =>
@@ -93,29 +94,30 @@ theorem termN_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di 
   by_cases hcar : 2 ^ 32 ≤ lo.toNat + P % 2 ^ 32 <;> simp only [hcar, decide_true, decide_false,
     Bool.toNat_true, Bool.toNat_false] <;> split <;> push_cast <;> omega_using [hcar]
 
-theorem termW_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+theorem termP_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
     (si : PtrAt s W .esi e) {t : Term} (hc : t.c + 4 ≤ bytes) (hm : t.m + 4 ≤ bytes) (hx : e + t.x + 4 ≤ bytes)
-    (hmask : s.mem.readW (off W t.m) 32 = maskW (s.mem.readW (off W t.c) 32)) :
-    WP isa (.block (termI true t)) s fun u =>
-      (acc96 u : Int) = ((acc96 s : Int) + (s.mem.readW (off W t.c) 32).toInt * w32 s.mem W (e + t.x)) % 2 ^ 96 ∧
-      u.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
-  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx, .ebp] (Q := fun u =>
-      (acc96 u : Int) = ((acc96 s : Int) + (s.mem.readW (off W t.c) 32).toInt * w32 s.mem W (e + t.x)) % 2 ^ 96 ∧
+    (hmask : s.mem.readW (off W t.m) 32 = maskW (s.mem.readW (off W t.c) 32)) {T : Int}
+    (hT : (acc64 s : Int) = T % 2 ^ 64) (hT1 : -2 ^ 63 ≤ T) (hT2 : T < 2 ^ 63) :
+    WP isa (.block (termP t)) s fun u =>
+      (accP u : Int) = (T + (s.mem.readW (off W t.c) 32).toInt * w32 s.mem W (e + t.x)) % 2 ^ 96 ∧
+      u.mem = s.mem ∧ Keeps [.eax, .ebx, .ecx, .edx] s u := by
+  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx] (Q := fun u =>
+      (accP u : Int) = (T + (s.mem.readW (off W t.c) 32).toInt * w32 s.mem W (e + t.x)) % 2 ^ 96 ∧
       u.mem = s.mem) ?_ rfl) fun u ⟨h, k⟩ => ⟨h.1, h.2, k⟩
   obtain ⟨hdi, aC, rC⟩ := ptrRead ws di (d := t.c) (by omega_using [hc])
   obtain ⟨-, aM, rM⟩ := ptrRead ws di (d := t.m) (by omega_using [hm])
   obtain ⟨hsi, aX, rX⟩ := ptrRead ws si (d := t.x) hx
   simp only [Nat.zero_add] at aC rC aM rM
-  xrun [termI, sc, execMul, acc96, acc64, hdi, hsi, aC, rC, aM, rM, aX, rX, List.cons_append, List.nil_append,
+  simp only [acc64] at hT
+  xrun [termP, sc, execMul, accP, hdi, hsi, aC, rC, aM, rM, aX, rX, List.cons_append, List.nil_append,
     List.append_nil]
   rw [hmask]
   dsimp only [w32]
   generalize s.mem.readW (off W t.c) 32 = c
   generalize s.mem.readW (off W (e + t.x)) 32 = x
-  generalize s.gpr .ebx = lo
-  generalize s.gpr .ecx = hi
-  generalize s.gpr .ebp = top
-  obtain hlo := lo.isLt; have hhi := hi.isLt; have htop := top.isLt; have hcx := c.isLt; have hxx := x.isLt
+  generalize s.gpr .ebx = lo at hT ⊢
+  generalize s.gpr .ecx = hi at hT ⊢
+  obtain hlo := lo.isLt; have hhi := hi.isLt; have hcx := c.isLt; have hxx := x.isLt
   obtain hcP : c.toInt * (x.toNat : Int) = (c.toNat * x.toNat : Nat) -
       (if 2 ^ 31 ≤ c.toNat then 2 ^ 32 * (x.toNat : Int) else 0) := by
     rw [toInt_cond c]; split <;> push_cast <;> ring
@@ -126,11 +128,11 @@ theorem termW_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di 
   obtain hL : (BitVec.ofNat 32 P).toNat = P % 2 ^ 32 := BitVec.toNat_ofNat _ _
   obtain hH : (BitVec.ofNat 32 (P / 2 ^ 32)).toNat = P / 2 ^ 32 := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [hPb])
-  obtain e1 := add32_toNat lo (BitVec.ofNat 32 P)
-  generalize decide (2 ^ 32 ≤ lo.toNat + (BitVec.ofNat 32 P).toNat) = c1 at e1 ⊢
-  obtain e2 := adc32_toNat hi (BitVec.ofNat 32 (P / 2 ^ 32)) c1
-  generalize decide (2 ^ 32 ≤ hi.toNat + (BitVec.ofNat 32 (P / 2 ^ 32)).toNat + c1.toNat) = c2 at e2 ⊢
-  generalize hi + BitVec.ofNat 32 (P / 2 ^ 32) + BitVec.setWidth 32 (BitVec.ofBool c1) = S1 at e2 ⊢
+  obtain e1 := add32_toNat (BitVec.ofNat 32 P) lo
+  generalize decide (2 ^ 32 ≤ (BitVec.ofNat 32 P).toNat + lo.toNat) = c1 at e1 ⊢
+  obtain e2 := adc32_toNat (BitVec.ofNat 32 (P / 2 ^ 32)) hi c1
+  generalize decide (2 ^ 32 ≤ (BitVec.ofNat 32 (P / 2 ^ 32)).toNat + hi.toNat + c1.toNat) = c2 at e2 ⊢
+  generalize BitVec.ofNat 32 (P / 2 ^ 32) + hi + BitVec.setWidth 32 (BitVec.ofBool c1) = S1 at e2 ⊢
   generalize x &&& maskW c = X at hX ⊢
   obtain e3 : (S1 - X).toNat + X.toNat = S1.toNat + 2 ^ 32 * (decide (S1.toNat < X.toNat)).toNat := by
     have := S1.isLt; have := X.isLt
@@ -138,17 +140,24 @@ theorem termW_ok {s : State} {W : Addr} {bytes e : Nat} (ws : Ws s W bytes) (di 
     by_cases h : S1.toNat < X.toNat <;> simp only [h, decide_true, decide_false, Bool.toNat_true,
       Bool.toNat_false] <;> omega_using [h]
   generalize decide (S1.toNat < X.toNat) = b at e3 ⊢
-  obtain e4 : (top + 0 + BitVec.setWidth 32 (BitVec.ofBool c2) - 0 - BitVec.setWidth 32 (BitVec.ofBool b)).toNat =
-      (top.toNat + c2.toNat + 2 ^ 32 - b.toNat) % 2 ^ 32 := by
+  obtain e4 : (0#32 - BitVec.setWidth 32 (BitVec.ofBool (decide (2 ^ 32 ≤ hi.toNat + hi.toNat))) +
+        (0 + 0 + BitVec.setWidth 32 (BitVec.ofBool c2)) - 0 - BitVec.setWidth 32 (BitVec.ofBool b)).toNat =
+      ((if 2 ^ 31 ≤ hi.toNat then 2 ^ 32 - 1 else 0) + c2.toNat + 2 ^ 32 - b.toNat) % 2 ^ 32 := by
     have := Bool.toNat_le c2; have := Bool.toNat_le b
-    cases c2 <;> cases b <;> simp only [BitVec.toNat_sub, BitVec.toNat_add,
-      BitVec.toNat_setWidth, BitVec.toNat_ofBool, Bool.toNat_true, Bool.toNat_false] <;> omega_using []
+    have z1 : (0#32).toNat = 0 := rfl
+    have z2 : BitVec.toNat (0 : BitVec 32) = 0 := rfl
+    by_cases hs : 2 ^ 31 ≤ hi.toNat
+    · rw [decide_eq_true (by omega_using [hs])]
+      cases c2 <;> cases b <;> simp only [hs, ↓reduceIte, BitVec.toNat_sub, BitVec.toNat_add,
+        BitVec.toNat_setWidth, BitVec.toNat_ofBool, Bool.toNat_true, Bool.toNat_false, z1, z2] <;> omega_using []
+    · rw [decide_eq_false (by omega_using [hs])]
+      cases c2 <;> cases b <;> simp only [hs, ↓reduceIte, BitVec.toNat_sub, BitVec.toNat_add,
+        BitVec.toNat_setWidth, BitVec.toNat_ofBool, Bool.toNat_true, Bool.toNat_false, z1, z2] <;> omega_using []
   rw [e4, hcP]
   have := Bool.toNat_le c1; have := Bool.toNat_le c2; have := Bool.toNat_le b
-  have := (lo + BitVec.ofNat 32 P).isLt; have := (S1 - X).isLt; have := S1.isLt
+  have := (BitVec.ofNat 32 P + lo).isLt; have := (S1 - X).isLt; have := S1.isLt
   rw [hL] at e1; rw [hH] at e2
-  split at hX <;> push_cast <;> omega
-
+  split at hX <;> split <;> push_cast <;> omega
 /-- `W + e + D` modulo `2^32` as an address in the working space. -/
 theorem addr_wrap (W : Addr) {e D y : Nat} (hy : (e + D) % 2 ^ 32 = y) (h : W.toNat + y < 2 ^ 32)
     (he : W.toNat + e < 2 ^ 32) (hD : D < 2 ^ 32) :
@@ -164,53 +173,19 @@ theorem addr_wrap (W : Addr) {e D y : Nat} (hy : (e + D) % 2 ^ 32 = y) (h : W.to
 /-- The output word of the previous element, written at byte `y` of the working space. -/
 def outWord (A : Int) (prev : Nat) : BitVec 32 := BitVec.ofNat 32 (4 * (A % 2 ^ 32).toNat + prev)
 
-theorem tailN_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (si : PtrAt s W .esi e)
-    (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes) {A : Int}
-    (hA : (acc64 s : Int) = A % 2 ^ 64) (hA1 : -2 ^ 63 ≤ A) (hA2 : A < 2 ^ 63) :
-    WP isa (.block (tailI false sz o k)) s fun u =>
-      u.mem = s.mem.writeW (off W y) (outWord A (s.gpr .ebp).toNat) ∧
-      (u.gpr .ebp).toNat = (A % 2 ^ 32).toNat / 2 ^ 30 ∧ (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64 ∧
-      Keeps [.eax, .ebx, .ecx, .ebp] s u := by
-  have nw := ws.nowrap
-  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .ebp] (Q := fun u =>
-      u.mem = s.mem.writeW (off W y) (outWord A (s.gpr .ebp).toNat) ∧
-      (u.gpr .ebp).toNat = (A % 2 ^ 32).toNat / 2 ^ 30 ∧ (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64) ?_ rfl)
-    fun u ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2, k⟩
-  obtain hsi := ptr_eq si
-  obtain aY := addr_wrap W hy (by omega_using [hyb, nw]) (by omega_using [he, nw]) (Nat.mod_lt _ (by decide))
-  obtain wY := ws_write ws hyb
-  xrun [tailI, hsi, aY, wY, acc64, List.cons_append, List.nil_append, List.append_nil]
-  simp only [acc64] at hA
-  generalize s.gpr .ebx = lo at hA ⊢
-  generalize s.gpr .ecx = hi at hA ⊢
-  generalize s.gpr .ebp = pv
-  obtain hlo := lo.isLt; have hhi := hi.isLt
-  -- `A` from its words.
-  obtain hl' : A % 2 ^ 32 = (lo.toNat : Int) := by omega_using [hA]
-  obtain hl : (A % 2 ^ 32).toNat = lo.toNat := by rw [hl']; rfl
-  refine ⟨?_, ?_, ?_⟩
-  · congr 1
-    apply BitVec.eq_of_toNat_eq
-    simp only [outWord, BitVec.toNat_add, BitVec.toNat_ofNat, hl]
-    omega_using []
-  · simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hl]
-  · simp only [BitVec.toNat_sub, BitVec.toNat_setWidth, BitVec.toNat_ofBool]
-    by_cases hc : 2 ^ 32 ≤ hi.toNat + hi.toNat <;>
-      simp only [hc, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> push_cast <;> omega_using [hA1, hA2, hA, hc]
-
-theorem tailW_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+theorem tail_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
     (si : PtrAt s W .esi e) (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes)
     (hP : sP + 4 ≤ bytes) {A : Int}
-    (hA : (acc96 s : Int) = A % 2 ^ 96) (hA1 : -2 ^ 95 ≤ A) (hA2 : A < 2 ^ 95) :
-    WP isa (.block (tailI true sz o k)) s fun u =>
+    (hA : (acc64 s : Int) = A % 2 ^ 64) (hA1 : -2 ^ 63 ≤ A) (hA2 : A < 2 ^ 63) :
+    WP isa (.block (tailI sz o k)) s fun u =>
       u.mem = (s.mem.writeW (off W y) (outWord A (w32 s.mem W sP))).writeW (off W sP)
         (BitVec.ofNat 32 ((A % 2 ^ 32).toNat / 2 ^ 30)) ∧
-      (acc96 u : Int) = (A / 2 ^ 32) % 2 ^ 96 ∧ Keeps [.eax, .ebx, .ecx, .ebp] s u := by
+      (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64 ∧ Keeps [.eax, .ebx, .ecx] s u := by
   have nw := ws.nowrap
-  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .ebp] (Q := fun u =>
+  refine WP.mono (WP.keeps [.eax, .ebx, .ecx] (Q := fun u =>
       u.mem = (s.mem.writeW (off W y) (outWord A (w32 s.mem W sP))).writeW (off W sP)
         (BitVec.ofNat 32 ((A % 2 ^ 32).toNat / 2 ^ 30)) ∧
-      (acc96 u : Int) = (A / 2 ^ 32) % 2 ^ 96) ?_ rfl)
+      (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64) ?_ rfl)
     fun u ⟨h, k⟩ => ⟨h.1, h.2, k⟩
   obtain hsi := ptr_eq si
   obtain ⟨hdi, aP, rP⟩ := ptrRead ws di (d := sP) (by omega_using [hP])
@@ -218,12 +193,11 @@ theorem tailW_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W by
   obtain wP := ws_write ws hP
   obtain aY := addr_wrap W hy (by omega_using [hyb, nw]) (by omega_using [he, nw]) (Nat.mod_lt _ (by decide))
   obtain wY := ws_write ws hyb
-  xrun [tailI, sc, hsi, hdi, aP, rP, wP, aY, wY, acc96, acc64, List.cons_append, List.nil_append, List.append_nil]
-  simp only [acc96, acc64] at hA
+  xrun [tailI, sc, hsi, hdi, aP, rP, wP, aY, wY, acc64, List.cons_append, List.nil_append, List.append_nil]
+  simp only [acc64] at hA
   generalize s.gpr .ebx = lo at hA ⊢
-  generalize s.gpr .ecx = mi at hA ⊢
-  generalize s.gpr .ebp = hi at hA ⊢
-  obtain hlo := lo.isLt; have hmi := mi.isLt; have hhi := hi.isLt
+  generalize s.gpr .ecx = hi at hA ⊢
+  obtain hlo := lo.isLt; have hhi := hi.isLt
   obtain hl' : A % 2 ^ 32 = (lo.toNat : Int) := by omega_using [hA]
   obtain hl : (A % 2 ^ 32).toNat = lo.toNat := by rw [hl']; rfl
   refine ⟨?_, ?_⟩
@@ -240,6 +214,45 @@ theorem tailW_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W by
     by_cases hc : 2 ^ 32 ≤ hi.toNat + hi.toNat <;>
       simp only [hc, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> push_cast <;> omega_using [hA1, hA2, hA, hc]
 
+theorem tailP_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+    (si : PtrAt s W .esi e) (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes)
+    (hP : sP + 4 ≤ bytes) {A : Int} (hA : (accP s : Int) = A % 2 ^ 96) :
+    WP isa (.block (tailP sz o k)) s fun u =>
+      u.mem = (s.mem.writeW (off W y) (outWord A (w32 s.mem W sP))).writeW (off W sP)
+        (BitVec.ofNat 32 ((A % 2 ^ 32).toNat / 2 ^ 30)) ∧
+      (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64 ∧ Keeps [.eax, .ebx] s u := by
+  have nw := ws.nowrap
+  refine WP.mono (WP.keeps [.eax, .ebx] (Q := fun u =>
+      u.mem = (s.mem.writeW (off W y) (outWord A (w32 s.mem W sP))).writeW (off W sP)
+        (BitVec.ofNat 32 ((A % 2 ^ 32).toNat / 2 ^ 30)) ∧
+      (acc64 u : Int) = (A / 2 ^ 32) % 2 ^ 64) ?_ rfl)
+    fun u ⟨h, k⟩ => ⟨h.1, h.2, k⟩
+  obtain hsi := ptr_eq si
+  obtain ⟨hdi, aP, rP⟩ := ptrRead ws di (d := sP) (by omega_using [hP])
+  simp only [Nat.zero_add] at aP rP
+  obtain wP := ws_write ws hP
+  obtain aY := addr_wrap W hy (by omega_using [hyb, nw]) (by omega_using [he, nw]) (Nat.mod_lt _ (by decide))
+  obtain wY := ws_write ws hyb
+  xrun [tailP, sc, hsi, hdi, aP, rP, wP, aY, wY, acc64, List.cons_append, List.nil_append, List.append_nil]
+  simp only [accP] at hA
+  generalize s.gpr .eax = lo at hA ⊢
+  generalize s.gpr .edx = mi at hA ⊢
+  generalize s.gpr .ecx = hi at hA ⊢
+  obtain hlo := lo.isLt; have hmi := mi.isLt; have hhi := hi.isLt
+  obtain hl' : A % 2 ^ 32 = (lo.toNat : Int) := by omega_using [hA]
+  obtain hl : (A % 2 ^ 32).toNat = lo.toNat := by rw [hl']; rfl
+  refine ⟨?_, ?_⟩
+  · congr 1
+    · congr 1
+      apply BitVec.eq_of_toNat_eq
+      simp only [outWord, w32, BitVec.toNat_add, BitVec.toNat_ofNat, hl]
+      omega_using []
+    · apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat, hl]
+      have : lo.toNat / 2 ^ 30 < 2 ^ 32 := by omega_using []
+      omega_using []
+  · omega_using [hA]
+
 /-- The sum of a row's terms at the pointer `W + e`. -/
 def termSum (m : Mem) (W : Addr) (e : Nat) (ts : List Term) : Int :=
   (ts.map fun t => (m.readW (off W t.c) 32).toInt * (w32 m W (e + t.x) : Int)).sum
@@ -250,7 +263,7 @@ def TermOk (m : Mem) (W : Addr) (bytes e : Nat) (t : Term) : Prop :=
 
 theorem termsN_ok {W : Addr} {bytes e : Nat} : ∀ (ts : List Term) {s : State}, Ws s W bytes → PtrAt s W .edi 0 →
     PtrAt s W .esi e → (∀ t ∈ ts, TermOk s.mem W bytes e t) →
-    WP isa (.block (ts.flatMap (termI false))) s fun u =>
+    WP isa (.block (ts.flatMap termI)) s fun u =>
       (acc64 u : Int) = ((acc64 s : Int) + termSum s.mem W e ts) % 2 ^ 64 ∧ u.mem = s.mem ∧
         Keeps [.eax, .ebx, .ecx, .edx] s u
   | [], s, _, _, _, _ => WP.block_nil ⟨by
@@ -271,75 +284,69 @@ theorem termsN_ok {W : Addr} {bytes e : Nat} : ∀ (ts : List Term) {s : State},
     simp only [termSum, List.map_cons, List.sum_cons]
     omega_using []
 
-theorem termsW_ok {W : Addr} {bytes e : Nat} : ∀ (ts : List Term) {s : State}, Ws s W bytes → PtrAt s W .edi 0 →
-    PtrAt s W .esi e → (∀ t ∈ ts, TermOk s.mem W bytes e t) →
-    WP isa (.block (ts.flatMap (termI true))) s fun u =>
-      (acc96 u : Int) = ((acc96 s : Int) + termSum s.mem W e ts) % 2 ^ 96 ∧ u.mem = s.mem ∧
-        Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u
-  | [], s, _, _, _, _ => WP.block_nil ⟨by
-      simp only [termSum, List.map_nil, List.sum_nil, Int.add_zero]
-      obtain hlt : acc96 s < 2 ^ 96 := by
-        have := (s.gpr .ebx).isLt; have := (s.gpr .ecx).isLt; have := (s.gpr .ebp).isLt; unfold acc96 acc64; omega_using []
-      exact (Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hlt)).symm, rfl, Keeps.refl _ _⟩
-  | t :: ts, s, ws, di, si, ok => by
-    rw [List.flatMap_cons, WP.block_append_iff]
-    obtain ⟨h1, h2, h3, h4⟩ := ok t (List.mem_cons_self ..)
-    refine WP.mono (termW_ok ws di si h1 h2 h3 h4) fun u ⟨au, mu, ku⟩ => ?_
-    obtain ws' := ws.of_keeps ku
-    obtain di' : PtrAt u W .edi 0 := by rw [PtrAt, ku.1 _ (by decide)]; exact di
-    obtain si' : PtrAt u W .esi e := by rw [PtrAt, ku.1 _ (by decide)]; exact si
-    refine WP.mono (termsW_ok ts ws' di' si' fun t' ht' => by
-      rw [mu]; exact ok t' (List.mem_cons_of_mem _ ht')) fun v ⟨av, mv, kv⟩ => ⟨?_, mv.trans mu, ku.trans kv⟩
-    rw [av, au, mu]
-    simp only [termSum, List.map_cons, List.sum_cons]
-    omega_using []
-
-/-- A word of a narrow row: from the carry `C` (`acc64 = C mod 2^64`) and the previous top bits in
-`ebp`, the sum `A = C + Σ cᵢ xᵢ`, its output word at `y` and the next carry and bits. -/
-theorem wordN_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+/-- A word of a narrow row: from the carry `C` (`acc64 = C mod 2^64`) and the previous top bits at
+`sP`, the sum `A = C + Σ cᵢ xᵢ`, its output word at `y` and the next carry and bits. -/
+theorem word_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
     (si : PtrAt s W .esi e) {ts : List Term}
     (ok : ∀ t ∈ ts.map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t)
-    (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes) {C : Int}
-    (hC : (acc64 s : Int) = C % 2 ^ 64)
+    (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes) (hP : sP + 4 ≤ bytes)
+    {C : Int} (hC : (acc64 s : Int) = C % 2 ^ 64)
     (hA1 : -2 ^ 63 ≤ C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
     (hA2 : C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) < 2 ^ 63) :
-    WP isa (.block (wordI false ts sz o k)) s fun u =>
-      u.mem = s.mem.writeW (off W y) (outWord (C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-        (s.gpr .ebp).toNat) ∧
-      (u.gpr .ebp).toNat = ((C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) % 2 ^ 32).toNat / 2 ^ 30 ∧
+    WP isa (.block (wordI ts none sz o k)) s fun u =>
+      u.mem = (s.mem.writeW (off W y) (outWord (C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+        (w32 s.mem W sP))).writeW (off W sP)
+        (BitVec.ofNat 32 (((C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) % 2 ^ 32).toNat / 2 ^ 30)) ∧
       (acc64 u : Int) = ((C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) / 2 ^ 32) % 2 ^ 64 ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
   unfold wordI
   rw [WP.block_append_iff]
   refine WP.mono (termsN_ok _ ws di si ok) fun u ⟨au, mu, ku⟩ => ?_
   obtain ws' := ws.of_keeps ku
+  obtain di' : PtrAt u W .edi 0 := by rw [PtrAt, ku.1 _ (by decide)]; exact di
   obtain si' : PtrAt u W .esi e := by rw [PtrAt, ku.1 _ (by decide)]; exact si
-  obtain pv : u.gpr .ebp = s.gpr .ebp := ku.1 _ (by decide)
-  refine WP.mono (tailN_ok ws' si' hy hyb he (A := C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-    (by rw [au, hC]; omega_using []) hA1 hA2) fun v ⟨mv, bv, av, kv⟩ => ⟨by rw [mv, mu, pv], bv, av, (ku.mono (by decide)).trans (kv.mono (by decide))⟩
+  refine WP.mono (tail_ok ws' di' si' hy hyb he hP (A := C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+    (by rw [au, hC]; omega_using []) hA1 hA2) fun v ⟨mv, av, kv⟩ => ⟨by rw [mv, mu], av, (ku.mono (by decide)).trans (kv.mono (by decide))⟩
 
-/-- A word of a wide row: the same, the accumulator three words, the top bits at `sP`. -/
-theorem wordW_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
-    (si : PtrAt s W .esi e) {ts : List Term}
+/-- A word of a wide row: the same, with the last term `p` taking the sum to three words; the sum
+before it, `C + Σ cᵢ xᵢ`, within 64 bits. -/
+theorem wordP_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+    (si : PtrAt s W .esi e) {ts : List Term} {p : Term}
     (ok : ∀ t ∈ ts.map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t)
+    (okp : TermOk s.mem W bytes e { p with x := p.x + k })
     (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes) (hP : sP + 4 ≤ bytes)
-    {C : Int} (hC : (acc96 s : Int) = C % 2 ^ 96)
-    (hA1 : -2 ^ 95 ≤ C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-    (hA2 : C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) < 2 ^ 95) :
-    WP isa (.block (wordI true ts sz o k)) s fun u =>
-      u.mem = (s.mem.writeW (off W y) (outWord (C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+    {C : Int} (hC : (acc64 s : Int) = C % 2 ^ 64)
+    (hA1 : -2 ^ 63 ≤ C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+    (hA2 : C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) < 2 ^ 63) :
+    WP isa (.block (wordI ts (some p) sz o k)) s fun u =>
+      u.mem = (s.mem.writeW (off W y) (outWord (C + termSum s.mem W e ((ts ++ [p]).map fun t => { t with x := t.x + k }))
         (w32 s.mem W sP))).writeW (off W sP)
-        (BitVec.ofNat 32 (((C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) % 2 ^ 32).toNat / 2 ^ 30)) ∧
-      (acc96 u : Int) = ((C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) / 2 ^ 32) % 2 ^ 96 ∧
+        (BitVec.ofNat 32 (((C + termSum s.mem W e ((ts ++ [p]).map fun t => { t with x := t.x + k })) % 2 ^ 32).toNat / 2 ^ 30)) ∧
+      (acc64 u : Int) = ((C + termSum s.mem W e ((ts ++ [p]).map fun t => { t with x := t.x + k })) / 2 ^ 32) % 2 ^ 64 ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
   unfold wordI
   rw [WP.block_append_iff]
-  refine WP.mono (termsW_ok _ ws di si ok) fun u ⟨au, mu, ku⟩ => ?_
+  refine WP.mono (termsN_ok _ ws di si ok) fun u ⟨au, mu, ku⟩ => ?_
   obtain ws' := ws.of_keeps ku
   obtain di' : PtrAt u W .edi 0 := by rw [PtrAt, ku.1 _ (by decide)]; exact di
   obtain si' : PtrAt u W .esi e := by rw [PtrAt, ku.1 _ (by decide)]; exact si
-  refine WP.mono (tailW_ok ws' di' si' hy hyb he hP (A := C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
-    (by rw [au, hC]; omega_using []) hA1 hA2) fun v ⟨mv, av, kv⟩ => ⟨by rw [mv, mu], av, ku.trans (kv.mono (by decide))⟩
+  obtain ⟨h1, h2, h3, h4⟩ := okp
+  rw [WP.block_append_iff]
+  refine WP.mono (termP_ok ws' di' si' h1 h2 h3 (by rw [mu]; exact h4)
+    (T := C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k })) (by rw [au, hC]; omega_using []) hA1 hA2)
+    fun u₁ ⟨a₁, m₁, k₁⟩ => ?_
+  obtain ws₁ := ws'.of_keeps k₁
+  obtain di₁ : PtrAt u₁ W .edi 0 := by rw [PtrAt, k₁.1 _ (by decide)]; exact di'
+  obtain si₁ : PtrAt u₁ W .esi e := by rw [PtrAt, k₁.1 _ (by decide)]; exact si'
+  obtain sum : termSum s.mem W e ((ts ++ [p]).map fun t => { t with x := t.x + k }) =
+      termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) +
+        (s.mem.readW (off W p.c) 32).toInt * w32 s.mem W (e + (p.x + k)) := by
+    simp only [termSum, List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, Int.add_zero]
+  refine WP.mono (tailP_ok ws₁ di₁ si₁ hy hyb he hP
+    (A := C + termSum s.mem W e ((ts ++ [p]).map fun t => { t with x := t.x + k }))
+    (by rw [a₁, mu, sum, Int.add_assoc])) fun v ⟨mv, av, kv⟩ =>
+    ⟨by rw [mv, m₁, mu], av, (ku.mono (by decide)).trans ((k₁.mono (by decide)).trans (kv.mono (by decide)))⟩
 
 end VG.Proof.Rsa.X86.InvBatchRt.F
 
@@ -530,34 +537,34 @@ theorem outOf_next (A S : Int) (N : Nat) :
 
 /-! ## What a row writes -/
 
-/-- `m'` agrees with `m` but on the output words at `a + o + sz j`, `j < N`, and (`wide`) at `sP`. -/
-def RowFrame (W : Addr) (a sz o N : Nat) (wide : Bool) (m m' : Mem) : Prop :=
+/-- `m'` agrees with `m` but on the output words at `a + o + sz j`, `j < N`, and at `sP`. -/
+def RowFrame (W : Addr) (a sz o N : Nat) (m m' : Mem) : Prop :=
   ∀ x, (∀ j < N, ofs W x < a + o + sz * j ∨ a + o + sz * j + 4 ≤ ofs W x) →
-    (wide = true → ofs W x < sP ∨ sP + 4 ≤ ofs W x) → m' x = m x
+    (ofs W x < sP ∨ sP + 4 ≤ ofs W x) → m' x = m x
 
-theorem RowFrame.refl (W : Addr) (a sz o : Nat) (wide : Bool) (m : Mem) : RowFrame W a sz o 0 wide m m :=
+theorem RowFrame.refl (W : Addr) (a sz o : Nat) (m : Mem) : RowFrame W a sz o 0 m m :=
   fun _ _ _ => rfl
 
-theorem RowFrame.out {W : Addr} {a sz o N : Nat} {wide : Bool} {m m' m'' : Mem} (h : RowFrame W a sz o N wide m m')
-    (h' : Outside W (a + o + sz * N) 4 m' m'') : RowFrame W a sz o (N + 1) wide m m'' :=
+theorem RowFrame.out {W : Addr} {a sz o N : Nat} {m m' m'' : Mem} (h : RowFrame W a sz o N m m')
+    (h' : Outside W (a + o + sz * N) 4 m' m'') : RowFrame W a sz o (N + 1) m m'' :=
   fun x hx hw => (h' x (hx N (by omega_using []))).trans (h x (fun j hj => hx j (by omega_using [hj])) hw)
 
-theorem RowFrame.prev {W : Addr} {a sz o N : Nat} {m m' m'' : Mem} (h : RowFrame W a sz o N true m m')
-    (h' : Outside W sP 4 m' m'') : RowFrame W a sz o N true m m'' :=
-  fun x hx hw => (h' x (hw rfl)).trans (h x hx hw)
+theorem RowFrame.prev {W : Addr} {a sz o N : Nat} {m m' m'' : Mem} (h : RowFrame W a sz o N m m')
+    (h' : Outside W sP 4 m' m'') : RowFrame W a sz o N m m'' :=
+  fun x hx hw => (h' x hw).trans (h x hx hw)
 
-theorem RowFrame.w32 {W : Addr} {a sz o N : Nat} {wide : Bool} {m m' : Mem} (h : RowFrame W a sz o N wide m m')
+theorem RowFrame.w32 {W : Addr} {a sz o N : Nat} {m m' : Mem} (h : RowFrame W a sz o N m m')
     {d : Nat} (hd : ∀ j < N, d + 4 ≤ a + o + sz * j ∨ a + o + sz * j + 4 ≤ d)
-    (hp : wide = true → d + 4 ≤ sP ∨ sP + 4 ≤ d) (hd' : d + 4 ≤ 2 ^ 64) :
+    (hp : d + 4 ≤ sP ∨ sP + 4 ≤ d) (hd' : d + 4 ≤ 2 ^ 64) :
     VG.Proof.Mont.w32 m' W d = VG.Proof.Mont.w32 m W d := by
   unfold VG.Proof.Mont.w32
   congr 1
   refine (Mem.readW_congr fun i hi => ?_).symm
   obtain hi' : i < 4 := by simpa using hi
   obtain e := ofs_off W (d := d) (i := i) (by omega_using [hd', hi])
-  refine (h _ (fun j hj => ?_) (fun hw => ?_)).symm
+  refine (h _ (fun j hj => ?_) ?_).symm
   · rw [e]; have := hd j hj; omega_using [hi, this]
-  · rw [e]; have := hp hw; omega_using [hi, this]
+  · rw [e]; omega_using [hi, hp]
 
 /-- A word of element `j'` at byte `x` of it, apart from the outputs at byte `o`. -/
 theorem elem_sep {a sz o x j' : Nat} (hx : x + 4 ≤ sz) (ho : o + 4 ≤ sz) (hxo : x + 4 ≤ o ∨ o + 4 ≤ x) (j : Nat) :
@@ -576,57 +583,59 @@ theorem sv_congr {m m' : Mem} {W : Addr} {b sz : Nat} :
 
 /-! ## The invariant -/
 
-/-- The accumulator, its modulus and the previous word's top bits, by the row's width. -/
-def accOf (wide : Bool) (u : State) : Nat := if wide then acc96 u else acc64 u
-def accM (wide : Bool) : Int := if wide then 2 ^ 96 else 2 ^ 64
-def prevAt (wide : Bool) (W : Addr) (u : State) : Nat :=
-  if wide then VG.Proof.Mont.w32 u.mem W sP else (u.gpr .ebp).toNat
+/-- A row's terms: `ts`, and a wide row's last term. -/
+def allT (ts : List Term) : Option Term → List Term
+  | none => ts
+  | some p => ts ++ [p]
+
+theorem mem_allT_of_mem {ts : List Term} {pt : Option Term} {t : Term} (h : t ∈ ts) : t ∈ allT ts pt := by
+  cases pt <;> simp [allT, h]
 
 /-- What a row needs: its elements from `a` (the scratch element) to element `n + 1`, the outputs
-at byte `o` of each, its terms' coefficients and masks in the header below `a`. -/
-structure RowOk (s₀ : State) (W : Addr) (bytes a sz o n : Nat) (ts : List Term) (wide : Bool) : Prop where
+at byte `o` of each, its terms' coefficients and masks in the header below `a`, apart from `sP`. -/
+structure RowOk (s₀ : State) (W : Addr) (bytes a sz o n : Nat) (ts : List Term) (pt : Option Term) : Prop where
   ws : Ws s₀ W bytes
   di : PtrAt s₀ W .edi 0
   ho : o + 4 ≤ sz
   fits : a + sz * (n + 2) < bytes
-  hP : wide = true → sP + 4 ≤ a
-  terms : ∀ t ∈ ts, t.c + 4 ≤ a ∧ t.m + 4 ≤ a ∧ t.x + 4 ≤ sz ∧ (t.x + 4 ≤ o ∨ o + 4 ≤ t.x) ∧
-    (wide = true → (t.c + 4 ≤ sP ∨ sP + 4 ≤ t.c) ∧ (t.m + 4 ≤ sP ∨ sP + 4 ≤ t.m)) ∧
+  hP : sP + 4 ≤ a
+  terms : ∀ t ∈ allT ts pt, t.c + 4 ≤ a ∧ t.m + 4 ≤ a ∧ t.x + 4 ≤ sz ∧ (t.x + 4 ≤ o ∨ o + 4 ≤ t.x) ∧
+    ((t.c + 4 ≤ sP ∨ sP + 4 ≤ t.c) ∧ (t.m + 4 ≤ sP ∨ sP + 4 ≤ t.m)) ∧
     s₀.mem.readW (off W t.m) 32 = maskW (s₀.mem.readW (off W t.c) 32)
-  bound : cB s₀.mem W ts * 2 ^ 32 ≤ if wide then 2 ^ 94 else 2 ^ 62
+  bound : cB s₀.mem W ts * 2 ^ 32 ≤ 2 ^ 62
 
 /-- A row after its first `N` words. -/
-structure RowInv (s₀ : State) (W : Addr) (a sz o : Nat) (ts : List Term) (wide : Bool) (N : Nat) (u : State) :
-    Prop where
+structure RowInv (s₀ : State) (W : Addr) (a sz o : Nat) (ts : List Term) (pt : Option Term) (N : Nat)
+    (u : State) : Prop where
   keep : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s₀ u
-  frame : RowFrame W a sz o N wide s₀.mem u.mem
-  acc : (accOf wide u : Int) = rowA s₀.mem W (a + sz) sz ts N / 2 ^ (32 * N) % accM wide
-  prev : prevAt wide W u = prevOf (rowA s₀.mem W (a + sz) sz ts N) N
-  out : sv u.mem W (a + o) sz N = outOf (rowA s₀.mem W (a + sz) sz ts N) N
+  frame : RowFrame W a sz o N s₀.mem u.mem
+  acc : (acc64 u : Int) = rowA s₀.mem W (a + sz) sz (allT ts pt) N / 2 ^ (32 * N) % 2 ^ 64
+  prev : VG.Proof.Mont.w32 u.mem W sP = prevOf (rowA s₀.mem W (a + sz) sz (allT ts pt) N) N
+  out : sv u.mem W (a + o) sz N = outOf (rowA s₀.mem W (a + sz) sz (allT ts pt) N) N
 
 theorem mul_step {sz j N : Nat} (h : j < N) : sz * j + sz ≤ sz * N := by
   have := Nat.mul_le_mul_left sz (show j + 1 ≤ N by omega_using [h]); rwa [Nat.mul_succ] at this
 
 theorem mul_mono {sz j N : Nat} (h : j ≤ N) : sz * j ≤ sz * N := Nat.mul_le_mul_left sz h
 
-variable {s₀ : State} {W : Addr} {bytes a sz o n : Nat} {ts : List Term} {wide : Bool}
+variable {s₀ : State} {W : Addr} {bytes a sz o n : Nat} {ts : List Term} {pt : Option Term}
 
 /-- A header word, unchanged by the row so far. -/
-theorem RowOk.hdr {N : Nat} {m : Mem} (R : RowOk s₀ W bytes a sz o n ts wide)
-    (F : RowFrame W a sz o N wide s₀.mem m) {d : Nat} (hd : d + 4 ≤ a)
-    (hp : wide = true → d + 4 ≤ sP ∨ sP + 4 ≤ d) : m.readW (off W d) 32 = s₀.mem.readW (off W d) 32 :=
+theorem RowOk.hdr {N : Nat} {m : Mem} (R : RowOk s₀ W bytes a sz o n ts pt)
+    (F : RowFrame W a sz o N s₀.mem m) {d : Nat} (hd : d + 4 ≤ a)
+    (hp : d + 4 ≤ sP ∨ sP + 4 ≤ d) : m.readW (off W d) 32 = s₀.mem.readW (off W d) 32 :=
   BitVec.eq_of_toNat_eq (F.w32 (fun j _ => by omega_using [hd]) hp (by have := R.ws.nowrap; have := R.fits; omega_arith))
 
 /-- An input word of element `j` (`1 ≤ j ≤ n + 1`), unchanged by the row so far. -/
-theorem RowOk.input {N : Nat} {m : Mem} (R : RowOk s₀ W bytes a sz o n ts wide)
-    (F : RowFrame W a sz o N wide s₀.mem m) {t : Term} (ht : t ∈ ts) {j : Nat} (hj : 1 ≤ j) (hjn : j ≤ n + 1) :
+theorem RowOk.input {N : Nat} {m : Mem} (R : RowOk s₀ W bytes a sz o n ts pt)
+    (F : RowFrame W a sz o N s₀.mem m) {t : Term} (ht : t ∈ allT ts pt) {j : Nat} (hj : 1 ≤ j) (hjn : j ≤ n + 1) :
     VG.Proof.Mont.w32 m W (a + sz * j + t.x) = VG.Proof.Mont.w32 s₀.mem W (a + sz * j + t.x) := by
   obtain ⟨-, -, hx, hxo, -⟩ := R.terms t ht
   have := R.ho; have := R.fits; have := R.ws.nowrap
   have := mul_step (sz := sz) (show j < n + 2 by omega_using [hjn])
-  refine F.w32 (fun j' _ => elem_sep hx R.ho hxo j') (fun hw => ?_) (by omega_arith)
-  have := R.hP hw
-  have := mul_mono (sz := sz) hj; omega_arith
+  obtain hP := R.hP
+  have := mul_mono (sz := sz) hj
+  refine F.w32 (fun j' _ => elem_sep hx R.ho hxo j') (by omega_arith) (by omega_arith)
 
 theorem termSum_congr {m m' : Mem} {W : Addr} {e : Nat} :
     ∀ {ts : List Term}, (∀ t ∈ ts, m'.readW (off W t.c) 32 = m.readW (off W t.c) 32 ∧
@@ -642,117 +651,152 @@ theorem cB_map (m : Mem) (W : Addr) (k : Nat) (ts : List Term) :
     cB m W (ts.map fun t => { t with x := t.x + k }) = cB m W ts := by
   simp only [cB, List.map_map, Function.comp_def]
 
-/-- The facts a word of the row needs, at the state `u` after `N` words, with `esi = W + e` and
-the word's inputs at `e + k` (`= a + sz (N + 1)`). -/
-theorem wordFacts {N e k : Nat} {u : State} (R : RowOk s₀ W bytes a sz o n ts wide)
-    (I : RowInv s₀ W a sz o ts wide N u) (hN : N ≤ n) (hek : e + k = a + sz + sz * N) :
-    Ws u W bytes ∧ PtrAt u W .edi 0 ∧
-    (∀ t ∈ ts.map (fun t => { t with x := t.x + k }), TermOk u.mem W bytes e t) ∧
-    (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = a + o + sz * N ∧ a + o + sz * N + 4 ≤ bytes ∧ e < bytes ∧
-    termSum u.mem W e (ts.map fun t => { t with x := t.x + k }) =
-      termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) ∧
-    rowA s₀.mem W (a + sz) sz ts (N + 1) = rowA s₀.mem W (a + sz) sz ts N +
-      2 ^ (32 * N) * termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) ∧
-    -((cB s₀.mem W ts * 2 ^ 32 : Nat) : Int) ≤ rowA s₀.mem W (a + sz) sz ts N / 2 ^ (32 * N) +
-      termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) ∧
-    rowA s₀.mem W (a + sz) sz ts N / 2 ^ (32 * N) +
-      termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) ≤ ((cB s₀.mem W ts * 2 ^ 32 : Nat) : Int) := by
+/-- A wide row's last coefficient adds at most `2^31` to the coefficients' magnitudes. -/
+theorem cB_allT (m : Mem) (W : Addr) (ts : List Term) (pt : Option Term) : cB m W (allT ts pt) ≤ cB m W ts + 2 ^ 31 := by
+  cases pt with
+  | none => simp only [allT]; omega_using []
+  | some p =>
+    simp only [allT, cB, List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+    obtain hc := toInt_cond (m.readW (off W p.c) 32); obtain hl := (m.readW (off W p.c) 32).isLt
+    obtain hb : (((m.readW (off W p.c) 32).toInt.natAbs : Nat) : Int) ≤ 2 ^ 31 := by
+      rw [Int.natCast_natAbs, abs_le]
+      by_cases h : 2 ^ 31 ≤ (m.readW (off W p.c) 32).toNat <;> simp only [h, ↓reduceIte] at hc <;>
+        constructor <;> omega_using [hc, hl, h]
+    omega_using [hb]
+
+/-- The carry `A / 2^(32 N)` stays within `B`. -/
+theorem carry_bound {A : Int} {B N : Nat}
+    (hA : -((B * (2 ^ (32 * N) - 1) : Nat) : Int) ≤ A ∧ A ≤ ((B * (2 ^ (32 * N) - 1) : Nat) : Int)) :
+    -(B : Int) ≤ A / 2 ^ (32 * N) ∧ A / 2 ^ (32 * N) ≤ B := by
+  obtain hk := two_pow_pos' (32 * N)
+  obtain hK : ((2 ^ (32 * N) - 1 : Nat) : Int) = 2 ^ (32 * N) - 1 := by
+    have := Nat.one_le_two_pow (n := 32 * N); push_cast [Nat.cast_sub this]; rfl
+  push_cast [hK] at hA
+  constructor
+  · rw [Int.le_ediv_iff_mul_le hk]; nlinarith
+  · rw [Int.ediv_le_iff_le_mul hk]; nlinarith
+
+/-- The facts a word of the row needs, for the terms `l` of the row, at the state `u` after `N`
+words, with `esi = W + e` and the word's inputs at `e + k` (`= a + sz (N + 1)`). -/
+theorem wordFacts {N e k : Nat} (R : RowOk s₀ W bytes a sz o n ts pt) {M : Mem}
+    (F : RowFrame W a sz o N s₀.mem M) (hN : N ≤ n) (hek : e + k = a + sz + sz * N)
+    {l : List Term} (hl : ∀ t ∈ l, t ∈ allT ts pt) :
+    (∀ t ∈ l.map (fun t => { t with x := t.x + k }), TermOk M W bytes e t) ∧
+    termSum M W e (l.map fun t => { t with x := t.x + k }) =
+      termSum s₀.mem W e (l.map fun t => { t with x := t.x + k }) ∧
+    rowA s₀.mem W (a + sz) sz l (N + 1) = rowA s₀.mem W (a + sz) sz l N +
+      2 ^ (32 * N) * termSum s₀.mem W e (l.map fun t => { t with x := t.x + k }) := by
   obtain nw := R.ws.nowrap; have fits := R.fits; have ho := R.ho
   obtain m1 := mul_step (sz := sz) (show N < n + 1 by omega_using [hN])
   obtain m2 := mul_step (sz := sz) (show n + 1 < n + 2 by omega_using [])
-  obtain m3 := mul_mono (sz := sz) (show n + 1 ≤ n + 2 by omega_using [])
   obtain hel : ∀ t : Term, e + t.x + k = a + sz * (N + 1) + t.x := fun t => by rw [Nat.mul_succ]; omega_using [hek]
-  obtain inp : ∀ t ∈ ts, VG.Proof.Mont.w32 u.mem W (e + (t.x + k)) = VG.Proof.Mont.w32 s₀.mem W (e + (t.x + k)) :=
+  obtain inp : ∀ t ∈ l, VG.Proof.Mont.w32 M W (e + (t.x + k)) = VG.Proof.Mont.w32 s₀.mem W (e + (t.x + k)) :=
     fun t ht => by
       rw [← Nat.add_assoc, hel t]
-      exact R.input I.frame ht (by omega_using []) (by omega_using [hN])
-  obtain hdr : ∀ t ∈ ts, u.mem.readW (off W t.c) 32 = s₀.mem.readW (off W t.c) 32 ∧
-      u.mem.readW (off W t.m) 32 = s₀.mem.readW (off W t.m) 32 := fun t ht => by
-    obtain ⟨hc, hm, -, -, hw, -⟩ := R.terms t ht
-    exact ⟨R.hdr I.frame hc fun h => (hw h).1, R.hdr I.frame hm fun h => (hw h).2⟩
-  obtain ts_eq : termSum u.mem W e (ts.map fun t => { t with x := t.x + k }) =
-      termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) := by
-    refine termSum_congr fun t ht => ?_
-    obtain ⟨t0, h0, rfl⟩ := List.mem_map.mp ht
-    exact ⟨(hdr t0 h0).1, inp t0 h0⟩
-  obtain hsucc := rowA_succ s₀.mem W (a + sz) sz N e k hek ts
-  obtain wb := word_bound (rowA_bound s₀.mem W (a + sz) sz ts N)
-    (by have := termSum_bound s₀.mem W e (ts.map fun t => { t with x := t.x + k }); rwa [cB_map] at this)
-  refine ⟨R.ws.of_keeps I.keep, by rw [PtrAt, I.keep.1 _ (by decide)]; exact R.di, ?_, ?_, ?_, ?_, ts_eq, hsucc,
-    wb.1, wb.2⟩
+      exact R.input F (hl t ht) (by omega_using []) (by omega_using [hN])
+  obtain hdr : ∀ t ∈ l, M.readW (off W t.c) 32 = s₀.mem.readW (off W t.c) 32 ∧
+      M.readW (off W t.m) 32 = s₀.mem.readW (off W t.m) 32 := fun t ht => by
+    obtain ⟨hc, hm, -, -, hw, -⟩ := R.terms t (hl t ht)
+    exact ⟨R.hdr F hc hw.1, R.hdr F hm hw.2⟩
+  refine ⟨?_, ?_, rowA_succ s₀.mem W (a + sz) sz N e k hek l⟩
   · intro t ht
     obtain ⟨t0, h0, rfl⟩ := List.mem_map.mp ht
-    obtain ⟨hc, hm, hx, -, -, hmask⟩ := R.terms t0 h0
+    obtain ⟨hc, hm, hx, -, -, hmask⟩ := R.terms t0 (hl t0 h0)
     refine ⟨show t0.c + 4 ≤ bytes by omega_using [fits, hc], show t0.m + 4 ≤ bytes by omega_using [fits, hm], ?_, ?_⟩
     · show e + (t0.x + k) + 4 ≤ bytes
       rw [← Nat.add_assoc, hel t0, Nat.mul_succ]; omega_using [fits, m1, m2, hx]
-    · show u.mem.readW (off W t0.m) 32 = maskW (u.mem.readW (off W t0.c) 32)
+    · show M.readW (off W t0.m) 32 = maskW (M.readW (off W t0.c) 32)
       rw [(hdr t0 h0).1, (hdr t0 h0).2, hmask]
-  · unfold neg
-    generalize sz * N = q at *
-    omega_using [nw, fits, ho, m2, hek, m1]
-  · omega_using [fits, ho, m1, m2]
-  · omega_using [hek, fits, m1, m2]
+  · refine termSum_congr fun t ht => ?_
+    obtain ⟨t0, h0, rfl⟩ := List.mem_map.mp ht
+    exact ⟨(hdr t0 h0).1, inp t0 h0⟩
 
 theorem outWord_toNat (A : Int) (p : Nat) : (outWord A p).toNat = (4 * (A % 2 ^ 32).toNat + p) % 2 ^ 32 := by
   simp only [outWord, BitVec.toNat_ofNat]
 
+theorem termSum_allT (m : Mem) (W : Addr) (e k : Nat) (ts : List Term) (p : Term) :
+    termSum m W e ((allT ts (some p)).map fun t => { t with x := t.x + k }) =
+      termSum m W e (ts.map fun t => { t with x := t.x + k }) +
+        (m.readW (off W p.c) 32).toInt * w32 m W (e + (p.x + k)) := by
+  simp only [allT, termSum, List.map_append, List.sum_append, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, Int.add_zero]
+
+/-- A word of either kind of row. -/
+theorem wordAny_ok {s : State} {W : Addr} {bytes e sz o k y : Nat} (ws : Ws s W bytes) (di : PtrAt s W .edi 0)
+    (si : PtrAt s W .esi e) {ts : List Term} {pt : Option Term}
+    (ok : ∀ t ∈ (allT ts pt).map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t)
+    (hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = y) (hyb : y + 4 ≤ bytes) (he : e < bytes) (hP : sP + 4 ≤ bytes)
+    {C : Int} (hC : (acc64 s : Int) = C % 2 ^ 64)
+    (hA1 : -2 ^ 63 ≤ C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }))
+    (hA2 : C + termSum s.mem W e (ts.map fun t => { t with x := t.x + k }) < 2 ^ 63) :
+    WP isa (.block (wordI ts pt sz o k)) s fun u =>
+      u.mem = (s.mem.writeW (off W y) (outWord (C + termSum s.mem W e ((allT ts pt).map fun t => { t with x := t.x + k }))
+        (w32 s.mem W sP))).writeW (off W sP)
+        (BitVec.ofNat 32 (((C + termSum s.mem W e ((allT ts pt).map fun t => { t with x := t.x + k })) % 2 ^ 32).toNat / 2 ^ 30)) ∧
+      (acc64 u : Int) = ((C + termSum s.mem W e ((allT ts pt).map fun t => { t with x := t.x + k })) / 2 ^ 32) % 2 ^ 64 ∧
+      Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
+  cases pt with
+  | none => exact word_ok ws di si ok hy hyb he hP hC hA1 hA2
+  | some p =>
+    obtain okts : ∀ t ∈ ts.map (fun t => { t with x := t.x + k }), TermOk s.mem W bytes e t := fun t ht =>
+      ok t (by simp only [allT, List.map_append, List.mem_append]; exact .inl ht)
+    obtain okp : TermOk s.mem W bytes e { p with x := p.x + k } :=
+      ok _ (by simp [allT])
+    simpa only [allT] using wordP_ok ws di si okts okp hy hyb he hP hC hA1 hA2
+
 /-- A word of the row: from `N` words to `N + 1`. -/
-theorem wordStep_ok {N e k : Nat} {u : State} (R : RowOk s₀ W bytes a sz o n ts wide)
-    (I : RowInv s₀ W a sz o ts wide N u) (hN : N ≤ n) (hek : e + k = a + sz + sz * N)
+theorem wordStep_ok {N e k : Nat} {u : State} (R : RowOk s₀ W bytes a sz o n ts pt)
+    (I : RowInv s₀ W a sz o ts pt N u) (hN : N ≤ n) (hek : e + k = a + sz + sz * N)
     (si : PtrAt u W .esi e) :
-    WP isa (.block (wordI wide ts sz o k)) u fun v =>
-      RowInv s₀ W a sz o ts wide (N + 1) v ∧ v.gpr .esi = u.gpr .esi := by
-  obtain ⟨wsu, diu, ok, hy, hyb, he, tsq, hsucc, b1, b2⟩ := wordFacts R I hN hek
-  obtain nw := R.ws.nowrap; have fits := R.fits; have ho := R.ho
+    WP isa (.block (wordI ts pt sz o k)) u fun v =>
+      RowInv s₀ W a sz o ts pt (N + 1) v ∧ v.gpr .esi = u.gpr .esi := by
+  obtain ⟨ok, tsq, hsucc⟩ := wordFacts R I.frame hN hek (l := allT ts pt) fun _ h => h
+  obtain ⟨-, tsq', -⟩ := wordFacts R I.frame hN hek (l := ts) fun _ h => mem_allT_of_mem h
+  obtain wsu := R.ws.of_keeps I.keep
+  obtain diu : PtrAt u W .edi 0 := by rw [PtrAt, I.keep.1 _ (by decide)]; exact R.di
+  obtain nw := R.ws.nowrap; have fits := R.fits; have ho := R.ho; have hP := R.hP
   obtain m1 := mul_step (sz := sz) (show N < n + 1 by omega_using [hN])
   obtain m2 := mul_step (sz := sz) (show n + 1 < n + 2 by omega_using [])
+  obtain hy : (e + (neg sz + o + k) % 2 ^ 32) % 2 ^ 32 = a + o + sz * N := by
+    unfold neg
+    generalize sz * N = q at *
+    omega_using [nw, fits, ho, m2, hek, m1]
+  obtain hyb : a + o + sz * N + 4 ≤ bytes := by omega_using [fits, ho, m1, m2]
+  obtain he : e < bytes := by omega_using [hek, fits, m1, m2]
+  -- The bound before a wide row's last term.
+  obtain cb := carry_bound (rowA_bound s₀.mem W (a + sz) sz (allT ts pt) N)
+  obtain tb := termSum_bound s₀.mem W e (ts.map fun t => { t with x := t.x + k })
+  rw [cB_map] at tb
+  obtain ca := cB_allT s₀.mem W ts pt
   have bound := R.bound
   obtain iacc := I.acc; have iprev := I.prev; have iout := I.out
-  generalize hA : rowA s₀.mem W (a + sz) sz ts N = A at iacc iprev iout hsucc b1 b2
-  generalize hS : termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) = S at tsq hsucc b1 b2
+  generalize hA : rowA s₀.mem W (a + sz) sz (allT ts pt) N = A at iacc iprev iout hsucc cb
+  generalize hS : termSum s₀.mem W e ((allT ts pt).map fun t => { t with x := t.x + k }) = S at tsq hsucc
+  generalize hS' : termSum s₀.mem W e (ts.map fun t => { t with x := t.x + k }) = S' at tsq' tb
   obtain earlier : ∀ {m : Mem} {d : Nat} (v : BitVec 32), (∀ j < N, a + o + sz * j + 4 ≤ d) → d + 4 ≤ bytes →
       sv (m.writeW (off W d) v) W (a + o) sz N = sv m W (a + o) sz N := fun v hd hdb =>
     sv_congr fun w hw => w32_write_ne (size := bytes) nw hdb (by have := mul_step (sz := sz) hw; omega_using [hyb, this])
       (.inl (hd w hw)) v
   obtain outs : ∀ j < N, a + o + sz * j + 4 ≤ a + o + sz * N := fun j hj => by
     have := mul_step (sz := sz) hj; omega_using [ho, this]
-  cases wide with
-  | false =>
-    simp only [accOf, accM, prevAt, Bool.false_eq_true, ↓reduceIte] at iacc iprev
-    have hacc : (acc64 u : Int) = (A / 2 ^ (32 * N)) % 2 ^ 64 := iacc
-    simp only [Bool.false_eq_true, ↓reduceIte] at bound
-    refine WP.mono (wordN_ok wsu diu si ok hy hyb he hacc (by rw [tsq]; omega_using [b1, bound]) (by rw [tsq]; omega_using [b2, bound]))
-      fun v ⟨mv, bv, av, kv⟩ => ⟨⟨I.keep.trans (kv.mono (by decide)), ?_, ?_, ?_, ?_⟩, kv.1 _ (by decide)⟩
-    · rw [mv]; exact I.frame.out (writeW32_outside _ _ _ (by omega_using [hy]))
-    · show (acc64 v : Int) = _
-      rw [av, tsq, hsucc, acc_next]; rfl
-    · show (v.gpr .ebp).toNat = _
-      rw [bv, tsq, hsucc, prevOf_next]
-    · simp only [sv]
-      rw [mv, earlier _ outs (by omega_using [hyb]), w32_write_self, iout, outWord_toNat, tsq, hsucc, outOf_next, iprev]
-  | true =>
-    simp only [accOf, accM, prevAt, ↓reduceIte] at iacc iprev
-    have hacc : (acc96 u : Int) = (A / 2 ^ (32 * N)) % 2 ^ 96 := iacc
-    simp only [↓reduceIte] at bound
-    obtain hP := R.hP rfl
-    refine WP.mono (wordW_ok wsu diu si ok hy hyb he (by omega_using [hyb, hP]) hacc (by rw [tsq]; omega_using [b1, bound]) (by rw [tsq]; omega_using [b2, bound]))
-      fun v ⟨mv, av, kv⟩ => ⟨⟨I.keep.trans (kv.mono (by decide)), ?_, ?_, ?_, ?_⟩, kv.1 _ (by decide)⟩
-    · rw [mv]
-      exact (I.frame.out (writeW32_outside _ _ _ (by omega_using [hy]))).prev (writeW32_outside _ _ _ (by omega_using [hy, hP]))
-    · show (acc96 v : Int) = _
-      rw [av, tsq, hsucc, acc_next]; rfl
-    · show VG.Proof.Mont.w32 v.mem W sP = _
-      rw [mv, w32_write_self, tsq, hsucc, prevOf_next, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-      have : ((A / 2 ^ (32 * N) + S) % 2 ^ 32).toNat < 2 ^ 32 := by
-        have := Int.emod_lt_of_pos (A / 2 ^ (32 * N) + S) (two_pow_pos' 32); omega_using []
-      omega_using []
-    · simp only [sv]
-      obtain hsp : ∀ {m : Mem} (v : BitVec 32), sv (m.writeW (off W sP) v) W (a + o) sz N = sv m W (a + o) sz N :=
-        fun v => sv_congr fun w hw => w32_write_ne (size := bytes) nw (by omega_using [hyb, hP])
-          (by have := mul_step (sz := sz) hw; omega_using [hyb, this]) (.inr (by omega_using [hP])) v
-      rw [mv, hsp, earlier _ outs (by omega_using [hyb]), w32_write_ne (size := bytes) nw (by omega_using [hyb, hP]) (by omega_using [hyb]) (.inr (by omega_using [hP])),
-        w32_write_self, iout, outWord_toNat, tsq, hsucc, outOf_next, iprev]
+  obtain hsP : sP + 4 ≤ bytes := by omega_using [hP, fits]
+  refine WP.mono (wordAny_ok wsu diu si ok hy hyb he hsP (C := A / 2 ^ (32 * N)) iacc
+    (by rw [tsq']; push_cast at cb tb; omega_using [cb, tb, ca, bound])
+    (by rw [tsq']; push_cast at cb tb; omega_using [cb, tb, ca, bound]))
+    fun v ⟨mv, av, kv⟩ => ⟨⟨I.keep.trans (kv.mono (by decide)), ?_, ?_, ?_, ?_⟩, kv.1 _ (by decide)⟩
+  · rw [mv]
+    exact (I.frame.out (writeW32_outside _ _ _ (by omega_using [hy]))).prev (writeW32_outside _ _ _ (by omega_using [hy, hP]))
+  · rw [av, tsq, hsucc, acc_next]
+  · rw [mv, w32_write_self, tsq, hsucc, prevOf_next, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+    have : ((A / 2 ^ (32 * N) + S) % 2 ^ 32).toNat < 2 ^ 32 := by
+      have := Int.emod_lt_of_pos (A / 2 ^ (32 * N) + S) (two_pow_pos' 32); omega_using []
+    omega_using []
+  · simp only [sv]
+    obtain hsp : ∀ {m : Mem} (v : BitVec 32), sv (m.writeW (off W sP) v) W (a + o) sz N = sv m W (a + o) sz N :=
+      fun v => sv_congr fun w hw => w32_write_ne (size := bytes) nw (by omega_using [hyb, hP])
+        (by have := mul_step (sz := sz) hw; omega_using [hyb, this]) (.inr (by omega_using [hP])) v
+    rw [mv, hsp, earlier _ outs (by omega_using [hyb]), w32_write_ne (size := bytes) nw (by omega_using [hyb, hP]) (by omega_using [hyb]) (.inr (by omega_using [hP])),
+      w32_write_self, iout, outWord_toNat, tsq, hsucc, outOf_next, iprev]
 
 /-- The loop's step and test: `esi += d`, against the end in `sE`. -/
 theorem advCmp_ok {v : State} {W : Addr} {bytes e d E : Nat} (ws : Ws v W bytes) (di : PtrAt v W .edi 0)
@@ -781,26 +825,24 @@ theorem advCmp_ok {v : State} {W : Addr} {bytes e d E : Nat} (ws : Ws v W bytes)
   omega_using [hd, hEb, nw]
 
 /-- The invariant holds on with only `esi` and the flags changed. -/
-theorem RowInv.of_esi {N : Nat} {v w : State} (I : RowInv s₀ W a sz o ts wide N v) (k : Keeps [.esi] v w)
-    (m : w.mem = v.mem) : RowInv s₀ W a sz o ts wide N w := by
+theorem RowInv.of_esi {N : Nat} {v w : State} (I : RowInv s₀ W a sz o ts pt N v) (k : Keeps [.esi] v w)
+    (m : w.mem = v.mem) : RowInv s₀ W a sz o ts pt N w := by
   obtain hb : w.gpr .ebx = v.gpr .ebx := k.1 _ (by decide)
   obtain hc : w.gpr .ecx = v.gpr .ecx := k.1 _ (by decide)
-  obtain hp : w.gpr .ebp = v.gpr .ebp := k.1 _ (by decide)
-  refine ⟨I.keep.trans (k.mono (by decide)), m ▸ I.frame, ?_, ?_, m ▸ I.out⟩
-  · have := I.acc; simp only [accOf, acc96, acc64] at this ⊢; rw [hb, hc, hp]; exact this
-  · have := I.prev; simp only [prevAt] at this ⊢; rw [hp, m]; exact this
+  refine ⟨I.keep.trans (k.mono (by decide)), m ▸ I.frame, ?_, m ▸ I.prev, m ▸ I.out⟩
+  have := I.acc; simp only [acc64] at this ⊢; rw [hb, hc]; exact this
 
 /-- The row's loop: pairs of words up to word `n` (`n` even). -/
-theorem rowLoop_ok {u₀ : State} (R : RowOk s₀ W bytes a sz o n ts wide) (hn : 0 < n) (he : n % 2 = 0)
-    (I₀ : RowInv s₀ W a sz o ts wide 0 u₀) (si₀ : PtrAt u₀ W .esi (a + sz))
+theorem rowLoop_ok {u₀ : State} (R : RowOk s₀ W bytes a sz o n ts pt) (hn : 0 < n) (he : n % 2 = 0)
+    (I₀ : RowInv s₀ W a sz o ts pt 0 u₀) (si₀ : PtrAt u₀ W .esi (a + sz))
     (hsE : sE + 4 ≤ a) (hE : s₀.mem.readW (off W sE) 32 = BitVec.ofNat 32 (W.toNat + (a + sz + sz * n))) :
-    WP isa (.loop (.block (rowStep wide ts sz o)) .ne) u₀ fun v =>
-      RowInv s₀ W a sz o ts wide n v ∧ PtrAt v W .esi (a + sz + sz * n) := by
+    WP isa (.loop (.block (rowStep ts pt sz o)) .ne) u₀ fun v =>
+      RowInv s₀ W a sz o ts pt n v ∧ PtrAt v W .esi (a + sz + sz * n) := by
   obtain nw := R.ws.nowrap; have fits := R.fits; have ho := R.ho
   obtain mn := mul_step (sz := sz) (show n < n + 1 by omega_using [])
   obtain mn2 := mul_step (sz := sz) (show n + 1 < n + 2 by omega_using [])
   refine WP.loop (M := isa) (fun rem v => ∃ i, rem = n / 2 - i ∧ 2 * i < n ∧
-      RowInv s₀ W a sz o ts wide (2 * i) v ∧ PtrAt v W .esi (a + sz + sz * (2 * i))) ?_ (n / 2) u₀
+      RowInv s₀ W a sz o ts pt (2 * i) v ∧ PtrAt v W .esi (a + sz + sz * (2 * i))) ?_ (n / 2) u₀
     ⟨0, by omega_using [], by omega_using [hn], I₀, by simpa using si₀⟩
   rintro rem v ⟨i, rfl, hi, I, si⟩
   unfold rowStep
@@ -812,7 +854,7 @@ theorem rowLoop_ok {u₀ : State} (R : RowOk s₀ W bytes a sz o n ts wide) (hn 
   obtain ws₂ := R.ws.of_keeps I₂.keep
   obtain di₂ : PtrAt v₂ W .edi 0 := by rw [PtrAt, I₂.keep.1 _ (by decide)]; exact R.di
   obtain hE₂ : v₂.mem.readW (off W sE) 32 = BitVec.ofNat 32 (W.toNat + (a + sz + sz * n)) := by
-    rw [R.hdr I₂.frame hsE (fun _ => by decide), hE]
+    rw [R.hdr I₂.frame hsE (by decide), hE]
   obtain mi := mul_mono (sz := sz) (show 2 * i + 2 ≤ n by omega_using [he, hi])
   obtain he' : a + sz + sz * (2 * i) + 2 * sz = a + sz + sz * (2 * i + 2) := by rw [Nat.mul_add]; omega_using []
   refine WP.mono (advCmp_ok ws₂ di₂ si₂ hE₂ (by omega_using [hsE, fits]) (by omega_using [fits, mn, mn2, mi, he']) (by omega_using [fits, mn, mn2])) fun w ⟨siw, mw, kw, ew⟩ => ?_
@@ -851,31 +893,22 @@ theorem fixArith (B X C : BitVec 32) :
 theorem topFix_ok {u : State} {W : Addr} {bytes E y : Nat} (ws : Ws u W bytes) (di : PtrAt u W .edi 0)
     (si : PtrAt u W .esi E) {t : Term} (hy : (E + (neg sz + t.x)) % 2 ^ 32 = y) (hD : neg sz + t.x < 2 ^ 32)
     (hyb : y + 4 ≤ bytes) (hE : E < bytes) (hc : t.c + 4 ≤ bytes) :
-    WP isa (.block (topFix wide sz t)) u fun v =>
+    WP isa (.block (topFix sz t)) u fun v =>
       ((v.gpr .ebx).toNat : Int) = (((u.gpr .ebx).toNat : Int) -
         (if 2 ^ 31 ≤ VG.Proof.Mont.w32 u.mem W y then (u.mem.readW (off W t.c) 32).toInt else 0)) % 2 ^ 32 ∧
-      v.mem = u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] u v ∧ (wide = false → v.gpr .ebp = u.gpr .ebp) := by
+      v.mem = u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx] u v := by
   have nw := ws.nowrap
   obtain hsi := ptr_eq si
   obtain ⟨hdi, aC, rC⟩ := ptrRead ws di (d := t.c) (by omega_using [hc])
   simp only [Nat.zero_add] at aC rC
   obtain aY := addr_wrap W hy (by omega_using [hyb, nw]) (by omega_using [hE, nw]) hD
   obtain rY := ws_read ws hyb
-  cases wide with
-  | false =>
-    refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx] (Q := fun v =>
-        ((v.gpr .ebx).toNat : Int) = (((u.gpr .ebx).toNat : Int) -
-          (if 2 ^ 31 ≤ VG.Proof.Mont.w32 u.mem W y then (u.mem.readW (off W t.c) 32).toInt else 0)) % 2 ^ 32 ∧
-        v.mem = u.mem) ?_ rfl) fun v ⟨h, k⟩ => ⟨h.1, h.2, k.mono (by decide), fun _ => k.1 _ (by decide)⟩
-    xrun [topFix, signEax, sc, hsi, hdi, aC, rC, aY, rY, List.cons_append, List.nil_append, List.append_nil]
-    exact fixArith (u.gpr .ebx) (u.mem.readW (off W y) 32) (u.mem.readW (off W t.c) 32)
-  | true =>
-    refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx, .ebp] (Q := fun v =>
-        ((v.gpr .ebx).toNat : Int) = (((u.gpr .ebx).toNat : Int) -
-          (if 2 ^ 31 ≤ VG.Proof.Mont.w32 u.mem W y then (u.mem.readW (off W t.c) 32).toInt else 0)) % 2 ^ 32 ∧
-        v.mem = u.mem) ?_ rfl) fun v ⟨h, k⟩ => ⟨h.1, h.2, k, fun h => nomatch h⟩
-    xrun [topFix, signEax, sc, hsi, hdi, aC, rC, aY, rY, List.cons_append, List.nil_append, List.append_nil]
-    exact fixArith (u.gpr .ebx) (u.mem.readW (off W y) 32) (u.mem.readW (off W t.c) 32)
+  refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx] (Q := fun v =>
+      ((v.gpr .ebx).toNat : Int) = (((u.gpr .ebx).toNat : Int) -
+        (if 2 ^ 31 ≤ VG.Proof.Mont.w32 u.mem W y then (u.mem.readW (off W t.c) 32).toInt else 0)) % 2 ^ 32 ∧
+      v.mem = u.mem) ?_ rfl) fun v ⟨h, k⟩ => ⟨h.1, h.2, k⟩
+  xrun [topFix, signEax, sc, hsi, hdi, aC, rC, aY, rY, List.cons_append, List.nil_append, List.append_nil]
+  exact fixArith (u.gpr .ebx) (u.mem.readW (off W y) 32) (u.mem.readW (off W t.c) 32)
 
 /-- The signed terms' corrections: each coefficient whose input's top word (at `b + x`) is
 negative. -/
@@ -885,23 +918,23 @@ def topF (m : Mem) (W : Addr) (b : Nat) (signed : List Term) : Int :=
 theorem topFixes_ok {W : Addr} {bytes b : Nat} (hsz : sz ≤ b) (hbW : W.toNat + b + sz < 2 ^ 32) :
     ∀ (signed : List Term) {u : State}, Ws u W bytes → PtrAt u W .edi 0 → PtrAt u W .esi (b + sz) →
       (∀ t ∈ signed, t.x + 4 ≤ sz ∧ b + t.x + 4 ≤ bytes ∧ t.c + 4 ≤ bytes) → b + sz < bytes →
-      WP isa (.block (signed.flatMap (topFix wide sz))) u fun v =>
+      WP isa (.block (signed.flatMap (topFix sz))) u fun v =>
         ((v.gpr .ebx).toNat : Int) = (((u.gpr .ebx).toNat : Int) - topF u.mem W b signed) % 2 ^ 32 ∧
-        v.mem = u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] u v ∧ (wide = false → v.gpr .ebp = u.gpr .ebp)
+        v.mem = u.mem ∧ Keeps [.eax, .ebx, .ecx, .edx] u v
   | [], u, _, _, _, _, _ => WP.block_nil ⟨by
       simp only [topF, List.map_nil, List.sum_nil, Int.sub_zero]
       have := (u.gpr .ebx).isLt
-      exact (Int.emod_eq_of_lt (by positivity) (by exact_mod_cast this)).symm, rfl, Keeps.refl _ _, fun _ => rfl⟩
+      exact (Int.emod_eq_of_lt (by positivity) (by exact_mod_cast this)).symm, rfl, Keeps.refl _ _⟩
   | t :: ts, u, ws, di, si, ok, hb => by
     rw [List.flatMap_cons, WP.block_append_iff]
     obtain ⟨h1, h2, h3⟩ := ok t (List.mem_cons_self ..)
     refine WP.mono (topFix_ok ws di si (y := b + t.x) (by unfold neg; omega_using [hbW, h1]) (by unfold neg; omega_using [hbW, h1]) h2 hb h3)
-      fun u' ⟨bu, mu, ku, pu⟩ => ?_
+      fun u' ⟨bu, mu, ku⟩ => ?_
     obtain ws' := ws.of_keeps ku
     obtain di' : PtrAt u' W .edi 0 := by rw [PtrAt, ku.1 _ (by decide)]; exact di
     obtain si' : PtrAt u' W .esi (b + sz) := by rw [PtrAt, ku.1 _ (by decide)]; exact si
     refine WP.mono (topFixes_ok hsz hbW ts ws' di' si' (fun t' ht' => ok t' (List.mem_cons_of_mem _ ht')) hb)
-      fun v ⟨bv, mv, kv, pv⟩ => ⟨?_, mv.trans mu, ku.trans kv, fun h => (pv h).trans (pu h)⟩
+      fun v ⟨bv, mv, kv⟩ => ⟨?_, mv.trans mu, ku.trans kv⟩
     rw [bv, bu, mu]
     simp only [topF, List.map_cons, List.sum_cons]
     omega_using []
@@ -909,35 +942,23 @@ theorem topFixes_ok {W : Addr} {bytes b : Nat} (hsz : sz ≤ b) (hbW : W.toNat +
 /-- The last output word: `4 ebx + prev`, at byte `o` of the element below `esi`. -/
 theorem lastWord_ok {u : State} {W : Addr} {bytes E y : Nat} (ws : Ws u W bytes) (di : PtrAt u W .edi 0)
     (si : PtrAt u W .esi E) (hy : (E + (neg sz + o)) % 2 ^ 32 = y) (hD : neg sz + o < 2 ^ 32)
-    (hyb : y + 4 ≤ bytes) (hE : E < bytes) (hP : wide = true → sP + 4 ≤ bytes) :
-    WP isa (.block (([.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx)] : List Instr) ++
-        (if wide then [.alu .add .ebx (.mem (sc sP))] else [.alu .add .ebx (.reg .ebp)]) ++
-        ([.store (at_ .esi (neg sz + o)) .ebx] : List Instr))) u fun v =>
-      v.mem = u.mem.writeW (off W y) (BitVec.ofNat 32 (4 * (u.gpr .ebx).toNat + prevAt wide W u)) ∧
+    (hyb : y + 4 ≤ bytes) (hE : E < bytes) (hP : sP + 4 ≤ bytes) :
+    WP isa (.block [.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx), .alu .add .ebx (.mem (sc sP)),
+        .store (at_ .esi (neg sz + o)) .ebx]) u fun v =>
+      v.mem = u.mem.writeW (off W y) (BitVec.ofNat 32 (4 * (u.gpr .ebx).toNat + VG.Proof.Mont.w32 u.mem W sP)) ∧
       Keeps [.ebx] u v := by
   have nw := ws.nowrap
   obtain hsi := ptr_eq si
   obtain aY := addr_wrap W hy (by omega_using [hyb, nw]) (by omega_using [hE, nw]) hD
   obtain wY := ws_write ws hyb
-  cases wide with
-  | false =>
-    refine WP.mono (WP.keeps [.ebx] (Q := fun v =>
-      v.mem = u.mem.writeW (off W y) (BitVec.ofNat 32 (4 * (u.gpr .ebx).toNat + prevAt false W u))) ?_ rfl)
-      fun v ⟨h, k⟩ => ⟨h, k⟩
-    xrun [hsi, aY, wY, List.cons_append, List.nil_append, List.append_nil, Bool.false_eq_true, ↓reduceIte]
-    simp only [prevAt, Bool.false_eq_true, ↓reduceIte]
-    congr 1; apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []
-  | true =>
-    obtain ⟨hdi, aP, rP⟩ := ptrRead ws di (d := sP) (by have := hP rfl; omega_using [this])
-    simp only [Nat.zero_add] at aP rP
-    refine WP.mono (WP.keeps [.ebx] (Q := fun v =>
-      v.mem = u.mem.writeW (off W y) (BitVec.ofNat 32 (4 * (u.gpr .ebx).toNat + prevAt true W u))) ?_ rfl)
-      fun v ⟨h, k⟩ => ⟨h, k⟩
-    xrun [sc, hdi, aP, rP, hsi, aY, wY, List.cons_append, List.nil_append, List.append_nil, ↓reduceIte]
-    simp only [prevAt, ↓reduceIte]
-    congr 1; apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VG.Proof.Mont.w32]; omega_using []
+  obtain ⟨hdi, aP, rP⟩ := ptrRead ws di (d := sP) (by omega_using [hP])
+  simp only [Nat.zero_add] at aP rP
+  refine WP.mono (WP.keeps [.ebx] (Q := fun v =>
+    v.mem = u.mem.writeW (off W y) (BitVec.ofNat 32 (4 * (u.gpr .ebx).toNat + VG.Proof.Mont.w32 u.mem W sP))) ?_ rfl)
+    fun v ⟨h, k⟩ => ⟨h, k⟩
+  xrun [sc, hdi, aP, rP, hsi, aY, wY, List.cons_append, List.nil_append, List.append_nil]
+  congr 1; apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VG.Proof.Mont.w32]; omega_using []
 
 /-- `esi += d`. -/
 theorem addEsi_ok {v : State} {W : Addr} {e d : Nat} (si : PtrAt v W .esi e) :
@@ -965,30 +986,28 @@ def rowT (m : Mem) (W : Addr) (a sz n : Nat) (ts signed : List Term) : Int :=
   rowA m W (a + sz) sz ts (n + 1) - 2 ^ (32 * (n + 1)) * topF m W (a + sz * (n + 1)) signed
 
 /-- A row, done: its `n + 2` output words, from the scratch element's. -/
-structure RowDone (s₀ : State) (W : Addr) (a sz o n : Nat) (ts signed : List Term) (wide : Bool) (v : State) :
+structure RowDone (s₀ : State) (W : Addr) (a sz o n : Nat) (ts signed : List Term) (v : State) :
     Prop where
   keep : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s₀ v
-  frame : RowFrame W a sz o (n + 2) wide s₀.mem v.mem
+  frame : RowFrame W a sz o (n + 2) s₀.mem v.mem
   out : sv v.mem W (a + o) sz (n + 2) = outOf (rowT s₀.mem W a sz n ts signed) (n + 2)
 
-theorem ebx_of_acc {wide : Bool} {u : State} {C : Int} (h : (accOf wide u : Int) = C % accM wide) :
+theorem ebx_of_acc {u : State} {C : Int} (h : (acc64 u : Int) = C % 2 ^ 64) :
     ((u.gpr .ebx).toNat : Int) = C % 2 ^ 32 := by
   obtain hb := (u.gpr .ebx).isLt
-  obtain e : ((u.gpr .ebx).toNat : Int) = (accOf wide u : Int) % 2 ^ 32 := by
-    cases wide <;> simp only [accOf, acc96, acc64, Bool.false_eq_true, ↓reduceIte] <;> push_cast <;> omega_using []
+  obtain e : ((u.gpr .ebx).toNat : Int) = (acc64 u : Int) % 2 ^ 32 := by
+    simp only [acc64]; push_cast; omega_using []
   rw [e, h]
-  cases wide <;> simp only [accM, Bool.false_eq_true, ↓reduceIte] <;>
-    exact Int.emod_emod_of_dvd _ (by decide)
+  exact Int.emod_emod_of_dvd _ (by decide)
 
 /-- The row's end: word `n`, the signed terms' corrections and the last output word. -/
-theorem rowEnd_ok {u : State} (R : RowOk s₀ W bytes a sz o n ts wide)
-    (I : RowInv s₀ W a sz o ts wide n u) (si : PtrAt u W .esi (a + sz + sz * n)) {signed : List Term}
+theorem rowEnd_ok {u : State} (R : RowOk s₀ W bytes a sz o n ts pt)
+    (I : RowInv s₀ W a sz o ts pt n u) (si : PtrAt u W .esi (a + sz + sz * n)) {signed : List Term}
     (hsg : ∀ t ∈ signed, t ∈ ts) {is : List Instr} {Q : State → Prop}
-    (k : ∀ v, RowDone s₀ W a sz o n ts signed wide v → WP isa (.block is) v Q) :
-    WP isa (.block (wordI wide ts sz o 0 ++ ([.alu .add .esi (.imm (BitVec.ofNat 32 sz))] : List Instr) ++
-      signed.flatMap (topFix wide sz) ++ ([.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx)] : List Instr) ++
-      (if wide then [.alu .add .ebx (.mem (sc sP))] else [.alu .add .ebx (.reg .ebp)]) ++
-      ([.store (at_ .esi (neg sz + o)) .ebx] : List Instr) ++ is)) u Q := by
+    (k : ∀ v, RowDone s₀ W a sz o n (allT ts pt) signed v → WP isa (.block is) v Q) :
+    WP isa (.block (wordI ts pt sz o 0 ++ ([.alu .add .esi (.imm (BitVec.ofNat 32 sz))] : List Instr) ++
+      signed.flatMap (topFix sz) ++ ([.alu .add .ebx (.reg .ebx), .alu .add .ebx (.reg .ebx),
+        .alu .add .ebx (.mem (sc sP)), .store (at_ .esi (neg sz + o)) .ebx] : List Instr) ++ is)) u Q := by
   obtain nw := R.ws.nowrap; have fits := R.fits; have ho := R.ho
   obtain m1 := mul_step (sz := sz) (show n < n + 1 by omega_using [])
   obtain m2 := mul_step (sz := sz) (show n + 1 < n + 2 by omega_using [])
@@ -1004,28 +1023,24 @@ theorem rowEnd_ok {u : State} (R : RowOk s₀ W bytes a sz o n ts wide)
   obtain ws₂ := R.ws.of_keeps I₂.keep
   obtain di₂ : PtrAt u₂ W .edi 0 := by rw [PtrAt, I₂.keep.1 _ (by decide)]; exact R.di
   obtain tok : ∀ t ∈ signed, t.x + 4 ≤ sz ∧ a + sz * (n + 1) + t.x + 4 ≤ bytes ∧ t.c + 4 ≤ bytes := fun t ht => by
-    obtain ⟨hc, -, hx, -⟩ := R.terms t (hsg t ht)
+    obtain ⟨hc, -, hx, -⟩ := R.terms t (mem_allT_of_mem (hsg t ht))
     refine ⟨hx, by omega_using [fits, m2, hx], by omega_using [fits, hc]⟩
   rw [WP.block_append_iff]
-  refine WP.mono (topFixes_ok (wide := wide) (sz := sz) (b := a + sz * (n + 1)) (by omega_using [m1]) (by omega_using [nw, fits, m2]) signed ws₂ di₂
-    si₂ tok (by omega_using [fits, m2])) fun u₃ ⟨bu₃, mu₃, ku₃, pu₃⟩ => ?_
+  refine WP.mono (topFixes_ok (sz := sz) (b := a + sz * (n + 1)) (by omega_using [m1]) (by omega_using [nw, fits, m2]) signed ws₂ di₂
+    si₂ tok (by omega_using [fits, m2])) fun u₃ ⟨bu₃, mu₃, ku₃⟩ => ?_
   obtain ws₃ := ws₂.of_keeps ku₃
   obtain di₃ : PtrAt u₃ W .edi 0 := by rw [PtrAt, ku₃.1 _ (by decide)]; exact di₂
   obtain si₃ : PtrAt u₃ W .esi (a + sz * (n + 1) + sz) := by rw [PtrAt, ku₃.1 _ (by decide)]; exact si₂
-  rw [show ∀ (x y z w : List Instr), x ++ (y ++ (z ++ w)) = (x ++ y ++ z) ++ w by intros; simp, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (lastWord_ok (o := o) (y := a + o + sz * (n + 1)) ws₃ di₃ si₃ (by unfold neg; omega_using [nw, fits, ho, m2])
-    (by unfold neg; omega_using [nw, fits, ho, m2]) (by omega_using [fits, ho, m2]) (by omega_using [fits, m2]) (fun h => by have := R.hP h; omega_using [fits, this])) fun v ⟨mv, kv⟩ => k v ?_
+    (by unfold neg; omega_using [nw, fits, ho, m2]) (by omega_using [fits, ho, m2]) (by omega_using [fits, m2]) (by have := R.hP; omega_using [fits, this])) fun v ⟨mv, kv⟩ => k v ?_
   -- The values.
   obtain tF : topF u₂.mem W (a + sz * (n + 1)) signed = topF s₀.mem W (a + sz * (n + 1)) signed := by
     refine topF_congr fun t ht => ?_
-    obtain ⟨hc, -, -, -, hw, -⟩ := R.terms t (hsg t ht)
-    exact ⟨R.hdr I₂.frame hc fun h => (hw h).1, R.input I₂.frame (hsg t ht) (by omega_using []) (by omega_using [])⟩
-  obtain hprev : prevAt wide W u₃ = prevAt wide W u₂ := by
-    cases wide with
-    | false => simp only [prevAt, Bool.false_eq_true, ↓reduceIte]; rw [pu₃ rfl]
-    | true => simp only [prevAt, ↓reduceIte]; rw [mu₃]
+    obtain ⟨hc, -, -, -, hw, -⟩ := R.terms t (mem_allT_of_mem (hsg t ht))
+    exact ⟨R.hdr I₂.frame hc hw.1, R.input I₂.frame (mem_allT_of_mem (hsg t ht)) (by omega_using []) (by omega_using [])⟩
   obtain eb := ebx_of_acc I₂.acc
-  generalize hA : rowA s₀.mem W (a + sz) sz ts (n + 1) = A at eb
+  generalize hA : rowA s₀.mem W (a + sz) sz (allT ts pt) (n + 1) = A at eb
   obtain iprev := I₂.prev; have iout := I₂.out
   rw [hA] at iprev iout
   generalize hF : topF s₀.mem W (a + sz * (n + 1)) signed = F at tF
@@ -1035,7 +1050,7 @@ theorem rowEnd_ok {u : State} (R : RowOk s₀ W bytes a sz o n ts wide)
   · rw [show n + 2 = n + 1 + 1 from rfl, sv]
     rw [mv, mu₃, sv_congr fun w hw => w32_write_ne (size := bytes) nw (by omega_using [fits, ho, m2])
         (by have := mul_step (sz := sz) hw; omega_using [fits, ho, m2, this]) (.inl (by have := mul_step (sz := sz) hw; omega_using [ho, this])) _,
-      w32_write_self, iout, hprev, iprev, rowT, hA, hF,
+      w32_write_self, iout, iprev, rowT, hA, hF,
       show A - 2 ^ (32 * (n + 1)) * F = A + 2 ^ (32 * (n + 1)) * (-F) by ring, outOf_next, BitVec.toNat_ofNat]
     congr 2
     obtain h32 := two_pow_pos' 32
@@ -1136,15 +1151,11 @@ theorem HdrFrame.write {W : Addr} {m : Mem} {d : Nat} (hd : sP ≤ d ∧ d + 4 �
 
 /-! ## The row's start -/
 
-theorem setupN {W : Addr} {m : Mem} {V X : BitVec 32} {P : Prop} (hV : V = X) :
-    HdrFrame W m (m.writeW (off W sE) V) ∧ (m.writeW (off W sE) V).readW (off W sE) 32 = X ∧ (False → P) :=
-  ⟨HdrFrame.write (by decide) V, by rw [Mem.readW_writeW_self32, hV], False.elim⟩
-
 theorem setupW {W : Addr} {m : Mem} {V X : BitVec 32} (hW : W.toNat + 184 ≤ 2 ^ 32) (hV : V = X) :
     HdrFrame W m ((m.writeW (off W sE) V).writeW (off W sP) (0 : BitVec 32)) ∧
       ((m.writeW (off W sE) V).writeW (off W sP) (0 : BitVec 32)).readW (off W sE) 32 = X ∧
-      (True → VG.Proof.Mont.w32 ((m.writeW (off W sE) V).writeW (off W sP) (0 : BitVec 32)) W sP = 0) := by
-  refine ⟨(HdrFrame.write (by decide) V).trans (HdrFrame.write (by decide) 0), ?_, fun _ => ?_⟩
+      VG.Proof.Mont.w32 ((m.writeW (off W sE) V).writeW (off W sP) (0 : BitVec 32)) W sP = 0 := by
+  refine ⟨(HdrFrame.write (by decide) V).trans (HdrFrame.write (by decide) 0), ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
     have := w32_write_ne (m := m.writeW (off W sE) V) (base := W) (size := 184) (o := sP) (d := sE) hW
       (by decide) (by decide) (.inr (by decide)) 0
@@ -1152,20 +1163,19 @@ theorem setupW {W : Addr} {m : Mem} {V X : BitVec 32} (hW : W.toNat + 184 ≤ 2 
     rw [this, Mem.readW_writeW_self32, hV]
   · rw [w32_write_self]; rfl
 
-/-- After `ptr`: `sE` past the first `n` elements, the accumulator (and `sP`) zero. -/
+/-- After `ptr`: `sE` past the first `n` elements, the accumulator and `sP` zero. -/
 theorem rowSetup_ok {u : State} {W : Addr} {bytes e n : Nat} (ws : Ws u W bytes) (di : PtrAt u W .edi 0)
     (si : PtrAt u W .esi e) (hh : u.mem.readW (off W halfSlot) 32 = BitVec.ofNat 32 (4 * n)) {sz : Nat}
     (hsz : sz = 16 ∨ sz = 20) (hb : sE + 4 ≤ bytes) (hhb : halfSlot + 4 ≤ bytes)
-    (he : W.toNat + e + sz * n < 2 ^ 32) {wide : Bool} :
+    (he : W.toNat + e + sz * n < 2 ^ 32) :
     WP isa (.block (([.mov .eax (.mem (sc halfSlot)), .mov .edx (.reg .eax)] : List Instr) ++
       (if sz = 16 then [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax)]
        else [.alu .add .eax (.reg .eax), .alu .add .eax (.reg .eax), .alu .add .eax (.reg .edx)]) ++
       ([.alu .add .eax (.reg .esi), .store (sc sE) .eax] : List Instr) ++
-      ([.mov .ebx (.imm 0), .mov .ecx (.imm 0), .mov .ebp (.imm 0)] : List Instr) ++
-      (if wide then [.store (sc sP) .ebx] else []))) u fun v =>
-      v.gpr .ebx = 0 ∧ v.gpr .ecx = 0 ∧ v.gpr .ebp = 0 ∧ HdrFrame W u.mem v.mem ∧
+      ([.mov .ebx (.imm 0), .mov .ecx (.imm 0), .store (sc sP) .ebx] : List Instr))) u fun v =>
+      v.gpr .ebx = 0 ∧ v.gpr .ecx = 0 ∧ HdrFrame W u.mem v.mem ∧
       v.mem.readW (off W sE) 32 = BitVec.ofNat 32 (W.toNat + (e + sz * n)) ∧
-      (wide = true → VG.Proof.Mont.w32 v.mem W sP = 0) ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp] u v := by
+      VG.Proof.Mont.w32 v.mem W sP = 0 ∧ Keeps [.eax, .ebx, .ecx, .edx] u v := by
   have nw := ws.nowrap
   obtain hsi := ptr_eq si
   obtain ⟨hdi, aH, rH⟩ := ptrRead ws di (d := halfSlot) (by omega_using [hhb])
@@ -1176,20 +1186,15 @@ theorem rowSetup_ok {u : State} {W : Addr} {bytes e n : Nat} (ws : Ws u W bytes)
   obtain wP := ws_write ws (y := sP) (n := 4) (by unfold sP sE at *; omega_using [hb])
   have eE : sE = 180 := rfl
   have eP : sP = 176 := rfl
-  rcases hsz with rfl | rfl <;> cases wide
+  rcases hsz with rfl | rfl
   all_goals
-    refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx, .ebp] (Q := fun v =>
-      v.gpr .ebx = 0 ∧ v.gpr .ecx = 0 ∧ v.gpr .ebp = 0 ∧ HdrFrame W u.mem v.mem ∧
+    refine WP.mono (WP.keeps [.eax, .ebx, .ecx, .edx] (Q := fun v =>
+      v.gpr .ebx = 0 ∧ v.gpr .ecx = 0 ∧ HdrFrame W u.mem v.mem ∧
       v.mem.readW (off W sE) 32 = BitVec.ofNat 32 (W.toNat + (e + _ * n)) ∧
-      (_ = true → VG.Proof.Mont.w32 v.mem W sP = 0)) ?_ rfl) fun v ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1,
-        h.2.2.2.2.1, h.2.2.2.2.2, k⟩
-    xrun [sc, hsi, hdi, aH, rH, hh, aE, aP, wE, wP, List.cons_append, List.nil_append, List.append_nil,
-      Bool.false_eq_true, ↓reduceIte]
-  -- by `wide`, not `first`: `setupN` takes seconds to fail where the code stores `sP` too
-  iterate 2
-    · exact setupN (BitVec.eq_of_toNat_eq (by
-        simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []))
-    · exact setupW (by unfold sP sE at *; omega_using [hb, nw]) (BitVec.eq_of_toNat_eq (by
+      VG.Proof.Mont.w32 v.mem W sP = 0) ?_ rfl) fun v ⟨h, k⟩ => ⟨h.1, h.2.1, h.2.2.1,
+        h.2.2.2.1, h.2.2.2.2, k⟩
+    xrun [sc, hsi, hdi, aH, rH, hh, aE, aP, wE, wP, List.cons_append, List.nil_append, List.append_nil, ↓reduceIte]
+    exact setupW (by unfold sP sE at *; omega_using [hb, nw]) (BitVec.eq_of_toNat_eq (by
         simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using []))
 
 /-! ## A row -/
@@ -1208,15 +1213,15 @@ def RowWr (B : Addr) (A0 sz o n : Nat) (m m' : Mem) : Prop :=
     (ofs B x < sP ∨ sP + 8 ≤ ofs B x) → m' x = m x
 
 theorem row_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n % 2 = 0)
-    {arr sz o : Nat} {ts signed : List Term} {wide : Bool} (hsz : sz = 16 ∨ sz = 20) (ho : o + 4 ≤ sz)
+    {arr sz o : Nat} {ts signed : List Term} {pt : Option Term} (hsz : sz = 16 ∨ sz = 20) (ho : o + 4 ≤ sz)
     (hfit : rv (kw len) { arr := arr } n + sz * (n + 2) < Z) (harr : sP + 8 ≤ rv (kw len) { arr := arr } n)
-    (hts : TermsOk s.mem B (rv (kw len) { arr := arr } n) sz o ts) (hsg : ∀ t ∈ signed, t ∈ ts)
-    (bound : cB s.mem B ts * 2 ^ 32 ≤ if wide then 2 ^ 94 else 2 ^ 62) :
-    WP isa (row L wide arr sz o ts signed) s fun t =>
+    (hts : TermsOk s.mem B (rv (kw len) { arr := arr } n) sz o (allT ts pt)) (hsg : ∀ t ∈ signed, t ∈ ts)
+    (bound : cB s.mem B ts * 2 ^ 32 ≤ 2 ^ 62) :
+    WP isa (row L arr sz o ts pt signed) s fun t =>
       Bx L t B Z len N n ∧ Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s t ∧
       RowWr B (rv (kw len) { arr := arr } n) sz o (n) s.mem t.mem ∧
       sv t.mem B (rv (kw len) { arr := arr } n + o + sz) sz (n + 1) =
-        ((rowT s.mem B (rv (kw len) { arr := arr } n) sz (n) ts signed / 2 ^ 30) % 2 ^ (32 * (n + 1))).toNat := by
+        ((rowT s.mem B (rv (kw len) { arr := arr } n) sz (n) (allT ts pt) signed / 2 ^ 30) % 2 ^ (32 * (n + 1))).toNat := by
   have hn := h.nowrap
   obtain hw := kw_bound h.ws.lenLe
   obtain ke := kw_eq len
@@ -1239,34 +1244,30 @@ theorem row_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n % 2 
   obtain hh : u.mem.readW (off B halfSlot) 32 = BitVec.ofNat 32 (4 * n) := by
     rw [m₁, h.slots.halfW]
   simp only [← List.append_assoc]
-  refine WP.mono (rowSetup_ok (wide := wide) wsu diu p₁ hh hsz (by omega_using [eE, eP, hfit, harr]) (by omega_using [hZ])
-    (by omega_using [hn, hfit, mfit])) fun s₀ ⟨b₀, c₀, p₀, F₀, E₀, P₀, K₀⟩ => ?_
+  refine WP.mono (rowSetup_ok wsu diu p₁ hh hsz (by omega_using [eE, eP, hfit, harr]) (by omega_using [hZ])
+    (by omega_using [hn, hfit, mfit])) fun s₀ ⟨b₀, c₀, F₀, E₀, P₀, K₀⟩ => ?_
   rw [m₁] at F₀
   obtain K : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s s₀ := (K₁.mono (by decide)).trans (K₀.mono (by decide))
   obtain si₀ : PtrAt s₀ B .esi (A0 + sz) := by rw [PtrAt, K₀.1 _ (by decide)]; exact p₁
   -- The row's requirements at its start.
   obtain hdr : ∀ d, (d + 4 ≤ sP ∨ sP + 8 ≤ d) → d + 4 ≤ Z → s₀.mem.readW (off B d) 32 = s.mem.readW (off B d) 32 :=
     fun d hd hdz => F₀.readW hd (by omega_using [hn, hdz])
-  obtain R : RowOk s₀ B Z A0 sz o (n) ts wide := by
-    refine ⟨ws.of_keeps K, by rw [PtrAt, K.1 _ (by decide)]; exact di, ho, hfit, fun _ => by omega_using [harr],
+  obtain R : RowOk s₀ B Z A0 sz o (n) ts pt := by
+    refine ⟨ws.of_keeps K, by rw [PtrAt, K.1 _ (by decide)]; exact di, ho, hfit, by omega_using [harr],
       fun t ht => ?_, ?_⟩
     · obtain ⟨hc, hm, hx, hxo, hcp, hmp, hmask⟩ := hts t ht
-      refine ⟨hc, hm, hx, hxo, fun _ => ⟨by omega_using [hcp], by omega_using [hmp]⟩, ?_⟩
+      refine ⟨hc, hm, hx, hxo, ⟨by omega_using [hcp], by omega_using [hmp]⟩, ?_⟩
       rw [hdr _ hmp (by omega_using [hfit, hm]), hdr _ hcp (by omega_using [hfit, hc]), hmask]
     · have : cB s₀.mem B ts = cB s.mem B ts := by
         unfold cB; congr 1
         refine List.map_congr_left fun t ht => ?_
-        obtain ⟨hc, -, -, -, hcp, -⟩ := hts t ht
+        obtain ⟨hc, -, -, -, hcp, -⟩ := hts t (mem_allT_of_mem ht)
         rw [hdr _ hcp (by omega_using [hfit, hc])]
       rw [this]; exact bound
-  obtain I₀ : RowInv s₀ B A0 sz o ts wide 0 s₀ := by
-    refine ⟨Keeps.refl _ _, RowFrame.refl _ _ _ _ _ _, ?_, ?_, ?_⟩
-    · simp only [accOf, accM, acc96, acc64, rowA_zero, b₀, c₀, p₀]
-      cases wide <;> simp
-    · simp only [prevAt, prevOf_zero]
-      cases wide
-      · simp [p₀]
-      · simpa using P₀ rfl
+  obtain I₀ : RowInv s₀ B A0 sz o ts pt 0 s₀ := by
+    refine ⟨Keeps.refl _ _, RowFrame.refl _ _ _ _ _, ?_, ?_, ?_⟩
+    · simp [acc64, rowA_zero, b₀, c₀]
+    · simpa [prevOf_zero] using P₀
     · simp [sv, outOf_zero]
   refine WP.seq (WP.mono (rowLoop_ok R (by omega_using [hn2]) he I₀ si₀ (by omega_using [eE, eP, harr]) (by rw [E₀]))
     fun v ⟨Iv, sv'⟩ => ?_)
@@ -1274,7 +1275,7 @@ theorem row_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n % 2 
   -- `edi` again, and the result.
   obtain hfr : ∀ x, (∀ j < n + 2, ofs B x < A0 + o + sz * j ∨ A0 + o + sz * j + 4 ≤ ofs B x) →
       (ofs B x < sP ∨ sP + 8 ≤ ofs B x) → w.mem x = s.mem x := fun x h1 h2 =>
-    (D.frame x h1 fun _ => by omega_using [h2]).trans (F₀ x h2)
+    (D.frame x h1 (by omega_using [h2])).trans (F₀ x h2)
   obtain O0 : Outside B 0 Z s.mem w.mem := fun x hx => hfr x (fun j hj => by
     have := mul_step (sz := sz) (show j < n + 2 by omega_using [hj]); omega_using [ho, hfit, hx, this]) (by omega_using [hfit, harr, hx])
   obtain KK : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .esi] s w := K.trans D.keep
@@ -1293,9 +1294,9 @@ theorem row_ok {s : State} (h : Bx L s B Z len N n) (hn2 : 2 ≤ n) (he : n % 2 
   obtain dec := sv_cons w.mem B (A0 + o) sz (n + 1)
   rw [D.out] at dec
   obtain hlt := (w.mem.readW (off B (A0 + o)) 32).isLt
-  obtain e1 : sv w.mem B (A0 + o + sz) sz (n + 1) = outOf (rowT s₀.mem B A0 sz (n) ts signed) (n + 2) / 2 ^ 32 := by
+  obtain e1 : sv w.mem B (A0 + o + sz) sz (n + 1) = outOf (rowT s₀.mem B A0 sz (n) (allT ts pt) signed) (n + 2) / 2 ^ 32 := by
     rw [dec]; simp only [VG.Proof.Mont.w32]; omega_using []
-  rw [e1, outOf_div, rowT_hdr (m := s.mem) F₀ hsg (by omega_using [harr]) (by omega_using [hn, hfit]) fun t ht => by
+  rw [e1, outOf_div, rowT_hdr (m := s.mem) F₀ (fun t ht => mem_allT_of_mem (hsg t ht)) (by omega_using [harr]) (by omega_using [hn, hfit]) fun t ht => by
     obtain ⟨hc, -, hx, -, hcp, -⟩ := hts t ht
     exact ⟨hcp, by omega_using [hn2, he, hsz, ho, hn, hZ, eP, eH, hfit, harr, mfit, hc, hx, hcp], hx⟩]
 
