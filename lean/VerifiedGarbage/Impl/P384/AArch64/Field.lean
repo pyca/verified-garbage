@@ -28,6 +28,8 @@ abbrev PA : Reg := .x26
 abbrev PB : Reg := .x27
 /-- The result's address, in lane 0, which no P-384 code uses otherwise. -/
 abbrev OV : VReg := .v22
+/-- A sum's or a difference's result address, which their functions do not write. -/
+abbrev PO : Reg := .x5
 
 /-- Where a number of twelve words is. -/
 def WIDE : Nat := 384
@@ -69,10 +71,13 @@ def fold3 : List Instr :=
   subs true [.x25, .x9, .x10, .x16, .x24] [.x25, .x9, .x10, .x16, .x24] [.x1, .x2, .x8, .x7, .x7] ++
   adds true tl tl [.x25, .x9, .x10, .x16, .x24, .x7] ++ ([.adc .x .x6 .x7 .x7] : List Instr)
 
-/-- `tl + 2^384 x6` modulo `p`, below `2 p`, for a small `x6`. -/
-def fold1 : List Instr :=
+/-- `x6 (2^384 - p)` added to `tl`, for a small `x6`. -/
+def foldC : List Instr :=
   ([.lsl .x .x1 .x6 32, .sub .x .x2 .x1 .x6, .subs .x .x8 .x7 .x2, .sbc .x .x9 .x1 .x7] : List Instr) ++
-  adds true tl tl [.x8, .x9, .x6, .x7, .x7, .x7] ++ ([.adc .x .x6 .x7 .x7] : List Instr)
+  adds true tl tl [.x8, .x9, .x6, .x7, .x7, .x7]
+
+/-- `tl + 2^384 x6` modulo `p`, below `2 p`, for a small `x6`. -/
+def fold1 : List Instr := foldC ++ ([.adc .x .x6 .x7 .x7] : List Instr)
 
 /-- The words `p`, or zero, as `x24` is `-1` or zero. -/
 abbrev ps : List Reg := [.x14, .x15, .x21, .x24, .x24, .x24]
@@ -82,6 +87,10 @@ def prime : List Instr := [.lsr .x .x14 .x24 32, .lsl .x .x15 .x24 32, .add .x .
 def csub : List Instr :=
   .movn .x .x24 0 0 :: prime ++ subs true d6 tl ps ++ ([.sbcs .x .x6 .x6 .x7] : List Instr) ++
   List.zipWith (fun t d => .csel .x t d t) tl d6
+
+/-- `tl = tl + 2^384 x6` modulo `p`, below `p`, for a small `x6`: less `(x6 + 1) p`, and `p` more if that is negative. -/
+def red1 : List Instr :=
+  .addImm .x .x6 .x6 1 :: foldC ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
 
 /-- `tl = p - (tl + 2^384 x6)`, and `p` more if that is negative. -/
 def neg : List Instr :=
@@ -124,11 +133,23 @@ inductive Op where
   | wsqr
   | add
   | sub
+  /-- `2 (a + b)`. -/
+  | sum2
+  /-- `4 (a + b)`. -/
+  | sum4
+  /-- `2 (a - b)`. -/
+  | sub2
   deriving DecidableEq, Repr
 
 def zero7 : List Instr := [.movz .x .x7 0 0]
 def prodC : List Instr := zero7 ++ ld2 PB bs 0 ++ rows PA 0
 def sqrC : List Instr := zero7 ++ ld2 PA bs 0 ++ square
+
+/-- The sum of the numbers at `[ra, #a]` and `[rb, #b]`, `tl + 2^384 x6`, and the first less the second in `tl`, modulo `p`. -/
+def sumCAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) : List Instr :=
+  zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr)
+def subCAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) : List Instr :=
+  zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ subs true tl tl d6 ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
 
 /-- A function's result in `tl`, or in `tl` and `th`. -/
 def Op.body : Op → List Instr
@@ -140,8 +161,11 @@ def Op.body : Op → List Instr
   | .sqr => sqrC ++ fold .x7 ++ fold3 ++ csub
   | .sqr2 => sqrC ++ fold .x7 ++ more2 ++ fold3 ++ csub
   | .wsqr => sqrC
-  | .add => zero7 ++ ld2 PA tl 0 ++ ld2 PB d6 0 ++ adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ csub
-  | .sub => zero7 ++ ld2 PA tl 0 ++ ld2 PB d6 0 ++ subs true tl tl d6 ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
+  | .add => sumCAt PA 0 PB 0 ++ csub
+  | .sub => subCAt PA 0 PB 0
+  | .sum2 => sumCAt PA 0 PB 0 ++ shl 1 (tl ++ [.x6]) (tl ++ [.x6]) ++ red1
+  | .sum4 => sumCAt PA 0 PB 0 ++ shl 2 (tl ++ [.x6]) (tl ++ [.x6]) ++ red1
+  | .sub2 => subCAt PA 0 PB 0 ++ shl 1 (tl ++ [.x6]) tl ++ red1
 
 /-- Twice the number at `[rb, #b]` added to `vs` (`more2`'s, from another address). -/
 def more2At (rb : Reg) (b : Nat) : List Instr :=
@@ -162,14 +186,22 @@ def Op.bodyAt (ra : Reg) (a : Nat) (rb : Reg) (b : Nat) : Op → List Instr
   | .sqr => sqrCAt ra a ++ fold .x7 ++ fold3 ++ csub
   | .sqr2 => sqrCAt ra a ++ fold .x7 ++ more2At rb b ++ fold3 ++ csub
   | .wsqr => sqrCAt ra a
-  | .add => zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ adds true tl tl d6 ++ ([.adc .x .x6 .x7 .x7] : List Instr) ++ csub
-  | .sub => zero7 ++ ld2 ra tl a ++ ld2 rb d6 b ++ subs true tl tl d6 ++ ([.sbc .x .x24 .x7 .x7] : List Instr) ++ prime ++ adds true tl tl ps
+  | .add => sumCAt ra a rb b ++ csub
+  | .sub => subCAt ra a rb b
+  | .sum2 => sumCAt ra a rb b ++ shl 1 (tl ++ [.x6]) (tl ++ [.x6]) ++ red1
+  | .sum4 => sumCAt ra a rb b ++ shl 2 (tl ++ [.x6]) (tl ++ [.x6]) ++ red1
+  | .sub2 => subCAt ra a rb b ++ shl 1 (tl ++ [.x6]) tl ++ red1
 
 /-- Whether the result is the twelve words at `WIDE`. -/
 def Op.wide (k : Op) : Bool := k == .wmul || k == .wsqr
 
-/-- The result stored: at `WIDE`, or where lane 0 of `OV` points to, through `PA`, which the body no longer needs. -/
-def Op.tail (k : Op) : List Instr := if k.wide then st2 .x0 (tl ++ th) WIDE else .umov .x PA OV 0 :: st2 PA tl 0
+/-- Whether the operation is a sum or a difference, whose body leaves `PO` as it was. -/
+def Op.lin (k : Op) : Bool := k == .add || k == .sub || k == .sum2 || k == .sum4 || k == .sub2
+
+/-- The result stored: at `WIDE`, where `PO` points to, or where lane 0 of `OV` does, through `PA`, which the body no longer
+needs. -/
+def Op.tail (k : Op) : List Instr :=
+  if k.wide then st2 .x0 (tl ++ th) WIDE else if k.lin then st2 PO tl 0 else .umov .x PA OV 0 :: st2 PA tl 0
 
 def Op.code (k : Op) : List Instr := k.body ++ k.tail
 
@@ -185,6 +217,9 @@ def Op.name : Op → String
   | .wsqr => "vg_p384_plain_sqr_wide"
   | .add => "vg_p384_plain_add"
   | .sub => "vg_p384_plain_sub"
+  | .sum2 => "vg_p384_plain_sum_2"
+  | .sum4 => "vg_p384_plain_sum_4"
+  | .sub2 => "vg_p384_plain_sub_2"
 
 /-! ## Steps
 
@@ -199,7 +234,8 @@ structure Step where
   deriving DecidableEq, Repr
 
 def Step.ptrs (s : Step) : List Instr :=
-  [.addImm .x PA .x0 (48 * s.o), .vop (.ins .d2 OV 0 PA), .addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)]
+  (if s.k.lin then [.addImm .x PO .x0 (48 * s.o)] else [.addImm .x PA .x0 (48 * s.o), .vop (.ins .d2 OV 0 PA)]) ++
+    [.addImm .x PA .x0 (48 * s.a), .addImm .x PB .x0 (48 * s.b)]
 
 def step (s : Step) : Prog isa := .seq (.block s.ptrs) (.call s.k.name (.block s.k.code))
 

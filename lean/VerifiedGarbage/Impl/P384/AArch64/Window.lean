@@ -136,7 +136,8 @@ structure LStep where
 def LStep.at_ (i : Nat) (s : LStep) : Step := ⟨s.k, s.o.no i, s.a.no i, s.b.no i⟩
 
 def lstep (s : LStep) : Prog isa :=
-  .seq (.block (s.o.ptr PA ++ ([.vop (.ins .d2 OV 0 PA)] ++ (s.a.ptr PA ++ s.b.ptr PB)))) (.call s.k.name (.block s.k.code))
+  .seq (.block ((if s.k.lin then s.o.ptr PO else s.o.ptr PA ++ [.vop (.ins .d2 OV 0 PA)]) ++ (s.a.ptr PA ++ s.b.ptr PB)))
+    (.call s.k.name (.block s.k.code))
 
 /-- A loop's steps, one after the other. -/
 def lsteps : List LStep → Prog isa

@@ -81,6 +81,10 @@ pub(crate) mod vg_p384_comb;
 pub(crate) mod vg_p384_mul_mod_p;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_plain_add.rs"]
+pub(crate) mod vg_p384_plain_add;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_plain_mul.rs"]
 pub(crate) mod vg_p384_plain_mul;
 
@@ -103,6 +107,22 @@ pub(crate) mod vg_p384_plain_sqr;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_plain_sqr_add.rs"]
 pub(crate) mod vg_p384_plain_sqr_add;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_sub.rs"]
+pub(crate) mod vg_p384_plain_sub;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_sub_2.rs"]
+pub(crate) mod vg_p384_plain_sub_2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_sum_2.rs"]
+pub(crate) mod vg_p384_plain_sum_2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_plain_sum_4.rs"]
+pub(crate) mod vg_p384_plain_sum_4;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_setup.rs"]

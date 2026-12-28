@@ -56,13 +56,11 @@ vg_p384_joint_add:
 	add x26, x0, #528
 	add x27, x0, #192
 	bl {vg_p384_plain_mul}
-	add x26, x0, #144
-	mov v22.d[0], x26
+	add x5, x0, #144
 	add x26, x0, #144
 	add x27, x0, #0
 	bl {vg_p384_plain_sub}
-	add x26, x0, #192
-	mov v22.d[0], x26
+	add x5, x0, #192
 	add x26, x0, #48
 	add x27, x0, #192
 	bl {vg_p384_plain_sub}
@@ -91,13 +89,11 @@ vg_p384_joint_add:
 	add x26, x0, #192
 	add x27, x0, #240
 	bl {vg_p384_plain_sqr_add}
-	add x26, x0, #0
-	mov v22.d[0], x26
+	add x5, x0, #0
 	add x26, x0, #0
 	add x27, x0, #144
 	bl {vg_p384_plain_add}
-	add x26, x0, #240
-	mov v22.d[0], x26
+	add x5, x0, #240
 	add x26, x0, #0
 	add x27, x0, #240
 	bl {vg_p384_plain_add}

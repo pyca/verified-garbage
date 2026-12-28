@@ -52,11 +52,10 @@ vg_p384_table_forward:
 	bl {vg_p384_plain_mul_neg}
 	add x19, x0, #0
 20:
-	sub x26, x19, x0
-	lsr x26, x26, #1
-	add x26, x26, x0
-	add x26, x26, #816
-	mov v22.d[0], x26
+	sub x5, x19, x0
+	lsr x5, x5, #1
+	add x5, x5, x0
+	add x5, x5, #816
 	add x26, x0, #0
 	add x27, x19, #1536
 	bl {vg_p384_plain_sub}
@@ -78,13 +77,11 @@ vg_p384_table_forward:
 	add x26, x0, #0
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}
-	add x26, x0, #240
-	mov v22.d[0], x26
+	add x5, x0, #240
 	add x26, x0, #48
 	add x27, x19, #1584
 	bl {vg_p384_plain_sub}
-	add x26, x0, #288
-	mov v22.d[0], x26
+	add x5, x0, #288
 	add x26, x0, #0
 	add x27, x0, #192
 	bl {vg_p384_plain_sub}
@@ -93,8 +90,7 @@ vg_p384_table_forward:
 	add x26, x0, #48
 	add x27, x0, #288
 	bl {vg_p384_plain_mul}
-	add x26, x0, #336
-	mov v22.d[0], x26
+	add x5, x0, #336
 	add x26, x0, #0
 	add x27, x0, #192
 	bl {vg_p384_plain_add}
@@ -103,13 +99,11 @@ vg_p384_table_forward:
 	add x26, x0, #240
 	add x27, x0, #0
 	bl {vg_p384_plain_sqr}
-	add x26, x19, #1632
-	mov v22.d[0], x26
+	add x5, x19, #1632
 	add x26, x0, #144
 	add x27, x0, #336
 	bl {vg_p384_plain_sub}
-	add x26, x0, #288
-	mov v22.d[0], x26
+	add x5, x0, #288
 	add x26, x0, #0
 	add x27, x19, #1632
 	bl {vg_p384_plain_sub}
@@ -118,8 +112,7 @@ vg_p384_table_forward:
 	add x26, x0, #240
 	add x27, x0, #288
 	bl {vg_p384_plain_mul}
-	add x26, x19, #1680
-	mov v22.d[0], x26
+	add x5, x19, #1680
 	add x26, x0, #288
 	add x27, x0, #48
 	bl {vg_p384_plain_sub}
