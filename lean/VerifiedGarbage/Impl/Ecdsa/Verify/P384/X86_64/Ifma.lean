@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Jacobian
 
 With AVX512_IFMA, `[v]Q` by ECDH's six-base comb and `[u]G` by `vg_p384_mul_base_ifma`, summed by the complete
 addition (`points384Comb`). With AVX2 but not ADX, the public joint method (`Cfg.jointVerifyWith`) with the table
-of `Q`'s odd multiples and the loop over the digits of both scalars in vectors (`jwindow`), and where that does not
+of `Q`'s odd multiples and the loop over the digits of both scalars in vectors (`jwindowP`), and where that does not
 apply the loop in scalar code of the baseline verification (`windowP384`).
 -/
 
@@ -101,9 +101,9 @@ end CombPoints
 `vg_p384_mul_base_ifma` (`points384Comb`). -/
 def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxc.divs (points384Comb Impl.Ecdh.X86_64.p384xi.divs)
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
-(`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
+(`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). `Q` is kept in the slots `D` and `E`. -/
 def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=
-  Impl.Fe48.X86_64.P384.jwindow (Impl.Ecdh.X86_64.Cfg.jwinCfgO Impl.Ecdh.X86_64.p384xNoAdx) publicJoint
+  Impl.Fe48.X86_64.P384.jwindowP (Impl.Ecdh.X86_64.Cfg.jwinCfgO Impl.Ecdh.X86_64.p384xNoAdx) publicJoint (p384v.sl D) (p384v.sl E)
     (Impl.Ecdh.X86_64.Cfg.invJAProg ci)
     (2 * (Impl.Ecdh.X86_64.p384xNoAdx.R * Impl.Ecdh.X86_64.p384xNoAdx.R) % Impl.Ecdh.X86_64.p384xNoAdx.C.p) Impl.Fe48.X86_64.P384.rInv
     (p384v.sl U) (p384v.sl V) windowP384 .avx2
