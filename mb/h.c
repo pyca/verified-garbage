@@ -7,7 +7,9 @@ void callw(void *f, void *area, long n); void spin(long);
 uint32_t vg_ecdh_p521(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*), vg_ecdh_p521_neon(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*);
 #define F(x) void x(void);
 F(vg_p521_dbl58)F(vg_p521_dbl58_neon)F(vg_p521_dbl58_neon_tail)F(vg_p521_madd58)F(vg_p521_mul58)F(vg_p521_sqr58)F(vg_p521_ecdh_digit58)
+#ifndef __APPLE__
 void theirs5(uint64_t*,const uint64_t*,const uint64_t*), theirs10(uint64_t*,const uint64_t*,const uint64_t*);
+#endif
 static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1e9+t.tv_nsec;}
 static double ghz;
 #define BEST(name,div,n,code) do{double b=1e18;for(int r=0;r<41;r++){double t=now();for(int i=0;i<(n);i++){code;}t=(now()-t)/(n);if(t<b)b=t;}printf("%-28s %9.1f ns %9.0f cycles\n",name,b/(div),b/(div)*ghz);}while(0)
@@ -16,7 +18,7 @@ static const char*GY="011839296a789a3bc0045c8a5fb42c7d1bd998f54449579b446817afbd
 static void hex(const char*s,uint8_t*o){for(int i=0;i<66;i++){unsigned v;sscanf(s+2*i,"%2x",&v);o[i]=v;}}
 static void limbs(const uint8_t*b,uint64_t*l){memset(l,0,72);for(int i=0;i<521;i++)if(b[65-i/8]>>(i%8)&1)l[i/58]|=1ull<<(i%58);}
 #include "/tmp/dbl.h"
-void hyb_dbl(void);void callh(void*,void*,long);
+void callh(void*,void*,long);
 int main(void){setvbuf(stdout,0,_IONBF,0);
   static uint8_t area[16384*2] __attribute__((aligned(64)));static uint64_t scr[2048] __attribute__((aligned(64)));
   uint8_t peer[133],d[66],out[66],out2[66];peer[0]=4;hex(GX,peer+1);hex(GY,peer+67);
@@ -29,9 +31,11 @@ int main(void){setvbuf(stdout,0,_IONBF,0);
   limbs(peer+1,P);limbs(peer+67,P+9);P[18]=1;
   BEST("ours ecdh",1,40,vg_ecdh_p521(out,d,peer,scr));
   BEST("ours ecdh neon",1,40,vg_ecdh_p521_neon(out,d,peer,scr));
+#ifndef __APPLE__
   BEST("theirs [k]P",1,40,theirs5(R,k,P));
   BEST("theirs [k]P +435 dbl",1,40,theirs10(R,k,P));
+#endif
 for(unsigned i=0;i<sizeof bias/sizeof*bias;i++) memcpy(area+bias[i].at,bias[i].w,80);
 #define H(f) BEST(#f,1000,1,callh((void*)f,area,1000))
-  H(hyb_dbl);
+  VARS
 }

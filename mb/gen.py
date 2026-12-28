@@ -249,10 +249,12 @@ def alloc(s):
             r.append('%s q%d, [%s, #%d]'%({'ld':'ldr','st':'str'}[x[0]] if q>=0 else {'ld':'ldur','st':'stur'}[x[0]],x[1],b,q)); i+=1
         else: r.append(x[0]); i+=1
     return r,peak
+LAG=(0,1)
 def weave(a,b):
-    n,m=len(a),len(b); i=j=0; r=[]
+    """b runs while a goes from the fraction LAG[0] to LAG[1]"""
+    n,m=len(a),len(b); i=j=0; r=[]; p,q=LAG
     while i<n or j<m:
-        if j>=m or (i<n and i*m<=j*n): r.append(a[i]); i+=1
+        if j>=m or (i<n and i<=n*(p+(q-p)*j/m)): r.append(a[i]); i+=1
         else: r.append(b[j]); j+=1
     return r
 def text(segs,quiet=False):
@@ -265,13 +267,15 @@ def text(segs,quiet=False):
 def biasval(k,j):
     l=[k*U-j]+[k*(U-1)]*7+[j*(U//2)-k]
     assert sum(x<<(58*i) for i,x in enumerate(l))%P==0; return l
+VARS={'hyb_dbl':(0,1),'hyb_0_7':(0,.7),'hyb_0_5':(0,.5),'hyb_1_8':(.1,.8),'hyb_1_1':(.1,1),'hyb_2_1':(.2,1),'hyb_3_1':(.3,1),'hyb_2_8':(.2,.8)}
 if __name__=='__main__':
-    segs=doubling(); t=text(segs)
-    print(len(t),'instructions',file=sys.stderr)
-    f=open(sys.argv[1],'w')
-    f.write('\t.text\n\t.globl hyb_dbl\n\t.p2align 6\nhyb_dbl:\n'+''.join('\t'+x+'\n' for x in t)+'\tret\n')
+    segs=doubling(); f=open(sys.argv[1],'w'); f.write('\t.text\n'); names=[]
+    for nm,l in VARS.items():
+        LAG=l; t=text(segs,nm!='hyb_dbl'); names.append(nm)
+        f.write('\t.globl %s\n\t.p2align 6\n%s:\n'%(nm,nm)+''.join('\t'+x+'\n' for x in t)+'\tret\n')
     f.close()
     h=open(sys.argv[2],'w')
     h.write('\n'.join('#define O_%s %d'%(n,getattr(K,n)) for n in('U','V','X','G','L','D','Z','N','NB','PA','PB','PG','PZ','F','v','GG','CONSTS'))+'\n')
     h.write('static const struct{int at;uint64_t w[10];} bias[]={'+','.join('{%d,{%s}}'%(at,','.join('%dull'%biasval(*kj)[i] for i in LANE+[6])) for kj,at in BIAS.items())+'};\n')
+    h.write(''.join('void %s(void);'%n for n in names)+'\n#define VARS '+' '.join('H(%s);'%n for n in names)+'\n')
     h.write('#define AREA %d\n'%o); h.close()

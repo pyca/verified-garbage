@@ -1,6 +1,12 @@
 set -e
 cd "$(dirname "$0")"
 grep -m1 'CPU part' /proc/cpuinfo || true
+if [ "$(uname)" = Darwin ]; then
+python3 gen.py /tmp/dbl.s /tmp/dbl.h
+cat ours.s /tmp/dbl.s callh.s | sed -E 's/(^|[^_a-zA-Z0-9])(vg_|hyb_|callh|spin)/\1_\2/g; s/^[[:space:]]*\.type.*//' | perl -pe 's/^(\s*b\S* )(\d+)(b|f)$/$1$2$3/' > /tmp/all.s
+clang -O2 -o /tmp/h.bin h.c /tmp/all.s && for i in 1 2; do /tmp/h.bin; done
+exit
+fi
 [ -d /tmp/cn ] || GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/anthropics/crypto-notes /tmp/cn
 (cd /tmp/cn && git sparse-checkout set notes/000002-fast-p521-p384/code)
 C=/tmp/cn/notes/000002-fast-p521-p384/code
