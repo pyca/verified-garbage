@@ -110,14 +110,18 @@ def toB : List Instr :=
   [mov .x10 .x21] ++ mulN L.n .x10 .x11 ++ [.add .x .x10 .x10 .x19] ++
     (List.range 4).flatMap fun k => copyWords .x10 (Layout.laneB k + L.msgOff) .x19 (Layout.laneA k + L.msgOff) (L.n / 8)
 
-/-- Chain `i` of the four lanes: the private key values, then the 15 steps
-and the last capture, and `i + 1`, with `x9 = 0` after the last chain. -/
-def chainBody : Prog isa :=
+/-- The 15 steps of the chains `i`, and the last capture. -/
+def genSteps : Prog isa :=
+  .seq (.loop (stepBody L t4name t4) (.nonzero .x .x9)) (.block (capture L))
+
+/-- Chain `i` of the four lanes: the private key values, then the steps and
+their captures (`steps`, `genSteps` or what does the same), and `i + 1`,
+with `x9 = 0` after the last chain. -/
+def chainBody (steps : Prog isa) : Prog isa :=
   .seq (.block (prfLanes L))
     (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (2 * L.n + 32))
       (.seq (.block (hashType L))
-        (.seq (.loop (stepBody L t4name t4) (.nonzero .x .x9))
-          (.block (capture L ++ toB L ++ [.addImm .x .x21 .x21 1, .subImm .x .x9 .x21 L.len])))))
+        (.seq steps (.block (toB L ++ [.addImm .x .x21 .x21 1, .subImm .x .x9 .x21 L.len])))))
 
 /-- `x10 ← scratch + kp·n`, the node of key pair `kp` less `oN`. -/
 def leafPtr : List Instr := [mov .x10 .x20] ++ mulN L.n .x10 .x11 ++ [.add .x .x10 .x10 .x19]
@@ -128,10 +132,13 @@ def leaves : Prog isa :=
     (.block (leafPtr L ++ (List.range 4).flatMap fun k =>
       copyWords .x10 (Layout.oN + L.n * k) .x19 (Layout.laneB k + L.msgOff) (L.n / 8)))
 
-/-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`. -/
-def wotsLeaves4 : Prog isa :=
+/-- `wotsLeaves4`, calling the `thash4` named `t4name`, whose code is `t4`, with the steps of the chains `steps`. -/
+def wotsLeaves4With (steps : Prog isa) : Prog isa :=
   .seq (.block (pro ++ setup L))
-    (.seq (.loop (chainBody L t4name t4) (.nonzero .x .x9))
+    (.seq (.loop (chainBody L t4name t4 steps) (.nonzero .x .x9))
       (.seq (leaves L t4name t4) (.block (restoreRegs 0 saved))))
+
+/-- `wotsLeaves4`, with a call of `thash4` for each step. -/
+def wotsLeaves4 : Prog isa := wotsLeaves4With L t4name t4 (genSteps L t4name t4)
 
 end VG.Impl.SlhDsa.AArch64.Wots

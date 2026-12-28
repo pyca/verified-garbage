@@ -48,7 +48,8 @@ vg_slhdsa_sha2_xmss_128s_shared:
 	add x1, x22, #0
 	add x2, x20, #0
 	add x3, x21, #0
-	bl {vg_slhdsa_sha2_wots4_n16_shared}
+	ldr x16, [sp, #64]
+	blr x16
 	add x22, x22, #4
 	sub x9, x22, #512
 	cbnz x9, 21b

@@ -7,23 +7,26 @@
 vg_slhdsa_sha2_128s_keygen_sha2:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #32
+	sub sp, sp, #48
 	ldr xzr, [sp]
-	str x30, [sp, #16]
+	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress_sha2}
 	add x16, x16, {vg_sha256_compress_sha2}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	str x16, [sp, #16]
 	bl {vg_slhdsa_sha2_128s_keygen_entry}
-	ldr x30, [sp, #16]
-	add sp, sp, #32
+	ldr x30, [sp, #32]
+	add sp, sp, #48
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #160
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -37,7 +40,8 @@ vg_slhdsa_sha2_128s_keygen_sha2:
 	str q31, [x9, #112]
 	str q31, [x9, #128]
 	str q31, [x9, #144]
-	add sp, sp, #160
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -45,29 +49,32 @@ vg_slhdsa_sha2_128s_keygen_sha2:
 vg_slhdsa_sha2_128s_sign_sha2:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #48
+	sub sp, sp, #64
 	ldr xzr, [sp]
-	str x30, [sp, #32]
+	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress_sha2}
 	add x16, x16, {vg_sha256_compress_sha2}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	str x16, [sp, #16]
 	adrp x16, {vg_sha256_update_scratch_sha2}
 	add x16, x16, {vg_sha256_update_scratch_sha2}
-	str x16, [sp, #16]
+	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch_sha2}
 	add x16, x16, {vg_sha256_finalize_scratch_sha2}
-	str x16, [sp, #24]
+	str x16, [sp, #32]
 	bl {vg_slhdsa_sha2_128s_sign_entry}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
+	sub sp, sp, #208
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -83,7 +90,8 @@ vg_slhdsa_sha2_128s_sign_sha2:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	str q31, [x9, #176]
-	add sp, sp, #192
+	str q31, [x9, #192]
+	add sp, sp, #208
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -91,29 +99,32 @@ vg_slhdsa_sha2_128s_sign_sha2:
 vg_slhdsa_sha2_128s_sign_deterministic_sha2:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #48
+	sub sp, sp, #64
 	ldr xzr, [sp]
-	str x30, [sp, #32]
+	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16_sha2}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress_sha2}
 	add x16, x16, {vg_sha256_compress_sha2}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16_sha2}
+	str x16, [sp, #16]
 	adrp x16, {vg_sha256_update_scratch_sha2}
 	add x16, x16, {vg_sha256_update_scratch_sha2}
-	str x16, [sp, #16]
+	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch_sha2}
 	add x16, x16, {vg_sha256_finalize_scratch_sha2}
-	str x16, [sp, #24]
+	str x16, [sp, #32]
 	bl {vg_slhdsa_sha2_128s_det_body}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
+	sub sp, sp, #208
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -129,7 +140,8 @@ vg_slhdsa_sha2_128s_sign_deterministic_sha2:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	str q31, [x9, #176]
-	add sp, sp, #192
+	str q31, [x9, #192]
+	add sp, sp, #208
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -186,23 +198,26 @@ vg_slhdsa_sha2_128s_verify_sha2:
 vg_slhdsa_sha2_128s_keygen:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #32
+	sub sp, sp, #48
 	ldr xzr, [sp]
-	str x30, [sp, #16]
+	str x30, [sp, #32]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress}
 	add x16, x16, {vg_sha256_compress}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16}
+	str x16, [sp, #16]
 	bl {vg_slhdsa_sha2_128s_keygen_entry}
-	ldr x30, [sp, #16]
-	add sp, sp, #32
+	ldr x30, [sp, #32]
+	add sp, sp, #48
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	movz x0, #0, lsl #0
-	sub sp, sp, #160
+	sub sp, sp, #176
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -216,7 +231,8 @@ vg_slhdsa_sha2_128s_keygen:
 	str q31, [x9, #112]
 	str q31, [x9, #128]
 	str q31, [x9, #144]
-	add sp, sp, #160
+	str q31, [x9, #160]
+	add sp, sp, #176
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -224,29 +240,32 @@ vg_slhdsa_sha2_128s_keygen:
 vg_slhdsa_sha2_128s_sign:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #48
+	sub sp, sp, #64
 	ldr xzr, [sp]
-	str x30, [sp, #32]
+	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress}
 	add x16, x16, {vg_sha256_compress}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16}
+	str x16, [sp, #16]
 	adrp x16, {vg_sha256_update_scratch}
 	add x16, x16, {vg_sha256_update_scratch}
-	str x16, [sp, #16]
+	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch}
 	add x16, x16, {vg_sha256_finalize_scratch}
-	str x16, [sp, #24]
+	str x16, [sp, #32]
 	bl {vg_slhdsa_sha2_128s_sign_entry}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
+	sub sp, sp, #208
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -262,7 +281,8 @@ vg_slhdsa_sha2_128s_sign:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	str q31, [x9, #176]
-	add sp, sp, #192
+	str q31, [x9, #192]
+	add sp, sp, #208
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6
@@ -270,29 +290,32 @@ vg_slhdsa_sha2_128s_sign:
 vg_slhdsa_sha2_128s_sign_deterministic:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	sub sp, sp, #48
+	sub sp, sp, #64
 	ldr xzr, [sp]
-	str x30, [sp, #32]
+	str x30, [sp, #48]
 	adrp x16, {vg_slhdsa_sha2_thash4_n16}
 	add x16, x16, {vg_slhdsa_sha2_thash4_n16}
 	str x16, [sp, #0]
 	adrp x16, {vg_sha256_compress}
 	add x16, x16, {vg_sha256_compress}
 	str x16, [sp, #8]
+	adrp x16, {vg_slhdsa_sha2_wots4_n16}
+	add x16, x16, {vg_slhdsa_sha2_wots4_n16}
+	str x16, [sp, #16]
 	adrp x16, {vg_sha256_update_scratch}
 	add x16, x16, {vg_sha256_update_scratch}
-	str x16, [sp, #16]
+	str x16, [sp, #24]
 	adrp x16, {vg_sha256_finalize_scratch}
 	add x16, x16, {vg_sha256_finalize_scratch}
-	str x16, [sp, #24]
+	str x16, [sp, #32]
 	bl {vg_slhdsa_sha2_128s_det_body}
-	ldr x30, [sp, #32]
-	add sp, sp, #48
+	ldr x30, [sp, #48]
+	add sp, sp, #64
 	add x9, x30, #0
 	bl {vg_clear_regs_hi}
 	add x30, x9, #0
 	add w0, w0, #0
-	sub sp, sp, #192
+	sub sp, sp, #208
 	ldr xzr, [sp]
 	movi v31.2d, #0
 	add x9, sp, #0
@@ -308,7 +331,8 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	str q31, [x9, #144]
 	str q31, [x9, #160]
 	str q31, [x9, #176]
-	add sp, sp, #192
+	str q31, [x9, #192]
+	add sp, sp, #208
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

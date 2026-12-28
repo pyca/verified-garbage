@@ -239,49 +239,39 @@ theorem LaneSet.frame {m m' : Mem} {k : Nat} {rs : List Region} (hl : LaneSet p 
     (bytesAt_frame hf (hB 24 (by decide) (by decide)) (by decide)).trans hl.b24,
     (bytesAt_frame hf (hB 28 (by decide) (by decide)) (by decide)).trans hl.b28⟩
 
-theorem kv_final (L : Layout) : (Wots.capture L ++ Wots.toB L ++
+theorem kv_final (L : Layout) : (Wots.toB L ++
     [Instr.addImm .x .x21 .x21 1, Instr.subImm .x .x9 .x21 L.len]).all keepsV = true := by
-  simp only [List.all_append, kv_capture, kv_toB]; rfl
+  simp only [List.all_append, kv_toB]; rfl
 
 /-- Chain `i` of the four lanes. -/
 theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
-    (name : String) {i : Nat} (hi : i < p.len) {t₀ : State} (h : ChainInv hE i t₀) :
-    WP isa (Wots.chainBody (L p) name T.code) t₀ (fun t' => ChainInv hE (i + 1) t' ∧
+    (name : String) {steps : Prog isa} (hs : StepsOk p steps) {i : Nat} (hi : i < p.len) {t₀ : State} (h : ChainInv hE i t₀) :
+    WP isa (Wots.chainBody (L p) name T.code steps) t₀ (fun t' => ChainInv hE (i + 1) t' ∧
       t'.gpr .x9 = BitVec.ofNat 64 (i + 1) - BitVec.ofNat 64 p.len) := by
   have hn := hz.n32
   have hlen : p.len < 4096 := by have := hz.len; omega_using [this, hn]
   refine chainHead_ok hE hz T name hi h.base h.vk h.x21 (fun k hk => (h.lanes k hk).a20) fun t ht => ?_
-  refine WP.seq (WP.mono (steps_ok hE hz T name hi ht) fun u hu => ?_)
+  refine WP.seq (WP.mono (hs hE hi ht) fun u hu => ?_)
   refine wp_vk (kv_final _) ?_
-  rw [List.append_assoc]
-  refine WP.block_append (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.x21 hu.x22 fun k hk => by
-      obtain ⟨_, l⟩ := hu.lanes k hk; exact l.msg) fun u₁ ⟨hb₁, hg₁, hs₁, hf₁⟩ => ?_)
-  have hr₁ : u₁.gpr .x21 = BitVec.ofNat 64 i := by rw [hg₁ _ (by decide), hu.x21]
-  refine toB_ok hE hz hi hb₁ hr₁ fun u₂ hb₂ hg₂ he₂ hf₂ => ?_
+  refine toB_ok hE hz hi hu.base hu.x21 fun u₂ hb₂ hg₂ he₂ hf₂ => ?_
   refine wp_addImm (by decide) fun u₃ v₃ => wp_subImm hlen fun u₄ v₄ => WP.block_nil fun hvk₄ => ?_
   have hm : u₄.mem = u₂.mem := by rw [v₄.mem, v₃.mem]
   have hr₃ : u₃.gpr .x21 = BitVec.ofNat 64 (i + 1) := by
-    rw [v₃.gpr, hg₂ _ (by decide), hr₁, ← BitVec.ofNat_add]
+    rw [v₃.gpr, hg₂ _ (by decide), hu.x21, ← BitVec.ofNat_add]
   have hfB : ∀ {R : Region}, (∀ k < 4, Region.Disjoint R (bR p S k i)) → ∀ r ∈ (List.range 4).map fun k => bR p S k i,
       Region.Disjoint R r := fun hR r hr => by
     obtain ⟨k', hk', rfl⟩ := List.mem_map.mp hr
     exact hR k' (List.mem_range.mp hk')
-  have hfS : ∀ {R : Region}, Region.Disjoint R ⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩ →
-      ∀ r ∈ [(⟨sig + BitVec.ofNat 64 (i * p.n), p.n⟩ : Region)], Region.Disjoint R r := fun hR r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact hR
   refine ⟨⟨hb₂.regs hm (by rw [v₄.rd, v₃.rd]) (by rw [v₄.wr, v₃.wr]) (by rw [v₄.sp, v₃.sp]) fun g hg => by
       rw [v₄.other g (ne_of_mem hg (by decide)), v₃.other g (ne_of_mem hg (by decide))],
     VK.trans hvk₄ hu.vk, by rw [v₄.other _ (by decide), hr₃], fun k hk => ?_, fun k hk i' hi' => ?_, fun i' hi' => ?_⟩, ?_⟩
-  · obtain ⟨_, la₀⟩ := hu.lanes k hk
-    have l₀ : LaneSet p u.mem S kp k :=
-      ⟨la₀.f20, (bytesAt_frame hu.fr (fB_AZ hE hz hk (o := 16) (by decide) hi) (by decide)).trans (h.lanes k hk).b16,
+  · have l₀ : LaneSet p u.mem S kp k :=
+      ⟨(hu.lanes k hk).1, (bytesAt_frame hu.fr (fB_AZ hE hz hk (o := 16) (by decide) hi) (by decide)).trans (h.lanes k hk).b16,
         (bytesAt_frame hu.fr (fB_AZ hE hz hk (o := 20) (by decide) hi) (by decide)).trans (h.lanes k hk).b20,
         (bytesAt_frame hu.fr (fB_AZ hE hz hk (o := 24) (by decide) hi) (by decide)).trans (h.lanes k hk).b24,
         (bytesAt_frame hu.fr (fB_AZ hE hz hk (o := 28) (by decide) hi) (by decide)).trans (h.lanes k hk).b28⟩
-    have l₁ := l₀.frame hf₁ (hfS (scr_sig hE hi (a := Layout.laneA k + p.n + 20) (l := 4) (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn])))
-      fun o _ ho => hfS (scr_sig hE hi (a := Layout.laneB k + p.n + o) (l := 4) (by rw [laneB_eq, oSigTmp_eq]; omega_using [hk, hn, ho]))
     rw [hm]
-    exact l₁.frame hf₂ (hfB fun k' hk' => (bR_la hz hk' hi hk (o := 20) (l := 4) (by omega_using [hn]) S).symm)
+    exact l₀.frame hf₂ (hfB fun k' hk' => (bR_la hz hk' hi hk (o := 20) (l := 4) (by omega_using [hn]) S).symm)
       fun o ho₁ ho => hfB fun k' hk' => (bR_fB hz hk' hi hk ho₁ (by omega_using [ho]) S).symm
   · have hi'l : i' < p.len := by omega_using [hi', hi]
     rw [hm]
@@ -289,31 +279,22 @@ theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
     · show bytesAt _ _ _ = _
       rw [bytesAt_frame hf₂ (hfB fun k' hk' => bR_disj hz hk hi'l hk' hi (Or.inr (by omega_using [hlt])) S)
           (by omega_using [hn]),
-        bytesAt_frame hf₁ (hfS (bR_sig hE hz hk hi'l hi)) (by omega_using [hn]),
         bytesAt_frame hu.fr (bR_AZ hE hz hk hi'l hi) (by omega_using [hn])]
       exact h.ends k hk i' hlt
     · show bytesAt _ _ _ = _
       rw [he₂ k hk]
-      obtain ⟨_, la₀⟩ := hu.lanes k hk
-      show bytesAt _ _ _ = _
-      rw [bytesAt_frame hf₁ (hfS (scr_sig hE hi (a := Layout.laneA k + p.n + 32) (l := p.n)
-        (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn]))) (by omega_using [hn])]
-      exact la₀.msg
+      exact (hu.lanes k hk).2
   · rw [hm]
     show bytesAt _ _ _ = _
     rw [bytesAt_frame hf₂ (hfB fun k' hk' => (bR_sig hE hz hk' hi hi').symm) (by omega_using [hn])]
     by_cases e : i' = i
     · subst e
-      show sigC p u₁.mem sig i' = _
-      rw [hs₁, hu.sigc]
-      refine (sig_step (InR kp idx) (fun x => wotsChainAt p skSeed pkSeed a16 idx i' x) _).trans ?_
-      have hd := hE.dig i' hi'
+      show sigC p u.mem sig i' = _
+      rw [hu.sigc]
       by_cases hP : InR kp idx
-      · rw [ite_eq_left (⟨hP, by omega_using [hd]⟩ : InR kp idx ∧ digitAt σ.mem S i' < 15 + 1),
-          ite_eq_left (⟨hP, Nat.lt_succ_self i'⟩ : InR kp idx ∧ i' < i' + 1)]
-      · rw [ite_eq_right (fun h' => hP h'.1), ite_eq_right (fun h' => hP h'.1), h.sigs i' hi', ite_eq_right (fun h' => hP h'.1)]
-    · rw [bytesAt_frame hf₁ (hfS (sig_AZ hE hz hi hi' e _ (by simp [AZ]))) (by omega_using [hn]),
-        bytesAt_frame hu.fr (sig_AZ hE hz hi hi' e) (by omega_using [hn])]
+      · rw [ite_eq_left hP, ite_eq_left (⟨hP, Nat.lt_succ_self i'⟩ : InR kp idx ∧ i' < i' + 1)]
+      · rw [ite_eq_right hP, ite_eq_right (fun h' => hP h'.1), h.sigs i' hi', ite_eq_right (fun h' => hP h'.1)]
+    · rw [bytesAt_frame hu.fr (sig_AZ hE hz hi hi' e) (by omega_using [hn])]
       show sigC p t₀.mem sig i' = _
       rw [h.sigs i' hi']
       by_cases hc : InR kp idx ∧ i' < i
@@ -323,14 +304,14 @@ theorem chainBody_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p
 
 /-- The `len` chains. -/
 theorem chains_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
-    (name : String) {t : State} (h : ChainInv hE 0 t) :
-    WP isa (.loop (Wots.chainBody (L p) name T.code) (.nonzero .x .x9)) t (ChainInv hE p.len) := by
+    (name : String) {steps : Prog isa} (hs : StepsOk p steps) {t : State} (h : ChainInv hE 0 t) :
+    WP isa (.loop (Wots.chainBody (L p) name T.code steps) (.nonzero .x .x9)) t (ChainInv hE p.len) := by
   have hl : 1 ≤ p.len := by have := hz.len; omega_using [this]
   have hl64 : p.len < 2 ^ 63 := by have h1 := hz.len; have h2 := hz.n32; omega_using [h1, h2]
   refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ p.len ∧ ChainInv hE (p.len - n) u)
     (fun n u hu => ?_) p.len t ⟨hl, Nat.le_refl _, by rw [Nat.sub_self]; exact h⟩
   obtain ⟨h₁, h₂, hu⟩ := hu
-  refine WP.mono (chainBody_ok hE hz T name (by omega_using [h₁, h₂]) hu) fun u' ⟨hu', h9⟩ => ?_
+  refine WP.mono (chainBody_ok hE hz T name hs (by omega_using [h₁, h₂]) hu) fun u' ⟨hu', h9⟩ => ?_
   have ev := eval_nz h9 (by omega_using [h₂, hl64]) (by omega_using [hl64])
   by_cases e : p.len - n + 1 = p.len
   · rw [e] at hu'
@@ -602,9 +583,9 @@ theorem start_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) :
     exact hE.reg.out_scr.sub_left (Offset.sub_base sig (lenN hi'))) (by omega_using [hn])
 
 theorem wots4_wp (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T : Thash4Impl p.family p.n)
-    (name : String) : WP isa (Wots.wotsLeaves4 (L p) name T.code) σ (Wots4Post hE) := by
+    (name : String) {steps : Prog isa} (hs : StepsOk p steps) : WP isa (Wots.wotsLeaves4With (L p) name T.code steps) σ (Wots4Post hE) := by
   refine WP.seq (WP.mono (start_ok hE hz) fun t h0 => ?_)
-  refine WP.seq (WP.mono (chains_ok hE hz T name h0) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (chains_ok hE hz T name hs h0) fun t₁ h₁ => ?_)
   refine WP.seq (WP.mono (leaves_ok hE hz T name h₁) fun t₂ h₂ => ?_)
   refine restore_ok hE h₂.1 fun t₃ m₃ sp₃ vk₃ cs₃ => ⟨cs₃, by rw [sp₃]; exact h₂.1.sp, VK.trans vk₃ h₂.2.1,
     by rw [m₃]; exact h₂.1.frame, by rw [m₃]; exact h₂.1.env hz, by rw [m₃]; exact h₂.2.2.1, fun i hi => ?_⟩
@@ -625,14 +606,14 @@ theorem sig_flat (m : Mem) (sig : Addr) (n L : Nat) :
 /-- The first part of `Verified`: from every state of the precondition,
 `wotsLeaves4` returns, keeping what the calling convention keeps, in a state
 of the postcondition. -/
-theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
-    ∀ s, (wots4Contract p).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4 (L p) name T.code) s t s' ∧
+theorem wots4_correct (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) {steps : Prog isa} (hs : StepsOk p steps) :
+    ∀ s, (wots4Contract p).pre s → ∃ t s', Exec isa (Wots.wotsLeaves4With (L p) name T.code steps) s t s' ∧
       abiPreserved s s' ∧ (wots4Contract p).post s s' := by
   intro s ⟨hreg, ⟨pkSeed, a16, henv⟩, hkp4, hkpN, hidx, hdig⟩
   have hE : Entry p s (s.gpr .x0) (s.gpr .x3) (s.gpr .x1).toNat (s.gpr .x2).toNat pkSeed a16
       (bytesAt s.mem (at' (s.gpr .x0) Layout.oSkSeed) p.n) :=
     ⟨rfl, by simp, by simp, rfl, hreg, henv, rfl, hkp4, hkpN, hidx, hdig⟩
-  obtain ⟨t, s', he, q⟩ := wots4_wp hE hz T name
+  obtain ⟨t, s', he, q⟩ := wots4_wp hE hz T name hs
   refine ⟨t, s', he, ⟨q.cs, q.sp, q.vk⟩, ?_⟩
   intro pkSeed' a16' skSeed' henv' hsk'
   have e₁ : pkSeed' = pkSeed := by rw [← henv'.seedA 0 (by decide), henv.seedA 0 (by decide)]

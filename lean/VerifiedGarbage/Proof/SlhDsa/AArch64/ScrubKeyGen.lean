@@ -21,8 +21,9 @@ Key generation's direct calls have at most 48 bytes of frames. The
 shared SHAKE entry and its cleanup are proved in `Shared.lean`.
 What the cleanup needs of the code (frames at most 48 bytes
 deep, no write of PSTATE.DIT, no indirect call) is evaluated by the kernel once, of the code
-with `thash4`'s calls holes (`stubOf`), whatever the names of the functions
-(`keyGen_fill`), and `T` gives it of its own code (`Thash4Impl.side`).
+with `thash4`'s and `wotsLeaves4`'s calls holes (`stubOf`), whatever the names
+of the functions (`keyGen_fill`), and `T` gives it of its own code
+(`t4_side`, `wots_side`).
 -/
 
 @[expose] public section
@@ -37,16 +38,23 @@ open VG.Impl.Scrub.AArch64 (scrubAll Clear)
 abbrev fnsOf {φ : Family} {n : Nat} (p : Params) (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Shake.Fns :=
   Impl.SlhDsa.AArch64.Shake.Fns.ofVariant p T.sha3 T.apple T.sfx set
 
-/-- The functions `f`, with `thash4`'s and `thash1`'s code holes and nothing before the trees. -/
+/-- The functions `f`, with `thash4`'s calls holes of the first kind and
+`wotsLeaves4`'s of the second (`Code.fill2`), and nothing before the trees. -/
 def stubOf (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
-  { f with t4 := .block [], t1 := .block [], prep := .block [] }
+  { f with t4 := .block [], t1 := .block [], prep := .block [], wots := .seq (.block []) (.block []) }
+
+/-- What the cleanup, and the frame records, of the functions that call `c` need of it. -/
+structure CalleeSide (c : Prog isa) : Prop where
+  side : sideAll (fun i => !i.writesDit) c = true
+  depth : c.aarch64Depth ≤ 3
+  plain : Impl.Frame.AArch64.plain c .rust true = true
 
 /-- The functions `f` with nothing before the trees. -/
 abbrev noPrep (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns := { f with prep := .block [] }
 
 theorem keyGen_fill (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.SlhDsa.AArch64.Shake.keyGen p (noPrep f) =
-      Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) := by
+      Code.fill2 (.call f.t4name f.t4) (.call f.wotsName f.wots) (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) := by
   kernel_rfl
 
 theorem seq_sideAll (q : Instr → Bool) (a b c : Prog isa) :
@@ -75,7 +83,7 @@ theorem keyGen_depth (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
 
 theorem xmss_fill (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.SlhDsa.AArch64.Shake.xmssCode p f =
-      Code.fillCalls f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f)) := by
+      Code.fill2 (.call f.t4name f.t4) (.call f.wotsName f.wots) (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f)) := by
   kernel_rfl
 
 theorem noFrames_fillCalls {n : String} {b e : Prog isa} (hb : b.noFrames = true) (he : e.noFrames = true) :
@@ -100,52 +108,79 @@ theorem noFrames_fillCalls {n : String} {b e : Prog isa} (hb : b.noFrames = true
   | icall i m x y => simp only [Code.fillCalls]; exact he
 
 /-- What the kernel evaluates of key generation, for each parameter set:
-with `thash4` a hole, it has no frames and writes no PSTATE.DIT. -/
+with `thash4` and `wotsLeaves4` holes of depth 3, its frames are theirs, and it
+writes no PSTATE.DIT. -/
 theorem stub_ok {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) = true ∧
-      (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)).aarch64Depth = 0 ∧
-      (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f)).aarch64Depth = 0 := by
+      Nat.ble (Code.aarch64Depth2 3 3 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f))) 3 = true ∧
+      Nat.ble (Code.aarch64Depth2 3 3 (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f))) 3 = true := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
 
 theorem t4_side {p : Params} (hs : p.family = .shake) (T : Thash4Impl p.family p.n) (set : String) :
-    sideAll (fun i => !i.writesDit) (fnsOf p T set).t4 = true ∧ (fnsOf p T set).t4.aarch64Depth ≤ 3 := by
+    CalleeSide (fnsOf p T set).t4 := by
   have e : (fnsOf p T set).t4 = T.code := (T.code_eq hs).symm
   rw [e]
-  exact ⟨T.side, T.depth⟩
+  exact ⟨T.side, T.depth, T.plain⟩
 
-/-- `xmssTree` over a `thash4` with frames at most 32 bytes deep has frames
+theorem wots_fill (L : Impl.SlhDsa.AArch64.Layout) (name : String) (t4 : Prog isa) :
+    Impl.SlhDsa.AArch64.Wots.wotsLeaves4 L name t4 =
+      Code.fillCalls name t4 (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 L name (.block [])) := by
+  kernel_rfl
+
+/-- `wotsLeaves4` with a call of `thash4` for each step, as `thash4`. -/
+theorem wots_sideOf {p : Params} (hp : Set7 p) (name : String) {t4 : Prog isa} (h : CalleeSide t4) :
+    CalleeSide (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ name t4) := by
+  have hs : sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ name (.block [])) = true ∧
+      (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ name (.block [])).aarch64Depth = 0 ∧
+      Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ name (.block [])) .rust true = true := by
+    rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  have hd := Code.aarch64Depth_fillCalls_le name t4 (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 ⟨p.n, p.len⟩ name (.block []))
+  rw [hs.2.1] at hd
+  rw [wots_fill]
+  exact ⟨sideAll_fillCalls h.side hs.1, Nat.le_trans hd (by have := h.depth; omega),
+    plain_fillCalls (plain_call_of h.plain) hs.2.2⟩
+
+theorem wots_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
+    CalleeSide (fnsOf p T set).wots :=
+  wots_sideOf (.inl hp) _ (t4_side hp.shake T set)
+
+/-- `sideAll` and the depth of code whose two callees are holes in `e`. -/
+theorem CalleeSide.fill2 {a b c e : Prog isa} {n m : String} {d : Nat} (ha : CalleeSide a) (hb : CalleeSide b)
+    (hc : c = Code.fill2 (.call n a) (.call m b) e) (he : sideAll (fun i => !i.writesDit) e = true)
+    (hd : Nat.ble (Code.aarch64Depth2 3 3 e) d = true) :
+    sideAll (fun i => !i.writesDit) c = true ∧ c.aarch64Depth ≤ d :=
+  side_depth_of_fill2 (da := 3) (db := 3) hc (by simpa only [sideAll] using ha.side)
+    (by simpa only [Code.aarch64Depth] using ha.depth) (by simpa only [sideAll] using hb.side)
+    (by simpa only [Code.aarch64Depth] using hb.depth) he (Nat.le_of_ble_eq_true hd)
+
+/-- `xmssTree` over callees with frames at most 32 bytes deep has frames
 at most 32 bytes deep. -/
-theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) (ht : f.t4.aarch64Depth ≤ 3) :
-    (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3 := by
+theorem xmss_depthF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) (ht : CalleeSide f.t4)
+    (hw : CalleeSide f.wots) : (Impl.SlhDsa.AArch64.Shake.xmssCode p f).aarch64Depth ≤ 3 := by
   rw [xmss_fill]
-  have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.xmssCode p (stubOf f))
-  have h := (stub_ok hp f).2.2
-  omega
+  exact Nat.le_trans (Code.aarch64Depth_fill2_le (da := 3) (db := 3) (by simpa only [Code.aarch64Depth] using ht.depth)
+    (by simpa only [Code.aarch64Depth] using hw.depth) _) (Nat.le_of_ble_eq_true (stub_ok hp f).2.2)
 
 /-- `xmssTree` over `T` has frames at most 32 bytes deep, its permutation's. -/
 theorem xmss_depth {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)).aarch64Depth ≤ 3 :=
-  xmss_depthF (.inl hp) _ (t4_side hp.shake T set).2
+  xmss_depthF (.inl hp) _ (t4_side hp.shake T set) (wots_side hp T set)
 
 theorem keyGen_sideF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
-    (ht : sideAll (fun i => !i.writesDit) f.t4 = true ∧ f.t4.aarch64Depth ≤ 3)
+    (ht : CalleeSide f.t4) (hw : CalleeSide f.wots)
     (hpr : sideAll (fun i => !i.writesDit) f.prep = true ∧ f.prep.aarch64Depth ≤ 3) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p f) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p f).aarch64Depth ≤ 3 := by
   have h := stub_ok hp f
   have hd := keyGen_depth p f
-  rw [keyGen_sideAll, keyGen_fill, hpr.1, Bool.and_true]
-  rw [keyGen_fill] at hd
-  refine ⟨sideAll_fillCalls ht.1 h.1, ?_⟩
-  have := Code.aarch64Depth_fillCalls_le f.t4name f.t4 (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f))
-  rw [h.2.1] at this
-  have := hpr.2
-  omega
+  have hf := ht.fill2 hw (keyGen_fill p f) h.1 h.2.1
+  rw [keyGen_sideAll, hf.1, hpr.1]
+  exact ⟨rfl, Nat.le_trans hd (Nat.max_le.mpr ⟨hf.2, hpr.2⟩)⟩
 
 theorem keyGen_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) = true ∧
       (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)).aarch64Depth ≤ 3 :=
-  keyGen_sideF (.inl hp) _ (t4_side hp.shake T set) ⟨rfl, Nat.zero_le _⟩
+  keyGen_sideF (.inl hp) _ (t4_side hp.shake T set) (wots_side hp T set) ⟨rfl, Nat.zero_le _⟩
 
 theorem seq_plain {a b c : Prog isa} (h : Impl.Frame.AArch64.plain (.seq a (.seq (.block []) c)) .rust true = true)
     (hb : Impl.Frame.AArch64.plain b .rust true = true) :
@@ -153,21 +188,21 @@ theorem seq_plain {a b c : Prog isa} (h : Impl.Frame.AArch64.plain (.seq a (.seq
   have h' := Bool.and_eq_true_iff.mp h
   exact Bool.and_eq_true_iff.mpr ⟨h'.1, Bool.and_eq_true_iff.mpr ⟨hb, (Bool.and_eq_true_iff.mp h'.2).2⟩⟩
 
-/-- What a frame record needs of key generation with `thash4` a hole, for each parameter set. -/
+/-- What a frame record needs of key generation with its callees holes, for each parameter set. -/
 theorem stub_plain {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (stubOf f)) .rust true = true := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> kernel_rfl
 
 theorem keyGen_plainF {p : Params} (hp : Set7 p) (f : Impl.SlhDsa.AArch64.Shake.Fns)
-    (ht : Impl.Frame.AArch64.plain f.t4 .rust true = true) (hpr : Impl.Frame.AArch64.plain f.prep .rust true = true) :
+    (ht : CalleeSide f.t4) (hw : CalleeSide f.wots) (hpr : Impl.Frame.AArch64.plain f.prep .rust true = true) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p f) .rust true = true := by
-  have h := plain_fillCalls (plain_call_of (n := f.t4name) ht) (stub_plain hp f)
+  have h := plain_fill2 (plain_call_of (n := f.t4name) ht.plain) (plain_call_of (n := f.wotsName) hw.plain) (stub_plain hp f)
   rw [← keyGen_fill] at h
   exact seq_plain h hpr
 
 theorem keyGen_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Shake.keyGen p (fnsOf p T set)) .rust true = true :=
-  keyGen_plainF (.inl hp) _ (by rw [show (fnsOf p T set).t4 = T.code from (T.code_eq hp.shake).symm]; exact T.plain) rfl
+  keyGen_plainF (.inl hp) _ (t4_side hp.shake T set) (wots_side hp T set) rfl
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at
 least `n` bytes. -/
@@ -198,9 +233,11 @@ theorem xmssV {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : 
     Verified AArch64.target (Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set)) (xmssContract p) := by
   have e : Impl.SlhDsa.AArch64.Shake.xmssCode p (fnsOf p T set) =
       Impl.SlhDsa.AArch64.Xmss.xmssTree ⟨p.n, p.len⟩ p.hp (fnsOf p T set).t4name
-        (fnsOf p T set).wotsName (fnsOf p T set).levelsName T.code := by
+        (fnsOf p T set).wotsName (fnsOf p T set).levelsName T.code
+        (Wots4.WotsImpl.gen hp.sz T (fnsOf p T set).t4name).code := by
+    show _ = Impl.SlhDsa.AArch64.Xmss.xmssTree _ _ _ _ _ _ (Impl.SlhDsa.AArch64.Wots.wotsLeaves4 _ _ T.code)
     rw [T.code_eq hp.shake]; rfl
   rw [e]
-  exact Xmss.xmss_verified hp.sz hp.hps T _ _ _
+  exact Xmss.xmss_verified hp.sz hp.hps T _ _ _ _
 
 end VG.Proof.SlhDsa.AArch64.KeyGen

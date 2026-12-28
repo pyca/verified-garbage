@@ -131,15 +131,16 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-- `keyGen_ok`'s cleanup and contract, for any code `c` the tree code
 shares: with the addresses of `f :: fs` in the entry frame. -/
-theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
-    (hF : frameDS (f :: fs).length 0 = 32) (hv : Verified target c (keyGenContract p abi 48))
+theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : 128 + F = W) (hW : W < 4096 ∧ W % 16 = 0)
+    (hv : Verified target c (keyGenContract p abi 48))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 48) (hp : Impl.Frame.AArch64.plain c .rust true = true)
-    (hsat : ∃ s, (keyGenContract p abi 176).pre s) (name inner : String) :
-    VerifiedScrubbed target (shared 160 0 (f :: fs) name (atDepth (some inner) (recorded c)))
-      (keyGenContract p (abi.withFns (f :: fs)) 176) 0 := by
+    (hsat : ∃ s, (keyGenContract p abi (W + 16)).pre s) (name inner : String) :
+    VerifiedScrubbed target (shared W 0 (f :: fs) name (atDepth (some inner) (recorded c)))
+      (keyGenContract p (abi.withFns (f :: fs)) (W + 16)) 0 := by
   unfold keyGenContract at hv hsat ⊢
-  refine And.right <| recorded_ok (F := 32) hF (by decide) rfl hv hs hd hp (Nat.le_of_ble_eq_true rfl) rfl
-    ?_ ?_ ?_ ?_ hsat rfl (by decide) (by decide)
+  refine And.right <| recorded_ok (F := F) hF hF' (by simp only [extra]; omega_using [hSW]) hv hs hd hp
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
     match vs, hlen with
     | [_, _, _, _], _ => exact h
@@ -176,7 +177,7 @@ theorem keyGen_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
     (TreeBase.prepOk_shake hp.shake) KeyGen.prepCT_shake
   obtain ⟨hs, hd⟩ := KeyGen.keyGen_side hp T set
   unfold keyGenShared
-  refine keyGen_gen ?_ hv hs (by omega) (KeyGen.keyGen_plain hp T set) ⟨KeyGen.kgSat p, ?_⟩ _ _
+  refine keyGen_gen (F := 32) (W := 160) ?_ (by decide) rfl (by decide) hv hs (by omega) (KeyGen.keyGen_plain hp T set) ⟨KeyGen.kgSat p, ?_⟩ _ _
   · rfl
   · change (keyGenContract p abi 176).pre _
     sig_pre [keyGenContract, keyGenSig, AArch64.abi, VG.AArch64.argRegs, KeyGen.kgSat]
@@ -192,16 +193,17 @@ theorem sign_direct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
 
 /-- `sign_ok`'s cleanup and contract, for any code `c` the tree code
 shares: with the addresses of `f :: fs` in the entry frame. -/
-theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
-    (hF : frameDS (f :: fs).length 0 = 48) (hv : Verified target c (signContract p abi 64))
+theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : 144 + F = W) (hW : W < 4096 ∧ W % 16 = 0)
+    (hv : Verified target c (signContract p abi 64))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c .rust true = true)
-    (hsat : ∃ s, (signContract p abi 208).pre s) (name inner : String) :
+    (hsat : ∃ s, (signContract p abi (W + 16)).pre s) (name inner : String) :
     Verified target (recorded c) (signContract p abi 128) ∧
-      VerifiedScrubbed target (shared 192 32 (f :: fs) name (atDepth (some inner) (recorded c)))
-        (signContract p (abi.withFns (f :: fs)) 208) 32 := by
+      VerifiedScrubbed target (shared W 32 (f :: fs) name (atDepth (some inner) (recorded c)))
+        (signContract p (abi.withFns (f :: fs)) (W + 16)) 32 := by
   unfold signContract at hv hsat ⊢
-  refine recorded_ok (F := 48) hF (by decide) rfl hv hs hd hp (Nat.le_of_ble_eq_true rfl) rfl
-    ?_ ?_ ?_ ?_ hsat rfl (by decide) (by decide)
+  refine recorded_ok (F := F) hF hF' (by simp only [extra]; omega_using [hSW]) hv hs hd hp
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
     match vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
@@ -260,7 +262,7 @@ theorem sign_both {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
         (signContract p (abi.withFns (targets (fnsOf p T set))) 208) 32 := by
   obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
   unfold signShared targets
-  exact sign_gen (by change frameDS 4 0 = 48; decide) (sign_direct hp T set) hs (by omega)
+  exact sign_gen (F := 48) (W := 192) (by change frameDS 4 0 = 48; decide) (by decide) rfl (by decide) (sign_direct hp T set) hs (by omega)
     (Sign.sign_plain hp T set) (sign_sat hp) _ _
 
 theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
@@ -330,15 +332,16 @@ theorem verify_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
 
 /-- `det_ok`'s cleanup and contract, for any code `c` the tree code shares:
 with the addresses of `f :: fs` in the entry frame. -/
-theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
-    (hF : frameDS (f :: fs).length 0 = 48) (hv : Verified target c (signDeterministicContract p abi 144))
+theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : 144 + F = W) (hW : W < 4096 ∧ W % 16 = 0)
+    (hv : Verified target c (signDeterministicContract p abi 144))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 144)
-    (hsat : ∃ s, (signDeterministicContract p abi 208).pre s) (name : String) :
-    VerifiedScrubbed target (shared 192 32 (f :: fs) name (atDepth none c))
-      (signDeterministicContract p (abi.withFns (f :: fs)) 208) 32 := by
+    (hsat : ∃ s, (signDeterministicContract p abi (W + 16)).pre s) (name : String) :
+    VerifiedScrubbed target (shared W 32 (f :: fs) name (atDepth none c))
+      (signDeterministicContract p (abi.withFns (f :: fs)) (W + 16)) 32 := by
   unfold signDeterministicContract at hv hsat ⊢
-  refine shared_ok (inner := none) (F := 48) hF (by decide) rfl hv hs hd
-    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl (by decide) (by decide)
+  refine shared_ok (inner := none) (F := F) hF hF' hSW hv hs hd
+    (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
     match vs, hlen with
     | [_, _, _, _, _, _, _], _ => exact h
@@ -382,14 +385,15 @@ theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
       rw [e0, e1, e2]
 
 /-- `det_gen` of deterministic signing's body, over signing with its frame records. -/
-theorem det_body {p : Params} {f : String} {fs : List String} {c : Prog isa} (hp : KeyGen.Set7 p)
-    (hF : frameDS (f :: fs).length 0 = 48) (hv : Verified target (recorded c) (signContract p abi 128))
+theorem det_body {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W : Nat}
+    (hp : KeyGen.Set7 p) (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : 144 + F = W)
+    (hW : W < 4096 ∧ W % 16 = 0) (hv : Verified target (recorded c) (signContract p abi 128))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : c.aarch64Depth ≤ 4)
-    (hsat : ∃ s, (signDeterministicContract p abi 208).pre s) (inner name : String) :
-    VerifiedScrubbed target (shared 192 32 (f :: fs) name (signDetBody p inner (recorded c)))
-      (signDeterministicContract p (abi.withFns (f :: fs)) 208) 32 := by
+    (hsat : ∃ s, (signDeterministicContract p abi (W + 16)).pre s) (inner name : String) :
+    VerifiedScrubbed target (shared W 32 (f :: fs) name (signDetBody p inner (recorded c)))
+      (signDeterministicContract p (abi.withFns (f :: fs)) (W + 16)) 32 := by
   have hdep : (recorded c).aarch64Depth ≤ 8 := depth_recorded hd
-  refine det_gen (c := signDetBody p inner (recorded c)) hF (SignDet.signDet_verified hp hv hdep) ?_ ?_ hsat name
+  refine det_gen (c := signDetBody p inner (recorded c)) hF hF' hSW hW (SignDet.signDet_verified hp hv hdep) ?_ ?_ hsat name
   · exact (sideAll_framed _).trans (Bool.and_eq_true_iff.mpr ⟨rfl, sideAll_recorded hs⟩)
   · rw [signDetBody, depth_framed]
     exact Nat.mul_le_mul_left 16 (Nat.add_le_add_right (Nat.max_le.mpr ⟨Nat.zero_le _, hdep⟩) 1)
@@ -399,7 +403,7 @@ theorem det_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set :
       (signDeterministicContract p (abi.withFns (targets (fnsOf p T set))) 208) 32 := by
   obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
   unfold detShared targets
-  refine det_body (.inl hp) (by change frameDS 4 0 = 48; decide) (sign_both hp T set).1 hs hd
+  refine det_body (F := 48) (W := 192) (.inl hp) (by change frameDS 4 0 = 48; decide) (by decide) rfl (by decide) (sign_both hp T set).1 hs hd
     ⟨SignDet.dgSat p, ?_⟩ _ _
   change (signDeterministicContract p abi 208).pre _
   sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]

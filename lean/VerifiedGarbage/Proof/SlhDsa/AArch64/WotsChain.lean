@@ -987,4 +987,43 @@ theorem steps_ok (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (hz : Sz p) (T
       ⟨by omega_using [e, h₁, h₂], by omega_using [h₂], ?_⟩⟩
     rw [show 15 - (n - 1) = 15 - n + 1 by omega_using [h₁, h₂, e]]; exact hu'
 
+/-- After the steps and the captures of chain `i`: the ends of the chains in the lanes. -/
+structure EndInv (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) (m₀ : Mem) (i : Nat) (t : State) : Prop where
+  base : Base hE t
+  vk : VK t σ
+  x21 : t.gpr .x21 = BitVec.ofNat 64 i
+  lanes : ∀ k < 4, la p t.mem S k 20 4 = toByte (kp + k) 4 ∧ la p t.mem S k 32 p.n = cv p skSeed pkSeed a16 kp k i 15
+  fr : Frame (AZ p S sig i σ.sp) m₀ t.mem
+  sigc : sigC p t.mem sig i = if InR kp idx then
+    wotsChainAt p skSeed pkSeed a16 idx i (digitAt σ.mem S i) else sigC p m₀ sig i
+
+/-- What the code of the chains needs of the code of their steps. -/
+def StepsOk (p : Params) (c : Prog isa) : Prop :=
+  ∀ {σ : State} {S sig : Addr} {kp idx : Nat} {pkSeed a16 skSeed : List Byte}
+    (hE : Entry p σ S sig kp idx pkSeed a16 skSeed) {m₀ : Mem} {i : Nat}, i < p.len → ∀ {t : State},
+    StepInv hE m₀ i 0 t → WP isa c t (EndInv hE m₀ i)
+
+/-- The steps with a call of `thash4` each. -/
+theorem genSteps_ok (hz : Sz p) (T : Thash4Impl p.family p.n) (name : String) :
+    StepsOk p (Wots.genSteps (L p) name T.code) := by
+  intro σ S sig kp idx pkSeed a16 skSeed hE m₀ i hi t h
+  have hn := hz.n32
+  refine WP.seq (WP.mono (steps_ok hE hz T name hi h) fun u hu => wp_vk (kv_capture _)
+    (WP.mono (capture_ok hE hz hi (by decide) hu.base hu.x21 hu.x22 fun k hk => by
+      obtain ⟨_, l⟩ := hu.lanes k hk; exact l.msg) fun v ⟨hb, hg, hs, hf⟩ hvk => ?_))
+  have keep : ∀ k < 4, ∀ o l, o + l ≤ p.n + 32 → la p v.mem S k o l = la p u.mem S k o l := fun k hk o l h =>
+    bytesAt_frame hf (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      exact (hE.dsig (o := i * p.n) (l := p.n) (by omega_using [lenN hi])
+        (by rw [laneA_eq, oSigTmp_eq]; omega_using [hk, hn, h])).symm) (by omega_using [h, hn])
+  refine ⟨hb, VK.trans hvk hu.vk, by rw [hg _ (by decide), hu.x21], fun k hk => ?_, hu.fr.trans (frame_AZ hf sub_AZ_sig), ?_⟩
+  · obtain ⟨_, l⟩ := hu.lanes k hk
+    exact ⟨(keep k hk 20 4 (by omega_using [])).trans l.f20, (keep k hk 32 p.n (by omega_using [])).trans l.msg⟩
+  · rw [hs, hu.sigc]
+    refine (sig_step (InR kp idx) (fun x => wotsChainAt p skSeed pkSeed a16 idx i x) _).trans ?_
+    have hd := hE.dig i hi
+    by_cases hP : InR kp idx
+    · rw [ite_eq_left (⟨hP, by omega_using [hd]⟩ : InR kp idx ∧ digitAt σ.mem S i < 15 + 1), ite_eq_left hP]
+    · rw [ite_eq_right (fun h' => hP h'.1), ite_eq_right hP]
+
 end VG.Proof.SlhDsa.AArch64.Wots4
