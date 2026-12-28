@@ -27,6 +27,13 @@ def GD : Nat := 4096 - 3152 + 2
 /-- A word that says whether the accumulator is a point in slots 0 to 2, or infinity. -/
 def FL : Nat := 576
 
+/-- A word that says whether slots 0 to 2 hold the accumulator (one) or its negative (zero): the doubling and the addition
+negate their results. -/
+def PS : Nat := 584
+
+/-- `PS` flipped. -/
+def flip : List Instr := [.ldr .x .x1 .x0 PS, .movz .x .x2 1 0, .logic .eor .x .x1 .x1 .x2, .str .x .x1 .x0 PS]
+
 /-- The low byte of the digit before `T0` in `x1`, and the byte with its sign in `x2`. -/
 def byteQ : List Instr :=
   [.movz .x .x3 (BitVec.ofNat 16 QD) 0, .sub .x .x3 .x0 .x3, .add .x .x3 .x3 T0, .ldrb .x1 .x3 0, .ldrb .x2 .x3 0]
@@ -57,31 +64,50 @@ def flag (x : BitVec 16) : List Instr := [.movz .x .x1 x 0, .str .x .x1 .x0 FL]
 /-- The accumulator set to the point in slots 10 and 11. -/
 def first : List Instr := lod tl 10 ++ sto tl 0 ++ lod tl 11 ++ sto tl 1 ++ small 2 1 ++ flag 1
 
+/-- `first`, with the tangent's `K` and `E`. -/
+def firstT : Prog isa := .seq (.block first) (steps (tanS 2))
+
 /-- The point in slots 10 and 11 added to the accumulator. -/
 def addE : Prog isa :=
   .seq (.block [.ldr .x .x1 .x0 FL]) <|
   .ite (.nonzero .x .x1)
-    (.seq (steps (maddS 10 11)) <| .seq (.block (zero 2)) <|
+    (.seq (steps (maddS 10 11)) <| .seq (.block flip) <| .seq (.block (zero 2)) <|
       .ite (.nonzero .x .x1) (.block []) <|
         .seq (step ⟨.sqr, 5, 4, 0⟩) <| .seq (.block (zero 5)) <|
-          .ite (.nonzero .x .x1) (.block (flag 0)) (.seq (.block first) dbl1))
-    (.block first)
+          .ite (.nonzero .x .x1) (.block (flag 0)) (.seq firstT dbl1))
+    firstT
 
 /-- `addE` as a function of its own, which both scalars' digits call: it keeps its link in lane 0
 of `v31`, which neither it nor what it calls writes. -/
 def addCall : Prog isa :=
   .call "vg_p384_joint_add" (.seq (.block [.vop (.dup .d2 .v31 .x30)]) (.seq addE (.block [.umov .x .x30 .v31 0])))
 
+/-- The digit's sign, in `x3`, flipped unless `PS` is one, and flipped for `G`'s table, whose entries are positive (`Q`'s are negative). -/
+def sgnQ : List Instr := [.ldr .x .x2 .x0 PS, .logic .eor .x .x3 .x3 .x2]
+def sgnG : List Instr := sgnQ ++ [.movz .x .x2 1 0, .logic .eor .x .x3 .x3 .x2]
+
+/-- The entries of a digit of `Q` and of `G`, as the accumulator needs them: `y` doubled, `G`'s by a step after its sign. -/
+def pickQ : Prog isa := .block (mag ++ entQ ++ sgnQ ++ negY)
+def pickG : Prog isa := .seq (.block (mag ++ entG ++ sgnG ++ negY)) (steps [⟨.add, 11, 11, 11⟩])
+
 /-- A digit: its point added, if it is not zero. -/
-def digitE (byte ent : List Instr) : Prog isa :=
-  .seq (.block [.umov .x T0 .v30 0]) <| .seq (.block byte) <| .ite (.nonzero .x .x1) (.seq (.block (mag ++ ent ++ negY)) addCall) (.block [])
+def digitE (byte : List Instr) (ent : Prog isa) : Prog isa :=
+  .seq (.block [.umov .x T0 .v30 0]) <| .seq (.block byte) <| .ite (.nonzero .x .x1) (.seq ent addCall) (.block [])
 
 /-- A digit of each scalar. -/
-def jbody : Prog isa := .seq dbl1 <| .seq (digitE byteQ entQ) <| .seq (digitE byteG entG) (.block next)
+def jbody : Prog isa := .seq dbl1 <| .seq (.block flip) <| .seq (digitE byteQ pickQ) <| .seq (digitE byteG pickG) (.block next)
+
+/-- The accumulator's `Y`, negated unless `PS` is one: through slot 11. -/
+def fixY : List Instr := cp 11 1 ++ [.ldr .x .x3 .x0 PS, .movz .x .x2 1 0, .logic .eor .x .x3 .x3 .x2] ++ negY ++ cp 1 11
+
+/-- `PS` set to one. -/
+def ps1 : List Instr := [.movz .x .x1 1 0, .str .x .x1 .x0 PS]
 
 /-- `[u]G + [v]Q`: projective coordinates in slots 0 to 2. -/
 def jmult : Prog isa :=
-  .seq (.block (small 0 0 ++ small 1 0 ++ small 2 0 ++ flag 0 ++ cnt 385)) <| .seq (.loop jbody (.nonzero .x T0)) <| .seq (.block [.ldr .x .x1 .x0 FL]) <|
-  .ite (.nonzero .x .x1) (steps [⟨.sqr, 3, 2, 0⟩, ⟨.mul, 0, 0, 2⟩, ⟨.mul, 2, 2, 3⟩]) (.block (small 0 0 ++ small 1 1 ++ small 2 0))
+  .seq (.block (small 0 0 ++ small 1 0 ++ small 2 0 ++ small 3 0 ++ flag 0 ++ ps1 ++ cnt 385)) <| .seq (.loop jbody (.nonzero .x T0)) <|
+  .seq (.block [.ldr .x .x1 .x0 FL]) <|
+  .ite (.nonzero .x .x1) (.seq (steps [⟨.half, 1, 1, 0⟩, ⟨.sqr, 3, 2, 0⟩, ⟨.mul, 0, 0, 2⟩, ⟨.mul, 2, 2, 3⟩]) (.block fixY))
+    (.block (small 0 0 ++ small 1 1 ++ small 2 0))
 
 end VG.Impl.P384.AArch64

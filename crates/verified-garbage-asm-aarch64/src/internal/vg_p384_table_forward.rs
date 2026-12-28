@@ -21,11 +21,33 @@ bl {vg_p384_plain_mul}
 bl {vg_p384_plain_mul}
 .inst 0x9118001a,0x4e081f56,0x910a801a,0x9109c01b
 bl {vg_p384_plain_mul}
-bl {vg_p384_plain_double}
-.inst 0x9118001a,0x4e081f56,0x9118001a,0x9103001b
+.inst 0x9100c005,0x9100c01a,0x9100c01b
+bl {vg_p384_plain_add}
+.inst 0x9102401a,0x4e081f56,0x9101801a,0x9100001b
+bl {vg_p384_plain_sqr}
+.inst 0x91030005,0x9100001a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9103c005,0x9100001a,0x9102401b
+bl {vg_p384_plain_add}
+.inst 0x91024005,0x9103001a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x91030005,0x9102401a,0x9103001b
+bl {vg_p384_plain_add}
+.inst 0x9106001a,0x4e081f56,0x9103001a,0x9103c01b
+bl {vg_p384_plain_mul_wide}
+.inst 0x91024005,0x9102401a,0x9102401b
+bl {vg_p384_plain_sub}
+.inst 0x9118c01a,0x4e081f56,0x9100c01a,0x9100001b
+bl {vg_p384_plain_sqr}
+.inst 0x9118001a,0x4e081f56,0x9118001a,0x9118c01b
 bl {vg_p384_plain_mul}
-.inst 0x9118c01a,0x4e081f56,0x9103001a,0x9103001b
+.inst 0x9118c01a,0x4e081f56,0x9118c01a,0x9118c01b
 bl {vg_p384_plain_mul_neg}
+.inst 0x9118c01a,0x4e081f56,0x9118c01a,0x9100001b
+bl {vg_p384_plain_half}
+bl {vg_p384_plain_double}
+.inst 0x9100c01a,0x4e081f56,0x9100c01a,0x9100001b
+bl {vg_p384_plain_half}
 .inst 0x91000013
 20:
 .inst 0xcb000265,0xd341fca5,0x8b0000a5,0x910cc0a5,0x9100001a,0x9118027b
@@ -65,10 +87,12 @@ bl {vg_p384_plain_mul}
 .inst 0x4e083ffe,0x4e183ff3,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p384_plain_mul = sym crate::ec_p384::vg_p384_plain_mul::vg_p384_plain_mul,
-        vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
-        vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
-        vg_p384_plain_sub = sym crate::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
-        vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
         vg_p384_plain_add = sym crate::ec_p384::vg_p384_plain_add::vg_p384_plain_add,
+        vg_p384_plain_sqr = sym crate::ec_p384::vg_p384_plain_sqr::vg_p384_plain_sqr,
+        vg_p384_plain_sub = sym crate::ec_p384::vg_p384_plain_sub::vg_p384_plain_sub,
+        vg_p384_plain_mul_wide = sym crate::ec_p384::vg_p384_plain_mul_wide::vg_p384_plain_mul_wide,
+        vg_p384_plain_mul_neg = sym crate::ec_p384::vg_p384_plain_mul_neg::vg_p384_plain_mul_neg,
+        vg_p384_plain_half = sym crate::ecdh_p384::vg_p384_plain_half::vg_p384_plain_half,
+        vg_p384_plain_double = sym crate::ecdh_p384::vg_p384_plain_double::vg_p384_plain_double,
     )
 }

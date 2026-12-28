@@ -24,7 +24,7 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.CombSelect
 ## The peer's point
 
 `validate` takes the peer's `x` and `y` into Montgomery's form
-(multiplications by `R² mod p`), computes `y² - (x³ + a x + b)` (`curveOps`,
+(multiplications by `R² mod p`), computes `y² - ((x² + a) x + b)` (`curveOps`,
 a field program, by `fprog_ok`), ands the mask of its being zero into the
 flag, and selects for the window method the peer's point if the flag is set, else
 `G` (`validate_ok`).
@@ -45,15 +45,15 @@ variable {c : Cfg}
 
 /-- `curveOps` on slot numbers. -/
 def curveN : List FOp :=
-  [.mul W0 QYM QYM, .mul W1 QXM QXM, .mul W2 W1 QXM, .mul W1 AP QXM, .add W3 W2 W1,
-    .add W2 W3 BP, .sub W1 W0 W2]
+  [.mul W0 QYM QYM, .mul W1 QXM QXM, .add W2 W1 AP, .mul W1 W2 QXM, .add W2 W1 BP, .sub W1 W0 W2]
 
 theorem curveOps_eq (c : Cfg) : Impl.Ecdh.AArch64.Cfg.curveOps c = curveN.map (FOp.rename c.sl) := rfl
 
 theorem curveN_run {F : Type _} [Lean.Grind.CommRing F] (e : Nat → F) :
     runOps curveN e W1 = e QYM * e QYM - ((e QXM * e QXM * e QXM + e AP * e QXM) + e BP) := by
   simp only [curveN, runOps_cons, runOps_nil, FOp.run, Fun.update_apply]
-  simp only [W0, W1, W2, W3, QYM, QXM, AP, BP, KM, TT, SM, RM, XM, X, EM, Nat.reduceEqDiff, ↓reduceIte]
+  simp only [W0, W1, W2, QYM, QXM, AP, BP, KM, TT, SM, XM, X, EM, Nat.reduceEqDiff, ↓reduceIte]
+  grind
 
 theorem curveN_reads : readsOk curveN [QXM, QYM, AP, BP] = true := by decide
 

@@ -31,6 +31,10 @@ vg_p384_table_back:
 	add x26, x19, #1584
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}
+	add x5, x19, #1584
+	add x26, x19, #1584
+	add x27, x19, #1584
+	bl {vg_p384_plain_add}
 	add x26, x0, #576
 	mov v22.d[0], x26
 	add x26, x0, #576
@@ -62,6 +66,10 @@ vg_p384_table_back:
 	add x26, x0, #1584
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}
+	add x5, x0, #1584
+	add x26, x0, #1584
+	add x27, x0, #1584
+	bl {vg_p384_plain_add}
 	umov x30, v31.d[0]
 	umov x19, v31.d[1]
 	ldp x29, x30, [sp], #16

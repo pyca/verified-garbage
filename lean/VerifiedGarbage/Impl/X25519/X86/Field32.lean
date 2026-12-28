@@ -56,17 +56,17 @@ def OpB : Nat := 704
 /-- `vg_gf25519_r32_sqn`'s count. -/
 def CNT : Nat := 928
 
-/-- Where the functions save `ebx`, `esi`, `edi` and `ebp`. -/
+/-- Where the functions save `ebx`, `esi` and `edi` (no instruction writes `ebp`). -/
 def SAVE : Nat := 932
 
 /-- The registers restored from `SAVE`, through `edx = ws`. -/
 def exit : List Instr :=
   [.mov .edx (.reg .edi), .mov .ebx (.mem (at_ .edx SAVE)), .mov .esi (.mem (at_ .edx (SAVE + 4))),
-    .mov .ebp (.mem (at_ .edx (SAVE + 12))), .mov .edi (.mem (at_ .edx (SAVE + 8)))]
+    .mov .edi (.mem (at_ .edx (SAVE + 8)))]
 
 /-- The callee-saved registers saved at `SAVE`. -/
 def saveRegs : List Instr :=
-  [.store (sc SAVE) .ebx, .store (sc (SAVE + 4)) .esi, .store (sc (SAVE + 8)) .edi, .store (sc (SAVE + 12)) .ebp]
+  [.store (sc SAVE) .ebx, .store (sc (SAVE + 4)) .esi, .store (sc (SAVE + 8)) .edi]
 
 /-- `vg_gf25519_r32_mul`: `[OpA] = [OpA] · [OpB]`. -/
 def mulFn : Prog isa := .block (saveRegs ++ mul OpA OpA OpB .esi ++ exit)

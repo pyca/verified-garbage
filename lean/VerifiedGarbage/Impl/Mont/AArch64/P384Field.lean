@@ -116,13 +116,12 @@ def diag : List Reg → List Reg → List Instr
     [.mul .x .x2 x x, .adcs .x d d .x2, .umulh .x2 x x, .adcs .x e e .x2] ++ diag ds xs
   | _, _ => []
 
-/-- `T = bs²`. -/
+/-- `T = bs²`. The products are doubled by shifts, which take no carry from word to word. -/
 def square : List Instr :=
   cross ++
-  adds true [.x22, .x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5]
-    [.x22, .x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5]
+  shl 1 [.x22, .x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5, .x6]
     [.x22, .x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5] ++
-  ([.adc .x .x6 .x7 .x7, .mul .x .x17 .x8 .x8, .umulh .x2 .x8 .x8, .adds .x .x22 .x22 .x2] : List Instr) ++
+  ([.mul .x .x17 .x8 .x8, .umulh .x2 .x8 .x8, .adds .x .x22 .x22 .x2] : List Instr) ++
   diag [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] [.x9, .x10, .x16, .x24] ++
   ([.mul .x .x2 .x25 .x25, .adcs .x .x5 .x5 .x2, .umulh .x2 .x25 .x25, .adc .x .x6 .x6 .x2] : List Instr)
 

@@ -71,18 +71,14 @@ vg_brainpoolp320r1_check_point:
 	bl {vg_brainpoolp320r1_prod}
 	add x21, x0, #1744
 	add x22, x0, #1704
-	add x23, x0, #1424
-	bl {vg_brainpoolp320r1_prod}
-	add x21, x0, #1704
-	add x22, x0, #304
-	add x23, x0, #1424
-	bl {vg_brainpoolp320r1_prod}
-	add x21, x0, #1584
-	add x22, x0, #1744
-	add x23, x0, #1704
+	add x23, x0, #304
 	bl {vg_add5_mod}
+	add x21, x0, #1704
+	add x22, x0, #1744
+	add x23, x0, #1424
+	bl {vg_brainpoolp320r1_prod}
 	add x21, x0, #1744
-	add x22, x0, #1584
+	add x22, x0, #1704
 	add x23, x0, #1664
 	bl {vg_add5_mod}
 	add x21, x0, #1704

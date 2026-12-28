@@ -84,17 +84,17 @@ vg_p384_sqr_mod_p:
 	adds x4, x4, x2
 	umulh x2, x24, x25
 	adc x5, x2, x7
-	adds x22, x22, x22
-	adcs x23, x23, x23
-	adcs x11, x11, x11
-	adcs x12, x12, x12
-	adcs x13, x13, x13
-	adcs x14, x14, x14
-	adcs x15, x15, x15
-	adcs x21, x21, x21
-	adcs x4, x4, x4
-	adcs x5, x5, x5
-	adc x6, x7, x7
+	lsr x6, x5, #63
+	extr x5, x5, x4, #63
+	extr x4, x4, x21, #63
+	extr x21, x21, x15, #63
+	extr x15, x15, x14, #63
+	extr x14, x14, x13, #63
+	extr x13, x13, x12, #63
+	extr x12, x12, x11, #63
+	extr x11, x11, x23, #63
+	extr x23, x23, x22, #63
+	lsl x22, x22, #1
 	mul x17, x8, x8
 	umulh x2, x8, x8
 	adds x22, x22, x2

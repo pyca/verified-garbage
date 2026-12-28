@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.RelCT
 public import VerifiedGarbage.Proof.Framework.X86.Taint
@@ -92,6 +93,10 @@ abbrev TaintOk (rs : List Reg) (is : List Instr) : Prop :=
 abbrev OkB (is : List Instr) : Prop :=
   (Code.block is : Prog isa).allInstrs (fun i => !Taint.clobbers i .esp) = true
 
+/-- None of the instructions of the block `is` writes `ebp`. -/
+abbrev FpB (is : List Instr) : Prop :=
+  (Code.block is : Prog isa).allInstrs (fun i => !Taint.clobbers i .ebp) = true
+
 open Impl.Ecdsa.Rfc6979.X86 in
 /-- The blocks whose contents depend on the curve: each addresses memory
 only from `esp` and the pointers an earlier block loaded (the taint
@@ -121,6 +126,18 @@ structure RfcT (c : Impl.Ecdsa.Rfc6979.X86.Cfg) : Prop where
   iXcArgs : OkB c.xcArgs
   iConvC : OkB (c.conv fXc (8 - c.sh))
   iConvT : OkB (c.conv fT c.sh)
+  fXArgs : FpB c.xArgs
+  fReduce : FpB c.reduce
+  fMsgF₀ : FpB (c.msg 0 true)
+  fMsgF₁ : FpB (c.msg 1 true)
+  fMsgN : FpB (c.msg 0 false)
+  fUpdM : FpB (Cfg.updMArgs (1 + 2 * c.len))
+  fFinM : FpB (Cfg.finArgs (1 + 2 * c.len) fK)
+  fTStep : FpB c.tStep
+  fCoreArgs : FpB c.coreArgs
+  fXcArgs : FpB c.xcArgs
+  fConvC : FpB (c.conv fXc (8 - c.sh))
+  fConvT : FpB (c.conv fT c.sh)
 
 /-- `RfcT` of a curve's blocks, by evaluating them. -/
 macro "rfcT_decide" : tactic => `(tactic| exact
@@ -134,7 +151,11 @@ macro "rfcT_decide" : tactic => `(tactic| exact
     iMsgF₁ := by decide +kernel, iMsgN := by decide +kernel, iUpdM := by decide +kernel,
     iFinM := by decide +kernel, iTStep := by decide +kernel,
     iCoreArgs := by decide +kernel, iXcArgs := by decide +kernel, iConvC := by decide +kernel,
-    iConvT := by decide +kernel })
+    iConvT := by decide +kernel,
+    fXArgs := by decide +kernel, fReduce := by decide +kernel, fMsgF₀ := by decide +kernel,
+    fMsgF₁ := by decide +kernel, fMsgN := by decide +kernel, fUpdM := by decide +kernel,
+    fFinM := by decide +kernel, fTStep := by decide +kernel, fCoreArgs := by decide +kernel,
+    fXcArgs := by decide +kernel, fConvC := by decide +kernel, fConvT := by decide +kernel })
 
 /-- A curve, for RFC 6979 on x86. -/
 structure RfcCurve where
@@ -163,6 +184,8 @@ structure RfcCurve where
   coreCT : ConstantTime isa (coreK E).pre (coreK E).pub coreC
   /-- It never writes `esp`, and uses at most 20 stack bytes (its calls'). -/
   coreNs : NoSp coreC
+  /-- It never writes `ebp`. -/
+  coreFp : noFp coreC = true
   coreStack : stackUse coreC ≤ E.stk
   /-- Its stack fits the 28 bytes the frame leaves it. -/
   stk28 : E.stk ≤ 28 := by

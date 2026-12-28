@@ -26,13 +26,11 @@ bl {vg_brainpoolp384r1_prod}
 bl {vg_brainpoolp384r1_prod}
 .inst 0x911fc015,0x911a8016,0x911a8017
 bl {vg_brainpoolp384r1_prod}
-.inst 0x91208015,0x911fc016,0x911a8017
-bl {vg_brainpoolp384r1_prod}
-.inst 0x911fc015,0x91058016,0x911a8017
-bl {vg_brainpoolp384r1_prod}
-.inst 0x911d8015,0x91208016,0x911fc017
+.inst 0x91208015,0x911fc016,0x91058017
 bl {vg_add6_mod}
-.inst 0x91208015,0x911d8016,0x911f0017
+.inst 0x911fc015,0x91208016,0x911a8017
+bl {vg_brainpoolp384r1_prod}
+.inst 0x91208015,0x911fc016,0x911f0017
 bl {vg_add6_mod}
 .inst 0x911fc015,0x911cc016,0x91208017
 bl {vg_sub6_mod}

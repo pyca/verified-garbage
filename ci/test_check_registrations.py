@@ -310,12 +310,12 @@ class Go(unittest.TestCase):
         self.assertEqual(self.problems(arm, "AArch64Go"), [])
         one = self.GOOD.replace(" ++\n      B.X86_64.artifacts", "")
         self.assertEqual(self.problems(one), [])
-        sized = self.GOOD.replace("Spec.A.fApi", "Spec.A.fApi Spec.A.words")
-        self.assertEqual(self.problems(sized), [])
 
-    def test_a_size_from_elsewhere(self):
-        for size in "8", "Impl.A.words", "Spec.A.words Spec.A.words":
-            [p] = self.problems(self.GOOD.replace("Spec.A.fApi", f"Spec.A.fApi {size}"))
+    def test_a_size(self):
+        size = self.GOOD.replace("Spec.B.gApi]", "Spec.B.gApi Spec.B.words]")
+        self.assertEqual(self.problems(size), [])
+        for bad in ("Spec.B.gApi 744]", "Spec.B.gApi Spec.B.words Spec.B.words]"):
+            [p] = self.problems(self.GOOD.replace("Spec.B.gApi]", bad))
             self.assertIn("a registration file of a Go target is", p)
 
     def test_another_file(self):

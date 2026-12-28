@@ -600,11 +600,23 @@ vg_ecdsa_p384_verify:
 	stp x2, x2, [x26, #16]
 	stp x2, x2, [x26, #32]
 	movz x1, #0, lsl #0
+	movz x2, #0, lsl #0
+	add x26, x0, #144
+	stp x1, x2, [x26, #0]
+	stp x2, x2, [x26, #16]
+	stp x2, x2, [x26, #32]
+	movz x1, #0, lsl #0
 	str x1, [x0, #576]
+	movz x1, #1, lsl #0
+	str x1, [x0, #584]
 	movz x16, #385, lsl #0
 	mov v30.d[0], x16
 211:
 	bl {vg_p384_plain_double}
+	ldr x1, [x0, #584]
+	movz x2, #1, lsl #0
+	eor x1, x1, x2
+	str x1, [x0, #584]
 	umov x16, v30.d[0]
 	movz x3, #1393, lsl #0
 	sub x3, x0, x3
@@ -639,6 +651,8 @@ vg_ecdsa_p384_verify:
 	stp x14, x15, [x26, #0]
 	stp x21, x4, [x26, #16]
 	stp x5, x6, [x26, #32]
+	ldr x2, [x0, #584]
+	eor x3, x3, x2
 	add x26, x0, #528
 	ldp x17, x22, [x26, #0]
 	ldp x23, x11, [x26, #16]
@@ -703,6 +717,10 @@ vg_ecdsa_p384_verify:
 	stp x14, x15, [x26, #0]
 	stp x21, x4, [x26, #16]
 	stp x5, x6, [x26, #32]
+	ldr x2, [x0, #584]
+	eor x3, x3, x2
+	movz x2, #1, lsl #0
+	eor x3, x3, x2
 	add x26, x0, #528
 	ldp x17, x22, [x26, #0]
 	ldp x23, x11, [x26, #16]
@@ -729,6 +747,10 @@ vg_ecdsa_p384_verify:
 	stp x17, x22, [x26, #0]
 	stp x23, x11, [x26, #16]
 	stp x12, x13, [x26, #32]
+	add x5, x0, #528
+	add x26, x0, #528
+	add x27, x0, #528
+	bl {vg_p384_plain_add}
 	bl {vg_p384_joint_add}
 215:
 	umov x16, v30.d[0]
@@ -757,6 +779,11 @@ vg_ecdsa_p384_verify:
 	stp x2, x2, [x26, #32]
 	b 217f
 216:
+	add x26, x0, #48
+	mov v22.d[0], x26
+	add x26, x0, #48
+	add x27, x0, #0
+	bl {vg_p384_plain_half}
 	add x26, x0, #144
 	mov v22.d[0], x26
 	add x26, x0, #96
@@ -772,6 +799,51 @@ vg_ecdsa_p384_verify:
 	add x26, x0, #96
 	add x27, x0, #144
 	bl {vg_p384_plain_mul}
+	add x26, x0, #48
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
+	ldr x3, [x0, #584]
+	movz x2, #1, lsl #0
+	eor x3, x3, x2
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	movn x24, #0, lsl #0
+	lsr x14, x24, #32
+	lsl x15, x24, #32
+	add x21, x24, x24
+	subs x1, x14, x17
+	sbcs x2, x15, x22
+	sbcs x8, x21, x23
+	sbcs x9, x24, x11
+	sbcs x10, x24, x12
+	sbcs x16, x24, x13
+	movz x20, #1, lsl #0
+	subs x3, x3, x20
+	csel x17, x1, x17, hs
+	csel x22, x2, x22, hs
+	csel x23, x8, x23, hs
+	csel x11, x9, x11, hs
+	csel x12, x10, x12, hs
+	csel x13, x16, x13, hs
+	add x26, x0, #528
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
+	add x26, x0, #528
+	ldp x17, x22, [x26, #0]
+	ldp x23, x11, [x26, #16]
+	ldp x12, x13, [x26, #32]
+	add x26, x0, #48
+	stp x17, x22, [x26, #0]
+	stp x23, x11, [x26, #16]
+	stp x12, x13, [x26, #32]
 217:
 	umov x20, v30.d[1]
 	ldr x26, [x0, #3960]

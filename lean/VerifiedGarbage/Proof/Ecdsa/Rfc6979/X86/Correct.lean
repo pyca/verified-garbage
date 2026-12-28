@@ -1074,27 +1074,24 @@ theorem entry_ok (h : (rfcX86 cs I 612 (tabFacts H f) ns).pre s) :
   refine wp_stm (B := (lay I.hashLen I.ecdsa.curve.len cs H f s).F) (by rw [u₁.gpr, hesp])
     (by rw [u₁.wr]; exact hw 132 (by omega_arith)) fun s₂ u₂ => ?_
   refine wp_stm (B := (lay I.hashLen I.ecdsa.curve.len cs H f s).F) (by rw [u₂.gpr, u₁.gpr, hesp])
-    (by rw [u₂.wr, u₁.wr]; exact hw 136 (by omega_arith)) fun s₃ u₃ => ?_
-  refine wp_stm (B := (lay I.hashLen I.ecdsa.curve.len cs H f s).F) (by rw [u₃.gpr, u₂.gpr, u₁.gpr, hesp])
-    (by rw [u₃.wr, u₂.wr, u₁.wr]; exact hw 140 (by omega_arith)) fun s₄ u₄ => ?_
+    (by rw [u₂.wr, u₁.wr]; exact hw 136 (by omega_arith)) fun s₄ u₃ => ?_
   obtain esp₄ : s₄.gpr .esp = (lay I.hashLen I.ecdsa.curve.len cs H f s).F := by
-    rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, hesp]
-  obtain m₄ : s₄.mem = (((s.mem.writeW ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204) (s.gpr .ebx)).writeW
+    rw [u₃.gpr, u₂.gpr, u₁.gpr, hesp]
+  obtain m₄ : s₄.mem = ((s.mem.writeW ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204) (s.gpr .ebx)).writeW
       ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 208) (s.gpr .esi)).writeW
-      ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 212) (s.gpr .edi)).writeW
-      ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 216) (s.gpr .ebp) := by
-    simp only [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, u₁.gpr]
-    rw [a 128 (by omega_arith), a 132 (by omega_arith), a 136 (by omega_arith), a 140 (by omega_arith),
-      hg .ebx (by decide), hg .esi (by decide), hg .edi (by decide), hg .ebp (by decide)]
+      ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 212) (s.gpr .edi) := by
+    simp only [u₃.mem, u₂.mem, u₁.mem, u₂.gpr, u₁.gpr]
+    rw [a 128 (by omega_arith), a 132 (by omega_arith), a 136 (by omega_arith),
+      hg .ebx (by decide), hg .esi (by decide), hg .edi (by decide)]
     rfl
   obtain ct : ∀ x, 204 ≤ x → x + 4 ≤ 228 → (⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204, 24⟩ :
       Region).Contains ((lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 x) (32 / 8) :=
     fun x h₁ h₂ => Offset.contains _ h₁ (by omega_arith) (by omega_arith)
   obtain hf₄ : Frame [⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204, 24⟩] s.mem s₄.mem := by
     rw [m₄]
-    exact ((((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (ct 204 (by omega_arith) (by omega_arith))).writeW
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (ct 204 (by omega_arith) (by omega_arith))).writeW
       (List.mem_singleton_self _) _ (ct 208 (by omega_arith) (by omega_arith))).writeW (List.mem_singleton_self _) _
-      (ct 212 (by omega_arith) (by omega_arith))).writeW (List.mem_singleton_self _) _ (ct 216 (by omega_arith) (by omega_arith))
+      (ct 212 (by omega_arith) (by omega_arith))
   obtain tabD : ∀ r ∈ [(⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204, 24⟩ : Region)],
       Region.Disjoint (lay I.hashLen I.ecdsa.curve.len cs H f s).TAB r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -1102,7 +1099,7 @@ theorem entry_ok (h : (rfcX86 cs I 612 (tabFacts H f) ns).pre s) :
   -- `eax = hmac`.
   refine wp_ldm (B := (lay I.hashLen I.ecdsa.curve.len cs H f s).F) (o := 512 + 4 + 4 * 5) esp₄
     ⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).ARGS, by
-      rw [u₄.rd, u₄.wr, u₃.wr, u₂.wr, u₁.wr, entered_wr h, hwr, lay_ARGS e588 e28]; simp, by
+      rw [u₃.wr, u₂.wr, u₁.wr, entered_wr h, hwr, lay_ARGS e588 e28]; simp, by
       rw [a _ (by omega_arith)]; exact Offset.contains _ (by omega_arith) (by omega_arith) (by omega_arith)⟩
     fun s₅ u₅ => WP.block_nil ?_
   obtain eax₅ : s₅.gpr .eax = arg s 5 := by
@@ -1115,8 +1112,8 @@ theorem entry_ok (h : (rfcX86 cs I 612 (tabFacts H f) ns).pre s) :
   refine ⟨eax₅, by rw [u₅.other _ (by decide), esp₄], ?_⟩
   -- `D` and `B`.
   simp only [Cfg.tabDB, stk, fDl, fBl, VG.Impl.Pbkdf2.Stream.X86.at_]
-  obtain hrd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]; rfl
-  obtain hwr₅ : s₅.wr = (entered s).wr := by rw [u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  obtain hrd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₃.rd, u₂.rd, u₁.rd]; rfl
+  obtain hwr₅ : s₅.wr = (entered s).wr := by rw [u₅.wr, u₃.wr, u₂.wr, u₁.wr]
   obtain inTab : ∀ o, o + 4 ≤ 24 → InRegions (s₅.rd ++ s₅.wr) (addr (arg s 5) o) 4 := fun o ho =>
     ⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).TAB, by rw [hrd₅, hrd]; simp [Lay.TAB, Lay.tab, lay], hTab o ho⟩
   refine wp_ldm eax₅ (inTab 16 (by omega_arith)) fun s₆ u₆ => ?_
@@ -1143,7 +1140,7 @@ theorem entry_ok (h : (rfcX86 cs I 612 (tabFacts H f) ns).pre s) :
   obtain hf₉ : Frame [⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 204, 24⟩] s.mem s₉.mem := by
     rw [m₉]; exact hf₇.writeW (List.mem_singleton_self _) _ (ct 224 (by omega_arith) (by omega_arith))
   obtain sy₉ : s₉.syms = s.syms := by
-    rw [u₉.syms, u₈.syms, u₇.syms, u₆.syms, u₅.syms, u₄.syms, u₃.syms, u₂.syms, u₁.syms]; rfl
+    rw [u₉.syms, u₈.syms, u₇.syms, u₆.syms, u₅.syms, u₃.syms, u₂.syms, u₁.syms]; rfl
   refine
     { rd := by rw [u₉.rd, u₈.rd, u₇.rd, u₆.rd, hrd₅, hrd, lay_tbls]; rfl
       wr := by rw [u₉.wr, u₈.wr, u₇.wr, u₆.wr, hwr₅, entered_wr h, hwr, lay_ARGS e588 e28]; rfl
@@ -1166,11 +1163,10 @@ theorem entry_ok (h : (rfcX86 cs I 612 (tabFacts H f) ns).pre s) :
       tabMem := by rw [sy₉]; exact tMem
       fsy := fun n hn => by rw [sy₉]; exact (ite_eq_left hn).symm }
   · simp only [saved, fSave, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl <;> dsimp only [Nat.reduceAdd]
-    · rw [m₉, stk_sep _ _ _ (x := 204) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 204) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, stk_sep _ _ _ (x := 204) (y := 216) (by omega_arith) (by omega_arith) (by omega_arith), stk_sep _ _ _ (x := 204) (y := 212) (by omega_arith) (by omega_arith) (by omega_arith), stk_sep _ _ _ (x := 204) (y := 208) (by omega_arith) (by omega_arith) (by omega_arith), Mem.readW_writeW_self32]
-    · rw [m₉, stk_sep _ _ _ (x := 208) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 208) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, stk_sep _ _ _ (x := 208) (y := 216) (by omega_arith) (by omega_arith) (by omega_arith), stk_sep _ _ _ (x := 208) (y := 212) (by omega_arith) (by omega_arith) (by omega_arith), Mem.readW_writeW_self32]
-    · rw [m₉, stk_sep _ _ _ (x := 212) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 212) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, stk_sep _ _ _ (x := 212) (y := 216) (by omega_arith) (by omega_arith) (by omega_arith), Mem.readW_writeW_self32]
-    · rw [m₉, stk_sep _ _ _ (x := 216) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 216) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, Mem.readW_writeW_self32]
+    rcases hp with rfl | rfl | rfl <;> dsimp only [Nat.reduceAdd]
+    · rw [m₉, stk_sep _ _ _ (x := 204) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 204) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, stk_sep _ _ _ (x := 204) (y := 212) (by omega_arith) (by omega_arith) (by omega_arith), stk_sep _ _ _ (x := 204) (y := 208) (by omega_arith) (by omega_arith) (by omega_arith), Mem.readW_writeW_self32]
+    · rw [m₉, stk_sep _ _ _ (x := 208) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 208) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, stk_sep _ _ _ (x := 208) (y := 212) (by omega_arith) (by omega_arith) (by omega_arith), Mem.readW_writeW_self32]
+    · rw [m₉, stk_sep _ _ _ (x := 212) (y := 224) (by omega_arith) (by omega_arith) (by omega_arith), m₇, stk_sep _ _ _ (x := 212) (y := 220) (by omega_arith) (by omega_arith) (by omega_arith), m₄, Mem.readW_writeW_self32]
   · rw [hf₉.readW (r := ⟨(lay I.hashLen I.ecdsa.curve.len cs H f s).B + BitVec.ofNat 64 (592 + 4 * i), 4⟩)
       (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -1555,14 +1551,16 @@ theorem tabL_lay (P : RfcHash) (s : State) : TabL P (layOf P s) := ⟨rfl, rfl�
 /-- `vg_ecdsa_<curve>_sign` for `P`'s hash function, whose body writes no
 `esp`, meets `rfcP P` and keeps the callee-saved registers and its return
 address. -/
-theorem sign_ok {ns : List String} (hsp : NoSp (cfgOf P).body) {s : State} (h : (rfcP P ns).pre s) :
+theorem sign_ok {ns : List String} (hsp : NoSp (cfgOf P).body) (hfp : noFp (cfgOf P).body = true) {s : State}
+    (h : (rfcP P ns).pre s) :
     WP isa (cfgOf P).sign s fun s' => abiPreserved s s' ∧ (rfcP P ns).post s s' := by
+  refine WP.of_fp (by simp only [noFp, Cfg.sign, Code.all] at hfp ⊢; rw [hfp]; rfl) ?_
   obtain hL := lay_ok h
   have nB := hL.nB
   refine WP.alloc (by have := h.1; omega_arith) hsp ?_
   rw [body_eq]
   refine WP.seq (WP.mono (entry_ok h) fun t₁ h₁ => WP.seq (WP.mono h₁.2.2 fun t hc =>
-    WP.mono (rest_ok hL (coreOk_lay P s) (tabL_lay P s) hc) fun u ⟨hu, ⟨i, hx⟩, hs⟩ m v fl => ?_))
+    WP.mono (rest_ok hL (coreOk_lay P s) (tabL_lay P s) hc) fun u ⟨hu, ⟨i, hx⟩, hs⟩ m v fl hbp => ?_))
   -- The frame is the layout's `FR`, apart from the return address and the output.
   obtain hFR : below (s.gpr .esp) 512 = (layOf P s).FR := by
     have := entered_wr h
@@ -1588,7 +1586,7 @@ theorem sign_ok {ns : List String} (hsp : NoSp (cfgOf P).body) {s : State} (h : 
     · rw [released_gpr (by decide)]; exact hs (.ebx, 128) (by decide)
     · rw [released_gpr (by decide)]; exact hs (.esi, 132) (by decide)
     · rw [released_gpr (by decide)]; exact hs (.edi, 136) (by decide)
-    · rw [released_gpr (by decide)]; exact hs (.ebp, 140) (by decide)
+    · exact hbp
     · rw [released_esp, hu.esp]; exact BitVec.sub_add_cancel _ _
   · have hret : (s.gpr .esp).setWidth 64 = (layOf P s).B + BitVec.ofNat 64 588 := by
       rw [hL.B_eq, BitVec.sub_add_cancel]; rfl

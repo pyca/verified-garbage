@@ -303,7 +303,7 @@ theorem leave_ct : FieldCT (.block leave) := LaneTaint.constantTime (Taint.ofReg
 
 theorem near_D (hc : CfgOk p384) (H : Crv C) (hT : CombOkW C 9 1 Impl.P384.p384G9 Impl.P384.p384G9Start) (p : In) (hP : onCurve C p.P = true) (hu : p.u < 2 ^ 384) (hv : p.v < 2 ^ 384) :
     D (near (.seq tback jmult)) (fun x t => (At p x t ∧ Tab p.P (look p.b t)) ∧ Dg p t) fun x t => At p x t ∧ Out p (look p.b t) := by
-  refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tab p.P (look p.b t)) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tb p.P (look p.b t))
+  refine D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tab p.P (look p.b t)) (fcD (a := p.base) (S := p.sp) enter_ct (fun x s h => ?_) fun x s h => ?_) (D.seq (D.seq (J := fun x t => ∃ y, Nr p x y t ∧ Tb (negPt p.P) (look p.b t))
     (fcD (a := p.b) (S := p.sp) tback_ct (fun x s ⟨y, h, _⟩ => ⟨?_, h.v.x0⟩) fun x s ⟨y, n, h⟩ => ?_) ((VG.Proof.P384.AArch64.Joint.jmult_D (b := p.b) (τ := p.τ) (S := p.sp) (G := G C) (Q := p.P) (u := p.u) (v := p.v) H hc.onG hP hu hv).ix fun x s ⟨y, n, h⟩ => ?_))
     (fcD (a := p.b) (S := p.sp) leave_ct (fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ⟨?_, ?_⟩) fun x t ⟨s, ⟨y, n, h⟩, ⟨j, f⟩, e⟩ => ?_))
   · have a := h.1.1.now hc

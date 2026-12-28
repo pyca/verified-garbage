@@ -13,7 +13,7 @@ public import VerifiedGarbage.Spec.Ecdh.P521
 /-!
 # ECDH over P-521 on x86-64: the contract the proof is written against
 
-The facts of `Spec.Ecdh.P521.exchangeWideApi`'s contract for x86-64, by name:
+The facts of `Spec.Ecdh.P521.exchangeApi`'s contract for x86-64, by name:
 `vg_ecdh_p521(out = rdi, d = rsi, peer = rdx, scratch = rcx)`, the result
 in `eax`.
 -/

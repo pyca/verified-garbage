@@ -341,12 +341,12 @@ theorem square_ok {s₁ : State} (z₁ : s₁.gpr .x7 = 0) :
   refine WP.mono (cross_ok z₁) fun s₂ ⟨e₂, k₂⟩ => ?_
   have z₂ : s₂.gpr .x7 = 0 := by rw [k₂.gpr _ (by decide), z₁]
   rw [WP.block_append_iff]
-  refine WP.mono (adds_ok true crossRegs crossRegs crossRegs (s := s₂) (.inr (by simp)) rfl rfl (by decide))
-    fun s₃ ⟨e₃, k₃⟩ => ?_
-  have z₃ : s₃.gpr .x7 = 0 := by rw [k₃.gpr _ (by decide), z₂]
+  have hX2 : regsVal s₂ crossRegs < 2 ^ 640 := regsVal_lt s₂ crossRegs
+  refine WP.mono (shl_ok (k := 1) (d := .x22) (ds := [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5, .x6])
+    (r := .x22) (ss := [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4, .x5]) (s := s₂) (by decide) (by decide)
+    (by decide) (.inr rfl) (by show 2 ^ 1 * regsVal s₂ crossRegs < 2 ^ 704; omega_using [hX2])) fun s₄ ⟨e₄, k₄⟩ => ?_
+  have e₄ : regsVal s₄ (crossRegs ++ [.x6]) = 2 * regsVal s₂ crossRegs := e₄
   rw [WP.block_append_iff, ← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (adc_ok s₃ .x6 .x7 .x7) fun s₄ ⟨e₄, k₄, _⟩ => ?_
-  rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (mulh_ok s₄ false .x17 .x8 .x8) fun s₅ ⟨e₅, k₅, _⟩ => ?_
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (mulh_ok s₅ true .x2 .x8 .x8) fun s₆ ⟨e₆, k₆, _⟩ => ?_
@@ -361,16 +361,14 @@ theorem square_ok {s₁ : State} (z₁ : s₁.gpr .x7 = 0) :
   refine WP.mono (mulh_ok s₁₀ true .x2 .x25 .x25) fun s₁₁ ⟨e₁₁, k₁₁, c₁₁⟩ => ?_
   refine WP.mono (adc_ok s₁₁ .x6 .x6 .x2) fun t ⟨e₁₂, k₁₂, _⟩ => ?_
   have K₂ : Keeps prodW s₁ s₂ := k₂.mono (by decide)
-  have K₃ : Keeps prodW s₁ s₃ := K₂.trans (k₃.mono (by decide))
-  have K₄ : Keeps prodW s₁ s₄ := K₃.trans (k₄.mono (by decide))
+  have K₄ : Keeps prodW s₁ s₄ := K₂.trans (k₄.mono (by decide))
   have K₆ : Keeps prodW s₁ s₆ := K₄.trans ((k₅.mono (by decide)).trans (k₆.mono (by decide)))
   have K₈ : Keeps prodW s₁ s₈ := K₆.trans ((k₇.mono (by decide)).trans (k₈.mono (by decide)))
   have K₁₀ : Keeps prodW s₁ s₁₀ := K₈.trans ((k₉.mono (by decide)).trans (k₁₀.mono (by decide)))
   have K : Keeps prodW s₁ t := K₁₀.trans ((k₁₁.mono (by decide)).trans (k₁₂.mono (by decide)))
   refine ⟨?_, K⟩
   have J₂ : Keeps ([.x2, .x6, .x17] ++ crossRegs) s₁ s₂ := k₂.mono (by decide)
-  have J₃ := J₂.trans (k₃.mono (by decide))
-  have J₄ := J₃.trans (k₄.mono (by decide))
+  have J₄ := J₂.trans (k₄.mono (by decide))
   have J₅ := J₄.trans (k₅.mono (by decide))
   have J₆ := J₅.trans (k₆.mono (by decide))
   have J₇ := J₆.trans (k₇.mono (by decide))
@@ -382,19 +380,17 @@ theorem square_ok {s₁ : State} (z₁ : s₁.gpr .x7 = 0) :
   rw [← hA] at hlt ⊢
   simp only [regsVal, Nat.mul_zero, Nat.add_zero] at hA
   obtain ⟨X, hX⟩ : ∃ X, X = regsVal s₂ crossRegs := ⟨_, rfl⟩
-  rw [← hX] at e₂ e₃
+  rw [← hX] at e₂ e₄
   simp only [regsVal, Nat.mul_zero, Nat.add_zero] at e₂
   have hsq := sq_arith hA e₂ rfl
-  simp only [z₃, show (0 : BitVec 64).toNat = 0 from rfl, Nat.add_zero, Nat.zero_add] at e₄
   simp only [J₄.gpr .x8 (by decide), Bool.false_eq_true, ite_false] at e₅
   simp only [J₅.gpr .x8 (by decide), ite_true] at e₆
   have v₇ := Word64.addCarry_value (s₆.gpr .x22) (s₆.gpr .x2) false
   simp only [ite_true] at e₇ c₇
-  rw [← e₇, ← c₇, e₆, k₆.gpr .x22 (by decide), k₅.gpr .x22 (by decide), k₄.gpr .x22 (by decide)] at v₇
+  rw [← e₇, ← c₇, e₆, k₆.gpr .x22 (by decide), k₅.gpr .x22 (by decide)] at v₇
   have hD : regsVal s₇ [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] =
-      regsVal s₃ [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] := by
-    rw [regsVal_keep k₇ (by decide), regsVal_keep k₆ (by decide), regsVal_keep k₅ (by decide),
-      regsVal_keep k₄ (by decide)]
+      regsVal s₄ [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] := by
+    rw [regsVal_keep k₇ (by decide), regsVal_keep k₆ (by decide), regsVal_keep k₅ (by decide)]
   simp only [hD, sqsVal, J₇.gpr .x9 (by decide), J₇.gpr .x10 (by decide), J₇.gpr .x16 (by decide),
     J₇.gpr .x24 (by decide), Nat.mul_zero, Nat.add_zero] at e₈
   simp only [J₈.gpr .x25 (by decide), Bool.false_eq_true, ite_false] at e₉
@@ -402,11 +398,11 @@ theorem square_ok {s₁ : State} (z₁ : s₁.gpr .x7 = 0) :
   have v₁₀ := Word64.addCarry_value (s₉.gpr .x5) (s₉.gpr .x2) s₉.c
   simp only [Bool.false_eq_true, ite_false] at e₁₀ c₁₀
   rw [← e₁₀, ← c₁₀, e₉, c₉, k₉.gpr .x5 (by decide), k₈.gpr .x5 (by decide), k₇.gpr .x5 (by decide),
-    k₆.gpr .x5 (by decide), k₅.gpr .x5 (by decide), k₄.gpr .x5 (by decide)] at v₁₀
+    k₆.gpr .x5 (by decide), k₅.gpr .x5 (by decide)] at v₁₀
   have h6 : s₁₁.gpr .x6 = s₄.gpr .x6 := by
     rw [k₁₁.gpr _ (by decide), k₁₀.gpr _ (by decide), k₉.gpr _ (by decide), k₈.gpr _ (by decide),
       k₇.gpr _ (by decide), k₆.gpr _ (by decide), k₅.gpr _ (by decide)]
-  rw [e₁₁, c₁₁, h6, e₄] at e₁₂
+  rw [e₁₁, c₁₁, h6] at e₁₂
   have t17 : t.gpr .x17 = s₅.gpr .x17 := by
     rw [k₁₂.gpr _ (by decide), k₁₁.gpr _ (by decide), k₁₀.gpr _ (by decide), k₉.gpr _ (by decide),
       k₈.gpr _ (by decide), k₇.gpr _ (by decide), k₆.gpr _ (by decide)]
@@ -423,19 +419,18 @@ theorem square_ok {s₁ : State} (z₁ : s₁.gpr .x7 = 0) :
       2 ^ 704 * (t.gpr .x6).toNat := by
     simp only [regsVal, List.cons_append, List.nil_append, Nat.mul_zero, Nat.add_zero, Nat.mul_add,
       ← Nat.mul_assoc, Nat.reduceMul, Nat.reducePow, Nat.add_assoc]
-  have hC : regsVal s₃ crossRegs = (s₃.gpr .x22).toNat +
-      2 ^ 64 * regsVal s₃ [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] + 2 ^ 576 * (s₃.gpr .x5).toNat := by
-    simp only [regsVal, Nat.mul_zero, Nat.add_zero, Nat.mul_add, ← Nat.mul_assoc, Nat.reduceMul, Nat.reducePow,
+  have hC : regsVal s₄ (crossRegs ++ [.x6]) = (s₄.gpr .x22).toNat +
+      2 ^ 64 * regsVal s₄ [.x23, .x11, .x12, .x13, .x14, .x15, .x21, .x4] + 2 ^ 576 * (s₄.gpr .x5).toNat +
+      2 ^ 640 * (s₄.gpr .x6).toNat := by
+    simp only [regsVal, List.cons_append, List.nil_append, Nat.mul_zero, Nat.add_zero, Nat.mul_add, ← Nat.mul_assoc, Nat.reduceMul, Nat.reducePow,
       Nat.add_assoc]
-  have hc3 := Bool.toNat_le s₃.c
-  rw [Nat.mod_eq_of_lt (a := s₃.c.toNat) (by omega_using [hc3])] at e₁₂
-  simp only [ite_true, Bool.toNat_false, Nat.add_zero, List.length_cons, List.length_nil, Nat.reduceAdd,
-    Nat.reduceMul] at e₃ e₈ v₇
-  rw [hC] at e₃
+  simp only [Bool.toNat_false, Nat.add_zero, List.length_cons, List.length_nil, Nat.reduceAdd,
+    Nat.reduceMul] at e₈ v₇
+  rw [hC] at e₄
   rw [hT, t17, t22, tD, t5, e₅, e₁₂]
   have h0 := Nat.mod_add_div ((s₁.gpr .x8).toNat * (s₁.gpr .x8).toNat) (2 ^ 64)
   have h5 := Nat.mod_add_div ((s₁.gpr .x25).toNat * (s₁.gpr .x25).toNat) (2 ^ 64)
-  refine sqr_end (X := X) (by omega_using [e₃]) v₇ e₈ v₁₀ ?_ hlt
+  refine sqr_end (X := X) (by omega_using [e₄]) v₇ e₈ v₁₀ ?_ hlt
   rw [h0, h5]
   refine Eq.trans ?_ hsq
   simp only [Nat.mul_add, ← Nat.mul_assoc, Nat.reduceMul, Nat.reducePow, Nat.add_assoc]

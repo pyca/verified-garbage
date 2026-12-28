@@ -68,6 +68,7 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Proof.Weierstras
   coreCT := coreCT_comb (Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_ok hI) hL (Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_tables hL) rfl Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_shape
     (Proof.Ecdsa.X86.Secp256k1.secp256k1Comb_gMul hL hI) Proof.Ecdsa.X86.Secp256k1.signCT Proof.Ecdsa.X86.Secp256k1.signComb_sp
   coreNs := Proof.Ecdsa.X86.Secp256k1.signComb_sp.1
+  coreFp := Proof.Ecdsa.X86.Secp256k1.signComb_fp
   coreStack := Proof.Ecdsa.X86.Secp256k1.signComb_sp.2
   blk := secp256k1_blk
 

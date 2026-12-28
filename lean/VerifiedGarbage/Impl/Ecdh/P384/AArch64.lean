@@ -26,9 +26,12 @@ open VG.Impl.Fe58.AArch64.Area (near)
 /-- Slot `n` of the area. -/
 def at_ (n : Nat) : Nat := 4096 + 48 * n
 
+/-- The point, in slots 13 to 15. -/
+def point (c : Cfg) : List Instr := copy 6 (at_ 13) (c.sl ONEP) ++ copy 6 (at_ 14) (c.sl PX) ++ copy 6 (at_ 15) (c.sl PY)
+
 /-- The table's sums, of entries 0 to `w`, and the inverse of the last one's `Z` in slot 12. -/
 def tableW (w : Nat) (c : Cfg) : Prog isa :=
-  .seq (.block (copy 6 (at_ 13) (c.sl ONEP) ++ copy 6 (at_ 14) (c.sl PX) ++ copy 6 (at_ 15) (c.sl PY))) <|
+  .seq (.block (point c)) <|
   .seq (near (P384.AArch64.tfwdW w)) <|
   .seq (.block (copy 6 (c.sl RZ) (at_ 12))) <|
   .seq c.pPow (.block (copy 6 (at_ 12) (c.sl ACC)))
@@ -38,9 +41,9 @@ def table (c : Cfg) : Prog isa := tableW 7 c
 
 /-- `[k]P` up to its sign: its affine `x` is `RX / RZ`. -/
 def multiply (c : Cfg) : Prog isa :=
-  .seq (tableW 15 c) <|
-  .seq (.block (copy 6 (at_ 10) (c.sl K) ++ copy 6 (at_ 11) (c.sl MN))) <|
-  .seq (near (.seq (P384.AArch64.tbackW 15) P384.AArch64.mult)) <|
+  .seq (.block (point c)) <|
+  .seq (.block (copy 6 (at_ 64) (c.sl K) ++ copy 6 (at_ 65) (c.sl MN))) <|
+  .seq (near (.seq P384.AArch64.tableF P384.AArch64.mult)) <|
   .block (copy 6 (c.sl RX) (at_ 0) ++ copy 6 (c.sl RZ) (at_ 1))
 
 end VG.Impl.Ecdh.AArch64.P384Window

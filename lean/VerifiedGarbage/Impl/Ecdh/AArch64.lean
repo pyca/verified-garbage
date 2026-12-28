@@ -116,11 +116,11 @@ def peer : List Instr :=
   ([.addImm .x .x2 .x6 (1 + c.C.len)] : List Instr) ++
   loadBytes c.C.len c.n (c.sl QY) .x2 ++ checkLead c
 
-/-- `y² - (x³ + a x + b)`, from `x R` and `y R`, to `W1`. -/
+/-- `y² - ((x² + a) x + b)`, from `x R` and `y R`, to `W1`. -/
 def curveOps : List FOp :=
   [.mul (c.sl W0) (c.sl QYM) (c.sl QYM), .mul (c.sl W1) (c.sl QXM) (c.sl QXM),
-    .mul (c.sl W2) (c.sl W1) (c.sl QXM), .mul (c.sl W1) (c.sl AP) (c.sl QXM),
-    .add (c.sl W3) (c.sl W2) (c.sl W1), .add (c.sl W2) (c.sl W3) (c.sl BP),
+    .add (c.sl W2) (c.sl W1) (c.sl AP), .mul (c.sl W1) (c.sl W2) (c.sl QXM),
+    .add (c.sl W2) (c.sl W1) (c.sl BP),
     .sub (c.sl W1) (c.sl W0) (c.sl W2)]
 
 /-- The point to the window method's slots: the peer's if the flag is set, else

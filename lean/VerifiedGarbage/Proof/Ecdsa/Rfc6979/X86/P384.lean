@@ -68,6 +68,7 @@ def p384 (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86.Inv.InvSou
   coreCT := coreCT_comb (Proof.Ecdsa.X86.P384.p384Comb_ok hI) hL (Proof.Ecdsa.X86.P384.p384Comb_tables hL) rfl Proof.Ecdsa.X86.P384.p384Comb_shape
     (Proof.Ecdsa.X86.P384.p384Comb_gMul hL hI) Proof.Ecdsa.X86.P384.signCT Proof.Ecdsa.X86.P384.signComb_sp
   coreNs := Proof.Ecdsa.X86.P384.signComb_sp.1
+  coreFp := Proof.Ecdsa.X86.P384.signComb_fp
   coreStack := Proof.Ecdsa.X86.P384.signComb_sp.2
   blk := p384_blk
 

@@ -27,13 +27,11 @@ bl {vg_brainpoolp512r1_prod}
 bl {vg_brainpoolp512r1_prod}
 .inst 0x912a0017,0x91230019,0x91230018
 bl {vg_brainpoolp512r1_prod}
-.inst 0x912b0017,0x912a0019,0x91230018
-bl {vg_brainpoolp512r1_prod}
-.inst 0x912a0017,0x91070019,0x91230018
-bl {vg_brainpoolp512r1_prod}
-.inst 0x91270017,0x912b0019,0x912a0018
+.inst 0x912b0017,0x912a0019,0x91070018
 bl {vg_add8_mod}
-.inst 0x912b0017,0x91270019,0x91290018
+.inst 0x912a0017,0x912b0019,0x91230018
+bl {vg_brainpoolp512r1_prod}
+.inst 0x912b0017,0x912a0019,0x91290018
 bl {vg_add8_mod}
 .inst 0x912a0017,0x91260019,0x912b0018
 bl {vg_sub8_mod}

@@ -101,21 +101,21 @@ open VG.Proof.Variants.MdHash.X86_64 (variants)
 
 def artifacts : List (Artifact X86_64.target) :=
   if hv : OK variants ∧ "VG_P521_HCOMB6" ∉ names variants then [
-    Spec.Ecdsa.Rfc6979.Curves.p521WideSignApi.artifact X86_64.target
+    (Spec.Ecdsa.Rfc6979.Curves.p521SignApi Spec.EcKey.P521.wideScratchWords).artifact X86_64.target
       { suffix := "_ifma"
         tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521i hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI) Spec.Ecdsa.Rfc6979.Curves.p521Wide.tries variants)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signEvex (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521i hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI variants hv Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521Ti_spSafe hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI variants },
-    Spec.Ecdsa.Rfc6979.Curves.p521WideSignApi.artifact X86_64.target
+    (Spec.Ecdsa.Rfc6979.Curves.p521SignApi Spec.EcKey.P521.wideScratchWords).artifact X86_64.target
       { suffix := "_avx2"
         tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521aN hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521Wide.tries variants)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.signAvx (Proof.Ecdsa.Rfc6979.X86_64.cfgT (p521aN hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p521TaN_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521TaN_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants },
-    Spec.Ecdsa.Rfc6979.Curves.p521WideSignApi.artifact X86_64.target
+    (Spec.Ecdsa.Rfc6979.Curves.p521SignApi Spec.EcKey.P521.wideScratchWords).artifact X86_64.target
       { tables := [("hmac", tables variants)]
-        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (Proof.Ecdsa.Rfc6979.X86_64.p521 hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521Wide.tries variants)
+        code := Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (Proof.Ecdsa.Rfc6979.X86_64.cfgT (Proof.Ecdsa.Rfc6979.X86_64.p521 hasLaw.law hasLaw.prime hasLaw.inv) Spec.Ecdsa.Rfc6979.Curves.p521.tries variants)
         verified := Proof.Ecdsa.Rfc6979.X86_64.p521T_scrubbed hasLaw.law hasLaw.prime hasLaw.inv variants hv Proof.HmacTable.X86_64.variants_up
         spSafe := Proof.Ecdsa.Rfc6979.X86_64.p521T_spSafe hasLaw.law hasLaw.prime hasLaw.inv variants }]
   else []
@@ -127,17 +127,17 @@ namespace VG.Artifacts.EcdsaP521.X86_64
 open VG.Proof.P521.X86_64 (hasLaw)
 
 public def artifacts : List (Artifact X86_64.target) := [
-  Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
+  (Spec.Ecdsa.P521.verifyHashApi Spec.Ecdsa.P521.wideScratchWords).artifact X86_64.target
     { suffix := "_ifma"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521IfmaS 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_scrubbed hasLaw.law hasLaw.inv Proof.Weierstrass.X86_64.Inv52.invSoundsI hasLaw.prime hasLaw.killed
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHashIfma_spSafe },
-  Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
+  (Spec.Ecdsa.P521.verifyHashApi Spec.Ecdsa.P521.wideScratchWords).artifact X86_64.target
     { suffix := "_avx2"
       code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Avx2NoAdxS 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.NoAdx.verifyHashAvx2_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv hasLaw.prime
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.NoAdx.verifyHashAvx2_spSafe },
-  Spec.Ecdsa.P521.verifyHashWideApi.artifact X86_64.target
+  (Spec.Ecdsa.P521.verifyHashApi Spec.Ecdsa.P521.wideScratchWords).artifact X86_64.target
     { code := Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521S 120
       verified := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_scrubbed hasLaw.law (Proof.P521.gtabOk9 hasLaw.law) hasLaw.inv
       spSafe := Proof.Ecdsa.Verify.X86_64.P521.verifyHash_spSafe }] ++

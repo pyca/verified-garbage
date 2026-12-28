@@ -304,8 +304,8 @@ meets its contract in constant time and returns without secret residue. -/
 theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
-      (Spec.Ecdh.P521.exchangeWideApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeWideApi)
+      ((Spec.Ecdh.P521.exchangeApi Spec.Ecdh.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi Spec.Ecdh.P521.wideScratchWords)
     { code := exchangeP521IfmaS
       stack := 24
       verified := ecdh_verified_comb combCode_ifma hL hI hII hO hK
@@ -316,7 +316,7 @@ theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : 
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
-      (Spec.Ecdh.P521.exchangeWideApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) (24 + 16)) 32 :=
+      ((Spec.Ecdh.P521.exchangeApi Spec.Ecdh.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P521C6.ecdhConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := exchangeP521IfmaS) (n := 24) (exchangeIfma_scrubbed.body hL hI hII hO hK)
     (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P521C6.ecdhConsts Spec.Ecdh.P521.wideScratchWords)
     (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
