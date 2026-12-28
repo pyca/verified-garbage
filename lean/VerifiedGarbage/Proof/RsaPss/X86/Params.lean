@@ -154,7 +154,7 @@ theorem subD1 (a : BitVec 32) (D : Nat) : a - BitVec.ofNat 32 D - 1 = a - BitVec
 
 /-- `params` from the modulus at `esi`, `k` in `ecx` and the salt length in
 `edx`. -/
-theorem params_wp (H : Impl.Pbkdf2.Md.X86.Hash) {L : Lay} {scr : BitVec 32} (hg : Geo L scr) {σ s : State}
+theorem params_wp (H : Impl.Pbkdf2.Md.X86.Hash) {L : Lay} {sj : Nat} {scr : BitVec 32} (hg : Geo L sj scr) {σ s : State}
     (hc : Ctx L scr σ s) {nP : BitVec 32} {K sl : Nat}
     (esi : s.gpr .esi = nP) (hn : InRegions (s.rd ++ s.wr) (addr nP 0) 1) (ecx : s.gpr .ecx = BitVec.ofNat 32 K)
     (edx : s.gpr .edx = BitVec.ofNat 32 sl) (hl : s.mem.readW (L.fr sDl) 32 = BitVec.ofNat 32 H.D) :

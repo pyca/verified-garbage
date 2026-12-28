@@ -19,6 +19,7 @@ public import VerifiedGarbage.Proof.Framework.X86.RelCT
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.Framework.X86.Call
+import VerifiedGarbage.Proof.Framework.X86.Syms
 meta import VerifiedGarbage.Impl.MdHashTable.X86
 meta import VerifiedGarbage.Proof.Pbkdf2.Md.X86.Block
 meta import VerifiedGarbage.Proof.Framework.X86.RelCT
@@ -217,7 +218,7 @@ section
 /-!
 # RSASSA-PSS on x86: a call through the table in the slot `sTab`
 
-`tcallP_vp`: the call of a table's function `k` (`Impl.RsaOaep.X86.tcall`),
+`tcallP_vp`: the call of a table's function `k` (`Impl.RsaPss.X86.tcallR`),
 from a stage whose slot `sTab` holds the table's address `p`, in a buffer
 only read, is a piece (`VP`) as the call of the function `n` it reaches is,
 when in every run the table's word `k` and `n`'s address are `a` and an
@@ -231,49 +232,76 @@ namespace VG.Proof.RsaPss.X86
 
 open VG VG.X86.Wp VG.Proof.RsaPkcs1Sig.X86
 open VG.X86 hiding frameBytes
-open VG.Impl.RsaOaep.X86 (tcall sTab)
-open VG.Impl.RsaPss.X86 (ld frameBytes)
-open VG.Proof.RsaOaep.X86 (tcall_vp St_roW tload_taint)
+open VG.Impl.RsaOaep.X86 (sTab)
+open VG.Impl.RsaPss.X86 (ld frameBytes tcallR)
+open VG.Proof.RsaOaep.X86 (St_roW)
 
-theorem twordP_taint {k : Nat} (hk : k < 5) :
-    TaintOk [.esp, .ebp, .esi] (.block [.mov .esi (.mem (Impl.RsaPkcs1Sig.X86.at_ .esi (4 * k)))]) := by
-  rcases k with _ | _ | _ | _ | _ | k
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · exact ⟨_, by taint_decide⟩
-  · omega
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
-variable {L : Lay} {scr : BitVec 32}
+/-- The call of the table's function `j`, among `ts`, in a frame pushing
+`rs`: after the load of its address into `r` (`hl`), it reaches `(n, c)`
+(`ht`), at the same address in both runs, with the same `esp` (`hpub`). -/
+theorem tcallR_vp {F F₁ G : State → State → Prop} {r : Reg} (hr : r ≠ .esp) {j : Nat}
+    {ts : List (String × Prog isa)} {rs : List Reg}
+    {n : String} {c : Prog isa} (hne : ts ≠ [])
+    (hl : VP F (.block [ld r sTab, .mov r (.mem (Impl.RsaPkcs1Sig.X86.at_ r (4 * j)))]) F₁)
+    (ht : ∀ σ s, F₁ σ s → icallTarget isa s ((s.gpr r).setWidth 64) ts = some (n, c))
+    (hpub : ∀ σ₁ σ₂ s₁ s₂, F₁ σ₁ s₁ → F₁ σ₂ s₂ → s₁.gpr r = s₂.gpr r ∧ s₁.gpr .esp = s₂.gpr .esp)
+    (h : VP F₁ (.frame (.push rs) (.call n c) (.pop .eax rs.length)) G) : VP F (tcallR r j ts rs) G := by
+  obtain tgt : ∀ σ s u, F₁ σ s → isa.push (.push rs) s = some u →
+      icallTarget isa u ((u.gpr r).setWidth 64) ts = some (n, c) := fun σ s u hs hp => by
+    obtain ⟨-, -, -, rfl⟩ := push_some hp
+    rw [pushed_gpr _ _ hr, icallTarget_congr (s₂ := s) fun q _ => by
+      show ((pushed rs s).syms q.1).setWidth 64 = (s.syms q.1).setWidth 64
+      rw [show (pushed rs s).syms = s.syms from pushRegs_syms s rs]]
+    exact ht σ s hs
+  refine VP.seq hl ⟨fun σ s hs => WP.frame_icalls_of_call (fun u hp => ⟨_, rfl, tgt σ s u hs hp⟩) (h.wp σ s hs), ?_⟩
+  obtain ⟨p, ts', rfl⟩ : ∃ p ts', ts = p :: ts' := by
+    cases ts with
+    | nil => exact absurd rfl hne
+    | cons p ts' => exact ⟨p, ts', rfl⟩
+  refine RelCT.frame_icalls_of_call h.ct fun s₁ s₂ ⟨σ₁, σ₂, h₁, h₂⟩ => ⟨?_, fun u₁ u₂ hp₁ hp₂ => ?_⟩
+  · show addrs (.push rs) s₁ = addrs (.push rs) s₂
+    simp only [addrs, (hpub _ _ _ _ h₁ h₂).2]
+  · obtain ⟨-, -, -, rfl⟩ := push_some hp₁
+    obtain ⟨-, -, -, rfl⟩ := push_some hp₂
+    obtain e₁ := tgt σ₁ s₁ _ h₁ hp₁
+    obtain e₂ := tgt σ₂ s₂ _ h₂ hp₂
+    obtain g : (pushed rs s₂).gpr r = (pushed rs s₁).gpr r := by
+      rw [pushed_gpr _ _ hr, pushed_gpr _ _ hr, (hpub _ _ _ _ h₁ h₂).1]
+    rw [g] at e₂
+    exact ⟨_, rfl, congrArg (fun v => some (BitVec.setWidth 64 v)) g, e₁, e₂, rfl⟩
 
 /-- The call of the table's function `k`, among `ts`, in a frame pushing
-`rs`, from a stage `F` that an update of `esi` keeps, with `Ctx`, the
-statics' addresses of its run, and the table's address `p` in `sTab`. -/
-theorem tcallP_vp (hg : Geo L scr) {F G : State → State → Prop} {k : Nat} (hk : k < 5)
+`rs`, its address loaded into `r`, from a stage `F` that an update of `r`
+keeps, with `Ctx`, the statics' addresses of its run, and the table's
+address `p` in `sTab`. -/
+theorem tcallP_vp (hg : Geo L sj scr) {F G : State → State → Prop} {r : Reg} {k : Nat}
+    (hr : r ≠ .esp)
+    (c1 : TaintOk [.esp] (.block [ld r sTab]))
+    (c2 : TaintOk [.esp, r] (.block [.mov r (.mem (Impl.RsaPkcs1Sig.X86.at_ r (4 * k)))]))
     {ts : List (String × Prog isa)} {rs : List Reg} {n : String} {cn : Prog isa} {p a : BitVec 32}
     (hne : ts ≠ []) (hC : ∀ σ s, F σ s → Ctx L scr σ s)
-    (hX : ∀ σ s t v, F σ s → Upd s t .esi v → F σ t) (hsy : ∀ σ s, F σ s → s.syms = σ.syms)
+    (hX : ∀ σ s t v, F σ s → Upd s t r v → F σ t) (hsy : ∀ σ s, F σ s → s.syms = σ.syms)
     (hT : ∀ σ s, F σ s → s.mem.readW (L.fr sTab) 32 = p)
     (tbl : ∃ R ∈ L.ro, R.Contains (VG.X86.addr p (4 * k)) 4)
     (ha : ∀ σ s, F σ s → σ.mem.readW (VG.X86.addr p (4 * k)) 32 = a ∧ σ.syms n = a ∧
       ts.find? (fun q => (σ.syms q.1).setWidth 64 == (σ.syms n).setWidth 64) = some (n, cn))
-    (h : VP F (.frame (.push rs) (.call n cn) (.pop .eax rs.length)) G) : VP F (tcall k ts rs) G := by
+    (h : VP F (.frame (.push rs) (.call n cn) (.pop .eax rs.length)) G) : VP F (tcallR r k ts rs) G := by
   obtain ⟨tR, tRo, tC⟩ := tbl
-  refine tcall_vp (F₁ := fun σ s => F σ s ∧ s.gpr .esi = a) hne ?_ ?_ ?_ (h.mono (fun σ s hs => hs.1) fun _ _ h => h)
-  · show VP F (.block ([ld .esi sTab] ++ [.mov .esi (.mem (Impl.RsaPkcs1Sig.X86.at_ .esi (4 * k)))]))
-      (fun σ s => F σ s ∧ s.gpr .esi = a)
-    refine VP.block_append (G := fun σ s => F σ s ∧ s.gpr .esi = p)
-      (VP.taint [.esp, .ebp] tload_taint (sp_bp hC) fun σ s hs => ?_)
-      (VP.taint [.esp, .ebp, .esi] (twordP_taint hk) (fun σ₁ σ₂ s₁ s₂ h₁ h₂ r hr => ?_) fun σ s hs => ?_)
+  refine tcallR_vp hr (F₁ := fun σ s => F σ s ∧ s.gpr r = a) hne ?_ ?_ ?_ (h.mono (fun σ s hs => hs.1) fun _ _ h => h)
+  · show VP F (.block ([ld r sTab] ++ [.mov r (.mem (Impl.RsaPkcs1Sig.X86.at_ r (4 * k)))]))
+      (fun σ s => F σ s ∧ s.gpr r = a)
+    refine VP.block_append (G := fun σ s => F σ s ∧ s.gpr r = p)
+      (VP.taint [.esp] c1 (sp_bp hC) fun σ s hs => ?_)
+      (VP.taint [.esp, r] c2 (fun σ₁ σ₂ s₁ s₂ h₁ h₂ q hq => ?_) fun σ s hs => ?_)
     · simp only [ld, Impl.RsaPkcs1Sig.X86.stk]
-      refine (hC σ s hs).wp_slot hg (by decide) (by decide) (by decide) fun t1 _ u1 =>
+      refine (hC σ s hs).wp_slot hg (by decide) hr fun t1 _ u1 =>
         WP.block_nil ⟨hX σ s t1 _ hs u1, ?_⟩
       rw [u1.gpr, hT σ s hs]
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
       · rw [(hC _ _ h₁.1).st.sp, (hC _ _ h₂.1).st.sp]
-      · rw [(hC _ _ h₁.1).ebp, (hC _ _ h₂.1).ebp]
       · rw [h₁.2, h₂.2]
     · obtain ⟨hF, hsi⟩ := hs
       have hin : InRegions (s.rd ++ s.wr) (VG.X86.addr p (4 * k)) 4 := ⟨tR, (hC σ s hF).st.inRo tRo, tC⟩
@@ -281,7 +309,7 @@ theorem tcallP_vp (hg : Geo L scr) {F G : State → State → Prop} {k : Nat} (h
       rw [u2.gpr, St_roW (hC σ s hF).st tRo tC, (ha σ s hF).1]
   · intro σ s ⟨hF, hsi⟩
     obtain ⟨-, hn, hf⟩ := ha σ s hF
-    show ts.find? (fun q => (s.syms q.1).setWidth 64 == (s.gpr .esi).setWidth 64) = some (n, cn)
+    show ts.find? (fun q => (s.syms q.1).setWidth 64 == (s.gpr r).setWidth 64) = some (n, cn)
     rw [hsi, hsy σ s hF, ← hn]
     exact hf
   · intro σ₁ σ₂ s₁ s₂ h₁ h₂
@@ -311,7 +339,7 @@ namespace VG.Proof.RsaPss.X86
 
 open VG VG.X86.Wp VG.Impl.RsaPss.X86 VG.Proof.RsaPkcs1Sig.X86
 open VG.X86 hiding frameBytes
-open VG.Impl.RsaOaep.X86 (tcall sTab)
+open VG.Impl.RsaOaep.X86 (sTab)
 open VG.Proof.RsaOaep.X86 (VP.syms)
 open VG.Proof.Pbkdf2.Stream.X86 (InitArgs After init_frame init_rel stk)
 open VG.Proof.Pbkdf2.Md.X86 (CmpArgs cmp_frame cmpFrame_rel)
@@ -338,10 +366,9 @@ structure DigCerts (h : PssHash) : Prop where
   ct : ∃ hc, (VG.Taint.check VG.X86.taint (τr [.esp, .ebx, .eax]) (Impl.MdHashTable.X86.digest h.H.out) hc).isSome
     = true
 
-theorem outSet_taint : TaintOk [.esp, .ebp] (.block outSet) := ⟨_, by taint_decide⟩
-theorem mov1_taint : TaintOk [.esp, .ebp] (.block [.mov .ecx (.imm 1)]) := ⟨_, by taint_decide⟩
+theorem mov1_taint : TaintOk [.esp] (.block [.mov .ecx (.imm 1)]) := ⟨_, by taint_decide⟩
 
-variable {L : Lay} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
 
 /-- The table's address and its words, from what a stage keeps. -/
 structure TabAt (L : Lay) (h : PssHash) (dn : String) (f : MdFns) (p ai ac ad : BitVec 32)
@@ -356,10 +383,10 @@ theorem TabAt.mono {Inv X : State → Mem → Prop} (h' : TabAt L h dn f p ai ac
   ⟨fun σ m hx => h'.tab σ m (hX σ m hx), fun σ m hx => h'.slot σ m (hX σ m hx), h'.tbl, h'.ne⟩
 
 /-- The streaming `init`, through the table, on the hash value at `oSt`. -/
-theorem initT_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
+theorem initT_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) {Inv : State → Mem → Prop}
     (hI : ∀ σ m m', Inv σ m → Frame [sR scr oSt (h.N + h.B), L.LOW] m m' → Inv σ m')
     (hT : TabAt L h dn f p ai ac ad Inv) :
-    VP (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem) ∧ s.syms = σ.syms) (initPartT f)
+    VP (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem) ∧ s.syms = σ.syms) (initPartT f sj)
       (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ h.md.stateAt s.mem (sa scr oSt) = h.ok.iv) ∧ s.syms = σ.syms) := by
   have hN := h.N_le
   have hBl := h.B_le
@@ -367,9 +394,10 @@ theorem initT_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
   have hS := h.S_eq
   refine VP.seq (G := fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ s.gpr .ebx = scr + BitVec.ofNat 32 oSt) ∧
       s.syms = σ.syms)
-    (VP.syms (VP.taint [.esp, .ebp] initArgs_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi⟩ => ?_)) ?_
-  · refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => WP.block_nil ⟨(hc.upd u1 (by decide) (by decide)).upd u2
-      (by decide) (by decide), by rw [u2.mem, u1.mem]; exact hi, by rw [u2.gpr, u1.gpr, hc.ebp]⟩
+    (VP.syms (VP.taint [.esp] hk.initArgs (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi⟩ => ?_)) ?_
+  · simp only [initArgs, atS, ld, addi]
+    refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => WP.block_nil ⟨c1.upd u2
+      (by decide), by rw [u2.mem, u1.mem]; exact hi, by rw [u2.gpr, u1.gpr]⟩
   obtain fitS : (scr + BitVec.ofNat 32 oSt).toNat + h.H.S ≤ 2 ^ 32 := by
     rw [hg.scr_lt (by decide), hS]; unfold oSt oRsa at *; omega_using [hN, hBl, fit]
   obtain hsub : Region.Sub ⟨(scr + BitVec.ofNat 32 oSt).setWidth 64, h.H.S⟩ (sR scr oSt (h.N + h.B)) := by
@@ -382,8 +410,9 @@ theorem initT_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
       exact Covers.one (hg.wr hc.st (by unfold oSt oRsa; omega_using [hN, hBl]))
     · exact (((hg.low hc.st.ok (o := oSt) (n := h.N + h.B) (by unfold oSt oRsa; omega_using [hN, hBl])).symm.sub_left
         (stk_low hg hc)).sub_right hsub)
-  refine tcallP_vp hg (k := 0) (by decide) hT.ne.1 (fun _ _ h => h.1.1)
-    (fun σ s t v ⟨⟨hc, hi, bx⟩, sy⟩ u => ⟨⟨hc.upd u (by decide) (by decide), u.mem ▸ hi,
+  refine tcallP_vp hg (r := .esi) (k := 0) (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ hT.ne.1
+    (fun _ _ h => h.1.1)
+    (fun σ s t v ⟨⟨hc, hi, bx⟩, sy⟩ u => ⟨⟨hc.upd u (by decide), u.mem ▸ hi,
       (u.other _ (by decide)).trans bx⟩, u.syms.trans sy⟩) (fun _ _ h => h.2)
     (fun σ s h => hT.slot σ _ h.1.2.1) (hT.tbl 0 (by decide))
     (fun σ s h => let T := hT.tab σ _ h.1.2.1; ⟨T.m0, T.ai, T.fi⟩) (VP.syms ?_)
@@ -397,7 +426,7 @@ theorem initT_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, hsub⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, stk_low hg hc⟩
-  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp (af.cs .ebp (by simp [calleeSaved])), hI σ _ _ hi fr, ?_⟩
+  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp, hI σ _ _ hi fr, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · exact hg.inW (by unfold oSt oRsa; omega_using [hN, hBl])
@@ -408,9 +437,9 @@ theorem initT_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
 
 /-- One compression, through the table, of the block at `oSt + N` into the
 hash value at `oSt`. -/
-theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn f p ai ac ad X) :
+theorem cmpT_vp (hg : Geo L sj scr) {X : State → Mem → Prop} (hT : TabAt L h dn f p ai ac ad X) :
     VP (fun σ s => (Ctx L scr σ s ∧ X σ s.mem ∧ s.gpr .ebx = scr + BitVec.ofNat 32 oSt ∧
-        s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N)) ∧ s.syms = σ.syms)
+        s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) ∧ s.gpr .esi = scr) ∧ s.syms = σ.syms)
       (cmpT f)
       (fun σ s => (Ctx L scr σ s ∧ ∃ m₀, X σ m₀ ∧ Frame (compW h L scr) m₀ s.mem ∧
         h.md.stateAt s.mem (sa scr oSt) =
@@ -426,9 +455,9 @@ theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn
   obtain a0 : sa scr oCW = scr.setWidth 64 := by simp [sa, oCW]
   obtain aSt : (scr + BitVec.ofNat 32 oSt).setWidth 64 = sa scr oSt := hg.scrA (by decide)
   obtain args : ∀ σ s, Ctx L scr σ s → s.gpr .ebx = scr + BitVec.ofNat 32 oSt →
-      s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) →
-      CmpArgs h.N h.B h.H.so s (scr + BitVec.ofNat 32 oSt) scr := fun σ s hc bx ax => by
-    refine ⟨bx, by rw [ax, BitVec.add_assoc, BitVec.ofNat_add_ofNat], hc.ebp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide, by decide⟩
+      s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) → s.gpr .esi = scr →
+      CmpArgs h.N h.B h.H.so s (scr + BitVec.ofNat 32 oSt) scr .esi := fun σ s hc bx ax si => by
+    refine ⟨bx, by rw [ax, BitVec.add_assoc, BitVec.ofNat_add_ofNat], si, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide, by decide⟩
     · rw [hc.st.sp]; have := hc.st.ok.BC; have := hg.C48; omega_arith
     · rw [aSt]; exact Covers.one (hg.wr hc.st (by pomega))
     · rw [← a0]; exact Covers.one (hg.wr hc.st (by pomega))
@@ -439,21 +468,24 @@ theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn
     · pomega
   -- `ecx := 1`.
   refine VP.seq (G := fun σ s => ((Ctx L scr σ s ∧ X σ s.mem ∧ s.gpr .ebx = scr + BitVec.ofNat 32 oSt ∧
-      s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N)) ∧ s.gpr .ecx = 1) ∧ s.syms = σ.syms)
-    (VP.syms (VP.taint [.esp, .ebp] mov1_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx, bx, ax⟩ => ?_)) ?_
-  · refine wp_movi fun t1 u1 => WP.block_nil ⟨⟨hc.upd u1 (by decide) (by decide), u1.mem ▸ hx,
-      (u1.other _ (by decide)).trans bx, (u1.other _ (by decide)).trans ax⟩, u1.gpr⟩
-  refine tcallP_vp hg (k := 3) (by decide) hT.ne.2.1 (fun _ _ h => h.1.1.1)
-    (fun σ s t v ⟨⟨⟨hc, hx, bx, ax⟩, cx⟩, sy⟩ u => ⟨⟨⟨hc.upd u (by decide) (by decide), u.mem ▸ hx,
-      (u.other _ (by decide)).trans bx, (u.other _ (by decide)).trans ax⟩, (u.other _ (by decide)).trans cx⟩,
-      u.syms.trans sy⟩) (fun _ _ h => h.2)
+      s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) ∧ s.gpr .esi = scr) ∧ s.gpr .ecx = 1) ∧ s.syms = σ.syms)
+    (VP.syms (VP.taint [.esp] mov1_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx, bx, ax, si⟩ => ?_)) ?_
+  · refine wp_movi fun t1 u1 => WP.block_nil ⟨⟨hc.upd u1 (by decide), u1.mem ▸ hx,
+      (u1.other _ (by decide)).trans bx, (u1.other _ (by decide)).trans ax, (u1.other _ (by decide)).trans si⟩,
+      u1.gpr⟩
+  refine tcallP_vp hg (r := .edx) (k := 3) (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ hT.ne.2.1
+    (fun _ _ h => h.1.1.1)
+    (fun σ s t v ⟨⟨⟨hc, hx, bx, ax, si⟩, cx⟩, sy⟩ u => ⟨⟨⟨hc.upd u (by decide), u.mem ▸ hx,
+      (u.other _ (by decide)).trans bx, (u.other _ (by decide)).trans ax, (u.other _ (by decide)).trans si⟩,
+      (u.other _ (by decide)).trans cx⟩, u.syms.trans sy⟩) (fun _ _ h => h.2)
     (fun σ s h => hT.slot σ _ h.1.1.2.1) (hT.tbl 3 (by decide))
     (fun σ s h => let T := hT.tab σ _ h.1.1.2.1; ⟨T.m3, T.ac, T.fc⟩) (VP.syms ?_)
   refine VP.of_ct (fun _ _ => cmpFrame_rel h.ok.comp hB0 (sp := L.B) fun a b hab =>
-    ⟨⟨args _ _ hab.1.1.1 hab.1.1.2.2.1 hab.1.1.2.2.2, hab.1.2⟩, ⟨args _ _ hab.2.1.1 hab.2.1.2.2.1 hab.2.1.2.2.2, hab.2.2⟩,
+    ⟨⟨args _ _ hab.1.1.1 hab.1.1.2.2.1 hab.1.1.2.2.2.1 hab.1.1.2.2.2.2, hab.1.2⟩,
+      ⟨args _ _ hab.2.1.1 hab.2.1.2.2.1 hab.2.1.2.2.2.1 hab.2.1.2.2.2.2, hab.2.2⟩,
       hab.1.1.1.st.sp, hab.2.1.1.st.sp⟩) ?_
-  rintro σ s ⟨⟨hc, hx, bx, ax⟩, cx⟩
-  refine cmp_frame h.ok.comp hB0 (args σ s hc bx ax) cx fun s' af e => ?_
+  rintro σ s ⟨⟨hc, hx, bx, ax, si⟩, cx⟩
+  refine cmp_frame h.ok.comp hB0 (args σ s hc bx ax si) cx fun s' af e => ?_
   obtain fr : Frame (compW h L scr) s.mem s'.mem := by
     refine af.frame.sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -461,7 +493,7 @@ theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn
     · exact ⟨_, List.mem_cons_self, by rw [aSt]; exact fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, by rw [← a0]; exact fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), stk_low hg hc⟩
-  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp (af.cs .ebp (by simp [calleeSaved])), s.mem, hx, fr, ?_⟩
+  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp, s.mem, hx, fr, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact hg.inW (by pomega)
@@ -471,8 +503,8 @@ theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn
   exact e
 
 /-- The digest, through the table, of the hash value at `oSel`, to `oDig`. -/
-theorem outT_vp (hg : Geo L scr) (hd : DigCerts h) {X : State → Mem → Prop} (hT : TabAt L h dn f p ai ac ad X) :
-    VP (fun σ s => (Ctx L scr σ s ∧ X σ s.mem) ∧ s.syms = σ.syms) (outPartT f)
+theorem outT_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) (hd : DigCerts h) {X : State → Mem → Prop} (hT : TabAt L h dn f p ai ac ad X) :
+    VP (fun σ s => (Ctx L scr σ s ∧ X σ s.mem) ∧ s.syms = σ.syms) (outPartT f sj)
       (fun σ s => (Ctx L scr σ s ∧ ∃ m₀, X σ m₀ ∧ Frame [sR scr oDig h.N, L.LOW] m₀ s.mem ∧
         ∀ i < h.N, s.mem (sa scr (oDig + i)) = (h.md.digest (h.md.stateAt m₀ (sa scr oSel))).getD i 0) ∧
         s.syms = σ.syms) := by
@@ -495,16 +527,17 @@ theorem outT_vp (hg : Geo L scr) (hd : DigCerts h) {X : State → Mem → Prop} 
     · rw [hg.scr_lt (by decide)]; pomega
   refine VP.seq (G := fun σ s => (Ctx L scr σ s ∧ X σ s.mem ∧ s.gpr .ebx = scr + BitVec.ofNat 32 oSel ∧
       s.gpr .eax = scr + BitVec.ofNat 32 oDig) ∧ s.syms = σ.syms)
-    (VP.syms (VP.taint [.esp, .ebp] outSet_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx⟩ => ?_)) ?_
-  · simp only [outSet, atS, addi, List.cons_append, List.nil_append]
-    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_mov fun t3 u3 => wp_addi fun t4 u4 => WP.block_nil ?_
+    (VP.syms (VP.taint [.esp] hk.outSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx⟩ => ?_)) ?_
+  · simp only [outSet, atS, ld, addi, List.cons_append, List.nil_append]
+    refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
+    refine (c1.upd u2 (by decide)).wp_scr hg (by decide) fun t3 c3 u3 => wp_addi fun t4 u4 => WP.block_nil ?_
     obtain m4 : t4.mem = s.mem := by rw [u4.mem, u3.mem, u2.mem, u1.mem]
-    refine ⟨(((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3 (by decide)
-      (by decide)).upd u4 (by decide) (by decide), by rw [m4]; exact hx, ?_, ?_⟩
-    · simp (disch := decide) only [u4.other, u3.other, u2.gpr, u1.gpr, hc.ebp]
-    · simp (disch := decide) only [u4.gpr, u3.gpr, u2.other, u1.other, hc.ebp]
-  refine tcallP_vp hg (k := 4) (by decide) hT.ne.2.2 (fun _ _ h => h.1.1)
-    (fun σ s t v ⟨⟨hc, hx, bx, ax⟩, sy⟩ u => ⟨⟨hc.upd u (by decide) (by decide), u.mem ▸ hx,
+    refine ⟨c3.upd u4 (by decide), by rw [m4]; exact hx, ?_, ?_⟩
+    · simp (disch := decide) only [u4.other, u3.other, u2.gpr, u1.gpr]
+    · simp (disch := decide) only [u4.gpr, u3.gpr]
+  refine tcallP_vp hg (r := .esi) (k := 4) (by decide) ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ hT.ne.2.2
+    (fun _ _ h => h.1.1)
+    (fun σ s t v ⟨⟨hc, hx, bx, ax⟩, sy⟩ u => ⟨⟨hc.upd u (by decide), u.mem ▸ hx,
       (u.other _ (by decide)).trans bx, (u.other _ (by decide)).trans ax⟩, u.syms.trans sy⟩) (fun _ _ h => h.2)
     (fun σ s h => hT.slot σ _ h.1.2.1) (hT.tbl 4 (by decide))
     (fun σ s h => let T := hT.tab σ _ h.1.2.1; ⟨T.m4, T.ad, T.fd⟩) (VP.syms ?_)
@@ -519,7 +552,7 @@ theorem outT_vp (hg : Geo L scr) (hd : DigCerts h) {X : State → Mem → Prop} 
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, by rw [aA]; exact fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, stk_low hg hc⟩
-  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp (af.cs .ebp (by simp [calleeSaved])), s.mem, hx, fr,
+  refine ⟨hc.write fr (fun r hr => ?_) af.rd af.wr af.esp, s.mem, hx, fr,
     fun i hi => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -541,17 +574,17 @@ open VG.Proof.MdStream (Md)
 open VG.Impl.RsaOaep.X86 (sTab)
 open VG.Proof.RsaOaep.X86 (VP.syms)
 
-variable {L : Lay} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
 
 /-- The compression loop, through the table. -/
-theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
+theorem compLoopT_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
     {yv : State → Nat → Byte} {lb : State → Nat} (hlb : ∀ σ, lb σ < nbm)
     {Inv : State → Mem → Prop} (hI : ∀ σ m m', Inv σ m → Frame (loopW h L scr) m m' → Inv σ m')
     (hslb : ∀ σ m, Inv σ m → m.readW (L.fr sLb) 32 = BitVec.ofNat 32 (lb σ))
     (hsn : ∀ σ m, Inv σ m → m.readW (L.fr sNb) 32 = BitVec.ofNat 32 nbm) (hTab : TabAt L h dn f p ai ac ad Inv) :
     VP (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ (∀ i < nbm * h.B, s.mem (sa scr (oY + i)) = yv σ i) ∧
         h.md.stateAt s.mem (sa scr oSt) = h.ok.iv) ∧ s.syms = σ.syms)
-      (compLoopT f h.H)
+      (compLoopT f h.H sj)
       (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ h.md.stateAt s.mem (sa scr oSel) =
         h.md.compressList h.ok.iv (ylist (yv σ) (nbm * h.B)) (lb σ + 1)) ∧ s.syms = σ.syms) := by
   have _ : oCW = 0 := rfl
@@ -588,10 +621,10 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
   let CS : Nat → State → State → Prop := fun b σ s =>
     Ctx L scr σ s ∧ Inv σ s.mem ∧ CM h L scr T (yv σ) (lb σ) b s.mem
   -- The first block.
-  refine VP.seq (G := fun σ s => CS 0 σ s ∧ s.syms = σ.syms) (VP.syms (VP.taint [.esp, .ebp] compInit_taint
+  refine VP.seq (G := fun σ s => CS 0 σ s ∧ s.syms = σ.syms) (VP.syms (VP.taint [.esp] compInit_taint
     (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hy, hst⟩ => ?_)) ?_
   · simp only [compInit, mi, st]
-    refine wp_movi fun t1 u1 => (hc.upd u1 (by decide) (by decide)).wp_st hg (by decide) fun t2 c2 u2 =>
+    refine wp_movi fun t1 u1 => (hc.upd u1 (by decide)).wp_st hg (by decide) fun t2 c2 u2 =>
       WP.block_nil ?_
     obtain fr : Frame [slotR L sBi] s.mem t2.mem := by rw [u2.mem, u1.mem]; exact slot_frame L _ _ _
     refine ⟨c2, hI σ _ _ hi (fr.sub inB), sbytes_keep fr (fun r hr => by
@@ -622,15 +655,16 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
     (lb σ < b + 1 → h.md.stateAt m (sa scr oSel) = h.md.compressList h.ok.iv (ylist (yv σ) T) (lb σ + 1))
   obtain aD : (scr + BitVec.ofNat 32 (oSt + h.N)).setWidth 64 = sa scr (oSt + h.N) := hg.scrA (by omega_arith)
   obtain aS : (scr + BitVec.ofNat 32 (oY + b * h.B)).setWidth 64 = sa scr (oY + b * h.B) := hg.scrA (by omega_arith)
-  show VP _ (.seq (.block (blkSet h.H)) (.seq Impl.Bignum.X86.copyBytes (.seq (.block (cmpSet h.H))
-    (.seq (cmpT f) (.seq (.block (selSet h.H)) (.seq (countLoop selBody) (.block compNext))))))) _
+  show VP _ (.seq (.block (blkSet h.H sj)) (.seq Impl.Bignum.X86.copyBytes (.seq (.block (cmpSet h.H sj))
+    (.seq (cmpT f) (.seq (.block (selSet h.H sj)) (.seq (countLoop selBody) (.block compNext))))))) _
   refine VP.seq (G := fun σ s => (CS b σ s ∧ s.gpr .esi = scr + BitVec.ofNat 32 (oY + b * h.B) ∧
       s.gpr .ebx = scr + BitVec.ofNat 32 (oSt + h.N) ∧ s.gpr .ecx = BitVec.ofNat 32 h.B) ∧ s.syms = σ.syms) (VP.syms ?_)
     (VP.seq (G := fun σ s => (Ctx L scr σ s ∧ X1 σ s.mem ∧
         ∀ i < h.B, s.mem (sa scr (oSt + h.N + i)) = yv σ (b * h.B + i)) ∧ s.syms = σ.syms) (VP.syms ?_)
     (VP.seq (G := fun σ s => ((Ctx L scr σ s ∧ X1 σ s.mem ∧
         ∀ i < h.B, s.mem (sa scr (oSt + h.N + i)) = yv σ (b * h.B + i)) ∧
-        s.gpr .ebx = scr + BitVec.ofNat 32 oSt ∧ s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N)) ∧ s.syms = σ.syms)
+        s.gpr .ebx = scr + BitVec.ofNat 32 oSt ∧ s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) ∧
+        s.gpr .esi = scr) ∧ s.syms = σ.syms)
       (VP.syms ?_)
     (VP.seq (G := fun σ s => (Ctx L scr σ s ∧ X3 σ s.mem) ∧ s.syms = σ.syms) ?_
     (VP.seq (G := fun σ s => ((Ctx L scr σ s ∧ X3 σ s.mem) ∧ s.gpr .esi = scr + BitVec.ofNat 32 oSt ∧
@@ -638,20 +672,18 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
         s.gpr .edx = maskOf (b = lb σ)) ∧ s.syms = σ.syms) (VP.syms ?_)
     (VP.seq (G := fun σ s => (Ctx L scr σ s ∧ X4 σ s.mem) ∧ s.syms = σ.syms) (VP.syms ?_) ?_)))))
   · -- The block's address, and where it goes.
-    refine (VP.taint [.esp, .ebp] h.certs.blkSet (sp_bp fun _ _ h => h.2.1) fun σ s ⟨hn', hc, hi, hm⟩ => ?_)
-    simp only [blkSet, atS, ld, mi, addi, List.cons_append, List.nil_append, List.append_assoc]
-    refine hc.wp_slot hg (by decide) (by decide) (by decide) fun t1 c1 u1 => ?_
+    refine (VP.taint [.esp] hk.blkSet (sp_bp fun _ _ h => h.2.1) fun σ s ⟨hn', hc, hi, hm⟩ => ?_)
+    simp only [blkSet, atS, ld, mi, addi, addSlot, List.cons_append, List.nil_append, List.append_assoc]
+    refine hc.wp_slot hg (by decide) (by decide) fun t1 c1 u1 => ?_
     refine wp_shl (lgB h.H) (n := b) (by rw [h.pow_lg]; omega_arith) (by rw [u1.gpr, hm.bi]) fun t2 u2 => ?_
-    refine wp_add fun t3 u3 _ => wp_addi fun t4 u4 => wp_mov fun t5 u5 => wp_addi fun t6 u6 =>
+    refine (c1.upd u2 (by decide)).wp_addScr hg (by decide) fun t3 c3 u3 => wp_addi fun t4 u4 => ?_
+    refine (c3.upd u4 (by decide)).wp_scr hg (by decide) fun t5 c5 u5 => wp_addi fun t6 u6 =>
       wp_movi fun t7 u7 => WP.block_nil ?_
     obtain m7 : t7.mem = s.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
-    refine ⟨⟨(((((c1.upd u2 (by decide) (by decide)).upd u3 (by decide) (by decide)).upd u4 (by decide)
-      (by decide)).upd u5 (by decide) (by decide)).upd u6 (by decide) (by decide)).upd u7 (by decide) (by decide),
-      by rw [m7]; exact hi, by rw [m7]; exact hm⟩, ?_, ?_, ?_⟩
-    · simp (disch := decide) only [u7.other, u6.other, u5.other, u4.gpr, u3.gpr, u2.gpr, u2.other, u1.other,
-        hc.ebp, h.pow_lg]
+    refine ⟨⟨(c5.upd u6 (by decide)).upd u7 (by decide), by rw [m7]; exact hi, by rw [m7]; exact hm⟩, ?_, ?_, ?_⟩
+    · simp (disch := decide) only [u7.other, u6.other, u5.other, u4.gpr, u3.gpr, u2.gpr, h.pow_lg]
       rw [BitVec.add_comm _ scr, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm (b * h.B)]
-    · simp (disch := decide) only [u7.other, u6.gpr, u5.gpr, u4.other, u3.other, u2.other, u1.other, hc.ebp]
+    · simp (disch := decide) only [u7.other, u6.gpr, u5.gpr]
     · rw [u7.gpr]
   · -- The block copied after the hash value.
     refine (copy_vp (hg.wbuf (o := oSt + h.N) (n := h.B) (by omega_arith) (by omega_arith))
@@ -671,18 +703,19 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
     · rw [hg.byteAt_scr (by omega_arith), Nat.add_assoc]; exact hm.y _ (by omega_arith)
     · rw [← hg.byteAt_scr (by omega_arith)]; exact hb' i hi'
   · -- The compression's registers.
-    refine VP.taint [.esp, .ebp] h.certs.cmpSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx, hblk⟩ => ?_
-    simp only [cmpSet, atS, addi, List.cons_append, List.nil_append]
-    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_mov fun t3 u3 => wp_addi fun t4 u4 => WP.block_nil ?_
-    obtain m4 : t4.mem = s.mem := by rw [u4.mem, u3.mem, u2.mem, u1.mem]
-    refine ⟨⟨(((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3 (by decide)
-      (by decide)).upd u4 (by decide) (by decide), by rw [m4]; exact hx, by rw [m4]; exact hblk⟩, ?_, ?_⟩
-    · simp (disch := decide) only [u4.other, u3.other, u2.gpr, u1.gpr, hc.ebp]
-    · simp (disch := decide) only [u4.gpr, u3.gpr, u2.other, u1.other, hc.ebp]
+    refine VP.taint [.esp] hk.cmpSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx, hblk⟩ => ?_
+    simp only [cmpSet, atS, ld, addi, List.cons_append, List.nil_append]
+    refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
+    refine (c1.upd u2 (by decide)).wp_scr hg (by decide) fun t3 c3 u3 => wp_addi fun t4 u4 => ?_
+    refine (c3.upd u4 (by decide)).wp_scr hg (by decide) fun t5 c5 u5 => WP.block_nil ?_
+    obtain m5 : t5.mem = s.mem := by rw [u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
+    refine ⟨⟨c5, by rw [m5]; exact hx, by rw [m5]; exact hblk⟩, ?_, ?_, u5.gpr⟩
+    · simp (disch := decide) only [u5.other, u4.other, u3.other, u2.gpr, u1.gpr]
+    · simp (disch := decide) only [u5.other, u4.gpr, u3.gpr]
   · -- The compression.
     refine (cmpT_vp h hg (X := fun σ m => X1 σ m ∧
         ∀ i < h.B, m (sa scr (oSt + h.N + i)) = yv σ (b * h.B + i)) (TabAt.mono h hTab fun _ _ hx => hx.1.1)).mono
-      (fun σ s ⟨⟨⟨hc, hx, hblk⟩, bx, ax⟩, sy⟩ => ⟨⟨hc, ⟨hx, hblk⟩, bx, ax⟩, sy⟩)
+      (fun σ s ⟨⟨⟨hc, hx, hblk⟩, bx, ax, si⟩, sy⟩ => ⟨⟨hc, ⟨hx, hblk⟩, bx, ax, si⟩, sy⟩)
       fun σ s ⟨⟨hc, m₀, ⟨⟨hi, hm⟩, hblk⟩, fr, e⟩, sy⟩ =>
         ⟨⟨hc, hI σ _ _ hi (fr.sub fun r hr => ?_), ?_, ?_, ?_, ?_⟩, sy⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -714,22 +747,20 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
       · exact Geo.sep (by omega_arith) (by omega_arith) (by omega_arith)
       · exact hg.low ok (by omega_arith)
   · -- The selection's registers.
-    refine VP.taint [.esp, .ebp] h.certs.selSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx⟩ => ?_
+    refine VP.taint [.esp] hk.selSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hx⟩ => ?_
     simp only [selSet, atS, ld, mi, addi, isZero, List.cons_append, List.nil_append]
-    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_mov fun t3 u3 => wp_addi fun t4 u4 => ?_
-    obtain c4 : Ctx L scr σ t4 := (((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3
-      (by decide) (by decide)).upd u4 (by decide) (by decide)
-    refine c4.wp_slot hg (by decide) (by decide) (by decide) fun t5 c5 u5 => ?_
+    refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
+    refine (c1.upd u2 (by decide)).wp_scr hg (by decide) fun t3 c3 u3 => wp_addi fun t4 u4 => ?_
+    obtain c4 : Ctx L scr σ t4 := c3.upd u4 (by decide)
+    refine c4.wp_slot hg (by decide) (by decide) fun t5 c5 u5 => ?_
     refine wp_xorm (B := L.B) (by rw [c5.st.sp]) (by rw [hg.aFr ok sLb (by decide)]; exact c5.rFr hg sLb (by decide))
       fun t6 u6 => ?_
     refine wp_subi fun t7 u7 c7 _ => wp_sbb_self c7 fun t8 u8 => wp_movi fun t9 u9 => WP.block_nil ?_
     obtain m9 : t9.mem = s.mem := by rw [u9.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
-    refine ⟨⟨(((c5.upd u6 (by decide) (by decide)).upd u7 (by decide) (by decide)).upd u8 (by decide)
-      (by decide)).upd u9 (by decide) (by decide), by rw [m9]; exact hx⟩, ?_, ?_, ?_, ?_⟩
+    refine ⟨⟨(((c5.upd u6 (by decide)).upd u7 (by decide)).upd u8 (by decide)).upd u9 (by decide), by rw [m9]; exact hx⟩, ?_, ?_, ?_, ?_⟩
     · simp (disch := decide) only [u9.other, u8.other, u7.other, u6.other, u5.other, u4.other, u3.other, u2.gpr,
-        u1.gpr, hc.ebp]
-    · simp (disch := decide) only [u9.other, u8.other, u7.other, u6.other, u5.other, u4.gpr, u3.gpr, hc.ebp,
-        u2.other, u1.other]
+        u1.gpr]
+    · simp (disch := decide) only [u9.other, u8.other, u7.other, u6.other, u5.other, u4.gpr, u3.gpr]
     · rw [u9.gpr]
     · have hb32 : b < 2 ^ 32 := by omega_arith
       obtain hl32 : lb σ < 2 ^ 32 := by have := hlb σ; omega_arith
@@ -760,12 +791,12 @@ theorem compLoopT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hn
     refine ((VP.syms (VP.taint (G := fun σ s => isa.eval .ne s = some (decide (0 < n)) ∧
         (n = 0 → Ctx L scr σ s ∧ Inv σ s.mem ∧ h.md.stateAt s.mem (sa scr oSel) =
           h.md.compressList h.ok.iv (ylist (yv σ) T) (lb σ + 1)) ∧ (0 < n → n ≤ nbm ∧ CS (nbm - n) σ s))
-      [.esp, .ebp] compNext_taint (sp_bp fun _ _ h => h.1)
+      [.esp] compNext_taint (sp_bp fun _ _ h => h.1)
       fun σ s ⟨hc, hi, hy, hbi, hst, hsel⟩ => ?_)).mono (fun _ _ h => h)
       fun σ s ⟨⟨e, h0, hp⟩, sy⟩ => ⟨e, fun x => ⟨h0 x, sy⟩, fun x => ⟨hp x, sy⟩⟩)
     simp only [compNext, ld, st, addi, Impl.RsaPkcs1Sig.X86.stk]
-    refine hc.wp_slot hg (by decide) (by decide) (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
-    refine (c1.upd u2 (by decide) (by decide)).wp_st hg (by decide) fun t3 c3 u3 => ?_
+    refine hc.wp_slot hg (by decide) (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
+    refine (c1.upd u2 (by decide)).wp_st hg (by decide) fun t3 c3 u3 => ?_
     refine wp_cmpm (B := L.B) (by rw [c3.st.sp]) (by rw [hg.aFr ok sNb (by decide)]; exact c3.rFr hg sNb (by decide))
       fun t4 u4 _ z => WP.block_nil ?_
     obtain e2 : t2.gpr .eax = BitVec.ofNat 32 (b + 1) := by
@@ -806,11 +837,11 @@ open VG.Proof.MdStream (Md)
 open VG.Impl.RsaOaep.X86 (sTab)
 open VG.Proof.RsaOaep.X86 (VP.syms)
 
-variable {L : Lay} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32} (h : PssHash) {dn : String} {f : MdFns} {p ai ac ad : BitVec 32}
 
 /-- The digest of the message in `Y`, of a length in its slot,
 padded in `nbm` blocks. -/
-theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
+theorem ctHashR_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
     {msg : State → List Byte} (hfit : ∀ σ, (msg σ).length + 1 + h.L ≤ nbm * h.B) {Inv : State → Mem → Prop}
     (hI : ∀ σ m m', Inv σ m → Frame (ctW h L scr (nbm * h.B)) m m' → Inv σ m')
     (hsl : ∀ σ m, Inv σ m → m.readW (L.fr sL) 32 = BitVec.ofNat 32 (msg σ).length)
@@ -818,7 +849,7 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
     (hTab : TabAt L h dn f p ai ac ad Inv) :
     VP (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ ∀ i < nbm * h.B, s.mem (sa scr (oY + i)) = (msg σ).getD i 0) ∧
         s.syms = σ.syms)
-      (seqs [initPartT f, lenPart h.H, padPart h.H, compLoopT f h.H, outPartT f])
+      (seqs [initPartT f sj, lenPart h.H sj, padPart h.H sj, compLoopT f h.H sj, outPartT f sj])
       (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧
         ∀ i < h.D, s.mem (sa scr (oDig + i)) = (h.ok.hH.SH.H.hash (msg σ)).getD i 0) ∧ s.syms = σ.syms) := by
   have hN := h.N_le
@@ -842,9 +873,9 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
   obtain hℓ : ∀ σ, (msg σ).length < 2048 := fun σ => by have := hfit σ; omega_arith
   obtain sl : ∀ d, d + 4 ≤ frameBytes → ∀ {o n : Nat}, o + n ≤ oRsa → (slotR L d).Disjoint (sR scr o n) :=
     fun d hd o n h => hg.slot ok h (by rw [hg.F]; omega_arith)
-  show VP _ (.seq (initPartT f) (.seq (lenPart h.H) (.seq (padPart h.H) (.seq (compLoopT f h.H) (outPartT f))))) _
+  show VP _ (.seq (initPartT f sj) (.seq (lenPart h.H sj) (.seq (padPart h.H sj) (.seq (compLoopT f h.H sj) (outPartT f sj))))) _
   -- The hash value initialized.
-  refine VP.seq (initT_vp h hg (Inv := fun σ m => Inv σ m ∧ ∀ i < nbm * h.B, m (sa scr (oY + i)) = (msg σ).getD i 0)
+  refine VP.seq (initT_vp h hg hk (Inv := fun σ m => Inv σ m ∧ ∀ i < nbm * h.B, m (sa scr (oY + i)) = (msg σ).getD i 0)
     (fun σ m m' ⟨hi, hy⟩ hf => ⟨hIs _ (by
         intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> simp) σ m m' hi hf,
@@ -854,7 +885,7 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
         · exact Geo.sep (by pomega) (by pomega) (by pomega)
         · exact hg.low ok (by pomega)) (by pomega) hy⟩) (TabAt.mono h hTab fun _ _ x => x.1)) ?_
   -- The length field.
-  refine VP.seq (VP.syms (((lenBlk_vp h hg (ℓ := fun σ => (msg σ).length) (Inv := fun σ m =>
+  refine VP.seq (VP.syms (((lenBlk_vp h hg hk (ℓ := fun σ => (msg σ).length) (Inv := fun σ m =>
       (Inv σ m ∧ ∀ i < nbm * h.B, m (sa scr (oY + i)) = (msg σ).getD i 0) ∧
         h.md.stateAt m (sa scr oSt) = h.ok.iv)
     (fun σ m m' ⟨⟨hi, hy⟩, he⟩ hf => ⟨⟨hIs _ (by
@@ -873,7 +904,7 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
     fun σ => by have := hℓ σ; omega_arith)).mono
       (fun σ s ⟨hc, hi, he⟩ => ⟨hc, ⟨hi, he⟩, hsl σ _ hi.1⟩) fun _ _ h => h)) ?_
   -- The padding.
-  refine VP.seq (VP.syms ((pad_vp h hg hnb hnb0 hfit (Inv := fun σ m => Inv σ m ∧ h.md.stateAt m (sa scr oSt) = h.ok.iv)
+  refine VP.seq (VP.syms ((pad_vp h hg hk hnb hnb0 hfit (Inv := fun σ m => Inv σ m ∧ h.md.stateAt m (sa scr oSt) = h.ok.iv)
     (fun σ m m' ⟨hi, he⟩ hf => ⟨hIs _ (by
         intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         subst hr; simp) σ m m' hi hf,
@@ -883,7 +914,7 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
     (fun σ m hi => hsn σ m hi.1)).mono
       (fun σ s ⟨hc, ⟨⟨hi, hy⟩, he⟩, lb, sl', slb⟩ => ⟨hc, ⟨hi, he⟩, lb, sl', slb, hy⟩) fun _ _ h => h)) ?_
   -- Every block compressed.
-  refine VP.seq ((compLoopT_vp h hg hnb hnb0 (lb := fun σ => ((msg σ).length + h.L) / h.B)
+  refine VP.seq ((compLoopT_vp h hg hk hnb hnb0 (lb := fun σ => ((msg σ).length + h.L) / h.B)
     (yv := fun σ i => padY h.B h.L (msg σ) (h.md.lenBytes (msg σ).length) i) hq
     (Inv := fun σ m => Inv σ m ∧ m.readW (L.fr sLb) 32 = BitVec.ofNat 32 (((msg σ).length + h.L) / h.B))
     (fun σ m m' ⟨hi, hb⟩ hf => ⟨hIs _ (by
@@ -900,7 +931,7 @@ theorem ctHashR_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
     (fun σ m hi => hi.2) (fun σ m hi => hsn σ m hi.1) (TabAt.mono h hTab fun _ _ x => x.1)).mono
       (fun σ s ⟨⟨hc, ⟨hi, he⟩, _, _, slb, hy⟩, sy⟩ => ⟨⟨hc, ⟨hi, slb⟩, hy, he⟩, sy⟩) fun _ _ h => h) ?_
   -- The digest.
-  refine (outT_vp h hg hd (X := fun σ m => (Inv σ m ∧ m.readW (L.fr sLb) 32 =
+  refine (outT_vp h hg hk hd (X := fun σ m => (Inv σ m ∧ m.readW (L.fr sLb) 32 =
       BitVec.ofNat 32 (((msg σ).length + h.L) / h.B)) ∧ h.md.stateAt m (sa scr oSel) =
       h.md.compressList h.ok.iv (ylist (fun i => padY h.B h.L (msg σ) (h.md.lenBytes (msg σ).length) i) (nbm * h.B))
         (((msg σ).length + h.L) / h.B + 1)) (TabAt.mono h hTab fun _ _ x => x.1.1)).mono (fun _ _ h => h)
@@ -930,18 +961,18 @@ abbrev ctWT (L : Lay) (scr : BitVec 32) (T : Nat) : List Region := slotR L sTab 
 /-- `ctHashT f h.H j`: the digest of the message in `Y`, of a length in its
 slot, padded in `nbm` blocks, with the hash function of the table that is
 our argument `j`, at `L.argv`'s word `j`. -/
-theorem ctHashT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
+theorem ctHashT_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0 : 0 < nbm)
     {msg : State → List Byte} (hfit : ∀ σ, (msg σ).length + 1 + h.L ≤ nbm * h.B) {Inv : State → Mem → Prop}
     (hI : ∀ σ m m', Inv σ m → Frame (ctWT h L scr (nbm * h.B)) m m' → Inv σ m')
     (hsl : ∀ σ m, Inv σ m → m.readW (L.fr sL) 32 = BitVec.ofNat 32 (msg σ).length)
     (hsn : ∀ σ m, Inv σ m → m.readW (L.fr sNb) 32 = BitVec.ofNat 32 nbm) (hd : DigCerts h)
-    {j : Nat} (hj : j < L.argv.length) (hcj : TaintOk [.esp, .ebp] (.block (hTab j)))
+    {j : Nat} (hj : j < L.argv.length) (hcj : TaintOk [.esp] (.block (hTab j)))
     (hH : ∀ σ m, Inv σ m → HFacts h dn f (L.argv.getD j 0) ai ac ad σ)
     (tbl : ∀ k, k < 5 → ∃ R ∈ L.ro, R.Contains (VG.X86.addr (L.argv.getD j 0) (4 * k)) 4)
     (fne : f.init ≠ [] ∧ f.comp ≠ [] ∧ f.dig ≠ []) :
     VP (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧ ∀ i < nbm * h.B, s.mem (sa scr (oY + i)) = (msg σ).getD i 0) ∧
         s.syms = σ.syms)
-      (ctHashT f h.H j)
+      (ctHashT f h.H sj j)
       (fun σ s => (Ctx L scr σ s ∧ Inv σ s.mem ∧
         ∀ i < h.D, s.mem (sa scr (oDig + i)) = (h.ok.hH.SH.H.hash (msg σ)).getD i 0) ∧ s.syms = σ.syms) := by
   obtain ⟨σ', ok⟩ := hg.ok
@@ -966,18 +997,18 @@ theorem ctHashT_vp (hg : Geo L scr) {nbm : Nat} (hnb : nbm * h.B ≤ 2048) (hnb0
     · exact sl _ (by decide) (by pomega)
     · exact Lay.fr_sep (by decide) (by decide) (by decide)
     · exact sl _ (by decide) (by pomega)
-  show VP _ (.seq (.block (hTab j)) (seqs [initPartT f, lenPart h.H, padPart h.H, compLoopT f h.H, outPartT f])) _
+  show VP _ (.seq (.block (hTab j)) (seqs [initPartT f sj, lenPart h.H sj, padPart h.H sj, compLoopT f h.H sj, outPartT f sj])) _
   refine VP.seq (G := fun σ s => (Ctx L scr σ s ∧ (Inv σ s.mem ∧ s.mem.readW (L.fr sTab) 32 = L.argv.getD j 0) ∧
       ∀ i < nbm * h.B, s.mem (sa scr (oY + i)) = (msg σ).getD i 0) ∧ s.syms = σ.syms)
-    (VP.syms (VP.taint [.esp, .ebp] hcj (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hy⟩ => ?_)) ?_
+    (VP.syms (VP.taint [.esp] hcj (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hy⟩ => ?_)) ?_
   · simp only [hTab, ld, st, Impl.RsaPkcs1Sig.X86.stk]
-    refine hc.wp_arg hg hj (by decide) (by decide) fun t1 c1 u1 => c1.wp_st hg (by decide) fun t2 c2 u2 =>
+    refine hc.wp_arg hg hj (by decide) fun t1 c1 u1 => c1.wp_st hg (by decide) fun t2 c2 u2 =>
       WP.block_nil ?_
     obtain fr : Frame [slotR L sTab] s.mem t2.mem := by rw [u2.mem, u1.mem]; exact slot_frame L _ _ _
     refine ⟨c2, ⟨hI σ _ _ hi (fr.sub fun r hr => ⟨r, by simp at hr; subst hr; simp [ctWT], fun _ h => h⟩),
       by rw [u2.mem, Mem.readW_writeW_self32, u1.gpr]⟩, sbytes_keep fr (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact (sl sTab (by decide) (by pomega)).symm) (by pomega) hy⟩
-  · refine (ctHashR_vp h hg hnb hnb0 hfit (Inv := fun σ m => Inv σ m ∧ m.readW (L.fr sTab) 32 = L.argv.getD j 0)
+  · refine (ctHashR_vp h hg hk hnb hnb0 hfit (Inv := fun σ m => Inv σ m ∧ m.readW (L.fr sTab) 32 = L.argv.getD j 0)
       (fun σ m m' ⟨hi, ht⟩ fr => ⟨hI σ m m' hi (fr.sub fun r hr => ⟨r, List.mem_cons_of_mem _ hr, fun _ h => h⟩),
         slot_keep fr dT ht⟩)
       (fun σ m h => hsl σ m h.1) (fun σ m h => hsn σ m h.1) hd

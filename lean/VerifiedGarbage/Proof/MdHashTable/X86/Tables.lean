@@ -53,8 +53,11 @@ theorem len512 (n : Nat) (hn : n < 2 ^ 29) :
   simp [List.range_succ]
 
 theorem sha384Certs : Certs (shapeOf Proof.Pbkdf2.Md.X86.sha384M) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-384, as RSASSA-PSS on x86 uses it. -/
 def sha384 : PssHash where
@@ -71,8 +74,11 @@ def sha384 : PssHash where
   certs := Certs.of_shape sha384Certs
 
 theorem sha512Certs : Certs (shapeOf Proof.Pbkdf2.Md.X86.sha512M') := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-512, as RSASSA-PSS on x86 uses it. -/
 def sha512 : PssHash where
@@ -89,8 +95,11 @@ def sha512 : PssHash where
   certs := Certs.of_shape sha512Certs
 
 theorem sha512_224Certs : Certs (shapeOf Proof.Pbkdf2.Md.X86.sha512_224M) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-512/224, as RSASSA-PSS on x86 uses it. -/
 def sha512_224 : PssHash where
@@ -107,8 +116,11 @@ def sha512_224 : PssHash where
   certs := Certs.of_shape sha512_224Certs
 
 theorem sha512_256Certs : Certs (shapeOf Proof.Pbkdf2.Md.X86.sha512_256M) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-512/256, as RSASSA-PSS on x86 uses it. -/
 def sha512_256 : PssHash where
@@ -149,8 +161,11 @@ def sha256Shape : Impl.Pbkdf2.Md.X86.Hash :=
     Impl.Sha256.X86.Stream.params.out⟩
 
 theorem sha256Certs : Certs sha256Shape := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-256 with the backend `v`, as RSASSA-PSS on x86 uses it. -/
 def sha256 (v : Backend) : PssHash where
@@ -191,8 +206,11 @@ def sha224Shape : Impl.Pbkdf2.Md.X86.Hash :=
     Impl.Sha256.X86.Stream.params.out⟩
 
 theorem sha224Certs : Certs sha224Shape := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-224 with the SHA-256 backend `v`, as RSASSA-PSS on x86 uses it. -/
 def sha224 (v : Backend) : PssHash where
@@ -233,8 +251,11 @@ def sha1Shape : Impl.Pbkdf2.Md.X86.Hash :=
     Impl.Sha1.X86.Stream.params.out⟩
 
 theorem sha1Certs : Certs sha1Shape := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel)⟩ <;> exact ⟨_, by taint_decide⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, 
+    NoSp.of_all (by decide +kernel), NoSp.of_all (by decide +kernel),
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, NoSp.of_all (by decide +kernel)⟩⟩ <;>
+    exact ⟨_, by taint_decide⟩
 
 /-- SHA-1 with the backend `v`, as RSASSA-PSS on x86 uses it. -/
 def sha1 (v : Backend) : PssHash where

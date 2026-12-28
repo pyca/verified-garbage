@@ -24,7 +24,7 @@ theorem xorByte (a b : Byte) : (a.setWidth 32 ^^^ b.setWidth 32).setWidth 8 = a 
   have e1 : ∀ x : BitVec 8, (x.setWidth 32).setWidth 8 = x := fun x => by simp
   rw [BitVec.setWidth_xor, e1, e1]
 
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 /-- After `j` bytes of the XOR, from memory `m₀`. -/
 structure XI (scr : BitVec 32) (od os n : Nat) (m₀ : Mem) (j : Nat) (s : State) : Prop where
@@ -36,7 +36,7 @@ structure XI (scr : BitVec 32) (od os n : Nat) (m₀ : Mem) (j : Nat) (s : State
     if i < j then m₀ (sa scr (od + i)) ^^^ m₀ (sa scr (os + i)) else m₀ (sa scr (od + i))
 
 /-- The `n` bytes at `os` XORed into those at `od`. -/
-theorem xor_vp (hg : Geo L scr) {od os n : Nat} (hn : 0 < n) (hd : od + n ≤ oRsa) (hs : os + n ≤ oRsa)
+theorem xor_vp (hg : Geo L sj scr) {od os n : Nat} (hn : 0 < n) (hd : od + n ≤ oRsa) (hs : os + n ≤ oRsa)
     (hsep : od + n ≤ os ∨ os + n ≤ od) {X : State → Mem → Prop} :
     VP (fun σ s => Ctx L scr σ s ∧ X σ s.mem ∧ s.gpr .edi = scr + BitVec.ofNat 32 od ∧
         s.gpr .esi = scr + BitVec.ofNat 32 os ∧ s.gpr .ecx = BitVec.ofNat 32 n)
@@ -95,7 +95,6 @@ theorem xor_vp (hg : Geo L scr) {od os n : Nat} (hn : 0 < n) (hd : od + n ≤ oR
       simp only [List.mem_singleton] at hr; subst hr; exact hg.inW (by unfold oRsa; omega_using [hd]))
     (by rw [u7.rd, u6.rd, u5.rd, u4.rd, u3.rd, u2.rd, u1.rd])
     (by rw [u7.wr, u6.wr, u5.wr, u4.wr, u3.wr, u2.wr, u1.wr])
-    (by simp (disch := decide) only [u7.other, u6.other, u5.other, u4.gpr, u3.other, u2.other, u1.other])
     (by simp (disch := decide) only [u7.other, u6.other, u5.other, u4.gpr, u3.other, u2.other, u1.other])
   have sk : XI scr od os n m₀ (j + 1) t7 := by
     refine ⟨?_, ?_, ?_, hp.fr.trans fr1, fun i hi => ?_⟩

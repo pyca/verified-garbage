@@ -132,14 +132,14 @@ theorem k64 : 64 ≤ P.K := h.kv.1
 theorem k1024 : P.K ≤ 1024 := h.kv.2
 
 /-- Our part of `scratch`. -/
-theorem geo : Geo P.lay P.scr := by
+theorem geo : Geo P.lay 21 P.scr := by
   have hs := h.slK
   have hK := h.k1024
   have hf := h.ok.fits (P.SCR) (by simp)
   simp only [BitVec.toNat_setWidth] at hf
   rw [Nat.mod_eq_of_lt (by have := P.scr.isLt; omega_arith)] at hf
   unfold Spec.RsaPss.scratchWords Spec.Rsa.scratchWords at hs
-  exact ⟨rfl, by unfold oRsa; omega_arith, ⟨P.scl * 8, by unfold oRsa; omega_arith, by simp⟩, ⟨σ, h.ok⟩,
+  exact ⟨rfl, by simp, rfl, by unfold oRsa; omega_arith, ⟨P.scl * 8, by unfold oRsa; omega_arith, by simp⟩, ⟨σ, h.ok⟩,
     by show 48 ≤ 3448; decide⟩
 
 end In

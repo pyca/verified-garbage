@@ -22,14 +22,17 @@ when decrypting.
 
 Each function runs in the frames of `wrap`: a push of `ebx`, `ebp`, `esi`
 and `edi`, and a frame of `frameBytes` bytes whose first 80 hold the RSA
-operation's arguments and the rest the slots. `ebp` holds `scratch`
-throughout (every function we call keeps it), so our part of it, its first
-8192 bytes (`oW`, …), is addressed from `ebp`; the RSA operation gets the
-rest. Every other value lives in a slot between the pieces of code, and each
+operation's arguments and the rest the slots. Our part of `scratch`, its
+first 8192 bytes (`oW`, …), is addressed from `scratch`'s argument word
+(`sj`: 12 when encrypting, 21 when decrypting), which each piece loads into
+the register it addresses through (`atS`); the RSA operation gets the rest.
+Every other value lives in a slot between the pieces of code, and each
 piece loads what it needs. The streaming functions take their arguments on
 the stack: each call of them is in a frame that pushes those, from
 registers (`callInit`, `callUpd`, `callFin`), below our frame, and their
-working space is the first 512 bytes of `scratch`, at `ebp`.
+working space is the first 512 bytes of `scratch`, from `esi`. Their
+address is loaded after the push, into `eax`, whose argument they never
+read (`tcall`), as every other register holds one.
 
 ## MGF1
 
@@ -133,13 +136,13 @@ def oBuf : Nat := 2048
 
 /-- The registers `update`'s frame pushes: the state (`ebx`), the count
 (`edi`, and `eax` its high word), the data (`edx`) and its length (`ecx`),
-the working space (`ebp`). -/
-abbrev upd6 : List Reg := [.ebp, .ecx, .edx, .eax, .edi, .ebx]
+the working space (`esi`). -/
+abbrev upd6 : List Reg := [.esi, .ecx, .edx, .eax, .edi, .ebx]
 
 /-- The registers `finalize`'s frame pushes: the state (`ebx`), the count
 (`eax`, and `ecx` its high word), the digest's place (`edx`), the working
-space (`ebp`). -/
-abbrev fin5 : List Reg := [.ebp, .edx, .ecx, .eax, .ebx]
+space (`esi`). -/
+abbrev fin5 : List Reg := [.esi, .edx, .ecx, .eax, .ebx]
 
 /-- The functions an indirect call of each of a table's functions may
 reach: for each of `init`, `update` and `finalize`, that function of every
@@ -150,11 +153,15 @@ structure Fns where
   fin : List (String × Prog isa)
 
 /-- The call of the table's function `j`, among `ts`, in a frame pushing
-`rs` (its arguments): its address (the table's word `j`) into `esi`, then
-`call esi`. -/
+`rs` (its arguments): after the push, the table's address (the slot `sTab`,
+now `4 |rs|` bytes further from `esp`) into `eax`, its word `j` into `eax`,
+then `call eax`. The callee never reads the `eax` it was given in place of
+the argument pushed from it. -/
 def tcall (j : Nat) (ts : List (String × Prog isa)) (rs : List Reg) : Prog isa :=
-  .seq (.block [ld .esi sTab, .mov .esi (.mem (at_ .esi (4 * j)))])
-    (.frame (.push rs) (Code.icalls (.callr .esi) ts) (.pop .eax rs.length))
+  .frame (.push rs)
+    (.seq (.block [.mov .eax (.mem (stk (4 * rs.length + sTab)))])
+      (.seq (.block [.mov .eax (.mem (at_ .eax (4 * j)))]) (Code.icalls (.callr .eax) ts)))
+    (.pop .eax rs.length)
 
 /-- The calls of `H`'s functions in their frames, which a call through a
 table (`tcall`) runs as. -/
@@ -170,26 +177,33 @@ def callFin : Prog isa := tcall 2 f.fin fin5
 
 /-! ## MGF1 -/
 
+variable (sj : Nat)
+
 /-- `init(scratch + oSt)`. -/
-def initArgs : List Instr := atS .ebx oSt
+def initArgs : List Instr := atS sj .ebx oSt
 
-/-- `update(state, 0, src, srcLen)`. -/
-def updSrcArgs : List Instr := atS .ebx oSt ++ [mi .edi 0, mi .eax 0, ld .edx sSrc, ld .ecx sSrcLen]
+/-- `update(state, 0, src, srcLen)`, with the working space `scratch`. -/
+def updSrcArgs : List Instr :=
+  atS sj .ebx oSt ++ [mi .edi 0, mi .eax 0, ld .edx sSrc, ld .ecx sSrcLen] ++ [ld .esi (arg sj)]
 
-/-- The counter, big-endian, to `scratch + oCtr`. -/
-def ctrSet : List Instr := [ld .eax sCtr, .bswap .eax, .store (at_ .ebp oCtr) .eax]
+/-- The counter, big-endian, in `eax`, and `scratch` in `edx`, for `updCtrArgs`. -/
+def ctrSet : List Instr := [ld .eax sCtr, .bswap .eax, ld .edx (arg sj)]
 
-/-- `update(state, srcLen, scratch + oCtr, 4)`. -/
-def updCtrArgs : List Instr := atS .ebx oSt ++ [ld .edi sSrcLen, mi .eax 0] ++ atS .edx oCtr ++ [mi .ecx 4]
+/-- The counter to `scratch + oCtr` (through `edx`), then
+`update(state, srcLen, scratch + oCtr, 4)`. -/
+def updCtrArgs : List Instr :=
+  [.store (at_ .edx oCtr) .eax] ++ atS sj .ebx oSt ++ [ld .edi sSrcLen, mi .eax 0] ++ atS sj .edx oCtr ++
+    [mi .ecx 4] ++ [ld .esi (arg sj)]
 
 /-- `finalize(state, srcLen + 4, scratch + oDig)`. -/
-def finArgs : List Instr := atS .ebx oSt ++ [ld .eax sSrcLen, addi .eax 4, mi .ecx 0] ++ atS .edx oDig
+def finArgs : List Instr :=
+  atS sj .ebx oSt ++ [ld .eax sSrcLen, addi .eax 4, mi .ecx 0] ++ atS sj .edx oDig ++ [ld .esi (arg sj)]
 
 /-- `dst + done` (`edi`), the digest (`esi`) and `min(hLen, dstLen - done)`
 (`ecx`), for `xorBody`: `hLen` unless `dstLen - done < hLen`, the borrow of
 the difference. -/
 def xorSet : List Instr :=
-  [ld .edi sDst, addSlot .edi sDone] ++ atS .esi oDig ++
+  [ld .edi sDst, addSlot .edi sDone] ++ atS sj .esi oDig ++
     [ld .ecx sDstLen, .alu .sub .ecx (.mem (stk sDone)), .mov .eax (.reg .ecx),
       .alu .sub .eax (.mem (stk sHl)), .alu .sbb .edx (.reg .edx), .alu .and .eax (.reg .edx),
       .alu .add .eax (.mem (stk sHl)), .mov .ecx (.reg .eax)]
@@ -202,8 +216,9 @@ def mgfNext : List Instr :=
 /-- One block of the mask: the digest of `src ‖ I2OSP(c, 4)`, XORed into
 `dst`. -/
 def mgfRound : Prog isa :=
-  seqs [.block initArgs, callInit f, .block updSrcArgs, callUpd f, .block ctrSet, .block updCtrArgs, callUpd f,
-    .block finArgs, callFin f, .block xorSet, countLoop Impl.RsaPss.X86.xorBody, .block mgfNext]
+  seqs [.block (initArgs sj), callInit f, .block (updSrcArgs sj), callUpd f, .block (ctrSet sj),
+    .block (updCtrArgs sj), callUpd f, .block (finArgs sj), callFin f, .block (xorSet sj),
+    countLoop Impl.RsaPss.X86.xorBody, .block mgfNext]
 
 /-- The table that is our argument `j` to `sTab`, and its digest length (its
 word 6) to `sHl`. -/
@@ -211,7 +226,7 @@ def tabArgs (j : Nat) : List Instr := [ld .eax (arg j), st .eax sTab, .mov .eax 
 
 /-- `dst ⊕= MGF1(src, dstLen)`, for `dstLen > 0`, with the hash function of
 the table that is our argument `j`. -/
-def mgfXor (j : Nat) : Prog isa := .seq (.block (tabArgs j ++ Impl.RsaPss.X86.mgfInit)) (.loop (mgfRound f) .b)
+def mgfXor (j : Nat) : Prog isa := .seq (.block (tabArgs j ++ Impl.RsaPss.X86.mgfInit)) (.loop (mgfRound f sj) .b)
 
 /-! ## Common pieces -/
 
@@ -219,27 +234,29 @@ section Common
 
 /-- `update(state, 0, label, label_len)`, with the label argument `j` and its
 length `j + 1`. -/
-def updLabArgs (j : Nat) : List Instr := atS .ebx oSt ++ [mi .edi 0, mi .eax 0, ld .edx (arg j), ld .ecx (arg (j + 1))]
+def updLabArgs (j : Nat) : List Instr :=
+  atS sj .ebx oSt ++ [mi .edi 0, mi .eax 0, ld .edx (arg j), ld .ecx (arg (j + 1))] ++ [ld .esi (arg sj)]
 
 /-- `finalize(state, label_len, scratch + o)`. -/
-def finLabArgs (j o : Nat) : List Instr := atS .ebx oSt ++ [ld .eax (arg (j + 1)), mi .ecx 0] ++ atS .edx o
+def finLabArgs (j o : Nat) : List Instr :=
+  atS sj .ebx oSt ++ [ld .eax (arg (j + 1)), mi .ecx 0] ++ atS sj .edx o ++ [ld .esi (arg sj)]
 
 /-- The label's hash to `scratch + o`, the label being argument `j`, with
 the hash function of the table whose address is in `sTab`: its `init`,
 `update` and `finalize`, each called indirectly (`tcall`). -/
-def hashLabelT (f : Fns) (j o : Nat) : Prog isa :=
-  seqs [.block initArgs, callInit f, .block (updLabArgs j), callUpd f, .block (finLabArgs j o), callFin f]
+def hashLabelT (j o : Nat) : Prog isa :=
+  seqs [.block (initArgs sj), callInit f, .block (updLabArgs sj j), callUpd f, .block (finLabArgs sj j o), callFin f]
 
 /-- MGF1's slots for masking `DB` (`k - hLen - 1` bytes at `EM + 1 + hLen`)
 with the seed (`hLen` bytes at `EM + 1`), `k` being argument `j`. -/
 def dbArgs (j : Nat) : List Instr :=
-  atS .eax (oEm + 1) ++ [.alu .add .eax (.reg .edx), st .eax sDst, ld .eax (arg j), .alu .sub .eax (.reg .edx),
-    .alu .sub .eax (.imm 1), st .eax sDstLen] ++ atS .eax (oEm + 1) ++ [st .eax sSrc, .mov .eax (.reg .edx),
+  atS sj .eax (oEm + 1) ++ [.alu .add .eax (.reg .edx), st .eax sDst, ld .eax (arg j), .alu .sub .eax (.reg .edx),
+    .alu .sub .eax (.imm 1), st .eax sDstLen] ++ atS sj .eax (oEm + 1) ++ [st .eax sSrc, .mov .eax (.reg .edx),
     st .eax sSrcLen]
 
 /-- MGF1's slots for masking the seed with `DB`. -/
 def seedArgs (j : Nat) : List Instr :=
-  atS .eax (oEm + 1) ++ [st .eax sDst, .mov .eax (.reg .edx), st .eax sDstLen] ++ atS .eax (oEm + 1) ++
+  atS sj .eax (oEm + 1) ++ [st .eax sDst, .mov .eax (.reg .edx), st .eax sDstLen] ++ atS sj .eax (oEm + 1) ++
     [.alu .add .eax (.reg .edx), st .eax sSrc, ld .eax (arg j), .alu .sub .eax (.reg .edx), .alu .sub .eax (.imm 1),
       st .eax sSrcLen]
 
@@ -276,11 +293,11 @@ section Enc
 
 variable (f : Fns)
 
-/-- `scratch` into `ebp`; `ebx` nonzero if `k < 2 hLen + 2` (the borrow of
+/-- `ebx` nonzero if `k < 2 hLen + 2` (the borrow of
 `k - 2 hLen - 2`) or `msg_len > k - 2 hLen - 2` (the borrow of their
 comparison), with the flags of `ebx = 0`. -/
 def encChk : List Instr :=
-  [ld .ebp (arg 12), ld .eax (arg 3), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.imm 2), .alu .sub .eax (.reg .ecx),
+  [ld .eax (arg 3), .alu .add .ecx (.reg .ecx), .alu .add .ecx (.imm 2), .alu .sub .eax (.reg .ecx),
     .alu .sbb .ebx (.reg .ebx), .alu .cmp .eax (.mem (stk (arg 9))), .alu .sbb .edx (.reg .edx),
     .alu .or .ebx (.reg .edx), .alu .test .ebx (.reg .ebx)]
 
@@ -288,18 +305,18 @@ def encChk : List Instr :=
 def encFail : Prog isa := seqs [.block [ld .esi (arg 0), ld .ecx (arg 3), mi .eax 0], zeroLoop, .block [mi .eax 0]]
 
 /-- `EM`'s `k` bytes, for `zeroLoop`. -/
-def clrEm : List Instr := atS .esi oEm ++ [ld .ecx (arg 3), mi .eax 0]
+def clrEm : List Instr := atS 12 .esi oEm ++ [ld .ecx (arg 3), mi .eax 0]
 
 /-- The seed to `EM + 1`, for `copyBytes`. -/
-def seedSet : List Instr := [ld .esi (arg 10)] ++ atS .ebx (oEm + 1)
+def seedSet : List Instr := [ld .esi (arg 10)] ++ atS 12 .ebx (oEm + 1)
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + hLen`, for
 `copyBytes`. -/
-def lhSet : List Instr := atS .esi oDig ++ atS .ebx (oEm + 1) ++ [.alu .add .ebx (.reg .ecx)]
+def lhSet : List Instr := atS 12 .esi oDig ++ atS 12 .ebx (oEm + 1) ++ [.alu .add .ebx (.reg .ecx)]
 
 /-- `EM + k - mLen - 1` (`ebx`). -/
 def msgPos : List Instr :=
-  atS .ebx oEm ++ [addSlot .ebx (arg 3), .alu .sub .ebx (.mem (stk (arg 9))), .alu .sub .ebx (.imm 1)]
+  atS 12 .ebx oEm ++ [addSlot .ebx (arg 3), .alu .sub .ebx (.mem (stk (arg 9))), .alu .sub .ebx (.imm 1)]
 
 /-- `0x01` there, `ebx` after it, the message (`esi`) and its length
 (`ecx`), and the flags of an empty message. -/
@@ -311,7 +328,7 @@ of the table `hash`, our argument 16, whose address it stores to `sTab`
 first), `0x01` and the message. -/
 def encEm : Prog isa :=
   seqs [.block clrEm, zeroLoop, .block (dLoad .ecx 16), .block seedSet, Impl.Bignum.X86.copyBytes,
-    .block (tabSlot 16), hashLabelT f 6 oDig, .block (dLoad .ecx 16), .block lhSet, Impl.Bignum.X86.copyBytes,
+    .block (tabSlot 16), hashLabelT f 12 6 oDig, .block (dLoad .ecx 16), .block lhSet, Impl.Bignum.X86.copyBytes,
     .block msgPos, .block put1,
     .ite .e (.block []) Impl.Bignum.X86.copyBytes]
 
@@ -319,15 +336,15 @@ def encEm : Prog isa :=
 `pre` (`pre_len` words), `e`, `EM` as the input (`k` bytes), and the rest
 of `scratch`. -/
 def pubArgs : List Instr :=
-  copyArg 0 0 ++ copyArg 3 1 ++ copyArg 14 2 ++ copyArg 15 3 ++ copyArg 4 4 ++ copyArg 5 5 ++ atS .eax oEm ++
-    [st .eax 24] ++ copyArg 3 7 ++ atS .eax oRsa ++ [st .eax 32, ld .eax (arg 13), .alu .sub .eax (.imm 1024), st .eax 36]
+  copyArg 0 0 ++ copyArg 3 1 ++ copyArg 14 2 ++ copyArg 15 3 ++ copyArg 4 4 ++ copyArg 5 5 ++ atS 12 .eax oEm ++
+    [st .eax 24] ++ copyArg 3 7 ++ atS 12 .eax oRsa ++ [st .eax 32, ld .eax (arg 13), .alu .sub .eax (.imm 1024), st .eax 36]
 
 variable (pubN : String) (pubC : Prog isa)
 
 /-- After the checks. -/
 def encMain : Prog isa :=
-  seqs [encEm f, .block (dLoad .edx 16), .block (dbArgs 3), mgfXor f 17, .block (dLoad .edx 16),
-    .block (seedArgs 3), mgfXor f 17, .block pubArgs, .call pubN pubC]
+  seqs [encEm f, .block (dLoad .edx 16), .block (dbArgs 12 3), mgfXor f 12 17, .block (dLoad .edx 16),
+    .block (seedArgs 12 3), mgfXor f 12 17, .block pubArgs, .call pubN pubC]
 
 /-- The inner frame's body: the checks, with the digest length of the table
 `hash` (our argument 16, `dLoad`), then `encMain`. The code is the same for
@@ -348,17 +365,15 @@ section Dec
 
 variable (f : Fns)
 
-/-- `scratch` into `ebp`. -/
-def decStart : List Instr := [ld .ebp (arg 21)]
 
 /-- The arguments of `vg_rsa_private_checked`: `EM`'s place (`k` bytes), `n`,
 `e`, the ciphertext as the input (`k` bytes), the private key, and the rest
 of `scratch`. -/
 def privArgs : List Instr :=
-  atS .eax oEm ++ [st .eax 0] ++ copyArg 4 1 ++ copyArg 3 2 ++ copyArg 4 3 ++ copyArg 5 4 ++ copyArg 6 5 ++
+  atS 21 .eax oEm ++ [st .eax 0] ++ copyArg 4 1 ++ copyArg 3 2 ++ copyArg 4 3 ++ copyArg 5 4 ++ copyArg 6 5 ++
     copyArg 19 6 ++ copyArg 4 7 ++ copyArg 7 8 ++ copyArg 8 9 ++ copyArg 9 10 ++ copyArg 10 11 ++
     copyArg 11 12 ++ copyArg 8 13 ++ copyArg 13 14 ++ copyArg 10 15 ++ copyArg 15 16 ++ copyArg 8 17 ++
-    atS .eax oRsa ++ [st .eax 72, ld .eax (arg 22), .alu .sub .eax (.imm 1024), st .eax 76]
+    atS 21 .eax oRsa ++ [st .eax 72, ld .eax (arg 22), .alu .sub .eax (.imm 1024), st .eax 76]
 
 /-- The arguments of `vg_rsa_private_checked_precomputed`: `privArgs`, then
 `pre` and `pre_len` (`vg_rsa_oaep_decrypt_precomputed`'s arguments 25 and
@@ -386,33 +401,36 @@ def decFail : Prog isa := seqs [.block outClr, zeroLoop, .block (mlZero ++ fault
 
 /-- `lHash'` (`EM + 1 + hLen`, `esi`) and `lHash` (`edi`), the differences
 (`edx`) and the bytes (`ecx`), for `cmpBody`. -/
-def cmpSet : List Instr := atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .ecx)] ++ atS .edi oLh ++ [mi .edx 0]
+def cmpSet : List Instr := atS 21 .esi (oEm + 1) ++ [.alu .add .esi (.reg .ecx)] ++ atS 21 .edi oLh ++ [mi .edx 0]
 
-/-- `acc := EM[0] ∨ edx`, to its slot. -/
-def accPut : List Instr := atS .esi oEm ++ [.movzx8 .eax (at_ .esi 0), .alu .or .edx (.reg .eax), st .edx sAcc]
+/-- `scratch` into `esi`, for `accPut`. -/
+def accLoad : List Instr := [ld .esi (arg 21)]
+
+/-- `acc := EM[0] ∨ edx`, to its slot, `EM` at `esi + oEm`. -/
+def accPut : List Instr := [.movzx8 .eax (at_ .esi oEm), .alu .or .edx (.reg .eax), st .edx sAcc]
 
 /-- The scan's registers: `T` (`esi`), the index (`edi`), the bytes left
 (`ecx = t`), all ones while no nonzero byte is found (`ebx`), and the first
 nonzero byte's index and value, zero in their slots. -/
 def scanSet : List Instr :=
-  atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx), ld .ecx (arg 4),
+  atS 21 .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx), ld .ecx (arg 4),
     .alu .add .edx (.reg .edx), .alu .add .edx (.imm 1), .alu .sub .ecx (.reg .edx), mi .edi 0, mi .eax 0, st .eax sPos, st .eax sVal, mi .ebx 0, .alu .sub .ebx (.imm 1)]
 
-/-- `scratch` into `ebp` again; `acc |= (val ⊕ 1) | notFound`. -/
+/-- `acc |= (val ⊕ 1) | notFound`. -/
 def scanEnd : List Instr :=
-  [ld .ebp (arg 21), ld .eax sAcc, ld .edx sVal, .alu .xor .edx (.imm 1), .alu .or .eax (.reg .edx),
+  [ld .eax sAcc, ld .edx sVal, .alu .xor .edx (.imm 1), .alu .or .eax (.reg .edx),
     .shift .shr .ebx 31, .alu .or .eax (.reg .ebx), st .eax sAcc]
 
 /-- `T` to the buffer, for `copyBytes`. -/
 def tSet : List Instr :=
-  atS .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx)] ++ atS .ebx oBuf ++
+  atS 21 .esi (oEm + 1) ++ [.alu .add .esi (.reg .edx), .alu .add .esi (.reg .edx)] ++ atS 21 .ebx oBuf ++
     [ld .ecx (arg 4), .alu .add .edx (.reg .edx), .alu .add .edx (.imm 1), .alu .sub .ecx (.reg .edx)]
 
 /-- A pass's registers: the buffer (`esi`), the byte `d` after it (`edi`),
 its first 1024 bytes (`ecx`) and the mask of bit 0 of the distance left
 (`edx`). -/
 def passSet : List Instr :=
-  atS .esi oBuf ++ [.mov .edi (.reg .esi), addSlot .edi Impl.RsaPss.X86.sD, ld .eax Impl.RsaPss.X86.sA,
+  atS 21 .esi oBuf ++ [.mov .edi (.reg .esi), addSlot .edi Impl.RsaPss.X86.sD, ld .eax Impl.RsaPss.X86.sA,
     .alu .and .eax (.imm 1), mi .edx 0, .alu .sub .edx (.reg .eax), mi .ecx 1024]
 
 def passOne : Prog isa := seqs [.block passSet, countLoop Impl.RsaPss.X86.passBody, .block Impl.RsaPss.X86.passNext]
@@ -428,7 +446,7 @@ def okMask : List Instr :=
 
 /-- The buffer (`esi`), `out` (`edi`), its `k` bytes (`ecx`) and `ok`
 (`edx`), for `outBody`. -/
-def outSet : List Instr := atS .esi oBuf ++ [ld .edi (arg 0), ld .ecx (arg 4), ld .edx sOk]
+def outSet : List Instr := atS 21 .esi oBuf ++ [ld .edi (arg 0), ld .ecx (arg 4), ld .edx sOk]
 
 /-- A byte of the buffer, ANDed with `ok`, to `out`. -/
 def outBody : List Instr :=
@@ -447,10 +465,10 @@ def decRet : List Instr := faultBit ++ [ld .edx sOk, .alu .and .edx (.imm 1), .a
 
 /-- After the private operation and the check of `k`: the decoding. -/
 def decMain : Prog isa :=
-  seqs [.block (tabSlot 23), hashLabelT f 17 oLh, .block (dLoad .edx 23), .block (seedArgs 4), mgfXor f 24,
-    .block (dLoad .edx 23), .block (dbArgs 4), mgfXor f 24, .block (dLoad .ecx 23), .block cmpSet,
-    countLoop Impl.RsaPss.X86.cmpBody, .block accPut, .block (dLoad .edx 23), .block scanSet,
-    countLoop Impl.RsaPss.X86.scanBody, .block scanEnd, .block (clrArgs oBuf 2048), zeroLoop, .block (dLoad .edx 23),
+  seqs [.block (tabSlot 23), hashLabelT f 21 17 oLh, .block (dLoad .edx 23), .block (seedArgs 21 4), mgfXor f 21 24,
+    .block (dLoad .edx 23), .block (dbArgs 21 4), mgfXor f 21 24, .block (dLoad .ecx 23), .block cmpSet,
+    countLoop Impl.RsaPss.X86.cmpBody, .block accLoad, .block accPut, .block (dLoad .edx 23), .block scanSet,
+    countLoop Impl.RsaPss.X86.scanBody, .block scanEnd, .block (clrArgs 21 oBuf 2048), zeroLoop, .block (dLoad .edx 23),
     .block tSet, Impl.Bignum.X86.copyBytes, shift, .block okMask, .block outSet, countLoop outBody,
     .block (dLoad .edx 23), .block mlSet, .block decRet]
 
@@ -466,7 +484,7 @@ def decTail : Prog isa := seqs [.block (dLoad .edx 23), .block decChk, .ite .b d
 arguments `pa` (`privArgs`, or `privArgsP` for
 `vg_rsa_private_checked_precomputed`), then the tail. -/
 def decBody (pa : List Instr := privArgs) : Prog isa :=
-  seqs [.block (decStart ++ pa), .call privN privC, decTail f]
+  seqs [.block pa, .call privN privC, decTail f]
 
 /-- `vg_rsa_oaep_decrypt`, calling a checked private operation by its name
 with the arguments `pa`, with the label's hash function the table that is its

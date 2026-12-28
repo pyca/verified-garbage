@@ -23,7 +23,7 @@ namespace VG.Proof.RsaPss.X86
 open VG VG.X86.Wp VG.Impl.RsaPss.X86 VG.Proof.RsaPkcs1Sig.X86
 open VG.X86 hiding frameBytes
 
-variable {L : Lay} {scr : BitVec 32} (h : PssHash)
+variable {L : Lay} {sj : Nat} {scr : BitVec 32} (h : PssHash)
 
 /-- The block at `oLen` holds zeros and the length field of `ℓ`. -/
 def LB (scr : BitVec 32) (ℓ : Nat) (m : Mem) : Prop :=
@@ -39,11 +39,11 @@ theorem count0 {ℓ : Nat} (hℓ : ℓ < 2 ^ 32) : (0#32 ++ BitVec.ofNat 32 ℓ)
   simp only [BitVec.toNat_ofNat, Nat.zero_mod, Nat.zero_shiftLeft, Nat.zero_or, Nat.mod_eq_of_lt hℓ]
 
 /-- The block at `oLen` and the last block's index. -/
-theorem lenBlk_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
+theorem lenBlk_vp (hg : Geo L sj scr) (hk : SjCerts h.H sj) {Inv : State → Mem → Prop}
     (hI : ∀ σ m m', Inv σ m → Frame [sR scr oLen h.B, slotR L sLb] m m' → Inv σ m') {ℓ : State → Nat}
     (hℓ : ∀ σ, ℓ σ < 2 ^ 29) :
     VP (fun σ s => Ctx L scr σ s ∧ Inv σ s.mem ∧ s.mem.readW (L.fr sL) 32 = BitVec.ofNat 32 (ℓ σ))
-      (lenPart h.H)
+      (lenPart h.H sj)
       (fun σ s => Ctx L scr σ s ∧ Inv σ s.mem ∧ LB h scr (ℓ σ) s.mem ∧
         s.mem.readW (L.fr sL) 32 = BitVec.ofNat 32 (ℓ σ) ∧
         s.mem.readW (L.fr sLb) 32 = BitVec.ofNat 32 ((ℓ σ + h.L) / h.B)) := by
@@ -70,31 +70,41 @@ theorem lenBlk_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
   -- The block cleared.
   refine VP.seq (G := fun σ s => Ctx L scr σ s ∧ I₁ σ s.mem ∧ s.gpr .esi = scr + BitVec.ofNat 32 oLen ∧
       s.gpr .ecx = BitVec.ofNat 32 h.B ∧ s.gpr .eax = 0)
-    (VP.taint [.esp, .ebp] h.certs.clrB (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hs⟩ => ?_) ?_
-  · simp only [clrArgs, atS, mi, addi, List.cons_append, List.nil_append]
-    refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => wp_movi fun t3 u3 => wp_movi fun t4 u4 => WP.block_nil ?_
-    refine ⟨(((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3 (by decide)
-      (by decide)).upd u4 (by decide) (by decide), ⟨?_, ?_⟩, ?_, ?_, u4.gpr⟩
+    (VP.taint [.esp] hk.clrB (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hs⟩ => ?_) ?_
+  · simp only [clrArgs, atS, ld, mi, addi, Impl.RsaPkcs1Sig.X86.stk, List.cons_append, List.nil_append]
+    refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => wp_movi fun t3 u3 => wp_movi fun t4 u4 =>
+      WP.block_nil ?_
+    refine ⟨((c1.upd u2 (by decide)).upd u3 (by decide)).upd u4 (by decide), ⟨?_, ?_⟩, ?_, ?_, u4.gpr⟩
     · rw [u4.mem, u3.mem, u2.mem, u1.mem]; exact hi
     · rw [u4.mem, u3.mem, u2.mem, u1.mem]; exact hs
-    · rw [u4.other _ (by decide), u3.other _ (by decide), u2.gpr, u1.gpr, hc.ebp]
+    · rw [u4.other _ (by decide), u3.other _ (by decide), u2.gpr, u1.gpr]
     · rw [u4.other _ (by decide), u3.gpr]
   refine VP.seq (VP.mono (zero_vp (hg.wbuf (o := oLen) (n := h.B) (by pomega) (by omega_arith)) (by omega_arith) hI₁)
     (fun _ _ h => h) fun _ _ h => h) ?_
+  -- `scratch` into `ebx`.
+  refine VP.seq (G := fun σ s => (Ctx L scr σ s ∧ I₁ σ s.mem ∧ ∀ i < h.B, s.mem (byteAt (scr + BitVec.ofNat 32 oLen) i) = 0) ∧
+      s.gpr .ebx = scr)
+    (VP.taint [.esp] hk.scrEbx (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hi, hz⟩ => ?_) ?_
+  · simp only [scrEbx, ld, Impl.RsaPkcs1Sig.X86.stk]
+    exact hc.wp_scr hg (by decide) fun t1 c1 u1 => WP.block_nil ⟨⟨c1, u1.mem ▸ hi, u1.mem ▸ hz⟩, u1.gpr⟩
   -- The length field and the last block.
-  refine VP.taint [.esp, .ebp] h.certs.lenSet (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, ⟨hi, hs⟩, hz⟩ => ?_
+  refine VP.taint [.esp, .ebx] h.certs.lenSet (fun _ _ _ _ h₁ h₂ r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · rw [h₁.1.1.st.sp, h₂.1.1.st.sp]
+      · rw [h₁.2, h₂.2]) fun σ s ⟨⟨hc, ⟨hi, hs⟩, hz⟩, bx⟩ => ?_
   obtain hz' : ∀ j < h.B, s.mem (sa scr (oLen + j)) = 0 := fun j hj => by
     rw [← hz j hj, hg.byteAt_scr (by pomega)]
-  simp only [lenSet, atS, ld, mi, addi, Impl.RsaPkcs1Sig.X86.stk, List.cons_append, List.nil_append]
-  refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => ?_
-  obtain c2 := (hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)
-  refine c2.wp_slot hg (d := sL) (by decide) (by decide) (by decide) fun t3 c3 u3 => wp_movi fun t4 u4 => ?_
-  obtain c4 := c3.upd u4 (by decide) (by decide)
+  simp only [lenSet, ld, mi, addi, Impl.RsaPkcs1Sig.X86.stk, List.cons_append, List.nil_append]
+  refine wp_addi fun t2 u2 => ?_
+  obtain c2 := hc.upd u2 (by decide)
+  refine c2.wp_slot hg (d := sL) (by decide) (by decide) fun t3 c3 u3 => wp_movi fun t4 u4 => ?_
+  obtain c4 := c3.upd u4 (by decide)
   obtain bx4 : t4.gpr .ebx = scr + BitVec.ofNat 32 oLen := by
-    rw [u4.other _ (by decide), u3.other _ (by decide), u2.gpr, u1.gpr, hc.ebp]
+    rw [u4.other _ (by decide), u3.other _ (by decide), u2.gpr, bx]
   obtain ax4 : t4.gpr .eax = BitVec.ofNat 32 (ℓ σ) := by
-    rw [u4.other _ (by decide), u3.gpr, u2.mem, u1.mem, hs]
-  obtain m4 : t4.mem = s.mem := by rw [u4.mem, u3.mem, u2.mem, u1.mem]
+    rw [u4.other _ (by decide), u3.gpr, u2.mem, hs]
+  obtain m4 : t4.mem = s.mem := by rw [u4.mem, u3.mem, u2.mem]
   obtain hfit : (t4.gpr .ebx).toNat + (h.H.B - 8) + 8 ≤ 2 ^ 32 := by rw [bx4, hg.scr_lt (by decide)]; pomega
   obtain e8 : (t4.gpr .ebx).setWidth 64 + BitVec.ofNat 64 (h.H.B - 8) = sa scr (oLen + (h.B - 8)) := by
     rw [bx4, hg.scrA (by decide), BitVec.add_assoc, BitVec.ofNat_add_ofNat]
@@ -114,14 +124,14 @@ theorem lenBlk_vp (hg : Geo L scr) {Inv : State → Mem → Prop}
   obtain sub8 : Region.Sub (sR scr (oLen + (h.B - 8)) 8) (sR scr oLen h.B) := Offset.sub _ (by omega_arith) (by omega_arith)
   obtain c5 : Ctx L scr σ t5 := c4.write fr5 (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hg.inW (by pomega))
-    rd5 wr5 (g5 _ (by decide) (by decide) (by decide)) (g5 _ (by decide) (by decide) (by decide))
+    rd5 wr5 (g5 _ (by decide) (by decide) (by decide))
   obtain dS8 : (sR scr (oLen + (h.B - 8)) 8).Disjoint (slotR L sL) := dLs.sub_left sub8
   obtain sl5 : t5.mem.readW (L.fr sL) 32 = BitVec.ofNat 32 (ℓ σ) :=
     slot_keep fr5 (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dS8.symm)
       (by rw [m4]; exact hs)
-  refine c5.wp_slot hg (d := sL) (by decide) (by decide) (by decide) fun t6 c6 u6 => wp_addi fun t7 u7 => ?_
+  refine c5.wp_slot hg (d := sL) (by decide) (by decide) fun t6 c6 u6 => wp_addi fun t7 u7 => ?_
   refine wp_shr h.lg_range fun t8 u8 _ => ?_
-  obtain c8 := (c6.upd u7 (by decide) (by decide)).upd u8 (by decide) (by decide)
+  obtain c8 := (c6.upd u7 (by decide)).upd u8 (by decide)
   refine c8.wp_st hg (d := sLb) (by decide) fun t9 c9 m9 => WP.block_nil ?_
   obtain ax8 : t8.gpr .eax = BitVec.ofNat 32 ((ℓ σ + h.L) / h.B) := by
     rw [u8.gpr, u7.gpr, u6.gpr, sl5, BitVec.ofNat_add_ofNat, ofNat_shr (by have := hℓ σ; omega_arith), h.pow_lg]

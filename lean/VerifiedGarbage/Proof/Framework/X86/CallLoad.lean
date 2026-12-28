@@ -392,4 +392,15 @@ theorem CallRel.load {rs : List Reg} {n : String} {c : Prog isa} {k : Contract i
     let ⟨k₁, k₂, e, pub⟩ := h s₁ s₂ hp
     ⟨k₁, k₂, e, pub, hl s₁ s₂ hp⟩
 
+/-- `CallRel.load`, for any list of functions that is not empty. -/
+theorem CallRel.load_ne {rs : List Reg} {n : String} {c : Prog isa} {k : Contract isa}
+    (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (hct : ConstantTime isa k.pre k.pub c) (hvo : ViewOnly k) (hrs : Reg.esp ∉ rs) {o j : Nat}
+    {ts : List (String × Prog isa)} (hne : ts ≠ []) {P : State → State → Prop}
+    (hl : ∀ s₁ s₂, P s₁ s₂ → ∃ tb a, LoadsTo rs o j ts n c tb a s₁ ∧ LoadsTo rs o j ts n c tb a s₂) :
+    CallRel k rs (loadCall rs o j ts) P := by
+  cases ts with
+  | nil => exact absurd rfl hne
+  | cons p ts => exact CallRel.load hv hct hvo hrs hl
+
 end VG.X86

@@ -114,10 +114,10 @@ theorem extras_wp {σ s : State} (hr : R1 P σ s) (hx : XP P pre L σ) :
   have ok := hr.2.1.ok
   simp only [copyArg, ld, st, List.cons_append, List.nil_append]
   refine (stP hc.st hx).wp_arg (j := 25) (by simp) (by decide) fun t1 s1 u1 => ?_
-  have c1 : Ctx P.lay P.scr σ t1 := ⟨⟨ok, s1.sp, s1.rd, s1.wr, s1.frame⟩, (u1.other _ (by decide)).trans hc.ebp⟩
+  have c1 : Ctx P.lay P.scr σ t1 := ⟨⟨ok, s1.sp, s1.rd, s1.wr, s1.frame⟩⟩
   refine c1.wp_st hg (d := 4 * 20) (by decide) fun t2 c2 m2 => ?_
   refine (stP c2.st hx).wp_arg (j := 26) (by simp) (by decide) fun t3 s3 u3 => ?_
-  have c3 : Ctx P.lay P.scr σ t3 := ⟨⟨ok, s3.sp, s3.rd, s3.wr, s3.frame⟩, (u3.other _ (by decide)).trans c2.ebp⟩
+  have c3 : Ctx P.lay P.scr σ t3 := ⟨⟨ok, s3.sp, s3.rd, s3.wr, s3.frame⟩⟩
   refine c3.wp_st hg (d := 4 * 21) (by decide) fun t4 c4 m4 => WP.block_nil ?_
   have sp4 : t4.gpr .esp = s.gpr .esp := by rw [c4.st.sp, hc.st.sp]
   have f4 : Frame [⟨P.lay.fr 80, 8⟩] s.mem t4.mem := by
@@ -327,7 +327,6 @@ theorem call_vpP (c : CrtImpl) (w : CrtPImpl) :
         have : (⟨P.B.setWidth 64, 88⟩ : Region) = ⟨P.lay.fr 0, 88⟩ := by simp
         rw [this]; exact Offset.sub_base _ (by simp only [frameBytes]; omega_arith)
       · exact ⟨P.lay.LOW, by simp, low⟩) rd wr (cs .esp (by simp [calleeSaved]))
-      (cs .ebp (by simp [calleeSaved]))
     obtain ⟨s₂, m₂, g₂, po⟩ := po
     have := priv_postP pa po
     rw [m₂, g₂ .eax (by decide)] at this
@@ -346,7 +345,7 @@ theorem call_vpP (c : CrtImpl) (w : CrtPImpl) :
 
 variable (h : OHash)
 
-theorem decStart_append : decStart ++ privArgsP = (decStart ++ privArgs) ++ (copyArg 25 20 ++ copyArg 26 21) := by
+theorem privArgsP_append : privArgsP = privArgs ++ (copyArg 25 20 ++ copyArg 26 21) := by
   simp only [privArgsP, List.append_assoc]
 
 /-- The body, keeping `XP` until the call. -/
@@ -356,14 +355,14 @@ theorem body_vpP (P : EP) (pre : BitVec 32) (L : Nat) (g : OHash) {f : Fns}
     (fne : f.init ≠ [] ∧ f.upd ≠ [] ∧ f.fin ≠ []) (c : CrtImpl) (w : CrtPImpl) :
     VP (Sy (fun σ s => S P σ s ∧ XP P pre L σ)) (decBody f (privNameP c) (privCodeP c w) privArgsP)
       (Sy (Fin h.G g.G P)) := by
-  show VP _ (.seq (.block (decStart ++ privArgsP)) (.seq (.call (privNameP c) (privCodeP c w))
+  show VP _ (.seq (.block privArgsP) (.seq (.call (privNameP c) (privCodeP c w))
     (.seq (.block (dLoad .edx 23)) (.seq (.block decChk) (.ite .b decFail (decMain f)))))) _
-  rw [decStart_append]
+  rw [privArgsP_append]
   refine VP.cont3 (VP.syms ((((pa_vp P).keep (XP P pre L)).block_append extras_vp).seq
       (((call_vpP c w).mono (fun _ _ x => x) fun _ _ x => x.1).seq
-        (dLoad_vp h P hTL (by decide) (by decide) lenArg23_taint lenWord_taint (F := R2 P)
+        (dLoad_vp h P hTL (by decide) lenArg23_taint lenWord_taint (F := R2 P)
           (fun _ _ hs => ⟨hs.1, hs.2.1⟩)
-          (fun _ _ _ _ ⟨hc, hi, he, hr0, hk⟩ u => ⟨hc.upd u (by decide) (by decide), hi, by rw [u.mem]; exact he,
+          (fun _ _ _ _ ⟨hc, hi, he, hr0, hk⟩ u => ⟨hc.upd u (by decide), hi, by rw [u.mem]; exact he,
             by rw [u.other _ (by decide)]; exact hr0, hk⟩))))) ?_
   exact VP.seq (VP.syms (chk_vp h P)) (VP.ite
     (fun σ s hs => ⟨decide (P.K < 2 * h.H.D + 2), by simp only [eval, hs.1.2.2.2.2.2]⟩)

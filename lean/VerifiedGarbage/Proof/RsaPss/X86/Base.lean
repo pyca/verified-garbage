@@ -10,9 +10,10 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 /-!
 # RSASSA-PSS on x86: where everything is, for the pieces both functions share
 
-`Geo L scr`: the layout `L` (`Proof/RsaPkcs1Sig/X86/Lay.lean`) has our
-frame, and our part of `scratch` (`oRsa` bytes at `scr`) lies in one of its
-writable buffers. `Ctx L scr σ s`: a state of the body with `scr` in `ebp`.
+`Geo L sj scr`: the layout `L` (`Proof/RsaPkcs1Sig/X86/Lay.lean`) has our
+frame, `scr` is our argument `sj` (`scratch`), and our part of `scratch`
+(`oRsa` bytes at `scr`) lies in one of its writable buffers. `Ctx L scr σ s`:
+a state of the body.
 Every piece of code both functions share is proven from such a state,
 keeping any fact about memory that its writes do not reach.
 -/
@@ -33,28 +34,30 @@ abbrev sR (scr : BitVec 32) (o n : Nat) : Region := ⟨sa scr o, n⟩
 /-- A slot of the frame. -/
 abbrev slotR (L : Lay) (d : Nat) : Region := ⟨L.fr d, 4⟩
 
-/-- The layout has our frame, and our part of `scratch` lies in one of its
-writable buffers. -/
-structure Geo (L : Lay) (scr : BitVec 32) : Prop where
+/-- The layout has our frame, `scr` is our argument `sj`, and our part of
+`scratch` lies in one of its writable buffers. -/
+structure Geo (L : Lay) (sj : Nat) (scr : BitVec 32) : Prop where
   F : L.F = frameBytes
+  sjl : sj < L.argv.length
+  arg : L.argv.getD sj 0 = scr
   fit : scr.toNat + oRsa < 2 ^ 32
   sub : ∃ k, oRsa ≤ k ∧ (⟨scr.setWidth 64, k⟩ : Region) ∈ L.rw
   ok : ∃ σ, L.Ok σ
   C48 : 48 ≤ L.C
 
-/-- A state of the body, with `scr` in `ebp`. -/
+/-- A state of the body (`scr`, our part of `scratch`, is what its
+pieces address). -/
 structure Ctx (L : Lay) (scr : BitVec 32) (σ s : State) : Prop where
   st : L.St σ s
-  ebp : s.gpr .ebp = scr
 
 section
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 theorem sR0 (scr : BitVec 32) (n : Nat) : sR scr 0 n = ⟨scr.setWidth 64, n⟩ := by
   simp only [sR, sa, BitVec.add_zero]
 
 namespace Geo
-variable (hg : Geo L scr)
+variable (hg : Geo L sj scr)
 include hg
 
 theorem scr_lt {o : Nat} (h : o ≤ oRsa) : (scr + BitVec.ofNat 32 o).toNat = scr.toNat + o := by
@@ -116,18 +119,18 @@ end Geo
 
 namespace Ctx
 
-theorem upd {σ s t : State} (h : Ctx L scr σ s) {d : Reg} {v : BitVec 32} (u : Upd s t d v) (hd : d ≠ .esp)
-    (hb : d ≠ .ebp) : Ctx L scr σ t :=
-  ⟨h.st.upd u hd, (u.other _ (Ne.symm hb)).trans h.ebp⟩
+theorem upd {σ s t : State} (h : Ctx L scr σ s) {d : Reg} {v : BitVec 32} (u : Upd s t d v) (hd : d ≠ .esp) :
+    Ctx L scr σ t :=
+  ⟨h.st.upd u hd⟩
 
 theorem fupd {σ s t : State} (h : Ctx L scr σ s) (u : Fupd s t) : Ctx L scr σ t :=
-  ⟨h.st.fupd u, by rw [u.gpr]; exact h.ebp⟩
+  ⟨h.st.fupd u⟩
 
 /-- Memory changed within regions of what the body may write. -/
 theorem write {σ s t : State} (h : Ctx L scr σ s) {rs : List Region} (hf : Frame rs s.mem t.mem)
     (hs : ∀ r ∈ rs, ∃ R ∈ L.W, Region.Sub r R) (rd : t.rd = s.rd) (wr : t.wr = s.wr)
-    (sp : t.gpr .esp = s.gpr .esp) (bp : t.gpr .ebp = s.gpr .ebp) : Ctx L scr σ t :=
-  ⟨h.st.write hf hs rd wr sp, bp.trans h.ebp⟩
+    (sp : t.gpr .esp = s.gpr .esp) : Ctx L scr σ t :=
+  ⟨h.st.write hf hs rd wr sp⟩
 
 end Ctx
 

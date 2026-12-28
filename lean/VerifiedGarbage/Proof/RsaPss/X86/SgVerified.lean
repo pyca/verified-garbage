@@ -41,17 +41,32 @@ namespace VG.Proof.RsaPss.X86
 
 open VG VG.Impl.RsaPss.X86 VG.Proof.RsaPkcs1Sig.X86
 open VG.X86 hiding frameBytes
-open VG.Proof.RsaOaep.X86 (tcall_noSp)
-open VG.Impl.RsaOaep.X86 (tcall)
+open VG.Proof.RsaOaep.X86 (icalls_noSp)
+open VG.Impl.RsaOaep.X86 (sTab)
 
 variable (h : PssHash)
 
-theorem ctHashT_noSp {f : MdFns} (hi : ∀ q ∈ f.init, NoSp q.2) (hc : ∀ q ∈ f.comp, NoSp q.2)
-    (hd : ∀ q ∈ f.dig, NoSp q.2) {j : Nat} (hj : NoSp (.block (hTab j) : Prog isa)) : NoSp (ctHashT f h.H j) := by
-  obtain ⟨s1, s2, s3, s4, s5, s6, s7, s8, -⟩ := spOk h
-  have ti : NoSp (tcall 0 f.init [.ebx]) := tcall_noSp hi
-  have tc : NoSp (tcall 3 f.comp [.ebp, .ecx, .eax, .ebx]) := tcall_noSp hc
-  have td : NoSp (tcall 4 f.dig [.ebx]) := tcall_noSp hd
+/-- A call through the table, its address loaded into `r`, writes `esp` only
+through its frame, when each function it may reach does. -/
+theorem tcallR_noSp {r : Reg} {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg}
+    (hr : Taint.clobbers (.mov r (.mem (Impl.RsaPkcs1Sig.X86.stk sTab)) : Instr) .esp = false ∧
+      Taint.clobbers (.mov r (.mem (Impl.RsaPkcs1Sig.X86.at_ r (4 * j))) : Instr) .esp = false ∧
+      Taint.clobbers (.callr r : Instr) .esp = false)
+    (h : ∀ q ∈ ts, NoSp q.2) : NoSp (tcallR r j ts rs) :=
+  noSp_seq (fun x hx => by
+    simp only [instrs, ld, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl
+    · exact hr.1
+    · exact hr.2.1) (noSp_frame rfl rfl (icalls_noSp hr.2.2 h))
+
+theorem ctHashT_noSp {sj : Nat} (hk : SjCerts h.H sj) {f : MdFns} (hi : ∀ q ∈ f.init, NoSp q.2)
+    (hc : ∀ q ∈ f.comp, NoSp q.2) (hd : ∀ q ∈ f.dig, NoSp q.2) {j : Nat} (hj : NoSp (.block (hTab j) : Prog isa)) :
+    NoSp (ctHashT f h.H sj j) := by
+  obtain ⟨s1, s2, -⟩ := spOk h
+  obtain ⟨k1, k2, k3, k4, k5, k6, k7, k8, -⟩ := hk.sjSp
+  have ti : NoSp (tcallR .esi 0 f.init [.ebx]) := tcallR_noSp ⟨rfl, rfl, rfl⟩ hi
+  have tc : NoSp (tcallR .edx 3 f.comp [.esi, .ecx, .eax, .ebx]) := tcallR_noSp ⟨rfl, rfl, rfl⟩ hc
+  have td : NoSp (tcallR .esi 4 f.dig [.ebx]) := tcallR_noSp ⟨rfl, rfl, rfl⟩ hd
   simp only [ctHashT, initPartT, lenPart, padPart, compLoopT, compBodyT, cmpT, outPartT, countLoop, seqs]
   repeat' (first
     | with_reducible apply noSp_seq | with_reducible apply noSp_loop
@@ -135,7 +150,7 @@ theorem copySlot {P : EP} {σ s : State} {i j : Nat} (ha : A0 h G P σ s i) (hi 
   obtain ⟨hc, hk, he, hs⟩ := ha
   have hg := hk.1.geo
   simp only [copyArg, ld, st, List.cons_append, List.nil_append]
-  refine hc.wp_arg hg (sg_arg h hj) (by decide) (by decide) fun t1 c1 u1 =>
+  refine hc.wp_arg hg (sg_arg h hj) (by decide) fun t1 c1 u1 =>
     c1.wp_st hg (d := 4 * i) (by unfold frameBytes; omega_arith) fun t2 c2 m2 => kk t2 ⟨c2, ?_⟩
   rw [m2.mem, u1.mem, u1.gpr]
   obtain kp := keepSlot h G (show 4 * i + 4 ≤ 80 by omega_arith) ((P.lay h.D).argv.getD j 0) hk he
@@ -145,21 +160,21 @@ theorem copySlot {P : EP} {σ s : State} {i j : Nat} (ha : A0 h G P σ s i) (hi 
 theorem scrSlot {P : EP} {σ s : State} {i o : Nat} (ha : A0 h G P σ s i) (hi : i < 20)
     (hv : P.scr + BitVec.ofNat 32 o = (outv P).getD i 0) {is : List Instr} {Q : State → Prop}
     (kk : ∀ t, A0 h G P σ t (i + 1) → WP isa (.block is) t Q) :
-    WP isa (.block (atS .eax o ++ [st .eax (4 * i)] ++ is)) s Q := by
+    WP isa (.block (atS 20 .eax o ++ [st .eax (4 * i)] ++ is)) s Q := by
   obtain ⟨hc, hk, he, hs⟩ := ha
   have hg := hk.1.geo
-  simp only [atS, addi, st, List.cons_append, List.nil_append]
-  refine wp_mov fun t1 u1 => wp_addi fun t2 u2 => ?_
-  refine ((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).wp_st hg (d := 4 * i)
+  simp only [atS, ld, addi, st, List.cons_append, List.nil_append]
+  refine hc.wp_scr hg (by decide) fun t1 c1 u1 => wp_addi fun t2 u2 => ?_
+  refine (c1.upd u2 (by decide)).wp_st hg (d := 4 * i)
     (by unfold frameBytes; omega_arith) fun t3 c3 m3 => kk t3 ⟨c3, ?_⟩
-  rw [m3.mem, u2.mem, u1.mem, u2.gpr, u1.gpr, hc.ebp]
+  rw [m3.mem, u2.mem, u1.mem, u2.gpr, u1.gpr]
   obtain kp := keepSlot h G (show 4 * i + 4 ≤ 80 by omega_arith) (P.scr + BitVec.ofNat 32 o) hk he
   exact ⟨kp.1, kp.2, slots_next h hs hi _ hv⟩
 
 theorem privArgs_eq : privArgs = copyArg 0 0 ++ copyArg 3 1 ++ copyArg 2 2 ++ copyArg 3 3 ++ copyArg 4 4 ++
-    copyArg 5 5 ++ (atS .eax oEm ++ [st .eax (4 * 6)]) ++ copyArg 3 7 ++ copyArg 6 8 ++ copyArg 7 9 ++
+    copyArg 5 5 ++ (atS 20 .eax oEm ++ [st .eax (4 * 6)]) ++ copyArg 3 7 ++ copyArg 6 8 ++ copyArg 7 9 ++
     copyArg 8 10 ++ copyArg 9 11 ++ copyArg 10 12 ++ copyArg 7 13 ++ copyArg 12 14 ++ copyArg 9 15 ++
-    copyArg 14 16 ++ copyArg 7 17 ++ (atS .eax oRsa ++ [st .eax (4 * 18)]) ++
+    copyArg 14 16 ++ copyArg 7 17 ++ (atS 20 .eax oRsa ++ [st .eax (4 * 18)]) ++
     [ld .eax (arg 21), .alu .sub .eax (.imm 1024), st .eax (4 * 19)] := by
   simp only [privArgs, List.append_assoc]; rfl
 
@@ -172,7 +187,7 @@ abbrev R1 (P : EP) (σ s : State) : Prop :=
 theorem pa_vp (P : EP) :
     VP (fun σ s => Ctx (P.lay h.D) P.scr σ s ∧ Kp h P σ s.mem ∧ EMv P s.mem (emF h G P σ)) (.block privArgs)
       (R1 h G P) := by
-  refine VP.taint [.esp, .ebp] privArgs_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hk, he⟩ => ?_
+  refine VP.taint [.esp] privArgs_taint (sp_bp fun _ _ h => h.1) fun σ s ⟨hc, hk, he⟩ => ?_
   have hi := hk.1
   have hg := hi.geo
   obtain ⟨σ', ok⟩ := hg.ok
@@ -187,7 +202,7 @@ theorem pa_vp (P : EP) :
   refine copySlot h G z3 (by decide) (j := 3) (by decide) (by simp [EP.argv, outv, privArgv]) fun t4 z4 => ?_
   refine copySlot h G z4 (by decide) (j := 4) (by decide) (by simp [EP.argv, outv, privArgv]) fun t5 z5 => ?_
   refine copySlot h G z5 (by decide) (j := 5) (by decide) (by simp [EP.argv, outv, privArgv]) fun t6 z6 => ?_
-  rw [← List.append_assoc (atS .eax oEm)]
+  rw [← List.append_assoc (atS 20 .eax oEm)]
   refine scrSlot h G z6 (by decide) (by simp [outv, privArgv]) fun t7 z7 => ?_
   refine copySlot h G z7 (by decide) (j := 3) (by decide) (by simp [EP.argv, outv, privArgv]) fun t8 z8 => ?_
   refine copySlot h G z8 (by decide) (j := 6) (by decide) (by simp [EP.argv, outv, privArgv]) fun t9 z9 => ?_
@@ -200,12 +215,12 @@ theorem pa_vp (P : EP) :
   refine copySlot h G z15 (by decide) (j := 9) (by decide) (by simp [EP.argv, outv, privArgv]) fun t16 z16 => ?_
   refine copySlot h G z16 (by decide) (j := 14) (by decide) (by simp [EP.argv, outv, privArgv]) fun t17 z17 => ?_
   refine copySlot h G z17 (by decide) (j := 7) (by decide) (by simp [EP.argv, outv, privArgv]) fun t18 z18 => ?_
-  rw [← List.append_assoc (atS .eax oRsa)]
+  rw [← List.append_assoc (atS 20 .eax oRsa)]
   refine scrSlot h G z18 (by decide) (by simp [outv, privArgv]) fun t19 z19 => ?_
   obtain ⟨c19, k19, e19, s19⟩ := z19
   simp only [ld, st]
-  refine c19.wp_arg hg (sg_arg h (j := 21) (by decide)) (by decide) (by decide) fun t20 c20 u20 =>
-    wp_subi fun t21 u21 _ _ => (c20.upd u21 (by decide) (by decide)).wp_st hg (d := 4 * 19) (by decide)
+  refine c19.wp_arg hg (sg_arg h (j := 21) (by decide)) (by decide) fun t20 c20 u20 =>
+    wp_subi fun t21 u21 _ _ => (c20.upd u21 (by decide)).wp_st hg (d := 4 * 19) (by decide)
       fun t22 c22 m22 => WP.block_nil ?_
   obtain v : t21.gpr .eax = BitVec.ofNat 32 (P.scl - 1024) := by
     rw [u21.gpr, u20.gpr]
@@ -676,9 +691,12 @@ theorem tail_noSp {f : MdFns} (hi : ∀ q ∈ f.init, NoSp q.2) (hc : ∀ q ∈ 
   have p3 := sp.cpSalt
   have p4 := sp.lenArgs19
   have p5 := sp.putH
-  have p6 := sp.mgfArgs
-  obtain hct := ctHashT_noSp h hi hc hd (j := 22) (NoSp.of_all (by decide +kernel))
-  obtain hm := Proof.RsaOaep.X86.mgfX_noSp gi gu gf (j := 23) (NoSp.of_all (by decide +kernel))
+  obtain k := h.certs.s20.sjSp
+  have p6 := k.mgfArgs
+  have p7 := k.topSet
+  have p8 := k.clrY
+  obtain hct := ctHashT_noSp h h.certs.s20 hi hc hd (j := 22) (NoSp.of_all (by decide +kernel))
+  obtain hm := Proof.RsaOaep.X86.mgfX_noSp gi gu gf (sj := 20) (j := 23) (NoSp.of_all (by decide +kernel))
   obtain hp := Proof.Rsa.X86.PrivChecked.privateCode_noSp v
   simp only [signTail, seqs]
   refine noSp_seq (noSp_append (NoSp.of_all (by decide +kernel)) p1) ?_

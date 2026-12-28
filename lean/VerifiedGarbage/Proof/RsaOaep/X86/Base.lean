@@ -32,25 +32,25 @@ def dShape (D : Nat) : Hash := ⟨0, 0, D, 0, 0, "", .block [], "", .block [], "
 
 /-- The blocks that use the digest length: none writes `esp` (`OCerts.sp`). -/
 def spBlocks : Prog isa :=
-  seqs [.block (dbArgs 3), .block (dbArgs 4), .block (seedArgs 3),
-    .block (seedArgs 4), .block encChk, .block seedSet, .block lhSet, .block decChk,
+  seqs [.block (dbArgs 12 3), .block (dbArgs 21 4), .block (seedArgs 12 3),
+    .block (seedArgs 21 4), .block encChk, .block seedSet, .block lhSet, .block decChk,
     .block cmpSet, .block scanSet, .block tSet, .block mlSet]
 
 /-- The taint checks of the blocks that use the digest length, which they
 read from a register (`dLoad`): the same for every hash function, whose
 parameter it keeps for the proofs that take a hash function's. -/
 structure OCerts (_H : Hash) : Prop where
-  dbArgs3 : TaintOk [.esp, .ebp] (.block (dbArgs 3))
-  dbArgs4 : TaintOk [.esp, .ebp] (.block (dbArgs 4))
-  seedArgs3 : TaintOk [.esp, .ebp] (.block (seedArgs 3))
-  seedArgs4 : TaintOk [.esp, .ebp] (.block (seedArgs 4))
+  dbArgs3 : TaintOk [.esp] (.block (dbArgs 12 3))
+  dbArgs4 : TaintOk [.esp] (.block (dbArgs 21 4))
+  seedArgs3 : TaintOk [.esp] (.block (seedArgs 12 3))
+  seedArgs4 : TaintOk [.esp] (.block (seedArgs 21 4))
   encChk : TaintOk [.esp, .ecx] (.block encChk)
-  seedSet : TaintOk [.esp, .ebp] (.block seedSet)
-  lhSet : TaintOk [.esp, .ebp] (.block lhSet)
+  seedSet : TaintOk [.esp] (.block seedSet)
+  lhSet : TaintOk [.esp] (.block lhSet)
   decChk : TaintOk [.esp, .edx] (.block decChk)
-  cmpSet : TaintOk [.esp, .ebp] (.block cmpSet)
-  scanSet : TaintOk [.esp, .ebp] (.block scanSet)
-  tSet : TaintOk [.esp, .ebp] (.block tSet)
+  cmpSet : TaintOk [.esp] (.block cmpSet)
+  scanSet : TaintOk [.esp] (.block scanSet)
+  tSet : TaintOk [.esp] (.block tSet)
   mlHead : TaintOk [.esp] (.block (mlSet.take 7))
   sp : NoSp spBlocks
 
@@ -63,8 +63,8 @@ theorem noSp_seq_inv' {a b : Prog isa} (h : NoSp (.seq a b)) : NoSp a ∧ NoSp b
 
 /-- The blocks `OCerts.sp` checks, one by one. -/
 theorem OCerts.parts {H : Hash} (c : OCerts H) :
-    NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 4) : Prog isa) ∧
-    NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 4) : Prog isa) ∧
+    NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 12 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.dbArgs 21 4) : Prog isa) ∧
+    NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 12 3) : Prog isa) ∧ NoSp (.block (VG.Impl.RsaOaep.X86.seedArgs 21 4) : Prog isa) ∧
     NoSp (.block VG.Impl.RsaOaep.X86.encChk : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.seedSet : Prog isa) ∧
     NoSp (.block VG.Impl.RsaOaep.X86.lhSet : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.decChk : Prog isa) ∧
     NoSp (.block VG.Impl.RsaOaep.X86.cmpSet : Prog isa) ∧ NoSp (.block VG.Impl.RsaOaep.X86.scanSet : Prog isa) ∧

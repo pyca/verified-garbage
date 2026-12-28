@@ -466,13 +466,17 @@ theorem callPre : CallPre (initK H.S hH.SH.Repr) [r] (InitArgs.rd (s.gpr .esp)) 
 
 end InitArgs
 
-theorem init_frame {s : State} {r : Reg} {st : BitVec 32} (h : InitArgs (H := H) s r st) {Q : State → Prop}
+/-- `init_frame`, for any body that runs as the call of `init`
+(`CallBody`), such as one that loads its address after the push
+(`CallBody.load`). -/
+theorem init_frameB {s : State} {r : Reg} {st : BitVec 32} {body : Prog isa}
+    (hb : CallBody (initK H.S hH.SH.Repr) H.initC [r] body s) (h : InitArgs (H := H) s r st) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩] s' → hH.SH.Repr s'.mem (st.setWidth 64) [] → Q s') :
-    WP isa (H.callInit r) s Q := by
+    WP isa (.frame (.push [r]) body (.pop .eax 1)) s Q := by
   have e := h.sp48
   have su := hH.initSU
-  refine WP.callWith hH.init.1 hH.initSp (by simp) h.nesp
-    (by simp only [List.length_cons, List.length_nil]; omega_nat) (h.callPre hH) fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
+  refine hb (by simp only [List.length_cons, List.length_nil]; omega_nat) (h.callPre hH)
+    fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   refine hQ s' (after_of e (by simp only [List.length_cons, List.length_nil]; omega_nat) rd' wr' cs' f') ?_
   simp only [initK, arg_withRegions, h.a0] at post
   -- The pop loses the arguments' frame, below `esp`, apart from the buffers.
@@ -484,6 +488,11 @@ theorem init_frame {s : State} {r : Reg} {st : BitVec 32} (h : InitArgs (H := H)
       (by simp only [List.mem_singleton]; rintro q rfl; exact h.b_st.symm)
       (by show H.S ≤ 2 ^ 64; have := hH.hSB; omega_nat) hi
   exact hH.repr _ _ _ _ _ kS post
+
+theorem init_frame {s : State} {r : Reg} {st : BitVec 32} (h : InitArgs (H := H) s r st) {Q : State → Prop}
+    (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩] s' → hH.SH.Repr s'.mem (st.setWidth 64) [] → Q s') :
+    WP isa (H.callInit r) s Q :=
+  init_frameB hH (CallBody.call (n := H.initN) hH.init.1 hH.initSp (by simp) h.nesp s) h hQ
 
 /-! ## `update`, in a frame of its arguments -/
 
@@ -606,6 +615,15 @@ theorem updK_view (S Wb : Nat) (R : Mem → Addr → List Byte → Prop) : ViewO
   · have ha := arg_view h
     simp only [updK, count, ha, ← h.mem] at hp ⊢; exact hp
   · simp only [updK, arg_view h₁, arg_view h₂, ← h₁.esp, ← h₂.esp] at hp ⊢; exact hp
+
+/-- `init`'s contract reads only memory, `esp` and permissions. -/
+theorem initK_view (S : Nat) (R : Mem → Addr → List Byte → Prop) : ViewOnly (initK S R) := by
+  refine ⟨fun {e e'} h hp => ?_, fun {e e' t} h hp => ?_, fun {e₁ e₂ e₁' e₂'} h₁ h₂ hp => ?_⟩
+  · have ha := arg_view h
+    have hA : ∀ i, argAddr e i = argAddr e' i := fun i => by simp only [argAddr, h.esp]
+    simp only [initK, ha, hA, ← h.esp, ← h.rd, ← h.wr] at hp ⊢; exact hp
+  · simp only [initK, arg_view h] at hp ⊢; exact hp
+  · simp only [initK, arg_view h₁, arg_view h₂, ← h₁.esp, ← h₂.esp] at hp ⊢; exact hp
 
 /-- `upd_frame`, for any body that runs as the call of `update`
 (`CallBody`), such as one that loads its address after the push
@@ -754,16 +772,31 @@ theorem entry_frame : Frame [stk s] s.mem (pushed (fin5 r b) s).callEntry.mem :=
 
 end FinArgs
 
-theorem fin_frame {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi b)
-    {Q : State → Prop}
+/-- `finalize`'s contract reads only memory, `esp` and permissions. -/
+theorem finK_view (S Wb F D : Nat) (R : Mem → Addr → List Byte → Prop) (hash : List Byte → List Byte) :
+    ViewOnly (finK S Wb F D R hash) := by
+  refine ⟨fun {e e'} h hp => ?_, fun {e e' t} h hp => ?_, fun {e₁ e₂ e₁' e₂'} h₁ h₂ hp => ?_⟩
+  · have ha := arg_view h
+    have hA : ∀ i, argAddr e i = argAddr e' i := fun i => by simp only [argAddr, h.esp]
+    simp only [finK, ha, hA, ← h.esp, ← h.rd, ← h.wr] at hp ⊢; exact hp
+  · have ha := arg_view h
+    simp only [finK, count, ha, ← h.mem] at hp ⊢; exact hp
+  · simp only [finK, arg_view h₁, arg_view h₂, ← h₁.esp, ← h₂.esp] at hp ⊢; exact hp
+
+/-- `fin_frame`, for any body that runs as the call of `finalize`
+(`CallBody`), such as one that loads its address after the push
+(`CallBody.load`). -/
+theorem fin_frameB {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} {body : Prog isa}
+    (hb : CallBody (finK H.S hH.Wb H.F H.D hH.SH.Repr hH.SH.H.hash) H.finC (fin5 r b) body s)
+    (h : FinArgs hH s r st o sc lo hi b) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] s' →
       (∀ m, hH.SH.Repr s.mem (st.setWidth 64) m → m.length < 2 ^ 64 → hi ++ lo = BitVec.ofNat 64 m.length →
         (bytesAt s'.mem (o.setWidth 64) H.F).take H.D = hH.SH.H.hash m) → Q s') :
-    WP isa (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length)) s Q := by
+    WP isa (.frame (.push (fin5 r b)) body (.pop .eax (fin5 r b).length)) s Q := by
   have e := h.sp48
   have su := hH.finSU
-  refine WP.callWith hH.fin.1 hH.finSp (by simp) h.nesp
-    (by simp only [List.length_cons, List.length_nil]; omega_nat) h.callPre fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
+  refine hb (by simp only [List.length_cons, List.length_nil]; omega_nat) h.callPre
+    fun s' rd' wr' cs' f' ⟨s₂, m₂, post⟩ => ?_
   have n5 : (fin5 r b).length = 5 := rfl
   rw [n5] at f'
   have f'' : Frame ([⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] ++
@@ -801,6 +834,14 @@ theorem fin_frame {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} (h : FinAr
   rw [kO]
   exact post m hr' hl (by rw [count_withRegions, h.count_eq]; exact hc)
 
+theorem fin_frame {s : State} {r b : Reg} {st o sc lo hi : BitVec 32} (h : FinArgs hH s r st o sc lo hi b)
+    {Q : State → Prop}
+    (hQ : ∀ s', After s [⟨st.setWidth 64, H.S⟩, ⟨o.setWidth 64, H.F⟩, ⟨sc.setWidth 64, hH.Wb⟩] s' →
+      (∀ m, hH.SH.Repr s.mem (st.setWidth 64) m → m.length < 2 ^ 64 → hi ++ lo = BitVec.ofNat 64 m.length →
+        (bytesAt s'.mem (o.setWidth 64) H.F).take H.D = hH.SH.H.hash m) → Q s') :
+    WP isa (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length)) s Q :=
+  fin_frameB hH (CallBody.call (n := H.finN) hH.fin.1 hH.finSp (by simp) h.nesp s) h hQ
+
 /-! ## The calls in two runs
 
 A call in a frame of its arguments is constant time when the callee's
@@ -808,11 +849,14 @@ precondition holds in both runs, `esp` is the same in both, and so are the
 registers pushed (`RelCT.callWith`). -/
 
 include hH in
-theorem init_rel {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st : BitVec 32}
+/-- `init_rel`, for any body whose runs are related as calls of `init`
+(`CallRel`). -/
+theorem init_relB {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st : BitVec 32} {body : Prog isa}
+    (hb : CallRel (initK H.S hH.SH.Repr) [r] body P)
     (h : ∀ s s', P s s' → InitArgs (H := H) s r st ∧ InitArgs (H := H) s' r st ∧ s.gpr .esp = sp ∧
       s'.gpr .esp = sp) :
-    RelCT isa P (H.callInit r) fun _ _ => True := by
-  refine RelCT.callWith hH.init.1 hH.init.2.1 (InitArgs.rd sp) (InitArgs.wr (H := H) st) fun s s' hp => ?_
+    RelCT isa P (.frame (.push [r]) body (.pop .eax 1)) fun _ _ => True := by
+  refine hb (InitArgs.rd sp) (InitArgs.wr (H := H) st) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c := a.callPre hH
   have c' := a'.callPre hH
@@ -820,6 +864,13 @@ theorem init_rel {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st :
   refine ⟨c, c', e.trans e'.symm, ?_, ?_⟩
   · simp only [State.withRegions_gpr, callEntry_esp', e, e']
   · simp only [arg_withRegions, a.a0, a'.a0]
+
+include hH in
+theorem init_rel {P : State → State → Prop} {sp : BitVec 32} {r : Reg} {st : BitVec 32}
+    (h : ∀ s s', P s s' → InitArgs (H := H) s r st ∧ InitArgs (H := H) s' r st ∧ s.gpr .esp = sp ∧
+      s'.gpr .esp = sp) :
+    RelCT isa P (H.callInit r) fun _ _ => True :=
+  init_relB hH (CallRel.call (n := H.initN) hH.init.1 hH.init.2.1 P) h
 
 /-- `upd_rel`, for any body whose runs are related as calls of `update`
 (`CallRel`). -/
@@ -852,12 +903,14 @@ theorem upd_rel {P : State → State → Prop} {sp : BitVec 32} {lo r b : Reg} {
       fun _ _ => True :=
   upd_relB hH (CallRel.call (n := H.updN) hH.upd.1 hH.upd.2.1 P) h
 
-theorem fin_rel {P : State → State → Prop} {sp : BitVec 32} {r b : Reg} {st o sc lo hi : BitVec 32}
+/-- `fin_rel`, for any body whose runs are related as calls of `finalize`
+(`CallRel`). -/
+theorem fin_relB {P : State → State → Prop} {sp : BitVec 32} {r b : Reg} {st o sc lo hi : BitVec 32}
+    {body : Prog isa} (hb : CallRel (finK H.S hH.Wb H.F H.D hH.SH.Repr hH.SH.H.hash) (fin5 r b) body P)
     (h : ∀ s s', P s s' → FinArgs hH s r st o sc lo hi b ∧ FinArgs hH s' r st o sc lo hi b ∧
       s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
-    RelCT isa P (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length))
-      fun _ _ => True := by
-  refine RelCT.callWith hH.fin.1 hH.fin.2.1 [] (FinArgs.wr hH st o sc sp) fun s s' hp => ?_
+    RelCT isa P (.frame (.push (fin5 r b)) body (.pop .eax (fin5 r b).length)) fun _ _ => True := by
+  refine hb [] (FinArgs.wr hH st o sc sp) fun s s' hp => ?_
   obtain ⟨a, a', e, e'⟩ := h s s' hp
   have c₁ := a.callPre
   have c₂ := a'.callPre
@@ -871,6 +924,13 @@ theorem fin_rel {P : State → State → Prop} {sp : BitVec 32} {r b : Reg} {st 
     · rw [a.a2, a'.a2]
     · rw [a.a3, a'.a3]
     · rw [a.a4, a'.a4]
+
+theorem fin_rel {P : State → State → Prop} {sp : BitVec 32} {r b : Reg} {st o sc lo hi : BitVec 32}
+    (h : ∀ s s', P s s' → FinArgs hH s r st o sc lo hi b ∧ FinArgs hH s' r st o sc lo hi b ∧
+      s.gpr .esp = sp ∧ s'.gpr .esp = sp) :
+    RelCT isa P (.frame (.push (fin5 r b)) (.call H.finN H.finC) (.pop .eax (fin5 r b).length))
+      fun _ _ => True :=
+  fin_relB hH (CallRel.call (n := H.finN) hH.fin.1 hH.fin.2.1 P) h
 
 /-! ## The pieces between the calls
 

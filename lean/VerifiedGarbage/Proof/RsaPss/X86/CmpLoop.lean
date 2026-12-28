@@ -19,7 +19,7 @@ namespace VG.Proof.RsaPss.X86.Vf
 open VG VG.X86.Wp VG.Impl.RsaPss.X86 VG.Proof.RsaPkcs1Sig.X86 VG.Proof.RsaPss.X86
 open VG.X86 hiding frameBytes
 
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 theorem xor_zero (a b : Byte) : a.setWidth 32 ^^^ b.setWidth 32 = 0 ↔ a = b := by
   have xz : ∀ x y : BitVec 32, x ^^^ y = 0 ↔ x = y := fun x y => BitVec.xor_eq_zero_iff
@@ -37,7 +37,7 @@ structure CI (scr : BitVec 32) (oa ob n : Nat) (f g : Nat → Byte) (j : Nat) (s
 
 /-- The `n` bytes at `oa` compared with those at `ob`: `edx` is zero exactly
 when they are equal. -/
-theorem cmpLoop_vp (hg : Geo L scr) {oa ob n : Nat} (hn : 0 < n) (ha : oa + n ≤ oRsa) (hb : ob + n ≤ oRsa)
+theorem cmpLoop_vp (hg : Geo L sj scr) {oa ob n : Nat} (hn : 0 < n) (ha : oa + n ≤ oRsa) (hb : ob + n ≤ oRsa)
     {X : State → Mem → Prop} {f g : State → Nat → Byte}
     (hfa : ∀ σ m, X σ m → ∀ i < n, m (sa scr (oa + i)) = f σ i)
     (hgb : ∀ σ m, X σ m → ∀ i < n, m (sa scr (ob + i)) = g σ i) :
@@ -78,9 +78,8 @@ theorem cmpLoop_vp (hg : Geo L scr) {oa ob n : Nat} (hn : 0 < n) (ha : oa + n �
   refine wp_addi fun t5 u5 => wp_addi fun t6 u6 => wp_subi fun t7 u7 _ z7 => WP.block_nil ?_
   have m7 : t7.mem = s.mem := by rw [u7.mem, u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
   have c7 : Ctx L scr σ t7 :=
-    ((((((hc.upd u1 (by decide) (by decide)).upd u2 (by decide) (by decide)).upd u3 (by decide) (by decide)).upd u4
-      (by decide) (by decide)).upd u5 (by decide) (by decide)).upd u6 (by decide) (by decide)).upd u7 (by decide)
-      (by decide)
+    ((((((hc.upd u1 (by decide)).upd u2 (by decide)).upd u3 (by decide)).upd u4
+      (by decide)).upd u5 (by decide)).upd u6 (by decide)).upd u7 (by decide)
   have cx6 : t6.gpr .ecx = BitVec.ofNat 32 (n - j) := by
     simp (disch := decide) only [u6.other, u5.other, u4.other, u3.other, u2.other, u1.other, hp.ecx]
   have dx : t7.gpr .edx = s.gpr .edx ||| ((f σ j).setWidth 32 ^^^ (g σ j).setWidth 32) := by

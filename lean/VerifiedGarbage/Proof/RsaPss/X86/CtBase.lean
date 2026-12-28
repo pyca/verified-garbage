@@ -32,9 +32,8 @@ namespace VG.Proof.RsaPss.X86
 
 open VG VG.X86 VG.Impl.RsaPss.X86
 
-theorem initArgs_taint : TaintOk [.esp, .ebp] (.block initArgs) := ⟨_, by taint_decide⟩
-theorem hTab22_taint : TaintOk [.esp, .ebp] (.block (hTab 22)) := ⟨_, by taint_decide⟩
-theorem hTab14_taint : TaintOk [.esp, .ebp] (.block (hTab 14)) := ⟨_, by taint_decide⟩
+theorem hTab22_taint : TaintOk [.esp] (.block (hTab 22)) := ⟨_, by taint_decide⟩
+theorem hTab14_taint : TaintOk [.esp] (.block (hTab 14)) := ⟨_, by taint_decide⟩
 theorem idxArg22_taint : TaintOk [.esp] (.block [ld .edx (arg 22)]) := ⟨_, by taint_decide⟩
 theorem idxArg14_taint : TaintOk [.esp] (.block [ld .edx (arg 14)]) := ⟨_, by taint_decide⟩
 theorem cmpIdxs_taint : ∀ x ∈ idxs, x < 2 ^ 32 ∧ TaintOk [] (.block [.alu .cmp .edx (.imm (BitVec.ofNat 32 x))]) := by
@@ -43,30 +42,28 @@ theorem cmpIdxs_taint : ∀ x ∈ idxs, x < 2 ^ 32 ∧ TaintOk [] (.block [.alu 
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨by decide, _, by taint_decide⟩
 theorem idxWord_taint : TaintOk [.esp, .edx] (.block [.mov .edx (.mem (Impl.RsaPkcs1Sig.X86.at_ .edx 20))]) :=
   ⟨_, by taint_decide⟩
-theorem compInit_taint : TaintOk [.esp, .ebp] (.block compInit) := ⟨_, by taint_decide⟩
-theorem compNext_taint : TaintOk [.esp, .ebp] (.block compNext) := ⟨_, by taint_decide⟩
-theorem topSet_taint : TaintOk [.esp, .ebp] (.block topSet) := ⟨_, by taint_decide⟩
+theorem compInit_taint : TaintOk [.esp] (.block compInit) := ⟨_, by taint_decide⟩
+theorem compNext_taint : TaintOk [.esp] (.block compNext) := ⟨_, by taint_decide⟩
 theorem topAnd_taint : TaintOk [.esp, .esi] (.block topAnd) := ⟨_, by taint_decide⟩
-theorem clrY2048_taint : TaintOk [.esp, .ebp] (.block (clrArgs oY 2048)) := ⟨_, by taint_decide⟩
 theorem signChk_taint : TaintOk [.esp] (.block signChk) := ⟨_, by taint_decide⟩
 theorem failArgs_taint : TaintOk [.esp] (.block [ld .esi (arg 0), ld .ecx (arg 3), mi .eax 0]) :=
   ⟨_, by taint_decide⟩
-theorem clrEm_taint : TaintOk [.esp, .ebp] (.block clrEm) := ⟨_, by taint_decide⟩
-theorem oneSet_taint : TaintOk [.esp, .ebp] (.block oneSet) := ⟨_, by taint_decide⟩
+theorem clrEm_taint : TaintOk [.esp] (.block clrEm) := ⟨_, by taint_decide⟩
+theorem oneSet_taint : TaintOk [.esp] (.block oneSet) := ⟨_, by taint_decide⟩
 theorem put1_taint : TaintOk [.esp, .ebx] (.block put1) := ⟨_, by taint_decide⟩
-theorem bcSet_taint : TaintOk [.esp, .ebp] (.block bcSet) := ⟨_, by taint_decide⟩
+theorem bcSet_taint : TaintOk [.esp] (.block bcSet) := ⟨_, by taint_decide⟩
 theorem putBc_taint : TaintOk [.esi] (.block putBc) := ⟨_, by taint_decide⟩
-theorem privArgs_taint : TaintOk [.esp, .ebp] (.block privArgs) := ⟨_, by taint_decide⟩
+theorem privArgs_taint : TaintOk [.esp] (.block privArgs) := ⟨_, by taint_decide⟩
 theorem verifyChk_taint : TaintOk [.esp] (.block verifyChk) := ⟨_, by taint_decide⟩
-theorem pubArgs_taint : TaintOk [.esp, .ebp] (.block pubArgs) := ⟨_, by taint_decide⟩
-theorem accSet_taint : TaintOk [.esp, .ebp] (.block accSet) := ⟨_, by taint_decide⟩
+theorem pubArgs_taint : TaintOk [.esp] (.block pubArgs) := ⟨_, by taint_decide⟩
+theorem accSet_taint : TaintOk [.esp] (.block accSet) := ⟨_, by taint_decide⟩
 theorem acc0_taint : TaintOk [.esp, .esi, .edi, .ebx] (.block acc0) := ⟨_, by taint_decide⟩
-theorem scanSet_taint : TaintOk [.esp, .ebp] (.block scanSet) := ⟨_, by taint_decide⟩
+theorem scanSet_taint : TaintOk [.esp] (.block scanSet) := ⟨_, by taint_decide⟩
 theorem posChk_taint : TaintOk [.esp] (.block posChk) := ⟨_, by taint_decide⟩
-theorem shInit_taint : TaintOk [.esp, .ebp] (.block shInit) := ⟨_, by taint_decide⟩
-theorem passNext_taint : TaintOk [.esp, .ebp] (.block passNext) := ⟨_, by taint_decide⟩
-theorem result_taint : TaintOk [.esp, .ebp] (.block result) := ⟨_, by taint_decide⟩
-theorem ret0_taint : TaintOk [.esp, .ebp] (.block [mi .eax 0]) := ⟨_, by taint_decide⟩
+theorem shInit_taint : TaintOk [.esp] (.block shInit) := ⟨_, by taint_decide⟩
+theorem passNext_taint : TaintOk [.esp] (.block passNext) := ⟨_, by taint_decide⟩
+theorem result_taint : TaintOk [.esp] (.block result) := ⟨_, by taint_decide⟩
+theorem ret0_taint : TaintOk [.esp] (.block [mi .eax 0]) := ⟨_, by taint_decide⟩
 
 theorem selBody_taint : TaintOk [.esi, .edi, .ecx] (.block selBody) := ⟨_, by taint_decide⟩
 theorem xorBody_taint : TaintOk [.esi, .edi, .ecx] (.block xorBody) := ⟨_, by taint_decide⟩
@@ -128,7 +125,7 @@ structure RBuf (L : Lay) (p : BitVec 32) (n : Nat) : Prop where
   n32 : n < 2 ^ 32
   r : ∃ R ∈ L.ro ++ L.FR :: L.rw, R.Contains (p.setWidth 64) n
 
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 theorem byte32 {p : BitVec 32} {n i : Nat} (h : p.toNat + n ≤ 2 ^ 32) (hi : i < n) :
     (p + BitVec.ofNat 32 i).setWidth 64 = byteAt p i := addr_eq (by omega_using [h, hi])
@@ -207,8 +204,7 @@ theorem zero_vp {p : BitVec 32} {n : Nat} (hb : WBuf L p n) (hn : 0 < n)
     rw [ht.mem]
     have := Proof.RsaPkcs1Sig.frame_writeBytes s.mem (p.setWidth 64) (List.replicate n 0)
     simpa using this
-  refine ⟨hc.write fr (fun r hr => ?_) ht.rd ht.wr (ht.other _ (by decide) (by decide))
-    (ht.other _ (by decide) (by decide)), hI σ _ _ hi fr, fun i hi' => ?_⟩
+  refine ⟨hc.write fr (fun r hr => ?_) ht.rd ht.wr (ht.other _ (by decide) (by decide)), hI σ _ _ hi fr, fun i hi' => ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr; exact hb.sub
   · rw [ht.mem]
     have := congrArg (fun l => l.getD i 0) (Proof.RsaPkcs1Sig.bytesAt_writeBytes s.mem (p.setWidth 64)
@@ -248,8 +244,7 @@ theorem copy_vp {src dst : BitVec 32} {n : Nat} (hd : WBuf L dst n) (hs : RBuf L
         simp only [Proof.Bignum.X86.byteAddr] at e; rwa [byte32 fit hi, byte32 fit hj] at e)⟩
   refine WP.mono (Proof.Bignum.X86.copyBytes_ok s ctx hn si bx cx) fun t inv => ?_
   have fr : Frame [⟨dst.setWidth 64, n⟩] s.mem t.mem := frame_of_outside fit inv.outside
-  refine ⟨hc.write fr (fun r hr => ?_) inv.rest.2.1 inv.rest.2.2 (inv.rest.1 .esp (by decide))
-    (inv.rest.1 .ebp (by decide)), hI σ _ _ hi fr, fun i hi' => ?_⟩
+  refine ⟨hc.write fr (fun r hr => ?_) inv.rest.2.1 inv.rest.2.2 (inv.rest.1 .esp (by decide)), hI σ _ _ hi fr, fun i hi' => ?_⟩
   · simp only [List.mem_singleton] at hr; subst hr; exact hd.sub
   · have c := inv.copied i hi'
     simp only [Proof.Bignum.X86.byteAddr] at c
@@ -352,11 +347,11 @@ macro_rules
   | `(tactic| psrun [$ls,*]) => `(tactic| xrun [ea_mk, Impl.RsaPkcs1Sig.X86.stk, Impl.RsaPkcs1Sig.X86.at_,
       sbb_zero, $ls,*])
 
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 namespace Geo
 
-variable (hg : Geo L scr)
+variable (hg : Geo L sj scr)
 include hg
 
 /-- A range of our part of `scratch`, as a buffer the body writes. -/
@@ -386,11 +381,11 @@ theorem aArg {σ : State} (ok : L.Ok σ) : ∀ j, j < L.argv.length →
 
 end Geo
 
-theorem Ctx.rFr {σ s : State} (hg : Geo L scr) (h : Ctx L scr σ s) :
+theorem Ctx.rFr {σ s : State} (hg : Geo L sj scr) (h : Ctx L scr σ s) :
     ∀ d, d + 4 ≤ frameBytes → InRegions (s.rd ++ s.wr) (L.fr d) 4 :=
   fun d hd => h.st.inFrR (by rw [hg.F]; exact hd)
 
-theorem Ctx.wFr {σ s : State} (hg : Geo L scr) (h : Ctx L scr σ s) :
+theorem Ctx.wFr {σ s : State} (hg : Geo L sj scr) (h : Ctx L scr σ s) :
     ∀ d, d + 4 ≤ frameBytes → InRegions s.wr (L.fr d) 4 :=
   fun d hd => h.st.inFr (by rw [hg.F]; exact hd)
 
@@ -398,28 +393,43 @@ theorem Ctx.wFr {σ s : State} (hg : Geo L scr) (h : Ctx L scr σ s) :
 
 namespace Ctx
 
-variable {σ s : State} (hg : Geo L scr) (hc : Ctx L scr σ s)
+variable {σ s : State} (hg : Geo L sj scr) (hc : Ctx L scr σ s)
 include hg hc
 
 /-- `mov r, [esp + d]` of a slot. -/
-theorem wp_slot {d : Nat} (hd : d + 4 ≤ frameBytes) {r : Reg} (hr : r ≠ .esp) (hb : r ≠ .ebp) {is : List Instr}
+theorem wp_slot {d : Nat} (hd : d + 4 ≤ frameBytes) {r : Reg} (hr : r ≠ .esp) {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Ctx L scr σ t → Upd s t r (s.mem.readW (L.fr d) 32) → WP isa (.block is) t Q) :
     WP isa (.block (.mov r (.mem ⟨.esp, d⟩) :: is)) s Q :=
-  hc.st.wp_slot (by rw [hg.F]; exact hd) hr fun t _ u => k t (hc.upd u hr hb) u
+  hc.st.wp_slot (by rw [hg.F]; exact hd) hr fun t _ u => k t (hc.upd u hr) u
 
 /-- `mov r, [esp + argOff j]` of argument `j`. -/
-theorem wp_arg {j : Nat} (hj : j < L.argv.length) {r : Reg} (hr : r ≠ .esp) (hb : r ≠ .ebp) {is : List Instr}
+theorem wp_arg {j : Nat} (hj : j < L.argv.length) {r : Reg} (hr : r ≠ .esp) {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Ctx L scr σ t → Upd s t r (L.argv.getD j 0) → WP isa (.block is) t Q) :
     WP isa (.block (.mov r (.mem ⟨.esp, Impl.RsaPkcs1Sig.X86.argOff frameBytes j⟩) :: is)) s Q := by
   have e := hg.F
   rw [← e]
-  exact hc.st.wp_arg hj hr fun t _ u => k t (hc.upd u hr hb) u
+  exact hc.st.wp_arg hj hr fun t _ u => k t (hc.upd u hr) u
+
+/-- `mov r, [esp + argOff sj]`: `scratch` into `r`. -/
+theorem wp_scr {r : Reg} (hr : r ≠ .esp) {is : List Instr} {Q : State → Prop}
+    (k : ∀ t, Ctx L scr σ t → Upd s t r scr → WP isa (.block is) t Q) :
+    WP isa (.block (.mov r (.mem ⟨.esp, Impl.RsaPkcs1Sig.X86.argOff frameBytes sj⟩) :: is)) s Q :=
+  hc.wp_arg hg hg.sjl hr fun t c u => k t c (hg.arg ▸ u)
+
+/-- `add r, [esp + argOff sj]`: `scratch` added to `r`. -/
+theorem wp_addScr {r : Reg} (hr : r ≠ .esp) {is : List Instr} {Q : State → Prop}
+    (k : ∀ t, Ctx L scr σ t → Upd s t r (s.gpr r + scr) → WP isa (.block is) t Q) :
+    WP isa (.block (.alu .add r (.mem ⟨.esp, Impl.RsaPkcs1Sig.X86.argOff frameBytes sj⟩) :: is)) s Q := by
+  refine wp_addm (B := L.B) hc.st.sp (by
+    rw [hg.aArg hc.st.ok sj hg.sjl, hc.st.rd, hc.st.wr]; exact hc.st.ok.arg_read hg.sjl) fun t u => ?_
+  rw [hg.aArg hc.st.ok sj hg.sjl, hc.st.arg hg.sjl, hg.arg] at u
+  exact k t (hc.upd u hr) u
 
 /-- `mov [esp + d], r` into a slot. -/
 theorem wp_st {d : Nat} (hd : d + 4 ≤ frameBytes) {r : Reg} {is : List Instr} {Q : State → Prop}
     (k : ∀ t, Ctx L scr σ t → Mupd s t (s.mem.writeW (L.fr d) (s.gpr r)) → WP isa (.block is) t Q) :
     WP isa (.block (.store ⟨.esp, d⟩ r :: is)) s Q :=
-  hc.st.wp_strFr (by rw [hg.F]; exact hd) fun t st u => k t ⟨st, by rw [u.gpr]; exact hc.ebp⟩ u
+  hc.st.wp_strFr (by rw [hg.F]; exact hd) fun t st u => k t ⟨st⟩ u
 
 end Ctx
 

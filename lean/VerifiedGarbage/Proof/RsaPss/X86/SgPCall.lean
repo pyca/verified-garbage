@@ -123,10 +123,10 @@ theorem extras_wp {σ s : State} (hr : R1 h G P σ s) (hx : XP h.D P pre L σ) :
   have ok := hr.2.1.1.ok
   simp only [copyArg, ld, st, List.cons_append, List.nil_append]
   refine (stP h hc.st hx).wp_arg (j := 24) (by simp) (by decide) fun t1 s1 u1 => ?_
-  obtain c1 : Ctx (P.lay h.D) P.scr σ t1 := ⟨⟨ok, s1.sp, s1.rd, s1.wr, s1.frame⟩, (u1.other _ (by decide)).trans hc.ebp⟩
+  obtain c1 : Ctx (P.lay h.D) P.scr σ t1 := ⟨⟨ok, s1.sp, s1.rd, s1.wr, s1.frame⟩⟩
   refine c1.wp_st hg (d := 4 * 20) (by decide) fun t2 c2 m2 => ?_
   refine (stP h c2.st hx).wp_arg (j := 25) (by simp) (by decide) fun t3 s3 u3 => ?_
-  obtain c3 : Ctx (P.lay h.D) P.scr σ t3 := ⟨⟨ok, s3.sp, s3.rd, s3.wr, s3.frame⟩, (u3.other _ (by decide)).trans c2.ebp⟩
+  obtain c3 : Ctx (P.lay h.D) P.scr σ t3 := ⟨⟨ok, s3.sp, s3.rd, s3.wr, s3.frame⟩⟩
   refine c3.wp_st hg (d := 4 * 21) (by decide) fun t4 c4 m4 => WP.block_nil ?_
   obtain sp4 : t4.gpr .esp = s.gpr .esp := by rw [c4.st.sp, hc.st.sp]
   obtain f4 : Frame [⟨(P.lay h.D).fr 80, 8⟩] s.mem t4.mem := by
@@ -449,9 +449,12 @@ theorem tail_noSpP {f : MdFns} (hi : ∀ q ∈ f.init, NoSp q.2) (hc : ∀ q ∈
   have p3 := sp.cpSalt
   have p4 := sp.lenArgs19
   have p5 := sp.putH
-  have p6 := sp.mgfArgs
-  obtain hct := ctHashT_noSp h hi hc hd (j := 22) (NoSp.of_all (by decide +kernel))
-  obtain hm := Proof.RsaOaep.X86.mgfX_noSp gi gu gf (j := 23) (NoSp.of_all (by decide +kernel))
+  obtain k := h.certs.s20.sjSp
+  have p6 := k.mgfArgs
+  have p7 := k.topSet
+  have p8 := k.clrY
+  obtain hct := ctHashT_noSp h h.certs.s20 hi hc hd (j := 22) (NoSp.of_all (by decide +kernel))
+  obtain hm := Proof.RsaOaep.X86.mgfX_noSp gi gu gf (sj := 20) (j := 23) (NoSp.of_all (by decide +kernel))
   obtain hp := Proof.Rsa.X86.PrivChecked.privateCodeP_noSp c w
   simp only [signTail, seqs]
   refine noSp_seq (noSp_append (NoSp.of_all (by decide +kernel)) p1) ?_

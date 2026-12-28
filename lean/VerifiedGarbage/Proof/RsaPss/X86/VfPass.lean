@@ -21,7 +21,7 @@ namespace VG.Proof.RsaPss.X86
 open VG VG.X86.Wp VG.Impl.RsaPss.X86 VG.Proof.RsaPkcs1Sig.X86
 open VG.X86 hiding frameBytes
 
-variable {L : Lay} {scr : BitVec 32}
+variable {L : Lay} {sj : Nat} {scr : BitVec 32}
 
 /-- After `j` bytes of a pass, from memory `m₀`. -/
 structure ShI (scr : BitVec 32) (c : Prop) [Decidable c] (o d n : Nat) (m₀ : Mem) (j : Nat) (s : State) : Prop where
@@ -33,7 +33,7 @@ structure ShI (scr : BitVec 32) (c : Prop) [Decidable c] (o d n : Nat) (m₀ : M
   sel : ∀ i < n, s.mem (sa scr (o + i)) = if i < j ∧ c then m₀ (sa scr (o + d + i)) else m₀ (sa scr (o + i))
 
 /-- A pass: the `n` bytes at `o` replaced by the bytes `d` after them if `c`. -/
-theorem pass_vp (hg : Geo L scr) {o d n : Nat} (hn : 0 < n) (hd : 0 < d) (ho : o + d + n ≤ oRsa)
+theorem pass_vp (hg : Geo L sj scr) {o d n : Nat} (hn : 0 < n) (hd : 0 < d) (ho : o + d + n ≤ oRsa)
     {c : State → Prop} [∀ σ, Decidable (c σ)] {X : State → Mem → Prop} :
     VP (fun σ s => Ctx L scr σ s ∧ X σ s.mem ∧ s.gpr .esi = scr + BitVec.ofNat 32 o ∧
         s.gpr .edi = scr + BitVec.ofNat 32 (o + d) ∧ s.gpr .ecx = BitVec.ofNat 32 n ∧ s.gpr .edx = maskOf (c σ))
@@ -99,8 +99,6 @@ theorem pass_vp (hg : Geo L scr) {o d n : Nat} (hn : 0 < n) (hd : 0 < d) (ho : o
       simp only [List.mem_singleton] at hr; subst hr; exact hg.inW (by omega_using [ho]))
     (by rw [u9.rd, u8.rd, u7.rd, u6.rd, u5.rd, u4.rd, u3.rd, u2.rd, u1.rd])
     (by rw [u9.wr, u8.wr, u7.wr, u6.wr, u5.wr, u4.wr, u3.wr, u2.wr, u1.wr])
-    (by simp (disch := decide) only [u9.other, u8.other, u7.other, u6.gpr, u5.other, u4.other, u3.other, u2.other,
-      u1.other])
     (by simp (disch := decide) only [u9.other, u8.other, u7.other, u6.gpr, u5.other, u4.other, u3.other, u2.other,
       u1.other])
   have sk : ShI scr (c σ) o d n m₀ (j + 1) t9 := by

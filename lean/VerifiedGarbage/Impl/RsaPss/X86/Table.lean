@@ -15,8 +15,8 @@ frames and slots, with these differences:
   compression function and its digest (`Impl/MdHashTable/X86.lean`) the
   table's functions 0, 3 and 4, each called indirectly through the table,
   whose address it first copies to the slot `sTab`
-  (`Impl.RsaOaep.X86.tcall`, in the frames `H.callInit` and
-  `Impl.MdStream.X86.compressAt` push);
+  (`tcallR`, in the frames `H.callInit` and `Impl.MdStream.X86.compressAt`
+  push);
 * `DB ⊕= MGF1(H, dbLen)` is RSAES-OAEP's MGF1 with the table `mgf1`
   (`Impl.RsaOaep.X86.mgfXor`), with `H` (`hLen` bytes at `DB + dbLen`) as
   its source and `DB` as its destination, in its slots (`mgfArgsT`);
@@ -40,7 +40,7 @@ namespace VG.Impl.RsaPss.X86
 open VG.X86
 open VG.Impl.RsaPkcs1Sig.X86 (wrap stk at_)
 open VG.Impl.Pbkdf2.Md.X86 (Hash)
-open VG.Impl.RsaOaep.X86 (Fns tcall sTab sSrc sSrcLen sDst sDstLen byLen)
+open VG.Impl.RsaOaep.X86 (Fns sTab sSrc sSrcLen sDst sDstLen byLen)
 
 /-- The functions an indirect call of each of the functions of a table of
 `MdHash` that the code calls may reach: for each of `init`, the compression
@@ -50,43 +50,48 @@ structure MdFns where
   comp : List (String × Prog isa)
   dig : List (String × Prog isa)
 
-variable (f : MdFns) (H : Hash)
+variable (f : MdFns) (H : Hash) (sj : Nat)
 
 /-! ## Constant-time hashing through the table of `MdHash` -/
 
 /-- The table that is our argument `j` to `sTab`. -/
 def hTab (j : Nat) : List Instr := [ld .eax (arg j), st .eax sTab]
 
+/-- The call of the table's function `j`, among `ts`, in a frame pushing
+`rs`: its address into `r`, a register no argument is in, from the table
+whose address is in the slot `sTab`, then `call r`. -/
+def tcallR (r : Reg) (j : Nat) (ts : List (String × Prog isa)) (rs : List Reg) : Prog isa :=
+  .seq (.block [ld r sTab, .mov r (.mem (at_ r (4 * j)))])
+    (.frame (.push rs) (Code.icalls (.callr r) ts) (.pop .eax rs.length))
+
 /-- The hash value set to the initial one: the table's function 0. -/
-def initPartT : Prog isa := .seq (.block initArgs) (tcall 0 f.init [.ebx])
+def initPartT : Prog isa := .seq (.block (initArgs sj)) (tcallR .esi 0 f.init [.ebx])
 
 /-- One compression of the block at `eax` into the hash value at `ebx`,
-with the scratch space at `ebp`: the table's function 3, in the frame
+with the scratch space at `esi`: the table's function 3, in the frame
 `Impl.MdStream.X86.compressAt` pushes. -/
-def cmpT : Prog isa := .seq (.block [.mov .ecx (.imm 1)]) (tcall 3 f.comp [.ebp, .ecx, .eax, .ebx])
+def cmpT : Prog isa := .seq (.block [.mov .ecx (.imm 1)]) (tcallR .edx 3 f.comp [.esi, .ecx, .eax, .ebx])
 
 def compBodyT : Prog isa :=
-  seqs [.block (blkSet H), Impl.Bignum.X86.copyBytes, .block (cmpSet H), cmpT f, .block (selSet H),
+  seqs [.block (blkSet H sj), Impl.Bignum.X86.copyBytes, .block (cmpSet H sj), cmpT f, .block (selSet H sj),
     countLoop selBody, .block compNext]
 
 /-- Every block compressed, the last one's hash value selected. -/
-def compLoopT : Prog isa := .seq (.block compInit) (.loop (compBodyT f H) .ne)
+def compLoopT : Prog isa := .seq (.block compInit) (.loop (compBodyT f H sj) .ne)
 
-/-- The digest of the selected hash value: the table's function 4, with the
-hash value at `ebx` and the digest's place at `eax`. -/
-def outPartT : Prog isa := .seq (.block outSet) (tcall 4 f.dig [.ebx])
+def outPartT : Prog isa := .seq (.block (outSet sj)) (tcallR .esi 4 f.dig [.ebx])
 
 /-- Constant-time hashing, with the hash function of the table that is our
 argument `j`. -/
 def ctHashT (j : Nat) : Prog isa :=
-  seqs [.block (hTab j), initPartT f, lenPart H, padPart H, compLoopT f H, outPartT f]
+  seqs [.block (hTab j), initPartT f sj, lenPart H sj, padPart H sj, compLoopT f H sj, outPartT f sj]
 
 /-! ## MGF1 through the table of `MdHash` -/
 
 /-- MGF1's slots: `H` (`hLen` bytes at `DB + dbLen`) its source, `DB`
 (`dbLen` bytes) its destination. -/
 def mgfArgsT : List Instr :=
-  atDb .eax ++ [st .eax sDst, ld .ecx sDb, st .ecx sDstLen, .alu .add .eax (.reg .ecx), st .eax sSrc, ld .eax sDl,
+  atDb sj .eax ++ [st .eax sDst, ld .ecx sDb, st .ecx sDstLen, .alu .add .eax (.reg .ecx), st .eax sSrc, ld .eax sDl,
     st .eax sSrcLen]
 
 /-! ## The hash function of the table -/
@@ -140,10 +145,10 @@ variable (g : Fns)
 
 /-- After the checks: `EM` at `scratch + oEm`. -/
 def signEncT : Prog isa :=
-  seqs [yDig 16, .block (cpSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 19),
-    ctHashT f H 22, .block clrEm, zeroLoop, .block oneSet, .block put1, .ite .e (.block []) Impl.Bignum.X86.copyBytes,
-    .block (putH), Impl.Bignum.X86.copyBytes, .block bcSet, .block putBc, .block (mgfArgsT), Impl.RsaOaep.X86.mgfXor g 23,
-    .block topSet, .block topAnd]
+  seqs [yDig 20 16, .block (cpSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 19),
+    ctHashT f H 20 22, .block clrEm, zeroLoop, .block oneSet, .block put1, .ite .e (.block []) Impl.Bignum.X86.copyBytes,
+    .block (putH), Impl.Bignum.X86.copyBytes, .block bcSet, .block putBc, .block (mgfArgsT 20),
+    Impl.RsaOaep.X86.mgfXor g 20 23, .block (topSet 20), .block topAnd]
 
 variable (privN : String) (privC : Prog isa)
 
@@ -166,20 +171,20 @@ def sign (pa : List Instr := privArgs) : Prog isa := wrap frameBytes (signBodyT 
 
 /-- A salt of the expected length: copied from the end of `DB`. -/
 def fixedPathT : Prog isa :=
-  seqs [yDig 4, .block (fxSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 8),
-    ctHashT f H 14, cmpH]
+  seqs [yDig 10 4, .block (fxSalt), .ite .e (.block []) Impl.Bignum.X86.copyBytes, .block (lenArgs H 8),
+    ctHashT f H 10 14, cmpH]
 
 /-- A salt of any length: `DB` shifted into place, hashed over the blocks of
 the longest salt. -/
 def anyPathT : Prog isa :=
-  seqs [yDig 4, .block (cpDb), Impl.Bignum.X86.copyBytes, shift, .block (anyLen H), ctHashT f H 14, cmpH]
+  seqs [yDig 10 4, .block (cpDb), Impl.Bignum.X86.copyBytes, shift, .block (anyLen H), ctHashT f H 10 14, cmpH]
 
 variable (pubN : String) (pubC : Prog isa)
 
 /-- After the public checks. -/
 def verifyMainT : Prog isa :=
-  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, .block (mgfArgsT), Impl.RsaOaep.X86.mgfXor g 15,
-    .block topSet, .block topAnd, .block scanSet, countLoop scanBody, .block posChk,
+  seqs [.block pubArgs, .call pubN pubC, .block accSet, .block acc0, .block (mgfArgsT 10),
+    Impl.RsaOaep.X86.mgfXor g 10 15, .block (topSet 10), .block topAnd, .block scanSet, countLoop scanBody, .block posChk,
     .ite .e (fixedPathT f H) (anyPathT f H)]
 
 /-- The checks and the verification, for the hash function `H`. -/

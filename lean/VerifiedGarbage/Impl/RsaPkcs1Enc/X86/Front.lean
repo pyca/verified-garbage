@@ -15,8 +15,7 @@ public import VerifiedGarbage.Impl.Scrub.X86
 
 That function writes the message `M` at the end of `out`, after `k - L`
 zeros (`L` its length, at `*msg_len`), or zeros and a length of 0. After
-the call its result waits in the slot `sRet`, `scratch` (our argument 21) is
-in `ebp` (`after`), and the first `oBuf + 2048` bytes of `scratch`, whose
+the call its result waits in the slot `sRet` (`after`), and the first `oBuf + 2048` bytes of `scratch`, whose
 contents on return are unspecified, hold a buffer of `2k` bytes at `oBuf`:
 its last `k` bytes cleared (`clearBuf`), `out`'s `k` bytes copied to its
 first `k` (`copyIn`), shifted left by `s = k - *msg_len` bytes in a pass
@@ -46,18 +45,18 @@ def sRet : Nat := 100
 /-- Our 25 arguments to the frame's first 25 words, the call's. -/
 def setup : List Instr := (List.range 25).flatMap fun j => copyArg j j
 
-/-- The call's result to `sRet`, and `scratch` into `ebp`. -/
-def after : List Instr := [st .eax sRet, ld .ebp (arg 21)]
+/-- The call's result to `sRet`. -/
+def after : List Instr := [st .eax sRet]
 
 /-- The `k` bytes of the buffer after its first `k` (`esi`), their count
 (`ecx`) and a zero (`eax`), for `zeroLoop`. -/
-def clrSet : List Instr := [ld .ecx (arg 4)] ++ atS .esi oBuf ++ [.alu .add .esi (.reg .ecx), mi .eax 0]
+def clrSet : List Instr := [ld .ecx (arg 4)] ++ atS 21 .esi oBuf ++ [.alu .add .esi (.reg .ecx), mi .eax 0]
 
 /-- The buffer's bytes from `k` to `2k` cleared. -/
 def clearBuf : Prog isa := .seq (.block clrSet) zeroLoop
 
 /-- `out` (`esi`), the buffer (`ebx`) and `k` (`ecx`), for `copyBytes`. -/
-def inSet : List Instr := [ld .esi (arg 0)] ++ atS .ebx oBuf ++ [ld .ecx (arg 4)]
+def inSet : List Instr := [ld .esi (arg 0)] ++ atS 21 .ebx oBuf ++ [ld .ecx (arg 4)]
 
 /-- `out`'s `k` bytes to the buffer. -/
 def copyIn : Prog isa := .seq (.block inSet) Impl.Bignum.X86.copyBytes
@@ -72,7 +71,7 @@ def shInit : List Instr :=
 its first `k` bytes (`ecx`) and the mask of bit 0 of the distance left
 (`edx`). -/
 def passSet : List Instr :=
-  atS .esi oBuf ++ [.mov .edi (.reg .esi), addSlot .edi sD, ld .eax sA, .alu .and .eax (.imm 1), mi .edx 0,
+  atS 21 .esi oBuf ++ [.mov .edi (.reg .esi), addSlot .edi sD, ld .eax sA, .alu .and .eax (.imm 1), mi .edx 0,
     .alu .sub .edx (.reg .eax), ld .ecx (arg 4)]
 
 /-- The next pass's distance and `d`, and the flags of `k - d`: the carry
@@ -89,7 +88,7 @@ def passOne : Prog isa := seqs [.block passSet, countLoop passBody, .block passN
 def shift : Prog isa := .seq (.block shInit) (.loop passOne .ae)
 
 /-- The buffer (`esi`), `out` (`ebx`) and `k` (`ecx`), for `copyBytes`. -/
-def outSet : List Instr := atS .esi oBuf ++ [ld .ebx (arg 0), ld .ecx (arg 4)]
+def outSet : List Instr := atS 21 .esi oBuf ++ [ld .ebx (arg 0), ld .ecx (arg 4)]
 
 /-- The buffer's first `k` bytes to `out`. -/
 def copyOut : Prog isa := .seq (.block outSet) Impl.Bignum.X86.copyBytes

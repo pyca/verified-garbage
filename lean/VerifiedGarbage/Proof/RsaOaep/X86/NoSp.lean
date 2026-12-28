@@ -41,21 +41,10 @@ theorem noSp_seq_inv {a b : Prog isa} (h : NoSp (.seq a b)) : NoSp a ∧ NoSp b 
 /-- The blocks whose immediates depend on the hash function, from `Certs.sp`. -/
 structure SpOk (H : Impl.Pbkdf2.Md.X86.Hash) : Prop where
   lenSet : NoSp (.block (lenSet H) : Prog isa)
-  clrB : NoSp (.block (clrArgs oLen H.B) : Prog isa)
-  clrY : NoSp (.block (clrArgs oY H.B) : Prog isa)
-  padArgs : NoSp (.block (padArgs H) : Prog isa)
   padBody : NoSp (.block (padBody H) : Prog isa)
-  blkSet : NoSp (.block (blkSet H) : Prog isa)
-  cmpSet : NoSp (.block (cmpSet H) : Prog isa)
-  selSet : NoSp (.block (selSet H) : Prog isa)
-  outPart : NoSp (outPart H)
-  mgfSeed : NoSp (.block (mgfSeed H) : Prog isa)
-  ctrSet : NoSp (.block (ctrSet H) : Prog isa)
-  xorSet : NoSp (.block (xorSet H) : Prog isa)
-  mgfNext : NoSp (.block (mgfNext H) : Prog isa)
   params : NoSp (.block (params) : Prog isa)
-  cpDig16 : NoSp (.block (cpDig 16) : Prog isa)
-  cpDig4 : NoSp (.block (cpDig 4) : Prog isa)
+  cpDig16 : NoSp (.block (cpDig 20 16) : Prog isa)
+  cpDig4 : NoSp (.block (cpDig 10 4) : Prog isa)
   lenArgs19 : NoSp (.block (lenArgs H 19) : Prog isa)
   lenArgs8 : NoSp (.block (lenArgs H 8) : Prog isa)
   cpSalt : NoSp (.block (cpSalt) : Prog isa)
@@ -65,7 +54,20 @@ structure SpOk (H : Impl.Pbkdf2.Md.X86.Hash) : Prop where
   passSet : NoSp (.block (passSet) : Prog isa)
   anyLen : NoSp (.block (anyLen H) : Prog isa)
   cmpArgs : NoSp (.block (cmpArgs) : Prog isa)
-  mgfArgs : NoSp (.block (mgfArgsT) : Prog isa)
+
+/-- The blocks that read `scratch` from argument `sj`, from `SjCerts.sp`. -/
+structure SjSp (H : Impl.Pbkdf2.Md.X86.Hash) (sj : Nat) : Prop where
+  initArgs : NoSp (.block (initArgs sj) : Prog isa)
+  scrEbx : NoSp (.block (scrEbx sj) : Prog isa)
+  clrB : NoSp (.block (clrArgs sj oLen H.B) : Prog isa)
+  padArgs : NoSp (.block (padArgs H sj) : Prog isa)
+  blkSet : NoSp (.block (blkSet H sj) : Prog isa)
+  cmpSet : NoSp (.block (cmpSet H sj) : Prog isa)
+  selSet : NoSp (.block (selSet H sj) : Prog isa)
+  outSet : NoSp (.block (outSet sj) : Prog isa)
+  mgfArgs : NoSp (.block (mgfArgsT sj) : Prog isa)
+  topSet : NoSp (.block (topSet sj) : Prog isa)
+  clrY : NoSp (.block (clrArgs sj oY 2048) : Prog isa)
 
 theorem spOk : SpOk h.H := by
   have hsp := h.certs.sp
@@ -82,21 +84,23 @@ theorem spOk : SpOk h.H := by
   obtain ⟨s10, hsp⟩ := noSp_seq_inv hsp
   obtain ⟨s11, hsp⟩ := noSp_seq_inv hsp
   obtain ⟨s12, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s13, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s14, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s15, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s16, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s17, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s18, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s19, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s20, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s21, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s22, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s23, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s24, hsp⟩ := noSp_seq_inv hsp
-  obtain ⟨s25, s26⟩ := noSp_seq_inv hsp
-  exact ⟨s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16, s17, s18, s19, s20, s21, s22,
-    s23, s24, s25, s26⟩
+  obtain ⟨s13, s14⟩ := noSp_seq_inv hsp
+  exact ⟨s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14⟩
+
+theorem SjCerts.sjSp {H : Impl.Pbkdf2.Md.X86.Hash} {sj : Nat} (hk : SjCerts H sj) : SjSp H sj := by
+  have hsp := hk.sp
+  simp only [sjBlocks, seqs] at hsp
+  obtain ⟨s1, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s2, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s3, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s4, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s5, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s6, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s7, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s8, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s9, hsp⟩ := noSp_seq_inv hsp
+  obtain ⟨s10, s11⟩ := noSp_seq_inv hsp
+  exact ⟨s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11⟩
 
 end VG.Proof.RsaPss.X86
 
@@ -123,6 +127,10 @@ open VG.Impl.RsaPss.X86 (seqs countLoop)
 
 variable (h g : OHash)
 
+/-- A block none of whose instructions writes `esp`. -/
+theorem sjBlock_noSp {l : List Instr} (h : ∀ i ∈ l, Taint.clobbers i .esp = false) : NoSp (.block l : Prog isa) :=
+  fun i hi => h i (by simpa [instrs] using hi)
+
 /-- The indirect calls of `ts`'s functions write `esp` only through their
 frames when each of them does. -/
 theorem icalls_noSp {i : Instr} (hi : Taint.clobbers i .esp = false) :
@@ -137,14 +145,16 @@ theorem icalls_noSp {i : Instr} (hi : Taint.clobbers i .esp = false) :
 
 theorem tcall_noSp {j : Nat} {ts : List (String × Prog isa)} {rs : List Reg} (h : ∀ q ∈ ts, NoSp q.2) :
     NoSp (tcall j ts rs) :=
-  noSp_seq (fun x hx => by
+  noSp_frame rfl rfl (noSp_seq (fun x hx => by
     simp only [instrs, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl <;> rfl) (noSp_frame rfl rfl (icalls_noSp rfl h))
+    subst hx; rfl) (noSp_seq (fun x hx => by
+    simp only [instrs, List.mem_cons, List.not_mem_nil, or_false] at hx
+    subst hx; rfl) (icalls_noSp rfl h)))
 
 /-- MGF1 through the table writes `esp` only through its calls' frames, when
 each function the calls may reach does. -/
 theorem mgfX_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.upd, NoSp q.2) (hf : ∀ q ∈ f.fin, NoSp q.2)
-    {j : Nat} (hj : NoSp (.block (tabArgs j ++ Impl.RsaPss.X86.mgfInit) : Prog isa)) : NoSp (mgfXor f j) := by
+    {sj j : Nat} (hj : NoSp (.block (tabArgs j ++ Impl.RsaPss.X86.mgfInit) : Prog isa)) : NoSp (mgfXor f sj j) := by
   have i : NoSp (callInit f) := tcall_noSp hi
   have u : NoSp (callUpd f) := tcall_noSp hu
   have f' : NoSp (callFin f) := tcall_noSp hf
@@ -152,13 +162,16 @@ theorem mgfX_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.
   repeat' (first
     | with_reducible apply noSp_seq | with_reducible apply noSp_loop
     | exact i | exact u | exact f' | exact hj
-    | exact NoSp.of_all (by decide +kernel))
+    | exact NoSp.of_all (by decide +kernel)
+    | exact sjBlock_noSp (by simp [initArgs, updSrcArgs, ctrSet, updCtrArgs, finArgs, xorSet,
+        Impl.RsaPss.X86.atS, Impl.RsaPss.X86.ld, Impl.RsaPss.X86.mi, Impl.RsaPss.X86.addi,
+        Impl.RsaPss.X86.addSlot, Taint.clobbers, Taint.dst]))
 
 /-- The label's hash through its table, when each function the calls may
 reach writes `esp` only through its frames. -/
 theorem hashLabelT_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q ∈ f.upd, NoSp q.2)
-    (hf : ∀ q ∈ f.fin, NoSp q.2) {j o : Nat} (hj : NoSp (.block (updLabArgs j) : Prog isa))
-    (ho : NoSp (.block (finLabArgs j o) : Prog isa)) : NoSp (hashLabelT f j o) := by
+    (hf : ∀ q ∈ f.fin, NoSp q.2) {sj j o : Nat} (hj : NoSp (.block (updLabArgs sj j) : Prog isa))
+    (ho : NoSp (.block (finLabArgs sj j o) : Prog isa)) : NoSp (hashLabelT f sj j o) := by
   have i : NoSp (callInit f) := tcall_noSp hi
   have u : NoSp (callUpd f) := tcall_noSp hu
   have f' : NoSp (callFin f) := tcall_noSp hf
@@ -166,7 +179,9 @@ theorem hashLabelT_noSp {f : Fns} (hi : ∀ q ∈ f.init, NoSp q.2) (hu : ∀ q 
   repeat' (first
     | with_reducible apply noSp_seq
     | exact i | exact u | exact f' | exact hj | exact ho
-    | exact NoSp.of_all (by decide +kernel))
+    | exact NoSp.of_all (by decide +kernel)
+    | exact sjBlock_noSp (by simp [initArgs, Impl.RsaPss.X86.atS, Impl.RsaPss.X86.ld, Impl.RsaPss.X86.addi,
+        Taint.clobbers, Taint.dst]))
 
 /-- The branch on the digest length, when each branch writes `esp` only
 through its frames. -/

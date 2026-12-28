@@ -34,49 +34,62 @@ open VG.Impl.RsaPkcs1Sig.X86 (argOff)
 abbrev TaintOk (rs : List Reg) (c : Prog isa) : Prop :=
   ∃ hc, (VG.Taint.check VG.X86.taint (τr rs) c hc).isSome = true
 
+/-- The blocks that read `scratch` from argument `sj`: none writes `esp`
+(`SjCerts.sp`). -/
+def sjBlocks (H : Hash) (sj : Nat) : Prog isa :=
+  seqs [.block (initArgs sj), .block (scrEbx sj), .block (clrArgs sj oLen H.B), .block (padArgs H sj),
+    .block (blkSet H sj), .block (cmpSet H sj), .block (selSet H sj), .block (outSet sj), .block (mgfArgsT sj),
+    .block (topSet sj), .block (clrArgs sj oY 2048)]
+
+/-- The taint checks of the hashing pieces that read `scratch` from argument
+`sj` (20 when signing, 10 when verifying), from states where only `esp` is
+known to agree. -/
+structure SjCerts (H : Hash) (sj : Nat) : Prop where
+  initArgs : TaintOk [.esp] (.block (initArgs sj))
+  scrEbx : TaintOk [.esp] (.block (scrEbx sj))
+  clrB : TaintOk [.esp] (.block (clrArgs sj oLen H.B))
+  padArgs : TaintOk [.esp] (.block (padArgs H sj))
+  blkSet : TaintOk [.esp] (.block (blkSet H sj))
+  cmpSet : TaintOk [.esp] (.block (cmpSet H sj))
+  selSet : TaintOk [.esp] (.block (selSet H sj))
+  outSet : TaintOk [.esp] (.block (outSet sj))
+  mgfArgs : TaintOk [.esp] (.block (mgfArgsT sj))
+  topSet : TaintOk [.esp] (.block (topSet sj))
+  clrY : TaintOk [.esp] (.block (clrArgs sj oY 2048))
+  sp : NoSp (sjBlocks H sj)
+
 /-- The blocks whose immediates depend on the hash function, and its digest
 code: none writes `esp` (`Certs.sp`). -/
 def spBlocks (H : Hash) : Prog isa :=
-  seqs [.block (lenSet H), .block (clrArgs oLen H.B), .block (clrArgs oY H.B), .block (padArgs H),
-    .block (padBody H), .block (blkSet H), .block (cmpSet H), .block (selSet H), outPart H, .block (mgfSeed H),
-    .block (ctrSet H), .block (xorSet H), .block (mgfNext H), .block (params), .block (cpDig 16),
-    .block (cpDig 4), .block (lenArgs H 19), .block (lenArgs H 8), .block (cpSalt), .block (putH),
-    .block (fxSalt), .block (cpDb), .block (passSet), .block (anyLen H), .block (cmpArgs),
-    .block (mgfArgsT)]
+  seqs [.block (lenSet H), .block (padBody H), .block (params), .block (cpDig 20 16),
+    .block (cpDig 10 4), .block (lenArgs H 19), .block (lenArgs H 8), .block (cpSalt), .block (putH),
+    .block (fxSalt), .block (cpDb), .block (passSet), .block (anyLen H), .block (cmpArgs)]
 
 /-- The taint checks of the pieces whose immediates depend on the hash
-function: the blocks from states where only `esp` and `ebp` are known to
-agree, and the padding loop's body. -/
+function: the blocks from states where only `esp` is known to agree, and
+the padding loop's body. -/
 structure Certs (H : Hash) : Prop where
-  lenSet : TaintOk [.esp, .ebp] (.block (lenSet H))
-  clrB : TaintOk [.esp, .ebp] (.block (clrArgs oLen H.B))
-  clrY : TaintOk [.esp, .ebp] (.block (clrArgs oY H.B))
-  padArgs : TaintOk [.esp, .ebp] (.block (padArgs H))
-  padBody : TaintOk [.esp, .ebp, .esi, .edi, .ebx] (.block (padBody H))
-  blkSet : TaintOk [.esp, .ebp] (.block (blkSet H))
-  cmpSet : TaintOk [.esp, .ebp] (.block (cmpSet H))
-  selSet : TaintOk [.esp, .ebp] (.block (selSet H))
-  outPart : TaintOk [.esp, .ebp] (outPart H)
-  mgfSeed : TaintOk [.esp, .ebp] (.block (mgfSeed H))
-  ctrSet : TaintOk [.esp, .ebp] (.block (ctrSet H))
-  xorSet : TaintOk [.esp, .ebp] (.block (xorSet H))
-  mgfNext : TaintOk [.esp, .ebp] (.block (mgfNext H))
-  params : TaintOk [.esp, .ebp, .esi, .ecx, .edx] (.block (params))
-  cpDig16 : TaintOk [.esp, .ebp] (.block (cpDig 16))
-  cpDig4 : TaintOk [.esp, .ebp] (.block (cpDig 4))
-  lenArgs19 : TaintOk [.esp, .ebp] (.block (lenArgs H 19))
-  lenArgs8 : TaintOk [.esp, .ebp] (.block (lenArgs H 8))
-  cpSalt : TaintOk [.esp, .ebp] (.block (cpSalt))
-  putH : TaintOk [.esp, .ebp] (.block (putH))
-  fxSalt : TaintOk [.esp, .ebp] (.block (fxSalt))
-  cpDb : TaintOk [.esp, .ebp] (.block (cpDb))
-  passSet : TaintOk [.esp, .ebp] (.block (passSet))
-  anyLen : TaintOk [.esp, .ebp] (.block (anyLen H))
-  cmpArgs : TaintOk [.esp, .ebp] (.block (cmpArgs))
-  mgfArgs : TaintOk [.esp, .ebp] (.block (mgfArgsT))
+  lenSet : TaintOk [.esp, .ebx] (.block (lenSet H))
+  padBody : TaintOk [.esp, .esi, .edi, .ebx] (.block (padBody H))
+  params : TaintOk [.esp, .esi, .ecx, .edx] (.block (params))
+  cpDig16 : TaintOk [.esp] (.block (cpDig 20 16))
+  cpDig4 : TaintOk [.esp] (.block (cpDig 10 4))
+  lenArgs19 : TaintOk [.esp] (.block (lenArgs H 19))
+  lenArgs8 : TaintOk [.esp] (.block (lenArgs H 8))
+  cpSalt : TaintOk [.esp] (.block (cpSalt))
+  putH : TaintOk [.esp] (.block (putH))
+  fxSalt : TaintOk [.esp] (.block (fxSalt))
+  cpDb : TaintOk [.esp] (.block (cpDb))
+  passSet : TaintOk [.esp] (.block (passSet))
+  anyLen : TaintOk [.esp] (.block (anyLen H))
+  cmpArgs : TaintOk [.esp] (.block (cmpArgs))
   digCt : TaintOk [.esp, .ebx, .eax] (Impl.MdHashTable.X86.digest H.out)
   digSp : NoSp (Impl.MdHashTable.X86.digest H.out)
   sp : NoSp (spBlocks H)
+  /-- Signing's pieces. -/
+  s20 : SjCerts H 20
+  /-- Verification's pieces. -/
+  s10 : SjCerts H 10
 
 /-- What the pieces of code `Certs` checks read of a hash function: its
 sizes and its digest code. The taint checks need closed code, so they are
@@ -85,10 +98,12 @@ implementations (`Certs.of_shape`). -/
 def shapeOf (H : Hash) : Hash :=
   ⟨⟨H.B, 0, H.D, 0, 0, "", .block [], "", .block [], "", .block []⟩, H.N, H.L, H.be, 0, "", .block [], H.out⟩
 
+theorem SjCerts.of_shape {H : Hash} {sj : Nat} (h : SjCerts (shapeOf H) sj) : SjCerts H sj :=
+  ⟨h.initArgs, h.scrEbx, h.clrB, h.padArgs, h.blkSet, h.cmpSet, h.selSet, h.outSet, h.mgfArgs, h.topSet, h.clrY, h.sp⟩
+
 theorem Certs.of_shape {H : Hash} (h : Certs (shapeOf H)) : Certs H :=
-  ⟨h.lenSet, h.clrB, h.clrY, h.padArgs, h.padBody, h.blkSet, h.cmpSet, h.selSet, h.outPart, h.mgfSeed,
-    h.ctrSet, h.xorSet, h.mgfNext, h.params, h.cpDig16, h.cpDig4, h.lenArgs19, h.lenArgs8, h.cpSalt, h.putH,
-    h.fxSalt, h.cpDb, h.passSet, h.anyLen, h.cmpArgs, h.mgfArgs, h.digCt, h.digSp, h.sp⟩
+  ⟨h.lenSet, h.padBody, h.params, h.cpDig16, h.cpDig4, h.lenArgs19, h.lenArgs8, h.cpSalt, h.putH,
+    h.fxSalt, h.cpDb, h.passSet, h.anyLen, h.cmpArgs, h.digCt, h.digSp, h.sp, h.s20.of_shape, h.s10.of_shape⟩
 
 /-- A hash function, as RSASSA-PSS on x86 uses it. -/
 structure PssHash where

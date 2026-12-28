@@ -259,9 +259,8 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	mov DWORD PTR [esp+96], eax
 	call {vg_rsa_pkcs1_decrypt_precomputed_body_sha256_shani}
 	mov DWORD PTR [esp+100], eax
-	mov ebp, DWORD PTR [esp+248]
 	mov ecx, DWORD PTR [esp+180]
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	add esi, ecx
 	mov eax, 0
@@ -271,7 +270,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	sub ecx, 1
 	jne 20b
 	mov esi, DWORD PTR [esp+164]
-	mov ebx, ebp
+	mov ebx, DWORD PTR [esp+248]
 	add ebx, 2048
 	mov ecx, DWORD PTR [esp+180]
 21:
@@ -290,7 +289,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	mov eax, 1
 	mov DWORD PTR [esp+124], eax
 22:
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	mov edi, esi
 	add edi, DWORD PTR [esp+124]
@@ -319,7 +318,7 @@ vg_rsa_pkcs1_decrypt_precomputed_sha256_shani:
 	mov ecx, DWORD PTR [esp+180]
 	cmp ecx, eax
 	jae 22b
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	mov ebx, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+180]
@@ -430,9 +429,8 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	mov DWORD PTR [esp+96], eax
 	call {vg_rsa_pkcs1_decrypt_precomputed_body}
 	mov DWORD PTR [esp+100], eax
-	mov ebp, DWORD PTR [esp+248]
 	mov ecx, DWORD PTR [esp+180]
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	add esi, ecx
 	mov eax, 0
@@ -442,7 +440,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	sub ecx, 1
 	jne 20b
 	mov esi, DWORD PTR [esp+164]
-	mov ebx, ebp
+	mov ebx, DWORD PTR [esp+248]
 	add ebx, 2048
 	mov ecx, DWORD PTR [esp+180]
 21:
@@ -461,7 +459,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	mov eax, 1
 	mov DWORD PTR [esp+124], eax
 22:
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	mov edi, esi
 	add edi, DWORD PTR [esp+124]
@@ -490,7 +488,7 @@ vg_rsa_pkcs1_decrypt_precomputed:
 	mov ecx, DWORD PTR [esp+180]
 	cmp ecx, eax
 	jae 22b
-	mov esi, ebp
+	mov esi, DWORD PTR [esp+248]
 	add esi, 2048
 	mov ebx, DWORD PTR [esp+164]
 	mov ecx, DWORD PTR [esp+180]
