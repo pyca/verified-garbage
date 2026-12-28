@@ -441,8 +441,8 @@ theorem publicKey_codeSp : publicKeyP521S.all (fun i => !VG.X86_64.isa.writesSp 
 constant time and returns without secret residue. -/
 theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521.body (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyWideApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521.body ((Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 16) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords)
     { code := publicKeyP521S
       stack := 16
       verified := pk_widen (pk_verified hL hO hI)
@@ -453,7 +453,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hO : Wei
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521
-      (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
+      ((Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (16 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521S) (n := 16) (publicKey_scrubbed.body hL hO hI)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 16 Impl.Ecdsa.X86_64.p521s.combConsts
         Spec.EcKey.P521.wideScratchWords)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)

@@ -77,27 +77,16 @@ def p384SignApi : Api := p384.signApi
 /-- P-521 (`Spec/Ecdsa/P521.lean`): `vg_ecdsa_p521_sign`, in the module
 `ecdsa_p521`. At most 8 candidates whatever the hash function: each is
 unsuitable with probability under `2^-261`
-(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`. -/
-def p521 : TableInstance where
+(`n > 2^521 - 2^259`), so all 8 with probability under `2^-2088`.
+It has `words` `u64`s of working space: 8 KiB, or one of the sizes in
+`Spec/EcKey/P521.lean`, the same for all of a target's implementations. -/
+def p521 (words : Nat := EcKey.scratchWords) : TableInstance where
   ecdsa := Ecdsa.P521.inst
   tries := 8
+  scratchWords := words
 
-/-- `vg_ecdsa_p521_sign`, with 8 KiB of working space. -/
-def p521SignApi : Api := p521.signApi
-
-/-- P-521 with 24 KiB of working space, for a target with an implementation
-that needs it: all of that target's implementations take it. -/
-def p521Wide : TableInstance := { p521 with scratchWords := EcKey.P521.wideScratchWords }
-
-/-- `vg_ecdsa_p521_sign`, with 24 KiB of working space. -/
-def p521WideSignApi : Api := p521Wide.signApi
-
-/-- P-521 with 5,952 bytes of working space, for a target whose
-implementations all need no more. -/
-def p521Compact : TableInstance := { p521 with scratchWords := EcKey.P521.compactScratchWords }
-
-/-- `vg_ecdsa_p521_sign`, with 5,952 bytes of working space. -/
-def p521CompactSignApi : Api := p521Compact.signApi
+/-- `vg_ecdsa_p521_sign`, with `words` `u64`s of working space. -/
+def p521SignApi (words : Nat := EcKey.scratchWords) : Api := (p521 words).signApi
 
 /-- secp256k1 (`Spec/Ecdsa/Secp256k1.lean`): `vg_ecdsa_secp256k1_sign`, in the
 module `ecdsa_secp256k1`. At most 8 candidates whatever the hash function: each is

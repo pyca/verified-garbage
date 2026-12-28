@@ -225,8 +225,8 @@ theorem publicKeyIfma_codeSp : publicKeyP521IfmaS.all (fun i => !VG.X86_64.isa.w
 constant time and returns without secret residue. -/
 theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.body (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 24) 32 :=
-  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyWideApi)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma.body ((Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) 24) 32 :=
+  X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords)
     { code := publicKeyP521IfmaS
       stack := 24
       verified := pk_verified_ifma hL hI hII
@@ -237,7 +237,7 @@ theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve)
 theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve)
     (hI : Weierstrass.X86_64.InvSounds) (hII : Weierstrass.X86_64.InvSoundsI) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP521Ifma
-      (Spec.EcKey.P521.publicKeyWideApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (24 + 16)) 32 :=
+      ((Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.wideScratchWords).contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p521s.combConsts) (24 + 16)) 32 :=
   VG.X86_64.goFramed_scrubKs (c := publicKeyP521IfmaS) (n := 24) (publicKeyIfma_scrubbed.body hL hI hII)
     ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P521.inst 24 Impl.Ecdsa.X86_64.p521s.combConsts
         Spec.EcKey.P521.wideScratchWords)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)

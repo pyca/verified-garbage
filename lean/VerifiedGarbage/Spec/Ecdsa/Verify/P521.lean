@@ -21,10 +21,7 @@ namespace VG.Spec.Ecdsa.P521
 /-- The longer working space of `vg_ecdsa_p521_verify` in `u64`s. -/
 def wideScratchWords : Nat := 2048
 
-/-- `vg_ecdsa_p521_verify`, taking the hash function's output, with 8 KiB of working space. -/
-def verifyHashApi : Api := inst.verifyHashApi
-
-/-- `vg_ecdsa_p521_verify`, taking the hash function's output, with 16 KiB of working space. -/
-def verifyHashWideApi : Api := inst.verifyHashApi wideScratchWords
+/-- `vg_ecdsa_p521_verify`, taking the hash function's output, with `words` `u64`s of working space. -/
+def verifyHashApi (words : Nat := scratchWords) : Api := inst.verifyHashApi words
 
 end VG.Spec.Ecdsa.P521

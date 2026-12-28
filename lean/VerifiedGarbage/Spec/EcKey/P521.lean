@@ -31,13 +31,7 @@ def wideScratchWords : Nat := 3072
 /-- The shorter working space of `vg_ec_p521_public_key` in `u64`s. -/
 def compactScratchWords : Nat := 744
 
-/-- `vg_ec_p521_public_key`, with 8 KiB of working space. -/
-def publicKeyApi : Api := inst.publicKeyApi
-
-/-- `vg_ec_p521_public_key`, with 24 KiB of working space. -/
-def publicKeyWideApi : Api := inst.publicKeyApi wideScratchWords
-
-/-- `vg_ec_p521_public_key`, with 5,952 bytes of working space. -/
-def publicKeyCompactApi : Api := inst.publicKeyApi compactScratchWords
+/-- `vg_ec_p521_public_key`, with `words` `u64`s of working space. -/
+def publicKeyApi (words : Nat := scratchWords) : Api := inst.publicKeyApi words
 
 end VG.Spec.EcKey.P521

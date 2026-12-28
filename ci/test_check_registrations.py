@@ -311,6 +311,13 @@ class Go(unittest.TestCase):
         one = self.GOOD.replace(" ++\n      B.X86_64.artifacts", "")
         self.assertEqual(self.problems(one), [])
 
+    def test_a_size(self):
+        size = self.GOOD.replace("Spec.B.gApi]", "Spec.B.gApi Spec.B.words]")
+        self.assertEqual(self.problems(size), [])
+        for bad in ("Spec.B.gApi 744]", "Spec.B.gApi Spec.B.words Spec.B.words]"):
+            [p] = self.problems(self.GOOD.replace("Spec.B.gApi]", bad))
+            self.assertIn("a registration file of a Go target is", p)
+
     def test_another_file(self):
         # A Go target has one registration file, `Artifacts/Go/<T>Go.lean`.
         [p] = self.problems(self.GOOD.replace("Artifacts.Go.", "Artifacts.A."), alg="A")

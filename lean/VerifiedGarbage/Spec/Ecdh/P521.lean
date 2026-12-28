@@ -21,10 +21,7 @@ namespace VG.Spec.Ecdh.P521
 /-- The longer working space of `vg_ecdh_p521` in `u64`s. -/
 def wideScratchWords : Nat := 2048
 
-/-- `vg_ecdh_p521`, with 8 KiB of working space. -/
-def exchangeApi : Api := Instance.exchangeApi EcKey.P521.inst
-
-/-- `vg_ecdh_p521`, with 16 KiB of working space. -/
-def exchangeWideApi : Api := Instance.exchangeApi EcKey.P521.inst wideScratchWords
+/-- `vg_ecdh_p521`, with `words` `u64`s of working space. -/
+def exchangeApi (words : Nat := EcKey.scratchWords) : Api := Instance.exchangeApi EcKey.P521.inst words
 
 end VG.Spec.Ecdh.P521
