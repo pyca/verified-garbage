@@ -196,7 +196,7 @@ theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (h
     · refine ⟨(bitsAt c.n 0, size c - bitsAt c.n 0), List.mem_append_right _ (List.mem_cons_self ..), ?_⟩
       have := size_ge6 h6
       rw [bitsAt_eq, h6]
-      show 2224 ≤ 2224 ∧ 2224 + 3744 ≤ 2224 + (size c - 2224)
+      show 2224 ≤ 2240 ∧ 2240 + 3744 ≤ 2224 + (size c - 2224)
       omega
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
       refine ⟨(c.sl i, 8 * c.n), List.mem_append_left _ (List.mem_append_left _ ?_), Nat.le_refl _, Nat.le_refl _⟩
@@ -231,7 +231,7 @@ theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (h
       rw [List.mem_singleton.mp hw]
       have := VG.Proof.Ecdh.AArch64.Area.sl_last (c := c) h.1 h.2
       rw [h6] at this
-      show c.sl i + 8 * c.n ≤ 2224
+      show c.sl i + 8 * c.n ≤ 2240
       omega) (Nat.zero_le _) (show 6 * n + 6 ≤ 468 by omega) (by omega)
   refine WP.block_append_iff.2 (WP.mono (out_ok h6 hA (q3.scr hsc) (n := 0) (i := RX) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s4 ⟨v4, k4, u4⟩ => ?_)
   refine WP.block_append_iff.2 (WP.mono (out_ok h6 hA ((q3.trans k4).scr hsc) (n := 1) (i := RY) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s5 ⟨v5, k5, u5⟩ => ?_)

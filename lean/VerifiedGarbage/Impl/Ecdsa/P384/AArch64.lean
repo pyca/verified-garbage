@@ -15,7 +15,7 @@ open VG.Impl.Fe58.AArch64.Area (near)
 open VG.Impl.Ecdh.AArch64.P384Window (at_)
 
 /-- Where the base-point code's area is: right after the caller's slots. -/
-def areaG : Nat := 2224
+def areaG : Nat := 2240
 
 /-- `[k]G` for `k` from 1 to `n - 1`, in the 468 words at `areaG` (`Impl/P384/AArch64/Tree.lean`). -/
 def Cfg.combPlain (c : Cfg) : Prog isa :=
