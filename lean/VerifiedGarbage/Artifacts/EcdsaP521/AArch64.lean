@@ -119,7 +119,7 @@ namespace VG.Artifacts.EcdsaP521.AArch64
 open VG.Proof.P521.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
-  Spec.Ecdsa.P521.verifyHashApi.artifact AArch64.target {
+  (Spec.Ecdsa.P521.verifyHashApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
     code := Impl.Ecdsa.Verify.AArch64.Fn.verifyHashP521
     verified := Proof.Ecdsa.Rfc6979.AArch64.p521Verify hasLaw.law hasLaw.prime hasLaw.inv (Proof.P521.gtabOk9 hasLaw.law) }] ++
   Rfc6979.artifacts

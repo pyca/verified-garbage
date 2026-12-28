@@ -9,124 +9,124 @@ vg_p521_window_double:
 	add x29, sp, #0
 	mov v28.d[0], x30
 	mov v29.d[0], x30
-	movz x1, #1720, lsl #0
-	movz x2, #1216, lsl #0
-	movz x3, #1216, lsl #0
+	movz x1, #2800, lsl #0
+	movz x2, #2296, lsl #0
+	movz x3, #2296, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #1792, lsl #0
-	movz x2, #1144, lsl #0
-	movz x3, #1144, lsl #0
+	movz x1, #2872, lsl #0
+	movz x2, #2224, lsl #0
+	movz x3, #2224, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #1216
-	add x3, x0, #1144
-	add x4, x0, #1216
+	add x5, x0, #2296
+	add x3, x0, #2224
+	add x4, x0, #2296
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1936
-	add x3, x0, #1072
-	add x4, x0, #1720
+	add x5, x0, #3016
+	add x3, x0, #2152
+	add x4, x0, #2800
 	bl {vg_p521_sub_mod_p}
 	mov v29.d[0], x30
-	movz x1, #1864, lsl #0
-	movz x2, #1072, lsl #0
-	movz x3, #1792, lsl #0
+	movz x1, #2944, lsl #0
+	movz x2, #2152, lsl #0
+	movz x3, #2872, lsl #0
 	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #1072
-	add x3, x0, #1072
-	add x4, x0, #1720
+	add x5, x0, #2152
+	add x3, x0, #2152
+	add x4, x0, #2800
 	bl {vg_p521_add_mod_p}
 	mov v29.d[0], x30
-	movz x1, #1216, lsl #0
-	movz x2, #1216, lsl #0
-	movz x3, #1216, lsl #0
+	movz x1, #2296, lsl #0
+	movz x2, #2296, lsl #0
+	movz x3, #2296, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
 	mov v29.d[0], x30
-	movz x1, #1936, lsl #0
-	movz x2, #1936, lsl #0
-	movz x3, #1072, lsl #0
+	movz x1, #3016, lsl #0
+	movz x2, #3016, lsl #0
+	movz x3, #2152, lsl #0
 	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #1216
-	add x3, x0, #1216
-	add x4, x0, #1792
+	add x5, x0, #2296
+	add x3, x0, #2296
+	add x4, x0, #2872
 	bl {vg_p521_sub_mod_p}
-	add x5, x0, #1216
-	add x3, x0, #1216
-	add x4, x0, #1720
+	add x5, x0, #2296
+	add x3, x0, #2296
+	add x4, x0, #2800
 	bl {vg_p521_sub_mod_p}
-	add x5, x0, #2080
-	add x3, x0, #1936
-	add x4, x0, #1936
+	add x5, x0, #3160
+	add x3, x0, #3016
+	add x4, x0, #3016
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1936
-	add x3, x0, #2080
-	add x4, x0, #1936
+	add x5, x0, #3016
+	add x3, x0, #3160
+	add x4, x0, #3016
 	bl {vg_p521_add_mod_p}
 	mov v29.d[0], x30
-	movz x1, #1792, lsl #0
-	movz x2, #1792, lsl #0
-	movz x3, #1792, lsl #0
+	movz x1, #2872, lsl #0
+	movz x2, #2872, lsl #0
+	movz x3, #2872, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #2008
-	add x3, x0, #1864
-	add x4, x0, #1864
+	add x5, x0, #3088
+	add x3, x0, #2944
+	add x4, x0, #2944
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #2008
-	add x3, x0, #2008
-	add x4, x0, #2008
+	add x5, x0, #3088
+	add x3, x0, #3088
+	add x4, x0, #3088
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #2008
-	add x3, x0, #2008
-	add x4, x0, #2008
+	add x5, x0, #3088
+	add x3, x0, #3088
+	add x4, x0, #3088
 	bl {vg_p521_add_mod_p}
 	mov v29.d[0], x30
-	movz x1, #1072, lsl #0
-	movz x2, #1936, lsl #0
-	movz x3, #1936, lsl #0
+	movz x1, #2152, lsl #0
+	movz x2, #3016, lsl #0
+	movz x3, #3016, lsl #0
 	bl {vg_p521_sqr_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #1864
-	add x3, x0, #1864
-	add x4, x0, #1864
+	add x5, x0, #2944
+	add x3, x0, #2944
+	add x4, x0, #2944
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1864
-	add x3, x0, #1864
-	add x4, x0, #1864
+	add x5, x0, #2944
+	add x3, x0, #2944
+	add x4, x0, #2944
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1072
-	add x3, x0, #1072
-	add x4, x0, #2008
+	add x5, x0, #2152
+	add x3, x0, #2152
+	add x4, x0, #3088
 	bl {vg_p521_sub_mod_p}
-	add x5, x0, #1792
-	add x3, x0, #1792
-	add x4, x0, #1792
+	add x5, x0, #2872
+	add x3, x0, #2872
+	add x4, x0, #2872
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1792
-	add x3, x0, #1792
-	add x4, x0, #1792
+	add x5, x0, #2872
+	add x3, x0, #2872
+	add x4, x0, #2872
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1792
-	add x3, x0, #1792
-	add x4, x0, #1792
+	add x5, x0, #2872
+	add x3, x0, #2872
+	add x4, x0, #2872
 	bl {vg_p521_add_mod_p}
-	add x5, x0, #1144
-	add x3, x0, #1864
-	add x4, x0, #1072
+	add x5, x0, #2224
+	add x3, x0, #2944
+	add x4, x0, #2152
 	bl {vg_p521_sub_mod_p}
 	mov v29.d[0], x30
-	movz x1, #1144, lsl #0
-	movz x2, #1936, lsl #0
-	movz x3, #1144, lsl #0
+	movz x1, #2224, lsl #0
+	movz x2, #3016, lsl #0
+	movz x3, #2224, lsl #0
 	bl {vg_p521_mul_mod_p}
 	umov x30, v29.d[0]
-	add x5, x0, #1144
-	add x3, x0, #1144
-	add x4, x0, #1792
+	add x5, x0, #2224
+	add x3, x0, #2224
+	add x4, x0, #2872
 	bl {vg_p521_sub_mod_p}
 	umov x30, v28.d[0]
 	ldp x29, x30, [sp], #16

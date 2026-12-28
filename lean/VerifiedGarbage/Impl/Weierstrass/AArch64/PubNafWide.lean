@@ -27,6 +27,16 @@ def prepStep9 (n : Nat) : Prog isa :=
 `K.bits`. -/
 def prep9 (K : WinCfg) (src : Nat) : Prog isa :=
  .seq (.block (prepInit9 K src)) (.loop (prepStep9 K.M.n) (.nonzero .x .x19))
+/-- A digit of width five beside one of width nine: its low seven bits above the lowest bit of that one's high byte, which is its
+sign. -/
+def storeP (n : Nat) : List Instr :=
+  [.ldrb .x3 .x20 1, .logic .and .x .x3 .x3 (cst n 3), .lsl .x .x4 .x2 1, .logic .orr .x .x3 .x3 .x4, .strb .x3 .x20 1,
+    .addImm .x .x20 .x20 2]
+def prepStepP (n : Nat) : Prog isa :=
+  .seq (chooseDigit n) (.block (storeP n ++ subtractShift n ++ [decCounter]))
+/-- The digits of width five of the scalar at `src`, into the words of `prep9`. -/
+def prepP (K : WinCfg) (src : Nat) : Prog isa :=
+ .seq (.block (prepInit K src)) (.loop (prepStepP K.M.n) (.nonzero .x .x19))
 /-- Public width-five or width-seven recoding; the width is fixed at emission. -/
 def prep (K : WinCfg) (src w : Nat) : Prog isa :=
  if w=7 then prep7 K src else PubNaf.prep K src
