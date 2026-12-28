@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_crt_precomputed() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkRIlYIIloJIlwKIl4LInHi3QkDItMJBAPtgaJ8wHLg+sBD7YTicOD6wHB6x+JzYPtQMHNGAHFge2AAAAAwe0fg+IBg/IBCdMJ64P7AA=="
+        r#".base64 "i0QkRIlYIIloJIlwKIl4LInHi3QkDItMJBAPtgaJ8wHLg+sBD7YTicOD6wHB6x+D4gGD8gEJ04nKg+pAwcoYAcKB6oAAAADB6h8J04P7AA=="
 je 20f
 .base64 "i3QkBItMJAi4AAAAAA=="
 22:

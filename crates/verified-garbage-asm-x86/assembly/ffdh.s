@@ -366,16 +366,16 @@ vg_ffdh_check_domain:
 	mov ebx, eax
 	sub ebx, 1
 	shr ebx, 31
-	mov ebp, ecx
-	sub ebp, 64
-	ror ebp, 24
-	add ebp, eax
-	sub ebp, 128
-	shr ebp, 31
 	and edx, 1
 	xor edx, 1
 	or ebx, edx
-	or ebx, ebp
+	mov edx, ecx
+	sub edx, 64
+	ror edx, 24
+	add edx, eax
+	sub edx, 128
+	shr edx, 31
+	or ebx, edx
 	cmp ebx, 0
 	je 252f
 	mov eax, 0

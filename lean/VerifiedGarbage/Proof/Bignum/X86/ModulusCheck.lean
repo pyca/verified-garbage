@@ -27,21 +27,16 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Bignum.X86 VG.Proof.Mont.X86
 
 theorem modulusFinish_ok (s : State) :
     WP isa (.block modulusFinish) s fun t =>
-      t.zf = some ((s.gpr .ebx ||| ((s.gpr .edx &&& 1) ^^^ 1) ||| s.gpr .ebp) == 0) ∧
-      t.mem = s.mem ∧ Keeps [.edx, .ebx] s t := by
+      t.zf = some ((s.gpr .ebx ||| s.gpr .edx) == 0) ∧
+      t.mem = s.mem ∧ Keeps [.ebx] s t := by
   unfold modulusFinish
-  refine wp_logicS (.inl rfl) rfl fun s₁ u₁ => ?_
-  refine wp_logicS (.inr rfl) rfl fun s₂ u₂ => ?_
-  refine wp_orS rfl fun s₃ u₃ => ?_
-  refine wp_orS rfl fun s₄ u₄ => ?_
+  refine wp_orS rfl fun s₁ u₁ => ?_
   refine wp_cmpS rfl fun t ft zt => WP.block_nil ?_
   refine ⟨?_, ?_, ?_⟩
-  · have subzero : s₄.gpr .ebx - (0 : BitVec 32) = s₄.gpr .ebx := BitVec.sub_zero _
-    rw [zt, subzero, u₄.gpr, u₃.gpr, u₂.other .ebx (by decide), u₁.other .ebx (by decide),
-      u₂.gpr, u₁.gpr, u₃.other .ebp (by decide), u₂.other .ebp (by decide), u₁.other .ebp (by decide)]
-    rfl
-  · rw [ft.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  · exact ((((u₁.keeps.mono (by decide)).widen u₂.keeps).widen u₃.keeps).widen u₄.keeps).trans (ft.keeps _)
+  · have subzero : s₁.gpr .ebx - (0 : BitVec 32) = s₁.gpr .ebx := BitVec.sub_zero _
+    rw [zt, subzero, u₁.gpr]
+  · rw [ft.mem, u₁.mem]
+  · exact (u₁.keeps.mono (by decide)).trans (ft.keeps _)
 
 end VG.Proof.Bignum.X86
 
@@ -75,31 +70,39 @@ theorem rotate_threshold (k : BitVec 32) (hk : 64 ≤ k.toNat) (hk' : k.toNat �
 theorem modulusBounds_ok (s : State) (hk : 64 ≤ (s.gpr .ecx).toNat)
     (hk' : (s.gpr .ecx).toNat ≤ 1024) :
     WP isa (.block modulusBounds) s fun t =>
-      t.gpr .ebx = (s.gpr .eax - 1) >>> 31 ∧
-      t.gpr .ebp = ((((s.gpr .ecx - 64) <<< 8) + s.gpr .eax) - 128) >>> 31 ∧
-      t.mem = s.mem ∧ Keeps [.ebx, .ebp] s t := by
+      t.gpr .ebx = (s.gpr .eax - 1) >>> 31 ||| ((s.gpr .edx &&& 1) ^^^ 1) ∧
+      t.gpr .edx = ((((s.gpr .ecx - 64) <<< 8) + s.gpr .eax) - 128) >>> 31 ∧
+      t.mem = s.mem ∧ Keeps [.ebx, .edx] s t := by
   unfold modulusBounds
   refine wp_movS rfl fun s₁ u₁ _ => ?_
   refine wp_subS rfl fun s₂ u₂ _ => ?_
   refine wp_shr (by decide) fun s₃ u₃ _ => ?_
-  refine wp_movS rfl fun s₄ u₄ _ => ?_
-  refine wp_subS rfl fun s₅ u₅ _ => ?_
-  refine wp_ror (by decide) fun s₆ u₆ => ?_
-  refine wp_addS rfl fun s₇ u₇ _ => ?_
+  refine wp_logicS (.inl rfl) rfl fun s₄ u₄ => ?_
+  refine wp_logicS (.inr rfl) rfl fun s₅ u₅ => ?_
+  refine wp_orS rfl fun s₆ u₆ => ?_
+  refine wp_movS rfl fun s₇ u₇ _ => ?_
   refine wp_subS rfl fun s₈ u₈ _ => ?_
-  refine wp_shr (by decide) fun t u₉ _ => WP.block_nil ?_
+  refine wp_ror (by decide) fun s₉ u₉ => ?_
+  refine wp_addS rfl fun s₁₀ u₁₀ _ => ?_
+  refine wp_subS rfl fun s₁₁ u₁₁ _ => ?_
+  refine wp_shr (by decide) fun t u₁₂ _ => WP.block_nil ?_
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [u₉.other .ebx (by decide), u₈.other .ebx (by decide), u₇.other .ebx (by decide),
-      u₆.other .ebx (by decide), u₅.other .ebx (by decide), u₄.other .ebx (by decide),
-      u₃.gpr, u₂.gpr, u₁.gpr]
-  · rw [u₉.gpr, u₈.gpr, u₇.gpr, u₆.gpr, u₅.gpr, u₄.gpr,
+  · rw [u₁₂.other .ebx (by decide), u₁₁.other .ebx (by decide), u₁₀.other .ebx (by decide),
+      u₉.other .ebx (by decide), u₈.other .ebx (by decide), u₇.other .ebx (by decide),
+      u₆.gpr, u₅.gpr, u₄.gpr, u₅.other .ebx (by decide), u₄.other .ebx (by decide),
+      u₃.gpr, u₂.gpr, u₁.gpr, u₃.other .edx (by decide), u₂.other .edx (by decide), u₁.other .edx (by decide)]
+    rfl
+  · rw [u₁₂.gpr, u₁₁.gpr, u₁₀.gpr, u₉.gpr, u₈.gpr, u₇.gpr,
+      u₆.other .ecx (by decide), u₅.other .ecx (by decide), u₄.other .ecx (by decide),
       u₃.other .ecx (by decide), u₂.other .ecx (by decide), u₁.other .ecx (by decide),
+      u₉.other .eax (by decide), u₈.other .eax (by decide), u₇.other .eax (by decide),
       u₆.other .eax (by decide), u₅.other .eax (by decide), u₄.other .eax (by decide),
       u₃.other .eax (by decide), u₂.other .eax (by decide), u₁.other .eax (by decide),
       rotate_threshold _ hk hk']
-  · rw [u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  · exact ((((((((u₁.keeps.mono (by decide)).widen u₂.keeps).widen u₃.keeps).widen
-      u₄.keeps).widen u₅.keeps).widen u₆.keeps).widen u₇.keeps).widen u₈.keeps).widen u₉.keeps
+  · rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  · exact (((((((((((u₁.keeps.mono (by decide)).widen u₂.keeps).widen u₃.keeps).widen
+      u₄.keeps).widen u₅.keeps).widen u₆.keeps).widen u₇.keeps).widen u₈.keeps).widen u₉.keeps).widen
+      u₁₀.keeps).widen u₁₁.keeps).widen u₁₂.keeps
 
 end VG.Proof.Bignum.X86
 
@@ -193,7 +196,7 @@ theorem modulusCheck_ok (s : State) {k : Nat}
   refine WP.mono (modulusFinish_ok v) fun t ⟨Z, Mt, Kt⟩ => ?_
   refine ⟨?_, Mt.trans (Mv.trans M),
     ((K.mono (by decide)).trans (Kv.mono (by decide))).trans (Kt.mono (by decide))⟩
-  rw [Z, low, top, Kv.1 .edx (by decide), modulusCheck_value _ _ _
+  rw [Z, low, top, modulusCheck_value _ _ _
     (by rw [firstNat]; exact (s.mem _).isLt) (by rw [countNat]; exact hk) (by rw [countNat]; exact hk'),
     firstNat, lastNat, countNat]
   rw [modulusValid_iff (bytesAt_length _ _ _) hk hk']

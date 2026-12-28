@@ -30,7 +30,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkLIkYiWgEiXAIiXgMiceLdCQUi0wkGA+2BonzAcuD6wEPthOJw4PrAcHrH4nNg+1Awc0YAcWB7YAAAADB7R+D4gGD8gEJ0wnrg/sA"
+        r#".base64 "i0QkLIkYiWgEiXAIiXgMiceLdCQUi0wkGA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
 je 20f
 .base64 "i3QkBItMJAi4AAAAAA=="
 22:
@@ -1436,7 +1436,7 @@ jne 2427b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkRIkYiWgEiXAIiXgMiceLdCQEi0wkCA+2BonzAcuD6wEPthOJw4PrAcHrH4nNg+1Awc0YAcWB7YAAAADB7R+D4gGD8gEJ0wnrg/sA"
+        r#".base64 "i0QkRIkYiWgEiXAIiXgMiceLdCQEi0wkCA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
 je 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -2146,7 +2146,7 @@ jmp 29f
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkPIkYiWgEiXAIiXgMiceLdCQci0wkIA+2BonzAcuD6wEPthOJw4PrAcHrH4nNg+1Awc0YAcWB7YAAAADB7R+D4gGD8gEJ0wnrg/sA"
+        r#".base64 "i0QkPIkYiWgEiXAIiXgMiceLdCQci0wkIA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
 je 20f
 .base64 "i3QkBItMJAi4AAAAAA=="
 22:
@@ -2969,7 +2969,7 @@ jne 2246b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_public_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIkYiWgEiXAIiXgMiceLdCQMi0wkEA+2BonzAcuD6wEPthOJw4PrAcHrH4nNg+1Awc0YAcWB7YAAAADB7R+D4gGD8gEJ0wnrg/sA"
+        r#".base64 "i0QkFIkYiWgEiXAIiXgMiceLdCQMi0wkEA+2BonzAcuD6wEPthOJw4PrAcHrH4PiAYPyAQnTicqD6kDByhgBwoHqgAAAAMHqHwnTg/sA"
 je 20f
 .base64 "i3QkBItMJAgByQHJAcm4AAAAAA=="
 22:

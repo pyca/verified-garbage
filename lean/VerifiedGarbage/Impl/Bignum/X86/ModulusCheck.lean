@@ -18,12 +18,12 @@ def modulusRead : List Instr :=
 
 def modulusBounds : List Instr :=
   [.mov .ebx (.reg .eax), .alu .sub .ebx (.imm 1), .shift .shr .ebx 31,
-   .mov .ebp (.reg .ecx), .alu .sub .ebp (.imm 64), .shift .ror .ebp 24,
-   .alu .add .ebp (.reg .eax), .alu .sub .ebp (.imm 128), .shift .shr .ebp 31]
+   .alu .and .edx (.imm 1), .alu .xor .edx (.imm 1), .alu .or .ebx (.reg .edx),
+   .mov .edx (.reg .ecx), .alu .sub .edx (.imm 64), .shift .ror .edx 24,
+   .alu .add .edx (.reg .eax), .alu .sub .edx (.imm 128), .shift .shr .edx 31]
 
 def modulusFinish : List Instr :=
-  [.alu .and .edx (.imm 1), .alu .xor .edx (.imm 1), .alu .or .ebx (.reg .edx),
-   .alu .or .ebx (.reg .ebp), .alu .cmp .ebx (.imm 0)]
+  [.alu .or .ebx (.reg .edx), .alu .cmp .ebx (.imm 0)]
 
 def modulusCheck : List Instr := modulusRead ++ modulusBounds ++ modulusFinish
 
