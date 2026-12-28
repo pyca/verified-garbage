@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Aes.Vperm
 public import VerifiedGarbage.Proof.Aes.X86.Common
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 import VerifiedGarbage.Proof.Framework.X86.ByteMap
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.Sse
 import VerifiedGarbage.Proof.Framework.X86.RegUpd
 import VerifiedGarbage.Proof.Framework.X86.SseRegUpd
@@ -770,7 +771,7 @@ structure Args (k N : Nat) (B : BitVec 32) (s₀ : State) : Prop where
   arg : s₀.mem.readW (addr (s₀.gpr .esp) (4 + 4 * k)) 32 = B
 
 theorem savedRegs_mem {d : Dir} {p : Reg × Nat} (hp : p ∈ d.savedRegs) :
-    p = (.ebx, d.saved) ∨ p = (.esi, d.saved + 4) ∨ p = (.ebp, d.saved + 8) ∨ p = (.edi, d.saved + 12) := by
+    p = (.ebx, d.saved) ∨ p = (.esi, d.saved + 4) ∨ p = (.edi, d.saved + 12) := by
   unfold Dir.savedRegs at hp
   split at hp
   · simpa only [List.mem_cons, List.not_mem_nil, or_false] using hp
@@ -806,7 +807,7 @@ theorem TabSt.store {s s' : State} {n o w : Nat} (h : TabSt d all B s₀ n s) (h
     rw [hm]
     refine h.saved.of_readW fun p hp => ?_
     have hp' : d.saved ≤ p.2 ∧ p.2 + 4 ≤ d.saved + 16 := by
-      rcases savedRegs_mem hp with rfl | rfl | rfl | rfl <;> exact ⟨by omega_using [], by omega_using []⟩
+      rcases savedRegs_mem hp with rfl | rfl | rfl <;> exact ⟨by omega_using [], by omega_using []⟩
     exact Mem.readW_writeW_sep (Region.Disjoint.sep (r₁ := ⟨addr B p.2, 4⟩) (r₂ := ⟨addr B o, w / 8⟩)
       (part_disj hfit hp'.2 (by omega_using [hw]) (.inr (by omega_using [hw, hp'])))
       (Region.contains_self _ _) (Region.contains_self _ _)) (by decide)
@@ -1106,7 +1107,7 @@ theorem setup_ok {d : Dir} {all : List (BitVec 128)} (hd : SetupOk d all) {k N :
   have e₁ : s₁.gpr .eax = B := u₁.gpr.trans ha.arg
   have hfits : Spill.Fits (d.saved + 16) d.savedRegs := by
     refine ⟨fun p hp => ?_, ?_⟩
-    · rcases savedRegs_mem hp with rfl | rfl | rfl | rfl <;> omega_using []
+    · rcases savedRegs_mem hp with rfl | rfl | rfl <;> omega_using []
     · unfold Dir.savedRegs
       split
       swap
@@ -1123,7 +1124,7 @@ theorem setup_ok {d : Dir} {all : List (BitVec 128)} (hd : SetupOk d all) {k N :
   have hm : s₃.mem = Spill.saveMem s₀.mem (addr B) s₀.gpr d.savedRegs := by
     rw [u₃.mem, u₂.mem, u₁.mem]
     refine Spill.saveMem_congr _ _ (fun _ _ => rfl) fun p hp => u₁.other _ ?_
-    rcases savedRegs_mem hp with rfl | rfl | rfl | rfl <;> exact Reg.noConfusion
+    rcases savedRegs_mem hp with rfl | rfl | rfl <;> exact Reg.noConfusion
   have h₃ : TabSt d all B s₀ 0 s₃ :=
     { edi := by rw [u₃.gpr, u₂.gpr, e₁]
       esp := by rw [u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
@@ -1626,31 +1627,24 @@ theorem CoreIn.of_frame {s s' : State} (h : CoreIn d all N B R sk s) (hedi : s'.
   argIn := by rw [hrd, hwr, hesp]; exact h.argIn
   arg := by rw [hesp]; exact (hf.readW (Region.contains_self _ _) hA (by decide)).trans h.arg
 
-/-- The callee-saved registers restored. -/
+/-- The callee-saved registers restored, but `ebp`, which the code keeps. -/
 theorem restore_ok {s : State} (hedi : s.gpr .edi = B) (hesp : s.gpr .esp = s₀.gpr .esp) (hfit : B.toNat + N ≤ 2 ^ 32)
     (hN : d.saved + 16 ≤ N) (hscr : reg32 B N ∈ s.wr) (hk : d.keep = true)
     (hs : Spill.Saved s.mem (addr B) s₀.gpr d.savedRegs) :
-    WP isa (.block d.restore) s fun s' => s'.mem = s.mem ∧ ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r := by
+    WP isa (.block d.restore) s fun s' => s'.mem = s.mem ∧
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) := by
   rw [show d.restore = Spill.restoreCode .edi
-    ([(.ebx, d.saved), (.esi, d.saved + 4), (.ebp, d.saved + 8)] ++ [(.edi, d.saved + 12)]) ++ [] by
+    ([(.ebx, d.saved), (.esi, d.saved + 4)] ++ [(.edi, d.saved + 12)]) ++ [] by
       rw [Dir.restore, Dir.savedRegs, ite_eq_left hk]; rfl]
   rw [Dir.savedRegs, ite_eq_left hk] at hs
   refine Spill.restoreBase_ok _ (fun p hp => ?_) (fun p hp => ?_) (by rw [hedi]; exact hs) fun s' u =>
-    WP.block_nil ⟨u.mem, fun r hr => ?_⟩
+    WP.block_nil ⟨u.mem, fun hbp => u.abiFp (by simp [calleeSaved]) (by simp) hesp hbp⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl <;> exact Reg.noConfusion
+    rcases hp with rfl | rfl <;> exact Reg.noConfusion
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hp
     rw [hedi]
-    rcases hp with rfl | rfl | rfl | rfl <;>
+    rcases hp with rfl | rfl | rfl <;>
       exact in_rd (in_reg hscr hfit (by omega_using [hN]) (by decide))
-  · by_cases hr' : r = .esp
-    · subst hr'
-      exact (u.other _ (by simp)).trans hesp
-    · refine u.regs r ?_
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-        or_false]
-      rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp_all
 
 end
 

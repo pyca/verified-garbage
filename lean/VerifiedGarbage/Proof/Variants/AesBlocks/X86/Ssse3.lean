@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Aes.X86.BlocksVariant
 public import VerifiedGarbage.Proof.Aes.X86.Vperm
 import VerifiedGarbage.Proof.Aes.X86.Vperm.Lit
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
 import VerifiedGarbage.Proof.Framework.X86.Lit
 import VerifiedGarbage.Proof.Framework.Lit
@@ -243,7 +244,7 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
       rw [h.esp]
       exact (hp.aD.sub_left (argSub hp (i := 1) (by decide))).sub_right hsub
     · refine h.saved.of_frame hf' (R := ⟨addr (bScrP s₀) d.saved, 16⟩) (fun q hq => ?_) (fun r hr => ?_)
-      · rcases savedRegs_mem hq with rfl | rfl | rfl | rfl <;>
+      · rcases savedRegs_mem hq with rfl | rfl | rfl <;>
           exact part_contains fB (by omega_using [hsl, hsv]) (by omega_using []) (by omega_using []) (by decide)
       · simp only [List.mem_singleton] at hr; subst hr
         exact hdB _ _ (by omega_using [hsl, hsv])
@@ -267,12 +268,13 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
       exact congrArg some (decide_eq_decide.mpr (by omega_using [hc]))
 
 /-- The functions of whole blocks. -/
-theorem blocks_ok (hd : CryptOk d all F) (hk : d.keep = true) (hp : BPre s₀) :
+theorem blocks_ok (hd : CryptOk d all F) (hk : d.keep = true) (hfp : noFp d.blocks = true) (hp : BPre s₀) :
     WP isa d.blocks s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Aes.blocksX86 F).post s₀ s' ∧
       Frame [bDatR s₀, reg32 (bScrP s₀) (d.saved + 16)] s₀.mem s'.mem := by
   have hsl := hd.setup.le
   have hsv : d.saved = d.slots + 240 := rfl
   have hN : d.saved + 16 ≤ 2048 := by omega_using [hsl, hsv]
+  refine WP.of_fp hfp ?_
   refine WP.seq (WP.mono (start_ok hd hp) fun s₁ w₁ => WP.seq (WP.mono w₁ fun s₂ ⟨sk, hcore, w₂⟩ =>
     WP.seq (WP.mono w₂ fun s₃ ⟨h₃, z₃⟩ => ?_)))
   refine WP.seq (WP.mono (Q := BInv d all F sk s₀ (bN s₀)) ?_ fun s₄ h₄ => ?_)
@@ -287,7 +289,7 @@ theorem blocks_ok (hd : CryptOk d all F) (hk : d.keep = true) (hp : BPre s₀) :
       · exact .inr ⟨by simp [eval, z, e], bN s₀ - (c + 1), by omega_using [hn, hc], c + 1, rfl,
           by omega_using [hc, e], i'⟩
   · refine WP.mono (restore_ok h₄.core.edi h₄.esp hp.fB hN (by rw [h₄.wr]; exact (args_of hp).scr) hk h₄.saved)
-      fun s' ⟨m, g⟩ => ⟨⟨g, ?_⟩, ?_, by rw [m]; exact h₄.frame⟩
+      fun s' ⟨m, g⟩ hbp => ⟨⟨g hbp, ?_⟩, ?_, by rw [m]; exact h₄.frame⟩
     · rw [m]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -304,12 +306,12 @@ theorem blocks_ok (hd : CryptOk d all F) (hk : d.keep = true) (hp : BPre s₀) :
       exact hb
 
 /-- Beyond `W` bytes it leaves the scratch buffer as it was. -/
-theorem unwritten (hd : CryptOk d all F) (hk : d.keep = true) (s : State) (hs : (Proof.Aes.blocksX86 F).pre s) (t : List Leak) (s' : State)
+theorem unwritten (hd : CryptOk d all F) (hk : d.keep = true) (hfp : noFp d.blocks = true) (s : State) (hs : (Proof.Aes.blocksX86 F).pre s) (t : List Leak) (s' : State)
     (he : Exec isa d.blocks s t s') : ∀ i, d.saved + 16 ≤ i → i < 2048 →
       s'.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i) = s.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i) := by
   obtain hp := BPre.of hs
   have fB := hp.fB
-  obtain ⟨t', s'', he', -, -, hf⟩ := blocks_ok hd hk hp
+  obtain ⟨t', s'', he', -, -, hf⟩ := blocks_ok hd hk hfp hp
   obtain ⟨-, rfl⟩ := Exec.det he he'
   intro i h1 hi
   refine hf _ fun r hr hc => ?_
@@ -320,9 +322,9 @@ theorem unwritten (hd : CryptOk d all F) (hk : d.keep = true) (s : State) (hs : 
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show i < 2 ^ 64 by omega_using [hi])] at hc
     omega_using [h1, hc]
 
-theorem correct (hd : CryptOk d all F) (hk : d.keep = true) (s : State) (hs : (Proof.Aes.blocksX86 F).pre s) :
+theorem correct (hd : CryptOk d all F) (hk : d.keep = true) (hfp : noFp d.blocks = true) (s : State) (hs : (Proof.Aes.blocksX86 F).pre s) :
     ∃ t s', Exec isa d.blocks s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 F).post s s' := by
-  obtain ⟨t, s', he, ha, hq, -⟩ := blocks_ok hd hk (BPre.of hs)
+  obtain ⟨t, s', he, ha, hq, -⟩ := blocks_ok hd hk hfp (BPre.of hs)
   exact ⟨t, s', he, ha, hq⟩
 
 end
@@ -335,28 +337,32 @@ theorem decrypt_ct : ConstantTime isa (Proof.Aes.blocksX86 Spec.Aes.invCipher).p
     (Proof.Aes.blocksX86 Spec.Aes.invCipher).pub decryptBlocks :=
   VG.Taint.constantTime (A := sseTaint) blocksτ₀ (fun _ _ h₁ h₂ hp => blocks_agree₀ h₁ h₂ hp) (by taint_decide)
 
+theorem encrypt_noFp : noFp encryptBlocks = true := by lit_decide
+
+theorem decrypt_noFp : noFp decryptBlocks = true := by lit_decide
+
 /-- The implementation. -/
 def variant : Proof.Aes.X86.BlocksImpl where
   enc := ⟨"vg_aes_encrypt_blocks_ssse3", encryptBlocks⟩
   encStack := by lit_decide
-  encOk := correct Enc.cryptOk rfl
+  encOk := correct Enc.cryptOk rfl encrypt_noFp
   encCt := encrypt_ct
   encNosp := NoSp.of_all (by lit_decide)
   encSpSafe := Code.all_of_spTest (by lit_decide)
   encScrub := by lit_decide
   dec := ⟨"vg_aes_decrypt_blocks_ssse3", decryptBlocks⟩
   decStack := by lit_decide
-  decOk := correct Dec.cryptOk rfl
+  decOk := correct Dec.cryptOk rfl decrypt_noFp
   decCt := decrypt_ct
   decNosp := NoSp.of_all (by lit_decide)
   decSpSafe := Code.all_of_spTest (by lit_decide)
   decScrub := by lit_decide
   encWritten := 480
   encWrittenLe := by decide
-  encWrittenOk := unwritten Enc.cryptOk rfl
+  encWrittenOk := unwritten Enc.cryptOk rfl encrypt_noFp
   decWritten := 720
   decWrittenLe := by decide
-  decWrittenOk := unwritten Dec.cryptOk rfl
+  decWrittenOk := unwritten Dec.cryptOk rfl decrypt_noFp
   suffix := "_ssse3"
   features := ["ssse3"]
   expand := Proof.Aes.X86.Ctr32Impl.scalar.expand

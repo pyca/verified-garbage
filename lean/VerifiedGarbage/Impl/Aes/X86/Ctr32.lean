@@ -29,8 +29,9 @@ def subI (d : Reg) (v : BitVec 32) : Instr := .alu .sub d (.imm v)
 def addR (d s : Reg) : Instr := .alu .add d (.reg s)
 def subR (d s : Reg) : Instr := .alu .sub d (.reg s)
 
-/-- The callee-saved registers, and their offsets in the scratch buffer. -/
-def savedRegs : List (Reg × Nat) := [(.ebx, 256), (.esi, 260), (.edi, 264), (.ebp, 268)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and
+their offsets in the scratch buffer (268 is unused). -/
+def savedRegs : List (Reg × Nat) := [(.ebx, 256), (.esi, 260), (.edi, 264)]
 
 /-- Load the scratch pointer (argument `k`) into `edi`, saving the registers. -/
 def saveRegs (k : Nat) : List Instr :=
@@ -39,8 +40,7 @@ def saveRegs (k : Nat) : List Instr :=
 
 /-- Restore the registers (`edi`, the base, last). -/
 def restoreRegs : List Instr :=
-  [.mov .ebx (.mem (at_ .edi 256)), .mov .esi (.mem (at_ .edi 260)), .mov .ebp (.mem (at_ .edi 268)),
-   .mov .edi (.mem (at_ .edi 264))]
+  [.mov .ebx (.mem (at_ .edi 256)), .mov .esi (.mem (at_ .edi 260)), .mov .edi (.mem (at_ .edi 264))]
 
 /-- `d := 2ᵏ d`. -/
 def dbl (d : Reg) (k : Nat) : List Instr := (List.range k).map fun _ => addR d d

@@ -9,6 +9,7 @@ public import VerifiedGarbage.Spec.Gcm.Contract
 import VerifiedGarbage.Proof.Gcm.Spec
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
@@ -817,7 +818,8 @@ theorem ctrPtrs_ok (h : CtrEnv s₀ B C S Sp D E R n w) {s : State} (hs : CtrSta
 theorem ctrEnd_ok (h : CtrEnv s₀ B C S Sp D E R n w) {s₂ s : State} (h₂ : CtrStart s₀ B C S E R n w s₂)
     (hi : CInv s₀.rd s₀.wr B S E Sp D R n w (Spec.Gcm.blockAt s₀.mem (C.setWidth 64)) s₂.mem s₀.gpr 0 s)
     (hz : s.zf = some (decide (n = 0))) :
-    WP isa (.seq (.ite .e (.block []) (.loop group .ne)) (.block restoreRegs)) s fun s' => abiPreserved s₀ s' ∧
+    WP isa (.seq (.ite .e (.block []) (.loop group .ne)) (.block restoreRegs)) s fun s' =>
+      s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s' ∧
       Spec.Gcm.blocksAt s'.mem (D.setWidth 64) n =
         Spec.Gcm.ctr32 (Spec.Gcm.aesWith R w) (Spec.Gcm.blockAt s₀.mem (C.setWidth 64))
           (Spec.Gcm.blocksAt s₀.mem (Sp.setWidth 64) n) ∧
@@ -833,8 +835,8 @@ theorem ctrEnd_ok (h : CtrEnv s₀ B C S Sp D E R n w) {s₂ s : State} (h₂ : 
     exact hi
   · exact groups_ok h.env h.data h.src hi (Nat.pos_of_ne_zero (by simpa using hb))
   refine WP.mono (restoreRegs_ok h₈.good.edi fB (by rw [h₈.good.wr]; exact h.env.scr) h₈.kept.saved)
-    fun s₉ r₉ => ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · exact r₉.abi (by decide) (by decide) (h₈.good.esp.trans h.esp.symm)
+    fun s₉ r₉ hbp => ⟨⟨?_, ?_⟩, ?_, ?_⟩
+  · exact r₉.abiFp (by decide) (by decide) (h₈.good.esp.trans h.esp.symm) hbp
   · rw [r₉.mem, h₈.kept.frame.readW (r := retR s₀) (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
     · exact h₂.frame.readW (r := retR s₀) (Region.contains_self _ _) (h.dis h.rB h.rC) (by decide)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -857,6 +859,7 @@ end
 theorem correct_ctr {s₀ : State} (hp : GPre true s₀) :
     WP isa ctr32To s₀ fun s' => abiPreserved s₀ s' ∧ ctrPost true s₀ s' := by
   have h := CtrEnv.of hp
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.seq (WP.mono (ctrStart_ok h) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (ctrPtrs_ok h h₁) fun s₂ h₂ => ?_)
   exact WP.seq (WP.mono h₂ fun s₃ ⟨hi, hz⟩ => ctrEnd_ok h h₁ hi hz)

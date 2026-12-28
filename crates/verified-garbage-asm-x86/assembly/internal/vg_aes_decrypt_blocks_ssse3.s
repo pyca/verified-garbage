@@ -8,7 +8,6 @@ vg_aes_decrypt_blocks_ssse3:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax+704], ebx
 	mov DWORD PTR [eax+708], esi
-	mov DWORD PTR [eax+712], ebp
 	mov DWORD PTR [eax+716], edi
 	mov edi, eax
 	mov eax, 218628480
@@ -389,7 +388,6 @@ vg_aes_decrypt_blocks_ssse3:
 21:
 	mov ebx, DWORD PTR [edi+704]
 	mov esi, DWORD PTR [edi+708]
-	mov ebp, DWORD PTR [edi+712]
 	mov edi, DWORD PTR [edi+716]
 	ret
 	.p2align 6

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Aes.X86.VariantProof
 public import VerifiedGarbage.Proof.Aes.X86.Vperm
 import VerifiedGarbage.Proof.Aes.X86.Vperm.Lit
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Aes.X86.Ctr32
 import VerifiedGarbage.Proof.Aes.X86.AesNi.Arith
 import VerifiedGarbage.Proof.Aes.X86.AesNi.Counters
@@ -338,7 +339,7 @@ theorem ctrArgs_ok (hp : GPre true s₀ B) (hB : 496 ≤ B) {sk : Nat → BitVec
       rcases hr with rfl | rfl
       · exact hp.aC.sub_left hA
       · exact (hp.aB.sub_left hA).sub_right hPB
-    · rcases savedRegs_mem hq with rfl | rfl | rfl | rfl <;>
+    · rcases savedRegs_mem hq with rfl | rfl | rfl <;>
         exact part_contains fB (by omega_using [hB]) (by decide) (by decide) (by decide)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -482,7 +483,7 @@ theorem counter_ok (hp : GPre true s₀ B) (hB : 496 ≤ B) {sk : Nat → BitVec
   · simp only [List.mem_singleton] at hr; subst hr
     rw [h.esp]
     exact (hp.aB.sub_left (hp.argSub (i := 1) (.inl (by decide)))).sub_right hSB
-  · rcases savedRegs_mem hq with rfl | rfl | rfl | rfl <;>
+  · rcases savedRegs_mem hq with rfl | rfl | rfl <;>
       exact part_contains fB (by omega_using [hB]) (by decide) (by decide) (by decide)
   · show s'.mem.readW (addr (scrP s₀) 480) 128 = _
     rw [m, a492, readW_writeW_top, pre, low_append]
@@ -592,7 +593,7 @@ theorem body_ok (hp : GPre true s₀ B) (hB : 496 ≤ B) {sk : Nat → BitVec 12
       rw [h₁.esp]
       exact (hp.aD.sub_left (hp.argSub (i := 1) (.inl (by decide)))).sub_right hsub
     · rw [g _ (by decide) (by decide) (by decide), gi _ (by decide) (by decide), h₁.esp]
-    · rcases savedRegs_mem hq with rfl | rfl | rfl | rfl <;>
+    · rcases savedRegs_mem hq with rfl | rfl | rfl <;>
         exact part_contains fB (by omega_using [hB]) (by decide) (by decide) (by decide)
     · simp only [List.mem_singleton] at hr; subst hr
       exact hp.dCD.sub_right hsub
@@ -616,6 +617,7 @@ theorem body_ok (hp : GPre true s₀ B) (hB : 496 ≤ B) {sk : Nat → BitVec 12
 theorem correct (hp : GPre true s₀ B) (hB : 496 ≤ B) :
     WP isa ctr32To s₀ fun s' => abiPreserved s₀ s' ∧ ctrPost true s₀ s' := by
   have hN : enc.saved + 16 ≤ B := by omega_using [hB, show enc.saved = 464 from rfl]
+  refine WP.of_fp (by lit_decide) ?_
   obtain ⟨sk, hprep, hcore⟩ := Enc.cryptOk.prep hp.fB hN hp.wB (sched_of hp)
   refine WP.seq (WP.mono (setup_ok Enc.setupOk (args_of hp) hN) fun s₁ ⟨h₁, h6, h7⟩ => ?_)
   refine WP.seq (WP.mono (hprep h₁ h6 h7) fun s₂ ⟨h₂, c₂⟩ => ?_)
@@ -632,7 +634,7 @@ theorem correct (hp : GPre true s₀ B) (hB : 496 ≤ B) :
       · exact .inr ⟨by simp [eval, z, e], nBlk s₀ - (c + 1), by omega_using [hn, hc], c + 1, rfl,
           by omega_using [hc, e], i'⟩
   · refine WP.mono (restore_ok h₄.core.edi h₄.esp hp.fB hN (by rw [h₄.wr]; exact hp.wB) rfl h₄.saved)
-      fun s' ⟨m, g⟩ => ⟨⟨g, ?_⟩, ?_, by rw [m]; exact h₄.ctr⟩
+      fun s' ⟨m, g⟩ hbp => ⟨⟨g hbp, ?_⟩, ?_, by rw [m]; exact h₄.ctr⟩
     · rw [m]
       refine h₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

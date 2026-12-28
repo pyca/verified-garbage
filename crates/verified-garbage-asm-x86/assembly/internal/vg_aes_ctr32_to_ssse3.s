@@ -8,7 +8,6 @@ vg_aes_ctr32_to_ssse3:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+464], ebx
 	mov DWORD PTR [eax+468], esi
-	mov DWORD PTR [eax+472], ebp
 	mov DWORD PTR [eax+476], edi
 	mov edi, eax
 	mov eax, 909574400
@@ -264,7 +263,6 @@ vg_aes_ctr32_to_ssse3:
 21:
 	mov ebx, DWORD PTR [edi+464]
 	mov esi, DWORD PTR [edi+468]
-	mov ebp, DWORD PTR [edi+472]
 	mov edi, DWORD PTR [edi+476]
 	ret
 	.p2align 6

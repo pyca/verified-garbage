@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Aes.X86.BlocksContract
 public import VerifiedGarbage.Proof.Aes.X86.Sse.Rounds
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Aes.Vector
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
@@ -714,11 +715,11 @@ theorem saveRegs_ok {k : Nat} {s : State} {B : BitVec 32} (hB : s.mem.readW (add
 theorem restoreRegs_ok {s : State} {B : BitVec 32} {g : Reg → BitVec 32} (hb : s.gpr .edi = B)
     (hfit : B.toNat + 2048 ≤ 2 ^ 32) (hw : reg32 B 2048 ∈ s.wr) (hs : Spill.Saved s.mem (addr B) g savedRegs) :
     WP isa (.block restoreRegs) s fun s' =>
-      Spill.Restored s s' g ([(.ebx, 304), (.esi, 308), (.ebp, 316)] ++ [(.edi, 312)]) := by
-  have hm : ∀ p ∈ ([(.ebx, 304), (.esi, 308), (.ebp, 316)] ++ [(.edi, 312)] : List (Reg × Nat)), p ∈ savedRegs := by
+      Spill.Restored s s' g ([(.ebx, 304), (.esi, 308)] ++ [(.edi, 312)]) := by
+  have hm : ∀ p ∈ ([(.ebx, 304), (.esi, 308)] ++ [(.edi, 312)] : List (Reg × Nat)), p ∈ savedRegs := by
     decide
   subst hb
-  refine Spill.restoreBase_ok (b := .edi) (d := 312) (rest := []) [(.ebx, 304), (.esi, 308), (.ebp, 316)] (by decide)
+  refine Spill.restoreBase_ok (b := .edi) (d := 312) (rest := []) [(.ebx, 304), (.esi, 308)] (by decide)
     (fun p hp => ?_) (hs.sub hm) fun s' r => WP.block_nil r
   exact ⟨_, List.mem_append_right _ hw, saved_reg hfit p (hm p hp)⟩
 
@@ -727,7 +728,7 @@ theorem restoreRegs_ok {s : State} {B : BitVec 32} {g : Reg → BitVec 32} (hb :
 theorem arg_read (s : State) (i : Nat) : arg s i = s.mem.readW (addr (s.gpr .esp) (4 + 4 * i)) 32 := rfl
 
 theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
-    (hcr : CryptOk crypt8 f) {s₀ : State} (hp : BPre s₀) :
+    (hcr : CryptOk crypt8 f) (hfp : noFp (blocks crypt8) = true) {s₀ : State} (hp : BPre s₀) :
     WP isa (blocks crypt8) s₀ fun s' => abiPreserved s₀ s' ∧ (Proof.Aes.blocksX86 f).post s₀ s' := by
   obtain ⟨B, hB⟩ : ∃ B, B = bScrP s₀ := ⟨_, rfl⟩
   obtain ⟨D, hD⟩ : ∃ D, D = bDatP s₀ := ⟨_, rfl⟩
@@ -776,6 +777,7 @@ theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
     rw [hw, addr_eq (by omega_using [fS, hi, this])]
     simp only [Spec.Aes.bytesAt, List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_range hi, Option.map_some, Option.getD_some]
+  refine WP.of_fp hfp ?_
   unfold blocks
   refine WP.seq (WP.mono (saveRegs_ok (by rw [hB]; rfl) (hE ▸ argIn 4 (by decide)) fB hwB) fun s₁ h₁ => ?_)
   have sub₁ : ∀ r ∈ [(⟨addr B 304, 16⟩ : Region)], Region.Sub r (reg32 B 2048) := fun r hr => by
@@ -843,8 +845,8 @@ theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
     exact this
   · exact blockGroups_ok hcr he hd i₅ (Nat.pos_of_ne_zero (by simpa using hb))
   -- The epilogue.
-  refine WP.mono (restoreRegs_ok h₆.good.edi fB (by rw [h₆.good.wr]; exact hwB) h₆.kept.saved) fun s₇ r₇ => ⟨⟨?_, ?_⟩, ?_⟩
-  · exact r₇.abi (by decide) (by decide) (h₆.good.esp.trans hE)
+  refine WP.mono (restoreRegs_ok h₆.good.edi fB (by rw [h₆.good.wr]; exact hwB) h₆.kept.saved) fun s₇ r₇ hbp => ⟨⟨?_, ?_⟩, ?_⟩
+  · exact r₇.abiFp (by decide) (by decide) (h₆.good.esp.trans hE) hbp
   · rw [r₇.mem]
     refine h₆.kept.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -858,11 +860,11 @@ theorem correct_blocks {crypt8 : Prog isa} {f : Nat → List Byte → Spec.Aes.S
 
 theorem encryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksX86 Spec.Aes.cipher).pre s) :
     ∃ t s', Exec isa encryptBlocks s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 Spec.Aes.cipher).post s s' :=
-  (correct_blocks encrypt8_cryptOk (BPre.of hs)).imp fun _ ⟨s', he, h⟩ => ⟨s', he, h⟩
+  (correct_blocks encrypt8_cryptOk (by lit_decide) (BPre.of hs)).imp fun _ ⟨s', he, h⟩ => ⟨s', he, h⟩
 
 theorem decryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksX86 Spec.Aes.invCipher).pre s) :
     ∃ t s', Exec isa decryptBlocks s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 Spec.Aes.invCipher).post s s' :=
-  (correct_blocks decrypt8_cryptOk (BPre.of hs)).imp fun _ ⟨s', he, h⟩ => ⟨s', he, h⟩
+  (correct_blocks decrypt8_cryptOk (by lit_decide) (BPre.of hs)).imp fun _ ⟨s', he, h⟩ => ⟨s', he, h⟩
 
 theorem encryptBlocks_ct : ConstantTime isa (Proof.Aes.blocksX86 Spec.Aes.cipher).pre
     (Proof.Aes.blocksX86 Spec.Aes.cipher).pub encryptBlocks :=

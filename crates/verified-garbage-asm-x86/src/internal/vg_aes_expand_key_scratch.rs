@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_expand_key_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEImYAAEAAImwBAEAAIm4CAEAAImoDAEAAInHi3QkBItUJAyLTCQI"
+        r#".base64 "i0QkEImYAAEAAImwBAEAAIm4CAEAAInHi3QkBItUJAyLTCQI"
 20:
 .base64 "iwaJAoPGBIPCBIPpBA=="
 jne 20b
@@ -42,7 +42,7 @@ jmp 29f
 29:
 .base64 "iY8UAQAAiZ8YAQAAg+oBiZccAQAA"
 jne 21b
-.base64 "i58AAQAAi7cEAQAAi68MAQAAi78IAQAAww=="
+.base64 "i58AAQAAi7cEAQAAi78IAQAAww=="
 .p2align 6"#,
     )
 }

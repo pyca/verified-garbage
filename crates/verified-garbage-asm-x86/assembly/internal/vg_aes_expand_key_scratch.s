@@ -9,7 +9,6 @@ vg_aes_expand_key_scratch:
 	mov DWORD PTR [eax+256], ebx
 	mov DWORD PTR [eax+260], esi
 	mov DWORD PTR [eax+264], edi
-	mov DWORD PTR [eax+268], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+12]
@@ -568,7 +567,6 @@ vg_aes_expand_key_scratch:
 	jne 21b
 	mov ebx, DWORD PTR [edi+256]
 	mov esi, DWORD PTR [edi+260]
-	mov ebp, DWORD PTR [edi+268]
 	mov edi, DWORD PTR [edi+264]
 	ret
 	.p2align 6

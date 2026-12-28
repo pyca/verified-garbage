@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Aes.X86.AesNi.KeyArith
 public import VerifiedGarbage.Proof.Aes.X86.ExpandKeyCT
 public import VerifiedGarbage.Proof.Framework.X86.Linear
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.Wp
 public import VerifiedGarbage.Spec.Aes.Contract
 import VerifiedGarbage.Proof.Aes.X86.AesNi.CT
@@ -169,9 +170,9 @@ theorem restore_ok {s : State} {B : BitVec 32} {N : Nat} {g : Reg → BitVec 32}
     (hfit : B.toNat + N ≤ 2 ^ 32) (hw : reg32 B N ∈ s.wr) (hs : Spill.Saved s.mem (addr B) g savedRegs)
     (hN : 272 ≤ N := by omega_arith) :
     WP isa (.block restoreRegs) s
-      (Spill.Restored s · g ([(.ebx, 256), (.esi, 260), (.ebp, 268)] ++ [(.edi, 264)])) := by
+      (Spill.Restored s · g ([(.ebx, 256), (.esi, 260)] ++ [(.edi, 264)])) := by
   rw [show restoreRegs =
-    Spill.restoreCode .edi ([(.ebx, 256), (.esi, 260), (.ebp, 268)] ++ [(.edi, 264)]) ++ [] from rfl]
+    Spill.restoreCode .edi ([(.ebx, 256), (.esi, 260)] ++ [(.edi, 264)]) ++ [] from rfl]
   exact Spill.restoreBase_ok _ (by decide)
     (fun p h => have : p.2 + 4 ≤ 272 := by revert p h; decide
       by rw [hb]; exact in_rd (in_reg hw hfit (by omega_arith) (by decide)))
@@ -991,7 +992,7 @@ structure EP1 (s₀ s : State) : Prop where
 
 theorem ekPrologue_eq : saveRegs 3 ++ copySetup = ([
     .mov .eax (.mem (at_ .esp 16)), .store (at_ .eax 256) .ebx, .store (at_ .eax 260) .esi,
-    .store (at_ .eax 264) .edi, .store (at_ .eax 268) .ebp, .mov .edi (.reg .eax),
+    .store (at_ .eax 264) .edi, .mov .edi (.reg .eax),
     .mov .esi (.mem (at_ .esp 4)), .mov .edx (.mem (at_ .esp 12)), .mov .ecx (.mem (at_ .esp 8))] :
     List Instr) := rfl
 
@@ -1020,26 +1021,22 @@ theorem ekPrologue_ok {s₀ : State} (hp : EPre s₀) :
   refine wp_stm (by rw [u₂.gpr]; exact e₁) (bIn _ (by rw [u₂.wr, u₁.wr]) 260 (by omega_arith)) fun s₃ u₃ => ?_
   refine wp_stm (by rw [u₃.gpr, u₂.gpr]; exact e₁) (bIn _ (by rw [u₃.wr, u₂.wr, u₁.wr]) 264 (by omega_arith))
     fun s₄ u₄ => ?_
-  refine wp_stm (by rw [u₄.gpr, u₃.gpr, u₂.gpr]; exact e₁)
-    (bIn _ (by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]) 268 (by omega_arith)) fun s₅ u₅ => ?_
   refine wp_mov fun s₆ u₆ => ?_
   obtain g₆ : ∀ r, r ≠ .eax → r ≠ .edi → s₆.gpr r = s₀.gpr r := fun r h1 h2 => by
-    rw [u₆.other r h2, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other r h1]
-  obtain rd₆ : s₆.rd = s₀.rd := by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  obtain wr₆ : s₆.wr = s₀.wr := by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  obtain edi₆ : s₆.gpr .edi = B := by rw [u₆.gpr, u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr]; exact e₁
+    rw [u₆.other r h2, u₄.gpr, u₃.gpr, u₂.gpr, u₁.other r h1]
+  obtain rd₆ : s₆.rd = s₀.rd := by rw [u₆.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
+  obtain wr₆ : s₆.wr = s₀.wr := by rw [u₆.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
+  obtain edi₆ : s₆.gpr .edi = B := by rw [u₆.gpr, u₄.gpr, u₃.gpr, u₂.gpr]; exact e₁
   obtain esp₆ : s₆.gpr .esp = E := g₆ _ (by decide) (by decide)
-  let M := (((s₀.mem.writeW (addr B 256) (s₀.gpr .ebx)).writeW (addr B 260) (s₀.gpr .esi)).writeW
-    (addr B 264) (s₀.gpr .edi)).writeW (addr B 268) (s₀.gpr .ebp)
+  let M := ((s₀.mem.writeW (addr B 256) (s₀.gpr .ebx)).writeW (addr B 260) (s₀.gpr .esi)).writeW
+    (addr B 264) (s₀.gpr .edi)
   obtain m₆ : s₆.mem = M := by
-    simp only [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₄.gpr, u₃.gpr, u₂.gpr]
-    rw [u₁.other .ebx (by decide), u₁.other .esi (by decide), u₁.other .edi (by decide),
-      u₁.other .ebp (by decide), u₁.mem]
+    simp only [u₆.mem, u₄.mem, u₃.mem, u₂.mem, u₃.gpr, u₂.gpr]
+    rw [u₁.other .ebx (by decide), u₁.other .esi (by decide), u₁.other .edi (by decide), u₁.mem]
   obtain f₆ : Frame [⟨addr B 256, 16⟩] s₀.mem s₆.mem := by
     rw [m₆]
-    exact ((((Frame.refl _ _).writeW hm _ (cB 256 (by omega_arith) (by omega_arith))).writeW hm _
-      (cB 260 (by omega_arith) (by omega_arith))).writeW hm _ (cB 264 (by omega_arith) (by omega_arith))).writeW hm _
-      (cB 268 (by omega_arith) (by omega_arith))
+    exact (((Frame.refl _ _).writeW hm _ (cB 256 (by omega_arith) (by omega_arith))).writeW hm _
+      (cB 260 (by omega_arith) (by omega_arith))).writeW hm _ (cB 264 (by omega_arith) (by omega_arith))
   obtain arg₆ : ∀ i < 4, s₆.mem.readW (addr E (4 + 4 * i)) 32 = arg s₀ i := fun i hi =>
     f₆.readW (argC i hi) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -1059,7 +1056,7 @@ theorem ekPrologue_ok {s₀ : State} (hp : EPre s₀) :
   · have fB' : B.toNat + 512 ≤ 2 ^ 32 := fB
     rw [u₉.mem, u₈.mem, u₇.mem, m₆]
     simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hp'
-    rcases hp' with rfl | rfl | rfl | rfl <;> show M.readW (addr B _) 32 = _ <;>
+    rcases hp' with rfl | rfl | rfl <;> show M.readW (addr B _) 32 = _ <;>
     simp (disch := decide) only [M, rd_wr_ne fB', Mem.readW_writeW_self32]
 
 /-! ## Setting up the word loop -/
@@ -1094,6 +1091,7 @@ theorem kw_getD_key {m : Mem} {P : BitVec 32} {K j t : Nat} (hP : P.toNat + K �
 
 theorem ek_correct {s₀ : State} (hp : EPre s₀) :
     WP isa Impl.Aes.X86.expandKey s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Aes.expandKeyX86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   let B := ekScrP s₀
   let S := ekSchP s₀
   let P := keyP s₀
@@ -1249,8 +1247,8 @@ theorem ek_correct {s₀ : State} (hp : EPre s₀) :
         rw [← addr_zero]; exact part_disj fB (by omega_arith) (by omega_arith) (.inr (by omega_arith))
       · exact part_disj fB (by omega_arith) (by simp only [rcOff]; omega_arith) (.inl (by simp only [rcOff]; omega_arith)))
       (by decide)
-  refine WP.mono (restore_ok h₁₇.edi fB (by rw [h₁₇.wr, h₁.wr]; exact hwB) saved) fun s₁₈ r₁₈ => ?_
-  refine ⟨⟨r₁₈.abi (by decide) (by decide) (h₁₇.esp.trans h₁.esp), ?_⟩, ?_⟩
+  refine WP.mono (restore_ok h₁₇.edi fB (by rw [h₁₇.wr, h₁.wr]; exact hwB) saved) fun s₁₈ r₁₈ hbp => ?_
+  refine ⟨⟨r₁₈.abiFp (by decide) (by decide) (h₁₇.esp.trans h₁.esp) hbp, ?_⟩, ?_⟩
   · rw [r₁₈.mem]
     exact F.readW (r := ekRetR s₀) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

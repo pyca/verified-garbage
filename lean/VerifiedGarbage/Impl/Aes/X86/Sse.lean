@@ -413,16 +413,16 @@ def decrypt8 : Prog isa :=
 
 /-! ## The functions' entry and exit -/
 
-/-- The callee-saved registers, and their offsets in the scratch buffer. -/
-def savedRegs : List (Reg × Nat) := [(.ebx, 304), (.esi, 308), (.edi, 312), (.ebp, 316)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and
+their offsets in the scratch buffer (316 is unused). -/
+def savedRegs : List (Reg × Nat) := [(.ebx, 304), (.esi, 308), (.edi, 312)]
 
 /-- Load the scratch pointer (argument `k`) into `edi`, saving the registers. -/
 def saveRegs (k : Nat) : List Instr :=
   .mov .eax (.mem (argOp k)) :: (savedRegs.map fun (r, d) => .store (at_ .eax d) r) ++ [movR .edi .eax]
 
 def restoreRegs : List Instr :=
-  [.mov .ebx (.mem (at_ .edi 304)), .mov .esi (.mem (at_ .edi 308)), .mov .ebp (.mem (at_ .edi 316)),
-   .mov .edi (.mem (at_ .edi 312))]
+  [.mov .ebx (.mem (at_ .edi 304)), .mov .esi (.mem (at_ .edi 308)), .mov .edi (.mem (at_ .edi 312))]
 
 /-! ## Whole blocks
 

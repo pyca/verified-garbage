@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.Inline
+public import VerifiedGarbage.Proof.Framework.X86.Spill
 
 /-!
 # Code that leaves `ebp` alone
@@ -54,5 +55,17 @@ theorem Exec.fp {c : Prog isa} (hc : noFp c = true) {s s' : State} {t : List Lea
 theorem WP.of_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : State → Prop}
     (h : WP isa c s fun s' => s'.gpr .ebp = s.gpr .ebp → Q s') : WP isa c s Q :=
   WP.mono (WP.gpr h (noFp_instrs hc)) fun _ ⟨f, e⟩ => f e
+
+/-- The callee-saved registers after restoring all but `esp`, which the code
+keeps, and `ebp`, which no instruction writes. -/
+theorem Spill.Restored.abiFp {s s' s₀ : State} {l : Spill.Slots} (h : Spill.Restored s s' s₀.gpr l)
+    (hcov : ∀ r ∈ calleeSaved, r ∈ l.map Prod.fst ∨ r = .esp ∨ r = .ebp) (hl : .esp ∉ l.map Prod.fst)
+    (hesp : s.gpr .esp = s₀.gpr .esp) (hbp : s'.gpr .ebp = s₀.gpr .ebp) :
+    ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r := by
+  intro r hr
+  rcases hcov r hr with hr | rfl | rfl
+  · exact h.regs r hr
+  · rw [h.other _ hl, hesp]
+  · exact hbp
 
 end VG.X86

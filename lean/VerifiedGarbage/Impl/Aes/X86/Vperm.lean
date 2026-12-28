@@ -109,9 +109,10 @@ variable (d : Dir)
 /-- Where the callee-saved registers are kept, after the slots. -/
 def saved : Nat := d.slots + 240
 
-/-- The callee-saved registers, and their offsets in the scratch buffer. -/
+/-- The callee-saved registers but `ebp`, which no instruction writes, and
+their offsets in the scratch buffer (`saved + 8` is unused). -/
 def savedRegs : List (Reg × Nat) :=
-  if d.keep then [(.ebx, d.saved), (.esi, d.saved + 4), (.ebp, d.saved + 8), (.edi, d.saved + 12)] else []
+  if d.keep then [(.ebx, d.saved), (.esi, d.saved + 4), (.edi, d.saved + 12)] else []
 
 /-- `ebx` to slot 1, and the rounds but one into `ecx`. -/
 def start : List Instr :=

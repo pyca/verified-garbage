@@ -9,7 +9,6 @@ vg_aes_encrypt_blocks:
 	mov DWORD PTR [eax+304], ebx
 	mov DWORD PTR [eax+308], esi
 	mov DWORD PTR [eax+312], edi
-	mov DWORD PTR [eax+316], ebp
 	mov edi, eax
 	mov ecx, 252645135
 	movd xmm0, ecx
@@ -1533,7 +1532,6 @@ vg_aes_encrypt_blocks:
 22:
 	mov ebx, DWORD PTR [edi+304]
 	mov esi, DWORD PTR [edi+308]
-	mov ebp, DWORD PTR [edi+316]
 	mov edi, DWORD PTR [edi+312]
 	ret
 	.p2align 6
