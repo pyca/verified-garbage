@@ -199,11 +199,11 @@ theorem fixedOk_tcombW : FixedOk c (tcombW c.combCfg) := by
 /-- What the signature's comb (`Cfg.combP`) writes: the comb's ranges,
 `EM`'s slot, where it may copy `b`, `EXPP`'s, where it may keep `3b`, `XM`'s, where it may copy
 the scalar for a comb that reads it there (P-224's, whose function the verification also calls), the
-second half of the working space, for a comb that keeps its own numbers there,
+rest of the working space after the slots, for a comb that keeps its own numbers there,
 and the first table of bits with the word after it, for a comb that writes its
 own bits there (Hamburg's, of `k` plus a constant). -/
 def combPW (c : Cfg) : List (Nat × Nat) :=
-  tcombW c.combCfg ++ slW c [EM, EXPP, XM] ++ [(4096, 4096), (bitsAt c.n 0, 64 * c.n + 64)]
+  tcombW c.combCfg ++ slW c [EM, EXPP, XM] ++ [(bitsAt c.n 0, size c - bitsAt c.n 0), (bitsAt c.n 0, 64 * c.n + 64)]
 
 /-- A slot of fewer than ten words is below the second half of the working space. -/
 theorem sl_le_half (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (ht : i ≠ TMP) : c.sl i + 8 * c.n ≤ 4096 := by
@@ -211,11 +211,11 @@ theorem sl_le_half (c : Cfg) (h7 : c.n < 10) {i : Nat} (hi : i < 45) (ht : i ≠
   have := Nat.mul_le_mul (Nat.mul_le_mul_left 8 (Nat.le_of_lt_succ h7)) (Nat.le_of_lt_succ hi)
   omega_arith
 
-theorem fixedOk_combPW (h7 : c.n < 10) : FixedOk c (combPW c) := by
+theorem fixedOk_combPW : FixedOk c (combPW c) := by
   refine (fixedOk_tcombW.append (fixedOk_slW (by decide))).append fun w hw => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl
-  · exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_le_half c h7 (by decide) (by decide)))
+  · exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 0))
   · exact .inr (Nat.le_trans (Nat.le_add_right _ _) (sl_below_bits c (i := 12) (by decide) 0 0))
 
 /-- A slot apart from what the signature's comb writes. -/
@@ -228,7 +228,7 @@ theorem apart_combP (h7 : c.n < 10) {i : Nat} (hi : i < 45)
     (apart_slW (l := [EM, EXPP, XM]) (by simp [hl]))) fun w hw => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl
-  · exact .inl (sl_le_half c h7 hi hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1)
+  · exact .inl (by have := sl_eq c i hl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1; have := Nat.mul_le_mul_left (8 * c.n) (Nat.le_of_lt_succ hi); show _ ≤ bitsAt c.n 0; rw [bitsAt_eq]; omega_arith)
   · rcases sl_bits0 c hi (L := 64 * c.n + 64) (Nat.le_refl _) with h | h
     · exact .inr h
     · exact .inl h

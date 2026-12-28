@@ -83,7 +83,7 @@ theorem D.loop {I : Nat → σ → State → Prop} (h : ∀ j, D c (I (j + 1)) f
 end
 
 section
-variable {b τ S : Addr} {c : Prog isa}
+variable {b : Area} {τ S : Addr} {c : Prog isa}
 
 /-- Constant time for public registers, where a table's address is public. -/
 abbrev CTs (n : String) (rs : List Reg) (c : Prog isa) : Prop := ConstantTime isa (fun _ => True) (Taint.AgreeS [n] (Taint.ofRegs rs)) c

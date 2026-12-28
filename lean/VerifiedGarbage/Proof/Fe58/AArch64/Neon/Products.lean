@@ -18,7 +18,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 /-- The words of a product's operands: `0` and `1`, or `2` and `3` for the `2` forms. -/
 abbrev hp (hi : Bool) : Nat := if hi then 2 else 0

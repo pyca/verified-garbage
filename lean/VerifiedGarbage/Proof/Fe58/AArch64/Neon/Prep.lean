@@ -19,7 +19,7 @@ namespace VG.Proof.Fe58.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Fe58.AArch64 VG.Impl.Fe58.AArch64.Neon VG.Proof.Fe58.AArch64
 
-variable {b : Area}
+variable {b : Wide}
 
 /-- The constants the kernel keeps: the bias of a difference's limbs in `v29` (and of its limbs 0 and 1 at `SB`), and
 the mask of 29 bits in `v31`. -/
