@@ -20,8 +20,8 @@ namespace VG.Proof.X448.X86
 
 open VG VG.X86 VG.Impl.X448.X86
 
-/-- The callee-saved registers and their scratch words. -/
-def savedSlots : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8), (.ebp, 12)]
+/-- The callee-saved registers but `ebp`, which no instruction writes, and their scratch words. -/
+def savedSlots : Spill.Slots := [(.ebx, 0), (.esi, 4), (.edi, 8)]
 
 theorem savedSlots_bound : ∀ p ∈ savedSlots, p.2 + 4 ≤ 16 := by decide
 

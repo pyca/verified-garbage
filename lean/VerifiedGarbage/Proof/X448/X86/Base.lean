@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Ed448.X86.BaseCT
 public import VerifiedGarbage.Proof.Ed448.X86.BaseMain
 public import VerifiedGarbage.Proof.Ed448.X86.ScalarIO
 public import VerifiedGarbage.Proof.X448.X86.Runs
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.X448.X86.Main
 import VerifiedGarbage.Proof.Framework.X86.Syms
 import VerifiedGarbage.Proof.X448.X86.FinalSwap
@@ -384,21 +385,21 @@ theorem finishX_ok {s₀ s : State} {n sc : Nat} (hA : Args s₀ n sc) (h0 : 0 <
       rw [List.mem_singleton.mp hr]; exact List.mem_append_left _ hout)
 
 theorem finishB_stage {σ s : State} (h : XI σ s) :
-    WP isa finish s fun t => abiPreserved σ t ∧
+    WP isa finish s fun t => t.gpr .ebp = σ.gpr .ebp → abiPreserved σ t ∧
       Spec.X448.bytesAt t.mem ((arg σ 0).setWidth 64) 56 = Spec.X448.encodeUCoordinate
         ((hc53 (kX σ)).Y * (hc53 (kX σ)).Y *
           Proof.X448.invert ((hc53 (kX σ)).X * (hc53 (kX σ)).X)) := by
   have hp := h.pre
   have fe := h.fe
   refine WP.mono (finishX_ok hp.args (by decide) fe.sp h.rd fe.wr fe.frame hp.args_wr fe.fin.scr fe.fin.ctx
-    (by rw [hp.wr]; simp) hp.out_fit hp.out_sc h.saved) fun t ⟨bt, rt, spt, ft⟩ => ?_
+    (by rw [hp.wr]; simp) hp.out_fit hp.out_sc h.saved) fun t ⟨bt, rt, spt, ft⟩ hbp => ?_
   refine ⟨⟨fun r hr => ?_, ?_⟩, by rw [bt, h.val]⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rt (.ebx, 0) (by decide)
     · exact rt (.esi, 4) (by decide)
     · exact rt (.edi, 8) (by decide)
-    · exact rt (.ebp, 12) (by decide)
+    · exact hbp
     · rw [spt, fe.sp]
   · have ret : (retR σ).Contains ((σ.gpr .esp).setWidth 64) 4 := by
       simpa only [BitVec.add_zero] using
@@ -419,6 +420,7 @@ theorem x448Base_main {s₀ : State} (h : BPre s₀) :
       Spec.X448.bytesAt t.mem ((arg s₀ 0).setWidth 64) 56 = Spec.X448.encodeUCoordinate
         ((hc53 (kX s₀)).Y * (hc53 (kX s₀)).Y *
           Proof.X448.invert ((hc53 (kX s₀)).X * (hc53 (kX s₀)).X)) := by
+  refine WP.of_fp (show noFp x448Base = true by lit_decide) ?_
   unfold x448Base
   rw [uFields_impl]
   exact WP.seq (WP.mono (entryB_stage h) fun _ m => WP.seq (WP.mono (combB_stage m) fun _ l =>

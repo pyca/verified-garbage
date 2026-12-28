@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Ed448.X86.CombBase
 meta import VerifiedGarbage.Proof.Ed448.X86.CombBase
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.SseTaint
 meta import VerifiedGarbage.Proof.Framework.X86.SseTaint
 import VerifiedGarbage.Proof.Ed448.X86.BaseLit
@@ -223,7 +224,7 @@ theorem comb_stage {σ s : State} (h : BMid σ s) : WP isa combBase s (BL σ) :=
     fun t ⟨fe, k, r⟩ => ⟨h.pre, fe, k.regs.2.1.trans h.rd, h.saved.wsout2 k.mem (by decide) (by decide), r⟩
 
 theorem encode_stage {σ s : State} (h : BL σ s) :
-    WP isa Impl.Ed448.X86.baseEncode s fun t => abiPreserved σ t ∧
+    WP isa Impl.Ed448.X86.baseEncode s fun t => t.gpr .ebp = σ.gpr .ebp → abiPreserved σ t ∧
       bytesAt t.mem ((arg σ 0).setWidth 64) 57 = Spec.Ed448.encodePoint (hc53 (kB σ)) := by
   have hp := h.pre
   have fe := h.fe
@@ -236,14 +237,14 @@ theorem encode_stage {σ s : State} (h : BL σ s) :
     · exact hp.stk_args.symm
   refine WP.mono (baseEncode_ok hp.args (by decide) fe.sp h.rd fe.wr fe.frame hawr
     fe.fin.scr fe.fin.ctx (by rw [hp.wr]; simp) hp.out_fit hp.out_sc
-    h.saved) fun t ⟨bt, rt, kt, ft⟩ => ?_
+    h.saved) fun t ⟨bt, rt, kt, ft⟩ hbp => ?_
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact rt (.ebx, 0) (by decide)
     · exact rt (.esi, 4) (by decide)
     · exact rt (.edi, 8) (by decide)
-    · exact rt (.ebp, 12) (by decide)
+    · exact hbp
     · rw [kt.1 _ (by decide), fe.sp]
   · have ret : (retR σ).Contains ((σ.gpr .esp).setWidth 64) 4 := by
       simpa only [BitVec.add_zero] using
@@ -263,6 +264,7 @@ theorem scalarBase_comb {s₀ : State} (h : BasePre s₀) :
     WP isa scalarBase s₀ fun t => abiPreserved s₀ t ∧
       bytesAt t.mem ((arg s₀ 0).setWidth 64) 57 =
         Spec.Ed448.encodePoint (hc53 (decodeLE (bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 57))) := by
+  refine WP.of_fp (show noFp scalarBase = true by lit_decide) ?_
   unfold scalarBase
   exact WP.seq (WP.mono (entry_stage h) fun _ m => WP.seq (WP.mono (comb_stage m) fun _ l => encode_stage l))
 

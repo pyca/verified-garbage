@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.X448.X86.FinalSwap
 public import VerifiedGarbage.Proof.X448.X86.Inv
 public import VerifiedGarbage.Proof.X448.X86.Frame
 public import VerifiedGarbage.Proof.X448.X86.Iter
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.X448.X86.FnLit
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.Offset
@@ -181,6 +182,7 @@ theorem invert_stage {σ s₂ s₄ s : State} (h : Sw σ s₂ s₄ s) :
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa x448 s₀ fun s' => abiPreserved s₀ s' ∧ Proof.X448.x448X86.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   rw [x448]
   refine WP.seq (WP.mono (setup_stage hp) fun s₁ h₁ => ?_)
   refine WP.seq (WP.mono (bits_stage hp h₁) fun s₂ m => ?_)
@@ -197,7 +199,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     k₆.regs.2.1.trans (k₅.regs.2.1.trans (L.regs.2.1.trans m'.rd))
   have wr₆ : s₆.wr = s₀.wr := k₆.regs.2.2.trans wr₅
   refine WP.mono (finish_ok hp sp₆ rd₆ wr₆ rfl o₆ (k₆.scr hs₅) (k₆.ctx hc₅)
-    (fun j hj => far_output hp.out_sc hj) sv₆) fun s' ⟨restored, kf, fm, result⟩ => ?_
+    (fun j hj => far_output hp.out_sc hj) sv₆) fun s' ⟨restored, kf, fm, result⟩ hbp => ?_
   refine ⟨?_, ?_⟩
   · refine ⟨?_, ?_⟩
     · intro r hr
@@ -206,7 +208,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
       · exact restored (.ebx, 0) (by decide)
       · exact restored (.esi, 4) (by decide)
       · exact restored (.edi, 8) (by decide)
-      · exact restored (.ebp, 12) (by decide)
+      · exact hbp
       · exact (kf.1 _ (by decide)).trans sp₆
     · have frame : Frame [scR (arg s₀ 3), outR s₀, stkR s₀] s₀.mem s'.mem := by
         refine o₆.trans (fm.mono ?_)

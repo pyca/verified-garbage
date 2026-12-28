@@ -337,7 +337,7 @@ theorem finish_ok {s₀ s : State} (pre : Pre s₀)
   · intro r hr; simp only [clob, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
   · intro r hr; simp only [restoreRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hr with rfl | rfl | rfl | rfl <;> decide
   · rw [tm]
     rw [hv.mem] at wm
     exact frames.trans (wm.frame.mono (by simp [outR]))

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ed448.X86.VerifyLocal
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Ed448.X86.VerifyDecode
 public import VerifiedGarbage.Proof.Ed448.X86.ScalarIO
 public import VerifiedGarbage.Proof.Ed448.X86.VerifyChecks
@@ -2280,6 +2281,7 @@ theorem verifyEquation_main (hR : RecoverOk) (hE : VerifyEqWinOk) {s₀ : State}
       t.gpr .eax = if Spec.Ed448.verifyEquation (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) 57)
         (bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 114) (bytesAt s₀.mem ((arg s₀ 2).setWidth 64) 57)
         then 1 else 0 := by
+  refine WP.of_fp (show noFp verifyEquation = true by lit_decide) ?_
   have hA := h.args
   obtain ⟨base, hbase⟩ : ∃ b, (arg s₀ 3).setWidth 64 = b := ⟨_, rfl⟩
   obtain ipk : Input s₀ base (arg s₀ 0) 57 := Input.of_region h.f0 (by rw [h.rd]; simp) (hbase ▸ h.pk_sc)
@@ -2321,10 +2323,10 @@ theorem verifyEquation_main (hR : RecoverOk) (hE : VerifyEqWinOk) {s₀ : State}
     · exact h.stk_ret.symm
   refine WP.mono (WP.withFrame (NoSp.of_all (by lit_decide))
     (Nat.le_trans (by lit_decide : stackUse (.seq vdecode vafter) ≤ 20) hc₁.sp)
-    (Q := fun t => (∀ r ∈ calleeSaved, t.gpr r = s₀.gpr r) ∧
+    (Q := fun t => t.gpr .ebp = s₀.gpr .ebp → (∀ r ∈ calleeSaved, t.gpr r = s₀.gpr r) ∧
       t.gpr .eax = if Spec.Ed448.verifyEquation (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) 57)
         (bytesAt s₀.mem ((arg s₀ 1).setWidth 64) 114) (bytesAt s₀.mem ((arg s₀ 2).setWidth 64) 57)
-        then 1 else 0) ?_) fun t ⟨⟨regs, res⟩, ft⟩ => ⟨⟨regs, retk t ft⟩, res⟩
+        then 1 else 0) ?_) fun t ⟨q, ft⟩ hbp => (fun ⟨regs, res⟩ => ⟨⟨regs, retk t ft⟩, res⟩) (q hbp)
   -- `R` and `A`.
   obtain hArg := ventry_args h hbase o₁ k₁ (by decide)
   obtain isig57 : Input s₀ base (arg s₀ 1) 57 := isig.take57 (by decide)
@@ -2474,13 +2476,13 @@ theorem verifyEquation_main (hR : RecoverOk) (hE : VerifyEqWinOk) {s₀ : State}
     ((sv₅.wsout2 I₆.mem (by decide) (by decide)).wsout2 k₇.mem (by decide)
       (by decide)).wsout2 k₈.mem (by decide) (by decide)
   obtain hc₈ : CallCtx s₈ base := k₈.ctx (k₇.ctx I₆.ctx)
-  refine WP.mono (vfinish_ok hs₈ hc₈ sv₈) fun t ⟨rt, st, spt⟩ => ⟨fun r hr => ?_, ?_⟩
+  refine WP.mono (vfinish_ok hs₈ hc₈ sv₈) fun t ⟨rt, st, spt⟩ hbp => ⟨fun r hr => ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact st (.ebx, 0) (by decide)
     · exact st (.esi, 4) (by decide)
     · exact st (.edi, 8) (by decide)
-    · exact st (.ebp, 12) (by decide)
+    · exact hbp
     · rw [spt, k₈.regs.1 _ (by decide), k07.1 _ (by decide), k₁.1 _ (by decide)]
   · rw [rt]
     refine ite_congr (propext ?_) (fun _ => rfl) (fun _ => rfl)

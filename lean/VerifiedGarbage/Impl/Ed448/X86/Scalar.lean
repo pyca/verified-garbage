@@ -140,12 +140,12 @@ def reduce57 (d o : Nat) : Prog isa :=
 
 /-! ## Entry and exit -/
 
-/-- The callee-saved registers saved at the working space, whose address is
+/-- The callee-saved registers but `ebp` (which no instruction writes) saved at the working space, whose address is
 the argument at `[esp + d]`, through `eax` (as X448 saves them), and its base
 into `edi`. -/
 def save (d : Nat) : List Instr :=
   [.mov .eax (.mem (at_ .esp d)), .store (at_ .eax 0) .ebx, .store (at_ .eax 4) .esi,
-    .store (at_ .eax 8) .edi, .store (at_ .eax 12) .ebp, .mov .edi (.reg .eax)]
+    .store (at_ .eax 8) .edi, .mov .edi (.reg .eax)]
 
 /-- Limb `k` of the remainder at `o` as two bytes at `esi`. -/
 def packLimb (o k : Nat) : List Instr :=

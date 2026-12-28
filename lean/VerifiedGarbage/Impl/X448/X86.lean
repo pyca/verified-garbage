@@ -361,10 +361,11 @@ def initSlots : List Instr :=
   (List.range 576).map (fun i => st .eax (Z3 + 4 * i)) ++
   [st .eax SWAP, .mov .eax (.imm 1), st .eax X2, st .eax Z3]
 
-/-- Save through `eax` before replacing the working-space register. -/
+/-- Save `ebx`, `esi` and `edi` through `eax` before replacing the working-space register (no
+instruction writes `ebp`). -/
 def save : List Instr :=
   [.mov .eax (.mem (at_ .esp 16)), .store (at_ .eax 0) .ebx, .store (at_ .eax 4) .esi,
-    .store (at_ .eax 8) .edi, .store (at_ .eax 12) .ebp, .mov .edi (.reg .eax)]
+    .store (at_ .eax 8) .edi, .mov .edi (.reg .eax)]
 
 def setup : List Instr := save ++ [.mov .esi (.mem (at_ .esp 12))] ++
   (List.range 14).flatMap decodeWord ++ initSlots
@@ -385,7 +386,7 @@ def packWord (k : Nat) : List Instr := [ld .eax (X2 + 4 * k), .store (wordAt .es
 /-- Restore `edi` last, reading every saved register through `eax`. -/
 def restore : List Instr :=
   [.mov .eax (.reg .edi), .mov .ebx (.mem (at_ .eax 0)), .mov .esi (.mem (at_ .eax 4)),
-    .mov .ebp (.mem (at_ .eax 12)), .mov .edi (.mem (at_ .eax 8))]
+    .mov .edi (.mem (at_ .eax 8))]
 
 def finish : Prog isa :=
   .seq (mulCall X2 X2 T7) (.block (freeze ++ [.mov .esi (.mem (at_ .esp 4))] ++

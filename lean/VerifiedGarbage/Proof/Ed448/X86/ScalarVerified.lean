@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.X86.Inline
 meta import VerifiedGarbage.Proof.Framework.X86.Inline
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Ed448.ScalarWords
 import VerifiedGarbage.Proof.Ed448.X86.ScalarMulAdd
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -205,6 +206,7 @@ theorem inputs_ok {s₀ s : State} (h : MulAddPre s₀) {base : Addr} (hbase : (
 
 theorem scalarMulAdd_correct {s₀ : State} (h : MulAddPre s₀) :
     WP isa scalarMulAdd s₀ fun t => abiPreserved s₀ t ∧ scalarMulAddLocal.post s₀ t := by
+  refine WP.of_fp (show noFp scalarMulAdd = true by lit_decide) ?_
   have hA := h.args
   obtain ⟨base, hbase⟩ : ∃ b, (arg s₀ 4).setWidth 64 = b := ⟨_, rfl⟩
   have hT := TF_eq
@@ -255,14 +257,14 @@ theorem scalarMulAdd_correct {s₀ : State} (h : MulAddPre s₀) :
     (k1.mono (by decide)).trans (kall.regs.mono (by decide))
   refine WP.mono (finish_ok hA (by decide) (k06.1 _ (by decide)) k06.2.1 k06.2.2 hbase m06 hs6
     (by decide) l6 (by rw [h.wr]; simp) h.out_fit (fun j hj => far_out (hbase ▸ h.out_sc) hj)
-    sv6) fun t ⟨tr, kt, ot, bt⟩ => ⟨⟨?_, ?_⟩, ?_⟩
+    sv6) fun t ⟨tr, kt, ot, bt⟩ hbp => ⟨⟨?_, ?_⟩, ?_⟩
   · intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact tr (.ebx, 0) (by decide)
     · exact tr (.esi, 4) (by decide)
     · exact tr (.edi, 8) (by decide)
-    · exact tr (.ebp, 12) (by decide)
+    · exact hbp
     · rw [kt.1 _ (by decide), k06.1 _ (by decide)]
   · exact abi_of hbase h.ret_sc h.ret_out m06 ot
   · change bytesAt t.mem _ 57 = encodeLE 57 _

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ed448.X86.ScalarIO
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.X448.X86.Frame
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
@@ -87,6 +88,7 @@ theorem abi_of {s₀ t : State} {sc : Nat} {base : Addr} (hbase : (arg s₀ sc).
 
 theorem scalarReduce_correct {s₀ : State} (h : ReducePre s₀) :
     WP isa scalarReduce s₀ fun t => abiPreserved s₀ t ∧ scalarReduceLocal.post s₀ t := by
+  refine WP.of_fp (show noFp scalarReduce = true by lit_decide) ?_
   have hA := h.args
   obtain ⟨base, hbase⟩ : ∃ b, (arg s₀ 2).setWidth 64 = b := ⟨_, rfl⟩
   have hR := RA_buf
@@ -112,14 +114,14 @@ theorem scalarReduce_correct {s₀ : State} (h : ReducePre s₀) :
   have sv3 : Saved base s₀.gpr s3.mem := (u2.mem ▸ sv1).outside2 k3.mem (by decide) (by decide)
   refine WP.mono (finish_ok hA (by decide) (k03.1 _ (by decide)) k03.2.1 k03.2.2 hbase m3 hs3
     (by decide) l3 (by rw [h.wr]; simp) h.out_fit (fun j hj => far_out (hbase ▸ h.out_sc) hj)
-    sv3) fun t ⟨tr, kt, ot, bt⟩ => ⟨⟨?_, abi_of hbase h.ret_sc h.ret_out m3 ot⟩, ?_⟩
+    sv3) fun t ⟨tr, kt, ot, bt⟩ hbp => ⟨⟨?_, abi_of hbase h.ret_sc h.ret_out m3 ot⟩, ?_⟩
   · intro r hr
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · exact tr (.ebx, 0) (by decide)
     · exact tr (.esi, 4) (by decide)
     · exact tr (.edi, 8) (by decide)
-    · exact tr (.ebp, 12) (by decide)
+    · exact hbp
     · rw [kt.1 _ (by decide), k03.1 _ (by decide)]
   · change bytesAt t.mem _ 57 = encodeLE 57 _
     rw [bt, v3, u2.mem, hin.bytes o1']

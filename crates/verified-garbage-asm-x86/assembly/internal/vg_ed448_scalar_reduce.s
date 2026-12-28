@@ -9,7 +9,6 @@ vg_ed448_scalar_reduce:
 	mov DWORD PTR [eax], ebx
 	mov DWORD PTR [eax+4], esi
 	mov DWORD PTR [eax+8], edi
-	mov DWORD PTR [eax+12], ebp
 	mov edi, eax
 	mov esi, DWORD PTR [esp+8]
 	mov eax, 0
@@ -726,7 +725,6 @@ vg_ed448_scalar_reduce:
 	mov eax, edi
 	mov ebx, DWORD PTR [eax]
 	mov esi, DWORD PTR [eax+4]
-	mov ebp, DWORD PTR [eax+12]
 	mov edi, DWORD PTR [eax+8]
 	ret
 	.p2align 6

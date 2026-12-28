@@ -745,7 +745,7 @@ theorem finish_ok {s₀ s : State} {n sc : Nat} (hp : Args s₀ n sc) (h0 : 0 < 
   · refine (hv.rest (by decide)).trans ((wk.mono (by decide)).trans ((hx.rest (by decide)).trans
       ((hy.rest _).trans (tk.mono ?_))))
     intro r hr; simp only [restoreRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
+    rcases hr with rfl | rfl | rfl | rfl <;> decide
   · rw [tm]
     refine encode_57 hb (fun k hk => ?_) ?_
     · have e := wd k hk
