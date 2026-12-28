@@ -67,11 +67,11 @@ def scanInit : List Instr :=
 /-- Octet `i` of the bound (at `esi`): if it is the first nonzero one, `ld := i` and its octet kept. -/
 def scanStep : List Instr :=
   [.movzx8 .eax ⟨.esi, 0⟩, .mov .edx (.reg .eax), .alu .add .edx (.imm 0xFFFFFFFF), .alu .sbb .edx (.reg .edx),
-    .mov .ebp (.mem (sc foundOff)), .alu .xor .ebp (.imm 0xFFFFFFFF), .alu .and .ebp (.reg .edx),
+    .alu .or .edx (.mem (sc foundOff)), .alu .xor .edx (.mem (sc foundOff)),
+    .alu .xor .eax (.mem (sc tbOff)), .alu .and .eax (.reg .edx), .alu .xor .eax (.mem (sc tbOff)),
+    .store (sc tbOff) .eax,
+    .mov .eax (.reg .ebx), .alu .xor .eax (.reg .ecx), .alu .and .eax (.reg .edx), .alu .xor .ebx (.reg .eax),
     .alu .or .edx (.mem (sc foundOff)), .store (sc foundOff) .edx,
-    .mov .edx (.reg .ebx), .alu .xor .edx (.reg .ecx), .alu .and .edx (.reg .ebp), .alu .xor .ebx (.reg .edx),
-    .mov .edx (.mem (sc tbOff)), .alu .xor .eax (.reg .edx), .alu .and .eax (.reg .ebp), .alu .xor .edx (.reg .eax),
-    .store (sc tbOff) .edx,
     .alu .add .esi (.imm 1), .alu .add .ecx (.imm 1), .mov .edx (.mem (argAt 0 3)), .alu .cmp .ecx (.reg .edx)]
 
 /-- `ld` and the mask `t` of the octet's bits to the header. -/
@@ -89,9 +89,9 @@ def cutInit : List Instr :=
 
 /-- Octet `i` of `rand` to `x`: zero before `ld`, and'ed with `t` at it, kept after it. -/
 def cutStep : List Instr :=
-  [.mov .eax (.reg .ecx), .alu .cmp .eax (.mem (sc ldOff)), .alu .sbb .edx (.reg .edx),
-    .alu .xor .eax (.mem (sc ldOff)), .alu .add .eax (.imm 0xFFFFFFFF), .alu .sbb .ebp (.reg .ebp),
-    .mov .eax (.mem (sc tOff)), .alu .xor .eax (.imm 0xFF), .alu .and .eax (.reg .ebp), .alu .xor .eax (.mem (sc tOff)),
+  [.mov .eax (.reg .ecx), .alu .xor .eax (.mem (sc ldOff)), .alu .add .eax (.imm 0xFFFFFFFF), .alu .sbb .edx (.reg .edx),
+    .mov .eax (.mem (sc tOff)), .alu .xor .eax (.imm 0xFF), .alu .and .eax (.reg .edx), .alu .xor .eax (.mem (sc tOff)),
+    .mov .edx (.reg .ecx), .alu .cmp .edx (.mem (sc ldOff)), .alu .sbb .edx (.reg .edx),
     .alu .xor .edx (.imm 0xFFFFFFFF), .alu .and .eax (.reg .edx),
     .movzx8 .edx ⟨.esi, 0⟩, .alu .and .edx (.reg .eax), .store8 ⟨.ebx, 0⟩ .dl,
     .alu .add .esi (.imm 1), .alu .add .ebx (.imm 1), .alu .add .ecx (.imm 1), .mov .eax (.mem (argAt 0 3)),

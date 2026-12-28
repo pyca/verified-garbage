@@ -92,9 +92,9 @@ theorem cut_byte (rb tt : Byte) (j ld : Nat) :
 /-! ## One octet -/
 
 def cutA : List Instr :=
-  [.mov .eax (.reg .ecx), .alu .cmp .eax (.mem (sc ldOff)), .alu .sbb .edx (.reg .edx),
-    .alu .xor .eax (.mem (sc ldOff)), .alu .add .eax (.imm 0xFFFFFFFF), .alu .sbb .ebp (.reg .ebp),
-    .mov .eax (.mem (sc tOff)), .alu .xor .eax (.imm 0xFF), .alu .and .eax (.reg .ebp), .alu .xor .eax (.mem (sc tOff)),
+  [.mov .eax (.reg .ecx), .alu .xor .eax (.mem (sc ldOff)), .alu .add .eax (.imm 0xFFFFFFFF), .alu .sbb .edx (.reg .edx),
+    .mov .eax (.mem (sc tOff)), .alu .xor .eax (.imm 0xFF), .alu .and .eax (.reg .edx), .alu .xor .eax (.mem (sc tOff)),
+    .mov .edx (.reg .ecx), .alu .cmp .edx (.mem (sc ldOff)), .alu .sbb .edx (.reg .edx),
     .alu .xor .edx (.imm 0xFFFFFFFF), .alu .and .eax (.reg .edx)]
 
 def cutB : List Instr := [.movzx8 .edx ⟨.esi, 0⟩, .alu .and .edx (.reg .eax), .store8 ⟨.ebx, 0⟩ .dl]
@@ -118,27 +118,29 @@ theorem cutA_ok (hs : Scr s base bytes) (r24 : ldOff + 4 ≤ bytes) (r28 : tOff 
   have rd (d : Nat) (hd : d + 4 ≤ bytes) {u : State} (k : Keeps [.eax, .edx, .ebp] s u) (m : u.mem = s.mem) :
       readSrc u (.mem (sc d)) = some (s.mem.readW (off base d) 32) := by
     rw [readSrc_sc (hs.of_keeps k (by decide)) hd, m]
-  refine VG.Proof.Bignum.X86.CrtRt.wp_cmpC (rd ldOff r24 k1 a1.mem) fun u2 f2 c2 => ?_
-  refine wp_sbbS rfl c2 fun u3 a3 _ => ?_
-  have k3 := (k1.widen (f2.keeps [])).widen a3.keeps
-  have m3 : u3.mem = s.mem := by rw [a3.mem, f2.mem, a1.mem]
-  refine wp_logicS (.inr rfl) (rd ldOff r24 k3 m3) fun u4 a4 => ?_
-  refine wp_addS rfl fun u5 a5 c5 => ?_
-  refine wp_sbbS rfl c5 fun u6 a6 _ => ?_
-  have k6 := ((k3.widen a4.keeps).widen a5.keeps).widen a6.keeps
-  have m6 : u6.mem = s.mem := by rw [a6.mem, a5.mem, a4.mem, m3]
-  refine wp_movS (rd tOff r28 k6 m6) fun u7 a7 _ => ?_
-  refine wp_logicS (.inr rfl) rfl fun u8 a8 => ?_
-  refine wp_logicS (.inl rfl) rfl fun u9 a9 => ?_
-  have k9 := ((k6.widen a7.keeps).widen a8.keeps).widen a9.keeps
-  have m9 : u9.mem = s.mem := by rw [a9.mem, a8.mem, a7.mem, m6]
-  refine wp_logicS (.inr rfl) (rd tOff r28 k9 m9) fun u10 a10 => ?_
-  refine wp_logicS (.inr rfl) rfl fun u11 a11 => ?_
-  refine wp_logicS (.inl rfl) rfl fun t a12 => WP.block_nil ⟨?_, ?_, ((k9.widen a10.keeps).widen a11.keeps).widen
-    a12.keeps⟩
-  · have e2 : u2.gpr = u1.gpr := f2.gpr
-    simp only [upd_get a12, upd_get a11, upd_get a10, upd_get a9, upd_get a8, upd_get a7, upd_get a6, upd_get a5,
-      upd_get a4, upd_get a3, e2, upd_get a1, reduceCtorEq, ite_true, ite_false, hc, ht, hld, KeyScan.sbb_self]
+  refine wp_logicS (.inr rfl) (rd ldOff r24 k1 a1.mem) fun u2 a2 => ?_
+  refine wp_addS rfl fun u3 a3 c3 => ?_
+  refine wp_sbbS rfl c3 fun u4 a4 _ => ?_
+  have k4 := ((k1.widen a2.keeps).widen a3.keeps).widen a4.keeps
+  have m4 : u4.mem = s.mem := by rw [a4.mem, a3.mem, a2.mem, a1.mem]
+  refine wp_movS (rd tOff r28 k4 m4) fun u5 a5 _ => ?_
+  refine wp_logicS (.inr rfl) rfl fun u6 a6 => ?_
+  refine wp_logicS (.inl rfl) rfl fun u7 a7 => ?_
+  have k7 := ((k4.widen a5.keeps).widen a6.keeps).widen a7.keeps
+  have m7 : u7.mem = s.mem := by rw [a7.mem, a6.mem, a5.mem, m4]
+  refine wp_logicS (.inr rfl) (rd tOff r28 k7 m7) fun u8 a8 => ?_
+  refine wp_movS rfl fun u9 a9 _ => ?_
+  have k9 := (k7.widen a8.keeps).widen a9.keeps
+  have m9 : u9.mem = s.mem := by rw [a9.mem, a8.mem, m7]
+  refine VG.Proof.Bignum.X86.CrtRt.wp_cmpC (rd ldOff r24 k9 m9) fun u10 f10 c10 => ?_
+  refine wp_sbbS rfl c10 fun u11 a11 _ => ?_
+  refine wp_logicS (.inr rfl) rfl fun u12 a12 => ?_
+  refine wp_logicS (.inl rfl) rfl fun t a13 => WP.block_nil ⟨?_, ?_, (((k9.widen (f10.keeps [])).widen a11.keeps).widen
+    a12.keeps).widen a13.keeps⟩
+  · have e10 : u10.gpr = u9.gpr := f10.gpr
+    simp only [upd_get a13, upd_get a12, upd_get a11, e10, upd_get a9, upd_get a8, upd_get a7, upd_get a6,
+      upd_get a5, upd_get a4, upd_get a3, upd_get a2, upd_get a1, reduceCtorEq, ite_true, ite_false, hc, ht, hld,
+      KeyScan.sbb_self]
     rw [carry_ne32, xor_ofNat_ne hj hl, KeyScan.cmask_not]
     simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hj, Nat.mod_eq_of_lt hl]
     unfold cutMask
@@ -150,7 +152,7 @@ theorem cutA_ok (hs : Scr s base bytes) (r24 : ldOff + 4 ≤ bytes) (r28 : tOff 
       · simp [h1, h2, cmask]
         rw [show (4294967295#32) = BitVec.allOnes 32 from rfl, BitVec.and_allOnes, BitVec.and_allOnes,
           BitVec.xor_assoc, BitVec.xor_comm 255#32, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
-  · rw [a12.mem, a11.mem, a10.mem, m9]
+  · rw [a13.mem, a12.mem, a11.mem, f10.mem, m9]
 
 /-- `mov byte [m], r`. -/
 theorem wp_store8 {is : List Instr} {Q : State → Prop} {m : MemOp} {r : Reg8} {a : Addr} (ha : s.ea m = a)

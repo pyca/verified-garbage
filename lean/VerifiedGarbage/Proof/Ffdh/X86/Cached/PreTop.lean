@@ -80,7 +80,7 @@ tooth's by `rows` squares, and the entries `d + j` for `0 < j < d`, entry
 # FFDH's key-generation context on i686: its rows
 
 The precomputation writes the context: `storeRow_ok` copies a wide slot to
-a row of it by `selectLoop` with an all-ones mask, as `loadRow_ok`
+a row of it by `selectLoopE` with an all-ones mask, as `loadRow_ok`
 (`Select.lean`) copies a row back to a slot.
 -/
 
@@ -147,7 +147,7 @@ theorem storeRow_ok (h : In Ex base bytes len args s) (C : CtxW base bytes len a
   simp only [List.cons_append, List.nil_append]
   refine wp_movS rfl fun s₂ U₂ _ => ?_
   obtain h₂ := h₁.regs U₂.keeps U₂.mem
-  refine ptrTo_ok (r := .ebp) (t := .edx) (x := .slot .wide a) (by decide) (by decide) h₂.edi h₂.width h.upper'
+  refine ptrTo_ok (r := .edx) (t := .eax) (x := .slot .wide a) (by decide) (by decide) h₂.edi h₂.width h.upper'
     (by omega_using [bl, fa]) fun s₃ K₃ m₃ p₃ => ?_
   obtain h₃ := h₂.regs K₃ m₃
   refine cntTo_ok (n := one .wide) (r := .edi) h₃.width h.upper' (by decide) fun s₄ K₄ m₄ e₄ => WP.block_nil ?_
@@ -158,7 +158,7 @@ theorem storeRow_ok (h : In Ex base bytes len args s) (C : CtxW base bytes len a
   obtain ws₄ : Ws s₄ (ctxAddr args) (ctxBytes len) := C.ws.of_keeps K₀₄
   obtain ebx₄ : PtrAt s₄ (ctxAddr args) .ebx (24 + bc len .wide * j) := by
     rw [PtrAt, K₄.1 _ (by decide), K₃.1 _ (by decide), U₂.other _ (by decide)]; exact p₁
-  obtain ebp₄ : PtrAt s₄ base .ebp (lo len (.slot .wide a)) := by rw [PtrAt, K₄.1 _ (by decide)]; exact p₃
+  obtain edx₄ : PtrAt s₄ base .edx (lo len (.slot .wide a)) := by rw [PtrAt, K₄.1 _ (by decide)]; exact p₃
   obtain edi₄ : (s₄.gpr .edi).toNat = 4 * cwc len .wide := by
     rw [e₄, cb1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hb])]; exact bw
   obtain ecx₄ : s₄.gpr .ecx = cmask true := by
@@ -168,7 +168,7 @@ theorem storeRow_ok (h : In Ex base bytes len args s) (C : CtxW base bytes len a
       ⟨off (ctxAddr args) (24 + bc len .wide * j), 4 * cwc len .wide⟩ :=
     (C.apart.symm.sub_left (Offset.sub_base _ (by omega_using [fa, bw, est]))).sub_right (Offset.sub_base _ (by rw [← bw]; exact rf))
   obtain g := bc_ge h.lower' .wide
-  refine WP.seq (WP.mono (selectLoop_far_ok ws₄ true (by omega) span (by rw [← bw]; exact rf) dis ebp₄ ebx₄ edi₄ ecx₄)
+  refine WP.seq (WP.mono (selectLoop_far_ok ws₄ true (by omega) span (by rw [← bw]; exact rf) dis edx₄ ebx₄ edi₄ ecx₄)
     fun t ⟨O, V, _, _, Kt⟩ => ?_)
   obtain K₀t : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := K₀₄.trans (Kt.mono (by decide))
   have cw := C.ws.nowrap

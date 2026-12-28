@@ -70,26 +70,29 @@ theorem upd_get {s t : State} {d : Reg} {v : BitVec 32} (u : Upd s t d v) (r : R
   · subst e; rw [u.gpr, ite_eq_left rfl]
   · rw [u.other r e, ite_eq_right e]
 
-/-- The flag of the octet and whether it is the first nonzero one, the flag word updated. -/
+/-- The flag of the octet and whether it is the first nonzero one. -/
 def partA : List Instr :=
   [.movzx8 .eax ⟨.esi, 0⟩, .mov .edx (.reg .eax), .alu .add .edx (.imm 0xFFFFFFFF), .alu .sbb .edx (.reg .edx),
-    .mov .ebp (.mem (sc foundOff)), .alu .xor .ebp (.imm 0xFFFFFFFF), .alu .and .ebp (.reg .edx),
-    .alu .or .edx (.mem (sc foundOff)), .store (sc foundOff) .edx]
-
-/-- The index chosen. -/
-def partB : List Instr :=
-  [.mov .edx (.reg .ebx), .alu .xor .edx (.reg .ecx), .alu .and .edx (.reg .ebp), .alu .xor .ebx (.reg .edx)]
+    .alu .or .edx (.mem (sc foundOff)), .alu .xor .edx (.mem (sc foundOff))]
 
 /-- The octet chosen. -/
 def partC : List Instr :=
-  [.mov .edx (.mem (sc tbOff)), .alu .xor .eax (.reg .edx), .alu .and .eax (.reg .ebp), .alu .xor .edx (.reg .eax),
-    .store (sc tbOff) .edx]
+  [.alu .xor .eax (.mem (sc tbOff)), .alu .and .eax (.reg .edx), .alu .xor .eax (.mem (sc tbOff)),
+    .store (sc tbOff) .eax]
+
+/-- The index chosen. -/
+def partB : List Instr :=
+  [.mov .eax (.reg .ebx), .alu .xor .eax (.reg .ecx), .alu .and .eax (.reg .edx), .alu .xor .ebx (.reg .eax)]
+
+/-- The flag word updated. -/
+def partE : List Instr :=
+  [.alu .or .edx (.mem (sc foundOff)), .store (sc foundOff) .edx]
 
 /-- The next octet. -/
 def partD : List Instr :=
   [.alu .add .esi (.imm 1), .alu .add .ecx (.imm 1), .mov .edx (.mem (PublicRt.argAt 0 3)), .alu .cmp .ecx (.reg .edx)]
 
-theorem scanStep_eq : GenerateKey.scanStep = partA ++ (partB ++ (partC ++ partD)) := rfl
+theorem scanStep_eq : GenerateKey.scanStep = partA ++ (partC ++ (partB ++ (partE ++ partD))) := rfl
 
 section
 variable {Ex : List Region → List Region → Prop} {s : State} {base : Addr} {bytes len : Nat}
@@ -109,70 +112,76 @@ theorem wp_movzx8 {is : List Instr} {Q : State → Prop} {d : Reg} {m : MemOp} {
   cons (s' := s.setReg d ((s.mem a).setWidth 32))
     (by simp only [exec, ha, State.load8, hin, ite_true, Option.map_some]) (k _ (Upd.setReg _ _ _))
 
+theorem first_mask (c f : Bool) : (cmask c ||| cmask f) ^^^ cmask f = cmask (!f && c) := by
+  cases c <;> cases f <;> decide
+
 theorem partA_ok (h : In Ex base bytes len args s) {a : Addr} (ha : s.ea ⟨.esi, 0⟩ = a)
     (hin : InRegions (s.rd ++ s.wr) a 1) {f : Bool} (hf : s.mem.readW (off base foundOff) 32 = cmask f) :
     WP isa (.block partA) s fun u =>
-      u.gpr .eax = (s.mem a).setWidth 32 ∧ u.gpr .ebp = cmask (!f && s.mem a != 0) ∧
-      u.mem = s.mem.writeW (off base foundOff) (cmask (s.mem a != 0 || f)) ∧ Keeps [.eax, .edx, .ebp] s u := by
+      u.gpr .eax = (s.mem a).setWidth 32 ∧ u.gpr .edx = cmask (!f && s.mem a != 0) ∧
+      u.mem = s.mem ∧ Keeps [.eax, .edx] s u := by
   obtain r := word_room h (d := foundOff) (by decide)
   refine wp_movzx8 ha hin fun u1 a1 => ?_
   refine wp_movS rfl fun u2 a2 _ => ?_
   refine wp_addS rfl fun u3 a3 c3 => ?_
   refine wp_sbbS rfl c3 fun u4 a4 _ => ?_
-  obtain k1 : Keeps [.eax, .edx, .ebp] s u1 := a1.keeps.mono (by decide)
+  obtain k1 : Keeps [.eax, .edx] s u1 := a1.keeps.mono (by decide)
   obtain k4 := ((k1.widen a2.keeps).widen a3.keeps).widen a4.keeps
   obtain s4 : Scr u4 base bytes := h.scratch.of_keeps k4 (by decide)
-  refine wp_movS (readSrc_sc s4 (d := foundOff) r) fun u5 a5 _ => ?_
-  refine wp_logicS (.inr rfl) rfl fun u6 a6 => ?_
-  refine wp_logicS (.inl rfl) rfl fun u7 a7 => ?_
-  obtain k7 := ((k4.widen a5.keeps).widen a6.keeps).widen a7.keeps
-  obtain s7 : Scr u7 base bytes := h.scratch.of_keeps k7 (by decide)
-  refine wp_orS (readSrc_sc s7 (d := foundOff) r) fun u8 a8 => ?_
-  obtain s8 : Scr u8 base bytes := s7.of_keeps a8.keeps (by decide)
-  refine wp_storeS (s8.ea (d := foundOff) (by omega_arith)) (s8.write (d := foundOff) (n := 4) r) fun t m9 => WP.block_nil ?_
-  obtain M : u8.mem = s.mem := by rw [a8.mem, a7.mem, a6.mem, a5.mem, a4.mem, a3.mem, a2.mem, a1.mem]
-  obtain F : u4.mem.readW (off base foundOff) 32 = cmask f := by rw [a4.mem, a3.mem, a2.mem, a1.mem, hf]
+  refine wp_orS (readSrc_sc s4 (d := foundOff) r) fun u5 a5 => ?_
+  obtain s5 : Scr u5 base bytes := s4.of_keeps a5.keeps (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_sc s5 (d := foundOff) r) fun t a6 => WP.block_nil ?_
+  obtain M4 : u4.mem = s.mem := by rw [a4.mem, a3.mem, a2.mem, a1.mem]
   obtain E4 : u4.gpr .edx = cmask (s.mem a != 0) := by
     rw [a4.gpr, sbb_self, a2.gpr, a1.gpr, carry_ne]
-  obtain E7 : u7.gpr .ebp = cmask (!f && s.mem a != 0) := by
-    rw [a7.gpr, a6.gpr, a5.gpr, a6.other .edx (by decide), a5.other .edx (by decide), E4, F]
-    simp only [ite_true, reduceCtorEq, ite_false, cmask_not, cmask_and]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [m9.gpr, a8.other _ (by decide), a7.other _ (by decide), a6.other _ (by decide), a5.other _ (by decide),
-      a4.other _ (by decide), a3.other _ (by decide), a2.other _ (by decide), a1.gpr]
-  · rw [m9.gpr, a8.other _ (by decide), E7]
-  · rw [m9.mem, a8.gpr, a7.other _ (by decide), a6.other _ (by decide), a5.other _ (by decide), E4, M,
-      show u7.mem.readW (off base foundOff) 32 = cmask f by rw [a7.mem, a6.mem, a5.mem, F], cmask_or]
-  · exact (k7.widen a8.keeps).widen (m9.keeps [])
+  refine ⟨?_, ?_, by rw [a6.mem, a5.mem, M4], (k4.widen a5.keeps).widen a6.keeps⟩
+  · rw [a6.other _ (by decide), a5.other _ (by decide), a4.other _ (by decide), a3.other _ (by decide),
+      a2.other _ (by decide), a1.gpr]
+  · rw [a6.gpr, a5.mem, a5.gpr, E4, M4, hf]
+    rw [ite_eq_right (by decide), first_mask]
 
-theorem partB_ok {c : Bool} (hp : s.gpr .ebp = cmask c) :
+theorem partC_ok (h : In Ex base bytes len args s) {c : Bool} (hp : s.gpr .edx = cmask c) :
+    WP isa (.block partC) s fun u =>
+      u.mem = s.mem.writeW (off base tbOff)
+        (if c then s.gpr .eax else s.mem.readW (off base tbOff) 32) ∧ Keeps [.eax] s u := by
+  obtain r := word_room h (d := tbOff) (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_sc h.scratch (d := tbOff) r) fun u1 a1 => ?_
+  refine wp_logicS (.inl rfl) rfl fun u2 a2 => ?_
+  obtain k2 : Keeps [.eax] s u2 := a1.keeps.widen a2.keeps
+  obtain s2 : Scr u2 base bytes := h.scratch.of_keeps k2 (by decide)
+  refine wp_logicS (.inr rfl) (readSrc_sc s2 (d := tbOff) r) fun u3 a3 => ?_
+  obtain k3 := k2.widen a3.keeps
+  obtain s3 : Scr u3 base bytes := h.scratch.of_keeps k3 (by decide)
+  refine wp_storeS (s3.ea (d := tbOff) (by omega_arith)) (s3.write (d := tbOff) (n := 4) r) fun t m4 => WP.block_nil ?_
+  refine ⟨?_, k3.widen (m4.keeps [])⟩
+  obtain M2 : u2.mem = s.mem := by rw [a2.mem, a1.mem]
+  rw [m4.mem, a3.mem, M2]
+  congr 1
+  simp only [upd_get a3, upd_get a2, upd_get a1, reduceCtorEq, ite_true, ite_false, hp, a2.mem, a1.mem]
+  rw [BitVec.xor_comm _ (s.mem.readW (off base tbOff) 32), sel']
+
+theorem partB_ok {c : Bool} (hp : s.gpr .edx = cmask c) :
     WP isa (.block partB) s fun u =>
-      u.gpr .ebx = (if c then s.gpr .ecx else s.gpr .ebx) ∧ u.mem = s.mem ∧ Keeps [.edx, .ebx] s u := by
+      u.gpr .ebx = (if c then s.gpr .ecx else s.gpr .ebx) ∧ u.mem = s.mem ∧ Keeps [.eax, .ebx] s u := by
   refine wp_movS rfl fun u1 a1 _ => ?_
   refine wp_logicS (.inr rfl) rfl fun u2 a2 => ?_
   refine wp_logicS (.inl rfl) rfl fun u3 a3 => ?_
   refine wp_logicS (.inr rfl) rfl fun t a4 => WP.block_nil ⟨?_, ?_, ?_⟩
   · simp only [upd_get a4, upd_get a3, upd_get a2, upd_get a1, reduceCtorEq, ite_true, ite_false, hp, sel]
   · rw [a4.mem, a3.mem, a2.mem, a1.mem]
-  · have k1 : Keeps [.edx, .ebx] s u1 := a1.keeps.mono (by decide)
+  · have k1 : Keeps [.eax, .ebx] s u1 := a1.keeps.mono (by decide)
     exact ((k1.widen a2.keeps).widen a3.keeps).widen a4.keeps
 
-theorem partC_ok (h : In Ex base bytes len args s) {c : Bool} (hp : s.gpr .ebp = cmask c) :
-    WP isa (.block partC) s fun u =>
-      u.mem = s.mem.writeW (off base tbOff)
-        (if c then s.gpr .eax else s.mem.readW (off base tbOff) 32) ∧ Keeps [.eax, .edx] s u := by
-  obtain r := word_room h (d := tbOff) (by decide)
-  refine wp_movS (readSrc_sc h.scratch (d := tbOff) r) fun u1 a1 _ => ?_
-  refine wp_logicS (.inr rfl) rfl fun u2 a2 => ?_
-  refine wp_logicS (.inl rfl) rfl fun u3 a3 => ?_
-  refine wp_logicS (.inr rfl) rfl fun u4 a4 => ?_
-  obtain k1 : Keeps [.eax, .edx] s u1 := a1.keeps.mono (by decide)
-  obtain k4 := ((k1.widen a2.keeps).widen a3.keeps).widen a4.keeps
-  obtain s4 : Scr u4 base bytes := h.scratch.of_keeps k4 (by decide)
-  refine wp_storeS (s4.ea (d := tbOff) (by omega_arith)) (s4.write (d := tbOff) (n := 4) r) fun t m5 => WP.block_nil ?_
-  refine ⟨?_, k4.widen (m5.keeps [])⟩
-  rw [m5.mem, a4.mem, a3.mem, a2.mem, a1.mem]
-  simp only [upd_get a4, upd_get a3, upd_get a2, upd_get a1, reduceCtorEq, ite_true, ite_false, hp, sel']
+theorem partE_ok (h : In Ex base bytes len args s) {c f : Bool} (hp : s.gpr .edx = cmask c)
+    (hf : s.mem.readW (off base foundOff) 32 = cmask f) :
+    WP isa (.block partE) s fun u =>
+      u.mem = s.mem.writeW (off base foundOff) (cmask (c || f)) ∧ Keeps [.edx] s u := by
+  obtain r := word_room h (d := foundOff) (by decide)
+  refine wp_orS (readSrc_sc h.scratch (d := foundOff) r) fun u1 a1 => ?_
+  obtain s1 : Scr u1 base bytes := h.scratch.of_keeps a1.keeps (by decide)
+  refine wp_storeS (s1.ea (d := foundOff) (by omega_arith)) (s1.write (d := foundOff) (n := 4) r) fun t m2 =>
+    WP.block_nil ⟨?_, a1.keeps.widen (m2.keeps [])⟩
+  rw [m2.mem, a1.mem, a1.gpr, hp, hf, cmask_or]
 
 theorem partD_ok {L : BitVec 32} (hL : readSrc s (.mem (PublicRt.argAt 0 3)) = some L) :
     WP isa (.block partD) s fun u =>
@@ -269,38 +278,44 @@ theorem scanStep_ok {s₀ t : State} {bp : BitVec 32} {bs : List Byte} {j : Nat}
   obtain hfw : t.mem.readW (off base foundOff) 32 = cmask f := by rw [I.found, hf]
   rw [scanStep_eq]
   refine WP.block_append (WP.mono (partA_ok h ea rdB hfw) fun uA ⟨eA, pA, mA, kA⟩ => ?_)
-  rw [byte] at eA pA mA
-  obtain OA : Outside base foundOff 4 t.mem uA.mem := by rw [mA]; exact writeW32_outside _ _ _ (by decide)
-  obtain SA : Step Ex base bytes len args t uA := Step.word h (by decide) OA kA
-  refine WP.block_append (WP.mono (partB_ok pA) fun uB ⟨eB, mB, kB⟩ => ?_)
-  obtain SB : Step Ex base bytes len args uA uB := Step.regs SA.inp mB kB
-  obtain pB : uB.gpr .ebp = cmask (!f && b != 0) := by rw [kB.1 _ (by decide), pA]
-  refine WP.block_append (WP.mono (partC_ok SB.inp pB) fun uC ⟨mC, kC⟩ => ?_)
-  obtain OC : Outside base tbOff 4 uB.mem uC.mem := by rw [mC]; exact writeW32_outside _ _ _ (by decide)
-  obtain SC : Step Ex base bytes len args uB uC := Step.word SB.inp (by decide) OC kC
-  refine WP.mono (partD_ok (L := BitVec.ofNat 32 len) (by rw [← h3]; exact (SC.inp.stack 3 (by decide)).readSrc))
+  rw [byte] at eA pA
+  obtain SA : Step Ex base bytes len args t uA := Step.regs h mA kA
+  refine WP.block_append (WP.mono (partC_ok SA.inp pA) fun uC ⟨mC, kC⟩ => ?_)
+  obtain OC : Outside base tbOff 4 uA.mem uC.mem := by rw [mC]; exact writeW32_outside _ _ _ (by decide)
+  obtain SC : Step Ex base bytes len args uA uC := Step.word SA.inp (by decide) OC kC
+  obtain pC : uC.gpr .edx = cmask (!f && b != 0) := by rw [kC.1 _ (by decide), pA]
+  refine WP.block_append (WP.mono (partB_ok pC) fun uB ⟨eB, mB, kB⟩ => ?_)
+  obtain SB : Step Ex base bytes len args uC uB := Step.regs SC.inp mB kB
+  obtain pB : uB.gpr .edx = cmask (!f && b != 0) := by rw [kB.1 _ (by decide), pC]
+  obtain fB : uB.mem.readW (off base foundOff) 32 = cmask f := by rw [mB, mC, found_tb_sep, mA, hfw]
+  refine WP.block_append (WP.mono (partE_ok SB.inp pB fB) fun uE ⟨mE, kE⟩ => ?_)
+  obtain OE : Outside base foundOff 4 uB.mem uE.mem := by rw [mE]; exact writeW32_outside _ _ _ (by decide)
+  obtain SE : Step Ex base bytes len args uB uE := Step.word SB.inp (by decide) OE kE
+  refine WP.mono (partD_ok (L := BitVec.ofNat 32 len) (by rw [← h3]; exact (SE.inp.stack 3 (by decide)).readSrc))
     fun uD ⟨eD1, eD2, zD, mD, kD⟩ => ?_
-  obtain SD : Step Ex base bytes len args uC uD := Step.regs SC.inp mD kD
-  obtain cC : uC.gpr .ecx = BitVec.ofNat 32 j := by
-    rw [kC.1 _ (by decide), kB.1 _ (by decide), kA.1 _ (by decide), I.ecx]
+  obtain SD : Step Ex base bytes len args uE uD := Step.regs SE.inp mD kD
+  obtain cE : uE.gpr .ecx = BitVec.ofNat 32 j := by
+    rw [kE.1 _ (by decide), kB.1 _ (by decide), kC.1 _ (by decide), kA.1 _ (by decide), I.ecx]
   obtain hj32 : j + 1 < 2 ^ 32 := by omega_arith
-  refine ⟨⟨I.step.trans (((SA.trans SB).trans SC).trans SD), ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · have kA' := kept_word h (d := foundOff) (by decide) (by decide) OA
-    obtain kC' := kept_word SB.inp (d := tbOff) (by decide) (by decide) OC
-    refine (I.kept.trans kA'.mono).trans ?_
-    rw [mD]
-    refine Kept.trans ?_ kC'.mono
-    rw [mB]; exact (Kept.refl _).mono
-  · rw [eD1, kC.1 _ (by decide), kB.1 _ (by decide), kA.1 _ (by decide), I.esi]
+  refine ⟨⟨I.step.trans (((SA.trans SC).trans SB).trans (SE.trans SD)), ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · obtain kC' := kept_word SA.inp (d := tbOff) (by decide) (by decide) OC
+    obtain kE' := kept_word SB.inp (d := foundOff) (by decide) (by decide) OE
+    obtain k1 : Kept base len [] [tbOff, foundOff] t.mem uC.mem := by rw [← mA]; exact kC'.mono
+    obtain k2 : Kept base len [] [tbOff, foundOff] uC.mem uE.mem := by rw [← mB]; exact kE'.mono
+    refine (I.kept.trans k1).trans (k2.trans ?_)
+    rw [mD]; exact (Kept.refl _).mono
+  · rw [eD1, kE.1 _ (by decide), kB.1 _ (by decide), kC.1 _ (by decide), kA.1 _ (by decide), I.esi]
     bv_omega_arith
-  · rw [eD2, cC]; bv_omega_arith
-  · rw [kD.1 _ (by decide), kC.1 _ (by decide), eB, kA.1 _ (by decide), kA.1 _ (by decide), I.ecx, I.ebx, F2]
+  · rw [eD2, cE]; bv_omega_arith
+  · rw [kD.1 _ (by decide), kE.1 _ (by decide), eB, kC.1 _ (by decide), kC.1 _ (by decide), kA.1 _ (by decide),
+      kA.1 _ (by decide), I.ecx, I.ebx, F2]
     split <;> rfl
-  · rw [mD, mC, mB, mA, found_tb_sep, Mem.readW_writeW_self32, F1]
-  · rw [mD, mC, mB, Mem.readW_writeW_self32, mA, tb_found_sep, I.tb, F3, kB.1 _ (by decide), eA]
+  · rw [mD, mE, Mem.readW_writeW_self32, F1]
+    cases f <;> cases (b != 0) <;> rfl
+  · rw [mD, mE, tb_found_sep, mB, mC, Mem.readW_writeW_self32, mA, I.tb, F3, eA]
     split <;> rfl
   · have e1 : BitVec.ofNat 32 j + 1 = BitVec.ofNat 32 (j + 1) := by rw [BitVec.ofNat_add]; rfl
-    rw [zD, cC, e1]
+    rw [zD, cE, e1]
     by_cases e : j + 1 = len
     · subst e; rw [BitVec.sub_self, decide_eq_true rfl]; rfl
     · rw [decide_eq_false e]

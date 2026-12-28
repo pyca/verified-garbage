@@ -309,7 +309,7 @@ theorem rowRest_trace {P : State → Prop} (hP : ∀ x, P x → Run Ex base byte
 /-- A slot to a row. -/
 theorem storeRow_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) (k a : Nat)
     (hc : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-      (ptrTo (.slot .wide a) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+      (ptrTo (.slot .wide a) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))))
     (hw : ∀ x, P x → WP isa (storeRow (rowImm k) a) x F) : RelCT isa (Both P) (storeRow (rowImm k) a) (Both F) := by
   refine relCT_both ?_ hw
   unfold storeRow
@@ -318,8 +318,8 @@ theorem storeRow_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base b
 
 /-- A row to a slot. -/
 theorem loadRow_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) (k a : Nat)
-    (hc : XACheck (.seq (.block (rowAt .ebp ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-      (ptrTo (.slot .wide a) .ebx .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+    (hc : XACheck (.seq (.block (rowAt .edx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
+      (ptrTo (.slot .wide a) .ebx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))))
     (hw : ∀ x, P x → WP isa (loadRow (rowImm k) a) x F) : RelCT isa (Both P) (loadRow (rowImm k) a) (Both F) := by
   refine relCT_both ?_ hw
   unfold loadRow
@@ -359,7 +359,7 @@ theorem idxSub_trace {P : State → Prop} (hP : ∀ x, P x → Run Ex base bytes
 theorem storeRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) {k c : Nat}
     (hI : ∀ x, P x → w32 x.mem base iOff = c) (hc : c ≤ k) (hk : k < 2 ^ 32) (a : Nat) (hT : ACheck (.block (rowSub k)))
     (hcheck : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-      (ptrTo (.slot .wide a) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+      (ptrTo (.slot .wide a) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))))
     (hw : ∀ x, P x → WP isa (storeRow (rowSub k) a) x F) : RelCT isa (Both P) (storeRow (rowSub k) a) (Both F) := by
   refine relCT_both ?_ hw
   unfold storeRow
@@ -369,8 +369,8 @@ theorem storeRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex bas
 /-- The row `k − c`, `c` the counter, to a slot. -/
 theorem loadRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base bytes len args sp x) {k c : Nat}
     (hI : ∀ x, P x → w32 x.mem base iOff = c) (hc : c ≤ k) (hk : k < 2 ^ 32) (a : Nat) (hT : ACheck (.block (rowSub k)))
-    (hcheck : XACheck (.seq (.block (rowAt .ebp ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-      (ptrTo (.slot .wide a) .ebx .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))))
+    (hcheck : XACheck (.seq (.block (rowAt .edx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
+      (ptrTo (.slot .wide a) .ebx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))))
     (hw : ∀ x, P x → WP isa (loadRow (rowSub k) a) x F) : RelCT isa (Both P) (loadRow (rowSub k) a) (Both F) := by
   refine relCT_both ?_ hw
   unfold loadRow
@@ -378,27 +378,27 @@ theorem loadRowSub_trace {P F : State → Prop} (hP : ∀ x, P x → Run Ex base
   exact relCT_seq_block_append (VG.RelCT.seq (idxSub_trace hP hI hc hk hT) (rowRest_trace hP hcheck))
 
 theorem store9_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 9) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+    (ptrTo (.slot .wide 9) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
 theorem store4_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 4) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+    (ptrTo (.slot .wide 4) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
 theorem store6_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 6) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+    (ptrTo (.slot .wide 6) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
 theorem store7_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 7) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+    (ptrTo (.slot .wide 7) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
 theorem store8_check : XACheck (.seq (.block (rowAt .ebx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 8) .ebp .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+    (ptrTo (.slot .wide 8) .edx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
-theorem load5_check : XACheck (.seq (.block (rowAt .ebp ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
-    (ptrTo (.slot .wide 5) .ebx .edx ++ cntTo (one .wide) .edi)))) (.seq selectLoop (.block restoreEdi))) := by
+theorem load5_check : XACheck (.seq (.block (rowAt .edx ++ (([.mov .ecx (.imm (BitVec.allOnes 32))] : List Instr) ++
+    (ptrTo (.slot .wide 5) .ebx .eax ++ cntTo (one .wide) .edi)))) (.seq selectLoopE (.block restoreEdi))) := by
   dsimp only [XACheck]; taint_decide
 
 theorem m754_check : MulCheck .wide 7 5 4 := by dsimp only [MulCheck]; taint_decide

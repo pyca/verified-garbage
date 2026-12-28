@@ -13,7 +13,7 @@ vetted groups' recognized width, `VettedValidation.scan`, capped by the
 bound's bit length, from `GenerateKey.scan`), its byte length and the comb's
 row count, then `p` and `R² mod p`, then the 32 entries of the five-tooth
 comb in Montgomery form, each a row of `B` bytes. Rows are copied to and
-from the wide slots by `selectLoop` under an all-ones mask.
+from the wide slots by `selectLoopE` under an all-ones mask.
 
 `vg_ffdh_generate_key_cached` is `vg_ffdh_generate_key`'s attempt with two
 stages replaced: the scalar is cut at the context's public width rather than
@@ -59,13 +59,13 @@ def rowAt (r : Reg) : List Instr :=
 
 /-- Slot `a` to the context's row that `idx` leaves in `eax`. -/
 def storeRow (idx : List Instr) (a : Nat) : Prog isa :=
-  .seq (.block (idx ++ rowAt .ebx ++ [.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (sl a) .ebp .edx ++
-    cntTo n1 .edi)) (.seq selectLoop (.block restoreEdi))
+  .seq (.block (idx ++ rowAt .ebx ++ [.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (sl a) .edx .eax ++
+    cntTo n1 .edi)) (.seq selectLoopE (.block restoreEdi))
 
 /-- The context's row that `idx` leaves in `eax` to slot `a`. -/
 def loadRow (idx : List Instr) (a : Nat) : Prog isa :=
-  .seq (.block (idx ++ rowAt .ebp ++ [.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (sl a) .ebx .edx ++
-    cntTo n1 .edi)) (.seq selectLoop (.block restoreEdi))
+  .seq (.block (idx ++ rowAt .edx ++ [.mov .ecx (.imm (BitVec.allOnes 32))] ++ ptrTo (sl a) .ebx .eax ++
+    cntTo n1 .edi)) (.seq selectLoopE (.block restoreEdi))
 
 /-- `eax := k`. -/
 def rowImm (k : Nat) : List Instr := [.mov .eax (.imm (BitVec.ofNat 32 k))]
@@ -181,14 +181,14 @@ def tooth (j : Nat) : Prog isa :=
 def digit : Prog isa :=
   .seq (.block [.mov .eax (.imm 0), .store (sc winOff) .eax]) (seqs ((List.range 5).map tooth))
 
-/-- Entry `e` (at `ebp`) into slot 7 if it is the digit's; `ebp` past it. -/
+/-- Entry `e` (at `edx`) into slot 7 if it is the digit's; `edx` past it. -/
 def selectStep (e : Nat) : Prog isa :=
-  .seq (.block (VG.Impl.Mont.X86.Dynamic.windowMask e ++ ptrTo (sl 7) .ebx .edx ++ cntTo n1 .edi))
-    (.seq selectLoop (.block restoreEdi))
+  .seq (.block (VG.Impl.Mont.X86.Dynamic.windowMask e ++ ptrTo (sl 7) .ebx .eax ++ cntTo n1 .edi))
+    (.seq selectLoopE (.block restoreEdi))
 
 /-- Slot 7 the digit's entry, reading every entry. -/
 def select : Prog isa :=
-  .seq (zero (sl 7) n1) (.seq (.block (rowImm 2 ++ rowAt .ebp)) (seqs ((List.range 32).map selectStep)))
+  .seq (zero (sl 7) n1) (.seq (.block (rowImm 2 ++ rowAt .edx)) (seqs ((List.range 32).map selectStep)))
 
 /-- One row: the square, the digit's entry and the product; the row counted down. -/
 def step : Prog isa :=

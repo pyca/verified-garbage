@@ -490,28 +490,28 @@ theorem readSrc_far {s : State} {S : Addr} {r : Reg} {x : Nat} (hp : PtrAt s S r
   show s.load32 (s.ea (at_ r 0)) = _
   rw [ea_far hp hs.fit, State.load32, ite_eq_left_iff.mpr fun h => absurd hs.read h]
 
-/-- `selectLoop`: the destination's `N` words (at `D + d`, of a writable
-region) set to the source's (a readable span at `S + x`, apart from them)
-where the mask `ecx` is all ones, else kept. -/
+/-- `selectLoopE`: the destination's `N` words (at `D + d`, of a writable
+region) set to the source's (a readable span at `S + x`, apart from them, at
+`edx`) where the mask `ecx` is all ones, else kept. -/
 theorem selectLoop_far_ok {t₀ : State} {D S : Addr} {L : Nat} (hw : Ws t₀ D L) {x d N : Nat} (k : Bool)
     (hN : 0 < N) (hs : Span t₀ S x (4 * N)) (hd : d + 4 * N ≤ L)
     (hdx : Region.Disjoint ⟨off S x, 4 * N⟩ ⟨off D d, 4 * N⟩)
-    (hebp : PtrAt t₀ S .ebp x) (hebx : PtrAt t₀ D .ebx d)
+    (hedx : PtrAt t₀ S .edx x) (hebx : PtrAt t₀ D .ebx d)
     (hedi : (t₀.gpr .edi).toNat = 4 * N) (hecx : t₀.gpr .ecx = cmask k) :
-    WP isa VG.Impl.Bignum.X86.CrtRt.selectLoop t₀
+    WP isa VG.Impl.Bignum.X86.CrtRt.selectLoopE t₀
       fun u => Outside D d (4 * N) t₀.mem u.mem ∧
         val32 u.mem D d N = (if k then val32 t₀.mem S x N else val32 t₀.mem D d N) ∧
-        PtrAt u D .ebx (d + 4 * N) ∧ PtrAt u S .ebp (x + 4 * N) ∧ Keeps [.eax, .ebx, .edx, .ebp, .edi] t₀ u := by
+        PtrAt u D .ebx (d + 4 * N) ∧ PtrAt u S .edx (x + 4 * N) ∧ Keeps [.eax, .ebx, .edx, .edi] t₀ u := by
   have hn := hw.nowrap
   have hsf := hs.fit
-  unfold VG.Impl.Bignum.X86.CrtRt.selectLoop
-  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ebx, .edx, .ebp, .edi] t₀ t ∧
-      PtrAt t S .ebp (x + 4 * j) ∧ PtrAt t D .ebx (d + 4 * j) ∧ (t.gpr .edi).toNat = 4 * (N - j) ∧
+  unfold VG.Impl.Bignum.X86.CrtRt.selectLoopE
+  refine WP.mono (countLoop hN (fun j t => Keeps [.eax, .ebx, .edx, .edi] t₀ t ∧
+      PtrAt t S .edx (x + 4 * j) ∧ PtrAt t D .ebx (d + 4 * j) ∧ (t.gpr .edi).toNat = 4 * (N - j) ∧
       Outside D d (4 * j) t₀.mem t.mem ∧
       val32 t.mem D d j = (if k then val32 t₀.mem S x j else val32 t₀.mem D d j)) ?_
-    ⟨Keeps.refl _ _, by simpa using hebp, by simpa using hebx, by simpa using hedi, Outside.refl _ _ _ _,
+    ⟨Keeps.refl _ _, by simpa using hedx, by simpa using hebx, by simpa using hedi, Outside.refl _ _ _ _,
       by cases k <;> rfl⟩) fun u ⟨K, pe, P, _, O, V⟩ => ⟨O, V, P, pe, K⟩
-  rintro j t hj ⟨Kt, ebp, ebx, edi, O, V⟩
+  rintro j t hj ⟨Kt, edx, ebx, edi, O, V⟩
   have ht := hw.of_keeps Kt
   have ecx : t.gpr .ecx = cmask k := by rw [Kt.1 _ (by decide)]; exact hecx
   have sj : Span t S (x + 4 * j) 4 := (hs.of_keeps Kt).sub (by omega_using []) (by omega_using [hj])
@@ -520,42 +520,45 @@ theorem selectLoop_far_ok {t₀ : State} {D S : Addr} {L : Nat} (hw : Ws t₀ D 
       (hdx.sub_left (Offset.sub S (by omega_using []) (by omega_using [hj])))
   have dw : w32 t.mem D (d + 4 * j) = w32 t₀.mem D (d + 4 * j) :=
     O.w32 (by omega_using []) (by omega_using [hd, hj, hn])
-  refine wp_movS (readSrc_ptr ht ebx (d := 0) (by omega_using [hd, hj])) fun s₁ u₁ _ => ?_
-  have ebp₁ : PtrAt s₁ S .ebp (x + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebp
-  refine wp_movS (readSrc_far ebp₁ (sj.of_keeps u₁.keeps)) fun s₂ u₂ _ => ?_
-  refine wp_logicS (.inr rfl) rfl fun s₃ u₃ => ?_
-  refine wp_logicS (.inl rfl) rfl fun s₄ u₄ => ?_
-  refine wp_logicS (.inr rfl) rfl fun s₅ u₅ => ?_
-  have K₅ : Keeps [.eax, .edx] t s₅ :=
-    (((u₁.keeps.mono (by decide)).widen u₂.keeps).widen u₃.keeps |>.widen u₄.keeps).widen u₅.keeps
-  have ht₅ := ht.of_keeps K₅
-  have ebx₅ : PtrAt s₅ D .ebx (d + 4 * j) := by rw [PtrAt, K₅.1 _ (by decide)]; exact ebx
-  refine wp_storeS (ea_ptr ht₅ ebx₅ (d := 0) (by omega_using [hd, hj]))
-    (ws_write ht₅ (y := d + 4 * j + 0) (n := 4) (by omega_using [hd, hj])) fun s₆ m₆ => ?_
+  refine wp_movS (readSrc_far edx sj) fun s₁ u₁ _ => ?_
+  obtain ht₁ := ht.of_keeps u₁.keeps
+  obtain ebx₁ : PtrAt s₁ D .ebx (d + 4 * j) := by rw [PtrAt, u₁.other _ (by decide)]; exact ebx
+  refine wp_logicS (.inr rfl) (readSrc_ptr ht₁ ebx₁ (d := 0) (by omega_using [hd, hj])) fun s₂ u₂ => ?_
+  refine wp_logicS (.inl rfl) rfl fun s₃ u₃ => ?_
+  obtain K₃ : Keeps [.eax] t s₃ := (u₁.keeps.widen u₂.keeps).widen u₃.keeps
+  obtain ht₃ := ht.of_keeps K₃
+  obtain ebx₃ : PtrAt s₃ D .ebx (d + 4 * j) := by rw [PtrAt, K₃.1 _ (by decide)]; exact ebx
+  refine wp_logicS (.inr rfl) (readSrc_ptr ht₃ ebx₃ (d := 0) (by omega_using [hd, hj])) fun s₄ u₄ => ?_
+  obtain K₄ : Keeps [.eax] t s₄ := K₃.widen u₄.keeps
+  obtain ht₄ := ht.of_keeps K₄
+  obtain ebx₄ : PtrAt s₄ D .ebx (d + 4 * j) := by rw [PtrAt, K₄.1 _ (by decide)]; exact ebx
+  refine wp_storeS (ea_ptr ht₄ ebx₄ (d := 0) (by omega_using [hd, hj]))
+    (ws_write ht₄ (y := d + 4 * j + 0) (n := 4) (by omega_using [hd, hj])) fun s₆ m₆ => ?_
   refine wp_addS rfl fun s₇ u₇ _ => wp_addS rfl fun s₈ u₈ _ => wp_subZ rfl fun s₉ u₉ z₉ => WP.block_nil ?_
   obtain ⟨c₁, c₂⟩ := count_zf edi hj
-  have r₆ : ∀ r, r = .ebp ∨ r = .ebx ∨ r = .edi → s₆.gpr r = t.gpr r := by
-    intro r hr; rw [m₆.gpr]; apply K₅.1; rcases hr with rfl | rfl | rfl <;> decide
-  have mem₅ : s₅.mem = t.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have ecx₃ : s₃.gpr .ecx = t.gpr .ecx := by
-    rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  have eax₅ : s₅.gpr .eax = t.mem.readW (off D (d + 4 * j)) 32 ^^^
+  obtain r₆ : ∀ r, r = .edx ∨ r = .ebx ∨ r = .edi → s₆.gpr r = t.gpr r := by
+    intro r hr; rw [m₆.gpr]; apply K₄.1; rcases hr with rfl | rfl | rfl <;> decide
+  obtain mem₄ : s₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
+  obtain mem₂ : s₂.mem = t.mem := by rw [u₂.mem, u₁.mem]
+  obtain ecx₂ : s₂.gpr .ecx = t.gpr .ecx := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
+  obtain eax₄ : s₄.gpr .eax = t.mem.readW (off D (d + 4 * j)) 32 ^^^
       ((t.mem.readW (off S (x + 4 * j)) 32 ^^^ t.mem.readW (off D (d + 4 * j)) 32) &&&
         (if k then BitVec.allOnes 32 else 0)) := by
-    rw [u₅.gpr, u₄.other _ (by decide), u₄.gpr, ecx₃, ecx, u₃.other _ (by decide), u₃.gpr,
-      u₂.other _ (by decide), u₂.gpr, u₁.gpr, u₁.mem, Nat.add_zero]
-    rfl
-  rw [select_val] at eax₅
-  refine ⟨⟨Kt.trans ((((K₅.mono (by decide)).widen (m₆.keeps [])).widen u₇.keeps |>.widen u₈.keeps).widen u₉.keeps),
+    obtain mem₃ : s₃.mem = t.mem := by rw [u₃.mem, mem₂]
+    rw [u₄.gpr, u₃.gpr, ecx₂, ecx, u₂.gpr, u₁.gpr, mem₃, u₁.mem]
+    simp only [show (AluOp.xor = AluOp.and) = False from by decide, ite_false, ite_true, Nat.add_zero]
+    rw [BitVec.xor_comm _ (t.mem.readW (off D (d + 4 * j)) 32)]
+  rw [select_val] at eax₄
+  refine ⟨⟨Kt.trans ((((K₄.mono (by decide)).widen (m₆.keeps [])).widen u₇.keeps |>.widen u₈.keeps).widen u₉.keeps),
     ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · rw [PtrAt, u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, r₆ _ (.inl rfl)]
-    rw [VG.Proof.Mont.X86.Rt.ptr_add ebp]; congr 1
+    rw [VG.Proof.Mont.X86.Rt.ptr_add edx]; congr 1
   · rw [PtrAt, u₉.other _ (by decide), u₈.gpr, u₇.other _ (by decide), r₆ _ (.inr (.inl rfl))]; exact ptr4 ebx
   · rw [u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide), r₆ _ (.inr (.inr rfl))]; exact c₁
-  · rw [u₉.mem, u₈.mem, u₇.mem, m₆.mem, mem₅, Nat.add_zero]
+  · rw [u₉.mem, u₈.mem, u₇.mem, m₆.mem, mem₄, Nat.add_zero]
     exact (O.mono (Nat.le_refl _) (by omega_using [])).trans
       ((writeW32_outside _ _ _ (by omega_using [hd, hj, hn])).mono (by omega_using []) (by omega_using []))
-  · rw [u₉.mem, u₈.mem, u₇.mem, m₆.mem, mem₅, Nat.add_zero, val32_store hn (by omega_using [hd, hj]), V, eax₅,
+  · rw [u₉.mem, u₈.mem, u₇.mem, m₆.mem, mem₄, Nat.add_zero, val32_store hn (by omega_using [hd, hj]), V, eax₄,
       val32_succ t₀.mem S x, val32_succ t₀.mem D d]
     have xw' : (t.mem.readW (off S (x + 4 * j)) 32).toNat = w32 t₀.mem S (x + 4 * j) := by rw [xw]
     have dw' : (t.mem.readW (off D (d + 4 * j)) 32).toNat = w32 t₀.mem D (d + 4 * j) := dw
@@ -643,13 +646,13 @@ theorem CtxRd.afit (C : CtxRd base bytes len args s) : (args ctxArg).toNat + ctx
 theorem CtxRd.row (C : CtxRd base bytes len args s) {d n : Nat} (hd : d + n ≤ ctxBytes len) :
     Span s (ctxAddr args) d n := C.span.sub (Nat.zero_le _) (by omega_using [hd])
 
-/-- Entry `e` (at `ebp`) into slot 7 if it is the window word's; `ebp` past it. -/
+/-- Entry `e` (at `edx`) into slot 7 if it is the window word's; `edx` past it. -/
 theorem combSelectStep_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len args s) {e D : Nat} (he : e < 32)
     (hw : w32 s.mem base winOff = D) (hD : D < 32)
-    (hebp : PtrAt s (ctxAddr args) .ebp (24 + bc len .wide * (2 + e))) :
+    (hedx : PtrAt s (ctxAddr args) .edx (24 + bc len .wide * (2 + e))) :
     WP isa (selectStep e) s fun u =>
       In Ex base bytes len args u ∧ Outside base (lo len (.slot .wide 7)) (bc len .wide) s.mem u.mem ∧
-      PtrAt u (ctxAddr args) .ebp (24 + bc len .wide * (2 + (e + 1))) ∧
+      PtrAt u (ctxAddr args) .edx (24 + bc len .wide * (2 + (e + 1))) ∧
       sv u.mem base len .wide 7 = (if D = e then val32 s.mem (ctxAddr args) (24 + bc len .wide * (2 + e))
         (cwc len .wide) else sv s.mem base len .wide 7) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u := by
@@ -671,16 +674,16 @@ theorem combSelectStep_ok (h : In Ex base bytes len args s) (C : CtxRd base byte
   refine WP.seq (WP.block_append (WP.mono (VG.Proof.Mont.X86.Dynamic.windowMask_ok h.scratch (j := e)
     (by omega_using [f7, est]) (by rw [← wo, hw]; exact hD) he) fun s₁ ⟨m₁, c₁, K₁⟩ => ?_))
   have h₁ := h.regs K₁ m₁
-  refine ptrTo_ok (r := .ebx) (t := .edx) (x := .slot .wide 7) (by decide) (by decide) h₁.edi h₁.width h.upper'
+  refine ptrTo_ok (r := .ebx) (t := .eax) (x := .slot .wide 7) (by decide) (by decide) h₁.edi h₁.width h.upper'
     (by omega_using [bl, f7]) fun s₂ K₂ m₂ p₂ => ?_
   have h₂ := h₁.regs K₂ m₂
   refine cntTo_ok (n := one .wide) (r := .edi) h₂.width h.upper' (by decide) fun s₃ K₃ m₃ e₃ => WP.block_nil ?_
-  have K₁₃ : Keeps [.eax, .ebx, .ecx, .edx, .edi] s s₃ :=
+  have K₁₃ : Keeps [.eax, .ebx, .ecx, .edi] s s₃ :=
     ((K₁.mono (by decide)).trans (K₂.mono (by decide))).trans (K₃.mono (by decide))
   have m₁₃ : s₃.mem = s.mem := by rw [m₃, m₂, m₁]
   have ws₃ : Ws s₃ base bytes := h.ws.of_keeps K₁₃
-  have ebp₃ : PtrAt s₃ (ctxAddr args) .ebp (24 + bc len .wide * (2 + e)) := by
-    rw [PtrAt, K₁₃.1 _ (by decide)]; exact hebp
+  have edx₃ : PtrAt s₃ (ctxAddr args) .edx (24 + bc len .wide * (2 + e)) := by
+    rw [PtrAt, K₁₃.1 _ (by decide)]; exact hedx
   have ebx₃ : PtrAt s₃ base .ebx (lo len (.slot .wide 7)) := by rw [PtrAt, K₃.1 _ (by decide)]; exact p₂
   have edi₃ : (s₃.gpr .edi).toNat = 4 * cwc len .wide := by
     rw [e₃, cb1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hb])]; exact bw
@@ -693,7 +696,7 @@ theorem combSelectStep_ok (h : In Ex base bytes len args s) (C : CtxRd base byte
       ⟨off base (lo len (.slot .wide 7)), 4 * cwc len .wide⟩ :=
     (C.apart.sub_left (Offset.sub_base _ (by simp only [ctxBytes]; omega_using [bw, row]))).sub_right
       (Offset.sub_base _ (by omega_using [he, bl, nw, f7, bw, g, hb, est, e7, nb, ce, row, e₃, edi₃]))
-  refine WP.seq (WP.mono (selectLoop_far_ok ws₃ (decide (D = e)) (by omega) span (by omega_using [he, bl, nw, f7, bw, g, hb, est, e7, nb, ce, row, e₃, edi₃]) dis ebp₃ ebx₃ edi₃ ecx₃)
+  refine WP.seq (WP.mono (selectLoop_far_ok ws₃ (decide (D = e)) (by omega) span (by omega_using [he, bl, nw, f7, bw, g, hb, est, e7, nb, ce, row, e₃, edi₃]) dis edx₃ ebx₃ edi₃ ecx₃)
     fun t ⟨O, V, _, pe, Kt⟩ => ?_)
   have K₀ : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := (K₁₃.mono (by decide)).trans (Kt.mono (by decide))
   have Oall : Outside base 0 bytes s.mem t.mem := by rw [← m₁₃]; exact O.mono (Nat.zero_le _) (by omega_using [he, bl, nw, f7, bw, g, hb, est, e7, nb, ce, row, e₃, edi₃])
@@ -733,7 +736,7 @@ theorem select_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len ar
   rw [cb1] at O₁
   rw [cw1] at V₁
   have h₁ := h.keep K₁ (by decide) (by decide) (O₁.mono (Nat.zero_le _) (by omega_using [f7, est]))
-  refine WP.seq (wp_movS rfl fun s₂ U₂ _ => rowAt_ok (r := .ebp) (j := 2) (h₁.regs U₂.keeps U₂.mem) (by decide)
+  refine WP.seq (wp_movS rfl fun s₂ U₂ _ => rowAt_ok (r := .edx) (j := 2) (h₁.regs U₂.keeps U₂.mem) (by decide)
     U₂.gpr fun s₃ K₃ m₃ p₃ => WP.block_nil ?_)
   have K₁₃ : Keeps [.eax, .ecx, .edx, .ebp] s s₃ :=
     (K₁.trans (U₂.keeps.mono (by decide))).trans (K₃.mono (by decide))
@@ -753,7 +756,7 @@ theorem select_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len ar
       (Offset.sub_base _ (by omega_using [f7, est]))
   refine WP.mono (wp_seqs_range Generate.selectStep (fun e u => In Ex base bytes len args u ∧
       Outside base (lo len (.slot .wide 7)) (bc len .wide) s.mem u.mem ∧
-      PtrAt u (ctxAddr args) .ebp (24 + bc len .wide * (2 + e)) ∧
+      PtrAt u (ctxAddr args) .edx (24 + bc len .wide * (2 + e)) ∧
       sv u.mem base len .wide 7 = (if D < e then val32 s.mem (ctxAddr args) (24 + bc len .wide * (2 + D))
         (cwc len .wide) else 0) ∧
       Keeps [.eax, .ebx, .ecx, .edx, .ebp] s u) 32 (fun e he u ⟨Iu, Ou, pu, Vu, Ku⟩ => ?_)
@@ -803,12 +806,12 @@ theorem loadRow_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len a
   simp only [List.append_assoc]
   refine WP.seq (hidx _ _ fun s₀ K₀ m₀ e₀ => ?_)
   obtain h₀ := h.regs K₀ m₀
-  refine rowAt_ok (r := .ebp) (j := j) h₀ (by omega_using [hj]) e₀ fun s₁ K₁ m₁ p₁ => ?_
+  refine rowAt_ok (r := .edx) (j := j) h₀ (by omega_using [hj]) e₀ fun s₁ K₁ m₁ p₁ => ?_
   obtain h₁ := h₀.regs K₁ m₁
   simp only [List.cons_append, List.nil_append]
   refine wp_movS rfl fun s₂ U₂ _ => ?_
   obtain h₂ := h₁.regs U₂.keeps U₂.mem
-  refine ptrTo_ok (r := .ebx) (t := .edx) (x := .slot .wide a) (by decide) (by decide) h₂.edi h₂.width h.upper'
+  refine ptrTo_ok (r := .ebx) (t := .eax) (x := .slot .wide a) (by decide) (by decide) h₂.edi h₂.width h.upper'
     (by omega_using [bl, fa]) fun s₃ K₃ m₃ p₃ => ?_
   obtain h₃ := h₂.regs K₃ m₃
   refine cntTo_ok (n := one .wide) (r := .edi) h₃.width h.upper' (by decide) fun s₄ K₄ m₄ e₄ => WP.block_nil ?_
@@ -817,7 +820,7 @@ theorem loadRow_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len a
       ((K₃.mono (by decide)).trans (K₄.mono (by decide)))
   obtain m₀₄ : s₄.mem = s.mem := by rw [m₄, m₃, U₂.mem, m₁, m₀]
   obtain ws₄ : Ws s₄ base bytes := h.ws.of_keeps K₀₄
-  obtain ebp₄ : PtrAt s₄ (ctxAddr args) .ebp (24 + bc len .wide * j) := by
+  obtain edx₄ : PtrAt s₄ (ctxAddr args) .edx (24 + bc len .wide * j) := by
     rw [PtrAt, K₄.1 _ (by decide), K₃.1 _ (by decide), U₂.other _ (by decide)]; exact p₁
   obtain ebx₄ : PtrAt s₄ base .ebx (lo len (.slot .wide a)) := by rw [PtrAt, K₄.1 _ (by decide)]; exact p₃
   obtain edi₄ : (s₄.gpr .edi).toNat = 4 * cwc len .wide := by
@@ -829,7 +832,7 @@ theorem loadRow_ok (h : In Ex base bytes len args s) (C : CtxRd base bytes len a
   obtain dis : Region.Disjoint ⟨off (ctxAddr args) (24 + bc len .wide * j), 4 * cwc len .wide⟩
       ⟨off base (lo len (.slot .wide a)), 4 * cwc len .wide⟩ :=
     (C.apart.sub_left (Offset.sub_base _ (by rw [← bw]; exact rf))).sub_right (Offset.sub_base _ (by omega_using [fa, bw, est]))
-  refine WP.seq (WP.mono (selectLoop_far_ok ws₄ true (by omega) span (by omega_using [fa, bw, est]) dis ebp₄ ebx₄ edi₄ ecx₄)
+  refine WP.seq (WP.mono (selectLoop_far_ok ws₄ true (by omega) span (by omega_using [fa, bw, est]) dis edx₄ ebx₄ edi₄ ecx₄)
     fun t ⟨O, V, _, _, Kt⟩ => ?_)
   obtain K₀t : Keeps [.eax, .ebx, .ecx, .edx, .ebp, .edi] s t := K₀₄.trans (Kt.mono (by decide))
   obtain Oall : Outside base 0 bytes s.mem t.mem := by rw [← m₀₄]; exact O.mono (Nat.zero_le _) (by omega_using [fa, bw, est])
