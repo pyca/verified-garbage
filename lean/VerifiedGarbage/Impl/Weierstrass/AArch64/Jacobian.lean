@@ -33,22 +33,6 @@ def jacFinish (K : WinCfg) : Prog isa :=
   .seq (.seq (fprogB K.M (fromJ K.S K.R (WinCfg.zeroPt K) K.E))
     (.block (copyPt 4 K.R K.E))) (.block (WinCfg.ySel {K with E := K.R}))
 
-/-- `o = p + q` for `q` affine; `o = 2p` by `p` copied to `o`, and `dbl`, which doubles `o` in
-place. Its field operations' sums and differences are calls of `F`'s functions (`WinCfg.linProg`), the link in lane 0 of
-`v28`. -/
-def jacMixedAdd (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) (p q o : Pt) : Prog isa :=
-  let head := jacMixedHead K.S p q
-  let tail := jacMixedTail K.S p q o
-  .seq (.block (zeroMask K.M.n p.z)) <|
-  .ite (.nonzero .x .x2) (.block (copyPt K.M.n o q)) <|
-  .seq (.block (copy K.M.n K.S.t2 p.x ++ copy K.M.n K.S.t4 p.y)) <|
-  .seq (WinCfg.linProg (some F) K.M head .v28 0) <|
-  .seq (.block (zeroMask K.M.n K.S.t3)) <|
-  .ite (.nonzero .x .x2)
-    (.seq (.block (zeroMask K.M.n K.S.t5)) <|
-      .ite (.nonzero .x .x2) (.seq (.block (copyPt K.M.n o p)) dbl) (.block (infinity K o)))
-    (WinCfg.linProg (some F) K.M tail .v28 0)
-
 /-- The comb uses the same scratch layout as the public Jacobian window. -/
 def combWinCfg (K : TCombCfg) : WinCfg :=
   ⟨K.M,K.S,K.E,K.A,K.E,K.D,K.neg,K.zero,K.bits,0,K.J,K.one⟩

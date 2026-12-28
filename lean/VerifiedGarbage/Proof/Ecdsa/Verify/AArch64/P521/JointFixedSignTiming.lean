@@ -20,7 +20,7 @@ theorem fixedSign_relCT {C : Curve} {base : Addr} {u j : Nat} {V : List Nat} {E 
  s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j ∧
  t.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j)
  (Impl.Weierstrass.AArch64.Joint.signEntry fixedCfg)
- (fun s t=>∃ E',FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E' s t) := by
+ (fun s t=>∃ E',(∀x,x≠P521Joint.K.E.y → E' x=E x) ∧ FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E' s t) := by
  have sign : RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E s t ∧
    s.gpr .x19=BitVec.ofNat 64 j ∧ t.gpr .x19=BitVec.ofNat 64 j ∧
    s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j ∧
@@ -61,6 +61,7 @@ theorem fixedSign_relCT {C : Curve} {base : Addr} {u j : Nat} {V : List Nat} {E 
        (o:=P521Joint.K.E.y) (a:=P521Joint.K.zero) (b:=P521Joint.K.E.y)
        (by decide) (by simp [FOp.ins,hV P521Joint.K.zero (by simp),hV P521Joint.K.E.y (by simp)])
      exact WP.mono w fun t ⟨kt,it⟩=>⟨it,kt.sp⟩
-   exact neg.mono (fun _ _ h=>h.1.1) (fun _ _ h=>⟨_,h.sub (fun _ hx=>List.mem_cons_of_mem _ hx)⟩)
- · exact RelCT.block_nil (fun _ _ h=>⟨_,h.1.1⟩)
+   exact neg.mono (fun _ _ h=>h.1.1) (fun _ _ h=>⟨_,fun x hx=>by
+     simp only [runOps,List.foldl_cons,List.foldl_nil,FOp.run,Fun.update_apply,hx,ite_false],h.sub (fun _ hx=>List.mem_cons_of_mem _ hx)⟩)
+ · exact RelCT.block_nil (fun _ _ h=>⟨_,fun _ _=>rfl,h.1.1⟩)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

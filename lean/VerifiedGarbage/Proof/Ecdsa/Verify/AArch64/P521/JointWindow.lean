@@ -119,40 +119,9 @@ theorem callDouble_ok {K : WinCfg} {C : Curve} {base : Addr} {size : Nat}
     (hv : ∀ i ∈ instrs body, vclobbers i .v31 = false) :
     DblSpec K C base size (VG.Impl.Weierstrass.AArch64.P521.callDouble name body) p o V := by
   intro E s hi
-  have h0 : Reg.x0 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide
-  have h30 : Reg.x30 ∉ clob K.M.n ++ winSaved K.M.n := by rw [hn]; decide
-  have links : ∀ r, r ≠ .x30 → r ∉ clob K.M.n ++ winSaved K.M.n → r ∉ linkRegs := by
-    intro r hr hcl
-    have : r ≠ .x16 ∧ r ≠ .x17 := by
-      rw [hn] at hcl
-      revert hcl; cases r <;> decide
-    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-    exact ⟨this.1, this.2, hr⟩
-  unfold VG.Impl.Weierstrass.AArch64.P521.callDouble
-  refine WP.seq (WP.mono (insOf_ok [(.x30, .v31, 1)] s (by simp) (by decide)) fun a ⟨ag, am, ard, awr, asp, alane, _⟩ => ?_)
-  have kas : KeepRegs [] s a := ⟨fun r _ => congrFun ag r, ard, awr, asp⟩
-  have ia := hi.of_mem (hi.scr.of_keepRegs kas (by decide)) am
-  have kc : KeepRegs linkRegs a a.callEntry := ⟨fun r hr => State.callEntry_gpr a hr, rfl, rfl, rfl⟩
-  have ic := ia.of_mem (ia.scr.of_keepRegs kc (by decide)) rfl
-  obtain ⟨tr, t, et, kt, ut, E', it, out⟩ := hb E a.callEntry ic
-  have keep31 := Exec.vec hv et
-  have ret : isa.ret a.callEntry t = some t := by
-    simp only [isa, VG.AArch64.ret, kt.gpr _ h30, ite_true]
-  refine WP.seq (show WP isa (.call name body) a _ from ⟨_, t, Exec.call (call_callEntry a) et ret, ?_⟩)
-  refine WP.mono (umovOf_ok [(.x30, .v31, 1)] t (by simp) (by decide)) fun z ⟨zm, zrd, zwr, zsp, zl, zg⟩ => ?_
-  have kz : KeepRegs (clob K.M.n ++ winSaved K.M.n) s z := by
-    refine ⟨fun r hr => ?_, zrd.trans (kt.rd.trans ard), zwr.trans (kt.wr.trans awr), zsp.trans (kt.sp.trans asp)⟩
-    by_cases heq : r = .x30
-    · subst r
-      rw [zl (.x30, .v31, 1) (by simp)]
-      change laneOf t .v31 1 = _
-      rw [laneOf, keep31]
-      exact alane (.x30, .v31, 1) (by simp)
-    · rw [zg r (by simpa using heq), kt.gpr r hr, State.callEntry_gpr a (links r heq hr), ag]
-  refine ⟨kz, ?_, E', it.of_mem ?_ zm, out⟩
-  · rw [zm]
-    simpa only [State.callEntry_mem, am] using ut
-  · exact it.scr.of_keepRegs (rs := [.x30]) ⟨fun r hr => zg r (by simpa using hr), zrd, zwr, zsp⟩ (by decide)
+  refine PubNaf.callLink_ok (v := .v31) hn name hv (fun a ka am => ?_) fun t z k zm ⟨U, E', i, out⟩ =>
+    ⟨zm ▸ U, E', i.of_mem (i.scr.of_keepRegs k (by decide)) zm, out⟩
+  exact WP.mono (hb E a (hi.of_mem (hi.scr.of_keepRegs ka (by decide)) am)) fun t ⟨k, U, r⟩ => ⟨k, am ▸ U, r⟩
 
 end VG.Proof.Weierstrass.AArch64.P521
 
@@ -181,6 +150,17 @@ theorem dbl_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
   rw [Code.allInstrs_eq] at h
   simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi)
 
+/-- The joint loop's sum, called. -/
+theorem add_spec {C : Curve} {base : Addr} (hL : NafLay P521Joint.K 8192)
+ (hp : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hC : Law C) (hM3 : AM3 C) (hone : P521Joint.K.one<C.p) :
+ AddSpec P521Joint.K C base 8192 P521Joint.add :=
+ (addC_spec hL hp hC hM3 hone (dbl_spec hL hp) add_lin).call _ rfl (by
+  intro i hi
+  have h : (PubNaf.addC P521Joint.K P521Joint.lin P521Joint.double P521Joint.K.D P521Joint.K.E P521Joint.K.R).allInstrs
+   (fun i => !vclobbers i .v22) = true := by decide +kernel
+  rw [Code.allInstrs_eq] at h
+  simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi)
+
 /-- Fixed-generator arithmetic also permits rebasing the ghost origin's registers for a call. -/
 def FixedStep (C : Curve) (base : Addr) (P G : Point C) (s₀ : State) (u : Nat) : Prop :=
  ∀(g : VG.AArch64.Reg → BitVec 64) (s : State) (j : Nat) (A : Point C),j<577 → onCurve C A=true →
@@ -198,7 +178,7 @@ theorem digitsBody_ok {C : Curve} {base : Addr} {P G A : Point C} {s₀ s : Stat
   JointDigitPost P521Joint.K C base 8192 P s₀ t j
    (add (add A (FastNaf.point C P 5 v j)) (FastNaf.point C G 7 u j)) := by
  rw [P521Joint.digitsBody]
- refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hM3 hone hP hA hF hj h (fun _ h => jointDbl_ok hL hC hM3 hF hA (dbl_spec hL hp) h) add_lin)
+ refine WP.seq (WP.mono_syms (jointDigitR_ok hL hp hC hP hA hF hj h (add_spec hL hp hC hM3 hone))
   fun a ha sy=>?_)
  exact fixed s₀.gpr a j _ hj (hC.onCurve_add hA (Naf5.onCurve_point hC hP v j)) (sy.trans sym) ha
 

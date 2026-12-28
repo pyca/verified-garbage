@@ -402,7 +402,7 @@ theorem points_keep : CallsKeepN Impl.Ecdsa.Verify.AArch64.P521Joint.points ∧ 
 
 theorem slow_D (hc : CfgOk p521) (H : Crv C) (p : In) (hP : onCurve C p.P = true) (hu : p.u < 2 ^ 521) (hv : p.v < 2 ^ 521) :
     D Impl.Ecdsa.Verify.AArch64.P521Joint.points (fun x t => At p x t) (Fi p) := by
-  refine relD (Joint.jointMul_relCT hc H.law H.ord (by decide) Joint.prep7_checks Joint.prep5_checks window_checks Joint.mixed_checks (base := p.base) (T := p.τ) (u := p.u) (v := p.v) hP) (fun x y s t hx hy => ?_) fun x s h => ?_
+  refine relD (Joint.jointMul_relCT hc H.law H.ord (by decide) Joint.prep7_checks Joint.prep5_checks window_checks add_checks (base := p.base) (T := p.τ) (u := p.u) (v := p.v) hP) (fun x y s t hx hy => ?_) fun x s h => ?_
   · have a := hx.now hc
     have b := hy.now hc
     exact ⟨⟨a.w, b.w, a.sp.trans b.sp.symm, a.x.trans b.x.symm, a.y.trans b.y.symm⟩, a.u, b.u, a.g, b.g, hu, hv⟩

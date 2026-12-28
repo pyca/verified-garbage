@@ -37,7 +37,7 @@ bl {vg_p521_sqr_mod_p}
 .inst 0xba0101ad,0xba0101ce,0xba0101ef,0xba0202b5,0xf9060808,0xf9060c09,0xf906100a,0xf906140b
 .inst 0xf906180c,0xf9061c0d,0xf906200e,0xf906240f,0xf9062815,0x4e081fdd,0xd2817901,0xd2818202
 .inst 0xd2813a03
-bl {vg_p521_prod_mod_p}
+bl {vg_p521_mul_mod_p}
 .inst 0x4e083fbe,0xf945e408,0xf945e809,0xf945ec0a,0xf945f00b,0xf945f40c,0xf945f80d,0xf945fc0e
 .inst 0xf946000f,0xf9460415,0xd2800007,0xf945c002,0xab020108,0xf945c402,0xba020129,0xf945c802
 .inst 0xba02014a,0xf945cc02,0xba02016b,0xf945d002,0xba02018c,0xf945d402,0xba0201ad,0xf945d802
@@ -73,6 +73,5 @@ bl {vg_p521_prod_mod_p}
 .p2align 6",
         vg_p521_mul_mod_p = sym crate::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_p521_sqr_mod_p = sym crate::ec_p521_compressed::vg_p521_sqr_mod_p::vg_p521_sqr_mod_p,
-        vg_p521_prod_mod_p = sym crate::ec_p521_compressed::vg_p521_prod_mod_p::vg_p521_prod_mod_p,
     )
 }

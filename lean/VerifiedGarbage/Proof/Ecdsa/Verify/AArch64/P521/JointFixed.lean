@@ -6,7 +6,6 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.JointDigit
 public import VerifiedGarbage.Proof.Weierstrass.FastNaf
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.WinJStep
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedEntry
-import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedAddB
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTreeStore
 import VerifiedGarbage.Proof.Weierstrass.AArch64.NafNeg
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacWindowInvariant
@@ -22,16 +21,10 @@ open VG.Proof.Weierstrass.AArch64.PubNaf
 open VG.Proof.Ed25519.AArch64 (read_x)
 private theorem byteTest : ∀b : BitVec 8,(b.setWidth 64 != 0)=decide (nafMagnitude b≠0) := by decide +kernel
 
-/-- The sums' and differences' functions of the mixed addition keep the lane of `v28` with the link. -/
-theorem mixed_lin : LinKeeps P521Joint.lin P521Joint.K.M (jacMixedHead P521Joint.K.S P521Joint.K.D P521Joint.K.E) ∧
-    LinKeeps P521Joint.lin P521Joint.K.M (jacMixedTail P521Joint.K.S P521Joint.K.D P521Joint.K.E P521Joint.K.R) := by
-  constructor <;> (unfold LinKeeps; decide +kernel)
-
 theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve} {P G A : Point C}
  (hL : NafLay P521Joint.K 8192)
  (hm : UnitMod C.p (2^(64*P521Joint.K.M.n)))
- (hC : Law C) (hA3 : AM3 C) (hone : P521Joint.K.one<C.p)
- (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K))
+ (hC : Law C) (hD : AddSpec P521Joint.K C base 8192 P521Joint.add)
  (hG : onCurve C G=true) (hA : onCurve C A=true)
  (hf : NafFixed P521Joint.K C base s₀ P v)
  (h : JointDigitPost P521Joint.K C base 8192 P s₀ s j A)
@@ -96,20 +89,36 @@ theorem fixedDigit_ok {s₀ s : State} {base T : Addr} {u v j : Nat} {C : Curve}
      rw [kd.slot hL.win.lay ib.scr (by decide) hx' (by revert x; decide)]
    have jE : InvJ C (Ed K.E.x) (Ed K.E.y) (Ed K.E.z) (FastNaf.point C G 7 u j) := by
      rw [eE _ (by simp),eE _ (by simp),eE _ (by simp)]; exact jb
-   obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
-   refine jacMixedAddB_ok hL.win.lay hL.al.al hm hC hA3 a2
-     (by decide) (hL.al.low (by decide)) id (by decide) hone hA (FastNaf.onCurve_point hC hG 7 u j) jd jE
-     ((eE K.E.z (by simp)).trans zb) (Post := fun B t => JointDigitPost K C base 8192 P s₀ t j B)
-     (fun B t ht => ?_) (fun t ht => jointDbl_ok hL hC hA3 hf hA hD ht) mixed_lin
-   obtain ⟨Et,kt,it,jt⟩ := ht
-   have kbt : ProgKeep K.M base (winOther K) a t :=
-     (kb.mono (by decide)).trans ((kd.mono (by decide)).trans (kt.mono (by decide)))
-   have ut : Unch base (loopW K) a.mem t.mem := kbt.unch
-   have nt := na.next hL.win it.scr ((⟨kbt.gpr,kbt.rd,kbt.wr,kbt.sp⟩ : KeepRegs (clob K.M.n) a t).mono clob_nafClob) ut
-   exact ⟨nt,(kbt.gpr _ (x19_not_clob _)).trans a19,
-     fun x hx=>it.lt x (List.mem_append_left _ hx),
-     it.point_tmv (fun x hx=>List.mem_append_left _ hx) jt,
-     CacheOk.unch hL.win hL.cache ca ut h.st.scr.nowrap⟩
+   -- The entry's `Z² = Z³ = 1`.
+   have oneV : p521.sl ONEP∈[K.D.x,K.D.y,K.D.z]++(fixedCoords++V) := by decide
+   have e1 : Ed (p521.sl ONEP)=1 := by
+     rw [←id.val _ oneV]
+     rw [kd.slot hL.win.lay ib.scr (by decide) (by decide) (by decide),kb.slot hL.win.lay ia.scr (by decide) (by decide) (by decide)]
+     exact a1
+   apply WP.seq
+   refine WP.mono (copyField_ok hL.win.lay hL.al.al id (o:=K.R.y) (by decide) oneV) fun e ⟨ke,ie⟩=>?_
+   apply WP.seq
+   refine WP.mono (copyField_ok hL.win.lay hL.al.al ie (o:=K.R.z) (a:=p521.sl ONEP) (by decide)
+     (List.mem_cons_of_mem _ oneV)) fun f ⟨kf,if'⟩=>?_
+   have kaf : ProgKeep K.M base (winOther K) a f :=
+     (kb.mono (by decide)).trans ((kd.mono (by decide)).trans ((progKeep_of_op ke (by decide)).trans (progKeep_of_op kf (by decide))))
+   have uf : Unch base (loopW K) a.mem f.mem := kaf.unch
+   have nf := na.next hL.win if'.scr ((⟨kaf.gpr,kaf.rd,kaf.wr,kaf.sp⟩ : KeepRegs (clob K.M.n) a f).mono clob_nafClob) uf
+   let Ef := Fun.update (Fun.update Ed K.R.y (Ed (p521.sl ONEP))) K.R.z (Fun.update Ed K.R.y (Ed (p521.sl ONEP)) (p521.sl ONEP))
+   have eF : ∀x,x≠K.R.y → x≠K.R.z → Ef x=Ed x := fun x hy hz => by
+     simp only [Ef,Fun.update_apply,hy,hz,ite_false]
+   have ey : Ef K.R.y=1 := by
+     change (if K.R.y=K.R.z then _ else if K.R.y=K.R.y then Ed (p521.sl ONEP) else _)=1
+     rw [ite_eq_right (by decide),ite_eq_left rfl,e1]
+   have ez : Ef K.R.z=1 := by
+     change (if K.R.z=K.R.z then (if p521.sl ONEP=K.R.y then _ else Ed (p521.sl ONEP)) else _)=1
+     rw [ite_eq_left rfl,ite_eq_right (by decide),e1]
+   have eEz : Ef K.E.z=1 := by rw [eF _ (by decide) (by decide),eE _ (by simp),zb]
+   refine WP.mono (hD _ Ef f _ _ if' (by decide) (by rw [ey,eEz]; grind) (by rw [ez,eEz]; grind) hA
+     (FastNaf.onCurve_point hC hG 7 u j) (by
+       rw [eF _ (by decide) (by decide),eF _ (by decide) (by decide),eF _ (by decide) (by decide)]; exact jd) (by
+       rw [eF _ (by decide) (by decide),eF _ (by decide) (by decide),eF _ (by decide) (by decide)]; exact jE)) fun t ht =>
+     .of_add hL nf ((kaf.gpr _ (x19_not_clob _)).trans a19) (CacheOk.unch hL.win hL.cache ca uf na.scr.nowrap) ht
  · have hm0 : FastNaf.magnitude 7 u j=0 := by simpa only [ne_eq,Classical.not_not] using of_decide_eq_false hz
    have pt : FastNaf.point C G 7 u j=.infinity := by
      rw [FastNaf.point,hm0]

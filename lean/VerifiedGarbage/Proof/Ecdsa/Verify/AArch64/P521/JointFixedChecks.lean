@@ -36,4 +36,10 @@ theorem fixedNeg_ct : FieldCT (.block (Impl.Mont.AArch64.sub P521Joint.K.M P521J
 
 theorem fixedCopy_ct : FieldCT (.block (copyPt 9 P521Joint.K.D P521Joint.K.R)) :=
  VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h=>h) (by taint_decide)
+
+theorem fixedOneY_ct : FieldCT (.block (copy 9 P521Joint.K.R.y (VG.Impl.Ecdsa.AArch64.p521.sl VG.Impl.Ecdsa.AArch64.ONEP))) :=
+ VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h=>h) (by taint_decide)
+
+theorem fixedOneZ_ct : FieldCT (.block (copy 9 P521Joint.K.R.z (VG.Impl.Ecdsa.AArch64.p521.sl VG.Impl.Ecdsa.AArch64.ONEP))) :=
+ VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.x0]) (fun _ _ _ _ h=>h) (by taint_decide)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

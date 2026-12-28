@@ -172,11 +172,11 @@ def addC (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) (p q o : Pt) : Prog i
       .ite (.nonzero .x .x2) (.seq (.block (copyPt K.M.n o p)) dbl) (.block (infinity K o)))
     (WinCfg.linProg (some F) K.M (jacTail K.S p q o) .v28 0)
 
-/-- `R = R + [d]P` for the digit `d` at `x19`, through `D`; `dbl` is `R = 2R`, and `F` has the sums' functions. -/
-def digitR (K : WinCfg) (F : WinCfg.LinFns) (dbl : Prog isa) : Prog isa :=
+/-- `R = R + [d]P` for the digit `d` at `x19`, through `D`; `add` is `R = D + E`, as `addC`. -/
+def digitR (K : WinCfg) (add : Prog isa) : Prog isa :=
   .seq (.block (Naf.digitRead K)) <|
     .ite (.nonzero .x .x2)
-      (.seq (.block (copyPt K.M.n K.D K.R)) (.seq (signedEntry K) (addC K F dbl K.D K.E K.R)))
+      (.seq (.block (copyPt K.M.n K.D K.R)) (.seq (signedEntry K) add))
       (.block [])
 
 /-- `R` to projective coordinates, through `E`: `(XZ : Y : Z³)`, and
