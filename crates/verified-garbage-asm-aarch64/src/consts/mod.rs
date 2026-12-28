@@ -144,7 +144,7 @@ pub use vg_p384_tree::VG_P384_TREE;
 
 #[rustfmt::skip]
 mod vg_p521_comb;
-pub use vg_p521_comb::VG_P521_COMB;
+pub use vg_p521_comb::VG_P521_TREE;
 
 #[rustfmt::skip]
 mod vg_p521_gtab;

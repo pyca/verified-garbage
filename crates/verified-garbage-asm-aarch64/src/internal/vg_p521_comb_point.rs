@@ -14,8 +14,8 @@ pub(crate) unsafe extern "C" fn vg_p521_comb_point() {
         r".inst 0x4e083fd1,0xd37df22a,0xcb0a000a,0x912be14a,0xf940014a,0x9240154b,0x92401d4a,0xf902f80a
 .inst 0xd2800990,0xcb110210,0xd2801121,0x9b017e01,0xd34bfc21,0xd28001f1,0x9b117c31,0xcb110210
 .inst 0xd2848011,0x9b117e10",
-        concat!("adrp x17, ", vg_sym_page!("{VG_P521_COMB}")),
-        concat!("add x17, x17, ", vg_sym_pageoff!("{VG_P521_COMB}")),
+        concat!("adrp x17, ", vg_sym_page!("{VG_P521_TREE}")),
+        concat!("add x17, x17, ", vg_sym_pageoff!("{VG_P521_TREE}")),
         r".inst 0x8b110210,0xd2800031,0x4e080d78,0x4e080e34,0x6f00e413,0x6ef88e72,0x4eb41e93,0x3dc00200
 .inst 0x4e321c00,0x3dc00601,0x4e321c21,0x3dc00a02,0x4e321c42,0x3dc00e03,0x4e321c63,0x3dc01204
 .inst 0x4e321c84,0x3dc01605,0x4e321ca5,0x3dc01a06,0x4e321cc6,0x3dc01e07,0x4e321ce7,0x3dc02210
@@ -53,6 +53,6 @@ cbnz x17, 20b
 .inst 0xcb0702f0,0x9a9020e7,0xcb0802f0,0x9a902108,0xcb0902f0,0x9a902129,0x910fc01b,0xa9000b61
 .inst 0xa9011363,0xa9021b65,0xa9032367,0xf9002369,0xd65f03c0
 .p2align 6",
-        VG_P521_COMB = sym crate::consts::VG_P521_COMB,
+        VG_P521_TREE = sym crate::consts::VG_P521_TREE,
     )
 }
