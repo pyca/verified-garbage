@@ -47,6 +47,9 @@ def sha224OKF (v : Backend) : FnsOK v.F224 where
   hiSU := v.init224Stack
   hfSU := v.finalize224Stack
   itSU := v.iter224Stack
+  hiFp := v.hmacInit224Fp
+  hfFp := v.hmacFin224Fp
+  itFp := v.iterate224Fp
   hWi := show 104 ≤ 104 by decide
   hWf := show 104 ≤ 104 by decide
   hWt := show 104 ≤ 104 by decide

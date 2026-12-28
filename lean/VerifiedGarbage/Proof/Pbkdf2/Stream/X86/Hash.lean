@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.X86.RelCT
 public import VerifiedGarbage.Impl.Pbkdf2.Stream.X86
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
 public import VerifiedGarbage.Proof.Framework.X86.CallLoad
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
@@ -360,6 +361,10 @@ structure HashOK (H : Hash) where
   initSU : stackUse H.initC ≤ 20
   updSU : stackUse H.updC ≤ 20
   finSU : stackUse H.finC ≤ 20
+  /-- No instruction of them writes `ebp`, which their callers then need not save. -/
+  initFp : noFp H.initC = true
+  updFp : noFp H.updC = true
+  finFp : noFp H.finC = true
 
 variable {H : Hash} (hH : HashOK H)
 

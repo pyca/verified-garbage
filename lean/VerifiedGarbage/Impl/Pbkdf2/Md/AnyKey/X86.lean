@@ -15,7 +15,7 @@ key of at most a block) is called with the key or its digest.
 
 `scratch` has `pbkdf2`'s working space, `W + S` words, laid out as its
 (`Impl/Pbkdf2/Whole/X86.lean`): the working space of the functions we call
-(`8 W` bytes), our caller's `ebx`, `esi`, `edi` and `ebp`, and for a long key
+(`8 W` bytes), our caller's `ebx`, `esi` and `edi`, and for a long key
 the working state (at `stWO`) and its digest (at `hkO`). `ebx` is always
 `scratch`; our arguments are read from the stack whenever they are needed.
 Every call passes its arguments in a frame of their own, pushed last to

@@ -219,6 +219,10 @@ structure FnsOK (F : Fns) where
   hiSU : stackUse F.hiC ≤ 48
   hfSU : stackUse F.hfC ≤ 48
   itSU : stackUse F.itC ≤ 48
+  /-- No instruction of them writes `ebp`. -/
+  hiFp : noFp F.hiC = true
+  hfFp : noFp F.hfC = true
+  itFp : noFp F.itC = true
   hWi : Wi ≤ F.W
   hWf : Wf ≤ F.W
   hWt : Wt ≤ F.W
@@ -672,7 +676,7 @@ theorem prologue_ok : WP isa (.block F.prologue) s₀ (KR F s₀) := by
   · rw [u₃.mem]
     exact sv₂.of_eq F.L fun r hr => u₁.other r (by
       simp only [Pbkdf2.Stream.X86.savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide)
+      rcases hr with rfl | rfl | rfl <;> decide)
   · rw [u₃.mem, ← u₁.mem]
     exact f₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR s₀ F, by simp, sv_sub hz⟩
@@ -2237,7 +2241,26 @@ theorem loop_ok {s : State} (h : Inv hF s₀ 0 s) (hz' : s.zf = some (decide (ol
       have := of_decide_eq_false h0; have : nbk F s₀ ≠ 0 := fun e => this (e0.1 e); omega_arith
     exact count_loop hpos (Inv hF s₀) (fun k hk t ht => block_ok hp hz hk ht) h
 
+omit hp hz in
+/-- No instruction of `pbkdf2`, or of the functions it calls, writes `ebp`. -/
+theorem pbkdf2_fp (hF : FnsOK F) : noFp F.pbkdf2 = true := by
+  have h1 : F.H.initC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.initFp
+  have h2 : F.H.updC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.updFp
+  have h3 : F.H.finC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.finFp
+  have h4 : F.hiC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hiFp
+  have h5 : F.hfC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hfFp
+  have h6 : F.itC.all (fun i => !Taint.clobbers i .ebp) = true := hF.itFp
+  simp only [noFp, Code.all, Fns.pbkdf2, Fns.prologue, Fns.key, Fns.cmpPw, Fns.hashKey, Fns.setup, Fns.loopInit,
+    Fns.block, Fns.updArgs, Fns.finArgs, Fns.iterArgs, Fns.ldDone, Fns.outLen, Fns.outLoop, Fns.advance,
+    Fns.argM, Fns.L, Impl.Pbkdf2.Stream.X86.Hash.callInit, Impl.Pbkdf2.Stream.X86.Hash.save,
+    Impl.Pbkdf2.Stream.X86.Hash.restore, Impl.Pbkdf2.Stream.X86.Hash.saved, Impl.Pbkdf2.Stream.X86.copy,
+    Impl.Pbkdf2.Stream.X86.scr, List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil,
+    h1, h2, h3, h4, h5, h6, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst]
+  decide
+
 theorem correct : WP isa F.pbkdf2 s₀ fun s' => abiPreserved s₀ s' ∧ (pbkG hF.hH.SH (F.W + F.H.S)).post s₀ s' := by
+  refine WP.of_fp (pbkdf2_fp hF) ?_
   have hD := hz.D
   unfold Fns.pbkdf2
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
@@ -2249,10 +2272,12 @@ theorem correct : WP isa F.pbkdf2 s₀ fun s' => abiPreserved s₀ s' ∧ (pbkG 
   obtain hL := L8_le hz; have eL : F.L8 = (F.W + F.H.S) * 8 := rfl
   refine WP.mono (Pbkdf2.Stream.X86.restore_ok F.L k₅.ebx k₅.saved (by rw [k₅.wr]; exact sc_mem hp)
     (show 8 * F.W + 16 ≤ F.L8 by have hz_fits := hz.fits; omega_arith) hp.nsc)
-    fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => ?_, by rw [hm]; exact k₅.ret hp⟩, ?_⟩
+    fun s' ⟨hm, _, _, hg, ho⟩ hbp => ⟨⟨fun r hr => ?_, by rw [hm]; exact k₅.ret hp⟩, ?_⟩
   · by_cases he : r = .esp
     · subst he; rw [ho _ (by decide) (by decide), k₅.esp]
-    · exact hg r (Pbkdf2.Stream.X86.callee_saved r hr he)
+    by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    · exact hg r (Pbkdf2.Stream.X86.callee_saved r hr he hb)
   · have ob := h₅.outB
     obtain e : dn F s₀ (nbk F s₀) = ol s₀ := Whole.done_nb hD.1
     rw [e] at ob

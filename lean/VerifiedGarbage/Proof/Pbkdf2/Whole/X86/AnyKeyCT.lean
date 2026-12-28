@@ -384,7 +384,7 @@ theorem prologue_ok : WP isa (.block F.anyPrologue) s₀ (KR F s₀) := by
   · rw [u₃.mem]
     exact sv₂.of_eq F.L fun r hr => u₁.other r (by
       simp only [Pbkdf2.Stream.X86.savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl <;> decide)
+      rcases hr with rfl | rfl | rfl <;> decide)
   · rw [u₃.mem, ← u₁.mem]
     exact f₂.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR F s₀, by simp, sv_sub hz⟩
@@ -815,8 +815,24 @@ theorem call_ok {s : State} (h : Keyed hF s₀ s) (hdi : s.gpr .edi = inn s₀) 
 
 /-! ## The function -/
 
+omit hp hz in
+/-- No instruction of `hmacInitAny`, or of the functions it calls, writes `ebp`. -/
+theorem hmacInitAny_fp : noFp F.hmacInitAny = true := by
+  have h1 : F.H.initC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.initFp
+  have h2 : F.H.updC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.updFp
+  have h3 : F.H.finC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hH.finFp
+  have h4 : F.hiC.all (fun i => !Taint.clobbers i .ebp) = true := hF.hiFp
+  simp only [noFp, Code.all, Fns.hmacInitAny, Fns.anyPrologue, Fns.anyKey, Fns.anyCmp, Fns.anyHashKey, VG.Impl.Pbkdf2.Whole.X86.Fns.anyHk3,
+    Fns.anyHk5, VG.Impl.Pbkdf2.Whole.X86.Fns.anyShort, VG.Impl.Pbkdf2.Whole.X86.Fns.anyArgs, Fns.argM, Fns.L, Impl.Pbkdf2.Stream.X86.Hash.callInit,
+    Impl.Pbkdf2.Stream.X86.Hash.save, Impl.Pbkdf2.Stream.X86.Hash.restore, Impl.Pbkdf2.Stream.X86.Hash.saved,
+    Impl.Pbkdf2.Stream.X86.scr, List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil,
+    h1, h2, h3, h4, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst]
+  decide
+
 theorem correct : WP isa F.hmacInitAny s₀ fun s' =>
     abiPreserved s₀ s' ∧ (anyN hF.hH.SH (F.W + F.H.S)).post s₀ s' := by
+  refine WP.of_fp (hmacInitAny_fp hF) ?_
   unfold Fns.hmacInitAny
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
   refine WP.seq (WP.mono (keyed_ok hp hz hF k₁) fun s₂ h₂ => ?_)
@@ -825,10 +841,12 @@ theorem correct : WP isa F.hmacInitAny s₀ fun s' =>
   have hL := L8_le hz; have eL : F.L8 = (F.W + F.H.S) * 8 := rfl
   refine WP.mono (Pbkdf2.Stream.X86.restore_ok F.L k₄.ebx k₄.saved (by rw [k₄.wr]; exact sc_mem hp)
     (show 8 * F.W + 16 ≤ F.L8 by have hz_fits := hz.fits; omega_arith) hp.nsc)
-    fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => ?_, by rw [hm]; exact k₄.ret hp⟩, ?_⟩
+    fun s' ⟨hm, _, _, hg, ho⟩ hbp => ⟨⟨fun r hr => ?_, by rw [hm]; exact k₄.ret hp⟩, ?_⟩
   · by_cases he : r = .esp
     · subst he; rw [ho _ (by decide) (by decide), k₄.esp]
-    · exact hg r (Pbkdf2.Stream.X86.callee_saved r hr he)
+    by_cases hb : r = .ebp
+    · subst hb; exact hbp
+    · exact hg r (Pbkdf2.Stream.X86.callee_saved r hr he hb)
   · show hF.hH.SH.Repr s'.mem ((inn s₀).setWidth 64) _ ∧ hF.hH.SH.Repr s'.mem ((out s₀).setWidth 64) _
     rw [hm]; exact ⟨r0, r1⟩
 

@@ -374,7 +374,7 @@ theorem prologue_ok : WP isa (.block (prologue H)) s₀ (K1 H s₀) := by
     · rw [u₃.mem]
       exact sv₂.of_eq H fun r hr => u₁.other r (by
         simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl <;> decide)
+        rcases hr with rfl | rfl | rfl <;> decide)
     · rw [u₃.mem, ← u₁.mem]
       exact f₂.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR H s₀, by simp, sv_sub hz⟩
@@ -560,7 +560,8 @@ theorem fin_ok {s : State} (hk : KR H s₀ s) (hdi : s.gpr .edi = dO s₀ (stO H
 /-- `out` loaded, the digest copied to it, and our caller's registers loaded back. -/
 theorem tail_ok {s : State} (hk : KF hH s₀ s) :
     WP isa (.seq (.block outArg) (.seq (VG.Impl.Pbkdf2.Stream.X86.copy .ebx (dgO H) .esi 0 H.D) (.block (H.restore .ebx)))) s
-      fun t => abiPreserved s₀ t ∧ bytesAt t.mem ((op s₀).setWidth 64) H.D = hH.SH.H.hash (M s₀) := by
+      fun t => (t.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ t) ∧
+        bytesAt t.mem ((op s₀).setWidth 64) H.D = hH.SH.H.hash (M s₀) := by
   have hg := dgO_F hz; have hD := hz.D; have hb := hz.buf; have hr := hz.reach; have := hz.W; have := hz.S
   have := hz.fit
   have k := hk.1
@@ -591,15 +592,30 @@ theorem tail_ok {s : State} (hk : KF hH s₀ s) :
     (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩)
   refine WP.mono (Pbkdf2.Stream.X86.restore_ok H k'.ebx k'.saved (by rw [k'.wr]; exact sc_mem hp)
     (show 8 * H.W + 16 ≤ nw H * 8 by omega_arith) hp.nsc)
-    fun t' ⟨hm, _, _, hgs, ho⟩ => ⟨⟨fun r hr => ?_, by rw [hm]; exact k'.ret hp⟩, by rw [hm]; exact ht⟩
+    fun t' ⟨hm, _, _, hgs, ho⟩ => ⟨fun hbp => ⟨fun r hr => ?_, by rw [hm]; exact k'.ret hp⟩, by rw [hm]; exact ht⟩
   by_cases he : r = .esp
   · subst he; rw [ho _ (by decide) (by decide), k'.esp]
-  · exact hgs r (Pbkdf2.Stream.X86.callee_saved r hr he)
+  by_cases hb : r = .ebp
+  · subst hb; exact hbp
+  · exact hgs r (Pbkdf2.Stream.X86.callee_saved r hr he hb)
 
 /-! ## The function -/
 
+omit hp hz in
+/-- No instruction of `digestMain`, or of the functions it calls, writes `ebp`. -/
+theorem digestMain_fp : noFp (digestMain H) = true := by
+  have h1 : H.initC.all (fun i => !Taint.clobbers i .ebp) = true := hH.initFp
+  have h2 : H.updC.all (fun i => !Taint.clobbers i .ebp) = true := hH.updFp
+  have h3 : H.finC.all (fun i => !Taint.clobbers i .ebp) = true := hH.finFp
+  simp only [noFp, Code.all, digestMain, prologue, updArgs, finArgs, outArg, Hash.callInit, Hash.save,
+    Hash.restore, Hash.saved, Impl.Pbkdf2.Stream.X86.copy, Impl.Pbkdf2.Stream.X86.scr, List.all_append,
+    List.all_cons, List.all_nil, List.map_cons, List.map_nil, h1, h2, h3, Bool.and_true]
+  simp only [Taint.clobbers, Taint.dst]
+  decide
+
 theorem correct :
     WP isa (digestMain H) s₀ fun s' => abiPreserved s₀ s' ∧ (digestScratch H.D hH.SH.H.hash (nw H)).post s₀ s' := by
+  refine WP.of_fp (digestMain_fp hH) ?_
   unfold digestMain
   refine WP.seq (WP.mono (prologue_ok hp hz) fun s₁ k₁ => ?_)
   refine WP.seq (WP.mono (init_ok hp hz hH k₁) fun s₂ ⟨⟨k₂, d₂⟩, r₂⟩ => ?_)
@@ -607,7 +623,7 @@ theorem correct :
   refine WP.seq (WP.mono (upd_ok hp hz hH k₃ d₃ i₃ a₃ c₃ x₃ (by rw [m₃]; exact r₂)) fun s₄ ⟨⟨k₄, d₄⟩, r₄⟩ => ?_)
   refine WP.seq (WP.mono (fin1_ok hp k₄ d₄) fun s₅ ⟨k₅, d₅, a₅, c₅, x₅, m₅⟩ => ?_)
   refine WP.seq (WP.mono (fin_ok hp hz hH k₅ d₅ a₅ c₅ x₅ (by rw [m₅]; exact r₄)) fun s₆ k₆ => ?_)
-  refine WP.mono (tail_ok hp hz hH k₆) fun s' ⟨ha, hd⟩ => ⟨ha, ?_⟩
+  refine WP.mono (tail_ok hp hz hH k₆) fun s' ⟨ha, hd⟩ hbp => ⟨ha hbp, ?_⟩
   sig_post [digestScratch, Sig.scratchContract, Sig.withScratch, Curry.withScratch, digestSig, digestPost,
     X86.abi]
   simp only [argVal32, setWidth32_64]
@@ -707,7 +723,7 @@ abbrev KB (hH : HashOK H) (t₀ s : State) : Prop :=
 
 /-- After the copy and the restore. -/
 abbrev KT (hH : HashOK H) (t₀ s : State) : Prop :=
-  abiPreserved t₀ s ∧ bytesAt s.mem ((op t₀).setWidth 64) H.D = hH.SH.H.hash (M t₀)
+  (s.gpr .ebp = t₀.gpr .ebp → abiPreserved t₀ s) ∧ bytesAt s.mem ((op t₀).setWidth 64) H.D = hH.SH.H.hash (M t₀)
 
 section
 variable {s₀ s₀' : State} (hp : Pre H s₀) (hp' : Pre H s₀') (hz : Lay H) (hH : HashOK H) (hq : PubEq s₀ s₀')

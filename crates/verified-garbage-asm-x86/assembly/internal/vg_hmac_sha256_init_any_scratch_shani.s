@@ -9,7 +9,6 @@ vg_hmac_sha256_init_any_scratch_shani:
 	mov DWORD PTR [eax+832], ebx
 	mov DWORD PTR [eax+836], esi
 	mov DWORD PTR [eax+840], edi
-	mov DWORD PTR [eax+844], ebp
 	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 65
@@ -75,6 +74,5 @@ vg_hmac_sha256_init_any_scratch_shani:
 	mov ebx, DWORD PTR [eax+832]
 	mov esi, DWORD PTR [eax+836]
 	mov edi, DWORD PTR [eax+840]
-	mov ebp, DWORD PTR [eax+844]
 	ret
 	.p2align 6

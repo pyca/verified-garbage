@@ -15,11 +15,11 @@ public import VerifiedGarbage.Impl.StackScratch.X86
 Its working space, `scratch`, is in a frame of its own (`dbytes` bytes),
 which `withStackScratchWiped` passes as a fourth argument and zeroes after
 the code. `scratch` holds the working space of the functions we call (`8 W`
-bytes), then our caller's `ebx`, `esi`, `edi` and `ebp` (`Hash.saved`), then
+bytes), then our caller's `ebx`, `esi` and `edi` (`Hash.saved`), then
 the streaming state (at `stO`) and what `finalize` writes (at `dgO`), whose
 first `D` bytes, the digest, are copied to `out` last. Across the calls `ebx`
-is `scratch` and `edi` the streaming state (`ebp` is not written but to
-restore it); our arguments are read from the
+is `scratch` and `edi` the streaming state (`ebp` is never written, so not
+saved); our arguments are read from the
 stack whenever they are needed. Every call passes its arguments in a frame of
 their own, pushed last to first. Every address and branch depends only on the
 pointers and `len`.

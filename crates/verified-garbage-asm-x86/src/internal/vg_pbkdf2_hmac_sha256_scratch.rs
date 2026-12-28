@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_sha256_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkIImYQAMAAImwRAMAAIm4SAMAAImoTAMAAInDi0wkCIP5QQ=="
+        r#".base64 "i0QkIImYQAMAAImwRAMAAIm4SAMAAInDi0wkCIP5QQ=="
 jae 20f
 .base64 "i1QkBA=="
 jmp 21f
@@ -60,7 +60,7 @@ jne 28b
 .base64 "i4s0BQAAAfGJizQFAACLgzAFAAAPyIPAAQ/IiYMwBQAAi0QkHDnB"
 jne 24b
 23:
-.base64 "idiLmEADAACLsEQDAACLuEgDAACLqEwDAADD"
+.base64 "idiLmEADAACLsEQDAACLuEgDAADD"
 .p2align 6"#,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch = sym crate::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,

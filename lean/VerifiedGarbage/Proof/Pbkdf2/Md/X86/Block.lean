@@ -177,6 +177,8 @@ structure CompOk {B N L : Nat} (H : Md B N L) (so : Nat) (code : Prog isa) : Pro
   verified : Verified X86.target code (cmpK H so)
   nosp : NoSp code
   stack : stackUse code = 0
+  /-- No instruction of it writes `ebp`. -/
+  fp : noFp code = true
 
 /-- The four words a call of the compression function pushes, last to first. -/
 abbrev cmp4 (b : Reg := .ebp) : List Reg := [b, .ecx, .eax, .ebx]
@@ -610,5 +612,54 @@ structure MdOk (H : Hash) where
   out : OutOk md H.out
   comp : CompOk md H.so H.compC
   sizes : Sizes H
+  /-- No instruction of the digest's code writes `ebp`. -/
+  outFp : H.out.all (fun i => !Taint.clobbers i .ebp) = true
+
+
+/-! ## No instruction writes `ebp`
+
+Of the functions here, from those they call: so they need not save it. -/
+
+section
+open VG.Impl.Pbkdf2.Md.X86 (cpW copyW storeW)
+
+variable {H : Hash} (hO : MdOk H)
+include hO
+
+theorem iterate_fp : noFp H.iterate = true := by
+  have h1 : H.compC.all (fun i => !Taint.clobbers i .ebp) = true := hO.comp.fp
+  have h2 := hO.outFp
+  simp only [noFp, Code.all, Hash.iterate, Hash.body, Hash.prologue, Hash.cmp, Hash.digest, Hash.loadKey,
+    Hash.atBlk, Hash.scrDx, Hash.tStep, Hash.pad, Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith,
+    Impl.Pbkdf2.Stream.X86.Hash.save, Impl.Pbkdf2.Stream.X86.Hash.restore, Impl.Pbkdf2.Stream.X86.Hash.saved,
+    List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, h1, h2, Bool.and_true,
+    Bool.true_and]
+  simp [copyW, storeW, cpW, Hash.xorW, List.all_flatMap, Taint.clobbers, Taint.dst]
+
+theorem hmacInit_fp : noFp H.hmacInit = true := by
+  have h1 : H.compC.all (fun i => !Taint.clobbers i .ebp) = true := hO.comp.fp
+  have h3 : H.st.initC.all (fun i => !Taint.clobbers i .ebp) = true := hO.hH.initFp
+  simp only [noFp, Code.all, Hash.hmacInit, Hash.initPrologue, Hash.blocks, Hash.fillIpad, Hash.keyLoop,
+    Hash.fillOpad, Hash.toOuter, Hash.cmp, Hash.atBlk, Impl.MdStream.X86.compressAt,
+    Impl.MdStream.X86.compressWith, Impl.Pbkdf2.Stream.X86.Hash.callInit,
+    Impl.Pbkdf2.Stream.X86.Hash.save, Impl.Pbkdf2.Stream.X86.Hash.restore, Impl.Pbkdf2.Stream.X86.Hash.saved,
+    List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, h1, h3, Bool.and_true,
+    Bool.true_and]
+  simp [Hash.opadW, List.all_flatMap, Taint.clobbers, Taint.dst]
+
+theorem hmacFin_fp : noFp H.hmacFin = true := by
+  have h1 : H.compC.all (fun i => !Taint.clobbers i .ebp) = true := hO.comp.fp
+  have h2 := hO.outFp
+  have h3 : H.st.finC.all (fun i => !Taint.clobbers i .ebp) = true := hO.hH.finFp
+  simp only [noFp, Code.all, Hash.hmacFin, Hash.finMid, Hash.finOut, Hash.cmp, Hash.atBlk, Hash.pad,
+    Impl.MdStream.X86.compressAt, Impl.MdStream.X86.compressWith, Impl.Pbkdf2.Stream.X86.Hash.finPrologue,
+    Impl.Pbkdf2.Stream.X86.Hash.callFin, Impl.Pbkdf2.Stream.X86.Hash.count1, Impl.Pbkdf2.Stream.X86.scr,
+    Impl.Pbkdf2.Stream.X86.Hash.save, Impl.Pbkdf2.Stream.X86.Hash.restore, Impl.Pbkdf2.Stream.X86.Hash.saved,
+    List.all_append, List.all_cons, List.all_nil, List.map_cons, List.map_nil, h1, h3, Bool.and_true,
+    Bool.true_and]
+  split <;> simp only [List.all_append, List.all_cons, h2, Bool.and_true] <;>
+    simp [copyW, storeW, cpW, List.all_flatMap, Taint.clobbers, Taint.dst]
+
+end
 
 end VG.Proof.Pbkdf2.Md.X86

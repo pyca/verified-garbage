@@ -9,7 +9,6 @@ vg_pbkdf2_hmac_sha384_iterate:
 	mov DWORD PTR [eax+272], ebx
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
-	mov DWORD PTR [eax+284], ebp
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+12]
 	mov ebx, eax
@@ -335,6 +334,5 @@ vg_pbkdf2_hmac_sha384_iterate:
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]
-	mov ebp, DWORD PTR [eax+284]
 	ret
 	.p2align 6

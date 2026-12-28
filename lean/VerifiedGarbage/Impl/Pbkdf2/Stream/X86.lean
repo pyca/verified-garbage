@@ -23,11 +23,12 @@ the 20 bytes of stack below it that `update` and `finalize` use, the
 functions use 48 bytes of stack.
 
 `scratch` holds the working space of the functions we call (`8 W` bytes,
-the largest of theirs); then our caller's `ebx`, `esi`, `edi` and `ebp`
-(`saved`); then our buffers. The functions we call preserve those four
-registers, so our variables live there; `ebp` is always `scratch`, and our
-own arguments are read from the stack again when needed. (`ebp` is
-`scratch` unless the code says otherwise: HMAC's `finalize` keeps it in `edi`.) The model has no
+the largest of theirs); then our caller's `ebx`, `esi` and `edi` (`saved`),
+a word left unused, then our buffers. No instruction of ours or of the
+functions we call writes `ebp`, so it is not saved. The functions we call
+preserve `ebx`, `esi` and `edi`, so our variables live there; `scratch` is
+in one of them (`b`), and our own arguments are read from the stack again
+when needed. The model has no
 index registers, so `copy` addresses byte `ecx` of a buffer at
 `base + off` as `[eax + off]` (or `[edx + off]`), with `eax = base + ecx`
 computed just before the access.
@@ -67,9 +68,8 @@ def copy (src : Reg) (so : Nat) (dst : Reg) (d n : Nat) : Prog isa :=
       .mov .eax (.reg dst), .alu .add .eax (.reg .ecx), .store8 (at_ .eax d) .dl,
       .alu .add .ecx (.imm 1), .alu .cmp .ecx (.imm (BitVec.ofNat 32 n))]) .ne)
 
-/-- `d ← b + o`: an address in `scratch`, which `b` holds (`ebp` unless
-said otherwise). -/
-def scr (d : Reg) (o : Nat) (b : Reg := .ebp) : List Instr := [.mov d (.reg b), .alu .add d (.imm (BitVec.ofNat 32 o))]
+/-- `d ← b + o`: an address in `scratch`, which `b` holds. -/
+def scr (d : Reg) (o : Nat) (b : Reg) : List Instr := [.mov d (.reg b), .alu .add d (.imm (BitVec.ofNat 32 o))]
 
 namespace Hash
 
@@ -78,7 +78,7 @@ variable (H : Hash)
 /-- Where our caller's registers are saved in `scratch`: after the working
 space of the functions we call. -/
 def saved : List (Reg × Nat) :=
-  [(.ebx, 8 * H.W), (.esi, 8 * H.W + 4), (.edi, 8 * H.W + 8), (.ebp, 8 * H.W + 12)]
+  [(.ebx, 8 * H.W), (.esi, 8 * H.W + 4), (.edi, 8 * H.W + 8)]
 
 /-- Where our buffers start in `scratch`. -/
 def buf : Nat := 8 * H.W + 16
@@ -86,8 +86,8 @@ def buf : Nat := 8 * H.W + 16
 /-- Saving our caller's registers, with `scratch` in `eax`. -/
 def save : List Instr := H.saved.map fun (r, d) => .store (at_ .eax d) r
 
-/-- Restoring them, with `scratch` in `b` (`ebp` unless said otherwise). -/
-def restore (b : Reg := .ebp) : List Instr := .mov .eax (.reg b) :: H.saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
+/-- Restoring them, with `scratch` in `b`. -/
+def restore (b : Reg) : List Instr := .mov .eax (.reg b) :: H.saved.map fun (r, d) => .mov r (.mem (at_ .eax d))
 
 /-- A call of `init` on the state at `st`, in a frame of its argument. -/
 def callInit (st : Reg) : Prog isa :=
@@ -96,7 +96,7 @@ def callInit (st : Reg) : Prog isa :=
 /-- A call of `finalize` on the state at `st` (set by `pre`, first), with the
 count in `eax` (low word) and `ecx` (high word), set by `count`, and the
 digest to `scratch + o` (in `edx`), `scratch` in `b`. -/
-def callFin (pre count : List Instr) (st : Reg) (o : Nat) (b : Reg := .ebp) : Prog isa :=
+def callFin (pre count : List Instr) (st : Reg) (o : Nat) (b : Reg) : Prog isa :=
   .seq (.block (pre ++ count ++ scr .edx o b))
     (.frame (.push [b, .edx, .ecx, .eax, st]) (.call H.finN H.finC) (.pop .eax 5))
 

@@ -91,6 +91,7 @@ def sha1Ok (v : Sha1Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk Proof
     exact Hmac.Generic.Common.readW_reloc (n := 20) h (by omega_using [hj])
   tail := sha1_tail
   out := outOk_of_shape Proof.Sha1.X86.Stream.shape
+  outFp := Proof.Sha1.X86.Stream.shape.outFp
   comp := hc
   sizes := sha1_sizes
 where
@@ -330,6 +331,7 @@ structure Backend where
   cmp : Verified X86.target cmpC Proof.Sha1.compressX86
   cmpSp : NoSp cmpC
   cmpStack : stackUse cmpC = 0
+  cmpFp : noFp cmpC = true
   /-- SHA-1's streaming `update` and `finalize` made with it, verified, and
   the suffix of the names of the functions emitted for it (e.g. `_shani`;
   nothing for the baseline implementation). -/
@@ -388,7 +390,12 @@ abbrev F : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns v.stream v.cmpN v.cmpC
 
 /-- The compression function, as HMAC's `finalize` and PBKDF2's iteration
 call it. -/
-theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha1.md 112 v.cmpC := ⟨v.cmp, v.cmpSp, v.cmpStack⟩
+theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha1.md 112 v.cmpC := ⟨v.cmp, v.cmpSp, v.cmpStack, v.cmpFp⟩
+
+/-- No instruction of HMAC's `init` and `finalize` or of PBKDF2's iteration writes `ebp`. -/
+theorem hmacInitFp : noFp v.M.hmacInit = true := VG.Proof.Pbkdf2.Md.X86.hmacInit_fp (VG.Proof.Pbkdf2.Md.X86.sha1Ok v.stream v.cmpN v.comp)
+theorem hmacFinFp : noFp v.M.hmacFin = true := VG.Proof.Pbkdf2.Md.X86.hmacFin_fp (VG.Proof.Pbkdf2.Md.X86.sha1Ok v.stream v.cmpN v.comp)
+theorem iterateFp : noFp v.M.iterate = true := VG.Proof.Pbkdf2.Md.X86.iterate_fp (VG.Proof.Pbkdf2.Md.X86.sha1Ok v.stream v.cmpN v.comp)
 
 theorem hmacInit : Verified X86.target v.M.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha1I X86.abi 48) :=
   Proof.Pbkdf2.Md.X86.Instances.sha1_init v.stream v.cmpN v.comp

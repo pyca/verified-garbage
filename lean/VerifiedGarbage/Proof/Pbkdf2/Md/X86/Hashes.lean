@@ -78,7 +78,8 @@ def md5Ok : MdOk md5M where
     exact Hmac.Generic.Common.readW_reloc (n := 16) h (by omega_using [hj])
   tail := by decide
   out := outOk_of_shape Proof.Md5.X86.Stream.shape
-  comp := ⟨Proof.Md5.X86.compress_verified, NoSp.of_all (by lit_decide), by lit_decide⟩
+  outFp := Proof.Md5.X86.Stream.shape.outFp
+  comp := ⟨Proof.Md5.X86.compress_verified, NoSp.of_all (by lit_decide), by lit_decide, by lit_decide⟩
   sizes := ⟨by decide, by decide, by decide, by decide, rfl, by decide, by decide, by decide⟩
 
 /-- `MdOk` for a member of the SHA-512 family, whose digest is the first `D`
@@ -101,8 +102,9 @@ def sha512Ok {D : Nat} {initN : String} {iv : Spec.Sha512.HashValue}
     exact Hmac.Generic.Common.readW_reloc (n := 64) h (by omega_using [hj])
   tail := tail
   out := outOk_of_shape Proof.Sha512.X86.Stream.shape
+  outFp := Proof.Sha512.X86.Stream.shape.outFp
   comp := ⟨Proof.Sha512.X86.Compress.compress_verified, Proof.Sha512.X86.Stream.callee.nosp,
-    Proof.Sha512.X86.Stream.callee.stack⟩
+    Proof.Sha512.X86.Stream.callee.stack, Proof.Sha512.X86.Stream.callee.fp⟩
   sizes := sizes
 
 def sha384Ok : MdOk sha384M := sha512Ok sha384OK rfl (fun _ => rfl) rfl rfl rfl (by decide) (by decide) ⟨by decide, by decide, by decide, by decide, rfl, by decide, by decide, by decide⟩

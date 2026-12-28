@@ -179,12 +179,15 @@ structure Sha256Stream where
   finSp : NoSp fin
   updSU : stackUse upd ≤ 20
   finSU : stackUse fin ≤ 20
+  updFp : noFp upd = true
+  finFp : noFp fin = true
 
 /-- SHA-256's streaming functions with `v`'s `update` and `finalize`. -/
 abbrev sha256H (v : Sha256Stream) : Hash := hmacHash v.suffix v.upd v.fin
 
 theorem sha256_initSp : NoSp Impl.Sha256.X86.Stream.init := nosp_of (by lit_decide)
 theorem sha256_initSU : stackUse Impl.Sha256.X86.Stream.init ≤ 20 := by lit_decide
+theorem sha256_initFp : noFp Impl.Sha256.X86.Stream.init = true := by lit_decide
 
 /-- SHA-256's streaming functions with `v`'s `update` and `finalize`, verified. -/
 def sha256OK (v : Sha256Stream) : HashOK (sha256H v) where
@@ -223,6 +226,9 @@ def sha256OK (v : Sha256Stream) : HashOK (sha256H v) where
   initSU := sha256_initSU
   updSU := v.updSU
   finSU := v.finSU
+  initFp := sha256_initFp
+  updFp := v.updFp
+  finFp := v.finFp
 
 end VG.Proof.Pbkdf2.Stream.X86
 
@@ -283,6 +289,7 @@ def sha256Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk P
     exact Hmac.Generic.Common.readW_reloc (n := 32) h (by omega_using [hj])
   tail := sha256_tail
   out := outOk_of_shape Proof.Sha256.X86.Stream.shape
+  outFp := Proof.Sha256.X86.Stream.shape.outFp
   comp := hc
   sizes := sha256_sizes
 where
@@ -484,6 +491,7 @@ theorem sha224_repr (m m' : Mem) (p q : Addr) (msg : List Byte)
 
 theorem sha224_initSp : NoSp Impl.Sha256.X86.Stream.init224 := nosp_of (by lit_decide)
 theorem sha224_initSU : stackUse Impl.Sha256.X86.Stream.init224 ≤ 20 := by lit_decide
+theorem sha224_initFp : noFp Impl.Sha256.X86.Stream.init224 = true := by lit_decide
 
 /-- SHA-224's streaming functions with `v`'s `update` and `finalize`, verified. -/
 def sha224OK (v : Sha256Stream) : HashOK (sha224H v) where
@@ -522,6 +530,9 @@ def sha224OK (v : Sha256Stream) : HashOK (sha224H v) where
   initSU := sha224_initSU
   updSU := v.updSU
   finSU := v.finSU
+  initFp := sha224_initFp
+  updFp := v.updFp
+  finFp := v.finFp
 
 end VG.Proof.Pbkdf2.Stream.X86
 
@@ -575,6 +586,7 @@ def sha224Ok (v : Sha256Stream) (cmpN : String) {cmpC : Prog isa} (hc : CompOk P
     exact Hmac.Generic.Common.readW_reloc (n := 32) h (by omega_using [hj])
   tail := sha224_tail
   out := outOk_of_shape Proof.Sha256.X86.Stream.shape
+  outFp := Proof.Sha256.X86.Stream.shape.outFp
   comp := hc
   sizes := sha224_sizes
 where
@@ -868,6 +880,7 @@ structure Backend where
   cmp : Verified X86.target cmpC Proof.Sha256.compressX86
   cmpSp : NoSp cmpC
   cmpStack : stackUse cmpC = 0
+  cmpFp : noFp cmpC = true
   /-- SHA-256's streaming `update` and `finalize` made with it, verified, and
   the suffix of the names of the functions emitted for it (e.g. `_shani`;
   nothing for the baseline implementation). -/
@@ -954,7 +967,12 @@ abbrev F : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns v.stream v.cmpN v.cmpC
 
 /-- The compression function, as HMAC's `finalize` and PBKDF2's iteration
 call it. -/
-theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha256.md 112 v.cmpC := ⟨v.cmp, v.cmpSp, v.cmpStack⟩
+theorem comp : Proof.Pbkdf2.Md.X86.CompOk Proof.Sha256.md 112 v.cmpC := ⟨v.cmp, v.cmpSp, v.cmpStack, v.cmpFp⟩
+
+/-- No instruction of HMAC's `init` and `finalize` or of PBKDF2's iteration writes `ebp`. -/
+theorem hmacInitFp : noFp v.M.hmacInit = true := VG.Proof.Pbkdf2.Md.X86.hmacInit_fp (VG.Proof.Pbkdf2.Md.X86.sha256Ok v.stream v.cmpN v.comp)
+theorem hmacFinFp : noFp v.M.hmacFin = true := VG.Proof.Pbkdf2.Md.X86.hmacFin_fp (VG.Proof.Pbkdf2.Md.X86.sha256Ok v.stream v.cmpN v.comp)
+theorem iterateFp : noFp v.M.iterate = true := VG.Proof.Pbkdf2.Md.X86.iterate_fp (VG.Proof.Pbkdf2.Md.X86.sha256Ok v.stream v.cmpN v.comp)
 
 theorem hmacInit : Verified X86.target v.M.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha256I X86.abi 48) :=
   Proof.Pbkdf2.Md.X86.Instances.sha256_init v.stream v.cmpN v.comp
@@ -977,6 +995,10 @@ abbrev M224 : Impl.Pbkdf2.Md.X86.Hash := sha224M v.stream v.cmpN v.cmpC
 
 /-- The functions the whole of PBKDF2-HMAC-SHA-224 calls. -/
 abbrev F224 : Impl.Pbkdf2.Whole.X86.Fns := pbkdf2Fns224 v.stream v.cmpN v.cmpC
+
+theorem hmacInit224Fp : noFp v.M224.hmacInit = true := VG.Proof.Pbkdf2.Md.X86.hmacInit_fp (VG.Proof.Pbkdf2.Md.X86.sha224Ok v.stream v.cmpN v.comp)
+theorem hmacFin224Fp : noFp v.M224.hmacFin = true := VG.Proof.Pbkdf2.Md.X86.hmacFin_fp (VG.Proof.Pbkdf2.Md.X86.sha224Ok v.stream v.cmpN v.comp)
+theorem iterate224Fp : noFp v.M224.iterate = true := VG.Proof.Pbkdf2.Md.X86.iterate_fp (VG.Proof.Pbkdf2.Md.X86.sha224Ok v.stream v.cmpN v.comp)
 
 theorem hmacInit224 : Verified X86.target v.M224.hmacInit (Proof.Hmac.Instance.initScratchContract Spec.Hmac.sha224I X86.abi 48) :=
   Proof.Pbkdf2.Md.X86.Instances.sha224_init v.stream v.cmpN v.comp
