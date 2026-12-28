@@ -33,9 +33,9 @@ structure Digest (s0 : State) (k n : Nat) : Prop where
 theorem copyLoop_ok {s0 s : State} {k n : Nat} {acc : List Byte}
     (buf : Buf s0 k) (hk : k ≤ 1024) (digest : Digest s0 k n) (positive : 0 < n)
     (bound : acc.length + n ≤ k) (h : W s0 acc s) (source : s.gpr .esi = s0.gpr .esi)
-    (count : s.gpr .ebp = BitVec.ofNat 32 n) :
+    (count : s.gpr .edx = BitVec.ofNat 32 n) :
     WP isa copyLoop s (W s0 (acc ++ Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) n)) := by
-  refine wp_countdown (cnt := .ebp) (by omega_using [hk, bound]) positive
+  refine wp_countdown (cnt := .edx) (by omega_using [hk, bound]) positive
     (fun i t => W s0 (acc ++ (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) n).take i) t ∧
       t.gpr .esi = s0.gpr .esi + BitVec.ofNat 32 i) ?_
     (fun t ht => by
@@ -95,7 +95,6 @@ structure WPre (s0 : State) (x : BitVec 32) (h : Hash) (k : Nat) (s : State) : P
   keep : Keeps [.eax, .ebx] s0 s
   mem : s.mem = s0.mem
   info : s.gpr .ebx = BitVec.ofNat 32 (h.prefix.length + h.len)
-  digest : s0.gpr .ebp = BitVec.ofNat 32 h.len
   hash : s0.gpr .edx = x
   id : Hash.ofId x.toNat = some h
   length : s0.gpr .ecx = BitVec.ofNat 32 k
@@ -127,22 +126,25 @@ theorem write_ok {s0 s : State} {x : BitVec 32} {h : Hash} {k : Nat} (buf : Buf 
     (kept.1 _ (by decide)).trans ((pre.keep.1 _ (by decide)).trans pre.hash)
   have case : ∀ j (hj : j < hashes.length), x.toNat = 0 + j → ∀ u, SameF s3 u →
       WP isa (prefixBytes hashes[j]) u fun t =>
-        W s0 ([0x00, 0x01] ++ List.replicate (k - (h.prefix.length + h.len) - 3) 0xff ++ [0x00] ++ h.prefix) t ∧
-        Keeps [.eax, .edi, .ebx] s t := by
+        (W s0 ([0x00, 0x01] ++ List.replicate (k - (h.prefix.length + h.len) - 3) 0xff ++ [0x00] ++ h.prefix) t ∧
+        Keeps [.eax, .edi, .ebx, .edx] s t) ∧ t.gpr .edx = BitVec.ofNat 32 h.len := by
     intro j hj eq u hu
     have same : hashes[j] = h := by
       have id := pre.id
       rw [eq, Nat.zero_add, ofId_hashes j hj] at id
       exact Option.some.inj id
     rw [same]
-    refine WP.mono (putBytes_ok buf h.prefix (by simp; omega_using [room]) (W_sameF h3 hu)) fun t ⟨ht, kt⟩ => ?_
-    refine ⟨ht, ?_⟩
-    exact kept.trans ⟨fun r hr => by rw [kt.1 r (by simp_all), hu.1],
-      kt.2.1.trans hu.2.2.1, kt.2.2.trans hu.2.2.2⟩
+    unfold prefixBytes
+    refine WP.block_append (WP.mono (putBytes_ok buf h.prefix (by simp; omega_using [room]) (W_sameF h3 hu))
+      fun v ⟨hv, kv⟩ => ?_)
+    refine VG.Proof.Mont.X86.wp_movS rfl fun t T _ => WP.block_nil ?_
+    refine ⟨⟨hv.after T.keeps (by decide) T.mem (T.other .edi (by decide)), ?_⟩, T.gpr⟩
+    have ku : Keeps [.eax, .edi, .ebx, .edx] s3 u := ⟨fun r _ => congrFun hu.1 r, hu.2.2.1, hu.2.2.2⟩
+    exact (kept.mono (by decide)).trans (ku.trans ((kv.mono (by decide)).trans (T.keeps.mono (by decide))))
   have default : (∀ j < hashes.length, x.toNat ≠ 0 + j) → ∀ u, SameF s3 u →
       WP isa (.block []) u fun t =>
-        W s0 ([0x00, 0x01] ++ List.replicate (k - (h.prefix.length + h.len) - 3) 0xff ++ [0x00] ++ h.prefix) t ∧
-        Keeps [.eax, .edi, .ebx] s t := by
+        (W s0 ([0x00, 0x01] ++ List.replicate (k - (h.prefix.length + h.len) - 3) 0xff ++ [0x00] ++ h.prefix) t ∧
+        Keeps [.eax, .edi, .ebx, .edx] s t) ∧ t.gpr .edx = BitVec.ofNat 32 h.len := by
     intro absent u _
     exfalso
     have member : x.toNat < hashes.length := by
@@ -152,11 +154,10 @@ theorem write_ok {s0 s : State} {x : BitVec 32} {h : Hash} {k : Nat} (buf : Buf 
       cases id
     exact absent _ member (by omega_using [])
   refine WP.seq (WP.mono (dispatch_ok (fun _ h => prefixBytes h) (.block []) x hash3 hashes 0
-    (by decide) case default s3 ⟨rfl, rfl, rfl, rfl⟩) fun s4 ⟨h4, k4⟩ => ?_)
+    (by decide) case default s3 ⟨rfl, rfl, rfl, rfl⟩) fun s4 ⟨⟨h4, k4⟩, d4⟩ => ?_)
   refine WP.seq (WP.mono (copyLoop_ok buf bound digest (by cases h <;> decide)
     (by simp; omega_using [room]) h4
-    ((k4.1 _ (by decide)).trans (pre.keep.1 _ (by decide)))
-    ((k4.1 _ (by decide)).trans ((pre.keep.1 _ (by decide)).trans pre.digest))) fun s5 h5 => ?_)
+    ((k4.1 _ (by decide)).trans (pre.keep.1 _ (by decide))) d4) fun s5 h5 => ?_)
   refine VG.Proof.Mont.X86.wp_movS rfl fun t T _ => WP.block_nil ?_
   exact ⟨T.gpr, h5.after T.keeps (by decide) T.mem (T.other .edi (by decide))⟩
 

@@ -42,7 +42,7 @@ vg_rsa_pkcs1_verify_precomputed:
 	mov ecx, DWORD PTR [esp+2136]
 	mov edx, DWORD PTR [esp+2148]
 	mov esi, DWORD PTR [esp+2152]
-	mov ebp, DWORD PTR [esp+2156]
+	mov eax, DWORD PTR [esp+2156]
 	call {vg_rsa_pkcs1_encode}
 	cmp eax, 0
 	je 22f
@@ -51,20 +51,20 @@ vg_rsa_pkcs1_verify_precomputed:
 	mov edi, esp
 	add edi, 1088
 	mov ecx, DWORD PTR [esp+2136]
-	mov ebp, 0
+	mov ebx, 0
 24:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 24b
 	mov eax, 0
-	sub eax, ebp
-	or eax, ebp
+	sub eax, ebx
+	or eax, ebx
 	shr eax, 31
 	xor eax, 1
 	mov ecx, DWORD PTR [esp+40]
@@ -155,7 +155,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	add edi, 1088
 	mov ecx, DWORD PTR [esp+2144]
 	mov edx, DWORD PTR [esp+2156]
-	mov ebp, DWORD PTR [esp+2136]
+	mov eax, DWORD PTR [esp+2136]
 	mov esi, esp
 	add esi, 64
 	add esi, DWORD PTR [esp+2144]
@@ -168,20 +168,20 @@ vg_rsa_pkcs1_recover_precomputed:
 	mov edi, esp
 	add edi, 1088
 	mov ecx, DWORD PTR [esp+2144]
-	mov ebp, 0
+	mov ebx, 0
 24:
 	movzx eax, BYTE PTR [esi]
 	movzx edx, BYTE PTR [edi]
 	xor eax, edx
-	or ebp, eax
+	or ebx, eax
 	add esi, 1
 	add edi, 1
 	sub ecx, 1
 	cmp ecx, 0
 	jne 24b
 	mov eax, 0
-	sub eax, ebp
-	or eax, ebp
+	sub eax, ebx
+	or eax, ebx
 	shr eax, 31
 	xor eax, 1
 	mov ecx, DWORD PTR [esp+40]
@@ -282,7 +282,7 @@ vg_rsa_pkcs1_sign_precomputed:
 	mov ecx, DWORD PTR [esp+1152]
 	mov edx, DWORD PTR [esp+1164]
 	mov esi, DWORD PTR [esp+1168]
-	mov ebp, DWORD PTR [esp+1172]
+	mov eax, DWORD PTR [esp+1172]
 	call {vg_rsa_pkcs1_encode}
 	cmp eax, 0
 	je 20f

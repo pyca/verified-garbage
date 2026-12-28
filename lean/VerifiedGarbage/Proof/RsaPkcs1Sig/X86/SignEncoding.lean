@@ -36,7 +36,7 @@ theorem Context.temporaryWrite {g : Geometry} {bs : Fin 8 → List Byte} {s : St
 theorem encoding_pre {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.temporary)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .eax = BitVec.ofNat 32 g.digestLength) :
     EPre s g.hash g.length := by
   have df := h.valid.digestBound
   refine ⟨hash, len, h.valid.maxLength, ⟨by rw [dst]; exact h.valid.temporaryFit, ?_⟩, ?_⟩
@@ -87,7 +87,7 @@ theorem encodingWrites_sub (g : Geometry) :
 theorem encoding_ok {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.temporary)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .eax = BitVec.ofNat 32 g.digestLength) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Context g bs t ∧
       Frame [g.innerRegion, g.calleeRegion] s.mem t.mem ∧ Keeps clob s t ∧ Encoded g bs t := by
   have sep : (⟨(s.gpr .esp - 4).setWidth 64, 4⟩ : Region).Disjoint ⟨byteAddr (s.gpr .edi), g.length⟩ := by

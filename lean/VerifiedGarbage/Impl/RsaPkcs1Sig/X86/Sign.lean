@@ -30,7 +30,7 @@ def localArgument (d j : Nat) : List Instr :=
 def encArgs : List Instr :=
   [.mov .edi (.reg .esp), .alu .add .edi (.imm (BitVec.ofNat 32 emOffset)),
     .mov .ecx (.mem (incoming 3)), .mov .edx (.mem (incoming 6)),
-    .mov .esi (.mem (incoming 7)), .mov .ebp (.mem (incoming 8))]
+    .mov .esi (.mem (incoming 7)), .mov .eax (.mem (incoming 8))]
 
 def callArgs : List Instr :=
   (List.range 6).flatMap (fun j => copyArgument j j) ++ localArgument emOffset 6 ++ copyArgument 3 7 ++

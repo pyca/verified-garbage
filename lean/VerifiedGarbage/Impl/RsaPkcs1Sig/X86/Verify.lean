@@ -38,13 +38,13 @@ def pubArgs : List Instr :=
 
 def encArgs : List Instr := lea .edi em2Offset ++
   [.mov .ecx (.mem (incoming 1)), .mov .edx (.mem (incoming 4)),
-    .mov .esi (.mem (incoming 5)), .mov .ebp (.mem (incoming 6))]
+    .mov .esi (.mem (incoming 5)), .mov .eax (.mem (incoming 6))]
 
 def cmpArgs : List Instr := lea .esi em1Offset ++ lea .edi em2Offset ++
   [.mov .ecx (.mem (incoming 1))]
 
 def result : List Instr :=
-  VG.Impl.Rsa.X86.PrivChecked.zeroTest ++
+  VG.Impl.Rsa.X86.PrivChecked.zeroTest .ebx ++
   [.mov .ecx (.mem (stackAt statusOffset)), .alu .and .eax (.reg .ecx)]
 
 def tail : Prog isa :=

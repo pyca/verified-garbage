@@ -32,7 +32,7 @@ structure EncodeReady (g : Geometry) (bs : Fin 8 → List Byte) (s : State) : Pr
   len : s.gpr .ecx = BitVec.ofNat 32 g.length
   hash : s.gpr .edx = g.hash
   src : s.gpr .esi = g.sources 2
-  count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength
+  count : s.gpr .eax = BitVec.ofNat 32 g.digestLength
 
 structure EncodeDone (g : Geometry) (bs : Fin 8 → List Byte) (s : State) : Prop where
   context : Context g bs s

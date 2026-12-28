@@ -50,16 +50,17 @@ def compareArgs : List Instr :=
     .mov .esi (.mem (incoming 0)), .mov .edi (.mem (incoming 6)),
     .mov .ecx (.mem (incoming 3)), .mov .ebp (.imm 0)]
 
-def compareStep : List Instr :=
+/-- One byte pair, its difference ORed into `acc`. -/
+def compareStep (acc : Reg := .ebp) : List Instr :=
   [.movzx8 .eax ⟨.esi, 0⟩, .movzx8 .edx ⟨.edi, 0⟩, .alu .xor .eax (.reg .edx),
-    .alu .or .ebp (.reg .eax), .alu .add .esi (.imm 1), .alu .add .edi (.imm 1),
+    .alu .or acc (.reg .eax), .alu .add .esi (.imm 1), .alu .add .edi (.imm 1),
     .alu .sub .ecx (.imm 1), .alu .cmp .ecx (.imm 0)]
 
-def compareBytes : Prog isa := .loop (.block compareStep) .ne
+def compareBytes (acc : Reg := .ebp) : Prog isa := .loop (.block (compareStep acc)) .ne
 
-/-- EDX becomes the release mask; EBX is zero, success (one), or fault (two). -/
-def zeroTest : List Instr :=
-  [.mov .eax (.imm 0), .alu .sub .eax (.reg .ebp), .alu .or .eax (.reg .ebp),
+/-- EAX is one if `acc` is zero, else zero. -/
+def zeroTest (acc : Reg := .ebp) : List Instr :=
+  [.mov .eax (.imm 0), .alu .sub .eax (.reg acc), .alu .or .eax (.reg acc),
     .shift .shr .eax 31, .alu .xor .eax (.imm 1)]
 
 def statusMask : List Instr :=
@@ -68,6 +69,7 @@ def statusMask : List Instr :=
     .mov .ebp (.imm 0), .alu .sub .ebp (.reg .ebx),
     .mov .ebx (.imm 2), .alu .sub .ebx (.reg .eax), .alu .and .ebx (.reg .ebp)]
 
+/-- EDX becomes the release mask; EBX is zero, success (one), or fault (two). -/
 def masks : List Instr := zeroTest ++ statusMask
 
 def releaseArgs : List Instr :=

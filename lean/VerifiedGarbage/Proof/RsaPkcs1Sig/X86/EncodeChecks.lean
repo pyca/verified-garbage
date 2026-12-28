@@ -20,10 +20,11 @@ theorem fail_ok (s : State) : WP isa fail s fun t =>
   refine wp_movS rfl fun t T _ => WP.block_nil ⟨T.keeps, T.mem, T.gpr⟩
 
 theorem cmpLen_ok (s : State) :
-    WP isa (.block [.alu .cmp .ebp (.reg .eax)]) s fun t => SameF s t ∧
-      t.zf = some (s.gpr .ebp == s.gpr .eax) := by
+    WP isa (.block [.alu .cmp .eax (.imm 0)]) s fun t => SameF s t ∧
+      t.zf = some (s.gpr .eax == 0) := by
   refine wp_cmpS rfl fun t F Z => WP.block_nil ?_
-  exact ⟨⟨F.gpr, F.mem, F.rd, F.wr⟩, Z.trans (congrArg some (sub_beq32 _ _))⟩
+  refine ⟨⟨F.gpr, F.mem, F.rd, F.wr⟩, Z.trans ?_⟩
+  simp only [BitVec.ofNat_eq_ofNat, BitVec.sub_zero]
 
 theorem cmpK_ok (s : State) :
     WP isa (.block [.mov .eax (.reg .ebx), .alu .add .eax (.imm 11), .alu .cmp .ecx (.reg .eax)]) s

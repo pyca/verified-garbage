@@ -77,12 +77,13 @@ theorem prefix_length_le (h : Hash) : h.prefix.length + h.len ≤ 83 := by cases
 
 theorem lens_ok (h : Hash) (s : State) :
     WP isa (lens h) s fun t => t.mem = s.mem ∧ Keeps [.eax, .ebx] s t ∧
-      t.gpr .ebx = BitVec.ofNat 32 (h.prefix.length + h.len) ∧ t.gpr .eax = BitVec.ofNat 32 h.len := by
+      t.gpr .ebx = BitVec.ofNat 32 (h.prefix.length + h.len) ∧
+      t.gpr .eax = s.gpr .eax - BitVec.ofNat 32 h.len := by
   unfold lens
   refine wp_movS rfl fun u U _ => ?_
-  refine wp_movS rfl fun t T _ => WP.block_nil ?_
+  refine wp_subS rfl fun t T _ => WP.block_nil ?_
   exact ⟨T.mem.trans U.mem, (U.keeps.mono (by decide)).trans (T.keeps.mono (by decide)),
-    (T.other .ebx (by decide)).trans U.gpr, T.gpr⟩
+    (T.other .ebx (by decide)).trans U.gpr, by rw [T.gpr, U.other .eax (by decide)]⟩
 
 theorem noLens_ok (s : State) :
     WP isa noLens s fun t => t.mem = s.mem ∧ Keeps [.eax, .ebx] s t ∧ t.gpr .ebx = 2048 := by

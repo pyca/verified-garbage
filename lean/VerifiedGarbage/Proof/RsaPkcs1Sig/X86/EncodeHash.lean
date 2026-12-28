@@ -29,7 +29,7 @@ structure EPre (s0 : State) (x : BitVec 32) (k : Nat) : Prop where
   length : s0.gpr .ecx = BitVec.ofNat 32 k
   bound : k ≤ 1024
   buf : Buf s0 k
-  digest : Digest s0 k (s0.gpr .ebp).toNat
+  digest : Digest s0 k (s0.gpr .eax).toNat
 
 def EOut (s0 t : State) : Option (List Byte) → Prop
   | some em => t.gpr .eax = 1 ∧ t.mem = writeBytes s0.mem (byteAddr (s0.gpr .edi)) em
@@ -37,11 +37,11 @@ def EOut (s0 t : State) : Option (List Byte) → Prop
 
 def EPost (s0 : State) (x : BitVec 32) (k : Nat) (t : State) : Prop :=
   Keeps clob s0 t ∧ EOut s0 t (encodeId x
-    (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .ebp).toNat) k)
+    (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .eax).toNat) k)
 
 theorem refuse_ok {s0 s : State} {x : BitVec 32} {k : Nat}
     (keep : Keeps clob s0 s) (mem : s.mem = s0.mem)
-    (none : encodeId x (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .ebp).toNat) k = none) :
+    (none : encodeId x (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .eax).toNat) k = none) :
     WP isa fail s (EPost s0 x k) := by
   refine WP.mono (fail_ok s) fun t ⟨kt, mt, ax⟩ => ?_
   refine ⟨keep.trans (kt.mono (by decide)), ?_⟩
@@ -71,9 +71,9 @@ named by the number. -/
 theorem checked_ok {s0 s1 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x k)
     (h : Hash) (id : Hash.ofId x.toNat = some h) (k1 : Keeps [.eax, .ebx] s0 s1)
     (mem1 : s1.mem = s0.mem) (info : s1.gpr .ebx = BitVec.ofNat 32 (h.prefix.length + h.len))
-    (len : s1.gpr .eax = BitVec.ofNat 32 h.len) :
+    (len : s1.gpr .eax = s0.gpr .eax - BitVec.ofNat 32 h.len) :
     WP isa checked s1 (EPost s0 x k) := by
-  let dl := (s0.gpr .ebp).toNat
+  let dl := (s0.gpr .eax).toNat
   let H := Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) dl
   have hlen : H.length = dl := bytesAt_length _ _ _
   have hfail : ∀ u, Keeps clob s0 u → u.mem = s0.mem → Spec.RsaPkcs1Sig.encode h H k = none →
@@ -85,11 +85,21 @@ theorem checked_ok {s0 s1 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x k)
   refine WP.seq (WP.mono (cmpLen_ok s1) fun s2 ⟨f2, zf⟩ => ?_)
   have k2 : Keeps [.eax, .ebx] s0 s2 := k1.trans (f2.keeps _)
   have mem2 : s2.mem = s0.mem := f2.2.1.trans mem1
-  have dlreg : s1.gpr .ebp = BitVec.ofNat 32 dl := by
-    rw [k1.1 _ (by decide)]
-    simp only [dl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have zf' : s2.zf = some (decide (dl = h.len)) := by
+    rw [zf, len, sub_beq32]
+    congr 1
+    rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_eq]
+    have hb := prefix_length_le h
+    constructor
+    · intro e
+      simp only [dl, e, BitVec.toNat_ofNat]
+      omega_using [hb]
+    · intro e
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_ofNat]
+      omega_using [hb, e]
   by_cases matchLen : dl = h.len
-  · refine WP.ite false (by simp [eval, zf, dlreg, len, matchLen]) (by simp) (fun _ => ?_)
+  · refine WP.ite false (by simp [eval, zf', matchLen]) (by simp) (fun _ => ?_)
     refine WP.seq (WP.mono (cmpK_ok s2) fun s3 ⟨k3, mem3, cf⟩ => ?_)
     have info2 : s2.gpr .ebx = BitVec.ofNat 32 (h.prefix.length + h.len) := by rw [f2.1]; exact info
     have flag : s3.cf = some (decide (k < h.prefix.length + h.len + 11)) := by
@@ -102,14 +112,10 @@ theorem checked_ok {s0 s1 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x k)
       simp only [Spec.RsaPkcs1Sig.encode, digestInfo, List.length_append, hlen, matchLen]
       simp [short]
     · refine WP.ite false (by simp [eval, flag, short]) (by simp) (fun _ => ?_)
-      have digestLen : s0.gpr .ebp = BitVec.ofNat 32 h.len := by
-        rw [← matchLen]
-        simp only [dl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
       have ready : WPre s0 x h k s3 := {
         keep := kept
         mem := mem
         info := (k3.1 .ebx (by decide)).trans info2
-        digest := digestLen
         hash := pre.hash
         id := id
         length := pre.length
@@ -126,14 +132,7 @@ theorem checked_ok {s0 s1 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x k)
       change EOut s0 t (encodeId x H k)
       rw [encoded]
       exact ⟨ax, written.mem⟩
-  · have different : BitVec.ofNat 32 dl ≠ BitVec.ofNat 32 h.len := by
-      intro eq
-      have nat := congrArg BitVec.toNat eq
-      have dlbound : dl < 2 ^ 32 := (s0.gpr .ebp).isLt
-      have hashbound := prefix_length_le h
-      simp only [BitVec.toNat_ofNat] at nat
-      omega_using [matchLen, hashbound, nat]
-    refine WP.ite true (by simp [eval, zf, dlreg, len, different])
+  · refine WP.ite true (by simp [eval, zf', matchLen])
       (fun _ => hfail s2 (k2.mono (by decide)) mem2 ?_) (by simp)
     simp [Spec.RsaPkcs1Sig.encode, hlen, matchLen]
 
@@ -144,14 +143,14 @@ theorem unchecked_ok {s0 s1 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x 
     (id : Hash.ofId x.toNat = none) (k1 : Keeps [.eax, .ebx] s0 s1)
     (mem1 : s1.mem = s0.mem) (info : s1.gpr .ebx = 2048) :
     WP isa checked s1 (EPost s0 x k) := by
-  have none : encodeId x (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .ebp).toNat) k =
+  have none : encodeId x (Spec.Rsa.bytesAt s0.mem (byteAddr (s0.gpr .esi)) (s0.gpr .eax).toNat) k =
       none := by
     simp only [encodeId, id, Option.bind_none]
   unfold checked
   refine WP.seq (WP.mono (cmpLen_ok s1) fun s2 ⟨f2, zf⟩ => ?_)
   have k2 : Keeps [.eax, .ebx] s0 s2 := k1.trans (f2.keeps _)
   have mem2 : s2.mem = s0.mem := f2.2.1.trans mem1
-  refine WP.ite (!(s1.gpr .ebp == s1.gpr .eax)) (by simp [eval, zf])
+  refine WP.ite (!(s1.gpr .eax == 0)) (by simp [eval, zf])
     (fun _ => refuse_ok (k2.mono (by decide)) mem2 none) fun _ => ?_
   refine WP.seq (WP.mono (cmpK_ok s2) fun s3 ⟨k3, mem3, cf⟩ => ?_)
   have flag : s3.cf = some true := by

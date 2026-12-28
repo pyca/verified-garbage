@@ -60,7 +60,7 @@ theorem record_ct {base src sp table : BitVec 32} {k offset : Nat} {dom : List B
     rintro t ⟨src, ptr, length, mem, rest⟩
     exact ⟨h.after mem rest, src, ptr, length⟩
   have compareCT : RelCT isa (fun s t => A s ∧ A t)
-      VG.Impl.RsaPkcs1Sig.X86.compare (fun _ _ => True) := by
+      (VG.Impl.RsaPkcs1Sig.X86.compare .ebp) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (τr [.esi, .edi, .ecx]) _ (by taint_decide)
     intro s t h
     apply agree_regs
@@ -73,7 +73,7 @@ theorem record_ct {base src sp table : BitVec 32} {k offset : Nat} {dom : List B
   have compareStage := ((argsCT.wp (fun s t h => ⟨argsWP s h.1, argsWP t h.2⟩)).mono
     (fun _ _ h => h) (fun _ _ h => ⟨h.2.1, h.2.2⟩)).seq compareCT
   have choice : RelCT isa (fun s t => H s ∧ H t)
-      (.ite .e (.seq (.block (compareArgs offset)) VG.Impl.RsaPkcs1Sig.X86.compare) (.block [.mov .ebp (.imm 1)]))
+      (.ite .e (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp)) (.block [.mov .ebp (.imm 1)]))
       (fun _ _ => True) := by
     apply RelCT.ite (fun s t h => by simp only [eval, h.1.2, h.2.2])
     · exact compareStage.mono (fun _ _ h => ⟨h.1.1.1, h.1.2.1⟩) (fun _ _ h => h)

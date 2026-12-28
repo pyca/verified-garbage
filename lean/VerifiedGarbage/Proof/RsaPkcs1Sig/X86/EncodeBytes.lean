@@ -15,7 +15,7 @@ namespace VG.Proof.RsaPkcs1Sig.X86
 open VG VG.X86 VG.X86.Wp VG.Proof.Mont.X86 VG.Proof.Bignum.X86 VG.WriteBytes
 open VG.Impl.RsaPkcs1Sig.X86
 
-def clob : List Reg := [.eax, .ebx, .esi, .edi, .ebp]
+def clob : List Reg := [.eax, .ebx, .esi, .edi, .edx]
 
 structure Buf (s0 : State) (k : Nat) : Prop where
   fit : (s0.gpr .edi).toNat + k ≤ 2 ^ 32

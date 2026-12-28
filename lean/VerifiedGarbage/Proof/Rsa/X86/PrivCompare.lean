@@ -19,27 +19,29 @@ structure CompareCtx (s : State) (a b : BitVec 32) (n : Nat) : Prop where
   readA : ∀ i < n, InRegions (s.rd ++ s.wr) (byteAddr (a + BitVec.ofNat 32 i)) 1
   readB : ∀ i < n, InRegions (s.rd ++ s.wr) (byteAddr (b + BitVec.ofNat 32 i)) 1
 
-structure CompareInv (s0 : State) (a b : BitVec 32) (n i : Nat) (s : State) : Prop where
+structure CompareInv (s0 : State) (a b : BitVec 32) (n i : Nat) (s : State) (acc : Reg := .ebp) : Prop where
   index : i ≤ n
   first : s.gpr .esi = a + BitVec.ofNat 32 i
   second : s.gpr .edi = b + BitVec.ofNat 32 i
   count : s.gpr .ecx = BitVec.ofNat 32 (n - i)
-  equal : s.gpr .ebp = 0 ↔ ∀ j < i,
+  equal : s.gpr acc = 0 ↔ ∀ j < i,
     s0.mem (byteAddr (a + BitVec.ofNat 32 j)) = s0.mem (byteAddr (b + BitVec.ofNat 32 j))
   mem : s.mem = s0.mem
-  rest : Keeps [.esi, .edi, .ebp, .eax, .edx, .ecx] s0 s
+  rest : Keeps [.esi, .edi, acc, .eax, .edx, .ecx] s0 s
 
 theorem byte_xor_zero32 (a b : Byte) : a.setWidth 32 ^^^ b.setWidth 32 = 0 ↔ a = b :=
   VG.Proof.Rsa.byte_xor_zero32 a b
 
-theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat}
-    (ctx : CompareCtx s0 a b n) (inv : CompareInv s0 a b n i s) (hi : i < n) :
-    WP isa (.block compareStep) s fun t => CompareInv s0 a b n (i + 1) t ∧ t.zf = some (decide (i + 1 = n)) := by
+theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat} {acc : Reg}
+    (ctx : CompareCtx s0 a b n) (inv : CompareInv s0 a b n i s acc) (hi : i < n)
+    (hacc : acc = .ebp ∨ acc = .ebx := by decide) :
+    WP isa (.block (compareStep acc)) s fun t => CompareInv s0 a b n (i + 1) t acc ∧
+      t.zf = some (decide (i + 1 = n)) := by
   have ra := ctx.readA i hi
   have rb := ctx.readB i hi
   rw [← inv.rest.2.1, ← inv.rest.2.2] at ra rb
   refine WP.mono (compareStep_ok s _ _ (by change byteAddr (s.gpr .esi + 0) = _; rw [inv.first]; simp)
-    (by change byteAddr (s.gpr .edi + 0) = _; rw [inv.second]; simp) ra rb) ?_
+    (by change byteAddr (s.gpr .edi + 0) = _; rw [inv.second]; simp) ra rb hacc) ?_
   rintro t ⟨mem, first, second, acc, count, zero, rest⟩
   refine ⟨⟨by omega_using [hi], ?_, ?_, ?_, ?_, mem.trans inv.mem, inv.rest.trans rest⟩, ?_⟩
   · rw [first, inv.first, BitVec.add_assoc]
@@ -66,16 +68,17 @@ theorem compareBody_ok {s0 s : State} {a b : BitVec 32} {n i : Nat}
     rw [BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) (by omega_using [hi]), ofNat_beq_zero (by have := ctx.countFits; omega_using [this])]
     simp only [show n - i - 1 = 0 ↔ i + 1 = n by omega_using [hi]]
 
-theorem compareBytes_ok (s : State) {a b : BitVec 32} {n : Nat}
+theorem compareBytes_ok (s : State) {a b : BitVec 32} {n : Nat} {acc : Reg}
     (ctx : CompareCtx s a b n) (hn : 0 < n)
-    (ha : s.gpr .esi = a) (hb : s.gpr .edi = b) (hc : s.gpr .ecx = BitVec.ofNat 32 n) (hz : s.gpr .ebp = 0) :
-    WP isa compareBytes s (CompareInv s a b n n) := by
-  let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ CompareInv s a b n i t
+    (ha : s.gpr .esi = a) (hb : s.gpr .edi = b) (hc : s.gpr .ecx = BitVec.ofNat 32 n) (hz : s.gpr acc = 0)
+    (hacc : acc = .ebp ∨ acc = .ebx := by decide) :
+    WP isa (compareBytes acc) s (fun t => CompareInv s a b n n t acc) := by
+  let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ CompareInv s a b n i t acc
   unfold compareBytes
   refine WP.loop (M := isa) inv ?_ n s ?_
   · intro k t h
     obtain ⟨i, hik, hk, hi⟩ := h
-    refine WP.mono (compareBody_ok ctx hi (by omega_using [hik, hk])) ?_
+    refine WP.mono (compareBody_ok ctx hi (by omega_using [hik, hk]) hacc) ?_
     rintro u ⟨hu, zero⟩
     by_cases he : i + 1 = n
     · left

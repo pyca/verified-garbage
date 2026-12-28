@@ -15,9 +15,9 @@ open VG VG.X86 VG.X86.Wp VG.Impl.RsaPkcs1Sig.X86.Sign VG.Proof.Mont.X86
 theorem encArgs_ok {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
     (h : Context g bs s) :
     WP isa (.block encArgs) s fun t => Context g bs t ∧ t.mem = s.mem ∧
-      Keeps [.edi, .ecx, .edx, .esi, .ebp] s t ∧
+      Keeps [.edi, .ecx, .edx, .esi, .eax] s t ∧
       t.gpr .edi = g.temporary ∧ t.gpr .ecx = BitVec.ofNat 32 g.length ∧
-      t.gpr .edx = g.hash ∧ t.gpr .esi = g.sources 2 ∧ t.gpr .ebp = BitVec.ofNat 32 g.digestLength := by
+      t.gpr .edx = g.hash ∧ t.gpr .esi = g.sources 2 ∧ t.gpr .eax = BitVec.ofNat 32 g.digestLength := by
   unfold encArgs incoming stackAt
   refine wp_movS rfl fun a A _ => ?_
   refine wp_addS rfl fun b B _ => ?_
@@ -30,7 +30,7 @@ theorem encArgs_ok {g : Geometry} {bs : Fin 8 → List Byte} {s : State}
   refine wp_ldm rfl (hd.readArg (by decide : 7 < 21)) fun e E => ?_
   have he : Context g bs e := hd.after (by rw [E.mem]; exact Frame.refl _ _) E.keeps (E.other .esp (by decide))
   refine wp_ldm rfl (he.readArg (by decide : 8 < 21)) fun t T => WP.block_nil ?_
-  have K : Keeps [.edi, .ecx, .edx, .esi, .ebp] s t :=
+  have K : Keeps [.edi, .ecx, .edx, .esi, .eax] s t :=
     (A.keeps.mono (by decide)).trans ((B.keeps.mono (by decide)).trans
       ((C.keeps.mono (by decide)).trans ((D.keeps.mono (by decide)).trans
         ((E.keeps.mono (by decide)).trans (T.keeps.mono (by decide))))))

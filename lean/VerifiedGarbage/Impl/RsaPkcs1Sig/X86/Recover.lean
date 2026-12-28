@@ -31,7 +31,7 @@ def digestPtr : List Instr := lea .esi em1Offset ++
 
 def encArgs : List Instr := lea .edi em2Offset ++
   [.mov .ecx (.mem (incoming 3)), .mov .edx (.mem (incoming 6)),
-    .mov .ebp (.mem (incoming 1))] ++ digestPtr
+    .mov .eax (.mem (incoming 1))] ++ digestPtr
 
 def cmpArgs : List Instr := lea .esi em1Offset ++ lea .edi em2Offset ++
   [.mov .ecx (.mem (incoming 3))]

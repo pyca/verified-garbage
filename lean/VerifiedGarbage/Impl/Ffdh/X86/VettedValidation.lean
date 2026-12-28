@@ -27,7 +27,7 @@ def compareArgs (offset : Nat) : List Instr :=
     .mov .edi (.mem ⟨.ebx, 16⟩), .alu .add .edi (.imm (BitVec.ofNat 32 (offset + 8)))]
 def record (g : Group) (offset : Nat) : Prog isa :=
   .seq (.block (header g)) (.seq
-    (.ite .e (.seq (.block (compareArgs offset)) VG.Impl.RsaPkcs1Sig.X86.compare)
+    (.ite .e (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp))
       (.block [.mov .ebp (.imm 1)])) (.block [.alu .test .ebp (.reg .ebp)]))
 def scan : List Group → Nat → Prog isa
   | [], _ => .block [.mov .eax (.imm 0)]

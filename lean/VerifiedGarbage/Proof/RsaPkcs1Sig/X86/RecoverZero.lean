@@ -135,9 +135,9 @@ theorem digestPtr_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : 
 
 theorem encArgs_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Context g bs s) :
     WP isa (.block encArgs) s fun t => Context g bs t ∧ t.mem = s.mem ∧
-      Keeps [.edi, .ecx, .edx, .ebp, .esi] s t ∧ t.gpr .edi = g.em2 ∧
+      Keeps [.edi, .ecx, .edx, .eax, .esi] s t ∧ t.gpr .edi = g.em2 ∧
       t.gpr .ecx = BitVec.ofNat 32 g.length ∧ t.gpr .edx = g.hash ∧
-      t.gpr .ebp = BitVec.ofNat 32 g.outputLength ∧ t.gpr .esi = g.digest := by
+      t.gpr .eax = BitVec.ofNat 32 g.outputLength ∧ t.gpr .esi = g.digest := by
   unfold encArgs lea
   rw [WP.block_append_iff, WP.block_append_iff]
   refine wp_movS rfl fun a A _ => ?_
@@ -151,7 +151,7 @@ theorem encArgs_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Co
   refine wp_ldm rfl (hc.readArg (by decide : 6 < 13)) fun d D => ?_
   have hd := hc.after (by rw [D.mem]; exact Frame.refl _ _) D.keeps (D.other .esp (by decide))
   refine wp_ldm rfl (hd.readArg (by decide : 1 < 13)) fun e E => WP.block_nil ?_
-  have ke : Keeps [.edi, .ecx, .edx, .ebp, .esi] s e := (K.mono (by decide)).trans
+  have ke : Keeps [.edi, .ecx, .edx, .eax, .esi] s e := (K.mono (by decide)).trans
     ((C.keeps.mono (by decide)).trans ((D.keeps.mono (by decide)).trans (E.keeps.mono (by decide))))
   have me := E.mem.trans (D.mem.trans (C.mem.trans M))
   have he := h.after (by rw [me]; exact Frame.refl _ _) ke (ke.1 .esp (by decide))
@@ -164,7 +164,7 @@ theorem encArgs_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Co
     rfl
   · rw [Kt.1 .edx (by decide), E.other .edx (by decide), D.gpr, hc.argumentValue (by decide : 6 < 13)]
     rfl
-  · rw [Kt.1 .ebp (by decide), E.gpr, hd.argumentValue (by decide : 1 < 13)]
+  · rw [Kt.1 .eax (by decide), E.gpr, hd.argumentValue (by decide : 1 < 13)]
     rfl
 
 end VG.Proof.RsaPkcs1Sig.X86.Rcv
@@ -205,7 +205,7 @@ theorem save_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Conte
 
 theorem result_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Context g bs s) :
     WP isa (.block result) s fun t => Context g bs t ∧ t.mem = s.mem ∧ Keeps [.eax, .ecx] s t ∧
-      t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebp = 0)).toNat &&& savedStatus g s := by
+      t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebx = 0)).toNat &&& savedStatus g s := by
   unfold result
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Rsa.X86.PrivChecked.zeroTest_ok s) ?_
@@ -236,7 +236,7 @@ open VG.Impl.RsaPkcs1Sig.X86.Verify (incoming stackAt)
 open VG.Impl.RsaPkcs1Sig.X86.Recover
 
 def accepted (g : Geometry) (s : State) : Bool :=
-  decide (s.gpr .ebp = 0) && (savedStatus g s).getLsbD 0
+  decide (s.gpr .ebx = 0) && (savedStatus g s).getLsbD 0
 
 theorem acceptance_bit (x y : BitVec 32) :
     BitVec.ofNat 32 (decide (x = 0)).toNat &&& y =
@@ -343,8 +343,8 @@ theorem cmpArgs_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Co
 theorem compare_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State} (h : Context g bs s)
     (src : s.gpr .esi = g.em1) (dst : s.gpr .edi = g.em2) (cnt : s.gpr .ecx = BitVec.ofNat 32 g.length) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.compare s fun t => Context g bs t ∧ t.mem = s.mem ∧
-      Keeps [.esi, .edi, .ebp, .eax, .edx, .ecx] s t ∧
-      (t.gpr .ebp = 0 ↔ Spec.Rsa.bytesAt s.mem (byteAddr g.em1) g.length =
+      Keeps [.esi, .edi, .ebx, .eax, .edx, .ecx] s t ∧
+      (t.gpr .ebx = 0 ↔ Spec.Rsa.bytesAt s.mem (byteAddr g.em1) g.length =
         Spec.Rsa.bytesAt s.mem (byteAddr g.em2) g.length) := by
   have em1Fit := h.valid.encodingFit (d := em1Offset)
     (by have := h.valid.maxLength; simp only [em1Offset, VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes]; omega_using [this])
@@ -391,7 +391,7 @@ theorem Context.digestRead {g : Geometry} {bs : Fin 4 → List Byte} {s : State}
 theorem encoding_pre {g : Geometry} {bs : Fin 4 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.em2)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.digest) (count : s.gpr .ebp = BitVec.ofNat 32 g.outputLength) :
+    (src : s.gpr .esi = g.digest) (count : s.gpr .eax = BitVec.ofNat 32 g.outputLength) :
     EPre s g.hash g.length := by
   have out32 : g.outputLength < 2 ^ 32 := by have := h.valid.outputBound; omega_using [this]
   refine ⟨hash, len, h.valid.maxLength, ⟨by rw [dst]; exact h.em2Fit, ?_⟩, ?_⟩
@@ -427,7 +427,7 @@ theorem Context.encodingWritesSub {g : Geometry} {bs : Fin 4 → List Byte} {s :
 theorem encoding_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.em2)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.digest) (count : s.gpr .ebp = BitVec.ofNat 32 g.outputLength) :
+    (src : s.gpr .esi = g.digest) (count : s.gpr .eax = BitVec.ofNat 32 g.outputLength) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Context g bs t ∧
       Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem t.mem ∧ Keeps clob s t ∧
         Encoded g t := by

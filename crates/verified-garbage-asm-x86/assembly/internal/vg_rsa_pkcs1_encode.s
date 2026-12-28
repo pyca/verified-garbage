@@ -34,64 +34,64 @@ vg_rsa_pkcs1_encode:
 	jmp 223f
 222:
 	mov ebx, 83
-	mov eax, 64
+	sub eax, 64
 223:
 	jmp 221f
 220:
 	mov ebx, 67
-	mov eax, 48
+	sub eax, 48
 221:
 	jmp 219f
 218:
 	mov ebx, 51
-	mov eax, 32
+	sub eax, 32
 219:
 	jmp 217f
 216:
 	mov ebx, 47
-	mov eax, 28
+	sub eax, 28
 217:
 	jmp 215f
 214:
 	mov ebx, 51
-	mov eax, 32
+	sub eax, 32
 215:
 	jmp 213f
 212:
 	mov ebx, 47
-	mov eax, 28
+	sub eax, 28
 213:
 	jmp 211f
 210:
 	mov ebx, 83
-	mov eax, 64
+	sub eax, 64
 211:
 	jmp 29f
 28:
 	mov ebx, 67
-	mov eax, 48
+	sub eax, 48
 29:
 	jmp 27f
 26:
 	mov ebx, 51
-	mov eax, 32
+	sub eax, 32
 27:
 	jmp 25f
 24:
 	mov ebx, 47
-	mov eax, 28
+	sub eax, 28
 25:
 	jmp 23f
 22:
 	mov ebx, 35
-	mov eax, 20
+	sub eax, 20
 23:
 	jmp 21f
 20:
 	mov ebx, 34
-	mov eax, 16
+	sub eax, 16
 21:
-	cmp ebp, eax
+	cmp eax, 0
 	jne 224f
 	mov eax, ebx
 	add eax, 11
@@ -199,6 +199,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 64
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 64
 252:
 	jmp 250f
 249:
@@ -259,6 +260,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 48
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 48
 250:
 	jmp 248f
 247:
@@ -319,6 +321,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 32
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 32
 248:
 	jmp 246f
 245:
@@ -379,6 +382,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 28
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 28
 246:
 	jmp 244f
 243:
@@ -439,6 +443,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 32
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 32
 244:
 	jmp 242f
 241:
@@ -499,6 +504,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 28
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 28
 242:
 	jmp 240f
 239:
@@ -559,6 +565,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 64
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 64
 240:
 	jmp 238f
 237:
@@ -619,6 +626,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 48
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 48
 238:
 	jmp 236f
 235:
@@ -679,6 +687,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 32
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 32
 236:
 	jmp 234f
 233:
@@ -739,6 +748,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 28
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 28
 234:
 	jmp 232f
 231:
@@ -787,6 +797,7 @@ vg_rsa_pkcs1_encode:
 	mov eax, 20
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 20
 232:
 	jmp 230f
 229:
@@ -844,13 +855,14 @@ vg_rsa_pkcs1_encode:
 	mov eax, 16
 	mov BYTE PTR [edi], al
 	add edi, 1
+	mov edx, 16
 230:
 253:
 	movzx eax, BYTE PTR [esi]
 	mov BYTE PTR [edi], al
 	add esi, 1
 	add edi, 1
-	sub ebp, 1
+	sub edx, 1
 	jne 253b
 	mov eax, 1
 	jmp 227f

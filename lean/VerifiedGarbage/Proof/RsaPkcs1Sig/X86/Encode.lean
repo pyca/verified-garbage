@@ -26,7 +26,8 @@ theorem encodeBody_ok {s0 : State} {x : BitVec 32} {k : Nat} (pre : EPre s0 x k)
     have id : Hash.ofId x.toNat = some hashes[j] := by
       rw [eq, Nat.zero_add, ofId_hashes j hj]
     refine WP.mono (lens_ok hashes[j] s) fun s1 ⟨m1, l1, info, len⟩ => ?_
-    exact checked_ok pre hashes[j] id ((same.keeps _).trans l1) (m1.trans same.2.1) info len
+    exact checked_ok pre hashes[j] id ((same.keeps _).trans l1) (m1.trans same.2.1) info
+      (by rw [len, ← congrFun same.1 .eax])
   · intro absent s same
     have large : hashes.length ≤ x.toNat := by
       by_contra no
@@ -41,7 +42,7 @@ theorem EPre.callEntry {s : State} {x : BitVec 32} {k : Nat} (pre : EPre s x k) 
   have cx : s.callEntry.gpr .ecx = s.gpr .ecx := State.callEntry_gpr s (by decide)
   have di : s.callEntry.gpr .edi = s.gpr .edi := State.callEntry_gpr s (by decide)
   have si : s.callEntry.gpr .esi = s.gpr .esi := State.callEntry_gpr s (by decide)
-  have bp : s.callEntry.gpr .ebp = s.gpr .ebp := State.callEntry_gpr s (by decide)
+  have bp : s.callEntry.gpr .eax = s.gpr .eax := State.callEntry_gpr s (by decide)
   obtain ⟨hash, length, bound, ⟨fit, writable⟩, ⟨dfit, readable, separate⟩⟩ := pre
   refine ⟨by rw [dx]; exact hash, by rw [cx]; exact length, bound,
     ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
@@ -65,16 +66,16 @@ theorem encode_ok {s : State} {x : BitVec 32} {k : Nat} (pre : EPre s x k)
     (sep : (⟨(s.gpr .esp - 4).setWidth 64, 4⟩ : Region).Disjoint ⟨byteAddr (s.gpr .edi), k⟩) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Keeps clob s t ∧
       EOut s.callEntry t (encodeId x
-        (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .ebp).toNat) k) := by
+        (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .eax).toNat) k) := by
   unfold VG.Impl.RsaPkcs1Sig.X86.encode
   refine WP.callBody (WP.mono (encodeBody_ok pre.callEntry) fun u ⟨K, out⟩ => ?_)
   have esi : s.callEntry.gpr .esi = s.gpr .esi := State.callEntry_gpr s (by decide)
-  have ebp : s.callEntry.gpr .ebp = s.gpr .ebp := State.callEntry_gpr s (by decide)
+  have ebp : s.callEntry.gpr .eax = s.gpr .eax := State.callEntry_gpr s (by decide)
   have edi : s.callEntry.gpr .edi = s.gpr .edi := State.callEntry_gpr s (by decide)
   rw [esi, ebp] at out
   have F : Frame [⟨byteAddr (s.gpr .edi), k⟩] s.callEntry.mem u.mem := by
     revert out
-    cases result : encodeId x (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .ebp).toNat) k with
+    cases result : encodeId x (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .eax).toNat) k with
     | none => intro out; rw [out.2]; exact Frame.refl _ _
     | some em =>
       intro out
@@ -92,7 +93,7 @@ theorem encode_ok {s : State} {x : BitVec 32} {k : Nat} (pre : EPre s x k)
     · subst e; exact RegUpd.gpr_setReg_self _ _ _
     · rw [RegUpd.gpr_setReg_of_ne _ _ e, K.1 r hr, State.callEntry_gpr s e]
   · revert out
-    cases encodeId x (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .ebp).toNat) k with
+    cases encodeId x (Spec.Rsa.bytesAt s.callEntry.mem (byteAddr (s.gpr .esi)) (s.gpr .eax).toNat) k with
     | none =>
       intro out
       exact ⟨by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact out.1,

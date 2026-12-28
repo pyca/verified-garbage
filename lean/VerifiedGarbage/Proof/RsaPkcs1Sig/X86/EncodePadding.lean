@@ -25,8 +25,8 @@ theorem copyStep_ok (s : State) (src dst : Addr)
     WP isa (.block copyStep) s fun t =>
       t.mem = s.mem.writeW dst (s.mem src) ∧
       t.gpr .edi = s.gpr .edi + 1 ∧ t.gpr .esi = s.gpr .esi + 1 ∧
-      t.gpr .ebp = s.gpr .ebp - 1 ∧ t.zf = some (s.gpr .ebp - 1 == 0) ∧
-      Keeps [.eax, .edi, .esi, .ebp] s t := by
+      t.gpr .edx = s.gpr .edx - 1 ∧ t.zf = some (s.gpr .edx - 1 == 0) ∧
+      Keeps [.eax, .edi, .esi, .edx] s t := by
   unfold copyStep
   refine wp_loadByte ps hr fun s₁ u₁ => ?_
   refine wp_storeByte (a := dst)
@@ -44,10 +44,10 @@ theorem copyStep_ok (s : State) (src dst : Addr)
       u₂.gpr, u₁.other .edi (by decide)]
   · rw [u₅.other .esi (by decide), u₄.other .esi (by decide), u₃.gpr,
       u₂.gpr, u₁.other .esi (by decide)]
-  · rw [u₅.gpr, u₄.other .ebp (by decide), u₃.other .ebp (by decide),
-      u₂.gpr, u₁.other .ebp (by decide)]
-  · rw [zt, u₄.other .ebp (by decide), u₃.other .ebp (by decide),
-      u₂.gpr, u₁.other .ebp (by decide)]
+  · rw [u₅.gpr, u₄.other .edx (by decide), u₃.other .edx (by decide),
+      u₂.gpr, u₁.other .edx (by decide)]
+  · rw [zt, u₄.other .edx (by decide), u₃.other .edx (by decide),
+      u₂.gpr, u₁.other .edx (by decide)]
   · exact ((((u₁.keeps.mono (by decide)).trans (u₂.keeps _)).widen u₃.keeps).widen
       u₄.keeps).widen u₅.keeps
 

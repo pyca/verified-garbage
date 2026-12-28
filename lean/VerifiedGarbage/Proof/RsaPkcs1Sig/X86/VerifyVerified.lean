@@ -73,8 +73,8 @@ theorem cmpArgs_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Co
 theorem compare_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s)
     (src : s.gpr .esi = g.em1) (dst : s.gpr .edi = g.em2) (cnt : s.gpr .ecx = BitVec.ofNat 32 g.length) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.compare s fun t => Context g bs t ∧ t.mem = s.mem ∧
-      Keeps [.esi, .edi, .ebp, .eax, .edx, .ecx] s t ∧
-      (t.gpr .ebp = 0 ↔ Spec.Rsa.bytesAt s.mem (byteAddr g.em1) g.length =
+      Keeps [.esi, .edi, .ebx, .eax, .edx, .ecx] s t ∧
+      (t.gpr .ebx = 0 ↔ Spec.Rsa.bytesAt s.mem (byteAddr g.em1) g.length =
         Spec.Rsa.bytesAt s.mem (byteAddr g.em2) g.length) := by
   have em1Fit := h.valid.encodingFit (d := em1Offset)
     (by have := h.valid.maxLength; simp only [em1Offset, VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes]; omega_using [this])
@@ -103,9 +103,9 @@ open VG VG.X86 VG.X86.Wp VG.Impl.RsaPkcs1Sig.X86.Verify VG.Proof.Mont.X86
 theorem encArgs_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
     (h : Context g bs s) :
     WP isa (.block encArgs) s fun t => Context g bs t ∧ t.mem = s.mem ∧
-      Keeps [.edi, .ecx, .edx, .esi, .ebp] s t ∧
+      Keeps [.edi, .ecx, .edx, .esi, .eax] s t ∧
       t.gpr .edi = g.em2 ∧ t.gpr .ecx = BitVec.ofNat 32 g.length ∧
-      t.gpr .edx = g.hash ∧ t.gpr .esi = g.sources 2 ∧ t.gpr .ebp = BitVec.ofNat 32 g.digestLength := by
+      t.gpr .edx = g.hash ∧ t.gpr .esi = g.sources 2 ∧ t.gpr .eax = BitVec.ofNat 32 g.digestLength := by
   unfold encArgs incoming stackAt
   refine wp_movS rfl fun a A _ => ?_
   refine wp_addS rfl fun b B _ => ?_
@@ -118,7 +118,7 @@ theorem encArgs_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
   refine wp_ldm rfl (hd.readArg (by decide : 5 < 13)) fun e E => ?_
   have he : Context g bs e := hd.after (by rw [E.mem]; exact Frame.refl _ _) E.keeps (E.other .esp (by decide))
   refine wp_ldm rfl (he.readArg (by decide : 6 < 13)) fun t T => WP.block_nil ?_
-  have K : Keeps [.edi, .ecx, .edx, .esi, .ebp] s t :=
+  have K : Keeps [.edi, .ecx, .edx, .esi, .eax] s t :=
     (A.keeps.mono (by decide)).trans ((B.keeps.mono (by decide)).trans
       ((C.keeps.mono (by decide)).trans ((D.keeps.mono (by decide)).trans
         ((E.keeps.mono (by decide)).trans (T.keeps.mono (by decide))))))
@@ -149,7 +149,7 @@ open VG.Impl.RsaPkcs1Sig.X86.Verify
 theorem encoding_pre {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.em2)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .eax = BitVec.ofNat 32 g.digestLength) :
     EPre s g.hash g.length := by
   have df := h.valid.digestBound
   refine ⟨hash, len, h.valid.maxLength, ⟨by rw [dst]; exact h.em2Fit, ?_⟩, ?_⟩
@@ -192,7 +192,7 @@ theorem Context.encodingWritesSub {g : Geometry} {bs : Fin 5 → List Byte} {s :
 theorem encoding_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
     (h : Context g bs s) (dst : s.gpr .edi = g.em2)
     (len : s.gpr .ecx = BitVec.ofNat 32 g.length) (hash : s.gpr .edx = g.hash)
-    (src : s.gpr .esi = g.sources 2) (count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength) :
+    (src : s.gpr .esi = g.sources 2) (count : s.gpr .eax = BitVec.ofNat 32 g.digestLength) :
     WP isa VG.Impl.RsaPkcs1Sig.X86.encode s fun t => Context g bs t ∧
       Frame [⟨byteAddr g.em2, g.length⟩, g.calleeRegion] s.mem t.mem ∧ Keeps clob s t ∧
         Encoded g bs t := by
@@ -267,7 +267,7 @@ theorem save_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Conte
 
 theorem result_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State} (h : Context g bs s) :
     WP isa (.block result) s fun t => Context g bs t ∧ t.mem = s.mem ∧ Keeps [.eax, .ecx] s t ∧
-      t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebp = 0)).toNat &&& savedStatus g s := by
+      t.gpr .eax = BitVec.ofNat 32 (decide (s.gpr .ebx = 0)).toNat &&& savedStatus g s := by
   unfold result
   rw [WP.block_append_iff]
   refine WP.mono (VG.Proof.Rsa.X86.PrivChecked.zeroTest_ok s) ?_
@@ -337,7 +337,7 @@ theorem tail_ok {g : Geometry} {bs : Fin 5 → List Byte} {s : State}
     have mt := Mt.trans (Mb.trans ms)
     refine ⟨ht, mt, (C.keeps clobbers).trans ((Ka.mono (by decide)).trans
       ((Kb.mono (by decide)).trans (Kt.mono (by decide)))), ?_⟩
-    have decision : decide (b.gpr .ebp = 0) = decide (Spec.Rsa.bytesAt a.mem (byteAddr g.em1) g.length = Spec.Rsa.bytesAt a.mem (byteAddr g.em2) g.length) := by
+    have decision : decide (b.gpr .ebx = 0) = decide (Spec.Rsa.bytesAt a.mem (byteAddr g.em1) g.length = Spec.Rsa.bytesAt a.mem (byteAddr g.em2) g.length) := by
       apply Bool.eq_iff_iff.mpr
       simp only [decide_eq_true_eq]
       exact equal
@@ -686,7 +686,7 @@ structure EncodeReady (g : Geometry) (bs : Fin 5 → List Byte) (s : State) : Pr
   len : s.gpr .ecx = BitVec.ofNat 32 g.length
   hash : s.gpr .edx = g.hash
   src : s.gpr .esi = g.sources 2
-  count : s.gpr .ebp = BitVec.ofNat 32 g.digestLength
+  count : s.gpr .eax = BitVec.ofNat 32 g.digestLength
 
 structure EncodeDone (g : Geometry) (bs : Fin 5 → List Byte) (s : State) : Prop where
   context : Context g bs s
@@ -1388,7 +1388,7 @@ theorem compareThenResult_relCT {g : Geometry} {bs : Fin 5 → List Byte} :
   apply pair_seq_ct (cmpArgs_relCT.mono
     (fun _ _ h => sp_agree (h.1.sp.trans h.2.sp.symm)) (fun _ _ _ => trivial))
     (fun _ h => cmpArgs_ready h) (fun _ h => cmpArgs_ready h)
-  apply pair_seq_ct (compare_relCT.mono (fun _ _ h => compareReady_agree h.1 h.2) (fun _ _ _ => trivial))
+  apply pair_seq_ct ((compare_relCT (acc := .ebx)).mono (fun _ _ h => compareReady_agree h.1 h.2) (fun _ _ _ => trivial))
     (fun _ h => compare_done h) (fun _ h => compare_done h)
   exact result_relCT.mono (fun _ _ h => sp_agree (h.1.sp.trans h.2.sp.symm)) (fun _ _ _ => trivial)
 

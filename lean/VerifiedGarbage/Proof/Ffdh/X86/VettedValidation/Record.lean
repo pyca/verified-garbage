@@ -101,7 +101,7 @@ theorem compare_record {base src sp table : BitVec 32} {k offset : Nat} {dom : L
     (h : Context base src sp table k dom s) (g : Group)
     (data : RecordAt (byteAddr table + BitVec.ofNat 64 offset) g s)
     (fit : offset + 8 + 3 * g.len ≤ 17744) (width : g.len = k) :
-    WP isa (.seq (.block (compareArgs offset)) VG.Impl.RsaPkcs1Sig.X86.compare) s fun t =>
+    WP isa (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp)) s fun t =>
       (t.gpr .ebp = 0 ↔ dom = g.domain.take dom.length) ∧ t.mem = s.mem ∧ Keeps clobbers s t := by
   have size : dom.length ≤ 3 * g.len := by rw [width]; rcases h.shape with hh | hh <;> omega_arith
   have positive : 0 < dom.length := by rcases h.shape with hh | hh <;> have := h.lower <;> omega_arith
@@ -143,7 +143,7 @@ theorem record_ok {base src sp table : BitVec 32} {k offset : Nat} {dom : List B
   rw [record, WP.seq_iff]
   refine WP.mono (header_ok h g data.lenFit) ?_
   rintro u ⟨zero, memU, restU⟩
-  have choice : WP isa (.ite .e (.seq (.block (compareArgs offset)) VG.Impl.RsaPkcs1Sig.X86.compare)
+  have choice : WP isa (.ite .e (.seq (.block (compareArgs offset)) (VG.Impl.RsaPkcs1Sig.X86.compare .ebp))
       (.block [.mov .ebp (.imm 1)])) u fun v =>
       (v.gpr .ebp = 0 ↔ g.len = k ∧ dom = g.domain.take dom.length) ∧
       v.mem = u.mem ∧ Keeps clobbers u v := by

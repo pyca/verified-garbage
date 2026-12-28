@@ -153,7 +153,7 @@ theorem tail_ok {g : Geometry} {bs : Fin 4 → List Byte} {s : State}
     rintro t ⟨ht, F, K, out⟩
     have ms : a.mem = s.mem := Ma.trans C.mem
     have mb : b.mem = s.mem := Mb.trans ms
-    have decision : decide (b.gpr .ebp = 0) = decide (Spec.Rsa.bytesAt a.mem (byteAddr g.em1) g.length =
+    have decision : decide (b.gpr .ebx = 0) = decide (Spec.Rsa.bytesAt a.mem (byteAddr g.em1) g.length =
         Spec.Rsa.bytesAt a.mem (byteAddr g.em2) g.length) := by
       apply Bool.eq_iff_iff.mpr
       simp only [decide_eq_true_eq]
@@ -588,7 +588,7 @@ structure EncodeReady (g : Geometry) (bs : Fin 4 → List Byte) (s : State) : Pr
   len : s.gpr .ecx = BitVec.ofNat 32 g.length
   hash : s.gpr .edx = g.hash
   src : s.gpr .esi = g.digest
-  count : s.gpr .ebp = BitVec.ofNat 32 g.outputLength
+  count : s.gpr .eax = BitVec.ofNat 32 g.outputLength
 
 structure EncodeDone (g : Geometry) (bs : Fin 4 → List Byte) (s : State) : Prop where
   context : Context g bs s
@@ -1288,7 +1288,7 @@ theorem compareThenRelease_relCT {g : Geometry} {bs : Fin 4 → List Byte} :
   apply pair_seq_ct (cmpArgs_relCT.mono
     (fun _ _ h => sp_agree (h.1.sp.trans h.2.sp.symm)) (fun _ _ _ => trivial))
     (fun _ h => cmpArgs_ready h) (fun _ h => cmpArgs_ready h)
-  apply pair_seq_ct (compare_relCT.mono (fun _ _ h => compareReady_agree h.1 h.2) (fun _ _ _ => trivial))
+  apply pair_seq_ct ((compare_relCT (acc := .ebx)).mono (fun _ _ h => compareReady_agree h.1 h.2) (fun _ _ _ => trivial))
     (fun _ h => compare_done h) (fun _ h => compare_done h)
   exact release_relCT
 

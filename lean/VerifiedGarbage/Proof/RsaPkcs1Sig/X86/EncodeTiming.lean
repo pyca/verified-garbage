@@ -21,7 +21,7 @@ open VG VG.X86
 open VG.Impl.RsaPkcs1Sig.X86
 
 def encodeBodyTaint : VG.X86.Taint.T :=
-  { regs := .ofList [.edi, .ecx, .edx, .esi, .ebp], flags := false }
+  { regs := .ofList [.edi, .ecx, .edx, .esi, .eax], flags := false }
 
 theorem encodeBody_relCT : RelCT isa (VG.X86.Taint.Agree encodeBodyTaint) encodeBody
     (fun _ _ => True) := by
@@ -31,12 +31,12 @@ theorem encodeBody_relCT : RelCT isa (VG.X86.Taint.Agree encodeBodyTaint) encode
 /-- The call's taint: the stack pointer, where it writes the return address,
 is public too. -/
 def encodeTaint : VG.X86.Taint.T :=
-  { regs := .ofList [.edi, .ecx, .edx, .esi, .ebp, .esp], flags := false }
+  { regs := .ofList [.edi, .ecx, .edx, .esi, .eax, .esp], flags := false }
 
 theorem encode_relCT : RelCT isa (VG.X86.Taint.Agree encodeTaint)
     VG.Impl.RsaPkcs1Sig.X86.encode (fun _ _ => True) := by
   have reg : ∀ {s t : State}, VG.X86.Taint.Agree encodeTaint s t → ∀ r,
-      r ∈ [Reg.edi, .ecx, .edx, .esi, .ebp, .esp] → s.gpr r = t.gpr r :=
+      r ∈ [Reg.edi, .ecx, .edx, .esi, .eax, .esp] → s.gpr r = t.gpr r :=
     fun h r hr => h.rf.1 r (RegSet.mem_ofList.mpr hr)
   refine RelCT.callBody encodeBody_relCT (fun s t h => VG.X86.agree_regs fun r hr => ?_)
     (fun s t h => reg h .esp (by simp))
@@ -51,8 +51,10 @@ theorem encodeBody_noSp : NoSp encodeBody := .of_all (by decide +kernel)
 def compareTaint : VG.X86.Taint.T :=
   { regs := .ofList [.edi, .esi, .ecx], flags := false }
 
-theorem compare_relCT : RelCT isa (VG.X86.Taint.Agree compareTaint) compare (fun _ _ => True) := by
-  apply RelCT.taint (A := taint) compareTaint (fun _ _ h => h)
-  taint_decide
+theorem compare_relCT {acc : Reg} (hacc : acc = .ebp ∨ acc = .ebx := by decide) :
+    RelCT isa (VG.X86.Taint.Agree compareTaint) (compare acc) (fun _ _ => True) := by
+  rcases hacc with rfl | rfl <;>
+  · apply RelCT.taint (A := taint) compareTaint (fun _ _ h => h)
+    taint_decide
 
 end VG.Proof.RsaPkcs1Sig.X86

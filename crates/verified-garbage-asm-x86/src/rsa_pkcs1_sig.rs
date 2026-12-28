@@ -38,15 +38,15 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_
 jne 20f
 .base64 "ieCDwECJBCSLhCRYCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRcCAAAiUQkEIuEJGAIAACJRCQUi4QkcAgAAIlEJBiLhCRYCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
-.base64 "iUQkKInngcdABAAAi4wkWAgAAIuUJGQIAACLtCRoCAAAi6wkbAgAAA=="
+.base64 "iUQkKInngcdABAAAi4wkWAgAAIuUJGQIAACLtCRoCAAAi4QkbAgAAA=="
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 22f
-.base64 "ieaDxkCJ54HHQAQAAIuMJFgIAAC9AAAAAA=="
+.base64 "ieaDxkCJ54HHQAQAAIuMJFgIAAC7AAAAAA=="
 24:
-.base64 "D7YGD7YXMdAJxYPGAYPHAYPpAYP5AA=="
+.base64 "D7YGD7YXMdAJw4PGAYPHAYPpAYP5AA=="
 jne 24b
-.base64 "uAAAAAAp6Anowegfg/ABi0wkKCHI"
+.base64 "uAAAAAAp2AnYwegfg/ABi0wkKCHI"
 jmp 23f
 22:
 .base64 "uAAAAAA="
@@ -102,15 +102,15 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, o
 jne 20f
 .base64 "ieCDwECJBCSLhCRgCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRkCAAAiUQkEIuEJGgIAACJRCQUi4QkcAgAAIlEJBiLhCRgCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
-.base64 "iUQkKInngcdABAAAi4wkYAgAAIuUJGwIAACLrCRYCAAAieaDxkADtCRgCAAAK7QkWAgAAA=="
+.base64 "iUQkKInngcdABAAAi4wkYAgAAIuUJGwIAACLhCRYCAAAieaDxkADtCRgCAAAK7QkWAgAAA=="
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 22f
-.base64 "ieaDxkCJ54HHQAQAAIuMJGAIAAC9AAAAAA=="
+.base64 "ieaDxkCJ54HHQAQAAIuMJGAIAAC7AAAAAA=="
 24:
-.base64 "D7YGD7YXMdAJxYPGAYPHAYPpAYP5AA=="
+.base64 "D7YGD7YXMdAJw4PGAYPHAYPpAYP5AA=="
 jne 24b
-.base64 "uAAAAAAp6Anowegfg/ABi0wkKCHIicO6AAAAACnCi7wkVAgAAIuMJFgIAACJ5oPGQAO0JGAIAAArtCRYCAAA"
+.base64 "uAAAAAAp2AnYwegfg/ABi0wkKCHIicO6AAAAACnCi7wkVAgAAIuMJFgIAACJ5oPGQAO0JGAIAAArtCRYCAAA"
 25:
 .base64 "D7YGIdCIB7gAAAAAiAaDxgGDxwGD6QGD+QA="
 jne 25b
@@ -175,7 +175,7 @@ jne 28b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLrCSUBAAA"
+        r#".base64 "U1VWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLhCSUBAAA"
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 20f
