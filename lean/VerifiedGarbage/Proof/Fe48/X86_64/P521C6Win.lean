@@ -130,7 +130,7 @@ theorem constsWords_duo : ∀ c < 35, ∀ j < 8, constsWords.getD (96 + 8 * c + 
 /-- The doublings' vectors, `P521Duo.CB` past the constants at `r10`. -/
 theorem dctx_of {base T : Addr} {s : State} (hs : Scr s base 16384) (h10 : s.gpr .r10 = T) (hC : ConstsAt base T s) :
     P521Duo.DCtx zS s where
-  wr d hd := by rw [hs.rdi]; exact ⟨_, hs.wr, Offset.contains_base _ hd (by have := hs.nowrap; omega)⟩
+  wr d hd := by rw [hs.rdi]; exact hs.wr.inRegions (Offset.contains_base _ hd (by have := hs.nowrap; omega))
   rd c hc := by
     rw [h10]
     exact CallLay.inRegions_sub hC.mem.rd (by rw [constsWords_len]; unfold Impl.Fe48.X86_64.P521Duo.CB; omega)

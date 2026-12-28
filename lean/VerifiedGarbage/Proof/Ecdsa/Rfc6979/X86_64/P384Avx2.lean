@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Spec.EcKey.P384
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.X86_64.P384Adx
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAvx2
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.LitAvx2
