@@ -8,7 +8,6 @@ public import VerifiedGarbage.Proof.Weierstrass.Joint
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedEntry
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.DigitTiming
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedBridge
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointLayout
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
@@ -16,7 +15,6 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedChecks
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JointFixedLookupTiming
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTableTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSignTiming
-import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTimingB
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WindowTiming
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointChecks
@@ -45,7 +43,7 @@ theorem fixedLookup_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E s t ∧
  FixedInput C base T G u j s ∧ FixedInput C base T G u j t)
  (.block P521Joint.fixedLoad)
- (fun s t=>∃ E',FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (fixedCoords++V) E' s t ∧
+ (fun s t=>∃ E',(E' P521Joint.K.E.z=1 ∧ E' (p521.sl ONEP)=1) ∧ FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (fixedCoords++V) E' s t ∧
  s.gpr .x19=BitVec.ofNat 64 j ∧ t.gpr .x19=BitVec.ofNat 64 j ∧
  s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j ∧
  t.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j) := by
@@ -65,7 +63,9 @@ theorem fixedLookup_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  rw [zs] at js
  rw [zt] at jt
  have exy := (jointAffine_unique hC js).trans (jointAffine_unique hC jt).symm
- refine ⟨fixedLookup_ct _ _ _ _ _ _ trivial trivial pub es et,tmv C P521Joint.K.M.n base s',?_,s19,t19,sbytes,tbytes⟩
+ refine ⟨fixedLookup_ct _ _ _ _ _ _ trivial trivial pub es et,tmv C P521Joint.K.M.n base s',⟨zs,by
+   unfold tmv
+   rw [ks.slot hL.win.lay hp.left.scr (by decide) (by decide) (by decide),hp.left.val _ (hV _ (by simp)),hone]⟩,?_,s19,t19,sbytes,tbytes⟩
  apply hp.rebuild hL.win.lay ks kt (by decide) is it
  · intro x hx; exact List.mem_append.mp hx
  · intro x _ hx
@@ -98,29 +98,36 @@ theorem fixedEntry_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) V E s t ∧
  FixedInput C base T G u j s ∧ FixedInput C base T G u j t)
  P521Joint.fixedEntry
- (fun s t=>∃ E',FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (fixedCoords++V) E' s t) := by
+ (fun s t=>∃ E',(E' P521Joint.K.E.z=1 ∧ E' (p521.sl ONEP)=1) ∧ FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (fixedCoords++V) E' s t) := by
  change RelCT isa _ (.seq (.block P521Joint.fixedLoad) (Impl.Weierstrass.AArch64.Joint.signEntry fixedCfg)) _
  apply RelCT.seq (fixedLookup_relCT hL hC hV hone hj hm0)
  apply RelCT.exists_
- intro E'
- apply fixedSign_relCT hL hm _ hj
- intro x hx
- rcases (by simpa only [List.mem_cons,List.not_mem_nil,or_false] using hx : x=P521Joint.K.zero ∨ x=P521Joint.K.E.y) with rfl | rfl
- · exact List.mem_append_right _ (hV _ (by simp))
- · exact List.mem_append_left _ (by simp [fixedCoords])
+ intro E' s t ts tt s' t' ⟨⟨hz,ho⟩,h⟩ es et
+ have hv : ∀x∈[P521Joint.K.zero,P521Joint.K.E.y],x∈fixedCoords++V := by
+  intro x hx
+  rcases (by simpa only [List.mem_cons,List.not_mem_nil,or_false] using hx : x=P521Joint.K.zero ∨ x=P521Joint.K.E.y) with rfl | rfl
+  · exact List.mem_append_right _ (hV _ (by simp))
+  · exact List.mem_append_left _ (by simp [fixedCoords])
+ obtain ⟨he,E'',e,h'⟩ := fixedSign_relCT hL hm hv hj _ _ _ _ _ _ h es et
+ exact ⟨he,E'',⟨(e _ (by decide)).trans hz,(e _ (by decide)).trans ho⟩,h'⟩
 
 structure FixedDigitInput (C : Curve) (base T : Addr) (G : Point C) (u j : Nat) (s : State) : Prop where
  source : FixedGenerator C base 8192 G T s
  x19 : s.gpr .x19=BitVec.ofNat 64 j
  bytes : s.mem (off base (P521Joint.KG.bits+j))=FastNaf.byte 7 u j
 
+/-- The slots' values after `D = R` and `R.y = R.z = 1`. -/
+theorem fixedOneEnv {α : Type _} (F : Nat → α) :
+ let G₁ := copyPointEnv F P521Joint.K.D P521Joint.K.R
+ let G₂ := Fun.update G₁ P521Joint.K.R.y (G₁ (p521.sl ONEP))
+ let G := Fun.update G₂ P521Joint.K.R.z (G₂ (p521.sl ONEP))
+ G P521Joint.K.R.y=F (p521.sl ONEP) ∧ G P521Joint.K.R.z=F (p521.sl ONEP) ∧ G P521Joint.K.E.z=F P521Joint.K.E.z :=
+ ⟨rfl,rfl,rfl⟩
+
 theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
  {E : Nat → Fe C} (hL : NafLay P521Joint.K 8192) (hC : Law C)
- (hm : UnitMod C.p (2^(64*P521Joint.K.M.n))) (hone : P521Joint.K.one<C.p)
- (hD : DblSpec P521Joint.K C base 8192 P521Joint.double P521Joint.K.R P521Joint.K.R (dblVR P521Joint.K))
- (hct : FieldCT P521Joint.double)
- (h1 : E (p521.sl ONEP)=1) (hj : j<577)
- (checks : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R) :
+ (hm : UnitMod C.p (2^(64*P521Joint.K.M.n))) (ha : AddCT P521Joint.K C base 8192 P521Joint.add)
+ (h1 : E (p521.sl ONEP)=1) (hj : j<577) :
  RelCT isa (fun s t=>FieldPair P521Joint.K.M base 8192 C.p (·∈winSlots P521Joint.K) (loopLive P521Joint.K) E s t ∧
  FixedDigitInput C base T G u j s ∧ FixedDigitInput C base T G u j t)
  P521Joint.fixedDigit
@@ -167,14 +174,23 @@ theorem fixedDigit_relCT {C : Curve} {base T : Addr} {G : Point C} {u j : Nat}
      cases hn
    have entry := fixedEntry_relCT (base:=base) (T:=T) (G:=G) (V:=loopLive K) (E:=E) hL hC hm (by decide) h1 hj nz
    have sum (F : Nat → Fe C) : RelCT isa
-     (FieldPair K.M base 8192 C.p (·∈winSlots K) (fixedCoords++loopLive K) F)
-     (.seq (.block (copyPt 9 K.D K.R)) (Jacobian.jacMixedAdd K P521Joint.lin P521Joint.double K.D K.E K.R))
+     (fun s t=>(F K.E.z=1 ∧ F (p521.sl ONEP)=1) ∧ FieldPair K.M base 8192 C.p (·∈winSlots K) (fixedCoords++loopLive K) F s t)
+     (.seq (.block (copyPt 9 K.D K.R)) (.seq (.block (copy 9 K.R.y (p521.sl ONEP)))
+       (.seq (.block (copy 9 K.R.z (p521.sl ONEP))) P521Joint.add)))
      (fun s t=>∃ E',FieldPair K.M base 8192 C.p (·∈winSlots K) (loopLive K) E' s t) := by
-     obtain ⟨_,a2,_,_,_,_,_,_⟩ := rcbApart_naf hL.win
+     intro s t ts tt s' t' ⟨⟨hz,ho⟩,h⟩ es et
+     have oneV : p521.sl ONEP∈[K.D.x,K.D.y,K.D.z]++(fixedCoords++loopLive K) := by decide
+     refine (?_ : RelCT isa (FieldPair K.M base 8192 C.p (·∈winSlots K) (fixedCoords++loopLive K) F) _
+       (fun s t=>∃ E',FieldPair K.M base 8192 C.p (·∈winSlots K) (loopLive K) E' s t)) _ _ _ _ _ _ h es et
      refine RelCT.seq (copyPoint_relCT (base:=base) (E:=F) hL.win.lay hL.al.al (o:=K.D) (q:=K.R)
        (by decide) (V:=fixedCoords++loopLive K) (by decide) fixedCopy_ct) ?_
-     exact jacMixedAddB_relCT hL.win.lay hL.al.al hm a2 (by decide)
-       (hL.al.low (by decide)) (by decide) hone checks (L:=loopLive K) (by decide) (dblR_relCT hL.win hD hct)
+     refine RelCT.seq (fieldWP_relCT fixedOneY_ct fun s hs => WP.mono
+       (copyField_ok hL.win.lay hL.al.al hs (o:=K.R.y) (by decide) oneV) fun t ⟨kt,it⟩=>⟨it,kt.sp⟩) ?_
+     refine RelCT.seq (fieldWP_relCT fixedOneZ_ct fun s hs => WP.mono
+       (copyField_ok hL.win.lay hL.al.al hs (o:=K.R.z) (by decide) (List.mem_cons_of_mem _ oneV)) fun t ⟨kt,it⟩=>⟨it,kt.sp⟩) ?_
+     obtain ⟨ey,ez,eEz⟩ := fixedOneEnv F
+     exact (ha _ (by rw [ey,eEz,hz,ho]; grind) (by rw [ez,eEz,hz,ho]; grind)).mono
+       (fun _ _ h=>h.sub (by decide)) fun _ _ h=>h
    exact (RelCT.seq entry (RelCT.exists_ sum)) _ _ _ _ _ _ ⟨hp,ps,pt⟩ es et
  · exact RelCT.block_nil (fun _ _ h=>⟨E,h.1.1⟩)
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

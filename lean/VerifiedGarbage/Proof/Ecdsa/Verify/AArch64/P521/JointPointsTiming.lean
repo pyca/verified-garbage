@@ -2,7 +2,6 @@ module
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointWindowTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointFixedSource
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTiming
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.WideTiming
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.JointPrep
@@ -29,7 +28,7 @@ theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
  (h7 : PubNafWide.PrepChecks P521Joint.KG (p521.sl U))
  (h5 : PubNaf.PrepChecks P521Joint.K (p521.sl V))
  (hwin : WindowChecks P521Joint.K (some P521Joint.lin) 521)
- (mixed : JacMixedChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
+ (sum : AddCChecks P521Joint.K P521Joint.lin P521Joint.K.D P521Joint.K.E P521Joint.K.R)
  {base T : Addr} {P : Point p521.C} {u v : Nat} (hP : onCurve p521.C P=true) :
  RelCT isa (JointWinPublic base T P u v) P521Joint.points
  (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := by
@@ -75,7 +74,7 @@ theorem jointMul_relCT (hc : CfgOk p521) (hC : Law p521.C)
    rw [show P521Joint.K.M.n=p521.n from rfl,toM_cmont hc.toBaseCfgOk]; rfl
  obtain ⟨hw,post⟩:=jointWindow_relCT (packedNafLay hc rfl)
    (unitMod_pow_two hc.p_odd (64*P521Joint.K.M.n)) hC hc.am3 (by simpa only [show P521Joint.K.M.n=p521.n from rfl] using hc.p_lt)
-   (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) one hwin mixed hO hn17 hP hc.onG h.rightLt h.leftLt zs'
+   (Nat.mod_lt _ (by have := hc.p_ge; omega_using [this])) one hwin sum hO hn17 hP hc.onG h.rightLt h.leftLt zs'
    _ _ _ _ _ _ ⟨pair,⟨ss,ms,Fs⟩,⟨st,mt,Ft⟩,genS,genT⟩ ws wt
  exact ⟨by rw [he,hw],post⟩
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Joint

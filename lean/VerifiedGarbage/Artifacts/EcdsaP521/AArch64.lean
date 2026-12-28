@@ -64,8 +64,6 @@ import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafArith
 import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNafState
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacCombOut
-import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedAddB
-import VerifiedGarbage.Proof.Weierstrass.AArch64.JacMixedTimingB
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacWindowSum
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacWindowSumTiming
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JointEntry

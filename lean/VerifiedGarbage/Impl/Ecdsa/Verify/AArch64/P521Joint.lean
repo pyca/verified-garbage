@@ -48,10 +48,14 @@ a fallback that is almost never run. -/
 def doubleBody : Prog isa := WinCfg.linProg (some lin) K.M (P521.doubleOps K.S K.R K.R) .v28 0
 /-- `R = 2R`. -/
 def double : Prog isa := P521.callDouble "vg_p521_window_double" doubleBody
+/-- `R = D + E`, with `E`'s `Z²` and `Z³` in `R.y` and `R.z`: one function for both of a step's additions. -/
+def add : Prog isa := callDigits "vg_p521_window_add" (PubNaf.addC K lin double K.D K.E K.R) .v22
+/-- `R = R + [d]G` for the digit `d` at `x19`, whose affine entry has `Z² = Z³ = 1`. -/
 def fixedDigit : Prog isa := .seq (.block (Naf.digitRead KG)) <|
  .ite (.nonzero .x .x2)
-  (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) (jacMixedAdd K lin double K.D K.E K.R)) (.block [])
-def digitsBody : Prog isa := .seq (PubNaf.digitR K lin double) fixedDigit
+  (.seq fixedEntry <| .seq (.block (copyPt 9 K.D K.R)) <|
+   .seq (.block (copy 9 K.R.y (p521.sl ONEP))) <| .seq (.block (copy 9 K.R.z (p521.sl ONEP))) add) (.block [])
+def digitsBody : Prog isa := .seq (PubNaf.digitR K add) fixedDigit
 def digits : Prog isa := callDigits "vg_ecdsa_p521_verify_digits" digitsBody
 def step : Prog isa := .seq (.block [decCounter]) <|
  .seq double digits

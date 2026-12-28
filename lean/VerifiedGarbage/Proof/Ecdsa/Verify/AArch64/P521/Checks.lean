@@ -220,16 +220,13 @@ theorem window_checks : PubNaf.WindowChecks Kq (some P521Joint.lin) 521 where
   cache := by reg_ct [.x0]
   infinity := by reg_ct [.x0]
   counter := by reg_ct [.x0]
-  step := fun G h => by
-    obtain rfl := Option.some.inj h
-    exact {
+  step := {
     dec := by reg_ct [.x0, .x19]
     digit := {
       read := by reg_ct [.x0, .x19]
       lookup := by reg_ct [.x0, .x2]
       sign := by reg_ct [.x0, .x19]
       neg := by reg_ct [.x0]
-      add := add_checks
       copy := by reg_ct [.x0] } }
   finish := by reg_ct [.x0]
 

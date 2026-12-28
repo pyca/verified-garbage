@@ -193,7 +193,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 208 bytes of
+//   - None of public, digest, sig and scratch may overlap the 240 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 //
@@ -401,7 +401,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
-//   - None of public, digest, sig and scratch may overlap the 208 bytes of
+//   - None of public, digest, sig and scratch may overlap the 240 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
 func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[1024]uint64) uint32 {
