@@ -6,7 +6,7 @@
 void callw(void *f, void *area, long n); void spin(long);
 uint32_t vg_ecdh_p521(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*), vg_ecdh_p521_neon(uint8_t*,const uint8_t*,const uint8_t*,uint64_t*);
 #define F(x) void x(void);
-F(vg_p521_dbl58)F(vg_p521_dbl58_neon)F(vg_p521_dbl58_neon_tail)F(vg_p521_madd58)F(vg_p521_mul58)F(vg_p521_sqr58)F(vg_p521_ecdh_digit58)
+F(vg_p521_dbl58)F(vg_p521_dbl58_neon)F(vg_p521_dbl58_neon_tail)F(vg_p521_madd58)F(vg_p521_madd58_neon)F(vg_p521_mul58)F(vg_p521_sqr58)F(vg_p521_ecdh_digit58)
 #ifndef __APPLE__
 void theirs5(uint64_t*,const uint64_t*,const uint64_t*), theirs10(uint64_t*,const uint64_t*,const uint64_t*);
 #endif
