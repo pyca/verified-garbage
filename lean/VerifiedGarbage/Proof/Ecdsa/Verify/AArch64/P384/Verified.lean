@@ -611,7 +611,7 @@ theorem jacPublicG_of_spec {s₁ s₂ : State}
 /-- The precondition the proofs are written against. -/
 theorem vpreG_of {s : State} (h : verifyGAArch64.pre s) : VPreT p384 "VG_P384_GTAB" gwords s := by
   obtain ⟨h1,h2,h3,h4,h5,h6,held,fit,hdw⟩ := h
-  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (by simp [size])⟩⟩
+  exact ⟨h1,h2,h3,h4,h5,h6,⟨by rw [h1]; simp,held,fit,hdw _ (.head _)⟩⟩
 
 theorem verify_a64 (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.AArch64.InvSounds)

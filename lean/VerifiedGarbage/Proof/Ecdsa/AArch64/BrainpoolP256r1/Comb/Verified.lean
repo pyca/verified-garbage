@@ -234,7 +234,7 @@ open VG.Proof.Mont.AArch64 VG.Proof.Mont VG.Proof.Weierstrass.AArch64 VG.Proof.W
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre combCfg s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (.tail _ (.head _))⟩⟩
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.AArch64.InvSounds)
     (s : State)

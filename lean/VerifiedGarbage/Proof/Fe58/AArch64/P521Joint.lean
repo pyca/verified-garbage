@@ -597,7 +597,7 @@ theorem ldX_ok {s : State} {o : Nat} (ho : o = 0 ∨ o = 72) (hr : ∀ i < 9, In
     exact k1.trans (kp_set ..) (fun r h => List.mem_singleton.mp h ▸ mem_XR (by omega)) fun _ h => h
 
 /-- One of its numbers, as limbs. -/
-theorem limX_ok (H : Crv C) {s : State} {o n : Nat} (c : Cx b (look b s)) (ha : Ar b s) (hn : n < 56) (ho : o = 0 ∨ o = 72)
+theorem limX_ok (H : Crv C) {s : State} {o n : Nat} (c : Cx b (look b s)) (ha : Ar b s) (hn : n < 36) (ho : o = 0 ∨ o = 72)
     (hr : ∀ i < 9, InRegions (s.rd ++ s.wr) (s.gpr T1 + BitVec.ofNat 64 (o + 8 * i)) 8) {x : Fe C}
     (hx : Fin.ofNat C.p (wnum fun i => (s.mem.readW (s.gpr T1 + BitVec.ofNat 64 (o + 8 * i)) 64).toNat) = x * R55 C) :
     WP isa (.block (ld9 A T1 o ++ limbsA ++ sto n)) s fun t => ((∀ i < 9, (look b t).sl n i < 2 ^ 59) ∧ ev C.p (look b t) n = x ∧ Kp (frmR A) (slW n) (look b s) (look b t)) ∧ Fr b s t := by

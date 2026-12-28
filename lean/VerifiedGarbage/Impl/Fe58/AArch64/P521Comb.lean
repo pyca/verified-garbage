@@ -29,7 +29,7 @@ namespace VG.Impl.Fe58.AArch64.Comb
 open VG VG.AArch64
 
 /-- Bytes of the area: the digits' words. -/
-def DW : Nat := 2200
+def DW : Nat := 1944
 
 /-- The comb's shape: combs, teeth, columns, digits. -/
 def NC : Nat := 4
@@ -210,11 +210,11 @@ def lastI : List Item := [
   .st ⟨7, .sc 1 6, some (.sc 1 8), .no⟩,           -- X L
   .st ⟨9, .sc 1 8, some (.sc 1 4), .no⟩]           -- L³
 
-/-- `k G` for the scalar in slot 18: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 26 and 27. The first
+/-- `k G` for the scalar in slot 18: `X`, `Y` and `Z` as the sums of slots 22 and 23, 24 and 25, and 19 and 20. The first
 `pick` only starts a selection. -/
 def mult : Prog isa :=
   .seq digits <| .seq (.block (cnt (ND + 1))) <| .seq pick <| .seq fill <| .seq (items firstI) <| .seq fill <|
   .seq (.loop (.seq (items colI) (.block [.umov .x T0 .v30 0, .addImm .x T0 T0 4])) (.nonzero .x T0)) <|
-  .seq (items lastI) (.block (words 7 22 ++ words 5 24 ++ words 9 26))
+  .seq (items lastI) (.block (words 7 22 ++ words 5 24 ++ words 9 19))
 
 end VG.Impl.Fe58.AArch64.Comb

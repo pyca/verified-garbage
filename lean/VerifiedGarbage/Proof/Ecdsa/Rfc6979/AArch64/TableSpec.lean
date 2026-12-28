@@ -62,13 +62,13 @@ theorem tableRegions_eq (hne : R.E.tbl.isEmpty = false) (p : Addr) :
   simp only [tableRegions, hne, Bool.false_eq_true, ite_false]
 
 /-- The precondition. -/
-theorem pre_facts (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024) (hO : OK vs) {s : State}
+theorem pre_facts (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E) (hO : OK vs) {s : State}
     (h : (specK T [(R.E.tsym, R.E.combWords)] vs).pre s) : PreFacts R T vs s := by
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
     AArch64.abi, AArch64.argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow, stackT,
     String.reduceEq, Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq,
-    exists_eq_left', hsw, tableRegion_eq, List.append_nil, names_eq, below] at h
+    exists_eq_left', tableRegion_eq, List.append_nil, names_eq, below] at h
   obtain ⟨hsp, hdrop, hheld, hfit, hdw, hstk, -, ⟨Tb, hTb, hth⟩, hpw, htake, hwr, od, og, oc, ot, dc, gc, ct,
     ko, kd, kg, kc, kt, no, nd, ng, nc, n5, hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
@@ -79,7 +79,7 @@ theorem pre_facts (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024) 
   rw [hlen] at og gc kg ng htake
   rw [List.append_eq, List.append_nil] at hpw
   rw [hw.blockSize] at hh
-  simp only [hsw, Nat.reduceMul] at hwr oc dc gc kc nc ct
+  rw [hsw] at hwr oc dc gc kc nc ct
   refine ⟨⟨?_, hwr, od, og, oc, dc, gc, ko, kd, kg, kc, no, nd, ng, nc, hsp, ⟨?_, ?_, ?_⟩, n5, ot.symm, ct.symm,
     kt.symm, tabOK_of hO.1 hpw hv, hh.1, rfl, rfl⟩, hh.2.1, hh.2.2.1, hh.2.2.2⟩
   · show s.rd = _
@@ -160,7 +160,7 @@ theorem PreFacts.pre (hO : OK vs) {s : State} (h : PreFacts R T vs s) : (tabK R 
   let ⟨⟨w, hv, hh⟩, f⟩ := h; ⟨w, hv, hO.2.2.2 w hv, f w hv hh⟩
 
 /-- `TableInstance.signContract` with the tables of `vs` implies `tabK`. -/
-theorem tab_implies (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024) (hO : OK vs)
+theorem tab_implies (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E) (hO : OK vs)
     (hsat : ∃ s, (specK T R.E.combConsts vs).pre s) : (tabK R T vs).Implies (specK T R.E.combConsts vs) := by
   rw [show R.E.combConsts = [(R.E.tsym, R.E.combWords)] from rfl] at hsat ⊢
   refine ⟨fun s h => (pre_facts hne hsw hO h).pre hO, fun s s' h hp => ?_,
@@ -175,7 +175,7 @@ theorem tab_implies (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024
 
 /-- `vg_ecdsa_<curve>_sign`, with the tables of `vs`, meets
 `TableInstance.signContract` (given a state that meets it). -/
-theorem signT_verified (hC : CurveT R T) (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords = 1024)
+theorem signT_verified (hC : CurveT R T) (hne : R.E.tbl.isEmpty = false) (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E)
     (hO : OK vs) (hsat : ∃ s, (specK T R.E.combConsts vs).pre s) :
     Verified AArch64.target (signCodeT R T.tries vs) (specK T R.E.combConsts vs) :=
   Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC h
@@ -190,13 +190,13 @@ theorem empty_disjoint (a : Addr) (r : Region) : Region.Disjoint ⟨a, 0⟩ r :=
   omega
 
 /-- The precondition, for a curve without comb tables. -/
-theorem pre_facts_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []) (hsw : T.scratchWords = 1024)
+theorem pre_facts_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []) (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E)
     (hO : OK vs) {s : State} (h : (specK T [] vs).pre s) : PreFacts R T vs s := by
   sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
     AArch64.abi, AArch64.argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow, stackT,
     String.reduceEq, Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq,
-    exists_eq_left', hsw, tableRegion_eq, List.append_nil, names_eq, below] at h
+    exists_eq_left', tableRegion_eq, List.append_nil, names_eq, below] at h
   obtain ⟨hsp, ⟨Tb, hTb, hth⟩, hpw, hrd, hwr, od, og, oc, ot, dc, gc, ct,
     ko, kd, kg, kc, kt, no, nd, ng, nc, n5, hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
@@ -207,7 +207,7 @@ theorem pre_facts_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []) 
   rw [hlen] at og gc kg ng hrd
   rw [List.append_eq, List.append_nil] at hpw
   rw [hw.blockSize] at hh
-  simp only [hsw, Nat.reduceMul] at hwr oc dc gc kc nc ct
+  rw [hsw] at hwr oc dc gc kc nc ct
   have ha : tableAddr R.E s.syms = 0 := by simp only [tableAddr, hne, ite_true]
   refine ⟨⟨?_, hwr, od, og, oc, dc, gc, ko, kd, kg, kc, no, nd, ng, nc, hsp, ⟨?_, ?_, ?_⟩, n5, ot.symm, ct.symm,
     kt.symm, tabOK_of hO.1 hpw hv, hh.1, rfl, rfl⟩, hh.2.1, hh.2.2.1, hh.2.2.2⟩
@@ -241,7 +241,7 @@ theorem pub_facts_nil (hne : R.E.tbl.isEmpty = true) {s₁ s₂ : State} (h : (s
 
 /-- `TableInstance.signContract` with the tables of `vs` implies `tabK`, for
 a curve without comb tables. -/
-theorem tab_implies_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []) (hsw : T.scratchWords = 1024)
+theorem tab_implies_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []) (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E)
     (hO : OK vs) (hsat : ∃ s, (specK T [] vs).pre s) : (tabK R T vs).Implies (specK T [] vs) := by
   refine ⟨fun s h => (pre_facts_nil hne hw0 hsw hO h).pre hO, fun s s' h hp => ?_,
     fun s₁ s₂ h₁ h₂ hp => pub_of hO (pre_facts_nil hne hw0 hsw hO h₁) (pre_facts_nil hne hw0 hsw hO h₂)
@@ -257,7 +257,7 @@ theorem tab_implies_nil (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = []
 /-- `vg_ecdsa_<curve>_sign`, for a curve without comb tables, with the
 tables of `vs`, meets `TableInstance.signContract` (given a state that meets it). -/
 theorem signT_verified_nil (hC : CurveT R T) (hne : R.E.tbl.isEmpty = true) (hw0 : R.E.combWords = [])
-    (hsw : T.scratchWords = 1024) (hO : OK vs) (hsat : ∃ s, (specK T [] vs).pre s) :
+    (hsw : T.scratchWords * 8 = Ecdsa.AArch64.size R.E) (hO : OK vs) (hsat : ∃ s, (specK T [] vs).pre s) :
     Verified AArch64.target (signCodeT R T.tries vs) (specK T [] vs) :=
   Verified.of_correct (fun _ h => let ⟨t, s', he, ⟨hg, hsp⟩, hp⟩ := signT_ok hC h
       ⟨t, s', he, ⟨hg, hsp, Exec.preservedV he (signT_keepsV R T.tries vs)⟩, hp⟩)

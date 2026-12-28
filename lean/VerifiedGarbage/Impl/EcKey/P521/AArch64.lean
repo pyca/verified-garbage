@@ -20,7 +20,7 @@ open VG.AArch64
 
 /-- `vg_ec_p521_public_key`: `[d]G` by a call of `vg_p521_comb` (`gMulP521`). -/
 def publicKeyP521 : Prog isa :=
-  Cfg.publicKeyWith Impl.Ecdsa.AArch64.p521 Impl.Ecdsa.AArch64.gMulP521
+  Cfg.publicKeyWith Impl.Ecdsa.AArch64.p521Compact Impl.Ecdsa.AArch64.gMulP521
 
 /-! ## The functions, as emitted
 

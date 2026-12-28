@@ -74,7 +74,7 @@ theorem brainpoolp224r1_sat (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)
     (h : OK vs ∧ "VG_BRAINPOOLP224R1_HCOMB" ∉ Proof.HmacTable.AArch64.names vs) :
     ∃ s, (specF Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Impl.Ecdsa.AArch64.BrainpoolP224r1.combCfg.combConsts vs).pre s :=
   sat_one (T := Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1) h.1 Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem h.2
-    (by rw [Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.combCfg_combWords_length]; decide) Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem_held (by decide) rfl
+    (by rw [Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.combCfg_combWords_length]; decide) Proof.Ecdsa.AArch64.BrainpoolP224r1.Comb.satMem_held (by decide) (by decide)
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, with the tables of `vs`. -/
 theorem brainpoolp224r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.AArch64.InvSounds) (vs : List Proof.Pbkdf2.Md.AArch64.MdHash)

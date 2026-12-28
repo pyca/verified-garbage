@@ -52,7 +52,7 @@ theorem start_chk : dchk startR [El kR pN cc, El kR pX cc, El kR pV cc] [(0, 10)
 
 /-! ## The steps -/
 
-variable {b : Wide} {C : Curve}
+variable {b : Tall} {C : Curve}
 
 /-- What a check of sums gives. -/
 theorem glue {c : List Instr} {pre : List Sp} {wr : List (Nat × Nat)} {post : List Out} (h : gchk c pre wr post = true)
@@ -61,7 +61,7 @@ theorem glue {c : List Instr} {pre : List Sp} {wr : List (Nat × Nat)} {post : L
     T b (.block c) m fun m' => Pst C m' (vl (0 :: 0 :: 0 :: 0 :: xs)) post ∧ Kw (wr ++ greg) m m' ∧ Cst C m' ∧ m'.g .x0 = b.base := by
   simp only [Bool.and_eq_true, Bool.not_eq_true'] at o
   obtain ⟨⟨⟨o1, o2⟩, o3⟩, o4⟩ := o
-  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.wide) h (by rw [Bool.and_eq_true]; exact ⟨o1, o2⟩) (fun x hx => ?_) _
+  refine T.mono (chk_T (n := 350) (ptr := [(.x0, 0)]) (Nat.le_trans (by decide) b.tall) h (by rw [Bool.and_eq_true]; exact ⟨o1, o2⟩) (fun x hx => ?_) _
     (by rw [List.length_append, hl]; exact Nat.add_comm 4 _) (K.pre A h0)) fun m' ⟨h1, h2⟩ => ⟨h1, h2, K.keep h2 o3, (h2.g .x0 o4).trans hp⟩
   rw [List.mem_singleton.mp hx]
   exact hp.trans (BitVec.add_zero _).symm

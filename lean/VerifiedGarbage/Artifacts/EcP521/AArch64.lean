@@ -27,7 +27,7 @@ public def artifacts : List (Artifact AArch64.target) := [
   Spec.EcKey.P521.inst.decompressPublicKeyApi.artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.decompressP521
     verified := Proof.EcKey.Compressed.AArch64.P521Decompress.scrubbed hasLaw.law hasLaw.inv },
-  Spec.EcKey.P521.publicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P521.publicKeyApi Spec.EcKey.P521.compactScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.publicKeyP521
     verified := Proof.EcKey.AArch64.P521.pk_scrubbed hasLaw.law hasLaw.prime hasLaw.inv }]
 

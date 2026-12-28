@@ -127,6 +127,13 @@ def ldAll : List Reg → Nat → List Instr
   | [], _ => []
   | r :: rs, d => ld r d :: ldAll rs (d + 8)
 
+/-- How much of the working space a function takes. -/
+inductive Room where
+  /-- 8,192 bytes. -/
+  | whole
+  /-- What public keys and signing need for the curve, where that is less. -/
+  | compact
+
 /-- A curve as the code has it: `n` words, its parameters, the fixed-base
 comb's tables for `G` (`tbl[j][k - 1]` is `[k 2^(7j)]G`, affine, for
 `j < combJ n` and `k = 1 … 64`) and starting point `[64 Σ_j 2^(7j)]G`, and
@@ -150,6 +157,9 @@ structure Cfg where
   pointOps : Option Impl.Weierstrass.PointOps.Curve := none
   /-- The comb's table's words, when they are not `tcombWords` (`combWords`): P-521's, in 58-bit limbs. -/
   words : Option (List (BitVec 64)) := none
+  /-- The working space of the function that has this curve. No code depends on it: it
+  states what the proofs hold the code to. -/
+  room : Room := .whole
 
 namespace Cfg
 

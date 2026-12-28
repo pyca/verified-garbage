@@ -57,7 +57,7 @@ theorem ladderG_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name : 
     show Point.affine (toM _ _ (wordsVal s.mem base (c.sl GX) c.n))
       (toM _ _ (wordsVal s.mem base (c.sl GY) c.n)) = Point.affine _ _
     rw [F.gx, F.gy, toM_cmont hc, toM_cmont hc]
-  have : Full c := ⟨size_of (by have := hk.n4; omega)⟩
+  have : Full c := ⟨size_of (by have := hk.n4; omega) (by have := hk.n4; omega)⟩
   have W := gMulAt_ok hc (.inl hk.n4) hk.a0 hC hk.v hk.nf
     (name := name) (px := GX) (py := GY) (by decide) (by decide)
     (by decide) (by decide) (by decide) hs F (lt_of_eq_of_lt F.gx (hmont _))

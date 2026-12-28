@@ -115,7 +115,7 @@ theorem limbsA_ok {m : M} {w : Nat → Nat} (hw : ∀ i < 9, (m.g (A i)).toNat =
       simp only [M.set, this, ite_false, a2 i hi]
       exact ite_eq_left (by omega)
 
-theorem limbs_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 56) (ho : o < 56) :
+theorem limbs_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 36) (ho : o < 36) :
     T b (.block (limbs n o)) m fun m' => (∀ i < 9, m'.sl o i = limW (m.sl n) i) ∧ Kp (frmR A) (fun j => 9 * o ≤ j ∧ j < 9 * o + 9) m m' := by
   unfold limbs
   rw [List.append_assoc]
@@ -164,7 +164,7 @@ theorem sh_congr {l l' : Nat → Nat} (h : ∀ i < 9, l i = l' i) {s : Sh} (hs :
   · rw [h _ hs.1]
   · rw [h 8 (by decide)]
 
-theorem words_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 56) (ho : o + 1 < 56) :
+theorem words_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 36) (ho : o + 1 < 36) :
     T b (.block (words n o)) m fun m' => (∀ i < 18, m'.l (9 * o) i = wdV (m.sl n) i) ∧ Kp (frmR A) (fun j => 9 * o ≤ j ∧ j < 9 * o + 18) m m' := by
   unfold words
   rw [List.append_assoc]
@@ -243,19 +243,23 @@ theorem Kp.sm {m m' : M} {rs : List Reg} {W : Nat → Prop} (k : Kp rs W m m') {
 
 abbrev slW (o : Nat) : Nat → Prop := fun j => 9 * o ≤ j ∧ j < 9 * o + 9
 
-theorem cp_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 56) (ho : o < 56) :
+theorem cp_okN {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : 9 * n + 9 ≤ b.n ∧ n < 56) (ho : 9 * o + 9 ≤ b.n ∧ o < 56) :
     T b (.block (cp n o)) m fun m' => Sm m' o m n ∧ Kp (frmR A) (slW o) m m' :=
-  T.app (T.mono (lod_ok xA h0 hn) fun _ ⟨a1, k1⟩ => T.mono (sto_ok ((k1.g _ (by decide)).trans h0) ho) fun _ ⟨a2, k2⟩ =>
+  T.app (T.mono (lod_okN xA h0 hn) fun _ ⟨a1, k1⟩ => T.mono (sto_okN ((k1.g _ (by decide)).trans h0) ho) fun _ ⟨a2, k2⟩ =>
     ⟨fun i hi => (a2 i hi).trans (a1 i hi), k1.tr k2 (by decide)⟩)
 
-theorem cpT_ok {m : M} (h0 : m.g .x0 = b.base) {n u c : Nat} (hT : m.g T1 = b.base + BitVec.ofNat 64 (8 * (9 * u))) (hn : n < 56) (hu : 9 * (u + c) + 9 ≤ b.n ∧ c < 3) :
+theorem cp_ok {m : M} (h0 : m.g .x0 = b.base) {n o : Nat} (hn : n < 36) (ho : o < 36) :
+    T b (.block (cp n o)) m fun m' => Sm m' o m n ∧ Kp (frmR A) (slW o) m m' :=
+  cp_okN h0 ⟨by have := b.wide; omega, by omega⟩ ⟨by have := b.wide; omega, by omega⟩
+
+theorem cpT_ok {m : M} (h0 : m.g .x0 = b.base) {n u c : Nat} (hT : m.g T1 = b.base + BitVec.ofNat 64 (8 * (9 * u))) (hn : n < 36) (hu : 9 * (u + c) + 9 ≤ b.n ∧ c < 3) :
     T b (.block (toT n c)) m fun m' => Sm m' (u + c) m n ∧ Kp (frmR A) (slW (u + c)) m m' :=
   T.app (T.mono (lod_ok xA h0 hn) fun _ ⟨a1, k1⟩ => T.mono (st9_ok (u := 9 * u) (k := 9 * c) ((k1.g _ (by decide)).trans hT) (by omega) (by omega)) fun _ ⟨a2, k2⟩ =>
     ⟨fun i hi => by rw [show 9 * (u + c) + i = 9 * u + 9 * c + i by omega]; exact (a2 i hi).trans (a1 i hi),
       k1.tr (k2.mono (W' := slW (u + c)) (fun _ h => h) fun j hj => by omega) (by simp)⟩)
 
 /-- A slot from where `T1` is. -/
-theorem ldT_ok {m : M} (h0 : m.g .x0 = b.base) {n u c : Nat} (hT : m.g T1 = b.base + BitVec.ofNat 64 (8 * (9 * u))) (hn : n < 56) (hu : 9 * (u + c) + 9 ≤ b.n ∧ c < 3) :
+theorem ldT_ok {m : M} (h0 : m.g .x0 = b.base) {n u c : Nat} (hT : m.g T1 = b.base + BitVec.ofNat 64 (8 * (9 * u))) (hn : n < 36) (hu : 9 * (u + c) + 9 ≤ b.n ∧ c < 3) :
     T b (.block (ofT c n)) m fun m' => Sm m' n m (u + c) ∧ Kp (frmR A) (slW n) m m' :=
   T.app (T.mono (ld9_ok (u := 9 * u) (k := 9 * c) xA.inj (by decide) hT (by omega) (by omega)) fun _ ⟨a1, k1⟩ => T.mono (sto_ok ((k1.g _ (by decide)).trans h0) hn) fun _ ⟨a2, k2⟩ =>
     ⟨fun i hi => by rw [a2 i hi, a1 i hi]; congr 1; omega, (k1.mono (rs' := frmR A) (by decide) fun _ h => h).tr k2 (by decide)⟩)
@@ -494,11 +498,11 @@ end
 
 /-! ## The code before and after the loops -/
 
-theorem x0s_ok {m : M} (h0 : m.g .x0 = b.base) {t : Reg} {n i : Nat} (hn : n < 56) (hi : i < 9) : ex b (.str .x t .x0 (72 * n + 8 * i)) m = some (m.put (9 * n + i) (m.g t)) := by
+theorem x0s_ok {m : M} (h0 : m.g .x0 = b.base) {t : Reg} {n i : Nat} (hn : n < 36) (hi : i < 9) : ex b (.str .x t .x0 (72 * n + 8 * i)) m = some (m.put (9 * n + i) (m.g t)) := by
   have h1 : m.g .x0 = b.base + BitVec.ofNat 64 (8 * 0) := by rw [h0]; exact (BitVec.add_zero b.base).symm
   simp only [ex, ix_atA (o := 72 * n + 8 * i) h1 (9 * n + i) (by omega) (by omega), Option.map_some, Nat.zero_add]
 
-theorem one_ok {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 56) :
+theorem one_ok {m : M} (h0 : m.g .x0 = b.base) {n : Nat} (hn : n < 36) :
     T b (.block (one n)) m fun m' => (∀ i < 9, m'.sl n i = if i = 0 then 1 else 0) ∧ Kp [T0, T1] (slW n) m m' := by
   unfold one
   rw [List.map_eq_flatMap]
@@ -700,7 +704,7 @@ theorem tfwd_ok {m : M} (h0 : m.g .x0 = b.base) (hv : m.lw = BitVec.ofNat 64 L) 
   have c3 := c2.kp k3 (by decide)
   refine T.app (T.mono (cp_ok c3.x0 (n := 4) (o := 35) (by decide) (by decide)) fun m4 ⟨s4, k4⟩ => ?_)
   have c4 := c3.kp k4 (by decide)
-  refine T.app (T.mono (cp_ok c4.x0 (n := 5) (o := 36) (by decide) (by decide)) fun m5 ⟨s5, k5⟩ => ?_)
+  refine T.app (T.mono (cp_okN c4.x0 (n := 5) (o := 36) (by omega) (by omega)) fun m5 ⟨s5, k5⟩ => ?_)
   have c5 := c4.kp k5 (by decide)
   refine T.mono (one_ok c5.x0 (n := 6) (by decide)) fun m6 ⟨s6, k6⟩ => ?_
   have c6 := c5.kp k6 (by decide)
@@ -1124,7 +1128,7 @@ theorem shlW_t {t : Nat} (ht : t = 1 ∨ t = 55) {w : Nat → Nat} (h : w 8 / 2 
     omega
 
 /-- The digits' words. -/
-theorem digits_ok {m : M} (h0 : m.g .x0 = b.base) {k n : Nat} (hk : k < 56) (hn : n < 56) {t o : Nat} (ht : t = 1 ∨ t = 55) (ho : o < 56) :
+theorem digits_ok {m : M} (h0 : m.g .x0 = b.base) {k n : Nat} (hk : k < 36) (hn : n < 36) {t o : Nat} (ht : t = 1 ∨ t = 55) (ho : o < 36) :
     T b (.block (digits k n t o)) m fun m' => (wnum (m.sl k) < wnum (m.sl n) → wnum (m.sl n) < (2 ^ 64) ^ 8 * 2 ^ 9 → wnum (m'.sl o) = OddWin.oddK (wnum (m.sl n)) (wnum (m.sl k)) * 2 ^ t) ∧
       Kp stepR (slW o) m m' := by
   unfold digits
