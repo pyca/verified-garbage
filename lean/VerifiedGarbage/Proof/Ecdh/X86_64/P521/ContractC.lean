@@ -27,7 +27,7 @@ namespace VG.Proof.Ecdh.X86_64.P521
 open VG VG.X86_64
 open VG.Impl.Fe48.X86_64.P521C6 (constsName constsWords ecdhConsts)
 
-theorem constsWords_length : constsWords.length = 376 := by decide +kernel
+theorem constsWords_length : constsWords.length = 400 := by decide +kernel
 
 /-- The comb's table of constants at its static, held, not wrapping around, and apart from the regions `wr`. -/
 def TblHeldC (s : State) (wr : List Region) : Prop :=
@@ -71,7 +71,7 @@ def satStateC : State where
   sf := none
   of := none
   mem := satMemC
-  rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩, ⟨0x100000, 3008⟩]
+  rd := [⟨0x2000, 66⟩, ⟨0x3000, 133⟩, ⟨0x100000, 3200⟩]
   wr := [⟨0x1000, 66⟩, ⟨0x8000, 16384⟩]
   syms _ := 0x100000
 

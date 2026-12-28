@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Loop
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6TRun
 public import VerifiedGarbage.Proof.Mont.X86_64.Words
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp

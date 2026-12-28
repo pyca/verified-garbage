@@ -58,18 +58,18 @@ vg_p521_plane_dbls_ifma:
 	vmovdqu64 zmm11, ZMMWORD PTR [rdi+8192]
 	vmovdqu64 zmm4, ZMMWORD PTR [rdi+8064]
 	vmovdqu64 zmm5, ZMMWORD PTR [rdi+8128]
-	vmovdqu64 zmm6, ZMMWORD PTR [r10+2880]
+	vmovdqu64 zmm6, ZMMWORD PTR [r10+2624]
 	vmovdqu64 zmm3, ZMMWORD PTR [rdi+8000]
-	vmovdqu64 zmm8, ZMMWORD PTR [r10+2944]
-	vmovdqu64 zmm7, ZMMWORD PTR [r10+2880]
+	vmovdqu64 zmm8, ZMMWORD PTR [r10+2688]
+	vmovdqu64 zmm7, ZMMWORD PTR [r10+2624]
 	vpermq zmm12, zmm9, 177
 	vpermq zmm13, zmm11, 177
 	vpermq zmm14, zmm10, 177
-	vpaddq zmm1, zmm12, ZMMWORD PTR [r10+2752]
-	vpaddq zmm0, zmm13, ZMMWORD PTR [r10+2688]
+	vpaddq zmm1, zmm12, ZMMWORD PTR [r10+2496]
+	vpaddq zmm0, zmm13, ZMMWORD PTR [r10+2432]
 	vpsubq zmm1 {k6}, zmm1, zmm9
 	vpsubq zmm0 {k6}, zmm0, zmm11
-	vpaddq zmm2, zmm14, ZMMWORD PTR [r10+2816]
+	vpaddq zmm2, zmm14, ZMMWORD PTR [r10+2560]
 	vpsubq zmm2 {k6}, zmm2, zmm10
 20:
 	vpermq zmm9, zmm5, 160
@@ -116,14 +116,14 @@ vg_p521_plane_dbls_ifma:
 	vpmadd52huq zmm8, zmm11, zmm19
 	vpxord zmm7, zmm7, zmm7
 	vpmadd52huq zmm7, zmm10, zmm19
-	vmovdqu64 zmm6, ZMMWORD PTR [r10+896]
+	vmovdqu64 zmm6, ZMMWORD PTR [r10+640]
 	vpmadd52luq zmm6, zmm18, zmm19
-	vmovdqu64 zmm2, ZMMWORD PTR [r10+832]
+	vmovdqu64 zmm2, ZMMWORD PTR [r10+576]
 	vpmadd52luq zmm2, zmm10, zmm19
 	vpaddq zmm9 {k6}, zmm11, zmm9
 	vpxord zmm1, zmm1, zmm1
 	vpmadd52huq zmm1, zmm14, zmm19
-	vmovdqu64 zmm0, ZMMWORD PTR [r10+768]
+	vmovdqu64 zmm0, ZMMWORD PTR [r10+512]
 	vpmadd52luq zmm0, zmm11, zmm19
 	vpmadd52huq zmm7, zmm21, zmm20
 	vpmadd52huq zmm8, zmm17, zmm20
@@ -204,15 +204,15 @@ vg_p521_plane_dbls_ifma:
 	vpxord zmm25, zmm25, zmm25
 	vpmadd52huq zmm25, zmm20, zmm17
 	vpmadd52huq zmm8, zmm31, zmm10
-	vmovdqu64 zmm21, ZMMWORD PTR [r10+1472]
+	vmovdqu64 zmm21, ZMMWORD PTR [r10+1216]
 	vpmadd52luq zmm21, zmm11, zmm11
 	vpmadd52huq zmm1, zmm26, zmm12
 	vpmadd52huq zmm7, zmm22, zmm12
 	vpmadd52luq zmm0, zmm31, zmm10
-	vmovdqu64 zmm19, ZMMWORD PTR [r10+1408]
+	vmovdqu64 zmm19, ZMMWORD PTR [r10+1152]
 	vpmadd52luq zmm19, zmm30, zmm30
 	vpmadd52luq zmm2, zmm22, zmm12
-	vmovdqu64 zmm24, ZMMWORD PTR [r10+1536]
+	vmovdqu64 zmm24, ZMMWORD PTR [r10+1280]
 	vpmadd52luq zmm24, zmm20, zmm17
 	vpmadd52luq zmm6, zmm14, zmm12
 	vpaddq zmm28, zmm13, zmm13
@@ -254,10 +254,10 @@ vg_p521_plane_dbls_ifma:
 	vpmadd52luq zmm21, zmm26, zmm22
 	vpmadd52luq zmm19, zmm11, zmm22
 	vpmadd52luq zmm24, zmm29, zmm22
-	vmovdqu64 zmm13, ZMMWORD PTR [r10+1280]
-	vmovdqu64 zmm31, ZMMWORD PTR [r10+1344]
+	vmovdqu64 zmm13, ZMMWORD PTR [r10+1024]
+	vmovdqu64 zmm31, ZMMWORD PTR [r10+1088]
 	vpternlogq zmm13, zmm12, zmm31, 234
-	vmovdqu64 zmm27, ZMMWORD PTR [r10+960]
+	vmovdqu64 zmm27, ZMMWORD PTR [r10+704]
 	vpsrlvq zmm20, zmm30, zmm27
 	vpaddq zmm14, zmm13, zmm20
 	vpsllq zmm10, zmm1, 4
@@ -269,49 +269,49 @@ vg_p521_plane_dbls_ifma:
 	vpmadd52luq zmm19, zmm23, zmm16
 	vpmadd52luq zmm24, zmm28, zmm16
 	vpsrlq zmm26, zmm12, 48
-	vmovdqu64 zmm11, ZMMWORD PTR [r10+1152]
-	vmovdqu64 zmm29, ZMMWORD PTR [r10+1216]
+	vmovdqu64 zmm11, ZMMWORD PTR [r10+896]
+	vmovdqu64 zmm29, ZMMWORD PTR [r10+960]
 	vpternlogq zmm11, zmm30, zmm29, 234
 	valignq zmm22, zmm26, zmm20, 6
 	vpsrlq zmm31, zmm9, 47
 	vpsllq zmm27, zmm18, 4
 	vpsllq zmm13, zmm15, 5
-	vmovdqu64 zmm10, ZMMWORD PTR [r10+1600]
+	vmovdqu64 zmm10, ZMMWORD PTR [r10+1344]
 	vpsrlvq zmm17, zmm21, zmm10
-	vmovdqu64 zmm23, ZMMWORD PTR [r10+1664]
+	vmovdqu64 zmm23, ZMMWORD PTR [r10+1408]
 	vpsllvq zmm28, zmm25, zmm23
 	vpaddq zmm16, zmm11, zmm31
-	vmovdqu64 zmm12, ZMMWORD PTR [r10+1024]
-	vmovdqu64 zmm30, ZMMWORD PTR [r10+1088]
+	vmovdqu64 zmm12, ZMMWORD PTR [r10+768]
+	vmovdqu64 zmm30, ZMMWORD PTR [r10+832]
 	vpternlogq zmm12, zmm9, zmm30, 234
-	vmovdqu64 zmm29, ZMMWORD PTR [r10+1728]
+	vmovdqu64 zmm29, ZMMWORD PTR [r10+1472]
 	vpermi2q zmm29, zmm19, zmm17
 	vpaddq zmm20, zmm12, zmm22
 	vmovdqu64 zmm26, ZMMWORD PTR [rdi+8000]
-	vmovdqu64 zmm18, ZMMWORD PTR [r10+1920]
+	vmovdqu64 zmm18, ZMMWORD PTR [r10+1664]
 	vpermi2q zmm18, zmm17, zmm24
 	vmovdqu64 zmm15, ZMMWORD PTR [rdi+8064]
-	vmovdqu64 zmm10, ZMMWORD PTR [r10+1856]
+	vmovdqu64 zmm10, ZMMWORD PTR [r10+1600]
 	vpermi2q zmm10, zmm19, zmm24
 	vpblendmq zmm21 {k7}, zmm14, zmm5
 	vmovdqu64 zmm25, ZMMWORD PTR [rdi+8128]
-	vmovdqu64 zmm23, ZMMWORD PTR [r10+1728]
+	vmovdqu64 zmm23, ZMMWORD PTR [r10+1472]
 	vpermi2q zmm23, zmm13, zmm27
 	vpblendmq zmm11 {k7}, zmm16, zmm4
-	vmovdqu64 zmm31, ZMMWORD PTR [r10+1984]
+	vmovdqu64 zmm31, ZMMWORD PTR [r10+1728]
 	vpermi2q zmm31, zmm13, zmm28
 	vpblendmq zmm30 {k7}, zmm20, zmm3
-	vmovdqu64 zmm9, ZMMWORD PTR [r10+1792]
+	vmovdqu64 zmm9, ZMMWORD PTR [r10+1536]
 	vpermi2q zmm9, zmm28, zmm27
 	vpaddq zmm12, zmm30, zmm30
 	vpaddq zmm22, zmm10, zmm23
-	vmovdqu64 zmm17, ZMMWORD PTR [r10+2240]
+	vmovdqu64 zmm17, ZMMWORD PTR [r10+1984]
 	vpermi2q zmm17, zmm14, zmm26
 	vpaddq zmm19, zmm18, zmm31
-	vmovdqu64 zmm24, ZMMWORD PTR [r10+960]
+	vmovdqu64 zmm24, ZMMWORD PTR [r10+704]
 	vpsrlvq zmm13, zmm22, zmm24
-	vmovdqu64 zmm27, ZMMWORD PTR [r10+1280]
-	vmovdqu64 zmm28, ZMMWORD PTR [r10+2176]
+	vmovdqu64 zmm27, ZMMWORD PTR [r10+1024]
+	vmovdqu64 zmm28, ZMMWORD PTR [r10+1920]
 	vpternlogq zmm27, zmm19, zmm28, 234
 	vpaddq zmm10, zmm29, zmm9
 	vpaddq zmm23, zmm27, zmm13
@@ -319,16 +319,16 @@ vg_p521_plane_dbls_ifma:
 	vmovdqu64 ZMMWORD PTR [rdi+8000], zmm17
 	vpsrlq zmm18, zmm10, 47
 	valignq zmm31, zmm26, zmm13, 6
-	vmovdqu64 zmm24, ZMMWORD PTR [r10+1152]
-	vmovdqu64 zmm28, ZMMWORD PTR [r10+2112]
+	vmovdqu64 zmm24, ZMMWORD PTR [r10+896]
+	vmovdqu64 zmm28, ZMMWORD PTR [r10+1856]
 	vpternlogq zmm24, zmm22, zmm28, 234
-	vmovdqu64 zmm29, ZMMWORD PTR [r10+1024]
-	vmovdqu64 zmm9, ZMMWORD PTR [r10+2048]
+	vmovdqu64 zmm29, ZMMWORD PTR [r10+768]
+	vmovdqu64 zmm9, ZMMWORD PTR [r10+1792]
 	vpternlogq zmm29, zmm10, zmm9, 234
 	vpaddq zmm27, zmm24, zmm18
 	valignq zmm19, zmm21, zmm11, 6
 	vpaddq zmm17, zmm29, zmm31
-	vmovdqu64 zmm26, ZMMWORD PTR [r10+2240]
+	vmovdqu64 zmm26, ZMMWORD PTR [r10+1984]
 	vpermi2q zmm26, zmm16, zmm15
 	vbroadcasti32x4 zmm13, XMMWORD PTR [rdi+8032]
 	vbroadcasti32x4 zmm28, XMMWORD PTR [rdi+8016]
@@ -355,7 +355,7 @@ vg_p521_plane_dbls_ifma:
 	vpmadd52luq zmm6, zmm10, zmm13
 	vbroadcasti32x4 zmm2, XMMWORD PTR [rdi+8112]
 	vbroadcasti32x4 zmm1, XMMWORD PTR [rdi+8096]
-	vmovdqu64 zmm0, ZMMWORD PTR [r10+2240]
+	vmovdqu64 zmm0, ZMMWORD PTR [r10+1984]
 	vpermi2q zmm0, zmm20, zmm25
 	vpxord zmm25, zmm25, zmm25
 	vpmadd52huq zmm25, zmm19, zmm13
@@ -460,15 +460,15 @@ vg_p521_plane_dbls_ifma:
 	vpxord zmm29, zmm29, zmm29
 	vpmadd52huq zmm29, zmm9, zmm22
 	vpmadd52luq zmm6, zmm19, zmm13
-	vmovdqu64 zmm19, ZMMWORD PTR [r10+2368]
+	vmovdqu64 zmm19, ZMMWORD PTR [r10+2112]
 	vpmadd52luq zmm19, zmm9, zmm22
-	vmovdqu64 zmm5, ZMMWORD PTR [r10+2432]
+	vmovdqu64 zmm5, ZMMWORD PTR [r10+2176]
 	vpmadd52luq zmm5, zmm18, zmm22
 	valignq zmm0, zmm11, zmm23, 4
 	valignq zmm11, zmm11, zmm23, 6
 	vpxord zmm2, zmm2, zmm2
 	vpmadd52huq zmm2, zmm23, zmm22
-	vmovdqu64 zmm1, ZMMWORD PTR [r10+2304]
+	vmovdqu64 zmm1, ZMMWORD PTR [r10+2048]
 	vpmadd52luq zmm1, zmm12, zmm22
 	vpmadd52huq zmm29, zmm17, zmm10
 	vpmadd52huq zmm31, zmm15, zmm10
@@ -498,11 +498,11 @@ vg_p521_plane_dbls_ifma:
 	vpaddq zmm25, zmm6, zmm24
 	vpaddq zmm28, zmm7, zmm30
 	vpbroadcastq zmm13, QWORD PTR [rdi+8184]
-	vmovdqu64 zmm21, ZMMWORD PTR [r10+960]
+	vmovdqu64 zmm21, ZMMWORD PTR [r10+704]
 	vpsrlvq zmm24, zmm28, zmm21
-	vpandq zmm30, zmm28, ZMMWORD PTR [r10+1152]
+	vpandq zmm30, zmm28, ZMMWORD PTR [r10+896]
 	vpsrlq zmm21, zmm25, 48
-	vpandq zmm28, zmm25, ZMMWORD PTR [r10+1280]
+	vpandq zmm28, zmm25, ZMMWORD PTR [r10+1024]
 	vpmadd52huq zmm29, zmm23, zmm26
 	vpmadd52huq zmm31, zmm10, zmm26
 	vpmadd52luq zmm19, zmm23, zmm26
@@ -510,7 +510,7 @@ vg_p521_plane_dbls_ifma:
 	vpmadd52luq zmm1, zmm10, zmm26
 	valignq zmm25, zmm21, zmm24, 6
 	vpaddq zmm26, zmm28, zmm24
-	vpandq zmm21, zmm14, ZMMWORD PTR [r10+1024]
+	vpandq zmm21, zmm14, ZMMWORD PTR [r10+768]
 	vpmadd52luq zmm5, zmm12, zmm13
 	vpsrlq zmm24, zmm14, 47
 	vpbroadcastq zmm28, QWORD PTR [rdi+8104]
@@ -575,21 +575,21 @@ vg_p521_plane_dbls_ifma:
 	vpsllq zmm25, zmm29, 5
 	vpaddq zmm13, zmm19, zmm12
 	vpaddq zmm18, zmm5, zmm25
-	vmovdqu64 zmm15, ZMMWORD PTR [r10+960]
+	vmovdqu64 zmm15, ZMMWORD PTR [r10+704]
 	vpsrlvq zmm28, zmm13, zmm15
 	vpsrlq zmm9, zmm18, 48
 	vpsllq zmm22, zmm2, 4
 	valignq zmm14, zmm9, zmm28, 6
 	vpaddq zmm17, zmm1, zmm22
 	vpsrlq zmm30, zmm17, 47
-	vmovdqu64 zmm10, ZMMWORD PTR [r10+1024]
-	vmovdqu64 zmm11, ZMMWORD PTR [r10+2496]
+	vmovdqu64 zmm10, ZMMWORD PTR [r10+768]
+	vmovdqu64 zmm11, ZMMWORD PTR [r10+2240]
 	vpternlogq zmm10, zmm17, zmm11, 234
-	vmovdqu64 zmm24, ZMMWORD PTR [r10+1152]
-	vmovdqu64 zmm23, ZMMWORD PTR [r10+2560]
+	vmovdqu64 zmm24, ZMMWORD PTR [r10+896]
+	vmovdqu64 zmm23, ZMMWORD PTR [r10+2304]
 	vpternlogq zmm24, zmm13, zmm23, 234
-	vmovdqu64 zmm27, ZMMWORD PTR [r10+1280]
-	vmovdqu64 zmm21, ZMMWORD PTR [r10+2624]
+	vmovdqu64 zmm27, ZMMWORD PTR [r10+1024]
+	vmovdqu64 zmm21, ZMMWORD PTR [r10+2368]
 	vpternlogq zmm27, zmm18, zmm21, 234
 	vpaddq zmm2, zmm27, zmm28
 	vpaddq zmm1, zmm24, zmm30
@@ -600,12 +600,12 @@ vg_p521_plane_dbls_ifma:
 	sub rbx, 1
 	test rbx, rbx
 	jne 20b
-	vmovdqu64 zmm9, ZMMWORD PTR [r10+2880]
-	vmovdqu64 zmm10, ZMMWORD PTR [r10+2880]
+	vmovdqu64 zmm9, ZMMWORD PTR [r10+2624]
+	vmovdqu64 zmm10, ZMMWORD PTR [r10+2624]
 	vpermq zmm11, zmm1, 177
 	vmovdqu64 ZMMWORD PTR [rdi+8000], zmm3
 	vpermq zmm12, zmm2, 177
-	vmovdqu64 zmm13, ZMMWORD PTR [r10+2944]
+	vmovdqu64 zmm13, ZMMWORD PTR [r10+2688]
 	vmovdqu64 ZMMWORD PTR [rdi+8128], zmm5
 	vpermq zmm14, zmm0, 177
 	vmovdqu64 ZMMWORD PTR [rdi+8064], zmm4

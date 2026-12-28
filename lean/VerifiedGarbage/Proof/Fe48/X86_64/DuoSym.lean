@@ -349,8 +349,10 @@ def start (a : Nat) : List (List (Option (Nat × Nat))) → List (List Q)
 
 /-! ## Elements -/
 
-/-- An element of 11 limbs in every second quadword of three registers, from the numbers of their first quadwords'
-atoms: the limb of place `4 v + l` is quadword `2 l + e` of register `v`. -/
+/-- An element of 11 limbs. For `e` below 2 it is in every second quadword of three registers, from the numbers of their
+first quadwords' atoms: the limb of place `4 v + l` is quadword `2 l + e` of register `v`. For the other `e`, it is in
+quadword `e - 2` of 11 rows, limb by limb, from the number `b0` of the first row's first quadword's atom: the limb of
+place `i` is limb `8 (10 - i)` mod 11. -/
 structure El where
   b0 : Nat
   b1 : Nat
@@ -360,8 +362,13 @@ structure El where
 
 /-- Its atoms, place by place. -/
 def El.at (x : El) : List Nat :=
+  bif Nat.ble 2 x.e then [3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 0].map fun r => x.b0 + 8 * r + (x.e - 2) else
   [x.b0 + x.e, x.b0 + 2 + x.e, x.b0 + 4 + x.e, x.b0 + 6 + x.e, x.b1 + x.e, x.b1 + 2 + x.e, x.b1 + 4 + x.e,
     x.b1 + 6 + x.e, x.b2 + x.e, x.b2 + 2 + x.e, x.b2 + 4 + x.e]
+
+theorem El.at_len (x : El) : x.at.length = 11 := by
+  unfold El.at
+  cases Nat.ble 2 x.e <;> rfl
 
 /-- The multiples of the atoms `l` by the powers of two `W`. -/
 def lin : List Nat → List Nat → List (Nat × Nat)

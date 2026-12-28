@@ -505,6 +505,14 @@ pub(crate) mod vg_p521_carry_ifma;
 pub(crate) mod vg_p521_comb6_ifma;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_comb_cols_ifma.rs"]
+pub(crate) mod vg_p521_comb_cols_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_comb_look8_ifma.rs"]
+pub(crate) mod vg_p521_comb_look8_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_double_avx2.rs"]
 pub(crate) mod vg_p521_double_avx2;
 

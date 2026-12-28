@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521KCode
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384LanesK
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Window
-public import VerifiedGarbage.Impl.Fe48.X86_64.P521Duo
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521DuoCol
 
 /-!
 # P-521 on x86-64 with AVX512_IFMA: `[k]P` by the six-base comb
@@ -14,9 +14,9 @@ each column's entry chosen by its six bits of `u = (k + 2^522 - 1 - 2^88) / 2` (
 lanes of 11 limbs in 352-byte slots; every block of linear combinations is a loop over the limbs (`LanesK.loopBody`),
 with the biases that keep its limbs from below zero taken from a slot of constants (`CS`); every product is
 `P521K.mulKLit` through slots, after the carries its factors need (`P521K.mlW`). The steps are a generator's
-(`entSteps`, `tblSteps`, `initSteps`, `bodySteps`, `finSteps`). The digits are computed first, from the bits of
-`k + 2^522 - 1 - 2^88`, into a byte a column at `MK`; the lookup reads the table's 16 elements under masks of the
-digit's one-hot word.
+(`entSteps`, `tblSteps`, `finSteps`). The digits are computed first, from the bits of
+`k + 2^522 - 1 - 2^88`, into a byte a column at `MK`; the chain (`P521DuoCol.lean`) looks eight columns' entries up at
+once, by permutations of the whole table.
 
 Nothing here is trusted or proved.
 -/
@@ -447,56 +447,19 @@ def tblSteps : List Step := [
   .car 4032 4032,
   .car 13280 13280]
 
-def initSteps : List Step := [
-  .lin [414, 147]
-    [⟨414, [[⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
-    ⟨238, [[], [], [], [⟨1, 3, 1, false⟩]]⟩],
-  .lin [392, 147, 403, 414]
-    [⟨458, [[⟨0, 0, 1, false⟩], [⟨1, 3, 1, false⟩], [⟨2, 0, 1, false⟩], [⟨3, 0, 1, false⟩]]⟩,
-    ⟨326, [[⟨1, 3, 1, false⟩], [⟨1, 3, 1, false⟩], [⟨1, 3, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
-  .mul false false 9408 13632 9408]
-
-def bodySteps : List Step := [
-  .lin [326, 238, 147, 414]
-    [⟨249, [[⟨0, 3, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 4, true⟩, ⟨2, 0, 6, false⟩], [⟨3, 1, 1, false⟩], [⟨1, 1, 1, false⟩], []]⟩,
-    ⟨502, [[⟨0, 3, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 4, true⟩, ⟨2, 0, 6, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩],
-  .mul true true 15040 6944 15040,
-  .lin [502, 326, 147, 238]
-    [⟨249, [[⟨0, 1, 1, false⟩, ⟨1, 0, 2, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨0, 0, 1, false⟩], [⟨1, 3, 1, false⟩, ⟨1, 2, 1, true⟩, ⟨3, 0, 4, true⟩, ⟨2, 0, 6, false⟩], []]⟩,
-    ⟨381, [[⟨0, 1, 1, false⟩, ⟨1, 0, 2, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨1, 3, 1, false⟩, ⟨1, 2, 2, false⟩, ⟨3, 0, 8, false⟩], [⟨1, 0, 2, false⟩, ⟨0, 2, 1, true⟩, ⟨2, 0, 2, false⟩], []]⟩],
-  .mul true true 6944 11168 11168,
-  .lin [502, 326, 147, 381]
-    [⟨249, [[⟨0, 1, 1, false⟩, ⟨1, 0, 2, true⟩, ⟨0, 2, 1, false⟩, ⟨2, 0, 3, false⟩], [⟨3, 0, 1, false⟩, ⟨3, 1, 4, true⟩, ⟨2, 0, 5, false⟩], [⟨3, 2, 1, false⟩], []]⟩,
-    ⟨359, [[⟨3, 0, 1, false⟩, ⟨3, 1, 4, true⟩, ⟨2, 0, 5, false⟩], [⟨3, 0, 1, false⟩, ⟨3, 1, 4, true⟩, ⟨2, 0, 5, false⟩], [⟨0, 0, 1, false⟩], []]⟩],
-  .mul true true 6944 10464 10464,
-  .lin [381, 326, 502, 147, 359, 238]
-    [⟨249, [[⟨0, 2, 1, false⟩], [⟨1, 0, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨4, 1, 1, false⟩], [⟨5, 3, 1, false⟩]]⟩,
-    ⟨238, [[⟨4, 0, 1, false⟩, ⟨4, 2, 4, false⟩], [⟨4, 0, 1, false⟩, ⟨4, 2, 8, false⟩], [⟨0, 0, 1, false⟩, ⟨0, 1, 4, true⟩, ⟨3, 0, 5, false⟩], [⟨4, 1, 1, false⟩]]⟩],
-  .mul true true 6944 6592 6592,
-  .lin [359, 326, 414, 238]
-    [⟨249, [[⟨0, 0, 1, false⟩, ⟨0, 2, 4, false⟩], [⟨1, 1, 1, false⟩], [⟨2, 0, 1, false⟩], [⟨2, 2, 1, false⟩]]⟩,
-    ⟨326, [[⟨3, 1, 2, false⟩, ⟨0, 1, 1, false⟩], [⟨3, 2, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨3, 3, 1, false⟩]]⟩],
-  .mul true true 9408 6944 9408,
-  .lin [238, 414]
-    [⟨238, [[⟨0, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩]]⟩,
-    ⟨414, [[⟨1, 2, 1, false⟩], [⟨1, 3, 1, false⟩], [⟨1, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩]]
-
 def finSteps : List Step := [
-  .lin [238, 326]
-    [⟨524, [[⟨0, 1, 1, false⟩], [⟨1, 2, 2, false⟩, ⟨0, 0, 8, false⟩], [⟨0, 3, 2, false⟩], []]⟩,
-    ⟨282, [[⟨1, 1, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨1, 1, 1, false⟩], []]⟩],
-  .mul false true 8000 15744 8000,
-  .lin [282, 326, 147, 293, 238, 315]
-    [⟨370, [[⟨0, 1, 1, false⟩], [⟨1, 0, 2, false⟩, ⟨0, 0, 1, true⟩, ⟨2, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩,
-    ⟨403, [[⟨3, 0, 1, false⟩], [⟨4, 3, 1, false⟩], [⟨5, 0, 1, false⟩], []]⟩],
+  .lin [326, 282, 502]
+    [⟨524, [[⟨2, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 2, false⟩], [⟨1, 1, 1, false⟩]]⟩,
+    ⟨370, [[⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨1, 3, 1, false⟩]]⟩],
+  .mul true true 15744 10816 8000,
+  .lin [282, 147, 293, 326, 315]
+    [⟨370, [[⟨0, 1, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 2, 1, false⟩], []]⟩,
+    ⟨403, [[⟨2, 0, 1, false⟩], [⟨3, 3, 1, false⟩], [⟨4, 0, 1, false⟩], []]⟩],
   .mul false true 11872 10816 0]
 
 /-- The table's entries `(X, N)` (slots), entry `t = 2 g + s`. -/
 def tab : List (Nat × Nat) :=
   [(13984, 14336), (6240, 15392), (5888, 5536), (10112, 14688), (12576, 8704), (9760, 7648), (12928, 7296), (4032, 13280)]
-
-/-- The chain's entry `T`. -/
-def TS : Nat := 12224
 
 /-! ## Constants -/
 
@@ -518,12 +481,10 @@ def constW (i : Nat) : Nat :=
   if k = 0 then 2 ^ P521.w r - 1 else if k = 1 then 8 * (2 ^ P521.w r - 1) else if k = 2 then 64 * (2 ^ P521.w r - 1)
   else limbW inv24 r
 
-def setC : List Instr := setConst 44 CS (wordsNum constW 44)
-
-/-- The slot of constants after the table: lane 3 becomes 1. -/
+/-- The constants of `P521Comb8.lean`: 1 in lane 3. -/
 def constW1 (i : Nat) : Nat := if i % 4 = 3 then limbW 1 (i / 4) else constW i
 
-def setOne : List Instr := setConst 44 CS (wordsNum constW1 44)
+def setC : List Instr := setConst 44 CS (wordsNum constW 44)
 
 /-- The slot that the plane multiplies its state by: 1 in lanes 2 and 3, where the doublings write only lanes 0 and 1. -/
 def PS : Nat := 7648
@@ -535,15 +496,8 @@ def setPS : List Instr := setConst 44 PS (wordsNum planeW 44)
 /-- The name of the static of the comb's constants. -/
 def constsName : String := "VG_P521_ECDH_IFMA"
 
-/-- The lookup rows: word `i` is `2 ^ i`. -/
-def selWords : List (BitVec 64) := (List.range 32).map fun i => BitVec.ofNat 64 (2 ^ i)
-
-/-- Where the lookup rows start in the static. -/
-def selOff : Nat := 8 * kwordsK.length
-
-/-- The products' constants, the lookup rows, and from `P521Duo.CB` the doublings' vectors. -/
-def constsWords : List (BitVec 64) :=
-  kwordsK.map (BitVec.ofNat 64) ++ selWords ++ List.replicate 4 0 ++ P521Duo.duoWords
+/-- The products' constants, and from `P521Duo.CB` the vectors of `P521Duo.lean` and `P521DuoCol.lean`. -/
+def constsWords : List (BitVec 64) := kwordsK.map (BitVec.ofNat 64) ++ List.replicate 4 0 ++ P521Duo.duoWords
 
 /-- The table of constants of the functions that run the comb (`Artifact.consts`). -/
 def ecdhConsts : List (String × List (BitVec 64)) := [(constsName, constsWords)]
@@ -579,46 +533,6 @@ def digBody : List Instr :=
 def digits : Prog isa :=
   .seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.loop (.block digBody) .ne)
 
-/-! ## The lookup -/
-
-/-- The scalar part: `k7` from bit 5 of column `rcx`'s digit, and `rcx = 2 ^ idx` from its low 5 bits. -/
-def selScal : List Instr :=
-  [.movzx8 .rax { base := .rdi, index := some .rcx, disp := MK },
-   .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 15), .kmovwK .k7 .rdx,
-   .alu .and .rax (.imm 31), .mov .rcx (.reg .rax), .mov32 .rax (.imm 1), .shiftCl .shl .rax, .mov .rcx (.reg .rax)]
-
-/-- Slot pair `t`'s mask: lane `j` all ones where `2 ^ idx` has bit `4 t + j`. -/
-def selMask (t : Nat) : List Instr :=
-  [.evLoad (vreg (21 + t)) (at_ .r9 (32 * t)), .eop (.bin .vpandq (vreg (21 + t)) (vreg (21 + t)) (vreg 20)),
-   .eop (.bin .vpsubq (vreg (21 + t)) (vreg 19) (vreg (21 + t))), .eop (.vpsraq (vreg (21 + t)) (vreg (21 + t)) 63)]
-
-def selMasks : List Instr :=
-  selScal ++ [.eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
-   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .lea .r9 (at_ .r10 selOff)] ++ (List.range 8).flatMap selMask
-
-/-- Slot pair `t` of the table, at `r11`, under its mask, into `ymm16` (`x`) and `ymm17` (`n`). -/
-def selTerm (t : Nat) : List Instr :=
-  [.evLoad (vreg 18) (at_ .r11 (tab.getD t (0, 0)).1), .eop (.vpternlogq (vreg 16) (vreg (21 + t)) (vreg 18) 248),
-   .evLoad (vreg 18) (at_ .r11 (tab.getD t (0, 0)).2), .eop (.vpternlogq (vreg 17) (vreg (21 + t)) (vreg 18) 248)]
-
-def selRed (r : Nat) : List Instr :=
-  [.eop (.vpermq (vreg 18) (vreg r) 78), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18)),
-   .eop (.vpermq (vreg 18) (vreg r) 177), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18))]
-
-/-- One limb (at `r11`): the entry's `x` and `n` (negated with `8 p` under `k7`) into lanes 2 and 3 of the slot `d`. -/
-def selLimb (d : Nat) : List Instr :=
-  [.eop (.bin .vpxorq (vreg 16) (vreg 16) (vreg 16)), .eop (.bin .vpxorq (vreg 17) (vreg 17) (vreg 17))] ++
-  (List.range 8).flatMap selTerm ++ selRed 16 ++ selRed 17 ++
-  [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .kAddSub true (vreg 17) .k7 (vreg 18) (vreg 17),
-   .evLoad (vreg 19) (at_ .r11 d), .eop (.bin .vpxorq (vreg 18) (vreg 18) (vreg 18)),
-   .kAddSub false (vreg 19) .k4 (vreg 16) (vreg 18), .kAddSub false (vreg 19) .k5 (vreg 17) (vreg 18),
-   .evStore (at_ .r11 d) (vreg 19)]
-
-/-- The lookup of column `rcx`'s entry into lanes 2 and 3 of the slot `d`. -/
-def lookup (pre : List Instr) (d : Nat) : Prog isa :=
-  .seq (.block (pre ++ selMasks ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)]))
-    (.loop (.block (selLimb d ++ [.alu .add .r11 (.imm 32), .alu .sub .rcx (.imm 1)])) .ne)
-
 /-! ## The plane -/
 
 /-- The working state's slot. -/
@@ -644,12 +558,8 @@ def plane : Prog isa :=
 
 /-! ## The comb -/
 
-/-- The chain's 87 columns, `rbx` from 87 down: column `rbx - 1`, with the lookup of column `rbx - 2` (mod 87). -/
-def chain : Prog isa :=
-  .seq (.block [.mov32 .rbx (.imm 87)]) <|
-  .loop (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .mov .rdx (.reg .rcx), .shift .sar .rdx 63,
-      .alu .and .rdx (.imm 87), .alu .add .rcx (.reg .rdx)] TS)
-    (.seq (steps bodySteps) (.block [.alu .sub .rbx (.imm 1)]))) .ne
+/-- The chain of the 87 columns' steps. -/
+def chain : Prog isa := P521Duo.chainCode tab (CS + 8) MK 11872 11520 9408 8000 15040
 
 /-- `[k]P` into `R` (twice its projective coordinates, in Montgomery's form, below `p`), for the odd `k` at `KS` and
 `P` at `PX`, `PY` in Montgomery's form. -/
@@ -657,8 +567,8 @@ def combWin (M : Mod) : Prog isa :=
   .seq (.block (setConst 18 P521.S3 (2 ^ 576))) <| .seq (P521.point M) <|
   .seq (.block (WinCfg.addConst 9 P521.KS U0 combC)) <| .seq digits <|
   .seq (.block ([.leaSym .r10 constsName] ++ LanesK.kInit ++ setC)) <|
-  .seq (steps entSteps) <| .seq plane <| .seq (steps tblSteps) <| .seq (.block setOne) <|
-  .seq (lookup [.mov32 .rcx (.imm 86)] TS) <| .seq (steps initSteps) <| .seq chain <| .seq (steps finSteps) <|
+  .seq (steps entSteps) <| .seq plane <| .seq (steps tblSteps) <|
+  .seq chain <| .seq (steps finSteps) <|
   .seq (.block (setConst 34 P521.KB P521.knum ++ [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 P521.KB))])) <|
   P521.toW M
 

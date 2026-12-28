@@ -8,8 +8,6 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Loop
 
--- separate module: it builds alongside the comb's own checks, and only its last theorem is used
-
 /-!
 # P-521 on x86-64 with AVX512_IFMA: doublings in the slope plane, two products at a time: the machine
 
@@ -99,13 +97,16 @@ theorem cpys_ok {B : Addr} {N : Nat} (hN : N < 2 ^ 62) : ∀ (l : List (Nat × N
 
 /-! ## Elements in slots and in rows -/
 
+theorem nth_eq : ∀ l : List Nat, l.length = 11 → l = [nth 0 l 0, nth 0 l 1, nth 0 l 2, nth 0 l 3, nth 0 l 4, nth 0 l 5,
+    nth 0 l 6, nth 0 l 7, nth 0 l 8, nth 0 l 9, nth 0 l 10]
+  | [_, _, _, _, _, _, _, _, _, _, _], _ => rfl
+
 theorem ofI_num {a : Nat → Nat} {A : Nat → Nat} {x : El}
     (h : ∀ i < 11, A (nth 0 x.at i) = a (slotRow i) ∧ nth 0 x.at i < one) :
     ofI p (numL (fun j => (a j : Int)) 11) = fe W A x := by
   have e : numL (fun j => (a j : Int)) 11 = ((x.val W A : Nat) : Int) := by
     rw [El.val]
-    have hx : x.at = [nth 0 x.at 0, nth 0 x.at 1, nth 0 x.at 2, nth 0 x.at 3, nth 0 x.at 4, nth 0 x.at 5, nth 0 x.at 6,
-      nth 0 x.at 7, nth 0 x.at 8, nth 0 x.at 9, nth 0 x.at 10] := rfl
+    have hx := nth_eq x.at x.at_len
     rw [hx, W]
     simp only [ev_lin, (h 0 (by decide)).2, (h 1 (by decide)).2, (h 2 (by decide)).2, (h 3 (by decide)).2, (h 4 (by decide)).2,
       (h 5 (by decide)).2, (h 6 (by decide)).2, (h 7 (by decide)).2, (h 8 (by decide)).2, (h 9 (by decide)).2, (h 10 (by decide)).2,
@@ -136,7 +137,7 @@ theorem bd_out : ∀ i < 11, nth 0 (bnd (2 ^ 50) (2 ^ 51)) i ≤ 134217728 * UW 
 theorem at_row {b e : Nat} (hb : b < 1000) (he : e < 2) {i : Nat} (hi : i < 11) (f : Nat → Nat → BitVec 64) :
     (fun x => (f (x / 8) (x % 8)).toNat) (nth 0 (El.at ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩) i) =
       (f (b + i / 4) (2 * (i % 4) + e)).toNat ∧ nth 0 (El.at ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩) i < one := by
-  rw [at_nth _ hi]
+  rw [at_nth _ he hi]
   have e' : (if i / 4 = 0 then 8 * b else if i / 4 = 1 then 8 * (b + 1) else 8 * (b + 2)) + 2 * (i % 4) + e =
       8 * (b + i / 4) + (2 * (i % 4) + e) := by
     split
@@ -179,22 +180,27 @@ theorem is_of_hdW {f : Nat → Nat → BitVec 64} {b e : Nat} (hb : b < 1000) (h
   have hU : 16777217 * UW (slotRow i) ≤ nth 0 (lR b e).hi i ∧ nth 0 (lR b e).lo i = 0 := bd_in i hi
   exact ⟨by rw [hU.2]; exact Nat.zero_le _, Int.ofNat_le.1 (Int.le_trans h2 (Int.ofNat_le.2 hU.1))⟩
 
-theorem hdW_of_is {f : Nat → Nat → BitVec 64} {b e : Nat} (hb : b < 1000) (he : e < 2) {s : State} {q k : Nat} (hq : 32 ≤ q)
-    (h : Same f b e s q k) {x : Fin p} (H : Is f (lO b e) x) : HdW UW 0 11 s ⟨q, k, 134217728, 0⟩ x := by
-  have hb' : ∀ j < 11, (word s.mem (s.gpr .rdi) (32 * (q + j - 32) + 8 * k)).toNat ≤ 134217728 * UW j ∧
-      134217728 * UW j < 2 ^ 63 := fun j hj => by
+/-- A slot's lane holds an element with the bounds `h` times those of its limbs. -/
+theorem hdW_of {f : Nat → Nat → BitVec 64} {l : Loc} (hb : l.b < 1000) (he : l.e < 2) {h : Nat}
+    (hh : ∀ i < 11, nth 0 l.hi i ≤ h * UW (slotRow i) ∧ h * UW (slotRow i) < 2 ^ 63) {s : State} {q k : Nat} (hq : 32 ≤ q)
+    (hs : Same f l.b l.e s q k) {x : Fin p} (H : Is f l x) : HdW UW 0 11 s ⟨q, k, h, 0⟩ x := by
+  have hb' : ∀ j < 11, (word s.mem (s.gpr .rdi) (32 * (q + j - 32) + 8 * k)).toNat ≤ h * UW j ∧ h * UW j < 2 ^ 63 := fun j hj => by
     obtain ⟨i, hi, rfl⟩ := slotRow_surj j hj
     have h1 := (H.bd i hi).2
-    have hU : nth 0 (lO b e).hi i ≤ 134217728 * UW (slotRow i) ∧ 134217728 * UW (slotRow i) < 2 ^ 63 := bd_out i hi
-    rw [show f ((lO b e).b + i / 4) (2 * (i % 4) + (lO b e).e) = _ from h i hi] at h1
-    exact ⟨Nat.le_trans h1 hU.1, hU.2⟩
+    rw [hs i hi] at h1
+    exact ⟨Nat.le_trans h1 (hh i hi).1, (hh i hi).2⟩
   have hp : ∀ j < 11, pl 0 s (q + j) k = ((word s.mem (s.gpr .rdi) (32 * (q + j - 32) + 8 * k)).toNat : Int) := fun j hj => by
     rw [pl_slot rfl (by omega)]
     exact toInt_small (by have := hb' j hj; omega)
-  refine ⟨fun j hj => ?_, (val_same hb he h hp).trans H.val⟩
+  refine ⟨fun j hj => ?_, (val_same hb he hs hp).trans H.val⟩
   simp only
-  have := hb' j hj
-  rw [hp j hj]; omega
+  rw [hp j hj, ← Int.natCast_mul]
+  have := (hb' j hj).1
+  omega
+
+theorem hdW_of_is {f : Nat → Nat → BitVec 64} {b e : Nat} (hb : b < 1000) (he : e < 2) {s : State} {q k : Nat} (hq : 32 ≤ q)
+    (h : Same f b e s q k) {x : Fin p} (H : Is f (lO b e) x) : HdW UW 0 11 s ⟨q, k, 134217728, 0⟩ x :=
+  hdW_of (l := lO b e) hb he bd_out hq h H
 
 /-- An element of `f` is one of `g` where they agree. -/
 theorem Is.congr {f g : Nat → Nat → BitVec 64} {n : Nat} {l : Loc} {x : Fin p} (H : Is f l x) (hb : l.b + 2 < n) (hn : n ≤ 32)
@@ -219,9 +225,9 @@ def zF : List (Nat × Nat) := [(4032, 352), (7648, 352), (8000, 576)]
 of the working space. -/
 structure DCtx (zs : List (Nat × Nat)) (s : State) : Prop where
   wr : ∀ d, d + 64 ≤ 16384 → InRegions s.wr (s.gpr .rdi + BitVec.ofNat 64 d) 64
-  rd : ∀ c < 35, InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c)) 64
-  sep : ∀ c < 35, ∀ z ∈ zs, Mem.Sep (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c)) 64 (s.gpr .rdi + BitVec.ofNat 64 z.1) z.2
-  cst : ∀ c < 35, ∀ j < 8, s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c) + BitVec.ofNat 64 (8 * j)) 64 = duoC c j
+  rd : ∀ c < 42, InRegions (s.rd ++ s.wr) (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c)) 64
+  sep : ∀ c < 42, ∀ z ∈ zs, Mem.Sep (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c)) 64 (s.gpr .rdi + BitVec.ofNat 64 z.1) z.2
+  cst : ∀ c < 42, ∀ j < 8, s.mem.readW (s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c) + BitVec.ofNat 64 (8 * j)) 64 = duoC c j
 
 /-- What parts of the function keep. -/
 structure Fr (zs : List (Nat × Nat)) (s t : State) : Prop where
@@ -240,12 +246,11 @@ theorem Fr.mono {zs zs' : List (Nat × Nat)} {s t : State} (h : Fr zs s t) (hz :
     Fr zs' s t := ⟨h.gpr, h.kreg, h.rd, h.wr, h.mem.cover hz⟩
 
 /-- Memory changed only in the parts `zs` keeps the context. -/
-theorem DCtx.fr {zs : List (Nat × Nat)} (hz : ∀ z ∈ zs, z.1 + z.2 ≤ 2 ^ 62) {s t : State} (hc : DCtx zs s) (h : Fr zs s t) : DCtx zs t := by
-  have hd := h.gpr .rdi (by decide) (by decide)
-  have h10 := h.gpr .r10 (by decide) (by decide)
-  refine ⟨by rw [hd, h.wr]; exact hc.wr, by rw [h10, h.rd, h.wr]; exact hc.rd, by rw [hd, h10]; exact hc.sep, fun c hc' j hj => ?_⟩
+theorem DCtx.unch {zs : List (Nat × Nat)} (hz : ∀ z ∈ zs, z.1 + z.2 ≤ 2 ^ 62) {s t : State} (hc : DCtx zs s) (hd : t.gpr .rdi = s.gpr .rdi)
+    (h10 : t.gpr .r10 = s.gpr .r10) (hr : t.rd = s.rd) (hw : t.wr = s.wr) (hm : Unch (s.gpr .rdi) zs s.mem t.mem) : DCtx zs t := by
+  refine ⟨by rw [hd, hw]; exact hc.wr, by rw [h10, hr, hw]; exact hc.rd, by rw [hd, h10]; exact hc.sep, fun c hc' j hj => ?_⟩
   rw [h10, ← hc.cst c hc' j hj]
-  refine Mem.readW_congr fun i hi => h.mem _ fun z hz' => ?_
+  refine Mem.readW_congr fun i hi => hm _ fun z hz' => ?_
   have hs := hc.sep c hc' z hz'
   generalize s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c) = a at hs ⊢
   have := hs (a + BitVec.ofNat 64 (8 * j) + BitVec.ofNat 64 i) (by
@@ -254,13 +259,16 @@ theorem DCtx.fr {zs : List (Nat × Nat)} (hz : ∀ z ∈ zs, z.1 + z.2 ≤ 2 ^ 6
   simp only [VG.Proof.Mont.ofs]
   omega
 
+theorem DCtx.fr {zs : List (Nat × Nat)} (hz : ∀ z ∈ zs, z.1 + z.2 ≤ 2 ^ 62) {s t : State} (hc : DCtx zs s) (h : Fr zs s t) : DCtx zs t :=
+  hc.unch hz (h.gpr .rdi (by decide) (by decide)) (h.gpr .r10 (by decide) (by decide)) h.rd h.wr h.mem
+
 /-- The masks are set. -/
 def Ks (s : State) : Prop := ∀ o, ∀ j < 8, (s.kreg (kOf o)).getLsbD j = isM o j
 
 theorem ea_row (s : State) (r : Nat) : s.ea (lay.row r) = s.gpr .rdi + BitVec.ofNat 64 (RB + 64 * r) := rfl
 theorem ea_cst (s : State) (c : Nat) : s.ea (lay.cst c) = s.gpr .r10 + BitVec.ofNat 64 (CB + 64 * c) := rfl
 
-theorem env_of {zs : List (Nat × Nat)} (hz : (8000, 576) ∈ zs) {s : State} (hc : DCtx zs s) (hk : Ks s) : Env lay 9 35 duoC s := by
+theorem env_of {zs : List (Nat × Nat)} (hz : (8000, 576) ∈ zs) {s : State} (hc : DCtx zs s) (hk : Ks s) : Env lay 9 42 duoC s := by
   refine ⟨fun r hr => ?_, fun r hr r' hr' hne => ?_, fun c h => ?_, fun c h r hr => ?_, fun c h j hj => ?_, hk⟩
   · rw [ea_row]; exact hc.wr _ (by unfold RB; omega)
   · rw [ea_row, ea_row]
@@ -315,9 +323,9 @@ theorem dec_ok (s : State) {j : Nat} (hj : 1 ≤ j) (hj' : j < 2 ^ 32) (hb : s.g
   exact ⟨a, b, ⟨fun r _ hr => k.1 r (by simpa using hr), fun _ _ _ => rfl, k.2.2.1, k.2.2.2, fun x _ => by rw [k.2.1]⟩, rfl,
     fun _ _ => rfl⟩
 
-theorem in_ex : dIn.all (exOk 9 35) = true := by decide +kernel
-theorem body_ex : dBody.all (exOk 9 35) = true := by decide +kernel
-theorem out_ex : dOut.all (exOk 9 35) = true := by decide +kernel
+theorem in_ex : dIn.all (exOk 9 42) = true := by decide +kernel
+theorem body_ex : dBody.all (exOk 9 42) = true := by decide +kernel
+theorem out_ex : dOut.all (exOk 9 42) = true := by decide +kernel
 
 /-- Two words of a copy. -/
 theorem cpy_word {B : Addr} {m m' : Mem} {c : Nat × Nat}

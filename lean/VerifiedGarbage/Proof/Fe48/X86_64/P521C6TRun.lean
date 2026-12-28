@@ -1,8 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6TVal
-public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Loop
-import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Chain
+public import VerifiedGarbage.Proof.Fe48.X86_64.P521Look8
 import Mathlib.Tactic.Ring
 
 /-!

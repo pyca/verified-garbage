@@ -120,8 +120,14 @@ theorem inB_bds {f : Nat → Nat → BitVec 64} {n : Nat} {L : List Loc} (h : �
     exact bdOf_ok hj h hb
   · cases j <;> cases hb
 
-theorem at_nth (x : El) {i : Nat} (hi : i < 11) :
+theorem at_nth (x : El) (he : x.e < 2) {i : Nat} (hi : i < 11) :
     nth 0 x.at i = (if i / 4 = 0 then x.b0 else if i / 4 = 1 then x.b1 else x.b2) + 2 * (i % 4) + x.e := by
+  have h : Nat.ble 2 x.e = false := by
+    cases h : Nat.ble 2 x.e with
+    | false => rfl
+    | true => have := Nat.le_of_ble_eq_true h; omega
+  unfold El.at
+  rw [h]
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 ∨ i = 8 ∨ i = 9 ∨ i = 10) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
@@ -150,7 +156,7 @@ theorem fe_congr {A B : Nat → Nat} {x y : El} (h : ∀ i < 11, A (nth 0 x.at i
           have h1 : A a % p = B b % p := h1
           rw [h1, ← Nat.mul_mod, ← Nat.add_mod]
   apply Fin.ext
-  exact key W x.at y.at rfl h
+  exact key W x.at y.at (x.at_len.trans y.at_len.symm) fun i hi => h i (x.at_len ▸ hi)
 
 theorem is_of_outs {A : Nat → Nat} {u : MS} {row : Bool} {l : Loc} {x : El} (hb : l.b < 1000) (he : l.e < 2)
     (h : ∀ o ∈ outs row l x, OutIs p A u o) : Is (bif row then u.m else u.r) l (fe W A x) := by
@@ -158,8 +164,7 @@ theorem is_of_outs {A : Nat → Nat} {u : MS} {row : Bool} {l : Loc} {x : El} (h
     fun i hi => h _ (List.mem_map.2 ⟨i, List.mem_range.2 hi, rfl⟩)
   refine ⟨fun i hi => ⟨(h' i hi).1, (h' i hi).2.1⟩, fe_congr fun i hi => ?_⟩
   obtain ⟨-, -, h3, h4⟩ := h' i hi
-  rw [at_nth _ hi]
-  simp only
+  rw [at_nth ⟨8 * l.b, 8 * (l.b + 1), 8 * (l.b + 2), l.e⟩ he hi]
   have e : (if i / 4 = 0 then 8 * l.b else if i / 4 = 1 then 8 * (l.b + 1) else 8 * (l.b + 2)) + 2 * (i % 4) + l.e =
       8 * (l.b + i / 4) + (2 * (i % 4) + l.e) := by
     split
@@ -173,7 +178,7 @@ theorem is_of_outs {A : Nat → Nat} {u : MS} {row : Bool} {l : Loc} {x : El} (h
 theorem fe_reg (C : Nat → Nat → BitVec 64) (u : MS) (is : List DI) {b : Nat} (hb : b < 30) {e : Nat} (he : e < 2) :
     fe W (atomsOf C u is) ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩ = rv u.r b e := by
   refine fe_congr fun i hi => ?_
-  have h := at_nth ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩ hi
+  have h := at_nth ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩ he hi
   have hn : nth 0 (El.at ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩) i < 256 := by rw [h]; simp only; split <;> [skip; split] <;> omega
   refine ⟨?_, by unfold one; omega, by unfold one; omega⟩
   rw [atomsOf, ite_eq_left hn]
@@ -182,8 +187,8 @@ theorem fe_reg (C : Nat → Nat → BitVec 64) (u : MS) (is : List DI) {b : Nat}
 theorem fe_row (C : Nat → Nat → BitVec 64) (u : MS) (is : List DI) {b : Nat} (hb : b < 30) {e : Nat} (he : e < 2) :
     fe W (atomsOf C u is) ⟨524288 + 8 * b, 524288 + 8 * (b + 1), 524288 + 8 * (b + 2), e⟩ = rv u.m b e := by
   refine fe_congr fun i hi => ?_
-  have h := at_nth ⟨524288 + 8 * b, 524288 + 8 * (b + 1), 524288 + 8 * (b + 2), e⟩ hi
-  have h' := at_nth ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩ hi
+  have h := at_nth ⟨524288 + 8 * b, 524288 + 8 * (b + 1), 524288 + 8 * (b + 2), e⟩ he hi
+  have h' := at_nth ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩ he hi
   have hn : nth 0 (El.at ⟨524288 + 8 * b, 524288 + 8 * (b + 1), 524288 + 8 * (b + 2), e⟩) i =
       524288 + nth 0 (El.at ⟨8 * b, 8 * (b + 1), 8 * (b + 2), e⟩) i := by
     rw [h, h']; simp only; split <;> [skip; split] <;> omega

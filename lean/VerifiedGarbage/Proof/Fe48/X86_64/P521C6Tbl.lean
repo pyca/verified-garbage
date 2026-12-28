@@ -5,7 +5,6 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
-import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Chain
 import all Init.Data.Nat.Bitwise.Basic
 
 -- separate module: the table's blocks, whose kernel checks build in parallel with its field identities
@@ -28,6 +27,8 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P521W
 open VG.Impl.Fe48.X86_64.P521C6 VG.Impl.Fe48.X86_64.P521K VG.Impl.Fe48.X86_64
 open VG.Spec.P521 (p)
+
+deriving instance DecidableEq for Tm
 
 /-- What the table phase writes: everything past the constants. -/
 def zT : List (Nat × Nat) := [(4032, 352), (4736, 11648)]
