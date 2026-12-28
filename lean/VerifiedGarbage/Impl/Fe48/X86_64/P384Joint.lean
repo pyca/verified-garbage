@@ -129,9 +129,9 @@ def mvBack (c : Joint.Cfg) (x y : Nat) : List (Nat × Nat) := [(c.K.P.x, x), (c.
 its slots before `win`. -/
 def jwindowP (J : JacWinCfg) (c : Joint.Cfg) (x y : Nat) (inv : Prog isa) (r2 ri u v : Nat) (win : Prog isa)
     (a : Vec := .ifma) (add : Prog isa := addOrSet a)
-    (f : String → Prog isa → Prog isa := fun _ c => c) : Prog isa :=
+    (f : String → Prog isa → Prog isa := fun _ c => c) (prep : Prog isa := Joint.prep c u v) : Prog isa :=
   .seq (.block (moves c.K.M.n (mvTo c x y))) <| jwindow { J with P := (atP c x y).K.P } (atP c x y) inv r2 ri u v
-    (.seq (.block (moves c.K.M.n (mvBack c x y))) win) a add f
+    (.seq (.block (moves c.K.M.n (mvBack c x y))) win) a add f prep
 
 end
 
