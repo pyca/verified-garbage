@@ -74,6 +74,9 @@ def M.awc (m : M) (d : Reg) (x y : BitVec 64) (c : Bool) : M :=
 def M.ix (b : Area) (m : M) (n : Reg) (o : Nat) : Option Nat :=
   if o % 8 = 0 ∧ (m.g n - b.base).toNat % 8 = 0 ∧ (m.g n - b.base).toNat + o < 8 * b.n then some (((m.g n - b.base).toNat + o) / 8) else none
 
+theorem M.ix_congr {b : Area} {m m' : M} {n : Reg} (o : Nat) (h : m'.g n = m.g n) : m'.ix b n o = m.ix b n o := by
+  unfold M.ix; rw [h]
+
 /-- A state for the vector operations, which read only registers. -/
 def M.st (m : M) : State := { gpr := m.g, sp := 0, v := m.v, mem := fun _ => 0, rd := [], wr := [] }
 
@@ -104,6 +107,7 @@ def ex (b : Area) : Instr → M → Option M
   | .lsl .x d n k, m => if k < 64 then some (m.set d (m.g n <<< k)) else none
   | .mul .x d n k, m => some (m.set d (m.g n * m.g k))
   | .umulh d n k, m => some (m.set d (BitVec.ofNat 64 ((m.g n).toNat * (m.g k).toNat / 2 ^ 64)))
+  | .smulh d n k, m => some (m.set d (BitVec.ofInt 64 ((m.g n).toInt * (m.g k).toInt / 2 ^ 64)))
   | .movz .x d i 0, m => some (m.set d (i.setWidth 64))
   | .movn .x d i 0, m => some (m.set d (~~~i.setWidth 64))
   | .movk .x d i 3, m => some (m.set d ((m.g d &&& 0xFFFFFFFFFFFF) ||| i.setWidth 64 <<< 48))
@@ -132,6 +136,19 @@ def ex (b : Area) : Instr → M → Option M
       match m.ix b n o, m.ix b n (o + 8) with
       | some i, some j => some ((m.put i (vdword (m.v t) 0)).put j (vdword (m.v t) 1))
       | _, _ => none
+    else none
+  | .ldpq t t' n o, m =>
+    if t ≠ t' ∧ o % 16 = 0 ∧ o ≤ 1008 then
+      match m.ix b n o, m.ix b n (o + 8), m.ix b n (o + 16), m.ix b n (o + 16 + 8) with
+      | some i, some j, some k, some l => some ((m.setV t (ofVDwords (m.w i) (m.w j))).setV t' (ofVDwords (m.w k) (m.w l)))
+      | _, _, _, _ => none
+    else none
+  | .stpq t t' n o, m =>
+    if o % 16 = 0 ∧ o ≤ 1008 then
+      match m.ix b n o, m.ix b n (o + 8), m.ix b n (o + 16), m.ix b n (o + 16 + 8) with
+      | some i, some j, some k, some l =>
+        some ((((m.put i (vdword (m.v t) 0)).put j (vdword (m.v t) 1)).put k (vdword (m.v t') 0)).put l (vdword (m.v t') 1))
+      | _, _, _, _ => none
     else none
   | .umov .x d n i, m => if i < 2 then some (m.set d ((m.v n).extractLsb' (64 * i) 64)) else none
   | .vop op, m => (op.eval m.st).map fun x => m.setV x.1 x.2
@@ -253,6 +270,26 @@ theorem in16 {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (
   obtain ⟨r, hr, hc⟩ := hr
   exact ⟨r, List.mem_append_right _ hr, hc⟩
 
+/-- A vector at two words of the area. -/
+theorem quad_ld {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (look b s).ix b n o = some i)
+    (hj : (look b s).ix b n (o + 8) = some j) :
+    s.mem.read (s.gpr n + BitVec.ofNat 64 o) 16 = ofVDwords ((look b s).w i) ((look b s).w j) := by
+  obtain ⟨p1, p2, _⟩ := ix_some h hi
+  obtain ⟨q1, q2, _⟩ := ix_some h hj
+  rw [BitVec.ofNat_add, ← BitVec.add_assoc] at q2
+  rw [read16_dwords, q2, p2, look_wN p1, look_wN q1]
+
+theorem quad_st {b : Area} {s : State} (h : Ar b s) {n : Reg} {o i j : Nat} (hi : (look b s).ix b n o = some i)
+    (hj : (look b s).ix b n (o + 8) = some j) (x : BitVec 128) :
+    look b { s with mem := s.mem.write (s.gpr n + BitVec.ofNat 64 o) 16 x } = ((look b s).put i (vdword x 0)).put j (vdword x 1) ∧
+      Fr b s { s with mem := s.mem.write (s.gpr n + BitVec.ofNat 64 o) 16 x } := by
+  obtain ⟨p1, p2, _⟩ := ix_some h hi
+  obtain ⟨q1, q2, _⟩ := ix_some h hj
+  rw [BitVec.ofNat_add, ← BitVec.add_assoc] at q2
+  have e : x = ofVDwords (vdword x 0) (vdword x 1) := vec64_ext (by rw [vdword_ofVDwords_0]) (by rw [vdword_ofVDwords_1])
+  rw [show s.mem.write (s.gpr n + BitVec.ofNat 64 o) 16 x = _ from (congrArg (s.mem.write _ 16) e).trans (write16_dwords ..)]
+  exact put2 h p1 q1 p2 q2 _ _
+
 theorem exec_ldp {s : State} {t1 t2 n : Reg} {off : Nat} (ht : t1 ≠ t2) (ho : off % 8 = 0 ∧ off ≤ 504)
     (h1 : InRegions (s.rd ++ s.wr) (s.gpr n + BitVec.ofNat 64 off) 8)
     (h2 : InRegions (s.rd ++ s.wr) (s.gpr n + BitVec.ofNat 64 off + 8) 8) :
@@ -321,6 +358,7 @@ theorem ex_ok {b : Area} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
       simp only [exec, Size.bits, hi, ite_true, State.read, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']; exact wr ..
     · cases hx
   · cases hx; simp only [exec, State.read, BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']; exact wr ..
+  · cases hx; exact ⟨_, rfl, wr ..⟩
   · cases hx; exact ⟨_, rfl, wr ..⟩
   · cases hx; exact ⟨_, by simp only [exec, show 16 * 0 < Size.x.bits from by decide, ite_true, Nat.mul_zero, BitVec.shiftLeft_zero, Size.bits], wr ..⟩
   · cases hx; exact ⟨_, by simp only [exec, show 16 * 0 < Size.x.bits from by decide, ite_true, Nat.mul_zero, BitVec.shiftLeft_zero, Size.bits], wr ..⟩
@@ -402,6 +440,41 @@ theorem ex_ok {b : Area} {s : State} (h : Ar b s) {i : Instr} {m : M} (hx : ex b
           rw [show s.mem.write (s.gpr n + BitVec.ofNat 64 o) 16 (s.v t) = _ from
             (congrArg (s.mem.write _ 16) e).trans (write16_dwords ..)]
           exact put2 h p1 q1 p2 q2 _ _
+      · cases hx
+    · cases hx
+  · rename_i _ t t' n o
+    split at hx
+    · rename_i hc
+      split at hx
+      · rename_i i j k l hi hj hk hl
+        cases hx
+        have a16 : s.gpr n + BitVec.ofNat 64 o + 16 = s.gpr n + BitVec.ofNat 64 (o + 16) := by
+          rw [BitVec.ofNat_add, ← BitVec.add_assoc]; rfl
+        have e1 := quad_ld h hi hj
+        have e2 := quad_ld h hk hl
+        have r1 := (in16 h hi hj).2
+        have r2 := (in16 h hk hl).2
+        refine ⟨(s.setV t (s.mem.read (s.gpr n + BitVec.ofNat 64 o) 16)).setV t' (s.mem.read (s.gpr n + BitVec.ofNat 64 (o + 16)) 16), ?_, ?_⟩
+        · simp only [exec, hc, ne_eq, not_false_eq_true, and_self, ite_true, State.load, r1, a16, r2, Option.bind_some, Option.map_some]
+        · rw [e1, e2]
+          exact ⟨rfl, rfl, rfl, rfl, Unch.refl _ _ _⟩
+      · cases hx
+    · cases hx
+  · rename_i _ t t' n o
+    split at hx
+    · rename_i hc
+      split at hx
+      · rename_i i j k l hi hj hk hl
+        cases hx
+        have a16 : s.gpr n + BitVec.ofNat 64 o + 16 = s.gpr n + BitVec.ofNat 64 (o + 16) := by
+          rw [BitVec.ofNat_add, ← BitVec.add_assoc]; rfl
+        have r1 := (in16 h hi hj).1
+        have r2 := (in16 h hk hl).1
+        obtain ⟨l1, f1⟩ := quad_st h hi hj (s.v t)
+        obtain ⟨l2, f2⟩ := quad_st (h.of f1) ((M.ix_congr _ (congrFun (congrArg M.g l1) n)).trans hk) ((M.ix_congr _ (congrFun (congrArg M.g l1) n)).trans hl) (s.v t')
+        refine ⟨{ s with mem := (s.mem.write (s.gpr n + BitVec.ofNat 64 o) 16 (s.v t)).write (s.gpr n + BitVec.ofNat 64 (o + 16)) 16 (s.v t') }, ?_, ?_, f1.trans f2⟩
+        · simp only [exec, hc, and_self, ite_true, State.store, r1, a16, r2, Option.bind_some]
+        · exact l2.trans (congrArg (fun m : M => (m.put k _).put l _) l1)
       · cases hx
     · cases hx
   · split at hx

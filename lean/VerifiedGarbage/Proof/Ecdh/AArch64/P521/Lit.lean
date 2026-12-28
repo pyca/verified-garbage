@@ -11,15 +11,15 @@ meta import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
 
 /-!
-# ECDH over P-521 on AArch64, its doublings in AdvSIMD: the code as a literal
+# ECDH over P-521 on AArch64: the code as a literal
 
-As `Lit.lean` for `exchangeP521`: the literal of `exchangeP521Neon`, checked once here.
+The kernel evaluates the code for several facts about it (`Verified.lean`), so its generators are run and checked once here.
 -/
 
 @[expose] public section
 
 namespace VG
 
-materialize_code Impl.Ecdh.AArch64.exchangeP521Neon
+materialize_code Impl.Ecdh.AArch64.exchangeP521
 
 end VG

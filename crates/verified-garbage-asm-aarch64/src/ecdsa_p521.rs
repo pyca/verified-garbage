@@ -184,12 +184,12 @@ bl {vg_clear_regs_hi}
         vg_p521_verify_scalars = sym super::ecdsa_p521::vg_p521_verify_scalars::vg_p521_verify_scalars,
         vg_p521_verify_table58 = sym super::ecdsa_p521::vg_p521_verify_table58::vg_p521_verify_table58,
         vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
-        vg_p521_dbl58_neon = sym super::ecdh_p521::vg_p521_dbl58_neon::vg_p521_dbl58_neon,
-        vg_p521_dbl58_neon_tail = sym super::ecdh_p521::vg_p521_dbl58_neon_tail::vg_p521_dbl58_neon_tail,
+        vg_p521_dbl58_neon = sym super::ecdsa_p521::vg_p521_dbl58_neon::vg_p521_dbl58_neon,
+        vg_p521_dbl58_neon_tail = sym super::ecdsa_p521::vg_p521_dbl58_neon_tail::vg_p521_dbl58_neon_tail,
         vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
-        vg_p521_madd58_neon_head = sym super::ecdh_p521::vg_p521_madd58_neon_head::vg_p521_madd58_neon_head,
-        vg_p521_madd58_neon = sym super::ecdh_p521::vg_p521_madd58_neon::vg_p521_madd58_neon,
-        vg_p521_madd58_neon_tail = sym super::ecdh_p521::vg_p521_madd58_neon_tail::vg_p521_madd58_neon_tail,
+        vg_p521_madd58_neon_head = sym super::ecdsa_p521::vg_p521_madd58_neon_head::vg_p521_madd58_neon_head,
+        vg_p521_madd58_neon = sym super::ecdsa_p521::vg_p521_madd58_neon::vg_p521_madd58_neon,
+        vg_p521_madd58_neon_tail = sym super::ecdsa_p521::vg_p521_madd58_neon_tail::vg_p521_madd58_neon_tail,
         vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
         vg_p521_verify_slow = sym super::ecdsa_p521::vg_p521_verify_slow::vg_p521_verify_slow,
         vg_p521_verify_final = sym super::ecdsa_p521::vg_p521_verify_final::vg_p521_verify_final,
@@ -376,7 +376,7 @@ bl {vg_clear_regs}
         vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
         vg_p521_dbl58 = sym super::ecdh_p521::vg_p521_dbl58::vg_p521_dbl58,
         vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
-        vg_p521_madd58 = sym super::ecdh_p521::vg_p521_madd58::vg_p521_madd58,
+        vg_p521_madd58 = sym super::ecdsa_p521::vg_p521_madd58::vg_p521_madd58,
         vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
         vg_p521_verify_slow = sym super::ecdsa_p521::vg_p521_verify_slow::vg_p521_verify_slow,
         vg_p521_verify_final = sym super::ecdsa_p521::vg_p521_verify_final::vg_p521_verify_final,
@@ -554,6 +554,38 @@ pub(crate) mod vg_ecdsa_p521_verify_digits;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_add_mod_p.rs"]
 pub(crate) mod vg_p521_add_mod_p;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_dbl58_neon.rs"]
+pub(crate) mod vg_p521_dbl58_neon;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_dbl58_neon_tail.rs"]
+pub(crate) mod vg_p521_dbl58_neon_tail;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_madd58.rs"]
+pub(crate) mod vg_p521_madd58;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_madd58_neon.rs"]
+pub(crate) mod vg_p521_madd58_neon;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_madd58_neon_head.rs"]
+pub(crate) mod vg_p521_madd58_neon_head;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_madd58_neon_tail.rs"]
+pub(crate) mod vg_p521_madd58_neon_tail;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_neon_core.rs"]
+pub(crate) mod vg_p521_mul58_neon_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p521_mul58_neon_scalar.rs"]
+pub(crate) mod vg_p521_mul58_neon_scalar;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]

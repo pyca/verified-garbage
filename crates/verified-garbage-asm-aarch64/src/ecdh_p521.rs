@@ -19,112 +19,6 @@
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
 /// * None of `out`, `d`, `peer` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_ecdh_p521_neon(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
-    core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0x4e080fd9
-bl {vg_p521_ecdh_start}
-.inst 0x4e083f3e
-bl {vg_p521_ecdh_table58}
-.inst 0xf9447c01,0xf908fc01,0xf9448001,0xf9090001,0xf9448401,0xf9090401,0xf9448801,0xf9090801
-.inst 0xf9448c01,0xf9090c01,0xf9449001,0xf9091001,0xf9449401,0xf9091401,0xf9449801,0xf9091801
-.inst 0xf9449c01,0xf9091c01,0xf9404401,0xf9092001,0xf9404801,0xf9092401,0xf9404c01,0xf9092801
-.inst 0xf9405001,0xf9092c01,0xf9405401,0xf9093001,0xf9405801,0xf9093401,0xf9405c01,0xf9093801
-.inst 0xf9406001,0xf9093c01,0xf9406401,0xf9094001,0x9133a000,0xf9096c1a,0xf909701b,0x4e181e9e
-.inst 0xd2800210,0x4e081e1a
-bl {vg_p521_tback58}
-.inst 0x9114401b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9115601b,0xa9402f6a
-.inst 0xa941376c,0xa9423f6e,0xa9435373,0xf9402375,0xeb01014a,0xfa02016b,0xfa03018c,0xfa0401ad
-.inst 0xfa0501ce,0xfa0601ef,0xfa070273,0xfa080294,0xfa0902b5,0xd2800031,0x8a110030,0xeb110210
-.inst 0x9a8a2021,0x9a8b2042,0x9a8c2063,0x9a8d2084,0x9a8e20a5,0x9a8f20c6,0x9a9320e7,0x9a942108
-.inst 0x9a952129,0x93c82529,0x93c72508,0x93c624e7,0x93c524c6,0x93c424a5,0x93c32484,0x93c22463
-.inst 0x93c12442,0xd3492021,0x9110e01b,0xa9000b61,0xa9011363,0xa9021b65,0xa9032367,0xf9002369
-.inst 0x9127601b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9104801b,0xa9000b61
-.inst 0xa9011363,0xa9021b65,0xa9032367,0xf9002369,0x9128801b,0xa9400b61,0xa9411363,0xa9421b65
-.inst 0xa9432367,0xf9402369,0x9105a01b,0xa9000b61,0xa9011363,0xa9021b65,0xa9032367,0xf9002369
-.inst 0xd2800010,0xd2800031,0xf900d811,0xf900dc10,0xf900e010,0xf900e410,0xf900e810,0xf900ec10
-.inst 0xf900f010,0xf900f410,0xf900f810,0xd2800d10,0x4e081e1e
-20:
-bl {vg_p521_ecdh_digit58}
-bl {vg_p521_dbl58_neon}
-bl {vg_p521_dbl58_neon_tail}
-bl {vg_p521_dbl58_neon}
-bl {vg_p521_dbl58_neon_tail}
-bl {vg_p521_dbl58_neon}
-bl {vg_p521_dbl58_neon_tail}
-bl {vg_p521_dbl58_neon}
-bl {vg_p521_dbl58_neon_tail}
-bl {vg_p521_dbl58_neon}
-bl {vg_p521_dbl58_neon_tail}
-bl {vg_p521_madd58_neon_head}
-bl {vg_p521_madd58_neon}
-bl {vg_p521_madd58_neon_tail}
-.inst 0x4e083fd0,0xd1000610,0x4e081e1e
-cbnz x16, 20b
-.inst 0x9106c01b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9107e01b
-bl {vg_p521_sqr58}
-.inst 0x9104801b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9112001b,0xd3492030
-.inst 0xf9000370,0xd349fc30,0xf9000770,0xd3555070,0xf9000b70,0xd355fc70,0xf9000f70,0xd36180b0
-.inst 0xf9001370,0xd361fcb0,0xf9001770,0xd36db0f0,0xf9001b70,0xd36dfcf0,0xf9001f70,0xd3420530
-.inst 0xd377fe10,0xf9002370,0xd342fd30,0xf9002770,0xd34f3850,0xf9002b70,0xd34ffc50,0xf9002f70
-.inst 0xd35b6890,0xf9003370,0xd35bfc90,0xf9003770,0xd36798d0,0xf9003b70,0xd367fcd0,0xf9003f70
-.inst 0xd373c910,0xf9004370,0xd373fd10,0xf9004770,0x9107e01b,0xa9400b61,0xa9411363,0xa9421b65
-.inst 0xa9432367,0xf9402369,0x9114401b,0xd3492030,0xf9000370,0xd349fc30,0xf9000770,0xd3555070
-.inst 0xf9000b70,0xd355fc70,0xf9000f70,0xd36180b0,0xf9001370,0xd361fcb0,0xf9001770,0xd36db0f0
-.inst 0xf9001b70,0xd36dfcf0,0xf9001f70,0xd3420530,0xd377fe10,0xf9002370,0xd342fd30,0xf9002770
-.inst 0xd34f3850,0xf9002b70,0xd34ffc50,0xf9002f70,0xd35b6890,0xf9003370,0xd35bfc90,0xf9003770
-.inst 0xd36798d0,0xf9003b70,0xd367fcd0,0xf9003f70,0xd373c910,0xf9004370,0xd373fd10,0xf9004770
-.inst 0x4e183fd4,0xf9496c1a,0xf949701b,0xd133a000,0xf948b408,0xf948b809,0xf948bc0a,0xf948c00b
-.inst 0xf948c40c,0xf948c80d,0xf948cc0e,0xf948d00f,0xf948d415,0xd2800007,0xf948d802,0xab020108
-.inst 0xf948dc02,0xba020129,0xf948e002,0xba02014a,0xf948e402,0xba02016b,0xf948e802,0xba02018c
-.inst 0xf948ec02,0xba0201ad,0xf948f002,0xba0201ce,0xf948f402,0xba0201ef,0xf948f802,0xba0202b5
-.inst 0xd2800022,0xeb0200e1,0xd2803fe2,0xeb010108,0xfa010129,0xfa01014a,0xfa01016b,0xfa01018c
-.inst 0xfa0101ad,0xfa0101ce,0xfa0101ef,0xfa0202b5,0xfa0700e1,0x8a020022,0xab010108,0xba010129
-.inst 0xba01014a,0xba01016b,0xba01018c,0xba0101ad,0xba0101ce,0xba0101ef,0xba0202b5,0xf9021808
-.inst 0xf9021c09,0xf902200a,0xf902240b,0xf902280c,0xf9022c0d,0xf902300e,0xf902340f,0xf9023815
-.inst 0xf948fc08,0xf9490009,0xf949040a,0xf949080b,0xf9490c0c,0xf949100d,0xf949140e,0xf949180f
-.inst 0xf9491c15,0xd2800007,0xf9492002,0xab020108,0xf9492402,0xba020129,0xf9492802,0xba02014a
-.inst 0xf9492c02,0xba02016b,0xf9493002,0xba02018c,0xf9493402,0xba0201ad,0xf9493802,0xba0201ce
-.inst 0xf9493c02,0xba0201ef,0xf9494002,0xba0202b5,0xd2800022,0xeb0200e1,0xd2803fe2,0xeb010108
-.inst 0xfa010129,0xfa01014a,0xfa01016b,0xfa01018c,0xfa0101ad,0xfa0101ce,0xfa0101ef,0xfa0202b5
-.inst 0xfa0700e1,0x8a020022,0xab010108,0xba010129,0xba01014a,0xba01016b,0xba01018c,0xba0101ad
-.inst 0xba0101ce,0xba0101ef,0xba0202b5,0xf9026008,0xf9026409,0xf902680a,0xf9026c0b,0xf902700c
-.inst 0xf902740d,0xf902780e,0xf9027c0f,0xf9028015,0x4e080fd9
-bl {vg_p521_ecdh_finish}
-.inst 0x4e083f3e,0x910003c9
-bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
-.p2align 6",
-        vg_p521_ecdh_start = sym super::ecdh_p521::vg_p521_ecdh_start::vg_p521_ecdh_start,
-        vg_p521_ecdh_table58 = sym super::ecdh_p521::vg_p521_ecdh_table58::vg_p521_ecdh_table58,
-        vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
-        vg_p521_ecdh_digit58 = sym super::ecdh_p521::vg_p521_ecdh_digit58::vg_p521_ecdh_digit58,
-        vg_p521_dbl58_neon = sym super::ecdh_p521::vg_p521_dbl58_neon::vg_p521_dbl58_neon,
-        vg_p521_dbl58_neon_tail = sym super::ecdh_p521::vg_p521_dbl58_neon_tail::vg_p521_dbl58_neon_tail,
-        vg_p521_madd58_neon_head = sym super::ecdh_p521::vg_p521_madd58_neon_head::vg_p521_madd58_neon_head,
-        vg_p521_madd58_neon = sym super::ecdh_p521::vg_p521_madd58_neon::vg_p521_madd58_neon,
-        vg_p521_madd58_neon_tail = sym super::ecdh_p521::vg_p521_madd58_neon_tail::vg_p521_madd58_neon_tail,
-        vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
-        vg_p521_ecdh_finish = sym super::ecdh_p521::vg_p521_ecdh_finish::vg_p521_ecdh_finish,
-        vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
-    )
-}
-
-/// ECDH over P-521 (the ECC CDH primitive of SP 800-56A §5.7.1.2): validates the peer's public key at `peer` (SP 800-56A §5.6.2.3.3: the uncompressed form of SEC 1 §2.3.3, `04` then `x` and `y` in 66 bytes each, most significant first, both below `p`, on the curve), and writes the x-coordinate of `dQ` (66 bytes, most significant first) for the private key `d` at `d` (66 bytes, most significant first) to `*out`, and returns 1; or writes zeros and returns 0 if `peer` is not a valid public key, `d` is not in `[1, n-1]`, or `dQ` is the point at infinity.
-///
-/// Contract: `VG.Spec.Ecdh.Instance.exchangeContract`. Constant time but for the peer's public key: timing may depend on the pointers and the contents of `peer`, not on the private key.
-///
-/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
-///
-/// # Safety
-///
-/// * `out` must be valid for reads and writes of 66 bytes.
-/// * `d` must be valid for reads of 66 bytes.
-/// * `peer` must be valid for reads of 133 bytes.
-/// * `scratch` must be valid for reads and writes of 8192 bytes.
-/// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
-/// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may overlap the 64 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
-#[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdh_p521(out: *mut [u8; 66], d: *const [u8; 66], peer: *const [u8; 133], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x4e080fd9
@@ -144,23 +38,64 @@ bl {vg_p521_tback58}
 .inst 0x9a8a2021,0x9a8b2042,0x9a8c2063,0x9a8d2084,0x9a8e20a5,0x9a8f20c6,0x9a9320e7,0x9a942108
 .inst 0x9a952129,0x93c82529,0x93c72508,0x93c624e7,0x93c524c6,0x93c424a5,0x93c32484,0x93c22463
 .inst 0x93c12442,0xd3492021,0x9110e01b,0xa9000b61,0xa9011363,0xa9021b65,0xa9032367,0xf9002369
-.inst 0x9127601b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9104801b,0xa9000b61
-.inst 0xa9011363,0xa9021b65,0xa9032367,0xf9002369,0x9128801b,0xa9400b61,0xa9411363,0xa9421b65
-.inst 0xa9432367,0xf9402369,0x9105a01b,0xa9000b61,0xa9011363,0xa9021b65,0xa9032367,0xf9002369
-.inst 0xd2800010,0xd2800031,0xf900d811,0xf900dc10,0xf900e010,0xf900e410,0xf900e810,0xf900ec10
-.inst 0xf900f010,0xf900f410,0xf900f810,0xd2800d10,0x4e081e1e
+.inst 0x4e183fd0,0x4e181e09,0xd2800021,0xd2800002,0x928000a3,0x92800704,0x92800725,0x92800006
+.inst 0xd346fcc6,0xd341fcc7,0x4e081c3b,0x4e181c5b,0x4e081c7c,0x4e181c5c,0x4e081c9d,0x4e181cbd
+.inst 0x4e081cde,0x4e181cde,0x4e081cdf,0x4e181cff,0x9118001a,0xd2800081,0xd3461422,0xd1001043
+.inst 0xd1002444,0xd2800125,0xd34718a5,0xd10010a5,0xa9110f43,0xa9120f43,0xa9131743,0xa9140f44
+.inst 0xa9150f43,0xd28001c1,0xd3461422,0xd1003843,0xd1007444,0xd28003a5,0xd34718a5,0xd10038a5
+.inst 0xa9160f43,0xa9170f43,0xa9181743,0xa9190f44,0xa91a0f43,0xd28002c1,0xd3461422,0xd1005843
+.inst 0xd100b444,0xd28005a5,0xd34718a5,0xd10058a5,0xa91b0f43,0xa91c0f43,0xa91d1743,0xa91e0f44
+.inst 0xa91f0f43,0x9127601b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x910ea01b
+.inst 0xa9000b61,0xa9011363,0xa9021b65,0xa9032367,0xf9002369,0x9128801b,0xa9400b61,0xa9411363
+.inst 0xa9421b65,0xa9432367,0xf9402369,0x910fc01b,0xa9000b61,0xa9011363,0xa9021b65,0xa9032367
+.inst 0xf9002369,0xd2800d10,0x4e181e08,0x910ea010,0xad400600,0xad410e02,0x3dc01204,0x6e014005
+.inst 0x6e044066,0x6e014027,0x4ec73810,0x4ec53a11,0x6e024212,0x4ec63873,0x4ec578d4,0x6e024055
+.inst 0x6efd4696,0x4e3e1cb7,0x6f461637,0x4e3e1c58,0x6f461658,0x4e3f1cd9,0x6f461679,0x4e3e1e1a
+.inst 0x4ef68741,0x4e3e1c60,0x6f4616a0,0x4f4356e7,0x4f435714,0x4f435725,0x4f435431,0x4f435402
+.inst 0x3d823407,0x3d823814,0x3d823c05,0x3d824011,0x3d824402,0xad429a12,0xad43c213,0x6e06409a
+.inst 0x6e1340d6,0x6e134263,0x4ed23b55,0x6e164357,0x4ed03878,0x4ed27a19,0x6e1642c1,0x6efd4720
+.inst 0x4e3e1e47,0x6f4616a7,0x4e3e1ed4,0x6f4616f4,0x4e3f1e05,0x6f461705,0x4e3e1f51,0x4ee08622
+.inst 0x4e3e1c64,0x6f461424,0x4f4354e6,0x4f435693,0x4f4354b9,0x4f435452,0x4f435495,0xad094c06
+.inst 0xad0a4819,0x3d805815,0x3dc23400,0x3dc23801,0x3dc23c02,0x3dc24003,0x3dc24404,0x3d812000
+.inst 0x3d812401,0x3d812802,0x3d812c03,0x3d813004,0x3dc04800,0x6f7d0401,0x3dc04c02,0x6f7d0443
+.inst 0x3dc05004,0x6f7d0485,0x3dc05406,0x6f7d04c7,0x3dc05810,0x6f7d0611,0x4f415432,0x4f415473
+.inst 0x4f4154b4,0x4f4154f5,0x4f415636,0x4ed23ab7,0x6e1342b8,0x4ed43ad9,0x4ed27a9a,0x6e134260
+.inst 0x6efd4742,0x4e3e1e44,0x6f4616e4,0x4e3e1e66,0x6f461706,0x4e3f1e90,0x6f461730,0x4e3e1ea1
+.inst 0x4ee28423,0x4e3e1ec5,0x6f461405,0x4f435487,0x4f4354d1,0x4f43561a,0x4f435472,0x4f4354b7
+.inst 0xad0bc407,0xad0cc81a,0x3d806c17,0x6f00e400,0x3d801400,0x3d801800,0x3d801c00,0x3d802000
+.inst 0x3d802400,0x3d815400,0x3d815800,0x3d815c00,0x3d816000,0x3d816400,0x3d816800,0x3d816c00
+.inst 0x3d817000,0x3d817400,0x3d817800,0x3d817c00,0x3d818000,0x3d818400,0xd2800110,0xf9004010
+.inst 0xf902c010,0xf9030010,0xf9030410,0xf9030c10
+bl {vg_p521_start58}
 20:
+.inst 0x91080018,0x91100019,0x9118001a
+bl {vg_p521_double58}
+bl {vg_p521_double58}
+bl {vg_p521_double58}
+bl {vg_p521_double58}
+bl {vg_p521_double58}
 bl {vg_p521_ecdh_digit58}
-bl {vg_p521_dbl58}
-bl {vg_p521_dbl58}
-bl {vg_p521_dbl58}
-bl {vg_p521_dbl58}
-bl {vg_p521_dbl58}
-bl {vg_p521_madd58}
-.inst 0x4e083fd0,0xd1000610,0x4e081e1e
+bl {vg_p521_add58}
+.inst 0x4e183d10,0xd1000610,0x4e181e08
 cbnz x16, 20b
-.inst 0x9106c01b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9107e01b
+.inst 0x4e183d30,0x4e181e1e,0xf9425810,0xd343fe10,0xf9009010,0xf9424010,0xd343fe10,0xf9009410
+.inst 0xf9424410,0xd343fe10,0xf9009810,0xf9425c10,0xd343fe10,0xf9009c10,0xf9424810,0xd343fe10
+.inst 0xf900a010,0xf9424c10,0xd343fe10,0xf900a410,0xf9426010,0xd343fe10,0xf900a810,0xf9425010
+.inst 0xd343fe10,0xf900ac10,0xf9425410,0xd343fe10,0xf900b010,0xf942c010,0xd343fe10,0xf900d810
+.inst 0xf942a810,0xd343fe10,0xf900dc10,0xf942ac10,0xd343fe10,0xf900e010,0xf942c410,0xd343fe10
+.inst 0xf900e410,0xf942b010,0xd343fe10,0xf900e810,0xf942b410,0xd343fe10,0xf900ec10,0xf942c810
+.inst 0xd343fe10,0xf900f010,0xf942b810,0xd343fe10,0xf900f410,0xf942bc10,0xd343fe10,0xf900f810
+.inst 0xd2800010,0xd2800031,0xf900b411,0xf900b810,0xf900bc10,0xf900c010,0xf900c410,0xf900c810
+.inst 0xf900cc10,0xf900d010,0xf900d410,0x9106c01b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367
+.inst 0xf9402369,0xd37ff830,0x8b100021,0xd37ff850,0x8b100042,0xd37ff870,0x8b100063,0xd37ff890
+.inst 0x8b100084,0xd37ff8b0,0x8b1000a5,0xd37ff8d0,0x8b1000c6,0xd37ff8f0,0x8b1000e7,0xd37ff910
+.inst 0x8b100108,0xd37ff930,0x8b100129,0x9107e01b
 bl {vg_p521_sqr58}
+.inst 0x9105a01b,0xa9402f6a,0xa941376c,0xa9423f6e,0xa9435373,0xf9402375,0x9104801b,0xa9400b61
+.inst 0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0xd37ff830,0x8b100021,0xd37ff850,0x8b100042
+.inst 0xd37ff870,0x8b100063,0xd37ff890,0x8b100084,0xd37ff8b0,0x8b1000a5,0xd37ff8d0,0x8b1000c6
+.inst 0xd37ff8f0,0x8b1000e7,0xd37ff910,0x8b100108,0xd37ff930,0x8b100129,0x9104801b
+bl {vg_p521_mul58}
 .inst 0x9104801b,0xa9400b61,0xa9411363,0xa9421b65,0xa9432367,0xf9402369,0x9112001b,0xd3492030
 .inst 0xf9000370,0xd349fc30,0xf9000770,0xd3555070,0xf9000b70,0xd355fc70,0xf9000f70,0xd36180b0
 .inst 0xf9001370,0xd361fcb0,0xf9001770,0xd36db0f0,0xf9001b70,0xd36dfcf0,0xf9001f70,0xd3420530
@@ -191,31 +126,33 @@ bl {vg_p521_sqr58}
 bl {vg_p521_ecdh_finish}
 .inst 0x4e083f3e,0x910003c9
 bl {vg_clear_regs}
-.inst 0x9100013e,0x11000000,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x6e1807e8,0x6e1807e9,0x11000000,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_p521_ecdh_start = sym super::ecdh_p521::vg_p521_ecdh_start::vg_p521_ecdh_start,
         vg_p521_ecdh_table58 = sym super::ecdh_p521::vg_p521_ecdh_table58::vg_p521_ecdh_table58,
         vg_p521_tback58 = sym super::ecdh_p521::vg_p521_tback58::vg_p521_tback58,
+        vg_p521_start58 = sym super::ecdh_p521::vg_p521_start58::vg_p521_start58,
+        vg_p521_double58 = sym super::ecdh_p521::vg_p521_double58::vg_p521_double58,
         vg_p521_ecdh_digit58 = sym super::ecdh_p521::vg_p521_ecdh_digit58::vg_p521_ecdh_digit58,
-        vg_p521_dbl58 = sym super::ecdh_p521::vg_p521_dbl58::vg_p521_dbl58,
-        vg_p521_madd58 = sym super::ecdh_p521::vg_p521_madd58::vg_p521_madd58,
+        vg_p521_add58 = sym super::ecdh_p521::vg_p521_add58::vg_p521_add58,
         vg_p521_sqr58 = sym super::ec_p521::vg_p521_sqr58::vg_p521_sqr58,
+        vg_p521_mul58 = sym super::ec_p521::vg_p521_mul58::vg_p521_mul58,
         vg_p521_ecdh_finish = sym super::ecdh_p521::vg_p521_ecdh_finish::vg_p521_ecdh_finish,
         vg_clear_regs = sym super::camellia::vg_clear_regs::vg_clear_regs,
     )
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_p521_add58.rs"]
+pub(crate) mod vg_p521_add58;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_dbl58.rs"]
 pub(crate) mod vg_p521_dbl58;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_dbl58_neon.rs"]
-pub(crate) mod vg_p521_dbl58_neon;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_dbl58_neon_tail.rs"]
-pub(crate) mod vg_p521_dbl58_neon_tail;
+#[path = "internal/vg_p521_double58.rs"]
+pub(crate) mod vg_p521_double58;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_ecdh_digit58.rs"]
@@ -234,28 +171,16 @@ pub(crate) mod vg_p521_ecdh_start;
 pub(crate) mod vg_p521_ecdh_table58;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_madd58.rs"]
-pub(crate) mod vg_p521_madd58;
+#[path = "internal/vg_p521_fin58.rs"]
+pub(crate) mod vg_p521_fin58;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_madd58_neon.rs"]
-pub(crate) mod vg_p521_madd58_neon;
+#[path = "internal/vg_p521_mulfin58.rs"]
+pub(crate) mod vg_p521_mulfin58;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_madd58_neon_head.rs"]
-pub(crate) mod vg_p521_madd58_neon_head;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_madd58_neon_tail.rs"]
-pub(crate) mod vg_p521_madd58_neon_tail;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58_neon_core.rs"]
-pub(crate) mod vg_p521_mul58_neon_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul58_neon_scalar.rs"]
-pub(crate) mod vg_p521_mul58_neon_scalar;
+#[path = "internal/vg_p521_start58.rs"]
+pub(crate) mod vg_p521_start58;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_tback58.rs"]

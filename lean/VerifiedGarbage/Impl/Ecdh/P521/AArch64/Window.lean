@@ -2,11 +2,11 @@ module
 
 public import VerifiedGarbage.Impl.Ecdh.AArch64.WithMul
 public import VerifiedGarbage.Impl.Ecdsa.P521.AArch64
-public import VerifiedGarbage.Impl.Fe58.AArch64.P521
+public import VerifiedGarbage.Impl.Fe58.AArch64.P521Hybrid
 
 /-! # P-521 ECDH in nine 58-bit limbs
 
-`[k]P` by `Impl/Fe58/AArch64/P521.lean`, whose area is the working space from byte 3304, where the
+`[k]P` by `Impl/Fe58/AArch64/P521Hybrid.lean` on the table of `Impl/Fe58/AArch64/P521.lean`, whose area is the working space from byte 3304, where the
 numbered slots end: the table's sums, one inversion for their affine coordinates,
 and the main loop, which takes the scalar's 105 odd digits. An invalid scalar
 executes as any other, and the final range check rejects it.
@@ -32,11 +32,11 @@ def tableF (c : Cfg) : Prog isa :=
   .call "vg_p521_ecdh_table58" <|
     .seq (.block [.vop (.dup .d2 .v25 .x30)]) <| .seq (table c 16 603 3304) (.block [.umov .x .x30 .v25 0])
 
-/-- `[k]P` up to its sign, by the doubling `D` and the mixed addition `A`: its affine `x` is `RX / RZ`. -/
-def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
+/-- `[k]P` up to its sign: its affine `x` is `RX / RZ`. -/
+def multiply (c : Cfg) : Prog isa :=
   .seq (tableF c) <|
   .seq (.block (copy 9 (at_ 18 3304) (c.sl K) ++ copy 9 (at_ 19 3304) (c.sl MN))) <|
-  .seq (near (.seq (Fe58.AArch64.tbackL 16) (Fe58.AArch64.mult D A)) 603 3304) <|
+  .seq (near (.seq (Fe58.AArch64.tbackL 16) Fe58.AArch64.Hyb.multH) 603 3304) <|
   .block (Mont.AArch64.P521.add (c.sl RX) (at_ 16 3304) (at_ 17 3304) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 18 3304) (at_ 19 3304))
 
 /-- `c` as a function that the variants of its caller share, for code that saves or restores `x30` with the registers that
@@ -48,12 +48,9 @@ def part (name : String) (c : Prog isa) : Prog isa :=
     .seq c (.block [.vop (.dup .d2 .v25 .x30), .umov .x .x30 .v21 0])) <|
   .block [.umov .x .x30 .v25 0]
 
-/-- ECDH, its doublings `D` and its mixed additions `A`; what comes before and after the multiplication are functions that
-both variants call. -/
-def exchange (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
-  .seq (part "vg_p521_ecdh_start" (Cfg.exchangeFront p521)) <| .seq (multiply p521 D A)
+/-- ECDH; what comes before and after the multiplication are functions. -/
+def code : Prog isa :=
+  .seq (part "vg_p521_ecdh_start" (Cfg.exchangeFront p521)) <| .seq (multiply p521)
     (part "vg_p521_ecdh_finish" (.seq p521.pPow (Cfg.middle p521)))
-
-def code : Prog isa := exchange
 
 end VG.Impl.Ecdh.AArch64.P521Window

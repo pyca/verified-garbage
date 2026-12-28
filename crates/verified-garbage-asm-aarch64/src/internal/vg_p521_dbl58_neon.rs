@@ -156,6 +156,6 @@ bl {vg_p521_mul58_neon_scalar}
 .inst 0x9100037e,0x3dc1b408,0x3dc1b809,0x3dc1bc0a,0x3dc1c00b,0x3dc1c40c,0x3dc1c80d,0x3dc1cc0e
 .inst 0x3dc1d00f,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_p521_mul58_neon_scalar = sym crate::ecdh_p521::vg_p521_mul58_neon_scalar::vg_p521_mul58_neon_scalar,
+        vg_p521_mul58_neon_scalar = sym crate::ecdsa_p521::vg_p521_mul58_neon_scalar::vg_p521_mul58_neon_scalar,
     )
 }

@@ -4,6 +4,10 @@ public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Area
 public import VerifiedGarbage.Proof.Weierstrass.PointFacts
 public import VerifiedGarbage.Proof.Mont.AArch64.P521
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Mult
+import VerifiedGarbage.Proof.Framework.AArch64.VecLow
+import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
+import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 public import VerifiedGarbage.Proof.Ecdh.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdh.AArch64.WithMul
@@ -11,10 +15,13 @@ public import VerifiedGarbage.Proof.Fe58.AArch64.Det
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Contract
 public import VerifiedGarbage.Impl.Ecdh.P521.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.LaneCaller
+meta import VerifiedGarbage.Proof.Framework.AArch64.LaneSymTaint
+meta import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 meta import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 meta import VerifiedGarbage.Impl.Ecdh.P521.AArch64
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
+meta import VerifiedGarbage.Proof.Framework.AArch64.VecLow
 public import VerifiedGarbage.Proof.EcKey.AArch64.Scrub
 import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Spec.Ecdh.P521
@@ -38,12 +45,14 @@ open VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Proof.Weierstrass VG.Proof.Weierstra
 open VG.Spec.Weierstrass
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
+private theorem prime_Pr : Impl.Mont.AArch64.P521.prime = Hyb.Pr := by decide +kernel
+
 theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 3304 + 8 * 180)
     (hk : (instrs (table c 16 603 3304)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {A : Area} {D : Prog isa} (hD : DblOk c.C A D) {Ad : Prog isa} (hAd : MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c)) (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A) (hAn : 603 + 2 < A.n)
+    (H : Crv c.C) {A : Area} {base : Addr} {s : State} (hs : Scr s base (size c)) (hA : A.base = base + BitVec.ofNat 64 3304) (ho : InWork 3304 A) (hAn : 603 + 2 < A.n)
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    WP isa (multiply c D Ad) s fun t => Part (mulWN c A.n 3304) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
+    WP isa (multiply c) s fun t => Part (mulWN c A.n 3304) base s t ∧ sv c base t RZ < c.C.p ∧ ∃ X Y Z, tmv c.C c.n base t (c.sl RX) = X ∧ tmv c.C c.n base t (c.sl RZ) = Z * Z ∧
       (1 ≤ sv c base s K → sv c base s K < c.C.n → P ≠ .infinity ∧ InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P)) := by
   have hone : tmv c.C c.n base s (c.sl ONEP) = 1 := by
     show toM _ _ (wordsVal s.mem base (c.sl ONEP) c.n) = 1
@@ -75,7 +84,7 @@ theorem main_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.
     fun s9 ⟨⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩, _⟩ => ?_)
   · have s8 (n : Nat) (h : n < 67) : Sm m n (look A s8) n := fun i hi => hm _ (by omega)
     have t8 := t8.sm (by decide) fun n _ h => s8 n h
-    refine T.seq (T.mono (tbackL_ok H hL hLn hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (mult_ok H hD hAd hP hP0 hb t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
+    refine T.seq (T.mono (tbackL_ok H hL hLn hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (Hyb.multH_ok H (hp.symm.trans prime_Pr) hP hP0 hb t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
     · exact ((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 19 (by decide)))).trans v8
     · have h := h2.r
       rw [((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 18 (by decide)))).trans v7] at h
@@ -104,13 +113,12 @@ structure Mulled (c : Cfg) (base : Addr) (P : Point c.C) (s t : State) : Prop wh
 
 theorem multiply_ok {c : Cfg} (hc : CfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AArch64.P521.prime = c.C.p) (hw : ∀ w ∈ chainWc c, w.1 + w.2 ≤ 3304 + 8 * 180)
     (hk : (instrs (table c 16 603 3304)).all (fun i => !vclobbers i .v25) = true)
-    (H : Crv c.C) {D : Prog isa} (hD : ∀ A : Area, A.n = 611 → DblOk c.C A D) {Ad : Prog isa}
-    (hAd : ∀ A : Area, A.n = 611 → MaddOk c.C A Ad) {base : Addr} {s : State} (hs : Scr s base (size c))
+    (H : Crv c.C) {base : Addr} {s : State} (hs : Scr s base (size c))
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
-    WP isa (multiply c D Ad) s (Mulled c base P s) := by
+    WP isa (multiply c) s (Mulled c base P s) := by
   obtain ⟨A, hA, hAn⟩ : ∃ A : Area, A.base = base + 3304#64 ∧ A.n = 611 := ⟨⟨base + 3304#64, 611, by decide, by decide⟩, rfl, rfl⟩
-  refine WP.mono (main_ok hc h9 hp hw hk H (hD A hAn) (hAd A hAn) hs hA ⟨by decide, by decide, by rw [hAn]⟩ (by omega) F hP hrep) fun s1 ⟨k, l, q⟩ => ⟨?_, l, q⟩
+  refine WP.mono (main_ok hc h9 hp hw hk H hs hA ⟨by decide, by decide, by rw [hAn]⟩ (by omega) F hP hrep) fun s1 ⟨k, l, q⟩ => ⟨?_, l, q⟩
   rw [hAn] at k
   exact k
 
@@ -193,7 +201,7 @@ end VG.Proof.Ecdh.AArch64.P521.Window
 P-521 is a curve the proof supports (`p521_ok`, given the inversions' soundness `InvSounds`, and `Law` for its group
 law, which the registration file supplies: `Proof.P521.law` and `invSound_of_toM`), so `exchange_ok`
 gives the contract's postcondition and that the callee-saved registers are
-restored; no instruction writes `sp` or a callee-saved SIMD register. Constant time by taint tracking: the only branches are on
+restored; no instruction writes `sp`, or a callee-saved SIMD register but the high halves of `v8` and `v9`. Constant time by taint tracking: the only branches are on
 loop counters, and every address is an argument plus a constant or a counter,
 so not even the peer's key (which the contract would let leak) affects timing.
 -/
@@ -228,18 +236,16 @@ theorem last_v21 : (instrs (.seq p521.pPow (Impl.Ecdh.AArch64.Cfg.middle p521)))
 
 /-- The exchange computes the specification. -/
 theorem exchange_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hK : Weierstrass.KilledByN Spec.P521.curve) {D Ad : Prog isa}
-    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
-    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
+    (hK : Weierstrass.KilledByN Spec.P521.curve)
     (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521)) (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521))
-    {s : State} (hs : EPreX p521 [] s) : WP isa (P521Window.exchange D Ad) s (EFin p521 s) := by
+    {s : State} (hs : EPreX p521 [] s) : WP isa P521Window.code s (EFin p521 s) := by
   have hc := p521_ok hI
   have H := crv hL hO hc.am3
   have a := Fe58.AArch64.Joint.partIn_around s
   refine WP.seq (WP.mono (Fe58.AArch64.Joint.part_ok front_v21 (Q := fun t => ∃ g P, EMid p521 [] s t g P)
     (WP.mono (exchangeFront_ok (c := p521) hc hL (by decide +kernel) hmc hmu (Window.around_pre a hs)) fun u ⟨g, P, h⟩ =>
       ⟨g, P, Window.around_mid a h⟩)) fun s1 ⟨g, P, h⟩ => ?_)
-  refine WP.seq (WP.mono (Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) Window.table_v25 H (hD H) (hAd H) h.scr
+  refine WP.seq (WP.mono (Window.multiply_ok hc rfl (by decide +kernel) (by decide +kernel) Window.table_v25 H h.scr
     h.fixed h.onC h.rep) fun s2 m => ?_)
   refine Fe58.AArch64.Joint.part_ok last_v21 (WP.seq (WP.mono (Window.invert_ok hc rfl H hK h.scr h.fixed h.onC
     (Window.around_mulled (Fe58.AArch64.Joint.partIn_around s2) m)) fun t p => WP.mono (h.fin t p) fun u ⟨e1, e2, e3⟩ => ?_))
@@ -249,48 +255,36 @@ theorem exchange_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AAr
   rw [o]
   exact e3
 
-/-- The exchange, with its multiplication's doublings by `D` and mixed additions by `Ad`, which keeps `v8`–`v15` (`hv`). -/
-theorem ecdh_with (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
-    (hK : Weierstrass.KilledByN Spec.P521.curve) {D Ad : Prog isa}
-    (hD : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.DblOk Spec.P521.curve A D)
-    (hAd : Fe58.AArch64.Crv Spec.P521.curve → ∀ A : Fe58.AArch64.Area, A.n = 611 → Fe58.AArch64.MaddOk Spec.P521.curve A Ad)
-    (hnf : (P521Window.exchange D Ad).noFrames = true)
-    (hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521)) (hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521))
-    (hv : ∀ {s t s'}, Exec isa (P521Window.exchange D Ad) s t s' →
-      ∀ r ∈ preservedV, (s'.v r).extractLsb' 0 64 = (s.v r).extractLsb' 0 64)
-    (s : State) (hs : ecdhAArch64.pre s) :
-    ∃ t s', Exec isa (P521Window.exchange D Ad) s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
-  have hc := p521_ok hI
-  have hp := pre_of hs
-  obtain ⟨t, s', he, hsv, hun, hpost⟩ := regionModel.wp_narrow (s := s) (r := s.rd) (w := s.wr) (Q := EFin p521 s)
-    (exchange_ok hL hI hO hK hD hAd hmc hmu hp.toX)
-    ((Covers.refl _).append (Covers.refl _)) (Covers.refl _) hnf (.inr callsKeepMem) fun _ _ _ _ _ _ hp => hp
-  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hv he⟩, post_of hpost⟩
-  by_cases h : r ∈ untouched
-  · exact hun r h
-  · exact hsv r (by revert h; revert r; decide)
-
 theorem ecdh_a64 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve)
     (s : State) (hs : ecdhAArch64.pre s) : ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhAArch64.post s s' := by
   -- In steps: elaborated in one term, the unifier would compare P-521's
   -- terms before the literals' facts are known.
-  have hv : exchangeP521.allInstrs keepsV = true := by lit_decide
+  have hv : exchangeP521.allInstrs keepsVLow = true := by lit_decide
   have hmc : CallsKeep (Impl.Ecdh.AArch64.Cfg.middle p521) :=
     callsKeep_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
   have hmu : KeepsUntouched (Impl.Ecdh.AArch64.Cfg.middle p521) :=
     keepsUntouched_ofK (c := Impl.Ecdh.AArch64.Cfg.middle p521) (by lit_decide)
   have hnf : exchangeP521.noFrames = true := by lit_decide
-  exact ecdh_with hL hI hO hK (fun H _ _ => VG.Proof.Fe58.AArch64.dbl1_dok H) (fun H _ _ => VG.Proof.Fe58.AArch64.maddF_mok H) hnf hmc hmu (fun he => Exec.preservedV he hv) s hs
+  have hp := pre_of hs
+  obtain ⟨t, s', he, hsv, hun, hpost⟩ := regionModel.wp_narrow (s := s) (r := s.rd) (w := s.wr) (Q := EFin p521 s)
+    (exchange_ok hL hI hO hK hmc hmu hp.toX)
+    ((Covers.refl _).append (Covers.refl _)) (Covers.refl _) hnf (.inr callsKeepMem) fun _ _ _ _ _ _ hp => hp
+  refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, Exec.preservedV_low he hv⟩, post_of hpost⟩
+  by_cases h : r ∈ untouched
+  · exact hun r h
+  · exact hsv r (by revert h; revert r; decide)
 
+/-- In constant time, by the analysis where a write of a vector register makes only that one secret: the loop's count and the
+output's address stay in the high halves of `v8` and `v9` across the multiplication. -/
 theorem ecdh_ct : ConstantTime isa ecdhAArch64.pre ecdhAArch64.pub exchangeP521 :=
-  LaneTaint.constantTime (Taint.ofRegs [.x0, .x1, .x2, .x3])
-    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsp⟩ => ⟨hsp, fun r hr => by
+  VG.Taint.constantTime (A := taintLS []) (LaneTaint.ofRegs [.x0, .x1, .x2, .x3])
+    (fun _ _ _ _ ⟨h0, h1, h2, h3, hsp⟩ => LaneSymTaint.agree_ofRegs ⟨⟨hsp, fun r hr => by
       simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact h0
       · exact h1
       · exact h2
-      · exact h3⟩) (by taint_decide)
+      · exact h3⟩, fun _ hn => absurd hn List.not_mem_nil⟩) (by taint_decide)
 
 theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.AArch64.InvSounds) (hO : Weierstrass.PrimeOrder Spec.P521.curve)
     (hK : Weierstrass.KilledByN Spec.P521.curve) :

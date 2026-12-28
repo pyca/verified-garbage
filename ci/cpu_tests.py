@@ -372,10 +372,6 @@ GROUPS = {
             "wycheproof::ecdsa_p521::ecdsa_secp521r1_sha512_p1363_test",
         ],
     },
-    "ecdh_p521": {
-        "lib": [],
-        "tests": ["cavp::ecdh_p521", "wycheproof::ecdh_p521"],
-    },
     "ecdsa_p521": {
         "lib": [],
         "tests": ["wycheproof::ecdsa_p521"],

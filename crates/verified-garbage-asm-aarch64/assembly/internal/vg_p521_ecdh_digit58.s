@@ -5,8 +5,6 @@
 // gives.
 
 vg_p521_ecdh_digit58:
-	umov x14, v30.d[0]
-	umov x15, v30.d[1]
 	add x27, x0, #1080
 	ldp x1, x2, [x27, #0]
 	ldp x3, x4, [x27, #16]
@@ -431,7 +429,5 @@ vg_p521_ecdh_digit58:
 	stp x5, x6, [x27, #32]
 	stp x7, x8, [x27, #48]
 	str x9, [x27, #64]
-	mov v30.d[0], x14
-	mov v30.d[1], x15
 	ret
 	.p2align 6
