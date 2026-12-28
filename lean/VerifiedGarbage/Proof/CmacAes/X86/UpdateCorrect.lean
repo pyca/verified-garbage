@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.CmacAes.X86.UpdateLoop
 public import VerifiedGarbage.Proof.Aes.X86.Chain
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Cmac.Spec
@@ -62,7 +63,7 @@ theorem ret_read {s₀ : State} (hp : UPre s₀) {m : Mem}
     · exact hp.ret_stk) (by decide)
 
 theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ (N s₀) s) :
-    WP isa (.block (restore 5)) s fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+    WP isa (.block (restore 5)) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ updateX86.post s₀ s' := by
   have hsc : (arg s₀ 5).toNat + 2176 ≤ 2 ^ 32 := hp.scr_fit
   have rdwr : s.rd ++ s.wr = [schR s₀, dataR s₀, argsR s₀, stR s₀, scrR s₀] := by
     rw [h.rd, h.wr, hp.rd, hp.wr]; rfl
@@ -79,7 +80,7 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ (
   · have hb := saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, rdwr]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, ?_⟩
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp, ?_⟩, ?_⟩
   · rw [r₂.mem, u₁.mem]; exact ret_read hp h.frame
   · show Spec.Aes.bytesAt s₂.mem ((St s₀).setWidth 64) 16 = Spec.Cmac.chain (ciph s₀) _ (blks s₀)
     rw [r₂.mem, u₁.mem, h.state, List.take_of_length_le (by simp [Spec.Cmac.blocksAt])]
@@ -96,7 +97,7 @@ theorem mid_wp {s₀ : State} (hp : UPre s₀) {s₁ : State} (h : LInv s₀ 0 s
     exact loop_ok v hp (by omega_using [hn]) h
 
 theorem updateCalls_wp {s₀ : State} (h0 : updateX86.pre s₀) :
-    WP isa (updateCalls v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+    WP isa (updateCalls v.callee) s₀ fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ updateX86.post s₀ s' := by
   have hp := UPre.of h0
   exact WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ =>
     WP.seq (WP.mono (mid_wp v hp h₁ hz) fun _ h₂ => epilogue_wp hp h₂))
@@ -161,7 +162,7 @@ theorem chainMid_wp {c : Impl.Aes.X86.Chain} (hc : ChainOk c) {s₀ : State} (hp
     exact hI.2
 
 theorem updateChain_wp {c : Impl.Aes.X86.Chain} (hc : ChainOk c) {s₀ : State} (h0 : updateX86.pre s₀) :
-    WP isa (updateChain c) s₀ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+    WP isa (updateChain c) s₀ fun s' => (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ updateX86.post s₀ s' := by
   have hp := UPre.of h0
   refine WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ => WP.seq (WP.mono ?_ fun _ h₂ => epilogue_wp hp h₂))
   have ev : isa.eval .e s₁ = some (decide (N s₀ = 0)) := by
@@ -176,11 +177,26 @@ theorem update_cases (c : Impl.Aes.X86.Ctr32) :
     (∃ k, Impl.Aes.X86.Chain.of c.name = some k ∧ update c = updateChain k) ∨ update c = updateCalls c :=
   Proof.Aes.X86.Chain.choose_cases _ _ _
 
+/-- No instruction of `vg_cmac_aes_update`, or of the function it calls,
+writes `ebp`. -/
+theorem update_fp : noFp (update v.callee) = true := by
+  rcases update_cases v.callee with ⟨c, h, e⟩ | e <;> rw [e]
+  · unfold Impl.Aes.X86.Chain.of at h
+    split at h
+    · cases Option.some.inj h; lit_decide
+    · split at h
+      · cases Option.some.inj h; lit_decide
+      · exact absurd h (fun h => nomatch h)
+  · have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+    simp only [noFp, updateCalls, body, ctrCall, Code.all, hv, Bool.and_true]
+    decide
+
 /-- `vg_cmac_aes_update` over `v`, whichever chaining it is. -/
 theorem update_wp {s₀ : State} (h0 : updateX86.pre s₀) :
     WP isa (update v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ updateX86.post s₀ s' := by
+  refine WP.of_fp (update_fp v) ?_
   rcases update_cases v.callee with ⟨c, h, e⟩ | e <;> rw [e]
-  · exact updateChain_wp (of_ok h) h0
-  · exact updateCalls_wp v h0
+  · exact (updateChain_wp (of_ok h) h0).mono fun _ ⟨abi, q⟩ hbp => ⟨abi hbp, q⟩
+  · exact (updateCalls_wp v h0).mono fun _ ⟨abi, q⟩ hbp => ⟨abi hbp, q⟩
 
 end VG.Proof.CmacAes.X86

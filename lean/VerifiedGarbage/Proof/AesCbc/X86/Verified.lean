@@ -67,7 +67,7 @@ theorem dec_implies : (cbcX86 false).Implies (Proof.AesCbc.decryptRoundsContract
 
 theorem encryptZ_verified (v : BlocksImpl) :
     Verified X86.target (encryptZ v.enc) (Proof.AesCbc.encryptRoundsContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => (wholeZ_wp (encBody_okB v) hs).mono fun _ h => ⟨h.1, h.2.1⟩)
+  Verified.of_correct (fun _ hs => (wholeZ_wp (encBody_okB v) (encBody_fp v) hs).mono fun _ h => ⟨h.1, h.2.1⟩)
     (wholeZ_ct (encBody_ok v) (encBody_ct v)) enc_implies
 
 /-- `encryptZ` leaves the bytes of the scratch buffer from offset
@@ -76,7 +76,7 @@ theorem encryptZ_tail (v : BlocksImpl) (s : State) (hs : (cbcX86 true).pre s) (t
     (he : Exec isa (encryptZ v.enc) s t s') : ∀ i, v.encWritten ≤ i → i < 2176 →
       s'.mem ((arg s 5).setWidth 64 + BitVec.ofNat 64 i) =
         if zeroedAt i then 0 else s.mem ((arg s 5).setWidth 64 + BitVec.ofNat 64 i) := by
-  obtain ⟨t', s'', he', -, -, h⟩ := wholeZ_wp (encBody_okB v) hs
+  obtain ⟨t', s'', he', -, -, h⟩ := wholeZ_wp (encBody_okB v) (encBody_fp v) hs
   obtain ⟨-, rfl⟩ := Exec.det he he'
   exact h
 

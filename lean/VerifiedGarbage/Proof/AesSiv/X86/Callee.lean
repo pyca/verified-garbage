@@ -58,6 +58,7 @@ def finalizeRawX86 : Contract isa where
 
 theorem finalize_raw_wp (v : Ctr32Impl) {s₀ : State} (h0 : finalizeX86.pre s₀) :
     WP isa (finalize v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ finalizeRawX86.post s₀ s' := by
+  refine WP.of_fp (Proof.CmacAes.X86.finalize_fp v) ?_
   have hp := FPre.of h0
   have hR := hp.rounds
   have hRb : 16 * (R s₀ + 1) ≤ 240 := by rcases hR with h | h | h <;> omega_using [h]
@@ -114,7 +115,8 @@ theorem finalize_raw_wp (v : Ctr32Impl) {s₀ : State} (h0 : finalizeX86.pre s�
   · have hb := saved_bound p hp'
     rw [u₃.gpr, u₃.rd, u₃.wr, rdwr₂]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₄.abi (by decide) (by decide) (by rw [u₃.other _ (by decide), esp₂]), ?_⟩, ?_⟩
+  intro hbp
+  refine ⟨⟨r₄.abiFp (by decide) (by decide) (by rw [u₃.other _ (by decide), esp₂]) hbp, ?_⟩, ?_⟩
   · rw [r₄.mem, u₃.mem]
     have rs : (retR s₀).Disjoint (stkR s₀) := by
       have := Offset.disjoint_below_above ((E s₀).setWidth 64) (m := 32) (a := 0) (l := 4) (by decide)

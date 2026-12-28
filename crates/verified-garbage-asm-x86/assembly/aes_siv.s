@@ -20,7 +20,6 @@ vg_aes_siv_init_aesni:
 	mov DWORD PTR [eax+2176], ebx
 	mov DWORD PTR [eax+2180], esi
 	mov DWORD PTR [eax+2184], edi
-	mov DWORD PTR [eax+2188], ebp
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	shr ecx, 1
@@ -71,7 +70,6 @@ vg_aes_siv_init_aesni:
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
 	mov edi, DWORD PTR [eax+2184]
-	mov ebp, DWORD PTR [eax+2188]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1294,7 +1292,6 @@ vg_aes_siv_init_ssse3:
 	mov DWORD PTR [eax+2176], ebx
 	mov DWORD PTR [eax+2180], esi
 	mov DWORD PTR [eax+2184], edi
-	mov DWORD PTR [eax+2188], ebp
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	shr ecx, 1
@@ -1345,7 +1342,6 @@ vg_aes_siv_init_ssse3:
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
 	mov edi, DWORD PTR [eax+2184]
-	mov ebp, DWORD PTR [eax+2188]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -2568,7 +2564,6 @@ vg_aes_siv_init:
 	mov DWORD PTR [eax+2176], ebx
 	mov DWORD PTR [eax+2180], esi
 	mov DWORD PTR [eax+2184], edi
-	mov DWORD PTR [eax+2188], ebp
 	mov eax, DWORD PTR [esp+4]
 	mov ecx, DWORD PTR [esp+8]
 	shr ecx, 1
@@ -2619,7 +2614,6 @@ vg_aes_siv_init:
 	mov ebx, DWORD PTR [eax+2176]
 	mov esi, DWORD PTR [eax+2180]
 	mov edi, DWORD PTR [eax+2184]
-	mov ebp, DWORD PTR [eax+2188]
 	lea esp, [esp+2580]
 	pxor xmm0, xmm0
 	mov ecx, 0

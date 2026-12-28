@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.CmacAes.Stream.X86.Common
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
+import VerifiedGarbage.Proof.CmacAes.X86.Verified
 import VerifiedGarbage.Proof.AesSiv.Key
 public import VerifiedGarbage.Impl.AesSiv.X86
 import VerifiedGarbage.Proof.Cmac.Frame
@@ -497,8 +499,18 @@ theorem initCore_eq : initCore v.expand v.callee v.suffix =
       (.seq (call4 ("vg_cmac_aes_subkeys" ++ v.suffix) (Impl.CmacAes.X86.subkeys v.callee))
         (.seq (.block initMid₂) (.seq (call4 v.expand.name v.expand.code) (.block (restore 3))))))) := rfl
 
+/-- No instruction of the function, or of the functions it calls, writes `ebp`. -/
+theorem initCore_fp : noFp (initCore v.expand v.callee v.suffix) = true := by
+  have he : v.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := v.expandFp
+  have hs : (Impl.CmacAes.X86.subkeys v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.subkeys_fp v
+  rw [initCore_eq]
+  simp only [noFp, call4, Code.all, he, hs, Bool.and_true]
+  decide
+
 theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
     WP isa (initCore v.expand v.callee v.suffix) s₀ fun s' => abiPreserved s₀ s' ∧ initX86.post s₀ s' := by
+  refine WP.of_fp (initCore_fp v) ?_
   obtain hp := IPre.of h0
   have fS := hp.fS
   have fC := hp.fC
@@ -575,7 +587,8 @@ theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
       rw [a₆.rd, a₆.wr, hp.rd, hp.wr]
       exact Covers.of_sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨iscR s₀, by simp, 0, by simp, by simp⟩)
-    slots) fun s₇ ⟨hcs, m₇⟩ => ?_
+    slots) fun s₇ ⟨hcs, m₇⟩ hbp => ?_
+  replace hcs := hcs hbp
   obtain F₇ : Frame (IBig s₀) s₀.mem s₇.mem := by rw [m₇]; exact a₆.frame
   refine ⟨⟨hcs, F₇.readW (r := ⟨(iE s₀).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)⟩, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

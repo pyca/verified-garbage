@@ -142,12 +142,13 @@ theorem chain_mid (hc : ChainOk c) (hm : ModeOk m f g (some w)) (hM : StepOk M f
 
 /-- The whole function: the mode's contract, and the scratch buffer but the
 chain's bytes zero at the offsets `zeroedAt` and unchanged at the others. -/
-theorem chain_wp (hc : ChainOk c) (hm : ModeOk m f g (some w)) (hM : StepOk M f g w) (h0 : (modeX86 M).pre s₀) :
+theorem chain_wp (hc : ChainOk c) (hfp : noFp (c.mid m) = true) (hm : ModeOk m f g (some w)) (hM : StepOk M f g w)
+    (h0 : (modeX86 M).pre s₀) :
     WP isa (wholeChain c m) s₀ fun s' => abiPreserved s₀ s' ∧ (modeX86 M).post s₀ s' ∧
       ∀ i, c.written ≤ i → i < 2176 →
         s'.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) =
           if zeroedAt i then 0 else s₀.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) :=
-  endsZ_wp h0 fun h hn => chain_mid hc hm hM (UPre.of h0) h hn
+  endsZ_wp h0 hfp fun h hn => chain_mid hc hm hM (UPre.of h0) h hn
 
 end
 

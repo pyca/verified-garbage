@@ -11,15 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cbc_encrypt_unwiped() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
+        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
-.base64 "i1wkDIsGiwsxyIkGi0YEi0sEMciJRgSLRgiLSwgxyIlGCItGDItLDDHIiUYMi0QkBItMJAiJ878BAAAAi2wkGFVXU1FQ"
+.base64 "i1wkDIsGiwsxyIkGi0YEi0sEMciJRgSLRgiLSwgxyIlGCItGDItLDDHIiUYMi0QkBItMJAiJ878BAAAAi1QkGFJXU1FQ"
 call {vg_aes_encrypt_blocks}
 .base64 "WFhYWFiLXCQMuAAAAACJA4lDBIlDCIlDDIsDiw4xyIkDi0MEi04EMciJQwSLQwiLTggxyIlDCItDDItODDHIiUMMg8YQi0QkFAHAAcABwAHAA0QkEDnG"
 jne 21b
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAItMJBi4AAAAAImBAAgAAImBBAgAAImBCAgAAImBDAgAALgAAAAAiYEQCAAAiYEUCAAAiYEYCAAAiYEcCAAAww=="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAItMJBi4AAAAAImBAAgAAImBBAgAAImBCAgAAImBDAgAALgAAAAAiYEQCAAAiYEUCAAAiYEYCAAAiYEcCAAAww=="
 .p2align 6"#,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )

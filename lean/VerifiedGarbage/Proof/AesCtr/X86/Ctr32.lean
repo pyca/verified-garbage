@@ -201,7 +201,8 @@ theorem ret_read32 {m : Mem}
     · exact ret_stk32 s₀) (by decide)
 
 theorem epilogue_wp32 {s : State} (h : LInv32 s₀ (N s₀) s) :
-    WP isa (.block (restore 5)) s fun s' => abiPreserved s₀ s' ∧ ctr32X86.post s₀ s' := by
+    WP isa (.block (restore 5)) s fun s' =>
+      (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ ctr32X86.post s₀ s' := by
   have hsc : (arg s₀ 5).toNat + 2176 ≤ 2 ^ 32 := hp.u.scr_fit
   have rdwr : s.rd ++ s.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
     rw [h.rd, h.wr, hp.u.rd, hp.u.wr]; rfl
@@ -221,8 +222,8 @@ theorem epilogue_wp32 {s : State} (h : LInv32 s₀ (N s₀) s) :
   · have hb := VG.Proof.CmacAes.X86.saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, rdwr]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, ?_, ?_⟩
-  · rw [r₂.mem, u₁.mem]; exact ret_read32 hp h.frame
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp,
+    by rw [r₂.mem, u₁.mem]; exact ret_read32 hp h.frame⟩, ?_, ?_⟩
   · show Spec.Cbc.blocksAt s₂.mem ((Dp s₀).setWidth 64) (N s₀) = _
     rw [r₂.mem, u₁.mem, h.data]; simp only [outK, hall, hnil, List.append_nil]
   · show bytesAt s₂.mem ((Iv s₀).setWidth 64) 16 = _
@@ -233,19 +234,21 @@ end
 /-- The registers saved and the arguments set up, `mid` run unless there are
 no blocks, and the registers restored, when `mid` takes the invariant from no
 blocks to all of them. -/
-theorem ends_wp32 {mid : Prog isa} {s₀ : State} (h0 : ctr32X86.pre s₀)
+theorem ends_wp32 {mid : Prog isa} {s₀ : State} (h0 : ctr32X86.pre s₀) (hfp : noFp mid = true)
     (hm : XPre s₀ → 0 < N s₀ → ∀ {s₁ : State}, LInv32 s₀ 0 s₁ → WP isa mid s₁ (LInv32 s₀ (N s₀))) :
     WP isa (.seq (.block setup) (.seq (.ite .e (.block []) mid) (.block (restore 5)))) s₀
       fun s' => abiPreserved s₀ s' ∧ ctr32X86.post s₀ s' := by
   have hp := XPre.of h0
+  refine WP.of_fp (Proof.AesCbc.X86.ends_fp hfp (by decide)) ?_
   refine WP.seq (WP.mono (prologue_wp (M := AesCtr.ctrMode) hp.u) fun s₁ ⟨⟨h₁, hz⟩, _⟩ => WP.seq ?_)
   have ev : isa.eval .e s₁ = some (decide (N s₀ = 0)) := by
     show VG.X86.eval .e s₁ = _; rw [VG.Proof.MdStream.X86.eval_e, hz]
   by_cases hn : N s₀ = 0
   · refine WP.ite true (by rw [ev]; simp [hn]) (fun _ => WP.block_nil ?_) (fun h => by cases h)
-    exact epilogue_wp32 hp (by rw [hn]; exact LInv32.of h₁)
+    exact (epilogue_wp32 hp (by rw [hn]; exact LInv32.of h₁)).mono fun _ h hbp => ⟨h.1 hbp, h.2⟩
   · refine WP.ite false (by rw [ev]; simp [hn]) (fun h => by cases h) fun _ => ?_
-    exact WP.mono (hm hp (by omega_using [hn]) (LInv32.of h₁)) fun _ h₂ => epilogue_wp32 hp h₂
+    exact WP.mono (hm hp (by omega_using [hn]) (LInv32.of h₁)) fun _ h₂ =>
+      (epilogue_wp32 hp h₂).mono fun _ h hbp => ⟨h.1 hbp, h.2⟩
 
 /-! ## One instruction at a time, where the shared lemmas have none -/
 
@@ -978,10 +981,16 @@ theorem loop_wp (v : Ctr32Impl) {k : Nat} (hk : k < N s₀) {s : State} (h : LIn
 
 end
 
+/-- No instruction of the loop, or of the function it calls, writes `ebp`. -/
+theorem loop32_fp (v : Ctr32Impl) : noFp (.loop (body32 v.callee) .ne : Prog isa) = true := by
+  have h : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  simp only [noFp, body32, Impl.CmacAes.X86.ctrCall, Code.all, h, Bool.and_true]
+  decide
+
 /-- The whole function. -/
 theorem crypt32_wp (v : Ctr32Impl) {s₀ : State} (h0 : ctr32X86.pre s₀) :
     WP isa (crypt32 v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ ctr32X86.post s₀ s' :=
-  ends_wp32 h0 fun hp hN _ h => loop_wp hp v hN h
+  ends_wp32 h0 (loop32_fp v) fun hp hN _ h => loop_wp hp v hN h
 
 /-! ## Constant time
 

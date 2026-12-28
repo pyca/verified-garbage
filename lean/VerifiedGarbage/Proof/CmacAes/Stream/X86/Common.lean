@@ -291,13 +291,14 @@ theorem restore_wp {s₀ s : State} {i : Nat} {Sc : BitVec 32} (hesp : s.gpr .es
     (hfit : Sc.toNat + 2304 ≤ 2 ^ 32) (hr : Covers [⟨Sc.setWidth 64, 2304⟩] (s.rd ++ s.wr))
     (hs : ∀ r d, (r, d) ∈ saved → s.mem.readW (Sc.setWidth 64 + BitVec.ofNat 64 d) 32 = s₀.gpr r) :
     WP isa (.block (restore i)) s fun s' =>
-      (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
+      (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧ s'.mem = s.mem := by
   rw [restore_eq]
   refine VG.Proof.MdStream.X86.wp_movm (a := argAddr s₀ i) (by rw [ea_at', hesp]; rfl) hin fun s₁ u₁ => ?_
   rw [hv] at u₁
   refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; omega_using [hfit]) saved_ne_eax (fun p hp' => ?_)
     (fun p hp' => by rw [u₁.gpr, u₁.mem]; exact hs p.1 p.2 hp') fun s₂ r₂ =>
-      WP.block_nil ⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), hesp]), by rw [r₂.mem, u₁.mem]⟩
+      WP.block_nil ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), hesp]),
+        by rw [r₂.mem, u₁.mem]⟩
   have hb := saved_bound p hp'
   rw [u₁.gpr, u₁.rd, u₁.wr]
   exact hr _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩

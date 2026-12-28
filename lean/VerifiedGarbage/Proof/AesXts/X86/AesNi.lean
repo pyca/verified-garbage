@@ -1216,7 +1216,7 @@ end
 /-- The whole function. -/
 theorem crypt_wp (enc : Bool) {s₀ : State} (h0 : (modeX86 (AesXts.xtsMode enc)).pre s₀) :
     WP isa (crypt enc) s₀ fun s' => abiPreserved s₀ s' ∧ (modeX86 (AesXts.xtsMode enc)).post s₀ s' :=
-  ends_wp h0 fun hp _ _ h => batch_wp hp enc h
+  ends_wp h0 (by cases enc <;> lit_decide) fun hp _ _ h => batch_wp hp enc h
 
 /-! ## Constant time -/
 

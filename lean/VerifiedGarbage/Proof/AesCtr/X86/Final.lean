@@ -228,6 +228,12 @@ theorem pre_wp {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} (h : LInv A
 theorem post_eq : post = .mov .edx (argOp 5) :: (xor4 .esi .edx .esi 0 cOff 0 ++
     (.mov .ebx (argOp 2) :: (incr ++ advance))) := rfl
 
+/-- No instruction of the body, or of the block function, writes `ebp`. -/
+theorem body_fp (v : BlocksImpl) : noFp (body v.enc) = true := by
+  have h : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  simp only [noFp, body, blkCall, Code.all, h, Bool.and_true]
+  decide
+
 theorem body_ok (v : BlocksImpl) : BodyOk AesCtr.ctrMode (body v.enc) := by
   intro s₀ hp k hk s h
   obtain hd := hp.d32 hk
@@ -415,7 +421,7 @@ theorem crypt_spSafe (v : BlocksImpl) : (crypt v.enc).all (fun i => !isa.writesS
 
 theorem crypt_verified (v : BlocksImpl) :
     Verified X86.target (crypt v.enc) (Proof.AesCtr.roundsContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => whole_wp (body_ok v) hs) (whole_ct (body_ok v) (body_ct v))
+  Verified.of_correct (fun _ hs => whole_wp (body_ok v) (body_fp v) hs) (whole_ct (body_ok v) (body_ct v))
     { pre := by sig_implies_pre [Proof.AesCtr.roundsContract, Spec.Ctr.aesSig, X86.abi, X86.argSlots,
         X86.argVal, X86.argBytes, modeX86]
       -- `ctrMode.chain` counts the blocks, which are `n`.
@@ -1641,7 +1647,7 @@ theorem cryptFinal_spSafe (v : BlocksImpl) :
 
 theorem whole_ok (v : BlocksImpl) : ∀ s, (modeX86 AesCtr.ctrMode).pre s →
     ∃ t s', Exec isa (crypt v.enc) s t s' ∧ abiPreserved s s' ∧ (modeX86 AesCtr.ctrMode).post s s' :=
-  fun _ hs => AesCbc.X86.whole_wp (body_ok v) hs
+  fun _ hs => AesCbc.X86.whole_wp (body_ok v) (body_fp v) hs
 
 theorem cryptFinal_verified (v : BlocksImpl) :
     Verified X86.target (cryptFinal v.enc v.suffix) finalScratchContract :=

@@ -197,6 +197,12 @@ theorem encPost_eq : encPost =
       (zero4 .ebx 0 ++ (xor4 .ebx .esi .ebx 0 0 0 ++ advance)) := by
   simp only [encPost, List.append_assoc]
 
+/-- No instruction of the body, or of the block function, writes `ebp`. -/
+theorem encBody_fp (v : BlocksImpl) : noFp (body v.enc encPost) = true := by
+  have h : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  simp only [noFp, body, blkCall, Code.all, h, Bool.and_true]
+  decide
+
 theorem encBody_ok (v : BlocksImpl) : BodyOk (cfbMode true) (body v.enc encPost) := by
   intro s₀ hp k hk s h
   obtain hd := hp.d32 hk
@@ -286,7 +292,7 @@ include h
 function does (`whole_wp`). -/
 theorem correct (s : State) (hs : (modeX86 (cfbMode true)).pre s) :
     ∃ t s', Exec isa (encryptChain c) s t s' ∧ abiPreserved s s' ∧ (modeX86 (cfbMode true)).post s s' :=
-  (chain_wp (of_ok h) cfb_ok step hs).mono fun _ h => ⟨h.1, h.2.1⟩
+  (chain_wp (of_ok h) (Proof.Aes.X86.Chain.mid_fp h (by lit_decide) (by lit_decide)) cfb_ok step hs).mono fun _ h => ⟨h.1, h.2.1⟩
 
 theorem ct : ConstantTime isa (modeX86 (cfbMode true)).pre (modeX86 (cfbMode true)).pub (encryptChain c) := by
   rcases of_cases h with rfl | rfl <;>
@@ -799,7 +805,7 @@ theorem mid_wp {s₀ : State} (hp : UPre s₀) {s₁ : State} (h : LInv (cfbMode
 function does (`whole_wp`). -/
 theorem correct (s : State) (hs : (modeX86 (cfbMode false)).pre s) :
     ∃ t s', Exec isa decryptNi s t s' ∧ abiPreserved s s' ∧ (modeX86 (cfbMode false)).post s s' :=
-  (endsZ_wp (b := 0) hs fun h _ => mid_wp (UPre.of hs) h).mono fun _ h => ⟨h.1, h.2.1⟩
+  (endsZ_wp (b := 0) hs (by lit_decide) fun h _ => mid_wp (UPre.of hs) h).mono fun _ h => ⟨h.1, h.2.1⟩
 
 theorem ct : ConstantTime isa (modeX86 (cfbMode false)).pre (modeX86 (cfbMode false)).pub decryptNi :=
   VG.Taint.constantTime (A := sseTaint) Decrypt.τ₀
@@ -872,7 +878,7 @@ theorem encrypt_implies :
 
 theorem encrypt_verified (v : BlocksImpl) :
     Verified X86.target (encrypt v.enc) (Proof.AesCfb.encryptRoundsContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => whole_wp (encBody_ok v) hs) (whole_ct (encBody_ok v) (encBody_ct v))
+  Verified.of_correct (fun _ hs => whole_wp (encBody_ok v) (encBody_fp v) hs) (whole_ct (encBody_ok v) (encBody_ct v))
     encrypt_implies
 
 /-! ## The code of encryption of each implementation -/
@@ -898,7 +904,7 @@ theorem encryptCode_correct (v : BlocksImpl) (s : State) (hs : (modeX86 (cfbMode
     ∃ t s', Exec isa (encryptCode v) s t s' ∧ abiPreserved s s' ∧ (modeX86 (cfbMode true)).post s s' := by
   rcases encryptCode_cases v with ⟨c, h, e⟩ | e <;> rw [e]
   · exact Chained.correct h s hs
-  · exact whole_wp (encBody_ok v) hs
+  · exact whole_wp (encBody_ok v) (encBody_fp v) hs
 
 theorem encryptCode_ct (v : BlocksImpl) :
     ConstantTime isa (modeX86 (cfbMode true)).pre (modeX86 (cfbMode true)).pub (encryptCode v) := by

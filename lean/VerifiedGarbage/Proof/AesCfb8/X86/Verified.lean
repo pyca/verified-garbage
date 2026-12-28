@@ -531,7 +531,8 @@ theorem ret_read {s₀ : State} (hp : UPre s₀) {m : Mem}
     · exact hp.ret_stk) (by decide)
 
 theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ (N s₀) s) :
-    WP isa (.block (restore 5)) s fun s' => abiPreserved s₀ s' ∧ (cfb8X86).post s₀ s' := by
+    WP isa (.block (restore 5)) s fun s' =>
+      (s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ (cfb8X86).post s₀ s' := by
   have hsc : (arg s₀ 5).toNat + 2176 ≤ 2 ^ 32 := hp.scr_fit
   obtain rdwr : s.rd ++ s.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
     rw [h.rd, h.wr, hp.rd, hp.wr]; rfl
@@ -550,18 +551,21 @@ theorem epilogue_wp {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv s₀ (
   · have hb := saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, rdwr]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, ?_, ?_⟩
-  · rw [r₂.mem, u₁.mem]; exact ret_read hp h.frame
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp,
+    by rw [r₂.mem, u₁.mem]; exact ret_read hp h.frame⟩, ?_, ?_⟩
   · show bytesAt s₂.mem ((Dp s₀).setWidth 64) (N s₀) = _
     rw [r₂.mem, u₁.mem, h.data]; simp only [outK, hall, hnil, List.append_nil]
   · show bytesAt s₂.mem ((Iv s₀).setWidth 64) 16 = _
     rw [r₂.mem, u₁.mem, h.iv]; simp only [inKk, hall]
 
-theorem whole_wp {body : Prog isa} (hb : BodyOk body) {s₀ : State} (h0 : (cfb8X86).pre s₀) :
+theorem whole_wp {body : Prog isa} (hb : BodyOk body) (hfp : noFp body = true) {s₀ : State}
+    (h0 : (cfb8X86).pre s₀) :
     WP isa (whole body) s₀ fun s' => abiPreserved s₀ s' ∧ (cfb8X86).post s₀ s' := by
   obtain hp := UPre.of h0
+  refine WP.of_fp (Proof.AesCbc.X86.ends_fp (mid := .loop body .ne)
+    (by simp only [noFp, Code.all] at hfp ⊢; exact hfp) (by decide)) ?_
   exact WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨h₁, hz⟩ =>
-    WP.seq (WP.mono (mid_wp hb hp h₁ hz) fun _ h₂ => epilogue_wp hp h₂))
+    WP.seq (WP.mono (mid_wp hb hp h₁ hz) fun _ h₂ => (epilogue_wp hp h₂).mono fun _ h hbp => ⟨h.1 hbp, h.2⟩))
 
 end VG.Proof.AesCfb8.X86
 
@@ -911,6 +915,12 @@ theorem AfterCall.regs {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s�
   · rw [rl]; exact ⟨scrR s₀, by simp, Offset.contains_base _ (by decide) (by decide)⟩
   · rw [u.wr, a.wr, h.wr, hp.wr]; exact ⟨dataR s₀, by simp, hp.cByt hk⟩
 
+/-- No instruction of the body, or of the block function, writes `ebp`. -/
+theorem encBody_fp (v : BlocksImpl) : noFp (body v.enc) = true := by
+  have h : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  simp only [noFp, body, blkCall, Code.all, h, Bool.and_true]
+  decide
+
 theorem encBody_ok (v : BlocksImpl) : BodyOk (body v.enc) := by
   intro s₀ hp k hk s h
   refine call_ok v hp h fun s₂ a => ?_
@@ -1235,7 +1245,7 @@ theorem encrypt_spSafe (v : BlocksImpl) : (encrypt v.enc).all (fun i => !isa.wri
 
 theorem encrypt_verified (v : BlocksImpl) :
     Verified X86.target (encrypt v.enc) (Proof.AesCfb8.encryptRoundsContract X86.abi 24) :=
-  Verified.of_correct (fun _ hs => whole_wp (encBody_ok v) hs) (whole_ct (encBody_ok v) (encBody_ct v)) (by
+  Verified.of_correct (fun _ hs => whole_wp (encBody_ok v) (encBody_fp v) hs) (whole_ct (encBody_ok v) (encBody_ct v)) (by
     have a0 : arg sat 0 = 0x1000 := by decide
     have a1 : arg sat 1 = 10 := by decide
     have a2 : arg sat 2 = 0x2000 := by decide

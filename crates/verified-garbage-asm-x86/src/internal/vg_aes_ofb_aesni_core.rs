@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ofb_aesni_core() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
+        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAIt0JBCLRCQUhcA="
 je 20f
 .base64 "i0QkBItMJAiLdCQQi1QkDPMPbwKLVCQU"
 21:
@@ -32,7 +32,7 @@ jmp 23f
 jne 21b
 .base64 "i1QkDPMPfwI="
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAItMJBi4AAAAAImBAAgAAImBBAgAAImBCAgAAImBDAgAALgAAAAAiYEQCAAAiYEUCAAAiYEYCAAAiYEcCAAAww=="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAItMJBi4AAAAAImBAAgAAImBBAgAAImBCAgAAImBDAgAALgAAAAAiYEQCAAAiYEUCAAAiYEYCAAAiYEcCAAAww=="
 .p2align 6"#,
     )
 }

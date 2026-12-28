@@ -18,8 +18,8 @@ many blocks a call, and, with AES-NI, `Impl/AesCbc/X86/Decrypt.lean`, which
 makes no call.
 
 It is built from AES-CMAC's pieces (`Impl/CmacAes/X86.lean`), whose
-arguments are in the same places: `setup` saves our caller's `ebx`, `esi`,
-`edi` and `ebp` in the scratch buffer and points `esi` at the first block,
+arguments are in the same places: `setup` saves our caller's `ebx`, `esi`
+and `edi` in the scratch buffer (no instruction writes `ebp`) and points `esi` at the first block,
 `advance` moves it to the next and sets ZF once it reaches `data + 16 n`,
 and `restore 5` restores the registers. Only `esi` is kept across the calls;
 the other arguments are reloaded from the stack. Blocks are XORed a word at
@@ -59,7 +59,7 @@ open VG.Impl.CmacAes.X86 (argOp at_ setup advance restore xor4 zero4)
 /-- The offset of the block that CFB8 and CTR save in the scratch buffer. -/
 def cOff : Nat := 2048
 
-/-- The call of `b(eax, ecx, ebx, edi, ebp)`, its arguments pushed last to
+/-- The call of `b(eax, ecx, ebx, edi, w)`, its arguments pushed last to
 first. -/
 def blkCall (b : Blocks) (w : Reg := .ebp) : Prog isa :=
   .frame (.push [w, .edi, .ebx, .ecx, .eax]) (.call b.name b.code) (.pop .eax 5)
@@ -68,7 +68,7 @@ def blkCall (b : Blocks) (w : Reg := .ebp) : Prog isa :=
 stack arguments 0 and 1), the block at `esi`, `n = 1`, and the working space
 (our stack argument 5). -/
 def callArgs : List Instr :=
-  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .edi (.imm 1), .mov .ebp (argOp 5)]
+  [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi), .mov .edi (.imm 1), .mov .edx (argOp 5)]
 
 /-- The registers saved and the arguments set up, `body` run once for each
 block, and the registers restored. -/
@@ -93,7 +93,7 @@ def encPre : List Instr := ([.mov .ebx (argOp 2)] : List Instr) ++ xor4 .esi .eb
 def encPost : List Instr := ([.mov .ebx (argOp 2)] : List Instr) ++ zero4 .ebx 0 ++ xor4 .ebx .esi .ebx 0 0 0 ++ advance
 
 /-- One block: `Pⱼ ⊕ Cⱼ₋₁`, enciphered, and the result the chaining value. -/
-def encBody (b : Blocks) : Prog isa := .seq (.block encPre) (.seq (blkCall b) (.block encPost))
+def encBody (b : Blocks) : Prog isa := .seq (.block encPre) (.seq (blkCall b .edx) (.block encPost))
 
 /-- `vg_aes_cbc_encrypt` around `b`, leaving of the scratch buffer only what
 `b` writes changed. -/

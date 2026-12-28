@@ -701,5 +701,7 @@ def variant : Proof.Aes.X86.Ctr32Impl where
   expandNosp := Proof.Aes.X86.Ctr32Impl.scalar.expandNosp
   expandSpSafe := Proof.Aes.X86.Ctr32Impl.scalar.expandSpSafe
   expandScrub := Proof.Aes.X86.Ctr32Impl.scalar.expandScrub
+  fp := by lit_decide
+  expandFp := Proof.Aes.X86.Ctr32Impl.scalar.expandFp
 
 end VG.Proof.Variants.AesCtr32.X86.Ssse3

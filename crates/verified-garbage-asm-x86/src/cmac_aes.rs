@@ -23,11 +23,11 @@ pub const VG_CMAC_AES_INIT_AESNI_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init_aesni(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
 call {vg_aes_expand_key_scratch_aesni}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys_aesni}
-.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACLqIwIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
+.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
@@ -58,7 +58,7 @@ pub const VG_CMAC_AES_ABSORB_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb_aesni(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkDItMJBAJwQ=="
+        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -112,7 +112,7 @@ je 213f
 .base64 "D7YGiAeDxgGDxwGD6QE="
 jne 214b
 213:
-.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
+.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
@@ -143,7 +143,7 @@ pub const VG_CMAC_AES_FINISH_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish_aesni(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAImojAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -155,7 +155,7 @@ je 22f
 22:
 .base64 "i0QkBItMJAiLVCQUicOBwyABAACLfCQYV1ZTUlFQ"
 call {vg_cmac_aes_finalize_aesni}
-.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
+.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b
@@ -185,11 +185,11 @@ pub const VG_CMAC_AES_INIT_SSSE3_FEATURES: verified_garbage_cpu::Features = veri
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init_ssse3(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
 call {vg_aes_expand_key_scratch}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys_ssse3}
-.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACLqIwIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
+.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
@@ -220,7 +220,7 @@ pub const VG_CMAC_AES_ABSORB_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb_ssse3(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkDItMJBAJwQ=="
+        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -274,7 +274,7 @@ je 213f
 .base64 "D7YGiAeDxgGDxwGD6QE="
 jne 214b
 213:
-.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
+.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
@@ -305,7 +305,7 @@ pub const VG_CMAC_AES_FINISH_SSSE3_FEATURES: verified_garbage_cpu::Features = ve
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish_ssse3(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAImojAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -317,7 +317,7 @@ je 22f
 22:
 .base64 "i0QkBItMJAiLVCQUicOBwyABAACLfCQYV1ZTUlFQ"
 call {vg_cmac_aes_finalize_ssse3}
-.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
+.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b
@@ -343,11 +343,11 @@ jne 23b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
+        r#".base64 "jaQk7Pb///YEJACLhCQYCQAAiUQkBIuEJBwJAACJRCQIi4QkIAkAAIlEJAyJ4IPAFIlEJBCLRCQQiZiACAAAibCECAAAibiICAAAi0QkCItMJAyLVCQEi1wkEFNSUVA="
 call {vg_aes_expand_key_scratch}
 .base64 "WFhYWItEJASLTCQMwekCg8EGicKBwvAAAACLXCQQU1JRUA=="
 call {vg_cmac_aes_subkeys}
-.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACLqIwIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
+.base64 "WFhYWItUJAS4AAAAAImCEAEAAImCFAEAAImCGAEAAImCHAEAAItEJBCLmIAIAACLsIQIAACLuIgIAACNpCQUCQAAZg/vwLkAAAAAjaQkuPb///YEJACJjCRACQAAiYwkRAkAAInhgcFACQAA"
 20:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 20b
@@ -374,7 +374,7 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAiaiMCAAAi0QkDItMJBAJwQ=="
+        r#".base64 "jaQk4Pb///YEJACLhCQkCQAAiUQkBIuEJCgJAACJRCQIi4QkLAkAAIlEJAyLhCQwCQAAiUQkEIuEJDQJAACJRCQUi4QkOAkAAIlEJBiJ4IPAIIlEJByLRCQciZiACAAAibCECAAAibiICAAAi0QkDItMJBAJwQ=="
 je 20f
 .base64 "g+gBg+APg8AB"
 20:
@@ -428,7 +428,7 @@ je 213f
 .base64 "D7YGiAeDxgGDxwGD6QE="
 jne 214b
 213:
-.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
+.base64 "i0QkHIuYgAgAAIuwhAgAAIu4iAgAAI2kJCAJAABmD+/AuQAAAACNpCSk9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAiYwkWAkAAInhgcFACQAA"
 215:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 215b
@@ -455,7 +455,7 @@ jne 215b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAImojAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
+        r#".base64 "jaQk5Pb///YEJACLhCQgCQAAiUQkBIuEJCQJAACJRCQIi4QkKAkAAIlEJAyLhCQsCQAAiUQkEIuEJDAJAACJRCQUieCDwByJRCQYi0QkGImYgAgAAImwhAgAAIm4iAgAAIt0JASBxhABAACLfCQUuRAAAACFyQ=="
 je 20f
 21:
 .base64 "D7YGiAeDxgGDxwGD6QE="
@@ -467,7 +467,7 @@ je 22f
 22:
 .base64 "i0QkBItMJAiLVCQUicOBwyABAACLfCQYV1ZTUlFQ"
 call {vg_cmac_aes_finalize}
-.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAIuojAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
+.base64 "WFhYWFhYi0QkGIuYgAgAAIuwhAgAAIu4iAgAAI2kJBwJAABmD+/AuQAAAACNpCSo9v//9gQkAPMPf4QkQAkAAImMJFAJAACJjCRUCQAAieGBwUAJAAA="
 23:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 23b

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Aes.X86.Chain
 public import VerifiedGarbage.Proof.Aes.X86.Vperm
 public import VerifiedGarbage.Proof.Aes.X86.AesNi.Rounds
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Cmac.Frame
 import VerifiedGarbage.Proof.Gcm.X86.Rev
 import VerifiedGarbage.Proof.Framework.Offset
@@ -197,6 +198,14 @@ theorem of_cases {name : String} {c : Chain} (h : Chain.of name = some c) : c = 
   · split at h
     · exact .inr (Option.some.inj h).symm
     · exact absurd h (fun h => nomatch h)
+
+/-- A mode's code around either chain writes no `ebp` if it writes none
+around each. -/
+theorem mid_fp {name : String} {c : Chain} (h : Chain.of name = some c) {m : Chain.Mode}
+    (ha : noFp (Chain.aesNi.mid m) = true) (hs : noFp (Chain.ssse3.mid m) = true) : noFp (c.mid m) = true := by
+  rcases of_cases h with rfl | rfl
+  · exact ha
+  · exact hs
 
 theorem choose_some {name : String} {c : Chain} (h : Chain.of name = some c) (f : Chain → Prog isa) (d : Prog isa) :
     Chain.choose name f d = f c := by

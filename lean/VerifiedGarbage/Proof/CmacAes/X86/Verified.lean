@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.Cmac.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ArgTaint
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.CmacAes.X86.UpdateCorrect
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Contract
@@ -505,8 +506,16 @@ theorem spre_wp {s₀ : State} (hp : SPre s₀) : WP isa (.block subkeysPre) s�
 theorem subkeysPost_eq : subkeysPost = dbl 0 0 ++ (dbl 0 16 ++ (.mov .eax (argOp 3) ::
     (saved.map fun p => Instr.mov p.1 (.mem (at_ .eax p.2))) ++ [])) := rfl
 
+/-- No instruction of `vg_cmac_aes_subkeys`, or of the function it calls,
+writes `ebp`. -/
+theorem subkeys_fp : noFp (subkeys v.callee) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  simp only [noFp, subkeys, ctrCall, Code.all, hv, Bool.and_true]
+  decide
+
 theorem subkeys_wp {s₀ : State} (h0 : subkeysX86.pre s₀) :
     WP isa (subkeys v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ subkeysX86.post s₀ s' := by
+  refine WP.of_fp (subkeys_fp v) ?_
   obtain hp := SPre.of h0
   have hk := hp.k_fit
   have hsc := hp.scr_fit
@@ -588,7 +597,8 @@ theorem subkeys_wp {s₀ : State} (h0 : subkeysX86.pre s₀) :
   · have hb := saved_bound p hp'
     rw [u₅.gpr, u₅.rd, u₅.wr, rdwr₄, hp.rd, hp.wr]
     exact ⟨scR s₀, by simp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  refine ⟨⟨r₆.abi (by decide) (by decide) (by rw [u₅.other _ (by decide), esp₄]), ?_⟩, ?_⟩
+  intro hbp
+  refine ⟨⟨r₆.abiFp (by decide) (by decide) (by rw [u₅.other _ (by decide), esp₄]) hbp, ?_⟩, ?_⟩
   · rw [r₆.mem, u₅.mem]; exact hp.ret_keep big₄
   · show Spec.Aes.bytesAt s₆.mem ((Kb s₀).setWidth 64) 32 = _
     obtain b₃' : Spec.Aes.bytesAt s₃.mem ((Kb s₀).setWidth 64) 16 =
@@ -1257,8 +1267,16 @@ theorem finPre_wp {s₀ : State} (hp : FPre s₀) : WP isa finPre s₀ (FMid s�
 
 /-! ## The whole function -/
 
+/-- No instruction of `vg_cmac_aes_finalize`, or of the function it calls,
+writes `ebp`. -/
+theorem finalize_fp : noFp (finalize v.callee) = true := by
+  have hv : v.callee.code.all (fun i => !Taint.clobbers i .ebp) = true := v.fp
+  simp only [noFp, finalize, finPre, ctrCall, Code.all, hv, Bool.and_true]
+  decide
+
 theorem finalize_wp {s₀ : State} (h0 : finalizeX86.pre s₀) :
     WP isa (finalize v.callee) s₀ fun s' => abiPreserved s₀ s' ∧ finalizeX86.post s₀ s' := by
+  refine WP.of_fp (finalize_fp v) ?_
   obtain hp := FPre.of h0
   have hR := hp.rounds
   obtain hRb : 16 * (R s₀ + 1) ≤ 240 := by rcases hR with h | h | h <;> omega_using [h]
@@ -1315,7 +1333,8 @@ theorem finalize_wp {s₀ : State} (h0 : finalizeX86.pre s₀) :
   · have hb := saved_bound p hp'
     rw [u₃.gpr, u₃.rd, u₃.wr, rdwr₂]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₄.abi (by decide) (by decide) (by rw [u₃.other _ (by decide), esp₂]), ?_⟩, ?_⟩
+  intro hbp
+  refine ⟨⟨r₄.abiFp (by decide) (by decide) (by rw [u₃.other _ (by decide), esp₂]) hbp, ?_⟩, ?_⟩
   · rw [r₄.mem, u₃.mem]
     obtain rs : (retR s₀).Disjoint (stkR s₀) := by
       have := Offset.disjoint_below_above ((E s₀).setWidth 64) (m := 32) (a := 0) (l := 4) (by decide)

@@ -1,8 +1,10 @@
 module
 
 public import VerifiedGarbage.Impl.StackScratch.X86
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.StackScratch
 import VerifiedGarbage.Proof.CmacAes.X86.Verified
+import VerifiedGarbage.Proof.CmacAes.X86.UpdateCorrect
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.CmacAes.Stream.X86.Absorb
 public import VerifiedGarbage.Proof.CmacAes.Stream.Scratch
@@ -320,8 +322,17 @@ theorem finPre_wp {s₀ : State} (hp : HPre s₀) : WP isa finPre s₀ (HMid s�
 
 /-! ## The whole function -/
 
+/-- No instruction of `vg_cmac_aes_finish`, or of the functions it calls,
+writes `ebp`. -/
+theorem finish_fp : noFp (finish v.callee v.suffix) = true := by
+  have hf : (Impl.CmacAes.X86.finalize v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.finalize_fp v
+  simp only [noFp, Impl.CmacAes.Stream.X86.finish, Impl.CmacAes.Stream.X86.call6, Code.all, hf, Bool.and_true]
+  decide
+
 theorem finish_wp {s₀ : State} (h0 : finishX86.pre s₀) :
     WP isa (finish v.callee v.suffix) s₀ fun s' => abiPreserved s₀ s' ∧ finishX86.post s₀ s' := by
+  refine WP.of_fp (finish_fp v) ?_
   obtain hp := HPre.of h0
   have fS : (arg s₀ 5).toNat + 2304 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 304 ≤ 2 ^ 32 := hp.fSt
@@ -363,8 +374,8 @@ theorem finish_wp {s₀ : State} (h0 : finishX86.pre s₀) :
       rw [h₂.rd, h₂.wr, h₁.rd, h₁.wr, hp.rd, hp.wr]
       exact Covers.of_sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨hscR s₀, by simp, 0, by simp, by simp⟩) slots)
-    fun s₃ ⟨hcs, m₃⟩ => ?_
-  refine ⟨⟨hcs, ?_⟩, ?_⟩
+    fun s₃ ⟨hcs, m₃⟩ hbp => ?_
+  refine ⟨⟨hcs hbp, ?_⟩, ?_⟩
   · rw [m₃]
     refine F₂.readW (r := ⟨(hE s₀).setWidth 64, 4⟩) (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -518,8 +529,17 @@ where k0 : p + BitVec.ofNat 64 0 = p := BitVec.add_zero p
 
 theorem bytesAt_zero (m : Mem) (p : Addr) : Spec.Aes.bytesAt m p 0 = [] := rfl
 
+/-- No instruction of `vg_cmac_aes_absorb`, or of the function it calls,
+writes `ebp`. -/
+theorem absorb_fp : noFp (absorb v.callee v.suffix) = true := by
+  have hu : (Impl.CmacAes.X86.update v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.update_fp v
+  simp only [noFp, Impl.CmacAes.Stream.X86.absorb, Impl.CmacAes.Stream.X86.call6, Code.all, hu, Bool.and_true]
+  decide
+
 theorem absorb_wp {s₀ : State} (h0 : absorbX86.pre s₀) :
     WP isa (absorb v.callee v.suffix) s₀ fun s' => abiPreserved s₀ s' ∧ absorbX86.post s₀ s' := by
+  refine WP.of_fp (absorb_fp v) ?_
   obtain hp := APre.of h0
   have hL := hp.lt
   have fSt : (aSt s₀).toNat + 304 ≤ 2 ^ 32 := hp.fSt
@@ -628,7 +648,8 @@ theorem absorb_wp {s₀ : State} (h0 : absorbX86.pre s₀) :
       rw [rd₁₀, wr₁₀, h₉.ctx.rd, h₉.ctx.wr, hp.rd, hp.wr]
       exact Covers.of_sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨ascR s₀, by simp, 0, by simp, by simp⟩) slots)
-    fun s₁₁ ⟨hcs, m₁₁⟩ => ?_
+    fun s₁₁ ⟨hcs, m₁₁⟩ hbp => ?_
+  replace hcs := hcs hbp
   obtain F11 : Frame K s₀.mem s₁₁.mem := m₁₁ ▸ F10
   -- The key, the data and the return address are in none of these.
   obtain dK : ∀ r ∈ K, (⟨(aSt s₀).setWidth 64, 272⟩ : Region).Disjoint r := by
@@ -1107,7 +1128,7 @@ theorem initPost_eq : initPost = .mov .edx (argOp 0) :: (Impl.CmacAes.X86.zero4 
 /-- The chaining value zeroed, and the registers restored from their slots. -/
 theorem initPost_wp {s₀ s : State} (hp : IPre s₀) (h : IAft s₀ s)
     (hs : ∀ r d, (r, d) ∈ saved → s.mem.readW ((iSc s₀).setWidth 64 + BitVec.ofNat 64 d) 32 = s₀.gpr r) :
-    WP isa (.block initPost) s fun s' => (∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
+    WP isa (.block initPost) s fun s' => (s'.gpr .ebp = s₀.gpr .ebp → ∀ r ∈ calleeSaved, s'.gpr r = s₀.gpr r) ∧
       s'.mem = Proof.Cmac.zero4 s.mem ((iSt s₀).setWidth 64 + BitVec.ofNat 64 272) := by
   have fS : (arg s₀ 3).toNat + 2304 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 304 ≤ 2 ^ 32 := hp.fSt
@@ -1144,8 +1165,18 @@ theorem initPost_wp {s₀ s : State} (hp : IPre s₀) (h : IAft s₀ s)
 
 /-! ## The whole function -/
 
+/-- No instruction of `vg_cmac_aes_init`, or of the functions it calls,
+writes `ebp`. -/
+theorem init_fp : noFp (init v.expand v.callee v.suffix) = true := by
+  have he : v.expand.code.all (fun i => !Taint.clobbers i .ebp) = true := v.expandFp
+  have hs : (Impl.CmacAes.X86.subkeys v.callee).all (fun i => !Taint.clobbers i .ebp) = true :=
+    Proof.CmacAes.X86.subkeys_fp v
+  simp only [noFp, Impl.CmacAes.Stream.X86.init, Impl.CmacAes.Stream.X86.call4, Code.all, he, hs, Bool.and_true]
+  decide
+
 theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
     WP isa (init v.expand v.callee v.suffix) s₀ fun s' => abiPreserved s₀ s' ∧ initX86.post s₀ s' := by
+  refine WP.of_fp (init_fp v) ?_
   obtain hp := IPre.of h0
   have fS : (arg s₀ 3).toNat + 2304 ≤ 2 ^ 32 := hp.fS
   have fSt : (arg s₀ 0).toNat + 304 ≤ 2 ^ 32 := hp.fSt
@@ -1193,7 +1224,8 @@ theorem init_wp {s₀ : State} (h0 : initX86.pre s₀) :
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢; rcases hq with h | h | h <;> simp [h]))
         (by decide), h₁.mem]
     exact saveMem_slot _ _ _ hrd
-  refine WP.mono (initPost_wp hp a₄ slots) fun s₅ ⟨hcs, m₅⟩ => ?_
+  refine WP.mono (initPost_wp hp a₄ slots) fun s₅ ⟨hcs, m₅⟩ hbp => ?_
+  replace hcs := hcs hbp
   obtain fz : Frame [⟨(iSt s₀).setWidth 64 + BitVec.ofNat 64 272, 16⟩] s₄.mem s₅.mem := by
     rw [m₅]; exact Proof.Cmac.frame_store4 _ _ _ _ _
   obtain F₅ : Frame (IBig s₀) s₀.mem s₅.mem := a₄.frame.trans (fz.sub fun r hr => by

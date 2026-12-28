@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_update() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
+        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAIt0JBCLRCQUhcA="
 je 20f
 21:
 .base64 "i1wkDIt8JBiLA4sOMciJhwAIAACLQwSLTgQxyImHBAgAAItDCItOCDHIiYcICAAAi0MMi04MMciJhwwIAAC4AAAAAIkDiUMEiUMIiUMMibcgCAAAif6LRCQEi0wkCInygcIACAAAvwEAAABTVldTUlFQ"
@@ -19,7 +19,7 @@ call {vg_aes_ctr32_to}
 .base64 "WFhYWFhYWItEJBiLsCAIAACDxhCLRCQUAcABwAHAAcADRCQQOcY="
 jne 21b
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAMM="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAMM="
 .p2align 6"#,
         vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_xts_encrypt_aesni() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAImoHAgAAIt0JBCLRCQUhcA="
+        r#".base64 "i0QkGImYEAgAAImwFAgAAIm4GAgAAIt0JBCLRCQUhcA="
 je 20f
 .base64 "i1QkGLiHAAAAZg9u8LgBAAAAZg9u+GYPbPfzD3+ycAEAAItEJASLTCQIi1wkDIt8JBTzD287g/8G"
 jb 21f
@@ -53,7 +53,7 @@ jne 28b
 27:
 .base64 "8w9/Ow=="
 20:
-.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAMM="
+.base64 "i0QkGIuYEAgAAIuwFAgAAIu4GAgAAMM="
 .p2align 6"#,
     )
 }

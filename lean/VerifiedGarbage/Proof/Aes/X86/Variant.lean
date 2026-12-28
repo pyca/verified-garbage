@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Aes.X86.Ctr32CT
 public import VerifiedGarbage.Proof.Aes.X86.ExpandKeyCT
 public import VerifiedGarbage.Proof.Framework.X86.Call
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 /-! Contracts and execution properties that every x86 AES variant supplies to callers. -/
 
@@ -60,4 +61,8 @@ structure Ctr32Impl where
   expandSpSafe : expand.code.all (fun i => !isa.writesSp i) = true
   /-- `scrub`, of `expand`. -/
   expandScrub : calleeOk expand.code = true
+  /-- Neither function writes `ebp` (`noFp`), so that the functions that
+  call them keep their caller's without saving it. -/
+  fp : noFp callee.code = true
+  expandFp : noFp expand.code = true
 end VG.Proof.Aes.X86

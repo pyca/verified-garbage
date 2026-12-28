@@ -459,7 +459,7 @@ theorem ret_read {s₀ : State} (hp : UPre s₀) {m : Mem}
     · exact hp.ret_stk) (by decide)
 
 theorem epilogue_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {s : State} (h : LInv M s₀ (N s₀) s) :
-    WP isa (.block (restore 5)) s fun s' => (abiPreserved s₀ s' ∧ (modeX86 M).post s₀ s') ∧
+    WP isa (.block (restore 5)) s fun s' => ((s'.gpr .ebp = s₀.gpr .ebp → abiPreserved s₀ s') ∧ (modeX86 M).post s₀ s') ∧
       s'.mem = s.mem ∧ s'.gpr .esp = E s₀ ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have hsc : (arg s₀ 5).toNat + 2176 ≤ 2 ^ 32 := hp.scr_fit
   have rdwr : s.rd ++ s.wr = [schR s₀, argsR s₀, ivR s₀, dataR s₀, scrR s₀] := by
@@ -476,33 +476,43 @@ theorem epilogue_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {s : State} (h : 
     (hp.arg_keep (UPre.big_of h.frame) (by decide)) fun s₁ u₁ => ?_
   refine Spill.restore_ofNat_ok saved saved_fits (by rw [u₁.gpr]; omega_using [hsc]) saved_ne_eax (fun p hp' => ?_)
     (fun p hp' => by rw [u₁.gpr, u₁.mem]; exact sl p.1 p.2 hp') fun s₂ r₂ => WP.block_nil ⟨?_, by rw [r₂.mem, u₁.mem],
-      by rw [r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) .esp (by simp [calleeSaved])],
+      by rw [r₂.other _ (by decide), u₁.other _ (by decide), h.esp],
       by rw [r₂.rd, u₁.rd], by rw [r₂.wr, u₁.wr]⟩
   · have hb := saved_bound p hp'
     rw [u₁.gpr, u₁.rd, u₁.wr, rdwr]
     exact ⟨scrR s₀, by simp, Offset.contains_base _ (by omega_using [hb]) (by omega_using [hb])⟩
-  refine ⟨⟨r₂.abi (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]), ?_⟩, ?_, ?_⟩
-  · rw [r₂.mem, u₁.mem]; exact ret_read hp h.frame
+  refine ⟨fun hbp => ⟨r₂.abiFp (by decide) (by decide) (by rw [u₁.other _ (by decide), h.esp]) hbp,
+    by rw [r₂.mem, u₁.mem]; exact ret_read hp h.frame⟩, ?_, ?_⟩
   · show Spec.Cbc.blocksAt s₂.mem ((Dp s₀).setWidth 64) (N s₀) = _
     rw [r₂.mem, u₁.mem, h.data]; simp only [outK, hall, hnil, List.append_nil]
   · show bytesAt s₂.mem ((Iv s₀).setWidth 64) 16 = _
     rw [r₂.mem, u₁.mem, h.iv]; simp only [chainK, hall]
 
+/-- No instruction around `mid` writes `ebp`, nor, if none of `mid` does, the
+whole function: it returns with its caller's. -/
+theorem ends_fp {mid : Prog isa} {tail : List Instr} (hfp : noFp mid = true) (ht : noFp (.block tail) = true) :
+    noFp (.seq (.block setup) (.seq (.ite .e (.block []) mid) (.block tail)) : Prog isa) = true := by
+  simp only [noFp, Code.all] at hfp ht ⊢
+  simp only [hfp, ht, Bool.and_true]
+  decide
+
 /-- The registers saved and the arguments set up, `mid` run unless there are
 no blocks, and the registers restored, when `mid` takes the invariant from no
 blocks to all of them (as `body`'s loop does, `whole_wp`). -/
-theorem ends_wp {M : Mode} {mid : Prog isa} {s₀ : State} (h0 : (modeX86 M).pre s₀)
+theorem ends_wp {M : Mode} {mid : Prog isa} {s₀ : State} (h0 : (modeX86 M).pre s₀) (hfp : noFp mid = true)
     (hm : UPre s₀ → 0 < N s₀ → ∀ {s₁ : State}, LInv M s₀ 0 s₁ → WP isa mid s₁ (LInv M s₀ (N s₀))) :
     WP isa (.seq (.block setup) (.seq (.ite .e (.block []) mid) (.block (restore 5)))) s₀
       fun s' => abiPreserved s₀ s' ∧ (modeX86 M).post s₀ s' := by
   have hp := UPre.of h0
+  refine WP.of_fp (ends_fp hfp (by decide)) ?_
   exact WP.seq (WP.mono (prologue_wp hp) fun s₁ ⟨⟨h₁, hz⟩, _⟩ =>
     WP.seq (WP.mono (ends_mid_wp (fun hn => hm hp hn h₁) h₁ hz) fun _ h₂ =>
-      (epilogue_wp hp h₂).mono fun _ h => h.1))
+      (epilogue_wp hp h₂).mono fun _ h hbp => ⟨h.1.1 hbp, h.1.2⟩))
 
-theorem whole_wp {M : Mode} {body : Prog isa} (hb : BodyOk M body) {s₀ : State} (h0 : (modeX86 M).pre s₀) :
+theorem whole_wp {M : Mode} {body : Prog isa} (hb : BodyOk M body) (hfp : noFp body = true) {s₀ : State}
+    (h0 : (modeX86 M).pre s₀) :
     WP isa (whole body) s₀ fun s' => abiPreserved s₀ s' ∧ (modeX86 M).post s₀ s' :=
-  ends_wp h0 fun hp hn _ h => loop_ok hb hp hn h
+  ends_wp h0 (by simp only [noFp, Code.all] at hfp ⊢; exact hfp) fun hp hn _ h => loop_ok hb hp hn h
 
 end VG.Proof.AesCbc.X86
 
@@ -560,14 +570,14 @@ theorem UPre.args_of {m : Mem} (hf : Frame (Big s₀) s₀.mem m) :
 of the scratch buffer. -/
 theorem UPre.blkPre {k : Nat} (hk : k < N s₀) {s : State}
     (eax : s.gpr .eax = W s₀) (ecx : s.gpr .ecx = arg s₀ 1) (ebx : s.gpr .ebx = D32 s₀ k)
-    (edi : s.gpr .edi = 1) (ebp : s.gpr .ebp = S s₀) (esp : s.gpr .esp = E s₀)
+    (edi : s.gpr .edi = 1) (edx : s.gpr .edx = S s₀) (esp : s.gpr .esp = E s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) :
-    BlkPre s (W s₀) (D32 s₀ k) (S s₀) (R s₀) := by
+    BlkPre s (W s₀) (D32 s₀ k) (S s₀) (R s₀) .edx := by
   obtain hb : below (s.gpr .esp) 24 = stkR s₀ := by rw [esp]; exact hp.below_eq
   obtain hd := hp.d32 hk
   obtain qN := hp.dataN hk
   have hdf := hp.data_fit
-  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, ebp, hp.rounds, by rw [esp]; exact hp.esp24,
+  refine ⟨eax, by rw [ecx]; exact arg_ofNat s₀ 1, ebx, edi, edx, hp.rounds, by rw [esp]; exact hp.esp24,
     ?_, hp.sch_scr.sub_right (Region.sub_prefix (by decide)), ?_, by rw [hb]; exact hp.b_sch, ?_,
     by rw [hb]; exact hp.b_scr.sub_right (Region.sub_prefix (by decide)), hp.sch_fit, ?_,
     by have := hp.scr_fit; omega_using [this], ?_, ?_⟩
@@ -642,7 +652,7 @@ theorem one {r : Region} {P : Addr} (hd : (⟨P, 16⟩ : Region).Disjoint r) :
 
 /-- What the code before the call leaves. -/
 structure PreA (s₀ : State) (k : Nat) (s : State) (m : Mem) (s₁ : State) : Prop where
-  pre : BlkPre s₁ (W s₀) (D32 s₀ k) (S s₀) (R s₀)
+  pre : BlkPre s₁ (W s₀) (D32 s₀ k) (S s₀) (R s₀) .edx
   esi : s₁.gpr .esi = s.gpr .esi
   esp : s₁.gpr .esp = s.gpr .esp
   mem : s₁.mem = m
@@ -650,7 +660,7 @@ structure PreA (s₀ : State) (k : Nat) (s : State) (m : Mem) (s₁ : State) : P
   wr : s₁.wr = s.wr
 
 theorem callArgs_eq : callArgs = [.mov .eax (argOp 0), .mov .ecx (argOp 1), .mov .ebx (.reg .esi),
-    .mov .edi (.imm 1), .mov .ebp (argOp 5)] := rfl
+    .mov .edi (.imm 1), .mov .edx (argOp 5)] := rfl
 
 theorem callArgs_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s : State}
     (hesi : s.gpr .esi = D32 s₀ k) (hesp : s.gpr .esp = E s₀) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr)
@@ -666,7 +676,7 @@ theorem callArgs_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) 
     (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), hesp])
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide))
     (by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact hargs 5 (by decide)) fun s₅ u₅ => WP.block_nil ?_
-  obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → r ≠ .ebp → s₅.gpr r = s.gpr r :=
+  obtain keep : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .ebx → r ≠ .edi → r ≠ .edx → s₅.gpr r = s.gpr r :=
     fun r ha hc hb hd hp' => by
       rw [u₅.other _ hp', u₄.other _ hd, u₃.other _ hb, u₂.other _ hc, u₁.other _ ha]
   obtain rd₅ : s₅.rd = s.rd := by rw [u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
@@ -721,6 +731,12 @@ theorem encA_wp {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀)
     by rw [a.rd, g₂.rd, u₁.rd], by rw [a.wr, g₂.wr, u₁.wr]⟩
 
 theorem encPost_eq : encPost = .mov .ebx (argOp 2) :: (zero4 .ebx 0 ++ (xor4 .ebx .esi .ebx 0 0 0 ++ advance)) := rfl
+
+/-- No instruction of the body, or of the block function, writes `ebp`. -/
+theorem encBody_fp (v : BlocksImpl) : noFp (encBody v.enc) = true := by
+  have h : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  simp only [noFp, encBody, blkCall, Code.all, h, Bool.and_true]
+  decide
 
 theorem encBody_okB (v : BlocksImpl) : BodyOkB (cbcMode true) (encBody v.enc) v.encWritten := by
   intro s₀ hp k hk s h
@@ -849,7 +865,7 @@ def zeroedAt (i : Nat) : Bool := decide (2048 ≤ i ∧ i < 2080)
 zeroes what was saved, for a `mid` that changes memory only within
 `FB s₀ b`: the contract, and the bytes of the scratch buffer from offset `b`
 on zero at the offsets `zeroedAt` and unchanged at the others. -/
-theorem endsZ_wp {M : Mode} {mid : Prog isa} {b : Nat} {s₀ : State} (h0 : (modeX86 M).pre s₀)
+theorem endsZ_wp {M : Mode} {mid : Prog isa} {b : Nat} {s₀ : State} (h0 : (modeX86 M).pre s₀) (hfp : noFp mid = true)
     (hmid : ∀ {s₁ : State}, LInv M s₀ 0 s₁ → 0 < N s₀ →
       WP isa mid s₁ fun t => LInv M s₀ (N s₀) t ∧ Frame (FB s₀ b) s₁.mem t.mem) :
     WP isa (.seq (.block Impl.CmacAes.X86.setup)
@@ -860,6 +876,7 @@ theorem endsZ_wp {M : Mode} {mid : Prog isa} {b : Nat} {s₀ : State} (h0 : (mod
           if zeroedAt i then 0 else s₀.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) := by
   obtain hp := UPre.of h0
   have hsc := hp.scr_fit
+  refine WP.of_fp (ends_fp hfp (by decide)) ?_
   refine WP.seq (WP.mono (prologue_wp (M := M) hp) fun s₁ ⟨⟨h₁, hz⟩, hm₁⟩ => ?_)
   obtain hite : WP isa (.ite .e (.block []) mid) s₁ fun t =>
       LInv M s₀ (N s₀) t ∧ Frame (FB s₀ b) s₁.mem t.mem := by
@@ -901,6 +918,8 @@ theorem endsZ_wp {M : Mode} {mid : Prog isa} {b : Nat} {s₀ : State} (h0 : (mod
   obtain zS : Region.Sub Z (scrR s₀) := UPre.scr_sub (by decide)
   obtain g₅' : ∀ r, r ≠ .eax → r ≠ .ecx → s₅.gpr r = s₂.gpr r := fun r h1 h2 => by
     rw [g₅ r h1, g₄ r h1, u₃.other r h2]
+  intro hbp
+  replace habi := habi ((g₅' .ebp (by decide) (by decide)).symm.trans hbp)
   refine ⟨⟨fun r hr => ?_, ?_⟩, ?_, fun i h1 h2 => ?_⟩
   · have h1 : r ≠ .eax := by rintro rfl; simp [calleeSaved] at hr
     obtain h2 : r ≠ .ecx := by rintro rfl; simp [calleeSaved] at hr
@@ -957,12 +976,12 @@ theorem endsZ_wp {M : Mode} {mid : Prog isa} {b : Nat} {s₀ : State} (h0 : (mod
 /-- `wholeZ body`, for a `body` that changes memory only within `FB s₀ b`:
 the contract, and the bytes of the scratch buffer from offset `b` on zero at
 the offsets `zeroedAt` and unchanged at the others. -/
-theorem wholeZ_wp {M : Mode} {body : Prog isa} {b : Nat} (hb : BodyOkB M body b)
+theorem wholeZ_wp {M : Mode} {body : Prog isa} {b : Nat} (hb : BodyOkB M body b) (hfp : noFp body = true)
     {s₀ : State} (h0 : (modeX86 M).pre s₀) :
     WP isa (wholeZ body) s₀ fun s' => abiPreserved s₀ s' ∧ (modeX86 M).post s₀ s' ∧
       ∀ i, b ≤ i → i < 2176 →
         s'.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) =
           if zeroedAt i then 0 else s₀.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) :=
-  endsZ_wp h0 fun h hn => loop_okB hb (UPre.of h0) hn h
+  endsZ_wp h0 (by simp only [noFp, Code.all] at hfp ⊢; exact hfp) fun h hn => loop_okB hb (UPre.of h0) hn h
 
 end VG.Proof.AesCbc.X86

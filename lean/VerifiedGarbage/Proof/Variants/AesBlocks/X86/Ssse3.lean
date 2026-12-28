@@ -372,5 +372,8 @@ def variant : Proof.Aes.X86.BlocksImpl where
   expandNosp := Proof.Aes.X86.Ctr32Impl.scalar.expandNosp
   expandSpSafe := Proof.Aes.X86.Ctr32Impl.scalar.expandSpSafe
   expandScrub := Proof.Aes.X86.Ctr32Impl.scalar.expandScrub
+  encFp := encrypt_noFp
+  decFp := decrypt_noFp
+  expandFp := Proof.Aes.X86.Ctr32Impl.scalar.expandFp
 
 end VG.Proof.Variants.AesBlocks.X86.Ssse3

@@ -107,6 +107,11 @@ structure BlocksImpl where
   expandSpSafe : expand.code.all (fun i => !isa.writesSp i) = true
   /-- `encScrub`, of `expand`. -/
   expandScrub : calleeOk expand.code = true
+  /-- No instruction of `enc`, `dec` or `expand` writes `ebp` (`noFp`), so
+  their callers need not save it. -/
+  encFp : noFp enc.code = true
+  decFp : noFp dec.code = true
+  expandFp : noFp expand.code = true
 
 namespace BlocksImpl
 
@@ -141,6 +146,9 @@ def scalar : BlocksImpl where
   expandNosp := Ctr32Impl.scalar.expandNosp
   expandSpSafe := Ctr32Impl.scalar.expandSpSafe
   expandScrub := Ctr32Impl.scalar.expandScrub
+  encFp := by lit_decide
+  decFp := by lit_decide
+  expandFp := Ctr32Impl.scalar.expandFp
 
 /-- AES-NI. -/
 def aesni : BlocksImpl where
@@ -173,6 +181,9 @@ def aesni : BlocksImpl where
   expandNosp := Ctr32Impl.aesni.expandNosp
   expandSpSafe := Ctr32Impl.aesni.expandSpSafe
   expandScrub := Ctr32Impl.aesni.expandScrub
+  encFp := by lit_decide
+  decFp := by lit_decide
+  expandFp := Ctr32Impl.aesni.expandFp
 
 end BlocksImpl
 

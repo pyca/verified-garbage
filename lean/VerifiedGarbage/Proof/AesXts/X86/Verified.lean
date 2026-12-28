@@ -712,16 +712,22 @@ theorem batch_wp (enc : Bool) {f : Nat → List Byte → Spec.Aes.State → Spec
 
 end
 
+/-- No instruction of a batch writes `ebp` if none of the block function's does. -/
+theorem batch_fp {b : Impl.Aes.X86.Blocks} (fp : noFp b.code = true) : noFp (batch b) = true := by
+  simp only [noFp, batch, Impl.AesOcb.X86.blocksFrame, Code.all] at fp ⊢
+  simp only [fp, Bool.and_true]
+  decide
+
 /-- The whole function. -/
 theorem crypt_wp (enc : Bool) {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     {b : Impl.Aes.X86.Blocks}
     (ok : ∀ s, (Proof.Aes.blocksX86 f).pre s →
       ∃ t s', Exec isa b.code s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksX86 f).post s s')
-    (nosp : NoSp b.code) (stack : stackUse b.code = 0)
+    (nosp : NoSp b.code) (stack : stackUse b.code = 0) (fp : noFp b.code = true)
     (hf : ∀ R w m p, (f R w (Spec.Aes.stateAt m p)).toList = ciphOf enc R w (bytesAt m p 16))
     {s₀ : State} (h0 : (modeX86 (AesXts.xtsMode enc)).pre s₀) :
     WP isa (crypt b) s₀ fun s' => abiPreserved s₀ s' ∧ (modeX86 (AesXts.xtsMode enc)).post s₀ s' :=
-  ends_wp h0 fun hp _ _ h => batch_wp hp enc ok nosp stack hf h
+  ends_wp h0 (batch_fp fp) fun hp _ _ h => batch_wp hp enc ok nosp stack hf h
 
 end VG.Proof.AesXts.X86
 

@@ -117,7 +117,7 @@ theorem cryptCode_correct (v : BlocksImpl) (s : State) (hs : (modeX86 ofbMode).p
     ∃ t s', Exec isa (cryptCode v) s t s' ∧ abiPreserved s s' ∧ (modeX86 ofbMode).post s s' := by
   rcases cryptCode_cases v with ⟨c, h, e⟩ | e <;> rw [e]
   · exact Chained.correct h s hs
-  · exact whole_wp (body_ok v) hs
+  · exact whole_wp (body_ok v) (body_fp v) hs
 
 theorem cryptCode_ct (v : BlocksImpl) :
     ConstantTime isa (modeX86 ofbMode).pre (modeX86 ofbMode).pub (cryptCode v) := by

@@ -19,7 +19,8 @@ The state (`VG.Spec.Cmac.Repr`) is the key schedule (bytes 0–239), the
 subkeys (240–271), the chaining value (272–287) and the bytes held back
 (288–303), so bytes 0–271 are `vg_cmac_aes_finalize`'s `key`. The scratch
 buffer (2304 bytes): `[0, 2176)` is the working space of the functions
-called, and `[2176, 2192)` our caller's `ebx`, `esi`, `edi` and `ebp`.
+called, and `[2176, 2192)` our caller's `ebx`, `esi` and `edi` (no
+instruction writes `ebp`; the last word is unused).
 
 Each call pushes the callee's arguments (from `eax`, `ecx`, `edx`, `ebx`,
 then `esi` and `edi` for six), last to first, in a frame of its own, popped
@@ -54,9 +55,9 @@ namespace VG.Impl.CmacAes.Stream.X86
 open VG.X86
 open VG.Impl.CmacAes.X86 (at_ argOp zero4)
 
-/-- Our caller's callee-saved registers, and where they are saved in the
-scratch buffer. -/
-def saved : List (Reg × Nat) := [(.ebx, 2176), (.esi, 2180), (.edi, 2184), (.ebp, 2188)]
+/-- Our caller's callee-saved registers but `ebp`, which no instruction
+writes, and where they are saved in the scratch buffer. -/
+def saved : List (Reg × Nat) := [(.ebx, 2176), (.esi, 2180), (.edi, 2184)]
 
 /-- Save them, with the scratch buffer in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r

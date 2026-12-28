@@ -951,7 +951,7 @@ theorem correct_wp {s₀ : State} (h0 : (cbcX86 true).pre s₀) :
       ∀ i, c.written ≤ i → i < 2176 →
         s'.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) =
           if zeroedAt i then 0 else s₀.mem ((S s₀).setWidth 64 + BitVec.ofNat 64 i) :=
-  chain_wp (of_ok h) cbc_ok step h0
+  chain_wp (of_ok h) (Proof.Aes.X86.Chain.mid_fp h (by lit_decide) (by lit_decide)) cbc_ok step h0
 
 theorem ct : ConstantTime isa (cbcX86 true).pre (cbcX86 true).pub (encryptChain c) := by
   rcases of_cases h with rfl | rfl <;>

@@ -136,6 +136,12 @@ theorem ivA_wp {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} {s : State} 
 
 theorem post_eq : post = .mov .ebx (argOp 2) :: (xor4 .esi .ebx .esi 0 0 0 ++ advance) := rfl
 
+/-- No instruction of the body, or of the block function, writes `ebp`. -/
+theorem body_fp (v : BlocksImpl) : noFp (body v.enc) = true := by
+  have h : v.enc.code.all (fun i => !Taint.clobbers i .ebp) = true := v.encFp
+  simp only [noFp, body, blkCall, Code.all, h, Bool.and_true]
+  decide
+
 theorem body_ok (v : BlocksImpl) : BodyOk ofbMode (body v.enc) := by
   intro s₀ hp k hk s h
   obtain hd := hp.d32 hk
@@ -274,7 +280,7 @@ include h
 function does (`whole_wp`). -/
 theorem correct (s : State) (hs : (modeX86 ofbMode).pre s) :
     ∃ t s', Exec isa (cryptChain c) s t s' ∧ abiPreserved s s' ∧ (modeX86 ofbMode).post s s' :=
-  (chain_wp (of_ok h) ofb_ok step hs).mono fun _ h => ⟨h.1, h.2.1⟩
+  (chain_wp (of_ok h) (Proof.Aes.X86.Chain.mid_fp h (by lit_decide) (by lit_decide)) ofb_ok step hs).mono fun _ h => ⟨h.1, h.2.1⟩
 
 theorem ct : ConstantTime isa (modeX86 ofbMode).pre (modeX86 ofbMode).pub (cryptChain c) := by
   rcases of_cases h with rfl | rfl <;>

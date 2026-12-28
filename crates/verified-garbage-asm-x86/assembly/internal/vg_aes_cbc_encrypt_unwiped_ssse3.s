@@ -9,7 +9,6 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	mov DWORD PTR [eax+2064], ebx
 	mov DWORD PTR [eax+2068], esi
 	mov DWORD PTR [eax+2072], edi
-	mov DWORD PTR [eax+2076], ebp
 	mov esi, DWORD PTR [esp+16]
 	mov eax, DWORD PTR [esp+20]
 	test eax, eax
@@ -257,7 +256,6 @@ vg_aes_cbc_encrypt_unwiped_ssse3:
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]
 	mov edi, DWORD PTR [eax+2072]
-	mov ebp, DWORD PTR [eax+2076]
 	mov ecx, DWORD PTR [esp+24]
 	mov eax, 0
 	mov DWORD PTR [ecx+2048], eax

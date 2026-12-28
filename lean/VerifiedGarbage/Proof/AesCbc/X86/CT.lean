@@ -165,7 +165,7 @@ theorem body_ct {M : Mode} {f : Nat → List Byte → Spec.Aes.State → Spec.Ae
 /-- What the code before the call leaves, as `Mid`. -/
 theorem Mid.of {M : Mode} {s₀ : State} (hp : UPre s₀) {k : Nat} (hk : k < N s₀) {s s₁ : State} {m : Mem}
     (h : LInv M s₀ k s) (a : PreA s₀ k s m s₁) (hm : Frame [⟨blk s₀ k, 16⟩, ⟨Sv s₀, 16⟩] s.mem m) :
-    Mid s₀ k (D32 s₀ k) s₁ := by
+    Mid s₀ k (D32 s₀ k) s₁ .edx := by
   have big : Frame (Big s₀) s₀.mem s₁.mem := (UPre.big_of h.frame).trans (by
     rw [a.mem]
     exact hm.sub fun r hr => by

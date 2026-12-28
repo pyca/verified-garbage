@@ -9,7 +9,6 @@ vg_cmac_aes_subkeys:
 	mov DWORD PTR [eax+2064], ebx
 	mov DWORD PTR [eax+2068], esi
 	mov DWORD PTR [eax+2072], edi
-	mov DWORD PTR [eax+2076], ebp
 	mov esi, eax
 	mov ebx, DWORD PTR [esp+12]
 	mov eax, 0
@@ -92,6 +91,5 @@ vg_cmac_aes_subkeys:
 	mov ebx, DWORD PTR [eax+2064]
 	mov esi, DWORD PTR [eax+2068]
 	mov edi, DWORD PTR [eax+2072]
-	mov ebp, DWORD PTR [eax+2076]
 	ret
 	.p2align 6

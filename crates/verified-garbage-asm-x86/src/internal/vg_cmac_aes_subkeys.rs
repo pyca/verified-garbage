@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_subkeys() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkEImYEAgAAImwFAgAAIm4GAgAAImoHAgAAInGi1wkDLgAAAAAiYYACAAAiYYECAAAiYYICAAAiYYMCAAAuAAAAACJA4lDBIlDCIlDDItEJASLTCQIifKBwgAIAAC/AQAAAFNWV1NSUVA="
+        r#".base64 "i0QkEImYEAgAAImwFAgAAIm4GAgAAInGi1wkDLgAAAAAiYYACAAAiYYECAAAiYYICAAAiYYMCAAAuAAAAACJA4lDBIlDCIlDDItEJASLTCQIifKBwgAIAAC/AQAAAFNWV1NSUVA="
 call {vg_aes_ctr32_to}
-.base64 "WFhYWFhYWIsDi0sEi1MIi3MMD8gPyQ/KD84B9hHSEckRwBn/geeHAAAAMf4PyA/JD8oPzokDiUsEiVMIiXMMiwOLSwSLUwiLcwwPyA/JD8oPzgH2EdIRyRHAGf+B54cAAAAx/g/ID8kPyg/OiUMQiUsUiVMYiXMci0QkEIuYEAgAAIuwFAgAAIu4GAgAAIuoHAgAAMM="
+.base64 "WFhYWFhYWIsDi0sEi1MIi3MMD8gPyQ/KD84B9hHSEckRwBn/geeHAAAAMf4PyA/JD8oPzokDiUsEiVMIiXMMiwOLSwSLUwiLcwwPyA/JD8oPzgH2EdIRyRHAGf+B54cAAAAx/g/ID8kPyg/OiUMQiUsUiVMYiXMci0QkEIuYEAgAAIuwFAgAAIu4GAgAAMM="
 .p2align 6"#,
         vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
     )

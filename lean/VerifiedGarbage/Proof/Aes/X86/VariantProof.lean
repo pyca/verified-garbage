@@ -464,6 +464,8 @@ def scalar : Ctr32Impl where
   expandNosp := NoSp.of_all (by lit_decide)
   expandSpSafe := Code.all_of_spTest (by lit_decide)
   expandScrub := by lit_decide
+  fp := by lit_decide
+  expandFp := by lit_decide
 
 def aesni : Ctr32Impl where
   callee := .aesni
@@ -489,5 +491,7 @@ def aesni : Ctr32Impl where
   expandNosp := NoSp.of_all (by lit_decide)
   expandSpSafe := Code.all_of_spTest (by lit_decide)
   expandScrub := by lit_decide
+  fp := by lit_decide
+  expandFp := by lit_decide
 
 end VG.Proof.Aes.X86.Ctr32Impl

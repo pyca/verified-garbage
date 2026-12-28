@@ -2432,14 +2432,14 @@ namespace XtsImpl
 def blocks (v : BlocksImpl) : XtsImpl where
   enc := ⟨"vg_aes_xts_encrypt" ++ v.suffix, Impl.AesXts.X86.encrypt v.enc⟩
   encStack := xtsE_stack v
-  encOk _ hs := crypt_wp true v.encOk v.encNosp v.encStack (fun R w m p => (aesWith_state R w m p).symm) hs
+  encOk _ hs := crypt_wp true v.encOk v.encNosp v.encStack v.encFp (fun R w m p => (aesWith_state R w m p).symm) hs
   encCt := crypt_ct true v.encOk v.encCt v.encNosp v.encStack fun R w m p => (aesWith_state R w m p).symm
   encNosp := xtsE_nosp v
   encSpSafe := encrypt_spSafe v
   encScrub := xtsE_calleeOk v
   dec := ⟨"vg_aes_xts_decrypt" ++ v.suffix, Impl.AesXts.X86.decrypt v.dec⟩
   decStack := xtsD_stack v
-  decOk _ hs := crypt_wp false v.decOk v.decNosp v.decStack (fun R w m p => (aesInvWith_state R w m p).symm) hs
+  decOk _ hs := crypt_wp false v.decOk v.decNosp v.decStack v.decFp (fun R w m p => (aesInvWith_state R w m p).symm) hs
   decCt := crypt_ct false v.decOk v.decCt v.decNosp v.decStack fun R w m p => (aesInvWith_state R w m p).symm
   decNosp := xtsD_nosp v
   decSpSafe := decrypt_spSafe v

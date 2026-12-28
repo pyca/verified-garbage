@@ -18,12 +18,12 @@ Each call pushes the seven arguments of `vg_aes_ctr32_to` (`schedule`,
 the data block again, as the destination, last to first) in a frame of its
 own, popped (into `eax`) when it returns: with the return address the call
 stores, it uses the 32 bytes below `esp`. The
-callee preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of those
-are saved in the scratch buffer.
+callee preserves `ebx`, `esi`, `edi` and `ebp`; our caller's values of the
+first three are saved in the scratch buffer, and no instruction writes `ebp`.
 
 The scratch buffer (2176 bytes): `[0, 2048)` is the working space of
 `vg_aes_ctr32_to`, `[2048, 2064)` the counter block, `[2064, 2080)` our
-caller's `ebx`, `esi`, `edi` and `ebp`, and `[2080, 2084)` the pointer to
+caller's `ebx`, `esi` and `edi` (the last word unused), and `[2080, 2084)` the pointer to
 the next block during `update`'s calls.
 
 * `subkeys` computes `L = CIPH_K(0)` into the first block of `subkeys`, and
@@ -64,8 +64,9 @@ def argOp (i : Nat) : Src := .mem (at_ .esp (4 + 4 * i))
 /-- The offset of the counter block in the scratch buffer. -/
 def cOff : Nat := 2048
 
-/-- The callee-saved registers, and where they are saved in the scratch buffer. -/
-def saved : List (Reg × Nat) := [(.ebx, 2064), (.esi, 2068), (.edi, 2072), (.ebp, 2076)]
+/-- The callee-saved registers, and where they are saved in the scratch buffer:
+`ebx`, `esi` and `edi` (`2076` is unused), since no instruction writes `ebp`. -/
+def saved : List (Reg × Nat) := [(.ebx, 2064), (.esi, 2068), (.edi, 2072)]
 
 /-- Save them, with the scratch buffer in `eax`. -/
 def save : List Instr := saved.map fun (r, d) => .store (at_ .eax d) r
