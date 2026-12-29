@@ -70,62 +70,74 @@ variable (g : VFns)
 section Fors
 open VG.Impl.SlhDsa.X86_64.Fors (var)
 
-/-- Lane `k`'s tree `t = min(t₀ + k, k - 1)` in `r10`, its index's leaf
-`t·2^a + index` in `r11`, and the signature of the tree at `rsi`. -/
-def treeOf (k' : Nat) : List Instr :=
-  [.mov .r10 (.mem (var 0)), .alu .add .r10 (.imm (BitVec.ofNat 32 k')), .alu .cmp .r10 (.imm (BitVec.ofNat 32 p.k))] ++
-  -- `t ≥ k` only in a last group: `t ← k - 1`
-  [.mov32 .rax (.imm (BitVec.ofNat 32 (p.k - 1))), .alu .sub .rax (.reg .r10), .shift .shr .rax 63,
-    -- rax = 1 iff t > k - 1, i.e. t ≥ k; t ← t - rax·(t - (k - 1)): t - (k-1) is at most 3
-    .mov .rcx (.reg .r10), .alu .sub .rcx (.imm (BitVec.ofNat 32 (p.k - 1))), .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax),
-    .alu .and .rcx (.reg .rdx), .alu .sub .r10 (.reg .rcx),
-    .mov .r11 (.mem (Fors.fidxR .r10)), .mov .rax (.reg .r10), .shift .shl .rax p.a, .alu .add .r11 (.reg .rax),
-    -- `(a + 1)·n·t`
-    .imul3 .rsi .r10 (BitVec.ofNat 32 ((p.a + 1) * p.n)), .alu .add .rsi (.reg .r14)]
+/-- The code `c` for each of a group's four lanes in turn: with lane `j`'s tree
+`min(t₀ + j, k - 1)` (`t₀` in variable 0) in `r8`, and `scratch` moved on by
+`j` lanes in `rdi`. -/
+def overLanes (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r8 (.mem (var 0)), .mov .rdi (.reg .rbx)])
+    (.loop (.seq c (.block
+      -- the next tree, or `k - 1` again: CF while below it
+      [.alu .cmp .r8 (.imm (BitVec.ofNat 32 (p.k - 1))), .alu .adc .r8 (.imm 0),
+        .alu .add .rdi (.imm (BitVec.ofNat 32 Layout.strideA)), .mov .rax (.reg .rdi), .alu .sub .rax (.reg .rbx),
+        .alu .cmp .rax (.imm (BitVec.ofNat 32 (4 * Layout.strideA)))])) .ne)
 
-/-- The leaves: each lane's address (type `FORS_TREE`, `kp`, height 0, tree
-index its leaf), its message the private key value, one `F`. -/
+/-- The leaf `t·2^a + index` of the tree `t` in `r8` in `r11`, and the
+signature of the tree at `rsi`. -/
+def treeOf : List Instr :=
+  [.mov .r11 (.mem (Fors.fidxR .r8)), .mov .rax (.reg .r8), .shift .shl .rax p.a, .alu .add .r11 (.reg .rax),
+    -- `(a + 1)·n·t`
+    .imul3 .rsi .r8 (BitVec.ofNat 32 ((p.a + 1) * p.n)), .alu .add .rsi (.reg .r14)]
+
+/-- A lane's leaf: its address (type `FORS_TREE`, `kp`, height 0, tree index
+its leaf), its message the private key value. -/
+def leafLane : List Instr :=
+  treeOf p ++
+    setField .rdi (Layout.laneA 0 + (layout p).adrsOff + 16) 3 ++ setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 20) .r12 ++
+    setField .rdi (Layout.laneA 0 + (layout p).adrsOff + 24) 0 ++ setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 28) .r11 ++
+    copyWords .rdi (Layout.laneA 0 + (layout p).msgOff) .rsi 0 (p.n / 8)
+
+/-- The leaves: each lane's address and message, one `F`. -/
 def forsLeaves : Prog isa :=
-  .seq (.block ((List.range 4).flatMap fun k' => treeOf p k' ++
-      setField .rbx (Layout.laneA k' + (layout p).adrsOff + 16) 3 ++ setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 20) .r12 ++
-      setField .rbx (Layout.laneA k' + (layout p).adrsOff + 24) 0 ++ setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 28) .r11 ++
-      copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8)))
+  .seq (overLanes p (.block (leafLane p)))
     (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
 
-/-- Lane `k`'s message at height `z` (variable 1): its node, and the
+/-- A lane's message at height `z` (variable 1): its node, and the
 authentication path's node `z` (at `rsi + n + z·n`), in the order the bit `z`
 of its index says; and its address's height `z + 1` and tree index
 `⌊leaf / 2^(z+1)⌋`. -/
-def forsUpLane (k' : Nat) : Prog isa :=
-  .seq (.block (treeOf p k' ++ [.mov .rcx (.mem (var 1)), .mov .rax (.reg .r11), .shiftCl .shr .rax,
+def forsUpLane : Prog isa :=
+  .seq (.block (treeOf p ++ [.mov .rcx (.mem (var 1)), .mov .rax (.reg .r11), .shiftCl .shr .rax,
       .mov .rdx (.mem (var 1))] ++ Wots.mulN p.n .rdx .rcx ++ [.alu .add .rsi (.reg .rdx), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
       .alu .and .rax (.imm 1)]))
     (.seq (.ite .e
-        (.block (copyWords .rbx (Layout.laneA k' + (layout p).msgOff + p.n) .rsi 0 (p.n / 8)))
-        (.block (copyWords .rbx (Layout.laneA k' + (layout p).msgOff + p.n) .rbx (Layout.laneA k' + (layout p).msgOff) (p.n / 8) ++
-          copyWords .rbx (Layout.laneA k' + (layout p).msgOff) .rsi 0 (p.n / 8))))
+        (.block (copyWords .rdi (Layout.laneA 0 + (layout p).msgOff + p.n) .rsi 0 (p.n / 8)))
+        (.block (copyWords .rdi (Layout.laneA 0 + (layout p).msgOff + p.n) .rdi (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
+          copyWords .rdi (Layout.laneA 0 + (layout p).msgOff) .rsi 0 (p.n / 8))))
       (.block ([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm 1)] ++
-        setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 24) .r10 ++
-        [.mov .rcx (.reg .r10), .shiftCl .shr .r11] ++ setFieldR .rbx (Layout.laneA k' + (layout p).adrsOff + 28) .r11)))
+        setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 24) .r10 ++
+        [.mov .rcx (.reg .r10), .shiftCl .shr .r11] ++ setFieldR .rdi (Layout.laneA 0 + (layout p).adrsOff + 28) .r11)))
 
 /-- Height `z` of the group: the lanes, four `H`s; then `z + 1`, setting ZF
 after the last. -/
 def forsUp : Prog isa :=
-  .seq (forsUpLane p 0) (.seq (forsUpLane p 1) (.seq (forsUpLane p 2) (.seq (forsUpLane p 3)
+  .seq (overLanes p (forsUpLane p))
     (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
       (.block [.mov .rax (.mem (var 1)), .alu .add .rax (.imm 1), .store (var 1) .rax,
-        .alu .cmp .rax (.imm (BitVec.ofNat 32 p.a))])))))
+        .alu .cmp .rax (.imm (BitVec.ofNat 32 p.a))]))
+
+/-- A lane's root to lane 0 of `B`, at `t·n`. -/
+def rootLane : List Instr :=
+  [.imul3 .rdx .r8 (BitVec.ofNat 32 p.n), .alu .add .rdx (.reg .rbx)] ++
+    copyWords .rdx (Layout.laneB 0 + (layout p).msgOff) .rdi (Layout.laneA 0 + (layout p).msgOff) (p.n / 8)
 
 /-- A group of four trees: the leaves, the heights, each lane's root to lane
-0 of `B` at `t·n`; then `t₀ + 4`, setting CF while below `k`. -/
+0 of `B`; then `t₀ + 4`, setting CF while below `k`. -/
 def forsGroup : Prog isa :=
   .seq (forsLeaves p f)
     (.seq (.block [.mov32 .rax (.imm 0), .store (var 1) .rax])
       (.seq (.loop (forsUp p f) .ne)
-        (.block ((List.range 4).flatMap (fun k' => treeOf p k' ++ [.mov .rdx (.reg .r10)] ++ Wots.mulN p.n .rdx .rcx ++
-            [.alu .add .rdx (.reg .rbx)] ++
-            copyWords .rdx (Layout.laneB 0 + (layout p).msgOff) .rbx (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
-          [.mov .rax (.mem (var 0)), .alu .add .rax (.imm 4), .store (var 0) .rax,
+        (.seq (overLanes p (.block (rootLane p)))
+          (.block [.mov .rax (.mem (var 0)), .alu .add .rax (.imm 4), .store (var 0) .rax,
             .alu .cmp .rax (.imm (BitVec.ofNat 32 p.k))]))))
 
 /-- `forsPk` for `p`. -/

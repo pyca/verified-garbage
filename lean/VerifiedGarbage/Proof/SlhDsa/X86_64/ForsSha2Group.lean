@@ -30,7 +30,7 @@ open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.Sha256 (Word)
 open VG.Proof.SlhDsa.X86_64.Wots4 (zf_eq sext_ofNat eval_ne wp_range_flatMap)
 open VG.Proof.SlhDsa.X86_64.Levels (in_scr in_scr')
-open Ver (VB vtmp vrw count_wp dl head_ok tree8)
+open Ver (VB vtmp vrw dl head_ok tree8)
 
 variable {V : Vec} {C : Ctx} {δ : Nat} {u : State}
 

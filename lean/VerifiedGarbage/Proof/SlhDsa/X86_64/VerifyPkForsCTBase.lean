@@ -95,74 +95,59 @@ theorem ct_fpro (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi], x.gpr r = y.gpr r) 
   rcases hp with ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ | ⟨_, ha, hk⟩ <;> rw [ha, hk] <;>
     exact Levels.taintR _ h (by taint_decide)
 
-/-- The leaves' block. -/
-theorem ct_leaves (h : ∀ x y, P x y → X86_64.Taint.Agree (fT [.r14] [Layout.oVar 2 0]) x y) :
-    RelCT isa P (.block ((List.range 4).flatMap fun k' => Impl.SlhDsa.X86_64.Verify.treeOf p k' ++
-      Impl.SlhDsa.X86_64.setField .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 3 ++
-      Impl.SlhDsa.X86_64.setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-      Impl.SlhDsa.X86_64.setField .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) 0 ++
-      Impl.SlhDsa.X86_64.setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 28) .r11 ++
-      Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8)))
-      fun _ _ => True := by
-  simp only [Impl.SlhDsa.X86_64.Verify.treeOf, Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.adrsOff,
-    Impl.SlhDsa.X86_64.Layout.msgOff]
+/-- A lane's leaf. -/
+theorem ct_leaf (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .rdi, .r14], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.leafLane p)) fun _ _ => True := by
+  simp only [Impl.SlhDsa.X86_64.Verify.leafLane, Impl.SlhDsa.X86_64.Verify.treeOf, Impl.SlhDsa.X86_64.Shake.layout,
+    Impl.SlhDsa.X86_64.Layout.adrsOff, Impl.SlhDsa.X86_64.Layout.msgOff]
   rcases hp with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    rw [hn, ha, hk] <;> exact taintF _ _ h (by taint_decide)
+    rw [hn, ha] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- The first block of a lane's height: its tree, its leaf's bit, the path's node. -/
-theorem ct_uhead {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (fT [.r14] [Layout.oVar 2 0, Layout.oVar 2 1]) x y) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.treeOf p k' ++ ([.mov .rcx (.mem (Impl.SlhDsa.X86_64.Fors.var 1)),
+theorem ct_uhead (h : ∀ x y, P x y → X86_64.Taint.Agree (fT [.r8, .r14] [Layout.oVar 2 1]) x y) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.treeOf p ++ ([.mov .rcx (.mem (Impl.SlhDsa.X86_64.Fors.var 1)),
       .mov .rax (.reg .r11), .shiftCl .shr .rax, .mov .rdx (.mem (Impl.SlhDsa.X86_64.Fors.var 1))] : List Instr) ++
       Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++ ([.alu .add .rsi (.reg .rdx),
       .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)), .alu .and .rax (.imm 1)] : List Instr))) fun _ _ => True := by
   simp only [Impl.SlhDsa.X86_64.Verify.treeOf]
-  rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hp with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    rw [hn, ha, hk] <;> exact taintF _ _ h (by taint_decide)
+    rw [hn, ha] <;> exact taintF _ _ h (by taint_decide)
 
 /-- A lane's copies when bit `z` is 0. -/
-theorem ct_ucopy0 {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rsi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff + p.n)
+theorem ct_ucopy0 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rsi], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.copyWords .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff + p.n)
       .rsi 0 (p.n / 8))) fun _ _ => True := by
   simp only [Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.msgOff]
-  rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
     rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- A lane's copies when bit `z` is 1. -/
-theorem ct_ucopy1 {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rsi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff + p.n)
-      .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8) ++
-      Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8)))
+theorem ct_ucopy1 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rdi, .rsi], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.copyWords .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff + p.n)
+      .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8) ++
+      Impl.SlhDsa.X86_64.copyWords .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8)))
       fun _ _ => True := by
   simp only [Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.msgOff]
-  rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
     rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- A lane's height `z + 1` and tree index. -/
-theorem ct_ufields {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (fT [] [Layout.oVar 2 1]) x y) :
+theorem ct_ufields (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rdi], x.gpr r = y.gpr r) :
     RelCT isa P (.block (([.mov .r10 (.mem (Impl.SlhDsa.X86_64.Fors.var 1)), .alu .add .r10 (.imm 1)] : List Instr) ++
-        Impl.SlhDsa.X86_64.setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
+        Impl.SlhDsa.X86_64.setFieldR .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
         ([.mov .rcx (.reg .r10), .shiftCl .shr .r11] : List Instr) ++
-        Impl.SlhDsa.X86_64.setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 28) .r11))
+        Impl.SlhDsa.X86_64.setFieldR .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 28) .r11))
       fun _ _ => True := by
   simp only [Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.adrsOff]
-  rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
   rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
-    rw [hn] <;> exact taintF _ _ h (by taint_decide)
+    rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
-/-- Lane `k`'s root, to lane 0 of `B`. -/
-theorem ct_root {k' : Nat} (hk : k' < 4) (h : ∀ x y, P x y → X86_64.Taint.Agree (fT [] [Layout.oVar 2 0]) x y) :
-    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.treeOf p k' ++
-        ([.mov .rdx (.reg .r10)] : List Instr) ++ Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++
-        ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-        Impl.SlhDsa.X86_64.copyWords .rdx (Layout.laneB 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rbx
-          (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8))) fun _ _ => True := by
-  simp only [Impl.SlhDsa.X86_64.Verify.treeOf, Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.msgOff]
-  rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;>
-  rcases hp with ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ | ⟨hn, ha, hk⟩ <;>
-    rw [hn, ha, hk] <;> exact taintF _ _ h (by taint_decide)
+/-- A lane's root, to lane 0 of `B`. -/
+theorem ct_root (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .r8, .rdi], x.gpr r = y.gpr r) :
+    RelCT isa P (.block (Impl.SlhDsa.X86_64.Verify.rootLane p)) fun _ _ => True := by
+  simp only [Impl.SlhDsa.X86_64.Verify.rootLane, Impl.SlhDsa.X86_64.Shake.layout, Impl.SlhDsa.X86_64.Layout.msgOff]
+  rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
+    rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- `pkFors`'s fields. -/
 theorem ct_pkf (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
@@ -195,6 +180,26 @@ end
 
 section
 variable {P : State → State → Prop}
+
+/-- Code run for each lane, in two runs: that code in two runs at the same lane. -/
+theorem overLanes_rel {p : Params} (hk1 : 1 ≤ p.k) (hk : p.k ≤ 35) {S : Addr} {t₀ : Nat} (ht₀ : t₀ < p.k) {c : Prog isa}
+    {I : Nat → State → Prop} {A : State → Prop} (hI : Stable I)
+    (hA : ∀ s, A s → I 0 s ∧ s.gpr .rbx = S ∧ s.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 t₀ ∧
+      (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
+    (hct : ∀ K < 4, RelCT isa (fun a b => (I K a ∧ LaneRegs p S t₀ K a) ∧ (I K b ∧ LaneRegs p S t₀ K b)) c fun _ _ => True)
+    (hc : ∀ K < 4, ∀ u, I K u → LaneRegs p S t₀ K u → WP isa c u fun u' => I (K + 1) u' ∧ LaneRegs p S t₀ K u') :
+    RelCT isa (fun a b => A a ∧ A b) (Impl.SlhDsa.X86_64.Verify.overLanes p c) fun _ _ => True := by
+  have h₀ : ∀ s, A s → WP isa (.block [.mov .r8 (.mem (Impl.SlhDsa.X86_64.Fors.var 0)), .mov .rdi (.reg .rbx)]) s
+      fun u => I 0 u ∧ LaneRegs p S t₀ 0 u := fun s h => by
+    obtain ⟨hi, hbx, hv, hw⟩ := hA s h
+    exact WP.mono (laneStart_ok ht₀ hbx hv hw) fun _ ⟨hr, g, m, r, e⟩ => ⟨hI _ _ _ g m r e hi, hr⟩
+  refine Levels.relSeq (Levels.taintR [.rbx] (fun a b ⟨ha, hb⟩ r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; rw [(hA a ha).2.1, (hA b hb).2.1]) (by taint_decide)) h₀ h₀ ?_
+  have hp := lanePass_ok hk1 hk ht₀ hI hc
+  refine count_rel (fun K hK => ?_) hp hp (by decide)
+  exact Levels.relSeq (B₁ := fun _ => True) (B₂ := fun _ => True) (hct K hK) (fun u h => WP.mono (hc K hK u h.1 h.2) fun _ _ => trivial)
+    (fun u h => WP.mono (hc K hK u h.1 h.2) fun _ _ => trivial)
+    (Levels.taintR [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (hc := .block []) (by kernel_rfl))
 
 /-- Variable 1 ← 0. -/
 theorem ct_v1z (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
