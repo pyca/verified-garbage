@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.FpSafe
 public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Framework.Lit
 public meta import VerifiedGarbage.Proof.Framework.Lit
@@ -7,7 +8,7 @@ public import VerifiedGarbage.Impl.ICall
 public meta import Lean
 
 /-!
-# `noFp` of code generic over functions it calls (ARMv7)
+# `noFp` of code generic over functions it calls, and `fpOk` of a generic block (ARMv7)
 
 `code_fp` proves that code does not write `r11` (`noFp`) from its shape and
 from hypotheses that the functions it is generic over do not, a table's
@@ -90,8 +91,27 @@ meta partial def blockHead (c : Expr) : MetaM Expr := do
     let c' ← whnfCore c
     if c' == c then return c else blockHead c'
 
+open Lean Meta in
+/-- The constant at the head of the code or instructions that the equation `e` is about. -/
+meta def subject? (e : Expr) : Option Name := do
+  let (_, l, _) ← e.cleanupAnnotations.eq?
+  guard l.isApp
+  (if l.isAppOfArity ``List.all 3 then l.appFn!.appArg! else l.appArg!).getAppFn.constName?
+
+open Lean Meta in
+/-- Closes `g` with a hypothesis, or with one that holds for any parameters
+and is about the same definition as `g`. -/
+meta def byHyp (g : MVarId) : MetaM Bool := g.withContext do
+  if (← observing? (withReducible g.assumption)).isSome then return true
+  let some n := subject? (← instantiateMVars (← g.getType)) | return false
+  for d in ← getLCtx do
+    let t ← instantiateMVars d.type
+    if !d.isImplementationDetail && t.isForall && subject? t.getForallBody == some n then
+      if (← observing? (do unless (← g.apply d.toExpr).isEmpty do failure)).isSome then return true
+  return false
+
 open Lean Meta Elab Tactic in
-/-- Proves `is.all p = true` by the shape of the instructions `is`. -/
+/-- Proves `is.all p = true` by the shape of the instructions `is`: a variable's are a hypothesis. -/
 meta partial def blockFp (g : MVarId) : TacticM Unit := do
   let (_, g) ← g.intros
   g.withContext do
@@ -99,6 +119,7 @@ meta partial def blockFp (g : MVarId) : TacticM Unit := do
     setGoals [g]; evalTactic (← stx); getGoals
   let tgt := (← instantiateMVars (← g.getType)).cleanupAnnotations
   let some (_, l, r) := tgt.eq? | throwTacticEx `code_fp g
+  if ← byHyp g then return
   unless l.isAppOfArity ``List.all 3 do
     let _ ← run g `(tactic| exact rfl)
     return
@@ -119,50 +140,75 @@ meta partial def blockFp (g : MVarId) : TacticM Unit := do
     | _ => run g `(tactic| split)
   for g in gs do blockFp g
 
+/-- Code that leaves the frame pointer to frame records does not write `r11`. -/
+theorem noFp_of_fpOk {c : Prog isa} (h : fpOk c = true) : noFp c = true := by
+  rw [fpOk, Code.allInstrs_eq, List.all_eq_true] at h
+  exact noFp_of_instrs fun i hi => Instr.leavesFpK_clobbers (h i hi)
+
+/-- `fpOk` of a block, by the shape of its instructions. -/
+theorem fpOk_of_all {is : List Instr} (h : is.all Instr.leavesFpK = true) : fpOk (.block is) = true :=
+  fpOk_block (List.all_eq_true.mp h)
+
+/-- Proves `fpOk (.block is) = true`: by evaluation, or by the shape of `is` if it depends on variables. -/
+elab "block_fp" : tactic => do
+  let g ← Lean.Elab.Tactic.getMainGoal
+  let t ← Lean.instantiateMVars (← g.getType)
+  unless t.hasFVar || t.hasMVar do
+    Lean.Elab.Tactic.evalTactic (← `(tactic| lit_decide))
+    return
+  for g in ← g.apply (Lean.mkConst ``fpOk_of_all) do blockFp g
+  Lean.Elab.Tactic.setGoals []
+
 open Lean Meta Elab Tactic in
-/-- One step of `code_fp` on the goal `g`: the goals it leaves. -/
-meta def codeFpStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
+/-- One step of a proof of `pred c = true` by `c`'s shape, on the goal `g`: the goals it leaves. The lemma about
+each of `Code`'s constructors is named after `pred` (`pred_seq`). -/
+meta def shapeStep (pred : Name) (g : MVarId) : TacticM (List MVarId) := g.withContext do
   let tgt := (← instantiateMVars (← g.getType)).cleanupAnnotations
   let some (_, l, _) := tgt.eq? | return [g]
-  unless l.isAppOfArity ``noFp 1 do return [g]
+  unless l.isAppOfArity pred 1 do return [g]
   let c := l.appArg!
   let run (stx : TacticM Syntax) : TacticM (List MVarId) := do
     setGoals [g]; evalTactic (← stx); getGoals
-  if (← observing? (withReducible g.assumption)).isSome then return []
+  if ← byHyp g then return []
   unless c.hasFVar || c.hasMVar do return ← run `(tactic| lit_decide)
   let c ← codeHead c
-  let g' ← g.replaceTargetDefEq (← mkEq (mkApp (mkConst ``noFp) c) (mkConst ``Bool.true))
+  let g' ← g.replaceTargetDefEq (← mkEq (mkApp (mkConst pred) c) (mkConst ``Bool.true))
   let run (stx : TacticM Syntax) : TacticM (List MVarId) := do
     setGoals [g']; evalTactic (← stx); getGoals
+  let lem (k : String) := mkIdent (pred.appendAfter ("_" ++ k))
   if c.isAppOf ``Code.icalls then
     return ← run `(tactic| first
       | exact noFp_icalls rfl (by with_reducible assumption)
       | refine noFp_icalls rfl (List.forall_mem_singleton.2 ?_))
   match c.getAppFn.constName? with
   | some ``Code.block => do
-      for g in ← run `(tactic| apply noFp_block) do blockFp g
+      for g in ← run `(tactic| apply $(lem "block")) do blockFp g
       return []
-  | some ``Code.seq => run `(tactic| apply noFp_seq)
-  | some ``Code.ite => run `(tactic| apply noFp_ite)
-  | some ``Code.loop => run `(tactic| apply noFp_loop)
-  | some ``Code.call => run `(tactic| apply noFp_call)
-  | some ``Code.frame => run `(tactic| refine noFp_frame rfl ?_ rfl)
-  | some ``ite => run `(tactic| apply noFp_if)
+  | some ``Code.seq => run `(tactic| apply $(lem "seq"))
+  | some ``Code.ite => run `(tactic| apply $(lem "ite"))
+  | some ``Code.loop => run `(tactic| apply $(lem "loop"))
+  | some ``Code.call => run `(tactic| apply $(lem "call"))
+  | some ``Code.frame => run `(tactic| refine $(lem "frame") rfl ?_ rfl)
+  | some ``ite => run `(tactic| apply $(lem "if"))
   | some ``Code.icall => run `(tactic| refine noFp_icall rfl ?_ ?_)
   | _ => run `(tactic| with_reducible assumption)
 
-/-- Proves `noFp c = true` by `c`'s shape: a part that depends on no variable
-is evaluated, code that is a variable (or a field of one) is a hypothesis
-`noFp _ = true`, and an indirect call of a table's functions `ts` a
-hypothesis `∀ p ∈ ts, noFp p.2 = true` (or of its one function's code). -/
-elab "code_fp" : tactic => do
-  let mut todo ← Lean.Elab.Tactic.getGoals
+open Lean Meta Elab Tactic in
+/-- Proves every goal `pred c = true` by `shapeStep`. -/
+meta def shapeTac (pred : Name) : TacticM Unit := do
+  let mut todo ← getGoals
   let mut rest := []
   while !todo.isEmpty do
     let g := todo.head!
     todo := todo.tail!
-    let gs ← codeFpStep g
+    let gs ← shapeStep pred g
     if gs == [g] then rest := rest ++ [g] else todo := gs ++ todo
-  Lean.Elab.Tactic.setGoals rest
+  setGoals rest
+
+/-- Proves `noFp c = true` by `c`'s shape: a part that depends on no variable
+is evaluated, code that is a variable (or a field of one) is a hypothesis
+`noFp _ = true`, for any parameters, and an indirect call of a table's functions `ts` a
+hypothesis `∀ p ∈ ts, noFp p.2 = true` (or of its one function's code). -/
+elab "code_fp" : tactic => shapeTac ``noFp
 
 end VG.Arm

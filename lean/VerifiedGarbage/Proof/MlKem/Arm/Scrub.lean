@@ -45,7 +45,7 @@ open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec VG.Arm.FrameStack VG.Proof.MlKem.Arm.Wipe
 
 /-! ## What the cleanup needs of the code -/
 
-theorem zeroize_ok : CodeOk Impl.Zeroize.Arm.zeroize 0 := ⟨zeroize_stack, by decide⟩
+theorem zeroize_ok : CodeOk Impl.Zeroize.Arm.zeroize 0 := ⟨zeroize_stack, by lit_decide⟩
 
 /-- A body called by `wiped`, with `vg_zeroize` after it, in a frame of 16 bytes. -/
 theorem wiped_ok {r : Reg} {n : Nat} {fn : String} {body : Prog isa} (h : CodeOk body 8) :
@@ -69,15 +69,15 @@ theorem wipedStack_ok {k off n : Nat} {fn : String} {body : Prog isa} (hk : Impl
   exact CodeOk.push (n := 16) (CodeOk.seq ha (CodeOk.seq (CodeOk.mono (CodeOk.block _) (Nat.zero_le _))
     (CodeOk.seq (CodeOk.call (zeroize_ok.mono (Nat.zero_le _))) (CodeOk.mono (CodeOk.block _) (Nat.zero_le _)))))
 
-theorem keyGen_ok : CodeOk Impl.MlKem.Arm.Wipe.keyGen 24 := wiped_ok ⟨keyGen_stack, by decide⟩
-theorem encapsH_ok : CodeOk Impl.MlKem.Arm.Wipe.encapsH 32 := wipedStack_ok rfl ⟨encapsH_stack, by decide⟩
-theorem encaps_ok : CodeOk Impl.MlKem.Arm.Wipe.encaps 32 := wipedStack_ok rfl ⟨encaps_stack, by decide⟩
-theorem decaps_ok : CodeOk Impl.MlKem.Arm.Wipe.decaps 24 := wiped_ok ⟨decaps_stack, by decide⟩
-theorem keyGen1024_ok : CodeOk Impl.MlKem.Arm.Wipe.keyGen1024 24 := wiped_ok ⟨keyGen1024_stack, by decide⟩
+theorem keyGen_ok : CodeOk Impl.MlKem.Arm.Wipe.keyGen 24 := wiped_ok ⟨keyGen_stack, by lit_decide⟩
+theorem encapsH_ok : CodeOk Impl.MlKem.Arm.Wipe.encapsH 32 := wipedStack_ok rfl ⟨encapsH_stack, by lit_decide⟩
+theorem encaps_ok : CodeOk Impl.MlKem.Arm.Wipe.encaps 32 := wipedStack_ok rfl ⟨encaps_stack, by lit_decide⟩
+theorem decaps_ok : CodeOk Impl.MlKem.Arm.Wipe.decaps 24 := wiped_ok ⟨decaps_stack, by lit_decide⟩
+theorem keyGen1024_ok : CodeOk Impl.MlKem.Arm.Wipe.keyGen1024 24 := wiped_ok ⟨keyGen1024_stack, by lit_decide⟩
 theorem encapsH1024_ok : CodeOk Impl.MlKem.Arm.Wipe.encapsH1024 32 :=
-  wipedStack_ok rfl ⟨encapsH1024_stack, by decide⟩
-theorem encaps1024_ok : CodeOk Impl.MlKem.Arm.Wipe.encaps1024 32 := wipedStack_ok rfl ⟨encaps1024_stack, by decide⟩
-theorem decaps1024_ok : CodeOk Impl.MlKem.Arm.Wipe.decaps1024 24 := wiped_ok ⟨decaps1024_stack, by decide⟩
+  wipedStack_ok rfl ⟨encapsH1024_stack, by lit_decide⟩
+theorem encaps1024_ok : CodeOk Impl.MlKem.Arm.Wipe.encaps1024 32 := wipedStack_ok rfl ⟨encaps1024_stack, by lit_decide⟩
+theorem decaps1024_ok : CodeOk Impl.MlKem.Arm.Wipe.decaps1024 24 := wiped_ok ⟨decaps1024_stack, by lit_decide⟩
 
 /-! ## Postconditions -/
 

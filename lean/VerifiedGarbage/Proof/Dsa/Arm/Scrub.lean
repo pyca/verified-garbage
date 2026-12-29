@@ -64,7 +64,7 @@ theorem validatePublic_flat (umaal : Bool) : Rec.flat (Prevalidated.validate uma
 theorem verify_flat (umaal : Bool) : Rec.flat (Prevalidated.verify umaal) = true := by
   cases umaal <;> lit_decide
 
-theorem parameterInit_noFrames : Generation.init.noFrames = true := by lit_decide
+theorem parameterInit_side : VG.Arm.Scrub.scrubSide Generation.init = true := by lit_decide
 
 /-! ## Signing and key generation
 
@@ -209,18 +209,20 @@ theorem Fill.armStack_le {a b : Prog isa} (h : Fill a b) : armStack b ≤ armSta
   | frame _ _ _ ih => exact armStack_frame_le ih
   | icall _ _ _ _ ihb ihx => simp only [armStack]; omega
 
-theorem Fill.noIcall_of {a b : Prog isa} (h : Fill a b) (ha : noIcall a = true) : noIcall b = true := by
+theorem Fill.calleeOk_of {a b : Prog isa} (h : Fill a b) (ha : calleeOk a = true) : calleeOk b = true := by
   induction h with
   | refl => exact ha
   | hole hd => exact hd.2
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
-    simp only [noIcall, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
-  | loop _ _ ih | call _ _ _ ih | frame _ _ _ ih => simp only [noIcall] at ha ⊢; exact ih ha
-  | icall => simp only [noIcall, Bool.false_eq_true] at ha
+    simp only [calleeOk, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
+  | loop _ _ ih | call _ _ _ ih => simp only [calleeOk] at ha ⊢; exact ih ha
+  | frame _ _ _ ih =>
+    simp only [calleeOk, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
+  | icall => simp only [calleeOk, Bool.false_eq_true] at ha
 
 /-- `CodeOk` of the code with implementations from that of the stub. -/
 theorem Fill.codeOk {a b : Prog isa} {n : Nat} (h : Fill a b) (ha : CodeOk a n) : CodeOk b n :=
-  ⟨Nat.le_trans h.armStack_le ha.1, h.noIcall_of ha.2⟩
+  ⟨Nat.le_trans h.armStack_le ha.1, h.calleeOk_of ha.2⟩
 
 theorem search_fill (umaal : Bool) (suffix name dname : String) {round mul dbl : Prog isa} (h : CodeOk round 104)
     (hm : CodeOk mul 40) (hd : CodeOk dbl 40) :
@@ -291,7 +293,7 @@ theorem verifyPrevalidated (umaal : Bool) :
 theorem parameterInit_asked :
     VerifiedScrubbed target Impl.Dsa.Arm.Fn.parameterInit (Proof.Dsa.parameterInitAskedContract abi) 32 :=
   verifiedScrubbed (api := Proof.Dsa.parameterInitAskedApi)
-    { code := Generation.init, verified := Gen.Init.init_verified } Scrub.parameterInit_noFrames
+    { code := Generation.init, verified := Gen.Init.init_verified } Scrub.parameterInit_side
 
 theorem parameterInit :
     VerifiedScrubbed target Impl.Dsa.Arm.Fn.parameterInit

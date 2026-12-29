@@ -140,7 +140,8 @@ theorem verifyPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
       (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) ScrubAbi.plain
       (Proof.RsaPkcs1Sig.Arm.Vf.wrapped_verified (Proof.Rsa.Arm.pdOfCrt v) (verify_okT v.pdOk).1)
       (verifyPrecomputedOut _ _) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 9) (verify_okT v.pdOk)).1 frameOk_2288
-      (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (verify_okT v.pdOk))) rfl
+      (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (verify_okT v.pdOk)))
+      (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (T := [(Proof.Rsa.Arm.pdOfCrt v).name]) (verify_okT v.pdOk)).2.2 rfl
 
 /-- `vg_rsa_pkcs1_recover_precomputed`, calling `v`'s public operation. -/
 theorem recoverPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
@@ -156,7 +157,8 @@ theorem recoverPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
       (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) ScrubAbi.plain
       (Proof.RsaPkcs1Sig.Arm.Rc.wrapped_verified (Proof.Rsa.Arm.pdOfCrt v) (recover_okT v.pdOk).1)
       (recoverPrecomputedOut _ _) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 9) (recover_okT v.pdOk)).1 frameOk_2288
-      (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (recover_okT v.pdOk))) rfl
+      (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (recover_okT v.pdOk)))
+      (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (T := [(Proof.Rsa.Arm.pdOfCrt v).name]) (recover_okT v.pdOk)).2.2 rfl
 
 /-- `vg_rsa_pkcs1_sign_precomputed`, calling `vg_rsa_private_checked_precomputed`
 over `v`. -/
@@ -176,6 +178,8 @@ theorem signPrecomputed (v : Proof.Rsa.Arm.CrtImpl) :
       (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (k := 19) (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v))).1
       frameOk_4080 frameOk_672
       (Proof.Rsa.Arm.Scrub.fnsCall_of (ts := []) (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap
-        (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v)))) rfl
+        (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v))))
+      (Proof.Rsa.Arm.Scrub.CodeOkT.sigWrap (T := [Proof.Rsa.Arm.privNameP v])
+        (sign_okT (Proof.Rsa.Arm.Scrub.privCodeP_ok v))).2.2 rfl
 
 end VG.Proof.RsaPkcs1Sig.Arm.Fn

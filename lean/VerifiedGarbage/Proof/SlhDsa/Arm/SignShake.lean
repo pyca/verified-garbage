@@ -163,7 +163,9 @@ theorem pad_codeOk : CodeOk Impl.Sha3.Arm.Stream.pad 0 := by lit_decide
 
 theorem squeeze_codeOk : CodeOk Impl.Sha3.Arm.Stream.squeeze 0 := by lit_decide
 
-theorem blk_codeOk (is : List Instr) {n : Nat} : CodeOk (.block is) n := (CodeOk.block is).mono (Nat.zero_le _)
+theorem blk_codeOk (is : List Instr) {n : Nat}
+    (h : fpOk (.block is) = true := by block_fp) : CodeOk (.block is) n :=
+  (CodeOk.block is h).mono (Nat.zero_le _)
 
 theorem kabs_codeOk (src len pos : Arg) : CodeOk (Impl.SlhDsa.Arm.Shake.kabs src len pos) 16 :=
   CodeOk.seq (blk_codeOk _) (CodeOk.mono (CodeOk.push (rs := [.r12, .lr]) (CodeOk.call absorb_codeOk)) (by decide))
@@ -223,7 +225,8 @@ theorem xmss_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t
   Xmss.xmss_codeOk _ _ _ _ _ h
 
 /-- The lanes' `PK.seed` and addresses, in loops, use no frame. -/
-theorem lanes_codeOkSign (p : Params) {n : Nat} (b : ∀ is, CodeOk (.block is) n) :
+theorem lanes_codeOkSign (p : Params) {n : Nat}
+    (b : ∀ is (_ : fpOk (.block is) = true := by block_fp), CodeOk (.block is) n) :
     CodeOk (Impl.SlhDsa.Arm.Shake.forsArgs p) n ∧ CodeOk (Impl.SlhDsa.Arm.Shake.layerArgs p) n :=
   have t : CodeOk (Impl.SlhDsa.Arm.Shake.treeLanes p .r6 .r8 .r7) n :=
     CodeOk.seq (b _) (CodeOk.seq (CodeOk.seq (b _) (CodeOk.loop (b _))) (CodeOk.seq (b _) (CodeOk.loop (b _))))
@@ -236,9 +239,9 @@ theorem signBodyWith_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) {hR hD 
     (hf : CodeOk (Impl.SlhDsa.Arm.Shake.forsCode p f) 0) :
     CodeOk (Impl.SlhDsa.Arm.Shake.signWith (Impl.SlhDsa.Arm.Shake.signBodyWith p f hR hD)) 16 :=
   CodeOk.seq (blk_codeOk _) (CodeOk.ite (blk_codeOk _)
-    (CodeOk.seq (blk_codeOk _) (CodeOk.seq hr (CodeOk.seq hd (CodeOk.seq (lanes_codeOkSign p (fun is => blk_codeOk is)).1
+    (CodeOk.seq (blk_codeOk _) (CodeOk.seq hr (CodeOk.seq hd (CodeOk.seq (lanes_codeOkSign p (fun is h => blk_codeOk is h)).1
       (CodeOk.seq (CodeOk.call (hf.mono (Nat.zero_le _))) (CodeOk.seq (blk_codeOk _)
-        (CodeOk.seq (CodeOk.loop (CodeOk.seq (lanes_codeOkSign p (fun is => blk_codeOk is)).2 (CodeOk.seq (CodeOk.call (hx.mono (Nat.zero_le _)))
+        (CodeOk.seq (CodeOk.loop (CodeOk.seq (lanes_codeOkSign p (fun is h => blk_codeOk is h)).2 (CodeOk.seq (CodeOk.call (hx.mono (Nat.zero_le _)))
           (blk_codeOk _)))) (blk_codeOk _)))))))))
 
 theorem sign_codeOk (p : Params) (f : Impl.SlhDsa.Arm.Shake.Fns) (h : CodeOk f.t4 0) :

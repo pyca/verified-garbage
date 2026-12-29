@@ -1585,7 +1585,7 @@ private theorem stackScratch_code {b m n : Nat} {c : Prog isa} (h : CodeOk c n) 
 
 private theorem core_code (d : Direction) :
     armStack (Impl.Seed.Arm.ecbCore d).code + callExtraArm (Impl.Seed.Arm.ecbCore d) ≤ 752 ∧
-      noIcall (Impl.Seed.Arm.ecbCore d).code = true :=
+      calleeOk (Impl.Seed.Arm.ecbCore d).code = true :=
   ⟨by rw [show callExtraArm (Impl.Seed.Arm.ecbCore d) = 0 from rfl, Nat.add_zero]; exact ecb_stack d,
     by cases d <;> lit_decide⟩
 

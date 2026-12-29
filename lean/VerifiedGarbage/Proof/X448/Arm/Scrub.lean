@@ -608,37 +608,39 @@ theorem bytesAt_of {m₁ m₂ : Mem} {o : Addr} {n N : Nat}
 /-! ### The shape of the field's code
 
 What the cleanup needs of a function that multiplies in the field
-(`Code.noFrames`, `armStack`, `noIcall`) depends only on its shape, which is
+(`Code.noFrames`, `armStack`, `calleeOk`) depends only on its shape, which is
 the same with either multiplication but where it is chosen (`mulFn`): these
 state it once for both, and each caller proves its own shape for any `u`
 from them, rather than evaluating each variant's code again. -/
 
 theorem mulFn_shape (u : Bool) : (Impl.X448.Arm.mulFn u).noFrames = true ∧
-    armStack (Impl.X448.Arm.mulFn u) = 0 ∧ noIcall (Impl.X448.Arm.mulFn u) = true := by
-  cases u <;> simp only [Impl.X448.Arm.mulFn, Impl.X448.Arm.fn, Impl.X448.Arm.mul, Impl.X448.Arm.mulU,
-    Code.noFrames, armStack, noIcall, Bool.false_eq_true, ↓reduceIte, Bool.and_self, Nat.max_self, and_self]
+    armStack (Impl.X448.Arm.mulFn u) = 0 ∧ calleeOk (Impl.X448.Arm.mulFn u) = true := by
+  cases u <;> exact ⟨rfl, rfl, by lit_decide⟩
 
 theorem ops_shape (u : Bool) (os : List Impl.X448.Arm.Op) : (Impl.X448.Arm.ops u os).noFrames = true ∧
-    armStack (Impl.X448.Arm.ops u os) = 0 ∧ noIcall (Impl.X448.Arm.ops u os) = true := by
+    armStack (Impl.X448.Arm.ops u os) = 0 ∧ calleeOk (Impl.X448.Arm.ops u os) = true := by
   induction os with
   | nil => exact ⟨rfl, rfl, rfl⟩
   | cons o os ih =>
     obtain ⟨h1, h2, h3⟩ := ih
     obtain ⟨m1, m2, m3⟩ := mulFn_shape u
+    refine and_assoc.mp ⟨?_, by cases o <;> callee_ok⟩
     cases o <;> simp only [Impl.X448.Arm.ops, Impl.X448.Arm.Op.code, Impl.X448.Arm.callFn,
       Impl.X448.Arm.mulA24Call, Impl.X448.Arm.mulA24Fn, Impl.X448.Arm.addFn, Impl.X448.Arm.subFn,
-      Impl.X448.Arm.fn, Code.noFrames, armStack, noIcall, h1, h2, h3, m1, m2, m3, Bool.and_self,
-      Nat.max_self, and_self]
+      Impl.X448.Arm.fn, Code.noFrames, armStack, h1, h2, m1, m2, Bool.and_self, Nat.max_self, and_self]
 
 theorem x448Base_flat (u : Bool) : VG.Arm.Rec.flat (Impl.X448.Arm.x448Base u) = true := by
   rw [VG.Arm.Rec.flat_eq]
+  refine Bool.and_eq_true_iff.mpr ⟨?_, by
+    have h₁ := fun os => (Proof.X448.Arm.Scrub.ops_shape u os).2.2
+    have h₂ := (Proof.X448.Arm.Scrub.mulFn_shape u).2.2
+    callee_ok⟩
   simp only [
     Impl.Ed448.Arm.combStep, Impl.Ed448.Arm.combSelectCall, Impl.Ed448.Arm.combLoop, Impl.X448.Arm.callFn, Impl.X448.Arm.Op.code,
     Impl.X448.Arm.ops, Impl.X448.Arm.sqn, Impl.X448.Arm.invert, Impl.X448.Arm.bits,
-    Impl.X448.Arm.finish, Impl.X448.Arm.x448Base, Code.noFrames, noIcall,
+    Impl.X448.Arm.finish, Impl.X448.Arm.x448Base, Code.noFrames,
     Impl.Ed448.Arm.combSelect,
-    (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.ops_shape _ _).2.2,
-    (Proof.X448.Arm.Scrub.mulFn_shape _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).2.2, Bool.and_self]
+    (Proof.X448.Arm.Scrub.ops_shape _ _).1, (Proof.X448.Arm.Scrub.mulFn_shape _).1, Bool.and_self]
 
 theorem x448Entry_stack (u : Bool) : armStack (Impl.X448.Arm.Fn.x448Entry u) = 8 := by
   have hn : (Impl.Arm.Code.viaRegAt (Impl.X448.Arm.mulName u) .r10 (Impl.X448.Arm.x448 u)).noFrames = true := by
@@ -687,7 +689,7 @@ theorem exchange (u : Bool) :
   framedOf (K := fun n => Spec.X448.exchangeContract (abi.withFns [Impl.X448.Arm.mulName u]) n) (Proof.X448.exchange_local _)
     (by change ∃ s, (Spec.X448.exchangeContract abi (16 + 8)).pre s; arm_frame_sat)
     (verifiedScrubbedAllFns (ts := []) ScrubAbi.plain (Exchange.exchange_variant u) (Scrub.exchangeOut _ _)
-      (Scrub.exchange_stack u) Scrub.frameOk_16 (Scrub.exchange_fns u) rfl)
+      (Scrub.exchange_stack u) Scrub.frameOk_16 (Scrub.exchange_fns u) (by cases u <;> lit_decide) rfl)
     (hc := .of_fnsCall (Scrub.exchange_stack u) (Scrub.exchange_fns u) _)
 
 /-- `vg_x448_base`, with either multiplication of the field. -/

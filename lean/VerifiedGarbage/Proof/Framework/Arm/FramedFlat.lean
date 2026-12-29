@@ -20,9 +20,9 @@ namespace VG.Arm.Rec
 open VG.Impl.Scrub.Arm VG.Impl.Frame.Arm
 open VG.Arm.FrameStack (armStack)
 
-/-- `c` has no frames and calls no function by its address. -/
-def flat : Prog isa → Bool
-  | .block _ => true
+/-- `c` has no frames, calls no function by its address and leaves `r11` alone. -/
+noncomputable def flat : Prog isa → Bool
+  | .block is => fpOk (.block is)
   | .seq a b => flat a && flat b
   | .ite _ t e => flat t && flat e
   | .loop b _ => flat b
@@ -45,14 +45,19 @@ theorem flat_facts {c : Prog isa} (h : flat c = true) :
   | frame => cases h
   | icall => cases h
 
-theorem flat_eq (c : Prog isa) : flat c = (c.noFrames && noIcall c) := by
+theorem flat_eq (c : Prog isa) : flat c = (c.noFrames && calleeOk c) := by
   induction c with
   | seq a b iha ihb | ite _ a b iha ihb =>
-    simp only [flat, Code.noFrames, noIcall, iha, ihb]
-    cases a.noFrames <;> cases b.noFrames <;> cases noIcall a <;> cases noIcall b <;> rfl
+    simp only [flat, Code.noFrames, calleeOk, iha, ihb]
+    cases a.noFrames <;> cases b.noFrames <;> cases calleeOk a <;> cases calleeOk b <;> rfl
   | loop _ _ ih | call _ _ ih => exact ih
   | icall => exact (Bool.and_false _).symm
   | _ => rfl
+
+/-- What the cleanup needs of flat code. -/
+theorem flat_scrubSide {c : Prog isa} (h : flat c = true) : Scrub.scrubSide c = true := by
+  rw [flat_eq, Bool.and_eq_true] at h
+  exact Bool.and_eq_true_iff.mpr ⟨h.1, fpOk_of_calleeOk h.2⟩
 
 /-- `Scrub.verifiedScrubbed` in a frame with a frame record: `r`'s code, which has no frames, with its cleanup
 (`scrub`) meets the contract `K` of `argDrop m` bytes of stack. -/
@@ -65,7 +70,7 @@ theorem framedFlat {api : Api} (r : Unscrubbed api target) {rb m N : Nat} {K : N
     VerifiedScrubbed target (framed m (scrub rb r.code)) (K N) rb := by
   subst hA
   obtain ⟨h1, h2, h3⟩ := flat_facts hs
-  exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbed r h1 hb) (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht)
+  exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbed r (flat_scrubSide hs) hb) (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht)
     (Frameable.scrub ⟨Nat.le_of_eq h2, by rw [h3]; exact fun _ h => nomatch h⟩ rb) hN hM hp
 
 /-- `Frameable` of code with its cleanup, by what `Scrub.verifiedScrubbedAllFns` needs of it. -/

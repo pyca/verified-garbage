@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Arm.Target
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.FpSafe
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 import VerifiedGarbage.Proof.Framework.Arm.Inline
@@ -59,15 +60,30 @@ function returns without secret residue needs when what a release leaves
 in a frame depends on them.
 -/
 
-/-- `c`, and the functions it calls, make no indirect call. -/
-def noIcall : Prog isa → Bool
-  | .block _ => true
-  | .seq a b => noIcall a && noIcall b
-  | .ite _ t e => noIcall t && noIcall e
-  | .loop b _ => noIcall b
-  | .call _ b => noIcall b
-  | .frame _ b _ => noIcall b
+/-- What the cleanup of a function that calls `c` needs of `c`, but its
+stack: `c`, and the functions it calls, make no indirect call and leave the
+frame pointer to frame records (`fpOk`), in one pass. Only the kernel
+evaluates it. -/
+noncomputable def calleeOk : Prog isa → Bool
+  | .block is => fpOk (.block is)
+  | .seq a b => calleeOk a && calleeOk b
+  | .ite _ t e => calleeOk t && calleeOk e
+  | .loop b _ => calleeOk b
+  | .call _ b => calleeOk b
+  | .frame i b j => i.leavesFpK && calleeOk b && j.leavesFpK
   | .icall .. => false
+
+theorem fpOk_of_calleeOk {c : Prog isa} (h : calleeOk c = true) : fpOk c = true := by
+  induction c with
+  | block _ => exact h
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp h
+    exact Bool.and_eq_true_iff.mpr ⟨iha ha, ihb hb⟩
+  | loop _ _ ih | call _ _ ih => exact ih h
+  | frame i b j ih =>
+    rw [calleeOk, Bool.and_eq_true, Bool.and_eq_true] at h
+    rw [fpOk_frame, h.1.1, ih h.1.2, h.2]; rfl
+  | icall => cases h
 
 theorem exec_unknowns {i : Instr} {s s' : State} (h : exec i s = some s') : s'.unknowns = s.unknowns := by
   cases i <;> simp only [reduceExec, State.load32, State.load8, State.store32, State.store8,
@@ -191,7 +207,7 @@ theorem execBlock_path : ∀ {is : List Instr} {s₁ s₂ s₁' s₂' : State} {
 unknowns, whose traces agree up to what follows them, have the same trace
 and end with the same unknowns. -/
 theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ : Exec isa c s₁ t₁ s₁') :
-    noIcall c = true → ∀ {s₂ s₂' : State} {t₂ r₁ r₂ : List Leak}, Exec isa c s₂ t₂ s₂' →
+    calleeOk c = true → ∀ {s₂ s₂' : State} {t₂ r₁ r₂ : List Leak}, Exec isa c s₂ t₂ s₂' →
       t₁ ++ r₁ = t₂ ++ r₂ → s₁.sp = s₂.sp → s₁.unknowns = s₂.unknowns →
         t₁ = t₂ ∧ s₁'.unknowns = s₂'.unknowns := by
   induction e₁ with
@@ -203,7 +219,7 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       exact ⟨(List.append_inj ht hl).1, hk hu⟩
   | seq x₁ _ ih₁ ih₂ =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall, Bool.and_eq_true] at hc
+    simp only [calleeOk, Bool.and_eq_true] at hc
     cases e₂ with
     | seq a b =>
       simp only [List.append_assoc] at ht
@@ -213,7 +229,7 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       exact ⟨rfl, he⟩
   | iteT _ _ ih =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall, Bool.and_eq_true] at hc
+    simp only [calleeOk, Bool.and_eq_true] at hc
     cases e₂ with
     | iteT _ b =>
       simp only [List.cons_append, List.cons.injEq, true_and] at ht
@@ -222,7 +238,7 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
     | iteF _ b => simp at ht
   | iteF _ _ ih =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall, Bool.and_eq_true] at hc
+    simp only [calleeOk, Bool.and_eq_true] at hc
     cases e₂ with
     | iteT _ b => simp at ht
     | iteF _ b =>
@@ -231,7 +247,7 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       exact ⟨rfl, he⟩
   | loopExit _ _ ih =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall] at hc
+    simp only [calleeOk] at hc
     cases e₂ with
     | loopExit b _ =>
       simp only [List.append_assoc] at ht
@@ -256,7 +272,7 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       exact ⟨rfl, he⟩
   | call k _ q ih =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall] at hc
+    simp only [calleeOk] at hc
     cases e₂ with
     | call k' b q' =>
       simp only [isa, call, Option.some.injEq] at k k'
@@ -268,20 +284,20 @@ theorem Exec.path {c : Prog isa} {s₁ s₁' : State} {t₁ : List Leak} (e₁ :
       exact ih hc b ht hsp (by simp only [hu])
   | frame p _ q ih =>
     intro hc s₂ s₂' t₂ r₁ r₂ e₂ ht hsp hu
-    simp only [noIcall] at hc
+    simp only [calleeOk, Bool.and_eq_true] at hc
     cases e₂ with
     | frame p' b q' =>
       simp only [List.append_assoc] at ht
       obtain ⟨ha, ht⟩ := List.append_inj ht (by simp only [List.length_map]; exact addrs_length _ _ _)
       rw [show isa.push = push from rfl] at p p'
       obtain ⟨hsp₁, hl⟩ := push_head_addrs p p' hsp ha
-      obtain ⟨rfl, hm⟩ := ih hc b ht hsp₁ (by rw [push_unknowns p, push_unknowns p', hu])
+      obtain ⟨rfl, hm⟩ := ih hc.1.2 b ht hsp₁ (by rw [push_unknowns p, push_unknowns p', hu])
       have ht' := List.append_cancel_left ht
       obtain ⟨hb, -⟩ := List.append_inj ht' (by simp only [List.length_map]; exact addrs_length _ _ _)
       rw [ha, hb]
       exact ⟨rfl, pop_unknowns q q' hl hm⟩
-  | icall => intro hc; simp [noIcall] at hc
-  | icallNext => intro hc; simp [noIcall] at hc
+  | icall => intro hc; simp [calleeOk] at hc
+  | icallNext => intro hc; simp [calleeOk] at hc
 
 /-! ### Indirect calls
 The trace of an indirect call records the address it calls, so two runs
@@ -301,18 +317,20 @@ def inames : Prog isa → List String
   | .frame _ b _ => inames b
   | .icall _ n b nx => n :: inames b ++ inames nx
 
-theorem inames_of_noIcall : ∀ {c : Prog isa}, noIcall c = true → inames c = []
+theorem inames_of_calleeOk : ∀ {c : Prog isa}, calleeOk c = true → inames c = []
   | .block _, _ => rfl
   | .seq a b, h => by
-    simp only [noIcall, Bool.and_eq_true] at h
-    simp only [inames, inames_of_noIcall h.1, inames_of_noIcall h.2, List.append_nil]
+    simp only [calleeOk, Bool.and_eq_true] at h
+    simp only [inames, inames_of_calleeOk h.1, inames_of_calleeOk h.2, List.append_nil]
   | .ite _ t e, h => by
-    simp only [noIcall, Bool.and_eq_true] at h
-    simp only [inames, inames_of_noIcall h.1, inames_of_noIcall h.2, List.append_nil]
-  | .loop b _, h => inames_of_noIcall (c := b) h
-  | .call _ b, h => inames_of_noIcall (c := b) h
-  | .frame _ b _, h => inames_of_noIcall (c := b) h
-  | .icall .., h => by simp [noIcall] at h
+    simp only [calleeOk, Bool.and_eq_true] at h
+    simp only [inames, inames_of_calleeOk h.1, inames_of_calleeOk h.2, List.append_nil]
+  | .loop b _, h => inames_of_calleeOk (c := b) h
+  | .call _ b, h => inames_of_calleeOk (c := b) h
+  | .frame _ b _, h => by
+    simp only [calleeOk, Bool.and_eq_true] at h
+    exact inames_of_calleeOk (c := b) h.1.2
+  | .icall .., h => by simp [calleeOk] at h
 
 /-- States that name the same addresses of statics give a function the same
 address. -/
@@ -699,7 +717,7 @@ proof may not read back: two releases leave the same bytes where they held
 the same bytes, at the same stack pointer and with the same unknowns
 (`pop_mem_congr`). Two runs of `c` whose traces agree, as constant time
 makes them, and whose functions called indirectly have the same addresses in
-both (`inames`: none without indirect calls, `noIcall`; those of its tables,
+both (`inames`: none without indirect calls, `calleeOk`; those of its tables,
 which are public, `tablesCall`), end with the same unknowns (`Exec.pathS`),
 so two runs of `scrubAll rb n c` agree on those bytes on return. -/
 
@@ -1242,11 +1260,11 @@ theorem Verified.scrubAll {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
     {post : sig.Post A.ptrBits} {wa : Bool} {stack : Nat}
     {leak : Option (Curry (sig.words A.ptrBits) (Mem → List Nat))} {c : Prog isa}
     (hv : Verified target c (sig.contract A pre post wa stack leak)) (hd : armStack c ≤ stack)
-    (hni : noIcall c = true) (hn : FrameOk stack) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
+    (hni : calleeOk c = true) (hn : FrameOk stack) {rb : Nat} (e : rb = sig.retBits A.ptrBits)
     (hpost : PostOut (sig.contract A pre post wa stack leak) rb) :
     Verified target (scrubAll rb stack c) (sig.contract A pre post wa stack leak) ∧
       NoResidue (scrubAll rb stack c) (sig.contract A pre post wa stack leak) rb :=
-  Verified.scrubAllS hA hv hd (fun _ _ _ n hn => absurd hn (by rw [inames_of_noIcall hni]; exact List.not_mem_nil))
+  Verified.scrubAllS hA hv hd (fun _ _ _ n hn => absurd hn (by rw [inames_of_calleeOk hni]; exact List.not_mem_nil))
     hn e hpost
 
 /-! ### Tables of functions
@@ -1264,9 +1282,9 @@ def tablesCall (c : Prog isa) (ts : List (String × List FnTable)) : Bool :=
 
 /-- Code without indirect calls calls indirectly only the functions of any
 tables. -/
-theorem tablesCall_of_noIcall {c : Prog isa} (h : noIcall c = true) (ts : List (String × List FnTable)) :
+theorem tablesCall_of_calleeOk {c : Prog isa} (h : calleeOk c = true) (ts : List (String × List FnTable)) :
     tablesCall c ts = true := by
-  simp only [tablesCall, inames_of_noIcall h, List.all_nil]
+  simp only [tablesCall, inames_of_calleeOk h, List.all_nil]
 
 /-- What is public of `Sig.contract` is its calling convention's. -/
 theorem contract_pub {A : Abi isa} {sig : Sig}
@@ -1309,5 +1327,42 @@ theorem tablesCall_pub {A : Abi isa} {sig : Sig} {ts : List (String × List FnTa
 /-- No ARM instruction writes the stack pointer, other than a frame's. -/
 theorem spSafe_any (c : Prog isa) : c.all (fun i => !target.isa.writesSp i) = true := by
   induction c <;> simp_all [Code.all, List.all_eq_true]
+
+/-! ## The frame pointer
+
+The cleanup never writes `r11`. -/
+
+theorem tail_fpOk (rb : Nat) : fpOk (.block (tail rb)) = true := by
+  unfold tail retFix
+  split
+  · rfl
+  · split <;> rfl
+
+theorem wipeStores_leave (n : Nat) : ∀ i ∈ wipeStores n, i.leavesFpK = true := fun i hi => by
+  obtain ⟨_, -, rfl⟩ := List.mem_map.mp hi; rfl
+
+theorem wipeBody_fpOk (n : Nat) : fpOk (wipeBody n) = true := by
+  unfold wipeBody
+  split
+  · unfold wipeLoop
+    rw [fpOk_seq, fpOk_seq, fpOk_block (wipeStores_leave _)]; rfl
+  · refine fpOk_block fun i hi => ?_
+    simp only [wipe, List.mem_cons] at hi
+    rcases hi with rfl | rfl | hi
+    exacts [rfl, rfl, wipeStores_leave _ i hi]
+
+theorem wipeBelow_fpOk (n : Nat) : fpOk (wipeBelow n) = true := by
+  rw [wipeBelow, fpOk_frame, wipeBody_fpOk]; rfl
+
+theorem scrub_fpOk {c : Prog isa} (rb : Nat) (h : fpOk c = true) : fpOk (scrub rb c) = true := by
+  rw [scrub, fpOk_seq, h, tail_fpOk]; rfl
+
+/-- The cleanup leaves the frame pointer as it was: the code decides. -/
+theorem scrubAll_fpSafe {c : Prog isa} (rb n : Nat) (h : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) :
+    (scrubAll rb n c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
+  ⟨h, fpSafe_of_fpOk (wipeBelow_fpOk n), fpSafe_of_fpOk (tail_fpOk rb)⟩
+
+theorem scrubAll_fpOk {c : Prog isa} (rb n : Nat) (h : fpOk c = true) : fpOk (scrubAll rb n c) = true := by
+  rw [scrubAll, fpOk_seq, fpOk_seq, h, wipeBelow_fpOk, tail_fpOk]; rfl
 
 end VG.Arm.Scrub

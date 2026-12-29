@@ -28,7 +28,7 @@ structure RoundImpl where
   code : Prog isa
   verified : Verified target code roundContract
   stack : FrameStack.armStack code ≤ 104
-  icallFree : noIcall code = true
+  icallFree : calleeOk code = true
   fp : noFp code = true
   /-- The Montgomery product the round's callers call (`vg_rsa_mont_mul`),
   for the CPU features the round needs. -/

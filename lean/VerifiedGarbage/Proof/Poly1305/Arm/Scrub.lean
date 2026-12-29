@@ -1126,15 +1126,15 @@ theorem frameOk_144 : FrameOk 144 := by decide
 /-- `finalize`, with either arithmetic, has no frame and makes no indirect
 call: its shape is the same for both, only its blocks' instructions differ. -/
 theorem finalize_codeOk (umaal : Bool) : CodeOk (Impl.Poly1305.Arm.finalize umaal) 0 := by
-  simp only [CodeOk, Impl.Poly1305.Arm.finalize, Impl.Poly1305.Arm.padBuf, armStack, noIcall,
-    Nat.max_self, Nat.le_refl, Bool.and_self, and_self]
+  refine ⟨?_, by cases umaal <;> rfl⟩
+  simp only [Impl.Poly1305.Arm.finalize, Impl.Poly1305.Arm.padBuf, armStack, Nat.max_self, Nat.le_refl]
 
 theorem update_codeOk (umaal : Bool) :
     CodeOk (Impl.StackScratch.Arm.withStackScratch 144 2 (Impl.Poly1305.Arm.update umaal)) 144 := by
-  simp only [CodeOk, Impl.StackScratch.Arm.withStackScratch, Impl.Poly1305.Arm.update,
+  refine ⟨?_, by cases umaal <;> rfl⟩
+  simp only [Impl.StackScratch.Arm.withStackScratch, Impl.Poly1305.Arm.update,
     Impl.Poly1305.Arm.fill, Impl.Poly1305.Arm.fillCount, Impl.Poly1305.Arm.copyIn,
-    Impl.Poly1305.Arm.body, armStack, noIcall, Nat.max_self, Nat.zero_add, Nat.le_refl,
-    Bool.and_self, and_self]
+    Impl.Poly1305.Arm.body, armStack, Nat.max_self, Nat.zero_add, Nat.le_refl]
 
 theorem finalize_framed_codeOk (umaal : Bool) :
     CodeOk (Impl.StackScratch.Arm.withStackScratch 144 1 (Impl.Poly1305.Arm.finalize umaal)) 144 :=

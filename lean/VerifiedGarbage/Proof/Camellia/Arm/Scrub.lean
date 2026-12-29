@@ -736,9 +736,12 @@ theorem ecbWrap_verified (dir : Impl.Camellia.Arm.Dir) :
 calls it by (`callFwd`), with its arguments: its contract reads the memory
 on entry only within the buffers. -/
 
+private theorem callFwd_calleeOk {k : Nat} {name : String} {body : Prog isa} (h : calleeOk body = true) :
+    calleeOk (Impl.CallFwd.Arm.callFwd k name body) = true := by callee_ok
+
 theorem ctrFwd_code : CodeOk (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed) 3072 :=
   ⟨by rw [armStack_callFwd]; exact Nat.add_le_add_right (Nat.add_le_add_right (Nat.le_trans ctr_code.1 (by decide)) _) _,
-    by simp only [Impl.CallFwd.Arm.callFwd, noIcall, ctr_code.2, Bool.and_self]⟩
+    callFwd_calleeOk ctr_code.2⟩
 
 theorem ctrSat3048 : ∃ s, (ctrContract Arm.abi 3048).pre s := by
   implies_sat [ctrContract, ctrSig, ctrPre, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val,

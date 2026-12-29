@@ -74,11 +74,15 @@ theorem scrypt_armStack :
     List.length_nil, Nat.max_le]
   omega_arith
 
-theorem roMix_noIcall : noIcall roMix = true := by lit_decide
+theorem roMix_calleeOk : calleeOk roMix = true := by lit_decide
 
-theorem scrypt_noIcall : noIcall (scrypt "vg_pbkdf2_hmac_sha256_scratch" Whole.pbkC) = true := by
-  have h : noIcall Whole.pbkC = true := Proof.Hmac.Stream.Arm.sha256_mdOk.pbkdf2_noIcall Spec.Hmac.sha256I
-  simp only [scrypt, pbkCall, romixLoop, noIcall, roMix_noIcall, h, Bool.and_self]
+private theorem scryptWith_calleeOk {name : String} {c : Prog isa} (h : calleeOk c = true) :
+    calleeOk (scrypt name c) = true := by
+  have := roMix_calleeOk
+  callee_ok
+
+theorem scrypt_calleeOk : calleeOk (scrypt "vg_pbkdf2_hmac_sha256_scratch" Whole.pbkC) = true :=
+  scryptWith_calleeOk (Proof.Hmac.Stream.Arm.sha256_mdOk.pbkdf2_calleeOk Spec.Hmac.sha256I)
 
 theorem frameOk_40 : FrameOk 40 := by decide
 
@@ -93,7 +97,7 @@ theorem scrypt : VerifiedScrubbed target Impl.Scrypt.Arm.Fn.scrypt (Spec.Scrypt.
   framedAll (api := Spec.Scrypt.scryptApi)
     { code := Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" Whole.pbkC
       verified := Whole.scrypt_verified }
-    (scryptOut _) (scrubSideF_of ⟨scrypt_armStack, scrypt_noIcall⟩ frameOk_40 _) (Proof.Scrypt.scrypt_local abi)
+    (scryptOut _) (scrubSideF_of ⟨scrypt_armStack, scrypt_calleeOk⟩ frameOk_40 _) (Proof.Scrypt.scrypt_local abi)
     (by arm_frame_sat [0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 17, 0, 1]
       using ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩)
 

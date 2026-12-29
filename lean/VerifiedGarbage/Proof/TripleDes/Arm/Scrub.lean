@@ -1296,7 +1296,7 @@ private theorem stackScratch_code {b m n : Nat} {c : Prog isa} (h : CodeOk c n) 
 
 private theorem core_code :
     armStack (Impl.TripleDes.Arm.ecbCore .encrypt).code + callExtraArm (Impl.TripleDes.Arm.ecbCore .encrypt)
-      ≤ 1024 ∧ noIcall (Impl.TripleDes.Arm.ecbCore .encrypt).code = true :=
+      ≤ 1024 ∧ calleeOk (Impl.TripleDes.Arm.ecbCore .encrypt).code = true :=
   ⟨by rw [show callExtraArm (Impl.TripleDes.Arm.ecbCore .encrypt) = 0 from rfl, Nat.add_zero]; exact ecb_stack _,
     by lit_decide⟩
 

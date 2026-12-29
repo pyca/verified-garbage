@@ -68,13 +68,13 @@ abbrev verifyCode (u : Bool) : Prog isa :=
   Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
     (Impl.Ecdsa.Arm.verifyBrainpoolP320r1CombWith u)
 
-theorem verify_noIcall : noIcall (verifyCode false) = true := by
-  show noIcall (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
+theorem verify_calleeOk : calleeOk (verifyCode false) = true := by
+  show calleeOk (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
     Impl.Ecdsa.Arm.verifyBrainpoolP320r1Comb) = true
   lit_decide
 
-theorem verifyU_noIcall : noIcall (verifyCode true) = true := by
-  show noIcall (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
+theorem verifyU_calleeOk : calleeOk (verifyCode true) = true := by
+  show calleeOk (Impl.Ecdsa.Arm.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
     Impl.Ecdsa.Arm.verifyBrainpoolP320r1CombU) = true
   lit_decide
 
@@ -127,7 +127,7 @@ theorem verifyBrainpoolP320r1 (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) 
       verified := Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.verifyHash_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP320r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyK false) 96)
-    (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verify_armStack, BrainpoolP320r1.Scrub.verify_noIcall⟩
+    (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verify_armStack, BrainpoolP320r1.Scrub.verify_calleeOk⟩
       BrainpoolP320r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 /-- `vg_ecdsa_brainpoolp320r1_verify_umaal`, given the group law. -/
@@ -141,7 +141,7 @@ theorem verifyBrainpoolP320r1U (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve)
       verified := Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.verifyHashU_verified hC }
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP320r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyK true) 96)
-    (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verifyU_armStack, BrainpoolP320r1.Scrub.verifyU_noIcall⟩
+    (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verifyU_armStack, BrainpoolP320r1.Scrub.verifyU_calleeOk⟩
       BrainpoolP320r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
 
 

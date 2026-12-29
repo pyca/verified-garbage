@@ -1501,7 +1501,9 @@ ECB calls `vg_sm4_ecb` in a frame of 8 bytes, the final CFB and OFB call
 ECB's code (`ecbCore`), and the final CTR CTR's, in frames of their own of
 80 and 64 bytes: `scrubAll` zeroes the stack of all of them. -/
 
-private theorem blk (is : List Instr) (n : Nat) : CodeOk (.block is) n := (CodeOk.block is).mono (Nat.zero_le n)
+private theorem blk (is : List Instr) (n : Nat)
+    (h : fpOk (.block is) = true := by block_fp) : CodeOk (.block is) n :=
+  (CodeOk.block is h).mono (Nat.zero_le n)
 
 private theorem stackScratch_code {b m n : Nat} {c : Prog isa} (h : CodeOk c n) :
     CodeOk (withStackScratch b m c) (n + b) :=
@@ -1518,7 +1520,7 @@ theorem ecb_code (d : Impl.Sm4.Arm.Dir) : CodeOk (Impl.Sm4.Arm.ecbCall d) 1488 :
 
 private theorem ecbCore_code :
     armStack (Impl.Sm4.Arm.ecbCore .encrypt).code + Proof.Modes.Arm.callExtraArm (Impl.Sm4.Arm.ecbCore .encrypt)
-      ≤ 1488 ∧ noIcall (Impl.Sm4.Arm.ecbCore .encrypt).code = true :=
+      ≤ 1488 ∧ calleeOk (Impl.Sm4.Arm.ecbCore .encrypt).code = true :=
   ⟨by rw [show Proof.Modes.Arm.callExtraArm (Impl.Sm4.Arm.ecbCore .encrypt) = 0 from rfl, Nat.add_zero]
       exact (ecb_code .encrypt).1, (ecb_code .encrypt).2⟩
 

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Proof.Framework.Semantics
+public import VerifiedGarbage.Proof.Framework.Arm.FpSafe
 public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 
@@ -32,13 +33,15 @@ abbrev renderOnly (T : Target) : Target :=
 /-- `Verified` on `T` is `VerifiedScrubbed` on `renderOnly T`, on a target whose
 calling convention has no rule for any result (`Abi.retExt`), so that `RetAbi` holds of any
 code, for code that keeps the frame
-pointer as `FpSafe` says: on x86 and x86-64, code that never writes ebp or rbp. -/
+pointer as `FpSafe` says: on x86, x86-64 and
+32-bit ARM, code that never writes ebp, rbp or r11. -/
 theorem renderOnly_verified {T : Target} {c : Prog T.isa} {k : Contract T.isa} {retBits : Nat}
     (h : Verified T c k) (hr : ∀ ty, T.abi.retExt ty = none := by intro ty; cases ty <;> rfl)
     (hf : FpSafe T.isa c k := by
       first
       | exact Code.fpSafe_of_forall (fun _ => rfl) _
       | exact VG.X86_64.fpSafe_of_noFp rfl
+      | exact VG.Arm.fpSafe_of_verified h (VG.Arm.fpSafe_of_fpOk rfl)
       | exact ⟨VG.X86.fpSafe_of_fpOk rfl, fun _ _ _ _ e =>
           congrArg (BitVec.setWidth 64) (VG.X86.Exec.fp rfl e)⟩) :
     VerifiedScrubbed (renderOnly T) c k retBits :=

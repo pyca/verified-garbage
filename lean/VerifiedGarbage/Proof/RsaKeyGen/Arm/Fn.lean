@@ -71,7 +71,7 @@ theorem keySearchOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 
 /-! ## What the cleanup needs of the code -/
 
-theorem generateInit_noFrames : Impl.RsaKeyGen.Arm.KeyInit.init.noFrames = true := by lit_decide
+theorem generateInit_side : VG.Arm.Scrub.scrubSide Impl.RsaKeyGen.Arm.KeyInit.init = true := by lit_decide
 
 /-- Key generation's code, for any round, the code of each call by its name. -/
 theorem generate_okT {N₁ N₂ N₃ N₄ N₅ N₆ : String} {R Mm Md : Prog isa} {um : Bool} (h : CodeOk R 104)
@@ -97,7 +97,7 @@ theorem generateInit_asked :
     VerifiedScrubbed target Impl.RsaKeyGen.Arm.Fn.generateInit (Proof.RsaKeyGen.keyInitAskedContract abi) 32 :=
   verifiedScrubbed (api := Proof.RsaKeyGen.keyInitAskedApi)
     { code := Impl.RsaKeyGen.Arm.KeyInit.init, verified := Proof.RsaKeyGen.Arm.KeyInit.init_verified }
-    generateInit_noFrames
+    generateInit_side
 
 theorem generateInit :
     VerifiedScrubbed target Impl.RsaKeyGen.Arm.Fn.generateInit

@@ -96,7 +96,7 @@ theorem publicKey_fns (u : Bool) :
   simp only [fnsCall, Impl.Ed448.Arm.PublicKey.code, Impl.Ed448.Arm.PublicKey.body,
     Impl.Ed448.Arm.PublicKey.hash, Impl.Ed448.Arm.PublicKey.zeroState, Impl.Ed448.Arm.PublicKey.prune,
     Impl.Ed448.Arm.PublicKey.baseCall, Impl.Ed448.Arm.scalarBaseSlot, Impl.Ed25519.Arm.Whole.callWith,
-    Impl.Ed25519.Arm.Whole.wrap, inames, inames_of_noIcall a2, inames_of_noIcall p2, inames_of_noIcall q2,
+    Impl.Ed25519.Arm.Whole.wrap, inames, inames_of_calleeOk a2, inames_of_calleeOk p2, inames_of_calleeOk q2,
     List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
   intro m hm
   exact .inl (by
@@ -130,19 +130,15 @@ theorem signCached_fns (u : Bool) :
   obtain ⟨-, a2⟩ := absorb_codeOk
   obtain ⟨-, p2⟩ := pad_codeOk
   obtain ⟨-, q2⟩ := squeeze_codeOk
-  have hr : noIcall Impl.Ed448.Arm.scalarReduce = true := by
-    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, noIcall, Bool.and_self]
-  have hm : noIcall Impl.Ed448.Arm.scalarMulAdd = true := by
-    simp only [Impl.Ed448.Arm.scalarMulAdd, Impl.Ed448.Arm.reduce57, Impl.Ed448.Arm.reduceProduct, Impl.Ed448.Arm.limbStep,
-      Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, Impl.Ed448.Arm.product, Impl.Ed448.Arm.inputs,
-      Impl.Ed448.Arm.reduceArg, noIcall, Bool.and_self]
+  have hr : calleeOk Impl.Ed448.Arm.scalarReduce = true := by lit_decide
+  have hm : calleeOk Impl.Ed448.Arm.scalarMulAdd = true := by lit_decide
   simp only [fnsCall, Impl.Ed448.Arm.SignCached.code, Impl.Ed448.Arm.SignCached.body,
     Impl.Ed448.Arm.SignCached.seedHash, Impl.Ed448.Arm.SignCached.prune, Impl.Ed448.Arm.SignCached.nonceHash,
     Impl.Ed448.Arm.SignCached.chalHash, Impl.Ed448.Arm.SignCached.baseCall, Impl.Ed448.Arm.scalarBaseSlot,
     Impl.Ed448.Arm.Shake.zeroState, Impl.Ed448.Arm.Shake.absorb, Impl.Ed448.Arm.Shake.pad,
     Impl.Ed448.Arm.Shake.squeeze, Impl.Ed25519.Arm.Whole.callWith, Impl.Ed25519.Arm.Whole.wrap, inames,
-    inames_of_noIcall a2, inames_of_noIcall p2, inames_of_noIcall q2, inames_of_noIcall hr,
-    inames_of_noIcall hm, List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
+    inames_of_calleeOk a2, inames_of_calleeOk p2, inames_of_calleeOk q2, inames_of_calleeOk hr,
+    inames_of_calleeOk hm, List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
   intro m hm
   exact .inl (by
     rw [inames_viaSlotAt (Proof.Ed448.Arm.scalarBase_icallFree (fv := u)) m hm]; exact List.mem_singleton_self _)
@@ -176,13 +172,12 @@ theorem verify_fns (u : Bool) :
   obtain ⟨-, a2⟩ := absorb_codeOk
   obtain ⟨-, p2⟩ := pad_codeOk
   obtain ⟨-, q2⟩ := squeeze_codeOk
-  have hr : noIcall Impl.Ed448.Arm.scalarReduce = true := by
-    simp only [Impl.Ed448.Arm.scalarReduce, Impl.Ed448.Arm.reduce114, Impl.Ed448.Arm.byteStep, Impl.Ed448.Arm.stepCall, noIcall, Bool.and_self]
+  have hr : calleeOk Impl.Ed448.Arm.scalarReduce = true := by lit_decide
   simp only [fnsCall, Impl.Ed448.Arm.Verify.code, Impl.Ed448.Arm.Verify.body, Impl.Ed448.Arm.Verify.hash,
     Impl.Ed448.Arm.Verify.equationCall, Impl.Ed448.Arm.Shake.zeroState, Impl.Ed448.Arm.Shake.absorb,
     Impl.Ed448.Arm.Shake.pad, Impl.Ed448.Arm.Shake.squeeze, Impl.Ed25519.Arm.Whole.callWith,
-    Impl.Ed25519.Arm.Whole.wrap, inames, inames_of_noIcall a2, inames_of_noIcall p2, inames_of_noIcall q2,
-    inames_of_noIcall hr, List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
+    Impl.Ed25519.Arm.Whole.wrap, inames, inames_of_calleeOk a2, inames_of_calleeOk p2, inames_of_calleeOk q2,
+    inames_of_calleeOk hr, List.nil_append, List.append_nil, List.all_eq_true, decide_eq_true_eq]
   intro m hm
   exact .inl (by
     rw [inames_viaSlotAt (Proof.Ed448.Arm.Verify.equation_icallFree (fv := u)) m hm]; exact List.mem_singleton_self _)
@@ -236,7 +231,8 @@ theorem publicKey (u : Bool) :
     (hA := .fns' (.consts _ _ (by decide)) _ _)
     (hc := .of_fnsCall (Scrub.publicKey_stack u) (Scrub.publicKey_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (PublicKey.publicKey_verified Proof.Ed448.baseComb_ok)
-    (Scrub.publicKeyOut _ _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u) rfl
+    (Scrub.publicKeyOut _ _ _) (Scrub.publicKey_stack u) Scrub.frameOk_280 (Scrub.publicKey_fns u)
+    (by cases u <;> lit_decide) rfl
 
 /-- `vg_ed448_sign_cached`, with either multiplication of the field, whose address is public. -/
 theorem signCached (u : Bool) :
@@ -249,7 +245,8 @@ theorem signCached (u : Bool) :
     (hA := .fns' (.consts _ _ (by decide)) _ _)
     (hc := .of_fnsCall (Scrub.signCached_stack u) (Scrub.signCached_fns u) _) <|
   verifiedScrubbedAllFns (ts := []) (ScrubAbi.consts Impl.Ed448.Arm.combConsts) (SignCached.signCached_verified Proof.Ed448.baseComb_ok)
-    (Scrub.signCachedOut _ _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u) rfl
+    (Scrub.signCachedOut _ _ _) (Scrub.signCached_stack u) Scrub.frameOk_280 (Scrub.signCached_fns u)
+    (by cases u <;> lit_decide) rfl
 
 /-- `vg_ed448_verify`, with either multiplication of the field, whose address is public. -/
 theorem verify (u : Bool) :
@@ -264,6 +261,7 @@ theorem verify (u : Bool) :
     (Verify.verify_verified
       (Proof.Ed448.Arm.verifyEquation_ok Proof.Ed448.recover_ok Proof.Ed448.verifyEqComb_ok)
       (Proof.Ed448.Arm.verifyEquation_ct Proof.Ed448.recover_ok))
-    (Scrub.verifyOut _ _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u) rfl
+    (Scrub.verifyOut _ _ _) (Scrub.verify_stack u) Scrub.frameOk_280 (Scrub.verify_fns u)
+    (by cases u <;> lit_decide) rfl
 
 end VG.Proof.Ed448.Arm.Fn

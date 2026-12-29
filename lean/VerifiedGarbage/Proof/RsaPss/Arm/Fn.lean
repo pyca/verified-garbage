@@ -402,7 +402,8 @@ theorem signPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (v 
          let ⟨_, hwg⟩ := List.exists_mem_of_ne_nil _ hok.2.2.2.2
          let ⟨s, h⟩ := Proof.RsaPss.Arm.Sg.sign_satP hw hwg hok.2.2.1; ⟨s, h.1⟩))
       (signOut _ _ _ _) (Nat.le_trans (CodeOkT.sigWrap (k := 22) hb).1 (by decide)) frameOk_3776
-      (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+      (fnsCall_of (CodeOkT.sigWrap hb))
+      (CodeOkT.sigWrap hb).2.2 rfl
 
 /-- `vg_rsa_pss_verify_precomputed`, with the hash function any of the
 tables of `mvs` and MGF1's any of `vs`, calling `v`'s public operation: the
@@ -439,6 +440,7 @@ theorem verifyPrecomputed {mvs : List MVar} {vs : List TVar} (hok : OK mvs vs) (
       (ts := [("hash", MdHashTable.Arm.tables mvs), ("mgf1", HashTable.Arm.tables vs)])
       (sig := Spec.RsaPss.verifyPrecomputedMdTableSig) ScrubAbi.plain
       (Proof.RsaPss.Arm.Vf.wrapped_verified hok (pdOfCrt v) hb.1)
-      (verifyOut _ _ _ _) (CodeOkT.sigWrap (k := 12) hb).1 frameOk_344 (fnsCall_of (CodeOkT.sigWrap hb)) rfl
+      (verifyOut _ _ _ _) (CodeOkT.sigWrap (k := 12) hb).1 frameOk_344 (fnsCall_of (CodeOkT.sigWrap hb))
+      (CodeOkT.sigWrap hb).2.2 rfl
 
 end VG.Proof.RsaPss.Arm.Fn

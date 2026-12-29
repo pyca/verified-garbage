@@ -1064,7 +1064,7 @@ theorem ofbFinalOut :
 
 /-! ## The code: frames and indirect calls -/
 
-theorem expandKey_noFrames : Impl.Cast5.Arm.expandKey.noFrames = true := by lit_decide
+theorem expandKey_side : VG.Arm.Scrub.scrubSide Impl.Cast5.Arm.expandKey = true := by lit_decide
 
 /-! ## The stack the modes zeroed in a loop use (`scrubAll`, `Arm.Scrub.CodeOk`) -/
 
@@ -1106,7 +1106,7 @@ theorem ecbOut (dir : Spec.Cast5.Direction) :
 
 theorem ecbWrapS_code (up : Bool) : CodeOk (Impl.Cast5.Arm.ecbCore up).wrapS 8 := by
   have h := ecb_stack up
-  have hn : noIcall (Impl.Cast5.Arm.ecbCore up).code = true := by cases up <;> lit_decide
+  have hn : calleeOk (Impl.Cast5.Arm.ecbCore up).code = true := by cases up <;> lit_decide
   refine CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
     (CodeOk.push (n := 0) (CodeOk.seq (CodeOk.call ⟨by omega_using [h], hn⟩) (CodeOk.block _)))
 
@@ -1249,7 +1249,7 @@ theorem expandKey :
       (Spec.Cast5.expandKeyContract (abi.withConsts Impl.Cast5.keyConsts)) 0 :=
   verifiedScrubbed (api := Spec.Cast5.expandKeyApi)
     { code := Impl.Cast5.Arm.expandKey, verified := Proof.Cast5.Arm.expandKey_verified }
-    Scrub.expandKey_noFrames
+    Scrub.expandKey_side
 
 /-- `vg_cast5_ecb_encrypt`. -/
 theorem ecbEncrypt :

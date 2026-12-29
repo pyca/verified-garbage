@@ -809,21 +809,21 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract Arm.abi stack) (of
 /-! ## The code: frames and indirect calls -/
 
 theorem encrypt_armStack : armStack Impl.Blowfish.Arm.encrypt ≤ 0 := by lit_decide
-theorem encrypt_noIcall : noIcall Impl.Blowfish.Arm.encrypt = true := by lit_decide
+theorem encrypt_calleeOk : calleeOk Impl.Blowfish.Arm.encrypt = true := by lit_decide
 theorem decrypt_armStack : armStack Impl.Blowfish.Arm.decrypt ≤ 0 := by lit_decide
-theorem decrypt_noIcall : noIcall Impl.Blowfish.Arm.decrypt = true := by lit_decide
+theorem decrypt_calleeOk : calleeOk Impl.Blowfish.Arm.decrypt = true := by lit_decide
 
 /-- ECB's code, in its 256-byte scratch frame. -/
 theorem ecbCode_ok (up : Bool) : CodeOk (Impl.Blowfish.Arm.ecbCode up) 256 := by
   cases up
-  · exact CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨decrypt_armStack, decrypt_noIcall⟩)
-  · exact CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨encrypt_armStack, encrypt_noIcall⟩)
+  · exact CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨decrypt_armStack, decrypt_calleeOk⟩)
+  · exact CodeOk.alloc (n := 0) (CodeOk.seq (CodeOk.block _) ⟨encrypt_armStack, encrypt_calleeOk⟩)
 
 /-- ECB's code, as the modes call it: it takes no working space of theirs,
 so its call needs no frame. -/
 theorem ecbCore_ok (up : Bool) :
     armStack (Impl.Blowfish.Arm.ecbCore up).code + callExtraArm (Impl.Blowfish.Arm.ecbCore up) ≤ 256 ∧
-      noIcall (Impl.Blowfish.Arm.ecbCore up).code = true :=
+      calleeOk (Impl.Blowfish.Arm.ecbCore up).code = true :=
   ecbCode_ok up
 
 /-- A mode one block at a time, in its 64-byte scratch frame. -/

@@ -126,9 +126,9 @@ namespace VG.Proof.Blake2.Arm.Scrub
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
 
-theorem initB_noFrames : (Impl.Blake2.Arm.Stream.init Spec.Blake2.b).noFrames = true := by lit_decide
+theorem initB_side : VG.Arm.Scrub.scrubSide (Impl.Blake2.Arm.Stream.init Spec.Blake2.b) = true := by lit_decide
 
-theorem initS_noFrames : (Impl.Blake2.Arm.Stream.init Spec.Blake2.s).noFrames = true := by lit_decide
+theorem initS_side : VG.Arm.Scrub.scrubSide (Impl.Blake2.Arm.Stream.init Spec.Blake2.s) = true := by lit_decide
 
 theorem updateB_ok : CodeOk (Impl.StackScratch.Arm.withStackScratch 256 2
     (Impl.Blake2.Arm.Stream.update (w := 64) "vg_blake2b_compress" Impl.Blake2.Arm.B.compress)) (16 + 256) := by
@@ -159,7 +159,7 @@ theorem initB : VerifiedScrubbed target Impl.Blake2.Arm.Fn.initB (Spec.Blake2.in
   verifiedScrubbed (api := Spec.Blake2.initBApi)
     { code := Impl.Blake2.Arm.Stream.init Spec.Blake2.b
       verified := Proof.Blake2.ArmB.initB_verified }
-    Scrub.initB_noFrames
+    Scrub.initB_side
 
 /-- `vg_blake2b_update`. -/
 theorem updateB :
@@ -186,7 +186,7 @@ theorem initS : VerifiedScrubbed target Impl.Blake2.Arm.Fn.initS (Spec.Blake2.in
   verifiedScrubbed (api := Spec.Blake2.initSApi)
     { code := Impl.Blake2.Arm.Stream.init Spec.Blake2.s
       verified := Proof.Blake2.Arm.Blake2s.initS_verified }
-    Scrub.initS_noFrames
+    Scrub.initS_side
 
 /-- `vg_blake2s_update`. -/
 theorem updateS :

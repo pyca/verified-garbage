@@ -138,32 +138,32 @@ theorem armStack_rowLocal (replacement : Prog isa)
 
 /-- Substituting code that calls nothing indirectly keeps code that calls
 nothing indirectly so. -/
-theorem noIcall_substLocal {a b : Prog isa} (hb : VG.Arm.noIcall b = true) (c : Prog isa)
-    (hc : VG.Arm.noIcall c = true) : VG.Arm.noIcall (Code.substLocal a b c) = true := by
+theorem calleeOk_substLocal {a b : Prog isa} (hb : VG.Arm.calleeOk b = true) (c : Prog isa)
+    (hc : VG.Arm.calleeOk c = true) : VG.Arm.calleeOk (Code.substLocal a b c) = true := by
   induction c with
   | block _ => simp only [Code.substLocal]; split <;> with_reducible assumption
   | seq x y ihx ihy =>
-    simp only [VG.Arm.noIcall, Bool.and_eq_true] at hc
+    simp only [VG.Arm.calleeOk, Bool.and_eq_true] at hc
     simp only [Code.substLocal]; split
     · exact hb
-    · simp only [VG.Arm.noIcall, ihx hc.1, ihy hc.2, Bool.and_self]
+    · simp only [VG.Arm.calleeOk, ihx hc.1, ihy hc.2, Bool.and_self]
   | ite _ t e iht ihe =>
-    simp only [VG.Arm.noIcall, Bool.and_eq_true] at hc
+    simp only [VG.Arm.calleeOk, Bool.and_eq_true] at hc
     simp only [Code.substLocal]; split
     · exact hb
-    · simp only [VG.Arm.noIcall, iht hc.1, ihe hc.2, Bool.and_self]
+    · simp only [VG.Arm.calleeOk, iht hc.1, ihe hc.2, Bool.and_self]
   | loop x _ ih =>
-    simp only [VG.Arm.noIcall] at hc
+    simp only [VG.Arm.calleeOk] at hc
     simp only [Code.substLocal]; split
     · exact hb
-    · simp only [VG.Arm.noIcall, ih hc]
+    · simp only [VG.Arm.calleeOk, ih hc]
   | call _ _ _ => exact hc
   | icall => exact hc
   | frame _ x _ ih =>
-    simp only [VG.Arm.noIcall] at hc
+    simp only [VG.Arm.calleeOk, Bool.and_eq_true] at hc
     simp only [Code.substLocal]; split
     · exact hb
-    · simp only [VG.Arm.noIcall, ih hc]
+    · simp only [VG.Arm.calleeOk, hc.1.1, ih hc.1.2, hc.2, Bool.and_self]
 
 /-- Substituting code that does not write `r11` keeps code that does not
 write it so. -/
@@ -257,15 +257,15 @@ def umaalArithmeticCaller : CallerTransform where
   stack_le := fun c => Nat.le_trans (downCaller.stack_le _) (umaalCaller.stack_le c)
   calls_eq := fun c => (downCaller.calls_eq _).trans (umaalCaller.calls_eq c)
 
-theorem rowU_noIcall : VG.Arm.noIcall rowU = true := by lit_decide
+theorem rowU_calleeOk : VG.Arm.calleeOk rowU = true := by lit_decide
 
-theorem downRowU_noIcall : VG.Arm.noIcall DownRow.codeU = true := by lit_decide
+theorem downRowU_calleeOk : VG.Arm.calleeOk DownRow.codeU = true := by lit_decide
 
 /-- The UMAAL rows keep what the cleanup needs of a caller's code. -/
 theorem umaalArithmeticCaller_ok (c : Prog isa) (n : Nat) (h : VG.Arm.Scrub.CodeOk c n) :
     VG.Arm.Scrub.CodeOk (umaalArithmeticCaller.code c) n :=
   ⟨Nat.le_trans (umaalArithmeticCaller.stack_le c) h.1,
-    noIcall_substLocal downRowU_noIcall _ (noIcall_substLocal rowU_noIcall c h.2)⟩
+    calleeOk_substLocal downRowU_calleeOk _ (calleeOk_substLocal rowU_calleeOk c h.2)⟩
 
 /-- The UMAAL rows do not write `r11` either. -/
 theorem umaalArithmeticCaller_fp (c : Prog isa) (h : noFp c = true) : noFp (umaalArithmeticCaller.code c) = true :=

@@ -139,20 +139,20 @@ def variant (b : MontBackend) : Proof.Rsa.Arm.CrtImpl where
   crtP := b.caller.code (CrtCall.codeGiven b.name b.mul b.dbl)
   crtPVerified := b.caller.verified (crtCall_verifiedP b)
   crtPStack := (crtPOk b).1
-  crtPNoIcall := (crtPOk b).2
+  crtPCalleeOk := (crtPOk b).2
   crtPFp := b.callerFp _ (crtCall_fpP b)
   pcName := Spec.Rsa.publicPrecomputeApi.name ++ b.suffix
   pc := b.caller.code (pc b)
   pcVerified := b.caller.verified (precompute_verified (kernel := callPublicPrecomputeKernel b.callOp b.callDbl)
     (hfp := pcFp b))
   pcStack := (b.callerOk _ _ (pcOk b)).1
-  pcNoIcall := (b.callerOk _ _ (pcOk b)).2
+  pcCalleeOk := (b.callerOk _ _ (pcOk b)).2
   pcFp := b.callerFp _ (pcFp b)
   pdName := "vg_rsa_public_precomputed_checked" ++ b.suffix
   pd := b.caller.code (pd b)
   pdVerified := b.caller.verified (pd_verified b.callOp (pdFp b))
   pdStack := (b.callerOk _ _ (pdOk b)).1
-  pdNoIcall := (b.callerOk _ _ (pdOk b)).2
+  pdCalleeOk := (b.callerOk _ _ (pdOk b)).2
   pdFp := b.callerFp _ (pdFp b)
   suffix := b.suffix
   features := b.features

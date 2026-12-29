@@ -38,74 +38,82 @@ namespace VG.Proof.Rsa.Arm.Scrub
 
 open VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
 
-/-- `c`'s frames use at most `n` bytes, and it calls indirectly only
-functions named in `T`. -/
+/-- `c`'s frames use at most `n` bytes, it calls indirectly only functions
+named in `T`, and it leaves the frame pointer to frame records. -/
 def CodeOkT (c : Prog isa) (n : Nat) (T : List String) : Prop :=
-  armStack c ≤ n ∧ (inames c).all (fun f => decide (f ∈ T)) = true
+  armStack c ≤ n ∧ (inames c).all (fun f => decide (f ∈ T)) = true ∧ fpOk c = true
 
 theorem CodeOkT.ofOk {c : Prog isa} {n : Nat} {T : List String} (h : CodeOk c n) : CodeOkT c n T :=
-  ⟨h.1, by rw [inames_of_noIcall h.2]; rfl⟩
+  ⟨h.1, by rw [inames_of_calleeOk h.2]; rfl, fpOk_of_calleeOk h.2⟩
 
-theorem CodeOkT.block {is : List Instr} {n : Nat} {T : List String} : CodeOkT (.block is) n T :=
-  ⟨Nat.zero_le n, rfl⟩
+theorem CodeOkT.block {is : List Instr} {n : Nat} {T : List String}
+    (h : fpOk (.block is) = true := by block_fp) : CodeOkT (.block is) n T :=
+  ⟨Nat.zero_le n, rfl, h⟩
 
 theorem CodeOkT.seq {a b : Prog isa} {n : Nat} {T : List String} (ha : CodeOkT a n T)
     (hb : CodeOkT b n T) : CodeOkT (.seq a b) n T :=
-  ⟨Nat.max_le.mpr ⟨ha.1, hb.1⟩, by simp only [inames, List.all_append, ha.2, hb.2, Bool.and_self]⟩
+  ⟨Nat.max_le.mpr ⟨ha.1, hb.1⟩, by simp only [inames, List.all_append, ha.2.1, hb.2.1, Bool.and_self],
+    Bool.and_eq_true_iff.mpr ⟨ha.2.2, hb.2.2⟩⟩
 
 theorem CodeOkT.ite {cc : Cond} {t e : Prog isa} {n : Nat} {T : List String} (ht : CodeOkT t n T)
     (he : CodeOkT e n T) : CodeOkT (.ite cc t e) n T :=
-  ⟨Nat.max_le.mpr ⟨ht.1, he.1⟩, by simp only [inames, List.all_append, ht.2, he.2, Bool.and_self]⟩
+  ⟨Nat.max_le.mpr ⟨ht.1, he.1⟩, by simp only [inames, List.all_append, ht.2.1, he.2.1, Bool.and_self],
+    Bool.and_eq_true_iff.mpr ⟨ht.2.2, he.2.2⟩⟩
 
 theorem CodeOkT.loop {b : Prog isa} {cc : Cond} {n : Nat} {T : List String} (hb : CodeOkT b n T) :
     CodeOkT (.loop b cc) n T :=
-  ⟨hb.1, hb.2⟩
+  hb
 
 theorem CodeOkT.call {name : String} {b : Prog isa} {n : Nat} {T : List String} (hb : CodeOkT b n T) :
     CodeOkT (.call name b) n T :=
-  ⟨hb.1, hb.2⟩
+  hb
 
 theorem CodeOkT.alloc {b : Prog isa} {k n : Nat} {j : Instr} {T : List String} (hk : k ≤ n)
-    (hb : CodeOkT b (n - k) T) : CodeOkT (.frame (.alloc k) b j) n T :=
-  ⟨by simp only [armStack]; have := hb.1; omega, hb.2⟩
+    (hb : CodeOkT b (n - k) T) (hj : j.leavesFpK = true := by rfl) : CodeOkT (.frame (.alloc k) b j) n T :=
+  ⟨by simp only [armStack]; have := hb.1; omega, hb.2.1, by rw [fpOk_frame, hb.2.2, hj]; rfl⟩
 
 theorem CodeOkT.push {b : Prog isa} {rs : List Reg} {j : Instr} {n : Nat} {T : List String}
-    (hk : 4 * rs.length ≤ n) (hb : CodeOkT b (n - 4 * rs.length) T) : CodeOkT (.frame (.push rs) b j) n T :=
-  ⟨by simp only [armStack]; have := hb.1; omega, hb.2⟩
+    (hk : 4 * rs.length ≤ n) (hb : CodeOkT b (n - 4 * rs.length) T)
+    (hi : ((Instr.push rs).leavesFpK && j.leavesFpK) = true := by rfl) : CodeOkT (.frame (.push rs) b j) n T :=
+  ⟨by simp only [armStack]; have := hb.1; omega, hb.2.1, by
+    rw [Bool.and_eq_true] at hi; rw [fpOk_frame, hb.2.2, hi.1, hi.2]; rfl⟩
 
 /-- The indirect call by `i` of the functions `ts`, each of which makes no
 indirect call, uses no stack, and is named in `T`. -/
-theorem CodeOkT.icalls {i : Instr} {n : Nat} {T : List String} :
+theorem CodeOkT.icalls {i : Instr} {n : Nat} {T : List String} (hi : i.leavesFpK = true := by rfl) :
     ∀ {ts : List (String × Prog isa)}, (∀ p ∈ ts, CodeOk p.2 0 ∧ p.1 ∈ T) → CodeOkT (Code.icalls i ts) n T
-  | [], _ => CodeOkT.block
+  | [], _ => CodeOkT.block rfl
   | (f, b) :: ts, h => by
     obtain ⟨hb, hf⟩ := h (f, b) List.mem_cons_self
-    obtain ⟨h1, h2⟩ := CodeOkT.icalls (i := i) (n := n) (T := T) fun p hp => h p (List.mem_cons_of_mem _ hp)
-    refine ⟨Nat.max_le.mpr ⟨Nat.le_trans hb.1 (Nat.zero_le n), h1⟩, ?_⟩
+    obtain ⟨h1, h2, h3⟩ := CodeOkT.icalls (i := i) (n := n) (T := T) hi fun p hp => h p (List.mem_cons_of_mem _ hp)
+    refine ⟨Nat.max_le.mpr ⟨Nat.le_trans hb.1 (Nat.zero_le n), h1⟩, ?_, ?_⟩
+    on_goal 2 =>
+      show ((i.leavesFpK && fpOk b) && fpOk (Code.icalls i ts)) = true
+      rw [hi, fpOk_of_calleeOk hb.2, h3]; rfl
     show ((f :: inames b ++ inames (Code.icalls i ts)).all _) = true
-    rw [inames_of_noIcall hb.2]
+    rw [inames_of_calleeOk hb.2]
     simp only [List.cons_append, List.nil_append, List.all_cons, h2, decide_eq_true hf, Bool.and_self]
 
 /-- Code that names no function it may call indirectly makes no indirect
 call. -/
-theorem noIcall_of_inames : ∀ {c : Prog isa}, inames c = [] → noIcall c = true
-  | .block _, _ => rfl
-  | .seq a b, h => by
+theorem calleeOk_of_inames : ∀ {c : Prog isa}, inames c = [] → fpOk c = true → calleeOk c = true
+  | .block _, _, hf => hf
+  | .seq a b, h, hf | .ite _ a b, h, hf => by
     simp only [inames, List.append_eq_nil_iff] at h
-    simp only [noIcall, noIcall_of_inames h.1, noIcall_of_inames h.2, Bool.and_self]
-  | .ite _ t e, h => by
-    simp only [inames, List.append_eq_nil_iff] at h
-    simp only [noIcall, noIcall_of_inames h.1, noIcall_of_inames h.2, Bool.and_self]
-  | .loop b _, h => noIcall_of_inames (c := b) h
-  | .call _ b, h => noIcall_of_inames (c := b) h
-  | .frame _ b _, h => noIcall_of_inames (c := b) h
-  | .icall .., h => by simp [inames] at h
+    obtain ⟨ha, hb⟩ := Bool.and_eq_true_iff.mp hf
+    simp only [calleeOk, calleeOk_of_inames h.1 ha, calleeOk_of_inames h.2 hb, Bool.and_self]
+  | .loop b _, h, hf => calleeOk_of_inames (c := b) h hf
+  | .call _ b, h, hf => calleeOk_of_inames (c := b) h hf
+  | .frame i b j, h, hf => by
+    rw [fpOk_frame, Bool.and_eq_true, Bool.and_eq_true] at hf
+    rw [calleeOk, hf.1.1, calleeOk_of_inames (c := b) h hf.1.2, hf.2]; rfl
+  | .icall .., h, _ => by simp [inames] at h
 
 /-- `CodeOkT` with no table is `CodeOk`: what `code_okT` gives of code that
 calls nothing indirectly. -/
 theorem CodeOkT.toOk {c : Prog isa} {n : Nat} (h : CodeOkT c n []) : CodeOk c n := by
-  refine ⟨h.1, noIcall_of_inames ?_⟩
-  have h2 := h.2
+  refine ⟨h.1, calleeOk_of_inames ?_ h.2.2⟩
+  have h2 := h.2.1
   cases hc : inames c with
   | nil => rfl
   | cons f fs => simp [hc] at h2
@@ -113,7 +121,7 @@ theorem CodeOkT.toOk {c : Prog isa} {n : Nat} (h : CodeOkT c n []) : CodeOk c n 
 /-- `scrubSideF` of code from `CodeOkT` of it. -/
 theorem scrubSideF_ofT {c : Prog isa} {n : Nat} {ts : List (String × List FnTable)}
     (h : CodeOkT c n (tableFns ts)) (hn : FrameOk n) : scrubSideF c n ts = true := by
-  simp only [scrubSideF, tablesCall, h.1, h.2, decide_eq_true hn, decide_true, Bool.and_self]
+  simp only [scrubSideF, tablesCall, h.1, h.2.1, h.2.2, decide_eq_true hn, decide_true, Bool.and_self]
 
 open Lean Meta Elab Tactic in
 /-- One step of `code_okT` on the goal `g`: the goals it leaves. -/
@@ -129,7 +137,7 @@ meta def codeOkTStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
   if c.getAppFn.isFVar then
     return ← run `(tactic| exact CodeOkT.ofOk (CodeOk.mono ‹_› (by decide)))
   if c.isAppOf ``Code.icalls then
-    return ← run `(tactic| (apply CodeOkT.icalls; assumption))
+    return ← run `(tactic| exact CodeOkT.icalls rfl ‹_›)
   if c.isAppOf `VG.Impl.Arm.callSlot then
     let cs := mkIdent `VG.Proof.Rsa.Arm.Scrub.CodeOkT.callSlot
     return ← run `(tactic| exact $cs (CodeOk.mono ‹_› (by decide)) (by assumption))

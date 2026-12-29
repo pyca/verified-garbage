@@ -13,7 +13,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 
 The private CRT uses at most 104 stack bytes, its frame and the Montgomery
 product it calls, and every other callee at most 56; the codes its callers call
-make no indirect call (`crtPNoIcall`, `pcNoIcall`, `pdNoIcall`): with their
+make no indirect call (`crtPCalleeOk`, `pcCalleeOk`, `pdCalleeOk`): with their
 stacks, what each variant gives of its own code for its callers' cleanup
 (`Arm.Scrub.CodeOk`). Callers are generic over the CRT and its associated
 public implementation, so future variants propagate.
@@ -35,31 +35,31 @@ structure CrtImpl where
   crtP : Prog isa
   crtPVerified : Verified target crtP (Proof.Rsa.privateCrtPrecomputedContract abi 104)
   crtPStack : FrameStack.armStack crtP ≤ 104
-  crtPNoIcall : noIcall crtP = true
+  crtPCalleeOk : calleeOk crtP = true
   crtPFp : noFp crtP = true
   pcName : String
   pc : Prog isa
   pcVerified : Verified target pc (Spec.Rsa.publicPrecomputeContract abi 104)
   pcStack : FrameStack.armStack pc ≤ 104
-  pcNoIcall : noIcall pc = true
+  pcCalleeOk : calleeOk pc = true
   pcFp : noFp pc = true
   pdName : String
   pd : Prog isa
   pdVerified : Verified target pd (Proof.Rsa.publicPrecomputedCheckedContract abi 104)
   pdStack : FrameStack.armStack pd ≤ 104
-  pdNoIcall : noIcall pd = true
+  pdCalleeOk : calleeOk pd = true
   pdFp : noFp pd = true
   suffix : String
   features : List String
 
 /-- What `vg_rsa_private_crt_precomputed`'s code gives its callers' cleanup. -/
-theorem CrtImpl.crtPOk (v : CrtImpl) : Arm.Scrub.CodeOk v.crtP 104 := ⟨v.crtPStack, v.crtPNoIcall⟩
+theorem CrtImpl.crtPOk (v : CrtImpl) : Arm.Scrub.CodeOk v.crtP 104 := ⟨v.crtPStack, v.crtPCalleeOk⟩
 
 /-- What `vg_rsa_public_precompute`'s code gives its callers' cleanup. -/
-theorem CrtImpl.pcOk (v : CrtImpl) : Arm.Scrub.CodeOk v.pc 104 := ⟨v.pcStack, v.pcNoIcall⟩
+theorem CrtImpl.pcOk (v : CrtImpl) : Arm.Scrub.CodeOk v.pc 104 := ⟨v.pcStack, v.pcCalleeOk⟩
 
 /-- What `vg_rsa_public_precomputed_checked`'s code gives its callers' cleanup. -/
-theorem CrtImpl.pdOk (v : CrtImpl) : Arm.Scrub.CodeOk v.pd 104 := ⟨v.pdStack, v.pdNoIcall⟩
+theorem CrtImpl.pdOk (v : CrtImpl) : Arm.Scrub.CodeOk v.pd 104 := ⟨v.pdStack, v.pdCalleeOk⟩
 
 def privName (v : CrtImpl) : String := "vg_rsa_private_checked" ++ v.suffix
 def privCode (v : CrtImpl) : Prog isa := Impl.Rsa.Arm.PrivChecked.code v.name v.code v.pcName v.pc v.pdName v.pd

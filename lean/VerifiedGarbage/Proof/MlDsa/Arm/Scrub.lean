@@ -161,9 +161,28 @@ theorem frameOk_48 : FrameOk 48 := by decide
 theorem frameOk_56 : FrameOk 56 := by decide
 theorem frameOk_72 : FrameOk 72 := by decide
 
+/-- What the cleanup needs of the code of each entry point of `p` that calls ML-DSA's internal functions. -/
+def EntriesOk (p : Params) : Prop :=
+  CodeOk (Impl.MlDsa.Arm.KeyGen.keyGen Impl.MlDsa.Arm.KeyGen.prims p) 40 ∧ CodeOk (Impl.MlDsa.Arm.PkTr.pkTr p) 8 ∧
+  (CodeOk (Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p .verifying) 48 ∧
+    CodeOk (Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p .signing) 48) ∧
+  CodeOk (Impl.MlDsa.Arm.Sign.sign Sign.prims p) 44 ∧ CodeOk (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) 44 ∧
+  CodeOk (Impl.MlDsa.Arm.Verify.verifyEntry Impl.MlDsa.Arm.Verify.prims p .encoded) 52 ∧
+  CodeOk (Impl.MlDsa.Arm.Verify.verifyEntry Impl.MlDsa.Arm.Verify.prims p .matrix) 52
+
+/-- All in one goal, since the entry points share nearly all of their code: the kernel walks it once. -/
+theorem entriesOk : EntriesOk mlDsa44 ∧ EntriesOk mlDsa65 ∧ EntriesOk mlDsa87 := by
+  unfold EntriesOk; lit_decide
+
 section
 variable (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
 include h3
+
+theorem entries_code : EntriesOk p := by
+  rcases h3 with rfl | rfl | rfl
+  · exact entriesOk.1
+  · exact entriesOk.2.1
+  · exact entriesOk.2.2
 
 theorem mem_params : p ∈ Message.params := by
   simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false]; exact h3
@@ -171,24 +190,24 @@ theorem mem_params : p ∈ Message.params := by
 theorem prep_params : p ∈ PreparedKey.params := by
   simp only [PreparedKey.params, List.mem_cons, List.not_mem_nil, or_false]; exact h3
 
-theorem keyGen_code : CodeOk (Impl.MlDsa.Arm.KeyGen.keyGen Impl.MlDsa.Arm.KeyGen.prims p) 40 := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+theorem keyGen_code : CodeOk (Impl.MlDsa.Arm.KeyGen.keyGen Impl.MlDsa.Arm.KeyGen.prims p) 40 :=
+  (entries_code h3).1
 
-theorem pkTr_code : CodeOk (Impl.MlDsa.Arm.PkTr.pkTr p) 8 := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+theorem pkTr_code : CodeOk (Impl.MlDsa.Arm.PkTr.pkTr p) 8 :=
+  (entries_code h3).2.1
 
-theorem prepare_code (k : KeyKind) : CodeOk (Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p k) 48 := by
-  rcases h3 with rfl | rfl | rfl <;> cases k <;> lit_decide
+theorem prepare_code (k : KeyKind) : CodeOk (Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p k) 48 :=
+  by cases k; exacts [(entries_code h3).2.2.1.1, (entries_code h3).2.2.1.2]
 
-theorem signEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.sign Sign.prims p) 44 := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+theorem signEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.sign Sign.prims p) 44 :=
+  (entries_code h3).2.2.2.1
 
-theorem signPreparedEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) 44 := by
-  rcases h3 with rfl | rfl | rfl <;> lit_decide
+theorem signPreparedEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) 44 :=
+  (entries_code h3).2.2.2.2.1
 
 theorem verifyEntry_code (kf : KeyForm) :
-    CodeOk (Impl.MlDsa.Arm.Verify.verifyEntry Impl.MlDsa.Arm.Verify.prims p kf) 52 := by
-  rcases h3 with rfl | rfl | rfl <;> cases kf <;> lit_decide
+    CodeOk (Impl.MlDsa.Arm.Verify.verifyEntry Impl.MlDsa.Arm.Verify.prims p kf) 52 :=
+  by cases kf; exacts [(entries_code h3).2.2.2.2.2.1, (entries_code h3).2.2.2.2.2.2]
 
 end
 
@@ -197,9 +216,10 @@ frame of 8 bytes, and it makes no indirect call if its callee makes none. -/
 theorem signMessage_code {n : String} {c : Prog isa} {kf : Impl.MlDsa.KeyForm} (p : Params) (hc : CodeOk c 44) :
     CodeOk (signMessage n c p kf) 56 := by
   obtain hm : armStack (muHash (.slotOff Impl.MlDsa.Arm.Message.fKey 64)) ≤ 56 ∧
-      noIcall (muHash (.slotOff Impl.MlDsa.Arm.Message.fKey 64)) = true := by lit_decide
-  simp only [CodeOk, signMessage, Impl.MlDsa.Arm.Message.top, armStack, noIcall, hm.2, hc.2, Bool.and_self,
-    List.length_cons, List.length_nil, Nat.zero_max, Nat.max_zero, and_true]
+      calleeOk (muHash (.slotOff Impl.MlDsa.Arm.Message.fKey 64)) = true := by lit_decide
+  refine ⟨?_, by have h₁ := hm.2; have h₂ := hc.2; callee_ok⟩
+  simp only [signMessage, Impl.MlDsa.Arm.Message.top, armStack, List.length_cons, List.length_nil, Nat.zero_max,
+    Nat.max_zero]
   omega_using [hm.1, hc.1]
 
 /-- `verify_message_cached`'s frames are those of its sponge and its callee's,
@@ -207,9 +227,9 @@ and it makes no indirect call if its callee makes none. -/
 theorem verifyMessageCached_code {n : String} {c : Prog isa} {kf : Impl.MlDsa.KeyForm} (p : Params) (hc : CodeOk c 52) :
     CodeOk (verifyMessageCached n c p kf) 56 := by
   obtain hm : armStack (muHash (.slot Impl.MlDsa.Arm.Message.fRnd)) ≤ 56 ∧
-      noIcall (muHash (.slot Impl.MlDsa.Arm.Message.fRnd)) = true := by lit_decide
-  simp only [CodeOk, verifyMessageCached, Impl.MlDsa.Arm.Message.top, armStack, noIcall, hm.2, hc.2, Bool.and_self,
-    Nat.zero_max, Nat.max_zero, and_true]
+      calleeOk (muHash (.slot Impl.MlDsa.Arm.Message.fRnd)) = true := by lit_decide
+  refine ⟨?_, by have h₁ := hm.2; have h₂ := hc.2; callee_ok⟩
+  simp only [verifyMessageCached, Impl.MlDsa.Arm.Message.top, armStack, Nat.zero_max, Nat.max_zero]
   omega_using [hm.1, hc.1]
 
 section
@@ -309,7 +329,7 @@ end
 Each signing function calls its code, then zeroes the whole of `scratch` (`Fn.wipedStack`, `wipedV`): it meets the
 contract with `scratch` left zero (`Proof.MlDsa.Sign.signContractK` and the like). -/
 
-theorem zeroize_noIcall : noIcall Impl.Zeroize.Arm.zeroize = true := by decide
+theorem zeroize_calleeOk : calleeOk Impl.Zeroize.Arm.zeroize = true := by decide
 
 /-- `vg_zeroize` has no frames. -/
 theorem zeroize_stack : armStack Impl.Zeroize.Arm.zeroize ≤ 0 := by decide
@@ -321,8 +341,7 @@ theorem wiped_code {k off n S : Nat} {name : String} {body : Prog isa} (hc : Cod
     rw [Impl.MlDsa.Arm.Fn.wipedStack, armStack_callWipeStack]
     have := zeroize_stack
     omega_using [hc.1, this],
-   by simp only [Impl.MlDsa.Arm.Fn.wipedStack, Impl.CallWipe.ArmStack.callWipeStack, noIcall, hc.2,
-     zeroize_noIcall, Bool.and_self]⟩
+   by have h₁ := hc.2; have h₂ := zeroize_calleeOk; callee_ok⟩
 
 open VG.Proof.MlDsa.Sign.Wiped (Reads Wipes) in
 /-- Signing's code `body`, verified with `S` bytes of stack, called by `Fn.wipedStack`, which then zeroes the `n`
@@ -447,7 +466,8 @@ include module name h3
 theorem keyGen : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.keyGen p) (keyGenContract p Arm.abi (40 + 8)) 32 :=
   framedAll (api := keyGenApi p module name)
     { code := Impl.MlDsa.Arm.KeyGen.keyGen Impl.MlDsa.Arm.KeyGen.prims p
-      verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3 (by rcases h3 with rfl | rfl | rfl <;> lit_decide) }
+      verified := KeyGen.keyGen_verified KeyGen.prims_ok p h3
+        (noFp_of_fpOk (fpOk_of_calleeOk (keyGen_code h3).2)) }
     (keyGenOut p _) (scrubSideF_of (keyGen_code h3) frameOk_40 _)
     (keyGen_local _ p)
     (by rcases h3 with rfl | rfl | rfl <;> arm_frame_sat)

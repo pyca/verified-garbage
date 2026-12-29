@@ -388,9 +388,9 @@ namespace VG.Proof.ChaCha20.Arm.Scrub
 
 open VG VG.Arm VG.Arm.Rec
 
-theorem init_noFrames : Impl.ChaCha20.Arm.Stream.init.noFrames = true := by lit_decide
+theorem init_side : VG.Arm.Scrub.scrubSide Impl.ChaCha20.Arm.Stream.init = true := by lit_decide
 
-theorem setNonce_noFrames : Impl.ChaCha20.Arm.Stream.setNonce.noFrames = true := by lit_decide
+theorem setNonce_side : VG.Arm.Scrub.scrubSide Impl.ChaCha20.Arm.Stream.setNonce = true := by lit_decide
 
 theorem apply_flat : flat Impl.ChaCha20.Arm.Stream.apply = true := by lit_decide
 
@@ -404,14 +404,14 @@ open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 theorem init : VerifiedScrubbed target Impl.ChaCha20.Arm.Fn.init (Spec.ChaCha20.initContract abi) 0 :=
   verifiedScrubbed (api := Spec.ChaCha20.initApi)
     { code := Impl.ChaCha20.Arm.Stream.init, verified := Proof.ChaCha20.Arm.Stream.init_verified }
-    Scrub.init_noFrames
+    Scrub.init_side
 
 /-- `vg_chacha20_set_nonce`. -/
 theorem setNonce :
     VerifiedScrubbed target Impl.ChaCha20.Arm.Fn.setNonce (Spec.ChaCha20.setNonceContract abi) 0 :=
   verifiedScrubbed (api := Spec.ChaCha20.setNonceApi)
     { code := Impl.ChaCha20.Arm.Stream.setNonce, verified := Proof.ChaCha20.Arm.Stream.setNonce_verified }
-    Scrub.setNonce_noFrames
+    Scrub.setNonce_side
 
 /-- `vg_chacha20_apply`, in a frame with a frame record (`framed`). -/
 theorem apply :

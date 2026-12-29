@@ -983,12 +983,12 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract Arm.abi stack) (of
 
 /-! ## The code: its frames, and no indirect call -/
 
-theorem expandKey_noFrames : Impl.Idea.Arm.expandKey.noFrames = true := by lit_decide
+theorem expandKey_side : VG.Arm.Scrub.scrubSide Impl.Idea.Arm.expandKey = true := by lit_decide
 
 theorem invertKey_code : armStack Impl.Idea.Arm.invertKey = 0 ∧
-    noIcall Impl.Idea.Arm.invertKey = true := by lit_decide
+    calleeOk Impl.Idea.Arm.invertKey = true := by lit_decide
 
-theorem ecb_code : armStack Impl.Idea.Arm.ecb = 0 ∧ noIcall Impl.Idea.Arm.ecb = true := by lit_decide
+theorem ecb_code : armStack Impl.Idea.Arm.ecb = 0 ∧ calleeOk Impl.Idea.Arm.ecb = true := by lit_decide
 
 theorem frameOk_24 : FrameOk 24 := by decide
 theorem frameOk_32 : FrameOk 32 := by decide
@@ -1053,7 +1053,7 @@ theorem expandKey :
     VerifiedScrubbed target Impl.Idea.Arm.Fn.expandKey (expandKeyContract Arm.abi) 0 :=
   verifiedScrubbed (api := expandKeyApi)
     { code := Impl.Idea.Arm.expandKey, verified := Proof.Idea.Arm.expandKey_verified }
-    Scrub.expandKey_noFrames
+    Scrub.expandKey_side
 
 /-- `vg_idea_invert_key`. -/
 theorem invertKey :

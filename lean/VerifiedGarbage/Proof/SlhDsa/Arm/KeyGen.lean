@@ -772,8 +772,10 @@ theorem midOk_sha2 : MidOk sha2_128s Impl.SlhDsa.Arm.Thash4Sha2.midInit where
 theorem keyGen_flat (p : Params) {f : Impl.SlhDsa.Arm.Shake.Fns} {m : Prog isa} (hm : Rec.flat m = true)
     (hxn : Rec.flat (Impl.SlhDsa.Arm.Shake.xmssCode p f) = true) :
     Rec.flat (Impl.SlhDsa.Arm.Shake.keyGenWith p f m) = true := by
+  rw [Rec.flat_eq, Bool.and_eq_true] at hm hxn ⊢
+  refine ⟨?_, by have h₁ := hm.2; have h₂ := hxn.2; callee_ok⟩
   simp only [Impl.SlhDsa.Arm.Shake.keyGenWith, Impl.SlhDsa.Arm.Shake.keyArgs, Impl.SlhDsa.Arm.Shake.seedLanes,
-    Impl.SlhDsa.Arm.Shake.treeLanes, Impl.SlhDsa.Arm.Shake.adrsLoop, Rec.flat, hm, hxn, Bool.and_self]
+    Impl.SlhDsa.Arm.Shake.treeLanes, Impl.SlhDsa.Arm.Shake.adrsLoop, Code.noFrames, hm.1, hxn.1, Bool.and_self]
 
 /-! The parameter sets, as their registrations name them: key generation as
 emitted (`Impl.SlhDsa.Arm.Fn.keyGen`, and `Fn.keyGenSha2` for SHA2's, the
@@ -784,7 +786,7 @@ frame record), over any
 theorem keyGen128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) (xmssContract shake_128s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true)
+    (hxi : VG.Arm.calleeOk (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true)
     (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_128s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128s f) (keyGenShake_128sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_128sApi)
@@ -794,7 +796,7 @@ theorem keyGen128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
 theorem keyGen128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) (xmssContract shake_128f))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true)
+    (hxi : VG.Arm.calleeOk (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true)
     (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_128f f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_128f f) (keyGenShake_128fApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_128fApi)
@@ -804,7 +806,7 @@ theorem keyGen128f_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
 theorem keyGen256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) (xmssContract shake_256s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true)
+    (hxi : VG.Arm.calleeOk (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true)
     (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode shake_256s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGen shake_256s f) (keyGenShake_256sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenShake_256sApi)
@@ -814,7 +816,7 @@ theorem keyGen256s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
 theorem keyGenSha2_128s_scrubbed {f : Impl.SlhDsa.Arm.Shake.Fns}
     (hx : Verified Arm.target (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) (xmssContract sha2_128s))
     (hxn : (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f).noFrames = true)
-    (hxi : VG.Arm.noIcall (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true)
+    (hxi : VG.Arm.calleeOk (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true)
     (hxf : noFp (Impl.SlhDsa.Arm.Shake.xmssCode sha2_128s f) = true) :
     VerifiedScrubbed Arm.target (Impl.SlhDsa.Arm.Fn.keyGenSha2 sha2_128s f) (keyGenSha2_128sApi.contract Arm.abi (0 + 8)) 0 :=
   Rec.framedFlat (api := keyGenSha2_128sApi)
