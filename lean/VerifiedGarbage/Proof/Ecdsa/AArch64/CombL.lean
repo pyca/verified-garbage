@@ -7,7 +7,7 @@ public import VerifiedGarbage.Proof.Weierstrass.HambTopBits
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.Points
 import VerifiedGarbage.Proof.Weierstrass.HambFinal
 import VerifiedGarbage.Proof.Ecdsa.AArch64.CombLays
-import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
+public import VerifiedGarbage.Proof.Ecdsa.AArch64.GeneralComb
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Lays
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Layout
 import VerifiedGarbage.Proof.Ecdsa.AArch64.SlotOps

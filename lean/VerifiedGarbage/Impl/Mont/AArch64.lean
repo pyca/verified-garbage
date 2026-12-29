@@ -22,10 +22,15 @@ working space too, at `M.mo`; `M.minv` is `-m⁻¹ mod 2⁶⁴`. With
   product row is two chains of additions (`row`), one of the products' low
   words and one of their high words; `mul`, `umulh` and the shifts leave
   the carry flag alone, so each product is computed just before it is added.
+  The product of `u` and `m`'s lowest word is not computed: its low half is
+  the negation of `t₀`, which a subtraction gives (`rowRed`).
   For a modulus `m ≡ -1 (mod 2⁶⁴)` (`Red.friendly`, P-256's `p`), `u = t₀`
   and `t + t₀ m = (t - t₀) + 2⁶⁴ t₀ m'` with `m' = (m + 1) / 2⁶⁴`, so the
   words above `t₀` get `t₀ m'`, whose words of zero need nothing and powers
   of two need shifts: for `p`, one product and two shifts, in one chain.
+  P-224's `p = 2²²⁴ - 2⁹⁶ + 1` (`is224`) is `1` modulo `2⁶⁴`, so `u = -t₀`, and
+  `u p = 2²²⁴ u - 2⁹⁶ u + u` needs shifts, additions and subtractions but no
+  product (`red224`).
   The accumulator stays below `2m`, and the result is reduced by `csubR`.
 * `add o a b`, `sub o a b`: `[a] ± [b] mod m`, with a conditional
   subtraction (`csubR`) or addition of `m`.
