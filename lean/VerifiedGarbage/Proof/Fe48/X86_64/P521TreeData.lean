@@ -20,8 +20,6 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P521W
 open VG.Impl.Fe48.X86_64.P521K VG.Impl.Fe48.X86_64
 
-deriving instance DecidableEq for Tm
-
 /-- What the steps write: the slots and the products' own part. -/
 def zTr : List (Nat × Nat) := [(3328, 4320), (8192, 15904)]
 
