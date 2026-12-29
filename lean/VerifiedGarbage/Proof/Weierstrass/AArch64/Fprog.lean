@@ -783,14 +783,14 @@ private theorem prodCallRaw_ok {P : ProdField} (hP : P ∈ prodFields) {tmp : Na
     split
     · next h4 =>
       obtain ⟨h6, hw⟩ := hq h4
-      exact mulHeld_ok hs (M := prodMod P tmp) hM' R.n10 hA hpa hpb hpo R.pa R.pb R.po rfl R.ms (o := 0) (a := 0)
+      exact mulHeld_ok hs (M := prodMod P tmp) hM' R.n10 hA hpa hpb hpo R.pa R.pb R.po ⟨rfl, by simp [Impl.Mont.AArch64.is224, prodMod]⟩ R.ms (o := 0) (a := 0)
         (b := 0) z0 z0 z0 rfl rfl rfl hB' (fun j r hj => by
           apply BitVec.eq_of_toNat_eq
           rw [hw j r hj, ← hM'.val]
           exact wordsVal_word (by
             obtain ⟨hl, -⟩ := List.getElem?_eq_some_iff.mp hj
             exact Nat.lt_of_lt_of_le hl R.msn)) h6
-    · exact mulKeep_ok hs (M := prodMod P tmp) hM' R.n10 hA hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb
+    · exact mulKeep_ok hs (M := prodMod P tmp) hM' R.n10 hA hpa hpb hpo R.pa R.pb R.po ⟨rfl, by simp [Impl.Mont.AArch64.is224, prodMod]⟩ R.ms R.msn R.msd R.msa R.msb
         R.mso (o := 0) (a := 0) (b := 0) z0 z0 z0 rfl rfl rfl hB'
   refine WP.mono body fun t ⟨k, lt, eq⟩ => ⟨k, lt, ?_⟩
   rw [eq, ev, ev]
@@ -908,7 +908,7 @@ theorem prodCallAt_ok {P : ProdField} (hP : P ∈ prodFields) (hn4 : P.n ≠ 4) 
     rw [Mont.wordsVal_off, Nat.add_zero, hmem]
   have z0 : 0 + 8 * P.n ≤ 8 * P.n := by omega_using []
   obtain ⟨tr, t, et, kt, lt, eq⟩ := mulKeep_ok hs (M := prodMod P tmp) (m := m) (by rw [hmem]; exact hM.toW) R.n10 hA
-    hpa hpb hpo R.pa R.pb R.po rfl R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) z0 z0 z0 rfl rfl rfl
+    hpa hpb hpo R.pa R.pb R.po ⟨rfl, by simp [Impl.Mont.AArch64.is224, prodMod]⟩ R.ms R.msn R.msd R.msa R.msb R.mso (o := 0) (a := 0) (b := 0) z0 z0 z0 rfl rfl rfl
     (by show wordsVal q.callEntry.mem (off base b) 0 P.n < m; rw [ev]; exact hB)
   have et : Exec isa (prodBody P) q.callEntry tr t := by
     unfold prodBody; rw [ite_eq_right_of_eq_false _ _ (eq_false hn4)]; exact et

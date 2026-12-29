@@ -316,6 +316,46 @@ theorem chainCode_ok {size : Nat} {rm : Reg} {base : Addr} {x : Reg} (hx2 : x �
     rw [Nat.mul_assoc]
     omega_arith
 
+/-- A chain from its first word, whose step `F` is anything that adds the word's piece. -/
+theorem chainFirst_ok {size : Nat} {rm : Reg} {base : Addr} {x : Reg} (hx2 : x ≠ .x2) (hx3 : x ≠ .x3)
+    (hr2 : rm ≠ .x2) (hr3 : rm ≠ .x3) {t : Reg} {o : Option Piece} {L : List (Reg × Option Piece)}
+    {s : State} (hs : Ptr s rm base size) (hz : s.gpr .x7 = 0) (hc : ChainOk size x ((t, o) :: L))
+    (hrL : rm ∉ ((t, o) :: L).map Prod.fst) {F : List Instr}
+    (hF : WP isa (.block F) s fun s' =>
+      (s'.gpr t).toNat + 2 ^ 64 * s'.c.toNat = (s.gpr t).toNat + optVal (s.gpr x).toNat s base o ∧
+      Keeps [.x2, .x3, t] s s') :
+    WP isa (.block (F ++ chainCode rm x false L)) s fun s' =>
+      (∃ c ≤ 1, regsVal s' (((t, o) :: L).map Prod.fst) + 2 ^ (64 * ((t, o) :: L).length) * c =
+        regsVal s (((t, o) :: L).map Prod.fst) + chainVal (s.gpr x).toNat s base ((t, o) :: L)) ∧
+      Keeps (.x2 :: .x3 :: ((t, o) :: L).map Prod.fst) s s' := by
+  simp only [List.map_cons, List.mem_cons, not_or] at hrL
+  have ht := hc.regs t (List.mem_cons_self ..)
+  have htL : t ∉ L.map Prod.fst := (List.nodup_cons.mp hc.nodup).1
+  rw [WP.block_append_iff]
+  refine WP.mono hF fun s₁ ⟨e₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (by simp [hr2, hr3, hrL.1])
+  have hz₁ : s₁.gpr .x7 = 0 := by rw [k₁.gpr _ (by simp [Ne.symm ht.2.2.2.1]), hz]
+  refine WP.mono (chainCode_ok hx2 hx3 hr2 hr3 L hs₁ hz₁ hc.tail hrL.2) fun s₂ ⟨e₂, k₂⟩ => ?_
+  have ht₂ : s₂.gpr t = s₁.gpr t := k₂.gpr t (by simp [ht.2.1, ht.2.2.1, htL])
+  have hx₁ : s₁.gpr x = s.gpr x := k₁.gpr x (by simp [hx2, hx3, Ne.symm ht.2.2.2.2])
+  have hL₁ : regsVal s₁ (L.map Prod.fst) = regsVal s (L.map Prod.fst) := regsVal_congr fun q hq =>
+    k₁.gpr q (by
+      have hq' := hc.regs q (List.mem_cons_of_mem _ hq)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨hq'.2.1, hq'.2.2.1, fun h => htL (h ▸ hq)⟩)
+  have hV₁ : chainVal (s₁.gpr x).toNat s₁ base L = chainVal (s.gpr x).toNat s base L := by
+    rw [hx₁]
+    exact chainVal_congr _ k₁.mem fun e he p hp r hr => k₁.gpr r (by
+      have := hc.reads e (List.mem_cons_of_mem _ he) p hp r hr
+      simp only [List.map_cons, List.mem_cons, not_or] at this
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨this.2.1, this.2.2, this.1.1⟩)
+  refine ⟨⟨s₂.c.toNat, Bool.toNat_le _, ?_⟩, (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))⟩
+  rw [hL₁, hV₁] at e₂
+  simp only [List.map_cons, regsVal, chainVal, List.length_cons, ht₂, pow64_succ]
+  rw [Nat.mul_assoc]
+  omega_arith
+
 /-- A chain, skipping its words before the first piece: `T + 2^(64 k) c = T + V`
 for a carry `c`. -/
 theorem chainSkip_ok {size : Nat} {rm : Reg} {base : Addr} {x : Reg} (hx2 : x ≠ .x2) (hx3 : x ≠ .x3)
@@ -339,35 +379,11 @@ theorem chainSkip_ok {size : Nat} {rm : Reg} {base : Addr} {x : Reg} (hx2 : x �
     rw [Nat.mul_assoc]
     omega_arith
   | (t, some p) :: L, s, hs, hz, hc, hrL => by
-    simp only [List.map_cons, List.mem_cons, not_or] at hrL
-    have ht := hc.regs t (List.mem_cons_self ..)
-    have htL : t ∉ L.map Prod.fst := (List.nodup_cons.mp hc.nodup).1
-    rw [chainSkip, WP.block_append_iff]
-    refine WP.mono (step_ok hs hz hx3 true ht.2.1 ht.2.2.1 (hc.ok _ (List.mem_cons_self ..)))
-      fun s₁ ⟨e₁, k₁⟩ => ?_
-    have hs₁ := hs.of_keeps k₁ (by simp [hr2, hr3, hrL.1])
-    have hz₁ : s₁.gpr .x7 = 0 := by rw [k₁.gpr _ (by simp [Ne.symm ht.2.2.2.1]), hz]
-    refine WP.mono (chainCode_ok hx2 hx3 hr2 hr3 L hs₁ hz₁ hc.tail hrL.2) fun s₂ ⟨e₂, k₂⟩ => ?_
-    have ht₂ : s₂.gpr t = s₁.gpr t := k₂.gpr t (by simp [ht.2.1, ht.2.2.1, htL])
-    have hx₁ : s₁.gpr x = s.gpr x := k₁.gpr x (by simp [hx2, hx3, Ne.symm ht.2.2.2.2])
-    have hL₁ : regsVal s₁ (L.map Prod.fst) = regsVal s (L.map Prod.fst) := regsVal_congr fun q hq =>
-      k₁.gpr q (by
-        have hq' := hc.regs q (List.mem_cons_of_mem _ hq)
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨hq'.2.1, hq'.2.2.1, fun h => htL (h ▸ hq)⟩)
-    have hV₁ : chainVal (s₁.gpr x).toNat s₁ base L = chainVal (s.gpr x).toNat s base L := by
-      rw [hx₁]
-      exact chainVal_congr _ k₁.mem fun e he p hp r hr => k₁.gpr r (by
-        have := hc.reads e (List.mem_cons_of_mem _ he) p hp r hr
-        simp only [List.map_cons, List.mem_cons, not_or] at this
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨this.2.1, this.2.2, this.1.1⟩)
-    refine ⟨⟨s₂.c.toNat, Bool.toNat_le _, ?_⟩, (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))⟩
-    rw [hL₁, hV₁] at e₂
-    simp only [ite_true, Nat.add_zero] at e₁
-    simp only [List.map_cons, regsVal, chainVal, List.length_cons, ht₂, pow64_succ]
-    rw [Nat.mul_assoc]
-    omega_arith
+    rw [chainSkip]
+    refine chainFirst_ok hx2 hx3 hr2 hr3 hs hz hc hrL (WP.mono (step_ok hs hz hx3 true
+      (hc.regs t (List.mem_cons_self ..)).2.1 (hc.regs t (List.mem_cons_self ..)).2.2.1
+      (hc.ok _ (List.mem_cons_self ..))) fun s₁ ⟨e₁, k₁⟩ => ⟨?_, k₁⟩)
+    simpa only [ite_true, Nat.add_zero] using e₁
 
 /-! ## Rows -/
 
@@ -562,21 +578,25 @@ theorem RowOk.chain {size : Nat} {x : Reg} {ts : List Reg} {ws : List RWord} (h 
     have := h.reads w hw r ((piece_of_word (h.ok w hw) hpw).2 r hr)
     rw [pieces_fst]; exact this
 
-/-- `ts += x · W`, if the sum fits in `ts`. -/
-theorem row_ok {s : State} {rm : Reg} {base : Addr} {size : Nat} (hs : Ptr s rm base size)
+/-- `ts += x · W`, if the sum fits in `ts`, for any code `A` of the first chain. -/
+theorem rowWith_ok {s : State} {rm : Reg} {base : Addr} {size : Nat} (hs : Ptr s rm base size)
     (hz : s.gpr .x7 = 0) {x : Reg} {ts : List Reg} {ws : List RWord} (h : RowOk size x ts ws)
     (hr2 : rm ≠ .x2) (hr3 : rm ≠ .x3) (hrt : rm ∉ ts)
     (hlen : ws.length < ts.length)
-    (hb : regsVal s ts + (s.gpr x).toNat * rwVal s base ws < 2 ^ (64 * ts.length)) :
-    WP isa (.block (row rm x ts ws)) s fun s' =>
+    (hb : regsVal s ts + (s.gpr x).toNat * rwVal s base ws < 2 ^ (64 * ts.length))
+    {A : List Instr} (hA : WP isa (.block A) s fun s' =>
+      (∃ c ≤ 1, regsVal s' ((pieces pieceA ws ts 0).map Prod.fst) + 2 ^ (64 * (pieces pieceA ws ts 0).length) * c =
+        regsVal s ((pieces pieceA ws ts 0).map Prod.fst) +
+          chainVal (s.gpr x).toNat s base (pieces pieceA ws ts 0)) ∧
+      Keeps (.x2 :: .x3 :: (pieces pieceA ws ts 0).map Prod.fst) s s') :
+    WP isa (.block (A ++ chainSkip rm x (pieces pieceB ws ts 0))) s fun s' =>
       regsVal s' ts = regsVal s ts + (s.gpr x).toNat * rwVal s base ws ∧
       Keeps (.x2 :: .x3 :: ts) s s' := by
   have hsum := pieces_sum (s := s) (base := base) (s.gpr x).toNat h.ok ts 0 (by omega_arith)
   simp only [ite_true, Nat.zero_add, List.drop_zero] at hsum
-  rw [row, WP.block_append_iff]
-  have cA := h.chain (Or.inl rfl) 0
+  rw [WP.block_append_iff]
   have cB := h.chain (Or.inr rfl) 0
-  refine WP.mono (chainSkip_ok h.x2 h.x3 hr2 hr3 _ hs hz cA (by rwa [pieces_fst])) fun s₁ ⟨⟨c₁, hc₁, e₁⟩, k₁⟩ => ?_
+  refine WP.mono hA fun s₁ ⟨⟨c₁, hc₁, e₁⟩, k₁⟩ => ?_
   rw [pieces_fst, pieces_length] at e₁
   rw [pieces_fst] at k₁
   have hs₁ := hs.of_keeps k₁ (by
@@ -606,5 +626,64 @@ theorem row_ok {s : State} {rm : Reg} {base : Addr} {size : Nat} (hs : Ptr s rm 
   rcases (by omega_arith : c₁ = 0 ∨ c₁ = 1) with rfl | rfl <;>
     rcases (by omega_arith : c₂ = 0 ∨ c₂ = 1) with rfl | rfl <;> omega_arith
 
+/-- `ts += x · W`, if the sum fits in `ts`. -/
+theorem row_ok {s : State} {rm : Reg} {base : Addr} {size : Nat} (hs : Ptr s rm base size)
+    (hz : s.gpr .x7 = 0) {x : Reg} {ts : List Reg} {ws : List RWord} (h : RowOk size x ts ws)
+    (hr2 : rm ≠ .x2) (hr3 : rm ≠ .x3) (hrt : rm ∉ ts)
+    (hlen : ws.length < ts.length)
+    (hb : regsVal s ts + (s.gpr x).toNat * rwVal s base ws < 2 ^ (64 * ts.length)) :
+    WP isa (.block (row rm x ts ws)) s fun s' =>
+      regsVal s' ts = regsVal s ts + (s.gpr x).toNat * rwVal s base ws ∧
+      Keeps (.x2 :: .x3 :: ts) s s' :=
+  rowWith_ok hs hz h hr2 hr3 hrt hlen hb
+    (chainSkip_ok h.x2 h.x3 hr2 hr3 _ hs hz (h.chain (Or.inl rfl) 0) (by rwa [pieces_fst]))
+
+/-- `x2 = -t`, then `t += x2`: `t = 0`, with the carry of `t + p` for the word `p` that cancels `t`. -/
+theorem negStep_ok (s : State) {t : Reg} (ht2 : t ≠ .x2) (hz : s.gpr .x7 = 0) {p : Nat} (hp : p < 2 ^ 64)
+    (hlow : ((s.gpr t).toNat + p) % 2 ^ 64 = 0) :
+    WP isa (.block [.sub .x .x2 .x7 t, .adds .x t t .x2]) s fun s' =>
+      (s'.gpr t).toNat + 2 ^ 64 * s'.c.toNat = (s.gpr t).toNat + p ∧ Keeps [.x2, .x3, t] s s' := by
+  rw [show ([.sub .x .x2 .x7 t, .adds .x t t .x2] : List Instr) =
+    [.sub .x .x2 .x7 t] ++ [addOp true t .x2] from rfl, WP.block_append_iff]
+  have h1 : WP isa (.block [.sub .x .x2 .x7 t]) s fun s' =>
+      s'.gpr .x2 = s.gpr .x7 - s.gpr t ∧ Keeps [.x2] s s' := by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write_self,
+      BitVec.setWidth_eq, Option.some.injEq, exists_eq_left']
+    exact ⟨trivial, fun r hr => RegUpd.gpr_write_of_ne _ _ _ (by simpa using hr), rfl, rfl, rfl, rfl⟩
+  refine WP.mono h1 fun s₁ ⟨e₁, k₁⟩ => ?_
+  refine WP.mono (addOp_ok s₁ true t .x2) fun s₂ ⟨e₂, k₂⟩ =>
+    ⟨?_, (k₁.mono (by sub_regs)).trans (k₂.mono (by sub_regs))⟩
+  have hx : (s₁.gpr .x2).toNat = p := by
+    rw [e₁, hz, BitVec.toNat_sub]
+    have := (s.gpr t).isLt
+    have h0 : (0 : BitVec 64).toNat = 0 := rfl
+    omega
+  rw [e₂, hx, k₁.gpr t (by simpa using ht2)]
+  simp
+
+/-- `row_ok` for `rowRed`, where the sum's lowest word is zero. -/
+theorem rowRed_ok {s : State} {rm : Reg} {base : Addr} {size : Nat} (hs : Ptr s rm base size)
+    (hz : s.gpr .x7 = 0) {x : Reg} {ts : List Reg} {ws : List RWord} (h : RowOk size x ts ws)
+    (hr2 : rm ≠ .x2) (hr3 : rm ≠ .x3) (hrt : rm ∉ ts)
+    (hlen : ws.length < ts.length)
+    (hb : regsVal s ts + (s.gpr x).toNat * rwVal s base ws < 2 ^ (64 * ts.length))
+    (hgen : ∃ src ws', ws = .gen src :: ws')
+    (hlow : (regsVal s ts + (s.gpr x).toNat * rwVal s base ws) % 2 ^ 64 = 0) :
+    WP isa (.block (rowRed rm x ts ws)) s fun s' =>
+      regsVal s' ts = regsVal s ts + (s.gpr x).toNat * rwVal s base ws ∧
+      Keeps (.x2 :: .x3 :: ts) s s' := by
+  obtain ⟨src, ws, rfl⟩ := hgen
+  obtain _ | ⟨t, ts⟩ := ts
+  · exact absurd hlen (Nat.not_lt_zero _)
+  rw [rowRed, ← List.append_assoc]
+  refine rowWith_ok hs hz h hr2 hr3 hrt hlen hb ?_
+  refine chainFirst_ok (o := some (.lo src)) h.x2 h.x3 hr2 hr3 hs hz (h.chain (Or.inl rfl) 0)
+    (by simpa only [List.map_cons, pieces_fst] using hrt) (negStep_ok s (h.regs t (List.mem_cons_self ..)).2.1 hz (Nat.mod_lt _ (by decide)) ?_)
+  simp only [regsVal, rwVal, RWord.val, Nat.mul_add] at hlow
+  change ((s.gpr t).toNat + (s.gpr x).toNat * src.val s base % 2 ^ 64) % 2 ^ 64 = 0
+  generalize (s.gpr x).toNat * src.val s base = y at hlow ⊢
+  rw [Nat.mul_left_comm] at hlow
+  omega
 
 end VG.Proof.Mont.AArch64

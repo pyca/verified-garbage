@@ -27,7 +27,7 @@ def mWordsRegs (ms : List Reg) (mo : Nat) : Nat → Nat → List RWord
 /-- `round` for a general modulus, its first words in `ms`. -/
 def roundRegs (M : Mod) (ra rb : Reg) (ms : List Reg) (a b i : Nat) : List Instr :=
   prodRow M ra rb a b i ++
-    .mul .x .x1 (win M.n i 0) .x6 :: row .x0 .x1 (wins M.n i) (mWordsRegs ms M.mo 0 M.n)
+    .mul .x .x1 (win M.n i 0) .x6 :: rowRed .x0 .x1 (wins M.n i) (mWordsRegs ms M.mo 0 M.n)
 
 /-- `mulR` for a general modulus, its first words loaded into `ms`. -/
 def mulKeep (M : Mod) (ra rb ro : Reg) (ms : List Reg) (o a b : Nat) : List Instr :=
