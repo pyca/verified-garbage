@@ -54,17 +54,17 @@ theorem PiTab.keep {T : BitVec 32} {rs : List Reg} {s s' : State} (h : PiTab T s
     PiTab T s' := ⟨h.fit, by rw [k.rd]; exact h.rd, by rw [k.mem]; exact h.held⟩
 
 /-- The registers a lookup writes. -/
-def piRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r11]
+def piRegs : List Reg := [.r3, .r12, .r2, .r9, .r10, .r7]
 
 /-- The registers `vg_rc2_pi_loop` writes. -/
-def loopRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r11]
+def loopRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r7]
 
 /-- The registers a call of the loop writes: those the call leaves unknown
 too. -/
-def piCallRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r11, .lr]
+def piCallRegs : List Reg := [.r0, .r3, .r12, .r2, .r9, .r10, .r7, .lr]
 
 /-- The registers the rows of a lookup write. -/
-def piRowRegs : List Reg := [.r12, .r9, .r10, .r11]
+def piRowRegs : List Reg := [.r12, .r9, .r10, .r7]
 
 /-- A row: each column's register gains the row's word of the column times
 the row's bit. -/
@@ -95,8 +95,8 @@ theorem piRow_ok (s : State) {n r : Nat} (hn : n < 256) (hr : r < 32)
   · constructor
     · intro q hq
       simp only [piRowRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
-      obtain ⟨h12, h9, h10, h11⟩ := hq
-      simp only [gpr_setReg, h12, h9, h10, h11, ite_false]
+      obtain ⟨h12, h9, h10, h7⟩ := hq
+      simp only [gpr_setReg, h12, h9, h10, h7, ite_false]
     · rfl
     · rfl
     · rfl
@@ -290,7 +290,7 @@ theorem forwardLoop (body : Prog isa) (I : Nat → State → Prop) (stop : Nat)
     · exact ⟨stop - (j + 1), by omega_using [hj, hn], j + 1, by omega_using [hj, he], rfl, h'.1⟩
 
 /-- The registers key expansion's loops and calls may change. -/
-def frameTemps : List Reg := [.r12, .r0, .r1, .r2, .r3, .r4, .r5, .r9, .r10, .r11, .lr]
+def frameTemps : List Reg := [.r12, .r0, .r1, .r2, .r3, .r4, .r5, .r9, .r10, .lr]
 
 /-- Across a key-expansion loop only the temporaries and the schedule
 buffer change. The scratch saves, and return address are separate. -/
@@ -519,10 +519,10 @@ theorem piCall_ok (s : State) {T : BitVec 32} (hT : PiAt T s) {sv d e : BitVec 3
     show (if _ then _ else _) = _; rw [ite_eq_left (k.reg .lr (by decide))]), a, hI, ?_⟩
   refine ⟨fun r hr => ?_, by rw [k.rd, State.callEntry_rd], by rw [k.wr, State.callEntry_wr]⟩
   simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h0, h3, h12, h2, h9, h10, h11, hl⟩ := hr
+  obtain ⟨h0, h3, h12, h2, h9, h10, h7, hl⟩ := hr
   have nl : r ∉ loopRegs := by
     simp only [loopRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
-    exact ⟨h0, h3, h12, h2, h9, h10, h11⟩
+    exact ⟨h0, h3, h12, h2, h9, h10, h7⟩
   have nk : r ∉ linkRegs := by
     simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false, not_or]
     exact ⟨h12, hl⟩
