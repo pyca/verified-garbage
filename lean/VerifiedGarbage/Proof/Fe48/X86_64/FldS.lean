@@ -549,7 +549,44 @@ def SeqOkS (P : Par) (n yb : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × N
 def LeKS (K K' : List EntS) : Prop := K'.length ≤ K.length ∧ ∀ i < K'.length, (K.getD i .zero).b = (K'.getD i .zero).b ∧
   (K.getD i .zero).k = (K'.getD i .zero).k ∧ (K.getD i .zero).hi ≤ (K'.getD i .zero).hi ∧ (K.getD i .zero).lo ≤ (K'.getD i .zero).lo
 
-instance (K K' : List EntS) : Decidable (LeKS K K') := inferInstanceAs (Decidable (_ ∧ _))
+/-- `i ≤ j`: for the kernel, where `j` is not negative. -/
+noncomputable def leZ (i j : Int) : Bool := Int.rec (fun n => leI i n) (fun n => decide (i ≤ .negSucc n)) j
+
+theorem leZ_iff {i : Int} : ∀ {j : Int}, leZ i j = true ↔ i ≤ j
+  | .ofNat n => ⟨leI_ok, fun h => by
+    cases i with
+    | ofNat m => exact Nat.ble_eq.mpr (Int.ofNat_le.mp h)
+    | negSucc m => rfl⟩
+  | .negSucc _ => decide_eq_true_iff
+
+/-- `LeKS`, in one walk of both lists. -/
+noncomputable def leKB (K' : List EntS) : List EntS → Bool :=
+  List.rec (motive := fun _ => List EntS → Bool) (fun _ => true) (fun e' _ ih K => List.rec (motive := fun _ => Bool) false
+    (fun e K _ => bif Nat.beq e.b e'.b then bif Nat.beq e.k e'.k then bif leZ e.hi e'.hi then bif leZ e.lo e'.lo then ih K else false
+      else false else false else false) K) K'
+
+theorem leKB_iff : ∀ {K' K : List EntS}, leKB K' K = true ↔ LeKS K K'
+  | [], K => ⟨fun _ => ⟨Nat.zero_le _, fun _ h => absurd h (Nat.not_lt_zero _)⟩, fun _ => rfl⟩
+  | _ :: _, [] => ⟨fun h => (nomatch h), fun h => absurd h.1 (Nat.not_succ_le_zero _)⟩
+  | e' :: K', e :: K => by
+    show (bif Nat.beq e.b e'.b then bif Nat.beq e.k e'.k then bif leZ e.hi e'.hi then bif leZ e.lo e'.lo then leKB K' K else false
+      else false else false else false) = true ↔ _
+    refine ⟨fun h => ?_, fun ⟨h1, h2⟩ => ?_⟩
+    · obtain ⟨a1, h⟩ := bif_true h
+      obtain ⟨a2, h⟩ := bif_true h
+      obtain ⟨a3, h⟩ := bif_true h
+      obtain ⟨a4, h⟩ := bif_true h
+      obtain ⟨h1, h2⟩ := leKB_iff.1 h
+      refine ⟨Nat.succ_le_succ h1, fun i hi => ?_⟩
+      cases i with
+      | zero => exact ⟨Nat.beq_eq.mp a1, Nat.beq_eq.mp a2, leZ_iff.1 a3, leZ_iff.1 a4⟩
+      | succ i => exact h2 i (Nat.lt_of_succ_lt_succ hi)
+    · obtain ⟨a1, a2, a3, a4⟩ := h2 0 (Nat.succ_pos _)
+      rw [show Nat.beq e.b e'.b = true from Nat.beq_eq.mpr a1, show Nat.beq e.k e'.k = true from Nat.beq_eq.mpr a2,
+        show leZ e.hi e'.hi = true from leZ_iff.2 a3, show leZ e.lo e'.lo = true from leZ_iff.2 a4]
+      exact leKB_iff.2 ⟨Nat.le_of_succ_le_succ h1, fun i hi => h2 (i + 1) (Nat.succ_lt_succ hi)⟩
+
+noncomputable instance (K K' : List EntS) : Decidable (LeKS K K') := decidable_of_iff _ leKB_iff
 
 /-- From the elements `K` the blocks can run, and give the elements `K'`. -/
 structure RunS (P : Par) (n yb : Nat) (Ys Y Yl : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) (l : List Blk) (K' : List EntS) :
