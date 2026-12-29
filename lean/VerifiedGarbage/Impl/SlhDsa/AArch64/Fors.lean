@@ -55,31 +55,17 @@ def saved : List Reg := [.x19, .x20, .x21, .x23, .x24, .x25, .x26, .x27, .x30]
 
 def pro : List Instr := saveRegs 2 .x0 saved ++ [mov .x19 .x0, mov .x24 .x1, mov .x20 .x2]
 
-/-- Index `t`: bits `t·a` to `t·a + a - 1` of the digest at `rb`, to
-`rd + 8t`. -/
-def indexAt (rb rd : Reg) (t : Nat) : List Instr :=
-  let o := t * a / 8
-  [.ldrb .x9 rb o, .lsl .x .x9 .x9 16, .ldrb .x10 rb (o + 1), .lsl .x .x10 .x10 8,
-    .logic .orr .x .x9 .x9 .x10, .ldrb .x10 rb (o + 2), .logic .orr .x .x9 .x9 .x10,
-    .lsr .x .x9 .x9 (24 - t * a % 8 - a), .movz .x .x10 (BitVec.ofNat 16 (2 ^ a - 1)) 0,
-    .logic .and .x .x9 .x9 .x10, .str .x .x9 rd (8 * t)]
+/-- Index `t`, with `t·a` in `x13` and `x19 + 8t` in `x12`: bits `t·a` to
+`t·a + a - 1` of the digest, from the four bytes from byte `⌊t·a / 8⌋`, to
+`oFidx + 8t`; then `t + 1`, with `x10 = 0` after the last. -/
+def index : List Instr :=
+  [.lsr .x .x9 .x13 3, .add .x .x9 .x9 .x19, .ldr .w .x9 .x9 Layout.oDigest, .rev32 .x9 .x9, .ubfx .x10 .x13 0 3,
+    .shiftv .lsl .x .x9 .x9 .x10, .ubfx .x9 .x9 (32 - a) a, .str .x .x9 .x12 Layout.oFidx,
+    .addImm .x .x12 .x12 8, .addImm .x .x13 .x13 a, .subImm .x .x10 .x13 (k * a)]
 
-/-- The indices of a pass of `indices`' loop: four, or eight for an odd `a`,
-so that a pass reads whole bytes of the digest. -/
-def per : Nat := if a % 2 = 0 then 4 else 8
-
-/-- A pass: `per a` indices, from the digest at `x11` to `x12`; then the
-next, with `x13` counting the passes left. -/
-def quad : List Instr :=
-  (List.range (per a)).flatMap (indexAt a .x11 .x12) ++
-    [.addImm .x .x11 .x11 (per a * a / 8), .addImm .x .x12 .x12 (8 * per a), .subImm .x .x13 .x13 1]
-
-/-- The indices to `oFidx`: `⌊k / per a⌋` passes of `quad`, then the rest. -/
+/-- The `k` indices to `oFidx`. -/
 def indices : Prog isa :=
-  .seq (.block [.addImm .x .x11 .x19 Layout.oDigest, .addImm .x .x12 .x19 Layout.oFidx,
-      .movz .x .x13 (BitVec.ofNat 16 (k / per a)) 0])
-    (.seq (.loop (.block (quad a)) (.nonzero .x .x13))
-      (.block ((List.range (k % per a)).flatMap (indexAt a .x11 .x12))))
+  .seq (.block [mov .x12 .x19, .movz .x .x13 0 0]) (.loop (.block (index a k)) (.nonzero .x .x10))
 
 /-- Lane `k'`'s address for leaf `j + k'` of the subtree (`x10` its index in
 the sequence of all trees' leaves) with the type `ty`. -/
