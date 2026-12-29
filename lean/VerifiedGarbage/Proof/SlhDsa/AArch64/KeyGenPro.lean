@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 # SLH-DSA (SHAKE) on AArch64: the blocks of key generation
 
 `keygen(seeds = x0, sk = x1, pk = x2, scratch = x3)`
-(`Impl.SlhDsa.AArch64.Shake.keyGen`) is a block, the call of `xmssTree` and
+(`Impl.SlhDsa.AArch64.Shake.keyGen`) is a block, a call of `lanes`, a block, the call of `xmssTree` and
 a block. The first (`proCode`) saves the caller's registers at `oTop`, keeps
 `scratch`, `sk` and `pk` in `x19`–`x21`, copies `SK.seed`, `SK.prf` and
 `PK.seed` to `oKeys`, writes `PK.seed` and the address of the top layer's
@@ -33,7 +33,7 @@ open VG.Spec.SlhDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout copyWords saveRegsAt restoreRegsAt movV lea)
 open VG.Impl.SlhDsa.AArch64.Thash4 (mov)
-open VG.Impl.SlhDsa.AArch64.Shake (topSaved seedLanes treeLanes writeKeys)
+open VG.Impl.SlhDsa.AArch64.Shake (topSaved lanesCall writeKeys)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil)
 
 /-! ## Copies of strings of `n` bytes -/
@@ -151,12 +151,12 @@ theorem copyOut_ok {n : Nat} (hn : n ≤ 32) (h8 : n % 8 = 0) {s : State} {xd xs
   · simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_singleton_self _, hDs⟩
 
-/-- The first block of `keyGen`. -/
-abbrev proCode (p : Params) : List Instr :=
-  saveRegsAt Layout.oTop .x3 topSaved ++ [mov .x19 .x3, mov .x20 .x1, mov .x21 .x2] ++
-    (List.range 3).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ [.movz .x .x10 (BitVec.ofNat 16 (p.d - 1)) 0, .movz .x .x11 0 0] ++ treeLanes p .x10 .x11 ++
-    [mov .x0 .x19] ++ movV .x1 0xffffffff ++ lea .x2 .x19 Layout.oSigTmp
+/-- The first code of `keyGen`. -/
+abbrev proCode (p : Params) : Prog isa :=
+  .seq (.block (saveRegsAt Layout.oTop .x3 topSaved ++ [mov .x19 .x3, mov .x20 .x1, mov .x21 .x2] ++
+      (List.range 3).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8)) ++
+      [.movz .x .x10 (BitVec.ofNat 16 (p.d - 1)) 0, .movz .x .x11 0 0]))
+    (.seq (lanesCall p) (.block ([mov .x0 .x19] ++ movV .x1 0xffffffff ++ lea .x2 .x19 Layout.oSigTmp)))
 
 /-- The last block of `keyGen`. -/
 abbrev tailCode (p : Params) : List Instr :=
@@ -164,7 +164,7 @@ abbrev tailCode (p : Params) : List Instr :=
 
 theorem keyGen_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) :
     Impl.SlhDsa.AArch64.Shake.keyGen p f =
-      .seq (.block (proCode p)) (.seq f.prep (.seq (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f))
+      .seq (proCode p) (.seq f.prep (.seq (.call f.xmssName (Impl.SlhDsa.AArch64.Shake.xmssCode p f))
         (.block (tailCode p)))) := rfl
 
 /-- The callee-saved registers the functions never write. -/
@@ -216,7 +216,7 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
     (hS : σ.gpr .x3 = S) (hX : σ.gpr .x0 = X) (hw : (⟨S, scratchLen⟩ : Region) ∈ σ.wr)
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64) (hSf : S.toNat + scratchLen ≤ 2 ^ 64)
     (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, scratchLen⟩) :
-    WP isa (.block (proCode p)) σ (KPro p σ S X) := by
+    WP isa (proCode p) σ (KPro p σ S X) := by
   have hn := hz.n32
   have h8 := hz.n8
   have hsc : scratchLen = 65536 := rfl
@@ -225,7 +225,8 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
   have eS : Layout.oSigTmp = 30144 := rfl
   have hsub : ∀ {o l : Nat}, o + l ≤ scratchLen → Region.Sub ⟨S + BitVec.ofNat 64 o, l⟩ ⟨S, scratchLen⟩ :=
     fun h => Offset.sub_base S h
-  simp only [proCode, List.append_assoc, List.cons_append, List.nil_append]
+  refine WP.seq ?_
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine saveRegsAt_ok (s := σ) (b := .x3) ⟨by decide, by decide⟩ (by rw [hS]; exact in_scr hw (by decide))
     fun s₁ k₁ sv₁ f₁ => ?_
   rw [hS] at sv₁ f₁
@@ -243,41 +244,30 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
       rw [Nat.mul_comm]; exact Region.contains_self _ _⟩ (by omega) (by rw [Nat.mul_comm]; omega)
     (by rw [Nat.mul_comm]; exact hdis.sub_right (hsub (by decide))) fun s₅ i₅ => ?_
   have h19₅ : s₅.gpr .x19 = S := by rw [i₅.keep.get .x19, h19]
-  refine seedLanes_ok (p := p) hz.nv h19₅ (by rw [i₅.keep.wr]; exact hw₄) fun s₆ i₆ => ?_
-  have h19₆ : s₆.gpr .x19 = S := by rw [i₆.keep.get .x19, h19₅]
-  refine MlKem.AArch64.wp_movz fun s₇ o₇ e₇ => MlKem.AArch64.wp_movz fun s₈ o₈ e₈ => ?_
+  refine MlKem.AArch64.wp_movz fun s₇ o₇ e₇ => MlKem.AArch64.wp_movz fun s₈ o₈ e₈ => wp_nil ?_
   have h10 : (s₈.gpr .x10).toNat = p.d - 1 := by
     rw [o₈.get .x10, e₇, BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
   have h11 : (s₈.gpr .x11).toNat = 0 := by rw [e₈]; rfl
-  have h19₈ : s₈.gpr .x19 = S := by rw [o₈.get .x19, o₇.get .x19, h19₆]
-  refine treeLanes_ok (p := p) hz.nv (by decide) h19₈ (by rw [o₈.wr, o₇.wr, i₆.keep.wr, i₅.keep.wr]; exact hw₄)
-    (by rw [h10]; omega) fun s₉ k₉ f₉ a₉ => ?_
+  have h19₈ : s₈.gpr .x19 = S := by rw [o₈.get .x19, o₇.get .x19, h19₅]
+  have hm₈ : s₈.mem = s₅.mem := by rw [o₈.mem, o₇.mem]
+  refine WP.seq (lanesCall_ok (p := p) hz.nv h19₈ (by rw [o₈.wr, o₇.wr, i₅.keep.wr]; exact hw₄)
+    (by rw [h10]; omega) fun s₉ k₉ f₉ b₉ a₉ => ?_)
   rw [h10, h11] at a₉
+  rw [hm₈] at f₉ b₉
   have h19₉ : s₉.gpr .x19 = S := by rw [k₉.get .x19, h19₈]
   refine MlKem.AArch64.wp_addImm (by decide) fun s₁₀ o₁₀ e₁₀ => movV_ok (by decide) fun s₁₁ o₁₁ e₁₁ => ?_
   rw [← List.append_nil (lea .x2 .x19 Layout.oSigTmp)]
   refine lea_ok (.inr (by decide)) (by decide) fun s₁₂ o₁₂ e₁₂ => MlKem.AArch64.wp_nil ?_
-  have k₁₂ : Keep [.x19, .x20, .x21, .x14, .x10, .x11, .x12, .x13, .x14, .x0, .x1, .x2] σ s₁₂ :=
-    ((k₄.trans (i₅.keep.trans (i₆.keep.trans ((o₇.trans o₈).keep.trans (k₉.trans (o₁₀.trans (o₁₁.trans o₁₂)).keep)))))).mono
+  have k₁₂ : Keep [.x19, .x20, .x21, .x14, .x10, .x11, .x12, .x13, .x16, .x17, .x30, .x0, .x1, .x2] σ s₁₂ :=
+    ((k₄.trans (i₅.keep.trans ((o₇.trans o₈).keep.trans (k₉.trans (o₁₀.trans (o₁₁.trans o₁₂)).keep))))).mono
       (by decide)
   have hm : s₁₂.mem = s₉.mem := by rw [o₁₂.mem, o₁₁.mem, o₁₀.mem]
-  have hm₈ : s₈.mem = s₆.mem := by rw [o₈.mem, o₇.mem]
   -- what each step wrote, in `scratch`
-  have dK : ∀ {o l : Nat}, o + l ≤ Layout.oA → ∀ r ∈ adrsRegions p.n S ++ seedRegions p.n S,
-      Region.Disjoint ⟨S + BitVec.ofNat 64 o, l⟩ r := fun {o l} h r hr => by
-    simp only [adrsRegions, seedRegions, List.mem_append, List.mem_flatMap, List.mem_range, List.mem_map,
-      List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with ⟨k, hk, b, hb, rfl⟩ | ⟨k, hk, rfl | rfl⟩
-    · have := laneAdrs_lt (n := p.n) hn hk hb
-      exact Offset.disjoint S (by simp only [Layout.oA] at h; omega) (by simp only [Layout.oA] at h; omega) (by omega)
-    · exact Offset.disjoint S (by simp only [Layout.oA, laneA_eq] at h ⊢; omega) (by simp only [Layout.oA] at h; omega)
-        (by rw [laneA_eq]; omega)
-    · exact Offset.disjoint S (by simp only [Layout.oA, laneB_eq] at h ⊢; omega) (by simp only [Layout.oA] at h; omega)
-        (by rw [laneB_eq]; omega)
+  have dK : ∀ {o l : Nat}, o + l ≤ Layout.oA → ∀ r ∈ lanesRegions p.n S,
+      Region.Disjoint ⟨S + BitVec.ofNat 64 o, l⟩ r := fun h r hr => lanes_disj hn hr h
   have hlow : ∀ {o l : Nat}, o + l ≤ Layout.oA →
       bytesAt s₁₂.mem (S + BitVec.ofNat 64 o) l = bytesAt s₅.mem (S + BitVec.ofNat 64 o) l := fun {o l} h => by
-    rw [hm, bytesAt_frame f₉ (fun r hr => dK h r (List.mem_append_left _ hr)) (by simp only [Layout.oA] at h; omega),
-      hm₈, bytesAt_frame i₆.frame (fun r hr => dK h r (List.mem_append_right _ hr)) (by simp only [Layout.oA] at h; omega)]
+    rw [hm, bytesAt_frame f₉ (dK h) (by simp only [Layout.oA] at h; omega)]
   have hX₀ : ∀ c < 3, bytesAt s₄.mem (X + BitVec.ofNat 64 (p.n * c)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * c)) p.n :=
     fun c hc => by
       have : p.n * c + p.n ≤ 3 * p.n := by
@@ -293,25 +283,13 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
     have := i₅.bytes 2 (by decide); rw [hX₀ 2 (by decide)] at this; exact this
   -- the lanes
   have hseed : ∀ k < 4, ∀ b < 2, bytesAt s₁₂.mem (at' S (if b = 0 then Layout.laneA k else Layout.laneB k)) p.n =
-      bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n := fun k hk b hb => by
-    rw [hm, bytesAt_frame f₉ (fun r hr => by
-      simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-      obtain ⟨k', hk', b', hb', rfl⟩ := hr
-      have h1 := laneAdrs_lt (n := p.n) hn hk' hb'
-      have h2 := laneAdrs_lt (n := p.n) hn hk hb
-      refine Offset.disjoint S ?_ (by split <;> simp only [laneA_eq, laneB_eq] <;> omega) (by omega)
-      simp only [laneAdrs] at h1 h2 ⊢
-      split <;> split <;> simp only [laneA_eq, laneB_eq] at * <;> omega) (by omega), hm₈, ← hpk]
-    have := i₆.lanes k hk
-    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
-    · exact this.1
-    · exact this.2
+      bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n := fun k hk b hb => by rw [hm, b₉ k hk b hb, hpk]
   refine ⟨h19₉ ▸ by rw [o₁₂.get .x19, o₁₁.get .x19, o₁₀.get .x19, h19₉], ?_, ?_, ?_, ?_, ?_, fun r hr => ?_,
     ?_, fun r hr => ?_, ?_, ?_, fun i hi => ?_, hkeys, ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_,
       fun k hk => ?_⟩, ?_⟩
-  · rw [o₁₂.get .x20, o₁₁.get .x20, o₁₀.get .x20, k₉.get .x20, o₈.get .x20, o₇.get .x20, i₆.keep.get .x20,
+  · rw [o₁₂.get .x20, o₁₁.get .x20, o₁₀.get .x20, k₉.get .x20, o₈.get .x20, o₇.get .x20,
       i₅.keep.get .x20, o₄.get .x20, e₃, BitVec.add_zero, o₂.get .x1, k₁.get .x1]
-  · rw [o₁₂.get .x21, o₁₁.get .x21, o₁₀.get .x21, k₉.get .x21, o₈.get .x21, o₇.get .x21, i₆.keep.get .x21,
+  · rw [o₁₂.get .x21, o₁₁.get .x21, o₁₀.get .x21, k₉.get .x21, o₈.get .x21, o₇.get .x21,
       i₅.keep.get .x21, e₄, BitVec.add_zero, o₃.get .x2, o₂.get .x2, k₁.get .x2]
   · rw [o₁₂.get .x0, o₁₁.get .x0, e₁₀, BitVec.add_zero, h19₉]
   · rw [o₁₂.get .x1, e₁₁]
@@ -322,10 +300,7 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
   · rw [k₁₂.rd]
   · rw [k₁₂.wr]
   · have hi8 : i < topSaved.length := by simp only [topSaved, List.length]; omega
-    have dR : ∀ r ∈ adrsRegions p.n S ++ seedRegions p.n S,
-        Region.Disjoint ⟨S + BitVec.ofNat 64 (Layout.oTop + 8 * i), 8⟩ r := dK (by simp only [Layout.oA]; omega)
-    rw [hm, Frame.readW f₉ (Region.contains_self _ _) (fun r hr => dR r (List.mem_append_left _ hr)) (by decide), hm₈,
-      Frame.readW i₆.frame (Region.contains_self _ _) (fun r hr => dR r (List.mem_append_right _ hr)) (by decide),
+    rw [hm, Frame.readW f₉ (Region.contains_self _ _) (dK (by simp only [Layout.oA]; omega)) (by decide),
       Frame.readW i₅.frame (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega))
         (by decide), hm₄, sv₁ i hi8, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi8, Option.getD_some]
@@ -336,25 +311,13 @@ theorem pro_ok {p : Params} (hz : Sz p) (hd : p.d - 1 < 2 ^ 16) {σ : State} {S 
   · have hsc' : ∀ (rs : List Region), (∀ r ∈ rs, Region.Sub r ⟨S, scratchLen⟩) →
         ∀ r ∈ rs, ∃ r' ∈ [(⟨S, scratchLen⟩ : Region)], Region.Sub r r' :=
       fun rs h r hr => ⟨_, List.mem_singleton_self _, h r hr⟩
-    have sA : ∀ r ∈ adrsRegions p.n S, Region.Sub r ⟨S, scratchLen⟩ := fun r hr => by
-      simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-      obtain ⟨k, hk, b, hb, rfl⟩ := hr
-      have := laneAdrs_lt (n := p.n) hn hk hb
-      exact hsub (by omega)
-    have sS : ∀ r ∈ seedRegions p.n S, Region.Sub r ⟨S, scratchLen⟩ := fun r hr => by
-      simp only [seedRegions, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
-      obtain ⟨k, hk, rfl | rfl⟩ := hr
-      · exact hsub (by rw [laneA_eq]; omega)
-      · exact hsub (by rw [laneB_eq]; omega)
     have F1 : Frame [⟨S, scratchLen⟩] σ.mem s₁.mem := f₁.sub (hsc' _ fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hsub (by simp only [topSaved, List.length]; omega))
     have F2 : Frame [⟨S, scratchLen⟩] s₁.mem s₅.mem := by
       rw [← hm₄]; exact i₅.frame.sub (hsc' _ fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact hsub (by omega))
-    have F4 : Frame [⟨S, scratchLen⟩] s₆.mem s₉.mem := by rw [← hm₈]; exact f₉.sub (hsc' _ sA)
     rw [hm]
-    exact F1.trans (F2.trans ((i₆.frame.sub (hsc' _ sS)).trans F4))
-
+    exact F1.trans (F2.trans (f₉.sub (hsc' _ fun r hr => lanes_sub hn hr)))
 
 /-- After the tail, from the state `w` after the call. -/
 structure KTail (p : Params) (σ w : State) (S SK PK : Addr) (t : State) : Prop where

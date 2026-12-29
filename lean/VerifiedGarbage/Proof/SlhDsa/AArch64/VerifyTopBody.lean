@@ -176,14 +176,14 @@ theorem verifyBodyWith_eq (p : Params) (f : Impl.SlhDsa.AArch64.Shake.Fns) (g : 
     (hD : Prog isa) :
     Impl.SlhDsa.AArch64.Verify.verifyBodyWith p f g hD =
       .seq (.block (proCode p)) (.seq hD (.seq f.prep
-          (.seq (.block (fblock p))
+          (.seq (fcode p)
             (.seq (.call g.forsPkName (Impl.SlhDsa.AArch64.Verify.forsPk p f))
               (.seq (.block (([.movz .x .x21 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.lea .x20 .x24 (p.n + p.forsSigLen)))
                 (.seq (.loop (Impl.SlhDsa.AArch64.Verify.layerBody p f g) (.nonzero .x .x9))
                   (.block (Impl.SlhDsa.AArch64.Verify.compareRoot p ++
                     Impl.SlhDsa.AArch64.restoreRegsAt Layout.oTop Impl.SlhDsa.AArch64.Shake.topSaved ++
                     [Impl.SlhDsa.AArch64.Thash4.mov .x0 .x9])))))))) := by
-  simp only [Impl.SlhDsa.AArch64.Verify.verifyBodyWith, proCode, fblock, List.append_assoc, List.cons_append,
+  simp only [Impl.SlhDsa.AArch64.Verify.verifyBodyWith, proCode, List.append_assoc, List.cons_append,
     List.nil_append]
 
 /-- The body of `verify` with the digest's hash `hD`, for any `thash4` (`T`). -/

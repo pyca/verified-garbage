@@ -193,38 +193,6 @@ vg_slhdsa_shake_256s_sign_body:
 	add x5, x19, #2568
 	ldr x16, [sp, #56]
 	blr x16
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3136]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #3152]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3648]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #3664]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3264]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #3280]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #5856]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #5872]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3392]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #3408]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #8064]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #8080]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3520]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #3536]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #10272]
-	ldr q16, [x19, #1744]
-	str q16, [x19, #10288]
 	add x9, x19, #1831
 	ldr x10, [x9, #0]
 	rev x10, x10
@@ -239,24 +207,8 @@ vg_slhdsa_shake_256s_sign_body:
 	movz x11, #255, lsl #0
 	and x23, x10, x11
 	movz x10, #0, lsl #0
-	rev x12, x22
-	rev w13, w10
-	str x13, [x19, #3168]
-	str x12, [x19, #3176]
-	str x13, [x19, #3680]
-	str x12, [x19, #3688]
-	str x13, [x19, #3296]
-	str x12, [x19, #3304]
-	str x13, [x19, #5888]
-	str x12, [x19, #5896]
-	str x13, [x19, #3424]
-	str x12, [x19, #3432]
-	str x13, [x19, #8096]
-	str x12, [x19, #8104]
-	str x13, [x19, #3552]
-	str x12, [x19, #3560]
-	str x13, [x19, #10304]
-	str x12, [x19, #10312]
+	add x11, x22, #0
+	bl {vg_slhdsa_lanes_n32}
 	add x0, x19, #0
 	add x1, x25, #32
 	add x2, x23, #0
@@ -265,24 +217,9 @@ vg_slhdsa_shake_256s_sign_body:
 	movz x20, #10592, lsl #0
 	add x20, x25, x20
 22:
-	rev x12, x22
-	rev w13, w21
-	str x13, [x19, #3168]
-	str x12, [x19, #3176]
-	str x13, [x19, #3680]
-	str x12, [x19, #3688]
-	str x13, [x19, #3296]
-	str x12, [x19, #3304]
-	str x13, [x19, #5888]
-	str x12, [x19, #5896]
-	str x13, [x19, #3424]
-	str x12, [x19, #3432]
-	str x13, [x19, #8096]
-	str x12, [x19, #8104]
-	str x13, [x19, #3552]
-	str x12, [x19, #3560]
-	str x13, [x19, #10304]
-	str x12, [x19, #10312]
+	add x10, x21, #0
+	add x11, x22, #0
+	bl {vg_slhdsa_lanes_n32}
 	add x0, x19, #0
 	add x1, x23, #0
 	add x2, x20, #0
