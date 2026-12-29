@@ -11,7 +11,7 @@ functions, on buffers in their working space `scratch` and their arguments.
 Like ML-KEM's top-level functions (`Impl/MlKem/Arm/Top.lean`, whose sponge
 routine `hash` and byte copy `copy` they use), they keep `scratch` in `r7`
 and their other arguments in `r4`, `r5` and `r6`, the AND of the results so
-far in `r11`, and save our caller's `r4`–`r11` and `lr` in `scratch` (at
+far in `r9`, and save our caller's `r4`–`r11` and `lr` in `scratch` (at
 840, `oSave`): all callee-saved registers, which the functions they call
 preserve.
 
@@ -73,8 +73,8 @@ def seqR (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
 
 /-! ## Results -/
 
-/-- `r11 ← r11 ∧ r0`. -/
-def and11 : List Instr := [.dp .and .r11 .r11 (.reg .r0)]
+/-- `r9 ← r9 ∧ r0`. -/
+def and11 : List Instr := [.dp .and .r9 .r9 (.reg .r0)]
 
 def maskBody : List Instr :=
   [.ldr .r3 .r1 0, .dp .and .r3 .r3 (.reg .r12), .str .r3 .r1 0, .dp .add .r1 .r1 (.imm 4), .subs .r2 .r2 (.imm 1)]
@@ -87,17 +87,17 @@ def mask (a : Ptr) : Prog isa :=
       ([.mov .r2 (.imm 256)] : List Instr)))
     (.loop (.block maskBody) .ne)
 
-/-- A sampler's call, its result ANDed into `r11`, and its output masked. -/
+/-- A sampler's call, its result ANDed into `r9`, and its output masked. -/
 def sampled (call : Prog isa) (a : Ptr) : Prog isa :=
   .seq call (.seq (.block and11) (mask a))
 
 /-! ## Entry and exit -/
 
 /-- Our caller's `r4`–`r11` and `lr` saved in `scratch` (in `r3`), the
-arguments moved to `r4`–`r7`, and `r11 ← 1`. -/
+arguments moved to `r4`–`r7`, and `r9 ← 1`. -/
 def pro : List Instr :=
   Impl.MlKem.Arm.saveRegs .r3 Impl.MlKem.Arm.oSave ++
     ([.str .lr .r3 (Impl.MlKem.Arm.oSave + 32), .mov .r4 (.reg .r0), .mov .r5 (.reg .r1),
-      .mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .mov .r11 (.imm 1)] : List Instr)
+      .mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .mov .r9 (.imm 1)] : List Instr)
 
 end VG.Impl.MlDsa.Arm.KeyGen

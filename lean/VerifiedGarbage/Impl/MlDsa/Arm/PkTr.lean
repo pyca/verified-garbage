@@ -34,6 +34,6 @@ def pro : List Instr :=
 def trHash (p : Params) : Prog isa := hash 136 0x1f [⟨.r5, 0, p.pkLen⟩] [⟨.r6, 0, 64⟩] false
 
 /-- `vg_mldsa*_pk_tr` for the parameter set `p`. -/
-def pkTr (p : Params) : Prog isa := .seq (.block pro) (.seq (trHash p) (.block topEnd))
+def pkTr (p : Params) : Prog isa := .seq (.block pro) (.seq (trHash p) (.block (topEnd .r9)))
 
 end VG.Impl.MlDsa.Arm.PkTr

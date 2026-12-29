@@ -112,31 +112,31 @@ vg_mldsa_sample_in_ball:
 	add r0, r6, #848
 	mov r3, #264
 21:
-	sub r11, r2, #256
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r2, #256
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 22f
 	ldrb r8, [r0, #0]
-	sub r11, r2, r8
-	lsr r11, r11, #31
-	cmp r11, #0
+	sub lr, r2, r8
+	lsr lr, lr, #31
+	cmp lr, #0
 	beq 23f
 	b 24f
 23:
 	add r10, r5, r8, lsl #2
-	ldr r11, [r10, #0]
+	ldr lr, [r10, #0]
 	add r12, r5, r2, lsl #2
-	str r11, [r12, #0]
-	and r11, r1, #1
-	cmp r11, #0
+	str lr, [r12, #0]
+	and lr, r1, #1
+	cmp lr, #0
 	beq 25f
-	movw r11, #57344
-	movt r11, #127
+	movw lr, #57344
+	movt lr, #127
 	b 26f
 25:
-	mov r11, #1
+	mov lr, #1
 26:
-	str r11, [r10, #0]
+	str lr, [r10, #0]
 	lsr r1, r1, #1
 	orr r1, r1, r4, lsl #31
 	lsr r4, r4, #1

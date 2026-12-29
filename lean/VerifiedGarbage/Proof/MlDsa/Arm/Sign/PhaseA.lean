@@ -822,7 +822,7 @@ end
 /-!
 # ML-DSA signing on ARMv7: the matrix key
 
-`sk` is a matrix key: `r11` is its flag (`setFlag_ok`), and if it is 1 every
+`sk` is a matrix key: `r9` is its flag (`setFlag_ok`), and if it is 1 every
 entry of `Â` is `RejNTTPoly`'s within `maxBounds`, and the key's rows hold `t̂₀`
 and `Â` (`AEnd.im`); if it is 0, one entry's `RejNTTPoly` does not finish within
 `minBounds`. The key is not written, so its rows are there in every state
@@ -868,10 +868,10 @@ theorem pa_sc_add (s : State) (a b : Nat) : pa s (sc a) + BitVec.ofNat 64 b = pa
 
 /-! ## The flag -/
 
-/-- `r11` is the flag. -/
+/-- `r9` is the flag. -/
 theorem setFlag_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signK p D).pre σ) (h : St p D σ s) :
     WP isa (.block (setFlag p)) s fun s' => PPostB D s s' [] ∧ s'.mem = s.mem ∧
-      s'.gpr .r11 = (flagOf p σ).setWidth 32 := by
+      s'.gpr .r9 = (flagOf p σ).setWidth 32 := by
   have hz : p.skLen + 8 ≤ keyLen p := MatrixKey.len_le p p.skLen
   have hf : (s.gpr .r4).toNat + keyLen p ≤ 2 ^ 32 := by
     rw [h.top.regs .r4 (by decide)]; exact hpre.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
@@ -879,12 +879,12 @@ theorem setFlag_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signK p D).pre
     rw [h.top.regs .r4 (by decide), h.top.rd, hpre.1]
     exact ⟨_, List.mem_append_left _ (List.mem_cons_self ..), Offset.contains_base _
       (show p.skLen + 4 ≤ keyLen p by omega_using [hz]) (by have := (σ.gpr .r0).isLt; omega_using [hf, hz])⟩
-  refine WP.block_append_iff.mpr (WP.mono (lea_ok .r11 (.r4, p.skLen) (show Reg.r4 ≠ .r11 by decide) s) fun s₂ ⟨g₂, k₂⟩ => ?_)
+  refine WP.block_append_iff.mpr (WP.mono (lea_ok .r9 (.r4, p.skLen) (show Reg.r4 ≠ .r9 by decide) s) fun s₂ ⟨g₂, k₂⟩ => ?_)
   dsimp only at g₂
   refine Steps.wp_ldr (a := State.addr (s.gpr .r4) + BitVec.ofNat 64 p.skLen) (by decide)
     (by rw [g₂, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_zero]; exact addr_add (by omega_using [hf, hz]))
     (by rw [k₂.rd, k₂.wr]; exact hi) fun s₃ u₃ => WP.block_nil ?_
-  have k : Keep [.r11] s s₃ := ⟨fun r hr => (u₃.other r (by simpa using hr)).trans (k₂.gpr r hr), u₃.mem.trans k₂.mem,
+  have k : Keep [.r9] s s₃ := ⟨fun r hr => (u₃.other r (by simpa using hr)).trans (k₂.gpr r hr), u₃.mem.trans k₂.mem,
     u₃.rd.trans k₂.rd, u₃.wr.trans k₂.wr, u₃.sp.trans k₂.sp⟩
   refine ⟨(postB11 k _).1, k.mem, ?_⟩
   have e : keyFlag p.skLen .matrix s.mem (pa s (.r4, 0)) = flagOf p σ := by
@@ -950,23 +950,23 @@ theorem IM.ok {p : Params} {D : Nat} {σ s : State} (h : IM p D σ s) :
   have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h => by rw [h] at he; exact absurd he (Nat.not_lt_zero _)
   rw [seedE, h.rows.1 _ ((Nat.div_lt_iff_lt_mul hl).mpr he) _ (Nat.mod_lt e hl)]; rfl
 
-/-- `r11` is the key's flag. -/
+/-- `r9` is the key's flag. -/
 structure AEnd (p : Params) (D : Nat) (σ s : State) : Prop where
   st : St p D σ s
   holds : SecretHolds p .matrix σ.mem (State.addr (σ.gpr .r0))
-  r11 : s.gpr .r11 = (flagOf p σ).setWidth 32
+  r9 : s.gpr .r9 = (flagOf p σ).setWidth 32
 
-theorem AEnd.r01 {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) : s.gpr .r11 = 0 ∨ s.gpr .r11 = 1 := by
-  rw [h.r11]
+theorem AEnd.r01 {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) : s.gpr .r9 = 0 ∨ s.gpr .r9 = 1 := by
+  rw [h.r9]
   rcases flag_01 h.holds with e | e <;> rw [show flagOf p σ = _ from e] <;> decide
 
-theorem AEnd.im {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h1 : s.gpr .r11 = 1) : IM p D σ s :=
-  ⟨h.st, h.holds, fun h0 => by rw [h.r11, h0] at h1; exact absurd h1 (by decide)⟩
+theorem AEnd.im {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h1 : s.gpr .r9 = 1) : IM p D σ s :=
+  ⟨h.st, h.holds, fun h0 => by rw [h.r9, h0] at h1; exact absurd h1 (by decide)⟩
 
 /-- With the flag 0, `ExpandA` does not finish within `minBounds`. -/
-theorem AEnd.bad {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h0 : s.gpr .r11 = 0) :
+theorem AEnd.bad {p : Params} {D : Nat} {σ s : State} (h : AEnd p D σ s) (h0 : s.gpr .r9 = 0) :
     expandA p minBounds (rhoOf p σ) = none := by
-  rw [h.r11] at h0
+  rw [h.r9] at h0
   have hh := h.holds
   rcases (show MatrixKey _ _ _ _ _ _ from hh) with ⟨-, hn⟩ | ⟨h1, -⟩
   · rwa [MatrixKey.rho_secret] at hn

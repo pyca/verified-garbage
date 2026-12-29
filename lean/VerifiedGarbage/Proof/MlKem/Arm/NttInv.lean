@@ -762,7 +762,7 @@ theorem ibfly_run :
   run_block [ibfly, mulz, bmz, bpr, h0, h7, h8, h9, h12, iA, iB, oA, oB, ho, ho', q_shl1]
   keep_regs
 
-theorem ibflyS_run {f fp : BitVec 32} (h10 : s.gpr .r10 = f) (h11 : s.gpr .r11 = fp) :
+theorem ibflyS_run {f fp : BitVec 32} (h10 : s.gpr .r10 = f) (h11 : s.gpr .r2 = fp) :
     WP isa (.block (ibflyS len o)) s fun s' =>
       s'.mem = (s.mem.writeW (State.addr (x + BitVec.ofNat 32 (4 * o)))
           (cs (bmz (s.mem.readW (State.addr (x + BitVec.ofNat 32 (4 * o))) 32 +
@@ -795,12 +795,12 @@ theorem ibfly_core (c : BitVec 32) : CoreOk ibfly opI (ZetaIn c) := by
       (List.mem_singleton_self _) _ (coeff_contains _ hjl)
 
 /-- The registers of the last layer: `ZetaIn` of the zeta times 3303, with
-3303 in `r10`, and its quotient in `r11`. -/
+3303 in `r10`, and its quotient in `r2`. -/
 def ScaleIn (z : Zq) (s : State) : Prop :=
-  ZetaIn (BitVec.ofNat 32 cInv.val) (z * cInv) s ∧ s.gpr .r11 = BitVec.ofNat 32 (zetaQuot cInv.val)
+  ZetaIn (BitVec.ofNat 32 cInv.val) (z * cInv) s ∧ s.gpr .r2 = BitVec.ofNat 32 (zetaQuot cInv.val)
 
 theorem ScaleIn.keep {z : Zq} {s s' : State} (hk : Keep bflyKeep s s') (h : ScaleIn z s) : ScaleIn z s' :=
-  ⟨h.1.keep hk, (hk.gpr .r11 (by decide)).trans h.2⟩
+  ⟨h.1.keep hk, (hk.gpr .r2 (by decide)).trans h.2⟩
 
 theorem ibflyS_core : CoreOk ibflyS opIS ScaleIn := by
   intro p len j o hl hl' ho hj hp z G s h0 ⟨⟨z8, z12, z7, z9, z10⟩, z11⟩ hG hw

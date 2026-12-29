@@ -26,13 +26,12 @@ vg_scrypt:
 	ldr r6, [sp, #0]
 	ldr r7, [sp, #20]
 	ldr r4, [sp, #4]
-	ldr r5, [sp, #8]
-	add r5, r4, r5, lsl #7
-	mov r10, #1
-	mov r11, r4
-	sub r12, r5, r4
+	ldr r12, [sp, #8]
+	mov r5, #1
+	mov r10, r4
+	lsl r12, r12, #7
 	mov lr, r7
-	push {r10, r11, r12, lr}
+	push {r5, r10, r12, lr}
 	bl {vg_pbkdf2_hmac_sha256_scratch}
 	ldr r12, [sp], #16
 20:
@@ -46,18 +45,21 @@ vg_scrypt:
 	bl {vg_scrypt_romix}
 	ldr r12, [sp], #8
 	add r4, r4, r6, lsl #7
-	cmp r4, r5
+	ldr r12, [sp, #4]
+	ldr lr, [sp, #8]
+	add r12, r12, lr, lsl #7
+	cmp r4, r12
 	bne 20b
 	mov r0, r8
 	mov r1, r9
 	ldr r2, [sp, #4]
 	ldr r3, [sp, #8]
 	lsl r3, r3, #7
-	mov r10, #1
-	ldr r11, [sp, #28]
+	mov r5, #1
+	ldr r10, [sp, #28]
 	ldr r12, [sp, #32]
 	mov lr, r7
-	push {r10, r11, r12, lr}
+	push {r5, r10, r12, lr}
 	bl {vg_pbkdf2_hmac_sha256_scratch}
 	ldr r12, [sp], #16
 	add r12, r7, r6, lsl #7

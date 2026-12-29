@@ -191,11 +191,11 @@ theorem shr_or (x y : BitVec 32) :
 theorem bSet1_ok (s : State) {A B : Addr} (hA : State.addr (s.gpr .r5 + s.gpr .r8 <<< 2 + BitVec.ofNat 32 0) = A)
     (hB : State.addr (s.gpr .r5 + s.gpr .r2 <<< 2 + BitVec.ofNat 32 0) = B)
     (hr : InRegions (s.rd ++ s.wr) A 4) (hw : InRegions s.wr B 4) :
-    WP isa (.block [.dp .add .r10 .r5 (.shifted .r8 .lsl 2), .ldr .r11 .r10 0,
-      .dp .add .r12 .r5 (.shifted .r2 .lsl 2), .str .r11 .r12 0, .dp .and .r11 .r1 (.imm 1), .cmp .r11 (.imm 0)]) s
+    WP isa (.block [.dp .add .r10 .r5 (.shifted .r8 .lsl 2), .ldr .lr .r10 0,
+      .dp .add .r12 .r5 (.shifted .r2 .lsl 2), .str .lr .r12 0, .dp .and .lr .r1 (.imm 1), .cmp .lr (.imm 0)]) s
       fun s' => s'.mem = s.mem.writeW B (s.mem.readW A 32) ∧ s'.gpr .r10 = s.gpr .r5 + s.gpr .r8 <<< 2 ∧
         s'.z = decide ((s.gpr .r1).toNat % 2 = 0) ∧
-        (∀ r, r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        (∀ r, r ≠ .r10 → r ≠ .lr → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         s'.sp = s.sp := by
   have hA' : State.addr (s.gpr .r5 + s.gpr .r8 <<< 2 + 0) = A := hA
   have hB' : State.addr (s.gpr .r5 + s.gpr .r2 <<< 2 + 0) = B := hB
@@ -204,8 +204,8 @@ theorem bSet1_ok (s : State) {A B : Addr} (hA : State.addr (s.gpr .r5 + s.gpr .r
 
 /-- The word of the sign, from `Z` = the sign bit is 0. -/
 theorem bSign_ok (s : State) (b : Bool) (hz : s.z = !b) :
-    WP isa (.ite .eq (.block [.mov .r11 (.imm 1)]) (.block [.movw .r11 0xE000, .movt .r11 0x7F])) s fun s' =>
-      s'.gpr .r11 = (if b then (BitVec.ofNat 32 8380416) else 1) ∧ (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) ∧
+    WP isa (.ite .eq (.block [.mov .lr (.imm 1)]) (.block [.movw .lr 0xE000, .movt .lr 0x7F])) s fun s' =>
+      s'.gpr .lr = (if b then (BitVec.ofNat 32 8380416) else 1) ∧ (∀ r, r ≠ .lr → s'.gpr r = s.gpr r) ∧
         s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   refine WP.ite s.z rfl (fun e => ?_) (fun e => ?_)
   · have hb : b = false := by rw [hz] at e; simpa using e
@@ -219,9 +219,9 @@ theorem bSign_ok (s : State) (b : Bool) (hz : s.z = !b) :
 
 theorem bSet3_ok (s : State) {A : Addr} (hA : State.addr (s.gpr .r10 + BitVec.ofNat 32 0) = A)
     (hw : InRegions s.wr A 4) :
-    WP isa (.block [.str .r11 .r10 0, .mov .r1 (.shifted .r1 .lsr 1), .dp .orr .r1 .r1 (.shifted .r4 .lsl 31),
+    WP isa (.block [.str .lr .r10 0, .mov .r1 (.shifted .r1 .lsr 1), .dp .orr .r1 .r1 (.shifted .r4 .lsl 31),
         .mov .r4 (.shifted .r4 .lsr 1), .dp .add .r2 .r2 (.imm 1)]) s fun s' =>
-      s'.mem = s.mem.writeW A (s.gpr .r11) ∧ s'.gpr .r1 = s.gpr .r1 >>> 1 ||| s.gpr .r4 <<< 31 ∧
+      s'.mem = s.mem.writeW A (s.gpr .lr) ∧ s'.gpr .r1 = s.gpr .r1 >>> 1 ||| s.gpr .r4 <<< 31 ∧
         s'.gpr .r4 = s.gpr .r4 >>> 1 ∧ s'.gpr .r2 = s.gpr .r2 + 1 ∧
         (∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r4 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         s'.sp = s.sp := by
@@ -302,8 +302,8 @@ variable {σ : State} (hp : SpOk (spOf σ) σ)
 include hp
 
 theorem tryA {t : Nat} (ht : t < 264) {s : State} (h : M1 σ t s) (hz : s.z = false) :
-    WP isa (.block [.ldrb .r8 .r0 0, .dp .sub .r11 .r2 (.reg .r8), .mov .r11 (.shifted .r11 .lsr 31),
-      .cmp .r11 (.imm 0)]) s (T1 σ t) := by
+    WP isa (.block [.ldrb .r8 .r0 0, .dp .sub .lr .r2 (.reg .r8), .mov .lr (.shifted .lr .lsr 31),
+      .cmp .lr (.imm 0)]) s (T1 σ t) := by
   have hl : (St σ t).2 < 256 := by
     have := h.z; rw [hz] at this; simp at this; omega_arith
   have l := h.bat
@@ -370,7 +370,7 @@ theorem setOk (hτ : tau σ ≤ 256) {t : Nat} (ht : t < 264) {s : State} (h : T
     rw [g2 _ (by decide), g10]; exact hA
   refine WP.mono (bSet3_ok s2 e10 (by rw [wr2, wr1]; exact ⟨_, wA, inA⟩))
     fun s3 ⟨m3, g1', g4', g2', g3, rd3, wr3, sp3⟩ => ?_
-  have k : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → r ≠ .r12 → s3.gpr r = s.gpr r :=
+  have k : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r4 → r ≠ .r10 → r ≠ .lr → r ≠ .r12 → s3.gpr r = s.gpr r :=
     fun r a b c d e f => by rw [g3 r a b c, g2 r e, g1 r d e f]
   have hst := St_succ σ ht
   rw [bStep, ifT hi, ifF (show ¬ (Xb σ t).toNat > (St σ t).2 by omega_arith)] at hst

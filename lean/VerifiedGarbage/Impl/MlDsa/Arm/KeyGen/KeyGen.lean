@@ -10,7 +10,7 @@ public import VerifiedGarbage.Spec.MlDsa
 `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6) of the parameter set
 `p`, with `ξ` at `seed`, as calls of the primitives `P` and of the SHA-3
 sponge functions. It keeps `seed` in `r4`, `pk` in `r5`, `sk` in `r6`,
-`scratch` in `r7` and the AND of the results of the samplers in `r11`, and
+`scratch` in `r7` and the AND of the results of the samplers in `r9`, and
 saves our caller's `r4`–`r11` and `lr` in `scratch` (`Frag.lean`).
 
 The layout of `scratch` (in bytes): the Keccak state at 0 and the sponge
@@ -25,7 +25,7 @@ polynomial `ℓ + k + 3 + s`: each row of `Â` is sampled over the one before
 it, once that is used.
 
 1. `(ρ, ρ′, K) = H(ξ ‖ k ‖ ℓ, 128)`, and `ρ` and `ρ′` to the seeds.
-2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`). After each, `r11 ← r11 ∧ result`, and the
+2. `s₁ ‖ s₂ = RejBoundedPoly(ρ′ ‖ r ‖ 0)` (`ExpandS`). After each, `r9 ← r9 ∧ result`, and the
    polynomial is ANDed with `-result` (`mask`): it is zero if the sampler
    failed, so that every polynomial is reduced, and small, whatever the
    samplers return, without a branch.
@@ -33,7 +33,7 @@ it, once that is used.
 4. For each row `i`: `Â[i, j] = RejNTTPoly(ρ ‖ j ‖ i)` (`ExpandA`), masked as
    in 2; `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, `Power2Round`, and
    `t₁` `SimpleBitPack`ed to `pk`, `t₀` `BitPack`ed to `sk`; `ρ` to `pk`.
-5. `tr = H(pk, 64)` to `sk`; return `r11`.
+5. `tr = H(pk, 64)` to `sk`; return `r9`.
 
 Every address and branch depends only on the pointers, but for what the
 samplers leak (`ρ` and which half-bytes `RejBoundedPoly` rejects).
@@ -183,6 +183,6 @@ def rest (P : Prims) (p : Params) : Prog isa :=
 /-- `vg_mldsa*_keygen` for the parameter set `p`, calling the primitives `P`. -/
 def keyGen (P : Prims) (p : Params) : Prog isa :=
   .seq (.block pro) (.seq (seeds p) (.seq (seqR (expS P p) 0 (p.ℓ + p.k))
-    (.seq (rest P p) (.block topEnd))))
+    (.seq (rest P p) (.block (topEnd .r9)))))
 
 end VG.Impl.MlDsa.Arm.KeyGen

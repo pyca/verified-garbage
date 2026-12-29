@@ -15,7 +15,7 @@ vg_mlkem768_keygen_body:
 	str r11, [r3, #868]
 	str lr, [r3, #872]
 	mov r4, r0
-	mov r5, r1
+	mov r8, r1
 	mov r6, r2
 	mov r7, r3
 	mov r12, #3
@@ -129,7 +129,7 @@ vg_mlkem768_keygen_body:
 	add r9, r9, #1
 	cmp r9, #6
 	bne 22b
-	mov r11, #1
+	mov r5, #1
 	mov r9, #0
 24:
 	add r0, r7, #13312
@@ -148,7 +148,7 @@ vg_mlkem768_keygen_body:
 	add r1, r7, #15360
 	add r2, r7, #16384
 	bl {vg_mlkem_sample_ntt}
-	and r11, r11, r0
+	and r5, r5, r0
 	cmp r0, #0
 	beq 27f
 	add r1, r7, #15360
@@ -170,7 +170,7 @@ vg_mlkem768_keygen_body:
 	add r1, r1, #8192
 	bl {vg_mlkem_add}
 	add r0, r7, #13312
-	add r1, r5, r9, lsl #8
+	add r1, r8, r9, lsl #8
 	add r1, r1, r9, lsl #7
 	bl {vg_mlkem_encode12}
 	add r9, r9, #1
@@ -187,7 +187,7 @@ vg_mlkem768_keygen_body:
 	cmp r9, #3
 	bne 29b
 	add r0, r7, #1216
-	add r1, r5, #1152
+	add r1, r8, #1152
 	mov r2, #32
 210:
 	ldrb r3, [r0, #0]
@@ -196,7 +196,7 @@ vg_mlkem768_keygen_body:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 210b
-	add r0, r5, #0
+	add r0, r8, #0
 	add r1, r6, #1152
 	mov r2, #1184
 211:
@@ -222,7 +222,7 @@ vg_mlkem768_keygen_body:
 	mov r0, r7
 	mov r1, #136
 	add lr, r7, #200
-	add r3, r5, #0
+	add r3, r8, #0
 	mov r12, #1184
 	push {r12, lr}
 	bl {vg_keccak_absorb_scratch}
@@ -254,7 +254,7 @@ vg_mlkem768_keygen_body:
 	add r1, r1, #1
 	subs r2, r2, #1
 	bne 213b
-	mov r0, r11
+	mov r0, r5
 	mov r3, r7
 	ldr r4, [r3, #840]
 	ldr r5, [r3, #844]
