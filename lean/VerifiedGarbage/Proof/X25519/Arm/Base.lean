@@ -277,7 +277,7 @@ def baseLocal : Contract Arm.isa :=
 
 theorem x25519Base_correct {s : State} (h : ScalarBasePre s) :
     WP isa (x25519Base umaal) s fun t => abiPreserved s t ∧ baseLocal.post s t := by
-  refine WP.seq (WP.mono_syms (scalarBaseSetup_ok h) fun u ⟨hcu, pu, su, ou, lu, ku, fu⟩ syu => ?_)
+  refine WP.seq (WP.mono_syms (scalarBaseSetup_ok h) fun u ⟨hcu, pu, su, ou, ku, fu⟩ syu => ?_)
   have input : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [h.rd]; simp
   refine WP.seq (WP.mono (engine_ok hcu pu h.f1
     (fun n hn => by rw [ku.rd, ku.wr]; exact in_base input (by omega_using [hn]) (by omega_using [hn])) h.scalar_ws
@@ -290,7 +290,7 @@ theorem x25519Base_correct {s : State} (h : ScalarBasePre s) :
   have ov : v.mem.readW (State.addr (s.gpr .r2) + BitVec.ofNat 64 48) 32 = s.gpr .r0 :=
     (kv.word 48 (.inl rfl) (by decide)).trans ou
   refine WP.mono (scalarBaseFinish_ok (kv.ctx hcu) lv ov h.f0
-    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, lt, _, bt⟩ => ?_
+    (by rw [kv.rest.wr, ku.wr, h.wr]; simp) h.out_ws sv) fun t ⟨gt, kt, _, bt⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kv.rest.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -301,8 +301,8 @@ theorem x25519Base_correct {s : State} (h : ScalarBasePre s) :
     · exact gt 4 (by decide)
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
+    · rw [kt.gpr _ (by decide), kv.rest.gpr _ (by decide), ku.gpr _ (by decide)]
     · exact gt 7 (by decide)
-    · rw [lt, kv.word LRS (.inr (by decide)) (by decide), lu]
   · have hb : Spec.Ed25519.bytesAt u.mem (State.addr (s.gpr .r1)) 32 =
         Spec.Ed25519.bytesAt s.mem (State.addr (s.gpr .r1)) 32 := by
       unfold Spec.Ed25519.bytesAt

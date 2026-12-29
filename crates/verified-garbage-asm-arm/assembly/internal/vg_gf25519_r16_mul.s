@@ -12,10 +12,9 @@ vg_gf25519_r16_mul:
 	str r8, [r0, #1616]
 	str r9, [r0, #1620]
 	str r10, [r0, #1624]
-	str r11, [r0, #1628]
 	add r8, r0, r1
 	add r10, r0, r2
-	add r11, r0, r3
+	add r12, r0, r3
 	movw r6, #65535
 	mov r3, #0
 	str r3, [r0, #1472]
@@ -39,7 +38,7 @@ vg_gf25519_r16_mul:
 20:
 	ldr r1, [r10, #0]
 	mov r5, #0
-	ldr r2, [r11, #0]
+	ldr r2, [r12, #0]
 	mul r2, r1, r2
 	ldr r3, [r7, #1472]
 	add r3, r3, r2
@@ -47,7 +46,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1472]
 	lsr r5, r3, #16
-	ldr r2, [r11, #4]
+	ldr r2, [r12, #4]
 	mul r2, r1, r2
 	ldr r3, [r7, #1476]
 	add r3, r3, r2
@@ -55,7 +54,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1476]
 	lsr r5, r3, #16
-	ldr r2, [r11, #8]
+	ldr r2, [r12, #8]
 	mul r2, r1, r2
 	ldr r3, [r7, #1480]
 	add r3, r3, r2
@@ -63,7 +62,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1480]
 	lsr r5, r3, #16
-	ldr r2, [r11, #12]
+	ldr r2, [r12, #12]
 	mul r2, r1, r2
 	ldr r3, [r7, #1484]
 	add r3, r3, r2
@@ -71,7 +70,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1484]
 	lsr r5, r3, #16
-	ldr r2, [r11, #16]
+	ldr r2, [r12, #16]
 	mul r2, r1, r2
 	ldr r3, [r7, #1488]
 	add r3, r3, r2
@@ -79,7 +78,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1488]
 	lsr r5, r3, #16
-	ldr r2, [r11, #20]
+	ldr r2, [r12, #20]
 	mul r2, r1, r2
 	ldr r3, [r7, #1492]
 	add r3, r3, r2
@@ -87,7 +86,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1492]
 	lsr r5, r3, #16
-	ldr r2, [r11, #24]
+	ldr r2, [r12, #24]
 	mul r2, r1, r2
 	ldr r3, [r7, #1496]
 	add r3, r3, r2
@@ -95,7 +94,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1496]
 	lsr r5, r3, #16
-	ldr r2, [r11, #28]
+	ldr r2, [r12, #28]
 	mul r2, r1, r2
 	ldr r3, [r7, #1500]
 	add r3, r3, r2
@@ -103,7 +102,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1500]
 	lsr r5, r3, #16
-	ldr r2, [r11, #32]
+	ldr r2, [r12, #32]
 	mul r2, r1, r2
 	ldr r3, [r7, #1504]
 	add r3, r3, r2
@@ -111,7 +110,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1504]
 	lsr r5, r3, #16
-	ldr r2, [r11, #36]
+	ldr r2, [r12, #36]
 	mul r2, r1, r2
 	ldr r3, [r7, #1508]
 	add r3, r3, r2
@@ -119,7 +118,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1508]
 	lsr r5, r3, #16
-	ldr r2, [r11, #40]
+	ldr r2, [r12, #40]
 	mul r2, r1, r2
 	ldr r3, [r7, #1512]
 	add r3, r3, r2
@@ -127,7 +126,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1512]
 	lsr r5, r3, #16
-	ldr r2, [r11, #44]
+	ldr r2, [r12, #44]
 	mul r2, r1, r2
 	ldr r3, [r7, #1516]
 	add r3, r3, r2
@@ -135,7 +134,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1516]
 	lsr r5, r3, #16
-	ldr r2, [r11, #48]
+	ldr r2, [r12, #48]
 	mul r2, r1, r2
 	ldr r3, [r7, #1520]
 	add r3, r3, r2
@@ -143,7 +142,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1520]
 	lsr r5, r3, #16
-	ldr r2, [r11, #52]
+	ldr r2, [r12, #52]
 	mul r2, r1, r2
 	ldr r3, [r7, #1524]
 	add r3, r3, r2
@@ -151,7 +150,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1524]
 	lsr r5, r3, #16
-	ldr r2, [r11, #56]
+	ldr r2, [r12, #56]
 	mul r2, r1, r2
 	ldr r3, [r7, #1528]
 	add r3, r3, r2
@@ -159,7 +158,7 @@ vg_gf25519_r16_mul:
 	and r4, r3, r6
 	str r4, [r7, #1528]
 	lsr r5, r3, #16
-	ldr r2, [r11, #60]
+	ldr r2, [r12, #60]
 	mul r2, r1, r2
 	ldr r3, [r7, #1532]
 	add r3, r3, r2
@@ -395,6 +394,5 @@ vg_gf25519_r16_mul:
 	ldr r8, [r0, #1616]
 	ldr r9, [r0, #1620]
 	ldr r10, [r0, #1624]
-	ldr r11, [r0, #1628]
 	bx lr
 	.p2align 6

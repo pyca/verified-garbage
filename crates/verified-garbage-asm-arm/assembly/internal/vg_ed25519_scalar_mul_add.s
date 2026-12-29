@@ -13,7 +13,7 @@ vg_ed25519_scalar_mul_add:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
+	str lr, [r12, #28]
 	str r0, [r12, #32]
 	str r1, [r12, #36]
 	str r2, [r12, #40]
@@ -567,9 +567,7 @@ vg_ed25519_scalar_mul_add:
 	str r4, [r0, #1596]
 	lsr r5, r3, #16
 	mov r8, r10
-	mov r11, lr
 	bl {vg_ed25519_scalar_reduce_tail}
-	mov lr, r11
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
 	ldr r6, [r0, #8]
@@ -577,6 +575,6 @@ vg_ed25519_scalar_mul_add:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr lr, [r0, #28]
 	bx lr
 	.p2align 6

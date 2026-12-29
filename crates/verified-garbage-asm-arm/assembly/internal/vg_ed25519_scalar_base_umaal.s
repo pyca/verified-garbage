@@ -13,12 +13,9 @@ vg_ed25519_scalar_base_umaal:
 	str r8, [r2, #16]
 	str r9, [r2, #20]
 	str r10, [r2, #24]
-	str r11, [r2, #28]
+	str lr, [r2, #28]
 	str r0, [r2, #48]
 	mov r0, r2
-	movw r12, #8172
-	add r12, r0, r12
-	str lr, [r12, #0]
 	mov r12, r1
 	mov r3, #0
 	add r2, r0, #64
@@ -217,9 +214,6 @@ vg_ed25519_scalar_base_umaal:
 	ldr r3, [r0, #1532]
 	add r3, r3, r10
 	str r3, [r0, #1532]
-	movw r12, #8172
-	add r12, r0, r12
-	ldr lr, [r12, #0]
 	ldr r12, [r0, #48]
 	ldr r3, [r0, #1472]
 	strb r3, [r12, #0]
@@ -292,6 +286,6 @@ vg_ed25519_scalar_base_umaal:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr lr, [r0, #28]
 	bx lr
 	.p2align 6

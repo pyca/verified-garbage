@@ -374,7 +374,7 @@ section
 One iteration of the ladder (`step_ok`) takes the elements `x1, x2, z2, x3,
 z3, a24` from the state after the bits `254` down to `n` (`ladderAfter k x1
 n`) to the state after `n - 1`, with the swap in `r10` and the counter in
-`r11`; the loop (`ladder_ok`) runs it for the bits 254 down to 0.
+`lr`; the loop (`ladder_ok`) runs it for the bits 254 down to 0.
 -/
 
 @[expose] public section
@@ -385,10 +385,10 @@ open VG VG.Arm VG.Impl.X25519.Arm
 open VG.Spec.X25519 (P Fe Ladder ladderStep cswap a24)
 open VG.Proof.X25519 (toFe ladderAfter ladderAfter_step ladderStep_eq bit bit_le ladderAfter_swap_le)
 
-/-- `s'` is `s` but for the registers `r1`–`r11`, the flags and the field
+/-- `s'` is `s` but for the registers `r1`–`r10`, `lr`, the flags and the field
 area. -/
 structure Stp (b : BitVec 32) (s s' : State) : Prop where
-  rest : Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s'
+  rest : Rest [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s'
   frame : Frame [FA ACC b] s.mem s'.mem
 
 theorem Stp.refl (b : BitVec 32) (s : State) : Stp b s s := ⟨Rest.refl _ _, Frame.refl _ _⟩
@@ -397,17 +397,17 @@ theorem Stp.trans {b : BitVec 32} {s₁ s₂ s₃ : State} (h₁ : Stp b s₁ s�
   ⟨h₁.rest.trans h₂.rest, h₁.frame.trans h₂.frame⟩
 
 theorem Stp.of_rest {b : BitVec 32} {s s' : State} {ws : List Reg} (hr : Rest ws s s')
-    (hws : ∀ r ∈ ws, r ∈ [Reg.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11])
+    (hws : ∀ r ∈ ws, r ∈ [Reg.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr])
     (hm : s'.mem = s.mem) : Stp b s s' := ⟨hr.mono hws, by rw [hm]; exact Frame.refl _ _⟩
 
-/-- Between field operations, from `s0`: `r10` and `r11` hold `a` and `c`,
+/-- Between field operations, from `s0`: `r10` and `lr` hold `a` and `c`,
 and the slots `qs` the elements `v`. -/
 structure Cur (b : BitVec 32) (s0 : State) (a c : BitVec 32) (qs : List Nat) (v : Nat → Fe) (s : State) :
     Prop where
   ctx : Ctx b s
   stp : Stp b s0 s
   r10 : s.gpr .r10 = a
-  r11 : s.gpr .r11 = c
+  lr : s.gpr .lr = c
   slots : SlotsOk s.mem (State.addr b) qs v
 
 section
@@ -417,7 +417,7 @@ theorem Cur.next {s s' : State} (h : Cur b s0 a c qs v s) (hr : Rest clob s s')
     (hf : Frame [FA ACC b] s.mem s'.mem) {qs' : List Nat} {v' : Nat → Fe}
     (hS : SlotsOk s'.mem (State.addr b) qs' v') : Cur b s0 a c qs' v' s' :=
   ⟨h.ctx.of_rest hr (by decide), h.stp.trans ⟨hr.mono (by decide), hf⟩,
-    by rw [hr.gpr _ (by decide), h.r10], by rw [hr.gpr _ (by decide), h.r11], hS⟩
+    by rw [hr.gpr _ (by decide), h.r10], by rw [hr.gpr _ (by decide), h.lr], hS⟩
 
 theorem opMul {M : Nat → Nat → Nat → Prog isa} (hM : MulOk ACC M) {o x y : Nat} (hq : Sep1 ACC o qs = true)
     (ho : 64 ≤ o ∧ o + 64 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs) {s : State} (h : Cur b s0 a c qs v s) :
@@ -579,15 +579,15 @@ theorem head_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b
   obtain hx := xor_le_one hsw hbt
   simp only [stepHead, mask, List.append_assoc, List.cons_append, List.nil_append]
   refine wp_dp (op2_imm (by decide)) fun s1 u1 => ?_
-  obtain e11 : s1.gpr .r11 = BitVec.ofNat 32 (n - 1) := by
-    rw [u1.gpr]; show s.gpr .r11 - 1 = _
-    rw [hcur.r11]
+  obtain e11 : s1.gpr .lr = BitVec.ofNat 32 (n - 1) := by
+    rw [u1.gpr]; show s.gpr .lr - 1 = _
+    rw [hcur.lr]
     apply BitVec.eq_of_toNat_eq
     have t1 : (1 : BitVec 32).toNat = 1 := rfl
     rw [toNat_sub_le (by rw [toNat_imm (by omega_arith), t1]; omega_arith), toNat_imm (by omega_arith), toNat_imm (by omega_arith), t1]
   refine wp_dp (op2_reg _ _) fun s2 u2 => ?_
   refine wp_ldrb (a := State.addr b + BitVec.ofNat 64 (n - 1 + BITS)) (by decide)
-    (by rw [u2.gpr]; show State.addr (s1.gpr .r0 + s1.gpr .r11 + _) = _
+    (by rw [u2.gpr]; show State.addr (s1.gpr .r0 + s1.gpr .lr + _) = _
         rw [e11, u1.other _ (by decide), hc.r0, ea2 hfit (by omega_arith)])
     (by rw [u2.rd, u2.wr, u1.rd, u1.wr]; exact hc.inR (by omega_arith)) fun s3 u3 => ?_
   obtain e1 : s3.gpr .r1 = BitVec.ofNat 32 (bit k (n - 1)) := by
@@ -609,7 +609,7 @@ theorem head_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b
   obtain e9 : s6.gpr .r9 = 0 - BitVec.ofNat 32 ((ladderAfter k x1 n).swap ^^^ bit k (n - 1)) := by
     rw [u6.gpr]; show s5.gpr .r9 - s5.gpr .r10 = _
     rw [u5.gpr, u5.other _ (by decide), e10]
-  obtain hr6 : Rest [.r1, .r9, .r10, .r11] s s6 :=
+  obtain hr6 : Rest [.r1, .r9, .r10, .lr] s s6 :=
     (u1.rest (by decide)).trans ((u2.rest (by decide)).trans ((u3.rest (by decide)).trans
       ((u4.rest (by decide)).trans ((u5.rest (by decide)).trans (u6.rest (by decide))))))
   obtain hm6 : s6.mem = s.mem := by rw [u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem]
@@ -624,7 +624,7 @@ theorem head_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b
     (by decide) hc7 hx
     (by rw [hr7.gpr _ (by decide), e9]) hS7) fun s8 ⟨hr8, hf8, hS8⟩ => ?_
   refine wp_mov (op2_reg _ _) fun s9 u9 => WP.block_nil ?_
-  obtain hr9 : Rest [.r1, .r2, .r3, .r4, .r9, .r10, .r11] s s9 :=
+  obtain hr9 : Rest [.r1, .r2, .r3, .r4, .r9, .r10, .lr] s s9 :=
     (hr6.mono (by decide)).trans ((hr7.mono (by decide)).trans ((hr8.mono (by decide)).trans
       (u9.rest (by decide))))
   exact ⟨hc.of_rest hr9 (by decide),
@@ -638,7 +638,7 @@ theorem head_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b
 theorem sub0 (x : BitVec 32) : x - 0 = x := by simp
 
 theorem step_eq (M : Nat → Nat → Nat → Prog isa) :
-    stepWith M = .seq (.block stepHead) (opsCode M ladOps (.block [.cmp .r11 (.imm 0)])) := rfl
+    stepWith M = .seq (.block stepHead) (opsCode M ladOps (.block [.cmp .lr (.imm 0)])) := rfl
 
 section
 variable {M : Nat → Nat → Nat → Prog isa} (hM : MulOk ACC M)
@@ -655,12 +655,12 @@ theorem step_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {sL : State} (hbits : Bits b
   · exact h2.stp.trans (Stp.of_rest (u3.rest []) (by decide) u3.mem)
   · rw [u3.gpr, h2.r10, ladderAfter_step k x1 (show n - 1 < 255 by omega_arith), Nat.sub_add_cancel hn,
       ladderStep_eq]
-  · rw [u3.gpr, h2.r11]
+  · rw [u3.gpr, h2.lr]
   · rw [u3.mem]
     refine (h2.slots.mono (by decide)).congr fun q hq => ?_
     rw [ladderAfter_step k x1 (show n - 1 < 255 by omega_arith), Nat.sub_add_cancel hn]
     exact ladOps_vals k x1 _ (n - 1) q hq
-  · rw [hz, h2.r11, sub0, ofNat_beq_zero (by omega_arith)]
+  · rw [hz, h2.lr, sub0, ofNat_beq_zero (by omega_arith)]
 
 /-- The ladder, from the state with the bits of the scalar in `BITS` and the
 initial elements in `LQ`. -/
@@ -672,7 +672,7 @@ theorem ladder_ok {b : BitVec 32} {k : Nat} {x1 : Fe} {s : State} (hc : Ctx b s)
   unfold ladderWith
   refine WP.seq (wp_mov (op2_imm (by decide)) fun s1 u1 => wp_mov (op2_imm (by decide)) fun s2 u2 =>
     WP.block_nil ?_)
-  obtain hr2 : Rest [.r10, .r11] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
+  obtain hr2 : Rest [.r10, .lr] s s2 := (u1.rest (by decide)).trans (u2.rest (by decide))
   obtain hm2 : s2.mem = s.mem := by rw [u2.mem, u1.mem]
   obtain hbits2 : Bits b k s2.mem := by rw [hm2]; exact hbits
   obtain h255 : LadInv b k x1 s2 255 s2 :=
@@ -798,7 +798,7 @@ theorem sub_beq {x y : Nat} (hx : x < 2 ^ 32) (hy : y < 2 ^ 32) :
 
 theorem Cur.congr {s0 s : State} {a c : BitVec 32} {qs qs' : List Nat} {v w : Nat → Fe}
     (h : Cur b s0 a c qs v s) (hq : ∀ q ∈ qs', q ∈ qs) (hv : ∀ q ∈ qs', v q = w q) : Cur b s0 a c qs' w s :=
-  ⟨h.ctx, h.stp, h.r10, h.r11, (h.slots.mono hq).congr hv⟩
+  ⟨h.ctx, h.stp, h.r10, h.lr, (h.slots.mono hq).congr hv⟩
 
 section
 variable {M : Nat → Nat → Nat → Prog isa} (hM : MulOk ACC M)
@@ -816,7 +816,7 @@ theorem invStep_ok {sI : State} {c : BitVec 32} {v : Nat → Fe} {n : Nat} (hn :
   obtain h1 : Cur b sI (BitVec.ofNat 32 (n - 1)) c IQ (invV v n) s1 := by
     refine ⟨hcur.ctx.of_rest (u1.rest (ws := [.r10]) (by decide)) (by decide),
       hcur.stp.trans (Stp.of_rest (u1.rest (ws := [.r10]) (by decide)) (by decide) u1.mem), ?_,
-      by rw [u1.other _ (by decide), hcur.r11], by rw [u1.mem]; exact hcur.slots⟩
+      by rw [u1.other _ (by decide), hcur.lr], by rw [u1.mem]; exact hcur.slots⟩
     rw [u1.gpr]; show s.gpr .r10 - 1 = _
     rw [hcur.r10]
     apply BitVec.eq_of_toNat_eq
@@ -868,7 +868,7 @@ theorem invStep_ok {sI : State} {c : BitVec 32} {v : Nat → Fe} {n : Nat} (hn :
   · rw [hz5, h4.r10]; exact sub_beq (by omega_using [hn']) (by decide)
 
 theorem invert_ok {c : BitVec 32} {v : Nat → Fe} {s : State} (hc : Ctx b s)
-    (hS : SlotsOk s.mem (State.addr b) [Z2, X2] v) (h11 : s.gpr .r11 = c) :
+    (hS : SlotsOk s.mem (State.addr b) [Z2, X2] v) (h11 : s.gpr .lr = c) :
     WP isa (invertWith M) s fun s' => Stp b s s' ∧ Ctx b s' ∧
       SlotsOk s'.mem (State.addr b) IQ (upd v R (VG.Proof.X25519.pw (v Z2) (P - 2))) := by
   unfold invertWith

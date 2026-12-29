@@ -34,6 +34,6 @@ def scalarMulAddInputs : List Instr :=
 
 def scalarMulAdd : Prog isa :=
   .seq (.block (scalarMulAddArgs ++ scalarMulAddInputs))
-    (.seq scalarMulAddEngine (.seq scalarTailCall (.block scalarFinish)))
+    (.seq scalarMulAddEngine (.seq scalarTailCall (.block scalarRestore)))
 
 end VG.Impl.Ed25519.Arm

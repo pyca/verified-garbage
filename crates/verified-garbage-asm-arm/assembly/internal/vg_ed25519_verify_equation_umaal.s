@@ -13,16 +13,13 @@ vg_ed25519_verify_equation_umaal:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
+	str lr, [r3, #28]
 	movw r12, #8160
 	add r12, r3, r12
 	str r0, [r12, #0]
 	str r1, [r12, #4]
 	str r2, [r12, #8]
 	mov r0, r3
-	movw r12, #8172
-	add r12, r0, r12
-	str lr, [r12, #0]
 	movw r12, #8164
 	add r12, r0, r12
 	ldr r12, [r12, #0]
@@ -2467,16 +2464,16 @@ vg_ed25519_verify_equation_umaal:
 	add r12, r0, r12
 	mov r1, r12
 	bl {vg_ed25519_r16_point_from_table}
-	mov r11, #1
+	mov r10, #1
 218:
 	bl {vg_ed25519_r16_point_add_umaal}
 	movw r12, #4096
-	add r12, r12, r11, lsl #7
+	add r12, r12, r10, lsl #7
 	add r12, r0, r12
 	mov r1, r12
 	bl {vg_ed25519_r16_point_to_table}
-	add r11, r11, #1
-	cmp r11, #8
+	add r10, r10, #1
+	cmp r10, #8
 	bne 218b
 	mov r9, #0
 	mov r8, #0
@@ -2657,20 +2654,20 @@ vg_ed25519_verify_equation_umaal:
 	add r9, r9, #1
 	cmp r9, #256
 	bne 219b
-	mov r11, #256
+	mov r10, #256
 236:
-	sub r11, r11, #1
-	add r3, r0, r11
-	ldrb r10, [r3, #2304]
-	cmp r10, #0
+	sub r10, r10, #1
+	add r3, r0, r10
+	ldrb r3, [r3, #2304]
+	cmp r3, #0
 	beq 237f
-	cmp r10, r10
+	cmp r3, r3
 	b 238f
 237:
-	cmp r11, #0
+	cmp r10, #0
 238:
 	bne 236b
-	cmp r10, #0
+	cmp r3, #0
 	bne 239f
 	movw r3, #0
 	str r3, [r0, #64]
@@ -2802,24 +2799,26 @@ vg_ed25519_verify_equation_umaal:
 	str r3, [r0, #316]
 	b 240f
 239:
+	add r3, r0, r10
+	ldrb r3, [r3, #2304]
 	movw r12, #4032
-	add r12, r12, r10, lsl #6
+	add r12, r12, r3, lsl #6
 	add r12, r0, r12
 	mov r1, r12
 	bl {vg_ed25519_r16_point_from_table}
 240:
-	cmp r11, #0
+	cmp r10, #0
 	bne 241f
 	b 242f
 241:
 243:
-	sub r11, r11, #1
+	sub r10, r10, #1
 	bl {vg_ed25519_r16_point_double_umaal}
-	add r3, r0, r11
-	ldrb r10, [r3, #2304]
-	cmp r10, #0
+	add r3, r0, r10
+	ldrb r3, [r3, #2304]
+	cmp r3, #0
 	bne 244f
-	cmp r11, #0
+	cmp r10, #0
 	beq 246f
 	b 247f
 246:
@@ -2829,14 +2828,16 @@ vg_ed25519_verify_equation_umaal:
 244:
 	bl {vg_ed25519_r16_double_t_umaal}
 	bl {vg_ed25519_r16_copy_q}
+	add r3, r0, r10
+	ldrb r3, [r3, #2304]
 	movw r12, #4032
-	add r12, r12, r10, lsl #6
+	add r12, r12, r3, lsl #6
 	add r12, r0, r12
 	mov r1, r12
 	bl {vg_ed25519_r16_point_from_table}
 	bl {vg_ed25519_r16_point_add_umaal}
 245:
-	cmp r11, #0
+	cmp r10, #0
 	bne 243b
 242:
 	bl {vg_ed25519_r16_copy_q}
@@ -3478,9 +3479,6 @@ vg_ed25519_verify_equation_umaal:
 217:
 21:
 	mov r1, r9
-	movw r12, #8172
-	add r12, r0, r12
-	ldr lr, [r12, #0]
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
 	ldr r6, [r0, #8]
@@ -3488,7 +3486,7 @@ vg_ed25519_verify_equation_umaal:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr lr, [r0, #28]
 	mov r0, r1
 	bx lr
 	.p2align 6
