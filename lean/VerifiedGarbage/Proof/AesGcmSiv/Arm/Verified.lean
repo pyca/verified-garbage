@@ -174,10 +174,13 @@ theorem ct_of {pre : State → Prop} {pub : State → State → Prop} {c : Prog 
 /-- The same arguments, whatever `r11` holds: it may differ between two runs. -/
 def Prm.pub (p : Prm) : Prm := { p with FP := none }
 
-theorem Lay.pub {p : Prm} (L : Lay p) : Lay p.pub := by cases L; constructor <;> assumption
+theorem Lay.pub {p : Prm} (L : Lay p) : Lay p.pub :=
+  ⟨L.kw, L.ww, L.nw, L.aw, L.dw, L.al_lt, L.n_lt, L.sp8, L.spf, L.tw, L.k_w, L.k_d, L.n_w,
+    L.n_d, L.a_w, L.a_d, L.d_w, L.t_w, L.t_d, L.d_args, L.w_args, L.bk, L.bn, L.ba, L.bd, L.bw,
+    L.rounds⟩
 
 theorem Env.pub {p : Prm} {s : State} (E : Env p s) : Env p.pub s :=
-  ⟨E.r7, E.r8, E.r9, E.r10, nofun, E.sp, by cases E.perm; constructor <;> assumption⟩
+  ⟨E.r7, E.r8, E.r9, E.r10, nofun, E.sp, ⟨E.perm.k, E.perm.non, E.perm.aad, E.perm.d, E.perm.w, E.perm.args, E.perm.argw, E.perm.t⟩⟩
 
 theorem Args.pub {p : Prm} {m : Mem} (A : Args p m) : Args p.pub m :=
   ⟨A.a0, A.a4, A.a8, A.a12⟩
