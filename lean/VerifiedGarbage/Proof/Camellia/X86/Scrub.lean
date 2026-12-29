@@ -194,6 +194,15 @@ theorem ctrFinalOut (stack : Nat) : PostOut (ctrFinalContract X86.abi stack) (ct
 
 /-! ## `vg_camellia_ctr_final` as emitted -/
 
+theorem ctrFinal_fpOk (c : CtrFinal.CtrImpl) :
+    fpOk (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)) = true := by
+  have hc : fpOk (Impl.Camellia.X86.ctrCall c.name c.code) = true := fpOk_frame (fpOk_call.trans c.fp)
+  have ht : fpOk (Impl.Camellia.X86.ctrFinalTail c.name c.code) = true := by
+    rw [Impl.Camellia.X86.ctrFinalTail, fpOk_seq, fpOk_seq, hc]; decide +kernel
+  have hf : fpOk (Impl.Camellia.X86.ctrFinal c.name c.code) = true := by
+    rw [Impl.Camellia.X86.ctrFinal, fpOk_seq, fpOk_seq, hc, fpOk_seq, fpOk_seq, fpOk_ite, ht]; decide +kernel
+  exact fpOk_frame (by rw [fpOk_seq, fpOk_seq, hf]; decide +kernel)
+
 theorem ctrFinal_frameable (c : CtrFinal.CtrImpl) :
     Frameable (Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)) [] 1696 := by
   refine ⟨Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c, ?_, ?_⟩
@@ -217,7 +226,7 @@ theorem ctrFinal_scrubbed (c : CtrFinal.CtrImpl) :
       { code := Impl.StackScratch.X86.withStackScratchWiped 60 5 8 (Impl.Camellia.X86.ctrFinal c.name c.code)
         verified := Proof.Camellia.X86.CtrFinal.ctrFinal_framed c
         spSafe := Proof.Camellia.X86.CtrFinal.ctrFinal_framed_spSafe c }
-      c.words (ctrFinalOut _) c.wordsOk c.residue
+      c.words (ctrFinalOut _) c.wordsOk c.residue (hfp := ctrFinal_fpOk c)
 
 /-- `spSafe` of the function as emitted, which its registration states. -/
 theorem ctrFinal_spSafeF (c : CtrFinal.CtrImpl) :

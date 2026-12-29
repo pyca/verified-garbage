@@ -78,14 +78,14 @@ theorem noIcall_of_inames : ∀ {c : Prog isa}, inames c = [] → noIcall c = tr
 /-- What the cleanup needs of the callee, from what decryption's cleanup
 needs of its code. -/
 theorem dec_side (v : Backend) (c : CrtImpl) : calleeSide (decCode v c) 3568 = true := by
-  obtain ⟨hs, ht, hm, -⟩ := of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)
   have hi : inames (decCode v c) = [] := by
     simp only [tablesCall, List.all_eq_true] at ht
     match e : inames (decCode v c), ht with
     | [], _ => rfl
     | f :: _, ht => exact absurd (of_decide_eq_true (ht f (by simp))) (by simp [tableFns])
   rw [calleeSide_iff]
-  exact ⟨hs, (calleeOk_iff _).mpr ⟨noIcall_of_inames hi, hm⟩⟩
+  exact ⟨hs, (calleeOk_iff _).mpr ⟨noIcall_of_inames hi, hm, hfp⟩⟩
 
 theorem dec_stack (v : Backend) (c : CrtImpl) : stackUse (decCode v c) ≤ 3568 :=
   (of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)).1

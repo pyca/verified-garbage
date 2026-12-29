@@ -247,6 +247,8 @@ structure CtrImpl where
   nosp : NoSp code
   stack : stackUse code ≤ 1612
   spSafe : code.all (fun i => !isa.writesSp i) = true
+  /-- It leaves the frame pointer to frame records. -/
+  fp : X86.fpOk code = true
   /-- It makes no call by address. -/
   direct : inames code = []
   /-- What the name of `vg_camellia_ctr_final`'s instance that calls it ends

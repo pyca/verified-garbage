@@ -2436,19 +2436,26 @@ theorem xtsD_stack (v : BlocksImpl) : stackUse (Impl.AesXts.X86.decrypt v.dec) �
     Impl.AesOcb.X86.blocksFrame, stackUse, v.decStack]
   decide
 
+theorem crypt_fpOk {b : Impl.Aes.X86.Blocks} (h : fpOk b.code = true) : fpOk (Impl.AesXts.X86.crypt b) = true := by
+  have hp : fpOk Impl.AesXts.X86.pass = true := by lit_decide
+  have hb : fpOk (Impl.AesOcb.X86.blocksFrame ⟨b.name, b.code⟩ .edi) = true := fpOk_frame (fpOk_call.trans h)
+  rw [Impl.AesXts.X86.crypt, fpOk_seq, fpOk_seq, fpOk_ite, Impl.AesXts.X86.batch, fpOk_seq, hp, fpOk_seq, fpOk_seq, hb,
+    fpOk_seq, hp]
+  rfl
+
 theorem xtsE_calleeOk (v : BlocksImpl) : calleeOk (Impl.AesXts.X86.encrypt v.enc) = true := by
-  rw [calleeOk_iff]
-  simp only [Impl.AesXts.X86.encrypt, Impl.AesXts.X86.crypt, Impl.AesXts.X86.batch, Impl.AesXts.X86.pass,
-    Impl.AesOcb.X86.blocksFrame, noIcall, Code.allInstrs, ((calleeOk_iff _).mp v.encScrub).1,
-    ((calleeOk_iff _).mp v.encScrub).2]
-  decide
+  obtain ⟨hi, hm, hf⟩ := (calleeOk_iff _).mp v.encScrub
+  refine (calleeOk_iff _).mpr ⟨?_, ?_, crypt_fpOk hf⟩ <;>
+  · simp only [Impl.AesXts.X86.encrypt, Impl.AesXts.X86.crypt, Impl.AesXts.X86.batch, Impl.AesXts.X86.pass,
+      Impl.AesOcb.X86.blocksFrame, noIcall, Code.allInstrs, hi, hm]
+    decide
 
 theorem xtsD_calleeOk (v : BlocksImpl) : calleeOk (Impl.AesXts.X86.decrypt v.dec) = true := by
-  rw [calleeOk_iff]
-  simp only [Impl.AesXts.X86.decrypt, Impl.AesXts.X86.crypt, Impl.AesXts.X86.batch, Impl.AesXts.X86.pass,
-    Impl.AesOcb.X86.blocksFrame, noIcall, Code.allInstrs, ((calleeOk_iff _).mp v.decScrub).1,
-    ((calleeOk_iff _).mp v.decScrub).2]
-  decide
+  obtain ⟨hi, hm, hf⟩ := (calleeOk_iff _).mp v.decScrub
+  refine (calleeOk_iff _).mpr ⟨?_, ?_, crypt_fpOk hf⟩ <;>
+  · simp only [Impl.AesXts.X86.decrypt, Impl.AesXts.X86.crypt, Impl.AesXts.X86.batch, Impl.AesXts.X86.pass,
+      Impl.AesOcb.X86.blocksFrame, noIcall, Code.allInstrs, hi, hm]
+    decide
 
 namespace XtsImpl
 

@@ -229,13 +229,14 @@ theorem detPreparedSat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
 /-- What `verifiedScrubbedAll` needs of `wrap`'s code, from its body's. -/
 theorem wrap_side {c : Prog isa} {name : String} (h : scrubFSide c [] 224 = true) :
     scrubFSide (Impl.MlDsa.X86.Deterministic.wrap name c) [] 272 = true := by
-  obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
-  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by decide, by decide⟩
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide h
+  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by decide, ?_⟩
   · exact Det.stackUse_wrap hs
   · simpa [tablesCall, Impl.MlDsa.X86.Deterministic.wrap, Impl.MlDsa.X86.Deterministic.zeroAddr, inames] using ht
   · simp only [Impl.MlDsa.X86.Deterministic.wrap, Impl.MlDsa.X86.Deterministic.zeroAddr, Code.allInstrs, hm,
       Bool.and_true]
     decide
+  · exact fpOk_frame (by rw [fpOk_seq, fpOk_seq, fpOk_seq, fpOk_call, hfp]; rfl)
 
 /-- The deterministic `sign_message`, of code verified against the hedged one. -/
 theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)

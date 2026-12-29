@@ -145,7 +145,7 @@ code: the residue analysis, evaluated here once. -/
 theorem digest_sel : VG.X86.Scrub.SelScrub (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha1H stream)) 0
     (48 + Impl.MdStream.X86.Digest.dframe (Proof.Pbkdf2.Stream.X86.sha1H stream)) Impl.MdStream.X86.Digest.selWords
     (Impl.MdStream.X86.Digest.digest (Proof.Pbkdf2.Stream.X86.sha1H stream)) :=
-  ⟨by decide, _, by taint_decide_ct⟩
+  ⟨by decide, by lit_decide, _, by taint_decide_ct⟩
 
 /-- The backend. Its checks of the code (`spSafe`, `NoSp`, the stack) are one kernel
 evaluation (`taint_decide_all`), which evaluates the compression function they all

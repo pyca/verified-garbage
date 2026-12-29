@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCbc.X86.Wiped
 public import VerifiedGarbage.Spec.Cbc.Contract
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
+public import VerifiedGarbage.Proof.Framework.X86.InRecord
 public import VerifiedGarbage.Impl.AesCbc.X86.Wiped
 import VerifiedGarbage.Proof.AesCbc.X86.Decrypt
 import VerifiedGarbage.Proof.Aes.X86.Chain
@@ -329,5 +330,26 @@ theorem decrypt_fnSpSafe (v : BlocksImpl) :
   split
   · exact scrubAll_spSafe (decryptCode_spSafe v)
   · exact scrubAll_spSafe (decrypt_spSafe v)
+
+theorem encryptChain_noCalls {name : String} {c : Chain} (h : Chain.of name = some c) :
+    (Impl.AesCbc.X86.encryptChain c).noCalls = true := by
+  unfold Chain.of at h
+  split at h
+  · cases h; decide +kernel
+  · split at h <;> cases h
+    decide +kernel
+
+/-- Where the function writes in `scratch` it has a frame record, and otherwise it is a chain, which makes no call. -/
+instance encrypt_inRecord (v : BlocksImpl) :
+    InRecordCode (Impl.AesCbc.X86.Fn.encrypt (encryptCode v) v.suffix (encWritten v)) where
+  ok := by
+    unfold Impl.AesCbc.X86.Fn.encrypt
+    split
+    · next hw =>
+      refine InRecord.scrubAll (InRecord.of_noCalls ?_)
+      cases ho : Chain.of v.enc.name with
+      | none => exact absurd ((encWritten_none ho).symm.trans hw) (v.encWrittenNe ho)
+      | some c => rw [encryptCode_some ho]; exact encryptChain_noCalls ho
+    · exact InRecord.framed
 
 end VG.Proof.AesCbc.X86.Scrub

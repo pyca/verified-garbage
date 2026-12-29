@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.CallWipe.X86
 public import VerifiedGarbage.Proof.Framework.X86.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
 public import VerifiedGarbage.Proof.Framework.CallWipe
 public import VerifiedGarbage.Spec.Zeroize.Contract
 public import VerifiedGarbage.Proof.Framework.RelCT
@@ -1588,5 +1589,17 @@ theorem Verified.callWipe {name zname : String} {body zcode : Prog isa} {zst : N
     (fun _ _ _ _ _ hq _ => hq) hsat hleak
 
 end
+
+/-! ## The frame pointer -/
+
+theorem copyArgs_fp (bytes m : Nat) : fpOk (.block (copyArgs bytes m)) = true := fpOk_block fun i hi => by
+  simp only [copyArgs, copyArg, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hi
+  obtain ⟨_, -, rfl | rfl⟩ := hi <;> exact ⟨rfl, rfl⟩
+
+/-- `callWipe` leaves the frame pointer to frame records where the functions it calls do. -/
+theorem callWipe_fpOk {m j n : Nat} {name zname : String} {c z : Prog isa} (h : fpOk c = true) (hz : fpOk z = true) :
+    fpOk (callWipe m j n name c zname z) = true :=
+  fpOk_frame (by
+    rw [fpOk_seq, copyArgs_fp, fpOk_seq, fpOk_call, h, fpOk_seq, fpOk_seq, fpOk_call, hz]; rfl)
 
 end VG.X86

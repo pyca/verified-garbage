@@ -517,6 +517,35 @@ theorem _root_.VG.Verified.framedX86 (h : MoveAbi A sig j) (hloc : EntryLocal A.
     rw [(Exec.det x₁ y₁).1, (Exec.det x₂ y₂).1, hv.2.1 _ _ _ _ _ _ p₁ p₂ hpub' e₁ e₂,
       h.scr.pub _ _ (h.pub_iff.mp hpub).1.1]
 
+theorem copyArgs_fpOk (m : Nat) : fpOk (.block (copyArgs m)) = true :=
+  fpOk_block fun i hi => by
+    simp only [copyArgs, Impl.StackScratch.X86.copyArg, List.mem_flatMap, List.mem_cons, List.not_mem_nil,
+      or_false] at hi
+    obtain ⟨_, -, rfl | rfl⟩ := hi <;> exact ⟨rfl, rfl⟩
+
+theorem afterOf_fpOk (wa : Bool) (m : Nat) : fpOk (.block (afterOf wa m)) = true :=
+  fpOk_block fun i hi => by
+    cases wa with
+    | false => cases hi
+    | true =>
+      obtain ⟨_, -, rfl⟩ := List.mem_map.mp hi
+      exact ⟨rfl, rfl⟩
+
+/-- The frame saves its record and sets `ebp` to it first, as `Code.fpSafe` asks, and nothing else writes `ebp`
+unless the code in it does. -/
+theorem framedThen_fpSafe {m : Nat} {after : List Instr} {c : Prog isa} (ha : fpOk (.block after) = true)
+    (h : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) :
+    (framedThen m after c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
+  ⟨rfl, rfl, (fun h => nomatch h), ⟨rfl, (fun _ h => nomatch h)⟩, rfl, rfl, fun _ => ⟨keepsFp_of rfl, keepsFp_of rfl⟩,
+    fpSafe_of_fpOk (copyArgs_fpOk m), h, fpSafe_of_fpOk ha⟩
+
+/-- The same, as `fpOk`, for code that calls a function in a frame record. -/
+theorem framedWiped_fpOk (m : Nat) {c : Prog isa} (h : fpOk c = true) : fpOk (framedWiped m c) = true := by
+  have hb : fpOk (.frame (.alloc (argFrame m)) (.seq (.block (copyArgs m)) (.seq c (.block (overwriteArgs m))))
+      (.free (argFrame m))) = true := fpOk_frame (by
+    rw [fpOk_seq, copyArgs_fpOk, fpOk_seq, h, show overwriteArgs m = afterOf true m from rfl, afterOf_fpOk]; rfl)
+  exact CodeWalk.fpWalk_record rfl rfl (fpOk_seq.trans ((congrArg (_ && ·) hb).trans rfl))
+
 /-- `Verified.framedX86`, without secret residue. -/
 theorem _root_.VG.VerifiedScrubbed.framedX86 (h : MoveAbi A sig j) (hloc : EntryLocal A.ptrBits sig pre post leak)
     {c : Prog isa} {rb : Nat} (hv : VerifiedScrubbed target c (K n) rb) (hns : NoSp c) (hd : stackUse c ≤ n)
@@ -525,7 +554,8 @@ theorem _root_.VG.VerifiedScrubbed.framedX86 (h : MoveAbi A sig j) (hloc : Entry
     (hsat : ∃ s, (K (n + argDrop (slots sig))).pre s) :
     VerifiedScrubbed target (framedThen (slots sig) (afterOf wa (slots sig)) c) (K (n + argDrop (slots sig))) rb :=
   ⟨hv.verified.framedX86 h hloc hns hd hM hsat, framed_noResidue h hloc hv.verified hv.noResidue hns hd hM hni hp,
-    (fun ty _ h => by cases ty <;> cases h), Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    (fun ty _ h => by cases ty <;> cases h), fpSafe_of_verified (hv.verified.framedX86 h hloc hns hd hM hsat)
+      (framedThen_fpSafe (afterOf_fpOk wa _) hv.fpSafe.sets)⟩
 
 end
 

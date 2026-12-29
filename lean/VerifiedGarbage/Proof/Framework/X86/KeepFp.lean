@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86.Inline
+public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
 public import VerifiedGarbage.Proof.Framework.X86.Spill
 
 /-!
@@ -94,6 +95,33 @@ theorem noFp_instrs {c : Prog isa} (hc : noFp c = true) : ∀ i ∈ instrs c, Ta
 theorem Exec.fp {c : Prog isa} (hc : noFp c = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
     s'.gpr .ebp = s.gpr .ebp :=
   Exec.gpr (noFp_instrs hc) h
+
+/-- An instruction that does not write `ebp` leaves the frame pointer as it
+was, in a block or as the push or pop of a frame. -/
+theorem keepsFp_of {i : Instr} (h : i.leavesFpK = true) : isa.KeepsFp i := by
+  have hd := Instr.leavesFpK_dst h
+  have hd : Taint.dst i ≠ some .ebp := by
+    rw [show Taint.dst i = i.dst by cases i <;> rfl]; exact hd
+  have hc : Taint.clobbers i .ebp = false := by
+    cases i <;> first | exact beq_eq_false_iff_ne.mpr hd | rfl
+  refine ⟨fun _ _ e => congrArg (BitVec.setWidth 64) (exec_gpr hc e), fun _ _ e => ?_, fun _ _ _ e => congrArg (BitVec.setWidth 64) ((pop_eq e).2.2.2.1 .ebp (by decide) hd)⟩
+  obtain ⟨_, _, _, _, _, _, _, hg, _⟩ := push_eq e
+  exact congrArg (BitVec.setWidth 64) (hg .ebp (by decide) hd)
+
+/-- `Code.fpSafe`, from its test. -/
+theorem fpSafe_of_fpOk {c : Prog isa} {first : Bool} (h : fpOk c first = true) :
+    c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp first :=
+  CodeWalk.fpSafe_of_fpWalk (fun _ => keepsFp_of) h
+
+/-- `FpSafe` of verified code from its instructions alone (`Code.fpSafe`):
+it returns with the caller's `ebp`, as the calling convention preserves it. -/
+theorem fpSafe_of_verified {c : Prog isa} {k : Contract isa} (hv : Verified target c k)
+    (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) : FpSafe isa c k where
+  sets := hs
+  kept s _ _ hp e := by
+    obtain ⟨_, _, e', ha, _⟩ := hv.1 s hp
+    obtain ⟨-, rfl⟩ := Exec.det e e'
+    exact congrArg (BitVec.setWidth 64) (ha.1 .ebp (by decide))
 
 /-- What code that never writes `ebp` leaves may be shown from `ebp` being as it was. -/
 theorem WP.of_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : State → Prop}

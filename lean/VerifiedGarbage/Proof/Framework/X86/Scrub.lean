@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.X86.Call
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
 import VerifiedGarbage.Proof.Framework.X86.Exec
 import VerifiedGarbage.Proof.Framework.X86.Syms
@@ -1872,5 +1873,59 @@ theorem wipe_all : ∀ cs, (wipe cs).all (fun i => !isa.writesSp i) = true
 
 theorem zeroRegs_all (cs : List Nat) : (zeroRegs cs).all (fun i => !isa.writesSp i) = true := by
   unfold zeroRegs; split <;> rfl
+
+/-! ## The frame pointer
+
+The cleanup never writes `ebp`. -/
+
+theorem tail_fpOk (rb : Nat) : fpOk (.block (tail rb)) = true := by
+  unfold tail retFix
+  split
+  · rfl
+  · split <;> rfl
+
+theorem stores_leave (k n k' n' : Nat) : ∀ i ∈ stores16 k n ++ stores4 k' n',
+    i.leavesFpK = true ∧ isa.savesFp i = false := by
+  intro i hi
+  rw [List.mem_append] at hi
+  rcases hi with hi | hi
+  · induction n generalizing k with
+    | zero => cases hi
+    | succ n ih =>
+      rcases List.mem_cons.mp hi with rfl | hi
+      exacts [⟨rfl, rfl⟩, ih (k + 1) hi]
+  · induction n' generalizing k' with
+    | zero => cases hi
+    | succ n ih =>
+      rcases List.mem_cons.mp hi with rfl | hi
+      exacts [⟨rfl, rfl⟩, ih (k' + 1) hi]
+
+theorem zeroFrameP_fpOk (b : Nat) : fpOk (zeroFrameP b) = true := by
+  unfold zeroFrameP
+  split
+  · rw [fpOk_seq, fpOk_block (stores_leave _ _ _ _)]; rfl
+  · exact fpOk_block (stores_leave _ _ _ _)
+
+theorem wipe_fpOk : ∀ cs, fpOk (wipe cs) = true
+  | [] => rfl
+  | b :: bs => fpOk_frame (by rw [fpOk_seq, zeroFrameP_fpOk, wipe_fpOk bs]; rfl)
+
+theorem zeroRegs_fpOk (cs : List Nat) : fpOk (.block (zeroRegs cs)) = true := by
+  unfold zeroRegs; split <;> rfl
+
+/-- Code that leaves the frame pointer to frame records still does with more code after it that does. -/
+theorem fpSafe_seq {c d : Prog isa} (h : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) (hd : fpOk d = true) :
+    (Code.seq c d).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := ⟨h, fpSafe_of_fpOk hd⟩
+
+/-- The code as emitted, `c` and then its cleanup (`scrub`), leaves the frame pointer to frame records as `c` does. -/
+theorem scrub_fpSafe {c : Prog isa} (rb : Nat) (h : fpOk c = true) :
+    (scrub rb c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := fpSafe_seq (fpSafe_of_fpOk h) (tail_fpOk rb)
+
+/-- `scrubAll`'s cleanup leaves the frame pointer to frame records where `c` does. -/
+theorem scrubAll_fpOk {c : Prog isa} (rb W : Nat) (h : fpOk c = true) : fpOk (scrubAll rb W c) = true := by
+  rw [scrubAll, fpOk_seq, h, wipeBelow, fpOk_seq, fpOk_seq, zeroRegs_fpOk, wipe_fpOk, tail_fpOk]; rfl
+
+theorem scrubAll_fpSafe {c : Prog isa} (rb W : Nat) (h : fpOk c = true) :
+    (scrubAll rb W c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := fpSafe_of_fpOk (scrubAll_fpOk rb W h)
 
 end VG.X86.Scrub

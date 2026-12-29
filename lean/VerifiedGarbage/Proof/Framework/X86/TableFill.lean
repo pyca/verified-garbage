@@ -30,18 +30,18 @@ def tableStub (m : Nat) : Prog isa := .frame (.alloc m) (.block []) (.free m)
 /-- `scrubFSide` of code over stubs, whose calls through the tables are of
 "t". Only the kernel evaluates it. -/
 noncomputable def stubSide (a : Prog isa) (W : Nat) : Bool :=
-  Nat.ble (stackK a) W && CodeWalk.sideAll (fun i => !i.isMmxK) ["t"] a && decide (0 < W) && W % 4 == 0
+  Nat.ble (stackK a) W && sideOk ["t"] a && decide (0 < W) && W % 4 == 0
 
 theorem of_stubSide {a : Prog isa} {W : Nat} (h : stubSide a W = true) :
-    stackUse a ≤ W ∧ a.allInstrs (fun i => !i.isMmx) = true ∧ 0 < W ∧ W % 4 = 0 := by
-  simp only [stubSide, Bool.and_eq_true, Nat.ble_eq, stackK_eq, CodeWalk.sideAll_iff, Instr.isMmxK_fn,
+    stackUse a ≤ W ∧ a.allInstrs (fun i => !i.isMmx) = true ∧ FrameOk W ∧ fpOk a = true := by
+  simp only [stubSide, sideOk_eq, Bool.and_eq_true, Nat.ble_eq, stackK_eq, CodeWalk.sideAll_iff, Instr.isMmxK_fn,
     decide_eq_true_eq, beq_iff_eq] at h
-  exact ⟨h.1.1.1, h.1.1.2.1, h.1.2, h.2⟩
+  exact ⟨h.1.1.1, h.1.1.2.2.1, ⟨h.1.2, h.2⟩, h.1.1.2.1⟩
 
 theorem calleeSide_parts {c : Prog isa} {m : Nat} (h : calleeSide c m = true) :
     stackUse c ≤ m ∧ c.allInstrs (fun i => !i.isMmx) = true ∧ inames c = [] := by
   rw [calleeSide_iff, calleeOk_iff] at h
-  exact ⟨h.1, h.2.2, inames_of_noIcall h.2.1⟩
+  exact ⟨h.1, h.2.2.1, inames_of_noIcall h.2.1⟩
 
 theorem inames_of_namesIn {c : Prog isa} (h : CodeWalk.namesIn [] c = true) : inames c = [] := by
   rw [← inames_walk]
@@ -110,6 +110,31 @@ theorem all {a b : Prog isa} (h : TFill N a b) (ha : a.allInstrs (fun i => !i.is
   | frame _ _ _ ih =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
 
+theorem icalls_fpOk {m : Nat} (i : Instr) :
+    ∀ ts : List (String × Prog isa), (∀ q ∈ ts, calleeSide q.2 m = true) → fpOk (Code.icalls i ts) = true
+  | [], _ => rfl
+  | q :: ts, h => by
+    have h1 := ((calleeOk_iff _).mp (calleeSide_iff.mp (h q (List.mem_cons_self ..))).2).2.2
+    have h2 := icalls_fpOk i ts fun r hr => h r (List.mem_cons_of_mem _ hr)
+    unfold fpOk at h1 h2 ⊢
+    rw [Code.icalls, CodeWalk.fpWalk_icall, h1, h2]; rfl
+
+/-- `b` leaves the frame pointer to frame records if `a` does. -/
+theorem fpOk_of {a b : Prog isa} (h : TFill N a b) {f : Bool} (ha : fpOk a f = true) : fpOk b f = true := by
+  induction h generalizing f with
+  | block | same => exact ha
+  | @tab m i ts hts =>
+    cases f with
+    | false => exact icalls_fpOk i ts fun q hq => (hts q hq).1
+    | true => cases ha
+  | seq _ _ iha ihb => rw [fpOk_seq, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
+  | ite _ _ _ iha ihb =>
+    simp only [fpOk, CodeWalk.fpWalk_ite, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
+  | loop _ _ ih => simp only [fpOk, CodeWalk.fpWalk_loop, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | call _ _ _ ih => simp only [fpOk, CodeWalk.fpWalk_call, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | frame _ _ _ ih =>
+    simp only [fpOk, CodeWalk.fpWalk_frame, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ha.2.1, ha.2.2.1, ih ha.2.2.2⟩
+
 theorem icalls_inames {m : Nat} (i : Instr) : ∀ ts : List (String × Prog isa),
     (∀ q ∈ ts, calleeSide q.2 m = true ∧ q.1 ∈ N) → ∀ f ∈ X86.inames (Code.icalls i ts), f ∈ N
   | [], _ => by simp [Code.icalls, X86.inames]
@@ -144,9 +169,9 @@ stubs, `a`, given that the names `N` of the implementations are those of the
 tables `ts`. -/
 theorem ok {a b : Prog isa} {ts : List (String × List FnTable)} {W : Nat} (h : TFill N a b)
     (hN : ∀ f ∈ N, f ∈ tableFns ts) (ha : stubSide a W = true) : scrubFSide b ts W = true := by
-  obtain ⟨hs, hm, hp, h4⟩ := of_stubSide ha
+  obtain ⟨hs, hm, hW, hfp⟩ := of_stubSide ha
   exact scrubFSide_iff.mpr ⟨Nat.le_trans h.stack_le hs,
-    List.all_eq_true.mpr fun f hf => decide_eq_true (hN f (h.names f hf)), h.all hm, hp, h4⟩
+    List.all_eq_true.mpr fun f hf => decide_eq_true (hN f (h.names f hf)), h.all hm, hW, h.fpOk_of hfp⟩
 
 end TFill
 

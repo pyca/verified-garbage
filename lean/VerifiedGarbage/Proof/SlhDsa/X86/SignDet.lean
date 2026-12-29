@@ -935,8 +935,8 @@ theorem fn_stackUse {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p =
 theorem body_callee {p : Params} (hp : p = shake_128s ∨ p = shake_128f ∨ p = shake_256s)
     (T : Thash4Impl p.family p.n) (set : String) :
     calleeSide (Impl.SlhDsa.X86.Shake.sign p (Inst.fnsOf p T set)) 128 = true := by
-  obtain ⟨hs, ht, hm, -⟩ := of_scrubFSide (sign_side hp T set)
-  refine calleeSide_iff.mpr ⟨hs, (calleeOk_iff _).mpr ⟨?_, hm⟩⟩
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide (sign_side hp T set)
+  refine calleeSide_iff.mpr ⟨hs, (calleeOk_iff _).mpr ⟨?_, hm, hfp⟩⟩
   rw [← inames_nil_iff, inames_walk, List.eq_nil_iff_forall_not_mem]
   intro f hf
   have := List.all_eq_true.mp ht f hf

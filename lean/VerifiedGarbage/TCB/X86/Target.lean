@@ -105,5 +105,12 @@ would see one per registration module rather than this one (`Rust.printsAs`). -/
   abiPreserved := abiPreserved
   abi := abi
   noResidue := some NoResidue
+  -- The psABI makes the frame pointer optional (§2.2.3, "Register Usage":
+  -- "optionally used as frame pointer"), but a profiler that follows it (Linux
+  -- `perf`) skips the caller of any function that calls others with no record
+  -- of its own. Each exported function keeps one, which is enough to find every
+  -- exported function on the stack; the internal functions it calls are not
+  -- asked to.
+  framesCalls := .exported
 
 end VG.X86

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Aes.X86.VariantProof
+public import VerifiedGarbage.Impl.Aes.X86.Chain
 public import VerifiedGarbage.Proof.Framework.X86.ScrubSide
 public import VerifiedGarbage.Proof.Aes.X86.AesNi.BlocksMain
 public import VerifiedGarbage.Proof.Aes.X86.Sse.Blocks
@@ -91,6 +92,9 @@ structure BlocksImpl where
   decWrittenOk : ∀ s, (Proof.Aes.blocksX86 Spec.Aes.invCipher).pre s → ∀ t s', Exec isa dec.code s t s' →
     ∀ i, decWritten ≤ i → i < 2048 →
       s'.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i) = s.mem ((arg s 4).setWidth 64 + BitVec.ofNat 64 i)
+  /-- An implementation that CBC encryption calls (it has no chain, `Chain.of`) writes in `scratch`, so that
+  the CBC function has the frame record that a function with a call needs (`Impl.AesCbc.X86.Fn.encrypt`). -/
+  encWrittenNe : Impl.Aes.X86.Chain.of enc.name = none → encWritten ≠ 0 := by decide
   /-- What the names of its callers' instances end with (e.g. `_aesni`;
   nothing for the baseline implementation). -/
   suffix : String

@@ -213,6 +213,20 @@ theorem Verified.scrubSel {A : Abi isa} (hA : ScrubAbi A) {sig : Sig}
 
 /-! ## The theorem a registration binds -/
 
+/-- The code as emitted, `c` and then its cleanup (`scrubSel`), leaves the frame pointer to frame records as `c`
+does. -/
+theorem scrubSel_fpSafe {c : Prog isa} (rb n : Nat) (ws : List Nat) (h : fpOk c = true) :
+    (scrubSel rb n ws c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false := by
+  refine fpSafe_seq (fpSafe_of_fpOk h) ?_
+  rw [fpOk_seq, tail_fpOk, Bool.and_true]
+  cases ws with
+  | nil => rfl
+  | cons w ws =>
+    have hb : fpOk (.block (wipeWords (w :: ws))) = true := fpOk_block fun i hi => by
+      obtain ⟨_, -, rfl⟩ := List.mem_map.mp hi
+      exact ⟨rfl, rfl⟩
+    exact fpOk_frame hb
+
 /-- What `scrubSel rb n ws` needs of its frame, within a stack of `stack`
 bytes: a frame size of the model, within the stack, and holding each
 doubleword of `ws`. -/
@@ -276,7 +290,8 @@ registration binds (`verified := …`). -/
 theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) {n W rb : Nat} (ws : List Nat)
     {code : Prog isa} (hpost : PostOut r.contract (retBitsOf r)) (hs : selSide n ws W = true)
     (hres : ∃ hc, (rtaint.check (RTaint.init W 0) (scrubSel rb n ws code) hc).any (RTaint.done rb) = true)
-    (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
+    (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl)
+    (hfp : fpOk code = true := by lit_decide) :
     VerifiedScrubbed target (scrubSel rb n ws code) r.contract rb := by
   subst hc hb
   obtain ⟨hn, hns, hws⟩ := of_selSide hs
@@ -291,7 +306,7 @@ theorem verifiedScrubbedSel {api : Api} (r : Unscrubbed api target) {n W rb : Na
   have h0 : r.stack ≠ 0 := Nat.pos_iff_ne_zero.mp (Nat.lt_of_lt_of_le hn.1 hns)
   exact ⟨hv', RTaint.noResidue_of_verified hv' (sel_pre hA (fun _ _ _ hn h => wf_top hn h) h0)
     (fun _ _ _ _ _ _ _ hj => absurd hj (Nat.not_lt_zero _)) hres, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified hv' (scrubSel_fpSafe _ _ _ hfp)⟩
 
 /-- The stores of `wipeWords ws` write `esp` in none of them. -/
 theorem wipeWords_all : ∀ ws : List Nat, (wipeWords ws).all (fun i => !isa.writesSp i) = true
@@ -314,11 +329,12 @@ theorem scrubSel_spSafe {rb n : Nat} {ws : List Nat} {c : Prog isa}
 /-- What `scrubSel rb n ws` needs of `code`, for code generic over an
 implementation it calls (a variant), proved where the implementation is
 defined, once, as x86-64's `SelScrub` is: that the frame holds the
-doublewords (`selSide`, by `decide`) and that the residue analysis of the
+doublewords (`selSide`, by `decide`), that the code leaves the frame pointer
+to frame records (`fpOk`, by `lit_decide`) and that the residue analysis of the
 code with its cleanup, from `RTaint.init W 0`, ends in `done`
 (`⟨_, by taint_decide_ct⟩`). -/
 def SelScrub (W rb n : Nat) (ws : List Nat) (code : Prog isa) : Prop :=
-  selSide n ws W = true ∧
+  selSide n ws W = true ∧ fpOk code = true ∧
     ∃ hc, (rtaint.check (RTaint.init W 0) (scrubSel rb n ws code) hc).any (RTaint.done rb) = true
 
 /-- `r`'s code followed by `scrubSel rb n ws`, from what the implementation
@@ -328,6 +344,6 @@ theorem SelScrub.scrubbed {api : Api} (r : Unscrubbed api target) {n W rb : Nat}
     {code : Prog isa} (a : SelScrub W rb n ws code) (hpost : PostOut r.contract (retBitsOf r))
     (hc : r.code = code := by rfl) (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrubSel rb n ws code) r.contract rb :=
-  verifiedScrubbedSel r ws hpost a.1 a.2 hc hW hb
+  verifiedScrubbedSel r ws hpost a.1 a.2.2 hc hW hb a.2.1
 
 end VG.X86.Scrub

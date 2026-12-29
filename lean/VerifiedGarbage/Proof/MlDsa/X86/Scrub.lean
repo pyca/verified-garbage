@@ -464,8 +464,8 @@ theorem fwd_side {c : Prog isa} {name : String} {m W : Nat}
     (h4 : (W + Impl.CallWipe.X86.frameSize m + 4) % 4 = 0)
     (h : scrubFSide c [] W = true) :
     scrubFSide (Impl.CallFwd.X86.callFwd m name c) [] (W + Impl.CallWipe.X86.frameSize m + 4) = true := by
-  obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
-  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by omega_using [], h4⟩
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide h
+  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, ⟨by omega_using [], h4⟩, ?_⟩
   · rw [stackUse_callFwd]
     rw [Nat.add_right_comm W]
     exact Nat.add_le_add_right (Nat.add_le_add_right hs 4) _
@@ -476,6 +476,7 @@ theorem fwd_side {c : Prog isa} {name : String} {m W : Nat}
       | nil => rfl
       | cons _ _ ih => rw [List.all_cons, ← ih]
     exact (Bool.and_true _).trans ((congrArg (true && ·) (e _)).trans hc)
+  · exact fpOk_frame (by rw [fpOk_seq, copyArgs_fp, fpOk_call, hfp]; rfl)
 
 
 /-! ### Wiping `scratch`
@@ -489,8 +490,8 @@ private theorem zeroize_noSp : NoSp Impl.Zeroize.X86.zeroize := NoSp.of_all (by 
 private theorem zeroize_stack : stackUse Impl.Zeroize.X86.zeroize ≤ 0 := by lit_decide
 
 private theorem zeroize_side : Impl.Zeroize.X86.zeroize.allInstrs (fun i => !i.isMmx) = true ∧
-    inames Impl.Zeroize.X86.zeroize = [] := by
-  constructor <;> lit_decide
+    inames Impl.Zeroize.X86.zeroize = [] ∧ fpOk Impl.Zeroize.X86.zeroize = true := by
+  refine ⟨?_, ?_, ?_⟩ <;> lit_decide
 
 /-- What `verifiedScrubbedAll` needs of `Fn.wiped`'s code, from its callee's. -/
 theorem wipe_side {c : Prog isa} {name : String} {m j n W : Nat}
@@ -498,9 +499,9 @@ theorem wipe_side {c : Prog isa} {name : String} {m j n W : Nat}
     (h4 : (W + Impl.CallWipe.X86.frameSize m + 4) % 4 = 0)
     (h : scrubFSide c [] W = true) :
     scrubFSide (Impl.MlDsa.X86.Fn.wiped m j n name c) [] (W + Impl.CallWipe.X86.frameSize m + 4) = true := by
-  obtain ⟨hs, ht, hm, -, -⟩ := of_scrubFSide h
-  obtain ⟨hzm, hzi⟩ := zeroize_side
-  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, by omega_using [], h4⟩
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide h
+  obtain ⟨hzm, hzi, hzf⟩ := zeroize_side
+  refine scrubFSide_iff.mpr ⟨?_, ?_, ?_, ⟨by omega_using [], h4⟩, ?_⟩
   · rw [Impl.MlDsa.X86.Fn.wiped, stackUse_callWipe]
     have := zeroize_stack
     rw [Nat.add_right_comm W]
@@ -513,6 +514,7 @@ theorem wipe_side {c : Prog isa} {name : String} {m j n W : Nat}
     simp only [Impl.MlDsa.X86.Fn.wiped, Impl.CallWipe.X86.callWipe, Code.allInstrs, hm, hzm, e, hc,
       Bool.true_and]
     rfl
+  · exact callWipe_fpOk hfp hzf
 
 open VG.Proof.MlDsa.Sign.Wiped (Reads Wipes) in
 /-- Signing's code `body`, verified with `S` bytes of stack, called by `Fn.wiped`, which then zeroes the `n` bytes of
@@ -658,7 +660,7 @@ omit h in
 private theorem core_side {f : Prog isa} (hf : calleeSide f 136 = true) :
     scrubFSide f [] 136 = true := by
   rw [calleeSide_iff, calleeOk_iff] at hf
-  exact scrubFSide_iff.mpr ⟨hf.1, tablesCall_of_noIcall hf.2.1 _, hf.2.2, by decide, by decide⟩
+  exact scrubFSide_iff.mpr ⟨hf.1, tablesCall_of_noIcall hf.2.1 _, hf.2.2.1, by decide, hf.2.2.2⟩
 
 omit h in
 /-- What the cleanups need of the code of the functions of the parameter set `p`. -/

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Aes.X86.BlocksVariant
 public import VerifiedGarbage.Proof.AesEcb.Wipe
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.X86.CallWipe
+public import VerifiedGarbage.Proof.Framework.X86.InRecord
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Zeroize.X86
@@ -313,6 +314,15 @@ theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesEcb.X86.Fn.crypt (ecbFree v.enc v.encWritten) v.enc v.encWritten)
       (Spec.AesEcb.encryptContract X86.abi (ecbStack v.enc v.encWritten)) 0 :=
   encrypt_imp (encrypt_wipes v) id
+
+/-- Where the function calls `b` it has a frame record, and `b`'s own code makes no call. -/
+instance crypt_inRecord {b : Impl.Aes.X86.Blocks} {n : Nat} :
+    InRecordCode (Impl.AesEcb.X86.Fn.crypt (ecbFree b n) b n) where
+  ok := by
+    unfold Impl.AesEcb.X86.Fn.crypt
+    split
+    · next h => exact InRecord.scrub (InRecord.of_noCalls (ecbFree_iff.mp h).2)
+    · exact InRecord.framed
 
 theorem encrypt_public (v : BlocksImpl) :
     Spec.AesEcb.scratchOut.Of X86.abi (Impl.AesEcb.X86.Fn.crypt (ecbFree v.enc v.encWritten) v.enc v.encWritten)

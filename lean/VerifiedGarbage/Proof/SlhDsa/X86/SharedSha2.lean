@@ -85,7 +85,7 @@ theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
       (keyGenSha2_128sApi.contract (X86.abi.withFns (slotNamesKg (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackKg) 0 := by
   have := InstSha2.stack_le T
-  obtain ⟨hd, -, hm, -⟩ := of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")
+  obtain ⟨hd, -, hm, -, hfp⟩ := of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")
   have hv := KeyGenSha2.keyGenBody_verified (f := fnsOf T b "128s") (stkX := T.stack + 72) (by omega) b.cmp
     b.cmpSp b.cmpFp b.cmpStack (InstSha2.xmss_verified T "128s") (InstSha2.xmss_nosp T "128s")
     (InstSha2.xmss_stackUse T "128s") (InstSha2.xmss_fp T "128s")
@@ -93,7 +93,7 @@ theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
     ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (by decide)
     (KeyGenSha2.keyGenBody_nosp b.cmpSp (InstSha2.xmss_nosp T "128s"))
     (by have := (of_scrubFSide (KeyGenSha2.keyGen_side T b "128s")).2.1
-        exact List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using this)) hd hm (by decide)
+        exact List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using this)) hd hm hfp (by decide)
     (by show 4 * (8 + 1) ≤ 44; decide) ?_ ?_ ?_ (keyGen_sat (by decide) _ _) ?_ rfl
     (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _], _ => exact h
@@ -152,10 +152,10 @@ theorem signBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Varian
       (Impl.SlhDsa.X86.SharedSha2.signBody sha2_128s (fnsOf T b "128s") "128s" T.sfx)
       (signSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackS) 32 := by
-  obtain ⟨hd, hn, hm, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
+  obtain ⟨hd, hn, hm, -, hfp⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
   refine verifiedScrubbedSlotted (sig := signSig sha2_128s) (stack := 136) (SignSha2.sign_verified T b "128s")
     ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Nat.le_refl _) (Sign.sign2_nosp (SignSha2.hyp T b "128s"))
-    (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
+    (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm hfp (by decide)
     (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (sign_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
@@ -252,12 +252,12 @@ theorem verifyBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
         (Impl.SlhDsa.X86.FnSha2.vfnsOf "128s" T.sfx))
       (verifySha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackV) 32 := by
-  obtain ⟨hd, hn, hm, -⟩ := of_scrubFSide (VerifySha2.verify_side T b "128s")
+  obtain ⟨hd, hn, hm, -, hfp⟩ := of_scrubFSide (VerifySha2.verify_side T b "128s")
   refine verifiedScrubbedSlotted (sig := verifySig sha2_128s) (stack := 100) (verify_verified T b)
     ((targets_slots _ 8) ▸ slotted_slotted _ _ _ 0) rfl (Nat.le_refl _)
     (VerifyTop.verifyWith_nosp (VerifySha2.body_nosp b.cmpSp (Proof.Pbkdf2.Stream.X86.sha256OK b.stream)
       (InstSha2.forsPk_nosp T "128s") (InstSha2.xmssPk_nosp T "128s")))
-    (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm (by decide)
+    (List.eq_nil_iff_forall_not_mem.mpr (by simpa [tablesCall, tableFns] using hn)) hd hm hfp (by decide)
     (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (verify_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
@@ -328,6 +328,11 @@ theorem entry_noMmx {m k rb W : Nat} {name sfx : String} {ns : List String} {c :
     · rfl
   simp only [Impl.Scrub.X86.scrubAll, Code.allInstrs, Bool.and_eq_true] at hw ⊢
   exact ⟨callFwdS_noMmx hm', hw.2⟩
+
+/-- An entry leaves the frame pointer to frame records where its code does. -/
+theorem entry_fpOk {m k rb W : Nat} {name sfx : String} {ns : List String} {c : Prog isa} (h : fpOk c = true) :
+    fpOk (Impl.Scrub.X86.scrubAll rb W (callFwdS m k ns name (share ns sfx k c))) = true :=
+  Scrub.scrubAll_fpOk rb W (callFwdS_fpOk ((slotted_slotted _ _ c 0).fpOk_of h))
 
 /-- What a frame record around an entry needs of it, from its code's. -/
 theorem entry_frameable {m k rb W n : Nat} {name sfx : String} {ns : List String} {c : Prog isa} (hc : NoSp c)
@@ -601,7 +606,7 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
       (signDeterministicSha2_128sApi.contract (X86.abi.withFns (slotNames (fnsOf T b "128s")))
         Impl.SlhDsa.X86.SharedSha2.stackSd) 32 := by
   open SignDet in
-  obtain ⟨-, -, hm₀, -⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
+  obtain ⟨-, -, hm₀, -, hfp₀⟩ := of_scrubFSide (SignSha2.sign_side T b "128s")
   have hsS := noSp_of_all (sign_spSafe T b)
   have hA : Scrub.ScrubAbi (X86.abi.withFns (slotNames (fnsOf T b "128s"))) :=
     ⟨rfl, fun _ => rfl, fun _ => rfl, rfl, fun _ => rfl, Scrub.ScrubAbi.plain.wf,
@@ -666,7 +671,9 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
             rw [← bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
             exact h'))
   · exact ⟨r.1, r.2, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    have hs : fpOk (Impl.SlhDsa.X86.SharedSha2.sign sha2_128s (fnsOf T b "128s") "128s" T.sfx) = true :=
+      framedWiped_fpOk 8 (entry_fpOk hfp₀)
+    fpSafe_of_verified r.1 (Scrub.scrubAll_fpSafe _ _ (fpOk_frame (by rw [fpOk_seq, fpOk_call, hs]; rfl)))⟩
   · have := entry_noMmx (m := 8) (k := 8) (rb := 32) (W := Impl.SlhDsa.X86.SharedSha2.stackS)
       (name := "vg_slhdsa_sha2_128s_sign_shared") (sfx := T.sfx) (ns := slotNames (fnsOf T b "128s")) hm₀ (by decide)
     simp only [Impl.SlhDsa.X86.Fn.signDetBody, Code.allInstrs, Bool.and_eq_true]
