@@ -61,16 +61,16 @@ def selSite (ro ra rb : Reg) (n : Nat) (l : List Instr) : Option (Nat × List In
 
 /-- The copy of `n` words as the function `name`, its arguments in `o` and `a`. -/
 def copyShared (name : String) (o a : Reg) (n : Nat) : Shared :=
-  { name, body := copyFn o a n 0, dirty := [o, a], heads := (Instr.mov .rax (.reg .rax)).headBit, site := copySite o a n }
+  { name, body := copyFn o a n 0, dirty := [o, a], like := Weierstrass.X86_64.copy n 0 0, site := copySite o a n }
 
 /-- The selection between two values of `n` words as the function `name`, its arguments in `o`, `a` and `b`. -/
 def selShared (name : String) (o a b : Reg) (n : Nat) : Shared :=
-  { name, body := selFn o a b n 0, dirty := [o, a, b], heads := (Instr.mov .rax (.reg .rax)).headBit,
+  { name, body := selFn o a b n 0, dirty := [o, a, b], like := Weierstrass.X86_64.sel n 0 0 0,
     site := selSite o a b n }
 
 /-- `l`, which is the same wherever it stands. -/
 def fixed (name : String) (l : List Instr) : Shared :=
-  { name, body := l, dirty := [], heads := match l with | [] => 0 | i :: _ => i.headBit,
+  { name, body := l, dirty := [], like := l,
     site := fun c => if startsWith l c then some (l.length, []) else none }
 
 end VG.Impl.Outline.X86_64

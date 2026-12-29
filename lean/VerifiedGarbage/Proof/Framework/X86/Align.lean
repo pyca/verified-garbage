@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.TCB.X86.Target
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -58,8 +59,8 @@ theorem verified_align {c : Prog isa} {K : Contract isa} (k : Nat) (h : Verified
 /-- A registered function's proof, for its code with `align k` first. -/
 theorem verifiedScrubbed_align {c : Prog isa} {K : Contract isa} {r : Nat} (k : Nat)
     (h : VerifiedScrubbed target c K r) : VerifiedScrubbed target (.seq (.block [.align k]) c) K r := by
-  obtain ⟨v, n, a, -⟩ := h
-  refine ⟨verified_align k v, ?_, ?_, Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  obtain ⟨v, n, a, fp⟩ := h
+  refine ⟨verified_align k v, ?_, ?_, fpSafe_of_verified (verified_align k v) ⟨fpSafe_of_fpOk (c := .block [.align k]) rfl, fp.sets⟩⟩
   · change NoResidue (.seq (.block [.align k]) c) K r
     unfold NoResidue
     rw [exec_align_seq]

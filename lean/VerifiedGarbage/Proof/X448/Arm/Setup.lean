@@ -23,14 +23,14 @@ namespace VG.Proof.X448.Arm
 
 open VG VG.Arm VG.Impl.X448.Arm VG.Proof.X448.Radix16
 
-def setupRegs : List Reg := [.r3, .r4, .r8, .r0, .r6, .r2]
+def setupRegs : List Reg := [.r3, .r4, .r0, .r6, .r2]
 
 theorem setup_ok {s : State} {base p : Addr} (hc : State.addr (s.gpr .r3) = base)
     (hw : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : (s.gpr .r3).toNat + 8192 ≤ 2 ^ 32) (hp : State.addr (s.gpr .r2) = p) (hfit : (s.gpr .r2).toNat + 56 ≤ 2 ^ 32)
     (hr : ∀ j < 56, InRegions (s.rd ++ s.wr) (off p j) 1)
     (hd : ∀ j < 56, 8192 ≤ ofs base (off p j)) :
     WP isa setup s fun t =>
-      Scr t base ∧ BoundedEnv t.mem base ∧ t.gpr .r8 = s.gpr .r0 ∧
+      Scr t base ∧ BoundedEnv t.mem base ∧
       Keeps setupRegs s t ∧
       Outside base 0 8192 s.mem t.mem ∧ SavedL savedL base s.gpr t.mem ∧
       E t.mem base 0 = toFe (Spec.X448.decodeUCoordinate (Spec.X448.bytesAt s.mem p 56)) ∧
@@ -40,7 +40,7 @@ theorem setup_ok {s : State} {base p : Addr} (hc : State.addr (s.gpr .r3) = base
   refine WP.seq ?_
   change WP isa (.block (setupHeadL ++ (List.range 28).flatMap decodeLimb)) s _
   rw [WP.block_append_iff]
-  refine WP.mono (setupHeadL_ok hc hw hn) fun t ⟨ts, tp, tv, tm, tk⟩ => ?_
+  refine WP.mono (setupHeadL_ok hc hw hn) fun t ⟨ts, tv, tm, tk⟩ => ?_
   refine WP.mono (decodeAll_ok ts (by rw [tk.1 _ (by decide)]; exact hp)
     (by rw [tk.1 _ (by decide)]; exact hfit)
     (by intro j hj; rw [tk.2.1, tk.2.2]; exact hr j hj) hd) fun u ⟨ux, uy, um, uk⟩ => ?_
@@ -58,13 +58,12 @@ theorem setup_ok {s : State} {base p : Addr} (hc : State.addr (s.gpr .r3) = base
   refine WP.mono (initSlots_ok (ts.of_keeps uk (by decide)) ub0 ub3)
     fun v ⟨vb, v0, v1, v2, v3, v4, vw, vm, vk⟩ => ?_
   refine ⟨(ts.of_keeps uk (by decide)).of_keeps vk (by decide), vb,
-    (vk.1 _ (by decide)).trans ((uk.1 _ (by decide)).trans tp),
     (tk.mono ?_).trans ((uk.mono ?_).trans (vk.mono ?_)),
     (tm.mono (by decide) (by decide)).trans ?_,
     (SavedL.outside2 tv um (by decide) (by decide)).outside vm (by decide),
     ?_, v1, v2, v3.trans (uv3.trans v0.symm), v4, vw⟩
   · intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl <;> decide
+    rcases h with rfl | rfl <;> decide
   · intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl <;> decide
   · intro r h; simp only [List.mem_cons, List.not_mem_nil, or_false] at h

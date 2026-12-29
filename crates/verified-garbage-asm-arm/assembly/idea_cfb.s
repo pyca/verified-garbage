@@ -5,6 +5,8 @@
 // gives.
 
 vg_idea_cfb64_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -40,12 +42,12 @@ vg_idea_cfb64_encrypt:
 	mov r2, #1
 	bl {vg_idea_ecb_entry}
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #0]
 	str r9, [r8, #40]
@@ -107,10 +109,13 @@ vg_idea_cfb64_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -150,12 +155,12 @@ vg_idea_cfb64_decrypt:
 	mov r2, #1
 	bl {vg_idea_ecb_entry}
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r8, #48]
 	str r9, [r8, #40]
@@ -217,10 +222,13 @@ vg_idea_cfb64_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_encrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -259,12 +267,12 @@ vg_idea_cfb64_encrypt_final:
 	cmp r9, #0
 	beq 22f
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #0]
 	str r9, [r8, #40]
@@ -277,8 +285,8 @@ vg_idea_cfb64_encrypt_final:
 	add r0, r8, #40
 24:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -339,10 +347,13 @@ vg_idea_cfb64_encrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_decrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -385,12 +396,12 @@ vg_idea_cfb64_decrypt_final:
 	ldr r9, [r6, #4]
 	str r9, [r8, #52]
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r8, #48]
 	str r9, [r8, #40]
@@ -403,8 +414,8 @@ vg_idea_cfb64_decrypt_final:
 	add r0, r8, #40
 24:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -465,5 +476,6 @@ vg_idea_cfb64_decrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

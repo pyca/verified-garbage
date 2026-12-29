@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Weierstrass.HambDec
 public import VerifiedGarbage.Impl.P384.HComb6Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P384
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p384: kernel-checked certificate of the signed comb's tables
 
@@ -742,7 +744,7 @@ def hcomb6Zs : List (List (Nat × Nat)) := [
 theorem hcomb6Checks : hambChecks Spec.P384.curve 32 6 2 384 hcomb6P hcomb6Pw hcomb6Zs Impl.P384.hcomb6 = true := by
   simp only [hambChecks, show hcomb6P = hcombP from rfl,
     ladZero_of_hambChecks hcombChecks, Bool.and_true]
-  decide +kernel
+  lit_decide
 
 theorem hcomb6Ok (hL : Law Spec.P384.curve) :
     HambOk Spec.P384.curve (ptN Spec.P384.curve hcomb6P) 32 6 2 Impl.P384.hcomb6 :=

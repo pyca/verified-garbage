@@ -12,7 +12,7 @@ vg_sha512_compress:
 	str r8, [r3, #208]
 	str r9, [r3, #212]
 	str r10, [r3, #216]
-	str r11, [r3, #220]
+	str lr, [r3, #220]
 	mov r4, r1
 	mov r5, r2
 	cmp r2, #0
@@ -96,9 +96,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #68]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -132,7 +132,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r4, #8]
 	ldr r2, [r4, #12]
@@ -180,9 +180,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #76]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -216,7 +216,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r4, #16]
 	ldr r2, [r4, #20]
@@ -264,9 +264,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #84]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -300,7 +300,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r4, #24]
 	ldr r2, [r4, #28]
@@ -348,9 +348,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #92]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -384,7 +384,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r4, #32]
 	ldr r2, [r4, #36]
@@ -432,9 +432,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #100]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -468,7 +468,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r4, #40]
 	ldr r2, [r4, #44]
@@ -516,9 +516,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #108]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -552,7 +552,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r4, #48]
 	ldr r2, [r4, #52]
@@ -600,9 +600,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #116]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -636,7 +636,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r4, #56]
 	ldr r2, [r4, #60]
@@ -684,9 +684,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #124]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -720,7 +720,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r4, #64]
 	ldr r2, [r4, #68]
@@ -768,9 +768,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #132]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -804,7 +804,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r4, #72]
 	ldr r2, [r4, #76]
@@ -852,9 +852,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #140]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -888,7 +888,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r4, #80]
 	ldr r2, [r4, #84]
@@ -936,9 +936,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #148]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -972,7 +972,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r4, #88]
 	ldr r2, [r4, #92]
@@ -1020,9 +1020,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #156]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -1056,7 +1056,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r4, #96]
 	ldr r2, [r4, #100]
@@ -1104,9 +1104,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #164]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -1140,7 +1140,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r4, #104]
 	ldr r2, [r4, #108]
@@ -1188,9 +1188,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #172]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -1224,7 +1224,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r4, #112]
 	ldr r2, [r4, #116]
@@ -1272,9 +1272,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #180]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -1308,7 +1308,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r4, #120]
 	ldr r2, [r4, #124]
@@ -1356,9 +1356,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #188]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -1392,7 +1392,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r3, #176]
 	ldr r2, [r3, #180]
@@ -1472,9 +1472,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #68]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -1508,7 +1508,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #184]
 	ldr r2, [r3, #188]
@@ -1588,9 +1588,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #76]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -1624,7 +1624,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #64]
 	ldr r2, [r3, #68]
@@ -1704,9 +1704,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #84]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -1740,7 +1740,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #72]
 	ldr r2, [r3, #76]
@@ -1820,9 +1820,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #92]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -1856,7 +1856,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #80]
 	ldr r2, [r3, #84]
@@ -1936,9 +1936,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #100]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -1972,7 +1972,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #88]
 	ldr r2, [r3, #92]
@@ -2052,9 +2052,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #108]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -2088,7 +2088,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #96]
 	ldr r2, [r3, #100]
@@ -2168,9 +2168,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #116]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -2204,7 +2204,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #104]
 	ldr r2, [r3, #108]
@@ -2284,9 +2284,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #124]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -2320,7 +2320,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r3, #112]
 	ldr r2, [r3, #116]
@@ -2400,9 +2400,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #132]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -2436,7 +2436,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #120]
 	ldr r2, [r3, #124]
@@ -2516,9 +2516,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #140]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -2552,7 +2552,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #128]
 	ldr r2, [r3, #132]
@@ -2632,9 +2632,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #148]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -2668,7 +2668,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #136]
 	ldr r2, [r3, #140]
@@ -2748,9 +2748,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #156]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -2784,7 +2784,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #144]
 	ldr r2, [r3, #148]
@@ -2864,9 +2864,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #164]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -2900,7 +2900,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #152]
 	ldr r2, [r3, #156]
@@ -2980,9 +2980,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #172]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -3016,7 +3016,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #160]
 	ldr r2, [r3, #164]
@@ -3096,9 +3096,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #180]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -3132,7 +3132,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #168]
 	ldr r2, [r3, #172]
@@ -3212,9 +3212,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #188]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -3248,7 +3248,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r3, #176]
 	ldr r2, [r3, #180]
@@ -3328,9 +3328,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #68]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -3364,7 +3364,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #184]
 	ldr r2, [r3, #188]
@@ -3444,9 +3444,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #76]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -3480,7 +3480,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #64]
 	ldr r2, [r3, #68]
@@ -3560,9 +3560,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #84]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -3596,7 +3596,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #72]
 	ldr r2, [r3, #76]
@@ -3676,9 +3676,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #92]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -3712,7 +3712,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #80]
 	ldr r2, [r3, #84]
@@ -3792,9 +3792,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #100]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -3828,7 +3828,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #88]
 	ldr r2, [r3, #92]
@@ -3908,9 +3908,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #108]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -3944,7 +3944,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #96]
 	ldr r2, [r3, #100]
@@ -4024,9 +4024,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #116]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -4060,7 +4060,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #104]
 	ldr r2, [r3, #108]
@@ -4140,9 +4140,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #124]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -4176,7 +4176,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r3, #112]
 	ldr r2, [r3, #116]
@@ -4256,9 +4256,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #132]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -4292,7 +4292,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #120]
 	ldr r2, [r3, #124]
@@ -4372,9 +4372,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #140]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -4408,7 +4408,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #128]
 	ldr r2, [r3, #132]
@@ -4488,9 +4488,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #148]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -4524,7 +4524,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #136]
 	ldr r2, [r3, #140]
@@ -4604,9 +4604,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #156]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -4640,7 +4640,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #144]
 	ldr r2, [r3, #148]
@@ -4720,9 +4720,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #164]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -4756,7 +4756,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #152]
 	ldr r2, [r3, #156]
@@ -4836,9 +4836,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #172]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -4872,7 +4872,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #160]
 	ldr r2, [r3, #164]
@@ -4952,9 +4952,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #180]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -4988,7 +4988,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #168]
 	ldr r2, [r3, #172]
@@ -5068,9 +5068,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #188]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -5104,7 +5104,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	mov r6, #0
 22:
@@ -5195,9 +5195,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #68]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -5231,7 +5231,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #184]
 	ldr r2, [r3, #188]
@@ -5320,9 +5320,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #76]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -5356,7 +5356,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #64]
 	ldr r2, [r3, #68]
@@ -5445,9 +5445,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #84]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -5481,7 +5481,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #72]
 	ldr r2, [r3, #76]
@@ -5570,9 +5570,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #92]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -5606,7 +5606,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #80]
 	ldr r2, [r3, #84]
@@ -5695,9 +5695,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #100]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -5731,7 +5731,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #88]
 	ldr r2, [r3, #92]
@@ -5820,9 +5820,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #108]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -5856,7 +5856,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #96]
 	ldr r2, [r3, #100]
@@ -5945,9 +5945,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #116]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -5981,7 +5981,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #104]
 	ldr r2, [r3, #108]
@@ -6070,9 +6070,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #124]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -6106,7 +6106,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	ldr r1, [r3, #112]
 	ldr r2, [r3, #116]
@@ -6195,9 +6195,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #132]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #24]
+	ldr lr, [r3, #24]
 	ldr r12, [r3, #28]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #0]
 	ldr r2, [r3, #4]
@@ -6231,7 +6231,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #56]
 	str r8, [r3, #60]
-	str r11, [r3, #24]
+	str lr, [r3, #24]
 	str r12, [r3, #28]
 	ldr r1, [r3, #120]
 	ldr r2, [r3, #124]
@@ -6320,9 +6320,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #140]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #16]
+	ldr lr, [r3, #16]
 	ldr r12, [r3, #20]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #56]
 	ldr r2, [r3, #60]
@@ -6356,7 +6356,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #48]
 	str r8, [r3, #52]
-	str r11, [r3, #16]
+	str lr, [r3, #16]
 	str r12, [r3, #20]
 	ldr r1, [r3, #128]
 	ldr r2, [r3, #132]
@@ -6445,9 +6445,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #148]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #8]
+	ldr lr, [r3, #8]
 	ldr r12, [r3, #12]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #48]
 	ldr r2, [r3, #52]
@@ -6481,7 +6481,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #40]
 	str r8, [r3, #44]
-	str r11, [r3, #8]
+	str lr, [r3, #8]
 	str r12, [r3, #12]
 	ldr r1, [r3, #136]
 	ldr r2, [r3, #140]
@@ -6570,9 +6570,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #156]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #0]
+	ldr lr, [r3, #0]
 	ldr r12, [r3, #4]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #40]
 	ldr r2, [r3, #44]
@@ -6606,7 +6606,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #32]
 	str r8, [r3, #36]
-	str r11, [r3, #0]
+	str lr, [r3, #0]
 	str r12, [r3, #4]
 	ldr r1, [r3, #144]
 	ldr r2, [r3, #148]
@@ -6695,9 +6695,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #164]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #56]
+	ldr lr, [r3, #56]
 	ldr r12, [r3, #60]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #32]
 	ldr r2, [r3, #36]
@@ -6731,7 +6731,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #24]
 	str r8, [r3, #28]
-	str r11, [r3, #56]
+	str lr, [r3, #56]
 	str r12, [r3, #60]
 	ldr r1, [r3, #152]
 	ldr r2, [r3, #156]
@@ -6820,9 +6820,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #172]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #48]
+	ldr lr, [r3, #48]
 	ldr r12, [r3, #52]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #24]
 	ldr r2, [r3, #28]
@@ -6856,7 +6856,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #16]
 	str r8, [r3, #20]
-	str r11, [r3, #48]
+	str lr, [r3, #48]
 	str r12, [r3, #52]
 	ldr r1, [r3, #160]
 	ldr r2, [r3, #164]
@@ -6945,9 +6945,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #180]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #40]
+	ldr lr, [r3, #40]
 	ldr r12, [r3, #44]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #16]
 	ldr r2, [r3, #20]
@@ -6981,7 +6981,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #8]
 	str r8, [r3, #12]
-	str r11, [r3, #40]
+	str lr, [r3, #40]
 	str r12, [r3, #44]
 	ldr r1, [r3, #168]
 	ldr r2, [r3, #172]
@@ -7070,9 +7070,9 @@ vg_sha512_compress:
 	ldr r10, [r3, #188]
 	adds r7, r7, r9
 	adc r8, r8, r10
-	ldr r11, [r3, #32]
+	ldr lr, [r3, #32]
 	ldr r12, [r3, #36]
-	adds r11, r11, r7
+	adds lr, lr, r7
 	adc r12, r12, r8
 	ldr r1, [r3, #8]
 	ldr r2, [r3, #12]
@@ -7106,7 +7106,7 @@ vg_sha512_compress:
 	adc r8, r8, r1
 	str r7, [r3, #0]
 	str r8, [r3, #4]
-	str r11, [r3, #32]
+	str lr, [r3, #32]
 	str r12, [r3, #36]
 	add r6, r6, #1
 	cmp r6, #2
@@ -7186,6 +7186,6 @@ vg_sha512_compress:
 	ldr r8, [r3, #208]
 	ldr r9, [r3, #212]
 	ldr r10, [r3, #216]
-	ldr r11, [r3, #220]
+	ldr lr, [r3, #220]
 	bx lr
 	.p2align 6

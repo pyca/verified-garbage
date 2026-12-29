@@ -16,7 +16,7 @@ the bytes' lowest bits hold the bytes, and the others do not matter
 (`subWord`).
 
 During the loop over the words `r9` points at the word `Nk` back, `r10` at the
-next, `r11` is its index modulo `Nk`, `r12` is `Nk` and `lr` counts the words
+next, `r4` is its index modulo `Nk`, `r12` is `Nk` and `lr` counts the words
 left; `subWord` keeps the last four in slots meanwhile. The next round constant is in
 slot `rconSlot`.
 -/
@@ -30,7 +30,7 @@ open VG.Arm
 def rconSlot : Nat := 41
 
 /-- The loop's registers that the S-box uses, and their slots. -/
-def loopRegs : List (Reg × Nat) := [(.r10, 42), (.r11, 43), (.r12, 44), (.lr, 45)]
+def loopRegs : List (Reg × Nat) := [(.r10, 42), (.r4, 43), (.r12, 44), (.lr, 45)]
 
 /-- `r0` shifted right by `j`, to `q j`. -/
 def wordSlices : List Instr :=
@@ -59,15 +59,15 @@ def rotWordStep : List Instr := subWord ++ rotTail
 
 /-- One word of the schedule. -/
 def wordBody : Prog isa :=
-  .seq (.block [.cmp .r11 (.imm 0)])
+  .seq (.block [.cmp .r4 (.imm 0)])
     (.seq (.ite .eq (.block rotWordStep)
-        (.seq (.block [.dp .sub (q 1) .r11 (.imm 4), .dp .sub (q 2) .r12 (.imm 8),
+        (.seq (.block [.dp .sub (q 1) .r4 (.imm 4), .dp .sub (q 2) .r12 (.imm 8),
             .dp .orr (q 1) (q 1) (.reg (q 2)), .cmp (q 1) (.imm 0)])
           (.ite .eq (.block subWord) (.block []))))
       (.seq (.block [.ldr (q 1) .r9 0, eorR (q 0) (q 0) (q 1), .str (q 0) .r10 0,
-          .dp .add .r9 .r9 (.imm 4), .dp .add .r10 .r10 (.imm 4), .dp .add .r11 .r11 (.imm 1),
-          .cmp .r11 (.reg .r12)])
-        (.seq (.ite .eq (.block [.mov .r11 (.imm 0)]) (.block []))
+          .dp .add .r9 .r9 (.imm 4), .dp .add .r10 .r10 (.imm 4), .dp .add .r4 .r4 (.imm 1),
+          .cmp .r4 (.reg .r12)])
+        (.seq (.ite .eq (.block [.mov .r4 (.imm 0)]) (.block []))
           (.block [.subs .lr .lr (.imm 1)]))))
 
 /-- One word of the key copied. -/
@@ -77,7 +77,7 @@ def copyBody : List Instr :=
 
 /-- The words' loop set up: `3 Nk + 28` words to go. -/
 def wordSetup : List Instr :=
-  [.dp .sub .r9 .r10 (.reg .r1), .mov .r12 (lsrOp .r1 2), .mov .r11 (.imm 0),
+  [.dp .sub .r9 .r10 (.reg .r1), .mov .r12 (lsrOp .r1 2), .mov .r4 (.imm 0),
    .dp .add .lr .r12 (.shifted .r12 .lsl 1), .dp .add .lr .lr (.imm 28), .mov (q 1) (.imm 1),
    stS rconSlot (q 1)]
 

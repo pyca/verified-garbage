@@ -202,6 +202,34 @@ jne 20b
 pub(crate) mod vg_ed448_r64_base_select;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_challenge_bits.rs"]
+pub(crate) mod vg_ed448_r64_challenge_bits;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_check_equal.rs"]
+pub(crate) mod vg_ed448_r64_check_equal;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_comb_select.rs"]
+pub(crate) mod vg_ed448_r64_comb_select;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_constants.rs"]
+pub(crate) mod vg_ed448_r64_constants;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_decode_sign.rs"]
+pub(crate) mod vg_ed448_r64_decode_sign;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_decode_y.rs"]
+pub(crate) mod vg_ed448_r64_decode_y;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_key_select.rs"]
+pub(crate) mod vg_ed448_r64_key_select;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_r64_point_accept.rs"]
 pub(crate) mod vg_ed448_r64_point_accept;
 
@@ -222,8 +250,20 @@ pub(crate) mod vg_ed448_r64_point_double;
 pub(crate) mod vg_ed448_r64_point_double_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_scalar_bits.rs"]
+pub(crate) mod vg_ed448_r64_scalar_bits;
+
+#[rustfmt::skip]
 #[path = "internal/vg_ed448_r64_table_store.rs"]
 pub(crate) mod vg_ed448_r64_table_store;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_verify_start.rs"]
+pub(crate) mod vg_ed448_r64_verify_start;
+
+#[rustfmt::skip]
+#[path = "internal/vg_ed448_r64_zero.rs"]
+pub(crate) mod vg_ed448_r64_zero;
 
 #[rustfmt::skip]
 #[path = "internal/vg_ed448_scalar_base.rs"]
@@ -266,6 +306,10 @@ pub(crate) mod vg_ed448_verify_equation;
 pub(crate) mod vg_ed448_verify_equation_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_gf448_r64_copy_at.rs"]
+pub(crate) mod vg_gf448_r64_copy_at;
+
+#[rustfmt::skip]
 #[path = "internal/vg_gf448_r64_mul.rs"]
 pub(crate) mod vg_gf448_r64_mul;
 
@@ -288,6 +332,10 @@ pub(crate) mod vg_gf448_r64_sqr;
 #[rustfmt::skip]
 #[path = "internal/vg_gf448_r64_sqr_adx.rs"]
 pub(crate) mod vg_gf448_r64_sqr_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_gf448_r64_sub_at.rs"]
+pub(crate) mod vg_gf448_r64_sub_at;
 
 #[rustfmt::skip]
 #[path = "internal/vg_keccak_absorb_scratch.rs"]

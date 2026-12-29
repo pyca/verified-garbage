@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P384.X86_64.Shared
 meta import VerifiedGarbage.Proof.P384.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -389,8 +390,10 @@ theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : sign
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 96) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64S8, signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem sign_checks_ifma : signP384Ifma.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk_ifma : signP384Ifma.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks_ifma
 
 theorem sign_inlineAll_ifma : (signP384Ifma.joinCallsTo "vg_inv_ifma_pass").inlineAll = signP p384xs mulBaseP384Ifma.inlineAll := by kernel_rfl
 
@@ -408,7 +411,7 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.cur
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_ifma _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_ifma
   have hmx : signP384Ifma.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_ifma))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_ifma)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -416,7 +419,7 @@ theorem sign_x86_ifma (hL : Law Spec.P384.curve) (_hO : PrimeOrder Spec.P384.cur
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_ifma)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -448,21 +451,19 @@ theorem sign_ct_ifma : ConstantTime isa signX86_64S8.pre signX86_64S8.pub signP3
 
 theorem signS_inlineOk_ifma : signP384IfmaS.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead_ifma : Proof.P384.X86_64.Shared.Dead signP384Ifma "vg_ecdsa_p384_sign_k_ifma" := by lit_decide
-
 /-- `sign_call_x86` with AVX512_IFMA. -/
 theorem sign_call_x86_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (hII : InvSoundsI) (s : State) (hs : signX86_64S8.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP384IfmaS s t s' ∧ abiPreserved s s' ∧ signX86_64S8.post s s' :=
   ok_of_inlineAll (k := signX86_64S8) signS_inlineOk_ifma (by decide)
     (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_ifma hL hO hI hII s hs
-      ⟨t, s', Proof.P384.X86_64.Shared.same sign_dead_ifma _ _ _ he, h⟩)
+      ⟨t, s', Proof.P384.X86_64.Shared.same signP384Ifma "vg_ecdsa_p384_sign_k_ifma" _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS8 s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-- Constant time, as `signP384Ifma` is. -/
 theorem signS_ct_ifma (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve)
     (hI : InvSounds) (hII : InvSoundsI) : ConstantTime isa (signX86_64S8.clearN 3).pre signX86_64S8.pub signP384IfmaS :=
-  ConstantTime.outlined sign_inlineOk_ifma signS_inlineOk_ifma (Proof.P384.X86_64.Shared.same sign_dead_ifma) (by decide)
+  ConstantTime.outlined sign_inlineOk_ifma signS_inlineOk_ifma (Proof.P384.X86_64.Shared.same signP384Ifma "vg_ecdsa_p384_sign_k_ifma") (by decide)
     (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_ifma hL hO hI hII s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
     fun _ _ _ _ _ _ h₁ h₂ => sign_ct_ifma _ _ _ _ _ _ h₁.1 h₂.1
 

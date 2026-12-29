@@ -164,7 +164,7 @@ theorem topH_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl 
     {t : Nat} (ht : t < p.k) {x₀ x : State} (hI : SI hE t (2 ^ (p.a - sh p.a)) x₀ x) :
     WP isa (Impl.SlhDsa.Arm.Fors.topHeights ⟨p.n, p.len⟩ p.a t4name ln T.code) x (TopP hE t x) := by
   have hn := hP.n32
-  have hx : TR hE t x := ⟨hI.base, hI.r6, hI.r7, hI.r8, hI.r11⟩
+  have hx : TR hE t x := ⟨hI.base, hI.r6, hI.r7, hI.r8⟩
   have rframe : ∀ {z z' : State}, Frame [⟨at' S (rB p t), p.n⟩] z.mem z'.mem → Frame (topW p S SG t) z.mem z'.mem :=
     fun hf => hf.mono fun r hr => by
       rw [List.mem_singleton.mp hr]; exact List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -204,7 +204,6 @@ structure TL (hE : Entry p σ S SG KP pk a16 sk) (t : Nat) (u : State) : Prop wh
   base : Base hE u
   r7 : u.gpr .r7 = BitVec.ofNat 32 t
   r8 : u.gpr .r8 = SG + BitVec.ofNat 32 (t * tsl p)
-  r11 : u.gpr .r11 = BitVec.ofNat 32 (t * 2 ^ p.a)
   skp : ∀ i < t, bytesAt u.mem (at' SG (i * tsl p)) p.n = skv p sk pk a16 KP (i * 2 ^ p.a + ixOf σ S p i)
   auth : ∀ i < t, ∀ r < p.a, bytesAt u.mem (authR p SG i r).base p.n =
     node p sk pk a16 KP (i * 2 ^ (p.a - r) + sib (ixOf σ S p i) r) r
@@ -223,7 +222,7 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
     WP isa (.seq (.block ([.dp .add .r0 .r4 (.shifted .r7 .lsl 2), .ldr .r6 .r0 Layout.oFidx,
       Impl.SlhDsa.Arm.mov .r0 .r8] : List Instr))
       (.seq (Impl.Words.Arm.zeroLoop .r12 .r0 .r1 (p.n / 4) (p.a + 1)) (.block ([.mov .r9 (.imm 0)] : List Instr)))) u
-      (fun x => SI hE t 0 x x ∧ (∀ g ∈ [Reg.r7, .r8, .r11], x.gpr g = u.gpr g) ∧
+      (fun x => SI hE t 0 x x ∧ (∀ g ∈ [Reg.r7, .r8], x.gpr g = u.gpr g) ∧
         Frame [⟨at' SG (t * tsl p), tsl p⟩] u.mem x.mem) := by
   have hn := hP.n32
   have hk := hP.k33
@@ -291,8 +290,7 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
     simp only [tsl]; rw [Nat.succ_mul] at this; rw [Nat.add_mul, Nat.one_mul]; omega_using [this]
   refine ⟨⟨hb₄, by rw [v₄.other _ (by decide), ku _ (by decide) (by decide) (by decide), v₂'.other _ (by decide), e6],
     by rw [g4 _ (by decide) (by decide) (by decide) (by decide) (by decide), hl.r7], by rw [g4 _ (by decide) (by decide)
-      (by decide) (by decide) (by decide), hl.r8], by rw [v₄.gpr, Nat.zero_mul]; rfl, by rw [g4 _ (by decide) (by decide)
-      (by decide) (by decide) (by decide), hl.r11], fun q hq => ?_, fun r hr => ?_, fun r _ h₂ => ?_,
+      (by decide) (by decide) (by decide), hl.r8], by rw [v₄.gpr, Nat.zero_mul]; rfl, fun q hq => ?_, fun r hr => ?_, fun r _ h₂ => ?_,
     fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩, fun g hg => g4 g (by revert hg; revert g; decide)
       (by revert hg; revert g; decide) (by revert hg; revert g; decide) (by revert hg; revert g; decide)
       (by revert hg; revert g; decide), ?_⟩
@@ -310,28 +308,24 @@ theorem tree0_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht :
 /-- The next tree's counters, and Z set after the last. -/
 theorem treeEnd_ok (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) {t : Nat} (ht : t < p.k) {z : State}
     (hz : TR hE t z) :
-    WP isa (.block (Impl.SlhDsa.Arm.addI .r8 ((p.a + 1) * p.n) .r0 ++ Impl.SlhDsa.Arm.addI .r11 (2 ^ p.a) .r0 ++
+    WP isa (.block (Impl.SlhDsa.Arm.addI .r8 ((p.a + 1) * p.n) .r0 ++
       ([.dp .add .r7 .r7 (.imm 1), .cmp .r7 (.imm (BitVec.ofNat 32 p.k))] : List Instr))) z (fun u => Base hE u ∧ u.mem = z.mem ∧
       u.gpr .r7 = BitVec.ofNat 32 (t + 1) ∧ u.gpr .r8 = SG + BitVec.ofNat 32 ((t + 1) * tsl p) ∧
-      u.gpr .r11 = BitVec.ofNat 32 ((t + 1) * 2 ^ p.a) ∧ u.z = decide (t + 1 = p.k)) := by
+      u.z = decide (t + 1 = p.k)) := by
   have hk := hP.k33
-  rw [List.append_assoc]
-  refine addI_ok (by decide) fun z₁ u₁ => addI_ok (by decide) fun z₂ u₂ => ?_
+  refine addI_ok (by decide) fun z₁ u₁ => ?_
   refine wp_dp (op := .add) (eval_imm (by decide)) fun z₃ u₃ => wp_cmp (eval_imm (Wots4.enc_small (by omega_using [hk])))
     fun z₄ g₄ f₄ => WP.block_nil ?_
   have e7 : z₃.gpr .r7 = BitVec.ofNat 32 (t + 1) := by
     rw [u₃.gpr]; simp only [dpAp]
-    rw [u₂.other _ (by decide) (by decide), u₁.other _ (by decide) (by decide), hz.r7,
+    rw [u₁.other _ (by decide) (by decide), hz.r7,
       show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl, ← BitVec.ofNat_add]
-  refine ⟨((hz.base.same u₁.keep.rd u₁.keep.wr u₁.keep.sp u₁.mem (u₁.other _ (by decide) (by decide))
-      (u₁.other _ (by decide) (by decide))).same u₂.keep.rd u₂.keep.wr u₂.keep.sp u₂.mem
-      (u₂.other _ (by decide) (by decide)) (u₂.other _ (by decide) (by decide))).upd u₃ (by decide) (by decide)
+  refine ⟨(hz.base.same u₁.keep.rd u₁.keep.wr u₁.keep.sp u₁.mem (u₁.other _ (by decide) (by decide))
+      (u₁.other _ (by decide) (by decide))).upd u₃ (by decide) (by decide)
       |>.same f₄.rd f₄.wr f₄.sp f₄.mem (by rw [g₄]) (by rw [g₄]),
-    by rw [f₄.mem, u₃.mem, u₂.mem, u₁.mem], by rw [g₄, e7], ?_, ?_, ?_⟩
-  · rw [g₄, u₃.other _ (by decide), u₂.other _ (by decide) (by decide), u₁.gpr, hz.r8, BitVec.add_assoc,
+    by rw [f₄.mem, u₃.mem, u₁.mem], by rw [g₄, e7], ?_, ?_⟩
+  · rw [g₄, u₃.other _ (by decide), u₁.gpr, hz.r8, BitVec.add_assoc,
       ← BitVec.ofNat_add, show t * tsl p + (p.a + 1) * p.n = (t + 1) * tsl p from (Nat.succ_mul t (tsl p)).symm]
-  · rw [g₄, u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide) (by decide), hz.r11, ← BitVec.ofNat_add,
-      Nat.succ_mul]
   · rw [f₄.z, e7, Levels.z_sub (by omega_using [ht, hk]) (by omega_using [hk])]
 
 /-- Tree `t`. -/
@@ -353,7 +347,7 @@ theorem tree_step (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Imp
     have := Nat.mul_le_mul_right p.n (show r + 1 ≤ p.a by omega_using [hr])
     simp only [tsl]; rw [Nat.succ_mul] at this; rw [Nat.add_mul, Nat.one_mul]; omega_using [this]
   have hnt : p.n ≤ tsl p := by simp only [tsl]; rw [Nat.add_mul, Nat.one_mul]; omega_using []
-  refine WP.mono (treeEnd_ok hP hE ht hz.tr) fun u' ⟨hb', m', r7', r8', r11', z'⟩ => ⟨⟨hb', r7', r8', r11', ?_, ?_, ?_⟩, z'⟩
+  refine WP.mono (treeEnd_ok hP hE ht hz.tr) fun u' ⟨hb', m', r7', r8', z'⟩ => ⟨⟨hb', r7', r8', ?_, ?_, ?_⟩, z'⟩
   · intro i hi
     rw [m']
     by_cases e : i = t

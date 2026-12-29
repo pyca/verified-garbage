@@ -154,8 +154,8 @@ theorem witness_consts {s : State} {stack : Nat} (hsy : s.syms trialSym = 0x1000
 open VG.Proof.X25519.Arm VG.Proof.RsaKeyGen.Arm.Cand in
 /-- The loop starts with exactly the public word count for its width. -/
 theorem init_ok {W : Nat} {s : State} (hw : W < 2 ^ 32) (r9 : s.gpr .r9 = BitVec.ofNat 32 W) :
-    WP isa (.block trialInit) s fun t => VG.Proof.X25519.Arm.Rest [.r1, .r11, .lr] s t ∧
-      t.mem = s.mem ∧ t.gpr .lr = BitVec.ofNat 32 (if 35 ≤ W then 512 else 256) ∧ t.gpr .r11 = 0 := by
+    WP isa (.block trialInit) s fun t => VG.Proof.X25519.Arm.Rest [.r1, .r9, .lr] s t ∧
+      t.mem = s.mem ∧ t.gpr .lr = BitVec.ofNat 32 (if 35 ≤ W then 512 else 256) ∧ t.gpr .r9 = 0 := by
   simp only [trialInit, bigW, List.cons_append, List.nil_append]
   refine wp_subsC (op2_imm (by decide)) fun s3 u3 c3 => wp_movC (op2_imm (by decide)) fun s4 u4 c4 =>
     wp_adc (op2_imm (by decide)) fun s5 u5 => wp_mov (op2_lsl (by decide)) fun s6 u6 =>

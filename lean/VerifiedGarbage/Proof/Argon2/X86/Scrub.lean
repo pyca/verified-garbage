@@ -1,5 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Argon2.X86.Derive.Verified
 public import VerifiedGarbage.Impl.Argon2.X86.Derive
@@ -52,12 +56,18 @@ theorem deriveOut (stack : Nat) :
       have := outLen.isLt
       exact (ho _ (Offset.contains_base _ (by simp only [Elem.size] at *; omega_arith) (by omega_arith))).symm
 
+private theorem derive_local :
+    LocalContract X86.abi Spec.Argon2.deriveSig fun n => Spec.Argon2.deriveContract X86.abi n := by
+  x86_entry_local [Spec.Argon2.deriveSig]
+
 /-- `vg_argon2` as emitted, cleanup included. -/
 theorem derive_scrubbed :
-    VerifiedScrubbed target Impl.Argon2.X86.Fn.derive (Spec.Argon2.deriveContract X86.abi 244) 0 :=
-  verifiedScrubbedAll (api := Spec.Argon2.deriveApi)
-    { code := Impl.Argon2.X86.Derive.derive
-      verified := Proof.Argon2.X86.Derive.deriveShared_verified }
-    (deriveOut _)
+    VerifiedScrubbed target Impl.Argon2.X86.Fn.derive (Spec.Argon2.deriveContract X86.abi (244 + 80)) 0 :=
+  framedWipedOf derive_local (by x86_frame_sat [0, 0, 0, 0, 0, 1, 8, 1, 1, 0, 0, 0, 0, 0, 8, 0, 0, 4] using
+      ⟨by decide, by decide, by decide, by decide, by decide⟩) <|
+    verifiedScrubbedAll (api := Spec.Argon2.deriveApi)
+      { code := Impl.Argon2.X86.Derive.derive
+        verified := Proof.Argon2.X86.Derive.deriveShared_verified }
+      (deriveOut _)
 
 end VG.Proof.Argon2.X86.Scrub

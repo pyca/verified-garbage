@@ -41,8 +41,7 @@ vg_brainpoolp224r1_sqr_mul_mod_p:
 	umulh x2, x1, x17
 	adcs x12, x12, x2
 	mul x1, x8, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	sub x2, x7, x8
 	adds x8, x8, x2
 	ldr x3, [x0, #72]
 	mul x2, x1, x3
@@ -87,8 +86,7 @@ vg_brainpoolp224r1_sqr_mul_mod_p:
 	adcs x12, x12, x2
 	adcs x13, x13, x7
 	mul x1, x9, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	sub x2, x7, x9
 	adds x9, x9, x2
 	ldr x3, [x0, #72]
 	mul x2, x1, x3
@@ -133,8 +131,7 @@ vg_brainpoolp224r1_sqr_mul_mod_p:
 	adcs x13, x13, x2
 	adcs x8, x8, x7
 	mul x1, x10, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	sub x2, x7, x10
 	adds x10, x10, x2
 	ldr x3, [x0, #72]
 	mul x2, x1, x3
@@ -179,8 +176,7 @@ vg_brainpoolp224r1_sqr_mul_mod_p:
 	adcs x8, x8, x2
 	adcs x9, x9, x7
 	mul x1, x11, x6
-	ldr x3, [x0, #64]
-	mul x2, x1, x3
+	sub x2, x7, x11
 	adds x11, x11, x2
 	ldr x3, [x0, #72]
 	mul x2, x1, x3

@@ -17,6 +17,9 @@ import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.PowLit
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # P-521's joint multiplication in nine limbs of 58 bits (AArch64)
@@ -866,7 +869,7 @@ structure J0 (b : Tall) (τ S : Addr) (G Q : Point C) (u v : Nat) (s₀ s : Stat
   o : Jo b τ S G u v s₀
   t : Tbl b 8 Q (look b s₀)
 
-theorem zers_chk : gchk zers [cs] [(46, 56), (144, 196)] [⟨El kE pX cc, .w 8, .k 0⟩, ⟨El kR pN cc, .w 8, .k 0⟩, ⟨El kE pZ cc, .w 8, .k 0⟩] = true := by decide +kernel
+theorem zers_chk : gchk zers [cs] [(46, 56), (144, 196)] [⟨El kE pX cc, .w 8, .k 0⟩, ⟨El kR pN cc, .w 8, .k 0⟩, ⟨El kE pZ cc, .w 8, .k 0⟩] = true := by lit_decide
 
 theorem zers_ok {b : Tall} {m : M} (p : m.g .x0 = b.base) (K : Cst C m) : T b (.block zers) m fun m' => Co C m' (0, 0, 0) ∧ Kw ([(46, 56), (144, 196)] ++ greg) m m' ∧ Cst C m' := by
   refine T.mono (glue zers_chk (by decide) p K (xs := [0]) rfl (by decide) K.1) fun m' ⟨⟨h1, h2, h3⟩, k, K', _⟩ => ⟨⟨h1.to ?_, h2.to ?_, h3.to ?_⟩, k, K'⟩
@@ -923,7 +926,7 @@ structure JR (b : Tall) (a : Ac C) (m m' : M) : Prop where
   z : Two C m' 20 (pj a).2.2
   fr : Kv tR jV (fun j => j < 315) m m'
 
-theorem outN_chk : chk [El kR pN cc] [(.x0, 0, 0)] [(0, 350)] [(126, 135), (4216, 4217)] (Hyb.outH pN 14) [⟨Ls 14 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by decide +kernel
+theorem outN_chk : chk [El kR pN cc] [(.x0, 0, 0)] [(0, 350)] [(126, 135), (4216, 4217)] (Hyb.outH pN 14) [⟨Ls 14 cc, .w 1 0 id, .c 1024 1 0 .nil⟩] = true := by lit_decide
 
 /-- The accumulator's coordinates as limbs. -/
 theorem jout_ok (H : Crv C) (hp : C.p = Hyb.Pr) {m₀ m : M} (l : LM b Q 0 a m₀ m) : T b (.block jout) m fun m' => Bd [4, 5, 6, 14] m' ∧

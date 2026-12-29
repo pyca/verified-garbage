@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.X448.Contract
 public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
 import VerifiedGarbage.Proof.X448.Arm.Bits
 import VerifiedGarbage.Proof.X448.Arm.Finish
+import VerifiedGarbage.Proof.X448.Arm.Restore
+public import VerifiedGarbage.Proof.X25519.Bytes
 import VerifiedGarbage.Proof.X448.Arm.Inv
 public import VerifiedGarbage.Spec.X448.Contract
 public import VerifiedGarbage.TCB.Arm.Target
@@ -125,22 +127,31 @@ theorem E_outside {base : Addr} {o n : Nat} {m m' : Mem} (h : Outside base o n m
 
 /-- What `setup` leaves, for the u-coordinate `u`. -/
 def SetupPost (s₀ : State) (base : Addr) (u : Spec.X448.Fe) (t : State) : Prop :=
-  Scr t base ∧ BoundedEnv t.mem base ∧ t.gpr .r8 = s₀.gpr .r0 ∧
+  Scr t base ∧ BoundedEnv t.mem base ∧
     Keeps setupRegs s₀ t ∧ Outside base 0 8192 s₀.mem t.mem ∧ SavedL savedL base s₀.gpr t.mem ∧
     E t.mem base 0 = u ∧ E t.mem base 1 = 1 ∧ E t.mem base 2 = 0 ∧
     E t.mem base 3 = E t.mem base 0 ∧ E t.mem base 4 = 1 ∧ word t.mem base SWAP = 0
 
-/-- The code after the setup, from the ladder's initial state for the
+/-- What `x448` holds before the encoding: the working space in `r0`, the output's address in `r12`,
+and the result in slot 1. -/
+structure HeadPost (s₀ : State) (base : Addr) (pb : List Byte) (t : State) : Prop where
+  scr : Scr t base
+  bounded : Bounded t.mem base X2
+  saved : SavedL savedL base s₀.gpr t.mem
+  out : t.gpr .r12 = s₀.gpr .r0
+  keeps : ∀ r ∈ [Reg.r10, .r11], t.gpr r = s₀.gpr r
+  wr : t.wr = s₀.wr
+  result : VG.Proof.X25519.leBytes 56 (fe t.mem base X2) =
+    Spec.X448.x448 (Spec.X448.bytesAt s₀.mem (State.addr (s₀.gpr .r1)) 56) pb
+
+/-- The code after the setup and up to the encoding, from the ladder's initial state for the
 u-coordinate `pb`. -/
 theorem afterSetup_ok {s₀ s₁ : State} {base : Addr} {pb : List Byte}
-    (hsr : scalarR s₀ ∈ s₀.rd) (hwo : outR s₀ ∈ s₀.wr)
-    (out_sc : (outR s₀).Disjoint ⟨base, 8192⟩) (scalar_sc : (scalarR s₀).Disjoint ⟨base, 8192⟩)
-    (out_fit : (s₀.gpr .r0).toNat + 56 ≤ 2 ^ 32) (scalar_fit : (s₀.gpr .r1).toNat + 56 ≤ 2 ^ 32)
+    (hsr : scalarR s₀ ∈ s₀.rd) (scalar_sc : (scalarR s₀).Disjoint ⟨base, 8192⟩)
+    (scalar_fit : (s₀.gpr .r1).toNat + 56 ≤ 2 ^ 32)
     (h₁ : SetupPost s₀ base (toFe (Spec.X448.decodeUCoordinate pb)) s₁) :
-    WP isa (afterSetup fv) s₁ fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧
-      Spec.X448.bytesAt s'.mem (State.addr (s₀.gpr .r0)) 56 =
-        Spec.X448.x448 (Spec.X448.bytesAt s₀.mem (State.addr (s₀.gpr .r1)) 56) pb := by
-  obtain ⟨hs₁, b₁, savedOut₁, k₁, o₁, sv₁, x1₁, x2₁, z2₁, x3₁, z3₁, sw₁⟩ := h₁
+    WP isa (afterSetup fv) s₁ (HeadPost s₀ base pb) := by
+  obtain ⟨hs₁, b₁, k₁, o₁, sv₁, x1₁, x2₁, z2₁, x3₁, z3₁, sw₁⟩ := h₁
   have kd : ∀ j < 56, 8192 ≤ ofs base (off (State.addr (s₀.gpr .r1)) j) :=
     fun j hj => far scalar_sc hj (by decide)
   unfold afterSetup
@@ -184,38 +195,22 @@ theorem afterSetup_ok {s₀ s₁ : State} {base : Addr} {pb : List Byte}
   have k26 := L.regs.then (k₅.regs.then k₆.regs)
   have sv₆ := ((SavedL.outside2 sv₂ L.mem (by decide) (by decide)).outside2 k₅.mem (by decide)
     (by decide)).outside2 k₆.mem (by decide) (by decide)
-  have out₆ : s₆.gpr .r8 = s₀.gpr .r0 :=
-    (k26.1 _ (by decide)).trans ((g₂ _ (by decide)).trans savedOut₁)
-  have k06 := k02.then k26
-  have hw₆ : ∀ j < 56, InRegions s₆.wr (off (State.addr (s₀.gpr .r0)) j) 1 := fun j hj =>
-    ⟨outR s₀, by rw [k06.2.2]; exact hwo, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
-  refine WP.mono (finishL_ok (k₆.scr hs₅) b₆ (congrArg State.addr out₆)
-    (by rw [out₆]; exact out_fit) hw₆
-    (fun j hj => far_output out_sc hj) sv₆) fun s' ⟨restored, kf, fm, result⟩ => ?_
-  have kall := k06.then kf
-  refine ⟨?_, ?_⟩
-  · intro r hr
-    simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact restored 0 (by decide)
-    · exact restored 1 (by decide)
-    · exact restored 2 (by decide)
-    · exact restored 3 (by decide)
-    · exact restored 4 (by decide)
-    · exact restored 5 (by decide)
-    · exact kall.1 _ (by decide)
-    · exact restored 7 (by decide)
-    · exact restored 6 (by decide)
-  · rw [result, x448_eq]
+  refine WP.mono (finishHead_ok (k₆.scr hs₅) b₆ sv₆) fun s' ⟨V, out⟩ => ?_
+  have kall := (k02.then k26).then V.keeps
+  refine ⟨V.scr, V.bounded, V.saved, out, fun r hr => ?_, kall.2.2, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> exact kall.1 _ (by decide)
+  · rw [V.result, x448_eq]
     apply congrArg Spec.X448.encodeUCoordinate
     rw [e₆, invEnv_x2, invEnv_eval, e₅]
     simp (config := {decide := true}) only [opSwap, Fun.update_apply, ite_true, ite_false]
     rw [L.x2, L.x3, L.z2, L.z3, cswap_fst, cswap_fst]
 
 
-theorem correct {s₀ : State} (hp : Pre s₀) :
-    WP isa (x448 fv) s₀ fun s' =>
-      (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.X448.x448Arm.post s₀ s' := by
+/-- The code up to the encoding. -/
+theorem head_ok {s₀ : State} (hp : Pre s₀) :
+    WP isa (.seq setup (afterSetup fv)) s₀
+      (HeadPost s₀ (State.addr (s₀.gpr .r3)) (Spec.X448.bytesAt s₀.mem (State.addr (s₀.gpr .r2)) 56)) := by
   obtain ⟨base, hbase⟩ : ∃ b, State.addr (s₀.gpr .r3) = b := ⟨_, rfl⟩
   have hn := hp.sc_fit
   have hw₀ : (⟨base, 8192⟩ : Region) ∈ s₀.wr := by rw [hp.wr, ← hbase]; simp
@@ -223,10 +218,29 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     ⟨pointR s₀, by rw [hp.rd]; simp, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
   have hd : ∀ j < 56, 8192 ≤ ofs base (off (State.addr (s₀.gpr .r2)) j) :=
     fun j hj => far (hbase ▸ hp.point_sc) hj (by decide)
-  rw [x448]
+  rw [hbase]
   exact WP.seq (WP.mono (setup_ok hbase hw₀ hn rfl hp.point_fit hr hd) fun s₁ h₁ =>
-    afterSetup_ok (by rw [hp.rd]; simp) (by rw [hp.wr]; simp) (hbase ▸ hp.out_sc) (hbase ▸ hp.scalar_sc)
-      hp.out_fit hp.scalar_fit h₁)
+    afterSetup_ok (by rw [hp.rd]; simp) (hbase ▸ hp.scalar_sc) hp.scalar_fit h₁)
+
+theorem correct {s₀ : State} (hp : Pre s₀) :
+    WP isa (x448 fv) s₀ fun s' =>
+      (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ Proof.X448.x448Arm.post s₀ s' := by
+  refine WP.seq (WP.mono (head_ok hp) fun v V => ?_)
+  refine WP.mono (finishTail_ok (p := State.addr (s₀.gpr .r0)) (by decide) savedL_inj savedL_mem (by decide)
+    V.scr V.bounded V.saved (by rw [V.out]) (by rw [V.out]; exact hp.out_fit)
+    (fun j hj => ⟨outR s₀, by rw [V.wr, hp.wr]; simp, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩)
+    fun j hj => far_output hp.out_sc hj) fun s' ⟨restored, kf, result⟩ => ⟨fun r hr => ?_, result.trans V.result⟩
+  simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact restored 0 (by decide)
+  · exact restored 1 (by decide)
+  · exact restored 2 (by decide)
+  · exact restored 3 (by decide)
+  · exact restored 4 (by decide)
+  · exact restored 5 (by decide)
+  · exact (kf.1 _ (by decide)).trans (V.keeps _ (by decide))
+  · exact (kf.1 _ (by decide)).trans (V.keeps _ (by decide))
+  · exact restored 6 (by decide)
 
 /-- `vg_x448_base`'s precondition, by name. -/
 structure BasePre (s₀ : State) : Prop where

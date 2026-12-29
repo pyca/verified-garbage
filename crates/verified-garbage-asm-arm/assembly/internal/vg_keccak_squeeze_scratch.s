@@ -49,7 +49,7 @@ vg_keccak_squeeze_scratch:
 	movt r8, #21845
 	ldr r9, [r1, #536]
 	ldr r10, [r1, #532]
-	ldr r11, [r1, #540]
+	ldr lr, [r1, #540]
 	ldr r2, [r1, #0]
 	ldr r3, [r1, #4]
 	eor r12, r3, r2, lsr #1
@@ -609,12 +609,12 @@ vg_keccak_squeeze_scratch:
 29:
 28:
 27:
-	sub r11, r11, r10
+	sub lr, lr, r10
 	str r9, [r1, #536]
 	str r10, [r1, #532]
-	str r11, [r1, #540]
+	str lr, [r1, #540]
 	mvn r12, #0
-	subs r2, r10, r11
+	subs r2, r10, lr
 	adc r12, r12, #0
 	cmp r12, #0
 	bne 26b

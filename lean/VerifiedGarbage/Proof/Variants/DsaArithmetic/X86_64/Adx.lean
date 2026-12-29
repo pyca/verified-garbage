@@ -42,6 +42,7 @@ public import VerifiedGarbage.Impl.Bignum.X86_64.AdxSquare
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxStep
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnVerified
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxCT
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # BMI2/ADX Montgomery arithmetic for DSA: the variant's code and proofs
@@ -67,7 +68,7 @@ slots, and of the complete entry points that call three of them, in one
 declaration. -/
 theorem slotChecks : Slots.entriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name CallMont.adx.name CallMont.adx.body
     CallMont.adx.body = true := by
-  decide +kernel
+  lit_decide
 
 theorem slotOk : Slots.EntriesOk Impl.Scrub.X86_64.VecLevel.sse.level "_adx" CallMont.adx.name CallMont.adx.name CallMont.adx.body
     CallMont.adx.body :=

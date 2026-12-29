@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Bignum.Arm.ZeroCT
 import VerifiedGarbage.Proof.Bignum.Arm.StackCT
+import VerifiedGarbage.Proof.Bignum.Arm.PcEntry
 import VerifiedGarbage.Proof.Bignum.Arm.CrtStageCT
 public import VerifiedGarbage.Proof.Bignum.Arm.PcPush
 import VerifiedGarbage.Proof.Framework.Arm.Frame
@@ -1124,8 +1125,8 @@ theorem pp_loadArgs_ok (x : State) (fit : x.sp.toNat + 76 ≤ 2 ^ 32)
       let v := fun d => x.mem.readW (off (State.addr x.sp) d) 32
       t.gpr .r0 = v 0 ∧ t.gpr .r1 = v 12 ∧ t.gpr .r2 = v 56 ∧ t.gpr .r3 = v 60 ∧ t.gpr .r4 = v 64 ∧
       t.gpr .r5 = v 68 ∧ t.gpr .r6 = v 56 ∧ t.gpr .r7 = v 60 ∧ t.gpr .r8 = v 64 ∧ t.gpr .r9 = v 68 ∧
-      t.gpr .r10 = v 0 ∧ t.gpr .r11 = v 60 ∧ t.gpr .r12 = v 72 ∧ t.mem = x.mem ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] x t := by
+      t.gpr .r10 = v 0 ∧ t.gpr .r12 = v 72 ∧ t.mem = x.mem ∧
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12] x t := by
   unfold loadArgs
   have ld (d : Nat) (hd : d + 4 ≤ 76) := addr_add (a := x.sp) (k := d) (by omega_using [fit, hd])
   refine wp_loadStack (a := off (State.addr x.sp) 0) (by decide) (ld 0 (by decide)) (read 0 (Or.inl (by decide))) fun a1 h1 => ?_
@@ -1147,15 +1148,14 @@ theorem pp_loadArgs_ok (x : State) (fit : x.sp.toNat + 76 ≤ 2 ^ 32)
   refine wp_mov (op2_reg _ _) fun a9 h9 => ?_
   refine wp_mov (op2_reg _ _) fun a10 h10 => ?_
   refine wp_mov (op2_reg _ _) fun a11 h11 => ?_
-  refine wp_mov (op2_reg _ _) fun a12 h12 => ?_
   refine wp_loadStack (a := off (State.addr x.sp) 72) (by decide)
-    (by rw [h12.sp, h11.sp, h10.sp, h9.sp, h8.sp, h7.sp, h6.sp, h5.sp, h4.sp, h3.sp, h2.sp, h1.sp]
+    (by rw [h11.sp, h10.sp, h9.sp, h8.sp, h7.sp, h6.sp, h5.sp, h4.sp, h3.sp, h2.sp, h1.sp]
         exact ld 72 (by decide))
-    (by rw [h12.rd, h12.wr, h11.rd, h11.wr, h10.rd, h10.wr, h9.rd, h9.wr, h8.rd, h8.wr, h7.rd, h7.wr,
+    (by rw [h11.rd, h11.wr, h10.rd, h10.wr, h9.rd, h9.wr, h8.rd, h8.wr, h7.rd, h7.wr,
           h6.rd, h6.wr, h5.rd, h5.wr, h4.rd, h4.wr, h3.rd, h3.wr, h2.rd, h2.wr, h1.rd, h1.wr]
         exact read 72 (Or.inr ⟨by decide, by decide⟩)) fun t h13 => WP.block_nil ?_
-  obtain m12 : a12.mem = x.mem := by
-    rw [h12.mem, h11.mem, h10.mem, h9.mem, h8.mem, h7.mem, h6.mem, h5.mem, h4.mem, h3.mem, h2.mem, h1.mem]
+  obtain m12 : a11.mem = x.mem := by
+    rw [h11.mem, h10.mem, h9.mem, h8.mem, h7.mem, h6.mem, h5.mem, h4.mem, h3.mem, h2.mem, h1.mem]
   obtain g6 : a6.gpr .r0 = x.mem.readW (off (State.addr x.sp) 0) 32 ∧ a6.gpr .r1 = x.mem.readW (off (State.addr x.sp) 12) 32 ∧
       a6.gpr .r2 = x.mem.readW (off (State.addr x.sp) 56) 32 ∧ a6.gpr .r3 = x.mem.readW (off (State.addr x.sp) 60) 32 ∧
       a6.gpr .r4 = x.mem.readW (off (State.addr x.sp) 64) 32 ∧ a6.gpr .r5 = x.mem.readW (off (State.addr x.sp) 68) 32 := by
@@ -1169,38 +1169,36 @@ theorem pp_loadArgs_ok (x : State) (fit : x.sp.toNat + 76 ≤ 2 ^ 32)
     · rw [h6.other .r4 (by decide), h5.gpr, h4.mem, h3.mem, h2.mem, h1.mem]
     · rw [h6.gpr, h5.mem, h4.mem, h3.mem, h2.mem, h1.mem]
   obtain ⟨r0, r1, r2, r3, r4, r5⟩ := g6
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [h13.mem, m12], ?_⟩
-  · rw [h13.other .r0 (by decide), h12.other .r0 (by decide), h11.other .r0 (by decide), h10.other .r0 (by decide),
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [h13.mem, m12], ?_⟩
+  · rw [h13.other .r0 (by decide), h11.other .r0 (by decide), h10.other .r0 (by decide),
       h9.other .r0 (by decide), h8.other .r0 (by decide), h7.other .r0 (by decide), r0]
-  · rw [h13.other .r1 (by decide), h12.other .r1 (by decide), h11.other .r1 (by decide), h10.other .r1 (by decide),
+  · rw [h13.other .r1 (by decide), h11.other .r1 (by decide), h10.other .r1 (by decide),
       h9.other .r1 (by decide), h8.other .r1 (by decide), h7.other .r1 (by decide), r1]
-  · rw [h13.other .r2 (by decide), h12.other .r2 (by decide), h11.other .r2 (by decide), h10.other .r2 (by decide),
+  · rw [h13.other .r2 (by decide), h11.other .r2 (by decide), h10.other .r2 (by decide),
       h9.other .r2 (by decide), h8.other .r2 (by decide), h7.other .r2 (by decide), r2]
-  · rw [h13.other .r3 (by decide), h12.other .r3 (by decide), h11.other .r3 (by decide), h10.other .r3 (by decide),
+  · rw [h13.other .r3 (by decide), h11.other .r3 (by decide), h10.other .r3 (by decide),
       h9.other .r3 (by decide), h8.other .r3 (by decide), h7.other .r3 (by decide), r3]
-  · rw [h13.other .r4 (by decide), h12.other .r4 (by decide), h11.other .r4 (by decide), h10.other .r4 (by decide),
+  · rw [h13.other .r4 (by decide), h11.other .r4 (by decide), h10.other .r4 (by decide),
       h9.other .r4 (by decide), h8.other .r4 (by decide), h7.other .r4 (by decide), r4]
-  · rw [h13.other .r5 (by decide), h12.other .r5 (by decide), h11.other .r5 (by decide), h10.other .r5 (by decide),
+  · rw [h13.other .r5 (by decide), h11.other .r5 (by decide), h10.other .r5 (by decide),
       h9.other .r5 (by decide), h8.other .r5 (by decide), h7.other .r5 (by decide), r5]
-  · rw [h13.other .r6 (by decide), h12.other .r6 (by decide), h11.other .r6 (by decide), h10.other .r6 (by decide),
+  · rw [h13.other .r6 (by decide), h11.other .r6 (by decide), h10.other .r6 (by decide),
       h9.other .r6 (by decide), h8.other .r6 (by decide), h7.gpr, r2]
-  · rw [h13.other .r7 (by decide), h12.other .r7 (by decide), h11.other .r7 (by decide), h10.other .r7 (by decide),
+  · rw [h13.other .r7 (by decide), h11.other .r7 (by decide), h10.other .r7 (by decide),
       h9.other .r7 (by decide), h8.gpr, h7.other .r3 (by decide), r3]
-  · rw [h13.other .r8 (by decide), h12.other .r8 (by decide), h11.other .r8 (by decide), h10.other .r8 (by decide),
+  · rw [h13.other .r8 (by decide), h11.other .r8 (by decide), h10.other .r8 (by decide),
       h9.gpr, h8.other .r4 (by decide), h7.other .r4 (by decide), r4]
-  · rw [h13.other .r9 (by decide), h12.other .r9 (by decide), h11.other .r9 (by decide), h10.gpr,
+  · rw [h13.other .r9 (by decide), h11.other .r9 (by decide), h10.gpr,
       h9.other .r5 (by decide), h8.other .r5 (by decide), h7.other .r5 (by decide), r5]
-  · rw [h13.other .r10 (by decide), h12.other .r10 (by decide), h11.gpr, h10.other .r0 (by decide),
+  · rw [h13.other .r10 (by decide), h11.gpr, h10.other .r0 (by decide),
       h9.other .r0 (by decide), h8.other .r0 (by decide), h7.other .r0 (by decide), r0]
-  · rw [h13.other .r11 (by decide), h12.gpr, h11.other .r3 (by decide), h10.other .r3 (by decide),
-      h9.other .r3 (by decide), h8.other .r3 (by decide), h7.other .r3 (by decide), r3]
   · rw [h13.gpr, m12]
-  · have r1' : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] x a6 :=
+  · have r1' : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12] x a6 :=
       (h1.rest (by decide)).trans ((h2.rest (by decide)).trans ((h3.rest (by decide)).trans
         ((h4.rest (by decide)).trans ((h5.rest (by decide)).trans (h6.rest (by decide))))))
-    obtain r2' : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] a6 a12 :=
+    obtain r2' : Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12] a6 a11 :=
       (h7.rest (by decide)).trans ((h8.rest (by decide)).trans ((h9.rest (by decide)).trans
-        ((h10.rest (by decide)).trans ((h11.rest (by decide)).trans (h12.rest (by decide))))))
+        ((h10.rest (by decide)).trans (h11.rest (by decide)))))
     exact r1'.trans (r2'.trans (h13.rest (by decide)))
 
 theorem pp_preWords {s : State} (h : PpFnInput s) : (s.gpr .r1).toNat = ppPreWords (ppGeometry s) := by
@@ -1311,7 +1309,6 @@ structure PpLoaded (s : State) (P : Nat) (x : State) : Prop where
   r8 : x.gpr .r8 = stackArg s 2
   r9 : x.gpr .r9 = stackArg s 3
   r10 : x.gpr .r10 = s.gpr .r0
-  r11 : x.gpr .r11 = stackArg s 1
   r12 : x.gpr .r12 = stackArg s 4
 
 theorem pp_load_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLayout s B P) (w : State)
@@ -1359,19 +1356,19 @@ theorem pp_load_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
       rw [show 56 + (d - 56) = d by omega_using [high]] at e
       rw [e, restW.rd]
       exact ⟨_, List.mem_append_left _ h.argRead, Offset.contains_base _ (by omega_using [hd]) (by omega_using [hd])⟩
-  rintro x ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, memX, restX⟩
-  dsimp only at x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12
+  rintro x ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x12, memX, restX⟩
+  dsimp only at x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x12
   have sv (r : Reg) (d : Nat) (hr : (r, d) ∈ pcAllSaved) :
       w.mem.readW (off (State.addr w.sp) d) 32 = s.gpr r := savedW (r, d) hr
   rw [sv .r0 0 (by decide)] at x0 x10
   rw [sv .r3 12 (by decide)] at x1
   rw [show (56 : Nat) = 56 + 4 * 0 from rfl, argW 0 (by decide)] at x2 x6
-  rw [show (60 : Nat) = 56 + 4 * 1 from rfl, argW 1 (by decide)] at x3 x7 x11
+  rw [show (60 : Nat) = 56 + 4 * 1 from rfl, argW 1 (by decide)] at x3 x7
   rw [show (64 : Nat) = 56 + 4 * 2 from rfl, argW 2 (by decide)] at x4 x8
   rw [show (68 : Nat) = 56 + 4 * 3 from rfl, argW 3 (by decide)] at x5 x9
   rw [show (72 : Nat) = 56 + 4 * 4 from rfl, argW 4 (by decide)] at x12
   refine ⟨(restW.mono (by decide)).trans (restX.mono (by decide)), by rw [memX]; exact hw.frame, by rw [memX]; exact hw.zero,
-    by rw [memX, restX.sp]; exact savedW, x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12⟩
+    by rw [memX, restX.sp]; exact savedW, x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x12⟩
 
 /-! ### The CRT's stack arguments pushed, and its register arguments -/
 
@@ -1400,15 +1397,25 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
   have restX := hx.rest
   obtain spX : x.sp = s.sp - BitVec.ofNat 32 56 := by rw [restX.sp]; rfl
   obtain spXnat : x.sp.toNat = s.sp.toNat - 56 := by rw [spX, FrameStack.sub_toNat' (by omega_using [stackFit])]
-  obtain frameY0 : Frame [⟨B + BitVec.ofNat 64 56, 56⟩] x.mem (pcPushed x).mem := by
+  obtain framePush : Frame [⟨B + BitVec.ofNat 64 56, 56⟩] x.mem (pcPushed x).mem := by
     have := FrameStack.pushed_frameA
       (rs := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]) (s := x) (by show 56 ≤ _; omega_using [stackFit, spXnat])
     unfold FrameStack.belowA at this
     rw [show 4 * List.length [Reg.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr] = 56
       from rfl, spX, L.a2] at this
     exact this
+  obtain addrZ : State.addr (pcPushed x).sp = B + BitVec.ofNat 64 56 := by
+    change State.addr (x.sp - BitVec.ofNat 32 56) = _; rw [spX, L.a2]
+  let m := (pcPushed x).mem.writeW (off (State.addr (pcPushed x).sp) 44) (x.gpr .r3)
+  obtain frameY0 : Frame [⟨B + BitVec.ofNat 64 56, 56⟩] x.mem m := by
+    have store : Frame [⟨B + BitVec.ofNat 64 56, 56⟩] (pcPushed x).mem
+        ((pcPushed x).mem.writeW (off (State.addr (pcPushed x).sp) 44) (x.gpr .r3)) := by
+      apply (Frame.refl _ _).writeW (List.mem_singleton_self _)
+      rw [addrZ]
+      exact Offset.contains_base _ (by decide) (by decide)
+    exact framePush.trans store
   have outerY0 (d : Nat) (hd : d + 4 ≤ 56) :
-      (pcPushed x).mem.readW (off (State.addr (pcPushed x).sp) (56 + d)) 32 = x.mem.readW (off (State.addr x.sp) d) 32 := by
+      m.readW (off (State.addr (pcPushed x).sp) (56 + d)) 32 = x.mem.readW (off (State.addr x.sp) d) 32 := by
     rw [public_push_argOffset (by omega_using [stackFit, spXnat]) d]
     refine frameY0.readW (r := ⟨off (State.addr x.sp) d, 4⟩) (Region.contains_self _ _) ?_ (by decide)
     intro r hr; simp only [List.mem_singleton] at hr; subst r
@@ -1425,23 +1432,32 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
     rw [restX.wr, spX]; exact List.mem_cons_self
   obtain sp0 : (pcPushed x).sp.toNat + 112 ≤ 2 ^ 32 := by
     change (x.sp - BitVec.ofNat 32 56).toNat + 112 ≤ _; rw [FrameStack.sub_toNat' (by omega_using [stackFit, spXnat])]; omega_using [spXnat]
-  refine wp_loadStack (a := off (State.addr (pcPushed x).sp) (56 + 0)) (by decide) (addr_add (by omega_using [sp0])) (rd0 0 (by decide))
-    fun y1 c1 => ?_
+  refine wp_stackAddr (by decide) fun y0 c0 => ?_
+  refine VG.Proof.X25519.Arm.wp_str (a := off (State.addr (pcPushed x).sp) 44) (by decide)
+    (by rw [c0.gpr, BitVec.add_zero]; exact addr_add (by omega_using [sp0]))
+    (by rw [c0.wr]; exact ⟨_, List.mem_cons_self, Offset.contains_base _ (by decide) (by decide)⟩) fun z cz => ?_
+  obtain memZ : z.mem = m := by rw [cz.mem, c0.mem, c0.other .r3 (by decide)]; rfl
+  obtain spZ : z.sp = (pcPushed x).sp := cz.sp.trans c0.sp
+  obtain rdZ : z.rd = (pcPushed x).rd := cz.rd.trans c0.rd
+  obtain wrZ : z.wr = (pcPushed x).wr := cz.wr.trans c0.wr
+  refine wp_loadStack (a := off (State.addr (pcPushed x).sp) (56 + 0)) (by decide)
+    (by rw [spZ]; exact addr_add (by omega_using [sp0])) (by rw [rdZ, wrZ]; exact rd0 0 (by decide)) fun y1 c1 => ?_
   refine wp_loadStack (a := off (State.addr (pcPushed x).sp) (56 + 8)) (by decide)
-    (by rw [c1.sp]; exact addr_add (by omega_using [sp0])) (by rw [c1.rd, c1.wr]; exact rd0 8 (by decide)) fun y2 c2 => ?_
+    (by rw [c1.sp, spZ]; exact addr_add (by omega_using [sp0])) (by rw [c1.rd, c1.wr, rdZ, wrZ]; exact rd0 8 (by decide))
+    fun y2 c2 => ?_
   refine wp_loadStack (a := off (State.addr (pcPushed x).sp) (56 + 12)) (by decide)
-    (by rw [c2.sp, c1.sp]; exact addr_add (by omega_using [sp0])) (by rw [c2.rd, c2.wr, c1.rd, c1.wr]; exact rd0 12 (by decide))
-    fun y c3 => WP.block_nil ?_
-  obtain memY : y.mem = (pcPushed x).mem := by rw [c3.mem, c2.mem, c1.mem]
-  obtain spY : y.sp = (pcPushed x).sp := by rw [c3.sp, c2.sp, c1.sp]
+    (by rw [c2.sp, c1.sp, spZ]; exact addr_add (by omega_using [sp0]))
+    (by rw [c2.rd, c2.wr, c1.rd, c1.wr, rdZ, wrZ]; exact rd0 12 (by decide)) fun y c3 => WP.block_nil ?_
+  obtain memY : y.mem = m := by rw [c3.mem, c2.mem, c1.mem, memZ]
+  obtain spY : y.sp = (pcPushed x).sp := by rw [c3.sp, c2.sp, c1.sp, spZ]
   obtain y0 : y.gpr .r0 = s.gpr .r0 := by
-    rw [c3.other .r0 (by decide), c2.other .r0 (by decide), c1.gpr, outerY0 0 (by decide)]
+    rw [c3.other .r0 (by decide), c2.other .r0 (by decide), c1.gpr, memZ, outerY0 0 (by decide)]
     exact outerW .r0 0 (by decide)
   obtain y2 : y.gpr .r2 = s.gpr .r2 := by
-    rw [c3.other .r2 (by decide), c2.gpr, c1.mem, outerY0 8 (by decide)]
+    rw [c3.other .r2 (by decide), c2.gpr, c1.mem, memZ, outerY0 8 (by decide)]
     exact outerW .r2 8 (by decide)
   obtain y3 : y.gpr .r3 = s.gpr .r3 := by
-    rw [c3.gpr, c2.mem, c1.mem, outerY0 12 (by decide)]
+    rw [c3.gpr, c2.mem, c1.mem, memZ, outerY0 12 (by decide)]
     exact outerW .r3 12 (by decide)
   obtain spY' : y.sp = s.sp - BitVec.ofNat 32 56 - BitVec.ofNat 32 56 := by rw [spY, ← spX]; rfl
   obtain addrY : State.addr y.sp = B + BitVec.ofNat 64 56 := by rw [spY', L.a2]
@@ -1451,11 +1467,12 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
     rw [spY', FrameStack.sub_toNat' (by rw [FrameStack.sub_toNat' (by omega_using [stackFit])]; omega_using [stackFit]),
       FrameStack.sub_toNat' (by omega_using [stackFit])]; omega_using []
   obtain wrY : y.wr = ⟨State.addr y.sp, 56⟩ :: ⟨State.addr (s.sp - BitVec.ofNat 32 56), 56⟩ :: s.wr := by
-    rw [c3.wr, c2.wr, c1.wr, spY]; change ⟨_, 56⟩ :: x.wr = _; rw [restX.wr]; rfl
-  obtain rdY : y.rd = s.rd := by rw [c3.rd, c2.rd, c1.rd]; change x.rd = _; rw [restX.rd]; rfl
-  have slotY (r : Reg) (d : Nat) (hr : (r, d) ∈ pcAllSaved) :
+    rw [c3.wr, c2.wr, c1.wr, wrZ, spY]; change ⟨_, 56⟩ :: x.wr = _; rw [restX.wr]; rfl
+  obtain rdY : y.rd = s.rd := by rw [c3.rd, c2.rd, c1.rd, rdZ]; change x.rd = _; rw [restX.rd]; rfl
+  have slotY (r : Reg) (d : Nat) (hr : (r, d) ∈ pcAllSaved) (hd : d + 4 ≤ 44 ∨ d = 48) :
       y.mem.readW (off (State.addr y.sp) d) 32 = x.gpr r := by
-    rw [memY, spY]; exact pc_push_saved x (by omega_using [stackFit, spXnat]) (r, d) hr
+    rw [memY, spY, Mem.readW_writeW_sep (Offset.sep _ (by omega_using [hd]) (by omega_using [hd]) (by decide)) (by decide)]
+    exact pc_push_saved x (by omega_using [stackFit, spXnat]) (r, d) hr
   obtain frameSY : Frame [⟨B + BitVec.ofNat 64 112, 56⟩, ⟨State.addr (s.gpr .r0), 8 * P⟩,
       ⟨B + BitVec.ofNat 64 56, 56⟩] s.mem y.mem := by
     obtain f2 : Frame [⟨B + BitVec.ofNat 64 112, 56⟩, ⟨State.addr (s.gpr .r0), 8 * P⟩,
@@ -1521,7 +1538,7 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
       pointer := ?_
       length := ?_
       r2 := fun _ ha => by cases ha
-      workspaceArg := by rw [slotY .r12 48 (by decide), hx.r12]; rfl
+      workspaceArg := by rw [slotY .r12 48 (by decide) (by decide), hx.r12]; rfl
       stackWorkspace := by rw [belowY]; exact wsD.sub_left (Region.sub_prefix (by decide))
       argsWorkspace := by rw [addrY]; exact wsD.sub_left (stackSub 56 (by decide))
       stackSource := ?_
@@ -1581,34 +1598,34 @@ theorem pp_call_ok (s : State) (h : PpFnInput s) {B : Addr} {P : Nat} (L : PpLay
       rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 from by omega_using []) with
         rfl | rfl | rfl | rfl | rfl | rfl
       · change y.mem.readW (off (State.addr y.sp) 0) 32 = _
-        rw [slotY .r0 0 (by decide), hx.r0]; rfl
+        rw [slotY .r0 0 (by decide) (by decide), hx.r0]; rfl
       · change y.mem.readW (off (State.addr y.sp) 8) 32 = _
-        rw [slotY .r2 8 (by decide), hx.r2]; rfl
+        rw [slotY .r2 8 (by decide) (by decide), hx.r2]; rfl
       · change y.mem.readW (off (State.addr y.sp) 16) 32 = _
-        rw [slotY .r4 16 (by decide), hx.r4]; rfl
+        rw [slotY .r4 16 (by decide) (by decide), hx.r4]; rfl
       · change y.mem.readW (off (State.addr y.sp) 24) 32 = _
-        rw [slotY .r6 24 (by decide), hx.r6]; rfl
+        rw [slotY .r6 24 (by decide) (by decide), hx.r6]; rfl
       · change y.mem.readW (off (State.addr y.sp) 32) 32 = _
-        rw [slotY .r8 32 (by decide), hx.r8]; rfl
+        rw [slotY .r8 32 (by decide) (by decide), hx.r8]; rfl
       · change y.mem.readW (off (State.addr y.sp) 40) 32 = _
-        rw [slotY .r10 40 (by decide), hx.r10]; rfl
+        rw [slotY .r10 40 (by decide) (by decide), hx.r10]; rfl
     · intro i
       rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 from by omega_using []) with
         rfl | rfl | rfl | rfl | rfl | rfl
       · change y.mem.readW (off (State.addr y.sp) 4) 32 = _
-        rw [slotY .r1 4 (by decide), hx.r1]; simp [ppGeometry, CrtGeometry.sourceLength]
+        rw [slotY .r1 4 (by decide) (by decide), hx.r1]; simp [ppGeometry, CrtGeometry.sourceLength]
       · change y.mem.readW (off (State.addr y.sp) 12) 32 = _
-        rw [slotY .r3 12 (by decide), hx.r3]; simp [ppGeometry, CrtGeometry.sourceLength]
+        rw [slotY .r3 12 (by decide) (by decide), hx.r3]; simp [ppGeometry, CrtGeometry.sourceLength]
       · change y.mem.readW (off (State.addr y.sp) 20) 32 = _
-        rw [slotY .r5 20 (by decide), hx.r5]
+        rw [slotY .r5 20 (by decide) (by decide), hx.r5]
         change _ = BitVec.ofNat 32 (stackArg s 3).toNat; simp
       · change y.mem.readW (off (State.addr y.sp) 28) 32 = _
-        rw [slotY .r7 28 (by decide), hx.r7]; simp [ppGeometry, CrtGeometry.sourceLength]
+        rw [slotY .r7 28 (by decide) (by decide), hx.r7]; simp [ppGeometry, CrtGeometry.sourceLength]
       · change y.mem.readW (off (State.addr y.sp) 36) 32 = _
-        rw [slotY .r9 36 (by decide), hx.r9]
+        rw [slotY .r9 36 (by decide) (by decide), hx.r9]
         change _ = BitVec.ofNat 32 (stackArg s 3).toNat; simp
       · change y.mem.readW (off (State.addr y.sp) 44) 32 = _
-        rw [slotY .r11 44 (by decide), hx.r11]; simp [ppGeometry, CrtGeometry.sourceLength]
+        rw [memY, spY, Mem.readW_writeW_self32, hx.r3]; simp [ppGeometry, CrtGeometry.sourceLength]
     · intro i
       rw [belowY]
       rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 from by omega_using []) with
@@ -1860,7 +1877,7 @@ theorem pp_loadArgs_ct : RelCT isa (fun s t => s.sp = t.sp) (.block loadArgs) (f
     stackLoads_ct [(.r0, 0), (.r1, 12), (.r2, 56), (.r3, 60), (.r4, 64), (.r5, 68)]
   have movs : RelCT isa (fun s t => s.sp = t.sp)
       (.block [.mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .mov .r8 (.reg .r4), .mov .r9 (.reg .r5),
-        .mov .r10 (.reg .r0), .mov .r11 (.reg .r3)]) (fun s t => s.sp = t.sp) := by
+        .mov .r10 (.reg .r0)]) (fun s t => s.sp = t.sp) := by
     apply relCT_keep_sp (sp := fun _ _ h => h)
     apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
     intro s t _
@@ -1869,7 +1886,30 @@ theorem pp_loadArgs_ct : RelCT isa (fun s t => s.sp = t.sp) (.block loadArgs) (f
     (l₁ := ([.ldrSp .r0 0, .ldrSp .r1 12, .ldrSp .r2 56, .ldrSp .r3 60, .ldrSp .r4 64, .ldrSp .r5 68] : List Instr))
     (loads.seq (RelCT.block_append (M := isa)
       (l₁ := ([.mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .mov .r8 (.reg .r4), .mov .r9 (.reg .r5),
-        .mov .r10 (.reg .r0), .mov .r11 (.reg .r3)] : List Instr)) (movs.seq (loadStack_ct .r12 72))))
+        .mov .r10 (.reg .r0)] : List Instr)) (movs.seq (loadStack_ct .r12 72))))
+
+theorem pp_callArgs_ct : RelCT isa (fun s t => s.sp = t.sp) (.block callArgs) (fun s t => s.sp = t.sp) := by
+  have addr : RelCT isa (fun s t => s.sp = t.sp) (.block [.addSp .r12 0])
+      (fun s t => s.gpr .r12 = t.gpr .r12 ∧ s.sp = t.sp) := by
+    have trace : RelCT isa (fun s t => s.sp = t.sp) (.block [.addSp .r12 0]) (fun _ _ => True) := by
+      apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
+      intro s t _
+      exact Taint.agree_ofRegs (by simp)
+    have wp (s : State) : WP isa (.block [.addSp .r12 0]) s (fun t => t.gpr .r12 = s.sp) :=
+      wp_stackAddr (by decide) fun t moved => WP.block_nil (by simpa only [BitVec.add_zero] using moved.gpr)
+    have paired := (relCT_keep_sp trace (fun _ _ h => h)).wpDep (fun s t _ => ⟨wp s, wp t⟩)
+    intro s t tr1 tr2 u v h e1 e2
+    obtain ⟨leak, sp, a, b, eq, hu, hv⟩ := paired s t tr1 tr2 u v h e1 e2
+    exact ⟨leak, hu.trans (eq.trans hv.symm), sp⟩
+  have store : RelCT isa (fun s t => s.gpr .r12 = t.gpr .r12 ∧ s.sp = t.sp) (.block [.str .r3 .r12 44])
+      (fun s t => s.sp = t.sp) := by
+    apply relCT_keep_sp (sp := fun _ _ h => h.2)
+    apply RelCT.taint (A := taint) (Taint.ofRegs [.r12]) _ (by taint_decide)
+    intro s t h
+    exact Taint.agree_ofRegs (by simpa using h.1)
+  exact RelCT.block_append (M := isa) (l₁ := ([.addSp .r12 0] : List Instr)) (addr.seq
+    (RelCT.block_append (M := isa) (l₁ := ([.str .r3 .r12 44] : List Instr))
+      (store.seq (stackLoads_ct [(.r0, 56), (.r2, 64), (.r3, 68)]))))
 
 theorem pp_argsFrame_ct (A : CallOp) (D : CallDbl) (s0 t0 : State) (hs : PpFnInput s0) (ht : PpFnInput t0) {B : Addr} {P : Nat}
     (Ls : PpLayout s0 B P) (Lt : PpLayout t0 B P) (geo : ppGeometry s0 = ppGeometry t0)
@@ -1892,7 +1932,7 @@ theorem pp_argsFrame_ct (A : CallOp) (D : CallDbl) (s0 t0 : State) (hs : PpFnInp
   subst ex; subst ey
   have callCT : RelCT isa (fun a b => a = pcPushed x ∧ b = pcPushed y ∧ a.sp = b.sp) (.block callArgs)
       (fun _ _ => True) :=
-    (stackLoads_ct [(.r0, 56), (.r2, 64), (.r3, 68)]).mono (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
+    pp_callArgs_ct.mono (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
   have frameCT : RelCT isa (fun a b => PpCalled s0 B P a ∧ PpCalled t0 B P b ∧ a.sp = b.sp) (crtFrame A.op D.dbl)
       (fun _ _ => True) := by
     refine (pp_crtFrame_ct A D (g := ppGeometry s0) bytes).mono ?_ (fun _ _ _ => trivial)

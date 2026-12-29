@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.X448.Contract
 public import VerifiedGarbage.Proof.X448.X86_64.Main
 import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
@@ -56,7 +57,9 @@ def satState : State where
 theorem baseline_keepsX : SqrKeepsX Impl.X448.X86_64.baseline := by
   unfold SqrKeepsX; lit_decide
 
-theorem x448_inlineOk : Impl.X448.X86_64.x448.InlineOkN 2 = true := by lit_decide
+theorem x448_checks : Impl.X448.X86_64.x448.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
+theorem x448_inlineOk : Impl.X448.X86_64.x448.InlineOkN 2 = true := Code.inlineOkN_of_B x448_checks
 
 theorem x448_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448Flat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
@@ -65,7 +68,7 @@ theorem x448_ok (s : State) (hs : Proof.X448.x448X86_64.pre s) :
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (Pre.of s hs)
   have he' := x448With_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
+    (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB x448_checks))) he' h.1, h.2⟩
 
 /-- The code without its displacements: from a taint that knows no region
 bases, the analysis does not read them (`Proof/Framework/X86_64/TaintErase.lean`),
@@ -128,7 +131,9 @@ def satBaseState : State where
   rd := [⟨0x2000, 56⟩]
   wr := [⟨0x1000, 56⟩, ⟨0x4000, 8192⟩]
 
-theorem x448Base_inlineOk : Impl.X448.X86_64.x448Base.InlineOkN 2 = true := by lit_decide
+theorem x448Base_checks : Impl.X448.X86_64.x448Base.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
+theorem x448Base_inlineOk : Impl.X448.X86_64.x448Base.InlineOkN 2 = true := Code.inlineOkN_of_B x448Base_checks
 
 theorem x448Base_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
     ∃ t s', Exec isa (Impl.X448.X86_64.x448BaseFlat Impl.X448.X86_64.baseline Impl.X448.X86_64.baselineCall "").inlineAll s t s' ∧ abiPreserved s s' ∧
@@ -137,7 +142,7 @@ theorem x448Base_ok (s : State) (hs : Proof.X448.x448BaseX86_64.pre s) :
     (keepField_ok baselineCall_ok baselineCall_scal fun hs _ _ ho ha => baseline_ok.a24 hs ho ha) "" (BasePre.of s hs)
   have he' := x448BaseWith_same baselineParts_flat _ _ _ _ he
   exact ⟨t, s', he, abiPreserved_of_exec (c := Impl.X448.X86_64.x448Base.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide)) he' h.1, h.2⟩
+    (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB x448Base_checks))) he' h.1, h.2⟩
 
 /-- `x448Erased` for `vg_x448_base`. -/
 def x448BaseErased : Prog isa := Code.erase Impl.X448.X86_64.x448Base

@@ -31,10 +31,10 @@ theorem rowCarry_ok (s : State) (lo hi : Addr)
     (hhi : State.addr (s.gpr .r0 + BitVec.ofNat 32 4) = hi)
     (wl : InRegions s.wr lo 4) (wh : InRegions s.wr hi 4)
     (hfit : (s.mem.readW lo 32).toNat + (s.mem.readW hi 32).toNat * 2 ^ 32 +
-      (s.gpr .r11).toNat < 2 ^ 64) :
+      (s.gpr .r5).toNat < 2 ^ 64) :
     WP isa rowCarry s fun t =>
       (t.gpr .r3).toNat + (t.gpr .r4).toNat * 2 ^ 32 =
-        (s.mem.readW lo 32).toNat + (s.mem.readW hi 32).toNat * 2 ^ 32 + (s.gpr .r11).toNat ∧
+        (s.mem.readW lo 32).toNat + (s.mem.readW hi 32).toNat * 2 ^ 32 + (s.gpr .r5).toNat ∧
       t.mem = (s.mem.writeW lo (t.gpr .r3)).writeW hi (t.gpr .r4) ∧ Rest [.r3, .r4] s t := by
   have rl : InRegions (s.rd ++ s.wr) lo 4 := by
     rcases wl with ⟨R, hR, hsub⟩; exact ⟨R, List.mem_append_right _ hR, hsub⟩
@@ -47,10 +47,10 @@ theorem rowCarry_ok (s : State) (lo hi : Addr)
   apply WP.block_nil
   have low : s2.gpr .r3 = s.mem.readW lo 32 := (u2.other .r3 (by decide)).trans u1.gpr
   have high : s2.gpr .r4 = s.mem.readW hi 32 := by rw [u2.gpr, u1.mem]
-  have carry : s2.gpr .r11 = s.gpr .r11 :=
-    (u2.other .r11 (by decide)).trans (u1.other .r11 (by decide))
+  have carry : s2.gpr .r5 = s.gpr .r5 :=
+    (u2.other .r5 (by decide)).trans (u1.other .r5 (by decide))
   rw [WP.seq_iff]
-  refine WP.mono (addWord_ok s2 .r11 (by rw [low, high, carry]; exact hfit)) ?_
+  refine WP.mono (addWord_ok s2 .r5 (by rw [low, high, carry]; exact hfit)) ?_
   rintro s3 ⟨value, keep⟩
   have ptr : s3.gpr .r0 = s.gpr .r0 := (keep.regs .r0 (by simp)).trans
     ((u2.other .r0 (by decide)).trans (u1.other .r0 (by decide)))
@@ -90,12 +90,12 @@ theorem rowFull_ok (s : State) {base : BitVec 32} {size o b n : Nat}
     (hp12 : s.gpr .r12 = base + BitVec.ofNat 32 b)
     (hcount : s.gpr .lr = BitVec.ofNat 32 n)
     (hfit : val32 s.mem (State.addr base) o (n + 2) +
-      (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r11).toNat <
+      (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r5).toNat <
         2 ^ (32 * (n + 2))) :
     WP isa rowFull s fun t =>
       val32 t.mem (State.addr base) o (n + 2) =
         val32 s.mem (State.addr base) o (n + 2) +
-          (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r11).toNat ∧
+          (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r5).toNat ∧
       Outside (State.addr base) o (4 * (n + 2)) s.mem t.mem ∧
       t.gpr .r0 = base + BitVec.ofNat 32 (o + 4 * n) ∧ Rest loopClobbers s t := by
   have nowrap := ctx.nowrap
@@ -104,14 +104,14 @@ theorem rowFull_ok (s : State) {base : BitVec 32} {size o b n : Nat}
   intro u inv
   have tops := inv.outside.val32 (d := o + 4 * n) (k := 2) (by omega_using []) (by omega_using [hspace, nowrap])
   have total : val32 u.mem (State.addr base) o n + 2 ^ (32 * n) *
-      (val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r11).toNat) =
+      (val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r5).toNat) =
       val32 s.mem (State.addr base) o (n + 2) +
-        (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r11).toNat := by
+        (s.gpr .r1).toNat * val32 s.mem (State.addr base) b n + (s.gpr .r5).toNat := by
     rw [tops, val32_append s.mem (State.addr base) o n 2]
     have value := inv.value
     generalize 2 ^ (32 * n) = P at *
     grind
-  have topfit : val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r11).toNat < 2 ^ 64 := by
+  have topfit : val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r5).toNat < 2 ^ 64 := by
     rw [← total, pow32_addtwo] at hfit
     exact Nat.lt_of_mul_lt_mul_left (Nat.lt_of_le_of_lt (Nat.le_add_left _ _) hfit)
   have ahi : State.addr (u.gpr .r0 + BitVec.ofNat 32 4) =
@@ -126,7 +126,7 @@ theorem rowFull_ok (s : State) {base : BitVec 32} {size o b n : Nat}
       simpa only [State.addr, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (show base.toNat < 2 ^ 64 by have := base.isLt; omega_using [])] using nowrap
     obtain ⟨outside, whole⟩ := rowCarry_memory nowrap' hspace mem
     have vtop : (t.gpr .r3).toNat + 2 ^ 32 * (t.gpr .r4).toNat =
-        val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r11).toNat := by
+        val32 u.mem (State.addr base) (o + 4 * n) 2 + (u.gpr .r5).toNat := by
       simpa only [val32, Nat.mul_zero, Nat.zero_mul, Nat.add_zero, Nat.mul_comm, w32] using value
     refine ⟨?_, ?_, ?_, ?_⟩
     · rw [whole, vtop]; exact total

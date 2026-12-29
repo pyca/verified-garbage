@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.Vec
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # The forward transform's last five layers, two slices at a time -/
 
@@ -245,7 +246,7 @@ def innerPairMem (m : Mem) (d : Addr) (zi zt zi' zt' : Nat → Nat → Nat → I
 theorem innerPair_indep : Indeps .x2 (innerSlice evenRegs 0 0) (innerSlice oddRegs 128 480) :=
   indeps_of_check (by decide +kernel)
 
-private theorem innerOrder_ok : Schedule.ok .x2 innerOrder innerPair=true := by decide +kernel
+private theorem innerOrder_ok : Schedule.ok .x2 innerOrder innerPair=true := by lit_decide
 
 theorem innerBody_ok {s : State} {rest : List Instr} {Q : State → Prop}
     {zi zt zi' zt' : Nat → Nat → Nat → Int}

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
+public import VerifiedGarbage.Impl.Secp256k1.X86_64.Shared
 
 /-! # secp256k1 signing on x86-64: `[k]Q` by windows for `a = 0` (`Cfg.mulFnW`) -/
 
@@ -23,5 +24,8 @@ def secp256k1 : Cfg where
   checkPoint := some Impl.Weierstrass.CheckPoint.secp256k1
 
 def signSecp256k1 : Prog isa := secp256k1.sign
+
+/-- `signSecp256k1`, its repeated code shared. -/
+def signSecp256k1S : Prog isa := signSecp256k1.shareSecp256k1 []
 
 end VG.Impl.Ecdsa.X86_64

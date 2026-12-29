@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P256.X86_64
 public import VerifiedGarbage.Impl.P256.X86_64.DoubleHalfPublic
+public import VerifiedGarbage.Impl.P256.X86_64.Shared
 
 /-! # ECDH over P-256 on x86-64: four-word field elements and scalars, by odd
 5-bit windows in Jacobian coordinates, each window's selection woven into
@@ -28,6 +29,12 @@ def exchangeP256Adx : Prog isa :=
   Cfg.exchangeJO Impl.Ecdsa.X86_64.p256x
     (Impl.P256.X86_64.doubleHalfCall Impl.Ecdsa.X86_64.p256x.MP' Impl.Ecdsa.X86_64.p256x.rcbSlots)
 
+/-- `exchangeP256`, its repeated code shared. -/
+def exchangeP256S : Prog isa := exchangeP256.shareP256
+
+/-- `exchangeP256Adx`, its repeated code shared. -/
+def exchangeP256AdxS : Prog isa := exchangeP256Adx.shareP256
+
 end VG.Impl.Ecdh.X86_64
 
 namespace VG.Impl.Ecdh.X86_64.Fn
@@ -36,13 +43,13 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p256` as emitted: its code, then its cleanup. -/
-def exchangeP256.body : Prog isa := scrubAll .sse 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256
+def exchangeP256.body : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256S
 
 /-- `exchangeP256.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def exchangeP256 : Prog isa := Impl.Frame.X86_64.framed exchangeP256.body
 
 /-- `vg_ecdh_p256_adx` as emitted: its code, then its cleanup. -/
-def exchangeP256Adx.body : Prog isa := scrubAll .avx 32 8 _root_.VG.Impl.Ecdh.X86_64.exchangeP256Adx
+def exchangeP256Adx.body : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP256AdxS
 
 /-- `exchangeP256Adx.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
 def exchangeP256Adx : Prog isa := Impl.Frame.X86_64.framed exchangeP256Adx.body

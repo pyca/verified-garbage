@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaOaep.X86.Dec.PCall
 public import VerifiedGarbage.Proof.Rsa.PreKey
 import VerifiedGarbage.Proof.Framework.Contract
@@ -113,8 +114,8 @@ theorem withTableP_key (vs : List TVar) (w : TVar) :
   simp only [memP, ha, Bool.cond_true]
 
 theorem dec_satP {vs : List TVar} {w : TVar} (hw : w ∈ vs) (hl : (names vs).length < 2 ^ 24) :
-    ∃ s, (specP (tables vs)).pre s := by
-  refine ⟨withTable satStateP vs w, ?_⟩
+    ∃ s, (specP (tables vs)).pre s ∧ VG.X86.Room 8192 s := by
+  refine ⟨withTable satStateP vs w, ?_, show VG.X86.Room 8192 satStateP by decide⟩
   have hk := withTableP_key vs w
   have hk' : Spec.Rsa.privatePrecompute
       (Spec.Rsa.bytesAt (putWs32 memP 3145728 (twL vs w)) (BitVec.setWidth 64 (8192 : BitVec 32))

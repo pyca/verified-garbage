@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
 meta import VerifiedGarbage.Proof.Framework.X86_64.TaintErase
@@ -19,6 +20,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P224.X86_64
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.P224.X86_64.Shared
 
 /-!
 # ECDSA verification over P-224 on x86-64: the ABI's checks of every instruction, on the code without its displacements
@@ -35,15 +38,20 @@ namespace VG.Proof.Ecdsa.Verify.X86_64.P224
 
 open VG VG.X86_64 VG.Impl.Ecdsa.Verify.X86_64
 
-/-- `jointVerifyP224` without its displacements, as a literal of shared blocks. -/
-def jointVerifyP224Erased : Prog isa := Code.erase jointVerifyP224
+/-- `jointVerifyP224S` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP224Erased : Prog isa := Code.erase jointVerifyP224S
 
 materialize_shared jointVerifyP224Erased
 
+theorem jointVerifyP224_checks :
+    jointVerifyP224S.InlineOkN 3 = true ∧
+      jointVerifyP224S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show jointVerifyP224Erased.InlineOkNB 3 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested three deep (the additions call the end of the
 addition, `vg_p224_jac_add_tail`). -/
-theorem jointVerifyP224_inlineOk : jointVerifyP224.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP224Erased.InlineOkN 3 = true by lit_decide)
+theorem jointVerifyP224_inlineOk : jointVerifyP224S.InlineOkN 3 = true :=
+  jointVerifyP224_checks.1
 
 /-- The code the proofs run: `jointVerifyP224` with the additions' end inline
 (`publicJointF`), which is `jointVerifyP224` inlined at every depth. -/
@@ -53,8 +61,12 @@ abbrev jointVerifyP224F : Prog isa :=
 
 theorem jointVerifyP224_inlineAll : jointVerifyP224.inlineAll = jointVerifyP224F.inline := by kernel_rfl
 
+/-- With its calls inlined, `jointVerifyP224S` runs as the code its proofs run. -/
+theorem jointVerifyP224_same : SameRuns jointVerifyP224F.inline jointVerifyP224S.inlineAll :=
+  jointVerifyP224_inlineAll ▸ Proof.P224.X86_64.Shared.same jointVerifyP224
+
 theorem jointVerifyP224_rspMxcsr :
-    jointVerifyP224.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP224Erased.allInstrs _ = true by lit_decide)
+    jointVerifyP224S.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  jointVerifyP224_checks.2
 
 end VG.Proof.Ecdsa.Verify.X86_64.P224

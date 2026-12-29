@@ -284,7 +284,7 @@ theorem anyA (hL : L.Ok) {u : State} (hcu : Ctx L g m₀ u) (h0 : u.gpr .x0 = L.
       stk_o := by rw [hsp]; exact hL.low_scr (by anums)
       stk_k := by rw [hsp]; exact Offset.base_disjoint _ (by omega_using []) (by anums)
       stk_s := by rw [hsp]; exact hL.low_scr (by anums)
-      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [Ecdsa.AArch64.size_ge E, this])]; have := hL.nc; have := Ecdsa.AArch64.size_ge E; anums }
+      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [L.room, this])]; have := hL.nc; have := L.room; anums }
 
 theorem xorPad_length (k : List Byte) (p : Byte) : (Spec.Hmac.xorPad k p).length = k.length :=
   List.length_map _
@@ -322,7 +322,7 @@ theorem init_step (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
   have hkey : Spec.Sha256.bytesAt u'.mem (L.B + BitVec.ofNat 64 16) P.H.D = keyOf P L t.mem := by
     rw [hm', hmu]
   rw [hkey] at hi ho
-  refine ⟨⟨hc'.after hL ha fun r hr => .inr (.inl (sub_trans (hsafe r hr) (Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E])))),
+  refine ⟨⟨hc'.after hL ha fun r hr => .inr (.inl (sub_trans (hsafe r hr) (Offset.sub_base _ (by omega_using [L.room])))),
     blockKey_length (keyOf_length _), by simp, by simpa using hi, ho⟩, ?_⟩
   rw [← hmu, ← hm']
   exact after_frame hc' ha hsafe
@@ -419,7 +419,7 @@ theorem upd_call_ok (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro r (rfl | rfl) <;> exact scr_work (by anums) (by anums)
   have hkl := hu.klen
-  refine ⟨⟨hcw.after hL af fun r hr => .inr (.inl (sub_trans (hws r hr) (Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E])))),
+  refine ⟨⟨hcw.after hL af fun r hr => .inr (.inl (sub_trans (hws r hr) (Offset.sub_base _ (by omega_using [L.room])))),
     hkl, by simp [Spec.Sha256.bytesAt]; omega_using [htl], ?_, ?_⟩, hmw ▸ after_frame hcw af hws⟩
   · rw [← hmw, ← List.append_assoc]
     exact hr _ (hmw ▸ hu.inner) (by
@@ -523,7 +523,7 @@ theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {cnt : Nat} {dst : N
       stk_u := by rw [hsp]; exact hL.low_scr (by anums)
       stk_o := by rw [hsp]; exact Offset.base_disjoint _ (by omega_using []) (by anums)
       stk_s := by rw [hsp]; exact hL.low_scr (by anums)
-      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [Ecdsa.AArch64.size_ge E, this])]; have := hL.nc; have := Ecdsa.AArch64.size_ge E; anums }
+      scnw := by rw [toNat_add_of (by have := hL.nc; omega_using [L.room, this])]; have := hL.nc; have := L.room; anums }
 
 /-- HMAC's `finalize`, for the key `K₀` and the text `text`, of `D + len`
 bytes: the MAC in the frame at `dst`. -/
@@ -561,7 +561,7 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
   · obtain ⟨r', hr', hs⟩ := hws r hr
     simp only [W, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl
-    · exact .inr (.inl (sub_trans hs (Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E]))))
+    · exact .inr (.inl (sub_trans hs (Offset.sub_base _ (by omega_using [L.room]))))
     · exact .inr (.inr (.inl (sub_trans hs (Region.sub_prefix (by omega_using [])))))
     · exact (safe_low L (by anums)).of_sub hs
   · have hk := hu.klen
@@ -645,7 +645,7 @@ theorem W_save (hL : L.Ok) : ∀ r ∈ W L, Region.Disjoint (SaveR L) r := by
   simp only [W, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
   · exact Offset.disjoint _ (.inl (by omega_using [])) (by omega_using []) (by omega_using [])
-  · exact ((hL.kc.sub_left (Region.sub_prefix (by omega_using []))).sub_right (Offset.sub_base _ (Nat.le_trans (by decide) (Ecdsa.AArch64.size_ge E)))).symm
+  · exact ((hL.kc.sub_left (Region.sub_prefix (by omega_using []))).sub_right (Offset.sub_base _ (Nat.le_trans (by decide) L.room))).symm
 
 /-- The arguments of the copy of 384 bytes from `scratch + a` to `scratch + d`. -/
 theorem copyArgs_ok (hL : L.Ok) {a d : Nat} (ha : a < 4096) (hd : d < 4096) {t : State} (hc : Ctx L g m₀ t) :
@@ -678,8 +678,8 @@ theorem copy384_ok (hL : L.Ok) {a d : Nat} (ha : a < 4096) (hd : d < 4096) (hsep
     (fun i hi h => Offset.disjoint L.scr (d := a + i) (n := 1) (e := d) (k := 384) (by omega_using [hsep, hi]) (by omega_using [ha, hi]) (by omega_using [hd]) _
       (by rw [← Offset.add_add]; exact Region.contains_self _ _) h))
     fun u' ⟨hc', _, hf, hb⟩ => ⟨hc', hmu ▸ hf, by rw [hb, hmu]⟩
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := d) (by omega_using [hd]), Nat.mod_eq_of_lt (by omega_using [Ecdsa.AArch64.size_ge E, hd, hnc])]
-  omega_using [Ecdsa.AArch64.size_ge E, hd, hnc]
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := d) (by omega_using [hd]), Nat.mod_eq_of_lt (by omega_using [L.room, hd, hnc])]
+  omega_using [L.room, hd, hnc]
 
 /-- After `init`: the states copied to `scratch + sSave`, and `St` kept. -/
 theorem save_ok (hL : L.Ok) {k0 : List Byte} {u : State} (hu : St P L g m₀ k0 [] u) :
@@ -769,7 +769,7 @@ theorem wd_kvw {dst : Nat} (h : dst + P.H.D ≤ 128) :
   kvw_of fun r hr => by
     simp only [W, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
-    · exact .inl (Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E]))
+    · exact .inl (Offset.sub_base _ (by omega_using [L.room]))
     · exact .inr (Region.sub_prefix (by omega_using []))
     · exact .inr (Offset.sub_base _ (by omega_using [h]))
 
@@ -871,7 +871,7 @@ theorem hmacVS_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
     rcases List.mem_append.mp hr with hr | hr
     · exact wd_kvw (P := P) (dst := fV) (by simp only [fV]; anums) r (List.mem_append_left _ hr)
     · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) (Ecdsa.AArch64.size_ge E))⟩
+      exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.room)⟩
   · rw [show vOf P L t'.mem = Spec.Sha256.bytesAt t'.mem (L.B + BitVec.ofNat 64 (16 + fV)) P.H.D from rfl, hm, hv,
       mac_eq]
   · rw [hk]; exact hS.frame hf'' (wd_save hL (by simp only [fV]; anums))
@@ -899,7 +899,7 @@ theorem hmacVR_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t)
   refine ⟨hc', ?_, hk, ?_, ?_⟩
   · refine (hfu.sub fun r hr => ?_).trans (hf'.sub (wd_kvw (P := P) (dst := fV) (by simp only [fV]; anums)))
     simp only [List.mem_singleton] at hr; subst hr
-    exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) (Ecdsa.AArch64.size_ge E))⟩
+    exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.room)⟩
   · rw [show vOf P L t'.mem = Spec.Sha256.bytesAt t'.mem (L.B + BitVec.ofNat 64 (16 + fV)) P.H.D from rfl, hm, hv,
       mac_eq]
   · rw [hk]; exact hSu.frame hf' (wd_save hL (by simp only [fV]; anums))
@@ -937,13 +937,13 @@ theorem hmacKB_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t) 
     have hu' : St P L g m₀ (Spec.Hmac.blockKey P.ok.SH.H (kOf P L t.mem)) [] u := hu
     refine post hu' hfu (fun r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) <;>
       simp only [List.mem_singleton] at hr <;> subst hr
-    · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) (Ecdsa.AArch64.size_ge E))⟩
+    · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.room)⟩
     · exact hL.stk_scr (by have := L.he; anums) (by decide)
     · exact Offset.disjoint _ (by omega_using [hlen]) (by omega_using [hlen]) (by decide)
   · refine WP.seq (WP.mono (init_step hL hT hc) fun u ⟨hu, hfu⟩ => ?_)
     refine post hu hfu (fun r hr => ?_) (fun r hr => ?_) (fun r hr => ?_) <;>
       simp only [W, List.mem_cons, List.not_mem_nil, or_false] at hr <;> rcases hr with rfl | rfl
-    · exact ⟨L.SCR, by simp, Offset.sub_base _ (by omega_using [Ecdsa.AArch64.size_ge E])⟩
+    · exact ⟨L.SCR, by simp, Offset.sub_base _ (by omega_using [L.room])⟩
     · exact ⟨⟨L.B, 144⟩, by simp, Region.sub_prefix (by omega_using [])⟩
     · exact hL.stk_scr (by have := L.he; anums) (by decide)
     · exact Offset.disjoint_base _ (by omega_using []) (by anums)
@@ -983,7 +983,7 @@ theorem rekey_gen (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t) {
   refine WP.mono (hmacVS_ok hL hT hcw) fun t' ⟨hc', hf', hk', hv', hs'⟩ => ⟨hc', ?_, ?_, ?_, hs'⟩
   · exact ((hfu.sub (kvw_of fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact .inl (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; anums)))).trans hfw).trans hf'
+      exact .inl (Offset.sub_base _ (by have := L.room; anums)))).trans hfw).trans hf'
   · rw [hk', hkw, hku, hvu, hbu, List.append_assoc]
   · rw [hv', hk', hvw, hvu]
 
@@ -1083,12 +1083,12 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
   have hx6 : u₂.gpr .x6 = L.B + BitVec.ofNat 64 (16 + o) := h₂.val
   rw [WP.block_append_iff]
   refine WP.mono_syms (loadBytes_ok hS₂ (len := 66) (n := 9) (o := 320) (src := .x6) (by decide) (by decide)
-    (by have := Ecdsa.AArch64.size_ge E; omega_arith) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by have := L.room; omega_arith) (by decide) (by decide) (by decide) (by decide) (by decide)
     (fun d hd => by rw [hx6, Offset.add_add]; exact hc₂.inFr (by omega_arith) (by omega_arith))
     (by rw [hx6]; exact (hL.stk_scr (by omega_arith) (by omega_arith)))) fun u₃ ⟨hv₃, k₃, O₃⟩ sy₃ => ?_
   rw [WP.block_append_iff]
   obtain hS₃ : Scr u₃ L.scr (Ecdsa.AArch64.size E) := ⟨by rw [k₃.gpr _ (by decide)]; exact hS₂.x0, k₃.wr ▸ hS₂.wr, nc, Ecdsa.AArch64.size_enc E⟩
-  refine WP.mono_syms (shrWords_ok hS₃ (n := 9) (o := 320) (sh := s) (by have := Ecdsa.AArch64.size_ge E; omega_arith) (by decide) hs₁ hs₂)
+  refine WP.mono_syms (shrWords_ok hS₃ (n := 9) (o := 320) (sh := s) (by have := L.room; omega_arith) (by decide) hs₁ hs₂)
     fun u₄ ⟨hv₄, k₄, O₄⟩ sy₄ => ?_
   rw [WP.block_append_iff]
   refine WP.mono_syms (ones_ok u₄) fun u₅ ⟨h3₅, k₅, m₅, _⟩ sy₅ => ?_
@@ -1098,7 +1098,7 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
     rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), hx6]
   obtain hwr₅ : u₅.wr = u₂.wr := by rw [k₅.wr, k₄.wr, k₃.wr]
   refine WP.mono_syms (storeBytes_ok hS₅ (len := 66) (n := 9) (d := 0) (a := 320) (dst := .x6) (by decide)
-    (by decide) (by decide) true (by rw [h3₅]; rfl) (by have := Ecdsa.AArch64.size_ge E; omega_arith) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) true (by rw [h3₅]; rfl) (by have := L.room; omega_arith) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by rw [hx6₅, add_ofNat_zero, toNat_add_of (by omega_arith)]; omega_arith)
     (fun e m hem => by
       rw [hx6₅, add_ofNat_zero, Offset.add_add, hwr₅]; exact hc₂.inFrW (by omega_arith) (by omega_arith))

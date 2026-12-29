@@ -63,7 +63,7 @@ theorem setSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
   WP.mono (setConst_ok hs (sl_fit hc hi) hx) fun _ ⟨v, k, o⟩ => ⟨v, k, o.unch⟩
 
 theorem selSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) (b : Bool)
-    (hm : s.gpr .r10 = if b then BitVec.allOnes 32 else 0) {o a : Nat} (ho : o < 45) (ha : a < 45) (hoa : o ≠ a) :
+    (hm : s.gpr .lr = if b then BitVec.allOnes 32 else 0) {o a : Nat} (ho : o < 45) (ha : a < 45) (hoa : o ≠ a) :
     WP isa (.block (sel (2 * c.n) (c.sl o) (c.sl o) (c.sl a))) s fun t =>
       sv c base t o = (if b then sv c base s a else sv c base s o) ∧ Rest [.r4, .r5] s t ∧
         Unch base (slW c [o]) s.mem t.mem := by
@@ -80,10 +80,10 @@ theorem selSlot_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base siz
     rw [e8] at this
     exact this
 
-/-- `r10 = ¬r` for a mask `r`. -/
+/-- `lr = ¬r` for a mask `r`. -/
 theorem notMask_ok {s : State} {r : Reg} (hr : r ≠ .r4) {P : Prop} [Decidable P] (hm : s.gpr r = mask32 P) :
     WP isa (.block (Cfg.notMask r)) s fun t =>
-      t.gpr .r10 = (if !decide P then BitVec.allOnes 32 else 0) ∧ Rest [.r4, .r10] s t ∧ t.mem = s.mem := by
+      t.gpr .lr = (if !decide P then BitVec.allOnes 32 else 0) ∧ Rest [.r4, .lr] s t ∧ t.mem = s.mem := by
   unfold Cfg.notMask
   refine wp_mov (op2_imm (by decide)) fun s₁ u₁ => wp_dp (op2_reg _ _) fun s₂ u₂ =>
     wp_dp (op2_imm (by decide)) fun s₃ u₃ => WP.block_nil ⟨?_, ?_, by rw [u₃.mem, u₂.mem, u₁.mem]⟩
@@ -224,7 +224,7 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
     (hR : Q → VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
       (tmv c.C c.n base s (c.sl RZ)) (mul k (G c.C))) :
     WP isa (.block (c.hfixS src k1 x y)) s fun t =>
-      Rest [.r4, .r5, .r6, .r7, .r8, .r10] s t ∧ Unch base (hfixW c) s.mem t.mem ∧
+      Rest [.r4, .r5, .r6, .r7, .r8, .lr] s t ∧ Unch base (hfixW c) s.mem t.mem ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal t.mem base x c.n < c.C.p) ∧
       ((Q ∨ k = k1 ∨ k = c.C.n + k1 ∨ k = c.C.n - k1) → Rep c.C (tmv c.C c.n base t (c.sl RX))
         (tmv c.C c.n base t (c.sl RY)) (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C))) := by
@@ -306,7 +306,7 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
   refine WP.mono (setSlot_ok hc hs₁₁ (i := TZ) (by decide) (hm 1)) fun s₁₂ ⟨v₁₂, k₁₂, U₁₂⟩ => ?_
   have hs₁₂ := hs₁₁.of_rest k₁₂ (by decide)
   -- `R = T` where `k` is one of the three.
-  obtain kR : Rest [.r4, .r5, .r10] s₆ s₁₂ :=
+  obtain kR : Rest [.r4, .r5, .lr] s₆ s₁₂ :=
     (k₇.mono (by simp)).trans ((k₈.mono (by simp)).trans ((k₉.mono (by simp)).trans
       ((k₁₀.mono (by simp)).trans ((k₁₁.mono (by simp)).trans (k₁₂.mono (by simp))))))
   rw [WP.block_append_iff]
@@ -326,11 +326,11 @@ theorem hfixS_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
     fun s₁₅ ⟨w₁₅, k₁₅, U₁₅⟩ => ?_
   have hs₁₅ := hs₁₄.of_rest k₁₅ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (selSlot_ok hc hs₁₅ (!decide ((k ≠ k1 ∧ k ≠ c.C.n + k1) ∧ k ≠ c.C.n - k1)) (by rw [k₁₅.gpr .r10 (by decide)]; exact m₁₄) (o := RY) (a := TY)
+  refine WP.mono (selSlot_ok hc hs₁₅ (!decide ((k ≠ k1 ∧ k ≠ c.C.n + k1) ∧ k ≠ c.C.n - k1)) (by rw [k₁₅.gpr .lr (by decide)]; exact m₁₄) (o := RY) (a := TY)
     (by decide) (by decide) (by decide)) fun s₁₆ ⟨w₁₆, k₁₆, U₁₆⟩ => ?_
   have hs₁₆ := hs₁₅.of_rest k₁₆ (by decide)
   rw [WP.block_append_iff]
-  refine WP.mono (selSlot_ok hc hs₁₆ (!decide ((k ≠ k1 ∧ k ≠ c.C.n + k1) ∧ k ≠ c.C.n - k1)) (by rw [k₁₆.gpr .r10 (by decide), k₁₅.gpr .r10 (by decide)]; exact m₁₄)
+  refine WP.mono (selSlot_ok hc hs₁₆ (!decide ((k ≠ k1 ∧ k ≠ c.C.n + k1) ∧ k ≠ c.C.n - k1)) (by rw [k₁₆.gpr .lr (by decide), k₁₅.gpr .lr (by decide)]; exact m₁₄)
     (o := RZ) (a := TZ) (by decide) (by decide) (by decide)) fun s₁₇ ⟨w₁₇, k₁₇, U₁₇⟩ => ?_
   have hs₁₇ := hs₁₆.of_rest k₁₇ (by decide)
   -- `Y = 1` where `Z = 0`.

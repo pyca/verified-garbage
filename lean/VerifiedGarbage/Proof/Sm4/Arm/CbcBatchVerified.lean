@@ -56,7 +56,7 @@ open VG VG.Arm VG.Impl.Sm4.Arm
 theorem groupHead_check : ∃ h, (taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8])
     (.seq BatchCtr.count (.seq BatchCbc.fill BatchCtr.crypt)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r11])
+theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r5, .r6, .r7, .r8, .r10])
     (.seq (BatchCbc.chooseXor 0 8) (.seq (.block BatchCtr.copyCounterIn) (.block BatchCbc.advance))) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
@@ -146,7 +146,7 @@ theorem prepare_wp {s : State} {K B : BitVec 32} (hK : s.gpr .r4 = K) (hB : s.gp
 
 
 structure SetupPost (s : State) (B I : BitVec 32) (K : Spec.Sm4.Schedule) (n : Nat) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -294,7 +294,7 @@ open VG.Spec.Aes (bytesAt)
 irrelevant to this effect. -/
 structure Effect (g₀ : Reg → BitVec 32) (m₀ : Mem) (rd₀ wr₀ : List Region) (sp₀ : BitVec 32)
     (rs : List Region) (s : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s.gpr r = g₀ r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s.gpr r = g₀ r
   rd : s.rd = rd₀
   wr : s.wr = wr₀
   sp : s.sp = sp₀
@@ -456,7 +456,7 @@ theorem choose_wp {s : State} {B D : BitVec 32} {g j m : Nat}
   | zero => omega
   | succ m ih =>
     obtain jj : j < 8 := by omega_using [hg, hj]
-    let sc := subFlags s (s.gpr .r11) (BitVec.ofNat 32 (j + 1))
+    let sc := subFlags s (s.gpr .r10) (BitVec.ofNat 32 (j + 1))
     obtain pc : CfbFill.Pre B D g sc := ⟨h.base, h.data, h.group, h.fitB, h.fitD, h.hw, h.wd, h.sep⟩
     refine WP.seq (WP.of_runBlock ⟨sc, CfbFill.compare_run s j jj, ?_⟩)
     refine WP.ite (decide (j + 1 = g)) (CfbFill.compare_eq hg jj h.group) (fun he => ?_) (fun he => ?_)
@@ -579,11 +579,11 @@ theorem steps_wp {s₀ s : State} {B I D : BitVec 32} {g j m : Nat}
     obtain p := i.pre h
     refine WP.seq ?_
     apply (WP.block_append_iff (M := isa) (l₁ := BatchCbc.copyLane j)
-      (l₂ := [.cmp .r11 (.imm (BitVec.ofNat 32 (j + 1)))])).mpr
+      (l₂ := [.cmp .r10 (.imm (BitVec.ofNat 32 (j + 1)))])).mpr
     refine WP.mono (CfbFill.data_copy_wp (o := 4 * tailSlot + 16 * j) p.core hg hj
       (by rw [tailSlot, total_eq]; omega_using [jj])) fun s₁ c => ?_
     obtain i₁ := i.copy h hg hj c
-    let sc := subFlags s₁ (s₁.gpr .r11) (BitVec.ofNat 32 (j + 1))
+    let sc := subFlags s₁ (s₁.gpr .r10) (BitVec.ofNat 32 (j + 1))
     obtain ic : Inv s₀ B I D (j + 1) sc := i₁.cmp _ _
     refine WP.of_runBlock ⟨sc, CfbFill.compare_run s₁ j jj, ?_⟩
     refine WP.ite (decide (j + 1 = g)) (CfbFill.compare_eq hg jj (i₁.pre h).core.group) (fun he => ?_) (fun he => ?_)
@@ -636,7 +636,7 @@ theorem decrypted_lane {K : Spec.Sm4.Schedule} {m m' : Mem} {B : BitVec 32}
   rfl
 
 structure BatchPost (s : State) (B I D : BitVec 32) (K : Spec.Sm4.Schedule) (g : Nat) (s' : State) : Prop where
-  regs : ∀ r ∈ [.r4, .r5, .r6, .r7, .r8, .r11], s'.gpr r = s.gpr r
+  regs : ∀ r ∈ [.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -793,10 +793,10 @@ theorem group_wp {s : State} {B I D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Na
   refine WP.seq (WP.mono (batch_wp fp hg hg8 (by rw [m₁]; exact hH)) fun s₂ b => ?_)
   obtain d₂ : s₂.gpr .r6 = D := (b.regs _ (by simp)).trans fp.core.data
   obtain n₂ : s₂.gpr .r7 = BitVec.ofNat 32 n := (b.regs _ (by simp)).trans ((o₁ _ (by decide) (by decide)).trans h.left)
-  obtain g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (min n 8) := (b.regs _ (by simp)).trans g₁
-  refine Proof.MdStream.Arm.wp_mov (show Op2.eval s₂ (.shifted .r11 .lsl 4) = some (s₂.gpr .r11 <<< 4) from rfl) fun s₃ u₃ => ?_
+  obtain g₂ : s₂.gpr .r10 = BitVec.ofNat 32 (min n 8) := (b.regs _ (by simp)).trans g₁
+  refine Proof.MdStream.Arm.wp_mov (show Op2.eval s₂ (.shifted .r10 .lsl 4) = some (s₂.gpr .r10 <<< 4) from rfl) fun s₃ u₃ => ?_
   refine Proof.MdStream.Arm.wp_add (Proof.MdStream.Arm.op2_reg s₃ .r0) fun s₄ u₄ => ?_
-  refine Proof.MdStream.Arm.wp_subs (Proof.MdStream.Arm.op2_reg s₄ .r11) fun s₅ u₅ hz => ?_
+  refine Proof.MdStream.Arm.wp_subs (Proof.MdStream.Arm.op2_reg s₄ .r10) fun s₅ u₅ hz => ?_
   refine WP.block_nil ⟨?_, ?_, ?_, ?_, u₅.rd.trans (u₄.rd.trans (u₃.rd.trans (b.rd.trans rd₁))),
     u₅.wr.trans (u₄.wr.trans (u₃.wr.trans (b.wr.trans wr₁))), u₅.sp.trans (u₄.sp.trans (u₃.sp.trans (b.sp.trans sp₁))), ?_, ?_, ?_, ?_⟩
   · intro r hr
@@ -1174,7 +1174,7 @@ structure HeadPre (B I D : BitVec 32) (n : Nat) (s : State) : Prop extends CbcGr
 
 structure HeadPost (s : State) (n : Nat) (s' : State) : Prop where
   regs : ∀ r ∈ [.r5, .r6, .r7, .r8], s'.gpr r = s.gpr r
-  group : s'.gpr .r11 = BitVec.ofNat 32 (min n 8)
+  group : s'.gpr .r10 = BitVec.ofNat 32 (min n 8)
 
 theorem head_wp {s : State} {B I D : BitVec 32} {n : Nat} (hn : 1 ≤ n) (hn32 : n < 2 ^ 32)
     (h : HeadPre B I D n s) : WP isa groupHead s (HeadPost s n) := by

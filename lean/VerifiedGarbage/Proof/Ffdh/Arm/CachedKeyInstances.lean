@@ -1123,7 +1123,7 @@ structure SampleImported (p : Inputs) (l : ScalarLayout p) (slots : List Nat) (r
   imported : numAt s.mem (State.addr p.base) p.w 1 = Spec.Rsa.os2ip (l.encode rb)
 
 structure SampleRanged (p : Inputs) (l : ScalarLayout p) (slots : List Nat) (rb : List Byte) (s : State) : Prop extends SampleReady p l slots rb s where
-  flag : s.gpr .r11 = scalarValidFlag p (Spec.Rsa.os2ip (l.encode rb))
+  flag : s.gpr .r5 = scalarValidFlag p (Spec.Rsa.os2ip (l.encode rb))
 
 theorem SampleReady.after_mem {p : Inputs} {l : ScalarLayout p} {slots : List Nat} {rb : List Byte} {s t : State}
     (h : SampleReady p l slots rb s) (mem : t.mem = s.mem) (rest : Rest [] s t) : SampleReady p l slots rb t := by
@@ -1134,7 +1134,7 @@ theorem SampleReady.after_mem {p : Inputs} {l : ScalarLayout p} {slots : List Na
 
 theorem SampleRanged.after_mem {p : Inputs} {l : ScalarLayout p} {slots : List Nat} {rb : List Byte} {s t : State}
     (h : SampleRanged p l slots rb s) (mem : t.mem = s.mem) (rest : Rest [] s t) : SampleRanged p l slots rb t :=
-  ⟨h.toSampleReady.after_mem mem rest, (rest.gpr .r11 (by simp)).trans h.flag⟩
+  ⟨h.toSampleReady.after_mem mem rest, (rest.gpr .r5 (by simp)).trans h.flag⟩
 
 end VG.Proof.Ffdh.Arm
 
@@ -1336,11 +1336,11 @@ theorem environmentKeyGenerateMain_ct (prepare sample tail : Prog isa) (env : Sa
     apply ifFlag_pair_ct (decide (sampleScalarValid p (layout p) rb1))
       (fun s h => by
         have f := h.1.1.flag
-        change s.gpr .r11 = (if sampleScalarValid p (layout p) rb1 then 1 else 0) at f
+        change s.gpr .r5 = (if sampleScalarValid p (layout p) rb1 then 1 else 0) at f
         simpa only [decide_eq_true_eq] using f)
       (fun s h => by
         have f := h.1.1.flag
-        change s.gpr .r11 = (if sampleScalarValid p (layout p) rb2 then 1 else 0) at f
+        change s.gpr .r5 = (if sampleScalarValid p (layout p) rb2 then 1 else 0) at f
         simp only [← classification] at f
         simpa only [decide_eq_true_eq] using f)
       (fun _ _ h mem rest => ⟨⟨h.1.1.after_mem mem rest, h.1.2.after rest⟩, afterMem h.2 mem rest⟩) (fun _ _ h mem rest => ⟨⟨h.1.1.after_mem mem rest, h.1.2.after rest⟩, afterMem h.2 mem rest⟩)
@@ -2592,7 +2592,7 @@ theorem environmentCallTail_ok {env : SampleEnvironment} {layout : (p : Inputs) 
   rintro v ⟨readyV, flag, arraysV, frameV, restV⟩
   obtain contextV := contextU.after_workspace frameV restV readyV.ptr (fun d hd => (stableSlots_at stable hd).1)
   obtain powerV := (arraysV 6 (by simp [Operand, Proof.Rsa.Mont.aAcc, Proof.Rsa.Mont.aTmp]) (by decide)).trans powerU
-  obtain flagV : v.gpr .r11 = if keyAccepted p xb then 1 else 0 := by
+  obtain flagV : v.gpr .r5 = if keyAccepted p xb then 1 else 0 := by
     rw [powerU, modU] at flag
     simpa only [keyAccepted, decide_eq_true_eq] using flag
   rw [WP.seq_iff]

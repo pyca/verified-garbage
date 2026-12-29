@@ -15,7 +15,7 @@ def digitArgs : List Instr :=
    .ldr .r7 .r0 204, .ldr .r8 .r0 136]
 
 def choose : Prog isa :=
-  .seq (.block digitArgs) (.seq CombDigit.code (.seq (.block [.str .r11 .r0 196]) CombScan.code))
+  .seq (.block digitArgs) (.seq CombDigit.code (.seq (.block [.str .r3 .r0 196]) CombScan.code))
 
 def next : List Instr :=
   [.ldr .r1 .r0 192, .subs .r1 .r1 (.imm 1), .str .r1 .r0 192]

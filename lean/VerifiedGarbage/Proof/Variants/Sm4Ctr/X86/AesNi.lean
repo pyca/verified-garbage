@@ -37,6 +37,7 @@ def variant : Proof.Sm4.X86.CtrFinal.CtrImpl where
   stack := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
   direct := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
   spSafe := Code.all_of_spTest (by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide)
+  fp := by unfold Impl.Sm4.X86.AesNiWide.Fn.ctr; lit_decide
   suffix := "_aesni"
   features := ["aes", "ssse3"]
   words := Impl.Sm4.X86.AesNiWide.Fn.ctrFinalWords

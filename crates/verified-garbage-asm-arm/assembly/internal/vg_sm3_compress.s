@@ -12,10 +12,10 @@ vg_sm3_compress:
 	str r8, [r3, #80]
 	str r9, [r3, #84]
 	str r10, [r3, #88]
-	str r11, [r3, #92]
-	str lr, [r3, #96]
+	str lr, [r3, #92]
 	cmp r2, #0
 	beq 20f
+	str r2, [r3, #96]
 21:
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
@@ -24,7 +24,7 @@ vg_sm3_compress:
 	ldr r8, [r0, #16]
 	ldr r9, [r0, #20]
 	ldr r10, [r0, #24]
-	ldr r11, [r0, #28]
+	ldr r2, [r0, #28]
 	ldr r12, [r1, #0]
 	rev r12, r12
 	str r12, [r3, #0]
@@ -46,11 +46,11 @@ vg_sm3_compress:
 	movt lr, #31180
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #0]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -59,16 +59,16 @@ vg_sm3_compress:
 	add r7, r7, r12
 	eor r12, r8, r9
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r1, #20]
 	rev r12, r12
 	str r12, [r3, #20]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #35378
 	movt lr, #62360
 	add r12, r12, lr
@@ -84,7 +84,7 @@ vg_sm3_compress:
 	eor r12, r7, r4
 	eor r12, r12, r5
 	add r6, r6, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -111,11 +111,11 @@ vg_sm3_compress:
 	eor r12, r6, r7
 	eor r12, r12, r4
 	add r5, r5, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r1, #28]
@@ -139,7 +139,7 @@ vg_sm3_compress:
 	eor r12, r12, r7
 	add r4, r4, r12
 	eor r12, r9, r10
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -154,11 +154,11 @@ vg_sm3_compress:
 	movt lr, #40132
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #16]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -167,16 +167,16 @@ vg_sm3_compress:
 	add r7, r7, r12
 	eor r12, r8, r9
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r1, #36]
 	rev r12, r12
 	str r12, [r3, #36]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #41775
 	movt lr, #14728
 	add r12, r12, lr
@@ -192,7 +192,7 @@ vg_sm3_compress:
 	eor r12, r7, r4
 	eor r12, r12, r5
 	add r6, r6, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -219,11 +219,11 @@ vg_sm3_compress:
 	eor r12, r6, r7
 	eor r12, r12, r4
 	add r5, r5, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r1, #44]
@@ -247,7 +247,7 @@ vg_sm3_compress:
 	eor r12, r12, r7
 	add r4, r4, r12
 	eor r12, r9, r10
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -262,11 +262,11 @@ vg_sm3_compress:
 	movt lr, #52293
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #32]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -275,16 +275,16 @@ vg_sm3_compress:
 	add r7, r7, r12
 	eor r12, r8, r9
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r1, #52]
 	rev r12, r12
 	str r12, [r3, #52]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #13043
 	movt lr, #39050
 	add r12, r12, lr
@@ -300,7 +300,7 @@ vg_sm3_compress:
 	eor r12, r7, r4
 	eor r12, r12, r5
 	add r6, r6, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -327,11 +327,11 @@ vg_sm3_compress:
 	eor r12, r6, r7
 	eor r12, r12, r4
 	add r5, r5, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r1, #60]
@@ -355,7 +355,7 @@ vg_sm3_compress:
 	eor r12, r12, r7
 	add r4, r4, r12
 	eor r12, r9, r10
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -379,11 +379,11 @@ vg_sm3_compress:
 	movt lr, #50257
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #48]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -392,11 +392,11 @@ vg_sm3_compress:
 	add r7, r7, r12
 	eor r12, r8, r9
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #4]
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
@@ -410,7 +410,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #4]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #12089
 	movt lr, #34979
 	add r12, r12, lr
@@ -426,7 +426,7 @@ vg_sm3_compress:
 	eor r12, r7, r4
 	eor r12, r12, r5
 	add r6, r6, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -462,11 +462,11 @@ vg_sm3_compress:
 	eor r12, r6, r7
 	eor r12, r12, r4
 	add r5, r5, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #12]
@@ -499,7 +499,7 @@ vg_sm3_compress:
 	eor r12, r12, r7
 	add r4, r4, r12
 	eor r12, r9, r10
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -523,11 +523,11 @@ vg_sm3_compress:
 	movt lr, #40330
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #0]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -539,11 +539,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #20]
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
@@ -557,7 +557,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #20]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #62735
 	movt lr, #15124
 	add r12, r12, lr
@@ -576,7 +576,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -614,12 +614,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #28]
@@ -653,9 +653,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -679,11 +679,11 @@ vg_sm3_compress:
 	movt lr, #55463
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #16]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -695,11 +695,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #36]
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
@@ -713,7 +713,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #36]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #20723
 	movt lr, #45391
 	add r12, r12, lr
@@ -732,7 +732,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -770,12 +770,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #44]
@@ -809,9 +809,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -835,11 +835,11 @@ vg_sm3_compress:
 	movt lr, #35450
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #32]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -851,11 +851,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #52]
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
@@ -869,7 +869,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #52]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #3899
 	movt lr, #5365
 	add r12, r12, lr
@@ -888,7 +888,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -926,12 +926,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #60]
@@ -965,9 +965,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -991,11 +991,11 @@ vg_sm3_compress:
 	movt lr, #42920
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #48]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1007,11 +1007,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #4]
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
@@ -1025,7 +1025,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #4]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #62385
 	movt lr, #20304
 	add r12, r12, lr
@@ -1044,7 +1044,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1082,12 +1082,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #12]
@@ -1121,9 +1121,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1147,11 +1147,11 @@ vg_sm3_compress:
 	movt lr, #31367
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #0]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1163,11 +1163,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #20]
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
@@ -1181,7 +1181,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #20]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #15124
 	movt lr, #62735
 	add r12, r12, lr
@@ -1200,7 +1200,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1238,12 +1238,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #28]
@@ -1277,9 +1277,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1303,11 +1303,11 @@ vg_sm3_compress:
 	movt lr, #43129
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #16]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1319,11 +1319,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #36]
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
@@ -1337,7 +1337,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #36]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #45391
 	movt lr, #20723
 	add r12, r12, lr
@@ -1356,7 +1356,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1394,12 +1394,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #44]
@@ -1433,9 +1433,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1459,11 +1459,11 @@ vg_sm3_compress:
 	movt lr, #34717
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #32]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1475,11 +1475,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #52]
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
@@ -1493,7 +1493,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #52]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #5365
 	movt lr, #3899
 	add r12, r12, lr
@@ -1512,7 +1512,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1550,12 +1550,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #60]
@@ -1589,9 +1589,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1615,11 +1615,11 @@ vg_sm3_compress:
 	movt lr, #31192
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #48]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1631,11 +1631,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #4]
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
@@ -1649,7 +1649,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #4]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #20304
 	movt lr, #62385
 	add r12, r12, lr
@@ -1668,7 +1668,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1706,12 +1706,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #12]
@@ -1745,9 +1745,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1771,11 +1771,11 @@ vg_sm3_compress:
 	movt lr, #40330
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #0]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1787,11 +1787,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #20]
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
@@ -1805,7 +1805,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #20]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #62735
 	movt lr, #15124
 	add r12, r12, lr
@@ -1824,7 +1824,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -1862,12 +1862,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #28]
@@ -1901,9 +1901,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -1927,11 +1927,11 @@ vg_sm3_compress:
 	movt lr, #55463
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #16]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -1943,11 +1943,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #36]
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
@@ -1961,7 +1961,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #36]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #20723
 	movt lr, #45391
 	add r12, r12, lr
@@ -1980,7 +1980,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -2018,12 +2018,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #44]
@@ -2057,9 +2057,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -2083,11 +2083,11 @@ vg_sm3_compress:
 	movt lr, #35450
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #32]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #48]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -2099,11 +2099,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #52]
 	ldr lr, [r3, #16]
 	eor r12, r12, lr
@@ -2117,7 +2117,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #52]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #3899
 	movt lr, #5365
 	add r12, r12, lr
@@ -2136,7 +2136,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -2174,12 +2174,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #60]
@@ -2213,9 +2213,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -2239,11 +2239,11 @@ vg_sm3_compress:
 	movt lr, #42920
 	add r12, r12, lr
 	ror r12, r12, #25
-	add r11, r11, r12
+	add r2, r2, r12
 	eor r12, r12, r4, ror #20
 	add r7, r7, r12
 	ldr r12, [r3, #48]
-	add r11, r11, r12
+	add r2, r2, r12
 	ldr lr, [r3, #0]
 	eor r12, r12, lr
 	add r7, r7, r12
@@ -2255,11 +2255,11 @@ vg_sm3_compress:
 	eor r12, r9, r10
 	and r12, r12, r8
 	eor r12, r12, r10
-	add r11, r11, r12
+	add r2, r2, r12
 	ror r5, r5, #23
 	ror r9, r9, #13
-	eor r12, r11, r11, ror #23
-	eor r11, r12, r11, ror #15
+	eor r12, r2, r2, ror #23
+	eor r2, r12, r2, ror #15
 	ldr r12, [r3, #4]
 	ldr lr, [r3, #32]
 	eor r12, r12, lr
@@ -2273,7 +2273,7 @@ vg_sm3_compress:
 	eor r12, r12, lr
 	str r12, [r3, #4]
 	ror r12, r7, #20
-	add r12, r12, r11
+	add r12, r12, r2
 	movw lr, #62385
 	movt lr, #20304
 	add r12, r12, lr
@@ -2292,7 +2292,7 @@ vg_sm3_compress:
 	orr r12, r12, lr
 	add r6, r6, r12
 	eor r12, r8, r9
-	and r12, r12, r11
+	and r12, r12, r2
 	eor r12, r12, r9
 	add r10, r10, r12
 	ror r4, r4, #23
@@ -2330,12 +2330,12 @@ vg_sm3_compress:
 	and lr, r6, r7
 	orr r12, r12, lr
 	add r5, r5, r12
-	eor r12, r11, r8
+	eor r12, r2, r8
 	and r12, r12, r10
 	eor r12, r12, r8
 	add r9, r9, r12
 	ror r7, r7, #23
-	ror r11, r11, #13
+	ror r2, r2, #13
 	eor r12, r9, r9, ror #23
 	eor r9, r12, r9, ror #15
 	ldr r12, [r3, #12]
@@ -2369,9 +2369,9 @@ vg_sm3_compress:
 	and lr, r5, r6
 	orr r12, r12, lr
 	add r4, r4, r12
-	eor r12, r10, r11
+	eor r12, r10, r2
 	and r12, r12, r9
-	eor r12, r12, r11
+	eor r12, r12, r2
 	add r8, r8, r12
 	ror r6, r6, #23
 	ror r10, r10, #13
@@ -2399,10 +2399,12 @@ vg_sm3_compress:
 	eor r10, r10, r12
 	str r10, [r0, #24]
 	ldr r12, [r0, #28]
-	eor r11, r11, r12
-	str r11, [r0, #28]
+	eor r2, r2, r12
+	str r2, [r0, #28]
 	add r1, r1, #64
+	ldr r2, [r3, #96]
 	subs r2, r2, #1
+	str r2, [r3, #96]
 	bne 21b
 20:
 	ldr r4, [r3, #64]
@@ -2412,7 +2414,6 @@ vg_sm3_compress:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #88]
-	ldr r11, [r3, #92]
-	ldr lr, [r3, #96]
+	ldr lr, [r3, #92]
 	bx lr
 	.p2align 6

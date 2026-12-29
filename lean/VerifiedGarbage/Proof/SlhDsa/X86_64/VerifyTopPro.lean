@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyTopCtx
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGenPro
 import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGen
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsMain
@@ -136,19 +137,24 @@ theorem pk_ok {n : Nat} (hn : n ≤ 32) (h8 : n % 8 = 0) {s : State} {S X : Addr
 
 /-! ## The prologue -/
 
-/-- The first block of `verifyBody`, with the table code `tbl`. -/
+/-- The prologue without its calls, with the table code `tbl`. -/
 abbrev proCodeT (p : Params) (tbl : List Instr) : List Instr :=
   [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
     kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++ tbl ++
     (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
     seedLanes p
 
-/-- The first block of SHAKE's `verifyBody`. -/
-abbrev proCode (p : Params) : Prog isa :=
-  .block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+/-- The first block of `verifyBody`, which every family's prologue starts with. -/
+abbrev proHead (p : Params) : List Instr :=
+  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
     kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
-    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-    seedLanes p)
+    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8))
+
+/-- SHAKE's prologue. -/
+abbrev proCode (p : Params) : Prog isa := .seq (.block (proHead p)) (Impl.SlhDsa.X86_64.Shake.seedCall p)
+
+theorem proHead_nosp (p : Params) : (proHead p).all (fun i => !Taint.clobbers i .rsp) = true := by
+  simp [proHead, kgSave, copyWords, List.all_flatMap, List.all_map, reduceClobbers, reduceDstOf]
 
 /-- The prologue with the table code `tbl`, which leaves the table `Tb`
 in the memory: `Ctx0`. -/
@@ -355,6 +361,7 @@ theorem pro_ok {p : Params} {L : VL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam 
     (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu
   unfold proCodeT at h
   rw [List.append_nil] at h
-  exact WP.mono h fun _ ⟨h0, _⟩ => Ctx.of0 h0 (by rw [hfam]; trivial)
+  exact wp_flat hL hu.rd hu.wr hu.rsp rfl (Setup.seq_inl (Setup.block_inl (proHead_nosp p)) (Setup.seed_inl p)) h
+    fun _ hv u' ⟨h0, _⟩ => (Ctx.of0 h0 (by rw [hfam]; trivial)).patch hL hv u'
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

@@ -4,7 +4,6 @@ public import VerifiedGarbage.Impl.RsaOaep.Arm
 import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Upd
 import all Init.Data.Nat.Bitwise.Basic
 meta import VerifiedGarbage.Impl.RsaOaep.Arm
-import VerifiedGarbage.Impl.Aes.Arm.Alloc
 import VerifiedGarbage.Proof.AesGcm.Arm.Compare
 import VerifiedGarbage.Proof.AesGcm.Arm.CryptOk
 import VerifiedGarbage.Proof.AesGcm.Arm.Entry
@@ -254,7 +253,6 @@ import VerifiedGarbage.Proof.Sha256.StateMem
 public meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Upd
 meta import Init.Data.Nat.Bitwise.Basic
-meta import VerifiedGarbage.Impl.Aes.Arm.Alloc
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Compare
 meta import VerifiedGarbage.Proof.AesGcm.Arm.CryptOk
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Entry

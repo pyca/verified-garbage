@@ -24,7 +24,7 @@ open VG VG.Arm VG.Impl.X448.Arm
 variable {fv : Bool}
 
 structure IKeep (base : Addr) (s t : State) : Prop where
-  regs : Keeps (.r11 :: workRegs) s t
+  regs : Keeps (.r8 :: workRegs) s t
   mem : Outside2 base 64 2816 ACC 512 s.mem t.mem
 
 theorem IKeep.trans {base : Addr} {s t u : State} (h : IKeep base s t) (h' : IKeep base t u) :
@@ -36,7 +36,7 @@ theorem IKeep.scr {base : Addr} {s t : State} (h : IKeep base s t) (hs : Scr s b
 theorem Keep.ikeep {base : Addr} {s t : State} (h : Keep base s t) : IKeep base s t :=
   ⟨h.regs.mono (fun _ hr => List.mem_cons_of_mem _ hr), h.mem⟩
 
-theorem counter_keep {base : Addr} {s t : State} (hg : ∀ r, r ≠ .r11 → t.gpr r = s.gpr r)
+theorem counter_keep {base : Addr} {s t : State} (hg : ∀ r, r ≠ .r8 → t.gpr r = s.gpr r)
     (hm : t.mem = s.mem) (hr : t.rd = s.rd) (hw : t.wr = s.wr) : IKeep base s t :=
   ⟨⟨fun r h => hg r (fun he => h (by subst r; exact List.mem_cons_self)), hr, hw⟩,
     hm ▸ Outside2.refl _ _ _ _ _ _⟩
@@ -68,14 +68,14 @@ theorem sqnI (base : Addr) (o : Index) {n : Nat} (hn : 1 ≤ n) (hn' : n < 2 ^ 1
   refine WP.mono (setCounter_ok s n hn') fun t ⟨tc, tg, tm, tr, tw⟩ => ?_
   have kt : IKeep base s t := counter_keep tg tm tr tw
   let inv := fun m (u : State) => 1 ≤ m ∧ m ≤ n ∧ IKeep base s u ∧ BoundedEnv u.mem base ∧
-    u.gpr .r11 = BitVec.ofNat 32 m ∧
+    u.gpr .r8 = BitVec.ofNat 32 m ∧
     E u.mem base = Fun.update (E s.mem base) o (Proof.X448.sqn (E s.mem base o) (n - m))
   refine WP.loop (M := isa) inv ?_ n t ?_
   · intro m u ⟨hm, hm', ku, bu, cu, eu⟩
     obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega_using [hm]⟩
     rw [WP.seq_iff]
     refine WP.mono (mulE (ku.scr hs) bu o o o) fun v ⟨kv, bv, ev⟩ => ?_
-    have cv : v.gpr .r11 = BitVec.ofNat 32 (m + 1) := (kv.regs.1 _ (by decide)).trans cu
+    have cv : v.gpr .r8 = BitVec.ofNat 32 (m + 1) := (kv.regs.1 _ (by decide)).trans cu
     refine WP.mono (decCounter_ok (by omega_using [hn', hm']) cv) fun w ⟨cw, wg, wm, wr, ww, wz⟩ => ?_
     have kw : IKeep base s w := ku.trans (kv.ikeep.trans (counter_keep wg wm wr ww))
     have bw : BoundedEnv w.mem base := wm ▸ bv

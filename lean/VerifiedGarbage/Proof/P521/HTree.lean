@@ -4,6 +4,8 @@ module
 
 public import VerifiedGarbage.Impl.P521.HTreeTable
 public import VerifiedGarbage.Proof.P521.HComb
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p521: kernel-checked certificate of the tree comb's tables
 
@@ -66,7 +68,7 @@ def htreeZs : List (List (Nat × Nat)) := [htreeZs0, htreeZs1, htreeZs2, htreeZs
 theorem htreeChecks : hambChecks Spec.P521.curve 4 7 19 521 hcombP htreePw htreeZs Impl.P521.htree = true := by
   simp only [hambChecks,
     ladZero_of_hambChecks hcombChecks, Bool.and_true]
-  decide +kernel
+  lit_decide
 
 theorem htreeOk (hL : Law Spec.P521.curve) :
     HambOk Spec.P521.curve (ptN Spec.P521.curve hcombP) 4 7 19 Impl.P521.htree :=

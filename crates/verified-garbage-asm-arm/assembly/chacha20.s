@@ -98,6 +98,8 @@ vg_chacha20_set_nonce:
 	.p2align 6
 
 vg_chacha20_apply:
+	push {r11, lr}
+	add r11, sp, #0
 	ldr r3, [r0, #128]
 	ldr r12, [r0, #132]
 	cmp r3, r2
@@ -240,5 +242,6 @@ vg_chacha20_apply:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

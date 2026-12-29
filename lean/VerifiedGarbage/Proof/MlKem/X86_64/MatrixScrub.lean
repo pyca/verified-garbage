@@ -515,14 +515,14 @@ theorem kgNtt1024_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgNtt1024_correct (M : KMul) (s : State) (hp : (kgNttK Z.kgRep 4).pre s) :
+theorem kgNtt1024_correct (M : KMul) (hc : ctlOk (M.kgNtt kem1024w.L) = true) (s : State) (hp : (kgNttK Z.kgRep 4).pre s) :
     ∃ t s', Exec isa (M.kgNtt kem1024w.L) s t s' ∧ abiPreserved s s' ∧ (kgNttK Z.kgRep 4).post s s' := by
   have h : WP isa (M.kgNtt kem1024w.L) s fun s' => gprPreserved s s' ∧ (kgNttK Z.kgRep 4).post s s' := by
     cases M with
     | avx2 => exact Y.wp_kgNtt (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgNtt (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
-  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 theorem kgRow1024_ct (M : KMul) :
     ConstantTime isa (kgRowK Z.kgRep 4).pre (kgRowK Z.kgRep 4).pub (M.kgRow kem1024w.L) := by
@@ -535,14 +535,14 @@ theorem kgRow1024_ct (M : KMul) :
         exacts [h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2])
       [] (by taint_decide)) (fun _ _ h => h) fun _ _ _ => trivial)
 
-theorem kgRow1024_correct (M : KMul) (s : State) (hp : (kgRowK Z.kgRep 4).pre s) :
+theorem kgRow1024_correct (M : KMul) (hc : ctlOk (M.kgRow kem1024w.L) = true) (s : State) (hp : (kgRowK Z.kgRep 4).pre s) :
     ∃ t s', Exec isa (M.kgRow kem1024w.L) s t s' ∧ abiPreserved s s' ∧ (kgRowK Z.kgRep 4).post s s' := by
   have h : WP isa (M.kgRow kem1024w.L) s fun s' => gprPreserved s s' ∧ (kgRowK Z.kgRep 4).post s s' := by
     cases M with
     | avx2 => exact Y.wp_kgRow (by decide) (by decide) hp
     | avx512 => exact Z.wp_kgRow (by decide) (by decide) hp
   obtain ⟨t, s', he, hg, hq⟩ := h
-  exact ⟨t, s', he, abiPreserved_of_ctl (by cases M <;> lit_decide) he hg, hq⟩
+  exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 /-- The halves of K-PKE key generation of ML-KEM-1024, safe to call. -/
 theorem kgRows1024 {M : KMul} : KgRowsOk Z.kgRep kem1024w.L M where

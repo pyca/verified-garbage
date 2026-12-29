@@ -36,7 +36,7 @@ theorem forsPk_all {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (P : Instr �
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.forsPk p f), P i = true := by
   intro i hi
   simp only [Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
-    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
+    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane, Impl.SlhDsa.X86_64.Verify.overLanes,
     Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.thashCall, instrs, List.mem_append, List.not_mem_nil,
     or_false] at hi hB
   by_cases h₀ : i ∈ instrs f.t4
@@ -61,7 +61,7 @@ theorem forsPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
     (Impl.SlhDsa.X86_64.Verify.forsPk p f).depth = f.t4.depth + 1 := by
   have h₀ : (Impl.SlhDsa.X86_64.Fors.front p.a p.k : Prog isa).depth = 0 := Fors.front_depth p.a p.k
   simp [h₀, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
-    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
+    Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane, Impl.SlhDsa.X86_64.Verify.overLanes,
     Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.thashCall, Code.depth]
 
 /-- `forsPk`, from its precondition: an execution to its postcondition that

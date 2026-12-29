@@ -736,12 +736,12 @@ theorem preparePadd_ready (hc : CfgOk c) {s : State} {base : Addr} {g : Reg → 
   obtain F₁ := F.unch h7 hn (fixedOk_slW (by decide)) U₁
   obtain hW₁ : ∀ w ∈ slW c [EM], w.1 + w.2 ≤ size c := fun w hw => by
     rw [List.mem_singleton.mp hw]; exact sl_le c h7 (i := EM) (by decide)
-  refine ⟨hs₁, k₁, U₁, modP_of hc.toBaseCfgOk F₁.mp, ⟨?_, ?_, fun x hx => ?_, F₁.zero, by rw [sy₁]; exact hsy,
+  refine ⟨hs₁, k₁, U₁, modP_of hc.toPointCfgOk F₁.mp, ⟨?_, ?_, fun x hx => ?_, F₁.zero, by rw [sy₁]; exact hsy,
     TblMem.of_unch hTM (by rw [k₁.rd, k₁.wr]) U₁ hW₁ hout, hout⟩, hr⟩
   · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl AP) c.n) = _
-    rw [F₁.ap]; exact toM_cmont hc.toBaseCfgOk _
+    rw [F₁.ap]; exact toM_cmont hc.toPointCfgOk _
   · show toM c.C.p (2 ^ (64 * c.n)) (wordsVal s₁.mem base (c.sl BM) c.n) = _
-    rw [F₁.bm]; exact toM_cmont hc.toBaseCfgOk _
+    rw [F₁.bm]; exact toM_cmont hc.toPointCfgOk _
   · simp only [combRo, List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl
     · show wordsVal s₁.mem base (c.sl AP) c.n < _; rw [F₁.ap]; exact hmont _

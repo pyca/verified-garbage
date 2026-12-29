@@ -30,7 +30,8 @@ that nothing reads.
 
 The chains are a function of their own (`Vec.chains`), which every
 implementation of the same width calls, whichever `thash4` it has for the
-leaves. Its code is mostly the rounds: a loop of eight times 8, each time with
+leaves. The block of SHA-256 (`Vec.hash`) is another, which the chains of a
+signature's verification call too: a loop of eight times 8, each time with
 the next 8 words of the message schedule after them. The 16 words in use are
 two halves of rows 0 to 15, which take turns: `rcx` and `rdx` are the offsets
 of the half with the words of these rounds and of the other. The constants of
@@ -58,6 +59,8 @@ structure Vec where
   G : Nat
   /-- The name of the function of the chains. -/
   cname : String
+  /-- The name of the function of the block of SHA-256. -/
+  hname : String
   load : XReg → MemOp → Instr
   store : MemOp → XReg → Instr
   /-- The doubleword at an address, in every lane. -/
@@ -151,7 +154,8 @@ def mid (k : Nat) : MemOp := at_ .rbx (1600 + 4 * k)
 
 def Vec.loadMid : List Instr := (List.range 8).map fun k => V.bcst (var 0 k) (mid k)
 
-/-- The first four words of the hash value, to rows 0 to 3. -/
+/-- The first four words of the hash value, to rows 0 to 3 (and still in
+registers 0 to 3). -/
 def Vec.final : List Instr :=
   (List.range 4).flatMap fun k => [V.bcst .xmm8 (mid k), V.add (var 0 k) (var 0 k) .xmm8, V.store (V.row k) (var 0 k)]
 
@@ -166,16 +170,25 @@ def Vec.join (r : Nat) (hi lo : XReg) : List Instr :=
   [V.shl .xmm8 hi 16, V.shr .xmm9 lo 16, V.or .xmm8 .xmm8 .xmm9, V.store (V.row r) .xmm8]
 
 /-- The words of the message: the compressed address (`W₀` to the upper half
-of `W₅`), the value (rows 0 to 3, read first), and the padding. -/
+of `W₅`), the value (rows 0 to 3, read first), and the padding. The hash
+address is the shared one or a lane's own, in the lower half of row 21: FORS's
+index of a node (`ForsSha2.lean`). The other is zero. -/
 def Vec.message : List Instr :=
   (List.range 4).map (fun k => V.load (var 0 k) (V.row k)) ++
-  [V.shr .xmm8 .xmm0 16, V.bcst .xmm9 (V.shared uHash), V.or .xmm8 .xmm8 .xmm9, V.store (V.row 5) .xmm8] ++
+  [V.shr .xmm8 .xmm0 16, V.bcst .xmm9 (V.shared uHash), V.or .xmm8 .xmm8 .xmm9, V.load .xmm9 (V.row 21), V.shl .xmm9 .xmm9 16,
+    V.or .xmm8 .xmm8 .xmm9, V.store (V.row 5) .xmm8] ++
   V.join 6 .xmm0 .xmm1 ++ V.join 7 .xmm1 .xmm2 ++ V.join 8 .xmm2 .xmm3 ++
   [V.shl .xmm8 .xmm3 16, V.bcst .xmm9 (V.shared uPad), V.or .xmm8 .xmm8 .xmm9, V.store (V.row 9) .xmm8] ++
   V.share uW0 0 ++ V.share uW1 1 ++
   [V.bcst .xmm8 (V.shared uW2), V.store (V.row 2) .xmm8, V.load .xmm8 (V.row 20), V.store (V.row 3) .xmm8,
-    V.load .xmm8 (V.row 21), V.store (V.row 4) .xmm8, V.xor .xmm8 .xmm8 .xmm8] ++
+    V.load .xmm8 (V.row 21), V.shr .xmm8 .xmm8 16, V.shl .xmm8 .xmm8 16, V.store (V.row 4) .xmm8, V.xor .xmm8 .xmm8 .xmm8] ++
   (List.range 5).map (fun k => V.store (V.row (10 + k)) .xmm8) ++ V.share uLen 15
+
+/-- The value of every lane, from its hash with the shared words and its
+addresses: a function of its own, which verification's chains
+(`VerifyChainsSha2.lean`) call too. -/
+def Vec.hash : Prog isa :=
+  .seq (.block (V.message ++ V.loadMid ++ (.leaSym .r9 Sha256.X86_64.ShaNi.kName :: V.first))) (.seq (.loop V.rounds8 .ne) (.block V.final))
 
 /-! ## A step of the chains -/
 
@@ -196,9 +209,19 @@ def Vec.next : List Instr :=
     .alu .add .r14 (.imm 1), .store32 (V.shared uStep) .r14, .alu .cmp .r14 (.imm 16)]
 
 def Vec.step : Prog isa :=
-  .seq (.block (V.message ++ V.loadMid ++ V.first)) (.seq (.loop V.rounds8 .ne) (.block (V.final ++ V.capture ++ V.next)))
+  .seq (.call V.hname V.hash) (.block (V.capture ++ V.next))
 
 /-! ## A group of chain indices -/
+
+/-- The rows at the first multiple of 64 bytes, and the shared words of the
+layer and tree addresses of lane `A`, compressed, but for the last byte, which
+is the lowest of `rax`: for `VerifyChainsSha2.lean` and `ForsSha2.lean`. -/
+def Vec.head : List Instr :=
+  let a := Layout.laneA 0 + 16
+  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
+    .mov .rax (.mem (at_ .rbx (a + 8))), .bswap .rax, .movzx8 .rcx (at_ .rbx (a + 3)), .shift .shl .rcx 24,
+    .mov .rdx (.reg .rax), .shift .shr .rdx 40, .alu .or .rcx (.reg .rdx), .store32 (V.shared uW0) .rcx,
+    .mov .rdx (.reg .rax), .shift .shr .rdx 8, .store32 (V.shared uW1) .rdx]
 
 /-- The words that every lane shares: the layer and tree addresses of lane
 `A`, compressed; the type `WOTS_PRF`; the hash address 0; no steps done. -/
@@ -235,8 +258,7 @@ def Vec.prepLane : List Instr :=
 /-- The rows at the first multiple of 64 bytes, and what the steps read, but
 for the lanes' addresses and digits. -/
 def Vec.prep : List Instr :=
-  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
-    .leaSym .r9 Sha256.X86_64.ShaNi.kName] ++
+  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64)))] ++
     V.prepShared ++ (List.range 4).flatMap V.prepSeed ++ [.mov32 .r10 (.imm 0)]
 
 /-- The four lanes' values of the chain at `r8` in rows `r` to `r + 3`, to
@@ -289,6 +311,7 @@ def z3 (d x : XReg) (i j : Nat) (third : Instr) : List Instr :=
 def avx512 : Vec where
   G := 4
   cname := "vg_slhdsa_sha2_wots4_chains_n16_avx512"
+  hname := "vg_slhdsa_sha2_hash_n16_avx512"
   load d m := .vmovdqu32Load d m
   store m d := .vmovdqu32Store m d
   bcst d m := .vpbroadcastdZ d m
@@ -321,6 +344,7 @@ def y3 (d x : XReg) (i j k : Nat) (rot : Bool) : List Instr :=
 def avx2 : Vec where
   G := 2
   cname := "vg_slhdsa_sha2_wots4_chains_n16_avx2"
+  hname := "vg_slhdsa_sha2_hash_n16_avx2"
   load d m := .vmovdquLoad .l256 d m
   store m d := .vmovdquStore .l256 m d
   bcst d m := .vpbroadcastdLoad d m

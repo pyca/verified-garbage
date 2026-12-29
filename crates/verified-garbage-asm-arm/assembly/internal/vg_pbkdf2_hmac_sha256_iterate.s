@@ -12,18 +12,18 @@ vg_pbkdf2_hmac_sha256_iterate:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r10, [r12, #184]
+	str r11, [r12, #184]
 	str lr, [r12, #188]
-	str r11, [r12, #192]
-	mov r11, r12
+	str r10, [r12, #192]
+	mov r10, r12
 	mov r7, r3
 	mov r3, r12
 	mov r4, r0
 	mov r5, r2
 	movw r12, #196
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #228
-	add r6, r11, r12
+	add r6, r10, r12
 	ldr r12, [r1, #0]
 	str r12, [r6, #0]
 	ldr r12, [r1, #4]
@@ -178,14 +178,14 @@ vg_pbkdf2_hmac_sha256_iterate:
 	subs r5, r5, #1
 	bne 21b
 20:
-	ldr r4, [r11, #160]
-	ldr r5, [r11, #164]
-	ldr r6, [r11, #168]
-	ldr r7, [r11, #172]
-	ldr r8, [r11, #176]
-	ldr r9, [r11, #180]
-	ldr r10, [r11, #184]
-	ldr lr, [r11, #188]
-	ldr r11, [r11, #192]
+	ldr r4, [r10, #160]
+	ldr r5, [r10, #164]
+	ldr r6, [r10, #168]
+	ldr r7, [r10, #172]
+	ldr r8, [r10, #176]
+	ldr r9, [r10, #180]
+	ldr r11, [r10, #184]
+	ldr lr, [r10, #188]
+	ldr r10, [r10, #192]
 	bx lr
 	.p2align 6

@@ -21,12 +21,12 @@ bytes); then our caller's registers and our return address (as in HMAC's
 code, `VG.Impl.Pbkdf2.Stream.Arm.Hash.saved`), the key's two states, the
 salted inner state, a working state, `U`, `T`, the hashed password (the `F`
 bytes `finalize` writes) and `INT (i)`. The functions we call preserve
-`r4`–`r11`: `r11` is always `scratch`, `r5` and `r6` the salt and its
+`r4`–`r11`: `r10` is always `scratch`, `r5` and `r6` the salt and its
 length, `r8` and `r9` the password and its length (until the key is made),
 and, in the loop over the blocks, `r4` the number of bytes of output written;
 `r7` and `r10` pass `update`'s stack arguments, which a frame pushes
 (`push {r1, r7, r10, r12}`, as in HMAC's code); `finalize`'s are pushed with
-`push {r1, r12}`, HMAC's `finalize`'s with `push {r10, r12}`, and the one
+`push {r1, r12}`, HMAC's `finalize`'s with `push {r7, r12}`, and the one
 of HMAC's `init` and of `iterate` with `push {r12, lr}`, so that the stack
 pointer stays 8-byte aligned. `c`, `out` and `out_len` are read from the
 stack whenever they are needed. `INT (i)` is kept in `scratch`, big-endian,
@@ -81,11 +81,11 @@ def tO : Nat := F.uO + F.H.D
 def hkO : Nat := F.tO + F.H.D
 def intO : Nat := F.hkO + F.H.F
 
-/-- Our caller's registers into `scratch`, which `r11` then holds; the
+/-- Our caller's registers into `scratch`, which `r10` then holds; the
 arguments into the registers that keep them. -/
 def prologue : List Instr :=
   ([.ldrSp .r12 12] : List Instr) ++ F.L.save ++
-    ([.mov .r11 (.reg .r12), .mov .r8 (.reg .r0), .mov .r9 (.reg .r1), .mov .r5 (.reg .r2), .mov .r6 (.reg .r3)] : List Instr)
+    ([.mov .r10 (.reg .r12), .mov .r8 (.reg .r0), .mov .r9 (.reg .r1), .mov .r5 (.reg .r2), .mov .r6 (.reg .r3)] : List Instr)
 
 /-- `Z` is whether `password_len < B + 1`. -/
 def cmpPw : List Instr :=
@@ -96,10 +96,9 @@ def cmpPw : List Instr :=
 def hashKey : Prog isa :=
   .seq (.block (scrAt .r4 F.stWO))
   (.seq (F.H.callInit .r4)
-  (.seq (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r10 (.reg .r11),
-      .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
+  (.seq (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
   (.seq (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
-  (.seq (.block (([.mov .r0 (.reg .r4)] : List Instr) ++ scrAt .r1 F.hkO ++ ([.mov .r12 (.reg .r11), .mov .r2 (.reg .r9),
+  (.seq (.block (([.mov .r0 (.reg .r4)] : List Instr) ++ scrAt .r1 F.hkO ++ ([.mov .r12 (.reg .r10), .mov .r2 (.reg .r9),
       .mov .r3 (.imm 0)] : List Instr)))
   (.seq (.frame (.push [.r1, .r12]) (.call F.H.finN F.H.finC) (.pop .r1 8))
     (.block (scrAt .r2 F.hkO ++ ([.movw .r3 (BitVec.ofNat 16 F.H.D)] : List Instr))))))))
@@ -109,41 +108,39 @@ def key : Prog isa :=
   .seq (.block F.cmpPw) (.ite .eq (.block [.mov .r2 (.reg .r8), .mov .r3 (.reg .r9)]) F.hashKey)
 
 /-- HMAC's `init`'s arguments: the key's states and `scratch`. -/
-def initArgs : List Instr := scrAt .r0 F.st0O ++ scrAt .r1 F.st1O ++ ([.mov .r12 (.reg .r11)] : List Instr)
+def initArgs : List Instr := scrAt .r0 F.st0O ++ scrAt .r1 F.st1O ++ ([.mov .r12 (.reg .r10)] : List Instr)
 
 /-- `update`'s arguments for the salt. -/
 def saltArgs : List Instr :=
-  scrAt .r0 F.stSO ++ ([.mov .r1 (.reg .r5), .mov .r7 (.reg .r6), .mov .r10 (.reg .r11),
-    .movw .r2 (BitVec.ofNat 16 F.H.B), .mov .r3 (.imm 0)] : List Instr)
+  scrAt .r0 F.stSO ++ ([.mov .r1 (.reg .r5), .mov .r7 (.reg .r6), .movw .r2 (BitVec.ofNat 16 F.H.B), .mov .r3 (.imm 0)] : List Instr)
 
 /-- HMAC's states for the key, and the inner one after the salt. -/
 def setup : Prog isa :=
   .seq (.block F.initArgs)
   (.seq (.frame (.push [.r12, .lr]) (.call F.hiN F.hiC) (.pop .r12 8))
-  (.seq (copy .r11 F.st0O .r11 F.stSO F.H.S)
+  (.seq (copy .r10 F.st0O .r10 F.stSO F.H.S)
   (.seq (.block F.saltArgs)
     (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16)))))
 
 /-- `INT (1)`, no bytes written, and whether `out_len` is 0. -/
 def loopInit : List Instr :=
-  [.mov .r12 (.imm 1), .rev .r12 .r12, .str .r12 .r11 F.intO, .mov .r4 (.imm 0), .ldrSp .r12 8,
+  [.mov .r12 (.imm 1), .rev .r12 .r12, .str .r12 .r10 F.intO, .mov .r4 (.imm 0), .ldrSp .r12 8,
     .cmp .r12 (.imm 0)]
 
 /-- `update`'s arguments: the working state, `INT (i)`, and the bytes absorbed. -/
 def updArgs : List Instr :=
-  scrAt .r0 F.stWO ++ scrAt .r1 F.intO ++ ([.mov .r7 (.imm 4), .mov .r10 (.reg .r11),
-    .dp .add .r2 .r6 (.imm (BitVec.ofNat 32 F.H.B)), .mov .r3 (.imm 0)] : List Instr)
+  scrAt .r0 F.stWO ++ scrAt .r1 F.intO ++ ([.mov .r7 (.imm 4), .dp .add .r2 .r6 (.imm (BitVec.ofNat 32 F.H.B)), .mov .r3 (.imm 0)] : List Instr)
 
 /-- HMAC's `finalize`'s arguments: the working state, the outer state, the
 bytes absorbed, `U` and `scratch`. -/
 def finArgs : List Instr :=
-  scrAt .r0 F.stWO ++ scrAt .r1 F.st1O ++ scrAt .r10 F.uO ++ ([.mov .r12 (.reg .r11),
+  scrAt .r0 F.stWO ++ scrAt .r1 F.st1O ++ scrAt .r7 F.uO ++ ([.mov .r12 (.reg .r10),
     .dp .add .r2 .r6 (.imm (BitVec.ofNat 32 (F.H.B + 4))), .mov .r3 (.imm 0)] : List Instr)
 
 /-- `iterate`'s arguments: the key's states, `U`, `c - 1`, `T` and `scratch`. -/
 def iterArgs : List Instr :=
   scrAt .r0 F.st0O ++ scrAt .r1 F.uO ++ scrAt .r3 F.tO ++ ([.ldrSp .r2 0, .dp .sub .r2 .r2 (.imm 1),
-    .mov .r12 (.reg .r11)] : List Instr)
+    .mov .r12 (.reg .r10)] : List Instr)
 
 /-- The bytes of `T` the output still needs, `min (out_len - r4, D)`, in `r9`. -/
 def outLen : Prog isa :=
@@ -153,23 +150,23 @@ def outLen : Prog isa :=
 
 /-- The loop copying `r9` bytes of `T` to `out + r4`, with `r8` the index. -/
 def outLoop : Prog isa :=
-  .seq (.block [.ldrSp .r10 4, .dp .add .r10 .r10 (.reg .r4), .mov .r8 (.imm 0)])
-    (.loop (.block [.dp .add .r2 .r11 (.reg .r8), .ldrb .r12 .r2 F.tO, .dp .add .r2 .r10 (.reg .r8),
+  .seq (.block [.ldrSp .r7 4, .dp .add .r7 .r7 (.reg .r4), .mov .r8 (.imm 0)])
+    (.loop (.block [.dp .add .r2 .r10 (.reg .r8), .ldrb .r12 .r2 F.tO, .dp .add .r2 .r7 (.reg .r8),
       .strb .r12 .r2 0, .dp .add .r8 .r8 (.imm 1), .subs .r9 .r9 (.imm 1)]) .ne)
 
 /-- The bytes written, the next `INT (i)`, and whether the output is complete. -/
 def advance : List Instr :=
-  [.dp .add .r4 .r4 (.reg .r8), .ldr .r12 .r11 F.intO, .rev .r12 .r12, .dp .add .r12 .r12 (.imm 1),
-    .rev .r12 .r12, .str .r12 .r11 F.intO, .ldrSp .r12 8, .cmp .r4 (.reg .r12)]
+  [.dp .add .r4 .r4 (.reg .r8), .ldr .r12 .r10 F.intO, .rev .r12 .r12, .dp .add .r12 .r12 (.imm 1),
+    .rev .r12 .r12, .str .r12 .r10 F.intO, .ldrSp .r12 8, .cmp .r4 (.reg .r12)]
 
 /-- One block of the output. -/
 def block : Prog isa :=
-  .seq (copy .r11 F.stSO .r11 F.stWO F.H.S)
+  .seq (copy .r10 F.stSO .r10 F.stWO F.H.S)
   (.seq (.block F.updArgs)
   (.seq (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
   (.seq (.block F.finArgs)
-  (.seq (.frame (.push [.r10, .r12]) (.call F.hfN F.hfC) (.pop .r12 8))
-  (.seq (copy .r11 F.uO .r11 F.tO F.H.D)
+  (.seq (.frame (.push [.r7, .r12]) (.call F.hfN F.hfC) (.pop .r12 8))
+  (.seq (copy .r10 F.uO .r10 F.tO F.H.D)
   (.seq (.block F.iterArgs)
   (.seq (.frame (.push [.r12, .lr]) (.call F.itN F.itC) (.pop .r12 8))
   (.seq F.outLen

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Impl.Ffdh.X86.Cached
 public import VerifiedGarbage.Proof.Dsa.X86.RandomTwo
 public import VerifiedGarbage.Proof.Ffdh.CachedGenerateKeyContract
@@ -1271,7 +1272,7 @@ theorem sat_domain : Spec.Rsa.bytesAt satState.mem 0x3000 128 = CachedSat.domain
     decide
   exact this
 
-theorem satisfiable : ∃ s, (Spec.Ffdh.cachedKeySearchContract abi stack).pre s := by
+theorem satisfiable : ∃ s, (Spec.Ffdh.cachedKeySearchContract abi stack).pre s ∧ Room 8192 s := by
   have a0 : arg satState 0 = 0x1000 := by rw [sat_arg 0 (by decide)]; decide
   have a1 : arg satState 1 = 64 := by rw [sat_arg 1 (by decide)]; decide
   have a2 : arg satState 2 = 0x2000 := by rw [sat_arg 2 (by decide)]; decide
@@ -1288,7 +1289,7 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.cachedKeySearchContract abi stack).pre s
   have a13 : arg satState 13 = 0x100000 := by rw [sat_arg 13 (by decide)]; decide
   have a14 : arg satState 14 = 275 := by rw [sat_arg 14 (by decide)]; decide
   have e : argAddr satState 0 = 0x20004 := by decide
-  refine ⟨satState, ?_⟩
+  refine ⟨satState, ?_, by decide⟩
   sig_pre [Spec.Ffdh.cachedKeySearchContract, Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, abi, argSlots,
     argVal, argBytes, stackBelow, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid, Spec.Ffdh.generationContextAt]
   simp only [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, e]
@@ -1305,6 +1306,6 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.cachedKeySearchContract abi stack).pre s
     | decide
 
 theorem verified : Verified target Impl.Ffdh.X86.Cached.Search.code (Spec.Ffdh.cachedKeySearchContract abi stack) :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.Cached.Search

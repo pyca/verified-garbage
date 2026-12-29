@@ -238,7 +238,9 @@ theorem head_ok {s : State} {p : Reg} {a b : VReg} (n : a.succ = b) (h : a ≠ b
     WP isa (.block (head p a b)) s fun t => Side [a, b] s t ∧ t.v a = quad (block X) 0 := by
   unfold head
   refine WP.cons (exec_ldrq (by decide) i₁) (WP.cons (exec_ldrq (by decide) i₂) ?_)
-  refine WP.cons (Sha2Pair.exec_shuffle ?_) (WP.cons rfl (WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, fun r hr => ?_⟩, ?_⟩))
+  refine WP.cons (Sha2Pair.exec_shuffle ?_) (WP.cons rfl (WP.block_nil ⟨⟨by simp only [RegUpd.gpr_setV],
+    by simp only [RegUpd.sp_setV], by simp only [RegUpd.mem_setV], by simp only [RegUpd.rd_setV], by simp only [RegUpd.wr_setV], rfl,
+    fun r hr => ?_⟩, ?_⟩))
   · simp only [RegUpd.v_setV, Ne.symm ha, Ne.symm hb, ite_false, h24]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [RegUpd.v_setV, hr, ite_false]

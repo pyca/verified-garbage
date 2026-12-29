@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.TCB.Artifact
 import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Impl.Ffdh.X86.Derive
@@ -841,7 +842,9 @@ def satState : State where
   rd := [⟨8192, 128⟩, ⟨16384, 1⟩]
   wr := [⟨4096, 64⟩, ⟨36864, 8448⟩, ⟨0x20004, 36⟩]
 
-theorem satisfiable : ∃ s, (Spec.Ffdh.derivePublicContract abi stack).pre s := by
+theorem satisfiable : ∃ s, (Spec.Ffdh.derivePublicContract abi stack).pre s ∧ Room 8192 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.derivePublicContract abi stack).pre s ∧ s = satState)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   have a0 : arg satState 0 = 4096 := by decide
   have a1 : arg satState 1 = 64 := by decide
   have a2 : arg satState 2 = 8192 := by decide
@@ -858,6 +861,6 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.derivePublicContract abi stack).pre s :=
     [a0, a1, a2, a3, a4, a5, a6, a7, a8, e, esp, satState, Spec.Rsa.scratchWords] using satState
 
 theorem verified : Verified target Impl.Ffdh.X86.DerivePublic.code (Spec.Ffdh.derivePublicContract abi stack) :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.Derive

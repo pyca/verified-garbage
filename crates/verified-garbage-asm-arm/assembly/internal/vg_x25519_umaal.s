@@ -103,14 +103,14 @@ vg_x25519_umaal:
 	add r10, r10, r3, lsl #16
 	ldrb r3, [r2, #27]
 	add r10, r10, r3, lsl #24
-	ldrb r11, [r2, #28]
+	ldrb lr, [r2, #28]
 	ldrb r3, [r2, #29]
-	add r11, r11, r3, lsl #8
+	add lr, lr, r3, lsl #8
 	ldrb r3, [r2, #30]
-	add r11, r11, r3, lsl #16
+	add lr, lr, r3, lsl #16
 	ldrb r3, [r2, #31]
 	and r3, r3, #127
-	add r11, r11, r3, lsl #24
+	add lr, lr, r3, lsl #24
 	str r4, [r0, #64]
 	str r5, [r0, #68]
 	str r6, [r0, #72]
@@ -118,7 +118,7 @@ vg_x25519_umaal:
 	str r8, [r0, #80]
 	str r9, [r0, #84]
 	str r10, [r0, #88]
-	str r11, [r0, #92]
+	str lr, [r0, #92]
 	str r4, [r0, #160]
 	str r5, [r0, #164]
 	str r6, [r0, #168]
@@ -126,7 +126,7 @@ vg_x25519_umaal:
 	str r8, [r0, #176]
 	str r9, [r0, #180]
 	str r10, [r0, #184]
-	str r11, [r0, #188]
+	str lr, [r0, #188]
 	mov r4, #1
 	mov r5, #0
 	mov r6, #0
@@ -134,7 +134,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	str r4, [r0, #96]
 	str r5, [r0, #100]
 	str r6, [r0, #104]
@@ -142,7 +142,7 @@ vg_x25519_umaal:
 	str r8, [r0, #112]
 	str r9, [r0, #116]
 	str r10, [r0, #120]
-	str r11, [r0, #124]
+	str lr, [r0, #124]
 	str r4, [r0, #192]
 	str r5, [r0, #196]
 	str r6, [r0, #200]
@@ -150,7 +150,7 @@ vg_x25519_umaal:
 	str r8, [r0, #208]
 	str r9, [r0, #212]
 	str r10, [r0, #216]
-	str r11, [r0, #220]
+	str lr, [r0, #220]
 	mov r4, #0
 	str r4, [r0, #128]
 	str r5, [r0, #132]
@@ -159,7 +159,7 @@ vg_x25519_umaal:
 	str r8, [r0, #144]
 	str r9, [r0, #148]
 	str r10, [r0, #152]
-	str r11, [r0, #156]
+	str lr, [r0, #156]
 	mov r1, #255
 	str r1, [r0, #44]
 	mov r1, #0
@@ -326,9 +326,9 @@ vg_x25519_umaal:
 	ldr r10, [r0, #120]
 	ldr r3, [r0, #152]
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #124]
+	ldr lr, [r0, #124]
 	ldr r3, [r0, #156]
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	mov r3, #38
 	mul r1, r1, r3
 	mov r3, #0
@@ -339,7 +339,7 @@ vg_x25519_umaal:
 	umaal r8, r1, r3, r3
 	umaal r9, r1, r3, r3
 	umaal r10, r1, r3, r3
-	umaal r11, r1, r3, r3
+	umaal lr, r1, r3, r3
 	str r4, [r0, #224]
 	str r5, [r0, #228]
 	str r6, [r0, #232]
@@ -347,7 +347,7 @@ vg_x25519_umaal:
 	str r8, [r0, #240]
 	str r9, [r0, #244]
 	str r10, [r0, #248]
-	str r11, [r0, #252]
+	str lr, [r0, #252]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -355,7 +355,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #224]
 	mov r3, #0
 	ldr r2, [r0, #224]
@@ -373,7 +373,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #248]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #252]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #228]
 	mov r4, #0
@@ -390,7 +390,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #244]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #248]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #252]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -407,7 +407,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #240]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #244]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #248]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #252]
@@ -424,7 +424,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #236]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #240]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #244]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #248]
@@ -441,7 +441,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #232]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #236]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #240]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #244]
@@ -458,7 +458,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #228]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #232]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #236]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #240]
@@ -475,7 +475,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #224]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #228]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #232]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #236]
@@ -492,7 +492,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #252]
 	mov r10, #0
 	ldr r2, [r0, #224]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #228]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #232]
@@ -507,11 +507,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #252]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -529,18 +529,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #352]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #352]
 	str r3, [r0, #356]
 	str r4, [r0, #360]
 	str r5, [r0, #364]
@@ -578,10 +578,10 @@ vg_x25519_umaal:
 	ldr r3, [r0, #152]
 	mvn r3, r3
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #124]
+	ldr lr, [r0, #124]
 	ldr r3, [r0, #156]
 	mvn r3, r3
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	sub r1, r1, #1
 	bic r3, r1, #37
 	mov r12, #0
@@ -592,7 +592,7 @@ vg_x25519_umaal:
 	umaal r8, r12, r2, r1
 	umaal r9, r12, r2, r1
 	umaal r10, r12, r2, r1
-	umaal r11, r12, r2, r1
+	umaal lr, r12, r2, r1
 	str r4, [r0, #256]
 	str r5, [r0, #260]
 	str r6, [r0, #264]
@@ -600,7 +600,7 @@ vg_x25519_umaal:
 	str r8, [r0, #272]
 	str r9, [r0, #276]
 	str r10, [r0, #280]
-	str r11, [r0, #284]
+	str lr, [r0, #284]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -608,7 +608,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #256]
 	mov r3, #0
 	ldr r2, [r0, #256]
@@ -626,7 +626,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #280]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #284]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #260]
 	mov r4, #0
@@ -643,7 +643,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #276]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #280]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #284]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -660,7 +660,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #272]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #276]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #280]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #284]
@@ -677,7 +677,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #268]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #272]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #276]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #280]
@@ -694,7 +694,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #264]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #268]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #272]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #276]
@@ -711,7 +711,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #260]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #264]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #268]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #272]
@@ -728,7 +728,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #256]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #260]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #264]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #268]
@@ -745,7 +745,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #284]
 	mov r10, #0
 	ldr r2, [r0, #256]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #260]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #264]
@@ -760,11 +760,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #284]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -782,18 +782,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #384]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #384]
 	str r3, [r0, #388]
 	str r4, [r0, #392]
 	str r5, [r0, #396]
@@ -831,10 +831,10 @@ vg_x25519_umaal:
 	ldr r3, [r0, #408]
 	mvn r3, r3
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #380]
+	ldr lr, [r0, #380]
 	ldr r3, [r0, #412]
 	mvn r3, r3
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	sub r1, r1, #1
 	bic r3, r1, #37
 	mov r12, #0
@@ -845,7 +845,7 @@ vg_x25519_umaal:
 	umaal r8, r12, r2, r1
 	umaal r9, r12, r2, r1
 	umaal r10, r12, r2, r1
-	umaal r11, r12, r2, r1
+	umaal lr, r12, r2, r1
 	str r4, [r0, #416]
 	str r5, [r0, #420]
 	str r6, [r0, #424]
@@ -853,7 +853,7 @@ vg_x25519_umaal:
 	str r8, [r0, #432]
 	str r9, [r0, #436]
 	str r10, [r0, #440]
-	str r11, [r0, #444]
+	str lr, [r0, #444]
 	mov r1, #0
 	mov r2, #1
 	ldr r4, [r0, #160]
@@ -877,9 +877,9 @@ vg_x25519_umaal:
 	ldr r10, [r0, #184]
 	ldr r3, [r0, #216]
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #188]
+	ldr lr, [r0, #188]
 	ldr r3, [r0, #220]
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	mov r3, #38
 	mul r1, r1, r3
 	mov r3, #0
@@ -890,7 +890,7 @@ vg_x25519_umaal:
 	umaal r8, r1, r3, r3
 	umaal r9, r1, r3, r3
 	umaal r10, r1, r3, r3
-	umaal r11, r1, r3, r3
+	umaal lr, r1, r3, r3
 	str r4, [r0, #288]
 	str r5, [r0, #292]
 	str r6, [r0, #296]
@@ -898,7 +898,7 @@ vg_x25519_umaal:
 	str r8, [r0, #304]
 	str r9, [r0, #308]
 	str r10, [r0, #312]
-	str r11, [r0, #316]
+	str lr, [r0, #316]
 	mov r1, #1
 	mov r2, #1
 	ldr r4, [r0, #160]
@@ -929,10 +929,10 @@ vg_x25519_umaal:
 	ldr r3, [r0, #216]
 	mvn r3, r3
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #188]
+	ldr lr, [r0, #188]
 	ldr r3, [r0, #220]
 	mvn r3, r3
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	sub r1, r1, #1
 	bic r3, r1, #37
 	mov r12, #0
@@ -943,7 +943,7 @@ vg_x25519_umaal:
 	umaal r8, r12, r2, r1
 	umaal r9, r12, r2, r1
 	umaal r10, r12, r2, r1
-	umaal r11, r12, r2, r1
+	umaal lr, r12, r2, r1
 	str r4, [r0, #320]
 	str r5, [r0, #324]
 	str r6, [r0, #328]
@@ -951,7 +951,7 @@ vg_x25519_umaal:
 	str r8, [r0, #336]
 	str r9, [r0, #340]
 	str r10, [r0, #344]
-	str r11, [r0, #348]
+	str lr, [r0, #348]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -959,7 +959,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #320]
 	mov r3, #0
 	ldr r2, [r0, #224]
@@ -977,7 +977,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #248]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #252]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #324]
 	mov r4, #0
@@ -994,7 +994,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #244]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #248]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #252]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -1011,7 +1011,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #240]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #244]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #248]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #252]
@@ -1028,7 +1028,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #236]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #240]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #244]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #248]
@@ -1045,7 +1045,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #232]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #236]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #240]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #244]
@@ -1062,7 +1062,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #228]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #232]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #236]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #240]
@@ -1079,7 +1079,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #224]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #228]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #232]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #236]
@@ -1096,7 +1096,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #348]
 	mov r10, #0
 	ldr r2, [r0, #224]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #228]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #232]
@@ -1111,11 +1111,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #252]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -1133,18 +1133,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #448]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #448]
 	str r3, [r0, #452]
 	str r4, [r0, #456]
 	str r5, [r0, #460]
@@ -1159,7 +1159,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #288]
 	mov r3, #0
 	ldr r2, [r0, #256]
@@ -1177,7 +1177,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #280]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #284]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #292]
 	mov r4, #0
@@ -1194,7 +1194,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #276]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #280]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #284]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -1211,7 +1211,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #272]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #276]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #280]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #284]
@@ -1228,7 +1228,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #268]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #272]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #276]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #280]
@@ -1245,7 +1245,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #264]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #268]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #272]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #276]
@@ -1262,7 +1262,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #260]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #264]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #268]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #272]
@@ -1279,7 +1279,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #256]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #260]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #264]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #268]
@@ -1296,7 +1296,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #316]
 	mov r10, #0
 	ldr r2, [r0, #256]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #260]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #264]
@@ -1311,11 +1311,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #284]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -1333,18 +1333,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #480]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #480]
 	str r3, [r0, #484]
 	str r4, [r0, #488]
 	str r5, [r0, #492]
@@ -1375,9 +1375,9 @@ vg_x25519_umaal:
 	ldr r10, [r0, #472]
 	ldr r3, [r0, #504]
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #476]
+	ldr lr, [r0, #476]
 	ldr r3, [r0, #508]
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	mov r3, #38
 	mul r1, r1, r3
 	mov r3, #0
@@ -1388,7 +1388,7 @@ vg_x25519_umaal:
 	umaal r8, r1, r3, r3
 	umaal r9, r1, r3, r3
 	umaal r10, r1, r3, r3
-	umaal r11, r1, r3, r3
+	umaal lr, r1, r3, r3
 	str r4, [r0, #160]
 	str r5, [r0, #164]
 	str r6, [r0, #168]
@@ -1396,7 +1396,7 @@ vg_x25519_umaal:
 	str r8, [r0, #176]
 	str r9, [r0, #180]
 	str r10, [r0, #184]
-	str r11, [r0, #188]
+	str lr, [r0, #188]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -1404,7 +1404,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #160]
 	mov r3, #0
 	ldr r2, [r0, #160]
@@ -1422,7 +1422,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #184]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #188]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #164]
 	mov r4, #0
@@ -1439,7 +1439,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #180]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #184]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #188]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -1456,7 +1456,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #176]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #180]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #184]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #188]
@@ -1473,7 +1473,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #172]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #176]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #180]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #184]
@@ -1490,7 +1490,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #168]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #172]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #176]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #180]
@@ -1507,7 +1507,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #164]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #168]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #172]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #176]
@@ -1524,7 +1524,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #160]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #164]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #168]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #172]
@@ -1541,7 +1541,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #188]
 	mov r10, #0
 	ldr r2, [r0, #160]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #164]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #168]
@@ -1556,11 +1556,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #188]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -1578,18 +1578,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #160]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #160]
 	str r3, [r0, #164]
 	str r4, [r0, #168]
 	str r5, [r0, #172]
@@ -1627,10 +1627,10 @@ vg_x25519_umaal:
 	ldr r3, [r0, #504]
 	mvn r3, r3
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #476]
+	ldr lr, [r0, #476]
 	ldr r3, [r0, #508]
 	mvn r3, r3
-	umaal r11, r1, r2, r3
+	umaal lr, r1, r2, r3
 	sub r1, r1, #1
 	bic r3, r1, #37
 	mov r12, #0
@@ -1641,7 +1641,7 @@ vg_x25519_umaal:
 	umaal r8, r12, r2, r1
 	umaal r9, r12, r2, r1
 	umaal r10, r12, r2, r1
-	umaal r11, r12, r2, r1
+	umaal lr, r12, r2, r1
 	str r4, [r0, #192]
 	str r5, [r0, #196]
 	str r6, [r0, #200]
@@ -1649,7 +1649,7 @@ vg_x25519_umaal:
 	str r8, [r0, #208]
 	str r9, [r0, #212]
 	str r10, [r0, #216]
-	str r11, [r0, #220]
+	str lr, [r0, #220]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -1657,7 +1657,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #192]
 	mov r3, #0
 	ldr r2, [r0, #192]
@@ -1675,7 +1675,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #216]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #220]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #196]
 	mov r4, #0
@@ -1692,7 +1692,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #212]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #216]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #220]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -1709,7 +1709,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #208]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #212]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #216]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #220]
@@ -1726,7 +1726,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #204]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #208]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #212]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #216]
@@ -1743,7 +1743,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #200]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #204]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #208]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #212]
@@ -1760,7 +1760,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #196]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #200]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #204]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #208]
@@ -1777,7 +1777,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #192]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #196]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #200]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #204]
@@ -1794,7 +1794,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #220]
 	mov r10, #0
 	ldr r2, [r0, #192]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #196]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #200]
@@ -1809,11 +1809,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #220]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -1831,18 +1831,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #192]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #192]
 	str r3, [r0, #196]
 	str r4, [r0, #200]
 	str r5, [r0, #204]
@@ -1857,7 +1857,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #64]
 	mov r3, #0
 	ldr r2, [r0, #192]
@@ -1875,7 +1875,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #216]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #220]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #68]
 	mov r4, #0
@@ -1892,7 +1892,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #212]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #216]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #220]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -1909,7 +1909,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #208]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #212]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #216]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #220]
@@ -1926,7 +1926,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #204]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #208]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #212]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #216]
@@ -1943,7 +1943,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #200]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #204]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #208]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #212]
@@ -1960,7 +1960,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #196]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #200]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #204]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #208]
@@ -1977,7 +1977,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #192]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #196]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #200]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #204]
@@ -1994,7 +1994,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #92]
 	mov r10, #0
 	ldr r2, [r0, #192]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #196]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #200]
@@ -2009,11 +2009,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #220]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -2031,18 +2031,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #192]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #192]
 	str r3, [r0, #196]
 	str r4, [r0, #200]
 	str r5, [r0, #204]
@@ -2057,7 +2057,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #352]
 	mov r3, #0
 	ldr r2, [r0, #384]
@@ -2075,7 +2075,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #408]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #412]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #356]
 	mov r4, #0
@@ -2092,7 +2092,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #404]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #408]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #412]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -2109,7 +2109,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #400]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #404]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #408]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #412]
@@ -2126,7 +2126,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #396]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #400]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #404]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #408]
@@ -2143,7 +2143,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #392]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #396]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #400]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #404]
@@ -2160,7 +2160,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #388]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #392]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #396]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #400]
@@ -2177,7 +2177,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #384]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #388]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #392]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #396]
@@ -2194,7 +2194,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #380]
 	mov r10, #0
 	ldr r2, [r0, #384]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #388]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #392]
@@ -2209,11 +2209,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #412]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -2231,18 +2231,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #96]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #96]
 	str r3, [r0, #100]
 	str r4, [r0, #104]
 	str r5, [r0, #108]
@@ -2274,23 +2274,23 @@ vg_x25519_umaal:
 	ldr r10, [r0, #376]
 	ldr r3, [r0, #440]
 	umaal r10, r1, r2, r3
-	ldr r11, [r0, #380]
+	ldr lr, [r0, #380]
 	ldr r3, [r0, #444]
-	umaal r11, r1, r2, r3
-	lsr r12, r11, #31
+	umaal lr, r1, r2, r3
+	lsr r12, lr, #31
 	add r12, r12, r1, lsl #1
-	bic r11, r11, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	umaal r10, r12, lr, lr
-	umaal r11, r12, lr, lr
+	bic lr, lr, #2147483648
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	umaal r10, r12, r2, r2
+	umaal lr, r12, r2, r2
 	str r4, [r0, #128]
 	str r5, [r0, #132]
 	str r6, [r0, #136]
@@ -2298,7 +2298,7 @@ vg_x25519_umaal:
 	str r8, [r0, #144]
 	str r9, [r0, #148]
 	str r10, [r0, #152]
-	str r11, [r0, #156]
+	str lr, [r0, #156]
 	mov r4, #0
 	mov r5, #0
 	mov r6, #0
@@ -2306,7 +2306,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #416]
 	mov r3, #0
 	ldr r2, [r0, #128]
@@ -2324,7 +2324,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #152]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #156]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #420]
 	mov r4, #0
@@ -2341,7 +2341,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #148]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #152]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #156]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -2358,7 +2358,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #144]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #148]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #152]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #156]
@@ -2375,7 +2375,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #140]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #144]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #148]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #152]
@@ -2392,7 +2392,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #136]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #140]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #144]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #148]
@@ -2409,7 +2409,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #132]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #136]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #140]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #144]
@@ -2426,7 +2426,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #128]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #132]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #136]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #140]
@@ -2443,7 +2443,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #444]
 	mov r10, #0
 	ldr r2, [r0, #128]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #132]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #136]
@@ -2458,11 +2458,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #156]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -2480,18 +2480,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #128]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #128]
 	str r3, [r0, #132]
 	str r4, [r0, #136]
 	str r5, [r0, #140]
@@ -2656,7 +2656,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #512]
 	mov r3, #0
 	ldr r2, [r0, #512]
@@ -2674,7 +2674,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #536]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #540]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #516]
 	mov r4, #0
@@ -2691,7 +2691,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #532]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #536]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #540]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -2708,7 +2708,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #528]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #532]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #536]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #540]
@@ -2725,7 +2725,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #524]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #528]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #532]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #536]
@@ -2742,7 +2742,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #520]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #524]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #528]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #532]
@@ -2759,7 +2759,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #516]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #520]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #524]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #528]
@@ -2776,7 +2776,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #512]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #516]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #520]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #524]
@@ -2793,7 +2793,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #540]
 	mov r10, #0
 	ldr r2, [r0, #512]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #516]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #520]
@@ -2808,11 +2808,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #540]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -2830,18 +2830,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #512]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #512]
 	str r3, [r0, #516]
 	str r4, [r0, #520]
 	str r5, [r0, #524]
@@ -2861,7 +2861,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #512]
 	mov r3, #0
 	ldr r2, [r0, #128]
@@ -2879,7 +2879,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #152]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #156]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #516]
 	mov r4, #0
@@ -2896,7 +2896,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #148]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #152]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #156]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -2913,7 +2913,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #144]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #148]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #152]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #156]
@@ -2930,7 +2930,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #140]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #144]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #148]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #152]
@@ -2947,7 +2947,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #136]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #140]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #144]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #148]
@@ -2964,7 +2964,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #132]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #136]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #140]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #144]
@@ -2981,7 +2981,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #128]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #132]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #136]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #140]
@@ -2998,7 +2998,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #540]
 	mov r10, #0
 	ldr r2, [r0, #128]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #132]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #136]
@@ -3013,11 +3013,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #156]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -3035,18 +3035,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #512]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #512]
 	str r3, [r0, #516]
 	str r4, [r0, #520]
 	str r5, [r0, #524]
@@ -3066,7 +3066,7 @@ vg_x25519_umaal:
 	mov r8, #0
 	mov r9, #0
 	mov r10, #0
-	mov r11, #0
+	mov lr, #0
 	ldr r1, [r0, #96]
 	mov r3, #0
 	ldr r2, [r0, #512]
@@ -3084,7 +3084,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #536]
 	umaal r10, r3, r1, r2
 	ldr r2, [r0, #540]
-	umaal r11, r3, r1, r2
+	umaal lr, r3, r1, r2
 	str r4, [r0, #544]
 	ldr r1, [r0, #100]
 	mov r4, #0
@@ -3101,7 +3101,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #532]
 	umaal r10, r4, r1, r2
 	ldr r2, [r0, #536]
-	umaal r11, r4, r1, r2
+	umaal lr, r4, r1, r2
 	ldr r2, [r0, #540]
 	umaal r3, r4, r1, r2
 	str r5, [r0, #548]
@@ -3118,7 +3118,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #528]
 	umaal r10, r5, r1, r2
 	ldr r2, [r0, #532]
-	umaal r11, r5, r1, r2
+	umaal lr, r5, r1, r2
 	ldr r2, [r0, #536]
 	umaal r3, r5, r1, r2
 	ldr r2, [r0, #540]
@@ -3135,7 +3135,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #524]
 	umaal r10, r6, r1, r2
 	ldr r2, [r0, #528]
-	umaal r11, r6, r1, r2
+	umaal lr, r6, r1, r2
 	ldr r2, [r0, #532]
 	umaal r3, r6, r1, r2
 	ldr r2, [r0, #536]
@@ -3152,7 +3152,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #520]
 	umaal r10, r7, r1, r2
 	ldr r2, [r0, #524]
-	umaal r11, r7, r1, r2
+	umaal lr, r7, r1, r2
 	ldr r2, [r0, #528]
 	umaal r3, r7, r1, r2
 	ldr r2, [r0, #532]
@@ -3169,7 +3169,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #516]
 	umaal r10, r8, r1, r2
 	ldr r2, [r0, #520]
-	umaal r11, r8, r1, r2
+	umaal lr, r8, r1, r2
 	ldr r2, [r0, #524]
 	umaal r3, r8, r1, r2
 	ldr r2, [r0, #528]
@@ -3186,7 +3186,7 @@ vg_x25519_umaal:
 	ldr r2, [r0, #512]
 	umaal r10, r9, r1, r2
 	ldr r2, [r0, #516]
-	umaal r11, r9, r1, r2
+	umaal lr, r9, r1, r2
 	ldr r2, [r0, #520]
 	umaal r3, r9, r1, r2
 	ldr r2, [r0, #524]
@@ -3203,7 +3203,7 @@ vg_x25519_umaal:
 	ldr r1, [r0, #124]
 	mov r10, #0
 	ldr r2, [r0, #512]
-	umaal r11, r10, r1, r2
+	umaal lr, r10, r1, r2
 	ldr r2, [r0, #516]
 	umaal r3, r10, r1, r2
 	ldr r2, [r0, #520]
@@ -3218,11 +3218,11 @@ vg_x25519_umaal:
 	umaal r8, r10, r1, r2
 	ldr r2, [r0, #540]
 	umaal r9, r10, r1, r2
-	str r11, [r0, #572]
+	str lr, [r0, #572]
 	mov r1, #0
 	mov r2, #38
-	ldr r11, [r0, #544]
-	umaal r11, r1, r2, r3
+	ldr lr, [r0, #544]
+	umaal lr, r1, r2, r3
 	ldr r3, [r0, #548]
 	umaal r3, r1, r2, r4
 	ldr r4, [r0, #552]
@@ -3240,18 +3240,18 @@ vg_x25519_umaal:
 	lsr r12, r9, #31
 	add r12, r12, r1, lsl #1
 	bic r9, r9, #2147483648
-	add lr, r12, r12, lsl #1
-	add r12, lr, r12, lsl #4
-	mov lr, #0
-	umaal r11, r12, lr, lr
-	umaal r3, r12, lr, lr
-	umaal r4, r12, lr, lr
-	umaal r5, r12, lr, lr
-	umaal r6, r12, lr, lr
-	umaal r7, r12, lr, lr
-	umaal r8, r12, lr, lr
-	umaal r9, r12, lr, lr
-	str r11, [r0, #96]
+	add r2, r12, r12, lsl #1
+	add r12, r2, r12, lsl #4
+	mov r2, #0
+	umaal lr, r12, r2, r2
+	umaal r3, r12, r2, r2
+	umaal r4, r12, r2, r2
+	umaal r5, r12, r2, r2
+	umaal r6, r12, r2, r2
+	umaal r7, r12, r2, r2
+	umaal r8, r12, r2, r2
+	umaal r9, r12, r2, r2
+	str lr, [r0, #96]
 	str r3, [r0, #100]
 	str r4, [r0, #104]
 	str r5, [r0, #108]
@@ -3266,7 +3266,7 @@ vg_x25519_umaal:
 	ldr r8, [r0, #112]
 	ldr r9, [r0, #116]
 	ldr r10, [r0, #120]
-	ldr r11, [r0, #124]
+	ldr lr, [r0, #124]
 	mov r12, #19
 	mov r3, #0
 	umaal r4, r12, r3, r3
@@ -3276,8 +3276,8 @@ vg_x25519_umaal:
 	umaal r8, r12, r3, r3
 	umaal r9, r12, r3, r3
 	umaal r10, r12, r3, r3
-	umaal r11, r12, r3, r3
-	lsr r1, r11, #31
+	umaal lr, r12, r3, r3
+	lsr r1, lr, #31
 	mov r2, #1
 	sub r1, r1, #1
 	bic r3, r1, #18
@@ -3289,8 +3289,8 @@ vg_x25519_umaal:
 	umaal r8, r12, r2, r1
 	umaal r9, r12, r2, r1
 	umaal r10, r12, r2, r1
-	umaal r11, r12, r2, r1
-	bic r11, r11, #2147483648
+	umaal lr, r12, r2, r1
+	bic lr, lr, #2147483648
 	ldr r1, [r0, #40]
 	strb r4, [r1, #0]
 	lsr r2, r4, #8
@@ -3341,12 +3341,12 @@ vg_x25519_umaal:
 	strb r2, [r1, #26]
 	lsr r2, r10, #24
 	strb r2, [r1, #27]
-	strb r11, [r1, #28]
-	lsr r2, r11, #8
+	strb lr, [r1, #28]
+	lsr r2, lr, #8
 	strb r2, [r1, #29]
-	lsr r2, r11, #16
+	lsr r2, lr, #16
 	strb r2, [r1, #30]
-	lsr r2, r11, #24
+	lsr r2, lr, #24
 	strb r2, [r1, #31]
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]

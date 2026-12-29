@@ -28,13 +28,19 @@ open VG.Spec.SlhDsa
 open VG.Impl.SlhDsa.X86_64 (setField setFieldR)
 open VG.Proof.SlhDsa.X86_64.Levels (sx_ofNat add_add toNat_at)
 
+/-- A byte outside a frame's regions is unchanged. -/
+theorem frame_at {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {x : Addr}
+    (hd : ∀ r ∈ rs, Region.Disjoint ⟨x, 1⟩ r) : m' x = m x := by
+  have e := hf.bytes (R := ⟨x, 1⟩) hd (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
+  simpa using e
+
 /-- The outputs of a call of `thash4` on the lanes at `o`, `st` bytes apart. -/
 def lanesOut (p : Params) (S : Addr) (o st : Nat) : List Region :=
   (List.range 4).map fun j => ⟨at' S (o + st * j + p.n + 32), p.n⟩
 
 /-- A call of `thash4` on the lanes at `o` (those of `A` or `B`), messages of
 `len` bytes. -/
-theorem lanes_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
+theorem lanes_ok {p : Params} {K : Nat} (T : ThashImpl p.family p.n K) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {o st len : Nat}
     (hl : (o = Layout.oA ∧ st = Layout.strideA) ∨ (o = Layout.oB ∧ st = Layout.strideB))
     (hlp : 0 < len) (hlm : len % 8 = 0) (hll : len ≤ st)
@@ -42,7 +48,7 @@ theorem lanes_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn 
     (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64) (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩)
     {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S) (hlk : (famOf p).LenOk p.n len) {Q : State → Prop}
     (k : ∀ t', t'.rd = t.rd → t'.wr = t.wr → (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) →
-      (∀ j < 4, bytesAt t'.mem (at' S (o + st * j + p.n + 32)) p.n =
+      (∀ j < K, bytesAt t'.mem (at' S (o + st * j + p.n + 32)) p.n =
         (famOf p).th pk (bytesAt t.mem (at' S (o + st * j)) len) p.n) →
       Frame (changes p S ++ [below (t.gpr .rsp) stack]) t.mem t'.mem →
       Frame (lanesOut p S o st ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below (t.gpr .rsp) stack]) t.mem t'.mem → Q t') :
@@ -303,7 +309,7 @@ theorem xFrame_save {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat}
 /-- `wotsPk`: with the chains' ends in lane 0 of `B`'s message, the WOTS⁺
 public key of the key pair `idx` (`T_len` of the ends, at the address of
 type `WOTS_PK`) in lane 0 of `A`'s message. -/
-theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Verify.VFns} {K : Nat} (T : ThashImpl p.family p.n K) (hK : 0 < K) (ht : f.t1 = T.code)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
@@ -336,7 +342,7 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
   have hw₁ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₁.wr := by rw [w₁]; exact hw
   -- the call, on the lanes `B`
   rw [ht]
-  refine WP.seq (lanes_ok (p := p) T f.t4name hn hst hs63 (o := Layout.oB) (st := Layout.strideB)
+  refine WP.seq (lanes_ok (p := p) T f.t1name hn hst hs63 (o := Layout.oB) (st := Layout.strideB)
     (len := p.n + 32 + p.len * p.n) (Or.inr ⟨rfl, rfl⟩) (by omega_using []) (by
       rw [Nat.add_mod, Nat.add_mod p.n, hn8, Nat.mul_mod, hn8]; simp) hlB hb₁ hw₁ hS
     (by rw [hsp₁]; exact hstk) henv₁.rc hfam.lenT fun s₂ r₂ w₂ g₂ o₂ _ f₂ => ?_)
@@ -364,7 +370,7 @@ theorem wotsPk_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Imp
       simp only [Nat.add_assoc] at this ⊢
       exact this
     rw [hcp]
-    have o₀ := o₂ 0 (by decide)
+    have o₀ := o₂ 0 hK
     rw [show Layout.oB + Layout.strideB * 0 = Layout.laneB 0 from rfl] at o₀
     rw [o₀, T_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
     refine congrArg ((famOf p).th pkSeed · p.n) ?_

@@ -469,7 +469,7 @@ theorem forwardS_runG {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words a
   have hzrsp' : z.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     show (storedS w (nStack sig) fns).gpr .rsp = _
     rw [storedS_rsp, hwrsp]
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
     List.map_cons, State.withRegions_gpr, hrsp₃, hzrsp'] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

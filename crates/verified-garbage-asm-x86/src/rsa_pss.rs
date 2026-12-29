@@ -32,13 +32,13 @@
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre`, `hash` or `mgf1` (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the arguments on the stack, overlap the return address on the stack or the 260 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the arguments on the stack, overlap the return address on the stack or the 340 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, salt_len: usize, any_salt_len: u32, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJHD////2BCQAi5Qk3AAAAItCGIlEJDiLUhSD+gM="
+        r#".base64 "VYnljWQktPYEJACLRCRUiUQkBItEJFiJRCQIi0QkXIlEJAyLRCRgiUQkEItEJGSJRCQUi0QkaIlEJBiLRCRsiUQkHItEJHCJRCQgi0QkdIlEJCSLRCR4iUQkKItEJHyJRCQsi4QkgAAAAIlEJDCLhCSEAAAAiUQkNIuEJIgAAACJRCQ4i4QkjAAAAIlEJDyLhCSQAAAAiUQkQFNTVleNpCRw////9gQkAIuUJNwAAACLQhiJRCQ4i1IUg/oD"
 je 20f
 jmp 21f
 20:
@@ -499,7 +499,7 @@ jmp 294f
 .base64 "uAAAAAA="
 294:
 24:
-.base64 "jaQkkAAAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQk/P7///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jaQkkAAAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQk/P7///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQI1kJExdww=="
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
@@ -542,13 +542,13 @@ jmp 294f
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1` or `pre` (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 3608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 3720 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, digest: *const u8, digest_len: usize, salt: *const u8, salt_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJHD////2BCQAi5Qk/AAAAItCGIlEJDiLUhSD+gM="
+        r#".base64 "VYnljWQklPYEJACLRCR0iUQkBItEJHiJRCQIi0QkfIlEJAyLhCSAAAAAiUQkEIuEJIQAAACJRCQUi4QkiAAAAIlEJBiLhCSMAAAAiUQkHIuEJJAAAACJRCQgi4QklAAAAIlEJCSLhCSYAAAAiUQkKIuEJJwAAACJRCQsi4QkoAAAAIlEJDCLhCSkAAAAiUQkNIuEJKgAAACJRCQ4i4QkrAAAAIlEJDyLhCSwAAAAiUQkQIuEJLQAAACJRCREi4QkuAAAAIlEJEiLhCS8AAAAiUQkTIuEJMAAAACJRCRQi4QkxAAAAIlEJFSLhCTIAAAAiUQkWIuEJMwAAACJRCRci4Qk0AAAAIlEJGCLhCTUAAAAiUQkZIuEJNgAAACJRCRoU1NWV42kJHD////2BCQAi5Qk/AAAAItCGIlEJDiLUhSD+gM="
 je 20f
 jmp 21f
 20:
@@ -849,7 +849,7 @@ jne 280b
 281:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 281b
-.base64 "uQAAAACNpCQYDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQYDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQIlMJESJTCRIiUwkTIlMJFCJTCRUiUwkWIlMJFyJTCRgiUwkZIlMJGiNZCRsXcM="
 .p2align 6"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
     )

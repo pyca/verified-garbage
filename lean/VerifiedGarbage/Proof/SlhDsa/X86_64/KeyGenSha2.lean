@@ -33,18 +33,17 @@ open VG.Proof.SlhDsa.X86_64.KeyGen (KPro KG kgK lanesR lane)
 open VG.Proof.Sha256 (md)
 open VG.Proof.MdStream.X86_64 (CalleeOk)
 
-/-- `kgTree`: the lanes' addresses and `xmssTree`'s arguments, after which
-`KeyGen.KPro` holds. -/
-theorem tree_ok {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hd : p.d - 1 < 2 ^ 31) {σ : State}
+/-- `kgTree` with its call in place. -/
+theorem treeFlat_ok {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hd : p.d - 1 < 2 ^ 31) {σ : State}
     {S X : Addr} (hwσ : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr) {u : State} (hk : KMid p σ S X u)
     (hmid : MidTable (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u.mem S) :
-    WP isa (.block (kgTree p)) u (KPro p σ S X) := by
+    WP isa (.block (kgTree p).straight) u (KPro p σ S X) := by
   have hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr := by rw [hk.wr]; exact hwσ
   have eA : Layout.oA = 3296 := rfl
   have eT : Layout.oSigTmp = 31648 := rfl
   have eK : Layout.oKeys = 3168 := rfl
   have e2 : oKgSave = 34080 := rfl
-  simp only [kgTree]
+  simp only [kgTree, Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.cons_append, List.nil_append]
   refine wp_mov32i fun t₈ u₈ => wp_mov32i fun t₉ u₉ => ?_
   have hb₉ : t₉.gpr .rbx = S := by rw [u₉.other _ (by decide), u₈.other _ (by decide), hk.bx]
   have hw₉ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₉.wr := by rw [u₉.wr, u₈.wr]; exact hw
@@ -96,12 +95,23 @@ theorem tree_ok {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hd : p.d 
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self .., Levels.sub_scr S (by omega)⟩)
 
-theorem kgPro_nm (p : Params) : (Code.block (kgPro p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, kgPro, midPrep, Impl.SlhDsa.X86_64.Shake.kgSave,
+/-- `kgTree`: the lanes' addresses and `xmssTree`'s arguments, after which
+`KeyGen.KPro` holds. -/
+theorem tree_ok {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hd : p.d - 1 < 2 ^ 31) {σ : State}
+    {S X : Addr} (hwσ : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr) (hc : Clear (hole (σ.gpr .rsp)) σ) {u : State} (hk : KMid p σ S X u)
+    (hmid : MidTable (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u.mem S) :
+    WP isa (kgTree p) u (KPro p σ S X) := by
+  refine WP.mono (WP.of_straight rfl (Setup.kgTree_inl p) (s := u) ?_ (treeFlat_ok hf2 hn hd hwσ hk hmid))
+    fun _ ⟨_, hv, u', e, _, h⟩ => ?_
+  · rw [hk.sp]; intro r hr; rw [hk.rd, hk.wr] at hr; exact hc r hr
+  · rw [e, hk.sp]; exact h.patch (by omega) (hc _ (List.mem_append_right _ hwσ)).symm hv u'
+
+theorem kgPro_nm (p : Params) : (kgPro p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, kgPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, midPrep, Impl.SlhDsa.X86_64.Shake.kgSave,
     Impl.SlhDsa.X86_64.Shake.seedLanes, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
-theorem kgTree_nm (p : Params) : (Code.block (kgTree p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp [Code.allInstrs_eq, instrs, kgTree, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
+theorem kgTree_nm (p : Params) : (kgTree p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp [Code.allInstrs_eq, instrs, kgTree, Impl.SlhDsa.X86_64.Shake.treeCall, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
     Impl.SlhDsa.X86_64.setFieldR, List.all_flatMap, loadsMxcsr]
 
 /-- `KMid` through the call of the compression function. -/
@@ -138,16 +148,27 @@ theorem KMid.of_call {p : Params} (hn : p.n = 16) {so : Nat} (hso : so ≤ 560) 
       · exact ⟨_, List.mem_cons_self .., Levels.sub_scr S (by omega)⟩
       · exact ⟨_, by simp, fun _ h => h⟩)
 
+/-- After the prologue: the keys and seeds, and the arguments of the compression function. -/
+abbrev ProPost (p : Params) (σ : State) (S X : Addr) (u : State) : Prop :=
+  KMid p σ S X u ∧ u.gpr .rdi = at' S oMid ∧ u.gpr .rsi = at' S oBlk ∧ u.gpr .rdx = 1 ∧ u.gpr .rcx = at' S oCScr ∧
+    Thash4Sha2.Cont u.mem (at' S oMid) h0Byte 32 ∧
+    Thash4Sha2.Cont u.mem (at' S oBlk) (blkByte (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n)) 64
+
 /-- The prologue, from `kgK`'s precondition. -/
-theorem pro1_ok {p : Params} (hn : p.n = 16) (hz : Wots4.Sz p) {stack : Nat} {σ : State} (hK : KG p stack σ)
+theorem pro1_ok {p : Params} (hn : p.n = 16) (hz : Wots4.Sz p) {stack : Nat} (h8 : 8 ≤ stack) (h63 : stack < 2 ^ 63) {σ : State} (hK : KG p stack σ)
     {S X : Addr} (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) :
-    WP isa (.block (kgPro p)) σ fun u => KMid p σ S X u ∧ u.gpr .rdi = at' S oMid ∧
-      u.gpr .rsi = at' S oBlk ∧ u.gpr .rdx = 1 ∧ u.gpr .rcx = at' S oCScr ∧
-      Thash4Sha2.Cont u.mem (at' S oMid) h0Byte 32 ∧
-      Thash4Sha2.Cont u.mem (at' S oBlk) (blkByte (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n)) 64 := by
+    WP isa (kgPro p) σ (ProPost p σ S X) := by
   have hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr := by rw [hK.wr, hS]; simp [scratchLen]
   have hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd := by rw [hK.rd, hX]; simp
   have hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩ := by rw [← hX, ← hS]; exact hK.d_seed_scr
+  have o : oBlk = 30560 := rfl
+  have o' : oMid = 1600 := rfl
+  have hc := hK.clear h8 h63
+  have dS8 : (below (σ.gpr .rsp) 8).Disjoint ⟨S, 2 ^ 16⟩ := (hc _ (List.mem_append_right _ hw)).symm
+  refine WP.mono (WP.of_straight (Q := ProPost p σ S X) rfl (Setup.kgPro_inl p) hc ?_) fun _ ⟨_, hv, u, e, _, a, b, c, d, f, g, h⟩ =>
+    e ▸ ⟨a.patch (by omega) dS8 hv u, b, c, d, f, cont_patch dS8 (by omega) g hv u, cont_patch dS8 (by omega) h hv u⟩
+  simp only [kgPro, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Sha2.midCall, Code.straight]
+  rw [← List.append_assoc]
   exact WP.block_append (WP.mono (front_ok hz.n32 hz.n8 hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis)
     fun t ht => WP.mono (mid_ok hn hw ht.1) fun _ hu => ⟨hu.1, hu.2.2⟩)
 
@@ -168,7 +189,7 @@ theorem keyGen_wp {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hz : Wo
   have dS : (below (σ.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩ := by rw [← hS]; exact hK.stk_scr
   have dS8 : (below (σ.gpr .rsp) 8).Disjoint ⟨S, 2 ^ 16⟩ := dS.sub_left (below_sub (by omega) (by omega))
   have hpkl : (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n).length = 16 := by simp [bytesAt, hn]
-  have h1 := pro1_ok hn hz hK hS hX
+  have h1 := pro1_ok hn hz (by omega) hs63 hK hS hX
   unfold Impl.SlhDsa.X86_64.Sha2.keyGen
   refine WP.seq (WP.mono_mx (kgPro_nm p) h1 fun u ⟨hk, hdi, hsi, hdx, hcx, c0, cb⟩ hmu => ?_)
   refine WP.seq (WP.mono_mx (c := .call f.cName f.cCode) hcm (midCall_ok hso hc (by rw [hk.wr]; exact hw) (by rw [hk.sp]; exact dS8)
@@ -178,7 +199,7 @@ theorem keyGen_wp {p : Params} (hf2 : p.family = .sha2) (hn : p.n = 16) (hz : Wo
         MidTable (bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n) u'.mem S))
     fun u' ⟨r', w', cs', f', mt'⟩ hmu' => ?_)
   have hk' := KMid.of_call hn hso hk r' w' cs' f' dS8
-  refine WP.seq (WP.mono_mx (kgTree_nm p) (tree_ok hf2 hn hd hw hk' mt') fun u'' hpro hmu'' => ?_)
+  refine WP.seq (WP.mono_mx (kgTree_nm p) (tree_ok hf2 hn hd hw (hK.clear (by omega) hs63) hk' mt') fun u'' hpro hmu'' => ?_)
   exact KeyGen.kg_after hz hh T ht W hst hs63 hK hS hX hpro (by rw [hmu'', hmu', hmu])
 
 end VG.Proof.SlhDsa.X86_64.KeyGenSha2

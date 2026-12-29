@@ -44,8 +44,8 @@ theorem roomGuard_ok (s : State) {base : BitVec 32} {remaining width : Nat}
     (length : lowWord s.mem base 10 = BitVec.ofNat 32 remaining)
     (count : lowWord s.mem base 2 = BitVec.ofNat 32 width) :
     WP isa (.block VG.Impl.Ffdh.Arm.KeySearch.room) s fun t =>
-      (t.z = decide (remaining < width) ∧ t.mem = s.mem) ∧ Rest [.r9, .r10, .r11] s t := by
-  refine withRest_all [.r9, .r10, .r11] ?_ (by rfl) (by rfl)
+      (t.z = decide (remaining < width) ∧ t.mem = s.mem) ∧ Rest [.r9, .r10, .lr] s t := by
+  refine withRest_all [.r9, .r10, .lr] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.KeySearch.room VG.Impl.Ffdh.Arm.KeySearch.ldf lowWord at *
   ffrun [h.addr (by decide : 10 < 16), h.addr (by decide : 2 < 16),
     h.read (by decide : 10 < 16), h.read (by decide : 2 < 16), length, count,

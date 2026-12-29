@@ -5,6 +5,8 @@
 // gives.
 
 vg_hmac_sha384_init:
+	push {r11, lr}
+	add r11, sp, #0
 	subs r12, r3, #129
 	mov r12, #0
 	adc r12, r12, #0
@@ -25,14 +27,14 @@ vg_hmac_sha384_init:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r10, [r12, #296]
+	str r11, [r12, #296]
 	str lr, [r12, #300]
-	str r11, [r12, #304]
+	str r10, [r12, #304]
 	mov r4, r0
 	mov r5, r1
 	mov r6, r2
 	mov r7, r3
-	mov r11, r12
+	mov r10, r12
 	mov r0, r4
 	bl {vg_sha384_init_core}
 	mov r0, r5
@@ -183,7 +185,7 @@ vg_hmac_sha384_init:
 	str r12, [r5, #188]
 	mov r0, r4
 	add r6, r4, #64
-	mov r3, r11
+	mov r3, r10
 	mov r1, r6
 	mov r2, #1
 	bl {vg_sha512_compress}
@@ -192,15 +194,15 @@ vg_hmac_sha384_init:
 	mov r1, r6
 	mov r2, #1
 	bl {vg_sha512_compress}
-	ldr r4, [r11, #272]
-	ldr r5, [r11, #276]
-	ldr r6, [r11, #280]
-	ldr r7, [r11, #284]
-	ldr r8, [r11, #288]
-	ldr r9, [r11, #292]
-	ldr r10, [r11, #296]
-	ldr lr, [r11, #300]
-	ldr r11, [r11, #304]
+	ldr r4, [r10, #272]
+	ldr r5, [r10, #276]
+	ldr r6, [r10, #280]
+	ldr r7, [r10, #284]
+	ldr r8, [r10, #288]
+	ldr r9, [r10, #292]
+	ldr r11, [r10, #296]
+	ldr lr, [r10, #300]
+	ldr r10, [r10, #304]
 	add sp, sp, #1888
 21:
 	sub sp, sp, #3456
@@ -228,6 +230,7 @@ vg_hmac_sha384_init:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 20:
 	sub sp, sp, #3424
@@ -245,10 +248,10 @@ vg_hmac_sha384_init:
 	str r7, [r12, #1884]
 	str r8, [r12, #1888]
 	str r9, [r12, #1892]
-	str r10, [r12, #1896]
+	str r11, [r12, #1896]
 	str lr, [r12, #1900]
-	str r11, [r12, #1904]
-	mov r11, r12
+	str r10, [r12, #1904]
+	mov r10, r12
 	mov r8, r2
 	mov r9, r3
 	mov r5, r0
@@ -259,13 +262,12 @@ vg_hmac_sha384_init:
 	cmp r12, #0
 	beq 24f
 	movw r12, #2484
-	add r4, r11, r12
+	add r4, r10, r12
 	mov r0, r4
 	bl {vg_sha384_init_core}
 	mov r0, r4
 	mov r1, r8
 	mov r7, r9
-	mov r10, r11
 	mov r2, #0
 	mov r3, #0
 	push {r1, r7, r10, r12}
@@ -273,15 +275,15 @@ vg_hmac_sha384_init:
 	ldr r1, [sp], #16
 	mov r0, r4
 	movw r12, #2772
-	add r1, r11, r12
-	mov r12, r11
+	add r1, r10, r12
+	mov r12, r10
 	mov r2, r9
 	mov r3, #0
 	push {r1, r12}
 	bl {vg_sha512_finalize_scratch}
 	ldr r1, [sp], #8
 	movw r12, #2772
-	add r2, r11, r12
+	add r2, r10, r12
 	movw r3, #48
 	b 25f
 24:
@@ -290,24 +292,33 @@ vg_hmac_sha384_init:
 25:
 	mov r0, r5
 	mov r1, r6
-	mov r12, r11
+	mov r12, r10
 	push {r12, lr}
 	bl {vg_hmac_sha384_init_scratch}
 	ldr r12, [sp], #8
-	ldr r4, [r11, #1872]
-	ldr r5, [r11, #1876]
-	ldr r6, [r11, #1880]
-	ldr r7, [r11, #1884]
-	ldr r8, [r11, #1888]
-	ldr r9, [r11, #1892]
-	ldr r10, [r11, #1896]
-	ldr lr, [r11, #1900]
-	ldr r11, [r11, #1904]
+	ldr r4, [r10, #1872]
+	ldr r5, [r10, #1876]
+	ldr r6, [r10, #1880]
+	ldr r7, [r10, #1884]
+	ldr r8, [r10, #1888]
+	ldr r9, [r10, #1892]
+	ldr r11, [r10, #1896]
+	ldr lr, [r10, #1900]
+	ldr r10, [r10, #1904]
 	add sp, sp, #3424
 	b 21b
 	.p2align 6
 
 vg_hmac_sha384_finalize:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #1888
 	ldr r12, [sp]
 	mov r12, #0
@@ -325,23 +336,23 @@ vg_hmac_sha384_finalize:
 	str r7, [r12, #284]
 	str r8, [r12, #288]
 	str r9, [r12, #292]
-	str r10, [r12, #296]
+	str r11, [r12, #296]
 	str lr, [r12, #300]
-	str r11, [r12, #304]
+	str r10, [r12, #304]
 	mov r5, r1
 	ldr r7, [sp, #0]
-	mov r11, r12
+	mov r10, r12
 	movw r12, #372
-	add r1, r11, r12
-	mov r12, r11
+	add r1, r10, r12
+	mov r12, r10
 	push {r1, r12}
 	bl {vg_sha512_finalize_scratch}
 	ldr r1, [sp], #8
-	mov r3, r11
+	mov r3, r10
 	movw r12, #308
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #372
-	add r6, r11, r12
+	add r6, r10, r12
 	ldr r12, [r5, #0]
 	str r12, [r0, #0]
 	ldr r12, [r5, #4]
@@ -408,52 +419,52 @@ vg_hmac_sha384_finalize:
 	mov r2, #1
 	bl {vg_sha512_compress}
 	ldr r9, [r0, #0]
-	ldr r10, [r0, #4]
-	rev r10, r10
+	ldr r12, [r0, #4]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #0]
+	str r12, [r6, #0]
 	str r9, [r6, #4]
 	ldr r9, [r0, #8]
-	ldr r10, [r0, #12]
-	rev r10, r10
+	ldr r12, [r0, #12]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #8]
+	str r12, [r6, #8]
 	str r9, [r6, #12]
 	ldr r9, [r0, #16]
-	ldr r10, [r0, #20]
-	rev r10, r10
+	ldr r12, [r0, #20]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #16]
+	str r12, [r6, #16]
 	str r9, [r6, #20]
 	ldr r9, [r0, #24]
-	ldr r10, [r0, #28]
-	rev r10, r10
+	ldr r12, [r0, #28]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #24]
+	str r12, [r6, #24]
 	str r9, [r6, #28]
 	ldr r9, [r0, #32]
-	ldr r10, [r0, #36]
-	rev r10, r10
+	ldr r12, [r0, #36]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #32]
+	str r12, [r6, #32]
 	str r9, [r6, #36]
 	ldr r9, [r0, #40]
-	ldr r10, [r0, #44]
-	rev r10, r10
+	ldr r12, [r0, #44]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #40]
+	str r12, [r6, #40]
 	str r9, [r6, #44]
 	ldr r9, [r0, #48]
-	ldr r10, [r0, #52]
-	rev r10, r10
+	ldr r12, [r0, #52]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #48]
+	str r12, [r6, #48]
 	str r9, [r6, #52]
 	ldr r9, [r0, #56]
-	ldr r10, [r0, #60]
-	rev r10, r10
+	ldr r12, [r0, #60]
+	rev r12, r12
 	rev r9, r9
-	str r10, [r6, #56]
+	str r12, [r6, #56]
 	str r9, [r6, #60]
 	ldr r12, [r6, #0]
 	str r12, [r7, #0]
@@ -479,15 +490,15 @@ vg_hmac_sha384_finalize:
 	str r12, [r7, #40]
 	ldr r12, [r6, #44]
 	str r12, [r7, #44]
-	ldr r4, [r11, #272]
-	ldr r5, [r11, #276]
-	ldr r6, [r11, #280]
-	ldr r7, [r11, #284]
-	ldr r8, [r11, #288]
-	ldr r9, [r11, #292]
-	ldr r10, [r11, #296]
-	ldr lr, [r11, #300]
-	ldr r11, [r11, #304]
+	ldr r4, [r10, #272]
+	ldr r5, [r10, #276]
+	ldr r6, [r10, #280]
+	ldr r7, [r10, #284]
+	ldr r8, [r10, #288]
+	ldr r9, [r10, #292]
+	ldr r11, [r10, #296]
+	ldr lr, [r10, #300]
+	ldr r10, [r10, #304]
 	add sp, sp, #1888
 	sub sp, sp, #1904
 	ldr r12, [sp]
@@ -518,5 +529,7 @@ vg_hmac_sha384_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

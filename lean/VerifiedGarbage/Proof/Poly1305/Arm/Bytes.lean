@@ -557,8 +557,8 @@ theorem yr_inj : ∀ j < 10, ∀ k < 10, yr j = yr k → j = k := by decide +ker
 theorem xr_ne : ∀ k < 10, xr k ≠ .r0 ∧ xr k ≠ .r1 ∧ xr k ≠ .r2 := by decide +kernel
 theorem xr_inj : ∀ j < 10, ∀ k < 10, xr j = xr k → j = k := by decide +kernel
 theorem yr_eq_xr : ∀ k < 9, yr k = xr k := by decide +kernel
-/-- The registers `r1`–`r12`: every register the code changes but `r0` and `lr`. -/
-def work : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+/-- The registers `r1`–`r10`, `r12` and `lr`: every register the code changes. -/
+def work : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr, .r12]
 
 theorem yr_work : ∀ k < 10, yr k ∈ work := by decide +kernel
 theorem xr_work : ∀ k < 10, xr k ∈ work := by decide +kernel
@@ -797,7 +797,7 @@ section
 /-!
 # Poly1305 on 32-bit ARM: adding the limbs of four words to the columns
 
-`addWords` adds limbs 0–8 of the 16 bytes at `r1` to `r3`–`r11`, piece by
+`addWords` adds limbs 0–8 of the 16 bytes at `r1` to `r3`–`r10` and `lr`, piece by
 piece (`piece_ok`), and leaves the last word in `r2` (`addWords_ok`); as
 numbers, the limbs are `mlimb`.
 -/
@@ -817,7 +817,7 @@ def contrib : List (Nat × Nat × Nat) → Nat → BitVec 32 → BitVec 32
   | p :: ps, k, w => (if p.1 = k then pieceBV w p else 0) + contrib ps k w
 
 /-- The columns' registers. -/
-def yregs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+def yregs : List Reg := [.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
 theorem yr_yregs : ∀ k < 9, yr k ∈ yregs := by decide +kernel
 
@@ -978,7 +978,7 @@ section
 /-!
 # Poly1305 on 32-bit ARM: carrying and the final reduction
 
-The columns (or limbs) are in `r3`–`r11` and `r1` (`Cols`); `carryStep` moves
+The columns (or limbs) are in `r3`–`r10`, `lr` and `r1` (`Cols`); `carryStep` moves
 a column's bits from 13 up to the next column (`carries_ok`), `carryFold`
 carries them all into `fold` (`carryFold_ok`), and `reduce` reduces them fully
 (`reduceRegs_ok`).
@@ -988,7 +988,7 @@ namespace VG.Proof.Poly1305.Arm
 
 open VG VG.Arm VG.Impl.Poly1305.Arm
 
-/-- The columns (or limbs) are `v`, in `r3`–`r11` and `r1`. -/
+/-- The columns (or limbs) are `v`, in `r3`–`r10`, `lr` and `r1`. -/
 def Cols (v : Nat → Nat) (s : State) : Prop := ∀ j < 10, (s.gpr (yr j)).toNat = v j
 
 /-- The mask `movw r2, #0x1fff` leaves in `r2`. -/
@@ -1467,7 +1467,7 @@ end
 # Poly1305 on 32-bit ARM: absorbing a block
 
 `absorb pad` adds the 16 bytes at `r1` (and `2¹²⁸` if `pad`) to the columns
-`D` (`D 0`–`D 8` in `r3`–`r11`, `D 9` at `[16, 20)` of the state: `ColsD`),
+`D` (`D 0`–`D 8` in `r3`–`r10` and `lr`, `D 9` at `[16, 20)` of the state: `ColsD`),
 carries them into `h`, packs `h` into `[0, 20)` and multiplies it by `r`
 (`absorb_ok`).
 -/
@@ -1477,7 +1477,8 @@ namespace VG.Proof.Poly1305.Arm
 open VG VG.Arm VG.Impl.Poly1305.Arm
 open VG.Spec.Poly1305 (P)
 
-/-- The columns `D`: `D 0`–`D 8` in `r3`–`r11`, `D 9` at `[16, 20)` of the state at `B`. -/
+/-- The columns `D`: `D 0`–`D 8` in `r3`–`r10` and `lr`, `D 9` at `[16, 20)`
+of the state at `B`. -/
 def ColsD (D : Nat → Nat) (B : Addr) (s : State) : Prop :=
   (∀ k < 9, (s.gpr (yr k)).toNat = D k) ∧ (s.mem.readW (B + BitVec.ofNat 64 16) 32).toNat = D 9
 
@@ -1855,12 +1856,12 @@ theorem saveRegs_ok {s : State} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr) :
 theorem restoreRegs_ok {s : State} {g : Reg → BitVec 32} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr)
     (hs : Saved (State.addr st) g s.mem) :
     WP isa (.block restoreRegs) s fun s' => (∀ i < 8, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s' := by
-  obtain hsr : ∀ i < 8, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] := by decide +kernel
+      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' := by
+  obtain hsr : ∀ i < 8, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := by decide +kernel
   obtain hinj : ∀ i < 8, ∀ j < 8, savedReg i = savedReg j → i = j := by decide +kernel
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n s' => (∀ i < n, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s')
+      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s')
     (fun n s' hn ⟨hl, hk⟩ => ?_) 8 (Nat.le_refl _) s ⟨fun _ h => absurd h (by omega_using [h]), Keeps.refl _ _⟩)
     fun s' h => h
   refine wp_ldr (a := State.addr st + BitVec.ofNat 64 (56 + 4 * n)) (by omega_using [hn])
@@ -1974,7 +1975,7 @@ theorem zeroY_ok {s : State} :
 /-- The stores of the limbs of `r` in `setupR`. -/
 def rList : List (Reg × Nat × Bool) :=
   [(.r3, 88, false), (.r4, 92, false), (.r5, 96, false), (.r6, 100, false), (.r7, 120, true),
-   (.r8, 104, false), (.r9, 108, false), (.r10, 112, false), (.r11, 116, false), (.r1, 121, true)]
+   (.r8, 104, false), (.r9, 108, false), (.r10, 112, false), (.lr, 116, false), (.r1, 121, true)]
 
 omit hfit in
 theorem setupR_eq : setupR = clampWords ++ zeroY ++ ([.dp .add .r1 .r0 (.imm 88)] : List Instr) ++ addWords ++
@@ -2055,7 +2056,7 @@ theorem setupR_ok {s : State} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr) :
     · exact w .r8 104 5 (by decide) (hr 5 (by decide))
     · exact w .r9 108 6 (by decide) (hr 6 (by decide))
     · exact w .r10 112 7 (by decide) (hr 7 (by decide))
-    · exact w .r11 116 8 (by decide) (hr 8 (by decide))
+    · exact w .lr 116 8 (by decide) (hr 8 (by decide))
     · exact b .r1 121 9 (by decide) e5 b9
   · refine ⟨fun r hr => ?_, ?_, ?_, ?_, ?_⟩
     · simp only [List.mem_cons, not_or] at hr

@@ -64,8 +64,8 @@ theorem gwords_entry (hc : CfgOk p521) (hC : Law p521.C)
       (toM p521.C.p (@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) (wordsVal s.mem (T+BitVec.ofNat 64 (144*(a-1))) 72 9)) 1 (mul (2*a-1) (G p521.C)) := by
   rw [(gwords_coordinates hc ht a ha ha128).1,(gwords_coordinates hc ht a ha ha128).2]
   refine ⟨⟨mont_lt hc _,mont_lt hc _⟩,?_⟩
-  have hx := toM_cmont hc.toBaseCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).1
-  have hy := toM_cmont hc.toBaseCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).2
+  have hx := toM_cmont hc.toPointCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).1
+  have hy := toM_cmont hc.toPointCfgOk (combAt Impl.P521.p521G9 0 (2*a-2)).2
   have radix : (2^(64*p521.n):Nat)=(@HPow.hPow Nat Nat Nat (@instHPow Nat Nat (@instPowNat Nat instNatPowNat)) 2 (64*9)) := by decide +kernel
   rw [radix] at hx hy
   rw [hx,hy]

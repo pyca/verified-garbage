@@ -1,17 +1,20 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.AesCcm.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCcm.Arm.Frame
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Impl.AesCcm.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.AesCcm.Arm.Frame
 meta import VerifiedGarbage.Proof.Aes.ScrubLocal
+meta import VerifiedGarbage.Proof.AesCcm.Arm.Frame
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Registration
 
 /-!
 # AES-CCM on ARMv7, without secret residue
@@ -89,20 +92,22 @@ end VG.Proof.AesCcm.Arm.Scrub
 
 namespace VG.Proof.AesCcm.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesCcm.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesCcm.Arm VG.Arm.Rec
 
 /-- `vg_aes_ccm_seal`. -/
-theorem «seal» : VerifiedScrubbed target Impl.AesCcm.Arm.Fn.«seal» (Spec.Ccm.sealContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Ccm.sealApi)
+theorem «seal» : VerifiedScrubbed target Impl.AesCcm.Arm.Fn.«seal» (Spec.Ccm.sealContract abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Ccm.sealApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesCcm.Arm.«seal»
       verified := Proof.AesCcm.seal_keyed Proof.AesCcm.Arm.seal_framed }
-    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_2608 _)
+    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_2608 _) (Modes.ccmSeal_local Arm.abi)
+    (by arm_frame_sat [0, 10, 0, 7, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
 
 /-- `vg_aes_ccm_open`. -/
-theorem «open» : VerifiedScrubbed target Impl.AesCcm.Arm.Fn.«open» (Spec.Ccm.openContract abi 2608) 32 :=
-  verifiedScrubbedAll (api := Spec.Ccm.openApi)
+theorem «open» : VerifiedScrubbed target Impl.AesCcm.Arm.Fn.«open» (Spec.Ccm.openContract abi (2608 + 32)) 32 :=
+  framedAll (api := Spec.Ccm.openApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesCcm.Arm.«open»
       verified := Proof.AesCcm.open_keyed Proof.AesCcm.Arm.open_framed }
-    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _)
+    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _) (Modes.ccmOpen_local Arm.abi)
+    (by arm_frame_sat [0, 10, 0, 7, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
 
 end VG.Proof.AesCcm.Arm.Fn

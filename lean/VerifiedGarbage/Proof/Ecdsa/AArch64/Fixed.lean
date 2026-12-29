@@ -151,10 +151,10 @@ theorem sv_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch ba
 
 /-- A byte of table `j` apart from what changed. -/
 theorem tbl_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch base W m m')
-    (h7 : c.n < 10) {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n)
+    (h7 : c.n < 10) (hr : 5952 ≤ size c) {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n)
     (hW : ∀ w ∈ W, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t) :
     m' (off base (bitsAt c.n j + t)) = m (off base (bitsAt c.n j + t)) :=
-  hu.byte hW (by have := bitsAt_le c h7 hj; have := size_cases c; omega_arith)
+  hu.byte hW (by have := bitsAt_le c h7 hj hr; have := size_cases c; omega_arith)
 
 theorem tbl_apart_slW {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ TMP) (j t : Nat) :
     ∀ w ∈ slW c l, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t := by
@@ -234,7 +234,7 @@ theorem flag_unch_chain (hc : BaseCfgOk c) {base : Addr} {m m' : Mem} (hu : Unch
   · exact Or.inr h
 
 /-- The moduli, from their slots. -/
-theorem modP_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
+theorem modP_of (hc : PointCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
     ModOkA c.MP' (size c) c.C.p m base :=
   ⟨hc.n0, hc.n10, sl_le c hc.n10 (i := MP) (by decide), sl_le c hc.n10 (i := TMP) (by decide),
     sl_apart c (show MP ≠ TMP by decide), h,

@@ -926,7 +926,7 @@ theorem mulBody_ok (hc : BaseCfgOk c) (hC : Law c.C) {base : Addr} {s : State} (
 
 /-- A `vg_<curve>_mul` that calls nothing multiplies by the ladder: by windows
 (`mulWin`), its products are calls. -/
-theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = Cfg.mulFnX c.mulBody := by
+theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = c.mulBody := by
   obtain e : ∀ p : Prog isa, Cfg.callsNothing p = p.noCalls := fun p => by
     induction p with
     | seq a b iha ihb => simp only [Cfg.callsNothing, Code.noCalls, iha, ihb]
@@ -941,10 +941,9 @@ theorem mulFn_eq_of_noCalls (h : c.mulFn.noCalls = true) : c.mulFn = Cfg.mulFnX 
 
 /-- `vg_<curve>_mul`, for a curve of four, five, six or eight words, by the ladder
 (as where it calls nothing: `mulFn_eq_of_noCalls`): what its body gives
-(`mulBody_ok`); the registers it copies to `xmm` registers and back are
-among those its body changes (`powClob`). -/
-theorem mulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) (hC : Law c.C)
-    (hw : c.mulFn = Cfg.mulFnX c.mulBody) {base : Addr} {s : State}
+(`mulBody_ok`). -/
+theorem mulFn_ok (hc : BaseCfgOk c) (hC : Law c.C)
+    (hw : c.mulFn = c.mulBody) {base : Addr} {s : State}
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
     (hone : sv c base s ONEP = 2 ^ (64 * c.n) % c.C.p)
@@ -956,31 +955,8 @@ theorem mulFn_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
-  obtain hkept : ∀ r ∈ Cfg.mulKeptX.map Prod.fst, r ∈ powClob c.n := by
-    rcases h4 with h | h | h | h <;> rw [h] <;> decide
   rw [hw]
-  show WP isa (.seq (.block _) (.seq c.mulBody.inline (.block _))) s _
-  refine WP.seq (WP.mono (savesXM_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
-  obtain hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
-  obtain ev : ∀ i, sv c base s₁ i = sv c base s i := fun i => by
-    show wordsVal s₁.mem _ _ _ = wordsVal s.mem _ _ _; rw [m₁]
-  obtain eQ : ptQ c base s₁ = ptQ c base s := by
-    show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
-    rw [ev, ev]
-  refine WP.seq (WP.mono (mulBody_ok hc hC hs₁ ((ev _).trans hmp) ((ev _).trans hz)
-    ((ev _).trans hone) ((ev _).trans hap) ((ev _).trans hb3) (by rw [ev]; exact hqx)
-    (by rw [ev]; exact hqy) (by rw [eQ]; exact hQ)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ => ?_)
-  rw [ev, eQ] at R₂
-  refine WP.mono (restoresXM_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  · rw [g' r (fun h => hr (hkept r h)), K₂.gpr r hr, g₁]
-  · rw [rd', K₂.rd, rd₁]
-  · rw [wr', K₂.wr, wr₁]
-  · rw [m', ← m₁]; exact U₂
-  · rw [m']; exact M₂
-  · rw [m']; exact L₂
-  · have e : ∀ x, tmv c.C c.n base s' x = tmv c.C c.n base s₂ x := fun x => by
-      show toM _ _ _ = toM _ _ _; rw [m']
-    rw [e, e, e]; exact R₂
+  exact mulBody_ok hc hC hs hmp hz hone hap hb3 hqx hqy hQ
 
 /-! ## The ladder of `mulAdd`, whose additions are calls
 
@@ -1612,7 +1588,7 @@ theorem mulBodyA_ok (hc : BaseCfgOk c) (hC : Law c.C) (hnc : Mont.callOf c.MP' =
     exact R'
 
 /-- `mulFnA`: what its body gives (`mulBodyA_ok`), as `mulFn_ok`. -/
-theorem mulFnA_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5) (hC : Law c.C)
+theorem mulFnA_ok (hc : BaseCfgOk c) (hC : Law c.C)
     (hnc : Mont.callOf c.MP' = none) {base : Addr} {s : State}
     (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
@@ -1625,33 +1601,10 @@ theorem mulFnA_ok (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal s'.mem base x c.n < c.C.p) ∧
       Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
         (tmv c.C c.n base s' (c.sl RZ)) (mul (sv c base s K) (ptQ c base s)) := by
-  obtain hkept : ∀ r ∈ Cfg.mulKeptX.map Prod.fst, r ∈ powClob c.n := by
-    rcases h4 with h | h | h | h <;> rw [h] <;> decide
-  show WP isa (.seq (.block _) (.seq c.mulBodyA.inline (.block _))) s _
-  refine WP.seq (WP.mono (savesXM_ok s) fun s₁ ⟨g₁, m₁, rd₁, wr₁⟩ => ?_)
-  obtain hs₁ : Scr s₁ base size := ⟨by rw [g₁]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hs.nowrap⟩
-  obtain ev : ∀ i, sv c base s₁ i = sv c base s i := fun i => by
-    show wordsVal s₁.mem _ _ _ = wordsVal s.mem _ _ _; rw [m₁]
-  obtain eQ : ptQ c base s₁ = ptQ c base s := by
-    show Point.affine (toM _ _ (sv c base s₁ RX)) (toM _ _ (sv c base s₁ RY)) = _
-    rw [ev, ev]
-  refine WP.seq (WP.mono (mulBodyA_ok hc hC hnc hs₁ ((ev _).trans hmp) ((ev _).trans hz)
-    ((ev _).trans hone) ((ev _).trans hap) (by rw [ev]; exact hqx)
-    (by rw [ev]; exact hqy) (by rw [eQ]; exact hQ)) fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ => ?_)
-  rw [ev, eQ] at R₂
-  refine WP.mono (restoresXM_ok s₂) fun s' ⟨g', m', rd', wr'⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  · rw [g' r (fun h => hr (hkept r h)), K₂.gpr r hr, g₁]
-  · rw [rd', K₂.rd, rd₁]
-  · rw [wr', K₂.wr, wr₁]
-  · rw [m', ← m₁]; exact U₂
-  · rw [m']; exact M₂
-  · rw [m']; exact L₂
-  · have e : ∀ x, tmv c.C c.n base s' x = tmv c.C c.n base s₂ x := fun x => by
-      show toM _ _ _ = toM _ _ _; rw [m']
-    rw [e, e, e]; exact R₂
+  exact mulBodyA_ok hc hC hnc hs hmp hz hone hap hqx hqy hQ
 
 /-- What `mulRun` leaves, a call of `vg_<curve>_mul` or its code. -/
-theorem mulRun_ok (C : Impl.Weierstrass.Mul.Curve) (hc : BaseCfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 8 ∨ c.n = 5)
+theorem mulRun_ok (C : Impl.Weierstrass.Mul.Curve) (hc : BaseCfgOk c)
     (hnc : c.mulAdd = false → c.mulFn.noCalls = true) (hnca : c.mulAdd = true → Mont.callOf c.MP' = none)
     (hC : Law c.C) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hz : sv c base s ZERO = 0)
@@ -1668,13 +1621,13 @@ theorem mulRun_ok (C : Impl.Weierstrass.Mul.Curve) (hc : BaseCfgOk c) (h4 : c.n 
   cases hma : c.mulAdd
   · show WP isa c.mulFn s _
     rw [← Code.inline_of_noCalls (hnc hma)]
-    refine WP.mono (mulFn_ok hc h4 hC (mulFn_eq_of_noCalls (hnc hma)) hs hmp hz hone hap hb3 hqx hqy hQ) fun s' ⟨K', U', h'⟩ =>
+    refine WP.mono (mulFn_ok hc hC (mulFn_eq_of_noCalls (hnc hma)) hs hmp hz hone hap hb3 hqx hqy hQ) fun s' ⟨K', U', h'⟩ =>
       ⟨K', U'.mono fun w hw => ?_, h'⟩
     rcases List.mem_append.mp hw with hw | hw
     · exact List.mem_append_left _ (List.map_subset _ (show [RX, RY, RZ, ACC, PT, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] ⊆
         [RX, RY, RZ, ACC, PT, EM, TX, TY, TZ, T0, T1, T2, T3, T4, T5, DX, DY, DZ, TMP] by decide) hw)
     · exact List.mem_append_right _ hw
-  · exact mulFnA_ok hc h4 hC (hnca hma) hs hmp hz hone hap hqx hqy hQ
+  · exact mulFnA_ok hc hC (hnca hma) hs hmp hz hone hap hqx hqy hQ
 
 /-- What the copies of `G` and `vg_<curve>_mul` write is in what `gMulKC` may
 write. -/
@@ -1787,14 +1740,14 @@ theorem gMulKCI_ok (hc : BaseCfgOk c) (hmb : MulBaseOkI c) (hC : Law c.C) (hT : 
       cases hma : c.mulAdd
       · show WP isa c.mulFn s₂ _
         rw [← Code.inline_of_noCalls (hnc hma)]
-        refine WP.mono (mulFn_ok hc h4 hC (mulFn_eq_of_noCalls (hnc hma)) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+        refine WP.mono (mulFn_ok hc hC (mulFn_eq_of_noCalls (hnc hma)) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
           ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
           ((e₂ (by decide) (by decide)).trans F.ap) ((e₂ (by decide) (by decide)).trans F.b3p)
           (lt_of_eq_of_lt rx₂ (hmont _)) (lt_of_eq_of_lt ry₂ (hmont _)) (by rw [eG]; exact hc.onG))
           fun s' ⟨K', U', M', L', R'⟩ => ⟨((k₁.mono hk).trans (k₂.mono hk)).trans K',
             Unch.cover (U₂.trans U') mulW_sub, M', L', fun _ => by rw [eG, k₂', hS.k] at R'; exact R'⟩
       · show WP isa c.mulFnA.inline s₂ _
-        refine WP.mono (mulFnA_ok hc h4 hC (hnca hma) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
+        refine WP.mono (mulFnA_ok hc hC (hnca hma) hs₂ ((e₂ (by decide) (by decide)).trans F.mp)
           ((e₂ (by decide) (by decide)).trans F.zero) ((e₂ (by decide) (by decide)).trans F.onep)
           ((e₂ (by decide) (by decide)).trans F.ap)
           (lt_of_eq_of_lt rx₂ (hmont _)) (lt_of_eq_of_lt ry₂ (hmont _)) (by rw [eG]; exact hc.onG))

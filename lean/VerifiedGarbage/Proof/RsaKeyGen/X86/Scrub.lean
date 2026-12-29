@@ -1,5 +1,8 @@
 module
 
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Rsa.Local
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Rsa.X86.ScrubOut
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.KeyInit
@@ -92,29 +95,35 @@ open VG.Proof.RsaKeyGen.X86.Generate (srchOf keyImpl genCode)
 whatever the implementation `v` of the Miller–Rabin round. -/
 theorem generate_asked (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.X86.Fn.generate (srchOf v).call keyImpl.call)
-      Proof.RsaKeyGen.X86.Generate.contract 32 :=
-  verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
-    { code := genCode v
-      verified := Proof.RsaKeyGen.X86.Generate.gen_verified v
-      spSafe := Proof.RsaKeyGen.X86.Generate.genCode_sp v }
-    (keySearchOut Impl.RsaKeyGen.TrialTable32.consts Proof.RsaKeyGen.X86.Generate.stack)
-    (hs := Proof.RsaKeyGen.X86.GenScrub.gen_scrub v)
+      (Proof.RsaKeyGen.keySearchAskedContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
+        (Proof.RsaKeyGen.X86.Generate.stack + 48)) 32 :=
+  framedWipedOf (Proof.Rsa.keySearchAsked_local _) (sat_grow (.consts _) Proof.RsaKeyGen.X86.Generate.satisfiable)
+    (hc := (Frameable.of_scrub (Proof.RsaKeyGen.X86.GenScrub.gen_scrub v)
+      (Proof.RsaKeyGen.X86.Generate.genCode_sp v)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi)
+      { code := genCode v
+        verified := Proof.RsaKeyGen.X86.Generate.gen_verified v
+        spSafe := Proof.RsaKeyGen.X86.Generate.genCode_sp v }
+      (keySearchOut Impl.RsaKeyGen.TrialTable32.consts Proof.RsaKeyGen.X86.Generate.stack)
+      (hs := Proof.RsaKeyGen.X86.GenScrub.gen_scrub v)
 
 theorem generate_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (Impl.RsaKeyGen.X86.Fn.generate (srchOf v).call keyImpl.call)
       (Spec.RsaKeyGen.keySearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
-        Proof.RsaKeyGen.X86.Generate.stack) 32 :=
+        (Proof.RsaKeyGen.X86.Generate.stack + 48)) 32 :=
   keySearch_imp (generate_asked v) id
 
 theorem generate_public (v : RoundImpl) :
     Spec.RsaKeyGen.keySearchOut.Of abi (Impl.RsaKeyGen.X86.Fn.generate (srchOf v).call keyImpl.call)
       (Spec.RsaKeyGen.keySearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
-        Proof.RsaKeyGen.X86.Generate.stack) :=
+        (Proof.RsaKeyGen.X86.Generate.stack + 48)) :=
   keySearch_public (generate_asked v)
 
 /-- `vg_rsa_generate`, with its cleanup, writes `esp` only by its frames. -/
 theorem generate_spSafe (v : RoundImpl) :
     (Impl.RsaKeyGen.X86.Fn.generate (srchOf v).call keyImpl.call).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.RsaKeyGen.X86.Generate.genCode_sp v)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.RsaKeyGen.X86.Generate.genCode_sp v)
 
 end VG.Proof.RsaKeyGen.X86.Scrub

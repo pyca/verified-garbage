@@ -95,7 +95,7 @@ space at `base`. -/
 structure Front (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   far : Far s base 8192
-  rest : Rest (.lr :: work) s₀ s
+  rest : Rest work s₀ s
   fixed : Fixed c base s₀.gpr s.mem
   k : sv c base s K = sigR c s₀
   d : sv c base s D = dig c s₀
@@ -305,7 +305,7 @@ abbrev midW : List Nat := [SM', TMP, ACC, PT, T5, EM', RM', UM, VM, U, V]
 structure Mid (c : Cfg) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   far : Far s base 8192
-  rest : Rest (.lr :: work) s₀ s
+  rest : Rest work s₀ s
   fixed : Fixed c base s₀.gpr s.mem
   rx : sv c base s RX = 0
   ry : sv c base s RY = c.mont 1
@@ -555,7 +555,7 @@ def GeneratorWP (c : Cfg) (generator : Prog isa) (s₀ : State) (base : Addr) (k
     sv c base s RX = 0 → sv c base s RY = c.mont 1 → sv c base s RZ = 0 →
     (c.mul = none → ∀ i<64*c.n,s.mem (off base (bitsAt c.n 0+i))=if k.testBit i then 1 else 0) →
     (c.mul.isSome → sv c base s K = k) →
-    Rest (.lr::work) s₀ s → Unch base [(0,8192)] s₀.mem s.mem → s.syms=symbols →
+    Rest work s₀ s → Unch base [(0,8192)] s₀.mem s.mem → s.syms=symbols →
     WP isa generator s fun t =>
       Rest powClob s t ∧ Unch base (Point.ladWp c.ladderCfg c.wk ++ genX c) s.mem t.mem ∧
       ModOkW c.MP' size c.C.p t.mem base ∧
@@ -800,7 +800,7 @@ structure Pts (c : Cfg) (s₀ : State) (base : Addr)
     (Q₁ Q₂ : Nat → Fe c.C → Fe c.C → Fe c.C → Prop) (s : State) : Prop where
   scr : Scr s base size
   far : Far s base 8192
-  rest : Rest (.lr :: work) s₀ s
+  rest : Rest work s₀ s
   fixed : Fixed c base s₀.gpr s.mem
   t₁ : ∀ t < 64 * c.n, s.mem (off base (bitsAt c.n 1 + t)) = if (c.C.p - 2).testBit t then 1 else 0
   flag : flagW c base s =
@@ -820,7 +820,7 @@ abbrev scW (c : Cfg) : List (Nat × Nat) := [(bitsAt c.n 0, 64 * c.n), (c.sl K, 
 (for the call), or the table of its bits (for the ladder). -/
 theorem scalarAt_ok (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr s base size) (hf : Far s base 8192)
     {i : Nat} (hi : i < 45) (hiK : i ≠ K) :
-    WP isa (Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c i) s fun s' => Rest [.r4, .r5, .r7, .r11] s s' ∧
+    WP isa (Impl.Ecdsa.Verify.Arm.Cfg.scalarAt c i) s fun s' => Rest [.r4, .r5, .r7, .r10] s s' ∧
       Unch base (scW c) s.mem s'.mem ∧ (c.mul.isSome → sv c base s' K = sv c base s i) ∧
       (c.mul = none → ∀ t < 64 * c.n, s'.mem (off base (bitsAt c.n 0 + t)) =
         if (sv c base s i).testBit t then 1 else 0) := by
@@ -1385,7 +1385,7 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr}
       Fin.ofNat c.C.n (sv c base s₃ X) = Fin.ofNat c.C.n (sigR c s₀)) = true) := by
     rw [f₇, f₆, hW₆, flagW, flag_unch U₅ h7 h0 hn (by decide), ← flagW, hP.flag, z₅, mask32_and, mask32_and]
     simp only [w₅, decide_eq_true_eq, and_assoc]
-  refine WP.mono (vfinish_ok hc hs₇ F₇.saved _ hflag) fun s' ⟨hm, ret, saved, sp⟩ =>
+  refine WP.mono (vfinish_ok hc hs₇ (saved_of_kept F₇.saved) _ hflag) fun s' ⟨hm, ret, saved, sp⟩ =>
     ⟨saved, ?_, ?_, _, lt₃, x₃, ?_⟩
   · rw [sp, k₇.sp, k₆.sp, k₅.rest.sp, k₄.rest.sp, k₃.rest.sp, k₂.rest.sp, K₁.sp, hP.rest.sp]
   · rw [hm]

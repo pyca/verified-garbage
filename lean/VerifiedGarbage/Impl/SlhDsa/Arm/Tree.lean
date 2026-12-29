@@ -33,10 +33,9 @@ and by one at each height. The nodes are computed four at a time, a last
 group computing lanes past the height's nodes, which nothing reads (the
 caller leaves room for 8 nodes past them).
 
-Registers: `r4` = `scratch`, `r5` = `nodes`, `r6` = the path's node, `r7` =
+Registers: `r4` = `scratch`, `r5` = `⌊capBase / 2^z⌋`, `r6` = the path's node, `r7` =
 the height `z`, `r8` = the number of nodes at height `z`, `r9` = the node or
-group, `r10` = `⌊idx / 2^z⌋`, `r11` = `⌊capBase / 2^z⌋`: callee-saved
-registers, which `thash4` keeps, saved in frame 3 with `lr`. The sibling is
+group, `r10` = `⌊idx / 2^z⌋`: callee-saved registers, which `thash4` keeps, saved in frame 3 with `lr`. The sibling is
 `r3` during the scan.
 -/
 
@@ -55,8 +54,8 @@ def var (i : Nat) : Nat := Layout.oVar 3 i
 def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
 
 def pro : List Instr :=
-  saveRegs 3 .r0 saved ++ [mov .r4 .r0] ++ lea .r5 .r4 Layout.oN ++
-    [mov .r8 .r1, mov .r7 .r2, mov .r6 .r3, .ldr .r10 .r4 (var 4), .ldr .r11 .r4 (var 0),
+  saveRegs 3 .r0 saved ++ [mov .r4 .r0] ++
+    [mov .r8 .r1, mov .r7 .r2, mov .r6 .r3, .ldr .r10 .r4 (var 4), .ldr .r5 .r4 (var 0),
       .ldr .r0 .r4 (var 1), .mov .r0 (.shifted .r0 .lsr 1), .str .r0 .r4 (var 5)]
 
 /-- `⌊adrsBase / 2^(z+1)⌋` shifted right by one more. -/
@@ -67,18 +66,18 @@ def align : Prog isa :=
   .seq (.block [.cmp .r7 (.imm 0)])
     (.ite .eq (.block [])
       (.seq (.block [mov .r0 .r7])
-        (.loop (.block ([.mov .r10 (.shifted .r10 .lsr 1), .mov .r11 (.shifted .r11 .lsr 1)] ++ shiftVar ++
+        (.loop (.block ([.mov .r10 (.shifted .r10 .lsr 1), .mov .r5 (.shifted .r5 .lsr 1)] ++ shiftVar ++
             [.subs .r0 .r0 (.imm 1)])) .ne)))
 
 /-- The sibling `⌊idx / 2^z⌋ ⊕ 1`, and the scan from node 0 (at `r0`). -/
 def scanInit : List Instr :=
-  [.dp .eor .r3 .r10 (.imm 1), .mov .r9 (.imm 0), mov .r0 .r5]
+  [.dp .eor .r3 .r10 (.imm 1), .mov .r9 (.imm 0)] ++ lea .r0 .r4 Layout.oN
 
 /-- Node `i` (`r9`, at `r0`) XORed into the authentication path's node
 under the mask of `⌊capBase / 2^z⌋ + i = sibling`; then `i + 1`, with Z set
 after the last. -/
 def scanBody : List Instr :=
-  [.dp .add .r1 .r11 (.reg .r9), .dp .eor .r1 .r1 (.reg .r3)] ++ maskZero .r1 ++
+  [.dp .add .r1 .r5 (.reg .r9), .dp .eor .r1 .r1 (.reg .r3)] ++ maskZero .r1 ++
   (List.range (L.n / 4)).flatMap (fun w =>
     [.ldr .r2 .r0 (4 * w), .dp .and .r2 .r2 (.reg .r1), .ldr .r12 .r6 (4 * w),
       .dp .eor .r12 .r12 (.reg .r2), .str .r12 .r6 (4 * w)]) ++
@@ -99,7 +98,7 @@ def nodeStep : List Instr :=
 lane a step. -/
 def levelLanes : Prog isa :=
   .seq (.block ([.dp .add .r0 .r7 (.imm 1), .ldr .r1 .r4 (var 5), .dp .add .r1 .r1 (.reg .r9), mov .r2 .r9] ++
-      mulN L.n .r2 ++ [.dp .add .r2 .r5 (.shifted .r2 .lsl 1)] ++ lea .lr .r4 (Layout.laneA 0) ++
+      mulN L.n .r2 ++ [.dp .add .r2 .r4 (.shifted .r2 .lsl 1), .dp .add .r2 .r2 (.imm (BitVec.ofNat 32 Layout.oN))] ++ lea .lr .r4 (Layout.laneA 0) ++
       [.mov .r3 (.imm 4)]))
     (.loop (.block (nodeStep L)) .ne)
 
@@ -113,7 +112,7 @@ def outStep : List Instr :=
 /-- The outputs of the four `H`s to nodes `j` to `j + 3`, a lane a step;
 then `j + 4`, with Z clear while it is below the height's number of nodes. -/
 def levelOut : Prog isa :=
-  .seq (.block ([mov .r0 .r9] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r5)] ++
+  .seq (.block ([mov .r0 .r9] ++ mulN L.n .r0 ++ [.dp .add .r0 .r0 (.reg .r4), .dp .add .r0 .r0 (.imm (BitVec.ofNat 32 Layout.oN))] ++
       lea .r1 .r4 (Layout.laneA 0 + L.msgOff) ++ [.mov .r2 (.imm 4)]))
     (.seq (.loop (.block (outStep L)) .ne)
       (.block [.dp .add .r9 .r9 (.imm 4), .dp .sub .r0 .r9 (.reg .r8), .mov .r0 (.shifted .r0 .lsr 31),
@@ -130,7 +129,7 @@ def halve : List Instr := [.mov .r8 (.shifted .r8 .lsr 1), .mov .r9 (.imm 0)]
 values with it; Z set once a single node is left. -/
 def nextHeight : List Instr :=
   [.dp .add .r6 .r6 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r7 .r7 (.imm 1), .mov .r10 (.shifted .r10 .lsr 1),
-    .mov .r11 (.shifted .r11 .lsr 1)] ++ shiftVar ++ [.cmp .r8 (.imm 1)]
+    .mov .r5 (.shifted .r5 .lsr 1)] ++ shiftVar ++ [.cmp .r8 (.imm 1)]
 
 /-- Height `z`: the scan, then the nodes of height `z + 1`. -/
 def heightBody : Prog isa :=

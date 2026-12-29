@@ -276,9 +276,9 @@ structure FinPost (hE : Entry p σ S SG KP pk a16 sk) (s' : State) : Prop where
 theorem fors_wp (hP : FP p) (hE : Entry p σ S SG KP pk a16 sk) (T : Thash4Impl p.family p.n) (t4name ln : String) :
     WP isa (Impl.SlhDsa.Arm.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k t4name ln T.code) σ (FinPost hE) := by
   unfold Impl.SlhDsa.Arm.Fors.forsSign
-  refine WP.seq (WP.mono (front_ok hP hE) fun u ⟨hb, r8, r7, r11⟩ => ?_)
+  refine WP.seq (WP.mono (front_ok hP hE) fun u ⟨hb, r8, r7⟩ => ?_)
   have h0 : TL hE 0 u := ⟨hb, by rw [r7]; rfl, by rw [r8, Nat.zero_mul]; exact (BitVec.add_zero SG).symm,
-    by rw [r11, Nat.zero_mul]; rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
+    fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
     fun _ h => absurd h (Nat.not_lt_zero _)⟩
   refine WP.seq (WP.mono (trees_ok hP hE T t4name ln h0) fun u₁ hl => ?_)
   refine WP.seq (WP.mono (pk_ok hP hE T t4name hl.base hl.roots) fun u₂ ⟨hb₂, m₂, s₂⟩ => ?_)

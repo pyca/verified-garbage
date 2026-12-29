@@ -12,9 +12,9 @@
 pub(crate) unsafe extern "C" fn vg_dsa_range_20_264_304() {
     core::arch::naked_asm!(
         r"mov r12, r0
-ldr r11, [r12, #68]
+ldr r10, [r12, #68]
 movw r8, #16
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #256
 add r10, r12, r10
 movw r9, #276
@@ -29,9 +29,9 @@ cmp r10, r9
 bne 20b
 mov r4, #0
 str r4, [r10, #0]
-ldr r11, [r12, #88]
+ldr r10, [r12, #88]
 movw r8, #16
-add r8, r11, r8
+add r8, r10, r8
 movw r10, #512
 add r10, r12, r10
 movw r9, #532

@@ -908,15 +908,6 @@ theorem msgCopy_ok (hp : Thash4Pre sha2Fam L 16 σ) {s : State} (hb : Base L σ 
 
 /-! ## The output -/
 
-/-- The first 16 bytes of the digest of the hash value at `p`. -/
-theorem digest_take16 (m : Mem) (p : Addr) :
-    (Proof.Sha256.md.digest (Proof.Sha256.md.stateAt m p)).take 16 =
-      (List.range 16).map fun j => (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8 := by
-  rw [Proof.Sha256.digest_eq]
-  simp only [List.range_succ, List.range_zero, List.nil_append, List.flatMap_append, List.flatMap_cons,
-    List.flatMap_nil, List.map_append, List.map_cons, List.map_nil, VG.Proof.MdStream.bytes32, List.append_nil]
-  rfl
-
 /-- Byte `j` of the output, from the hash value at `p`. -/
 abbrev outByte (m : Mem) (p : Addr) (j : Nat) : Byte :=
   (m.readW (p + BitVec.ofNat 64 (4 * (j / 4))) 32).extractLsb' (8 * (3 - j % 4)) 8

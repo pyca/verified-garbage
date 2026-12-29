@@ -28,7 +28,7 @@ section
 
 `incAt` run once, with its memory as explicit writes (`incMem`): four words,
 loaded and byte-reversed, the last plus 1 and each other plus the carry out
-of the one after it (taken into `r10` with `adc`), reversed again and
+of the one after it (taken into `r3` with `adc`), reversed again and
 stored. `incMem_bytes`: the block it writes is `Spec.Ctr.inc` of the one it
 read.
 -/
@@ -50,7 +50,7 @@ theorem c_addFlags (s : State) (x y : BitVec 32) :
 /-- The carry out of `x + y`. -/
 abbrev carry (x y : BitVec 32) : Bool := decide (2 ^ 32 ≤ x.toNat + y.toNat)
 
-/-- A carry as a word, as `mov r10, #0; adc r10, r10, #0` computes it. -/
+/-- A carry as a word, as `mov r3, #0; adc r3, r3, #0` computes it. -/
 abbrev cw (c : Bool) : BitVec 32 := 0 + 0 + (if c then 1 else 0)
 
 /-- The memory after `incAt` on the block at `Q`. -/
@@ -65,13 +65,13 @@ def incMem (m : Mem) (Q : Addr) : Mem :=
   (((m.writeW (Q + BitVec.ofNat 64 12) (rev (a3 + 1))).writeW (Q + BitVec.ofNat 64 8) (rev (a2 + t3))).writeW
     (Q + BitVec.ofNat 64 4) (rev (a1 + t2))).writeW Q (rev (a0 + 0 + (if t1 then 1 else 0)))
 
-theorem incr_ok (s : State) {base : Reg} {off : Nat} (h9 : base ≠ .r9) (h10 : base ≠ .r10)
+theorem incr_ok (s : State) {base : Reg} {off : Nat} (h9 : base ≠ .r9) (h10 : base ≠ .r3)
     (hoff : off + 16 ≤ 4096) {Q : Addr}
     (ha : ∀ d < 16, State.addr (s.gpr base + BitVec.ofNat 32 (off + d)) = Q + BitVec.ofNat 64 d)
     (hr : ∀ d n, d + n ≤ 16 → InRegions (s.rd ++ s.wr) (Q + BitVec.ofNat 64 d) n)
     (hw : ∀ d n, d + n ≤ 16 → InRegions s.wr (Q + BitVec.ofNat 64 d) n) :
     ∃ s', runBlock isa (incAt base off) s = some s' ∧
-      (∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp ∧
+      (∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp ∧
       s'.mem = incMem s.mem Q ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   have a0 : State.addr (s.gpr base + BitVec.ofNat 32 off) = Q := by simpa using ha 0 (by decide)
   have r0 : InRegions (s.rd ++ s.wr) Q 4 := by simpa using hr 0 4 (by decide)
@@ -158,8 +158,8 @@ section
 
 `copyN_wp`: `k` words (`copyWord`: `ldr r9, [rs, #os + 4w]; str r9, [rd, #od + 4w]`)
 copy the block at `Q` (`rs + os`) to `P` (`rd + od`); `xorN_wp`: `k` words
-(`xorWord`: `ldr r9`, `ldr r10`, `eor`, `str r9`) XOR it into `P`'s. They go through
-`r9` (and `r10`), change no other register, and leave memory `over` the
+(`xorWord`: `ldr r9`, `ldr r3`, `eor`, `str r9`) XOR it into `P`'s. They go through
+`r9` (and `r3`), change no other register, and leave memory `over` the
 `4 k` bytes at `P` (`Proof/Modes/Words.lean`, with 4-byte words here:
 `over_step4`).
 -/
@@ -225,7 +225,7 @@ theorem writeW_readW_apply32 (m m₁ : Mem) (a c x : Addr) :
 
 /-- What the `k` word steps from `s` keep, and their memory. -/
 structure NInv (s : State) (m : Mem) (s' : State) : Prop where
-  regs : ∀ x, x ≠ .r9 → x ≠ .r10 → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .r9 → x ≠ .r3 → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -242,9 +242,9 @@ structure NPre (k : Nat) (s : State) (rd rs : Reg) (od os : Nat) (P Q : Addr) : 
   oP : od + 4 * k ≤ 4096
   oQ : os + 4 * k ≤ 4096
   d9 : rd ≠ .r9
-  d10 : rd ≠ .r10
+  d3 : rd ≠ .r3
   s9 : rs ≠ .r9
-  s10 : rs ≠ .r10
+  s3 : rs ≠ .r3
   wP : Covers [⟨P, 4 * k⟩] s.wr
   rQ : Covers [⟨Q, 4 * k⟩] (s.rd ++ s.wr)
   sep : Region.Disjoint ⟨P, 4 * k⟩ ⟨Q, 4 * k⟩
@@ -265,9 +265,9 @@ theorem copyN_wp {k : Nat} {s : State} {rd rs : Reg} {od os : Nat} {P Q : Addr} 
       s.mem (Q + BitVec.ofNat 64 i)) s')
     (fun w s' hw hi => ?_) k (Nat.le_refl _) s ⟨fun _ _ _ => rfl, rfl, rfl, rfl, by rw [Nat.mul_zero, over_zero]⟩
   have hP' : State.addr (s'.gpr rd + BitVec.ofNat 32 (od + 4 * w)) = P + BitVec.ofNat 64 (4 * w) := by
-    rw [hi.regs _ h.d9 h.d10, word_addr hw h.fP, h.hP]
+    rw [hi.regs _ h.d9 h.d3, word_addr hw h.fP, h.hP]
   have hQ' : State.addr (s'.gpr rs + BitVec.ofNat 32 (os + 4 * w)) = Q + BitVec.ofNat 64 (4 * w) := by
-    rw [hi.regs _ h.s9 h.s10, word_addr hw h.fQ, h.hQ]
+    rw [hi.regs _ h.s9 h.s3, word_addr hw h.fQ, h.hQ]
   have hfit : 4 * k ≤ 2 ^ 64 := by have := h.fP; omega_using [this]
   refine wp_ldr (a := Q + BitVec.ofNat 64 (4 * w)) (by have := h.oQ; omega_using [hw, this]) hQ' (by rw [hi.rd, hi.wr]; exact word_in h.rQ hw hfit) fun s₁ u₁ => ?_
   refine wp_str (a := P + BitVec.ofNat 64 (4 * w)) (by have := h.oP; omega_using [hw, this]) (by rw [u₁.other _ h.d9]; exact hP')
@@ -291,15 +291,15 @@ theorem xorN_wp {k : Nat} {s : State} {rd rs : Reg} {od os : Nat} {P Q : Addr} (
       s.mem (P + BitVec.ofNat 64 i) ^^^ s.mem (Q + BitVec.ofNat 64 i)) s')
     (fun w s' hw hi => ?_) k (Nat.le_refl _) s ⟨fun _ _ _ => rfl, rfl, rfl, rfl, by rw [Nat.mul_zero, over_zero]⟩
   have hP' : State.addr (s'.gpr rd + BitVec.ofNat 32 (od + 4 * w)) = P + BitVec.ofNat 64 (4 * w) := by
-    rw [hi.regs _ h.d9 h.d10, word_addr hw h.fP, h.hP]
+    rw [hi.regs _ h.d9 h.d3, word_addr hw h.fP, h.hP]
   have hQ' : State.addr (s'.gpr rs + BitVec.ofNat 32 (os + 4 * w)) = Q + BitVec.ofNat 64 (4 * w) := by
-    rw [hi.regs _ h.s9 h.s10, word_addr hw h.fQ, h.hQ]
+    rw [hi.regs _ h.s9 h.s3, word_addr hw h.fQ, h.hQ]
   have hfit : 4 * k ≤ 2 ^ 64 := by have := h.fP; omega_using [this]
   refine wp_ldr (a := P + BitVec.ofNat 64 (4 * w)) (by have := h.oP; omega_using [hw, this]) hP' (by rw [hi.rd, hi.wr]; exact word_in (Covers.right h.wP) hw hfit) fun s₁ u₁ => ?_
   refine wp_ldr (a := Q + BitVec.ofNat 64 (4 * w)) (by have := h.oQ; omega_using [hw, this]) (by rw [u₁.other _ h.s9]; exact hQ')
     (by rw [u₁.rd, u₁.wr, hi.rd, hi.wr]; exact word_in h.rQ hw hfit) fun s₂ u₂ => ?_
   refine VG.Proof.CmacAes.Arm.wp_eor (op2_reg _ _) fun s₃ u₃ => ?_
-  refine wp_str (a := P + BitVec.ofNat 64 (4 * w)) (by have := h.oP; omega_using [hw, this]) (by rw [u₃.other _ h.d9, u₂.other _ h.d10, u₁.other _ h.d9]; exact hP')
+  refine wp_str (a := P + BitVec.ofNat 64 (4 * w)) (by have := h.oP; omega_using [hw, this]) (by rw [u₃.other _ h.d9, u₂.other _ h.d3, u₁.other _ h.d9]; exact hP')
     (by rw [u₃.wr, u₂.wr, u₁.wr, hi.wr]; exact word_in h.wP hw hfit) fun s₄ u₄ =>
       WP.block_nil ⟨fun x h9 h10 => ?_, ?_, ?_, ?_, ?_⟩
   · rw [u₄.gpr, u₃.other _ h9, u₂.other _ h10, u₁.other _ h9, hi.regs _ h9 h10]
@@ -334,7 +334,7 @@ before the call, the cipher applied to the call's block, and the operations
 after it.
 
 `opsCode_wp`: the code of a list of operations (`Core.opsCode`) leaves the
-three blocks as `runOps` says, changing only them and `r9`, `r10` (`BlkMem`,
+three blocks as `runOps` says, changing only them and `r9`, `r3` (`BlkMem`,
 with the blocks where `Lay` puts them).
 -/
 
@@ -522,7 +522,7 @@ theorem byte_in {rs : List Region} {x : Blk} (hc : Covers [⟨addrOf c Dp S x, s
 end Lay
 
 theorem base_ne9 (c : Core) (x : Blk) : (c.base x).1 ≠ .r9 := by cases x <;> simp [Core.base]
-theorem base_ne10 (c : Core) (x : Blk) : (c.base x).1 ≠ .r10 := by cases x <;> simp [Core.base]
+theorem base_ne3 (c : Core) (x : Blk) : (c.base x).1 ≠ .r3 := by cases x <;> simp [Core.base]
 
 /-! ## The bytes of `over` -/
 
@@ -573,7 +573,7 @@ theorem bytesAt_over_prefix (m : Mem) (P : Addr) {n k : Nat} (f : Nat → Byte) 
 
 /-- What the code of operations from `s` keeps. -/
 structure OpsInv (c : Core) (ds : Nat) (Dp S : BitVec 32) (s : State) (b : Blks) (s' : State) : Prop where
-  regs : ∀ x, x ≠ .r9 → x ≠ .r10 → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .r9 → x ≠ .r3 → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -600,9 +600,9 @@ theorem Lay.npre {c : Core} {ds : Nat} {Dp S : BitVec 32} {s : State} (h : Lay c
     oP := h.base_off x
     oQ := h.base_off y
     d9 := base_ne9 c x
-    d10 := base_ne10 c x
+    d3 := base_ne3 c x
     s9 := base_ne9 c y
-    s10 := base_ne10 c y
+    s3 := base_ne3 c y
     wP := by have := h.writable x; rw [hx] at this; exact this
     rQ := by have := Covers.right (rd := s.rd) (h.writable y); rw [hy] at this; exact this
     sep := by have := h.disjoint hxy; rw [hx, hy] at this; exact this }
@@ -739,7 +739,7 @@ theorem opCode_wp {c : Core} {ds : Nat} {byte : Bool} (hds : byte = false → ds
       fun s₂ u₂ => ?_
     refine VG.Proof.CmacAes.Arm.wp_eor (MdStream.Arm.op2_reg _ _) fun s₃ u₃ => ?_
     refine MdStream.Arm.wp_strb (a := addrOf c Dp S x) (by have := h.base_off x; have := h.sz_le x; omega_arith)
-      (by rw [u₃.other _ (base_ne9 c x), u₂.other _ (base_ne10 c x), u₁.other _ (base_ne9 c x)]; exact hA)
+      (by rw [u₃.other _ (base_ne9 c x), u₂.other _ (base_ne3 c x), u₁.other _ (base_ne9 c x)]; exact hA)
       (by rw [u₃.wr, u₂.wr, u₁.wr]; have := h.byte_in (h.writable x) px; simpa [add0] using this)
       fun s₄ u₄ => WP.block_nil ⟨fun r a b => ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [u₄.gpr, u₃.other _ a, u₂.other _ b, u₁.other _ a]

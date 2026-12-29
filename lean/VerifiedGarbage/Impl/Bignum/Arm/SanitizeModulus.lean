@@ -13,7 +13,7 @@ The validation bit is stored at header offset 212. Array 7 is scratch.
 namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
-def sanitizeBit : List Instr := [.ldr .r11 .r0 212]
+def sanitizeBit : List Instr := [.ldr .r5 .r0 212]
 def sanitizeModulus : Prog isa :=
   .seq (smallConst 7 3) (.seq (.block sanitizeBit) (selectArray 0 7 0))
 

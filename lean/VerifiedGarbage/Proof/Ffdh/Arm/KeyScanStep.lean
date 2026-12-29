@@ -23,8 +23,8 @@ theorem scanStep_ok (s : State) {base src : BitVec 32} {len : Nat} {bs : List By
     (source : Octets base src len bs s) (positive : 0 < bs.length) (fits : bs.length < 2 ^ 32)
     (ptr : s.gpr .r4 = src) (count : s.gpr .r6 = BitVec.ofNat 32 bs.length) :
     WP isa VG.Impl.Ffdh.Arm.Domain.GenerateKey.scanStep s fun t =>
-      ScanStepPost src bs s t ∧ Rest [.r3, .r4, .r6, .r11] s t := by
-  refine withRest_all [.r3, .r4, .r6, .r11] ?_ (by rfl) (by rfl)
+      ScanStepPost src bs s t ∧ Rest [.r3, .r4, .r6, .r12] s t := by
+  refine withRest_all [.r3, .r4, .r6, .r12] ?_ (by rfl) (by rfl)
   rw [VG.Impl.Ffdh.Arm.Domain.GenerateKey.scanStep, VG.Impl.Ffdh.Arm.PublicScan.step, WP.seq_iff]
   refine WP.mono (scanRead_ok s source positive ptr) ?_
   rintro u ⟨⟨byte, zeroU, memU⟩, restU⟩

@@ -56,5 +56,7 @@ private theorem checkVx.lit_eq : Impl.Ecdh.X86_64.Cfg.check p256vx = checkVx.lit
 end Proof.Ecdsa.Verify.X86_64.JointLit
 
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP256
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP256S
 materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP256Adx
+materialize_code Impl.Ecdsa.Verify.X86_64.jointVerifyP256AdxS
 end VG

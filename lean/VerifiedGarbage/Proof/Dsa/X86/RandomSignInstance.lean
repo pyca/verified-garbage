@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Dsa.X86.PrevalidatedVerified
 public import VerifiedGarbage.Impl.Dsa.X86.RandomSign
 public import VerifiedGarbage.Proof.Dsa.X86.RandomAttempt
@@ -165,8 +166,8 @@ def randomPrevalidatedSatState : State where
   rd := randomSignSatState.rd
   wr := randomSignSatState.wr
 
-theorem randomPrevalidated_satisfiable :
-    ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s := by
+public theorem randomPrevalidated_satisfiable :
+    ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 236).pre s ∧ Room 8192 s := by
   have a0 : arg randomPrevalidatedSatState 0 = 0x1000 := by decide
   have a1 : arg randomPrevalidatedSatState 1 = 40 := by decide
   have a2 : arg randomPrevalidatedSatState 2 = 0x7000 := by decide
@@ -187,7 +188,7 @@ theorem randomPrevalidated_satisfiable :
       stackBelow] [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, e, esp, randomPrevalidatedSatState,
       randomSignSatState] using randomPrevalidatedSatState
   obtain ⟨s, h, rfl⟩ := ho
-  refine ⟨_, randomPrevalidated_of_pre h ?_⟩
+  refine ⟨_, randomPrevalidated_of_pre h ?_, by decide⟩
   have p3 : argumentPointer randomPrevalidatedSatState 3 = BitVec.ofNat 64 0x2000 := by
     unfold argumentPointer; rw [a3]; rfl
   show Spec.Dsa.validatePrivateKeyBytes (arg randomPrevalidatedSatState 5).toNat
@@ -210,7 +211,7 @@ theorem randomSignPrevalidated_verified (F : SignFn) (hF : F.valid = Spec.Dsa.va
       (randomPrevalidated_pre h).1 (randomPrevalidated_pre h).2,
     fun s t tr ur sf tf hs ht => randomSign_constantTime ⟨name, code, _, verified, noSp, fp, depth⟩
       s t tr ur sf tf (randomPrevalidated_pre hs) (randomPrevalidated_pre ht),
-    randomPrevalidated_satisfiable⟩
+    randomPrevalidated_satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Dsa.X86
 end

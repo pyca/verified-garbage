@@ -65,7 +65,7 @@ theorem sqFinishArgs_ok (s : State) {base : BitVec 32} {size M n : Nat}
     WP isa (.block sqFinishArgs) s fun t =>
       t.mem = s.mem.writeW (off (State.addr base) (M + 8 * n + 24)) (s.gpr .r3) ∧
       t.gpr .r10 = base + BitVec.ofNat 32 (M + 24 + 4 * n) ∧ t.gpr .lr = BitVec.ofNat 32 n ∧
-      t.gpr .r11 = 0 ∧ Rest [.r10, .r11, .lr] s t := by
+      t.gpr .r5 = 0 ∧ Rest [.r10, .r5, .lr] s t := by
   have nowrap := ws.nowrap
   unfold sqFinishArgs
   refine wp_dp (op2_lsl (by decide)) fun s1 u1 => ?_

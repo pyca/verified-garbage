@@ -28,5 +28,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.Ecdh.X86_64.exchangeP224
+materialize_code Impl.Ecdh.X86_64.exchangeP224S
 
 end VG

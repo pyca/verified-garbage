@@ -1,11 +1,13 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+public import VerifiedGarbage.Proof.Framework.X86_64.Outline
 public import VerifiedGarbage.Impl.X448.X86_64.Call
 public import VerifiedGarbage.Proof.X448.X86_64.Iter
 public import VerifiedGarbage.Impl.X86_64Scal
 public import VerifiedGarbage.Proof.Mont.X86_64.Reloc
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineWords
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -257,13 +259,21 @@ theorem callItems_same (G : PartField) (is : List FItem) :
   rw [blockItems, ← items_flat]
   exact SameRuns.callParts _
 
+theorem shared_ok : ∀ f ∈ shared, f.Ok := by
+  intro f hf
+  simp only [shared, List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with rfl | rfl | rfl | rfl <;> exact Proof.Outline.X86_64.fixed_ok
+
 theorem x448With_same {F Fc : Field} {G : PartField} (h : G.flat = Fc) (suffix : String) :
     SameRuns (x448Flat F Fc suffix).inlineAll (x448With F G suffix).inlineAll := by
   subst h
   have r := @SameRuns.refl
   have e : SameRuns (blockItems (keepField G.flat) finishItems) (callItems G.keep finishItems).inlineAll := by
     rw [← keep_flat]; exact callItems_same _ _
-  exact (r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e)))))
+  exact SameRuns.trans (b := (x448Of G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+      (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)).inlineAll)
+    ((r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e))))))
+    (SameRuns.outline (fun _ _ h => absurd h List.not_mem_nil) shared_ok _)
 
 theorem x448BaseWith_same {F Fc : Field} {G : PartField} (h : G.flat = Fc) (suffix : String) :
     SameRuns (x448BaseFlat F Fc suffix).inlineAll (x448BaseWith F G suffix).inlineAll := by
@@ -271,6 +281,9 @@ theorem x448BaseWith_same {F Fc : Field} {G : PartField} (h : G.flat = Fc) (suff
   have r := @SameRuns.refl
   have e : SameRuns (blockItems (keepField G.flat) finishItems) (callItems G.keep finishItems).inlineAll := by
     rw [← keep_flat]; exact callItems_same _ _
-  exact (r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e)))))
+  exact SameRuns.trans (b := (x448BaseOf G.keep.flat (ladderCall G.flat ("vg_x448_ladder" ++ suffix) (callItems G))
+      (invertCall F ("vg_gf448_r64_sqn_mul" ++ suffix)) (callItems G.keep)).inlineAll)
+    ((r _).seq ((r _).seq ((r _).seq (((r _).seq (callItems_same G _).loop).seq ((r _).seq ((r _).seq e))))))
+    (SameRuns.outline (fun _ _ h => absurd h List.not_mem_nil) shared_ok _)
 
 end VG.Proof.X448.X86_64

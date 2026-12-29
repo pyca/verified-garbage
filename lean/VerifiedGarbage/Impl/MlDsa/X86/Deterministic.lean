@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.MlDsa.X86.Fn
 
 /-!
@@ -46,14 +47,20 @@ def wrap (name : String) (body : Prog isa) : Prog isa :=
     (.seq (.block setArgs) (.seq zeroAddr (.seq (.block [.store ⟨.esp, 20⟩ .eax]) (.call name body))))
     (.free 44)
 
+/-- `signMessage` without its frame record. -/
+def signMessageBody (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
+  scrubAll 32 272 (wrap (Fn.messageWipedName module) (Fn.messageWiped p module))
+
 /-- `vg_<module>_sign_message_deterministic`, as emitted: a call of
 `sign_message`'s code (224 bytes of stack) in `wrap`'s frame (48 with the
 return address), then the cleanup. -/
-def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  scrubAll 32 272 (wrap (Fn.messageWipedName module) (Fn.messageWiped p module))
+def signMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa := Impl.Frame.X86.framedWiped 7 (signMessageBody p module)
+
+/-- `preparedSignMessage` without its frame record. -/
+def preparedSignMessageBody (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
+  scrubAll 32 272 (wrap (Fn.preparedMessageWipedName module) (Fn.preparedMessageWiped p module))
 
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`, as emitted. -/
-def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa :=
-  scrubAll 32 272 (wrap (Fn.preparedMessageWipedName module) (Fn.preparedMessageWiped p module))
+def preparedSignMessage (p : Spec.MlDsa.Params) (module : String) : Prog isa := Impl.Frame.X86.framedWiped 7 (preparedSignMessageBody p module)
 
 end VG.Impl.MlDsa.X86.Deterministic

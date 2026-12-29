@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Impl.Sha512.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm.Digest
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Sha512.Arm
 
 /-!
 # Streaming SHA-512: 32-bit ARM implementation
@@ -20,6 +21,8 @@ value is stored little-endian, so as its low half followed by its high half.
   field is the length in bits as a 128-bit big-endian integer: `count >> 61`,
   then `count << 3` (modulo 2⁶⁴); the words of the final hash value are
   big-endian.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -42,8 +45,8 @@ def init (iv : Spec.Sha512.HashValue) : Prog isa :=
 
 /-- Word `k` of the final hash value, big-endian. -/
 def outW (k : Nat) : List Instr :=
-  [.ldr .r9 .r0 (8 * k), .ldr .r10 .r0 (8 * k + 4), .rev .r10 .r10, .rev .r9 .r9,
-   .str .r10 .r6 (8 * k), .str .r9 .r6 (8 * k + 4)]
+  [.ldr .r9 .r0 (8 * k), .ldr .r12 .r0 (8 * k + 4), .rev .r12 .r12, .rev .r9 .r9,
+   .str .r12 .r6 (8 * k), .str .r9 .r6 (8 * k + 4)]
 
 /-- The sizes, the length field and the digest. -/
 def params : Params where
@@ -67,7 +70,7 @@ and the high half of the fourth (`outHi`). -/
 
 /-- The high half of word `k` of the final hash value, big-endian. -/
 def outHi (k : Nat) : List Instr :=
-  [.ldr .r10 .r0 (8 * k + 4), .rev .r10 .r10, .str .r10 .r6 (8 * k)]
+  [.ldr .r12 .r0 (8 * k + 4), .rev .r12 .r12, .str .r12 .r6 (8 * k)]
 
 def params384 : Params := { params with out := (List.range 6).flatMap outW }
 def params512_256 : Params := { params with out := (List.range 4).flatMap outW }
@@ -119,33 +122,33 @@ def init512_224 : Prog isa := scrub 0 (Stream.init Spec.Sha512.H0_512_224)
 def init512_256 : Prog isa := scrub 0 (Stream.init Spec.Sha512.H0_512_256)
 
 /-- `vg_sha512_update`, which the truncations share. -/
-def update : Prog isa := scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 2 Stream.update)
+def update : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 2 Stream.update))
 
 /-- `vg_sha512_finalize`. -/
-def finalize : Prog isa := scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 Stream.finalize)
+def finalize : Prog isa := Impl.Frame.Arm.framed 1 (scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 Stream.finalize))
 
 /-- `vg_sha384_finalize`. -/
 def finalize384 : Prog isa :=
-  scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params384))
+  Impl.Frame.Arm.framed 1 (scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params384)))
 
 /-- `vg_sha512_256_finalize`. -/
 def finalize512_256 : Prog isa :=
-  scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params512_256))
+  Impl.Frame.Arm.framed 1 (scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params512_256)))
 
 /-- `vg_sha512_224_finalize`. -/
 def finalize512_224 : Prog isa :=
-  scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params512_224))
+  Impl.Frame.Arm.framed 1 (scrubAll 0 288 (Impl.StackScratch.Arm.withStackScratch 288 1 (Stream.finalizeDigest Stream.params512_224)))
 
 /-- `vg_sha384_digest`. -/
-def digest384 : Prog isa := scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns384)
+def digest384 : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns384))
 
 /-- `vg_sha512_digest`. -/
-def digest512 : Prog isa := scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512)
+def digest512 : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512))
 
 /-- `vg_sha512_224_digest`. -/
-def digest512_224 : Prog isa := scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512_224)
+def digest512_224 : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512_224))
 
 /-- `vg_sha512_256_digest`. -/
-def digest512_256 : Prog isa := scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512_256)
+def digest512_256 : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 584 (Impl.MdStream.Arm.Digest.digest Stream.streamFns512_256))
 
 end VG.Impl.Sha512.Arm.Fn

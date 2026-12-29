@@ -5,6 +5,17 @@
 // gives.
 
 vg_aes_ofb:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	ldr r12, [sp, #4]
 	str r4, [r12, #2064]
 	str r5, [r12, #2068]
@@ -77,10 +88,23 @@ vg_aes_ofb:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_aes_ofb_final:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	sub sp, sp, #56
 	ldr r12, [sp]
 	mov r12, #0
@@ -130,8 +154,8 @@ vg_aes_ofb_final:
 	mov r7, r8
 21:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -176,5 +200,7 @@ vg_aes_ofb_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

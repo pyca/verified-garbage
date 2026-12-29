@@ -95,6 +95,17 @@ theorem tablesOk_two {n n' : String} {w w' : List (BitVec 64)} (hn : n ≠ n') {
     Bool.and_eq_true, decide_eq_true_eq, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_false_eq_true, List.nodup_nil, and_true]
   exact ⟨⟨hn, hw ▸ h, hw' ▸ h'⟩, by decide⟩
 
+/-- `tablesOk` of three tables, from their lengths. -/
+theorem tablesOk_three {n n' n'' : String} {w w' w'' : List (BitVec 64)} (hn : [n, n', n''].Nodup) {l l' l'' : Nat}
+    (hw : w.length = l) (hw' : w'.length = l') (hw'' : w''.length = l'')
+    (hl : decide (l < 2 ^ 26 ∧ l' < 2 ^ 26 ∧ l'' < 2 ^ 26) = true) :
+    tablesOk [(n, w), (n', w'), (n'', w'')] = true := by
+  subst hw hw' hw''
+  have hl := of_decide_eq_true hl
+  simp only [tablesOk, List.map_cons, List.map_nil, List.all_cons, List.all_nil, List.length_cons, List.length_nil, Bool.and_true,
+    Bool.and_eq_true, decide_eq_true_eq]
+  exact ⟨⟨hn, hl⟩, by decide⟩
+
 /-- `tablesOk` of a table, from its length. -/
 theorem tablesOk_one {n : String} {w : List (BitVec 64)} {l : Nat} (hw : w.length = l) (hl : decide (l < 2 ^ 26) = true) :
     tablesOk [(n, w)] = true := by

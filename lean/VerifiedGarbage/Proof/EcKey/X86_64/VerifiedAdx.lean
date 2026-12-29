@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -41,6 +42,8 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
+import VerifiedGarbage.Proof.P256.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-!
 # P-256 public keys on x86-64 with BMI2 and ADX: `Verified`
@@ -64,9 +67,11 @@ def publicKeyP256AdxErased : Prog isa := Code.erase publicKeyP256Adx
 
 materialize_shared publicKeyP256AdxErased
 
+theorem pk_checks_adx : publicKeyP256Adx.InlineOkNB 2 bSp = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_p256_mul_base_adx` calls the comb's
 additions and doubling), checked once for every theorem that needs it. -/
-theorem pk_inlineOk_adx : publicKeyP256Adx.InlineOkN 2 = true := by lit_decide
+theorem pk_inlineOk_adx : publicKeyP256Adx.InlineOkN 2 = true := Code.inlineOkN_of_B pk_checks_adx
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll_adx : publicKeyP256Adx.inlineAll = publicKeyI p256x := by kernel_rfl
@@ -102,35 +107,40 @@ theorem pk_ct_adx : ConstantTime isa pkX86_64.pre pkX86_64.pub publicKeyP256Adx 
         · exact hsyT⟩)
     rfl (by taint_decide)
 
+theorem pkS_checks_adx : publicKeyP256AdxS.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk_adx : publicKeyP256AdxS.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks_adx
+
 theorem pk_verified_adx (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyP256Adx
-      (Spec.EcKey.P256.inst.publicKeyContract (X86_64.abi.withConsts p256.combConsts) 16) :=
-  Verified.of_inlineAll_ct pk_inlineOk_adx (by decide) (pk_x86_adx hL hI) pk_ct_adx implies16
-    (fun _ h => Sig.clearN_of_pre_consts (d := 1) h) pk_patch
+    Verified X86_64.target publicKeyP256AdxS
+      (Spec.EcKey.P256.inst.publicKeyContract (X86_64.abi.withConsts p256.combConsts) 24) :=
+  Verified.outlined (Code.OkN_succ pk_inlineOk_adx) pkS_inlineOk_adx (Proof.P256.X86_64.Shared.same publicKeyP256Adx) (by decide)
+    (pk_x86_adx hL hI) pk_ct_adx implies24 (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) pk_patch
+    fun s₁ s₂ h₁ h₂ hp => (implies.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 
-theorem publicKeyAdx_codeSp : (publicKeyP256Adx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKeyAdx_codeSp : (publicKeyP256AdxS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks_adx)
 
 /-- `vg_ec_p256_public_key_adx` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP256Adx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
 theorem publicKeyAdx_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx.body
-      (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) 16) 32 :=
+      (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi)
-    { code := publicKeyP256Adx
-      stack := 16
+    { code := publicKeyP256AdxS
+      stack := 24
       verified := pk_verified_adx hL hI
-      spSafe := publicKeyAdx_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 16 Impl.Ecdsa.X86_64.p256.combConsts)
+      spSafe := publicKeyAdx_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 24 Impl.Ecdsa.X86_64.p256.combConsts)
 
 /-- `publicKeyAdx_scrubbed.body` in a frame with a record. -/
 theorem publicKeyAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) (16 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := publicKeyP256Adx) (n := 16) (publicKeyAdx_scrubbed.body hL hI)
-    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 16 Impl.Ecdsa.X86_64.p256.combConsts)) (publicKeyAdx_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP256Adx (Spec.EcKey.P256.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p256.combConsts) (24 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := publicKeyP256AdxS) (n := 24) (publicKeyAdx_scrubbed.body hL hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P256.inst 24 Impl.Ecdsa.X86_64.p256.combConsts)) (publicKeyAdx_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_two (by decide) p256W_length p256TW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem publicKeyAdx_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by

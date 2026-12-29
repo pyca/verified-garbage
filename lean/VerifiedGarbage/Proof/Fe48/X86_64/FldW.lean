@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521K
+import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the framework of P-521's comb, whose limbs are of two widths, apart from P-384's
 
@@ -596,6 +597,8 @@ theorem BlkW.okF_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × 
 noncomputable def runBW (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K' : List EntS) (l : List BlkW) :
     List EntS → Bool :=
   List.rec (motive := fun _ => List EntS → Bool) (fun K => decide (LeKS K K')) (fun b _ ih K => b.okF P Ya Yb Yc Yo X zs K ih) l
+
+kernel_fn runBW
 
 theorem runBW_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)} {K' : List EntS} : ∀ {l : List BlkW} {K : List EntS},
     runBW P Ya Yb Yc Yo X zs K' l K = true ↔ RunW P Ya Yb Yc Yo X zs K l K'

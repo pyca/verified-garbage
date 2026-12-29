@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
+public import VerifiedGarbage.Impl.P192.X86_64.Shared
 
 /-! # p192 signing on x86-64: `[k]G` by `vg_p192_mul`'s windows for `a = -3` -/
 
@@ -24,5 +25,8 @@ def p192 : Cfg where
   checkPoint := some Impl.Weierstrass.CheckPoint.p192
 
 def signP192 : Prog isa := p192.sign
+
+/-- `signP192`, its repeated code shared. -/
+def signP192S : Prog isa := signP192.shareP192 []
 
 end VG.Impl.Ecdsa.X86_64

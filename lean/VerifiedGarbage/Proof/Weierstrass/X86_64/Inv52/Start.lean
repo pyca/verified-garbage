@@ -613,6 +613,8 @@ theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   simp (disch := omega) only [sl_wd]
 
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem qv_setMem (s : State) (m : Mem) (d : VReg) (k : Nat) : qv (setMem s m) d k = qv s d k := rfl
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
 theorem qv_setReg' (s : State) (r : Reg) (v : BitVec 64) (d : VReg) (k : Nat) : qv (s.setReg r v) d k = qv s d k := rfl
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
 theorem qv_arith (s : State) {w : Nat} (x : BitVec w) (c o : Bool) (d : VReg) (k : Nat) :
@@ -763,7 +765,7 @@ theorem hdrD_ok {s : State} (hF : FrameOk s) :
     simp only [mem_setMem, gpr_setMem]
     simp only [STG_eq, FRAME_eq] at ho hs ⊢
     simp (disch := omega) only [sl_wd]
-  · rw [hv.qv_other hr hk]; rfl
+  · rw [hv.qv_other hr hk]; simp only [qv_setMem]
   · rw [hv.qv_hit hk]
     simp only [gpr_setMem, mem_setMem]
     rw [qword256, sl_quad _ _ _ hk]

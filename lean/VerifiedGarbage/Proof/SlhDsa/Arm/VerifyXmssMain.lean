@@ -56,9 +56,9 @@ theorem path_ok (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (T : 
   refine WP.seq (WP.mono (pp3_ok (p := p) (z := z) (L := idxOf σ) (by omega) (by omega) hn hfit
       (by rw [gw _ (by decide) (by decide) (by decide) (by decide), hu.xb.r4])
       (by rw [gw _ (by decide) (by decide) (by decide) (by decide), hu.r10])
-      (by rw [gw _ (by decide) (by decide) (by decide) (by decide), hu.r11])
+      (by rw [gw _ (by decide) (by decide) (by decide) (by decide), hu.r9])
       (by rw [k2.wr, wr1]; exact hwu)) fun x ⟨g3, r113, k3, f3, b16, b20, b24, b28⟩ => ?_)
-  have gx : ∀ r, r ≠ .r0 → r ≠ .r2 → r ≠ .r3 → r ≠ .r11 → r ≠ .r12 → x.gpr r = u.gpr r :=
+  have gx : ∀ r, r ≠ .r0 → r ≠ .r2 → r ≠ .r3 → r ≠ .r9 → r ≠ .r12 → x.gpr r = u.gpr r :=
     fun r h0 h2 h3 h11 h12 => by rw [g3 r h0 h11 h12, gw r h0 h2 h3 h12]
   have h4x : x.gpr .r4 = σ.gpr .r0 := by
     rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hu.xb.r4]
@@ -125,7 +125,7 @@ theorem path_step (hP : VP p) {σ : State} (c : Ctx p σ) {pk a : List Byte} (T 
 /-- The start of the path. -/
 theorem pstart_ok {σ : State} {pk a : List Byte} {u : State} (hu : XB p σ pk a u)
     (hm : bytesAt u.mem (at' (σ.gpr .r0) (mA p)) p.n = wpk p σ pk a) :
-    WP isa (.block [.mov .r10 (.imm 0), Impl.SlhDsa.Arm.mov .r11 .r5]) u (PI p σ pk a 0) := by
+    WP isa (.block [.mov .r10 (.imm 0), Impl.SlhDsa.Arm.mov .r9 .r5]) u (PI p σ pk a 0) := by
   refine wp_mov (eval_imm (by decide)) fun u₁ v₁ => wp_movr fun u₂ v₂ => WP.block_nil ?_
   have k2 : Keep u u₂ := (upd_keep v₁).trans (upd_keep v₂)
   refine ⟨⟨by rw [v₂.other _ (by decide), v₁.other _ (by decide), hu.r4],

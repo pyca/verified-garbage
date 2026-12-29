@@ -158,7 +158,7 @@ theorem ep_of {w : HVar} {f : Fns} {ns : List String} {s : State} (hp : (expandR
 /-! ## What the code keeps -/
 
 /-- The registers the prologue sets that the code keeps from then on. -/
-abbrev kregs : List Reg := [.r4, .r5, .r6, .r11]
+abbrev kregs : List Reg := [.r4, .r5, .r6, .r10]
 
 theorem eSaved_slots : Spill.Slots 0 36 eSaved := by decide
 
@@ -176,7 +176,7 @@ structure ER (s t : State) : Prop where
   r4 : t.gpr .r4 = s.gpr .r0
   r5 : t.gpr .r5 = s.gpr .r1
   r6 : t.gpr .r6 = s.gpr .r2
-  r11 : t.gpr .r11 = stackArg s 1
+  r10 : t.gpr .r10 = stackArg s 1
   saved : Spill.Saved t.mem (State.addr (fb s)) s.gpr eSaved
   frame : Frame [stkR s, outR s] s.mem t.mem
 
@@ -252,7 +252,7 @@ theorem ER.keep {t t' : State} (h : ER s t) (hrd : t'.rd = t.rd) (hwr : t'.wr = 
     (hf : Frame ws t.mem t'.mem) (hw : ∀ r ∈ ws, Wk s r) : ER s t' := by
   have hfr := eFr_eq
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, hsy.trans h.sy, (hg _ (by decide)).trans h.r4,
-    (hg _ (by decide)).trans h.r5, (hg _ (by decide)).trans h.r6, (hg _ (by decide)).trans h.r11,
+    (hg _ (by decide)).trans h.r5, (hg _ (by decide)).trans h.r6, (hg _ (by decide)).trans h.r10,
     h.saved.frame eSaved_slots hf fun r hr => wk_saved hp (hw r hr), h.frame.trans (hf.sub fun r hr => ?_)⟩
   rcases hw r hr with h | h | h
   · exact ⟨_, List.mem_cons_self .., fun a ha => Region.sub_prefix (by decide) a (h a ha)⟩
@@ -306,14 +306,14 @@ theorem tin {t : State} (h : ER s t) {o : Nat} (ho : o + 4 ≤ 24) :
   rw [ha]
   exact ⟨tabR s, List.mem_append_left _ (by rw [h.rd, hp.rd]; simp), Offset.contains_base _ ho (by omega_using [ho])⟩
 
-/-- The table's function `j`, through the table in `r11`. -/
+/-- The table's function `j`, through the table in `r10`. -/
 theorem tabFn {t : State} (h : ER s t) {j : Nat} (hj : j < 3) {n : String} {c : Prog isa}
     {ts : List (String × Prog isa)} (hw : s.mem.readW (tA (stackArg s 1) (4 * j)) 32 = s.syms n)
     (hf : ts.find? (fun q => (s.syms q.1).setWidth 64 == (s.syms n).setWidth 64) = some (n, c)) :
-    TabFn t .r11 j n c ts := by
+    TabFn t .r10 j n c ts := by
   refine ⟨by omega_using [hj], ?_, ?_, ?_⟩
-  · rw [h.r11]; exact tin hp h (by omega_using [hj])
-  · rw [h.r11, h.sy]; exact (h.tabW hp (by omega_using [hj])).trans hw
+  · rw [h.r10]; exact tin hp h (by omega_using [hj])
+  · rw [h.r10, h.sy]; exact (h.tabW hp (by omega_using [hj])).trans hw
   · rw [h.sy]; exact hf
 
 /-- The 32, 24 and 16 bytes below the frame, from a stack pointer at the frame's base. -/
@@ -359,7 +359,7 @@ structure EI (w : HVar) (s : State) (k : Nat) (t : State) : Prop where
 
 theorem pro_eq : expandPro = .addSp .r12 0 :: (eSaved.map (fun p => Instr.str p.1 .r12 p.2) ++
     ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2), .mov .r8 (.reg .r3), .ldr .r9 .r12 eFr,
-      .ldr .r11 .r12 (eFr + 4), .mov .r0 (Impl.AesGcm.Arm.imm 1), .str .r0 .r12 eC, .mov .r0 (Impl.AesGcm.Arm.imm 0),
+      .ldr .r10 .r12 (eFr + 4), .mov .r0 (Impl.AesGcm.Arm.imm 1), .str .r0 .r12 eC, .mov .r0 (Impl.AesGcm.Arm.imm 0),
       .str .r0 .r12 eL, .cmp .r9 (Impl.AesGcm.Arm.imm 0)] : List Instr)) := rfl
 
 theorem argAddr0 (s : State) : stackArgAddr s 0 = State.addr s.sp := by
@@ -544,7 +544,7 @@ abbrev TB (w : HVar) (s : State) (k : Nat) (t : State) : Prop :=
   ∀ prk, Keyd w s prk → bytesAt t.mem (fA s eT) (pl w k) = Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k
 
 /-- What the registers of `BR` keep. -/
-abbrev bregs : List Reg := [.r4, .r5, .r6, .r8, .r9, .r11]
+abbrev bregs : List Reg := [.r4, .r5, .r6, .r8, .r9, .r10]
 
 theorem bregs_pres : ∀ r ∈ bregs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -673,7 +673,7 @@ structure UA (w : HVar) (s : State) (dat : BitVec 32) (len ml : Nat) (t : State)
   r2 : t.gpr .r2 = BitVec.ofNat 32 (w.F.H.B + ml)
   r3 : t.gpr .r3 = 0
   r7 : t.gpr .r7 = BitVec.ofNat 32 len
-  r10 : t.gpr .r10 = fb s + BitVec.ofNat 32 eWork
+  r12 : t.gpr .r12 = fb s + BitVec.ofNat 32 eWork
   hlen : len < 2 ^ 32
   cd : Covers [⟨State.addr dat, len⟩] (t.rd ++ t.wr)
   d_w : Region.Disjoint ⟨State.addr dat, len⟩ ⟨fA s eW, 192⟩
@@ -689,7 +689,7 @@ include hp
 /-- `update`'s arguments, after the load of its address. -/
 theorem upd_args (hw : HOk w) {t u : State} (k₀ : ER s t) {ml : Nat} {dat : BitVec 32} {len : Nat}
     (ha : UA w s dat len ml t) {v : BitVec 32} (hu : Upd t u .lr v) :
-    Proof.Pbkdf2.Whole.Arm.UpdL w.ok.hH u (fb s + BitVec.ofNat 32 eW) dat (fb s + BitVec.ofNat 32 eWork) len := by
+    Proof.Pbkdf2.Whole.Arm.UpdL w.ok.hH u (fb s + BitVec.ofNat 32 eW) dat (fb s + BitVec.ofNat 32 eWork) len true := by
   have hfr := eFr_eq; have hS := hw.hS; have hWb := hw.hWb; have hfN := fbN' hp
   have heW : eW = 112 := rfl; have heWk : eWork = 304 := rfl
   have hb : Pbkdf2.Stream.Arm.below u = ⟨B s + BitVec.ofNat 64 16, 16⟩ := stk16 hp (by rw [hu.sp, k₀.sp])
@@ -701,7 +701,7 @@ theorem upd_args (hw : HOk w) {t u : State} (k₀ : ER s t) {ml : Nat} {dat : Bi
   { r0 := by rw [hu.other _ (by decide)]; exact ha.r0
     r1 := by rw [hu.other _ (by decide)]; exact ha.r1
     r7 := by rw [hu.other _ (by decide)]; exact ha.r7
-    r10 := by rw [hu.other _ (by decide)]; exact ha.r10
+    rsc := by show u.gpr .r12 = _; rw [hu.other _ (by decide)]; exact ha.r12
     hlen := ha.hlen
     sp16 := by
       rw [hu.sp, k₀.sp]; have h1 : (fb s).toNat + eFr = s.sp.toNat := hp.st.fbN; have := hp.sp
@@ -730,7 +730,7 @@ theorem upd_args (hw : HOk w) {t u : State} (k₀ : ER s t) {ml : Nat} {dat : Bi
 theorem upd_step (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w s k t)
     {m : List Byte → List Byte} {ml : Nat} (hm : WS w s t m) (hml : ∀ prk, Keyd w s prk → (m prk).length = ml)
     {dat : BitVec 32} {len : Nat} (ha : UA w s dat len ml t) :
-    WP isa (callUpd .r11 f) t fun u => BR w s k u ∧ TB w s k u ∧
+    WP isa (callUpd .r10 f) t fun u => BR w s k u ∧ TB w s k u ∧
       WS w s u (fun prk => m prk ++ bytesAt t.mem (State.addr dat) len) := by
   have hfr := eFr_eq; have hS := hw.hS; have hWb := hw.hWb; have hfN := fbN' hp
   have heW : eW = 112 := rfl; have heWk : eWork = 304 := rfl; have heT : eT = 48 := rfl
@@ -809,7 +809,7 @@ theorem argsT_ok {k : Nat} {t : State} (h : BR w s k t) {P : State → Prop}
   refine wp_ldr (a := fA s eL) (by decide) e₃
     (fr_in' hp (by rw [u₃.wr, u₂.wr, u₁.wr]; exact k₀.wr) (by decide)) fun t₄ u₄ => ?_
   refine wp_ldr (a := tA (stackArg s 1) tB) (by decide)
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r11])
+    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r10])
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₅ u₅ => ?_
   refine wp_movi (by decide) fun t₆ u₆ => wp_addi (by decide) fun t₇ u₇ => WP.block_nil ?_
   have hm : t₇.mem = t.mem := by rw [u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -846,7 +846,7 @@ theorem argsI_ok {k : Nat} {t : State} (h : BR w s k t) {P : State → Prop} (hP
     wp_movr fun t₄ u₄ => ?_
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k₀.sp, BitVec.add_zero]
   refine wp_ldr (a := tA (stackArg s 1) tB) (by decide)
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r11])
+    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r10])
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₅ u₅ => ?_
   refine wp_ldr (a := fA s eL) (by decide)
     (by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h12]
@@ -894,7 +894,7 @@ theorem argsC_ok {k : Nat} {t : State} (h : BR w s k t) {P : State → Prop} (hP
     wp_movi (by decide) fun t₄ u₄ => ?_
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k₀.sp, BitVec.add_zero]
   refine wp_ldr (a := tA (stackArg s 1) tB) (by decide)
-    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r11])
+    (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r10])
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₅ u₅ => ?_
   refine wp_ldr (a := fA s eL) (by decide)
     (by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h12]
@@ -948,7 +948,7 @@ theorem ctr_byte {m : Mem} {a : Addr} {k : Nat} (h : m.readW a 32 = BitVec.ofNat
 
 theorem stageT_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w s k t)
     (hW : WS w s t fun _ => []) :
-    WP isa (.seq (.block updT) (callUpd .r11 f)) t fun u => BR w s k u ∧ TB w s k u ∧
+    WP isa (.seq (.block updT) (callUpd .r10 f)) t fun u => BR w s k u ∧ TB w s k u ∧
       WS w s u fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k := by
   refine WP.seq (WP.mono (argsT_ok hp h (P := fun u => TB w s k u ∧ WS w s u (fun _ => []))
     fun u hm => ⟨fun prk hK => by rw [hm]; exact ht prk hK, fun prk hK => by rw [hm]; exact hW prk hK⟩)
@@ -960,7 +960,7 @@ theorem stageT_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w
 
 theorem stageI_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w s k t)
     (hW : WS w s t fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k) :
-    WP isa (.seq (.block updI) (callUpd .r11 f)) t fun u => BR w s k u ∧ TB w s k u ∧
+    WP isa (.seq (.block updI) (callUpd .r10 f)) t fun u => BR w s k u ∧ TB w s k u ∧
       WS w s u fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s := by
   refine WP.seq (WP.mono (argsI_ok hp h (P := fun u => TB w s k u ∧
       WS w s u (fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k))
@@ -973,7 +973,7 @@ theorem stageI_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w
 
 theorem stageC_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t) (ht : TB w s k t)
     (hW : WS w s t fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s) :
-    WP isa (.seq (.block updC) (callUpd .r11 f)) t fun u => BR w s k u ∧ TB w s k u ∧
+    WP isa (.seq (.block updC) (callUpd .r10 f)) t fun u => BR w s k u ∧ TB w s k u ∧
       WS w s u fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s ++ [BitVec.ofNat 8 (k + 1)] := by
   refine WP.seq (WP.mono (argsC_ok hp h (P := fun u => TB w s k u ∧
       WS w s u (fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s))
@@ -995,7 +995,7 @@ structure FA (w : HVar) (s : State) (k : Nat) (t : State) : Prop where
   r1 : t.gpr .r1 = s.gpr .r0 + BitVec.ofNat 32 192
   r2 : t.gpr .r2 = BitVec.ofNat 32 (w.F.H.B + (pl w k + infoLen s + 1))
   r3 : t.gpr .r3 = 0
-  r10 : t.gpr .r10 = fb s + BitVec.ofNat 32 eT
+  r7 : t.gpr .r7 = fb s + BitVec.ofNat 32 eT
   r12 : t.gpr .r12 = fb s + BitVec.ofNat 32 eWork
 
 /-- After `finalize`: `T(k + 1)` in the frame, for each pseudorandom key. -/
@@ -1013,7 +1013,7 @@ theorem argsF_ok {k : Nat} {t : State} (h : BR w s k t) {P : State → Prop} (hP
   refine wp_addSp (by decide) fun t₁ u₁ => wp_addi (by decide) fun t₂ u₂ => wp_addi (by decide) fun t₃ u₃ => ?_
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k₀.sp, BitVec.add_zero]
   refine wp_ldr (a := tA (stackArg s 1) tB) (by decide)
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r11])
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r10])
     (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₄ u₄ => ?_
   refine wp_ldr (a := fA s eL) (by decide)
     (by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h12]
@@ -1072,7 +1072,7 @@ theorem fin_args (hw : HOk w) {k : Nat} {t u : State} (h : BR w s k t) (ha : FA 
   exact
     { r0 := by rw [hu.other _ (by decide)]; exact ha.r0
       r1 := by rw [hu.other _ (by decide)]; exact ha.r1
-      r10 := by rw [hu.other _ (by decide)]; exact ha.r10
+      r7 := by rw [hu.other _ (by decide)]; exact ha.r7
       r12 := by rw [hu.other _ (by decide)]; exact ha.r12
       sp := by
         rw [hu.sp, k₀.sp]; have h1 : (fb s).toNat + eFr = s.sp.toNat := hp.st.fbN; have := hp.sp
@@ -1121,7 +1121,7 @@ theorem fin_args (hw : HOk w) {k : Nat} {t u : State} (h : BR w s k t) (ha : FA 
 
 theorem fin_step (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t)
     (hW : WS w s t fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s ++ [BitVec.ofNat 8 (k + 1)])
-    (ha : FA w s k t) : WP isa (callFin .r11 f) t fun u => BR w s k u ∧ TF w s k u := by
+    (ha : FA w s k t) : WP isa (callFin .r10 f) t fun u => BR w s k u ∧ TF w s k u := by
   have k₀ := h.er
   have hfr := eFr_eq; have hS := hw.hS; have hW' := hw.hW; have hsb := stateBytes_eq w
   have heW : eW = 112 := rfl; have heWk : eWork = 304 := rfl; have heT : eT = 48 := rfl
@@ -1169,7 +1169,7 @@ theorem fin_step (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t)
 
 theorem stageF_ok (hw : HOk w) {k : Nat} {t : State} (h : BR w s k t)
     (hW : WS w s t fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++ infoOf s ++ [BitVec.ofNat 8 (k + 1)]) :
-    WP isa (.seq (.block finT) (callFin .r11 f)) t fun u => BR w s k u ∧ TF w s k u :=
+    WP isa (.seq (.block finT) (callFin .r10 f)) t fun u => BR w s k u ∧ TF w s k u :=
   WP.seq (WP.mono (argsF_ok hp h (P := fun u => WS w s u fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf s) k ++
       infoOf s ++ [BitVec.ofNat 8 (k + 1)]) fun u hm prk hK => by rw [hm]; exact hW prk hK)
     fun _ ⟨b₁, w₁, a₁⟩ => fin_step hp hw b₁ w₁ a₁)
@@ -1214,7 +1214,7 @@ theorem oA_ok {k : Nat} {t : State} (h : BR w s k t) (hT : TF w s k t) : WP isa 
   unfold outArgs
   refine wp_addSp (by decide) fun t₁ u₁ => ?_
   have h12 : t₁.gpr .r12 = fb s := by rw [u₁.gpr, k₀.sp, BitVec.add_zero]
-  refine wp_ldr (a := tA (stackArg s 1) tD) (by decide) (by rw [u₁.other _ (by decide), k₀.r11])
+  refine wp_ldr (a := tA (stackArg s 1) tD) (by decide) (by rw [u₁.other _ (by decide), k₀.r10])
     (by rw [u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₂ u₂ => ?_
   refine wp_subsr fun t₃ u₃ => wp_movi (by decide) fun t₄ u₄ => wp_adci (by decide) fun t₅ u₅ =>
     wp_subi (by decide) fun t₆ u₆ => wp_andr fun t₇ u₇ => wp_addr fun t₈ u₈ => wp_movr fun t₉ u₉ =>
@@ -1350,7 +1350,7 @@ theorem next_ok (hw : HOk w) {k : Nat} {t : State} (h : CP w s k t) : WP isa (.b
   refine wp_addSp (by decide) fun t₁ u₁ => wp_addr fun t₂ u₂ => wp_subr fun t₃ u₃ => ?_
   have h12 : t₃.gpr .r12 = fb s := by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, k₀.sp, BitVec.add_zero]
   refine wp_ldr (a := tA (stackArg s 1) tD) (by decide)
-    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r11])
+    (by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide), k₀.r10])
     (by rw [u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]; exact tin hp k₀ (by decide)) fun t₄ u₄ => ?_
   have wr₄ : t₄.wr = ⟨State.addr (fb s), eFr⟩ :: s.wr := by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact k₀.wr
   refine wp_str (a := fA s eL) (by decide) (by rw [u₄.other _ (by decide), h12]; exact fA_eq hp (by decide))
@@ -1558,12 +1558,12 @@ theorem expand_correct {w : HVar} {f : Fns} {ns : List String} {s : State} (hw :
 theorem pro_ck : Ck [.r12] (.block expandPro.tail) := ⟨_, by taint_decide⟩
 theorem copyW_ck : Ck [.r12] (.block copyW.tail) := ⟨_, by taint_decide⟩
 theorem cl_ck : Ck [.r1, .r2, .r3] Impl.AesGcm.Arm.copyLoop := ⟨_, by taint_decide⟩
-theorem updT_ck : Ck [.r12, .r11] (.block updT.tail) := ⟨_, by taint_decide⟩
-theorem updI_ck : Ck [.r12, .r11] (.block updI.tail) := ⟨_, by taint_decide⟩
-theorem updC_ck : Ck [.r12, .r11] (.block updC.tail) := ⟨_, by taint_decide⟩
-theorem finT_ck : Ck [.r12, .r11] (.block finT.tail) := ⟨_, by taint_decide⟩
-theorem outArgs_ck : Ck [.r12, .r11] (.block outArgs.tail) := ⟨_, by taint_decide⟩
-theorem next_ck : Ck [.r12, .r11] (.block nextBlock.tail) := ⟨_, by taint_decide⟩
+theorem updT_ck : Ck [.r12, .r10] (.block updT.tail) := ⟨_, by taint_decide⟩
+theorem updI_ck : Ck [.r12, .r10] (.block updI.tail) := ⟨_, by taint_decide⟩
+theorem updC_ck : Ck [.r12, .r10] (.block updC.tail) := ⟨_, by taint_decide⟩
+theorem finT_ck : Ck [.r12, .r10] (.block finT.tail) := ⟨_, by taint_decide⟩
+theorem outArgs_ck : Ck [.r12, .r10] (.block outArgs.tail) := ⟨_, by taint_decide⟩
+theorem next_ck : Ck [.r12, .r10] (.block nextBlock.tail) := ⟨_, by taint_decide⟩
 theorem epi_ck : Ck [.r12] (.block expandEpi.tail) := ⟨_, by taint_decide⟩
 
 
@@ -1607,13 +1607,13 @@ theorem Two.nbe (k : Nat) : nb w e' k = nb w e k := by rw [Expand.nb, Expand.nb,
 
 theorem callUpd_rel (hw : HOk w) {P : State → State → Prop} {dat : BitVec 32} {len ml : Nat}
     (hP : ∀ x y, P x y → ER e x ∧ ER e' y ∧ UA w e dat len ml x ∧ UA w e' dat len ml y) :
-    RelCT isa P (callUpd .r11 f) fun _ _ => True :=
+    RelCT isa P (callUpd .r10 f) fun _ _ => True :=
   tcall_rel (fun x y hxy => by
       obtain ⟨k, k', -, -⟩ := hP x y hxy
       exact ⟨tabFn T.hp k (j := 1) (by decide) T.hp.tm.2.1 T.hp.tok.u,
-        tabFn T.hp' k' (j := 1) (by decide) T.hp'.tm.2.1 T.hp'.tok.u, by rw [k.r11, k'.r11, T.a1],
+        tabFn T.hp' k' (j := 1) (by decide) T.hp'.tm.2.1 T.hp'.tok.u, by rw [k.r10, k'.r10, T.a1],
         by rw [k.sy, k'.sy, T.su], by rw [k.sp, k'.sp, T.fbe]⟩)
-    (Proof.Pbkdf2.Whole.Arm.upd_rel w.ok.hH (sp := fb e) fun u u' hu => by
+    (Proof.Pbkdf2.Whole.Arm.upd_rel (hi := true) w.ok.hH (sp := fb e) fun u u' hu => by
       obtain ⟨x, x', hxy, v, v'⟩ := hu
       obtain ⟨k, k', a, a'⟩ := hP x x' hxy
       have := upd_args T.hp' hw k' a' v'
@@ -1625,11 +1625,11 @@ theorem callUpd_rel (hw : HOk w) {P : State → State → Prop} {dat : BitVec 32
 
 theorem callFin_rel (hw : HOk w) {k : Nat} {P : State → State → Prop}
     (hP : ∀ x y, P x y → BR w e k x ∧ BR w e' k y ∧ FA w e k x ∧ FA w e' k y) :
-    RelCT isa P (callFin .r11 f) fun _ _ => True :=
+    RelCT isa P (callFin .r10 f) fun _ _ => True :=
   tcall_rel (fun x y hxy => by
       obtain ⟨b, b', -, -⟩ := hP x y hxy
       exact ⟨tabFn T.hp b.er (j := 2) (by decide) T.hp.tm.2.2 T.hp.tok.f,
-        tabFn T.hp' b'.er (j := 2) (by decide) T.hp'.tm.2.2 T.hp'.tok.f, by rw [b.er.r11, b'.er.r11, T.a1],
+        tabFn T.hp' b'.er (j := 2) (by decide) T.hp'.tm.2.2 T.hp'.tok.f, by rw [b.er.r10, b'.er.r10, T.a1],
         by rw [b.er.sy, b'.er.sy, T.sf], by rw [b.er.sp, b'.er.sp, T.fbe]⟩)
     (Proof.Pbkdf2.Whole.Arm.hf_rel w.ok.hf (sp := fb e) fun u u' hu => by
       obtain ⟨x, x', hxy, v, v'⟩ := hu
@@ -1668,13 +1668,13 @@ theorem pA (hw : HOk w) (k : Nat) :
 theorem pT (hw : HOk w) (k : Nat) :
     RelCT isa (fun x y => (BR w e k x ∧ TB w e k x ∧ WS w e x fun _ => []) ∧
         (BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun _ => []))
-      (.seq (.block updT) (callUpd .r11 f)) fun x y =>
+      (.seq (.block updT) (callUpd .r10 f)) fun x y =>
         (BR w e k x ∧ TB w e k x ∧ WS w e x fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k) ∧
         (BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k) := by
   have a1 := rel_both (P₁ := fun x => BR w e k x ∧ TB w e k x ∧ WS w e x fun _ => [])
     (P₂ := fun y => BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun _ => []) (c := .block updT)
     (rel_blk updT_ck fun x y h => ⟨by rw [h.1.1.er.sp, h.2.1.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r11, h.2.1.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r10, h.2.1.er.r10, T.a1]⟩)
     (fun x h => argsT_ok T.hp h.1 (P := fun _ => True) fun _ _ => trivial)
     (fun y h => argsT_ok T.hp' h.1 (P := fun _ => True) fun _ _ => trivial)
   exact rel_both (a1.seq (callUpd_rel T hw fun x y h => ⟨h.1.1.er, h.2.1.er, h.1.2.2, by
@@ -1686,7 +1686,7 @@ theorem pI (hw : HOk w) (k : Nat) :
     RelCT isa (fun x y =>
         (BR w e k x ∧ TB w e k x ∧ WS w e x fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k) ∧
         (BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k))
-      (.seq (.block updI) (callUpd .r11 f)) fun x y =>
+      (.seq (.block updI) (callUpd .r10 f)) fun x y =>
         (BR w e k x ∧ TB w e k x ∧
           WS w e x fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k ++ infoOf e) ∧
         (BR w e' k y ∧ TB w e' k y ∧
@@ -1696,7 +1696,7 @@ theorem pI (hw : HOk w) (k : Nat) :
     (P₂ := fun y => BR w e' k y ∧ TB w e' k y ∧
       WS w e' y fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k) (c := .block updI)
     (rel_blk updI_ck fun x y h => ⟨by rw [h.1.1.er.sp, h.2.1.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r11, h.2.1.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r10, h.2.1.er.r10, T.a1]⟩)
     (fun x h => argsI_ok T.hp h.1 (P := fun _ => True) fun _ _ => trivial)
     (fun y h => argsI_ok T.hp' h.1 (P := fun _ => True) fun _ _ => trivial)
   exact rel_both (a1.seq (callUpd_rel T hw fun x y h => ⟨h.1.1.er, h.2.1.er, h.1.2.2, by
@@ -1710,7 +1710,7 @@ theorem pC (hw : HOk w) (k : Nat) :
           WS w e x fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k ++ infoOf e) ∧
         (BR w e' k y ∧ TB w e' k y ∧
           WS w e' y fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k ++ infoOf e'))
-      (.seq (.block updC) (callUpd .r11 f)) fun x y =>
+      (.seq (.block updC) (callUpd .r10 f)) fun x y =>
         (BR w e k x ∧ TB w e k x ∧ WS w e x fun prk =>
           Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k ++ infoOf e ++ [BitVec.ofNat 8 (k + 1)]) ∧
         (BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun prk =>
@@ -1721,7 +1721,7 @@ theorem pC (hw : HOk w) (k : Nat) :
     (P₂ := fun y => BR w e' k y ∧ TB w e' k y ∧
       WS w e' y fun prk => Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k ++ infoOf e') (c := .block updC)
     (rel_blk updC_ck fun x y h => ⟨by rw [h.1.1.er.sp, h.2.1.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r11, h.2.1.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r10, h.2.1.er.r10, T.a1]⟩)
     (fun x h => argsC_ok T.hp h.1 (P := fun _ => True) fun _ _ => trivial)
     (fun y h => argsC_ok T.hp' h.1 (P := fun _ => True) fun _ _ => trivial)
   exact rel_both (a1.seq (callUpd_rel T hw fun x y h => ⟨h.1.1.er, h.2.1.er, h.1.2.2, by
@@ -1735,14 +1735,14 @@ theorem pF (hw : HOk w) (k : Nat) :
           Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k ++ infoOf e ++ [BitVec.ofNat 8 (k + 1)]) ∧
         (BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun prk =>
           Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k ++ infoOf e' ++ [BitVec.ofNat 8 (k + 1)]))
-      (.seq (.block finT) (callFin .r11 f)) fun x y => (BR w e k x ∧ TF w e k x) ∧ (BR w e' k y ∧ TF w e' k y) := by
+      (.seq (.block finT) (callFin .r10 f)) fun x y => (BR w e k x ∧ TF w e k x) ∧ (BR w e' k y ∧ TF w e' k y) := by
   have a1 := rel_both
     (P₁ := fun x => BR w e k x ∧ TB w e k x ∧ WS w e x fun prk =>
       Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e) k ++ infoOf e ++ [BitVec.ofNat 8 (k + 1)])
     (P₂ := fun y => BR w e' k y ∧ TB w e' k y ∧ WS w e' y fun prk =>
       Proof.Hkdf.tBlock w.ok.hH.SH.H prk (infoOf e') k ++ infoOf e' ++ [BitVec.ofNat 8 (k + 1)]) (c := .block finT)
     (rel_blk finT_ck fun x y h => ⟨by rw [h.1.1.er.sp, h.2.1.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r11, h.2.1.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r10, h.2.1.er.r10, T.a1]⟩)
     (fun x h => argsF_ok T.hp h.1 (P := fun _ => True) fun _ _ => trivial)
     (fun y h => argsF_ok T.hp' h.1 (P := fun _ => True) fun _ _ => trivial)
   exact rel_both (a1.seq (callFin_rel T hw fun x y h => ⟨h.1.1, h.2.1, h.1.2.2, h.2.2.2⟩))
@@ -1755,7 +1755,7 @@ theorem pO (k : Nat) :
   rel_both (P₁ := fun x => BR w e k x ∧ TF w e k x) (P₂ := fun y => BR w e' k y ∧ TF w e' k y)
     (c := .block outArgs)
     (rel_blk outArgs_ck fun x y h => ⟨by rw [h.1.1.er.sp, h.2.1.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r11, h.2.1.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.1.er.r10, h.2.1.er.r10, T.a1]⟩)
     (fun x h => oA_ok T.hp h.1 h.2) (fun y h => oA_ok T.hp' h.1 h.2)
 
 /-- The copy to `out`. -/
@@ -1774,7 +1774,7 @@ theorem pN (hw : HOk w) (k : Nat) :
     RelCT isa (fun x y => CP w e k x ∧ CP w e' k y) (.block nextBlock) fun x y => EI w e (k + 1) x ∧ EI w e' (k + 1) y :=
   rel_both (P₁ := CP w e k) (P₂ := CP w e' k) (c := .block nextBlock)
     (rel_blk next_ck fun x y h => ⟨by rw [h.1.er.sp, h.2.er.sp, T.fbe], fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.er.r11, h.2.er.r11, T.a1]⟩)
+      simp only [List.mem_singleton] at hr; subst hr; rw [h.1.er.r10, h.2.er.r10, T.a1]⟩)
     (fun x h => next_ok T.hp hw h) (fun y h => next_ok T.hp' hw h)
 
 /-- Block `k + 1`, in two runs. -/

@@ -94,9 +94,6 @@ theorem inlineOk2 (adx : Bool) : (code adx).InlineOkN 2 = true := by
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
   cases adx <;> lit_decide
 
-theorem dead (adx : Bool) : Proof.P521.X86_64.Shared.Dead (code adx) (fs := Impl.P521.X86_64.Shared.noSel) := by
-  cases adx <;> lit_decide
-
 theorem sat8 : ∃ s, (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 8).pre s := by
   sig_implies_sat [Spec.EcKey.P521.inst, Spec.EcKey.Instance.decompressPublicKeyContract,
     Spec.EcKey.Instance.decompressPublicKeySig, Spec.P521.curve, Spec.EcKey.scratchWords,
@@ -118,7 +115,7 @@ theorem verified (hL : Law Spec.P521.curve) (hI : InvSounds) (adx : Bool) :
       (Spec.EcKey.P521.inst.decompressPublicKeyContract abi 16) :=
     ⟨fun s h => h8.pre s (h16.pre s h), fun s s' h hp => h8.post s s' (h16.pre s h) hp,
       fun s₁ s₂ h₁ h₂ hp => h8.pub s₁ s₂ (h16.pre s₁ h₁) (h16.pre s₂ h₂) (h16.pub s₁ s₂ h₁ h₂ hp), sat⟩
-  refine Verified.outlined (inlineOk2 adx) (inlineOkS adx) (Proof.P521.X86_64.Shared.same_noSel (dead adx)) (by decide)
+  refine Verified.outlined (inlineOk2 adx) (inlineOkS adx) (Proof.P521.X86_64.Shared.same_noSel (code adx)) (by decide)
     (by
       rw [(Code.inlineOkN_of_inlineOk (inlineOk adx)).2]
       cases adx

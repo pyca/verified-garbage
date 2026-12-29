@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Outline.X86_64.Dead
 public import VerifiedGarbage.Impl.Weierstrass.X86_64
 
 /-!
@@ -10,9 +11,10 @@ recognizes (`Shared.site`) replaced by the function's arguments in registers and
 a call of it, and so for the functions `c` calls, each `n` with those of `F n`:
 as that depends on the name alone, a function that several codes call stays one.
 The function runs as the piece does, but may leave other values in the registers its arguments are in
-(`Shared.dirty`), so the two codes return in the same state only where nothing
-reads those before they are written again: `Code.dead` checks that
-(`Proof/Framework/X86_64/Outline.lean`).
+(`Shared.dirty`), so the two codes return in the same state only where nothing reads those before they are
+written again. `Code.outlineD` tracks which registers differ as it goes (`deadStep`), and has no code where one
+is read, so `Code.outline` always runs as `c` does (`SameRuns.outline`, `Proof/Framework/X86_64/Outline.lean`):
+it is `c` itself if there is none.
 -/
 
 @[expose] public section
@@ -41,18 +43,38 @@ def Src.same : Src → Src → Bool
   | .mem a, .mem b => a.same b
   | _, _ => false
 
+/-- The fields of an instruction of the kinds that most pieces are of. -/
+structure Instr.Key where
+  kind : Nat
+  a : Reg
+  b : Reg
+  x : Src
+  op : AluOp := .add
+  c : Cond := .e
+
+/-- The fields of `i`, none if it is of another kind. One match with nothing else in it: the kernel copies all the cases
+of a match on an instruction, over a hundred, wherever one of them mentions a variable. -/
+def Instr.key : Instr → Option Instr.Key
+  | .mov d x => some { kind := 0, a := d, b := d, x }
+  | .store m r => some { kind := 1, a := r, b := r, x := .mem m }
+  | .alu op d x => some { kind := 2, a := d, b := d, x, op }
+  | .mulx hi lo x => some { kind := 3, a := hi, b := lo, x }
+  | .adcx d x => some { kind := 4, a := d, b := d, x }
+  | .adox d x => some { kind := 5, a := d, b := d, x }
+  | .mul r => some { kind := 6, a := r, b := r, x := .imm 0 }
+  | .cmov c d x => some { kind := 7, a := d, b := d, x, c }
+  | _ => none
+
+def Instr.Key.same (p q : Instr.Key) : Bool :=
+  Nat.beq p.kind q.kind && (p.a.same q.a && (p.b.same q.b && (p.x.same q.x && (Nat.beq p.op.ctorIdx q.op.ctorIdx &&
+    Nat.beq p.c.ctorIdx q.c.ctorIdx))))
+
 def Instr.same (i j : Instr) : Bool :=
-  match i with
-  | .mov d x => match j with
-    | .mov d' x' => d.same d' && x.same x'
-    | _ => false
-  | .store m r => match j with
-    | .store m' r' => r.same r' && m.same m'
-    | _ => false
-  | .alu op d x => match j with
-    | .alu op' d' x' => Nat.beq op.ctorIdx op'.ctorIdx && (d.same d' && x.same x')
-    | _ => false
-  | i => i == j
+  match i.key with
+  | none => i == j
+  | some p => match j.key with
+    | none => false
+    | some q => p.same q
 
 /-- Whether `l` begins with `p`. -/
 def startsWith : List Instr → List Instr → Bool
@@ -66,63 +88,108 @@ structure Shared where
   body : List Instr
   /-- The registers it may leave other values in than the piece of code does. -/
   dirty : List Reg
-  /-- The constructors (bits, by their index) of the instructions that a piece of code it replaces may begin
-  with: the only ones where `site` is asked, so that evaluating `Code.outline` passes the others quickly. -/
-  heads : Nat
+  /-- Instructions of the constructors that a piece of code it replaces is of: `site` is only asked where the
+  code has the same (`sites`), so that evaluating `Code.outline` passes the rest quickly. -/
+  like : List Instr
   /-- If the code begins with such a piece, how many instructions it is and
   those that set the function's arguments. -/
   site : List Instr → Option (Nat × List Instr)
 
-/-- The bit of `i`'s constructor in `Shared.heads`. -/
-def Instr.headBit (i : Instr) : Nat := 1 <<< i.ctorIdx
+/-! `Code.outline` asks where in a block a piece may begin of all its instructions at once: the kernel evaluates a few
+operations on large numbers much faster than a comparison at every instruction. -/
 
-/-- Whether the constructor of index `k` is one of `m`. -/
-def hasHead (m k : Nat) : Bool := Nat.beq (Nat.mod (Nat.shiftRight m k) 2) 1
-
-/-- The constructors that a piece of code one of `fs` replaces may begin with. -/
-def headsOf : List Shared → Nat
+/-- The indexes of the instructions' constructors, and one, as the digits to the base 65536 of a number, the first the
+lowest. -/
+def kinds : List Instr → Nat
   | [] => 0
-  | f :: fs => f.heads ||| headsOf fs
+  | i :: l => Nat.add (Nat.succ i.ctorIdx) (Nat.mul 65536 (kinds l))
 
-/-- The first of `fs` that recognizes how `l` begins, `k` the index of its first instruction's constructor. -/
-def findAt (k : Nat) (l : List Instr) : List Shared → Option (Shared × Nat × List Instr)
+/-- The digit `k` is 0 where the digits of `ks` from `k` on are the `kinds` of the instructions, `one` a number whose
+digits are 1. -/
+def differ (one : Nat) : Nat → List Instr → Nat
+  | _, [] => 0
+  | ks, i :: l => Nat.lor (Nat.xor ks (Nat.mul (Nat.succ i.ctorIdx) one)) (differ one (Nat.div ks 65536) l)
+
+/-- The digits, 0 or 32768, of the instructions of a block of the `kinds` `ks` from which on it has the constructors of
+the first eight of one of `fs`. -/
+def sites (one ks : Nat) : List Shared → Nat
+  | [] => 0
+  | f :: fs => Nat.lor (Nat.xor (Nat.mul 32768 one)
+      (Nat.land (Nat.mul 32768 one) (Nat.add (differ one ks (f.like.take 8)) (Nat.mul 32767 one)))) (sites one ks fs)
+
+/-- The first of `fs` that recognizes how `l` begins, where `ks`, its `kinds`, begins as those of `f.like`. -/
+def findShared (ks : Nat) (l : List Instr) : List Shared → Option (Shared × Nat × List Instr)
   | [] => none
-  | f :: fs => bif hasHead f.heads k then
+  | f :: fs => bif Nat.beq (Nat.mod ks (Nat.pow 65536 f.like.length)) (kinds f.like) then
       match f.site l with
       | some (n, args) => some (f, n, args)
-      | none => findAt k l fs
-    else findAt k l fs
+      | none => findShared ks l fs
+    else findShared ks l fs
 
-/-- The first of `fs` that recognizes how `i :: l` begins. -/
-def findShared (fs : List Shared) (i : Instr) (l : List Instr) : Option (Shared × Nat × List Instr) :=
-  bif hasHead (headsOf fs) i.ctorIdx then findAt i.ctorIdx (i :: l) fs else none
+/-- How many of the lowest digits of `m` are 0, for `ws` the powers of 2, by halves. (The kernel evaluates `Nat.log2` bit
+by bit.) -/
+def zeros : List Nat → Nat → Nat
+  | [], _ => 0
+  | w :: ws, m => bif Nat.beq (Nat.mod m (Nat.pow 65536 w)) 0 then Nat.add w (zeros ws (Nat.div m (Nat.pow 65536 w)))
+    else zeros ws m
 
-/-- `Code.outline` of the block `l`, `acc` (reversed) before it, in at most `n` steps. -/
-def outlineBlock (fs : List Shared) : Nat → List Instr → List Instr → Prog isa
-  | 0, acc, l => .block (acc.reverse ++ l)
-  | _ + 1, acc, [] => .block acc.reverse
-  | n + 1, acc, i :: l => match findShared fs i l with
-    | none => outlineBlock fs n (i :: acc) l
-    | some (f, k, args) => .seq (.block (acc.reverse ++ args)) <|
-        .seq (.call f.name (.block f.body)) (outlineBlock fs n [] ((i :: l).drop k))
+/-- `deadSteps`, which nothing differs before or after. -/
+def deadPlain (l : List Instr) : List Reg → Option (List Reg)
+  | [] => some []
+  | q :: D => deadStepsF l (q :: D)
 
-/-- No instruction of the block is one that a piece of code with the heads `m` may begin with. -/
-def noHead (m : Nat) : List Instr → Bool
-  | [] => true
-  | i :: l => bif hasHead m i.ctorIdx then false else noHead m l
+/-- `Code.outlineD` of the block `l`, of the `kinds` `ks`, `acc` before it, that asks `fs` where `m` has a digit that is not 0
+(`sites`), the first of these, one for each element of a list. -/
+def outlineBlock (fs : List Shared) : List Instr → Nat → Nat → List Instr → List Instr → List Reg →
+    Option (Prog isa × List Reg)
+  | [], _, _, acc, l, D => (deadPlain l D).map (.block (acc ++ l), ·)
+  | _ :: n, m, ks, acc, l, D => bif Nat.beq m 0 then (deadPlain l D).map (.block (acc ++ l), ·) else
+    let p := zeros [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1] m
+    match findShared (Nat.div ks (Nat.pow 65536 p)) (l.drop p) fs with
+    | none => (deadPlain (l.take (p + 1)) D).bind
+        (outlineBlock fs n (Nat.div m (Nat.pow 65536 (p + 1))) (Nat.div ks (Nat.pow 65536 (p + 1))) (acc ++ l.take (p + 1)) (l.drop (p + 1)))
+    | some (f, k, args) => (deadPlain (l.take p) D).bind fun D => (deadPlain ((l.drop p).take k) D).bind fun D =>
+        (outlineBlock fs n (Nat.div m (Nat.pow 65536 (p + k))) (Nat.div ks (Nat.pow 65536 (p + k))) []
+          ((l.drop p).drop k) (addRegs D f.dirty)).map fun q =>
+          (.seq (.block (acc ++ (l.take p ++ args))) (.seq (.call f.name (.block f.body)) q.1), q.2)
+
+/-- `Code.outlineD` of the block `l`. -/
+def outlineBlocks (fs : List Shared) (l : List Instr) (D : List Reg) : Option (Prog isa × List Reg) :=
+  match fs with
+  | [] => (deadPlain l D).map (.block l, ·)
+  | f :: fs =>
+    let ks := kinds l
+    outlineBlock (f :: fs) l (sites (Nat.div (Nat.pow 65536 l.length) 65535) ks (f :: fs)) ks [] l D
+
+/-- A loop whose body `f` gives, if the registers that differ before each iteration settle in `n` steps. -/
+def outlineLoop (c : Cond) (f : List Reg → Option (Prog isa × List Reg)) : Nat → List Reg → Option (Prog isa × List Reg)
+  | 0, _ => none
+  | n + 1, D => (f D).bind fun p => if p.2.all D.contains then some (.loop p.1 c, p.2) else outlineLoop c f n (addRegs D p.2)
 
 /-- `c` with the pieces of code that `fs` recognize as calls of them, and in
-each function `n` that `c` calls those that `F n` do. A sequence that `H` is
-true of (code run too often to pay for the calls) stays as it is. -/
-def _root_.VG.Code.outline (F : String → List Shared) (H : Prog isa → Bool) : List Shared → Prog isa → Prog isa
-  | fs, .block l => bif noHead (headsOf fs) l then .block l else outlineBlock fs l.length [] l
-  | fs, .seq a b =>
+each function `n` that `c` calls those that `F n` do, and the registers that
+differ after it from after `c`, from states that differ in `D`; none if `c`
+reads one that differs. A sequence that `H` is true of (code run too often to
+pay for the calls) stays as it is. -/
+def _root_.VG.Code.outlineD (F : String → List Shared) (H : Prog isa → Bool) :
+    List Shared → Prog isa → List Reg → Option (Prog isa × List Reg)
+  | fs, .block l, D => outlineBlocks fs l D
+  | fs, .seq a b, D =>
     let fs := bif H (.seq a b) then [] else fs
-    .seq (a.outline F H fs) (b.outline F H fs)
-  | fs, .ite c t e => .ite c (t.outline F H fs) (e.outline F H fs)
-  | fs, .loop b c => .loop (b.outline F H fs) c
-  | _, .call n b => .call n (b.outline F H (F n))
-  | _, .frame i b j => .frame i b j
-  | _, .icall i n b nx => .icall i n b nx
+    (a.outlineD F H fs D).bind fun p => (b.outlineD F H fs p.2).map fun q => (.seq p.1 q.1, q.2)
+  | fs, .ite c t e, D =>
+    (t.outlineD F H fs D).bind fun p => (e.outlineD F H fs D).map fun q => (.ite c p.1 q.1, addRegs p.2 q.2)
+  | fs, .loop b c, D => outlineLoop c (b.outlineD F H fs) 8 D
+  | _, .call n b, D => (b.outlineD F H (F n) D).map fun p => (.call n p.1, p.2)
+  | _, .frame i b j, [] => some (.frame i b j, [])
+  | _, .icall i n b nx, [] => some (.icall i n b nx, [])
+  | _, .frame .., _ :: _ | _, .icall .., _ :: _ => none
+
+/-- `Code.outlineD`'s code where no register differs after it, and otherwise `c`. Irreducible, as unification would
+otherwise evaluate it. -/
+@[irreducible] def _root_.VG.Code.outline (F : String → List Shared) (H : Prog isa → Bool) (fs : List Shared) (c : Prog isa) : Prog isa :=
+  match c.outlineD F H fs [] with
+  | some (c', []) => c'
+  | _ => c
 
 end VG.X86_64

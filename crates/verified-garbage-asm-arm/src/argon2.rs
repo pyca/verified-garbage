@@ -34,11 +34,11 @@ push {{r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}}
 sub sp, sp, #144
 ldr r12, [sp]
 mov r12, #0
-add r11, sp, #0
-ldr r0, [r11, #212]
+add r8, sp, #0
+ldr r0, [r8, #212]
 lsl r2, r0, #2
-str r2, [r11, #132]
-ldr r1, [r11, #208]
+str r2, [r8, #132]
+ldr r1, [r8, #208]
 mov r0, #0
 adds r1, r1, r1
 adc r0, r0, r0
@@ -296,28 +296,28 @@ and r3, r1, #1
 sub r3, r3, #1
 and r3, r3, r2
 add r0, r0, r3
-str r1, [r11, #100]
+str r1, [r8, #100]
 lsl r1, r1, #2
-str r1, [r11, #92]
+str r1, [r8, #92]
 lsl r1, r1, #10
-str r1, [r11, #96]
-ldr r4, [r11, #244]
+str r1, [r8, #96]
+ldr r4, [r8, #244]
 mov r1, #64
 mov r0, r4
 mov r2, r4
 mov r3, #0
 bl {vg_blake2b_init_core}
-ldr r0, [r11, #212]
+ldr r0, [r8, #212]
 str r0, [r4, #768]
-ldr r0, [r11, #252]
+ldr r0, [r8, #252]
 str r0, [r4, #772]
-ldr r0, [r11, #208]
+ldr r0, [r8, #208]
 str r0, [r4, #776]
-ldr r0, [r11, #204]
+ldr r0, [r8, #204]
 str r0, [r4, #780]
 mov r0, #19
 str r0, [r4, #784]
-ldr r0, [r11, #184]
+ldr r0, [r8, #184]
 str r0, [r4, #788]
 mov r2, #0
 mov r3, #0
@@ -329,13 +329,13 @@ push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
 mov r0, #24
-str r0, [r11, #104]
+str r0, [r8, #104]
 mov r0, #0
-str r0, [r11, #108]
-ldr r0, [r11, #192]
+str r0, [r8, #108]
+ldr r0, [r8, #192]
 str r0, [r4, #792]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 add r9, r4, #792
 mov r10, #4
 mov r0, r4
@@ -343,30 +343,30 @@ add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, #4
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r9, [r11, #188]
-ldr r10, [r11, #192]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r9, [r8, #188]
+ldr r10, [r8, #192]
 mov r0, r4
 add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r0, [r11, #192]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r0, [r8, #192]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, r0
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r0, [r11, #200]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r0, [r8, #200]
 str r0, [r4, #792]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 add r9, r4, #792
 mov r10, #4
 mov r0, r4
@@ -374,30 +374,30 @@ add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, #4
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r9, [r11, #196]
-ldr r10, [r11, #200]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r9, [r8, #196]
+ldr r10, [r8, #200]
 mov r0, r4
 add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r0, [r11, #200]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r0, [r8, #200]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, r0
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r0, [r11, #224]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r0, [r8, #224]
 str r0, [r4, #792]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 add r9, r4, #792
 mov r10, #4
 mov r0, r4
@@ -405,30 +405,30 @@ add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, #4
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r9, [r11, #220]
-ldr r10, [r11, #224]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r9, [r8, #220]
+ldr r10, [r8, #224]
 mov r0, r4
 add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r0, [r11, #224]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r0, [r8, #224]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, r0
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r0, [r11, #232]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r0, [r8, #232]
 str r0, [r4, #792]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 add r9, r4, #792
 mov r10, #4
 mov r0, r4
@@ -436,28 +436,28 @@ add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, #4
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r9, [r11, #228]
-ldr r10, [r11, #232]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r9, [r8, #228]
+ldr r10, [r8, #232]
 mov r0, r4
 add r12, r4, #192
 push {{r9, r10, r12, lr}}
 bl {vg_blake2b_update_scratch}
 ldr r0, [sp], #16
-ldr r0, [r11, #232]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+ldr r0, [r8, #232]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 adds r2, r2, r0
 adc r3, r3, #0
-str r2, [r11, #104]
-str r3, [r11, #108]
-ldr r2, [r11, #104]
-ldr r3, [r11, #108]
+str r2, [r8, #104]
+str r3, [r8, #108]
+ldr r2, [r8, #104]
+ldr r3, [r8, #108]
 mov r0, r4
 add r1, r4, #768
 add r12, r4, #192
@@ -465,39 +465,39 @@ push {{r1, r12}}
 bl {vg_blake2b_finalize_scratch}
 ldr r0, [sp], #8
 ldr r0, [r4, #768]
-str r0, [r11, #0]
+str r0, [r8, #0]
 ldr r0, [r4, #772]
-str r0, [r11, #4]
+str r0, [r8, #4]
 ldr r0, [r4, #776]
-str r0, [r11, #8]
+str r0, [r8, #8]
 ldr r0, [r4, #780]
-str r0, [r11, #12]
+str r0, [r8, #12]
 ldr r0, [r4, #784]
-str r0, [r11, #16]
+str r0, [r8, #16]
 ldr r0, [r4, #788]
-str r0, [r11, #20]
+str r0, [r8, #20]
 ldr r0, [r4, #792]
-str r0, [r11, #24]
+str r0, [r8, #24]
 ldr r0, [r4, #796]
-str r0, [r11, #28]
+str r0, [r8, #28]
 ldr r0, [r4, #800]
-str r0, [r11, #32]
+str r0, [r8, #32]
 ldr r0, [r4, #804]
-str r0, [r11, #36]
+str r0, [r8, #36]
 ldr r0, [r4, #808]
-str r0, [r11, #40]
+str r0, [r8, #40]
 ldr r0, [r4, #812]
-str r0, [r11, #44]
+str r0, [r8, #44]
 ldr r0, [r4, #816]
-str r0, [r11, #48]
+str r0, [r8, #48]
 ldr r0, [r4, #820]
-str r0, [r11, #52]
+str r0, [r8, #52]
 ldr r0, [r4, #824]
-str r0, [r11, #56]
+str r0, [r8, #56]
 ldr r0, [r4, #828]
-str r0, [r11, #60]
-ldr r5, [r11, #236]
-ldr r6, [r11, #240]
+str r0, [r8, #60]
+ldr r5, [r8, #236]
+ldr r6, [r8, #240]
 lsl r6, r6, #8
 mov r7, #0
 20:
@@ -505,73 +505,73 @@ str r7, [r5, #0]
 add r5, r5, #4
 subs r6, r6, #1
 bne 20b
-ldr r6, [r11, #236]
+ldr r6, [r8, #236]
 mov r5, #0
 21:
 mov r0, #0
-str r0, [r11, #64]
-str r5, [r11, #68]
-mov r0, r11
+str r0, [r8, #64]
+str r5, [r8, #68]
+mov r0, r8
 mov r1, #72
 mov r2, r6
 mov r3, #1024
-ldr r12, [r11, #244]
+ldr r12, [r8, #244]
 push {{r12, lr}}
 bl {vg_argon2_hprime}
 ldr r12, [sp], #8
 add r6, r6, #1024
 mov r0, #1
-str r0, [r11, #64]
-str r5, [r11, #68]
-mov r0, r11
+str r0, [r8, #64]
+str r5, [r8, #68]
+mov r0, r8
 mov r1, #72
 mov r2, r6
 mov r3, #1024
-ldr r12, [r11, #244]
+ldr r12, [r8, #244]
 push {{r12, lr}}
 bl {vg_argon2_hprime}
 ldr r12, [sp], #8
-ldr r0, [r11, #96]
+ldr r0, [r8, #96]
 add r6, r6, r0
 sub r6, r6, #1024
 add r5, r5, #1
-ldr r0, [r11, #212]
+ldr r0, [r8, #212]
 cmp r5, r0
 bne 21b
 mov r0, #0
-str r0, [r11, #72]
+str r0, [r8, #72]
 22:
 mov r0, #0
-str r0, [r11, #80]
+str r0, [r8, #80]
 23:
 mov r0, #0
-str r0, [r11, #76]
+str r0, [r8, #76]
 24:
 mov r0, #0
-str r0, [r11, #88]
-ldr r0, [r11, #72]
-ldr r1, [r11, #80]
+str r0, [r8, #88]
+ldr r0, [r8, #72]
+ldr r1, [r8, #80]
 orr r0, r0, r1
 cmp r0, #0
 beq 25f
 mov r0, #0
-str r0, [r11, #84]
+str r0, [r8, #84]
 b 26f
 25:
 mov r0, #2
-str r0, [r11, #84]
+str r0, [r8, #84]
 26:
-ldr r0, [r11, #84]
-ldr r1, [r11, #100]
+ldr r0, [r8, #84]
+ldr r1, [r8, #100]
 cmp r0, r1
 beq 27f
 28:
-ldr r0, [r11, #184]
+ldr r0, [r8, #184]
 eor r1, r0, #1
 eor r2, r0, #2
-ldr r3, [r11, #72]
+ldr r3, [r8, #72]
 orr r2, r2, r3
-ldr r3, [r11, #80]
+ldr r3, [r8, #80]
 orr r2, r2, r3, lsr #1
 mov r3, #0
 sub r12, r3, r1
@@ -584,14 +584,14 @@ and r12, r12, r0
 eor r12, r12, #1
 cmp r12, #0
 beq 29f
-ldr r0, [r11, #84]
+ldr r0, [r8, #84]
 lsr r0, r0, #7
 add r0, r0, #1
-ldr r1, [r11, #88]
+ldr r1, [r8, #88]
 cmp r0, r1
 beq 211f
-str r0, [r11, #88]
-ldr r2, [r11, #244]
+str r0, [r8, #88]
+ldr r2, [r8, #244]
 add r2, r2, #5120
 mov r0, #0
 mov r1, #32
@@ -607,7 +607,7 @@ str r0, [r2, #28]
 add r2, r2, #32
 subs r1, r1, #1
 bne 212b
-ldr r2, [r11, #244]
+ldr r2, [r8, #244]
 add r2, r2, #7168
 mov r0, #0
 mov r1, #32
@@ -623,69 +623,69 @@ str r0, [r2, #28]
 add r2, r2, #32
 subs r1, r1, #1
 bne 213b
-ldr r2, [r11, #244]
+ldr r2, [r8, #244]
 add r2, r2, #5120
-ldr r0, [r11, #72]
+ldr r0, [r8, #72]
 str r0, [r2, #0]
-ldr r0, [r11, #76]
+ldr r0, [r8, #76]
 str r0, [r2, #8]
-ldr r0, [r11, #80]
+ldr r0, [r8, #80]
 str r0, [r2, #16]
-ldr r0, [r11, #240]
+ldr r0, [r8, #240]
 str r0, [r2, #24]
-ldr r0, [r11, #204]
+ldr r0, [r8, #204]
 str r0, [r2, #32]
-ldr r0, [r11, #184]
+ldr r0, [r8, #184]
 str r0, [r2, #40]
-ldr r0, [r11, #88]
+ldr r0, [r8, #88]
 str r0, [r2, #48]
-ldr r3, [r11, #244]
+ldr r3, [r8, #244]
 add r0, r3, #7168
 add r1, r3, #5120
 add r2, r3, #4096
 bl {vg_argon2_compress}
-ldr r3, [r11, #244]
+ldr r3, [r8, #244]
 add r0, r3, #7168
 add r1, r3, #4096
 add r2, r3, #6144
 bl {vg_argon2_compress}
 211:
-ldr r0, [r11, #84]
+ldr r0, [r8, #84]
 and r0, r0, #127
-ldr r1, [r11, #244]
+ldr r1, [r8, #244]
 add r0, r1, r0, lsl #3
 add r0, r0, #6144
 ldr r1, [r0, #0]
-str r1, [r11, #112]
+str r1, [r8, #112]
 ldr r1, [r0, #4]
-str r1, [r11, #116]
+str r1, [r8, #116]
 b 210f
 29:
-ldr r0, [r11, #80]
-ldr r2, [r11, #100]
+ldr r0, [r8, #80]
+ldr r2, [r8, #100]
 mul r0, r0, r2
-ldr r2, [r11, #84]
+ldr r2, [r8, #84]
 add r1, r0, r2
 cmp r1, #0
 beq 214f
 b 215f
 214:
-ldr r1, [r11, #92]
+ldr r1, [r8, #92]
 215:
 sub r1, r1, #1
-ldr r0, [r11, #76]
-ldr r2, [r11, #92]
+ldr r0, [r8, #76]
+ldr r2, [r8, #92]
 mul r0, r0, r2
 add r0, r0, r1
-ldr r2, [r11, #236]
+ldr r2, [r8, #236]
 add r0, r2, r0, lsl #10
 ldr r1, [r0, #0]
-str r1, [r11, #112]
+str r1, [r8, #112]
 ldr r1, [r0, #4]
-str r1, [r11, #116]
+str r1, [r8, #116]
 210:
-ldr r1, [r11, #116]
-ldr r2, [r11, #212]
+ldr r1, [r8, #116]
+ldr r2, [r8, #212]
 mov r0, #0
 adds r1, r1, r1
 adc r0, r0, r0
@@ -943,45 +943,45 @@ and r3, r1, #1
 sub r3, r3, #1
 and r3, r3, r2
 add r0, r0, r3
-str r0, [r11, #120]
-ldr r0, [r11, #72]
-ldr r1, [r11, #80]
+str r0, [r8, #120]
+ldr r0, [r8, #72]
+ldr r1, [r8, #80]
 orr r0, r0, r1
 cmp r0, #0
 beq 216f
 b 217f
 216:
-ldr r0, [r11, #76]
-str r0, [r11, #120]
+ldr r0, [r8, #76]
+str r0, [r8, #120]
 217:
 mov r0, #0
-str r0, [r11, #124]
-ldr r1, [r11, #72]
+str r0, [r8, #124]
+ldr r1, [r8, #72]
 cmp r1, #0
 beq 218f
-ldr r1, [r11, #80]
+ldr r1, [r8, #80]
 cmp r1, #3
 beq 219f
-ldr r0, [r11, #80]
+ldr r0, [r8, #80]
 add r0, r0, #1
-ldr r2, [r11, #100]
+ldr r2, [r8, #100]
 mul r0, r0, r2
-str r0, [r11, #124]
+str r0, [r8, #124]
 219:
 218:
-ldr r1, [r11, #72]
+ldr r1, [r8, #72]
 cmp r1, #0
 beq 220f
-ldr r0, [r11, #92]
-ldr r2, [r11, #100]
+ldr r0, [r8, #92]
+ldr r2, [r8, #100]
 sub r0, r0, r2
 b 221f
 220:
-ldr r0, [r11, #80]
-ldr r2, [r11, #100]
+ldr r0, [r8, #80]
+ldr r2, [r8, #100]
 mul r0, r0, r2
 221:
-ldr r2, [r11, #84]
+ldr r2, [r8, #84]
 add r1, r0, r2
 sub r1, r1, #1
 mov r3, #0
@@ -990,8 +990,8 @@ orr r3, r3, r2
 lsr r3, r3, #31
 sub r3, r3, #1
 add r0, r0, r3
-ldr r2, [r11, #120]
-ldr r3, [r11, #76]
+ldr r2, [r8, #120]
+ldr r3, [r8, #76]
 eor r2, r2, r3
 mov r3, #0
 sub r3, r3, r2
@@ -1001,51 +1001,45 @@ sub r2, r3, #1
 eor r1, r1, r0
 and r1, r1, r2
 eor r0, r0, r1
-str r0, [r11, #136]
-ldr r4, [r11, #112]
+str r0, [r8, #136]
+ldr r4, [r8, #112]
 lsl r0, r4, #16
 lsr r0, r0, #16
 lsl r1, r4, #16
 lsr r1, r1, #16
-lsr r2, r4, #16
+mul r2, r0, r1
 lsr r3, r4, #16
-mul r12, r0, r1
-mul r0, r0, r2
-mul r1, r3, r1
-mul r2, r3, r2
+mul r0, r0, r3
+add r0, r0, r2, lsr #16
+lsr r2, r4, #16
+mul r1, r2, r1
+mul r2, r2, r3
 lsl r3, r0, #16
-lsr r3, r3, #16
-add r3, r3, r12, lsr #16
-lsl r12, r1, #16
-add r3, r3, r12, lsr #16
+add r1, r1, r3, lsr #16
 add r2, r2, r0, lsr #16
 add r2, r2, r1, lsr #16
-add r2, r2, r3, lsr #16
-ldr r5, [r11, #136]
+ldr r5, [r8, #136]
 mov r6, r2
 lsl r0, r5, #16
 lsr r0, r0, #16
 lsl r1, r6, #16
 lsr r1, r1, #16
-lsr r2, r6, #16
-lsr r3, r5, #16
-mul r12, r0, r1
-mul r0, r0, r2
-mul r1, r3, r1
-mul r2, r3, r2
+mul r2, r0, r1
+lsr r3, r6, #16
+mul r0, r0, r3
+add r0, r0, r2, lsr #16
+lsr r2, r5, #16
+mul r1, r2, r1
+mul r2, r2, r3
 lsl r3, r0, #16
-lsr r3, r3, #16
-add r3, r3, r12, lsr #16
-lsl r12, r1, #16
-add r3, r3, r12, lsr #16
+add r1, r1, r3, lsr #16
 add r2, r2, r0, lsr #16
 add r2, r2, r1, lsr #16
-add r2, r2, r3, lsr #16
 sub r0, r5, #1
 sub r0, r0, r2
-ldr r2, [r11, #124]
+ldr r2, [r8, #124]
 add r0, r0, r2
-ldr r2, [r11, #92]
+ldr r2, [r8, #92]
 mov r3, #0
 subs r0, r0, r2
 adc r3, r3, #0
@@ -1053,51 +1047,51 @@ sub r3, r3, #1
 and r3, r3, r2
 add r0, r0, r3
 mov r1, r0
-ldr r0, [r11, #120]
-ldr r2, [r11, #92]
+ldr r0, [r8, #120]
+ldr r2, [r8, #92]
 mul r0, r0, r2
 add r0, r0, r1
-ldr r2, [r11, #236]
+ldr r2, [r8, #236]
 add r0, r2, r0, lsl #10
-str r0, [r11, #140]
-ldr r0, [r11, #80]
-ldr r2, [r11, #100]
+str r0, [r8, #140]
+ldr r0, [r8, #80]
+ldr r2, [r8, #100]
 mul r0, r0, r2
-ldr r2, [r11, #84]
+ldr r2, [r8, #84]
 add r1, r0, r2
-ldr r0, [r11, #76]
-ldr r2, [r11, #92]
+ldr r0, [r8, #76]
+ldr r2, [r8, #92]
 mul r0, r0, r2
 add r0, r0, r1
-ldr r2, [r11, #236]
+ldr r2, [r8, #236]
 add r0, r2, r0, lsl #10
-str r0, [r11, #128]
-ldr r0, [r11, #80]
-ldr r2, [r11, #100]
+str r0, [r8, #128]
+ldr r0, [r8, #80]
+ldr r2, [r8, #100]
 mul r0, r0, r2
-ldr r2, [r11, #84]
+ldr r2, [r8, #84]
 add r1, r0, r2
 cmp r1, #0
 beq 222f
 b 223f
 222:
-ldr r1, [r11, #92]
+ldr r1, [r8, #92]
 223:
 sub r1, r1, #1
-ldr r0, [r11, #76]
-ldr r2, [r11, #92]
+ldr r0, [r8, #76]
+ldr r2, [r8, #92]
 mul r0, r0, r2
 add r0, r0, r1
-ldr r2, [r11, #236]
+ldr r2, [r8, #236]
 add r0, r2, r0, lsl #10
-ldr r1, [r11, #140]
-ldr r3, [r11, #244]
+ldr r1, [r8, #140]
+ldr r3, [r8, #244]
 add r2, r3, #4096
 bl {vg_argon2_compress}
-ldr r1, [r11, #244]
+ldr r1, [r8, #244]
 add r1, r1, #4096
-ldr r3, [r11, #128]
-ldr r0, [r11, #72]
+ldr r3, [r8, #128]
+ldr r0, [r8, #72]
 cmp r0, #0
 beq 224f
 ldr r0, [r1, #0]
@@ -2639,31 +2633,31 @@ str r0, [r3, #1016]
 ldr r0, [r1, #1020]
 str r0, [r3, #1020]
 225:
-ldr r0, [r11, #84]
+ldr r0, [r8, #84]
 add r0, r0, #1
-str r0, [r11, #84]
-ldr r1, [r11, #100]
+str r0, [r8, #84]
+ldr r1, [r8, #100]
 cmp r0, r1
 bne 28b
 27:
-ldr r0, [r11, #76]
+ldr r0, [r8, #76]
 add r0, r0, #1
-str r0, [r11, #76]
-ldr r1, [r11, #212]
+str r0, [r8, #76]
+ldr r1, [r8, #212]
 cmp r0, r1
 bne 24b
-ldr r0, [r11, #80]
+ldr r0, [r8, #80]
 add r0, r0, #1
-str r0, [r11, #80]
+str r0, [r8, #80]
 cmp r0, #4
 bne 23b
-ldr r0, [r11, #72]
+ldr r0, [r8, #72]
 add r0, r0, #1
-str r0, [r11, #72]
-ldr r1, [r11, #204]
+str r0, [r8, #72]
+ldr r1, [r8, #204]
 cmp r0, r1
 bne 22b
-ldr r3, [r11, #236]
+ldr r3, [r8, #236]
 mov r0, #0
 mov r1, #32
 226:
@@ -2679,18 +2673,18 @@ add r3, r3, #32
 subs r1, r1, #1
 bne 226b
 mov r0, #0
-str r0, [r11, #76]
+str r0, [r8, #76]
 227:
-ldr r0, [r11, #76]
-ldr r1, [r11, #92]
+ldr r0, [r8, #76]
+ldr r1, [r8, #92]
 sub r1, r1, #1
-ldr r2, [r11, #92]
+ldr r2, [r8, #92]
 mul r0, r0, r2
 add r0, r0, r1
-ldr r2, [r11, #236]
+ldr r2, [r8, #236]
 add r0, r2, r0, lsl #10
 mov r1, r0
-ldr r3, [r11, #236]
+ldr r3, [r8, #236]
 ldr r0, [r1, #0]
 ldr r2, [r3, #0]
 eor r0, r0, r2
@@ -3715,17 +3709,17 @@ ldr r0, [r1, #1020]
 ldr r2, [r3, #1020]
 eor r0, r0, r2
 str r0, [r3, #1020]
-ldr r0, [r11, #76]
+ldr r0, [r8, #76]
 add r0, r0, #1
-str r0, [r11, #76]
-ldr r1, [r11, #212]
+str r0, [r8, #76]
+ldr r1, [r8, #212]
 cmp r0, r1
 bne 227b
-ldr r0, [r11, #236]
+ldr r0, [r8, #236]
 mov r1, #1024
-ldr r2, [r11, #248]
-ldr r3, [r11, #252]
-ldr r12, [r11, #244]
+ldr r2, [r8, #248]
+ldr r3, [r8, #252]
+ldr r12, [r8, #244]
 push {{r12, lr}}
 bl {vg_argon2_hprime}
 ldr r12, [sp], #8

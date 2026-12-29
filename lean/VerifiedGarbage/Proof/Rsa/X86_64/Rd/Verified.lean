@@ -4,6 +4,7 @@ module
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Framework.Sig
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Impl.Rsa.X86_64.KeyCalls
 public import VerifiedGarbage.Proof.Framework.Nf
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
@@ -2089,16 +2090,63 @@ theorem sameRuns_of_join_nf {c a : Prog isa} {n : String} (h : (c.joinCallsTo n)
     SameRuns a c.inlineAll :=
   fun _ _ _ e => exec_of_join_nf h e
 
+theorem allInstrs_seqL {I C : Type} {p : I → Bool} : ∀ l : List (Code I C), (Code.seqL l).allInstrs p = l.all (·.allInstrs p)
+  | [] => rfl
+  | c :: l => by rw [Code.seqL, Code.allInstrs, allInstrs_seqL l, List.all_cons]
+
+/-- `Code.nf` has the instructions of the code. -/
+theorem allInstrs_nf {I C : Type} {p : I → Bool} (c : Code I C) : c.nf.allInstrs p = c.allInstrs p := by
+  rw [Code.nf, allInstrs_seqL]
+  induction c with
+  | block _ => simp only [Code.nfL, List.all_cons, List.all_nil, Bool.and_true]
+  | icall _ _ _ _ _ _ => simp only [Code.nfL, List.all_cons, List.all_nil, Bool.and_true]
+  | seq _ _ iha ihb => simp only [Code.nfL, List.all_append, iha, ihb, Code.allInstrs]
+  | ite _ _ _ iha ihb =>
+    simp only [Code.nfL, List.all_cons, List.all_nil, Bool.and_true, Code.allInstrs, allInstrs_seqL, iha, ihb]
+  | loop _ _ ih | call _ _ ih | frame _ _ _ ih =>
+    simp only [Code.nfL, List.all_cons, List.all_nil, Bool.and_true, Code.allInstrs, allInstrs_seqL, ih]
+
+theorem allInstrs_joinSeqTo {p : Instr → Bool} (n : String) (a b : Prog isa) :
+    (joinSeqTo n a b).allInstrs p = (Code.seq a b).allInstrs p := by
+  unfold joinSeqTo
+  split
+  · split
+    · simp only [Code.allInstrs_eq, instrs, List.all_append]
+    · rfl
+  · rfl
+
+theorem allInstrs_joinCallsTo {p : Instr → Bool} (n : String) (c : Prog isa) :
+    (c.joinCallsTo n).allInstrs p = c.allInstrs p := by
+  induction c with
+  | block _ => rfl
+  | icall _ _ _ _ _ _ => rfl
+  | seq _ _ iha ihb => exact (allInstrs_joinSeqTo n _ _).trans (by simp only [Code.allInstrs, iha, ihb])
+  | ite _ _ _ iha ihb => simp only [Code.joinCallsTo, Code.allInstrs, iha, ihb]
+  | loop _ _ ih | call _ _ ih | frame _ _ _ ih => simp only [Code.joinCallsTo, Code.allInstrs, ih]
+
+/-- A test of every instruction of `c` holds of those of `a`, if `c` inlined is `a` up to how its sequences nest. -/
+theorem allInstrs_of_nf {p : Instr → Bool} {c a : Prog isa} (h : c.inlineAll.nf = a.nf) (hc : c.allInstrs p = true) :
+    a.allInstrs p = true := by
+  rw [← allInstrs_nf, ← h, allInstrs_nf]
+  exact Code.allInstrs_inlineAll hc
+
+/-- `allInstrs_of_nf`, with the code of the calls of `n` in place. -/
+theorem allInstrs_of_join_nf {p : Instr → Bool} {c a : Prog isa} {n : String} (h : (c.joinCallsTo n).inlineAll.nf = a.nf)
+    (hc : c.allInstrs p = true) : a.allInstrs p = true :=
+  allInstrs_of_nf h ((allInstrs_joinCallsTo n c).trans hc)
+
 /-- Inlined, with the code of its calls of `vg_divsteps14` in place, the code as
 emitted is the code as proven, up to how its sequences nest. -/
 theorem rd_nf : (Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.joinCallsTo "vg_divsteps14").inlineAll.nf =
     RecoverDet.code.nf := by kernel_rfl
 
 /-- `vg_rsa_recover_primes_det`, given the checks of its code that the registration file evaluates. -/
-theorem rd_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkN 2 = true)
-    (hmx : RecoverDet.code.allInstrs (fun i => !loadsMxcsr i) = true) (hfp : noFp RecoverDet.code = true) :
+theorem rd_verified [InvLaw] (hc : Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall.InlineOkNB 2 (bMx + bSp + bFp) = true) :
     Verified target Impl.Rsa.X86_64.KeyCalls.RecoverDet.codeCall (Spec.Rsa.recoverPrimesDetContract abi 16) :=
-  Verified.of_inlineAll hc (by decide)
+  have ha := allInstrs_of_join_nf rd_nf (Code.allInstrs_of_inlineOkNB hc)
+  have hmx := Code.noMx_of_bits (m := bMx + bSp + bFp) rfl ha
+  have hfp := Code.all_of_allInstrs (Code.noRbp_of_bits (m := bMx + bSp + bFp) rfl ha)
+  Verified.of_inlineAll (Code.inlineOkN_of_B hc) (by decide)
     (fun s hs => let ⟨t, s', e, h⟩ := rdCode_correct hmx hfp s hs; ⟨t, s', exec_of_join_nf rd_nf e, h⟩)
     (ConstantTime.of_same (sameRuns_of_join_nf rd_nf)
       (fun s hs => let ⟨t, s', e, _⟩ := rdCode_correct hmx hfp s hs; ⟨t, s', e⟩) rdCode_constantTime) rd_implies

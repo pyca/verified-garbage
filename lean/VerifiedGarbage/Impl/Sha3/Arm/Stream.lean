@@ -40,7 +40,7 @@ left, squeezes the whole blocks of it (`squeezeBulk`). They call the three
 parts of the permutation (`Impl.Sha3.Arm.enterCall`, `roundsCall`,
 `leaveCall`) and XOR a block's lanes into the interleaved state, or copy
 them out of it, lane by lane (`ladder`). The rounds preserve no register
-but `r0` and `r1`, so there the variables are kept in `scratch[532..544)`,
+we use but `r0` and `r1`, so there the variables are kept in `scratch[532..544)`,
 and our caller's `r8`–`r11` in `scratch[544..560)`.
 
 Byte `pos` of the state is addressed as `[r3]` with `r3 = state + pos`,
@@ -100,8 +100,8 @@ def wordsPre : List Instr :=
 
 `enter` once, then for each block the rounds (`vg_keccak_f1600_rounds`) and
 the block's lanes XORed into the interleaved state (`xorSeg`) or copied out
-of it (`copySeg`), and `leave` once. The rounds change every register but
-`r0` and `r1`, so the variables are kept in `scratch` across them. -/
+of it (`copySeg`), and `leave` once. The rounds change every register we use
+but `r0` and `r1`, so the variables are kept in `scratch` across them. -/
 
 /-- Where `scratch` keeps `rate`, `data` or `out`, and the bytes of it left. -/
 def vRate : Nat := 532
@@ -117,13 +117,13 @@ def bulkSave : List Instr :=
   savedHi.map (fun (r, d) => .str r .r1 d) ++ [.str .r4 .r1 vRate, .str .r6 .r1 vPtr, .str .r7 .r1 vLeft]
 
 /-- Before a block's lanes: the masks of the exchanges, `r9` = `data` or
-`out`, `r10` = `rate`, `r11` = the bytes left. -/
-def bulkLoad : List Instr := masks ++ [.ldr .r9 .r1 vPtr, .ldr .r10 .r1 vRate, .ldr .r11 .r1 vLeft]
+`out`, `r10` = `rate`, `lr` = the bytes left. -/
+def bulkLoad : List Instr := masks ++ [.ldr .r9 .r1 vPtr, .ldr .r10 .r1 vRate, .ldr .lr .r1 vLeft]
 
 /-- After a block's lanes, which advanced `r9`: take the block off the bytes
 left, and store the variables. -/
 def bulkStore : List Instr :=
-  [.dp .sub .r11 .r11 (.reg .r10), .str .r9 .r1 vPtr, .str .r10 .r1 vRate, .str .r11 .r1 vLeft]
+  [.dp .sub .lr .lr (.reg .r10), .str .r9 .r1 vPtr, .str .r10 .r1 vRate, .str .lr .r1 vLeft]
 
 /-- After `leave`: the variables in their registers, at the start of a
 block, and our caller's `r8`–`r11`. -/
@@ -220,9 +220,9 @@ def squeezeWord : List Instr :=
 def squeezeBulkTest : List Instr :=
   [.mvn .r3 (.imm 0), .subs .r2 .r4 (.reg .r7), .adc .r3 .r3 (.imm 0), .cmp .r3 (.imm 0)]
 
-/-- The same, of `r10` and `r11`. -/
+/-- The same, of `r10` and `lr`. -/
 def squeezeBlockTest : List Instr :=
-  [.mvn .r12 (.imm 0), .subs .r2 .r10 (.reg .r11), .adc .r12 .r12 (.imm 0), .cmp .r12 (.imm 0)]
+  [.mvn .r12 (.imm 0), .subs .r2 .r10 (.reg .lr), .adc .r12 .r12 (.imm 0), .cmp .r12 (.imm 0)]
 
 /-- When a block has been used up and more than a block of output is left:
 the rounds permute the interleaved state, and a block of it is copied out,

@@ -412,7 +412,7 @@ theorem keyExportFinish_ct {p : Inputs} {slots : List Nat}
       (.seq (.block VG.Impl.Ffdh.Arm.Domain.Exchange.saveResult)
         (.seq VG.Impl.Ffdh.Arm.Domain.Exchange.exportResult VG.Impl.Ffdh.Arm.Domain.GenerateKey.finish)) (fun _ _ => True) := by
   have bounds (d : Nat) (hd : d ∈ slots) := (stableSlots_at stable hd).1
-  have save := (RelCT.block_append (stackAddr_ct.seq (storeLocal_ct .r11 64))).mono
+  have save := (RelCT.block_append (stackAddr_ct.seq (storeLocal_ct .r5 64))).mono
     (P' := fun (s t : State) => KeyExportInput p slots s ∧ KeyExportInput p slots t ∧ s.sp = t.sp)
     (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
   have exportCT := (exportResult_ct h4 h32).mono

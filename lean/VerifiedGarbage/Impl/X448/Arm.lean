@@ -14,12 +14,13 @@ the functions built with `u` (their names end in `_umaal`, `suffix`), whose
 multiplication is by `umaal` on the limbs packed in words (`mulU`); the
 other field operations are the same functions for both.
 
-`r0` holds the working space, `r8` the output pointer, `r11` the ladder or
-squaring counter, and `r6` the limb mask. `x448` writes no `r10`: registers
-`r4` through `r9`, `r11` and the link register are saved in the working
-space and restored before returning (`savedL`). Multiplications, additions, subtractions and the
+`r0` holds the working space, `r8` the ladder or squaring counter, and `r6`
+the limb mask. `x448` writes no `r10`: registers `r4` through `r9` and the
+link register are saved in the working space and restored before returning,
+and so is the output's address, read back for the encoding (`savedL`).
+Multiplications, additions, subtractions and the
 multiplication by `a24` are calls of the functions `vg_gf448_r16_*` below,
-which keep `r0`, `r8`, `r10` and `r11`.
+which keep `r0`, `r8` and `r10`.
 -/
 
 @[expose] public section
@@ -216,7 +217,7 @@ def mulSmall : List Instr :=
 (`Proof/X448/X86/FnVerified.lean`): the registers they change and must restore are
 saved at `SAVE` (in their own working space, from `ACC`), `r6` takes the
 limb mask, and `r9`, `lr` and `r12` point to `[o]`, `[a]` and `[b]`. They
-never write `r0`, `r8`, `r10` or `r11`, so that a caller keeps its working
+never write `r0`, `r8` or `r10`, so that a caller keeps its working
 space and the values a constant-time analysis must know to be public there
 across a call; a call changes `r1`–`r3`, `r12` and `lr`, and the registers
 it restores. -/
@@ -294,23 +295,23 @@ def stepOps : List Op :=
     .mul X2 AA BB, .mulSmall Z2 E, .add Z2 AA Z2, .mul Z2 E Z2]
 
 def stepHead : List Instr :=
-  [.dp .sub .r11 .r11 (.imm 1), .dp .add .r7 .r0 (.reg .r11), .ldrb .r3 .r7 BITS,
+  [.dp .sub .r8 .r8 (.imm 1), .dp .add .r7 .r0 (.reg .r8), .ldrb .r3 .r7 BITS,
     ld .r2 SWAP, .dp .eor .r2 .r2 (.reg .r3), st .r3 SWAP,
     .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r2)] ++ cswap X2 X3 ++ cswap Z2 Z3
 
 def stepBody (u : Bool) : Prog isa := .seq (.block stepHead) (ops u stepOps)
 
-def step (u : Bool) : Prog isa := .seq (stepBody u) (.block [.cmp .r11 (.imm 0)])
+def step (u : Bool) : Prog isa := .seq (stepBody u) (.block [.cmp .r8 (.imm 0)])
 
-def ladder (u : Bool) : Prog isa := .seq (.block [.movw .r11 448]) (.loop (step u) .ne)
+def ladder (u : Bool) : Prog isa := .seq (.block [.movw .r8 448]) (.loop (step u) .ne)
 
 def lastSwap : List Instr :=
   [ld .r2 SWAP, .mov .r5 (.imm 0), .dp .sub .r5 .r5 (.reg .r2)] ++ cswap X2 X3 ++ cswap Z2 Z3
 
 /-- Square `n` times in place, for positive `n`. -/
 def sqn (u : Bool) (o n : Nat) : Prog isa :=
-  .seq (.block [.movw .r11 (BitVec.ofNat 16 n)])
-    (.loop (.seq (Op.code u (.mul o o o)) (.block [.subs .r11 .r11 (.imm 1)])) .ne)
+  .seq (.block [.movw .r8 (BitVec.ofNat 16 n)])
+    (.loop (.seq (Op.code u (.mul o o o)) (.block [.subs .r8 .r8 (.imm 1)])) .ne)
 
 def invert (u : Bool) : Prog isa :=
   .seq (ops u [.copy T0 Z2]) <| .seq (sqn u T0 1) <| .seq (ops u [.mul T0 T0 Z2, .copy T1 T0]) <|
@@ -335,15 +336,15 @@ def decodeLimb (i : Nat) : List Instr :=
 
 /-- Expand one scalar byte into eight individual bits. -/
 def bitsBody : List Instr :=
-  [.dp .add .r7 .r1 (.reg .r11), .ldrb .r3 .r7 0,
-    .dp .add .r7 .r0 (.shifted .r11 .lsl 3)] ++
+  [.dp .add .r7 .r1 (.reg .r8), .ldrb .r3 .r7 0,
+    .dp .add .r7 .r0 (.shifted .r8 .lsl 3)] ++
   (List.range 8).flatMap (fun j =>
     [.mov .r2 (if j = 0 then .reg .r3 else .shifted .r3 .lsr j),
       .dp .and .r2 .r2 (.imm 1), .strb .r2 .r7 (BITS + j)]) ++
-  [.dp .add .r11 .r11 (.imm 1), .cmp .r11 (.imm 56)]
+  [.dp .add .r8 .r8 (.imm 1), .cmp .r8 (.imm 56)]
 
 def bits : Prog isa :=
-  .seq (.block [.mov .r11 (.imm 0)]) <|
+  .seq (.block [.mov .r8 (.imm 0)]) <|
   .seq (.loop (.block bitsBody) .ne) <|
     .block [.mov .r3 (.imm 0), .strb .r3 .r0 BITS, .strb .r3 .r0 (BITS + 1),
       .mov .r3 (.imm 1), .strb .r3 .r0 (BITS + 447)]
@@ -360,17 +361,20 @@ def zeroSlots : Prog isa := .seq (zeroRun X2 8) (zeroRun Z3 72)
 def initSlots : Prog isa :=
   .seq zeroSlots (.block [st .r3 SWAP, .mov .r3 (.imm 1), st .r3 X2, st .r3 Z3])
 
-def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+/-- The registers that `vg_x448_base` and Ed448's functions save: those of `r4`–`r10` and `lr`. -/
+def saved : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 
-/-- The registers `x448` saves, in order: `saved` but with the link register
-in `r10`'s place, since it writes no `r10`, which its callers may use for the
-address of the field's multiplication. -/
-def savedL : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr, .r11]
+/-- The registers `x448` saves, in order: `saved` without `r10`, since it
+writes no `r10`, which its callers may use for the address of the field's
+multiplication, and then the output's address (`r0`), read back at the end. -/
+def savedL : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .lr, .r0]
+
+/-- Where `x448` keeps the output's address: with the registers it saves. -/
+def OUTAT : Nat := 28
 
 def setup : Prog isa :=
   .seq (.block ((List.range 8).map (fun i => .str (savedL[i]!) .r3 (4 * i)) ++
-    [.mov .r8 (.reg .r0), .mov .r0 (.reg .r3), .movw .r6 65535] ++
-    (List.range 28).flatMap decodeLimb)) initSlots
+    [.mov .r0 (.reg .r3), .movw .r6 65535] ++ (List.range 28).flatMap decodeLimb)) initSlots
 
 /-- Add `1 + 2^224`, then select the carried result when the carry is one. -/
 def freeze : List Instr :=
@@ -390,29 +394,32 @@ def freezeCall : Prog isa :=
   .seq (.block [.movw .r1 (BitVec.ofNat 16 X2), .movw .r2 (BitVec.ofNat 16 X2)])
     (.call "vg_gf448_r16_freeze" freezeFn)
 
+/-- Limb `i` of slot 1 as two bytes at `r12`. -/
 def packLimb (i : Nat) : List Instr :=
-  [ld .r3 (X2 + 4 * i), .strb .r3 .r8 (2 * i), .mov .r3 (.shifted .r3 .lsr 8),
-    .strb .r3 .r8 (2 * i + 1)]
+  [ld .r3 (X2 + 4 * i), .strb .r3 .r12 (2 * i), .mov .r3 (.shifted .r3 .lsr 8),
+    .strb .r3 .r12 (2 * i + 1)]
 
-/-- The last multiplication, the canonical reduction inline and the encoding,
-then `tail` (`vg_x448_base`'s, by `finish`). -/
-def finishT (u : Bool) (tail : List Instr) : Prog isa :=
-  .seq (Op.code u (.mul X2 X2 T7)) (.block (freeze ++ (List.range 28).flatMap packLimb ++ tail))
-
-/-- `finishT` with the link register from `r10` and `saved` restored. -/
+/-- `vg_x448_base`'s end: the last multiplication, the canonical reduction inline, the
+encoding to the output, whose address is in `r10`, and `saved` restored. -/
 def finish (u : Bool) : Prog isa :=
-  finishT u (.mov .lr (.reg .r10) :: (List.range 8).map fun i => ld (saved[i]!) (4 * i))
+  .seq (Op.code u (.mul X2 X2 T7)) (.block (freeze ++ [.mov .r12 (.reg .r10)] ++
+    (List.range 28).flatMap packLimb ++ (List.range 8).map fun i => ld (saved[i]!) (4 * i)))
 
 /-- The last multiplication, the canonical reduction by a call of
-`vg_gf448_r16_freeze` (`freezeCall`) and the encoding, then `savedL` restored. -/
-def finishL (u : Bool) : Prog isa :=
-  .seq (Op.code u (.mul X2 X2 T7)) <| .seq freezeCall <|
-    .block ((List.range 28).flatMap packLimb ++ (List.range 8).map fun i => ld (savedL[i]!) (4 * i))
+`vg_gf448_r16_freeze` (`freezeCall`), and the output's address back into `r12`. -/
+def finishHead (u : Bool) : Prog isa :=
+  .seq (Op.code u (.mul X2 X2 T7)) <| .seq freezeCall (.block [ld .r12 OUTAT])
 
-/-- What follows the setup. -/
+/-- The encoding to the output, at `r12`, then the registers of `savedL` restored. -/
+def finishTail : List Instr :=
+  (List.range 28).flatMap packLimb ++ (List.range 7).map fun i => ld (savedL[i]!) (4 * i)
+
+/-- What follows the setup, up to the encoding. -/
 def afterSetup (u : Bool) : Prog isa :=
-  .seq bits <| .seq (ladder u) <| .seq (.block lastSwap) <| .seq (invert u) (finishL u)
+  .seq bits <| .seq (ladder u) <| .seq (.block lastSwap) <| .seq (invert u) (finishHead u)
 
-def x448 (u : Bool) : Prog isa := .seq setup (afterSetup u)
+/-- The output's address is read back from memory, so the proof of constant time splits the
+code there. -/
+def x448 (u : Bool) : Prog isa := .seq (.seq setup (afterSetup u)) (.block finishTail)
 
 end VG.Impl.X448.Arm

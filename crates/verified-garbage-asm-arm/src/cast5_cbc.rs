@@ -16,11 +16,20 @@
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_cbc_encrypt_chained(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #328
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #328
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -41,7 +50,7 @@ str r11, [r12, #28]
 str lr, [r12, #32]
 str r8, [r12, #16]
 mov r4, r0
-mov r11, r1
+mov r10, r1
 mov r5, r2
 mov r6, r3
 ldr r7, [sp, #0]
@@ -54,15 +63,15 @@ cmp r7, #0
 beq 20f
 21:
 ldr r9, [r8, #40]
-ldr r10, [r6, #0]
-eor r9, r9, r10
+ldr r3, [r6, #0]
+eor r9, r9, r3
 str r9, [r8, #40]
 ldr r9, [r8, #44]
-ldr r10, [r6, #4]
-eor r9, r9, r10
+ldr r3, [r6, #4]
+eor r9, r9, r3
 str r9, [r8, #44]
 mov r0, r4
-mov r1, r11
+mov r1, r10
 add r2, r8, #40
 mov r3, #1
 add r12, r8, #56
@@ -120,6 +129,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_encrypt_entry = sym super::cast5::vg_cast5_ecb_encrypt_entry::vg_cast5_ecb_encrypt_entry,
@@ -139,11 +150,20 @@ bx lr
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `rounds` must be 12 (for a key of up to 10 bytes) or 16 (for a longer one).
 /// * `iv` and `data` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_cbc_decrypt_chained(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #328
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #328
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -164,7 +184,7 @@ str r11, [r12, #28]
 str lr, [r12, #32]
 str r8, [r12, #16]
 mov r4, r0
-mov r11, r1
+mov r10, r1
 mov r5, r2
 mov r6, r3
 ldr r7, [sp, #0]
@@ -181,7 +201,7 @@ str r9, [r8, #48]
 ldr r9, [r6, #4]
 str r9, [r8, #52]
 mov r0, r4
-mov r1, r11
+mov r1, r10
 add r2, r6, #0
 mov r3, #1
 add r12, r8, #56
@@ -189,12 +209,12 @@ push {{r12, lr}}
 bl {vg_cast5_ecb_decrypt_entry}
 ldr r12, [sp], #8
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r8, #48]
 str r9, [r8, #40]
@@ -247,6 +267,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_decrypt_entry = sym super::cast5::vg_cast5_ecb_decrypt_entry::vg_cast5_ecb_decrypt_entry,

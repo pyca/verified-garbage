@@ -55,7 +55,7 @@ def compressP521.body : Prog VG.AArch64.isa :=
       .x17],
      [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v24, .v25, .v26, .v28, .v29],
      []⟩
-    (Compressed.AArch64.compress Ecdsa.AArch64.p521)
+    (Compressed.AArch64.compress Ecdsa.AArch64.p521Points)
 
 /-- `vg_ec_p521_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
@@ -69,7 +69,7 @@ def decompressP521.body : Prog VG.AArch64.isa :=
       .x17],
      [.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v29],
      []⟩
-    (Compressed.AArch64.decompress Ecdsa.AArch64.p521)
+    (Compressed.AArch64.decompress Ecdsa.AArch64.p521Points)
 
 /-- `vg_ec_p521_decompress_public_key`: its code, then the registers it writes cleared, but its
 result. -/

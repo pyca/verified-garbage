@@ -5,6 +5,7 @@
 // gives.
 
 vg_triple_des_transpose:
+	str lr, [r3, #28]
 	movw r0, #65535
 	movt r0, #0
 	movw r1, #255
@@ -406,7 +407,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #48]
 	ldr r9, [r3, #52]
 	ldr r10, [r3, #56]
-	ldr r11, [r3, #60]
+	ldr lr, [r3, #60]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -419,9 +420,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -435,9 +436,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -451,9 +452,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #32]
 	str r5, [r3, #36]
@@ -462,7 +463,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #48]
 	str r9, [r3, #52]
 	str r10, [r3, #56]
-	str r11, [r3, #60]
+	str lr, [r3, #60]
 	ldr r4, [r3, #64]
 	ldr r5, [r3, #68]
 	ldr r6, [r3, #72]
@@ -470,7 +471,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #80]
 	ldr r9, [r3, #84]
 	ldr r10, [r3, #88]
-	ldr r11, [r3, #92]
+	ldr lr, [r3, #92]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -483,9 +484,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -499,9 +500,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -515,9 +516,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #64]
 	str r5, [r3, #68]
@@ -526,7 +527,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #80]
 	str r9, [r3, #84]
 	str r10, [r3, #88]
-	str r11, [r3, #92]
+	str lr, [r3, #92]
 	ldr r4, [r3, #96]
 	ldr r5, [r3, #100]
 	ldr r6, [r3, #104]
@@ -534,7 +535,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #112]
 	ldr r9, [r3, #116]
 	ldr r10, [r3, #120]
-	ldr r11, [r3, #124]
+	ldr lr, [r3, #124]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -547,9 +548,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -563,9 +564,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -579,9 +580,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #96]
 	str r5, [r3, #100]
@@ -590,7 +591,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #112]
 	str r9, [r3, #116]
 	str r10, [r3, #120]
-	str r11, [r3, #124]
+	str lr, [r3, #124]
 	ldr r4, [r3, #128]
 	ldr r5, [r3, #132]
 	ldr r6, [r3, #136]
@@ -598,7 +599,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #144]
 	ldr r9, [r3, #148]
 	ldr r10, [r3, #152]
-	ldr r11, [r3, #156]
+	ldr lr, [r3, #156]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -611,9 +612,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -627,9 +628,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -643,9 +644,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #128]
 	str r5, [r3, #132]
@@ -654,7 +655,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #144]
 	str r9, [r3, #148]
 	str r10, [r3, #152]
-	str r11, [r3, #156]
+	str lr, [r3, #156]
 	ldr r4, [r3, #160]
 	ldr r5, [r3, #164]
 	ldr r6, [r3, #168]
@@ -662,7 +663,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #176]
 	ldr r9, [r3, #180]
 	ldr r10, [r3, #184]
-	ldr r11, [r3, #188]
+	ldr lr, [r3, #188]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -675,9 +676,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -691,9 +692,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -707,9 +708,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #160]
 	str r5, [r3, #164]
@@ -718,7 +719,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #176]
 	str r9, [r3, #180]
 	str r10, [r3, #184]
-	str r11, [r3, #188]
+	str lr, [r3, #188]
 	ldr r4, [r3, #192]
 	ldr r5, [r3, #196]
 	ldr r6, [r3, #200]
@@ -726,7 +727,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #208]
 	ldr r9, [r3, #212]
 	ldr r10, [r3, #216]
-	ldr r11, [r3, #220]
+	ldr lr, [r3, #220]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -739,9 +740,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -755,9 +756,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -771,9 +772,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #192]
 	str r5, [r3, #196]
@@ -782,7 +783,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #208]
 	str r9, [r3, #212]
 	str r10, [r3, #216]
-	str r11, [r3, #220]
+	str lr, [r3, #220]
 	ldr r4, [r3, #224]
 	ldr r5, [r3, #228]
 	ldr r6, [r3, #232]
@@ -790,7 +791,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #240]
 	ldr r9, [r3, #244]
 	ldr r10, [r3, #248]
-	ldr r11, [r3, #252]
+	ldr lr, [r3, #252]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -803,9 +804,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -819,9 +820,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -835,9 +836,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #224]
 	str r5, [r3, #228]
@@ -846,7 +847,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #240]
 	str r9, [r3, #244]
 	str r10, [r3, #248]
-	str r11, [r3, #252]
+	str lr, [r3, #252]
 	ldr r4, [r3, #256]
 	ldr r5, [r3, #260]
 	ldr r6, [r3, #264]
@@ -854,7 +855,7 @@ vg_triple_des_transpose:
 	ldr r8, [r3, #272]
 	ldr r9, [r3, #276]
 	ldr r10, [r3, #280]
-	ldr r11, [r3, #284]
+	ldr lr, [r3, #284]
 	eor r12, r8, r4, lsr #4
 	and r12, r12, r0
 	eor r8, r8, r12
@@ -867,9 +868,9 @@ vg_triple_des_transpose:
 	and r12, r12, r0
 	eor r10, r10, r12
 	eor r6, r6, r12, ror #28
-	eor r12, r11, r7, lsr #4
+	eor r12, lr, r7, lsr #4
 	and r12, r12, r0
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r7, r7, r12, ror #28
 	eor r12, r6, r4, lsr #2
 	and r12, r12, r1
@@ -883,9 +884,9 @@ vg_triple_des_transpose:
 	and r12, r12, r1
 	eor r10, r10, r12
 	eor r8, r8, r12, ror #30
-	eor r12, r11, r9, lsr #2
+	eor r12, lr, r9, lsr #2
 	and r12, r12, r1
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r9, r9, r12, ror #30
 	eor r12, r5, r4, lsr #1
 	and r12, r12, r2
@@ -899,9 +900,9 @@ vg_triple_des_transpose:
 	and r12, r12, r2
 	eor r9, r9, r12
 	eor r8, r8, r12, ror #31
-	eor r12, r11, r10, lsr #1
+	eor r12, lr, r10, lsr #1
 	and r12, r12, r2
-	eor r11, r11, r12
+	eor lr, lr, r12
 	eor r10, r10, r12, ror #31
 	str r4, [r3, #256]
 	str r5, [r3, #260]
@@ -910,6 +911,7 @@ vg_triple_des_transpose:
 	str r8, [r3, #272]
 	str r9, [r3, #276]
 	str r10, [r3, #280]
-	str r11, [r3, #284]
+	str lr, [r3, #284]
+	ldr lr, [r3, #28]
 	bx lr
 	.p2align 6

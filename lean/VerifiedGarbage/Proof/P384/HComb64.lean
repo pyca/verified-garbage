@@ -6,6 +6,8 @@ public import VerifiedGarbage.Spec.P384
 public import VerifiedGarbage.Proof.Weierstrass.HambFour
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Weierstrass.HambSafeTwo
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p384: kernel-checked certificate of the 6-tooth signed comb's tables in 4 rounds
 
@@ -585,7 +587,7 @@ def hcomb64Zs : List (List (Nat × Nat)) := [
   hcomb64ZsR0, hcomb64ZsR1, hcomb64ZsR2, hcomb64ZsR3, hcomb64ZsR4, hcomb64ZsR5, hcomb64ZsR6, hcomb64ZsR7, hcomb64ZsR8, hcomb64ZsR9, hcomb64ZsR10, hcomb64ZsR11, hcomb64ZsR12, hcomb64ZsR13, hcomb64ZsR14, hcomb64ZsR15]
 
 theorem hcomb64Checks : hambChecks Spec.P384.curve 16 6 4 384 hcomb64P hcomb64Pw hcomb64Zs Impl.P384.hcomb64 = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcomb64Ok (hL : Law Spec.P384.curve) :
     HambOk Spec.P384.curve (ptN Spec.P384.curve hcomb64P) 16 6 4 Impl.P384.hcomb64 :=

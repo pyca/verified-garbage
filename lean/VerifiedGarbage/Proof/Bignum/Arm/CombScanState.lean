@@ -55,7 +55,7 @@ theorem bit_ok (s : State) {base : BitVec 32} {len w d j : Nat}
     (digit : s.mem.readW (off (State.addr base) 196) 32 = BitVec.ofNat 32 d)
     (index : s.mem.readW (off (State.addr base) 228) 32 = BitVec.ofNat 32 j) :
     WP isa (.block scanBit) s fun t =>
-      t.gpr .r11 = (if d = j then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r11] s t := by
+      t.gpr .r5 = (if d = j then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r1, .r2, .r5] s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
   have size : 256 ≤ 8 * len := by simp only [arrAt, Proof.Rsa.Mont.hdrBytes] at fits; omega_using [fits]
   have addr (d : Nat) (hd : d + 4 ≤ 8 * len) :
@@ -230,19 +230,19 @@ structure SelectReadInv (s0 : State) (dst src : BitVec 32) (n i : Nat) (s : Stat
   count : s.gpr .lr = BitVec.ofNat 32 (n - i)
   outside : Outside (State.addr dst) 0 (4 * i) s0.mem s.mem
   frame : Frame [⟨State.addr dst, 4 * n⟩] s0.mem s.mem
-  value : val32 s.mem (State.addr dst) 0 i = if (s0.gpr .r11).toNat = 0 then
+  value : val32 s.mem (State.addr dst) 0 i = if (s0.gpr .r5).toNat = 0 then
     val32 s0.mem (State.addr dst) 0 i else val32 s0.mem (State.addr src) 0 i
-  mask : s.gpr .r4 = 0 - s.gpr .r11
+  mask : s.gpr .r4 = 0 - s.gpr .r5
   rest : Rest selectLoopClobbers s0 s
 
 theorem selectRead_value_step {s0 s t : State} {dst src : BitVec 32} {n i : Nat}
     (ctx : SelectReadCtx s0 dst src n) (inv : SelectReadInv s0 dst src n i s) (hi : i < n)
     (hm : t.mem = s.mem.writeW (off (State.addr dst) (4 * i))
-      (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr dst) (4 * i)) 32
+      (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr dst) (4 * i)) 32
         else s.mem.readW (off (State.addr src) (4 * i)) 32)) :
     Outside (State.addr dst) 0 (4 * (i + 1)) s0.mem t.mem ∧
       Frame [⟨State.addr dst, 4 * n⟩] s0.mem t.mem ∧
-      val32 t.mem (State.addr dst) 0 (i + 1) = if (s0.gpr .r11).toNat = 0 then
+      val32 t.mem (State.addr dst) 0 (i + 1) = if (s0.gpr .r5).toNat = 0 then
         val32 s0.mem (State.addr dst) 0 (i + 1) else val32 s0.mem (State.addr src) 0 (i + 1) := by
   have aold := inv.outside.w32 (d := 4 * i) (by omega_using []) (by have := ctx.dstFit; omega_using [hi, this])
   have bold : s.mem.readW (off (State.addr src) (4 * i)) 32 =
@@ -251,13 +251,13 @@ theorem selectRead_value_step {s0 s t : State} {dst src : BitVec 32} {n i : Nat}
     · exact Offset.contains_base _ (by omega_using [hi]) (by have := ctx.srcFit; omega_using [hi, this])
     · intro r hr; simp only [List.mem_singleton] at hr; subst r; exact ctx.sep
     · decide
-  have bit := inv.rest.gpr .r11 (by simp [selectLoopClobbers])
+  have bit := inv.rest.gpr .r5 (by simp [selectLoopClobbers])
   have wr := writeW32_outside s.mem (State.addr dst) (d := 4 * i)
-    (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr dst) (4 * i)) 32
+    (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr dst) (4 * i)) 32
       else s.mem.readW (off (State.addr src) (4 * i)) 32) (by have := ctx.dstFit; omega_using [hi, this])
   rw [← hm] at wr
   have low := wr.val32 (d := 0) (k := i) (by omega_using []) (by have := ctx.dstFit; omega_using [hi, this])
-  have top : w32 t.mem (State.addr dst) (4 * i) = if (s0.gpr .r11).toNat = 0 then
+  have top : w32 t.mem (State.addr dst) (4 * i) = if (s0.gpr .r5).toNat = 0 then
       w32 s0.mem (State.addr dst) (4 * i) else w32 s0.mem (State.addr src) (4 * i) := by
     rw [hm, w32_write_self, bit]
     split
@@ -296,7 +296,7 @@ theorem selectRead_slice {rs : List Region} {p : Addr} {n d : Nat}
 
 theorem selectReadBody_ok {s0 s : State} {dst src : BitVec 32} {n i : Nat}
     (ctx : SelectReadCtx s0 dst src n) (inv : SelectReadInv s0 dst src n i s) (hi : i < n)
-    (hc : (s0.gpr .r11).toNat ≤ 1) :
+    (hc : (s0.gpr .r5).toNat ≤ 1) :
     WP isa selectBody s fun t => SelectReadInv s0 dst src n (i + 1) t ∧ t.z = decide (i + 1 = n) := by
   have hn := ctx.countFit
   have hd := ctx.dstFit
@@ -318,7 +318,7 @@ theorem selectReadBody_ok {s0 s : State} {dst src : BitVec 32} {n i : Nat}
   rw [selectBody, WP.seq_iff]
   refine WP.mono (selectStep_ok s _ _ _ (addr inv.outPtr hd) (addr inv.aPtr hd)
     (addr inv.bPtr hs) writable readableA readableB
-    (by rw [inv.rest.gpr .r11 (by simp [selectLoopClobbers])]; exact hc) inv.mask) ?_
+    (by rw [inv.rest.gpr .r5 (by simp [selectLoopClobbers])]; exact hc) inv.mask) ?_
   rintro u ⟨mem, keep⟩
   obtain ⟨outside, frame, value⟩ := selectRead_value_step ctx inv hi mem
   refine WP.mono (subAdvance_ok u) ?_
@@ -346,7 +346,7 @@ theorem selectReadBody_ok {s0 s : State} {dst src : BitVec 32} {n i : Nat}
   · rw [mem2]; exact frame
   · rw [mem2]; exact value
   · rw [keep2.gpr .r4 (by simp), keep.gpr .r4 (by simp [selectClobbers]),
-      keep2.gpr .r11 (by simp), keep.gpr .r11 (by simp [selectClobbers])]
+      keep2.gpr .r5 (by simp), keep.gpr .r5 (by simp [selectClobbers])]
     exact inv.mask
   · refine inv.rest.trans ((keep.mono ?_).trans (keep2.mono ?_))
     all_goals decide
@@ -378,7 +378,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem selectReadRow_ok (s : State) {dst src : BitVec 32} {n : Nat}
     (ctx : SelectReadCtx s dst src n) (hn : 0 < n)
     (hp0 : s.gpr .r0 = dst) (hp10 : s.gpr .r10 = dst) (hp12 : s.gpr .r12 = src)
-    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r11).toNat ≤ 1) :
+    (hcount : s.gpr .lr = BitVec.ofNat 32 n) (hc : (s.gpr .r5).toNat ≤ 1) :
     WP isa selectRow s (SelectReadInv s dst src n n) := by
   let inv := fun k t => ∃ i, i + k = n ∧ 0 < k ∧ SelectReadInv s dst src n i t
   rw [selectRow, WP.seq_iff]
@@ -411,7 +411,7 @@ theorem selectReadRow_ok (s : State) {dst src : BitVec 32} {n : Nat}
     · rw [keep.mem]; exact Outside.refl _ _ _ _
     · rw [keep.mem]; exact Frame.refl _ _
     · simp only [val32, ite_self]
-    · rw [keep.regs .r11 (by simp)]; exact mask
+    · rw [keep.regs .r5 (by simp)]; exact mask
 
 end VG.Proof.Bignum.Arm
 end
@@ -449,10 +449,10 @@ theorem select_ok (s : State) {s0 : State} {base table : BitVec 32} {len w M g N
     (p0 : s.gpr .r0=base+BitVec.ofNat 32 (arrAt w 1))
     (p10 : s.gpr .r10=base+BitVec.ofNat 32 (arrAt w 1))
     (p12 : s.gpr .r12=table+BitVec.ofNat 32 (8*w*j))
-    (count : s.gpr .lr=BitVec.ofNat 32 (2*w)) (bit : (s.gpr .r11).toNat≤1) :
+    (count : s.gpr .lr=BitVec.ofNat 32 (2*w)) (bit : (s.gpr .r5).toNat≤1) :
     WP isa (.seq selectRow (.block [.ldrSp .r0 0])) s fun t =>
       ArithmeticReady base len w t ∧
-      numAt t.mem (State.addr base) w 1=(if (s.gpr .r11).toNat=0 then
+      numAt t.mem (State.addr base) w 1=(if (s.gpr .r5).toNat=0 then
         numAt s0.mem (State.addr base) w 1 else
         Spec.Rsa.powMod g (Spec.Rsa.FixedBaseComb.exponent N j) M*2^(64*w)%M) ∧
       Outside (State.addr base) (arrAt w 1) (8*w) s0.mem t.mem ∧

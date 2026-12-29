@@ -200,7 +200,7 @@ theorem storeAddr_run {j : Nat} {n : String} {u : State}
     (hw : InRegions u.wr (u.gpr .rsp + BitVec.ofNat 64 (8 * j)) 8) :
     execBlock isa (Impl.ForwardCall.X86_64.storeAddr j n) u =
       some (storeState j n u, [.addr (u.gpr .rsp + BitVec.ofNat 64 (8 * j))]) := by
-  simp only [Impl.ForwardCall.X86_64.storeAddr, execBlock, isa, reduceExec, State.ea, ofInt_natCast, addrs,
+  simp only [Impl.ForwardCall.X86_64.storeAddr, execBlock, isa, reduceExec, State.ea, ofInt_natCast, reduceAddrs,
     Option.map_some]
   simp [storeState, State.setReg, State.store64, hw]
 
@@ -738,7 +738,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
   have hzrsp' : z.gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     show (storedS w (nStack sig) fns).gpr .rsp = _
     rw [storedS_rsp, hwrsp]
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
     List.map_cons, State.withRegions_gpr, hrsp₃, hzrsp'] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

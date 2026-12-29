@@ -53,9 +53,9 @@ value being compressed (`N` bytes, at `hvO`) and right after it the block (`B`
 bytes, at `blkO`); `init` compresses in the states. The compression function
 is called with the hash value at `r0`, the block at `r1` (copied from `r6`),
 one block in `r2` and `scratch` in `r3`; it never writes `r0` or `r3` and
-preserves `r4`–`r11`, so our variables live there: `r11` is `scratch`, `r6`
+preserves `r4`–`r11`, so our variables live there: `r10` is `scratch`, `r6`
 the block, and, in `iterate`, `r4` = `key`, `r5` = the steps left and `r7` =
-`t`; in `finalize`, `r5` = `outer` and `r7` = `out`. `r1`, `r9`, `r10` and
+`t`; in `finalize`, `r5` = `outer` and `r7` = `out`. `r1`, `r9` and
 `r12` are temporaries (`init`'s registers are listed with its code). `init`
 and `iterate` use no stack; `finalize` pushes the streaming `finalize`'s two
 stack arguments around its call (`push {r1, r12}`), 8 bytes. Every address and
@@ -87,7 +87,7 @@ structure Hash where
   /-- The size of the compression function's scratch space (at most `8 W`). -/
   so : Nat
   /-- Writes the digest of the hash value at `r0` to `r6` (`N` bytes);
-  writes only `r9` and `r10`. -/
+  writes only `r9` and `r12`. -/
   out : List Instr
   /-- The compression function, and its name. -/
   compN : String
@@ -154,7 +154,7 @@ def atHv : List Instr := scrAt .r0 H.hvO ++ scrAt .r6 H.blkO
 
 /-! ## HMAC's `init`
 
-Registers: `r4` = `inner`, `r5` = `outer`, `r11` = `scratch`; in the key
+Registers: `r4` = `inner`, `r5` = `outer`, `r10` = `scratch`; in the key
 loop, `r6` = the next key byte, `r8` + `N` = where it goes, `r7` = the bytes
 left; for each compression, `r0` = the state, `r6` = its buffer and `r3` =
 `scratch`. -/
@@ -163,7 +163,7 @@ left; for each compression, `r0` = the state, `r6` = its buffer and `r3` =
 ours. -/
 def initPrologue : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ H.st.save ++ ([.mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2),
-    .mov .r7 (.reg .r3), .mov .r11 (.reg .r12)] : List Instr)
+    .mov .r7 (.reg .r3), .mov .r10 (.reg .r12)] : List Instr)
 
 /-- `ipad` in every byte of the inner state's buffer, a word at a time; then
 the flags of `key_len = 0`, which skip the key loop for an empty key. -/
@@ -184,7 +184,7 @@ def opadW (k : Nat) : List Instr :=
 /-- The outer state's buffer, and the inner state's compression set up. -/
 def fillOpad : List Instr :=
   ([.movw .r1 0x6a6a, .movt .r1 0x6a6a] : List Instr) ++ (List.range (H.B / 4)).flatMap H.opadW ++
-    ([.mov .r0 (.reg .r4), .dp .add .r6 .r4 (.imm (BitVec.ofNat 32 H.N)), .mov .r3 (.reg .r11)] : List Instr)
+    ([.mov .r0 (.reg .r4), .dp .add .r6 .r4 (.imm (BitVec.ofNat 32 H.N)), .mov .r3 (.reg .r10)] : List Instr)
 
 /-- The two blocks: `K₀ ⊕ ipad` in the inner state's buffer and `K₀ ⊕ opad`
 in the outer one's, the part of `init` between the calls of the streaming
@@ -210,13 +210,13 @@ def hmacInit : Prog isa :=
 /-! ## HMAC's `finalize` -/
 
 /-- Saving our caller's registers, with `outer` in `r5`, `out` in `r7` and
-`scratch` in `r11`. -/
+`scratch` in `r10`. -/
 def finPrologue : List Instr :=
-  ([.ldrSp .r12 4] : List Instr) ++ H.st.save ++ ([.mov .r5 (.reg .r1), .ldrSp .r7 0, .mov .r11 (.reg .r12)] : List Instr)
+  ([.ldrSp .r12 4] : List Instr) ++ H.st.save ++ ([.mov .r5 (.reg .r1), .ldrSp .r7 0, .mov .r10 (.reg .r12)] : List Instr)
 
 /-- The outer hash value, the padding after the inner digest in the block
 and `scratch` in `r3`. -/
-def finMid : List Instr := ([.mov .r3 (.reg .r11)] : List Instr) ++ H.atHv ++ copyW .r5 .r0 0 0 (H.N / 4) ++ H.pad
+def finMid : List Instr := ([.mov .r3 (.reg .r10)] : List Instr) ++ H.atHv ++ copyW .r5 .r0 0 0 (H.N / 4) ++ H.pad
 
 /-- The MAC to `out` (through the block, if the digest is truncated), and
 our caller's registers back. -/
@@ -247,7 +247,7 @@ def body : Prog isa :=
 registers, and writing `U` and the padding into the block. -/
 def prologue : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ H.st.save ++
-    ([.mov .r11 (.reg .r12), .mov .r7 (.reg .r3), .mov .r3 (.reg .r12), .mov .r4 (.reg .r0),
+    ([.mov .r10 (.reg .r12), .mov .r7 (.reg .r3), .mov .r3 (.reg .r12), .mov .r4 (.reg .r0),
       .mov .r5 (.reg .r2)] : List Instr) ++ H.atHv ++ copyW .r1 .r6 0 0 (H.D / 4) ++ H.pad ++ ([.cmp .r5 (.imm 0)] : List Instr)
 
 def iterate : Prog isa :=

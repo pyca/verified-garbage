@@ -16,7 +16,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Sm4.Layout
 import VerifiedGarbage.Proof.Framework.Arm.Bytes
 import VerifiedGarbage.Proof.Framework.PlainSimp
-public import VerifiedGarbage.Proof.Framework.Arm.Straight
+public import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 public import VerifiedGarbage.Impl.Sm4.Arm.Layers
 public import VerifiedGarbage.Proof.Sm4.Bitsliced32
 public import VerifiedGarbage.Proof.Sm4.Arm.LinG
@@ -66,7 +66,7 @@ namespace VG.Proof.Sm4.Arm
 
 open VG VG.Arm VG.Bitslice VG.Arm.Straight VG.Impl.Sm4.Arm
 open VG.Arm.Straight (inWord outWord bitOf xorBits assign)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp)
 open VG.Proof.Sm4 (W32.rotP)
 open VG.Impl.Sm4 (Lin)
 
@@ -289,11 +289,11 @@ def sboxPost (e : Env Nat) : Bool :=
   (List.range 8).all fun j => e.reg (q j) == some (sboxT j)
 
 theorem sbox_check :
-    check (table 32 256) sboxCfg (fun _ => none) Impl.Sm4.Arm.sboxCode sboxEnv sboxPost = true := by
+    checkN (table 32 256) sboxCfg (fun _ => none) Impl.Sm4.Arm.sboxCode sboxEnv sboxPost = true := by
   lit_decide
 
 /-- The registers the layers may write: the state, the S-box's temporaries
-and all ones, and the linear layers' masks and temporaries. -/
+and the linear layers' masks and temporaries. -/
 def layerWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10, .r11, .r12, .lr]
 
 /-- The registers outside `layerWrites`. -/
@@ -315,7 +315,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
         (s'.gpr (q j)).getLsbD p = (sboxB (bsByte (fun k => s.gpr (q k)) p)).getLsbD j) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ (∀ r, r ∉ layerWrites → s'.gpr r = s.gpr r) ∧
       Frame [slotRegion sboxCfg s] s.mem s'.mem := by
-  obtain ⟨e', he, hpost⟩ := of_check _ _ _ sbox_check
+  obtain ⟨e', he, hpost⟩ := of_checkN _ _ _ sbox_check
   have hout : ∀ j < 8, e'.reg (q j) = some (sboxT j) := by
     intro j hj
     have := List.all_eq_true.mp hpost j (List.mem_range.mpr hj)
@@ -326,7 +326,7 @@ theorem sbox_ok {s : State} (hok : Ok sboxCfg s) :
         (fun r => (Impl.Sm4.Arm.sboxCode.all fun i => !clobbers i r) = false) := by
     intro p hp
     have hc := (bsByte (fun k => s.gpr (q k)) p).isLt
-    refine run (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
+    refine runN (table_sound hp hc) hok ⟨fun r a h => ?_, (fun _ _ _ h => by cases h),
       (fun _ _ _ h => by cases h), (fun _ _ h => by cases h)⟩ he
     simp only [sboxEnv, Option.map_eq_some_iff] at h
     obtain ⟨k, hk, rfl⟩ := h
@@ -1395,7 +1395,7 @@ theorem keyOne_step {s : State} {b sched : BitVec 32} {e i : Nat} (hp : SchedPre
     (hkp : s.gpr kp = b + BitVec.ofNat 32 (4 * tableSlot + 32 * e)) (he : e < 32)
     (hr : s.gpr .r12 = sched + BitVec.ofNat 32 (4 * i)) (hi : i < 32) :
     ∃ s', runBlock isa keyOne s = some s' ∧
-      (∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t1 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t0 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       Frame [⟨State.addr (b + BitVec.ofNat 32 (4 * tableSlot + 32 * e)), 32⟩] s.mem s'.mem ∧
       W32.WordRel (entryW s'.mem b e) (fun _ => (Spec.Sm4.scheduleAt s.mem (State.addr sched)).getD i 0) := by
@@ -1433,7 +1433,7 @@ theorem keyOne_step {s : State} {b sched : BitVec 32} {e i : Nat} (hp : SchedPre
       show 8 * (p / 8) + j = 32 * 0 + (8 * (p / 8) + j) by omega_arith, bitOf_word _ _ _ (by omega_arith), x₁, kp₁, hkp,
       entry_addr] at h
     rw [entryW, h]
-  have hall₂ : ([Reg.r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr].all fun r =>
+  have hall₂ : ([Reg.r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r11, .r12, .lr].all fun r =>
       keyPlanes.all fun i => !clobbers i r) = true := by decide +kernel
   refine ⟨s₂, ?_, fun r h0 h3 h11 => ?_, by rw [rd₂, rd₁], by rw [wr₂, wr₁], by rw [sp₂, sp₁], ?_, ?_⟩
   · rw [keyOne, runBlock_app, e₁, Option.bind_some, e₂]
@@ -1543,7 +1543,7 @@ structure KInv (s₀ : State) (b sched : BitVec 32) (dir : Dir) (m : Nat) (s : S
   ent : ∀ i < m, W32.WordRel (entryW s.mem b (entOf dir i))
     (fun _ => (Spec.Sm4.scheduleAt s₀.mem (State.addr sched)).getD i 0)
   frame : Frame [⟨State.addr b, 4 * tableEnd⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t1 → r ≠ .r12 → r ≠ kp → r ≠ .lr → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t0 → r ≠ .r12 → r ≠ kp → r ≠ .lr → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -1574,7 +1574,7 @@ theorem keyIter_ok (dir : Dir) {s₀ s : State} {b sched : BitVec 32} {m : Nat} 
   obtain ⟨s₁, e₁, o₁, rd₁, wr₁, sp₁, f₁, E₁⟩ := keyOne_step (e := entOf dir m) hpre
     (by rw [hi.kpv, kpAtIter_ent dir hm]) he hi.ptr hm
   rw [hsched] at E₁
-  have ko : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t1 → s₁.gpr r = s.gpr r := o₁
+  have ko : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t0 → s₁.gpr r = s.gpr r := o₁
   obtain ⟨s₂, e₂, r₂, o₂, m₂, rd₂, wr₂, sp₂⟩ := addImm_ok s₁ .r12 .r12 4 (by decide)
   obtain ⟨s₃, e₃, r₃, o₃, m₃, rd₃, wr₃, sp₃⟩ := kpStep_ok dir s₂ (b := b) hm
     (by rw [o₂ _ (by decide), ko kp (by decide) (by decide) (by decide), hi.kpv])
@@ -1627,7 +1627,7 @@ structure KeysPost (s₀ : State) (b sched : BitVec 32) (dir : Dir) (s : State) 
   pre : SchedPre s b sched
   key : KeyCtx s (dirKeys dir (Spec.Sm4.scheduleAt s₀.mem (State.addr sched)))
   frame : Frame [⟨State.addr b, 4 * tableEnd⟩] s₀.mem s.mem
-  regs : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t1 → r ≠ .r12 → r ≠ kp → r ≠ .lr → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ q 0 → r ≠ q 3 → r ≠ t0 → r ≠ .r12 → r ≠ kp → r ≠ .lr → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp

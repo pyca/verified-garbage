@@ -21,35 +21,6 @@ def Eqv : List Reg → State → State → Prop
   | [], s, v => s = v
   | q :: D, s, v => ∃ x, Eqv D (s.setReg q x) v
 
-/-- `i` writes `q`, all 64 bits, and does not read it. -/
-def Instr.kills (q : Reg) : Instr → Bool
-  | .mov d src | .mov32 d src => d == q && src.noReg q
-  | .movImm64 d _ | .movqR d _ | .leaSym d _ => d == q
-  | .lea d m | .movzx8 d m | .movzx16 d m => d == q && m.noReg q
-  | .alu32 .xor d (.reg r) => d == q && r == q
-  | .mul r => q == .rdx && r != .rdx
-  | .mulx hi lo src => (hi == q || lo == q) && q != .rdx && src.noReg q
-  | _ => false
-
-/-- `i` neither reads nor writes `q`: `Instr.regFree` without what is unnamed, and with `neg`, `kmovw`, `vpblendmq`, `ekop` and `emem`. -/
-def Instr.free (q : Reg) : Instr → Bool
-  | .neg d => d != q
-  | .kmovwK _ r => r != q
-  | .emem _ _ m => m.noReg q
-  | .vpblendmq .. | .ekop .. => true
-  | i => i.regFree q && !i.implicit q
-
-/-- The registers of `D` that still differ after `i`; none if it reads one. -/
-def deadStep (i : Instr) : List Reg → Option (List Reg)
-  | [] => some []
-  | q :: D => if i.free q then (deadStep i D).map (q :: ·)
-    else if i.kills q then deadStep i D else none
-
-/-- `deadStep` of the instructions of `l` in turn. -/
-def deadSteps : List Instr → List Reg → Option (List Reg)
-  | [], D => some D
-  | i :: l, D => (deadStep i D).bind (deadSteps l)
-
 theorem setReg_setReg_same (s : State) (q : Reg) (x y : BitVec 64) : (s.setReg q x).setReg q y = s.setReg q y := by
   simp only [State.setReg, State.mk.injEq, and_true]
   funext r; by_cases h : r = q <;> simp [h]
@@ -65,12 +36,12 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | mov d src =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ h]⟩
     simp only [reduceExec, readSrc_setQ h, setReg_setReg_same]
   | mov32 d src =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ h]⟩
     simp only [reduceExec, readSrc32_setQ h, State.setReg32, setReg_setReg_same]
   | movImm64 d v =>
     simp only [Instr.kills, beq_iff_eq] at h
@@ -91,13 +62,13 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | movzx8 d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [ea_setQ h]⟩
     simp only [reduceExec]; rw [ea_setQ h]
     simp only [setReg_setReg_same]; rfl
   | movzx16 d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [ea_setQ h]⟩
     simp only [reduceExec]; rw [ea_setQ h]
     simp only [setReg_setReg_same]; rfl
   | alu32 op d src =>
@@ -115,7 +86,7 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | mulx hi lo src =>
     simp only [Instr.kills, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
     obtain ⟨⟨h, hq⟩, hs⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ hs]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ hs]⟩
     simp only [reduceExec, execMulx]
     cases src with
     | imm _ => rfl
@@ -150,7 +121,7 @@ theorem exec_free {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.free 
     simp only [Instr.free] at h
     refine ⟨exec_emem_congr (s := s) (t := s.setReg q x) (·.setReg q x) (fun r _ => by cases r <;> rfl)
       (fun _ => rfl) (fun r _ _ _ _ => by cases r <;> rfl) _ (ea_setQ h), ?_⟩
-    simp only [addrs]; rw [ea_setQ h]
+    simp only [reduceAddrs]; rw [ea_setQ h]
   | vpblendmq d k a b =>
     refine ⟨?_, rfl⟩
     cases k

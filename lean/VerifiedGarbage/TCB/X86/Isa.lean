@@ -828,6 +828,18 @@ abbrev isa : ISA where
   -- Other than as the push and pop of a frame. `mul` writes `eax` and `edx`,
   -- never `esp`.
   writesSp i := i.dst == some .esp
+  -- i386 psABI §2.2.3, "Register Usage", on `%ebp`: "callee-saved register;
+  -- optionally used as frame pointer". Stack walkers that follow frame
+  -- pointers (Linux `perf`) go from each frame to its caller's through `ebp`,
+  -- so a function that writes it as data hides its callers.
+  fp s := (s.gpr .ebp).setWidth 64
+  -- `mov ebp, esp`, right after the push that saved the record.
+  setsFp i := i matches .mov .ebp (.reg .esp)
+  -- i386 psABI §2.2.2, "Stack Frame with Base Pointer": the "return address"
+  -- at `4(%ebp)` and the "previous %ebp value" at `0(%ebp)`. A function's
+  -- first push, `push ebp`, stores the caller's `ebp` right below the return
+  -- address its call stored; the pop of that frame, `pop ebp`, loads it back.
+  savesFp i := i matches .push [.ebp] | .pop .ebp 1
   push := push
   pop := pop
   -- SSE2 is baseline; the crypto and SSSE3 instructions require their CPUID features.

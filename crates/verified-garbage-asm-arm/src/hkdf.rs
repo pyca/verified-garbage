@@ -17,12 +17,14 @@
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the 3456 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the 3464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #3424
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #3424
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -64,6 +66,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
     )
@@ -84,12 +87,25 @@ bx lr
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm`, `hmac` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3856 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 3880 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #3824
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #3824
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -97,7 +113,6 @@ str r4, [r12, #0]
 str r5, [r12, #4]
 str r6, [r12, #8]
 str r7, [r12, #12]
-str r10, [r12, #16]
 str lr, [r12, #20]
 mov r4, r2
 mov r7, r3
@@ -117,9 +132,9 @@ add r0, r12, #32
 mov r1, r4
 ldr r2, [r5, #20]
 mov r3, #0
-add r10, r12, #416
+add r12, r12, #416
 ldr lr, [r5, #4]
-push {{r1, r7, r10, r12}}
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 add r12, sp, #0
@@ -128,10 +143,10 @@ add r1, r12, #224
 ldr r2, [r5, #20]
 add r2, r2, r7
 mov r3, #0
-mov r10, r6
+mov r7, r6
 add r12, r12, #416
 ldr lr, [r5, #8]
-push {{r10, r12}}
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 add r12, sp, #0
@@ -139,7 +154,6 @@ ldr r4, [r12, #0]
 ldr r5, [r12, #4]
 ldr r6, [r12, #8]
 ldr r7, [r12, #12]
-ldr r10, [r12, #16]
 ldr lr, [r12, #20]
 add sp, sp, #3824
 sub sp, sp, #3856
@@ -171,6 +185,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
     )
@@ -192,12 +208,23 @@ bx lr
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info`, `hmac` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the 2208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the 2224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2176
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+sub sp, sp, #2176
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -215,7 +242,7 @@ mov r5, r1
 mov r6, r2
 mov r8, r3
 ldr r9, [r12, #2176]
-ldr r11, [r12, #2180]
+ldr r10, [r12, #2180]
 mov r0, #1
 str r0, [r12, #40]
 mov r0, #0
@@ -238,57 +265,57 @@ add r12, sp, #0
 add r0, r12, #112
 add r1, r12, #48
 ldr r7, [r12, #44]
-ldr r2, [r11, #20]
+ldr r2, [r10, #20]
 mov r3, #0
-add r10, r12, #304
-ldr lr, [r11, #4]
-push {{r1, r7, r10, r12}}
+add r12, r12, #304
+ldr lr, [r10, #4]
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 add r12, sp, #0
 add r0, r12, #112
 mov r1, r5
 mov r7, r6
-ldr r2, [r11, #20]
+ldr r2, [r10, #20]
 ldr r3, [r12, #44]
 add r2, r2, r3
 mov r3, #0
-add r10, r12, #304
-ldr lr, [r11, #4]
-push {{r1, r7, r10, r12}}
+add r12, r12, #304
+ldr lr, [r10, #4]
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 add r12, sp, #0
 add r0, r12, #112
 add r1, r12, #40
 mov r7, #1
-ldr r2, [r11, #20]
+ldr r2, [r10, #20]
 ldr r3, [r12, #44]
 add r2, r2, r3
 add r2, r2, r6
 mov r3, #0
-add r10, r12, #304
-ldr lr, [r11, #4]
-push {{r1, r7, r10, r12}}
+add r12, r12, #304
+ldr lr, [r10, #4]
+push {{r1, r7, r12, lr}}
 blx lr
 ldr r1, [sp], #16
 add r12, sp, #0
 add r0, r12, #112
 add r1, r4, #192
-ldr r2, [r11, #20]
+ldr r2, [r10, #20]
 ldr r3, [r12, #44]
 add r2, r2, r3
 add r2, r2, r6
 add r2, r2, #1
 mov r3, #0
-add r10, r12, #48
+add r7, r12, #48
 add r12, r12, #304
-ldr lr, [r11, #8]
-push {{r10, r12}}
+ldr lr, [r10, #8]
+push {{r7, r12}}
 blx lr
 ldr r12, [sp], #8
 add r12, sp, #0
-ldr r3, [r11, #16]
+ldr r3, [r10, #16]
 subs r0, r3, r9
 mov r1, #0
 adc r1, r1, #0
@@ -308,7 +335,7 @@ bne 23b
 add r12, sp, #0
 add r8, r8, r7
 sub r9, r9, r7
-ldr r0, [r11, #16]
+ldr r0, [r10, #16]
 str r0, [r12, #44]
 ldr r0, [r12, #40]
 add r0, r0, #1
@@ -352,6 +379,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
     )

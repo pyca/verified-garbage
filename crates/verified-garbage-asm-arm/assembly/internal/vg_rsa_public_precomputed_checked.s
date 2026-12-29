@@ -133,16 +133,16 @@ vg_rsa_public_precomputed_checked:
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #88]
-	mov r11, #0
+	mov r5, #0
 212:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -151,22 +151,22 @@ vg_rsa_public_precomputed_checked:
 	bne 212b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
-	str r11, [r12, #0]
+	str r5, [r12, #0]
 	ldr r10, [r0, #96]
 	ldr r12, [r0, #64]
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #88]
-	mov r11, #0
+	mov r5, #0
 213:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -176,14 +176,14 @@ vg_rsa_public_precomputed_checked:
 	ldr r0, [sp, #0]
 	add r12, sp, #48
 	ldr r1, [r12, #0]
-	and r11, r11, r1
-	str r11, [r12, #0]
+	and r5, r5, r1
+	str r5, [r12, #0]
 	ldr r1, [r0, #64]
 	ldrb r1, [r1, #0]
-	ldr r11, [sp, #48]
+	ldr r5, [sp, #48]
 	and r1, r1, #1
-	and r11, r11, r1
-	subs r11, r11, #0
+	and r5, r5, r1
+	subs r5, r5, #0
 	beq 214f
 	bl {vg_bignum_precompute_inverse}
 	ldr r4, [sp, #64]
@@ -217,16 +217,16 @@ vg_rsa_public_precomputed_checked:
 	ldr lr, [r0, #48]
 	add lr, lr, lr
 	ldr r0, [r0, #88]
-	mov r11, #0
+	mov r5, #0
 218:
 	ldr r1, [r10, #0]
 	ldr r2, [r12, #0]
 	subs r3, r1, r2
 	mov r4, #1
 	adc r4, r4, #0
-	subs r3, r3, r11
+	subs r3, r3, r5
 	adc r4, r4, #0
-	eor r11, r4, #3
+	eor r5, r4, #3
 	str r3, [r0, #0]
 	add r10, r10, #4
 	add r0, r0, #4
@@ -235,7 +235,7 @@ vg_rsa_public_precomputed_checked:
 	bne 218b
 	ldr r0, [sp, #0]
 	add r12, sp, #48
-	str r11, [r12, #0]
+	str r5, [r12, #0]
 	ldr r1, [sp, #56]
 	ldr r2, [sp, #60]
 	str r1, [r0, #128]

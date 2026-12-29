@@ -40,9 +40,8 @@ section
 
 `callR enc f body o a b` (`Impl/Weierstrass/Arm/Point.lean`) calls the
 function `f`, whose code is `body`, on the working space at `r12` and the
-offsets that `enc` gives the slots `o`, `a` and `b`. As `callOp_ok`
-(`MontCall.lean`), but `lr` is not kept in `r10`: the point functions save
-it in memory, and write no register but `r0`–`r3`, `r12` and `lr`.
+offsets that `enc` gives the slots `o`, `a` and `b`. The
+point functions save `lr` in memory, and write no register but `r0`–`r3`, `r12` and `lr`.
 `mulCallR_ok`, `addCallR_ok` and `subCallR_ok` are the calls of `mulFnWith u`,
 `addFnWith u` and `subFnWith u`.
 -/
@@ -597,7 +596,7 @@ end
 `copyPt n o a` copies the point at `a` to `o` (`copyPt_ok`), and
 `ptCall S dbl` calls `vg_<curve>_point_double` or `vg_<curve>_point_add` on
 the working space at `r12` (`ptCall_ok`): it changes only `r0`–`r3` and
-`r10`, `O` and the point functions' own working space, and `O` then holds
+`lr`, `O` and the point functions' own working space, and `O` then holds
 `rcbAdd` of what `a`, `3b`, `P` and `Q` (or `P`) stood for (`ptVal`).
 -/
 
@@ -703,13 +702,13 @@ theorem fnOps_noFrames (S : Impl.Weierstrass.Mont.Modulus) (dbl : Bool) (ops : L
   simpa only [Impl.Weierstrass.Arm.Point.fnOps, Code.noFrames, Bool.true_and, Bool.and_true] using prog
 
 /-- A call of a point function, from the working space at `r12`: only
-`r0`–`r3`, `r10`, `O` and the own working space change, and `O` holds
+`r0`–`r3`, `lr`, `O` and the own working space change, and `O` holds
 `ptVal` of what the constants and the operands stood for. -/
 theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hm : S.m = m) (hk : S.k = k)
     (hM : ModOk k m) (hodd : m % 2 = 1) (hk6 : k ≤ 6) (dbl : Bool) {a0 : Bool} {s : State} {base : Addr} {size : Nat}
     (hs : Scr s base size) (hf : Far s base 8192)
     (hlt : ∀ x ∈ rIds, wordsVal s.mem base (enc k dbl x) k < m) {u : Bool} :
-    WP isa (ptCall S dbl a0 u) s fun s' => Rest [.r10, .r0, .r1, .r2, .r3] s s' ∧
+    WP isa (ptCall S dbl a0 u) s fun s' => Rest [.lr, .r0, .r1, .r2, .r3] s s' ∧
       Outs base [(Impl.Weierstrass.Point.oAt k, 3 * Impl.Weierstrass.Point.elemBytes k),
         (Impl.Weierstrass.Point.ownAt k, 4096 - Impl.Weierstrass.Point.ownAt k)] s.mem s'.mem ∧
       (∀ j < 3, wordsVal s'.mem base (enc k dbl j) k < m) ∧
@@ -719,11 +718,10 @@ theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hm
   dsimp only at hm hk
   subst hm hk
   rw [ptCall]
-  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
-  obtain k₂ : Rest [.r10, .r0] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
-  obtain m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
-  obtain g10 : s₂.gpr .r10 = s.gpr .lr := by rw [u₂.other _ (by decide), u₁.gpr]
-  obtain g0 : s₂.gpr .r0 = s.gpr .r12 := by rw [u₂.gpr, u₁.other _ (by decide)]
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₂ u₂ => WP.block_nil ?_)
+  obtain k₂ : Rest [.r0] s s₂ := u₂.rest (by simp)
+  obtain m₂ : s₂.mem = s.mem := u₂.mem
+  obtain g0 : s₂.gpr .r0 = s.gpr .r12 := u₂.gpr
   obtain hf₂ : Far s₂ base 8192 := hf.of_rest k₂
   obtain hcov : Covers [⟨base, 8192⟩] s₂.wr := by
     obtain h := hf₂.write (d := 0) (n := 8192) (by omega_using [])
@@ -731,7 +729,7 @@ theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hm
     exact Covers.one h
   obtain e0 : ∀ t : State, t.gpr .r0 = s.gpr .r12 → State.addr (t.gpr .r0) = base := fun t h => by
     rw [h]; exact hs.wb
-  refine WP.seq (WP.callCalls (k := ⟨fun t => PrePt k' m' dbl t ∧ t.gpr .r0 = s.gpr .r12 ∧ t.mem = s.mem,
+  refine WP.callCalls (k := ⟨fun t => PrePt k' m' dbl t ∧ t.gpr .r0 = s.gpr .r12 ∧ t.mem = s.mem,
       fun t t' => Outs (State.addr (t.gpr .r0)) [(Impl.Weierstrass.Point.oAt k', 3 * Impl.Weierstrass.Point.elemBytes k'),
           (Impl.Weierstrass.Point.ownAt k', 4096 - Impl.Weierstrass.Point.ownAt k')] t.mem t'.mem ∧
         t'.gpr .r12 = t.gpr .r0 ∧
@@ -754,25 +752,20 @@ theorem ptCall_ok {S : Impl.Weierstrass.Mont.Modulus} {m k : Nat} [NeZero m] (hm
         exact hlt x hx⟩,
       by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g0],
       by rw [State.withRegions_mem, State.callEntry_mem, m₂]⟩
-    (Covers.right hcov) hcov ?_ (fnOps_noFrames _ _ _ u))
+    (Covers.right hcov) hcov ?_ (fnOps_noFrames _ _ _ u)
   intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨O, R, L, E⟩
   simp only [State.withRegions_mem, State.callEntry_mem, m₂, State.withRegions_gpr] at O R L E
   rw [State.callEntry_gpr _ (by decide), g0] at R
   rw [State.callEntry_gpr _ (by decide), e0 _ g0] at O L E
-  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
-  have hm : s₈.mem = s₇.mem := u₈.mem
-  refine ⟨⟨fun r hr => ?_, by rw [u₈.rd, r₇, k₂.rd], by rw [u₈.wr, w₇, k₂.wr],
-    by rw [u₈.sp, p₇, k₂.sp]⟩, by rw [hm]; exact O, by rw [hm]; exact L, by rw [hm]; exact E⟩
+  refine ⟨⟨fun r hr => ?_, by rw [r₇, k₂.rd], by rw [w₇, k₂.wr],
+    by rw [p₇, k₂.sp]⟩, O, L, E⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h10, h0, h1, h2, h3⟩ := hr
-  by_cases hlr : r = .lr
-  · subst hlr
-    rw [u₈.gpr, hp₇ _ (by decide) (by decide), g10]
+  obtain ⟨hlr, h0, h1, h2, h3⟩ := hr
   by_cases h12 : r = .r12
   · subst h12
-    rw [u₈.other _ (by decide), R]
-  obtain hpres : r ∈ preserved := by revert h10 h0 h1 h2 h3 h12 hlr; cases r <;> decide
-  rw [u₈.other _ hlr, hp₇ r hpres hlr, k₂.gpr r (by simp [h10, h0])]
+    exact R
+  obtain hpres : r ∈ preserved := by revert h0 h1 h2 h3 h12 hlr; cases r <;> decide
+  rw [hp₇ r hpres hlr, k₂.gpr r (by simp [h0])]
 
 end VG.Proof.Weierstrass.Arm.Point
 
@@ -898,12 +891,12 @@ theorem CpOk.keep {L : LadderCfg} {base : Addr} {m m' m₀ : Mem} (h : CpOk L ba
     by rw [hU.wordsVal (ap _ p3.1) p3.2]; exact h3, by rw [hU.wordsVal (ap _ p4.1) p4.2]; exact h4,
     by rw [hU.wordsVal (ap _ p5.1) p5.2]; exact h5⟩
 
-/-- The loop's invariant at `r11 = j`: `Q j` accepts what `R` holds, and the
+/-- The loop's invariant at `r10 = j`: `Q j` accepts what `R` holds, and the
 point functions' `Q`, `a` and `3b` hold `G`, `a` and `3b`. -/
 structure LadInvP (L : LadderCfg) (wk : Nat) (C : Spec.Weierstrass.Curve) (base : Addr) (size : Nat)
     (Q : Nat → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Spec.Weierstrass.Fe C → Prop) (s₀ s : State) (j : Nat) : Prop where
   scr : Scr s base size
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (ladWx L wk ++ [(Impl.Weierstrass.Point.oAt L.M.n, 4096 - Impl.Weierstrass.Point.oAt L.M.n)]) s₀.mem s.mem
   mod : ModOkW L.M size C.p s.mem base
@@ -1095,11 +1088,11 @@ theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Wei
     (Nat.le_trans ry (oAt_le_pAt _)) (Nat.le_trans rz (oAt_le_pAt _))
   obtain cO := copyPt_conds (a := ptAt L.M.n (Impl.Weierstrass.Point.oAt L.M.n)) hk3 hk6 hsz (.inl rfl)
     (oPt_below hk3 hk6).1 (oPt_below hk3 hk6).2.1 (oPt_below hk3 hk6).2.2
-  -- `r11 -= 1`.
+  -- `r10 -= 1`.
   rw [ladderPBody]
-  refine WP.seq (wp_decCounter hj hI.r11 fun s₁ u₁ => WP.block_nil ?_)
+  refine WP.seq (wp_decCounter hj hI.r10 fun s₁ u₁ => WP.block_nil ?_)
   have hm₁ : s₁.mem = s.mem := u₁.mem
-  obtain k₁ : Rest [.r11] s s₁ := u₁.rest (by simp)
+  obtain k₁ : Rest [.r10] s s₁ := u₁.rest (by simp)
   obtain hs₁ := hI.scr.of_rest k₁ (by decide)
   -- `P = R`.
   refine WP.seq (WP.mono (copyPt_ok hs₁ (n := L.M.n) (o := ptAt L.M.n (Impl.Weierstrass.Point.pAt L.M.n))
@@ -1207,7 +1200,7 @@ theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Wei
     (k₁.mono (by simp [powClob])).trans <| (k₂.mono (by simp [powClob, clob])).trans <|
       (k₃.mono (by simp [powClob, clob])).trans <| (k₄.mono (by simp [powClob, clob])).trans
         (k₅.mono (by simp [powClob, clob]))
-  obtain r11₅ : s₅.gpr .r11 = BitVec.ofNat 32 (j - 1) := by
+  obtain r11₅ : s₅.gpr .r10 = BitVec.ofNat 32 (j - 1) := by
     rw [k₅.gpr _ (by decide), k₄.gpr _ (by decide), k₃.gpr _ (by decide), k₂.gpr _ (by decide), u₁.gpr]
   obtain hs₅ := hs₄.of_rest k₅ (by decide)
   -- `R = O` or `P`.
@@ -1230,7 +1223,7 @@ theorem ladderPBody_ok {k : Nat} {Q : Nat → Spec.Weierstrass.Fe C → Spec.Wei
     fun s₇ ⟨ex, ey, ez, k₇, O₇⟩ => ?_
   simp only [ptAt] at ex ey ez
   rw [hm₆] at ex ey ez
-  obtain r11₇ : s₇.gpr .r11 = BitVec.ofNat 32 (j - 1) := by rw [k₇.gpr _ (by decide), k₆.gpr _ (by decide), r11₅]
+  obtain r11₇ : s₇.gpr .r10 = BitVec.ofNat 32 (j - 1) := by rw [k₇.gpr _ (by decide), k₆.gpr _ (by decide), r11₅]
   obtain U₅₇ : Unch base [(L.R.x, 8 * L.M.n), (L.R.y, 8 * L.M.n), (L.R.z, 8 * L.M.n)] s₅.mem s₇.mem := by
     rw [← hm₆]; exact Outs.unch O₇
   refine wp_testCounter (by omega_arith) r11₇ fun s₈ f₈ z₈ => WP.block_nil ⟨⟨?_, by rw [f₈.gpr, r11₇], ?_, ?_, ?_, ?_, ?_, ?_⟩, z₈⟩

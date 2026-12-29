@@ -447,7 +447,7 @@ mov r7, #0
 mov r8, #0
 mov r9, #0
 mov r10, #0
-mov r11, #0
+mov r3, #0
 movw lr, #:lower16:({VG_CAST5_S5678} - (2f + 2 * (3f - 2f)))
 movt lr, #:upper16:({VG_CAST5_S5678} - (2f + 2 * (3f - 2f)))
 2:
@@ -458,183 +458,190 @@ add lr, lr, r0
 mov r0, #4
 str r0, [r12, #124]
 284:
-bic r1, r3, r2
-sub r1, r1, #1
-ldr r0, [lr, #0]
-and r0, r0, r1
-orr r4, r4, r0
-ldr r0, [lr, #16]
-and r0, r0, r1
-orr r5, r5, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #32]
 mla r6, r0, r1, r6
 ldr r0, [lr, #48]
 mla r7, r0, r1, r7
-ldr r0, [lr, #64]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #80]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #96]
 mla r10, r0, r1, r10
 ldr r0, [lr, #112]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #1
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #128]
-and r0, r0, r1
+ldr r0, [lr, #0]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #144]
-and r0, r0, r1
+ldr r0, [lr, #16]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #64]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #80]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #160]
 mla r6, r0, r1, r6
 ldr r0, [lr, #176]
 mla r7, r0, r1, r7
-ldr r0, [lr, #192]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #208]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #224]
 mla r10, r0, r1, r10
 ldr r0, [lr, #240]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #2
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #256]
-and r0, r0, r1
+ldr r0, [lr, #128]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #272]
-and r0, r0, r1
+ldr r0, [lr, #144]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #192]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #208]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #288]
 mla r6, r0, r1, r6
 ldr r0, [lr, #304]
 mla r7, r0, r1, r7
-ldr r0, [lr, #320]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #336]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #352]
 mla r10, r0, r1, r10
 ldr r0, [lr, #368]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #3
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #384]
-and r0, r0, r1
+ldr r0, [lr, #256]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #400]
-and r0, r0, r1
+ldr r0, [lr, #272]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #320]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #336]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #416]
 mla r6, r0, r1, r6
 ldr r0, [lr, #432]
 mla r7, r0, r1, r7
-ldr r0, [lr, #448]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #464]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #480]
 mla r10, r0, r1, r10
 ldr r0, [lr, #496]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #4
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #512]
-and r0, r0, r1
+ldr r0, [lr, #384]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #528]
-and r0, r0, r1
+ldr r0, [lr, #400]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #448]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #464]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #544]
 mla r6, r0, r1, r6
 ldr r0, [lr, #560]
 mla r7, r0, r1, r7
-ldr r0, [lr, #576]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #592]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #608]
 mla r10, r0, r1, r10
 ldr r0, [lr, #624]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #5
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #640]
-and r0, r0, r1
+ldr r0, [lr, #512]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #656]
-and r0, r0, r1
+ldr r0, [lr, #528]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #576]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #592]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #672]
 mla r6, r0, r1, r6
 ldr r0, [lr, #688]
 mla r7, r0, r1, r7
-ldr r0, [lr, #704]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #720]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #736]
 mla r10, r0, r1, r10
 ldr r0, [lr, #752]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #6
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #768]
-and r0, r0, r1
+ldr r0, [lr, #640]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #784]
-and r0, r0, r1
+ldr r0, [lr, #656]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #704]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #720]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #800]
 mla r6, r0, r1, r6
 ldr r0, [lr, #816]
 mla r7, r0, r1, r7
-ldr r0, [lr, #832]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #848]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #864]
 mla r10, r0, r1, r10
 ldr r0, [lr, #880]
-mla r11, r0, r1, r11
-bic r1, r3, r2, lsr #7
+mla r3, r0, r1, r3
 sub r1, r1, #1
-ldr r0, [lr, #896]
-and r0, r0, r1
+ldr r0, [lr, #768]
+bic r0, r0, r1
 orr r4, r4, r0
-ldr r0, [lr, #912]
-and r0, r0, r1
+ldr r0, [lr, #784]
+bic r0, r0, r1
 orr r5, r5, r0
+ldr r0, [lr, #832]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #848]
+bic r0, r0, r1
+orr r9, r9, r0
+and r1, r2, #1
+lsr r2, r2, #1
 ldr r0, [lr, #928]
 mla r6, r0, r1, r6
 ldr r0, [lr, #944]
 mla r7, r0, r1, r7
-ldr r0, [lr, #960]
-and r0, r0, r1
-orr r8, r8, r0
-ldr r0, [lr, #976]
-and r0, r0, r1
-orr r9, r9, r0
 ldr r0, [lr, #992]
 mla r10, r0, r1, r10
 ldr r0, [lr, #1008]
-mla r11, r0, r1, r11
-lsr r2, r2, #8
+mla r3, r0, r1, r3
+sub r1, r1, #1
+ldr r0, [lr, #896]
+bic r0, r0, r1
+orr r4, r4, r0
+ldr r0, [lr, #912]
+bic r0, r0, r1
+orr r5, r5, r0
+ldr r0, [lr, #960]
+bic r0, r0, r1
+orr r8, r8, r0
+ldr r0, [lr, #976]
+bic r0, r0, r1
+orr r9, r9, r0
 add lr, lr, #1024
 ldr r0, [r12, #124]
 subs r0, r0, #1
@@ -645,7 +652,6 @@ and lr, r2, #7
 lsr r2, r2, #8
 str r2, [r12, #116]
 mov r1, #0
-mov r3, #0
 eor r0, lr, #0
 sub r0, r0, #1
 lsr r0, r0, #31
@@ -657,11 +663,11 @@ mla r1, r5, r0, r1
 eor r0, lr, #2
 sub r0, r0, #1
 lsr r0, r0, #31
-mla r3, r6, r0, r3
+mla r1, r6, r0, r1
 eor r0, lr, #3
 sub r0, r0, #1
 lsr r0, r0, #31
-mla r3, r7, r0, r3
+mla r1, r7, r0, r1
 eor r0, lr, #4
 sub r0, r0, #1
 lsr r0, r0, #31
@@ -673,12 +679,11 @@ mla r1, r9, r0, r1
 eor r0, lr, #6
 sub r0, r0, #1
 lsr r0, r0, #31
-mla r3, r10, r0, r3
+mla r1, r10, r0, r1
 eor r0, lr, #7
 sub r0, r0, #1
 lsr r0, r0, #31
-mla r3, r11, r0, r3
-sub r1, r1, r3
+mla r1, r3, r0, r1
 ldr r0, [r12, #136]
 str r0, [r12, #140]
 ldr r0, [r12, #132]
@@ -694,7 +699,7 @@ bne 283b
 ldr r8, [r12, #140]
 ldr r9, [r12, #136]
 ldr r10, [r12, #132]
-ldr r11, [r12, #128]
+ldr r7, [r12, #128]
 ldr r2, [r12, #104]
 ldr r3, [r12, #108]
 ldr lr, [r12, #112]
@@ -782,7 +787,7 @@ b 2164f
 2163:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 str r0, [lr, #60]
@@ -791,7 +796,7 @@ b 2162f
 2161:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 str r0, [lr, #56]
@@ -800,7 +805,7 @@ b 2160f
 2159:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 str r0, [lr, #52]
@@ -809,7 +814,7 @@ b 2158f
 2157:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 str r0, [lr, #48]
@@ -819,13 +824,13 @@ b 2156f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2156:
 b 2154f
 2153:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 ldr r1, [r12, #44]
@@ -838,7 +843,7 @@ b 2152f
 2151:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 ldr r1, [r12, #36]
@@ -851,7 +856,7 @@ b 2150f
 2149:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 ldr r1, [r12, #32]
@@ -864,7 +869,7 @@ b 2148f
 2147:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 ldr r1, [r12, #40]
@@ -878,13 +883,13 @@ b 2146f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2146:
 b 2144f
 2143:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 str r0, [lr, #44]
@@ -893,7 +898,7 @@ b 2142f
 2141:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 str r0, [lr, #40]
@@ -902,7 +907,7 @@ b 2140f
 2139:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 str r0, [lr, #36]
@@ -911,7 +916,7 @@ b 2138f
 2137:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 str r0, [lr, #32]
@@ -921,13 +926,13 @@ b 2136f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2136:
 b 2134f
 2133:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 ldr r1, [r12, #20]
@@ -940,7 +945,7 @@ b 2132f
 2131:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 ldr r1, [r12, #28]
@@ -953,7 +958,7 @@ b 2130f
 2129:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 ldr r1, [r12, #24]
@@ -966,7 +971,7 @@ b 2128f
 2127:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 ldr r1, [r12, #16]
@@ -980,13 +985,13 @@ b 2126f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2126:
 b 2124f
 2123:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 str r0, [lr, #28]
@@ -995,7 +1000,7 @@ b 2122f
 2121:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 str r0, [lr, #24]
@@ -1004,7 +1009,7 @@ b 2120f
 2119:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 str r0, [lr, #20]
@@ -1013,7 +1018,7 @@ b 2118f
 2117:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 str r0, [lr, #16]
@@ -1023,13 +1028,13 @@ b 2116f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2116:
 b 2114f
 2113:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 ldr r1, [r12, #44]
@@ -1042,7 +1047,7 @@ b 2112f
 2111:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 ldr r1, [r12, #36]
@@ -1055,7 +1060,7 @@ b 2110f
 2109:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 ldr r1, [r12, #32]
@@ -1068,7 +1073,7 @@ b 2108f
 2107:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 ldr r1, [r12, #40]
@@ -1082,13 +1087,13 @@ b 2106f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 2106:
 b 2104f
 2103:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 str r0, [lr, #12]
@@ -1097,7 +1102,7 @@ b 2102f
 2101:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 str r0, [lr, #8]
@@ -1106,7 +1111,7 @@ b 2100f
 299:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 str r0, [lr, #4]
@@ -1115,7 +1120,7 @@ b 298f
 297:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 str r0, [lr, #0]
@@ -1125,13 +1130,13 @@ b 296f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 296:
 b 294f
 293:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #56]
 eor r0, r0, r1
 ldr r1, [r12, #20]
@@ -1144,7 +1149,7 @@ b 292f
 291:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #60]
 eor r0, r0, r1
 ldr r1, [r12, #28]
@@ -1157,7 +1162,7 @@ b 290f
 289:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #48]
 eor r0, r0, r1
 ldr r1, [r12, #24]
@@ -1170,7 +1175,7 @@ b 288f
 287:
 eor r0, r8, r9
 eor r0, r0, r10
-eor r0, r0, r11
+eor r0, r0, r7
 ldr r1, [r12, #52]
 eor r0, r0, r1
 ldr r1, [r12, #16]
@@ -1184,7 +1189,7 @@ b 286f
 str r8, [r12, #48]
 str r9, [r12, #52]
 str r10, [r12, #56]
-str r11, [r12, #60]
+str r7, [r12, #60]
 286:
 add r2, r2, #1
 cmp r2, #40
@@ -1227,11 +1232,20 @@ bx lr
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 push {{r12, lr}}
 bl {vg_cast5_ecb_encrypt_entry}
 ldr lr, [sp, #4]
@@ -1250,6 +1264,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_encrypt_entry = sym super::cast5::vg_cast5_ecb_encrypt_entry::vg_cast5_ecb_encrypt_entry,
@@ -1270,11 +1286,20 @@ bx lr
 /// * `rounds` must be 12 or 16.
 /// * The contents of `scratch` on return are unspecified.
 /// * `data` and `scratch` must not overlap each other, `schedule` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `data` and `scratch` may overlap the 8 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `data` and `scratch` may overlap the 24 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r"ldr r12, [sp, #0]
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+ldr r12, [sp, #0]
 push {{r12, lr}}
 bl {vg_cast5_ecb_decrypt_entry}
 ldr lr, [sp, #4]
@@ -1293,6 +1318,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cast5_ecb_decrypt_entry = sym super::cast5::vg_cast5_ecb_decrypt_entry::vg_cast5_ecb_decrypt_entry,

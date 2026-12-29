@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384Tree
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldSym
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the match of products' atoms with statements, for any program, apart from the kernel checks that use it
 
@@ -182,6 +184,8 @@ def chkL (atm : Nat → Nat → Nat) (Z : Nat → Bool) (O : List (Nat × List T
       chkL atm Z O l
   | .sqr d a :: l => (List.range 4).all (fun k => facOk Z (findO O (atm d k)) (srunL atm l a k) (srunL atm l a k)) &&
       chkL atm Z O l
+
+kernel_fn chkL
 
 theorem evF_scaleT (x : Nat → Fin m) (c : Int) (L : List Tm) :
     evF x (scaleT ⟨0, c.natAbs, decide (c < 0)⟩ L) = icf c (evF x L) := by

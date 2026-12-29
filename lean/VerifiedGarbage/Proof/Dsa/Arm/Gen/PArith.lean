@@ -254,7 +254,7 @@ theorem sub3_vp {o a b : Nat} (cert : Cert7 (sub3 o a b)) (ho : o < nArrs) (ha :
   have va := h.arrs.get ha
   have vb := h.arrs.get hb
   refine h.ksOp (P := fun t => num t.mem G.KB G.w o + num s.mem G.KB G.w b =
-      num s.mem G.KB G.w a + 2 ^ (32 * G.w) * (t.gpr .r11).toNat ∧ (t.gpr .r11).toNat ≤ 1) rfl
+      num s.mem G.KB G.w a + 2 ^ (32 * G.w) * (t.gpr .r5).toNat ∧ (t.gpr .r5).toNat ≤ 1) rfl
     ((sub3_ok hw ho ha' hb' (by decide) hoa hob).mono fun t ⟨w, k, v, br, r⟩ => ⟨w, k, ⟨v, br⟩, r⟩)
     fun t k ⟨v, br⟩ R f => ⟨h.of_op R f ho k ?_, x⟩
   simp only [GP.ksState, State.withRegions_mem, State.withRegions_gpr] at v br
@@ -262,7 +262,7 @@ theorem sub3_vp {o a b : Nat} (cert : Cert7 (sub3 o a b)) (ho : o < nArrs) (ha :
   have lt : num t.mem G.KB G.w o < 2 ^ (32 * G.w) := val32_lt _ _ _ _
   have alt : c.A a < 2 ^ (32 * G.w) := va ▸ val32_lt _ _ _ _
   generalize 2 ^ (32 * G.w) = M at v lt alt
-  rcases (by omega_using [br] : (t.gpr .r11).toNat = 0 ∨ (t.gpr .r11).toNat = 1) with e | e <;> rw [e] at v
+  rcases (by omega_using [br] : (t.gpr .r5).toNat = 0 ∨ (t.gpr .r5).toNat = 1) with e | e <;> rw [e] at v
   · omega_using [v]
   · have : M * 1 = M := Nat.mul_one M
     omega_using [hle, v, lt]

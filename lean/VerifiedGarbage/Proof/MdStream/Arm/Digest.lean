@@ -196,12 +196,12 @@ structure KR (H : Hash) (s₀ s : State) : Prop where
   r5 : s.gpr .r5 = op s₀
   r8 : s.gpr .r8 = dp s₀
   r9 : s.gpr .r9 = s₀.gpr .r1
-  r11 : s.gpr .r11 = scr s₀
+  r10 : s.gpr .r10 = scr s₀
   saved : SavedRegs H (scr s₀) s₀ s.mem
   frame : Frame [scR H s₀, below s₀] s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.r5, .r8, .r9, .r11]
+abbrev kregs : List Reg := [.r5, .r8, .r9, .r10]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved ∧ r ≠ .lr := by decide
 
@@ -217,7 +217,7 @@ theorem KR.keep (h : KR H s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hs : ∀ r ∈ rs, (svR H s₀).Disjoint r) (hsub : ∀ r ∈ rs, ∃ r' ∈ [scR H s₀, below s₀], Region.Sub r r') :
     KR H s₀ s' :=
   ⟨hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, (hg _ (by simp)).trans h.r5, (hg _ (by simp)).trans h.r8,
-    (hg _ (by simp)).trans h.r9, (hg _ (by simp)).trans h.r11, h.saved.frame H hf hs, h.frame.trans (hf.sub hsub)⟩
+    (hg _ (by simp)).trans h.r9, (hg _ (by simp)).trans h.r10, h.saved.frame H hf hs, h.frame.trans (hf.sub hsub)⟩
 
 theorem KR.same (h : KR H s₀ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp)
     (hg : ∀ r ∈ kregs, s'.gpr r = s.gpr r) (hm : s'.mem = s.mem) : KR H s₀ s' :=
@@ -285,9 +285,9 @@ theorem KR.upd12 {s₀ s s' : State} (h : KR H s₀ s) {d : Reg} (hd : d ∉ kre
     simp only [kregs, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> decide)) u.mem
 
-/-- `d ← r11 + o` (through `r12`). -/
+/-- `d ← r10 + o` (through `r12`). -/
 theorem scr_ok {s : State} {d : Reg} {o : Nat} (ho : o < 2 ^ 16) {rest : List Instr} {Q : State → Prop}
-    (k : ∀ s', Upd12 s s' d (s.gpr .r11 + BitVec.ofNat 32 o) → WP isa (.block rest) s' Q) :
+    (k : ∀ s', Upd12 s s' d (s.gpr .r10 + BitVec.ofNat 32 o) → WP isa (.block rest) s' Q) :
     WP isa (.block (scrAt d o ++ rest)) s Q := by
   simp only [scrAt, List.cons_append, List.nil_append]
   refine Pbkdf2.Stream.Arm.wp_movw fun s₁ u₁ => wp_add (op2_reg _ _)
@@ -322,7 +322,7 @@ theorem prologue_ok : WP isa (.block (prologue H)) s₀ (K4 H s₀) := by
   rw [← List.append_nil (scrAt .r4 (stO H))]
   refine scr_ok (show stO H < 2 ^ 16 by simp only [stO]; omega_arith) fun s₇ u₇ => WP.block_nil ?_
   have e₂ : ∀ r, r ≠ .r12 → s₂.gpr r = s₀.gpr r := fun r hr => by rw [g₂, u₁.other r hr]
-  have e11 : s₆.gpr .r11 = scr s₀ := by
+  have e11 : s₆.gpr .r10 = scr s₀ := by
     rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g₂, u₁.gpr]
   refine ⟨⟨by rw [u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, rd₂, u₁.rd], by rw [u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr],
     by rw [u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, sp₂, u₁.sp], ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
@@ -386,21 +386,21 @@ theorem upd1_ok {s : State} (hk : KI hH s₀ s) :
     WP isa (.block updArgs) s fun t => KI hH s₀ t ∧ t.gpr .r0 = dO s₀ (stO H) ∧ t.gpr .r1 = dp s₀ ∧
       t.gpr .r7 = s₀.gpr .r1 ∧ t.gpr .r10 = scr s₀ ∧ Pbkdf2.Stream.Arm.count t = BitVec.ofNat 64 0 := by
   refine wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ => wp_mov (op2_reg _ _) fun s₃ u₃ =>
-    wp_mov (op2_reg _ _) fun s₄ u₄ => wp_mov (op2_imm (by decide)) fun s₅ u₅ => wp_mov (op2_imm (by decide))
+    wp_mov (op2_imm (by decide)) fun s₅ u₅ => wp_mov (op2_imm (by decide))
     fun s₆ u₆ => WP.block_nil ?_
-  have k₆ := (((((hk.1.1.upd (by decide) u₁).upd (by decide) u₂).upd (by decide) u₃).upd (by decide) u₄).upd
+  have k₆ := ((((hk.1.1.upd (by decide) u₁).upd (by decide) u₂).upd (by decide) u₃).upd
     (by decide) u₅).upd (by decide) u₆
-  refine ⟨⟨⟨k₆, ?_⟩, by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]; exact hk.2⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  refine ⟨⟨⟨k₆, ?_⟩, by rw [u₆.mem, u₅.mem, u₃.mem, u₂.mem, u₁.mem]; exact hk.2⟩, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.other _ (by decide), hk.1.2]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr, hk.1.2]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide),
       u₂.gpr, u₁.other _ (by decide), hk.1.1.r8]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide),
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.gpr, u₂.other _ (by decide),
       u₁.other _ (by decide), hk.1.1.r9]
-  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), hk.1.1.r11]
+  · rw [u₆.other _ (by decide), u₅.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide),
+      u₁.other _ (by decide), hk.1.1.r10]
   · simp only [Pbkdf2.Stream.Arm.count]; rw [u₆.gpr, u₆.other .r2 (by decide), u₅.gpr]; rfl
 
 theorem upd_args {s : State} (hk : KR H s₀ s) (h0 : s.gpr .r0 = dO s₀ (stO H)) (h1 : s.gpr .r1 = dp s₀)
@@ -415,7 +415,7 @@ theorem upd_args {s : State} (hk : KR H s₀ s) (h0 : s.gpr .r0 = dO s₀ (stO H
     { r0 := h0
       r1 := h1
       r7 := by rw [h7]; simp
-      r10 := h10
+      rsc := h10
       hlen := (s₀.gpr .r1).isLt
       sp16 := by rw [hk.sp]; exact hp.sp16
       cd := Pbkdf2.Stream.Arm.covers_one (List.mem_append_left _ (by rw [hk.rd, hp.rd]; simp))
@@ -458,7 +458,7 @@ omit hp hz in
 theorem fin1_ok {s : State} (hk : KU hH s₀ s) (ho : dgO H < 2 ^ 16) :
     WP isa (.block (([.mov .r0 (.reg .r4)] : List Instr) ++ ([.mov .r2 (.reg .r9), .mov .r3 (.imm 0)] : List Instr) ++
       scrAt .r1 (dgO H) ++
-      ([.mov .r12 (.reg .r11)] : List Instr))) s fun t =>
+      ([.mov .r12 (.reg .r10)] : List Instr))) s fun t =>
         KU hH s₀ t ∧ t.gpr .r0 = dO s₀ (stO H) ∧ t.gpr .r1 = dO s₀ (dgO H) ∧
         t.gpr .r12 = scr s₀ ∧ Pbkdf2.Stream.Arm.count t = BitVec.ofNat 64 (dl s₀) := by
   simp only [List.cons_append, List.nil_append]
@@ -475,8 +475,8 @@ theorem fin1_ok {s : State} (hk : KU hH s₀ s) (ho : dgO H < 2 ^ 16) :
       u₂.other _ (by decide), u₁.other _ (by decide), hk.1.2]
   · rw [u₅.other _ (by decide), u₄.other _ (by decide) (by decide), u₃.other _ (by decide),
       u₂.other _ (by decide), u₁.gpr, hk.1.2]
-  · rw [u₅.other _ (by decide), u₄.gpr, k₃.r11]
-  · rw [u₅.gpr, k₄.r11]
+  · rw [u₅.other _ (by decide), u₄.gpr, k₃.r10]
+  · rw [u₅.gpr, k₄.r10]
   · simp only [Pbkdf2.Stream.Arm.count]
     rw [u₅.other .r3 (by decide), u₅.other .r2 (by decide), u₄.other .r3 (by decide) (by decide),
       u₄.other .r2 (by decide) (by decide), u₃.gpr, u₃.other .r2 (by decide), u₂.gpr, e9, zero_append]
@@ -536,7 +536,7 @@ theorem fin2_ok {s : State} (hk : KU hH s₀ s) (h0 : s.gpr .r0 = dO s₀ (stO H
 
 /-- The digest copied to `out`, and our caller's registers loaded back. -/
 theorem tail_ok {s : State} (hk : KF hH s₀ s) :
-    WP isa (.seq (copy .r11 (dgO H) .r5 0 H.D) (.block H.restore)) s fun t =>
+    WP isa (.seq (copy .r10 (dgO H) .r5 0 H.D) (.block H.restore)) s fun t =>
       abiPreserved s₀ t ∧ bytesAt t.mem (State.addr (op s₀)) H.D = hH.SH.H.hash (M s₀) := by
   have hg := dgO_F hz; have hD := hz.D; have hb := hz.buf; have hr := hz.reach; have := hz.W; have := hz.S
   have := hz.fit
@@ -544,16 +544,16 @@ theorem tail_ok {s : State} (hk : KF hH s₀ s) :
   have hsep : Region.Disjoint (sR s₀ (dgO H) H.D) (oR H s₀) :=
     (hp.o_s.sub_right (part_sub (by omega_arith))).symm
   have e0 : State.addr (op s₀) + BitVec.ofNat 64 0 = State.addr (op s₀) := BitVec.add_zero _
-  refine WP.seq (WP.mono (copy_ok (src := .r11) (dst := .r5) (by decide) (by decide) (so := dgO H) (d := 0)
+  refine WP.seq (WP.mono (copy_ok (src := .r10) (dst := .r5) (by decide) (by decide) (so := dgO H) (d := 0)
     (n := H.D) (by simp only [dgO]; omega_arith) (by decide) hD.1 (by omega_arith)
-    (by rw [k.r11]; have := hp.nsc; omega_arith) (by rw [k.r5]; have := hp.no; omega_arith)
-    (fun j hj => ?_) (fun j hj => ?_) (by rw [k.r11, k.r5, e0]; exact hsep)) fun t (c : Copied ..) => ?_)
-  · rw [k.r11, add_ofNat_add]
+    (by rw [k.r10]; have := hp.nsc; omega_arith) (by rw [k.r5]; have := hp.no; omega_arith)
+    (fun j hj => ?_) (fun j hj => ?_) (by rw [k.r10, k.r5, e0]; exact hsep)) fun t (c : Copied ..) => ?_)
+  · rw [k.r10, add_ofNat_add]
     exact ⟨scR H s₀, List.mem_append_right _ (by rw [k.wr]; exact sc_mem hp),
       Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
   · rw [k.r5, e0]
     exact ⟨oR H s₀, by rw [k.wr]; exact o_mem hp, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  rw [k.r11, k.r5, e0] at c
+  rw [k.r10, k.r5, e0] at c
   have ht : bytesAt t.mem (State.addr (op s₀)) H.D = hH.SH.H.hash (M s₀) := by
     rw [c.mem, bytesAt_writeBytes_self' (bytesAt_length _ _ _) (by omega_arith), hk.2]
   have hf : Frame [oR H s₀] s.mem t.mem := by
@@ -561,7 +561,7 @@ theorem tail_ok {s : State} (hk : KF hH s₀ s) :
   have sv : SavedRegs H (scr s₀) s₀ t.mem :=
     k.saved.frame H hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact (hp.o_s.sub_right (sv_sub hz)).symm
-  have e11 : t.gpr .r11 = scr s₀ := by rw [c.other _ (by decide), k.r11]
+  have e11 : t.gpr .r10 = scr s₀ := by rw [c.other _ (by decide), k.r10]
   refine WP.mono (Pbkdf2.Stream.Arm.restore_ok H e11 hz.W sv (by rw [c.wr, k.wr]; exact sc_mem hp) (by omega_arith) hp.nsc)
     fun t' ⟨hm, _, _, hsp, hgs, _⟩ => ⟨⟨fun r hr => hgs r (Pbkdf2.Stream.Arm.preserved_saved r hr), by
       rw [hsp, c.sp, k.sp]⟩, by rw [hm]; exact ht⟩
@@ -600,7 +600,7 @@ abbrev Ck (rs : List Reg) (c : Prog isa) : Prop :=
   ∃ hc, (VG.Taint.check taint (Taint.ofRegs rs) c hc).isSome = true
 
 /-- The registers holding pointers and `len` after the prologue. -/
-abbrev k4regs : List Reg := [.r4, .r5, .r8, .r9, .r11]
+abbrev k4regs : List Reg := [.r4, .r5, .r8, .r9, .r10]
 
 /-- The taint checks of the pieces of `digestMain` between its calls. -/
 structure Checks (H : Hash) : Prop where
@@ -609,8 +609,8 @@ structure Checks (H : Hash) : Prop where
   u1 : Ck k4regs (.block updArgs)
   f1 : Ck k4regs (.block (([.mov .r0 (.reg .r4)] : List Instr) ++ ([.mov .r2 (.reg .r9), .mov .r3 (.imm 0)] : List Instr) ++
       scrAt .r1 (dgO H) ++
-    ([.mov .r12 (.reg .r11)] : List Instr)))
-  tail : Ck kregs (.seq (copy .r11 (dgO H) .r5 0 H.D) (.block H.restore))
+    ([.mov .r12 (.reg .r10)] : List Instr)))
+  tail : Ck kregs (.seq (copy .r10 (dgO H) .r5 0 H.D) (.block H.restore))
 
 /-- The public arguments of two runs are the same. -/
 structure PubEq (s₀ s₀' : State) : Prop where
@@ -637,7 +637,7 @@ theorem ag_k {s s' : State} (h : KR H s₀ s) (h' : KR H s₀' s') : ∀ r ∈ k
   · rw [h.r5, h'.r5]; exact hq.r2
   · rw [h.r8, h'.r8]; exact hq.r0
   · rw [h.r9, h'.r9, hq.r1]
-  · rw [h.r11, h'.r11]; exact hq.r3
+  · rw [h.r10, h'.r10]; exact hq.r3
 
 theorem ag_k4 {s s' : State} (h : K4 H s₀ s) (h' : K4 H s₀' s') : ∀ r ∈ k4regs, s.gpr r = s'.gpr r := by
   intro r hr
@@ -694,7 +694,7 @@ theorem ct : RelCT isa (fun s s' => s = s₀ ∧ s' = s₀') (digestMain H) fun 
         s'.gpr .r10 = scr s₀' ∧ Pbkdf2.Stream.Arm.count s' = BitVec.ofNat 64 0))
       (.frame (.push [.r1, .r7, .r10, .r12]) (.call H.updN H.updC) (.pop .r1 16))
       fun s s' => KU hH s₀ s ∧ KU hH s₀' s' :=
-    Pbkdf2.Stream.Arm.rel_wp (Pbkdf2.Whole.Arm.upd_rel hH (sp := s₀.sp)
+    Pbkdf2.Stream.Arm.rel_wp (Pbkdf2.Whole.Arm.upd_rel (hi := false) hH (sp := s₀.sp)
         fun s s' ⟨⟨k, a₀, a₁, a₇, a₁₀, c⟩, ⟨k', a₀', a₁', a₇', a₁₀', c'⟩⟩ =>
         ⟨upd_args hp hz hH k.1.1 a₀ a₁ a₇ a₁₀,
           by have := upd_args hp' hz hH k'.1.1 a₀' a₁' a₇' a₁₀'; rwa [hq.dOEq, hq.dpEq, hq.scrEq, hq.dlEq] at this,

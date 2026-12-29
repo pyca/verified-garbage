@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Sha3.Lanes
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # Half of Keccak-f[1600] on two states beside all of it on a third, on AArch64: the loop's rounds -/
 
@@ -105,7 +107,7 @@ theorem genTwo_run {n k : Nat} (hk : k < 2) {s : State} {A : Spec.Sha3.State} (h
 
 /-! ## Both -/
 
-theorem order_ok : Schedule.ok .x30 order plain = true := by decide +kernel
+theorem order_ok : Schedule.ok .x30 order plain = true := by lit_decide
 
 /-- Two rounds of the pair, from round `n` on, and four of the third state, from round `m` on. -/
 theorem rounds_ok {n m : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B) (hl : Third 0 s C)

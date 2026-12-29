@@ -301,7 +301,7 @@ def accList : List (Reg × Nat × Bool) :=
 theorem accList_frame (B : Addr) : accList.map (sregion B) = offR B [(0, 4), (4, 4), (8, 4), (12, 4), (16, 4)] :=
   rfl
 
-theorem preserved_cases : ∀ r ∈ preserved, r = .lr ∨ ∃ i < 8, savedReg i = r := by decide
+theorem preserved_cases : ∀ r ∈ preserved, r = .r11 ∨ ∃ i < 8, savedReg i = r := by decide
 
 end VG.Proof.Poly1305.Arm
 
@@ -352,7 +352,7 @@ theorem AccI.congr {umaal : Bool} {B : Addr} {R : Nat → Nat} {v v' : Nat} {s :
 
 theorem wregs_yregs : ∀ q ∈ wregs, q ∈ yregs := by decide
 
-/-- `AccI` holds while the registers `r3`–`r11` and the state's words at
+/-- `AccI` holds while the registers `r3`–`r10` and `lr` and the state's words at
 `[16, 20)` and `[88, 124)` stay. -/
 theorem AccI.keep {umaal : Bool} {B : Addr} {R : Nat → Nat} {v : Nat} {s s' : State} (h : AccI umaal B R v s)
     {ws : List Reg} {l : List (Nat × Nat)} (hk : KeepsF ws (offR B l) s s')
@@ -386,7 +386,7 @@ structure Acc (umaal : Bool) (st : BitVec 32) (R : Nat → Nat) (A : Nat) (X : L
   wr : stR st ∈ s.wr
   inv : AccI umaal (State.addr st) R (Poly1305.absorbAll (val R) A X) s
 
-/-- `Acc` holds while the registers `r0` and `r3`–`r11`, the writable regions
+/-- `Acc` holds while the registers `r0` and `r3`–`r10` and `lr`, the writable regions
 and the state's words at `[16, 20)` and `[88, 124)` stay. -/
 theorem Acc.keep {umaal : Bool} {st : BitVec 32} {R : Nat → Nat} {A : Nat} {X : List Byte} {s s' : State}
     (h : Acc umaal st R A X s) {ws : List Reg} {l : List (Nat × Nat)}
@@ -683,12 +683,12 @@ theorem saveScr_ok {s : State} (h12 : s.gpr .r12 = sc) (hw : scrR sc ∈ s.wr) :
 theorem restoreScr_ok {s : State} {g : Reg → BitVec 32} (h12 : s.gpr .r12 = sc) (hw : scrR sc ∈ s.wr)
     (hs : SavedS (State.addr sc) g s.mem) :
     WP isa (.block restoreScr) s fun s' => (∀ i < 8, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s' := by
-  obtain hsr : ∀ i < 8, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] := by decide +kernel
+      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' := by
+  obtain hsr : ∀ i < 8, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := by decide +kernel
   obtain hinj : ∀ i < 8, ∀ j < 8, savedReg i = savedReg j → i = j := by decide +kernel
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n s' => (∀ i < n, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s s')
+      Keeps [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s')
     (fun n s' hn ⟨hl, hk⟩ => ?_) 8 (Nat.le_refl _) s ⟨fun _ h => absurd h (by omega_using [h]), Keeps.refl _ _⟩)
     fun s' h => h
   refine wp_ldr (a := State.addr sc + BitVec.ofNat 64 (4 * n)) (by omega_using [hn])
@@ -1092,7 +1092,7 @@ abbrev fF (s₀ : State) : List Region := offR (stB s₀) wkL ++ [scrR (sc s₀)
 
 structure FC (s₀ s : State) : Prop where
   r0 : s.gpr .r0 = s₀.gpr .r0
-  lr : s.gpr .lr = s₀.gpr .lr
+  r11 : s.gpr .r11 = s₀.gpr .r11
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -1100,11 +1100,11 @@ structure FC (s₀ s : State) : Prop where
   saved : SavedS (State.addr (sc s₀)) s₀.gpr s.mem
 
 theorem FC.keepsF {s₀ : State} (hp : FPre s₀) {s s' : State} (h : FC s₀ s) {ws : List Reg}
-    {l : List (Nat × Nat)} (hk : KeepsF ws (offR (stB s₀) l) s s') (hws : Reg.r0 ∉ ws ∧ Reg.lr ∉ ws)
+    {l : List (Nat × Nat)} (hk : KeepsF ws (offR (stB s₀) l) s s') (hws : Reg.r0 ∉ ws ∧ Reg.r11 ∉ ws)
     (hl : (l.all fun p => wkL.any fun q => q.1 ≤ p.1 ∧ p.1 + p.2 ≤ q.1 + q.2) = true)
     (hl' : (l.all fun p => p.1 + p.2 ≤ 128) = true) : FC s₀ s' where
   r0 := by rw [hk.gpr _ hws.1, h.r0]
-  lr := by rw [hk.gpr _ hws.2, h.lr]
+  r11 := by rw [hk.gpr _ hws.2, h.r11]
   rd := hk.rd.trans h.rd
   wr := hk.wr.trans h.wr
   sp := hk.sp.trans h.sp
@@ -1118,12 +1118,12 @@ theorem FC.keepsF {s₀ : State} (hp : FPre s₀) {s s' : State} (h : FC s₀ s)
     exact h.saved i hi
 
 theorem FC.upd {s₀ s s' : State} (h : FC s₀ s) {d : Reg} {v : BitVec 32} (u : Upd s s' d v)
-    (hd : d ≠ .r0 ∧ d ≠ .lr) : FC s₀ s' :=
-  ⟨by rw [u.other _ (Ne.symm hd.1), h.r0], by rw [u.other _ (Ne.symm hd.2), h.lr], u.rd.trans h.rd,
+    (hd : d ≠ .r0 ∧ d ≠ .r11) : FC s₀ s' :=
+  ⟨by rw [u.other _ (Ne.symm hd.1), h.r0], by rw [u.other _ (Ne.symm hd.2), h.r11], u.rd.trans h.rd,
     u.wr.trans h.wr, u.sp.trans h.sp, by rw [u.mem]; exact h.frame, by rw [u.mem]; exact h.saved⟩
 
 theorem FC.flags {s₀ s s' : State} (h : FC s₀ s) (u : Fupd s s') : FC s₀ s' :=
-  ⟨by rw [u.gpr, h.r0], by rw [u.gpr, h.lr], u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
+  ⟨by rw [u.gpr, h.r0], by rw [u.gpr, h.r11], u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     by rw [u.mem]; exact h.frame, by rw [u.mem]; exact h.saved⟩
 
 /-- The address of stack argument `i`. -/
@@ -1595,7 +1595,7 @@ theorem tagB_ok {D : Nat → Nat} {s : State} (hs0 : s.gpr .r0 = st) (hw : stR s
     rw [e3] at b0; rw [e5] at b1; rw [e7] at b2; rw [e10] at b3
     show _ = (val D % P + (w 0 + 2 ^ 32 * w 1 + 2 ^ 64 * w 2 + 2 ^ 96 * w 3)) % 2 ^ 128
     omega_using [hv, hvs, b0, b1, b2, b3]
-  · have hr' : r ∉ [Reg.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] := hr
+  · have hr' : r ∉ [Reg.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr, .r12] := hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr'
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hr'
     rw [k₉.gpr _ (by simp [h1, h3, h5, h7, h10]), k₈.gpr _ (by simp [cregs, yregs, h1, h3, h4, h5, h6, h7, h8, h9,
@@ -1669,7 +1669,7 @@ theorem tag_ok {s₀ : State} (hp : FPre s₀) {s : State} (h : F4 umaal s₀ s)
   refine WP.mono (restoreScr_ok (g := s₀.gpr) hp.sc_fit v₃.gpr (hp.scW (by rw [v₃.wr, hwr₂, v₁.wr, fc₉.wr])) hsv)
     fun s' ⟨hr', k'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · rcases preserved_cases r hr with rfl | ⟨i, hi, rfl⟩
-    · rw [k'.gpr _ (by decide), v₃.other _ (by decide), hg₂, v₁.other _ (by decide), fc₉.lr]
+    · rw [k'.gpr _ (by decide), v₃.other _ (by decide), hg₂, v₁.other _ (by decide), fc₉.r11]
     · exact hr' i hi
   · rw [k'.sp, v₃.sp, hsp₂, v₁.sp, fc₉.sp]
   · intro key msg hbuf hcnt

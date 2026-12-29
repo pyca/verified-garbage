@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.Outline.X86_64.Dead
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public meta import VerifiedGarbage.Proof.Framework.UnfoldStep
 
@@ -143,13 +144,6 @@ theorem vperm2Qword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Qword d a b = s.
 
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
-
-/-- `i` reads or writes `q` without naming it. -/
-def _root_.VG.X86_64.Instr.implicit (q : Reg) : Instr → Bool
-  | .shiftCl .. => q == .rcx
-  | .mul _ => q == .rax || q == .rdx
-  | .mulx .. => q == .rdx
-  | _ => false
 
 /-- An instruction that does not touch `q` runs from `s` with another
 `q` as from `s`. -/
@@ -467,34 +461,34 @@ theorem srcAddrs_setQ {src : Src} (h : src.noReg q = true) : srcAddrs (s.setReg 
 theorem addrs_setQ {i : Instr} (hi : i.regFree q = true) : addrs i (s.setReg q x) = addrs i s := by
   cases i
   case mov | mov32 | alu | alu32 | adcx | adox | cmov | mulx =>
-    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [srcAddrs_setQ hi.2]
+    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [srcAddrs_setQ hi.2]
   case store | store32 | store8 | store16 =>
-    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setQ hi.1]
+    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setQ hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
       | e5Store | e5Broadcast =>
-    simp only [reduceRegFree] at hi; simp only [addrs]; rw [ea_setQ hi]
+    simp only [reduceRegFree] at hi; simp only [reduceAddrs]; rw [ea_setQ hi]
   case kAddSubBcst =>
-    simp only [reduceRegFree] at hi; simp only [addrs]; rw [ea_setQ hi]; rfl
+    simp only [reduceRegFree] at hi; simp only [reduceAddrs]; rw [ea_setQ hi]; rfl
   case movzx8 | movzx16 =>
-    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setQ hi.2]
+    simp only [reduceRegFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setQ hi.2]
   case kLoad8 | kStore8 =>
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs,ea_setQ hi.1,setQ_gpr hi.2]
+    simp only [reduceAddrs,ea_setQ hi.1,setQ_gpr hi.2]
   case vpcompressw =>
     simp only [reduceRegFree,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setQ_gpr hi]; rfl
+    simp only [reduceAddrs, setQ_gpr hi]; rfl
   case popcnt | bitScan =>
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setQ_gpr hi.2]
+    simp only [reduceAddrs, setQ_gpr hi.2]
   case aluTbl =>
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noReg] at hi
-    simp only [addrs]; rw [ea_setQ (by simp [MemOp.noReg, hi.2]), setQ_gpr hi.2.1]
+    simp only [reduceAddrs]; rw [ea_setQ (by simp [MemOp.noReg, hi.2]), setQ_gpr hi.2.1]
   case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws | ememTbl _ d m name ws =>
     have hb : m.base ≠ q := by
       simp only [reduceRegFree,MemOp.noReg,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
-    simp only [addrs, ea_setQ hi, setQ_gpr hb]
+    simp only [reduceAddrs, ea_setQ hi, setQ_gpr hb]
   all_goals first | rfl | cases hi
 
 end

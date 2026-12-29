@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 public import VerifiedGarbage.Proof.Ecdsa.X86_64.CombGeneral
 import VerifiedGarbage.Proof.Ecdsa.X86_64.CombLays
@@ -48,6 +49,8 @@ meta import VerifiedGarbage.TCB.X86_64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.X86_64.Layout
+import VerifiedGarbage.Proof.BrainpoolP512r1.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdsa.X86_64.BrainpoolP512r1.Contract`, which only this module used -/
 
@@ -264,9 +267,11 @@ theorem pre_of {s : State} (h : signX86_64.pre s) : Pre brainpoolp512r1S s := by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw ⊢
     rcases hw with h | h <;> simp [h])
 
+theorem sign_checks : signBrainpoolP512r1.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested two deep (`vg_brainpoolp512r1_add_complete` calls
 `vg_brainpoolp512r1_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signBrainpoolP512r1.InlineOkN 2 = true := by lit_decide
+theorem sign_inlineOk : signBrainpoolP512r1.InlineOkN 2 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is `signGW` with the comb inline,
 the code the proofs run. -/
@@ -287,9 +292,9 @@ theorem sign_x86 (hL : Law Spec.BrainpoolP512r1.curve)
   replace he := SameRuns.of_joinCalls sign_inlineAll _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signBrainpoolP512r1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signBrainpoolP512r1.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -343,13 +348,24 @@ theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX8
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 128) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk : signBrainpoolP512r1S.InlineOkN 2 = true := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 16 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signBrainpoolP512r1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
+    ∃ t s', Exec isa signBrainpoolP512r1S s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
+  ok_of_inlineAll (k := signX86_64) signS_inlineOk (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hI s hs;
+      ⟨t, s', (Proof.BrainpoolP512r1.X86_64.Shared.same signBrainpoolP512r1) _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signBrainpoolP512r1` is. -/
+theorem signS_ct (hL : Law Spec.BrainpoolP512r1.curve) (hI : InvSounds) :
+    ConstantTime isa (signX86_64.clearN 2).pre signX86_64.pub signBrainpoolP512r1S :=
+  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.BrainpoolP512r1.X86_64.Shared.same signBrainpoolP512r1) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct _ _ _ _ _ _ h₁.1 h₂.1
 
 /-! ## The comb's tables -/
 

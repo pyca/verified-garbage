@@ -22,7 +22,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem isOne_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : Operand a) (na7 : a ≠ 7) :
     WP isa (VG.Impl.Ffdh.Arm.isOne a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr base) w a = 1 then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr base) w a = 1 then 1 else 0) ∧
       (∀ q, Operand q → q ≠ 7 → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1
@@ -36,15 +36,15 @@ theorem isOne_ok (s : State) {base : BitVec 32} {len w a : Nat}
     frameU.trans frameT, restU.trans restT⟩
 
 theorem negateFlag_ok (s : State) :
-    WP isa (.block [.dp .eor .r11 .r11 (.imm 1)]) s fun t =>
-      (t.gpr .r11 = s.gpr .r11 ^^^ 1 ∧ t.mem = s.mem) ∧ Rest [.r11] s t := by
-  refine withRest_all [.r11] ?_ (by rfl) (by rfl)
+    WP isa (.block [.dp .eor .r5 .r5 (.imm 1)]) s fun t =>
+      (t.gpr .r5 = s.gpr .r5 ^^^ 1 ∧ t.mem = s.mem) ∧ Rest [.r5] s t := by
+  refine withRest_all [.r5] ?_ (by rfl) (by rfl)
   ffrun []
 
 theorem nonzero_ok (s : State) {base : BitVec 32} {len w a : Nat}
     (h : ArithmeticReady base len w s) (ha : Operand a) (na7 : a ≠ 7) :
     WP isa (VG.Impl.Ffdh.Arm.nonzero a) s fun t => ArithmeticReady base len w t ∧
-      t.gpr .r11 = (if 0 < numAt s.mem (State.addr base) w a then 1 else 0) ∧
+      t.gpr .r5 = (if 0 < numAt s.mem (State.addr base) w a then 1 else 0) ∧
       (∀ q, Operand q → q ≠ 7 → numAt t.mem (State.addr base) w q = numAt s.mem (State.addr base) w q) ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have fits : arrAt w 8 ≤ 8 * len := h.width ▸ h.layout.2.2.1

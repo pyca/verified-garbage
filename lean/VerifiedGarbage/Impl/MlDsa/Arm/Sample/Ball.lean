@@ -41,16 +41,16 @@ def bSetup : List Instr :=
 
 /-- `c[i] ← c[j]`, `c[j] ← ±1`, the sign bits shifted, `i` incremented. -/
 def bSet : Prog isa :=
-  .seq (.block [.dp .add .r10 .r5 (.shifted .r8 .lsl 2), .ldr .r11 .r10 0, .dp .add .r12 .r5 (.shifted .r2 .lsl 2),
-      .str .r11 .r12 0, .dp .and .r11 .r1 (.imm 1), .cmp .r11 (.imm 0)])
-    (.seq (.ite .eq (.block [.mov .r11 (.imm 1)]) (.block [.movw .r11 0xE000, .movt .r11 0x7F]))
-      (.block [.str .r11 .r10 0, .mov .r1 (.shifted .r1 .lsr 1), .dp .orr .r1 .r1 (.shifted .r4 .lsl 31),
+  .seq (.block [.dp .add .r10 .r5 (.shifted .r8 .lsl 2), .ldr .lr .r10 0, .dp .add .r12 .r5 (.shifted .r2 .lsl 2),
+      .str .lr .r12 0, .dp .and .lr .r1 (.imm 1), .cmp .lr (.imm 0)])
+    (.seq (.ite .eq (.block [.mov .lr (.imm 1)]) (.block [.movw .lr 0xE000, .movt .lr 0x7F]))
+      (.block [.str .lr .r10 0, .mov .r1 (.shifted .r1 .lsr 1), .dp .orr .r1 .r1 (.shifted .r4 .lsl 31),
         .mov .r4 (.shifted .r4 .lsr 1), .dp .add .r2 .r2 (.imm 1)]))
 
 /-- The byte `j` at `r0`, into `r8`, rejected if `i < j`. -/
 def bTry : Prog isa :=
-  .seq (.block [.ldrb .r8 .r0 0, .dp .sub .r11 .r2 (.reg .r8), .mov .r11 (.shifted .r11 .lsr 31),
-      .cmp .r11 (.imm 0)])
+  .seq (.block [.ldrb .r8 .r0 0, .dp .sub .lr .r2 (.reg .r8), .mov .lr (.shifted .lr .lsr 31),
+      .cmp .lr (.imm 0)])
     (.ite .eq bSet (.block []))
 
 def bBody : Prog isa := .seq (.block jFull) (.seq (.ite .eq (.block []) bTry) (.block (step 1)))

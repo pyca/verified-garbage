@@ -5,6 +5,8 @@
 // gives.
 
 vg_sha3_224_update:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -58,10 +60,13 @@ vg_sha3_224_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_224_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -118,10 +123,13 @@ vg_sha3_224_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_256_update:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -175,10 +183,13 @@ vg_sha3_256_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_256_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -235,10 +246,13 @@ vg_sha3_256_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_384_update:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -292,10 +306,13 @@ vg_sha3_384_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_384_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -352,10 +369,13 @@ vg_sha3_384_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_512_update:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -409,10 +429,13 @@ vg_sha3_512_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha3_512_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #664
 	ldr r12, [sp]
 	mov r12, #0
@@ -469,10 +492,13 @@ vg_sha3_512_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_shake128_update:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -526,10 +552,13 @@ vg_shake128_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_shake128_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -570,10 +599,13 @@ vg_shake128_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_shake128_squeeze:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -616,10 +648,13 @@ vg_shake128_squeeze:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_shake256_finalize:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #648
 	ldr r12, [sp]
 	mov r12, #0
@@ -660,10 +695,13 @@ vg_shake256_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_shake256_squeeze:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #656
 	ldr r12, [sp]
 	mov r12, #0
@@ -706,5 +744,6 @@ vg_shake256_squeeze:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

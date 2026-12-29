@@ -15,11 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1088 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1096 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -50,12 +52,12 @@ cmp r7, #0
 beq 20f
 21:
 ldr r9, [r8, #40]
-ldr r10, [r6, #0]
-eor r9, r9, r10
+ldr r3, [r6, #0]
+eor r9, r9, r3
 str r9, [r8, #40]
 ldr r9, [r8, #44]
-ldr r10, [r6, #4]
-eor r9, r9, r10
+ldr r3, [r6, #4]
+eor r9, r9, r3
 str r9, [r8, #44]
 mov r0, r4
 add r1, r8, #40
@@ -108,6 +110,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_triple_des_ecb_encrypt_core = sym super::triple_des::vg_triple_des_ecb_encrypt_core::vg_triple_des_ecb_encrypt_core,
@@ -126,11 +129,13 @@ bx lr
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1048 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_decrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #1040
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #1040
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -194,16 +199,14 @@ mov r6, r12
 ldr r9, [r8, #0]
 ldr r10, [r8, #4]
 25:
-ldr r11, [r5, #0]
-ldr lr, [r5, #4]
 ldr r7, [r4, #0]
 eor r7, r7, r9
+ldr r9, [r5, #0]
 str r7, [r5, #0]
 ldr r7, [r4, #128]
 eor r7, r7, r10
+ldr r10, [r5, #4]
 str r7, [r5, #4]
-mov r9, r11
-mov r10, lr
 add r5, r5, #8
 add r4, r4, #4
 subs r6, r6, #1
@@ -253,6 +256,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_triple_des_transpose = sym super::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,

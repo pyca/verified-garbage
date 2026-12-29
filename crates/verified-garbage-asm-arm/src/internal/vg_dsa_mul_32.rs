@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_mul_32() {
     core::arch::naked_asm!(
-        r"mov r12, r11
+        r"mov r12, r0
 movw r10, #784
 add r10, r12, r10
 movw r9, #1816
@@ -237,6 +237,7 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
 bne 27b
+mov r0, r12
 bx lr
 .p2align 6",
     )

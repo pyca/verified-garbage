@@ -95,9 +95,9 @@ theorem wp_farPtr {r : Reg} {d : Nat} (hd : d < 2 ^ 16) (hr : r ≠ .r12)
   rw [VG.Proof.Weierstrass.Arm.Point.movw_toNat hd, BitVec.toNat_ofNat]
   omega_using [hd]
 
-/-- `entryPtr tbl bytes`, for `r11 = e`: `r5 = r12 + tbl + bytes · e`. -/
+/-- `entryPtr tbl bytes`, for `r10 = e`: `r5 = r12 + tbl + bytes · e`. -/
 theorem wp_entryPtr {tbl bytes e : Nat} (hb : encodable (BitVec.ofNat 32 bytes) = true) (ht : tbl < 2 ^ 16)
-    (he : s.gpr .r11 = BitVec.ofNat 32 e)
+    (he : s.gpr .r10 = BitVec.ofNat 32 e)
     (k : ∀ t, Rest [.r4, .r5] s t → t.mem = s.mem →
       t.gpr .r5 = t.gpr .r12 + BitVec.ofNat 32 (tbl + bytes * e) → WP isa (.block is) t Q) :
     WP isa (.block (entryPtr tbl bytes ++ is)) s Q := by
@@ -199,7 +199,7 @@ is, if the mask is set. -/
 theorem scanWord_ok {s : State} {base : Addr} {size len o X i : Nat} (hs : Scr s base size)
     (hf : Far s base len) (hX : s.gpr .r8 = s.gpr .r12 + BitVec.ofNat 32 X) (ho : o + 4 * i + 4 ≤ size)
     (hi : 4 * i + 4 ≤ 4096) (hl : X + 4 * i + 4 ≤ len) (b : Bool)
-    (hc : s.gpr .r10 = if b then BitVec.allOnes 32 else 0) :
+    (hc : s.gpr .lr = if b then BitVec.allOnes 32 else 0) :
     WP isa (.block (scanWord o i)) s fun t =>
       w32 t.mem base (o + 4 * i) = (if b then w32 s.mem base (X + 4 * i) else w32 s.mem base (o + 4 * i)) ∧
       Rest [.r4, .r5] s t ∧ Outside base (o + 4 * i) 4 s.mem t.mem := by
@@ -223,13 +223,13 @@ theorem scanWord_ok {s : State} {base : Addr} {size len o X i : Nat} (hs : Scr s
   have a₂ : s₂.gpr .r4 = s.mem.readW (off base (o + 4 * i)) 32 := by
     rw [u₂.other .r4 (by decide), u₁.gpr]
   have d₂ : s₂.gpr .r5 = s.mem.readW (off base (X + 4 * i)) 32 := by rw [u₂.gpr, u₁.mem]
-  have c₂ : s₂.gpr .r10 = s.gpr .r10 := by
-    rw [u₂.other .r10 (by decide), u₁.other .r10 (by decide)]
+  have c₂ : s₂.gpr .lr = s.gpr .lr := by
+    rw [u₂.other .lr (by decide), u₁.other .lr (by decide)]
   have d₃ : s₃.gpr .r5 = s.mem.readW (off base (X + 4 * i)) 32 ^^^ s.mem.readW (off base (o + 4 * i)) 32 := by
     rw [u₃.gpr, dpVal, d₂, a₂]
   have d₄ : s₄.gpr .r5 = (s.mem.readW (off base (X + 4 * i)) 32 ^^^ s.mem.readW (off base (o + 4 * i)) 32) &&&
       (if b then BitVec.allOnes 32 else 0) := by
-    rw [u₄.gpr, dpVal, d₃, u₃.other .r10 (by decide), c₂, hc]
+    rw [u₄.gpr, dpVal, d₃, u₃.other .lr (by decide), c₂, hc]
   have v₅ : s₅.gpr .r4 = if b then s.mem.readW (off base (X + 4 * i)) 32
       else s.mem.readW (off base (o + 4 * i)) 32 := by
     rw [u₅.gpr, dpVal, d₄, u₄.other .r4 (by decide), u₃.other .r4 (by decide), a₂]
@@ -243,7 +243,7 @@ theorem scanWord_ok {s : State} {base : Addr} {size len o X i : Nat} (hs : Scr s
 /-- The `k` words of an entry. -/
 theorem scanWords_ok {s : State} {base : Addr} {size len o X : Nat} (hs : Scr s base size)
     (hf : Far s base len) (hX : s.gpr .r8 = s.gpr .r12 + BitVec.ofNat 32 X) (b : Bool)
-    (hc : s.gpr .r10 = if b then BitVec.allOnes 32 else 0) :
+    (hc : s.gpr .lr = if b then BitVec.allOnes 32 else 0) :
     ∀ k, o + 4 * k ≤ size → size ≤ X → X + 4 * k ≤ len → 4 * k ≤ 4096 →
     WP isa (.block ((List.range k).flatMap (scanWord o))) s fun t =>
       (∀ i < k, w32 t.mem base (o + 4 * i) =
@@ -261,7 +261,7 @@ theorem scanWords_ok {s : State} {base : Addr} {size len o X : Nat} (hs : Scr s 
     have hf₁ := hf.of_rest k₁
     have hX₁ : s₁.gpr .r8 = s₁.gpr .r12 + BitVec.ofNat 32 X := by
       rw [k₁.gpr _ (by decide), k₁.gpr _ (by decide), hX]
-    have hc₁ : s₁.gpr .r10 = if b then BitVec.allOnes 32 else 0 := by rw [k₁.gpr _ (by decide), hc]
+    have hc₁ : s₁.gpr .lr = if b then BitVec.allOnes 32 else 0 := by rw [k₁.gpr _ (by decide), hc]
     refine WP.mono (scanWord_ok (i := k) hs₁ hf₁ hX₁ (by omega_using [ho]) (by omega_using [hk])
       (by omega_using [hl]) b hc₁) fun s₂ ⟨v₂, k₂, O₂⟩ => ?_
     refine ⟨fun i hi => ?_, k₁.trans k₂,
@@ -278,7 +278,7 @@ the slots hold the words of entry `a` if it is below `m`. -/
 structure ScanInv (base : Addr) (o k tbl a : Nat) (s₀ : State) (m : Nat) (s : State) : Prop where
   ptr : s.gpr .r8 = s.gpr .r12 + BitVec.ofNat 32 (tbl + 4 * k * m)
   index : s.gpr .r7 = BitVec.ofNat 32 m
-  keep : Rest [.r4, .r5, .r7, .r8, .r10] s₀ s
+  keep : Rest [.r4, .r5, .r7, .r8, .lr] s₀ s
   unch : Outside base o (4 * k) s₀.mem s.mem
   val : a < m → ∀ i < k, w32 s.mem base (o + 4 * i) = w32 s₀.mem base (tbl + 4 * k * a + 4 * i)
 
@@ -298,7 +298,7 @@ theorem scanBody_ok {s₀ s : State} {base : Addr} {size len o k cnt tbl a m : N
   unfold scanBody
   rw [List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (TComb.eqMask_ok (op2_reg s .r7)) fun s₁ ⟨v₁, k₁, mem₁⟩ => ?_
-  have cm₁ : s₁.gpr .r10 = if decide (a = m) then BitVec.allOnes 32 else 0 := by
+  have cm₁ : s₁.gpr .lr = if decide (a = m) then BitVec.allOnes 32 else 0 := by
     rw [v₁, I.keep.gpr _ (by decide), ga, I.index, TComb.equality_mask
       (by rw [BitVec.toNat_ofNat]; omega_using [ha, hcnt]) (by rw [BitVec.toNat_ofNat]; omega_using [hm, hcnt])]
     simp only [TComb.ofNat32_eq (by omega_using [ha, hcnt] : a < 2 ^ 32) (by omega_using [hm, hcnt] : m < 2 ^ 32),
@@ -309,11 +309,11 @@ theorem scanBody_ok {s₀ s : State} {base : Addr} {size len o k cnt tbl a m : N
     rw [k₁.gpr _ (by decide), k₁.gpr _ (by decide), I.ptr]
   refine VG.Proof.X25519.Arm.WP.append (scanWords_ok hs₁ hf₁ hX₁ (decide (a = m)) cm₁ k ho
     (by omega_using [ht]) (by omega_using [hl, hmul]) hk) fun s₂ ⟨v₂, k₂, O₂⟩ => ?_
-  have k₁₂ : Rest [.r4, .r5, .r10] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
+  have k₁₂ : Rest [.r4, .r5, .lr] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
   refine wp_dp (op2_imm ek) fun s₃ u₃ => wp_dp (op2_imm (by decide)) fun s₄ u₄ =>
     wp_cmp (op2_imm ec) fun s₅ f₅ z₅ => WP.block_nil ?_
   have k₃₅ : Rest [.r7, .r8] s₂ s₅ := (u₃.rest (by simp)).trans ((u₄.rest (by simp)).trans (f₅.rest _))
-  have k₅ : Rest [.r4, .r5, .r7, .r8, .r10] s s₅ := (k₁₂.mono (by simp)).trans (k₃₅.mono (by simp))
+  have k₅ : Rest [.r4, .r5, .r7, .r8, .lr] s s₅ := (k₁₂.mono (by simp)).trans (k₃₅.mono (by simp))
   have mem₅ : s₅.mem = s₂.mem := by rw [f₅.mem, u₄.mem, u₃.mem]
   have g₇ : s₄.gpr .r7 = BitVec.ofNat 32 (m + 1) := by
     rw [u₄.gpr, dpVal, u₃.other .r7 (by decide), k₁₂.gpr .r7 (by decide), I.index]
@@ -338,7 +338,7 @@ theorem scanBody_ok {s₀ s : State} {base : Addr} {size len o k cnt tbl a m : N
 
 /-- `scan o k cnt tbl`: the slots at `o` hold the `k` words of entry `a`,
 the number in `r9`, of the table at `tbl`, past the working space; only they
-and `r4`, `r5`, `r7`, `r8` and `r10` change. -/
+and `r4`, `r5`, `r7`, `r8` and `lr` change. -/
 theorem scan_ok {s : State} {base : Addr} {size len o k cnt tbl a : Nat} (hs : Scr s base size)
     (hf : Far s base len) (ga : s.gpr .r9 = BitVec.ofNat 32 a) (ha : a < cnt) (hcnt : cnt < 2 ^ 31)
     (ho : o + 4 * k ≤ size) (ht : size ≤ tbl) (hl : tbl + 4 * k * cnt ≤ len) (hk : 4 * k ≤ 4096)
@@ -346,11 +346,11 @@ theorem scan_ok {s : State} {base : Addr} {size len o k cnt tbl a : Nat} (hs : S
     (ec : encodable (BitVec.ofNat 32 cnt) = true) :
     WP isa (scan o k cnt tbl) s fun t =>
       (∀ i < k, w32 t.mem base (o + 4 * i) = w32 s.mem base (tbl + 4 * k * a + 4 * i)) ∧
-      Rest [.r4, .r5, .r7, .r8, .r10] s t ∧ Outside base o (4 * k) s.mem t.mem := by
+      Rest [.r4, .r5, .r7, .r8, .lr] s t ∧ Outside base o (4 * k) s.mem t.mem := by
   rw [scan]
   refine WP.seq (wp_farPtr ht16 (by decide) fun s₁ k₁ m₁ p₁ => wp_mov (op2_imm (by decide)) fun s₂ u₂ =>
     WP.block_nil ?_)
-  have k₂ : Rest [.r4, .r5, .r7, .r8, .r10] s s₂ := (k₁.mono (by simp)).trans (u₂.rest (by simp))
+  have k₂ : Rest [.r4, .r5, .r7, .r8, .lr] s s₂ := (k₁.mono (by simp)).trans (u₂.rest (by simp))
   have m₂ : s₂.mem = s.mem := by rw [u₂.mem, m₁]
   have hs₂ := hs.of_rest k₂ (by decide)
   have hf₂ := hf.of_rest k₂
@@ -722,10 +722,10 @@ theorem recode_ok {s : State} {base : Addr} {size len tb nb k : Nat} (hs : Scr s
 section
 variable {is : List Instr} {s : State} {Q : State → Prop}
 
-/-- `digitLoad tb`, for `r11 = j`: `r9` is the digit in byte `j` of the
+/-- `digitLoad tb`, for `r10 = j`: `r9` is the digit in byte `j` of the
 table, and `Z` whether it is zero. -/
 theorem wp_digitLoad {base : Addr} {size len tb nb j v : Nat} (hs : Scr s base size) (hf : Far s base len)
-    (hl : tb + nb ≤ len) (ht16 : tb < 2 ^ 16) (hj : j < nb) (gj : s.gpr .r11 = BitVec.ofNat 32 j)
+    (hl : tb + nb ≤ len) (ht16 : tb < 2 ^ 16) (hj : j < nb) (gj : s.gpr .r10 = BitVec.ofNat 32 j)
     (hv : s.mem (off base (tb + j)) = BitVec.ofNat 8 v) (hv16 : v < 16)
     (k : ∀ t, Rest [.r4, .r9] s t → t.mem = s.mem → t.gpr .r9 = BitVec.ofNat 32 v → t.z = decide (v = 0) →
       WP isa (.block is) t Q) :
@@ -736,7 +736,7 @@ theorem wp_digitLoad {base : Addr} {size len tb nb j v : Nat} (hs : Scr s base s
   refine wp_dp (op2_reg _ _) fun s₂ u₂ => ?_
   have k₂ : Rest [.r4] s s₂ := k₁.trans (u₂.rest (by simp))
   have a₂ : s₂.gpr .r4 = s₂.gpr .r12 + BitVec.ofNat 32 (tb + j) := by
-    rw [u₂.gpr, dpVal, p₁, k₁.gpr .r11 (by decide), gj, u₂.other .r12 (by decide), BitVec.add_assoc,
+    rw [u₂.gpr, dpVal, p₁, k₁.gpr .r10 (by decide), gj, u₂.other .r12 (by decide), BitVec.add_assoc,
       ← BitVec.ofNat_add]
   have hs₂ := hs.of_rest k₂ (by decide)
   have hf₂ := hf.of_rest k₂

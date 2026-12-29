@@ -9,7 +9,7 @@ public import VerifiedGarbage.TCB.Arm.Isa
 `vg_sm3_compress(state = r0, blocks = r1, n = r2, scratch = r3)`.
 
 The same structure as the x86-64 implementation, with fewer registers:
-* The registers `A … H` live in `r4`–`r11`; the unrolled iterations rename
+* The registers `A … H` live in `r4`–`r10` and `r2`; the unrolled iterations rename
   them: `A … D` rotate through `group₁`, `E … H` through `group₂`, and in
   iteration `j`, register `k` is in `var j k`. The temporaries are `r12` and
   `lr`; rotations are shifted operands, so `A <<< 12` is recomputed rather
@@ -17,8 +17,10 @@ The same structure as the x86-64 implementation, with fewer registers:
 * The message expansion is a 16-word window in `scratch[0..64)`: iteration
   `j` computes `W_{j+4}` (from the block while `j + 4 < 16`), then reads `W_j`
   and `W_{j+4}`.
-* `r4`–`r11` and `lr` are saved in `scratch[64..100)` and restored on exit.
-* `r0`–`r3` (the pointers and the block count) are public; no address and no
+* The count of the blocks left is kept in `scratch[96..100)`.
+* `r4`–`r10` and `lr` are saved in `scratch[64..96)` and restored on exit;
+  `r0`, `r3` and the frame pointer `r11` are never written.
+* On entry `r0`–`r3` (the pointers and the block count) are public; no address and no
   branch depends on anything else.
 -/
 
@@ -32,7 +34,7 @@ open VG.Arm
 def group₁ : List Reg := [.r4, .r5, .r6, .r7]
 
 /-- The registers holding `E … H`. -/
-def group₂ : List Reg := [.r8, .r9, .r10, .r11]
+def group₂ : List Reg := [.r8, .r9, .r10, .r2]
 
 /-- The register holding register `k` (`A = 0, …, H = 7`) at the start of
 iteration `j`. -/
@@ -132,8 +134,10 @@ def rounds : Nat → Prog isa
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 64), (.r5, 68), (.r6, 72), (.r7, 76), (.r8, 80), (.r9, 84), (.r10, 88), (.r11, 92),
-   (.lr, 96)]
+  [(.r4, 64), (.r5, 68), (.r6, 72), (.r7, 76), (.r8, 80), (.r9, 84), (.r10, 88), (.lr, 92)]
+
+/-- The offset of the count of blocks left. -/
+def cntSlot : Nat := 96
 
 def save : List Instr := saved.map fun (r, d) => .str r .r3 d
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d
@@ -150,13 +154,18 @@ def update : List Instr :=
     .str (var 0 k) .r0 (4 * k)]
 
 /-- Advance to the next block and decrement the count (setting Z when it hits 0). -/
-def advance : List Instr := [.dp .add .r1 .r1 (.imm 64), .subs .r2 .r2 (.imm 1)]
+def advance : List Instr := [
+  .dp .add .r1 .r1 (.imm 64),
+  .ldr .r2 .r3 cntSlot,
+  .subs .r2 .r2 (.imm 1),
+  .str .r2 .r3 cntSlot]
 
 /-- One block. -/
 def body : Prog isa := .seq (.block load) (.seq (rounds 64) (.block (update ++ advance)))
 
 def compress : Prog isa :=
   .seq (.block (save ++ ([.cmp .r2 (.imm 0)] : List Instr)))
-    (.seq (.ite .eq (.block []) (.loop body .ne)) (.block restore))
+    (.seq (.ite .eq (.block []) (.seq (.block [.str .r2 .r3 cntSlot]) (.loop body .ne)))
+      (.block restore))
 
 end VG.Impl.Sm3.Arm

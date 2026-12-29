@@ -320,9 +320,9 @@ theorem verifyWith_wp {p : Params} (hp : VPar p) {body : Prog isa} {st : Nat} (h
 
 theorem verify_wp {p : Params} (hfs : p.family = .shake) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
     (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
+    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) {gv : Impl.SlhDsa.X86_64.Verify.VFns} {st : Nat} (hV : XmssCT.PkFns p st gv)
     (hst : T4.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) {s : State} (h : VPre p st s) :
     WP isa (Impl.SlhDsa.X86_64.Verify.verify p f gv) s (VPost p s) :=
-  verifyWith_wp hp (by omega) hst62 h fun _ hL hsg _ _ hu => body_ok hfs T4 ht hp hmx hsp hst hL rfl rfl hsg gv hu
+  verifyWith_wp hp (by omega) hst62 h fun _ hL hsg _ _ hu => body_ok hfs T4 ht hp hmx hsp hst hL rfl rfl hsg hV hu
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

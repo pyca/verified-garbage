@@ -131,9 +131,9 @@ theorem tableLoop_ct {base : BitVec 32} {len w M1 M2 x1 x2 : Nat}
 
 theorem prodInit_ct {base : BitVec 32} {len w M1 M2 x1 x2 : Nat} :
     RelCT isa (fun s t => TablePre base len w M1 x1 2 s ∧ TablePre base len w M2 x2 2 t ∧ s.sp = t.sp)
-      (.seq (.block [.mov .r11 (.imm 1)]) (selectArray 1 1 5)) (fun _ _ => True) := by
+      (.seq (.block [.mov .r5 (.imm 1)]) (selectArray 1 1 5)) (fun _ _ => True) := by
   have ready (s : State) {M x : Nat} (h : TablePre base len w M x 2 s) :
-      WP isa (.block [.mov .r11 (.imm 1)]) s (SelectArrayReady base len w) :=
+      WP isa (.block [.mov .r5 (.imm 1)]) s (SelectArrayReady base len w) :=
     wp_mov (op2_imm (by decide)) fun z c => WP.block_nil
       ⟨h.power.ready.workspace.congr c.wr, by rw [c.mem]; exact h.power.ready.layout,
         by rw [c.mem]; exact h.power.ready.width, (c.other .r0 (by decide)).trans h.power.ready.ptr⟩
@@ -191,7 +191,7 @@ open VG.Proof.X25519.Arm (Rest)
 /-- The registers of the selection of entry `j` into array 1, from a ready
 state with the same memory. -/
 def ScanSelect (base : BitVec 32) (len w j : Nat) (s : State) : Prop :=
-  SelectRegs base w 1 1 (8 + j) s ∧ (s.gpr .r11).toNat ≤ 1 ∧
+  SelectRegs base w 1 1 (8 + j) s ∧ (s.gpr .r5).toNat ≤ 1 ∧
     ∃ s0, ArithmeticReady base len w s0 ∧ s.mem = s0.mem ∧ Rest roundClobbers s0 s
 
 theorem scanHead_ok (s : State) {base : BitVec 32} {len w M x A d j : Nat}
@@ -203,7 +203,7 @@ theorem scanHead_ok (s : State) {base : BitVec 32} {len w M x A d j : Nat}
   have readyU := h.power.ready.of_mem memU restU ((restU.gpr .r0 (by simp)).trans h.power.ready.ptr)
   refine WP.mono (scanArgs_ok u readyU (by rw [memU]; exact h.entry)) ?_
   rintro v ⟨p0, p10, p12, count, memV, restV⟩
-  refine ⟨⟨p0, p10, p12, count⟩, by rw [restV.gpr .r11 (by simp), bit]; split <;> decide,
+  refine ⟨⟨p0, p10, p12, count⟩, by rw [restV.gpr .r5 (by simp), bit]; split <;> decide,
     s, h.power.ready, memV.trans memU, (rest_round restU).trans (rest_round restV)⟩
 
 theorem scanSelect_ok (s : State) {base : BitVec 32} {len w j : Nat} (h : ScanSelect base len w j s)

@@ -37,11 +37,11 @@ abbrev NOk (n : Nat) : Prop := n = 16 ∨ n = 24 ∨ n = 32
 theorem ck_pa : Ck [.r0, .r1, .r2, .r3] (.seq (.block Tree.pro) Tree.align) := ⟨_, by taint_decide⟩
 
 theorem ck_scan {n : Nat} (hn : NOk n) (len : Nat) :
-    Ck [.r5, .r6, .r8] (.seq (.block Tree.scanInit) (.loop (.block (Tree.scanBody ⟨n, len⟩)) .ne)) := by
+    Ck [.r4, .r6, .r8] (.seq (.block Tree.scanInit) (.loop (.block (Tree.scanBody ⟨n, len⟩)) .ne)) := by
   rw [show Tree.scanBody ⟨n, len⟩ = Tree.scanBody ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_lanes {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r7, .r9] (Tree.levelLanes ⟨n, len⟩) := by
+theorem ck_lanes {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r7, .r9] (Tree.levelLanes ⟨n, len⟩) := by
   rw [show Tree.levelLanes ⟨n, len⟩ = Tree.levelLanes ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
@@ -49,7 +49,7 @@ theorem ck_args {n : Nat} (hn : NOk n) :
     Ck [.r4] (.block (thashArgs Layout.oA Layout.strideA (3 * n + 32) 4)) := by
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
-theorem ck_out {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r5, .r8, .r9] (Tree.levelOut ⟨n, len⟩) := by
+theorem ck_out {n : Nat} (hn : NOk n) (len : Nat) : Ck [.r4, .r8, .r9] (Tree.levelOut ⟨n, len⟩) := by
   rw [show Tree.levelOut ⟨n, len⟩ = Tree.levelOut ⟨n, 0⟩ from rfl]
   rcases hn with rfl | rfl | rfl <;> exact ⟨_, by taint_decide⟩
 

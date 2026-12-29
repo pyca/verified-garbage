@@ -62,7 +62,6 @@ vg_slhdsa_shake_fors_128f:
 	subs r12, r12, #1
 	bne 20b
 	mov r7, #0
-	mov r11, #0
 21:
 	add r0, r4, r7, lsl #2
 	ldr r6, [r0, #1728]
@@ -81,7 +80,7 @@ vg_slhdsa_shake_fors_128f:
 23:
 	mov r10, #0
 24:
-	add r0, r11, r9
+	add r0, r9, r7, lsl #6
 	add r0, r0, r10
 	add r2, r4, #2752
 	mov r3, #4
@@ -174,7 +173,7 @@ vg_slhdsa_shake_fors_128f:
 	subs r1, r10, #64
 	bne 24b
 	add r3, r8, #16
-	add r0, r11, r9
+	add r0, r9, r7, lsl #6
 	str r9, [r4, #1256]
 	str r0, [r4, #1260]
 	mov r12, #3
@@ -217,7 +216,6 @@ vg_slhdsa_shake_fors_128f:
 	ldr r12, [r1, #12]
 	str r12, [r0, #12]
 	add r8, r8, #112
-	add r11, r11, #64
 	add r7, r7, #1
 	cmp r7, #33
 	bne 21b

@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_ctr:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #1520
 	ldr r12, [sp]
 	mov r12, #0
@@ -44,16 +46,16 @@ vg_sm4_ctr:
 	cmp r7, #0
 	beq 20f
 21:
-	lsr r10, r7, #3
-	cmp r10, #0
+	lsr r3, r7, #3
+	cmp r3, #0
 	bne 22f
-	mov r11, r7
+	mov r10, r7
 	b 23f
 22:
-	mov r11, #8
+	mov r10, #8
 23:
 	add r0, r8, #256
-	mov r1, r11
+	mov r1, r10
 24:
 	ldr r9, [r8, #1492]
 	str r9, [r0, #0]
@@ -68,18 +70,18 @@ vg_sm4_ctr:
 	adds r9, r9, #1
 	rev r9, r9
 	str r9, [r8, #1504]
-	mov r10, #0
-	adc r10, r10, #0
+	mov r3, #0
+	adc r3, r3, #0
 	ldr r9, [r8, #1500]
 	rev r9, r9
-	adds r9, r9, r10
+	adds r9, r9, r3
 	rev r9, r9
 	str r9, [r8, #1500]
-	mov r10, #0
-	adc r10, r10, #0
+	mov r3, #0
+	adc r3, r3, #0
 	ldr r9, [r8, #1496]
 	rev r9, r9
-	adds r9, r9, r10
+	adds r9, r9, r3
 	rev r9, r9
 	str r9, [r8, #1496]
 	ldr r9, [r8, #1492]
@@ -114,29 +116,29 @@ vg_sm4_ctr:
 	ldr r11, [r12, #1436]
 	ldr lr, [r12, #1440]
 	add r0, r8, #256
-	mov r1, r11
+	mov r1, r10
 25:
 	ldr r9, [r6, #0]
-	ldr r10, [r0, #0]
-	eor r9, r9, r10
+	ldr r3, [r0, #0]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r0, #4]
-	eor r9, r9, r10
+	ldr r3, [r0, #4]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r0, #8]
-	eor r9, r9, r10
+	ldr r3, [r0, #8]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r0, #12]
-	eor r9, r9, r10
+	ldr r3, [r0, #12]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	add r0, r0, #16
 	add r6, r6, #16
 	subs r1, r1, #1
 	bne 25b
-	subs r7, r7, r11
+	subs r7, r7, r10
 	bne 21b
 20:
 	ldr r9, [r8, #1492]
@@ -187,10 +189,13 @@ vg_sm4_ctr:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_ctr_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -234,8 +239,8 @@ vg_sm4_ctr_final:
 	mov r7, r8
 21:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -282,5 +287,6 @@ vg_sm4_ctr_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

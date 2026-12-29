@@ -5,6 +5,15 @@
 // gives.
 
 vg_cast5_cbc_encrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #328
 	ldr r12, [sp]
 	mov r12, #0
@@ -26,7 +35,7 @@ vg_cast5_cbc_encrypt_chained:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -39,15 +48,15 @@ vg_cast5_cbc_encrypt_chained:
 	beq 20f
 21:
 	ldr r9, [r8, #40]
-	ldr r10, [r6, #0]
-	eor r9, r9, r10
+	ldr r3, [r6, #0]
+	eor r9, r9, r3
 	str r9, [r8, #40]
 	ldr r9, [r8, #44]
-	ldr r10, [r6, #4]
-	eor r9, r9, r10
+	ldr r3, [r6, #4]
+	eor r9, r9, r3
 	str r9, [r8, #44]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #40
 	mov r3, #1
 	add r12, r8, #56
@@ -105,10 +114,21 @@ vg_cast5_cbc_encrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_cast5_cbc_decrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #328
 	ldr r12, [sp]
 	mov r12, #0
@@ -130,7 +150,7 @@ vg_cast5_cbc_decrypt_chained:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -147,7 +167,7 @@ vg_cast5_cbc_decrypt_chained:
 	ldr r9, [r6, #4]
 	str r9, [r8, #52]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r6, #0
 	mov r3, #1
 	add r12, r8, #56
@@ -155,12 +175,12 @@ vg_cast5_cbc_decrypt_chained:
 	bl {vg_cast5_ecb_decrypt_entry}
 	ldr r12, [sp], #8
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r8, #48]
 	str r9, [r8, #40]
@@ -213,5 +233,7 @@ vg_cast5_cbc_decrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

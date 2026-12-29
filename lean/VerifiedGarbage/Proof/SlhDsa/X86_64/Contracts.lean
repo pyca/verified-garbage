@@ -145,10 +145,11 @@ def heightsOf (s : State) : Nat := (s.gpr .rdx).toNat.log2
 
 /-- What `levels` may change in `scratch`, for `count` nodes at `nodes`:
 `thash4`'s work but its table, frame 4, the fields and messages of the lanes
-`A`, and the nodes, with the 8 after them. -/
+`A`, and the nodes (a last group of four lanes stays in them, as there are at
+least 8). -/
 def levelsChanges (S nodes : Addr) (count : Nat) : List Region :=
   (List.range 4).map (fun k => (⟨at' S (Layout.laneA k + p.n + 16), 16 + 2 * p.n⟩ : Region)) ++
-  [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S (Layout.oFrame 4), 128⟩, ⟨nodes, (count + 8) * p.n⟩]
+  [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S (Layout.oFrame 4), 128⟩, ⟨nodes, count * p.n⟩]
 
 def levelsContract (stack : Nat) : Contract isa where
   pre s :=
@@ -157,9 +158,9 @@ def levelsContract (stack : Nat) : Contract isa where
     Regions stack s S [] ⟨s.gpr .r8, h * p.n⟩ ∧
       (∃ pkSeed a16, Env p s.mem S pkSeed a16) ∧
       (s.gpr .rsi = at' S Layout.oN ∨ s.gpr .rsi = at' S Layout.oRoots) ∧
-      1 ≤ h ∧ (s.gpr .rcx).toNat + h ≤ 14 ∧ (s.gpr .rdx).toNat = 2 ^ h ∧
+      3 ≤ h ∧ (s.gpr .rcx).toNat + h ≤ 14 ∧ (s.gpr .rdx).toNat = 2 ^ h ∧
       (s.gpr .rsi = at' S Layout.oN → ((s.gpr .rdx).toNat + 8) * p.n ≤ 32 * Layout.nodeSlots) ∧
-      (s.gpr .rsi = at' S Layout.oRoots → ((s.gpr .rdx).toNat + 8) * p.n ≤ 1024) ∧
+      (s.gpr .rsi = at' S Layout.oRoots → (s.gpr .rdx).toNat * p.n ≤ 1024) ∧
       (s.gpr .r9).toNat < 2 ^ 32 ∧ (varAt s.mem S 4 5).toNat < 2 ^ 32 ∧ (varAt s.mem S 4 6).toNat < 2 ^ 32 ∧
       (varAt s.mem S 4 7).toNat < 2 ^ 32 ∧ (varAt s.mem S 4 8).toNat < 2 ^ 32
   post s s' :=

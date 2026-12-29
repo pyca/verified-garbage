@@ -106,7 +106,7 @@ theorem winLayQ (hc : CfgOk c) : WinLay (winQ c) (size c) := by
     obtain key : ∀ i ∈ roI ++ otherI, i < WT ∧ i ≠ TMP := by decide
     rw [hK, hMn]; exact Or.inl (sl_lt c (key i hi).1 (key i hi).2)
   · rw [hb, hJ]; simp (disch := decide) only [sl_eq]; show 64 + 8 * c.n * 55 + _ ≤ size c
-    have := size_cases c
+    have := hc.size_cases
     have : 8 * c.n * 55 ≤ 8 * 9 * 55 := Nat.mul_le_mul_right _ (by omega_arith)
     omega_arith
   · intro w hw
@@ -235,7 +235,7 @@ theorem winMulWith_ok {pa : Option AddFn} (window : Prog isa)
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
-  have hsz := size_cases c
+  have hsz := hc.size_cases
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_arith)

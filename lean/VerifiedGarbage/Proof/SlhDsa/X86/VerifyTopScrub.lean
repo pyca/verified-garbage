@@ -2,6 +2,10 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.SlhDsa.X86.VerifyTopMain
 public import VerifiedGarbage.Proof.SlhDsa.X86.KeyGenScrub
 public import VerifiedGarbage.Proof.SlhDsa.X86.Instances
@@ -52,6 +56,10 @@ theorem verifyOut (p : Params) (stack : Nat) :
     match vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
+/-- The contract reads the memory only within the buffers. -/
+theorem verify_local (p : Params) {M : ISA} (A : Abi M) : LocalContract A (verifySig p) fun n => verifyContract p A n := by
+  entry_local [verifySig]
+
 /-- `vg_slhdsa_shake_*_verify` as emitted, from `forsPk`'s and `xmssPk`'s `Verified`. -/
 theorem verify_scrubbed_of {p : Params} (hP : PS3 p) (module name : String) {f : Impl.SlhDsa.X86.Shake.Fns}
     {g : Impl.SlhDsa.X86.Verify.VFns} {stk : Nat} (hstk : stk ≤ 64)
@@ -61,7 +69,9 @@ theorem verify_scrubbed_of {p : Params} (hP : PS3 p) (module name : String) {f :
     (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) (hsuX : stackUse (Impl.SlhDsa.X86.Verify.xmssPk p f) ≤ stk)
     (hfpF : noFp (Impl.SlhDsa.X86.Verify.forsPk p f) = true) (hfpX : noFp (Impl.SlhDsa.X86.Verify.xmssPk p f) = true)
     (hs : scrubFSide (Impl.SlhDsa.X86.Verify.verify p f g) [] 92 = true) :
-    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify p f g) (verifyContract p X86.abi 92) 32 :=
+    VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify p f g) (verifyContract p X86.abi (92 + 48)) 32 :=
+  framedWipedOf (verify_local p X86.abi) (by rcases hP with rfl | rfl | rfl <;> x86_frame_sat)
+    (hc := (Frameable.of_scrub hs (writesSp_of_noSp (verify_nosp hP hspF hspX))).scrubAll _) (hm := rfl) (hp := rfl) <|
   verifiedScrubbedAll (api := verifyApi p module name)
     { code := Impl.SlhDsa.X86.Verify.verify p f g
       verified := verify_verified hP hstk hvF hspF hsuF hvX hspX hsuX hfpF hfpX
@@ -73,7 +83,7 @@ theorem verifyFn_spSafe {p : Params} (hP : PS3 p) {f : Impl.SlhDsa.X86.Shake.Fns
     {g : Impl.SlhDsa.X86.Verify.VFns} (hspF : NoSp (Impl.SlhDsa.X86.Verify.forsPk p f))
     (hspX : NoSp (Impl.SlhDsa.X86.Verify.xmssPk p f)) :
     (Impl.SlhDsa.X86.Fn.verify p f g).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (writesSp_of_noSp (verify_nosp hP hspF hspX))
+  X86.Scrub.framedWiped_spSafe <| scrubAll_spSafe (writesSp_of_noSp (verify_nosp hP hspF hspX))
 
 /-! ## Over any `thash4` -/
 
@@ -104,7 +114,7 @@ theorem verify_side {p : Params} (hp : PS3 p) (T : Thash4Impl p.family p.n) (set
 residue. -/
 theorem verify_scrubbed {p : Params} (hp : PS3 p) (T : Thash4Impl p.family p.n) (module name set : String) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify p (Inst.fnsOf p T set) (vfnsOf T set))
-      ((verifyApi p module name).contract X86.abi 92) 32 := by
+      ((verifyApi p module name).contract X86.abi (92 + 48)) 32 := by
   have := Inst.stack_le hp T
   exact verify_scrubbed_of hp module name (stk := T.stack + 36) (by omega) (Inst.forsPk_verified hp T set)
     (Inst.forsPk_nosp T set) (Inst.forsPk_stackUse T set) (Inst.xmssPk_verified hp T set)
@@ -119,7 +129,7 @@ theorem verify_spSafeFn {p : Params} (hp : PS3 p) (T : Thash4Impl p.family p.n) 
 
 theorem verify128s_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify shake_128s (Inst.fnsOf shake_128s T "128s")
-      (vfnsOf T "128s")) (verifyShake_128sApi.contract X86.abi 92) 32 :=
+      (vfnsOf T "128s")) (verifyShake_128sApi.contract X86.abi (92 + 48)) 32 :=
   verify_scrubbed (.inl rfl) T "slhdsa_shake_128s" "SLH-DSA-SHAKE-128s" "128s"
 
 theorem verify128s_spSafe (T : Thash4Impl .shake 16) :
@@ -129,7 +139,7 @@ theorem verify128s_spSafe (T : Thash4Impl .shake 16) :
 
 theorem verify128f_scrubbed (T : Thash4Impl .shake 16) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify shake_128f (Inst.fnsOf shake_128f T "128f")
-      (vfnsOf T "128f")) (verifyShake_128fApi.contract X86.abi 92) 32 :=
+      (vfnsOf T "128f")) (verifyShake_128fApi.contract X86.abi (92 + 48)) 32 :=
   verify_scrubbed (.inr (.inl rfl)) T "slhdsa_shake_128f" "SLH-DSA-SHAKE-128f" "128f"
 
 theorem verify128f_spSafe (T : Thash4Impl .shake 16) :
@@ -139,7 +149,7 @@ theorem verify128f_spSafe (T : Thash4Impl .shake 16) :
 
 theorem verify256s_scrubbed (T : Thash4Impl .shake 32) :
     VerifiedScrubbed X86.target (Impl.SlhDsa.X86.Fn.verify shake_256s (Inst.fnsOf shake_256s T "256s")
-      (vfnsOf T "256s")) (verifyShake_256sApi.contract X86.abi 92) 32 :=
+      (vfnsOf T "256s")) (verifyShake_256sApi.contract X86.abi (92 + 48)) 32 :=
   verify_scrubbed (.inr (.inr rfl)) T "slhdsa_shake_256s" "SLH-DSA-SHAKE-256s" "256s"
 
 theorem verify256s_spSafe (T : Thash4Impl .shake 32) :

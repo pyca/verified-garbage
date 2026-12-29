@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Ffdh.ParameterPublic
 public import VerifiedGarbage.Proof.Ffdh.X86.PSearch.Exits
 public import VerifiedGarbage.Impl.Ffdh.X86.ParamSearch
@@ -883,8 +884,8 @@ theorem sat_table : Abi.constsHeld satState.mem (fun name => (satState.syms name
     ite_eq_right_of_eq_false _ _ (eq_false (far 0x6008 (by decide))), ite_eq_right_of_eq_false _ _ (eq_false (far 0x6010 (by decide))),
     ite_eq_right_of_eq_false _ _ (eq_false (far 0x6012 (by decide)))]
 
-theorem satisfiable : ∃ s, contract.pre s := by
-  refine ⟨satState, ?_⟩
+theorem satisfiable : ∃ s, contract.pre s ∧ Room 8192 s := by
+  refine ⟨satState, ?_, by decide⟩
   sig_pre [contract, Proof.Ffdh.sievedParameterSearchAskedContract, Spec.Ffdh.parameterSearchSig, abi,
     argSlots, argVal, argBytes, Abi.withConsts, VG.Impl.RsaKeyGen.TrialTable32.consts, stackBelow]
   simp only [sat_arguments 0 (by decide), sat_arguments 1 (by decide), sat_arguments 2 (by decide),
@@ -901,6 +902,6 @@ theorem satisfiable : ∃ s, contract.pre s := by
     | rfl
 
 theorem verified : Verified target Impl.Ffdh.X86.ParamSearch.code contract :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.PSearch

@@ -87,17 +87,17 @@ theorem rot1_check : kCheck keyRot1 4 kw rot1G = true := by decide +kernel
 theorem rot2_check : kCheck keyRot2 4 kw rot2G = true := by decide +kernel
 theorem spread_check : kCheck keySpread 8 q spreadG = true := by decide +kernel
 
-theorem keyRegs_keep : ∀ r, r ∉ orthoWrites →
+theorem keyRegs_keep : ∀ r, r ∉ keyLinWrites →
     ((keyLoad ++ key63 ++ keyRot1 ++ keyRot2 ++ keySpread).all fun i => !clobbers i r) = true := by
   intro r; cases r <;> decide +kernel
 
 theorem kLin_ok {is : List Instr} {n : Nat} {r : Nat → Reg} {g : Nat → Nat → List Nat}
     (hchk : kCheck is n r g = true)
-    (hk : ∀ r, r ∉ orthoWrites → (is.all fun i => !clobbers i r) = true) (s : State) :
+    (hk : ∀ r, r ∉ keyLinWrites → (is.all fun i => !clobbers i r) = true) (s : State) :
     ∃ s', runBlock isa is s = some s' ∧
       (∀ j < n, ∀ x < 32, (s'.gpr (r j)).getLsbD x = Straight.xorBits (fun c => s.gpr (kw c)) (g j x)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   obtain ⟨s', hs', hout, hrd, hwr, hsp, hoth, hfr⟩ := linear_ok hchk (noMem_ok s) (fun c => s.gpr (kw c))
     (fun r i hri => by
       simp only [kwIns, List.mem_map, List.mem_range, Prod.mk.injEq] at hri
@@ -111,7 +111,7 @@ theorem kLin_ok {is : List Instr} {n : Nat} {r : Nat → Reg} {g : Nat → Nat �
 theorem rot1_ok (s : State) : ∃ s', runBlock isa keyRot1 s = some s' ∧
       (∀ f v, KW f (fun c => s.gpr (kw c)) v → KW (f + 1) (fun c => s'.gpr (kw c)) v) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   obtain ⟨s', h1, h2, h3⟩ := kLin_ok rot1_check (fun r hr => by
     have := keyRegs_keep r hr; simp only [List.all_append, Bool.and_eq_true] at this; exact this.1.1.2) s
   refine ⟨s', h1, fun f v hv i hi j hj => ?_, h3⟩
@@ -126,7 +126,7 @@ theorem rot1_ok (s : State) : ∃ s', runBlock isa keyRot1 s = some s' ∧
 theorem rot2_ok (s : State) : ∃ s', runBlock isa keyRot2 s = some s' ∧
       (∀ f v, KW f (fun c => s.gpr (kw c)) v → KW (f + 2) (fun c => s'.gpr (kw c)) v) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   obtain ⟨s', h1, h2, h3⟩ := kLin_ok rot2_check (fun r hr => by
     have := keyRegs_keep r hr; simp only [List.all_append, Bool.and_eq_true] at this; exact this.1.2) s
   refine ⟨s', h1, fun f v hv i hi j hj => ?_, h3⟩
@@ -139,7 +139,7 @@ theorem rot2_ok (s : State) : ∃ s', runBlock isa keyRot2 s = some s' ∧
 theorem spread_ok (s : State) : ∃ s', runBlock isa keySpread s = some s' ∧
       (∀ f v, KW f (fun c => s.gpr (kw c)) v → KeyRel f (Q s') v) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   obtain ⟨s', h1, h2, h3⟩ := kLin_ok spread_check (fun r hr => by
     have := keyRegs_keep r hr; simp only [List.all_append, Bool.and_eq_true] at this; exact this.2) s
   refine ⟨s', h1, fun f v hv b hb i hi => byte_ext fun j hj => ?_, h3⟩
@@ -154,7 +154,7 @@ theorem spread_ok (s : State) : ∃ s', runBlock isa keySpread s = some s' ∧
 theorem xor63_ok (s : State) : ∃ s', runBlock isa key63 s = some s' ∧
       (∀ f v, KW f (fun c => s.gpr (kw c)) v → KW f (fun c => s'.gpr (kw c)) fun i => v i ^^^ 0x63) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   have hc : (0x6363 : BitVec 16) ++ (BitVec.setWidth 32 (0x6363 : BitVec 16)).extractLsb' 0 16 =
       (0x63636363 : BitVec 32) := by decide
   let s₂ : State := (s.setReg t0 ((0x6363 : BitVec 16).setWidth 32)).setReg t0 0x63636363
@@ -218,7 +218,7 @@ theorem keyLoad_ok {s : State} {b : BitVec 32} {len off : Nat}
     ∃ s', runBlock isa keyLoad s = some s' ∧
       (∀ c < 4, s'.gpr (kw c) = s.mem.readW (wordAddr (s.gpr .r12) c) 32) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
-      (∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r) := by
+      (∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r) := by
   obtain ⟨e', he, hpost⟩ := of_check _ _ _ keyLoad_check
   have hok : Ok loadCfg s := Ok.of_ext hr hfit hb (by simp [loadCfg]; omega_arith) rfl
   let V : Nat → BitVec 32 := fun k => s.mem.readW (wordAddr (s.gpr .r12) k) 32
@@ -367,7 +367,7 @@ theorem KInv.sched {s₀ : State} {b sc : BitVec 32} {R : Nat} {w : List Byte} (
   omega_arith
 
 theorem keyWrites_not (r : Reg) (hr : r ∉ keyWrites) :
-    r ∉ orthoWrites ∧ r ≠ .r12 ∧ r ≠ kp ∧ r ≠ .lr := by
+    r ∉ keyLinWrites ∧ r ≠ .r12 ∧ r ≠ kp ∧ r ≠ .lr := by
   revert hr; cases r <;> decide
 
 theorem keyAddr_pred (b : BitVec 32) {R j : Nat} (hR : R ≤ 14) (hj : 0 < j) (hjR : j ≤ R) :
@@ -398,7 +398,7 @@ theorem test_two : ∀ j < 15, (BitVec.ofNat 32 j &&& 2) - 0 = 0 ↔ j / 2 % 2 =
 /-- A round key's words during its setup, from `s`. -/
 structure KM (s : State) (f : Nat) (v : Nat → Byte) (s' : State) : Prop where
   words : KW f (fun c => s'.gpr (kw c)) v
-  keep : ∀ r, r ∉ orthoWrites → s'.gpr r = s.gpr r
+  keep : ∀ r, r ∉ keyLinWrites → s'.gpr r = s.gpr r
   mem : s'.mem = s.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -420,7 +420,7 @@ theorem KM.layer {s : State} {f f' : Nat} {v v' : Nat → Byte} {is : List Instr
     (hl : ∃ s'', runBlock isa is s' = some s'' ∧
       (KW f (fun c => s'.gpr (kw c)) v → KW f' (fun c => s''.gpr (kw c)) v') ∧
       s''.rd = s'.rd ∧ s''.wr = s'.wr ∧ s''.sp = s'.sp ∧ s''.mem = s'.mem ∧
-      (∀ r, r ∉ orthoWrites → s''.gpr r = s'.gpr r)) : WP isa (.block is) s' (KM s f' v') := by
+      (∀ r, r ∉ keyLinWrites → s''.gpr r = s'.gpr r)) : WP isa (.block is) s' (KM s f' v') := by
   obtain ⟨s'', h1, h2, h3, h4, h5, h6, h7⟩ := hl
   exact WP.of_runBlock ⟨s'', h1, h2 h.words, fun r hr => (h7 r hr).trans (h.keep r hr), h6.trans h.mem,
     h3.trans h.rd, h4.trans h.wr, h5.trans h.sp⟩
@@ -540,7 +540,7 @@ theorem keyFront_ok {s₀ : State} {b sc : BitVec 32} {R : Nat} {w : List Byte} 
   obtain ⟨s₃, hs₃, hk₃, hrd₃, hwr₃, hsp₃, hm₃, hoth₃⟩ := spread_ok s₂
   refine WP.of_runBlock ⟨s₃, hs₃, ?_⟩
   have hbs : KeyRel j (Q s₃) (rkByte w j) := hk₃ _ _ h₂.words
-  have keep₃ : ∀ r, r ∉ orthoWrites → s₃.gpr r = s.gpr r := fun r hr => (hoth₃ r hr).trans (h₂.keep r hr)
+  have keep₃ : ∀ r, r ∉ keyLinWrites → s₃.gpr r = s.gpr r := fun r hr => (hoth₃ r hr).trans (h₂.keep r hr)
   have m₃ : s₃.mem = s.mem := hm₃.trans h₂.mem
   -- Store it.
   have hkp₃ : s₃.gpr kp = keyAddr b R j := by rw [keep₃ kp (by decide), hi.kp]
@@ -876,13 +876,13 @@ theorem sep_ctr_slot {b c : BitVec 32} (hd : Region.Disjoint ⟨State.addr c, 16
 theorem ctrSetup_wp {s : State} {b c : BitVec 32} (hp : PSetup s b c) (hb : s.gpr .r12 = b)
     {is : List Instr} {Q : State → Prop}
     (h : ∀ s', s'.mem = setupMem s.mem (State.addr b) (State.addr c) (stackArg s 0) →
-      (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
+      (∀ r, r ≠ t0 → r ≠ .lr → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       WP isa (.block is) s' Q)
     (hsp : InRegions (s.rd ++ s.wr) (stackArgAddr s 0) 4) :
     WP isa (.block (([.ldr t0 .r2 0, .str t0 .r12 (4 * cW 0), .ldr t0 .r2 4, .str t0 .r12 (4 * cW 1),
       .ldr t0 .r2 8, .str t0 .r12 (4 * cW 2),
       .ldr t0 .r2 12, .rev t0 t0, .str t0 .r12 (4 * cNum),
-      .ldrSp t1 0, .dp .add t0 t0 (.reg t1), .rev t0 t0, .str t0 .r2 12] : List Instr) ++ is)) s Q := by
+      .ldrSp .lr 0, .dp .add t0 t0 (.reg .lr), .rev t0 t0, .str t0 .r2 12] : List Instr) ++ is)) s Q := by
   have hfit := hp.fit
   have hfitC := hp.fitC
   obtain ca : ∀ {k : Nat}, k < 16 → ∀ s' : State, s'.gpr .r2 = c →
@@ -1174,6 +1174,9 @@ theorem argAddr_one (s : State) (h : s.sp.toNat + 8 ≤ 2 ^ 32) :
   simp only [stackArgAddr]
   rw [show (4 * 0 : Nat) = 0 from rfl, BitVec.add_zero, addr_add (by omega_arith)]
 
+theorem argOne_sub {s : State} (hsp : s.sp.toNat + 8 ≤ 2 ^ 32) : Region.Sub ⟨stackArgAddr s 1, 4⟩ (argR s) := by
+  rw [argAddr_one s hsp]; exact VG.Offset.sub_base _ (by decide)
+
 theorem arg_in {s : State} (hsp : s.sp.toNat + 8 ≤ 2 ^ 32) (hr : argR s ∈ s.rd) {i : Nat} (hi : i < 2) :
     InRegions (s.rd ++ s.wr) (stackArgAddr s i) 4 := by
   refine ⟨argR s, List.mem_append_left _ hr, ?_⟩
@@ -1216,7 +1219,7 @@ theorem dstSave_wp {to : Bool} {s : State} {b : BitVec 32} (hb : s.gpr sb = b)
     {is : List Instr} {P : State → Prop}
     (h : ∀ s', s'.mem = (if to then s.mem.writeW (slotA (State.addr b) dstSlot)
         (s.mem.readW (slotA (State.addr b) 34) 32) else s.mem) →
-      (∀ r, r ≠ kp → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
+      (∀ r, r ≠ .lr → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       WP isa (.block is) s' P) :
     WP isa (.block (dstSave to ++ is)) s P := by
   cases to
@@ -1237,7 +1240,7 @@ abbrev CtrResult (to : Bool) (s₀ s' : State) : Prop :=
         Nat.repeat Spec.Gcm.inc32 (nB s₀) (Spec.Gcm.blockAt s₀.mem (State.addr (s₀.gpr .r2)))
 
 private abbrev afterKeys (to : Bool) : Prog isa :=
-  .seq (.block (keyDone ++ dstSave to ++ ([.cmp .r11 (.imm 0)] : List Instr)))
+  .seq (.block (keyDone ++ dstSave to ++ ([.cmp .r12 (.imm 0)] : List Instr)))
     (.seq (.ite .eq (.block []) (.loop (groupG to) .ne)) (.block (.ldrSp .r12 4 :: restoreRegs .r12)))
 
 /-- Keep the saved public destination at the key-expansion boundary. The round keys
@@ -1398,15 +1401,15 @@ private theorem correctStages {to : Bool} {s₀ : State} (hp : Pre to s₀) :
   obtain sp₁₂ : s₁₂.sp = s₀.sp := by rw [u₁₂.sp, u₁₁.sp, sp₁₀]
   obtain m₁₂ : s₁₂.mem = s₈.mem := by rw [u₁₂.mem, u₁₁.mem, m₁₀]
   refine dstSave_wp b₁₂ (by rw [u₁₂.wr, u₁₁.wr, wr₁₀]; exact hwS) hfit fun s₁₂' mD gD rdD wrD spD => ?_
-  obtain n₁₂' : s₁₂'.gpr .r11 = stackArg s₀ 0 := by
+  obtain n₁₂' : s₁₂'.gpr .r12 = stackArg s₀ 0 := by
     rw [gD _ (by decide), u₁₂.other _ (by decide), u₁₁.gpr, m₁₀, argv s₈ sp₈ f₀₈ 0 (by omega_arith)]
   refine wp_cmp (op2_imm (by decide)) fun s₁₃ f₁₃ z₁₃ => WP.block_nil ?_
-  obtain n₁₃ : s₁₃.gpr .r11 = stackArg s₀ 0 := by rw [f₁₃.gpr, n₁₂']
+  obtain n₁₃ : s₁₃.gpr .r12 = stackArg s₀ 0 := by rw [f₁₃.gpr, n₁₂']
   obtain b₁₃ : s₁₃.gpr sb = b := by rw [f₁₃.gpr, gD _ (by decide), b₁₂]
   obtain d₁₃ : s₁₃.gpr .r10 = dP s₀ := by
     rw [f₁₃.gpr, gD _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr,
       u₉.other _ (by decide), d₈.keep _ (by decide), r8₇]
-  obtain k₁₃ : s₁₃.gpr .r12 = b + BitVec.ofNat 32 (lastKey - 32 * R) := by
+  obtain k₁₃ : s₁₃.gpr kp = b + BitVec.ofNat 32 (lastKey - 32 * R) := by
     rw [f₁₃.gpr, gD _ (by decide), u₁₂.other _ (by decide), u₁₁.other _ (by decide),
       u₁₀.other _ (by decide), u₉.gpr, d₈.kp]
     simp only [keyAddr, Nat.sub_zero, BitVec.sub_add_cancel]
@@ -1458,6 +1461,10 @@ private theorem correctStages {to : Bool} {s₀ : State} (hp : Pre to s₀) :
       mode := hp.mode
       sepS := hp.dXS
       sep := hp.dDS
+      argIn := by rw [rd₁₃, wr₁₃, stackArgAddr, sp₁₃]; exact argIn 1 (by omega_arith)
+      arg := by rw [stackArgAddr, sp₁₃]; exact argv s₁₃ sp₁₃ f₀₁₃ 1 (by omega_arith)
+      argT := by rw [stackArgAddr, sp₁₃]; exact (hp.dDA.sub_right (argOne_sub hfit8)).symm
+      argB := by rw [stackArgAddr, sp₁₃]; exact (argB (by omega_arith)).sub_left (argOne_sub hfit8)
       rounds := hp.rounds
       keys := fun j hj => keyRel_congr (d₈.keys j hj) fun k hk => by
         rw [fD.readW (key_contains hfit hR14 hj hk) (fun r hr => by
@@ -1701,7 +1708,7 @@ private abbrev keyPrefix : Prog isa :=
   .seq (.block (prologue ++ keySetup)) (.loop keyBody .ne)
 
 private def τKeys : VG.Arm.Taint.T :=
-  { τTo with regs := @RegSet.ofList Reg VG.Arm.Taint.instRegIdxReg [.r8, .r9, .r11, .r12, .lr], flags := true, bases := [] }
+  { τTo with regs := @RegSet.ofList Reg VG.Arm.Taint.instRegIdxReg [.r8, .r9, .r10, .r12, .lr], flags := true, bases := [] }
 
 private def τSaved : VG.Arm.Taint.T := { τKeys with slots := [(2,136,4)] }
 

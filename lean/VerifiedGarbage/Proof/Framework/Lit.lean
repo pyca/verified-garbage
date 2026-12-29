@@ -196,20 +196,35 @@ meta partial def reaches (targets : NameSet) (mods : Array Name) (first : Nat) (
   return r
 
 /-- `e` with the applications of the constants `p` holds of unfolded, again
-in what they unfold to. A plain `Expr.replace`, which visits each shared
-subterm once: the goals of `rw_lit` carry large literals (a hint of
-`taint_decide`) that have nothing to unfold. -/
+in what they unfold to, but not in the subterms `stop` holds of. Each distinct
+subterm is visited once and what it becomes is one object, also across what
+different constants unfold to: a function's code is in many of them, and
+whatever walks the result walks each copy again. -/
 meta partial def unfoldWhere (env : Environment) (p : Name → Bool) (e : Expr)
     (stop : Expr → Bool := fun _ => false) : Expr :=
-  e.replace fun t => if stop t then some t else match t.getAppFn with
-    | .const c ls =>
-      if p c then match env.find? c with
-        | some (.defnInfo d) =>
-          some (unfoldWhere env p ((d.value.instantiateLevelParams d.levelParams ls).betaRev
-            t.getAppRevArgs) stop)
-        | _ => none
-      else none
-    | _ => none
+  (go e).run' {}
+where
+  go (t : Expr) : StateM (Std.HashMap Expr Expr) Expr := do
+    if t.isAtomic && !t.isConst then return t
+    if let some r := (← get)[t]? then return r
+    let r ← if stop t then pure t else
+      match unfold? t with
+      | some u => go u
+      | none => match t with
+        | .app f a => do pure (t.updateApp! (← go f) (← go a))
+        | .lam _ d b _ => do pure (t.updateLambdaE! (← go d) (← go b))
+        | .forallE _ d b _ => do pure (t.updateForallE! (← go d) (← go b))
+        | .letE _ d v b _ => do pure (t.updateLetE! (← go d) (← go v) (← go b))
+        | .mdata _ b => do pure (t.updateMData! (← go b))
+        | .proj _ _ b => do pure (t.updateProj! (← go b))
+        | _ => pure t
+    modify (·.insert t r)
+    return r
+  unfold? (t : Expr) : Option Expr := do
+    let .const c ls := t.getAppFn | none
+    guard (p c)
+    let some (.defnInfo d) := env.find? c | none
+    return (d.value.instantiateLevelParams d.levelParams ls).betaRev t.getAppRevArgs
 
 /-- The maximal closed subterms of `e` whose head is a definition that leads
 to code with a literal (`reaches`), or one of them, given the names of the
@@ -1065,6 +1080,260 @@ meta def reduceStatic (e : Expr) : MetaM Expr :=
     let v := s.getArg! (p.numParams + p.i)
     return .visit (v.beta (args.extract (p.numParams + 1) args.size)))
 
+/-! Structural recursion is compiled to `T.brecOn`, which at every step makes the pair of the value and of the values on
+all smaller terms, for the function's `match` to take the calls' values from. The recursor with the values on the parts
+themselves, in the cases it splits into anyway, takes the kernel a half to a fifth of the time: `byRecursor` gives a
+function so, and `kernel_fn` declares that. -/
+
+/-- The constructor and its arguments that `e` is. -/
+meta def ctor? (env : Environment) (e : Expr) : Option (Name × Array Expr) :=
+  match e.getAppFn with
+  | .const n _ => match env.find? n with
+    | some (.ctorInfo _) => some (n, e.getAppArgs)
+    | _ => none
+  | _ => none
+
+/-- The types of the arguments of a function of type `t`. -/
+meta def binders : Expr → List Expr
+  | .forallE _ t b _ => t :: binders b
+  | _ => []
+
+/-- A split of a value of an inductive type without indices, by `casesOn` or the recursor: the type, where the value and
+the first case are among the arguments, and how many arguments each case takes. -/
+meta def split? (env : Environment) (e : Expr) : Option (InductiveVal × Nat × Nat × List Nat) := do
+  let .const n _ := e.getAppFn | none
+  guard (n matches .str _ "casesOn" || n matches .str _ "rec")
+  let some (.inductInfo v) := env.find? n.getPrefix | none
+  let some (.recInfo rv) := env.find? (n.getPrefix ++ `rec) | none
+  let k := v.ctors.length
+  guard (v.numIndices == 0 && rv.numMotives == 1 && e.getAppNumArgs ≥ v.numParams + 2 + k)
+  if n matches .str _ "casesOn" then
+    return (v, v.numParams + 1, v.numParams + 2, rv.rules.map (·.nfields))
+  else
+    let minors := (List.range k).map fun i => (((binders rv.type)[v.numParams + 1 + i]?).getD (mkConst ``Nat)).getForallArity
+    return (v, v.numParams + 1 + k, v.numParams + 1, minors)
+
+/-- A split of a constructor, by its case. -/
+meta def iota? (env : Environment) (e : Expr) : Option Expr := do
+  let (v, m, f, _) ← split? env e
+  let args := e.getAppArgs
+  let (c, as) ← ctor? env args[m]!
+  let i ← v.ctors.idxOf? c
+  let fs := as.extract v.numParams as.size
+  let rest := args.extract (v.numParams + 2 + v.ctors.length) args.size
+  if e.getAppFn.constName! matches .str _ "casesOn" then
+    return mkAppN (args[f + i]!.beta fs) rest
+  else
+    let some (.recInfo rv) := env.find? e.getAppFn.constName! | none
+    return mkAppN ((rv.rules[i]!.rhs.instantiateLevelParams rv.levelParams e.getAppFn.constLevels!).beta
+      (args.extract 0 (v.numParams + 1 + v.ctors.length) ++ fs)) rest
+
+/-- A split that `dropBelow` gave the cases the arguments after it. -/
+meta def mkPushed (e : Expr) : Expr := .mdata (KVMap.empty.setBool `pushed true) e
+
+/-- `e` with the splits of constructors and the projections of pairs of values of recursive calls evaluated, and the
+arguments that a split's cases take after it given to the cases. -/
+meta partial def dropBelow (env : Environment) (deps : List (Expr × Expr × Expr)) (e : Expr) : Expr :=
+  if e.isHeadBetaTarget then dropBelow env deps e.headBeta else
+  match e with
+  | .mdata d b => if d.contains `pushed then .mdata d (dropBelow env deps b) else dropBelow env deps b
+  | .lam n t b bi => .lam n t (dropBelow env deps b) bi
+  | .letE n t v b nd => .letE n t (dropBelow env deps v) (dropBelow env deps b) nd
+  | .proj s i b =>
+    let b := dropBelow env deps b
+    if b.isAppOfArity ``PProd.mk 4 then b.getArg! (i + 2) else .proj s i b
+  | .app .. =>
+    let f := e.getAppFn
+    let args := e.getAppArgs
+    let other (_ : Unit) := mkAppN (dropBelow env deps f) (args.map (dropBelow env deps))
+    let unfold (d : DefinitionVal) (ls : List Level) := dropBelow env deps ((d.value.instantiateLevelParams d.levelParams ls).beta args)
+    match f with
+    | .mdata _ f => dropBelow env deps (f.beta args)
+    | .const n ls =>
+      if isMatcherCore env n then
+        match Match.Extension.getMatcherInfo? env n, env.find? n with
+        | some info, some (.defnInfo d) =>
+          let ds := args.extract info.getFirstDiscrPos (info.getFirstDiscrPos + info.numDiscrs)
+          if args.size ≥ info.arity && (args.size > info.arity || ds.any fun d => (ctor? env d).isSome) then unfold d ls else other ()
+        | _, _ => other ()
+      else if n.isStr && n.getString!.startsWith "_sparseCasesOn" then
+        match env.find? n with
+        | some (.defnInfo d) => if args.size < d.value.getNumHeadLambdas then other () else unfold d ls
+        | _ => other ()
+      else if let some e := iota? env e then dropBelow env deps e
+      else if let some (v, m, f₀, fields) := split? env e then
+        let k := v.ctors.length
+        let extra := args.extract (v.numParams + 2 + k) args.size
+        if extra.isEmpty || k > 16 then other () else
+        match args[v.numParams]! with
+        | .lam x t b bi =>
+          match (List.range extra.size).foldl (fun (b : Option Expr) i => b.bind fun b =>
+              match (List.range 8).foldl (fun b _ => b.headBeta) b with
+              | .forallE _ _ r _ => some (r.instantiate1 (extra[i]!.liftLooseBVars 0 1))
+              | _ => none) (some b) with
+          | some b =>
+            let nf (c : Name) : Nat := match env.find? c with
+              | some (.ctorInfo c) => c.numFields
+              | _ => 0
+            -- (Not the values of a recursion, of another type then: by `casesOn`.)
+            let dep := deps.find? (·.1 == args[m]!)
+            let rec go (c : Name) (nf ih : Nat) (depth : Nat) (e : Expr) : Option Expr :=
+              match nf, ih, e with
+              | nf + 1, _, .lam x t b bi => (go c nf ih (depth + 1) b).map fun b => .lam x t b bi
+              | 0, ih + 1, .lam _ _ b _ => if b.hasLooseBVar 0 then none else go c 0 ih depth (b.lowerLooseBVars 1 1)
+              | 0, 0, e => some (match dep with
+                | none => e.beta (extra.map (·.liftLooseBVars 0 depth))
+                | some (_, r, V) =>
+                  let vars := (List.range depth).toArray.map fun i => .bvar (depth - 1 - i)
+                  let ct := mkAppN (mkConst c ls.tail) (args.extract 0 v.numParams ++ vars)
+                  .lam `r (V.beta #[ct]) (((e.beta (extra.map (·.liftLooseBVars 0 depth))).liftLooseBVars 0 1).abstract #[r]) .default)
+              | _, _, _ => none
+            match (List.range k).mapM fun i => go v.ctors[i]! (nf v.ctors[i]!) (fields[i]! - nf v.ctors[i]!) 0 args[f₀ + i]! with
+            | some minors =>
+              let (b, last) := match dep with
+                | none => (b.headBeta, #[])
+                | some (_, r, V) => (.forallE `r (V.beta #[.bvar 0]) (b.headBeta.liftLooseBVars 0 1) .default, #[r])
+              let args' := args.extract 0 v.numParams ++ #[.lam x t b bi, args[m]!] ++ minors ++ last
+              mkPushed <| mkAppN (mkConst (v.name ++ `casesOn) ls) (args'.map (dropBelow env deps))
+            | none => other ()
+          | none => other ()
+        | _ => other ()
+      else other ()
+    | _ => other ()
+  | _ => e
+
+/-- Calls `r z …` of the results `rs` of the recursion by `nextK`. -/
+meta def putNext (rs : Array Expr) (e : Expr) : MetaM Expr :=
+  Core.transform e (post := fun t => do
+    unless t.isApp && isValue t.getAppFn do return .done t
+    -- `r z …`: the first argument
+    let r := t.getAppFn
+    let .forallE _ a b _ := (← whnf (← inferType r)) | return .done t
+    if b.hasLooseBVars then return .done t
+    let args := t.getAppArgs
+    let u ← getLevel a
+    let v ← getLevel b
+    unless u == .succ .zero && v == .succ .zero do return .done t
+    return .done (mkAppN (mkApp4 (mkConst ``nextK) a b r args[0]!) (args.extract 1 args.size)))
+where
+  isValue : Expr → Bool
+    | .proj _ _ e => isValue e
+    | e => rs.contains e
+
+/-- `e` without the marks. -/
+meta partial def unmark (e : Expr) : Expr := e.replace fun
+  | .mdata _ e => some (unmark e)
+  | _ => none
+
+/-- That `l = r`, for `r` from `l` by `dropBelow`, by cases of what the splits marked are of. -/
+meta partial def byCases (l r : Expr) : MetaM Expr := do
+  let env ← getEnv
+  match r with
+  | .lam x t b bi => withLocalDecl x bi t fun x => do
+      mkFunExt (← mkLambdaFVars #[x] (← byCases (l.beta #[x]) (b.instantiate1 x)))
+  | _ =>
+    let some s := r.find? fun e => e.isMData && !e.hasLooseBVars
+      | mkExpectedTypeHint (← mkEqRefl r) (← mkEq l r)
+    let s := s.mdataExpr!
+    let some (v, m, _, _) := split? env s | throwError "not a split"
+    if v.ctors.length > 16 then throwError "too many cases"
+    let args := s.getAppArgs
+    let g := args[m]!
+    let mot ← kabstract (← mkEq l r) g
+    let ps := args.extract 0 v.numParams
+    let us := s.getAppFn.constLevels!.tail
+    let minors ← v.ctors.mapM fun c => do
+      forallTelescope (← instantiateForall (← inferType (mkConst c us)) ps) fun fs _ => do
+        let some (_, l, r) := (mot.instantiate1 (mkAppN (mkConst c us) (ps ++ fs))).eq? | throwError "not an equation"
+        -- The splits of the constructor are their cases.
+        let r := r.replace fun e => if e.isMData then (iota? env e.mdataExpr!).map (·.headBeta) else none
+        mkLambdaFVars fs (← byCases l r)
+    return mkAppN (mkConst (v.name ++ `casesOn) (.zero :: us)) (ps ++ #[.lam `t (← inferType g) mot .default, g] ++ minors.toArray)
+
+/-- A function that structural recursion defines, `fun xs => T.brecOn x F …`, by the recursor, and the proof that they
+are equal. `F` takes the values of all the calls on smaller terms, `T.below`: the function's own cases are given what
+they use of them. With `deep` they are given the values on the terms' parts, theirs, and so on (`T.brecOn.go`); without,
+only the values on the parts, and there is none for a function that uses another. -/
+meta def byRecursor (deep : Bool) (value : Expr) : MetaM (Option (Expr × Expr)) := do
+  let env ← getEnv
+  lambdaTelescope value fun xs e => do
+    let .const (.str T "brecOn") ls := e.getAppFn | return none
+    let some (.inductInfo v) := env.find? T | return none
+    let some (.defnInfo go) := env.find? (T ++ `brecOn ++ `go) | return none
+    let args := e.getAppArgs
+    let np := v.numParams
+    if v.numIndices != 0 || v.isNested || v.all.length != 1 || args.size < np + 3 then return none
+    let params := args.extract 0 np
+    let motive := args[np]!
+    let major := args[np + 1]!
+    let F := args[np + 2]!
+    let extra := args.extract (np + 3) args.size
+    let F' := match F.getAppFn with
+      | .const n us => match env.find? n with
+        | some (.defnInfo d) => (d.value.instantiateLevelParams d.levelParams us).beta F.getAppArgs
+        | _ => F
+      | _ => F
+    let us := ls.tail
+    let D := mkAppN (mkConst T us) params
+    -- `T.brecOn.go t F`, as it unfolds: `T.rec (motive₂) (fun fs rs => ⟨F _ b, b⟩) … t`.
+    let goAt (F t : Expr) := (go.value.instantiateLevelParams go.levelParams ls).beta (params ++ #[motive, t, F])
+    let goArgs := (goAt F' major).getAppArgs
+    let motive₂ := goArgs[np]!
+    let V := if deep then motive₂ else motive
+    let old (t : Expr) :=
+      mkAppN (if deep then mkConst go.name ls else e.getAppFn) (params ++ #[motive, t, F])
+    let lvl ← withLocalDeclD `t D fun t => getLevel (V.beta #[t])
+    let fail ← mkFreshFVarId
+    -- Each case, and the proof of its equation.
+    let cases ← v.ctors.zipIdx.mapM fun (c, i) => do
+      let ct := mkAppN (mkConst c us) params
+      forallTelescope (← inferType ct) fun fs _ => do
+        let ct := mkAppN ct fs
+        let parts ← fs.filterM fun f => return (← inferType f) == D
+        withLocalDeclsD (parts.map fun f => (`r, fun _ => pure (V.beta #[f]))) fun rs => do
+        let Rs ← if deep then pure rs else (parts.zip rs).mapM fun (f, r) => do
+          let ty := motive₂.beta #[f]
+          pure (mkApp4 (mkConst ``PProd.mk ty.getAppFn.constLevels!) (ty.getArg! 0) (ty.getArg! 1) r (mkFVar fail))
+        let pair := goArgs[np + 1 + i]!.beta (fs ++ Rs)
+        unless pair.isAppOfArity ``PProd.mk 4 do return none
+        let call := pair.getArg! 2
+        let body := dropBelow env (if deep then parts.toList.zip (rs.toList.map (·, V)) else []) call
+        if body.containsFVar fail || treeSize body 20000 ≥ if deep then 4000 else 20000 then return none
+        let close (b : Expr) := if deep then mkAppN pair.getAppFn #[pair.getArg! 0, pair.getArg! 1, b, pair.getArg! 3] else b
+        let body' ← putNext rs (unmark body)
+        let G ← mkLambdaFVars rs (close body')
+        -- With the function's own values: by the cases of the body, whose splits took the arguments after them.
+        let olds := parts.map old
+        let mut p ← byCases (if deep then call.replaceFVars rs olds else old ct) (← zetaReduce (body.replaceFVars rs olds))
+        if deep then
+          let f ← withLocalDeclD `z (motive.beta #[ct]) fun z => mkLambdaFVars #[z] ((close z).replaceFVars rs olds)
+          p ← mkCongrArg f p
+        return some (← mkLambdaFVars (fs ++ rs) (close body'), ← mkLambdaFVars fs (mkApp2 (mkConst ``id [.zero]) G p))
+    let some cases := cases.mapM id | return none
+    let new (t : Expr) := mkAppN (mkConst (T ++ `rec) (lvl :: us)) (params ++ #[V] ++ (cases.map (·.1)).toArray ++ #[t])
+    let eqs ← withLocalDeclD `t D fun t => do
+      mkLambdaFVars #[t] (mkApp3 (mkConst ``Eq [lvl]) (V.beta #[t]) (old t) (new t))
+    let prfs ← (v.ctors.zip cases).mapM fun (c, _, q) => do
+      let ct := mkAppN (mkConst c us) params
+      forallTelescope (← inferType ct) fun fs _ => do
+        let parts ← fs.filterM fun f => return (← inferType f) == D
+        let q := q.beta fs
+        withLocalDeclsD (parts.map fun f => (`h, fun _ => pure (eqs.beta #[f]))) fun hs => do
+          let mut p := q.getArg! 1
+          if h : 0 < hs.size then
+            let mut c ← mkCongrArg (q.getArg! 0) hs[0]
+            for h in hs.toList.tail do c ← mkCongr c h
+            p ← mkEqTrans p c
+          mkLambdaFVars (fs ++ hs) (← mkExpectedTypeHint p (eqs.beta #[mkAppN ct fs]))
+    let mut p := mkAppN (mkConst (T ++ `rec) (.zero :: us)) (params ++ #[eqs] ++ prfs.toArray ++ #[major])
+    let mut r := new major
+    if deep then
+      p ← mkCongrArg (← withLocalDeclD `z (V.beta #[major]) fun z => mkLambdaFVars #[z] (.proj ``PProd 0 z)) p
+      r := .proj ``PProd 0 r
+    for x in extra do p ← mkCongrFun p x
+    for x in xs.reverse do p ← mkFunExt (← mkLambdaFVars #[x] p)
+    return some (← mkLambdaFVars xs (mkAppN r extra), p)
+
 /-- What `specialTerm` has found for each function (applied to the analysis
 it is of): the function to use in its place and the proof that they are equal. -/
 meta structure Special where
@@ -1102,7 +1371,8 @@ meta def functionName (c : Expr) : Name :=
     | _ => N) c.getAppFn.constName!) ++ `kernel
 
 /-- The function declared for `c` by a `kernel_fn` of this module, of one that
-defines a function or an argument of `c`, or of `Framework/Taint.lean`. -/
+defines a function or an argument of `c`, or of `Framework/Taint.lean` (or
+`Framework/X86_64/Outline.lean`, for `Code.outline` of `Impl/`). -/
 meta def declared? (mods : Array Name) (c : Expr) : MetaM (Option (Expr × Expr)) := do
   let env ← getEnv
   let mut tried : List Name := []
@@ -1114,7 +1384,8 @@ meta def declared? (mods : Array Name) (c : Expr) : MetaM (Option (Expr × Expr)
     if tried.contains mod then continue
     tried := mod :: tried
     if let some r ← declaredIn? mod c then return some r
-  for mod in [env.mainModule, `VerifiedGarbage.Proof.Framework.Taint] do
+  for mod in [env.mainModule, `VerifiedGarbage.Proof.Framework.Taint,
+      `VerifiedGarbage.Proof.Framework.X86_64.Outline] do
     unless tried.contains mod do
       if let some r ← declaredIn? mod c then return some r
   return none
@@ -1235,25 +1506,41 @@ meta partial def specialConst' (mods : Array Name) (c : Expr) : SpecialM (Option
   if ← forallTelescope ty fun _ b => isProp b then return none
   if ← hasProofFields ty.getForallBody.getAppFn then return none
   let value := (d.value.instantiateLevelParams d.levelParams ls).beta c.getAppArgs
-  -- (Not the wrappers in a recursion, which may be over a list as long as a function's code:
-  -- what a recursor gives in tail position the kernel evaluates deeper in its stack, and
-  -- what a function unfolds to it does not.)
-  let recursive := (n matches .str _ "_f") || (value.find? fun t =>
-    t.isConst && (t.isConstOf ``List.rec || t.constName! matches .str _ "brecOn")).isSome
-  let some (v, p) ← specialTerm mods value !recursive | return none
   let N := `VG.KernelFn ++ mod ++ functionName c
   if (← getEnv).contains N then return none
   let xs := (collectFVars {} c).fvarIds.map mkFVar
   let cN := mkAppN (mkConst N) xs
   let eq := mkApp3 (mkConst ``Eq [← getLevel ty]) ty c cN
-  declareOr none do
+  let declare (v p : Expr) : MetaM (Option (Expr × Expr)) := declareOr none do
     addDecl (forceExpose := true) <| .defnDecl { d with
       name := N, levelParams := [], type := ← mkForallFVars xs ty, value := ← mkLambdaFVars xs v, all := [N] }
     addDecl <| .thmDecl {
       name := N ++ `eq, levelParams := [], type := ← mkForallFVars xs eq, value := ← mkLambdaFVars xs p }
     return some (cN, mkAppN (mkConst (N ++ `eq)) xs)
+  let uses (f : Name → Bool) : Bool := (value.find? fun t => t.isConst && f t.constName!).isSome
+  if uses (· matches .str _ "brecOn") then
+    for deep in [false, true] do
+      let some (some (v, p)) ← (observing? (byRecursor deep value) : MetaM _) | continue
+      let (v, p) ← match ← specialTerm mods v true with
+        | some (v', p') => pure (v', ← mkEqTrans p p')
+        | none => pure (v, p)
+      if let some r ← declare v p then return some r
+  -- (Not the wrappers in another recursion, which may be over a list as long as a function's code:
+  -- what a recursor gives in tail position the kernel evaluates deeper in its stack, and
+  -- what a function unfolds to it does not.)
+  let recursive := (n matches .str _ "_f") || uses fun c => c == ``List.rec || c matches .str _ "brecOn"
+  let some (v, p) ← specialTerm mods value !recursive | return none
+  declare v p
 
 end
+
+/-- `e` with the functions in it that a `kernel_fn` declares replaced by those, and a proof that it is equal to `e`. -/
+meta def toDeclared (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let mods := (← getEnv).header.moduleNames
+  let find (c : Expr) : SpecialM (Option (Expr × Expr)) := do
+    if c.hasFVar || c.hasMVar then return none
+    declared? mods c
+  (replaceFunctions find e e).run' {}
 
 /-- `kernel_fn f₁, f₂, …` declares each function `f` (or, for `f` that depends on
 `x`, `fun x => f`) as the kernel evaluates it cheaply (see above). -/
@@ -1270,11 +1557,7 @@ open Tactic in
 elab "kernel_rw" : tactic => withMainContext do
   let g ← getMainGoal
   let tgt ← instantiateMVars (← g.getType)
-  let mods := (← getEnv).header.moduleNames
-  let find (c : Expr) : SpecialM (Option (Expr × Expr)) := do
-    if c.hasFVar || c.hasMVar then return none
-    declared? mods c
-  let some (tgt', p) ← (replaceFunctions find tgt tgt).run' {} | return
+  let some (tgt', p) ← toDeclared tgt | return
   replaceMainGoal [← g.replaceTargetEq tgt' p]
 
 /-! ### Templates
@@ -1491,6 +1774,16 @@ meta def materialize (N : Name) (code : Expr) : MetaM Unit := do
   -- If the code reaches literals: `code = e` by unfolding (`unfoldToLits`),
   -- `e = e'` for the kernel (`kernelTerm`), and `e' = N.lit` by evaluation.
   if let some (e, prf) ← unfoldToLits N code then
+    -- (With the abbreviations of functions of code, `Code.shareP256 c`, unfolded.)
+    let e ← Core.transform e (pre := fun t => do
+      let .const (.str `VG.Code s) _ := t.getAppFn | return .continue
+      unless ← isReducible (.str `VG.Code s) do return .continue
+      return match (← getEnv).find? (.str `VG.Code s) |>.bind (·.value?) with
+        | some v => .visit (v.beta t.getAppArgs)
+        | none => .continue)
+    let (e, prf) ← match ← toDeclared e with
+      | some (e₁, p) => pure (e₁, mkApp6 (mkConst ``Eq.trans [1]) ty code e e₁ prf p)
+      | none => pure (e, prf)
     let (e', q) ← forKernel N ty e
     addDecl <| .thmDecl {
       name := N ++ `lit_eq, levelParams := [], type := eqTy (mkConst (N ++ `lit)),

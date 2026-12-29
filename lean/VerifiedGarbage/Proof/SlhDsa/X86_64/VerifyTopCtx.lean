@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.SlhDsa.VerifyTopSpec
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkForsCTBase
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Contracts
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Verify
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.SetupCalls
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect
@@ -392,5 +393,77 @@ theorem Ctx0.of_frame {L : VL} {g : Reg → BitVec 64} {m₀ : Mem} {t t' : Stat
     exact hc.seedA k hk
   · rw [bytesAt_frame hf (fun r hr => (keepS (by rw [eB]; omega) (by rw [eB]; omega) (inB k hk) r hr).symm) (by omega)]
     exact hc.seedB k hk
+
+/-! ## Calls of the setup code
+
+Their return address goes to the 8 bytes below the stack pointer
+(`WP.of_straight`), which hold nothing that `Ctx` says. -/
+
+section
+variable {L : VL}
+
+theorem VL.Ok.below8 (_hL : L.Ok) : Region.Sub (below L.SP 8) L.CS := by
+  rw [below_SP (by omega)]
+  exact Offset.sub_base _ (by omega)
+
+theorem VL.Ok.cs_stk (_hL : L.Ok) : Region.Sub L.CS L.STK := Region.sub_prefix (by omega)
+
+theorem VL.Ok.below8_scr (hL : L.Ok) : (below L.SP 8).Disjoint ⟨L.S, 2 ^ 16⟩ := hL.cs_scr.sub_left hL.below8
+
+theorem clear_sp (hL : L.Ok) {t : State} (hr : t.rd = L.rd) (hw : t.wr = L.FR :: [L.SCR])
+    (hs : t.gpr .rsp = L.SP) : Clear (hole (t.gpr .rsp)) t := fun r h => by
+  have k : ∀ {x : Region}, L.STK.Disjoint x → x.Disjoint (below L.SP 8) := fun d =>
+    ((d.sub_left hL.cs_stk).sub_left hL.below8).symm
+  rw [hs]
+  rw [hr, hw] at h
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact k hL.kPk
+  · exact k hL.kMsg
+  · exact k hL.kCtx
+  · exact k hL.kSig
+  · have := hL.nB
+    show Region.Disjoint L.ARGS (below L.SP 8)
+    rw [below_SP (L := L) (k := 8) (by omega)]
+    exact Offset.disjoint L.B (.inr (by omega)) (by omega) (by omega)
+  · have := hL.fr_cs (d := 0) (n := 72) (by omega)
+    simp only [BitVec.add_zero] at this
+    exact this.sub_right hL.below8
+  · exact k hL.kScr
+
+/-- `WP.of_straight` in the frame. -/
+theorem wp_flat (hL : L.Ok) {t : State} (hr : t.rd = L.rd) (hw : t.wr = L.FR :: [L.SCR])
+    (hs : t.gpr .rsp = L.SP) {c : Prog isa} (hf : c.isStraight = true) (hc : c.InlineOk = true) {Q' Q : State → Prop}
+    (h : WP isa (.block c.straight) t Q') (k : ∀ b hv u, Q' b → Q (b.patch (hole L.SP) hv u)) : WP isa c t Q :=
+  WP.mono (WP.of_straight hf hc (clear_sp hL hr hw hs) h) fun _ ⟨b, hv, u, e, _, hb⟩ => by rw [e, hs]; exact k b hv u hb
+
+theorem patch_frame (L : VL) (b : State) (hv : Mem) (u : Nat → BitVec 64) :
+    Frame [below L.SP 8] b.mem (b.patch (hole L.SP) hv u).mem := frame_overlay _ _ _
+
+theorem patch_scr (hL : L.Ok) {o l : Nat} (h : o + l ≤ 65536) :
+    ∀ r ∈ [below L.SP 8], Region.Disjoint ⟨at' L.S o, l⟩ r := fun r hr => by
+  simp only [List.mem_singleton] at hr; subst hr; exact (hL.below8_scr.sub_right (hL.scr_sub h)).symm
+
+theorem patch_read (hL : L.Ok) {b : State} {o : Nat} (h : o + 8 ≤ 65536) (hv : Mem) (u : Nat → BitVec 64) :
+    (b.patch (hole L.SP) hv u).mem.readW (at' L.S o) 64 = b.mem.readW (at' L.S o) 64 :=
+  Thash4Avx.readW_frame (patch_frame L b hv u) (patch_scr hL h)
+
+theorem patch_bytes (hL : L.Ok) {b : State} {o l : Nat} (h : o + l ≤ 65536) (hv : Mem) (u : Nat → BitVec 64) :
+    bytesAt (b.patch (hole L.SP) hv u).mem (at' L.S o) l = bytesAt b.mem (at' L.S o) l :=
+  bytesAt_frame (patch_frame L b hv u) (patch_scr hL h) (by omega)
+
+variable {g : Reg → BitVec 64} {m₀ : Mem} {b : State}
+
+theorem Ctx.patch (hL : L.Ok) (h : Ctx L g m₀ b) (hv : Mem) (u : Nat → BitVec 64) :
+    Ctx L g m₀ (b.patch (hole L.SP) hv u) :=
+  h.of_frame hL rfl rfl rfl rfl (fun _ _ _ _ => rfl) (patch_frame L b hv u) fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact .inr hL.below8
+
+theorem Ctx0.patch (hL : L.Ok) (h : Ctx0 L g m₀ b) (hv : Mem) (u : Nat → BitVec 64) :
+    Ctx0 L g m₀ (b.patch (hole L.SP) hv u) :=
+  h.of_frame hL rfl rfl rfl rfl (fun _ _ _ _ => rfl) (patch_frame L b hv u) fun r hr => by
+    simp only [List.mem_singleton] at hr; subst hr; exact .inl (.inr hL.below8)
+
+end
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

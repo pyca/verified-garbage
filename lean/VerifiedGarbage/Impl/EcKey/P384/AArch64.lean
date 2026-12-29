@@ -55,7 +55,7 @@ def compressP384.body : Prog VG.AArch64.isa :=
       .x17],
      [.v16, .v17, .v18, .v19, .v28, .v29],
      []⟩
-    (Compressed.AArch64.compress Ecdsa.AArch64.p384Whole)
+    (Compressed.AArch64.compress Ecdsa.AArch64.p384Points)
 
 /-- `vg_ec_p384_compress_public_key`: its code, then the registers it writes cleared, but its
 result. -/
@@ -69,7 +69,7 @@ def decompressP384.body : Prog VG.AArch64.isa :=
       .x17],
      [.v16, .v17, .v18, .v19, .v29],
      []⟩
-    (Compressed.AArch64.decompress Ecdsa.AArch64.p384Whole)
+    (Compressed.AArch64.decompress Ecdsa.AArch64.p384Points)
 
 /-- `vg_ec_p384_decompress_public_key`: its code, then the registers it writes cleared, but its
 result. -/

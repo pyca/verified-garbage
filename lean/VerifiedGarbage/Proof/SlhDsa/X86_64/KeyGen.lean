@@ -48,6 +48,7 @@ structure KG (p : Params) (stack : Nat) (s : State) : Prop where
   ret_sk : (retR s).Disjoint ⟨s.gpr .rsi, p.skLen⟩
   ret_pk : (retR s).Disjoint ⟨s.gpr .rdx, p.pkLen⟩
   ret_scr : (retR s).Disjoint ⟨s.gpr .rcx, scratchLen⟩
+  stk_seed : (below (s.gpr .rsp) stack).Disjoint ⟨s.gpr .rdi, 3 * p.n⟩
   stk_sk : (below (s.gpr .rsp) stack).Disjoint ⟨s.gpr .rsi, p.skLen⟩
   stk_pk : (below (s.gpr .rsp) stack).Disjoint ⟨s.gpr .rdx, p.pkLen⟩
   stk_scr : (below (s.gpr .rsp) stack).Disjoint ⟨s.gpr .rcx, scratchLen⟩
@@ -55,6 +56,20 @@ structure KG (p : Params) (stack : Nat) (s : State) : Prop where
   f_sk : (s.gpr .rsi).toNat + p.skLen ≤ 2 ^ 64
   f_pk : (s.gpr .rdx).toNat + p.pkLen ≤ 2 ^ 64
   f_scr : (s.gpr .rcx).toNat + scratchLen ≤ 2 ^ 64
+
+/-- No region that the code may access overlaps the 8 bytes below the stack
+pointer, where a call leaves its return address. -/
+theorem KG.clear {p : Params} {stack : Nat} {s : State} (h : KG p stack s) (h8 : 8 ≤ stack) (h63 : stack < 2 ^ 63) :
+    Clear (hole (s.gpr .rsp)) s := fun r hr => by
+  have hb : ∀ {x : Region}, (below (s.gpr .rsp) stack).Disjoint x → x.Disjoint (below (s.gpr .rsp) 8) := fun d =>
+    (d.sub_left (below_sub h8 (by omega))).symm
+  rw [h.rd, h.wr] at hr
+  simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact hb h.stk_seed
+  · exact hb h.stk_sk
+  · exact hb h.stk_pk
+  · exact hb h.stk_scr
 
 /-- The keys of `slh_keygen_internal` of the seeds at `rdi`. -/
 abbrev kgOut (p : Params) (s : State) : List Byte × List Byte :=
@@ -396,6 +411,7 @@ theorem keys_disj {p : Params} (hn32 : p.n ≤ 32) (S : Addr) {o l : Nat} (h₁ 
 
 theorem pro_nm (p : Params) : (proCode p).allInstrs (fun i => !loadsMxcsr i) = true := by
   simp [Code.allInstrs_eq, instrs, proCode, Impl.SlhDsa.X86_64.Shake.keyGenPro, kgSave,
+    Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Shake.treeCall,
     Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField,
     Impl.SlhDsa.X86_64.setFieldR, copyWords, List.all_flatMap, List.all_map, loadsMxcsr]
 
@@ -413,7 +429,7 @@ theorem kg_after {p : Params} (hz : Wots4.Sz p) (hh : XmssTree.Hps p.hp)
       fun s' => abiPreserved σ s' ∧ (kgK p stack).post σ s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hL := sigLen_le hz hh
   have eT : Layout.oSigTmp = 31648 := rfl
@@ -536,7 +552,7 @@ theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh :
     WP isa (Impl.SlhDsa.X86_64.Shake.keyGen p f) σ fun s' => abiPreserved σ s' ∧ (kgK p stack).post σ s' := by
   have hn32 := hz.n32
   have hn8 := hz.n8
-  have hhp : 2 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
+  have hhp : 3 ≤ p.hp := by rcases hh with h | h | h | h <;> omega
   have hhp9 : p.hp ≤ 9 := by rcases hh with h | h | h | h <;> omega
   have hL := sigLen_le hz hh
   have eT : Layout.oSigTmp = 31648 := rfl
@@ -549,7 +565,8 @@ theorem keyGen_wp {p : Params} (hfs : p.family = .shake) (hz : Wots4.Sz p) (hh :
   have hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd := by rw [hK.rd, hX]; simp
   have hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩ := by rw [← hX, ← hS]; exact hK.d_seed_scr
   unfold Impl.SlhDsa.X86_64.Shake.keyGen
-  refine WP.seq (WP.mono_mx (pro_nm p) (pro_ok hfs hn32 hn8 hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis)
+  refine WP.seq (WP.mono_mx (pro_nm p) (pro_ok hfs hn32 hn8 hd hS hX hw hr (by rw [← hX]; exact hK.f_seed) hdis
+    (hK.clear (by omega) hs63))
     fun u hu hmu => kg_after hz hh T ht W hst hs63 hK hS hX hu hmu)
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

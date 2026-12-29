@@ -15,11 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -54,12 +56,12 @@ add r1, r8, #40
 mov r2, #1
 bl {vg_blowfish_ecb_encrypt_entry}
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 add r6, r6, #8
 subs r7, r7, #1
@@ -104,6 +106,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_blowfish_ecb_encrypt_entry = sym super::blowfish::vg_blowfish_ecb_encrypt_entry::vg_blowfish_ecb_encrypt_entry,
@@ -122,11 +125,13 @@ bx lr
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blowfish_ofb_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -164,12 +169,12 @@ lsr r9, r7, #3
 cmp r9, #0
 beq 22f
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 add r6, r6, #8
 subs r7, r7, #8
@@ -178,8 +183,8 @@ b 23f
 add r0, r8, #40
 24:
 ldrb r9, [r6, #0]
-ldrb r10, [r0, #0]
-eor r9, r9, r10
+ldrb r3, [r0, #0]
+eor r9, r9, r3
 strb r9, [r6, #0]
 add r0, r0, #1
 add r6, r6, #1
@@ -227,6 +232,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_blowfish_ecb_encrypt_entry = sym super::blowfish::vg_blowfish_ecb_encrypt_entry::vg_blowfish_ecb_encrypt_entry,

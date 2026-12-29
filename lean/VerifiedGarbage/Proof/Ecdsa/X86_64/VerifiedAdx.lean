@@ -29,6 +29,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 public import VerifiedGarbage.Proof.Ecdsa.Contract
+import VerifiedGarbage.Proof.P256.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-!
 # ECDSA over P-256 on x86-64 with BMI2 and ADX: `Verified`
@@ -109,12 +111,23 @@ theorem sign_ct_adx : ConstantTime isa signX86_64.pre signX86_64.pub signP256Adx
         · exact hsy _ (gtop_mem_consts (c := p256) rfl)⟩)
     rfl (by taint_decide)
 
+theorem signS_inlineOk_adx : signP256AdxS.InlineOkN 3 = true := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
-buffers off the 16 bytes below `rsp`. -/
+buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86_adx (hL : Law Spec.P256.curve)
-    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 2) s) :
-    ∃ t s', Exec isa signP256Adx s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk_adx (by decide) (sign_x86_adx hL hI)
+    (hI : InvSounds) (s : State) (hs : signX86_64.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
+    ∃ t s', Exec isa signP256AdxS s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
+  ok_of_inlineAll (k := signX86_64) signS_inlineOk_adx (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_adx hL hI s hs;
+      ⟨t, s', Proof.P256.X86_64.Shared.same signP256Adx _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signP256Adx` is. -/
+theorem signS_ct_adx (hL : Law Spec.P256.curve) (hI : InvSounds) :
+    ConstantTime isa (signX86_64.clearN 3).pre signX86_64.pub signP256AdxS :=
+  ConstantTime.outlined (Code.OkN_succ sign_inlineOk_adx) signS_inlineOk_adx (Proof.P256.X86_64.Shared.same signP256Adx) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_adx hL hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct_adx _ _ _ _ _ _ h₁.1 h₂.1
 
 end VG.Proof.Ecdsa.X86_64

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsSha2Words
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.WotsMain
 import VerifiedGarbage.Proof.SlhDsa.Lemmas
@@ -102,11 +103,11 @@ theorem base_scr {s s' : State} (hb : Base hE s) (hrd : s'.rd = s.rd) (hwr : s'.
     rw [List.mem_singleton.mp hr]
     exact (Offset.disjoint_base S (d := 2400) (n := 56) (k := 1600) (by decide) (by decide))
 
-theorem base_tmp {r : Reg} (h : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) : r ∉ tmp := by
+theorem base_tmp {r : Reg} (h : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) : r ∉ .r9 :: tmp := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
   rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
 
-theorem SameX.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : SameX V s s') : Base hE s' :=
+theorem SameH.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : SameH V s s') : Base hE s' :=
   base_scr hb e.rd e.wr (fun r hr => e.gpr r (base_tmp hr)) (rows_scr H h hb.rbx e.frame)
 
 theorem Same.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : Same V s s') : Base hE s' :=
@@ -217,18 +218,16 @@ theorem next_ok (H : Ok V) {δ t : Nat} {u : State} (h : Rdy V δ u) (hr : u.gpr
   refine (show WP isa _ u₂ _ → _ from fun x => by rw [← hu₂] at x; exact x) ?_
   have g₂ : ∀ g, g ≠ .rax → u₂.gpr g = u.gpr g := fun g hg => by rw [w₂.other g hg, w₁.other g hg]
   have r₂ : Rdy V δ u₂ := ⟨h.hδ, by rw [g₂ _ (by decide), g₂ _ (by decide)]; exact h.r8,
-    by rw [g₂ _ (by decide), w₂.syms, w₁.syms]; exact h.r9, by rw [g₂ _ (by decide), w₂.wr, w₁.wr]; exact h.scr⟩
+    by rw [g₂ _ (by decide), w₂.wr, w₁.wr]; exact h.scr⟩
   refine wp_rowSet H r₂ (r := 23) (j := uW2) (by decide) (hw _ (by decide)) fun u₃ e₃ => ?_
   refine wp_mov fun u₄ w₄ => wp_shl (by decide) (by decide) fun u₅ w₅ => ?_
   have g₅ : ∀ g, g ≠ .rax → u₅.gpr g = u.gpr g := fun g hg => by rw [w₅.other g hg, w₄.other g hg, e₃.gpr, g₂ g hg]
   have r₅ : Rdy V δ u₅ := ⟨h.hδ, by rw [g₅ _ (by decide), g₅ _ (by decide)]; exact h.r8,
-    by rw [g₅ _ (by decide), w₅.syms, w₄.syms, e₃.syms, w₂.syms, w₁.syms]; exact h.r9,
     by rw [g₅ _ (by decide), w₅.wr, w₄.wr, e₃.wr, w₂.wr, w₁.wr]; exact h.scr⟩
   refine wp_rowSet H r₅ (r := 23) (j := uHash) (by decide) (hw _ (by decide)) fun u₆ e₆ => ?_
   refine wp_addi fun u₇ w₇ => ?_
   have g₇ : ∀ g, g ≠ .rax → g ≠ .r14 → u₇.gpr g = u.gpr g := fun g hg hg' => by rw [w₇.other g hg', e₆.gpr, g₅ g hg]
   have r₇ : Rdy V δ u₇ := ⟨h.hδ, by rw [g₇ _ (by decide) (by decide), g₇ _ (by decide) (by decide)]; exact h.r8,
-    by rw [g₇ _ (by decide) (by decide), w₇.syms, e₆.syms, w₅.syms, w₄.syms, e₃.syms, w₂.syms, w₁.syms]; exact h.r9,
     by rw [g₇ _ (by decide) (by decide), w₇.wr, e₆.wr, w₅.wr, w₄.wr, e₃.wr, w₂.wr, w₁.wr]; exact h.scr⟩
   have h14 : u₇.gpr .r14 = BitVec.ofNat 64 (t + 1) := by
     rw [w₇.gpr, e₆.gpr, g₅ _ (by decide), hr, show BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 from by decide,
@@ -265,9 +264,9 @@ theorem next_ok (H : Ok V) {δ t : Nat} {u : State} (h : Rdy V δ u) (hr : u.gpr
   · rw [zf₉, e₈.gpr, h14, show BitVec.signExtend 64 (16 : BitVec 32) = BitVec.ofNat 64 16 from by decide,
       zf_eq (by omega_using [ht]) (by decide)]
 
-/-- Step `t` of the chains: `PRF` if `t` is 0, and else `F`. -/
+/-- Step `t` of the chains, inlined: `PRF` if `t` is 0, and else `F`. -/
 theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 16) {u : State} (h : SInv V hE δ i m₀ t u) :
-    WP isa V.step u fun u' => SInv V hE δ i m₀ (t + 1) u' ∧ u'.zf = some (decide (t + 1 = 16)) := by
+    WP isa V.step.inline u fun u' => SInv V hE δ i m₀ (t + 1) u' ∧ u'.zf = some (decide (t + 1 = 16)) := by
   have hb := rowsLen H
   have hkp := hE.kp_lt sz
   have hG : 8 ≤ 4 * V.G := by omega_using [hb]
@@ -279,7 +278,7 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
     subst hHV
     simp only [envOf, Spec.Sha256.stateAt, Vector.getElem_ofFn]
     rw [h.base.rbx, Offset.add_add]
-  unfold Vec.step
+  show WP isa (.seq V.hash (.block (V.capture ++ V.next))) u _
   refine step_vec H (st_of h.rdy) hm fun u₁ E' L' e₁ a s₁ S' => ?_
   have b₁ := e₁.gpr
   have hr₁ : u₁.gpr .r14 = BitVec.ofNat 64 t := by rw [b₁ _ (by decide)]; exact h.r14
@@ -306,14 +305,13 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
     rw [cv_step hE (Nat.mod_lt _ (by decide)), ← h.vals j hj]
     exact msg_hash (pk_length hE.env) (a16_length hE.env) h.sh (by omega_using [hkp]) hc (by omega_using [ht]) (h.kps j hj) (h.chs j hj)
       hmid hk
-  refine ⟨?_, ⟨h.rdy.hδ, ?_, ?_, ?_⟩, ?_, r14₂, ?_, ?_, ?_, fun j hj => ?_, fun j hj => ?_, fun j hj hc => ?_, fun j hj => ?_,
+  refine ⟨?_, ⟨h.rdy.hδ, ?_, ?_⟩, ?_, r14₂, ?_, ?_, ?_, fun j hj => ?_, fun j hj => ?_, fun j hj hc => ?_, fun j hj => ?_,
     fun j hj hc hd => ?_, ?_⟩
   · refine base_scr (e₁.base H h.rdy h.base) rd₂ wr₂ (fun g hg => g₂ g ?_ ?_) ?_
     · rintro rfl; revert hg; decide
     · rintro rfl; revert hg; decide
     · exact rows_scr H s₁.toRdy hbx f₂
   · rw [hr8, g₂ _ (by decide) (by decide)]; exact s₁.r8
-  · rw [g₂ _ (by decide) (by decide), sy₂]; exact s₁.r9
   · rw [g₂ _ (by decide) (by decide), wr₂]; exact s₁.scr
   · rw [g₂ _ (by decide) (by decide), b₁ _ (by decide)]; exact h.r13
   · have o := h.sh
@@ -351,7 +349,7 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
 
 /-- The 16 steps. -/
 theorem steps_ok (H : Ok V) {δ i : Nat} {m₀ : Mem} (hi : i < 35) {u : State} (h : SInv V hE δ i m₀ 0 u) :
-    WP isa (.loop V.step .ne) u (SInv V hE δ i m₀ 16) := by
+    WP isa (.loop V.step.inline .ne) u (SInv V hE δ i m₀ 16) := by
   refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 16 ∧ SInv V hE δ i m₀ (16 - n) u)
     (fun n u hu => ?_) 16 u ⟨by decide, Nat.le_refl _, h⟩
   obtain ⟨h₁, h₂, hu⟩ := hu

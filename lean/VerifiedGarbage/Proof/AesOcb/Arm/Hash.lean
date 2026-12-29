@@ -47,7 +47,7 @@ structure HashOut (p : Prm) (t t' : State) : Prop where
     Spec.Ocb.hash (ciphOf p t.mem) (lstarOf p t.mem) (aadOf p t.mem)
 
 /-- The whole blocks of the associated data. -/
-theorem hashWhole_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t 0)
+theorem hashWhole_ok {p : Prm} (L : Lay p) {t₀ t : State} (A : Args p t₀.mem) (H : HInv p t₀ t 0)
     (hz : t.z = decide (p.al / 16 = 0)) :
     WP isa (.ite .eq (.block []) (.loop hashChunk .ne)) t fun t' => HInv p t₀ t' (p.al / 16) := by
   refine WP.ite (decide (p.al / 16 = 0)) (eval_eq' hz) (fun hb => WP.block_nil ?_) (fun hb => ?_)
@@ -57,7 +57,7 @@ theorem hashWhole_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t 0
     refine WP.loop (M := isa) (fun k t' => ∃ j, k = p.al / 16 - j ∧ j < p.al / 16 ∧ HInv p t₀ t' j) ?_
       (p.al / 16 - 0) t ⟨0, rfl, by omega_arith, H⟩
     rintro k t' ⟨j, rfl, hj, Hj⟩
-    refine WP.mono (hashChunk_ok L Hj hj) fun t'' ⟨H', z⟩ => ?_
+    refine WP.mono (hashChunk_ok L A Hj hj) fun t'' ⟨H', z⟩ => ?_
     by_cases h : p.al / 16 - (j + min 16 (p.al / 16 - j)) = 0
     · left
       refine ⟨(eval_ne' z).trans (by simp [h]), ?_⟩
@@ -82,12 +82,12 @@ theorem hashRest_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t (p
   obtain eK : State.addr (p.K + BitVec.ofNat 32 0) = State.addr p.K := by rw [BitVec.add_zero]
   unfold hashRest
   -- the offset `⊕ L_*`
-  refine WP.seq (WP.mono (xorB_wp (s := t) (pb := .r11) (qb := .r10) (cb := .r11) (pd := ohO) (qd := 240)
+  refine WP.seq (WP.mono (xorB_wp (s := t) (pb := .r7) (qb := .r10) (cb := .r7) (pd := ohO) (qd := 240)
     (cd := ohO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by rw [E.r11]; simp only [ohO]; omega_arith) (by rw [E.r10]; omega_arith)
-    (by rw [E.r11]; simp only [ohO]; omega_arith) (by rw [E.r11]; exact E.perm.wCR (by decide))
-    (by rw [E.r10]; exact E.perm.kC (by decide)) (by rw [E.r11]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_)
-  rw [E.r11, E.r10] at R₁
+    (by decide) (by rw [E.r7]; simp only [ohO]; omega_arith) (by rw [E.r10]; omega_arith)
+    (by rw [E.r7]; simp only [ohO]; omega_arith) (by rw [E.r7]; exact E.perm.wCR (by decide))
+    (by rw [E.r10]; exact E.perm.kC (by decide)) (by rw [E.r7]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_)
+  rw [E.r7, E.r10] at R₁
   obtain E₁ : Env p t₁ := E.of_others R₁.gpr R₁.sp R₁.rd R₁.wr
   obtain fr₁ : Frame [⟨State.addr p.W + BitVec.ofNat 64 ohO, 16⟩] t.mem t₁.mem := by
     rw [R₁.mem]; exact Proof.Cmac.xor4Mem_frame _ _ _ _
@@ -125,12 +125,12 @@ theorem hashRest_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t (p
     rw [blockAtMem_frame fr₂ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.w_w (.inl (by decide)) (by decide) (by decide)), oh₁]
   -- the XOR with the offset
-  refine WP.seq (WP.mono (xorB_wp (s := t₂) (pb := .r11) (qb := .r11) (cb := .r11) (pd := bufO) (qd := ohO)
+  refine WP.seq (WP.mono (xorB_wp (s := t₂) (pb := .r7) (qb := .r7) (cb := .r7) (pd := bufO) (qd := ohO)
     (cd := bufO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by rw [E₂.r11]; simp only [bufO]; omega_arith) (by rw [E₂.r11]; simp only [ohO]; omega_arith)
-    (by rw [E₂.r11]; simp only [bufO]; omega_arith) (by rw [E₂.r11]; exact E₂.perm.wCR (by decide))
-    (by rw [E₂.r11]; exact E₂.perm.wCR (by decide)) (by rw [E₂.r11]; exact E₂.perm.wC (by decide))) fun t₃ R₃ => ?_)
-  rw [E₂.r11] at R₃
+    (by decide) (by rw [E₂.r7]; simp only [bufO]; omega_arith) (by rw [E₂.r7]; simp only [ohO]; omega_arith)
+    (by rw [E₂.r7]; simp only [bufO]; omega_arith) (by rw [E₂.r7]; exact E₂.perm.wCR (by decide))
+    (by rw [E₂.r7]; exact E₂.perm.wCR (by decide)) (by rw [E₂.r7]; exact E₂.perm.wC (by decide))) fun t₃ R₃ => ?_)
+  rw [E₂.r7] at R₃
   obtain E₃ : Env p t₃ := E₂.of_others R₃.gpr R₃.sp R₃.rd R₃.wr
   obtain fr₃' : Frame [⟨State.addr p.W + BitVec.ofNat 64 ohO, 16⟩, ⟨State.addr p.W + BitVec.ofNat 64 bufO, 16⟩]
       t.mem t₃.mem := ((fr₁.mono (by simp)).trans (fr₂.mono (by simp))).trans
@@ -175,12 +175,12 @@ theorem hashRest_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t (p
         · exact L.w_w (.inl (by decide)) (by decide) (by decide)
         · exact L.w_w (.inl (by decide)) (by decide) (by decide)), H.sum]
   -- added to the sum
-  refine WP.mono (xorB_wp (s := t₄) (pb := .r11) (qb := .r11) (cb := .r11) (pd := sumO) (qd := bufO)
+  refine WP.mono (xorB_wp (s := t₄) (pb := .r7) (qb := .r7) (cb := .r7) (pd := sumO) (qd := bufO)
     (cd := sumO) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by rw [E₄.r11]; simp only [sumO]; omega_arith) (by rw [E₄.r11]; simp only [bufO]; omega_arith)
-    (by rw [E₄.r11]; simp only [sumO]; omega_arith) (by rw [E₄.r11]; exact E₄.perm.wCR (by decide))
-    (by rw [E₄.r11]; exact E₄.perm.wCR (by decide)) (by rw [E₄.r11]; exact E₄.perm.wC (by decide))) fun t₅ R₅ => ?_
-  rw [E₄.r11] at R₅
+    (by decide) (by rw [E₄.r7]; simp only [sumO]; omega_arith) (by rw [E₄.r7]; simp only [bufO]; omega_arith)
+    (by rw [E₄.r7]; simp only [sumO]; omega_arith) (by rw [E₄.r7]; exact E₄.perm.wCR (by decide))
+    (by rw [E₄.r7]; exact E₄.perm.wCR (by decide)) (by rw [E₄.r7]; exact E₄.perm.wC (by decide))) fun t₅ R₅ => ?_
+  rw [E₄.r7] at R₅
   refine ⟨E₄.of_others R₅.gpr R₅.sp R₅.rd R₅.wr, ?_, by rw [R₅.rd, C₄.rd, R₃.rd, rd₂, R₁.rd, H.rd],
     by rw [R₅.wr, C₄.wr, R₃.wr, wr₂, R₁.wr, H.wr], ?_⟩
   · rw [R₅.mem]
@@ -190,22 +190,22 @@ theorem hashRest_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t (p
       (Proof.Cmac.Sep4.of_disjoint (L.w_w (.inl (by decide)) (by decide) (by decide))), sum₄, b₄]
 
 /-- The start of `hash`: the sum and the offset zeroed, the associated data
-in `r4`, its whole blocks in `r7` and `i = 1` in `r6`. -/
+in `r4`, its whole blocks in `r5` and `i = 1` in `r6`. -/
 theorem hashHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (A : Args p t.mem)
     (hl0 : blockAtMem t.mem (State.addr p.W + BitVec.ofNat 64 l0O) = lAt (lstarOf p t.mem) 0) :
     WP isa (.block (Impl.AesGcm.Arm.zero16 sumO ++ Impl.AesGcm.Arm.zero16 ohO ++
-      ([.ldrSp .r4 0, .ldrSp .r7 4, .mov .r7 (.shifted .r7 .lsr 4), .mov .r6 (Impl.AesGcm.Arm.imm 1),
-        .cmp .r7 (Impl.AesGcm.Arm.imm 0)] : List Instr))) t
+      ([.ldrSp .r4 0, .ldrSp .r5 4, .mov .r5 (.shifted .r5 .lsr 4), .mov .r6 (Impl.AesGcm.Arm.imm 1),
+        .cmp .r5 (Impl.AesGcm.Arm.imm 0)] : List Instr))) t
       fun t₂ => HInv p t t₂ 0 ∧ t₂.z = decide (p.al / 16 = 0) := by
   have fw := L.ww
   have al32 := L.al_lt
   refine WP.block_append (WP.block_append (WP.mono (zero16_wp (s := t) (o := sumO) (by decide)
-    (by rw [E.r11]; simp only [sumO]; omega_arith) (by rw [E.r11]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_))
-  rw [E.r11] at R₁
+    (by rw [E.r7]; simp only [sumO]; omega_arith) (by rw [E.r7]; exact E.perm.wC (by decide))) fun t₁ R₁ => ?_))
+  rw [E.r7] at R₁
   obtain E₁ : Env p t₁ := E.of_others R₁.gpr R₁.sp R₁.rd R₁.wr
-  refine WP.mono (zero16_wp (s := t₁) (o := ohO) (by decide) (by rw [E₁.r11]; simp only [ohO]; omega_arith)
-    (by rw [E₁.r11]; exact E₁.perm.wC (by decide))) fun t₂ R₂ => ?_
-  rw [E₁.r11] at R₂
+  refine WP.mono (zero16_wp (s := t₁) (o := ohO) (by decide) (by rw [E₁.r7]; simp only [ohO]; omega_arith)
+    (by rw [E₁.r7]; exact E₁.perm.wC (by decide))) fun t₂ R₂ => ?_
+  rw [E₁.r7] at R₂
   obtain E₂ : Env p t₂ := E₁.of_others R₂.gpr R₂.sp R₂.rd R₂.wr
   obtain fr₂ : Frame [⟨State.addr p.W + BitVec.ofNat 64 sumO, 16⟩, ⟨State.addr p.W + BitVec.ofNat 64 ohO, 16⟩]
       t.mem t₂.mem := by
@@ -233,9 +233,9 @@ theorem hashHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (A : Args p 
       · exact L.w_w h₁ hd (by decide)
       · exact L.w_w h₂ hd (by decide)
   refine ⟨?_, ?_⟩
-  · refine ⟨E₂.of_others (rs := [.r4, .r6, .r7]) (by others_tac) (by rfl) (by rfl) (by rfl),
+  · refine ⟨E₂.of_others (rs := [.r4, .r5, .r6]) (by others_tac) (by rfl) (by rfl) (by rfl),
         fr₂.sub fsub, by simp [rd_setReg, R₂.rd, R₁.rd], by simp [wr_setReg, R₂.wr, R₁.wr], Nat.zero_le _, ?_, ?_,
-        by simp [gpr_setReg], by simp [gpr_setReg], ?_, ?_⟩
+        by simp [gpr_setReg], by simp [gpr_setReg], ?_⟩
     · simp only [Proof.AesGcm.Arm.mem_subFlags, mem_setReg]
       obtain fz : Frame [⟨State.addr p.W + BitVec.ofNat 64 ohO, 16⟩] t₁.mem
           (Proof.Cmac.zero4 t₁.mem (State.addr p.W + BitVec.ofNat 64 ohO)) := Proof.Cmac.frame_store4 _ _ _ _ _
@@ -245,8 +245,6 @@ theorem hashHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (A : Args p 
         R₁.mem, blockAtMem_zero4]; rfl
     · simp only [Proof.AesGcm.Arm.mem_subFlags, mem_setReg]
       rw [R₂.mem, blockAtMem_zero4]; rfl
-    · simp only [Proof.AesGcm.Arm.gpr_subFlags, gpr_setReg, ite_true, ite_false, reduceCtorEq, ofNat_lsr32 al32]
-      rfl
     · simp only [Proof.AesGcm.Arm.mem_subFlags, mem_setReg]
       rw [kblk (by decide) (.inr (by decide)) (.inl (by decide)), hl0]
   · simp only [z_subFlags, Proof.AesGcm.Arm.gpr_subFlags, gpr_setReg, BitVec.sub_zero, ofNat_lsr32 al32,
@@ -261,7 +259,7 @@ theorem hashMid_ok {p : Prm} (L : Lay p) {t₀ t : State} (H : HInv p t₀ t (p.
   obtain a₄' := E₃.perm.argR' L (k := 4) (by decide)
   refine WP.of_runBlock ⟨_, by orun [E₃.sp, a₄', A.a4], ?_, ?_, ?_⟩
   · exact ⟨E₃.of_others (rs := [.r5]) (by others_tac) (by rfl) (by rfl) (by rfl), H.frame, H.rd, H.wr, H.le,
-      H.sum, H.oh, H.r4, H.r6, H.r7, H.l0⟩
+      H.sum, H.oh, H.r4, H.r6, H.l0⟩
   · simp only [Proof.AesGcm.Arm.gpr_subFlags, gpr_setReg, ite_true, and15, toNat_ofNat32 L.al_lt]
   · simp only [z_subFlags, gpr_setReg, ite_true, BitVec.sub_zero, and15, toNat_ofNat32 L.al_lt,
       z_cmp0 (show p.al % 16 < 2 ^ 32 by omega_arith)]
@@ -272,7 +270,7 @@ theorem hash_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (A : Args p t.me
   have al32 := L.al_lt
   unfold Impl.AesOcb.Arm.hash
   refine WP.seq (WP.mono (hashHead_ok L E A hl0) fun t₂ ⟨H₂, hz₂⟩ => ?_)
-  refine WP.seq (WP.mono (hashWhole_ok L H₂ hz₂) fun t₃ H₃ => ?_)
+  refine WP.seq (WP.mono (hashWhole_ok L A H₂ hz₂) fun t₃ H₃ => ?_)
   obtain A₃ : Args p t₃.mem := A.mut L (hashR_mut L H₃.frame)
   refine WP.seq (WP.mono (hashMid_ok L H₃ A₃) fun t₄ ⟨H₄, h5₄, hz₄⟩ => ?_)
   obtain hlen : (aadOf p t.mem).length = p.al := Proof.Ocb.length_bytesAt _ _ _

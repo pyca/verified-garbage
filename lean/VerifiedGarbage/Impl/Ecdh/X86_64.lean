@@ -148,13 +148,9 @@ def validate : Prog isa :=
 def checkBody : Prog isa :=
   .seq (.block (checkLtP c (c.sl E) ++ checkLtP c (c.sl QY))) (validate c)
 
-/-- The body of `vg_<curve>_check_point`: `checkBody`, between copying the
-callee-saved registers into `xmm0`–`xmm5` and back (`invFnX`), unless its
-products are calls (`Mont.callOf`), whose functions keep the registers they
-change in those registers too: as an internal function it need not keep
-them, and its callers do not rely on it. -/
-def checkFn : Prog isa :=
-  if (Mont.callOf c.MP').isSome then checkBody c else Impl.Ecdsa.X86_64.Cfg.invFnX (checkBody c)
+/-- The body of `vg_<curve>_check_point`: as an internal function it need not
+keep the callee-saved registers, and its callers do not rely on it. -/
+def checkFn : Prog isa := checkBody c
 
 /-- `checkBody`: a call of `vg_<curve>_check_point` (`_adx` with BMI2 and
 ADX, `checkFn`), if the curve has it (`Cfg.checkPoint`), else inline;

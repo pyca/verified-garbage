@@ -88,7 +88,7 @@ abbrev rangeRegs : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6]
 structure RangeInv (s₀ t₀ : State) (cs : List Byte) (k : Nat) (t : State) : Prop where
   ready : RReady s₀ t
   mem : t.mem = t₀.mem
-  r4 : t.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀ + k)
+  r4 : t.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀ + k)
   r1 : t.gpr .r1 = rQ s₀ + BitVec.ofNat 32 ((rQBytes s₀).length - rWidth s₀ + k)
   r2 : t.gpr .r2 = BitVec.ofNat 32 k
   r3 : t.gpr .r3 = BitVec.ofNat 32 (randomBorrow (cs.drop k) ((qSig s₀).drop k))
@@ -113,7 +113,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : KeyABI s₀) {cs : List Byte} {k
   unfold rangeByte borrow
   simp only [List.cons_append, List.nil_append]
   refine wp_dp (op2_imm (by decide)) fun t₁ u₁ => wp_dp (op2_imm (by decide)) fun t₂ u₂ => ?_
-  obtain e₂ : t₂.gpr .r4 = t.gpr .r11 + BitVec.ofNat 32 (drawPlace s₀ + k) := by
+  obtain e₂ : t₂.gpr .r4 = t.gpr .r10 + BitVec.ofNat 32 (drawPlace s₀ + k) := by
     rw [u₂.other _ (by decide), u₁.gpr]
     show t.gpr .r4 - 1 = _
     rw [I.r4, show drawPlace s₀ + (k + 1) = drawPlace s₀ + k + 1 from rfl, ofNat_add_one_sub (by omega_arith)]
@@ -122,7 +122,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : KeyABI s₀) {cs : List Byte} {k
     show t.gpr .r1 - 1 = _
     rw [I.r1, show (rQBytes s₀).length - rWidth s₀ + (k + 1) = (rQBytes s₀).length - rWidth s₀ + k + 1 from rfl,
       ofNat_add_one_sub (by omega_arith)]
-  obtain r11₂ : t₂.gpr .r11 = t.gpr .r11 := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
+  obtain ptr₂ : t₂.gpr .r10 = t.gpr .r10 := by rw [u₂.other _ (by decide), u₁.other _ (by decide)]
   obtain hn := hnonce k hk
   rw [← I.mem] at hn
   refine wp_ldrb (a := off (rBase s₀) (drawPlace s₀ + k)) (by decide)
@@ -175,7 +175,7 @@ theorem rangeByte_ok {s₀ t₀ t : State} (A : KeyABI s₀) {cs : List Byte} {k
     I.rest.trans R⟩, ?_⟩
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂,
-      R.gpr .r11 (by decide)]
+      R.gpr .r10 (by decide)]
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
       u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), s₂]
   · rw [u₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
@@ -255,10 +255,10 @@ theorem rangeInit_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) {cs 
   obtain hqd : (qSig s₀).drop (rWidth s₀) = [] := List.drop_eq_nil_of_le (by rw [qSig_length])
   refine ⟨⟨h.congr R (by rw [m₈]; exact Frame.refl _ _), m₈, ?_, ?_, ?_, ?_, ?_, ?_, R⟩, m₈⟩
   · rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
-      u₄.other _ (by decide), u₃.gpr, R.gpr .r11 (by decide)]
+      u₄.other _ (by decide), u₃.gpr, R.gpr .r10 (by decide)]
     show t₂.gpr .r4 + t₂.gpr .r0 = _
     rw [u₂.gpr, u₂.other _ (by decide), u₁.gpr]
-    show t.gpr .r11 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 = _
+    show t.gpr .r10 + BitVec.ofNat 32 oNonce + stackArg s₀ 2 = _
     rw [show stackArg s₀ 2 = BitVec.ofNat 32 (rQBytes s₀).length by rw [hqn, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       Offset.add_add]
     unfold drawPlace; congr 2; omega_arith
@@ -881,7 +881,7 @@ section
 
 `finish` zeros `out` unless signing succeeded (`zeroOut_ok`), clears the
 nonce, publishes the consumption to `used`, returns the status and restores
-the callee-saved registers, `r11` last (`rfinish_ok`).
+the callee-saved registers, `r10` last (`rfinish_ok`).
 -/
 
 @[expose] public section
@@ -892,10 +892,10 @@ open VG VG.Arm VG.Proof.Mont VG.Impl.Dsa.Arm VG.Impl.Dsa.Arm.Random VG.Impl.Dsa.
 open VG.Proof.X25519.Arm (Rest Upd Mupd Fupd wp_mov wp_dp wp_cmp wp_str wp_strb op2_imm op2_reg eval_eq eval_ne
   ofNat_beq_zero toNat_imm)
 
-/-- Registers but `r11` and memory where the body may write change. -/
+/-- Registers but `r10` and memory where the body may write change. -/
 theorem RReady.congrW {s₀ t u : State} {ws : List Reg} {rs : List Region} (h : RReady s₀ t) (R : Rest ws t u)
-    (hm : Frame rs t.mem u.mem) (hrs : ∀ r ∈ rs, r ∈ rWrites s₀) (h11 : .r11 ∉ ws := by decide) : RReady s₀ u :=
-  ⟨h.rf.of_rest R h11, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr, h.frame.trans (hm.mono hrs)⟩
+    (hm : Frame rs t.mem u.mem) (hrs : ∀ r ∈ rs, r ∈ rWrites s₀) (hr10 : .r10 ∉ ws := by decide) : RReady s₀ u :=
+  ⟨h.rf.of_rest R hr10, R.sp.trans h.sp, R.rd.trans h.rd, R.wr.trans h.wr, h.frame.trans (hm.mono hrs)⟩
 
 /-! ## Zeroing the output -/
 
@@ -1009,8 +1009,8 @@ structure Finished (s₀ u : State) : Prop where
   usedLo : slot u.mem (State.addr (s₀.gpr .r2)) 0 = BitVec.ofNat 32 (rResult s₀).used
   usedHi : slot u.mem (State.addr (s₀.gpr .r2)) 4 = 0
 
-theorem restore_eq : ((savedRegs.zipIdx.filter (·.1 != .r11)).map (fun (r, i) => ld r (4 * i)) : List Instr) =
-    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r10 24, ld .lr 32] := rfl
+theorem restore_eq : ((savedRegs.zipIdx.filter (·.1 != .r10)).map (fun (r, i) => ld r (4 * i)) : List Instr) =
+    [ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32] := rfl
 
 theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rStack s₀] m (clearMem m (rBase s₀) k)
   | 0, _ => Frame.refl _ _
@@ -1020,7 +1020,7 @@ theorem clearMem_frame (s₀ : State) (m : Mem) : ∀ k, k ≤ 8 → Frame [rSta
 /-- The last block: clear the nonce, publish the consumption, restore the registers. -/
 abbrev finalList : List Instr :=
   [ld .r4 oUsedPtr, ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0), .str .r0 .r4 4, ld .r0 oStatus,
-    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r10 24, ld .lr 32, ld .r11 28]
+    ld .r4 0, ld .r5 4, ld .r6 8, ld .r7 12, ld .r8 16, ld .r9 20, ld .r11 28, ld .lr 32, ld .r10 24]
 
 theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) (sv : Saved s₀ t.mem)
     {used st : BitVec 32} (hu : slot t.mem (rBase s₀) oUsed = used)
@@ -1107,19 +1107,19 @@ theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) (sv
       exact hm t₁₁ (by rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 4 (by decide)
     · simp only [u₁₆.get, u₁₅.get, u₁₄.get, reduceCtorEq, ↓reduceIte, u₁₃.gpr]
       exact hm t₁₂ (by rw [u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 5 (by decide)
-    · simp only [u₁₆.get, u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
-      exact hm t₁₃ (by rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6 (by decide)
     · rw [u₁₆.gpr]
-      exact hm t₁₅ (by rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 7
+      exact hm t₁₅ (by rw [u₁₅.mem, u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 6
         (by decide)
+    · simp only [u₁₆.get, u₁₅.get, reduceCtorEq, ↓reduceIte, u₁₄.gpr]
+      exact hm t₁₃ (by rw [u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 7 (by decide)
     · simp only [u₁₆.get, reduceCtorEq, ↓reduceIte, u₁₅.gpr]
       exact hm t₁₄ (by rw [u₁₄.mem, u₁₃.mem, u₁₂.mem, u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]) 8 (by decide)
   · rw [mm, mem₆, slot_write_ne _ _ _ (by decide) (by decide) (by decide), slot_write_self]
   · rw [mm, mem₆, slot_write_self]
 
 theorem finishBlock_eq : (clearNonce ++ [ld .r4 oUsedPtr, ld .r0 oUsed, .str .r0 .r4 0, .mov .r0 (.imm 0),
-    .str .r0 .r4 4, ld .r0 oStatus] ++ (savedRegs.zipIdx.filter (·.1 != .r11)).map (fun (r, i) => ld r (4 * i)) ++
-    [ld .r11 28] : List Instr) = clearNonce ++ finalList := by
+    .str .r0 .r4 4, ld .r0 oStatus] ++ (savedRegs.zipIdx.filter (·.1 != .r10)).map (fun (r, i) => ld r (4 * i)) ++
+    [ld .r10 24] : List Instr) = clearNonce ++ finalList := by
   rw [restore_eq]; rfl
 
 theorem rfinish_ok {s₀ t : State} (A : KeyABI s₀) (F : RFin s₀ t) (hR : (rResult s₀).status ≤ 2)
@@ -1277,7 +1277,7 @@ theorem key_bytes {s₀ t : State} (A : KeyABI s₀) (h : RReady s₀ t) :
 
 /-! ## The entry -/
 
-/-- Before `r11` holds the frame's base, `r12` does. -/
+/-- Before `r10` holds the frame's base, `r12` does. -/
 structure PreR (s₀ t : State) : Prop where
   r12 : t.gpr .r12 = s₀.sp - BitVec.ofNat 32 frameBytes
   sp : t.sp = s₀.sp - BitVec.ofNat 32 frameBytes
@@ -1307,14 +1307,14 @@ theorem wp_strP {s₀ t : State} (A : KeyABI s₀) (P : PreR s₀ t) {r : Reg} {
 
 theorem entry_eq : GenerateKey.entry = [.addSp .r12 0, .str .r4 .r12 0, .str .r5 .r12 4, .str .r6 .r12 8, .str .r7 .r12 12,
     .str .r8 .r12 16, .str .r9 .r12 20, .str .r10 .r12 24, .str .r11 .r12 28, .str .lr .r12 32,
-    .mov .r11 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
+    .mov .r10 (.reg .r12), st .r0 oOut, st .r1 oOutLen, st .r2 oUsedPtr, st .r3 oKey,
     .mov .r0 (.imm 0), st .r0 oUsed, st .r0 oStatus] := rfl
 
 /-- Save the callee-saved registers and the register arguments, and start the counts. -/
 theorem entry_ok {s₀ : State} (A : KeyABI s₀) :
     WP isa (.block GenerateKey.entry) (allocated frameBytes s₀) fun u => RReady s₀ u ∧ Saved s₀ u.mem ∧
       slot u.mem (rBase s₀) oUsed = 0 ∧ slot u.mem (rBase s₀) oStatus = 0 ∧
-      (∀ r, r ≠ .r0 → r ≠ .r11 → r ≠ .r12 → u.gpr r = s₀.gpr r) := by
+      (∀ r, r ≠ .r0 → r ≠ .r10 → r ≠ .r12 → u.gpr r = s₀.gpr r) := by
   rw [entry_eq]
   refine VG.Proof.X25519.Arm.WP.cons (s' := (allocated frameBytes s₀).setReg .r12
     ((allocated frameBytes s₀).sp + BitVec.ofNat 32 0)) (by simp [exec]) ?_
@@ -1342,7 +1342,7 @@ theorem entry_ok {s₀ : State} (A : KeyABI s₀) :
     wp_st h₁₂ (by decide) fun t₁₃ m₁₃ h₁₃ => wp_st h₁₃ (by decide) fun t₁₄ m₁₄ h₁₄ =>
     wp_mov (op2_imm (by decide)) fun t₁₅ u₁₅ => wp_st (h₁₄.upd u₁₅) (by decide) fun t₁₆ m₁₆ h₁₆ =>
     wp_st h₁₆ (by decide) fun t₁₈ m₁₈ h₁₈ => WP.block_nil ?_
-  obtain e₁₄ : ∀ r, r ≠ .r11 → r ≠ .r12 → t₁₄.gpr r = s₀.gpr r := fun r h h' => by
+  obtain e₁₄ : ∀ r, r ≠ .r10 → r ≠ .r12 → t₁₄.gpr r = s₀.gpr r := fun r h h' => by
     rw [m₁₄.gpr, m₁₃.gpr, m₁₂.gpr, m₁₁.gpr, u₁₀.other _ h]; exact gg r h'
   obtain hm : t₁₈.mem = ((((((((((((((s₀.mem.writeW (off (rBase s₀) 0) (s₀.gpr .r4)).writeW
       (off (rBase s₀) 4) (s₀.gpr .r5)).writeW (off (rBase s₀) 8) (s₀.gpr .r6)).writeW
@@ -1365,14 +1365,14 @@ theorem entry_ok {s₀ : State} (A : KeyABI s₀) :
       g₀ _ (by decide : Reg.r9 ≠ .r12), g₀ _ (by decide : Reg.r10 ≠ .r12), g₀ _ (by decide : Reg.r11 ≠ .r12),
       g₀ _ (by decide : Reg.lr ≠ .r12)]
     rfl
-  refine ⟨h₁₈, ⟨fun i hi => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun r h0 h11 h12 => ?_⟩
+  refine ⟨h₁₈, ⟨fun i hi => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun r h0 hr10 h12 => ?_⟩
   · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨
       i = 6 ∨ i = 7 ∨ i = 8 := by omega_arith
     all_goals (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; rfl)
   all_goals first
     | (rw [hm]; simp (disch := decide) only [slot_write_self, slot_write_ne]; done)
     | skip
-  rw [m₁₈.gpr, m₁₆.gpr, u₁₅.other _ h0]; exact e₁₄ r h11 h12
+  rw [m₁₈.gpr, m₁₆.gpr, u₁₅.other _ h0]; exact e₁₄ r hr10 h12
 
 
 /-! ## The results -/

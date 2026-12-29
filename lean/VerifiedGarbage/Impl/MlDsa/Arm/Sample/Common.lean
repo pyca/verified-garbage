@@ -76,12 +76,12 @@ def epi : List Instr := ([.mov .r3 (.reg .r6)] : List Instr) ++ restoreRegs .r3 
 /-- `r0 ← r2 >> 8`: 1 if `r2` = 256, 0 if it is less. -/
 def retJ : List Instr := [.mov .r0 (.shifted .r2 .lsr 8)]
 
-/-- `Z` set iff `r2 ≥ 256` (`r2` less than `2³¹`), through `r11`. -/
-def jFull : List Instr := [.dp .sub .r11 .r2 (.imm 256), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]
+/-- `Z` set iff `r2 ≥ 256` (`r2` less than `2³¹`), through `lr`. -/
+def jFull : List Instr := [.dp .sub .lr .r2 (.imm 256), .mov .lr (.shifted .lr .lsr 31), .cmp .lr (.imm 0)]
 
-/-- Store `v` to `a[r2]` (`r5 + 4 r2`, through `r11`) and increment `r2`. -/
+/-- Store `v` to `a[r2]` (`r5 + 4 r2`, through `lr`) and increment `r2`. -/
 def storeJ (v : Reg) : List Instr :=
-  [.dp .add .r11 .r5 (.shifted .r2 .lsl 2), .str v .r11 0, .dp .add .r2 .r2 (.imm 1)]
+  [.dp .add .lr .r5 (.shifted .r2 .lsl 2), .str v .lr 0, .dp .add .r2 .r2 (.imm 1)]
 
 /-- `r0 ← r0 + k`, `r3 ← r3 - 1`: the step of a loop over the XOF output. -/
 def step (k : Nat) : List Instr := [.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 k)), .subs .r3 .r3 (.imm 1)]

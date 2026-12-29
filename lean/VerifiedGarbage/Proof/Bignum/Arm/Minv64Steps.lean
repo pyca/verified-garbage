@@ -23,7 +23,7 @@ namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Impl.Bignum.Arm
 open VG.Proof.X25519.Arm (Rest)
 
-abbrev newtonClobbers : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+abbrev newtonClobbers : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10]
 
 theorem newton64_ok (s : State) (a b : Addr)
     (pa : State.addr (s.gpr .r0 + BitVec.ofNat 32 0) = a)
@@ -86,13 +86,13 @@ theorem minv64Start_ok (s : State) (a b : Addr)
   refine wp_mov (op2_reg _ _) fun v h => ?_
   refine wp_mov (op2_reg _ _) fun t j => WP.block_nil ?_
   refine ⟨?_, j.mem.trans (h.mem.trans mem), ?_⟩
-  · rw [j.gpr, j.other .r1 (by decide), h.gpr, h.other .r11 (by decide), val]
+  · rw [j.gpr, j.other .r1 (by decide), h.gpr, h.other .r5 (by decide), val]
   · exact (rest.mono (by decide)).trans
       ((h.rest (by decide)).trans (j.rest (by decide)))
 
 theorem minv64End_ok (s : State) :
     WP isa (.block minv64End) s fun t =>
-      (t.gpr .r11 ++ t.gpr .r2) = (0 : BitVec 64) - (s.gpr .r10 ++ s.gpr .r1) ∧
+      (t.gpr .r5 ++ t.gpr .r2) = (0 : BitVec 64) - (s.gpr .r10 ++ s.gpr .r1) ∧
       t.mem = s.mem ∧ Rest newtonClobbers s t := by
   rw [minv64End, WP.block_append_iff]
   refine wp_mov (op2_reg _ _) fun s1 u1 => ?_

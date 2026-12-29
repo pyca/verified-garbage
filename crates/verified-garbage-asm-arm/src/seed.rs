@@ -14,11 +14,13 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `schedule` must be valid for reads and writes of 128 bytes.
 /// * `schedule` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `schedule` may overlap the 752 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `schedule` may overlap the 760 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_expand_key(key: *const [u8; 16], schedule: *mut [u8; 128]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #752
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #752
 ldr r12, [sp]
 mov r12, #0
 add r2, sp, #0
@@ -42,212 +44,212 @@ rev r6, r6
 ldr r7, [r0, #12]
 rev r7, r7
 add r10, r4, r6
-movw r11, #31161
-movt r11, #40503
-sub r10, r10, r11
+movw r12, #31161
+movt r12, #40503
+sub r10, r10, r12
 str r10, [r8, #224]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #228]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #62323
-movt r11, #15470
-sub r10, r10, r11
+movw r12, #62323
+movt r12, #15470
+sub r10, r10, r12
 str r10, [r8, #232]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #236]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #59110
-movt r11, #30941
-sub r10, r10, r11
+movw r12, #59110
+movt r12, #30941
+sub r10, r10, r12
 str r10, [r8, #240]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #244]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #52684
-movt r11, #61883
-sub r10, r10, r11
+movw r12, #52684
+movt r12, #61883
+sub r10, r10, r12
 str r10, [r8, #248]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #252]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #39833
-movt r11, #58231
-sub r10, r10, r11
+movw r12, #39833
+movt r12, #58231
+sub r10, r10, r12
 str r10, [r8, #256]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #260]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #14131
-movt r11, #50927
-sub r10, r10, r11
+movw r12, #14131
+movt r12, #50927
+sub r10, r10, r12
 str r10, [r8, #264]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #268]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #28263
-movt r11, #36318
-sub r10, r10, r11
+movw r12, #28263
+movt r12, #36318
+sub r10, r10, r12
 str r10, [r8, #272]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #276]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #56527
-movt r11, #7100
-sub r10, r10, r11
+movw r12, #56527
+movt r12, #7100
+sub r10, r10, r12
 str r10, [r8, #280]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #284]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #47518
-movt r11, #14201
-sub r10, r10, r11
+movw r12, #47518
+movt r12, #14201
+sub r10, r10, r12
 str r10, [r8, #288]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #292]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #29500
-movt r11, #28403
-sub r10, r10, r11
+movw r12, #29500
+movt r12, #28403
+sub r10, r10, r12
 str r10, [r8, #296]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #300]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #59000
-movt r11, #56806
-sub r10, r10, r11
+movw r12, #59000
+movt r12, #56806
+sub r10, r10, r12
 str r10, [r8, #304]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #308]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #52465
-movt r11, #48077
-sub r10, r10, r11
+movw r12, #52465
+movt r12, #48077
+sub r10, r10, r12
 str r10, [r8, #312]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #316]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #39395
-movt r11, #30619
-sub r10, r10, r11
+movw r12, #39395
+movt r12, #30619
+sub r10, r10, r12
 str r10, [r8, #320]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #324]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #13254
-movt r11, #61239
-sub r10, r10, r11
+movw r12, #13254
+movt r12, #61239
+sub r10, r10, r12
 str r10, [r8, #328]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #332]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 add r10, r4, r6
-movw r11, #26509
-movt r11, #56942
-sub r10, r10, r11
+movw r12, #26509
+movt r12, #56942
+sub r10, r10, r12
 str r10, [r8, #336]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #340]
 lsr r10, r4, #8
 orr r10, r10, r5, lsl #24
-lsr r11, r5, #8
-orr r5, r11, r4, lsl #24
+lsr r12, r5, #8
+orr r5, r12, r4, lsl #24
 mov r4, r10
 add r10, r4, r6
-movw r11, #53019
-movt r11, #48348
-sub r10, r10, r11
+movw r12, #53019
+movt r12, #48348
+sub r10, r10, r12
 str r10, [r8, #344]
 sub r10, r5, r7
-add r10, r10, r11
+add r10, r10, r12
 str r10, [r8, #348]
 lsl r10, r6, #8
 orr r10, r10, r7, lsr #24
-lsl r11, r7, #8
-orr r7, r11, r6, lsr #24
+lsl r12, r7, #8
+orr r7, r12, r6, lsr #24
 mov r6, r10
 ldr r10, [r8, #224]
 str r10, [r8, #160]
@@ -421,6 +423,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_seed_g8 = sym super::seed::vg_seed_g8::vg_seed_g8,
@@ -438,11 +441,13 @@ bx lr
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 760 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ecb_encrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, lr}}
 mov r4, lr
 bl {vg_seed_ecb_encrypt_core}
 mov lr, r4
@@ -478,6 +483,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_seed_ecb_encrypt_core = sym super::seed::vg_seed_ecb_encrypt_core::vg_seed_ecb_encrypt_core,
@@ -495,11 +501,13 @@ bx lr
 /// * `schedule` must be valid for reads of 128 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 760 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 768 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ecb_decrypt(schedule: *const [u8; 128], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"push {{r11, lr}}
+add r11, sp, #0
+push {{r4, lr}}
 mov r4, lr
 bl {vg_seed_ecb_decrypt_core}
 mov lr, r4
@@ -535,6 +543,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_seed_ecb_decrypt_core = sym super::seed::vg_seed_ecb_decrypt_core::vg_seed_ecb_decrypt_core,

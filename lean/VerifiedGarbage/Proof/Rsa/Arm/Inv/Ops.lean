@@ -74,18 +74,18 @@ theorem cntL_ok {s : State} {B : BitVec 32} {Z W k N : Nat} (h : Gk s B Z W k N)
   · exact cnt1_ok h kk
   · exact wp_mov (op2_reg _ _) fun t u => kk t (by rw [h.r9] at u; exact u)
 
-/-- `sub1 o a b`: `[o] = [a] - [b]`, `k + 1` words, the borrow in `r11`. -/
+/-- `sub1 o a b`: `[o] = [a] - [b]`, `k + 1` words, the borrow in `r5`. -/
 theorem sub1_ok {s : State} {B : BitVec 32} {Z W k N o a b : Nat} (h : Gk s B Z W k N)
     (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (hoa : o ≠ a) (hob : o ≠ b) :
     WP isa (sub1 o a b) s fun t => Gk t B Z W k N ∧ Keep B W [o] [] s.mem t.mem ∧
       nk t.mem B W o (k + 1) + nk s.mem B W b (k + 1) =
-        nk s.mem B W a (k + 1) + 2 ^ (32 * (k + 1)) * (t.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ Rest opRegs s t := by
+        nk s.mem B W a (k + 1) + 2 ^ (32 * (k + 1)) * (t.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ Rest opRegs s t := by
   rw [sub1, WP.seq_iff]
   refine h.ptr3_ok (o := o) (a := a) (b := b) (by omega_using [ho, hN]) (by omega_using [ha, hN]) (by omega_using [hb, hN]) fun s3 p0 p10 p12 r3 m3 h3 => ?_
   refine cnt1_ok h3 fun s4 u4 => ?_
   refine wp_mov (op2_imm (by decide)) fun u u5 => WP.block_nil ?_
-  have hu : Gk u B Z W k N := (h3.rest (u4.rest (ws := [.lr]) (by simp))).rest (u5.rest (ws := [.r11]) (by simp))
+  have hu : Gk u B Z W k N := (h3.rest (u4.rest (ws := [.lr]) (by simp))).rest (u5.rest (ws := [.r5]) (by simp))
   have mu : u.mem = s.mem := u5.mem.trans (u4.mem.trans m3)
   have restU : Rest opRegs s u :=
     (r3.mono (by simp)).trans ((u4.rest (by simp)).trans (u5.rest (by simp)))
@@ -102,12 +102,12 @@ theorem sub1_ok {s : State} {B : BitVec 32} {Z W k N o a b : Nat} (h : Gk s B Z 
       (by simp only [S]; have := h.kle; omega_using [this]) (by simp), ?_, inv.borrow, restU.trans (inv.rest.mono (by simp))⟩
   simpa using v
 
-/-- `sel1 o a b low`: `[o] = [b]` if `r11` is 1, `[a]` if it is 0 (`o` may be `a` or `b`). -/
+/-- `sel1 o a b low`: `[o] = [b]` if `r5` is 1, `[a]` if it is 0 (`o` may be `a` or `b`). -/
 theorem sel1_ok {s : State} {B : BitVec 32} {Z W k N o a b : Nat} (low : Bool) (h : Gk s B Z W k N)
-    (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (bit : (s.gpr .r11).toNat ≤ 1) :
+    (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (bit : (s.gpr .r5).toNat ≤ 1) :
     WP isa (sel1 o a b low) s fun t => Gk t B Z W k N ∧ Keep B W [o] [] s.mem t.mem ∧
       nk t.mem B W o (len1 k low) =
-        (if (s.gpr .r11).toNat = 0 then nk s.mem B W a (len1 k low) else nk s.mem B W b (len1 k low)) ∧
+        (if (s.gpr .r5).toNat = 0 then nk s.mem B W a (len1 k low) else nk s.mem B W b (len1 k low)) ∧
       Rest opRegs s t ∧ Outside (State.addr B) (arr W o) (4 * len1 k low) s.mem t.mem := by
   rw [sel1, WP.seq_iff]
   refine h.ptr3_ok (o := o) (a := a) (b := b) (by omega_using [ho, hN]) (by omega_using [ha, hN]) (by omega_using [hb, hN]) fun s3 p0 p10 p12 r3 m3 h3 => ?_
@@ -115,7 +115,7 @@ theorem sel1_ok {s : State} {B : BitVec 32} {Z W k N o a b : Nat} (low : Bool) (
   have hu : Gk u B Z W k N := h3.rest (u4.rest (ws := [.lr]) (by simp))
   have mu : u.mem = s.mem := u4.mem.trans m3
   have restU : Rest opRegs s u := (r3.mono (by simp)).trans (u4.rest (by simp))
-  have b11 : u.gpr .r11 = s.gpr .r11 := (u4.other _ (by decide)).trans (r3.gpr _ (by decide))
+  have b11 : u.gpr .r5 = s.gpr .r5 := (u4.other _ (by decide)).trans (r3.gpr _ (by decide))
   have hL : len1 k low ≤ W + 2 := by have := h.kle; simp only [len1]; split <;> omega_using [this]
   have hL0 : 0 < len1 k low := by have := h.kpos; simp only [len1]; split <;> omega_arith
   refine WP.mono (selectAliasRow_ok u (hu.selCtx ho ha hb hL) hL0
@@ -137,7 +137,7 @@ theorem copy1_ok {s : State} {B : BitVec 32} {Z W k N o a : Nat} (low : Bool) (h
   refine h.ptr3_ok (o := o) (a := a) (b := a) (by omega_using [ho, hN]) (by omega_using [ha, hN]) (by omega_using [ha, hN]) fun s3 p0 p10 p12 r3 m3 h3 => ?_
   refine cntL_ok h3 low fun s4 u4 => ?_
   refine wp_mov (op2_imm (by decide)) fun u u5 => WP.block_nil ?_
-  have hu : Gk u B Z W k N := (h3.rest (u4.rest (ws := [.lr]) (by simp))).rest (u5.rest (ws := [.r11]) (by simp))
+  have hu : Gk u B Z W k N := (h3.rest (u4.rest (ws := [.lr]) (by simp))).rest (u5.rest (ws := [.r5]) (by simp))
   have mu : u.mem = s.mem := u5.mem.trans (u4.mem.trans m3)
   have restU : Rest opRegs s u :=
     (r3.mono (by simp)).trans ((u4.rest (by simp)).trans (u5.rest (by simp)))

@@ -719,6 +719,7 @@ section
 
 open VG VG.AArch64 VG.Proof.Sha256.AArch64.Sha2
 open VG.Proof.SlhDsa.AArch64.Thash4Sha2
+open VG.Proof.SlhDsa.Thash4Sha2 (digest_take16)
 open VG.Spec.Sha256 (HashValue)
 open VG.Proof.Sha256 (md)
 open VG.Spec.Sha3 (bytesAt)

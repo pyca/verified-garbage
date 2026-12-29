@@ -85,7 +85,7 @@ open VG VG.Arm VG.Impl.Bignum.Arm
 open VG.Proof.X25519.Arm (Rest wp_mov wp_dp op2_reg op2_imm dpVal)
 
 theorem equalHead_ok (s : State) : WP isa (.block equalHead) s fun t =>
-    t.gpr .r8 = s.gpr .lr ∧ t.gpr .r11 = 0 ∧ t.mem = s.mem ∧ Rest [.r8, .r11] s t := by
+    t.gpr .r8 = s.gpr .lr ∧ t.gpr .r5 = 0 ∧ t.mem = s.mem ∧ Rest [.r8, .r5] s t := by
   unfold equalHead
   refine wp_mov (op2_reg _ _) fun u h => ?_
   refine wp_mov (op2_imm (by decide)) fun t j => WP.block_nil ?_
@@ -94,9 +94,9 @@ theorem equalHead_ok (s : State) : WP isa (.block equalHead) s fun t =>
 
 theorem equalFinish_ok (s : State) {A B : Nat}
     (left : s.gpr .r6 = (if A < B then 1 else 0))
-    (right : s.gpr .r11 = (if B < A then 1 else 0)) :
+    (right : s.gpr .r5 = (if B < A then 1 else 0)) :
     WP isa (.block equalFinish) s fun t =>
-      t.gpr .r11 = (if A = B then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r11] s t := by
+      t.gpr .r5 = (if A = B then 1 else 0) ∧ t.mem = s.mem ∧ Rest [.r5] s t := by
   unfold equalFinish
   refine wp_dp (op2_reg _ _) fun u h => ?_
   refine wp_dp (op2_imm (by decide)) fun t j => WP.block_nil ?_
@@ -123,10 +123,10 @@ namespace VG.Proof.Bignum.Arm
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Bignum.Arm
 
 theorem equalReverse_ok (s : State) : WP isa (.block equalReverse) s fun t =>
-    t.gpr .r6 = s.gpr .r11 ∧ t.gpr .r0 = s.gpr .r0 - (s.gpr .r8 <<< 2) ∧
+    t.gpr .r6 = s.gpr .r5 ∧ t.gpr .r0 = s.gpr .r0 - (s.gpr .r8 <<< 2) ∧
     t.gpr .r10 = s.gpr .r12 - (s.gpr .r8 <<< 2) ∧
-    t.gpr .r12 = s.gpr .r10 - (s.gpr .r8 <<< 2) ∧ t.gpr .lr = s.gpr .r8 ∧ t.gpr .r11 = 0 ∧
-    Preserves [.r0, .r6, .r7, .r10, .r11, .r12, .lr] s t := by
+    t.gpr .r12 = s.gpr .r10 - (s.gpr .r8 <<< 2) ∧ t.gpr .lr = s.gpr .r8 ∧ t.gpr .r5 = 0 ∧
+    Preserves [.r0, .r6, .r7, .r10, .r5, .r12, .lr] s t := by
   apply WP.of_runBlock
   simp only [equalReverse, runBlock_cons, runStep_some, exec, Op2.eval, Option.map_some,
     ↓reduceIte, gpr_setReg, reduceCtorEq]
@@ -155,9 +155,9 @@ theorem subCompareRow_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
     (hp0 : s.gpr .r0 = base + BitVec.ofNat 32 o)
     (hp10 : s.gpr .r10 = base + BitVec.ofNat 32 a)
     (hp12 : s.gpr .r12 = base + BitVec.ofNat 32 b)
-    (count : s.gpr .lr = BitVec.ofNat 32 n) (borrow : s.gpr .r11 = 0) :
+    (count : s.gpr .lr = BitVec.ofNat 32 n) (borrow : s.gpr .r5 = 0) :
     WP isa subRow s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a n < val32 s.mem (State.addr base) b n then 1 else 0) ∧
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a n < val32 s.mem (State.addr base) b n then 1 else 0) ∧
       SubInv s base o a b n n t :=
   WP.mono ((subCompare_ok s ctx hn hp0 hp10 hp12 count borrow).and
     (subRow_ok s ctx hn hp0 hp10 hp12 count (by rw [borrow]; decide))) (fun _ h => ⟨h.1.1, h.2⟩)
@@ -184,7 +184,7 @@ theorem equalBuffers_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
     (hp10 : s.gpr .r10 = base + BitVec.ofNat 32 a)
     (hp12 : s.gpr .r12 = base + BitVec.ofNat 32 b) (count : s.gpr .lr = BitVec.ofNat 32 n) :
     WP isa equalBuffers s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a n = val32 s.mem (State.addr base) b n then 1 else 0) ∧
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a n = val32 s.mem (State.addr base) b n then 1 else 0) ∧
       Outside (State.addr base) o (4 * n) s.mem t.mem ∧ Rest roundClobbers s t := by
   rw [equalBuffers, WP.seq_iff]
   refine WP.mono (equalHead_ok s) ?_
@@ -224,7 +224,7 @@ theorem equalBuffers_ok (s : State) {base : BitVec 32} {size o a b n : Nat}
   have outsideV := inv.outside
   rw [memU] at outsideV
   rw [keep.mem] at outsideT
-  have restZ : Rest [.r0, .r6, .r7, .r10, .r11, .r12, .lr] v z := ⟨keep.regs, keep.rd, keep.wr, keep.sp⟩
+  have restZ : Rest [.r0, .r6, .r7, .r10, .r5, .r12, .lr] v z := ⟨keep.regs, keep.rd, keep.wr, keep.sp⟩
   exact ⟨result, by rw [memFinal]; exact outsideV.trans outsideT,
     (restU.mono (by decide)).trans ((inv.rest.mono (by decide)).trans
       ((restZ.mono (by decide)).trans ((restT.mono (by decide)).trans
@@ -257,7 +257,7 @@ structure CrtCompareInput (base : BitVec 32) (size o a b w : Nat) (s : State) : 
 theorem crt_compareProduct_ok (s : State) {base : BitVec 32} {size o a b w : Nat}
     (h : CrtCompareInput base size o a b w s) :
     WP isa compareProduct s fun t =>
-      t.gpr .r11 = (if val32 s.mem (State.addr base) a (4 * w + 2) =
+      t.gpr .r5 = (if val32 s.mem (State.addr base) a (4 * w + 2) =
         val32 s.mem (State.addr base) b (4 * w + 2) then 1 else 0) ∧
       Outside (State.addr base) o (4 * (4 * w + 2)) s.mem t.mem ∧
       Frame [⟨State.addr base, size⟩] s.mem t.mem ∧ t.gpr .r0 = base ∧ Rest roundClobbers s t := by
@@ -276,7 +276,7 @@ theorem crt_compareProduct_ok (s : State) {base : BitVec 32} {size o a b w : Nat
   refine WP.mono (restoreBase_ok v (by rw [rest.rd, rest.wr, rest.sp]; exact h.stackRead)
     (saved_base_kept frame h.stackSep h.saved rest.sp)) ?_
   rintro t ⟨ptrT, memT, restT⟩
-  exact ⟨(restT.gpr .r11 (by decide)).trans value, by rw [memT]; exact outside,
+  exact ⟨(restT.gpr .r5 (by decide)).trans value, by rw [memT]; exact outside,
     by rw [memT]; exact frame, ptrT, rest.trans (restT.mono (by decide))⟩
 
 end VG.Proof.Bignum.Arm

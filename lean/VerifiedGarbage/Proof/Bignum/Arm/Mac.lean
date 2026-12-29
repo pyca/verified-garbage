@@ -107,21 +107,21 @@ Only `r3`–`r9` and the flags change; the input words and pointers survive. -/
 theorem mac_ok (s : State) :
     WP isa (.block mac) s fun t =>
       (t.gpr .r3).toNat + (t.gpr .r4).toNat * 2 ^ 32 =
-        (s.gpr .r1).toNat * (s.gpr .r2).toNat + (s.gpr .r10).toNat + (s.gpr .r11).toNat ∧
+        (s.gpr .r1).toNat * (s.gpr .r2).toNat + (s.gpr .r10).toNat + (s.gpr .r5).toNat ∧
       MacFrame clobbers s t := by
   rw [mac, List.append_assoc]
   apply WP.block_append_iff.mpr
   refine WP.mono (wideMul_ok s) ?_
   rintro s1 ⟨prod, frame1⟩
   have acc1 := frame1.regs .r10 (by simp [clobbers])
-  have carry1 := frame1.regs .r11 (by simp [clobbers])
-  have hb := mac_bound (s.gpr .r1) (s.gpr .r2) (s.gpr .r10) (s.gpr .r11)
+  have carry1 := frame1.regs .r5 (by simp [clobbers])
+  have hb := mac_bound (s.gpr .r1) (s.gpr .r2) (s.gpr .r10) (s.gpr .r5)
   apply WP.block_append_iff.mpr
   refine WP.mono (addWord_ok s1 .r10 (by rw [prod, acc1]; omega_using [hb])) ?_
   rintro s2 ⟨sum, frame2⟩
-  have carry2 : s2.gpr .r11 = s.gpr .r11 :=
-    (frame2.regs .r11 (by simp)).trans carry1
-  refine WP.mono (addWord_ok s2 .r11 (by rw [sum, prod, acc1, carry2]; exact hb)) ?_
+  have carry2 : s2.gpr .r5 = s.gpr .r5 :=
+    (frame2.regs .r5 (by simp)).trans carry1
+  refine WP.mono (addWord_ok s2 .r5 (by rw [sum, prod, acc1, carry2]; exact hb)) ?_
   rintro s3 ⟨value, frame3⟩
   refine ⟨?_, frame1.macFrame.trans ((frame2.mono ?_).trans (frame3.mono ?_))⟩
   · rw [value, sum, prod, acc1, carry2]

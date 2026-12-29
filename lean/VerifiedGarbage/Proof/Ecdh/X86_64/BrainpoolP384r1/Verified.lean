@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -50,6 +51,8 @@ meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP384r1
 meta import VerifiedGarbage.Spec.Ecdh.Generic
 meta import VerifiedGarbage.Proof.Framework.GetElem
+import VerifiedGarbage.Proof.BrainpoolP384r1.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdh.X86_64.BrainpoolP384r1.Contract`, which only this module used -/
 
@@ -169,9 +172,11 @@ theorem post_of {s s' : State} (h : EPost brainpoolp384r1 s s') : ecdhX86_64.pos
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * brainpoolp384r1.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
+theorem ecdh_checks : exchangeBrainpoolP384r1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_brainpoolp384r1_window` calls `vg_brainpoolp384r1_add_complete`,
 which calls `vg_brainpoolp384r1_mul_p`). -/
-theorem ecdh_inlineOk : exchangeBrainpoolP384r1.InlineOkN 3 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeBrainpoolP384r1.InlineOkN 3 = true := Code.inlineOkN_of_B ecdh_checks
 
 /-- Inlined at every depth, the code the proofs run. -/
 private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp384r1F).joinCalls.inlineAll =
@@ -189,12 +194,12 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierst
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by lit_decide)) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks))) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -243,14 +248,18 @@ theorem ecdh_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem ecdhS_inlineOk : exchangeBrainpoolP384r1S.InlineOkN 3 = true := by lit_decide
+
 theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target exchangeBrainpoolP384r1 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst X86_64.abi 24) :=
-  Verified.of_inlineAll_ct ecdh_inlineOk (by decide) (ecdh_x86 hL hI) ecdh_ct implies24
+    Verified X86_64.target exchangeBrainpoolP384r1S (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst X86_64.abi 24) :=
+  Verified.outlined ecdh_inlineOk ecdhS_inlineOk (Proof.BrainpoolP384r1.X86_64.Shared.same exchangeBrainpoolP384r1) (by decide)
+    (ecdh_x86 hL hI) ecdh_ct implies24
     (fun _ h => Sig.clearN_of_pre (d := 2) h) ecdh_patch
+    fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
 
-theorem exchange_codeSp : exchangeBrainpoolP384r1.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchange_codeSp : exchangeBrainpoolP384r1S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_brainpoolp384r1` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP384r1`), its cleanup included,
@@ -258,7 +267,7 @@ meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP384r1.body (Spec.Ecdh.BrainpoolP384r1.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP384r1.exchangeApi)
-    { code := exchangeBrainpoolP384r1
+    { code := exchangeBrainpoolP384r1S
       stack := 24
       verified := ecdh_verified hL hI
       spSafe := exchange_codeSp } .sse (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
@@ -266,7 +275,7 @@ theorem exchange_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve)
 /-- `exchange_scrubbed.body` in a frame with a record. -/
 theorem exchange_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeBrainpoolP384r1 (Spec.Ecdh.BrainpoolP384r1.exchangeApi.contract X86_64.abi (24 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := exchangeBrainpoolP384r1) (n := 24) (exchange_scrubbed.body hL hI)
+  X86_64.Scrub.framed_scrubKs (c := exchangeBrainpoolP384r1S) (n := 24) (exchange_scrubbed.body hL hI)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchange_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

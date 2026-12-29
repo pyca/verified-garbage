@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.RsaPkcs1Sig.Local
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Rsa.X86.ScrubOut
 public import VerifiedGarbage.Spec.RsaPkcs1Sig.Precomputed
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.VerifyInstances
@@ -91,23 +94,29 @@ open VG.Proof.RsaPkcs1Sig.X86.Ver (baseline)
 and its cleanup, returns without secret residue. -/
 theorem verifyPrecomputed_scrubbed :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86.Fn.verifyPrecomputed baseline.name baseline.code)
-      (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi Proof.RsaPkcs1Sig.X86.Ver.verifyStack) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi) {
-      code := Impl.RsaPkcs1Sig.X86.Verify.code baseline.name baseline.code
-      verified := Proof.RsaPkcs1Sig.X86.Ver.verify_verified baseline
-      spSafe := Proof.RsaPkcs1Sig.X86.Ver.code_sp baseline }
-    (verifyPrecomputedOut _)
+      (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi (Proof.RsaPkcs1Sig.X86.Ver.verifyStack + 64)) 32 :=
+  framedWipedOf (Proof.RsaPkcs1Sig.verifyPrecomputed_local _) (by x86_frame_sat [0, 64, 0, 1, 0, 0, 0, 0, 0, 0, 112, 0, 16] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide⟩)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.verifyPrecomputedApi) {
+        code := Impl.RsaPkcs1Sig.X86.Verify.code baseline.name baseline.code
+        verified := Proof.RsaPkcs1Sig.X86.Ver.verify_verified baseline
+        spSafe := Proof.RsaPkcs1Sig.X86.Ver.code_sp baseline }
+      (verifyPrecomputedOut _)
 
 /-- `vg_rsa_pkcs1_recover_precomputed`, with the baseline public-key operation
 and its cleanup, returns without secret residue. -/
 theorem recoverPrecomputed_scrubbed :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86.Fn.recoverPrecomputed baseline.name baseline.code)
-      (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi Proof.RsaPkcs1Sig.X86.Rcv.recoverStack) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi) {
-      code := Impl.RsaPkcs1Sig.X86.Recover.code baseline.name baseline.code
-      verified := Proof.RsaPkcs1Sig.X86.Rcv.recover_verified baseline
-      spSafe := Proof.RsaPkcs1Sig.X86.Rcv.code_sp baseline }
-    (recoverPrecomputedOut _)
+      (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi (Proof.RsaPkcs1Sig.X86.Rcv.recoverStack + 64)) 32 :=
+  framedWipedOf (Proof.RsaPkcs1Sig.recoverPrecomputed_local _) (by x86_frame_sat [0, 20, 0, 64, 0, 1, 1, 0, 0, 0, 112, 0, 16] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, ⟨.sha1, rfl, rfl⟩, by decide, by decide⟩)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.recoverPrecomputedApi) {
+        code := Impl.RsaPkcs1Sig.X86.Recover.code baseline.name baseline.code
+        verified := Proof.RsaPkcs1Sig.X86.Rcv.recover_verified baseline
+        spSafe := Proof.RsaPkcs1Sig.X86.Rcv.code_sp baseline }
+      (recoverPrecomputedOut _)
 
 open VG.Proof.Rsa.X86.PrivChecked (CrtImpl privCodeP crtPBaseline) in
 /-- `vg_rsa_pkcs1_sign_precomputed`, with its cleanup, returns without secret
@@ -115,19 +124,23 @@ residue, whatever the implementation `v` of the private-key operation. -/
 theorem signPrecomputed_scrubbed (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.X86.Fn.signPrecomputed (Proof.RsaPkcs1Sig.X86.Sgn.privNameP v) (privCodeP v crtPBaseline))
-      (Spec.RsaPkcs1Sig.signPrecomputedContract abi Proof.RsaPkcs1Sig.X86.Sgn.sigStack) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.signPrecomputedApi)
-    { code := Impl.RsaPkcs1Sig.X86.Sign.code (Proof.RsaPkcs1Sig.X86.Sgn.privNameP v) (privCodeP v crtPBaseline)
-        Impl.RsaPkcs1Sig.X86.Sign.callArgsP
-      verified := Proof.RsaPkcs1Sig.X86.Sgn.signPrecomputed_verified v
-      spSafe := Proof.RsaPkcs1Sig.X86.Sgn.codeP_sp v crtPBaseline }
-    (signPrecomputedOut _) (hs := Proof.RsaPkcs1Sig.X86.SignScrub.sign_scrub v)
+      (Spec.RsaPkcs1Sig.signPrecomputedContract abi (Proof.RsaPkcs1Sig.X86.Sgn.sigStack + 112)) 32 :=
+  framedWipedOf (Proof.RsaPkcs1Sig.signPrecomputed_local _) (sat_grow .plain Proof.RsaPkcs1Sig.X86.Sgn.satisfiablePre)
+    (hc := (Frameable.of_scrub (Proof.RsaPkcs1Sig.X86.SignScrub.sign_scrub v) (Proof.RsaPkcs1Sig.X86.Sgn.codeP_sp v crtPBaseline)).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.RsaPkcs1Sig.signPrecomputedApi)
+      { code := Impl.RsaPkcs1Sig.X86.Sign.code (Proof.RsaPkcs1Sig.X86.Sgn.privNameP v) (privCodeP v crtPBaseline)
+          Impl.RsaPkcs1Sig.X86.Sign.callArgsP
+        verified := Proof.RsaPkcs1Sig.X86.Sgn.signPrecomputed_verified v
+        spSafe := Proof.RsaPkcs1Sig.X86.Sgn.codeP_sp v crtPBaseline }
+      (signPrecomputedOut _) (hs := Proof.RsaPkcs1Sig.X86.SignScrub.sign_scrub v)
 
 open VG.Proof.Rsa.X86.PrivChecked (CrtImpl privCodeP crtPBaseline) in
 /-- `vg_rsa_pkcs1_sign_precomputed`, with its cleanup, writes `esp` only by its frames. -/
 theorem signPrecomputed_spSafe (v : CrtImpl) :
     (Impl.RsaPkcs1Sig.X86.Fn.signPrecomputed (Proof.RsaPkcs1Sig.X86.Sgn.privNameP v)
       (privCodeP v crtPBaseline)).all (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.RsaPkcs1Sig.X86.Sgn.codeP_sp v crtPBaseline)
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.RsaPkcs1Sig.X86.Sgn.codeP_sp v crtPBaseline)
 
 end VG.Proof.RsaPkcs1Sig.X86.Scrub

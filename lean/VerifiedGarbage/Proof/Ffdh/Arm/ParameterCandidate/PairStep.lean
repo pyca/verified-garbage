@@ -36,12 +36,12 @@ open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 theorem sieveInitTail_ok (s : State) (stack : Workspace s s.sp 72) {n : Nat} (bound : n ≤ 1024)
     (width : s.mem.readW (State.addr (s.sp + 12#32)) 32 = BitVec.ofNat 32 n) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.sieveInitTail) s fun t =>
-      (t.gpr .r10 = s.gpr .r11 ∧ t.gpr .r11 = BitVec.ofNat 32 (trialCount n) ∧
-        t.mem = s.mem.writeW (State.addr (s.sp + 64#32)) (0#32)) ∧ Rest [.r1, .r10, .r11, .r12] s t := by
+      (t.gpr .r10 = s.gpr .r9 ∧ t.gpr .r9 = BitVec.ofNat 32 (trialCount n) ∧
+        t.mem = s.mem.writeW (State.addr (s.sp + 64#32)) (0#32)) ∧ Rest [.r1, .r10, .r9, .r12] s t := by
   have write : InRegions s.wr (State.addr (s.sp + 64#32)) 4 := by
     rw [VG.Arm.addr_add (by have := stack.nowrap; omega_using [this])]
     exact stack.write (by decide)
-  refine withRest_all [.r1, .r10, .r11, .r12] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r1, .r10, .r9, .r12] ?_ (by rfl) (by rfl)
   have read : InRegions (s.rd ++ s.wr) (State.addr (s.sp + 12#32)) 4 := by
     rw [VG.Arm.addr_add (by have := stack.nowrap; omega_using [this])]
     exact stack.read (by decide)
@@ -62,9 +62,9 @@ theorem sieveInitTail_ok (s : State) (stack : Workspace s s.sp 72) {n : Nat} (bo
 
 theorem sieveSkip_ok (s : State) :
     WP isa (.block VG.Impl.Ffdh.Arm.ParameterCandidate.sieveSkip) s fun t =>
-      (t.gpr .r10 = s.gpr .r10 + (s.gpr .r11 <<< 2) ∧ t.gpr .r11 = 0 ∧
-        t.z = true ∧ t.mem = s.mem) ∧ Rest [.r10, .r11] s t := by
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+      (t.gpr .r10 = s.gpr .r10 + (s.gpr .r9 <<< 2) ∧ t.gpr .r9 = 0 ∧
+        t.z = true ∧ t.mem = s.mem) ∧ Rest [.r10, .r9] s t := by
+  refine withRest_all [.r10, .r9] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.sieveSkip
   ffrun [BitVec.sub_self]
 
@@ -678,16 +678,16 @@ open VG.Impl.Ffdh.Arm.ParameterCandidate (trialCount)
 open VG VG.Arm VG.Proof.Mont VG.Proof.Bignum.Arm VG.Proof.X25519.Arm
 
 theorem pairAdvanceCount_ok {s : State} {count : Nat} (positive : 0 < count) (bound : count ≤ 1024)
-    (saved : s.gpr .r11 = BitVec.ofNat 32 count) :
+    (saved : s.gpr .r9 = BitVec.ofNat 32 count) :
     WP isa (.block (VG.Impl.Ffdh.Arm.ParameterCandidate.pairAdvance ++ VG.Impl.Ffdh.Arm.ParameterCandidate.sieveCount)) s fun t =>
-      (t.gpr .r10 = s.gpr .r10 + 4 ∧ t.gpr .r11 = BitVec.ofNat 32 (count - 1) ∧
-        t.z = decide (count = 1) ∧ t.mem = s.mem) ∧ Rest [.r10, .r11] s t := by
+      (t.gpr .r10 = s.gpr .r10 + 4 ∧ t.gpr .r9 = BitVec.ofNat 32 (count - 1) ∧
+        t.z = decide (count = 1) ∧ t.mem = s.mem) ∧ Rest [.r10, .r9] s t := by
   have subtract : BitVec.ofNat 32 count - (1 : BitVec 32) = BitVec.ofNat 32 (count - 1) :=
     BitVec.ofNat_sub_ofNat_of_le _ _ (by decide) positive
   have zero : (BitVec.ofNat 32 (count - 1) == (0 : BitVec 32)) = decide (count = 1) := by
     rw [ofNat_beq_zero (by omega : count - 1 < 2 ^ 32)]
     exact decide_eq_decide.mpr (by omega)
-  refine withRest_all [.r10, .r11] ?_ (by rfl) (by rfl)
+  refine withRest_all [.r10, .r9] ?_ (by rfl) (by rfl)
   unfold VG.Impl.Ffdh.Arm.ParameterCandidate.pairAdvance VG.Impl.Ffdh.Arm.ParameterCandidate.sieveCount
   ffrun [List.cons_append, List.nil_append, saved, subtract, zero]
 
@@ -718,8 +718,8 @@ theorem pairActiveStep_ok {s0 s : State} {dst base : BitVec 32} {n value i : Nat
   have ctxA := ctxV.after_frame changedA restA
   have through : Rest sieveRegs s a :=
     (restV.mono (by simp [sieveRegs])).trans (restA.mono (by simp [sieveRegs]))
-  have countA : a.gpr .r11=BitVec.ofNat 32 (trialCount n-i) := by
-    rw [restA.gpr .r11 (by simp),restV.gpr .r11 (by simp)]
+  have countA : a.gpr .r9=BitVec.ofNat 32 (trialCount n-i) := by
+    rw [restA.gpr .r9 (by simp),restV.gpr .r9 (by simp)]
     exact inv.count
   refine WP.seq (WP.mono (pairAdvanceCount_ok (by omega_using [more] : 0<trialCount n-i) (by omega_using [limitBound]) countA) ?_)
   rintro t ⟨⟨cursorT,countT,zeroT,memT⟩,restT⟩
@@ -756,7 +756,7 @@ theorem pairStep_ok {s0 s : State} {dst base : BitVec 32} {n value i : Nat}
     refine ⟨inv.context.after_memory memory rest, inv.index, ?_, ?_, ?_, ?_, ?_,
       inv.rest.trans (rest.mono (by simp [sieveRegs]))⟩
     · rw [rest.gpr .r10 (by simp)]; exact inv.cursor
-    · rw [rest.gpr .r11 (by simp)]; exact inv.count
+    · rw [rest.gpr .r9 (by simp)]; exact inv.count
     · rw [memory, rest.sp]; exact inv.bad
     · rw [memory]; exact inv.candidate
     · rw [memory]; exact inv.changed

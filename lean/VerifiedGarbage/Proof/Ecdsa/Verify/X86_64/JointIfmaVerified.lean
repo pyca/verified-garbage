@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -101,6 +102,8 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JacZero
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointSeed
 meta import VerifiedGarbage.Proof.Weierstrass.X86_64.JointLoop
 public import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
+public import VerifiedGarbage.Proof.Framework.X86_64.Parts
+import VerifiedGarbage.Proof.P256.X86_64.Shared
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.X86_64
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointMain
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.JointTiming
@@ -786,15 +789,20 @@ namespace VG.Proof.Ecdsa.Verify.X86_64
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdsa.Verify.X86_64 VG.Impl.P256.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.P256.X86_64 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86_64
 
-/-- `jointVerifyP256Ifma` without its displacements, as a literal of shared blocks. -/
-def jointVerifyP256IfmaErased : Prog isa := Code.erase jointVerifyP256Ifma
+/-- `jointVerifyP256IfmaS` without its displacements, as a literal of shared blocks. -/
+def jointVerifyP256IfmaErased : Prog isa := Code.erase jointVerifyP256IfmaS
 
 materialize_shared jointVerifyP256IfmaErased
 
+theorem jointVerifyP256Ifma_checks :
+    jointVerifyP256IfmaS.InlineOkN 3 = true ∧
+      jointVerifyP256IfmaS.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  Code.checks_of_erase (show jointVerifyP256IfmaErased.InlineOkNB 3 _ = true by lit_decide)
+
 /-- `InlineOkN`, calls nested three deep (the loop over the digits, `vg_p256_joint_adx`, calls the end of
 its additions, which calls the products of its doubling). -/
-theorem jointVerifyP256Ifma_inlineOk : jointVerifyP256Ifma.InlineOkN 3 = true :=
-  Code.inlineOkN_of_erase (show jointVerifyP256IfmaErased.InlineOkN 3 = true by lit_decide)
+theorem jointVerifyP256Ifma_inlineOk : jointVerifyP256IfmaS.InlineOkN 3 = true :=
+  jointVerifyP256Ifma_checks.1
 
 /-- The code the proofs run, with `Joint.window` inline. -/
 abbrev jointVerifyP256IfmaF : Prog isa :=
@@ -803,9 +811,13 @@ abbrev jointVerifyP256IfmaF : Prog isa :=
 theorem jointVerifyP256Ifma_inlineAll : jointVerifyP256Ifma.inlineAll = jointVerifyP256IfmaF.inline := by
   kernel_rfl
 
+/-- With its calls inlined, `jointVerifyP256IfmaS` runs as the code its proofs run. -/
+theorem jointVerifyP256Ifma_same : SameRuns jointVerifyP256IfmaF.inline jointVerifyP256IfmaS.inlineAll :=
+  jointVerifyP256Ifma_inlineAll ▸ Proof.P256.X86_64.Shared.same jointVerifyP256Ifma
+
 theorem jointVerifyP256Ifma_rspMxcsr :
-    jointVerifyP256Ifma.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
-  Code.rspMxcsr_of_erase (show jointVerifyP256IfmaErased.allInstrs _ = true by lit_decide)
+    jointVerifyP256IfmaS.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true :=
+  jointVerifyP256Ifma_checks.2
 
 section
 variable (hL : Law Spec.P256.curve)
@@ -814,11 +826,9 @@ variable (hL : Law Spec.P256.curve)
 include hL hT hI hO
 
 theorem jointVerify_x86_ifma (s : State) (hs : verifyGX86_64.pre s) :
-    ∃ t s', Exec isa jointVerifyP256Ifma.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' := by
-  rw [jointVerifyP256Ifma_inlineAll]
-  exact verify_abi_of_wp hs (jointVerify_p256_ifma_ok hL hT hI hO (preG_of_x hs))
-    (by rw [← jointVerifyP256Ifma_inlineAll]; exact Code.allInstrs_inlineAll jointVerifyP256Ifma_rspMxcsr)
-    (by rw [← jointVerifyP256Ifma_inlineAll]; exact Code.noCalls_inlineAll jointVerifyP256Ifma_inlineOk)
+    ∃ t s', Exec isa jointVerifyP256IfmaS.inlineAll s t s' ∧ abiPreserved s s' ∧ verifyGX86_64.post s s' :=
+  verify_abi_of_wp hs (WP.same jointVerifyP256Ifma_same (jointVerify_p256_ifma_ok hL hT hI hO (preG_of_x hs)))
+    (Code.allInstrs_inlineAll jointVerifyP256Ifma_rspMxcsr) (Code.noCalls_inlineAll jointVerifyP256Ifma_inlineOk)
 
 theorem jointVerify_ifma_ct :
     ConstantTime isa
@@ -831,18 +841,20 @@ theorem jointVerify_ifma_ct :
     (show VPre p256vx s₂ from { preG_of (impliesG.pre _ pre₂) with })
     (show JointPublic p256vx p256GTab s₁ s₂ from { jointPublic_of_spec pub with }) e₁ e₂
 
-theorem jointVerify_verified_ifma : Verified X86_64.target jointVerifyP256Ifma
+theorem jointVerify_verified_ifma : Verified X86_64.target jointVerifyP256IfmaS
     (Proof.Ecdsa.verifyContract Spec.Ecdsa.P256.inst (X86_64.abi.withConsts p256v.combConsts) 24) :=
   Verified.of_inlineAll (k₀ := verifyGK₀) jointVerifyP256Ifma_inlineOk (by decide)
     (fun s hs => jointVerify_x86_ifma hL hT hI hO s (impliesG.pre _ hs))
-    (by rw [jointVerifyP256Ifma_inlineAll]; exact jointVerify_ifma_ct hL hT hI hO) impliesG24
+    (ConstantTime.of_same jointVerifyP256Ifma_same (fun s hs =>
+        let ⟨t, s', he, _⟩ := jointVerify_p256_ifma_ok hL hT hI hO (preG_of_x (impliesG.pre _ hs)); ⟨t, s', he⟩)
+      (jointVerify_ifma_ct hL hT hI hO)) impliesG24
     (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) (fun _ _ _ _ _ hp => hp)
     fun s₁ s₂ h₁ h₂ hp => (impliesG.pub s₁ s₂ (Sig.pre_stack0_le h₁) (Sig.pre_stack0_le h₂) hp).1
 
 /-- `vg_ecdsa_p256_verify_ifma`, taking the hash function's output: `jointVerify_verified_ifma`,
 run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
 theorem verifyHash_verified_ifma : Verified X86_64.target
-    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false jointVerifyP256Ifma)
+    (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false jointVerifyP256IfmaS)
     (Spec.Ecdsa.P256.inst.verifyHashContract (X86_64.abi.withConsts p256v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p256_len (by decide) (jointVerify_verified_ifma hL hT hI hO)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
@@ -851,29 +863,29 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hT hI hO in
-theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdsa_p256_verify_ifma` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
 theorem verifyHashIfma_scrubbed.body :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma 112) (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) 112) 32 :=
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS 112) (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) 112) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi)
-    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma
+    { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS
       stack := 112
       verified := verifyHash_verified_ifma hL hT hI hO
       spSafe := verifyHashIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P256.inst Impl.P256.X86_64.p256v.combConsts)
 
 /-- `verifyHashIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem verifyHashIfma_scrubbed :
-    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma 112)
+    VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS 112)
       (Spec.Ecdsa.P256.verifyHashApi.contract (X86_64.abi.withConsts Impl.P256.X86_64.p256v.combConsts) (112 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma) (n := 112) (verifyHashIfma_scrubbed.body ‹_› ‹_› ‹_› ‹_›)
+  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS) (n := 112) (verifyHashIfma_scrubbed.body ‹_› ‹_› ‹_› ‹_›)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 112 Spec.Ecdsa.P256.inst Impl.P256.X86_64.p256v.combConsts)) (verifyHashIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
-    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (VG.X86_64.tablesOk_one p256GW_length (by decide)) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 omit hL hT hI hO in
-theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256Ifma 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P256.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP256IfmaS 112).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex
   refine VG.X86_64.goFramed_spSafe ?_
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex.body

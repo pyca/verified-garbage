@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86.Front
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86.Scrub
@@ -75,14 +78,14 @@ theorem noIcall_of_inames : ∀ {c : Prog isa}, inames c = [] → noIcall c = tr
 /-- What the cleanup needs of the callee, from what decryption's cleanup
 needs of its code. -/
 theorem dec_side (v : Backend) (c : CrtImpl) : calleeSide (decCode v c) 3568 = true := by
-  obtain ⟨hs, ht, hm, -⟩ := of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)
+  obtain ⟨hs, ht, hm, -, hfp⟩ := of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)
   have hi : inames (decCode v c) = [] := by
     simp only [tablesCall, List.all_eq_true] at ht
     match e : inames (decCode v c), ht with
     | [], _ => rfl
     | f :: _, ht => exact absurd (of_decide_eq_true (ht f (by simp))) (by simp [tableFns])
   rw [calleeSide_iff]
-  exact ⟨hs, (calleeOk_iff _).mpr ⟨noIcall_of_inames hi, hm⟩⟩
+  exact ⟨hs, (calleeOk_iff _).mpr ⟨noIcall_of_inames hi, hm, hfp⟩⟩
 
 theorem dec_stack (v : Backend) (c : CrtImpl) : stackUse (decCode v c) ≤ 3568 :=
   (of_scrubFSide (Proof.RsaPkcs1Enc.X86.Scrub.decrypt_scrub v c)).1
@@ -133,12 +136,16 @@ def frontPlain (v : Backend) (c : CrtImpl) : Unscrubbed Spec.RsaPkcs1Enc.decrypt
 residue. -/
 theorem front_scrubbed (v : Backend) (c : CrtImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86.Fn.decryptPrecomputed (bodyName v c) (decCode v c))
-      specF 32 :=
-  verifiedScrubbedAll (frontPlain v c) (front_postOut _) (hs := front_scrub v c)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi (stackF + 112)) 32 :=
+  framedWipedOf (Proof.RsaPkcs1Enc.decryptPrecomputed_local _) (sat_grow .plain satisfiableF)
+    (hc := (Frameable.of_scrub (front_scrub v c) (frontPlain v c).spSafe).scrubAll _)
+    (hN := rfl) <|
+    verifiedScrubbedAll (frontPlain v c) (front_postOut _) (hs := front_scrub v c)
 
 theorem front_scrubbed_spSafe (v : Backend) (c : CrtImpl) :
     (Impl.RsaPkcs1Enc.X86.Fn.decryptPrecomputed (bodyName v c) (decCode v c)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubAll_spSafe (frontPlain v c).spSafe
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (frontPlain v c).spSafe
 
 end VG.Proof.RsaPkcs1Enc.X86.Front

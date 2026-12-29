@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.ResidueTaint
 public import VerifiedGarbage.Proof.Framework.TaintCT
 public import VerifiedGarbage.TCB.AArch64.Target
 import VerifiedGarbage.Proof.Framework.Semantics
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # What constant-time code leaves in its registers (AArch64)
@@ -53,7 +54,7 @@ theorem addrs_of_base {i : Instr} {n : Reg} {off : Nat} (h : base i = some (n, o
     (addrs i s).head? = some (s.gpr n + BitVec.ofNat 64 off) := by
   cases i <;> simp only [base, reduceCtorEq, Option.some.injEq, Prod.mk.injEq] at h <;>
     (obtain ⟨rfl, rfl⟩ := h
-     first | rfl | simp only [addrs, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_zero, List.head?_cons])
+     first | rfl | simp only [reduceAddrs, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_zero, List.head?_cons])
 
 /-- `τ`, with `n` public. -/
 def withPub (τ : RTaintL.T) (n : Reg) : RTaintL.T :=

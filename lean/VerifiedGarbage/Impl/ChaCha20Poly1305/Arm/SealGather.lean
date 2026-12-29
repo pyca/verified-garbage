@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesGcm.Arm.SealGather
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -21,6 +22,8 @@ at `sp + 12`, and `r0`–`r3`, which the copy uses, at `sp + 16` …
 `sp + 28`; our stack arguments are then at `sp + 32` … `sp + 48`. The frame
 and the arguments are reached through `r12`, set to `sp` before each use
 (`setFp`).
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -82,22 +85,22 @@ def sealCoreName (umaal : Bool) : String := SealGather.sealName umaal ++ "_core"
 its working space in a frame of 656 bytes, then its cleanup: the 664 bytes of
 stack its contract reserves zeroed in a loop (`scrubAll`), and the registers
 a callee may change set to constants. -/
-def «seal» (umaal : Bool) : Prog isa := scrubAll 0 664 (sealCode umaal)
+def «seal» (umaal : Bool) : Prog isa := Impl.Frame.Arm.framed 3 (scrubAll 0 664 (sealCode umaal))
 
 /-- `vg_chacha20_poly1305_open`, as `seal`, but its result. -/
 def «open» (umaal : Bool) : Prog isa :=
-  scrubAll 32 664 (Impl.StackScratch.Arm.withStackScratch 656 3 (Arm.open umaal))
+  Impl.Frame.Arm.framed 3 (scrubAll 32 664 (Impl.StackScratch.Arm.withStackScratch 656 3 (Arm.open umaal)))
 
 /-- `vg_chacha20_poly1305_open_to`, as `open`, in a frame of 664 bytes and
 with 672 bytes of stack. -/
 def openTo (umaal : Bool) : Prog isa :=
-  scrubAll 32 672 (Impl.StackScratch.Arm.withStackScratch 664 5 (Arm.openTo umaal))
+  Impl.Frame.Arm.framed 5 (scrubAll 32 672 (Impl.StackScratch.Arm.withStackScratch 664 5 (Arm.openTo umaal)))
 
 /-- `vg_chacha20_poly1305_seal_gather`, calling `seal`'s code with the same
 arithmetic without its cleanup (`sealCode`), then its own cleanup: the 696
 bytes of stack its contract reserves, `seal`'s included, zeroed in a loop,
 and the registers a callee may change set to constants. -/
 def sealGather (umaal : Bool) : Prog isa :=
-  scrubAll 0 696 (SealGather.sealGather (sealCoreName umaal) (sealCode umaal))
+  Impl.Frame.Arm.framed 5 (scrubAll 0 696 (SealGather.sealGather (sealCoreName umaal) (sealCode umaal)))
 
 end VG.Impl.ChaCha20Poly1305.Arm.Fn

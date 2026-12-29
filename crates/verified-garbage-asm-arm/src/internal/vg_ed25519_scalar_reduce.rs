@@ -18,7 +18,7 @@ str r7, [r2, #12]
 str r8, [r2, #16]
 str r9, [r2, #20]
 str r10, [r2, #24]
-str r11, [r2, #28]
+str lr, [r2, #28]
 mov r8, r0
 mov r0, r2
 mov r12, r1
@@ -150,9 +150,7 @@ ldrb r3, [r12, #62]
 ldrb r2, [r12, #63]
 add r3, r3, r2, lsl #8
 str r3, [r0, #1596]
-mov r11, lr
 bl {vg_ed25519_scalar_reduce_tail}
-mov lr, r11
 ldr r4, [r0, #0]
 ldr r5, [r0, #4]
 ldr r6, [r0, #8]
@@ -160,7 +158,7 @@ ldr r7, [r0, #12]
 ldr r8, [r0, #16]
 ldr r9, [r0, #20]
 ldr r10, [r0, #24]
-ldr r11, [r0, #28]
+ldr lr, [r0, #28]
 bx lr
 .p2align 6",
         vg_ed25519_scalar_reduce_tail = sym crate::ed25519::vg_ed25519_scalar_reduce_tail::vg_ed25519_scalar_reduce_tail,

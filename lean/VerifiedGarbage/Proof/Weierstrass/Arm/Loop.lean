@@ -7,13 +7,13 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
 /-!
-# Short Weierstrass curves on 32-bit ARM: loops counted down in `r11`
+# Short Weierstrass curves on 32-bit ARM: loops counted down in `r10`
 
-The ladder, the powers and the tables of bits loop with `r11` counting down:
-the body starts with `sub r11, r11, #1` (`wp_decCounter`) and ends with
-`cmp r11, #0` (`wp_testCounter`), and the loop runs while `r11 ≠ 0`
+The ladder, the powers and the tables of bits loop with `r10` counting down:
+the body starts with `sub r10, r10, #1` (`wp_decCounter`) and ends with
+`cmp r10, #0` (`wp_testCounter`), and the loop runs while `r10 ≠ 0`
 (`bne`). `countLoop_ok` runs such a loop `n ≥ 1` times from an invariant
-indexed by `r11`.
+indexed by `r10`.
 -/
 
 @[expose] public section
@@ -48,14 +48,14 @@ theorem ofNat_pred32 {j : Nat} (hj : 1 ≤ j) : BitVec.ofNat 32 j - 1 = BitVec.o
 section
 variable {is : List Instr} {s : State} {Q : State → Prop}
 
-/-- `r11 -= 1`. -/
-theorem wp_decCounter {j : Nat} (hj : 1 ≤ j) (hb : s.gpr .r11 = BitVec.ofNat 32 j)
-    (k : ∀ t, Upd s t .r11 (BitVec.ofNat 32 (j - 1)) → WP isa (.block is) t Q) :
+/-- `r10 -= 1`. -/
+theorem wp_decCounter {j : Nat} (hj : 1 ≤ j) (hb : s.gpr .r10 = BitVec.ofNat 32 j)
+    (k : ∀ t, Upd s t .r10 (BitVec.ofNat 32 (j - 1)) → WP isa (.block is) t Q) :
     WP isa (.block (decCounter :: is)) s Q :=
   wp_dp (op2_imm (by decide)) fun t u => k t (by rw [dpVal, hb, ofNat_pred32 hj] at u; exact u)
 
-/-- `cmp r11, #0`. -/
-theorem wp_testCounter {j : Nat} (hj : j < 2 ^ 32) (hb : s.gpr .r11 = BitVec.ofNat 32 j)
+/-- `cmp r10, #0`. -/
+theorem wp_testCounter {j : Nat} (hj : j < 2 ^ 32) (hb : s.gpr .r10 = BitVec.ofNat 32 j)
     (k : ∀ t, Fupd s t → t.z = decide (j = 0) → WP isa (.block is) t Q) :
     WP isa (.block (testCounter :: is)) s Q :=
   wp_cmp (op2_imm (by decide)) fun t f z => k t f (by

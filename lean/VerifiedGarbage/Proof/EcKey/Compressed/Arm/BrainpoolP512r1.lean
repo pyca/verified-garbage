@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -66,12 +68,18 @@ theorem agree_τ₀ {s t : State} (h : (compressContract Spec.BrainpoolP512r1.cu
 abbrev AC (u : Bool) : Contract isa := (compressContract Spec.BrainpoolP512r1.curve).withTablesArm (brainpoolp512r1With u).constsK
 
 theorem ct : ConstantTime isa (AC false).pre (AC false).pub code :=
-  VG.Taint.constantTime (A := taintSym [(brainpoolp512r1With false).constSym]) τ₀
-    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩) (by taint_decide)
+  constantTime_out (A := taintSym [(brainpoolp512r1With false).constSym]) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok brainpoolp512r1 brainpoolp512r1_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem ctU : ConstantTime isa (AC true).pre (AC true).pub codeU :=
-  VG.Taint.constantTime (A := taintSymU [(brainpoolp512r1With true).constSym]) τ₀
-    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩) (by taint_decide)
+  constantTime_out (A := taintSymU [(brainpoolp512r1With true).constSym]) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok (brainpoolp512r1With true) brainpoolp512r1u_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem sat : ∃ s, (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyContract abi 0).pre s := by
   have hlen : Spec.BrainpoolP512r1.curve.len = 64 := rfl

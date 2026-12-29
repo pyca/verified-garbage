@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
@@ -336,7 +337,7 @@ theorem slot_run {off j : Nat} {n : String} {b : Prog isa} {s s' : State} {t : L
       rw [ea_slot i.rsp]
       exact hl
     have := Exec.icall (next := .block []) hi hc hb hr
-    simp only [isa, addrs, ea_slot i.rsp, List.map_cons, List.map_nil, List.cons_append, List.nil_append] at this ⊢
+    simp only [isa, reduceAddrs, ea_slot i.rsp, List.map_cons, List.map_nil, List.cons_append, List.nil_append] at this ⊢
     exact this
 
 theorem callEntry_setReg11 (s : State) (v : BitVec 64) :

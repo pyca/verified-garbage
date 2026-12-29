@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Bitslice.Dom
 public import VerifiedGarbage.Proof.Framework.Bitslice.Machine
 public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # AArch64: straight-line bitwise code, by evaluation
@@ -639,7 +640,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       have hRb := hrel.reg m b hb
       refine ⟨_, rfl, ?_⟩
       refine (post_set hok hrel (a := some r) (cv := none) (fun x hx => ?_) (fun _ h => by cases h)
-        hd.1 hd.2).writes fun r h => by simp [dstOf, h]
+        hd.1 hd.2).writes fun r h => by (unfold_step dstOf; simp [h])
       cases hx
       cases op <;> simp only [binop, read_x] at hr ⊢
       · exact hD.and hRa hRb hr
@@ -662,7 +663,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       have hRb := hD.ror (hrel.reg m b hb) ht
       refine ⟨_, exec_logicRor hsh, ?_⟩
       refine (post_set hok hrel (a := some r) (cv := none) (fun x hx => ?_) (fun _ h => by cases h)
-        hdb hde).writes fun r h => by simp [dstOf, h]
+        hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
       cases hx
       cases op <;> simp only [binop, read_x] at hr ⊢
       · exact hD.and hRa hRb hr
@@ -683,7 +684,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       simp only [exec, Size.bits, hsh, ite_true, Option.some.injEq, exists_eq_left']
       exact (post_set hok hrel (a := some r) (cv := none)
         (fun x hx => by cases hx; rw [read_x]; exact hD.ror (hrel.reg n a ha) hr)
-        (fun _ h => by cases h) hdb hde).writes fun r h => by simp [dstOf, h]
+        (fun _ h => by cases h) hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
     · cases h
   | lsr sz d n sh =>
     cases sz <;> simp only [step] at h
@@ -699,7 +700,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       simp only [exec, Size.bits, hsh, ite_true, Option.some.injEq, exists_eq_left']
       exact (post_set hok hrel (a := some r) (cv := none)
         (fun x hx => by cases hx; rw [read_x]; exact hD.shr (hrel.reg n a ha) hr)
-        (fun _ h => by cases h) hdb hde).writes fun r h => by simp [dstOf, h]
+        (fun _ h => by cases h) hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
     · cases h
   | addImm sz d n imm =>
     cases sz <;> simp only [step] at h
@@ -714,14 +715,14 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       cases h
       simp only [exec, himm, ite_true, Option.some.injEq, exists_eq_left']
       rw [read_x, hrel.cst n v hv]
-      exact (const_ok hD hok hrel hdb hde).writes fun r h => by simp [dstOf, h]
+      exact (const_ok hD hok hrel hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
     · split at h
       · rename_i h0
         subst h0
         obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.mp h
         simp only [exec, himm, ite_true, Option.some.injEq, exists_eq_left']
         refine (post_set hok hrel (a := some a) (cv := none) (fun x hx => ?_)
-          (fun _ h => by cases h) hdb hde).writes fun r h => by simp [dstOf, h]
+          (fun _ h => by cases h) hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
         cases hx
         rw [read_x]
         simpa using hrel.reg n a ha
@@ -739,7 +740,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       cases h
       simp only [exec, himm, ite_true, Option.some.injEq, exists_eq_left']
       rw [read_x, hrel.cst n v hv]
-      exact (const_ok hD hok hrel hdb hde).writes fun r h => by simp [dstOf, h]
+      exact (const_ok hD hok hrel hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
     · cases h
   | movz sz d imm hw' =>
     cases sz <;> simp only [step] at h
@@ -751,7 +752,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
     obtain ⟨hdb, hde, hh⟩ := hd
     cases h
     simp only [exec, Size.bits, show 16 * hw' < 16 * 4 from (Nat.mul_lt_mul_left (by decide)).mpr hh, ite_true, Option.some.injEq, exists_eq_left']
-    exact (const_ok hD hok hrel hdb hde).writes fun r h => by simp [dstOf, h]
+    exact (const_ok hD hok hrel hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
   | movk sz d imm hw' =>
     cases sz <;> simp only [step] at h
     · cases h
@@ -765,7 +766,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       cases h
       simp only [exec, Size.bits, show 16 * hw' < 16 * 4 from (Nat.mul_lt_mul_left (by decide)).mpr hh, ite_true, Option.some.injEq, exists_eq_left']
       rw [read_x, hrel.cst d v hv]
-      exact (const_ok hD hok hrel hdb hde).writes fun r h => by simp [dstOf, h]
+      exact (const_ok hD hok hrel hdb hde).writes fun r h => by (unfold_step dstOf; simp [h])
     · cases h
   | ldr sz t n off =>
     cases sz <;> simp only [step] at h
@@ -784,7 +785,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
         ⟨r, List.mem_append_right _ hr, hc⟩
       simp only [exec_ldr_x ⟨by omega_using [], h32⟩ hin, Option.some.injEq, exists_eq_left']
       refine (post_set hok hrel (a := some a) (cv := none) (fun x hx => ?_)
-        (fun _ h => by cases h) hd.1 hd.2).writes fun r h => by simp [dstOf, h]
+        (fun _ h => by cases h) hd.1 hd.2).writes fun r h => by (unfold_step dstOf; simp [h])
       cases hx
       exact hrel.slot k a hlt ha
     · rename_i k hk
@@ -793,7 +794,7 @@ theorem step_ok (hD : D.Sound R) {e e' : Env α} {s : State} (hok : Ok c s)
       subst hb hoff
       simp only [exec_ldr_x ⟨by omega_using [], h32⟩ (hok.extIn k hlt), Option.some.injEq, exists_eq_left']
       refine (post_set hok hrel (a := some a) (cv := none) (fun x hx => ?_)
-        (fun _ h => by cases h) hd.1 hd.2).writes fun r h => by simp [dstOf, h]
+        (fun _ h => by cases h) hd.1 hd.2).writes fun r h => by (unfold_step dstOf; simp [h])
       cases hx
       exact hrel.ext k a hlt ha
     · cases h

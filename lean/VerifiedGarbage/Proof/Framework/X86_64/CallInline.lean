@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Masked
 public import VerifiedGarbage.TCB.X86_64.Target
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Calls as inlined code (x86-64)
@@ -522,7 +523,7 @@ theorem addrs_patch (hc : Clear H s) {i : Instr} {s₁ : State} (h : exec i s = 
     · cases h
     obtain ⟨v, hl, -⟩ := Option.map_eq_some_iff.mp h
     have e := EPubLoadOp.load_eq ((epubLoad_patch (hv := hv) (u := u) hc op (s.ea m)).trans hl)
-    simp only [addrs]
+    simp only [reduceAddrs]
     rw [show (s.patch H hv u).ea m = s.ea m from rfl, ← e, ← EPubLoadOp.load_eq hl]
     cases op with
     | ypermb r =>
@@ -615,7 +616,7 @@ def Instr.rspFree : Instr → Bool
   | .vpcompressw _ k _ => k != .rsp
   | .popcnt d r | .bitScan _ d r => d != .rsp && r != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
-    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vmovqStore m _ | .vpbroadcastqLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
+    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vmovqStore m _ | .vpbroadcastqLoad _ m | .vpbroadcastdLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m => m.noRsp
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
@@ -1066,7 +1067,7 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
       simp only [Option.map_some, Option.map_none, setFlags_setRsp, setReg_setRsp hi.1]
   | vmovdquLoad len d m =>
     cases len <;> simp only [reduceExec,ea_setRsp hi,Option.map_map] <;> rfl
-  | vmovdqu32Load d m | vmovshdupLoad d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m | vpbroadcastdZ d m =>
+  | vmovdqu32Load d m | vmovshdupLoad d m | vbroadcasti32x4 d m | vbroadcasti32x4H d m | vbroadcasti128 d m | vmovqLoad d m | vpbroadcastqLoad d m | vpbroadcastdLoad d m | vpbroadcastdZ d m =>
     simp only [reduceExec,ea_setRsp hi,Option.map_map]; rfl
   | zbcst op d a m | zbcstd op d a m =>
     simp only [reduceExec,ea_setRsp hi,Option.map_map]; rfl
@@ -1088,34 +1089,34 @@ theorem srcAddrs_setRsp {src : Src} (h : src.noRsp = true) : srcAddrs (s.setReg 
 theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rsp x) = addrs i s := by
   cases i
   case mov | mov32 | alu | alu32 | adcx | adox | cmov | mulx =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [srcAddrs_setRsp hi.2]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [srcAddrs_setRsp hi.2]
   case store | store32 | store8 | store16 =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
-      | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vmovqStore | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
+      | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vmovqStore | vpbroadcastqLoad | vpbroadcastdLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
       | e5Store | e5Broadcast | emem | decMem =>
-    simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
+    simp only [reduceRspFree] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi]
   case kAddSubBcst =>
-    simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]; rfl
+    simp only [reduceRspFree] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi]; rfl
   case movzx8 | movzx16 =>
-    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.2]
+    simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [reduceAddrs]; rw [ea_setRsp hi.2]
   case kLoad8 | kStore8 =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs,ea_setRsp hi.1,setRsp_gpr hi.2]
+    simp only [reduceAddrs,ea_setRsp hi.1,setRsp_gpr hi.2]
   case vpcompressw =>
     simp only [reduceRspFree,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setRsp_gpr hi]; rfl
+    simp only [reduceAddrs, setRsp_gpr hi]; rfl
   case popcnt | bitScan =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
-    simp only [addrs, setRsp_gpr hi.2]
+    simp only [reduceAddrs, setRsp_gpr hi.2]
   case aluTbl =>
     simp only [reduceRspFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noRsp] at hi
-    simp only [addrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
+    simp only [reduceAddrs]; rw [ea_setRsp (by simp [MemOp.noRsp, hi.2]), setRsp_gpr hi.2.1]
   case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
     have hb : m.base ≠ .rsp := by
       simp only [reduceRspFree,MemOp.noRsp,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1
-    simp only [addrs, ea_setRsp hi, setRsp_gpr hb]
+    simp only [reduceAddrs, ea_setRsp hi, setRsp_gpr hb]
   all_goals first | rfl | cases hi
 
 end
@@ -1133,15 +1134,15 @@ theorem srcAddrs_length (src : Src) (s s' : State) : (srcAddrs s src).length = (
 
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
   cases i
-  case vpcompressw => simp only [addrs, List.length_cons, List.length_map]
+  case vpcompressw => simp only [reduceAddrs, List.length_cons, List.length_map]
   case epub op _ => cases op <;>
-    simp only [addrs, EPubOp.inputs, List.length_cons, List.length_append, List.length_map]
+    simp only [reduceAddrs, EPubOp.inputs, List.length_cons, List.length_append, List.length_map]
   case epubLoad op _ _ => cases op <;>
-    simp only [addrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
+    simp only [reduceAddrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
   all_goals first
     | rfl
     | exact srcAddrs_length _ _ _
-    | simp only [addrs, List.length_map, List.length_range]
+    | simp only [reduceAddrs, List.length_map, List.length_range]
 
 /-- The number of addresses a block leaks. -/
 def blockLen (l : List Instr) : Nat := (l.map fun i => (addrs i State.zero).length).sum
@@ -1340,38 +1341,46 @@ theorem Exec.lifts_self (h' : Addr) {c : Prog isa} (hc : c.noCalls = true) {s s'
     refine ⟨1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
     have hl := execBlock_length h
-    simp only [liftT, List.length_append, hl, Nat.le_add_right, ite_true, List.take_left', List.drop_left']
+    unfold_step liftT
+    simp only [List.length_append, hl, Nat.le_add_right, ite_true, List.take_left', List.drop_left']
   | @seq c₁ c₂ _ _ _ t₁ t₂ _ _ ih₁ ih₂ =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N₁, h₁⟩ := ih₁ hc.1
     obtain ⟨N₂, h₂⟩ := ih₂ hc.2
     refine ⟨max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, h₁ f (by omega_arith) (t₂ ++ r), Option.bind_some, h₂ f (by omega_arith) r,
+    unfold_step liftT
+    simp only [List.append_assoc, h₁ f (by omega_arith) (t₂ ++ r), Option.bind_some, h₂ f (by omega_arith) r,
       Option.map_some]
   | @iteT _ _ _ _ _ t _ _ ih =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N, h₁⟩ := ih hc.1
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.cons_append, h₁ f (by omega_arith) r, Option.map_some]
+    simp only [List.cons_append]
+    unfold_step liftT
+    simp only [h₁ f (by omega_arith) r, Option.map_some]
   | @iteF _ _ _ _ _ t _ _ ih =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N, h₁⟩ := ih hc.2
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.cons_append, h₁ f (by omega_arith) r, Option.map_some]
+    simp only [List.cons_append]
+    unfold_step liftT
+    simp only [h₁ f (by omega_arith) r, Option.map_some]
   | @loopExit _ _ _ _ t _ _ ih =>
     obtain ⟨N, h₁⟩ := ih hc
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, List.nil_append, h₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, List.nil_append, h₁ f (by omega_arith), Option.bind_some]
   | @loopNext _ _ _ _ _ t t' _ _ _ ih₁ ih₂ =>
     obtain ⟨N₁, h₁⟩ := ih₁ hc
     obtain ⟨N₂, h₂⟩ := ih₂ hc
     refine ⟨max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, h₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, h₁ f (by omega_arith), Option.bind_some]
     rw [h₂ f (by omega_arith) r]; rfl
   | call => simp [Code.noCalls] at hc
   | frame => simp [Code.noCalls] at hc
@@ -1457,7 +1466,8 @@ theorem loop_uninline {body : Prog isa} {k : Cond} {sp : Addr}
     refine ⟨hv', u', ta ++ [.branch false], .loopExit ha ((eval_patch _).trans hk), hs', N + 1,
       fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, List.nil_append, hl f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, List.nil_append, hl f (by omega_arith), Option.bind_some]
   | @loopNext body' k' s s₁ s' t t' h₁ hk _ _ ih₂ =>
     cases e
     obtain ⟨hv₁, u₁, ta₁, ha₁, hs₁, ⟨N₁, hl₁⟩⟩ := ih h₁ hb hsp hv u
@@ -1465,7 +1475,8 @@ theorem loop_uninline {body : Prog isa} {k : Cond} {sp : Addr}
     refine ⟨hv', u', ta₁ ++ .branch true :: ta₂, .loopNext ha₁ ((eval_patch _).trans hk) ha₂, hs',
       max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, hl₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, hl₁ f (by omega_arith), Option.bind_some]
     rw [hl₂ f (by omega_arith) r]; rfl
 
 /-- A run of `c.inline` gives one of `c`, from the same state but for the
@@ -1492,8 +1503,8 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
       obtain ⟨hv', u', ta₂, ha₂, hs', ⟨N₂, hl₂⟩⟩ := ih₂ hc.2 h₂ (hb.of_exec h₁) hs₁ hv₁ u₁
       refine ⟨hv', u', ta₁ ++ ta₂, .seq ha₁ ha₂, hs', max N₁ N₂ + 1, fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.append_assoc, hl₁ f (by omega_arith), Option.bind_some, hl₂ f (by omega_arith) r,
-        Option.map_some]
+      unfold_step liftT
+      simp only [List.append_assoc, hl₁ f (by omega_arith), Option.bind_some, hl₂ f (by omega_arith) r, Option.map_some]
   | ite k th el ih₁ ih₂ =>
     simp only [Code.InlineOk, Bool.and_eq_true] at hc
     simp only [Code.inline] at h
@@ -1501,12 +1512,16 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
     · obtain ⟨hv', u', ta, ha, hs', ⟨N, hl⟩⟩ := ih₁ hc.1 h₁ hb hsp hv u
       refine ⟨hv', u', .branch true :: ta, .iteT ((eval_patch _).trans hk) ha, hs', N + 1, fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.cons_append, hl f (by omega_arith) r, Option.map_some]
+      simp only [List.cons_append]
+      unfold_step liftT
+      simp only [hl f (by omega_arith) r, Option.map_some]
     · obtain ⟨hv', u', ta, ha, hs', ⟨N, hl⟩⟩ := ih₂ hc.2 h₁ hb hsp hv u
       refine ⟨hv', u', .branch false :: ta, .iteF ((eval_patch _).trans hk) ha, hs', N + 1,
         fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.cons_append, hl f (by omega_arith) r, Option.map_some]
+      simp only [List.cons_append]
+      unfold_step liftT
+      simp only [hl f (by omega_arith) r, Option.map_some]
   | loop body k ih =>
     simp only [Code.InlineOk] at hc
     simp only [Code.inline] at h
@@ -1545,7 +1560,8 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
     obtain ⟨N, hl⟩ := Exec.lifts_self (sp - 8) hn h
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, hl f (by omega_arith) r, Option.map_some, State.patch_gpr, hsp, F, State.setReg, ite_true,
+    unfold_step liftT
+    simp only [hl f (by omega_arith) r, Option.map_some, State.patch_gpr, hsp, F, State.setReg, ite_true,
       List.map_cons, List.map_nil, List.cons_append, List.nil_append]
   | frame => simp [Code.InlineOk] at hc
 

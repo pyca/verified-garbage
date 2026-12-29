@@ -43,16 +43,19 @@ theorem Ws.r12_eq {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat} (h�
     (h₂ : Ws s₂ base size₂) : s₁.gpr .r12 = s₂.gpr .r12 :=
   addr_inj (h₁.wb.trans h₂.wb.symm)
 
-/-- `r12`, and `r11` and `lr` if `p` and `q`, agree. -/
+/-- `r12`, and `r10` and `lr` if `p` and `q`, agree. -/
 theorem agreeWs {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat} (p q : Bool) (h₁ : Ws s₁ base size₁)
-    (h₂ : Ws s₂ base size₂) (h11 : p = true → s₁.gpr .r11 = s₂.gpr .r11)
-    (hlr : q = true → s₁.gpr .lr = s₂.gpr .lr) : VG.Arm.Taint.Agree (wsT p q) s₁ s₂ := by
+    (h₂ : Ws s₂ base size₂) (hr10 : p = true → s₁.gpr .r10 = s₂.gpr .r10)
+    (hlr : q = true → s₁.gpr .lr = s₂.gpr .lr) :
+    VG.Arm.Taint.Agree (Taint.ofRegs (.r12 :: ((if p then [.r10] else []) ++ if q then [.lr] else []))) s₁ s₂ := by
   refine Taint.agree_ofRegs fun r hr => ?_
-  cases p <;> cases q <;>
-    simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.append_nil, List.cons_append,
-      List.mem_cons, List.not_mem_nil, or_false] at hr <;>
-    rcases hr with rfl | rfl | rfl <;>
-    first | exact Ws.r12_eq h₁ h₂ | exact h11 rfl | exact hlr rfl
+  rcases List.mem_cons.mp hr with rfl | hr
+  · exact Ws.r12_eq h₁ h₂
+  rcases List.mem_append.mp hr with hr | hr <;> split at hr
+  · next h => rw [List.mem_singleton.mp hr]; exact hr10 h
+  · cases hr
+  · next h => rw [List.mem_singleton.mp hr]; exact hlr h
+  · cases hr
 
 theorem agree0 {s₁ s₂ : State} {base : Addr} {size₁ size₂ : Nat} (h₁ : Ws s₁ base size₁) (h₂ : Ws s₂ base size₂) :
     VG.Arm.Taint.Agree T0 s₁ s₂ :=
@@ -117,7 +120,7 @@ theorem setup_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m�
     fun u₁ u₂ ⟨w₁, V₁, _⟩ ⟨w₂, V₂, _⟩ => ?_
   obtain ct : RelCT isa (VG.Arm.Taint.Agree T0) (Context.light n) (VG.Arm.Taint.Agree T0) :=
     erased_relCT (c₀ := .block (setupInverse 0))
-      (VG.Taint.hintOf taintU T0 (.block (setupInverse 0))) (by kernel_rfl) (wsT_noBase _ _) (by decide)
+      (VG.Taint.hintOf taintU T0 (.block (setupInverse 0))) (by kernel_rfl) (wsT_noBase _) (by decide)
   exact SameTrace.of_relCT ct (agree0 w₁ w₂)
 
 /-- After the setup of an operation, its operands' pointers are still the same. -/
@@ -176,10 +179,10 @@ theorem opLoads_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len exp
   obtain loads : ∀ {s : State} {size m : Nat}, OpPre s base size len n m modulus → Ready s base a len →
       Ready s base b expLen →
       WP isa (Core.load n len (modS n) (.input modulus)) s fun u => Ws u base size ∧
-        val32 u.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10, .r11] s u ∧
+        val32 u.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10] s u ∧
         Outs base arithRanges s.mem u.mem ∧ WP isa (.seq (Core.load n len (baseS n) a)
           (Core.load n expLen (expS n) b)) u fun v => Ws v base size ∧
-            val32 v.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10, .r11] u v := by
+            val32 v.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10] u v := by
     intro s size m P Ra Rb
     have z := P.hz
     refine WP.mono (load_ok (n := n) (dst := modS n) P.ws (by omega_arith) P.R (by simp only [modS]; omega_arith)
@@ -403,12 +406,12 @@ theorem sum_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m₁ 
 theorem reduceHead_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 120 ≤ size)
     {input : Pointer} (hp : PtrOk input) {count : Core.Count} (hc : CountOk count) :
     WP isa (.block (Core.pointer input ++ Core.countEnd count)) s fun x =>
-      x.gpr .r11 = pointerValue base s input ∧
+      x.gpr .r10 = pointerValue base s input ∧
       x.gpr .lr = pointerValue base s input + BitVec.ofNat 32 (countValue base s count) ∧
-      Rest [.r4, .r11, .lr] s x ∧ x.mem = s.mem := by
+      Rest [.r4, .r10, .lr] s x ∧ x.mem = s.mem := by
   refine VG.Proof.X25519.Arm.WP.append (pointer_ok hs hz hp) fun v ⟨Pv, Rv, Mv⟩ =>
     WP.mono (countEnd_ok (hs.of_rest Rv (by decide)) hz hc) fun x ⟨Lx, Rx, Mx⟩ => ⟨?_, ?_, ?_, by rw [Mx, Mv]⟩
-  · rw [Rx.gpr .r11 (by decide), Pv]
+  · rw [Rx.gpr .r10 (by decide), Pv]
   · have Cv : countValue base v count = countValue base s count :=
       countValue_keep (rs := []) (fun x _ => by rw [Mv]) (by simp) hc
     rw [Lx, Cv, Pv]
@@ -432,7 +435,7 @@ theorem reduce_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m�
   obtain cb := contextBytes_le n48
   obtain loadMod : ∀ {s : State} {size m : Nat}, OpPre s base size len n m .q →
       WP isa (Core.load n len (modS n) (.input .q)) s fun u => Ws u base size ∧
-        val32 u.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10, .r11] s u ∧
+        val32 u.mem base (slot n 0) (2 * n) = m ∧ Rest [.r4, .r8, .r9, .r10] s u ∧
         Outs base arithRanges s.mem u.mem := fun P => by
     have := P.hz
     exact WP.mono (load_ok (n := n) (dst := modS n) P.ws (by omega_arith) P.R (by simp only [modS]; omega_arith)
@@ -464,13 +467,13 @@ theorem reduce_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ len n m�
     | field f => exact BitVec.isLt _
   obtain Vx₁ : val32 x₁.mem base (slot n 0) (2 * n) = m₁ := by rw [M₁]; exact V₁
   obtain Vx₂ : val32 x₂.mem base (slot n 0) (2 * n) = m₂ := by rw [M₂]; exact V₂
-  obtain hr : ∀ {u x : State}, Ready u base input (countValue base u count) → Rest [.r4, .r11, .lr] u x →
+  obtain hr : ∀ {u x : State}, Ready u base input (countValue base u count) → Rest [.r4, .r10, .lr] u x →
       InRegions (x.rd ++ x.wr) (State.addr (pointerValue base u input)) (countValue base u count) := by
     intro u x R Q
     have := R.reads 0 (countValue base u count) (by omega_arith)
     rw [Q.rd, Q.wr]
     simpa only [BitVec.add_zero] using this
-  obtain A₂' : x₂.gpr .r11 = pointerValue base u₁ input := A₂.trans pe.symm
+  obtain A₂' : x₂.gpr .r10 = pointerValue base u₁ input := A₂.trans pe.symm
   obtain L₂' : x₂.gpr .lr = pointerValue base u₁ input + BitVec.ofNat 32 (countValue base u₁ count) := by
     rw [L₂, pe, ce]
   obtain hr₂ : InRegions (x₂.rd ++ x₂.wr) (State.addr (pointerValue base u₁ input)) (countValue base u₁ count) := by

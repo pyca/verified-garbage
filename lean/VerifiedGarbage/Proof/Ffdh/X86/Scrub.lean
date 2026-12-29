@@ -1,5 +1,9 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Ffdh.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.Ffdh.X86.Cached
 public import VerifiedGarbage.Impl.Ffdh.X86.Candidate
 public import VerifiedGarbage.Impl.Ffdh.X86.Derive
@@ -827,7 +831,9 @@ def satState : State where
   rd := [⟨8192, 128⟩, ⟨16384, 1⟩, ⟨12288, 64⟩]
   wr := [⟨4096, 64⟩, ⟨36864, 8448⟩, ⟨0x20004, 44⟩]
 
-theorem satisfiable : ∃ s, (Spec.Ffdh.exchangeContract abi stack).pre s := by
+theorem satisfiable : ∃ s, (Spec.Ffdh.exchangeContract abi stack).pre s ∧ Room 8192 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.exchangeContract abi stack).pre s ∧ s = satState)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   have a0 : arg satState 0 = 4096 := by decide
   have a1 : arg satState 1 = 64 := by decide
   have a2 : arg satState 2 = 8192 := by decide
@@ -846,7 +852,7 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.exchangeContract abi stack).pre s := by
     [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, e, esp, satState, Spec.Rsa.scratchWords] using satState
 
 theorem verified : Verified target Impl.Ffdh.X86.Exchange.code (Spec.Ffdh.exchangeContract abi stack) :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.Exchange
 
@@ -943,7 +949,9 @@ def satState : State where
   rd := [⟨8192, 128⟩, ⟨12288, 64⟩, ⟨16384, 1⟩]
   wr := [⟨36864, 8448⟩, ⟨0x20004, 36⟩]
 
-theorem satisfiable : ∃ s, (Spec.Ffdh.checkPrivateContract abi stack).pre s := by
+theorem satisfiable : ∃ s, (Spec.Ffdh.checkPrivateContract abi stack).pre s ∧ Room 8192 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.checkPrivateContract abi stack).pre s ∧ s = satState)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   have a0 : arg satState 0 = 8192 := by decide
   have a1 : arg satState 1 = 128 := by decide
   have a2 : arg satState 2 = 64 := by decide
@@ -960,7 +968,7 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.checkPrivateContract abi stack).pre s :=
     [a0, a1, a2, a3, a4, a5, a6, a7, a8, e, esp, satState, Spec.Rsa.scratchWords] using satState
 
 theorem verified : Verified target Impl.Ffdh.X86.CheckPrivate.code (Spec.Ffdh.checkPrivateContract abi stack) :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.CheckPrivate
 
@@ -1001,7 +1009,9 @@ def satState : State where
   rd := [⟨8192, 128⟩, ⟨12288, 64⟩]
   wr := [⟨36864, 8448⟩, ⟨0x20004, 28⟩]
 
-theorem satisfiable : ∃ s, (Spec.Ffdh.checkPublicContract abi stack).pre s := by
+theorem satisfiable : ∃ s, (Spec.Ffdh.checkPublicContract abi stack).pre s ∧ Room 8192 s := by
+  refine Exists.imp (p := fun s => (Spec.Ffdh.checkPublicContract abi stack).pre s ∧ s = satState)
+    (fun _ ⟨h, e⟩ => ⟨h, e ▸ by decide⟩) ?_
   have a0 : arg satState 0 = 8192 := by decide
   have a1 : arg satState 1 = 128 := by decide
   have a2 : arg satState 2 = 64 := by decide
@@ -1016,7 +1026,7 @@ theorem satisfiable : ∃ s, (Spec.Ffdh.checkPublicContract abi stack).pre s := 
     [a0, a1, a2, a3, a4, a5, a6, e, esp, satState, Spec.Rsa.scratchWords] using satState
 
 theorem verified : Verified target Impl.Ffdh.X86.CheckPublic.code (Spec.Ffdh.checkPublicContract abi stack) :=
-  ⟨correct, constantTime, satisfiable⟩
+  ⟨correct, constantTime, satisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.CheckPublic
 
@@ -1222,52 +1232,61 @@ materialize_code ffdhParamInit := Impl.Ffdh.X86.ParamInit.code
 /-- `vg_ffdh_check_domain` as emitted. -/
 theorem checkDomain_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.checkDomain
-      Proof.Ffdh.X86.VettedValidation.contract 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
-    { code := Impl.Ffdh.X86.VettedValidation.code
-      verified := Proof.Ffdh.X86.VettedValidation.verified
-      spSafe := Proof.Ffdh.X86.VettedValidation.spSafe }
-    (checkDomainOut 252 Impl.Ffdh.X86.VettedValidation.tableConsts)
+      (Spec.Ffdh.checkDomainContract (abi.withConsts Impl.Ffdh.X86.VettedValidation.tableConsts) (252 + 32)) 32 :=
+  framedWipedOf (Ffdh.checkDomain_local _) (sat_grow (.consts _) Proof.Ffdh.X86.VettedValidation.sat) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
+      { code := Impl.Ffdh.X86.VettedValidation.code
+        verified := Proof.Ffdh.X86.VettedValidation.verified
+        spSafe := Proof.Ffdh.X86.VettedValidation.spSafe }
+      (checkDomainOut 252 Impl.Ffdh.X86.VettedValidation.tableConsts)
 
 /-- `vg_ffdh_check_public` as emitted. -/
 theorem checkPublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.checkPublic
-      (Spec.Ffdh.checkPublicContract X86.abi Proof.Ffdh.X86.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
-    { code := Impl.Ffdh.X86.CheckPublic.code
-      verified := Proof.Ffdh.X86.CheckPublic.verified
-      spSafe := Proof.Ffdh.X86.Shape.checkPublic_spSafe }
-    (checkPublicOut _ [])
+      (Spec.Ffdh.checkPublicContract X86.abi (Proof.Ffdh.X86.stack + 48)) 32 :=
+  framedWipedOf (Proof.Ffdh.checkPublic_local _) (sat_grow .plain Proof.Ffdh.X86.CheckPublic.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
+      { code := Impl.Ffdh.X86.CheckPublic.code
+        verified := Proof.Ffdh.X86.CheckPublic.verified
+        spSafe := Proof.Ffdh.X86.Shape.checkPublic_spSafe }
+      (checkPublicOut _ [])
 
 /-- `vg_ffdh_check_private` as emitted. -/
 theorem checkPrivate_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.checkPrivate
-      (Spec.Ffdh.checkPrivateContract X86.abi Proof.Ffdh.X86.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
-    { code := Impl.Ffdh.X86.CheckPrivate.code
-      verified := Proof.Ffdh.X86.CheckPrivate.verified
-      spSafe := Proof.Ffdh.X86.Shape.checkPrivate_spSafe }
-    (checkPrivateOut _ [])
+      (Spec.Ffdh.checkPrivateContract X86.abi (Proof.Ffdh.X86.stack + 48)) 32 :=
+  framedWipedOf (Proof.Ffdh.checkPrivate_local _) (sat_grow .plain Proof.Ffdh.X86.CheckPrivate.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
+      { code := Impl.Ffdh.X86.CheckPrivate.code
+        verified := Proof.Ffdh.X86.CheckPrivate.verified
+        spSafe := Proof.Ffdh.X86.Shape.checkPrivate_spSafe }
+      (checkPrivateOut _ [])
 
 /-- `vg_ffdh_exchange` as emitted. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.exchange
-      (Spec.Ffdh.exchangeContract X86.abi Proof.Ffdh.X86.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
-    { code := Impl.Ffdh.X86.Exchange.code
-      verified := Proof.Ffdh.X86.Exchange.verified
-      spSafe := Proof.Ffdh.X86.Shape.exchange_spSafe }
-    (exchangeOut _ [])
+      (Spec.Ffdh.exchangeContract X86.abi (Proof.Ffdh.X86.stack + 64)) 32 :=
+  framedWipedOf (Proof.Ffdh.exchange_local _) (sat_grow .plain Proof.Ffdh.X86.Exchange.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
+      { code := Impl.Ffdh.X86.Exchange.code
+        verified := Proof.Ffdh.X86.Exchange.verified
+        spSafe := Proof.Ffdh.X86.Shape.exchange_spSafe }
+      (exchangeOut _ [])
 
 /-- `vg_ffdh_derive_public` as emitted. -/
 theorem derivePublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.derivePublic
-      (Spec.Ffdh.derivePublicContract X86.abi Proof.Ffdh.X86.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
-    { code := Impl.Ffdh.X86.DerivePublic.code
-      verified := Proof.Ffdh.X86.Derive.verified
-      spSafe := Proof.Ffdh.X86.Shape.derivePublic_spSafe }
-    (derivePublicOut _ [])
+      (Spec.Ffdh.derivePublicContract X86.abi (Proof.Ffdh.X86.stack + 48)) 32 :=
+  framedWipedOf (Proof.Ffdh.derivePublic_local _) (sat_grow .plain Proof.Ffdh.X86.Derive.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
+      { code := Impl.Ffdh.X86.DerivePublic.code
+        verified := Proof.Ffdh.X86.Derive.verified
+        spSafe := Proof.Ffdh.X86.Shape.derivePublic_spSafe }
+      (derivePublicOut _ [])
 
 /-- `vg_ffdh_key_generation_init` as emitted. -/
 theorem keyInit_scrubbed :
@@ -1280,22 +1299,27 @@ theorem keyInit_scrubbed :
 /-- `vg_ffdh_generate_key_precompute` as emitted. -/
 theorem generationPrecompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.generationPrecompute
-      Proof.Ffdh.X86.Cached.Pre.pcContract 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi)
-    { code := Impl.Ffdh.X86.Cached.Precompute.code
-      verified := Proof.Ffdh.X86.Cached.Pre.pc_verified
-      spSafe := Proof.Ffdh.X86.Shape.cachedPrecompute_spSafe }
-    (generationPrecomputeOut Proof.Ffdh.X86.stack Proof.Ffdh.X86.Cached.Pre.pcConsts)
+      (Spec.Ffdh.generationPrecomputeContract (abi.withConsts Proof.Ffdh.X86.Cached.Pre.pcConsts)
+        (Proof.Ffdh.X86.stack + 48)) 32 :=
+  framedWipedOf (Ffdh.generationPrecompute_local _) (sat_grow (.consts _) Proof.Ffdh.X86.Cached.Pre.pc_sat)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi)
+      { code := Impl.Ffdh.X86.Cached.Precompute.code
+        verified := Proof.Ffdh.X86.Cached.Pre.pc_verified
+        spSafe := Proof.Ffdh.X86.Shape.cachedPrecompute_spSafe }
+      (generationPrecomputeOut Proof.Ffdh.X86.stack Proof.Ffdh.X86.Cached.Pre.pcConsts)
 
 /-- `vg_ffdh_generate_key_search_cached` as emitted. -/
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.cachedKeySearch
-      (Spec.Ffdh.cachedKeySearchContract X86.abi Proof.Ffdh.X86.Cached.Search.stack) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi)
-    { code := Impl.Ffdh.X86.Cached.Search.code
-      verified := Proof.Ffdh.X86.Cached.Search.verified
-      spSafe := Proof.Ffdh.X86.Shape.cachedSearch_spSafe }
-    (cachedKeySearchOut _ [])
+      (Spec.Ffdh.cachedKeySearchContract X86.abi (Proof.Ffdh.X86.Cached.Search.stack + 80)) 32 :=
+  framedWipedOf (Proof.Ffdh.cachedKeySearch_local _) (sat_grow .plain Proof.Ffdh.X86.Cached.Search.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi)
+      { code := Impl.Ffdh.X86.Cached.Search.code
+        verified := Proof.Ffdh.X86.Cached.Search.verified
+        spSafe := Proof.Ffdh.X86.Shape.cachedSearch_spSafe }
+      (cachedKeySearchOut _ [])
 
 /-- `vg_ffdh_parameter_generation_init` as emitted. -/
 theorem parameterInit_asked :
@@ -1318,23 +1342,26 @@ theorem parameterInit_public :
 /-- `vg_ffdh_generate_parameters` as emitted. -/
 theorem sievedParameterSearch_asked :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.sievedParameterSearch
-      Proof.Ffdh.X86.PSearch.contract 32 :=
-  verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
-    { code := Impl.Ffdh.X86.ParamSearch.code
-      verified := Proof.Ffdh.X86.PSearch.verified
-      spSafe := Proof.Ffdh.X86.Shape.paramSearch_spSafe }
-    (sievedParameterSearchOut Proof.Ffdh.X86.PSearch.stack Impl.RsaKeyGen.TrialTable32.consts)
+      (Proof.Ffdh.sievedParameterSearchAskedContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
+        (Proof.Ffdh.X86.PSearch.stack + 48)) 32 :=
+  framedWipedOf (Ffdh.sievedParameterSearchAsked_local _) (sat_grow (.consts _) Proof.Ffdh.X86.PSearch.satisfiable)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
+      { code := Impl.Ffdh.X86.ParamSearch.code
+        verified := Proof.Ffdh.X86.PSearch.verified
+        spSafe := Proof.Ffdh.X86.Shape.paramSearch_spSafe }
+      (sievedParameterSearchOut Proof.Ffdh.X86.PSearch.stack Impl.RsaKeyGen.TrialTable32.consts)
 
 theorem sievedParameterSearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.X86.Fn.sievedParameterSearch
       (Spec.Ffdh.sievedParameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
-        Proof.Ffdh.X86.PSearch.stack) 32 :=
+        (Proof.Ffdh.X86.PSearch.stack + 48)) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp sievedParameterSearch_asked id
 
 theorem sievedParameterSearch_public :
     Spec.Ffdh.sievedParameterSearchOut.Of X86.abi Impl.Ffdh.X86.Fn.sievedParameterSearch
       (Spec.Ffdh.sievedParameterSearchContract (abi.withConsts Impl.RsaKeyGen.TrialTable32.consts)
-        Proof.Ffdh.X86.PSearch.stack) :=
+        (Proof.Ffdh.X86.PSearch.stack + 48)) :=
   Proof.Ffdh.sievedParameterSearch_public sievedParameterSearch_asked
 
 end VG.Proof.Ffdh.X86.Scrub

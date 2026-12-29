@@ -375,7 +375,7 @@ touching only lane `b` of each array) on all eight.
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm
-open VG.Impl.Aes.Arm (sb t0 t1 u7 kp ldS stS eorR)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS eorR)
 open VG.Arm.Straight (wordAddr slot_sep slot_contains)
 
 theorem slots_eq : slots = 188 := rfl
@@ -650,7 +650,7 @@ arrays of `L0`/`R0`, whose second words are 8 slots on.
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm
-open VG.Impl.Aes.Arm (sb t0 t1 u7 kp ldS stS eorR)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS eorR)
 
 -- The steps share one set of rewrites, not all of which each step uses.
 set_option linter.unusedSimpArgs false
@@ -698,13 +698,14 @@ def sp3 : LaneSpec := [(dSlot, fun x => x (tSlot 0)), (tSlot 0, fun x => x (tSlo
 def sp4 (l : Nat) : LaneSpec :=
   [(l + 8, fun x => x (l + 8) ^^^ x (tSlot 0)), (l, fun x => (x (tSlot 0) + x dSlot) ^^^ x l)]
 
-/-- The round key's halves are in `u7` and `lr`. -/
-def KeysIn (k0 k1 : BitVec 32) (s : State) : Prop := Room s ∧ s.gpr .r12 = k0 ∧ s.gpr .lr = k1
+/-- The round key's halves are in `q 0` and `lr`. -/
+def KeysIn (k0 k1 : BitVec 32) (s : State) : Prop := Room s ∧ s.gpr (q 0) = k0 ∧ s.gpr .lr = k1
 
 theorem step1_ok {r : Nat} (hr : r ∈ halves) (k0 k1 : BitVec 32) {b : Nat} (hb : b < 8) (s : State)
     (h : KeysIn k0 k1 s) :
     ∃ s', runBlock isa (step1 r b) s = some s' ∧ LaneOk s s' (sp1 r k0 k1) b := by
   obtain ⟨h, hk0, hk1⟩ := h
+  replace hk0 : s.gpr .r0 = k0 := hk0
   obtain ⟨hR, hR8, -, hRa, -, -, -, hR8a, -, -, -⟩ := half_mem hr
   rw [step1, tSlot_lane, runBlock_cons, exec_ldS h (lane_slot hR hb), runStep_some, runBlock_cons,
     exec_eorR, runStep_some, runBlock_cons,
@@ -718,7 +719,7 @@ theorem step1_ok {r : Nat} (hr : r ∈ halves) (k0 k1 : BitVec 32) {b : Nat} (hb
   refine ⟨_, rfl, ?_, rfl, rfl, rfl, fun r h1 h2 => ?_⟩
   · simp (disch := decide) only [laneWrites, sp1, List.foldl_cons, List.foldl_nil, gpr_setReg, reduceCtorEq,
       ↓reduceIte, gpr_setMem, mem_setMem, mem_setReg, slotA_setReg, slotA_setMem, slotW_setMem, slotW_setReg,
-      t0, t1, u7, hk0, hk1]
+      t0, t1, hk0, hk1, q]
     rw [readW_writeW_lane h hR8 hb mem_aA hb (Or.inl hR8a)]
     rfl
   · simp only [gpr_setReg, gpr_setMem, h1, h2, ↓reduceIte]
@@ -803,7 +804,7 @@ new `R` is at `l` (`quadAt`).
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm
-open VG.Impl.Aes.Arm (sb t0 t1 u7 kp ldS stS eorR)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS eorR)
 open VG.Arm.Straight (wordAddr Ok slotRegion add_ofNat_ofNat)
 open VG.Proof.Aes.Arm (layerWrites)
 
@@ -1013,25 +1014,25 @@ theorem round_ok {l r : Nat} (hl : l ∈ halves) (hr : r ∈ halves) (hlr : l �
   obtain ek : ∀ d, d = 0 ∨ d = 4 → s.gpr kp + BitVec.ofNat 32 d = s.gpr sb + BitVec.ofNat 32 (4 * (k + d / 4)) := by
     intro d hd
     rw [hkp, add_ofNat_ofNat]; rcases hd with rfl | rfl <;> rfl
-  obtain e1 : exec (.ldr u7 kp 0) s = some (s.setReg u7 K0) := by
+  obtain e1 : exec (.ldr (q 0) kp 0) s = some (s.setReg (q 0) K0) := by
     rw [exec_ldr (by decide) (by rw [ek 0 (.inl rfl)]; exact ⟨_, List.mem_append_right _ h.mem,
       slot_in h (by rw [slots_eq]; omega_arith)⟩), ek 0 (.inl rfl)]; rfl
-  obtain e2 : exec (.ldr .lr kp 4) (s.setReg u7 K0) = some ((s.setReg u7 K0).setReg .lr K1) := by
+  obtain e2 : exec (.ldr .lr kp 4) (s.setReg (q 0) K0) = some ((s.setReg (q 0) K0).setReg .lr K1) := by
     rw [exec_ldr (by decide) (by
       rw [gpr_setReg_of_ne _ _ (by decide), ek 4 (.inr rfl), rd_setReg, wr_setReg]
       exact ⟨_, List.mem_append_right _ h.mem, slot_in h (by rw [slots_eq]; omega_arith)⟩),
       gpr_setReg_of_ne _ _ (by decide), ek 4 (.inr rfl), mem_setReg]; rfl
-  let s2 := (s.setReg u7 K0).setReg .lr K1
-  obtain hrun2 : runBlock isa [.ldr u7 kp 0, .ldr .lr kp 4] s = some s2 := by
+  let s2 := (s.setReg (q 0) K0).setReg .lr K1
+  obtain hrun2 : runBlock isa [.ldr (q 0) kp 0, .ldr .lr kp 4] s = some s2 := by
     rw [runBlock_cons, e1, runStep_some, runBlock_cons, e2, runStep_some, runBlock_nil]
-  obtain g2 : ∀ r, r ≠ u7 → r ≠ .lr → s2.gpr r = s.gpr r := fun r h1 h2 => by
+  obtain g2 : ∀ r, r ≠ q 0 → r ≠ .lr → s2.gpr r = s.gpr r := fun r h1 h2 => by
     simp only [s2, gpr_setReg_of_ne _ _ h1, gpr_setReg_of_ne _ _ h2]
   obtain h2 : Room s2 := room_setReg (room_setReg h (by decide) _) (by decide) _
   obtain hkeys : KeysIn K0 K1 s2 := ⟨h2, by
-      show ((s.setReg u7 K0).setReg .lr K1).gpr u7 = K0
+      show ((s.setReg (q 0) K0).setReg .lr K1).gpr (q 0) = K0
       rw [gpr_setReg_of_ne _ _ (by decide), gpr_setReg_self], gpr_setReg_self _ _ _⟩
   obtain lv2 : ∀ k b, lv s2 k b = lv s k b := fun k b => by
-    simp only [lv, s2, slotW_setReg _ (show (Reg.lr) ≠ sb by decide), slotW_setReg _ (show u7 ≠ sb by decide)]
+    simp only [lv, s2, slotW_setReg _ (show (Reg.lr) ≠ sb by decide), slotW_setReg _ (show q 0 ≠ sb by decide)]
   -- The steps.
   obtain ⟨s3, hs3, hP3, hv3, fr3, rd3, wr3, spp3, rg3⟩ := lanes_ok (dests1 (r := r) K0 K1) (reads1 hr K0 K1)
     (P := KeysIn K0 K1)
@@ -1056,7 +1057,7 @@ theorem round_ok {l r : Nat} (hl : l ∈ halves) (hr : r ∈ halves) (hlr : l �
   obtain keep : ∀ r ∈ [Reg.r8, .r9], s9.gpr r = s.gpr r := by
     intro r hr
     obtain ⟨h1, h2, hg⟩ := keepRegs r hr
-    obtain h3 : r ≠ u7 ∧ r ≠ .lr := by
+    obtain h3 : r ≠ q 0 ∧ r ≠ .lr := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide
     rw [rg9 r h1 h2, rg8 r hg, rg7 r h1 h2, rg6 r hg, rg5 r h1 h2, rg4 r hg, rg3 r h1 h2, g2 r h3.1 h3.2]
   obtain sb9 : s9.gpr sb = s.gpr sb := keep _ (by decide)
@@ -1194,7 +1195,7 @@ first (`fromArr`).
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm VG.Proof.Seed
-open VG.Impl.Aes.Arm (sb t0 t1 u7 kp ldS stS eorR)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS eorR)
 open VG.Arm.Straight (wordAddr add_ofNat_ofNat)
 
 /-! ## Single instructions -/

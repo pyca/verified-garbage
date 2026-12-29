@@ -153,7 +153,7 @@ end
 # ML-DSA verification on 32-bit ARM: `c̃′ = c̃`
 
 `cmpAnd` ORs the XORs of the bytes of `c̃′` and `c̃` into `r12` (ML-KEM's
-`cmp_step`), and ANDs `r11` with 1 exactly when that is 0 (`cmpAnd_ok`),
+`cmp_step`), and ANDs `r9` with 1 exactly when that is 0 (`cmpAnd_ok`),
 without a branch.
 -/
 
@@ -175,10 +175,10 @@ variable {kf : KeyForm}
 /-! ## The comparison -/
 
 theorem cmpPre_ok {a b : Ptr} (ha : argOk (.ptr a) = true) (hb : argOk (.ptr b) = true) (n : Nat) (s : State) :
-    WP isa (.block (Arg.instrs .r0 (.ptr a) ++ Arg.instrs .r1 (.ptr b) ++ ldc .r9 n ++
+    WP isa (.block (Arg.instrs .r0 (.ptr a) ++ Arg.instrs .r1 (.ptr b) ++ ldc .lr n ++
       ([.mov .r12 (.imm 0)] : List Instr))) s fun s' =>
       s'.gpr .r0 = s.gpr a.1 + BitVec.ofNat 32 a.2 ∧ s'.gpr .r1 = s.gpr b.1 + BitVec.ofNat 32 b.2 ∧
-      s'.gpr .r9 = BitVec.ofNat 32 n ∧ s'.gpr .r12 = 0 ∧ (∀ r ∈ preserved, r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+      s'.gpr .lr = BitVec.ofNat 32 n ∧ s'.gpr .r12 = 0 ∧ (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) ∧
       s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   obtain ⟨na0, -, -, -, -⟩ := pres_ne (base_pres (r := a.1) (by simpa [argOk] using ha)).1
     (base_pres (r := a.1) (by simpa [argOk] using ha)).2
@@ -189,11 +189,11 @@ theorem cmpPre_ok {a b : Ptr} (ha : argOk (.ptr a) = true) (hb : argOk (.ptr b) 
     runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some, Option.some.injEq,
     exists_eq_left', gpr_setReg, mem_setReg, rd_setReg, wr_setReg, sp_setReg, na0,
     nb0, nb1, ldc_eq, ↓reduceIte, true_and, and_true]
-  intro r hr h9
+  intro r hr hl
   have : ¬ r = .r0 ∧ ¬ r = .r1 ∧ ¬ r = .r12 := by
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-  simp only [this, h9, ↓reduceIte]
+  simp only [this, hl, ↓reduceIte]
 
 theorem shr31_eq : ∀ n < 256, (BitVec.ofNat 32 n - 1) >>> 31 = if n = 0 then (1 : BitVec 32) else 0 := by
   decide +kernel
@@ -207,8 +207,8 @@ theorem shr31_of {v : BitVec 32} (h : v.toNat < 256) : (v - 1) >>> 31 = if v = 0
   · rw [ite_eq_right (fun h' => e (BitVec.eq_of_toNat_eq (by rw [h']; rfl))), ite_eq_right e]
 
 theorem cmpPost_ok (s : State) :
-    WP isa (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r11 .r11 (.reg .r12)]) s
-      fun s' => s'.gpr .r11 = s.gpr .r11 &&& ((s.gpr .r12 - 1) >>> 31) ∧
+    WP isa (.block [.dp .sub .r12 .r12 (.imm 1), .mov .r12 (.shifted .r12 .lsr 31), .dp .and .r9 .r9 (.reg .r12)]) s
+      fun s' => s'.gpr .r9 = s.gpr .r9 &&& ((s.gpr .r12 - 1) >>> 31) ∧
         (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
         s'.sp = s.sp := by
   apply WP.of_runBlock
@@ -216,11 +216,11 @@ theorem cmpPost_ok (s : State) :
     Option.map_some, Option.some.injEq, exists_eq_left', gpr_setReg, mem_setReg, rd_setReg, wr_setReg, sp_setReg,
     ↓reduceIte, and_true, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true]
 
-/-- `r11 ← r11 ∧ (the `n` bytes at `a` and `b` are equal)`. -/
+/-- `r9 ← r9 ∧ (the `n` bytes at `a` and `b` are equal)`. -/
 theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {a b : Ptr} {n : Nat}
     (pa : PtrIn L a n) (pb : PtrIn L b n) (hn : 0 < n) (hn' : n < 2 ^ 32) :
     WP isa (cmpAnd a b n) s fun s' =>
-      s'.gpr .r11 = s.gpr .r11 &&& flag (decide (bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n)) ∧
+      s'.gpr .r9 = s.gpr .r9 &&& flag (decide (bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n)) ∧
       (∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp := by
   have fS := hs.fitE pa hn
@@ -230,18 +230,18 @@ theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
     rw [hs.addrE pa hn, hs.addrE pb hn]
     exact Sample.covers_cons (hs.crE pa) (Sample.covers_cons (hs.crE pb) Sample.covers_nil)
   unfold cmpAnd
-  refine WP.seq (WP.mono (cmpPre_ok pa.1 pb.1 n s) fun s₁ ⟨g0, g1, g9, g12, cs, m, rd, wr, sp⟩ => ?_)
+  refine WP.seq (WP.mono (cmpPre_ok pa.1 pb.1 n s) fun s₁ ⟨g0, g1, glr, g12, cs, m, rd, wr, sp⟩ => ?_)
   rw [hs.base (r := a.1) (by simpa [argOk] using pa.1)] at g0
   rw [hs.base (r := b.1) (by simpa [argOk] using pb.1)] at g1
   refine WP.seq (wp_loop_ne (CmpInv (L.ptr (ix a.1) + BitVec.ofNat 32 a.2) (L.ptr (ix b.1) + BitVec.ofNat 32 b.2)
       n s₁) (N := n) hn (fun k hk s h => cmp_step fS fD hn' (by rw [rd, wr]; exact cr) hk h) (fun s₂ h => ?_)
-    ⟨by rw [g0]; simp, by rw [g1]; simp, by rw [g9]; simp, fun _ _ _ => rfl, rfl, rfl, rfl, rfl,
+    ⟨by rw [g0]; simp, by rw [g1]; simp, by rw [glr]; simp, fun _ _ _ => rfl, rfl, rfl, rfl, rfl,
       by rw [g12]; decide, by rw [g12]; exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => rfl⟩⟩)
-  refine WP.mono (cmpPost_ok s₂) fun s' ⟨r11, rs, m', rd', wr', sp'⟩ => ⟨?_, fun r hr => ?_,
+  refine WP.mono (cmpPost_ok s₂) fun s' ⟨r9, rs, m', rd', wr', sp'⟩ => ⟨?_, fun r hr => ?_,
     m'.trans (h.mem.trans m), rd'.trans (h.rd.trans rd), wr'.trans (h.wr.trans wr), sp'.trans (h.sp.trans sp)⟩
-  · have e11 : s₂.gpr .r11 = s.gpr .r11 :=
-      (h.cs .r11 (by decide) (by decide)).trans (cs .r11 (by decide) (by decide))
-    rw [r11, shr31_of h.lt, e11]
+  · have e11 : s₂.gpr .r9 = s.gpr .r9 :=
+      (h.cs .r9 (by decide) (by decide)).trans (cs .r9 (by decide) (by decide))
+    rw [r9, shr31_of h.lt, e11]
     congr 1
     have key : s₂.gpr .r12 = 0 ↔ bytesAt s.mem (lpa L a) n = bytesAt s.mem (lpa L b) n := by
       rw [h.eq, m, ← hs.addrE pa hn, ← hs.addrE pb hn]
@@ -259,18 +259,18 @@ theorem cmpAnd_okS {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site 
     have hp : r ∈ preserved := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    have h9 : r ≠ .r9 := by
+    have hl : r ≠ .lr := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    exact (h.cs r hp h9).trans (cs r hp h9)
+    exact (h.cs r hp hl).trans (cs r hp hl)
 
 /-! ## After the comparison -/
 
-/-- At the end of `compute`: `r11` is the samplers' result `R` and whether
+/-- At the end of `compute`: `r9` is the samplers' result `R` and whether
 `c̃′ = c̃`. -/
 abbrev KE (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop :=
   ∃ A' cc h R, VC p kf STK σ s ∧ hintOf p σ = some h ∧ h.length = p.k ∧ Gd p σ p.k 0 A' cc R ∧
-    s.gpr .r11 = R &&& flag (decide (Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen =
+    s.gpr .r9 = R &&& flag (decide (Spec.MlDsa.H (muOf σ ++ w1Enc p σ A' cc h) p.ctildeLen =
       Proof.MlDsa.Verify.vCt p (sgOf p σ)))
 
 theorem cmp_ok {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (h : KF p kf STK σ s) :
@@ -283,13 +283,13 @@ theorem cmp_ok {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (h : K
   have pb : PtrIn (vlay p kf STK σ) (.r6, 0) p.ctildeLen := by
     refine ⟨rfl, ?_⟩; have := hF.sig; have := hF.hint; vsep hF
   refine WP.mono (cmpAnd_okS hk5.vc.site pa pb (by omega_using [hct]) (by omega_using [hct]))
-    fun s' ⟨r11, rs, m, rd, wr, sp⟩ => ⟨A', cc, hh, R, hk5.vc.congr rs m sp rd wr, hk5.hh, hk5.hint.1, hk5.gd, ?_⟩
+    fun s' ⟨r9, rs, m, rd, wr, sp⟩ => ⟨A', cc, hh, R, hk5.vc.congr rs m sp rd wr, hk5.hh, hk5.hint.1, hk5.gd, ?_⟩
   have e4 : bytesAt s.mem (lpa (vlay p kf STK σ) (.r6, 0)) p.ctildeLen = Proof.MlDsa.Verify.vCt p (sgOf p σ) := by
     have := sig_slice hk5.vc (o := 0) (l := p.ctildeLen) (by have := hF.sig; have := hF.hint; omega_arith)
     rw [List.drop_zero] at this
     exact this
   have e0 : bytesAt s.mem (lpa (vlay p kf STK σ) (sc oCT)) p.ctildeLen = _ := hb
-  rw [r11, e0, e4, hk5.r11]
+  rw [r9, e0, e4, hk5.r9]
 
 theorem cmp_taint {n : Nat} (hn : n = 32 ∨ n = 48 ∨ n = 64) : ∃ hc, (VG.Arm.taint.check
     (Taint.ofRegs [.r4, .r5, .r6, .r7]) (cmpAnd (sc oCT) (.r6, 0) n) hc).isSome = true := by
@@ -363,18 +363,18 @@ theorem ball_ok {σ s : State} (h : VS p kf STK σ s) :
   refine WP.mono (andMask_ok kv₃.vc.site (a := pC) ⟨rfl, by vsep hF⟩ (show ix Reg.r7 ∈ vWb by decide) hr01)
     fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain ⟨pi, p1, _⟩ := masked_poly hred co
-  have kv₄ := (kv₃.r11 (s₃.gpr .r11 &&& s₃.gpr .r0)).keep hF k₄ (by vsep hF [vcChk]) (by vsep hF)
+  have kv₄ := (kv₃.r9 (s₃.gpr .r9 &&& s₃.gpr .r0)).keep hF k₄ (by vsep hF [vcChk]) (by vsep hF)
     (fun i hi => by vsep hF)
   have rho₄ : bytesAt s₄.mem ((vlay p kf STK σ).A 0 oSB) 32 = vRho (pkOf p σ) :=
     (bytes_keepW hL k₄.frame (i := 0) (o := oSB) (l := 32) (by vsep hF) (by decide) (by decide)).trans rho₃
   obtain ⟨hh, e, hi⟩ := kv₄.hint
-  refine ⟨fun _ _ => Spec.MlDsa.zero, polyAt s₄.mem (lpa (vlay p kf STK σ) pC), hh, s₄.gpr .r11,
+  refine ⟨fun _ _ => Spec.MlDsa.zero, polyAt s₄.mem (lpa (vlay p kf STK σ) pC), hh, s₄.gpr .r9,
     ⟨kv₄.vc, e, hi, rho₄, fun _ _ h => absurd h (Nat.not_lt_zero _),
       fun i hi => by rw [Proof.MlDsa.KeyGen.ifn (Nat.not_lt_zero i)]; exact kv₄.z i hi, pi,
       fun _ h => absurd h (Nat.not_lt_zero _)⟩,
     rfl, decide (s₃.gpr .r0 = 1), ?_, fun hq => ⟨fun _ _ _ hd => absurd hd (by omega_arith), ?_⟩,
     fun hq => .inr ?_⟩
-  · rw [r₄, k₃.cs .r11 (by decide) (by decide), h.r11]; exact flag_and01 true hr01
+  · rw [r₄, k₃.cs .r9 (by decide) (by decide), h.r9]; exact flag_and01 true hr01
   · rw [p1 (of_decide_eq_true hq)]
     rcases hout with ⟨_, b, hb⟩ | ⟨h0, _⟩
     · exact ⟨b.ball, hb⟩
@@ -417,7 +417,7 @@ theorem rho_piece :
     cases e : zOk p σ p.ℓ
     · rw [e] at hn; exact absurd rfl hn
     · rfl
-  exact rho_ok hF ⟨h.vc, h.hint, h.z, hz⟩ (by rw [h.r11, hz]; rfl)
+  exact rho_ok hF ⟨h.vc, h.hint, h.z, hz⟩ (by rw [h.r9, hz]; rfl)
 
 theorem samples_piece :
     VPiece p kf STK (fun σ s => V2 p kf STK p.ℓ σ s ∧ flag (zOk p σ p.ℓ) ≠ 0) (KX p kf STK 0 false 0) (samples P p) :=
@@ -435,10 +435,10 @@ end
 # ML-DSA verification on 32-bit ARM: the kernel `vg_mldsa*_verify_with_cache`
 
 After the seed and `c`, the NTTs, the rows, the hash and the comparison
-(`compute_piece`); what `r11` then says of `verifyMu` (`ke_out`); and the
+(`compute_piece`); what `r9` then says of `verifyMu` (`ke_out`); and the
 whole body, piece by piece, for any parameter set of Table 1 and any verified
 implementations of the primitives (`body_piece`): a malformed hint gives 0 at
-once, a `z` too large 0 after the norms, and otherwise `r11` is the samplers'
+once, a `z` too large 0 after the norms, and otherwise `r9` is the samplers'
 result and the comparison of `c̃`. The kernel meets `verifyK`
 (`withCache_correct`, `withCache_ct`).
 -/
@@ -477,11 +477,11 @@ theorem VC.flags {p : Params} {STK : Nat} {σ s : State} (h : VC p kf STK σ s) 
 
 theorem V1.flags {p : Params} {STK : Nat} {σ s : State} (h : V1 p kf STK σ s) {a b : BitVec 32} :
     V1 p kf STK σ (subFlags s a b) :=
-  ⟨h.vc.flags a b, h.r11, h.hint⟩
+  ⟨h.vc.flags a b, h.r9, h.hint⟩
 
 theorem V2.flags {p : Params} {STK j : Nat} {σ s : State} (h : V2 p kf STK j σ s) {a b : BitVec 32} :
     V2 p kf STK j σ (subFlags s a b) :=
-  ⟨h.vc.flags a b, h.hint, h.z, h.r11⟩
+  ⟨h.vc.flags a b, h.hint, h.z, h.r9⟩
 
 /-! ## The rest -/
 
@@ -511,8 +511,8 @@ abbrev vv (p : Params) (σ : State) (b : Bounds) : Option Bool := verifyMu p b (
 abbrev VOut (p : Params) (σ : State) (r : BitVec 32) : Prop :=
   (r = 1 ∧ ∃ b, vv p σ b = some true) ∨ (r = 0 ∧ vv p σ minBounds ≠ some true)
 
-/-- At the end, before the epilogue: the result in `r11`. -/
-abbrev VFin (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop := VC p kf STK σ s ∧ VOut p σ (s.gpr .r11)
+/-- At the end, before the epilogue: the result in `r9`. -/
+abbrev VFin (p : Params) (kf : KeyForm) (STK : Nat) (σ s : State) : Prop := VC p kf STK σ s ∧ VOut p σ (s.gpr .r9)
 
 theorem false_ne {p : Params} {σ : State} {b : Bounds} (h : vv p σ b = some false) : vv p σ minBounds ≠ some true :=
   fun hm => by
@@ -523,9 +523,9 @@ theorem false_ne {p : Params} {σ : State} {b : Bounds} (h : vv p σ b = some fa
 
 theorem ke_out {p : Params} (hF : VFacts p kf) {STK : Nat} {σ s : State} (h : KE p kf STK σ s)
     (hz : zOk p σ p.ℓ = true) : VFin p kf STK σ s := by
-  obtain ⟨A', cc, hh, R, vc, e, hl, ⟨q, hR, hok, hbad⟩, r11⟩ := h
+  obtain ⟨A', cc, hh, R, vc, e, hl, ⟨q, hR, hok, hbad⟩, r9⟩ := h
   refine ⟨vc, ?_⟩
-  rw [r11, hR, flag_and]
+  rw [r9, hR, flag_and]
   cases q with
   | false =>
     refine .inr ⟨rfl, ?_⟩
@@ -571,8 +571,8 @@ include hP hF hS
 /-- The samplers and the rest, once `z` is small enough. -/
 theorem inner_piece :
     VPiece p kf STK (V2 p kf STK p.ℓ) (VFin p kf STK) (ifOk (.seq (samples P p) (compute P p))) := by
-  refine ifOk_piece (v := fun σ => flag (zOk p σ p.ℓ)) (fun _ _ _ h => h.r11) (fun σ₁ σ₂ _ _ pub => ?_)
-    (fun _ _ _ _ h => h.flags) ?_ fun σ s _ h hv => ⟨h.vc, .inr ⟨h.r11.trans hv, ?_⟩⟩
+  refine ifOk_piece (v := fun σ => flag (zOk p σ p.ℓ)) (fun _ _ _ h => h.r9) (fun σ₁ σ₂ _ _ pub => ?_)
+    (fun _ _ _ _ h => h.flags) ?_ fun σ s _ h hv => ⟨h.vc, .inr ⟨h.r9.trans hv, ?_⟩⟩
   · have e : sgOf p σ₁ = sgOf p σ₂ := pub.2.2.2.2.2.2.2.1
     dsimp only [zOk]
     rw [e]
@@ -590,21 +590,21 @@ theorem v1_v2 {σ s : State} (h : V1 p kf STK σ s) (hv : flag (hintOf p σ).isS
   | none => rw [e] at hv; exact absurd rfl hv
   | some hh =>
     refine ⟨h.vc, ⟨hh, e, h.hint hh e⟩, fun _ h => absurd h (Nat.not_lt_zero _), ?_⟩
-    rw [h.r11, e, show zOk p σ 0 = true from decide_eq_true fun _ h => absurd h (Nat.not_lt_zero _)]
+    rw [h.r9, e, show zOk p σ 0 = true from decide_eq_true fun _ h => absurd h (Nat.not_lt_zero _)]
     rfl
 
 omit hP hF hS in
 theorem v1_out {σ s : State} (h : V1 p kf STK σ s) (hv : flag (hintOf p σ).isSome = 0) : VFin p kf STK σ s := by
-  refine ⟨h.vc, .inr ⟨h.r11.trans hv, ?_⟩⟩
+  refine ⟨h.vc, .inr ⟨h.r9.trans hv, ?_⟩⟩
   have e : hintOf p σ = none := Option.not_isSome_iff_eq_none.mp (by rw [flag_eq hv]; nofun)
   show verifyMu p minBounds _ _ _ ≠ some true
   rw [verifyMu_hint_none minBounds _ _ e]
   nofun
 
-theorem body_piece : VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1) (VFin p kf STK) (body P p) := by
+theorem body_piece : VPiece p kf STK (fun σ s => VC p kf STK σ s ∧ s.gpr .r9 = 1) (VFin p kf STK) (body P p) := by
   have hl := hF.l
   unfold body
-  refine (hint_piece hP hF hS).seq (ifOk_piece (v := fun σ => flag (hintOf p σ).isSome) (fun _ _ _ h => h.r11)
+  refine (hint_piece hP hF hS).seq (ifOk_piece (v := fun σ => flag (hintOf p σ).isSome) (fun _ _ _ h => h.r9)
     (fun σ₁ σ₂ _ _ pub => ?_) (fun _ _ _ _ h => h.flags) ?_ fun _ _ _ h hv => v1_out h hv)
   · have e : sgOf p σ₁ = sgOf p σ₂ := pub.2.2.2.2.2.2.2.1
     dsimp only [hintOf]
@@ -619,7 +619,7 @@ end
 /-! ## The return -/
 
 theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p kf STK σ s) :
-    WP isa (.block topEnd) s fun s' => Arm.target.abiPreserved σ s' ∧ VOut p σ (s'.gpr .r0) := by
+    WP isa (.block (topEnd .r9)) s fun s' => Arm.target.abiPreserved σ s' ∧ VOut p σ (s'.gpr .r0) := by
   obtain ⟨vc, hr⟩ := h
   have hs := vc.site
   have e0 : ∀ o, (hashLay (vlay p kf STK σ) s Kmu).A 0 o = (vlay p kf STK σ).A 0 o := fun o => by
@@ -630,7 +630,7 @@ theorem vepi_ok {p : Params} {STK : Nat} {σ s : State} (h : VFin p kf STK σ s)
   exact hr
 
 theorem vepi_piece {p : Params} {STK : Nat} :
-    VPiece p kf STK (VFin p kf STK) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block topEnd) :=
+    VPiece p kf STK (VFin p kf STK) (fun σ s => Arm.target.abiPreserved σ s ∧ VOut p σ (s.gpr .r0)) (.block (topEnd .r9)) :=
   ⟨fun _ _ _ h => vepi_ok h, vrel7 (fun _ _ h => h.1) (by native_taint_decide)⟩
 
 /-! ## The kernel -/

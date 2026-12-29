@@ -243,6 +243,23 @@ theorem noSp (h : Slotted slots off c c') (hc : NoSp c) : NoSp c' := fun i hi =>
   · rfl
   · rfl
 
+/-- `c'` leaves the frame pointer to frame records if `c` does. -/
+theorem fpOk_of (h : Slotted slots off c c') {f : Bool} (ha : fpOk c f = true) : fpOk c' f = true := by
+  induction h generalizing f with
+  | refl => exact ha
+  | slot =>
+    simp only [fpOk, CodeWalk.fpWalk_call, Bool.and_eq_true, Bool.not_eq_true'] at ha
+    obtain ⟨rfl, hb⟩ := ha
+    simp only [slotCall, fpOk, CodeWalk.fpWalk_seq, CodeWalk.fpWalk_icall, hb]
+    rfl
+  | seq _ _ iha ihb => rw [fpOk_seq, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
+  | ite _ _ _ iha ihb =>
+    simp only [fpOk, CodeWalk.fpWalk_ite, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
+  | loop _ _ ih => simp only [fpOk, CodeWalk.fpWalk_loop, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | call _ _ _ ih => simp only [fpOk, CodeWalk.fpWalk_call, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | frame _ _ _ _ ih =>
+    simp only [fpOk, CodeWalk.fpWalk_frame, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ha.2.1, ha.2.2.1, ih ha.2.2.2⟩
+
 /-- Where `c` calls nothing indirectly, `c'` calls only the slots' functions so. -/
 theorem inames_sub (h : Slotted slots off c c') (hc : inames c = []) :
     ∀ n ∈ inames c', n ∈ slots.map (·.2) := by
@@ -1556,6 +1573,16 @@ theorem inames_callFwdS {m k : Nat} {fns : List String} {name : String} {c : Pro
     inames (callFwdS m k fns name c) = inames c := by
   simp only [callFwdS, inames, inames_storeAddrs, List.nil_append]
 
+/-- `callFwdS` leaves the frame pointer to frame records where its callee does. -/
+theorem callFwdS_fpOk {m k : Nat} {fns : List String} {name : String} {c : Prog isa} (h : fpOk c = true) :
+    fpOk (callFwdS m k fns name c) = true := by
+  have hs : ∀ j (fns : List String), fpOk (storeAddrs j fns) = true := by
+    intro j fns
+    induction fns generalizing j with
+    | nil => rfl
+    | cons n ns ih => rw [storeAddrs, fpOk_seq, ih]; rfl
+  exact fpOk_frame (by rw [fpOk_seq, copyArgs_fp, fpOk_seq, hs, fpOk_call, h]; rfl)
+
 /-- `callFwdS` has no MMX instruction where its callee has none. -/
 theorem callFwdS_noMmx {m k : Nat} {fns : List String} {name : String} {c : Prog isa}
     (h : ∀ i ∈ instrs c, i.isMmx = false) :
@@ -1593,7 +1620,7 @@ theorem verifiedScrubbedSlotted {x : String} {xs : List String} {name : String} 
     (hS : Slotted (slotsOf K (x :: xs)) 0 c c')
     (hl : Sig.noLists sig.params = true) (hK : slots sig ≤ K) (hc : NoSp c) (hn : inames c = [])
       (hd : stackUse c ≤ stack)
-    (hm : c.allInstrs (fun i => !i.isMmx) = true)
+    (hm : c.allInstrs (fun i => !i.isMmx) = true) (hfp : fpOk c = true)
     (hB : frameSize K < 4096) (hk : 4 * (K + (x :: xs).length) ≤ frameSize K)
     (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
@@ -1638,7 +1665,7 @@ theorem verifiedScrubbedSlotted {x : String} {xs : List String} {name : String} 
       (stack := stack + frameSize K + 4) (leak := leak)
       fun vs m m₁ m₂ r hl' hb hp => hpostOut vs m m₁ m₂ r hl' hb hp)
   exact ⟨r.1, r.2, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified r.1 (Scrub.scrubAll_fpSafe _ _ (callFwdS_fpOk (hS.fpOk_of hfp)))⟩
 
 end
 

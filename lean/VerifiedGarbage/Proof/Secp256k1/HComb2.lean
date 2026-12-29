@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.Secp256k1.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Spec.Secp256k1
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # Secp256k1: kernel-checked certificate of the comb's tables with a narrower top comb
 
@@ -494,7 +496,7 @@ def hcomb2Zs : List (List (Nat × Nat)) := [
 
 theorem hcomb2Checks :
     gChecks Spec.Secp256k1.curve 256 256 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.Secp256k1.hcomb2 = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcomb2Rows (hL : Law Spec.Secp256k1.curve) :
     GRows Spec.Secp256k1.curve (ptN Spec.Secp256k1.curve hcomb2P) hcomb2Spec Impl.Secp256k1.hcomb2 :=

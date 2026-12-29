@@ -38,7 +38,7 @@ def rnLoad : List Instr :=
 
 /-- Store `r10` to `a[j]` if it is less than `q` (in `r1`). -/
 def rnTry : Prog isa :=
-  .seq (.block [.dp .sub .r11 .r10 (.reg .r1), .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)])
+  .seq (.block [.dp .sub .lr .r10 (.reg .r1), .mov .lr (.shifted .lr .lsr 31), .cmp .lr (.imm 0)])
     (.ite .eq (.block []) (.block (storeJ .r10)))
 
 def rnBody : Prog isa :=

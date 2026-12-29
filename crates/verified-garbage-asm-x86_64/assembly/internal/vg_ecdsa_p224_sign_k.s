@@ -7,22 +7,12 @@
 vg_ecdsa_p224_sign_k:
 	call {vg_p224_setup}
 	call {vg_p224_mul_base}
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [rdi+608], rax
-	mov rax, QWORD PTR [rdi+72]
-	mov QWORD PTR [rdi+616], rax
-	mov rax, QWORD PTR [rdi+80]
-	mov QWORD PTR [rdi+624], rax
-	mov rax, QWORD PTR [rdi+88]
-	mov QWORD PTR [rdi+632], rax
-	mov rax, QWORD PTR [rdi+576]
-	mov QWORD PTR [rdi+640], rax
-	mov rax, QWORD PTR [rdi+584]
-	mov QWORD PTR [rdi+648], rax
-	mov rax, QWORD PTR [rdi+592]
-	mov QWORD PTR [rdi+656], rax
-	mov rax, QWORD PTR [rdi+600]
-	mov QWORD PTR [rdi+664], rax
+	mov r14d, 608
+	mov r15d, 64
+	call {vg_p224_copy}
+	mov r14d, 640
+	mov r15d, 576
+	call {vg_p224_copy}
 	mov rax, -1
 	mov QWORD PTR [rdi+128], rax
 	mov eax, 1
@@ -119,22 +109,12 @@ vg_ecdsa_p224_sign_k:
 	mov rax, QWORD PTR [rdi+1472]
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [rdi+608], rax
-	mov rax, QWORD PTR [rdi+104]
-	mov QWORD PTR [rdi+616], rax
-	mov rax, QWORD PTR [rdi+112]
-	mov QWORD PTR [rdi+624], rax
-	mov rax, QWORD PTR [rdi+120]
-	mov QWORD PTR [rdi+632], rax
-	mov rax, QWORD PTR [rdi+1248]
-	mov QWORD PTR [rdi+640], rax
-	mov rax, QWORD PTR [rdi+1256]
-	mov QWORD PTR [rdi+648], rax
-	mov rax, QWORD PTR [rdi+1264]
-	mov QWORD PTR [rdi+656], rax
-	mov rax, QWORD PTR [rdi+1272]
-	mov QWORD PTR [rdi+664], rax
+	mov r14d, 608
+	mov r15d, 96
+	call {vg_p224_copy}
+	mov r14d, 640
+	mov r15d, 1248
+	call {vg_p224_copy}
 	movabs rax, -2962732554272128277
 	mov QWORD PTR [rdi+128], rax
 	movabs rax, -2177356687298470257

@@ -23,7 +23,7 @@ open VG.Arm
 
 /-- `digest(value = r0, out = r1)`. -/
 def digest (out : List Instr) : Prog isa :=
-  .block ([.mov .r2 (.reg .r6), .mov .r3 (.reg .r9), .mov .r12 (.reg .r10), .mov .r6 (.reg .r1)] ++ out ++
-    [.mov .r6 (.reg .r2), .mov .r9 (.reg .r3), .mov .r10 (.reg .r12)])
+  .block ([.mov .r2 (.reg .r6), .mov .r3 (.reg .r9), .mov .r6 (.reg .r1)] ++ out ++
+    [.mov .r6 (.reg .r2), .mov .r9 (.reg .r3)])
 
 end VG.Impl.MdHashTable.Arm

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
@@ -135,8 +136,10 @@ theorem mulBaseAvx2_gMul (hI : InvSounds) (hL : Law Spec.P521.curve) (hO : Prime
     rw [← ms, ← tm9 (s := s') n9, ← tm9 (s := s') n9, ← tm9 (s := s') n9] at this
     exact this
 
+theorem sign_checks_avx2 : signP521Avx2NoAdx.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOk`, checked once for every theorem that needs it. -/
-theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk_avx2 : signP521Avx2NoAdx.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks_avx2
 
 theorem sign_inlineAll_avx2 : (signP521Avx2NoAdx.joinCallsTo "vg_divsteps14").inlineAll = signP p521s mulBaseP521Avx2NoAdx.inline := by kernel_rfl
 
@@ -154,7 +157,7 @@ theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curv
   replace he := SameRuns.of_joinCallsTo sign_inlineAll_avx2 _ _ _ he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk_avx2
   have hmx : signP521Avx2NoAdx.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true := by
-    exact Code.allInstrs_inlineAll (by lit_decide)
+    exact Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_avx2))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk_avx2)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -162,7 +165,7 @@ theorem sign_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curv
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks_avx2)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -193,20 +196,18 @@ theorem sign_ct_avx2 : ConstantTime isa signX86_64S.pre signX86_64S.pub signP521
 
 theorem signS_inlineOk_avx2 : signP521Avx2NoAdxS.InlineOkN 3 = true := by lit_decide
 
-theorem sign_dead_avx2 : Proof.P521.X86_64.Shared.Dead signP521Avx2NoAdx := by lit_decide
-
 /-- `sign_call_x86` with AVX2. -/
 theorem sign_call_x86_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) (s : State) (hs : signX86_64S.pre s) (hc : Clear (holeN (s.gpr .rsp) 3) s) :
     ∃ t s', Exec isa signP521Avx2NoAdxS s t s' ∧ abiPreserved s s' ∧ signX86_64S.post s s' :=
   ok_of_inlineAll (k := signX86_64S) signS_inlineOk_avx2 (by decide)
-    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_avx2 hL hO hI s hs; ⟨t, s', Proof.P521.X86_64.Shared.same sign_dead_avx2 _ _ _ he, h⟩)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86_avx2 hL hO hI s hs; ⟨t, s', (Proof.P521.X86_64.Shared.same signP521Avx2NoAdx) _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patchS s b hv u hs hc hp) s ⟨hs, hc⟩
 
 /-- Constant time, as `signP521Avx2NoAdx` is. -/
 theorem signS_ct_avx2 (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
     (hI : InvSounds) : ConstantTime isa (signX86_64S.clearN 3).pre signX86_64S.pub signP521Avx2NoAdxS :=
-  ConstantTime.outlined sign_inlineOk_avx2 signS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same sign_dead_avx2) (by decide)
+  ConstantTime.outlined sign_inlineOk_avx2 signS_inlineOk_avx2 (Proof.P521.X86_64.Shared.same signP521Avx2NoAdx) (by decide)
     (fun s hs => let ⟨t, s', he, _⟩ := sign_x86_avx2 hL hO hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
     fun _ _ _ _ _ _ h₁ h₂ => sign_ct_avx2 _ _ _ _ _ _ h₁.1 h₂.1
 

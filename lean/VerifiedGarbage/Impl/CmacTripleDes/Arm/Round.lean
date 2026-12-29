@@ -20,9 +20,9 @@ output bits from both.
 
 The registers: `L` in `r7`, `R` in `r8`, the round key at `[r9]` (its low
 word, then its high word), the scratch buffer at `r10` (the broadcast inputs
-in slots 0–11, half 0's outputs in slot 12), the round counter in `r11`, the
-pass counter in `r12` and the step from one round key to the next (8 or −8)
-in `lr`. A round uses `r0`–`r6`.
+in slots 0–11, half 0's outputs in slot 12), the rounds left of all three
+passes in `r12` and the step from one round key to the next (8 or −8) in
+`lr`. A round uses `r0`–`r6`.
 -/
 
 @[expose] public section
@@ -150,20 +150,22 @@ def round : List Instr := inputs ++ sboxes ++ output
 /-! ## The block -/
 
 /-- The next round key, and the round counter decremented (Z set at 0). -/
-def roundTail : List Instr := [.dp .add .r9 .r9 (.reg .lr), .subs .r11 .r11 (.imm 1)]
+def roundTail : List Instr :=
+  [.dp .add .r9 .r9 (.reg .lr), .dp .sub .r12 .r12 (.imm 1),
+   .mov .r0 (.shifted .r12 .lsl 28), .cmp .r0 (.imm 0)]
 
 /-- Sixteen rounds, with the round keys from `[r9]` on, `lr` bytes apart. -/
 def pass : Prog isa :=
-  .seq (.block [.mov .r11 (.imm 16)]) (.loop (.block (round ++ roundTail)) .ne)
+  .loop (.block (round ++ roundTail)) .ne
 
 /-- Between passes: `r9` to the next pass's first round key (`128 − lr`
-on), the step negated, `L` and `R` exchanged, and the pass counter
-decremented (Z set at 0). -/
+on), the step negated, and `L` and `R` exchanged (Z set when no round is
+left). -/
 def passTail : List Instr :=
   [.mov .r0 (.imm 128), .dp .sub .r0 .r0 (.reg .lr), .dp .add .r9 .r9 (.reg .r0),
    .mov .r0 (.imm 0), .dp .sub .lr .r0 (.reg .lr),
    mov .r0 .r7, mov .r7 .r8, mov .r8 .r0,
-   .subs .r12 .r12 (.imm 1)]
+   .cmp .r12 (.imm 0)]
 
 /-- `IP` of the block in `r0` (its high word) and `r1` (its low word): its
 high half into `r7` (`L`), its low half into `r8` (`R`). -/
@@ -194,7 +196,7 @@ def fpCode : List Instr :=
 passes share one `IP` and one `IP⁻¹`, which cancel between them. `r9` is
 restored. -/
 def block : Prog isa :=
-  .seq (.block (ipCode ++ [.mov .r12 (.imm 3), .mov .lr (.imm 8)]))
+  .seq (.block (ipCode ++ [.mov .r12 (.imm 48), .mov .lr (.imm 8)]))
     (.seq (.loop (.seq pass (.block passTail)) .ne)
       (.block ([.dp .sub .r9 .r9 (.imm 504)] ++ fpCode)))
 

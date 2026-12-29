@@ -47,9 +47,15 @@ def mask (r : Nat) : BitVec 32 :=
   match r with
   | 0 => 0x49249249#32 | 1 => 0x92492492#32 | _ => 0x24924924#32
 
+/-- The masks of the classes 0 and 2 are in registers, and that of the class 1 is
+the first shifted. -/
 def maskReg (r : Nat) : Reg :=
   match r with
-  | 0 => .r1 | 1 => .r2 | _ => .r3
+  | 0 => .r1 | _ => .r3
+
+def maskOp (r : Nat) : Op2 :=
+  match r with
+  | 0 => .reg .r1 | 1 => .shifted .r1 .lsl 1 | _ => .reg .r3
 
 def setMask (r : Nat) : List Instr :=
   [.movw (maskReg r) ((mask r).extractLsb' 0 16), .movt (maskReg r) ((mask r).extractLsb' 16 16)]
@@ -68,12 +74,12 @@ def lS : Nat := 36
 def hS : Nat := 40
 def cS : Nat := 44
 def t0S : Nat := 48
-def ypS : Nat := 59
-def dpS : Nat := 60
-def nS : Nat := 61
+def ypS : Nat := 58
+def dpS : Nat := 59
+def nS : Nat := 60
 
 def saved : List (Reg × Nat) :=
-  [(.r4, 50), (.r5, 51), (.r6, 52), (.r7, 53), (.r8, 54), (.r9, 55), (.r10, 56), (.r11, 57), (.lr, 58)]
+  [(.r4, 50), (.r5, 51), (.r6, 52), (.r7, 53), (.r8, 54), (.r9, 55), (.r10, 56), (.lr, 57)]
 
 def save : List Instr := saved.map fun p => st p.1 p.2
 def restore : List Instr := saved.map fun p => ld p.1 p.2
@@ -120,13 +126,14 @@ def kc (i : Nat) : Reg :=
 
 /-- The class `r` of the product. -/
 def classSum (q : Reg) (r : Nat) : List Instr :=
-  [.mul q .r4 (kc (r % 3)), .mul .r11 .r5 (kc ((r + 2) % 3)), eor q q .r11,
-   .mul .r11 .r6 (kc ((r + 1) % 3)), eor q q .r11, .dp .and q q (.reg (maskReg r))]
+  [.mul q .r4 (kc (r % 3)), .mul .r2 .r5 (kc ((r + 2) % 3)), .dp .eor q q (.shifted .r2 .lsl 1),
+   .mul .r2 .r6 (kc ((r + 1) % 3)), eor q q .r2, .dp .and q q (maskOp r)]
 
-/-- The classes of the high half of `x` and of the key's half `j`. -/
+/-- The classes of the high half of `x`, the class 1 shifted right by one, and of
+the key's half `j`. -/
 def classes (x : Reg) (j : Nat) : List Instr :=
-  [.dp .and .r4 .r1 (.shifted x .lsr 16), .dp .and .r5 .r2 (.shifted x .lsr 16), .dp .and .r6 .r3 (.shifted x .lsr 16),
-   ld .r11 j, .dp .and .r7 .r11 (.reg .r1), .dp .and .r8 .r11 (.reg .r2), .dp .and .r9 .r11 (.reg .r3)]
+  [.dp .and .r4 .r1 (.shifted x .lsr 16), .dp .and .r5 .r1 (.shifted x .lsr 17), .dp .and .r6 .r3 (.shifted x .lsr 16),
+   ld .r2 j, .dp .and .r7 .r2 (maskOp 0), .dp .and .r8 .r2 (maskOp 1), .dp .and .r9 .r2 (maskOp 2)]
 
 /-- The product of the high half of `x` and the key's half `j`, in `q`, which may
 be `x`. -/
@@ -136,8 +143,8 @@ def prod (q x : Reg) (j : Nat) : List Instr :=
 
 /-- The product of word `k` and the key's word `t`, in `r5 : r4`. -/
 def mul32 (k t : Nat) : List Instr :=
-  ([ld .lr k, lslI .r11 .lr 16] : List Instr) ++ prod .r0 .r11 (3 * t) ++
-  ([st .r0 t0S, .dp .eor .r11 .lr (.shifted .lr .lsl 16)] : List Instr) ++ prod .r0 .r11 (3 * t + 2) ++
+  ([ld .lr k, lslI .r2 .lr 16] : List Instr) ++ prod .r0 .r2 (3 * t) ++
+  ([st .r0 t0S, .dp .eor .r2 .lr (.shifted .lr .lsl 16)] : List Instr) ++ prod .r0 .r2 (3 * t + 2) ++
   prod .lr .lr (3 * t + 1) ++
   ([ld .r4 t0S, eor .r0 .r0 .r4, eor .r0 .r0 .lr, .dp .eor .r4 .r4 (.shifted .r0 .lsl 16),
     .dp .eor .r5 .lr (.shifted .r0 .lsr 16)] : List Instr)
@@ -160,26 +167,26 @@ def mul64 (t b : Nat) : List Instr := mulRegs t b ++ ([st .r7 (b + 1), st .r8 (b
 def loadX : List Instr :=
   ([ld .r8 dpS] : List Instr) ++ loadBlk .r8 ++ ([.dp .add .r8 .r8 (.imm 16), st .r8 dpS] : List Instr)
 
-/-- The block in `r4`–`r7` added to `Y` (in `r11`, `r10`, `lr` and `r0`), and the
+/-- The block in `r4`–`r7` added to `Y` (in `r2`, `r10`, `lr` and `r0`), and the
 words multiplied. -/
 def addX : List Instr :=
   revBlk ++
-  ([eor .r4 .r4 .r11, eor .r5 .r5 .r10, eor .r6 .r6 .lr, eor .r7 .r7 .r0,
+  ([eor .r4 .r4 .r2, eor .r5 .r5 .r10, eor .r6 .r6 .lr, eor .r7 .r7 .r0,
     st .r4 y3S, st .r5 y2S, st .r6 y1S, st .r7 y0S,
     eor .r8 .r7 .r6, st .r8 (opS + 2), eor .r8 .r5 .r4, st .r8 (opS + 5), eor .r8 .r7 .r5, st .r8 (opS + 6),
     eor .r9 .r6 .r4, st .r9 (opS + 7), eor .r8 .r8 .r9, st .r8 (opS + 8)] : List Instr)
 
-/-- The products, the sums' in `r6`–`r9`, reduced, in `r11`, `r10`, `lr` and
+/-- The products, the sums' in `r6`–`r9`, reduced, in `r2`, `r10`, `lr` and
 `r0`. -/
 def reduce : List Instr :=
-  ([ld .r4 lS, ld .r5 (lS + 1), ld .r10 (lS + 2), ld .r11 (lS + 3), ld .r0 hS, ld .lr (hS + 1),
+  ([ld .r4 lS, ld .r5 (lS + 1), ld .r10 (lS + 2), ld .r2 (lS + 3), ld .r0 hS, ld .lr (hS + 1),
     eor .r6 .r6 .r4, eor .r6 .r6 .r0, eor .r6 .r6 .r10,
-    eor .r7 .r7 .r5, eor .r7 .r7 .lr, eor .r7 .r7 .r11] : List Instr) ++ foldDn .r7 .r4 ++
+    eor .r7 .r7 .r5, eor .r7 .r7 .lr, eor .r7 .r7 .r2] : List Instr) ++ foldDn .r7 .r4 ++
   ([eor .r8 .r8 .r10, ld .r10 (hS + 2), eor .r8 .r8 .r10, eor .r0 .r0 .r8, eor .r0 .r0 .r4] : List Instr) ++
   foldUp .r0 .r4 ++ foldDn .r0 .r5 ++
-  ([eor .r9 .r9 .r11, ld .r11 (hS + 3), eor .r9 .r9 .r11, eor .lr .lr .r9, eor .lr .lr .r5] : List Instr) ++
+  ([eor .r9 .r9 .r2, ld .r2 (hS + 3), eor .r9 .r9 .r2, eor .lr .lr .r9, eor .lr .lr .r5] : List Instr) ++
   foldUp .lr .r5 ++ foldDn .lr .r6 ++ ([eor .r10 .r10 .r6] : List Instr) ++ foldUp .r10 .r6 ++ foldDn .r10 .r7 ++
-  ([eor .r11 .r11 .r7] : List Instr) ++ foldUp .r11 .r7
+  ([eor .r2 .r2 .r7] : List Instr) ++ foldUp .r2 .r7
 
 def next : List Instr := [ld .r4 nS, .dp .sub .r4 .r4 (.imm 1), st .r4 nS]
 
@@ -189,15 +196,15 @@ def body : List Instr :=
 def mv (d m : Reg) : Instr := .mov d (.reg m)
 
 /-- `Y` from `r4`–`r7` to its registers. -/
-def moveYs : List Instr := [mv .r11 .r4, mv .r10 .r5, mv .lr .r6, mv .r0 .r7]
+def moveYs : List Instr := [mv .r2 .r4, mv .r10 .r5, mv .lr .r6, mv .r0 .r7]
 
 def prologue : List Instr :=
   ([.ldrSp .r12 0] : List Instr) ++ save ++ ([st .r1 ypS, st .r2 dpS, st .r3 nS] : List Instr) ++ loadBlk .r0 ++ revBlk ++
-  keyCode ++ loadBlk .r1 ++ revBlk ++ moveYs ++ setMask 0 ++ setMask 1 ++ setMask 2 ++
+  keyCode ++ loadBlk .r1 ++ revBlk ++ moveYs ++ setMask 0 ++ setMask 2 ++
   ([ld .r4 nS, .cmp .r4 (.imm 0)] : List Instr)
 
 def epilogue : List Instr :=
-  ([.rev .r3 .r0, .rev .r2 .lr, .rev .r1 .r10, .rev .r0 .r11] : List Instr) ++
+  ([.rev .r3 .r0, .rev .r0 .r2, .rev .r2 .lr, .rev .r1 .r10] : List Instr) ++
   restore ++ ([ld .r12 ypS, .str .r0 .r12 0, .str .r1 .r12 4, .str .r2 .r12 8, .str .r3 .r12 12] : List Instr)
 
 def ghash : Prog isa :=

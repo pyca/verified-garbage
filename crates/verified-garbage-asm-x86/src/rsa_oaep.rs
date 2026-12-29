@@ -34,13 +34,13 @@
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `label`, `msg`, `seed`, `pre`, `hash` or `mgf1` (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the arguments on the stack, overlap the return address on the stack or the 260 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the arguments on the stack, overlap the return address on the stack or the 340 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, label: *const u8, label_len: usize, msg: *const u8, msg_len: usize, seed: *const u8, seed_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJHD////2BCQAi4wk5AAAAItJGIuEJLAAAAAByYPBAinIGds7hCTIAAAAGdIJ04Xb"
+        r#".base64 "VYnljWQktPYEJACLRCRUiUQkBItEJFiJRCQIi0QkXIlEJAyLRCRgiUQkEItEJGSJRCQUi0QkaIlEJBiLRCRsiUQkHItEJHCJRCQgi0QkdIlEJCSLRCR4iUQkKItEJHyJRCQsi4QkgAAAAIlEJDCLhCSEAAAAiUQkNIuEJIgAAACJRCQ4i4QkjAAAAIlEJDyLhCSQAAAAiUQkQIuEJJQAAACJRCREi4QkmAAAAIlEJEhTU1ZXjaQkcP////YEJACLjCTkAAAAi0kYi4QksAAAAAHJg8ECKcgZ2zuEJMgAAAAZ0gnThds="
 jne 20f
 .base64 "i7Qk1AAAAIHGAAQAAIuMJLAAAAC4AAAAAA=="
 22:
@@ -86,7 +86,7 @@ jmp 21f
 jne 211b
 .base64 "uAAAAAA="
 21:
-.base64 "jaQkkAAAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQk/P7///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "jaQkkAAAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQk/P7///YEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQPMPf0QkUPMPf0QkYPMPf0QkcPMPf4QkgAAAAPMPf4QkkAAAAPMPf4QkoAAAAPMPf4QksAAAAPMPf4QkwAAAAPMPf4Qk0AAAAPMPf4Qk4AAAAPMPf4Qk8AAAAImMJAABAACNpCQEAQAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQIlMJESJTCRIjWQkTF3D"
 .p2align 6"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
@@ -129,13 +129,13 @@ jne 211b
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `hash`, `mgf1` or `pre` (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 3608 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the arguments on the stack, overlap the return address on the stack or the 3736 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, label: *const u8, label_len: usize, ct: *const u8, ct_len: usize, scratch: *mut u64, scratch_len: usize, hash: *const [usize; 11], mgf1: *const [usize; 11], pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1NWV42kJHD////2BCQAi4Qk+AAAAAUABAAAiQQki4QktAAAAIlEJASLhCSwAAAAiUQkCIuEJLQAAACJRCQMi4QkuAAAAIlEJBCLhCS8AAAAiUQkFIuEJPAAAACJRCQYi4QktAAAAIlEJByLhCTAAAAAiUQkIIuEJMQAAACJRCQki4QkyAAAAIlEJCiLhCTMAAAAiUQkLIuEJNAAAACJRCQwi4QkxAAAAIlEJDSLhCTYAAAAiUQkOIuEJMwAAACJRCQ8i4Qk4AAAAIlEJECLhCTEAAAAiUQkRIuEJPgAAAAFACAAAIlEJEiLhCT8AAAALQAEAACJRCRMi4QkCAEAAIlEJFCLhCQMAQAAiUQkVA=="
+        r#".base64 "VYnljWQkhPYEJACLhCSEAAAAiUQkBIuEJIgAAACJRCQIi4QkjAAAAIlEJAyLhCSQAAAAiUQkEIuEJJQAAACJRCQUi4QkmAAAAIlEJBiLhCScAAAAiUQkHIuEJKAAAACJRCQgi4QkpAAAAIlEJCSLhCSoAAAAiUQkKIuEJKwAAACJRCQsi4QksAAAAIlEJDCLhCS0AAAAiUQkNIuEJLgAAACJRCQ4i4QkvAAAAIlEJDyLhCTAAAAAiUQkQIuEJMQAAACJRCREi4QkyAAAAIlEJEiLhCTMAAAAiUQkTIuEJNAAAACJRCRQi4Qk1AAAAIlEJFSLhCTYAAAAiUQkWIuEJNwAAACJRCRci4Qk4AAAAIlEJGCLhCTkAAAAiUQkZIuEJOgAAACJRCRoi4Qk7AAAAIlEJGxTU1ZXjaQkcP////YEJACLhCT4AAAABQAEAACJBCSLhCS0AAAAiUQkBIuEJLAAAACJRCQIi4QktAAAAIlEJAyLhCS4AAAAiUQkEIuEJLwAAACJRCQUi4Qk8AAAAIlEJBiLhCS0AAAAiUQkHIuEJMAAAACJRCQgi4QkxAAAAIlEJCSLhCTIAAAAiUQkKIuEJMwAAACJRCQsi4Qk0AAAAIlEJDCLhCTEAAAAiUQkNIuEJNgAAACJRCQ4i4QkzAAAAIlEJDyLhCTgAAAAiUQkQIuEJMQAAACJRCREi4Qk+AAAAAUAIAAAiUQkSIuEJPwAAAAtAAQAAIlEJEyLhCQIAQAAiUQkUIuEJAwBAACJRCRU"
 call {vg_rsa_private_checked_precomputed}
 .base64 "i5QkAAEAAItSGIlEJGCLhCS0AAAAAdKDwgI50A=="
 jb 20f
@@ -196,7 +196,7 @@ jne 213b
 214:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 214b
-.base64 "uQAAAACNpCQYDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "uQAAAACNpCQYDgAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCJTCQkiUwkKIlMJCyJTCQwiUwkNIlMJDiJTCQ8iUwkQIlMJESJTCRIiUwkTIlMJFCJTCRUiUwkWIlMJFyJTCRgiUwkZIlMJGiJTCRsjWQkfF3D"
 .p2align 6"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
     )

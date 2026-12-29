@@ -33,31 +33,31 @@ def compressContract (C : Spec.Weierstrass.Curve) (len : Nat := 8192) : Contract
     s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2
 
 theorem compress_implies (I : Spec.EcKey.Instance)
-    (hsat : ∃ s, (I.compressPublicKeyContract abi 0).pre s) :
-    (compressContract I.curve).Implies (I.compressPublicKeyContract abi 0) where
+    {words : Nat} (hsat : ∃ s, (I.compressPublicKeyContract abi 0 words).pre s) :
+    (compressContract I.curve (8 * words)).Implies (I.compressPublicKeyContract abi 0 words) where
   pre := by
     sig_implies_pre [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.compressPublicKeySig,
       abi, argRegs, compressContract]
   post := by
     intro s s' _ h
     sig_post [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.compressPublicKeySig,
       abi, argRegs, compressContract]
     exact h
   pub := by
     sig_implies_pub [Spec.EcKey.Instance.compressPublicKeyContract,
-      Spec.EcKey.Instance.compressPublicKeySig, Spec.EcKey.scratchWords,
+      Spec.EcKey.Instance.compressPublicKeySig,
       abi, argRegs, compressContract]
   sat := hsat
 
-def satState (len : Nat := 8192) : State where
+def satState (len : Nat) (ws : Nat := 8192) : State where
   gpr r := match r with
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   c := false
   mem _ := 0
   rd := [⟨0x2000, 2 * len + 1⟩]
-  wr := [⟨0x1000, len + 1⟩, ⟨0x8000, 8192⟩]
+  wr := [⟨0x1000, len + 1⟩, ⟨0x8000, ws⟩]
 
 end VG.Proof.EcKey.Compressed.AArch64

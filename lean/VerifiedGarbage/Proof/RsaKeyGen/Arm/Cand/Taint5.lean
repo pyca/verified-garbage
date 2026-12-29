@@ -22,7 +22,7 @@ theorem tc0_taint : Cert (.block (setS sTc 0)) := ⟨_, by taint_decide⟩
 theorem cnt8Tail_taint : Cert (.block [.mov .r1 (.shifted .r1 .lsl 3), .str .r1 .r8 sCnt]) := ⟨_, by taint_decide⟩
 theorem copyH1_taint : Cert (copy aH1 aHm) := ⟨_, by taint_decide⟩
 theorem copyH2_taint : Cert (copy aH2 aHm) := ⟨_, by taint_decide⟩
-theorem mov11_taint : Cert (.block [.mov .r11 (.imm 0)]) := ⟨_, by taint_decide⟩
+theorem mov11_taint : Cert (.block [.mov .r5 (.imm 0)]) := ⟨_, by taint_decide⟩
 theorem halfH2_taint : Cert (half aH2) := ⟨_, by taint_decide⟩
 theorem bitHm_taint : Cert (.block (bitOf sBit aHm)) := ⟨_, by taint_decide⟩
 theorem notAdd_taint : Cert (.block (notS sBit sBit ++ ([.ldr .r2 .r8 sTc, .dp .add .r2 .r2 (.reg .r1),

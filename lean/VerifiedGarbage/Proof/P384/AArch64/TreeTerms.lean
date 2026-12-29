@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.TreeTerms
 public import VerifiedGarbage.Spec.P384
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: the kernel's checks of the tree comb's exceptional cases, built in parallel with the code's proofs
 
@@ -112,6 +114,8 @@ theorem wsum_first (B : Nat) : wsum B (nadd (A0 11) (A1 11)) = wsum B (res 11) :
 def firstOk (n : Nat) : Bool :=
   pairOkN n (leaf 0 11 1) (leaf 1 11 1) && pairOkN n (leaf 2 11 1) (leaf 3 11 1) && pairOkN n (A0 11) (A1 11)
 
+kernel_fn firstOk
+
 /-- The chords of column `r < 11`, after the result `res (r + 1)`: `U = −(R + A₀)` and `V = −(R + A₁)`, whose
 difference is `A₁ − A₀`; in the last column (`r = 0`), `U + V`, the result, left out. -/
 def colOk (n r : Nat) : Bool :=
@@ -122,21 +126,23 @@ def colOk (n r : Nat) : Bool :=
     pairOkN n R (A0 r) && pairOkN n R (A1 r) &&
     wchkN n U && wchkN n V && wchkN n (A1 r ++ wneg (A0 r)) && (r == 0 || wchkN n (U ++ V))
 
+kernel_fn colOk
+
 /-- Every check of the comb. -/
 def combOk (n : Nat) : Bool := firstOk n && (List.range 11).all (colOk n)
 
-theorem colOk_p384_0 : colOk Spec.P384.n 0 = true := by decide +kernel
-theorem colOk_p384_1 : colOk Spec.P384.n 1 = true := by decide +kernel
-theorem colOk_p384_2 : colOk Spec.P384.n 2 = true := by decide +kernel
-theorem colOk_p384_3 : colOk Spec.P384.n 3 = true := by decide +kernel
-theorem colOk_p384_4 : colOk Spec.P384.n 4 = true := by decide +kernel
-theorem colOk_p384_5 : colOk Spec.P384.n 5 = true := by decide +kernel
-theorem colOk_p384_6 : colOk Spec.P384.n 6 = true := by decide +kernel
-theorem colOk_p384_7 : colOk Spec.P384.n 7 = true := by decide +kernel
-theorem colOk_p384_8 : colOk Spec.P384.n 8 = true := by decide +kernel
-theorem colOk_p384_9 : colOk Spec.P384.n 9 = true := by decide +kernel
-theorem colOk_p384_10 : colOk Spec.P384.n 10 = true := by decide +kernel
-theorem firstOk_p384 : firstOk Spec.P384.n = true := by decide +kernel
+theorem colOk_p384_0 : colOk Spec.P384.n 0 = true := by lit_decide
+theorem colOk_p384_1 : colOk Spec.P384.n 1 = true := by lit_decide
+theorem colOk_p384_2 : colOk Spec.P384.n 2 = true := by lit_decide
+theorem colOk_p384_3 : colOk Spec.P384.n 3 = true := by lit_decide
+theorem colOk_p384_4 : colOk Spec.P384.n 4 = true := by lit_decide
+theorem colOk_p384_5 : colOk Spec.P384.n 5 = true := by lit_decide
+theorem colOk_p384_6 : colOk Spec.P384.n 6 = true := by lit_decide
+theorem colOk_p384_7 : colOk Spec.P384.n 7 = true := by lit_decide
+theorem colOk_p384_8 : colOk Spec.P384.n 8 = true := by lit_decide
+theorem colOk_p384_9 : colOk Spec.P384.n 9 = true := by lit_decide
+theorem colOk_p384_10 : colOk Spec.P384.n 10 = true := by lit_decide
+theorem firstOk_p384 : firstOk Spec.P384.n = true := by lit_decide
 
 theorem combOk_p384 : combOk Spec.P384.n = true := by
   simp only [combOk, firstOk_p384, Bool.true_and, List.all_eq_true, List.mem_range]

@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.P256.HComb54Table
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P256
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p256: kernel-checked certificate of the 5-tooth signed comb's tables in 4 rounds
 
@@ -408,7 +410,7 @@ def hcomb54Zs : List (List (Nat × Nat)) := [
   hcomb54ZsR0, hcomb54ZsR1, hcomb54ZsR2, hcomb54ZsR3, hcomb54ZsR4, hcomb54ZsR5, hcomb54ZsR6, hcomb54ZsR7, hcomb54ZsR8, hcomb54ZsR9, hcomb54ZsR10, hcomb54ZsR11, hcomb54ZsR12]
 
 theorem hcomb54Checks : hambChecks Spec.P256.curve 13 5 4 256 hcomb54P hcomb54Pw hcomb54Zs Impl.P256.hcomb54 = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcomb54Ok (hL : Law Spec.P256.curve) :
     HambOk Spec.P256.curve (ptN Spec.P256.curve hcomb54P) 13 5 4 Impl.P256.hcomb54 :=

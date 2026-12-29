@@ -63,8 +63,16 @@ abbrev nz (σ : State) (i : Nat) : Bool := decide (coeffAt σ.mem (σ.gpr .rdi) 
 abbrev T8 (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) : BitVec 64 := BitVec.ofNat 64 (b0.toNat + 2 ^ 8 * b1.toNat + 2 ^ 16 * b2.toNat + 2 ^ 24 * b3.toNat +
   2 ^ 32 * b4.toNat + 2 ^ 40 * b5.toNat + 2 ^ 48 * b6.toNat + 2 ^ 56 * b7.toNat)
 
-theorem T8_bit : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, ∀ i < 64, (T8 b0 b1 b2 b3 b4 b5 b6 b7).getLsbD i =
-    (decide (i % 8 = 0) && [b0, b1, b2, b3, b4, b5, b6, b7].getD (i / 8) false) := by decide +kernel
+/-- `T8_bit` by bytes, of which the kernel evaluates fewer. -/
+private theorem T8_byte : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, ∀ j < 8, (T8 b0 b1 b2 b3 b4 b5 b6 b7).extractLsb' (8 * j) 8 =
+    BitVec.ofNat 8 ([b0, b1, b2, b3, b4, b5, b6, b7].getD j false).toNat := by decide +kernel
+
+theorem T8_bit (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) (i : Nat) (hi : i < 64) : (T8 b0 b1 b2 b3 b4 b5 b6 b7).getLsbD i =
+    (decide (i % 8 = 0) && [b0, b1, b2, b3, b4, b5, b6, b7].getD (i / 8) false) := by
+  have hr : i % 8 < 8 := Nat.mod_lt _ (by decide)
+  have h := congrArg (·.getLsbD (i % 8)) (T8_byte b0 b1 b2 b3 b4 b5 b6 b7 (i / 8) (by omega_using [hi]))
+  rw [BitVec.getLsbD_extractLsb', decide_eq_true hr, Bool.true_and, Nat.div_add_mod] at h
+  exact h.trans ((by decide : ∀ b : Bool, ∀ r < 8, (BitVec.ofNat 8 b.toNat).getLsbD r = (decide (r = 0) && b)) _ _ hr)
 
 /-- `T8_mul` for all the bits at once, which the kernel evaluates once for each byte. -/
 private theorem T8_mul_val : ∀ b0 b1 b2 b3 b4 b5 b6 b7 : Bool, (T8 b0 b1 b2 b3 b4 b5 b6 b7 * 0x0102040810204080) >>> 56 =
@@ -216,7 +224,9 @@ theorem bitsBody_ok {s : State} {X Y : BitVec 128} (hX : s.mem.readW (s.gpr .rdi
     bitsBody]
   exact ⟨fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_setXmm, hr, ite_false], rfl, rfl⟩
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_setXmm, hr, ite_false],
+    by simp only [RegUpd.rd_setReg, RegUpd.rd_setFlags, RegUpd.rd_setXmm],
+    by simp only [RegUpd.wr_setReg, RegUpd.wr_setFlags, RegUpd.wr_setXmm]⟩
 
 theorem bits_ok {σ : State} (hp : wdK.pre σ) {g j : Nat} (hg : g < 4) (hj : j < 8) {s : State} (h : Mk g j σ s) :
     WP isa (.block bitsBody) s fun s' => Mk g (j + 1) σ s' ∧ s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by

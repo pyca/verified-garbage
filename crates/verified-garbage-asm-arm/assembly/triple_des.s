@@ -22,7 +22,7 @@ vg_triple_des_expand_key:
 	ldr r5, [r0, #4]
 	rev r4, r4
 	rev r5, r5
-	mov r11, #0
+	mov r7, #0
 	mov r10, #0
 	mov lr, #1
 	mov r12, r5
@@ -168,141 +168,141 @@ vg_triple_des_expand_key:
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #5
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #6
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #7
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #8
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #9
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #10
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #11
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #12
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #13
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #14
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #15
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #16
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #17
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #18
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #19
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #20
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #21
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #22
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #23
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #24
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #25
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #26
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #27
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #28
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #29
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #30
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #31
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #28
 	and r12, r12, lr
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r9, #0
 	add r8, r2, #0
 20:
@@ -318,11 +318,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #26
-	ror r11, r11, #30
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #26
+	ror r7, r7, #30
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 	b 26f
 25:
 	lsr r4, r10, #27
@@ -330,11 +330,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 26:
 	b 24f
 23:
@@ -343,11 +343,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 24:
 	b 22f
 21:
@@ -356,11 +356,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 22:
 	mov r4, #0
 	mov r5, #0
@@ -483,121 +483,121 @@ vg_triple_des_expand_key:
 	and r12, r12, lr
 	ror r12, r12, #8
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #15
 	and r12, r12, lr
 	ror r12, r12, #9
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #10
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #11
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #12
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #13
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #14
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #15
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #16
 	and r12, r12, lr
 	ror r12, r12, #16
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #5
 	and r12, r12, lr
 	ror r12, r12, #17
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #18
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #23
 	and r12, r12, lr
 	ror r12, r12, #19
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #8
 	and r12, r12, lr
 	ror r12, r12, #20
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #21
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #7
 	and r12, r12, lr
 	ror r12, r12, #22
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #23
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	and r12, r12, lr
 	ror r12, r12, #24
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #22
 	and r12, r12, lr
 	ror r12, r12, #25
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #26
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #27
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #14
 	and r12, r12, lr
 	ror r12, r12, #28
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #6
 	and r12, r12, lr
 	ror r12, r12, #29
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #30
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #31
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #24
 	and r12, r12, lr
 	eor r4, r4, r12
@@ -611,7 +611,7 @@ vg_triple_des_expand_key:
 	ldr r5, [r0, #12]
 	rev r4, r4
 	rev r5, r5
-	mov r11, #0
+	mov r7, #0
 	mov r10, #0
 	mov lr, #1
 	mov r12, r5
@@ -757,141 +757,141 @@ vg_triple_des_expand_key:
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #5
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #6
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #7
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #8
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #9
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #10
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #11
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #12
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #13
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #14
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #15
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #16
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #17
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #18
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #19
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #20
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #21
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #22
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #23
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #24
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #25
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #26
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #27
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #28
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #29
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #30
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #31
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #28
 	and r12, r12, lr
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r9, #0
 	add r8, r2, #128
 27:
@@ -907,11 +907,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #26
-	ror r11, r11, #30
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #26
+	ror r7, r7, #30
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 	b 213f
 212:
 	lsr r4, r10, #27
@@ -919,11 +919,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 213:
 	b 211f
 210:
@@ -932,11 +932,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 211:
 	b 29f
 28:
@@ -945,11 +945,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 29:
 	mov r4, #0
 	mov r5, #0
@@ -1072,121 +1072,121 @@ vg_triple_des_expand_key:
 	and r12, r12, lr
 	ror r12, r12, #8
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #15
 	and r12, r12, lr
 	ror r12, r12, #9
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #10
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #11
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #12
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #13
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #14
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #15
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #16
 	and r12, r12, lr
 	ror r12, r12, #16
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #5
 	and r12, r12, lr
 	ror r12, r12, #17
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #18
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #23
 	and r12, r12, lr
 	ror r12, r12, #19
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #8
 	and r12, r12, lr
 	ror r12, r12, #20
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #21
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #7
 	and r12, r12, lr
 	ror r12, r12, #22
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #23
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	and r12, r12, lr
 	ror r12, r12, #24
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #22
 	and r12, r12, lr
 	ror r12, r12, #25
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #26
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #27
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #14
 	and r12, r12, lr
 	ror r12, r12, #28
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #6
 	and r12, r12, lr
 	ror r12, r12, #29
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #30
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #31
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #24
 	and r12, r12, lr
 	eor r4, r4, r12
@@ -1202,7 +1202,7 @@ vg_triple_des_expand_key:
 	ldr r5, [r0, #20]
 	rev r4, r4
 	rev r5, r5
-	mov r11, #0
+	mov r7, #0
 	mov r10, #0
 	mov lr, #1
 	mov r12, r5
@@ -1348,141 +1348,141 @@ vg_triple_des_expand_key:
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #5
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #6
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #7
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #8
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #9
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #10
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #11
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #12
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #13
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #14
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #15
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #16
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #2
 	and r12, r12, lr
 	ror r12, r12, #17
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #18
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #18
 	and r12, r12, lr
 	ror r12, r12, #19
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #20
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #21
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #22
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #23
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r5
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #24
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #25
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #26
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #27
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #28
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #29
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #30
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #31
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r12, r4
 	lsr r12, r12, #28
 	and r12, r12, lr
-	eor r11, r11, r12
+	eor r7, r7, r12
 	mov r9, #0
 	add r8, r2, #256
 216:
@@ -1498,11 +1498,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #26
-	ror r11, r11, #30
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #26
+	ror r7, r7, #30
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 	b 222f
 221:
 	lsr r4, r10, #27
@@ -1510,11 +1510,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 222:
 	b 220f
 219:
@@ -1523,11 +1523,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 220:
 	b 218f
 217:
@@ -1536,11 +1536,11 @@ vg_triple_des_expand_key:
 	eor r10, r10, r4
 	lsl r10, r10, #4
 	lsr r10, r10, #4
-	lsr r4, r11, #27
-	ror r11, r11, #31
-	eor r11, r11, r4
-	lsl r11, r11, #4
-	lsr r11, r11, #4
+	lsr r4, r7, #27
+	ror r7, r7, #31
+	eor r7, r7, r4
+	lsl r7, r7, #4
+	lsr r7, r7, #4
 218:
 	mov r4, #0
 	mov r5, #0
@@ -1663,121 +1663,121 @@ vg_triple_des_expand_key:
 	and r12, r12, lr
 	ror r12, r12, #8
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #15
 	and r12, r12, lr
 	ror r12, r12, #9
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #4
 	and r12, r12, lr
 	ror r12, r12, #10
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #25
 	and r12, r12, lr
 	ror r12, r12, #11
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #19
 	and r12, r12, lr
 	ror r12, r12, #12
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #9
 	and r12, r12, lr
 	ror r12, r12, #13
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #1
 	and r12, r12, lr
 	ror r12, r12, #14
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #26
 	and r12, r12, lr
 	ror r12, r12, #15
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #16
 	and r12, r12, lr
 	ror r12, r12, #16
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #5
 	and r12, r12, lr
 	ror r12, r12, #17
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #11
 	and r12, r12, lr
 	ror r12, r12, #18
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #23
 	and r12, r12, lr
 	ror r12, r12, #19
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #8
 	and r12, r12, lr
 	ror r12, r12, #20
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #12
 	and r12, r12, lr
 	ror r12, r12, #21
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #7
 	and r12, r12, lr
 	ror r12, r12, #22
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #17
 	and r12, r12, lr
 	ror r12, r12, #23
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	and r12, r12, lr
 	ror r12, r12, #24
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #22
 	and r12, r12, lr
 	ror r12, r12, #25
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #3
 	and r12, r12, lr
 	ror r12, r12, #26
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #10
 	and r12, r12, lr
 	ror r12, r12, #27
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #14
 	and r12, r12, lr
 	ror r12, r12, #28
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #6
 	and r12, r12, lr
 	ror r12, r12, #29
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #20
 	and r12, r12, lr
 	ror r12, r12, #30
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #27
 	and r12, r12, lr
 	ror r12, r12, #31
 	eor r4, r4, r12
-	mov r12, r11
+	mov r12, r7
 	lsr r12, r12, #24
 	and r12, r12, lr
 	eor r4, r4, r12
@@ -1893,6 +1893,8 @@ vg_triple_des_expand_key:
 	.p2align 6
 
 vg_triple_des_ecb_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	bl {vg_triple_des_ecb_encrypt_core}
@@ -1927,10 +1929,13 @@ vg_triple_des_ecb_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_triple_des_ecb_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	bl {vg_triple_des_ecb_decrypt_core}
@@ -1965,5 +1970,6 @@ vg_triple_des_ecb_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

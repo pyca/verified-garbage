@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Framework.AArch64.GoFrames
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFill
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillI
 public import VerifiedGarbage.Proof.Framework.AArch64.RecordedFill
+public import VerifiedGarbage.Proof.Framework.InlineMatch
+public meta import VerifiedGarbage.Proof.Framework.InlineMatch
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -37,6 +39,192 @@ theorem goFnOk_one {b : Prog isa} (h₁ : dataOf b = 0) (h₂ : goOk 0 b = true)
   · rename_i e; cases e; rw [h₁, h₂]; rfl
   · rename_i e; cases e
   · rename_i hn _; exact absurd rfl (hn _)
+
+/-! ## `goOk` as the kernel evaluates it -/
+
+/-- `slotI` of an instruction that does not write PSTATE.DIT. -/
+def slotNoDit : Instr → Bool
+  | .msrDitImm _ => false
+  | i => slotI i
+
+/-- `slotNoDit`, with its cases closed (`inline_match%`). -/
+def slotNoDitK : Instr → Bool := inline_match% slotNoDit slotI plainI
+
+theorem slotNoDitK_fn : slotNoDitK = slotNoDit := funext fun i => by
+  cases i <;> first | rfl | (rename_i op; cases op <;> rfl)
+
+theorem slotI_of_noDit {i : Instr} (h : slotNoDitK i = true) : slotI i = true ∧ (!i.writesDit) = true := by
+  rw [slotNoDitK_fn] at h
+  unfold slotNoDit at h
+  split at h
+  · cases h
+  rename_i hn
+  have e : i.writesDit = i.usesFp := by
+    unfold Instr.writesDit
+    split
+    · exact absurd rfl (hn _)
+    · rfl
+  refine ⟨h, ?_⟩
+  rw [e]
+  unfold slotI at h
+  split at h
+  iterate 3
+    · rw [Bool.and_eq_true] at h
+      first | exact h.1 | rfl
+  · rw [plain_fp h]; rfl
+
+/-- The frame of a function's frame record. -/
+def isRecord : Instr → Instr → Bool
+  | .pushPair .x29 .x30 16, .popPair .x29 .x30 16 => true
+  | _, _ => false
+
+/-- The block that points the frame pointer to a frame record. -/
+def setsFp : Prog isa → Bool
+  | .block [.addSp .x29 0] => true
+  | _ => false
+
+def isFrame : Prog isa → Bool
+  | .frame .. => true
+  | _ => false
+
+/-- The bytes that `i` allocates, of those there are, and `j` frees. -/
+def allocOk : Instr → Instr → Nat → Bool
+  | .alloc n, .free m, k => n == m && n % 16 == 0 && decide (n ≤ k)
+  | _, _, _ => false
+
+def allocBytes : Instr → Nat
+  | .alloc n => n
+  | _ => 0
+
+/-- A function that is a block in a frame of its own. -/
+noncomputable def leafFn : Instr → Prog isa → Instr → Bool
+  | .alloc m, .block is, .free m' => leafOk (.frame (.alloc m) (.block is) (.free m')) && decide (m ≤ 224) &&
+    Code.allInstrs (fun i => !i.writesDit) (.block is : Prog isa)
+  | _, _, _ => false
+
+/-- `goOk k c`, and that `c` neither writes PSTATE.DIT nor makes a call by address, in one walk of `c`
+that at each level looks only at the next: `goOk`'s cases for functions with frame
+records look into four, which costs the kernel more than the instructions do. `st` is where `c`
+is: in a function (0), a function's body (1), inside the frame of its
+frame record (2), a frame after its frame record (3) or inside that (4). -/
+noncomputable def goSide : Prog isa → (st k : Nat) → Bool
+  | .block is, st, _ => st == 0 && Code.allInstrs slotNoDitK (.block is : Prog isa)
+  | .seq a b, st, k => match st with
+    | 0 => goSide a 0 k && goSide b 0 k && (dataOf a == 0 || dataOf b == 0)
+    | 2 => setsFp a && (if isFrame b then goSide b 3 0 else dataOf b == 0 && goSide b 0 0)
+    | 4 => setsFp a && (dataOf b % 16 == 0 && decide (dataOf b ≤ 208) && goSide b 0 (dataOf b))
+    | _ => false
+  | .ite c a b, st, k => st == 0 && plainC c && goSide a 0 k && goSide b 0 k
+  | .loop b c, st, k => st == 0 && plainC c && goSide b 0 k && dataOf b == 0
+  | .call _ b, st, k => st == 0 && k == 0 && (if isFrame b then goSide b 1 0 else dataOf b == 0 && !calls b && goSide b 0 0)
+  | .frame i b j, st, k => match st with
+    | 0 => allocOk i j k && goSide b 0 (k - allocBytes i)
+    | 1 => if isRecord i j then goSide b 2 0 else leafFn i b j
+    | 3 => isRecord i j && goSide b 4 0
+    | _ => false
+  | .icall .., _, _ => false
+
+theorem of_isRecord {i j : Instr} (h : isRecord i j = true) : i = .pushPair .x29 .x30 16 ∧ j = .popPair .x29 .x30 16 := by
+  unfold isRecord at h
+  split at h
+  · exact ⟨rfl, rfl⟩
+  · cases h
+
+theorem of_setsFp {a : Prog isa} (h : setsFp a = true) : a = .block [.addSp .x29 0] := by
+  unfold setsFp at h
+  split at h
+  · rfl
+  · cases h
+
+/-- What `goSide` says of `c`, for each `st`. -/
+def GoSide (c : Prog isa) (k : Nat) : Nat → Prop
+  | 0 => goOk k c = true ∧ sideAll (fun i => !i.writesDit) c = true
+  | 1 => goFnOk c = true ∧ sideAll (fun i => !i.writesDit) c = true
+  | 2 => ∃ b, c = .seq (.block [.addSp .x29 0]) b ∧ goFnOk (framed b) = true ∧ sideAll (fun i => !i.writesDit) b = true
+  | 3 => goFnOk (framed c) = true ∧ sideAll (fun i => !i.writesDit) c = true
+  | 4 => ∃ b, c = .seq (.block [.addSp .x29 0]) b ∧ goFnOk (framed (framed b)) = true ∧ sideAll (fun i => !i.writesDit) b = true
+  | _ => False
+
+theorem goFnOk_unframed {b : Prog isa} (hf : isFrame b = false) (hd : dataOf b = 0) (hc : calls b = false) (h : goOk 0 b = true) :
+    goFnOk b = true := by
+  cases b with
+  | frame => cases hf
+  | _ => simp only [goFnOk, hd, hc, h, beq_self_eq_true, Bool.not_false, Bool.and_self]
+
+theorem goSide_ok : ∀ (c : Prog isa) (st k : Nat), goSide c st k = true → GoSide c k st
+  | .block is, st, k, h => by
+    simp only [goSide, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨rfl, h⟩ := h
+    rw [Code.allInstrs_eq, List.all_eq_true] at h
+    refine ⟨?_, ?_⟩
+    · rw [goOk, List.all_eq_true]; exact fun i hi => (slotI_of_noDit (h i hi)).1
+    · rw [sideAll, Code.allInstrs_eq, List.all_eq_true]; exact fun i hi => (slotI_of_noDit (h i hi)).2
+  | .seq a b, st, k, h => by
+    unfold goSide at h
+    split at h
+    · simp only [Bool.and_eq_true] at h
+      have ha := goSide_ok a 0 k h.1.1; have hb := goSide_ok b 0 k h.1.2
+      exact ⟨by rw [goOk, ha.1, hb.1, h.2]; rfl, by rw [sideAll, ha.2, hb.2]; rfl⟩
+    · rw [Bool.and_eq_true] at h
+      refine ⟨b, by rw [of_setsFp h.1], ?_⟩
+      have h := h.2
+      split at h
+      · exact goSide_ok b 3 0 h
+      · simp only [Bool.and_eq_true, beq_iff_eq] at h
+        have hb := goSide_ok b 0 0 h.2
+        exact ⟨goFnOk_one h.1 hb.1, hb.2⟩
+    · simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+      have hb := goSide_ok b 0 (dataOf b) h.2.2
+      exact ⟨b, by rw [of_setsFp h.1], goFnOk_two h.2.1.1 h.2.1.2 hb.1, hb.2⟩
+    · cases h
+  | .ite c a b, st, k, h => by
+    simp only [goSide, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨rfl, hc⟩, ha⟩, hb⟩ := h
+    have ha := goSide_ok a 0 k ha; have hb := goSide_ok b 0 k hb
+    exact ⟨by rw [goOk, hc, ha.1, hb.1]; rfl, by rw [sideAll, ha.2, hb.2]; rfl⟩
+  | .loop b c, st, k, h => by
+    simp only [goSide, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨rfl, hc⟩, hb⟩, hd⟩ := h
+    have hb := goSide_ok b 0 k hb
+    exact ⟨by rw [goOk, hc, hb.1, hd]; rfl, by rw [sideAll, hb.2]⟩
+  | .call n b, st, k, h => by
+    simp only [goSide, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨rfl, rfl⟩, h⟩ := h
+    split at h
+    · have hb := goSide_ok b 1 0 h
+      exact ⟨by rw [goOk_call, hb.1]; rfl, by rw [sideAll, hb.2]⟩
+    · rename_i hf
+      simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+      have hb := goSide_ok b 0 0 h.2
+      exact ⟨by rw [goOk_call, goFnOk_unframed (Bool.eq_false_iff.mpr hf) h.1.1 h.1.2 hb.1]; rfl, by rw [sideAll, hb.2]⟩
+  | .frame i b j, st, k, h => by
+    unfold goSide at h
+    split at h
+    · rw [Bool.and_eq_true] at h
+      obtain ⟨hi, hb⟩ := h
+      unfold allocOk at hi
+      split at hi
+      · have hb := goSide_ok b 0 _ hb
+        exact ⟨by rw [goOk, hi]; exact hb.1, sideAll_frame rfl hb.2 rfl⟩
+      · cases hi
+    · split at h
+      · rename_i hr
+        obtain ⟨rfl, rfl⟩ := of_isRecord hr
+        obtain ⟨b, rfl, hb, hs⟩ := goSide_ok b 2 0 h
+        exact ⟨hb, by rw [← sideAll_framed] at hs; exact hs⟩
+      · unfold leafFn at h
+        split at h
+        · rw [Bool.and_eq_true] at h
+          exact ⟨by rw [goFnOk]; exact h.1, sideAll_frame rfl (by rw [sideAll]; exact h.2) rfl⟩
+        · cases h
+    · rw [Bool.and_eq_true] at h
+      obtain ⟨rfl, rfl⟩ := of_isRecord h.1
+      obtain ⟨b, rfl, hb, hs⟩ := goSide_ok b 4 0 h.2
+      exact ⟨hb, by rw [← sideAll_framed] at hs; exact hs⟩
+    · cases h
+  | .icall .., _, _, h => by cases h
+
+kernel_fn goSide
 
 /-- What `goFnOk` asks, of each kind of function, for code `f` makes of the function's that
 keeps its data and what it calls. -/

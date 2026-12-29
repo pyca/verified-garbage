@@ -13,9 +13,11 @@ public import VerifiedGarbage.Proof.AesEcb.Arm
 public import VerifiedGarbage.Proof.AesOfb.Arm.Final
 public import VerifiedGarbage.Proof.AesOfb.Arm.Verified
 public import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
 public import VerifiedGarbage.Spec.Aes.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Aes.Arm.ExpandKey
@@ -45,6 +47,7 @@ meta import VerifiedGarbage.Proof.AesEcb.Wipe
 meta import VerifiedGarbage.Proof.AesOfb.Arm.Final
 meta import VerifiedGarbage.Proof.AesOfb.Arm.Verified
 meta import VerifiedGarbage.Proof.AesXts.Arm.Unit.Verified
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
@@ -383,7 +386,7 @@ end VG.Proof.Aes.Arm.Scrub
 
 namespace VG.Proof.Aes.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_aes_expand_key`. -/
 theorem expandKey : VerifiedScrubbed target Impl.Aes.Arm.Fn.expandKey (Spec.Aes.expandKeyContract abi 512) 0 :=
@@ -396,149 +399,151 @@ theorem expandKey : VerifiedScrubbed target Impl.Aes.Arm.Fn.expandKey (Spec.Aes.
 /-- `vg_aes_ecb_encrypt`. -/
 theorem ecbEncrypt_wipes :
     VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbEncrypt
-      (Proof.AesEcb.wipedContract Proof.AesEcb.enc Impl.Aes.Arm.scratchUsed abi 24) 0 :=
-  verifiedScrubbedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.enc Impl.Aes.Arm.scratchUsed)
+      (Proof.AesEcb.wipedContract Proof.AesEcb.enc Impl.Aes.Arm.scratchUsed abi (24 + 16)) 0 :=
+  framedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.enc Impl.Aes.Arm.scratchUsed)
     { code := Impl.AesEcb.Arm.encrypt
       verified := Proof.AesEcb.Arm.encrypt_verified }
-    (Scrub.ecbOut _ _ _) (scrubSideF_of Scrub.ecbEncrypt_code Scrub.frameOk_24 _)
+    (Scrub.ecbOut _ _ _) (scrubSideF_of Scrub.ecbEncrypt_code Scrub.frameOk_24 _) (Modes.ecb_local _ _ Arm.abi)
 
-theorem ecbEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbEncrypt (Spec.AesEcb.encryptContract abi 24) 0 :=
+theorem ecbEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbEncrypt (Spec.AesEcb.encryptContract abi (24 + 16)) 0 :=
   Proof.AesEcb.encrypt_imp ecbEncrypt_wipes id
 
 theorem ecbEncrypt_public :
-    Spec.AesEcb.scratchOut.Of abi Impl.Aes.Arm.Fn.ecbEncrypt (Spec.AesEcb.encryptContract abi 24) :=
+    Spec.AesEcb.scratchOut.Of abi Impl.Aes.Arm.Fn.ecbEncrypt (Spec.AesEcb.encryptContract abi (24 + 16)) :=
   Proof.AesEcb.scratch_public ecbEncrypt_wipes
 
 /-- `vg_aes_ecb_decrypt`. -/
 theorem ecbDecrypt_wipes :
     VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbDecrypt
-      (Proof.AesEcb.wipedContract Proof.AesEcb.dec Impl.Aes.Arm.scratchUsed abi 24) 0 :=
-  verifiedScrubbedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.dec Impl.Aes.Arm.scratchUsed)
+      (Proof.AesEcb.wipedContract Proof.AesEcb.dec Impl.Aes.Arm.scratchUsed abi (24 + 16)) 0 :=
+  framedAll (api := Proof.AesEcb.wipedApi Proof.AesEcb.dec Impl.Aes.Arm.scratchUsed)
     { code := Impl.AesEcb.Arm.decrypt
       verified := Proof.AesEcb.Arm.decrypt_verified }
-    (Scrub.ecbOut _ _ _) (scrubSideF_of Scrub.ecbDecrypt_code Scrub.frameOk_24 _)
+    (Scrub.ecbOut _ _ _) (scrubSideF_of Scrub.ecbDecrypt_code Scrub.frameOk_24 _) (Modes.ecb_local _ _ Arm.abi)
 
-theorem ecbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbDecrypt (Spec.AesEcb.decryptContract abi 24) 0 :=
+theorem ecbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.ecbDecrypt (Spec.AesEcb.decryptContract abi (24 + 16)) 0 :=
   Proof.AesEcb.decrypt_imp ecbDecrypt_wipes id
 
 theorem ecbDecrypt_public :
-    Spec.AesEcb.scratchOut.Of abi Impl.Aes.Arm.Fn.ecbDecrypt (Spec.AesEcb.decryptContract abi 24) :=
+    Spec.AesEcb.scratchOut.Of abi Impl.Aes.Arm.Fn.ecbDecrypt (Spec.AesEcb.decryptContract abi (24 + 16)) :=
   Proof.AesEcb.scratch_public ecbDecrypt_wipes
 
 /-- `vg_aes_cbc_encrypt`. -/
 theorem cbcEncrypt_wipes :
     VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcEncrypt
-      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)) abi 32) 0 :=
-  verifiedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)))
+      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)) abi (32 + 16)) 0 :=
+  framedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.encPost (fun i => decide (i < 2176)))
     { code := Impl.AesCbc.Arm.Wiped.encrypt
       verified := Proof.AesCbc.Arm.Wiped.encrypt_verified }
-    (Scrub.cbcEncryptOut _ _) (scrubSideF_of Scrub.cbcEncrypt_code Scrub.frameOk_32 _)
+    (Scrub.cbcEncryptOut _ _) (scrubSideF_of Scrub.cbcEncrypt_code Scrub.frameOk_32 _) (Modes.cbcEncrypt_local _ Arm.abi)
 
-theorem cbcEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract abi 32) 0 :=
+theorem cbcEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract abi (32 + 16)) 0 :=
   Proof.AesCbc.Wipe.encrypt_imp cbcEncrypt_wipes id
 
 theorem cbcEncrypt_public :
-    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.Arm.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract abi 32) :=
+    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.Arm.Fn.cbcEncrypt (Spec.Cbc.aesEncryptContract abi (32 + 16)) :=
   Proof.AesCbc.Wipe.scratch_public cbcEncrypt_wipes
 
 /-- `vg_aes_cbc_decrypt`. -/
 theorem cbcDecrypt_wipes :
     VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcDecrypt
-      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)) abi 32) 0 :=
-  verifiedScrubbedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)))
+      (Proof.AesCbc.Wipe.wipedContract Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)) abi (32 + 16)) 0 :=
+  framedAll (api := Proof.AesCbc.Wipe.wipedApi Proof.AesCbc.Wipe.decPost (fun i => decide (i < 2176)))
     { code := Impl.AesCbc.Arm.Wiped.decrypt
       verified := Proof.AesCbc.Arm.Wiped.decrypt_verified }
-    (Scrub.cbcDecryptOut _ _) (scrubSideF_of Scrub.cbcDecrypt_code Scrub.frameOk_32 _)
+    (Scrub.cbcDecryptOut _ _) (scrubSideF_of Scrub.cbcDecrypt_code Scrub.frameOk_32 _) (Modes.cbcDecrypt_local _ Arm.abi)
 
-theorem cbcDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract abi 32) 0 :=
+theorem cbcDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract abi (32 + 16)) 0 :=
   Proof.AesCbc.Wipe.decrypt_imp cbcDecrypt_wipes id
 
 theorem cbcDecrypt_public :
-    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.Arm.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract abi 32) :=
+    Spec.Cbc.aesScratchOut.Of abi Impl.Aes.Arm.Fn.cbcDecrypt (Spec.Cbc.aesDecryptContract abi (32 + 16)) :=
   Proof.AesCbc.Wipe.scratch_public cbcDecrypt_wipes
 
 /-- `vg_aes_ctr`. -/
-theorem ctr : VerifiedScrubbed target Impl.Aes.Arm.Fn.ctr (Spec.Ctr.aesContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Ctr.aesApi)
+theorem ctr : VerifiedScrubbed target Impl.Aes.Arm.Fn.ctr (Spec.Ctr.aesContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Ctr.aesApi)
     { code := Impl.AesCtr.Arm.crypt
       verified := Proof.AesCtr.keyed Proof.AesCtr.Arm.crypt_verified }
-    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctr_code Scrub.frameOk_8 _)
+    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctr_code Scrub.frameOk_8 _) (Modes.ctr_local Arm.abi)
 
 /-- `vg_aes_ctr_final`. -/
-theorem ctrFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.ctrFinal (Spec.Ctr.aesFinalContract abi 88) 0 :=
-  verifiedScrubbedAll (api := Spec.Ctr.aesFinalApi)
+theorem ctrFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.ctrFinal (Spec.Ctr.aesFinalContract abi (88 + 16)) 0 :=
+  framedAll (api := Spec.Ctr.aesFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 72 2 Impl.AesCtr.Arm.cryptFinal
       verified := Proof.AesCtr.final_keyed Proof.AesCtr.Arm.cryptFinal_framed }
-    (Scrub.ctrFinalOut _) (scrubSideF_of Scrub.ctrFinal_code Scrub.frameOk_88 _)
+    (Scrub.ctrFinalOut _) (scrubSideF_of Scrub.ctrFinal_code Scrub.frameOk_88 _) (Modes.ctrFinal_local Arm.abi)
 
 /-- `vg_aes_cfb128_encrypt`. -/
-theorem cfbEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncrypt (Spec.Cfb.aesEncryptContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesEncryptApi)
+theorem cfbEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncrypt (Spec.Cfb.aesEncryptContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Cfb.aesEncryptApi)
     { code := Impl.AesCfb.Arm.encrypt
       verified := Proof.AesCfb.encrypt_keyed Proof.AesCfb.Arm.encrypt_verified }
-    (Scrub.cfbEncryptOut _) (scrubSideF_of Scrub.cfbEncrypt_code Scrub.frameOk_8 _)
+    (Scrub.cfbEncryptOut _) (scrubSideF_of Scrub.cfbEncrypt_code Scrub.frameOk_8 _) (Modes.cfbEncrypt_local Arm.abi)
 
 /-- `vg_aes_cfb128_decrypt`. -/
-theorem cfbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecrypt (Spec.Cfb.aesDecryptContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesDecryptApi)
+theorem cfbDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecrypt (Spec.Cfb.aesDecryptContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Cfb.aesDecryptApi)
     { code := Impl.AesCfb.Arm.decrypt
       verified := Proof.AesCfb.decrypt_keyed Proof.AesCfb.Arm.decrypt_verified }
-    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecrypt_code Scrub.frameOk_8 _)
+    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecrypt_code Scrub.frameOk_8 _) (Modes.cfbDecrypt_local Arm.abi)
 
 /-- `vg_aes_cfb128_encrypt_final`. -/
-theorem cfbEncryptFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncryptFinal (Spec.Cfb.aesEncryptFinalContract abi 72) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesEncryptFinalApi)
+theorem cfbEncryptFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbEncryptFinal (Spec.Cfb.aesEncryptFinalContract abi (72 + 16)) 0 :=
+  framedAll (api := Spec.Cfb.aesEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 56 2 Impl.AesCfb.Arm.encryptFinal
       verified := Proof.AesCfb.encryptFinal_keyed Proof.AesCfb.Arm.encryptFinal_framed }
-    (Scrub.cfbEncryptFinalOut _) (scrubSideF_of Scrub.cfbEncryptFinal_code Scrub.frameOk_72 _)
+    (Scrub.cfbEncryptFinalOut _) (scrubSideF_of Scrub.cfbEncryptFinal_code Scrub.frameOk_72 _) (Modes.cfbEncryptFinal_local Arm.abi)
 
 /-- `vg_aes_cfb128_decrypt_final`. -/
-theorem cfbDecryptFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecryptFinal (Spec.Cfb.aesDecryptFinalContract abi 72) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb.aesDecryptFinalApi)
+theorem cfbDecryptFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfbDecryptFinal (Spec.Cfb.aesDecryptFinalContract abi (72 + 16)) 0 :=
+  framedAll (api := Spec.Cfb.aesDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 56 2 Impl.AesCfb.Arm.decryptFinal
       verified := Proof.AesCfb.decryptFinal_keyed Proof.AesCfb.Arm.decryptFinal_framed }
-    (Scrub.cfbDecryptFinalOut _) (scrubSideF_of Scrub.cfbDecryptFinal_code Scrub.frameOk_72 _)
+    (Scrub.cfbDecryptFinalOut _) (scrubSideF_of Scrub.cfbDecryptFinal_code Scrub.frameOk_72 _) (Modes.cfbDecryptFinal_local Arm.abi)
 
 /-- `vg_aes_cfb8_encrypt`. -/
-theorem cfb8Encrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfb8Encrypt (Spec.Cfb8.aesEncryptContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb8.aesEncryptApi)
+theorem cfb8Encrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfb8Encrypt (Spec.Cfb8.aesEncryptContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Cfb8.aesEncryptApi)
     { code := Impl.AesCfb8.Arm.encrypt
       verified := Proof.AesCfb8.encrypt_keyed Proof.AesCfb8.Arm.encrypt_verified }
-    (Scrub.cfb8EncryptOut _) (scrubSideF_of Scrub.cfb8Encrypt_code Scrub.frameOk_8 _)
+    (Scrub.cfb8EncryptOut _) (scrubSideF_of Scrub.cfb8Encrypt_code Scrub.frameOk_8 _) (Modes.cfb8Encrypt_local Arm.abi)
 
 /-- `vg_aes_cfb8_decrypt`. -/
-theorem cfb8Decrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfb8Decrypt (Spec.Cfb8.aesDecryptContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cfb8.aesDecryptApi)
+theorem cfb8Decrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.cfb8Decrypt (Spec.Cfb8.aesDecryptContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Cfb8.aesDecryptApi)
     { code := Impl.AesCfb8.Arm.decrypt
       verified := Proof.AesCfb8.decrypt_keyed Proof.AesCfb8.Arm.decrypt_verified }
-    (Scrub.cfb8DecryptOut _) (scrubSideF_of Scrub.cfb8Decrypt_code Scrub.frameOk_8 _)
+    (Scrub.cfb8DecryptOut _) (scrubSideF_of Scrub.cfb8Decrypt_code Scrub.frameOk_8 _) (Modes.cfb8Decrypt_local Arm.abi)
 
 /-- `vg_aes_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.Aes.Arm.Fn.ofb (Spec.Ofb.aesContract abi 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Ofb.aesApi)
+theorem ofb : VerifiedScrubbed target Impl.Aes.Arm.Fn.ofb (Spec.Ofb.aesContract abi (8 + 16)) 0 :=
+  framedAll (api := Spec.Ofb.aesApi)
     { code := Impl.AesOfb.Arm.crypt
       verified := Proof.AesOfb.keyed Proof.AesOfb.Arm.crypt_verified }
-    (Scrub.ofbOut _) (scrubSideF_of Scrub.ofb_code Scrub.frameOk_8 _)
+    (Scrub.ofbOut _) (scrubSideF_of Scrub.ofb_code Scrub.frameOk_8 _) (Modes.ofb_local Arm.abi)
 
 /-- `vg_aes_ofb_final`. -/
-theorem ofbFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.ofbFinal (Spec.Ofb.aesFinalContract abi 72) 0 :=
-  verifiedScrubbedAll (api := Spec.Ofb.aesFinalApi)
+theorem ofbFinal : VerifiedScrubbed target Impl.Aes.Arm.Fn.ofbFinal (Spec.Ofb.aesFinalContract abi (72 + 16)) 0 :=
+  framedAll (api := Spec.Ofb.aesFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 56 2 Impl.AesOfb.Arm.cryptFinal
       verified := Proof.AesOfb.final_keyed Proof.AesOfb.Arm.cryptFinal_framed }
-    (Scrub.ofbFinalOut _) (scrubSideF_of Scrub.ofbFinal_code Scrub.frameOk_72 _)
+    (Scrub.ofbFinalOut _) (scrubSideF_of Scrub.ofbFinal_code Scrub.frameOk_72 _) (Modes.ofbFinal_local Arm.abi)
 
 /-- `vg_aes_xts_encrypt_unit`. -/
-theorem xtsEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.xtsEncrypt (Spec.Xts.aesEncryptUnitContract abi 16) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi)
+theorem xtsEncrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.xtsEncrypt (Spec.Xts.aesEncryptUnitContract abi (16 + 24)) 0 :=
+  framedAll (api := Spec.Xts.aesEncryptUnitApi)
     { code := Impl.AesXts.ArmUnit.encrypt
       verified := Proof.AesXts.Arm.Unit.encrypt_verified }
-    (Scrub.xtsEncryptUnitOut _) (scrubSideF_of Scrub.xtsEncrypt_code Scrub.frameOk_16 _)
+    (Scrub.xtsEncryptUnitOut _) (scrubSideF_of Scrub.xtsEncrypt_code Scrub.frameOk_16 _) (Modes.xtsEncrypt_local Arm.abi)
+    (by arm_frame_sat [0, 0, 10, 0, 0, 16])
 
 /-- `vg_aes_xts_decrypt_unit`. -/
-theorem xtsDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.xtsDecrypt (Spec.Xts.aesDecryptUnitContract abi 16) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi)
+theorem xtsDecrypt : VerifiedScrubbed target Impl.Aes.Arm.Fn.xtsDecrypt (Spec.Xts.aesDecryptUnitContract abi (16 + 24)) 0 :=
+  framedAll (api := Spec.Xts.aesDecryptUnitApi)
     { code := Impl.AesXts.ArmUnit.decrypt
       verified := Proof.AesXts.Arm.Unit.decrypt_verified }
-    (Scrub.xtsDecryptUnitOut _) (scrubSideF_of Scrub.xtsDecrypt_code Scrub.frameOk_16 _)
+    (Scrub.xtsDecryptUnitOut _) (scrubSideF_of Scrub.xtsDecrypt_code Scrub.frameOk_16 _) (Modes.xtsDecrypt_local Arm.abi)
+    (by arm_frame_sat [0, 0, 10, 0, 0, 16])
 
 end VG.Proof.Aes.Arm.Fn

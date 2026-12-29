@@ -34,12 +34,12 @@ namespace VG.Proof.EcKey.Compressed.AArch64.P384
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Ecdsa.AArch64.P384
 
-abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.compress p384Whole
+abbrev code : Prog isa := Impl.EcKey.Compressed.AArch64.compress p384Points
 
 materialize_shared baseline := code
 
- theorem ct : ConstantTime isa (compressContract Spec.P384.curve).pre
-    (compressContract Spec.P384.curve).pub code := by
+ theorem ct : ConstantTime isa (compressContract Spec.P384.curve 4096).pre
+    (compressContract Spec.P384.curve 4096).pub code := by
   apply VG.Taint.constantTime (A := taint) (Taint.ofRegs [.x0, .x1, .x2])
   · intro s₁ s₂ _ _ hp
     obtain ⟨hsp, hout, hpk, hws⟩ := hp
@@ -52,32 +52,32 @@ materialize_shared baseline := code
     · exact hws
   · taint_decide
 
- theorem sat : ∃ s, (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0).pre s := by
+ theorem sat : ∃ s, (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0 Spec.EcKey.P384.pointScratchWords).pre s := by
   have hlen : Spec.P384.curve.len = 48 := rfl
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.compressPublicKeyContract,
-    Spec.EcKey.Instance.compressPublicKeySig, hlen, Spec.EcKey.scratchWords,
-    abi, argRegs, satState] [satState] using (satState 48)
+    Spec.EcKey.Instance.compressPublicKeySig, hlen, Spec.EcKey.P384.pointScratchWords,
+    abi, argRegs, satState] [satState] using (satState 48 4096)
 
  theorem verified (hI : Proof.Weierstrass.AArch64.InvSounds) :
-    Verified target code (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0) :=
-  Verified.of_correct (compress_correct p384Whole (p384Whole_ok hI)
+    Verified target code (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0 Spec.EcKey.P384.pointScratchWords) :=
+  Verified.of_correct (compress_correct p384Points (p384Points_ok hI)
     (by lit_decide)) ct (compress_implies _ sat)
 
 /-- `scrubbed`, before the function is put in its frame. -/
 theorem scrubbed.body (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP384.body
-      (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0) 32 :=
-  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.inst.compressPublicKeyApi)
+      (Spec.EcKey.P384.inst.compressPublicKeyContract abi 0 Spec.EcKey.P384.pointScratchWords) 32 :=
+  AArch64.Scrub.verifiedScrubbedAllC (api := Spec.EcKey.P384.compressPublicKeyApi Spec.EcKey.P384.pointScratchWords)
     { code := code, verified := verified hI } _
-    (Proof.EcKey.AArch64.Scrub.compressOk _) (by dsimp only; lit_decide)
+    (Proof.EcKey.AArch64.Scrub.compressOk _ Spec.EcKey.P384.pointScratchWords) (by dsimp only; lit_decide)
 
 /-- `vg_ec_p384_compress_public_key` as it is emitted, its cleanup included
 (`Impl.EcKey.AArch64.Fn.compressP384`), meets its contract in constant time and
 returns without secret residue. -/
 theorem scrubbed (hI : Proof.Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.compressP384
-      (Spec.EcKey.P384.inst.compressPublicKeyContract abi (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract abi n) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P384.inst _)
+      (Spec.EcKey.P384.inst.compressPublicKeyContract abi (16 * 1 + 16) Spec.EcKey.P384.pointScratchWords) 32 :=
+  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.P384.inst.compressPublicKeyContract abi n Spec.EcKey.P384.pointScratchWords) .abi .abi (Proof.EcKey.compress_local Spec.EcKey.P384.inst _ Spec.EcKey.P384.pointScratchWords)
     (scrubbed.body hI) (by lit_decide) (by decide)
     (AArch64.sat_regsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) trivial)
 

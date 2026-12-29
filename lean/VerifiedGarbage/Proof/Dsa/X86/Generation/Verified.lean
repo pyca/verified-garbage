@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Dsa.X86.Generation.Instances
 public import VerifiedGarbage.Proof.Dsa.X86.Generation.Correct
@@ -764,8 +765,8 @@ theorem sat_argAddr : argAddr satState 0 = 0x80004#64 := by
   change ((0x80000#32 + BitVec.ofNat 32 (4 + 4 * 0)).setWidth 64) = _
   decide
 
-theorem satisfiable : ∃ s, genContract.pre s := by
-  refine ⟨satState, ?_⟩
+theorem satisfiable : ∃ s, genContract.pre s ∧ Room 8192 s := by
+  refine ⟨satState, ?_, by decide⟩
   sig_pre [genContract, Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig,
     abi, argSlots, argVal, argBytes, Abi.withConsts, VG.Impl.RsaKeyGen.TrialTable32.consts, stackBelow]
   simp only [sat_arguments 0 (by decide), sat_arguments 1 (by decide), sat_arguments 2 (by decide),
@@ -1176,7 +1177,8 @@ theorem verified (v1 : Proof.Sha1.X86.Variants.Backend) (v256 : Proof.Sha256.X86
   ⟨correct (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
       (body_fp (generate1_fp v1 v) (generate256_fp v256 v)) (body_noSp (generate1_noSp v1 v) (generate256_noSp v256 v)) (generate256_stack v256 v),
     constantTime (geo1Ok v1 v) (geo2Ok v256 v) (geo3Ok v256 v) rfl rfl rfl (share256 v256 v)
-      (callShared_noSp (generate256_noSp v256 v)) (generate256_stack v256 v), satisfiable⟩
+      (callShared_noSp (generate256_noSp v256 v)) (generate256_stack v256 v),
+    satisfiable.imp fun _ h => h.1⟩
 
 theorem writesSp_false {i : Instr} (h : VG.X86.Taint.clobbers i .esp = false) : isa.writesSp i = false := by
   cases i <;> simp_all [VG.X86.Taint.clobbers, VG.X86.Taint.dst, Instr.dst]

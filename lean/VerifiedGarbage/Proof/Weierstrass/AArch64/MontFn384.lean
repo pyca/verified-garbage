@@ -456,7 +456,9 @@ theorem endN_ok {s : State} {po : Addr} (hpo : PtrW s .x19 po (8 * 6)) (hz : s.g
       refine (regsVal_append s [.x8, .x9, .x10, .x11, .x12, .x13] [.x14]).trans ?_
       rw [P384Field.regsVal_single, ← P384Field.regsVal_keep (k₁.app k₂) (rs := [.x8, .x9, .x10, .x11, .x12, .x13]) (by decide)]; rfl
     have hs : regsVal s₂ [.x4, .x5, .x6, .x16, .x17, .x1, .x14] + 2 ^ 448 * s₂.c.toNat =
-        regsVal s₁ tN + regsVal s₁ [.x23, .x24, .x25, .x7, .x7, .x7, .x3] := e₂
+        regsVal s₁ tN + regsVal s₁ [.x23, .x24, .x25, .x7, .x7, .x7, .x3] := by
+      simpa only [ite_true, Bool.toNat_false, Nat.add_zero, List.length_cons, List.length_nil, Nat.reduceAdd,
+        Nat.reduceMul] using e₂
     rw [h₁, h₂, P384Field.regsVal_keep k₁ (by decide)] at hs
     have b₁ := regsVal_lt s₂ [.x4, .x5, .x6, .x16, .x17, .x1]
     have b₂ := regsVal_lt s₂ [.x8, .x9, .x10, .x11, .x12, .x13]

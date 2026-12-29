@@ -5,6 +5,8 @@
 // gives.
 
 vg_triple_des_cbc_encrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -36,12 +38,12 @@ vg_triple_des_cbc_encrypt_chained:
 	beq 20f
 21:
 	ldr r9, [r8, #40]
-	ldr r10, [r6, #0]
-	eor r9, r9, r10
+	ldr r3, [r6, #0]
+	eor r9, r9, r3
 	str r9, [r8, #40]
 	ldr r9, [r8, #44]
-	ldr r10, [r6, #4]
-	eor r9, r9, r10
+	ldr r3, [r6, #4]
+	eor r9, r9, r3
 	str r9, [r8, #44]
 	mov r0, r4
 	add r1, r8, #40
@@ -94,10 +96,13 @@ vg_triple_des_cbc_encrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_triple_des_cbc_decrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #1040
 	ldr r12, [sp]
 	mov r12, #0
@@ -162,16 +167,14 @@ vg_triple_des_cbc_decrypt_chained:
 	ldr r9, [r8, #0]
 	ldr r10, [r8, #4]
 25:
-	ldr r11, [r5, #0]
-	ldr lr, [r5, #4]
 	ldr r7, [r4, #0]
 	eor r7, r7, r9
+	ldr r9, [r5, #0]
 	str r7, [r5, #0]
 	ldr r7, [r4, #128]
 	eor r7, r7, r10
+	ldr r10, [r5, #4]
 	str r7, [r5, #4]
-	mov r9, r11
-	mov r10, lr
 	add r5, r5, #8
 	add r4, r4, #4
 	subs r6, r6, #1
@@ -221,5 +224,6 @@ vg_triple_des_cbc_decrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

@@ -25,7 +25,7 @@ bytes of stack.
 `scratch` holds the working space of the functions we call (`8 W` bytes, the
 largest of theirs); then our caller's registers that we use and our return
 address (`saved`), which each call replaces; then our buffers. The functions
-we call preserve `r4`–`r11`, so our variables live there; `r11` is always
+we call preserve `r4`–`r11`, so our variables live there; `r10` is always
 `scratch`, and `r7` and `r10` pass `update`'s stack arguments. The model
 has no register-offset addressing, so `copy` addresses byte `r8` of a buffer
 as `[r2, #off]` with `r2 = base + r8`, and counts down in `r9` (`subs` and
@@ -58,7 +58,7 @@ structure Hash where
   finC : Prog isa
 
 /-- `d ← scratch + o`, for any `o < 2¹⁶`. -/
-def scrAt (d : Reg) (o : Nat) : List Instr := [.movw .r12 (BitVec.ofNat 16 o), .dp .add d .r11 (.reg .r12)]
+def scrAt (d : Reg) (o : Nat) : List Instr := [.movw .r12 (BitVec.ofNat 16 o), .dp .add d .r10 (.reg .r12)]
 
 /-- `n > 0` bytes copied from `[src + so]` to `[dst + d]`, with `r8` the
 index and `r9` the bytes left. -/
@@ -72,11 +72,11 @@ namespace Hash
 variable (H : Hash)
 
 /-- Where our caller's registers and our return address are saved in
-`scratch`: after the working space of the functions we call (`r11`, which
+`scratch`: after the working space of the functions we call (`r10`, which
 holds `scratch`, last). -/
 def saved : List (Reg × Nat) :=
   [(.r4, 8 * H.W), (.r5, 8 * H.W + 4), (.r6, 8 * H.W + 8), (.r7, 8 * H.W + 12), (.r8, 8 * H.W + 16),
-    (.r9, 8 * H.W + 20), (.r10, 8 * H.W + 24), (.lr, 8 * H.W + 28), (.r11, 8 * H.W + 32)]
+    (.r9, 8 * H.W + 20), (.r11, 8 * H.W + 24), (.lr, 8 * H.W + 28), (.r10, 8 * H.W + 32)]
 
 /-- Where our buffers start in `scratch`. -/
 def buf : Nat := 8 * H.W + 36
@@ -84,8 +84,8 @@ def buf : Nat := 8 * H.W + 36
 /-- Saving them, with `scratch` in `r12`. -/
 def save : List Instr := H.saved.map fun (r, d) => .str r .r12 d
 
-/-- Restoring them, with `scratch` in `r11` (restored last). -/
-def restore : List Instr := H.saved.map fun (r, d) => .ldr r .r11 d
+/-- Restoring them, with `scratch` in `r10` (restored last). -/
+def restore : List Instr := H.saved.map fun (r, d) => .ldr r .r10 d
 
 /-- A call of `init` on the state at `st`. -/
 def callInit (st : Reg) : Prog isa :=
@@ -95,7 +95,7 @@ def callInit (st : Reg) : Prog isa :=
 count in `r2:r3` (set by `count`) and the digest to `scratch + o`: `out` and
 `scratch` are pushed. -/
 def callFin (st count : List Instr) (o : Nat) : Prog isa :=
-  .seq (.block (st ++ count ++ scrAt .r1 o ++ ([.mov .r12 (.reg .r11)] : List Instr)))
+  .seq (.block (st ++ count ++ scrAt .r1 o ++ ([.mov .r12 (.reg .r10)] : List Instr)))
     (.frame (.push [.r1, .r12]) (.call H.finN H.finC) (.pop .r1 8))
 
 end Hash

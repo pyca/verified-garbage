@@ -236,39 +236,50 @@ theorem mask_eq (r : Nat) : mask r = c3 r := by
 /-- The registers hold the masks. -/
 structure Masks (a : A) : Prop where
   m0 : a.g .r1 = c3 0
-  m1 : a.g .r2 = c3 1
   m2 : a.g .r3 = c3 2
 
 /-- What a product overwrites. -/
-abbrev work : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+abbrev work : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r2]
 
-theorem Masks.keeps {rs : List Reg} {a b : A} (h : Masks a) (k : Keeps rs a b) (h1 : Reg.r1 ∉ rs) (h2 : Reg.r2 ∉ rs)
-    (h3 : Reg.r3 ∉ rs) : Masks b :=
-  ⟨by rw [k _ h1, h.m0], by rw [k _ h2, h.m1], by rw [k _ h3, h.m2]⟩
+theorem Masks.keeps {rs : List Reg} {a b : A} (h : Masks a) (k : Keeps rs a b) (h1 : Reg.r1 ∉ rs) (h3 : Reg.r3 ∉ rs) : Masks b :=
+  ⟨by rw [k _ h1, h.m0], by rw [k _ h3, h.m2]⟩
 
-theorem classes_ok (x : Reg) (hx : x = .r11 ∨ x = .lr) (j : Nat) (hj : j < 64) (a : A) (hM : Masks a) :
+theorem shift_c3 (x : BitVec 32) : (c3 0 &&& x >>> 17) <<< 1 = x >>> 16 &&& c3 1 := by
+  have h : c3 0 <<< 1 = c3 1 := by decide
+  rw [BitVec.shiftLeft_and_distrib, h, BitVec.and_comm]
+  refine BitVec.eq_of_getLsbD_eq fun i hi => ?_
+  have h0 : (c3 1).getLsbD 0 = false := by decide
+  by_cases h1 : i = 0
+  · subst h1; simp only [BitVec.getLsbD_and, h0, Bool.and_false]
+  · simp only [BitVec.getLsbD_and, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, hi, show ¬ i < 1 by omega,
+      decide_false, decide_true, Bool.not_false, Bool.true_and, show 17 + (i - 1) = 16 + i by omega]
+
+theorem shift_mul (x y : BitVec 32) : (x * y) <<< 1 = x <<< 1 * y := by
+  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.shiftLeft_eq_mul_twoPow, BitVec.mul_assoc, BitVec.mul_comm y, BitVec.mul_assoc]
+
+theorem classes_ok (x : Reg) (hx : x = .r2 ∨ x = .lr) (j : Nat) (hj : j < 64) (a : A) (hM : Masks a) :
     WA (classes x j) a fun a' =>
-      (a'.g .r4 = a.g x >>> 16 &&& c3 0 ∧ a'.g .r5 = a.g x >>> 16 &&& c3 1 ∧ a'.g .r6 = a.g x >>> 16 &&& c3 2) ∧
+      (a'.g .r4 = a.g x >>> 16 &&& c3 0 ∧ a'.g .r5 <<< 1 = a.g x >>> 16 &&& c3 1 ∧ a'.g .r6 = a.g x >>> 16 &&& c3 2) ∧
       (a'.g .r7 = a.m j &&& c3 0 ∧ a'.g .r8 = a.m j &&& c3 1 ∧ a'.g .r9 = a.m j &&& c3 2) ∧
       Keeps work a a' ∧ a'.m = a.m := by
   have h4 : x ≠ .r4 := by rcases hx with rfl | rfl <;> decide
   have h5 : x ≠ .r5 := by rcases hx with rfl | rfl <;> decide
-  simp only [WA, classes, ld, evalA, stepA, opA, dpA, shiftA, slotOf_slot hj, Option.map_some, Option.bind_some, A.g_set,
-    A.m_set, h4, h5, hM.m0, hM.m1, hM.m2, reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left',
-    Nat.reduceLeDiff, and_self, BitVec.and_comm (c3 _)]
-  refine ⟨trivial, trivial, fun r hr => ?_, trivial⟩
+  simp only [WA, classes, ld, maskOp, evalA, stepA, opA, dpA, shiftA, slotOf_slot hj, Option.map_some, Option.bind_some, A.g_set,
+    A.m_set, h4, h5, hM.m0, hM.m2, reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left',
+    Nat.reduceLeDiff, and_self, shift_c3, show c3 0 <<< 1 = c3 1 by decide]
+  refine ⟨⟨BitVec.and_comm _ _, trivial, BitVec.and_comm _ _⟩, trivial, fun r hr => ?_, trivial⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [A.g_set, hr, ite_false]
 
 theorem classSum_ok (q : Reg) (hq : q = .r0 ∨ q = .r10 ∨ q = .lr) (r : Nat) (hr : r < 3) (x y : BitVec 32) (a : A) (hM : Masks a)
-    (hx : a.g .r4 = x &&& c3 0 ∧ a.g .r5 = x &&& c3 1 ∧ a.g .r6 = x &&& c3 2)
+    (hx : a.g .r4 = x &&& c3 0 ∧ a.g .r5 <<< 1 = x &&& c3 1 ∧ a.g .r6 = x &&& c3 2)
     (hy : a.g .r7 = y &&& c3 0 ∧ a.g .r8 = y &&& c3 1 ∧ a.g .r9 = y &&& c3 2) :
-    WA (classSum q r) a fun a' => a'.g q = meet3 x y r &&& c3 r ∧ Keeps [q, .r11] a a' ∧ a'.m = a.m := by
+    WA (classSum q r) a fun a' => a'.g q = meet3 x y r &&& c3 r ∧ Keeps [q, .r2] a a' ∧ a'.m = a.m := by
   have h3 : r = 0 ∨ r = 1 ∨ r = 2 := by omega
   rcases hq with rfl | rfl | rfl <;> rcases h3 with rfl | rfl | rfl <;>
-  · simp only [WA, classSum, eor, kc, maskReg, evalA, stepA, opA, dpA, Option.map_some, Option.bind_some, A.g_set, A.m_set,
-      hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2, hM.m0, hM.m1, hM.m2, reduceCtorEq, ite_false, ite_true,
-      Option.some.injEq, exists_eq_left', meet3, Nat.reduceMod, Nat.reduceAdd]
+  · simp only [WA, classSum, eor, kc, maskOp, evalA, stepA, opA, dpA, shiftA, shift_mul, Option.map_some, Option.bind_some, A.g_set, A.m_set,
+      hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2, hM.m0, hM.m2, show c3 0 <<< 1 = c3 1 by decide, reduceCtorEq, ite_false, ite_true,
+      Nat.reduceLeDiff, and_self, Option.some.injEq, exists_eq_left', meet3, Nat.reduceMod, Nat.reduceAdd]
     refine ⟨trivial, fun r hr => ?_, trivial⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [A.g_set, hr, ite_false]
@@ -281,22 +292,22 @@ theorem eor_ok (d n m : Reg) (hd : d ≠ .r12) (a : A) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   simp only [A.g_set, hr, ite_false]
 
-theorem prod_ok (q : Reg) (hq : q = .r0 ∨ q = .lr) (x : Reg) (hx : x = .r11 ∨ x = .lr) (j : Nat) (hj : j < 64) (a : A) (hM : Masks a) :
+theorem prod_ok (q : Reg) (hq : q = .r0 ∨ q = .lr) (x : Reg) (hx : x = .r2 ∨ x = .lr) (j : Nat) (hj : j < 64) (a : A) (hM : Masks a) :
     WA (prod q x j) a fun a' => a'.g q = cm16 (a.g x >>> 16) (a.m j) ∧ Keeps (q :: work) a a' ∧ a'.m = a.m := by
   rcases hq with rfl | rfl
   · rw [prod, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
     refine WA.append ((classes_ok x hx j hj a hM).mono fun b ⟨hX, hY, kb, mb⟩ => ?_)
-    have hMb := hM.keeps kb (by decide) (by decide) (by decide)
+    have hMb := hM.keeps kb (by decide) (by decide)
     refine WA.append ((classSum_ok .r0 (.inl rfl) 0 (by decide) _ _ b hMb hX hY).mono fun c ⟨e₀, kc, mc⟩ => ?_)
-    have hMc := hMb.keeps kc (by decide) (by decide) (by decide)
+    have hMc := hMb.keeps kc (by decide) (by decide)
     refine WA.append ((classSum_ok .r10 (.inr (.inl rfl)) 1 (by decide) (a.g x >>> 16) (a.m j) c hMc
       ⟨by rw [kc _ (by decide), hX.1], by rw [kc _ (by decide), hX.2.1], by rw [kc _ (by decide), hX.2.2]⟩
       ⟨by rw [kc _ (by decide), hY.1], by rw [kc _ (by decide), hY.2.1], by rw [kc _ (by decide), hY.2.2]⟩).mono
       fun d ⟨e₁, kd, md⟩ => ?_)
     refine WA.append ((eor_ok .r0 .r0 .r10 (by decide) d).mono fun e ⟨e₂, ke, me⟩ => ?_)
-    have kbe : Keeps [.r0, .r10, .r11] b e :=
+    have kbe : Keeps [.r0, .r10, .r2] b e :=
       (kc.mono (by decide)).trans ((kd.mono (by decide)).trans (ke.mono (by decide)))
-    have hMe := hMb.keeps kbe (by decide) (by decide) (by decide)
+    have hMe := hMb.keeps kbe (by decide) (by decide)
     refine WA.append ((classSum_ok .r10 (.inr (.inl rfl)) 2 (by decide) (a.g x >>> 16) (a.m j) e hMe
       ⟨by rw [kbe _ (by decide), hX.1], by rw [kbe _ (by decide), hX.2.1], by rw [kbe _ (by decide), hX.2.2]⟩
       ⟨by rw [kbe _ (by decide), hY.1], by rw [kbe _ (by decide), hY.2.1], by rw [kbe _ (by decide), hY.2.2]⟩).mono
@@ -307,17 +318,17 @@ theorem prod_ok (q : Reg) (hq : q = .r0 ∨ q = .lr) (x : Reg) (hx : x = .r11 �
     · rw [mg, mf, me, md, mc, mb]
   · rw [prod, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
     refine WA.append ((classes_ok x hx j hj a hM).mono fun b ⟨hX, hY, kb, mb⟩ => ?_)
-    have hMb := hM.keeps kb (by decide) (by decide) (by decide)
+    have hMb := hM.keeps kb (by decide) (by decide)
     refine WA.append ((classSum_ok .lr (.inr (.inr rfl)) 0 (by decide) _ _ b hMb hX hY).mono fun c ⟨e₀, kc, mc⟩ => ?_)
-    have hMc := hMb.keeps kc (by decide) (by decide) (by decide)
+    have hMc := hMb.keeps kc (by decide) (by decide)
     refine WA.append ((classSum_ok .r10 (.inr (.inl rfl)) 1 (by decide) (a.g x >>> 16) (a.m j) c hMc
       ⟨by rw [kc _ (by decide), hX.1], by rw [kc _ (by decide), hX.2.1], by rw [kc _ (by decide), hX.2.2]⟩
       ⟨by rw [kc _ (by decide), hY.1], by rw [kc _ (by decide), hY.2.1], by rw [kc _ (by decide), hY.2.2]⟩).mono
       fun d ⟨e₁, kd, md⟩ => ?_)
     refine WA.append ((eor_ok .lr .lr .r10 (by decide) d).mono fun e ⟨e₂, ke, me⟩ => ?_)
-    have kbe : Keeps [.lr, .r10, .r11] b e :=
+    have kbe : Keeps [.lr, .r10, .r2] b e :=
       (kc.mono (by decide)).trans ((kd.mono (by decide)).trans (ke.mono (by decide)))
-    have hMe := hMb.keeps kbe (by decide) (by decide) (by decide)
+    have hMe := hMb.keeps kbe (by decide) (by decide)
     refine WA.append ((classSum_ok .r10 (.inr (.inl rfl)) 2 (by decide) (a.g x >>> 16) (a.m j) e hMe
       ⟨by rw [kbe _ (by decide), hX.1], by rw [kbe _ (by decide), hX.2.1], by rw [kbe _ (by decide), hX.2.2]⟩
       ⟨by rw [kbe _ (by decide), hY.1], by rw [kbe _ (by decide), hY.2.1], by rw [kbe _ (by decide), hY.2.2]⟩).mono
@@ -331,23 +342,23 @@ theorem prod_ok (q : Reg) (hq : q = .r0 ∨ q = .lr) (x : Reg) (hx : x = .r11 �
 def KeyOk (a : A) (t : Nat) (k : BitVec 32) : Prop :=
   a.m (3 * t) = lo16 k ∧ a.m (3 * t + 1) = hi16 k ∧ a.m (3 * t + 2) = lo16 k ^^^ hi16 k
 
-abbrev workLr : List Reg := [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr]
+abbrev workLr : List Reg := [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r2, .lr]
 
 theorem mul32_ok (k t : Nat) (hk : k < 48) (ht : t < 9) (kw : BitVec 32) (a : A) (hM : Masks a) (hK : KeyOk a t kw) :
     WA (VG.Impl.Gcm.Arm.mul32 k t) a fun a' =>
       a'.g .r4 = (mul32 (a.m k) kw).1 ∧ a'.g .r5 = (mul32 (a.m k) kw).2 ∧ Keeps workLr a a' ∧
       ∀ j, j < 48 ∨ 50 ≤ j → a'.m j = a.m j := by
   rw [VG.Impl.Gcm.Arm.mul32, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
-  refine WA.append (WA.mono (Q := fun b => b.g .lr = a.m k ∧ b.g .r11 = a.m k <<< 16 ∧ Keeps workLr a b ∧ b.m = a.m)
+  refine WA.append (WA.mono (Q := fun b => b.g .lr = a.m k ∧ b.g .r2 = a.m k <<< 16 ∧ Keeps workLr a b ∧ b.m = a.m)
     ?_ fun b ⟨l₁, r₁, k₁, m₁⟩ => ?_)
   · simp only [WA, ld, lslI, evalA, stepA, opA, shiftA, slotOf_slot (show k < 64 by omega), Option.map_some, Option.bind_some,
       A.g_set, A.m_set, reduceCtorEq, ite_false, ite_true, Option.some.injEq, exists_eq_left', Nat.reduceLeDiff, and_self]
     refine ⟨trivial, trivial, fun r hr => ?_, trivial⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [A.g_set, hr, ite_false]
-  have hM₁ := hM.keeps k₁ (by decide) (by decide) (by decide)
-  refine WA.append ((prod_ok .r0 (.inl rfl) .r11 (.inl rfl) (3 * t) (by omega) b hM₁).mono fun c ⟨e₂, k₂, m₂⟩ => ?_)
-  refine WA.append (WA.mono (Q := fun d => d.g .r11 = c.g .lr ^^^ c.g .lr <<< 16 ∧ Keeps [.r11] c d ∧ d.m t0S = c.g .r0 ∧
+  have hM₁ := hM.keeps k₁ (by decide) (by decide)
+  refine WA.append ((prod_ok .r0 (.inl rfl) .r2 (.inl rfl) (3 * t) (by omega) b hM₁).mono fun c ⟨e₂, k₂, m₂⟩ => ?_)
+  refine WA.append (WA.mono (Q := fun d => d.g .r2 = c.g .lr ^^^ c.g .lr <<< 16 ∧ Keeps [.r2] c d ∧ d.m t0S = c.g .r0 ∧
     ∀ j, j ≠ t0S → d.m j = c.m j) ?_ fun d ⟨r₃, k₃, e₃, m₃⟩ => ?_)
   · simp only [WA, st, t0S, evalA, stepA, opA, shiftA, dpA, slotOf_slot (show 48 < 64 by decide), Option.map_some,
       Option.bind_some, A.g_put, A.m_put, A.g_set, A.m_set, reduceCtorEq, Option.some.injEq, exists_eq_left', ite_true,
@@ -357,12 +368,12 @@ theorem mul32_ok (k t : Nat) (hk : k < 48) (ht : t < 9) (kw : BitVec 32) (a : A)
     simp only [A.g_set, A.g_put, hr, ite_false]
   have l₂ : c.g .lr = a.m k := by rw [k₂ _ (by decide), l₁]
   have k₃' : Keeps workLr a d := k₁.trans ((k₂.mono (by decide)).trans (k₃.mono (by decide)))
-  have hM₃ := hM.keeps k₃' (by decide) (by decide) (by decide)
+  have hM₃ := hM.keeps k₃' (by decide) (by decide)
   have l₃ : d.g .lr = a.m k := by rw [k₃ _ (by decide), l₂]
   have M₃ : ∀ j, j < 48 ∨ 49 ≤ j → d.m j = a.m j := fun j hj => by rw [m₃ j (by unfold t0S; omega), m₂, m₁]
-  refine WA.append ((prod_ok .r0 (.inl rfl) .r11 (.inl rfl) (3 * t + 2) (by omega) d hM₃).mono fun e ⟨e₄, k₄, m₄⟩ => ?_)
+  refine WA.append ((prod_ok .r0 (.inl rfl) .r2 (.inl rfl) (3 * t + 2) (by omega) d hM₃).mono fun e ⟨e₄, k₄, m₄⟩ => ?_)
   have k₄' : Keeps workLr a e := k₃'.trans (k₄.mono (by decide))
-  have hM₄ := hM.keeps k₄' (by decide) (by decide) (by decide)
+  have hM₄ := hM.keeps k₄' (by decide) (by decide)
   refine WA.append ((prod_ok .lr (.inr rfl) .lr (.inr rfl) (3 * t + 1) (by omega) e hM₄).mono fun h ⟨e₆, k₆, m₆⟩ => ?_)
   have M₆ : ∀ j, j < 48 ∨ 49 ≤ j → h.m j = a.m j := fun j hj => by rw [m₆, m₄, M₃ j hj]
   have hp0 : h.m 48 = cm16 (lo16 (a.m k)) (lo16 kw) := by
@@ -405,7 +416,7 @@ theorem mulRegs_ok (t b : Nat) (ht : t + 2 < 9) (hb : b = 36 ∨ b = 40 ∨ b = 
     obtain ⟨-, ⟨h1, h2, h3⟩, -⟩ := hK
     exact ⟨by rw [Md _ (by omega) (by omega) (by omega), h1], by rw [Md _ (by omega) (by omega) (by omega), h2],
       by rw [Md _ (by omega) (by omega) (by omega), h3]⟩
-  refine WA.append ((mul32_ok (27 + (t + 1)) (t + 1) (by omega) (by omega) k1 d (hM.keeps kd (by decide) (by decide) (by decide))
+  refine WA.append ((mul32_ok (27 + (t + 1)) (t + 1) (by omega) (by omega) k1 d (hM.keeps kd (by decide) (by decide))
     hKd).mono fun e ⟨p2, p3, ke, me⟩ => ?_)
   refine WA.append ((keep_ok (b + 2) (by omega) e).mono fun f ⟨q2, q3, mf, gf⟩ => ?_)
   have kf : Keeps workLr a f := fun r hr => by rw [gf, ke r hr, kd r hr]
@@ -416,7 +427,7 @@ theorem mulRegs_ok (t b : Nat) (ht : t + 2 < 9) (hb : b = 36 ∨ b = 40 ∨ b = 
     exact ⟨by rw [Mf _ (by omega) (by omega), h1], by rw [Mf _ (by omega) (by omega), h2],
       by rw [Mf _ (by omega) (by omega), h3]⟩
   refine WA.append ((mul32_ok (27 + (t + 2)) (t + 2) (by omega) (by omega) (k0 ^^^ k1) f
-    (hM.keeps kf (by decide) (by decide) (by decide)) hKf).mono fun g ⟨p4, p5, kg, mg⟩ => ?_)
+    (hM.keeps kf (by decide) (by decide)) hKf).mono fun g ⟨p4, p5, kg, mg⟩ => ?_)
   rw [Mf _ (by omega) (by omega), hS] at p4 p5
   rw [Md _ (by omega) (by omega) (by omega)] at p2 p3
   have w0 : g.m b = (mul32 (a.m (27 + t)) k0).1 := by
@@ -470,14 +481,14 @@ theorem foldUp_ok (d q : Reg) (hd : d ≠ .r12) (hdq : q ≠ d) (a : A) :
 theorem reduce_ok {a : A} {l h c : W4} (hl : At a 36 l) (hh : At a 40 h)
     (hc : a.g .r6 = c.w0 ∧ a.g .r7 = c.w1 ∧ a.g .r8 = c.w2 ∧ a.g .r9 = c.w3) :
     WA reduce a fun a' => (a'.g .r0 = (redW4 l h c).w0 ∧ a'.g .lr = (redW4 l h c).w1 ∧ a'.g .r10 = (redW4 l h c).w2 ∧
-      a'.g .r11 = (redW4 l h c).w3) ∧ a'.m = a.m ∧ Keeps workLr a a' := by
+      a'.g .r2 = (redW4 l h c).w3) ∧ a'.m = a.m ∧ Keeps workLr a a' := by
   obtain ⟨l0, l1, l2, l3⟩ := hl
   obtain ⟨h0, h1, h2, h3⟩ := hh
   obtain ⟨c0, c1, c2, c3⟩ := hc
   simp only [Nat.reduceAdd] at l1 l2 l3 h1 h2 h3
   rw [reduce, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc,
     List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc, List.append_assoc]
-  refine WA.append (WA.mono (Q := fun b => (b.g .r4 = l.w0 ∧ b.g .r5 = l.w1 ∧ b.g .r10 = l.w2 ∧ b.g .r11 = l.w3 ∧
+  refine WA.append (WA.mono (Q := fun b => (b.g .r4 = l.w0 ∧ b.g .r5 = l.w1 ∧ b.g .r10 = l.w2 ∧ b.g .r2 = l.w3 ∧
       b.g .r0 = h.w0 ∧ b.g .lr = h.w1 ∧ b.g .r6 = c.w0 ^^^ l.w0 ^^^ h.w0 ^^^ l.w2 ∧
       b.g .r7 = c.w1 ^^^ l.w1 ^^^ h.w1 ^^^ l.w3 ∧ b.g .r8 = c.w2 ∧ b.g .r9 = c.w3) ∧ Keeps workLr a b ∧ b.m = a.m) ?_
       fun b₁ ⟨⟨g4, g5, g10, g11, g0, glr, g6, g7, g8, g9⟩, k₁, m₁⟩ => ?_)
@@ -504,10 +515,10 @@ theorem reduce_ok {a : A} {l h c : W4} (hl : At a 36 l) (hh : At a 40 h)
   refine WA.append ((foldDn_ok .r0 .r5 (by decide) (by decide) b₄).mono fun b₅ ⟨e₅, k₅, m₅⟩ => ?_)
   rw [e₄, e₃, k₃ _ (by decide), k₂ _ (by decide), g4, k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), g5,
     BitVec.xor_assoc _ (up32 _)] at e₅
-  refine WA.append (WA.mono (Q := fun b => (b.g .lr = h.w1 ^^^ (c.w3 ^^^ l.w3 ^^^ h.w3) ^^^ l.w1 ∧ b.g .r11 = h.w3) ∧
-      Keeps [.lr, .r11, .r9] b₅ b ∧ b.m = a.m) ?_ fun b₆ ⟨⟨e₆, e₆'⟩, k₆, m₆⟩ => ?_)
+  refine WA.append (WA.mono (Q := fun b => (b.g .lr = h.w1 ^^^ (c.w3 ^^^ l.w3 ^^^ h.w3) ^^^ l.w1 ∧ b.g .r2 = h.w3) ∧
+      Keeps [.lr, .r2, .r9] b₅ b ∧ b.m = a.m) ?_ fun b₆ ⟨⟨e₆, e₆'⟩, k₆, m₆⟩ => ?_)
   · have elr : b₅.g .lr = h.w1 := by rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), glr]
-    have e11 : b₅.g .r11 = l.w3 := by rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), g11]
+    have e11 : b₅.g .r2 = l.w3 := by rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), g11]
     have e9 : b₅.g .r9 = c.w3 := by rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), g9]
     have e5 : b₅.g .r5 = l.w1 := by rw [k₅ _ (by decide), k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide), g5]
     simp only [reduceCtorEq, Nat.reduceLT, Nat.reduceAdd, and_self, ↓reduceIte, WA, ld, eor, hS, evalA, stepA, opA, dpA, slotOf_slot, Option.map_some,
@@ -532,13 +543,13 @@ theorem reduce_ok {a : A} {l h c : W4} (hl : At a 36 l) (hh : At a 40 h)
     rw [k₁₀ _ (by decide), k₉ _ (by decide), k₈ _ (by decide), k₇ _ (by decide), k₆ _ (by decide), k₅ _ (by decide),
       k₄ _ (by decide), k₃ _ (by decide), e₂]
   rw [e₁₀, e₉, k₉ _ (by decide), x10, y6, x7, BitVec.xor_assoc _ (up32 _)] at e₁₁
-  refine WA.append ((eor_ok .r11 .r11 .r7 (by decide) b₁₁).mono fun b₁₂ ⟨e₁₂, k₁₂, m₁₂⟩ => ?_)
-  refine (foldUp_ok .r11 .r7 (by decide) (by decide) b₁₂).mono fun b₁₃ ⟨e₁₃, k₁₃, m₁₃⟩ => ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  refine WA.append ((eor_ok .r2 .r2 .r7 (by decide) b₁₁).mono fun b₁₂ ⟨e₁₂, k₁₂, m₁₂⟩ => ?_)
+  refine (foldUp_ok .r2 .r7 (by decide) (by decide) b₁₂).mono fun b₁₃ ⟨e₁₃, k₁₃, m₁₃⟩ => ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [k₁₃ _ (by decide), k₁₂ _ (by decide), k₁₁ _ (by decide), k₁₀ _ (by decide), k₉ _ (by decide), k₈ _ (by decide),
       k₇ _ (by decide), k₆ _ (by decide), e₅, redW4]
   · rw [k₁₃ _ (by decide), k₁₂ _ (by decide), k₁₁ _ (by decide), k₁₀ _ (by decide), k₉ _ (by decide), e₈, redW4]
   · rw [k₁₃ _ (by decide), k₁₂ _ (by decide), e₁₁, redW4]
-  · have x11 : b₁₁.g .r11 = h.w3 := by
+  · have x11 : b₁₁.g .r2 = h.w3 := by
       rw [k₁₁ _ (by decide), k₁₀ _ (by decide), k₉ _ (by decide), k₈ _ (by decide), k₇ _ (by decide), e₆']
     rw [e₁₃, e₁₂, k₁₂ _ (by decide), x11, k₁₁ _ (by decide), x7, redW4]
   · rw [m₁₃, m₁₂, m₁₁, m₁₀, m₉, m₈, m₇, m₆]
@@ -549,7 +560,7 @@ theorem reduce_ok {a : A} {l h c : W4} (hl : At a 36 l) (hh : At a 40 h)
 
 theorem addX_ok (a : A) :
     WA addX a fun a' =>
-      (a'.m 31 = rev (a.g .r4) ^^^ a.g .r11 ∧ a'.m 30 = rev (a.g .r5) ^^^ a.g .r10 ∧ a'.m 28 = rev (a.g .r6) ^^^ a.g .lr ∧
+      (a'.m 31 = rev (a.g .r4) ^^^ a.g .r2 ∧ a'.m 30 = rev (a.g .r5) ^^^ a.g .r10 ∧ a'.m 28 = rev (a.g .r6) ^^^ a.g .lr ∧
         a'.m 27 = rev (a.g .r7) ^^^ a.g .r0) ∧
       (a'.m 29 = a'.m 27 ^^^ a'.m 28 ∧ a'.m 32 = a'.m 30 ^^^ a'.m 31 ∧ a'.m 33 = a'.m 27 ^^^ a'.m 30 ∧
         a'.m 34 = a'.m 28 ^^^ a'.m 31 ∧ a'.m 35 = a'.m 33 ^^^ a'.m 34) ∧
@@ -690,11 +701,11 @@ theorem setMask_ok (r : Nat) (a : A) :
 def core : List Instr := addX ++ mul64 0 lS ++ mul64 3 hS ++ mulRegs 6 cS ++ reduce
 
 /-- The block of the words `y₃` to `y₀` in registers. -/
-def yOf (a : A) : BitVec 128 := w4 (a.g .r11) (a.g .r10) (a.g .lr) (a.g .r0)
+def yOf (a : A) : BitVec 128 := w4 (a.g .r2) (a.g .r10) (a.g .lr) (a.g .r0)
 
 theorem core_ok {a : A} {h3 h2 h1 h0 : BitVec 32} (hM : Masks a) (hK : KeysTo a (kws h3 h2 h1 h0) 9) :
     WA core a fun a' =>
-      yOf a' = Spec.Gcm.mul (w4 (rev (a.g .r4) ^^^ a.g .r11) (rev (a.g .r5) ^^^ a.g .r10) (rev (a.g .r6) ^^^ a.g .lr)
+      yOf a' = Spec.Gcm.mul (w4 (rev (a.g .r4) ^^^ a.g .r2) (rev (a.g .r5) ^^^ a.g .r10) (rev (a.g .r6) ^^^ a.g .lr)
         (rev (a.g .r7) ^^^ a.g .r0)) (w4 h3 h2 h1 h0) ∧
       (∀ k, k < 27 ∨ 50 ≤ k → a'.m k = a.m k) ∧ Keeps workLr a a' := by
   have hKm : ∀ {b : A}, (∀ k < 27, b.m k = a.m k) → KeysTo b (kws h3 h2 h1 h0) 9 := fun {b} hb t ht => by
@@ -703,18 +714,18 @@ theorem core_ok {a : A} {h3 h2 h1 h0 : BitVec 32} (hM : Masks a) (hK : KeysTo a 
   rw [core, List.append_assoc, List.append_assoc, List.append_assoc]
   refine WA.append ((addX_ok a).mono fun b ⟨⟨x3, x2, x1, x0⟩, ⟨s2, s5, s6, s7, s8⟩, mb, gb⟩ => ?_)
   have Kb := hKm (b := b) fun k hk => mb k (.inl hk)
-  refine WA.append ((mul64_ok 0 36 (by decide) (.inl rfl) _ _ b (hM.keeps gb (by decide) (by decide) (by decide))
+  refine WA.append ((mul64_ok 0 36 (by decide) (.inl rfl) _ _ b (hM.keeps gb (by decide) (by decide))
     ⟨Kb 0 (by decide), Kb 1 (by decide), Kb 2 (by decide)⟩ s2).mono fun c ⟨pc, gc, mc⟩ => ?_)
   have Kc := hKm (b := c) fun k hk => by rw [mc k (by omega) (by omega), mb k (.inl hk)]
   have gc' := gb.trans gc
-  refine WA.append ((mul64_ok 3 40 (by decide) (.inr (.inl rfl)) _ _ c (hM.keeps gc' (by decide) (by decide) (by decide))
+  refine WA.append ((mul64_ok 3 40 (by decide) (.inr (.inl rfl)) _ _ c (hM.keeps gc' (by decide) (by decide))
     ⟨Kc 3 (by decide), Kc 4 (by decide), Kc 5 (by decide)⟩ (by
       rw [mc _ (by decide) (by decide), mc _ (by decide) (by decide), mc _ (by decide) (by decide)]; exact s5)).mono
     fun d ⟨pd, gd, md⟩ => ?_)
   have Kd := hKm (b := d) fun k hk => by rw [md k (by omega) (by omega), mc k (by omega) (by omega), mb k (.inl hk)]
   have gd' := gc'.trans gd
   have Md : ∀ k < 36, d.m k = b.m k := fun k hk => by rw [md k (by omega) (by omega), mc k (by omega) (by omega)]
-  refine WA.append ((mulRegs_ok 6 44 (by decide) (.inr (.inr rfl)) _ _ d (hM.keeps gd' (by decide) (by decide) (by decide))
+  refine WA.append ((mulRegs_ok 6 44 (by decide) (.inr (.inr rfl)) _ _ d (hM.keeps gd' (by decide) (by decide))
     ⟨Kd 6 (by decide), Kd 7 (by decide), Kd 8 (by decide)⟩ (by
       rw [Md _ (by decide), Md _ (by decide), Md _ (by decide)]; exact s8)).mono
     fun e ⟨pe, ge, me⟩ => ?_)
@@ -846,6 +857,7 @@ structure InvA (s₀ : State) (i : Nat) (a : A) : Prop where
   masks : Masks a
   key : KeysTo a (kws (wd s₀ (hA s₀) 0) (wd s₀ (hA s₀) 4) (wd s₀ (hA s₀) 8) (wd s₀ (hA s₀) 12)) 9
   sav : ∀ q ∈ saved, a.m q.2 = s₀.gpr q.1
+  fp : a.g .r11 = s₀.gpr .r11
   y : yOf a = ghashFrom (H₀ s₀) (Y₀ s₀) (blocksAt s₀.mem (dp s₀) i)
   yp : a.m ypS = s₀.gpr .r1
   dp : a.m dpS = blk s₀ i
@@ -886,7 +898,7 @@ theorem advance_ok (a : A) :
     WA [.dp .add .r8 .r8 (.imm 16), st .r8 dpS] a fun a' => a'.m dpS = a.g .r8 + 16 ∧
       (∀ k, k ≠ dpS → a'.m k = a.m k) ∧ Keeps [.r8] a a' := by
   have e : encodable 16 = true := by decide
-  simp only [WA, st, dpS, evalA, stepA, opA, dpA, e, slotOf_slot (show 60 < 64 by decide), reduceCtorEq, Option.map_some,
+  simp only [WA, st, dpS, evalA, stepA, opA, dpA, e, slotOf_slot (show 59 < 64 by decide), reduceCtorEq, Option.map_some,
     Option.bind_some, A.g_set, A.m_set, A.m_put, ite_false, ite_true, Option.some.injEq, exists_eq_left']
   refine ⟨trivial, fun k hk => ite_eq_right hk, fun r hr => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -896,7 +908,7 @@ theorem next_ok (a : A) :
     WA next a fun a' => a'.m nS = a.m nS - 1 ∧ a'.g .r4 = a.m nS - 1 ∧ (∀ k, k ≠ nS → a'.m k = a.m k) ∧
       Keeps [.r4] a a' := by
   have e : encodable 1 = true := by decide
-  simp only [WA, next, ld, st, nS, evalA, stepA, opA, dpA, e, slotOf_slot (show 61 < 64 by decide), reduceCtorEq,
+  simp only [WA, next, ld, st, nS, evalA, stepA, opA, dpA, e, slotOf_slot (show 60 < 64 by decide), reduceCtorEq,
     Option.map_some, Option.bind_some, A.g_set, A.m_set, A.g_put, A.m_put, ite_false, ite_true, Option.some.injEq,
     exists_eq_left']
   refine ⟨trivial, trivial, fun k hk => ite_eq_right hk, fun r hr => ?_⟩
@@ -929,7 +941,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     exact ⟨by rw [m₃' _ (by unfold dpS; omega), h1], by rw [m₃' _ (by unfold dpS; omega), h2],
       by rw [m₃' _ (by unfold dpS; omega), h3]⟩
   rw [WP.block_append_iff]
-  refine WP.mono (WA.sound hp.toScr r₃ (core_ok (ha.masks.keeps K₃ (by decide) (by decide) (by decide)) key₃))
+  refine WP.mono (WA.sound hp.toScr r₃ (core_ok (ha.masks.keeps K₃ (by decide) (by decide)) key₃))
     fun s₄ ⟨a₄, r₄, y₄, m₄, k₄⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (WA.sound hp.toScr r₄ (next_ok a₄)) fun s₅ ⟨a₅, r₅, n₅, n₅', m₅, k₅⟩ => ?_
@@ -941,8 +953,9 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
   have m₅'' : ∀ k, k < 27 → a₅.m k = a.m k := fun k h => by
     rw [m₅ k (by unfold nS; omega), m₄ k (.inl h), m₃' k (by unfold dpS; omega)]
   refine WP.mono (cmp_ok r₅ (by omega) (n₅'.trans hcnt)) fun s₆ ⟨r₆, z₆⟩ => ⟨⟨hi, a₅, r₆, ?_⟩, z₆⟩
-  refine ⟨?_, fun t ht => ?_, fun q hq => ?_, ?_, ?_, ?_, n₅.trans hcnt⟩
-  · exact ha.masks.keeps (K₃.trans (k₄.trans (k₅.mono (by decide)))) (by decide) (by decide) (by decide)
+  refine ⟨?_, fun t ht => ?_, fun q hq => ?_, (K₃.trans (k₄.trans (k₅.mono (by decide))) .r11 (by decide)).trans ha.fp,
+    ?_, ?_, ?_, n₅.trans hcnt⟩
+  · exact ha.masks.keeps (K₃.trans (k₄.trans (k₅.mono (by decide)))) (by decide) (by decide)
   · obtain ⟨h1, h2, h3⟩ := ha.key t ht
     exact ⟨by rw [m₅'' _ (by omega), h1], by rw [m₅'' _ (by omega), h2], by rw [m₅'' _ (by omega), h3]⟩
   · have hq' : ∀ q ∈ saved, 50 ≤ q.2 ∧ q.2 ≠ dpS ∧ q.2 ≠ nS := by decide
@@ -950,10 +963,10 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     rw [m₅' _ h1 h2 h3, ha.sav q hq]
   · have e : yOf a₅ = yOf a₄ := by
       rw [yOf, k₅ _ (by decide), k₅ _ (by decide), k₅ _ (by decide), k₅ _ (by decide)]; rfl
-    have hk : ∀ r ∈ [Reg.r11, .r10, .lr, .r0], a₃.g r = a.g r := fun r hr => by
-      have h : ∀ r ∈ [Reg.r11, .r10, .lr, .r0], r ∉ [Reg.r8] ∧ r ∉ [Reg.r4, .r5, .r6, .r7] := by decide
+    have hk : ∀ r ∈ [Reg.r2, .r10, .lr, .r0], a₃.g r = a.g r := fun r hr => by
+      have h : ∀ r ∈ [Reg.r2, .r10, .lr, .r0], r ∉ [Reg.r8] ∧ r ∉ [Reg.r4, .r5, .r6, .r7] := by decide
       rw [k₃ r (h r hr).1, B.k r (h r hr).2, k₁ r (h r hr).1]
-    rw [e, y₄, k₃ .r4 (by decide), k₃ .r5 (by decide), k₃ .r6 (by decide), k₃ .r7 (by decide), hk .r11 (by decide),
+    rw [e, y₄, k₃ .r4 (by decide), k₃ .r5 (by decide), k₃ .r6 (by decide), k₃ .r7 (by decide), hk .r2 (by decide),
       hk .r10 (by decide), hk .lr (by decide), hk .r0 (by decide), B.r4, B.r5, B.r6, B.r7, w4_xor, wd_block, wd_block, hba,
       ghashFrom_blocksAt_succ, ← ha.y, BitVec.xor_comm]
     rfl
@@ -982,24 +995,22 @@ theorem rev_ok (a : A) :
   simp only [A.g_set, hr, ite_false]
 
 theorem moveYs_ok (a : A) :
-    WA moveYs a fun a' => yOf a' = w4 (a.g .r4) (a.g .r5) (a.g .r6) (a.g .r7) ∧ a'.m = a.m := by
+    WA moveYs a fun a' => yOf a' = w4 (a.g .r4) (a.g .r5) (a.g .r6) (a.g .r7) ∧ a'.m = a.m ∧ a'.g .r11 = a.g .r11 := by
   simp only [WA, moveYs, yOf, mv, evalA, stepA, opA, reduceCtorEq, Option.map_some, Option.bind_some, A.g_set, A.m_set,
     ite_false, ite_true, Option.some.injEq, exists_eq_left']
-  exact ⟨trivial, trivial⟩
+  exact ⟨trivial, trivial, trivial⟩
 
 theorem masks_ok (a : A) :
-    WA (setMask 0 ++ (setMask 1 ++ (setMask 2 ++ [ld .r4 nS]))) a fun a' => Masks a' ∧ a'.g .r4 = a.m nS ∧ a'.m = a.m ∧
-      Keeps [.r1, .r2, .r3, .r4] a a' := by
+    WA (setMask 0 ++ (setMask 2 ++ [ld .r4 nS])) a fun a' => Masks a' ∧ a'.g .r4 = a.m nS ∧ a'.m = a.m ∧
+      Keeps [.r1, .r3, .r4] a a' := by
   refine WA.append ((setMask_ok 0 a).mono fun b ⟨e₁, k₁, m₁⟩ => ?_)
-  refine WA.append ((setMask_ok 1 b).mono fun c ⟨e₂, k₂, m₂⟩ => ?_)
-  refine WA.append ((setMask_ok 2 c).mono fun d ⟨e₃, k₃, m₃⟩ => ?_)
-  refine (load_ok .r4 (by decide) nS (by decide) d).mono fun e ⟨e₄, k₄, m₄⟩ => ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-  · rw [k₄ _ (by decide), k₃ _ (by decide), k₂ _ (by decide)]; exact e₁
-  · rw [k₄ _ (by decide), k₃ _ (by decide)]; exact e₂
+  refine WA.append ((setMask_ok 2 b).mono fun d ⟨e₃, k₃, m₃⟩ => ?_)
+  refine (load_ok .r4 (by decide) nS (by decide) d).mono fun e ⟨e₄, k₄, m₄⟩ => ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
+  · rw [k₄ _ (by decide), k₃ _ (by decide)]; exact e₁
   · rw [k₄ _ (by decide)]; exact e₃
-  · rw [e₄, m₃, m₂, m₁]
-  · rw [m₄, m₃, m₂, m₁]
-  · exact (k₁.mono (by decide)).trans ((k₂.mono (by decide)).trans ((k₃.mono (by decide)).trans (k₄.mono (by decide))))
+  · rw [e₄, m₃, m₁]
+  · rw [m₄, m₃, m₁]
+  · exact (k₁.mono (by decide)).trans ((k₃.mono (by decide)).trans (k₄.mono (by decide)))
 
 theorem revKey_ok {s₀ : State} {a₁ a : A} {p : Addr} (B : Blk s₀ p a₁ a) :
     WA (revBlk ++ keyCode) a fun a' => KeysTo a' (kws (wd s₀ p 0) (wd s₀ p 4) (wd s₀ p 8) (wd s₀ p 12)) 9 ∧
@@ -1009,16 +1020,16 @@ theorem revKey_ok {s₀ : State} {a₁ a : A} {p : Addr} (B : Blk s₀ p a₁ a)
   rwa [e4, e5, e6, e7, B.r4, B.r5, B.r6, B.r7] at K
 
 theorem revY_ok {s₀ : State} {a₁ a : A} {p : Addr} (B : Blk s₀ p a₁ a) :
-    WA (revBlk ++ moveYs) a fun a' => yOf a' = w4 (wd s₀ p 0) (wd s₀ p 4) (wd s₀ p 8) (wd s₀ p 12) ∧ a'.m = a.m := by
-  refine WA.append ((rev_ok a).mono fun b ⟨⟨e4, e5, e6, e7⟩, _, mb⟩ => ?_)
-  refine (moveYs_ok b).mono fun c ⟨y, mc⟩ => ⟨?_, mc.trans mb⟩
+    WA (revBlk ++ moveYs) a fun a' => yOf a' = w4 (wd s₀ p 0) (wd s₀ p 4) (wd s₀ p 8) (wd s₀ p 12) ∧ a'.m = a.m ∧ a'.g .r11 = a.g .r11 := by
+  refine WA.append ((rev_ok a).mono fun b ⟨⟨e4, e5, e6, e7⟩, gb, mb⟩ => ?_)
+  refine (moveYs_ok b).mono fun c ⟨y, mc, fc⟩ => ⟨?_, mc.trans mb, fc.trans (gb _ (by decide))⟩
   rw [y, e4, e5, e6, e7, B.r4, B.r5, B.r6, B.r7]
 
 theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
     WP isa (.block prologue) s₀ fun s' => Inv s₀ 0 s' ∧ s'.z = decide (nb s₀ = 0) := by
   have hpr : prologue = .ldrSp .r12 0 :: ((save ++ [st .r1 ypS, st .r2 dpS, st .r3 nS]) ++ (loadBlk .r0 ++
-      ((revBlk ++ keyCode) ++ (loadBlk .r1 ++ ((revBlk ++ moveYs) ++ ((setMask 0 ++ (setMask 1 ++ (setMask 2 ++
-      [ld .r4 nS]))) ++ [.cmp .r4 (.imm 0)])))))) := by
+      ((revBlk ++ keyCode) ++ (loadBlk .r1 ++ ((revBlk ++ moveYs) ++ ((setMask 0 ++ (setMask 2 ++
+      [ld .r4 nS])) ++ [.cmp .r4 (.imm 0)])))))) := by
     simp only [prologue, List.append_assoc, List.cons_append, List.nil_append]
   have hsp : State.addr (s₀.sp + BitVec.ofNat 32 0) = stackArgAddr s₀ 0 := rfl
   have h0 : exec (.ldrSp .r12 0) s₀ = some (s₀.setReg .r12 (scr s₀)) := by
@@ -1047,7 +1058,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
   refine WP.mono (loadBlk_ok r₃ (.inr (.inl rfl)) hp.mem_y hp.y_s ((G₃ _ (by decide)).trans (hg' .r1 (by decide))) hp.fy
     (fun o ho => Offset.contains_base _ (by omega) (by omega))) fun s₄ ⟨a₄, r₄, C⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (WA.sound hp.toScr r₄ (revY_ok C)) fun s₅ ⟨a₅, r₅, y₅, m₅⟩ => ?_
+  refine WP.mono (WA.sound hp.toScr r₄ (revY_ok C)) fun s₅ ⟨a₅, r₅, y₅, m₅, f₅⟩ => ?_
   rw [C.m] at m₅
   rw [WP.block_append_iff]
   refine WP.mono (WA.sound hp.toScr r₅ (masks_ok a₅)) fun s₆ ⟨a₆, r₆, M₆, n₆, m₆, k₆⟩ => ?_
@@ -1055,11 +1066,12 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
   have hcnt : a₆.m nS = BitVec.ofNat 32 (nb s₀) := by
     rw [hm _ (by decide), hn, BitVec.ofNat_toNat, BitVec.setWidth_eq]; exact gs .r3 (by decide)
   refine WP.mono (cmp_ok r₆ (s₀.gpr .r3).isLt (n₆.trans (by rw [← m₆]; exact hcnt))) fun s₇ ⟨r₇, z₇⟩ =>
-    ⟨⟨Nat.zero_le _, a₆, r₇, M₆, fun t ht => ?_, fun q hq => ?_, ?_, ?_, ?_, hcnt⟩, z₇⟩
+    ⟨⟨Nat.zero_le _, a₆, r₇, M₆, fun t ht => ?_, fun q hq => ?_, ?_, ?_, ?_, ?_, hcnt⟩, z₇⟩
   · obtain ⟨k1, k2, k3⟩ := K₃ t ht
     exact ⟨by rw [m₆, m₅, k1], by rw [m₆, m₅, k2], by rw [m₆, m₅, k3]⟩
   · have hq' : ∀ q ∈ saved, 32 ≤ q.2 ∧ q.1 ≠ .r12 := by decide
     rw [hm _ (hq' q hq).1, hs q hq]; exact gs _ (hq' q hq).2
+  · rw [k₆ _ (by decide), f₅, C.k _ (by decide), G₃ _ (by decide), hg' _ (by decide)]
   · rw [yOf, k₆ _ (by decide), k₆ _ (by decide), k₆ _ (by decide), k₆ _ (by decide), ghashFrom_blocksAt_zero]
     exact y₅.trans (wd_block s₀ (yp s₀))
   · rw [hm _ (by decide), hy]; exact gs .r1 (by decide)
@@ -1068,9 +1080,9 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) :
     rw [blk, Nat.mul_zero]; exact (BitVec.add_zero _).symm
 
 theorem restore_ok (a : A) :
-    WA (([.rev .r3 .r0, .rev .r2 .lr, .rev .r1 .r10, .rev .r0 .r11] : List Instr) ++ restore) a
-      fun a' => (a'.g .r0 = rev (a.g .r11) ∧ a'.g .r1 = rev (a.g .r10) ∧ a'.g .r2 = rev (a.g .lr) ∧ a'.g .r3 = rev (a.g .r0)) ∧
-        (∀ q ∈ saved, a'.g q.1 = a.m q.2) ∧ a'.m = a.m := by
+    WA (([.rev .r3 .r0, .rev .r0 .r2, .rev .r2 .lr, .rev .r1 .r10] : List Instr) ++ restore) a
+      fun a' => (a'.g .r0 = rev (a.g .r2) ∧ a'.g .r1 = rev (a.g .r10) ∧ a'.g .r2 = rev (a.g .lr) ∧ a'.g .r3 = rev (a.g .r0)) ∧
+        (∀ q ∈ saved, a'.g q.1 = a.m q.2) ∧ a'.m = a.m ∧ a'.g .r11 = a.g .r11 := by
   simp only [reduceCtorEq, Nat.reduceLT, and_self, ↓reduceIte, WA, restore, saved, ld, List.map_cons, List.map_nil,
     List.cons_append, List.nil_append, evalA, stepA, slotOf_slot, Option.map_some, Option.bind_some, A.g_set, A.m_set,
     Option.some.injEq, exists_eq_left', List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
@@ -1082,7 +1094,7 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (n
   have hfs := hp.fs
   have hfy := hp.fy
   rw [epilogue, WP.block_append_iff]
-  refine WP.mono (WA.sound hp.toScr r (restore_ok a)) fun s₁ ⟨a₁, r₁, ⟨e0, e1, e2, e3⟩, hs, hm⟩ => ?_
+  refine WP.mono (WA.sound hp.toScr r (restore_ok a)) fun s₁ ⟨a₁, r₁, ⟨e0, e1, e2, e3⟩, hs, hm, hfp⟩ => ?_
   obtain ⟨ho, hk, he, q, hq, hc⟩ := r₁.slot hp.toScr (n := .r12) (off := 4 * ypS) (k := ypS) rfl
   have hl : exec (ld .r12 ypS) s₁ = some (s₁.setReg .r12 (s₀.gpr .r1)) := by
     rw [ld, exec_ldr ho (by rw [he]; exact ⟨q, List.mem_append_right _ hq, hc⟩), he, r₁.m.get _ hk, hm, ha.yp]
@@ -1101,8 +1113,10 @@ theorem epilogue_ok {s₀ : State} (hp : Pre s₀) {s : State} (hI : Inv s₀ (n
     hst _ 12 .r3 (by decide) (by decide) rfl rfl, WP.block_nil ⟨?_, ?_⟩⟩⟩⟩⟩
   · refine ⟨fun q hq => ?_, r₁.sp⟩
     have hsv : ∀ p ∈ saved, a₁.g p.1 = s₀.gpr p.1 := fun p hp => by rw [hs p hp, ha.sav p hp]
-    have hq' : ∀ q ∈ preserved, q ≠ .r12 ∧ ∃ p ∈ saved, p.1 = q := by decide
-    obtain ⟨hn, p, hp, rfl⟩ := hq' q hq
+    have hq' : ∀ q ∈ preserved, q = .r11 ∨ q ≠ .r12 ∧ ∃ p ∈ saved, p.1 = q := by decide
+    obtain rfl | ⟨hn, p, hp, rfl⟩ := hq' q hq
+    · show s₁.gpr .r11 = _
+      rw [r₁.g, hfp, ha.fp]
     show (if p.1 = .r12 then _ else s₁.gpr p.1) = _
     rw [ite_eq_right hn, r₁.g, hsv p hp]
   · show blockAt ((((s₁.mem.writeW (yp s₀ + BitVec.ofNat 64 0) _).writeW (yp s₀ + BitVec.ofNat 64 4) _).writeW

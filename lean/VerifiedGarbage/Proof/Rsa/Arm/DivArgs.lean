@@ -15,8 +15,8 @@ open VG.Proof.X25519.Arm
 theorem quotientArgs_ok {g : Geometry} {s : State} (h : Context g s) :
     WP isa (.block quotientArgs) s fun t =>
       t.gpr .r0 = g.base + BitVec.ofNat 32 (g.offsets 0) ∧
-      t.gpr .lr = BitVec.ofNat 32 g.n ∧ t.gpr .r11 = 0 ∧
-      t.mem = s.mem ∧ Context g t ∧ Rest [.r0, .lr, .r11] s t := by
+      t.gpr .lr = BitVec.ofNat 32 g.n ∧ t.gpr .r5 = 0 ∧
+      t.mem = s.mem ∧ Context g t ∧ Rest [.r0, .lr, .r5] s t := by
   unfold quotientArgs
   refine h.loadPtr 0 (by decide) fun s1 u1 h1 => ?_
   refine h1.loadCount (by decide) fun s2 u2 h2 => ?_
@@ -48,8 +48,8 @@ theorem subtractArgs_ok {g : Geometry} {s : State} (h : Context g s) :
       t.gpr .r12 = g.base + BitVec.ofNat 32 (g.offsets 2) ∧
       t.gpr .r9 = g.base + BitVec.ofNat 32 (g.offsets 1) ∧
       t.gpr .r7 = BitVec.ofNat 32 (g.n + 1) ∧
-      t.gpr .lr = BitVec.ofNat 32 (g.n + 1) ∧ t.gpr .r11 = 0 ∧
-      t.mem = s.mem ∧ Context g t ∧ Rest [.r0, .r7, .r9, .r10, .r11, .r12, .lr] s t := by
+      t.gpr .lr = BitVec.ofNat 32 (g.n + 1) ∧ t.gpr .r5 = 0 ∧
+      t.mem = s.mem ∧ Context g t ∧ Rest [.r0, .r7, .r9, .r10, .r5, .r12, .lr] s t := by
   unfold subtractArgs
   refine h.loadPtr 3 (by decide) fun s1 u1 h1 => ?_
   refine h1.loadPtr 1 (by decide) fun s2 u2 h2 => ?_

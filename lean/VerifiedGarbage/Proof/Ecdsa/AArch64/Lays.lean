@@ -47,7 +47,7 @@ theorem map_sl_nodup (hn : 0 < c.n) {l : List Nat} (h : l.Nodup) (hl : Away l :=
   exact h.imp_of_mem fun ha hb hab e => hab (sl_inj c hn e (.inr (hl _ hb)) (.inr (hl _ ha)))
 
 /-- Numbered slots, apart from the modulus's and the temporary area. -/
-theorem lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+theorem lay_map (hc : PointCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
     Lay M (size c) (· ∈ l.map c.sl) := by
   have hn := hc.n0
@@ -81,7 +81,7 @@ theorem rcbApart_of (hn : 0 < c.n) {S : RcbSlots} {p q o : Pt} {lw lr : List Nat
   ⟨hw ▸ map_sl_nodup hn hnd hlw, by rw [hw, hr]; exact map_sl_disj hn hd hlr hlw⟩
 
 /-- The powers' table is in the working space, past the other slots. -/
-theorem ct_le (c : Cfg) (h7 : c.n < 10) : c.sl CT + 9 * (8 * c.n) ≤ size c := by
+theorem ct_le (c : Cfg) (h7 : c.n < 10) (hr : 5952 ≤ size c) : c.sl CT + 9 * (8 * c.n) ≤ size c := by
   simp (disch := decide) only [sl_eq]; unfold CT
   have : 8 * c.n * 69 ≤ 8 * 9 * 69 := Nat.mul_le_mul_right _ (by omega_arith)
   have := size_cases c
@@ -127,7 +127,7 @@ theorem invSave_ge (hc : BaseCfgOk c) : c.sl nslots ≤ c.invSave := by
 
 theorem invTbl_le (hc : BaseCfgOk c) : c.invTbl + 9 * (8 * c.n) ≤ size c := by
   rcases hc.inv_at with h | h
-  · rw [invTbl_none h]; exact ct_le c hc.n10
+  · rw [invTbl_none h]; exact ct_le c hc.n10 hc.room
   · exact h.1.2.2
 
 theorem invSave_le (hc : BaseCfgOk c) : c.invSave + c.invRoom ≤ size c := by
@@ -136,7 +136,7 @@ theorem invSave_le (hc : BaseCfgOk c) : c.invSave + c.invRoom ≤ size c := by
     have := hc.n10
     have := invSaveLen_le c
     show 64 + 8 * c.n * 69 + 9 * (8 * c.n) + (c.invSaveLen + 8 * (3 * c.n + 1)) ≤ size c
-    have := size_cases c
+    have := hc.room
     omega_arith
   · exact h.2.1.2.2
 

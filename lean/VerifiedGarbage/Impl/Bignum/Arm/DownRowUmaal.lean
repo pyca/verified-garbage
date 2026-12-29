@@ -11,8 +11,8 @@ namespace VG.Impl.Bignum.Arm.DownRow
 open VG VG.Arm VG.Impl.Bignum.Arm
 
 def stepU : List Instr :=
-  [.ldr .r2 .r12 0, .ldr .r3 .r0 4, .mov .r5 (.reg .r3),
-   .umaal .r3 .r11 .r2 .r9, .str .r3 .r0 0]
+  [.ldr .r2 .r12 0, .ldr .r3 .r0 4, .mov .r6 (.reg .r3),
+   .umaal .r3 .r5 .r2 .r9, .str .r3 .r0 0]
 
 def bodyU : Prog isa := .seq (.block stepU) (.block rowAdvance)
 def loopU : Prog isa := .loop bodyU .ne

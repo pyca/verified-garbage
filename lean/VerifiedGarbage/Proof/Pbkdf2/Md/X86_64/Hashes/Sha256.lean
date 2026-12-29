@@ -32,6 +32,7 @@ meta import VerifiedGarbage.Proof.Sha256.X86_64.Stream.Common
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.MdStream.DigestScratch
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 meta import VerifiedGarbage.Proof.MdStream.DigestScratch
 
 /-! ### `Sha256.X86_64.OneShot`, which this module and modules that import it used -/
@@ -104,7 +105,7 @@ theorem init_writes (iv : Spec.Sha256.HashValue) :
     ∀ r, r ≠ .rax → ∀ i ∈ instrs (initWith iv), Taint.clobbers i r = false := by
   intro r hr i hi
   simp only [initWith, instrs, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hi
-  obtain ⟨_, _, rfl | rfl | rfl | rfl | rfl | rfl⟩ := hi <;> simp [Taint.clobbers, Taint.dstOf, Ne.symm hr]
+  obtain ⟨_, _, rfl | rfl | rfl | rfl | rfl | rfl⟩ := hi <;> simp [reduceClobbers, reduceDstOf, Ne.symm hr]
 
 theorem init_hi (o : List Instr) (iv : Spec.Sha256.HashValue) :
     ∀ s, (OneShot.initK (P := Po o) md iv).pre s → ∃ t s', Exec isa (initWith iv) s t s' ∧ abiPreserved s s' ∧

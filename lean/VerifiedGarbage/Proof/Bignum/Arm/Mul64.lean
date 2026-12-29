@@ -17,8 +17,8 @@ open VG.Proof.X25519.Arm (Rest wp_mul wp_dp op2_reg dpVal)
 
 theorem mul64Cross_ok (s : State) :
     WP isa (.block mul64Cross) s fun t =>
-      t.gpr .r4 = s.gpr .r4 + s.gpr .r1 * s.gpr .r11 + s.gpr .r2 * s.gpr .r10 ∧
-      t.mem = s.mem ∧ Rest [.r4, .r5, .r6] s t := by
+      t.gpr .r4 = s.gpr .r4 + s.gpr .r1 * s.gpr .r5 + s.gpr .r2 * s.gpr .r10 ∧
+      t.mem = s.mem ∧ Rest [.r4, .r8, .r6] s t := by
   unfold mul64Cross
   refine wp_mul fun s1 u1 => ?_
   refine wp_mul fun s2 u2 => ?_
@@ -26,7 +26,7 @@ theorem mul64Cross_ok (s : State) :
   refine wp_dp (op2_reg _ _) fun t u4 => WP.block_nil ?_
   refine ⟨?_, ?_, ?_⟩
   · rw [u4.gpr, dpVal, u3.gpr, dpVal, u3.other .r6 (by decide), u2.gpr,
-      u2.other .r4 (by decide), u2.other .r5 (by decide), u1.gpr,
+      u2.other .r4 (by decide), u2.other .r8 (by decide), u1.gpr,
       u1.other .r4 (by decide), u1.other .r2 (by decide), u1.other .r10 (by decide)]
   · rw [u4.mem, u3.mem, u2.mem, u1.mem]
   · exact (u1.rest (by decide)).trans ((u2.rest (by decide)).trans
@@ -34,7 +34,7 @@ theorem mul64Cross_ok (s : State) :
 
 theorem mul64_ok (s : State) :
     WP isa (.block mul64) s fun t =>
-      (t.gpr .r4 ++ t.gpr .r3) = (s.gpr .r10 ++ s.gpr .r1) * (s.gpr .r11 ++ s.gpr .r2) ∧
+      (t.gpr .r4 ++ t.gpr .r3) = (s.gpr .r10 ++ s.gpr .r1) * (s.gpr .r5 ++ s.gpr .r2) ∧
       t.mem = s.mem ∧ Rest clobbers s t := by
   rw [mul64, WP.block_append_iff]
   refine WP.mono (wideMul_ok s) ?_
@@ -44,7 +44,7 @@ theorem mul64_ok (s : State) :
   refine ⟨?_, mem.trans kept.mem, ?_⟩
   · rw [value, rest.gpr .r3 (by decide), kept.regs .r1 (by decide),
       kept.regs .r2 (by decide), kept.regs .r10 (by decide),
-      kept.regs .r11 (by decide)]
+      kept.regs .r5 (by decide)]
     exact mul64_value _ _ _ _ _ _ product
   · exact (show Rest clobbers s u from ⟨kept.regs, kept.rd, kept.wr, kept.sp⟩).trans
       (rest.mono (by decide))

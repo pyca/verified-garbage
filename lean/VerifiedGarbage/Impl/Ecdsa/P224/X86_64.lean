@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.X86_64
 public import VerifiedGarbage.Impl.P224.HComb2Table
+public import VerifiedGarbage.Impl.P224.X86_64.Shared
 
 /-! # ECDSA over P-224 on x86-64: four-word field elements and scalars -/
 
@@ -42,5 +43,8 @@ def p224 : Cfg where
 
 /-- `vg_ecdsa_p224_sign`. -/
 def signP224 : Prog isa := p224.sign
+
+/-- `signP224`, its repeated code shared. -/
+def signP224S : Prog isa := signP224.shareP224
 
 end VG.Impl.Ecdsa.X86_64

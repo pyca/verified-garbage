@@ -19,7 +19,7 @@ exactly when fewer than `L` bytes are left (`segTest`). If a whole block is
 left, the mode's operations after the call (`post`), and on by `L` bytes
 (`advanceBytes`, which sets Z when none is left). If fewer, `r`, the first
 `r` bytes of `Oⱼ` are XORed into the data a byte at a time (`xorByte`,
-through `r0` into the chaining block, `r9` and `r10`), which leaves none
+through `r0` into the chaining block, `r9` and `r3`), which leaves none
 and Z set; `Oⱼ` stays in the chaining block, the block to continue from,
 which goes back to the IV at the end as after a whole one. The core is
 called once per segment, from one call site.
@@ -35,10 +35,10 @@ namespace VG.Impl.Modes.Arm
 open VG.Arm
 
 /-- The data's byte at `r6` XORed with the byte at `r0`, through `r9` and
-`r10`; both on to the next byte, and one fewer left in `r7` (Z set after the
+`r3`; both on to the next byte, and one fewer left in `r7` (Z set after the
 last). -/
 def xorByte : List Instr :=
-  [.ldrb .r9 .r6 0, .ldrb .r10 .r0 0, .dp .eor .r9 .r9 (.reg .r10), .strb .r9 .r6 0,
+  [.ldrb .r9 .r6 0, .ldrb .r3 .r0 0, .dp .eor .r9 .r9 (.reg .r3), .strb .r9 .r6 0,
    .dp .add .r0 .r0 (.imm 1), .dp .add .r6 .r6 (.imm 1), .subs .r7 .r7 (.imm 1)]
 
 /-- A partial segment: the chaining block's first bytes XORed into the

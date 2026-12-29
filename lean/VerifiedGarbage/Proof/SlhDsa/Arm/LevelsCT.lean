@@ -84,12 +84,11 @@ def GB (hE : Entry p σ₁ S AU c h z₀ pk₁ a₁) (j P : Nat) (t : State) : P
 
 theorem gb_eq {hE₁ : Entry p σ₁ S AU c h z₀ pk₁ a₁} {hE₂ : Entry p σ₂ S AU c h z₀ pk₂ a₂}
     {j P : Nat} {a b : State} (ha : GB hE₁ j P a) (hb : GB hE₂ j P b) :
-    ∀ r ∈ [Reg.r4, .r5, .r8, .r9], a.gpr r = b.gpr r := by
+    ∀ r ∈ [Reg.r4, .r8, .r9], a.gpr r = b.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl
   · rw [ha.1.r4, hb.1.r4]
-  · rw [ha.1.r5, hb.1.r5]
   · rw [ha.2.2, hb.2.2]
   · rw [ha.2.1, hb.2.1]
 
@@ -118,9 +117,8 @@ theorem group_rel (hE₁ : Entry p σ₁ S AU c h z₀ pk₁ a₁) (hE₂ : Entr
   relSeq (B₁ := GB hE₁ (4 * g) P) (B₂ := GB hE₂ (4 * g) P)
     (taintC _ (fun a b ⟨ha, hb⟩ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · rw [ha.base.r4, hb.base.r4]
-      · rw [ha.base.r5, hb.base.r5]
       · rw [ha.keep _ (by decide), hb.keep _ (by decide), hs₁.r7, hs₂.r7]
       · rw [ha.r9, hb.r9]) (ck_lanes hz.nv p.len))
     (fun _ h => lanes_gb hE₁ hz hs₁ hjP h) (fun _ h => lanes_gb hE₂ hz hs₂ hjP h)
@@ -173,7 +171,7 @@ theorem height_rel (hE₁ : Entry p σ₁ S AU c h z₀ pk₁ a₁) (hE₂ : Ent
     (taintC _ (fun a b ⟨ha, hb⟩ g hg => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl | rfl
-      · rw [ha.base.r5, hb.base.r5]
+      · rw [ha.base.r4, hb.base.r4]
       · rw [ha.r6, hb.r6]
       · rw [ha.r8, hb.r8]) (ck_scan hz.nv p.len))
     (fun a ha => WP.mono (scan_part hE₁ hz hr ha) fun t ht => ⟨a, ha, ht⟩)

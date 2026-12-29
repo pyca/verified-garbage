@@ -99,9 +99,6 @@ theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P384.curve 4096).pr
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
   cases adx <;> lit_decide
 
-theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx) := by
-  cases adx <;> lit_decide
-
 theorem sat : ∃ s, (Spec.EcKey.P384.inst.validatePublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.validatePublicKeyContract,
     Spec.EcKey.Instance.validatePublicKeySig, Spec.P384.curve, Spec.EcKey.P384.pointScratchWords,
@@ -116,7 +113,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
   obtain hfF : (Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx) true).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
     exact Code.allInstrs_inlineAll (hfp adx)
-  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (dead adx)) (by decide)
+  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (code adx)) (by decide)
     (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF hfF
       (by simp only [Proof.Ecdh.X86_64.CheckInl, Bool.or_true, Bool.true_or]))) (ct adx)
     (implies Spec.EcKey.P384.inst sat (words := Spec.EcKey.P384.pointScratchWords)) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_

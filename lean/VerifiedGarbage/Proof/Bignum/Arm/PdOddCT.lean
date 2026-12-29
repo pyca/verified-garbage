@@ -63,7 +63,7 @@ theorem pdOdd_ct {base : BitVec 32} {len w : Nat} :
     simp only [List.mem_singleton] at hr
     subst r
     exact h.2.1.trans h.2.2.symm
-  have read := loaded.seq (byte.seq (loadStack_ct .r11 48))
+  have read := loaded.seq (byte.seq (loadStack_ct .r5 48))
   have finish : RelCT isa (fun _ _ => True) (.block pdOddFinish) (fun _ _ => True) := by
     apply RelCT.taint (A := taint) (Taint.ofRegs []) _ (by taint_decide)
     intro s t _

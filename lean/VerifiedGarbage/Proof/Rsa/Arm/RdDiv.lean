@@ -775,7 +775,7 @@ theorem subW_vp {o a b : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V 
     (cert : DCert (sub3 o a b)) :
     VP (Dk P E A L AW LW V LS P.W 22) (sub3 o a b)
       (fun σ s => Dk P E A L (fun σ => upd (AW σ) o (sub32 P.W (AW σ a) (AW σ b))) (o :: LW) V LS P.W 22 σ s ∧
-        (s.gpr .r11).toNat = b2n (decide (AW σ a < AW σ b))) :=
+        (s.gpr .r5).toNat = b2n (decide (AW σ a < AW σ b))) :=
   VP.dctx cert (fun _ _ h => h.2.2) fun _ _ ⟨e, h, hv⟩ =>
     WP.mono (h.sub_W hv ho ha hb hoa hob hl) fun _ ⟨ht, hvt, _, c⟩ => ⟨⟨e, ht, hvt⟩, c⟩
 

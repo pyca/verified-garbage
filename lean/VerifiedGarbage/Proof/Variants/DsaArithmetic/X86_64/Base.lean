@@ -42,6 +42,7 @@ public import VerifiedGarbage.Impl.Bignum.X86_64.AdxSquare
 public import VerifiedGarbage.Proof.Bignum.X86_64.AdxStep
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnVerified
 public import VerifiedGarbage.Proof.Bignum.X86_64.MontFnAdxCT
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Baseline x86-64 Montgomery arithmetic for DSA: the variant's code and proofs
@@ -67,7 +68,7 @@ slots, and of the complete entry points that call three of them, in one
 declaration. -/
 theorem slotChecks : Slots.entriesOk Impl.Scrub.X86_64.VecLevel.sse.level "" CallMont.base.name CallMont.base.name CallMont.base.body
     Impl.Bignum.X86_64.MontFn.mulBase = true := by
-  decide +kernel
+  lit_decide
 
 theorem slotOk : Slots.EntriesOk Impl.Scrub.X86_64.VecLevel.sse.level "" CallMont.base.name CallMont.base.name CallMont.base.body
     Impl.Bignum.X86_64.MontFn.mulBase :=

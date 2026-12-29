@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -70,12 +72,18 @@ theorem agree_τ₀ {s t : State} (h : (compressContract Spec.P521.curve).pub s 
 abbrev AC (u : Bool) : Contract isa := (compressContract Spec.P521.curve).withTablesArm (p521With u).constsK
 
 theorem ct : ConstantTime isa (AC false).pre (AC false).pub code :=
-  VG.Taint.constantTime_of_exists (A := taintC) τ₀ (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
-    (by taint_decide_sum [mulPSum, addPSum, subPSum])
+  constantTime_out_of_exists (A := taintC) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok p521 p521_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide_sum [mulPSum, addPSum, subPSum]) (by taint_decide)
 
 theorem ctU : ConstantTime isa (AC true).pre (AC true).pub codeU :=
-  VG.Taint.constantTime (A := taintSymU [(p521With true).constSym]) τ₀
-    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩) (by taint_decide)
+  constantTime_out (A := taintSymU [(p521With true).constSym]) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (compressUpTo_ok (p521With true) p521u_ok (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem sat : ∃ s, (Spec.EcKey.P521.inst.compressPublicKeyContract abi 0).pre s := by
   have hlen : Spec.P521.curve.len = 66 := rfl

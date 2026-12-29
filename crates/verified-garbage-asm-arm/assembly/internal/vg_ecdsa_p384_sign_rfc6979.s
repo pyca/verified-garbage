@@ -22,7 +22,7 @@ vg_ecdsa_p384_sign_rfc6979:
 	mov r5, r1
 	str r2, [r12, #504]
 	str r3, [r12, #508]
-	ldr r11, [r12, #512]
+	ldr r10, [r12, #512]
 	ldr r6, [r12, #516]
 	mov r8, r12
 	mov r0, #0
@@ -62,23 +62,23 @@ vg_ecdsa_p384_sign_rfc6979:
 	add r2, r2, #1
 	subs r3, r3, #1
 	bne 20b
-	movw r10, #65535
+	movw lr, #65535
 	mov r7, #1
 	ldr r0, [r8, #236]
 	rev r0, r0
 	str r0, [r8, #172]
 	movw r1, #10611
 	movt r1, #52421
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -90,16 +90,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #168]
 	movw r1, #6506
 	movt r1, #60652
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -111,16 +111,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #164]
 	movw r1, #42874
 	movt r1, #18608
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -132,16 +132,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #160]
 	movw r1, #3506
 	movt r1, #22554
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -153,16 +153,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #156]
 	movw r1, #11743
 	movt r1, #62519
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -174,16 +174,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #152]
 	movw r1, #19841
 	movt r1, #51043
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -195,16 +195,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #148]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -216,16 +216,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #144]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -237,16 +237,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #140]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -258,16 +258,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #136]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -279,16 +279,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #132]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -300,16 +300,16 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #128]
 	movw r1, #65535
 	movt r1, #65535
-	and r2, r0, r10
-	and r3, r1, r10
-	add r2, r2, r10
+	and r2, r0, lr
+	and r3, r1, lr
+	add r2, r2, lr
 	sub r2, r2, r3
 	add r2, r2, r7
 	lsr r7, r2, #16
-	and r2, r2, r10
+	and r2, r2, lr
 	lsr r3, r0, #16
 	lsr r12, r1, #16
-	add r3, r3, r10
+	add r3, r3, lr
 	sub r3, r3, r12
 	add r3, r3, r7
 	lsr r7, r3, #16
@@ -438,293 +438,293 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #124]
 	str r1, [r8, #60]
 	mov r0, #0
-	strb r0, [r11, #3792]
+	strb r0, [r10, #3792]
 	ldr r0, [r5, #0]
-	str r0, [r11, #3793]
+	str r0, [r10, #3793]
 	ldr r0, [r5, #4]
-	str r0, [r11, #3797]
+	str r0, [r10, #3797]
 	ldr r0, [r5, #8]
-	str r0, [r11, #3801]
+	str r0, [r10, #3801]
 	ldr r0, [r5, #12]
-	str r0, [r11, #3805]
+	str r0, [r10, #3805]
 	ldr r0, [r5, #16]
-	str r0, [r11, #3809]
+	str r0, [r10, #3809]
 	ldr r0, [r5, #20]
-	str r0, [r11, #3813]
+	str r0, [r10, #3813]
 	ldr r0, [r5, #24]
-	str r0, [r11, #3817]
+	str r0, [r10, #3817]
 	ldr r0, [r5, #28]
-	str r0, [r11, #3821]
+	str r0, [r10, #3821]
 	ldr r0, [r5, #32]
-	str r0, [r11, #3825]
+	str r0, [r10, #3825]
 	ldr r0, [r5, #36]
-	str r0, [r11, #3829]
+	str r0, [r10, #3829]
 	ldr r0, [r5, #40]
-	str r0, [r11, #3833]
+	str r0, [r10, #3833]
 	ldr r0, [r5, #44]
-	str r0, [r11, #3837]
+	str r0, [r10, #3837]
 	ldr r0, [r8, #128]
-	str r0, [r11, #3841]
+	str r0, [r10, #3841]
 	ldr r0, [r8, #132]
-	str r0, [r11, #3845]
+	str r0, [r10, #3845]
 	ldr r0, [r8, #136]
-	str r0, [r11, #3849]
+	str r0, [r10, #3849]
 	ldr r0, [r8, #140]
-	str r0, [r11, #3853]
+	str r0, [r10, #3853]
 	ldr r0, [r8, #144]
-	str r0, [r11, #3857]
+	str r0, [r10, #3857]
 	ldr r0, [r8, #148]
-	str r0, [r11, #3861]
+	str r0, [r10, #3861]
 	ldr r0, [r8, #152]
-	str r0, [r11, #3865]
+	str r0, [r10, #3865]
 	ldr r0, [r8, #156]
-	str r0, [r11, #3869]
+	str r0, [r10, #3869]
 	ldr r0, [r8, #160]
-	str r0, [r11, #3873]
+	str r0, [r10, #3873]
 	ldr r0, [r8, #164]
-	str r0, [r11, #3877]
+	str r0, [r10, #3877]
 	ldr r0, [r8, #168]
-	str r0, [r11, #3881]
+	str r0, [r10, #3881]
 	ldr r0, [r8, #172]
-	str r0, [r11, #3885]
+	str r0, [r10, #3885]
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #3792
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	mov r3, #0
 	movw r7, #97
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #97
 	mov r3, #0
-	add r10, r8, #0
+	add r7, r8, #0
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #0
 	mov r3, #0
-	add r10, r8, #64
+	add r7, r8, #64
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	mov r0, #1
-	strb r0, [r11, #3792]
+	strb r0, [r10, #3792]
 	ldr r0, [r5, #0]
-	str r0, [r11, #3793]
+	str r0, [r10, #3793]
 	ldr r0, [r5, #4]
-	str r0, [r11, #3797]
+	str r0, [r10, #3797]
 	ldr r0, [r5, #8]
-	str r0, [r11, #3801]
+	str r0, [r10, #3801]
 	ldr r0, [r5, #12]
-	str r0, [r11, #3805]
+	str r0, [r10, #3805]
 	ldr r0, [r5, #16]
-	str r0, [r11, #3809]
+	str r0, [r10, #3809]
 	ldr r0, [r5, #20]
-	str r0, [r11, #3813]
+	str r0, [r10, #3813]
 	ldr r0, [r5, #24]
-	str r0, [r11, #3817]
+	str r0, [r10, #3817]
 	ldr r0, [r5, #28]
-	str r0, [r11, #3821]
+	str r0, [r10, #3821]
 	ldr r0, [r5, #32]
-	str r0, [r11, #3825]
+	str r0, [r10, #3825]
 	ldr r0, [r5, #36]
-	str r0, [r11, #3829]
+	str r0, [r10, #3829]
 	ldr r0, [r5, #40]
-	str r0, [r11, #3833]
+	str r0, [r10, #3833]
 	ldr r0, [r5, #44]
-	str r0, [r11, #3837]
+	str r0, [r10, #3837]
 	ldr r0, [r8, #128]
-	str r0, [r11, #3841]
+	str r0, [r10, #3841]
 	ldr r0, [r8, #132]
-	str r0, [r11, #3845]
+	str r0, [r10, #3845]
 	ldr r0, [r8, #136]
-	str r0, [r11, #3849]
+	str r0, [r10, #3849]
 	ldr r0, [r8, #140]
-	str r0, [r11, #3853]
+	str r0, [r10, #3853]
 	ldr r0, [r8, #144]
-	str r0, [r11, #3857]
+	str r0, [r10, #3857]
 	ldr r0, [r8, #148]
-	str r0, [r11, #3861]
+	str r0, [r10, #3861]
 	ldr r0, [r8, #152]
-	str r0, [r11, #3865]
+	str r0, [r10, #3865]
 	ldr r0, [r8, #156]
-	str r0, [r11, #3869]
+	str r0, [r10, #3869]
 	ldr r0, [r8, #160]
-	str r0, [r11, #3873]
+	str r0, [r10, #3873]
 	ldr r0, [r8, #164]
-	str r0, [r11, #3877]
+	str r0, [r10, #3877]
 	ldr r0, [r8, #168]
-	str r0, [r11, #3881]
+	str r0, [r10, #3881]
 	ldr r0, [r8, #172]
-	str r0, [r11, #3885]
+	str r0, [r10, #3885]
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #3792
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	mov r3, #0
 	movw r7, #97
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #97
 	mov r3, #0
-	add r10, r8, #0
+	add r7, r8, #0
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #0
 	mov r3, #0
-	add r10, r8, #64
+	add r7, r8, #64
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	movw r9, #8
@@ -733,43 +733,43 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r0, [r8, #464]
 22:
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #0
 	mov r3, #0
-	add r10, r8, #64
+	add r7, r8, #64
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	add r1, r8, #64
@@ -798,17 +798,17 @@ vg_ecdsa_p384_sign_rfc6979:
 	mov r1, r5
 	add r2, r8, #192
 	add r3, r8, #328
-	mov r12, r11
+	mov r12, r10
 	ldr lr, [r8, #508]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	sub r9, r9, #1
-	subs r10, r0, #1
-	mov r10, #0
-	adc r10, r10, #0
-	sub r10, r10, #1
-	and r7, r10, r9
+	subs r12, r0, #1
+	mov r12, #0
+	adc r12, r12, #0
+	sub r12, r12, #1
+	and r7, r12, r9
 	cmp r7, #0
 	bne 24f
 	mov r7, #0
@@ -816,100 +816,100 @@ vg_ecdsa_p384_sign_rfc6979:
 	b 25f
 24:
 	mov r0, #0
-	strb r0, [r11, #3792]
+	strb r0, [r10, #3792]
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #3792
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	mov r3, #0
 	movw r7, #1
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #1
 	mov r3, #0
-	add r10, r8, #0
+	add r7, r8, #0
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	add r2, r8, #0
 	ldr r3, [r6, #16]
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #0]
 	push {r12, lr}
 	blx lr
 	ldr r12, [sp], #8
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	add r1, r8, #64
 	ldr r2, [r6, #20]
 	mov r3, #0
 	ldr r7, [r6, #16]
 	movw r12, #384
-	add r10, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #4]
-	push {r1, r7, r10, r12}
+	push {r1, r7, r12, lr}
 	blx lr
 	ldr r1, [sp], #16
 	movw r12, #0
-	add r0, r11, r12
+	add r0, r10, r12
 	movw r12, #192
-	add r1, r11, r12
+	add r1, r10, r12
 	ldr r2, [r6, #20]
 	ldr r3, [r6, #16]
 	add r2, r2, r3
 	add r2, r2, #0
 	mov r3, #0
-	add r10, r8, #64
+	add r7, r8, #64
 	movw r12, #384
-	add r12, r11, r12
+	add r12, r10, r12
 	ldr lr, [r6, #8]
-	push {r10, r12}
+	push {r7, r12}
 	blx lr
 	ldr r12, [sp], #8
 	mov r7, #1

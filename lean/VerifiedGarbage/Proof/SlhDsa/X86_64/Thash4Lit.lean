@@ -5,9 +5,11 @@ module
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4Base
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4Base
 meta import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 
 /-!

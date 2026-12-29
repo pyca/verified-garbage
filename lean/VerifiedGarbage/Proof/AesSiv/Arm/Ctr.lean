@@ -53,16 +53,16 @@ open VG.Proof.MdStream.Arm (wp_ldrSp)
 open VG.Proof.AesSiv (counter_low)
 
 section
-variable {c w sp : BitVec 32} {R : Nat} (L : Lay c w sp)
+variable {c w sp fp : BitVec 32} {R : Nat} (L : Lay c w sp)
 include L
 
 /-- `counter 0`: `Q` at `W + 96`, from the IV at `W`. -/
-theorem counter_ok {s : State} (he : Env c w sp R s) :
+theorem counter_ok {s : State} (he : Env c w sp fp R s) :
     ∃ s', runBlock isa (counter 0) s = some s' ∧
       bytesAt s'.mem (State.addr w + BitVec.ofNat 64 cbOff) 16 = Spec.Siv.counter (bytesAt s.mem (State.addr w) 16) ∧
       Frame [⟨State.addr w + BitVec.ofNat 64 cbOff, 16⟩] s.mem s'.mem ∧
       (∀ r, r ≠ .r0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  have h11 := he.r11
+  have hw7 := he.r7
   obtain r₀ := he.perm.wR (show 0 + 4 ≤ 2576 by decide)
   obtain r₁ := he.perm.wR (show 4 + 4 ≤ 2576 by decide)
   obtain r₂ := he.perm.wR (show 8 + 4 ≤ 2576 by decide)
@@ -88,7 +88,7 @@ theorem counter_ok {s : State} (he : Env c w sp R s) :
         (m.readW (W + BitVec.ofNat 64 4) 32) ((m.readW (W + BitVec.ofNat 64 8) 32 ||| 0x80#32) ^^^ 0x80#32)
         ((m.readW (W + BitVec.ofNat 64 12) 32 ||| 0x80#32) ^^^ 0x80#32) ∧
       (∀ r, r ≠ .r0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-    refine ⟨_, by simp only [counter, cbOff]; arun [h11, e, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃, p₁, p₂, p₃,
+    refine ⟨_, by simp only [counter, cbOff]; arun [hw7, e, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃, p₁, p₂, p₃,
       p₄, p₅, p₆], ?_, ?_, ?_⟩
     · simp only [mem_setReg, mem_store, store4_eq, add_ofNat_assoc, m, W]
     · intro r a; simp [gpr_setReg, a]
@@ -104,7 +104,7 @@ theorem below_blw (sp : BitVec 32) : Region.Sub (Proof.AesGcm.Arm.below sp) (blw
 
 /-- A call of `vg_aes_ctr32` with `K2`'s schedule, the counter block at
 `W + 96`, `n` blocks at `D` and the working space at `W + 256`. -/
-theorem ctrCall_of {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32}
+theorem ctrCall_of {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32}
     {n : Nat} (h0 : s.gpr .r0 = c + BitVec.ofNat 32 272) (h1 : s.gpr .r1 = BitVec.ofNat 32 R)
     (h2 : s.gpr .r2 = w + BitVec.ofNat 32 cbOff) (h3 : s.gpr .r3 = D) (h12 : s.gpr .r12 = BitVec.ofNat 32 n)
     (hlr : s.gpr .lr = w + BitVec.ofNat 32 256)
@@ -153,31 +153,31 @@ theorem split16_ok {s : State} {n : Nat} (hn : n < 2 ^ 32) (h5 : s.gpr .r5 = Bit
 
 
 /-- The arguments of the call in `ctrWhole`. -/
-theorem ctrWholeArgs_ok {s₀ s₁ : State} (he₁ : Env c w sp R s₁) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32}
+theorem ctrWholeArgs_ok {s₀ s₁ : State} (he₁ : Env c w sp fp R s₁) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32}
     {n : Nat} (hD : Dat c w sp s₀ D n) (h6₁ : s₁.gpr .r6 = D) (hwr : s₁.wr = s₀.wr)
     (h12₁ : s₁.gpr .r12 = BitVec.ofNat 32 (n / 16)) :
-    ∃ s₂, runBlock isa (ctrArgs ++ [mov .r3 .r6]) s₁ = some s₂ ∧ Env c w sp R s₂ ∧
+    ∃ s₂, runBlock isa (ctrArgs ++ [mov .r3 .r6]) s₁ = some s₂ ∧ Env c w sp fp R s₂ ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .lr → s₂.gpr r = s₁.gpr r) ∧
       Proof.AesGcm.Arm.Keeps s₁ s₂ ∧
       Proof.AesGcm.Arm.CtrCall s₂ (c + BitVec.ofNat 32 272) (w + BitVec.ofNat 32 cbOff) D
         (w + BitVec.ofNat 32 256) R (n / 16) := by
   obtain hb : 16 * (n / 16) ≤ n := Nat.mul_div_le n 16
   obtain hdb := hD.buf.take hb
-  refine ⟨_, by simp only [ctrArgs, cbOff, csOff, mov]; arun [he₁.r9, he₁.r10, he₁.r11], ?_⟩
+  refine ⟨_, by simp only [ctrArgs, cbOff, csOff, mov]; arun [he₁.r9, he₁.r10, he₁.r7], ?_⟩
   refine ⟨he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
     fun r a b c' d e => by simp [gpr_setReg, a, b, c', d, e], ⟨rfl, rfl, rfl, rfl⟩, ?_⟩
-  refine ctrCall_of L ?_ hR ?_ ?_ ?_ ?_ ?_ ?_ hdb.fit ?_ ?_ ?_ hdb.stk ?_
+  refine ctrCall_of (fp := fp) L ?_ hR ?_ ?_ ?_ ?_ ?_ ?_ hdb.fit ?_ ?_ ?_ hdb.stk ?_
   · exact he₁.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
   · simp [gpr_setReg, he₁.r10]
   · simp [gpr_setReg, he₁.r9]
-  · simp [gpr_setReg, he₁.r11]
+  · simp [gpr_setReg, he₁.r7]
   · simp [gpr_setReg, h6₁]
   · simp [gpr_setReg, h12₁]
-  · simp [gpr_setReg, he₁.r11]
+  · simp [gpr_setReg, he₁.r7]
   · exact (hD.c.sub_left (Lay.cSub (by decide))).sub_right (Region.sub_prefix hb)
   · exact (hdb.w.sub_right (Lay.wSub (by decide))).symm
   · exact hdb.w.sub_right (Lay.wSub (by decide))
@@ -185,11 +185,11 @@ theorem ctrWholeArgs_ok {s₀ s₁ : State} (he₁ : Env c w sp R s₁) (hR : R 
 
 /-- The whole blocks of the data, from the counter `q` at `W + 96`, whose last
 32 bits do not wrap around. -/
-theorem ctrWhole_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
+theorem ctrWhole_ok {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
     (hD : Dat c w sp s D n) (hn : n < 2 ^ 32) (h6 : s.gpr .r6 = D) (h5 : s.gpr .r5 = BitVec.ofNat 32 n)
     {q : List Byte} (hq : bytesAt s.mem (State.addr w + BitVec.ofNat 64 cbOff) 16 = q)
     (hlow : Spec.Siv.beNat q % 2 ^ 32 + n / 16 + 1 ≤ 2 ^ 32) :
-    WP isa ctrWhole s fun s' => Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa ctrWhole s fun s' => Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) ∧ Frame (ctrR w sp D n) s.mem s'.mem ∧
       bytesAt s'.mem (State.addr D) n =
         ctrPart (Spec.Siv.ctxCiph s.mem (State.addr c) R) q (bytesAt s.mem (State.addr D) n) (16 * (n / 16)) ∧
@@ -201,9 +201,9 @@ theorem ctrWhole_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 �
   obtain hcb : Spec.Gcm.blockAt s.mem (State.addr w + BitVec.ofNat 64 cbOff) = Spec.Gcm.ofBytes q := by
     rw [Spec.Gcm.blockAt, hq]
   obtain ⟨s₁, run₁, h12₁, hz, g₁, k₁⟩ := split16_ok hn h5
-  obtain he₁ : Env c w sp R s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c w sp fp R s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain hlen := Proof.Cmac.bytesAt_length s.mem (State.addr D) n
   by_cases h0 : n / 16 = 0
@@ -279,36 +279,36 @@ theorem ctrWhole_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 �
       exact hinc (n / 16) (by omega_arith)
 
 /-- The keystream block zeroed, and the arguments of the call in `ctrTail`. -/
-theorem ctrTailArgs_ok {s₁ : State} (he₁ : Env c w sp R s₁) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
-    WP isa (.block (zero16 ksOff ++ ctrArgs ++ [addI .r3 .r11 ksOff, .mov .r12 (imm 1)])) s₁ fun s₂ =>
-      Env c w sp R s₂ ∧ (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s₂.gpr r = s₁.gpr r) ∧
+theorem ctrTailArgs_ok {s₁ : State} (he₁ : Env c w sp fp R s₁) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
+    WP isa (.block (zero16 ksOff ++ ctrArgs ++ [addI .r3 .r7 ksOff, .mov .r12 (imm 1)])) s₁ fun s₂ =>
+      Env c w sp fp R s₂ ∧ (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s₂.gpr r = s₁.gpr r) ∧
       s₂.rd = s₁.rd ∧ s₂.wr = s₁.wr ∧ s₂.sp = s₁.sp ∧
       s₂.mem = Proof.Cmac.zero4 s₁.mem (State.addr w + BitVec.ofNat 64 ksOff) ∧
       Proof.AesGcm.Arm.CtrCall s₂ (c + BitVec.ofNat 32 272) (w + BitVec.ofNat 32 cbOff) (w + BitVec.ofNat 32 ksOff)
         (w + BitVec.ofNat 32 256) R 1 := by
   rw [List.append_assoc]
   refine zero16_ok L he₁ (d := ksOff) (by decide) fun s₂ g₂ m₂ rd₂ wr₂ sp₂ => ?_
-  obtain he₂ : Env c w sp R s₂ := he₁.keep (fun r hr => by
+  obtain he₂ : Env c w sp fp R s₂ := he₁.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact g₂ _ (by decide)) sp₂ rd₂ wr₂
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g₂ _ (by decide)) sp₂ rd₂ wr₂
   obtain eK := L.wA (d := ksOff) (by decide)
-  refine WP.of_runBlock ⟨_, by simp only [ctrArgs, cbOff, csOff, ksOff, mov]; arun [he₂.r9, he₂.r10, he₂.r11], ?_⟩
+  refine WP.of_runBlock ⟨_, by simp only [ctrArgs, cbOff, csOff, ksOff, mov]; arun [he₂.r9, he₂.r10, he₂.r7], ?_⟩
   refine ⟨he₂.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
     fun r a b c' d e f => by simp only [gpr_setReg, a, b, c', d, e, f, ite_false, reduceCtorEq]; rw [g₂ r e],
     by simp [rd_setReg, rd₂], by simp [wr_setReg, wr₂], by simp [sp_setReg, sp₂], by simp [mem_setReg, m₂], ?_⟩
-  refine ctrCall_of L ?_ hR ?_ ?_ ?_ ?_ ?_ ?_ (by rw [L.wN (by decide)]; have := L.ww; simp only [ksOff]; omega_arith)
+  refine ctrCall_of (fp := fp) L ?_ hR ?_ ?_ ?_ ?_ ?_ ?_ (by rw [L.wN (by decide)]; have := L.ww; simp only [ksOff]; omega_arith)
     ?_ ?_ ?_ ?_ ?_
   · exact he₂.keep (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
+      rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl
   · simp [gpr_setReg, he₂.r10]
   · simp [gpr_setReg, he₂.r9]
-  · simp [gpr_setReg, he₂.r11]
-  · simp [gpr_setReg, he₂.r11]
+  · simp [gpr_setReg, he₂.r7]
+  · simp [gpr_setReg, he₂.r7]
   · simp [gpr_setReg]
-  · simp [gpr_setReg, he₂.r11]
+  · simp [gpr_setReg, he₂.r7]
   · rw [eK]; exact L.c_w' (by decide) (by decide)
   · rw [eK]; exact L.w_w (.inr (by decide)) (by decide) (by decide)
   · rw [eK]; exact L.w_w (.inl (by decide)) (by decide) (by decide)
@@ -334,19 +334,19 @@ theorem tailPre_ok {s : State} {n : Nat} (hn : n < 2 ^ 32) (h5 : s.gpr .r5 = Bit
 
 /-- The last bytes of the data, XORed with the keystream block of the counter
 `Q + nb` that `ctrWhole` left. -/
-theorem ctrTail_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
+theorem ctrTail_ok {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
     (hD : Dat c w sp s D n) (hn : n < 2 ^ 32) (h6 : s.gpr .r6 = D) (h5 : s.gpr .r5 = BitVec.ofNat 32 n)
     {q x : List Byte} (hx : x.length = n)
     (hcb : Spec.Gcm.blockAt s.mem (State.addr w + BitVec.ofNat 64 cbOff) =
       Spec.Gcm.ofBytes (Spec.Siv.be128 (Spec.Siv.beNat q + n / 16)))
     (hd : bytesAt s.mem (State.addr D) n = ctrPart (Spec.Siv.ctxCiph s.mem (State.addr c) R) q x (16 * (n / 16))) :
-    WP isa ctrTail s fun s' => Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa ctrTail s fun s' => Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ preserved, r ≠ .r4 → r ≠ .lr → s'.gpr r = s.gpr r) ∧ Frame (ctrR w sp D n) s.mem s'.mem ∧
       bytesAt s'.mem (State.addr D) n = ctrPart (Spec.Siv.ctxCiph s.mem (State.addr c) R) q x n := by
   obtain ⟨s₁, run₁, h4₁, hz, g₁, k₁⟩ := tailPre_ok hn h5
-  obtain he₁ : Env c w sp R s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c w sp fp R s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) k₁.sp k₁.rd k₁.wr
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   by_cases h0 : n % 16 = 0
   · refine WP.ite true (Proof.AesGcm.Arm.eval_eq' (by rw [hz]; simp [h0])) (fun _ => WP.block_nil ?_)
@@ -395,15 +395,15 @@ theorem ctrTail_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
       rw [hx₃]; rfl
     -- The arguments of the XOR.
     obtain eD := hD.buf.addr (j := 16 * (n / 16)) hb
-    obtain ⟨s₄, run₄, a1₄, a2₄, a3₄, g₄, k₄⟩ : ∃ s₄, runBlock isa [addI .r1 .r11 ksOff, .dp .sub .r2 .r5 (.reg .r4),
+    obtain ⟨s₄, run₄, a1₄, a2₄, a3₄, g₄, k₄⟩ : ∃ s₄, runBlock isa [addI .r1 .r7 ksOff, .dp .sub .r2 .r5 (.reg .r4),
         .dp .add .r2 .r2 (.reg .r6), mov .r3 .r4] s₃ = some s₄ ∧
         s₄.gpr .r1 = w + BitVec.ofNat 32 ksOff ∧ s₄.gpr .r2 = D + BitVec.ofNat 32 (16 * (n / 16)) ∧
         s₄.gpr .r3 = BitVec.ofNat 32 (n % 16) ∧
         (∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → s₄.gpr r = s₃.gpr r) ∧ Proof.AesGcm.Arm.Keeps s₃ s₄ := by
       obtain hsub : BitVec.ofNat 32 n - BitVec.ofNat 32 (n % 16) = BitVec.ofNat 32 (16 * (n / 16)) := by
         rw [Proof.AesGcm.Arm.ofNat_sub32 (Nat.mod_le _ _) hn]; congr 1; omega_arith
-      refine ⟨_, by simp only [ksOff, mov]; arun [he₃.r11], ?_, ?_, ?_, ?_, ?_⟩
-      · simp [gpr_setReg, he₃.r11]
+      refine ⟨_, by simp only [ksOff, mov]; arun [he₃.r7], ?_, ?_, ?_, ?_, ?_⟩
+      · simp [gpr_setReg, he₃.r7]
       · simp [gpr_setReg, h4₃, h5₃, h6₃, hsub, BitVec.add_comm]
       · simp [gpr_setReg, h4₃]
       · intro r a b c'; simp [gpr_setReg, a, b, c']
@@ -442,7 +442,7 @@ theorem ctrTail_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
       rw [hm₅]; exact writeBytes_frame _ _ _ (by rw [hxl]; exact Region.contains_self _ _)
     refine ⟨he₃.keep (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;>
+        rcases hr with rfl | rfl | rfl | rfl <;>
           rw [lo.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
             g₄ _ (by decide) (by decide) (by decide)]) (lo.sp.trans k₄.sp) (lo.rd.trans k₄.rd) (lo.wr.trans k₄.wr),
       by rw [lo.rd, rd₄], by rw [lo.wr, wr₄], fun r hr h4 hlr => ?_, ?_, ?_⟩
@@ -452,7 +452,7 @@ theorem ctrTail_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
       rw [lo.other r a.1 a.2.1 a.2.2.1 a.2.2.2.1 a.2.2.2.2, g₄ r a.2.1 a.2.2.1 a.2.2.2.1, g₃ r hr hlr, g₁ r h4]
     · refine (f₀₄.sub fun r hr => ?_).trans (fw.sub fun r hr => ?_)
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl <;> exact ⟨_, by simp, fun _ h => h⟩
+        rcases hr with rfl | rfl | rfl | rfl <;> exact ⟨_, by simp, fun _ h => h⟩
       · simp only [List.mem_singleton] at hr; subst hr
         exact ⟨⟨State.addr D, n⟩, by simp, Offset.sub_base _ (by omega_arith)⟩
     · have hc : ∀ y, (Spec.Siv.ctxCiph s.mem (State.addr c) R y).length = 16 :=
@@ -479,20 +479,20 @@ theorem ctrTail_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨
 
 /-- CTR's first block: the counter `Q` at `W + 96`, and the data's address
 and length in `r6` and `r5`. -/
-theorem ctrPre_ok {s : State} (he : Env c w sp R s) {D : BitVec 32} {n : Nat}
+theorem ctrPre_ok {s : State} (he : Env c w sp fp R s) {D : BitVec 32} {n : Nat}
     (hD : Dat c w sp s D n) (hfit : sp.toNat + 16 ≤ 2 ^ 32)
     (hA : Covers [⟨State.addr sp, 16⟩] (s.rd ++ s.wr)) (hAw : (⟨State.addr sp, 16⟩ : Region).Disjoint ⟨State.addr w, 2576⟩)
     (hm0 : s.mem.readW (State.addr sp) 32 = D)
     (hm1 : s.mem.readW (State.addr sp + BitVec.ofNat 64 4) 32 = BitVec.ofNat 32 n) :
-    WP isa (.block (counter 0 ++ ([.ldrSp .r6 0, .ldrSp .r5 4] : List Instr))) s fun s₃ => Env c w sp R s₃ ∧ Dat c w sp s₃ D n ∧
+    WP isa (.block (counter 0 ++ ([.ldrSp .r6 0, .ldrSp .r5 4] : List Instr))) s fun s₃ => Env c w sp fp R s₃ ∧ Dat c w sp s₃ D n ∧
       s₃.gpr .r6 = D ∧ s₃.gpr .r5 = BitVec.ofNat 32 n ∧
       (∀ r, r ≠ .r0 → r ≠ .r5 → r ≠ .r6 → s₃.gpr r = s.gpr r) ∧ s₃.rd = s.rd ∧ s₃.wr = s.wr ∧
       Frame [⟨State.addr w + BitVec.ofNat 64 cbOff, 16⟩] s.mem s₃.mem ∧
       bytesAt s₃.mem (State.addr w + BitVec.ofNat 64 cbOff) 16 = Spec.Siv.counter (bytesAt s.mem (State.addr w) 16) := by
   obtain ⟨s₁, run₁, hq₁, f₁, g₁, rd₁, wr₁, sp₁⟩ := counter_ok L he
-  obtain he₁ : Env c w sp R s₁ := he.keep (fun r hr => by
+  obtain he₁ : Env c w sp fp R s₁ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact g₁ _ (by decide)) sp₁ rd₁ wr₁
+    rcases hr with rfl | rfl | rfl | rfl <;> exact g₁ _ (by decide)) sp₁ rd₁ wr₁
   have hsp₁ : s₁.sp = sp := he₁.sp
   obtain dA : ∀ {d : Nat}, d + 4 ≤ 16 → ∀ r ∈ [(⟨State.addr w + BitVec.ofNat 64 cbOff, 16⟩ : Region)],
       (⟨State.addr sp + BitVec.ofNat 64 d, 4⟩ : Region).Disjoint r := fun hd r hr => by
@@ -514,9 +514,9 @@ theorem ctrPre_ok {s : State} (he : Env c w sp R s) {D : BitVec 32} {n : Nat}
   refine wp_ldrSp (a := State.addr sp + BitVec.ofNat 64 4) (by decide) (by rw [u₂.sp, hsp₁]; exact a4)
     (by rw [u₂.rd, u₂.wr]; exact i4) fun s₃ u₃ =>
     WP.block_nil ?_
-  obtain he₃ : Env c w sp R s₃ := he₁.keep (fun r hr => by
+  obtain he₃ : Env c w sp fp R s₃ := he₁.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> rw [u₃.other _ (by decide), u₂.other _ (by decide)])
+    rcases hr with rfl | rfl | rfl | rfl <;> rw [u₃.other _ (by decide), u₂.other _ (by decide)])
     (by rw [u₃.sp, u₂.sp]) (by rw [u₃.rd, u₂.rd]) (by rw [u₃.wr, u₂.wr])
   obtain h6₃ : s₃.gpr .r6 = D := by rw [u₃.other _ (by decide), u₂.gpr, v0]
   obtain h5₃ : s₃.gpr .r5 = BitVec.ofNat 32 n := by rw [u₃.gpr, u₂.mem, v4]
@@ -527,12 +527,12 @@ theorem ctrPre_ok {s : State} (he : Env c w sp R s) {D : BitVec 32} {n : Nat}
 
 /-- `ctr 0`: the data (`n` bytes at `D`, its address and length at `sp` and
 `sp + 4`) XORed with CTR's keystream from the IV at `W` with two bits cleared. -/
-theorem ctr_ok {s : State} (he : Env c w sp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
+theorem ctr_ok {s : State} (he : Env c w sp fp R s) (hR : R = 10 ∨ R = 12 ∨ R = 14) {D : BitVec 32} {n : Nat}
     (hD : Dat c w sp s D n) (hn : n < 2 ^ 32) (hfit : sp.toNat + 16 ≤ 2 ^ 32)
     (hA : Covers [⟨State.addr sp, 16⟩] (s.rd ++ s.wr)) (hAw : (⟨State.addr sp, 16⟩ : Region).Disjoint ⟨State.addr w, 2576⟩)
     (hm0 : s.mem.readW (State.addr sp) 32 = D)
     (hm1 : s.mem.readW (State.addr sp + BitVec.ofNat 64 4) 32 = BitVec.ofNat 32 n) :
-    WP isa (ctr 0) s fun s' => Env c w sp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (ctr 0) s fun s' => Env c w sp fp R s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ preserved, r ≠ .r4 → r ≠ .r5 → r ≠ .r6 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
       s'.gpr .r6 = D ∧ s'.gpr .r5 = BitVec.ofNat 32 n ∧
       Frame (ctrR w sp D n) s.mem s'.mem ∧

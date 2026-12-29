@@ -40,7 +40,7 @@ structure Fixed (c : Cfg) (base : Addr) (g : Reg → BitVec 32) (m : Mem) : Prop
   gy : wordsVal m base (c.sl GY) c.n = c.mont c.C.gy
   r2n : wordsVal m base (c.sl R2N) c.n = 2 ^ (64 * c.n) * 2 ^ (64 * c.n) % c.C.n
   onen : wordsVal m base (c.sl ONEN) c.n = 2 ^ (64 * c.n) % c.C.n
-  saved : ∀ rd ∈ Cfg.saved, m.readW (off base rd.2) 32 = g rd.1
+  saved : ∀ rd ∈ kept, m.readW (off base rd.2) 32 = g rd.1
 
 /-- What a phase writes misses the constants and the saved registers. -/
 def FixedOk (c : Cfg) (W : List (Nat × Nat)) : Prop :=
@@ -96,7 +96,7 @@ theorem Fixed.unch {base : Addr} {g : Reg → BitVec 32} {m m' : Mem} (h : Fixed
     (e B3P (by decide) (by decide)).trans h.b3p, (e GX (by decide) (by decide)).trans h.gx,
     (e GY (by decide) (by decide)).trans h.gy, (e R2N (by decide) (by decide)).trans h.r2n,
     (e ONEN (by decide) (by decide)).trans h.onen, fun p hp => ?_⟩
-  have : p.2 + 4 ≤ 36 := saved_lt p hp
+  have : p.2 + 4 ≤ 40 := kept_lt p hp
   refine (Unch.readW32 hu (d := p.2) (fun w hw => Or.inl ?_) (by omega_using [this])).trans (h.saved p hp)
   rcases hW w hw with ⟨h1, -⟩ | h
   · rw [h1, sl_eq]; omega_using [this]

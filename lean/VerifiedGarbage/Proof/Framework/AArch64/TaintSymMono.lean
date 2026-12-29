@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # The AArch64 taint analyses with statics are monotone
@@ -38,7 +39,8 @@ theorem stepS_keeps {L : List String} {F Φ σ σ' : T} (i : Instr) (hk : keepsI
     split at hs
     · cases hs
       obtain rfl := Instr.sym_eq hsym
-      simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
+      unfold_step keepsI gprDst at hk
+      simp only [Bool.not_eq_true'] at hk
       exact set_keeps hΦF hΦ hk _
     · exact step_keeps i hk hΦF hΦ hs
   · exact step_keeps i hk hΦF hΦ hs
@@ -46,9 +48,11 @@ theorem stepS_keeps {L : List String} {F Φ σ σ' : T} (i : Instr) (hk : keepsI
 theorem pop_keeps {F Φ σ σ' : T} (i : Instr) (hk : keepsI F i = true) (hΦF : Φ.subset F = true)
     (hΦ : Φ.subset σ = true) (hs : pop σ i = some σ') : Φ.subset σ' = true := by
   cases i <;> simp only [pop, reduceCtorEq, Option.some.injEq] at hs <;> subst hs
-  · simp only [keepsI, gprDst, Bool.not_eq_true'] at hk
+  · unfold_step keepsI gprDst at hk
+    simp only [Bool.not_eq_true'] at hk
     exact RegSet.subset_erase_of hΦF hΦ hk
-  · simp only [keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hk
+  · unfold_step keepsI at hk
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hk
     exact RegSet.subset_erase_of hΦF (RegSet.subset_erase_of hΦF hΦ hk.1) hk.2
   · exact hΦ
 
@@ -62,7 +66,7 @@ def keepsCall (F : T) : Bool := !F.mem .x16 && !F.mem .x17 && !F.mem .x30
 theorem keepsI_empty (i : Instr) : keepsI RegSet.empty i = true := by
   have h : ∀ d : Reg, (RegSet.empty : RegSet Reg).mem d = false := fun d => by
     simp [RegSet.mem, RegSet.empty]
-  simp only [keepsI]
+  unfold keepsI
   split
   · rw [h, h]; rfl
   · rw [h, h]; rfl

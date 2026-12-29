@@ -31,16 +31,11 @@ def scalarPack : List Instr := [.mov .r12 (.reg .r8)] ++ packField SR 0
 (`scalarFold`), to `out` (in `r8`). Reduction and multiply-add share it. -/
 def scalarTail : Prog isa := .seq scalarFold (.block scalarPack)
 
-/-- The call of `vg_ed25519_scalar_reduce_tail`: the caller's `lr` kept in
-`r11`, which the tail leaves alone. -/
-def scalarTailCall : Prog isa :=
-  .seq (.block [.mov .r11 (.reg .lr)]) (.call "vg_ed25519_scalar_reduce_tail" scalarTail)
-
-/-- `lr` back from `r11`, and the callee-saved registers restored. -/
-def scalarFinish : List Instr := .mov .lr (.reg .r11) :: scalarRestore
+/-- The call of `vg_ed25519_scalar_reduce_tail`. -/
+def scalarTailCall : Prog isa := .call "vg_ed25519_scalar_reduce_tail" scalarTail
 
 def scalarReduce : Prog isa :=
   .seq (.block scalarReduceSetup) <| .seq (.block scalarUnpackWide) <|
-    .seq scalarTailCall (.block scalarFinish)
+    .seq scalarTailCall (.block scalarRestore)
 
 end VG.Impl.Ed25519.Arm

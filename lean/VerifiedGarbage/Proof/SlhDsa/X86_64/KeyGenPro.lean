@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.XmssCT
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shake
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.SetupCalls
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
@@ -381,20 +382,34 @@ structure KPro (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   /-- `scratch` and the 8 bytes below the stack pointer, which a call takes. -/
   frame : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] σ.mem s.mem
 
-theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 < 2 ^ 31)
+/-- The 8 bytes below the stack pointer, outside `scratch`, hold nothing of `KPro`. -/
+theorem KPro.patch {p : Params} (hn : p.n ≤ 32) {σ : State} {S X : Addr} (hd : (below (σ.gpr .rsp) 8).Disjoint ⟨S, 2 ^ 16⟩)
+    {b : State} (h : KPro p σ S X b) (hv : Mem) (u : Nat → BitVec 64) : KPro p σ S X (b.patch (hole (σ.gpr .rsp)) hv u) := by
+  have eK : Layout.oKeys = 3168 := rfl
+  have e2 : oKgSave = 34080 := rfl
+  have hf : Frame [below (σ.gpr .rsp) 8] b.mem (b.patch (hole (σ.gpr .rsp)) hv u).mem := frame_overlay _ _ _
+  have hr : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → ∀ r ∈ [below (σ.gpr .rsp) 8], Region.Disjoint ⟨at' S o, l⟩ r :=
+    fun h r hr => by simp only [List.mem_singleton] at hr; subst hr; exact (hd.sub_right (Levels.sub_scr S h)).symm
+  exact ⟨h.bx, h.rdi, h.rsi, h.rdx, h.r12, h.r13, h.sp, h.keep, h.rd, h.wr,
+    fun i hi => (Thash4Avx.readW_frame hf (hr (by omega))).trans (h.saved i hi),
+    fun c hc => (bytesAt_frame hf (hr (by omega)) (by omega)).trans (h.keys c hc),
+    XmssTree.env_frame hn h.env hf fun h' => hr (by omega),
+    h.frame.trans (hf.mono fun r h => by simp only [List.mem_singleton] at h; simp [h])⟩
+
+/-- `keyGenPro` with its calls in place. -/
+theorem proFlat_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 < 2 ^ 31)
     {σ : State} {S X : Addr}
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
     (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
     (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) :
-    WP isa (proCode p) σ (KPro p σ S X) := by
+    WP isa (.block (proCode p).straight) σ (KPro p σ S X) := by
   have eK : Layout.oKeys = 3168 := rfl
   have eA : Layout.oA = 3296 := rfl
   have eP : Layout.oPkSeed = 3232 := rfl
   have eT : Layout.oSigTmp = 31648 := rfl
   have e2 : oKgSave = 34080 := rfl
-  unfold proCode Impl.SlhDsa.X86_64.Shake.keyGenPro
-  refine WP.block_append ?_
-  rw [List.append_assoc (kgSave .rcx)]
+  simp only [proCode, Impl.SlhDsa.X86_64.Shake.keyGenPro, Impl.SlhDsa.X86_64.Shake.seedCall,
+    Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (save_ok (s := σ) (by rw [hS]; exact hw)) fun t₁ h₁ => ?_)
   have sv₁ : ∀ i < 5, t₁.mem.readW (at' S (oKgSave + 8 * i)) 64 = σ.gpr (savedRegs.getD i .rbx) := by
     rw [← hS]; exact h₁.saved
@@ -407,10 +422,9 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
   have hx₄ : t₄.gpr .rdi = X := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h₁.gpr, hX]
   have hr₄ : (⟨X, 3 * p.n⟩ : Region) ∈ t₄.rd := by rw [u₄.rd, u₃.rd, u₂.rd, h₁.rd]; exact hr
-  refine WP.mono (keys_ok hn h8 hb₄ hx₄ hw₄ hr₄ hXf hdis) fun t₅ ⟨g₅, rd₅, w₅, k₅, f₅⟩ => ?_
+  refine WP.block_append (WP.mono (keys_ok hn h8 hb₄ hx₄ hw₄ hr₄ hXf hdis) fun t₅ ⟨g₅, rd₅, w₅, k₅, f₅⟩ => ?_)
   have hb₅ : t₅.gpr .rbx = S := by rw [g₅ _ (by decide), hb₄]
   have hw₅ : (⟨S, 2 ^ 16⟩ : Region) ∈ t₅.wr := by rw [w₅]; exact hw₄
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (seed_ok hn h8 hb₅ hw₅) fun t₇ ⟨g₇, rd₇, w₇, s₇, f₇⟩ => ?_)
   refine wp_mov32i fun t₈ u₈ => wp_mov32i fun t₉ u₉ => ?_
   have hb₉ : t₉.gpr .rbx = S := by rw [u₉.other _ (by decide), u₈.other _ (by decide), g₇ _ (by decide), hb₅]
@@ -505,5 +519,14 @@ theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.
     rw [hmv]
     exact (f₁.sub (hsub (by omega))).trans (r₄.trans ((f₅.sub (hsub (by omega))).trans
       ((f₇.sub (hsub (by omega))).trans (r₁₀.trans (f₁₀.sub (hsub (by omega)))))))
+
+theorem pro_ok {p : Params} (hfs : p.family = .shake) (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) (hd : p.d - 1 < 2 ^ 31)
+    {σ : State} {S X : Addr}
+    (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
+    (hr : (⟨X, 3 * p.n⟩ : Region) ∈ σ.rd) (hXf : X.toNat + 3 * p.n ≤ 2 ^ 64)
+    (hdis : Region.Disjoint ⟨X, 3 * p.n⟩ ⟨S, 2 ^ 16⟩) (hc : Clear (hole (σ.gpr .rsp)) σ) :
+    WP isa (proCode p) σ (KPro p σ S X) :=
+  WP.mono (WP.of_straight rfl (Setup.keyGenPro_inl p) hc (proFlat_ok hfs hn h8 hd hS hX hw hr hXf hdis))
+    fun _ ⟨_, hv, u, e, _, h⟩ => e ▸ h.patch hn (hc _ (List.mem_append_right _ hw)).symm hv u
 
 end VG.Proof.SlhDsa.X86_64.KeyGen

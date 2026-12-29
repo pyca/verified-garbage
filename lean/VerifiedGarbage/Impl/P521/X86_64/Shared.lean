@@ -94,11 +94,11 @@ def oneSite (l : List Instr) : Option (Nat × List Instr) :=
 
 /-- The functions but the selection. -/
 def noSel : List X86_64.Shared := [
-  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_add_mod_p", body := twoFn addMid, dirty := [.rcx, .rdx], like := two addMid 0 0 0 0,
     site := twoSite addMid },
-  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_sub_mod_p", body := twoFn subMid, dirty := [.rcx, .rdx], like := two subMid 0 0 0 0,
     site := twoSite subMid },
-  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit,
+  { name := "vg_p521_double_mod_p", body := oneFn, dirty := [.rcx, .rdx], like := one 0 0 0,
     site := oneSite },
   copyShared "vg_p521_copy" .rsi .rdx 9]
 

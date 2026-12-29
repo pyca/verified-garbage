@@ -160,28 +160,28 @@ def checks (um : Bool := false) : Prog isa := seqs ([
 def divQ : Prog isa := seqs [
   .block ctx, copy aDQ aD, copy aDD aQ, .block (clrLow aDD ++ divHdr aDQ aDR3 aDD aDT)]
 
-/-- `[j]`'s low `r11` bytes to `r10`, most significant first, masked by the
+/-- `[j]`'s low `r5` bytes to `r10`, most significant first, masked by the
 slot `sMask`. -/
 def store (j : Nat) : Prog isa := seqs [
-  .block (ptr .r1 j ++ [.dp .add .r1 .r1 (.reg .r11), .dp .sub .r1 .r1 (.imm 1), .mov .r0 (.reg .r10),
-    .mov .lr (.reg .r11)]),
+  .block (ptr .r1 j ++ [.dp .add .r1 .r1 (.reg .r5), .dp .sub .r1 .r1 (.imm 1), .mov .r0 (.reg .r10),
+    .mov .lr (.reg .r5)]),
   reverseBytes,
-  .block [.mov .r0 (.reg .r10), .mov .lr (.reg .r11), .ldr .r1 .r8 sMask, .mov .r2 (.imm 0),
+  .block [.mov .r0 (.reg .r10), .mov .lr (.reg .r5), .ldr .r1 .r8 sMask, .mov .r2 (.imm 0),
     .dp .sub .r2 .r2 (.reg .r1)],
   maskBytes]
 
 /-- The three results written out under the mask (`dp` in `r10`, `dq` in `r12`). -/
 def stores : Prog isa := seqs [
-  .block [.ldrSp .r11 20], store aDR2,
-  .block [.mov .r10 (.reg .r12), .ldrSp .r11 28], store aDR3,
-  .block [.ldrSp .r10 0, .ldrSp .r11 20], store 3,
+  .block [.ldrSp .r5 20], store aDR2,
+  .block [.mov .r10 (.reg .r12), .ldrSp .r5 28], store aDR3,
+  .block [.ldrSp .r10 0, .ldrSp .r5 20], store 3,
   .block [.ldr .r0 .r8 sMask]]
 
 /-! ## Balanced keys, by words -/
 
-/-- `KeyDiv.shape` with `n_len` into `r11`: Z exactly for a balanced key (`p_len` and
+/-- `KeyDiv.shape` with `n_len` into `r10`: Z exactly for a balanced key (`p_len` and
 `q_len` both `2 w` bytes, `w` even). -/
-def shapeCv : List Instr := .ldrSp .r11 12 :: KeyDiv.shape 20 28
+def shapeCv : List Instr := .ldrSp .r10 12 :: KeyDiv.shape 20 28
 
 /-- `[r] := [d] mod [aDD]` by words (`KeyDiv.divW`), `[aDD]` being `[d']` with its low bit
 cleared and its top word (of `w / 2`) made not zero (as it is for `p - 1` and `q - 1`

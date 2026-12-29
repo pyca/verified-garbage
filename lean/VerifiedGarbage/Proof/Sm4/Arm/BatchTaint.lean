@@ -29,8 +29,8 @@ open VG.Impl.Aes.Arm (sb movR)
 theorem groupHead_check : ∃ h, (taint.check (Taint.ofRegs [.r7, .r8])
     (.seq BatchCtr.count (.seq BatchCtr.fill BatchCtr.crypt)) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r11])
-    (.seq BatchCtr.xorGroup (.block [.subs .r7 .r7 (.reg .r11)])) h).isSome = true := ⟨_, by taint_decide⟩
+theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r10])
+    (.seq BatchCtr.xorGroup (.block [.subs .r7 .r7 (.reg .r10)])) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem proHead_check : ∃ h, (taint.check (argTaint [.r0, .r1, .r2, .r3] 4)
     (.seq (.block BatchCtr.entry) BatchCtr.prepare) h).isSome = true := ⟨_, by taint_decide⟩

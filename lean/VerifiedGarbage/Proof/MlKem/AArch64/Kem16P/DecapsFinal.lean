@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Lit
 import VerifiedGarbage.Proof.MlKem.Bits
 public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Impl.MlKem.AArch64.Kem16P

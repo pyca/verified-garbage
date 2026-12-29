@@ -85,11 +85,11 @@ def cnt1 : Instr := .dp .add .lr .r9 (.imm 1)
 /-- `[o] := 0`, `k + 1` words. -/
 def zero1 (o : Nat) : Prog isa := .seq (.block (ptr .r0 o ++ [cnt1, .mov .r3 (.imm 0)])) zero
 
-/-- `[o] := [a] - [b]`, `k + 1` words, the borrow out in `r11`. -/
+/-- `[o] := [a] - [b]`, `k + 1` words, the borrow out in `r5`. -/
 def sub1 (o a b : Nat) : Prog isa :=
-  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ [cnt1, .mov .r11 (.imm 0)])) subRow
+  .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ [cnt1, .mov .r5 (.imm 0)])) subRow
 
-/-- `[o] := [b]` if `r11` is 1, else `[a]`: `k + 1` words, or `k` with `low`. -/
+/-- `[o] := [b]` if `r5` is 1, else `[a]`: `k + 1` words, or `k` with `low`. -/
 def sel1 (o a b : Nat) (low : Bool := false) : Prog isa :=
   .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 b ++ [if low then .mov .lr (.reg .r9) else cnt1]))
     selectRow
@@ -97,7 +97,7 @@ def sel1 (o a b : Nat) (low : Bool := false) : Prog isa :=
 /-- `[o] := [a]`, `k + 1` words, or `k` with `low`. -/
 def copy1 (o a : Nat) (low : Bool := false) : Prog isa :=
   .seq (.block (ptr .r0 o ++ ptr .r10 a ++ ptr .r12 a ++
-    [if low then .mov .lr (.reg .r9) else cnt1, .mov .r11 (.imm 0)])) copyWords
+    [if low then .mov .lr (.reg .r9) else cnt1, .mov .r5 (.imm 0)])) copyWords
 
 /-- Word `k` of `[o]` := 0. -/
 def topZero (o : Nat) : List Instr :=
@@ -105,17 +105,12 @@ def topZero (o : Nat) : List Instr :=
 
 /-! ## The divsteps -/
 
-/-- `wstep` on `δ, f, g, u, v, q, r` in `r0, r1, r2, r3, r4, r5, r10`, with
-`B` in `r11`, `S` in `r12` and `lr` scratch. -/
+/-- `wstep` on `δ, f, g, u, v, q, r` in `r0, r1, r2, r3, r4, r5, r10`, with `S` in `r12` and the
+multiple (`0`, `1` or `-1`) of `f`'s row added to `g`'s in `lr`. -/
 def wstepI : List Instr :=
-  [.dp .and .r11 .r2 (.imm 1), .dp .sub .r11 .r11 (.shifted .r11 .lsl 1),
-   .mov .r12 (.shifted .r0 .lsr 31), .dp .sub .r12 .r12 (.imm 1), .dp .and .r12 .r12 (.reg .r11),
-   .dp .eor .lr .r1 (.reg .r12), .dp .sub .lr .lr (.reg .r12), .dp .and .lr .lr (.reg .r11),
-   .dp .add .r2 .r2 (.reg .lr),
-   .dp .eor .lr .r3 (.reg .r12), .dp .sub .lr .lr (.reg .r12), .dp .and .lr .lr (.reg .r11),
-   .dp .add .r5 .r5 (.reg .lr),
-   .dp .eor .lr .r4 (.reg .r12), .dp .sub .lr .lr (.reg .r12), .dp .and .lr .lr (.reg .r11),
-   .dp .add .r10 .r10 (.reg .lr),
+  [.mov .r12 (.shifted .r0 .lsr 31), .dp .sub .r12 .r12 (.imm 1), .dp .and .lr .r2 (.imm 1),
+   .mul .r12 .r12 .lr, .dp .add .lr .lr (.shifted .r12 .lsl 1),
+   .mla .r2 .lr .r1 .r2, .mla .r5 .lr .r3 .r5, .mla .r10 .lr .r4 .r10,
    .dp .eor .r0 .r0 (.reg .r12), .dp .sub .r0 .r0 (.reg .r12), .dp .add .r0 .r0 (.imm 2),
    .dp .and .lr .r2 (.reg .r12), .dp .add .r1 .r1 (.reg .lr),
    .mov .r2 (.shifted .r2 .lsr 1),
@@ -123,7 +118,7 @@ def wstepI : List Instr :=
    .dp .and .lr .r10 (.reg .r12), .dp .add .r4 .r4 (.reg .lr), .mov .r4 (.shifted .r4 .lsl 1)]
 
 /-- One divstep, counted down in the low bits of `r6`. -/
-def wbody : List Instr := wstepI ++ [.dp .sub .r6 .r6 (.imm 1), .dp .and .r11 .r6 (.imm 31), .cmp .r11 (.imm 0)]
+def wbody : List Instr := wstepI ++ [.dp .sub .r6 .r6 (.imm 1), .dp .and .lr .r6 (.imm 31), .cmp .lr (.imm 0)]
 
 /-- The window loaded: `δ`, the low words of `f` and `g`, the identity, and 30 steps in `r6`. -/
 def wload : List Instr :=
@@ -155,10 +150,11 @@ The scratch is array `bT1` (`r12`), which the batches alone use: coefficient `t`
 magnitude's low and high halves; the rows' corrections at 88 and 92 and their starting carries at
 100 and 104. It needs `W ≥ 8`: 27 words of the four arrays from `bT1`.
 
-The terms need every register but `r8`, so a pass keeps nothing public in memory, which the
-constant-time analysis could not follow: `lr` holds the words left below the batches left
-(`r6`), and after the pass `r6` comes back from `lr`, `r7` (the stride) from the rows' pointers,
-which are a stride apart, and `r9` (`k`) from `r0`'s offset in its array. -/
+The terms need every register but `r8`, which over `(d, e)` is the pointer to `m`, so a pass keeps
+nothing public in memory, which the constant-time analysis could not follow: `lr` holds the words
+left below the batches left (`r6`), and after the pass `r6` comes back from `lr`, `r7` (the stride)
+from the rows' pointers, which are a stride apart, `r9` (`k`) from `r0`'s offset in its array, and
+`r8` from the scratch's address `r12`. -/
 
 /-- Coefficient `t`'s scratch: its sign mask, then its magnitude's halves at `+ 4` and `+ 8`. -/
 def coefOff (t : Nat) : Nat := 16 + 12 * t
@@ -263,28 +259,34 @@ def fgPass (um : Bool := false) : Prog isa := seqs [
 starting carry added to the row's: `md = md₀ - ((md₀ - np (c₁ d₀ + c₂ e₀)) mod 2^30)` for
 `md₀ = (d < 0 ? c₁ : 0) + (e < 0 ? c₂ : 0)` and `np = -m⁻¹` (`sB`). -/
 def mdPrep (c₁ c₂ : Coef) (t row : Nat) : List Instr :=
-  topMask bD ++ ldCoef c₁ ++ [.dp .and .r0 .r1 (.reg .r5)] ++ ptr .r3 bD ++ [.ldr .r3 .r3 0, .mul .r11 .r1 .r3] ++
+  topMask bD ++ ldCoef c₁ ++ [.dp .and .r0 .r1 (.reg .r5)] ++ ptr .r3 bD ++ [.ldr .r3 .r3 0, .mul .r10 .r1 .r3] ++
   topMask bE ++ ldCoef c₂ ++ [.dp .and .r4 .r1 (.reg .r5), .dp .add .r0 .r0 (.reg .r4)] ++ ptr .r3 bE ++
-  [.ldr .r3 .r3 0, .mla .r11 .r1 .r3 .r11, .ldr .r3 .r8 sB, .mul .r11 .r11 .r3, .dp .sub .r11 .r0 (.reg .r11),
-   .dp .bic .r11 .r11 (.imm 0xC0000000), .dp .sub .r1 .r0 (.reg .r11)] ++
+  [.ldr .r3 .r3 0, .mla .r10 .r1 .r3 .r10, .ldr .r3 .r8 sB, .mul .r10 .r10 .r3, .dp .sub .r10 .r0 (.reg .r10),
+   .dp .bic .r10 .r10 (.imm 0xC0000000), .dp .sub .r1 .r0 (.reg .r10)] ++
   coefStore t ++
   [.dp .and .r3 .r1 (.reg .r2), .ldr .r4 .r12 (corrOff row), .dp .add .r4 .r4 (.reg .r3),
    .str .r4 .r12 (corrOff row), .ldr .r4 .r12 (carryOff row), .dp .add .r4 .r4 (.reg .r3),
    .str .r4 .r12 (carryOff row)]
 
-/-- The two rows' words `0` or `i` over `[r0]`, `[r1]` and `m` at `[r11]`. -/
+/-- `r8` back from the scratch's address and the rows' pointers, a stride apart: `r12 - hdr - bT1 (r1 - r0)`,
+`11 = 8 + 2 + 1`. -/
+def base : List Instr :=
+  [.dp .sub .r7 .r1 (.reg .r0), .dp .sub .r8 .r12 (.imm 160), .dp .sub .r8 .r8 (.shifted .r7 .lsl 3),
+   .dp .sub .r8 .r8 (.shifted .r7 .lsl 1), .dp .sub .r8 .r8 (.reg .r7)]
+
+/-- The two rows' words `0` or `i` over `[r0]`, `[r1]` and `m` at `[r8]`. -/
 def deTerms (zo : Nat) (um : Bool := false) : List Instr :=
-  fgTerms zo um ++ term .r11 zo 4 .r2 .r3 um ++ term .r11 zo 5 .r4 .r5 um
+  fgTerms zo um ++ term .r8 zo 4 .r2 .r3 um ++ term .r8 zo 5 .r4 .r5 um
 
 /-- `(d, e) := ((u d + v e + md₁ m) / 2^30, (q d + r e + md₂ m) / 2^30)`. -/
 def dePass (um : Bool := false) : Prog isa := seqs [
   .block (spill ++ rowPrep bD bE cU cV 0 1 0 ++ rowPrep bD bE cQ cR 2 3 1 ++
     mdPrep cU cV 4 0 ++ mdPrep cQ cR 5 1 ++
     [.ldr .r2 .r12 (carryOff 0), .mov .r3 (.imm 0), .ldr .r4 .r12 (carryOff 1), .mov .r5 (.imm 0)] ++
-    ptr .r0 bD ++ ptr .r1 bE ++ ptr .r11 bP ++ deTerms 0 um ++ out0 .r0 .r2 .r3 ++ out0 .r1 .r4 .r5),
+    ptr .r0 bD ++ ptr .r1 bE ++ ptr .r10 bP ++ [.mov .r8 (.reg .r10)] ++ deTerms 0 um ++ out0 .r0 .r2 .r3 ++ out0 .r1 .r4 .r5),
   .loop (.block (deTerms 4 um ++ outW .r0 .r2 .r3 ++ outW .r1 .r4 .r5 ++
-    [.dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4), .dp .add .r11 .r11 (.imm 4)] ++ wordDone)) .ne,
-  .block (outTop .r0 .r2 0 ++ outTop .r1 .r4 1 ++ restore [2, 1])]
+    [.dp .add .r0 .r0 (.imm 4), .dp .add .r1 .r1 (.imm 4), .dp .add .r8 .r8 (.imm 4)] ++ wordDone)) .ne,
+  .block (outTop .r0 .r2 0 ++ outTop .r1 .r4 1 ++ base ++ restore [2, 1])]
 
 def update (um : Bool := false) : Prog isa := seqs [fgPass um, dePass um, .block [.subs .r6 .r6 (.imm 32)]]
 
@@ -308,7 +310,7 @@ def start : List Instr :=
 `a` (`-m` in `bA1`), `d = 0`, `e = 1`, `[bZ] = 0`. -/
 def init : Prog isa := seqs [
   copy1 bP aM true, .block (topZero bP), .block (topZero 0), zero1 bT1, sub1 bA1 bT1 bP,
-  .block (ptr .r0 0 ++ [.ldr .r1 .r0 0, .mvn .r1 (.reg .r1), .dp .and .r11 .r1 (.imm 1)]),
+  .block (ptr .r0 0 ++ [.ldr .r1 .r0 0, .mvn .r1 (.reg .r1), .dp .and .r5 .r1 (.imm 1)]),
   sel1 bT2 bT1 bA1, sub1 bG 0 bT2, copy1 bF bP, zero1 bZ, zero1 bD, zero1 bE,
   .block (setOne bE ++ negInv ++ start)]
 
@@ -318,13 +320,13 @@ def init : Prog isa := seqs [
 def zeroW (o : Nat) : Prog isa :=
   .seq (.block (ptr .r0 o ++ [.mov .lr (.shifted .r7 .lsr 2), .dp .sub .lr .lr (.imm 2), .mov .r3 (.imm 0)])) zero
 
-/-- `r11` := the sign bit of `f`. -/
+/-- `r5` := the sign bit of `f`. -/
 def fSign : List Instr :=
-  ptr .r12 bF ++ [.dp .add .r12 .r12 (.shifted .r9 .lsl 2), .ldr .r1 .r12 0, .mov .r11 (.shifted .r1 .lsr 31)]
+  ptr .r12 bF ++ [.dp .add .r12 .r12 (.shifted .r9 .lsl 2), .ldr .r1 .r12 0, .mov .r5 (.shifted .r1 .lsr 31)]
 
-/-- `r11 :=` the sign bit of `[a]`'s word `k`. -/
+/-- `r5 :=` the sign bit of `[a]`'s word `k`. -/
 def signTop (a : Nat) : List Instr :=
-  ptr .r12 a ++ [.dp .add .r12 .r12 (.shifted .r9 .lsl 2), .ldr .r1 .r12 0, .mov .r11 (.shifted .r1 .lsr 31)]
+  ptr .r12 a ++ [.dp .add .r12 .r12 (.shifted .r9 .lsl 2), .ldr .r1 .r12 0, .mov .r5 (.shifted .r1 .lsr 31)]
 
 /-- `[1] = |f|` and `[3] = ±d mod m` from `d ∈ (-2m, m)`: `m` added where `d` is negative, the
 sign of `f` applied, `m` added again where negative; each `k` words of zeros to the width. -/

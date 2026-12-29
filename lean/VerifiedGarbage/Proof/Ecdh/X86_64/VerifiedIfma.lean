@@ -147,37 +147,15 @@ theorem ecdh_ct_ifma : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP2
       · exact h0)
     rfl (by taint_decide)
 
-/-! ## The contract with 16 bytes of stack
-
-The code uses 8, for its calls' return address; clearing the vector registers at the level `evex`
-(`Impl.Scrub.X86_64.scrubAll`) needs 16. -/
-
-theorem implies16 :
-    ecdhX86_64.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
-  implies.stack_abi (by
-    sig_implies_sat [Spec.EcKey.P256.inst, Spec.Ecdh.Instance.exchangeContract,
-      Spec.Ecdh.Instance.exchangeSig, Spec.P256.curve, Spec.EcKey.scratchWords, X86_64.abi,
-      X86_64.argRegs, satState] [satState] using satState)
-
-/-- The output is apart from the calls' return address. -/
-theorem ecdh_patch16 (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16).pre s)
-    (hp : ecdhX86_64.post s b) : ecdhX86_64.post s (b.patch (hole (s.gpr .rsp)) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies16.pre s hs
-  have hb := Clear.wr_bytes (Sig.clear_of_pre16 hs) (p := s.gpr .rdi) (n := 32)
-    (by rw [hwr]; simp) (by decide)
-  simpa only [ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
-
 theorem ecdh_verified_ifma (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    Verified X86_64.target exchangeP256Ifma
+    Verified X86_64.target exchangeP256IfmaS
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
-  Verified.of_inline_ct (by lit_decide) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma implies16
-    (fun _ h => Sig.clear_of_pre16 h) ecdh_patch16
+  ecdhS_verified (by lit_decide) (by lit_decide : exchangeP256IfmaS.InlineOkN 2 = true) (ecdh_x86_ifma hL hI hO hK) ecdh_ct_ifma
 
 /-! ## Without secret residue -/
 
-theorem exchangeIfma_codeSp : exchangeP256Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem exchangeIfma_codeSp : exchangeP256IfmaS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ecdh_p256_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Ifma`), its cleanup
@@ -187,7 +165,7 @@ theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve) (hI : 
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma.body
       (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
-    { code := exchangeP256Ifma
+    { code := exchangeP256IfmaS
       stack := 16
       verified := ecdh_verified_ifma hL hI hO hK
       spSafe := exchangeIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
@@ -196,7 +174,7 @@ theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve) (hI : 
 theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
     VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Ifma (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := exchangeP256Ifma) (n := 16) (exchangeIfma_scrubbed.body hL hI hO hK)
+  X86_64.Scrub.framed_scrubKs (c := exchangeP256IfmaS) (n := 16) (exchangeIfma_scrubbed.body hL hI hO hK)
     ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

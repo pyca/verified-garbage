@@ -195,7 +195,7 @@ theorem VC.keep {p : Params} {STK : Nat} {σ s s' : State} (h : VC p kf STK σ s
 /-! ## The prologue -/
 
 theorem vpro_ok {p : Params} (hF : VFacts p kf) {STK : Nat} (hSTK : 8 ≤ STK) {σ : State} (hp : VPre p kf STK σ) :
-    WP isa (.block pro) σ fun s => VC0 p kf STK σ s ∧ s.gpr .r11 = 1 ∧
+    WP isa (.block pro) σ fun s => VC0 p kf STK σ s ∧ s.gpr .r9 = 1 ∧
       Frame [(vlay p kf STK σ).R 0 840 36] σ.mem s.mem := by
   have hL := vlay_ok hp
   have hl := hF.l
@@ -273,7 +273,7 @@ theorem vpro_ok {p : Params} (hF : VFacts p kf) {STK : Nat} (hSTK : 8 ≤ STK) {
 
 /-- The prologue, the load of `cache` into `r8`, and `pk` in `r10` too. -/
 theorem vproC_ok {p : Params} (hF : VFacts p kf) {STK : Nat} (hSTK : 8 ≤ STK) {σ : State} (hp : VPre p kf STK σ) :
-    WP isa (.block (pro ++ ([.ldrSp .r8 0, .mov .r10 (.reg .r4)] : List Instr))) σ fun s => VC p kf STK σ s ∧ s.gpr .r11 = 1 := by
+    WP isa (.block (pro ++ ([.ldrSp .r8 0, .mov .r10 (.reg .r4)] : List Instr))) σ fun s => VC p kf STK σ s ∧ s.gpr .r9 = 1 := by
   rw [WP.block_append_iff]
   refine WP.mono (vpro_ok hF hSTK hp) fun s₁ ⟨h0, h11, fr⟩ => ?_
   have hL := vlay_ok hp
@@ -321,7 +321,7 @@ theorem ldrSp_trace {r d b : Reg} {off : Nat} {s u : State} {a : List Leak}
     exact h.2.symm
 
 theorem vpro_piece {p : Params} (hF : VFacts p kf) {STK : Nat} (hSTK : 8 ≤ STK) :
-    VPiece p kf STK (fun σ s => s = σ) (fun σ s => VC p kf STK σ s ∧ s.gpr .r11 = 1)
+    VPiece p kf STK (fun σ s => s = σ) (fun σ s => VC p kf STK σ s ∧ s.gpr .r9 = 1)
       (.block (pro ++ ([.ldrSp .r8 0, .mov .r10 (.reg .r4)] : List Instr))) := by
   refine ⟨fun σ s hp hs => by subst hs; exact vproC_ok hF hSTK hp, ?_⟩
   intro s₁ s₂ t₁ t₂ s₁' s₂' hr e₁ e₂

@@ -67,7 +67,7 @@ theorem changes_sub_scr {p : Params} (hn : p.n ≤ 32) (S : Addr) :
 
 /-- The loop of `pathBody`, from height 0: the root the authentication path
 gives, from the node first in lane 0 of `A`'s message. -/
-theorem pathLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem pathLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Verify.VFns} {K : Nat} (T : ThashImpl p.family p.n K) (hK : 0 < K) (ht : f.t1 = T.code)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen : p.len * p.n < 2 ^ 31)
     (hhp : 0 < p.hp) (hhp' : p.hp < 63) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx : Nat} {pkSeed a16 : List Byte} (hidx : idx < 2 ^ 32)
@@ -111,7 +111,7 @@ theorem pathLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
   have henvt := Env.of_frame hn32 henv (ft.sub (chFrame_sub p S _ stack)) hstk
   have hzn : p.len * p.n + z * p.n + p.n ≤ p.xmssSigLen := by
     rw [hxs, Nat.add_mul, Nat.add_assoc, ← Nat.succ_mul]; exact Nat.add_le_add_left (Nat.mul_le_mul_right _ hz) _
-  refine pathBody_ok T ht hn hfam hlen hhp' hst hs63 hidx hz (by rw [gt _ hbxcs, hbx]) (by rw [gt _ h12cs, h12])
+  refine pathBody_ok T hK ht hn hfam hlen hhp' hst hs63 hidx hz (by rw [gt _ hbxcs, hbx]) (by rw [gt _ h12cs, h12])
     (by rw [gt _ h13cs, h13]) vt (by rw [wt]; exact hw) hS (by rw [spt]; exact hstk) henvt
     (fun j hj => ⟨_, List.mem_append_left _ (by rw [rt]; exact hsr), by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]

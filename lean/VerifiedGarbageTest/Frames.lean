@@ -422,7 +422,7 @@ def a64Set : AArch64.Instr := .addSp .x29 0
 
 /-- Decides `a64Safe` of code written out. -/
 local macro "a64_safe" : tactic =>
-  `(tactic| simp [a64Safe, a64Rec, a64Set, Code.fpSafe, AArch64.isa, AArch64.Instr.usesFp, AArch64.Reg.isFp, AArch64.dstOf])
+  `(tactic| (simp only [a64Safe, a64Rec, a64Set, Code.fpSafe]; decide))
 
 example : a64Safe (a64Rec (.block [a64Set])) := by a64_safe
 example : a64Safe (a64Rec (.seq (.block [a64Set, .addSp .x0 0]) (.block []))) := by a64_safe
@@ -454,7 +454,9 @@ example : ¬ a64Safe (.frame (.strLrPre 32) (.block [.subSp .x29 8]) (.ldrLrPost
 
 /-- `FpSafe` of code with a record. -/
 example (k : Contract AArch64.isa) : FpSafe AArch64.isa (a64Rec (.block [a64Set])) k where
-  sets := by simp [a64Rec, a64Set, Code.fpSafe, AArch64.isa]
+  sets := by
+    simp only [a64Rec, a64Set, Code.fpSafe]
+    exact ⟨trivial, trivial, (nomatch ·), (ite_eq_left trivial).mpr trivial, fun _ h => nomatch h⟩
   kept s t s' _ e := by
     cases e with | frame hpush hbody hpop =>
     cases hbody with | block hb =>

@@ -26,13 +26,12 @@ mov r0, r12
 movw r1, #1502
 bl {vg_dsa_context_48}
 mov r12, r4
-mov r11, r12
+mov r10, r12
 mov r0, r12
 bl {vg_dsa_pow_table_48}
-mov r12, r11
-movw lr, #712
+mov r12, r10
+movw lr, #2848
 20:
-mov r11, #4
 21:
 movw r10, #1040
 add r10, r12, r10
@@ -259,7 +258,9 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
 bne 29b
-subs r11, r11, #1
+sub lr, lr, #1
+and r4, lr, #3
+cmp r4, #0
 bne 21b
 movw r1, #4568
 add r1, r12, r1
@@ -1245,7 +1246,7 @@ add r8, r8, #4
 add r1, r1, #4
 cmp r8, r9
 bne 233b
-subs lr, lr, #1
+cmp lr, #0
 bne 20b
 movw r10, #1040
 add r10, r12, r10

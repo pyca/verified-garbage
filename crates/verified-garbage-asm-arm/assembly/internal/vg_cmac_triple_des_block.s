@@ -210,10 +210,9 @@ vg_cmac_triple_des_block:
 	movw r6, #16384
 	and r2, r6, r1, ror #29
 	eor r8, r8, r2
-	mov r12, #3
+	mov r12, #48
 	mov lr, #8
 20:
-	mov r11, #16
 21:
 	movw r6, #0
 	movt r6, #252
@@ -1058,7 +1057,9 @@ vg_cmac_triple_des_block:
 	mov r8, r7
 	mov r7, r0
 	add r9, r9, lr
-	subs r11, r11, #1
+	sub r12, r12, #1
+	lsl r0, r12, #28
+	cmp r0, #0
 	bne 21b
 	mov r0, #128
 	sub r0, r0, lr
@@ -1068,7 +1069,7 @@ vg_cmac_triple_des_block:
 	mov r0, r7
 	mov r7, r8
 	mov r8, r0
-	subs r12, r12, #1
+	cmp r12, #0
 	bne 20b
 	sub r9, r9, #504
 	movw r6, #1024

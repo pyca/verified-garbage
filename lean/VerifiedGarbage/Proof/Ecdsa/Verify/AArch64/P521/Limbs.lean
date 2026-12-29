@@ -13,6 +13,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.AbiOnce
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Abi
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.Block
@@ -339,6 +340,8 @@ structure P3 (p : Pm) (x t : State) : Prop where
   h : Hf p t
 
 abbrev tableV : Prog isa := table cV 8 WS AT invert ZI
+
+materialize_code tableV
 
 theorem area_fixed : FixedOk cV AW := by unfold FixedOk; decide
 
@@ -697,6 +700,9 @@ theorem final_of (hq : BaseCfgOk cV) {s₀ s t : State} {base : Addr} {g : Reg �
     f.k.trans h.k, f.x⟩
 
 /-! The code before the sum and after it runs as a function (`P521Window.part`), from a state with the same arguments. -/
+
+materialize_code before
+materialize_code tailV := Impl.Ecdsa.Verify.AArch64.Cfg.tail cV
 
 theorem before_v21 : (instrs before).all (fun i => !vclobbers i .v21) = true := by
   rw [← Code.allInstrs_eq]; lit_decide

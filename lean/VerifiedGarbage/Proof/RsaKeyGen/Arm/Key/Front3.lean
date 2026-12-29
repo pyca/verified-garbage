@@ -113,16 +113,16 @@ section
 variable {P : KP} {E : State → Prop} {A : State → Nat → Nat} {L : List Nat} {V : State → Nat → Nat}
   {LS : List Nat}
 
-/-- `r11 := 0`. -/
-theorem St.pmov11 : VP (St P E A L V LS) (.block [.mov .r11 (.imm 0)])
-    (fun σ s => St P E A L V LS σ s ∧ s.gpr .r11 = 0) :=
+/-- `r5 := 0`. -/
+theorem St.pmov11 : VP (St P E A L V LS) (.block [.mov .r5 (.imm 0)])
+    (fun σ s => St P E A L V LS σ s ∧ s.gpr .r5 = 0) :=
   VP.kv mov11_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hw⟩ =>
-    wp_mov (op2_imm (by decide)) fun t u => WP.block_nil ⟨⟨e, h.of_rest (u.rest (ws := [.r11]) (by simp)) u.mem,
+    wp_mov (op2_imm (by decide)) fun t u => WP.block_nil ⟨⟨e, h.of_rest (u.rest (ws := [.r5]) (by simp)) u.mem,
       hw.of_upd u (by decide) (by decide) (by decide)⟩, u.gpr⟩
 
-/-- `half aTmp2` with `r11 = 0`: `[aTmp2] := [aTmp2] / 2`. -/
+/-- `half aTmp2` with `r5 = 0`: `[aTmp2] := [aTmp2] / 2`. -/
 theorem St.phalfT2 (h2 : aTmp2 ∈ L) :
-    VP (fun σ s => St P E A L V LS σ s ∧ s.gpr .r11 = 0) (half aTmp2)
+    VP (fun σ s => St P E A L V LS σ s ∧ s.gpr .r5 = 0) (half aTmp2)
       (St P E (fun σ => upd (A σ) aTmp2 (A σ aTmp2 / 2)) (aTmp2 :: L) V LS) :=
   VP.kv halfT2_taint (fun _ _ h => h.1.2.2) fun σ s ⟨⟨e, h, hw⟩, r11⟩ =>
     WP.mono (half_ok hw (j := aTmp2) (by decide) (by decide) (by rw [r11]; decide)) fun t ⟨ht, k, v, r⟩ =>

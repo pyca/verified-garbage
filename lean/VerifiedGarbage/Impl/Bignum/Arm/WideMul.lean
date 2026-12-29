@@ -17,25 +17,25 @@ baseline, including cores with early-terminating long multiplication.
 namespace VG.Impl.Bignum.Arm
 open VG.Arm
 
-/-- Split `r1` and `r2` into half words: `r3`, `r4` and `r5`, `r6`.
+/-- Split `r1` and `r2` into half words: `r3`, `r4` and `r8`, `r6`.
 `r9` holds the mask `0xffff`. -/
 def splitWords : List Instr :=
   [.movw .r9 0xffff,
     .dp .and .r3 .r1 (.reg .r9), .mov .r4 (.shifted .r1 .lsr 16),
-    .dp .and .r5 .r2 (.reg .r9), .mov .r6 (.shifted .r2 .lsr 16)]
+    .dp .and .r8 .r2 (.reg .r9), .mov .r6 (.shifted .r2 .lsr 16)]
 
 /-- Low product and the first cross product, including the low product's
 carry. The addition fits in one word. -/
 def lowProduct : List Instr :=
-  [.mul .r7 .r3 .r5, .mul .r8 .r4 .r5,
+  [.mul .r7 .r3 .r8, .mul .r8 .r4 .r8,
     .dp .add .r8 .r8 (.shifted .r7 .lsr 16)]
 
 /-- High product and the second cross product, including the low half of
 the first cross product. Both additions fit in one word. -/
 def crossProduct : List Instr :=
-  [.dp .and .r5 .r8 (.reg .r9), .mul .r4 .r4 .r6,
-    .dp .add .r4 .r4 (.shifted .r8 .lsr 16),
-    .mul .r3 .r3 .r6, .dp .add .r3 .r3 (.reg .r5)]
+  [.mul .r4 .r4 .r6, .dp .add .r4 .r4 (.shifted .r8 .lsr 16),
+    .dp .and .r8 .r8 (.reg .r9),
+    .mul .r3 .r3 .r6, .dp .add .r3 .r3 (.reg .r8)]
 
 /-- Finish the high word and assemble the low word. -/
 def packProduct : List Instr :=
@@ -43,7 +43,7 @@ def packProduct : List Instr :=
     .dp .and .r7 .r7 (.reg .r9),
     .dp .add .r3 .r7 (.shifted .r3 .lsl 16)]
 
-/-- `r4:r3 = r1 * r2`, preserving all other registers except `r5`–`r9`.
+/-- `r4:r3 = r1 * r2`, preserving all other registers except `r6`–`r9`.
 No memory access, flag modification, stack use or branch. -/
 def wideMul : List Instr := splitWords ++ lowProduct ++ crossProduct ++ packProduct
 

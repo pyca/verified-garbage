@@ -302,11 +302,22 @@ bx lr
 /// * `state` must be valid for reads and writes of 192 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #288
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+sub sp, sp, #288
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -461,6 +472,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -480,11 +493,20 @@ bx lr
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #288
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #288
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -557,52 +579,52 @@ mov r7, #0
 subs r8, r8, #1
 beq 20b
 ldr r9, [r0, #0]
-ldr r10, [r0, #4]
-rev r10, r10
+ldr r12, [r0, #4]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #0]
+str r12, [r6, #0]
 str r9, [r6, #4]
 ldr r9, [r0, #8]
-ldr r10, [r0, #12]
-rev r10, r10
+ldr r12, [r0, #12]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #8]
+str r12, [r6, #8]
 str r9, [r6, #12]
 ldr r9, [r0, #16]
-ldr r10, [r0, #20]
-rev r10, r10
+ldr r12, [r0, #20]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #16]
+str r12, [r6, #16]
 str r9, [r6, #20]
 ldr r9, [r0, #24]
-ldr r10, [r0, #28]
-rev r10, r10
+ldr r12, [r0, #28]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #24]
+str r12, [r6, #24]
 str r9, [r6, #28]
 ldr r9, [r0, #32]
-ldr r10, [r0, #36]
-rev r10, r10
+ldr r12, [r0, #36]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #32]
+str r12, [r6, #32]
 str r9, [r6, #36]
 ldr r9, [r0, #40]
-ldr r10, [r0, #44]
-rev r10, r10
+ldr r12, [r0, #44]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #40]
+str r12, [r6, #40]
 str r9, [r6, #44]
 ldr r9, [r0, #48]
-ldr r10, [r0, #52]
-rev r10, r10
+ldr r12, [r0, #52]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #48]
+str r12, [r6, #48]
 str r9, [r6, #52]
 ldr r9, [r0, #56]
-ldr r10, [r0, #60]
-rev r10, r10
+ldr r12, [r0, #60]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #56]
+str r12, [r6, #56]
 str r9, [r6, #60]
 ldr r4, [r3, #224]
 ldr r5, [r3, #228]
@@ -639,6 +661,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -658,11 +682,20 @@ bx lr
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #288
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #288
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -735,40 +768,40 @@ mov r7, #0
 subs r8, r8, #1
 beq 20b
 ldr r9, [r0, #0]
-ldr r10, [r0, #4]
-rev r10, r10
+ldr r12, [r0, #4]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #0]
+str r12, [r6, #0]
 str r9, [r6, #4]
 ldr r9, [r0, #8]
-ldr r10, [r0, #12]
-rev r10, r10
+ldr r12, [r0, #12]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #8]
+str r12, [r6, #8]
 str r9, [r6, #12]
 ldr r9, [r0, #16]
-ldr r10, [r0, #20]
-rev r10, r10
+ldr r12, [r0, #20]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #16]
+str r12, [r6, #16]
 str r9, [r6, #20]
 ldr r9, [r0, #24]
-ldr r10, [r0, #28]
-rev r10, r10
+ldr r12, [r0, #28]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #24]
+str r12, [r6, #24]
 str r9, [r6, #28]
 ldr r9, [r0, #32]
-ldr r10, [r0, #36]
-rev r10, r10
+ldr r12, [r0, #36]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #32]
+str r12, [r6, #32]
 str r9, [r6, #36]
 ldr r9, [r0, #40]
-ldr r10, [r0, #44]
-rev r10, r10
+ldr r12, [r0, #44]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #40]
+str r12, [r6, #40]
 str r9, [r6, #44]
 ldr r4, [r3, #224]
 ldr r5, [r3, #228]
@@ -805,6 +838,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -824,11 +859,20 @@ bx lr
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #288
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #288
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -901,28 +945,28 @@ mov r7, #0
 subs r8, r8, #1
 beq 20b
 ldr r9, [r0, #0]
-ldr r10, [r0, #4]
-rev r10, r10
+ldr r12, [r0, #4]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #0]
+str r12, [r6, #0]
 str r9, [r6, #4]
 ldr r9, [r0, #8]
-ldr r10, [r0, #12]
-rev r10, r10
+ldr r12, [r0, #12]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #8]
+str r12, [r6, #8]
 str r9, [r6, #12]
 ldr r9, [r0, #16]
-ldr r10, [r0, #20]
-rev r10, r10
+ldr r12, [r0, #20]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #16]
+str r12, [r6, #16]
 str r9, [r6, #20]
 ldr r9, [r0, #24]
-ldr r10, [r0, #28]
-rev r10, r10
+ldr r12, [r0, #28]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #24]
+str r12, [r6, #24]
 str r9, [r6, #28]
 ldr r4, [r3, #224]
 ldr r5, [r3, #228]
@@ -959,6 +1003,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -978,11 +1024,20 @@ bx lr
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #288
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #288
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1055,26 +1110,26 @@ mov r7, #0
 subs r8, r8, #1
 beq 20b
 ldr r9, [r0, #0]
-ldr r10, [r0, #4]
-rev r10, r10
+ldr r12, [r0, #4]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #0]
+str r12, [r6, #0]
 str r9, [r6, #4]
 ldr r9, [r0, #8]
-ldr r10, [r0, #12]
-rev r10, r10
+ldr r12, [r0, #12]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #8]
+str r12, [r6, #8]
 str r9, [r6, #12]
 ldr r9, [r0, #16]
-ldr r10, [r0, #20]
-rev r10, r10
+ldr r12, [r0, #20]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #16]
+str r12, [r6, #16]
 str r9, [r6, #20]
-ldr r10, [r0, #28]
-rev r10, r10
-str r10, [r6, #24]
+ldr r12, [r0, #28]
+rev r12, r12
+str r12, [r6, #24]
 ldr r4, [r3, #224]
 ldr r5, [r3, #228]
 ldr r6, [r3, #232]
@@ -1110,6 +1165,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -1127,11 +1184,13 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #568
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #568
 ldr r12, [sp]
 mov r12, #0
 add r3, sp, #0
@@ -1142,21 +1201,20 @@ str r6, [r12, #280]
 str r7, [r12, #284]
 str r8, [r12, #288]
 str r9, [r12, #292]
-str r10, [r12, #296]
+str r11, [r12, #296]
 str lr, [r12, #300]
-str r11, [r12, #304]
-mov r11, r12
+str r10, [r12, #304]
+mov r10, r12
 mov r8, r0
 mov r9, r1
 mov r5, r2
 movw r12, #308
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_sha384_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -1166,30 +1224,30 @@ mov r0, r4
 mov r2, r9
 mov r3, #0
 movw r12, #500
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_sha512_finalize_scratch}
 ldr r1, [sp], #8
 mov r8, #0
 movw r9, #48
 20:
-add r2, r11, r8
+add r2, r10, r8
 ldrb r12, [r2, #500]
 add r2, r5, r8
 strb r12, [r2, #0]
 add r8, r8, #1
 subs r9, r9, #1
 bne 20b
-ldr r4, [r11, #272]
-ldr r5, [r11, #276]
-ldr r6, [r11, #280]
-ldr r7, [r11, #284]
-ldr r8, [r11, #288]
-ldr r9, [r11, #292]
-ldr r10, [r11, #296]
-ldr lr, [r11, #300]
-ldr r11, [r11, #304]
+ldr r4, [r10, #272]
+ldr r5, [r10, #276]
+ldr r6, [r10, #280]
+ldr r7, [r10, #284]
+ldr r8, [r10, #288]
+ldr r9, [r10, #292]
+ldr r11, [r10, #296]
+ldr lr, [r10, #300]
+ldr r10, [r10, #304]
 add sp, sp, #568
 sub sp, sp, #584
 ldr r12, [sp]
@@ -1218,6 +1276,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -1237,11 +1296,13 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #568
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #568
 ldr r12, [sp]
 mov r12, #0
 add r3, sp, #0
@@ -1252,21 +1313,20 @@ str r6, [r12, #280]
 str r7, [r12, #284]
 str r8, [r12, #288]
 str r9, [r12, #292]
-str r10, [r12, #296]
+str r11, [r12, #296]
 str lr, [r12, #300]
-str r11, [r12, #304]
-mov r11, r12
+str r10, [r12, #304]
+mov r10, r12
 mov r8, r0
 mov r9, r1
 mov r5, r2
 movw r12, #308
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_sha512_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -1276,30 +1336,30 @@ mov r0, r4
 mov r2, r9
 mov r3, #0
 movw r12, #500
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_sha512_finalize_scratch}
 ldr r1, [sp], #8
 mov r8, #0
 movw r9, #64
 20:
-add r2, r11, r8
+add r2, r10, r8
 ldrb r12, [r2, #500]
 add r2, r5, r8
 strb r12, [r2, #0]
 add r8, r8, #1
 subs r9, r9, #1
 bne 20b
-ldr r4, [r11, #272]
-ldr r5, [r11, #276]
-ldr r6, [r11, #280]
-ldr r7, [r11, #284]
-ldr r8, [r11, #288]
-ldr r9, [r11, #292]
-ldr r10, [r11, #296]
-ldr lr, [r11, #300]
-ldr r11, [r11, #304]
+ldr r4, [r10, #272]
+ldr r5, [r10, #276]
+ldr r6, [r10, #280]
+ldr r7, [r10, #284]
+ldr r8, [r10, #288]
+ldr r9, [r10, #292]
+ldr r11, [r10, #296]
+ldr lr, [r10, #300]
+ldr r10, [r10, #304]
 add sp, sp, #568
 sub sp, sp, #584
 ldr r12, [sp]
@@ -1328,6 +1388,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
@@ -1347,11 +1408,13 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #568
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #568
 ldr r12, [sp]
 mov r12, #0
 add r3, sp, #0
@@ -1362,21 +1425,20 @@ str r6, [r12, #280]
 str r7, [r12, #284]
 str r8, [r12, #288]
 str r9, [r12, #292]
-str r10, [r12, #296]
+str r11, [r12, #296]
 str lr, [r12, #300]
-str r11, [r12, #304]
-mov r11, r12
+str r10, [r12, #304]
+mov r10, r12
 mov r8, r0
 mov r9, r1
 mov r5, r2
 movw r12, #308
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_sha512_224_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -1386,30 +1448,30 @@ mov r0, r4
 mov r2, r9
 mov r3, #0
 movw r12, #500
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_sha512_finalize_scratch}
 ldr r1, [sp], #8
 mov r8, #0
 movw r9, #28
 20:
-add r2, r11, r8
+add r2, r10, r8
 ldrb r12, [r2, #500]
 add r2, r5, r8
 strb r12, [r2, #0]
 add r8, r8, #1
 subs r9, r9, #1
 bne 20b
-ldr r4, [r11, #272]
-ldr r5, [r11, #276]
-ldr r6, [r11, #280]
-ldr r7, [r11, #284]
-ldr r8, [r11, #288]
-ldr r9, [r11, #292]
-ldr r10, [r11, #296]
-ldr lr, [r11, #300]
-ldr r11, [r11, #304]
+ldr r4, [r10, #272]
+ldr r5, [r10, #276]
+ldr r6, [r10, #280]
+ldr r7, [r10, #284]
+ldr r8, [r10, #288]
+ldr r9, [r10, #292]
+ldr r11, [r10, #296]
+ldr lr, [r10, #300]
+ldr r10, [r10, #304]
 add sp, sp, #568
 sub sp, sp, #584
 ldr r12, [sp]
@@ -1438,6 +1500,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_224_init_core = sym super::sha512::vg_sha512_224_init_core::vg_sha512_224_init_core,
@@ -1457,11 +1520,13 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 584 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #568
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #568
 ldr r12, [sp]
 mov r12, #0
 add r3, sp, #0
@@ -1472,21 +1537,20 @@ str r6, [r12, #280]
 str r7, [r12, #284]
 str r8, [r12, #288]
 str r9, [r12, #292]
-str r10, [r12, #296]
+str r11, [r12, #296]
 str lr, [r12, #300]
-str r11, [r12, #304]
-mov r11, r12
+str r10, [r12, #304]
+mov r10, r12
 mov r8, r0
 mov r9, r1
 mov r5, r2
 movw r12, #308
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_sha512_256_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -1496,30 +1560,30 @@ mov r0, r4
 mov r2, r9
 mov r3, #0
 movw r12, #500
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_sha512_finalize_scratch}
 ldr r1, [sp], #8
 mov r8, #0
 movw r9, #32
 20:
-add r2, r11, r8
+add r2, r10, r8
 ldrb r12, [r2, #500]
 add r2, r5, r8
 strb r12, [r2, #0]
 add r8, r8, #1
 subs r9, r9, #1
 bne 20b
-ldr r4, [r11, #272]
-ldr r5, [r11, #276]
-ldr r6, [r11, #280]
-ldr r7, [r11, #284]
-ldr r8, [r11, #288]
-ldr r9, [r11, #292]
-ldr r10, [r11, #296]
-ldr lr, [r11, #300]
-ldr r11, [r11, #304]
+ldr r4, [r10, #272]
+ldr r5, [r10, #276]
+ldr r6, [r10, #280]
+ldr r7, [r10, #284]
+ldr r8, [r10, #288]
+ldr r9, [r10, #292]
+ldr r11, [r10, #296]
+ldr lr, [r10, #300]
+ldr r10, [r10, #304]
 add sp, sp, #568
 sub sp, sp, #584
 ldr r12, [sp]
@@ -1548,6 +1612,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,

@@ -58,12 +58,12 @@ theorem cryptArgs_run {b s : State} (argsKept : ArgsKeep 7 b s)
   · intro r x y z; simp [gpr_setReg, x, y, z]
   · exact ⟨rfl, rfl, rfl, rfl⟩
 
-theorem initial {s : State} {c st w sp k7 k8 src dst : BitVec 32} {n : Nat} (icb : Block)
-    (env : Env c st w sp k7 k8 s) (rounds : k8.toNat = 10 ∨ k8.toNat = 12 ∨ k8.toNat = 14)
+theorem initial {s : State} {c st w sp fp k8 src dst : BitVec 32} {n : Nat} (icb : Block)
+    (env : Env c st w sp fp k8 s) (rounds : k8.toNat = 10 ∨ k8.toNat = 12 ∨ k8.toNat = 14)
     (rs : s.gpr .r4 = src) (rn : s.gpr .r5 = BitVec.ofNat 32 n) (rt : s.gpr .r6 = dst)
-    (readable : DataOk st w sp s src n) (writable : DataW c st w sp k7 k8 s dst n)
+    (readable : DataOk st w sp s src n) (writable : DataW c st w sp fp k8 s dst n)
     (mode : CrMode true c st w sp src dst n) :
-    CrMidG true c st w sp k7 k8 k8.toNat icb 0 src dst n s.mem 0 s :=
+    CrMidG true c st w sp fp k8 k8.toNat icb 0 src dst n s.mem 0 s :=
   ⟨env, Nat.zero_le _, by simpa using rs, by simpa using rn, by simpa using env.r8,
     rounds, writable, fun hc => by simpa using hc,
     fun _ => by simp [bytesAt]; rfl, by simp, .inr (by decide), Frame.refl _ _,
@@ -71,15 +71,15 @@ theorem initial {s : State} {c st w sp k7 k8 src dst : BitVec 32} {n : Nat} (icb
 
 /-- The payload instructions set up the two pointers and encrypt from the
 original source memory, including when the destination has the same address. -/
-theorem payload_wp {b s : State} {c st w sp k7 : BitVec 32} {icb : Block}
-    (layout : Lay c st w sp) (env : Env c st w sp k7 (b.gpr .r1) s)
+theorem payload_wp {b s : State} {c st w sp fp : BitVec 32} {icb : Block}
+    (layout : Lay c st w sp) (env : Env c st w sp fp (b.gpr .r1) s)
     (rounds : (b.gpr .r1).toNat = 10 ∨ (b.gpr .r1).toNat = 12 ∨ (b.gpr .r1).toNat = 14)
     (hk : ArgsKeep 7 b s) (fit : b.sp.toNat + 4 * 7 ≤ 2 ^ 32) (rd : args b 7 ∈ b.rd)
     (src : DataOk st w sp s (arg b 5) (arg b 3).toNat)
-    (dst : DataW c st w sp k7 (b.gpr .r1) s (arg b 2) (arg b 3).toNat)
+    (dst : DataW c st w sp fp (b.gpr .r1) s (arg b 2) (arg b 3).toNat)
     (mode : CrMode true c st w sp (arg b 5) (arg b 2) (arg b 3).toNat) :
     WP isa (.seq (.block cryptArgs) cryptTo) s
-      (CrOutG true c st w sp k7 (b.gpr .r1) (b.gpr .r1).toNat icb 0
+      (CrOutG true c st w sp fp (b.gpr .r1) (b.gpr .r1).toNat icb 0
         (arg b 5) (arg b 2) (arg b 3).toNat s.mem) := by
   obtain ⟨t, run, h4, h5, h6, regs, keep⟩ := cryptArgs_run hk fit rd
   refine WP.seq (WP.of_runBlock ⟨t, run, ?_⟩)
@@ -135,9 +135,9 @@ theorem body_wp [VG.Proof.Gcm.Arm.GhashLaw] {b : State} (h : Layout b) :
   have rounds := one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   have argFit := one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   refine WP.seq (one1_wp one (by decide) (by decide) fun u entry => WP.seq ((oneAad_ok one (by decide) entry).mono fun v aad => ?_))
-  obtain ⟨k7, env⟩ := aad.env
+  have env := aad.env
   let counter := inc32 (j0 (sealH b) (sealNonce b))
-  have dst := one_dataW one h.writable aad.args k7 (b.gpr .r1)
+  have dst := one_dataW one h.writable aad.args (b.gpr .r11) (b.gpr .r1)
   have payload := payload_wp (icb := counter) lay env rounds aad.args argFit one.1.2.2.2
     (h.readable.of_eq aad.args.rd aad.args.wr) dst h.mode
   have combined := WP.with_rdwr payload
@@ -175,7 +175,7 @@ theorem body_wp [VG.Proof.Gcm.Arm.GhashLaw] {b : State} (h : Layout b) :
     (ciphOf v.mem (State.addr (b.gpr .r0)) (b.gpr .r1).toNat) aad.cb
   have rem := Nat.mod_lt (sealAad b ++ zeros (padLen (sealAad b).length)).length (by decide : 0 < 16)
   have ready : TagReady 7 6 b z (source b) := by
-    refine ⟨⟨_, out.env⟩, aad.args.frame argFit out.frame argSafe ?_ ?_ ?_, ?_, ?_, ?_, ?_, ?_,
+    refine ⟨out.env, aad.args.frame argFit out.frame argSafe ?_ ?_ ?_, ?_, ?_, ?_, ?_, ?_,
       (entry.saved.frame aad.frame (saved_j0Frame lay)).frame out.frame savedSafe⟩
     · exact out.env.sp.trans env.sp.symm
     · exact rd
@@ -232,9 +232,9 @@ theorem load_wp (hf : t₀.sp.toNat + 4 * 7 ≤ 2 ^ 32) (hin : args t₀ 7 ∈ t
     (hs : FT 7 t₀ c st w sp R s) :
     WP isa (.block cryptArgs) s fun s' => FT 7 t₀ c st w sp R s' ∧
       s'.gpr .r4 = arg t₀ 5 ∧ s'.gpr .r5 = arg t₀ 3 ∧ s'.gpr .r6 = arg t₀ 2 := by
-  obtain ⟨k7, he, hk⟩ := hs
+  obtain ⟨fp, he, hk⟩ := hs
   obtain ⟨s', run, h4, h5, h6, g, k⟩ := cryptArgs_run hk hf hin
-  exact WP.of_runBlock ⟨s', run, ⟨k7, he.keep (fun r hr => by
+  exact WP.of_runBlock ⟨s', run, ⟨fp, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g _ (by decide) (by decide) (by decide)) k.sp k.rd k.wr,
     hk.of_eq k.mem k.sp k.rd k.wr⟩, h4, h5, h6⟩
@@ -273,13 +273,13 @@ theorem payload_rel {s₀ s₀' : State} (ho : Layout s₀) (ho' : Layout s₀')
         (s₀.gpr .r1).toNat (arg s₀ 5) (arg s₀ 2) (arg s₀ 3).toNat 0 0 s ∧
       WP isa cryptTo s (OF 7 6 s₀ t) := fun {t} hot ec ew esp eR eS eT en s h => by
     have est : oSt t 6 = oSt s₀ 6 := congrArg (· + 16#32) ew
-    obtain ⟨⟨k7, env, argsKept⟩, rs, rn, rt⟩ := h
-    have ownEnv : Env (t.gpr .r0) (oSt t 6) (arg t 6) t.sp k7 (t.gpr .r1) s := by
+    obtain ⟨⟨fp, env, argsKept⟩, rs, rn, rt⟩ := h
+    have ownEnv : Env (t.gpr .r0) (oSt t 6) (arg t 6) t.sp fp (t.gpr .r1) s := by
       rw [ec, est, ew, esp, ek t eR]; exact env
     have mid := initial (Spec.Gcm.blockAt s.mem 0) ownEnv
       hot.basic.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       (rs.trans eS.symm) (by rw [rn, en]; simp) (rt.trans eT.symm)
-      (hot.readable.of_eq argsKept.rd argsKept.wr) (one_dataW hot.basic hot.writable argsKept k7 _) hot.mode
+      (hot.readable.of_eq argsKept.rd argsKept.wr) (one_dataW hot.basic hot.writable argsKept fp _) hot.mode
     have safe : ∀ r ∈ crFrameG true (oSt t 6) (arg t 6) t.sp (arg t 2) (arg t 3).toNat,
         (args t 7).Disjoint r := by
       intro r hr
@@ -288,11 +288,11 @@ theorem payload_rel {s₀ s₀' : State} (ho : Layout s₀) (ho' : Layout s₀')
       · exact List.mem_singleton.mp stack ▸ (below12_args t
           hot.basic.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 hot.mode.2.1).symm
     constructor
-    · refine ⟨k7, Spec.Gcm.blockAt s.mem 0, 0, s.mem, rfl, ?_⟩
+    · refine ⟨fp, Spec.Gcm.blockAt s.mem 0, 0, s.mem, rfl, ?_⟩
       rw [← ec, ← est, ← ew, ← esp, ← ek t eR, ← eS, ← eT, ← en, ← eR]
       exact mid
     · exact (WP.with_rdwr (cryptTo_ok (oneLay hot.basic) mid)).mono fun z ⟨out, rd, wr, sp⟩ =>
-        ⟨k7, by rw [← ec, ← est, ← ew, ← esp, ← ek t eR]; exact out.env,
+        ⟨fp, by rw [← ec, ← est, ← ew, ← esp, ← ek t eR]; exact out.env,
           argsKept.frame hot.basic.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 out.frame safe sp rd wr⟩
   have r₀ := @run s₀ ho rfl rfl rfl rfl rfl rfl rfl
   have r₁ := @run s₀' ho' q₁.symm e4 q₀.symm eR (qa 5 (by decide)).symm (qa 2 (by decide)).symm
@@ -318,18 +318,18 @@ theorem body_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : Layout s
     (fun s e => by rw [e]; exact one1_wp h6 (by decide) (by decide) fun _ h => h)
     (fun s e => by rw [e]; exact one1_wp h6' (by decide) (by decide) fun _ h => h)
   -- the tag copied out
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 6
-  obtain c := rel_agree (F := OF 7 6 s₀ s₀) (F' := OF 7 6 s₀ s₀') (G := W) (G' := W) (argTaint [.r11] (4 * 7))
+  let W : State → Prop := fun s => s.gpr .r7 = arg s₀ 6
+  obtain c := rel_agree (F := OF 7 6 s₀ s₀) (F' := OF 7 6 s₀ s₀') (G := W) (G' := W) (argTaint [.r7] (4 * 7))
     (c := .block tagOut)
     (fun s s' ⟨_, he, hk⟩ ⟨_, he', hk'⟩ => hk.agree hk' q₀ spf qa (one_hw h6) (one_hw h6') fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [he.r11, he'.r11]) ⟨_, by taint_decide⟩
+      simp only [List.mem_singleton] at hr; subst hr; rw [he.r7, he'.r7]) ⟨_, by taint_decide⟩
     (fun s ⟨_, he, hk⟩ => tagOut_wp L (by decide) he hk spf h6.1.2.2.2 h0.tagW h0.tagFit
       (h0.tagWork.sub_right (Region.sub_prefix (by decide))))
     (fun s ⟨_, he, hk⟩ => tagOut_wp L (by decide) he hk spf' h6'.1.2.2.2 h0'.tagW h0'.tagFit
       (by rw [qa 6 (by decide)]; exact h0'.tagWork.sub_right (Region.sub_prefix (by decide))))
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
   obtain d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore)
-    (Taint.ofRegs [.r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+    (Taint.ofRegs [.r7]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [h.1, h.2]) hB
   have p := payload_rel h0 h0' hq6

@@ -2,9 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.AArch64
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
-public import VerifiedGarbage.Impl.P224.HComb5Table
-public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombW
-public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombFix
+public import VerifiedGarbage.Impl.P224.HCombSTable
+public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombLW
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Forward
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.Sum
 
@@ -17,16 +16,16 @@ namespace VG.Impl.Ecdsa.AArch64
 open VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 
 /-- P-224 as the code has it, its table that of Hamburg's signed comb of 5 teeth
-(`Impl.P224.hcomb5`). -/
-def p224 : Cfg := ⟨4, Spec.P224.curve, Impl.P224.hcomb5, (0, 0), "VG_P224_HCOMB", true,
+(`Impl.P224.hcombS`). -/
+def p224 : Cfg := ⟨4, Spec.P224.curve, Impl.P224.hcombS, (0, 0), "VG_P224_HCOMB", true,
   some Impl.Weierstrass.Inverse.p224, some Impl.Weierstrass.PointOps.p224, none, .whole⟩
 
 /-- The complete additions' function, `vg_p224_proj_add` (`Cfg.padd`). -/
 def paddP224 : Weierstrass.AArch64.AddFn :=
   { name := "vg_p224_proj_add", bAt := p224.sl EM, mul := Weierstrass.AArch64.Mont.regsName p224.n p224.C.p }
 
-/-- The comb's 22 full combs of 5 teeth 2 bits apart and its top comb of 2 (`CombW.cfg`). -/
-def cfg5P224 : TCombCfg := CombW.cfg p224 5 22
+/-- The comb's configuration: 5 rounds of 9 combs of 5 teeth. -/
+abbrev cfg5P224 : TCombCfg := CombL.cfgL p224 5 9 5
 
 /-- Whether a field program is the comb's mixed addition (by its code: field operations have no equality). -/
 def maddSelP224 (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prop :=
@@ -52,12 +51,9 @@ def maddP224 : Prog isa := cfg5P224.maddCallW "vg_p224_comb_madd" mixedP224
 def arP224 (M : VG.Impl.Mont.Mod) (ops : List FOp) : Prog isa := fprogL paddP224.mul M ops .v29 0
 
 /-- The comb: the body of `vg_p224_comb`, which signatures, public keys and verifications call,
-for `k` at `XM`: Hamburg's signed comb in two rounds of 22 combs of 5 teeth and a top comb of 2,
-each mixed addition woven with the next entry's selection (`CombW.comb`), then `[211]G` or
-`[n - 211]G` where the comb's last addition cannot give it (`Cfg.fix`). -/
-def combP224 : Prog isa :=
-  .seq (CombW.comb p224 XM 5 22 2 maddP224 arP224) <|
-  .block (p224.fix XM 211 Impl.P224.hcomb5G211.1 Impl.P224.hcomb5G211.2)
+for `k` at `XM`: Hamburg's signed comb in 5 rounds of 9 combs of 5 teeth, each mixed addition woven
+with the next entry's selection (`CombLW.comb`). -/
+def combP224 : Prog isa := CombLW.comb p224 XM 5 9 5 0 maddP224 arP224
 
 /-- `[u]G` for the verification, `u` in `XM` (`Verify.AArch64.U`): a call of `vg_p224_comb`, `x30`
 kept in lane 1 of `v29`, whose lane 0 its calls write. -/

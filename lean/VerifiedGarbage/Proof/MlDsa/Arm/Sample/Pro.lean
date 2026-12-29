@@ -217,12 +217,12 @@ theorem sgn_z {x y : BitVec 32} (hx : x.toNat < 2 ^ 31) (hy : y.toNat < 2 ^ 31) 
 /-- `r11 ← x - y`, its sign bit, compared with zero: `Z` is `y ≤ x`. -/
 theorem sgn_ok (s : State) (x : Reg) (op : Op2) {y : BitVec 32} (hy : op.eval s = some y)
     (hx : (s.gpr x).toNat < 2 ^ 31) (hy' : y.toNat < 2 ^ 31) :
-    WP isa (.block [.dp .sub .r11 x op, .mov .r11 (.shifted .r11 .lsr 31), .cmp .r11 (.imm 0)]) s fun s' =>
-      s'.z = decide (y.toNat ≤ (s.gpr x).toNat) ∧ (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    WP isa (.block [.dp .sub .lr x op, .mov .lr (.shifted .lr .lsr 31), .cmp .lr (.imm 0)]) s fun s' =>
+      s'.z = decide (y.toNat ≤ (s.gpr x).toNat) ∧ (∀ r, r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
         s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have e := sgn_z hx hy'
   apply WP.of_runBlock
-  rw [runBlock_cons, show exec (.dp .sub .r11 x op) s = some (s.setReg .r11 (s.gpr x - y)) by
+  rw [runBlock_cons, show exec (.dp .sub .lr x op) s = some (s.setReg .lr (s.gpr x - y)) by
     simp only [exec, hy, Option.map_some], runStep_some]
   simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec,
     Op2.eval, isa, State.setReg, subFlags, ite_true, Option.map_some, Option.some.injEq,
@@ -232,7 +232,7 @@ theorem sgn_ok (s : State) (x : Reg) (op : Op2) {y : BitVec 32} (hy : op.eval s 
 /-- `jFull`: `Z` is `j ≥ 256`, for `j` (in `r2`) less than `2³¹`. -/
 theorem jFull_ok (s : State) {j : Nat} (hj : s.gpr .r2 = BitVec.ofNat 32 j) (hj' : j < 2 ^ 31) :
     WP isa (.block jFull) s fun s' =>
-      s'.z = decide (256 ≤ j) ∧ (∀ r, r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+      s'.z = decide (256 ≤ j) ∧ (∀ r, r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
         s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have ht : (s.gpr .r2).toNat = j := by rw [hj, toNat_ofNat32 (by omega_using [hj'])]
   refine WP.mono (sgn_ok s .r2 (.imm 256) (y := 256) rfl (by omega_using [hj', ht]) (by decide)) fun s' h => ⟨?_, h.2⟩
@@ -261,18 +261,18 @@ theorem addr_aJ {j : Nat} (hj : j < 256) :
   rw [shl2]; exact addr_coeff hp.fa (by omega_using []) hj
 
 /-- `storeJ v`: `a[j] ← v`, `j ← j + 1`, for `j < 256` in `r2`. -/
-theorem storeJ_ok {s : State} (he : Env P σ s) {v : Reg} (hv : v ≠ .r11) {j : Nat}
+theorem storeJ_ok {s : State} (he : Env P σ s) {v : Reg} (hv : v ≠ .lr) {j : Nat}
     (hj : s.gpr .r2 = BitVec.ofNat 32 j) (hj' : j < 256) :
     WP isa (.block (storeJ v)) s fun s' =>
       s'.mem = s.mem.writeW (coeffAddr P.A j) (s.gpr v) ∧ s'.gpr .r2 = BitVec.ofNat 32 (j + 1) ∧
-        (∀ r, r ≠ .r2 → r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+        (∀ r, r ≠ .r2 → r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
         s'.z = s.z ∧ Env P σ s' := by
   have ea := addr_aJ hp hj'
   have hin : InRegions s.wr (coeffAddr P.A j) 4 := by
     rw [he.wr, hp.wr]; exact ⟨P.aR, by simp, coeff_contains _ hj'⟩
-  have hv' : ¬ v = .r11 := hv
+  have hv' : ¬ v = .lr := hv
   refine WP.mono (Q := fun s' : State => s'.mem = s.mem.writeW (coeffAddr P.A j) (s.gpr v) ∧
-      s'.gpr .r2 = BitVec.ofNat 32 (j + 1) ∧ (∀ r, r ≠ .r2 → r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
+      s'.gpr .r2 = BitVec.ofNat 32 (j + 1) ∧ (∀ r, r ≠ .r2 → r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧
       s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.z = s.z) ?_ fun s' h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
         h.2.2.2.2.2.1, h.2.2.2.2.2.2, he.step hp (rs := [P.aR]) (by
           rw [h.1]; exact (Frame.refl _ _).writeW (by simp) _ (coeff_contains _ hj'))
@@ -285,12 +285,12 @@ theorem storeJ_ok {s : State} (he : Env P σ s) {v : Reg} (hv : v ≠ .r11) {j :
   · simp [h2, h11]
 
 /-- Storing the next coefficient `x` of the list `L` stored at `a`. -/
-theorem storeJ_stored {s : State} (he : Env P σ s) {v : Reg} (hv : v ≠ .r11) {L : List Zq}
+theorem storeJ_stored {s : State} (he : Env P σ s) {v : Reg} (hv : v ≠ .lr) {L : List Zq}
     (hj : s.gpr .r2 = BitVec.ofNat 32 L.length) (hL : L.length < 256) (hst : Stored s.mem P.A L) {x : Zq}
     (hx : s.gpr v = zw x) :
     WP isa (.block (storeJ v)) s fun s' =>
       Stored s'.mem P.A (L ++ [x]) ∧ s'.gpr .r2 = BitVec.ofNat 32 (L ++ [x]).length ∧
-        (∀ r, r ≠ .r2 → r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.z = s.z ∧ Env P σ s' ∧
+        (∀ r, r ≠ .r2 → r ≠ .lr → s'.gpr r = s.gpr r) ∧ s'.z = s.z ∧ Env P σ s' ∧
         Frame [P.aR] s.mem s'.mem := by
   refine WP.mono (storeJ_ok hp he hv hj hL) fun s' ⟨hm, h2, hr, _, _, _, hz, he'⟩ => ⟨?_, ?_, hr, hz, he', ?_⟩
   · rw [hm, hx]; exact stored_snoc hst hL x

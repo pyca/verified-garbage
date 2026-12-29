@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # SLH-DSA on x86-64: a call of `thash4`
 
-`thash4_call`: a call of any implementation of `thash4` (`Thash4Impl`) from
+`thash4_call`: a call of any implementation of `thash4` (`ThashImpl`) from
 a state whose arguments meet its contract, its four lanes `⟨L, 4·str⟩` and
 its `work` writable: the caller's state after it has the outputs, `SHAKE256`
 of the messages as they were before the call, and changes only them, `work`
@@ -37,7 +37,7 @@ theorem bytesAt_congr {m m' : Mem} {p : Addr} {c : Nat} (h : ∀ i < c, m' (p + 
   List.map_congr_left fun i hi => h i (List.mem_range.mp hi)
 
 /-- The precondition of `thash4` on entry to a call of it. -/
-theorem thash4_entry {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) {s : State} {L W : Addr} {str len : Nat}
+theorem thash4_entry {φ : Spec.SlhDsa.Family} {n : Nat} {K : Nat} (T : ThashImpl φ n K) {s : State} {L W : Addr} {str len : Nat}
     (hdi : s.gpr .rdi = L) (hsi : (s.gpr .rsi).toNat = str) (hdx : (s.gpr .rdx).toNat = len)
     (hcx : s.gpr .rcx = L + BitVec.ofNat 64 (n + 32)) (h8 : s.gpr .r8 = W)
     (hpos : 0 < len) (hmod : len % 8 = 0) (hle : len ≤ str) (hout : n + 32 + n ≤ str)
@@ -95,7 +95,7 @@ theorem thash4_entry {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) {
   · rw [rdx', hdx]; exact hlen
 
 /-- A call of `thash4`. -/
-theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (name : String) {s : State} {L W : Addr} {str len : Nat}
+theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} {K : Nat} (T : ThashImpl φ n K) (name : String) {s : State} {L W : Addr} {str len : Nat}
     (hdi : s.gpr .rdi = L) (hsi : (s.gpr .rsi).toNat = str) (hdx : (s.gpr .rdx).toNat = len)
     (hcx : s.gpr .rcx = L + BitVec.ofNat 64 (n + 32)) (h8 : s.gpr .r8 = W)
     (hpos : 0 < len) (hmod : len % 8 = 0) (hle : len ≤ str) (hout : n + 32 + n ≤ str)
@@ -107,7 +107,7 @@ theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (n
     (hcov : Covers [⟨L, 4 * str⟩, ⟨W, workLen⟩] s.wr)
     {Q : State → Prop}
     (hQ : ∀ s', s'.rd = s.rd → s'.wr = s.wr → (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) →
-      (∀ k < 4, bytesAt s'.mem (L + BitVec.ofNat 64 (n + 32) + BitVec.ofNat 64 (k * str)) n =
+      (∀ k < K, bytesAt s'.mem (L + BitVec.ofNat 64 (n + 32) + BitVec.ofNat 64 (k * str)) n =
         (Thash4Fam.of φ).th pk (bytesAt s.mem (L + BitVec.ofNat 64 (k * str)) len) n) →
       Frame (t4Changes n T.stack L W (s.gpr .rsp) str) s.mem s'.mem → Q s') :
     WP isa (.call name T.code) s Q := by
@@ -128,7 +128,7 @@ theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (n
       (below (s.gpr .rsp) (T.stack + 8)).Disjoint R → (below (s.gpr .rsp) (T.stack + 8)).Disjoint R →
       ∀ r ∈ [below (s.gpr .rsp) 8], R.Disjoint r := fun _ hd r hr => by
     rw [List.mem_singleton] at hr; subst hr; exact (hd.sub_left hb8).symm
-  refine WP.call (k := thash4Contract (Thash4Fam.of φ) n T.stack) T.verified.1 T.nosp (by have := T.depth_le; omega)
+  refine WP.call (k := thash4Contract (Thash4Fam.of φ) n T.stack K) T.verified.1 T.nosp (by have := T.depth_le; omega)
     (rd := []) (wr := [⟨L, 4 * str⟩, ⟨W, workLen⟩]) ?_ ?_ hcov ?_
   · exact thash4_entry T hdi hsi hdx hcx h8 hpos hmod hle hout hfitL hfitW hLW hsL hsW hrc hlen
   · intro a m h
@@ -147,7 +147,7 @@ theorem thash4_call {φ : Spec.SlhDsa.Family} {n : Nat} (T : Thash4Impl φ n) (n
       refine congrArg ((Thash4Fam.of φ).th pk · n) (bytesAt_congr fun i hi => ?_)
       have hlane : Region.Sub ⟨L + BitVec.ofNat 64 (k * str), len⟩ ⟨L, 4 * str⟩ :=
         Offset.sub_base L (by
-          have : k * str + str ≤ 4 * str := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hk
+          have : k * str + str ≤ 4 * str := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ (Nat.lt_of_lt_of_le hk T.lanes_le)
           omega)
       exact hfE.bytes (R := ⟨L + BitVec.ofNat 64 (k * str), len⟩) (hdE (.inr (hsL.sub_right hlane))
         (hsL.sub_right hlane)) (by show len ≤ 2 ^ 64; omega) hi

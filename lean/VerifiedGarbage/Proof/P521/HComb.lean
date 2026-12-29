@@ -5,6 +5,8 @@ module
 public import VerifiedGarbage.Impl.P521.HCombTable
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P521
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # p521: kernel-checked certificate of the signed comb's tables
 
@@ -979,7 +981,7 @@ def hcombZs : List (List (Nat × Nat)) := [
   hcombZsR0, hcombZsR1, hcombZsR2, hcombZsR3, hcombZsR4, hcombZsR5, hcombZsR6, hcombZsR7, hcombZsR8, hcombZsR9, hcombZsR10, hcombZsR11, hcombZsR12, hcombZsR13, hcombZsR14, hcombZsR15, hcombZsR16, hcombZsR17, hcombZsR18, hcombZsR19, hcombZsR20, hcombZsR21, hcombZsR22, hcombZsR23, hcombZsR24, hcombZsR25, hcombZsR26, hcombZsR27, hcombZsR28, hcombZsR29, hcombZsR30, hcombZsR31, hcombZsR32, hcombZsR33, hcombZsR34, hcombZsR35, hcombZsR36, hcombZsR37]
 
 theorem hcombChecks : hambChecks Spec.P521.curve 38 7 2 521 hcombP hcombPw hcombZs Impl.P521.hcomb = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcombOk (hL : Law Spec.P521.curve) :
     HambOk Spec.P521.curve (ptN Spec.P521.curve hcombP) 38 7 2 Impl.P521.hcomb :=

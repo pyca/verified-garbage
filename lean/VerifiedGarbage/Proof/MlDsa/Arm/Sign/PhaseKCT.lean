@@ -13,10 +13,10 @@ section
 # ML-DSA signing on ARMv7: the checks of an iteration
 
 `c = SampleInBall(c̃)` at `ĉ` (`ball_ok`), and, if it succeeded, `ĉ = NTT(c)`
-and each check of the iteration, their results ANDed into `r11`: the norm of
+and each check of the iteration, their results ANDed into `r9`: the norm of
 each `z[r]` (`zR_ok`), of each `r₀[i]` (`r0R_ok`) and of each `ct₀[i]`, with
 each hint `h[i]` and the number of its 1s summed at `ONES` (`hR_ok`), and that
-sum against `ω` (`onesOk_ok`); so `r11` is 1 exactly when the iteration passes
+sum against `ω` (`onesOk_ok`); so `r9` is 1 exactly when the iteration passes
 (`checks_ok`).
 -/
 
@@ -95,14 +95,14 @@ theorem ball_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : bChk
     · rw [h0] at e; cases e
     · exact Option.map_eq_none_iff.mp hn
 
-/-! ## Norms, into `r11` -/
+/-! ## Norms, into `r9` -/
 
 theorem normAt_okB {P : Prims} {D : Nat} (hP : PrimsOk P D) {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay D rbs wbs s) {f : Ptr} {B : Nat} (hB : B < 2 ^ 32) (hc : normChk (rbs ++ wbs) f = true)
-    (hr : Reduced s.mem (pa s f)) {a : Prop} [Decidable a] (h15 : s.gpr .r11 = bit a) :
+    (hr : Reduced s.mem (pa s f)) {a : Prop} [Decidable a] (h15 : s.gpr .r9 = bit a) :
     WP isa (normAt P f B) s fun s' => PPostB D s s' [] ∧
-      (∀ r ∈ preserved, r ≠ .lr → r ≠ .r11 → s'.gpr r = s.gpr r) ∧
-      s'.gpr .r11 = bit (a ∧ normRq [polyAt s.mem (pa s f)] < B) := by
+      (∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r9 = bit (a ∧ normRq [polyAt s.mem (pa s f)] < B) := by
   refine WP.seq (WP.mono (normCall_ok hP L hB hc hr) fun s1 ⟨hP1, hcs1, hq1⟩ => ?_)
   refine WP.mono (and11_ok s1) fun s2 ⟨h15', k2⟩ => ?_
   obtain ⟨hP2, hcs2⟩ := postB11 (D := D) k2 (([] : List (Ptr × Nat)).map (toR s1))
@@ -164,7 +164,7 @@ theorem KB.step {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : KB p D �
 
 /-! ## `z` -/
 
-/-- The checks of `z[j]` for `j < r`, with `ONES = 0` (but `r11`). -/
+/-- The checks of `z[j]` for `j < r`, with `ONES = 0` (but `r9`). -/
 structure IZb (p : Params) (D : Nat) (σ : State) (t r : Nat) (s : State) : Prop where
   b : KB p D σ t s
   z : Fam s (yBase p) r (Zv p σ (p.ℓ * t))
@@ -172,9 +172,9 @@ structure IZb (p : Params) (D : Nat) (σ : State) (t r : Nat) (s : State) : Prop
   w : Fam s (wBase p) p.k (Wv p σ (p.ℓ * t))
   ones : s.mem.readW (pa s (sc oONES)) 32 = 0
 
-/-- The checks of `z[j]` for `j < r`, their results in `r11`. -/
+/-- The checks of `z[j]` for `j < r`, their results in `r9`. -/
 def IZ (p : Params) (D : Nat) (σ : State) (t r : Nat) (s : State) : Prop :=
-  IZb p D σ t r s ∧ s.gpr .r11 = bit (∀ j < r, normRq [Zv p σ (p.ℓ * t) j] < p.γ₁ - p.β)
+  IZb p D σ t r s ∧ s.gpr .r9 = bit (∀ j < r, normRq [Zv p σ (p.ℓ * t) j] < p.γ₁ - p.β)
 
 def zfam (p : Params) (ws : List (Ptr × Nat)) (r : Nat) : Bool :=
   kbChk p ws && famChk (sgB p) ws (yBase p) r && famChk (sgB p) ws (wBase p) p.k && keepB (sgB p) ws (sc oONES) 4
@@ -228,7 +228,7 @@ theorem zR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
   obtain J3 : IZb p D σ t (r + 1) s3 := ⟨I2.b.step hP3 z3.1.1.1, Fam.snoc (Fam.keep L2 hP3 f3 I2.z) hz3,
     Fam.keep L2 hP3 y3 (I2.y.shift hr),
     Fam.keep L2 hP3 z3.1.2 I2.w, (L2.keepW hP3 z3.2).trans I2.ones⟩
-  obtain e15 : s3.gpr .r11 = s.gpr .r11 := by
+  obtain e15 : s3.gpr .r9 = s.gpr .r9 := by
     rw [hcs3 _ (by decide) (by decide), hcs2 _ (by decide) (by decide), hcs1 _ (by decide) (by decide)]
   refine WP.mono (normAt_okB hP J3.b.l.st.lay hB cn hz3.1 (e15.trans h15)) fun s4 ⟨hP4, _, h4⟩ => ?_
   have L3 := J3.b.l.st.lay
@@ -252,7 +252,7 @@ abbrev ZOk (p : Params) (σ : State) (κ : Nat) : Prop := ∀ j < p.ℓ, normRq 
 
 def IR (p : Params) (D : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
   IRb p D σ t i s ∧
-    s.gpr .r11 = bit (ZOk p σ (p.ℓ * t) ∧ ∀ j < i, normRq [R0v p σ (p.ℓ * t) j] < p.γ₂ - p.β)
+    s.gpr .r9 = bit (ZOk p σ (p.ℓ * t) ∧ ∀ j < i, normRq [R0v p σ (p.ℓ * t) j] < p.γ₂ - p.β)
 
 def rfam (p : Params) (ws : List (Ptr × Nat)) (i : Nat) : Bool :=
   kbChk p ws && famChk (sgB p) ws (yBase p) p.ℓ && famChk (sgB p) ws (wBase p) i && keepB (sgB p) ws (sc oONES) 4
@@ -313,7 +313,7 @@ theorem r0R_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State
   have L3 := J3.b.l.st.lay
   obtain J4 : IRb p D σ t (i + 1) s4 := ⟨J3.b.step hP4 z4.1.1.1, Fam.keep L3 hP4 z4.1.1.2 J3.z,
     Fam.keep L3 hP4 z4.1.2 J3.w', Fam.keep L3 hP4 y4 J3.w, (L3.keepW hP4 z4.2).trans J3.ones⟩
-  obtain e15 : s4.gpr .r11 = s.gpr .r11 := by
+  obtain e15 : s4.gpr .r9 = s.gpr .r9 := by
     rw [hcs4 _ (by decide) (by decide), hcs3 _ (by decide) (by decide), hcs2 _ (by decide) (by decide),
       hcs1 _ (by decide) (by decide)]
   refine WP.mono (normAt_okB hP J4.b.l.st.lay hB cn (by rw [hP4.pa (by decide)]; exact hq4.1) (e15.trans h15))
@@ -408,7 +408,7 @@ structure IHb (p : Params) (D : Nat) (σ : State) (t a c : Nat) (s : State) : Pr
   ones : s.mem.readW (pa s (sc oONES)) 32 = BitVec.ofNat 32 (onesSum (Hv p σ (p.ℓ * t)) c)
 
 def IH (p : Params) (D : Nat) (σ : State) (t i : Nat) (s : State) : Prop :=
-  IHb p D σ t i i s ∧ s.gpr .r11 = bit ((ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) ∧
+  IHb p D σ t i i s ∧ s.gpr .r9 = bit ((ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) ∧
     ∀ j < i, normRq [CT0v p σ (p.ℓ * t) j] < p.γ₂)
 
 def hfam (p : Params) (ws : List (Ptr × Nat)) (a c : Nat) : Bool :=
@@ -470,7 +470,7 @@ theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
   obtain b2 : s2.gpr .r7 = s.gpr .r7 := (hP2.bs _ (by decide)).trans b1
   obtain q2 : Pl s2 3 (CT0v p σ (p.ℓ * t) i) := by show PolyIs _ _ _; rw [pa_sc b2]; exact hq2
   -- its norm
-  obtain e2 : s2.gpr .r11 = s.gpr .r11 := by rw [hcs2 _ (by decide) (by decide), hcs1 _ (by decide) (by decide)]
+  obtain e2 : s2.gpr .r9 = s.gpr .r9 := by rw [hcs2 _ (by decide) (by decide), hcs1 _ (by decide) (by decide)]
   refine WP.seq (WP.mono (normAt_okB hP I2.b.l.st.lay hγ' cn q2.1 (e2.trans h15)) fun s3 ⟨hP3, hcs3, h3⟩ => ?_)
   rw [q2.2] at h3
   obtain I3 := I2.step hP3 g3 o3
@@ -528,7 +528,7 @@ theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
     obtain ea : s7.gpr .r0 = BitVec.ofNat 32 (hintOnes [Hv p σ (p.ℓ * t) i]) := by
       apply BitVec.eq_of_toNat_eq; rw [he7', BitVec.toNat_ofNat]; omega_arith
     rw [ea, ← BitVec.ofNat_add]
-  · have e8 : s8.gpr .r11 = s3.gpr .r11 := by
+  · have e8 : s8.gpr .r9 = s3.gpr .r9 := by
       rw [hcs8 _ (by decide) (by decide), hcs7 _ (by decide) (by decide), hcs6 _ (by decide) (by decide),
         hcs5 _ (by decide) (by decide), hcs4 _ (by decide) (by decide)]
     rw [e8, h3]
@@ -539,9 +539,9 @@ theorem hR_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State}
 
 theorem onesOk_run (p : Params) (hω : p.ω + 1 < 256) (s : State)
     (h1 : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r7 + BitVec.ofNat 32 oONES)) 4) :
-    WP isa (.block (onesOk p)) s fun s' => s'.gpr .r11 = s.gpr .r11 &&&
+    WP isa (.block (onesOk p)) s fun s' => s'.gpr .r9 = s.gpr .r9 &&&
       ((s.mem.readW (State.addr (s.gpr .r7 + BitVec.ofNat 32 oONES)) 32 - BitVec.ofNat 32 (p.ω + 1)) >>> 31) ∧
-      Keep [.r0, .r11] s s' := by
+      Keep [.r0, .r9] s s' := by
   obtain enc := encodable_small hω
   unfold onesOk
   run_block [h1, enc]
@@ -580,7 +580,7 @@ structure EP (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop wh
   h : HFam s 5 p.k (Hv p σ (p.ℓ * t))
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
   pass : PassV p σ (p.ℓ * t)
-  r11 : s.gpr .r11 = 1
+  r9 : s.gpr .r9 = 1
   cnt : s.mem.readW (pa s (sc oCNT)) 32 = 1
   t_lt : t < 814
   rej : RejT p σ t
@@ -592,7 +592,7 @@ structure EF (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop wh
   cnt : s.mem.readW (pa s (sc oCNT)) 32 = BitVec.ofNat 32 (814 - t)
   some : (sampleInBall p.τ maxBounds.ball (CTv p σ (p.ℓ * t))).isSome
   fail : ¬ PassV p σ (p.ℓ * t)
-  r11 : s.gpr .r11 = 0
+  r9 : s.gpr .r9 = 0
   t_lt : t < 814
   rej : RejT p σ t
 
@@ -671,10 +671,10 @@ theorem cntt_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : ksCh
   exact ⟨⟨I1.l, by rw [L.keepBytes hP1 c3, h.ct], by
     show PolyIs _ _ _; rw [hP1.pa (by decide)]; exact hq1, h.some⟩, I1.y, I1.w⟩
 
-/-- `r11 ← 1`, `ONES ← 0`. -/
-abbrev kInit : List Instr := [.mov .r11 (.imm 1)] ++ setW (sc oONES) 0
+/-- `r9 ← 1`, `ONES ← 0`. -/
+abbrev kInit : List Instr := [.mov .r9 (.imm 1)] ++ setW (sc oONES) 0
 
-theorem mov11_ok (s : State) : WP isa (.block [.mov .r11 (.imm 1)]) s fun s' => s'.gpr .r11 = 1 ∧ Keep [.r11] s s' := by
+theorem mov11_ok (s : State) : WP isa (.block [.mov .r9 (.imm 1)]) s fun s' => s'.gpr .r9 = 1 ∧ Keep [.r9] s s' := by
   run_block []
   refine ⟨trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_singleton] at hr; simp [hr]
@@ -714,13 +714,13 @@ abbrev ChecksAgree (p : Params) (t : Nat) (σ₁ σ₂ : State) : Prop :=
     (ZOk p σ₂ (p.ℓ * t) ∧ ∀ j < i, normRq [R0v p σ₂ (p.ℓ * t) j] < p.γ₂ - p.β)) ∧
   (PassV p σ₁ (p.ℓ * t) ↔ PassV p σ₂ (p.ℓ * t))
 
-/-- The checks done: whether the iteration passes in `r11`, and if it does,
+/-- The checks done: whether the iteration passes in `r9`, and if it does,
 `z` and the hints. -/
 structure KO (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop where
   b : KB p D σ t s
   z : PassV p σ (p.ℓ * t) → Fam s (yBase p) p.ℓ (Zv p σ (p.ℓ * t))
   h : PassV p σ (p.ℓ * t) → HFam s 5 p.k (Hv p σ (p.ℓ * t))
-  r11 : s.gpr .r11 = bit (PassV p σ (p.ℓ * t))
+  r9 : s.gpr .r9 = bit (PassV p σ (p.ℓ * t))
 
 theorem onesOk_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t : Nat} {s : State}
     (h : IH p D σ t p.k s) : WP isa (.block (onesOk p)) s (KO p D σ t) := by
@@ -733,7 +733,7 @@ theorem onesOk_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t :
   rw [ao, J6.ones, sign_bit (by omega_arith) (by omega_arith), h156, bit_and rfl rfl, bit_congr passV_iff] at h157
   obtain hP7 : PPostB D s s7 [] := ⟨k7.rd, k7.wr, fun r hr => k7.gpr r (by
       simp only [bases, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> decide), k7.sp,
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide), k7.sp,
       by rw [k7.mem]; exact Frame.refl _ _⟩
   exact ⟨J6.b.step hP7 c13, (fun _ => Fam.keep L6 hP7 c16 J6.z), (fun _ => HFam.keep L6 hP7 c17 J6.h), h157⟩
 
@@ -748,16 +748,16 @@ theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t 
   have B7 := h.b
   have L7 := B7.l.st.lay
   refine ifOkElse_ok (D := D) (fun s8 hP8 hcs8 hm8 hne => ?_) fun s8 hP8 hcs8 hm8 he => ?_
-  · rw [h.r11] at hne
+  · rw [h.r9] at hne
     obtain hpass := bit_ne.mp hne
     obtain B8 := B7.step hP8 c13
     have L8 := B8.l.st.lay
     refine WP.mono (setW_okB L8 (by decide) (by decide) c9) fun s9 ⟨hP9, hcs9, hm9⟩ => ?_
     exact .inl ⟨B8.l.k.step hP9 c18, by rw [L8.keepBytes hP9 c21, B8.ct],
       Fam.keep L8 hP9 c14 (Fam.keep L7 hP8 c16 (h.z hpass)), HFam.keep L8 hP9 c15 (HFam.keep L7 hP8 c17 (h.h hpass)), B8.some,
-      hpass, by rw [hcs9 _ (by decide) (by decide), hcs8 _ (by decide) (by decide), h.r11]; exact bit_one.mpr hpass,
+      hpass, by rw [hcs9 _ (by decide) (by decide), hcs8 _ (by decide) (by decide), h.r9]; exact bit_one.mpr hpass,
       by rw [hP9.pa (by decide), hm9, Mem.readW_writeW_self32]; rfl, B8.l.t_lt, B8.l.rej⟩
-  · rw [h.r11] at he
+  · rw [h.r9] at he
     obtain hfail : ¬ PassV p σ (p.ℓ * t) := fun hp => (bit_ne.mpr hp) he
     obtain B8 := B7.step hP8 c13
     have L8 := B8.l.st.lay
@@ -771,11 +771,11 @@ theorem kBranch_ok {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t 
       simp only [List.mem_singleton] at h; subst h; exact absurd hr (by decide)
     obtain hP9' : PPostB D s8 s9 [(sc oKAP, 4)] := PostB.of_cs hcs9 hrd9 hwr9 hsp9 hf
     refine .inr ⟨B8.l.k.step hP9' c19, ?_, by rw [L8.keepW hP9' c20, B8.l.cnt], B8.some, hfail,
-      by rw [hcs9 _ (by decide) (by decide), hcs8 _ (by decide) (by decide), h.r11]; exact bit_zero.mpr hfail,
+      by rw [hcs9 _ (by decide) (by decide), hcs8 _ (by decide) (by decide), h.r9]; exact bit_zero.mpr hfail,
       B8.l.t_lt, B8.l.rej⟩
     rw [hP9'.pa (by decide), hm9, Mem.readW_writeW_self32, B8.l.kap, ← BitVec.ofNat_add, Nat.mul_succ]
 
-/-- The test of `r11` after `z[k - 1]` keeps the checks of `z`. -/
+/-- The test of `r9` after `z[k - 1]` keeps the checks of `z`. -/
 theorem IZ.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t k : Nat} (hk0 : 0 < k)
     (hk : k ≤ p.ℓ) {s s₁ : State} (h : IZ p D σ t k s) (hP : PPostB D s s₁ [])
     (hcs : CS s s₁) : IZ p D σ t k s₁ := by
@@ -785,7 +785,7 @@ theorem IZ.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t k
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, _⟩, _⟩, z4⟩, _⟩, _⟩, _⟩, y4⟩, _⟩, _⟩, _⟩, _⟩ := hc'
   exact ⟨h.1.step hP z4 y4, by rw [hcs _ (by decide) (by decide), h.2]⟩
 
-/-- The test of `r11` after `r₀[i - 1]` keeps the checks of `r₀`. -/
+/-- The test of `r9` after `r₀[i - 1]` keeps the checks of `r₀`. -/
 theorem IR.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t i : Nat} (hi0 : 0 < i)
     (hi : i ≤ p.k) {s s₁ : State} (h : IR p D σ t i s) (hP : PPostB D s s₁ [])
     (hcs : CS s s₁) : IR p D σ t i s₁ := by
@@ -796,9 +796,9 @@ theorem IR.stable {p : Params} {D : Nat} (hc : ksChk p = true) {σ : State} {t i
   exact ⟨h.1.step hP z5 y5, by rw [hcs _ (by decide) (by decide), h.2]⟩
 
 /-- The checks of `z` stopped after `z[k - 1]`, the last or the first that
-failed: `r11` says whether `z` passed. -/
+failed: `r9` says whether `z` passed. -/
 theorem IZ.done {p : Params} {D : Nat} {σ : State} {t k : Nat} {s : State} (hk : k ≤ p.ℓ) (h : IZ p D σ t k s)
-    (hd : k = p.ℓ ∨ (s.gpr .r11) = 0) : s.gpr .r11 = bit (ZOk p σ (p.ℓ * t)) := by
+    (hd : k = p.ℓ ∨ (s.gpr .r9) = 0) : s.gpr .r9 = bit (ZOk p σ (p.ℓ * t)) := by
   rcases hd with rfl | h0
   · exact h.2
   · rw [h.2] at h0 ⊢
@@ -806,10 +806,10 @@ theorem IZ.done {p : Params} {D : Nat} {σ : State} {t k : Nat} {s : State} (hk 
     rw [bit_zero.mpr ha, bit_zero.mpr fun hz => ha fun j hj => hz j (by omega_using [hk, hj])]
 
 /-- The checks of `r₀` stopped after `r₀[i - 1]`, the last or the first that
-failed: `r11` says whether `z` and `r₀` passed. -/
+failed: `r9` says whether `z` and `r₀` passed. -/
 theorem IR.done {p : Params} {D : Nat} {σ : State} {t i : Nat} {s : State} (hi : i ≤ p.k) (h : IR p D σ t i s)
-    (hd : i = p.k ∨ (s.gpr .r11) = 0) :
-    s.gpr .r11 = bit (ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) := by
+    (hd : i = p.k ∨ (s.gpr .r9) = 0) :
+    s.gpr .r9 = bit (ZOk p σ (p.ℓ * t) ∧ R0Ok p σ (p.ℓ * t)) := by
   rcases hd with rfl | h0
   · exact h.2
   · rw [h.2] at h0 ⊢
@@ -819,8 +819,8 @@ theorem IR.done {p : Params} {D : Nat} {σ : State} {t i : Nat} {s : State} (hi 
 
 /-- A group of checks rejected the iteration: nothing more is computed. -/
 theorem kFail_ko {D : Nat} {p : Params} (hc : ksChk p = true) {σ : State} {t : Nat} {s s₁ : State} {a : Prop}
-    [Decidable a] (hb : KB p D σ t s) (h15 : s.gpr .r11 = bit a) (ha : PassV p σ (p.ℓ * t) → a)
-    (hP : PPostB D s s₁ []) (hcs : CS s s₁) (he : (s.gpr .r11) = 0) :
+    [Decidable a] (hb : KB p D σ t s) (h15 : s.gpr .r9 = bit a) (ha : PassV p σ (p.ℓ * t) → a)
+    (hP : PPostB D s s₁ []) (hcs : CS s s₁) (he : (s.gpr .r9) = 0) :
     KO p D σ t s₁ := by
   refine ksChk_spec hc fun _ _ _ _ _ _ _ _ _ _ _ _ _ c13 _ _ _ _ _ _ _ _ _ _ _ _ _ _ => ?_
   rw [h15] at he
@@ -1049,15 +1049,15 @@ theorem ifOk_r7 {E I : State → State → Prop} (hI : ∀ σ s, I σ s → St p
   exact lrel_r7 (R.lrel hI) _ (List.mem_singleton_self _)
 
 omit hP in
-/-- `ifOkElse` on runs related by `RS`, whose `r11` agree: each branch from
+/-- `ifOkElse` on runs related by `RS`, whose `r9` agree: each branch from
 the states its entry gives (`hIt`, `hIe`). -/
 theorem ifOkElse_RS {E I It Ie Q : State → State → Prop} {t e : Prog isa}
     (hq : ∀ σ₁ σ₂ x y, (signK p D).pre σ₁ → (signK p D).pre σ₂ → (signK p D).pub σ₁ σ₂ → E σ₁ σ₂ →
-      I σ₁ x → I σ₂ y → (x.gpr .r11) = (y.gpr .r11))
+      I σ₁ x → I σ₂ y → (x.gpr .r9) = (y.gpr .r9))
     (hIt : ∀ σ x x₁, I σ x → PPostB D x x₁ [] → CS x x₁ → x₁.mem = x.mem →
-      (x.gpr .r11) ≠ 0 → It σ x₁)
+      (x.gpr .r9) ≠ 0 → It σ x₁)
     (hIe : ∀ σ x x₁, I σ x → PPostB D x x₁ [] → CS x x₁ → x₁.mem = x.mem →
-      (x.gpr .r11) = 0 → Ie σ x₁)
+      (x.gpr .r9) = 0 → Ie σ x₁)
     (ht : RelCT isa (RS p D E It) t Q) (he : RelCT isa (RS p D E Ie) e Q) :
     RelCT isa (RS p D E I) (ifOkElse t e) Q := by
   refine ifOkElse_tr (D := D) (fun x y ⟨σ₁, σ₂, p₁, p₂, hpub, hE, i₁, i₂⟩ => hq σ₁ σ₂ x y p₁ p₂ hpub hE i₁ i₂)
@@ -1069,24 +1069,24 @@ theorem ifOkElse_RS {E I It Ie Q : State → State → Prop} {t e : Prog isa}
         hIe _ _ _ i₂ hy cy my (by rw [← hq σ₁ σ₂ x₀ y₀ p₁ p₂ hpub hE i₁ i₂]; exact he)⟩) fun _ _ h => h)
 
 omit hP in
-/-- `seqOk` on runs related by `RS`, whose `r11` agree after each piece:
+/-- `seqOk` on runs related by `RS`, whose `r9` agree after each piece:
 both stop after the same piece. -/
 theorem seqOk_RS {f : Nat → Prog isa} {E : State → State → Prop} {I : Nat → State → State → Prop} :
     ∀ (n a : Nat), (∀ k, a < k → k ≤ a + n → ∀ σ₁ σ₂ x y, (signK p D).pre σ₁ → (signK p D).pre σ₂ →
         (signK p D).pub σ₁ σ₂ → E σ₁ σ₂ → I k σ₁ x → I k σ₂ y →
-        (x.gpr .r11) = (y.gpr .r11)) →
+        (x.gpr .r9) = (y.gpr .r9)) →
       (∀ k, a < k → k ≤ a + n → ∀ σ x x₁, I k σ x → PPostB D x x₁ [] →
         CS x x₁ → x₁.mem = x.mem → I k σ x₁) →
       (∀ k, a ≤ k → k < a + n → RelCT isa (RS p D E (I k)) (f k) (RS p D E (I (k + 1)))) →
       RelCT isa (RS p D E (I a)) (seqOk f a n) (RS p D E fun σ s => ∃ k, a ≤ k ∧ k ≤ a + n ∧ I k σ s ∧
-        (k = a + n ∨ (s.gpr .r11) = 0))
+        (k = a + n ∨ (s.gpr .r9) = 0))
   | 0, a, _, _, _ => RelCT.mono nil_tr (fun _ _ h => h) fun _ _ ⟨σ₁, σ₂, p₁, p₂, hpub, he, i₁, i₂⟩ =>
       ⟨σ₁, σ₂, p₁, p₂, hpub, he, ⟨a, Nat.le_refl _, by omega_using [], i₁, .inl rfl⟩,
         ⟨a, Nat.le_refl _, by omega_using [], i₂, .inl rfl⟩⟩
   | n + 1, a, hq, hst, h => by
     rw [seqOk]
     refine RelCT.seq (h a (Nat.le_refl _) (by omega_using [])) ?_
-    refine ifOkElse_RS (It := I (a + 1)) (Ie := fun σ s => I (a + 1) σ s ∧ (s.gpr .r11) = 0)
+    refine ifOkElse_RS (It := I (a + 1)) (Ie := fun σ s => I (a + 1) σ s ∧ (s.gpr .r9) = 0)
       (hq (a + 1) (by omega_using []) (by omega_using [])) (fun σ x x₁ i hP hcs hm _ => hst _ (by omega_using []) (by omega_using []) _ _ _ i hP hcs hm)
       (fun σ x x₁ i hP hcs hm he => ⟨hst _ (by omega_using []) (by omega_using []) _ _ _ i hP hcs hm, by rw [hcs _ (by decide) (by decide)]; exact he⟩)
       (RelCT.mono (seqOk_RS n (a + 1) (fun k hk hk' => hq k (by omega_using [hk]) (by omega_using [hk']))
@@ -1171,7 +1171,7 @@ theorem checks_tr (hc : ksChk p = true) {E : State → State → Prop} {t : Nat}
     (block_tr rfl fun x y h => ifOk_r7 (I := fun σ s => KO p D σ t s) (fun _ _ h => h.b.l.st) h)
     (block_tr rfl fun x y h => ifOk_r7 (I := fun σ s => KO p D σ t s) (fun _ _ h => h.b.l.st) h))
   obtain ⟨σ₁, σ₂, _, _, _, he, k₁, k₂⟩ := h
-  rw [k₁.r11, k₂.r11, bit_congr (hE σ₁ σ₂ he k₁.b.some k₂.b.some).2.2]
+  rw [k₁.r9, k₂.r9, bit_congr (hE σ₁ σ₂ he k₁.b.some k₂.b.some).2.2]
 
 end
 

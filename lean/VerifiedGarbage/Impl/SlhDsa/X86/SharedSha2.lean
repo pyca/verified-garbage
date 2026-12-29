@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.SlhDsa.X86.FnSha2
 public import VerifiedGarbage.Impl.CallFwd.X86Slots
 
@@ -72,27 +73,39 @@ variable (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String)
 def stackKg : Nat := FnSha2.stackKgSha2 + frameSize 8 + 4
 def stackS : Nat := FnSha2.stackSSha2 + frameSize 8 + 4
 def stackV : Nat := FnSha2.stackVSha2 + frameSize 8 + 4
-def stackSd : Nat := 36 + stackS
+def stackSd : Nat := 36 + (stackS + 48)
 
-/-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted. -/
-def keyGen : Prog isa :=
+/-- `keyGen` without its frame record. -/
+def keyGenBody : Prog isa :=
   scrubAll 0 stackKg (callFwdS 4 8 (slotNamesKg f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
     (share (slotNamesKg f) sfx 8 (FnSha2.keyGenBody p f)))
 
-/-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
-def sign : Prog isa :=
+/-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted. -/
+def keyGen : Prog isa := Impl.Frame.X86.framedWiped 4 (keyGenBody p f set sfx)
+
+/-- `sign` without its frame record. -/
+def signBody : Prog isa :=
   scrubAll 32 stackS (callFwdS 8 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_sign_shared"
     (share (slotNames f) sfx 8 (FnSha2.signCode p f)))
 
-/-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted, with the names `g` of
-the functions verification calls besides `f`'s. -/
-def verify (g : Verify.VFns) : Prog isa :=
+/-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
+def sign : Prog isa := Impl.Frame.X86.framedWiped 8 (signBody p f set sfx)
+
+/-- `verify` without its frame record. -/
+def verifyBody (g : Verify.VFns) : Prog isa :=
   scrubAll 32 stackV (callFwdS 8 8 (slotNames f) s!"vg_slhdsa_sha2_{set}_verify_shared"
     (share (slotNames f) sfx 8 (FnSha2.verifyCode p f g)))
 
+/-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted, with the names `g` of
+the functions verification calls besides `f`'s. -/
+def verify (g : Verify.VFns) : Prog isa := Impl.Frame.X86.framedWiped 8 (verifyBody p f set sfx g)
+
+/-- `signDeterministic` without its frame record. -/
+def signDeterministicBody : Prog isa :=
+  scrubAll 32 stackSd (Fn.signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (sign p f set sfx))
+
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: it calls
 `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted. -/
-def signDeterministic : Prog isa :=
-  scrubAll 32 stackSd (Fn.signDetBody p s!"vg_slhdsa_sha2_{set}_sign{sfx}" (sign p f set sfx))
+def signDeterministic : Prog isa := Impl.Frame.X86.framedWiped 7 (signDeterministicBody p f set sfx)
 
 end VG.Impl.SlhDsa.X86.SharedSha2

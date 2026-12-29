@@ -450,7 +450,7 @@ theorem rekeyStep_ok (hL : L.Ok) (hq : HOk P L) {t : State} (hc : Ctx L g m₀ t
   refine ⟨hc', ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine (((hfu.sub (kvw_of fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact .inl (Offset.sub_base _ (by have := Ecdsa.AArch64.size_ge E; anums)))).trans hfw).trans hfx).sub
+      exact .inl (Offset.sub_base _ (by have := L.room; anums)))).trans hfw).trans hfx).sub
         (fun r hr => ⟨r, List.mem_append_left _ hr, fun _ h => h⟩) |>.trans
       (hf'.sub fun r hr => ⟨r, List.mem_append_right _ hr, fun _ h => h⟩)
   · rw [hk', hkx, hkw, hku, hvu, show 1 + 2 * P.Q = mlen P true from rfl, hbu, List.append_assoc]
@@ -851,7 +851,7 @@ theorem cand_ok (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g m₀ t)
       (kv (by decide) (by omega_using [hD64])).trans hI₁.v, ?_, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
-      · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) (Ecdsa.AArch64.size_ge E))⟩
+      · exact ⟨L.SCR, by simp, Offset.sub_base _ (Nat.le_trans (by decide) L.room)⟩
       · exact ⟨⟨L.B + BitVec.ofNat 64 (16 + fT), 136⟩, by simp, Region.sub_prefix (by omega_using [hQ66])⟩
     · rw [show kArg P L = L.B + BitVec.ofNat 64 (16 + fT) from rfl, hbu, hbits,
         Rfc6979.ofBytes_toBytes _ _ (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (by

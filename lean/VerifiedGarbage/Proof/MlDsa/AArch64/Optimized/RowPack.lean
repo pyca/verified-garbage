@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.CmacTripleDes.AArch64.Block
 import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Halves
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # ML-DSA on AArch64: rounding and packing a row of key generation, verified
@@ -361,13 +362,13 @@ theorem Ch.ofM {t : State} {m : Mem} (h : VG.Proof.MlKem.AArch64.VMem s t m) : C
 
 theorem wp_adv {r : Reg} {n : Nat} (hn : n < 4096) (k : ∀ t, Ch [r] [] s t → t.gpr r = s.gpr r + BitVec.ofNat 64 n → t.mem = s.mem → WP isa (.block is) t Q) :
     WP isa (.block (.addImm .x r r n :: is)) s Q := by
-  refine VG.Proof.MlKem.AArch64.WP.cons (s' := s.write .x r (s.gpr r + BitVec.ofNat 64 n)) (by simp [exec, hn, State.read]) (k _ ⟨fun q hq => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩ ?_ rfl)
+  refine VG.Proof.MlKem.AArch64.WP.cons (s' := s.write .x r (s.gpr r + BitVec.ofNat 64 n)) (by simp [reduceExec, hn, State.read]) (k _ ⟨fun q hq => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩ ?_ rfl)
   · exact RegUpd.gpr_write_of_ne (s := s) .x _ (by simpa using hq)
   · exact VG.Proof.MlKem.AArch64.write_x_gpr ..
 
 theorem wp_back {r : Reg} {n : Nat} (hn : n < 4096) (k : ∀ t, Ch [r] [] s t → t.gpr r = s.gpr r - BitVec.ofNat 64 n → t.mem = s.mem → WP isa (.block is) t Q) :
     WP isa (.block (.subImm .x r r n :: is)) s Q := by
-  refine VG.Proof.MlKem.AArch64.WP.cons (s' := s.write .x r (s.gpr r - BitVec.ofNat 64 n)) (by simp [exec, hn, State.read]) (k _ ⟨fun q hq => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩ ?_ rfl)
+  refine VG.Proof.MlKem.AArch64.WP.cons (s' := s.write .x r (s.gpr r - BitVec.ofNat 64 n)) (by simp [reduceExec, hn, State.read]) (k _ ⟨fun q hq => ?_, fun _ _ => rfl, rfl, rfl, rfl⟩ ?_ rfl)
   · exact RegUpd.gpr_write_of_ne (s := s) .x _ (by simpa using hq)
   · exact VG.Proof.MlKem.AArch64.write_x_gpr ..
 
@@ -620,7 +621,7 @@ theorem cvals : (∀ e < 4, (vword (cval 0) e).toNat = 8380417) ∧ (∀ e < 4, 
 theorem wp_const {i : Nat} (hi : i < 7) (h9 : s.gpr .x9 = s.syms name) (k : ∀ t, VUpd s t (creg i) (cval i) → t.syms = s.syms → WP isa (.block is) t Q) :
     WP isa (.block (.ldrqTbl (creg i) .x9 (16 * i) name words :: is)) s Q := by
   refine VG.Proof.MlKem.AArch64.WP.cons (s' := s.setV (creg i) (cval i)) ?_ (k _ (VG.Proof.MlKem.AArch64.vupd_setV ..) rfl)
-  simp only [exec]
+  simp only [reduceExec]
   rw [ite_eq_left ⟨h9, by omega, by omega, by rw [show words.length = 14 by decide]; omega⟩, cval, show 16 * i / 8 = 2 * i by omega]
 
 /-- The polynomials at `x0` and `x1`, and the outputs at `x2` and `x3`. -/
@@ -678,7 +679,7 @@ theorem start_ok : WP isa (.block (([.adrSym .x9 name] : List Instr) ++ load ++ 
     · rw [show VReg.v20 = creg 4 from rfl, v 4 (by decide)]; exact c4
     · rw [show VReg.v21 = creg 5 from rfl, v 5 (by decide)]; exact c5
     · rw [show VReg.v22 = creg 6 from rfl, v 6 (by decide)]; exact c6
-  refine VG.Proof.MlKem.AArch64.WP.cons (s' := g.write .x .x10 16#64) (by simp [exec]; rfl) (VG.Proof.MlKem.AArch64.wp_nil ⟨kg, ?_, ?_, ?_, fun r hr => ?_, VG.Proof.MlKem.AArch64.write_x_gpr ..⟩)
+  refine VG.Proof.MlKem.AArch64.WP.cons (s' := g.write .x .x10 16#64) (by simp [reduceExec]; rfl) (VG.Proof.MlKem.AArch64.wp_nil ⟨kg, ?_, ?_, ?_, fun r hr => ?_, VG.Proof.MlKem.AArch64.write_x_gpr ..⟩)
   · exact (show g.mem = s.mem by rw [hg.mem, hf.mem, he.mem, hd.mem, hc.mem, hb.mem, ha.mem]).trans k3
   · exact (show g.rd = s.rd by rw [hg.rd, hf.rd, he.rd, hd.rd, hc.rd, hb.rd, ha.rd]).trans k4
   · exact (show g.wr = s.wr by rw [hg.wr, hf.wr, he.wr, hd.wr, hc.wr, hb.wr, ha.wr]).trans k5

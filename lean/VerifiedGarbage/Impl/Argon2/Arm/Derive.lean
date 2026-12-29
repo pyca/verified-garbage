@@ -15,7 +15,7 @@ stack.
 The register arguments are pushed below the stack arguments, then the
 caller's `r4`–`r11` and our return address (in a frame with `r3`, so that the
 stack pointer stays 8-byte aligned), then the locals
-(`Impl/Argon2/Arm/Layout.lean`), at which `r11` points throughout. The
+(`Impl/Argon2/Arm/Layout.lean`), at which `r8` points throughout. The
 derivation computes the parameters and H₀, initializes the memory, fills it,
 XORs the last block of every lane into the first block of the memory, and
 writes H′ of it to `out`. The lanes are evaluated serially, which every
@@ -42,7 +42,7 @@ def reduceClear : Prog isa :=
 /-- The memory's first block zeroed, and the lane `0`. -/
 def reduceStart : Prog isa := .seq reduceClear (.block (setLocal laneOff 0))
 
-/-- XOR the last block of lane `[r11, #laneOff]` into the first block. -/
+/-- XOR the last block of lane `[r8, #laneOff]` into the first block. -/
 def reduceLane : List Instr :=
   [ld .r0 laneOff, ld .r1 laneLenOff, .dp .sub .r1 .r1 (.imm 1)] ++ blockAddr ++
     ([.mov .r1 (.reg .r0), ld .r3 (argOff memoryArg)] : List Instr) ++ writeBlock true
@@ -60,7 +60,7 @@ def finalOutput : Prog isa :=
 /-! ## The whole function -/
 
 def body : Prog isa :=
-  .seq (.block (.addSp .r11 0 :: parameters))
+  .seq (.block (.addSp .r8 0 :: parameters))
   (.seq code
   (.seq memoryInit
   (.seq passesLoop

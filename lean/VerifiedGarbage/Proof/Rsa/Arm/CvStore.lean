@@ -43,7 +43,7 @@ theorem mask_slot {m : Nat} (hm : m ≤ 1) :
 theorem store_ok {s0 s : State} (h : Done s0 s) (hw : Ws s (cvB s0) (cvZ s0) (cvW s0) nArr) {j : Nat}
     (hj : j < nArr) {R : Region} (hR : R = rDp s0 ∨ R = rDq s0 ∨ R = rQi s0) {dst : BitVec 32} {k : Nat}
     (hb : R = ⟨State.addr dst, k⟩) (hk : 0 < k) (hkw : k ≤ 4 * cvW s0) (fit : dst.toNat + k ≤ 2 ^ 32)
-    (p10 : s.gpr .r10 = dst) (p11 : s.gpr .r11 = BitVec.ofNat 32 k) (mb : slot s.mem (cvB s0) sMask ≤ 1) :
+    (p10 : s.gpr .r10 = dst) (p11 : s.gpr .r5 = BitVec.ofNat 32 k) (mb : slot s.mem (cvB s0) sMask ≤ 1) :
     WP isa (store j) s fun t => Done s0 t ∧ Ws t (cvB s0) (cvZ s0) (cvW s0) nArr ∧
       Spec.Rsa.bytesAt t.mem (State.addr dst) k =
         (if slot s.mem (cvB s0) sMask = 1 then
@@ -90,7 +90,7 @@ theorem store_ok {s0 s : State} (h : Done s0 s) (hw : Ws s (cvB s0) (cvZ s0) (cv
     (by rw [u5.other _ (by decide), u4.gpr, u3.other _ (by decide), u2.other _ (by decide), r1.gpr _ (by decide),
       p10])
     (by rw [u5.other _ (by decide), u4.other _ (by decide), u3.gpr, dpVal, u2.gpr, dpVal, p1,
-          r1.gpr .r11 (by decide), p11]
+          r1.gpr .r5 (by decide), p11]
         exact add_ofNat_sub_one _ hk)
     (by rw [u5.gpr, u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide), r1.gpr _ (by decide),
       p11])) ?_

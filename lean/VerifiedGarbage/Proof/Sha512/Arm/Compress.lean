@@ -380,7 +380,7 @@ theorem saved_slots : Spill.Slots 192 224 saved := by decide
 structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
   r0 : s.gpr .r0 = stp s₀
   r3 : s.gpr .r3 = scp s₀
-  lr : s.gpr .lr = s₀.gpr .lr
+  r11 : s.gpr .r11 = s₀.gpr .r11
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   frame : Frame [stR (stp s₀), scrR (scp s₀)] s₀.mem s.mem
@@ -493,7 +493,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
   obtain hcommon : Common s₀ (i + 1) s₄ := by
     refine ⟨by rw [g₃ _ (by decide) (by decide) (by decide), hL.r0],
       by rw [g₃ _ (by decide) (by decide) (by decide), hL.r3],
-      by rw [g₃ _ (by decide) (by decide) (by decide), hL.lr], hrd, hwr, hframe, ?_, hsaved⟩
+      by rw [g₃ _ (by decide) (by decide) (by decide), hL.r11], hrd, hwr, hframe, ?_, hsaved⟩
     rw [hstate, compressBlocks_succ, ← hL.state, hMdef, hp.blk_addr hi]
   obtain hev : eval .ne s₄ = some (!(BitVec.ofNat 32 (nb s₀ - (i + 1)) == 0)) := by
     rw [eval_ne, z₄, hr5]
@@ -532,9 +532,9 @@ theorem saveMem_frame (s₀ : State) : Frame [scrR (scp s₀)] s₀.mem (saveMem
   Spill.saveMem_frame _ _ _ (by decide) saved (by decide)
 
 theorem common_zero {s₀ : State} (hp : Pre s₀) {s₁ : State} (h0 : s₁.gpr .r0 = s₀.gpr .r0)
-    (h3 : s₁.gpr .r3 = s₀.gpr .r3) (hlr : s₁.gpr .lr = s₀.gpr .lr)
+    (h3 : s₁.gpr .r3 = s₀.gpr .r3) (h11 : s₁.gpr .r11 = s₀.gpr .r11)
     (hrd : s₁.rd = s₀.rd) (hwr : s₁.wr = s₀.wr) (hm : s₁.mem = saveMem s₀) : Common s₀ 0 s₁ := by
-  refine ⟨h0, h3, hlr, hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved s₀⟩
+  refine ⟨h0, h3, h11, hrd, hwr, ?_, ?_, by rw [hm]; exact saveMem_saved s₀⟩
   · rw [hm]; exact (saveMem_frame s₀).mono (by simp)
   · rw [hm]
     obtain hd : ∀ r ∈ [scrR (scp s₀)], Region.Disjoint (stR (stp s₀)) r := fun r hr => by
@@ -550,9 +550,9 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ 
   refine Spill.restore_slots_ok saved_slots (by decide) (g := s₀.gpr) (by rw [hc.r3]; exact hp.scr_fits)
     (fun _ _ hd => by rw [hc.rd, hc.wr, hc.r3]; exact hp.in_save hd) (by rw [hc.r3]; exact hc.saved)
     fun s' hs ho hm _ _ _ => WP.block_nil ⟨fun r hr => ?_, (congrArg (stateAt · _) hm).trans hc.state⟩
-  by_cases h : r = .lr
-  · subst h; rw [ho _ (by decide), hc.lr]
-  · have hk : ∀ r ∈ preserved, r ≠ .lr → r ∈ saved.map Prod.fst := by decide
+  by_cases h : r = .r11
+  · subst h; rw [ho _ (by decide), hc.r11]
+  · have hk : ∀ r ∈ preserved, r ≠ .r11 → r ∈ saved.map Prod.fst := by decide
     exact Spill.restored_reg hs (hk r hr h)
 
 /-! ## The whole function -/

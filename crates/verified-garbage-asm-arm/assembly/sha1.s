@@ -30,6 +30,17 @@ vg_sha1_init:
 	.p2align 6
 
 vg_sha1_update:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #20]
+	str lr, [r12, #4]
+	ldr lr, [sp, #12]
 	sub sp, sp, #176
 	ldr r12, [sp]
 	mov r12, #0
@@ -189,10 +200,21 @@ vg_sha1_update:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha1_finalize:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #176
 	ldr r12, [sp]
 	mov r12, #0
@@ -314,10 +336,14 @@ vg_sha1_finalize:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sha1_digest:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #304
 	ldr r12, [sp]
 	mov r12, #0
@@ -329,21 +355,20 @@ vg_sha1_digest:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r10, [r12, #184]
+	str r11, [r12, #184]
 	str lr, [r12, #188]
-	str r11, [r12, #192]
-	mov r11, r12
+	str r10, [r12, #192]
+	mov r10, r12
 	mov r8, r0
 	mov r9, r1
 	mov r5, r2
 	movw r12, #196
-	add r4, r11, r12
+	add r4, r10, r12
 	mov r0, r4
 	bl {vg_sha1_init_core}
 	mov r0, r4
 	mov r1, r8
 	mov r7, r9
-	mov r10, r11
 	mov r2, #0
 	mov r3, #0
 	push {r1, r7, r10, r12}
@@ -353,30 +378,30 @@ vg_sha1_digest:
 	mov r2, r9
 	mov r3, #0
 	movw r12, #280
-	add r1, r11, r12
-	mov r12, r11
+	add r1, r10, r12
+	mov r12, r10
 	push {r1, r12}
 	bl {vg_sha1_finalize_scratch}
 	ldr r1, [sp], #8
 	mov r8, #0
 	movw r9, #20
 20:
-	add r2, r11, r8
+	add r2, r10, r8
 	ldrb r12, [r2, #280]
 	add r2, r5, r8
 	strb r12, [r2, #0]
 	add r8, r8, #1
 	subs r9, r9, #1
 	bne 20b
-	ldr r4, [r11, #160]
-	ldr r5, [r11, #164]
-	ldr r6, [r11, #168]
-	ldr r7, [r11, #172]
-	ldr r8, [r11, #176]
-	ldr r9, [r11, #180]
-	ldr r10, [r11, #184]
-	ldr lr, [r11, #188]
-	ldr r11, [r11, #192]
+	ldr r4, [r10, #160]
+	ldr r5, [r10, #164]
+	ldr r6, [r10, #168]
+	ldr r7, [r10, #172]
+	ldr r8, [r10, #176]
+	ldr r9, [r10, #180]
+	ldr r11, [r10, #184]
+	ldr lr, [r10, #188]
+	ldr r10, [r10, #192]
 	add sp, sp, #304
 	sub sp, sp, #320
 	ldr r12, [sp]
@@ -403,5 +428,6 @@ vg_sha1_digest:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

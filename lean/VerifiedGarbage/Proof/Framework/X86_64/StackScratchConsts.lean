@@ -218,7 +218,7 @@ theorem withStackScratchK_run {c : Prog isa} (hk : (sig.words abi.ptrBits).lengt
     · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
     · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show Frame _ _ (lose _ _ _ _); rw [hrsp₃]; exact lose_frame _ _ _ _, ?_⟩
   · -- The callee-saved registers.
     simp only [popState, State.setReg, addRspFlags_gpr, State.withRegions_gpr]

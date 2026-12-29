@@ -21,10 +21,10 @@ namespace VG.Artifacts.EcP384.AArch64
 open VG.Proof.P384.AArch64 (hasLaw)
 
 public def artifacts : List (Artifact AArch64.target) := [
-  Spec.EcKey.P384.inst.compressPublicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P384.compressPublicKeyApi Spec.EcKey.P384.pointScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.compressP384
     verified := Proof.EcKey.Compressed.AArch64.P384.scrubbed hasLaw.inv },
-  Spec.EcKey.P384.inst.decompressPublicKeyApi.artifact AArch64.target {
+  (Spec.EcKey.P384.decompressPublicKeyApi Spec.EcKey.P384.pointScratchWords).artifact AArch64.target {
     code := Impl.EcKey.AArch64.Fn.decompressP384
     verified := Proof.EcKey.Compressed.AArch64.P384Decompress.scrubbed hasLaw.law hasLaw.inv },
   (Spec.EcKey.P384.publicKeyApi Spec.EcKey.P384.compactScratchWords).artifact AArch64.target {

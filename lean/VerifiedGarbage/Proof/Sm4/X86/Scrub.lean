@@ -284,6 +284,15 @@ theorem ctr_scrubbed :
         verified := Proof.Sm4.X86.Ctr.ctr_framed }
       Impl.Sm4.X86.Fn.modeWords (ctrOut _) (by decide) residue.2.2.2.2.2.2.2.2.2.2
 
+theorem ctrFinal_fpOk (c : CtrFinal.CtrImpl) :
+    fpOk (withStackScratchWiped 56 4 8 (Impl.Sm4.X86.ctrFinal c.name c.code)) = true := by
+  have hc : fpOk (Impl.Sm4.X86.ctrCall c.name c.code) = true := fpOk_frame (fpOk_call.trans c.fp)
+  have ht : fpOk (Impl.Sm4.X86.ctrFinalTail c.name c.code) = true := by
+    rw [Impl.Sm4.X86.ctrFinalTail, fpOk_seq, fpOk_seq, hc]; decide +kernel
+  have hf : fpOk (Impl.Sm4.X86.ctrFinal c.name c.code) = true := by
+    rw [Impl.Sm4.X86.ctrFinal, fpOk_seq, fpOk_seq, hc, fpOk_seq, fpOk_seq, fpOk_ite, ht]; decide +kernel
+  exact fpOk_frame (by rw [fpOk_seq, fpOk_seq, hf]; decide +kernel)
+
 theorem ctrFinal_frameable (c : CtrFinal.CtrImpl) :
     Frameable (Impl.StackScratch.X86.withStackScratchWiped 56 4 8 (Impl.Sm4.X86.ctrFinal c.name c.code)) [] 1624 := by
   refine ⟨Proof.Sm4.X86.CtrFinal.ctrFinal_framed_spSafe c, ?_, ?_⟩
@@ -307,7 +316,7 @@ theorem ctrFinal_scrubbed (c : CtrFinal.CtrImpl) :
       { code := withStackScratchWiped 56 4 8 (Impl.Sm4.X86.ctrFinal c.name c.code)
         verified := Proof.Sm4.X86.CtrFinal.ctrFinal_framed c
         spSafe := Proof.Sm4.X86.CtrFinal.ctrFinal_framed_spSafe c }
-      c.words (ctrFinalOut _) c.wordsOk c.residue
+      c.words (ctrFinalOut _) c.wordsOk c.residue (hfp := ctrFinal_fpOk c)
 
 /-- `spSafe` of the function as emitted, which its registration states. -/
 theorem ctrFinal_spSafeF (c : CtrFinal.CtrImpl) :
@@ -333,6 +342,7 @@ def scalar : CtrImpl where
   direct := by unfold Impl.Sm4.X86.Fn.ctr; lit_decide
   stack := by unfold Impl.Sm4.X86.Fn.ctr; lit_decide
   spSafe := Code.all_of_spTest (by unfold Impl.Sm4.X86.Fn.ctr; lit_decide)
+  fp := by unfold Impl.Sm4.X86.Fn.ctr; lit_decide
   suffix := ""
   features := []
   words := Impl.Sm4.X86.Fn.ctrFinalWords

@@ -47,65 +47,9 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov QWORD PTR [rbx+3264], rax
 	mov rax, QWORD PTR [rsi+56]
 	mov QWORD PTR [rbx+3272], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+3296], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+3304], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+3808], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+3816], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+3424], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+3432], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+6016], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+6024], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+3552], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+3560], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+8224], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+8232], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+3680], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+3688], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+10432], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+10440], rax
-	movabs rax, -4942790177982912921
-	mov QWORD PTR [rbx+1600], rax
-	movabs rax, -6534734903820487822
-	mov QWORD PTR [rbx+1608], rax
-	movabs rax, -7276294671082564993
-	mov QWORD PTR [rbx+1616], rax
-	movabs rax, 6620516960021240235
-	mov QWORD PTR [rbx+1624], rax
-	mov rax, QWORD PTR [rbx+3232]
-	mov QWORD PTR [rbx+30560], rax
-	mov rax, QWORD PTR [rbx+3240]
-	mov QWORD PTR [rbx+30568], rax
-	mov eax, 0
-	mov QWORD PTR [rbx+30576], rax
-	mov QWORD PTR [rbx+30584], rax
-	mov QWORD PTR [rbx+30592], rax
-	mov QWORD PTR [rbx+30600], rax
-	mov QWORD PTR [rbx+30608], rax
-	mov QWORD PTR [rbx+30616], rax
-	mov rdi, rbx
-	add rdi, 1600
-	mov rsi, rbx
-	add rsi, 30560
-	mov edx, 1
-	mov rcx, rbx
-	add rcx, 30624
-	call QWORD PTR [rsp+136]
+	call {vg_slhdsa_seed_lanes_n16}
+	call {vg_slhdsa_sha2_mid_prep_n16}
+	call QWORD PTR [rsp+144]
 	movabs rcx, 3906369333256140342
 	mov rax, QWORD PTR [rbx+3200]
 	xor rax, rcx
@@ -130,7 +74,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 64
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 64
@@ -138,7 +82,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 80
@@ -146,7 +90,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 82
@@ -154,7 +98,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov rcx, QWORD PTR [rsp+32]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -163,7 +107,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov rcx, QWORD PTR [rsp+48]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -173,7 +117,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	add rdx, 38080
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+152]
+	call QWORD PTR [rsp+160]
 	movabs rcx, 6655295901103053916
 	mov rax, QWORD PTR [rbx+3200]
 	xor rax, rcx
@@ -198,7 +142,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 64
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 64
@@ -207,14 +151,14 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 32
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 96
 	mov rdx, QWORD PTR [rsp+24]
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+152]
+	call QWORD PTR [rsp+160]
 	mov rdi, rbx
 	add rdi, 36864
 	call {vg_sha256_init_core}
@@ -225,7 +169,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 16
@@ -234,7 +178,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 32
@@ -243,7 +187,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 48
@@ -251,7 +195,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 50
@@ -259,7 +203,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov rcx, QWORD PTR [rsp+32]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -268,7 +212,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov rcx, QWORD PTR [rsp+48]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -278,7 +222,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	add rdx, 38144
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+152]
+	call QWORD PTR [rsp+160]
 	mov rsi, QWORD PTR [rsp+24]
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+38112], rax
@@ -301,7 +245,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov ecx, 68
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+144]
+	call QWORD PTR [rsp+152]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 68
@@ -309,7 +253,7 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	add rdx, 30304
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+152]
+	call QWORD PTR [rsp+160]
 	mov rax, QWORD PTR [rbx+30325]
 	bswap rax
 	shr rax, 8
@@ -323,62 +267,12 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 	mov QWORD PTR [rbx+34136], rax
 	mov r10d, 0
 	mov r9, QWORD PTR [rbx+34128]
-	mov rax, r9
-	bswap rax
-	mov r11, rax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3312], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3316], eax
-	mov QWORD PTR [rbx+3320], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3824], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3828], eax
-	mov QWORD PTR [rbx+3832], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3440], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3444], eax
-	mov QWORD PTR [rbx+3448], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+6032], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+6036], eax
-	mov QWORD PTR [rbx+6040], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3568], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3572], eax
-	mov QWORD PTR [rbx+3576], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+8240], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+8244], eax
-	mov QWORD PTR [rbx+8248], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3696], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3700], eax
-	mov QWORD PTR [rbx+3704], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+10448], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+10452], eax
-	mov QWORD PTR [rbx+10456], r11
+	call {vg_slhdsa_tree_lanes_n16}
 	mov rdi, rbx
 	mov rsi, QWORD PTR [rsp+24]
 	add rsi, 16
 	mov rdx, QWORD PTR [rbx+34136]
-	call {vg_slhdsa_sha2_fors_128s_s128}
+	call {vg_slhdsa_fors_128s_s128}
 	mov eax, 0
 	mov QWORD PTR [rbx+34144], rax
 	mov rax, QWORD PTR [rsp+24]
@@ -387,61 +281,11 @@ vg_slhdsa_sha2_128s_sign_body_s48:
 22:
 	mov r10, QWORD PTR [rbx+34144]
 	mov r9, QWORD PTR [rbx+34128]
-	mov rax, r9
-	bswap rax
-	mov r11, rax
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3312], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3316], eax
-	mov QWORD PTR [rbx+3320], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3824], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3828], eax
-	mov QWORD PTR [rbx+3832], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3440], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3444], eax
-	mov QWORD PTR [rbx+3448], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+6032], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+6036], eax
-	mov QWORD PTR [rbx+6040], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3568], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3572], eax
-	mov QWORD PTR [rbx+3576], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+8240], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+8244], eax
-	mov QWORD PTR [rbx+8248], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+3696], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+3700], eax
-	mov QWORD PTR [rbx+3704], r11
-	mov eax, r10d
-	bswap eax
-	mov DWORD PTR [rbx+10448], eax
-	mov eax, 0
-	mov DWORD PTR [rbx+10452], eax
-	mov QWORD PTR [rbx+10456], r11
+	call {vg_slhdsa_tree_lanes_n16}
 	mov rdi, rbx
 	mov rsi, QWORD PTR [rbx+34136]
 	mov rdx, QWORD PTR [rbx+34152]
-	call {vg_slhdsa_sha2_xmss_128s_s128}
+	call {vg_slhdsa_xmss_128s_s128}
 	mov rax, QWORD PTR [rbx+34152]
 	add rax, 704
 	mov QWORD PTR [rbx+34152], rax

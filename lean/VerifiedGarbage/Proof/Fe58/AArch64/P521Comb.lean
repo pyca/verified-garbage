@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe58.AArch64.P521CombCol
 public import VerifiedGarbage.Proof.P521.TreeTerms
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.HambDigits
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # P-521's multiples of the generator in nine limbs of 58 bits (AArch64)
@@ -65,6 +67,8 @@ def chk (V : List Nat) (i : Nat) (is : List Item) (V' : List Nat) (i' : Nat) : B
   match stIs (V, i, 1) is with
   | some s => V'.all s.1.contains && s.2 == (i', 1)
   | none => false
+
+kernel_fn chk
 
 theorem okO_w {o : Nat} (h : okO o = true) : o < 36 ∧ okN o = true ∧ (o != 14) = true ∧ ∀ j, 9 * o ≤ j ∧ j < 9 * o + 9 → itW j := by
   simp only [okO, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
@@ -394,11 +398,11 @@ def LI (b : Wide) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M) (t :
 
 theorem cn_end : ∀ i < 19, cn (4 * (19 - i) + 5) + 4#64 = 0 ↔ i = 0 := by decide +kernel
 
-theorem chk_col : chk ([4, 5, 6, 7, 8] ++ Ts) 0 colI ([4, 5, 6, 7, 8] ++ Ts) 4 = true := by decide +kernel
-theorem chk_first : chk Ts 0 firstI [4, 5, 6, 7, 8] 0 = true := by decide +kernel
-theorem chk_last : chk ([4, 5, 6, 7, 8] ++ Ts) 0 lastI [7, 5, 9] 0 = true := by decide +kernel
-theorem chk_fill0 : ∀ x < 4, chk ([] ++ Ts.take (2 * x)) x fillI ([] ++ Ts.take (2 * (x + 1))) (x + 1) = true := by decide +kernel
-theorem chk_fill1 : ∀ x < 4, chk ([4, 5, 6, 7, 8] ++ Ts.take (2 * x)) x fillI ([4, 5, 6, 7, 8] ++ Ts.take (2 * (x + 1))) (x + 1) = true := by decide +kernel
+theorem chk_col : chk ([4, 5, 6, 7, 8] ++ Ts) 0 colI ([4, 5, 6, 7, 8] ++ Ts) 4 = true := by lit_decide
+theorem chk_first : chk Ts 0 firstI [4, 5, 6, 7, 8] 0 = true := by lit_decide
+theorem chk_last : chk ([4, 5, 6, 7, 8] ++ Ts) 0 lastI [7, 5, 9] 0 = true := by lit_decide
+theorem chk_fill0 : ∀ x < 4, chk ([] ++ Ts.take (2 * x)) x fillI ([] ++ Ts.take (2 * (x + 1))) (x + 1) = true := by lit_decide
+theorem chk_fill1 : ∀ x < 4, chk ([4, 5, 6, 7, 8] ++ Ts.take (2 * x)) x fillI ([4, 5, 6, 7, 8] ++ Ts.take (2 * (x + 1))) (x + 1) = true := by lit_decide
 
 section
 variable {P : Point C} {K : Nat} {m₀ : M}

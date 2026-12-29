@@ -62,7 +62,6 @@ vg_slhdsa_shake_fors_256s:
 	subs r12, r12, #1
 	bne 20b
 	mov r7, #0
-	mov r11, #0
 21:
 	add r0, r4, r7, lsl #2
 	ldr r6, [r0, #1728]
@@ -85,7 +84,7 @@ vg_slhdsa_shake_fors_256s:
 23:
 	mov r10, #0
 24:
-	add r0, r11, r9
+	add r0, r9, r7, lsl #14
 	add r0, r0, r10
 	add r2, r4, #2752
 	mov r3, #4
@@ -214,7 +213,7 @@ vg_slhdsa_shake_fors_256s:
 	subs r1, r10, #512
 	bne 24b
 	add r3, r8, #32
-	add r0, r11, r9
+	add r0, r9, r7, lsl #14
 	str r9, [r4, #1256]
 	str r0, [r4, #1260]
 	mov r12, #3
@@ -263,9 +262,10 @@ vg_slhdsa_shake_fors_256s:
 	bne 28b
 	mov r3, r8
 	add r3, r3, #320
+	lsl r0, r7, #14
 	mov r12, #0
 	str r12, [r4, #1256]
-	str r11, [r4, #1260]
+	str r0, [r4, #1260]
 	mov r12, #3
 	str r12, [r4, #1264]
 	str r5, [r4, #1268]
@@ -296,7 +296,6 @@ vg_slhdsa_shake_fors_256s:
 	ldr r12, [r1, #28]
 	str r12, [r0, #28]
 	add r8, r8, #480
-	add r11, r11, #16384
 	add r7, r7, #1
 	cmp r7, #22
 	bne 21b

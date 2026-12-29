@@ -1668,7 +1668,7 @@ namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Bitslice (lanes)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS)
 open VG.Proof.Camellia (pair group groups cryptWords groupsN groupsN_succ)
 open VG.Proof.Sm4.Arm (linPostG linG_ok)
 
@@ -1707,10 +1707,10 @@ theorem blk_of_words {s : State} (hfit : (s.gpr sb).toNat + 4 * slots ≤ 2 ^ 32
 /-! ## The transposes -/
 
 /-- `r12` points to the tail buffer. -/
-def AtTail (s : State) : Prop := s.gpr u7 = s.gpr sb + BitVec.ofNat 32 (4 * tailSlot)
+def AtTail (s : State) : Prop := s.gpr .lr = s.gpr sb + BitVec.ofNat 32 (4 * tailSlot)
 
 theorem wordAddr_tail {s : State} (h : AtTail s) (j : Nat) :
-    wordAddr (s.gpr u7) j = wordAddr (s.gpr sb) (tailSlot + j) := by
+    wordAddr (s.gpr .lr) j = wordAddr (s.gpr sb) (tailSlot + j) := by
   rw [wordAddr, wordAddr, h, add_ofNat_ofNat, show 4 * tailSlot + 4 * j = 4 * (tailSlot + j) by omega_arith]
 
 theorem ok_toBs {s : State} (hs : Scr s (s.gpr sb)) (ht : AtTail s) : Ok toBsCfg s where
@@ -1729,14 +1729,14 @@ theorem ok_toBs {s : State} (hs : Scr s (s.gpr sb)) (ht : AtTail s) : Ok toBsCfg
     exact slot_sep _ (by omega_arith) (by rw [tailSlot_eq]; omega_arith) (by rw [tailSlot_eq]; omega_arith)
 
 theorem toBs_all : (layerKeep.all fun r => ((List.range 4).flatMap toBsWord).all fun i => !clobbers i r) =
-    true ∧ (((List.range 4).flatMap toBsWord).all fun i => !clobbers i u7) = true := by
+    true ∧ (((List.range 4).flatMap toBsWord).all fun i => !clobbers i .lr) = true := by
   constructor <;> decide +kernel
 
 /-- `toBs`: the planes of the halves, from the words of the blocks. -/
 theorem toBs_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : KeyCtx s₀ nk E) (hc : Ctx s₀ s)
     (ht : AtTail s) :
     ∃ s', runBlock isa ((List.range 4).flatMap toBsWord) s = some s' ∧ Ctx s₀ s' ∧
-      s'.gpr kp = s.gpr kp ∧ s'.gpr u7 = s.gpr u7 ∧
+      s'.gpr kp = s.gpr kp ∧ s'.gpr .lr = s.gpr .lr ∧
       (∀ w < 4, ∀ j < 8, ∀ p < 32, (slotW s' (d1Slot + (8 * w + j))).getLsbD p =
         (dataW s (4 * (p % 8) + w)).getLsbD (8 * (p / 8) + j)) ∧
       (∀ k, keySlot ≤ k → k < slots → slotW s' k = slotW s k) := by
@@ -1812,7 +1812,7 @@ theorem fromBs_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
 
 theorem whiten_all (swap : Bool) :
     (layerKeep.all fun r => (whiten swap).all fun i => !clobbers i r) = true ∧
-      ((whiten swap).all fun i => !clobbers i u7) = true := by
+      ((whiten swap).all fun i => !clobbers i .lr) = true := by
   cases swap <;> (constructor <;> decide +kernel)
 
 /-- The whitening, with the two entries at `kp`. -/
@@ -1820,7 +1820,7 @@ theorem whiten_step {s₀ s : State} {nk : Nat} {E : Nat → BitVec 64} (hp : Ke
     {m : Nat} (hk : AtEntry s (s₀.gpr sb) m) (hm34 : m + 2 ≤ 34) (swap : Bool)
     (hchk : check (lanes 32 11) layerCfg (linExt 32) (whiten swap) whitenEnv
       (linPostG 11 [] (whitenOuts swap) [] whitenEnv) = true) :
-    ∃ s', runBlock isa (whiten swap) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧ s'.gpr u7 = s.gpr u7 ∧
+    ∃ s', runBlock isa (whiten swap) s = some s' ∧ Ctx s₀ s' ∧ s'.gpr kp = s.gpr kp ∧ s'.gpr .lr = s.gpr .lr ∧
       (∀ i < 32, ∀ p < 32, (slotW s' (d1Slot + i)).getLsbD p =
         ((slotW s (d1Slot + i)).getLsbD p ^^ (keyW s (if swap then (i + 16) % 32 else i)).getLsbD p)) ∧
       (∀ k, keySlot ≤ k → k < slots → slotW s' k = slotW s k) := by
@@ -1867,15 +1867,15 @@ theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s
   have hfit := hp.scr.fit
   let b := s₀.gpr sb
   -- `r12 := ` the tail buffer.
-  have e₁ : exec (slotAddr u7 tailSlot) s₀ =
-      some (s₀.setReg u7 (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) := exec_addImm (by decide)
-  have c₁ := (Ctx.refl s₀).step (s' := s₀.setReg u7 (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) rfl rfl
+  have e₁ : exec (slotAddr .lr tailSlot) s₀ =
+      some (s₀.setReg .lr (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) := exec_addImm (by decide)
+  have c₁ := (Ctx.refl s₀).step (s' := s₀.setReg .lr (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) rfl rfl
     (fun r h1 _ => RegUpd.gpr_setReg_of_ne _ _ (fun h => h1 (by rw [h]; decide))) (Frame.refl _ _)
-  have t₁ : AtTail (s₀.setReg u7 (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) := by
+  have t₁ : AtTail (s₀.setReg .lr (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) := by
     rw [AtTail, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ (by decide)]
   -- The transposes.
   obtain ⟨s₂, e₂, c₂, -, -, x₂, a₂⟩ := toBs_step hp.toKeyCtx c₁ t₁
-  have hd₁ : ∀ t, dataW (s₀.setReg u7 (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) t = dataW s₀ t :=
+  have hd₁ : ∀ t, dataW (s₀.setReg .lr (s₀.gpr sb + BitVec.ofNat 32 (4 * tailSlot))) t = dataW s₀ t :=
     fun t => slotW_setReg _ _ (by decide) _
   obtain ⟨hD1, hD2⟩ := W32.halves_of_words (Q := fun k => slotW s₂ (d1Slot + k))
     (fun w hw j hj p hp => by rw [x₂ w hw j hj p hp, hd₁]) (data_words s₀ hfit)
@@ -1894,7 +1894,7 @@ theorem head_ok {s₀ : State} {g : Nat} {E : Nat → BitVec 64} (hp : CorePre s
     fun k => slotW_setReg _ _ (by decide) _
   -- `kp += 128`.
   refine ⟨s₄.setReg kp (s₄.gpr kp + BitVec.ofNat 32 128), ?_, ?_, ?_, ⟨?_, ?_⟩⟩
-  · rw [show head = [slotAddr u7 tailSlot] ++ (List.range 4).flatMap toBsWord ++ [slotAddr kp keySlot] ++
+  · rw [show head = [slotAddr .lr tailSlot] ++ (List.range 4).flatMap toBsWord ++ [slotAddr kp keySlot] ++
         whiten false ++ [.dp .add kp kp (.imm (BitVec.ofNat 32 128))] from rfl,
       runBlock_app, runBlock_app, runBlock_app, runBlock_app, runBlock_cons, e₁, runStep_some, runBlock_nil,
       Option.bind_some, e₂, Option.bind_some, runBlock_cons, e₃, runStep_some, runBlock_nil, Option.bind_some,

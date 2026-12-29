@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.UpperLock
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 /-!
 # Code that loads MXCSR only in the functions it calls (x86-64)
@@ -64,7 +65,7 @@ theorem lvR_eq (k : Nat) (i : Instr) : lvR k i = (decide (i.vecLevelR ≤ k) && 
   rw [lvR, h]
   unfold lvRFn
   split
-  · simp [hb, Instr.vecLevelR, loadsMxcsr, Taint.clobbers, Taint.dstOf]
+  · simp [hb, Instr.vecLevelR, loadsMxcsr, reduceClobbers, reduceDstOf]
   · next hne =>
     have hl : loadsMxcsr i = false := by
       cases i <;> first | rfl | exact absurd rfl (hne _)

@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.RegionsSub
 # AES-GCM on ARMv7: the tag (`tag o`)
 
 Untrusted: everything here is checked by Lean. `tag o` absorbs the lengths
-block of `r5:r4` and `r7:r6` bytes, copies the accumulator `S` to `W + o`
+block of `r5:r4` and `r12:r6` bytes, copies the accumulator `S` to `W + o`
 and XORs `CIPH_K(J₀)` into it with `vg_aes_ctr32`, from the counter block
 `J₀` at the state (`tag_ok`).
 -/
@@ -39,17 +39,17 @@ abbrev tagFrame (st w sp : BitVec 32) (o : Nat) : List Region :=
 
 /-- After `tag o`, from `m₀`: the tag of the accumulator `Y` (before the
 lengths block) and the counter block `J`. -/
-structure TagOut (c st w sp k7 k8 : BitVec 32) (o R : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
+structure TagOut (c st w sp fp k8 : BitVec 32) (o R : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   out : bytesAt s.mem (State.addr w + BitVec.ofNat 64 o) 16 =
     toBytes (ghashFrom H Y [ofBytes (lensBlock aLen cLen)] ^^^ ciphOf m₀ (State.addr c) R J)
   frame : Frame (tagFrame st w sp o) m₀ s.mem
 
 /-- After the lengths block: what the arguments of the call need. -/
-structure TagMid (c st w sp k7 k8 : BitVec 32) (R : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
+structure TagMid (c st w sp fp k8 : BitVec 32) (R : Nat) (H Y J : Block) (aLen cLen : Nat) (m₀ : Mem) (s : State) :
     Prop where
-  env : Env c st w sp k7 k8 s
+  env : Env c st w sp fp k8 s
   hY : blockAt s.mem (State.addr st + BitVec.ofNat 64 16) = ghashFrom H Y [ofBytes (lensBlock aLen cLen)]
   hJ : blockAt s.mem (State.addr st) = J
   hc : ciphOf s.mem (State.addr c) R = ciphOf m₀ (State.addr c) R
@@ -61,14 +61,14 @@ theorem bytesAt_copy4 (m : Mem) (p q : Addr) :
   rw [Cmac.bytesAt_store4, Cmac.le4_readW, Cmac.le4_readW, Cmac.le4_readW, Cmac.le4_readW, ← Cmac.bytesAt_split4]
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- The lengths block absorbed, before the copy. -/
-theorem tagLens_ok [VG.Proof.Gcm.Arm.GhashLaw] {R : Nat} {H J : Block} {s : State} (he : Env c st w sp k7 k8 s) (hR : R = 10 ∨ R = 12 ∨ R = 14)
+theorem tagLens_ok [VG.Proof.Gcm.Arm.GhashLaw] {R : Nat} {H J : Block} {s : State} (he : Env c st w sp fp k8 s) (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H) (hJ : blockAt s.mem (State.addr st) = J) :
-    WP isa (lens 16) s (TagMid c st w sp k7 k8 R H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
-      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat s.mem) := by
+    WP isa (lens 16) s (TagMid c st w sp fp k8 R H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
+      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat s.mem) := by
   refine WP.mono (lens_ok L (yo := 16) (.inr rfl) he hH) fun s₁ ⟨he₁, _, hY₁, f₁⟩ => ?_
   obtain dJ : ∀ r ∈ Proof.AesGcm.Arm.tFrame st w sp 16, (⟨State.addr st, 16⟩ : Region).Disjoint r := by
     intro r hr
@@ -93,7 +93,7 @@ theorem sepW {m : Mem} {a b : Addr} {v : BitVec 32} (h : (⟨a, 4⟩ : Region).D
   Mem.readW_writeW_sep (h.sep (Region.contains_self _ _) (Region.contains_self _ _)) (by decide)
 
 /-- The accumulator copied to `W + o`, and the arguments of `vg_aes_ctr32`. -/
-theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp k7 k8 s) :
+theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa (tagArgs o) s = some s' ∧
       s'.mem = store4 s.mem (State.addr w + BitVec.ofNat 64 o) (s.mem.readW (State.addr st + BitVec.ofNat 64 16) 32)
         (s.mem.readW (State.addr st + BitVec.ofNat 64 16 + BitVec.ofNat 64 4) 32)
@@ -103,7 +103,7 @@ theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st
       s'.gpr .r12 = BitVec.ofNat 32 1 ∧ s'.gpr .lr = w + BitVec.ofNat 32 512 ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → r ≠ .lr → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  obtain h8 := he.r8; have h9 := he.r9; have h10 := he.r10; have h11 := he.r11
+  obtain h8 := he.r8; have h9 := he.r9; have h10 := he.r10; have h11 := he.r7
   obtain hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ 2560) := by omega_arith
   obtain r₀ := he.perm.stR (show 16 + 4 ≤ 80 by decide)
   obtain r₁ := he.perm.stR (show 20 + 4 ≤ 80 by decide)
@@ -144,7 +144,7 @@ theorem tagArgs_ok {o : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st
   all_goals rfl
 
 /-- The arguments of `vg_aes_ctr32` on the tag at `W + o`, with the counter block `J₀` at the state. -/
-theorem ctrTag_mk {o R : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp k7 k8 s)
+theorem ctrTag_mk {o R : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c st w sp fp k8 s)
     (h0 : s.gpr .r0 = c) (h1 : s.gpr .r1 = BitVec.ofNat 32 R) (h2 : s.gpr .r2 = st)
     (h3 : s.gpr .r3 = w + BitVec.ofNat 32 o) (h12 : s.gpr .r12 = BitVec.ofNat 32 1)
     (hlr : s.gpr .lr = w + BitVec.ofNat 32 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
@@ -177,13 +177,13 @@ theorem ctrTag_mk {o R : Nat} (ho : o = 0 ∨ o = 112) {s : State} (he : Env c s
 
 /-- The copy and the call of `vg_aes_ctr32` on it. -/
 theorem tagCall_ok {o R : Nat} (ho : o = 0 ∨ o = 112) {H Y J : Block} {aLen cLen : Nat} {m₀ : Mem} {s : State}
-    (h : TagMid c st w sp k7 k8 R H Y J aLen cLen m₀ s) (h8 : k8 = BitVec.ofNat 32 R) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
-    WP isa (.seq (.block (tagArgs o)) ctrFrame) s (TagOut c st w sp k7 k8 o R H Y J aLen cLen m₀) := by
+    (h : TagMid c st w sp fp k8 R H Y J aLen cLen m₀ s) (h8 : k8 = BitVec.ofNat 32 R) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
+    WP isa (.seq (.block (tagArgs o)) ctrFrame) s (TagOut c st w sp fp k8 o R H Y J aLen cLen m₀) := by
   have he := h.env
   obtain hoW : o + 16 ≤ 16 ∨ (96 ≤ o ∧ o + 16 ≤ 2560) := by omega_arith
   obtain ⟨s₂, run₂, hm₂, h0, h1, h2, h3, h12, hlr, hg₂, hrd₂, hwr₂, hsp₂⟩ := tagArgs_ok L ho he
   refine WP.seq (WP.of_runBlock ⟨s₂, run₂, ?_⟩)
-  obtain he₂ : Env c st w sp k7 k8 s₂ := he.keep (fun r hr => by
+  obtain he₂ : Env c st w sp fp k8 s₂ := he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       exact hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)) hsp₂ hrd₂ hwr₂
@@ -230,11 +230,11 @@ theorem tagCall_ok {o R : Nat} (ho : o = 0 ∨ o = 112) {H Y J : Block} {aLen cL
       · exact ⟨_, by simp, fun _ h => h⟩
 
 /-- `tag o`, for `o` of 0 or 112. -/
-theorem tag_ok [VG.Proof.Gcm.Arm.GhashLaw] {o R : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} (he : Env c st w sp k7 k8 s)
+theorem tag_ok [VG.Proof.Gcm.Arm.GhashLaw] {o R : Nat} (ho : o = 0 ∨ o = 112) {H J : Block} {s : State} (he : Env c st w sp fp k8 s)
     (h8 : k8 = BitVec.ofNat 32 R) (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hH : blockAt s.mem (State.addr c + BitVec.ofNat 64 240) = H) (hJ : blockAt s.mem (State.addr st) = J) :
-    WP isa (tag o) s (TagOut c st w sp k7 k8 o R H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
-      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r7 ++ s.gpr .r6).toNat s.mem) :=
+    WP isa (tag o) s (TagOut c st w sp fp k8 o R H (blockAt s.mem (State.addr st + BitVec.ofNat 64 16)) J
+      (s.gpr .r5 ++ s.gpr .r4).toNat (s.gpr .r12 ++ s.gpr .r6).toNat s.mem) :=
   WP.seq (WP.mono (tagLens_ok L he hR hH hJ) fun _ hm => tagCall_ok L ho hm h8 hR)
 
 end

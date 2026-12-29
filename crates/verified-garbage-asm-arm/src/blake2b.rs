@@ -136,11 +136,22 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `count` must be the exact length of the data so far (the key block included), and `count + len` less than 2⁶⁴.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #256
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+sub sp, sp, #256
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -160,8 +171,7 @@ str r7, [r12, #212]
 str r8, [r12, #216]
 str r9, [r12, #220]
 str r10, [r12, #224]
-str r11, [r12, #228]
-str lr, [r12, #232]
+str lr, [r12, #228]
 mov r4, r0
 mov r5, r12
 ldr r6, [sp, #0]
@@ -180,8 +190,8 @@ mov r8, #0
 21:
 cmp r8, #0
 beq 22f
-mov r11, #128
-sub r11, r11, r8
+mov r3, #128
+sub r3, r3, r8
 lsr r12, r7, #7
 cmp r12, #0
 beq 23f
@@ -193,13 +203,13 @@ cmp r12, #0
 beq 25f
 b 26f
 25:
-mov r11, r7
+mov r3, r7
 26:
 24:
-sub r7, r7, r11
-adds r9, r9, r11
+sub r7, r7, r3
+adds r9, r9, r3
 adc r10, r10, #0
-cmp r11, #0
+cmp r3, #0
 beq 27f
 28:
 ldrb r12, [r6, #0]
@@ -207,7 +217,7 @@ add r1, r4, r8
 strb r12, [r1, #64]
 add r6, r6, #1
 add r8, r8, #1
-subs r11, r11, #1
+subs r3, r3, #1
 bne 28b
 27:
 22:
@@ -219,13 +229,13 @@ beq 210f
 mov r2, #1
 210:
 29:
-mov r0, r4
 mov r12, #0
 mov lr, r5
 add r1, r4, #64
-mov r3, r9
-mov r11, r10
-push {{r3, r11, r12, lr}}
+mov r0, r9
+mov r3, r10
+push {{r0, r3, r12, lr}}
+mov r0, r4
 bl {vg_blake2b_compress}
 ldr r3, [sp], #16
 cmp r7, #0
@@ -239,28 +249,28 @@ b 212f
 mov r2, #0
 mov r1, r4
 212:
-mov r0, r4
 mov r12, #0
 mov lr, r5
-adds r3, r9, #128
-adc r11, r10, #0
-push {{r3, r11, r12, lr}}
+adds r0, r9, #128
+adc r3, r10, #0
+push {{r0, r3, r12, lr}}
+mov r0, r4
 bl {vg_blake2b_compress}
 ldr r3, [sp], #16
 cmp r7, #0
 beq 213f
-sub r11, r7, #1
-and r11, r11, #127
-add r11, r11, #1
-sub r12, r7, r11
+sub r3, r7, #1
+and r3, r3, #127
+add r3, r3, #1
+sub r12, r7, r3
 add r6, r6, r12
 sub r7, r7, r12
 adds r9, r9, r12
 adc r10, r10, #0
-sub r7, r7, r11
-adds r9, r9, r11
+sub r7, r7, r3
+adds r9, r9, r3
 adc r10, r10, #0
-cmp r11, #0
+cmp r3, #0
 beq 214f
 215:
 ldrb r12, [r6, #0]
@@ -268,7 +278,7 @@ add r1, r4, r8
 strb r12, [r1, #64]
 add r6, r6, #1
 add r8, r8, #1
-subs r11, r11, #1
+subs r3, r3, #1
 bne 215b
 214:
 213:
@@ -280,8 +290,7 @@ ldr r7, [r3, #212]
 ldr r8, [r3, #216]
 ldr r9, [r3, #220]
 ldr r10, [r3, #224]
-ldr r11, [r3, #228]
-ldr lr, [r3, #232]
+ldr lr, [r3, #228]
 add sp, sp, #256
 sub sp, sp, #272
 ldr r12, [sp]
@@ -312,6 +321,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
@@ -331,11 +342,20 @@ bx lr
 /// * `count` must be the exact length of the data (the key block included), less than 2⁶⁴.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 272 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #256
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #256
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -353,8 +373,7 @@ str r7, [r12, #212]
 str r8, [r12, #216]
 str r9, [r12, #220]
 str r10, [r12, #224]
-str r11, [r12, #228]
-str lr, [r12, #232]
+str lr, [r12, #228]
 mov r4, r0
 mov r5, r12
 ldr r6, [sp, #0]
@@ -371,24 +390,24 @@ b 21f
 mov r8, #0
 21:
 mov r12, #0
-mov r11, #128
-subs r11, r11, r8
+mov r3, #128
+subs r3, r3, r8
 beq 22f
 23:
 add r1, r4, r8
 strb r12, [r1, #64]
 add r8, r8, #1
-subs r11, r11, #1
+subs r3, r3, #1
 bne 23b
 22:
-mov r0, r4
 add r1, r4, #64
 mov r2, #1
-mov r3, r9
-mov r11, r10
+mov r0, r9
+mov r3, r10
 mov r12, #1
 mov lr, r5
-push {{r3, r11, r12, lr}}
+push {{r0, r3, r12, lr}}
+mov r0, r4
 bl {vg_blake2b_compress}
 ldr r3, [sp], #16
 ldr r12, [r4, #0]
@@ -431,8 +450,7 @@ ldr r7, [r3, #212]
 ldr r8, [r3, #216]
 ldr r9, [r3, #220]
 ldr r10, [r3, #224]
-ldr r11, [r3, #228]
-ldr lr, [r3, #232]
+ldr lr, [r3, #228]
 add sp, sp, #256
 sub sp, sp, #272
 ldr r12, [sp]
@@ -463,6 +481,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,

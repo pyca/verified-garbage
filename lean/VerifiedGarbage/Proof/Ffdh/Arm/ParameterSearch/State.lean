@@ -100,7 +100,7 @@ structure SearchLive (p : SearchParams) (used remaining : Nat) (s : State) : Pro
   entropy : s.mem.readW (VG.Proof.Mont.off (State.addr p.control) 16) 64 = BitVec.ofNat 64 (Spec.Ffdh.parameterEntropy p.c.bits)
   saved : ∀ j ∈ searchSlots, lowWord s.mem p.control j = searchValues p used j
 
-def searchClobbers : List Reg := [.r0, .r1, .r2, .r3, .r9, .r10, .r11, .r12, .lr]
+def searchClobbers : List Reg := [.r0, .r1, .r2, .r3, .r9, .r10, .lr, .r12, .lr]
 
 def searchOutput (p : SearchParams) (result : Spec.Ffdh.ParameterSearchResult) (m : Mem) : Prop :=
   Spec.Rsa.bytesAt m (State.addr p.c.out) p.c.length = match result with

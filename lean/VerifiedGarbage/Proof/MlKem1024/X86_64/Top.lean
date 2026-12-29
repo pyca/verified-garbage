@@ -108,17 +108,15 @@ theorem kpkeDec1024_ct (M : KMul) :
   cases M
   all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeDec_agree kem1024) (by taint_decide)
 
-theorem kpkeDec1024_ctl : ctlOk (KMul.avx2.dec kem1024) = true ∧ ctlOk (KMul.avx512.dec kem1024) = true := by lit_decide
-
-theorem kpkeDec1024_correct (M : KMul) (s : State) (hs : (kpkeDecK kem1024).pre s) :
+theorem kpkeDec1024_correct (M : KMul) (hc : ctlOk (M.dec kem1024) = true) (s : State) (hs : (kpkeDecK kem1024).pre s) :
     ∃ t s', Exec isa (M.dec kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeDecK kem1024).post s s' := by
   cases M with
   | avx2 =>
     obtain ⟨t, s', he, hg, hq⟩ := Y.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec1024_ctl.1 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
   | avx512 =>
     obtain ⟨t, s', he, hg, hq⟩ := Z.wp_dec hs ⟨.inr ⟨rfl, rfl, rfl⟩, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeDec1024_ctl.2 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
 
@@ -146,17 +144,15 @@ theorem kpkeKg1024_ct (M : KMul) :
   cases M
   all_goals exact VG.Taint.constantTime (A := taint) _ (kpkeKg_agree kem1024) (by taint_decide)
 
-theorem kpkeKg1024_ctl : ctlOk (KMul.avx2.kg kem1024) = true ∧ ctlOk (KMul.avx512.kg kem1024) = true := by lit_decide
-
-theorem kpkeKg1024_correct (M : KMul) (s : State) (hs : (kpkeKgK kem1024).pre s) :
+theorem kpkeKg1024_correct (M : KMul) (hc : ctlOk (M.kg kem1024) = true) (s : State) (hs : (kpkeKgK kem1024).pre s) :
     ∃ t s', Exec isa (M.kg kem1024) s t s' ∧ abiPreserved s s' ∧ (kpkeKgK kem1024).post s s' := by
   cases M with
   | avx2 =>
     obtain ⟨t, s', he, hg, hq⟩ := Y.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg1024_ctl.1 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
   | avx512 =>
     obtain ⟨t, s', he, hg, hq⟩ := Z.wp_keygen (KpkeKg.ep hs) (show 1 ≤ 4 by decide) ⟨show 4 ≤ 4 by decide, by decide⟩
-    exact ⟨t, s', he, abiPreserved_of_ctl kpkeKg1024_ctl.2 he hg, hq⟩
+    exact ⟨t, s', he, abiPreserved_of_ctl hc he hg, hq⟩
 
 end VG.Proof.MlKem1024.X86_64
 
@@ -179,28 +175,29 @@ open VG.Proof.MlKem.X86_64
 code, with one match for each instruction
 (`Proof/Framework/X86_64/InstrBits.lean`). -/
 theorem calleeOk_of_bits {k : Contract isa} {c : Prog isa}
-    (ok : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
+    (ok : ctlOk c = true → ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
     (ct : ConstantTime isa k.pre k.pub c)
-    (h : (c.allInstrs (hasBits (bSp + bNs)) && c.depth == 0 && ctlOk c) = true) : CalleeOk k c := by
+    (h : (c.allInstrs (hasBits (bMx + bSp + bNs)) && c.depth == 0) = true) : CalleeOk k c := by
   simp only [Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨ok, ct, nosp_of (Code.noRsp_of_bits (m := bSp + bNs) rfl h.1.1), h.1.2, h.2,
-    Code.spSafe_of_bits (m := bSp + bNs) rfl h.1.1⟩
+  have hc := ctlOk_of_noLoad (Code.noMx_of_bits (m := bMx + bSp + bNs) rfl h.1)
+  exact ⟨ok hc, ct, nosp_of (Code.noRsp_of_bits (m := bMx + bSp + bNs) rfl h.1), h.2, hc,
+    Code.spSafe_of_bits (m := bMx + bSp + bNs) rfl h.1⟩
 
 /-- The three functions' checks, in one declaration: the kernel evaluates the
 code they share once. -/
 theorem kpke1024_checks :
-    ((KMul.avx2.kg kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.kg kem1024).depth == 0 && ctlOk (KMul.avx2.kg kem1024)) = true ∧
-    ((KMul.avx512.kg kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.kg kem1024).depth == 0 && ctlOk (KMul.avx512.kg kem1024)) = true ∧
-    ((KMul.avx2.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.enc kem1024).depth == 0 && ctlOk (KMul.avx2.enc kem1024)) = true ∧
-    ((KMul.avx512.enc kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.enc kem1024).depth == 0 && ctlOk (KMul.avx512.enc kem1024)) = true ∧
-    ((KMul.avx2.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx2.dec kem1024).depth == 0 && ctlOk (KMul.avx2.dec kem1024)) = true ∧
-    ((KMul.avx512.dec kem1024).allInstrs (hasBits (bSp + bNs)) &&
-      (KMul.avx512.dec kem1024).depth == 0 && ctlOk (KMul.avx512.dec kem1024)) = true := by
+    ((KMul.avx2.kg kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.kg kem1024).depth == 0) = true ∧
+    ((KMul.avx512.kg kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.kg kem1024).depth == 0) = true ∧
+    ((KMul.avx2.enc kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.enc kem1024).depth == 0) = true ∧
+    ((KMul.avx512.enc kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.enc kem1024).depth == 0) = true ∧
+    ((KMul.avx2.dec kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx2.dec kem1024).depth == 0) = true ∧
+    ((KMul.avx512.dec kem1024).allInstrs (hasBits (bMx + bSp + bNs)) &&
+      (KMul.avx512.dec kem1024).depth == 0) = true := by
   lit_decide
 
 theorem KpkeOk.k1024 {M : KMul} : KpkeOk kem1024 M where

@@ -52,41 +52,41 @@ materialize_code cfbDecryptFinalCut := Shared.cfbDecryptFinal id
 materialize_code ofbFinalCode := Shared.ofbFinal roundCall
 materialize_code ofbFinalCut := Shared.ofbFinal id
 
-theorem ecb_merge (d : Spec.Seed.Direction) : (blockCall id d).merge = (ecbCall d).merge := by cases d <;> kernel_rfl
+theorem ecb_merge (d : Spec.Seed.Direction) : (blockCall id d).merge = (ecbCall d).merge := by cases d <;> (rw_lit; kernel_rfl)
 
 theorem ecb_inlineAll (d : Spec.Seed.Direction) : (blockCall roundCall d).inlineAll = (blockCall id d).inlineAll := by
-  cases d <;> kernel_rfl
+  cases d <;> (rw_lit; kernel_rfl)
 
-theorem cbcEncryptChained_merge : (Shared.cbcEncryptChained id).merge = cbcEncryptChained.merge := by kernel_rfl
+theorem cbcEncryptChained_merge : (Shared.cbcEncryptChained id).merge = cbcEncryptChained.merge := by rw_lit; kernel_rfl
 
-theorem cbcEncryptChained_inlineAll : (Shared.cbcEncryptChained roundCall).inlineAll = (Shared.cbcEncryptChained id).inlineAll := by kernel_rfl
+theorem cbcEncryptChained_inlineAll : (Shared.cbcEncryptChained roundCall).inlineAll = (Shared.cbcEncryptChained id).inlineAll := by rw_lit; kernel_rfl
 
-theorem cbcDecryptChained_merge : (Shared.cbcDecryptChained id).merge = cbcDecryptChained.merge := by kernel_rfl
+theorem cbcDecryptChained_merge : (Shared.cbcDecryptChained id).merge = cbcDecryptChained.merge := by rw_lit; kernel_rfl
 
-theorem cbcDecryptChained_inlineAll : (Shared.cbcDecryptChained roundCall).inlineAll = (Shared.cbcDecryptChained id).inlineAll := by kernel_rfl
+theorem cbcDecryptChained_inlineAll : (Shared.cbcDecryptChained roundCall).inlineAll = (Shared.cbcDecryptChained id).inlineAll := by rw_lit; kernel_rfl
 
-theorem ofb_merge : (Shared.ofb id).merge = ofb.merge := by kernel_rfl
+theorem ofb_merge : (Shared.ofb id).merge = ofb.merge := by rw_lit; kernel_rfl
 
-theorem ofb_inlineAll : (Shared.ofb roundCall).inlineAll = (Shared.ofb id).inlineAll := by kernel_rfl
+theorem ofb_inlineAll : (Shared.ofb roundCall).inlineAll = (Shared.ofb id).inlineAll := by rw_lit; kernel_rfl
 
-theorem cfbEncrypt_merge : (Shared.cfbEncrypt id).merge = cfbEncrypt.merge := by kernel_rfl
+theorem cfbEncrypt_merge : (Shared.cfbEncrypt id).merge = cfbEncrypt.merge := by rw_lit; kernel_rfl
 
-theorem cfbEncrypt_inlineAll : (Shared.cfbEncrypt roundCall).inlineAll = (Shared.cfbEncrypt id).inlineAll := by kernel_rfl
+theorem cfbEncrypt_inlineAll : (Shared.cfbEncrypt roundCall).inlineAll = (Shared.cfbEncrypt id).inlineAll := by rw_lit; kernel_rfl
 
-theorem cfbDecrypt_merge : (Shared.cfbDecrypt id).merge = cfbDecrypt.merge := by kernel_rfl
+theorem cfbDecrypt_merge : (Shared.cfbDecrypt id).merge = cfbDecrypt.merge := by rw_lit; kernel_rfl
 
-theorem cfbDecrypt_inlineAll : (Shared.cfbDecrypt roundCall).inlineAll = (Shared.cfbDecrypt id).inlineAll := by kernel_rfl
+theorem cfbDecrypt_inlineAll : (Shared.cfbDecrypt roundCall).inlineAll = (Shared.cfbDecrypt id).inlineAll := by rw_lit; kernel_rfl
 
-theorem cfbEncryptFinal_merge : (Shared.cfbEncryptFinal id).merge = cfbEncryptFinal.merge := by kernel_rfl
+theorem cfbEncryptFinal_merge : (Shared.cfbEncryptFinal id).merge = cfbEncryptFinal.merge := by rw_lit; kernel_rfl
 
-theorem cfbEncryptFinal_inlineAll : (Shared.cfbEncryptFinal roundCall).inlineAll = (Shared.cfbEncryptFinal id).inlineAll := by kernel_rfl
+theorem cfbEncryptFinal_inlineAll : (Shared.cfbEncryptFinal roundCall).inlineAll = (Shared.cfbEncryptFinal id).inlineAll := by rw_lit; kernel_rfl
 
-theorem cfbDecryptFinal_merge : (Shared.cfbDecryptFinal id).merge = cfbDecryptFinal.merge := by kernel_rfl
+theorem cfbDecryptFinal_merge : (Shared.cfbDecryptFinal id).merge = cfbDecryptFinal.merge := by rw_lit; kernel_rfl
 
-theorem cfbDecryptFinal_inlineAll : (Shared.cfbDecryptFinal roundCall).inlineAll = (Shared.cfbDecryptFinal id).inlineAll := by kernel_rfl
+theorem cfbDecryptFinal_inlineAll : (Shared.cfbDecryptFinal roundCall).inlineAll = (Shared.cfbDecryptFinal id).inlineAll := by rw_lit; kernel_rfl
 
-theorem ofbFinal_merge : (Shared.ofbFinal id).merge = ofbFinal.merge := by kernel_rfl
+theorem ofbFinal_merge : (Shared.ofbFinal id).merge = ofbFinal.merge := by rw_lit; kernel_rfl
 
-theorem ofbFinal_inlineAll : (Shared.ofbFinal roundCall).inlineAll = (Shared.ofbFinal id).inlineAll := by kernel_rfl
+theorem ofbFinal_inlineAll : (Shared.ofbFinal roundCall).inlineAll = (Shared.ofbFinal id).inlineAll := by rw_lit; kernel_rfl
 
 end VG.Proof.Seed.X86_64.Shared

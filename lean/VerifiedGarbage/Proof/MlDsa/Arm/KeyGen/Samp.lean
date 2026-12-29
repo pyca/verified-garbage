@@ -58,7 +58,7 @@ section
 /-!
 # ML-DSA key generation on 32-bit ARM: masking a sampled polynomial
 
-After each sampler, `r11` is ANDed with its result (0 or 1, in `r0`), and each
+After each sampler, `r9` is ANDed with its result (0 or 1, in `r0`), and each
 coefficient of the polynomial it wrote with `-r0`: the polynomial is kept if
 the sampler succeeded, and zeroed if it failed (`mask_ok`), without a branch.
 -/
@@ -319,7 +319,7 @@ open VG.Spec.Sha3 (bytesAt)
 /-! ## The prologue -/
 
 theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ : State} (hp : Pre p STK σ) :
-    WP isa (.block pro) σ fun s => KC p STK σ s ∧ s.gpr .r11 = 1 := by
+    WP isa (.block pro) σ fun s => KC p STK σ s ∧ s.gpr .r9 = 1 := by
   have hL := lay_ok hp
   have fc := hp.f_c
   have hs1 : 32768 ≤ kgLen p := hF.scr32
@@ -384,7 +384,7 @@ theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ :
   · trivial
 
 theorem pro_piece {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 8 ≤ STK) :
-    KPiece p STK (fun σ s => s = σ) (fun σ s => KC p STK σ s ∧ s.gpr .r11 = 1) (.block pro) :=
+    KPiece p STK (fun σ s => s = σ) (fun σ s => KC p STK σ s ∧ s.gpr .r9 = 1) (.block pro) :=
   ⟨fun σ s hp hs => by subst hs; exact pro_ok hF hSTK hp,
     Sample.taint_block [.r0, .r1, .r2, .r3] (fun x y ⟨σ₁, σ₂, _, _, pub, h₁, h₂⟩ r hr => by
       subst h₁ h₂
@@ -461,18 +461,18 @@ theorem kOf_eq (p : Params) (σ : State) : kOf p σ = ((hxOf p σ).drop 96).take
 theorem sc_ok (o : Nat) : argOk (.ptr (sc o)) = true := rfl
 
 theorem seeds_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {s : State}
-    (h : KC p STK σ s) (h11 : s.gpr .r11 = 1) : WP isa (seeds p) s fun s' => K1 p STK σ s' ∧ s'.gpr .r11 = 1 := by
+    (h : KC p STK σ s) (h11 : s.gpr .r9 = 1) : WP isa (seeds p) s fun s' => K1 p STK σ s' ∧ s'.gpr .r9 = 1 := by
   obtain hk := hF.k; have hl := hF.l
   have hs := h.site
   unfold seeds
   -- `k` and `ℓ`
   obtain blk : WP isa (.block (setB (sc oKL) p.k ++ setB (sc (oKL + 1)) p.ℓ)) s fun s₂ =>
-      KC p STK σ s₂ ∧ s₂.gpr .r11 = 1 ∧
+      KC p STK σ s₂ ∧ s₂.gpr .r9 = 1 ∧
         bytesAt s₂.mem ((lay p STK σ).A 0 oKL) 2 = [BitVec.ofNat 8 p.k, BitVec.ofNat 8 p.ℓ] := by
     refine WP.block_append (WP.mono (setB_ok hs (q := sc oKL) ⟨sc_ok _, by lsep hF⟩ (by decide) (by decide) p.k)
       fun s₁ ⟨k₁, b₁⟩ => WP.mono (setB_ok (hs.kept k₁) (q := sc (oKL + 1)) ⟨sc_ok _, by lsep hF⟩ (by decide)
         (by decide) p.ℓ) fun s₂ ⟨k₂, b₂⟩ => ⟨(h.keep k₁ (by lsep hF [kcChk])).keep k₂ (by lsep hF [kcChk]), ?_, ?_⟩)
-    · rw [k₂.cs .r11 (by decide) (by decide), k₁.cs .r11 (by decide) (by decide), h11]
+    · rw [k₂.cs .r9 (by decide) (by decide), k₁.cs .r9 (by decide) (by decide), h11]
     · have b₁' := bytes_keepW hs.ok k₂.frame (i := 0) (o := oKL) (l := 1) (by lsep hF) (by decide) (by decide)
       rw [show (2 : Nat) = 1 + 1 from rfl, Proof.MlKem.bytesAt_add, b₁'.trans b₁, add_ofNat_add]
       exact congrArg _ b₂
@@ -527,8 +527,8 @@ theorem seeds_ok {p : Params} (hF : PFacts p) {STK : Nat} {σ : State} {s : Stat
     show bytesAt s₅.mem (lpa (lay p STK σ) (.r7, oSB)) 64 = _
     rw [b₅, rho'_eq, ← hx₄, Proof.MlKem.bytesAt_slice _ _ (show 32 + 64 ≤ 128 by decide), add_ofNat_add]
     rfl
-  · rw [k₆.cs .r11 (by decide) (by decide), k₅.cs .r11 (by decide) (by decide), k₄.cs .r11 (by decide) (by decide),
-      k₃.cs .r11 (by decide) (by decide), r₂]
+  · rw [k₆.cs .r9 (by decide) (by decide), k₅.cs .r9 (by decide) (by decide), k₄.cs .r9 (by decide) (by decide),
+      k₃.cs .r9 (by decide) (by decide), r₂]
 
 end VG.Proof.MlDsa.Arm.KeyGen
 
@@ -611,7 +611,7 @@ theorem seeds_two {p : Params} (hF : PFacts p) {STK : Nat} (σ : State) :
   exact taint7 hP (by native_taint_decide)
 
 theorem seeds_piece {p : Params} (hF : PFacts p) {STK : Nat} :
-    KPiece p STK (fun σ s => KC p STK σ s ∧ s.gpr .r11 = 1) (fun σ s => K1 p STK σ s ∧ s.gpr .r11 = 1) (seeds p) :=
+    KPiece p STK (fun σ s => KC p STK σ s ∧ s.gpr .r9 = 1) (fun σ s => K1 p STK σ s ∧ s.gpr .r9 = 1) (seeds p) :=
   ⟨fun _ _ _ h => seeds_ok hF h.1 h.2,
     rel_of (ktwo fun σ => seeds_two hF σ) fun _ _ _ _ _ _ pub h₁ h₂ => kc_two pub h₁.1 h₂.1⟩
 
@@ -626,7 +626,7 @@ end
 
 The primitives key generation calls, verified with at most `S` bytes of stack
 (`PrimsOk`); and the entries of `s₁ ‖ s₂` (`expS_piece`): after the first `r`
-(`KSamp`), each polynomial is reduced and small, and `r11` is what `Good`
+(`KSamp`), each polynomial is reduced and small, and `r9` is what `Good`
 says. The entries of `Â` (`callA_ok`, `expA_two`) are sampled in the rows
 (`RestRow.lean`).
 -/
@@ -658,10 +658,10 @@ structure PrimsOk (P : Prims) (S : Nat) : Prop where
   simpleBitPack : Callee P.simpleBitPack (fun stk => Proof.MlDsa.simpleBitPackContract Arm.abi stk) S
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract Arm.abi stk) S
 
-/-! ## `r11` -/
+/-! ## `r9` -/
 
 theorem and11_ok (s : State) :
-    WP isa (.block and11) s (· = s.setReg .r11 (s.gpr .r11 &&& s.gpr .r0)) := by
+    WP isa (.block and11) s (· = s.setReg .r9 (s.gpr .r9 &&& s.gpr .r0)) := by
   apply WP.of_runBlock
   simp only [and11, runBlock_cons, runStep_some, runBlock_nil, isa, exec, Op2.eval, Option.map_some,
     Option.some.injEq, exists_eq_left']
@@ -673,8 +673,8 @@ theorem Site.setReg {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (h : Site 
     by rw [gpr_setReg_of_ne _ _ hr.2.1.symm]; exact h.r5, by rw [gpr_setReg_of_ne _ _ hr.2.2.1.symm]; exact h.r6,
     h.cw, h.cr⟩
 
-theorem K1.r11 {p : Params} {STK : Nat} {σ s : State} (h : K1 p STK σ s) (v : BitVec 32) :
-    K1 p STK σ (s.setReg .r11 v) :=
+theorem K1.r9 {p : Params} {STK : Nat} {σ s : State} (h : K1 p STK σ s) (v : BitVec 32) :
+    K1 p STK σ (s.setReg .r9 v) :=
   ⟨⟨h.kc.site.setReg (by decide) v, h.kc.rd, h.kc.wr, h.kc.sp, h.kc.sav, h.kc.lr, h.kc.xi⟩, h.hx, h.sa, h.sb, h.z⟩
 
 /-! ## What the samplers leave -/
@@ -684,19 +684,19 @@ structure KSamp (p : Params) (STK : Nat) (σ : State) (r : Nat) (s : State) : Pr
   k1 : K1 p STK σ s
   ex : ∃ (A : Nat → Poly) (S : Nat → IPoly),
     (∀ r' < r, PolyIs s.mem ((lay p STK σ).A 0 (oP r')) (toRq (S r')) ∧ Small p.η (S r')) ∧
-    Good p (xiOf σ) 0 r A S (s.gpr .r11)
+    Good p (xiOf σ) 0 r A S (s.gpr .r9)
 
-/-- A part that keeps `K1`, the polynomials sampled so far and `r11` keeps `KSamp`. -/
+/-- A part that keeps `K1`, the polynomials sampled so far and `r9` keeps `KSamp`. -/
 theorem KSamp.keep {p : Params} {STK : Nat} {σ : State} {r : Nat} {s s' : State} (h : KSamp p STK σ r s)
     {W : List (Nat × Nat × Nat)} (hk : Kept ((lay p STK σ).RL W) s s') (hc : k1Chk p STK W = true)
     (hs : ∀ r' < r, sepAll [kgLen p, STK, 32, p.pkLen, p.skLen] (0, oP r', 1024) W = true)
-    (h11 : s'.gpr .r11 = s.gpr .r11) : KSamp p STK σ r s' := by
+    (h11 : s'.gpr .r9 = s.gpr .r9) : KSamp p STK σ r s' := by
   have hL := h.k1.kc.site.ok
   obtain ⟨A, S, hS, hG⟩ := h.ex
   refine ⟨h.k1.keep hk hc, A, S, fun r' hr' => ?_, by rw [h11]; exact hG⟩
   exact ⟨polyIs_keepW hL hk.frame (hs r' hr') (by decide) rfl (hS r' hr').1, (hS r' hr').2⟩
 
-theorem KSamp.zero {p : Params} {STK : Nat} {σ s : State} (h : K1 p STK σ s) (h11 : s.gpr .r11 = 1) :
+theorem KSamp.zero {p : Params} {STK : Nat} {σ s : State} (h : K1 p STK σ s) (h11 : s.gpr .r9 = 1) :
     KSamp p STK σ 0 s :=
   ⟨h, fun _ => Vector.replicate 256 0, fun _ => Vector.replicate 256 0,
     fun _ h => absurd h (Nat.not_lt_zero _), by rw [h11]; exact Proof.MlDsa.KeyGen.good_zero _ _ _ _⟩
@@ -707,15 +707,15 @@ theorem KSamp.zero {p : Params} {STK : Nat} {σ s : State} (h : K1 p STK σ s) (
 theorem andMask_ok {L : Lay} {Wb : List Nat} {STK : Nat} {s : State} (hs : Site L Wb STK s) {a : Ptr}
     (pa : PtrIn L a 1024) (hw : ix a.1 ∈ Wb) (hr : s.gpr .r0 = 0 ∨ s.gpr .r0 = 1) :
     WP isa (.seq (.block and11) (mask a)) s fun s' =>
-      Kept (L.RL [tri a 1024]) (s.setReg .r11 (s.gpr .r11 &&& s.gpr .r0)) s' ∧
-      s'.gpr .r11 = s.gpr .r11 &&& s.gpr .r0 ∧
+      Kept (L.RL [tri a 1024]) (s.setReg .r9 (s.gpr .r9 &&& s.gpr .r0)) s' ∧
+      s'.gpr .r9 = s.gpr .r9 &&& s.gpr .r0 ∧
       ∀ t < 256, coeffAt s'.mem (lpa L a) t = if s.gpr .r0 = 1 then coeffAt s.mem (lpa L a) t else 0 := by
   refine WP.seq (WP.mono (and11_ok s) fun s₁ e₁ => ?_)
   subst e₁
-  obtain h0 : (s.setReg .r11 (s.gpr .r11 &&& s.gpr .r0)).gpr .r0 = s.gpr .r0 := gpr_setReg_of_ne _ _ (by decide)
+  obtain h0 : (s.setReg .r9 (s.gpr .r9 &&& s.gpr .r0)).gpr .r0 = s.gpr .r0 := gpr_setReg_of_ne _ _ (by decide)
   refine WP.mono (mask_ok (hs.setReg (by decide) _) pa hw (by rw [h0]; exact hr)) fun s' ⟨k, co⟩ =>
     ⟨k, ?_, fun t ht => by rw [co t ht, h0]; rfl⟩
-  rw [k.cs .r11 (by decide) (by decide)]
+  rw [k.cs .r9 (by decide) (by decide)]
   exact gpr_setReg_self _ _ _
 
 /-- What a sampler and its mask leave in entry `j` of the polynomials, from
@@ -752,14 +752,14 @@ theorem rnA_ok {j : Nat} (hj : j < p.ℓ) {σ s : State} (hs : Site (lay p STK �
       by lsep hF, by lsep hF⟩ hQ
 
 /-- `expA`, from the bytes of `ρ` in the seed: the polynomial is reduced, and
-the result is ANDed into `r11`. -/
+the result is ANDed into `r9`. -/
 theorem callA_ok {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) {σ s : State} (hs : Site (lay p STK σ) kWb STK s)
     (hsa : bytesAt s.mem ((lay p STK σ).A 0 oSA) 32 = rhoOf p σ) {Q : State → Prop}
     (hQ : ∀ s₃ s₄ x y r, Kept ((lay p STK σ).RL [tri (sc (oSA + 32)) 1, tri (sc (oSA + 33)) 1, tri (wP p j) 1024, tri (sc oSS) 2048, (1, 0, STK)]) s s₃ →
-      Kept ((lay p STK σ).RL [tri (wP p j) 1024]) (s₃.setReg .r11 (s₃.gpr .r11 &&& r)) s₄ →
+      Kept ((lay p STK σ).RL [tri (wP p j) 1024]) (s₃.setReg .r9 (s₃.gpr .r9 &&& r)) s₄ →
       Outcome (fun b => rejNTTPoly b.rejNTT (seedA (rhoOf p σ) i j)) r x → (r = 1 → y = x) →
       PolyIs s₄.mem ((lay p STK σ).A 0 (oP (p.ℓ + p.k + 3 + j))) y →
-      s₃.gpr .r11 = s.gpr .r11 → Q s₄) :
+      s₃.gpr .r9 = s.gpr .r9 → Q s₄) :
     WP isa (expA P p i j) s Q := by
   have hl := hF.l; have hk := hF.k
   unfold expA sampled
@@ -789,8 +789,8 @@ theorem callA_ok {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) {σ s : State} (hs 
   refine WP.mono (andMask_ok hs₃ (a := wP p j) ⟨sc_ok _, by lsep hF⟩ (show ix Reg.r7 ∈ kWb by decide) hr01)
     fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain ⟨pi, p1, _⟩ := masked_poly hred co
-  have e4 : s₃.gpr .r11 = s.gpr .r11 := by
-    rw [k₃.cs .r11 (by decide) (by decide), k₂.cs .r11 (by decide) (by decide), k₁.cs .r11 (by decide) (by decide)]
+  have e4 : s₃.gpr .r9 = s.gpr .r9 := by
+    rw [k₃.cs .r9 (by decide) (by decide), k₂.cs .r9 (by decide) (by decide), k₁.cs .r9 (by decide) (by decide)]
   exact hQ s₃ s₄ _ _ _ (((k₁.monoL (by simp)).trans (k₂.monoL (by simp))).trans (k₃.monoL (by simp))) k₄ hout p1 pi e4
 
 /-! ## An entry of `s₁ ‖ s₂` -/
@@ -825,7 +825,7 @@ theorem expS_ok {r : Nat} (hr : r < p.ℓ + p.k) {σ s : State} (h : KSamp p STK
   refine WP.seq (WP.mono (setB_ok hs (q := sc (oSB + 64)) ⟨sc_ok _, by lsep hF⟩ (by decide) (by decide) r)
     fun s₁ ⟨k₁, b₁⟩ => ?_)
   obtain h₁ := h.keep k₁ (by lsep hF [k1Chk, kcChk]) (fun r' hr' => by lsep hF)
-    (k₁.cs .r11 (by decide) (by decide))
+    (k₁.cs .r9 (by decide) (by decide))
   have hs₁ := h₁.k1.kc.site
   obtain hseed : bytesAt s₁.mem ((lay p STK σ).A 0 oSB) 66 = seedS (rho'Of p σ) r := by
     rw [show (66 : Nat) = 64 + 1 + 1 from rfl, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add, h₁.k1.sb,
@@ -841,12 +841,12 @@ theorem expS_ok {r : Nat} (hr : r < p.ℓ + p.k) {σ s : State} (h : KSamp p STK
   refine WP.mono (andMask_ok hs₃ (a := sP r) ⟨sc_ok _, by lsep hF⟩ (show ix Reg.r7 ∈ kWb by decide) hr01)
     fun s₄ ⟨k₄, r₄, co⟩ => ?_
   obtain h₃ := h₁.keep k₃ (by lsep hF [k1Chk, kcChk]) (fun r' hr' => by lsep hF)
-    (k₃.cs .r11 (by decide) (by decide))
+    (k₃.cs .r9 (by decide) (by decide))
   obtain ⟨A, S', hS', hG⟩ := h₃.ex
   obtain ⟨pi, p1, p0⟩ := masked_poly hred co
   obtain ⟨z, hz, hz1, hz0, hG'⟩ := Proof.MlDsa.KeyGen.good_S hr hG hout
   have hL := hs.ok
-  refine ⟨(h₃.k1.r11 _).keep k₄ (by lsep hF [k1Chk, kcChk]), A, fun r' => if r' = r then z else S' r',
+  refine ⟨(h₃.k1.r9 _).keep k₄ (by lsep hF [k1Chk, kcChk]), A, fun r' => if r' = r then z else S' r',
     fun r' hr' => ?_,
     by rw [r₄]; exact hG'⟩
   dsimp only
@@ -984,7 +984,7 @@ theorem expS_piece {r : Nat} (hr : r < p.ℓ + p.k) :
 
 /-- The entries of `s₁ ‖ s₂`. -/
 theorem sampS_piece :
-    KPiece p STK (fun σ s => K1 p STK σ s ∧ s.gpr .r11 = 1) (fun σ s => KSamp p STK σ (p.ℓ + p.k) s)
+    KPiece p STK (fun σ s => K1 p STK σ s ∧ s.gpr .r9 = 1) (fun σ s => KSamp p STK σ (p.ℓ + p.k) s)
       (seqR (expS P p) 0 (p.ℓ + p.k)) := by
   refine Piece.mono (Piece.seqR (I := fun r σ s => KSamp p STK σ r s) (p.ℓ + p.k) 0
     fun r _ hr => expS_piece hP hF hS (by omega_arith)) (fun σ s _ h => KSamp.zero h.1 h.2) fun σ s _ h => ?_

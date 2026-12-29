@@ -5,6 +5,15 @@
 // gives.
 
 vg_camellia_cfb128_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #2816
 	ldr r12, [sp]
 	mov r12, #0
@@ -26,7 +35,7 @@ vg_camellia_cfb128_encrypt:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -42,12 +51,12 @@ vg_camellia_cfb128_encrypt:
 	cmp r7, #0
 	beq 20f
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #72
 	bl {vg_camellia_ecb_encrypt_keys}
 21:
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #40
 	mov r3, #1
 	add r12, r8, #72
@@ -55,20 +64,20 @@ vg_camellia_cfb128_encrypt:
 	bl {vg_camellia_ecb_keyed}
 	ldr r12, [sp], #8
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #0]
 	str r9, [r8, #40]
@@ -129,10 +138,21 @@ vg_camellia_cfb128_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_camellia_cfb128_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #88
 	ldr r12, [sp]
 	mov r12, #0
@@ -154,7 +174,7 @@ vg_camellia_cfb128_decrypt:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -257,138 +277,138 @@ vg_camellia_cfb128_decrypt:
 	ldr r9, [r6, #124]
 	str r9, [r8, #68]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	mov r2, r12
 	mov r3, #8
 	bl {vg_camellia_ecb_encrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #16]
-	eor r9, r9, r10
+	ldr r3, [r12, #16]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #20]
-	eor r9, r9, r10
+	ldr r3, [r12, #20]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #24]
-	eor r9, r9, r10
+	ldr r3, [r12, #24]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #28]
-	eor r9, r9, r10
+	ldr r3, [r12, #28]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	ldr r9, [r6, #32]
-	ldr r10, [r12, #32]
-	eor r9, r9, r10
+	ldr r3, [r12, #32]
+	eor r9, r9, r3
 	str r9, [r6, #32]
 	ldr r9, [r6, #36]
-	ldr r10, [r12, #36]
-	eor r9, r9, r10
+	ldr r3, [r12, #36]
+	eor r9, r9, r3
 	str r9, [r6, #36]
 	ldr r9, [r6, #40]
-	ldr r10, [r12, #40]
-	eor r9, r9, r10
+	ldr r3, [r12, #40]
+	eor r9, r9, r3
 	str r9, [r6, #40]
 	ldr r9, [r6, #44]
-	ldr r10, [r12, #44]
-	eor r9, r9, r10
+	ldr r3, [r12, #44]
+	eor r9, r9, r3
 	str r9, [r6, #44]
 	ldr r9, [r6, #48]
-	ldr r10, [r12, #48]
-	eor r9, r9, r10
+	ldr r3, [r12, #48]
+	eor r9, r9, r3
 	str r9, [r6, #48]
 	ldr r9, [r6, #52]
-	ldr r10, [r12, #52]
-	eor r9, r9, r10
+	ldr r3, [r12, #52]
+	eor r9, r9, r3
 	str r9, [r6, #52]
 	ldr r9, [r6, #56]
-	ldr r10, [r12, #56]
-	eor r9, r9, r10
+	ldr r3, [r12, #56]
+	eor r9, r9, r3
 	str r9, [r6, #56]
 	ldr r9, [r6, #60]
-	ldr r10, [r12, #60]
-	eor r9, r9, r10
+	ldr r3, [r12, #60]
+	eor r9, r9, r3
 	str r9, [r6, #60]
 	ldr r9, [r6, #64]
-	ldr r10, [r12, #64]
-	eor r9, r9, r10
+	ldr r3, [r12, #64]
+	eor r9, r9, r3
 	str r9, [r6, #64]
 	ldr r9, [r6, #68]
-	ldr r10, [r12, #68]
-	eor r9, r9, r10
+	ldr r3, [r12, #68]
+	eor r9, r9, r3
 	str r9, [r6, #68]
 	ldr r9, [r6, #72]
-	ldr r10, [r12, #72]
-	eor r9, r9, r10
+	ldr r3, [r12, #72]
+	eor r9, r9, r3
 	str r9, [r6, #72]
 	ldr r9, [r6, #76]
-	ldr r10, [r12, #76]
-	eor r9, r9, r10
+	ldr r3, [r12, #76]
+	eor r9, r9, r3
 	str r9, [r6, #76]
 	ldr r9, [r6, #80]
-	ldr r10, [r12, #80]
-	eor r9, r9, r10
+	ldr r3, [r12, #80]
+	eor r9, r9, r3
 	str r9, [r6, #80]
 	ldr r9, [r6, #84]
-	ldr r10, [r12, #84]
-	eor r9, r9, r10
+	ldr r3, [r12, #84]
+	eor r9, r9, r3
 	str r9, [r6, #84]
 	ldr r9, [r6, #88]
-	ldr r10, [r12, #88]
-	eor r9, r9, r10
+	ldr r3, [r12, #88]
+	eor r9, r9, r3
 	str r9, [r6, #88]
 	ldr r9, [r6, #92]
-	ldr r10, [r12, #92]
-	eor r9, r9, r10
+	ldr r3, [r12, #92]
+	eor r9, r9, r3
 	str r9, [r6, #92]
 	ldr r9, [r6, #96]
-	ldr r10, [r12, #96]
-	eor r9, r9, r10
+	ldr r3, [r12, #96]
+	eor r9, r9, r3
 	str r9, [r6, #96]
 	ldr r9, [r6, #100]
-	ldr r10, [r12, #100]
-	eor r9, r9, r10
+	ldr r3, [r12, #100]
+	eor r9, r9, r3
 	str r9, [r6, #100]
 	ldr r9, [r6, #104]
-	ldr r10, [r12, #104]
-	eor r9, r9, r10
+	ldr r3, [r12, #104]
+	eor r9, r9, r3
 	str r9, [r6, #104]
 	ldr r9, [r6, #108]
-	ldr r10, [r12, #108]
-	eor r9, r9, r10
+	ldr r3, [r12, #108]
+	eor r9, r9, r3
 	str r9, [r6, #108]
 	ldr r9, [r6, #112]
-	ldr r10, [r12, #112]
-	eor r9, r9, r10
+	ldr r3, [r12, #112]
+	eor r9, r9, r3
 	str r9, [r6, #112]
 	ldr r9, [r6, #116]
-	ldr r10, [r12, #116]
-	eor r9, r9, r10
+	ldr r3, [r12, #116]
+	eor r9, r9, r3
 	str r9, [r6, #116]
 	ldr r9, [r6, #120]
-	ldr r10, [r12, #120]
-	eor r9, r9, r10
+	ldr r3, [r12, #120]
+	eor r9, r9, r3
 	str r9, [r6, #120]
 	ldr r9, [r6, #124]
-	ldr r10, [r12, #124]
-	eor r9, r9, r10
+	ldr r3, [r12, #124]
+	eor r9, r9, r3
 	str r9, [r6, #124]
 	add r6, r6, #128
 	sub r7, r7, #8
@@ -450,74 +470,74 @@ vg_camellia_cfb128_decrypt:
 	ldr r9, [r6, #60]
 	str r9, [r8, #68]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	mov r2, r12
 	mov r3, #4
 	bl {vg_camellia_ecb_encrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #16]
-	eor r9, r9, r10
+	ldr r3, [r12, #16]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #20]
-	eor r9, r9, r10
+	ldr r3, [r12, #20]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #24]
-	eor r9, r9, r10
+	ldr r3, [r12, #24]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #28]
-	eor r9, r9, r10
+	ldr r3, [r12, #28]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	ldr r9, [r6, #32]
-	ldr r10, [r12, #32]
-	eor r9, r9, r10
+	ldr r3, [r12, #32]
+	eor r9, r9, r3
 	str r9, [r6, #32]
 	ldr r9, [r6, #36]
-	ldr r10, [r12, #36]
-	eor r9, r9, r10
+	ldr r3, [r12, #36]
+	eor r9, r9, r3
 	str r9, [r6, #36]
 	ldr r9, [r6, #40]
-	ldr r10, [r12, #40]
-	eor r9, r9, r10
+	ldr r3, [r12, #40]
+	eor r9, r9, r3
 	str r9, [r6, #40]
 	ldr r9, [r6, #44]
-	ldr r10, [r12, #44]
-	eor r9, r9, r10
+	ldr r3, [r12, #44]
+	eor r9, r9, r3
 	str r9, [r6, #44]
 	ldr r9, [r6, #48]
-	ldr r10, [r12, #48]
-	eor r9, r9, r10
+	ldr r3, [r12, #48]
+	eor r9, r9, r3
 	str r9, [r6, #48]
 	ldr r9, [r6, #52]
-	ldr r10, [r12, #52]
-	eor r9, r9, r10
+	ldr r3, [r12, #52]
+	eor r9, r9, r3
 	str r9, [r6, #52]
 	ldr r9, [r6, #56]
-	ldr r10, [r12, #56]
-	eor r9, r9, r10
+	ldr r3, [r12, #56]
+	eor r9, r9, r3
 	str r9, [r6, #56]
 	ldr r9, [r6, #60]
-	ldr r10, [r12, #60]
-	eor r9, r9, r10
+	ldr r3, [r12, #60]
+	eor r9, r9, r3
 	str r9, [r6, #60]
 	add r6, r6, #64
 	sub r7, r7, #4
@@ -563,42 +583,42 @@ vg_camellia_cfb128_decrypt:
 	ldr r9, [r6, #28]
 	str r9, [r8, #68]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	mov r2, r12
 	mov r3, #2
 	bl {vg_camellia_ecb_encrypt_core}
 	add r12, sp, #0
 	ldr r9, [r6, #0]
-	ldr r10, [r12, #0]
-	eor r9, r9, r10
+	ldr r3, [r12, #0]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r12, #4]
-	eor r9, r9, r10
+	ldr r3, [r12, #4]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r12, #8]
-	eor r9, r9, r10
+	ldr r3, [r12, #8]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r12, #12]
-	eor r9, r9, r10
+	ldr r3, [r12, #12]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #16]
-	ldr r10, [r12, #16]
-	eor r9, r9, r10
+	ldr r3, [r12, #16]
+	eor r9, r9, r3
 	str r9, [r6, #16]
 	ldr r9, [r6, #20]
-	ldr r10, [r12, #20]
-	eor r9, r9, r10
+	ldr r3, [r12, #20]
+	eor r9, r9, r3
 	str r9, [r6, #20]
 	ldr r9, [r6, #24]
-	ldr r10, [r12, #24]
-	eor r9, r9, r10
+	ldr r3, [r12, #24]
+	eor r9, r9, r3
 	str r9, [r6, #24]
 	ldr r9, [r6, #28]
-	ldr r10, [r12, #28]
-	eor r9, r9, r10
+	ldr r3, [r12, #28]
+	eor r9, r9, r3
 	str r9, [r6, #28]
 	add r6, r6, #32
 	sub r7, r7, #2
@@ -653,25 +673,25 @@ vg_camellia_cfb128_decrypt:
 	ldr r9, [r6, #12]
 	str r9, [r8, #68]
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #40
 	mov r3, #1
 	bl {vg_camellia_ecb_encrypt_core}
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r8, #56]
 	str r9, [r8, #40]
@@ -728,10 +748,21 @@ vg_camellia_cfb128_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_camellia_cfb128_encrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #88
 	ldr r12, [sp]
 	mov r12, #0
@@ -753,7 +784,7 @@ vg_camellia_cfb128_encrypt_final:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -770,7 +801,7 @@ vg_camellia_cfb128_encrypt_final:
 	beq 20f
 21:
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #40
 	mov r3, #1
 	bl {vg_camellia_ecb_encrypt_core}
@@ -778,20 +809,20 @@ vg_camellia_cfb128_encrypt_final:
 	cmp r9, #0
 	beq 22f
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r6, #0]
 	str r9, [r8, #40]
@@ -808,8 +839,8 @@ vg_camellia_cfb128_encrypt_final:
 	add r0, r8, #40
 24:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -861,10 +892,21 @@ vg_camellia_cfb128_encrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_camellia_cfb128_decrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #8
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #16]
+	str lr, [r12, #0]
+	ldr lr, [sp, #12]
 	sub sp, sp, #88
 	ldr r12, [sp]
 	mov r12, #0
@@ -886,7 +928,7 @@ vg_camellia_cfb128_decrypt_final:
 	str lr, [r12, #32]
 	str r8, [r12, #16]
 	mov r4, r0
-	mov r11, r1
+	mov r10, r1
 	mov r5, r2
 	mov r6, r3
 	ldr r7, [sp, #0]
@@ -903,7 +945,7 @@ vg_camellia_cfb128_decrypt_final:
 	beq 20f
 21:
 	mov r0, r4
-	mov r1, r11
+	mov r1, r10
 	add r2, r8, #40
 	mov r3, #1
 	bl {vg_camellia_ecb_encrypt_core}
@@ -919,20 +961,20 @@ vg_camellia_cfb128_decrypt_final:
 	ldr r9, [r6, #12]
 	str r9, [r8, #68]
 	ldr r9, [r6, #0]
-	ldr r10, [r8, #40]
-	eor r9, r9, r10
+	ldr r3, [r8, #40]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r8, #44]
-	eor r9, r9, r10
+	ldr r3, [r8, #44]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r8, #48]
-	eor r9, r9, r10
+	ldr r3, [r8, #48]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r8, #52]
-	eor r9, r9, r10
+	ldr r3, [r8, #52]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	ldr r9, [r8, #56]
 	str r9, [r8, #40]
@@ -949,8 +991,8 @@ vg_camellia_cfb128_decrypt_final:
 	add r0, r8, #40
 24:
 	ldrb r9, [r6, #0]
-	ldrb r10, [r0, #0]
-	eor r9, r9, r10
+	ldrb r3, [r0, #0]
+	eor r9, r9, r3
 	strb r9, [r6, #0]
 	add r0, r0, #1
 	add r6, r6, #1
@@ -1002,5 +1044,7 @@ vg_camellia_cfb128_decrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #8
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

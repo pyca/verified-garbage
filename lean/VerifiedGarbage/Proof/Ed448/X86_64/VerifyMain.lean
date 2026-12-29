@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
+public import VerifiedGarbage.Proof.Framework.X86_64.Outline
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineWords
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineIndexed
+import VerifiedGarbage.Proof.Ed448.X86_64.BaseMain
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 public import VerifiedGarbage.Proof.Ed448.X86_64.FieldVariant
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyDecode
@@ -1291,9 +1295,23 @@ theorem verifyEquationWith_same {F : Impl.X448.X86_64.Field} {em : List Item →
     (r _).seq ((r _).seq ((r _).seq (he _)))
   exact (r _).seq ((r _).seq ((r _).seq (dec.seq ((r _).seq (joint.seq fin)))))
 
+theorem pieces_ok : ([subPiece, copyPiece].all (·.ok)) = true := by
+  decide +kernel
+
+theorem equationShared_ok : ∀ f ∈ equationShared, f.Ok := by
+  obtain h := List.all_eq_true.mp pieces_ok
+  intro f hf
+  simp only [equationShared, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hf
+  rcases hf with hf | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact baseShared_ok f hf
+  all_goals first
+    | exact Proof.Outline.X86_64.fixed_ok
+    | exact Proof.Outline.X86_64.indexed_ok (h _ (by simp))
+
 theorem verifyEquationFor_same (v : Impl.Ed448.X86_64.FieldVariant) :
     SameRuns (verifyEquationWith v.mulField v.bodies (rootCallFor v).inline) (verifyEquationFor v).inlineAll :=
-  verifyEquationWith_same (FieldVariant.inCalls_same v) v.calls (rootCallFor v)
+  (verifyEquationWith_same (FieldVariant.inCalls_same v) v.calls (rootCallFor v)).trans
+    (SameRuns.outline (fun _ _ h => absurd h List.not_mem_nil) equationShared_ok _)
 
 theorem verifyEquationFlat_correct (v : Impl.Ed448.X86_64.FieldVariant)
     (hR : RecoverOk) (hE : VerifyEqOk) {s : State} (hp : verifyEquationLocal.pre s) :

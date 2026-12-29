@@ -15,11 +15,13 @@
 /// * `outer` must be valid for reads and writes of 84 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 1192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_init(inner: *mut [u8; 84], outer: *mut [u8; 84], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r"subs r12, r3, #65
+        r"push {{r11, lr}}
+add r11, sp, #0
+subs r12, r3, #65
 mov r12, #0
 adc r12, r12, #0
 cmp r12, #0
@@ -39,14 +41,14 @@ str r6, [r12, #168]
 str r7, [r12, #172]
 str r8, [r12, #176]
 str r9, [r12, #180]
-str r10, [r12, #184]
+str r11, [r12, #184]
 str lr, [r12, #188]
-str r11, [r12, #192]
+str r10, [r12, #192]
 mov r4, r0
 mov r5, r1
 mov r6, r2
 mov r7, r3
-mov r11, r12
+mov r10, r12
 mov r0, r4
 bl {vg_sha1_init_core}
 mov r0, r5
@@ -133,7 +135,7 @@ eor r12, r12, r1
 str r12, [r5, #80]
 mov r0, r4
 add r6, r4, #20
-mov r3, r11
+mov r3, r10
 mov r1, r6
 mov r2, #1
 bl {vg_sha1_compress}
@@ -142,15 +144,15 @@ add r6, r5, #20
 mov r1, r6
 mov r2, #1
 bl {vg_sha1_compress}
-ldr r4, [r11, #160]
-ldr r5, [r11, #164]
-ldr r6, [r11, #168]
-ldr r7, [r11, #172]
-ldr r8, [r11, #176]
-ldr r9, [r11, #180]
-ldr r10, [r11, #184]
-ldr lr, [r11, #188]
-ldr r11, [r11, #192]
+ldr r4, [r10, #160]
+ldr r5, [r10, #164]
+ldr r6, [r10, #168]
+ldr r7, [r10, #172]
+ldr r8, [r10, #176]
+ldr r9, [r10, #180]
+ldr r11, [r10, #184]
+ldr lr, [r10, #188]
+ldr r10, [r10, #192]
 add sp, sp, #480
 21:
 sub sp, sp, #1184
@@ -178,6 +180,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 20:
 sub sp, sp, #1152
@@ -195,10 +198,10 @@ str r6, [r12, #456]
 str r7, [r12, #460]
 str r8, [r12, #464]
 str r9, [r12, #468]
-str r10, [r12, #472]
+str r11, [r12, #472]
 str lr, [r12, #476]
-str r11, [r12, #480]
-mov r11, r12
+str r10, [r12, #480]
+mov r10, r12
 mov r8, r2
 mov r9, r3
 mov r5, r0
@@ -209,13 +212,12 @@ adc r12, r12, #0
 cmp r12, #0
 beq 24f
 movw r12, #736
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_sha1_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -223,15 +225,15 @@ bl {vg_sha1_update_scratch}
 ldr r1, [sp], #16
 mov r0, r4
 movw r12, #860
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 mov r2, r9
 mov r3, #0
 push {{r1, r12}}
 bl {vg_sha1_finalize_scratch}
 ldr r1, [sp], #8
 movw r12, #860
-add r2, r11, r12
+add r2, r10, r12
 movw r3, #20
 b 25f
 24:
@@ -240,19 +242,19 @@ mov r3, r9
 25:
 mov r0, r5
 mov r1, r6
-mov r12, r11
+mov r12, r10
 push {{r12, lr}}
 bl {vg_hmac_sha1_init_scratch}
 ldr r12, [sp], #8
-ldr r4, [r11, #448]
-ldr r5, [r11, #452]
-ldr r6, [r11, #456]
-ldr r7, [r11, #460]
-ldr r8, [r11, #464]
-ldr r9, [r11, #468]
-ldr r10, [r11, #472]
-ldr lr, [r11, #476]
-ldr r11, [r11, #480]
+ldr r4, [r10, #448]
+ldr r5, [r10, #452]
+ldr r6, [r10, #456]
+ldr r7, [r10, #460]
+ldr r8, [r10, #464]
+ldr r9, [r10, #468]
+ldr r11, [r10, #472]
+ldr lr, [r10, #476]
+ldr r10, [r10, #480]
 add sp, sp, #1152
 b 21b
 .p2align 6",
@@ -277,11 +279,20 @@ b 21b
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other, `outer` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 496 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_finalize(inner: *mut [u8; 84], outer: *const [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #480
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #480
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -298,23 +309,23 @@ str r6, [r12, #168]
 str r7, [r12, #172]
 str r8, [r12, #176]
 str r9, [r12, #180]
-str r10, [r12, #184]
+str r11, [r12, #184]
 str lr, [r12, #188]
-str r11, [r12, #192]
+str r10, [r12, #192]
 mov r5, r1
 ldr r7, [sp, #0]
-mov r11, r12
+mov r10, r12
 movw r12, #216
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_sha1_finalize_scratch}
 ldr r1, [sp], #8
-mov r3, r11
+mov r3, r10
 movw r12, #196
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #216
-add r6, r11, r12
+add r6, r10, r12
 ldr r12, [r5, #0]
 str r12, [r0, #0]
 ldr r12, [r5, #4]
@@ -361,15 +372,15 @@ str r9, [r6, #12]
 ldr r9, [r0, #16]
 rev r9, r9
 str r9, [r6, #16]
-ldr r4, [r11, #160]
-ldr r5, [r11, #164]
-ldr r6, [r11, #168]
-ldr r7, [r11, #172]
-ldr r8, [r11, #176]
-ldr r9, [r11, #180]
-ldr r10, [r11, #184]
-ldr lr, [r11, #188]
-ldr r11, [r11, #192]
+ldr r4, [r10, #160]
+ldr r5, [r10, #164]
+ldr r6, [r10, #168]
+ldr r7, [r10, #172]
+ldr r8, [r10, #176]
+ldr r9, [r10, #180]
+ldr r11, [r10, #184]
+ldr lr, [r10, #188]
+ldr r10, [r10, #192]
 add sp, sp, #480
 sub sp, sp, #496
 ldr r12, [sp]
@@ -400,6 +411,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sha1_finalize_scratch = sym super::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,

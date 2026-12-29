@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Dsa.Arm.Arith
 public import VerifiedGarbage.Proof.Dsa.Arm.Pow
 import VerifiedGarbage.Proof.Dsa.Frame
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Dsa.Arm.Leaves
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -38,7 +39,7 @@ section
 A call (`Impl.Dsa.Arm.Pow.call`) of `vg_dsa_pow_{n}_{e}` from code whose
 working space is at `r12`: it passes the context's bytes as the function's
 working space, which its contract (`powK`) narrows the call to, and takes
-`r12` back from `r11` (`call_ok`). Two runs of a call from the same working
+`r12` back from `r10` (`call_ok`). Two runs of a call from the same working
 space, with the same modulus, leak the same trace (`call_trace`), by the
 function's own constant time (`powK_ct`).
 -/
@@ -56,11 +57,11 @@ variable {umaal : Bool}
 theorem body_noFrames (n e : Nat) : (body umaal n e).noFrames = true := by
   cases umaal <;> rfl
 
-/-- The arguments of a call, `r11` keeping `r12`. -/
+/-- The arguments of a call, `r10` keeping `r12`. -/
 theorem head_ok {s : State} (n : Nat) :
-    WP isa (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 (contextBytes n / 8))])
-      s fun u => u.gpr .r11 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
-        u.gpr .r1 = (BitVec.ofNat 16 (contextBytes n / 8)).setWidth 32 ∧ Rest [.r0, .r1, .r11] s u ∧
+    WP isa (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 (contextBytes n / 8))])
+      s fun u => u.gpr .r10 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
+        u.gpr .r1 = (BitVec.ofNat 16 (contextBytes n / 8)).setWidth 32 ∧ Rest [.r0, .r1, .r10] s u ∧
         u.mem = s.mem :=
   wp_mov (op2_reg s .r12) fun u₁ v₁ => wp_mov (op2_reg u₁ .r12) fun u₂ v₂ => wp_movw fun u v₃ =>
     WP.block_nil ⟨by rw [v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr],
@@ -93,9 +94,9 @@ theorem call_ok {s : State} {base : Addr} {size n e m : Nat} (hs : Ws s base siz
     WP isa (Impl.Dsa.Arm.Pow.call umaal n e) s fun t => Ws t base size ∧
       val32 t.mem base (slot n 9) (2 * n) =
         val32 s.mem base (slot n 8) (2 * n) ^ val32 s.mem base (slot n 11) e % m ∧
-      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
+      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r10, .lr] s t := by
   unfold Impl.Dsa.Arm.Pow.call
-  refine WP.seq (WP.mono (head_ok n) fun u ⟨h11, h0, h1, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono (head_ok n) fun u ⟨hr10, h0, h1, R₁, M₁⟩ => ?_)
   have w₁ := hs.of_rest R₁ (by decide)
   refine WP.seq (WP.callCalls (k := powK n e) (powK_correct hn hn48 he hen)
     (entry_pre hs hz hn48 h0 h1 M₁ (by rw [hv]; exact hodd) (by rw [hv]; exact hm1))
@@ -103,17 +104,17 @@ theorem call_ok {s : State} {base : Addr} {size n e m : Nat} (hs : Ws s base siz
   have b0 : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
   simp only [powK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, M₁, hv] at post
   obtain ⟨V, O⟩ := post
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11]
-  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
-  · rw [v₂.gpr, v11, hs.wb]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [P _ (by decide) (by decide), hr10]
+  refine wp_mov (op2_reg v .r10) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, vr10, hs.wb]
   · rw [v₂.wr, hwr]; exact w₁.wr
   · rw [v₂.mem]; exact V
   · rw [v₂.mem]; exact O
   · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
     by_cases h12 : r = .r12
-    · subst h12; rw [v₂.gpr, v11]
+    · subst h12; rw [v₂.gpr, vr10]
     · rw [v₂.other _ h12]
-      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r11] := by revert hr h12; cases r <;> decide
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r10] := by revert hr h12; cases r <;> decide
       rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
 
 /-- Two calls from the same working space leak the same trace. -/
@@ -128,7 +129,7 @@ theorem call_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n e : Nat}
     fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
   unfold Impl.Dsa.Arm.Pow.call
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
-      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
+      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) (head_ok n) (head_ok n)
     fun u₁ u₂ ⟨_, h0₁, h1₁, R₁, M₁⟩ ⟨_, h0₂, h1₂, R₂, M₂⟩ => ?_
   have w₁ := hs₁.of_rest R₁ (by decide)
@@ -148,11 +149,11 @@ theorem call_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n e : Nat}
   · simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b₁, b₂, M₁, M₂]
     exact T
 
-/-- The arguments of a call of `vg_dsa_pow2_{n}_{e}`, `r11` keeping `r12` and `k` windows in `r1`. -/
+/-- The arguments of a call of `vg_dsa_pow2_{n}_{e}`, `r10` keeping `r12` and `k` windows in `r1`. -/
 theorem head2_ok {s : State} (k : Nat) :
-    WP isa (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
-      s fun u => u.gpr .r11 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
-        u.gpr .r1 = (BitVec.ofNat 16 k).setWidth 32 ∧ Rest [.r0, .r1, .r11] s u ∧ u.mem = s.mem :=
+    WP isa (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 (BitVec.ofNat 16 k)])
+      s fun u => u.gpr .r10 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧
+        u.gpr .r1 = (BitVec.ofNat 16 k).setWidth 32 ∧ Rest [.r0, .r1, .r10] s u ∧ u.mem = s.mem :=
   wp_mov (op2_reg s .r12) fun u₁ v₁ => wp_mov (op2_reg u₁ .r12) fun u₂ v₂ => wp_movw fun u v₃ =>
     WP.block_nil ⟨by rw [v₃.other _ (by decide), v₂.other _ (by decide), v₁.gpr],
       by rw [v₃.other _ (by decide), v₂.gpr, v₁.other _ (by decide)], v₃.gpr,
@@ -188,9 +189,9 @@ theorem call2_ok {s : State} {base : Addr} {size n e m k b1 b2 : Nat} (hs : Ws s
     (hk0 : 0 < k) (hk : k < 2 ^ 16) :
     WP isa (Impl.Dsa.Arm.Pow.call2 umaal n e k) s fun t => Ws t base size ∧
       Pow2Post n e m k b1 b2 base s.mem t.mem ∧
-      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
+      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r10, .lr] s t := by
   unfold Impl.Dsa.Arm.Pow.call2
-  refine WP.seq (WP.mono (head2_ok k) fun u ⟨h11, h0, h1, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono (head2_ok k) fun u ⟨hr10, h0, h1, R₁, M₁⟩ => ?_)
   have w₁ := hs.of_rest R₁ (by decide)
   refine WP.seq (WP.callCalls (k := pow2K n e) (pow2K_correct hn hn48 hen)
     (entry2_pre hs hz h0 h1 M₁ hv hm1 hinv T hk0 hk)
@@ -200,17 +201,17 @@ theorem call2_ok {s : State} {base : Addr} {size n e m k b1 b2 : Nat} (hs : Ws s
   have k1 : (u.callEntry.gpr .r1).toNat = k := by rw [State.callEntry_gpr _ (by decide), h1, r1_toNat hk]
   simp only [pow2K, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, k1, M₁, hv] at post
   obtain ⟨V, O⟩ := post
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11]
-  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
-  · rw [v₂.gpr, v11, hs.wb]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [P _ (by decide) (by decide), hr10]
+  refine wp_mov (op2_reg v .r10) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, vr10, hs.wb]
   · rw [v₂.wr, hwr]; exact w₁.wr
   · rw [v₂.mem]; exact V b1 b2 T
   · rw [v₂.mem]; exact O
   · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
     by_cases h12 : r = .r12
-    · subst h12; rw [v₂.gpr, v11]
+    · subst h12; rw [v₂.gpr, vr10]
     · rw [v₂.other _ h12]
-      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r11] := by revert hr h12; cases r <;> decide
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r10] := by revert hr h12; cases r <;> decide
       rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
 
 /-- Two calls of the same count from the same working space leak the same trace. -/
@@ -227,7 +228,7 @@ theorem call2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n e m₁ 
     fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
   unfold Impl.Dsa.Arm.Pow.call2
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
-      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
+      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) (head2_ok k) (head2_ok k)
     fun u₁ u₂ ⟨_, h0₁, h1₁, R₁, M₁⟩ ⟨_, h0₂, h1₂, R₂, M₂⟩ => ?_
   have w₁ := hs₁.of_rest R₁ (by decide)
@@ -246,10 +247,10 @@ theorem call2_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n e m₁ 
   · simp only [State.withRegions_gpr]
     rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), h1₁, h1₂]
 
-/-- The argument of a call of `vg_dsa_table2_{n}`, `r11` keeping `r12`. -/
+/-- The argument of a call of `vg_dsa_table2_{n}`, `r10` keeping `r12`. -/
 theorem headT_ok {s : State} :
-    WP isa (.block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
-      s fun u => u.gpr .r11 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧ Rest [.r0, .r11] s u ∧ u.mem = s.mem :=
+    WP isa (.block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12)])
+      s fun u => u.gpr .r10 = s.gpr .r12 ∧ u.gpr .r0 = s.gpr .r12 ∧ Rest [.r0, .r10] s u ∧ u.mem = s.mem :=
   wp_mov (op2_reg s .r12) fun u₁ v₁ => wp_mov (op2_reg u₁ .r12) fun u v₂ =>
     WP.block_nil ⟨by rw [v₂.other _ (by decide), v₁.gpr], by rw [v₂.gpr, v₁.other _ (by decide)],
       (v₁.rest (by decide)).trans (v₂.rest (by decide)), by rw [v₂.mem, v₁.mem]⟩
@@ -281,9 +282,9 @@ theorem callT_ok {s : State} {base : Addr} {size n m : Nat} (hs : Ws s base size
     (hr2 : val32 s.mem base (slot n 7) (2 * n) = 2 ^ (128 * n) % m) :
     WP isa (Impl.Dsa.Arm.Pow.callT umaal n) s fun t => Ws t base size ∧
       Table2 n m (val32 s.mem base (slot n 8) (2 * n)) (val32 s.mem base (slot n 28) (2 * n)) base t.mem ∧
-      KeepT n base s.mem t.mem ∧ Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
+      KeepT n base s.mem t.mem ∧ Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r10, .lr] s t := by
   unfold Impl.Dsa.Arm.Pow.callT
-  refine WP.seq (WP.mono headT_ok fun u ⟨h11, h0, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono headT_ok fun u ⟨hr10, h0, R₁, M₁⟩ => ?_)
   have w₁ := hs.of_rest R₁ (by decide)
   refine WP.seq (WP.callCalls (k := tabK n) (tabK_correct hn hn48)
     (entryT_pre hs hz h0 M₁ hv hm1 hinv hone hr2)
@@ -292,18 +293,18 @@ theorem callT_ok {s : State} {base : Addr} {size n m : Nat} (hs : Ws s base size
   have b0 : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
   simp only [tabK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, M₁, hv] at post
   obtain ⟨T, K, O⟩ := post
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11]
-  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_, ?_⟩
-  · rw [v₂.gpr, v11, hs.wb]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [P _ (by decide) (by decide), hr10]
+  refine wp_mov (op2_reg v .r10) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, vr10, hs.wb]
   · rw [v₂.wr, hwr]; exact w₁.wr
   · rw [v₂.mem]; exact T
   · rw [v₂.mem]; exact K
   · rw [v₂.mem]; exact O
   · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
     by_cases h12 : r = .r12
-    · subst h12; rw [v₂.gpr, v11]
+    · subst h12; rw [v₂.gpr, vr10]
     · rw [v₂.other _ h12]
-      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r11] := by revert hr h12; cases r <;> decide
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r10] := by revert hr h12; cases r <;> decide
       rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
 
 /-- Two calls of the table function from the same working space leak the same trace. -/
@@ -324,7 +325,7 @@ theorem callT_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n m₁ m�
     fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
   unfold Impl.Dsa.Arm.Pow.callT
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
-      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12)])
+      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12)])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) headT_ok headT_ok
     fun u₁ u₂ ⟨_, h0₁, R₁, M₁⟩ ⟨_, h0₂, R₂, M₂⟩ => ?_
   have w₁ := hs₁.of_rest R₁ (by decide)
@@ -917,7 +918,7 @@ theorem constWords_ok {u : State} {base : Addr} {size : Nat} (hs : Ws u base siz
 theorem setConst_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) {k o x : Nat} (hk : 0 < k)
     (ho : o + 4 * k ≤ size) (h16 : o + 4 * k < 2 ^ 16) (hk4 : 4 * k ≤ 4096) :
     WP isa (setConst k o x) s fun t =>
-      val32 t.mem base o k = x % 2 ^ (32 * k) ∧ Rest dclob s t ∧ Outside base o (4 * k) s.mem t.mem := by
+      val32 t.mem base o k = x % 2 ^ (32 * k) ∧ Rest ltClob s t ∧ Outside base o (4 * k) s.mem t.mem := by
   unfold Dynamic.setConst
   refine WP.seq (WP.mono (zeros_ok hs hk ho h16) fun u ⟨wu, Z, O, R⟩ => ?_)
   refine wp_ptr (d := .r10) (by decide) (by omega_arith) fun v uv => ?_
@@ -933,7 +934,7 @@ theorem lessThanConstant_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s ba
     (h16t : tmp + 4 * k < 2 ^ 16) (hk4 : 4 * k ≤ 4096) (hx : x < 2 ^ (32 * k))
     (hsep : a + 4 * k ≤ tmp ∨ tmp + 4 * k ≤ a) :
     WP isa (lessThanConstant k a tmp x) s fun t =>
-      t.gpr .r2 = mask32 (val32 s.mem base a k < x) ∧ Rest dclob s t ∧ Outside base tmp (4 * k) s.mem t.mem := by
+      t.gpr .r2 = mask32 (val32 s.mem base a k < x) ∧ Rest ltClob s t ∧ Outside base tmp (4 * k) s.mem t.mem := by
   have hn := hs.nowrap
   unfold lessThanConstant
   refine WP.seq (WP.mono (setConst_ok hs hk ht h16t hk4) fun u ⟨Vu, Ru, Ou⟩ => ?_)
@@ -943,14 +944,14 @@ theorem lessThanConstant_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s ba
 
 /-! ## Widths -/
 
-/-- `r2` is all ones iff `2^(bits-1) ≤ [a] < 2^bits`, for `0 < bits ≤ 64n`; `r11` changes too. -/
+/-- `r2` is all ones iff `2^(bits-1) ≤ [a] < 2^bits`, for `0 < bits ≤ 64n`; `r10` changes too. -/
 theorem widthMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) {n a tmp bits : Nat}
     (hn : 0 < n) (ha : a + 8 * n ≤ size) (ht : tmp + 8 * n ≤ size) (h16a : a + 8 * n < 2 ^ 16)
     (h16t : tmp + 8 * n < 2 ^ 16) (hn4 : 8 * n ≤ 4096) (hb : 0 < bits) (hbn : bits ≤ 64 * n)
     (hsep : a + 8 * n ≤ tmp ∨ tmp + 8 * n ≤ a) :
     WP isa (widthMask n a tmp bits) s fun t =>
       t.gpr .r2 = mask32 (2 ^ (bits - 1) ≤ val32 s.mem base a (2 * n) ∧ val32 s.mem base a (2 * n) < 2 ^ bits) ∧
-      Rest (.r11 :: dclob) s t ∧ Outside base tmp (8 * n) s.mem t.mem := by
+      Rest dclob s t ∧ Outside base tmp (8 * n) s.mem t.mem := by
   obtain e8 : 4 * (2 * n) = 8 * n := by omega_arith
   obtain e64 : 32 * (2 * n) = 64 * n := by omega_arith
   obtain hp1 : 2 ^ (bits - 1) < 2 ^ (32 * (2 * n)) := by
@@ -959,10 +960,10 @@ theorem widthMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size
   refine WP.seq (WP.mono (lessThanConstant_ok hs (k := 2 * n) (by omega_arith) (by omega_arith) (by omega_arith) (by omega_arith)
     (by omega_arith) (by omega_arith) hp1 (by omega_arith)) fun u ⟨eu, Ru, Ou⟩ => ?_)
   refine WP.seq (wp_not eu fun v ev Rv mv => wp_mov (op2_reg _ _) fun w uw => WP.block_nil ?_)
-  obtain Rw : Rest (.r11 :: dclob) s w :=
+  obtain Rw : Rest dclob s w :=
     ((Ru.mono (by decide)).trans (Rv.mono (by decide))).trans (uw.rest (by decide))
   obtain mw : w.mem = u.mem := by rw [uw.mem, mv]
-  obtain r11 : w.gpr .r11 = mask32 ¬(val32 s.mem base a (2 * n) < 2 ^ (bits - 1)) := by rw [uw.gpr, ev]
+  obtain r10 : w.gpr .r8 = mask32 ¬(val32 s.mem base a (2 * n) < 2 ^ (bits - 1)) := by rw [uw.gpr, ev]
   obtain Ow : Outside base tmp (8 * n) s.mem w.mem := by rw [mw, ← e8]; exact Ou
   split
   · refine WP.seq (WP.mono (lessThanConstant_ok (hs.of_rest Rw (by decide)) (k := 2 * n) (by omega_arith) (by omega_arith)
@@ -970,12 +971,12 @@ theorem widthMask_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size
       (by omega_arith)) fun x ⟨ex, Rx, Ox⟩ => ?_)
     refine wp_dp (op2_reg _ _) fun t ut => WP.block_nil ⟨?_, (Rw.trans (Rx.mono (by decide))).trans
       (ut.rest (by decide)), by rw [ut.mem]; exact Ow.trans (e8 ▸ Ox)⟩
-    rw [ut.gpr, dpVal, ex, Rx.gpr .r11 (by decide), r11, mw, mask32_and, Ou.val32 (by omega_arith) (by omega_arith)]
+    rw [ut.gpr, dpVal, ex, Rx.gpr .r8 (by decide), r10, mw, mask32_and, Ou.val32 (by omega_arith) (by omega_arith)]
     exact mask32_iff (by rw [Nat.not_lt, and_comm])
   · refine wp_mov (op2_reg _ _) fun t ut => WP.block_nil ⟨?_, Rw.trans (ut.rest (by decide)),
       by rw [ut.mem]; exact Ow⟩
     obtain hlt := val32_lt u.mem base a (2 * n)
-    rw [ut.gpr, r11]
+    rw [ut.gpr, r10]
     rw [Ou.val32 (by omega_arith) (by omega_arith), e64] at hlt
     have : 2 ^ (64 * n) ≤ 2 ^ bits := Nat.pow_le_pow_right (by decide) (by omega_arith)
     exact mask32_iff ⟨fun h => ⟨Nat.not_lt.mp h, by omega_arith⟩, fun h => Nat.not_lt.mpr h.1⟩
@@ -987,7 +988,7 @@ theorem optionalWidth_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base 
     (hsep : a + 8 * n ≤ tmp ∨ tmp + 8 * n ≤ a) :
     WP isa (optionalWidth n a tmp bits) s fun t =>
       t.gpr .r2 = mask32 (2 ^ (bits - 1) ≤ val32 s.mem base a (2 * n) ∧ val32 s.mem base a (2 * n) < 2 ^ bits) ∧
-      Rest (.r11 :: dclob) s t ∧ Outside base tmp (8 * n) s.mem t.mem := by
+      Rest dclob s t ∧ Outside base tmp (8 * n) s.mem t.mem := by
   unfold optionalWidth
   split
   · exact widthMask_ok hs hn ha ht h16a h16t hn4 hb (by omega_arith) hsep
@@ -1163,8 +1164,8 @@ end
 /-!
 # DSA on 32-bit ARM: the arithmetic on slots
 
-`reduceStream n` reduces the bytes from `r11` to `lr` modulo the context's
-modulus into the result slot (`reduceStream_ok`), a byte at a time
+`reduceStream n` reduces the bytes from `lr` to the address in the header's word
+`endAt` modulo the context's modulus into the result slot (`reduceStream_ok`), a byte at a time
 (`streamStep_ok`: eight doublings and the byte's addition); `modulusMinus`
 writes `m - amount` (`modulusMinus_ok`), `ordinaryMul` and `ordinaryAdd`
 multiply and add ordinary residues (`ordinaryMul_ok`, `ordinaryAdd_ok`).
@@ -1240,19 +1241,38 @@ theorem val32_low_write {m : Mem} {base : Addr} {d k : Nat} (hk : 0 < k) (hn : b
   rw [w32_write_self, hu]
   omega_arith
 
+/-- `Z` is whether `lr` is the address in the header. -/
+theorem atEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 48 ≤ size) {p : BitVec 32}
+    {i len : Nat} (hi : i < 2 ^ 32) (hl : len < 2 ^ 32) (hc : s.gpr .lr = p + BitVec.ofNat 32 i)
+    (he : s.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len) :
+    WP isa (.block atEnd) s fun t => t.z = decide (i = len) ∧ t.mem = s.mem ∧ Rest [.r4] s t :=
+  wp_ldr (by decide) (hs.ea12 (by simp only [endAt]; omega_arith)) (hs.read (by simp only [endAt]; omega_arith))
+    fun u₁ v₁ => wp_cmp (op2_reg _ _) fun t f z => WP.block_nil
+      ⟨by rw [z, v₁.gpr, v₁.other .lr (by decide), hc, he, sub_add_add, cmp_ofNat hi hl], by rw [f.mem, v₁.mem],
+        (v₁.rest (by decide)).trans (f.rest _)⟩
+
+theorem stream_endAt {n : Nat} {base : Addr} {m m' : Mem} (O : Outs base (streamRanges n) m m') :
+    m'.readW (off base endAt) 32 = m.readW (off base endAt) 32 :=
+  Pow.outs_readW O (by
+    simp only [streamRanges, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true,
+      slot, stride, endAt]
+    omega_arith) (by simp only [endAt]; omega_arith)
+
+theorem context_48 {n : Nat} : 48 ≤ contextBytes n := by simp only [contextBytes, slot, stride]; omega_arith
+
 theorem streamStep_ok {n size m i len : Nat} {base : Addr} {s : State} {p : BitVec 32}
     (h : Context n m base size s) (hm : 255 < m) (hi : i < len) (hlen : p.toNat + len ≤ 2 ^ 32)
     (hl : len < 2 ^ 32)
-    (hc : s.gpr .r11 = p + BitVec.ofNat 32 i) (he : s.gpr .lr = p + BitVec.ofNat 32 len)
+    (hc : s.gpr .lr = p + BitVec.ofNat 32 i)
+    (he : s.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
     (hr : InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1)
     (hv : val32 s.mem base (slot n 9) (2 * n) < m) (hpad : val32 s.mem base (slot n 10) (2 * n) < 2 ^ 32) :
     WP isa (streamStep n) s fun t =>
-      Context n m base size t ∧ t.gpr .r11 = p + BitVec.ofNat 32 (i + 1) ∧ t.gpr .lr = s.gpr .lr ∧
-      t.z = decide (i + 1 = len) ∧
+      Context n m base size t ∧ t.gpr .lr = p + BitVec.ofNat 32 (i + 1) ∧ t.z = decide (i + 1 = len) ∧
       val32 t.mem base (slot n 9) (2 * n) =
         (256 * val32 s.mem base (slot n 9) (2 * n) + (s.mem (State.addr p + BitVec.ofNat 64 i)).toNat) % m ∧
       val32 t.mem base (slot n 10) (2 * n) < 2 ^ 32 ∧
-      Outs base (streamRanges n) s.mem t.mem ∧ Rest (.r11 :: dclob) s t := by
+      Outs base (streamRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have sz := h.size_le
   have sm := h.small
   have nw := h.ws.nowrap
@@ -1261,7 +1281,7 @@ theorem streamStep_ok {n size m i len : Nat} {base : Addr} {s : State} {p : BitV
   have n0 := h.n0
   simp only [stride] at b10 s9
   unfold streamStep
-  obtain ea : State.addr (s.gpr .r11 + BitVec.ofNat 32 0) = State.addr p + BitVec.ofNat 64 i := by
+  obtain ea : State.addr (s.gpr .lr + BitVec.ofNat 32 0) = State.addr p + BitVec.ofNat 64 i := by
     rw [hc, Offset.add_add, Nat.add_zero, VG.Arm.addr_add (by omega_arith)]
   refine WP.seq (wp_ldrb (by decide) ea hr fun s₁ u₁ => wp_ptr (d := .r10) (by decide) (by simp only [prodS]; omega_arith)
     fun s₂ u₂ => ?_)
@@ -1280,44 +1300,38 @@ theorem streamStep_ok {n size m i len : Nat} {base : Addr} {s : State} {p : BitV
     rw [mem₃, val32_low_write (by omega_arith) (by omega_arith) hpad, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (by omega_arith)]
   obtain Y₃ : val32 s₃.mem base (slot n 9) (2 * n) = val32 s.mem base (slot n 9) (2 * n) :=
     O₃.val32 (by omega_arith) (by omega_arith)
-  obtain R₃ : Rest (.r11 :: dclob) s s₃ :=
+  obtain R₃ : Rest dclob s s₃ :=
     ((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (m₃.rest _)
   refine WP.seq (WP.mono (reduceStep_ok c₃ (by rw [Y₃]; exact hv) (by rw [B₃]; omega_arith)) fun u ⟨cu, Ku, Vu⟩ => ?_)
-  refine wp_dp (op2_imm (by decide)) fun t₁ v₁ => wp_cmp (op2_reg _ _) fun t f z => WP.block_nil ?_
-  obtain Ru : Rest (.r11 :: dclob) s u := R₃.trans (Ku.rest.mono (by decide))
-  obtain r11 : t₁.gpr .r11 = p + BitVec.ofNat 32 (i + 1) := by
-    rw [v₁.gpr, dpVal, Ku.rest.gpr .r11 (by decide), m₃.gpr, u₂.other .r11 (by decide),
-      u₁.other .r11 (by decide), hc]
+  obtain Ru : Rest dclob s u := R₃.trans (Ku.rest.mono (by decide))
+  obtain Ou : Outs base (streamRanges n) s.mem u.mem := (Outs.of_outside O₃ (by simp)).trans Ku.streamRanges
+  refine wp_dp (op2_imm (by decide)) fun t₁ v₁ => ?_
+  obtain lr : t₁.gpr .lr = p + BitVec.ofNat 32 (i + 1) := by
+    rw [v₁.gpr, dpVal, Ru.gpr .lr (by decide), hc]
     show p + BitVec.ofNat 32 i + BitVec.ofNat 32 1 = _
     rw [Offset.add_add]
-  obtain lr : t₁.gpr .lr = s.gpr .lr := by rw [v₁.other .lr (by decide)]; exact Ru.gpr .lr (by decide)
-  obtain mt : t.mem = u.mem := by rw [f.mem, v₁.mem]
-  refine ⟨⟨?_, c₃.size_le, c₃.small, c₃.n0, ?_, c₃.gt_one, ?_⟩, by rw [f.gpr]; exact r11, by rw [f.gpr]; exact lr,
-    ?_, ?_, ?_, ?_, ?_⟩
-  · exact (cu.ws.of_upd v₁ (by decide)).of_fupd f
-  · rw [mt]; exact cu.modulus
-  · rw [mt]; exact cu.inverse
-  · rw [z, r11, lr, he, sub_add_add, cmp_ofNat (by omega_arith) (by omega_arith)]
-  · rw [mt, Vu, Y₃, B₃]
-  · have nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
-    rw [mt, Ku.val32 (i := 10) (by decide) (Nat.le_refl _) (by decide) (by decide) (.inl (by decide)) nw', B₃]
-    omega_arith
-  · rw [mt]
-    exact (Outs.of_outside O₃ (by simp)).trans Ku.streamRanges
-  · exact (Ru.trans (v₁.rest (by decide))).trans (f.rest _)
+  refine WP.mono (atEnd_ok (cu.ws.of_upd v₁ (by decide)) (Nat.le_trans context_48 sz) (by omega_arith) hl lr
+    (by rw [v₁.mem, stream_endAt Ou, he])) fun t ⟨z, mt', Rt⟩ => ?_
+  obtain mt : t.mem = u.mem := by rw [mt', v₁.mem]
+  refine ⟨⟨(cu.ws.of_upd v₁ (by decide)).of_rest Rt (by decide), c₃.size_le, c₃.small, c₃.n0, by rw [mt]; exact cu.modulus,
+    c₃.gt_one, by rw [mt]; exact cu.inverse⟩, by rw [Rt.gpr .lr (by decide)]; exact lr, z, by rw [mt, Vu, Y₃, B₃], ?_,
+    by rw [mt]; exact Ou, ((Ru.mono (by decide)).trans (v₁.rest (by decide))).trans (Rt.mono (by decide))⟩
+  have nw' : base.toNat + contextBytes n ≤ 2 ^ 32 := by omega_arith
+  rw [mt, Ku.val32 (i := 10) (by decide) (Nat.le_refl _) (by decide) (by decide) (.inl (by decide)) nw', B₃]
+  omega_arith
 
 /-! ## The stream -/
 
-/-- The bytes from `r11 = p` to `lr = p + len`, reduced modulo `m` into the
-result slot. -/
+/-- The bytes from `lr = p` to `p + len`, the address in the header, reduced
+modulo `m` into the result slot. -/
 theorem reduceStream_ok {n size m len : Nat} {base : Addr} {s : State} {p : BitVec 32}
     (h : Context n m base size s) (hm : 255 < m) (hlen : p.toNat + len ≤ 2 ^ 32) (hl : len < 2 ^ 32)
-    (hc : s.gpr .r11 = p) (he : s.gpr .lr = p + BitVec.ofNat 32 len)
+    (hc : s.gpr .lr = p) (he : s.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
     (hr : ∀ i < len, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1)
     (hd : Region.Disjoint ⟨State.addr p, len⟩ ⟨off base 0, contextBytes n⟩) :
     WP isa (reduceStream n) s fun t => Context n m base size t ∧
       val32 t.mem base (slot n 9) (2 * n) = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr p) len) % m ∧
-      Outs base (streamRanges n) s.mem t.mem ∧ Rest (.r11 :: dclob) s t := by
+      Outs base (streamRanges n) s.mem t.mem ∧ Rest (.lr :: dclob) s t := by
   have sz := h.size_le
   have sm := h.small
   have nw := h.ws.nowrap
@@ -1342,35 +1356,32 @@ theorem reduceStream_ok {n size m len : Nat} {base : Addr} {s : State} {p : BitV
   obtain P₂ : val32 u₂.mem base (slot n 10) (2 * n) = 0 := val32_zeros Z₂
   obtain K₂ : Outs base (streamRanges n) s.mem u₂.mem :=
     (Outs.of_outside O₁ (by simp [resS])).trans (Outs.of_outside O₂ (by simp [prodS]))
-  obtain R₂' : Rest (.r11 :: dclob) s u₂ := (R₁.mono (by decide)).trans (R₂.mono (by decide))
-  obtain r11 : u₂.gpr .r11 = p := by rw [R₂.gpr .r11 (by decide), R₁.gpr .r11 (by decide), hc]
-  obtain lr : u₂.gpr .lr = p + BitVec.ofNat 32 len := by rw [R₂.gpr .lr (by decide), R₁.gpr .lr (by decide), he]
-  refine WP.seq (wp_cmp (op2_reg _ _) fun u₃ f₃ z₃ => WP.block_nil ?_)
-  obtain c₃ : Context n m base size u₃ := ⟨c₂.ws.of_fupd f₃, c₂.size_le, c₂.small, c₂.n0, by rw [f₃.mem]; exact c₂.modulus,
-    c₂.gt_one, by rw [f₃.mem]; exact c₂.inverse⟩
-  obtain R₃ : Rest (.r11 :: dclob) s u₃ := R₂'.trans (f₃.rest _)
-  obtain K₃ : Outs base (streamRanges n) s.mem u₃.mem := by rw [f₃.mem]; exact K₂
-  obtain p0 : p = p + BitVec.ofNat 32 0 := (BitVec.add_zero p).symm
-  obtain d0 := sub_add_add p 0 len
-  rw [BitVec.add_zero] at d0
-  rw [r11, lr, d0, cmp_ofNat (by omega_arith) (by omega_arith)] at z₃
+  obtain R₂' : Rest (.lr :: dclob) s u₂ := (R₁.mono (by decide)).trans (R₂.mono (by decide))
+  obtain lr : u₂.gpr .lr = p + BitVec.ofNat 32 0 := by
+    rw [R₂.gpr .lr (by decide), R₁.gpr .lr (by decide), hc, BitVec.add_zero]
+  refine WP.seq (WP.mono (atEnd_ok w₂ (Nat.le_trans context_48 sz) (by decide) hl lr (by rw [stream_endAt K₂, he]))
+    fun u₃ ⟨z₃, M₃, Q₃⟩ => ?_)
+  obtain c₃ : Context n m base size u₃ := ⟨w₂.of_rest Q₃ (by decide), c₂.size_le, c₂.small, c₂.n0,
+    by rw [M₃]; exact c₂.modulus, c₂.gt_one, by rw [M₃]; exact c₂.inverse⟩
+  obtain R₃ : Rest (.lr :: dclob) s u₃ := R₂'.trans (Q₃.mono (by decide))
+  obtain K₃ : Outs base (streamRanges n) s.mem u₃.mem := by rw [M₃]; exact K₂
   obtain dec0 : Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr p) 0) % m = 0 := by
     simp only [Spec.Rsa.bytesAt, List.range_zero, List.map_nil, Spec.Dsa.decodeBE, List.foldl_nil, Nat.zero_mod]
   refine WP.ite (decide (0 = len)) (by rw [eval_eq, z₃]) (fun hz => WP.block_nil ⟨c₃, ?_, K₃, R₃⟩) fun hz => ?_
   · have hz : len = 0 := (of_decide_eq_true hz).symm
-    rw [f₃.mem, Y₂, hz, dec0]
+    rw [M₃, Y₂, hz, dec0]
   obtain hpos : 0 < len := by have := of_decide_eq_false hz; omega_arith
   obtain inside := streamRanges_inside n
   refine WP.loop (M := isa) (fun k (u : State) => ∃ i, k = len - i ∧ i < len ∧ Context n m base size u ∧
-      u.gpr .r11 = p + BitVec.ofNat 32 i ∧ u.gpr .lr = p + BitVec.ofNat 32 len ∧
+      u.gpr .lr = p + BitVec.ofNat 32 i ∧
       val32 u.mem base (slot n 9) (2 * n) = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr p) i) % m ∧
       val32 u.mem base (slot n 10) (2 * n) < 2 ^ 32 ∧ Outs base (streamRanges n) s.mem u.mem ∧
-      Rest (.r11 :: dclob) s u) ?_ len u₃
-    ⟨0, by omega_arith, hpos, c₃, by rw [f₃.gpr, r11]; exact p0, by rw [f₃.gpr, lr], by rw [f₃.mem, Y₂, dec0],
-      by rw [f₃.mem, P₂]; decide, K₃, R₃⟩
-  rintro k u ⟨i, rfl, hi, cu, r11u, lru, Vu, Pu, Ou, Ru⟩
-  refine WP.mono (streamStep_ok cu hm hi hlen hl r11u lru (by rw [Ru.rd, Ru.wr]; exact hr i hi)
-    (by rw [Vu]; exact Nat.mod_lt _ m0) Pu) fun t ⟨ct, r11t, lrt, zt, Vt, Pt, Ot, Rt⟩ => ?_
+      Rest (.lr :: dclob) s u) ?_ len u₃
+    ⟨0, by omega_arith, hpos, c₃, by rw [Q₃.gpr .lr (by decide), lr], by rw [M₃, Y₂, dec0],
+      by rw [M₃, P₂]; decide, K₃, R₃⟩
+  rintro k u ⟨i, rfl, hi, cu, lru, Vu, Pu, Ou, Ru⟩
+  refine WP.mono (streamStep_ok cu hm hi hlen hl lru (by rw [stream_endAt Ou, he]) (by rw [Ru.rd, Ru.wr]; exact hr i hi)
+    (by rw [Vu]; exact Nat.mod_lt _ m0) Pu) fun t ⟨ct, lrt, zt, Vt, Pt, Ot, Rt⟩ => ?_
   obtain byte : u.mem (State.addr p + BitVec.ofNat 64 i) = s.mem (State.addr p + BitVec.ofNat 64 i) :=
     VG.Proof.Weierstrass.keep_of_disjoint (Outs.outside Ou inside) hd (by omega_arith) hi (by omega_arith)
   obtain Vt' : val32 t.mem base (slot n 9) (2 * n) =
@@ -1378,8 +1389,94 @@ theorem reduceStream_ok {n size m len : Nat} {base : Addr} {s : State} {p : BitV
     rw [Vt, Vu, byte, VG.Proof.Dsa.reduce_prefix_succ]
   by_cases hl : i + 1 = len
   · exact .inl ⟨by rw [eval_ne, zt]; simp [hl], ct, by rw [Vt', hl], Ou.trans Ot, Ru.trans Rt⟩
-  · exact .inr ⟨by rw [eval_ne, zt]; simp [hl], len - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, ct, r11t,
-      by rw [lrt, lru], Vt', Pt, Ou.trans Ot, Ru.trans Rt⟩
+  · exact .inr ⟨by rw [eval_ne, zt]; simp [hl], len - (i + 1), by omega_arith, i + 1, rfl, by omega_arith, ct, lrt,
+      Vt', Pt, Ou.trans Ot, Ru.trans Rt⟩
+
+/-- What the stream's loop starts each byte from: `k` bytes remain after it. -/
+def StreamAt (n m len : Nat) (base : Addr) (size : Nat) (p : BitVec 32) (k : Nat) (u : State) : Prop :=
+  k < len ∧ Context n m base size u ∧ u.gpr .lr = p + BitVec.ofNat 32 (len - 1 - k) ∧
+    u.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len ∧
+    (∀ i < len, InRegions (u.rd ++ u.wr) (State.addr p + BitVec.ofNat 64 i) 1) ∧
+    val32 u.mem base (slot n 9) (2 * n) < m ∧ val32 u.mem base (slot n 10) (2 * n) < 2 ^ 32
+
+theorem streamAt_step {n size m len k : Nat} {base : Addr} {p : BitVec 32} (hm : 255 < m)
+    (hlen : p.toNat + len ≤ 2 ^ 32) (hl : len < 2 ^ 32) {s : State} (I : StreamAt n m len base size p k s) :
+    WP isa (streamStep n) s fun t => isa.eval .ne t = some (decide (k ≠ 0)) ∧
+      (k ≠ 0 → StreamAt n m len base size p (k - 1) t) := by
+  obtain ⟨hk, C, L, E, R, V, P⟩ := I
+  refine WP.mono (streamStep_ok C hm (i := len - 1 - k) (by omega_arith) hlen hl L E (R _ (by omega_arith)) V P)
+    fun t ⟨ct, lrt, zt, Vt, Pt, Ot, Rt⟩ => ⟨?_, fun h => ⟨by omega_arith, ct, ?_, by rw [stream_endAt Ot, E],
+      by rw [Rt.rd, Rt.wr]; exact R, by rw [Vt]; exact Nat.mod_lt _ (by omega_arith), Pt⟩⟩
+  · rw [eval_ne, zt, ← decide_not]
+    exact congrArg some (decide_eq_decide.mpr (by omega_arith))
+  · rw [lrt, show len - 1 - k + 1 = len - 1 - (k - 1) by omega_arith]
+
+/-- Two streams of the same bytes' addresses leak the same trace. -/
+theorem reduceStream_trace {n size₁ size₂ m₁ m₂ len : Nat} {base : Addr} {s₁ s₂ : State} {p : BitVec 32}
+    (h₁ : Context n m₁ base size₁ s₁) (h₂ : Context n m₂ base size₂ s₂) (hm₁ : 255 < m₁) (hm₂ : 255 < m₂)
+    (hlen : p.toNat + len ≤ 2 ^ 32) (hl : len < 2 ^ 32) (l₁ : s₁.gpr .lr = p) (l₂ : s₂.gpr .lr = p)
+    (e₁ : s₁.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
+    (e₂ : s₂.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
+    (r₁ : ∀ i < len, InRegions (s₁.rd ++ s₁.wr) (State.addr p + BitVec.ofNat 64 i) 1)
+    (r₂ : ∀ i < len, InRegions (s₂.rd ++ s₂.wr) (State.addr p + BitVec.ofNat 64 i) 1) :
+    SameTrace isa (reduceStream n) s₁ s₂ := by
+  have agree : ∀ {u₁ u₂ : State}, Ws u₁ base size₁ → Ws u₂ base size₂ → u₁.gpr .lr = u₂.gpr .lr →
+      VG.Arm.Taint.Agree (wsT true) u₁ u₂ := fun a b c => VG.Arm.Taint.agree_ofRegs fun r hr => by
+    simp only [wsRegs, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact BitVec.eq_of_toNat_eq (by rw [a.wb_toNat, b.wb_toNat])
+    · exact c
+  have start : ∀ {s : State} {m size : Nat}, Context n m base size s → 255 < m → s.gpr .lr = p →
+      s.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len →
+      (∀ i < len, InRegions (s.rd ++ s.wr) (State.addr p + BitVec.ofNat 64 i) 1) →
+      WP isa (.seq (zeros (2 * n) (resS n)) (.seq (zeros (2 * n) (prodS n)) (.block atEnd))) s fun u =>
+        u.z = decide (0 = len) ∧ (0 < len → StreamAt n m len base size p (len - 1) u) := by
+    intro s m size h hm hc he hr
+    have sz := h.size_le
+    have sm := h.small
+    obtain b9 := slot_bound (n := n) (i := 9) (by decide)
+    obtain b10 := slot_bound (n := n) (i := 10) (by decide)
+    obtain s9 := slot_le (n := n) (i := 9) (j := 10) (by decide)
+    have n0 := h.n0
+    simp only [stride] at b9 b10 s9
+    obtain e8 : 4 * (2 * n) = 8 * n := by omega_arith
+    refine WP.seq (WP.mono (zeros_ok h.ws (k := 2 * n) (o := resS n) (by omega_arith) (by simp only [resS]; omega_arith)
+      (by simp only [resS]; omega_arith)) fun u₁ ⟨w₁, Z₁, O₁, R₁⟩ => ?_)
+    rw [e8] at O₁
+    obtain c₁ := h.of_slot w₁ O₁ (by decide)
+    refine WP.seq (WP.mono (zeros_ok w₁ (k := 2 * n) (o := prodS n) (by omega_arith) (by simp only [prodS]; omega_arith)
+      (by simp only [prodS]; omega_arith)) fun u₂ ⟨w₂, Z₂, O₂, R₂⟩ => ?_)
+    rw [e8] at O₂
+    obtain c₂ := c₁.of_slot w₂ O₂ (by decide)
+    obtain K₂ : Outs base (streamRanges n) s.mem u₂.mem :=
+      (Outs.of_outside O₁ (by simp [resS])).trans (Outs.of_outside O₂ (by simp [prodS]))
+    obtain lr : u₂.gpr .lr = p + BitVec.ofNat 32 0 := by
+      rw [R₂.gpr .lr (by decide), R₁.gpr .lr (by decide), hc, BitVec.add_zero]
+    refine WP.mono (atEnd_ok w₂ (Nat.le_trans context_48 sz) (by decide) hl lr (by rw [stream_endAt K₂, he]))
+      fun u ⟨z, M, Q⟩ => ⟨z, fun h0 => ⟨by omega_arith, ⟨w₂.of_rest Q (by decide), c₂.size_le, c₂.small, c₂.n0,
+        by rw [M]; exact c₂.modulus, c₂.gt_one, by rw [M]; exact c₂.inverse⟩, ?_, ?_, ?_, ?_, ?_⟩⟩
+    · rw [Q.gpr .lr (by decide), lr, show len - 1 - (len - 1) = 0 by omega_arith]
+    · rw [M, stream_endAt K₂, he]
+    · rw [Q.rd, Q.wr, R₂.rd, R₂.wr, R₁.rd, R₁.wr]; exact hr
+    · rw [M, O₂.val32 (by simp only [prodS]; omega_arith) (by omega_arith),
+        show val32 u₁.mem base (slot n 9) (2 * n) = 0 from val32_zeros Z₁]
+      omega_arith
+    · rw [M, show val32 u₂.mem base (slot n 10) (2 * n) = 0 from val32_zeros Z₂]; decide
+  unfold reduceStream
+  refine SameTrace.assoc (SameTrace.assoc (SameTrace.seq (SameTrace.assoc_left ?_)
+    (WP.assoc' (start h₁ hm₁ l₁ e₁ r₁)) (WP.assoc' (start h₂ hm₂ l₂ e₂ r₂)) fun u₁ u₂ ⟨z₁, I₁⟩ ⟨z₂, I₂⟩ => ?_))
+  · exact SameTrace.of_relCT (RelCT.seq (zeros_relCT true _ _) (RelCT.seq (zeros_relCT true _ _)
+      ((relCT_of_check (σ := VG.Arm.Taint.ofRegs []) (h := .block []) (by decide)).mono (fun _ _ h => h)
+        fun _ _ _ => trivial))) (agree h₁.ws h₂.ws (l₁.trans l₂.symm))
+  · refine SameTrace.ite (by rw [eval_eq, eval_eq, z₁, z₂]) (fun _ => SameTrace.block_nil) fun hz => ?_
+    have h0 : 0 < len := by
+      rw [eval_eq, z₁] at hz
+      have := of_decide_eq_false (Option.some.inj hz)
+      omega_arith
+    exact SameTrace.loop
+      (fun k a b ⟨_, Ca, La, _⟩ ⟨_, Cb, Lb, _⟩ => SameTrace.of_relCT (streamStep_relCT n)
+        (agree Ca.ws Cb.ws (La.trans Lb.symm)))
+      (fun _ _ I => streamAt_step hm₁ hlen hl I) (fun _ _ I => streamAt_step hm₂ hlen hl I) (len - 1) (I₁ h0) (I₂ h0)
 
 /-! ## Slot arithmetic -/
 
@@ -1406,7 +1503,7 @@ theorem modulusMinus_ok {n size m amount : Nat} {base : Addr} {s : State} (h : C
   refine WP.mono (subWords_ok cu.ws (k := 2 * n) (o := resS n) (a := modS n) (b := prodS n) (by omega_arith)
     (by simp only [modS]; omega_arith) (by simp only [prodS]; omega_arith) (by simp only [resS]; omega_arith)
     (by simp only [modS]; omega_arith) (by simp only [prodS]; omega_arith) (by simp only [resS]; omega_arith)
-    (by simp only [resS, modS]; omega_arith) (by simp only [resS, prodS]; omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, ?_, ?_, Ru.trans Rt⟩
+    (by simp only [resS, modS]; omega_arith) (by simp only [resS, prodS]; omega_arith)) fun t ⟨Vt, Rt, Ot⟩ => ⟨?_, ?_, ?_, (Ru.mono (by decide)).trans Rt⟩
   · rw [e8] at Ot; exact cu.of_slot (cu.ws.of_rest Rt (by decide)) Ot (by decide)
   · show val32 t.mem base (resS n) (2 * n) = _
     obtain Vu' : val32 u.mem base (slot n 10) (2 * n) = amount := by rw [Nat.mod_eq_of_lt (by omega_arith)] at Vu; exact Vu
@@ -1468,6 +1565,7 @@ terms are `mulK` and `reduceK`.
 namespace VG.Proof.Dsa.Arm.Pow
 
 open VG VG.Arm VG.Impl.Mont.Arm VG.Impl.Mont.Arm.Dynamic VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Mont.Arm.Dyn
+open VG.Impl.Dsa.Arm (endAt)
 open VG.Impl.Dsa.Arm.Pow VG.Impl.Dsa.Arm.Arith
 open VG.Proof.X25519.Arm (Rest Upd Mupd wp_mov wp_str wp_ldr wp_dp op2_reg dpVal)
 
@@ -1545,7 +1643,7 @@ theorem mulBody_ok {s : State} {base : Addr} {size n m : Nat} (E : Entry s base 
   have s11 := slot_bound (n := n) (i := 11) (by decide)
   have h0 := slot_header n 0
   have h8 := slot_header n 8
-  have h11 := slot_header n 11
+  have hr10 := slot_header n 11
   simp only [stride] at s0 s8 s11
   unfold mulBody
   refine WP.seq (WP.mono (save_ok E (by omega_arith)) fun s₂ ⟨w₂, S₂, O₂, R₂⟩ => ?_)
@@ -1589,42 +1687,39 @@ theorem setup_inside {n : Nat} (hn : 0 < n) : ∀ r ∈ Context.callRanges n, r.
     contextBytes, slot, stride]
   omega_arith
 
-/-- The saves, then the bytes' address into `r11` and their length into the
+/-- The saves, then the bytes' address into `lr` and that of their end into the
 header. -/
 theorem reduceHead_ok {s : State} {base : Addr} {size : Nat} (E : Entry s base size) (hz : 48 ≤ size) :
-    WP isa (.block (save ++ ([.mov .r11 (.reg .r2), .str .r3 .r12 lenAt] : List Instr))) s fun t => Ws t base size ∧
-      (∀ x ∈ slots, t.mem.readW (off base x.2) 32 = s.gpr x.1) ∧
-      Outs base ((lenAt, 4) :: words slots) s.mem t.mem ∧ Rest [.r11, .r12] s t ∧
-      t.gpr .r11 = s.gpr .r2 ∧ t.mem.readW (off base lenAt) 32 = s.gpr .r3 := by
+    WP isa (.block (save ++ ([.mov .lr (.reg .r2), .dp .add .r3 .r3 (.reg .r2), .str .r3 .r12 endAt] : List Instr))) s
+      fun t => Ws t base size ∧ (∀ x ∈ slots, t.mem.readW (off base x.2) 32 = s.gpr x.1) ∧
+      Outs base ((endAt, 4) :: words slots) s.mem t.mem ∧ Rest [.r3, .r12, .lr] s t ∧
+      t.gpr .lr = s.gpr .r2 ∧ t.mem.readW (off base endAt) 32 = s.gpr .r2 + s.gpr .r3 := by
   have nw := E.nowrap
   refine VG.Proof.X25519.Arm.WP.append (save_ok E (by omega_arith)) fun s₁ ⟨w₁, S₁, O₁, R₁⟩ =>
-    wp_mov (op2_reg s₁ .r2) fun s₂ u₂ => ?_
-  have w₂ := w₁.of_upd u₂ (by decide)
-  refine wp_str (by decide) (w₂.ea12 (by simp only [lenAt]; omega_arith)) (w₂.write (by simp only [lenAt]; omega_arith))
-    fun t m₃ => WP.block_nil ⟨w₂.of_mupd m₃, fun x hx => ?_, ?_, ?_, ?_, ?_⟩
+    wp_mov (op2_reg s₁ .r2) fun s₂ u₂ => wp_dp (op2_reg _ _) fun s₃ u₃ => ?_
+  have w₃ := (w₁.of_upd u₂ (by decide)).of_upd u₃ (by decide)
+  have M₃ : s₃.mem = s₁.mem := by rw [u₃.mem, u₂.mem]
+  refine wp_str (by decide) (w₃.ea12 (by simp only [endAt]; omega_arith)) (w₃.write (by simp only [endAt]; omega_arith))
+    fun t m₃ => WP.block_nil ⟨w₃.of_mupd m₃, fun x hx => ?_, ?_, ?_, ?_, ?_⟩
   · have hw := slots_words _ (List.mem_map_of_mem (f := fun x => (x.2, 4)) hx)
     simp only at hw
-    rw [m₃.mem, Mem.readW_writeW_sep (Offset.sep base (.inl (by simp only [lenAt]; omega_arith)) (by omega_arith)
-      (by simp only [lenAt]; omega_arith)) (by decide), u₂.mem]
+    rw [m₃.mem, Mem.readW_writeW_sep (Offset.sep base (.inl (by simp only [endAt]; omega_arith)) (by omega_arith)
+      (by simp only [endAt]; omega_arith)) (by decide), M₃]
     exact S₁ x hx
   · rw [m₃.mem]
     refine (O₁.mono fun r h => List.mem_cons_of_mem _ h).trans ?_
-    rw [u₂.mem]
-    exact Outs.of_outside (writeW32_outside _ _ _ (by simp only [lenAt]; omega_arith)) (List.mem_cons_self ..)
-  · exact ((R₁.mono (by decide)).trans (u₂.rest (by decide))).trans (m₃.rest _)
-  · rw [m₃.gpr, u₂.gpr, R₁.gpr .r2 (by decide)]
-  · rw [m₃.mem, Mem.readW_writeW_self32, u₂.other .r3 (by decide), R₁.gpr .r3 (by decide)]
+    rw [M₃]
+    exact Outs.of_outside (writeW32_outside _ _ _ (by simp only [endAt]; omega_arith)) (List.mem_cons_self ..)
+  · exact (((R₁.mono (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans (m₃.rest _)
+  · rw [m₃.gpr, u₃.other .lr (by decide), u₂.gpr, R₁.gpr .r2 (by decide)]
+  · rw [m₃.mem, Mem.readW_writeW_self32, u₃.gpr, dpVal, u₂.other .r3 (by decide), u₂.other .r2 (by decide),
+      R₁.gpr .r3 (by decide), R₁.gpr .r2 (by decide), BitVec.add_comm]
 
-/-- `lr` = the header's length plus `r11`. -/
-theorem reduceEnd_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (hz : 48 ≤ size) :
-    WP isa (.block [.ldr .lr .r12 lenAt, .dp .add .lr .lr (.reg .r11)]) s fun t =>
-      t.gpr .lr = s.mem.readW (off base lenAt) 32 + s.gpr .r11 ∧ Rest [.lr] s t ∧ t.mem = s.mem :=
-  wp_ldr (by decide) (hs.ea12 (by simp only [lenAt]; omega_arith)) (hs.read (by simp only [lenAt]; omega_arith))
-    fun u₁ v₁ => wp_dp (op2_reg _ _) fun t v₂ => WP.block_nil
-      ⟨by rw [v₂.gpr, dpVal, v₁.gpr, v₁.other .r11 (by decide)],
-        (v₁.rest (by decide)).trans (v₂.rest (by decide)), by rw [v₂.mem, v₁.mem]⟩
+theorem len_apart : ∀ r ∈ (endAt, 4) :: words slots, r.1 + r.2 ≤ 64 := by decide
 
-theorem len_apart : ∀ r ∈ (lenAt, 4) :: words slots, r.1 + r.2 ≤ 64 := by decide
+theorem setup_endAt {n : Nat} {base : Addr} {m m' : Mem} (O : Outs base (Context.callRanges n) m m') :
+    m'.readW (off base endAt) 32 = m.readW (off base endAt) 32 :=
+  outs_readW O (fun r h => by have := setup_apart n r h; simp only [endAt]; omega_arith) (by simp only [endAt]; omega_arith)
 
 /-- The `len` bytes at `p`, in `r2` and `r3`, apart from the context, reduced
 modulo the modulus in slot 0, into slot 9; the registers the calling
@@ -1652,30 +1747,24 @@ theorem reduceBody_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec
     rw [O₂.val32 (fun r hr => .inr (by have := len_apart r hr; omega_arith)) (by omega_arith)]; exact hv
   refine WP.seq (WP.mono (Context.light_ok w₂ (by omega_arith) hn hn48 hv₂ (by omega_arith) hodd)
     fun s₃ ⟨c₃, O₃, R₃⟩ => ?_)
-  refine WP.seq (WP.mono (reduceEnd_ok c₃.ws (by omega_arith)) fun s₄ ⟨L₄, R₄, M₄⟩ => ?_)
-  have c₄ := ctx_of_rest c₃ R₄ (by decide) M₄
-  have r11 : s₄.gpr .r11 = p := by rw [R₄.gpr .r11 (by decide), R₃.gpr .r11 (by decide), P₂, hp]
-  have lr : s₄.gpr .lr = p + BitVec.ofNat 32 len := by
-    rw [L₄, R₃.gpr .r11 (by decide), P₂, hp, outs_readW O₃ (fun r h => by have := setup_apart n r h; simp only [lenAt]; omega_arith)
-      (by simp only [lenAt]; omega_arith), L₂, BitVec.add_comm, ← hl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have rw₄ : s₄.rd ++ s₄.wr = s.rd ++ s.wr := by
-    rw [R₄.rd, R₄.wr, R₃.rd, R₃.wr, R₂.rd, R₂.wr]
-  refine WP.seq (WP.mono (reduceStream_ok c₄ hm hfit llt r11 lr (fun i hi => by rw [rw₄]; exact hr i hi)
+  have lr : s₃.gpr .lr = p := by rw [R₃.gpr .lr (by decide), P₂, hp]
+  have ea : s₃.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len := by
+    rw [setup_endAt O₃, L₂, hp, ← hl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have rw₃ : s₃.rd ++ s₃.wr = s.rd ++ s.wr := by rw [R₃.rd, R₃.wr, R₂.rd, R₂.wr]
+  refine WP.seq (WP.mono (reduceStream_ok c₃ hm hfit llt lr ea (fun i hi => by rw [rw₃]; exact hr i hi)
     (by rw [show off base 0 = base from BitVec.add_zero _]; exact hd)) fun s₅ ⟨c₅, V₅, O₅, R₅⟩ => ?_)
-  have K₄ : Outs base [] s₃.mem s₄.mem := fun x _ => by rw [M₄]
   refine WP.mono (restore_ok c₅.ws (by omega_arith)
-    (saved_keep (saved_keep (saved_keep S₂ O₃ (setup_apart n)) K₄ (by simp)) O₅ (stream_apart n)))
+    (saved_keep (saved_keep S₂ O₃ (setup_apart n)) O₅ (stream_apart n)))
     fun t ⟨P, R₆, M₆⟩ => ⟨?_, ?_, P, ?_, ?_, ?_⟩
-  · rw [M₆, V₅, M₄, bytes_apart O₃ hd (by omega_arith) (setup_inside hn) hn48,
+  · rw [M₆, V₅, bytes_apart O₃ hd (by omega_arith) (setup_inside hn) hn48,
       bytes_apart O₂ hd (by omega_arith) (fun r h => by have := len_apart r h; omega_arith) hn48]
   · rw [M₆]
     refine ((outs_within O₂ (within_scratch fun r h => .inl (len_apart r h))).trans
       (outs_within O₃ (setup_scratch hn))).trans ?_
-    rw [← M₄]
     exact outs_within O₅ stream_scratch
-  · rw [R₆.sp, R₅.sp, R₄.sp, R₃.sp, R₂.sp]
-  · rw [R₆.rd, R₅.rd, R₄.rd, R₃.rd, R₂.rd]
-  · rw [R₆.wr, R₅.wr, R₄.wr, R₃.wr, R₂.wr]
+  · rw [R₆.sp, R₅.sp, R₃.sp, R₂.sp]
+  · rw [R₆.rd, R₅.rd, R₃.rd, R₂.rd]
+  · rw [R₆.wr, R₅.wr, R₃.wr, R₂.wr]
 
 /-! ## The functions -/
 
@@ -1758,6 +1847,38 @@ theorem reduceK_correct {n : Nat} (hn : 0 < n) (hn48 : n ≤ 48) (s : State) (h 
 theorem addr_inj {a b : BitVec 32} (h : State.addr a = State.addr b) : a = b :=
   BitVec.eq_of_toNat_eq (by rw [← VG.Proof.X25519.Arm.addr_toNat a, ← VG.Proof.X25519.Arm.addr_toNat b, h])
 
+/-- The reduction and the restores, from two contexts at the same base. -/
+theorem reduceTail_trace {n size₁ size₂ m₁ m₂ len : Nat} {base : Addr} {s₁ s₂ : State} {p : BitVec 32}
+    (h₁ : Context n m₁ base size₁ s₁) (h₂ : Context n m₂ base size₂ s₂) (hm₁ : 255 < m₁) (hm₂ : 255 < m₂)
+    (hlen : p.toNat + len ≤ 2 ^ 32) (hl : len < 2 ^ 32) (l₁ : s₁.gpr .lr = p) (l₂ : s₂.gpr .lr = p)
+    (e₁ : s₁.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
+    (e₂ : s₂.mem.readW (off base endAt) 32 = p + BitVec.ofNat 32 len)
+    (r₁ : ∀ i < len, InRegions (s₁.rd ++ s₁.wr) (State.addr p + BitVec.ofNat 64 i) 1)
+    (r₂ : ∀ i < len, InRegions (s₂.rd ++ s₂.wr) (State.addr p + BitVec.ofNat 64 i) 1)
+    (hd : Region.Disjoint ⟨State.addr p, len⟩ ⟨off base 0, contextBytes n⟩) :
+    SameTrace isa (.seq (Impl.Dsa.Arm.reduceStream n) (.block restore)) s₁ s₂ :=
+  SameTrace.seq (reduceStream_trace h₁ h₂ hm₁ hm₂ hlen hl l₁ l₂ e₁ e₂ r₁ r₂)
+    (reduceStream_ok h₁ hm₁ hlen hl l₁ e₁ r₁ hd) (reduceStream_ok h₂ hm₂ hlen hl l₂ e₂ r₂ hd)
+    fun _ _ W₁ W₂ => SameTrace.of_relCT ((relCT_of_check (τ := wsT false) (σ := VG.Arm.Taint.ofRegs [])
+      (h := .block []) (by decide)).mono (fun _ _ h => h) fun _ _ _ => trivial) (Context.agreeBase W₁.1.ws W₂.1.ws)
+
+/-- What a reduction's stream starts from, once the context is set up. -/
+theorem reduceK_start {n : Nat} (hn : 0 < n) (hn48 : n ≤ 48) {s u : State} (h : (reduceK n).pre s)
+    (P : u.gpr .lr = s.gpr .r2) (L : u.mem.readW (off (State.addr (s.gpr .r0)) endAt) 32 = s.gpr .r2 + s.gpr .r3)
+    (hs : Ws u (State.addr (s.gpr .r0)) ((s.gpr .r1).toNat * 8)) (K : u.rd = s.rd ∧ u.wr = s.wr)
+    (V : val32 u.mem (State.addr (s.gpr .r0)) (slot n 0) (2 * n) = val32 s.mem (State.addr (s.gpr .r0)) (slot n 0) (2 * n)) :
+    WP isa (Impl.Dsa.Arm.Context.light n) u fun t =>
+      Context n (val32 s.mem (State.addr (s.gpr .r0)) (slot n 0) (2 * n)) (State.addr (s.gpr .r0))
+        ((s.gpr .r1).toNat * 8) t ∧ t.gpr .lr = s.gpr .r2 ∧
+      t.mem.readW (off (State.addr (s.gpr .r0)) endAt) 32 = s.gpr .r2 + BitVec.ofNat 32 (s.gpr .r3).toNat ∧
+      ∀ i < (s.gpr .r3).toNat, InRegions (t.rd ++ t.wr) (State.addr (s.gpr .r2) + BitVec.ofNat 64 i) 1 := by
+  have rb := reduceK_bytes h
+  obtain ⟨-, -, -, -, hz, -, hodd, hm⟩ := h
+  refine WP.mono (Context.light_ok hs hz hn hn48 V (by omega_arith) hodd) fun t ⟨c, O, R⟩ => ⟨c, ?_, ?_, ?_⟩
+  · rw [R.gpr .lr (by decide), P]
+  · rw [setup_endAt O, L, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  · rw [R.rd, R.wr, K.1, K.2]; exact rb
+
 theorem reduceK_ct (n : Nat) (hn : 0 < n) (hn48 : n ≤ 48) :
     ConstantTime isa (reduceK n).pre (reduceK n).pub (reduceBody n) := by
   refine SameTrace.constantTime fun s₁ s₂ h₁ h₂ ⟨p0, p2, p3⟩ => ?_
@@ -1773,44 +1894,24 @@ theorem reduceK_ct (n : Nat) (hn : 0 < n) (hn48 : n ≤ 48) :
   have pb : State.addr (s₁.gpr .r0) = State.addr (s₂.gpr .r0) := by rw [p0]
   unfold reduceBody
   refine SameTrace.seq (SameTrace.of_relCT (relCT_of_check (τ := VG.Arm.Taint.ofRegs [.r0, .r2, .r3])
-      (σ := wsT true false) (h := .block []) (by decide))
+      (σ := VG.Arm.Taint.ofRegs []) (h := .block []) (by decide))
       (VG.Arm.Taint.agree_ofRegs fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl <;> with_reducible assumption))
     (reduceHead_ok E₁ (by omega_arith)) (reduceHead_ok E₂ (by omega_arith))
-    fun u₁ u₂ ⟨w₁, _, O₁, _, P₁, L₁⟩ ⟨w₂, _, O₂, _, P₂, L₂⟩ => ?_
-  have mod : ∀ {s u : State} {base : Addr}, Outs base ((lenAt, 4) :: words slots) s.mem u.mem →
+    fun u₁ u₂ ⟨w₁, _, O₁, K₁, P₁, L₁⟩ ⟨w₂, _, O₂, K₂, P₂, L₂⟩ => ?_
+  have mod : ∀ {s u : State} {base : Addr}, Outs base ((endAt, 4) :: words slots) s.mem u.mem →
       val32 u.mem base (slot n 0) (2 * n) = val32 s.mem base (slot n 0) (2 * n) := fun O =>
     O.val32 (fun r hr => .inr (by have := len_apart r hr; omega_arith)) (by omega_arith)
   have W₂ : Ws u₂ (State.addr (s₁.gpr .r0)) ((s₂.gpr .r1).toNat * 8) := by rw [pb]; exact w₂
-  refine SameTrace.seq (Context.light_trace w₁ W₂ (by rw [P₁, P₂, p2]))
-    (Context.light_ok w₁ (by omega_arith) hn hn48 (mod O₁) (by have := h₁.2.2.2.2.2.2.2; omega_arith)
-      h₁.2.2.2.2.2.2.1)
-    (Context.light_ok w₂ (by omega_arith) hn hn48 (mod O₂) (by have := h₂.2.2.2.2.2.2.2; omega_arith)
-      h₂.2.2.2.2.2.2.1)
-    fun v₁ v₂ ⟨c₁, Q₁, R₁⟩ ⟨c₂, Q₂, R₂⟩ => ?_
-  refine SameTrace.seq (SameTrace.of_relCT (relCT_of_check (τ := wsT true false) (σ := wsT true false)
-      (h := .block []) (by decide)) (VG.Arm.Taint.agree_ofRegs fun r hr => ?_))
-    (reduceEnd_ok c₁.ws (by omega_arith)) (reduceEnd_ok c₂.ws (by omega_arith)) fun x₁ x₂ ⟨L₃, K₁, _⟩ ⟨L₄, K₂, _⟩ => ?_
-  · simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.append_nil,
-      List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
-    · exact addr_inj (c₁.ws.wb.trans (pb.trans c₂.ws.wb.symm))
-    · rw [R₁.gpr .r11 (by decide), R₂.gpr .r11 (by decide), P₁, P₂, p2]
-  refine SameTrace.of_relCT (RelCT.seq (reduceStream_relCT n)
-    ((relCT_of_check (σ := VG.Arm.Taint.ofRegs []) (h := .block []) (by decide)).mono (fun _ _ h => h)
-      fun _ _ _ => trivial)) (VG.Arm.Taint.agree_ofRegs fun r hr => ?_)
-  have k : ∀ {s u : State} {base : Addr}, Outs base (Context.callRanges n) s.mem u.mem →
-      u.mem.readW (off base lenAt) 32 = s.mem.readW (off base lenAt) 32 := fun O =>
-    outs_readW O (fun r h => by have := setup_apart n r h; simp only [lenAt]; omega_arith) (by simp only [lenAt]; omega_arith)
-  simp only [wsRegs, ↓reduceIte, List.cons_append, List.nil_append, List.mem_cons,
-    List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
-  · rw [K₁.gpr .r12 (by decide), K₂.gpr .r12 (by decide)]
-    exact addr_inj (c₁.ws.wb.trans (pb.trans c₂.ws.wb.symm))
-  · rw [K₁.gpr .r11 (by decide), K₂.gpr .r11 (by decide), R₁.gpr .r11 (by decide), R₂.gpr .r11 (by decide),
-      P₁, P₂, p2]
-  · rw [L₃, L₄, R₁.gpr .r11 (by decide), R₂.gpr .r11 (by decide), P₁, P₂, p2, k Q₁, k Q₂, L₁, L₂, p3]
+  have S₂ := reduceK_start hn hn48 h₂ P₂ L₂ w₂ ⟨K₂.rd, K₂.wr⟩ (mod O₂)
+  have hm₂ := h₂.2.2.2.2.2.2.2
+  rw [← pb, ← p2, ← p3] at S₂
+  refine SameTrace.seq (Context.light_trace w₁ W₂) (reduceK_start hn hn48 h₁ P₁ L₁ w₁ ⟨K₁.rd, K₁.wr⟩ (mod O₁)) S₂
+    fun v₁ v₂ ⟨c₁, l₁, e₁, r₁⟩ ⟨c₂, l₂, e₂, r₂⟩ => ?_
+  refine reduceTail_trace c₁ c₂ h₁.2.2.2.2.2.2.2 (by rw [pb]; exact hm₂) h₁.2.2.2.1 (s₁.gpr .r3).isLt l₁ l₂ e₁ e₂ r₁ r₂ ?_
+  rw [show off (State.addr (s₁.gpr .r0)) 0 = _ from BitVec.add_zero _]
+  exact h₁.2.2.2.2.2.1.symm.sub_right (Region.sub_prefix hz₁)
 
 end VG.Proof.Dsa.Arm.Pow
 
@@ -1825,7 +1926,7 @@ end
 Calls of `vg_dsa_mulmod_{n}` and `vg_dsa_reduce_{n}` from code whose working
 space is at `r12`, as `PowCall.lean` for `vg_dsa_pow_{n}_{e}`: the context's
 bytes are the function's working space, which its contract narrows the call
-to, with the reduction's bytes, and `r12` comes back from `r11`.
+to, with the reduction's bytes, and `r12` comes back from `r10`.
 -/
 
 @[expose] public section
@@ -1858,9 +1959,9 @@ theorem mulCall_ok {s : State} {base : Addr} {size n m : Nat} (hs : Ws s base si
     WP isa (mulCall umaal n) s fun t => Ws t base size ∧
       val32 t.mem base (slot n 9) (2 * n) =
         val32 s.mem base (slot n 8) (2 * n) * val32 s.mem base (slot n 11) (2 * n) % m ∧
-      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
+      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r10, .lr] s t := by
   unfold mulCall
-  refine WP.seq (WP.mono (head_ok n) fun u ⟨h11, h0, h1, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono (head_ok n) fun u ⟨hr10, h0, h1, R₁, M₁⟩ => ?_)
   have w₁ := hs.of_rest R₁ (by decide)
   refine WP.seq (WP.callCalls (k := mulK n) (mulK_correct hn hn48)
     (entry_pre (e := 1) hs hz hn48 h0 h1 M₁ (by rw [hv]; exact hodd) (by rw [hv]; exact hm1))
@@ -1868,17 +1969,17 @@ theorem mulCall_ok {s : State} {base : Addr} {size n m : Nat} (hs : Ws s base si
   have b0 : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
   simp only [mulK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, M₁, hv] at post
   obtain ⟨V, O⟩ := post
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11]
-  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
-  · rw [v₂.gpr, v11, hs.wb]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [P _ (by decide) (by decide), hr10]
+  refine wp_mov (op2_reg v .r10) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, vr10, hs.wb]
   · rw [v₂.wr, hwr]; exact w₁.wr
   · rw [v₂.mem]; exact V
   · rw [v₂.mem]; exact O
   · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
     by_cases h12 : r = .r12
-    · subst h12; rw [v₂.gpr, v11]
+    · subst h12; rw [v₂.gpr, vr10]
     · rw [v₂.other _ h12]
-      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r11] := by revert hr h12; cases r <;> decide
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r10] := by revert hr h12; cases r <;> decide
       rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
 
 theorem mulCall_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n : Nat} (hs₁ : Ws s₁ base size₁)
@@ -1892,7 +1993,7 @@ theorem mulCall_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n : Nat
     fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
   unfold mulCall head
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
-      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r11 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
+      (σ := VG.Arm.Taint.ofRegs []) (c₀ := .block [.mov .r10 (.reg .r12), .mov .r0 (.reg .r12), .movw .r1 0])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) (head_ok n) (head_ok n)
     fun u₁ u₂ ⟨_, h0₁, h1₁, R₁, M₁⟩ ⟨_, h0₂, h1₂, R₂, M₂⟩ => ?_
   have w₁ := hs₁.of_rest R₁ (by decide)
@@ -1916,21 +2017,21 @@ theorem mulCall_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n : Nat
 
 /-- The bytes' address and length. -/
 theorem rpre_ok {s : State} :
-    WP isa (.block [.mov .r2 (.reg .r11), .dp .sub .r3 .lr (.reg .r11)]) s fun u =>
-      u.gpr .r2 = s.gpr .r11 ∧ u.gpr .r3 = s.gpr .lr - s.gpr .r11 ∧ Rest [.r2, .r3] s u ∧ u.mem = s.mem :=
-  wp_mov (op2_reg s .r11) fun u₁ v₁ => wp_dp (op2_reg _ _) fun u₂ v₂ => WP.block_nil
+    WP isa (.block [.mov .r2 (.reg .r10), .dp .sub .r3 .lr (.reg .r10)]) s fun u =>
+      u.gpr .r2 = s.gpr .r10 ∧ u.gpr .r3 = s.gpr .lr - s.gpr .r10 ∧ Rest [.r2, .r3] s u ∧ u.mem = s.mem :=
+  wp_mov (op2_reg s .r10) fun u₁ v₁ => wp_dp (op2_reg _ _) fun u₂ v₂ => WP.block_nil
     ⟨by rw [v₂.other _ (by decide), v₁.gpr], by rw [v₂.gpr, dpVal, v₁.other _ (by decide), v₁.other _ (by decide)],
       (v₁.rest (by decide)).trans (v₂.rest (by decide)), by rw [v₂.mem, v₁.mem]⟩
 
 /-- The bytes' address and length, then the arguments. -/
 theorem rhead_ok {s : State} (n : Nat) :
-    WP isa (.block (([.mov .r2 (.reg .r11), .dp .sub .r3 .lr (.reg .r11)] : List Instr) ++ head n)) s fun u =>
-      u.gpr .r2 = s.gpr .r11 ∧ u.gpr .r3 = s.gpr .lr - s.gpr .r11 ∧ u.gpr .r11 = s.gpr .r12 ∧
+    WP isa (.block (([.mov .r2 (.reg .r10), .dp .sub .r3 .lr (.reg .r10)] : List Instr) ++ head n)) s fun u =>
+      u.gpr .r2 = s.gpr .r10 ∧ u.gpr .r3 = s.gpr .lr - s.gpr .r10 ∧ u.gpr .r10 = s.gpr .r12 ∧
         u.gpr .r0 = s.gpr .r12 ∧ u.gpr .r1 = (BitVec.ofNat 16 (contextBytes n / 8)).setWidth 32 ∧
-        Rest [.r0, .r1, .r2, .r3, .r11] s u ∧ u.mem = s.mem :=
-  VG.Proof.X25519.Arm.WP.append rpre_ok fun u ⟨h2, h3, R, M⟩ => WP.mono (head_ok n) fun t ⟨h11, h0, h1, R', M'⟩ =>
+        Rest [.r0, .r1, .r2, .r3, .r10] s u ∧ u.mem = s.mem :=
+  VG.Proof.X25519.Arm.WP.append rpre_ok fun u ⟨h2, h3, R, M⟩ => WP.mono (head_ok n) fun t ⟨hr10, h0, h1, R', M'⟩ =>
     ⟨by rw [R'.gpr _ (by decide), h2], by rw [R'.gpr _ (by decide), h3],
-      by rw [h11, R.gpr _ (by decide)], by rw [h0, R.gpr _ (by decide)], h1,
+      by rw [hr10, R.gpr _ (by decide)], by rw [h0, R.gpr _ (by decide)], h1,
       (R.mono (by decide)).trans (R'.mono (by decide)), M'.trans M⟩
 
 /-- On entry to the function, its precondition, narrowed to the context and
@@ -1958,39 +2059,39 @@ theorem rentry_pre {s u : State} {base : Addr} {size n len : Nat} {p : BitVec 32
 
 theorem reduceCall_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec 32} (hs : Ws s base size)
     (hz : contextBytes n ≤ size) (hn : 0 < n) (hn48 : n ≤ 48) (hv : val32 s.mem base (slot n 0) (2 * n) = m)
-    (hm : 255 < m) (hodd : m % 2 = 1) (h11 : s.gpr .r11 = p) (hlr : s.gpr .lr = p + BitVec.ofNat 32 len)
+    (hm : 255 < m) (hodd : m % 2 = 1) (hr10 : s.gpr .r10 = p) (hlr : s.gpr .lr = p + BitVec.ofNat 32 len)
     (hfit : p.toNat + len ≤ 2 ^ 32) (llt : len < 2 ^ 32) (hr : InRegions (s.rd ++ s.wr) (State.addr p) len)
     (hd : Region.Disjoint ⟨State.addr p, len⟩ ⟨base, contextBytes n⟩) :
     WP isa (reduceCall n) s fun t => Ws t base size ∧
       val32 t.mem base (slot n 9) (2 * n) = Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (State.addr p) len) % m ∧
-      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r11, .lr] s t := by
-  have l3 : (s.gpr .lr - s.gpr .r11).toNat = len := by
-    rw [hlr, h11, VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt llt]
+      Outs base (scratch n) s.mem t.mem ∧ Rest [.r0, .r1, .r2, .r3, .r10, .lr] s t := by
+  have l3 : (s.gpr .lr - s.gpr .r10).toNat = len := by
+    rw [hlr, hr10, VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt llt]
   unfold reduceCall
-  refine WP.seq (WP.mono (rhead_ok n) fun u ⟨h2, h3, h11', h0, h1, R₁, M₁⟩ => ?_)
+  refine WP.seq (WP.mono (rhead_ok n) fun u ⟨h2, h3, hr10', h0, h1, R₁, M₁⟩ => ?_)
   have w₁ := hs.of_rest R₁ (by decide)
   refine WP.seq (WP.callCalls (k := reduceK n) (reduceK_correct hn hn48)
-    (rentry_pre hs hz hn48 h0 h1 (h2.trans h11) (by rw [h3, l3]) hfit hd M₁ (by rw [hv]; exact hodd)
+    (rentry_pre hs hz hn48 h0 h1 (h2.trans hr10) (by rw [h3, l3]) hfit hd M₁ (by rw [hv]; exact hodd)
       (by rw [hv]; exact hm))
     (Covers.append_left (Covers.one (by rw [R₁.rd, R₁.wr]; exact hr)) (Covers.right (covers_ctx w₁ hz)))
     (covers_ctx w₁ hz) (fun v hrd hwr hsp _ P _ post => ?_) (reduceBody_noFrames n))
   have b0 : State.addr (u.callEntry.gpr .r0) = base := by rw [State.callEntry_gpr _ (by decide), h0, hs.wb]
-  have e2 : u.callEntry.gpr .r2 = p := by rw [State.callEntry_gpr _ (by decide), h2, h11]
+  have e2 : u.callEntry.gpr .r2 = p := by rw [State.callEntry_gpr _ (by decide), h2, hr10]
   have e3 : (u.callEntry.gpr .r3).toNat = len := by rw [State.callEntry_gpr _ (by decide), h3, l3]
   simp only [reduceK, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem, b0, e2, e3, M₁, hv]
     at post
   obtain ⟨V, O⟩ := post
-  have v11 : v.gpr .r11 = s.gpr .r12 := by rw [P _ (by decide) (by decide), h11']
-  refine wp_mov (op2_reg v .r11) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
-  · rw [v₂.gpr, v11, hs.wb]
+  have vr10 : v.gpr .r10 = s.gpr .r12 := by rw [P _ (by decide) (by decide), hr10']
+  refine wp_mov (op2_reg v .r10) fun t v₂ => WP.block_nil ⟨⟨?_, ?_, hs.nowrap⟩, ?_, ?_, ?_⟩
+  · rw [v₂.gpr, vr10, hs.wb]
   · rw [v₂.wr, hwr]; exact w₁.wr
   · rw [v₂.mem]; exact V
   · rw [v₂.mem]; exact O
   · refine ⟨fun r hr => ?_, by rw [v₂.rd, hrd, R₁.rd], by rw [v₂.wr, hwr, R₁.wr], by rw [v₂.sp, hsp, R₁.sp]⟩
     by_cases h12 : r = .r12
-    · subst h12; rw [v₂.gpr, v11]
+    · subst h12; rw [v₂.gpr, vr10]
     · rw [v₂.other _ h12]
-      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r2, .r3, .r11] := by
+      have hp : r ∈ preserved ∧ r ≠ .lr ∧ r ∉ [.r0, .r1, .r2, .r3, .r10] := by
         revert hr h12; cases r <;> decide
       rw [P _ hp.1 hp.2.1, R₁.gpr _ hp.2.2]
 
@@ -1999,21 +2100,21 @@ theorem reduceCall_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ n le
     (hz₂ : contextBytes n ≤ size₂) (hn : 0 < n) (hn48 : n ≤ 48)
     (ho₁ : val32 s₁.mem base (slot n 0) (2 * n) % 2 = 1) (hm₁ : 255 < val32 s₁.mem base (slot n 0) (2 * n))
     (ho₂ : val32 s₂.mem base (slot n 0) (2 * n) % 2 = 1) (hm₂ : 255 < val32 s₂.mem base (slot n 0) (2 * n))
-    (a₁ : s₁.gpr .r11 = p) (l₁ : s₁.gpr .lr = p + BitVec.ofNat 32 len)
-    (a₂ : s₂.gpr .r11 = p) (l₂ : s₂.gpr .lr = p + BitVec.ofNat 32 len)
+    (a₁ : s₁.gpr .r10 = p) (l₁ : s₁.gpr .lr = p + BitVec.ofNat 32 len)
+    (a₂ : s₂.gpr .r10 = p) (l₂ : s₂.gpr .lr = p + BitVec.ofNat 32 len)
     (hfit : p.toNat + len ≤ 2 ^ 32) (llt : len < 2 ^ 32) (hr₁ : InRegions (s₁.rd ++ s₁.wr) (State.addr p) len)
     (hr₂ : InRegions (s₂.rd ++ s₂.wr) (State.addr p) len)
     (hd : Region.Disjoint ⟨State.addr p, len⟩ ⟨base, contextBytes n⟩) :
     SameTrace isa (reduceCall n) s₁ s₂ := by
   have nothing : ∀ a b : State, VG.Arm.Taint.Agree (VG.Arm.Taint.ofRegs []) a b :=
     fun _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h
-  have l3 : ∀ {s : State}, s.gpr .r11 = p → s.gpr .lr = p + BitVec.ofNat 32 len →
-      (s.gpr .lr - s.gpr .r11).toNat = len := fun h11 hlr => by
-    rw [hlr, h11, VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt llt]
+  have l3 : ∀ {s : State}, s.gpr .r10 = p → s.gpr .lr = p + BitVec.ofNat 32 len →
+      (s.gpr .lr - s.gpr .r10).toNat = len := fun hr10 hlr => by
+    rw [hlr, hr10, VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt llt]
   unfold reduceCall head
   refine SameTrace.seq (SameTrace.of_relCT (erased_relCT (τ := VG.Arm.Taint.ofRegs [])
       (σ := VG.Arm.Taint.ofRegs [])
-      (c₀ := .block [.mov .r2 (.reg .r11), .dp .sub .r3 .lr (.reg .r11), .mov .r11 (.reg .r12),
+      (c₀ := .block [.mov .r2 (.reg .r10), .dp .sub .r3 .lr (.reg .r10), .mov .r10 (.reg .r12),
         .mov .r0 (.reg .r12), .movw .r1 0])
       (.block []) rfl (Taint.noBase_ofRegs _) (by decide)) (nothing _ _)) (rhead_ok n) (rhead_ok n)
     fun u₁ u₂ ⟨h2₁, h3₁, _, h0₁, h1₁, R₁, M₁⟩ ⟨h2₂, h3₂, _, h0₂, h1₂, R₂, M₂⟩ => ?_

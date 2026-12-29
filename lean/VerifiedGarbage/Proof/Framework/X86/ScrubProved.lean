@@ -65,12 +65,12 @@ abbrev retBitsOf {api : Api} (r : Unscrubbed api target) : Nat :=
   api.sig.retBits ((abi.withConsts r.consts).withTables api.sig r.tables).ptrBits
 
 /-- What `verifiedScrubbed` needs of code `c`: it calls nothing and has no frame,
-and none of its instructions is an MMX instruction. -/
+none of its instructions is an MMX instruction, and none writes `ebp`. -/
 noncomputable def scrubSide (c : Prog isa) : Bool :=
   c.noCalls && calleeOk c
 
 theorem of_scrubSide {c : Prog isa} (h : scrubSide c = true) :
-    c.noCalls = true ∧ c.allInstrs (fun i => !i.isMmx) = true := by
+    c.noCalls = true ∧ c.allInstrs (fun i => !i.isMmx) = true ∧ fpOk c = true := by
   simp only [scrubSide, Bool.and_eq_true, calleeOk_iff] at h
   exact ⟨h.1, h.2.2⟩
 
@@ -100,27 +100,27 @@ scrubbed over `stack` bytes: its calls and frames use at most `stack` bytes
 below `esp` (`stackUse`, which counts what the functions it calls
 indirectly use), it calls indirectly only the functions of `ts`
 (`tablesCall`, which code with no indirect call satisfies), it has no MMX
-instruction, and `stack` is a frame the wipe can zero (`FrameOk`: positive,
-a multiple of 4).
+instruction, `stack` is a frame the wipe can zero (`FrameOk`: positive,
+a multiple of 4), and it leaves the frame pointer to frame records (`fpOk`).
 It is the one place these conditions are stated: covering more code changes
 this definition and `of_scrubFSide`, and call sites keep their proof. -/
 noncomputable def scrubFSide (c : Prog isa) (ts : List (String × List FnTable)) (stack : Nat) : Bool :=
-  Nat.ble (stackK c) stack && CodeWalk.sideAll (fun i => !i.isMmxK) (tableFns ts) c &&
-    decide (0 < stack) && stack % 4 == 0
+  Nat.ble (stackK c) stack && sideOk (tableFns ts) c && decide (0 < stack) && stack % 4 == 0
 
 theorem scrubFSide_iff {c : Prog isa} {ts : List (String × List FnTable)} {stack : Nat} :
     scrubFSide c ts stack = true ↔ stackUse c ≤ stack ∧ tablesCall c ts = true ∧
-      c.allInstrs (fun i => !i.isMmx) = true ∧ 0 < stack ∧ stack % 4 = 0 := by
-  simp only [scrubFSide, Bool.and_eq_true, Nat.ble_eq, stackK_eq, CodeWalk.sideAll_iff, Instr.isMmxK_fn,
+      c.allInstrs (fun i => !i.isMmx) = true ∧ FrameOk stack ∧ fpOk c = true := by
+  simp only [scrubFSide, sideOk_eq, Bool.and_eq_true, Nat.ble_eq, stackK_eq, CodeWalk.sideAll_iff, Instr.isMmxK_fn,
     decide_eq_true_eq, beq_iff_eq, tablesCall, List.all_eq_true]
   rw [← inames_walk]
-  exact ⟨fun h => ⟨h.1.1.1, h.1.1.2.2, h.1.1.2.1, h.1.2, h.2⟩, fun h => ⟨⟨⟨h.1, h.2.2.1, h.2.1⟩, h.2.2.2.1⟩, h.2.2.2.2⟩⟩
+  exact ⟨fun h => ⟨h.1.1.1, h.1.1.2.2.2, h.1.1.2.2.1, ⟨h.1.2, h.2⟩, h.1.1.2.1⟩,
+    fun h => ⟨⟨⟨h.1, h.2.2.2.2, h.2.2.1, h.2.1⟩, h.2.2.2.1.1⟩, h.2.2.2.1.2⟩⟩
 
 theorem of_scrubFSide {c : Prog isa} {ts : List (String × List FnTable)} {stack : Nat}
     (h : scrubFSide c ts stack = true) :
     stackUse c ≤ stack ∧ tablesCall c ts = true ∧ c.allInstrs (fun i => !i.isMmx) = true ∧
-      FrameOk stack := by
-  exact scrubFSide_iff.mp h
+      FrameOk stack ∧ fpOk c = true :=
+  scrubFSide_iff.mp h
 
 /-- `r`'s code, which calls nothing and has no frame, followed by `tail rb`
 (`scrub`), meets `r`'s contract in constant time and returns without secret
@@ -130,14 +130,14 @@ theorem verifiedScrubbed {api : Api} (r : Unscrubbed api target) {rb : Nat}
     (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrub rb r.code) r.contract rb := by
   subst hb
-  obtain ⟨hn, hm⟩ := of_scrubSide hs
+  obtain ⟨hn, hm, hfp⟩ := of_scrubSide hs
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
   have hv := r.verified
   unfold retBitsOf
   rw [e] at hv ⊢
   have h := Verified.scrub (ScrubAbi.of r.consts api.sig r.tables) hv hn hm rfl
   exact ⟨h.1, h.2, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified h.1 (scrub_fpSafe _ hfp)⟩
 
 /-- `r`'s code, with frames and direct calls or calls through its tables,
 followed by the zeroing of its `W` bytes of stack below `esp` and `tail rb`
@@ -150,7 +150,7 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (hpost : Pos
     (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
     VerifiedScrubbed target (scrubAll rb W r.code) r.contract rb := by
   subst hb hW
-  obtain ⟨hd, htc, hm, hn⟩ := of_scrubFSide hs
+  obtain ⟨hd, htc, hm, hn, hfp⟩ := of_scrubFSide hs
   obtain ⟨pre, post, leak, e⟩ := r.ofSig
   have hv := r.verified
   have hp := hpost
@@ -159,7 +159,7 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) (hpost : Pos
   have h := Verified.scrubAllT (ScrubAbi.of r.consts api.sig r.tables) hv (noSp_of_all r.spSafe) hd
     (tablesCall_fnAddr htc) hm hn rfl hp
   exact ⟨h.1, h.2, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+    fpSafe_of_verified h.1 (scrubAll_fpSafe _ _ hfp)⟩
 
 /-- The code as emitted, `c` and then its cleanup (`scrub`), writes `esp`
 only in its frames and calls, as `c` does: `Registration.spSafe` of a

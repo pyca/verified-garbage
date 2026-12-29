@@ -51,7 +51,7 @@ theorem hfixZ_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : S
     (hR : Q → VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
       (tmv c.C c.n base s (c.sl RZ)) (mul k (G c.C))) :
     WP isa (.block c.hfixZ) s fun t =>
-      Rest [.r4, .r5, .r10] s t ∧ Unch base (slW c [TZ, RY]) s.mem t.mem ∧
+      Rest [.r4, .r5, .lr] s t ∧ Unch base (slW c [TZ, RY]) s.mem t.mem ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal t.mem base x c.n < c.C.p) ∧
       (Q → Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY)) (tmv c.C c.n base t (c.sl RZ))
         (mul k (G c.C))) := by
@@ -138,7 +138,7 @@ theorem fix_ok (hc : CfgOk c) (hC : Law c.C) {s : State} {base : Addr} (hs : Scr
     (hR : Q → VG.Proof.Weierstrass.Arm.TCombS.JOut c.C (tmv c.C c.n base s (c.sl RX)) (tmv c.C c.n base s (c.sl RY))
       (tmv c.C c.n base s (c.sl RZ)) (mul k (G c.C))) :
     WP isa (.block (match (generalizing := false) fix with | none => c.hfixZ | some f => c.hfixS src f.1 f.2.1 f.2.2)) s fun t =>
-      Rest [.r4, .r5, .r6, .r7, .r8, .r10] s t ∧ Unch base (hfixW c) s.mem t.mem ∧
+      Rest [.r4, .r5, .r6, .r7, .r8, .lr] s t ∧ Unch base (hfixW c) s.mem t.mem ∧
       (∀ x ∈ [c.sl RX, c.sl RY, c.sl RZ], wordsVal t.mem base x c.n < c.C.p) ∧
       ((Q ∨ FixHit c fix k) → Rep c.C (tmv c.C c.n base t (c.sl RX))
         (tmv c.C c.n base t (c.sl RY)) (tmv c.C c.n base t (c.sl RZ)) (mul k (G c.C))) := by

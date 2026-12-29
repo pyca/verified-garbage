@@ -22,7 +22,7 @@ VerifyEquation.lean`) as X448's slot operations (`FieldOp`), evaluated on the
 slots: the doubling and the addition at the slots they are used with (RFC 8032
 §5.2.4's formulas, as for base-point multiplication), and the steps of
 decoding. `VKeep` is what the checks and decoding may change: the field
-operations' registers, the counter `r11` and `BAD` (`r10`), and the working
+operations' registers, the counter `r8` and `BAD` (`r9`), and the working
 space from `SIGN` to the slots' end and from X448's `ACC`.
 -/
 
@@ -36,7 +36,7 @@ open VG.Impl.X448.Arm (slot X2 ACC)
 /-! ## The frame -/
 
 structure VKeep (base : Addr) (s t : State) : Prop where
-  regs : Keeps (.r10 :: .r11 :: workRegs) s t
+  regs : Keeps (.r9 :: .r8 :: workRegs) s t
   mem : Outside2 base 32 2848 ACC 512 s.mem t.mem
 
 theorem VKeep.trans {base : Addr} {s t u : State} (h : VKeep base s t) (h' : VKeep base t u) :
@@ -56,7 +56,7 @@ theorem Keep.toV {base : Addr} {s t : State} (h : Keep base s t) : VKeep base s 
 
 /-- What the comparisons may change: `VKeep`'s registers, and the slots and `ACC`. -/
 structure CKeep (base : Addr) (s t : State) : Prop where
-  regs : Keeps (.r10 :: .r11 :: workRegs) s t
+  regs : Keeps (.r9 :: .r8 :: workRegs) s t
   mem : Outside2 base 64 2816 ACC 512 s.mem t.mem
 
 theorem CKeep.toV {base : Addr} {s t : State} (h : CKeep base s t) : VKeep base s t :=
@@ -169,7 +169,7 @@ end
 /-!
 # Ed448 verification's equation on ARMv7: accumulating checks
 
-`BAD` (`r10`) accumulates checks: a check of `P` ORs into it a word below
+`BAD` (`r9`) accumulates checks: a check of `P` ORs into it a word below
 `2^16` that is 0 exactly when `P` holds (`BadUpd`). Comparing the limbs of
 slot 1 with those of another slot (`diffSlot_ok`), and two slots' field
 elements, fully reduced (`eqSlots_ok`).
@@ -205,7 +205,7 @@ theorem BadUpd.rfl' {b : BitVec 32} : BadUpd True b b :=
 
 theorem orBad_ok {s : State} {P : Prop} (hc : (s.gpr .r3).toNat < 65536) (hp : s.gpr .r3 = 0 ↔ P) :
     WP isa (.block orBad) s fun t =>
-      BadUpd P (s.gpr .r10) (t.gpr .r10) ∧ t.mem = s.mem ∧ Keeps [.r10] s t := by
+      BadUpd P (s.gpr .r9) (t.gpr .r9) ∧ t.mem = s.mem ∧ Keeps [.r9] s t := by
   unfold orBad
   refine VG.Proof.X25519.Arm.wp_dp (VG.Proof.X25519.Arm.op2_reg _ _) fun t ht =>
     WP.block_nil ⟨⟨s.gpr .r3, hc, hp, ht.gpr⟩, ht.mem, rest_keeps (ht.rest (by decide))⟩
@@ -220,8 +220,8 @@ theorem xor_limb {x y : BitVec 32} (hx : x.toNat < radix) (hy : y.toNat < radix)
 theorem diffLimb_ok {s : State} {base : Addr} (hs : Scr s base) {a i : Nat} (ha : a + 112 ≤ 4096)
     (hi : i < 28) (h1 : limbs s.mem base X2 i < radix) (h2 : limbs s.mem base a i < radix) :
     WP isa (.block (diffLimb a i)) s fun t =>
-      BadUpd (limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r10) (t.gpr .r10) ∧
-        t.mem = s.mem ∧ Keeps [.r3, .r2, .r10] s t := by
+      BadUpd (limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r9) (t.gpr .r9) ∧
+        t.mem = s.mem ∧ Keeps [.r3, .r2, .r9] s t := by
   unfold diffLimb
   refine load_ok hs (by simp only [X2, slot]; omega_using [hi]) fun u hu => ?_
   refine load_ok (hs.of_upd hu (by decide) (by decide)) (by omega_using [ha, hi]) fun v hv => ?_
@@ -233,17 +233,17 @@ theorem diffLimb_ok {s : State} {base : Addr} (hs : Scr s base) {a i : Nat} (ha 
     fun t ⟨tb, tm, tk⟩ => ⟨?_, ?_, ?_⟩
   · rw [hw.other _ (by decide), hv.other _ (by decide), hu.other _ (by decide)] at tb; exact tb
   · rw [tm, hw.mem, hv.mem, hu.mem]
-  · exact (rest_keeps (ws := [.r3, .r2, .r10]) ((hu.rest (by decide)).trans ((hv.rest (by decide)).trans
+  · exact (rest_keeps (ws := [.r3, .r2, .r9]) ((hu.rest (by decide)).trans ((hv.rest (by decide)).trans
       (hw.rest (by decide))))).trans (tk.mono (by decide))
 
 theorem diffSlot_ok {s : State} {base : Addr} (hs : Scr s base) {a : Nat} (ha : a + 112 ≤ 4096)
     (h1 : Bounded s.mem base X2) (h2 : Bounded s.mem base a) :
     WP isa (.block (diffSlot a)) s fun t =>
-      BadUpd (∀ i < 28, limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r10) (t.gpr .r10) ∧
-        t.mem = s.mem ∧ Keeps [.r3, .r2, .r10] s t := by
+      BadUpd (∀ i < 28, limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r9) (t.gpr .r9) ∧
+        t.mem = s.mem ∧ Keeps [.r3, .r2, .r9] s t := by
   let inv := fun n (t : State) =>
-    BadUpd (∀ i < n, limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r10) (t.gpr .r10) ∧
-      t.mem = s.mem ∧ Keeps [.r3, .r2, .r10] s t
+    BadUpd (∀ i < n, limbs s.mem base X2 i = limbs s.mem base a i) (s.gpr .r9) (t.gpr .r9) ∧
+      t.mem = s.mem ∧ Keeps [.r3, .r2, .r9] s t
   refine wp_range_flatMap (M := isa) (N := 28) inv (fun n t hn ⟨tb, tm, tk⟩ => ?_) 28 (by decide) s
     ⟨BadUpd.rfl'.congr ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => trivial⟩, rfl,
       Keeps.refl _ _⟩
@@ -303,8 +303,8 @@ theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hab : a ≠ b) :
     WP isa (eqSlots (slot a.val) (slot b.val)) s fun t =>
       CKeep base s t ∧ BoundedEnv t.mem base ∧ (∀ i : Index, i ≠ 1 → E t.mem base i = E s.mem base i) ∧
-        BadUpd (E s.mem base a = E s.mem base b) (s.gpr .r10) (t.gpr .r10) ∧
-        Keeps (.r10 :: workRegs) s t := by
+        BadUpd (E s.mem base a = E s.mem base b) (s.gpr .r9) (t.gpr .r9) ∧
+        Keeps (.r9 :: workRegs) s t := by
   obtain sa := slot_range a
   obtain sb := slot_range b
   have hX2v : X2 = 192 := rfl
@@ -358,7 +358,7 @@ theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
     rw [tm, m5.limbs s1i (by omega_using [hA, si]) hj, m4.limbs (by omega_using [s1i]) (by omega_using [si]) hj,
       m3.limbs (by omega_using [sai]) (by omega_using [si]) hj, m2.limbs s1i (by omega_using [hA, si]) hj,
       m1.limbs (by omega_using [s1i]) (by omega_using [si]) hj]
-  obtain kw : Keeps (.r10 :: workRegs) s t := by
+  obtain kw : Keeps (.r9 :: workRegs) s t := by
     refine (((k1.mono ?_).trans ((k2.mono ?_).trans ((k3.mono ?_).trans ((k4.mono ?_).trans
       (k5.mono ?_))))).trans (tk.mono ?_)) <;> intro r hr <;> revert r <;> decide
   refine ⟨⟨kw.mono (fun r hr => by revert r; decide), ?_⟩, fun i j hj => ?_, fun i hi => ?_, ?_, kw⟩
@@ -377,7 +377,7 @@ theorem eqSlots_ok {s : State} {base : Addr} (hs : Scr s base) (hb : BoundedEnv 
       rw [tm, fa, Proof.X448.toFe_mod]
     · simp only [E, F]
       exact congrArg Proof.X448.toFe (valN_congr (other i hi ha'))
-  · have r10 : s5.gpr .r10 = s.gpr .r10 := by
+  · have r10 : s5.gpr .r9 = s.gpr .r9 := by
       rw [k5.1 _ (by decide), k4.1 _ (by decide), k3.1 _ (by decide), k2.1 _ (by decide),
         k1.1 _ (by decide)]
     rw [r10] at tb

@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ZLaneSse
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 -- separate module: the two instruction sets' operations, which the proof of the chains is generic over.
 
@@ -250,17 +251,17 @@ theorem at_off (s : State) (r : Reg) (o : Nat) : s.ea (Impl.Sha3.X86_64.at_ r o)
 theorem avx512_ok : Ok avx512 where
   hG := Or.inl rfl
   load {s d m a} ha hin := wpv ⟨_, by
-      simp only [avx512, exec, State.load512, ha]
+      simp only [avx512, reduceExec, State.load512, ha]
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a 64 from hin)]; rfl,
     (DU.setZ s d fun l => (s.mem.readW a 512).extractLsb' (128 * l) 128).congr fun j hj => dword_load512 _ _ hj⟩
   store {s r m a} ha hin := WP.block_cons_iff.mpr ⟨s.setMem (s.mem.writeW a (s.zmm r)), by
-      simp only [avx512, exec, State.store512_eq, ha]; exact ite_eq_left hin,
+      simp only [avx512, reduceExec, State.store512_eq, ha]; exact ite_eq_left hin,
     WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩, frame_store _ rfl, fun j hj => by
       rw [State.setMem_mem, readW_writeW_inside (k := 4 * j) (n := 4) _ _ _ (by have : j < 16 := hj; omega_using [this]) (by decide),
         State.zdword, ← State.zmm_extract s r (by have : j < 16 := hj; omega_using [this]) (mod4_lt j),
         show 8 * (16 * (j / 4) + 4 * (j % 4)) = 8 * (4 * j) by omega_using []]⟩⟩
   bcst {s d m a} ha hin := wpv ⟨_, by
-      simp only [avx512, exec, State.load32, ha]
+      simp only [avx512, reduceExec, State.load32, ha]
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setZ s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
@@ -382,21 +383,21 @@ theorem y3_shr {s : State} {d x : XReg} (hd : Nt d) (hx : Nt x) {i j k : Nat} (h
 theorem avx2_ok : Ok avx2 where
   hG := Or.inr rfl
   load {s d m a} ha hin := wpv ⟨_, by
-      simp only [avx2, exec, State.load256, ha]
+      simp only [avx2, reduceExec, State.load256, ha]
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a 32 from hin)]; rfl,
     (DU.setV s d fun l => if l = 0 then (s.mem.readW a 256).extractLsb' 0 128 else (s.mem.readW a 256).extractLsb' 128 128).congr
       fun j hj => by
         have hj : j < 8 := hj
         rw [dword_load256 _ _ (by omega_using [hj]) (mod4_lt j), show 16 * (j / 4) + 4 * (j % 4) = 4 * j by omega_using []]⟩
   store {s r m a} ha hin := WP.block_cons_iff.mpr ⟨s.setMem (s.mem.writeW a (s.ymm r)), by
-      simp only [avx2, exec, State.store256_eq, ha]; exact ite_eq_left hin,
+      simp only [avx2, reduceExec, State.store256_eq, ha]; exact ite_eq_left hin,
     WP.block_nil ⟨⟨rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩, frame_store _ rfl, fun j hj => by
       have hj : j < 8 := hj
       rw [State.setMem_mem, readW_writeW_inside (k := 4 * j) (n := 4) _ _ _ (by omega_using [hj]) (by decide),
         zd_lane _ _ hj, ← extract_ymm s r (by omega_using [hj]) (mod4_lt j),
         show 8 * (16 * (j / 4) + 4 * (j % 4)) = 8 * (4 * j) by omega_using []]⟩⟩
   bcst {s d m a} ha hin := wpv ⟨_, by
-      simp only [avx2, exec, State.load32, ha]
+      simp only [avx2, reduceExec, State.load32, ha]
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setV s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
@@ -446,7 +447,7 @@ theorem constants_ok {V : Vec} {s : State} {a : Addr} {j : Nat} (hj : j < 8) (h9
   refine WP.block_cons_iff.mpr ⟨s.setV .l256 .xmm10
     (ofDwords (K (4 * (2 * j))) (K (4 * (2 * j) + 1)) (K (4 * (2 * j) + 2)) (K (4 * (2 * j) + 3)))
     (ofDwords (K (4 * (2 * j + 1))) (K (4 * (2 * j + 1) + 1)) (K (4 * (2 * j + 1) + 2)) (K (4 * (2 * j + 1) + 3))), ?_, ?_⟩
-  · simp only [exec]
+  · simp only [reduceExec]
     rw [ho, show 32 * j / 8 = 4 * j by omega_using []]
     rw [← w (2 * j) (by omega_using [hj]), ← w (2 * j + 1) (by omega_using [hj]), show 2 * (2 * j) = 4 * j by omega_using [],
       show 2 * (2 * j + 1) = 4 * j + 2 by omega_using []]
@@ -469,7 +470,7 @@ theorem constants_ok {V : Vec} {s : State} {a : Addr} {j : Nat} (hj : j < 8) (h9
       simp only [dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3, Nat.add_zero]
   have ha' : u.ea (V.shared 8) = a := by rw [← ha]; simp only [State.ea, hg]
   refine WP.block_cons_iff.mpr ⟨u.setMem (u.mem.writeW a (u.ymm .xmm10)), by
-    simp only [exec, State.store256_eq, ha']; exact ite_eq_left (by rw [hw]; exact hin), WP.block_nil
+    simp only [reduceExec, State.store256_eq, ha']; exact ite_eq_left (by rw [hw]; exact hin), WP.block_nil
       ⟨⟨hg, hr, hw, hy⟩, by rw [← hm]; exact frame_store _ rfl, fun i hi => ?_, hz⟩⟩
   rw [State.setMem_mem, readW_writeW_inside (k := 4 * i) (n := 4) _ _ _ (by omega_using [hi]) (by decide), ← hk i hi,
     zd_lane _ _ hi, ← extract_ymm u .xmm10 (by omega_using [hi]) (mod4_lt i),

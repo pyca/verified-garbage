@@ -348,7 +348,7 @@ theorem exponent_le (c : Nat) : Proof.MillerRabin.Round.exponent c ≤ c := by
 
 theorem expSetup_vp {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
     VP (S3 P E) (seqs expSetup) (SX P E) := by
-  have e0 : expSetup = [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r11 (.imm 0)],
+  have e0 : expSetup = [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r5 (.imm 0)],
       half aEx] ++ (halfIf sS1 ++ (halfIf sS2 ++ (halfIf sS3 ++ [copy (mBase + 27) aEx, .block expTop]))) := rfl
   rw [e0]
   have sgb : ∀ t : Nat, (sg (BitVec.ofNat 32 t)).1.toNat ≤ 1 ∧ (sg (BitVec.ofNat 32 t)).2.1.toNat ≤ 1 ∧
@@ -361,7 +361,7 @@ theorem expSetup_vp {E : State → Prop} (hE : ∀ σ, E σ → In P σ) :
       rw [tv_eq (hE σ e)]; exact tv_lt (hE σ e))
     (VP.seq (St.pcopy copyEx_taint (by decide) (by simp) (by decide))
       (VP.seq (St.pmov11 mov11_taint) (St.phalf halfEx_taint (by simp)))))
-  have p1 := VP.seqs_app (a := [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r11 (.imm 0)],
+  have p1 := VP.seqs_app (a := [halving, .block (sigMasks ++ powWord), copy aEx aC, .block [.mov .r5 (.imm 0)],
     half aEx]) (by simp) (by simp [halfIf]) p0 (St.phalfIf selS1_taint (by simp) (by simp) fun σ _ => by
       simp only [VSg, upd, ↓reduceIte]; exact (sgb _).1)
   have p2 := VP.seqs_app (by simp) (by simp [halfIf]) p1 (St.phalfIf selS2_taint (by simp) (by simp) fun σ _ => by

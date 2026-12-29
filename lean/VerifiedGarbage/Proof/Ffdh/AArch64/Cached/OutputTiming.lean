@@ -25,6 +25,7 @@ public import Aesop.BuiltinRules
 import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Bignum.Words
 public import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-! ### `Ffdh.AArch64.Cached.Clear`, which this module and modules that import it used -/
 
@@ -681,7 +682,7 @@ theorem fail_ct : RelCT isa (Two OutputReady) Generate.fail (fun _ _ =>True) := 
    | block es =>
      cases et with
      | block et =>
-       simp [execBlock,exec,movi,Size.bits,addrs] at es et
+       simp [execBlock,exec,movi,Size.bits,reduceAddrs] at es et
        exact ⟨es.2.trans et.2.symm,trivial⟩
 
 

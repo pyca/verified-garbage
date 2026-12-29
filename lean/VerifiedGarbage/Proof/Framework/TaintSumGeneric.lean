@@ -82,10 +82,16 @@ elab "taint_decide_generic " x:ident " := " rep:term " using " hs:ident : tactic
     -- The hint, for `x := rep`, in compiled code; the kernel checks it for any `x`.
     let (_, hint) ← hintChecked "taint_decide_generic" #[] M A fr (S.replaceFVar xv r) τ
       (c.replaceFVar xv r)
-    let isSome ← mkAppM ``Option.isSome
-      #[mkAppN (mkConst ``Taint.checkSum) #[M, A, fr, S, τ, c, hint]]
-    let hc ← mkAuxTheorem (← mkEq isSome (mkConst ``Bool.true))
-      (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
+    let isSome (c : Expr) : MetaM Expr := do
+      mkEq (← mkAppM ``Option.isSome #[mkAppN (mkConst ``Taint.checkSum) #[M, A, fr, S, τ, c, hint]])
+        (mkConst ``Bool.true)
+    let rfl := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+    -- The code's closed parts with a literal are read from it (`Lit.unfoldToLits`).
+    let hc ← match ← Lit.unfoldToLits .anonymous c with
+      | none => mkAuxTheorem (← isSome c) rfl
+      | some (c', prf) => do
+        let motive ← withLocalDeclD `c (← inferType c) fun c => do mkLambdaFVars #[c] (← isSome c)
+        mkEqMPR (← mkCongrArg motive prf) (← mkAuxTheorem (← isSome c') rfl)
     let T := mkApp2 (mkConst ``Taint.T) M A
     let fl := mkAppN (mkConst ``Taint.fill) #[M, T, S, c, hint]
     let hf ← mkAuxTheorem (← mkEq fl c) (← mkEqRefl c)

@@ -584,14 +584,15 @@ open VG.Spec.Gcm (Block blockAt)
 open VG.Proof.Gcm (Ctr)
 
 structure Started (b s t : State) : Prop where
-  env : Env (b.gpr .r0) (oSt b 7) (arg b 7) b.sp (arg b 5) (b.gpr .r1) t
+  env : Env (b.gpr .r0) (oSt b 7) (arg b 7) b.sp (b.gpr .r11) (b.gpr .r1) t
   count : wordAt t (arg b 7) 256 = arg b 6
   offset : wordAt t (arg b 7) 260 = 0
+  ptr : wordAt t (arg b 7) 264 = arg b 5
   args : ArgsKeep 8 b t
-  frame : Frame [⟨State.addr (arg b 7)+256#64,8⟩] s.mem t.mem
+  frame : Frame [⟨State.addr (arg b 7)+256#64,12⟩] s.mem t.mem
 
-theorem setup_ok {b s : State} (p : onePre 8 7 b) (args' : ArgsKeep 8 b s) {k7 : BitVec 32}
-    (env : Env (b.gpr .r0) (oSt b 7) (arg b 7) b.sp k7 (b.gpr .r1) s) :
+theorem setup_ok {b s : State} (p : onePre 8 7 b) (args' : ArgsKeep 8 b s)
+    (env : Env (b.gpr .r0) (oSt b 7) (arg b 7) b.sp (b.gpr .r11) (b.gpr .r1) s) :
     WP isa (.block setup) s (Started b s) := by
   let W := arg b 7
   have lay := oneLay p
@@ -603,33 +604,48 @@ theorem setup_ok {b s : State} (p : onePre 8 7 b) (args' : ArgsKeep 8 b s) {k7 :
     rw [lay.wA (d:=256) (by decide)]; exact env.perm.wW (by decide)
   have w260 : InRegions s.wr (State.addr (W+260#32)) 4 := by
     rw [lay.wA (d:=260) (by decide)]; exact env.perm.wW (by decide)
-  dsimp only [W] at w256 w260
-
-  refine WP.of_runBlock ⟨_,by arun [setup,rO,r5,r6,a5,a6,env.r11,w256,w260],?_⟩
-  let M := s.mem.writeW (State.addr (W+256#32)) (arg b 6)
-  have hf : Frame [⟨State.addr W+256#64,8⟩] s.mem
-      (M.writeW (State.addr (W+260#32)) (0#32)) := by
-    change Frame _ _ ((s.mem.writeW _ _).writeW _ _)
-    rw [lay.wA (d:=256) (by decide),lay.wA (d:=260) (by decide)]
-    refine ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains _ (d:=256) (e:=256) (n:=4) (k:=8) (by decide) (by decide) (by decide))).writeW
-      (List.mem_singleton_self _) _ ?_
-    exact Offset.contains _ (d:=260) (e:=256) (k:=8) (n:=4) (by decide) (by decide) (by decide)
-  have sep : Mem.Sep (State.addr (W+256#32)) (32/8) (State.addr (W+260#32)) (32/8) := by
-    rw [lay.wA (d:=256) (by decide),lay.wA (d:=260) (by decide)]
-    exact Offset.sep _ (.inl (by decide)) (by decide) (by decide)
+  have w264 : InRegions s.wr (State.addr (W+264#32)) 4 := by
+    rw [lay.wA (d:=264) (by decide)]; exact env.perm.wW (by decide)
+  have sep {d e : Nat} (hd : d+4≤2560) (he : e+4≤2560) (h : d+4≤e ∨ e+4≤d) :
+      Mem.Sep (State.addr (W+BitVec.ofNat 32 d)) (32/8) (State.addr (W+BitVec.ofNat 32 e)) (32/8) := by
+    rw [lay.wA (by omega),lay.wA (by omega)]
+    exact Offset.sep _ h (by omega) (by omega)
+  have argSafe : ∀ q∈[(⟨State.addr (W+264#32),4⟩ : Region)], (args b 8).Disjoint q := by
+    intro q hq; obtain rfl := List.mem_singleton.mp hq
+    rw [lay.wA (d:=264) (by decide)]
+    exact (p.2.1.2.2 _ p.2.1.2.1).sub_right (Lay.wSub (by decide : 264+4≤2560))
+  have keep : (s.mem.writeW (State.addr (W+264#32)) (arg b 5)).readW (State.addr (s.sp+24#32)) 32 = arg b 6 := by
+    have k : ArgsKeep 8 b {s with mem := s.mem.writeW (State.addr (W+264#32)) (arg b 5)} :=
+      args'.frame fit ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)) argSafe
+        rfl rfl rfl
+    exact (k.at fit hin 6 (by decide) (show 4*6=24 from rfl)).2
+  dsimp only [W] at w256 w260 w264 keep
+  refine WP.of_runBlock ⟨_,by arun [setup,rO,r5,r6,a5,a6,env.r7,w256,w260,w264,keep],?_⟩
+  let M := (s.mem.writeW (State.addr (W+264#32)) (arg b 5)).writeW (State.addr (W+256#32)) (arg b 6)
+  have hf : Frame [⟨State.addr W+256#64,12⟩] s.mem (M.writeW (State.addr (W+260#32)) (0#32)) := by
+    change Frame _ _ (((s.mem.writeW _ _).writeW _ _).writeW _ _)
+    rw [lay.wA (d:=256) (by decide),lay.wA (d:=260) (by decide),lay.wA (d:=264) (by decide)]
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _
+      (Offset.contains _ (d:=264) (e:=256) (n:=4) (k:=12) (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _
+      (Offset.contains _ (d:=256) (e:=256) (n:=4) (k:=12) (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _
+      (Offset.contains _ (d:=260) (e:=256) (n:=4) (k:=12) (by decide) (by decide) (by decide))
   constructor
-  · refine ⟨?_,?_,?_,?_,?_,env.sp,env.perm.of_eq rfl rfl⟩
-    · rfl
-    · exact env.r8
-    · exact env.r9
-    · exact env.r10
-    · exact env.r11
-  · change ((s.mem.writeW _ _).writeW _ _).readW _ 32=_
-    rw [Mem.readW_writeW_sep sep (by decide),Mem.readW_writeW_self32]
+  · exact env.keep (fun r hr => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> rfl) rfl rfl rfl
+  · change (M.writeW _ _).readW _ 32=_
+    rw [Mem.readW_writeW_sep (sep (d:=256) (e:=260) (by decide) (by decide) (.inl (by decide))) (by decide),
+      Mem.readW_writeW_self32]
   · exact Mem.readW_writeW_self32 _ _ _
+  · change (M.writeW _ _).readW _ 32=_
+    rw [Mem.readW_writeW_sep (sep (d:=264) (e:=260) (by decide) (by decide) (.inr (by decide))) (by decide),
+      Mem.readW_writeW_sep (sep (d:=264) (e:=256) (by decide) (by decide) (.inr (by decide))) (by decide),
+      Mem.readW_writeW_self32]
   · refine ArgsKeep.frame (s':=_) args' fit hf ?_ rfl rfl rfl
     intro q hq; obtain rfl := List.mem_singleton.mp hq
-    exact (p.2.1.2.2 _ p.2.1.2.1).sub_right (Lay.wSub (by decide : 256+8≤2560))
+    exact (p.2.1.2.2 _ p.2.1.2.1).sub_right (Lay.wSub (by decide : 256+12≤2560))
   · exact hf
 
 end VG.Proof.AesGcm.Arm.DirectGather
@@ -642,7 +658,7 @@ open Gather (K Nn NL Ad AL Src Cnt Dst L Tg kR nR aR dsR lsR dR tgR argR stkR ga
 namespace Local
 
 def stream (o b s : State) (cb : Block) : Stream :=
-  ⟨b.gpr .r0,oSt b 7,arg b 7,b.sp,Src o,Dst o,Cnt o,(b.gpr .r1).toNat,s,cb⟩
+  ⟨b.gpr .r0,oSt b 7,arg b 7,b.sp,b.gpr .r11,Src o,Dst o,Cnt o,(b.gpr .r1).toNat,s,cb⟩
 
 theorem gatherAgree {o s : State} (h : gatherPre o) (f : Frame [stkR o] o.mem s.mem) :
     ∀ r∈Sig.descRegion 32 (State.addr (Src o)) (Cnt o)::lsR o, ∀ x, r.Contains x 1 → o.mem x=s.mem x := by
@@ -684,7 +700,7 @@ theorem memChange (h : gatherPre o) (p : Prepared o t) {r : Region} (hr : r∈(s
     rw [w,BitVec.add_assoc]; exact sub o (d:=580) (by decide)
   · right; change (below (narrow o t).sp).Sub _; rw [eSp,f.belowEq]; exact sub o (by decide)
   · right; change (below12 (narrow o t).sp).Sub _; rw [eSp,f.below12Eq]; exact sub o (by decide)
-  · right; change (Region.mk (State.addr (arg (narrow o t) 7)+256#64) 8).Sub _
+  · right; change (Region.mk (State.addr (arg (narrow o t) 7)+256#64) 12).Sub _
     rw [w,BitVec.add_assoc]; exact sub o (d:=324) (by decide)
 
 theorem safe (h : gatherPre o) (p : Prepared o t) (f : Frame [stkR o] o.mem s.mem) {r : Region}
@@ -696,7 +712,7 @@ theorem safe (h : gatherPre o) (p : Prepared o t) (f : Frame [stkR o] o.mem s.me
 
 theorem changes (h : gatherPre o) (p : Prepared o t) (f : Frame [stkR o] o.mem s.mem) :
     (stream o (narrow o t) s cb).changes =
-    [dR o,part o 132 32,part o 580 2048,part o 24 8,part o 20 12,part o 324 8] := by
+    [dR o,part o 132 32,part o 580 2048,part o 24 8,part o 20 12,part o 324 12] := by
   have g := fits h
   have es : (narrow o t).sp=sp o := p.sp
   have eW : State.addr (arg (narrow o t) 7) = (stkR o).base+68#64 := p.workspace ▸ g.workAddr
@@ -709,7 +725,7 @@ theorem changes (h : gatherPre o) (p : Prepared o t) (f : Frame [stkR o] o.mem s
 theorem safeSlot (h : gatherPre o) (p : Prepared o t) (f : Frame [stkR o] o.mem s.mem) {d n : Nat}
     (hd : (part o d n).Disjoint (dR o)) (within : d+n≤2640)
     (c : d+n≤132 ∨ 164≤d) (w : d+n≤580 ∨ 2628≤d)
-    (b8 : d+n≤24 ∨ 32≤d) (b12 : d+n≤20 ∨ 32≤d) (cnt : d+n≤324 ∨ 332≤d) :
+    (b8 : d+n≤24 ∨ 32≤d) (b12 : d+n≤20 ∨ 32≤d) (cnt : d+n≤324 ∨ 336≤d) :
     (stream o (narrow o t) s cb).safe (part o d n) := by
   intro q hq
   rw [changes h p f] at hq
@@ -838,7 +854,7 @@ theorem Prepared.initialFrame {o t u v s : State} (p : Prepared o t) (h : gather
     · change (Region.mk (W (narrow o t)+512#64) 256).Sub _; rw [p.ofs h]; exact sub o (by decide)
     · rw [bSP,f.belowEq]; exact sub o (by decide)
   · obtain rfl := List.mem_singleton.mp hr; refine ⟨_,List.mem_singleton_self _,?_⟩
-    change (Region.mk (W (narrow o t)+256#64) 8).Sub _; rw [p.ofs h]; exact sub o (by decide)
+    change (Region.mk (W (narrow o t)+256#64) 12).Sub _; rw [p.ofs h]; exact sub o (by decide)
 
 theorem Prepared.oldFrame {o t : State} (p : Prepared o t) (h : gatherPre o) :
     Frame [stkR o] o.mem (narrow o t).mem := by
@@ -856,19 +872,21 @@ theorem Prepared.atZero {o t u v s : State} (p : Prepared o t) (h : gatherPre o)
   have same : blockAt s.mem (J (narrow o t)+48#64) = blockAt v.mem (J (narrow o t)+48#64) := by
     apply blockAt_frame start.frame
     intro q hq; obtain rfl := List.mem_singleton.mp hq
-    change (Region.mk (J (narrow o t)+48#64) 16).Disjoint (Region.mk (W (narrow o t)+256#64) 8)
+    change (Region.mk (J (narrow o t)+48#64) 16).Disjoint (Region.mk (W (narrow o t)+256#64) 12)
     rw [p.stOfs h,p.ofs h]; exact disj o (.inl (by decide)) (by decide) (by decide)
   have zero : (record o t s).pos 0=0 := rfl
   have empty : (record o t s).plain 0=[] := rfl
   have r8 : (record o t s).roundsW=(narrow o t).gpr .r1 := by
     change BitVec.ofNat 32 ((narrow o t).gpr .r1).toNat=_
     rw [BitVec.ofNat_toNat,BitVec.setWidth_eq]
-  refine ⟨?_,?_,?_,?_,?_,Frame.refl _ _,rfl,rfl⟩
-  · change Env _ _ _ _ (Src o+BitVec.ofNat 32 (8*0)) (record o t s).roundsW s
-    rw [show (Src o+BitVec.ofNat 32 (8*0))=Src o from BitVec.add_zero _,r8,←desc]; exact roll
+  refine ⟨?_,?_,?_,?_,?_,?_,Frame.refl _ _,rfl,rfl⟩
+  · change Env _ _ _ _ _ (record o t s).roundsW s
+    rw [r8]; exact roll
   · rw [zero]; exact start.offset
   · change wordAt s (arg (narrow o t) 7) 256 = BitVec.ofNat 32 ((Cnt o)-0)
     rw [Nat.sub_zero,start.count,cnt,BitVec.ofNat_toNat,BitVec.setWidth_eq]
+  · change wordAt s (arg (narrow o t) 7) 264 = Src o+BitVec.ofNat 32 (8*0)
+    rw [start.ptr,desc]; exact (BitVec.add_zero _).symm
   · change VG.Proof.Gcm.Ctr _ _ _ _ _ ((record o t s).pos 0)
     rw [zero]; exact VG.Proof.Gcm.ctr_zero _ _ _ _ (same.trans aad.cb)
   · rw [zero,empty]; rfl
@@ -928,7 +946,7 @@ theorem after (h : gatherPre o) (p : Prepared o t) (entry : SO1 8 7 (narrow o t)
     rw [p.ofs h]; exact safeLocal h p f (by decide) (by decide) (.inr (by decide))
   have en := done.env
   rw [r8] at en
-  refine ⟨⟨_,en⟩,?_,?_,?_,?_,?_,?_,
+  refine ⟨en,?_,?_,?_,?_,?_,?_,
     (entry.saved.frame aad.frame (saved_j0Frame lay)).frame all' saved⟩
   · exact ArgsKeep.frame (s':=z) start.args one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       done.frame argsSafe (done.env.sp.trans start.env.sp.symm) done.rd done.wr
@@ -990,7 +1008,7 @@ theorem body_wp [VG.Proof.Gcm.Arm.GhashLaw] {o t : State} (h : gatherPre o) (p :
     change bytesAt b.mem (State.addr (arg b 0)) (arg b 1).toNat=_
     rw [ad,al]; exact bytesAt_frame fOld (cutoff _ ba) (by have := (stackArg o 1).isLt; omega)
   refine WP.seq (one1_wp one (by decide) (by decide) fun u entry => WP.seq ((oneAad_ok one (by decide) entry).mono fun v aad => ?_))
-  obtain ⟨k7,env⟩ := aad.env
+  have env := aad.env
   refine WP.seq ((setup_ok one aad.args env).mono fun s start => ?_)
   have f := fOld.trans (p.initialFrame orig entry aad start)
   have loop := layout (cb:=icb b) orig p f start.args
@@ -1174,22 +1192,22 @@ theorem tag_rel [VG.Proof.Gcm.Arm.GhashLaw] {o o' t t' z z' : State} (h : gather
   have fit' := one'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have ⟨tagW,tf,sep⟩ := out_public p h
   have ⟨tagW',tf',sep'⟩ := out_public p' h'
-  let P (s : State) := s.gpr .r11=arg b 7
-  have out := rel_agree (F:=OF 8 7 b b) (F':=OF 8 7 b b') (G:=P) (G':=P) (argTaint [.r11] 32)
+  let P (s : State) := s.gpr .r7=arg b 7
+  have out := rel_agree (F:=OF 8 7 b b) (F':=OF 8 7 b b') (G:=P) (G':=P) (argTaint [.r7] 32)
     (c:=.block tagOut) (fun s s' ⟨_,en,k⟩ ⟨_,en',k'⟩ => k.agree k' q.1 fit q.2.2.2.2.2 (one_hw one) (one_hw one')
-      fun reg mr => by obtain rfl := List.mem_singleton.mp mr; exact en.r11.trans en'.r11.symm)
+      fun reg mr => by obtain rfl := List.mem_singleton.mp mr; exact en.r7.trans en'.r7.symm)
     ⟨_,by taint_decide⟩ (fun s ⟨_,en,k⟩ => tagOut_wp (oneLay one) (by decide) en k fit one.1.2.2.2 tagW tf sep)
     (fun s ⟨_,en,k⟩ => tagOut_wp (oneLay one) (by decide) en k fit' one'.1.2.2.2 tagW' tf'
       (by rw [eqW]; exact sep'))
   have ret : RelCT isa (fun s s' => P s ∧ P s') (.block restore) TT := by
-    exact RelCT.taint (A:=taint) (Taint.ofRegs [.r11]) (fun _ _ hh => Taint.agree_ofRegs fun reg mr => by
+    exact RelCT.taint (A:=taint) (Taint.ofRegs [.r7]) (fun _ _ hh => Taint.agree_ofRegs fun reg mr => by
       obtain rfl := List.mem_singleton.mp mr; exact hh.1.trans hh.2.symm) (hc:=_) (by taint_decide)
   refine ((oneTag_rel one one' q (by decide) (by decide) (.inl rfl)).seq (out.seq ret)).mono ?_ (fun _ _ _ => trivial)
   rintro _ _ ⟨rfl,rfl⟩
   have round (w : BitVec 32) : BitVec.ofNat 32 w.toNat=w := by rw [BitVec.ofNat_toNat,BitVec.setWidth_eq]
-  obtain ⟨k7,en⟩ := r.env
-  obtain ⟨k7',en'⟩ := r'.env
-  refine ⟨⟨k7,?_,r.args⟩,⟨k7',?_,r'.args⟩⟩
+  have en := r.env
+  have en' := r'.env
+  refine ⟨⟨b.gpr .r11,?_,r.args⟩,⟨b'.gpr .r11,?_,r'.args⟩⟩
   · rw [round]; exact en
   · rw [round,q.2.1,eqS,eqW,q.1,q.2.2.1]; exact en'
 
@@ -1211,14 +1229,14 @@ theorem body_rel [VG.Proof.Gcm.Arm.GhashLaw] {o o' t t' : State} (h : gatherPre 
     (by rintro _ _ ⟨rfl,rfl⟩; exact ⟨en,en'⟩) (fun _ _ _ => trivial))
     (oneAad_ok one (by decide) en) (oneAad_ok one' (by decide) en') ?_
   intro v v' aad aad'
-  have ⟨k7,ev⟩ := aad.env
-  have ⟨k7',ev'⟩ := aad'.env
+  have ev := aad.env
+  have ev' := aad'.env
   have fit := one.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have prep : RelCT isa (Eq2 v v') (.block setup) TT := by
-    refine RelCT.taint (A:=taint) (argTaint [.r11] 32) ?_ (hc:=_) (by taint_decide)
+    refine RelCT.taint (A:=taint) (argTaint [.r7] 32) ?_ (hc:=_) (by taint_decide)
     rintro _ _ ⟨rfl,rfl⟩
     exact aad.args.agree aad'.args q.1 fit q.2.2.2.2.2 (one_hw one) (one_hw one') fun reg mr => by
-      obtain rfl := List.mem_singleton.mp mr; rw [ev.r11,ev'.r11,q.2.2.2.2.2 7 (by decide)]
+      obtain rfl := List.mem_singleton.mp mr; rw [ev.r7,ev'.r7,q.2.2.2.2.2 7 (by decide)]
   refine rel_seq prep (setup_ok one aad.args ev) (setup_ok one' aad'.args ev') ?_
   intro s s' start start'
   have f := (p.oldFrame h).trans (p.initialFrame h en aad start)

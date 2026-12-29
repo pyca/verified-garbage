@@ -49,9 +49,9 @@ theorem coreK_secp256k1 : coreK Impl.Ecdsa.X86_64.secp256k1 = Proof.Ecdsa.X86_64
 
 theorem secp256k1_blk : RfcT (cfgC Impl.Ecdsa.X86_64.secp256k1 false 0) := by rfcT_decide
 
-/-- The tests of the instructions of `signSecp256k1`: one walk of it, and one
+/-- The tests of the instructions of `signSecp256k1S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem secp256k1_bits : Impl.Ecdsa.X86_64.signSecp256k1.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem secp256k1_bits : Impl.Ecdsa.X86_64.signSecp256k1S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- secp256k1, with the group law `hL` and the inversions'
@@ -67,9 +67,9 @@ def secp256k1 (hL : Weierstrass.Law Spec.Secp256k1.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.Secp256k1.secp256k1_sh
   coreN := "vg_ecdsa_secp256k1_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signSecp256k1
-  coreX := by rw [coreK_secp256k1]; exact fun s h hc => Proof.Ecdsa.X86_64.Secp256k1.sign_call_x86 hL hI s h hc
-  coreCT := by rw [coreK_secp256k1]; exact coreCT_of Proof.Ecdsa.X86_64.Secp256k1.sign_ct
+  coreC := Impl.Ecdsa.X86_64.signSecp256k1S
+  coreX := by rw [coreK_secp256k1]; exact Proof.Ecdsa.X86_64.Secp256k1.sign_call_x86 hL hI
+  coreCT := by rw [coreK_secp256k1]; exact Proof.Ecdsa.X86_64.Secp256k1.signS_ct hL hI
   coreNs := Code.noRsp_of_bits rfl secp256k1_bits
   coreSp := Code.sp_of_bits rfl secp256k1_bits
   coreMx := Code.noMx_of_bits rfl secp256k1_bits

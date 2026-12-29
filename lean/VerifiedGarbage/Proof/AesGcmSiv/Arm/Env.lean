@@ -178,6 +178,9 @@ structure Prm where
   T : BitVec 32
   /-- The stack pointer. -/
   SP : BitVec 32
+  /-- What `r11` holds, for the proof that it is kept; `none` where two runs
+  are compared, which may hold different values in it. -/
+  FP : Option (BitVec 32)
   /-- The number of rounds. -/
   R : Nat
   /-- The length of the additional data. -/
@@ -239,23 +242,27 @@ theorem Perm.of_eq {p : Prm} {s s' : State} (h : Perm p s) (hrd : s'.rd = s.rd) 
 /-- The registers holding some of the public arguments, the stack pointer,
 and what the state may access. -/
 structure Env (p : Prm) (s : State) : Prop where
-  r7 : s.gpr .r7 = p.A
+  r7 : s.gpr .r7 = p.W
   r8 : s.gpr .r8 = BitVec.ofNat 32 p.R
-  r9 : s.gpr .r9 = p.K
+  r9 : s.gpr .r9 = p.A
   r10 : s.gpr .r10 = p.N
-  r11 : s.gpr .r11 = p.W
+  r11 : ∀ f, p.FP = some f → s.gpr .r11 = f
   sp : s.sp = p.SP
   perm : Perm p s
 
 /-- The registers `Env` pins. -/
 abbrev envRegs : List Reg := [.r7, .r8, .r9, .r10, .r11]
 
+/-- Those holding arguments. -/
+abbrev argRegs : List Reg := [.r7, .r8, .r9, .r10]
+
 /-- An environment, after code that keeps `r7`–`r11`, the stack pointer and
 the permissions. -/
 theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hg : ∀ r ∈ envRegs, s'.gpr r = s.gpr r)
     (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env p s' :=
   ⟨by rw [hg _ (by simp), h.r7], by rw [hg _ (by simp), h.r8], by rw [hg _ (by simp), h.r9],
-    by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r11], by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
+    by rw [hg _ (by simp), h.r10], fun f hf => by rw [hg _ (by simp), h.r11 f hf],
+    by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
 
 /-- An environment, after a call. -/
 theorem Env.of_saved {p : Prm} {s s' : State} (h : Env p s)

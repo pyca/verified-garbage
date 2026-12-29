@@ -300,7 +300,7 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool} {lm : Nat}
       (sig.contract abi pre post false (0 + bytes) leak) rb := by
   simp only [wipedSide, Bool.and_eq_true, Nat.beq_eq, stackK_eq] at hs
   obtain ⟨⟨⟨hn, hd0⟩, hsp⟩, hm⟩ := hs
-  have hm := ((calleeOk_iff _).mp hm).2
+  obtain ⟨-, hm, hfp⟩ := (calleeOk_iff _).mp hm
   have hd : stackUse c ≤ 0 := by omega_using [hd0]
   have hnsp : NoSp c := fun i hi => by
     rw [Code.allInstrs_eq, List.all_eq_true] at hsp
@@ -315,8 +315,9 @@ theorem verifiedScrubbedWiped {c : Prog isa} {lp : Bool} {lm : Nat}
   have hv : Verified target (withStackScratchWiped bytes (slots sig) words c lp lm)
       (sig.contract abi pre post false (0 + bytes) leak) :=
     Verified.stackScratchWiped h hb hsp hd (by omega_using [hw]) hpre hpost hpostOut hsat hl hleak
-  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩, ?_, (fun ty _ h => by cases ty <;> cases h),
-    Code.fpSafe_of_forall (fun _ => rfl) _⟩
+  suffices hV : _ ∧ NoResidue _ _ _ from
+    ⟨hV.1, hV.2, (fun ty _ h => by cases ty <;> cases h), fpSafe_of_verified hV.1 (scrub_fpSafe rb hfp)⟩
+  refine ⟨⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ u₁ u₂ p₁ p₂ hp e₁ e₂ => ?_, hv.2.2⟩, ?_⟩
   · obtain ⟨t, u, he, habi, hq⟩ := hv.1 s hs
     obtain ⟨u', hb', ok⟩ := tail_run hrb u
     refine ⟨t ++ [], u', .seq he (.block hb'), ⟨fun r hr => ?_, by rw [ok.mem]; exact habi.2⟩,

@@ -46,10 +46,10 @@ at `r0`, writing only `r4`–`r12`: the block is loaded into `r4`–`r7` (one
 (unrolled) and the output transformation, and stored a byte at a time.
 Round `j` keeps `X₂` and `X₃` in `r5` and `r6` when `j` is even and in `r6`
 and `r5` when it is odd, so the exchange of the middle words costs no
-instruction; `t₀` and `t₁` are in `r10` and `r11`. Each subkey is read when
+instruction; `t₀` and `t₁` are in `r10` and `lr`. Each subkey is read when
 it is used, with a 32-bit load at its own offset, of which the code uses the
 low 16 bits (the last, with a load at 100 shifted). `r2` counts the blocks
-left, and `r4`–`r11` are saved in the scratch buffer and restored.
+left, and `r4`–`r10` and `lr` are saved in the scratch buffer and restored.
 
 The only branches are on `n` and the loop counts.
 -/
@@ -111,7 +111,7 @@ def invSaved : List (Reg × Nat) := [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.
 
 /-- The registers `ecb` saves, at their offsets in the scratch buffer. -/
 def ecbSaved : List (Reg × Nat) :=
-  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.r11, 28)]
+  [(.r4, 0), (.r5, 4), (.r6, 8), (.r7, 12), (.r8, 16), (.r9, 20), (.r10, 24), (.lr, 28)]
 
 def save (b : Reg) (l : List (Reg × Nat)) : List Instr := l.map fun p => .str p.1 b p.2
 
@@ -165,10 +165,10 @@ def roundWith (j : Nat) (b c : Reg) : List Instr :=
   loadKey .r9 (o + 1) ++ addKey b ++
   loadKey .r9 (o + 2) ++ addKey c ++
   ([.dp .eor .r10 .r4 (.reg c)] : List Instr) ++ loadKey .r9 (o + 4) ++ mulCode .r10 .r10 .r9 ++
-  ([.dp .eor .r11 b (.reg .r7), .dp .add .r11 .r11 (.reg .r10)] : List Instr) ++
-  loadKey .r9 (o + 5) ++ mulCode .r11 .r11 .r9 ++
-  ([.dp .add .r10 .r10 (.reg .r11), .dp .and .r10 .r10 (.reg .r12),
-    .dp .eor .r4 .r4 (.reg .r11), .dp .eor c c (.reg .r11),
+  ([.dp .eor .lr b (.reg .r7), .dp .add .lr .lr (.reg .r10)] : List Instr) ++
+  loadKey .r9 (o + 5) ++ mulCode .lr .lr .r9 ++
+  ([.dp .add .r10 .r10 (.reg .lr), .dp .and .r10 .r10 (.reg .r12),
+    .dp .eor .r4 .r4 (.reg .lr), .dp .eor c c (.reg .lr),
     .dp .eor b b (.reg .r10), .dp .eor .r7 .r7 (.reg .r10)] : List Instr)
 
 def round (j : Nat) : List Instr := roundWith j (regB j) (regC j)

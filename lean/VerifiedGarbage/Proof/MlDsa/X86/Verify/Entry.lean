@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.MlDsa.KeyForm
 public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Entry
 public import VerifiedGarbage.Proof.MlDsa.X86.Verify.Verified
@@ -562,9 +563,10 @@ theorem satMemM_lt (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (0x20000
 theorem satMemM_holds (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : MatrixPublicKey p (satMemM p) 0x200000 :=
   VG.Proof.MlDsa.publicMem_holds (by have := satMemM_lt hp; simp only [BitVec.reduceToNat] at this; omega_using [this])
 
-theorem prepared_sat (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s, (matrixVerifyContract p X86.abi 136).pre s := by
+theorem prepared_sat (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s, (matrixVerifyContract p X86.abi 136).pre s ∧ Room 1024 s := by
   refine ⟨satState (satMemM p) [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x1000, 64⟩, ⟨0x3000, p.sigLen⟩]
-    [⟨0x10000, verifyWords p .matrix * 8⟩, ⟨0x5004, 16⟩], ?_⟩
+    [⟨0x10000, verifyWords p .matrix * 8⟩, ⟨0x5004, 16⟩], ?_, ?room⟩
+  case room => rcases hp with rfl | rfl | rfl <;> decide
   have hk := satMemM_holds hp
   have a0 : ∀ τ : State, τ.mem = (satMemM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x1000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x10000 := by
@@ -610,7 +612,7 @@ theorem prepared_verified
     (fun _ hp => hp.1.hW) (fun _ _ _ _ hq => hq.1) (hb.mono (fun _ _ _ h => h)
       fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
   refine Piece.verified ((hl.pre_mono (fun _ h => mPre_of h) fun _ _ _ _ h => mPub_of h).mono (fun _ _ _ h => h)
-    fun s₀ s' h₀ hq => ?_) (prepared_sat hp)
+    fun s₀ s' h₀ hq => ?_) ((prepared_sat hp).imp fun _ h => h.1)
   obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
   refine ⟨habi, ?_⟩
   sig_post [matrixVerifyContract, matrixVerifySig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]

@@ -50,7 +50,7 @@ section
 
 Between the divisions (whose constant time is `Div.code_ct`), every piece of
 the checks computes its addresses and loop counts from the registers given
-here, which two runs agree on by correctness: `r8` and `n_len` in `r11` at
+here, which two runs agree on by correctness: `r8` and `n_len` in `r10` at
 the start, `r8` after a division, and `r7`–`r9` otherwise.
 -/
 
@@ -59,7 +59,7 @@ the start, `r8` after a division, and `r7`–`r9` otherwise.
 namespace VG.Proof.Rsa.Arm.KeyCheck
 open VG VG.Arm VG.Impl.Rsa.Arm.Keys VG.Impl.Rsa.Arm.KeyCheck
 
-theorem start_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r8, .r11]) start hc).isSome = true :=
+theorem start_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r8, .r10]) start hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem ctxDiv_taint : ∃ hc, (VG.Taint.check taint (Taint.ofRegs [.r8]) (.block ctxDiv) hc).isSome = true :=
@@ -121,7 +121,7 @@ section
 
 `EntSt σ s A`: during the entry, the working space's registers are set, `w`
 is in the division's header, every array holds `A` (all its `w + 2` words),
-and `n` and `n_len` are kept in `r10` and `r11`.
+and `n` and `n_len` are kept in `r12` and `r10`.
 -/
 
 @[expose] public section
@@ -140,8 +140,8 @@ structure EntSt (nA iS : Nat) (ins : List (Nat × Nat)) (σ s : State) (A : Nat 
   ws : Ws s (geo iS σ).B (geo iS σ).Z (geo iS σ).w nArr
   cnt : s.mem.readW (off (State.addr (geo iS σ).B) 16) 32 = BitVec.ofNat 32 (geo iS σ).w
   full : ∀ j < nArr, val32 s.mem (State.addr (geo iS σ).B) (arr (geo iS σ).w j) ((geo iS σ).w + 2) = A j
-  r10 : s.gpr .r10 = σ.gpr .r0
-  r11 : s.gpr .r11 = σ.gpr .r1
+  r12 : s.gpr .r12 = σ.gpr .r0
+  r10 : s.gpr .r10 = σ.gpr .r1
 
 /-- The registers saved, and where. -/
 def saveK : List (Reg × Nat) :=
@@ -149,7 +149,7 @@ def saveK : List (Reg × Nat) :=
    (.r2, 56), (.r3, 60)]
 
 theorem entrySave_eq : entrySave = saveK.map (fun p => Instr.str p.1 .r12 p.2) ++
-    ([.mov .r8 (.reg .r12), .mov .r10 (.reg .r0), .mov .r11 (.reg .r1), .mov .r4 (.reg .r2),
+    ([.mov .r8 (.reg .r12), .mov .r12 (.reg .r0), .mov .r10 (.reg .r1), .mov .r4 (.reg .r2),
       .mov .r6 (.reg .r3)] : List Instr) := rfl
 
 theorem saveK_mem {i : Nat} (hi : i < 11) : (savedReg i, 20 + 4 * i) ∈ saveK := by
@@ -207,17 +207,17 @@ theorem entryFirst_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096)
   refine wp_mov (op2_reg _ _) fun s4 u4 => ?_
   refine wp_mov (op2_reg _ _) fun s5 u5 => ?_
   refine wp_mov (op2_reg _ _) fun s6 u6 => ?_
-  obtain r6' : Rest [.r8, .r10, .r11, .r4, .r6] s1 s6 := (u2.rest (by simp)).trans ((u3.rest (by simp)).trans
+  obtain r6' : Rest [.r8, .r12, .r10, .r4, .r6] s1 s6 := (u2.rest (by simp)).trans ((u3.rest (by simp)).trans
     ((u4.rest (by simp)).trans ((u5.rest (by simp)).trans (u6.rest (by simp)))))
   obtain m6 : s6.mem = s1.mem := u6.mem.trans (u5.mem.trans (u4.mem.trans (u3.mem.trans u2.mem)))
   obtain b6 := b1.of_rest r6' m6
   obtain e8 : s6.gpr .r8 = (geo iS σ).B := by
     rw [u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.other _ (by decide), u2.gpr,
       p12]
-  obtain e10 : s6.gpr .r10 = σ.gpr .r0 := by
+  obtain e10 : s6.gpr .r12 = σ.gpr .r0 := by
     rw [u6.other _ (by decide), u5.other _ (by decide), u4.other _ (by decide), u3.gpr, u2.other _ (by decide),
       o1 _ (by decide)]
-  obtain e11 : s6.gpr .r11 = σ.gpr .r1 := by
+  obtain e11 : s6.gpr .r10 = σ.gpr .r1 := by
     rw [u6.other _ (by decide), u5.other _ (by decide), u4.gpr, u3.other _ (by decide), u2.other _ (by decide),
       o1 _ (by decide)]
   obtain e4 : s6.gpr .r4 = σ.gpr .r2 := by
@@ -329,10 +329,10 @@ abbrev bytesV (σ : State) (src : BitVec 32) (k : Nat) : Nat :=
   Spec.Rsa.os2ip (Spec.Rsa.bytesAt σ.mem (State.addr src) k)
 
 theorem EntSt.of_rest {σ s t : State} {A : Nat → Nat} (h : EntSt nA iS ins σ s A) {ws : List Reg}
-    (r : Rest ws s t) (m : t.mem = s.mem) (h10 : Reg.r10 ∉ ws) (h11 : Reg.r11 ∉ ws) (h7 : Reg.r7 ∉ ws)
+    (r : Rest ws s t) (m : t.mem = s.mem) (h10 : Reg.r12 ∉ ws) (h11 : Reg.r10 ∉ ws) (h7 : Reg.r7 ∉ ws)
     (h8 : Reg.r8 ∉ ws) (h9 : Reg.r9 ∉ ws) : EntSt nA iS ins σ t A :=
   ⟨h.base.of_rest r m, h.ws.rest r h7 h8 h9, m ▸ h.cnt, fun j hj => m ▸ h.full j hj,
-    (r.gpr _ h10).trans h.r10, (r.gpr _ h11).trans h.r11⟩
+    (r.gpr _ h10).trans h.r12, (r.gpr _ h11).trans h.r10⟩
 
 /-- `load j`: array `j` := the `k` bytes at `r4` (`r6 = k`). -/
 theorem EntSt.load_ok {σ s : State} {A : Nat → Nat} (h : EntSt nA iS ins σ s A) {j : Nat} (hj : j < nArr)
@@ -391,7 +391,7 @@ theorem EntSt.load_ok {σ s : State} {A : Nat → Nat} (h : EntSt nA iS ins σ s
   obtain k' : Keep (geo iS σ).B (geo iS σ).w [j] [] u.mem t.mem := Keep.of_frame_arr f (by omega_arith)
   obtain RT : Rest [.r0, .r1, .r2, .r3, .r5, .lr] s t := (rest.mono (by simp)).trans (r.mono (by simp))
   refine ⟨⟨bu.keep k' (by simpa using hj) (by simp) (by simp) r.sp r.rd r.wr, hu.rest r, ?_, fun i hi => ?_,
-    (RT.gpr _ (by decide)).trans h.r10, (RT.gpr _ (by decide)).trans h.r11⟩, RT⟩
+    (RT.gpr _ (by decide)).trans h.r12, (RT.gpr _ (by decide)).trans h.r10⟩, RT⟩
   · rw [slot_eq_of_keep k' (by decide) (by simp), mu, h.cnt]
   · simp only [upd]
     split
@@ -483,15 +483,15 @@ structure Mid (nA iS : Nat) (ins : List (Nat × Nat)) (σ s : State) (A : Nat �
   ws : WsR s (geo iS σ).B (geo iS σ).Z (geo iS σ).w nArr
   cnt : s.mem.readW (off (State.addr (geo iS σ).B) 16) 32 = BitVec.ofNat 32 (geo iS σ).w
   full : ∀ j < nArr, val32 s.mem (State.addr (geo iS σ).B) (arr (geo iS σ).w j) ((geo iS σ).w + 2) = A j
-  r11 : s.gpr .r11 = σ.gpr .r1
+  r10 : s.gpr .r10 = σ.gpr .r1
 
 theorem Mid.of_rest {σ s t : State} {A : Nat → Nat} (h : Mid nA iS ins σ s A) {ws : List Reg} (r : Rest ws s t)
-    (m : t.mem = s.mem) (h8 : Reg.r8 ∉ ws) (h11 : Reg.r11 ∉ ws) : Mid nA iS ins σ t A :=
+    (m : t.mem = s.mem) (h8 : Reg.r8 ∉ ws) (h11 : Reg.r10 ∉ ws) : Mid nA iS ins σ t A :=
   ⟨h.base.of_rest r m, ⟨h.ws.nowrap, by rw [r.wr]; exact h.ws.writable, h.ws.fits, h.ws.wpos, h.ws.wle,
-    (r.gpr _ h8).trans h.ws.r8⟩, m ▸ h.cnt, fun j hj => m ▸ h.full j hj, (r.gpr _ h11).trans h.r11⟩
+    (r.gpr _ h8).trans h.ws.r8⟩, m ▸ h.cnt, fun j hj => m ▸ h.full j hj, (r.gpr _ h11).trans h.r10⟩
 
 theorem EntSt.mid {σ s : State} {A : Nat → Nat} (h : EntSt nA iS ins σ s A) : Mid nA iS ins σ s A :=
-  ⟨h.base, Ws.toR h.ws, h.cnt, h.full, h.r11⟩
+  ⟨h.base, Ws.toR h.ws, h.cnt, h.full, h.r10⟩
 
 theorem entry_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) :
     WP isa (entry (4 * iS) (ins.map fun p => (4 * p.1, p.2))) σ fun t =>
@@ -512,12 +512,12 @@ theorem entry_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) :
     (by decide) (by decide) (by decide) (by decide) (by decide)
   rw [wp_seqs_cons (by simp)]
   refine WP.mono (e5.load_ok (j := aN) (by decide) (src := σ.gpr .r0) (k := fK σ) h.rdN h.nS h.fN
-    (by omega_arith) (Nat.le_refl _) (by rw [u5.other _ (by decide), u4.gpr, e3.r10])
-    (by rw [u5.gpr, u4.other _ (by decide), e3.r11]; simp)) fun t6 ⟨e6, r6⟩ => ?_
+    (by omega_arith) (Nat.le_refl _) (by rw [u5.other _ (by decide), u4.gpr, e3.r12])
+    (by rw [u5.gpr, u4.other _ (by decide), e3.r10]; simp)) fun t6 ⟨e6, r6⟩ => ?_
   obtain p4' : t6.gpr .r4 = σ.gpr .r0 := by
-    rw [r6.gpr _ (by decide), u5.other _ (by decide), u4.gpr, e3.r10]
+    rw [r6.gpr _ (by decide), u5.other _ (by decide), u4.gpr, e3.r12]
   obtain p6' : t6.gpr .r6 = BitVec.ofNat 32 (fK σ) := by
-    rw [r6.gpr _ (by decide), u5.gpr, u4.other _ (by decide), e3.r11]; simp
+    rw [r6.gpr _ (by decide), u5.gpr, u4.other _ (by decide), e3.r10]; simp
   refine WP.mono (modulusCheck_ok t6 (src := σ.gpr .r0) (k := fK σ) kb.1 kb.2 h.fN
     ⟨_, List.mem_append_left _ (by rw [e6.base.rd]; exact h.rdN), Region.contains_self _ _⟩ p4' p6')
     fun t ⟨z, m, r⟩ => ⟨e6.mid.of_rest r m (by decide) (by decide), ?_⟩
@@ -601,7 +601,7 @@ theorem Mid.bodyIn {σ s : State} {A : Nat → Nat} (h : Mid nA iS ins σ s A) (
   have pre := h.base.pre
   have w16 := pre.w16
   obtain hvj : ∀ j < nArr, A j = vals v j := fun j _ => by rw [hv]
-  refine ⟨h.ws.nowrap, h.ws.writable, h.ws.fits, pre.kb, h.ws.r8, by rw [h.r11]; simp, h.cnt, fun j hj => ?_,
+  refine ⟨h.ws.nowrap, h.ws.writable, h.ws.fits, pre.kb, h.ws.r8, by rw [h.r10]; simp, h.cnt, fun j hj => ?_,
     ?_⟩
   · have hj' := List.mem_range.mp hj
     rw [← hvj j hj', ← h.full j hj']
@@ -713,7 +713,7 @@ theorem fn_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) {body :
     (hA : ∀ j < nArr, aEnt ins σ j < 2 ^ (32 * (geo iS σ).w))
     (hbody : ∀ s, Mid nA iS ins σ s (aEnt ins σ) → BodyIn (geo iS σ) v s →
       Spec.Rsa.modulusValid (nV σ) (fK σ) = true → Spec.Rsa.exponentValid (eV σ) = true →
-      WP isa body s fun t => ∃ A live c, Stg (geo iS σ) s A live c t ∧ P c) :
+      WP isa body s fun t => ∃ c, Fin (geo iS σ) s c t ∧ P c) :
     WP isa (fn (4 * iS) (ins.map fun p => (4 * p.1, p.2)) body) σ fun u => FnPost σ u P := by
   unfold fn
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
@@ -732,10 +732,10 @@ theorem fn_ok {σ : State} (h : FnPre nA iS ins σ) (h4 : 4 * iS < 4096) {body :
     refine WP.ite s2.z rfl (fun he => ?_) (fun he => ?_)
     · rw [WP.seq_iff]
       obtain bi := m2.bodyIn v hv hA
-      refine WP.mono (hbody s2 m2 bi (by rw [← z1]; exact hn) (by rw [← z2]; exact he)) fun t ⟨A, live, c, ht, hP⟩ => ?_
+      refine WP.mono (hbody s2 m2 bi (by rw [← z1]; exact hn) (by rw [← z2]; exact he)) fun t ⟨c, ht, hP⟩ => ?_
       obtain bt : FnBase nA iS ins σ t := m2.base.keep ht.keep (fun j hj => List.mem_range.mp hj) (by decide)
         (by decide) ht.rest.sp ht.rest.rd ht.rest.wr
-      refine WP.mono (ret_ok bt ht.ws.r8 ht.mask) fun u ⟨bu, ru⟩ => exit u c bu (fun _ _ => hP) ?_
+      refine WP.mono (ret_ok bt ht.r8 ht.mask) fun u ⟨bu, ru⟩ => exit u c bu (fun _ _ => hP) ?_
       rw [ru, ← z1, ← z2, hn, he]
       rfl
     · refine wp_mov (op2_imm (by decide)) fun u up => WP.block_nil ?_
@@ -1003,12 +1003,12 @@ theorem crtBody_ct : RelCT isa (LiftB Pub fun a σ v s => s = σ ∧ X a σ ∧ 
   unfold crtBody
   simp only [seqs]
   refine RelCT.seq (pieceB (G := fun a σ v u => X a σ ∧ VG.Proof.Rsa.Arm.Div.Context (gDiv (gf a)) u ∧
-      WP isa VG.Impl.Rsa.Arm.Div.code u (DivN (gf a) σ v)) [.r8, .r11] start_taint
+      WP isa VG.Impl.Rsa.Arm.Div.code u (DivN (gf a) σ v)) [.r8, .r10] start_taint
     (fun a₁ σ₁ v₁ a₂ σ₂ v₂ s t p h₁ h₂ => by
       simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro r (rfl | rfl)
       · rw [h₁.2.2.r8, h₂.2.2.r8, hg _ _ p]
-      · rw [h₁.2.2.r11, h₂.2.2.r11, hg _ _ p])
+      · rw [h₁.2.2.r10, h₂.2.2.r10, hg _ _ p])
     fun a σ v s ⟨e, x, h⟩ => by subst e; exact WP.mono (start_ok' h) fun u hu => ⟨x, hu⟩) ?_
   refine RelCT.seq ((divPieceB (G := fun a σ v t => X a σ ∧ DivN (gf a) σ v t) hg).mono
     (fun _ _ => LiftB.mono fun _ _ _ _ ⟨x, c, w⟩ => ⟨c, WP.mono w fun _ h => ⟨x, h⟩⟩) fun _ _ h => h) ?_
@@ -1220,7 +1220,7 @@ theorem fn_ct {body : Prog isa} {vf : State → Vals} (h4 : 4 * iS < 4096) (hS :
     (hA : ∀ σ, FnPre nA iS ins σ → ∀ j < nArr, aEnt ins σ j < 2 ^ (32 * (geo iS σ).w))
     (hbody : RelCT isa (LiftB (PubF nA) fun a σ v s => s = σ ∧ FnBase nA iS ins a σ ∧ BodyIn (geo iS a) v s ∧
       v = vf a)
-      body (LiftB (PubF nA) fun a σ _ t => FnBase nA iS ins a σ ∧ ∃ A live c, Stg (geo iS a) σ A live c t)) :
+      body (LiftB (PubF nA) fun a σ _ t => FnBase nA iS ins a σ ∧ ∃ c, Fin (geo iS a) σ c t)) :
     RelCT isa (fun s t => FnPre nA iS ins s ∧ FnPre nA iS ins t ∧ PubF nA s t)
       (fn (4 * iS) (ins.map fun p => (4 * p.1, p.2)) body) fun _ _ => True := by
   unfold fn
@@ -1263,12 +1263,12 @@ theorem fn_ct {body : Prog isa} {vf : State → Vals} (h4 : 4 * iS < 4096) (hS :
         ⟨a₁, s, vf a₁, a₂, t, vf a₂, p, ⟨rfl, h₁.base, h₁.bodyIn _ (hv _ h₁.base.pre) (hA _ h₁.base.pre), rfl⟩,
           ⟨rfl, h₂.base, h₂.bodyIn _ (hv _ h₂.base.pre) (hA _ h₂.base.pre), rfl⟩⟩) fun _ _ h => h) ?_
       exact pieceB [.r8] ret_taint
-        (fun a₁ σ₁ v₁ a₂ σ₂ v₂ s t p ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ => by
+        (fun a₁ σ₁ v₁ a₂ σ₂ v₂ s t p ⟨_, _, h₁⟩ ⟨_, _, h₂⟩ => by
           simp only [List.mem_cons, List.not_mem_nil, or_false]
           rintro r rfl
-          rw [h₁.ws.r8, h₂.ws.r8, p.geo_eq hS])
-        fun a σ _ s ⟨b, A, live, c, h⟩ => WP.mono (ret_ok (b.keep h.keep (fun j hj => List.mem_range.mp hj)
-          (by decide) (by decide) h.rest.sp h.rest.rd h.rest.wr) h.ws.r8 h.mask) fun _ h => h.1
+          rw [h₁.r8, h₂.r8, p.geo_eq hS])
+        fun a σ _ s ⟨b, c, h⟩ => WP.mono (ret_ok (b.keep h.keep (fun j hj => List.mem_range.mp hj)
+          (by decide) (by decide) h.rest.sp h.rest.rd h.rest.wr) h.r8 h.mask) fun _ h => h.1
     · exact (pieceB [] ret0_taint (fun _ _ _ _ _ _ _ _ _ _ _ => by simp)
         fun a _ _ s h => wp_mov (op2_imm (by decide)) fun u up => WP.block_nil
           (h.1.base.of_rest (up.rest (ws := [.r0]) (by simp)) up.mem)).mono

@@ -374,7 +374,7 @@ theorem withStackScratch_run {c : Prog isa} (hk : (sig.words abi.ptrBits).length
   have hblk : Exec isa (.block [.addSp (argRegs.getD (sig.words abi.ptrBits).length .x0) 0])
       (allocated bytes s) [] (scratchState sig bytes s) :=
     .block (by simp only [execBlock, isa, reduceExec, show (0 : Nat) < 4096 by decide, ite_true,
-      Option.map_some, addrs, List.map_nil, List.append_nil, scratchState])
+      Option.map_some, reduceAddrs, List.map_nil, List.append_nil, scratchState])
   have hcov : Covers (s.wr ++ [⟨s.sp - BitVec.ofNat 64 bytes, n * e.size⟩])
       (⟨s.sp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr) :=
     Covers.append_left (Covers.of_mem fun r hr => List.mem_cons_of_mem _ hr)
@@ -391,7 +391,7 @@ theorem withStackScratch_run {c : Prog isa} (hk : (sig.words abi.ptrBits).length
       hbM, hb2, and_self, ite_true, BitVec.sub_add_cancel]
     rfl
   have hex := Exec.frame hpush (Exec.seq hblk hw) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, fun q hq => ?_⟩, lose_frame _ _ _ _, rfl⟩
   · have hqr : q ≠ argRegs.getD (sig.words abi.ptrBits).length .x0 := fun h => hr2 (h ▸ hq)
     show s₃.gpr q = s.gpr q
@@ -542,7 +542,7 @@ theorem saving_store {r : Reg} {a b : State} {t : List Leak}
   simp only [execBlock, isa, he, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   refine ⟨rfl, ?_⟩
-  simp [addrs, allocated]
+  simp [reduceAddrs, allocated]
 
 /-- The run of `saving r`'s reload: its leak is the slot's address. -/
 theorem saving_load {r : Reg} {a b : State} {t : List Leak}
@@ -552,7 +552,7 @@ theorem saving_load {r : Reg} {a b : State} {t : List Leak}
   · cases h
   · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
-    simp [addrs]
+    simp [reduceAddrs]
 
 /-- `saving r body` leaks only `sp` (as `RelCT.pushFrame` for
 `.frame (.push r) body (.pop r)`): `body` runs from the states `push r` would
@@ -596,7 +596,7 @@ theorem RelCT.saving {r : Reg} {body : Prog isa} {P R : State → State → Prop
                       have hs := hsp s t hp
                       rw [saving_load h₄, saving_load k₄, (Exec.rdwr b₃).2.2, (Exec.rdwr c₃).2.2, ht]
                       refine ⟨?_, trivial⟩
-                      simp [addrs, pushed, hs]
+                      simp [reduceAddrs, pushed, hs]
 
 end
 

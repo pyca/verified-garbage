@@ -23,7 +23,7 @@ def tablePrepare : Prog isa :=
   .seq (.block tableInit)
     (.seq (.seq (entryCopy 6) (.block entryNext))
       (.seq (.seq (entryCopy 5) (.block entryNext))
-        (.seq (.block [.mov .r11 (.imm 1)]) (selectArray 1 1 5))))
+        (.seq (.block [.mov .r5 (.imm 1)]) (selectArray 1 1 5))))
 
 def tableBuild (op : Nat → Nat → Nat → Prog isa) : Prog isa :=
   .seq tablePrepare (.loop (tableBody op) .ne)

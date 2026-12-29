@@ -33,6 +33,9 @@ def p521 : Cfg := ⟨9, Spec.P521.curve, Impl.P521.htree, Impl.P521.p521Comb75St
 /-- P-521 for public keys and signing, which take 5,952 bytes of working space. -/
 def p521Compact : Cfg := { p521 with room := .compact }
 
+/-- P-521 for compressing and decompressing public keys, which take 4 KiB. -/
+def p521Points : Cfg := { p521 with room := .points }
+
 /-- `[k]G` for `k` from 1 to `n - 1`, in 58-bit limbs in the working space from byte 3328
 (`Impl/Fe58/AArch64/P521Comb.lean`). -/
 def Cfg.comb58 (c : Cfg) : Prog isa :=

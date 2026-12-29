@@ -5,11 +5,13 @@ public import VerifiedGarbage.Impl.Seed.Arm.FbFinal
 public import VerifiedGarbage.Impl.Seed.Arm.Fn
 public import VerifiedGarbage.Impl.Seed.Arm.Modes
 public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.Framework.Bswap
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Modes.Arm.Cbc
@@ -52,6 +54,7 @@ meta import VerifiedGarbage.Impl.Seed.Arm.Modes
 meta import VerifiedGarbage.Impl.StackScratch.Arm
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.RegScratchWipe
@@ -62,6 +65,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Bswap
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -226,9 +230,60 @@ theorem ecbWrap_implies (dir : Spec.Seed.Direction) :
 
 end VG.Proof.Seed.Arm
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Seed.Arm
+
+open VG.Proof VG.Spec.Seed
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.Seed.cbcChainedSig fun n => Spec.Seed.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cbcChainedSig]
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.Seed.ofbSig fun n => Spec.Seed.ofbContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.ofbSig]
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.Seed.ofbFinalSig fun n => Spec.Seed.ofbFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.ofbFinalSig]
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.Seed.cfbSig fun n => Spec.Seed.cfbEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cfbSig]
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.Seed.cfbFinalSig fun n => Spec.Seed.cfbEncryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cfbFinalSig]
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.Seed.cfbFinalSig fun n => Spec.Seed.cfbDecryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cfbFinalSig]
+
+theorem ecb_local {direction : Direction} :
+    LocalContract Arm.abi Spec.Seed.ecbSig fun n => Spec.Seed.ecbContract Arm.abi direction n := by
+  arm_entry_local [Spec.Seed.ecbSig]
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.Seed.cbcChainedSig fun n => Spec.Seed.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cbcChainedSig]
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.Seed.cfbSig fun n => Spec.Seed.cfbDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.cfbSig]
+
+theorem expandKey_local :
+    LocalContract Arm.abi Spec.Seed.expandKeySig fun n => Spec.Seed.expandKeyContract Arm.abi n := by
+  arm_entry_local [Spec.Seed.expandKeySig]
+
+end VG.Proof.Seed.Arm
+
 namespace VG.Proof.Seed.Arm.Fn
 
-open VG VG.Spec.Seed VG.Arm VG.Arm.Scrub
+open VG VG.Spec.Seed VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 theorem ecbWrap_code (dir : Spec.Seed.Direction) : CodeOk (Impl.Seed.Arm.ecbCore dir).wrap 760 :=
   CodeOk.push (n := 752) (CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
@@ -236,21 +291,21 @@ theorem ecbWrap_code (dir : Spec.Seed.Direction) : CodeOk (Impl.Seed.Arm.ecbCore
 
 /-- `vg_seed_ecb_encrypt`. -/
 theorem ecbEncrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.ecbEncrypt (ecbContract Arm.abi .encrypt 760) 0 :=
-  verifiedScrubbedAll (api := ecbEncryptApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.ecbEncrypt (ecbContract Arm.abi .encrypt (760 + 8)) 0 :=
+  framedAll (api := ecbEncryptApi)
     { code := (Impl.Seed.Arm.ecbCore .encrypt).wrap
       verified := Proof.Modes.Arm.wrap_verified (ecbSpec .encrypt) rfl (ecbWrap_implies .encrypt) }
     (ecbOut .encrypt _)
-    (scrubSideF_of (ecbWrap_code .encrypt) (by decide) _)
+    (scrubSideF_of (ecbWrap_code .encrypt) (by decide) _) (ecb_local (direction := .encrypt))
 
 /-- `vg_seed_ecb_decrypt`. -/
 theorem ecbDecrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.ecbDecrypt (ecbContract Arm.abi .decrypt 760) 0 :=
-  verifiedScrubbedAll (api := ecbDecryptApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.ecbDecrypt (ecbContract Arm.abi .decrypt (760 + 8)) 0 :=
+  framedAll (api := ecbDecryptApi)
     { code := (Impl.Seed.Arm.ecbCore .decrypt).wrap
       verified := Proof.Modes.Arm.wrap_verified (ecbSpec .decrypt) rfl (ecbWrap_implies .decrypt) }
     (ecbOut .decrypt _)
-    (scrubSideF_of (ecbWrap_code .decrypt) (by decide) _)
+    (scrubSideF_of (ecbWrap_code .decrypt) (by decide) _) (ecb_local (direction := .decrypt))
 
 end VG.Proof.Seed.Arm.Fn
 
@@ -442,7 +497,7 @@ runs the sixteen.
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm VG.Proof.Seed
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS lsrOp imm32)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS lsrOp imm32)
 open VG.Arm.Straight (wordAddr)
 
 /-! ## Instructions -/
@@ -682,7 +737,7 @@ end VG.Proof.Seed
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm VG.Proof.Seed
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Arm.Straight (wordAddr add_ofNat_ofNat in_off)
 
 /-! ## Copies between slots -/
@@ -1558,85 +1613,85 @@ end VG.Proof.Seed.Arm.Scrub
 
 namespace VG.Proof.Seed.Arm.Fn
 
-open VG VG.Spec.Seed VG.Arm VG.Arm.Scrub
+open VG VG.Spec.Seed VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_seed_expand_key`. -/
 theorem expandKey :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.expandKey (expandKeyContract Arm.abi 752) 0 :=
-  verifiedScrubbedAll (api := expandKeyApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.expandKey (expandKeyContract Arm.abi (752 + 8)) 0 :=
+  framedAll (api := expandKeyApi)
     { code := Impl.StackScratch.Arm.withRegScratch 752 .r2 Impl.Seed.Arm.expandKey
       verified := Proof.Seed.Arm.expandKey_framed }
     (Scrub.expandKeyOut _)
-    (scrubSideF_of Scrub.expandKey_code (by decide) _)
+    (scrubSideF_of Scrub.expandKey_code (by decide) _) expandKey_local
 
 /-- `vg_seed_cbc_encrypt_chained`. -/
 theorem cbcEncrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cbcEncrypt (cbcEncryptChainedContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cbcEncrypt (cbcEncryptChainedContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cbcEncryptChained
       verified := Proof.Seed.Arm.cbcEncryptChained_framed }
     (Scrub.cbcEncryptOut _)
-    (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_seed_cbc_decrypt_chained`. -/
 theorem cbcDecrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cbcDecrypt (cbcDecryptChainedContract Arm.abi 960) 0 :=
-  verifiedScrubbedAll (api := cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cbcDecrypt (cbcDecryptChainedContract Arm.abi (960 + 8)) 0 :=
+  framedAll (api := cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cbcDecryptChained
       verified := Proof.Seed.Arm.cbcDecryptChained_framed }
     (Scrub.cbcDecryptOut _)
-    (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _) cbcDecryptChained_local
 
 /-- `vg_seed_cfb128_encrypt`. -/
 theorem cfbEncrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := cfbEncryptApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := cfbEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cfbEncrypt
       verified := Proof.Seed.Arm.cfbEncrypt_framed }
     (Scrub.cfbEncryptOut _)
-    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _) cfbEncrypt_local
 
 /-- `vg_seed_cfb128_decrypt`. -/
 theorem cfbDecrypt :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi 960) 0 :=
-  verifiedScrubbedAll (api := cfbDecryptApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi (960 + 8)) 0 :=
+  framedAll (api := cfbDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cfbDecrypt
       verified := Proof.Seed.Arm.cfbDecrypt_framed }
     (Scrub.cfbDecryptOut _)
-    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _) cfbDecrypt_local
 
 /-- `vg_seed_cfb128_encrypt_final`. -/
 theorem cfbEncryptFinal :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := cfbEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cfbEncryptFinal
       verified := Proof.Seed.Arm.cfbEncryptFinal_framed }
     (Scrub.cfbEncryptFinalOut _)
-    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _) cfbEncryptFinal_local
 
 /-- `vg_seed_cfb128_decrypt_final`. -/
 theorem cfbDecryptFinal :
-    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.Seed.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := cfbDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.cfbDecryptFinal
       verified := Proof.Seed.Arm.cfbDecryptFinal_framed }
     (Scrub.cfbDecryptFinalOut _)
-    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _) cfbDecryptFinal_local
 
 /-- `vg_seed_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.Seed.Arm.Fn.ofb (ofbContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := ofbApi)
+theorem ofb : VerifiedScrubbed target Impl.Seed.Arm.Fn.ofb (ofbContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := ofbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.ofb
       verified := Proof.Seed.Arm.ofb_framed }
     (Scrub.ofbOut _)
-    (scrubSideF_of Scrub.ofb_code (by decide) _)
+    (scrubSideF_of Scrub.ofb_code (by decide) _) ofb_local
 
 /-- `vg_seed_ofb_final`. -/
-theorem ofbFinal : VerifiedScrubbed target Impl.Seed.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi 832) 0 :=
-  verifiedScrubbedAll (api := ofbFinalApi)
+theorem ofbFinal : VerifiedScrubbed target Impl.Seed.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi (832 + 8)) 0 :=
+  framedAll (api := ofbFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 80 0 Impl.Seed.Arm.ofbFinal
       verified := Proof.Seed.Arm.ofbFinal_framed }
     (Scrub.ofbFinalOut _)
-    (scrubSideF_of Scrub.ofbFinal_code (by decide) _)
+    (scrubSideF_of Scrub.ofbFinal_code (by decide) _) ofbFinal_local
 
 end VG.Proof.Seed.Arm.Fn

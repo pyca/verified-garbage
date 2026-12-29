@@ -176,7 +176,7 @@ structure PublicImported (p : Inputs) (slots : List Nat) (yb : List Byte) (s : S
 
 structure PublicRanged (p : Inputs) (slots : List Nat) (yb : List Byte) (s : State) : Prop extends
     SubgroupInput p slots 36 yb s where
-  flag : s.gpr .r11 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
+  flag : s.gpr .r5 = if 1 < Spec.Rsa.os2ip yb ∧ Spec.Rsa.os2ip yb < p.P - 1 then 1 else 0
 
 end VG.Proof.Ffdh.Arm
 

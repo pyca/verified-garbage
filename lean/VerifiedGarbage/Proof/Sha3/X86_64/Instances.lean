@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Sha3.X86_64.Stream.Pad
 meta import VerifiedGarbage.Proof.Sha3.Instances
 meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
@@ -83,7 +84,7 @@ def updateState (rate : Nat) (s : State) : State :=
 
 theorem updateArgs_run (rate : Nat) (s : State) :
     execBlock isa (updateArgs rate) s = some (updateState rate s, []) := by
-  simp [updateArgs, updateState, execBlock, isa, exec, readSrc, readSrc32, addrs, srcAddrs,
+  simp [updateArgs, updateState, execBlock, isa, exec, readSrc, readSrc32, reduceAddrs, srcAddrs,
     State.setReg]
 
 theorem setWidth_ofNat {rate : Nat} (hr : rate < 2 ^ 32) :
@@ -197,7 +198,7 @@ def xofPadState (rate : Nat) (s : State) : State :=
 
 theorem xofPadArgs_run (rate : Nat) (s : State) :
     execBlock isa (xofPadArgs rate) s = some (xofPadState rate s, []) := by
-  simp [xofPadArgs, xofPadState, execBlock, isa, exec, readSrc, readSrc32, addrs, srcAddrs,
+  simp [xofPadArgs, xofPadState, execBlock, isa, exec, readSrc, readSrc32, reduceAddrs, srcAddrs,
     State.setReg]
 
 theorem xofPadState_gpr {rate : Nat} (hr : rate < 2 ^ 32) (s : State) (r : Reg) :

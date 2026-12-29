@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsFront
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsMain
+import VerifiedGarbage.Proof.SlhDsa.X86_64.ZeroLoop
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -250,6 +251,9 @@ theorem FSet.facts {p : Params} (h : FSet p) :
   obtain ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ := h <;>
     (rw [h₁, h₂, h₃]; decide)
 
+theorem FSet.aT {p : Params} (h : FSet p) : p.a ≤ 9 ∨ 12 ≤ p.a := by
+  obtain ⟨-, ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩ | ⟨-, h, -⟩⟩ := h <;> (rw [h]; decide)
+
 /-- What the prologue and the indices leave for the rest. -/
 structure Front (p : Params) (stack : Nat) (σ : State) (S SG : Addr) (t₀ : State) : Prop where
   M : MC p stack S SG t₀
@@ -306,7 +310,7 @@ theorem front_ok {p : Params} (hp : FSet p) {stack : Nat} {σ : State} {S SG : A
       · exact dS S (.inl (by omega_using [h'])) (by omega_using [hq]) (by omega_using [eF])
       · exact dS S (by omega_using [eV, h]) (by omega_using [hq]) (by omega_using [eV])
   have gx : ∀ g', g' ≠ .rax → g' ≠ .rcx → g' ≠ .rdx → g' ≠ .rsi → g' ≠ .r8 → u.gpr g' = t.gpr g' := g
-  refine ⟨⟨⟨hf, hn, ha6, ha14, hk1, hk35, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx],
+  refine ⟨⟨⟨hf, hn, ha6, ha14, hp.aT, hk1, hk35, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx],
     by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.r12]; exact hkp, by rw [w, P.wr]; exact hwS,
     by rw [w, P.wr, R.wr_eq, ← hL]; simp, by have := R.out_fit; rw [← hL]; exact this,
     by rw [← hsc]; exact R.scr_fit, by rw [gx _ (by decide) (by decide) (by decide) (by decide) (by decide), P.sp, ← hsc]; exact R.stk_scr,
@@ -516,9 +520,9 @@ theorem fin_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name : 
 
 /-- `forsSign`, from `forsContract`'s precondition: its postcondition, with
 the calling convention kept. -/
-theorem fors_wp {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat}
+theorem fors_wp {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) {σ : State} (hpre : (forsContract p stack).pre σ) :
-    WP isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) σ fun s' =>
+    WP isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv) σ fun s' =>
       abiPreserved σ s' ∧ (forsContract p stack).post σ s' := by
   obtain ⟨R, ⟨pkSeed, a16, hE⟩, hkp⟩ := hpre
   obtain ⟨-, -, -, -, hk1, -, -, -⟩ := hp.facts
@@ -526,7 +530,7 @@ theorem fors_wp {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name l
   generalize hG : σ.gpr .rsi = SG at R
   unfold Impl.SlhDsa.X86_64.Fors.forsSign
   refine WP.seq (WP.mono (front_ok hp hS hG R hE hkp) fun t₀ ⟨F, I⟩ => ?_)
-  refine WP.seq (WP.mono (trees_ok T name ln hst hs63 F.M (fun i _ => Nat.mod_lt _ (Nat.two_pow_pos _))
+  refine WP.seq (WP.mono (trees_ok T hlv name vn ln hst hs63 F.M (fun i _ => Nat.mod_lt _ (Nat.two_pow_pos _))
     (tt := 0) hk1 (Nat.zero_add _) I) fun t₁ H => ?_)
   exact fin_ok hp T name hst hs63 hS hG R hE F H
 
@@ -542,7 +546,7 @@ theorem mulN_eq (n : Nat) : Impl.SlhDsa.X86_64.Wots.mulN n .rdx .rcx =
 theorem nosp_loop {b : Prog isa} {c : Cond} (h : NoSp b) : NoSp (.loop b c) := fun i hi => h i hi
 
 section Nosp
-variable (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String) {t4 : Prog isa} (hT : NoSp t4)
+variable (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name vn ln : String) {t4 lv : Prog isa} (hT : NoSp t4) (hV : NoSp lv)
   (hL : NoSp (Impl.SlhDsa.X86_64.Tree.levels L name t4))
 include hT
 
@@ -559,40 +563,44 @@ theorem leaf_nosp : NoSp (leafBody L a name t4) := by
   · simp [var, captureSk, Impl.SlhDsa.X86_64.setField, List.all_flatMap, reduceClobbers, reduceDstOf]
   · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
 
-include hL
+theorem leaves_nosp : NoSp (leaves L a name t4) :=
+  Levels.nosp_seq (Levels.nosp_block (by simp [var, reduceClobbers, reduceDstOf])) (nosp_loop (leaf_nosp L a name hT))
 
-theorem sub_nosp : NoSp (subtreeBody L a name ln t4) := by
+omit hT
+include hV hL
+
+theorem sub_nosp : NoSp (subtreeBody L a name vn ln t4 lv) := by
   unfold subtreeBody subtreeHeights
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (leaf_nosp L a name hT))
+  refine Levels.nosp_seq (fun i hi => hV i hi)
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (fun i hi => hL i hi) (Levels.nosp_block ?_)))
-      (Levels.nosp_block ?_)))
-  · simp [var, reduceClobbers, reduceDstOf]
+      (Levels.nosp_block ?_))
   · simp [var, Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]
   · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
   · simp [var, reduceClobbers, reduceDstOf]
 
-omit hT in
+omit hV in
 theorem top_nosp : NoSp (topHeights L a name ln t4) := by
   unfold topHeights
   refine Levels.nosp_seq ?_ (Levels.nosp_block ?_)
   · split
     · exact Levels.nosp_seq (Levels.nosp_block (by
-        simp [var, copyWords, Impl.SlhDsa.X86_64.Tree.setParams, List.all_flatMap, reduceClobbers, reduceDstOf]))
+        simp [var, Impl.SlhDsa.X86_64.Tree.setParams, reduceClobbers, reduceDstOf]))
         fun i hi => hL i hi
     · exact Levels.nosp_block rfl
   · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
 
-theorem tree_nosp : NoSp (treeBody L a k name ln t4) := by
-  unfold treeBody
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (nosp_loop (sub_nosp L a name ln hT hL))
+theorem tree_nosp : NoSp (treeBody L a k name vn ln t4 lv) := by
+  unfold treeBody treeHead
+  refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.zeroLoop_nosp _)) (Levels.nosp_seq (nosp_loop (sub_nosp L a name vn ln hV hL))
     (Levels.nosp_seq (top_nosp L a name ln hL) (Levels.nosp_block ?_)))
   · simp [var, fidx, fidxR, reduceClobbers, reduceDstOf]
   · simp [var, reduceClobbers, reduceDstOf]
 
+include hT in
 /-- `forsSign` never writes `rsp` itself. -/
-theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4) := by
+theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name vn ln t4 lv) := by
   unfold Impl.SlhDsa.X86_64.Fors.forsSign pkFors
-  refine Levels.nosp_seq (front_nosp a k) (Levels.nosp_seq (nosp_loop (tree_nosp L a k name ln hT hL))
+  refine Levels.nosp_seq (front_nosp a k) (Levels.nosp_seq (nosp_loop (tree_nosp L a k name vn ln hV hL))
     (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_block ?_)))
       (Levels.nosp_block ?_)))
   · simp [Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, reduceClobbers, reduceDstOf]
@@ -601,31 +609,33 @@ theorem fors_nosp : NoSp (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4) := 
 
 end Nosp
 
-theorem fors_depth (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name ln : String) (t4 : Prog isa) :
-    (Impl.SlhDsa.X86_64.Fors.forsSign L a k name ln t4).depth = t4.depth + 2 := by
+theorem fors_depth (L : Impl.SlhDsa.X86_64.Layout) (a k : Nat) (name vn ln : String) (t4 : Prog isa) {lv : Prog isa}
+    (hV : lv.depth ≤ t4.depth + 1) :
+    (Impl.SlhDsa.X86_64.Fors.forsSign L a k name vn ln t4 lv).depth = t4.depth + 2 := by
   have h₂ := Levels.levels_depth L name t4
   have h₃ : (Impl.SlhDsa.X86_64.Fors.front a k : Prog isa).depth = 0 := front_depth a k
-  unfold Impl.SlhDsa.X86_64.Fors.forsSign treeBody subtreeBody leafBody subtreeHeights topHeights pkFors
-  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, h₃, Nat.zero_max, Nat.max_zero, Nat.max_self,
-    Nat.max_eq_right (Nat.le_succ (t4.depth + 1)), Nat.max_eq_left (Nat.le_succ (t4.depth + 1))]
+  have h₄ : (Impl.SlhDsa.X86_64.zeroLoop .rsi ((a + 1) * L.n / 8) : Prog isa).depth = 0 := Levels.zeroLoop_depth _ _
+  unfold Impl.SlhDsa.X86_64.Fors.forsSign treeBody treeHead subtreeBody subtreeHeights topHeights pkFors
+  split <;> simp only [Impl.SlhDsa.X86_64.thashCall, Code.depth, h₂, h₃, h₄, Nat.zero_max, Nat.max_zero, Nat.max_self,
+    Nat.max_eq_right (Nat.succ_le_succ hV), Nat.max_eq_left (Nat.le_succ (t4.depth + 1))]
 
 /-- `forsSign`, from its precondition: an execution to its postcondition that
 keeps the calling convention. -/
-theorem fors_correct {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat}
+theorem fors_correct {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) :
     ∀ s, (forsContract p stack).pre s → ∃ t s',
-      Exec isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) s t s' ∧
+      Exec isa (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv) s t s' ∧
       abiPreserved s s' ∧ (forsContract p stack).post s s' := fun s h => by
-  obtain ⟨t, s', e, abi, post⟩ := fors_wp hp T name ln hst hs63 h
+  obtain ⟨t, s', e, abi, post⟩ := fors_wp hp T hlv name vn ln hst hs63 h
   exact ⟨t, s', e, abi, post⟩
 
-theorem fors_nospT {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln : String) :
-    NoSp (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code) :=
-  fors_nosp _ _ _ _ _ T.nosp (Levels.levels_nosp hp.facts.2.1 name T.nosp)
+theorem fors_nospT {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln : String) :
+    NoSp (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv) :=
+  fors_nosp _ _ _ _ _ _ T.nosp hlv.nosp (Levels.levels_nosp hp.facts.2.1 name T.nosp)
 
 /-- A call of `forsSign`, given its precondition at the call's entry
 (narrowed to the regions `rd` and `wr`). -/
-theorem forscall_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (name ln fn : String) {stack : Nat}
+theorem forscall_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln fn : String) {stack : Nat}
     (hst : T.stack + 24 ≤ stack) (hs63 : stack < 2 ^ 63) {s : State}
     {rd wr : List Region} (hpre : (forsContract p stack).pre (s.callEntry.withRegions rd wr))
     (hc : Covers (rd ++ wr) (s.rd ++ s.wr)) (hw : Covers wr s.wr) {Q : State → Prop}
@@ -634,11 +644,11 @@ theorem forscall_ok {p : Params} (hp : FSet p) (T : Thash4Impl p.family p.n) (na
       (∃ s₂ : State, s₂.mem = s'.mem ∧ (∀ r, r ≠ .rsp → s₂.gpr r = s'.gpr r) ∧
         (forsContract p stack).post (s.callEntry.withRegions rd wr) s₂) →
       s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10 → Q s') :
-    WP isa (.call fn (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name ln T.code)) s Q := by
+    WP isa (.call fn (Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv)) s Q := by
   have hd := T.depth_le
-  exact WP.call_mx (fors_correct hp T name ln hst hs63) (fors_nospT hp T name ln)
-    (by rw [fors_depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
-      hQ s' h₁ h₂ h₃ (by rw [fors_depth] at h₄; exact h₄) h₆ h₇
+  exact WP.call_mx (fors_correct hp T hlv name vn ln hst hs63) (fors_nospT hp T hlv name vn ln)
+    (by rw [fors_depth _ _ _ _ _ _ _ hlv.depth]; omega_using [hd]) hpre hc hw fun s' h₁ h₂ h₃ h₄ _ h₆ h₇ =>
+      hQ s' h₁ h₂ h₃ (by rw [fors_depth _ _ _ _ _ _ _ hlv.depth] at h₄; exact h₄) h₆ h₇
 
 /-! ## A state satisfying the precondition -/
 

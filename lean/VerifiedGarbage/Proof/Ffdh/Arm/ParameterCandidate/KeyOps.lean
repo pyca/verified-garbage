@@ -98,8 +98,8 @@ theorem keySub3_ok {s : State} {base : BitVec 32} {capacity w o a b : Nat}
       VG.Proof.Rsa.Arm.Keys.num t.mem (base + 96#32) (2 * w + 2) o +
         VG.Proof.Rsa.Arm.Keys.num s.mem (base + 96#32) (2 * w + 2) b =
         VG.Proof.Rsa.Arm.Keys.num s.mem (base + 96#32) (2 * w + 2) a +
-          Nat.pow 2 (32 * (2 * w + 2)) * (t.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ Rest VG.Proof.Rsa.Arm.Keys.opRegs s t := by
+          Nat.pow 2 (32 * (2 * w + 2)) * (t.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ Rest VG.Proof.Rsa.Arm.Keys.opRegs s t := by
   refine keyView_inline workspace (viewLarge ready)
     (VG.Proof.Rsa.Arm.Keys.sub3_ok ready outBound aBound bBound (by decide) oa ob) (by rfl) ?_
   rintro t rd wr frame ⟨ht, keep, value, borrow, rest⟩
@@ -107,13 +107,13 @@ theorem keySub3_ok {s : State} {base : BitVec 32} {capacity w o a b : Nat}
 
 theorem keyHalf_ok {s : State} {base : BitVec 32} {capacity w j : Nat}
     (workspace : Workspace s base (8 * capacity)) (ready : KeyReady base capacity w s)
-    (bound : j < 30) (carry : (s.gpr .r11).toNat ≤ 1) :
+    (bound : j < 30) (carry : (s.gpr .r5).toNat ≤ 1) :
     WP isa (VG.Impl.Rsa.Arm.Keys.half j) s fun t =>
       KeyReady base capacity w t ∧
       VG.Proof.Rsa.Arm.Keys.Keep (base + 96#32) (2 * w + 2) [j] [] s.mem t.mem ∧
       VG.Proof.Rsa.Arm.Keys.num t.mem (base + 96#32) (2 * w + 2) j =
         (VG.Proof.Rsa.Arm.Keys.num s.mem (base + 96#32) (2 * w + 2) j +
-          Nat.pow 2 (32 * (2 * w + 2)) * (s.gpr .r11).toNat) / 2 ∧
+          Nat.pow 2 (32 * (2 * w + 2)) * (s.gpr .r5).toNat) / 2 ∧
       Rest VG.Proof.Rsa.Arm.Keys.opRegs s t := by
   refine keyView_inline workspace (viewLarge ready)
     (VG.Proof.Rsa.Arm.Keys.half_ok ready bound (by decide) carry) (by rfl) ?_

@@ -63,16 +63,21 @@ def finishWith (x y : Nat) : List Instr :=
 def finish : List Instr := finishWith c X Y
 
 /-- `x = X Z⁻¹` and `y = Y Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery
-form, the checks of `d` and `Z`, and the result. -/
+form, and the checks of `d` and `Z`. -/
 def middle : Prog isa :=
   progs [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC) c.umaal,
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal,
     Mont.mulCall c.SP (c.sl YM) (c.sl RY) (c.sl ACC) c.umaal,
     Mont.mulCall c.SP (c.sl Y) (c.sl YM) (c.sl ONE) c.umaal,
-    c.checkRangeC "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.checkRangeC "d" (c.sl D), .block (c.checkNonzero (c.sl RZ))]
+
+/-- `vg_ec_<curve>_public_key` up to its result, with `out` in `lr`. -/
+def publicKeyUpTo (generator : Prog isa) : Prog isa :=
+  .seq (upToPowWith c generator) (.seq (middle c) Impl.Ecdsa.Arm.Cfg.outLoad)
 
 /-- `vg_ec_<curve>_public_key`. -/
-def publicKeyWith (generator : Prog isa) : Prog isa := .seq (upToPowWith c generator) (middle c)
+def publicKeyWith (generator : Prog isa) : Prog isa :=
+  .seq (publicKeyUpTo c generator) (.block (finish c))
 
 /-- Public-key generation with `gen`. -/
 def publicKey : Prog isa := publicKeyWith c c.gen

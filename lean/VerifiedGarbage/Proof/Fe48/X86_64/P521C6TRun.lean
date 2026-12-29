@@ -23,7 +23,7 @@ open VG.Impl.Fe48.X86_64.P521C6 VG.Impl.Fe48.X86_64.P521K VG.Impl.Fe48.X86_64
 open VG.Spec.P521 (p)
 
 /-- The table phase's products, in order. -/
-def tO : List (Nat × List Tm × List Tm) := tO0 ++ tO1 ++ tO2 ++ tO3 ++ tO4 ++ tO5 ++ tO6 ++ tO7 ++ tO8 ++ tO9 ++ tO10 ++ tO11 ++ tO12 ++ tO13 ++ tO14 ++ tO15
+noncomputable def tO : List (Nat × List Tm × List Tm) := tO0 ++ tO1 ++ tO2 ++ tO3 ++ tO4 ++ tO5 ++ tO6 ++ tO7 ++ tO8 ++ tO9 ++ tO10 ++ tO11 ++ tO12 ++ tO13 ++ tO14 ++ tO15
 
 theorem tO_ok : OkO 32 tO = true := by decide +kernel
 

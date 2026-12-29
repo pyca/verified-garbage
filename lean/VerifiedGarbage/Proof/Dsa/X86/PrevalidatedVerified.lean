@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Impl.Dsa.X86.Prevalidated
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.Dsa.Prevalidated
@@ -302,7 +303,7 @@ theorem bytesAt_window {m : Mem} {base n : Nat} {l : List Byte} (hl : l.length =
     simp only [Spec.Rsa.bytesAt, List.getElem_map, List.getElem_range]
     rw [hm _ (by omega_using [e]) (by omega_using [hi, e]), e, Nat.add_sub_cancel_left, List.getElem?_eq_getElem h₂, Option.getD_some]
 
-theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s := by
+theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract abi 112).pre s ∧ Room 8192 s := by
   have a0 : arg prevalidatedSatState 0 = 8192 := by decide
   have a1 : arg prevalidatedSatState 1 = 404 := by decide
   have a2 : arg prevalidatedSatState 2 = 128 := by decide
@@ -328,12 +329,13 @@ theorem prevalidatedSatisfiable : ∃ s, (Spec.Dsa.verifyPrevalidatedContract ab
     exact bytesAt_window (base := 0x2000) VG.Proof.Dsa.validKeyWitness_length (by decide) fun a h₁ h₂ => by
       simp only [prevalidatedSatState]
       exact ite_eq_left ⟨h₁, h₂⟩
-  refine ⟨_, prevalidatedPre_of h ?_⟩
+  refine ⟨_, prevalidatedPre_of h ?_, by decide⟩
   rw [key, a2, a3]
   exact VG.Proof.Dsa.validKeyWitness_valid
 
 theorem prevalidated_verified :
     Verified target Prevalidated.verify (Spec.Dsa.verifyPrevalidatedContract abi 112) :=
-  ⟨prevalidatedCorrect, prevalidatedConstantTime, prevalidatedSatisfiable⟩
+  ⟨prevalidatedCorrect, prevalidatedConstantTime,
+    prevalidatedSatisfiable.imp fun _ h => h.1⟩
 
 end VG.Proof.Dsa.X86

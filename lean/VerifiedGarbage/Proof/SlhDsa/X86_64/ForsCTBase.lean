@@ -46,6 +46,11 @@ theorem ct_zero3 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r)
     RelCT isa P (.block [.mov32 .rax (.imm 0), .store (var 3) .rax]) fun _ _ => True :=
   Levels.taintR _ h (by taint_decide)
 
+/-- Variable 2 ← 0. -/
+theorem ct_zero2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
+    RelCT isa P (.block [.mov32 .rax (.imm 0), .store (var 2) .rax]) fun _ _ => True :=
+  Levels.taintR _ h (by taint_decide)
+
 /-- The tree's index, from `rax` = the tree. -/
 theorem ct_fidx (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rax], x.gpr r = y.gpr r) :
     RelCT isa P (.block [.mov .r13 (.mem fidx), .mov .rsi (.mem (var 1))]) fun _ _ => True :=
@@ -122,22 +127,19 @@ theorem ct_next2 (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r)
     rw [ha] <;> exact Levels.taintR _ h (hc := .block []) (by kernel_rfl)
 
 /-- The tree's signature zeroed, after `rsi` = it. -/
-theorem ct_zeroSig (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rsi], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (([.mov32 .rax (.imm 0)] : List Instr) ++
-      (List.range ((p.a + 1) * (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8)).map
-        (fun w => .store (Impl.Sha3.X86_64.at_ .rsi (8 * w)) .rax) ++ ([.store (var 2) .rax] : List Instr))) fun _ _ => True := by
+theorem ct_zeroSig (h : ∀ x y, P x y → ∀ r ∈ [Reg.rsi], x.gpr r = y.gpr r) :
+    RelCT isa P (Impl.SlhDsa.X86_64.zeroLoop .rsi ((p.a + 1) * (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8))
+      fun _ _ => True := by
   dsimp only
   rcases hp with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
     rw [hn, ha] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- The parameters of `levels` above the subtrees. -/
 theorem ct_topB (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (copyWords .rbx Layout.oN .rbx Layout.oRoots
-        (2 ^ (p.a - s p.a) * (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8) ++
-      ([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 ((⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n +
+    RelCT isa P (.block (([.mov .r10 (.mem (var 1)), .alu .add .r10 (.imm (BitVec.ofNat 32 ((⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n +
         s p.a * (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n)))] : List Instr) ++
       Impl.SlhDsa.X86_64.Tree.setParams (.imm 0) (.mem (var 4)) (.imm 3) (.reg .r12) ++
-      ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oN)),
+      ([.mov .rdi (.reg .rbx), .mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 Layout.oRoots)),
         .mov32 .rdx (.imm (BitVec.ofNat 32 (2 ^ (p.a - s p.a)))), .mov32 .rcx (.imm (BitVec.ofNat 32 (s p.a))),
         .mov .r8 (.reg .r10), .mov .r9 (.reg .r13)] : List Instr))) fun _ _ => True := by
   simp only [s]
@@ -148,11 +150,11 @@ theorem ct_topB (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) 
 theorem ct_rootB (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx, .rdx], x.gpr r = y.gpr r) :
     RelCT isa P (.block (Impl.SlhDsa.X86_64.Wots.mulN (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n .rdx .rcx ++
       ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-      copyWords .rdx (Layout.laneB 0 + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).msgOff) .rbx (rootOff p.a)
+      copyWords .rdx (Layout.laneB 0 + (⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).msgOff) .rbx Layout.oRoots
         ((⟨p.n, p.len⟩ : Impl.SlhDsa.X86_64.Layout).n / 8))) fun _ _ => True := by
-  simp only [Impl.SlhDsa.X86_64.Layout.msgOff, rootOff, s]
-  rcases hp with ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ | ⟨hn, ha, -⟩ <;>
-    rw [hn, ha] <;> exact Levels.taintR _ h (by taint_decide)
+  simp only [Impl.SlhDsa.X86_64.Layout.msgOff]
+  rcases hp with ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ | ⟨hn, -, -⟩ <;>
+    rw [hn] <;> exact Levels.taintR _ h (by taint_decide)
 
 /-- The next tree. -/
 theorem ct_treeEnd (h : ∀ x y, P x y → ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) :

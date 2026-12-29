@@ -15,11 +15,13 @@
 /// * `outer` must be valid for reads and writes of 80 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 1088 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 1096 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_init(inner: *mut [u8; 80], outer: *mut [u8; 80], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r"subs r12, r3, #65
+        r"push {{r11, lr}}
+add r11, sp, #0
+subs r12, r3, #65
 mov r12, #0
 adc r12, r12, #0
 cmp r12, #0
@@ -39,14 +41,14 @@ str r6, [r12, #120]
 str r7, [r12, #124]
 str r8, [r12, #128]
 str r9, [r12, #132]
-str r10, [r12, #136]
+str r11, [r12, #136]
 str lr, [r12, #140]
-str r11, [r12, #144]
+str r10, [r12, #144]
 mov r4, r0
 mov r5, r1
 mov r6, r2
 mov r7, r3
-mov r11, r12
+mov r10, r12
 mov r0, r4
 bl {vg_md5_init_core}
 mov r0, r5
@@ -133,7 +135,7 @@ eor r12, r12, r1
 str r12, [r5, #76]
 mov r0, r4
 add r6, r4, #16
-mov r3, r11
+mov r3, r10
 mov r1, r6
 mov r2, #1
 bl {vg_md5_compress}
@@ -142,15 +144,15 @@ add r6, r5, #16
 mov r1, r6
 mov r2, #1
 bl {vg_md5_compress}
-ldr r4, [r11, #112]
-ldr r5, [r11, #116]
-ldr r6, [r11, #120]
-ldr r7, [r11, #124]
-ldr r8, [r11, #128]
-ldr r9, [r11, #132]
-ldr r10, [r11, #136]
-ldr lr, [r11, #140]
-ldr r11, [r11, #144]
+ldr r4, [r10, #112]
+ldr r5, [r10, #116]
+ldr r6, [r10, #120]
+ldr r7, [r10, #124]
+ldr r8, [r10, #128]
+ldr r9, [r10, #132]
+ldr r11, [r10, #136]
+ldr lr, [r10, #140]
+ldr r10, [r10, #144]
 add sp, sp, #416
 21:
 sub sp, sp, #1088
@@ -178,6 +180,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 20:
 sub sp, sp, #1056
@@ -195,10 +198,10 @@ str r6, [r12, #392]
 str r7, [r12, #396]
 str r8, [r12, #400]
 str r9, [r12, #404]
-str r10, [r12, #408]
+str r11, [r12, #408]
 str lr, [r12, #412]
-str r11, [r12, #416]
-mov r11, r12
+str r10, [r12, #416]
+mov r10, r12
 mov r8, r2
 mov r9, r3
 mov r5, r0
@@ -209,13 +212,12 @@ adc r12, r12, #0
 cmp r12, #0
 beq 24f
 movw r12, #660
-add r4, r11, r12
+add r4, r10, r12
 mov r0, r4
 bl {vg_md5_init_core}
 mov r0, r4
 mov r1, r8
 mov r7, r9
-mov r10, r11
 mov r2, #0
 mov r3, #0
 push {{r1, r7, r10, r12}}
@@ -223,15 +225,15 @@ bl {vg_md5_update_scratch}
 ldr r1, [sp], #16
 mov r0, r4
 movw r12, #772
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 mov r2, r9
 mov r3, #0
 push {{r1, r12}}
 bl {vg_md5_finalize_scratch}
 ldr r1, [sp], #8
 movw r12, #772
-add r2, r11, r12
+add r2, r10, r12
 movw r3, #16
 b 25f
 24:
@@ -240,19 +242,19 @@ mov r3, r9
 25:
 mov r0, r5
 mov r1, r6
-mov r12, r11
+mov r12, r10
 push {{r12, lr}}
 bl {vg_hmac_md5_init_scratch}
 ldr r12, [sp], #8
-ldr r4, [r11, #384]
-ldr r5, [r11, #388]
-ldr r6, [r11, #392]
-ldr r7, [r11, #396]
-ldr r8, [r11, #400]
-ldr r9, [r11, #404]
-ldr r10, [r11, #408]
-ldr lr, [r11, #412]
-ldr r11, [r11, #416]
+ldr r4, [r10, #384]
+ldr r5, [r10, #388]
+ldr r6, [r10, #392]
+ldr r7, [r10, #396]
+ldr r8, [r10, #400]
+ldr r9, [r10, #404]
+ldr r11, [r10, #408]
+ldr lr, [r10, #412]
+ldr r10, [r10, #416]
 add sp, sp, #1056
 b 21b
 .p2align 6",
@@ -277,11 +279,20 @@ b 21b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other, `outer` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_finalize(inner: *mut [u8; 80], outer: *const [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #416
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #416
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -298,23 +309,23 @@ str r6, [r12, #120]
 str r7, [r12, #124]
 str r8, [r12, #128]
 str r9, [r12, #132]
-str r10, [r12, #136]
+str r11, [r12, #136]
 str lr, [r12, #140]
-str r11, [r12, #144]
+str r10, [r12, #144]
 mov r5, r1
 ldr r7, [sp, #0]
-mov r11, r12
+mov r10, r12
 movw r12, #164
-add r1, r11, r12
-mov r12, r11
+add r1, r10, r12
+mov r12, r10
 push {{r1, r12}}
 bl {vg_md5_finalize_scratch}
 ldr r1, [sp], #8
-mov r3, r11
+mov r3, r10
 movw r12, #148
-add r0, r11, r12
+add r0, r10, r12
 movw r12, #164
-add r6, r11, r12
+add r6, r10, r12
 ldr r12, [r5, #0]
 str r12, [r0, #0]
 ldr r12, [r5, #4]
@@ -353,15 +364,15 @@ ldr r9, [r0, #8]
 str r9, [r6, #8]
 ldr r9, [r0, #12]
 str r9, [r6, #12]
-ldr r4, [r11, #112]
-ldr r5, [r11, #116]
-ldr r6, [r11, #120]
-ldr r7, [r11, #124]
-ldr r8, [r11, #128]
-ldr r9, [r11, #132]
-ldr r10, [r11, #136]
-ldr lr, [r11, #140]
-ldr r11, [r11, #144]
+ldr r4, [r10, #112]
+ldr r5, [r10, #116]
+ldr r6, [r10, #120]
+ldr r7, [r10, #124]
+ldr r8, [r10, #128]
+ldr r9, [r10, #132]
+ldr r11, [r10, #136]
+ldr lr, [r10, #140]
+ldr r10, [r10, #144]
 add sp, sp, #416
 sub sp, sp, #432
 ldr r12, [sp]
@@ -392,6 +403,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_md5_finalize_scratch = sym super::md5::vg_md5_finalize_scratch::vg_md5_finalize_scratch,

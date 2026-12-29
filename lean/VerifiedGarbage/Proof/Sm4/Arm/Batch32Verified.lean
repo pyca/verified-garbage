@@ -215,7 +215,7 @@ def copyIncCode : List Instr :=
   (List.range 4).flatMap (copyWord .r0 sb 0 (4 * BatchCtr.counterSlot)) ++ inc32At sb (4 * BatchCtr.counterSlot)
 
 structure CopyIncPost (s : State) (B : BitVec 32) (j : Nat) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -270,7 +270,7 @@ theorem copyInc_wp {s : State} {B : BitVec 32} {j : Nat} (hj : j < 8)
   rw [m₂, Counter32.inc32Mem_bytes, sameCounter, step32]
 
 structure FillStepPost (s : State) (B : BitVec 32) (j n : Nat) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r0 → r ≠ .r1 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → r ≠ .r0 → r ≠ .r1 → s'.gpr r = s.gpr r
   ptr : s'.gpr .r0 = B + BitVec.ofNat 32 (4 * tailSlot + 16 * (j + 1))
   left : s'.gpr .r1 = BitVec.ofNat 32 (n - 1)
   z : s'.z = decide (n = 1)
@@ -321,7 +321,7 @@ theorem fillStep_wp {s : State} {B : BitVec 32} {j n : Nat} (hj : j < 8) (hn : 1
     · intro h; subst h; rfl
 
 structure FillInv (s₀ : State) (B : BitVec 32) (g : Nat) (t : List Byte) (j : Nat) (s : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r0 → r ≠ .r1 → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → r ≠ .r0 → r ≠ .r1 → s.gpr r = s₀.gpr r
   ptr : s.gpr .r0 = B + BitVec.ofNat 32 (4 * tailSlot + 16 * j)
   left : s.gpr .r1 = BitVec.ofNat 32 (g - j)
   bound : j ≤ g
@@ -395,7 +395,7 @@ theorem fillLoop_wp {s₀ : State} {B : BitVec 32} {g : Nat} {t : List Byte}
       g - (j + 1), by omega_using [hj], j + 1, rfl, by omega_using [hj, he], h'⟩
 
 structure FillPost (s : State) (B : BitVec 32) (g : Nat) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → r ≠ .r0 → r ≠ .r1 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → r ≠ .r0 → r ≠ .r1 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -404,7 +404,7 @@ structure FillPost (s : State) (B : BitVec 32) (g : Nat) (s' : State) : Prop whe
   lanes : ∀ k < g, bytesAt s'.mem (bufferAddr B k) 16 = next32 (bytesAt s.mem (counterAddr B) 16) k
 
 theorem fill_wp {s : State} {B : BitVec 32} {g : Nat} (hg : 1 ≤ g) (hg8 : g ≤ 8)
-    (hB : s.gpr sb = B) (hN : s.gpr .r11 = BitVec.ofNat 32 g)
+    (hB : s.gpr sb = B) (hN : s.gpr .r10 = BitVec.ofNat 32 g)
     (fitB : B.toNat + 4 * BatchCtr.totalSlots ≤ 2 ^ 32)
     (hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s.wr) :
     WP isa BatchCtr32.fill s (FillPost s B g) := by
@@ -446,7 +446,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Proof.Sm4.Prepared (Holds)
 
 structure BatchPost (s : State) (B D : BitVec 32) (K : Spec.Sm4.Schedule) (g : Nat) (s' : State) : Prop where
-  regs : ∀ r ∈ [.r4, .r5, .r7, .r8, .r11], s'.gpr r = s.gpr r
+  regs : ∀ r ∈ [.r4, .r5, .r7, .r8, .r10], s'.gpr r = s.gpr r
   data : s'.gpr .r6 = D + BitVec.ofNat 32 (16 * g)
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -460,7 +460,7 @@ structure BatchPost (s : State) (B D : BitVec 32) (K : Spec.Sm4.Schedule) (g : N
 
 theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     (hg : 1 ≤ g) (hg8 : g ≤ 8) (hB : s.gpr sb = B) (hD : s.gpr .r6 = D)
-    (hG : s.gpr .r11 = BitVec.ofNat 32 g)
+    (hG : s.gpr .r10 = BitVec.ofNat 32 g)
     (fitB : B.toNat + 4 * BatchCtr.totalSlots ≤ 2 ^ 32) (fitD : D.toNat + 16 * g ≤ 2 ^ 32)
     (hw : Covers [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s.wr)
     (wd : Covers [⟨State.addr D, 16 * g⟩] s.wr)
@@ -470,7 +470,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
   refine WP.seq (WP.mono (fill_wp hg hg8 hB hG fitB hw) fun s₁ f₁ => ?_)
   obtain sb₁ : s₁.gpr sb = B := (f₁.regs _ (by decide) (by decide) (by decide) (by decide)).trans hB
   obtain r6₁ : s₁.gpr .r6 = D := (f₁.regs _ (by decide) (by decide) (by decide) (by decide)).trans hD
-  obtain r11₁ : s₁.gpr .r11 = BitVec.ofNat 32 g :=
+  obtain r10₁ : s₁.gpr .r10 = BitVec.ofNat 32 g :=
     (f₁.regs _ (by decide) (by decide) (by decide) (by decide)).trans hG
   obtain hH₁ : Holds layout s₁.mem (State.addr B) K .encrypt := table_frame hH f₁.frame fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -504,7 +504,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     fun s₂ ⟨c₂, table₂, ecb₂⟩ => ?_)
   obtain sb₂ : s₂.gpr sb = B := (c₂.regs _ (by decide) (by decide)).trans sb₁
   obtain r6₂ : s₂.gpr .r6 = D := (c₂.regs _ (by decide) (by decide)).trans r6₁
-  obtain r11₂ : s₂.gpr .r11 = BitVec.ofNat 32 g := (c₂.regs _ (by decide) (by decide)).trans r11₁
+  obtain r10₂ : s₂.gpr .r10 = BitVec.ofNat 32 g := (c₂.regs _ (by decide) (by decide)).trans r10₁
   obtain c₂wide : Frame [⟨State.addr B, 4 * BatchCtr.totalSlots⟩] s₁.mem s₂.mem :=
     c₂.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -527,7 +527,7 @@ theorem batch_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {g : Nat}
     intro r hr
     simp only [List.mem_singleton] at hr; subst hr
     exact sep.sub_left (Offset.sub_base _ (by omega_using [hk]))
-  refine WP.mono (xor_wp hg hg8 sb₂ r6₂ r11₂ fitB fitD
+  refine WP.mono (xor_wp hg hg8 sb₂ r6₂ r10₂ fitB fitD
     (by rw [c₂.wr, f₁.wr]; exact hw) (by rw [c₂.wr, f₁.wr]; exact wd) sep) fun s₃ x₃ => ?_
   obtain table₃ : Holds layout s₃.mem (State.addr B) K .encrypt := table_frame table₂ x₃.frame fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
@@ -591,8 +591,8 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
     (by rw [wr₁]; exact hw) wd₁ (sep.sub_left (Region.sub_prefix (by omega_using [])))
     (by rw [m₁]; exact hH)) fun s₂ b₂ => ?_)
   obtain n₂ : s₂.gpr .r7 = BitVec.ofNat 32 n := (b₂.regs _ (by simp)).trans n₁
-  obtain g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (min n 8) := (b₂.regs _ (by simp)).trans g₁
-  obtain ⟨s₃, e₃, r₃, z₃, o₃, m₃, rd₃, wr₃, sp₃⟩ := subsR_ok s₂ .r7 .r7 .r11
+  obtain g₂ : s₂.gpr .r10 = BitVec.ofNat 32 (min n 8) := (b₂.regs _ (by simp)).trans g₁
+  obtain ⟨s₃, e₃, r₃, z₃, o₃, m₃, rd₃, wr₃, sp₃⟩ := subsR_ok s₂ .r7 .r7 .r10
   refine WP.of_runBlock ⟨s₃, e₃, fun r hr => ?_, ?_, ?_, ?_,
     rd₃.trans (b₂.rd.trans rd₁), wr₃.trans (b₂.wr.trans wr₁), sp₃.trans (b₂.sp.trans sp₁), ?_, ?_, ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

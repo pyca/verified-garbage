@@ -315,7 +315,7 @@ theorem At.hold (h : At p W X o s) : Hold p.base (cW ++ W) s.mem := by
 
 theorem At.mod (h : At p W X o s) : ModOkA K.M SZ C.p s.mem p.base := by
   obtain ⟨g, F⟩ := h.org.fixed h.mem
-  exact modP_of (c := p521Compact) (hc.toBaseCfgOk.withRoom (by decide)) F.mp
+  exact modP_of (c := p521Compact) (hc.toPointCfgOk.withRoom _) F.mp
 
 theorem At.inv (h : At p W X o s) {V : List Nat} (hV : ∀ x ∈ V, x ∈ (cW ++ W).map Prod.fst) :
     Inv K.M p.base SZ C.p (· ∈ winSlots K) V (tmv C K.M.n p.base s) s := (h.hold hc).inv h.scr (h.mod hc) hV
@@ -1222,7 +1222,7 @@ variable (hc : CfgOk p521) {p : Pm}
 include hc
 
 theorem one_1 : toM C.p (2 ^ (64 * K.M.n)) K.one = 1 := by
-  rw [kn]; exact (toM_cmont (c := p521) hc.toBaseCfgOk 1).trans rfl
+  rw [kn]; exact (toM_cmont (c := p521) hc.toPointCfgOk 1).trans rfl
 
 theorem p_lt : C.p < 2 ^ (64 * K.M.n) := by rw [kn]; exact hc.p_lt
 

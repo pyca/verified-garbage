@@ -6,7 +6,9 @@ public import VerifiedGarbage.Impl.Blowfish.Arm.Modes
 public import VerifiedGarbage.Proof.Blowfish.Arm.Frame
 public import VerifiedGarbage.Proof.Blowfish.CbcScratch
 public import VerifiedGarbage.Proof.Blowfish.FbScratch
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.Core
@@ -42,10 +44,12 @@ meta import VerifiedGarbage.Proof.Blowfish.FbScratch
 meta import VerifiedGarbage.Proof.Blowfish.Schedule
 meta import VerifiedGarbage.Proof.Blowfish.ScrubLocal
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Scratch
 meta import VerifiedGarbage.Proof.Modes.Arm.Cbc
@@ -843,9 +847,56 @@ theorem frameOk_320 : FrameOk 320 := by decide
 
 end VG.Proof.Blowfish.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Blowfish.Arm
+
+open VG.Proof VG.Spec.Blowfish
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.Blowfish.cbcChainedSig fun n => Spec.Blowfish.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cbcChainedSig]
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.Blowfish.ofbSig fun n => Spec.Blowfish.ofbContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.ofbSig]
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.Blowfish.cfbSig fun n => Spec.Blowfish.cfbEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cfbSig]
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.Blowfish.cfbFinalSig fun n => Spec.Blowfish.cfbEncryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cfbFinalSig]
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.Blowfish.cfbFinalSig fun n => Spec.Blowfish.cfbDecryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cfbFinalSig]
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.Blowfish.ofbFinalSig fun n => Spec.Blowfish.ofbFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.ofbFinalSig]
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.Blowfish.cbcChainedSig fun n => Spec.Blowfish.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cbcChainedSig]
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.Blowfish.cfbSig fun n => Spec.Blowfish.cfbDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.Blowfish.cfbSig]
+
+theorem ecb_local {direction : Direction} :
+    LocalContract Arm.abi Spec.Blowfish.ecbSig fun n => Spec.Blowfish.ecbContract Arm.abi direction n := by
+  arm_entry_local [Spec.Blowfish.ecbSig]
+
+end VG.Proof.Blowfish.Arm
+
 namespace VG.Proof.Blowfish.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_blowfish_expand_key`. -/
 theorem expandKey :
@@ -872,66 +923,66 @@ theorem ecbDecrypt :
 
 /-- `vg_blowfish_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cbcEncryptChained (Spec.Blowfish.cbcEncryptChainedContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cbcEncryptChained (Spec.Blowfish.cbcEncryptChainedContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cbcEncryptChained
       verified := Proof.Blowfish.Arm.cbcEncryptChained_framed }
-    (Scrub.cbcEncryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cbcEncChained) Scrub.frameOk_320 _)
+    (Scrub.cbcEncryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cbcEncChained) Scrub.frameOk_320 _) cbcEncryptChained_local
 
 /-- `vg_blowfish_cbc_decrypt_chained`. -/
 theorem cbcDecryptChained :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cbcDecryptChained (Spec.Blowfish.cbcDecryptChainedContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cbcDecryptChained
       verified := Proof.Blowfish.Arm.cbcDecryptChained_framed }
-    (Scrub.cbcDecryptOut 320) (scrubSideF_of (Scrub.seq_ok false Impl.Modes.Arm.cbcDecChained) Scrub.frameOk_320 _)
+    (Scrub.cbcDecryptOut 320) (scrubSideF_of (Scrub.seq_ok false Impl.Modes.Arm.cbcDecChained) Scrub.frameOk_320 _) cbcDecryptChained_local
 
 /-- `vg_blowfish_cfb64_encrypt`. -/
 theorem cfbEncrypt :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbEncrypt (Spec.Blowfish.cfbEncryptContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbEncryptApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbEncrypt (Spec.Blowfish.cfbEncryptContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cfbEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cfbEncrypt
       verified := Proof.Blowfish.Arm.cfbEncrypt_framed }
-    (Scrub.cfbEncryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cfbEnc) Scrub.frameOk_320 _)
+    (Scrub.cfbEncryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cfbEnc) Scrub.frameOk_320 _) cfbEncrypt_local
 
 /-- `vg_blowfish_cfb64_decrypt`. -/
 theorem cfbDecrypt :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbDecryptApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbDecrypt (Spec.Blowfish.cfbDecryptContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cfbDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cfbDecrypt
       verified := Proof.Blowfish.Arm.cfbDecrypt_framed }
-    (Scrub.cfbDecryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cfbDec) Scrub.frameOk_320 _)
+    (Scrub.cfbDecryptOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.cfbDec) Scrub.frameOk_320 _) cfbDecrypt_local
 
 /-- `vg_blowfish_cfb64_encrypt_final`. -/
 theorem cfbEncryptFinal :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbEncryptFinal (Spec.Blowfish.cfbEncryptFinalContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbEncryptFinal (Spec.Blowfish.cfbEncryptFinalContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cfbEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cfbEncryptFinal
       verified := Proof.Blowfish.Arm.cfbEncryptFinal_framed }
-    (Scrub.cfbEncryptFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.cfbEnc) Scrub.frameOk_320 _)
+    (Scrub.cfbEncryptFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.cfbEnc) Scrub.frameOk_320 _) cfbEncryptFinal_local
 
 /-- `vg_blowfish_cfb64_decrypt_final`. -/
 theorem cfbDecryptFinal :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbDecryptFinal (Spec.Blowfish.cfbDecryptFinalContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.cfbDecryptFinal (Spec.Blowfish.cfbDecryptFinalContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.cfbDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.cfbDecryptFinal
       verified := Proof.Blowfish.Arm.cfbDecryptFinal_framed }
-    (Scrub.cfbDecryptFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.cfbDecF) Scrub.frameOk_320 _)
+    (Scrub.cfbDecryptFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.cfbDecF) Scrub.frameOk_320 _) cfbDecryptFinal_local
 
 /-- `vg_blowfish_ofb`. -/
 theorem ofb :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ofb (Spec.Blowfish.ofbContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ofbApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ofb (Spec.Blowfish.ofbContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.ofbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.ofb
       verified := Proof.Blowfish.Arm.ofb_framed }
-    (Scrub.ofbOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.ofb) Scrub.frameOk_320 _)
+    (Scrub.ofbOut 320) (scrubSideF_of (Scrub.seq_ok true Impl.Modes.Arm.ofb) Scrub.frameOk_320 _) ofb_local
 
 /-- `vg_blowfish_ofb_final`. -/
 theorem ofbFinal :
-    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ofbFinal (Spec.Blowfish.ofbFinalContract abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ofbFinalApi)
+    VerifiedScrubbed target Impl.Blowfish.Arm.Fn.ofbFinal (Spec.Blowfish.ofbFinalContract abi (320 + 8)) 0 :=
+  framedAll (api := Spec.Blowfish.ofbFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.Blowfish.Arm.ofbFinal
       verified := Proof.Blowfish.Arm.ofbFinal_framed }
-    (Scrub.ofbFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.ofb) Scrub.frameOk_320 _)
+    (Scrub.ofbFinalOut 320) (scrubSideF_of (Scrub.seqFinal_ok true Impl.Modes.Arm.ofb) Scrub.frameOk_320 _) ofbFinal_local
 
 end VG.Proof.Blowfish.Arm.Fn

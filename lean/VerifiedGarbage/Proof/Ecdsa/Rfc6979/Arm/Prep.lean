@@ -382,8 +382,8 @@ theorem append_zero {k : Nat} (hk : k < 2 ^ 32) : (0 : BitVec 32) ++ BitVec.ofNa
 theorem updA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {da : BitVec 32} {len : Nat} (hd : DataOk L da len)
     (hlen : len ≤ 256)
     (h0 : w.gpr .r0 = L.scr + BitVec.ofNat 32 0) (h1 : w.gpr .r1 = da)
-    (h7 : w.gpr .r7 = BitVec.ofNat 32 len) (h10 : w.gpr .r10 = L.scr + BitVec.ofNat 32 384) :
-    UpdL P.ok.hH w (L.scr + BitVec.ofNat 32 0) da (L.scr + BitVec.ofNat 32 384) len := by
+    (h7 : w.gpr .r7 = BitVec.ofNat 32 len) (h10 : w.gpr .r12 = L.scr + BitVec.ofNat 32 384) :
+    UpdL P.ok.hH w (L.scr + BitVec.ofNat 32 0) da (L.scr + BitVec.ofNat 32 384) len true := by
   obtain e0 := scrA hL (o := 0) (by decide)
   obtain e3 := scrA hL (o := 384) (by decide)
   obtain hb := hcw.below_eq hL
@@ -392,7 +392,7 @@ theorem updA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {da : BitVec 32} {le
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hS, _, hB⟩ := P.sizes
   obtain bsub : Region.Sub ⟨L.B + BitVec.ofNat 64 8, 16⟩ ⟨L.B, 24⟩ := Offset.sub_base _ (by omega_arith)
   exact
-    { r0 := h0, r1 := h1, r7 := h7, r10 := h10
+    { r0 := h0, r1 := h1, r7 := h7, rsc := h10
       hlen := by omega_arith
       sp16 := by have := hcw.sp24 hL; omega_arith
       cd := hcw.covers fun r hr => by
@@ -418,9 +418,9 @@ theorem upd_call (hL : L.Ok) (hT : TabL P L) {t w : State} {text : List Byte} (h
     {da : BitVec 32} {len : Nat} (hd : DataOk L da len) (hlen : len ≤ 256)
     (h0 : w.gpr .r0 = L.scr + BitVec.ofNat 32 0) (h1 : w.gpr .r1 = da)
     (h2 : w.gpr .r2 = BitVec.ofNat 32 (P.F.H.B + text.length)) (h3 : w.gpr .r3 = 0)
-    (h7 : w.gpr .r7 = BitVec.ofNat 32 len) (h10 : w.gpr .r10 = L.scr + BitVec.ofNat 32 384)
+    (h7 : w.gpr .r7 = BitVec.ofNat 32 len) (h10 : w.gpr .r12 = L.scr + BitVec.ofNat 32 384)
     (htl : P.F.H.B + text.length < 2 ^ 32) :
-    WP isa (Cfg.tcall 1 P.f.upd upd4 .r1 16) w (St P L g m₀ t (text ++ Spec.Sha256.bytesAt w.mem (State.addr da) len)) := by
+    WP isa (Cfg.tcall 1 P.f.upd (upd4 true) .r1 16) w (St P L g m₀ t (text ++ Spec.Sha256.bytesAt w.mem (State.addr da) len)) := by
   have hcw := hw.ctx
   obtain hok : TabOK P.F P.f w.syms := hT.1 ▸ hT.2 ▸ hcw.tabOk
   refine tcall_ok hL hcw (j := 1) (by decide) (n := P.F.H.updN) (c := P.F.H.updC)
@@ -475,8 +475,8 @@ theorem updV_step (hL : L.Ok) (hT : TabL P L) {t u : State} (hu : St P L g m₀ 
   refine ldB_ok hL c₂ (d := .r2) (by decide) fun t₃ c₃ m₃ v₃ k₃ => ?_
   refine mov0_ok c₃ (d := .r3) (by decide) fun t₄ c₄ m₄ v₄ k₄ => ?_
   refine ldD_ok hL c₄ (d := .r7) (by decide) fun t₅ c₅ m₅ v₅ k₅ => ?_
-  rw [← List.append_nil (scrAt .r10 sWork)]
-  refine scrAt_ok c₅ (d := .r10) (by decide) (o := sWork) (by decide) fun t₆ c₆ m₆ v₆ k₆ => ?_
+  rw [← List.append_nil (scrAt .r12 sWork)]
+  refine scrAt_ok c₅ (d := .r12) (by decide) (o := sWork) (by decide) fun t₆ c₆ m₆ v₆ k₆ => ?_
   refine WP.block_nil ?_
   obtain hm : t₆.mem = u.mem := by rw [m₆, m₅, m₄, m₃, m₂, m₁]
   obtain hv : State.addr (L.fp + BitVec.ofNat 32 64) = L.B + BitVec.ofNat 64 88 := hL.fpA (by omega_arith)
@@ -515,8 +515,8 @@ theorem updM_step (hL : L.Ok) (hT : TabL P L) {t u : State} {text : List Byte} (
   obtain c₅ := c₄.upd u₅ (by decide)
   refine mov0_ok c₅ (d := .r3) (by decide) fun t₆ c₆ m₆ v₆ k₆ => ?_
   refine movw_ok c₆ (d := .r7) (by decide) (v := len) (by omega_arith) fun t₇ c₇ m₇ v₇ k₇ => ?_
-  rw [← List.append_nil (scrAt .r10 sWork)]
-  refine scrAt_ok c₇ (d := .r10) (by decide) (o := sWork) (by decide) fun t₈ c₈ m₈ v₈ k₈ => ?_
+  rw [← List.append_nil (scrAt .r12 sWork)]
+  refine scrAt_ok c₇ (d := .r12) (by decide) (o := sWork) (by decide) fun t₈ c₈ m₈ v₈ k₈ => ?_
   refine WP.block_nil ?_
   obtain hm : t₈.mem = u.mem := by rw [m₈, m₇, m₆, u₅.mem, m₄, m₃, m₂, m₁]
   obtain hmA : State.addr (L.scr + BitVec.ofNat 32 3792) = msgA L := scrA hL (by decide)
@@ -551,7 +551,7 @@ structure Done (P : RfcHash) {dn : Nat} (L : Lay dn) (g : Reg → BitVec 32) (m�
 /-- The arguments of HMAC's `finalize`, as its frame needs them. -/
 theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {dst : Nat} (hdst : dst + P.F.H.D ≤ 128)
     (h0 : w.gpr .r0 = L.scr + BitVec.ofNat 32 0) (h1 : w.gpr .r1 = L.scr + BitVec.ofNat 32 192)
-    (h10 : w.gpr .r10 = L.fp + BitVec.ofNat 32 dst) (h12 : w.gpr .r12 = L.scr + BitVec.ofNat 32 384) :
+    (h10 : w.gpr .r7 = L.fp + BitVec.ofNat 32 dst) (h12 : w.gpr .r12 = L.scr + BitVec.ofNat 32 384) :
     HfArgs P.ok.hH.SH P.ok.Wf w (L.scr + BitVec.ofNat 32 0) (L.scr + BitVec.ofNat 32 192)
       (L.fp + BitVec.ofNat 32 dst) (L.scr + BitVec.ofNat 32 384) := by
   obtain e0 := scrA hL (o := 0) (by decide)
@@ -562,7 +562,7 @@ theorem finA (hL : L.Ok) {w : State} (hcw : Ctx L g m₀ w) {dst : Nat} (hdst : 
   have := hL.nc; have := hL.nB; have := L.sp.isLt
   obtain ⟨_, _, _, _, _, _, _, _, _, _, hS, hD, hB⟩ := P.sizes
   exact
-    { r0 := h0, r1 := h1, r10 := h10, r12 := h12
+    { r0 := h0, r1 := h1, r7 := h10, r12 := h12
       sp := hcw.sp24 hL
       cr := hcw.covers fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -607,7 +607,7 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {t u : State} {text : List Byte} {l
   refine wp_dpS (op2_imm hle) fun t₆ u₆ => ?_
   obtain c₆ := c₅.upd u₆ (by decide)
   refine mov0_ok c₆ (d := .r3) (by decide) fun t₇ c₇ m₇ v₇ k₇ => ?_
-  refine fpAdd_ok c₇ (d := .r10) (by decide) he fun t₈ c₈ m₈ v₈ k₈ => ?_
+  refine fpAdd_ok c₇ (d := .r7) (by decide) he fun t₈ c₈ m₈ v₈ k₈ => ?_
   rw [← List.append_nil (scrAt .r12 sWork)]
   refine scrAt_ok c₈ (d := .r12) (by decide) (o := sWork) (by decide) fun t₉ c₉ m₉ v₉ k₉ => ?_
   refine WP.block_nil ?_
@@ -722,7 +722,7 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
     {o s : Nat} (ho₁ : 192 ≤ o) (ho₂ : o + 72 ≤ 468) (hoe : encodable (BitVec.ofNat 32 o) = true) (hs₁ : 1 ≤ s)
     (hs₂ : s < 32) :
     WP isa (.block ((cfgOf P).conv o s)) t fun t' => Ctx L g m₀ t' ∧
-      (∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r10 → r ≠ .r12 → t'.gpr r = t.gpr r) ∧
+      (∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → t'.gpr r = t.gpr r) ∧
       Frame [⟨State.addr L.scr + BitVec.ofNat 64 3936, 72⟩, ⟨L.B + BitVec.ofNat 64 (24 + o), P.Q⟩] t.mem t'.mem ∧
       Spec.Sha256.bytesAt t'.mem (L.B + BitVec.ofNat 64 (24 + o)) P.Q =
         Spec.Weierstrass.toBytes P.Q
@@ -742,7 +742,7 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
   obtain K₄ : Rest [.r1, .r2, .r3, .r12] t u₄ :=
     (v₁.rest (by simp)).trans <| (v₂.rest (by simp)).trans <| (v₃.rest (by simp)).trans (v₄.rest (by simp))
   obtain h12 : u₄.gpr .r12 = L.scr := by
-    rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), hc.r11]
+    rw [v₄.gpr, v₃.other _ (by decide), v₂.other _ (by decide), v₁.other _ (by decide), hc.r10]
   obtain hS₄ : Scr u₄ (State.addr L.scr) 4096 := scr_of hL (by rw [K₄.wr, hc.wr]) h12
   obtain hr1 : u₄.gpr .r1 = L.fp + BitVec.ofNat 32 o := by
     rw [v₄.other _ (by decide), v₃.gpr, dpVal, v₂.other _ (by decide), v₁.other _ (by decide), hc.r8]
@@ -771,7 +771,8 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
       rw [hdst, Offset.add_add, K₈.wr, k₅.wr, K₄.wr]; exact hc.inFrW (by omega_arith) (by omega_arith))
     (by rw [hdst]; exact (hL.stk_scr (by omega_arith) (by omega_arith)).symm)) fun u₉ ⟨hb₉, k₉, O₉⟩ => ?_
   rw [hdst] at hb₉ O₉
-  refine wp_movS (op2_reg _ _) fun u₁₀ v₁₀ => wp_movS (op2_reg _ _) fun u₁₁ v₁₁ => WP.block_nil (fun sy => ?_)
+  refine wp_movS (op2_reg _ _) fun u₁₀ v₁₀ => wp_movS (op2_reg _ _) fun u₁₁ v₁₁ =>
+    wp_movS (op2_reg _ _) fun u₁₂ v₁₂ => WP.block_nil (fun sy => ?_)
   -- Through the conversion, every register but those it writes.
   obtain K : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r4 → r ≠ .r5 → r ≠ .r10 → r ≠ .r12 →
       u₉.gpr r = t.gpr r := fun r h1 h2 h3 h4 h5 h10' h12' => by
@@ -783,8 +784,13 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
   obtain hr3 : u₉.gpr .r3 = t.gpr .r5 := by
     rw [k₉.gpr _ (by decide), K₈.gpr _ (by decide), k₅.gpr _ (by decide), v₄.other _ (by decide),
       v₃.other _ (by decide), v₂.gpr, v₁.other _ (by decide)]
-  obtain hg : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r10 → r ≠ .r12 → u₁₁.gpr r = t.gpr r :=
-    fun r h1 h2 h3 h10' h12' => by
+  obtain hr12 : u₉.gpr .r12 = L.scr := by
+    rw [k₉.gpr _ (by decide), K₈.gpr _ (by decide), k₅.gpr _ (by decide), h12]
+  obtain hg : ∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → u₁₂.gpr r = t.gpr r :=
+    fun r h1 h2 h3 h12' => by
+      by_cases h10' : r = .r10
+      · subst h10'; rw [v₁₂.gpr, v₁₁.other _ (by decide), v₁₀.other _ (by decide), hr12, hc.r10]
+      rw [v₁₂.other _ h10']
       by_cases h4 : r = .r4
       · subst h4; rw [v₁₁.other _ (by decide), v₁₀.gpr, hr2]
       by_cases h5 : r = .r5
@@ -792,20 +798,20 @@ theorem conv_ok (hL : L.Ok) (hW : P.R.big = true) {t : State} (hc : Ctx L g m₀
       rw [v₁₁.other _ h5, v₁₀.other _ h4, K r h1 h2 h3 h4 h5 h10' h12']
   obtain m₄ : u₄.mem = t.mem := by rw [v₄.mem, v₃.mem, v₂.mem, v₁.mem]
   obtain m₈ : u₈.mem = u₆.mem := by rw [v₈.mem, v₇.mem]
-  obtain hm : u₁₁.mem = u₉.mem := by rw [v₁₁.mem, v₁₀.mem]
+  obtain hm : u₁₂.mem = u₉.mem := by rw [v₁₂.mem, v₁₁.mem, v₁₀.mem]
   -- What changed: the words at `scratch + 3936`, and the bytes converted.
   obtain hf : Frame [⟨State.addr L.scr + BitVec.ofNat 64 3936, 72⟩, ⟨L.B + BitVec.ofNat 64 (24 + o), P.Q⟩]
-      t.mem u₁₁.mem := by
+      t.mem u₁₂.mem := by
     obtain f₅ := frame_of_outside (O₅.trans O₆) (by omega_arith)
     obtain f₉ := frame_of_outside O₉ (by omega_arith)
     rw [BitVec.add_zero, m₈] at f₉
     rw [show 8 * P.w = 72 by omega_arith, m₄] at f₅
     rw [hm]
     exact (f₅.sub fun r hr => ⟨r, by simp_all, sub_refl _⟩).trans (f₉.sub fun r hr => ⟨r, by simp_all, sub_refl _⟩)
-  obtain hp : ∀ r ∈ ptrRegs, r ≠ .r1 ∧ r ≠ .r2 ∧ r ≠ .r3 ∧ r ≠ .r10 ∧ r ≠ .r12 := by decide
-  refine ⟨hc.keep hL (by rw [v₁₁.rd, v₁₀.rd, k₉.rd, K₈.rd, k₅.rd, K₄.rd])
-      (by rw [v₁₁.wr, v₁₀.wr, k₉.wr, K₈.wr, k₅.wr, K₄.wr]) (by rw [v₁₁.sp, v₁₀.sp, k₉.sp, K₈.sp, k₅.sp, K₄.sp])
-      (fun r hr => hg r (hp r hr).1 (hp r hr).2.1 (hp r hr).2.2.1 (hp r hr).2.2.2.1 (hp r hr).2.2.2.2) hf
+  obtain hp : ∀ r ∈ ptrRegs, r ≠ .r1 ∧ r ≠ .r2 ∧ r ≠ .r3 ∧ r ≠ .r12 := by decide
+  refine ⟨hc.keep hL (by rw [v₁₂.rd, v₁₁.rd, v₁₀.rd, k₉.rd, K₈.rd, k₅.rd, K₄.rd])
+      (by rw [v₁₂.wr, v₁₁.wr, v₁₀.wr, k₉.wr, K₈.wr, k₅.wr, K₄.wr]) (by rw [v₁₂.sp, v₁₁.sp, v₁₀.sp, k₉.sp, K₈.sp, k₅.sp, K₄.sp])
+      (fun r hr => hg r (hp r hr).1 (hp r hr).2.1 (hp r hr).2.2.1 (hp r hr).2.2.2) hf
       (fun r hr => ?_) sy, hg, hf, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl

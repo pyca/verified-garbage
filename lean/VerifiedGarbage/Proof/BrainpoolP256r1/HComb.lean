@@ -5,6 +5,8 @@ module
 public import VerifiedGarbage.Impl.BrainpoolP256r1.HCombTable
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.BrainpoolP256r1
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # brainpoolp256r1: kernel-checked certificate of the signed comb's tables
 
@@ -506,7 +508,7 @@ def hcombZs : List (List (Nat × Nat)) := [
 
 
 theorem hcombChecks : hambChecks Spec.BrainpoolP256r1.curve 19 7 2 256 hcombP hcombPw hcombZs Impl.BrainpoolP256r1.hcomb = true := by
-  decide +kernel
+  lit_decide
 
 theorem hcombOk (hL : Law Spec.BrainpoolP256r1.curve) :
     HambOk Spec.BrainpoolP256r1.curve (ptN Spec.BrainpoolP256r1.curve hcombP) 19 7 2 Impl.BrainpoolP256r1.hcomb :=

@@ -5,6 +5,8 @@ public import VerifiedGarbage.Impl.BrainpoolP384r1.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 import VerifiedGarbage.Proof.Weierstrass.HambTop
 public import VerifiedGarbage.Spec.BrainpoolP384r1
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # BrainpoolP384r1: kernel-checked certificate of the comb's tables with a narrower top comb
 
@@ -726,7 +728,7 @@ theorem hcomb2Checks :
     gChecks Spec.BrainpoolP384r1.curve 384 384 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.BrainpoolP384r1.hcomb2 = true := by
   simp only [gChecks, show hcomb2P = hcombP from rfl,
     ladZero_of_hambChecks hcombChecks, Bool.and_true]
-  decide +kernel
+  lit_decide
 
 theorem hcomb2Rows (hL : Law Spec.BrainpoolP384r1.curve) :
     GRows Spec.BrainpoolP384r1.curve (ptN Spec.BrainpoolP384r1.curve hcomb2P) hcomb2Spec Impl.BrainpoolP384r1.hcomb2 :=

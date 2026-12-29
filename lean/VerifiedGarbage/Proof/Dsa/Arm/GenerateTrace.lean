@@ -189,7 +189,7 @@ theorem parametersFn_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pL
     simpa only [VG.Proof.X25519.Arm.addr_toNat] using H'
   unfold Generate.parametersFn
   refine SameTrace.seq (SameTrace.of_relCT
-    (relCT_of_check (τ := Taint.ofRegs [.r0]) (σ := wsT false false) (h := .block []) (by decide))
+    (relCT_of_check (τ := Taint.ofRegs [.r0]) (σ := wsT false) (h := .block []) (by decide))
     (Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr
       subst r
@@ -223,9 +223,9 @@ theorem parametersFn_trace {s₁ s₂ : State} {base : Addr} {size₁ size₂ pL
     (parametersBody_ok X.C₂.S (X.C₂.inp mp) (X.C₂.inp mq) (X.C₂.inp mg) D₂.hP D₂.hPo D₂.hQ D₂.hQo)
     fun u₁ u₂ ⟨_, R₁⟩ ⟨_, R₂⟩ => ?_
   exact SameTrace.of_relCT
-    (relCT_of_check (τ := wsT false false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
+    (relCT_of_check (τ := wsT false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
     (Taint.agree_ofRegs fun r hr => by
-      simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_singleton] at hr
+      simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.mem_singleton] at hr
       subst r
       exact Ws.r12_eq (R₁.toRun.ws W₁) (R₂.toRun.ws W₂))
 
@@ -243,9 +243,9 @@ theorem parameters_trace {base : Addr} {size₁ size₂ pLen qLen nP nQ : Nat} {
   have w₂ := X.C₂.S.ws
   unfold Generate.parameters
   refine SameTrace.seq (SameTrace.of_relCT
-      (relCT_of_check (τ := wsT false false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
+      (relCT_of_check (τ := wsT false) (σ := Taint.ofRegs []) (h := .block []) (by decide))
       (Taint.agree_ofRegs fun r hr => by
-        simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.nil_append, List.mem_singleton] at hr
+        simp only [wsRegs, Bool.false_eq_true, ↓reduceIte, List.mem_singleton] at hr
         subst r; exact Ws.r12_eq w₁ w₂))
     parametersHead_ok parametersHead_ok fun u₁ u₂ ⟨h0₁, R₁, M₁⟩ ⟨h0₂, R₂, M₂⟩ => ?_
   have E₁ : Pow.Entry u₁.callEntry base size₁ :=

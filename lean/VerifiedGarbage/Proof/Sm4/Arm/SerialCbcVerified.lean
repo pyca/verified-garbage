@@ -50,7 +50,7 @@ open VG VG.Arm VG.Impl.Sm4.Arm
 theorem groupHead_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8])
     (.seq SerialCfb.count SerialCbc.core) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r11])
+theorem groupTail_check : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7, .r8, .r10])
     SerialCbc.tail h).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.Sm4.Arm.SerialCbcTaint
@@ -87,7 +87,7 @@ open VG.Proof.Modes.Arm
 open VG.Spec.Aes (bytesAt)
 
 structure Post (s : State) (B D : BitVec 32) (s' : State) : Prop where
-  regs : ∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -150,7 +150,7 @@ open VG.Spec.Aes (bytesAt)
 open VG.Proof.Sm4.Prepared (Holds)
 
 structure Post (s : State) (B D : BitVec 32) (K : Spec.Sm4.Schedule) (s' : State) : Prop where
-  regs : ∀ r ∈ [.r4, .r5, .r6, .r7, .r8, .r11], s'.gpr r = s.gpr r
+  regs : ∀ r ∈ [.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -269,15 +269,15 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have n₄ : s₄.gpr .r7 = BitVec.ofNat 32 n := by
     rw [sv.regs _ (by decide) (by decide), cp.regs _ (by decide) (by decide),
       c.regs _ (by simp), o₁ _ (by decide) (by decide), hN]
-  have g₄ : s₄.gpr .r11 = 1 := by
+  have g₄ : s₄.gpr .r10 = 1 := by
     rw [sv.regs _ (by decide) (by decide), cp.regs _ (by decide) (by decide), c.regs _ (by simp), g₁]
   have d₄ : s₄.gpr .r6 = D := by
     rw [sv.regs _ (by decide) (by decide), cp.regs _ (by decide) (by decide)]; exact p₂.data
   obtain ⟨s₅, e₅, d₅, o₅, m₅, rd₅, wr₅, sp₅⟩ := addImm_ok s₄ .r6 .r6 16 (by decide)
   apply (WP.block_append_iff (M := isa) (l₁ := [.dp .add .r6 .r6 (.imm 16)])
-    (l₂ := [.subs .r7 .r7 (.reg .r11)])).mpr
+    (l₂ := [.subs .r7 .r7 (.reg .r10)])).mpr
   refine WP.of_runBlock ⟨s₅, e₅, ?_⟩
-  obtain ⟨s₆, e₆, n₆, z₆, o₆, m₆, rd₆, wr₆, sp₆⟩ := subsR_ok s₅ .r7 .r7 .r11
+  obtain ⟨s₆, e₆, n₆, z₆, o₆, m₆, rd₆, wr₆, sp₆⟩ := subsR_ok s₅ .r7 .r7 .r10
   refine WP.of_runBlock ⟨s₆, e₆, fun r hr => ?_, ?_, ?_, ?_,
     rd₆.trans (rd₅.trans (sv.rd.trans (cp.rd.trans (c.rd.trans rd₁)))),
     wr₆.trans (wr₅.trans (sv.wr.trans (cp.wr.trans (c.wr.trans wr₁)))),

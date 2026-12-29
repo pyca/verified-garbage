@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 import VerifiedGarbage.Proof.Framework.AArch64.Schedule
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # The forward transform's first three layers, two slices at a time -/
 
@@ -233,7 +234,7 @@ def outerPairMem (m : Mem) (p src : Addr) (z : Nat → Int) : Mem :=
     (writeBank (outerValues (readBank m src 128) z steps) p 128 m)
 
 private theorem outerOrder_ok {src : Reg} (hsrc : src=.x2 ∨ src=.x11) :
-    Schedule.ok .x2 outerOrder (outerPair src)=true := by rcases hsrc with rfl | rfl <;> decide +kernel
+    Schedule.ok .x2 outerOrder (outerPair src)=true := by rcases hsrc with rfl | rfl <;> lit_decide
 
 theorem outerBody_ok (src : Reg) (hsrc : src=.x2 ∨ src=.x11)
     {s : State} {rest : List Instr} {Q : State → Prop} {z : Nat → Int}

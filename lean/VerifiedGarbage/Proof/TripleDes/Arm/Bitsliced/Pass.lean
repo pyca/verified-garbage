@@ -919,82 +919,9 @@ theorem rounds_ok {s₀ : State} (h₀ : Room s₀) {Sb : BitVec 32} (hs₀ : Sc
 `roundsCall_ok`: a call of `vg_triple_des_rounds_encrypt` or
 `vg_triple_des_rounds_decrypt` does what the rounds do (`rounds_ok`). The
 function keeps its return address in word 7 of the working space, a word of
-the spills that no instruction of the rounds stores to or that writes `r3`,
-and keeps word 6, where the passes keep theirs, in the same way (`keepsW`,
-checked of every instruction by evaluation, and `exec_keepsWord`). -/
-
-/-- `i` stores only words of the working space other than word `k`, and does
-not write `r3`. -/
-def keepsW (k : Nat) : Instr → Bool
-  | .str _ n d => n == .r3 && d % 4 == 0 && d / 4 != k && decide (d < 1024)
-  | .strb .. | .push _ | .pop .. | .alloc _ | .free _ | .allocDyn .. | .freeDyn _ => false
-  | i => !clobbers i .r3
-
-theorem keepsW_r3 {k : Nat} {i : Instr} (hi : keepsW k i = true) : clobbers i .r3 = false := by
-  cases i <;> simp_all [keepsW, clobbers, dstOf]
-
-theorem exec_mem_of_noStore {i : Instr} {s s' : State} (h : exec i s = some s')
-    (hi : ∀ t n off, i ≠ .str t n off) (hb : ∀ t n off, i ≠ .strb t n off) : s'.mem = s.mem := by
-  cases i with
-  | str t n off => exact absurd rfl (hi t n off)
-  | strb t n off => exact absurd rfl (hb t n off)
-  | _ =>
-    simp only [reduceExec, State.load32, State.load8, Option.map_eq_some_iff] at h
-    (repeat' split at h) <;>
-    (try simp only [Option.some.injEq, reduceCtorEq] at h) <;>
-    first
-    | (subst h; rfl)
-    | (obtain ⟨_, _, rfl⟩ := h; rfl)
-    | (cases h)
-
-theorem exec_keepsW {k : Nat} (hk : k < 256) {i : Instr} {s s' : State} (hi : keepsW k i = true)
-    (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) (h : exec i s = some s') : fw s' k = fw s k := by
-  cases i with
-  | str t n d =>
-    simp only [keepsW, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, decide_eq_true_eq] at hi
-    obtain ⟨⟨⟨rfl, h4⟩, hne⟩, hd⟩ := hi
-    obtain ⟨j, rfl⟩ : ∃ j, d = 4 * j := ⟨d / 4, by omega_using [h4]⟩
-    simp only [reduceExec, State.store32] at h
-    split at h <;> [skip; cases h]
-    split at h <;> [skip; cases h]
-    simp only [Option.some.injEq] at h; subst h
-    show (s.mem.writeW (wordAddr (s.gpr .r3) j) _).readW (wordAddr (s.gpr .r3) k) 32 = _
-    exact Mem.readW_writeW_sep (w := 32) (w' := 32)
-      (VG.Arm.Straight.slot_sep _ (by omega_using [hfit, hk]) (by omega_using [hfit, hd])
-        (by omega_using [hne])) (by decide)
-  | _ =>
-    first
-    | (simp [keepsW] at hi; done)
-    | (simp only [fw, exec_gpr (keepsW_r3 hi) h,
-        exec_mem_of_noStore h (fun _ _ _ e => nomatch e) (fun _ _ _ e => nomatch e)])
-
-/-- What code that `keepsW k` accepts keeps: `r3`, and word `k` where the
-working space fits. -/
-def wGet (k : Nat) (s : State) : BitVec 32 × BitVec 32 :=
-  (s.gpr .r3, if (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32 then fw s k else 0)
-
-/-- Code every instruction of which `keepsW k` accepts, without calls, keeps
-`r3` and word `k`. -/
-theorem exec_keepsWord {k : Nat} (hk : k < 256) {c : Prog isa} (hc : ∀ i ∈ instrs c, keepsW k i = true)
-    (hn : c.noCalls = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s')
-    (hfit : (s.gpr .r3).toNat + 1024 ≤ 2 ^ 32) : fw s' k = fw s k := by
-  have e := Exec.keep (wGet k) (ok := fun i => keepsW k i = true)
-    (fun {i s s'} hi he => by
-      have h3 : s'.gpr .r3 = s.gpr .r3 := exec_gpr (keepsW_r3 hi) he
-      unfold wGet
-      rw [h3]
-      split
-      · rename_i hf; rw [exec_keepsW hk hi hf he]
-      · rfl)
-    (fun {_ j _ _ _ _} hj _ hq _ => by
-      change pop j _ _ = some _ at hq
-      cases j <;> simp [keepsW, pop] at hj hq) hc (.inl hn) h
-  have e1 := congrArg Prod.fst e
-  have e2 := congrArg Prod.snd e
-  simp only [wGet] at e1 e2
-  rw [e1] at e2
-  simp only [hfit, ↓reduceIte] at e2
-  exact e2
+the spills that no instruction of the rounds stores to (`keepsW`, checked of
+every instruction by evaluation, and `exec_keepsWord`), and keeps word 6, where
+the passes keep theirs, in the same way. -/
 
 theorem rounds_keeps6 (d : Direction) : (instrs (rounds d)).all (keepsW 6) = true := by
   cases d <;> lit_decide

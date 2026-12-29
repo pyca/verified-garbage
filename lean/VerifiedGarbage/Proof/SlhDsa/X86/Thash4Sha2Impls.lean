@@ -34,29 +34,39 @@ set_option linter.unusedSimpArgs false in
 function `c`, from what `c` states of itself. -/
 theorem side_of {name : String} {c : Prog isa} (hc : VG.X86.calleeOk c = true) (hs : stackUse c = 0) :
     VG.X86.Scrub.calleeSide (Impl.SlhDsa.X86.Thash4Sha2.thash4 name c) 36 = true := by
-  obtain ⟨h₁, h₂⟩ := (VG.X86.calleeOk_iff c).mp hc
+  obtain ⟨h₁, h₂, h₃⟩ := (VG.X86.calleeOk_iff c).mp hc
   rw [VG.X86.Scrub.calleeSide_iff, VG.X86.calleeOk_iff]
-  refine ⟨by rw [thash4_stack, hs], ?_, ?_⟩
+  refine ⟨by rw [thash4_stack, hs], ?_, ?_, ?_⟩
   · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash4, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
       Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, noIcall, h₁, Bool.and_true]
   · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash4, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
       Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, Code.allInstrs, h₂, Bool.and_true, Bool.true_and,
       Bool.and_eq_true]
     decide
+  · have hc : fpOk (Impl.MlKem.X86.callWith [.ecx, .edx, .ebx, .eax] name c) = true :=
+      fpOk_frame (fpOk_call.trans h₃)
+    refine fpOk_frame ?_
+    rw [fpOk_seq, fpOk_seq, fpOk_loop, Impl.SlhDsa.X86.Thash4Sha2.lane, fpOk_seq, fpOk_seq, hc]
+    decide +kernel
 
 set_option linter.unusedSimpArgs false in
 /-- The same of `thash1`. -/
 theorem side1_of {name : String} {c : Prog isa} (hc : VG.X86.calleeOk c = true) (hs : stackUse c = 0) :
     VG.X86.Scrub.calleeSide (Impl.SlhDsa.X86.Thash4Sha2.thash1 name c) 36 = true := by
-  obtain ⟨h₁, h₂⟩ := (VG.X86.calleeOk_iff c).mp hc
+  obtain ⟨h₁, h₂, h₃⟩ := (VG.X86.calleeOk_iff c).mp hc
   rw [VG.X86.Scrub.calleeSide_iff, VG.X86.calleeOk_iff]
-  refine ⟨by rw [thash1_stack, hs], ?_, ?_⟩
+  refine ⟨by rw [thash1_stack, hs], ?_, ?_, ?_⟩
   · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash1, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
       Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, noIcall, h₁, Bool.and_true]
   · simp only [Impl.SlhDsa.X86.Thash4Sha2.thash1, Impl.MlKem.X86.leaf, Impl.SlhDsa.X86.Thash4Sha2.lane,
       Impl.SlhDsa.X86.Thash4Sha2.build, Impl.MlKem.X86.callWith, Code.allInstrs, h₂, Bool.and_true, Bool.true_and,
       Bool.and_eq_true]
     decide
+  · have hc : fpOk (Impl.MlKem.X86.callWith [.ecx, .edx, .ebx, .eax] name c) = true :=
+      fpOk_frame (fpOk_call.trans h₃)
+    refine fpOk_frame ?_
+    rw [fpOk_seq, fpOk_seq, Impl.SlhDsa.X86.Thash4Sha2.lane, fpOk_seq, fpOk_seq, hc]
+    decide +kernel
 
 section
 variable (b : Proof.Sha256.X86.Variants.Backend)

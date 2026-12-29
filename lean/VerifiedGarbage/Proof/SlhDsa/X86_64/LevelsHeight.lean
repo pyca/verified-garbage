@@ -356,7 +356,7 @@ theorem changes_low (hn32 : p.n ≤ 32) (S : Addr) : ∀ r ∈ changes p S, Regi
   · exact Offset.sub_base S (by rw [show Layout.oFidx = 31328 from rfl]; omega)
 
 /-- Every region of `levelsChanges` is in `scratch` below `oSigTmp`. -/
-theorem levelsChanges_low (hn32 : p.n ≤ 32) (S : Addr) {no c : Nat} (hc : no + (c + 8) * p.n ≤ Layout.oSigTmp) :
+theorem levelsChanges_low (hn32 : p.n ≤ 32) (S : Addr) {no c : Nat} (hc : no + c * p.n ≤ Layout.oSigTmp) :
     ∀ r ∈ levelsChanges p S (at' S no) c, Region.Sub r ⟨S, Layout.oSigTmp⟩ := by
   have eT : Layout.oSigTmp = 31648 := rfl
   intro r hr
@@ -371,7 +371,7 @@ theorem levelsChanges_low (hn32 : p.n ≤ 32) (S : Addr) {no c : Nat} (hc : no +
   · exact Offset.sub_base S (by omega)
 
 /-- The regions a height changes are in those of `levels`. -/
-theorem height_sub {S AU : Addr} {sp : Addr} {stack no l r c : Nat} (hl : l ≤ (c + 8) * p.n) :
+theorem height_sub {S AU : Addr} {sp : Addr} {stack no l r c : Nat} (hl : l ≤ c * p.n) :
     ∀ x ∈ lanesR p S ++ [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, ⟨at' S no, l⟩, below sp stack,
       ⟨AU + BitVec.ofNat 64 (r * p.n), p.n⟩, ⟨at' S (Layout.oVar 4 1), 24⟩],
       ∃ y ∈ levelsChanges p S (at' S no) c ++ [⟨AU, (r + 1) * p.n⟩, below sp stack], Region.Sub x y := by
@@ -408,9 +408,9 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
     (hf : FamOk p) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {S AU : Addr} {no h z₀ : Nat} {V0 V5 V6 V7 V8 : BitVec 64} {pkSeed a16 : List Byte} {t : State}
     (hbx : t.gpr .rbx = S) (h12 : t.gpr .r12 = at' S no) (h1 : t.mem.readW (at' S (Layout.oVar 4 1)) 64 = AU)
-    (h14 : t.gpr .r14 = BitVec.ofNat 64 z₀) (h15 : t.gpr .r15 = BitVec.ofNat 64 (2 ^ h)) (hh : 1 ≤ h)
+    (h14 : t.gpr .r14 = BitVec.ofNat 64 z₀) (h15 : t.gpr .r15 = BitVec.ofNat 64 (2 ^ h)) (hh : 3 ≤ h)
     (hzh : z₀ + h ≤ 14) (hno : 12640 ≤ no) (hcap : no + (2 ^ h + 8) * p.n ≤ Layout.oSigTmp)
-    (hnoR : ∀ l ≤ (2 ^ h + 3) * p.n, Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩ ∨
+    (hnoR : ∀ l ≤ 2 ^ h * p.n, Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oN, 32 * Layout.nodeSlots⟩ ∨
       Region.Sub ⟨at' S no, l⟩ ⟨at' S Layout.oRoots, 1024⟩)
     (h0 : t.mem.readW (at' S (Layout.oVar 4 0)) 64 = V0) (h5 : t.mem.readW (at' S (Layout.oVar 4 5)) 64 = V5)
     (h6 : t.mem.readW (at' S (Layout.oVar 4 6)) 64 = V6) (h7 : t.mem.readW (at' S (Layout.oVar 4 7)) 64 = V7)
@@ -429,6 +429,8 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   have hv : ∀ i, Layout.oVar 4 i = 2960 + 8 * i := fun _ => rfl
   have eT : Layout.oSigTmp = 31648 := rfl
   have h2h : 2 ^ h ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) (by omega)
+  have h8h : 8 ≤ 2 ^ h := Nat.pow_le_pow_right (show 0 < 2 by decide) hh
+  have hcap₀ : no + 2 ^ h * p.n ≤ Layout.oSigTmp := by rw [Nat.add_mul] at hcap; omega
   -- the parts of `auth`
   have hAr : ∀ r < h, (r + 1) * p.n ≤ h * p.n := fun r hr => Nat.mul_le_mul_right _ (by omega)
   have hAsub : ∀ r < h, Region.Sub ⟨AU + BitVec.ofNat 64 (r * p.n), p.n⟩ ⟨AU, h * p.n⟩ := fun r hr =>
@@ -449,7 +451,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
         (pick p.n (upNodes p pkSeed a16 V7.toNat V8.toNat V6.toNat z₀ L₀ r') (V5.toNat / 2 ^ (z₀ + r')) V0.toNat
           (z₀ + r'))) ∧
     Frame (levelsChanges p S (at' S no) (2 ^ h) ++ [⟨AU, r * p.n⟩, below (t.gpr .rsp) stack]) t.mem s.mem
-  refine WP.loop (M := isa) Inv (fun m s hI => ?_) h t ⟨0, by omega, hh, hbx, h12, by rw [h1]; simp, by simpa using h14,
+  refine WP.loop (M := isa) Inv (fun m s hI => ?_) h t ⟨0, by omega, by omega, hbx, h12, by rw [h1]; simp, by simpa using h14,
     by simpa using h15, rfl, rfl, rfl, rfl, rfl, hE, fun _ _ _ _ => rfl, fun i hi => ?_, fun _ h => absurd h (by omega),
     Frame.refl _ _⟩
   rotate_left
@@ -463,7 +465,7 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
   have hPh : 2 * P ≤ 2 ^ h := by rw [← hP2]; exact Nat.pow_le_pow_right (by decide) (by omega)
   have hP1 : 1 ≤ P := by have : 1 ≤ 2 ^ (h - r) := Nat.one_le_two_pow; omega
   have hPc : (2 * P + 8) * p.n ≤ (2 ^ h + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
-  have hP3 : (P + 3) * p.n ≤ (2 ^ h + 3) * p.n := Nat.mul_le_mul_right _ (by omega)
+  have hP3 : (P + 3) * p.n ≤ 2 ^ h * p.n := Nat.mul_le_mul_right _ (by omega)
   have hlen : (upNodes p pkSeed a16 V7.toNat V8.toNat V6.toNat z₀ L₀ r).length = 2 * P := by
     rw [length_upNodes, length_nodesAt, Nat.pow_div (by omega) (by decide), hP2]
   have hrv : ∀ i, (i = 0 ∨ 4 ≤ i) → i < 42 → s.mem.readW (at' S (Layout.oVar 4 i)) 64 = t.mem.readW (at' S (Layout.oVar 4 i)) 64 :=
@@ -487,7 +489,6 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
     rw [show h - (r + 1) = k by omega]
     rw [hk, Nat.pow_succ] at hP2
     omega
-  have hPc' : (P + 3) * p.n ≤ (2 ^ h + 8) * p.n := Nat.mul_le_mul_right _ (by omega)
   have hsp₂ : s'.gpr .rsp = t.gpr .rsp := by rw [hp.keep _ (by simp), hsp']
   have hbp₂ : s'.gpr .rbp = t.gpr .rbp := by rw [hp.keep _ (by simp), hbp']
   have hfr₂ := hp.frame
@@ -534,14 +535,14 @@ theorem heights_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 
       refine bytesAt_congr fun i hi => hfr'.bytes (R := ⟨AU + BitVec.ofNat 64 (r' * p.n), p.n⟩) (fun x hx => ?_)
         (show p.n ≤ 2 ^ 64 by omega) hi
       rcases List.mem_append.mp hx with hx | hx
-      · exact (hAd.sub_left (hAsub r' hr)).sub_right (levelsChanges_low hn32 S hcap x hx)
+      · exact (hAd.sub_left (hAsub r' hr)).sub_right (levelsChanges_low hn32 S hcap₀ x hx)
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl
         · exact Offset.disjoint_base AU (Nat.le_refl _) (by omega)
         · exact hAs.sub_left (hAsub r' hr)
   have hfr₃ : Frame (levelsChanges p S (at' S no) (2 ^ h) ++ [⟨AU, (r + 1) * p.n⟩, below (t.gpr .rsp) stack])
       t.mem s'.mem := by
-    refine (hfr'.sub fun x hx => ?_).trans (hfr₂.sub (height_sub (by omega)))
+    refine (hfr'.sub fun x hx => ?_).trans (hfr₂.sub (height_sub hP3))
     rcases List.mem_append.mp hx with hx | hx
     · exact ⟨x, List.mem_append_left _ hx, fun _ h => h⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx

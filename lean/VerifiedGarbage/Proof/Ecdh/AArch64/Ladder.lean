@@ -125,7 +125,7 @@ theorem exchange_ok (hc : BaseCfgOk c) (hk : LadderKit c) (hC : Law c.C) (name :
       (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost c s₀ s' := by
   have h0 := hc.n0
   have h7 := hc.n10
-  have hsz := size_cases c
+  have hsz := hc.size_cases
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
   unfold Cfg.exchangeL

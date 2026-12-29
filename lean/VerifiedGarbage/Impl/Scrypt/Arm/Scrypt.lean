@@ -1,8 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Scrypt.Arm.RoMix
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Hmac.Stream.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Scrypt.Arm.RoMix
 
 /-!
 # scrypt: 32-bit ARM implementation
@@ -25,15 +26,18 @@ and our return address are saved in the last of the `r + 16` chunks of
 `128 (r + 15) ≥ max (1600, 128 (r + 2))`); our return address goes through
 the first word of `scratch` first, since only `r12` and `lr` are free before
 the others are saved. Across the calls, which preserve them, `r4` is the
-next block, `r5` the end of `b` (`b + 128 blen`), `r6` is `r`, `r7`
-`scratch`, `r8` the password and `r9` its length. Each call's stack
-arguments are pushed in a frame of their own (`push {r10, r11, r12, lr}` for
-PBKDF2, `push {r12, lr}` for ROMix, as `vg_pbkdf2_hmac_sha256_scratch` does), so
+next block, `r6` is `r`, `r7` `scratch`, `r8` the password and `r9` its
+length; the end of `b` (`b + 128 blen`) is computed from our stack arguments
+after each block. Each call's stack arguments are pushed in a frame of their
+own (`push {r5, r10, r12, lr}` for PBKDF2, `push {r12, lr}` for ROMix, as
+`vg_pbkdf2_hmac_sha256_scratch` does), so
 that the stack pointer stays 8-byte aligned. PBKDF2 uses the 24 bytes below
 its frame; ROMix uses no stack.
 
 Only the pointers and the lengths affect timing: the only branch is on the
 blocks left, and every address is a pointer argument plus a constant.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -59,9 +63,8 @@ def save3 : List Instr := [.ldrSp .lr 20, .ldr .lr .lr 0, .str .lr .r12 32]
 PBKDF2 (the password and the salt are still in `r0`–`r3`): `c = 1`,
 `out = b`, `out_len = 128 blen` and `scratch`. -/
 def pbk1Args : List Instr :=
-  [.mov .r8 (.reg .r0), .mov .r9 (.reg .r1), .ldrSp .r6 0, .ldrSp .r7 20, .ldrSp .r4 4, .ldrSp .r5 8,
-    .dp .add .r5 .r4 (.shifted .r5 .lsl 7), .mov .r10 (.imm 1), .mov .r11 (.reg .r4),
-    .dp .sub .r12 .r5 (.reg .r4), .mov .lr (.reg .r7)]
+  [.mov .r8 (.reg .r0), .mov .r9 (.reg .r1), .ldrSp .r6 0, .ldrSp .r7 20, .ldrSp .r4 4, .ldrSp .r12 8,
+    .mov .r5 (.imm 1), .mov .r10 (.reg .r4), .mov .r12 (.shifted .r12 .lsl 7), .mov .lr (.reg .r7)]
 
 /-- `romix(block, r, v, vlen, scratch, r + 2)`. -/
 def romixArgs : List Instr :=
@@ -69,13 +72,15 @@ def romixArgs : List Instr :=
     .dp .add .lr .r6 (.imm 2)]
 
 /-- The next block, `128 r` bytes on, compared with the end of `b`. -/
-def nextBlock : List Instr := [.dp .add .r4 .r4 (.shifted .r6 .lsl 7), .cmp .r4 (.reg .r5)]
+def nextBlock : List Instr :=
+  [.dp .add .r4 .r4 (.shifted .r6 .lsl 7), .ldrSp .r12 4, .ldrSp .lr 8,
+    .dp .add .r12 .r12 (.shifted .lr .lsl 7), .cmp .r4 (.reg .r12)]
 
 /-- The arguments of the second PBKDF2: the password, `b` as the salt
 (`128 blen` bytes), `c = 1`, `out`, `out_len` and `scratch`. -/
 def pbk2Args : List Instr :=
   [.mov .r0 (.reg .r8), .mov .r1 (.reg .r9), .ldrSp .r2 4, .ldrSp .r3 8, .mov .r3 (.shifted .r3 .lsl 7),
-    .mov .r10 (.imm 1), .ldrSp .r11 28, .ldrSp .r12 32, .mov .lr (.reg .r7)]
+    .mov .r5 (.imm 1), .ldrSp .r10 28, .ldrSp .r12 32, .mov .lr (.reg .r7)]
 
 /-- Our caller's registers and our return address, back from the save area. -/
 def restore : List Instr :=
@@ -84,9 +89,9 @@ def restore : List Instr :=
     .ldr .r10 .r12 24, .ldr .r11 .r12 28, .ldr .lr .r12 32]
 
 /-- A call of the implementation `pbk` of PBKDF2-HMAC-SHA256, named
-`pbkName`, with its stack arguments `r10`, `r11`, `r12` and `lr`. -/
+`pbkName`, with its stack arguments `r5`, `r10`, `r12` and `lr`. -/
 def pbkCall (pbkName : String) (pbk : Prog isa) : Prog isa :=
-  .frame (.push [.r10, .r11, .r12, .lr]) (.call pbkName pbk) (.pop .r12 16)
+  .frame (.push [.r5, .r10, .r12, .lr]) (.call pbkName pbk) (.pop .r12 16)
 
 /-- ROMix on each block. -/
 def romixLoop : Prog isa :=
@@ -118,7 +123,7 @@ bytes of stack its contract reserves zeroed (16 for PBKDF2's stack arguments
 and its 24, and 8 for ROMix's), and the registers a callee may change set to
 constants. It returns no value. -/
 def scrypt : Prog isa :=
-  VG.Impl.Scrub.Arm.scrubAll 0 40
-    (VG.Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" VG.Impl.Hmac.Stream.Arm.sha256F.pbkdf2)
+  Impl.Frame.Arm.framed 9 (VG.Impl.Scrub.Arm.scrubAll 0 40
+    (VG.Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" VG.Impl.Hmac.Stream.Arm.sha256F.pbkdf2))
 
 end VG.Impl.Scrypt.Arm.Fn

@@ -22,9 +22,9 @@ str r0, [r12, #64]
 ldr r0, [sp, #136]
 ldr r1, [sp, #140]
 ldr r2, [sp, #244]
-ldr r11, [sp, #256]
-ldr r11, [r11, #24]
-add r11, r11, #1
+ldr lr, [sp, #256]
+ldr lr, [lr, #24]
+add lr, lr, #1
 ldrb r3, [r0, #0]
 lsr r4, r3, #1
 orr r4, r4, r4, lsr #1
@@ -37,7 +37,7 @@ sub r6, r6, r5
 and r6, r6, #255
 orr r4, r4, r6
 sub r6, r1, r5
-sub r7, r6, r11
+sub r7, r6, lr
 str r4, [r12, #108]
 str r5, [r12, #84]
 str r7, [r12, #88]

@@ -10,7 +10,7 @@ public meta import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4Base
 # SLH-DSA on x86-64: the baseline `thash4`, verified
 
 `Thash4Base.thash4 n` is `Verified` against `thash4Contract shakeFam n 8`, for `n`
-16, 24 and 32: its correctness is `Thash4Base.correct`, the facts of the
+16 and 32: its correctness is `Thash4Base.correct`, the facts of the
 calling convention are `Thash4Avx.hv_of`'s (the 8 bytes below the stack
 pointer hold the return address of its calls of `vg_keccak_f1600`), it is
 constant time by the taint analysis from the taint `Thash4Avx.τ₀` of the

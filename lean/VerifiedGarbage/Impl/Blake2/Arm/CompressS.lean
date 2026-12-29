@@ -14,8 +14,10 @@ last = [sp, #8], scratch = [sp, #12])` (AAPCS: the 64-bit `t` cannot take
   fit: `scratch[0, 64)` is a copy of the block (the message words), and
   `scratch[64, 80)` words 8–11 of the work vector `v` (the third row, `c` of
   every `G`), which each `G` loads into the temporary `lr` and stores back.
-  Words 0–3 are in `r0`–`r3`, words 4–7 in `r4`–`r7` and words 12–15 in
-  `r8`–`r11` (`wreg`).
+  Words 0–3 are in `r0`–`r3`, words 4–7 in `r4`–`r7` and words 12 and 13 in
+  `r8` and `r9` (`wreg`). Words 14 and 15 take turns in `r10`: the other one
+  is in `scratch[140, 148)` (`dOff`), and `swap` exchanges them, twice a round.
+* `r11`, the frame pointer, is never written.
 * ARM's second operand can be rotated for free (`eor d, a, d, ror #8`), so
   the rotations of `G` are folded into the instructions that use their
   results: words 4–7 are kept rotated left by 7 (`v[k] = r ror 7`) and words
@@ -29,7 +31,7 @@ last = [sp, #8], scratch = [sp, #12])` (AAPCS: the 64-bit `t` cannot take
   count of blocks left (88), the counter of the current block (92, 96), the
   final block flag word (100: all ones if `last ≠ 0`, computed without a
   branch), a zero word (104, so that each word of the fourth row is set up
-  alike), and our caller's `r4`–`r11` and `lr` (108–140).
+  alike), and our caller's `r4`–`r10` and `lr` (108–136).
 * The rounds are fully unrolled. The only branches are on `n`, and every
   address is `scratch`, `state` or a block pointer plus a constant, so only
   the pointers and `n` can affect timing.
@@ -45,14 +47,17 @@ open VG.Arm
 def S : Reg := .r12
 def T : Reg := .lr
 
-/-- The register holding word `k` (not 8–11) of the work vector. -/
+/-- The register holding word `k` (not 8–11) of the work vector: words 14 and
+15 share one. -/
 def wreg (k : Nat) : Reg :=
-  [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r0, .r0, .r0, .r0, .r8, .r9, .r10, .r11].getD k .r0
+  [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r0, .r0, .r0, .r0, .r8, .r9, .r10, .r10].getD k .r0
 
 /-! ## The layout of `scratch` -/
 
 /-- Word `k` (8–11) of the work vector. -/
 def cOff (k : Nat) : Nat := 32 + 4 * k
+/-- Word `k` (14 or 15) of the work vector, while the other one is in `r10`. -/
+def dOff (k : Nat) : Nat := 84 + 4 * k
 def stOff : Nat := 80
 def blkOff : Nat := 84
 def nOff : Nat := 88
@@ -64,8 +69,7 @@ def xOff (k : Nat) : Nat := 44 + 4 * k
 
 /-- The callee-saved registers we use (and `lr`), and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 108), (.r5, 112), (.r6, 116), (.r7, 120), (.r8, 124), (.r9, 128), (.r10, 132), (.r11, 136),
-    (.lr, 140)]
+  [(.r4, 108), (.r5, 112), (.r6, 116), (.r7, 120), (.r8, 124), (.r9, 128), (.r10, 132), (.lr, 136)]
 
 /-- `d := v`. -/
 def movImm (d : Reg) (v : BitVec 32) : List Instr :=
@@ -94,11 +98,14 @@ round). -/
 def gAt (r i x y z u : Nat) : Prog isa :=
   .block (g (wreg x) (wreg y) (wreg u) z (Spec.Blake2.sigmaAt r (2 * i)) (Spec.Blake2.sigmaAt r (2 * i + 1)))
 
-/-- Round `r` (RFC 7693 §3.2). -/
+/-- Store word `d` (14 or 15) of the work vector and load the other one. -/
+def swap (d : Nat) : Prog isa := .block [.str .r10 S (dOff d), .ldr .r10 S (dOff (29 - d))]
+
+/-- Round `r` (RFC 7693 §3.2), with word 14 in `r10` at its start and end. -/
 def round (r : Nat) : Prog isa :=
   .seq (gAt r 0 0 4 8 12) <| .seq (gAt r 1 1 5 9 13) <| .seq (gAt r 2 2 6 10 14) <|
-  .seq (gAt r 3 3 7 11 15) <| .seq (gAt r 4 0 5 10 15) <| .seq (gAt r 5 1 6 11 12) <|
-  .seq (gAt r 6 2 7 8 13) (gAt r 7 3 4 9 14)
+  .seq (swap 14) <| .seq (gAt r 3 3 7 11 15) <| .seq (gAt r 4 0 5 10 15) <| .seq (gAt r 5 1 6 11 12) <|
+  .seq (gAt r 6 2 7 8 13) <| .seq (swap 15) (gAt r 7 3 4 9 14)
 
 /-- Rounds `0 … n-1`. -/
 def rounds : Nat → Prog isa
@@ -112,10 +119,10 @@ def copyMsg : Nat → Prog isa
   | 0 => .block []
   | n + 1 => .seq (copyMsg n) (.block [.ldr T .r0 (4 * n), .str T S (4 * n)])
 
-/-- Word `k` (0–7) of the state (at `r11`) into its register; words 4–7
+/-- Word `k` (0–7) of the state (at `r8`) into its register; words 4–7
 rotated left by 7 (right by 25). -/
 def ld (k : Nat) : List Instr :=
-  .ldr (wreg k) .r11 (4 * k) :: if k < 4 then [] else [.mov (wreg k) (.shifted (wreg k) .ror 25)]
+  .ldr (wreg k) .r8 (4 * k) :: if k < 4 then [] else [.mov (wreg k) (.shifted (wreg k) .ror 25)]
 
 /-- Words `0 … n-1` of the state. -/
 def lds : Nat → Prog isa
@@ -127,31 +134,35 @@ def ivC (k : Nat) : List Instr :=
   movImm T (Spec.Blake2.s.IV.toList.getD (k - 8) 0) ++ ([.str T S (cOff k)] : List Instr)
 
 /-- Word `k` (12–15) of the work vector, rotated left by 8: `IV[k - 8]` XORed
-with the word at `xOff k`. -/
+with the word at `xOff k`. Word 15 goes to its slot. -/
 def ivD (k : Nat) : List Instr :=
   movImm (wreg k) ((Spec.Blake2.s.IV.toList.getD (k - 8) 0).rotateLeft 8) ++
-    ([.ldr T S (xOff k), .dp .eor (wreg k) (wreg k) (.shifted T .ror 24)] : List Instr)
+    ([.ldr T S (xOff k), .dp .eor (wreg k) (wreg k) (.shifted T .ror 24)] : List Instr) ++
+    (if k = 15 then [.str (wreg k) S (dOff k)] else [])
 
 /-- Words `8 … n+7` of the work vector. -/
 def ivCs : Nat → Prog isa
   | 0 => .block []
   | n + 1 => .seq (ivCs n) (.block (ivC (n + 8)))
 
-/-- Words `12 … n+11` of the work vector. -/
+/-- Words `15`, `14`, …, `16-n` of the work vector. -/
 def ivDs : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (ivDs n) (.block (ivD (n + 12)))
+  | n + 1 => .seq (ivDs n) (.block (ivD (15 - n)))
 
 /-- Initialize the work vector (RFC 7693 §3.2): copy the block, advance the
 block pointer, and set up the four rows. -/
 def init : Prog isa :=
   .seq (.block [.ldr .r0 S blkOff]) <| .seq (copyMsg 16) <|
-  .seq (.block [.dp .add .r0 .r0 (.imm 64), .str .r0 S blkOff, .ldr .r11 S stOff]) <|
+  .seq (.block [.dp .add .r0 .r0 (.imm 64), .str .r0 S blkOff, .ldr .r8 S stOff]) <|
   .seq (lds 8) <| .seq (ivCs 4) (ivDs 4)
 
 /-- `h[k] ^= v[k] ^ v[k + 8]` for `k` = 4–7, first folding word `k + 8` into
 word `k`: `b ^ (d ror 1)`, rotated right by 7, is `v[k] ^ v[k + 8]`. -/
 def finX (k : Nat) : List Instr := [.dp .eor (wreg k) (wreg k) (.shifted (wreg (k + 8)) .ror 1)]
+
+/-- `finX 7`, whose word 15 is in its slot. -/
+def finX7 : List Instr := [.ldr T S (dOff 15), .dp .eor (wreg 7) (wreg 7) (.shifted T .ror 1)]
 
 def finHi (k : Nat) : List Instr :=
   [.ldr T .r8 (4 * k), .dp .eor T T (.shifted (wreg k) .ror 7), .str T .r8 (4 * k)]
@@ -164,7 +175,7 @@ def finLo (k : Nat) : List Instr :=
 /-- XOR the work vector into the state (at `r8`), with the block pointer and
 the count of blocks left in `r9` and `r10` (see `advance`). -/
 def fin : Prog isa :=
-  .seq (.block (finX 4 ++ finX 5 ++ finX 6 ++ finX 7 ++ ([.ldr .r8 S stOff, .ldr .r9 S blkOff, .ldr .r10 S nOff] : List Instr))) <|
+  .seq (.block (finX 4 ++ finX 5 ++ finX 6 ++ finX7 ++ ([.ldr .r8 S stOff, .ldr .r9 S blkOff, .ldr .r10 S nOff] : List Instr))) <|
   .seq (.block (finHi 4)) <| .seq (.block (finHi 5)) <| .seq (.block (finHi 6)) <|
   .seq (.block (finHi 7)) <| .seq (.block (finLo 0)) <| .seq (.block (finLo 1)) <|
   .seq (.block (finLo 2)) (.block (finLo 3))

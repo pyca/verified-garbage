@@ -6,6 +6,8 @@ public import VerifiedGarbage.Impl.P192.HComb2Table
 public import VerifiedGarbage.Proof.Weierstrass.HambShort
 public import VerifiedGarbage.Proof.Weierstrass.HambCheck
 public import VerifiedGarbage.Spec.P192
+import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # P-192: kernel-checked certificate of the comb's tables with a narrower top comb
 
@@ -352,7 +354,7 @@ theorem hcomb2Checks :
     gChecks Spec.P192.curve 192 192 hcomb2P hcomb2Pw hcomb2Spec hcomb2Zs Impl.P192.hcomb2 = true := by
   simp only [gChecks, show hcomb2P = hcombP from rfl,
     ladZero_of_hambChecks hcombChecks, Bool.and_true]
-  decide +kernel
+  lit_decide
 
 theorem hcomb2Rows (hL : Law Spec.P192.curve) :
     GRows Spec.P192.curve (ptN Spec.P192.curve hcomb2P) hcomb2Spec Impl.P192.hcomb2 :=

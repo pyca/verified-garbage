@@ -21,5 +21,6 @@ namespace VG.Proof.EcKey.X86_64.Secp256k1
 open VG.Impl.EcKey.X86_64
 
 materialize_code publicKeySecp256k1
+materialize_code publicKeySecp256k1S
 
 end VG.Proof.EcKey.X86_64.Secp256k1

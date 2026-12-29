@@ -30,7 +30,7 @@ The state (`state`, 128 bytes, see `VG.Spec.Poly1305.Buffered`):
   (`cntOff`) at `20`;
 * `[24, 56)`: the key: `r` (`[24, 40)`) and `s` (`[40, 56)`);
 * `[56, 72)`: the buffer, in `update` and `finalize`; in `blocks`, whose
-  contract leaves it unspecified, `[56, 88)` holds the saved `r4`–`r11`;
+  contract leaves it unspecified, `[56, 88)` holds the saved `r4`–`r10` and `lr`;
 * `[72, 80)`, in `update`: the bytes buffered once the buffer is filled
   (`fillOff`) and the length of the data after that (`lenOff`);
 * `[88, 120)`: the limbs `r0`–`r3`, `r5`–`r8` of the clamped `r`, and
@@ -38,12 +38,12 @@ The state (`state`, 128 bytes, see `VG.Spec.Poly1305.Buffered`):
 * `[124, 128)`: the pointer to the next block (`ptrOff`, in `blocks` and
   `update`) or the number of bytes buffered (in `finalize`).
 
-`update` and `finalize` save `r4`–`r11` at `[0, 32)` of `scratch` instead,
+`update` and `finalize` save `r4`–`r10` and `lr` at `[0, 32)` of `scratch` instead,
 where they do not overwrite the buffer.
 
-Registers: `r0` = `state`. The columns `d0`–`d8` are in `r3`–`r11` (`yr`),
+Registers: `r0` = `state`. The columns `d0`–`d8` are in `r3`–`r10` and `lr` (`yr`),
 `d9` in memory, then in `r1`, while a block is added and carried; while `h`
-is multiplied by `r`, row by row, the columns are in `r3`–`r12` (`xr`),
+is multiplied by `r`, row by row, the columns are in `r3`–`r10`, `lr` and `r12` (`xr`),
 `hj` (then `5 hj`) in `r1` and `ri` in `r2`.
 
 The only branches are on the block count, the lengths and the number of
@@ -56,7 +56,7 @@ lengths can affect timing.
 `blocks`, `update` and `finalize` take a flag, `umaal`: with it they are for
 CPUs with `umaal` (`hi:lo := n m + hi + lo`, which cannot overflow), and the
 arithmetic is in radix `2³²`. During a call the accumulator is five words
-`h0 + 2³² h1 + … + 2¹²⁸ h4` in `r3`, `r5`, `r7`, `r10` and `r11`, the top one
+`h0 + 2³² h1 + … + 2¹²⁸ h4` in `r3`, `r5`, `r7`, `r10` and `lr`, the top one
 below `2³²` and not reduced. A block is added to it in a chain of `umaal`s,
 together with five times its bits from 130 up (`2¹³⁰ ≡ 5`), into `a0`–`a4`
 in `r4`, `r6`, `r8`, `r9` and `r12`, `a4 ≤ 6`. With `r` the words `r0`–`r3`
@@ -88,12 +88,12 @@ open VG.Arm
 /-- The register of column `k` while a block is added and carried. -/
 def yr : Nat → Reg
   | 0 => .r3 | 1 => .r4 | 2 => .r5 | 3 => .r6 | 4 => .r7 | 5 => .r8 | 6 => .r9 | 7 => .r10
-  | 8 => .r11 | _ => .r1
+  | 8 => .lr | _ => .r1
 
 /-- The register of column `k` while `h` is multiplied by `r`. -/
 def xr : Nat → Reg
   | 0 => .r3 | 1 => .r4 | 2 => .r5 | 3 => .r6 | 4 => .r7 | 5 => .r8 | 6 => .r9 | 7 => .r10
-  | 8 => .r11 | _ => .r12
+  | 8 => .lr | _ => .r12
 
 /-- Where limb `i` of the clamped `r` is: a word, or a byte for `r4` and `r9`. -/
 def rOff : Nat → Nat
@@ -109,7 +109,7 @@ def ptrOff : Nat := 124
 
 /-- The callee-saved registers we use, saved at `56 + 4i`. -/
 def savedReg : Nat → Reg
-  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .r11
+  | 0 => .r4 | 1 => .r5 | 2 => .r6 | 3 => .r7 | 4 => .r8 | 5 => .r9 | 6 => .r10 | _ => .lr
 
 def saveRegs : List Instr := (List.range 8).flatMap fun i => [.str (savedReg i) .r0 (56 + 4 * i)]
 def restoreRegs : List Instr := (List.range 8).flatMap fun i => [.ldr (savedReg i) .r0 (56 + 4 * i)]
@@ -135,7 +135,7 @@ def piece : Nat × Nat × Nat → List Instr
 /-- Word `i` into `r2`, and its pieces added. -/
 def addWord (i : Nat) : List Instr := .ldr .r2 .r1 (4 * i) :: (pieces i).flatMap piece
 
-/-- Limbs 0–8 added to `r3`–`r11`; word 3 is left in `r2`. -/
+/-- Limbs 0–8 added to `r3`–`r10` and `lr`; word 3 is left in `r2`. -/
 def addWords : List Instr := (List.range 4).flatMap addWord
 
 /-- Column 9 from memory, plus limb 9 (and `2¹²⁸` if `pad`), into `r1`. -/
@@ -143,7 +143,7 @@ def addTop (pad : Bool) : List Instr :=
   ([.ldr .r1 .r0 d9Off, .dp .add .r1 .r1 (.shifted .r2 .lsr 21)] : List Instr) ++
   if pad then [.dp .add .r1 .r1 (.imm 2048)] else []
 
-/-- Zero `r3`–`r11`. -/
+/-- Zero `r3`–`r10` and `lr`. -/
 def zeroY : List Instr := (List.range 9).flatMap fun k => [.mov (yr k) (.imm 0)]
 
 /-! ## Carrying -/
@@ -191,7 +191,7 @@ def row (j : Nat) : List Instr := loadH j ++ (List.range 10).flatMap (mac j)
 def multiply : List Instr := zeroX ++ (List.range 10).flatMap row
 
 /-- Absorbing the 16 bytes at `r1` (plus `2¹²⁸` if `pad`) into the columns:
-`d0`–`d8` in `r3`–`r11` and `d9` in memory, before and after. -/
+`d0`–`d8` in `r3`–`r10` and `lr` and `d9` in memory, before and after. -/
 def absorb (pad : Bool) : List Instr :=
   addWords ++ addTop pad ++ carryFold ++ pack ++ multiply ++ ([.str .r12 .r0 d9Off] : List Instr)
 
@@ -208,10 +208,10 @@ def clampWords : List Instr :=
 def setupR : List Instr :=
   clampWords ++ zeroY ++ ([.dp .add .r1 .r0 (.imm 88)] : List Instr) ++ addWords ++ ([.mov .r1 (.shifted .r2 .lsr 21)] : List Instr) ++
   ([.str .r3 .r0 88, .str .r4 .r0 92, .str .r5 .r0 96, .str .r6 .r0 100, .strb .r7 .r0 120,
-   .str .r8 .r0 104, .str .r9 .r0 108, .str .r10 .r0 112, .str .r11 .r0 116, .strb .r1 .r0 121] : List Instr)
+   .str .r8 .r0 104, .str .r9 .r0 108, .str .r10 .r0 112, .str .lr .r0 116, .strb .r1 .r0 121] : List Instr)
 
 /-- The limbs of the stored accumulator as the columns: `d0`–`d8` in
-`r3`–`r11`, `d9` in memory. Only the low two bits of its word 4 are used (the
+`r3`–`r10` and `lr`, `d9` in memory. Only the low two bits of its word 4 are used (the
 accumulator is below `2¹³⁰`), so the columns are below `2¹³` whatever the
 state holds. -/
 def loadAcc : List Instr :=
@@ -239,7 +239,7 @@ def carry3 : List Instr := (List.range 9).flatMap carryStep ++ ([.dp .and .r1 .r
 
 /-- The columns carried into limbs below `2¹³` (the top one at most `2¹³`),
 then reduced fully: `c = ⌊(h + 5) / 2¹³⁰⌋` is 1 if `h ≥ p` (else 0), and
-`h + 5 c` without its bit 130 is `h mod p`. Limbs in `r3`–`r11`, `r1`. -/
+`h + 5 c` without its bit 130 is `h mod p`. Limbs in `r3`–`r10`, `lr`, `r1`. -/
 def reduceRegs : List Instr := carryFold ++ carry2 ++ plus5 ++ addC ++ carry3
 
 def reduce : List Instr := .ldr .r1 .r0 d9Off :: reduceRegs
@@ -252,7 +252,7 @@ def toWords : List Instr := [
   .dp .add .r5 .r5 (.shifted .r7 .lsl 20),
   .mov .r7 (.shifted .r7 .lsr 12), .dp .add .r7 .r7 (.shifted .r8 .lsl 1),
   .dp .add .r7 .r7 (.shifted .r9 .lsl 14), .dp .add .r7 .r7 (.shifted .r10 .lsl 27),
-  .mov .r10 (.shifted .r10 .lsr 5), .dp .add .r10 .r10 (.shifted .r11 .lsl 8),
+  .mov .r10 (.shifted .r10 .lsr 5), .dp .add .r10 .r10 (.shifted .lr .lsl 8),
   .dp .add .r10 .r10 (.shifted .r1 .lsl 21),
   .mov .r1 (.shifted .r1 .lsr 11)]
 
@@ -266,20 +266,20 @@ def setupS : List Instr :=
 /-- The words of the clamped `r` and `s1`–`s3`. -/
 def setupU : List Instr := clampWords ++ setupS
 
-/-- The stored accumulator's words into `r3`, `r5`, `r7`, `r10` and `r11`:
+/-- The stored accumulator's words into `r3`, `r5`, `r7`, `r10` and `lr`:
 of its word 4, only the low two bits (the accumulator is below `2¹³⁰`). -/
 def loadAccU : List Instr :=
-  [.ldr .r3 .r0 0, .ldr .r5 .r0 4, .ldr .r7 .r0 8, .ldr .r10 .r0 12, .ldr .r11 .r0 16,
-   .dp .and .r11 .r11 (.imm 3)]
+  [.ldr .r3 .r0 0, .ldr .r5 .r0 4, .ldr .r7 .r0 8, .ldr .r10 .r0 12, .ldr .lr .r0 16,
+   .dp .and .lr .lr (.imm 3)]
 
 /-- `h`'s bits from 130 up, times 5, into `r1`. -/
-def top5 : List Instr := [.mov .r1 (.shifted .r11 .lsr 2), .dp .add .r1 .r1 (.shifted .r1 .lsl 2)]
+def top5 : List Instr := [.mov .r1 (.shifted .lr .lsr 2), .dp .add .r1 .r1 (.shifted .r1 .lsl 2)]
 
 /-- `a = h + m + 2¹²⁸ pad`, with `h`'s bits from 130 up folded in: the block's
 words `m` are the 16 bytes at `r1`. -/
 def addBlock (pad : Bool) : List Instr :=
   ([.ldr .r4 .r1 0, .ldr .r6 .r1 4, .ldr .r8 .r1 8, .ldr .r9 .r1 12] : List Instr) ++ top5 ++
-  ([.dp .and .r12 .r11 (.imm 3), .mov .r2 (.imm 1),
+  ([.dp .and .r12 .lr (.imm 3), .mov .r2 (.imm 1),
     .umaal .r4 .r1 .r3 .r2, .umaal .r6 .r1 .r5 .r2, .umaal .r8 .r1 .r7 .r2, .umaal .r9 .r1 .r10 .r2,
     .dp .add .r12 .r12 (.reg .r1)] : List Instr) ++
   if pad then [.dp .add .r12 .r12 (.imm 1)] else []
@@ -289,38 +289,38 @@ in `h1`–`h3`'s places of the first chain (the high word of each of its
 `umaal`s), then that chain, of `r0`, and `a4 r0` added to `h4`. -/
 def mulR0 : List Instr :=
   [.ldr .r2 .r0 104, .mul .r7 .r12 .r2, .ldr .r2 .r0 108, .mul .r10 .r12 .r2,
-   .ldr .r2 .r0 112, .mul .r11 .r12 .r2, .mov .r3 (.imm 0), .mov .r5 (.imm 0), .ldr .r2 .r0 88,
-   .umaal .r3 .r5 .r4 .r2, .umaal .r5 .r7 .r6 .r2, .umaal .r7 .r10 .r8 .r2, .umaal .r10 .r11 .r9 .r2,
-   .mla .r11 .r12 .r2 .r11]
+   .ldr .r2 .r0 112, .mul .lr .r12 .r2, .mov .r3 (.imm 0), .mov .r5 (.imm 0), .ldr .r2 .r0 88,
+   .umaal .r3 .r5 .r4 .r2, .umaal .r5 .r7 .r6 .r2, .umaal .r7 .r10 .r8 .r2, .umaal .r10 .lr .r9 .r2,
+   .mla .lr .r12 .r2 .lr]
 
 /-- The chain of `s1` and `r1`: `a3 s1`, then `a0 r1`, `a1 r1` and `a2 r1`; its
 carry is added to `h4`. -/
 def mul1 : List Instr :=
   [.mov .r1 (.imm 0), .ldr .r2 .r0 104, .umaal .r3 .r1 .r9 .r2, .ldr .r2 .r0 92, .umaal .r5 .r1 .r4 .r2,
-   .umaal .r7 .r1 .r6 .r2, .umaal .r10 .r1 .r8 .r2, .dp .add .r11 .r11 (.reg .r1)]
+   .umaal .r7 .r1 .r6 .r2, .umaal .r10 .r1 .r8 .r2, .dp .add .lr .lr (.reg .r1)]
 
 /-- The chain of `s2` and `r2`: `a2 s2` and `a3 s2`, then `a0 r2` and `a1 r2`. -/
 def mul2 : List Instr :=
   [.mov .r1 (.imm 0), .ldr .r2 .r0 108, .umaal .r3 .r1 .r8 .r2, .umaal .r5 .r1 .r9 .r2, .ldr .r2 .r0 96,
-   .umaal .r7 .r1 .r4 .r2, .umaal .r10 .r1 .r6 .r2, .dp .add .r11 .r11 (.reg .r1)]
+   .umaal .r7 .r1 .r4 .r2, .umaal .r10 .r1 .r6 .r2, .dp .add .lr .lr (.reg .r1)]
 
 /-- The chain of `s3` and `r3`: `a1 s3`, `a2 s3` and `a3 s3`, then `a0 r3`. -/
 def mul3 : List Instr :=
   [.mov .r1 (.imm 0), .ldr .r2 .r0 112, .umaal .r3 .r1 .r6 .r2, .umaal .r5 .r1 .r8 .r2, .umaal .r7 .r1 .r9 .r2,
-   .ldr .r2 .r0 100, .umaal .r10 .r1 .r4 .r2, .dp .add .r11 .r11 (.reg .r1)]
+   .ldr .r2 .r0 100, .umaal .r10 .r1 .r4 .r2, .dp .add .lr .lr (.reg .r1)]
 
 /-- `h = a r`, as five words, the top one not reduced. -/
 def mulU : List Instr := mulR0 ++ mul1 ++ mul2 ++ mul3
 
 /-- Absorbing the 16 bytes at `r1` (plus `2¹²⁸` if `pad`): `h` in `r3`, `r5`,
-`r7`, `r10` and `r11`, before and after. -/
+`r7`, `r10` and `lr`, before and after. -/
 def absorbU (pad : Bool) : List Instr := addBlock pad ++ mulU
 
 /-- `r1` (below `2³²`) added to `h`'s low four words, and its carry to `h4`,
 with `r2` zero. -/
 def addLow : List Instr :=
   [.umaal .r3 .r1 .r2 .r2, .umaal .r5 .r1 .r2 .r2, .umaal .r7 .r1 .r2 .r2, .umaal .r10 .r1 .r2 .r2,
-   .dp .add .r11 .r11 (.reg .r1)]
+   .dp .add .lr .lr (.reg .r1)]
 
 /-- The carry of `h + 5` out of its low four words, into `r1` (through `r4`). -/
 def carry5 : List Instr :=
@@ -332,9 +332,9 @@ bits from 130 up folded in, leaving `h < 2¹³⁰ + 2³²`; then
 `c = ⌊(h + 5) / 2¹³⁰⌋`, 1 if `h ≥ p` (else 0), and `h + 5 c` without its bit
 130 is `h mod p`. -/
 def reduceU : List Instr :=
-  top5 ++ ([.dp .and .r11 .r11 (.imm 3), .mov .r2 (.imm 0)] : List Instr) ++ addLow ++ carry5 ++
-  ([.dp .add .r1 .r1 (.reg .r11), .mov .r1 (.shifted .r1 .lsr 2), .dp .add .r1 .r1 (.shifted .r1 .lsl 2)] : List Instr) ++
-  addLow ++ ([.dp .and .r1 .r11 (.imm 3)] : List Instr)
+  top5 ++ ([.dp .and .lr .lr (.imm 3), .mov .r2 (.imm 0)] : List Instr) ++ addLow ++ carry5 ++
+  ([.dp .add .r1 .r1 (.reg .lr), .mov .r1 (.shifted .r1 .lsr 2), .dp .add .r1 .r1 (.shifted .r1 .lsl 2)] : List Instr) ++
+  addLow ++ ([.dp .and .r1 .lr (.imm 3)] : List Instr)
 
 /-- `s`, the key's words at `[40, 56)`, added to `h`'s low four words. -/
 def addKey : List Instr :=

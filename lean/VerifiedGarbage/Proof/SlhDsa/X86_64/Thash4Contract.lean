@@ -123,13 +123,13 @@ def shakeFam : Thash4Fam where
   sat_tab _ _ := trivial
 
 /-- SHA2's (security category 1): the hash value after `PK.seed`'s block,
-and messages that hold an address and at most 560 bytes after it, which
-`thash4` pads to at most 10 blocks after `PK.seed`'s. -/
+and messages that hold an address and a positive multiple of 16 bytes after
+it, at most 560, which `thash4` pads to at most 10 blocks after `PK.seed`'s. -/
 def sha2Fam : Thash4Fam where
   Tab := MidTable
   tab_congr h hk := midTable_congr h hk
   th := sha2Th
-  LenOk n len := n + 40 ≤ len ∧ len ≤ n + 592
+  LenOk n len := n + 48 ≤ len ∧ len ≤ n + 592 ∧ len % 16 = 0
   sat n := midBytes n
   sat_tab n w := midTable_sat n w
 
@@ -189,7 +189,7 @@ theorem FamOk.of_fam7 {p : Spec.SlhDsa.Params} (h : Proof.SlhDsa.Fam7 p) : FamOk
   · have e : famOf Spec.SlhDsa.sha2_128s = sha2Fam := famOf_sha2 rfl
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [e]
     · exact Proof.SlhDsa.sha2Th_ok rfl rfl (by decide)
-    all_goals exact ⟨by decide, by decide⟩
+    all_goals exact ⟨by decide, by decide, by decide⟩
 
 /-- The return address's region. -/
 abbrev retR (s : State) : Region := ⟨s.gpr .rsp, 8⟩
@@ -229,11 +229,12 @@ def thash4Changes (n stack : Nat) (s : State) : List Region :=
     [⟨s.gpr .r8, 1600⟩, ⟨s.gpr .r8 + BitVec.ofNat 64 2368, workLen - 2368⟩, below (s.gpr .rsp) stack]
 
 /-- The contract of `thash4` of the family `F` for outputs of `n` bytes,
-whose calls take at most `stack` bytes below the stack pointer. -/
-def thash4Contract (F : Thash4Fam) (n stack : Nat) : Contract isa where
+whose calls take at most `stack` bytes below the stack pointer; with `K < 4`,
+of a function that promises only the first `K` lanes' outputs (`thash1`). -/
+def thash4Contract (F : Thash4Fam) (n stack : Nat) (K : Nat := 4) : Contract isa where
   pre := Thash4Pre F n stack
   post s s' :=
-    (∀ pk, F.Tab pk s.mem (s.gpr .r8) → ∀ k < 4, bytesAt s'.mem (outAt s k) n = F.th pk (msg s k) n) ∧
+    (∀ pk, F.Tab pk s.mem (s.gpr .r8) → ∀ k < K, bytesAt s'.mem (outAt s k) n = F.th pk (msg s k) n) ∧
       Frame (thash4Changes n stack s) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp

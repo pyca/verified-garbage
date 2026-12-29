@@ -12,7 +12,7 @@ vg_ed448_scalar_step:
 	mov r5, #0
 	movw r2, #47885
 	mul r2, r1, r2
-	add r3, r11, r2
+	add r3, r8, r2
 	add r3, r3, r5
 	and r4, r3, r6
 	str r4, [r0, #64]

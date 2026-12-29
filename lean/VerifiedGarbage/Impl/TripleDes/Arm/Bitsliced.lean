@@ -4,8 +4,6 @@ public import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
 public import VerifiedGarbage.Spec.TripleDes
 public import VerifiedGarbage.TCB.Arm.Isa
 meta import VerifiedGarbage.Impl.TripleDes.BitsliceLayout
-import VerifiedGarbage.Impl.TripleDes.Arm.BitsliceAlloc
-meta import VerifiedGarbage.Impl.TripleDes.Arm.BitsliceAlloc
 
 /-!
 # Bitsliced Triple DES ECB on ARMv7
@@ -34,7 +32,7 @@ code uses.
   key pointer. S-box `j`'s input `i` is key bit `inBit j i` as a mask (the
   bit, isolated, subtracted from zero), XORed with the state word of `E`.
   Each S-box's circuit then runs in registers and `spills` words of the
-  working space (`BitsliceAlloc`), and its four outputs are XORed into the
+  working space, and its four outputs are XORed into the
   state words of `L` that P sends them to. Rounds alternate between reading
   the words of `R` (`.ba`) and of `L` (`.ab`), so no word moves; a pass of
   sixteen rounds, eight times both, ends by exchanging the halves, as DES's
@@ -91,187 +89,178 @@ def saved : List (Reg × Nat) :=
 /-! ## S-boxes -/
 
 def inRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9]
-def freeRegs : List Reg := [.r0, .r1, .r2, .r10, .r11, .r12, .lr]
 def inReg (i : Nat) : Reg := inRegs.getD i .r4
 
-/-! The code of the S-boxes, as `compile` allocates it for their circuits. It is written
-out (and `#guard` checks that it is what `compile` produces) so that the kernel, which
-evaluates the code in the proofs, does not have to run the allocator. -/
+/-! The code of the S-boxes: their circuits, with the inversions moved through the
+gates, in the registers besides the working space's base `r3` and the frame pointer
+`r11`, in an order found by a search for one with few stores and loads. The proofs
+check it against the circuits on all 64 inputs. -/
 
 /-- The code of S-box 1. -/
 def sboxCode0 : List Instr := [
-  .dp .bic .r0 .r9 (.reg .r5), .dp .eor .r1 .r6 (.reg .r0), .dp .orr .r2 .r7 (.reg .r4),
-  .dp .eor .r10 .r9 (.reg .r7), .dp .and .r11 .r2 (.reg .r10), .dp .eor .r12 .r6 (.reg .r11),
-  .dp .bic .lr .r12 (.reg .r1), .str .r8 .r3 0, .dp .eor .r8 .r5 (.reg .r4), .str .r2 .r3 4,
-  .dp .eor .r2 .r7 (.reg .r8), .dp .bic .r2 .r1 (.reg .r2), .dp .orr .r11 .r4 (.reg .r11),
-  .dp .eor .r2 .r2 (.reg .r11), .dp .bic .r11 .r2 (.reg .lr), .dp .orr .r4 .r9 (.reg .r4),
-  .str .r11 .r3 8, .dp .orr .r11 .r2 (.reg .r4), .dp .bic .r12 .r5 (.reg .r12), .str .r5 .r3 12,
-  .dp .eor .r5 .r11 (.reg .r12), .dp .bic .r6 .r6 (.reg .r4), .dp .eor .r6 .r12 (.reg .r6),
-  .dp .bic .r10 .r8 (.reg .r10), .dp .orr .r6 .r6 (.reg .r10), .dp .bic .r7 .r7 (.reg .r0),
-  .dp .eor .r0 .r1 (.reg .r11), .dp .bic .r0 .r0 (.reg .r7), .ldr .r7 .r3 4,
-  .dp .and .r2 .r7 (.reg .r2), .dp .eor .r2 .r0 (.reg .r2), .ldr .r10 .r3 0,
-  .dp .bic .r5 .r5 (.reg .r10), .dp .eor .r5 .r5 (.reg .r2), .dp .eor .r0 .r8 (.reg .r0),
-  .dp .orr .r12 .r12 (.reg .r0), .dp .eor .r12 .r7 (.reg .r12), .dp .eor .r9 .r9 (.reg .r12),
-  .dp .eor .r2 .r2 (.reg .r9), .dp .orr .lr .lr (.reg .r10), .dp .eor .lr .lr (.reg .r2),
-  .dp .eor .r7 .r7 (.reg .r11), .dp .orr .r7 .r6 (.reg .r7), .dp .eor .r7 .r9 (.reg .r7),
-  .dp .bic .r8 .r2 (.reg .r8), .dp .eor .r8 .r7 (.reg .r8), .ldr .r2 .r3 8,
-  .dp .orr .r11 .r2 (.reg .r10), .dp .eor .r11 .r11 (.reg .r8), .ldr .r8 .r3 12,
-  .dp .orr .r8 .r8 (.reg .r1), .dp .bic .r8 .r8 (.reg .r7), .dp .and .r2 .r2 (.reg .r9),
-  .dp .eor .r8 .r8 (.reg .r2), .dp .orr .r8 .r8 (.reg .r10), .dp .eor .r8 .r8 (.reg .r6),
-  .mvn .r5 (.reg .r5), .mvn .r11 (.reg .r11), .mvn .lr (.reg .lr)]
+  .str .r8 .r3 0, .dp .orr .lr .r7 (.reg .r4), .dp .bic .r2 .r9 (.reg .r5),
+  .dp .bic .r8 .r7 (.reg .r2), .dp .eor .r1 .r9 (.reg .r7), .dp .and .r10 .lr (.reg .r1),
+  .dp .eor .r2 .r6 (.reg .r2), .dp .eor .r0 .r5 (.reg .r4), .dp .eor .r7 .r7 (.reg .r0),
+  .dp .bic .r12 .r2 (.reg .r7), .dp .eor .r7 .r6 (.reg .r10), .dp .orr .r10 .r4 (.reg .r10),
+  .dp .eor .r12 .r12 (.reg .r10), .dp .orr .r10 .r9 (.reg .r4), .dp .bic .r6 .r6 (.reg .r10),
+  .dp .orr .r4 .r12 (.reg .r10), .dp .bic .r10 .r5 (.reg .r7), .dp .orr .r5 .r5 (.reg .r2),
+  .dp .bic .r1 .r0 (.reg .r1), .dp .eor .r6 .r10 (.reg .r6), .dp .bic .r7 .r7 (.reg .r2),
+  .dp .orr .r1 .r6 (.reg .r1), .dp .eor .r6 .r2 (.reg .r4), .dp .eor .r2 .lr (.reg .r4),
+  .dp .bic .r6 .r6 (.reg .r8), .dp .eor .r8 .r4 (.reg .r10), .dp .eor .r4 .r0 (.reg .r6),
+  .dp .orr .r4 .r10 (.reg .r4), .ldr .r10 .r3 0, .dp .bic .r8 .r8 (.reg .r10),
+  .dp .eor .r4 .lr (.reg .r4), .dp .and .lr .lr (.reg .r12), .dp .eor .r9 .r9 (.reg .r4),
+  .dp .eor .lr .r6 (.reg .lr), .dp .orr .r6 .r1 (.reg .r2), .dp .eor .r4 .r9 (.reg .r6),
+  .dp .eor .r2 .lr (.reg .r9), .dp .bic .r12 .r12 (.reg .r7), .dp .orr .r6 .r7 (.reg .r10),
+  .dp .bic .r0 .r2 (.reg .r0), .dp .bic .r5 .r5 (.reg .r4), .dp .and .r9 .r12 (.reg .r9),
+  .dp .eor .r0 .r4 (.reg .r0), .dp .orr .r12 .r12 (.reg .r10), .dp .eor .r7 .r5 (.reg .r9),
+  .dp .eor .r4 .r12 (.reg .r0), .dp .eor .r8 .r8 (.reg .lr), .dp .orr .r7 .r7 (.reg .r10),
+  .dp .eor .lr .r6 (.reg .r2), .dp .eor .r10 .r7 (.reg .r1), .mvn .r8 (.reg .r8),
+  .mvn .r4 (.reg .r4), .mvn .lr (.reg .lr)]
 
 /-- The code of S-box 2. -/
 def sboxCode1 : List Instr := [
-  .dp .eor .r0 .r8 (.reg .r5), .dp .bic .r1 .r9 (.reg .r4), .dp .bic .r1 .r5 (.reg .r1),
-  .dp .orr .r2 .r8 (.reg .r1), .dp .bic .r10 .r0 (.reg .r4), .dp .and .r11 .r9 (.reg .r0),
-  .dp .eor .r5 .r5 (.reg .r11), .dp .bic .r11 .r5 (.reg .r10), .dp .and .r12 .r7 (.reg .r4),
-  .dp .eor .r1 .r1 (.reg .r10), .dp .and .r1 .r2 (.reg .r1), .dp .bic .r10 .r1 (.reg .r12),
-  .dp .and .lr .r7 (.reg .r1), .dp .eor .r9 .lr (.reg .r9), .dp .eor .r4 .r4 (.reg .r0),
-  .str .r11 .r3 0, .dp .bic .r11 .r4 (.reg .r12), .str .r0 .r3 4, .dp .eor .r0 .r9 (.reg .r11),
-  .dp .bic .r10 .r6 (.reg .r10), .dp .eor .r10 .r10 (.reg .r0), .dp .bic .r8 .r8 (.reg .r11),
-  .dp .eor .r5 .r5 (.reg .r8), .dp .orr .r9 .r9 (.reg .r5), .dp .eor .r7 .r7 (.reg .r4),
-  .dp .eor .r9 .r9 (.reg .r7), .dp .bic .r11 .r2 (.reg .r6), .dp .eor .r11 .r11 (.reg .r9),
-  .dp .eor .lr .lr (.reg .r8), .dp .orr .r7 .r7 (.reg .lr), .dp .eor .r2 .r2 (.reg .r0),
-  .dp .bic .r12 .r2 (.reg .r12), .dp .eor .lr .r7 (.reg .r12), .dp .eor .r1 .r1 (.reg .r0),
-  .dp .eor .r9 .r9 (.reg .r1), .dp .bic .r12 .r9 (.reg .r12), .ldr .r9 .r3 4,
-  .dp .and .r9 .r9 (.reg .r7), .dp .eor .r12 .r12 (.reg .r9), .dp .orr .r9 .r12 (.reg .r6),
-  .dp .eor .r9 .r9 (.reg .lr), .dp .bic .r12 .r12 (.reg .r5), .dp .bic .r4 .r2 (.reg .r4),
-  .dp .eor .r12 .r12 (.reg .r4), .ldr .r4 .r3 0, .dp .orr .r4 .r4 (.reg .r6),
-  .dp .eor .r4 .r4 (.reg .r12), .mvn .r4 (.reg .r4), .mvn .r9 (.reg .r9), .mvn .r10 (.reg .r10),
-  .mvn .r11 (.reg .r11)]
+  .dp .eor .r10 .r8 (.reg .r5), .dp .and .r2 .r7 (.reg .r4), .dp .eor .r0 .r4 (.reg .r10),
+  .str .r0 .r3 0, .dp .bic .lr .r9 (.reg .r4), .dp .and .r12 .r9 (.reg .r10),
+  .dp .bic .r4 .r10 (.reg .r4), .dp .bic .r1 .r5 (.reg .lr), .dp .eor .lr .r7 (.reg .r0),
+  .dp .bic .r0 .r0 (.reg .r2), .dp .eor .r5 .r5 (.reg .r12), .dp .bic .r12 .r8 (.reg .r0),
+  .dp .orr .r8 .r8 (.reg .r1), .dp .eor .r1 .r1 (.reg .r4), .dp .bic .r4 .r5 (.reg .r4),
+  .dp .and .r1 .r8 (.reg .r1), .dp .eor .r5 .r5 (.reg .r12), .dp .and .r7 .r7 (.reg .r1),
+  .dp .eor .r9 .r7 (.reg .r9), .dp .eor .r12 .r7 (.reg .r12), .dp .bic .r7 .r1 (.reg .r2),
+  .dp .eor .r0 .r9 (.reg .r0), .dp .eor .r1 .r1 (.reg .r0), .dp .orr .r12 .lr (.reg .r12),
+  .dp .and .r10 .r10 (.reg .r12), .dp .orr .r9 .r9 (.reg .r5), .dp .eor .r9 .r9 (.reg .lr),
+  .dp .bic .r7 .r6 (.reg .r7), .dp .eor .r1 .r9 (.reg .r1), .dp .orr .r4 .r4 (.reg .r6),
+  .dp .eor .lr .r8 (.reg .r0), .dp .bic .r2 .lr (.reg .r2), .dp .eor .r7 .r7 (.reg .r0),
+  .ldr .r0 .r3 0, .dp .bic .lr .lr (.reg .r0), .dp .bic .r0 .r8 (.reg .r6),
+  .dp .bic .r8 .r1 (.reg .r2), .dp .eor .r12 .r12 (.reg .r2), .dp .eor .r2 .r8 (.reg .r10),
+  .dp .bic .r5 .r2 (.reg .r5), .dp .orr .r1 .r2 (.reg .r6), .dp .eor .r8 .r5 (.reg .lr),
+  .dp .eor .r2 .r4 (.reg .r8), .dp .eor .r0 .r0 (.reg .r9), .dp .eor .r6 .r1 (.reg .r12),
+  .mvn .r2 (.reg .r2), .mvn .r6 (.reg .r6), .mvn .r7 (.reg .r7), .mvn .r0 (.reg .r0)]
 
 /-- The code of S-box 3. -/
 def sboxCode2 : List Instr := [
-  .dp .bic .r0 .r9 (.reg .r8), .dp .eor .r1 .r7 (.reg .r4), .dp .orr .r2 .r0 (.reg .r1),
-  .dp .eor .r10 .r6 (.reg .r4), .dp .bic .r11 .r10 (.reg .r9), .dp .eor .r12 .r2 (.reg .r11),
-  .dp .eor .lr .r8 (.reg .r1), .str .r0 .r3 0, .dp .bic .r0 .lr (.reg .r4),
-  .dp .eor .r2 .r2 (.reg .r0), .dp .bic .r0 .r12 (.reg .r2), .str .r0 .r3 4,
-  .dp .and .r0 .r4 (.reg .r12), .dp .orr .r0 .r6 (.reg .r0), .dp .and .r0 .r9 (.reg .r0),
-  .dp .eor .r0 .lr (.reg .r0), .str .lr .r3 8, .dp .bic .lr .r12 (.reg .r5),
-  .dp .eor .lr .lr (.reg .r0), .dp .and .r1 .r1 (.reg .r10), .dp .eor .r10 .r9 (.reg .r6),
-  .str .lr .r3 12, .dp .eor .lr .r2 (.reg .r10), .dp .orr .lr .r7 (.reg .lr),
-  .dp .bic .lr .lr (.reg .r1), .dp .orr .r11 .r11 (.reg .r10), .dp .bic .r10 .r0 (.reg .r11),
-  .dp .and .r4 .r6 (.reg .r4), .dp .bic .r1 .r4 (.reg .r8), .dp .eor .r10 .r10 (.reg .r1),
-  .dp .and .r2 .r2 (.reg .r10), .ldr .r1 .r3 8, .dp .orr .r4 .r1 (.reg .r4),
-  .dp .bic .r4 .r4 (.reg .r2), .dp .eor .r9 .r9 (.reg .r4), .dp .and .lr .lr (.reg .r5),
-  .dp .eor .lr .lr (.reg .r9), .dp .bic .r8 .r12 (.reg .r8), .dp .bic .r7 .r8 (.reg .r7),
-  .dp .eor .r1 .r1 (.reg .r7), .dp .eor .r11 .r11 (.reg .r1), .ldr .r7 .r3 4,
-  .dp .bic .r7 .r5 (.reg .r7), .dp .eor .r7 .r7 (.reg .r11), .dp .bic .r6 .r6 (.reg .r12),
-  .dp .eor .r0 .r0 (.reg .r6), .dp .bic .r1 .r1 (.reg .r0), .ldr .r0 .r3 0,
-  .dp .eor .r0 .r0 (.reg .r9), .dp .eor .r1 .r1 (.reg .r0), .dp .orr .r10 .r10 (.reg .r5),
-  .dp .eor .r10 .r10 (.reg .r1), .ldr .r1 .r3 12, .mvn .r10 (.reg .r10), .mvn .r7 (.reg .r7)]
+  .dp .eor .r0 .r7 (.reg .r4), .dp .bic .r12 .r9 (.reg .r8), .str .r12 .r3 0,
+  .dp .eor .r2 .r8 (.reg .r0), .dp .orr .lr .r12 (.reg .r0), .dp .eor .r12 .r9 (.reg .r6),
+  .dp .eor .r10 .r6 (.reg .r4), .dp .bic .r1 .r2 (.reg .r4), .dp .and .r0 .r0 (.reg .r10),
+  .dp .bic .r10 .r10 (.reg .r9), .dp .eor .r1 .lr (.reg .r1), .dp .eor .lr .lr (.reg .r10),
+  .dp .orr .r10 .r10 (.reg .r12), .dp .eor .r12 .r1 (.reg .r12), .dp .orr .r12 .r7 (.reg .r12),
+  .dp .bic .r0 .r12 (.reg .r0), .dp .bic .r12 .lr (.reg .r8), .dp .bic .r12 .r12 (.reg .r7),
+  .dp .and .r7 .r4 (.reg .lr), .dp .and .r4 .r6 (.reg .r4), .dp .orr .r7 .r6 (.reg .r7),
+  .dp .and .r7 .r9 (.reg .r7), .dp .bic .r8 .r4 (.reg .r8), .dp .eor .r7 .r2 (.reg .r7),
+  .dp .eor .r12 .r2 (.reg .r12), .dp .orr .r2 .r2 (.reg .r4), .dp .and .r4 .r0 (.reg .r5),
+  .dp .bic .r0 .r7 (.reg .r10), .dp .eor .r0 .r0 (.reg .r8), .dp .bic .r8 .lr (.reg .r1),
+  .dp .and .r1 .r1 (.reg .r0), .dp .bic .r8 .r5 (.reg .r8), .dp .bic .r2 .r2 (.reg .r1),
+  .dp .eor .r9 .r9 (.reg .r2), .dp .eor .r1 .r4 (.reg .r9), .dp .bic .r4 .r6 (.reg .lr),
+  .dp .bic .r2 .lr (.reg .r5), .dp .eor .r6 .r10 (.reg .r12), .dp .eor .r10 .r7 (.reg .r4),
+  .dp .bic .r4 .r12 (.reg .r10), .dp .eor .r8 .r8 (.reg .r6), .ldr .r10 .r3 0,
+  .dp .eor .lr .r10 (.reg .r9), .dp .orr .r0 .r0 (.reg .r5), .dp .eor .r7 .r2 (.reg .r7),
+  .dp .eor .r12 .r4 (.reg .lr), .dp .eor .r2 .r0 (.reg .r12), .mvn .r2 (.reg .r2),
+  .mvn .r8 (.reg .r8)]
 
 /-- The code of S-box 4. -/
 def sboxCode3 : List Instr := [
-  .dp .eor .r9 .r9 (.reg .r7), .dp .eor .r7 .r7 (.reg .r5), .dp .orr .r0 .r8 (.reg .r6),
-  .dp .eor .r0 .r5 (.reg .r0), .dp .bic .r0 .r7 (.reg .r0), .dp .bic .r1 .r7 (.reg .r8),
-  .dp .eor .r2 .r6 (.reg .r1), .dp .orr .r10 .r9 (.reg .r2), .dp .bic .r10 .r10 (.reg .r0),
-  .dp .eor .r11 .r8 (.reg .r10), .dp .and .r2 .r2 (.reg .r11), .dp .bic .r7 .r7 (.reg .r2),
-  .dp .eor .r9 .r9 (.reg .r11), .dp .bic .r7 .r9 (.reg .r7), .dp .eor .r0 .r0 (.reg .r7),
-  .dp .eor .r8 .r8 (.reg .r6), .dp .orr .r5 .r5 (.reg .r1), .dp .eor .r9 .r9 (.reg .r5),
-  .dp .bic .r5 .r9 (.reg .r8), .dp .eor .r10 .r10 (.reg .r5), .dp .bic .r5 .r4 (.reg .r0),
-  .dp .eor .r5 .r5 (.reg .r10), .dp .bic .r1 .r0 (.reg .r4), .dp .eor .r1 .r1 (.reg .r10),
-  .dp .eor .r0 .r0 (.reg .r10), .dp .orr .r0 .r0 (.reg .r8), .dp .bic .r2 .r0 (.reg .r2),
-  .dp .eor .r9 .r9 (.reg .r2), .dp .orr .r2 .r11 (.reg .r4), .dp .eor .r2 .r2 (.reg .r9),
-  .dp .and .r4 .r4 (.reg .r11), .dp .eor .r4 .r4 (.reg .r9), .mvn .r4 (.reg .r4),
-  .mvn .r2 (.reg .r2), .mvn .r1 (.reg .r1)]
+  .dp .eor .r10 .r7 (.reg .r5), .dp .orr .r2 .r8 (.reg .r6), .dp .eor .lr .r9 (.reg .r7),
+  .dp .eor .r7 .r5 (.reg .r2), .dp .bic .r0 .r10 (.reg .r7), .dp .bic .r2 .r10 (.reg .r8),
+  .dp .eor .r1 .r6 (.reg .r2), .dp .orr .r9 .lr (.reg .r1), .dp .bic .r12 .r9 (.reg .r0),
+  .dp .eor .r9 .r8 (.reg .r12), .dp .and .r1 .r1 (.reg .r9), .dp .bic .r10 .r10 (.reg .r1),
+  .dp .eor .r7 .lr (.reg .r9), .dp .bic .lr .r7 (.reg .r10), .dp .eor .lr .r0 (.reg .lr),
+  .dp .eor .r10 .r8 (.reg .r6), .dp .orr .r5 .r5 (.reg .r2), .dp .eor .r5 .r7 (.reg .r5),
+  .dp .bic .r6 .r5 (.reg .r10), .dp .eor .r2 .r12 (.reg .r6), .dp .bic .r8 .r4 (.reg .lr),
+  .dp .eor .r0 .r8 (.reg .r2), .dp .bic .r12 .lr (.reg .r4), .dp .eor .r7 .r12 (.reg .r2),
+  .dp .eor .r6 .lr (.reg .r2), .dp .orr .r6 .r6 (.reg .r10), .dp .bic .r12 .r6 (.reg .r1),
+  .dp .eor .r12 .r5 (.reg .r12), .dp .orr .lr .r9 (.reg .r4), .dp .eor .r6 .lr (.reg .r12),
+  .dp .and .r10 .r4 (.reg .r9), .dp .eor .r2 .r10 (.reg .r12), .mvn .r2 (.reg .r2),
+  .mvn .r6 (.reg .r6), .mvn .r7 (.reg .r7)]
 
 /-- The code of S-box 5. -/
 def sboxCode4 : List Instr := [
-  .dp .orr .r0 .r9 (.reg .r7), .dp .bic .r1 .r0 (.reg .r4), .dp .eor .r2 .r9 (.reg .r1),
-  .dp .eor .r10 .r7 (.reg .r2), .dp .orr .r11 .r6 (.reg .r10), .dp .bic .r1 .r1 (.reg .r6),
-  .dp .eor .r7 .r7 (.reg .r1), .dp .and .r1 .r5 (.reg .r7), .dp .orr .r10 .r9 (.reg .r10),
-  .dp .eor .r1 .r1 (.reg .r10), .dp .eor .r1 .r6 (.reg .r1), .dp .eor .r4 .r4 (.reg .r1),
-  .dp .orr .r12 .r2 (.reg .r4), .dp .and .lr .r5 (.reg .r12), .str .r0 .r3 0,
-  .dp .eor .r0 .r2 (.reg .lr), .str .r2 .r3 4, .dp .and .r2 .r6 (.reg .r10),
-  .dp .eor .r0 .r0 (.reg .r2), .dp .bic .r12 .r12 (.reg .r9), .dp .eor .r2 .r7 (.reg .r12),
-  .dp .eor .r5 .r5 (.reg .r11), .dp .bic .r2 .r5 (.reg .r2), .dp .orr .r2 .r2 (.reg .r8),
-  .dp .eor .r2 .r2 (.reg .r1), .dp .bic .r1 .r7 (.reg .lr), .dp .eor .r12 .r12 (.reg .r5),
-  .dp .orr .r12 .r0 (.reg .r12), .dp .bic .r12 .r12 (.reg .r1), .dp .bic .r1 .r11 (.reg .r12),
-  .dp .and .r4 .r4 (.reg .r12), .dp .eor .r5 .r5 (.reg .r4), .dp .and .r10 .r7 (.reg .r10),
-  .dp .orr .r10 .r5 (.reg .r10), .dp .eor .lr .lr (.reg .r10), .dp .and .lr .lr (.reg .r8),
-  .dp .eor .lr .lr (.reg .r0), .ldr .r0 .r3 0, .dp .eor .r9 .r9 (.reg .r0),
-  .dp .eor .r12 .r12 (.reg .r9), .dp .and .r6 .r6 (.reg .r5), .dp .eor .r12 .r12 (.reg .r6),
-  .dp .orr .r1 .r1 (.reg .r8), .dp .eor .r1 .r1 (.reg .r12), .dp .eor .r7 .r11 (.reg .r7),
-  .dp .bic .r7 .r7 (.reg .r12), .ldr .r12 .r3 4, .dp .eor .r12 .r12 (.reg .r5),
-  .dp .eor .r7 .r7 (.reg .r12), .dp .and .r11 .r11 (.reg .r8), .dp .eor .r11 .r11 (.reg .r7),
-  .mvn .r2 (.reg .r2)]
+  .dp .orr .r1 .r9 (.reg .r7), .dp .bic .r10 .r1 (.reg .r4), .dp .eor .r2 .r9 (.reg .r10),
+  .str .r2 .r3 0, .dp .eor .r0 .r7 (.reg .r2), .dp .bic .r12 .r10 (.reg .r6),
+  .dp .eor .lr .r7 (.reg .r12), .dp .orr .r10 .r9 (.reg .r0), .dp .orr .r7 .r6 (.reg .r0),
+  .dp .and .r12 .r5 (.reg .lr), .dp .eor .r12 .r12 (.reg .r10), .dp .eor .r0 .r5 (.reg .r7),
+  .dp .eor .r12 .r6 (.reg .r12), .dp .eor .r1 .r9 (.reg .r1), .str .r1 .r3 4,
+  .dp .eor .r1 .r4 (.reg .r12), .dp .orr .r4 .r2 (.reg .r1), .dp .bic .r9 .r4 (.reg .r9),
+  .dp .and .r4 .r5 (.reg .r4), .dp .and .r5 .r6 (.reg .r10), .dp .eor .r2 .r2 (.reg .r4),
+  .dp .eor .r2 .r2 (.reg .r5), .dp .and .r10 .lr (.reg .r10), .dp .eor .r5 .lr (.reg .r9),
+  .dp .bic .r5 .r0 (.reg .r5), .dp .orr .r5 .r5 (.reg .r8), .dp .eor .r9 .r9 (.reg .r0),
+  .dp .orr .r9 .r2 (.reg .r9), .dp .eor .r5 .r5 (.reg .r12), .dp .bic .r12 .lr (.reg .r4),
+  .dp .bic .r9 .r9 (.reg .r12), .dp .eor .r12 .r7 (.reg .lr), .dp .and .r1 .r1 (.reg .r9),
+  .ldr .lr .r3 4, .dp .eor .lr .r9 (.reg .lr), .dp .bic .r9 .r7 (.reg .r9),
+  .dp .eor .r1 .r0 (.reg .r1), .dp .and .r6 .r6 (.reg .r1), .dp .orr .r10 .r1 (.reg .r10),
+  .dp .orr .r9 .r9 (.reg .r8), .dp .eor .r10 .r4 (.reg .r10), .dp .and .r0 .r7 (.reg .r8),
+  .dp .eor .r6 .lr (.reg .r6), .dp .and .lr .r10 (.reg .r8), .dp .bic .r12 .r12 (.reg .r6),
+  .ldr .r8 .r3 0, .dp .eor .r10 .r8 (.reg .r1), .dp .eor .r8 .r12 (.reg .r10),
+  .dp .eor .r4 .r0 (.reg .r8), .dp .eor .r0 .r9 (.reg .r6), .dp .eor .lr .lr (.reg .r2),
+  .mvn .r5 (.reg .r5)]
 
 /-- The code of S-box 6. -/
 def sboxCode5 : List Instr := [
-  .dp .eor .r0 .r8 (.reg .r5), .dp .orr .r1 .r8 (.reg .r4), .dp .and .r1 .r9 (.reg .r1),
-  .dp .eor .r0 .r0 (.reg .r1), .dp .eor .r2 .r4 (.reg .r0), .dp .bic .r10 .r5 (.reg .r2),
-  .dp .and .r2 .r9 (.reg .r2), .dp .eor .r11 .r8 (.reg .r2), .dp .eor .r12 .r9 (.reg .r7),
-  .dp .orr .lr .r11 (.reg .r12), .str .r2 .r3 0, .dp .eor .r2 .r0 (.reg .lr), .str .r0 .r3 4,
-  .dp .and .r0 .r7 (.reg .r2), .str .r9 .r3 8, .dp .bic .r9 .r0 (.reg .r4),
-  .dp .orr .r11 .r10 (.reg .r11), .str .r10 .r3 12, .dp .eor .r10 .r9 (.reg .r11), .str .r9 .r3 16,
-  .dp .and .r9 .r10 (.reg .r6), .dp .eor .r9 .r9 (.reg .r2), .dp .eor .lr .r8 (.reg .lr),
-  .str .r9 .r3 20, .dp .bic .r9 .r4 (.reg .lr), .dp .eor .r7 .r7 (.reg .r9),
-  .dp .bic .r9 .r5 (.reg .r0), .dp .orr .r9 .r7 (.reg .r9), .dp .orr .r8 .r8 (.reg .r12),
-  .dp .eor .r10 .r10 (.reg .r8), .dp .orr .r1 .r1 (.reg .r9), .dp .eor .r10 .r10 (.reg .r1),
-  .ldr .r1 .r3 8, .dp .orr .r2 .r1 (.reg .r2), .dp .and .r11 .r11 (.reg .r2),
-  .dp .eor .r11 .r7 (.reg .r11), .ldr .r2 .r3 16, .dp .bic .r2 .r11 (.reg .r2), .ldr .r12 .r3 12,
-  .dp .orr .r12 .r12 (.reg .r6), .dp .eor .r12 .r12 (.reg .r2), .ldr .r2 .r3 4,
-  .dp .eor .r2 .r2 (.reg .r11), .dp .bic .r5 .r5 (.reg .r2), .dp .eor .lr .lr (.reg .r8),
-  .dp .eor .r5 .r5 (.reg .lr), .dp .orr .r5 .r5 (.reg .r6), .dp .eor .r5 .r5 (.reg .r10),
-  .ldr .r10 .r3 0, .dp .eor .r4 .r4 (.reg .r10), .dp .eor .r1 .r1 (.reg .r7),
-  .dp .and .r4 .r4 (.reg .r1), .dp .eor .r0 .r0 (.reg .lr), .dp .eor .r4 .r4 (.reg .r0),
-  .dp .bic .r9 .r9 (.reg .r6), .dp .eor .r9 .r9 (.reg .r4), .ldr .r4 .r3 20, .mvn .r5 (.reg .r5),
-  .mvn .r9 (.reg .r9)]
+  .str .r6 .r3 0, .dp .orr .r6 .r8 (.reg .r4), .dp .and .r1 .r9 (.reg .r6),
+  .dp .eor .r0 .r8 (.reg .r5), .dp .eor .r12 .r0 (.reg .r1), .dp .eor .r2 .r4 (.reg .r12),
+  .dp .and .lr .r9 (.reg .r2), .dp .eor .r6 .r9 (.reg .r7), .dp .eor .r10 .r8 (.reg .lr),
+  .dp .orr .r0 .r8 (.reg .r6), .str .r0 .r3 4, .dp .orr .r6 .r10 (.reg .r6),
+  .dp .eor .lr .r4 (.reg .lr), .dp .eor .r8 .r8 (.reg .r6), .dp .eor .r0 .r8 (.reg .r0),
+  .dp .eor .r6 .r12 (.reg .r6), .dp .bic .r8 .r4 (.reg .r8), .dp .eor .r8 .r7 (.reg .r8),
+  .dp .and .r4 .r7 (.reg .r6), .dp .eor .r7 .r9 (.reg .r8), .dp .and .lr .lr (.reg .r7),
+  .dp .eor .r7 .r4 (.reg .r0), .dp .eor .r7 .lr (.reg .r7), .dp .eor .lr .r2 (.reg .r12),
+  .dp .bic .lr .r4 (.reg .lr), .dp .orr .r9 .r9 (.reg .r6), .dp .bic .r4 .r5 (.reg .r4),
+  .dp .bic .r2 .r5 (.reg .r2), .dp .orr .r10 .r2 (.reg .r10), .dp .orr .r4 .r8 (.reg .r4),
+  .dp .and .r9 .r10 (.reg .r9), .dp .eor .r10 .lr (.reg .r10), .dp .eor .r8 .r8 (.reg .r9),
+  .dp .bic .lr .r8 (.reg .lr), .dp .orr .r9 .r1 (.reg .r4), .ldr .r1 .r3 4,
+  .dp .eor .r1 .r10 (.reg .r1), .dp .eor .r8 .r12 (.reg .r8), .ldr .r12 .r3 0,
+  .dp .and .r10 .r10 (.reg .r12), .dp .orr .r2 .r2 (.reg .r12), .dp .eor .r6 .r10 (.reg .r6),
+  .dp .bic .r10 .r5 (.reg .r8), .dp .bic .r5 .r4 (.reg .r12), .dp .eor .r4 .r1 (.reg .r9),
+  .dp .eor .r10 .r10 (.reg .r0), .dp .orr .r12 .r10 (.reg .r12), .dp .eor .r1 .r12 (.reg .r4),
+  .dp .eor .r7 .r5 (.reg .r7), .dp .eor .r12 .r2 (.reg .lr), .mvn .r1 (.reg .r1),
+  .mvn .r7 (.reg .r7)]
 
 /-- The code of S-box 7. -/
 def sboxCode6 : List Instr := [
-  .dp .eor .r0 .r6 (.reg .r5), .dp .eor .r1 .r7 (.reg .r0), .dp .and .r2 .r4 (.reg .r1),
-  .dp .and .r10 .r6 (.reg .r0), .dp .eor .r11 .r8 (.reg .r10), .dp .and .r12 .r2 (.reg .r11),
-  .dp .and .lr .r4 (.reg .r10), .str .r10 .r3 0, .dp .eor .r10 .r7 (.reg .lr), .str .r7 .r3 4,
-  .dp .orr .r7 .r11 (.reg .r10), .dp .eor .r0 .r4 (.reg .r0), .str .r4 .r3 8,
-  .dp .eor .r4 .r7 (.reg .r0), .str .r7 .r3 12, .dp .bic .r7 .r9 (.reg .r12),
-  .dp .eor .r7 .r7 (.reg .r4), .dp .bic .r1 .r5 (.reg .r1), .dp .orr .r4 .r11 (.reg .r1),
-  .dp .eor .r10 .r2 (.reg .r10), .dp .eor .r4 .r4 (.reg .r10), .dp .eor .r2 .r2 (.reg .r0),
-  .dp .bic .r6 .r6 (.reg .r2), .dp .bic .r0 .r11 (.reg .r6), .dp .eor .r5 .r5 (.reg .r10),
-  .dp .eor .r0 .r0 (.reg .r5), .dp .bic .r2 .r2 (.reg .lr), .dp .orr .r6 .r6 (.reg .r2),
-  .ldr .lr .r3 12, .dp .eor .lr .r8 (.reg .lr), .dp .and .lr .r0 (.reg .lr),
-  .dp .eor .lr .r6 (.reg .lr), .dp .and .r5 .lr (.reg .r9), .dp .eor .r5 .r5 (.reg .r0),
-  .ldr .r10 .r3 4, .dp .bic .r11 .r11 (.reg .r10), .dp .orr .r2 .r2 (.reg .r11), .ldr .r11 .r3 0,
-  .dp .orr .r11 .r11 (.reg .r0), .dp .and .r2 .r2 (.reg .r11), .dp .eor .lr .lr (.reg .r2),
-  .dp .eor .r1 .r1 (.reg .r6), .ldr .r6 .r3 8, .dp .and .r6 .r6 (.reg .r1),
-  .dp .orr .r12 .r12 (.reg .r6), .dp .eor .r2 .r2 (.reg .r12), .dp .bic .r6 .r2 (.reg .r9),
-  .dp .eor .r6 .r6 (.reg .r4), .dp .and .r8 .r8 (.reg .r12), .dp .eor .r8 .r8 (.reg .r4),
-  .dp .eor .r2 .r2 (.reg .r8), .dp .orr .lr .lr (.reg .r9), .dp .eor .lr .lr (.reg .r2),
-  .mvn .lr (.reg .lr)]
+  .str .r9 .r3 0, .dp .eor .r0 .r6 (.reg .r5), .dp .and .r9 .r6 (.reg .r0),
+  .dp .eor .r12 .r8 (.reg .r9), .dp .eor .r10 .r7 (.reg .r0), .dp .and .r9 .r4 (.reg .r9),
+  .dp .eor .r2 .r4 (.reg .r0), .dp .eor .r1 .r7 (.reg .r9), .dp .and .lr .r4 (.reg .r10),
+  .dp .bic .r0 .r12 (.reg .r7), .dp .eor .r7 .lr (.reg .r2), .dp .bic .r9 .r7 (.reg .r9),
+  .dp .bic .r6 .r6 (.reg .r7), .dp .orr .r7 .r12 (.reg .r1), .dp .bic .r10 .r5 (.reg .r10),
+  .dp .eor .r1 .lr (.reg .r1), .dp .orr .r0 .r9 (.reg .r0), .dp .orr .r9 .r6 (.reg .r9),
+  .dp .bic .r6 .r12 (.reg .r6), .dp .eor .r5 .r5 (.reg .r1), .dp .eor .r5 .r6 (.reg .r5),
+  .dp .eor .r6 .r8 (.reg .r7), .dp .eor .r7 .r7 (.reg .r2), .dp .eor .r2 .r10 (.reg .r9),
+  .dp .orr .r10 .r12 (.reg .r10), .dp .and .r2 .r4 (.reg .r2), .dp .eor .r4 .r12 (.reg .r8),
+  .dp .orr .r4 .r4 (.reg .r5), .dp .and .r6 .r5 (.reg .r6), .dp .and .lr .lr (.reg .r12),
+  .dp .eor .r6 .r9 (.reg .r6), .ldr .r12 .r3 0, .dp .bic .r9 .r12 (.reg .lr),
+  .dp .orr .r2 .lr (.reg .r2), .dp .and .lr .r8 (.reg .r2), .dp .and .r0 .r0 (.reg .r4),
+  .dp .eor .r8 .r10 (.reg .r1), .dp .and .r4 .r6 (.reg .r12), .dp .eor .r10 .r0 (.reg .r2),
+  .dp .eor .r2 .lr (.reg .r8), .dp .eor .r2 .r10 (.reg .r2), .dp .bic .r10 .r10 (.reg .r12),
+  .dp .eor .r6 .r6 (.reg .r0), .dp .eor .r5 .r4 (.reg .r5), .dp .eor .r1 .r10 (.reg .r8),
+  .dp .orr .r4 .r6 (.reg .r12), .dp .eor .r6 .r4 (.reg .r2), .dp .eor .r0 .r9 (.reg .r7),
+  .mvn .r6 (.reg .r6)]
 
 /-- The code of S-box 8. -/
 def sboxCode7 : List Instr := [
-  .dp .bic .r0 .r7 (.reg .r8), .dp .bic .r1 .r5 (.reg .r7), .dp .eor .r1 .r6 (.reg .r1),
-  .dp .and .r2 .r9 (.reg .r1), .dp .bic .r10 .r2 (.reg .r0), .dp .bic .r11 .r8 (.reg .r1),
-  .dp .orr .r12 .r9 (.reg .r11), .dp .bic .lr .r8 (.reg .r7), .dp .eor .lr .r5 (.reg .lr),
-  .str .r6 .r3 0, .dp .and .r6 .r12 (.reg .lr), .dp .orr .r2 .r2 (.reg .r6),
-  .dp .eor .r6 .r6 (.reg .r1), .dp .bic .r7 .r7 (.reg .r12), .dp .eor .r6 .r6 (.reg .r7),
-  .dp .eor .r0 .r0 (.reg .r6), .dp .orr .r7 .r10 (.reg .r4), .dp .eor .r7 .r7 (.reg .r0),
-  .dp .eor .r0 .r9 (.reg .r0), .dp .bic .r12 .r5 (.reg .r0), .dp .eor .r6 .r8 (.reg .r6),
-  .dp .eor .r12 .r12 (.reg .r6), .dp .eor .r11 .r11 (.reg .r12), .dp .eor .r12 .r2 (.reg .r12),
-  .dp .bic .r8 .r12 (.reg .r8), .dp .eor .r5 .r5 (.reg .r0), .dp .eor .r8 .r8 (.reg .r5),
-  .dp .and .r2 .r2 (.reg .r4), .dp .eor .r2 .r2 (.reg .r8), .dp .eor .lr .lr (.reg .r11),
-  .ldr .r5 .r3 0, .dp .bic .r6 .r6 (.reg .r5), .dp .eor .r6 .lr (.reg .r6),
-  .dp .eor .r9 .r9 (.reg .r6), .dp .and .r9 .r9 (.reg .r4), .dp .eor .r9 .r9 (.reg .r11),
-  .dp .orr .lr .lr (.reg .r5), .dp .bic .r8 .r8 (.reg .lr), .dp .eor .r10 .r10 (.reg .r6),
-  .dp .eor .r8 .r8 (.reg .r10), .dp .orr .r8 .r8 (.reg .r4), .dp .eor .r8 .r8 (.reg .r11),
-  .mvn .r9 (.reg .r9), .mvn .r7 (.reg .r7), .mvn .r8 (.reg .r8)]
+  .dp .bic .r10 .r5 (.reg .r7), .dp .bic .r0 .r7 (.reg .r8), .dp .eor .r10 .r6 (.reg .r10),
+  .dp .bic .r1 .r8 (.reg .r10), .dp .orr .lr .r9 (.reg .r1), .dp .bic .r12 .r8 (.reg .r7),
+  .dp .eor .r2 .r5 (.reg .r12), .dp .bic .r12 .r7 (.reg .lr), .dp .and .lr .lr (.reg .r2),
+  .dp .eor .r7 .lr (.reg .r10), .dp .eor .r12 .r7 (.reg .r12), .dp .and .r7 .r9 (.reg .r10),
+  .dp .eor .r10 .r0 (.reg .r12), .dp .orr .lr .r7 (.reg .lr), .dp .bic .r7 .r7 (.reg .r0),
+  .dp .eor .r0 .r9 (.reg .r10), .dp .eor .r12 .r8 (.reg .r12), .dp .bic .r0 .r5 (.reg .r0),
+  .dp .eor .r0 .r0 (.reg .r12), .dp .eor .r1 .r1 (.reg .r0), .dp .eor .r2 .r2 (.reg .r1),
+  .dp .bic .r12 .r12 (.reg .r6), .dp .eor .r0 .lr (.reg .r0), .dp .bic .r8 .r0 (.reg .r8),
+  .dp .eor .r0 .r2 (.reg .r12), .dp .eor .r12 .r9 (.reg .r10), .dp .eor .r12 .r5 (.reg .r12),
+  .dp .eor .r5 .r7 (.reg .r0), .dp .eor .r12 .r8 (.reg .r12), .dp .orr .r6 .r2 (.reg .r6),
+  .dp .bic .r2 .r12 (.reg .r6), .dp .eor .r8 .r2 (.reg .r5), .dp .eor .r5 .r9 (.reg .r0),
+  .dp .and .r0 .r5 (.reg .r4), .dp .and .r5 .lr (.reg .r4), .dp .orr .r7 .r7 (.reg .r4),
+  .dp .orr .r8 .r8 (.reg .r4), .dp .eor .r4 .r7 (.reg .r10), .dp .eor .r12 .r5 (.reg .r12),
+  .dp .eor .r7 .r0 (.reg .r1), .dp .eor .r2 .r8 (.reg .r1), .mvn .r7 (.reg .r7),
+  .mvn .r4 (.reg .r4), .mvn .r2 (.reg .r2)]
 
 /-- Each S-box's code and the registers of its outputs. -/
 def sboxCompiled : Nat → List Instr × List Reg
-  | 0 => (sboxCode0, [.r8, .r5, .r11, .lr])
-  | 1 => (sboxCode1, [.r4, .r9, .r10, .r11])
-  | 2 => (sboxCode2, [.r1, .r10, .lr, .r7])
-  | 3 => (sboxCode3, [.r4, .r2, .r1, .r5])
-  | 4 => (sboxCode4, [.lr, .r2, .r11, .r1])
-  | 5 => (sboxCode5, [.r4, .r12, .r5, .r9])
-  | 6 => (sboxCode6, [.r7, .r5, .lr, .r6])
-  | _ => (sboxCode7, [.r9, .r2, .r7, .r8])
-
-#guard (List.range 8).all fun j =>
-  let c := compile base (box j) inRegs (outputs j) freeRegs (List.range spills)
-  c.2.2 && (c.1, c.2.1) == sboxCompiled j
+  | 0 => (sboxCode0, [.r10, .r8, .r4, .lr])
+  | 1 => (sboxCode1, [.r2, .r6, .r7, .r0])
+  | 2 => (sboxCode2, [.r7, .r2, .r1, .r8])
+  | 3 => (sboxCode3, [.r2, .r6, .r7, .r0])
+  | 4 => (sboxCode4, [.lr, .r5, .r4, .r0])
+  | 5 => (sboxCode5, [.r6, .r12, .r1, .r7])
+  | 6 => (sboxCode6, [.r0, .r5, .r6, .r1])
+  | _ => (sboxCode7, [.r7, .r12, .r4, .r2])
 
 def sboxCode (j : Nat) : List Instr := (sboxCompiled j).1
 
@@ -413,7 +402,7 @@ def swapBits (a b t m : Reg) (s : Nat) : List Instr :=
   [.dp .eor t b (.shifted a .lsr s), .dp .and t t (.reg m), .dp .eor b b (.reg t),
    .dp .eor a a (.shifted t .ror (32 - s))]
 
-def groupRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11]
+def groupRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr]
 def groupReg (k : Nat) : Reg := groupRegs.getD k .r4
 
 /-- The stages `ds` (the distance between a pair's words, in words of the
@@ -437,10 +426,20 @@ def transpose : List Instr :=
   (List.range 2).flatMap (fun h => (List.range 4).flatMap fun g =>
     group 8 [(4, .r0), (2, .r1), (1, .r2)] (fun k => 32 * h + 8 * g + k) 1)
 
-/-- A call of `vg_triple_des_transpose`, the transposition as a function of
-its own, which every bitsliced function calls twice a batch, so that its
-code is in the crate once. It uses no stack and leaves `lr` as it was. -/
-def transposeCall : Prog isa := .call "vg_triple_des_transpose" (.block transpose)
+/-- The word of the working space that keeps the return address of the
+transposition as a function: word 7, a word of the spills, which hold nothing
+between the passes (`Proof/TripleDes/Arm/Bitsliced/Transpose.lean` checks that
+no instruction of the transposition stores to it). -/
+def transposeLrOff : Nat := 28
+
+/-- `vg_triple_des_transpose`: the transposition as a function of its own,
+which every bitsliced function calls twice a batch, so that its code is in
+the crate once. It uses no stack. -/
+def transposeFn : Prog isa :=
+  .seq (.block [.str .lr base transposeLrOff]) (.seq (.block transpose) (.block [.ldr .lr base transposeLrOff]))
+
+/-- A call of the transposition. -/
+def transposeCall : Prog isa := .call "vg_triple_des_transpose" transposeFn
 
 /-! ## Batches -/
 

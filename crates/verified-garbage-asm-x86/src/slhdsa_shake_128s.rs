@@ -20,13 +20,13 @@
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tcJCCLdCQU8w9vDvMPf4tgDAAA8w9vThDzD3+LgAwAAPMPb04g8w9/i6AMAADzD2+LoAwAAPMPf4vgDAAA8w9vi6AMAADzD3+L4A4AAPMPb4ugDAAA8w9/i2ANAADzD2+LoAwAAPMPf4uAFwAA8w9vi6AMAADzD3+L4A0AAPMPb4ugDAAA8w9/iyAgAADzD2+LoAwAAPMPf4tgDgAA8w9vi6AMAADzD3+LwCgAALgAAAAAiYPgCgAAiYPoCgAAvgYAAACJ8A/IiYPwDAAAuAAAAACJg/QMAACLg+gKAAAPyImD+AwAAIuD4AoAAA/IiYP8DAAAifAPyImD8A4AALgAAAAAiYP0DgAAi4PoCgAAD8iJg/gOAACLg+AKAAAPyImD/A4AAInwD8iJg3ANAAC4AAAAAImDdA0AAIuD6AoAAA/IiYN4DQAAi4PgCgAAD8iJg3wNAACJ8A/IiYOQFwAAuAAAAACJg5QXAACLg+gKAAAPyImDmBcAAIuD4AoAAA/IiYOcFwAAifAPyImD8A0AALgAAAAAiYP0DQAAi4PoCgAAD8iJg/gNAACLg+AKAAAPyImD/A0AAInwD8iJgzAgAAC4AAAAAImDNCAAAIuD6AoAAA/IiYM4IAAAi4PgCgAAD8iJgzwgAACJ8A/IiYNwDgAAuAAAAACJg3QOAACLg+gKAAAPyImDeA4AAIuD4AoAAA/IiYN8DgAAifAPyImD0CgAALgAAAAAiYPUKAAAi4PoCgAAD8iJg9goAACLg+AKAAAPyImD3CgAAInYBaB9AAC5AAAAQFFQ"
+        r#".base64 "VYnljWQk5PYEJACLRCQkiUQkBItEJCiJRCQIi0QkLIlEJAyLRCQwiUQkEFNWV1eLXCQgi3QkFPMPbw7zD3+LYAwAAPMPb04Q8w9/i4AMAADzD29OIPMPf4ugDAAA8w9vi6AMAADzD3+L4AwAAPMPb4ugDAAA8w9/i+AOAADzD2+LoAwAAPMPf4tgDQAA8w9vi6AMAADzD3+LgBcAAPMPb4ugDAAA8w9/i+ANAADzD2+LoAwAAPMPf4sgIAAA8w9vi6AMAADzD3+LYA4AAPMPb4ugDAAA8w9/i8AoAAC4AAAAAImD4AoAAImD6AoAAL4GAAAAifAPyImD8AwAALgAAAAAiYP0DAAAi4PoCgAAD8iJg/gMAACLg+AKAAAPyImD/AwAAInwD8iJg/AOAAC4AAAAAImD9A4AAIuD6AoAAA/IiYP4DgAAi4PgCgAAD8iJg/wOAACJ8A/IiYNwDQAAuAAAAACJg3QNAACLg+gKAAAPyImDeA0AAIuD4AoAAA/IiYN8DQAAifAPyImDkBcAALgAAAAAiYOUFwAAi4PoCgAAD8iJg5gXAACLg+AKAAAPyImDnBcAAInwD8iJg/ANAAC4AAAAAImD9A0AAIuD6AoAAA/IiYP4DQAAi4PgCgAAD8iJg/wNAACJ8A/IiYMwIAAAuAAAAACJgzQgAACLg+gKAAAPyImDOCAAAIuD4AoAAA/IiYM8IAAAifAPyImDcA4AALgAAAAAiYN0DgAAi4PoCgAAD8iJg3gOAACLg+AKAAAPyImDfA4AAInwD8iJg9AoAAC4AAAAAImD1CgAAIuD6AoAAA/IiYPYKAAAi4PgCgAAD8iJg9woAACJ2AWgfQAAuQAAAEBRUA=="
 call {vg_slhdsa_shake_xmss_128s}
-.base64 "WFjzD2+LIHcAAPMPf4vADAAAi3QkGPMPb4tgDAAA8w9/DvMPb4uADAAA8w9/ThDzD2+LoAwAAPMPf04g8w9vi8AMAADzD39OMIt0JBzzD2+LoAwAAPMPfw7zD2+LwAwAAPMPf04Qi3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "WFjzD2+LIHcAAPMPf4vADAAAi3QkGPMPb4tgDAAA8w9/DvMPb4uADAAA8w9/ThDzD2+LoAwAAPMPf04g8w9vi8AMAADzD39OMIt0JBzzD2+LoAwAAPMPfw7zD2+LwAwAAPMPf04Qi3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAuAAAAAC6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQjWQkHF3D"
 .p2align 6"#,
         vg_slhdsa_shake_xmss_128s = sym super::slhdsa_shake_128s::vg_slhdsa_shake_xmss_128s::vg_slhdsa_shake_xmss_128s,
     )
@@ -52,11 +52,11 @@ call {vg_slhdsa_shake_xmss_128s}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `addrnd` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128s_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tEJCQ9AAEAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgU1ZXV4tEJCQ9AAEAAA=="
 jb 20f
 .base64 "uAIAAAA="
 jmp 21f
@@ -101,7 +101,7 @@ call {vg_slhdsa_shake_xmss_128s}
 jne 22b
 .base64 "uAEAAAA="
 21:
-.base64 "i3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ww=="
+.base64 "i3QkCIt8JARbW1tbZg/vwI1kJID2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHCNpCSAAAAAugAAAAAxyWYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//iUwkBIlMJAiJTCQMiUwkEIlMJBSJTCQYiUwkHIlMJCCNZCQsXcM="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
@@ -129,13 +129,13 @@ jne 22b
 /// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 164 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 260 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "jWQk4PYEJACLRCQkiQQki0QkKIlEJASLRCQsiUQkCItEJDCJRCQMi0QkNIlEJBCLRCQkg8AgiUQkFItEJDiJRCQYi0QkPIlEJBw="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHI1kJOD2BCQAi0QkJIkEJItEJCiJRCQEi0QkLIlEJAiLRCQwiUQkDItEJDSJRCQQi0QkJIPAIIlEJBSLRCQ4iUQkGItEJDyJRCQc"
 call {vg_slhdsa_shake_128s_sign}
-.base64 "jWQkIGYP78C5AAAAAI2kJFz////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAACJjCSgAAAAjaQkpAAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/8M="
+.base64 "jWQkIGYP78C5AAAAAI2kJCz////2BCQA8w9/BCTzD39EJBDzD39EJCDzD39EJDDzD39EJEDzD39EJFDzD39EJGDzD39EJHDzD3+EJIAAAADzD3+EJJAAAADzD3+EJKAAAADzD3+EJLAAAADzD3+EJMAAAACJjCTQAAAAjaQk1AAAALoAAAAAMclmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/4lMJASJTCQIiUwkDIlMJBCJTCQUiUwkGIlMJByNZCQsXcM="
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign,
     )
@@ -158,11 +158,11 @@ call {vg_slhdsa_shake_128s_sign}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 92 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 140 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXV4tEJCQ9AAEAAA=="
+        r#".base64 "VYnljWQk1PYEJACLRCQ0iUQkBItEJDiJRCQIi0QkPIlEJAyLRCRAiUQkEItEJESJRCQUi0QkSIlEJBiLRCRMiUQkHItEJFCJRCQgU1ZXV4tEJCQ9AAEAAA=="
 jb 20f
 .base64 "uAAAAAA="
 jmp 21f
@@ -205,7 +205,7 @@ jmp 26f
 26:
 23:
 21:
-.base64 "i3QkCIt8JARbW1tbZg/vwLkAAAAAjWQkpPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7//D"
+.base64 "i3QkCIt8JARbW1tbZg/vwLkAAAAAjWQkpPYEJADzD38EJPMPf0QkEPMPf0QkIPMPf0QkMPMPf0QkQIlMJFCJTCRUiUwkWI1kJFy6AAAAADHJZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/+JTCQEiUwkCIlMJAyJTCQQiUwkFIlMJBiJTCQciUwkII1kJCxdww=="
 .p2align 6"#,
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

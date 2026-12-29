@@ -462,14 +462,14 @@ theorem ones_ok (s : State) :
   unfold ones
   arun [ones_eq]
 
-theorem rowSel_ok (s : State) {d : Reg} (hd : d = .r11 ∨ d = .r9) {h r : Nat} (hh : h < 32) (hr : r < 32)
+theorem rowSel_ok (s : State) {d : Reg} (hd : d = .lr ∨ d = .r9) {h r : Nat} (hh : h < 32) (hr : r < 32)
     (h10 : s.gpr .r10 = BitVec.ofNat 32 (2 ^ h)) :
     WP isa (.block (rowSel d r)) s fun t => (t.gpr d = selv h r ∧ t.mem = s.mem) ∧ Keep [d] s t := by
   unfold rowSel
   by_cases h31 : r = 31
   · rw [ite_eq_left h31, h31]
     rcases hd with rfl | rfl
-    · refine WP.keep [.r11] ?_ rfl
+    · refine WP.keep [.lr] ?_ rfl
       arun [h10]
       exact sel_top h hh
     · refine WP.keep [.r9] ?_ rfl
@@ -480,7 +480,7 @@ theorem rowSel_ok (s : State) {d : Reg} (hd : d = .r11 ∨ d = .r9) {h r : Nat} 
     have hr' : r < 31 := by omega_using [hr, h31]
     unfold bit
     rcases hd with rfl | rfl
-    · refine WP.keep [.r11] ?_ rfl
+    · refine WP.keep [.lr] ?_ rfl
       arun [h10, hs]
       exact sel_low h hh r hr'
     · refine WP.keep [.r9] ?_ rfl
@@ -496,7 +496,7 @@ theorem gather_row (s : State) {h r : Nat} (hh : h < 32) (hr : r < 32)
       t.gpr .r7 = s.mem.readW (State.addr (s.gpr .r12) + BitVec.ofNat 64 (8 * r)) 32 * selv h r + s.gpr .r7 ∧
       t.gpr .r8 =
         s.mem.readW (State.addr (s.gpr .r12) + BitVec.ofNat 64 (8 * r + 4)) 32 * selv h r + s.gpr .r8 ∧
-      t.mem = s.mem ∧ Keep [.r7, .r8, .r9, .r11] s t := by
+      t.mem = s.mem ∧ Keep [.r7, .r8, .r9, .lr] s t := by
   unfold gatherRow
   rw [WP.block_append_iff]
   refine WP.mono (rowSel_ok s (.inl rfl) hh hr h10) fun t ⟨⟨t11, tm⟩, tk⟩ => ?_
@@ -526,7 +526,7 @@ def GInv (s₀ : State) (h k : Nat) (t : State) : Prop :=
     else BitVec.ofNat 32 0) ∧
   t.gpr .r8 = (if h < k then s₀.mem.readW (State.addr (s₀.gpr .r12) + BitVec.ofNat 64 (8 * h + 4)) 32
     else BitVec.ofNat 32 0) ∧
-  t.gpr .r10 = BitVec.ofNat 32 (2 ^ h) ∧ t.mem = s₀.mem ∧ Keep [.r7, .r8, .r9, .r10, .r11] s₀ t
+  t.gpr .r10 = BitVec.ofNat 32 (2 ^ h) ∧ t.mem = s₀.mem ∧ Keep [.r7, .r8, .r9, .r10, .lr] s₀ t
 
 theorem gather_rows (s₀ : State) {h : Nat} (hh : h < 32) (hfit : (s₀.gpr .r12).toNat + 256 ≤ 2 ^ 32)
     (hrd : InRegions (s₀.rd ++ s₀.wr) (State.addr (s₀.gpr .r12)) 256) :
@@ -563,13 +563,13 @@ theorem gatherWord_ok (s : State) (idx : Byte) (h : TableEnv s idx) :
     WP isa (.block gatherWord) s fun t =>
       t.gpr .r7 = s.mem.readW (State.addr (s.gpr .r12) + BitVec.ofNat 64 (4 * (idx.toNat / 4))) 32 ∧
       t.gpr .r10 = BitVec.ofNat 32 (2 ^ (idx.toNat / 8)) ∧ t.mem = s.mem ∧
-      Keep [.r7, .r8, .r9, .r10, .r11] s t := by
+      Keep [.r7, .r8, .r9, .r10, .lr] s t := by
   have hn := idx.isLt
   obtain ⟨-, -, v2, -, vo⟩ := idx_vals hn
   have hh : idx.toNat / 8 < 32 := by omega_using [hn]
   simp only [gatherWord, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r9, .r10, .r11] (oneHot_ok s) (by decide)) fun t ⟨⟨t10, tm⟩, tk⟩ => ?_
+  refine WP.mono (WP.keep [.r9, .r10, .lr] (oneHot_ok s) (by decide)) fun t ⟨⟨t10, tm⟩, tk⟩ => ?_
   rw [h.idx, byte32, vo] at t10
   rw [WP.block_append_iff]
   have h0 : WP isa (.block [.mov .r7 (imm 0), .mov .r8 (imm 0)]) t fun u =>
@@ -582,13 +582,13 @@ theorem gatherWord_ok (s : State) (idx : Byte) (h : TableEnv s idx) :
   rw [WP.block_append_iff]
   refine WP.mono (gather_rows s hh h.fit h.read 32 (Nat.le_refl _) u hu) fun v ⟨v7, v8, v10, vm, vk⟩ => ?_
   rw [ite_eq_left hh] at v7 v8
-  have h1 : WP isa (.block (bit .r11 .r6 2 ++
-      ([.dp .sub .r8 .r8 (.reg .r7), .mla .r7 .r8 .r11 .r7] : List Instr))) v fun w =>
+  have h1 : WP isa (.block (bit .lr .r6 2 ++
+      ([.dp .sub .r8 .r8 (.reg .r7), .mla .r7 .r8 .lr .r7] : List Instr))) v fun w =>
       w.gpr .r7 = (v.gpr .r8 - v.gpr .r7) * bitv (v.gpr .r6) 2 + v.gpr .r7 ∧ w.mem = v.mem := by
     unfold bit
     arun [Nat.reduceSub, Nat.reduceAdd, Nat.reducePow]
     rfl
-  refine WP.mono (WP.keep [.r7, .r8, .r11] h1 (by decide)) fun w ⟨⟨w7, wm⟩, wk⟩ => ?_
+  refine WP.mono (WP.keep [.r7, .r8, .lr] h1 (by decide)) fun w ⟨⟨w7, wm⟩, wk⟩ => ?_
   refine ⟨?_, (wk.gpr (by decide)).trans v10, wm.trans vm, (vk.trans wk).mono (by decide)⟩
   rw [w7, v7, v8, vk.gpr (r := .r6) (by decide), h.idx, byte32, v2]
   exact gather_col _ _ _
@@ -606,13 +606,13 @@ theorem pickByte_ok (s : State) :
 theorem lookup_core (s : State) (idx : Byte) (h : TableEnv s idx) :
     WP isa (.block lookup) s fun t =>
       (t.gpr .r7 = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 idx.toNat)).setWidth 32 ∧
-        t.mem = s.mem) ∧ Keep [.r7, .r8, .r9, .r11] s t := by
+        t.mem = s.mem) ∧ Keep [.r7, .r8, .r9, .lr] s t := by
   have hn := idx.isLt
   simp only [lookup, List.append_assoc]
   rw [WP.block_append_iff]
   refine WP.mono (gatherWord_ok s idx h) fun t ⟨t7, _, tm, tk⟩ => ?_
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r7, .r9, .r11] (pickByte_ok t) (by decide)) fun u ⟨⟨u7, um⟩, uk⟩ => ?_
+  refine WP.mono (WP.keep [.r7, .r9, .lr] (pickByte_ok t) (by decide)) fun u ⟨⟨u7, um⟩, uk⟩ => ?_
   refine WP.mono (WP.keep [.r10] (ones_ok u) (by decide)) fun w ⟨⟨w10, wm⟩, wk⟩ => ?_
   refine ⟨⟨?_, wm.trans (um.trans tm)⟩, Keep.restore (a := .r10) (((tk.trans uk).trans wk).mono (by decide))
     (w10.trans h.ones.symm)⟩
@@ -670,14 +670,14 @@ theorem loadI_ok (s : State) (ii : Byte) (h4 : s.gpr .r4 = ii.setWidth 32)
     (hfit : (s.gpr .r12).toNat + 256 ≤ 2 ^ 32)
     (hr : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r12)) 256) :
     WP isa (.block loadI) s fun t =>
-      t.gpr .r11 = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 ii.toNat)).setWidth 32 ∧
-      Keep [.r9, .r11] s t ∧ t.mem = s.mem := by
+      t.gpr .lr = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 ii.toNat)).setWidth 32 ∧
+      Keep [.r9, .lr] s t ∧ t.mem = s.mem := by
   have hi : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r12 + ii.setWidth 32 + BitVec.ofNat 32 0)) 1 := by
     rw [idx_addr hfit ii]
     exact region_offset _ _ _ _ _ (by have := ii.isLt; omega_using []) (by have := ii.isLt; omega_using []) hr
   refine WP.mono (WP.keep (Q := fun t =>
-      t.gpr .r11 = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 ii.toNat)).setWidth 32 ∧
-      t.mem = s.mem) [.r9, .r11] ?_ (by decide)) fun t ⟨h, hk⟩ => ⟨h.1, hk, h.2⟩
+      t.gpr .lr = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 ii.toNat)).setWidth 32 ∧
+      t.mem = s.mem) [.r9, .lr] ?_ (by decide)) fun t ⟨h, hk⟩ => ⟨h.1, hk, h.2⟩
   unfold loadI
   arun [h4, hi]
   rw [idx_addr hfit ii]
@@ -699,7 +699,7 @@ theorem deltaWord_ok (s : State) (ii : Byte) (h4 : s.gpr .r4 = ii.setWidth 32)
 
 theorem splitDelta_ok (s : State) :
     WP isa (.block splitDelta) s fun t =>
-      t.gpr .r11 = s.gpr .r8 * bitv (s.gpr .r6) 2 ∧
+      t.gpr .lr = s.gpr .r8 * bitv (s.gpr .r6) 2 ∧
       t.gpr .r8 = s.gpr .r8 - s.gpr .r8 * bitv (s.gpr .r6) 2 ∧ t.mem = s.mem := by
   unfold splitDelta bit
   arun [Nat.reduceSub, Nat.reduceAdd, Nat.reducePow]
@@ -759,7 +759,7 @@ theorem scatter_row (s : State) {h r : Nat} (hh : h < 32) (hr : r < 32)
     (h10 : s.gpr .r10 = BitVec.ofNat 32 (2 ^ h)) (hfit : (s.gpr .r12).toNat + 256 ≤ 2 ^ 32)
     (hwr : InRegions s.wr (State.addr (s.gpr .r12)) 256) :
     WP isa (.block (scatterRow r)) s fun t =>
-      t.mem = scatRow s.mem (State.addr (s.gpr .r12)) r (s.gpr .r8 * selv h r) (s.gpr .r11 * selv h r) ∧
+      t.mem = scatRow s.mem (State.addr (s.gpr .r12)) r (s.gpr .r8 * selv h r) (s.gpr .lr * selv h r) ∧
       Keep [.r6, .r9] s t := by
   unfold scatterRow
   rw [WP.block_append_iff]
@@ -778,16 +778,16 @@ theorem scatter_row (s : State) {h r : Nat} (hh : h < 32) (hr : r < 32)
   have hq0 := region_in (rs := t.rd) hw0
   have hq1 := region_in (rs := t.rd) hw1
   refine WP.mono (WP.keep [.r6] (Q := fun u =>
-      u.mem = scatRow t.mem (State.addr (t.gpr .r12)) r (t.gpr .r8 * selv h r) (t.gpr .r11 * selv h r))
+      u.mem = scatRow t.mem (State.addr (t.gpr .r12)) r (t.gpr .r8 * selv h r) (t.gpr .lr * selv h r))
       ?_ rfl) fun u ⟨um, uk⟩ => ?_
   · arun [t9, ho0, ho1, hq0, hq1, hw0, hw1]
     rw [t12, a0, a1]
     rfl
   · refine ⟨?_, (tk.trans uk).mono (by decide)⟩
-    rw [um, tm, t12, tk.gpr (r := .r8) (by decide), tk.gpr (r := .r11) (by decide)]
+    rw [um, tm, t12, tk.gpr (r := .r8) (by decide), tk.gpr (r := .lr) (by decide)]
 
 theorem scatter_rows (s₀ : State) {h : Nat} (hh : h < 32) (d0 d1 : BitVec 32)
-    (h8 : s₀.gpr .r8 = d0) (h11 : s₀.gpr .r11 = d1) (h10 : s₀.gpr .r10 = BitVec.ofNat 32 (2 ^ h))
+    (h8 : s₀.gpr .r8 = d0) (h11 : s₀.gpr .lr = d1) (h10 : s₀.gpr .r10 = BitVec.ofNat 32 (2 ^ h))
     (hfit : (s₀.gpr .r12).toNat + 256 ≤ 2 ^ 32) (hwr : InRegions s₀.wr (State.addr (s₀.gpr .r12)) 256) :
     ∀ n ≤ 32, ∀ s, s.mem = s₀.mem → Keep [.r6, .r9] s₀ s →
       WP isa (.block ((List.range n).flatMap scatterRow)) s fun t =>
@@ -806,7 +806,7 @@ theorem scatter_rows (s₀ : State) {h : Nat} (hh : h < 32) (d0 d1 : BitVec 32)
     refine WP.mono (scatter_row t hh (by omega_using [hn]) ((tk.gpr (by decide)).trans h10)
       (by rw [t12]; exact hfit) (by rw [tk.2.2.1, t12]; exact hwr)) fun u ⟨um, uk⟩ => ?_
     refine ⟨?_, (tk.trans uk).mono (by decide)⟩
-    rw [um, tm, t12, tk.gpr (r := .r8) (by decide), tk.gpr (r := .r11) (by decide), h8, h11, scat_succ]
+    rw [um, tm, t12, tk.gpr (r := .r8) (by decide), tk.gpr (r := .lr) (by decide), h8, h11, scat_succ]
 
 /-! ## The replacement -/
 
@@ -816,7 +816,7 @@ theorem replace_core (s : State) (idx ii : Byte) (h : TableEnv s idx)
       t.gpr .r7 = (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 idx.toNat)).setWidth 32 ∧
       t.mem = s.mem.write (State.addr (s.gpr .r12) + BitVec.ofNat 64 idx.toNat) 1
         (s.mem (State.addr (s.gpr .r12) + BitVec.ofNat 64 ii.toNat)) ∧
-      Keep [.r6, .r7, .r8, .r9, .r11] s t := by
+      Keep [.r6, .r7, .r8, .r9, .lr] s t := by
   have hn := idx.isLt
   obtain ⟨-, -, v2, -, -⟩ := idx_vals hn
   have hh : idx.toNat / 8 < 32 := by omega_using [hn]
@@ -833,19 +833,19 @@ theorem replace_core (s : State) (idx ii : Byte) (h : TableEnv s idx)
   have t12 : t.gpr .r12 = s.gpr .r12 := tk.gpr (by decide)
   have t6 : t.gpr .r6 = BitVec.ofNat 32 idx.toNat := by rw [tk.gpr (by decide), h.idx, byte32]
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r8, .r9, .r11] (deltaWord_ok t ii ((tk.gpr (by decide)).trans h4)
+  refine WP.mono (WP.keep [.r8, .r9, .lr] (deltaWord_ok t ii ((tk.gpr (by decide)).trans h4)
     (by rw [t12]; exact h.fit) (by rw [tk.2.1, tk.2.2.1, t12]; exact h.read)) (by decide))
     fun u ⟨⟨u8, um⟩, uk⟩ => ?_
   rw [t7, tm, t12, t6, deltav_eq W a b hn hb] at u8
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r7, .r9, .r11] (pickByte_ok u) (by decide)) fun v ⟨⟨v7, vm⟩, vk⟩ => ?_
+  refine WP.mono (WP.keep [.r7, .r9, .lr] (pickByte_ok u) (by decide)) fun v ⟨⟨v7, vm⟩, vk⟩ => ?_
   rw [uk.gpr (r := .r7) (by decide), t7, uk.gpr (r := .r6) (by decide), t6, pickv_eq _ hn, dword_byte _ _ hL,
     row_lane32] at v7
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.r8, .r9, .r11] (splitDelta_ok v) (by decide)) fun w ⟨⟨w11, w8, wm⟩, wk⟩ => ?_
+  refine WP.mono (WP.keep [.r8, .r9, .lr] (splitDelta_ok v) (by decide)) fun w ⟨⟨w11, w8, wm⟩, wk⟩ => ?_
   rw [vk.gpr (r := .r8) (by decide), u8, vk.gpr (r := .r6) (by decide), uk.gpr (r := .r6) (by decide), t6,
     v2] at w11 w8
-  have k₁ : Keep [.r7, .r8, .r9, .r10, .r11] s w := (((tk.trans uk).trans vk).trans wk).mono (by decide)
+  have k₁ : Keep [.r7, .r8, .r9, .r10, .lr] s w := (((tk.trans uk).trans vk).trans wk).mono (by decide)
   have w12 : w.gpr .r12 = s.gpr .r12 := k₁.gpr (by decide)
   have w10 : w.gpr .r10 = BitVec.ofNat 32 (2 ^ (idx.toNat / 8)) := by
     rw [wk.gpr (by decide), vk.gpr (by decide), uk.gpr (by decide), t10]
@@ -973,12 +973,12 @@ theorem ScheduleEnv.tableEnv {s : State} {P K Lk : BitVec 32} (h : ScheduleEnv s
 theorem schedule_before (s : State) (i j : Byte) {P K Lk : BitVec 32} {o : Nat}
     (he : ScheduleEnv s P K Lk) (h4 : s.gpr .r4 = i.setWidth 32) (h5 : s.gpr .r5 = j.setWidth 32)
     (h2 : s.gpr .r2 = BitVec.ofNat 32 o) (ho : o < Lk.toNat) :
-    WP isa (.block (loadI ++ ([.dp .add .r5 .r5 (.reg .r11), .dp .add .r9 .r0 (.reg .r2),
+    WP isa (.block (loadI ++ ([.dp .add .r5 .r5 (.reg .lr), .dp .add .r9 .r0 (.reg .r2),
       .ldrb .r9 .r9 0, .dp .add .r5 .r5 (.reg .r9), .dp .and .r5 .r5 (imm 255),
       .mov .r6 (.reg .r5)] : List Instr))) s
       fun t => t.gpr .r5 = (j + s.mem (State.addr P + BitVec.ofNat 64 i.toNat) +
           s.mem (State.addr K + BitVec.ofNat 64 o)).setWidth 32 ∧ t.gpr .r6 = t.gpr .r5 ∧
-        Keep [.r5, .r6, .r9, .r11] s t ∧ t.mem = s.mem := by
+        Keep [.r5, .r6, .r9, .lr] s t ∧ t.mem = s.mem := by
   rw [WP.block_append_iff]
   refine WP.mono (loadI_ok s i h4 (by rw [he.p]; exact he.fit) (by rw [he.p]; exact region_in he.table))
     fun t ⟨t11, tk, tm⟩ => ?_
@@ -1051,7 +1051,7 @@ theorem schedule_step (s : State) (i j : Byte) {P K Lk : BitVec 32} {o : Nat}
         BitVec.ofNat 32 o + BitVec.ofNat 32 1 else 0#32) ∧
       t.gpr .r5 = jj.setWidth 32 ∧ t.gpr .r4 = i.setWidth 32 + BitVec.ofNat 32 1 ∧
       t.z = (i.setWidth 32 + BitVec.ofNat 32 1 - BitVec.ofNat 32 256 == 0#32) ∧
-      Keep [.r2, .r4, .r5, .r6, .r7, .r8, .r9, .r11] s t := by
+      Keep [.r2, .r4, .r5, .r6, .r7, .r8, .r9, .lr] s t := by
   intro p a jj b
   unfold scheduleStep
   rw [WP.block_append_iff, WP.block_append_iff]
@@ -1076,7 +1076,7 @@ structure ScheduleInv (s₀ : State) (P K Lk : BitVec 32) (r : Nat) (s : State) 
   j : s.gpr .r5 = (schedulePrefix (keyOf s₀.mem K Lk) r).2.setWidth 32
   i : s.gpr .r4 = BitVec.ofNat 32 r
   off : s.gpr .r2 = BitVec.ofNat 32 (r % Lk.toNat)
-  keep : Keep [.r2, .r4, .r5, .r6, .r7, .r8, .r9, .r11] s₀ s
+  keep : Keep [.r2, .r4, .r5, .r6, .r7, .r8, .r9, .lr] s₀ s
 
 theorem schedule_inv_step (s₀ s : State) {P K Lk : BitVec 32} {r : Nat} (hr : r < 256)
     (he₀ : ScheduleEnv s₀ P K Lk) (h : ScheduleInv s₀ P K Lk r s) :
@@ -1164,7 +1164,7 @@ theorem saved_slots : Spill.Slots 0 32 saved := by decide
 theorem saved_restorable : Spill.Restorable .r3 saved := by decide
 
 /-- The registers `saved` lists. -/
-theorem saved_regs : saved.map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] := rfl
+theorem saved_regs : saved.map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := rfl
 
 /-- Saving the registers in `scratch` at `S`. -/
 theorem save_ok (s : State) (hfit : (s.gpr .r3).toNat + 64 ≤ 2 ^ 32)
@@ -1196,7 +1196,7 @@ theorem restore_ok (s : State) {g : Reg → BitVec 32} (hfit : (s.gpr .r3).toNat
     (hs : Spill.Saved s.mem (State.addr (s.gpr .r3)) g saved) :
     WP isa (.block restore) s fun t =>
       (∀ r ∈ saved.map Prod.fst, t.gpr r = g r) ∧
-      Keep [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11] s t ∧ t.mem = s.mem := by
+      Keep [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s t ∧ t.mem = s.mem := by
   refine WP.mono (Spill.restore_block_ok saved_slots saved_restorable (by omega_arith)
     (fun d _ hd => region_offset _ _ _ _ _ (by omega_arith) (by omega_arith) hr) hs)
     fun t ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ => ⟨fun r hr => Spill.restored_reg h₁ hr,
@@ -1302,12 +1302,12 @@ theorem init_valid (s : State) (hs : initC.pre s)
     · rw [hd4]
     · rw [hd2, Nat.zero_mod]
   refine WP.seq (WP.mono (schedule_loop d d (by decide) hen hid) fun e he => ?_)
-  obtain ke : Keep [.r4, .r2, .r5, .r10, .r9, .r12, .r6, .r7, .r8, .r11] s e :=
+  obtain ke : Keep [.r4, .r2, .r5, .r10, .r9, .r12, .r6, .r7, .r8, .lr] s e :=
     (kd.trans he.keep).mono (by decide)
   obtain he12 : e.gpr .r12 = P := (he.keep.gpr (by decide)).trans hd12
   rw [List.append_assoc, WP.block_append_iff]
   refine WP.mono (init_finish e he12 cfit (by rw [ke.2.2.1]; exact hctx)) fun f ⟨hfm, hfk⟩ => ?_
-  obtain kf : Keep [.r4, .r2, .r5, .r10, .r9, .r12, .r6, .r7, .r8, .r11] s f :=
+  obtain kf : Keep [.r4, .r2, .r5, .r10, .r9, .r12, .r6, .r7, .r8, .lr] s f :=
     (ke.trans hfk).mono (by decide)
   obtain hctxf : Frame [⟨State.addr P, 258⟩] a.mem f.mem := by
     rw [hfm]
@@ -1338,7 +1338,7 @@ theorem init_valid (s : State) (hs : initC.pre s)
     by_cases hs : r ∈ saved.map Prod.fst
     · exact hgr r hs
     · rw [hgk.gpr (by rw [← saved_regs]; exact hs)]
-      have : r = .lr := by
+      have : r = .r11 := by
         simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rw [saved_regs] at hs
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hs ⊢
@@ -1436,7 +1436,7 @@ structure StepEnv (s : State) (P D L : BitVec 32) : Prop where
   sTD : Mem.Sep (State.addr P) 256 (State.addr D) L.toNat
 
 /-- The registers a step writes. -/
-abbrev stepRegs : List Reg := [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .r11]
+abbrev stepRegs : List Reg := [.r0, .r4, .r5, .r6, .r7, .r8, .r9, .lr]
 
 theorem StepEnv.keep {s t : State} {P D L : BitVec 32} (h : StepEnv s P D L) {rs : List Reg}
     (hk : Keep rs s t) (hrs : ∀ r ∈ rs, r ≠ .r12 ∧ r ≠ .r1 ∧ r ≠ .r2 ∧ r ≠ .r10) :
@@ -1456,11 +1456,11 @@ theorem StepEnv.tableEnv {s : State} {P D L : BitVec 32} (h : StepEnv s P D L)
 theorem apply_before (s : State) (i j : Byte) {P D L : BitVec 32} (he : StepEnv s P D L)
     (h4 : s.gpr .r4 = i.setWidth 32) (h5 : s.gpr .r5 = j.setWidth 32) :
     WP isa (.block (([.dp .add .r4 .r4 (imm 1), .dp .and .r4 .r4 (imm 255)] : List Instr) ++ loadI ++
-      ([.dp .add .r5 .r5 (.reg .r11), .dp .and .r5 .r5 (imm 255), .mov .r6 (.reg .r5)] :
+      ([.dp .add .r5 .r5 (.reg .lr), .dp .and .r5 .r5 (imm 255), .mov .r6 (.reg .r5)] :
         List Instr))) s fun t =>
       t.gpr .r4 = (i + 1#8).setWidth 32 ∧
       t.gpr .r5 = (j + s.mem (State.addr P + BitVec.ofNat 64 (i + 1#8).toNat)).setWidth 32 ∧
-      t.gpr .r6 = t.gpr .r5 ∧ Keep [.r4, .r5, .r6, .r9, .r11] s t ∧ t.mem = s.mem := by
+      t.gpr .r6 = t.gpr .r5 ∧ Keep [.r4, .r5, .r6, .r9, .lr] s t ∧ t.mem = s.mem := by
   rw [WP.block_append_iff, WP.block_append_iff]
   obtain h1 : WP isa (.block [.dp .add .r4 .r4 (imm 1), .dp .and .r4 .r4 (imm 255)]) s fun t =>
       t.gpr .r4 = (i + 1#8).setWidth 32 ∧ t.mem = s.mem := by
@@ -1472,7 +1472,7 @@ theorem apply_before (s : State) (i j : Byte) {P D L : BitVec 32} (he : StepEnv 
   rw [het.p, tm] at u11
   obtain u5 : u.gpr .r5 = j.setWidth 32 :=
     (uk.gpr (by decide)).trans ((tk.gpr (by decide)).trans h5)
-  obtain h2 : WP isa (.block [.dp .add .r5 .r5 (.reg .r11), .dp .and .r5 .r5 (imm 255),
+  obtain h2 : WP isa (.block [.dp .add .r5 .r5 (.reg .lr), .dp .and .r5 .r5 (imm 255),
       .mov .r6 (.reg .r5)]) u fun v =>
       v.gpr .r5 = (j + s.mem (State.addr P + BitVec.ofNat 64 (i + 1#8).toNat)).setWidth 32 ∧
       v.gpr .r6 = v.gpr .r5 ∧ v.mem = u.mem := by
@@ -1483,9 +1483,9 @@ theorem apply_before (s : State) (i j : Byte) {P D L : BitVec 32} (he : StepEnv 
 
 theorem apply_middle (s : State) (ii a b : Byte) {P : BitVec 32} (h12 : s.gpr .r12 = P)
     (hfit : P.toNat + 256 ≤ 2 ^ 32) (h4 : s.gpr .r4 = ii.setWidth 32)
-    (h7 : s.gpr .r7 = b.setWidth 32) (h11 : s.gpr .r11 = a.setWidth 32)
+    (h7 : s.gpr .r7 = b.setWidth 32) (h11 : s.gpr .lr = a.setWidth 32)
     (hw : InRegions s.wr (State.addr P + BitVec.ofNat 64 ii.toNat) 1) :
-    WP isa (.block [.dp .add .r9 .r12 (.reg .r4), .strb .r7 .r9 0, .dp .add .r6 .r7 (.reg .r11),
+    WP isa (.block [.dp .add .r9 .r12 (.reg .r4), .strb .r7 .r9 0, .dp .add .r6 .r7 (.reg .lr),
       .dp .and .r6 .r6 (imm 255)]) s fun t =>
       t.mem = s.mem.write (State.addr P + BitVec.ofNat 64 ii.toNat) 1 b ∧
       t.gpr .r6 = (a + b).setWidth 32 ∧ Keep [.r6, .r9] s t := by
@@ -1502,12 +1502,12 @@ theorem apply_after (s : State) (k : Byte) {D L : BitVec 32} {n : Nat}
     (h1 : s.gpr .r1 = D) (h2 : s.gpr .r2 = L) (h0 : s.gpr .r0 = BitVec.ofNat 32 n)
     (h7 : s.gpr .r7 = k.setWidth 32) (hfit : D.toNat + n < 2 ^ 32)
     (hd : InRegions s.wr (State.addr D + BitVec.ofNat 64 n) 1) :
-    WP isa (.block [.dp .add .r9 .r1 (.reg .r0), .ldrb .r11 .r9 0, .dp .eor .r11 .r11 (.reg .r7),
-      .strb .r11 .r9 0, .dp .add .r0 .r0 (imm 1), .cmp .r0 (.reg .r2)]) s fun t =>
+    WP isa (.block [.dp .add .r9 .r1 (.reg .r0), .ldrb .lr .r9 0, .dp .eor .lr .lr (.reg .r7),
+      .strb .lr .r9 0, .dp .add .r0 .r0 (imm 1), .cmp .r0 (.reg .r2)]) s fun t =>
       t.mem = s.mem.write (State.addr D + BitVec.ofNat 64 n) 1
           (s.mem (State.addr D + BitVec.ofNat 64 n) ^^^ k) ∧
         t.gpr .r0 = BitVec.ofNat 32 (n + 1) ∧
-        t.z = (BitVec.ofNat 32 (n + 1) - L == 0#32) ∧ Keep [.r0, .r9, .r11] s t := by
+        t.z = (BitVec.ofNat 32 (n + 1) - L == 0#32) ∧ Keep [.r0, .r9, .lr] s t := by
   obtain hdn : State.addr (D + BitVec.ofNat 32 n + BitVec.ofNat 32 0) =
       State.addr D + BitVec.ofNat 64 n := by
     rw [BitVec.add_zero]
@@ -1521,7 +1521,7 @@ theorem apply_after (s : State) (k : Byte) {D L : BitVec 32} {n : Nat}
       t.mem = s.mem.write (State.addr D + BitVec.ofNat 64 n) 1
           (s.mem (State.addr D + BitVec.ofNat 64 n) ^^^ k) ∧
         t.gpr .r0 = BitVec.ofNat 32 (n + 1) ∧
-        t.z = (BitVec.ofNat 32 (n + 1) - L == 0#32)) [.r0, .r9, .r11] ?_ (by decide))
+        t.z = (BitVec.ofNat 32 (n + 1) - L == 0#32)) [.r0, .r9, .lr] ?_ (by decide))
     fun t ⟨h, hk⟩ => ⟨h.1, h.2.1, h.2.2, hk⟩
   arun [h1, h2, h0, h7, hw, hr, hadd]
   rw [hdn, writeW_byte8, low_xor32]
@@ -1957,7 +1957,7 @@ theorem apply_ok (s : State) (hs : applyC.pre s) :
     · rw [hgr r hs]
       exact hak.gpr (by rw [saved_regs] at hs; revert hs; revert r; decide)
     · rw [hgk.gpr (by rw [← saved_regs]; exact hs)]
-      have : r = .lr := by
+      have : r = .r11 := by
         simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rw [saved_regs] at hs
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp at hs ⊢
@@ -2089,7 +2089,7 @@ end
 # RC4 on ARMv7, with the working space on the stack
 
 The working space of `vg_rc4_init` and `vg_rc4_apply`, where they keep our
-caller's `r4`–`r11`, was their fourth argument, in `r3`: they run their code,
+caller's `r4`–`r10` and `lr`, was their fourth argument, in `r3`: they run their code,
 proved with it as an argument (`Verified.lean`), in a frame of 64 bytes that
 is the working space and which they zero after the code
 (`Verified.regScratchWiped`). The code uses no other stack. The frame passes

@@ -6,7 +6,7 @@ import VerifiedGarbage.Proof.Ed25519.Arm.ScalarCodec
 import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFold
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Ed25519.Arm.UnpackField
-public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
+public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.X25519.Arm.Pass
 import VerifiedGarbage.Proof.Framework.Range
@@ -23,7 +23,7 @@ meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarCodec
 meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFold
 meta import VerifiedGarbage.TCB.Arm.Target
 meta import VerifiedGarbage.Proof.Ed25519.Arm.UnpackField
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarFinish
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarABI
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.X25519.Arm.Pass
 meta import VerifiedGarbage.Proof.Framework.Range
@@ -207,7 +207,7 @@ end
 namespace VG.Proof.Ed25519.Arm
 open VG VG.Arm VG.Impl.Ed25519.Arm VG.Proof.X25519.Arm
 
-abbrev scalarEngineClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12]
+abbrev scalarEngineClob : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr]
 def scalarWork (b : BitVec 32) : Region := ⟨State.addr b + BitVec.ofNat 64 64, 1568⟩
 
 theorem scalarWork_sub {b : BitVec 32} {o n : Nat} (ho : 64 ≤ o) (hn : o + n ≤ 1632) :
@@ -544,7 +544,7 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
     (iv 1 (by decide)).1 (iv 2 (by decide)).1) fun w ⟨kw, fw, lw, vw, ow⟩ => ?_)
   obtain hcw := hcv.of_rest kw (by decide)
   refine WP.seq (WP.mono (scalarTailCall_ok hcw lw (ow.trans ov) h.f0
-    (by rw [kw.wr, kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun x ⟨kx, lx, fx, bx⟩ => ?_)
+    (by rw [kw.wr, kv.wr, ku.wr, h.wr]; simp) h.out_ws) fun x ⟨kx, fx, bx⟩ => ?_)
   obtain sx : ScalarSaved (State.addr b) s.gpr x.mem :=
     ((su.frame fv fun r hr i hi => by
       rw [List.mem_singleton.mp hr]; exact Offset.disjoint _ (.inl (by omega_arith)) (by omega_arith) (by decide)).frame
@@ -556,7 +556,7 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
         rcases hr with rfl | rfl
         · exact Offset.disjoint _ (.inl (by change 4 * i + 4 ≤ 256; omega_arith)) (by omega_arith) (by decide)
         · exact (h.out_ws.sub_right (Offset.sub_base _ (by omega_arith))).symm
-  refine WP.mono (scalarFinish_ok (hcw.of_rest kx (by decide)) sx) fun t ⟨gt, lt, kt, mt⟩ => ?_
+  refine WP.mono (scalarRestore_ok (hcw.of_rest kx (by decide)) sx) fun t ⟨gt, kt, mt⟩ => ?_
   refine ⟨⟨fun r hr => ?_, by rw [kt.sp, kx.sp, kw.sp, kv.sp, ku.sp]⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -567,8 +567,9 @@ theorem scalarMulAdd_correct {s : State} (h : ScalarMulAddPre s) :
     · exact gt 4 (by decide)
     · exact gt 5 (by decide)
     · exact gt 6 (by decide)
+    · rw [kt.gpr _ (by decide), kx.gpr _ (by decide), kw.gpr _ (by decide), kv.gpr _ (by decide),
+        ku.gpr _ (by decide)]
     · exact gt 7 (by decide)
-    · rw [lt, lx, kw.gpr _ (by decide), kv.gpr _ (by decide), ku.gpr _ (by decide)]
   · have inputs : ∀ i < 3, V v.mem (State.addr b) (64 + 64 * i) =
         Spec.Ed25519.decodeLE (Spec.Ed25519.bytesAt s.mem (State.addr (ptr i)) 32) := by
       intro i hi

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.RsaKeyGen.X86.KeyInit
 public import VerifiedGarbage.Impl.Scrub.X86
 public import VerifiedGarbage.Impl.RsaKeyGen.X86.Generate
@@ -21,8 +22,11 @@ open VG.X86
 /-- `vg_rsa_generate_init`, as emitted. -/
 def generateInit : Prog isa := Impl.Scrub.X86.scrub 32 KeyInit.init
 
+/-- `generate` without its frame record. -/
+def generateBody (search key : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 32 284 (Generate.code search key)
+
 /-- `vg_rsa_generate`, calling the prime search `search` and the key's
 computation `key`, as emitted. -/
-def generate (search key : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 32 284 (Generate.code search key)
+def generate (search key : Prog isa) : Prog isa := Impl.Frame.X86.framedWiped 8 (generateBody search key)
 
 end VG.Impl.RsaKeyGen.X86.Fn

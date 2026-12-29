@@ -172,7 +172,7 @@ theorem go_run {c : Prog isa} {s : State} {t : List Leak} {u : State} (hn : 16 �
       ([] ++ ((isa.addrs (.subRsp 8) (recTop s)).map Leak.addr ++ t ++
         (isa.addrs (.addRsp 8) (wide s u)).map Leak.addr)) ++
       (isa.addrs (.pop .rbp 1) (addPop (wide s u))).map Leak.addr := by
-    simp only [goTrace, addrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
+    simp only [goTrace, reduceAddrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
       addPop_gpr, wide, State.withRegions_gpr, State.over_gpr, ite_true, List.nil_append, List.append_nil]
     simp only [List.cons_append, List.nil_append, List.cons.injEq, Leak.addr.injEq]
     refine ⟨by simp, ?_⟩

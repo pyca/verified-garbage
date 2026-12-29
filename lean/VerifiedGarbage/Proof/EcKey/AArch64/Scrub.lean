@@ -77,9 +77,9 @@ theorem publicKeyOk :
     rw [e]
     exact h
 
-theorem compressOk :
-    ScrubAllOk (I.compressPublicKeyContract abi 0) 0 (I.compressPublicKeySig.retBits abi.ptrBits) :=
-  scrubAllOk_regs0 (sig := I.compressPublicKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
+theorem compressOk (words : Nat := Spec.EcKey.scratchWords) :
+    ScrubAllOk (I.compressPublicKeyContract abi 0 words) 0 ((I.compressPublicKeySig words).retBits abi.ptrBits) :=
+  scrubAllOk_regs0 (sig := I.compressPublicKeySig words) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
@@ -95,9 +95,9 @@ theorem compressOk :
     rw [e]
     exact h
 
-theorem decompressOk :
-    ScrubAllOk (I.decompressPublicKeyContract abi 0) 0 (I.decompressPublicKeySig.retBits abi.ptrBits) :=
-  scrubAllOk_regs0 (sig := I.decompressPublicKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
+theorem decompressOk (words : Nat := Spec.EcKey.scratchWords) :
+    ScrubAllOk (I.decompressPublicKeyContract abi 0 words) 0 ((I.decompressPublicKeySig words).retBits abi.ptrBits) :=
+  scrubAllOk_regs0 (sig := I.decompressPublicKeySig words) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
     obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 2) hlen
     replace hlen := Nat.succ.inj hlen
     obtain ⟨pk, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen

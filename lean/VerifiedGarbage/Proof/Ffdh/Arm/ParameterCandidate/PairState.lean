@@ -25,7 +25,7 @@ structure PairInv (s0 : State) (dst base : BitVec 32) (n value i : Nat) (s : Sta
   context : SieveContext dst base n s
   index : i ≤ (trialCount n)
   cursor : s.gpr .r10 = base + BitVec.ofNat 32 (4 * i)
-  count : s.gpr .r11 = BitVec.ofNat 32 ((trialCount n) - i)
+  count : s.gpr .r9 = BitVec.ofNat 32 ((trialCount n) - i)
   bad : s.mem.readW (State.addr (s.sp + 64#32)) 32 = if pairAny value i then 1 else 0
   candidate : Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (State.addr dst) n) = value
   changed : Frame [sieveLocal s0.sp] s0.mem s.mem

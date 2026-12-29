@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -47,6 +48,8 @@ public import VerifiedGarbage.TCB.X86_64.Target
 public import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.X86_64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.P192.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `EcKey.X86_64.P192.Contract`, which only this module used -/
 
@@ -167,9 +170,11 @@ def publicKeyP192Erased : Prog isa := Code.erase publicKeyP192
 
 materialize_shared publicKeyP192Erased
 
+theorem pk_checks : publicKeyP192.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_p192_mul` calls `vg_p192_add3`, which calls
 `vg_p256_mul_p`). -/
-theorem pk_inlineOk : publicKeyP192.InlineOkN 3 = true := by lit_decide
+theorem pk_inlineOk : publicKeyP192.InlineOkN 3 = true := Code.inlineOkN_of_B pk_checks
 
 /-- The public key inlined at every depth is the code the proofs run. -/
 theorem pk_inlineAll : publicKeyP192.inlineAll = publicKeyP p192 (gMulW p192) := by kernel_rfl
@@ -193,7 +198,7 @@ theorem pk_x86 (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.I
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB pk_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)
@@ -234,16 +239,20 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
+theorem pkS_inlineOk : publicKeyP192S.InlineOkN 3 = true := by lit_decide
+
 theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
-    Verified X86_64.target publicKeyP192 (Spec.EcKey.P192.inst.publicKeyContract X86_64.abi 24) :=
-  Verified.of_inlineAll_ct pk_inlineOk (by decide) (pk_x86 hL hI) pk_ct implies24
+    Verified X86_64.target publicKeyP192S (Spec.EcKey.P192.inst.publicKeyContract X86_64.abi 24) :=
+  Verified.outlined pk_inlineOk pkS_inlineOk (Proof.P192.X86_64.Shared.same publicKeyP192 (Proof.P192.X86_64.Shared.keyFns_ok)) (by decide)
+    (pk_x86 hL hI) pk_ct implies24
     (fun _ h => Sig.clearN_of_pre (d := 2) h) pk_patch
+    fun _ _ _ _ h => Sig.rsp_of_pub h
 
 /-! ## Without secret residue -/
 
 
 
-theorem publicKey_codeSp : (publicKeyP192).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+theorem publicKey_codeSp : publicKeyP192S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_ec_p192_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP192`), its cleanup included, meets its contract in
@@ -252,7 +261,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Wei
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192.body
       (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi)
-    { code := publicKeyP192
+    { code := publicKeyP192S
       stack := 24
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut _ _)
@@ -260,7 +269,7 @@ theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P192.curve) (hI : Wei
 /-- `publicKey_scrubbed.body` in a frame with a record. -/
 theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP192 (Spec.EcKey.P192.publicKeyApi.contract X86_64.abi (24 + 16)) 32 :=
-  X86_64.Scrub.framed_scrubKs (c := publicKeyP192) (n := 24) (publicKey_scrubbed.body hL hI)
+  X86_64.Scrub.framed_scrubKs (c := publicKeyP192S) (n := 24) (publicKey_scrubbed.body hL hI)
     ((EcKey.X86_64.Scrub.publicKeyOut _ _)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 

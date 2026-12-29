@@ -19,7 +19,10 @@ jmp 21f
 je 22f
 jmp 23f
 22:
-.base64 "V1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIi3QkQEiJnyCFAABMiacohQAATImvMIUAAEyJtziFAABMib9AhQAASIn7SIsGSImDoAwAAEiLRghIiYOoDAAASItGEEiJg8AMAABIi0YYSImDyAwAAEiLg6AMAABIiYPgDAAASIuDqAwAAEiJg+gMAABIi4OgDAAASImD4A4AAEiLg6gMAABIiYPoDgAASIuDoAwAAEiJg2ANAABIi4OoDAAASImDaA0AAEiLg6AMAABIiYOAFwAASIuDqAwAAEiJg4gXAABIi4OgDAAASImD4A0AAEiLg6gMAABIiYPoDQAASIuDoAwAAEiJgyAgAABIi4OoDAAASImDKCAAAEiLg6AMAABIiYNgDgAASIuDqAwAAEiJg2gOAABIi4OgDAAASImDwCgAAEiLg6gMAABIiYPIKAAAuAAAAABIiYNgdwAASImDaHcAAEiJg3B3AABIiYN4dwAASImDgHcAAEiJg4h3AABIiYOQdwAASImDmHcAAEiJg6B3AABIiYOodwAASImDsHcAAEiJg7h3AABIiYPAdwAASImDyHcAAEiJg9B3AABIiYPYdwAASImD4HcAAEiJg+h3AABIiYPwdwAASImD+HcAAEiJgwB4AABIiYMIeAAASImDEHgAAEiJgxh4AABIiYMgeAAASInfSIHHYHcAAL6IAAAAugAAAABIi0wkEEG4EAAAAEmJ2UmBwSh4AAA="
+.base64 "V1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIi3QkQEiJnyCFAABMiacohQAATImvMIUAAEyJtziFAABMib9AhQAASIn7SIsGSImDoAwAAEiLRghIiYOoDAAASItGEEiJg8AMAABIi0YYSImDyAwAAA=="
+call {vg_slhdsa_seed_lanes_n16}
+call {vg_slhdsa_zero_sponge}
+.base64 "SInfSIHHYHcAAL6IAAAAugAAAABIi0wkEEG4EAAAAEmJ2UmBwSh4AAA="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIHHYHcAAL6IAAAAuhAAAABIidlIgcGgDAAAQbgQAAAASYnZSYHBKHgAAA=="
 call {vg_keccak_absorb_scratch}
@@ -35,12 +38,16 @@ call {vg_keccak_absorb_scratch}
 call {vg_keccak_pad_scratch}
 .base64 "SInfSIHHYHcAAL6IAAAAugAAAABIidlIgcFgdgAAQbgeAAAASYnZSYHBKHgAAA=="
 call {vg_keccak_squeeze_scratch}
-.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAATInISA/ISYnDRInQD8iJg/AMAAC4AAAAAImD9AwAAEyJm/gMAABEidAPyImD8A4AALgAAAAAiYP0DgAATImb+A4AAESJ0A/IiYNwDQAAuAAAAACJg3QNAABMiZt4DQAARInQD8iJg5AXAAC4AAAAAImDlBcAAEyJm5gXAABEidAPyImD8A0AALgAAAAAiYP0DQAATImb+A0AAESJ0A/IiYMwIAAAuAAAAACJgzQgAABMiZs4IAAARInQD8iJg3AOAAC4AAAAAImDdA4AAEyJm3gOAABEidAPyImD0CgAALgAAAAAiYPUKAAATImb2CgAAEiJ30iLdCQQSIPGEEiLk1iFAAA="
-call {vg_slhdsa_shake_forspk_128s_s104}
+.base64 "SIuDdXYAAEgPyEjB6AhIweAKSMHoCkiJg1CFAABIi4N8dgAASA/ISMHoMEgl/wEAAEiJg1iFAABBugAAAABMi4tQhQAA"
+call {vg_slhdsa_tree_lanes_n16}
+.base64 "SInfSIt0JBBIg8YQSIuTWIUAAA=="
+call {vg_slhdsa_forspk_128s_s104}
 .base64 "uAAAAABIiYNghQAASItEJBBIBXALAABIiYNohQAA"
 24:
-.base64 "TIuTYIUAAEyLi1CFAABMichID8hJicNEidAPyImD8AwAALgAAAAAiYP0DAAATImb+AwAAESJ0A/IiYPwDgAAuAAAAACJg/QOAABMiZv4DgAARInQD8iJg3ANAAC4AAAAAImDdA0AAEyJm3gNAABEidAPyImDkBcAALgAAAAAiYOUFwAATImbmBcAAESJ0A/IiYPwDQAAuAAAAACJg/QNAABMiZv4DQAARInQD8iJgzAgAAC4AAAAAImDNCAAAEyJmzggAABEidAPyImDcA4AALgAAAAAiYN0DgAATImbeA4AAESJ0A/IiYPQKAAAuAAAAACJg9QoAABMiZvYKAAASInfSIuzWIUAAEiLk2iFAAA="
-call {vg_slhdsa_shake_xmsspk_128s_s104}
+.base64 "TIuTYIUAAEyLi1CFAAA="
+call {vg_slhdsa_tree_lanes_n16}
+.base64 "SInfSIuzWIUAAEiLk2iFAAA="
+call {vg_slhdsa_xmsspk_128s_s104}
 .base64 "SIuDaIUAAEgFwAIAAEiJg2iFAABIi4NQhQAASInBSIHh/wEAAEiJi1iFAABIwegJSImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ac="
 jne 24b
 .base64 "uAAAAABIi4sgdwAASDOLwAwAAEgJyEiLiyh3AABIM4vIDAAASAnISIXA"
@@ -55,10 +62,13 @@ jmp 26f
 21:
 .base64 "ww=="
 .p2align 6"#,
+        vg_slhdsa_seed_lanes_n16 = sym crate::slhdsa_sha2_128s::vg_slhdsa_seed_lanes_n16::vg_slhdsa_seed_lanes_n16,
+        vg_slhdsa_zero_sponge = sym crate::slhdsa_shake_128f::vg_slhdsa_zero_sponge::vg_slhdsa_zero_sponge,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_slhdsa_shake_forspk_128s_s104 = sym crate::slhdsa_shake_128s::vg_slhdsa_shake_forspk_128s_s104::vg_slhdsa_shake_forspk_128s_s104,
-        vg_slhdsa_shake_xmsspk_128s_s104 = sym crate::slhdsa_shake_128s::vg_slhdsa_shake_xmsspk_128s_s104::vg_slhdsa_shake_xmsspk_128s_s104,
+        vg_slhdsa_tree_lanes_n16 = sym crate::slhdsa_sha2_128s::vg_slhdsa_tree_lanes_n16::vg_slhdsa_tree_lanes_n16,
+        vg_slhdsa_forspk_128s_s104 = sym crate::slhdsa_sha2_128s::vg_slhdsa_forspk_128s_s104::vg_slhdsa_forspk_128s_s104,
+        vg_slhdsa_xmsspk_128s_s104 = sym crate::slhdsa_shake_128s::vg_slhdsa_xmsspk_128s_s104::vg_slhdsa_xmsspk_128s_s104,
     )
 }

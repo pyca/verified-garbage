@@ -15,11 +15,13 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 832 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #80
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #80
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -54,20 +56,20 @@ cmp r7, #0
 beq 20f
 21:
 ldr r9, [r8, #40]
-ldr r10, [r6, #0]
-eor r9, r9, r10
+ldr r3, [r6, #0]
+eor r9, r9, r3
 str r9, [r8, #40]
 ldr r9, [r8, #44]
-ldr r10, [r6, #4]
-eor r9, r9, r10
+ldr r3, [r6, #4]
+eor r9, r9, r3
 str r9, [r8, #44]
 ldr r9, [r8, #48]
-ldr r10, [r6, #8]
-eor r9, r9, r10
+ldr r3, [r6, #8]
+eor r9, r9, r3
 str r9, [r8, #48]
 ldr r9, [r8, #52]
-ldr r10, [r6, #12]
-eor r9, r9, r10
+ldr r3, [r6, #12]
+eor r9, r9, r3
 str r9, [r8, #52]
 mov r0, r4
 add r1, r8, #40
@@ -128,6 +130,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_seed_ecb_encrypt_core = sym super::seed::vg_seed_ecb_encrypt_core::vg_seed_ecb_encrypt_core,
@@ -146,11 +149,13 @@ bx lr
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 960 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 968 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #80
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #80
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -260,132 +265,132 @@ mov r2, #8
 bl {vg_seed_ecb_decrypt_core}
 add r12, sp, #0
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #8]
-ldr r10, [r8, #48]
-eor r9, r9, r10
+ldr r3, [r8, #48]
+eor r9, r9, r3
 str r9, [r6, #8]
 ldr r9, [r6, #12]
-ldr r10, [r8, #52]
-eor r9, r9, r10
+ldr r3, [r8, #52]
+eor r9, r9, r3
 str r9, [r6, #12]
 ldr r9, [r6, #16]
-ldr r10, [r12, #0]
-eor r9, r9, r10
+ldr r3, [r12, #0]
+eor r9, r9, r3
 str r9, [r6, #16]
 ldr r9, [r6, #20]
-ldr r10, [r12, #4]
-eor r9, r9, r10
+ldr r3, [r12, #4]
+eor r9, r9, r3
 str r9, [r6, #20]
 ldr r9, [r6, #24]
-ldr r10, [r12, #8]
-eor r9, r9, r10
+ldr r3, [r12, #8]
+eor r9, r9, r3
 str r9, [r6, #24]
 ldr r9, [r6, #28]
-ldr r10, [r12, #12]
-eor r9, r9, r10
+ldr r3, [r12, #12]
+eor r9, r9, r3
 str r9, [r6, #28]
 ldr r9, [r6, #32]
-ldr r10, [r12, #16]
-eor r9, r9, r10
+ldr r3, [r12, #16]
+eor r9, r9, r3
 str r9, [r6, #32]
 ldr r9, [r6, #36]
-ldr r10, [r12, #20]
-eor r9, r9, r10
+ldr r3, [r12, #20]
+eor r9, r9, r3
 str r9, [r6, #36]
 ldr r9, [r6, #40]
-ldr r10, [r12, #24]
-eor r9, r9, r10
+ldr r3, [r12, #24]
+eor r9, r9, r3
 str r9, [r6, #40]
 ldr r9, [r6, #44]
-ldr r10, [r12, #28]
-eor r9, r9, r10
+ldr r3, [r12, #28]
+eor r9, r9, r3
 str r9, [r6, #44]
 ldr r9, [r6, #48]
-ldr r10, [r12, #32]
-eor r9, r9, r10
+ldr r3, [r12, #32]
+eor r9, r9, r3
 str r9, [r6, #48]
 ldr r9, [r6, #52]
-ldr r10, [r12, #36]
-eor r9, r9, r10
+ldr r3, [r12, #36]
+eor r9, r9, r3
 str r9, [r6, #52]
 ldr r9, [r6, #56]
-ldr r10, [r12, #40]
-eor r9, r9, r10
+ldr r3, [r12, #40]
+eor r9, r9, r3
 str r9, [r6, #56]
 ldr r9, [r6, #60]
-ldr r10, [r12, #44]
-eor r9, r9, r10
+ldr r3, [r12, #44]
+eor r9, r9, r3
 str r9, [r6, #60]
 ldr r9, [r6, #64]
-ldr r10, [r12, #48]
-eor r9, r9, r10
+ldr r3, [r12, #48]
+eor r9, r9, r3
 str r9, [r6, #64]
 ldr r9, [r6, #68]
-ldr r10, [r12, #52]
-eor r9, r9, r10
+ldr r3, [r12, #52]
+eor r9, r9, r3
 str r9, [r6, #68]
 ldr r9, [r6, #72]
-ldr r10, [r12, #56]
-eor r9, r9, r10
+ldr r3, [r12, #56]
+eor r9, r9, r3
 str r9, [r6, #72]
 ldr r9, [r6, #76]
-ldr r10, [r12, #60]
-eor r9, r9, r10
+ldr r3, [r12, #60]
+eor r9, r9, r3
 str r9, [r6, #76]
 ldr r9, [r6, #80]
-ldr r10, [r12, #64]
-eor r9, r9, r10
+ldr r3, [r12, #64]
+eor r9, r9, r3
 str r9, [r6, #80]
 ldr r9, [r6, #84]
-ldr r10, [r12, #68]
-eor r9, r9, r10
+ldr r3, [r12, #68]
+eor r9, r9, r3
 str r9, [r6, #84]
 ldr r9, [r6, #88]
-ldr r10, [r12, #72]
-eor r9, r9, r10
+ldr r3, [r12, #72]
+eor r9, r9, r3
 str r9, [r6, #88]
 ldr r9, [r6, #92]
-ldr r10, [r12, #76]
-eor r9, r9, r10
+ldr r3, [r12, #76]
+eor r9, r9, r3
 str r9, [r6, #92]
 ldr r9, [r6, #96]
-ldr r10, [r12, #80]
-eor r9, r9, r10
+ldr r3, [r12, #80]
+eor r9, r9, r3
 str r9, [r6, #96]
 ldr r9, [r6, #100]
-ldr r10, [r12, #84]
-eor r9, r9, r10
+ldr r3, [r12, #84]
+eor r9, r9, r3
 str r9, [r6, #100]
 ldr r9, [r6, #104]
-ldr r10, [r12, #88]
-eor r9, r9, r10
+ldr r3, [r12, #88]
+eor r9, r9, r3
 str r9, [r6, #104]
 ldr r9, [r6, #108]
-ldr r10, [r12, #92]
-eor r9, r9, r10
+ldr r3, [r12, #92]
+eor r9, r9, r3
 str r9, [r6, #108]
 ldr r9, [r6, #112]
-ldr r10, [r12, #96]
-eor r9, r9, r10
+ldr r3, [r12, #96]
+eor r9, r9, r3
 str r9, [r6, #112]
 ldr r9, [r6, #116]
-ldr r10, [r12, #100]
-eor r9, r9, r10
+ldr r3, [r12, #100]
+eor r9, r9, r3
 str r9, [r6, #116]
 ldr r9, [r6, #120]
-ldr r10, [r12, #104]
-eor r9, r9, r10
+ldr r3, [r12, #104]
+eor r9, r9, r3
 str r9, [r6, #120]
 ldr r9, [r6, #124]
-ldr r10, [r12, #108]
-eor r9, r9, r10
+ldr r3, [r12, #108]
+eor r9, r9, r3
 str r9, [r6, #124]
 ldr r9, [r12, #112]
 str r9, [r8, #40]
@@ -452,68 +457,68 @@ mov r2, #4
 bl {vg_seed_ecb_decrypt_core}
 add r12, sp, #0
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #8]
-ldr r10, [r8, #48]
-eor r9, r9, r10
+ldr r3, [r8, #48]
+eor r9, r9, r3
 str r9, [r6, #8]
 ldr r9, [r6, #12]
-ldr r10, [r8, #52]
-eor r9, r9, r10
+ldr r3, [r8, #52]
+eor r9, r9, r3
 str r9, [r6, #12]
 ldr r9, [r6, #16]
-ldr r10, [r12, #0]
-eor r9, r9, r10
+ldr r3, [r12, #0]
+eor r9, r9, r3
 str r9, [r6, #16]
 ldr r9, [r6, #20]
-ldr r10, [r12, #4]
-eor r9, r9, r10
+ldr r3, [r12, #4]
+eor r9, r9, r3
 str r9, [r6, #20]
 ldr r9, [r6, #24]
-ldr r10, [r12, #8]
-eor r9, r9, r10
+ldr r3, [r12, #8]
+eor r9, r9, r3
 str r9, [r6, #24]
 ldr r9, [r6, #28]
-ldr r10, [r12, #12]
-eor r9, r9, r10
+ldr r3, [r12, #12]
+eor r9, r9, r3
 str r9, [r6, #28]
 ldr r9, [r6, #32]
-ldr r10, [r12, #16]
-eor r9, r9, r10
+ldr r3, [r12, #16]
+eor r9, r9, r3
 str r9, [r6, #32]
 ldr r9, [r6, #36]
-ldr r10, [r12, #20]
-eor r9, r9, r10
+ldr r3, [r12, #20]
+eor r9, r9, r3
 str r9, [r6, #36]
 ldr r9, [r6, #40]
-ldr r10, [r12, #24]
-eor r9, r9, r10
+ldr r3, [r12, #24]
+eor r9, r9, r3
 str r9, [r6, #40]
 ldr r9, [r6, #44]
-ldr r10, [r12, #28]
-eor r9, r9, r10
+ldr r3, [r12, #28]
+eor r9, r9, r3
 str r9, [r6, #44]
 ldr r9, [r6, #48]
-ldr r10, [r12, #32]
-eor r9, r9, r10
+ldr r3, [r12, #32]
+eor r9, r9, r3
 str r9, [r6, #48]
 ldr r9, [r6, #52]
-ldr r10, [r12, #36]
-eor r9, r9, r10
+ldr r3, [r12, #36]
+eor r9, r9, r3
 str r9, [r6, #52]
 ldr r9, [r6, #56]
-ldr r10, [r12, #40]
-eor r9, r9, r10
+ldr r3, [r12, #40]
+eor r9, r9, r3
 str r9, [r6, #56]
 ldr r9, [r6, #60]
-ldr r10, [r12, #44]
-eor r9, r9, r10
+ldr r3, [r12, #44]
+eor r9, r9, r3
 str r9, [r6, #60]
 ldr r9, [r12, #48]
 str r9, [r8, #40]
@@ -564,36 +569,36 @@ mov r2, #2
 bl {vg_seed_ecb_decrypt_core}
 add r12, sp, #0
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #8]
-ldr r10, [r8, #48]
-eor r9, r9, r10
+ldr r3, [r8, #48]
+eor r9, r9, r3
 str r9, [r6, #8]
 ldr r9, [r6, #12]
-ldr r10, [r8, #52]
-eor r9, r9, r10
+ldr r3, [r8, #52]
+eor r9, r9, r3
 str r9, [r6, #12]
 ldr r9, [r6, #16]
-ldr r10, [r12, #0]
-eor r9, r9, r10
+ldr r3, [r12, #0]
+eor r9, r9, r3
 str r9, [r6, #16]
 ldr r9, [r6, #20]
-ldr r10, [r12, #4]
-eor r9, r9, r10
+ldr r3, [r12, #4]
+eor r9, r9, r3
 str r9, [r6, #20]
 ldr r9, [r6, #24]
-ldr r10, [r12, #8]
-eor r9, r9, r10
+ldr r3, [r12, #8]
+eor r9, r9, r3
 str r9, [r6, #24]
 ldr r9, [r6, #28]
-ldr r10, [r12, #12]
-eor r9, r9, r10
+ldr r3, [r12, #12]
+eor r9, r9, r3
 str r9, [r6, #28]
 ldr r9, [r12, #16]
 str r9, [r8, #40]
@@ -668,20 +673,20 @@ add r1, r6, #0
 mov r2, #1
 bl {vg_seed_ecb_decrypt_core}
 ldr r9, [r6, #0]
-ldr r10, [r8, #40]
-eor r9, r9, r10
+ldr r3, [r8, #40]
+eor r9, r9, r3
 str r9, [r6, #0]
 ldr r9, [r6, #4]
-ldr r10, [r8, #44]
-eor r9, r9, r10
+ldr r3, [r8, #44]
+eor r9, r9, r3
 str r9, [r6, #4]
 ldr r9, [r6, #8]
-ldr r10, [r8, #48]
-eor r9, r9, r10
+ldr r3, [r8, #48]
+eor r9, r9, r3
 str r9, [r6, #8]
 ldr r9, [r6, #12]
-ldr r10, [r8, #52]
-eor r9, r9, r10
+ldr r3, [r8, #52]
+eor r9, r9, r3
 str r9, [r6, #12]
 ldr r9, [r8, #56]
 str r9, [r8, #40]
@@ -738,6 +743,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_seed_ecb_decrypt_core = sym super::seed::vg_seed_ecb_decrypt_core::vg_seed_ecb_decrypt_core,

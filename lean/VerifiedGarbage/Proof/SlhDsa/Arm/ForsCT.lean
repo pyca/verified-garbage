@@ -20,7 +20,7 @@ As `levels` and `wotsLeaves4` (`LevelsCT.lean`, `WotsCT.lean`): two runs of
 trace (`fors_ct`). Each run's state satisfies, at every point of the code,
 the invariants its correctness proof uses (`ForsLeaves` to `ForsMain`), at
 the same tree `t`, subtree `u` and leaf `j`, so two runs agree on the
-registers that address memory and count the loops (`r4`, `r7` to `r11`, but
+registers that address memory and count the loops (`r4`, `r7` to `r10`, but
 `r6`, the tree's index); the blocks are constant time by the taint analysis
 from those registers (`ForsTaint`); the calls of `thash4` and `levels` by
 their contracts (`RelCT.call`), whose preconditions each run's invariants
@@ -64,7 +64,7 @@ section
 variable {p : Params} {σ₁ σ₂ : State} {S SG : BitVec 32} {KP₁ KP₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte}
 
 /-- The registers two runs agree on, in the leaves. -/
-abbrev lrPub : List Reg := [.r4, .r7, .r8, .r9, .r10, .r11]
+abbrev lrPub : List Reg := [.r4, .r7, .r8, .r9, .r10]
 
 theorem lr_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry p σ₂ S SG KP₂ pk₂ a₂ sk₂} {t u j : Nat}
     {a b : State} (h₁ : LR hE₁ t u j a) (h₂ : LR hE₂ t u j b) : ∀ r ∈ lrPub, a.gpr r = b.gpr r := by
@@ -76,11 +76,10 @@ theorem lr_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry
   · rw [h₁.r8, h₂.r8]
   · rw [h₁.r9, h₂.r9]
   · rw [h₁.r10, h₂.r10]
-  · rw [h₁.r11, h₂.r11]
 
 theorem si_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry p σ₂ S SG KP₂ pk₂ a₂ sk₂} {t u : Nat}
     {x₀ y₀ a b : State} (h₁ : SI hE₁ t u x₀ a) (h₂ : SI hE₂ t u y₀ b) :
-    ∀ r ∈ [Reg.r4, .r7, .r8, .r9, .r11], a.gpr r = b.gpr r := by
+    ∀ r ∈ [Reg.r4, .r7, .r8, .r9], a.gpr r = b.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -88,27 +87,24 @@ theorem si_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry
   · rw [h₁.r7, h₂.r7]
   · rw [h₁.r8, h₂.r8]
   · rw [h₁.r9, h₂.r9]
-  · rw [h₁.r11, h₂.r11]
 
 theorem tr_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry p σ₂ S SG KP₂ pk₂ a₂ sk₂} {t : Nat}
-    {a b : State} (h₁ : TR hE₁ t a) (h₂ : TR hE₂ t b) : ∀ r ∈ [Reg.r4, .r7, .r8, .r11], a.gpr r = b.gpr r := by
+    {a b : State} (h₁ : TR hE₁ t a) (h₂ : TR hE₂ t b) : ∀ r ∈ [Reg.r4, .r7, .r8], a.gpr r = b.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · rw [h₁.base.r4, h₂.base.r4]
   · rw [h₁.r7, h₂.r7]
   · rw [h₁.r8, h₂.r8]
-  · rw [h₁.r11, h₂.r11]
 
 theorem tl_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry p σ₂ S SG KP₂ pk₂ a₂ sk₂} {t : Nat}
-    {a b : State} (h₁ : TL hE₁ t a) (h₂ : TL hE₂ t b) : ∀ r ∈ [Reg.r4, .r7, .r8, .r11], a.gpr r = b.gpr r := by
+    {a b : State} (h₁ : TL hE₁ t a) (h₂ : TL hE₂ t b) : ∀ r ∈ [Reg.r4, .r7, .r8], a.gpr r = b.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · rw [h₁.base.r4, h₂.base.r4]
   · rw [h₁.r7, h₂.r7]
   · rw [h₁.r8, h₂.r8]
-  · rw [h₁.r11, h₂.r11]
 
 theorem base_ag {hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁} {hE₂ : Entry p σ₂ S SG KP₂ pk₂ a₂ sk₂}
     {a b : State} (h₁ : Base hE₁ a) (h₂ : Base hE₂ b) : ∀ r ∈ [Reg.r4], a.gpr r = b.gpr r := by
@@ -391,7 +387,7 @@ theorem j0_ok (hE : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁) {t u : Nat} {x₀
   refine wp_mov (eval_imm (by decide)) fun x₁ v₁ => WP.block_nil ?_
   exact ⟨⟨hI.base.upd v₁ (by decide) (by decide), by rw [v₁.other _ (by decide), hI.r6],
     by rw [v₁.other _ (by decide), hI.r7], by rw [v₁.other _ (by decide), hI.r8], by rw [v₁.other _ (by decide), hI.r9],
-    by rw [v₁.gpr]; rfl, by rw [v₁.other _ (by decide), hI.r11]⟩, by rw [v₁.mem, Nat.add_zero]; exact hI.skp,
+    by rw [v₁.gpr]; rfl⟩, by rw [v₁.mem, Nat.add_zero]; exact hI.skp,
     fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _, rfl, Nat.zero_le _⟩
 
 /-- A subtree's heights, in two runs. -/
@@ -497,16 +493,16 @@ theorem topH_rel (hv : VSet p) (hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk�
   by_cases hsa : sh p.a < p.a
   · rw [ite_eq_left hsa]
     refine relSeq (B₁ := TR hE₁ t) (B₂ := TR hE₂ t) ?_
-      (fun a ha => WP.seq (WP.mono (topA_ok hP hE₁ ht ⟨ha.base, ha.r6, ha.r7, ha.r8, ha.r11⟩) fun y hy =>
+      (fun a ha => WP.seq (WP.mono (topA_ok hP hE₁ ht ⟨ha.base, ha.r6, ha.r7, ha.r8⟩) fun y hy =>
         WP.mono (topC_ok hP hE₁ T t4name ln ht hsa hy ha.roots) fun _ hc => hc.tr))
-      (fun b hb => WP.seq (WP.mono (topA_ok hP hE₂ ht ⟨hb.base, hb.r6, hb.r7, hb.r8, hb.r11⟩) fun y hy =>
+      (fun b hb => WP.seq (WP.mono (topA_ok hP hE₂ ht ⟨hb.base, hb.r6, hb.r7, hb.r8⟩) fun y hy =>
         WP.mono (topC_ok hP hE₂ T t4name ln ht hsa hy hb.roots) fun _ hc => hc.tr))
       (taintF _ (fun a b ⟨ha, hb⟩ => agSub (tr_ag ha hb) (by decide)) (ck_topR hv))
     refine relSeq (B₁ := fun y => ∃ x, SI hE₁ t (2 ^ (p.a - sh p.a)) x₀ x ∧ TA hE₁ t x y)
       (B₂ := fun y => ∃ x, SI hE₂ t (2 ^ (p.a - sh p.a)) y₀ x ∧ TA hE₂ t x y)
       (taintF _ (fun a b ⟨ha, hb⟩ => agSub (si_ag ha hb) (by decide)) (ck_topA hv))
-      (fun a ha => WP.mono (topA_ok hP hE₁ ht ⟨ha.base, ha.r6, ha.r7, ha.r8, ha.r11⟩) fun _ h => ⟨a, ha, h⟩)
-      (fun b hb => WP.mono (topA_ok hP hE₂ ht ⟨hb.base, hb.r6, hb.r7, hb.r8, hb.r11⟩) fun _ h => ⟨b, hb, h⟩)
+      (fun a ha => WP.mono (topA_ok hP hE₁ ht ⟨ha.base, ha.r6, ha.r7, ha.r8⟩) fun _ h => ⟨a, ha, h⟩)
+      (fun b hb => WP.mono (topA_ok hP hE₂ ht ⟨hb.base, hb.r6, hb.r7, hb.r8⟩) fun _ h => ⟨b, hb, h⟩)
       (lv_rel hP hE₁ hE₂ hsp T t4name ln fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ =>
         ⟨ta_lva hP hE₁ ht hsa ha, ta_lva hP hE₂ ht hsa hb⟩)
   · rw [ite_eq_right hsa]
@@ -607,9 +603,9 @@ theorem pk_rel (hv : VSet p) (hE₁ : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁)
 /-- The prologue, to the trees' invariant at the first tree. -/
 theorem tl0_ok (hP : FP p) (hE : Entry p σ₁ S SG KP₁ pk₁ a₁ sk₁) :
     WP isa (.seq (.block Impl.SlhDsa.Arm.Fors.pro) (.seq (Impl.SlhDsa.Arm.Fors.indices p.a p.k)
-      (.block ([.mov .r7 (.imm 0), .mov .r11 (.imm 0)] : List Instr)))) σ₁ (TL hE 0) :=
-  WP.mono (front_ok hP hE) fun u ⟨hb, r8, r7, r11⟩ => ⟨hb, by rw [r7]; rfl,
-    by rw [r8, Nat.zero_mul]; exact (BitVec.add_zero SG).symm, by rw [r11, Nat.zero_mul]; rfl,
+      (.block ([.mov .r7 (.imm 0)] : List Instr)))) σ₁ (TL hE 0) :=
+  WP.mono (front_ok hP hE) fun u ⟨hb, r8, r7⟩ => ⟨hb, by rw [r7]; rfl,
+    by rw [r8, Nat.zero_mul]; exact (BitVec.add_zero SG).symm,
     fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _),
     fun _ h => absurd h (Nat.not_lt_zero _)⟩
 

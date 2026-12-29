@@ -347,7 +347,7 @@ theorem roundG_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     obtain ⟨hn6, rfl, hrg⟩ := hsp hspv
     obtain hcode : roundG M ra bs true i = ([.ldr .x .x1 ra (8 * i)] ++ row .x0 .x1 (prodWins M i) (regWords bs)) ++
         redSparse M.n i := by simp only [roundG, ite_true]
-    obtain h6' : s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hrg] at h6; exact h6
+    obtain h6' : s.gpr .x6 = M.minv := by unfold ConstOk at h6; rw [hrg] at h6; exact h6 (by simp [is224, hn6])
     rw [hcode, WP.block_append_iff]
     refine WP.mono (prodRowG_ok hs hn hpa hbs hbl ha hz hm' hok hB hT) fun s₂ ⟨e₂, k₂⟩ => ?_
     obtain hs₂ := hs.of_keeps k₂ (by simp [n0])
@@ -991,9 +991,15 @@ theorem mulConst_ok (M : Mod) (s : State) :
     WP isa (.block (mulConst M)) s fun s' => ConstOk M s' ∧ Keeps [.x6] s s' := by
   cases hr : M.red with
   | general =>
-    rw [show mulConst M = const64 .x6 M.minv by simp only [mulConst, hr]]
-    refine WP.mono (const64_ok s .x6 M.minv) fun s₂ ⟨e, k⟩ => ⟨?_, k⟩
-    unfold ConstOk; rw [hr]; exact e
+    cases hc : is224 M with
+    | true =>
+      rw [show mulConst M = [] by simp only [mulConst, hr, hc, ite_true]]
+      refine WP.block_nil ⟨?_, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+      unfold ConstOk; rw [hr]; exact fun h => absurd (hc.symm.trans h) (by decide)
+    | false =>
+      rw [show mulConst M = const64 .x6 M.minv by simp only [mulConst, hr, hc, Bool.false_eq_true, ite_false]]
+      refine WP.mono (const64_ok s .x6 M.minv) fun s₂ ⟨e, k⟩ => ⟨?_, k⟩
+      unfold ConstOk; rw [hr]; exact fun _ => e
   | friendly ws =>
     cases hg : firstGen ws with
     | none =>
@@ -1009,7 +1015,10 @@ theorem mulConst_ok (M : Mod) (s : State) :
 
 theorem constOk_of_nil {M : Mod} (h : mulConst M = []) (s : State) : ConstOk M s := by
   cases hr : M.red with
-  | general => simp only [mulConst, hr] at h; exact absurd h (const64_ne_nil _ _)
+  | general =>
+    cases hc : is224 M with
+    | true => simp [ConstOk, hr, hc]
+    | false => simp only [mulConst, hr, hc, Bool.false_eq_true, ite_false] at h; exact absurd h (const64_ne_nil _ _)
   | friendly ws =>
     cases hg : firstGen ws with
     | none => simp only [ConstOk, hr]; intro v hv; rw [hg] at hv; exact absurd hv (by simp)

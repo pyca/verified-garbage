@@ -77,11 +77,11 @@ theorem store4_zero_tail (m : Mem) (p : Addr) {k : Nat} (hk : k ≤ 16) :
   exact (List.append_inj h (by simp [length_bytesAt, Proof.Gcm.length_zeros])).2
 
 section
-variable {c st w sp k7 k8 : BitVec 32} (L : Lay c st w sp)
+variable {c st w sp fp k8 : BitVec 32} (L : Lay c st w sp)
 include L
 
 /-- A copy of `tl` bytes from `S` to `W + d`, which holds 16 zero bytes. -/
-theorem padCopy_ok {s : State} (he : Env c st w sp k7 k8 s) {S : BitVec 32} {d tl : Nat}
+theorem padCopy_ok {s : State} (he : Env c st w sp fp k8 s) {S : BitVec 32} {d tl : Nat}
     (hd : d + 16 ≤ 2560) (h1 : 1 ≤ tl) (h16 : tl ≤ 16) (hSr : Covers [⟨State.addr S, tl⟩] (s.rd ++ s.wr))
     (hSf : S.toNat + tl ≤ 2 ^ 32) (hSd : (⟨State.addr S, tl⟩ : Region).Disjoint ⟨State.addr w + BitVec.ofNat 64 d, 16⟩)
     {m₀ : Mem} (hm : s.mem = store4 m₀ (State.addr w + BitVec.ofNat 64 d) 0 0 0 0) (hr1 : s.gpr .r1 = S)
@@ -112,11 +112,11 @@ theorem padCopy_ok {s : State} (he : Env c st w sp k7 k8 s) {S : BitVec 32} {d t
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩)
 
 /-- `zero16 d`: the 16 bytes at `W + d` zeroed. -/
-theorem zero16_ok {s : State} (he : Env c st w sp k7 k8 s) {d : Nat} (hd : d + 16 ≤ 2560) (ed₁ : d + 12 < 4096) :
+theorem zero16_ok {s : State} (he : Env c st w sp fp k8 s) {d : Nat} (hd : d + 16 ≤ 2560) (ed₁ : d + 12 < 4096) :
     ∃ s', runBlock isa (zero16 d) s = some s' ∧
       s'.mem = store4 s.mem (State.addr w + BitVec.ofNat 64 d) 0 0 0 0 ∧
       (∀ r, r ≠ .r0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  have h11 := he.r11
+  have h11 := he.r7
   have w₀ := he.perm.wW (show d + 4 ≤ 2560 by omega_arith)
   have w₁ := he.perm.wW (show d + 4 + 4 ≤ 2560 by omega_arith)
   have w₂ := he.perm.wW (show d + 8 + 4 ≤ 2560 by omega_arith)
@@ -186,12 +186,12 @@ theorem runBlock_app_of {a b : List Instr} {s s₁ s₂ : State} (h₁ : runBloc
   rw [runBlock_app, h₁]; exact h₂
 
 /-- `cmpTail`: `r0` is 1 iff the 16 bytes at `W + 240` and `W + 256` are equal. -/
-theorem cmpTail_ok {s : State} (he : Env c st w sp k7 k8 s) :
+theorem cmpTail_ok {s : State} (he : Env c st w sp fp k8 s) :
     ∃ s', runBlock isa cmpTail s = some s' ∧
       s'.gpr .r0 = (if bytesAt s.mem (State.addr w + BitVec.ofNat 64 240) 16 =
         bytesAt s.mem (State.addr w + BitVec.ofNat 64 256) 16 then 1 else 0) ∧
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
-  have h11 := he.r11
+  have h11 := he.r7
   have r₀ := he.perm.wR (show 240 + 4 ≤ 2560 by decide)
   have r₁ := he.perm.wR (show 244 + 4 ≤ 2560 by decide)
   have r₂ := he.perm.wR (show 248 + 4 ≤ 2560 by decide)
@@ -210,7 +210,7 @@ theorem cmpTail_ok {s : State} (he : Env c st w sp k7 k8 s) :
     · intro r x y z; simp [gpr_setReg, x, y, z]
     · simp [gpr_setReg, a, b, m]
     · exact ⟨rfl, rfl, rfl, rfl⟩
-  have h11₁ : s₁.gpr .r11 = w := by rw [g₁ _ (by decide) (by decide) (by decide), h11]
+  have h11₁ : s₁.gpr .r7 = w := by rw [g₁ _ (by decide) (by decide) (by decide), h11]
   have hm₁ := k₁.mem
   obtain ⟨s₂, run₂, g₂, h0₂, k₂⟩ : ∃ s₂, runBlock isa (xorW .r1 2 ++ [.dp .orr .r0 .r0 (.reg .r1)] ++ xorW .r1 3 ++
       [.dp .orr .r0 .r0 (.reg .r1)]) s₁ = some s₂ ∧ (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → s₂.gpr r = s₁.gpr r) ∧
@@ -243,7 +243,7 @@ theorem cmpTail_ok {s : State} (he : Env c st w sp k7 k8 s) :
 
 /-- `recv`: the received tag (`r6` bytes at `T`, the stack argument at `[sp + 16]`), padded
 with zeros at `W + 256`. -/
-theorem recvAt_ok {o : Nat} (ho : o < 4096) {s : State} (he : Env c st w sp k7 k8 s) {T : BitVec 32} {tl : Nat}
+theorem recvAt_ok {o : Nat} (ho : o < 4096) {s : State} (he : Env c st w sp fp k8 s) {T : BitVec 32} {tl : Nat}
     (hTi : InRegions (s.rd ++ s.wr) (State.addr (s.sp + BitVec.ofNat 32 o)) 4)
     (hTv : s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 o)) 32 = T)
     (hTr : Covers [⟨State.addr T, tl⟩] (s.rd ++ s.wr)) (hTf : T.toNat + tl ≤ 2 ^ 32)
@@ -264,8 +264,8 @@ theorem recvAt_ok {o : Nat} (ho : o < 4096) {s : State} (he : Env c st w sp k7 k
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact g₀ _ (by decide)) k₀.sp k₀.rd k₀.wr
   obtain ⟨s₁, run₁, hm₁, g₁, rd₁, wr₁, sp₁⟩ := zero16_ok L he₀ (d := rO) (by decide) (by decide)
-  have h11 : s₁.gpr .r11 = w := by rw [g₁ _ (by decide), he₀.r11]
-  obtain ⟨s₂, run₂, h2₂, h3₂, g₂, k₂⟩ : ∃ s₂, runBlock isa [addI .r2 .r11 rO, .mov .r3 (.reg .r6)] s₁ = some s₂ ∧
+  have h11 : s₁.gpr .r7 = w := by rw [g₁ _ (by decide), he₀.r7]
+  obtain ⟨s₂, run₂, h2₂, h3₂, g₂, k₂⟩ : ∃ s₂, runBlock isa [addI .r2 .r7 rO, .mov .r3 (.reg .r6)] s₁ = some s₂ ∧
       s₂.gpr .r2 = w + BitVec.ofNat 32 256 ∧ s₂.gpr .r3 = BitVec.ofNat 32 tl ∧
       (∀ r, r ≠ .r2 → r ≠ .r3 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂ := by
     refine ⟨_, by simp only [rO]; arun [], ?_, ?_, ?_, ?_⟩
@@ -273,7 +273,7 @@ theorem recvAt_ok {o : Nat} (ho : o < 4096) {s : State} (he : Env c st w sp k7 k
     · simp [gpr_setReg, g₁ .r6 (by decide), g₀ .r6 (by decide), h6]
     · intro r x y; simp [gpr_setReg, x, y]
     · exact ⟨rfl, rfl, rfl, rfl⟩
-  have run : runBlock isa (.ldrSp .r1 o :: zero16 rO ++ [addI .r2 .r11 rO, .mov .r3 (.reg .r6)]) s = some s₂ :=
+  have run : runBlock isa (.ldrSp .r1 o :: zero16 rO ++ [addI .r2 .r7 rO, .mov .r3 (.reg .r6)]) s = some s₂ :=
     runBlock_app_of (a := [.ldrSp .r1 o]) run₀ (runBlock_app_of run₁ run₂)
   refine WP.seq (WP.of_runBlock ⟨s₂, run, ?_⟩)
   have he₂ := he₀.keep (fun r hr => by
@@ -290,7 +290,7 @@ theorem recvAt_ok {o : Nat} (ho : o < 4096) {s : State} (he : Env c st w sp k7 k
     lo.wr.trans (k₂.wr.trans (wr₁.trans k₀.wr)), lo.sp.trans (k₂.sp.trans (sp₁.trans k₀.sp))⟩
   rw [lo.other r a b d e f, g₂ r d e, g₁ r a, g₀ r b]
 
-theorem recv_ok {s : State} (he : Env c st w sp k7 k8 s) {T : BitVec 32} {tl : Nat}
+theorem recv_ok {s : State} (he : Env c st w sp fp k8 s) {T : BitVec 32} {tl : Nat}
     (hTi : InRegions (s.rd ++ s.wr) (State.addr (s.sp + BitVec.ofNat 32 16)) 4)
     (hTv : s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 16)) 32 = T)
     (hTr : Covers [⟨State.addr T, tl⟩] (s.rd ++ s.wr)) (hTf : T.toNat + tl ≤ 2 ^ 32)
@@ -305,7 +305,7 @@ theorem recv_ok {s : State} (he : Env c st w sp k7 k8 s) {T : BitVec 32} {tl : N
 
 /-- `cmp o`: the first `r6` bytes of the tag at `W + o`, padded with zeros at
 `W + 240`, compared with the received tag at `W + 256`. -/
-theorem cmp_ok {s : State} (he : Env c st w sp k7 k8 s) {o : Nat} (ho : o = 0 ∨ o = 112) {tl : Nat}
+theorem cmp_ok {s : State} (he : Env c st w sp fp k8 s) {o : Nat} (ho : o = 0 ∨ o = 112) {tl : Nat}
     (h6 : s.gpr .r6 = BitVec.ofNat 32 tl) (h1 : 1 ≤ tl) (h16 : tl ≤ 16) :
     WP isa (cmp o) s fun s' => s'.gpr .r0 = (if bytesAt s.mem (State.addr w + BitVec.ofNat 64 o) tl ++ zeros (16 - tl) =
         bytesAt s.mem (State.addr w + BitVec.ofNat 64 256) 16 then 1 else 0) ∧
@@ -313,9 +313,9 @@ theorem cmp_ok {s : State} (he : Env c st w sp k7 k8 s) {o : Nat} (ho : o = 0 �
       (∀ r, r ≠ .r0 → r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   obtain ⟨s₁, run₁, hm₁, g₁, rd₁, wr₁, sp₁⟩ := zero16_ok L he (d := vO) (by decide) (by decide)
-  have h11 : s₁.gpr .r11 = w := by rw [g₁ _ (by decide), he.r11]
+  have h11 : s₁.gpr .r7 = w := by rw [g₁ _ (by decide), he.r7]
   have eo : encodable (BitVec.ofNat 32 o) = true := by rcases ho with rfl | rfl <;> decide
-  obtain ⟨s₂, run₂, h1₂, h2₂, h3₂, g₂, k₂⟩ : ∃ s₂, runBlock isa [addI .r1 .r11 o, addI .r2 .r11 vO,
+  obtain ⟨s₂, run₂, h1₂, h2₂, h3₂, g₂, k₂⟩ : ∃ s₂, runBlock isa [addI .r1 .r7 o, addI .r2 .r7 vO,
       .mov .r3 (.reg .r6)] s₁ = some s₂ ∧ s₂.gpr .r1 = w + BitVec.ofNat 32 o ∧ s₂.gpr .r2 = w + BitVec.ofNat 32 240 ∧
       s₂.gpr .r3 = BitVec.ofNat 32 tl ∧ (∀ r, r ≠ .r1 → r ≠ .r2 → r ≠ .r3 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂ := by
     refine ⟨_, by simp only [vO]; arun [eo], ?_, ?_, ?_, ?_, ?_⟩

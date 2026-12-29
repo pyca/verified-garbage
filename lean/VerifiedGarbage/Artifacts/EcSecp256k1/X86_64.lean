@@ -69,7 +69,7 @@ def artifacts : List (Artifact X86_64.target) :=
       verified := Proof.EcKey.Compressed.X86_64.Secp256k1.scrubbed hasLaw.inv
       spSafe := Proof.EcKey.Compressed.X86_64.Secp256k1.spSafe },
     Spec.EcKey.Secp256k1.inst.decompressPublicKeyApi.artifact X86_64.target
-      { code := Impl.EcKey.Compressed.X86_64.Fn.decompress Impl.Ecdsa.X86_64.secp256k1
+      { code := Impl.EcKey.Secp256k1.X86_64.Fn.decompress Impl.Ecdsa.X86_64.secp256k1
         verified := Proof.EcKey.Compressed.X86_64.Secp256k1Decompress.scrubbed hasLaw.law hasLaw.inv
         spSafe := Proof.EcKey.Compressed.X86_64.Secp256k1Decompress.spSafe }]
 

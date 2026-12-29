@@ -58,13 +58,13 @@ input `&a[i+1]` in `r12`, the count `n − 1 − i` and the output `&T[2i+1]`;
 both pointers advanced in the metadata. -/
 def crossArgs : List Instr :=
   [.ldr .r2 .r0 12, .ldr .lr .r0 16, .ldr .r3 .r0 20, .dp .add .r4 .r3 (.imm 8), .str .r4 .r0 20,
-   .dp .add .r12 .r2 (.imm 4), .str .r12 .r0 12, .mov .r0 (.reg .r3), .mov .r11 (.imm 0)]
+   .dp .add .r12 .r2 (.imm 4), .str .r12 .r0 12, .mov .r0 (.reg .r3), .mov .r5 (.imm 0)]
 
 /-- The row's scalar `a_i`. -/
 def crossScalar : List Instr := [.ldr .r1 .r2 0]
 
 /-- The row's carry into `T[i+n]`. -/
-def crossCarry : List Instr := [.str .r11 .r0 0]
+def crossCarry : List Instr := [.str .r5 .r0 0]
 
 /-- The count of rows decremented: Z after the last. -/
 def sqCount : List Instr := [.ldr .lr .r0 16, .subs .lr .lr (.imm 1), .str .lr .r0 16]
@@ -78,18 +78,18 @@ def crossRows : Prog isa := .loop crossRound .ne
 /-! ## Doubling -/
 
 def sqDoubleArgs : List Instr :=
-  [.ldr .lr .r0 0, .mov .lr (.shifted .lr .lsl 1), .dp .add .r0 .r0 (.imm 24), .mov .r11 (.imm 0)]
+  [.ldr .lr .r0 0, .mov .lr (.shifted .lr .lsl 1), .dp .add .r0 .r0 (.imm 24), .mov .r5 (.imm 0)]
 
 def sqDouble : Prog isa := .seq sqAnchor (.seq (.block sqDoubleArgs) shiftLeft)
 
 /-! ## Squares of the words -/
 
-/-- `T[2i], T[2i+1] += a_i² + r11`, the carry out in `r11`; `r12` the operand
+/-- `T[2i], T[2i+1] += a_i² + r5`, the carry out in `r5`; `r12` the operand
 word, `r0` the pair. -/
 def diagStep : Prog isa :=
   .seq (.block [.ldr .r1 .r12 0, .mov .r2 (.reg .r1), .ldr .r10 .r0 0])
     (.seq (.block mac) (.block [.str .r3 .r0 0, .ldr .r10 .r0 4, .adds .r4 .r4 (.reg .r10),
-      .mov .r11 (.imm 0), .adc .r11 .r11 (.imm 0), .str .r4 .r0 4]))
+      .mov .r5 (.imm 0), .adc .r5 .r5 (.imm 0), .str .r4 .r0 4]))
 
 def diagAdvance : List Instr :=
   [.dp .add .r0 .r0 (.imm 8), .dp .add .r12 .r12 (.imm 4), .subs .lr .lr (.imm 1)]
@@ -97,7 +97,7 @@ def diagAdvance : List Instr :=
 def diagLoop : Prog isa := .loop (.seq diagStep (.block diagAdvance)) .ne
 
 def sqDiagArgs : List Instr :=
-  [.ldr .r12 .r0 8, .ldr .lr .r0 0, .dp .add .r0 .r0 (.imm 24), .mov .r11 (.imm 0)]
+  [.ldr .r12 .r0 8, .ldr .lr .r0 0, .dp .add .r0 .r0 (.imm 24), .mov .r5 (.imm 0)]
 
 def sqDiag : Prog isa := .seq sqAnchor (.seq (.block sqDiagArgs) diagLoop)
 
@@ -116,13 +116,13 @@ def redArgs : List Instr :=
   [.ldr .lr .r0 0, .ldr .r2 .r0 20, .dp .add .r3 .r2 (.imm 4), .str .r3 .r0 20, .mov .r0 (.reg .r2)]
 
 /-- The row's scalar `T[i] m' mod 2³²`. -/
-def redScalar : List Instr := [.ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r11 (.imm 0)]
+def redScalar : List Instr := [.ldr .r2 .r0 0, .mul .r1 .r1 .r2, .mov .r5 (.imm 0)]
 
-/-- `T[i+n] += r11 + c`, the carry out the next `c`; `r2` the metadata. -/
+/-- `T[i+n] += r5 + c`, the carry out the next `c`; `r2` the metadata. -/
 def redCarry : List Instr :=
   [.ldr .r3 .r0 0, .ldr .r4 .r2 12,
-   .adds .r3 .r3 (.reg .r11), .mov .r5 (.imm 0), .adc .r5 .r5 (.imm 0),
-   .adds .r3 .r3 (.reg .r4), .adc .r5 .r5 (.imm 0), .str .r3 .r0 0, .str .r5 .r2 12,
+   .adds .r3 .r3 (.reg .r5), .mov .r6 (.imm 0), .adc .r6 .r6 (.imm 0),
+   .adds .r3 .r3 (.reg .r4), .adc .r6 .r6 (.imm 0), .str .r3 .r0 0, .str .r6 .r2 12,
    .mov .r0 (.reg .r2)]
 
 def redRound : Prog isa :=
@@ -145,7 +145,7 @@ def sqFinishLoad : List Instr := [.ldr .r7 .r0 0, .ldr .r9 .r0 4, .ldr .r3 .r0 1
 def sqFinishArgs : List Instr :=
   [.dp .add .r10 .r0 (.shifted .r7 .lsl 3), .str .r3 .r10 24,
    .dp .add .r10 .r0 (.shifted .r7 .lsl 2), .dp .add .r10 .r10 (.imm 24),
-   .mov .lr (.reg .r7), .mov .r11 (.imm 0)]
+   .mov .lr (.reg .r7), .mov .r5 (.imm 0)]
 
 def sqFinish : Prog isa :=
   .seq (.block [.ldrSp .r0 0]) (.seq (.block sqFinishHeader) (.seq (.block sqFinishLoad)

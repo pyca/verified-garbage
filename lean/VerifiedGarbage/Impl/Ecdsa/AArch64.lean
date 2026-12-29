@@ -133,6 +133,8 @@ inductive Room where
   | whole
   /-- What public keys and signing need for the curve, where that is less. -/
   | compact
+  /-- What the functions on public points alone need for the curve, where that is less. -/
+  | points
 
 /-- A curve as the code has it: `n` words, its parameters, the fixed-base
 comb's tables for `G` (`tbl[j][k - 1]` is `[k 2^(7j)]G`, affine, for
@@ -188,7 +190,8 @@ def MP' : Mod where
   minv := BitVec.ofNat 64 (minv c.C.p)
   red := Red.ofModulus c.n c.C.p
   tight := tightOk c.n c.C.p
-  fnMod := if c.C.p = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f then some c.C.p else none
+  fnMod := if c.C.p = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2f ∨ c.C.p = 2 ^ 224 - 2 ^ 96 + 1 then
+    some c.C.p else none
 def MN' : Mod where
   n := c.n
   mo := c.sl MN

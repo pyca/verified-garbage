@@ -116,9 +116,9 @@ def writeKey (pLen qLen : Nat) : Prog isa := Core.sequence [
 
 /-- A rejected shape zeros the whole output. -/
 def deriveFailure (pLen qLen : Nat) : Prog isa := Core.sequence [
-  .block [.ldr .r11 .r12 (Layout.field .out), .movw .r4 (BitVec.ofNat 16 (3 * pLen + 2 * qLen)),
-    .dp .add .lr .r11 (.reg .r4), .mov .r4 (.imm 0)],
-  .loop (.block [.strb .r4 .r11 0, .dp .add .r11 .r11 (.imm 1), .cmp .r11 (.reg .lr)]) .ne,
+  .block [.ldr .r10 .r12 (Layout.field .out), .movw .r4 (BitVec.ofNat 16 (3 * pLen + 2 * qLen)),
+    .dp .add .lr .r10 (.reg .r4), .mov .r4 (.imm 0)],
+  .loop (.block [.strb .r4 .r10 0, .dp .add .r10 .r10 (.imm 1), .cmp .r10 (.reg .lr)]) .ne,
   .block [.mov .r0 (.imm 0)]]
 
 /-- A derivation of one width, with `compute` the checks and y. -/

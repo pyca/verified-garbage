@@ -3,7 +3,9 @@ module
 -- separate module: the literals of signing over a stub, which only the cleanup's check evaluates
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
+import VerifiedGarbage.Proof.Sha3.RcLit
 import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Sha3.RcLit
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGenLit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit

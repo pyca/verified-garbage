@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Ecdsa.X86_64.Main
 import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Secp256k1.Prime
@@ -39,6 +40,8 @@ meta import VerifiedGarbage.Spec.Ecdsa.Secp256k1
 meta import VerifiedGarbage.TCB.X86_64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Contract
+import VerifiedGarbage.Proof.Secp256k1.X86_64.Shared
+import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 
 /-! ### `Ecdsa.X86_64.Secp256k1.Contract`, which only this module used -/
 
@@ -166,9 +169,11 @@ theorem secp256k1_gMul (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
     GMul secp256k1 secp256k1.callsMul (gMulW secp256k1) (gMulWW secp256k1) :=
   gMulW_gMul (secp256k1_ok hI) rfl hL (.inl ⟨rfl, secp256k1_a0⟩) (by decide)
 
+theorem sign_checks : signSecp256k1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_secp256k1_mul` calls `vg_secp256k1_add0`, which calls
 `vg_secp256k1_mul_p`), checked once for every theorem that needs it. -/
-theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := by lit_decide
+theorem sign_inlineOk : signSecp256k1.InlineOkN 3 = true := Code.inlineOkN_of_B sign_checks
 
 /-- The signature inlined at every depth is the code the proofs run. -/
 theorem sign_inlineAll : signSecp256k1.inlineAll = signP secp256k1 (gMulW secp256k1) := by kernel_rfl
@@ -185,9 +190,9 @@ theorem sign_x86 (hL : Law Spec.Secp256k1.curve)
   rw [← sign_inlineAll] at he
   have hsp := Code.clobbers_rsp_of_inlineOkN sign_inlineOk
   have hmx : signSecp256k1.inlineAll.allInstrs (fun i => !loadsMxcsr i) = true :=
-    Code.allInstrs_inlineAll (by lit_decide)
+    Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks))
   have hfp := Code.clobbers_of_allInstrs (r := .rbp) (c := signSecp256k1.inlineAll)
-    (Code.allInstrs_inlineAll (by lit_decide))
+    (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB sign_checks)))
   have F := (Exec.regions he (Code.noCalls_inlineAll sign_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, -, -, hro, hrs, -, -⟩ := hs
   refine ⟨t, s', he, abiPreserved_of_exec hmx he
@@ -235,12 +240,23 @@ theorem post_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX8
   have hb := Clear.wr_bytes hc (p := s.gpr .rdi) (n := 64) (by rw [hs.2.1]; simp) (by decide)
   simpa only [signX86_64, State.patch_gpr, bytesAt_patch hb] using hp
 
+theorem signS_inlineOk : signSecp256k1S.InlineOkN 3 = true := by lit_decide
+
 /-- The function with its calls, for a caller (RFC 6979's) that keeps its
 buffers off the 24 bytes below `rsp`. -/
 theorem sign_call_x86 (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) (s : State) (hs : signX86_64.pre s)
     (hc : Clear (holeN (s.gpr .rsp) 3) s) :
-    ∃ t s', Exec isa signSecp256k1 s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
-  ok_of_inlineAll (k := signX86_64) sign_inlineOk (by decide) (sign_x86 hL hI)
+    ∃ t s', Exec isa signSecp256k1S s t s' ∧ abiPreserved s s' ∧ signX86_64.post s s' :=
+  ok_of_inlineAll (k := signX86_64) signS_inlineOk (by decide)
+    (fun s hs => let ⟨t, s', he, h⟩ := sign_x86 hL hI s hs;
+      ⟨t, s', Proof.Secp256k1.X86_64.Shared.same signSecp256k1 (fun _ h => absurd h List.not_mem_nil) _ _ _ he, h⟩)
     (fun s b hv u hs hc hp => post_patch s b hv u hs hc hp) s ⟨hs, hc⟩
+
+/-- Constant time, as `signSecp256k1` is. -/
+theorem signS_ct (hL : Law Spec.Secp256k1.curve) (hI : InvSounds) :
+    ConstantTime isa (signX86_64.clearN 3).pre signX86_64.pub signSecp256k1S :=
+  ConstantTime.outlined sign_inlineOk signS_inlineOk (Proof.Secp256k1.X86_64.Shared.same signSecp256k1 (fun _ h => absurd h List.not_mem_nil)) (by decide)
+    (fun s hs => let ⟨t, s', he, _⟩ := sign_x86 hL hI s hs.1; ⟨t, s', he⟩) (fun _ h => h.2) (fun _ _ _ _ h => h.1)
+    fun _ _ _ _ _ _ h₁ h₂ => sign_ct _ _ _ _ _ _ h₁.1 h₂.1
 
 end VG.Proof.Ecdsa.X86_64.Secp256k1

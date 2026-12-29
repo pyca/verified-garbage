@@ -59,7 +59,7 @@ structure Params where
   `r0 + N + B - L`; writes only `r9`. -/
   len : List Instr
   /-- Writes the digest, from the hash value at `r0`, to `r6`; writes only
-  `r9` and `r10`. -/
+  `r9` and `r12`. -/
   out : List Instr
 
 variable (P : Params)

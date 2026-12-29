@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 public import VerifiedGarbage.Proof.P521.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
 meta import VerifiedGarbage.Proof.P521.X86_64.Shared
@@ -442,7 +443,6 @@ theorem mulW : MulW p521xNoAdx mW := ⟨by unfold FixedOk; decide, by decide, by
 structure VecCode (A : Impl.Fe48.X86_64.Vec) (code : Prog isa) : Prop where
   ok : code.InlineOkN 2 = true
   shOk : code.shareP521.InlineOkN 2 = true
-  dead : Proof.P521.X86_64.Shared.Dead code
   all : (code.joinCallsTo "vg_divsteps14").inlineAll = (Impl.Ecdh.X86_64.Cfg.exchangeWith p521xNoAdx (mulQP521Vec A (fun _ c => c) p521xNoAdx) true).inline
   mxcsr : code.allInstrs (fun i => !loadsMxcsr i) = true
   fp : code.allInstrs (fun i => !Taint.clobbers i .rbp) = true
@@ -487,7 +487,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
     Verified X86_64.target code.shareP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86_64.abi 16
       Spec.Ecdh.P521.wideScratchWords) :=
-  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same h.dead) (by decide)
+  Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same code) (by decide)
     (fun s hs => ecdh_abi_ofW
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
         (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.tail)))
@@ -508,23 +508,24 @@ theorem ecdh_ct_avx2 : ConstantTime isa ecdhX86_64W.pre ecdhX86_64W.pub exchange
   · exact h4
   · exact h0
 
-theorem ecdhS_inlineOk_avx2 : exchangeP521Avx2NoAdxS.InlineOkN 2 = true := by lit_decide
+theorem ecdhS_checks_avx2 : exchangeP521Avx2NoAdxS.InlineOkNB 2 bSp = true := by lit_decide
 
-theorem ecdh_dead_avx2 : Proof.P521.X86_64.Shared.Dead exchangeP521Avx2NoAdx := by lit_decide
+theorem ecdhS_inlineOk_avx2 : exchangeP521Avx2NoAdxS.InlineOkN 2 = true := Code.inlineOkN_of_B ecdhS_checks_avx2
+
+theorem vecCode_avx2_checks : exchangeP521Avx2NoAdx.InlineOkNB 2 (bMx + bFp) = true := by lit_decide
 
 theorem vecCode_avx2 : VecCode .avx2 exchangeP521Avx2NoAdx where
-  ok := by lit_decide
+  ok := Code.inlineOkN_of_B vecCode_avx2_checks
   shOk := ecdhS_inlineOk_avx2
-  dead := ecdh_dead_avx2
   all := by kernel_rfl
-  mxcsr := by lit_decide
-  fp := by lit_decide
+  mxcsr := Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
+  fp := Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB vecCode_avx2_checks)
   ct := ecdh_ct_avx2
   park := by lit_decide
   tail := by lit_decide
 
-theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdhS_checks_avx2)
 
 /-- `vg_ecdh_p521_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/

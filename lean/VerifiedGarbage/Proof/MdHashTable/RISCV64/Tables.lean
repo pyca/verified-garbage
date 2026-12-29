@@ -6,7 +6,12 @@ public import VerifiedGarbage.Proof.HashTable.RISCV64
 public import VerifiedGarbage.Proof.RsaPss.RISCV64.TabCall
 public import VerifiedGarbage.Spec.MdHashTable
 public import VerifiedGarbage.Proof.HashTable.Basic
+public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Hmac.Stream.RISCV64.Sides
+import VerifiedGarbage.Proof.Framework.LitHidden
+import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
+import VerifiedGarbage.Proof.Sha512.RISCV64.Lit
 
 /-!
 # Tables of the interface `MdHash` on RISC-V
@@ -190,6 +195,40 @@ theorem tabM_of {S : State → Addr} {s : State} {j : Nat} (hj : frameBytes + 8 
 `finalize` may reach, those of `vs`: what RSAES-OAEP and MGF1 call. -/
 def fns3 (vs : List MVar) : Impl.RsaOaep.RISCV64.Fns :=
   ⟨(fnsOf vs).init, (fnsOf vs).upd, (fnsOf vs).fin⟩
+
+open VG.RISCV64.Scrub in
+/-- Every compression function and digest of the tables, in one evaluation. -/
+private theorem comp_sides : (calleeSide Impl.Md5.RISCV64.compress 208 = true ∧
+    calleeSide Impl.Sha1.RISCV64.compress 208 = true ∧ calleeSide Impl.Sha256.RISCV64.compress 208 = true ∧
+    calleeSide Impl.Sha512.RISCV64.compress 208 = true) ∧
+    calleeSide (Impl.MdHashTable.RISCV64.digest Impl.MdHashTable.RISCV64.outMd5) 208 = true ∧
+    calleeSide (Impl.MdHashTable.RISCV64.digest Impl.MdHashTable.RISCV64.outSha1) 208 = true ∧
+    calleeSide (Impl.MdHashTable.RISCV64.digest Impl.MdHashTable.RISCV64.outSha256) 208 = true ∧
+    calleeSide (Impl.MdHashTable.RISCV64.digest Impl.MdHashTable.RISCV64.outSha512) 208 = true := by lit_decide_all
+
+open VG.RISCV64.Scrub in
+/-- What a caller's cleanup needs of each function of the tables. -/
+theorem fnsOf_side :
+    (∀ e ∈ (fnsOf vars).init, e.1 ∈ names vars ∧ calleeSide e.2 208 = true) ∧
+      (∀ e ∈ (fnsOf vars).upd, e.1 ∈ names vars ∧ calleeSide e.2 208 = true) ∧
+      (∀ e ∈ (fnsOf vars).fin, e.1 ∈ names vars ∧ calleeSide e.2 208 = true) ∧
+      (∀ e ∈ (fnsOf vars).comp, e.1 ∈ names vars ∧ calleeSide e.2 208 = true) ∧
+      (∀ e ∈ (fnsOf vars).dig, e.1 ∈ names vars ∧ calleeSide e.2 208 = true) := by
+  have hs : ∀ v ∈ vars, (Hmac.Stream.RISCV64.StreamSide v.w.H ∧ v.w.H.F ≤ 208) ∧ calleeSide v.M.compC 208 = true ∧
+      calleeSide (Impl.MdHashTable.RISCV64.digest v.M.out) 208 = true := by
+    have h := Hmac.Stream.RISCV64.streams
+    obtain ⟨⟨c1, c2, c3, c4⟩, d1, d2, d3, d4⟩ := comp_sides
+    simp only [vars, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨⟨⟨h.md5, by decide⟩, c1, d1⟩, ⟨⟨h.sha1, by decide⟩, c2, d2⟩, ⟨⟨h.sha224, by decide⟩, c3, d3⟩,
+      ⟨⟨h.sha256, by decide⟩, c3, d3⟩, ⟨⟨h.sha384, by decide⟩, c4, d4⟩, ⟨⟨h.sha512, by decide⟩, c4, d4⟩,
+      ⟨⟨h.sha512_224, by decide⟩, c4, d4⟩, ⟨⟨h.sha512_256, by decide⟩, c4, d4⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro e he <;> obtain ⟨v, hv, rfl⟩ := List.mem_map.mp he <;>
+    obtain ⟨⟨h, hF⟩, hc, hd⟩ := hs v hv
+  · exact ⟨(mem_names hv).1, calleeSide_mono h.init hF⟩
+  · exact ⟨(mem_names hv).2.1, calleeSide_mono h.upd hF⟩
+  · exact ⟨(mem_names hv).2.2.1, calleeSide_mono h.fin hF⟩
+  · exact ⟨(mem_names hv).2.2.2.1, hc⟩
+  · exact ⟨(mem_names hv).2.2.2.2, hd⟩
 
 /-- What MGF1 and RSAES-OAEP need of the table of `v` at `p`, the stack
 argument `j` (in `A`, a buffer only read, apart from `kR` and `SC`), itself a

@@ -24,21 +24,22 @@ The key context (`VG.Spec.Siv.KeyRepr`) is `K1`'s schedule (bytes 0–239), its
 CMAC subkeys (240–271) and `K2`'s schedule (272–511), so bytes 0–271 are
 `vg_cmac_aes_finalize`'s `key`. `init`'s working space (`scratch`, 2560
 bytes): `[0, 2176)` the working space of the functions called, `[2176, 2196)`
-our caller's `r4`–`r6`, `r11` and our return address `lr`. `encrypt`'s and
+our caller's `r4`–`r7` and our return address `lr`. `encrypt`'s and
 `decrypt`'s (`work`, `W`, 2576 bytes): `[0, 16)` the synthetic IV (`encrypt`
 copies it to `siv` at the end, `decrypt` copies the received one from `siv`
 at the start), `[16, 32)`
 a zero block, `[32, 64)` the last bytes of S2V's last string (`tail`),
 `[80, 96)` a keystream block, `[96, 112)` the counter block passed to
 `vg_aes_ctr32`, `[112, 128)` the IV `decrypt` computes, `[128, 164)` our
-caller's `r4`–`r11` and our return address `lr` (where AES-GCM saves them,
+caller's `r4`–`r10` and our return address `lr` (where AES-GCM saves them,
 `Impl.AesGcm.Arm.save`), `[176, 192)` a CMAC state, `[192, 208)` `dbl(D)`,
+`[208, 212)` the number of components left,
 `[256, 2432)` the working space of the functions called,
 and `[2560, 2576)` S2V's state `D`.
 
-`encrypt` and `decrypt` keep `W` in `r11`, the key context in `r10` and the
-rounds in `r9` throughout; the next descriptor and how many are left in `r8`
-and `r7` while S2V absorbs the associated data; the string S2V absorbs (a
+`encrypt` and `decrypt` keep `W` in `r7`, the key context in `r10` and the
+rounds in `r9` throughout; the next descriptor in `r8` while S2V absorbs the
+associated data; the string S2V absorbs (a
 component of associated data, or the data) in `r6` (`r5` bytes); and the
 bytes of whole blocks a CMAC chains in `r4`. The functions called preserve
 them (they are callee-saved).
@@ -99,6 +100,8 @@ abbrev cbOff : Nat := 96
 abbrev tOff : Nat := 112
 abbrev stOff : Nat := 176
 abbrev dbOff : Nat := 192
+/-- The offset of the number of components left. -/
+abbrev cntOff : Nat := 208
 /-- The offset of the working space of the functions called. -/
 abbrev csOff : Nat := 256
 abbrev dOff : Nat := 2560
@@ -112,41 +115,41 @@ def finFrame : Prog isa :=
 
 /-- The 16 bytes at `W + d` zeroed, through `r12`. -/
 def zero16 (d : Nat) : List Instr :=
-  [.mov .r12 (imm 0), .str .r12 .r11 d, .str .r12 .r11 (d + 4), .str .r12 .r11 (d + 8),
-   .str .r12 .r11 (d + 12)]
+  [.mov .r12 (imm 0), .str .r12 .r7 d, .str .r12 .r7 (d + 4), .str .r12 .r7 (d + 8),
+   .str .r12 .r7 (d + 12)]
 
 /-- The arguments every call of a CMAC function shares: the key context, the
 rounds, the state at `W + st` and the working space. -/
 def macArgs (st : Nat) : List Instr :=
-  [mov .r0 .r10, mov .r1 .r9, addI .r2 .r11 st, addI .lr .r11 csOff]
+  [mov .r0 .r10, mov .r1 .r9, addI .r2 .r7 st, addI .lr .r7 csOff]
 
 /-! ## `vg_aes_siv_init` -/
 
-/-- The registers `init` saves in the scratch buffer, and where (`r11`, the
+/-- The registers `init` saves in the scratch buffer, and where (`r7`, the
 base of the restore, last). -/
 def initSaved : List (Reg × Nat) :=
-  [(.r4, 2176), (.r5, 2180), (.r6, 2184), (.lr, 2192), (.r11, 2188)]
+  [(.r4, 2176), (.r5, 2180), (.r6, 2184), (.lr, 2192), (.r7, 2188)]
 
 /-- Saves the registers and keeps the key in `r4`, the half length
 (`key_len / 2`) in `r5`, the context in `r6` and the scratch buffer in
-`r11`; the arguments of
+`r7`; the arguments of
 `vg_aes_expand_key_scratch(key = r0, key_len = r1, schedule = r2, scratch = r3)` for
 `K1` are then those but the length. -/
 def initPre : List Instr :=
   initSaved.map (fun (r, d) => .str r .r3 d) ++
-  [mov .r4 .r0, .mov .r5 (.shifted .r1 .lsr 1), mov .r6 .r2, mov .r11 .r3, mov .r1 .r5]
+  [mov .r4 .r0, .mov .r5 (.shifted .r1 .lsr 1), mov .r6 .r2, mov .r7 .r3, mov .r1 .r5]
 
 /-- The arguments of `vg_cmac_aes_subkeys(schedule = r0, rounds = r1, subkeys = r2, scratch = r3)`,
 the rounds `key_len / 8 + 6`. -/
 def initMid₁ : List Instr :=
-  [mov .r0 .r6, .mov .r1 (.shifted .r5 .lsr 2), addI .r1 .r1 6, addI .r2 .r6 240, mov .r3 .r11]
+  [mov .r0 .r6, .mov .r1 (.shifted .r5 .lsr 2), addI .r1 .r1 6, addI .r2 .r6 240, mov .r3 .r7]
 
 /-- The arguments of `vg_aes_expand_key_scratch` for `K2`. -/
 def initMid₂ : List Instr :=
-  [.dp .add .r0 .r4 (.reg .r5), mov .r1 .r5, addI .r2 .r6 272, mov .r3 .r11]
+  [.dp .add .r0 .r4 (.reg .r5), mov .r1 .r5, addI .r2 .r6 272, mov .r3 .r7]
 
-/-- The registers restored, with `r11` (restored last) the scratch buffer. -/
-def initPost : List Instr := initSaved.map fun (r, d) => .ldr r .r11 d
+/-- The registers restored, with `r7` (restored last) the scratch buffer. -/
+def initPost : List Instr := initSaved.map fun (r, d) => .ldr r .r7 d
 
 def init : Prog isa :=
   .seq (.block initPre)
@@ -159,16 +162,16 @@ def init : Prog isa :=
 /-! ## S2V's first state -/
 
 /-- Saves the registers in the working space (`[sp + 12]`) and keeps the
-arguments in them: `W` in `r11`, the context in `r10`, the rounds in `r9`,
-and the descriptors of the components and their number in `r8` and `r7`. -/
+arguments: `W` in `r7`, the context in `r10`, the rounds in `r9`, the
+descriptors of the components in `r8`, and their number at `W + 208`. -/
 def encPre : List Instr :=
-  .ldrSp .r12 12 :: save .r12 ++ [mov .r11 .r12, mov .r10 .r0, mov .r9 .r1, mov .r8 .r2, mov .r7 .r3]
+  .ldrSp .r12 12 :: save .r12 ++ [mov .r7 .r12, mov .r10 .r0, mov .r9 .r1, mov .r8 .r2, .str .r3 .r7 cntOff]
 
 /-- The zero block at `W + 16`, `D` zeroed, and the arguments of
 `vg_cmac_aes_finalize(key = r0, rounds = r1, state = r2, last = r3, last_len = [sp], scratch = [sp + 4])`
 for the zero block. -/
 def startPre : List Instr :=
-  zero16 zOff ++ zero16 dOff ++ macArgs dOff ++ [addI .r3 .r11 zOff, .mov .r12 (imm 16)]
+  zero16 zOff ++ zero16 dOff ++ macArgs dOff ++ [addI .r3 .r7 zOff, .mov .r12 (imm 16)]
 
 /-! ## The CMAC of a string -/
 
@@ -197,10 +200,10 @@ def cmacOf (st : Nat) : Prog isa :=
 onto zeros and `0x80` after them; then `dbl(D)`, at `W + 192`, is XORed into
 it. -/
 def shortTail : Prog isa :=
-  .seq (.block (zero16 tailOff ++ [mov .r1 .r6, addI .r2 .r11 tailOff, mov .r3 .r5, .cmp .r5 (imm 0)]))
+  .seq (.block (zero16 tailOff ++ [mov .r1 .r6, addI .r2 .r7 tailOff, mov .r3 .r5, .cmp .r5 (imm 0)]))
     (.seq (.ite .eq (.block []) copyLoop)
-      (.block (([.dp .add .r2 .r11 (.reg .r5), .mov .r12 (imm 0x80), .strb .r12 .r2 tailOff, mov .r6 .r11] : List Instr) ++
-        Impl.CmacAes.Arm.dbl dOff dbOff ++ xor4 .r11 .r11 .r11 tailOff dbOff tailOff)))
+      (.block (([.dp .add .r2 .r7 (.reg .r5), .mov .r12 (imm 0x80), .strb .r12 .r2 tailOff, mov .r6 .r7] : List Instr) ++
+        Impl.CmacAes.Arm.dbl dOff dbOff ++ xor4 .r7 .r7 .r7 tailOff dbOff tailOff)))
 
 /-- `16 k` in `r4`: `((L − 1) >> 4) − 1` shifted left by 4, or 0 if that is
 negative. -/
@@ -212,18 +215,18 @@ def kBlock : Prog isa :=
 /-- The last `L − 16 k` bytes (at least 16) of the string copied to the
 tail, and `D` XORed into its last 16 bytes, at `W + 16 + (L − 16 k)`. -/
 def tailCopy : Prog isa :=
-  .seq (.block [.dp .add .r1 .r6 (.reg .r4), addI .r2 .r11 tailOff, .dp .sub .r3 .r5 (.reg .r4)])
+  .seq (.block [.dp .add .r1 .r6 (.reg .r4), addI .r2 .r7 tailOff, .dp .sub .r3 .r5 (.reg .r4)])
     (.seq copyLoop
-      (.block (([.dp .sub .r0 .r5 (.reg .r4), .dp .add .r0 .r11 (.reg .r0)] : List Instr) ++ xor4 .r0 .r11 .r0 16 dOff 16)))
+      (.block (([.dp .sub .r0 .r5 (.reg .r4), .dp .add .r0 .r7 (.reg .r0)] : List Instr) ++ xor4 .r0 .r7 .r0 16 dOff 16)))
 
 /-- The long case, `L ≥ 16`: `16 k` in `r4`, and the tail. -/
 def longTail : Prog isa := .seq kBlock tailCopy
 
-/-- `j` in `r7`: 1 if `L > 16`, else 0. -/
+/-- `j` in `r8`: 1 if `L > 16`, else 0. -/
 def jBlock : Prog isa :=
-  .seq (.block [.dp .sub .r12 .r5 (imm 1), .mov .r12 (.shifted .r12 .lsr 4), .mov .r7 (imm 0),
+  .seq (.block [.dp .sub .r12 .r5 (imm 1), .mov .r12 (.shifted .r12 .lsr 4), .mov .r8 (imm 0),
       .cmp .r12 (imm 0)])
-    (.ite .eq (.block []) (.block [.mov .r7 (imm 1)]))
+    (.ite .eq (.block []) (.block [.mov .r8 (imm 1)]))
 
 /-- The state at `W + out` zeroed, and the arguments of
 `vg_cmac_aes_update` over the `k` blocks of the string. -/
@@ -232,12 +235,12 @@ def longArgs₁ (out : Nat) : List Instr :=
 
 /-- The arguments of `vg_cmac_aes_update` over the first `j` blocks of the
 tail. -/
-def longArgs₂ (out : Nat) : List Instr := macArgs out ++ [addI .r3 .r11 tailOff, mov .r12 .r7]
+def longArgs₂ (out : Nat) : List Instr := macArgs out ++ [addI .r3 .r7 tailOff, mov .r12 .r8]
 
 /-- The arguments of `vg_cmac_aes_finalize` over the rest of the tail. -/
 def longArgs₃ (out : Nat) : List Instr :=
-  macArgs out ++ [addI .r3 .r11 tailOff, .dp .add .r3 .r3 (.shifted .r7 .lsl 4), .dp .sub .r12 .r5 (.reg .r4),
-    .dp .sub .r12 .r12 (.shifted .r7 .lsl 4)]
+  macArgs out ++ [addI .r3 .r7 tailOff, .dp .add .r3 .r3 (.shifted .r8 .lsl 4), .dp .sub .r12 .r5 (.reg .r4),
+    .dp .sub .r12 .r12 (.shifted .r8 .lsl 4)]
 
 /-- The long case's calls: `vg_cmac_aes_update` over the `k` blocks of `P`,
 then over the first `j` blocks of the tail, then `vg_cmac_aes_finalize` of
@@ -251,7 +254,7 @@ def longMac (out : Nat) : Prog isa :=
 /-- The state at `W + out` zeroed, and the arguments of
 `vg_cmac_aes_finalize` of the tail, one complete block. -/
 def shortArgs (out : Nat) : List Instr :=
-  zero16 out ++ macArgs out ++ [addI .r3 .r11 tailOff, .mov .r12 (imm 16)]
+  zero16 out ++ macArgs out ++ [addI .r3 .r7 tailOff, .mov .r12 (imm 16)]
 
 /-- The short case's call: `vg_cmac_aes_finalize` of the tail from a zero
 state at `W + out`. -/
@@ -269,17 +272,17 @@ def finish (out : Nat) : Prog isa :=
 8 and 12 (of its third and fourth words) cleared, by setting and flipping
 it. -/
 def counter (src : Nat) : List Instr :=
-  [.ldr .r0 .r11 src, .str .r0 .r11 cbOff, .ldr .r0 .r11 (src + 4), .str .r0 .r11 (cbOff + 4),
-   .ldr .r0 .r11 (src + 8), .dp .orr .r0 .r0 (imm 0x80), .dp .eor .r0 .r0 (imm 0x80),
-   .str .r0 .r11 (cbOff + 8),
-   .ldr .r0 .r11 (src + 12), .dp .orr .r0 .r0 (imm 0x80), .dp .eor .r0 .r0 (imm 0x80),
-   .str .r0 .r11 (cbOff + 12)]
+  [.ldr .r0 .r7 src, .str .r0 .r7 cbOff, .ldr .r0 .r7 (src + 4), .str .r0 .r7 (cbOff + 4),
+   .ldr .r0 .r7 (src + 8), .dp .orr .r0 .r0 (imm 0x80), .dp .eor .r0 .r0 (imm 0x80),
+   .str .r0 .r7 (cbOff + 8),
+   .ldr .r0 .r7 (src + 12), .dp .orr .r0 .r0 (imm 0x80), .dp .eor .r0 .r0 (imm 0x80),
+   .str .r0 .r7 (cbOff + 12)]
 
 /-- The arguments of `vg_aes_ctr32` but the data and the number of blocks:
 `K2`'s schedule, the rounds, the counter block at `W + 96` and the working
 space. -/
 def ctrArgs : List Instr :=
-  [addI .r0 .r10 272, mov .r1 .r9, addI .r2 .r11 cbOff, addI .lr .r11 csOff]
+  [addI .r0 .r10 272, mov .r1 .r9, addI .r2 .r7 cbOff, addI .lr .r7 csOff]
 
 /-- The whole blocks of the data (`r5` bytes at `r6`), by `vg_aes_ctr32`
 from the counter block, which it leaves after them. -/
@@ -292,9 +295,9 @@ the counter block. -/
 def ctrTail : Prog isa :=
   .seq (.block [.dp .and .r4 .r5 (imm 15), .cmp .r4 (imm 0)])
     (.ite .eq (.block [])
-      (.seq (.block (zero16 ksOff ++ ctrArgs ++ [addI .r3 .r11 ksOff, .mov .r12 (imm 1)]))
+      (.seq (.block (zero16 ksOff ++ ctrArgs ++ [addI .r3 .r7 ksOff, .mov .r12 (imm 1)]))
         (.seq ctrFrame
-          (.seq (.block [addI .r1 .r11 ksOff, .dp .sub .r2 .r5 (.reg .r4), .dp .add .r2 .r2 (.reg .r6),
+          (.seq (.block [addI .r1 .r7 ksOff, .dp .sub .r2 .r5 (.reg .r4), .dp .add .r2 .r2 (.reg .r6),
             mov .r3 .r4]) xorLoop))))
 
 /-- The data (`len` bytes at `data`, into `r6` and `r5`) XORed with the
@@ -307,7 +310,7 @@ def ctr (src : Nat) : Prog isa :=
 
 /-- Word `k` of the XOR of the two IVs into `d`, through `r2`. -/
 def xorW (d : Reg) (k : Nat) : List Instr :=
-  [.ldr d .r11 (4 * k), .ldr .r2 .r11 (tOff + 4 * k), .dp .eor d d (.reg .r2)]
+  [.ldr d .r7 (4 * k), .ldr .r2 .r7 (tOff + 4 * k), .dp .eor d d (.reg .r2)]
 
 /-- `r0 = 1` if the IVs at `W` and `W + 112` are equal, else 0, without a
 branch: `a` the OR of the XORs of their words, `1 − ((a | (0 − a)) >> 31)`. -/
@@ -335,12 +338,12 @@ def adNext : List Instr := [.ldr .r6 .r8 0, .ldr .r5 .r8 4]
 /-- `D = dbl(D) XOR` the CMAC state; then the next descriptor, and one
 fewer left (Z set when none are). -/
 def adStep : List Instr :=
-  mov .r6 .r11 :: Impl.CmacAes.Arm.dbl dOff dOff ++ xor4 .r11 .r11 .r11 dOff stOff dOff ++
-  [addI .r8 .r8 8, .subs .r7 .r7 (imm 1)]
+  mov .r6 .r7 :: Impl.CmacAes.Arm.dbl dOff dOff ++ xor4 .r7 .r7 .r7 dOff stOff dOff ++
+  [addI .r8 .r8 8, .ldr .r4 .r7 cntOff, .subs .r4 .r4 (imm 1), .str .r4 .r7 cntOff]
 
 /-- S2V of the components of associated data, from `D`'s first state. -/
 def s2vAds : Prog isa :=
-  .seq (.block [.cmp .r7 (imm 0)])
+  .seq (.block [.ldr .r4 .r7 cntOff, .cmp .r4 (imm 0)])
     (.ite .eq (.block []) (.loop (.seq (.block adNext) (.seq (cmacOf stOff) (.block adStep))) .ne))
 
 /-- The registers' saving, S2V's first state and S2V of the associated data,
@@ -350,13 +353,13 @@ def encS2v : Prog isa :=
 
 /-- The synthetic IV at `W` copied to `siv` (`[sp + 8]`). -/
 def sivOut : List Instr :=
-  [.ldrSp .r1 8, .ldr .r0 .r11 0, .str .r0 .r1 0, .ldr .r0 .r11 4, .str .r0 .r1 4, .ldr .r0 .r11 8,
-   .str .r0 .r1 8, .ldr .r0 .r11 12, .str .r0 .r1 12]
+  [.ldrSp .r1 8, .ldr .r0 .r7 0, .str .r0 .r1 0, .ldr .r0 .r7 4, .str .r0 .r1 4, .ldr .r0 .r7 8,
+   .str .r0 .r1 8, .ldr .r0 .r7 12, .str .r0 .r1 12]
 
 /-- The received synthetic IV at `siv` (`[sp + 8]`) copied to `W`. -/
 def sivIn : List Instr :=
-  [.ldrSp .r1 8, .ldr .r0 .r1 0, .str .r0 .r11 0, .ldr .r0 .r1 4, .str .r0 .r11 4, .ldr .r0 .r1 8,
-   .str .r0 .r11 8, .ldr .r0 .r1 12, .str .r0 .r11 12]
+  [.ldrSp .r1 8, .ldr .r0 .r1 0, .str .r0 .r7 0, .ldr .r0 .r1 4, .str .r0 .r7 4, .ldr .r0 .r1 8,
+   .str .r0 .r7 8, .ldr .r0 .r1 12, .str .r0 .r7 12]
 
 def encrypt : Prog isa :=
   .seq encS2v (.seq (finish 0) (.seq (ctr 0) (.seq (.block sivOut) (.block restore))))

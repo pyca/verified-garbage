@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -169,9 +170,11 @@ theorem post_of {s s' : State} (h : EPost brainpoolp224r1 s s') : ecdhX86_64.pos
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .rdx) (1 + 2 * brainpoolp224r1.C.len)) = ex s.mem (s.gpr .rsi) (s.gpr .rdx) from rfl, hq]
   rcases q with _ | z <;> exact id
 
+theorem ecdh_checks : exchangeBrainpoolP224r1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_brainpoolp224r1_window` calls `vg_brainpoolp224r1_add_complete`,
 which calls `vg_brainpoolp224r1_mul_p`). -/
-theorem ecdh_inlineOk : exchangeBrainpoolP224r1.InlineOkN 3 = true := by lit_decide
+theorem ecdh_inlineOk : exchangeBrainpoolP224r1.InlineOkN 3 = true := Code.inlineOkN_of_B ecdh_checks
 
 /-- Inlined at every depth, the code the proofs run. -/
 private theorem ecdh_inlineAll : (Impl.Ecdh.X86_64.Cfg.exchangeA brainpoolp224r1F).joinCalls.inlineAll =
@@ -189,12 +192,12 @@ theorem ecdh_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierst
   have hsp := Code.clobbers_rsp_of_inlineOkN ecdh_inlineOk
   have F := (Exec.regions he (Code.noCalls_inlineAll ecdh_inlineOk)).2.2
   obtain ⟨-, hwr, -, -, -, -, -, hro, hrs, -, -⟩ := hs
-  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (by lit_decide)) he
+  refine ⟨t, s', he, abiPreserved_of_exec (Code.allInstrs_inlineAll (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks))) he
     ⟨fun r hr => ?_, ?_⟩, post_of hpost⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB ecdh_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

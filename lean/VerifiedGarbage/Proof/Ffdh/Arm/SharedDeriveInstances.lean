@@ -115,11 +115,11 @@ theorem tail_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
   rintro w ⟨readyW, flag, arraysW, frameW, restW⟩
   have contextW := contextV.after_workspace frameW restW readyW.ptr (fun d hd => (stableSlots_at stable hd).1)
   have valueW := (arraysW 6 op6 (by decide)).trans power
-  have flagW : w.gpr .r11 = if sharedAccepted p (gOctets p) xb then 1 else 0 := by
+  have flagW : w.gpr .r5 = if sharedAccepted p (gOctets p) xb then 1 else 0 := by
     rw [power, modV] at flag
-    change w.gpr .r11 = if decide (1 < sharedValue p (gOctets p) xb ∧
+    change w.gpr .r5 = if decide (1 < sharedValue p (gOctets p) xb ∧
       sharedValue p (gOctets p) xb < p.P - 1) = true then 1 else 0
-    change w.gpr .r11 = (if 1 < sharedValue p (gOctets p) xb ∧
+    change w.gpr .r5 = (if 1 < sharedValue p (gOctets p) xb ∧
       sharedValue p (gOctets p) xb < p.P - 1 then 1 else 0) at flag
     simpa only [decide_eq_true_eq] using flag
   have valueFit : numAt w.mem (State.addr p.base) p.w 6 < 2 ^ (8 * p.k) := by
@@ -151,7 +151,7 @@ theorem failSave_ok (s : State) {p : Inputs} {slots : List Nat}
     (output : OutputBuffer p.output p.k s)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
     WP isa (.block VG.Impl.Ffdh.Arm.Domain.Exchange.saveResult) s fun u =>
-      MaskOutputInput p (s.gpr .r11) u ∧ Frame [⟨State.addr s.sp, 72⟩] s.mem u.mem := by
+      MaskOutputInput p (s.gpr .r5) u ∧ Frame [⟨State.addr s.sp, 72⟩] s.mem u.mem := by
   refine WP.mono (saveResult_ok s h.locals) ?_
   rintro u ⟨⟨_, result, frameU⟩, restU⟩
   have word (d : Nat) (hd : d + 4 ≤ 64) :
@@ -173,7 +173,7 @@ theorem failSave_ok (s : State) {p : Inputs} {slots : List Nat}
     exact ⟨⟨State.addr s.sp, 72⟩, by simp, Offset.sub_base _ (by decide)⟩
 
 theorem fail_ok (s : State) {p : Inputs} {slots : List Nat}
-    (h : Context p slots s) (h4 : 4 ∈ slots) (h32 : 32 ∈ slots) (flag : s.gpr .r11 = 0)
+    (h : Context p slots s) (h4 : 4 ∈ slots) (h32 : 32 ∈ slots) (flag : s.gpr .r5 = 0)
     (output : OutputBuffer p.output p.k s)
     (stackSep : Region.Disjoint ⟨State.addr s.sp, 72⟩ ⟨State.addr p.output, p.k⟩) :
     WP isa VG.Impl.Ffdh.Arm.SharedDerive.fail s fun t => t.gpr .r0 = 2 ∧
@@ -249,7 +249,7 @@ theorem status_ct : RelCT isa (fun _ _ => True)
 theorem fail_ct {p : Inputs} {slots : List Nat} {xb1 xb2 : List Byte} (h4 : 4 ∈ slots) (h32 : 32 ∈ slots) :
     RelCT isa (fun s t => Prepared p slots xb1 s ∧ Prepared p slots xb2 t ∧ s.sp = t.sp)
       VG.Impl.Ffdh.Arm.SharedDerive.fail (fun _ _ => True) := by
-  have save := (RelCT.block_append (stackAddr_ct.seq (storeLocal_ct .r11 64))).mono
+  have save := (RelCT.block_append (stackAddr_ct.seq (storeLocal_ct .r5 64))).mono
     (P' := fun (s t : State) => Prepared p slots xb1 s ∧ Prepared p slots xb2 t ∧ s.sp = t.sp)
     (fun _ _ h => h.2.2) (fun _ _ _ => trivial)
   have wp (s : State) {xb : List Byte} (h : Prepared p slots xb s) :
@@ -469,8 +469,8 @@ theorem main_ok (backend : MontBackend) (s : State) {p : Inputs} {slots : List N
       exact (fUW.trans (by rw [memZ]; exact Frame.refl _ _)).trans fT
   · refine WP.ite false (by change some (!z.z) = some false; rw [zeroZ, flag, scalarValidFlag, ite_eq_right valid]; rfl) (by intro ht; cases ht) ?_
     intro _
-    obtain flagZ : z.gpr .r11 = 0 := by
-      rw [restZ.gpr .r11 (by simp), flag, scalarValidFlag, ite_eq_right valid]
+    obtain flagZ : z.gpr .r5 = 0 := by
+      rw [restZ.gpr .r5 (by simp), flag, scalarValidFlag, ite_eq_right valid]
     refine WP.mono (fail_ok z contextZ h4 h32 flagZ (output.after restSZ) (by rw [restSZ.sp]; exact stackSep)) ?_
     rintro t ⟨status_t, bytes, frameT⟩
     refine ⟨⟨by rw [status, ite_eq_right valid]; exact status_t, ?_⟩, ?_⟩
@@ -1005,7 +1005,7 @@ structure Imported (p : Inputs) (slots : List Nat) (xb : List Byte) (s : State) 
 
 structure Ranged (p : Inputs) (slots : List Nat) (xb : List Byte) (s : State) : Prop extends
     Prepared p slots xb s where
-  flag : s.gpr .r11 = scalarValidFlag p (Spec.Rsa.os2ip xb)
+  flag : s.gpr .r5 = scalarValidFlag p (Spec.Rsa.os2ip xb)
 
 theorem prepare_ready (backend : MontBackend) (s : State) {p : Inputs} {slots : List Nat} {xb : List Byte}
     (h : MainInput p slots xb s) (stable : stableSlots slots = true)
@@ -1085,8 +1085,8 @@ theorem main_ct (backend : MontBackend) {p : Inputs} {slots : List Nat} {xb1 xb2
     apply ifFlag_pair_ct (decide (0 < Spec.Rsa.os2ip xb1 ∧ Spec.Rsa.os2ip xb1 < scalarBound p))
       (fun _ h => by simpa only [scalarValidFlag, decide_eq_true_eq] using h.flag)
       (fun _ h => by simpa only [scalarValidFlag, decide_eq_true_eq, ← classification] using h.flag)
-      (fun _ _ h mem rest => ⟨h.toPrepared.after_mem mem rest, (rest.gpr .r11 (by simp)).trans h.flag⟩)
-      (fun _ _ h mem rest => ⟨h.toPrepared.after_mem mem rest, (rest.gpr .r11 (by simp)).trans h.flag⟩)
+      (fun _ _ h mem rest => ⟨h.toPrepared.after_mem mem rest, (rest.gpr .r5 (by simp)).trans h.flag⟩)
+      (fun _ _ h mem rest => ⟨h.toPrepared.after_mem mem rest, (rest.gpr .r5 (by simp)).trans h.flag⟩)
     · intro _
       exact (tail_ct backend stable h4 h32 h40 h44 h56 saved positive fits count length odd).mono
         (fun _ _ h => ⟨h.1.toPrepared, h.2.1.toPrepared, h.2.2⟩) (fun _ _ h => h)

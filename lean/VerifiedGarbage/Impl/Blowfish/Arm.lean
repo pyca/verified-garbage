@@ -12,7 +12,8 @@ as an address: it reads the S-box's four byte planes whole, a word of four
 entries of a plane at a time, as 32 rows of eight words, a row the words of
 eight entries of each plane (`Impl/Scan/Arm.lean`: a one-hot word of the
 row's number, the index's high five bits, a mask for each row from its bit,
-and each word kept under it in the register of its column, `r4`–`r11`).
+and each word kept under it in the register of its column, `r4`–`r10` and
+`r3`).
 The index's next bit then chooses, for each plane, between the row's two
 words of it, and its low two bits the word's byte, which a multiplication by
 a power of two brings to the top (`extract`): the entry is the four planes'
@@ -91,16 +92,14 @@ def lookStart : List Instr :=
 
 /-- The entry into `r0`, from the eight words of the index's row in the
 columns: the index into `r2`; for each plane, the word that the index's bit
-2 chooses of its two, into `r4`, `r6`, `r8` and `r10` (the columns `r6`,
-`r7`, `r10` and `r11` hold their words' negations, and take the selectors'
-negations); `2 ^ (24 - 8 L)` into `r1`, for the index's low two bits `L`;
+2 chooses of its two, into `r4`, `r6`, `r8` and `r10`; `2 ^ (24 - 8 L)` into `r1`, for the index's low two bits `L`;
 and the top byte of each plane's word times that. -/
 def extract : List Instr :=
-  [.ldr .r2 .r12 (fOff + 16), .mov .r2 (.shifted .r2 .lsr 24),
-   .dp .bic .r0 .r3 (.shifted .r2 .lsr 2), .dp .and .r1 .r3 (.shifted .r2 .lsr 2),
+  [.ldr .r2 .r12 (fOff + 16), .mov .r2 (.shifted .r2 .lsr 24), .mov .lr (imm 1),
+   .dp .bic .r0 .lr (.shifted .r2 .lsr 2), .dp .and .r1 .lr (.shifted .r2 .lsr 2),
    .mul .r4 .r4 .r0, .mla .r4 .r5 .r1 .r4, .mul .r8 .r8 .r0, .mla .r8 .r9 .r1 .r8,
-   .dp .sub .r5 .r1 (imm 1), .dp .sub .r9 .r0 (imm 1),
-   .mul .r6 .r6 .r5, .mla .r6 .r7 .r9 .r6, .mul .r10 .r10 .r5, .mla .r10 .r11 .r9 .r10,
+   .mul .r6 .r6 .r0, .mla .r6 .r7 .r1 .r6, .mul .r10 .r10 .r0, .mla .r10 .r3 .r1 .r10,
+   .mov .r3 (imm 1),
    .dp .bic .r0 .r3 (.reg .r2), .dp .add .r1 .r3 (.shifted .r0 .lsl 8), .dp .sub .r1 .r1 (.reg .r0),
    .dp .bic .r0 .r3 (.shifted .r2 .lsr 1), .dp .add .lr .r3 (.shifted .r0 .lsl 16), .dp .sub .lr .lr (.reg .r0),
    .mul .r1 .r1 .lr,
@@ -132,7 +131,7 @@ def fEnd : List Instr :=
   [.ldr .lr .r12 (fOff + 28), .ldr .r0 .r12 fOff, .ldr .r1 .r12 (fOff + 4), .ldr .r2 .r12 (fOff + 8),
    .mov .r3 (.reg .r12), .ldr .r12 .r3 (fOff + 12)]
 
-/-- F of xL into `fReg`. Clobbers `r4`–`r11` and F's words of the working
+/-- F of xL into `fReg`. Clobbers `r3`–`r10` and F's words of the working
 space at `r3`. -/
 def f : Prog isa := .seq (.block fStart) (.seq (.loop look .ne) (.block fEnd))
 
@@ -179,9 +178,9 @@ def restore : List Instr := saved.map fun p => .ldr p.1 .r3 p.2
 def ptrOff : Nat := 36
 def cntOff : Nat := 40
 
-/-- The counter (read into `r11` earlier) less one, written back; the flags
+/-- The counter (read into `r10` earlier) less one, written back; the flags
 say whether it is zero. -/
-def countDown : List Instr := [.subs .r11 .r11 (imm 1), .str .r11 .r3 cntOff]
+def countDown : List Instr := [.subs .r10 .r10 (imm 1), .str .r10 .r3 cntOff]
 
 /-! ## ECB
 
@@ -194,7 +193,7 @@ def loadBlock : List Instr :=
 
 /-- The halves to the block, and the next block. -/
 def storeBlock : List Instr :=
-  [.ldr pPtr .r3 ptrOff, .ldr .r11 .r3 cntOff, .rev xL xL, .str xL pPtr 0, .rev xR xR, .str xR pPtr 4,
+  [.ldr pPtr .r3 ptrOff, .ldr .r10 .r3 cntOff, .rev xL xL, .str xL pPtr 0, .rev xR xR, .str xR pPtr 4,
    .dp .add pPtr pPtr (imm 8), .str pPtr .r3 ptrOff] ++ countDown
 
 def ecb (up : Bool) : Prog isa :=
@@ -216,26 +215,26 @@ def initSym : String := "VG_BLOWFISH_INIT"
 def initConsts : List (String × List (BitVec 64)) := [(initSym, Impl.Blowfish.initWords)]
 
 /-- The registers a step of the copy holds its words in. -/
-def copyRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r10, .lr]
+def copyRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r10]
 
 def copyReg (i : Nat) : Reg := copyRegs.getD i .r4
 
-/-- `k` words (`k ≤ 7`) from the table at `r9` to the schedule at `r11`: the
+/-- `k` words (`k ≤ 6`) from the table at `r9` to the schedule at `lr`: the
 loads, then the stores. -/
 def copyWords (k : Nat) : List Instr :=
   (List.range k).map (fun i => .ldr (copyReg i) .r9 (4 * i)) ++
-    (List.range k).map (fun i => .str (copyReg i) .r11 (4 * i))
+    (List.range k).map (fun i => .str (copyReg i) .lr (4 * i))
 
-/-- Seven words, the pointers past them, and the steps left in `r12`. -/
+/-- Six words, the pointers past them, and the steps left in `r12`. -/
 def copyStep : List Instr :=
-  copyWords 7 ++ [.dp .add .r9 .r9 (imm 28), .dp .add .r11 .r11 (imm 28), .subs .r12 .r12 (imm 1)]
+  copyWords 6 ++ [.dp .add .r9 .r9 (imm 24), .dp .add .lr .lr (imm 24), .subs .r12 .r12 (imm 1)]
 
-/-- The initial schedule, 1042 words, copied from the static `initSym`: 148
-steps of seven words, then six. The schedule is written through `r11`, at
+/-- The initial schedule, 1042 words, copied from the static `initSym`: 173
+steps of six words, then four. The schedule is written through `lr`, at
 `r2 + 0`, which the taint analysis does not take for the schedule's base. -/
 def initSchedule : Prog isa :=
-  .seq (.block [.adrSym .r9 initSym, .dp .add .r11 .r2 (imm 0), .mov .r12 (imm 148)])
-    (.seq (.loop (.block copyStep) .ne) (.block (copyWords 6)))
+  .seq (.block [.adrSym .r9 initSym, .dp .add .lr .r2 (imm 0), .mov .r12 (imm 173)])
+    (.seq (.loop (.block copyStep) .ne) (.block (copyWords 4)))
 
 /-- The next key byte into the low byte of `r5` (shifted up), cycling: the
 byte at `r0 + r4`, then `r4 := r4 + 1`, or 0 at `key_len` (`r1`). -/
@@ -260,13 +259,13 @@ def keyP : Prog isa :=
 /-- The output's two words into the P-array entries at the pointer, and the
 next pair. -/
 def storeP : List Instr :=
-  [.ldr pPtr .r3 ptrOff, .ldr .r11 .r3 cntOff, .str xL pPtr 0, .str xR pPtr 4,
+  [.ldr pPtr .r3 ptrOff, .ldr .r10 .r3 cntOff, .str xL pPtr 0, .str xR pPtr 4,
    .dp .add pPtr pPtr (imm 8), .str pPtr .r3 ptrOff] ++ countDown
 
 /-- The first nine encryptions replace the P-array, a pair of entries each. -/
 def encryptP : Prog isa :=
-  .seq (.block [.dp .add pPtr sch (imm pOff), .str pPtr .r3 ptrOff, .mov .r11 (imm 9),
-      .str .r11 .r3 cntOff])
+  .seq (.block [.dp .add pPtr sch (imm pOff), .str pPtr .r3 ptrOff, .mov .r10 (imm 9),
+      .str .r10 .r3 cntOff])
     (.loop (.seq (cipher true) (.block storeP)) .ne)
 
 /-- The bytes of the word in `x` into the planes of the S-box entry at
@@ -279,7 +278,7 @@ def storeEntry (x : Reg) (e : Nat) : List Instr :=
 /-- The output's two words into the S-box entries at the pointer, and the
 next pair: past the other planes after an S-box's last entry. -/
 def storeS : Prog isa :=
-  .seq (.block ([.ldr pPtr .r3 ptrOff, .ldr .r11 .r3 cntOff] ++ storeEntry xL 0 ++ storeEntry xR 1 ++
+  .seq (.block ([.ldr pPtr .r3 ptrOff, .ldr .r10 .r3 cntOff] ++ storeEntry xL 0 ++ storeEntry xR 1 ++
       [.dp .add pPtr pPtr (imm 2), .dp .sub tmp pPtr (.reg sch), .dp .and tmp tmp (imm 255),
        .cmp tmp (imm 0)]))
     (.seq (.ite .eq (.block [.dp .add pPtr pPtr (imm 768)]) (.block []))
@@ -287,7 +286,7 @@ def storeS : Prog isa :=
 
 /-- The other 512 replace the S-boxes. -/
 def encryptS : Prog isa :=
-  .seq (.block [.str sch .r3 ptrOff, .movw .r11 512, .str .r11 .r3 cntOff])
+  .seq (.block [.str sch .r3 ptrOff, .movw .r10 512, .str .r10 .r3 cntOff])
     (.loop (.seq (cipher true) storeS) .ne)
 
 def expandKey : Prog isa :=

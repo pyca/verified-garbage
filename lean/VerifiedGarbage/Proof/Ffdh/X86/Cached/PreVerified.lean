@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Ffdh.X86.Cached.PreTop
 public import VerifiedGarbage.TCB.Artifact
 public import VerifiedGarbage.Proof.Ffdh.X86.EntryCT
@@ -1301,10 +1302,11 @@ theorem pcSat_regions (words : List (BitVec 64)) (size : words.length = 2218) :
     rcases hq with rfl | rfl
     all_goals exact Region.disjoint_of_sep (by decide)
 
-theorem pc_sat : ∃ s, pcContract.pre s := by
+theorem pc_sat : ∃ s, pcContract.pre s ∧ Room 8192 s := by
   have size := VG.Proof.Ffdh.VettedTableFacts.tableWords_length
   refine ⟨pcSatState VG.Impl.Ffdh.VettedGroups.tableWords, pre_consts.mpr ⟨pcSat_pre _, ?_, pcSat_held _ size,
-    pcSat_regions _ size, fun r hr => ?_⟩⟩
+    pcSat_regions _ size, fun r hr => ?_⟩,
+    by decide +kernel⟩
   · simp only [constRegs, Abi.constRegions, pcSatState, List.map_cons, List.map_nil, size, symAddr]
     rfl
   · simp only [constRegs, Abi.constRegions, List.mem_map, List.mem_singleton] at hr
@@ -1313,6 +1315,6 @@ theorem pc_sat : ∃ s, pcContract.pre s := by
     decide
 
 theorem pc_verified : Verified target Impl.Ffdh.X86.Cached.Precompute.code pcContract :=
-  ⟨pc_correct, pc_constantTime, pc_sat⟩
+  ⟨pc_correct, pc_constantTime, pc_sat.imp fun _ h => h.1⟩
 
 end VG.Proof.Ffdh.X86.Cached.Pre

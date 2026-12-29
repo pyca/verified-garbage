@@ -120,7 +120,7 @@ theorem noMmx (h : Fill n a b) (ha : a.allInstrs (fun i => !i.isMmx) = true) :
   | block => exact ha
   | hole hd =>
     rw [calleeSide_iff] at hd
-    exact ((calleeOk_iff _).mp hd.2).2
+    exact ((calleeOk_iff _).mp hd.2).2.1
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at ha ⊢; exact ih ha
@@ -128,6 +128,26 @@ theorem noMmx (h : Fill n a b) (ha : a.allInstrs (fun i => !i.isMmx) = true) :
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
   | icall _ _ _ _ ihb ihx =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ihb ha.1.2⟩, ihx ha.2⟩
+
+/-- `b` leaves the frame pointer to frame records if `a` does: so does an implementation (`calleeOk`). -/
+theorem fpOk_of (h : Fill n a b) {f : Bool} (ha : fpOk a f = true) : fpOk b f = true := by
+  unfold fpOk at *
+  induction h generalizing f with
+  | block => exact ha
+  | hole hd =>
+    cases f with
+    | false => exact ((calleeOk_iff _).mp (calleeSide_iff.mp hd).2).2.2
+    | true => cases ha
+  | seq _ _ iha ihb =>
+    rw [CodeWalk.fpWalk_seq, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
+  | ite _ _ _ iha ihb =>
+    simp only [CodeWalk.fpWalk_ite, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
+  | loop _ _ ih => simp only [CodeWalk.fpWalk_loop, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | call _ _ _ ih => simp only [CodeWalk.fpWalk_call, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | frame _ _ _ ih =>
+    simp only [CodeWalk.fpWalk_frame, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ha.2.1, ha.2.2.1, ih ha.2.2.2⟩
+  | icall _ _ _ _ iha ihb =>
+    simp only [CodeWalk.fpWalk_icall, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
 
 /-- The functions `b` may call indirectly are `a`'s: an implementation
 calls none (`calleeOk`). -/
@@ -176,10 +196,10 @@ over `m` bytes, `m + n ≤ W`, and `W` a multiple of 4. -/
 theorem scrubFSide_of_fill {n m W : Nat} {ts : List (String × List FnTable)} {a b : Prog isa}
     (hf : Fill n a b) (ha : scrubFSide a ts m = true) (hW : m + n ≤ W ∧ W % 4 = 0 := by decide) :
     scrubFSide b ts W = true := by
-  obtain ⟨hs, ht, hm, hp, -⟩ := of_scrubFSide ha
+  obtain ⟨hs, ht, hm, ⟨hp, h4⟩, hfp⟩ := of_scrubFSide ha
   have hsb := hf.stackUse_le
   have ht' : tablesCall b ts = true := by rw [tablesCall, hf.inames_eq]; exact ht
-  exact scrubFSide_iff.mpr ⟨by omega, ht', hf.noMmx hm, by omega, hW.2⟩
+  exact scrubFSide_iff.mpr ⟨by omega, ht', hf.noMmx hm, ⟨by omega, hW.2⟩, hf.fpOk_of hfp⟩
 
 /-- Proves `Fill n a b` of a function's code with a stub (`a`) and with
 implementations (`b`), from hypotheses `calleeSide c n = true` of each
@@ -242,7 +262,7 @@ theorem noMmx (h : FillB a b) (ha : a.allInstrs (fun i => !i.isMmx) = true) :
   | refl => exact ha
   | hole hd =>
     rw [calleeSide_iff] at hd
-    exact ((calleeOk_iff _).mp hd.2).2
+    exact ((calleeOk_iff _).mp hd.2).2.1
   | seq _ _ iha ihb | ite _ _ _ iha ihb =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
   | loop _ _ ih | call _ _ _ ih => simp only [Code.allInstrs] at ha ⊢; exact ih ha
@@ -250,6 +270,26 @@ theorem noMmx (h : FillB a b) (ha : a.allInstrs (fun i => !i.isMmx) = true) :
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ih ha.1.2⟩, ha.2⟩
   | icall _ _ _ _ ihb ihx =>
     simp only [Code.allInstrs, Bool.and_eq_true] at ha ⊢; exact ⟨⟨ha.1.1, ihb ha.1.2⟩, ihx ha.2⟩
+
+/-- `b` leaves the frame pointer to frame records if `a` does: so does an implementation (`calleeOk`). -/
+theorem fpOk_of (h : FillB a b) {f : Bool} (ha : fpOk a f = true) : fpOk b f = true := by
+  unfold fpOk at *
+  induction h generalizing f with
+  | refl => exact ha
+  | hole hd =>
+    cases f with
+    | false => exact ((calleeOk_iff _).mp (calleeSide_iff.mp hd).2).2.2
+    | true => cases ha
+  | seq _ _ iha ihb =>
+    rw [CodeWalk.fpWalk_seq, Bool.and_eq_true] at ha ⊢; exact ⟨iha ha.1, ihb ha.2⟩
+  | ite _ _ _ iha ihb =>
+    simp only [CodeWalk.fpWalk_ite, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
+  | loop _ _ ih => simp only [CodeWalk.fpWalk_loop, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | call _ _ _ ih => simp only [CodeWalk.fpWalk_call, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ih ha.2⟩
+  | frame _ _ _ ih =>
+    simp only [CodeWalk.fpWalk_frame, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, ha.2.1, ha.2.2.1, ih ha.2.2.2⟩
+  | icall _ _ _ _ iha ihb =>
+    simp only [CodeWalk.fpWalk_icall, Bool.and_eq_true] at ha ⊢; exact ⟨ha.1, iha ha.2.1, ihb ha.2.2⟩
 
 theorem inames_eq (h : FillB a b) : inames b = inames a := by
   induction h with
@@ -279,11 +319,10 @@ with stubs that use their implementations' stack (`holeStub`), over the
 same `W` bytes, which the kernel evaluates once. -/
 theorem scrubFSide_of_fillB {W : Nat} {ts : List (String × List FnTable)} {a b : Prog isa}
     (hf : FillB a b) (ha : scrubFSide a ts W = true) : scrubFSide b ts W = true := by
-  obtain ⟨hs, ht, hm, hp, -⟩ := of_scrubFSide ha
+  obtain ⟨hs, ht, hm, ⟨hp, h4⟩, hfp⟩ := of_scrubFSide ha
   have hsb := hf.stackUse_le
   have ht' : tablesCall b ts = true := by rw [tablesCall, hf.inames_eq]; exact ht
-  have h4 : W % 4 = 0 := (of_scrubFSide ha).2.2.2.2
-  exact scrubFSide_iff.mpr ⟨by omega, ht', hf.noMmx hm, hp, h4⟩
+  exact scrubFSide_iff.mpr ⟨by omega, ht', hf.noMmx hm, ⟨hp, h4⟩, hf.fpOk_of hfp⟩
 
 /-- `fill_calls` for `FillB`: proves `FillB a b` of a function's code with
 stubs (`a`, its holes `holeStub k`) and with implementations (`b`), from

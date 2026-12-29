@@ -1,21 +1,26 @@
 module
 
-public import VerifiedGarbage.Impl.SlhDsa.X86_64.Thash4
+public import VerifiedGarbage.Impl.Sha3.X86_64
+public import VerifiedGarbage.Impl.SlhDsa.X86_64.Layout
 
 /-!
 # SLH-DSA on x86-64: four SHAKE256 hashes, one after the other
 
-The baseline implementation of `thash4` (`Impl/SlhDsa/X86_64/Thash4.lean`),
-for CPUs without AVX2: `thash4With` with the states zeroed by scalar stores
-and permuted one at a time (`permute4S`): each copied from its interleaved
-lanes to `work[800..1000)`, permuted there by the scalar Keccak-f[1600]
+The baseline implementation of `thash4` (`Impl/SlhDsa/X86_64/Thash4.lean` has
+its arguments), for CPUs without AVX2: a loop over the lanes, each hashed in
+the Keccak state at `work[0..200)`, permuted by the scalar Keccak-f[1600]
 (`vg_keccak_f1600`, with its 512 bytes of working space at
-`work[1000..1512)`), and copied back. The calls keep only the callee-saved
-registers, so `r9`–`r11` (the lanes' addresses) are kept in `xmm8`–`xmm10`
-across them, with the three values in `work[2368..2392)` in `xmm11`–`xmm13`
-(`park`, `unpark`), and `r8` (`work`) is recovered from `rdi`, the state's
-address, which the permutation returns unchanged. As `permute4`, it keeps
-`r8`–`r11`. It uses only SSE2's `movq`s of the vector instructions.
+`work[200..712)`). A lane's pass zeroes the state, XORs the message into it a
+word at a time, permuting it after each 17th (136 bytes, SHAKE256's rate),
+XORs SHAKE's suffix `0x1f` into the next word and `0x80` into the block's last
+byte, permutes it, and copies its first `n` bytes to the output.
+
+Registers: `rdi` = `work` and `rsi` = its working space, which the permutation
+returns unchanged; `rbx` = the number of lanes done, `r12` = the lane, `r13` =
+`stride`, `r14` = `len`, `r15` = the position in the message, whose callers'
+values are saved in `work[712..752)` and restored at the end; and `rcx` = the
+position in the block, zero after a permutation. Every address and branch
+depends only on the pointers, `stride` and `len`.
 -/
 
 @[expose] public section
@@ -25,58 +30,60 @@ namespace VG.Impl.SlhDsa.X86_64.Thash4Base
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 
-/-- Where the state being permuted and the permutation's working space are,
-in `work`. -/
-def oSt : Nat := 800
-def oKs : Nat := 1000
+/-- Where the permutation's working space and the saved registers are, in
+`work`. -/
+def oKs : Nat := 200
+def oSave : Nat := 712
 
-/-- The states zeroed with scalar stores. -/
-def zeroS : List Instr := .mov32 .rax (.imm 0) :: (List.range 100).map fun i => .store (at_ .r8 (8 * i)) .rax
+/-- The registers the code uses that the calling convention preserves, saved
+in `work[oSave]`. -/
+def saved : List Reg := [.rbx, .r12, .r13, .r14, .r15]
 
-/-- The state whose lanes are at `r8 + rcx` (`rcx` is `8 k` for state `k`)
-from its interleaved lanes to `work[800..1000)`, through `rax`. -/
-def gather : List Instr :=
-  (List.range 25).flatMap fun i => [.mov .rax (.mem (Thash4.rowLane (4 * i))), .store (at_ .r8 (oSt + 8 * i)) .rax]
+/-- Save the registers, and set those that hold for every lane, and the first
+lane's. -/
+def pro : List Instr :=
+  (List.range 5).map (fun i => .store (at_ .r8 (oSave + 8 * i)) (saved.getD i .rbx)) ++
+  [.mov32 .rbx (.imm 0), .mov .r12 (.reg .rdi), .mov .r13 (.reg .rsi), .mov .r14 (.reg .rdx),
+    .mov .rdi (.reg .r8), .mov .rsi (.reg .r8), .alu .add .rsi (.imm (BitVec.ofNat 32 oKs))]
 
-/-- And back. -/
-def scatter : List Instr :=
-  (List.range 25).flatMap fun i => [.mov .rax (.mem (at_ .r8 (oSt + 8 * i))), .store (Thash4.rowLane (4 * i)) .rax]
+/-- Restore them. -/
+def epi : List Instr :=
+  (List.range 5).map fun i => .mov (saved.getD i .rbx) (.mem (at_ .rdi (oSave + 8 * i)))
 
-/-- The state at `r8 + rcx` permuted: gathered, `vg_keccak_f1600` on it, and
-scattered; `rcx`, which the call does not keep, is kept in `xmm14`, and then
-moved to the next state. -/
-def permOne : Prog isa :=
-  .seq (.block (gather ++ [.mov .rdi (.reg .r8), .alu .add .rdi (.imm (BitVec.ofNat 32 oSt)), .mov .rsi (.reg .r8),
-      .alu .add .rsi (.imm (BitVec.ofNat 32 oKs)), .xop (.movq .xmm14 .rcx)]))
-    (.seq (.call "vg_keccak_f1600" Impl.Sha3.X86_64.permute)
-      (.block ([.movqR .rcx .xmm14, .mov .r8 (.reg .rdi), .alu .sub .r8 (.imm (BitVec.ofNat 32 oSt))] ++ scatter ++
-        [.alu .add .rcx (.imm 8), .alu .cmp .rcx (.imm 32)])))
+/-- The state permuted. -/
+def permute : Prog isa := .call "vg_keccak_f1600" Impl.Sha3.X86_64.permute
 
-/-- `r9`–`r11` and the three values `permuteKeep` keeps in `work[2368..2392)`,
-to `xmm8`–`xmm13`. -/
-def park : List Instr :=
-  [.xop (.movq .xmm8 .r9), .xop (.movq .xmm9 .r10), .xop (.movq .xmm10 .r11),
-    .mov .rax (.mem (at_ .r8 Thash4.oPtr)), .xop (.movq .xmm11 .rax),
-    .mov .rax (.mem (at_ .r8 Thash4.oLeft)), .xop (.movq .xmm12 .rax),
-    .mov .rax (.mem (at_ .r8 Thash4.oPos)), .xop (.movq .xmm13 .rax)]
+/-- `[rdi + rcx]`: the next word of the block. -/
+def blockAt : MemOp := { base := .rdi, index := some .rcx, scale := 1 }
 
-/-- And back, the three values stored again to their slots. -/
-def unpark : List Instr :=
-  [.movqR .r9 .xmm8, .movqR .r10 .xmm9, .movqR .r11 .xmm10,
-    .movqR .rax .xmm11, .store (at_ .r8 Thash4.oPtr) .rax,
-    .movqR .rax .xmm12, .store (at_ .r8 Thash4.oLeft) .rax,
-    .movqR .rax .xmm13, .store (at_ .r8 Thash4.oPos) .rax]
+/-- The next word of the message XORed into the state, which is permuted if
+the word completed the block; and ZF set if it was the message's last. -/
+def word : Prog isa :=
+  .seq (.block [.mov .rax (.mem { base := .r12, index := some .r15, scale := 1 }), .alu .xor .rax (.mem blockAt),
+      .store blockAt .rax, .alu .add .r15 (.imm 8), .alu .add .rcx (.imm 8), .alu .cmp .rcx (.imm 136)])
+    (.seq (.ite .ne (.block []) (.seq permute (.block [.mov32 .rcx (.imm 0)])))
+      (.block [.alu .cmp .r15 (.reg .r14)]))
 
-/-- The four states at `r8` permuted. The calls keep neither `r9`–`r11`
-nor, for the constant-time analysis, anything it knows of memory (a call's
-return address is stored where the analysis cannot place it), so those and
-the values in `work[2368..2392)` are kept in `xmm8`–`xmm13`, which the
-scalar permutation does not write, and the values are stored again
-after the calls. -/
-def permute4S : Prog isa :=
-  .seq (.block (.mov32 .rcx (.imm 0) :: park)) (.seq (.loop permOne .ne) (.block unpark))
+/-- The padding: `0x1f` XORed into the next word, and `0x80` into the block's
+last byte. -/
+def pad : List Instr :=
+  [.mov32 .rax (.imm 0x1f), .alu .xor .rax (.mem blockAt), .store blockAt .rax,
+    .movImm64 .rax 0x8000000000000000, .alu .xor .rax (.mem (at_ .rdi 128)), .store (at_ .rdi 128) .rax]
+
+/-- The first `n` bytes of the state to the lane's output, at `n + 32`. -/
+def out (n : Nat) : List Instr := copyWords .r12 (n + 32) .rdi 0 (n / 8)
+
+/-- The lane in `r12`, and `rest` after it. -/
+def lane (n : Nat) (rest : List Instr) : Prog isa :=
+  .seq (.block [.mov32 .rax (.imm 0)]) (.seq (zeroLoop .rdi 25)
+    (.seq (.block [.mov32 .r15 (.imm 0), .mov32 .rcx (.imm 0)]) (.seq (.loop word .ne)
+      (.seq (.block pad) (.seq permute (.block (out n ++ rest)))))))
+
+/-- The next lane, setting ZF after the last. -/
+def next : List Instr := [.alu .add .r12 (.reg .r13), .alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 4)]
 
 /-- The baseline `thash4` for outputs of `n` bytes. -/
-def thash4 (n : Nat) : Prog isa := Thash4.thash4With zeroS permute4S n []
+def thash4 (n : Nat) : Prog isa :=
+  .seq (.block pro) (.seq (.loop (lane n next) .ne) (.block epi))
 
 end VG.Impl.SlhDsa.X86_64.Thash4Base

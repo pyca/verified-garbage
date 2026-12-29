@@ -6,6 +6,8 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -64,12 +66,18 @@ theorem agree_τ₀ {s t : State} (h : (decompressContract Spec.BrainpoolP320r1.
 abbrev AC (u : Bool) : Contract isa := (decompressContract Spec.BrainpoolP320r1.curve Impl.EcKey.Compressed.rootThreeModFour).withTablesArm (brainpoolp320r1With u).constsK
 
 theorem ct : ConstantTime isa (AC false).pre (AC false).pub code :=
-  VG.Taint.constantTime (A := taintSym [(brainpoolp320r1With false).constSym]) τ₀
-    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩) (by taint_decide)
+  constantTime_out (A := taintSym [(brainpoolp320r1With false).constSym]) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (decompressUpTo_ok brainpoolp320r1 brainpoolp320r1_ok _ (candidateThree_correct brainpoolp320r1_ok (by decide +kernel)) (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem ctU : ConstantTime isa (AC true).pre (AC true).pub codeU :=
-  VG.Taint.constantTime (A := taintSymU [(brainpoolp320r1With true).constSym]) τ₀
-    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩) (by taint_decide)
+  constantTime_out (A := taintSymU [(brainpoolp320r1With true).constSym]) τ₀
+    (fun _ _ _ _ h => ⟨agree_τ₀ h.1, withTablesArm_syms h⟩)
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (decompressUpTo_ok (brainpoolp320r1With true) brainpoolp320r1u_ok _ (candidateThree_correct brainpoolp320r1u_ok (by decide +kernel)) (List.mem_singleton_self _) s h) fun _ h => h.1)
+    (by taint_decide) (by taint_decide)
 
 theorem sat : ∃ s, (Spec.EcKey.BrainpoolP320r1.inst.decompressPublicKeyContract abi 0).pre s := by
   have hlen : Spec.BrainpoolP320r1.curve.len = 40 := rfl

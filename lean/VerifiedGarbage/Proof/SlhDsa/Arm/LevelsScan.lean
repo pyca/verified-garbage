@@ -45,7 +45,7 @@ theorem scan_key {A V i : Nat} (hA : A < 2 ^ 30) (hV : V < 2 ^ 31) (hi : i < 2 ^
     exact ⟨fun h => by rw [← e, h, eV], fun h => BitVec.eq_of_toNat_eq (by rw [e, eV, h])⟩
 
 theorem scanBody_eq (L : Layout) : Tree.scanBody L =
-    ([.dp .add .r1 .r11 (.reg .r9), .dp .eor .r1 .r1 (.reg .r3)] : List Instr) ++ maskZero .r1 ++
+    ([.dp .add .r1 .r5 (.reg .r9), .dp .eor .r1 .r1 (.reg .r3)] : List Instr) ++ maskZero .r1 ++
       ((List.range (L.n / 4)).flatMap fun w => xorWord .r6 .r0 .r2 .r1 (4 * w) (4 * w)) ++
       ([.dp .add .r0 .r0 (.imm (BitVec.ofNat 32 L.n)), .dp .add .r9 .r9 (.imm 1), .cmp .r9 (.reg .r8)] : List Instr) :=
   rfl
@@ -61,11 +61,11 @@ theorem xor_ite (b : Bool) (d x : Byte) : (if b then d ^^^ x else d) = (if b the
   · simp only [ite_true]; exact BitVec.xor_comm _ _
 
 /-- One pass of the scan, from node `i` of `c` at `X` (`r0`), the path's node
-at `AP` (`r6`), the sibling `V` in `r3`, and `⌊capBase / 2^z⌋ = A` in `r11`. -/
+at `AP` (`r6`), the sibling `V` in `r3`, and `⌊capBase / 2^z⌋ = A` in `r5`. -/
 theorem scanBody_ok {p : Params} (hz : NFam p) {X AP : BitVec 32} {i c A V : Nat} {t : State}
     (h0 : t.gpr .r0 = X) (h6 : t.gpr .r6 = AP)
     (h8 : t.gpr .r8 = BitVec.ofNat 32 c) (h9 : t.gpr .r9 = BitVec.ofNat 32 i)
-    (h11 : t.gpr .r11 = BitVec.ofNat 32 A) (h3 : t.gpr .r3 = BitVec.ofNat 32 V)
+    (h11 : t.gpr .r5 = BitVec.ofNat 32 A) (h3 : t.gpr .r3 = BitVec.ofNat 32 V)
     (hic : i < c) (hc : c ≤ 2 ^ 14) (hA : A < 2 ^ 30) (hV : V < 2 ^ 31)
     (hX : X.toNat + p.n ≤ 2 ^ 32) (hAP : AP.toNat + p.n ≤ 2 ^ 32)
     (hnd : InRegions (t.rd ++ t.wr) (State.addr X) p.n) (hau : InRegions t.wr (State.addr AP) p.n)
@@ -157,13 +157,13 @@ theorem ofNat_xor1 {I : Nat} (hI : I < 2 ^ 31) : BitVec.ofNat 32 I ^^^ 1 = BitVe
       hI (by decide)) (by decide))]
 
 /-- The scan of a height (`scanInit`, then the loop of `scanBody`): the `c`
-nodes at `NB` (`r5`), the path's node at `AP` (`r6`), `⌊idx / 2^z⌋ = I` in
-`r10` and `⌊capBase / 2^z⌋ = A` in `r11`. Byte `j` of the path's node is
+nodes at `NB` (`scratch + oN`), the path's node at `AP` (`r6`), `⌊idx / 2^z⌋ = I` in
+`r10` and `⌊capBase / 2^z⌋ = A` in `r5`. Byte `j` of the path's node is
 XORed with byte `j` of the node whose index in its tree, `A + i`, is the
 sibling `I ⊕ 1`, if one is. -/
 theorem scan_ok {p : Params} (hz : NFam p) {NB AP : BitVec 32} {c I A : Nat} {t : State} {Q : State → Prop}
-    (h5 : t.gpr .r5 = NB) (h6 : t.gpr .r6 = AP) (h8 : t.gpr .r8 = BitVec.ofNat 32 c)
-    (h10 : t.gpr .r10 = BitVec.ofNat 32 I) (h11 : t.gpr .r11 = BitVec.ofNat 32 A)
+    (h4 : t.gpr .r4 + BitVec.ofNat 32 Layout.oN = NB) (h6 : t.gpr .r6 = AP) (h8 : t.gpr .r8 = BitVec.ofNat 32 c)
+    (h10 : t.gpr .r10 = BitVec.ofNat 32 I) (h5 : t.gpr .r5 = BitVec.ofNat 32 A)
     (hc0 : 1 ≤ c) (hc : c ≤ 2 ^ 14) (hI : I < 2 ^ 31) (hA : A < 2 ^ 30)
     (hNB : NB.toNat + c * p.n ≤ 2 ^ 32) (hAP : AP.toNat + p.n ≤ 2 ^ 32)
     (hnd : ∀ i < c, InRegions (t.rd ++ t.wr) (State.addr NB + BitVec.ofNat 64 (i * p.n)) p.n)
@@ -185,9 +185,10 @@ theorem scan_ok {p : Params} (hz : NFam p) {NB AP : BitVec 32} {c I A : Nat} {t 
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := i * p.n) (by omega_using [hl, hNB, hz.n16]),
       Nat.mod_eq_of_lt (by omega_using [hl, hNB, hz.n16])]
     omega_using [hl, hNB]
-  simp only [Tree.scanInit]
+  simp only [Tree.scanInit, List.cons_append, List.nil_append]
+  rw [← List.append_nil (lea .r0 .r4 Layout.oN)]
   refine WP.seq (wp_dp (eval_imm (by decide)) fun s₁ u₁ => wp_mov (eval_imm (by decide)) fun s₂ u₂ =>
-    wp_movr fun s₃ u₃ => WP.block_nil ?_)
+    lea_ok (.inl (by decide)) fun s₃ u₃ => WP.block_nil ?_)
   let Inv : Nat → State → Prop := fun m s => ∃ i, m = c - i ∧ i < c ∧
     (∀ g ∉ SR, g ≠ .r3 → s.gpr g = t.gpr g) ∧ s.gpr .r3 = BitVec.ofNat 32 (I ^^^ 1) ∧
     s.gpr .r9 = BitVec.ofNat 32 i ∧ s.gpr .r0 = NB + BitVec.ofNat 32 (i * p.n) ∧
@@ -203,7 +204,7 @@ theorem scan_ok {p : Params} (hz : NFam p) {NB AP : BitVec 32} {c I A : Nat} {t 
   · rw [u₃.other _ (nt' hg .r0), u₂.other _ (nt' hg .r9), u₁.other _ h3]
   · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]; simp only [dpAp]; rw [h10, ofNat_xor1 hI]
   · rw [u₃.other _ (by decide), u₂.gpr]; rfl
-  · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h5, Nat.zero_mul]; exact (BitVec.add_zero NB).symm
+  · rw [u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), h4, Nat.zero_mul]; exact (BitVec.add_zero NB).symm
   obtain ⟨i, rfl, hic, hg, h3, h9, h0, hsp, hrd, hwr, hacc, hf⟩ := hI'
   obtain ⟨hXf, hXa⟩ := hX i hic
   have hnode : ∀ j < p.n, s.mem (State.addr NB + BitVec.ofNat 64 (i * p.n) + BitVec.ofNat 64 j) =
@@ -212,7 +213,7 @@ theorem scan_ok {p : Params} (hz : NFam p) {NB AP : BitVec 32} {c I A : Nat} {t 
       simp only [List.mem_singleton] at hr; subst hr; exact (hdis i hic).symm) (by show p.n ≤ 2 ^ 64; omega_using [hn]) hj
   refine WP.mono (scanBody_ok hz (X := NB + BitVec.ofNat 32 (i * p.n)) (AP := AP) (i := i) (c := c) (A := A)
     (V := I ^^^ 1) h0 (by rw [hg _ (by decide) (by decide), h6]) (by rw [hg _ (by decide) (by decide), h8]) h9
-    (by rw [hg _ (by decide) (by decide), h11]) h3 hic hc hA hV hXf hAP
+    (by rw [hg _ (by decide) (by decide), h5]) h3 hic hc hA hV hXf hAP
     (by rw [hrd, hwr, hXa]; exact hnd i hic) (by rw [hwr]; exact hau) (by rw [hXa]; exact hdis i hic))
     fun s' ⟨g', sp', rd', wr', x9', x0', z', by', f'⟩ => ?_
   rw [hXa] at by'

@@ -21,13 +21,26 @@ pub const VG_CHACHA20_POLY1305_SEAL_UMAAL_FEATURES: verified_garbage_cpu::Featur
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `key`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 664 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #656
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #656
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -49,15 +62,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #8]
-mov r6, r10
+mov r5, r10
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -118,9 +130,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 mov r0, r7
@@ -157,14 +168,14 @@ bl {vg_poly1305_blocks_umaal}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks_umaal}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -188,7 +199,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -199,8 +210,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -221,8 +232,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #656
 sub sp, sp, #664
 ldr r12, [sp]
@@ -255,6 +265,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -283,13 +295,26 @@ pub const VG_CHACHA20_POLY1305_OPEN_UMAAL_FEATURES: verified_garbage_cpu::Featur
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `data` must not overlap `key`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 664 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #656
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #656
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -311,15 +336,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #8]
-mov r6, r10
+mov r5, r10
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -410,14 +434,14 @@ bl {vg_poly1305_blocks_umaal}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks_umaal}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -441,7 +465,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -452,8 +476,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -470,9 +494,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 ldr r0, [r7, #448]
@@ -500,8 +523,8 @@ cmp r0, #0
 beq 24f
 b 25f
 24:
-mov r2, r6
-mov r3, r11
+mov r2, r5
+mov r3, r6
 cmp r3, #0
 beq 26f
 27:
@@ -519,8 +542,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #656
 sub sp, sp, #664
 ldr r12, [sp]
@@ -552,6 +574,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -583,13 +607,30 @@ pub const VG_CHACHA20_POLY1305_OPEN_TO_UMAAL_FEATURES: verified_garbage_cpu::Fea
 /// * `dst_len` must equal `len`.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` must not overlap `key`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #664
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+sub sp, sp, #664
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -615,15 +656,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #16]
-ldr r6, [sp, #8]
+ldr r5, [sp, #8]
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -714,14 +754,14 @@ bl {vg_poly1305_blocks_umaal}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks_umaal}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -745,7 +785,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -756,8 +796,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -774,9 +814,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 ldr r0, [r7, #448]
@@ -804,8 +843,8 @@ cmp r0, #0
 beq 24f
 b 25f
 24:
-mov r2, r6
-mov r3, r11
+mov r2, r5
+mov r3, r6
 cmp r3, #0
 beq 26f
 27:
@@ -823,8 +862,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #664
 sub sp, sp, #672
 ldr r12, [sp]
@@ -850,6 +888,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -881,13 +921,30 @@ pub const VG_CHACHA20_POLY1305_SEAL_GATHER_UMAAL_FEATURES: verified_garbage_cpu:
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` and `tag` must not overlap each other, `key`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 696 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 728 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `umaal` target feature.
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather_umaal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #32
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+sub sp, sp, #32
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -977,6 +1034,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_poly1305_seal_umaal_core = sym super::chacha20::vg_chacha20_poly1305_seal_umaal_core::vg_chacha20_poly1305_seal_umaal_core,
@@ -997,11 +1056,24 @@ bx lr
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `key`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 664 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #656
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #656
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1023,15 +1095,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #8]
-mov r6, r10
+mov r5, r10
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -1092,9 +1163,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 mov r0, r7
@@ -1131,14 +1201,14 @@ bl {vg_poly1305_blocks}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -1162,7 +1232,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -1173,8 +1243,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -1195,8 +1265,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #656
 sub sp, sp, #664
 ldr r12, [sp]
@@ -1229,6 +1298,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -1253,11 +1324,24 @@ bx lr
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `data` must not overlap `key`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 664 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #656
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #656
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1279,15 +1363,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #8]
-mov r6, r10
+mov r5, r10
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -1378,14 +1461,14 @@ bl {vg_poly1305_blocks}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -1409,7 +1492,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -1420,8 +1503,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -1438,9 +1521,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 ldr r0, [r7, #448]
@@ -1468,8 +1550,8 @@ cmp r0, #0
 beq 24f
 b 25f
 24:
-mov r2, r6
-mov r3, r11
+mov r2, r5
+mov r3, r6
 cmp r3, #0
 beq 26f
 27:
@@ -1487,8 +1569,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #656
 sub sp, sp, #664
 ldr r12, [sp]
@@ -1520,6 +1601,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -1547,11 +1630,28 @@ bx lr
 /// * `dst_len` must equal `len`.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` must not overlap `key`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #664
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+sub sp, sp, #664
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1577,15 +1677,14 @@ str r7, [r12, #476]
 str r8, [r12, #480]
 str r9, [r12, #484]
 str r10, [r12, #488]
-str r11, [r12, #492]
-str lr, [r12, #496]
+str lr, [r12, #492]
 mov r7, r12
 mov r8, r2
 mov r9, r3
 ldr r10, [sp, #0]
-ldr r11, [sp, #4]
+ldr r6, [sp, #4]
 ldr r4, [sp, #16]
-ldr r6, [sp, #8]
+ldr r5, [sp, #8]
 movw r12, #30821
 movt r12, #24944
 str r12, [r7, #320]
@@ -1676,14 +1775,14 @@ bl {vg_poly1305_blocks}
 mov r7, r0
 20:
 mov r1, r10
-lsr r2, r11, #4
+lsr r2, r6, #4
 mov r0, r7
 bl {vg_poly1305_blocks}
 mov r7, r0
-and r3, r11, #15
+and r3, r6, #15
 cmp r3, #0
 beq 22f
-sub r1, r11, r3
+sub r1, r6, r3
 add r1, r10, r1
 mov r12, #0
 str r12, [r7, #416]
@@ -1707,7 +1806,7 @@ mov r7, r0
 str r9, [r7, #432]
 mov r12, #0
 str r12, [r7, #436]
-str r11, [r7, #440]
+str r6, [r7, #440]
 str r12, [r7, #444]
 add r1, r7, #432
 mov r2, #1
@@ -1718,8 +1817,8 @@ lsr r2, r9, #4
 and r3, r9, #15
 add r3, r3, #15
 add r2, r2, r3, lsr #4
-lsr r0, r11, #4
-and r1, r11, #15
+lsr r0, r6, #4
+and r1, r6, #15
 add r1, r1, #15
 add r0, r0, r1, lsr #4
 add r2, r2, r0
@@ -1736,9 +1835,8 @@ mov r12, #1
 str r12, [r7, #368]
 add r0, r7, #320
 mov r1, r10
-mov r2, r11
+mov r2, r6
 mov r3, r7
-mov r5, r6
 bl {vg_chacha20_xor}
 mov r7, r1
 ldr r0, [r7, #448]
@@ -1766,8 +1864,8 @@ cmp r0, #0
 beq 24f
 b 25f
 24:
-mov r2, r6
-mov r3, r11
+mov r2, r5
+mov r3, r6
 cmp r3, #0
 beq 26f
 27:
@@ -1785,8 +1883,7 @@ ldr r7, [r12, #476]
 ldr r8, [r12, #480]
 ldr r9, [r12, #484]
 ldr r10, [r12, #488]
-ldr r11, [r12, #492]
-ldr lr, [r12, #496]
+ldr lr, [r12, #492]
 add sp, sp, #664
 sub sp, sp, #672
 ldr r12, [sp]
@@ -1812,6 +1909,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -1839,11 +1938,28 @@ bx lr
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` and `tag` must not overlap each other, `key`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 696 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 728 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #32
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+sub sp, sp, #32
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1933,6 +2049,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_chacha20_poly1305_seal_core = sym super::chacha20::vg_chacha20_poly1305_seal_core::vg_chacha20_poly1305_seal_core,

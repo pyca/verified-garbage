@@ -23,9 +23,10 @@ namespace VG.Proof.SlhDsa.X86_64.KeyGen
 open VG.X86_64
 open VG.Spec.SlhDsa
 
-/-- The functions key generation calls, with an empty `thash4` and `wotsLeaves4`, by names of the stub's own. -/
+/-- The functions key generation calls, with an empty `thash4`, `wotsLeaves4` and leaves of a
+subtree of FORS, by names of the stub's own. -/
 def stubFns : Impl.SlhDsa.X86_64.Shake.Fns :=
-  ⟨"t", .block [], "w", .block [], "l", "x", "f"⟩
+  ⟨"t", .block [], "w", .block [], "v", .block [], "l", "x", "f"⟩
 
 def stub128s : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128s stubFns
 def stub128f : Prog isa := Impl.SlhDsa.X86_64.Shake.keyGen shake_128f stubFns

@@ -39,10 +39,10 @@ abbrev Ck (rs : List Reg) (c : Prog isa) : Prop :=
 /-- The argument registers; the registers public in the key, while hashing
 the password, from the key on, and in the loop over the blocks. -/
 abbrev inRegs : List Reg := [.r0, .r1, .r2, .r3]
-abbrev kkRegs : List Reg := [.r5, .r6, .r8, .r9, .r11]
-abbrev hkRegs : List Reg := [.r4, .r5, .r6, .r8, .r9, .r11]
-abbrev krRegs : List Reg := [.r5, .r6, .r11]
-abbrev lpRegs : List Reg := [.r4, .r5, .r6, .r11]
+abbrev kkRegs : List Reg := [.r5, .r6, .r8, .r9, .r10]
+abbrev hkRegs : List Reg := [.r4, .r5, .r6, .r8, .r9, .r10]
+abbrev krRegs : List Reg := [.r5, .r6, .r10]
+abbrev lpRegs : List Reg := [.r4, .r5, .r6, .r10]
 
 /-- The taint checks of the pieces of `pbkdf2` between its calls. -/
 structure Checks (F : Fns) : Prop where
@@ -50,21 +50,20 @@ structure Checks (F : Fns) : Prop where
   cmp : Ck kkRegs (.block F.cmpPw)
   hk1 : Ck kkRegs (.block (scrAt .r4 F.stWO))
   hk2 : Ck hkRegs (.block [.mov .r0 (.reg .r4)])
-  hk3 : Ck hkRegs (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r10 (.reg .r11),
-    .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
-  hk5 : Ck hkRegs (.block ([.mov .r0 (.reg .r4)] ++ scrAt .r1 F.hkO ++ [.mov .r12 (.reg .r11), .mov .r2 (.reg .r9),
+  hk3 : Ck hkRegs (.block [.mov .r0 (.reg .r4), .mov .r1 (.reg .r8), .mov .r7 (.reg .r9), .mov .r2 (.imm 0), .mov .r3 (.imm 0)])
+  hk5 : Ck hkRegs (.block ([.mov .r0 (.reg .r4)] ++ scrAt .r1 F.hkO ++ [.mov .r12 (.reg .r10), .mov .r2 (.reg .r9),
     .mov .r3 (.imm 0)]))
   hk7 : Ck krRegs (.block (scrAt .r2 F.hkO ++ [.movw .r3 (BitVec.ofNat 16 F.H.D)]))
   short : Ck kkRegs (.block [.mov .r2 (.reg .r8), .mov .r3 (.reg .r9)])
   su1 : Ck krRegs (.block F.initArgs)
-  su3 : Ck krRegs (copy .r11 F.st0O .r11 F.stSO F.H.S)
+  su3 : Ck krRegs (copy .r10 F.st0O .r10 F.stSO F.H.S)
   su4 : Ck krRegs (.block F.saltArgs)
   init : Ck krRegs (.block F.loopInit)
   skip : Ck lpRegs (.block [])
-  b1 : Ck lpRegs (copy .r11 F.stSO .r11 F.stWO F.H.S)
+  b1 : Ck lpRegs (copy .r10 F.stSO .r10 F.stWO F.H.S)
   b2 : Ck lpRegs (.block F.updArgs)
   b4 : Ck lpRegs (.block F.finArgs)
-  b6 : Ck lpRegs (copy .r11 F.uO .r11 F.tO F.H.D)
+  b6 : Ck lpRegs (copy .r10 F.uO .r10 F.tO F.H.D)
   b7 : Ck lpRegs (.block F.iterArgs)
   tail : Ck lpRegs (.seq F.outLen (.seq F.outLoop (.block F.advance)))
   restore : Ck krRegs (.block F.L.restore)
@@ -144,7 +143,7 @@ theorem ag_kr {s s' : State} (h : KR F s₀ s) (h' : KR F s₀' s') : ∀ r ∈ 
   rcases hr with rfl | rfl | rfl
   · rw [h.r5, h'.r5, salt, salt, hq.r2]
   · rw [h.r6, h'.r6, hq.r3]
-  · rw [h.r11, h'.r11, hq.scrEq]
+  · rw [h.r10, h'.r10, hq.scrEq]
 
 omit hp hp' in
 theorem ag_kk {s s' : State} (h : KK F s₀ s) (h' : KK F s₀' s') : ∀ r ∈ kkRegs, s.gpr r = s'.gpr r := by
@@ -232,7 +231,7 @@ theorem hashKey_rel :
   have r4 : RelCT isa (fun s s' => Hk3 hF.hH s₀ s ∧ Hk3 hF.hH s₀' s')
       (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
       fun s s' => Hk4 hF.hH s₀ s ∧ Hk4 hF.hH s₀' s' :=
-    rel_wp (upd_rel hF.hH (sp := s₀.sp)
+    rel_wp (upd_rel (hi := false) hF.hH (sp := s₀.sp)
         fun s s' ⟨⟨⟨k, _, a₀, a₁, a₇, a₁₀, c, _⟩, _⟩, ⟨⟨k', _, a₀', a₁', a₇', a₁₀', c', _⟩, _⟩⟩ =>
         ⟨hk4_args hp hz hF.hH k a₀ a₁ a₇ a₁₀,
           by have := hk4_args hp' hz hF.hH k' a₀' a₁' a₇' a₁₀'; pub_simp hq at this; exact this,
@@ -345,7 +344,7 @@ theorem setup_rel :
   have r5 : RelCT isa (fun s s' => Su4 hF s₀ s ∧ Su4 hF s₀' s')
       (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
       fun s s' => Su5 hF s₀ s ∧ Su5 hF s₀' s' :=
-    rel_wp (upd_rel hF.hH (sp := s₀.sp) fun s s' ⟨⟨⟨k, a₀, a₁, a₇, a₁₀, c⟩, _⟩, ⟨⟨k', a₀', a₁', a₇', a₁₀', c'⟩, _⟩⟩ =>
+    rel_wp (upd_rel (hi := false) hF.hH (sp := s₀.sp) fun s s' ⟨⟨⟨k, a₀, a₁, a₇, a₁₀, c⟩, _⟩, ⟨⟨k', a₀', a₁', a₇', a₁₀', c'⟩, _⟩⟩ =>
         ⟨su5_args hp hz hF k a₀ a₁ a₇ a₁₀,
           by have := su5_args hp' hz hF k' a₀' a₁' a₇' a₁₀'; pub_simp hq at this; exact this,
           by rw [c, c'], k.sp, by rw [k'.sp, hq.sp]⟩)
@@ -378,7 +377,7 @@ abbrev Bk2 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
 abbrev Bk3 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
   hF.hH.SH.Repr s.mem (A t₀ F.stWO) (xorPad (K0 hF t₀) ipad ++ saltB t₀ ++ Spec.Pbkdf2.int (k + 1))
 abbrev Bk4 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
-  (s.gpr .r0 = dO t₀ F.stWO ∧ s.gpr .r1 = dO t₀ F.st1O ∧ s.gpr .r10 = dO t₀ F.uO ∧ s.gpr .r12 = scr t₀ ∧
+  (s.gpr .r0 = dO t₀ F.stWO ∧ s.gpr .r1 = dO t₀ F.st1O ∧ s.gpr .r7 = dO t₀ F.uO ∧ s.gpr .r12 = scr t₀ ∧
     count s = BitVec.ofNat 64 (F.H.B + (sl t₀ + 4))) ∧
   hF.hH.SH.Repr s.mem (A t₀ F.stWO) (xorPad (K0 hF t₀) ipad ++ saltB t₀ ++ Spec.Pbkdf2.int (k + 1))
 abbrev Bk5 (hF : FnsOK F) (k : Nat) := Bk hF k fun t₀ s =>
@@ -421,7 +420,7 @@ theorem block_rel (k : Nat) :
   have r3 : RelCT isa (fun s s' => Bk2 hF k s₀ s ∧ Bk2 hF k s₀' s')
       (.frame (.push [.r1, .r7, .r10, .r12]) (.call F.H.updN F.H.updC) (.pop .r1 16))
       fun s s' => Bk3 hF k s₀ s ∧ Bk3 hF k s₀' s' :=
-    rel_wp (upd_rel hF.hH (sp := s₀.sp)
+    rel_wp (upd_rel (hi := false) hF.hH (sp := s₀.sp)
         fun s s' ⟨⟨⟨i, ⟨a₀, a₁, a₇, a₁₀, c⟩, _⟩, _⟩, ⟨⟨i', ⟨a₀', a₁', a₇', a₁₀', c'⟩, _⟩, _⟩⟩ =>
         ⟨b3_args hp hz i a₀ a₁ a₇ a₁₀,
           by have := b3_args hp' hz i' a₀' a₁' a₇' a₁₀'; pub_simp hq at this; exact this,
@@ -432,7 +431,7 @@ theorem block_rel (k : Nat) :
     (fun hp₀ _ ⟨⟨i, r⟩, l⟩ => WP.mono (b4_ok hp₀ hz i) fun _ ⟨i', a₀, a₁, a₁₀, a₁₂, c, m⟩ =>
       ⟨⟨i', ⟨a₀, a₁, a₁₀, a₁₂, c⟩, by rw [m]; exact r⟩, l⟩)
   have r5 : RelCT isa (fun s s' => Bk4 hF k s₀ s ∧ Bk4 hF k s₀' s')
-      (.frame (.push [.r10, .r12]) (.call F.hfN F.hfC) (.pop .r12 8))
+      (.frame (.push [.r7, .r12]) (.call F.hfN F.hfC) (.pop .r12 8))
       fun s s' => Bk5 hF k s₀ s ∧ Bk5 hF k s₀' s' :=
     rel_wp (hf_rel hF.hf (sp := s₀.sp)
         fun s s' ⟨⟨⟨i, ⟨a₀, a₁, a₁₀, a₁₂, c⟩, _⟩, _⟩, ⟨⟨i', ⟨a₀', a₁', a₁₀', a₁₂', c'⟩, _⟩, _⟩⟩ => by

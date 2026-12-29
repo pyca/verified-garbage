@@ -14,7 +14,7 @@ pub(crate) unsafe extern "C" fn vg_secp256k1_inv_mod_n_umaal() {
     core::arch::naked_asm!(
         r"mov r12, r0
 str lr, [r12, #960]
-mov lr, r10
+str r10, [r12, #964]
 ldr r4, [r12, #416]
 str r4, [r12, #992]
 ldr r4, [r12, #420]
@@ -31,80 +31,76 @@ ldr r4, [r12, #440]
 str r4, [r12, #1016]
 ldr r4, [r12, #444]
 str r4, [r12, #1020]
-mov r11, #256
+mov r10, #256
 20:
-sub r11, r11, #1
-mov r10, lr
+sub r10, r10, #1
 mov r0, r12
 movw r1, #992
 movw r2, #992
 movw r3, #992
 bl {vg_secp256k1_mul_mod_n_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1024
 movw r2, #992
 movw r3, #1248
 bl {vg_secp256k1_mul_mod_n_umaal}
-mov lr, r10
-add r4, r12, r11
+add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #512]
 mov r5, #0
-sub r10, r5, r4
+sub lr, r5, r4
 ldr r4, [r12, #992]
 ldr r5, [r12, #1024]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #992]
 ldr r4, [r12, #996]
 ldr r5, [r12, #1028]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #996]
 ldr r4, [r12, #1000]
 ldr r5, [r12, #1032]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1000]
 ldr r4, [r12, #1004]
 ldr r5, [r12, #1036]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1004]
 ldr r4, [r12, #1008]
 ldr r5, [r12, #1040]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1008]
 ldr r4, [r12, #1012]
 ldr r5, [r12, #1044]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1012]
 ldr r4, [r12, #1016]
 ldr r5, [r12, #1048]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1016]
 ldr r4, [r12, #1020]
 ldr r5, [r12, #1052]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1020]
-cmp r11, #0
+cmp r10, #0
 bne 20b
-mov r10, lr
 ldr lr, [r12, #960]
+ldr r10, [r12, #964]
 bx lr
 .p2align 6",
         vg_secp256k1_mul_mod_n_umaal = sym crate::ecdsa_secp256k1::vg_secp256k1_mul_mod_n_umaal::vg_secp256k1_mul_mod_n_umaal,

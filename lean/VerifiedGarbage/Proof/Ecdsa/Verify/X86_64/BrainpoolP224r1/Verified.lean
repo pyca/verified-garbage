@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
@@ -325,9 +326,11 @@ def verifyBrainpoolP224r1Erased : Prog isa := Code.erase verifyBrainpoolP224r1
 
 materialize_shared verifyBrainpoolP224r1Erased
 
+theorem verify_checks : verifyBrainpoolP224r1.InlineOkNB 3 (bMx + bFp) = true := by lit_decide
+
 /-- `InlineOkN`, calls nested three deep (`vg_brainpoolp224r1_window` calls
 `vg_brainpoolp224r1_add_complete`, which calls `vg_brainpoolp224r1_mul_p`). -/
-theorem verify_inlineOk : verifyBrainpoolP224r1.InlineOkN 3 = true := by lit_decide
+theorem verify_inlineOk : verifyBrainpoolP224r1.InlineOkN 3 = true := Code.inlineOkN_of_B verify_checks
 
 /-- The verification inlined at every depth is `verifyGW` with the comb
 inline, the code the proofs run. -/
@@ -354,7 +357,7 @@ theorem verify_x86 (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weier
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hsv _ (by decide)
-    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (by lit_decide))) he
+    · exact Exec.gpr (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll (Code.noRbp_of_bits rfl (Code.allInstrs_of_inlineOkNB verify_checks)))) he
     · exact Exec.gpr hsp he
     · exact hsv _ (by decide)
     · exact hsv _ (by decide)

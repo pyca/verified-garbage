@@ -16,10 +16,10 @@ the high words are scratch. All inputs are separate from the output.
 namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
-def subModHead : List Instr := [.mov .r7 (.reg .r0), .mov .r8 (.reg .lr), .mov .r11 (.imm 0)]
+def subModHead : List Instr := [.mov .r7 (.reg .r0), .mov .r8 (.reg .lr), .mov .r5 (.imm 0)]
 def subModAddArgs : List Instr :=
-  [.mov .r1 (.reg .r11), .mov .r0 (.reg .r7), .mov .r12 (.reg .r9),
-   .mov .lr (.reg .r8), .mov .r11 (.imm 0)]
+  [.mov .r1 (.reg .r5), .mov .r0 (.reg .r7), .mov .r12 (.reg .r9),
+   .mov .lr (.reg .r8), .mov .r5 (.imm 0)]
 def subModBuffers : Prog isa :=
   .seq (.block subModHead) (.seq subRow (.seq (.block subModAddArgs) rowFull))
 

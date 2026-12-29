@@ -20,7 +20,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 # Ed448 base-point multiplication on ARMv7: the encoding
 
 `baseEncode`: `Z` inverted into slot 21, `y = Y/Z` into slot 4 and
-`x = X/Z` into slot 1; `x` fully reduced and its low bit kept in `r8`; `y`
+`x = X/Z` into slot 1; `x` fully reduced and its low bit kept in `r10`; `y`
 copied into slot 1, fully reduced and written to the output's first 56
 bytes, and the bit as the top bit of its 57th (RFC 8032 §5.2.2); then the
 callee-saved registers restored (`baseEncode_ok`). The 57 bytes are
@@ -105,15 +105,15 @@ theorem far57 {base q : Addr} (hd : (⟨q, 57⟩ : Region).Disjoint ⟨base, 819
   omega_using [h]
 
 /-- The registers the encoding may change. -/
-def encRegs : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]
+def encRegs : List Reg := [.r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr]
 
 theorem baseEncode_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : BoundedEnv s.mem base)
-    (hq : State.addr (s.gpr .r8) = q) (hfit : (s.gpr .r8).toNat + 57 ≤ 2 ^ 32)
+    (hq : State.addr (s.gpr .r10) = q) (hfit : (s.gpr .r10).toNat + 57 ≤ 2 ^ 32)
     (hw : (⟨q, 57⟩ : Region) ∈ s.wr) (hd : (⟨q, 57⟩ : Region).Disjoint ⟨base, 8192⟩)
     {g : Reg → BitVec 32} (sv : Saved base g s.mem) :
     WP isa (baseEncode fv) s fun t =>
       bytesAt t.mem q 57 = Spec.Ed448.encodePoint ⟨E s.mem base 0, E s.mem base 1, E s.mem base 2⟩ ∧
-      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧ Keeps encRegs s t ∧ t.gpr .lr = s.gpr .r10 ∧
+      (∀ i < 8, t.gpr (saved[i]!) = g (saved[i]!)) ∧ Keeps encRegs s t ∧
       Frame [⟨base, 8192⟩, ⟨q, 57⟩] s.mem t.mem := by
   obtain hfar56 : ∀ j < 8192, 56 ≤ ofs q (off base j) := fun j hj => Nat.le_trans (by decide) (far57 hd hj)
   obtain hw56 : ∀ j < 57, InRegions s.wr (off q j) 1 := fun j hj =>
@@ -134,7 +134,7 @@ theorem baseEncode_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : Bounde
     simp only [applyOps, encodeFields, FieldOp.apply, opMul]
     rw [Fun.update_of_ne (show (4 : Index) ≠ 1 by decide), Fun.update_self, invEnv_x2,
       invEnv_eval]
-  simp only [List.append_assoc]
+  simp only [List.append_assoc, List.cons_append, List.nil_append]
   -- `x` fully reduced, and its bit.
   refine VG.Proof.X25519.Arm.WP.append (freeze_ok hs₂ (b₂ 1)) fun s₃ ⟨bx₃, vx₃, m₃, k₃⟩ => ?_
   obtain hs₃ := hs₂.of_keeps k₃ (by decide)
@@ -163,19 +163,23 @@ theorem baseEncode_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : Bounde
       rw [e₅]; exact Fun.update_self _ _ _
     rw [vy₆, ← hy, h5, E₄, ey]
   -- The output.
-  obtain r12₆ : s₆.gpr .r8 = s.gpr .r8 := by
+  obtain r12₆ : s₆.gpr .r10 = s.gpr .r10 := by
     rw [k₆.1 _ (by decide), k₅.regs.1 _ (by decide), k₄.1 _ (by decide), k₃.1 _ (by decide),
       k₂.regs.1 _ (by decide), k₁.regs.1 _ (by decide)]
   obtain wr₆ : s₆.wr = s.wr := by
     rw [k₆.2.2, k₅.regs.2.2, k₄.2.2, k₃.2.2, k₂.regs.2.2, k₁.regs.2.2]
-  refine VG.Proof.X25519.Arm.WP.append (output_ok (p := q) hs₆ by₆ (by rw [r12₆]; exact hq)
-    (by rw [r12₆]; omega_using [hfit]) (fun j hj => by rw [wr₆]; exact hw56 j (by omega_using [hj])) hfar56)
+  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₉ u₉ => ?_
+  obtain hs₉ : Scr s₉ base := hs₆.of_upd u₉ (by decide) (by decide)
+  obtain r12₉ : s₉.gpr .r12 = s.gpr .r10 := u₉.gpr.trans r12₆
+  refine VG.Proof.X25519.Arm.WP.append (output_ok (p := q) hs₉ (u₉.mem ▸ by₆) (by rw [r12₉]; exact hq)
+    (by rw [r12₉]; omega_using [hfit]) (fun j hj => by rw [u₉.wr, wr₆]; exact hw56 j (by omega_using [hj])) hfar56)
     fun s₇ ⟨v₇, o₇, k₇⟩ => ?_
+  rw [u₉.mem] at v₇ o₇
   obtain r8₇ : s₇.gpr .r9 = s₄.gpr .r9 := by
-    rw [k₇.1 _ (by decide), k₆.1 _ (by decide), k₅.regs.1 _ (by decide)]
+    rw [k₇.1 _ (by decide), u₉.other _ (by decide), k₆.1 _ (by decide), k₅.regs.1 _ (by decide)]
   refine VG.Proof.X25519.Arm.wp_strb (a := q + BitVec.ofNat 64 56) (by decide)
-    (by rw [k₇.1 _ (by decide), r12₆]; rw [VG.Arm.addr_add (by omega_using [hfit]), hq])
-    (by rw [k₇.2.2, wr₆]; exact hw56 56 (by decide)) fun s₈ u₈ => ?_
+    (by rw [k₇.1 _ (by decide), r12₉]; rw [VG.Arm.addr_add (by omega_using [hfit]), hq])
+    (by rw [k₇.2.2, u₉.wr, wr₆]; exact hw56 56 (by decide)) fun s₈ u₈ => ?_
   -- The saved registers.
   obtain sv₂ : Saved base g s₂.mem := (sv.outside2 k₁.mem (by decide) (by decide)).outside2 k₂.mem
     (by decide) (by decide)
@@ -190,28 +194,22 @@ theorem baseEncode_ok {s : State} {base q : Addr} (hs : Scr s base) (hb : Bounde
       rw [Offset.add_add]
       exact o₈ _ (Or.inr (far57 hd (i := d + i) (by omega_using [hd4, hi])))
   obtain sv₈ : Saved base g s₈.mem := fun i hi => (w₈ _ (by omega_using [hi])).trans (sv₆ i hi)
-  refine VG.Proof.X25519.Arm.wp_mov (VG.Proof.X25519.Arm.op2_reg _ _) fun s₉ u₉ => ?_
-  obtain hs₉ : Scr s₉ base := (hs₆.of_keeps (k₇.trans (rest_keeps (u₈.rest clob))) (by decide)).of_upd u₉
-    (by decide) (by decide)
-  obtain sv₉ : Saved base g s₉.mem := by rw [u₉.mem]; exact sv₈
-  refine WP.mono (restore_ok hs₉ sv₉) fun t ⟨rt, mt, kt⟩ => ?_
-  refine ⟨?_, rt, ?_, ?_, ?_⟩
-  · rw [mt, u₉.mem, bytesAt_57, u₈.mem, bytes56_write, byte56_write, v₇, y₆, r8₇, Proof.Ed448.encodePoint_code]
+  refine WP.mono (restore_ok (hs₉.of_keeps (k₇.trans (rest_keeps (u₈.rest [.r3]))) (by decide)) sv₈)
+    fun t ⟨rt, mt, kt⟩ => ?_
+  refine ⟨?_, rt, ?_, ?_⟩
+  · rw [mt, bytesAt_57, u₈.mem, bytes56_write, byte56_write, v₇, y₆, r8₇, Proof.Ed448.encodePoint_code]
     refine congrArg (fun b => _ ++ [b]) ?_
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, bit]
   · refine (k₁.regs.mono ?_).trans ((k₂.regs.mono ?_).trans ((k₃.mono ?_).trans ((k₄.mono ?_).trans
-      ((k₅.regs.mono ?_).trans ((k₆.mono ?_).trans ((k₇.mono ?_).trans
-      ((rest_keeps (u₈.rest encRegs)).trans ((rest_keeps (u₉.rest (ws := encRegs) (by decide))).trans
-        (kt.mono ?_)))))))))
+      ((k₅.regs.mono ?_).trans ((k₆.mono ?_).trans ((rest_keeps (u₉.rest (ws := encRegs) (by decide))).trans
+      ((k₇.mono ?_).trans ((rest_keeps (u₈.rest encRegs)).trans (kt.mono ?_)))))))))
     all_goals intro r hr; revert r; decide
-  · rw [kt.1 _ (by decide), u₉.gpr, u₈.gpr, k₇.1 _ (by decide), k₆.1 _ (by decide), k₅.regs.1 _ (by decide),
-      k₄.1 _ (by decide), k₃.1 _ (by decide), k₂.regs.1 _ (by decide), k₁.regs.1 _ (by decide)]
   · have fw : Outside base 0 8192 s.mem s₆.mem :=
       (((((k₁.mem.whole (by decide) (by decide)).trans (k₂.mem.whole (by decide) (by decide))).trans
         (m₃.whole (by decide))).trans (by rw [m₄]; exact Outside.refl _ _ _ _)).trans
         (k₅.mem.whole (by decide) (by decide))).trans (m₆.whole (by decide))
-    rw [mt, u₉.mem]
+    rw [mt]
     exact ((Outside.frame fw).mono (by simp)).trans ((Outside.frame o₈).mono (by simp))
 
 end VG.Proof.Ed448.Arm

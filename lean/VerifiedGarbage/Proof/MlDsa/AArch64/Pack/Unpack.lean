@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.MlDsa.Pack.Arith
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.BitPack
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Pack.Lit
 meta import VerifiedGarbage.Proof.MlDsa.Pack.Arith
@@ -288,7 +289,7 @@ theorem t1Group_ok {s₀ s : State} {a p : Addr} {j g : Nat} {r t : VReg} (hj : 
     (hr : s.v r = s₀.mem.read (a + BitVec.ofNat 64 (20 * j) + BitVec.ofNat 64 (if g = 3 then 4 else 0)) 16)
     (ht : s.v t = bytesValue (t1Idx g)) :
     WP isa (.block (t1Group g r t)) s fun s' => T1G s₀ a p j (g + 1) s' ∧ T1L s₀ a j s' := by
-  refine wp_vop (d := .v4) (x := t1Gather (s.v r) g) (by simp only [VOp.eval, ht]; rfl) fun s1 u1 => ?_
+  refine wp_vop (d := .v4) (x := t1Gather (s.v r) g) (by simp only [reduceVOpEval, ht]; rfl) fun s1 u1 => ?_
   refine wp_vop (d := .v4) rfl fun s2 u2 => wp_vop (d := .v4) rfl fun s3 u3 => ?_
   have e : s3.gpr .x1 + BitVec.ofNat 64 (16 * g) = Arith.coeffAddr p (16 * j + 4 * g) := by
     rw [u3.gpr, u2.gpr, u1.gpr, h.x1, Offset.add_add, Arith.coeffAddr]

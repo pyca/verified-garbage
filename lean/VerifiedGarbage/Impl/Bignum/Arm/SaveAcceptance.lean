@@ -9,6 +9,6 @@ public import VerifiedGarbage.TCB.Arm.Isa
 namespace VG.Impl.Bignum.Arm
 open VG VG.Arm
 
-def saveAcceptance : List Instr := [.addSp .r12 48, .str .r11 .r12 0]
+def saveAcceptance : List Instr := [.addSp .r12 48, .str .r5 .r12 0]
 
 end VG.Impl.Bignum.Arm

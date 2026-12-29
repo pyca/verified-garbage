@@ -12,14 +12,14 @@ vg_hmac_sha256_init_scratch:
 	str r7, [r12, #172]
 	str r8, [r12, #176]
 	str r9, [r12, #180]
-	str r10, [r12, #184]
+	str r11, [r12, #184]
 	str lr, [r12, #188]
-	str r11, [r12, #192]
+	str r10, [r12, #192]
 	mov r4, r0
 	mov r5, r1
 	mov r6, r2
 	mov r7, r3
-	mov r11, r12
+	mov r10, r12
 	mov r0, r4
 	bl {vg_sha256_init_core}
 	mov r0, r5
@@ -106,7 +106,7 @@ vg_hmac_sha256_init_scratch:
 	str r12, [r5, #92]
 	mov r0, r4
 	add r6, r4, #32
-	mov r3, r11
+	mov r3, r10
 	mov r1, r6
 	mov r2, #1
 	bl {vg_sha256_compress}
@@ -115,14 +115,14 @@ vg_hmac_sha256_init_scratch:
 	mov r1, r6
 	mov r2, #1
 	bl {vg_sha256_compress}
-	ldr r4, [r11, #160]
-	ldr r5, [r11, #164]
-	ldr r6, [r11, #168]
-	ldr r7, [r11, #172]
-	ldr r8, [r11, #176]
-	ldr r9, [r11, #180]
-	ldr r10, [r11, #184]
-	ldr lr, [r11, #188]
-	ldr r11, [r11, #192]
+	ldr r4, [r10, #160]
+	ldr r5, [r10, #164]
+	ldr r6, [r10, #168]
+	ldr r7, [r10, #172]
+	ldr r8, [r10, #176]
+	ldr r9, [r10, #180]
+	ldr r11, [r10, #184]
+	ldr lr, [r10, #188]
+	ldr r10, [r10, #192]
 	bx lr
 	.p2align 6

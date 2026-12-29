@@ -250,8 +250,7 @@ structure DI (W : Nat) (base : Addr) (s₀ s : State) (c : Nat) : Prop where
 theorem DI.words {W : Nat} {base : Addr} {s₀ s : State} {c : Nat} (h : DI W base s₀ s c) (hc : c ≤ 87) :
     VG.Proof.Mont.wordsVal s.mem base U0 10 = VG.Proof.Mont.wordsVal s₀.mem base U0 10 := by
   rw [VG.Proof.Bignum.wordsVal_read, VG.Proof.Bignum.wordsVal_read]
-  congr 1
-  refine Mem.read_congr fun i hi => ?_
+  refine congrArg BitVec.toNat (Mem.read_congr fun i hi => ?_)
   rw [VG.Proof.Mont.off, BitVec.add_assoc, ← BitVec.ofNat_add]
   exact h.unch _ (by simp only [U0] at hi ⊢; omega) (by simp only [U0, MK] at hi ⊢; omega)
 

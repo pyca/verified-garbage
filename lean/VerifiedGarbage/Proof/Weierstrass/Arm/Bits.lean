@@ -28,9 +28,9 @@ section
 
 `callOp f body o a b` (`Impl/Weierstrass/Arm/Mont.lean`) calls the function
 `f`, whose code is `body`, on the working space at `r12` and the offsets
-`o`, `a` and `b`, keeping `lr` in `r10` (`callOp_ok`):
+`o`, `a` and `b` (`callOp_ok`):
 from a working space whose `8192` bytes are writable (`Far`), it changes only
-the registers `clob` and `r10`, the number at `o` and the functions' own
+the registers `clob` and `lr`, the number at `o` and the functions' own
 working space (`CallKeep`), and does what `body` does. `mulCall_ok`, `addCall_ok` and
 `subCall_ok` are the calls of `mulFnWith u`, `addFnWith u` and `subFnWith u` (`MontFn.lean`).
 -/
@@ -43,8 +43,8 @@ open VG VG.Arm VG.Impl.Mont VG.Impl.Mont.Arm VG.Impl.Weierstrass.Arm.Mont
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.Weierstrass.Arm
 open VG.Proof.X25519.Arm (Rest Upd wp_mov wp_movw op2_reg)
 
-/-- The registers a call changes: `clob` and `r10`, which keeps `lr`. -/
-def callClob : List Reg := .r10 :: clob
+/-- The registers a call changes: `clob` and `lr`. -/
+def callClob : List Reg := .lr :: clob
 
 /-- What a call writing `[o]` keeps: the registers but `callClob`, the
 regions, the stack pointer, and the memory but `[o]` and the functions' own
@@ -67,16 +67,14 @@ theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noCalls = true) {n :
         t'.gpr .r12 = t.gpr .r0) :
     WP isa (callOp f body o a b) s fun s' => CallKeep n base o s s' ∧ V s.mem s'.mem := by
   rw [callOp]
-  refine WP.seq (wp_mov (op2_reg _ _) fun s₁ u₁ => wp_mov (op2_reg _ _) fun s₂ u₂ =>
+  refine WP.seq (wp_mov (op2_reg _ _) fun s₂ u₂ =>
     wp_movw fun s₃ u₃ => wp_movw fun s₄ u₄ => wp_movw fun s₅ u₅ => WP.block_nil ?_)
-  have k₅ : Rest [.r10, .r0, .r1, .r2, .r3] s s₅ :=
-    (u₁.rest (by simp)).trans <| (u₂.rest (by simp)).trans <| (u₃.rest (by simp)).trans <|
+  have k₅ : Rest [.r0, .r1, .r2, .r3] s s₅ :=
+    (u₂.rest (by simp)).trans <| (u₃.rest (by simp)).trans <|
       (u₄.rest (by simp)).trans (u₅.rest (by simp))
-  have m₅ : s₅.mem = s.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have g10 : s₅.gpr .r10 = s.gpr .lr := by
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
+  have m₅ : s₅.mem = s.mem := by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem]
   have g0 : s₅.gpr .r0 = s.gpr .r12 := by
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.other _ (by decide)]
+    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr]
   have g1 : s₅.gpr .r1 = (BitVec.ofNat 16 o).setWidth 32 := by
     rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr]
   have g2 : s₅.gpr .r2 = (BitVec.ofNat 16 a).setWidth 32 := by rw [u₅.other _ (by decide), u₄.gpr]
@@ -86,7 +84,7 @@ theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noCalls = true) {n :
     have h := hf₅.write (d := 0) (n := 8192) (by omega_using [])
     simp only [off, BitVec.add_zero] at h
     exact Covers.one h
-  refine WP.seq (WP.call (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
+  refine WP.call (k := ⟨fun t => t.rd = [] ∧ t.wr = [⟨base, 8192⟩] ∧ t.gpr .r0 = s.gpr .r12 ∧
       t.gpr .r1 = (BitVec.ofNat 16 o).setWidth 32 ∧ t.gpr .r2 = (BitVec.ofNat 16 a).setWidth 32 ∧
       t.gpr .r3 = (BitVec.ofNat 16 b).setWidth 32 ∧ t.mem = s.mem,
       fun t t' => Kept n base o t.mem t'.mem ∧ V t.mem t'.mem ∧ t'.gpr .r12 = t.gpr .r0, fun _ _ => True, none⟩)
@@ -99,25 +97,16 @@ theorem callOp_ok {f : String} {body : Prog isa} (hn : body.noCalls = true) {n :
       by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g2],
       by rw [State.withRegions_gpr, State.callEntry_gpr _ (by decide), g3],
       by rw [State.withRegions_mem, State.callEntry_mem, m₅]⟩
-    (Covers.right hcov) hcov ?_ hn)
+    (Covers.right hcov) hcov ?_ hn
   intro s₇ r₇ w₇ p₇ _ hp₇ _ ⟨K, W, R⟩
   simp only [State.withRegions_mem, State.callEntry_mem, m₅, State.withRegions_gpr] at K W R
   rw [State.callEntry_gpr _ (by decide), g0] at R
-  refine wp_mov (op2_reg _ _) fun s₈ u₈ => WP.block_nil ?_
-  have hm : s₈.mem = s₇.mem := u₈.mem
-  refine ⟨⟨⟨fun r hr => ?_, by rw [u₈.rd, r₇, k₅.rd], by rw [u₈.wr, w₇, k₅.wr],
-    by rw [u₈.sp, p₇, k₅.sp]⟩, by rw [hm]; exact K⟩, by rw [hm]; exact W⟩
+  refine ⟨⟨⟨fun r hr => ?_, by rw [r₇, k₅.rd], by rw [w₇, k₅.wr], by rw [p₇, k₅.sp]⟩, K⟩, W⟩
   simp only [callClob, clob, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h10, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hr
-  by_cases hlr : r = .lr
-  · subst hlr
-    rw [u₈.gpr, hp₇ _ (by decide) (by decide), g10]
+  obtain ⟨hlr, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hr
   by_cases h12 : r = .r12
-  · subst h12
-    rw [u₈.other _ (by decide), R]
-  have h11 : r = .r11 := by cases r <;> first | rfl | contradiction
-  subst h11
-  rw [u₈.other _ (by decide), hp₇ _ (by decide) (by decide), k₅.gpr _ (by decide)]
+  · subst h12; exact R
+  rw [hp₇ _ (by cases r <;> first | decide | contradiction) hlr, k₅.gpr _ (by simp [h0, h1, h2, h3])]
 
 /-- The arguments of a call, as the functions' precondition has them. -/
 theorem pre_of_call {n m : Nat} (hM : ModOk n m) {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
@@ -483,7 +472,7 @@ end
 `bits src dst (8 n)` writes the bits of the `n`-word number at `src`, one byte
 each, to the table at `dst` (`bits_ok`): a loop over its bytes, from the top
 one down, each giving eight bytes of the table (`bitsBody_ok`). `bitMask d`
-makes the mask `r10` of the byte `r11` of the table at `d` (`bitMask_ok`):
+makes the mask `lr` of the byte `r10` of the table at `d` (`bitMask_ok`):
 all ones for a 1, zero for a 0 (`bitMask_bool_ok`).
 -/
 
@@ -525,19 +514,19 @@ end
 
 /-! ## Masks -/
 
-/-- `r10 = -[r12 + r11 + d]`, the byte zero-extended. -/
+/-- `lr = -[r12 + r10 + d]`, the byte zero-extended. -/
 theorem bitMask_ok {s : State} {base : Addr} {size len : Nat} (hs : Scr s base size) (hf : Far s base len)
-    {d t : Nat} (ht : s.gpr .r11 = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ len) (hd8 : d < 8192) :
+    {d t : Nat} (ht : s.gpr .r10 = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ len) (hd8 : d < 8192) :
     WP isa (.block (bitMask d)) s fun s' =>
-      s'.gpr .r10 = 0 - (s.mem (off base (d + t))).setWidth 32 ∧ Rest [.r4, .r5, .r10] s s' ∧
+      s'.gpr .lr = 0 - (s.mem (off base (d + t))).setWidth 32 ∧ Rest [.r4, .r5, .lr] s s' ∧
         s'.mem = s.mem := by
   simp only [bitMask, List.cons_append, List.nil_append]
   refine wp_dp (op2_reg _ _) fun s₁ u₁ => ?_
-  have k₁ : Rest [.r4, .r5, .r10] s s₁ := u₁.rest (by simp)
+  have k₁ : Rest [.r4, .r5, .lr] s s₁ := u₁.rest (by simp)
   have e₁ : s₁.gpr .r4 = s₁.gpr .r12 + BitVec.ofNat 32 t := by
     rw [u₁.gpr, dpVal, ht, u₁.other _ (by decide)]
   refine wp_far e₁ (by decide) fun s₂ k₂ m₂ e₂ => ?_
-  have k₂' : Rest [.r4, .r5, .r10] s s₂ := k₁.trans (k₂.mono (by simp))
+  have k₂' : Rest [.r4, .r5, .lr] s s₂ := k₁.trans (k₂.mono (by simp))
   have hs₂ := hs.of_rest k₂' (by decide)
   have hf₂ := hf.of_rest k₂'
   have ea : State.addr (s₂.gpr .r4 + BitVec.ofNat 32 (d % 4096)) = off base (d + t) := by
@@ -556,21 +545,21 @@ theorem neg_bit (c : Bool) :
 
 /-- The mask of a byte that is 0 or 1. -/
 theorem bitMask_bool_ok {s : State} {base : Addr} {size len : Nat} (hs : Scr s base size) (hf : Far s base len)
-    {d t : Nat} (ht : s.gpr .r11 = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ len) (hd8 : d < 8192) {c : Bool}
+    {d t : Nat} (ht : s.gpr .r10 = BitVec.ofNat 32 t) (hd : d + t + 1 ≤ len) (hd8 : d < 8192) {c : Bool}
     (hc : s.mem (off base (d + t)) = if c then 1 else 0) :
     WP isa (.block (bitMask d)) s fun s' =>
-      s'.gpr .r10 = (if c then BitVec.allOnes 32 else 0) ∧ Rest [.r4, .r5, .r10] s s' ∧ s'.mem = s.mem :=
+      s'.gpr .lr = (if c then BitVec.allOnes 32 else 0) ∧ Rest [.r4, .r5, .lr] s s' ∧ s'.mem = s.mem :=
   WP.mono (bitMask_ok hs hf ht hd hd8) fun _ ⟨e, k, m⟩ => ⟨by rw [e, hc, neg_bit], k, m⟩
 
 /-! ## The table of bits -/
 
 /-- The body of `bits`' loop. -/
 def bitsBody (src dst : Nat) : List Instr :=
-  [decCounter, .dp .add .r4 wb (.reg .r11), .ldrb .r4 .r4 src, .dp .add .r5 wb (.shifted .r11 .lsl 3)] ++
+  [decCounter, .dp .add .r4 wb (.reg .r10), .ldrb .r4 .r4 src, .dp .add .r5 wb (.shifted .r10 .lsl 3)] ++
     far .r5 dst ++ (List.range 8).flatMap (bitJ dst) ++ [testCounter]
 
 theorem bits_eq (src dst nbytes : Nat) :
-    bits src dst nbytes = .seq (.block [.mov .r11 (.imm (BitVec.ofNat 32 nbytes))])
+    bits src dst nbytes = .seq (.block [.mov .r10 (.imm (BitVec.ofNat 32 nbytes))])
       (.loop (.block (bitsBody src dst)) .ne) :=
   rfl
 
@@ -652,31 +641,31 @@ theorem rowAddr (e : BitVec 32) (i : Nat) : e + BitVec.ofNat 32 i <<< 3 = e + Bi
   rw [VG.Proof.X25519.Arm.toNat_shl, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega_using []
 
-/-- One byte of the number at `src`, the one below `r11 = i + 1`: its bits to
+/-- One byte of the number at `src`, the one below `r10 = i + 1`: its bits to
 the table at `dst`. -/
 theorem bitsBody_ok {s : State} {base : Addr} {size len : Nat} (hs : Scr s base size) (hf : Far s base len)
-    {src dst i : Nat} (ht : s.gpr .r11 = BitVec.ofNat 32 (i + 1)) (hi : i + 1 < 2 ^ 32)
+    {src dst i : Nat} (ht : s.gpr .r10 = BitVec.ofNat 32 (i + 1)) (hi : i + 1 < 2 ^ 32)
     (hsrc : src + i + 1 ≤ size) (hd : dst + 8 * i + 8 ≤ len) (hd8 : dst < 8192) (hal : dst % 8 = 0) :
     WP isa (.block (bitsBody src dst)) s fun s' =>
-      s'.gpr .r11 = BitVec.ofNat 32 i ∧ s'.z = decide (i = 0) ∧
-      Rest [.r4, .r5, .r7, .r11] s s' ∧
+      s'.gpr .r10 = BitVec.ofNat 32 i ∧ s'.z = decide (i = 0) ∧
+      Rest [.r4, .r5, .r7, .r10] s s' ∧
       (∀ j < 8, s'.mem (off base (dst + (8 * i + j))) =
         if (s.mem (off base (src + i))).getLsbD j then 1 else 0) ∧
       Outside base (dst + 8 * i) 8 s.mem s'.mem := by
   simp only [bitsBody, List.cons_append, List.append_assoc]
   refine wp_decCounter (j := i + 1) (by omega_using []) ht fun s₁ u₁ => ?_
-  have c₁ : s₁.gpr .r11 = BitVec.ofNat 32 i := by rw [u₁.gpr, Nat.add_sub_cancel]
+  have c₁ : s₁.gpr .r10 = BitVec.ofNat 32 i := by rw [u₁.gpr, Nat.add_sub_cancel]
   refine wp_dp (op2_reg _ _) fun s₂ u₂ => ?_
-  have k₂ : Rest [.r4, .r5, .r7, .r11] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
+  have k₂ : Rest [.r4, .r5, .r7, .r10] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
   have hs₂ := hs.of_rest k₂ (by decide)
   have e₂ : s₂.gpr .r4 = s₂.gpr .r12 + BitVec.ofNat 32 i := by
     rw [u₂.gpr, dpVal, c₁, u₂.other _ (by decide)]
   refine wp_ldrb (hs.off_lt (by omega_using [hsrc])) (hs₂.ea_reg e₂ (d := src) (by omega_using [hsrc]))
     (hs₂.read (d := i + src) (n := 1) (by omega_using [hsrc])) fun s₃ u₃ => ?_
   refine wp_dp (op2_lsl (by decide)) fun s₄ u₄ => ?_
-  have k₄ : Rest [.r4, .r5, .r7, .r11] s s₄ := k₂.trans ((u₃.rest (by simp)).trans (u₄.rest (by simp)))
+  have k₄ : Rest [.r4, .r5, .r7, .r10] s s₄ := k₂.trans ((u₃.rest (by simp)).trans (u₄.rest (by simp)))
   have r5₄ : s₄.gpr .r5 = s₄.gpr .r12 + BitVec.ofNat 32 (8 * i) := by
-    have r11₃ : s₃.gpr .r11 = BitVec.ofNat 32 i := by rw [u₃.other _ (by decide), u₂.other _ (by decide), c₁]
+    have r11₃ : s₃.gpr .r10 = BitVec.ofNat 32 i := by rw [u₃.other _ (by decide), u₂.other _ (by decide), c₁]
     rw [u₄.gpr, dpVal, r11₃, u₄.other _ (by decide)]
     exact rowAddr _ i
   have mem₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -684,27 +673,27 @@ theorem bitsBody_ok {s : State} {base : Addr} {size len : Nat} (hs : Scr s base 
     rw [u₄.other _ (by decide), u₃.gpr, u₂.mem, u₁.mem, Nat.add_comm i src]
   rw [← List.append_assoc]
   refine wp_far r5₄ (by decide) fun s₅ k₅ m₅ r5₅ => ?_
-  have k₅' : Rest [.r4, .r5, .r7, .r11] s s₅ := k₄.trans (k₅.mono (by simp))
+  have k₅' : Rest [.r4, .r5, .r7, .r10] s s₅ := k₄.trans (k₅.mono (by simp))
   have hs₅ := hs.of_rest k₅' (by decide)
   have hf₅ := hf.of_rest k₅'
-  have r11₅ : s₅.gpr .r11 = BitVec.ofNat 32 i := by
+  have r11₅ : s₅.gpr .r10 = BitVec.ofNat 32 i := by
     rw [k₅.gpr _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), c₁]
   have r4₅ : s₅.gpr .r4 = (s.mem (off base (src + i))).setWidth 32 := by
     rw [k₅.gpr _ (by decide), r4₄]
   refine VG.Proof.X25519.Arm.WP.append (bitJs_ok hs₅ hf₅ r5₅ r4₅ (dst := dst) (by omega_using [hd]) hd8 hal 8
     (Nat.le_refl _)) fun s₆ ⟨k₆, e₆, O₆⟩ => ?_
-  have r11₆ : s₆.gpr .r11 = BitVec.ofNat 32 i := by rw [k₆.gpr _ (by decide), r11₅]
+  have r11₆ : s₆.gpr .r10 = BitVec.ofNat 32 i := by rw [k₆.gpr _ (by decide), r11₅]
   refine wp_testCounter (by omega_using [hi]) r11₆ fun s₇ f₇ z₇ => WP.block_nil
     ⟨by rw [f₇.gpr, r11₆], z₇, (k₅'.trans (k₆.mono (by simp))).trans (f₇.rest _), ?_, ?_⟩
   · rw [f₇.mem]; exact e₆
   · rw [f₇.mem, ← mem₄, ← m₅]; exact O₆
 
-/-- `bits`' loop invariant, at `r11 = i`: the bytes from `i` up are done. -/
+/-- `bits`' loop invariant, at `r10 = i`: the bytes from `i` up are done. -/
 structure BInv (base : Addr) (size len src dst n : Nat) (s₀ s : State) (i : Nat) : Prop where
   scr : Scr s base size
   far : Far s base len
-  r11 : s.gpr .r11 = BitVec.ofNat 32 i
-  keep : Rest [.r4, .r5, .r7, .r11] s₀ s
+  r10 : s.gpr .r10 = BitVec.ofNat 32 i
+  keep : Rest [.r4, .r5, .r7, .r10] s₀ s
   mem : Outside base dst (64 * n) s₀.mem s.mem
   bits : ∀ t, 8 * i ≤ t → t < 64 * n → s.mem (off base (dst + t)) =
     if (s₀.mem (off base (src + t / 8))).getLsbD (t % 8) then 1 else 0
@@ -718,20 +707,20 @@ theorem bits_ok {s : State} {base : Addr} {size len : Nat} (hs : Scr s base size
     WP isa (bits src dst (8 * n)) s fun s' =>
       (∀ t < 64 * n, s'.mem (off base (dst + t)) =
         if (wordsVal s.mem base src n).testBit t then 1 else 0) ∧
-      Rest [.r4, .r5, .r7, .r11] s s' ∧ Outside base dst (64 * n) s.mem s'.mem := by
+      Rest [.r4, .r5, .r7, .r10] s s' ∧ Outside base dst (64 * n) s.mem s'.mem := by
   have hnw := hf.nowrap
   rw [bits_eq]
-  have h0 : WP isa (.block [.mov .r11 (.imm (BitVec.ofNat 32 (8 * n)))]) s fun s' =>
+  have h0 : WP isa (.block [.mov .r10 (.imm (BitVec.ofNat 32 (8 * n)))]) s fun s' =>
       BInv base size len src dst n s s' (8 * n) :=
-    wp_mov (op2_imm henc) fun s₁ u₁ => WP.block_nil ⟨hs.of_rest (u₁.rest (ws := [.r4, .r5, .r7, .r11])
-      (by simp)) (by decide), hf.of_rest (u₁.rest (ws := [.r4, .r5, .r7, .r11]) (by simp)), u₁.gpr,
+    wp_mov (op2_imm henc) fun s₁ u₁ => WP.block_nil ⟨hs.of_rest (u₁.rest (ws := [.r4, .r5, .r7, .r10])
+      (by simp)) (by decide), hf.of_rest (u₁.rest (ws := [.r4, .r5, .r7, .r10]) (by simp)), u₁.gpr,
       u₁.rest (by simp), by rw [u₁.mem]; exact VG.Proof.Mont.Outside.refl _ _ _ _,
       fun t ht ht' => absurd ht' (by omega_using [ht])⟩
   refine WP.seq (WP.mono h0 fun s₁ h₁ => ?_)
   refine countLoop_ok (Inv := fun j s' => BInv base size len src dst n s s' j) (n := 8 * n)
     (fun j s' h1 h2 hb => ?_) (fun s' hb => ⟨fun t ht => ?_, hb.keep, hb.mem⟩) (by omega_using [hn0]) h₁
   · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega_using [h1]⟩
-    refine WP.mono (bitsBody_ok hb.scr hb.far hb.r11 (by omega_using [hdst, hnw, h2]) (by omega_using [hsrc, h2]) (by omega_using [hdst, h2]) hd8 hal)
+    refine WP.mono (bitsBody_ok hb.scr hb.far hb.r10 (by omega_using [hdst, hnw, h2]) (by omega_using [hsrc, h2]) (by omega_using [hdst, h2]) hd8 hal)
       fun s'' ⟨b', z', k', bits', O'⟩ => ?_
     have hbyte : s'.mem (off base (src + i)) = s.mem (off base (src + i)) :=
       hb.mem _ (by rw [ofs_off0 base (d := src + i) (by have := hs.nowrap; omega_using [hsrc, h2, this])]; omega_using [hsep, h2])

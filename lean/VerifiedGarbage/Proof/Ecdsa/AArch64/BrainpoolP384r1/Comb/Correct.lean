@@ -5,9 +5,10 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP384r1.AArch64.Comb
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 import VerifiedGarbage.Proof.Ecdsa.AArch64.BrainpoolP384r1.Config
-import VerifiedGarbage.Proof.BrainpoolP384r1.HComb2
+import VerifiedGarbage.Proof.BrainpoolP384r1.HComb
+import VerifiedGarbage.Proof.BrainpoolP384r1.HCombS
 import VerifiedGarbage.Proof.BrainpoolP384r1.Prime
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 
 /-! # brainpoolP384r1 signing: the signed comb computes [k]G -/
 
@@ -21,6 +22,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 Spec.Weierstrass
 private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
     (tbl : List (List (Nat × Nat))) (start : Nat × Nat) (tsym : String) :
     BaseCfgOk { c with tbl := tbl, start := start, tsym := tsym } where
+  room := h.room
   n0 := h.n0
   n10 := h.n10
   onG := h.onG
@@ -54,27 +56,26 @@ private theorem with_tables_ok (c : Cfg) (h : BaseCfgOk c)
 theorem cfg_ok (hI : InvSounds) : BaseCfgOk combCfg :=
   with_tables_ok brainpoolp384r1 (brainpoolp384r1_ok hI) _ _ _
 
-/-- The comb's facts: its table checked by `Proof.BrainpoolP384r1.hcomb2Rows`, and its last addition of
-distinct points for every `k < n` (`safe62_of_checks`). -/
-private theorem combZOk (hC : Law Spec.BrainpoolP384r1.curve) :
-    CombZOk combCfg 31 6 (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcomb2P) where
-  len := by decide
-  hamb := hambOk_of_gRows (Proof.BrainpoolP384r1.hcomb2Rows hC) (nf := 31) (w := 6) (by decide) (by decide)
-  top := hRows_top hC (Proof.BrainpoolP384r1.hcomb2Rows hC) (nf := 31) (b := 186) (t := 6) (by decide) (by decide)
-  tb := by decide
-  nfb := by decide
+/-- The comb's facts: its table checked by `Proof.BrainpoolP384r1.hcombSOk`, and every addition by
+`Proof.BrainpoolP384r1.hcombSSafe`. -/
+private theorem combLOk (hC : Law Spec.BrainpoolP384r1.curve) :
+    CombLOk combCfg 7 8 7 0 383 (ptN Spec.BrainpoolP384r1.curve Proof.BrainpoolP384r1.hcombP) where
+  hamb := Proof.BrainpoolP384r1.hcombSOk hC
+  w49 := by decide
+  nc1 := by decide
+  st1 := by decide
+  sum := by decide
+  ws := by decide
   N := by decide
-  n2 := by decide +kernel
+  fit := by decide +kernel
   nle := by decide +kernel
   n8 := by decide
+  quiet := by unfold Quiet; decide +kernel
   npr := Proof.BrainpoolP384r1.n_prime
-  safe := by
-    rw [show Impl.Ecdsa.AArch64.CombZ.c0 combCfg 31 6 =
-      Proof.BrainpoolP384r1.hcomb2Offset by decide +kernel]
-    exact Proof.BrainpoolP384r1.hcomb2Safe
+  safe := Proof.BrainpoolP384r1.hcombSSafe
 
 theorem correct (hC : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
     CombCorrect combCfg comb :=
-  combZ_ok (cfg_ok hI) hC (combZOk hC)
+  combL_ok (cfg_ok hI) hC (combLOk hC)
 
 end VG.Proof.Ecdsa.AArch64.BrainpoolP384r1.Comb

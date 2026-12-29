@@ -84,7 +84,7 @@ open VG.Proof.X25519.Arm (Rest)
 theorem inputCompareLayout_ok (s : State) {base : BitVec 32} {len w : Nat}
     (h : LayoutFrameReady base len w s) :
     WP isa inputCompare s fun t => LayoutFrameReady base len w t ∧
-      t.gpr .r11 = (if numAt s.mem (State.addr base) w 1 < numAt s.mem (State.addr base) w 0 then 1 else 0) ∧
+      t.gpr .r5 = (if numAt s.mem (State.addr base) w 1 < numAt s.mem (State.addr base) w 0 then 1 else 0) ∧
       Keeps (State.addr base) len w 3 s.mem t.mem ∧
       Frame [⟨State.addr base, 8 * len⟩] s.mem t.mem ∧ Rest roundClobbers s t := by
   have hw : 2 ≤ w := h.width ▸ h.layout.1
@@ -119,7 +119,7 @@ theorem inputCompareLayout_ok (s : State) {base : BitVec 32} {len w : Nat}
   rw [← memT] at frame keeps
   have rest := restUV.trans (restT.mono (by decide))
   exact ⟨h.after_array keeps frame rest ptr,
-    (restT.gpr .r11 (by decide)).trans value, keeps, frame, rest⟩
+    (restT.gpr .r5 (by decide)).trans value, keeps, frame, rest⟩
 
 end VG.Proof.Bignum.Arm
 

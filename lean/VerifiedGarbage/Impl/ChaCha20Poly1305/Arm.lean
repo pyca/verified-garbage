@@ -14,10 +14,10 @@ artifact's frame allocates on the stack (`withStackScratch`), and its cleanup
 zeroes (`scrubAll`).
 
 One body serves in place and out of place: it reads the data at `r10`
-(`src`) and writes the result to the destination in `r6` (`dst`, either
+(`src`) and writes the result to the destination in `r5` (`dst`, either
 `src` or apart from it, `vg_chacha20_xor` from `src` to `dst`). Each entry
 (`prologue`) saves the registers and moves the arguments where the body
-keeps them: `seal` and `open` in place, with `r6 = r10` (`inPlace`);
+keeps them: `seal` and `open` in place, with `r5 = r10` (`inPlace`);
 `vg_chacha20_poly1305_open_to(key, nonce, aad, aad_len, src = [sp],
 len = [sp + 4], dst = [sp + 8], dst_len = [sp + 12], tag = [sp + 16],
 work = [sp + 20])` runs `open`'s body with `dst` from the stack
@@ -33,16 +33,17 @@ The working space (632 bytes, called the context below):
 * `[416, 432)`: the padded last block of the additional data or the data;
 * `[432, 448)`: the lengths block;
 * `[448, 464)`: the tag computed by `open`;
-* `[464, 500)`: our caller's `r4`–`r11` and our return address `lr`;
+* `[464, 496)`: our caller's `r4`–`r10` and our return address `lr`;
+* `[496, 500)`: unused;
 * `[500, 628)`: the working space of `vg_poly1305_finalize_scratch` (`scratch`);
 * `[628, 632)`: unused, as `work` is a whole number of 8-byte words.
 
 `r7` holds the context, `r8` the additional data, `r9` its length, `r10`
-the source, `r11` its length, `r4` the tag and `r6` the destination
-throughout: they are callee-saved, so every callee restores them. `r0`–`r3`
-and `r12` are temporaries, and `r5` passes `vg_chacha20_xor` its fifth
-argument, `dst`. The ChaCha20 state is built from the key and the nonce at
-`r0` and `r1`; `seal` passes the tag to `vg_poly1305_finalize_scratch` as
+the source, `r6` its length, `r4` the tag and `r5` the destination (where
+`vg_chacha20_xor` takes it, as its fifth argument) throughout: they are
+callee-saved, so every callee restores them. `r0`–`r3` and `r12` are
+temporaries, and the frame pointer's register (`r11`) is not used. The ChaCha20 state is built from the key and the
+nonce at `r0` and `r1`; `seal` passes the tag to `vg_poly1305_finalize_scratch` as
 `out`, and `open` compares the tag computed with it.
 
 The Poly1305 functions are those of either arithmetic (`umaal`, a flag of
@@ -99,8 +100,8 @@ def scrOff : Nat := 500
 
 /-- The registers saved in the context, and where. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 464), (.r5, 468), (.r6, 472), (.r7, 476), (.r8, 480), (.r9, 484), (.r10, 488), (.r11, 492),
-   (.lr, 496)]
+  [(.r4, 464), (.r5, 468), (.r6, 472), (.r7, 476), (.r8, 480), (.r9, 484), (.r10, 488),
+   (.lr, 492)]
 
 /-- Save them, with the context in `r12`. -/
 def save : List Instr := saved.map fun (r, d) => .str r .r12 d
@@ -112,7 +113,7 @@ def entry (w : Nat) : List Instr := [.ldrSp .r12 w]
 
 /-- The arguments moved to where they are kept, the tag from `sp + t`. -/
 def moves (t : Nat) : List Instr :=
-  [.mov .r7 (.reg .r12), .mov .r8 (.reg .r2), .mov .r9 (.reg .r3), .ldrSp .r10 0, .ldrSp .r11 4,
+  [.mov .r7 (.reg .r12), .mov .r8 (.reg .r2), .mov .r9 (.reg .r3), .ldrSp .r10 0, .ldrSp .r6 4,
    .ldrSp .r4 t]
 
 /-- The registers saved, with `work` at `sp + w`, and the arguments moved
@@ -121,11 +122,11 @@ by `dst`. -/
 def prologue (w t : Nat) (dst : Instr) : List Instr := entry w ++ save ++ moves t ++ [dst]
 
 /-- `seal` and `open`: in place, the destination the data. -/
-def inPlace : List Instr := prologue 12 8 (.mov .r6 (.reg .r10))
+def inPlace : List Instr := prologue 12 8 (.mov .r5 (.reg .r10))
 
 /-- `vg_chacha20_poly1305_open_to`: `work` at `sp + 20`, the tag at
 `sp + 16` and the destination at `sp + 8`. -/
-def toEntry : List Instr := prologue 20 16 (.ldrSp .r6 8)
+def toEntry : List Instr := prologue 20 16 (.ldrSp .r5 8)
 
 /-! ## The ChaCha20 state -/
 
@@ -203,18 +204,18 @@ def macPad (umaal : Bool) (p n : Reg) : Prog isa :=
       (.seq (.block [.dp .sub .r1 n (.reg .r3), .dp .add .r1 p (.reg .r1)]) (padTail umaal)))))
 
 /-- The ChaCha20 counter set to 1, and the source encrypted or decrypted to
-the destination (`vg_chacha20_xor` from `r10` to `r6`, through `r5`). -/
+the destination (`vg_chacha20_xor` from `r10` to `r5`). -/
 def crypt : Prog isa :=
   .seq (.block [.mov .r12 (.imm 1), .str .r12 .r7 (stOff + 48),
-    .dp .add .r0 .r7 (.imm (BitVec.ofNat 32 stOff)), .mov .r1 (.reg .r10), .mov .r2 (.reg .r11),
-    .mov .r3 (.reg .r7), .mov .r5 (.reg .r6)])
+    .dp .add .r0 .r7 (.imm (BitVec.ofNat 32 stOff)), .mov .r1 (.reg .r10), .mov .r2 (.reg .r6),
+    .mov .r3 (.reg .r7)])
   (.seq (.call "vg_chacha20_xor" Impl.ChaCha20.Arm.Xor.xor)
     (.block [.mov .r7 (.reg .r1)]))
 
 /-- The lengths block, absorbed. -/
 def lengths (umaal : Bool) : Prog isa :=
   .seq (.block [.str .r9 .r7 lenOff, .mov .r12 (.imm 0), .str .r12 .r7 (lenOff + 4),
-    .str .r11 .r7 (lenOff + 8), .str .r12 .r7 (lenOff + 12),
+    .str .r6 .r7 (lenOff + 8), .str .r12 .r7 (lenOff + 12),
     .dp .add .r1 .r7 (.imm (BitVec.ofNat 32 lenOff)), .mov .r2 (.imm 1)])
     (absorb umaal)
 
@@ -228,7 +229,7 @@ state (`r0`), the length of the message in `r2:r3`, and `out` (`r1`, which
 `out` sets: `tag` for `seal`, the tag computed for `open`) and `scratch`
 (`r12`) to push. -/
 def finalizeArgs (out : Instr) : List Instr :=
-  ceil16 .r2 .r3 .r9 ++ ceil16 .r0 .r1 .r11 ++
+  ceil16 .r2 .r3 .r9 ++ ceil16 .r0 .r1 .r6 ++
   ([.dp .add .r2 .r2 (.reg .r0), .dp .add .r2 .r2 (.imm 1), .mov .r3 (.shifted .r2 .lsr 28),
    .mov .r2 (.shifted .r2 .lsl 4), .mov .r0 (.reg .r7),
    out, .dp .add .r12 .r7 (.imm (BitVec.ofNat 32 scrOff))] : List Instr)
@@ -239,18 +240,20 @@ def finalize (umaal : Bool) : Prog isa :=
 
 /-! ## Seal -/
 
-/-- Up to the tag, after the prologue: the one-time key, the data
-encrypted, and the MAC of the additional data, the ciphertext and the
-lengths, up to the arguments of `vg_poly1305_finalize_scratch`. -/
-def sealMain (umaal : Bool) : Prog isa :=
-  .seq (.block initState)
-  (.seq keyGen
-  (.seq crypt
-  (.seq polyInit
+/-- After the prologue: the one-time key, and the data encrypted. -/
+def sealCrypt : Prog isa := .seq (.block initState) (.seq keyGen crypt)
+
+/-- The MAC of the additional data, the ciphertext and the lengths, up to the
+arguments of `vg_poly1305_finalize_scratch`. -/
+def sealMac (umaal : Bool) : Prog isa :=
+  .seq polyInit
   (.seq (macPad umaal .r8 .r9)
-  (.seq (macPad umaal .r10 .r11)
+  (.seq (macPad umaal .r10 .r6)
   (.seq (lengths umaal)
-    (.block (finalizeArgs (.mov .r1 (.reg .r4))))))))))
+    (.block (finalizeArgs (.mov .r1 (.reg .r4)))))))
+
+/-- Up to the tag, after the prologue. -/
+def sealMain (umaal : Bool) : Prog isa := .seq sealCrypt (sealMac umaal)
 
 /-- The registers restored. -/
 def sealEnd : List Instr := restore
@@ -270,7 +273,7 @@ def openMain (umaal : Bool) : Prog isa :=
   (.seq keyGen
   (.seq polyInit
   (.seq (macPad umaal .r8 .r9)
-  (.seq (macPad umaal .r10 .r11)
+  (.seq (macPad umaal .r10 .r6)
   (.seq (lengths umaal)
     (.block (finalizeArgs (.dp .add .r1 .r7 (.imm (BitVec.ofNat 32 tagOff))))))))))
 
@@ -285,10 +288,10 @@ def compare : List Instr :=
   ([.mov .r1 (.imm 0), .dp .sub .r1 .r1 (.reg .r0), .dp .orr .r0 .r0 (.reg .r1),
    .mov .r0 (.shifted .r0 .lsr 31), .mov .r1 (.imm 1), .dp .sub .r0 .r1 (.reg .r0)] : List Instr)
 
-/-- The `r11` bytes at `r6` (the destination) zeroed, a byte at a time, with
+/-- The `r6` bytes at `r5` (the destination) zeroed, a byte at a time, with
 `r0` zero: through `r2` (the address) and `r3` (the count). -/
 def zeroData : Prog isa :=
-  .seq (.block [.mov .r2 (.reg .r6), .mov .r3 (.reg .r11), .cmp .r3 (.imm 0)])
+  .seq (.block [.mov .r2 (.reg .r5), .mov .r3 (.reg .r6), .cmp .r3 (.imm 0)])
     (.ite .eq (.block [])
       (.loop (.block [.strb .r0 .r2 0, .dp .add .r2 .r2 (.imm 1), .subs .r3 .r3 (.imm 1)]) .ne))
 

@@ -5,6 +5,9 @@ import VerifiedGarbage.Proof.Framework.X86_64.Inline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+meta import VerifiedGarbage.Proof.Framework.Lit
 
 /-!
 # Calls at any depth, as inlined code (x86-64)
@@ -95,6 +98,8 @@ noncomputable def _root_.VG.Code.OkN (slots : List (Int × String)) : Nat → Bo
   | _, _, .frame .. => false
   | d + 1, false, .icall i n b (.block []) => icallSlot slots i n && b.OkN slots d true
   | _, _, .icall .. => false
+
+kernel_fn Code.OkN
 
 /-- Code whose calls can be inlined, nested at most `d` deep. -/
 noncomputable abbrev _root_.VG.Code.InlineOkN (d : Nat) (c : Prog isa) : Bool := c.OkN [] d false
@@ -556,7 +561,7 @@ theorem Exec.uninlineN {slots : List (Int × String)} {c : Prog isa} {d : Nat} {
     show _ = some ((isa.addrs (.callm m) (NestState sp D 0 hv u b)).map Leak.addr ++
       Leak.addr ((NestState sp D 0 hv u b).syms n) :: _, r)
     have h1 : sp - 8 = retSlot sp 1 := by rw [← retSlot_succ, retSlot_zero]
-    simp only [liftTN, icallLeak, hl'' f (by omega_arith) r, Option.map_some, NestState_rsp, addrs, hea,
+    simp only [liftTN, icallLeak, hl'' f (by omega_arith) r, Option.map_some, NestState_rsp, reduceAddrs, hea,
       retSlot_zero, hsy, List.map_cons, List.map_nil, List.cons_append, List.nil_append, Nat.zero_add, h1]
   | frame => cases d <;> simp only [Code.OkN, Bool.false_eq_true] at hc
   | block l =>

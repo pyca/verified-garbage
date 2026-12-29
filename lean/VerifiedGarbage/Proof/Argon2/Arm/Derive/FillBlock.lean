@@ -71,11 +71,11 @@ theorem FS.keep {s₀ s t : State} {pass slice lane index ctr : Nat} {st : FillS
   · exact ⟨c0, by rw [hl _ (by simp)]; exact c1, .inl c2⟩
   · exact ⟨c0, by rw [hl _ (by simp)]; exact c1, .inr ⟨c3, by rw [hc]; exact c4⟩⟩
 
-/-- A step that writes only registers but `r11` keeps the filling state. -/
+/-- A step that writes only registers but `r8` keeps the filling state. -/
 theorem FS.of_only {s₀ s t : State} {pass slice lane index ctr : Nat} {st : FillState}
-    (h : FS s₀ pass slice lane index ctr st s) {ds : List Reg} (o : Only ds s t) (h11 : Reg.r11 ∉ ds) :
+    (h : FS s₀ pass slice lane index ctr st s) {ds : List Reg} (o : Only ds s t) (hbase : Reg.r8 ∉ ds) :
     FS s₀ pass slice lane index ctr st t :=
-  h.keep (h.inv.only o h11) (fun d _ => lw_mem o.mem d) (by rw [o.mem]) fun _ _ => by rw [o.mem]
+  h.keep (h.inv.only o hbase) (fun d _ => lw_mem o.mem d) (by rw [o.mem]) fun _ _ => by rw [o.mem]
 
 /-- `[B + o + d]` -/
 theorem A_shift (B : BitVec 32) (o d : Nat) : A (B + BitVec.ofNat 32 o) d = A B (o + d) := by
@@ -832,9 +832,9 @@ structure RS (s₀ : State) (pass slice lane index ctr : Nat) (st : FillState) (
   j2 : lw s₀ s j2Off = J2
 
 theorem RS.of_only {s₀ s t : State} {pass slice lane index ctr : Nat} {st : FillState} {J1 J2 : BitVec 32}
-    (h : RS s₀ pass slice lane index ctr st J1 J2 s) {ds : List Reg} (o : Only ds s t) (h11 : Reg.r11 ∉ ds) :
+    (h : RS s₀ pass slice lane index ctr st J1 J2 s) {ds : List Reg} (o : Only ds s t) (hbase : Reg.r8 ∉ ds) :
     RS s₀ pass slice lane index ctr st J1 J2 t :=
-  ⟨h.fs.of_only o h11, by rw [lw_mem o.mem]; exact h.j1, by rw [lw_mem o.mem]; exact h.j2⟩
+  ⟨h.fs.of_only o hbase, by rw [lw_mem o.mem]; exact h.j1, by rw [lw_mem o.mem]; exact h.j2⟩
 
 /-- The reference lane: J₂ mod the lane count, but the current lane in the first slice of the first pass. -/
 def refLaneV (lanes pass slice lane j2 : Nat) : Nat := if pass = 0 ∧ slice = 0 then lane else j2 % lanes

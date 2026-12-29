@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignP.Fn
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignP.Contract
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.X86.SignBodyTiming
@@ -299,7 +300,7 @@ theorem preState_key : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt preState.mem
     show (bif _ then _ else _) = _
     rw [hs, Bool.cond_false, ha, Bool.cond_true]
 
-theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi sigStack).pre s := by
+theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi sigStack).pre s ∧ VG.X86.Room 8192 s := by
   have a2 : arg preState 2 = 0x2000 := by decide
   have a3 : arg preState 3 = 64 := by decide
   have a9 : arg preState 9 = 0x4200 := by decide
@@ -318,7 +319,7 @@ theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi si
   have l10 : (arg preState 10).toNat = 32 := by rw [a10]; decide
   have l12 : (arg preState 12).toNat = 32 := by rw [a12]; decide
   have l22 : (arg preState 22).toNat = 24 := by rw [a22]; decide
-  refine ⟨preState, ?_⟩
+  refine ⟨preState, ?_, by decide⟩
   sig_pre [Spec.RsaPkcs1Sig.signPrecomputedContract, Spec.RsaPkcs1Sig.signPrecomputedSig,
     Spec.RsaPkcs1Sig.signSig, abi, argSlots, argVal, argBytes, stackBelow, e, esp,
     sigStack, Spec.Rsa.lenValid, Spec.Rsa.scratchWords, Spec.Rsa.privatePrecomputedWords]
@@ -337,5 +338,6 @@ theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi si
 theorem signPrecomputed_verified (v : CrtImpl) :
     Verified target (code (privNameP v) (privCodeP v crtPBaseline) callArgsP)
       (Spec.RsaPkcs1Sig.signPrecomputedContract abi sigStack) :=
-  ⟨sign_contractP_correct v crtPBaseline, sign_contractP_ct v crtPBaseline, satisfiablePre⟩
+  ⟨sign_contractP_correct v crtPBaseline, sign_contractP_ct v crtPBaseline,
+    satisfiablePre.imp fun _ h => h.1⟩
 end VG.Proof.RsaPkcs1Sig.X86.Sgn

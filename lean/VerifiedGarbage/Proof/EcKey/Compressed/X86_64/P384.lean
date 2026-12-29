@@ -103,9 +103,6 @@ theorem ct (adx : Bool) : ConstantTime isa (compressContract Spec.P384.curve 409
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
   cases adx <;> lit_decide
 
-theorem dead (adx : Bool) : Proof.P384.X86_64.Shared.Dead (code adx) := by
-  cases adx <;> lit_decide
-
 theorem sat : ∃ s, (Spec.EcKey.P384.inst.compressPublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.compressPublicKeyContract,
     Spec.EcKey.Instance.compressPublicKeySig, Spec.P384.curve, Spec.EcKey.P384.pointScratchWords,
@@ -120,7 +117,7 @@ theorem verified (hI : InvSounds) (adx : Bool) :
   obtain hfF : (Impl.EcKey.Compressed.X86_64.compress (Inverse.cfg adx) true).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
     rw [← Code.allInstrs_inline, ← inlineAll]
     exact Code.allInstrs_inlineAll (hfp adx)
-  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (dead adx)) (by decide)
+  refine Verified.outlined (inlineOk adx) (inlineOkS adx) (Proof.P384.X86_64.Shared.same (code adx)) (by decide)
     (by rw [inlineAll]; simpa only [Inverse.cfg_C] using (compress_correct (Inverse.cfg adx) hc.toBaseCfgOk (inlineOkF adx) hmF hfF (tailXF adx)
       (by simp only [Proof.Ecdh.X86_64.CheckInl, Bool.or_true, Bool.true_or])))
     (ct adx) (compress_implies Spec.EcKey.P384.inst sat (words := Spec.EcKey.P384.pointScratchWords)) (fun _ hs => Sig.clearN_of_pre (d := 1) hs) ?_

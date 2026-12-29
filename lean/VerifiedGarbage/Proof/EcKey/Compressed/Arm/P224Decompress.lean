@@ -38,6 +38,7 @@ public import VerifiedGarbage.Proof.Ecdsa.Arm.Layout
 public import VerifiedGarbage.Proof.Weierstrass.Arm.Ladder
 public import VerifiedGarbage.Impl.EcKey.Compressed.Root
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 import VerifiedGarbage.Proof.Ecdsa.Arm.SlotOps
 import VerifiedGarbage.Proof.Ecdsa.Arm.Middle
 import VerifiedGarbage.Proof.Ecdh.Arm.Peer
@@ -295,7 +296,7 @@ open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
 open VG.Proof.X25519.Arm (Rest wp_ldr wp_str)
 
 theorem testCounter_ok {j : Nat} (s : State) (hj : j < 2 ^ 32)
-    (hb : s.gpr .r11 = BitVec.ofNat 32 j) :
+    (hb : s.gpr .r10 = BitVec.ofNat 32 j) :
     WP isa (.block [testCounter]) s fun t =>
       t.z = decide (j = 0) ∧ Rest [] s t ∧ t.mem = s.mem :=
   wp_testCounter hj hb fun _ f hz => WP.block_nil ⟨hz, f.rest [], f.mem⟩
@@ -305,12 +306,12 @@ theorem descentCounter_ok {c : Cfg} {base : Addr} {s : State} {j : Nat}
     (hw : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j) :
     WP isa (.block (Impl.EcKey.Compressed.Arm.descentCounter c)) s fun t =>
       t.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 (j - 1) ∧
-      t.z = decide (j - 1 = 0) ∧ Rest [.r11] s t ∧
+      t.z = decide (j - 1 = 0) ∧ Rest [.r10] s t ∧
       Outside base (c.sl T2) 4 s.mem t.mem := by
   unfold Impl.EcKey.Compressed.Arm.descentCounter
   refine wp_ldr (hs.off_lt (by omega_using [hd])) (hs.ea (by omega_using [hd])) (hs.read hd) fun s₁ u₁ => ?_
   refine wp_decCounter hj (by rw [u₁.gpr, hw]) fun s₂ u₂ => ?_
-  have K : Rest [.r11] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
+  have K : Rest [.r10] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
   have hs₂ := hs.of_rest K (by decide)
   refine wp_str (hs₂.off_lt (by omega_using [hd])) (hs₂.ea (by omega_using [hd])) (hs₂.write hd) fun s₃ m₃ => ?_
   refine wp_testCounter (j := j - 1) (by omega_using [hj']) (by rw [m₃.gpr, u₂.gpr]) fun t f hz => WP.block_nil ?_
@@ -344,7 +345,7 @@ structure SquareInv (c : Cfg) (base : Addr) (count : Nat) (s₀ s : State) (j : 
   scr : Scr s base size
   far : Far s base 8192
   mod : ModOkW c.MP' size c.C.p s.mem base
-  counter : s.gpr .r11 = BitVec.ofNat 32 j
+  counter : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (slWk c [T3, TMP]) s₀.mem s.mem
   lt : sv c base s T3 < c.C.p
@@ -364,7 +365,7 @@ theorem squareStep_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count j : Nat}
     fun s₁ ⟨k₁, lt₁, e₁⟩ => ?_)
   have hs₁ := k₁.scr I.scr
   have hm₁ := I.mod.keepArm (j := MP) (by decide) rfl rfl rfl rfl h7 hn k₁ (by decide) (by decide)
-  have hb₁ : s₁.gpr .r11 = BitVec.ofNat 32 j :=
+  have hb₁ : s₁.gpr .r10 = BitVec.ofNat 32 j :=
     (k₁.rest.gpr _ (by decide)).trans I.counter
   have U₁ : Unch base (slWk c [T3, TMP]) s.mem s₁.mem :=
     unch_slots (MP'_n c) rfl k₁.unch (by simp) (by simp)
@@ -393,7 +394,7 @@ theorem squareStep_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count j : Nat}
 
 theorem squareLoop_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : State}
     (hs : Scr s base size) (hf : Far s base 8192) (hM : ModOkW c.MP' size c.C.p s.mem base)
-    (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .r11 = BitVec.ofNat 32 count)
+    (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .r10 = BitVec.ofNat 32 count)
     (hcount : count < 2 ^ 31) (hpos : 1 ≤ count) :
     WP isa (.loop (Impl.EcKey.Compressed.Arm.squareStep c) .ne) s fun s' =>
       Rest powClob s s' ∧ Unch base (slWk c [T3, TMP]) s.mem s'.mem ∧
@@ -410,7 +411,7 @@ theorem squareLoop_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : 
 
 theorem squarePower_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {count : Nat} {s : State}
     (hs : Scr s base size) (hf : Far s base 8192) (hM : ModOkW c.MP' size c.C.p s.mem base)
-    (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .r11 = BitVec.ofNat 32 count)
+    (hlt : sv c base s T3 < c.C.p) (hb : s.gpr .r10 = BitVec.ofNat 32 count)
     (hcount : count < 2 ^ 31) :
     WP isa (Impl.EcKey.Compressed.Arm.squarePower c) s fun s' =>
       Rest powClob s s' ∧ Unch base (slWk c [T3, TMP]) s.mem s'.mem ∧
@@ -468,7 +469,7 @@ theorem descentPower_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {j : 
   have h3 := sl_le c h7 (i := T3) (by decide)
   have h2 := sl_le c h7 (i := T2) (by decide)
   change WP isa (.seq (.block (copy (2 * c.n) (c.sl T3) (c.sl T0) ++
-    [.ldr .r11 wb (c.sl T2), decCounter])) (Impl.EcKey.Compressed.Arm.squarePower c)) s _
+    [.ldr .r10 wb (c.sl T2), decCounter])) (Impl.EcKey.Compressed.Arm.squarePower c)) s _
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (copy_ok (2 * c.n) hs (by omega_using [h3]) (by have := sl_le c h7 (i := T0) (by decide); omega_using [this])
@@ -478,7 +479,7 @@ theorem descentPower_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State} {j : 
     simpa only [sv, wordsVal_eq_val32] using v₁
   have hs₁ := hs.of_rest k₁ (by decide)
   refine wp_ldr (hs₁.off_lt (by omega_using [h0, h2])) (hs₁.ea (by omega_using [h0, h2])) (hs₁.read (by omega_using [h0, h2] : c.sl T2 + 4 ≤ size)) fun s₂ u₂ => ?_
-  have hb₂ : s₂.gpr .r11 = BitVec.ofNat 32 j := by
+  have hb₂ : s₂.gpr .r10 = BitVec.ofNat 32 j := by
     rw [u₂.gpr, BitVec.eq_of_toNat_eq (O₁.w32 (by have := sl_apart c (i := T2) (j := T3) (by decide); omega_using [h0, this]) (by omega_using [hn, h2])), hword]
   refine wp_decCounter hj hb₂ fun s₃ u₃ => WP.block_nil ?_
   have K : Rest powClob s s₃ := (k₁.mono (by decide)).trans
@@ -574,7 +575,7 @@ theorem descentChoose_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {s : State}
   refine WP.mono (zero_ok hs₁ h0 hW) fun s₂ ⟨mask₂, k₂, m₂⟩ => ?_
   simp only [mask32, show wordsVal s₁.mem base (c.sl W0) c.n = sv c base s₁ W0 from rfl, z₁] at mask₂
   refine wp_mov (op2_reg _ _) fun s₃ u₃ => ?_
-  obtain hs₃ := (hs₁.of_rest k₂ (by decide)).of_rest (u₃.rest (ws := [.r10]) (by simp)) (by decide)
+  obtain hs₃ := (hs₁.of_rest k₂ (by decide)).of_rest (u₃.rest (ws := [.lr]) (by simp)) (by decide)
   refine WP.mono (sel_ok (decide (toM c.C.p (2 ^ (64 * c.n)) (sv c base s T3) = 1)) (2 * c.n) hs₃
     (by rw [u₃.gpr, mask₂]; simp only [decide_eq_true_eq]) (by omega_using [hB]) (by omega_using [hC]) (by omega_using [hO])
     (by have := sl_apart c (i := T4) (j := T1) (by decide); omega_using [this])
@@ -997,12 +998,12 @@ open VG.Proof.Ecdsa.Arm VG.Proof.Mont VG.Proof.Mont.Arm
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm
 open VG.Proof.X25519.Arm (Rest wp_ldr)
 
-def RootPublic (s t : State) : Prop := s.gpr .r12 = t.gpr .r12 ∧ s.gpr .lr = t.gpr .lr
+def RootPublic (s t : State) : Prop := s.gpr .r12 = t.gpr .r12
 
-def PowerPublic (s t : State) : Prop := RootPublic s t ∧ s.gpr .r11 = t.gpr .r11
+def PowerPublic (s t : State) : Prop := RootPublic s t ∧ s.gpr .r10 = t.gpr .r10
 
 def descentPrefix (c : Cfg) : Prog isa :=
-  .block (copy (2 * c.n) (c.sl T3) (c.sl T0) ++ [.ldr .r11 wb (c.sl T2), decCounter])
+  .block (copy (2 * c.n) (c.sl T3) (c.sl T0) ++ [.ldr .r10 wb (c.sl T2), decCounter])
 
 def descentRest (c : Cfg) : Prog isa :=
   .seq (Impl.EcKey.Compressed.Arm.descentChoose c)
@@ -1022,9 +1023,8 @@ def LoopPair (c : Cfg) (j : Nat) (s t : State) : Prop :=
 
 theorem RootPublic.keep {s t u v : State} (hp : RootPublic s t)
     (K : Rest powClob s u) (L : Rest powClob t v) : RootPublic u v := by
-  rcases hp with ⟨hb, ho⟩
-  exact ⟨by rw [K.gpr _ (by decide), L.gpr _ (by decide), hb],
-    by rw [K.gpr _ (by decide), L.gpr _ (by decide), ho]⟩
+  change u.gpr .r12 = v.gpr .r12
+  rw [K.gpr _ (by decide), L.gpr _ (by decide), hp]
 
 theorem rel_of_ct {c : Prog isa} {P : State → State → Prop}
     (h : ConstantTime isa (fun _ => True) P c) : RelCT isa P c (fun _ _ => True) :=
@@ -1034,7 +1034,7 @@ theorem descentPrefix_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {j : Nat} {s : S
     (hs : Scr s base size) (hj : 1 ≤ j)
     (hw : s.mem.readW (off base (c.sl T2)) 32 = BitVec.ofNat 32 j) :
     WP isa (descentPrefix c) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 (j - 1) ∧ Rest powClob s t := by
+      t.gpr .r10 = BitVec.ofNat 32 (j - 1) ∧ Rest powClob s t := by
   have h7 := hc.n10
   have h0 := hc.n0
   have h3 := sl_le c h7 (i := T3) (by decide)
@@ -1048,7 +1048,7 @@ theorem descentPrefix_ok {c : Cfg} (hc : CfgOk c) {base : Addr} {j : Nat} {s : S
   have hs₁ := hs.of_rest K₁ (by decide)
   refine wp_ldr (hs₁.off_lt (by omega_using [h0, h2])) (hs₁.ea (by omega_using [h0, h2])) (hs₁.read (by omega_using [h0, h2] : c.sl T2 + 4 ≤ size))
     fun s₂ U₂ => ?_
-  have hb₂ : s₂.gpr .r11 = BitVec.ofNat 32 j := by
+  have hb₂ : s₂.gpr .r10 = BitVec.ofNat 32 j := by
     rw [U₂.gpr, BitVec.eq_of_toNat_eq (O₁.w32
       (by have := sl_apart c (i := T2) (j := T3) (by decide); omega_using [h0, this])
       (by have := hs.nowrap; omega_using [h2, this])), hw]
@@ -1064,7 +1064,7 @@ theorem descentRound_rel {c : Cfg} (hc : CfgOk c) {j : Nat}
     RelCT isa (LoopPair c j) (Impl.EcKey.Compressed.Arm.descentRound c) (fun _ _ => True) := by
   have Hprefix := ((rel_of_ct hprefix).mono (P' := LoopPair c j)
     (fun _ _ ⟨_, _, _, hp⟩ => hp) (fun _ _ _ => trivial)).wpDep
-    (F := fun (s t : State) => t.gpr .r11 = BitVec.ofNat 32 (j - 1) ∧ Rest powClob s t)
+    (F := fun (s t : State) => t.gpr .r10 = BitVec.ofNat 32 (j - 1) ∧ Rest powClob s t)
     (fun s t ⟨base, I, J, _⟩ =>
       ⟨descentPrefix_ok hc I.scr hj I.counter, descentPrefix_ok hc J.scr hj J.counter⟩)
   have Hpower : RelCT isa (LoopPair c j) (Impl.EcKey.Compressed.Arm.descentPower c) (fun _ _ => True) := by
@@ -1202,7 +1202,7 @@ def conversionFront (c : Cfg) : Prog isa :=
 
 def conversionSuffix (c : Cfg) : Prog isa :=
   .seq (Impl.EcKey.Compressed.Arm.selectRoot c)
-    (.seq (Impl.EcKey.Compressed.Arm.checkRoot c) (.block (Impl.EcKey.Compressed.Arm.decompressFinish c)))
+    (.seq (Impl.EcKey.Compressed.Arm.checkRoot c) Cfg.outLoad)
 
 theorem conversionFront_ok {c : Cfg} (hc : CfgOk c) {s : State}
     (hp : InputPre c (1 + c.C.len) s) :
@@ -1228,14 +1228,17 @@ theorem rel_assoc_left {a b c : Prog isa} {P Q : State → State → Prop}
 which list the curve's table of constants (`hK`): from that of its pieces. -/
 theorem decompress_tonelli_ct {c : Cfg} (hc : CfgOk c) {K : List (String × List (BitVec 64))}
     (hK : (c.constSym, c.constTbl) ∈ K) (hp : c.C.p % 4 ≠ 3)
-    {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C}
+    {root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C} (hroot : CandidateCorrect c root)
     (hfront : ConstantTime isa (fun _ => True) ((decompressContract c.C root).withTablesArm K).pub
       (conversionFront c))
     (hprepare : ConstantTime isa (fun _ => True) RootPublic (prepareRoot c))
     (hprefix : ConstantTime isa (fun _ => True) RootPublic (descentPrefix c))
     (hsquare : ConstantTime isa (fun _ => True) PowerPublic (Impl.EcKey.Compressed.Arm.squarePower c))
     (hrest : ConstantTime isa (fun _ => True) RootPublic (descentRest c))
-    (hsuffix : ConstantTime isa (fun _ => True) RootPublic (conversionSuffix c)) :
+    (hsuffix : ConstantTime isa (fun _ => True) RootPublic (conversionSuffix c))
+    {h₁ : VG.Taint.Hint VG.Arm.taint.T}
+    (hfinish : (VG.Arm.taint.check (Taint.ofRegs [.r12, .lr])
+      (.block (Impl.EcKey.Compressed.Arm.decompressFinish c)) h₁).isSome = true) :
     ConstantTime isa ((decompressContract c.C root).withTablesArm K).pre
       ((decompressContract c.C root).withTablesArm K).pub (Impl.EcKey.Compressed.Arm.decompress c) := by
   let P := fun s t => ((decompressContract c.C root).withTablesArm K).pre s ∧
@@ -1253,25 +1256,23 @@ theorem decompress_tonelli_ct {c : Cfg} (hc : CfgOk c) {K : List (String × List
   have Hfront' : RelCT isa P (conversionFront c) (RootPair c) := Hfront.mono
     (fun _ _ h => h) (by
       rintro u v ⟨_, s, t, ⟨_, _, hp⟩, F, G⟩
-      obtain ⟨⟨_, ho, _, hb⟩, _⟩ := hp
-      simp only [stripConsts_gpr] at ho hb
+      obtain ⟨⟨_, _, _, hb⟩, _⟩ := hp
+      simp only [stripConsts_gpr] at hb
       have I : RootInput c (ptr s .r2) u := ⟨F.scr, F.far, modP_of hc F.fixed.mp, F.rhs_lt, F.fixed.onep⟩
       have J : RootInput c (ptr s .r2) v := by
         rw [show ptr s .r2 = ptr t .r2 from congrArg State.addr hb]
         exact ⟨G.scr, G.far, modP_of hc G.fixed.mp, G.rhs_lt, G.fixed.onep⟩
-      refine ⟨ptr s .r2, I, J, ?_, ?_⟩
-      · apply BitVec.eq_of_toNat_eq
-        rw [I.scr.wb_toNat, J.scr.wb_toNat]
-      · rw [F.out, G.out, ho])
+      exact ⟨ptr s .r2, I, J, BitVec.eq_of_toNat_eq (by rw [I.scr.wb_toNat, J.scr.wb_toNat])⟩)
   have Hsuffix := rel_of_ct hsuffix
   have Hrecovery : RelCT isa (RootPair c)
       (.seq (Impl.EcKey.Compressed.Arm.recoverCoordinate c)
-        (.block (Impl.EcKey.Compressed.Arm.decompressFinish c))) (fun _ _ => True) := by
+        Cfg.outLoad) (fun _ _ => True) := by
     apply rel_assoc_left
     apply RelCT.seq Hroot
     exact rel_assoc_left Hsuffix
-  apply RelCT.constantTime
-  exact RelCT.assoc (RelCT.assoc (RelCT.seq Hfront' Hrecovery))
+  exact relCT_out (RelCT.assoc (RelCT.assoc (RelCT.seq Hfront' Hrecovery)))
+    (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun s h => WP.mono (decompressUpTo_ok c hc root hroot hK s h) fun _ h => h.1) hfinish
 
 end VG.Proof.EcKey.Compressed.Arm
 
@@ -1305,21 +1306,21 @@ materialize_code subModP := Impl.Weierstrass.Arm.Mont.subFnWith false p224.SP.k 
 
 /-! The constant-time analyses of the calls of the functions modulo `p`, from their arguments,
 each done once for the six checks of `ct` (`taint_decide_sum`), which would each analyse the
-functions' code again. They keep what is public of `r10` (which the callers keep `lr` in) and of
-the loops' counter `r11`: the functions write neither. The analysis is `taintS`'s, which has
+functions' code again. They keep what is public of the loops' counter
+`r10`, which the functions don't write. The analysis is `taintS`'s, which has
 summaries (`Proof/Framework/Arm/TaintMono.lean`); `ctU`'s is `taintU`'s, which has none. -/
 taint_summary mulPSum : taintS (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.mulName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.mulFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary addPSum : taintS (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.addName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.addFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary subPSum : taintS (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.subName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.subFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 
 /-! The same, for the front's check (`taintSym`), which reads the table of constants. -/
 
@@ -1329,21 +1330,22 @@ abbrev taintC : VG.Taint isa := taintSym [p224.constSym]
 taint_summary mulPSumT : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.mulName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.mulFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary addPSumT : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.addName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.addFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 taint_summary subPSumT : taintC (Taint.ofRegs [.r0, .r1, .r2, .r3])
   (.call (Impl.Weierstrass.Arm.Mont.subName false p224.SP)
     (Impl.Weierstrass.Arm.Mont.subFnWith false p224.SP.k p224.SP.m))
-  keeping (Taint.ofRegs [.r10, .r11])
+  keeping (Taint.ofRegs [.r10])
 
 /-- The contract with the table of constants (`Cfg.constsK`), as the proof states it. -/
 abbrev AC (u : Bool) : Contract isa := (decompressContract Spec.P224.curve root).withTablesArm (p224With u).constsK
 
 theorem ct : ConstantTime isa (AC false).pre (AC false).pub code := by
   apply decompress_tonelli_ct p224_ok (List.mem_singleton_self _) (by decide +kernel)
+    (candidateTonelli_correct p224_ok (by decide +kernel) (by decide +kernel))
   · apply VG.Taint.constantTime_of_exists (A := taintC) (Taint.ofRegs [.r0, .r1, .r2])
     · intro s t _ _ h
       refine ⟨Taint.agree_ofRegs fun r hr => ?_, withTablesArm_syms h⟩
@@ -1354,55 +1356,48 @@ theorem ct : ConstantTime isa (AC false).pre (AC false).pub code := by
       · exact h1
       · exact h2
     · taint_decide_sum [mulPSumT, addPSumT, subPSumT]
-  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
+      apply Taint.agree_ofRegs
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
+    · taint_decide_sum [mulPSum, addPSum, subPSum]
+  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
+      apply Taint.agree_ofRegs
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
+    · taint_decide_sum [mulPSum, addPSum, subPSum]
+  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .r10])
+    · intro s t _ _ ⟨hb, hc⟩
       apply Taint.agree_ofRegs
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hb
-      · exact ho
-    · taint_decide_sum [mulPSum, addPSum, subPSum]
-  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
-      apply Taint.agree_ofRegs
-      intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
-    · taint_decide_sum [mulPSum, addPSum, subPSum]
-  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .lr, .r11])
-    · intro s t _ _ ⟨⟨hb, ho⟩, hc⟩
-      apply Taint.agree_ofRegs
-      intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact hb
-      · exact ho
       · exact hc
     · taint_decide_sum [mulPSum, addPSum, subPSum]
-  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
       apply Taint.agree_ofRegs
       intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
     · taint_decide_sum [mulPSum, addPSum, subPSum]
-  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime_of_exists (A := taintS) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
       apply Taint.agree_ofRegs
       intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
     · taint_decide_sum [mulPSum, addPSum, subPSum]
+  · taint_decide
 
 theorem ctU : ConstantTime isa (AC true).pre (AC true).pub codeU := by
   apply decompress_tonelli_ct p224u_ok (List.mem_singleton_self _) (by decide +kernel)
+    (candidateTonelli_correct p224u_ok (by decide +kernel) (by decide +kernel))
   · apply VG.Taint.constantTime (A := taintSymU [(p224With true).constSym]) (Taint.ofRegs [.r0, .r1, .r2])
     · intro s t _ _ h
       refine ⟨Taint.agree_ofRegs fun r hr => ?_, withTablesArm_syms h⟩
@@ -1413,52 +1408,44 @@ theorem ctU : ConstantTime isa (AC true).pre (AC true).pub codeU := by
       · exact h1
       · exact h2
     · taint_decide
-  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
+      apply Taint.agree_ofRegs
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
+    · taint_decide
+  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
+      apply Taint.agree_ofRegs
+      intro r hr
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
+    · taint_decide
+  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .r10])
+    · intro s t _ _ ⟨hb, hc⟩
       apply Taint.agree_ofRegs
       intro r hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact hb
-      · exact ho
-    · taint_decide
-  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
-      apply Taint.agree_ofRegs
-      intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
-    · taint_decide
-  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .lr, .r11])
-    · intro s t _ _ ⟨⟨hb, ho⟩, hc⟩
-      apply Taint.agree_ofRegs
-      intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
-      · exact hb
-      · exact ho
       · exact hc
     · taint_decide
-  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
       apply Taint.agree_ofRegs
       intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
     · taint_decide
-  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12, .lr])
-    · intro s t _ _ ⟨hb, ho⟩
+  · apply VG.Taint.constantTime (A := taintU) (Taint.ofRegs [.r12])
+    · intro s t _ _ hb
       apply Taint.agree_ofRegs
       intro r hr
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · exact hb
-      · exact ho
+      obtain rfl := List.mem_singleton.mp hr
+      exact hb
     · taint_decide
+  · taint_decide
 
 theorem sat : ∃ s, (Spec.EcKey.P224.inst.decompressPublicKeyContract abi 0).pre s := by
   have hlen : Spec.P224.curve.len = 28 := rfl

@@ -93,7 +93,7 @@ theorem storesL_run {W : Nat} (hW : W < 2 ^ 16) (b : Addr) :
           [.addr (b + BitVec.ofNat 64 (16 * k))]) := by
       simp only [execBlock, isa]
       rw [hex]
-      simp [addrs, hb]
+      simp [reduceAddrs, hb]
     rw [show scrubStoresL (k :: ks) = [.strq .v31 .x9 (16 * k)] ++ scrubStoresL ks from rfl,
       execBlock_append, h1, Option.bind_some, ih]
     rw [zeroG_cons hk hW]
@@ -111,7 +111,7 @@ theorem store1_run {b : Addr} {k : Nat} (hk : 16 * k < 2 ^ 16) (u : State) (hb :
     simp only [reduceExec, addr, hoff, and_self, ↓reduceIte, Option.bind_some, State.store, hb, hin, hv]
   simp only [execBlock, isa]
   rw [hex]
-  simp [addrs, hb]
+  simp [reduceAddrs, hb]
 
 /-- Two granules' store, as the two stores of one. -/
 theorem store2_run {b : Addr} {k : Nat} (hk : k < 64) (u : State) (hb : u.gpr .x9 = b) (hv : u.v .v31 = 0)
@@ -128,7 +128,7 @@ theorem store2_run {b : Addr} {k : Nat} (hk : k < 64) (u : State) (hb : u.gpr .x
     simp only [reduceExec, hoff, and_self, ↓reduceIte, Option.bind_some, State.store, hb, hin, hv, ha, hin']
   simp only [execBlock, isa]
   rw [hex]
-  simp [addrs, hb]
+  simp [reduceAddrs, hb]
   exact ha
 
 theorem pairsL_run {W : Nat} (hW : W < 2 ^ 16) (b : Addr) (ks : List Nat) (u : State) (hb : u.gpr .x9 = b)
@@ -224,7 +224,7 @@ theorem tailG_run {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) {ks : List 
     simp only [isa, push, hW.1, (show W ≤ frameMax by unfold frameMax; omega), hW.2.2, hsp, and_self, ↓reduceIte]; rfl
   let u₂ : State := (u₁.setV .v31 0).write .x .x9 u₁.sp
   have h₂ : execBlock isa [.vop (.movi0 .v31), .addSp .x9 0] u₁ = some (u₂, []) := by
-    simp [execBlock, isa, reduceExec, VOp.eval, addrs, u₂, State.setV]
+    simp [execBlock, isa, reduceExec, reduceVOpEval, reduceAddrs, u₂, State.setV]
   have hb₂ : u₂.gpr .x9 = b := by simp [u₂, u₁, b, State.write]
   have hv₂ : u₂.v .v31 = 0 := by simp [u₂, State.write, State.setV]
   have hR : (⟨b, W⟩ : Region) ∈ u₂.wr := by simp [u₂, u₁, State.write, State.setV]
@@ -249,7 +249,7 @@ theorem tailG_run {W : Nat} (hW : 0 < W ∧ W < 4096 ∧ W % 16 = 0) {ks : List 
     unknowns := (fun n => u₃.unknowns (n + W / 4)) }
   refine ⟨u₄, ?_, ?_⟩
   · have := Exec.frame (M := isa) hpush (Exec.block hblk) hpop
-    simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at this
+    simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] at this
     exact this
   · constructor
     · funext q
@@ -367,7 +367,7 @@ theorem pass_run {b : Addr} {W : Nat} (hW : W < 2 ^ 16) (m₀ : Mem) (j i : Nat)
   rw [show scrubPass = scrubStoresL (List.range 4) ++ [.addImm .x .x9 .x9 64, .subImm .x .x10 .x10 1]
     from rfl, execBlock_append, hs, Option.bind_some]
   simp only [execBlock, isa, reduceExec, show (64 : Nat) < 4096 by decide, show (1 : Nat) < 4096 by decide,
-    ↓reduceIte, Option.map_some, addrs, List.map_nil, List.append_nil, State.read, State.write,
+    ↓reduceIte, Option.map_some, reduceAddrs, List.map_nil, List.append_nil, State.read, State.write,
     Size.bits, BitVec.setWidth_eq, hm₁, Option.some.injEq, Prod.mk.injEq, and_true]
   simp only [passSt]
   congr 1
@@ -429,8 +429,8 @@ theorem loopBody_run {b : Addr} {W : Nat} (hW : W < 2 ^ 16) (h64 : 64 ≤ W) (h1
   let u₀ := passSt (u.setV .v31 0) b (BitVec.ofNat 64 n) u.mem
   have h₀ : execBlock isa [.vop (.movi0 .v31), .addSp .x9 0, .movz .x .x10 (BitVec.ofNat 16 n) 0] u =
       some (u₀, []) := by
-    simp only [execBlock, isa, reduceExec, VOp.eval, show (0 : Nat) < 4096 by decide, Size.bits,
-      show 16 * 0 < 64 by decide, ↓reduceIte, Option.map_some, addrs, List.map_nil, List.append_nil,
+    simp only [execBlock, isa, reduceExec, reduceVOpEval, show (0 : Nat) < 4096 by decide, Size.bits,
+      show 16 * 0 < 64 by decide, ↓reduceIte, Option.map_some, reduceAddrs, List.map_nil, List.append_nil,
       Option.some.injEq, Prod.mk.injEq, and_true]
     simp only [u₀, passSt, State.write, State.setV, hb]
     congr 1
@@ -532,7 +532,7 @@ theorem tailLoop_run {W : Nat} (hW : 64 ≤ W ∧ W < 4096 ∧ W % 16 = 0) (u : 
       sp := u₃.sp + BitVec.ofNat 64 W, wr := u₃.wr.tail,
       mem := lose u₃.mem u₃.sp W u₃.unknowns, unknowns := fun n => u₃.unknowns (n + W / 4) }, ?_, ?_⟩
   · have := Exec.frame (M := isa) hpush hb hpop
-    simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at this
+    simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] at this
     exact this
   · constructor
     · funext q
@@ -658,7 +658,7 @@ theorem tailL_run {W : Nat} (hW : 4080 < W ∧ W < 8176 ∧ W % 16 = 0) (u : Sta
     rfl
   refine ⟨u₅, ?_, ?_⟩
   · have := Exec.frame (M := isa) hpush (Exec.frame (M := isa) hpush' hblk hpop') hpop
-    simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at this
+    simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] at this
     exact this
   · constructor
     · funext q

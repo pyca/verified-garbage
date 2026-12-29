@@ -1,5 +1,8 @@
 module
 
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86.Fn
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
@@ -294,24 +297,27 @@ its cleanup, returns without secret residue. -/
 theorem encryptRandom_asked :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86.Fn.encryptRandom Proof.RsaPkcs1Enc.X86.Rnd.encName (Proof.RsaPkcs1Enc.X86.Rnd.enc baseline))
-      Proof.RsaPkcs1Enc.X86.Rnd.spec 32 :=
-  verifiedScrubbedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi) {
-      code := Impl.RsaPkcs1Enc.X86.Random.code Proof.RsaPkcs1Enc.X86.Rnd.encName
-        (Proof.RsaPkcs1Enc.X86.Rnd.enc baseline)
-      verified := Proof.RsaPkcs1Enc.X86.Rnd.code_verified Proof.RsaPkcs1Enc.X86.Rnd.encName baseline
-      spSafe := Proof.RsaPkcs1Enc.X86.Rnd.code_sp Proof.RsaPkcs1Enc.X86.Rnd.encName baseline }
-    (encryptRandomOut _)
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi (Proof.RsaPkcs1Enc.X86.Rnd.stackBytes + 80)) 32 :=
+  framedWipedOf (Proof.RsaPkcs1Enc.encryptRandomAsked_local _) (by x86_frame_sat [0, 64, 0, 0, 64, 0, 1, 0, 0, 0, 0, 0, 112, 0, 16] using
+      ⟨⟨by decide, by decide⟩, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩)
+    (hN := rfl) <|
+    verifiedScrubbedAll (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi) {
+        code := Impl.RsaPkcs1Enc.X86.Random.code Proof.RsaPkcs1Enc.X86.Rnd.encName
+          (Proof.RsaPkcs1Enc.X86.Rnd.enc baseline)
+        verified := Proof.RsaPkcs1Enc.X86.Rnd.code_verified Proof.RsaPkcs1Enc.X86.Rnd.encName baseline
+        spSafe := Proof.RsaPkcs1Enc.X86.Rnd.code_sp Proof.RsaPkcs1Enc.X86.Rnd.encName baseline }
+      (encryptRandomOut _)
 
 theorem encryptRandom_scrubbed :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Enc.X86.Fn.encryptRandom Proof.RsaPkcs1Enc.X86.Rnd.encName (Proof.RsaPkcs1Enc.X86.Rnd.enc baseline))
-      (Spec.RsaPkcs1Enc.encryptRandomContract abi Proof.RsaPkcs1Enc.X86.Rnd.stackBytes) 32 :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract abi (Proof.RsaPkcs1Enc.X86.Rnd.stackBytes + 80)) 32 :=
   encryptRandom_imp (encryptRandom_asked) id
 
 theorem encryptRandom_public :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of abi
       (Impl.RsaPkcs1Enc.X86.Fn.encryptRandom Proof.RsaPkcs1Enc.X86.Rnd.encName (Proof.RsaPkcs1Enc.X86.Rnd.enc baseline))
-      (Spec.RsaPkcs1Enc.encryptRandomContract abi Proof.RsaPkcs1Enc.X86.Rnd.stackBytes) :=
+      (Spec.RsaPkcs1Enc.encryptRandomContract abi (Proof.RsaPkcs1Enc.X86.Rnd.stackBytes + 80)) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (encryptRandom_asked)
 
 /-! ## Decryption, whatever the implementations -/

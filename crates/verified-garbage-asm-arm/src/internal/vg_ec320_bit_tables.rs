@@ -12,12 +12,12 @@
 pub(crate) unsafe extern "C" fn vg_ec320_bit_tables() {
     core::arch::naked_asm!(
         r"mov r12, r8
-mov r11, #40
+mov r10, #40
 20:
-sub r11, r11, #1
-add r4, r12, r11
+sub r10, r10, #1
+add r4, r12, r10
 ldrb r4, [r4, #1304]
-add r5, r12, r11, lsl #3
+add r5, r12, r10, lsl #3
 add r5, r5, #4096
 and r7, r4, #1
 strb r7, [r5, #0]
@@ -42,14 +42,14 @@ strb r7, [r5, #6]
 lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #7]
-cmp r11, #0
+cmp r10, #0
 bne 20b
-mov r11, #40
+mov r10, #40
 21:
-sub r11, r11, #1
-add r4, r12, r11
+sub r10, r10, #1
+add r4, r12, r10
 ldrb r4, [r4, #544]
-add r5, r12, r11, lsl #3
+add r5, r12, r10, lsl #3
 add r5, r5, #4096
 and r7, r4, #1
 strb r7, [r5, #320]
@@ -74,14 +74,14 @@ strb r7, [r5, #326]
 lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #327]
-cmp r11, #0
+cmp r10, #0
 bne 21b
-mov r11, #40
+mov r10, #40
 22:
-sub r11, r11, #1
-add r4, r12, r11
+sub r10, r10, #1
+add r4, r12, r10
 ldrb r4, [r4, #584]
-add r5, r12, r11, lsl #3
+add r5, r12, r10, lsl #3
 add r5, r5, #4096
 and r7, r4, #1
 strb r7, [r5, #640]
@@ -106,7 +106,7 @@ strb r7, [r5, #646]
 lsr r7, r4, #7
 and r7, r7, #1
 strb r7, [r5, #647]
-cmp r11, #0
+cmp r10, #0
 bne 22b
 bx lr
 .p2align 6",

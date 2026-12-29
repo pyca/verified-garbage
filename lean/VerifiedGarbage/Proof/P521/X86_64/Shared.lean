@@ -125,7 +125,7 @@ theorem two_mid {a b o ab bo : BitVec 32} (ha : small a = true) (ho : small o = 
 theorem two_ok {mid : List Instr} {D : List Reg} (hm : deadSteps mid [.rax] = some D)
     (hD : ∀ c, deadStep (.alu .add .rdi (.imm c)) D = some D) (hn : deadSteps (xCanon 0 0) D = some [])
     (fm : (mid.all fun i => i.regFree .rcx && !i.implicit .rcx && (i.regFree .rdx && !i.implicit .rdx)) = true)
-    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite mid } := by
+    {n : String} : Shared.Ok { name := n, body := twoFn mid, dirty := [.rcx, .rdx], like := two mid 0 0 0 0, site := twoSite mid } := by
   intro l k args hs s s' t he
   simp only [twoSite] at hs
   split at hs
@@ -174,7 +174,7 @@ theorem one_args {a o ao : BitVec 32} (ha : small a = true) (ho : small o = true
     State.setFlags, State.mk.injEq, reduceCtorEq, ↓reduceIte]
   funext r; cases r <;> rfl
 
-theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := oneSite } := by
+theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.rcx, .rdx], like := one 0 0 0, site := oneSite } := by
   intro l k args hs s s' t he
   simp only [oneSite] at hs
   split at hs
@@ -199,11 +199,11 @@ theorem one_ok {n : String} : Shared.Ok { name := n, body := oneFn, dirty := [.r
   exact execBlock_append_of (one_args ha ho hao k₁) g
 
 theorem addMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite addMid } :=
+    Shared.Ok { name := n, body := twoFn addMid, dirty := [.rcx, .rdx], like := two addMid 0 0 0 0, site := twoSite addMid } :=
   two_ok (D := []) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 theorem subMid_ok {n : String} :
-    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], heads := (move 0).headBit, site := twoSite subMid } :=
+    Shared.Ok { name := n, body := twoFn subMid, dirty := [.rcx, .rdx], like := two subMid 0 0 0 0, site := twoSite subMid } :=
   two_ok (D := [.rax]) (by rfl) (fun _ => rfl) (by rfl) (by rfl)
 
 /-- Every shared function runs as the code it replaces. -/
@@ -222,18 +222,12 @@ theorem fnsOf_ok (n : String) : ∀ f ∈ fnsOf n, f.Ok := by
   · exact noSel_ok
   · exact fns_ok
 
-/-- Nothing reads what `c.shareP521 hot fs` leaves in the registers of the functions' arguments. -/
-abbrev Dead (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) (fs : List X86_64.Shared := fns) : Prop :=
-  c.dead fnsOf hot fs [] = some []
-
-/-- With its calls inlined, `c.shareP521 hot fs` runs as `c` does. -/
-theorem same {c : Prog isa} {hot : Prog isa → Bool} (h : Dead c hot) :
-    SameRuns c.inlineAll (c.shareP521 hot).inlineAll :=
-  SameRuns.outline fnsOf_ok fns_ok h
+/-- With its calls inlined, `c.shareP521 hot` runs as `c` does. -/
+theorem same (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) : SameRuns c.inlineAll (c.shareP521 hot).inlineAll :=
+  SameRuns.outline fnsOf_ok fns_ok c
 
 /-- `same`, its selections left as they are. -/
-theorem same_noSel {c : Prog isa} {hot : Prog isa → Bool} (h : Dead c hot noSel) :
-    SameRuns c.inlineAll (c.shareP521 hot noSel).inlineAll :=
-  SameRuns.outline fnsOf_ok noSel_ok h
+theorem same_noSel (c : Prog isa) (hot : Prog isa → Bool := fun _ => false) : SameRuns c.inlineAll (c.shareP521 hot noSel).inlineAll :=
+  SameRuns.outline fnsOf_ok noSel_ok c
 
 end VG.Proof.P521.X86_64.Shared

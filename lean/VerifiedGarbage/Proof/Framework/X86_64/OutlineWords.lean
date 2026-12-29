@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Outline.X86_64.Words
 public import VerifiedGarbage.Proof.Framework.X86_64.Outline
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Shared copies, selections and fixed code run as what they replace (x86-64)
@@ -86,14 +87,14 @@ theorem sim_load {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
     (hf : (K.all fun p => (Instr.mov r (.mem m)).regFree p.1 && !(Instr.mov r (.mem m)).implicit p.1) = true)
     (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.mov r (.mem m)) (.mov r (.mem m')) := fun s => by
   rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, readSrc, addrs, srcAddrs, h, and_self]
+  simp only [reduceExec, readSrc, reduceAddrs, srcAddrs, h, and_self]
 
 /-- A store through another operand of the same address. -/
 theorem sim_store {K : List (Reg × BitVec 64)} {r : Reg} {m m' : MemOp}
     (hf : (K.all fun p => (Instr.store m r).regFree p.1 && !(Instr.store m r).implicit p.1) = true)
     (h : ∀ s, (setAll K s).ea m' = (setAll K s).ea m) : Sim (setAll K) (.store m r) (.store m' r) := fun s => by
   rw [← (exec_setAll hf s).1, ← (exec_setAll hf s).2]
-  simp only [reduceExec, addrs, h, and_self]
+  simp only [reduceExec, reduceAddrs, h, and_self]
 
 /-- An offset's register. -/
 abbrev off (r : Reg) (a : Nat) : Reg × BitVec 64 := (r, (BitVec.ofNat 32 a).setWidth 64)
@@ -117,17 +118,21 @@ def copyArgsOk (ro ra : Reg) : Bool := ro != .rax && ro != .rdi && ra != .rax &&
 
 private theorem free_load {r t : Reg} (h : r ≠ t) (h' : r ≠ .rdi) (a : Nat) :
     ((Instr.mov t (.mem (sc a))).regFree r && !(Instr.mov t (.mem (sc a))).implicit r) = true := by
-  simp only [Instr.regFree, Instr.implicit, Src.noReg, MemOp.noReg, sc, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne, ne_eq]
+  unfold_step Instr.regFree
+  simp only [Instr.implicit, Src.noReg, MemOp.noReg, sc, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne,
+    ne_eq]
   exact ⟨Ne.symm h, Ne.symm h', nofun⟩
 
 private theorem free_store {r t : Reg} (h : r ≠ t) (h' : r ≠ .rdi) (a : Nat) :
     ((Instr.store (sc a) t).regFree r && !(Instr.store (sc a) t).implicit r) = true := by
-  simp only [Instr.regFree, Instr.implicit, MemOp.noReg, sc, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne, ne_eq]
+  unfold_step Instr.regFree
+  simp only [Instr.implicit, MemOp.noReg, sc, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne, ne_eq]
   exact ⟨⟨Ne.symm h', nofun⟩, Ne.symm h⟩
 
 private theorem free_alu {op : AluOp} {r t u : Reg} (h : r ≠ t) (h' : r ≠ u) :
     ((Instr.alu op t (.reg u)).regFree r && !(Instr.alu op t (.reg u)).implicit r) = true := by
-  simp only [Instr.regFree, Instr.implicit, Src.noReg, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne, ne_eq]
+  unfold_step Instr.regFree
+  simp only [Instr.implicit, Src.noReg, Bool.not_false, Bool.and_true, Bool.and_eq_true, bne_iff_ne, ne_eq]
   exact ⟨Ne.symm h, Ne.symm h'⟩
 
 theorem copy_sim {ro ra : Reg} (hr : copyArgsOk ro ra = true) {o a : Nat} (ho : o < 2 ^ 32) (ha : a < 2 ^ 32) : ∀ n d,

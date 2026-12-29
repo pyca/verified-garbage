@@ -30,5 +30,6 @@ checked once here instead.
 namespace VG
 
 materialize_code Impl.EcKey.X86_64.publicKeyP256
+materialize_code Impl.EcKey.X86_64.publicKeyP256S
 
 end VG

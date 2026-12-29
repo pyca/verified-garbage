@@ -54,13 +54,16 @@ pub const VG_X448_BASE_ADX_FEATURES: verified_garbage_cpu::Features = verified_g
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x448_base_adx(out: *mut [u8; 56], scalar: *const [u8; 56], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIidFIiRlMiWEQTIlpGEyJcSBMiXkoSYn/SInPQbgFAAAAQbkAAAAAQboAAAAAQbsAAAAAQbwAAAAAQb0AAAAAQb4AAAAATIlHQEyJT0hMiVdQTIlfWEyJZ2BMiW9oTIl3cEyJhwABAABMiY8IAQAATImXEAEAAEyJnxgBAABMiacgAQAATImvKAEAAEyJtzABAAAxwLoBAAAASImXgAAAAEiJh4gAAABIiYeQAAAASImHmAAAAEiJh6AAAABIiYeoAAAASImHsAAAAEiJh8AAAABIiYfIAAAASImH0AAAAEiJh9gAAABIiYfgAAAASImH6AAAAEiJh/AAAABIiZdAAQAASImHSAEAAEiJh1ABAABIiYdYAQAASImHYAEAAEiJh2gBAABIiYdwAQAASIlHMDHb"
+        r#".base64 "VUiJ5VNIidFIiRlMiWEQTIlpGEyJcSBMiXkoSYn/SInPQbgFAAAAQbkAAAAAQboAAAAAQbsAAAAAQbwAAAAAQb0AAAAAQb4AAAAA"
+call {vg_x448_ladder_init}
+.base64 "Mds="
 20:
-.base64 "D7YEHkiJwkiD4gGIlN8ACAAASInCSNHqSIPiAYiU3wEIAABIicJIweoCSIPiAYiU3wIIAABIicJIweoDSIPiAYiU3wMIAABIicJIweoESIPiAYiU3wQIAABIicJIweoFSIPiAYiU3wUIAABIicJIweoGSIPiAYiU3wYIAABIicJIweoHSIPiAYiU3wcIAABIg8MBSIP7OA=="
+call {vg_x448_scalar_bits}
 jne 20b
 .base64 "McCIhwAIAACIhwEIAAC4AQAAAIiHvwkAAEyJ/g=="
 call {vg_x448_ladder_adx}
-.base64 "SItXMDHJSCnRSIuHgAAAAEiLlwABAABJicBJMdBJIchMMcBMMcJIiYeAAAAASImXAAEAAEiLh4gAAABIi5cIAQAASYnASTHQSSHITDHATDHCSImHiAAAAEiJlwgBAABIi4eQAAAASIuXEAEAAEmJwEkx0EkhyEwxwEwxwkiJh5AAAABIiZcQAQAASIuHmAAAAEiLlxgBAABJicBJMdBJIchMMcBMMcJIiYeYAAAASImXGAEAAEiLh6AAAABIi5cgAQAASYnASTHQSSHITDHATDHCSImHoAAAAEiJlyABAABIi4eoAAAASIuXKAEAAEmJwEkx0EkhyEwxwEwxwkiJh6gAAABIiZcoAQAASIuHsAAAAEiLlzABAABJicBJMdBJIchMMcBMMcJIiYewAAAASImXMAEAAEiLh8AAAABIi5dAAQAASYnASTHQSSHITDHATDHCSImHwAAAAEiJl0ABAABIi4fIAAAASIuXSAEAAEmJwEkx0EkhyEwxwEwxwkiJh8gAAABIiZdIAQAASIuH0AAAAEiLl1ABAABJicBJMdBJIchMMcBMMcJIiYfQAAAASImXUAEAAEiLh9gAAABIi5dYAQAASYnASTHQSSHITDHATDHCSImH2AAAAEiJl1gBAABIi4fgAAAASIuXYAEAAEmJwEkx0EkhyEwxwEwxwkiJh+AAAABIiZdgAQAASIuH6AAAAEiLl2gBAABJicBJMdBJIchMMcBMMcJIiYfoAAAASImXaAEAAEiLh/AAAABIi5dwAQAASYnASTHQSSHITDHATDHCSImH8AAAAEiJl3ABAABMi4fAAAAATIuPyAAAAEyLl9AAAABMi5/YAAAATIun4AAAAEyLr+gAAABMi7fwAAAATImHgAUAAEyJj4gFAABMiZeQBQAATImfmAUAAEyJp6AFAABMia+oBQAATIm3sAUAALsBAAAAuMAAAAC6wAMAAA=="
+call {vg_x448_last_swap}
+.base64 "TIuHwAAAAEyLj8gAAABMi5fQAAAATIuf2AAAAEyLp+AAAABMi6/oAAAATIu38AAAAEyJh4AFAABMiY+IBQAATImXkAUAAEyJn5gFAABMiaegBQAATImvqAUAAEyJt7AFAAC7AQAAALjAAAAAusADAAA="
 call {vg_gf448_r64_sqn_mul_adx}
 .base64 "uwIAAAC4AAQAALoABAAA"
 call {vg_gf448_r64_sqn_mul_adx}
@@ -92,11 +95,17 @@ call {vg_gf448_r64_sqn_mul_adx}
 call {vg_gf448_r64_sqn_mul_adx}
 .base64 "ZkgPbvNmSA9u/kiJ/kiBxoAAAABIiftIgcOABQAA"
 call {vg_gf448_r64_mul_adx}
-.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
+.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv4="
+call {vg_x448_encode}
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
+        vg_x448_ladder_init = sym super::x448::vg_x448_ladder_init::vg_x448_ladder_init,
+        vg_x448_scalar_bits = sym super::x448::vg_x448_scalar_bits::vg_x448_scalar_bits,
         vg_x448_ladder_adx = sym super::x448::vg_x448_ladder_adx::vg_x448_ladder_adx,
+        vg_x448_last_swap = sym super::x448::vg_x448_last_swap::vg_x448_last_swap,
         vg_gf448_r64_sqn_mul_adx = sym super::ed448::vg_gf448_r64_sqn_mul_adx::vg_gf448_r64_sqn_mul_adx,
         vg_gf448_r64_mul_adx = sym super::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,
+        vg_x448_encode = sym super::x448::vg_x448_encode::vg_x448_encode,
     )
 }
 
@@ -143,13 +152,16 @@ call {vg_x448}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x448_base(out: *mut [u8; 56], scalar: *const [u8; 56], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIidFIiRlMiWEQTIlpGEyJcSBMiXkoSYn/SInPQbgFAAAAQbkAAAAAQboAAAAAQbsAAAAAQbwAAAAAQb0AAAAAQb4AAAAATIlHQEyJT0hMiVdQTIlfWEyJZ2BMiW9oTIl3cEyJhwABAABMiY8IAQAATImXEAEAAEyJnxgBAABMiacgAQAATImvKAEAAEyJtzABAAAxwLoBAAAASImXgAAAAEiJh4gAAABIiYeQAAAASImHmAAAAEiJh6AAAABIiYeoAAAASImHsAAAAEiJh8AAAABIiYfIAAAASImH0AAAAEiJh9gAAABIiYfgAAAASImH6AAAAEiJh/AAAABIiZdAAQAASImHSAEAAEiJh1ABAABIiYdYAQAASImHYAEAAEiJh2gBAABIiYdwAQAASIlHMDHb"
+        r#".base64 "VUiJ5VNIidFIiRlMiWEQTIlpGEyJcSBMiXkoSYn/SInPQbgFAAAAQbkAAAAAQboAAAAAQbsAAAAAQbwAAAAAQb0AAAAAQb4AAAAA"
+call {vg_x448_ladder_init}
+.base64 "Mds="
 20:
-.base64 "D7YEHkiJwkiD4gGIlN8ACAAASInCSNHqSIPiAYiU3wEIAABIicJIweoCSIPiAYiU3wIIAABIicJIweoDSIPiAYiU3wMIAABIicJIweoESIPiAYiU3wQIAABIicJIweoFSIPiAYiU3wUIAABIicJIweoGSIPiAYiU3wYIAABIicJIweoHSIPiAYiU3wcIAABIg8MBSIP7OA=="
+call {vg_x448_scalar_bits}
 jne 20b
 .base64 "McCIhwAIAACIhwEIAAC4AQAAAIiHvwkAAEyJ/g=="
 call {vg_x448_ladder}
-.base64 "SItXMDHJSCnRSIuHgAAAAEiLlwABAABJicBJMdBJIchMMcBMMcJIiYeAAAAASImXAAEAAEiLh4gAAABIi5cIAQAASYnASTHQSSHITDHATDHCSImHiAAAAEiJlwgBAABIi4eQAAAASIuXEAEAAEmJwEkx0EkhyEwxwEwxwkiJh5AAAABIiZcQAQAASIuHmAAAAEiLlxgBAABJicBJMdBJIchMMcBMMcJIiYeYAAAASImXGAEAAEiLh6AAAABIi5cgAQAASYnASTHQSSHITDHATDHCSImHoAAAAEiJlyABAABIi4eoAAAASIuXKAEAAEmJwEkx0EkhyEwxwEwxwkiJh6gAAABIiZcoAQAASIuHsAAAAEiLlzABAABJicBJMdBJIchMMcBMMcJIiYewAAAASImXMAEAAEiLh8AAAABIi5dAAQAASYnASTHQSSHITDHATDHCSImHwAAAAEiJl0ABAABIi4fIAAAASIuXSAEAAEmJwEkx0EkhyEwxwEwxwkiJh8gAAABIiZdIAQAASIuH0AAAAEiLl1ABAABJicBJMdBJIchMMcBMMcJIiYfQAAAASImXUAEAAEiLh9gAAABIi5dYAQAASYnASTHQSSHITDHATDHCSImH2AAAAEiJl1gBAABIi4fgAAAASIuXYAEAAEmJwEkx0EkhyEwxwEwxwkiJh+AAAABIiZdgAQAASIuH6AAAAEiLl2gBAABJicBJMdBJIchMMcBMMcJIiYfoAAAASImXaAEAAEiLh/AAAABIi5dwAQAASYnASTHQSSHITDHATDHCSImH8AAAAEiJl3ABAABMi4fAAAAATIuPyAAAAEyLl9AAAABMi5/YAAAATIun4AAAAEyLr+gAAABMi7fwAAAATImHgAUAAEyJj4gFAABMiZeQBQAATImfmAUAAEyJp6AFAABMia+oBQAATIm3sAUAALsBAAAAuMAAAAC6wAMAAA=="
+call {vg_x448_last_swap}
+.base64 "TIuHwAAAAEyLj8gAAABMi5fQAAAATIuf2AAAAEyLp+AAAABMi6/oAAAATIu38AAAAEyJh4AFAABMiY+IBQAATImXkAUAAEyJn5gFAABMiaegBQAATImvqAUAAEyJt7AFAAC7AQAAALjAAAAAusADAAA="
 call {vg_gf448_r64_sqn_mul}
 .base64 "uwIAAAC4AAQAALoABAAA"
 call {vg_gf448_r64_sqn_mul}
@@ -181,11 +193,17 @@ call {vg_gf448_r64_sqn_mul}
 call {vg_gf448_r64_sqn_mul}
 .base64 "ZkgPbvNmSA9u/kiJ/kiBxoAAAABIiflIgcGABQAA"
 call {vg_gf448_r64_mul}
-.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg+wI9gQkAEyJHCRIg8QISIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
+.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv4="
+call {vg_x448_encode}
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
+        vg_x448_ladder_init = sym super::x448::vg_x448_ladder_init::vg_x448_ladder_init,
+        vg_x448_scalar_bits = sym super::x448::vg_x448_scalar_bits::vg_x448_scalar_bits,
         vg_x448_ladder = sym super::x448::vg_x448_ladder::vg_x448_ladder,
+        vg_x448_last_swap = sym super::x448::vg_x448_last_swap::vg_x448_last_swap,
         vg_gf448_r64_sqn_mul = sym super::ed448::vg_gf448_r64_sqn_mul::vg_gf448_r64_sqn_mul,
         vg_gf448_r64_mul = sym super::ed448::vg_gf448_r64_mul::vg_gf448_r64_mul,
+        vg_x448_encode = sym super::x448::vg_x448_encode::vg_x448_encode,
     )
 }
 
@@ -198,9 +216,25 @@ pub(crate) mod vg_x448;
 pub(crate) mod vg_x448_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_x448_encode.rs"]
+pub(crate) mod vg_x448_encode;
+
+#[rustfmt::skip]
 #[path = "internal/vg_x448_ladder.rs"]
 pub(crate) mod vg_x448_ladder;
 
 #[rustfmt::skip]
 #[path = "internal/vg_x448_ladder_adx.rs"]
 pub(crate) mod vg_x448_ladder_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_x448_ladder_init.rs"]
+pub(crate) mod vg_x448_ladder_init;
+
+#[rustfmt::skip]
+#[path = "internal/vg_x448_last_swap.rs"]
+pub(crate) mod vg_x448_last_swap;
+
+#[rustfmt::skip]
+#[path = "internal/vg_x448_scalar_bits.rs"]
+pub(crate) mod vg_x448_scalar_bits;
