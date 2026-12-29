@@ -455,10 +455,10 @@ theorem Keeps.trans {st buf : Nat} {s t u : State} (h₁ : Keeps σ st buf s t) 
     h₁.frame.trans h₂.frame⟩
 
 /-- Where `build` writes: the two hash values and blocks. -/
-def Slots (st buf : Nat) : Prop := st = oSt ∧ buf = oBuf
+def Slots (st buf : Nat) : Prop := (st = oSt ∧ buf = oBuf) ∨ (st = oSt + 32 ∧ buf = oBuf + 640)
 
 theorem Slots.le {st buf : Nat} (h : Slots st buf) : st + 32 ≤ 1344 ∧ buf + 640 ≤ 1280 ∧ (st + 32 ≤ buf ∨ buf + 640 ≤ st) := by
-  obtain ⟨rfl, rfl⟩ := h; decide
+  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
 
 /-- A byte of a lane through a part of `build`. -/
 theorem lane_keep (hp : Thash4Pre sha2Fam 16 stk σ) {st buf : Nat} (hsl : Slots st buf) {s t : State}

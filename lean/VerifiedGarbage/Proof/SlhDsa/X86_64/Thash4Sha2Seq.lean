@@ -152,7 +152,7 @@ theorem lane_ok (hp : Thash4Pre sha2Fam 16 stk σ) (hstk : 8 ≤ stk) {so : Nat}
   have hW := hd.work_fit
   have hs := hd.str_lo
   have hstr := hd.len_str
-  have sl : Slots oSt oBuf := ⟨rfl, rfl⟩
+  have sl : Slots oSt oBuf := .inl ⟨rfl, rfl⟩
   have o : oScr = 1392 := rfl
   have o₁ : oSt = 1280 := rfl
   have o₂ : oSave = 1344 := rfl
