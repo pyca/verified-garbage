@@ -174,7 +174,7 @@ call, with its two stack arguments and `thash4`'s address in a frame of 24
 bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
 def verify.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   scrubAll v 32 144 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
-    (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant set ""))))
+    (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant p f set ""))))
 
 /-- `verify.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `verify.body` reads them. -/
@@ -187,8 +187,9 @@ SHA2's code calls five functions of its implementation: `thash4`,
 `wotsLeaves4`, the compression function, and SHA-256's streaming `update` and
 `finalize` (`init` is the same for every implementation). `wotsLeaves4`'s
 calls of `thash4` are made through the slot too, as SHAKE's are. Their slots are
-consecutive, in that order, the first where SHAKE has `thash4`'s; verification,
-which calls no `wotsLeaves4`, has no slot for it. The functions above them
+consecutive, in that order, the first where SHAKE has `thash4`'s; verification
+has those of `thash1` and of the chains of a WOTS⁺ signature in place of
+`wotsLeaves4`'s. The functions above them
 keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
 (`stripSfx`). -/
 
@@ -196,13 +197,25 @@ keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
 def stripSfx (sfx n : String) : String :=
   if n.toList.drop (n.length - sfx.length) == sfx.toList then String.ofList (n.toList.take (n.length - sfx.length)) else n
 
+/-- The name of the function of the chains of a WOTS⁺ signature, named `c`
+before its calls of `thash4` are made through its slot, which is then 112
+bytes above the stack pointer on entry, as `slotCW` names what it changes. -/
+def chainsSlotted (c : String) : String := c ++ "_s112"
+
 /-- The functions of SHA2's implementation that verification calls and their
-slots, the first `j` bytes above the shared code's stack pointer on entry. -/
-def sha2TargetsV (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
-  [(f.t4name, j), (f.cName, j + 8), (f.hs.updN, j + 16), (f.hs.finN, j + 24)]
+slots, the first `j` bytes above the shared code's stack pointer on entry, but
+for the chains', whose slot is the third. -/
+def sha2TargetsV (f : Sha2.Fns) (g : Sha2.VFns) (j : Nat) : List (String × Nat) :=
+  [(f.t4name, j), (g.t1name, j + 8), (f.cName, j + 24), (f.hs.updN, j + 32), (f.hs.finN, j + 40)]
 
 /-- Their names, in the order of their slots. -/
-def sha2NamesV (f : Sha2.Fns) : List String := [f.t4name, f.cName, f.hs.updN, f.hs.finN]
+def sha2NamesV (f : Sha2.Fns) (g : Sha2.VFns) : List String :=
+  [f.t4name, g.t1name, chainsSlotted g.chainsName, f.cName, f.hs.updN, f.hs.finN]
+
+/-- The function of the chains, its name once its calls of `thash4` are made
+through a slot, and its own slot, as in `slotCW`. -/
+def sha2Chains (g : Sha2.VFns) (j : Nat) : List (String × String × Nat) :=
+  [(g.chainsName, chainsSlotted g.chainsName, j + 16)]
 
 /-- Those that signing calls, but for `wotsLeaves4`, whose slot is the second. -/
 def sha2Targets (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
@@ -269,13 +282,13 @@ def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns)
   Impl.Frame.X86_64.goFramed (signDeterministicSha2.body v p f set sfx)
 
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
-def verifySha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2NamesV f) s!"vg_slhdsa_sha2_{set}_verify_shared"
-    (slotSha2 (fun _ => []) (sha2TargetsV f) sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
+def verifySha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Sha2.VFns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 192 (ForwardCall.X86_64.forwardSG 64 16 2 (sha2NamesV f g) s!"vg_slhdsa_sha2_{set}_verify_shared"
+    (slotSha2 (sha2Chains g) (sha2TargetsV f g) sfx 24 (Sha2.verify p f g.toVFns)))
 
 /-- `verifySha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `verifySha2.body` reads them. -/
-def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  Impl.Frame.X86_64.goFramed (verifySha2.body v p f set sfx)
+def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (g : Sha2.VFns) (set sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (verifySha2.body v p f g set sfx)
 
 end VG.Impl.SlhDsa.X86_64.Shared

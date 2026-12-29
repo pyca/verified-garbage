@@ -117,21 +117,22 @@ theorem message_code (V : Vec) : V.message ++ V.loadMid = (messageOps ++ midOps)
   simp only [List.flatMap_append, ← loads_code, ← zeros_code, ← mid_code, ← join_code]
   simp only [Vec.share, List.flatMap_cons, List.flatMap_nil, VOp.code, List.append_assoc, List.cons_append, List.nil_append]
 
-theorem final_code (V : Vec) : V.final ++ V.capture = (finalOps ++ captureOps).flatMap (VOp.code V 0) := by
-  have f : V.final = finalOps.flatMap (VOp.code V 0) := rfl
+theorem final_code (V : Vec) : V.final = finalOps.flatMap (VOp.code V 0) := rfl
+
+theorem capture_code (V : Vec) : V.capture = captureOps.flatMap (VOp.code V 0) := by
   have c : (List.range 4).flatMap (fun k => ([V.load .xmm8 (V.row (16 + k)), V.xor (var 0 k) (var 0 k) .xmm8,
       V.and (var 0 k) (var 0 k) .xmm9, V.xor .xmm8 .xmm8 (var 0 k), V.store (V.row (16 + k)) .xmm8] : List Instr)) =
     ((List.range 4).flatMap fun k => ([.load .xmm8 (16 + k), .xor (var 0 k) (var 0 k) .xmm8, .and (var 0 k) (var 0 k) .xmm9,
       .xor .xmm8 .xmm8 (var 0 k), .store (16 + k) .xmm8] : List VOp)).flatMap (VOp.code V 0) := rfl
-  rw [f, Vec.capture, c, List.flatMap_append, captureOps, List.flatMap_append]
+  rw [Vec.capture, c, captureOps, List.flatMap_append]
   rfl
 
 theorem message_wf : ∀ o ∈ messageOps ++ midOps, o.Wf := by decide
 
 theorem message_abs : (messageOps ++ midOps).all VOp.abs = true := rfl
-theorem final_abs : (finalOps ++ captureOps).all VOp.abs = true := rfl
 
-theorem final_wf : ∀ o ∈ finalOps ++ captureOps, o.Wf := by decide
+theorem finalOps_wf : ∀ o ∈ finalOps, o.Wf := by decide
+theorem captureOps_wf : ∀ o ∈ captureOps, o.Wf := by decide
 
 /-! ## The operations are well formed -/
 
@@ -473,6 +474,15 @@ theorem SameX.trans {V : Vec} {s s' s'' : State} (h : SameX V s s') (h' : SameX 
   ⟨fun g hg => (h'.gpr g hg).trans (h.gpr g hg), h'.rd.trans h.rd, h'.wr.trans h.wr, h'.syms.trans h.syms,
     h.frame.trans (by have := h'.frame; rwa [h.gpr _ (by decide)] at this)⟩
 
+/-- `SameX`, but for `r9` too, where the hash puts the address of the
+constants. -/
+structure SameH (V : Vec) (s s' : State) : Prop where
+  gpr : ∀ g, g ∉ .r9 :: tmp → s'.gpr g = s.gpr g
+  rd : s'.rd = s.rd
+  wr : s'.wr = s.wr
+  syms : s'.syms = s.syms
+  frame : Frame [⟨s.gpr .r8, V.sz⟩] s.mem s'.mem
+
 /-- A change of `tmp` and the flags. -/
 structure Rax (s s' : State) : Prop where
   gpr : ∀ g, g ∉ tmp → s'.gpr g = s.gpr g
@@ -490,10 +500,17 @@ theorem Rax.x {s s' : State} (V : Vec) (h : Rax s s') : SameX V s s' :=
   ⟨h.gpr, h.rd, h.wr, h.syms, by rw [h.mem]; exact Frame.refl _ _⟩
 
 theorem Rax.st {V : Vec} {E : Env} {δ : Nat} {s s' : State} {L : Nat → Lane} (r : Rax s s') (h : St V E δ s L) : St V E δ s' L := by
-  have h8 := r.gpr .r8 (by decide); have h9 := r.gpr .r9 (by decide); have hb := r.gpr .rbx (by decide)
-  exact ⟨⟨h.hδ, by rw [h8, hb]; exact h.r8, by rw [h9, r.syms]; exact h.r9, by rw [hb, r.wr]; exact h.scr⟩,
+  have h8 := r.gpr .r8 (by decide); have hb := r.gpr .rbx (by decide)
+  exact ⟨⟨h.hδ, by rw [h8, hb]; exact h.r8, by rw [hb, r.wr]; exact h.scr⟩,
     fun q hq j hj => by rw [r.vec]; exact h.x q hq j hj, by rw [h8, r.mem]; exact h.m, by rw [h8, r.mem]; exact h.sh,
     by rw [hb, r.mem]; exact h.mid⟩
+
+theorem St.r9 {V : Vec} {E : Env} {δ : Nat} {s s' : State} {L : Nat → Lane} {v : BitVec 64} (h : St V E δ s L) (w : Upd s s' .r9 v)
+    (hv : ∀ r j, s'.zdword r j = s.zdword r j) : St V E δ s' L := by
+  have h8 := w.other .r8 (by decide); have hb := w.other .rbx (by decide)
+  exact ⟨⟨h.hδ, by rw [h8, hb]; exact h.r8, by rw [hb, w.wr]; exact h.scr⟩,
+    fun q hq j hj => by rw [hv]; exact h.x q hq j hj, by rw [h8, w.mem]; exact h.m, by rw [h8, w.mem]; exact h.sh,
+    by rw [hb, w.mem]; exact h.mid⟩
 
 theorem Rax.upd {s s' : State} {d : Reg} {v : BitVec 64} (w : Upd s s' d v) (hd : d ∈ tmp) (hv : ∀ r j, s'.zdword r j = s.zdword r j) :
     Rax s s' := ⟨fun _ hg => w.other _ fun e => hg (e ▸ hd), w.rd, w.wr, w.syms, w.mem, hv⟩
@@ -548,11 +565,11 @@ theorem withK_k (E : Env) (j : Nat) : ∀ i < 8, (withK E j).sh (8 + i) = K (8 *
   (ite_eq_right (by omega_using [])).trans (by rw [Nat.add_sub_cancel_left])
 
 theorem constants_st {V : Vec} (H : Ok V) {E E' : Env} (a : Ag E E') {δ j : Nat} (hj : j < 8) {s : State} {L : Nat → Lane}
-    (h : St V E' δ s L) (hx : s.gpr .rax = BitVec.ofNat 64 (32 * j)) :
+    (h : St V E' δ s L) (h9 : s.gpr .r9 = s.syms Impl.Sha256.X86_64.ShaNi.kName) (hx : s.gpr .rax = BitVec.ofNat 64 (32 * j)) :
     WP isa (.block V.constants) s fun s' => Same V s s' ∧ St V (withK E j) δ s' L := by
   have hb := rowsLen H
   have hd := h.hδ
-  refine WP.mono (constants_ok hj h.r9 hx (at_off ..) (h.row H (r := 23) (j := 8) (by omega_using [hb]))) fun s' ⟨⟨g, rd, wr, sy⟩, f, v, z⟩ => ?_
+  refine WP.mono (constants_ok hj h9 hx (at_off ..) (h.row H (r := 23) (j := 8) (by omega_using [hb]))) fun s' ⟨⟨g, rd, wr, sy⟩, f, v, z⟩ => ?_
   have hat : V.at 23 8 = 23 * V.rb + 32 := by unfold Vec.at; omega_using []
   -- a doubleword outside the constants
   have keep : ∀ o, o + 4 ≤ 4096 → (V.at 23 8 + 32 ≤ o ∨ o + 4 ≤ V.at 23 8) →
@@ -565,7 +582,7 @@ theorem constants_st {V : Vec} (H : Ok V) {E E' : Env} (a : Ag E E') {δ j : Nat
           rw [Mem.sub_ofNat_toNat _ (by omega_using [hi])]; exact hi)
   refine ⟨⟨g, rd, wr, sy, f.sub fun q hq => by
       rw [List.mem_singleton.mp hq]; exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega_using [hat, hb])⟩⟩,
-    h.toRdy.of g sy wr, fun q hq l hl => by rw [z q hq.1 l]; exact h.x q hq l hl, fun r hr l hl => ?_, fun u hu => ?_, fun k hk => ?_⟩
+    h.toRdy.of g wr, fun q hq l hl => by rw [z q hq.1 l]; exact h.x q hq l hl, fun r hr l hl => ?_, fun u hu => ?_, fun k hk => ?_⟩
   · rw [g, ← h.m r hr l hl]
     have := Nat.mul_le_mul_left V.rb (show r + 1 ≤ 23 from hr)
     rw [Nat.mul_add] at this
@@ -586,7 +603,7 @@ theorem constants_st {V : Vec} (H : Ok V) {E E' : Env} (a : Ag E E') {δ j : Nat
 
 /-- Eight rounds. -/
 theorem rounds8_ok {V : Vec} (H : Ok V) {E E' : Env} (a : Ag E E') {δ j : Nat} (hj : j < 8) {s : State} {L : Nat → Lane}
-    (h : St V E' δ s L) (hh : Half V j s) (hx : s.gpr .rax = BitVec.ofNat 64 (32 * j)) {Hv : HashValue} {M : Nat → Block}
+    (h : St V E' δ s L) (h9 : s.gpr .r9 = s.syms Impl.Sha256.X86_64.ShaNi.kName) (hh : Half V j s) (hx : s.gpr .rax = BitVec.ofNat 64 (32 * j)) {Hv : HashValue} {M : Nat → Block}
     {m₀ : Nat → Nat → Word} (b : ∀ i, Before Hv (M i) (m₀ i) j (L i)) :
     WP isa V.rounds8 s fun s' => SameX V s s' ∧ Half V (j + 1) s' ∧ s'.gpr .rax = BitVec.ofNat 64 (32 * (j + 1)) ∧
       s'.zf = some (decide (j + 1 = 8)) ∧ ∃ E' L', Ag E E' ∧ St V E' δ s' L' ∧ ∀ i, Before Hv (M i) (m₀ i) (j + 1) (L' i) := by
@@ -594,7 +611,7 @@ theorem rounds8_ok {V : Vec} (H : Ok V) {E E' : Env} (a : Ag E E') {δ j : Nat} 
   rw [rounds8_code V j]
   refine WP.seq ?_
   rw [List.append_assoc, WP.block_append_iff]
-  refine WP.mono (constants_st H a hj h hx) fun s₁ ⟨e₁, h₁⟩ => ?_
+  refine WP.mono (constants_st H a hj h h9 hx) fun s₁ ⟨e₁, h₁⟩ => ?_
   have half : ∀ {u : State}, u.gpr = s.gpr → Half V j u := fun e => ⟨by rw [e]; exact hh.1, by rw [e]; exact hh.2⟩
   rw [WP.block_append_iff]
   refine WP.mono (run_ok H _ h₁ (flatMap_wf (fun i => roundOps_wf _) 8) (Or.inl (half e₁.gpr))) fun s₂ ⟨e₂, h₂⟩ => ?_
@@ -639,25 +656,38 @@ theorem first_ok {V : Vec} (H : Ok V) (s : State) : WP isa (.block V.first) s fu
     omega_using [hb]
   · rw [w₃.other _ (by decide), w₂.other _ (by decide), w₁.gpr]; rfl
 
-/-- The vector code of a step, up to the instructions `is` that end its last block. -/
-theorem step_vec {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {Hv : HashValue}
-    (hm : ∀ k, (h : k < 8) → E.mid k = Hv[k]) {is : List Instr} {Q : State → Prop}
-    (k : ∀ s' E' L', SameX V s s' → Ag E E' → St V E' δ s' L' → (∀ j, Stepped E Hv (L j) (L' j)) → WP isa (.block is) s' Q) :
-    WP isa (.seq (.block (V.message ++ V.loadMid ++ V.first)) (.seq (.loop V.rounds8 .ne)
-      (.block (V.final ++ V.capture ++ is)))) s Q := by
-  rw [message_code, final_code]
-  refine WP.seq ?_
+/-- The vector code of a hash, with the operations `os` and the instructions
+`is` after it. -/
+theorem hash_vec {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {Hv : HashValue}
+    (hm : ∀ k, (h : k < 8) → E.mid k = Hv[k]) {os : List VOp} (hw : ∀ o ∈ os, o.Wf) (ha : os.all VOp.abs = true)
+    {is : List Instr} {Q : State → Prop}
+    (k : ∀ s' E' (L₁ L' : Nat → Lane), SameH V s s' → Ag E E' → St V E' δ s' L' → (∀ i, Before Hv (msg E (L i).m) (L i).m 8 (L₁ i)) →
+      (∀ i, L' i = sem E' (finalOps ++ os) (L₁ i)) → WP isa (.block is) s' Q) :
+    WP isa (.seq V.hash (.block (os.flatMap (VOp.code V 0) ++ is))) s Q := by
+  unfold Vec.hash
+  rw [message_code]
+  refine WP.seq (WP.seq ?_)
   rw [WP.block_append_iff]
   refine WP.mono (run_ok H _ h message_wf (Or.inr message_abs) (n := 0)) fun s₁ ⟨e₁, h₁⟩ => ?_
-  refine WP.mono (first_ok H s₁) fun s₂ ⟨r₂, hh₂, x₂⟩ => ?_
-  refine WP.seq (WP.mono (WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 8 ∧ SameX V s u ∧ Half V (8 - n) u ∧
+  refine WP.cons rfl ?_
+  have w := Upd.setReg s₁ .r9 (s₁.syms Impl.Sha256.X86_64.ShaNi.kName)
+  have hv : ∀ r j, (s₁.setReg .r9 (s₁.syms Impl.Sha256.X86_64.ShaNi.kName)).zdword r j = s₁.zdword r j := fun _ _ => rfl
+  generalize s₁.setReg .r9 (s₁.syms Impl.Sha256.X86_64.ShaNi.kName) = s₀ at w hv ⊢
+  have c₀ : ∀ g, g ≠ .r9 → s₀.gpr g = s.gpr g := fun g hg => by rw [w.other g hg, e₁.gpr]
+  have t₀ := h₁.r9 w hv
+  have fin : ∀ {u : State}, SameX V s₀ u → SameH V s u := fun x =>
+    ⟨fun g hg => (x.gpr g fun c => hg (.tail _ c)).trans (c₀ g fun c => hg (c ▸ .head _)), x.rd.trans (w.rd.trans e₁.rd),
+      x.wr.trans (w.wr.trans e₁.wr), x.syms.trans (w.syms.trans e₁.syms), e₁.frame.trans (by
+        have := x.frame; rwa [c₀ _ (by decide), w.mem] at this)⟩
+  refine WP.mono (first_ok H s₀) fun s₂ ⟨r₂, hh₂, x₂⟩ => ?_
+  refine WP.seq (WP.mono (WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 8 ∧ SameX V s₀ u ∧ Half V (8 - n) u ∧
     u.gpr .rax = BitVec.ofNat 64 (32 * (8 - n)) ∧ ∃ E' L', Ag E E' ∧ St V E' δ u L' ∧
       ∀ i, Before Hv (msg E (L i).m) (L i).m (8 - n) (L' i))
-    (Q := fun u => SameX V s u ∧ ∃ E' L', Ag E E' ∧ St V E' δ u L' ∧ ∀ i, Before Hv (msg E (L i).m) (L i).m 8 (L' i))
-    (fun n u hu => ?_) 8 s₂ ⟨by decide, Nat.le_refl _, e₁.x.trans (r₂.x V), hh₂, x₂, E, _, ⟨fun _ _ => rfl, fun _ => rfl⟩, r₂.st h₁,
+    (Q := fun u => SameX V s₀ u ∧ ∃ E' L', Ag E E' ∧ St V E' δ u L' ∧ ∀ i, Before Hv (msg E (L i).m) (L i).m 8 (L' i))
+    (fun n u hu => ?_) 8 s₂ ⟨by decide, Nat.le_refl _, r₂.x V, hh₂, x₂, E, _, ⟨fun _ _ => rfl, fun _ => rfl⟩, r₂.st t₀,
       fun i => ?_⟩) fun s₃ ⟨e₃, E', L', a, h₃, b₃⟩ => ?_)
   · obtain ⟨n₁, n₂, e, hh, hx, E', L', a, hu, b⟩ := hu
-    refine WP.mono (rounds8_ok H a (j := 8 - n) (by omega_using [n₁]) hu hh hx b) fun u' ⟨e', hh', x', z', E'', L'', a', h', b'⟩ => ?_
+    refine WP.mono (rounds8_ok H a (j := 8 - n) (by omega_using [n₁]) hu (by rw [e.gpr _ (by decide), w.gpr, e.syms, w.syms]) hh hx b) fun u' ⟨e', hh', x', z', E'', L'', a', h', b'⟩ => ?_
     by_cases c : n = 1
     · subst c
       exact Or.inl ⟨by rw [Wots4.eval_ne z']; rfl, e.trans e', E'', L'', a', h', b'⟩
@@ -667,8 +697,19 @@ theorem step_vec {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat 
       exact ⟨hh', x', E'', L'', a', h', b'⟩
   · obtain ⟨w, v, m⟩ := message_sem E (L i) Hv hm
     exact ⟨v, fun i h₁ h₂ => w i (Nat.zero_le _) (Or.inr (by omega_using [h₂])), m⟩
-  · rw [WP.block_append_iff]
-    refine WP.mono (run_ok H _ h₃ final_wf (Or.inr final_abs) (n := 0)) fun s₄ ⟨e₄, h₄⟩ =>
-      k s₄ E' _ (e₃.trans e₄.x) a h₄ fun j => step_sem a hm (b₃ j)
+  · rw [final_code]
+    refine WP.mono (run_ok H _ h₃ finalOps_wf (Or.inr rfl) (n := 0)) fun s₄ ⟨e₄, h₄⟩ => ?_
+    rw [WP.block_append_iff]
+    exact WP.mono (run_ok H _ h₄ hw (Or.inr ha) (n := 0)) fun s₅ ⟨e₅, h₅⟩ =>
+      k s₅ E' L' _ (fin ((e₃.trans e₄.x).trans e₅.x)) a h₅ b₃ fun i => (sem_append ..).symm
+
+/-- The vector code of a step, up to the instructions `is` that end its last block. -/
+theorem step_vec {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {Hv : HashValue}
+    (hm : ∀ k, (h : k < 8) → E.mid k = Hv[k]) {is : List Instr} {Q : State → Prop}
+    (k : ∀ s' E' L', SameH V s s' → Ag E E' → St V E' δ s' L' → (∀ j, Stepped E Hv (L j) (L' j)) → WP isa (.block is) s' Q) :
+    WP isa (.seq V.hash (.block (V.capture ++ is))) s Q := by
+  rw [capture_code]
+  exact hash_vec H h hm captureOps_wf rfl fun s' E' L₁ L' x a t b e =>
+    k s' E' L' x a t fun j => by rw [e j]; exact step_sem a hm (b j)
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

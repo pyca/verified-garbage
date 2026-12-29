@@ -49,7 +49,7 @@ variable {L : VL} {g : Reg → BitVec 64} {m₀ : Mem}
 theorem vrest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
     (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
     (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n)
-    (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {t₂ : State}
+    (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen) {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {t₂ : State}
     (hc₂ : Ctx L g m₀ t₂) (hd₂ : bytesAt t₂.mem (at' L.S Layout.oDigest) p.m = vDigest p L m₀) :
     WP isa (Impl.SlhDsa.X86_64.Verify.verifyTail p f gv) t₂ (TailPost L g m₀ (if vOk p L m₀ then 1 else 0)) := by
   have hsl2 : p.n + p.forsSigLen ≤ L.sigL := by rw [hsl, hp.sigLen]; omega
@@ -57,7 +57,7 @@ theorem vrest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Imp
   refine WP.assoc (WP.seq (WP.mono (fors_ok T4 ht hp hmx hsp hst hL hn hfam hsl2 gv.forsPkName hc₂)
     fun t₃ ⟨hc₃, v0, v1, hm₃⟩ => ?_))
   refine WP.seq (WP.mono (start_ok hp hL hc₃ v0 v1 hm₃) fun t₄ hI₄ => ?_)
-  refine WP.seq (WP.mono (loop_ok T4 ht hp hst hL hn hfam hsl gv (dTree_lt hp _ _) (dLeaf_lt hp _ _) hI₄) fun t₅ hI₅ => ?_)
+  refine WP.seq (WP.mono (loop_ok hp hL hn hfam hsl hV (dTree_lt hp _ _) (dLeaf_lt hp _ _) hI₄) fun t₅ hI₅ => ?_)
   refine WP.seq (WP.mono (cmp_ok hp hI₅.ctx) fun t₆ ⟨hc₆, hz⟩ => ?_)
   refine WP.mono (result_ok hc₆ _ hz) fun t' h => ?_
   have e : decide (bytesAt t₅.mem (at' L.S Layout.oMsg) p.n = bytesAt t₅.mem (at' L.S Layout.oPkRoot) p.n) =
@@ -71,12 +71,12 @@ theorem vrest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Imp
 theorem body_ok {p : Params} (hfs : p.family = .shake) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T4 : Thash4Impl p.family p.n) (ht : f.t4 = T4.code)
     (hp : VPar p) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
     (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (hst : T4.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family)
-    (hsl : L.sigL = p.sigLen) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {u : State} (hu : Pushed L g m₀ u) :
+    (hsl : L.sigL = p.sigLen) {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {u : State} (hu : Pushed L g m₀ u) :
     WP isa (Impl.SlhDsa.X86_64.Verify.verifyBody p f gv) u (TailPost L g m₀ (if vOk p L m₀ then 1 else 0)) := by
   have hsl1 : L.n ≤ L.sigL := by rw [hsl, hp.sigLen, hn]; omega
   unfold Impl.SlhDsa.X86_64.Verify.verifyBody
   refine WP.seq (WP.mono (pro_ok hL hn (hfam.trans hfs) hu) fun t₁ hc₁ => ?_)
   refine WP.seq (WP.mono (hash_ok hL hn hsl1 hp.m64 hc₁) fun t₂ ⟨hc₂, hd₂⟩ => ?_)
-  exact vrest_ok T4 ht hp hmx hsp hst hL hn hfam hsl gv hc₂ (by rw [hd₂, vDigest_shake hfs])
+  exact vrest_ok T4 ht hp hmx hsp hst hL hn hfam hsl hV hc₂ (by rw [hd₂, vDigest_shake hfs])
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

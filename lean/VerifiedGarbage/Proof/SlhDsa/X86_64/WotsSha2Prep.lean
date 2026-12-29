@@ -79,11 +79,11 @@ theorem PI.upd {δ i : Nat} {m₀ : Mem} {u u' : State} (h : PI V hE δ i m₀ u
     (hd : Tmp d) : PI V hE δ i m₀ u' :=
   have g := fun r hr => w.other r (hd.ne r hr)
   ⟨h.base.regs w.mem w.rd w.wr fun r hr => g r (base_sub hr),
-    ⟨h.rdy.hδ, by rw [g _ (by decide), g _ (by decide)]; exact h.rdy.r8, by rw [g _ (by decide), w.syms]; exact h.rdy.r9,
+    ⟨h.rdy.hδ, by rw [g _ (by decide), g _ (by decide)]; exact h.rdy.r8,
       by rw [g _ (by decide), w.wr]; exact h.rdy.scr⟩, by rw [g _ (by decide)]; exact h.r13, by rw [w.mem]; exact h.frame⟩
 
 theorem PI.same (H : Ok V) {δ i : Nat} {m₀ : Mem} {u u' : State} (h : PI V hE δ i m₀ u) (e : Same V u u') : PI V hE δ i m₀ u' :=
-  ⟨e.base H h.rdy h.base, ⟨h.rdy.hδ, by rw [e.gpr]; exact h.rdy.r8, by rw [e.gpr, e.syms]; exact h.rdy.r9,
+  ⟨e.base H h.rdy h.base, ⟨h.rdy.hδ, by rw [e.gpr]; exact h.rdy.r8,
     by rw [e.gpr, e.wr]; exact h.rdy.scr⟩, by rw [e.gpr]; exact h.r13, h.frame.trans (rows_scr H h.rdy h.base.rbx e.frame)⟩
 
 /-- The rows' words. -/
@@ -116,24 +116,21 @@ theorem round64 (x : BitVec 64) (hx : x.toNat + 63 < 2 ^ 64) : ∃ δ < 64,
   omega
 
 theorem rowsAddr_ok {i : Nat} {u : State} (hb : Base hE u) (h13 : u.gpr .r13 = BitVec.ofNat 64 i) :
-    WP isa (.block [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
-      .leaSym .r9 Impl.Sha256.X86_64.ShaNi.kName]) u fun u' => ∃ δ, PI V hE δ i u.mem u' := by
+    WP isa (.block [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64)))]) u fun u' => ∃ δ, PI V hE δ i u.mem u' := by
   have hS := hE.scr_fit
-  refine wp_mov fun u₁ w₁ => wp_addi fun u₂ w₂ => wp_andi fun u₃ w₃ => wp_lea fun u₄ w₄ => WP.block_nil ?_
+  refine wp_mov fun u₁ w₁ => wp_addi fun u₂ w₂ => wp_andi fun u₃ w₃ => WP.block_nil ?_
   obtain ⟨δ, hδ, e⟩ := round64 S (by omega_using [hS])
-  have g : ∀ r, r ≠ .r8 → r ≠ .r9 → u₄.gpr r = u.gpr r := fun r h₁ h₂ => by
-    rw [w₄.other r h₂, w₃.other r h₁, w₂.other r h₁, w₁.other r h₁]
-  have hm : u₄.mem = u.mem := by rw [w₄.mem, w₃.mem, w₂.mem, w₁.mem]
-  have hw : u₄.wr = u.wr := by rw [w₄.wr, w₃.wr, w₂.wr, w₁.wr]
-  have hbx : u₄.gpr .rbx = S := (g _ (by decide) (by decide)).trans hb.rbx
-  refine ⟨δ, hb.regs hm (by rw [w₄.rd, w₃.rd, w₂.rd, w₁.rd]) hw fun r hr => g r ?_ ?_, ⟨hδ, ?_, ?_, ?_⟩,
-    (g _ (by decide) (by decide)).trans h13, by rw [hm]; exact Frame.refl _ _⟩
+  have g : ∀ r, r ≠ .r8 → u₃.gpr r = u.gpr r := fun r h₁ => by
+    rw [w₃.other r h₁, w₂.other r h₁, w₁.other r h₁]
+  have hm : u₃.mem = u.mem := by rw [w₃.mem, w₂.mem, w₁.mem]
+  have hw : u₃.wr = u.wr := by rw [w₃.wr, w₂.wr, w₁.wr]
+  have hbx : u₃.gpr .rbx = S := (g _ (by decide)).trans hb.rbx
+  refine ⟨δ, hb.regs hm (by rw [w₃.rd, w₂.rd, w₁.rd]) hw fun r hr => g r ?_, ⟨hδ, ?_, ?_⟩,
+    (g _ (by decide)).trans h13, by rw [hm]; exact Frame.refl _ _⟩
   · rintro rfl; revert hr; decide
-  · rintro rfl; revert hr; decide
-  · rw [hbx, w₄.other _ (by decide), w₃.gpr, w₂.gpr, w₁.gpr, hb.rbx]; exact e
-  · rw [w₄.gpr, w₄.syms]
+  · rw [hbx, w₃.gpr, w₂.gpr, w₁.gpr, hb.rbx]; exact e
   · rw [hbx]
-    have := hE.inScr (s := u₄) (by rw [hw, hb.wr]) (o := 0) (n := 1632) (by decide)
+    have := hE.inScr (s := u₃) (by rw [hw, hb.wr]) (o := 0) (n := 1632) (by decide)
     rwa [show at' S 0 = S from BitVec.add_zero _] at this
 
 /-! ## The bytes in memory -/

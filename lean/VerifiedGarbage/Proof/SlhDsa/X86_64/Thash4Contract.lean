@@ -229,11 +229,12 @@ def thash4Changes (n stack : Nat) (s : State) : List Region :=
     [⟨s.gpr .r8, 1600⟩, ⟨s.gpr .r8 + BitVec.ofNat 64 2368, workLen - 2368⟩, below (s.gpr .rsp) stack]
 
 /-- The contract of `thash4` of the family `F` for outputs of `n` bytes,
-whose calls take at most `stack` bytes below the stack pointer. -/
-def thash4Contract (F : Thash4Fam) (n stack : Nat) : Contract isa where
+whose calls take at most `stack` bytes below the stack pointer; with `K < 4`,
+of a function that promises only the first `K` lanes' outputs (`thash1`). -/
+def thash4Contract (F : Thash4Fam) (n stack : Nat) (K : Nat := 4) : Contract isa where
   pre := Thash4Pre F n stack
   post s s' :=
-    (∀ pk, F.Tab pk s.mem (s.gpr .r8) → ∀ k < 4, bytesAt s'.mem (outAt s k) n = F.th pk (msg s k) n) ∧
+    (∀ pk, F.Tab pk s.mem (s.gpr .r8) → ∀ k < K, bytesAt s'.mem (outAt s k) n = F.th pk (msg s k) n) ∧
       Frame (thash4Changes n stack s) s.mem s'.mem
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp

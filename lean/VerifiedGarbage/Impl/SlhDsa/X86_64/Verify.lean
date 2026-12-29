@@ -19,10 +19,11 @@ Every input of verification is public, so its code may branch on them.
 * `xmssPk(scratch = rdi, idx = rsi, sig = rdx)` writes the root the XMSS
   signature at `sig` of the `n` bytes at `oMsg` by the key pair `idx` gives
   (`xmss_pkFromSig`, Algorithm 11) to `oMsg`: the digits of
-  `msg` (`Xmss.digits`), the ends of its WOTS⁺ chains four at a time (a last
-  group repeats the last chain), each lane running from step `digit` to 14,
-  its value put back after every earlier step of the group (`wots_pkFromSig`,
-  Algorithm 8); `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
+  `msg` (`Xmss.digits`), the ends of its WOTS⁺ chains, by `wotsChains`, which
+  takes them four at a time (a last group repeats the last chain), each lane
+  running from step `digit` to 14, its value put back after every earlier step
+  of the group (`wots_pkFromSig`, Algorithm 8), or by an implementation's own
+  code; `T_len` of them in lane 0 of `B`; then `h′` `H`s up the
   authentication path, in lane 0 of `A`.
 * `verify(pk = rdi, msg = rsi, msg_len = rdx, ctx = rcx, ctx_len = r8,
   sig = r9, sig_len = [rsp + 8], scratch = [rsp + 16]) -> eax` (`slh_verify`,
@@ -48,6 +49,21 @@ open VG.Spec.SlhDsa (Params)
 open VG.Impl.SlhDsa.X86_64.Shake (Fns stk Arg callA hashM' parseIdx treeLanes seedLanes xmssCode layout)
 
 variable (p : Params) (f : Fns)
+
+/-! ## The functions -/
+
+/-- What verification uses besides `Fns`: the names of its own functions,
+the tweakable hash of one lane that `xmssPk` calls where it needs no more
+(`t1`, by `thash4`'s contract but for the other lanes' outputs), and the code of the
+WOTS⁺ chains, `wotsChains` or an implementation's own. -/
+structure VFns where
+  forsPkName : String
+  xmssPkName : String
+  t1name : String
+  t1 : Prog isa
+  chains : Prog isa
+
+variable (g : VFns)
 
 /-! ## `forsPk` -/
 
@@ -222,13 +238,16 @@ def chainRest : Prog isa :=
 `chainRest`. -/
 def chainGroup : Prog isa := .seq (.block (groupChains p)) (chainRest p f)
 
+/-- The ends of the chains to lane 0 of `B`, four chains at a time with `thash4`. -/
+def wotsChains : Prog isa := .seq (permTable p) (.loop (chainGroup p f) .b)
+
 /-- The WOTS⁺ public key, `T_len` of the ends in lane 0 of `B` (type
 `WOTS_PK`, key pair `idx`), to lane 0 of `A`'s message. -/
 def wotsPk : Prog isa :=
   .seq (.block (setField .rbx (Layout.laneB 0 + (layout p).adrsOff + 16) 1 ++
       setFieldR .rbx (Layout.laneB 0 + (layout p).adrsOff + 20) .r12 ++
       setField .rbx (Layout.laneB 0 + (layout p).adrsOff + 24) 0 ++ setField .rbx (Layout.laneB 0 + (layout p).adrsOff + 28) 0))
-    (.seq (thashCall (layout p) f.t4name f.t4 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
+    (.seq (thashCall (layout p) g.t1name g.t1 Layout.oB Layout.strideB (p.n + 32 + p.len * p.n))
       (.block (copyWords .rbx (Layout.laneA 0 + (layout p).msgOff) .rbx (Layout.laneB 0 + (layout p).msgOff) (p.n / 8))))
 
 /-- Height `z` (variable 3) of the path, in lane 0 of `A`: the node and the
@@ -247,35 +266,31 @@ def pathBody : Prog isa :=
           [.mov .r10 (.mem (xv 3)), .alu .add .r10 (.imm 1)] ++ setFieldR .rbx (Layout.laneA 0 + (layout p).adrsOff + 24) .r10 ++
           [.mov .rcx (.reg .r10), .mov .r11 (.reg .r12), .shiftCl .shr .r11] ++
           setFieldR .rbx (Layout.laneA 0 + (layout p).adrsOff + 28) .r11))
-        (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
+        (.seq (thashCall (layout p) g.t1name g.t1 Layout.oA Layout.strideA (3 * p.n + 32))
           (.block [.mov .rax (.mem (xv 3)), .alu .add .rax (.imm 1), .store (xv 3) .rax,
             .alu .cmp .rax (.imm (BitVec.ofNat 32 p.hp))]))))
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
   .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.mov32 .rax (.imm 0), .store (xv 0) .rax])))
-    (.seq (permTable p) (.seq (.loop (chainGroup p f) .b)
-      (.seq (wotsPk p f)
+    (.seq g.chains
+      (.seq (wotsPk p g)
         (.seq (.block [.mov32 .rax (.imm 0), .store (xv 3) .rax])
-          (.seq (.loop (pathBody p f) .ne)
-            (.block (copyWords .r14 0 .rbx (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++ restoreRegs 1)))))))
+          (.seq (.loop (pathBody p g) .ne)
+            (.block (copyWords .r14 0 .rbx (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++ restoreRegs 1))))))
 
 end Xmss
 
 /-! ## `verify` -/
 
-/-- The internal functions `verify` calls besides `Fns`'s. -/
-structure VFns where
-  forsPkName : String
-  xmssPkName : String
-
-/-- Their names for the parameter set named `set` (`128s`, …) and the
-variant of `thash4` whose suffix is `sfx`, as `Shake.Fns.ofVariant`'s. -/
+/-- The names for the parameter set named `set` and the variant of `thash4`
+whose suffix is `sfx`, as `Shake.Fns.ofVariant`'s, over `thash4` alone. -/
 def VFns.ofVariant (set sfx : String) : VFns where
   forsPkName := s!"vg_slhdsa_shake_forspk_{set}{sfx}"
   xmssPkName := s!"vg_slhdsa_shake_xmsspk_{set}{sfx}"
-
-variable (g : VFns)
+  t1name := f.t4name
+  t1 := f.t4
+  chains := wotsChains p f
 
 open VG.Impl.SlhDsa.X86_64.Shake (fScr fCtx fCtxLen fLen fMsg fKey fHdr oKgSave kgSave kgRestore)
 
@@ -304,7 +319,7 @@ indices, setting ZF after the last. -/
 def layerBody : Prog isa :=
   .seq (.block ([.mov .r10 (.mem (vvar 2)), .mov .r9 (.mem (vvar 0))] ++ treeLanes p .r10 .r9 ++
       [.mov .rdi (.reg .rbx), .mov .rsi (.mem (vvar 1)), .mov .rdx (.mem (vvar 3))]))
-    (.seq (.call g.xmssPkName (xmssPk p f))
+    (.seq (.call g.xmssPkName (xmssPk p g))
       (.block [.mov .rax (.mem (vvar 3)), .alu .add .rax (.imm (BitVec.ofNat 32 p.xmssSigLen)), .store (vvar 3) .rax,
         .mov .rax (.mem (vvar 0)), .mov .rcx (.reg .rax), .alu .and .rcx (.imm (BitVec.ofNat 32 (2 ^ p.hp - 1))),
         .store (vvar 1) .rcx, .shift .shr .rax p.hp, .store (vvar 0) .rax,
@@ -321,7 +336,7 @@ def verifyTail : Prog isa :=
     (.seq (.call g.forsPkName (forsPk p f))
       (.seq (.block [.mov32 .rax (.imm 0), .store (vvar 2) .rax, .mov .rax (.mem (stk fVSig)),
           .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (vvar 3) .rax])
-        (.seq (.loop (layerBody p f g) .ne)
+        (.seq (.loop (layerBody p g) .ne)
           (.seq (.block (.mov32 .rax (.imm 0) :: (List.range (p.n / 8)).flatMap (fun w =>
                 [.mov .rcx (.mem (at_ .rbx (Layout.oMsg + 8 * w))), .alu .xor .rcx (.mem (at_ .rbx (Layout.oPkRoot + 8 * w))),
                   .alu .or .rax (.reg .rcx)]) ++ [.alu .test .rax (.reg .rax)]))

@@ -3,6 +3,7 @@ module
 -- separate module: the blocks of `forsPk`, a stage of its proof rebuilt only when it changes
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkXmss
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkChain
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCorrect

@@ -37,11 +37,10 @@ def rowW (V : Vec) (b : Addr) (m : Mem) (r j : Nat) : Word := m.readW (b + BitVe
 structure Rdy (V : Vec) (δ : Nat) (s : State) : Prop where
   hδ : δ < 64
   r8 : s.gpr .r8 = s.gpr .rbx + BitVec.ofNat 64 δ
-  r9 : s.gpr .r9 = s.syms Impl.Sha256.X86_64.ShaNi.kName
   scr : InRegions s.wr (s.gpr .rbx) 1632
 
-theorem Rdy.of {V : Vec} {δ : Nat} {s s' : State} (h : Rdy V δ s) (hg : s'.gpr = s.gpr) (hy : s'.syms = s.syms) (hw : s'.wr = s.wr) :
-    Rdy V δ s' := ⟨h.hδ, by rw [hg]; exact h.r8, by rw [hg, hy]; exact h.r9, by rw [hg, hw]; exact h.scr⟩
+theorem Rdy.of {V : Vec} {δ : Nat} {s s' : State} (h : Rdy V δ s) (hg : s'.gpr = s.gpr) (hw : s'.wr = s.wr) :
+    Rdy V δ s' := ⟨h.hδ, by rw [hg]; exact h.r8, by rw [hg, hw]; exact h.scr⟩
 
 theorem inRegions_sub {rs : List Region} {a : Addr} {n o k : Nat} (h : InRegions rs a n) (ho : o + k ≤ n) (hn : n < 2 ^ 64) :
     InRegions rs (a + BitVec.ofNat 64 o) k := by
@@ -79,7 +78,7 @@ theorem Same.trans {V : Vec} {s s' s'' : State} (h : Same V s s') (h' : Same V s
   ⟨h'.gpr.trans h.gpr, h'.rd.trans h.rd, h'.wr.trans h.wr, h'.syms.trans h.syms,
     h.frame.trans (by have := h'.frame; rwa [h.gpr] at this)⟩
 
-theorem Rdy.same {V : Vec} {δ : Nat} {s s' : State} (h : Rdy V δ s) (e : Same V s s') : Rdy V δ s' := h.of e.gpr e.syms e.wr
+theorem Rdy.same {V : Vec} {δ : Nat} {s s' : State} (h : Rdy V δ s) (e : Same V s s') : Rdy V δ s' := h.of e.gpr e.wr
 
 /-! ## One lane -/
 
@@ -198,7 +197,7 @@ structure St (V : Vec) (E : Env) (δ : Nat) (s : State) (L : Nat → Lane) : Pro
 theorem St.reg {V : Vec} {E : Env} {δ : Nat} {s s' : State} {L : Nat → Lane} (h : St V E δ s L) {d : XReg} {f g : Nat → Word}
     (u : VU (4 * V.G) s s' d f) (e : ∀ j < 4 * V.G, f j = g j) :
     Same V s s' ∧ St V E δ s' fun j => ⟨upd (L j).x d (g j), (L j).m⟩ := by
-  refine ⟨⟨u.gpr, u.rd, u.wr, u.syms, by rw [u.mem]; exact Frame.refl _ _⟩, h.toRdy.of u.gpr u.syms u.wr, fun r hr j hj => ?_,
+  refine ⟨⟨u.gpr, u.rd, u.wr, u.syms, by rw [u.mem]; exact Frame.refl _ _⟩, h.toRdy.of u.gpr u.wr, fun r hr j hj => ?_,
     by rw [u.gpr, u.mem]; exact h.m, by rw [u.gpr, u.mem]; exact h.sh, by rw [u.gpr, u.mem]; exact h.mid⟩
   by_cases c : r = d
   · subst c; rw [u.val j hj, e j hj]; exact (ite_eq_left rfl).symm
@@ -246,7 +245,7 @@ theorem St.store {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat 
       exact Offset.sep (s.gpr .r8) (d := V.at r 0) (n := V.rb) (e := o) (k := 4) (by omega_using [hs]) (by omega_using [hG, hb])
         (by omega_using [ho]) _ (by simp only [Region.Contains] at hc; exact hc) (by
           rw [Mem.sub_ofNat_toNat _ (by omega_using [hi])]; exact hi)
-  refine ⟨⟨u.gpr, u.rd, u.wr, u.syms, hf'⟩, h.toRdy.of u.gpr u.syms u.wr, fun q hq j hj => by rw [u.vec q j hj]; exact h.x q hq j hj,
+  refine ⟨⟨u.gpr, u.rd, u.wr, u.syms, hf'⟩, h.toRdy.of u.gpr u.wr, fun q hq j hj => by rw [u.vec q j hj]; exact h.x q hq j hj,
     fun q hq j hj => ?_, fun k hk => ?_, fun k hk => ?_⟩
   · rw [u.gpr]
     show _ = if q = r then _ else _

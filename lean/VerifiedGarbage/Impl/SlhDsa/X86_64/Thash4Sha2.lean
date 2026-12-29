@@ -170,4 +170,18 @@ def args2 : List Instr :=
 def pairStep (name : String) (code : Prog isa) : Prog isa :=
   .seq (.block args2) (.call name code)
 
+/-! ## One lane
+
+`thash1`, with `thash4`'s arguments and working space, does what it does for
+lane 0 and leaves the others as they are. -/
+
+/-- One call of the compression function `code` named `name`, for lane 0. -/
+def oneStep (name : String) (code : Prog isa) : Prog isa :=
+  .seq (.block (args1 oSt0 oBuf0)) (.seq (.call name code)
+    (.block [.mov .rbx (.reg .rcx), .alu .sub .rbx (.imm (BitVec.ofNat 32 oScr))]))
+
+/-- `thash1` with the compression step `step`. -/
+def thash1 (step : Prog isa) : Prog isa :=
+  .seq (.block pro) (.seq (build .r12 oSt0 oBuf0) (.seq step (.block (out .r12 oSt0 ++ epi))))
+
 end VG.Impl.SlhDsa.X86_64.Thash4Sha2

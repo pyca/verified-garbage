@@ -27,22 +27,32 @@ open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Spec.SlhDsa
 
 /-- The verification functions of the shared code. -/
-abbrev vfns (set : String) : Impl.SlhDsa.X86_64.Verify.VFns := Impl.SlhDsa.X86_64.Verify.VFns.ofVariant set ""
+abbrev vfns {p : Params} (V : ShakeImpl p) (set : String) : Impl.SlhDsa.X86_64.Verify.VFns :=
+  Impl.SlhDsa.X86_64.Verify.VFns.ofVariant p (fnsOf V set) set ""
+
+/-- They are what `xmssPk`'s proofs need. -/
+def vfns_ok {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (set : String) {st : Nat} (hst : 32 ≤ st)
+    (hs63 : st < 2 ^ 63) : XmssCT.PkFns p st (vfns V set) where
+  T := V.T.one
+  ht := rfl
+  hst := by have := V.T.stack_le; show V.T.stack + 16 ≤ st; omega
+  chains := XmssCT.chains4_ok V.T rfl hp.par.n (len_eq p hp.par.w4 hp.par.n) (FamOk.of_fam7 hp.par.fam)
+    (by have := V.T.stack_le; omega) hs63
 
 theorem verify_side {p : Params} (V : ShakeImpl p) (set : String) {a : Prog isa}
     (ha : stubCallee a VecLevel.sse.level (fun _ => 16) 112 = true)
-    (hf : Fill V.T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns set))) :
-    calleeSide (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns set)) V.T.level.level 112 = true :=
+    (hf : Fill V.T.level.level (fun _ => 16) a (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns V set))) :
+    calleeSide (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns V set)) V.T.level.level 112 = true :=
   calleeSide_of_fill hf (by cases V.T.level <;> decide) ha
 
 theorem verify_scrubbed_of {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (module name set : String)
-    (hside : calleeSide (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns set)) V.T.level.level 112 = true) :
+    (hside : calleeSide (Impl.SlhDsa.X86_64.Verify.verify p (fnsOf V set) (vfns V set)) V.T.level.level 112 = true) :
     VerifiedScrubbed target (Impl.SlhDsa.X86_64.Shared.verify V.T.level p (fnsOf V set) set)
       ((verifyApi p module name).contract (X86_64.abi.withFns [t4Name p.n V.T.sfx]) 160) 32 :=
   goVerifiedScrubbedSlottedG (sig := verifySig p) (stack := 112) (bytes := 24) V.T.level
-    (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (vfns set) (st := 32) (by have := V.T.stack_le; omega)
+    (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (hV := vfns_ok hp V set (by decide) (by decide)) (st := 32) (by have := V.T.stack_le; omega)
       (by decide))
-    (slotC_slotted (m := 2) _ 0) (VerifyTop.verify_spSafe hp V.T rfl _) hside
+    (slotC_slotted (m := 2) _ 0) (VerifyTop.verify_spSafe hp V.T rfl (vfns_ok hp V set (st := 32) (by decide) (by decide))) hside
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 1) ≤ 24 ∧ 24 < 4096 ∧ 24 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
@@ -63,7 +73,7 @@ theorem verify_scrubbed_of {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) 
     (fun vs m m₁ m₂ r hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
-    (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (vfns set) (st := 80) (by have := V.T.stack_le; omega)
+    (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (hV := vfns_ok hp V set (by decide) (by decide)) (st := 80) (by have := V.T.stack_le; omega)
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
@@ -94,7 +104,7 @@ theorem verify_scrubbed {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (mo
 theorem verify_spSafe {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) (set : String) :
     (Impl.SlhDsa.X86_64.Shared.verify V.T.level p (fnsOf V set) set).all (fun i => !isa.writesSp i) = true :=
   goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotC_slotted (m := 2) _ 0).all (fun _ => rfl)
-    (VerifyTop.verify_spSafe hp V.T rfl _)))
+    (VerifyTop.verify_spSafe hp V.T rfl (vfns_ok hp V set (st := 32) (by decide) (by decide)))))
 
 /-! The parameter sets, as their registrations name them. -/
 

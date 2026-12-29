@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Impl
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Verified
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Seq
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2One
 public import VerifiedGarbage.Proof.Variants.Sha256Compress.X86_64
 import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Lit
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Impls
@@ -29,9 +30,9 @@ compression function of the SHA extensions (`shani16`).
 namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
 
 open VG VG.X86_64
-open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 seqStep)
+open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 seqStep thash1 oneStep)
 open VG.Impl.Sha256.X86_64.Stream (Callee)
-open VG.Proof.SlhDsa.X86_64 (sha2Fam thash4Contract Thash4Impl nosp_of)
+open VG.Proof.SlhDsa.X86_64 (sha2Fam thash4Contract Thash4Impl Thash1Impl nosp_of)
 open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀)
 
 theorem seqScalar_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
@@ -56,7 +57,7 @@ def base16 : Thash4Impl .sha2 16 :=
       Proof.Variants.Sha256Compress.X86_64.scalar.okS) seqScalar_mx seqScalar_ct,
     nosp_of seqScalar_keeps, by rw [seqScalar_depth], by decide, seqScalar_mx, .sse,
     by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.seqScalar
-      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide)⟩
+      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
 
 theorem seqShaNi_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
     (thash4 (seqStep Callee.shani.name Callee.shani.code)) :=
@@ -80,6 +81,52 @@ def shani16 : Thash4Impl .sha2 16 :=
       Proof.Variants.Sha256Compress.X86_64.shaNi.okS) seqShaNi_mx seqShaNi_ct,
     nosp_of seqShaNi_keeps, by rw [seqShaNi_depth], by decide, seqShaNi_mx, .sse,
     by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.seqShaNi
-      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide)⟩
+      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
+
+theorem oneScalar_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
+    (thash1 (oneStep Callee.scalar.name Callee.scalar.code)) :=
+  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+
+theorem oneScalar_mx : (thash1 (oneStep Callee.scalar.name Callee.scalar.code)).allInstrs
+    (fun i => !loadsMxcsr i) = true := by
+  change Thash4Sha2Lit.oneScalar.allInstrs _ = true; lit_decide
+
+theorem oneScalar_keeps : ((instrs (thash1 (oneStep Callee.scalar.name Callee.scalar.code))).all
+    fun i => !Taint.clobbers i .rsp) = true := by
+  rw [← Code.allInstrs_eq]; change Thash4Sha2Lit.oneScalar.allInstrs _ = true; lit_decide
+
+theorem oneScalar_depth : (thash1 (oneStep Callee.scalar.name Callee.scalar.code)).depth = 1 := by
+  change Thash4Sha2Lit.oneScalar.depth = 1; lit_decide
+
+/-- `thash1` with the scalar compression function. -/
+def one16 : Thash1Impl .sha2 16 :=
+  ⟨"", thash1 (oneStep Callee.scalar.name Callee.scalar.code), 8,
+    one_verified (so := 112) (by decide) Proof.Variants.Sha256Compress.X86_64.scalar.okS oneScalar_mx oneScalar_ct,
+    nosp_of oneScalar_keeps, by rw [oneScalar_depth], by decide, oneScalar_mx, .sse,
+    by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.oneScalar
+      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
+
+theorem oneShaNi_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
+    (thash1 (oneStep Callee.shani.name Callee.shani.code)) :=
+  VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
+
+theorem oneShaNi_mx : (thash1 (oneStep Callee.shani.name Callee.shani.code)).allInstrs
+    (fun i => !loadsMxcsr i) = true := by
+  change Thash4Sha2Lit.oneShaNi.allInstrs _ = true; lit_decide
+
+theorem oneShaNi_keeps : ((instrs (thash1 (oneStep Callee.shani.name Callee.shani.code))).all
+    fun i => !Taint.clobbers i .rsp) = true := by
+  rw [← Code.allInstrs_eq]; change Thash4Sha2Lit.oneShaNi.allInstrs _ = true; lit_decide
+
+theorem oneShaNi_depth : (thash1 (oneStep Callee.shani.name Callee.shani.code)).depth = 1 := by
+  change Thash4Sha2Lit.oneShaNi.depth = 1; lit_decide
+
+/-- `thash1` with the compression function of the SHA extensions. -/
+def oneShani16 : Thash1Impl .sha2 16 :=
+  ⟨"_shani", thash1 (oneStep Callee.shani.name Callee.shani.code), 8,
+    one_verified (so := 0) (by decide) Proof.Variants.Sha256Compress.X86_64.shaNi.okS oneShaNi_mx oneShaNi_ct,
+    nosp_of oneShaNi_keeps, by rw [oneShaNi_depth], by decide, oneShaNi_mx, .sse,
+    by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.oneShaNi
+      (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
 
 end VG.Proof.SlhDsa.X86_64.Thash4Sha2

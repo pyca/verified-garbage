@@ -21,35 +21,33 @@ open VG.Spec.SlhDsa
 of its own code. -/
 theorem verify_all {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} {gv : Impl.SlhDsa.X86_64.Verify.VFns}
     (P : Instr → Bool) (hT : ∀ i ∈ instrs f.t4, P i = true)
-    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } gv), P i = true) :
+    (hT1 : ∀ i ∈ instrs gv.t1, P i = true) (hC : ∀ i ∈ instrs gv.chains, P i = true)
+    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } { gv with t1 := .block [], chains := .block [] }), P i = true) :
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p f gv), P i = true := by
-  rw [← List.all_eq_true] at hT hB ⊢
+  rw [← List.all_eq_true] at hT hT1 hC hB ⊢
   simp only [Impl.SlhDsa.X86_64.Verify.verify, Impl.SlhDsa.X86_64.Verify.verifyWith,
     Impl.SlhDsa.X86_64.Verify.verifyBody, Impl.SlhDsa.X86_64.Verify.verifyTail,
     Impl.SlhDsa.X86_64.Verify.layerBody, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
     Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
-    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
-    Impl.SlhDsa.X86_64.Verify.chainRest,
-    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
-    Impl.SlhDsa.X86_64.thashCall, instrs, List.all_append, List.all_cons, List.all_nil, Bool.and_true,
+    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
+    Impl.SlhDsa.X86_64.thashCall, instrs, List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.true_and,
     Bool.and_eq_true] at hB ⊢
-  simp only [hT, and_true]
+  simp only [hT, hT1, hC, true_and, and_true]
   exact hB
 
 /-- `Code.all` of `verify`, from `thash4`'s and its own code's. -/
 theorem verify_codeAll {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} {gv : Impl.SlhDsa.X86_64.Verify.VFns}
-    (P : Instr → Bool) (hT : f.t4.all P = true)
-    (hB : (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } gv).all P = true) :
+    (P : Instr → Bool) (hT : f.t4.all P = true) (hT1 : gv.t1.all P = true) (hC : gv.chains.all P = true)
+    (hB : (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } { gv with t1 := .block [], chains := .block [] }).all P = true) :
     (Impl.SlhDsa.X86_64.Verify.verify p f gv).all P = true := by
   simp only [Impl.SlhDsa.X86_64.Verify.verify, Impl.SlhDsa.X86_64.Verify.verifyWith,
     Impl.SlhDsa.X86_64.Verify.verifyBody, Impl.SlhDsa.X86_64.Verify.verifyTail,
     Impl.SlhDsa.X86_64.Verify.layerBody, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
     Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
-    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
-    Impl.SlhDsa.X86_64.Verify.chainRest,
-    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
-    Impl.SlhDsa.X86_64.thashCall, Code.all, List.all_nil, Bool.and_true, Bool.and_eq_true] at hB ⊢
-  simp only [hT, and_true]
+    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
+    Impl.SlhDsa.X86_64.thashCall, Code.all, List.all_nil, Bool.and_true, Bool.true_and,
+    Bool.and_eq_true] at hB ⊢
+  simp only [hT, hT1, hC, true_and, and_true]
   exact hB
 
 section
@@ -73,13 +71,13 @@ variable {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} {gv : Impl.
 include hS
 
 theorem verify_own_nm :
-    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } gv), (!loadsMxcsr i) = true := by
+    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } { gv with t1 := .block [], chains := .block [] }), (!loadsMxcsr i) = true := by
   apply List.all_eq_true.mp
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
 /-- No instruction of `verify`'s own code writes `rsp`, but as the push and pop of its frame. -/
 theorem verify_own_wsp :
-    (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } gv).all (fun i => !isa.writesSp i) = true := by
+    (Impl.SlhDsa.X86_64.Verify.verify p { f with t4 := .block [] } { gv with t1 := .block [], chains := .block [] }).all (fun i => !isa.writesSp i) = true := by
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
 end
@@ -96,11 +94,13 @@ theorem forsPk_nm_of (hS : S7 p) : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allIns
 theorem forsPk_sp_of (hS : S7 p) : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f) :=
   forsPk_nosp (by rw [ht]; exact T.nosp) (fors_own_sp hS)
 
-theorem verify_nm (hS : S6 p) (gv : Impl.SlhDsa.X86_64.Verify.VFns) :
+theorem verify_nm (hS : S6 p) {gv : Impl.SlhDsa.X86_64.Verify.VFns} {st : Nat} (hV : XmssCT.PkFns p st gv) :
     (Impl.SlhDsa.X86_64.Verify.verify p f gv).allInstrs (fun i => !loadsMxcsr i) = true := by
   have h := T.nomx
-  rw [Code.allInstrs_eq, List.all_eq_true] at h ⊢
-  exact verify_all _ (by rw [ht]; exact h) (verify_own_nm hS)
+  have h₁ := hV.T.nomx
+  have h₂ := hV.chains.nomx
+  rw [Code.allInstrs_eq, List.all_eq_true] at h h₁ h₂ ⊢
+  exact verify_all _ (by rw [ht]; exact h) (by rw [hV.ht]; exact h₁) h₂ (verify_own_nm hS)
 
 end
 
@@ -167,15 +167,15 @@ theorem vSat_pre {p : Params} (hpk : p.pkLen ≤ 64) {st : Nat} (hst62 : st < 2 
 implementation `T` of `thash4`, whose calls take `st` bytes of stack, meets
 `verifyContract` in constant time. -/
 theorem verify_verified {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat} (hst : T.stack + 16 ≤ st)
+    (ht : f.t4 = T.code) {gv : Impl.SlhDsa.X86_64.Verify.VFns} {st : Nat} (hV : XmssCT.PkFns p st gv) (hst : T.stack + 16 ≤ st)
     (hst62 : st < 2 ^ 62) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Verify.verify p f gv) (verifyContract p X86_64.abi (st + 80)) := by
   have hp := hS.par
   have hmx := forsPk_nm_of T ht hS.s7
   have hsp := forsPk_sp_of T ht hS.s7
-  refine ⟨fun s h => ?_, verify_ct hS T ht hmx hsp gv hst hst62, ⟨vSat p, vSat_pre (by rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) hst62⟩⟩
-  obtain ⟨t, s', e, gp, hr⟩ := verify_wp hS.shake T ht hp hmx hsp gv hst hst62 (vPre_of h)
-  refine ⟨t, s', e, abiPreserved_of_exec (verify_nm T ht hS gv) e gp, ?_⟩
+  refine ⟨fun s h => ?_, verify_ct hS T ht hmx hsp hV hst hst62, ⟨vSat p, vSat_pre (by rcases hS with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) hst62⟩⟩
+  obtain ⟨t, s', e, gp, hr⟩ := verify_wp hS.shake T ht hp hmx hsp hV hst hst62 (vPre_of h)
+  refine ⟨t, s', e, abiPreserved_of_exec (verify_nm T ht hS hV) e gp, ?_⟩
   rw [show st + 80 = (st + 79) + 1 from rfl]
   sig_post [verifyContract, verifySig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   exact hr

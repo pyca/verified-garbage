@@ -55,10 +55,6 @@ theorem setw_ofNat32 {x : Nat} (hx : x < 2 ^ 32) : (BitVec.ofNat 32 x).setWidth 
   apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_setWidth, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt (show x < 2 ^ 64 by omega)]
 
-theorem oVar10 : Layout.oVar 1 0 = 2576 := rfl
-theorem oVar11 : Layout.oVar 1 1 = 2584 := rfl
-theorem oVar12 : Layout.oVar 1 2 = 2592 := rfl
-theorem oDigits_eq : Layout.oDigits = 30368 := rfl
 
 /-- The lanes' chains `cg k` in variables `4 + k`. -/
 def VC (S : Addr) (cg : Nat → Nat) (m : Mem) : Prop :=
@@ -499,12 +495,6 @@ theorem hash28_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {j : Na
     rw [← u₀.mem]
     exact (f₁.frame.sub (hs 0 (by decide))).trans ((f₂.frame.sub (hs 1 (by decide))).trans
       ((f₃.frame.sub (hs 2 (by decide))).trans (f₄.frame.sub (hs 3 (by decide)))))
-
-/-- A byte outside a frame's regions is unchanged. -/
-theorem frame_at {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {x : Addr}
-    (hd : ∀ r ∈ rs, Region.Disjoint ⟨x, 1⟩ r) : m' x = m x := by
-  have e := hf.bytes (R := ⟨x, 1⟩) hd (show 1 ≤ 2 ^ 64 by decide) (i := 0) (show 0 < 1 by decide)
-  simpa using e
 
 theorem F_fam {p : Params} (hf : FamOk p) {pk : List Byte} {a : Adrs} (M : List Byte) (hpk : pk.length = p.n)
     (ha : a.length = 32) : F p pk a M = (famOf p).th pk (pk ++ a ++ M) p.n :=

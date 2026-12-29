@@ -8,9 +8,8 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
 /-!
 # SLH-DSA on x86-64: `xmssPk`'s calling-convention facts
 
-`xmssPk` never writes `rsp` itself (`xmssPk_nosp`), never loads MXCSR but
-in its callees (`xmssPk_nm`), its depth of calls is one more than
-`thash4`'s (`xmssPk_depth`), and from its precondition it runs to its
+`xmssPk` never writes `rsp` itself (`xmssPk_nosp`), its depth of calls comes
+from its callees' (`xmssPk_depth`), and from its precondition it runs to its
 postcondition, keeping the calling convention (`xmssPk_correct`).
 -/
 
@@ -23,54 +22,49 @@ open VG.Impl.SlhDsa.X86_64 (Layout)
 open VG.Spec.Sha3 (bytesAt)
 open VG.Spec.SlhDsa
 
-/-- A property of every instruction of `xmssPk`, from those of `thash4` and
-of its own blocks. -/
-theorem xmssPk_all {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (P : Instr → Bool)
-    (hT : ∀ i ∈ instrs f.t4, P i = true)
-    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p { f with t4 := .block [] }), P i = true) :
-    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p f), P i = true := by
+open XmssCT (PkFns)
+
+/-- A property of every instruction of `xmssPk`, from those of the functions
+it calls and of its own blocks. -/
+theorem xmssPk_all {p : Params} {g : Impl.SlhDsa.X86_64.Verify.VFns} (P : Instr → Bool)
+    (hT : ∀ i ∈ instrs g.t1, P i = true) (hC : ∀ i ∈ instrs g.chains, P i = true)
+    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p { g with t1 := .block [], chains := .block [] }), P i = true) :
+    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p g), P i = true := by
   intro i hi
-  simp only [Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
-    Impl.SlhDsa.X86_64.Verify.chainRest,
-    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
-    Impl.SlhDsa.X86_64.thashCall, instrs, List.mem_append, List.not_mem_nil, or_false] at hi hB
-  by_cases h₀ : i ∈ instrs f.t4
+  simp only [Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
+    Impl.SlhDsa.X86_64.thashCall, instrs, List.mem_append, List.not_mem_nil, or_false, false_or] at hi hB
+  by_cases h₀ : i ∈ instrs g.t1
   · exact hT i h₀
-  · simp only [h₀, or_false] at hi
+  by_cases h₁ : i ∈ instrs g.chains
+  · exact hC i h₁
+  · simp only [h₀, h₁, or_false, false_or] at hi
     exact hB i hi
 
-theorem xmssPk_nosp {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hT : NoSp f.t4)
-    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p { f with t4 := .block [] }), (!Taint.clobbers i .rsp) = true) :
-    NoSp (Impl.SlhDsa.X86_64.Verify.xmssPk p f) := fun i hi => by
-  have := xmssPk_all (p := p) (f := f) (fun i => !Taint.clobbers i .rsp) (fun i hi => by simp [hT i hi]) hB i hi
+theorem xmssPk_nosp {p : Params} {g : Impl.SlhDsa.X86_64.Verify.VFns} (hT : NoSp g.t1) (hC : NoSp g.chains)
+    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p { g with t1 := .block [], chains := .block [] }),
+      (!Taint.clobbers i .rsp) = true) :
+    NoSp (Impl.SlhDsa.X86_64.Verify.xmssPk p g) := fun i hi => by
+  have := xmssPk_all (p := p) (g := g) (fun i => !Taint.clobbers i .rsp) (fun i hi => by simp [hT i hi])
+    (fun i hi => by simp [hC i hi]) hB i hi
   simpa using this
 
-theorem xmssPk_nm {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (hT : f.t4.allInstrs (fun i => !loadsMxcsr i) = true)
-    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Verify.xmssPk p { f with t4 := .block [] }), (!loadsMxcsr i) = true) :
-    (Impl.SlhDsa.X86_64.Verify.xmssPk p f).allInstrs (fun i => !loadsMxcsr i) = true := by
-  rw [Code.allInstrs_eq, List.all_eq_true]
-  rw [Code.allInstrs_eq, List.all_eq_true] at hT
-  exact xmssPk_all _ hT hB
-
-theorem xmssPk_depth (p : Params) (f : Impl.SlhDsa.X86_64.Shake.Fns) :
-    (Impl.SlhDsa.X86_64.Verify.xmssPk p f).depth = f.t4.depth + 1 := by
+theorem xmssPk_depth (p : Params) (g : Impl.SlhDsa.X86_64.Verify.VFns) :
+    (Impl.SlhDsa.X86_64.Verify.xmssPk p g).depth = max g.chains.depth (g.t1.depth + 1) := by
   have h₀ : (Impl.SlhDsa.X86_64.Xmss.digits (Impl.SlhDsa.X86_64.Shake.layout p) : Prog isa).depth = 0 := by
     simp [Impl.SlhDsa.X86_64.Xmss.digits, Code.depth]
-  simp [h₀, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
-    Impl.SlhDsa.X86_64.Verify.chainRest, Impl.SlhDsa.X86_64.Verify.permTable, Impl.SlhDsa.X86_64.Verify.permDigit,
-    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.restoreLane, Impl.SlhDsa.X86_64.Verify.wotsPk,
+  simp [h₀, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk,
     Impl.SlhDsa.X86_64.Verify.pathBody, Impl.SlhDsa.X86_64.thashCall, Code.depth]
 
 /-- `xmssPk`, from its precondition: an execution to its postcondition that
 keeps the calling convention. -/
-theorem xmssPk_correct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem xmssPk_correct {p : Params} {g : Impl.SlhDsa.X86_64.Verify.VFns} {stack : Nat} (V : PkFns p stack g)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hw4 : p.lgw = 4)
-    (hhp : 0 < p.hp) (hhp' : p.hp ≤ 32) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
-    (hmx : (Impl.SlhDsa.X86_64.Verify.xmssPk p f).allInstrs (fun i => !loadsMxcsr i) = true) :
-    ∀ s, (xmssPkContract p stack).pre s → ∃ t s', Exec isa (Impl.SlhDsa.X86_64.Verify.xmssPk p f) s t s' ∧
+    (hhp : 0 < p.hp) (hhp' : p.hp ≤ 32) (hs63 : stack < 2 ^ 63)
+    (hmx : (Impl.SlhDsa.X86_64.Verify.xmssPk p g).allInstrs (fun i => !loadsMxcsr i) = true) :
+    ∀ s, (xmssPkContract p stack).pre s → ∃ t s', Exec isa (Impl.SlhDsa.X86_64.Verify.xmssPk p g) s t s' ∧
       abiPreserved s s' ∧ (xmssPkContract p stack).post s s' := by
   intro s h
-  obtain ⟨t, s', he, hcs, hpost⟩ := xmssPk_ok T ht hn hfam hw4 hhp hhp' hst hs63 h
+  obtain ⟨t, s', he, hcs, hpost⟩ := xmssPk_ok V hn hfam hw4 hhp hhp' hs63 h
   refine ⟨t, s', he, abiPreserved_of_exec hmx he ⟨hcs, ?_⟩, hpost⟩
   obtain ⟨R, ⟨pk, a, henv⟩, _⟩ := h
   have hn32 : p.n ≤ 32 := by omega_using [hn]

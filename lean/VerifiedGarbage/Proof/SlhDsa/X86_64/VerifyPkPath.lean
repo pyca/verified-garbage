@@ -93,6 +93,10 @@ theorem frame_byte' {m m' : Mem} {a x : Addr} {l : Nat} (f : Frame [⟨a, l⟩] 
 /-- The offsets in `scratch`: lane 0 of `A`, its address and its message,
 and variable 3 of frame 1. -/
 theorem laneA0 : Layout.laneA 0 = 3296 := rfl
+theorem oDigits_eq : Layout.oDigits = 30368 := rfl
+theorem oVar10 : Layout.oVar 1 0 = 2576 := rfl
+theorem oVar11 : Layout.oVar 1 1 = 2584 := rfl
+theorem oVar12 : Layout.oVar 1 2 = 2592 := rfl
 theorem oVar13 : Layout.oVar 1 3 = 2600 := rfl
 
 /-- The first block of `pathBody` and its choice: with `rbx = S`,
@@ -538,7 +542,7 @@ theorem sub_ch {p : Params} (hn : p.n ≤ 32) (S sp : Addr) (stack : Nat) {o l :
 the node of height `z + 1` there, `H` of the address of height `z + 1` and
 the node and the path's node `z` in the order bit `z` of `idx` says, and
 height `z + 1`, with ZF set when it is `h′`. -/
-theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Verify.VFns} {K : Nat} (T : ThashImpl p.family p.n K) (hK : 0 < K) (ht : f.t1 = T.code)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen : p.len * p.n < 2 ^ 31)
     (hhp : p.hp < 63) {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx z : Nat} {pkSeed a16 : List Byte} (hidx : idx < 2 ^ 32) (hz : z < p.hp)
@@ -590,7 +594,7 @@ theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
   have henv₃ := Env.of_frame hn32 henv (F₃.sub (chFrame_sub p S _ stack)) hstk
   have hw₃ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₃.wr := by rw [w₃, w₂]; exact hw
   rw [ht]
-  refine WP.seq (WP.mono (Levels.t4_ok (p := p) T f.t4name hn hst hs63 hb₃ hw₃ hS (by rw [hsp₃]; exact hstk)
+  refine WP.seq (WP.mono (Levels.t4_ok (p := p) T f.t1name hn hst hs63 hb₃ hw₃ hS (by rw [hsp₃]; exact hstk)
     henv₃.rc hfam.lenH) fun s₄ ⟨r₄, w₄, g₄, _, o₄, fr₄⟩ => ?_)
   have hb₄ : s₄.gpr .rbx = S := by rw [g₄ _ (by decide), hb₃]
   have hsp₄ : s₄.gpr .rsp = s.gpr .rsp := by rw [g₄ _ (by decide), hsp₃]
@@ -629,7 +633,7 @@ theorem pathBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
   · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hne r hr
     rw [g₈, g₇, u₆.other _ h₁, u₅.other _ h₁, g₄ r hr, g₃ _ h₁ h₂ h₅ h₆, g₂ _ h₁ h₂ h₃ h₄]
   · rw [z₈, g₇, hrax, sx_ofNat (by omega), cmp_eq (by omega) (by omega)]
-  · rw [hl0, o₄ 0 (by decide), Levels.H_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
+  · rw [hl0, o₄ 0 hK, Levels.H_fam hfam _ henv.pk_length (adrsOf_length henv.a16_length _ _ _ _)]
     -- lane 0's message: `PK.seed`, the address, the two nodes
     have hm : bytesAt s₃.mem (at' S (Layout.laneA 0 + p.n + 32)) (2 * p.n) =
         bytesAt s₂.mem (at' S (Layout.laneA 0 + p.n + 32)) (2 * p.n) :=

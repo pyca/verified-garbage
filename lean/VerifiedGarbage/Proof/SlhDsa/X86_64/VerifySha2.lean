@@ -254,9 +254,9 @@ variable {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.family sha2
   (hH : StreamOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 1024) (hF : f.hs.F = 32) (hD : f.hs.D = 32)
   (hhash : ∀ x, hH.SH.H.hash x = Spec.Sha256.hash x)
   (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = sha2_128s.n) (hfam : L.fam = sha2_128s.family)
-  (hsl : L.sigL = sha2_128s.sigLen) (gv : Impl.SlhDsa.X86_64.Verify.VFns)
+  (hsl : L.sigL = sha2_128s.sigLen) {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns sha2_128s L.st gv)
 
-include ht hmx hsp hso hc hS hWb hF hD hhash hst hL hn hfam hsl in
+include ht hmx hsp hso hc hS hWb hF hD hhash hst hL hn hfam hsl hV in
 /-- The body of SHA2's frame: the result of `slh_verify_internal`. -/
 theorem vbody2_ok {u : State} (hu : Pushed L g m₀ u) :
     WP isa (Impl.SlhDsa.X86_64.Sha2.verifyBody sha2_128s f gv) u
@@ -265,7 +265,7 @@ theorem vbody2_ok {u : State} (hu : Pushed L g m₀ u) :
   unfold Impl.SlhDsa.X86_64.Sha2.verifyBody
   exact WP.seq (WP.mono (pro2Blk_ok hL hn rfl hu) fun _ h₁ => WP.seq (WP.mono (pro2Call_ok hL hn16 hfam hso hc h₁)
     fun _ hc₂ => WP.seq (WP.mono (hashDV_ok hH hS hWb hF hD hhash hL hn16 (by rw [hsl]; decide) hc₂)
-      fun _ ⟨hc₃, hd₃⟩ => vrest_ok T ht SignTop.par_128s hmx hsp hst hL hn hfam hsl gv hc₃ hd₃)))
+      fun _ ⟨hc₃, hd₃⟩ => vrest_ok T ht SignTop.par_128s hmx hsp hst hL hn hfam hsl hV hc₃ hd₃)))
 
 end
 
@@ -304,9 +304,9 @@ variable {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.family sha2
   (hH : StreamOK f.hs) (hS : f.hs.S = 96) (hWb : hH.Wb ≤ 1024) (hF : f.hs.F = 32) (hD : f.hs.D = 32)
   (hhash : ∀ x, hH.SH.H.hash x = Spec.Sha256.hash x)
   (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = sha2_128s.n) (hfam : L.fam = sha2_128s.family)
-  (hsl : L.sigL = sha2_128s.sigLen) (gv : Impl.SlhDsa.X86_64.Verify.VFns)
+  (hsl : L.sigL = sha2_128s.sigLen) {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns sha2_128s L.st gv)
 
-include ht hmx hsp hso hc hS hWb hF hD hhash hst hL hn hfam hsl in
+include ht hmx hsp hso hc hS hWb hF hD hhash hst hL hn hfam hsl hV in
 /-- Two runs of SHA2's frame's body, from the push, with the same layout
 and the same inputs, leak the same. -/
 theorem vbody2_ct {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
@@ -337,7 +337,7 @@ theorem vbody2_ct {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L 
       (fun _ _ ⟨ha, hb⟩ => ⟨up ha, up hb⟩) fun _ _ h => h)
     (fun _ ha => hashDV_ok hH hS hWb hF hD hhash hL hn16 hsl16 ha)
     (fun _ hb => hashDV_ok hH hS hWb hF hD hhash hL hn16 hsl16 hb) ?_
-  exact vrest_ct (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) SignTop.par_128s T ht hmx hsp hst hL hn hfam hsl gv hI
+  exact vrest_ct (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))) SignTop.par_128s T ht hmx hsp hst hL hn hfam hsl hV hI
 
 end
 
@@ -350,28 +350,27 @@ abbrev stub2 (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Impl.SlhDsa.X86_64.Sha2.Fns :=
 /-- A property of every instruction of SHA2's `verify`, from those of the
 code it calls and of its own code. -/
 theorem verify2_all {p : Params} {f : Impl.SlhDsa.X86_64.Sha2.Fns} {gv : Impl.SlhDsa.X86_64.Verify.VFns}
-    (P : Instr → Bool) (hT : ∀ i ∈ instrs f.t4, P i = true) (hC : ∀ i ∈ instrs f.cCode, P i = true)
+    (P : Instr → Bool) (hT : ∀ i ∈ instrs f.t4, P i = true)
+    (hT1 : ∀ i ∈ instrs gv.t1, P i = true) (hV : ∀ i ∈ instrs gv.chains, P i = true) (hC : ∀ i ∈ instrs f.cCode, P i = true)
     (hI : ∀ i ∈ instrs f.hs.initC, P i = true) (hU : ∀ i ∈ instrs f.hs.updC, P i = true)
     (hF : ∀ i ∈ instrs f.hs.finC, P i = true)
-    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Sha2.verify p (stub2 f) gv), P i = true) :
+    (hB : ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Sha2.verify p (stub2 f) { gv with t1 := .block [], chains := .block [] }), P i = true) :
     ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Sha2.verify p f gv), P i = true := by
-  rw [← List.all_eq_true] at hT hC hI hU hF hB ⊢
+  rw [← List.all_eq_true] at hT hT1 hV hC hI hU hF hB ⊢
   simp only [Impl.SlhDsa.X86_64.Sha2.verify, Impl.SlhDsa.X86_64.Verify.verifyWith,
     Impl.SlhDsa.X86_64.Sha2.verifyBody, Impl.SlhDsa.X86_64.Verify.verifyTail, Impl.SlhDsa.X86_64.Sha2.hashD,
     Impl.SlhDsa.X86_64.Sha2.hashM, Impl.SlhDsa.X86_64.Sha2.sPieces, Impl.SlhDsa.X86_64.Sha2.sInit,
     Impl.SlhDsa.X86_64.Sha2.sUpd, Impl.SlhDsa.X86_64.Sha2.sFin,
     Impl.SlhDsa.X86_64.Verify.layerBody, Impl.SlhDsa.X86_64.Verify.forsPk, Impl.SlhDsa.X86_64.Verify.forsGroup,
     Impl.SlhDsa.X86_64.Verify.forsLeaves, Impl.SlhDsa.X86_64.Verify.forsUp, Impl.SlhDsa.X86_64.Verify.forsUpLane,
-    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.chainGroup,
-    Impl.SlhDsa.X86_64.Verify.chainRest,
-    Impl.SlhDsa.X86_64.Verify.stepBody, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
-    Impl.SlhDsa.X86_64.thashCall, instrs, List.all_append, List.all_cons, List.all_nil, Bool.and_true,
+    Impl.SlhDsa.X86_64.Fors.pkFors, Impl.SlhDsa.X86_64.Verify.xmssPk, Impl.SlhDsa.X86_64.Verify.wotsPk, Impl.SlhDsa.X86_64.Verify.pathBody,
+    Impl.SlhDsa.X86_64.thashCall, instrs, List.all_append, List.all_cons, List.all_nil, Bool.and_true, Bool.true_and,
     Bool.and_eq_true] at hB ⊢
-  simp only [hT, hC, hI, hU, hF, and_true]
+  simp only [hT, hT1, hV, hC, hI, hU, hF, true_and, and_true]
   exact hB
 
 theorem verify2_own_nm {f : Impl.SlhDsa.X86_64.Sha2.Fns} {gv : Impl.SlhDsa.X86_64.Verify.VFns} :
-    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (stub2 f) gv), (!loadsMxcsr i) = true := by
+    ∀ i ∈ instrs (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (stub2 f) { gv with t1 := .block [], chains := .block [] }), (!loadsMxcsr i) = true := by
   apply List.all_eq_true.mp
   kernel_rfl
 
@@ -384,27 +383,29 @@ variable {f : Impl.SlhDsa.X86_64.Sha2.Fns} (T : Thash4Impl sha2_128s.family sha2
   (hIm : f.hs.initC.allInstrs (fun i => !loadsMxcsr i) = true)
   (hUm : f.hs.updC.allInstrs (fun i => !loadsMxcsr i) = true)
   (hFm : f.hs.finC.allInstrs (fun i => !loadsMxcsr i) = true)
-  (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat} (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62)
+  {gv : Impl.SlhDsa.X86_64.Verify.VFns} {st : Nat} (hV : XmssCT.PkFns sha2_128s st gv) (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62)
 
-include ht in
+include ht hV in
 theorem verify2_nm (hcm : f.cCode.allInstrs (fun i => !loadsMxcsr i) = true)
     (hIm : f.hs.initC.allInstrs (fun i => !loadsMxcsr i) = true)
     (hUm : f.hs.updC.allInstrs (fun i => !loadsMxcsr i) = true)
     (hFm : f.hs.finC.allInstrs (fun i => !loadsMxcsr i) = true) :
     (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s f gv).allInstrs (fun i => !loadsMxcsr i) = true := by
   have h := T.nomx
-  rw [Code.allInstrs_eq, List.all_eq_true] at h hcm hIm hUm hFm ⊢
-  exact verify2_all _ (by rw [ht]; exact h) hcm hIm hUm hFm verify2_own_nm
+  have h₁ := hV.T.nomx
+  have h₂ := hV.chains.nomx
+  rw [Code.allInstrs_eq, List.all_eq_true] at h h₁ h₂ hcm hIm hUm hFm ⊢
+  exact verify2_all _ (by rw [ht]; exact h) (by rw [hV.ht]; exact h₁) h₂ hcm hIm hUm hFm verify2_own_nm
 
-include ht hso hc hS hWb hF hD hhash hst hst62 in
+include ht hso hc hS hWb hF hD hhash hV hst hst62 in
 theorem verify2_wp {s : State} (h : VPre sha2_128s st s) :
     WP isa (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s f gv) s (VPost sha2_128s s) :=
   verifyWith_wp SignTop.par_128s (by omega) hst62 h fun _ hL hsg _ _ hu =>
     vbody2_ok T ht (forsPk_nm_of T ht (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))))
       (forsPk_sp_of T ht (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))) hso hc hH hS hWb hF hD hhash hst hL rfl rfl
-      hsg gv hu
+      hsg hV hu
 
-include ht hso hc hS hWb hF hD hhash hst hst62 in
+include ht hso hc hS hWb hF hD hhash hV hst hst62 in
 theorem verify2_ct :
     ConstantTime isa (verifyContract sha2_128s X86_64.abi (st + 80)).pre
       (verifyContract sha2_128s X86_64.abi (st + 80)).pub (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s f gv) :=
@@ -412,19 +413,19 @@ theorem verify2_ct :
     fun _ hI hsg hL _ _ =>
       vbody2_ct T ht (forsPk_nm_of T ht (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))))
         (forsPk_sp_of T ht (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))) hso hc hH hS hWb hF hD hhash hst hL rfl rfl
-        hsg gv hI
+        hsg hV hI
 
-include ht hso hc hcm hS hWb hF hD hhash hIm hUm hFm hst hst62 in
+include ht hso hc hcm hS hWb hF hD hhash hIm hUm hFm hV hst hst62 in
 /-- `vg_slhdsa_sha2_128s_verify`, for any implementation `T` of `thash4`,
 compression function and streaming SHA-256, meets `verifyContract` in
 constant time. -/
 theorem verify2_verified :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s f gv)
       (verifyContract sha2_128s X86_64.abi (st + 80)) := by
-  refine ⟨fun s h => ?_, verify2_ct T ht hso hc hH hS hWb hF hD hhash gv hst hst62,
+  refine ⟨fun s h => ?_, verify2_ct T ht hso hc hH hS hWb hF hD hhash hV hst hst62,
     ⟨vSat sha2_128s, vSat_pre (by decide) hst62⟩⟩
-  obtain ⟨t, s', e, gp, hr⟩ := verify2_wp T ht hso hc hH hS hWb hF hD hhash gv hst hst62 (vPre_of h)
-  refine ⟨t, s', e, abiPreserved_of_exec (verify2_nm T ht gv hcm hIm hUm hFm) e gp, ?_⟩
+  obtain ⟨t, s', e, gp, hr⟩ := verify2_wp T ht hso hc hH hS hWb hF hD hhash hV hst hst62 (vPre_of h)
+  refine ⟨t, s', e, abiPreserved_of_exec (verify2_nm T ht hV hcm hIm hUm hFm) e gp, ?_⟩
   rw [show st + 80 = (st + 79) + 1 from rfl]
   sig_post [verifyContract, verifySig, X86_64.abi, X86_64.argRegs, List.range, List.range.loop]
   exact hr

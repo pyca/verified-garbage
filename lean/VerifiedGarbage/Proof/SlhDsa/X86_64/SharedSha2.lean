@@ -21,7 +21,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 
 As SHAKE's (`Shared.lean`, `SharedSign.lean`, `SharedVerify.lean`), with
 the functions of the implementation `V` called through slots: `thash4`,
-`wotsLeaves4` (but for verification), the compression function, and SHA-256's
+`wotsLeaves4` (in verification, `thash1` and the chains of a WOTS⁺ signature), the compression function, and SHA-256's
 streaming `update` and `finalize`
 (`Impl.SlhDsa.X86_64.Shared.slotSha2`). The functions above them are named
 without `V`'s suffix (`stripSfx`), so that every implementation shares them.
@@ -32,7 +32,7 @@ without `V`'s suffix (`stripSfx`), so that every implementation shares them.
 namespace VG.Proof.SlhDsa.X86_64.Shared
 
 open VG VG.X86_64 VG.X86_64.Scrub
-open VG.Impl.SlhDsa.X86_64.Shared (sha2Wots sha2Targets sha2Names sha2TargetsV sha2NamesV sha2TargetsKG sha2NamesKG
+open VG.Impl.SlhDsa.X86_64.Shared (sha2Wots sha2Targets sha2Names sha2TargetsV sha2NamesV sha2Chains sha2TargetsKG sha2NamesKG
   slotSha2 signBodyNameSha2 signBodySlottedSha2)
 open VG.Impl.Scrub.X86_64 (VecLevel)
 open VG.Spec.SlhDsa
@@ -47,8 +47,11 @@ theorem consec_sign (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2Wots f) (sha
     simp only [sha2Targets, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> simp [sha2Names, List.zipIdx]⟩
 
-theorem consec_verify (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (fun _ => []) (sha2TargetsV f) (sha2NamesV f) :=
-  ⟨fun _ _ h => absurd h List.not_mem_nil, fun _ _ h => h⟩
+theorem consec_verify (f : Impl.SlhDsa.X86_64.Sha2.Fns) (g : Impl.SlhDsa.X86_64.Sha2.VFns) :
+    Consec (sha2Chains g) (sha2TargetsV f g) (sha2NamesV f g) :=
+  ⟨fun _ _ h => by obtain rfl := List.mem_singleton.mp h; exact .tail _ (.tail _ (.head _)), fun _ _ h => by
+    simp only [sha2TargetsV, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl <;> simp [sha2NamesV, List.zipIdx]⟩
 
 theorem consec_keyGen (f : Impl.SlhDsa.X86_64.Sha2.Fns) : Consec (sha2Wots f) (sha2TargetsKG f) (sha2NamesKG f) :=
   ⟨fun _ _ h => by obtain rfl := List.mem_singleton.mp h; exact .tail _ (.head _), fun _ _ h => by
@@ -85,13 +88,14 @@ theorem sign2At (V : Sha2Impl) (set : String) {N : Nat} (h1 : 120 ≤ N) (h2 : N
     rfl rfl (fun _ => rfl) (by have := V.T.stack_le; omega)
     (by show V.T.stack + 24 + 80 ≤ N; have := V.T.stack_le; omega) h2
 
-theorem verify2At (V : Sha2Impl) (set : String) {st : Nat} (h1 : 32 ≤ st) (h2 : st < 2 ^ 62) :
+theorem verify2At (V : Sha2Impl) (set : String) {st : Nat} (h1 : 40 ≤ st) (h2 : st < 2 ^ 62) :
     Verified X86_64.target
-      (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s set) (Impl.SlhDsa.X86_64.Sha2.vfnsOf set V.sfx))
+      (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s set) (V.vfns sha2_128s set).toVFns)
       (verifyContract sha2_128s X86_64.abi (st + 80)) :=
   VerifyTop.verify2_verified (st := st) V.T rfl V.hso V.C.okS V.C.mxcsr (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).stream
     rfl (by show V.C.callee.so + 48 ≤ 1024; have := V.hso; omega) rfl rfl (fun _ => rfl) VerifyTop.init_nm
-    (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).updMx (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).finMx _
+    (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).updMx (Proof.Pbkdf2.Md.X86_64.Sha256.ok V.C).finMx
+    (V.vfns_ok set h1 h2)
     (by have := V.T.stack_le; omega) h2
 
 theorem keyGen2_side (V : Sha2Impl) :
@@ -119,17 +123,19 @@ theorem sign2_side' (V : Sha2Impl) :
 
 theorem verify2_side (V : Sha2Impl) :
     calleeSide (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s "128s")
-      (Impl.SlhDsa.X86_64.Sha2.vfnsOf "128s" V.sfx)) V.level.level 112 = true := by
+      (V.vfns sha2_128s "128s").toVFns) V.level.level 120 = true := by
   have := V.t4side
+  have := V.t1side
+  have := V.chside
   have := VG.Proof.SlhDsa.X86_64.calleeSide_mono (n := 16) V.side
   have := SignTop.upd_side V.C.hso (nm := V.C.callee.name) V.side
   have := SignTop.fin_side V.C.hso (nm := V.C.callee.name) V.side
   have := SignTop.init_side V.level.level
   have hf : Fill V.level.level Sha2Impl.room SignTop.stubV2_128s
       (Impl.SlhDsa.X86_64.Sha2.verify sha2_128s (V.fns sha2_128s "128s")
-        (Impl.SlhDsa.X86_64.Sha2.vfnsOf "128s" V.sfx)) := by fill_calls
+        (V.vfns sha2_128s "128s").toVFns) := by fill_calls
   exact calleeSide_of_fill hf (by cases V.level <;> decide)
-    (show stubCallee SignTop.stubV2_128s VecLevel.sse.level Sha2Impl.room 112 = true by lit_decide)
+    (show stubCallee SignTop.stubV2_128s VecLevel.sse.level Sha2Impl.room 120 = true by lit_decide)
 
 /-! ## Key generation -/
 
@@ -451,12 +457,12 @@ theorem signDeterministicSha2_spSafe (V : Sha2Impl) :
 
 theorem verifySha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
-      (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") "128s" V.sfx)
-      (verifySha2_128sApi.contract (X86_64.abi.withFns (sha2NamesV (V.fns sha2_128s "128s"))) 184) 32 :=
-  goVerifiedScrubbedSlottedG (sig := verifySig sha2_128s) (stack := 112) (bytes := 48) V.level
-    (verify2At V "128s" (st := 32) (by decide) (by decide)) (slotSha2_slotted (consec_verify _) _ 2 [] _)
+      (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s") "128s" V.sfx)
+      (verifySha2_128sApi.contract (X86_64.abi.withFns (sha2NamesV (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s"))) 208) 32 :=
+  goVerifiedScrubbedSlottedG (sig := verifySig sha2_128s) (stack := 120) (bytes := 64) V.level
+    (verify2At V "128s" (st := 40) (by decide) (by decide)) (slotSha2_slotted (consec_verify _ _) _ 2 [] _)
     (VerifyTop.verify2_spSafe V "128s") (verify2_side V)
-    (by show 6 ≤ 8; decide) (by show 8 * (2 + 4) ≤ 48 ∧ 48 < 4096 ∧ 48 % 8 = 0; decide)
+    (by show 6 ≤ 8; decide) (by show 8 * (2 + 6) ≤ 64 ∧ 64 < 4096 ∧ 64 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
@@ -476,7 +482,7 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
     (fun vs m m₁ m₂ r hl _ _ h => by
       match vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
-    (verify2At V "128s" (st := 104) (by decide) (by decide)).2.2
+    (verify2At V "128s" (st := 128) (by decide) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
       match vs, hl with
@@ -491,8 +497,8 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1])
 
 theorem verifySha2_spSafe (V : Sha2Impl) :
-    (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") "128s" V.sfx).all
+    (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s") "128s" V.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotSha2_slotted (consec_verify _) _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s")))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotSha2_slotted (consec_verify _ _) _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s")))
 
 end VG.Proof.SlhDsa.X86_64.Shared

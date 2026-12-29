@@ -27,7 +27,7 @@ namespace VG.Proof.SlhDsa.X86_64.WotsSha2
 open VG VG.X86_64 VG.X86_64.Steps
 open VG.Spec.SlhDsa (WOTS_PRF WOTS_HASH sha2_128s)
 open VG.Spec.Sha3 (bytesAt)
-open VG.Impl.SlhDsa.X86_64 (Layout Wots.capture Wots.toB)
+open VG.Impl.SlhDsa.X86_64 (Layout Wots.capture Wots.toB Wots.pro Wots.setup)
 open VG.Impl.SlhDsa.X86_64.WotsSha2
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.Sha256 (Word wordBytes)
@@ -387,18 +387,21 @@ theorem outs_ok (H : Ok V) (hmx : ctlOk (.block V.out) = true) {δ i e : Nat} {m
       ⟨by omega_using [c, h₁, h₂], by omega_using [h₂], ?_⟩⟩
     rw [show e - i - (n - 1) = e - i - n + 1 by omega_using [h₁, h₂]]; exact hu'
 
-/-- What the code of `V` does not do: load MXCSR. -/
+/-- What the code of `V` does not do: load MXCSR, and use `rsp`. -/
 structure NoMx (V : Vec) : Prop where
   prep : ctlOk (.block V.prep) = true
   lane : ctlOk (.block V.prepLane) = true
-  step : ctlOk V.step = true
+  step : ctlOk V.step.inline = true
   bound : ctlOk (.block V.bound) = true
   out : ctlOk (.block V.out) = true
+  /-- Its calls can be inlined. -/
+  inl : V.chains.InlineOk = true
 
 theorem group_ok (H : Ok V) (N : NoMx V) {i : Nat} (hi : i < 35) {t : State} (h : ChainInv hE i t) :
-    WP isa V.group t fun u => ChainInv hE (min (i + V.G) 35) u ∧ u.zf = some (decide (min (i + V.G) 35 = 35)) := by
+    WP isa V.group.inline t fun u => ChainInv hE (min (i + V.G) 35) u ∧ u.zf = some (decide (min (i + V.G) 35 = 35)) := by
   have hG := rowsLen H
   unfold Vec.group
+  simp only [Code.inline]
   refine WP.seq (wp_ctl N.prep (WP.mono (prep_ok H h.base h.r13) fun t₀ ⟨δ, p₀⟩ mx₀ => ?_))
   refine WP.seq (wp_ctl (ctlOk_loop_of N.lane) (WP.mono (lanes_ok H hi p₀) fun t₁ p₁ mx₁ => ?_))
   refine WP.seq (wp_ctl (ctlOk_loop_of N.step) (WP.mono (steps_ok H hi p₁) fun t₂ p₂ mx₂ => ?_))
@@ -423,9 +426,9 @@ theorem group_ok (H : Ok V) (N : NoMx V) {i : Nat} (hi : i < 35) {t : State} (h 
   rw [zf₅, ← g₅, ev, hinv.r13, show BitVec.signExtend 64 (BitVec.ofNat 32 Impl.SlhDsa.X86_64.WotsSha2.L.len) = BitVec.ofNat 64 35 from by decide,
     zf_eq (by omega_using []) (by decide)]
 
-/-- The 35 chains. -/
+/-- The 35 chains, inlined. -/
 theorem chains_ok (H : Ok V) (N : NoMx V) {t : State} (h : ChainInv hE 0 t) :
-    WP isa (.loop V.group .ne) t (ChainInv hE 35) := by
+    WP isa (.loop V.group.inline .ne) t (ChainInv hE 35) := by
   have hG := rowsLen H
   refine WP.loop (M := isa) (Inv := fun (n : Nat) (u : State) => 1 ≤ n ∧ n ≤ 35 ∧ ChainInv hE (35 - n) u)
     (fun n u hu => ?_) 35 t ⟨by decide, Nat.le_refl _, h⟩
@@ -440,22 +443,69 @@ theorem chains_ok (H : Ok V) (N : NoMx V) {t : State} (h : ChainInv hE 0 t) :
 
 /-! ## The whole function -/
 
+/-- The return address of a call is in the stack below `sp`. -/
+theorem hole_sub {k : Nat} (hk : 8 ≤ k) (hk' : k ≤ 16) {sp : Addr} : Region.Sub (hole sp) (below sp k) := fun x hx => by
+  simp only [hole, Region.Contains] at hx ⊢; bv_omega
+
+/-- What the return addresses of the calls of the block of SHA-256 leave of
+the chains' result: they are in the stack that the chains may use. -/
+theorem inv_patch {k : Nat} (hk : 8 ≤ k) (hk' : k ≤ 16) {hE : Entry sha2_128s k σ S sig kp idx pkSeed a16 skSeed} {b : State}
+    (h : ChainInv hE 35 b) (hv : Mem) (un : Nat → BitVec 64) : ChainInv hE 35 (b.patch (hole (σ.gpr .rsp)) hv un) := by
+  have hs : Region.Sub (hole (σ.gpr .rsp)) (below (σ.gpr .rsp) k) := hole_sub hk hk'
+  have hf : Frame [hole (σ.gpr .rsp)] b.mem (b.patch (hole (σ.gpr .rsp)) hv un).mem := fun x hx =>
+    State.patch_mem (hx _ (List.mem_singleton_self _))
+  have dS : ∀ {a l : Nat}, a + l ≤ 65536 → ∀ r ∈ [hole (σ.gpr .rsp)], Region.Disjoint ⟨at' S a, l⟩ r := fun h r hr => by
+    rw [List.mem_singleton.mp hr]
+    exact ((hE.reg.stk_scr.sub_left hs).sub_right (Offset.sub_base S h)).symm
+  refine ⟨h.base.ofFrame rfl rfl (fun _ _ => rfl) hf (fun r hr => ⟨below (σ.gpr .rsp) k, by simp [wch],
+      by rw [List.mem_singleton.mp hr]; exact hs⟩) (dS (by decide)), h.mx, h.r13, fun j hj => (h.lanes j hj).frame hf (dS ?_) fun o _ ho => dS ?_,
+    fun j hj i' hi' => ?_, fun i' hi' => ?_⟩
+  · show 3296 + 128 * j + 16 + 20 + 4 ≤ _; omega_using [hj]
+  · show 3808 + 2208 * j + 16 + o + 4 ≤ _; omega_using [hj, ho]
+  · have hm := bm_fit sz hj hi'
+    rw [laneB_eq, strideB_eq] at hm
+    exact (bytesAt_frame hf (dS (by rw [laneB_eq]; omega_using [hm, hj])) (by decide)).trans (h.ends j hj i' hi')
+  · refine Eq.trans (bytesAt_frame hf (fun r hr => ?_) (by decide)) (h.sigs i' hi')
+    rw [List.mem_singleton.mp hr]
+    exact ((hE.reg.stk_out.sub_left hs).sub_right (Offset.sub_base sig (by
+      show i' * 16 + 16 ≤ 35 * 16; have : i' < 35 := hi'; omega_using [this]))).symm
+
+/-- The code of the chains calls only the block of SHA-256. -/
+theorem chains_inline (V : Vec) : V.chains.inline = .seq (.block (Wots.pro ++ Wots.setup L)) (.loop V.group.inline .ne) := rfl
+
+/-- The regions of `wotsLeaves4` are away from the return address of a call. -/
+theorem entry_clear {k : Nat} (hk : 8 ≤ k) (hk' : k ≤ 16) (hE : Entry sha2_128s k σ S sig kp idx pkSeed a16 skSeed) :
+    Clear (hole (σ.gpr .rsp)) σ := fun r hr => by
+  have hs : Region.Sub (hole (σ.gpr .rsp)) (below (σ.gpr .rsp) k) := hole_sub hk hk'
+  rw [hE.reg.rd_eq, hE.reg.wr_eq] at hr
+  simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl
+  · exact (hE.reg.stk_scr.sub_left hs).symm
+  · exact (hE.reg.stk_out.sub_left hs).symm
+
+/-- The chains, inlined. -/
+theorem chainsI_ok (H : Ok V) (N : NoMx V) (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed) :
+    WP isa V.chains.inline σ (ChainInv hE 35) :=
+  WP.seq (WP.mono (start_ok hE sz) fun _ h0 => chains_ok H N h0)
+
 /-- The chains, called. -/
-theorem chainsCall_ok (H : Ok V) (N : NoMx V) {k : Nat} (hk : k ≤ 16) (hE : Entry sha2_128s (8 + k) σ S sig kp idx pkSeed a16 skSeed) :
+theorem chainsCall_ok (H : Ok V) (N : NoMx V) {k : Nat} (h8 : 8 ≤ k) (hk : k ≤ 16)
+    (hE : Entry sha2_128s (8 + k) σ S sig kp idx pkSeed a16 skSeed) :
     WP isa (.call V.cname V.chains) σ (ChainInv hE 35) :=
-  call_ok hE sz hk fun hE' => WP.seq (WP.mono (start_ok hE' sz) fun _ h0 => chains_ok H N h0)
+  call_ok hE sz hk fun hE' => WP.mono (WP.of_inline N.inl (entry_clear h8 hk hE') (chainsI_ok H N hE'))
+    fun _ ⟨_, hv, un, e, _, hb⟩ => by rw [e]; exact inv_patch h8 hk hb hv un
 
 theorem wots_wp (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed) (H : Ok V) (N : NoMx V)
-    (T : Thash4Impl .sha2 16) (name : String) (hs : stk = 8 + T.stack) :
+    (T : Thash4Impl .sha2 16) (h8 : 8 ≤ T.stack) (name : String) (hs : stk = 8 + T.stack) :
     WP isa (V.wotsLeaves name T.code) σ (Wots4Post hE) := by
   subst hs
-  refine WP.seq (WP.mono (chainsCall_ok H N T.stack_le hE) fun t₁ h₁ => ?_)
+  refine WP.seq (WP.mono (chainsCall_ok H N h8 T.stack_le hE) fun t₁ h₁ => ?_)
   refine WP.seq (WP.mono (leaves_ok hE sz T name rfl h₁) fun t₂ h₂ => ?_)
   exact end_ok hE sz h₁ h₂
 
-theorem wots_correct (H : Ok V) (N : NoMx V) (T : Thash4Impl .sha2 16) (name : String) :
+theorem wots_correct (H : Ok V) (N : NoMx V) (T : Thash4Impl .sha2 16) (h8 : 8 ≤ T.stack) (name : String) :
     ∀ s, (wots4Contract sha2_128s (8 + T.stack)).pre s → ∃ t s', Exec isa (V.wotsLeaves name T.code) s t s' ∧
       abiPreserved s s' ∧ (wots4Contract sha2_128s (8 + T.stack)).post s s' :=
-  correct_of_wp sz (by have := T.stack_le; omega_using [this]) fun hE => wots_wp hE H N T name rfl
+  correct_of_wp sz (by have := T.stack_le; omega_using [this]) fun hE => wots_wp hE H N T h8 name rfl
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

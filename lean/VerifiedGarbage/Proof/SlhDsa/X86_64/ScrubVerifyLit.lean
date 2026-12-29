@@ -26,15 +26,16 @@ open VG.X86_64
 open VG.Spec.SlhDsa
 open VG.Proof.SlhDsa.X86_64.KeyGen (stubFns)
 
-/-- The names of the stub's own functions. -/
-def stubV : Impl.SlhDsa.X86_64.Verify.VFns := ⟨"fp", "xp"⟩
+/-- The stub's own functions. -/
+def stubV (p : Params) : Impl.SlhDsa.X86_64.Verify.VFns :=
+  Impl.SlhDsa.X86_64.Verify.VFns.ofVariant p stubFns "s" ""
 
-def stubV128s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_128s stubFns stubV
-def stubV128f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_128f stubFns stubV
-def stubV192s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_192s stubFns stubV
-def stubV192f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_192f stubFns stubV
-def stubV256s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_256s stubFns stubV
-def stubV256f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_256f stubFns stubV
+def stubV128s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_128s stubFns (stubV shake_128s)
+def stubV128f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_128f stubFns (stubV shake_128f)
+def stubV192s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_192s stubFns (stubV shake_192s)
+def stubV192f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_192f stubFns (stubV shake_192f)
+def stubV256s : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_256s stubFns (stubV shake_256s)
+def stubV256f : Prog isa := Impl.SlhDsa.X86_64.Verify.verify shake_256f stubFns (stubV shake_256f)
 
 materialize_code stubV128s
 materialize_code stubV128f

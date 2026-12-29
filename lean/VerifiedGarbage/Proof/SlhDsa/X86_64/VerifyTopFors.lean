@@ -347,13 +347,13 @@ theorem forsCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
 
 /-! ## `xmssPk` -/
 
-theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
-    (hp : VPar p) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) {o : Nat}
+theorem xmssCall_ok {p : Params} {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv)
+    (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) {o : Nat}
     (hsl : o + p.xmssSigLen ≤ L.sigL)
     {t : State} (hc : Ctx L g m₀ t) {a16 : List Byte} (ha : Adr L t.mem a16) {idx : Nat} (hidx : idx < 2 ^ p.hp)
     (h1 : t.gpr .rdi = L.S) (h2 : t.gpr .rsi = BitVec.ofNat 64 idx) (h3 : t.gpr .rdx = L.sig + BitVec.ofNat 64 o)
     (name : String) :
-    WP isa (.call name (Impl.SlhDsa.X86_64.Verify.xmssPk p f)) t fun t' => Ctx L g m₀ t' ∧
+    WP isa (.call name (Impl.SlhDsa.X86_64.Verify.xmssPk p gv)) t fun t' => Ctx L g m₀ t' ∧
       (∀ i < 4, t'.mem.readW (L.var i) 64 = t.mem.readW (L.var i) 64) ∧
       bytesAt t'.mem (at' L.S Layout.oMsg) p.n = xmssPkFromSig p idx (bytesAt m₀ (L.sig + BitVec.ofNat 64 o) p.xmssSigLen)
         (bytesAt t.mem (at' L.S Layout.oMsg) p.n) (bytesAt m₀ L.pk L.n) (Proof.SlhDsa.treeAdrs a16) := by
@@ -381,9 +381,8 @@ theorem xmssCall_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     exact ⟨by rw [e3]; exact regions_ok hL hc hsub hfit, ⟨_, _, env⟩, hidx⟩
   obtain ⟨hcov, hcovw⟩ := covers_call (R := ⟨L.sig + BitVec.ofNat 64 o, p.xmssSigLen⟩) hc
     ⟨L.SIG, by simp, Offset.contains_base _ hsl (by have := hL.nSig; have := hp.xpos; omega)⟩
-  refine XmssCT.xmssPkcall_ok T ht hp.n (FamOk.of_fam7 hp.fam) hp.w4 hp.hp1 (by omega) hst (by have := hL.st62; omega)
-    (by rw [← ht]; rw [ht]; exact T.nomx) name hpre hcov hcovw
-    fun s' hrd hwr hcs _ ⟨s₂, hm₂, _, hpost⟩ _ => ?_
+  refine XmssCT.xmssPkcall_ok hV hp.n (FamOk.of_fam7 hp.fam) hp.w4 hp.hp1 (by omega) (by have := hL.st62; omega)
+    name hpre hcov hcovw fun s' hrd hwr hcs ⟨s₂, hm₂, _, hpost⟩ _ => ?_
   simp only [xmssPkContract, e1, e2, e3, hidx''] at hpost
   obtain ⟨_, hmsg, hfr⟩ := hpost _ _ env
   rw [hm₂] at hmsg hfr

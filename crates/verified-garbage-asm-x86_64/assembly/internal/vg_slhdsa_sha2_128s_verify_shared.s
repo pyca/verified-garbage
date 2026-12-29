@@ -100,7 +100,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov edx, 1
 	mov rcx, rbx
 	add rcx, 30624
-	call QWORD PTR [rsp+104]
+	call QWORD PTR [rsp+120]
 	mov rdi, rbx
 	add rdi, 36864
 	call {vg_sha256_init_core}
@@ -111,7 +111,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 16
@@ -120,7 +120,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 32
@@ -129,7 +129,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov ecx, 16
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 48
@@ -137,7 +137,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov ecx, 2
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 50
@@ -145,7 +145,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov rcx, QWORD PTR [rsp+32]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -154,7 +154,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov rcx, QWORD PTR [rsp+48]
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov rsi, QWORD PTR [rsp+32]
@@ -164,7 +164,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	add rdx, 38144
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+120]
+	call QWORD PTR [rsp+136]
 	mov rsi, QWORD PTR [rsp+16]
 	mov rax, QWORD PTR [rsi]
 	mov QWORD PTR [rbx+38112], rax
@@ -187,7 +187,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov ecx, 68
 	mov r8, rbx
 	add r8, 36992
-	call QWORD PTR [rsp+112]
+	call QWORD PTR [rsp+128]
 	mov rdi, rbx
 	add rdi, 36864
 	mov esi, 68
@@ -195,7 +195,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	add rdx, 30304
 	mov rcx, rbx
 	add rcx, 36992
-	call QWORD PTR [rsp+120]
+	call QWORD PTR [rsp+136]
 	mov rax, QWORD PTR [rbx+30325]
 	bswap rax
 	shr rax, 8

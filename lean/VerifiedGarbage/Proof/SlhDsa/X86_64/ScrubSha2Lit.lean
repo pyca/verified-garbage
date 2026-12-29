@@ -35,7 +35,12 @@ def stubS2_128s : Prog isa := Impl.SlhDsa.X86_64.Sha2.sign sha2_128s KeyGenSha2.
 
 materialize_code stubS2_128s
 
-def stubV2_128s : Prog isa := Impl.SlhDsa.X86_64.Sha2.verify sha2_128s KeyGenSha2.stubFns VerifyTop.stubV
+/-- The other functions verification calls, with an empty `thash1` and the
+chains called by the name of the stub's `wotsLeaves4`, which may use as much
+of the stack. -/
+def stubV2 : Impl.SlhDsa.X86_64.Verify.VFns := ⟨"fp", "xp", "t", .block [], .call "w" (.block [])⟩
+
+def stubV2_128s : Prog isa := Impl.SlhDsa.X86_64.Sha2.verify sha2_128s KeyGenSha2.stubFns stubV2
 
 materialize_code stubV2_128s
 

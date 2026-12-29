@@ -23,7 +23,7 @@ of its records evaluate.
 namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2Lit
 
 open VG.X86_64
-open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 seqStep)
+open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 seqStep thash1 oneStep)
 open VG.Impl.Sha256.X86_64.Stream (Callee)
 
 /-- With the scalar compression function, called once per lane. -/
@@ -35,5 +35,15 @@ materialize_code seqScalar
 def seqShaNi : Prog isa := thash4 (seqStep Callee.shani.name Callee.shani.code)
 
 materialize_code seqShaNi
+
+/-- `thash1` with the scalar compression function. -/
+def oneScalar : Prog isa := thash1 (oneStep Callee.scalar.name Callee.scalar.code)
+
+materialize_code oneScalar
+
+/-- `thash1` with the compression function of the SHA extensions. -/
+def oneShaNi : Prog isa := thash1 (oneStep Callee.shani.name Callee.shani.code)
+
+materialize_code oneShaNi
 
 end VG.Proof.SlhDsa.X86_64.Thash4Sha2Lit

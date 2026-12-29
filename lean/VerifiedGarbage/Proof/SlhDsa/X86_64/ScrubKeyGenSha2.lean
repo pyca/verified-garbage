@@ -2,6 +2,7 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkChains
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGenSha2CT
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
@@ -66,11 +67,35 @@ structure Sha2Impl where
   C : Proof.Sha256.X86_64.Compress
   hso : C.callee.so ≤ 560
   side : X86_64.Scrub.calleeSide C.callee.code level.level 0 = true
+  /-- `thash1`, whose name ends as `thash4`'s. -/
+  T1 : Thash1Impl .sha2 16
+  t1side : X86_64.Scrub.calleeSide T1.code level.level 16 = true
+  /-- The suffix of the name of `chains`. -/
+  chsfx : String
+  /-- The chains of a WOTS⁺ signature, over the `thash4` of a name. -/
+  chains : String → Prog isa
+  chainsOk : ∀ name {st : Nat}, 32 ≤ st → st < 2 ^ 62 → XmssCT.ChainsOk sha2_128s st (chains name)
+  chainsDepth : ∀ name, (chains name).depth ≤ 3
+  chside : ∀ name, X86_64.Scrub.calleeSide (chains name) level.level (Sha2Impl.room "w") = true
 
 /-- The functions of the parameter set named `set` over the variant `V`. -/
 abbrev Sha2Impl.fns (V : Sha2Impl) (p : Spec.SlhDsa.Params) (set : String) : Impl.SlhDsa.X86_64.Sha2.Fns :=
   Impl.SlhDsa.X86_64.Sha2.Fns.ofVariant p V.sfx V.T.sfx V.wsfx V.T.code V.wots set V.C.callee.name V.C.callee.code
     (Proof.Pbkdf2.Md.X86_64.Sha256.hash V.C).stream
+
+/-- The functions its verification calls besides those. -/
+abbrev Sha2Impl.vfns (V : Sha2Impl) (p : Spec.SlhDsa.Params) (set : String) : Impl.SlhDsa.X86_64.Sha2.VFns :=
+  Impl.SlhDsa.X86_64.Sha2.vfnsOf p (V.fns p set) set V.sfx V.T.sfx V.chsfx V.T1.code V.chains
+
+/-- They are what `xmssPk`'s proofs need. -/
+def Sha2Impl.vfns_ok (V : Sha2Impl) (set : String) {st : Nat} (hst : 40 ≤ st) (hs : st < 2 ^ 62) :
+    XmssCT.PkFns sha2_128s st (V.vfns sha2_128s set).toVFns where
+  T := V.T1
+  ht := rfl
+  hst := by have := V.T1.stack_le; omega
+  chains := by
+    obtain ⟨k, rfl⟩ : ∃ k, st = k + 8 := ⟨st - 8, by omega⟩
+    exact (V.chainsOk _ (by omega) (by omega)).call (by decide) (by decide) (by decide) (by omega) (V.chainsDepth _) _
 
 end VG.Proof.SlhDsa.X86_64
 

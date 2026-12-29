@@ -32,12 +32,11 @@ def artifacts128s (V : Sha2Impl) : List (Artifact X86_64.target) := [
     code := Impl.SlhDsa.X86_64.Shared.signDeterministicSha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s")
       "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.signDeterministicSha2_scrubbed V
-    spSafe := Proof.SlhDsa.X86_64.Shared.signDeterministicSha2_spSafe V }]
-
-def verify128s (V : Sha2Impl) : List (Artifact X86_64.target) := [
+    spSafe := Proof.SlhDsa.X86_64.Shared.signDeterministicSha2_spSafe V },
   Spec.SlhDsa.verifySha2_128sApi.artifact X86_64.target {
     suffix := V.sfx
-    code := Impl.SlhDsa.X86_64.Shared.verifySha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s") "128s" V.sfx
+    code := Impl.SlhDsa.X86_64.Shared.verifySha2 V.level Spec.SlhDsa.sha2_128s (V.fns Spec.SlhDsa.sha2_128s "128s")
+      (V.vfns Spec.SlhDsa.sha2_128s "128s") "128s" V.sfx
     verified := Proof.SlhDsa.X86_64.Shared.verifySha2_scrubbed V
     spSafe := Proof.SlhDsa.X86_64.Shared.verifySha2_spSafe V }]
 
@@ -49,8 +48,7 @@ def publicKeys : List (Artifact X86_64.target) := [
     spSafe := Proof.SlhDsa.X86_64.PublicKey.publicKeySha2_128s_spSafe }]
 
 public def artifacts : List (Artifact X86_64.target) :=
-  Proof.Variants.SlhDsaSha2.X86_64.variants.flatMap artifacts128s ++
-    Proof.Variants.SlhDsaSha2.X86_64.verifyVariants.flatMap verify128s ++ publicKeys
+  Proof.Variants.SlhDsaSha2.X86_64.variants.flatMap artifacts128s ++ publicKeys
 
 spec_apis artifacts
 

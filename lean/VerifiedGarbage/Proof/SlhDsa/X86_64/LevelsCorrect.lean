@@ -213,7 +213,7 @@ theorem bytesAt_congr {m m' : Mem} {a : Addr} {L : Nat} (h : ∀ i < L, m (a + B
   exact List.map_congr_left fun i hi => h i (List.mem_range.mp hi)
 
 /-- `thash4`'s precondition at the entry of the call after `thashArgs`, and its regions. -/
-theorem t4_entry (T : Thash4Impl p.family p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
+theorem t4_entry {K : Nat} (T : ThashImpl p.family p.n K) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {t u : State}
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S)
@@ -288,7 +288,7 @@ theorem t4_entry (T : Thash4Impl p.family p.n) (hn : p.n = 16 ∨ p.n = 24 ∨ p
 whose `rbx` is `scratch` (`S`), with `stack` bytes below its stack pointer
 for the call. Each lane's output is the family's `th` of its message; only the
 outputs, `work` (but its table) and the stack change. -/
-theorem t4_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
+theorem t4_ok {K : Nat} (T : ThashImpl p.family p.n K) (name : String) (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {stack : Nat}
     (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {S : Addr} {t : State}
     (hbx : t.gpr .rbx = S) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) {pk : List Byte} (hrc : (famOf p).Tab pk t.mem S)
@@ -296,7 +296,7 @@ theorem t4_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p
     WP isa (Impl.SlhDsa.X86_64.thashCall ⟨p.n, p.len⟩ name T.code Layout.oA Layout.strideA (3 * p.n + 32)) t
       (fun t' => t'.rd = t.rd ∧ t'.wr = t.wr ∧ (∀ r ∈ calleeSaved, t'.gpr r = t.gpr r) ∧
         t'.mxcsr.extractLsb' 6 10 = t.mxcsr.extractLsb' 6 10 ∧
-        (∀ k < 4, bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
+        (∀ k < K, bytesAt t'.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
           (famOf p).th pk (bytesAt t.mem (at' S (Layout.laneA k)) (3 * p.n + 32)) p.n) ∧
         Frame ((List.range 4).map (fun k => (⟨at' S (Layout.laneA k + p.n + 32), p.n⟩ : Region)) ++
           [⟨S, 1600⟩, ⟨at' S 2368, 32⟩, below (t.gpr .rsp) stack]) t.mem t'.mem) := by
@@ -337,18 +337,19 @@ theorem t4_ok (T : Thash4Impl p.family p.n) (name : String) (hn : p.n = 16 ∨ p
     rw [← hm]
     exact callEntry_byte' u hstk8 ho
   have hlane : ∀ k < 4, Layout.laneA k = Layout.oA + 128 * k := fun k _ => by rw [Layout.laneA, eS]
-  refine ⟨by rw [hrd, hr], by rw [hwr', hwr], fun r hr' => ?_, by rw [hmx, hmx₀], fun k hk => ?_, ?_⟩
+  refine ⟨by rw [hrd, hr], by rw [hwr', hwr], fun r hr' => ?_, by rw [hmx, hmx₀], fun k hkK => ?_, ?_⟩
   · have hne5 : r ≠ .rdi ∧ r ≠ .rsi ∧ r ≠ .rdx ∧ r ≠ .rcx ∧ r ≠ .r8 := by
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr'
       rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [hcs r hr', hg r hne5.1 hne5.2.1 hne5.2.2.1 hne5.2.2.2.1 hne5.2.2.2.2]
-  · have hrcE : (famOf p).Tab pk (u.callEntry.withRegions [] (callW S)).mem
+  · have hk : k < 4 := Nat.lt_of_lt_of_le hkK T.lanes_le
+    have hrcE : (famOf p).Tab pk (u.callEntry.withRegions [] (callW S)).mem
         ((u.callEntry.withRegions [] (callW S)).gpr .r8) := by
       rw [State.withRegions_mem, hgpr _ (by decide), h5]
       exact (famOf p).tab_frame (by rw [hm]; exact hrc) hcm fun q _ h₂ r' hr' => by
         simp only [List.mem_singleton] at hr'; subst hr'
         exact (hstk8.sub_right (sub_scr S (by omega_using [h₂]))).symm
-    have e := hpost.1 pk hrcE k hk
+    have e := hpost.1 pk hrcE k hkK
     simp only [outAt, msg, State.withRegions_gpr, State.withRegions_mem, hne .rcx (by decide), hne .rsi (by decide),
       hne .rdi (by decide), hne .rdx (by decide), h1, h2, h3, h4, h128, hlen, hm₂] at e
     rw [add_add, show Layout.oA + (p.n + 32) + k * 128 = Layout.laneA k + p.n + 32 by

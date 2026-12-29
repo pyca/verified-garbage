@@ -162,18 +162,18 @@ abbrev LIv (p : Params) (L : VL) (g : Reg → BitVec 64) (m : Mem) (j : Nat) (t 
 abbrev LB' (p : Params) (L : VL) (g : Reg → BitVec 64) (m : Mem) (j : Nat) (t : State) : Prop :=
   ∃ t₀, LIv p L g m j t₀ ∧ LB1Post p L g m (vF p L m) (vT p L m) (vLf p L m) j t₀ t
 
-theorem xmss_ct {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
-    (hp : VPar p) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen) (name : String)
+theorem xmss_ct {p : Params} {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv)
+    (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen) (name : String)
     {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) {j : Nat} (hj : j < p.d) :
-    RelCT isa (fun a b => LB' p L g₁ m₁ j a ∧ LB' p L g₂ m₂ j b) (.call name (xmssPk p f)) fun _ _ => True := by
+    RelCT isa (fun a b => LB' p L g₁ m₁ j a ∧ LB' p L g₂ m₂ j b) (.call name (xmssPk p gv)) fun _ _ => True := by
   have hsl1 : L.n ≤ L.sigL := by rw [hsl, hp.sigLen, hn]; omega
   have hsl2 : p.n + p.forsSigLen ≤ L.sigL := by rw [hsl, hp.sigLen]; omega
   have hsl' : p.n + p.forsSigLen + j * p.xmssSigLen + p.xmssSigLen ≤ L.sigL := by
     rw [hsl, hp.sigLen]
     have := Nat.mul_le_mul_right p.xmssSigLen (show j + 1 ≤ p.d by omega)
     rw [Nat.add_mul, Nat.one_mul] at this; omega
-  have hv := XmssCT.xmssPk_verified T ht hp.n (FamOk.of_fam7 hp.fam) hp.w4 hp.hp1 (by have := hp.hp9; omega) (stack := L.st) hst
-    (by have := hL.st62; omega) T.nomx
+  have hv := XmssCT.xmssPk_verified hV hp.n (FamOk.of_fam7 hp.fam) hp.w4 hp.hp1 (by have := hp.hp9; omega)
+    (by have := hL.st62; omega)
   have hF : htFold p (vF p L m₁) (sigHt p L m₁) (bytesAt m₁ L.pk L.n) (vT p L m₁) (vLf p L m₁) j =
       htFold p (vF p L m₂) (sigHt p L m₂) (bytesAt m₂ L.pk L.n) (vT p L m₂) (vLf p L m₂) j := by
     rw [hI.vF hsl1 hsl2, hI.sigHt hp hsl, hI.seed, hI.vT hsl1, hI.vLf hsl1]
@@ -205,11 +205,11 @@ theorem rsp_rbx_of {P₁ P₂ : State → Prop} (h₁ : ∀ x, P₁ x → CC L x
   · rw [cx.rsp, cy.rsp]
   · rw [cx.rbx, cy.rbx]
 
-theorem layer_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
-    (gv : Impl.SlhDsa.X86_64.Verify.VFns) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) {j : Nat}
+theorem layer_ct {p : Params} (hS : S7 p) (hp : VPar p)
+    (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
+    {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) {j : Nat}
     (hj : j < p.d) :
-    RelCT isa (fun a b => LIv p L g₁ m₁ j a ∧ LIv p L g₂ m₂ j b) (layerBody p f gv) fun _ _ => True := by
+    RelCT isa (fun a b => LIv p L g₁ m₁ j a ∧ LIv p L g₂ m₂ j b) (layerBody p gv) fun _ _ => True := by
   have hsl' : p.n + p.forsSigLen + j * p.xmssSigLen + p.xmssSigLen ≤ L.sigL := by
     rw [hsl, hp.sigLen]
     have := Nat.mul_le_mul_right p.xmssSigLen (show j + 1 ≤ p.d by omega)
@@ -219,24 +219,24 @@ theorem layer_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.
     (ct_lb1 hS (rbx_of (fun x h => h.ctx.rbx) fun x h => h.ctx.rbx))
     (fun a h => WP.mono (lb1_ok hp hL hn (split_tree_lt hp _) hj h) fun t ht => ⟨a, h, ht⟩)
     (fun a h => WP.mono (lb1_ok hp hL hn (split_tree_lt hp _) hj h) fun t ht => ⟨a, h, ht⟩) ?_
-  have hw : ∀ {g m} (a : State), LB' p L g m j a → WP isa (.call gv.xmssPkName (xmssPk p f)) a (CC L) :=
-    fun a ⟨_, _, hb⟩ => WP.mono (xmssCall_ok T ht hp hst hL hn hfam hsl' hb.ctx hb.adr
+  have hw : ∀ {g m} (a : State), LB' p L g m j a → WP isa (.call gv.xmssPkName (xmssPk p gv)) a (CC L) :=
+    fun a ⟨_, _, hb⟩ => WP.mono (xmssCall_ok hV hp hL hn hfam hsl' hb.ctx hb.adr
       (htFold_leaf p _ _ _ _ _ (split_leaf_lt hp _) j) hb.rdi hb.rsi hb.rdx gv.xmssPkName) fun t' h => ⟨_, _, h.1⟩
-  exact Levels.relSeq (B₁ := CC L) (B₂ := CC L) (xmss_ct T ht hp hst hL hn hfam hsl gv.xmssPkName hI hj) hw hw
+  exact Levels.relSeq (B₁ := CC L) (B₂ := CC L) (xmss_ct hV hp hL hn hfam hsl gv.xmssPkName hI hj) hw hw
     (ct_lb2 hS (rbx_of (fun x ⟨_, _, h⟩ => h.rbx) fun x ⟨_, _, h⟩ => h.rbx))
 
-theorem loop_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
-    (ht : f.t4 = T.code) (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
-    (gv : Impl.SlhDsa.X86_64.Verify.VFns) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
-    RelCT isa (fun a b => LIv p L g₁ m₁ 0 a ∧ LIv p L g₂ m₂ 0 b) (.loop (layerBody p f gv) .ne)
+theorem loop_ct {p : Params} (hS : S7 p) (hp : VPar p)
+    (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
+    {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
+    RelCT isa (fun a b => LIv p L g₁ m₁ 0 a ∧ LIv p L g₂ m₂ 0 b) (.loop (layerBody p gv) .ne)
       fun a b => LIv p L g₁ m₁ p.d a ∧ LIv p L g₂ m₂ p.d b := by
   have hd := hp.d1
   have hstep : ∀ {g m} (n : Nat) (s : State), n ≤ p.d ∧ 0 < n ∧ LIv p L g m (p.d - n) s →
-      WP isa (layerBody p f gv) s fun s' => isa.eval .ne s' = some (decide (p.d - n + 1 ≠ p.d)) ∧
+      WP isa (layerBody p gv) s fun s' => isa.eval .ne s' = some (decide (p.d - n + 1 ≠ p.d)) ∧
         (decide (p.d - n + 1 ≠ p.d) = false → LIv p L g m p.d s') ∧
         (decide (p.d - n + 1 ≠ p.d) = true → n - 1 < n ∧
           (n - 1 ≤ p.d ∧ 0 < n - 1 ∧ LIv p L g m (p.d - (n - 1)) s')) := fun n s ⟨h1, h2, hI'⟩ =>
-    WP.mono (layer_ok T ht hp hst hL hn hfam hsl gv (split_tree_lt hp _) (split_leaf_lt hp _) (j := p.d - n) (by omega) hI')
+    WP.mono (layer_ok hp hL hn hfam hsl hV (split_tree_lt hp _) (split_leaf_lt hp _) (j := p.d - n) (by omega) hI')
       fun s' ⟨hne, hI''⟩ => ⟨hne, fun hf => by
         simp only [decide_eq_false_iff_not, Decidable.not_not] at hf; rw [hf] at hI''; exact hI'',
         fun ht' => by
@@ -246,7 +246,7 @@ theorem loop_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.S
   refine RelCT.mono (Levels.relLoop (I₁ := fun n s => n ≤ p.d ∧ 0 < n ∧ LIv p L g₁ m₁ (p.d - n) s)
     (I₂ := fun n s => n ≤ p.d ∧ 0 < n ∧ LIv p L g₂ m₂ (p.d - n) s) (Q₁ := LIv p L g₁ m₁ p.d)
     (Q₂ := LIv p L g₂ m₂ p.d) (fun n => decide (p.d - n + 1 ≠ p.d)) (fun n => n - 1)
-    (fun n s₁ s₂ t₁ t₂ s₁' s₂' h e₁ e₂ => layer_ct hS hp T ht hst hL hn hfam hsl gv hI (j := p.d - n)
+    (fun n s₁ s₂ t₁ t₂ s₁' s₂' h e₁ e₂ => layer_ct hS hp hL hn hfam hsl hV hI (j := p.d - n)
       (by have := h.1.2.1; omega) s₁ s₂ t₁ t₂ s₁' s₂' ⟨h.1.2.2, h.2.2.2⟩ e₁ e₂) hstep hstep p.d)
     (fun a b ⟨ha, hb⟩ => ⟨⟨Nat.le_refl _, hd, by rw [Nat.sub_self]; exact ha⟩,
       ⟨Nat.le_refl _, hd, by rw [Nat.sub_self]; exact hb⟩⟩) fun _ _ h => h
@@ -292,7 +292,7 @@ layout and the same inputs. -/
 theorem vrest_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) (hmx : (forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) (hsp : NoSp (forsPk p f))
     (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
-    (gv : Impl.SlhDsa.X86_64.Verify.VFns) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
+    {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
     RelCT isa (fun a b => (Ctx L g₁ m₁ a ∧ bytesAt a.mem (at' L.S Layout.oDigest) p.m = vDigest p L m₁) ∧
         (Ctx L g₂ m₂ b ∧ bytesAt b.mem (at' L.S Layout.oDigest) p.m = vDigest p L m₂))
       (Impl.SlhDsa.X86_64.Verify.verifyTail p f gv) fun _ _ => True := by
@@ -307,14 +307,14 @@ theorem vrest_ct {p : Params} (hS : S7 p) (hp : VPar p) {f : Impl.SlhDsa.X86_64.
   refine Levels.relSeq (B₁ := LIv p L g₁ m₁ 0) (B₂ := LIv p L g₂ m₂ 0)
     (ct_b3 hS (rsp_rbx_of (fun x h => ⟨_, _, h.1⟩) fun x h => ⟨_, _, h.1⟩))
     (fun a h => start_ok hp hL h.1 h.2.1 h.2.2.1 h.2.2.2) (fun a h => start_ok hp hL h.1 h.2.1 h.2.2.1 h.2.2.2) ?_
-  exact RelCT.seq (loop_ct hS hp T ht hst hL hn hfam hsl gv hI) (tail_ct hS hp hn hsl hI)
+  exact RelCT.seq (loop_ct hS hp hL hn hfam hsl hV hI) (tail_ct hS hp hn hsl hI)
 
 /-- Two runs of the frame's body, from the push, with the same layout and the
 same inputs, leak the same. -/
 theorem body_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) (hmx : (forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true) (hsp : NoSp (forsPk p f))
     (hst : T.stack + 16 ≤ L.st) (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = p.family) (hsl : L.sigL = p.sigLen)
-    (gv : Impl.SlhDsa.X86_64.Verify.VFns) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
+    {gv : Impl.SlhDsa.X86_64.Verify.VFns} (hV : XmssCT.PkFns p L.st gv) {g₁ g₂ : Reg → BitVec 64} {m₁ m₂ : Mem} (hI : Inp L m₁ m₂) :
     RelCT isa (fun a b => Pushed L g₁ m₁ a ∧ Pushed L g₂ m₂ b) (Impl.SlhDsa.X86_64.Verify.verifyBody p f gv)
       fun _ _ => True := by
   have hp := hS.par
@@ -328,6 +328,6 @@ theorem body_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T :
     (fun a h => pro_ok hL hn (hfam.trans hS.shake) h) (fun a h => pro_ok hL hn (hfam.trans hS.shake) h) ?_
   refine Levels.relSeq (hash_ct hS hL hn hsl1 fun t ht => ht.elim (fun h => ⟨_, _, h⟩) fun h => ⟨_, _, h⟩)
     (fun a h => hw h) (fun a h => hw h) ?_
-  exact vrest_ct hS.s7 hp T ht hmx hsp hst hL hn hfam hsl gv hI
+  exact vrest_ct hS.s7 hp T ht hmx hsp hst hL hn hfam hsl hV hI
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

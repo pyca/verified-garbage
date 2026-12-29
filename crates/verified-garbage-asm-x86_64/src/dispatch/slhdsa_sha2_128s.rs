@@ -217,7 +217,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_deterministic_auto(_dit: verified_garbage
 ///
 /// Contract: `VG.Spec.SlhDsa.verifyContract`. Not constant time: timing may depend on the public key, the message, the context string and the signature.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_verify_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES`); or else `vg_slhdsa_sha2_128s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_slhdsa_sha2_128s_verify_avx512_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_verify_avx512` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES`); `vg_slhdsa_sha2_128s_verify_shani` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES`); `vg_slhdsa_sha2_128s_verify_avx2` if the CPU supports its features (`VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES`); or else `vg_slhdsa_sha2_128s_verify`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -230,7 +230,7 @@ pub unsafe fn vg_slhdsa_sha2_128s_sign_deterministic_auto(_dit: verified_garbage
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
 pub unsafe fn vg_slhdsa_sha2_128s_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -241,10 +241,25 @@ pub unsafe fn vg_slhdsa_sha2_128s_verify_auto(_dit: verified_garbage_cpu::Dit<'_
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_SHANI_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx512_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX512_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx512;
+        }
         if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES) }
             || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_SHANI_FEATURES)
         {
             return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_shani;
+        }
+        if const { verified_garbage_cpu::target_contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES) }
+            || cpu.contains(crate::slhdsa_sha2_128s::VG_SLHDSA_SHA2_128S_VERIFY_AVX2_FEATURES)
+        {
+            return crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_avx2;
         }
         crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify
     }

@@ -170,11 +170,11 @@ theorem verifyWith_ct {p : Params} (hS : S7 p) (hp : VPar p) {body : Prog isa} {
 /-- `verify` is constant time: its timing depends only on its public data. -/
 theorem verify_ct {p : Params} (hS : S6 p) {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n)
     (ht : f.t4 = T.code) (hmx : (Impl.SlhDsa.X86_64.Verify.forsPk p f).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) (gv : Impl.SlhDsa.X86_64.Verify.VFns) {st : Nat}
+    (hsp : NoSp (Impl.SlhDsa.X86_64.Verify.forsPk p f)) {gv : Impl.SlhDsa.X86_64.Verify.VFns} {st : Nat} (hV : XmssCT.PkFns p st gv)
     (hst : T.stack + 16 ≤ st) (hst62 : st < 2 ^ 62) :
     ConstantTime isa (verifyContract p X86_64.abi (st + 80)).pre (verifyContract p X86_64.abi (st + 80)).pub
       (Impl.SlhDsa.X86_64.Verify.verify p f gv) :=
   verifyWith_ct hS.s7 hS.par (by omega) hst62 fun _ hI hsg hL _ _ =>
-    body_ct hS T ht hmx hsp hst hL rfl rfl hsg gv hI
+    body_ct hS T ht hmx hsp hst hL rfl rfl hsg hV hI
 
 end VG.Proof.SlhDsa.X86_64.VerifyTop

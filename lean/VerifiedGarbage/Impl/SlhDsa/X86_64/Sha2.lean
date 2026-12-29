@@ -220,13 +220,29 @@ prologue, which computes the hash value after `PK.seed`'s block as key
 generation does, and the digest, `hashD` with `R` the signature's first
 bytes. -/
 
-open VG.Impl.SlhDsa.X86_64.Verify (VFns fVSig verifyTail verifyWith)
+open VG.Impl.SlhDsa.X86_64.Verify (fVSig verifyTail verifyWith)
 
-/-- The names of the functions verification calls besides `Fns`'s, for the
-parameter set named `set` and the variant whose suffix is `sfx`. -/
-def vfnsOf (set sfx : String) : VFns where
+/-- The functions verification calls besides `Fns`'s, with the name of the
+one that computes the chains of a WOTS⁺ signature. -/
+structure VFns extends Verify.VFns where
+  chainsName : String
+
+/-- Those for the parameter set `p`, named `set`, and the variant whose suffix
+is `sfx`: `thash1`, whose name ends with `t1sfx`, and the function of the
+chains, the code `chains` makes over the `thash4` of a name, whose name ends
+with `chsfx`. -/
+def vfnsOf (set sfx t1sfx chsfx : String) (t1 : Prog isa) (chains : String → Prog isa) : VFns where
   forsPkName := s!"vg_slhdsa_sha2_forspk_{set}{sfx}"
   xmssPkName := s!"vg_slhdsa_sha2_xmsspk_{set}{sfx}"
+  t1name := s!"vg_slhdsa_sha2_thash1_n{p.n}{t1sfx}"
+  t1 := t1
+  chains := .call s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}" (chains f.t4name)
+  chainsName := s!"vg_slhdsa_sha2_chains_n{p.n}{chsfx}"
+
+/-- The chains of a signature, four at a time, over the `thash4` named
+`t4name`, whose code is `t4`. -/
+def chains4 (t4name : String) (t4 : Prog isa) : Prog isa :=
+  Verify.wotsChains p ⟨t4name, t4, "", .block [], "", "", ""⟩
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/
@@ -237,10 +253,10 @@ def verifyPro : List Instr :=
     seedLanes p ++ midPrep p
 
 /-- The body of verification's frame. -/
-def verifyBody (g : VFns) : Prog isa :=
+def verifyBody (g : Verify.VFns) : Prog isa :=
   .seq (.block (verifyPro p)) (.seq (.call f.cName f.cCode) (.seq (hashD p f fVSig) (verifyTail p f.toFns g)))
 
 /-- `verify` for `p`. -/
-def verify (g : VFns) : Prog isa := verifyWith p (verifyBody p f g)
+def verify (g : Verify.VFns) : Prog isa := verifyWith p (verifyBody p f g)
 
 end VG.Impl.SlhDsa.X86_64.Sha2
