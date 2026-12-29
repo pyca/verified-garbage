@@ -193,7 +193,7 @@ def andNotS (d a b : Nat) : List Instr :=
   [.ldr .r1 .r8 a, .dp .eor .r1 .r1 (.imm 1), .ldr .r2 .r8 b, .dp .and .r1 .r1 (.reg .r2), .str .r1 .r8 d]
 
 /-- The slot `d` := `[a] < [b]`, the borrow of `[a] − [b]` (`[aTmp]` scratch). -/
-def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r11 .r8 d]]
+def ltS (d a b : Nat) : List (Prog isa) := [sub3 aTmp a b, .block [.str .r5 .r8 d]]
 
 /-! ## Setup and the inputs -/
 
@@ -234,7 +234,7 @@ def mulFrom (o a b c : Nat) (k : List Instr) : Prog isa :=
 
 /-- `[j]` halved under the slot `sH` (through `aTmp` and `aTmp2`). -/
 def halfSel (j : Nat) : Prog isa :=
-  seqs [copy aTmp j, copy aTmp2 j, .block [.mov .r11 (.imm 0)], half aTmp2, sel j aTmp aTmp2 sH]
+  seqs [copy aTmp j, copy aTmp2 j, .block [.mov .r5 (.imm 0)], half aTmp2, sel j aTmp aTmp2 sH]
 
 /-- The mask of `u` and `v` both even. -/
 def bothEven : List Instr :=
@@ -337,7 +337,7 @@ def maskPart : Prog isa := seqs (ltS sTop aN aTop ++ [.block (bitOf sQo aQ)] ++ 
     andS sMask sMask sQo ++ andS sMask sMask sEo ++ andNotS sE3 sE3 sEv ++ andS sMask sMask sE3)])
 
 /-- The array `j`'s low bytes to the output at frame bytes `o` and `ol`. -/
-def storeTo (o ol j : Nat) : List (Prog isa) := [.block [.ldrSp .r10 o, .ldrSp .r11 ol], Rsa.Arm.CrtValues.store j]
+def storeTo (o ol j : Nat) : List (Prog isa) := [.block [.ldrSp .r10 o, .ldrSp .r5 ol], Rsa.Arm.CrtValues.store j]
 
 /-- The seven outputs under the mask, and the mask returned. -/
 def stores : Prog isa := seqs (storeTo aoN aoNl aN ++ storeTo aoD aoNl aD ++ storeTo aoP aoPl aP ++

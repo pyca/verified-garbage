@@ -90,6 +90,22 @@ structure Stg (g : Geo) (s0 : State) (A : Nat → Nat) (live : List Nat) (c : Bo
   vdTop : w32 s.mem (State.addr g.B) (arr g.w aVD + 4 * g.w) = 0
   mask : slot s.mem g.B sMask = if c then 1 else 0
 
+/-- What the function around the checks needs of them at their end. -/
+structure Fin (g : Geo) (s0 : State) (c : Bool) (s : State) : Prop where
+  r8 : s.gpr .r8 = g.B
+  keep : Keep g.B g.w (List.range nArr) (sLr :: bodySlots) s0.mem s.mem
+  rest : Rest bodyRegs s0 s
+  mask : slot s.mem g.B sMask = if c then 1 else 0
+
+theorem Stg.fin {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} {c : Bool} (h : Stg g s0 A live c s) :
+    Fin g s0 c s :=
+  ⟨h.ws.r8, h.keep.mono (fun _ h => h) fun _ h => List.mem_cons_of_mem _ h, h.rest, h.mask⟩
+
+/-- `Fin` from before code that changes only registers of `bodyRegs` and the slot `sLr`. -/
+theorem Fin.of_pre {g : Geo} {s t u : State} {c : Bool} {l : List Reg} (h : Fin g t c u) (r : Rest l s t)
+    (k : Keep g.B g.w [] [sLr] s.mem t.mem) (hl : ∀ x ∈ l, x ∈ bodyRegs := by decide) : Fin g s c u :=
+  ⟨h.r8, (k.mono (by simp) (by simp)).trans h.keep, (r.mono hl).trans h.rest, h.mask⟩
+
 /-- After a division. -/
 structure StgD (g : Geo) (s0 : State) (A : Nat → Nat) (live : List Nat) (c : Bool) (s : State) : Prop where
   ws : WsR s g.B g.Z g.w nArr
@@ -500,9 +516,9 @@ theorem Stg.ltA_ok {g : Geo} {s0 s : State} {A : Nat → Nat} {live : List Nat} 
   have hb' := borrow_iff (P := 2 ^ (32 * g.w)) v1 (val32_lt _ _ _ _) b1
   rw [h.arrs.get ha, h.arrs.get hb] at hb'
   by_cases hlt : A a < A b
-  · have : (t1.gpr .r11).toNat = 1 := by have := (not_congr hb').mpr (by omega_using [hlt]); omega_using [b1, this]
+  · have : (t1.gpr .r5).toNat = 1 := by have := (not_congr hb').mpr (by omega_using [hlt]); omega_using [b1, this]
     simp [hlt, this]
-  · have : (t1.gpr .r11).toNat = 0 := hb'.mpr (by omega_using [hlt])
+  · have : (t1.gpr .r5).toNat = 0 := hb'.mpr (by omega_using [hlt])
     simp [hlt, this]
 
 /-- `eqA a b`: the mask and'ed with `[a] = [b]`. -/

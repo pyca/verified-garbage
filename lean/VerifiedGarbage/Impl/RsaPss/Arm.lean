@@ -268,7 +268,7 @@ def topAnd : List Instr := [.ldrb .r2 .r0 0, .dp .and .r2 .r2 (.reg .r1), .strb 
 /-! ## The encoding's parameters
 
 From `n` (`r0`), `k` (`r1`), `salt_len` or the expected salt length (`r2`)
-and `hLen + 1` (`r11`): `c`, `lo` and `dbLen` to their slots, `r9 :=
+and `hLen + 1` (`lr`): `c`, `lo` and `dbLen` to their slots, `r9 :=
 dbLen - 1`, the longest salt, and `r8` nonzero if `n₀ = 0` or
 `emLen < hLen + 2`. -/
 def params : List Instr :=
@@ -277,7 +277,7 @@ def params : List Instr :=
     .dp .orr .r4 .r4 (.shifted .r4 .lsr 4),
     .dp .sub .r5 .r4 (.imm 1), .mov .r5 (.shifted .r5 .lsr 31),
     mw .r6 0, .dp .sub .r6 .r6 (.reg .r5), .dp .and .r6 .r6 (.imm 0xFF), .dp .orr .r4 .r4 (.reg .r6),
-    .dp .sub .r6 .r1 (.reg .r5), .dp .sub .r7 .r6 (.reg .r11),
+    .dp .sub .r6 .r1 (.reg .r5), .dp .sub .r7 .r6 (.reg .lr),
     st .r4 sC, st .r5 sLo, st .r7 sDb,
     .dp .sub .r8 .r3 (.imm 1), .mov .r8 (.shifted .r8 .lsr 31),
     .dp .sub .r9 .r7 (.imm 1), .dp .orr .r8 .r8 (.shifted .r9 .lsr 31)]
@@ -304,10 +304,10 @@ argument `j` is at `argOff frameBytes j` in the inner frame. -/
 abbrev arg (j : Nat) : Nat := argOff frameBytes j
 
 /-- `scratch` to its slot; `n`, `k` and `salt_len` for `params`, and the
-table `hash` (our argument 22) to `r11`, whose digest length `verifyChkD`
+table `hash` (our argument 22) to `lr`, whose digest length `verifyChkD`
 makes `hLen + 1`. -/
 def signChk : List Instr :=
-  [sp0, ld .r0 (arg 20), st .r0 sS, ld .r0 (arg 2), ld .r1 (arg 3), ld .r2 (arg 19), ld .r11 (arg 22)]
+  [sp0, ld .r0 (arg 20), st .r0 sS, ld .r0 (arg 2), ld .r1 (arg 3), ld .r2 (arg 19), ld .lr (arg 22)]
 
 /-- Zeros to `out`, for `maskBytes`, and 0 returned. -/
 def signFail : Prog isa :=
@@ -362,12 +362,12 @@ digest_len, sig, sig_len, salt_len, any_salt_len, scratch, scratch_len, pre,
 pre_len, hash, mgf1)`, the last twelve on the stack. -/
 
 /-- `scratch` to its slot; `n`, `k`, `salt_len` and `any_salt_len` for the
-checks, and the table `hash` (our argument 14) to `r11`. -/
+checks, and the table `hash` (our argument 14) to `lr`. -/
 def verifyChk : List Instr :=
-  [sp0, ld .r0 (arg 10), st .r0 sS, ld .r0 (arg 0), ld .r1 (arg 1), ld .r2 (arg 8), ld .r10 (arg 9), ld .r11 (arg 14)]
+  [sp0, ld .r0 (arg 10), st .r0 sS, ld .r0 (arg 0), ld .r1 (arg 1), ld .r2 (arg 8), ld .r10 (arg 9), ld .lr (arg 14)]
 
 /-- `hLen + 1`, from the table's digest length (its word 6). -/
-def verifyChkD : List Instr := [.ldr .r11 .r11 24, .dp .add .r11 .r11 (.imm 1)]
+def verifyChkD : List Instr := [.ldr .lr .lr 24, .dp .add .lr .lr (.imm 1)]
 
 /-- `sAny := [any_salt_len ≠ 0]` and `r2 :=` the expected salt length,
 `salt_len` or 0 if any. -/

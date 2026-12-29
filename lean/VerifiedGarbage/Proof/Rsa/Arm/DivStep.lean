@@ -41,7 +41,7 @@ theorem step_ok {g : Geometry} {s : State} (h : Context g s) :
     exact frameV.val32 (by
       intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> with_reducible assumption) (by omega_using [f0, nowrap])
-  have borrow : (v.gpr .r11).toNat ≤ 1 := by rw [bV]; split <;> decide
+  have borrow : (v.gpr .r5).toNat ≤ 1 := by rw [bV]; split <;> decide
   refine WP.mono (quotientBit_ok ctxV borrow) ?_
   rintro t ⟨qT, count, zero, ctxT, frameT, restT⟩
   have cV : v.gpr .r6 = s.gpr .r6 :=

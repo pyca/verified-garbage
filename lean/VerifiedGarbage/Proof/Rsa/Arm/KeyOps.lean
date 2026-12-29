@@ -84,7 +84,7 @@ theorem copyWordBody_ok {s0 s : State} {base : BitVec 32} {size o a n i : Nat}
     (writable _ (by omega)) (readable _ (by omega))) ?_
   rintro u ⟨mem, keep⟩
   have selected : u.mem = s.mem.writeW (off (State.addr base) (o + 4 * i))
-      (if (s.gpr .r11).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
+      (if (s.gpr .r5).toNat = 0 then s.mem.readW (off (State.addr base) (a + 4 * i)) 32
         else s.mem.readW (off (State.addr base) (a + 4 * i)) 32) := by
     simpa only [ite_self] using mem
   obtain ⟨outside, prefixValue⟩ := select_value_step ctx inv hi selected
@@ -112,7 +112,7 @@ theorem copyWordBody_ok {s0 s : State} {base : BitVec 32} {size o a n i : Nat}
   · rw [mem2]; exact outside
   · rw [mem2]; exact prefixValue
   · rw [keep2.gpr .r4 (by simp), keep.gpr .r4 (by simp [selectClobbers]),
-      keep2.gpr .r11 (by simp), keep.gpr .r11 (by simp [selectClobbers])]
+      keep2.gpr .r5 (by simp), keep.gpr .r5 (by simp [selectClobbers])]
     exact inv.mask
   · refine inv.rest.trans ((keep.mono ?_).trans (keep2.mono ?_))
     all_goals decide
@@ -166,7 +166,7 @@ theorem copyWords_ok (s : State) {base : BitVec 32} {size o a n : Nat}
     · simpa only [Nat.sub_zero] using (keep.regs .lr (by simp)).trans hcount
     · rw [keep.mem]; exact Outside.refl _ _ _ _
     · rw [keep.mem]; simp only [val32, ite_self]
-    · rw [keep.regs .r11 (by simp)]; exact mask
+    · rw [keep.regs .r5 (by simp)]; exact mask
 
 end VG.Proof.Bignum.Arm
 
@@ -231,14 +231,14 @@ theorem lrPre_ok {s : State} {B : BitVec 32} {Z w N : Nat} (h : Ws s B Z w N) {l
   · simp only [lrPre, List.nil_append]
     exact k s h hl (Rest.refl _ _) rfl
 
-/-- `subN o a b lrw`: `[o] = [a] - [b]` over the `n` low words (`lr`), the borrow in `r11`. -/
+/-- `subN o a b lrw`: `[o] = [a] - [b]` over the `n` low words (`lr`), the borrow in `r5`. -/
 theorem subN_ok {s : State} {B : BitVec 32} {Z w N o a b n : Nat} {lrw : Bool} (h : Ws s B Z w N)
     (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (hoa : o ≠ a) (hob : o ≠ b)
     (hn : 0 < n) (hnw : n ≤ w) (hlr : lrw = true ∧ n = w ∨ lrw = false ∧ s.gpr .lr = BitVec.ofNat 32 n) :
     WP isa (subN o a b lrw) s fun t => Ws t B Z w N ∧ Outside (State.addr B) (arr w o) (4 * n) s.mem t.mem ∧
       val32 t.mem (State.addr B) (arr w o) n + val32 s.mem (State.addr B) (arr w b) n =
-        val32 s.mem (State.addr B) (arr w a) n + 2 ^ (32 * n) * (t.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ Rest opRegs s t := by
+        val32 s.mem (State.addr B) (arr w a) n + 2 ^ (32 * n) * (t.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ Rest opRegs s t := by
   rw [subN, WP.seq_iff, List.append_assoc]
   refine ptr3_ok h (by omega_arith) (by omega_arith) (by omega_arith) fun s3 p0 p10 p12 r3 m3 h3 => ?_
   refine lrPre_ok h3 (hlr.imp id fun ⟨e, l⟩ => ⟨e, by rw [r3.gpr _ (by decide)]; exact l⟩)
@@ -260,12 +260,12 @@ theorem subN_ok {s : State} {B : BitVec 32} {Z w N o a b n : Nat} {lrw : Bool} (
     restU.trans (inv.rest.mono (by simp))⟩
   simpa using v
 
-/-- `sub3 o a b`: `[o] = [a] - [b]` with the borrow in `r11`. -/
+/-- `sub3 o a b`: `[o] = [a] - [b]` with the borrow in `r5`. -/
 theorem sub3_ok {s : State} {B : BitVec 32} {Z w N o a b : Nat} (h : Ws s B Z w N)
     (ho : o < N) (ha : a < N) (hb : b < N) (hN : N ≤ 256) (hoa : o ≠ a) (hob : o ≠ b) :
     WP isa (sub3 o a b) s fun t => Ws t B Z w N ∧ Keep B w [o] [] s.mem t.mem ∧
-      num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (32 * w) * (t.gpr .r11).toNat ∧
-      (t.gpr .r11).toNat ≤ 1 ∧ Rest opRegs s t := by
+      num t.mem B w o + num s.mem B w b = num s.mem B w a + 2 ^ (32 * w) * (t.gpr .r5).toNat ∧
+      (t.gpr .r5).toNat ≤ 1 ∧ Rest opRegs s t := by
   rw [sub3]
   refine WP.mono (subN_ok h ho ha hb hN hoa hob h.wpos (Nat.le_refl _) (Or.inl ⟨rfl, rfl⟩))
     fun t ⟨ht, O, v, c, R⟩ => ⟨ht, Keep.of_arr (d := 0) (by simpa only [Nat.add_zero] using O)
@@ -288,7 +288,7 @@ theorem selN_ok {s : State} {B : BitVec 32} {Z w N o a b sl n : Nat} {lrw : Bool
   have hu : Ws u B Z w N := h4.of_upd u5 (by decide) (by decide) (by decide)
   have mu : u.mem = s.mem := u5.mem.trans (m4.trans m3)
   have restU : Rest opRegs s u := (r3.mono (by simp)).trans ((r4.mono (by simp)).trans (u5.rest (by simp)))
-  have bitU : (u.gpr .r11).toNat = slot s.mem B sl := by rw [u5.gpr, m4, m3]
+  have bitU : (u.gpr .r5).toNat = slot s.mem B sl := by rw [u5.gpr, m4, m3]
   refine WP.mono (selectRow_ok u (hu.subCtxN ho ha hb hoa hob hnw) hn
     (by rw [u5.other _ (by decide), r4.gpr _ (by decide), p0])
     (by rw [u5.other _ (by decide), r4.gpr _ (by decide), p10])

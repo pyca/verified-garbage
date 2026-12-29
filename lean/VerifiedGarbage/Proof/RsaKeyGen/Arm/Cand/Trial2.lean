@@ -1,5 +1,6 @@
 module
 public import VerifiedGarbage.Proof.RsaKeyGen.Arm.TrialTable
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.Syms
 
@@ -71,6 +72,22 @@ theorem compv_eq {σ : State} (pre : In P σ) :
   · rw [ite_eq_left (show 35 ≤ P.W by omega_using [hW, h]), ite_eq_left h]
   · rw [ite_eq_right (show ¬ 35 ≤ P.W by omega_using [hW, h]), ite_eq_right h]
 
+/-- `str r, [r8, #d]` of a header word `d` while `r9` is in other use. -/
+theorem KS.strF {σ s : State} {A : Nat → Nat} {live ls : List Nat} {V : Nat → Nat} {d : Nat} (h : KS P σ A live V ls s)
+    (hw : Wf s P.B P.Z P.W nArr) (hd : LsOk d) {r : Reg} {rest : List Instr} {Q : State → Prop}
+    (k : ∀ t, KS P σ A live (upd V d (s.gpr r).toNat) (d :: ls) t → Mupd s t
+      (s.mem.writeW (off (State.addr P.B) d) (s.gpr r)) → WP isa (.block rest) t Q) :
+    WP isa (.block (.str r .r8 d :: rest)) s Q := by
+  have hf := hw.fits
+  have hn := hw.nowrap
+  have h1 := hd.1
+  simp only [arr, hdr] at hf h1
+  refine wp_str (by omega_arith) (by rw [hw.r8]; exact VG.Arm.addr_add (by omega_arith))
+    ⟨_, hw.writable, Offset.contains_base _ (by omega_arith) (by omega_arith)⟩ fun t m => ?_
+  have kt : Keep P.B P.W [] [d] s.mem t.mem := by
+    rw [m.mem]; exact keep_write _ _ (by simp) (by omega_arith)
+  exact k t (h.slot1 kt hd m.sp m.rd m.wr (by rw [m.mem, slot_write_self])) m
+
 theorem trial_vp {E : State → Prop} {base : BitVec 32}
     (hread : ∀ σ s, S1 P E σ s → TrialTable.Ready base s.rd s.mem) :
     VP (fun σ s => S1 P E σ s ∧ s.syms trialSym = base) (seqs trial)
@@ -104,7 +121,7 @@ theorem trial_vp {E : State → Prop} {base : BitVec 32}
     have hsym : v.gpr .r12 = base := by rw [wr.gpr, syms, sym]
     refine WP.seq (VG.Proof.X25519.Arm.WP.cons (exec_adrSym (s := u)) (WP.block_nil ?_))
     have to0 : TO P.B base P.Z P.W s.mem v 0 v :=
-      ⟨(hw.rest k).rest kr, wr.mem.trans mem, Rest.refl _ _,
+      ⟨((Wf.of_ws hw).rest k).rest kr, wr.mem.trans mem, Rest.refl _ _,
         hsym.trans (BitVec.add_zero base).symm,
         by rw [kr.gpr _ (by decide), lr, Nat.sub_zero]; rfl,
         by rw [kr.gpr _ (by decide), flag]; rfl⟩
@@ -118,19 +135,28 @@ theorem trial_vp {E : State → Prop} {base : BitVec 32}
     have h10 : KS P σ (A0 P σ) L1 (V1 P σ) [sCl, sUsed] s10 :=
       h.of_rest ((k.mono (by simp)).trans ((kr.mono (by simp)).trans k10)) m10
     rw [hc] at r1110
-    refine h10.str hw10 (d := sTr) (by decide) fun s11 h11 hw11 m11 => ?_
+    refine h10.strF hw10 (d := sTr) (by decide) fun s11 h11 m11 => ?_
+    refine wp_mov (op2_reg _ _) fun s12 u12 => wp_mov (op2_lsr (by decide)) fun s13 u13 =>
+      wp_dp (op2_imm (by decide)) fun s14 u14 => ?_
+    have k14 : Rest [.r1, .r9] s11 s14 := (u12.rest (by simp)).trans ((u13.rest (by simp)).trans (u14.rest (by simp)))
+    have m14 : s14.mem = s11.mem := by rw [u14.mem, u13.mem, u12.mem]
+    have h14 := h11.of_rest k14 m14
+    have hw14 : Ws s14 P.B P.Z P.W nArr := by
+      refine ((hw10.rest (m11.rest [])).rest k14).ws ?_
+      rw [u14.gpr, dpVal, u13.gpr, u12.other _ (by decide), m11.gpr, hw10.r7]
+      exact stride_count hw10.wle (k := 2) (by omega_arith)
     refine wp_cmp (op2_imm (by decide)) fun t f z => WP.block_nil ?_
-    have v : (s10.gpr .r11).toNat = b2n (compv P σ) := by
+    have v : (s10.gpr .r9).toNat = b2n (compv P σ) := by
       rw [r1110, compv_eq pre, ofNat_toNat_lt (VG.Proof.RsaKeyGen.Arm.Key.b2n_lt _)]
-    refine ⟨⟨e, (h11.of_rest (f.rest []) f.mem).mono (fun j hj => ⟨hj, rfl⟩) fun d hd => ⟨?_, ?_⟩,
-      hw11.of (by rw [f.gpr]) (by rw [f.gpr]) (by rw [f.gpr]) f.wr⟩, ?_⟩
+    refine ⟨⟨e, (h14.of_rest (f.rest []) f.mem).mono (fun j hj => ⟨hj, rfl⟩) fun d hd => ⟨?_, ?_⟩,
+      hw14.of (by rw [f.gpr]) (by rw [f.gpr]) (by rw [f.gpr]) f.wr⟩, ?_⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hd ⊢; omega_using [hd]
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
       rcases hd with rfl | rfl | rfl
       · rw [upd_self, v]; simp only [V2, upd_self]
       · rw [upd_ne _ _ (by decide)]; simp (config := {decide := true}) only [V2, upd, ↓reduceIte]
       · rw [upd_ne _ _ (by decide)]; simp (config := {decide := true}) only [V2, upd, ↓reduceIte]
-    · rw [z, m11.gpr, r1110, compv_eq pre]
+    · rw [z, u14.other _ (by decide), u13.other _ (by decide), u12.gpr, m11.gpr, r1110, compv_eq pre]
       simp only [V2, upd_self]
       cases compv P σ <;> decide
 

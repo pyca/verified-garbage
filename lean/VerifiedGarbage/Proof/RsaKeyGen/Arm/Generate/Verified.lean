@@ -173,8 +173,8 @@ end
 
 /-- After an iteration: the next point and the loop's condition, or its end. -/
 def GenCTStep (q : GenPoint) (t : State) : Prop :=
-  (q.continues ∧ isa.eval .eq t = some true ∧ GenCTL q.next t) ∨
-    (¬q.continues ∧ isa.eval .eq t = some false ∧ ∃ o final, GenDone q.inputs o final t)
+  (q.continues ∧ isa.eval .ne t = some true ∧ GenCTL q.next t) ∨
+    (¬q.continues ∧ isa.eval .ne t = some false ∧ ∃ o final, GenDone q.inputs o final t)
 
 theorem next_point {q : GenPoint} {o t : State} {st : KeyProgress} {final : KeySearchResult}
     (h : AtPoint q o st) (hc : ContPost q.inputs o final q.used st t) : GenCTL q.next t := by
@@ -210,12 +210,12 @@ theorem gen_ct_step (sname : String) (c : Search.Cand) (name : String) {kc : Pro
   rcases hc with ⟨hcs, hct⟩ | ⟨hcs, hd⟩
   · have hn := next_point ha hct
     obtain ⟨o', st', ha', hl', hr'⟩ := hn
-    refine VG.Arm.WP.mono_syms (Search.cmp_ok (c := 4) (n := 4) hl'.r11 (by decide) (by decide)) fun x ⟨⟨hx, hmem⟩, k⟩ syms =>
-      .inl ⟨(continues_iff ha hl.toGenFrame).mp hcs, hx, o', st', ha', ?_, by rw [hmem]; exact hr'⟩
-    exact ⟨hl'.toGenFrame.keep k hmem syms, (k.gpr .r11 (by decide)).trans hl'.r11, by rw [hmem]; exact hl'.key.low,
+    refine VG.Arm.WP.mono_syms (goes_on_ok hl'.r10 hl'.limit_lt) fun x ⟨⟨hx, hmem⟩, k⟩ syms =>
+      .inl ⟨(continues_iff ha hl.toGenFrame).mp hcs, by rw [hx, decide_eq_true hl'.limit_ge], o', st', ha', ?_, by rw [hmem]; exact hr'⟩
+    exact ⟨hl'.toGenFrame.keep k hmem syms, (k.gpr .r10 (by decide)).trans hl'.r10, by rw [hmem]; exact hl'.key.low,
       by rw [hmem]; exact hl'.key.high, fun pB h => by rw [hmem]; exact hl'.key.other pB h⟩
   · have hlt := keyStatus_lt' ((tailOf q.inputs o q.used st).consume q.used [])
-    refine VG.Arm.WP.mono_syms (Search.cmp_ok (c := 4) hd.2.1 (by omega_using [hlt]) (by decide)) fun x ⟨⟨hx, hmem⟩, k⟩ syms =>
+    refine VG.Arm.WP.mono_syms (goes_on_ok hd.2.1 (by omega_using [hlt])) fun x ⟨⟨hx, hmem⟩, k⟩ syms =>
       .inr ⟨fun h => hcs ((continues_iff ha hl.toGenFrame).mpr h), by rw [hx, decide_eq_false (by omega_using [hlt])],
         o, _, hd.keep k hmem syms⟩
 
@@ -224,7 +224,7 @@ end VG.Proof.RsaKeyGen.Arm.Generate
 /-! ## The calls' timing (ARMv7)
 
 The taint analysis tracks registers only: the controller's registers
-`r4`–`r10` are the public data's in every state (`regsOf`), so code whose
+`r4`–`r7` and `r9` are the public data's in every state (`regsOf`), so code whose
 addresses are among them is checked with them public. The prime search's
 and the key's arguments are the same in two runs at a point, and so is what
 their contracts let their timing depend on: the search's status,
@@ -246,25 +246,24 @@ open VG.Proof.RsaKeyGen.KeySearch
 
 /-! ## The controller's registers -/
 
-/-- The controller's registers but `r8` and `r11`, for the public data `p`. -/
+/-- The controller's registers but `r8` and `r10`, for the public data `p`. -/
 def regsOf (p : GenPublic) (s : State) : Prop :=
   s.gpr .r4 = p.kp ∧ s.gpr .r5 = BitVec.ofNat 32 p.L ∧ s.gpr .r6 = p.up ∧ s.gpr .r7 = p.rp ∧
-    s.gpr .r9 = p.stp ∧ s.gpr .r10 = BitVec.ofNat 32 (limitOf p.L p.eB)
+    s.gpr .r9 = p.stp
 
 theorem GenFrame.regsOf {p : GenPublic} {o s : State} {used : Nat} {st : KeyProgress}
-    (h : GenFrame p o used st s) : regsOf p s := ⟨h.r4, h.r5, h.r6, h.r7, h.r9, h.r10⟩
+    (h : GenFrame p o used st s) : regsOf p s := ⟨h.r4, h.r5, h.r6, h.r7, h.r9⟩
 
-abbrev pubRegs : List Reg := [.r4, .r5, .r6, .r7, .r9, .r10]
+abbrev pubRegs : List Reg := [.r4, .r5, .r6, .r7, .r9]
 
 theorem regs_pins {α : Type} {Φ : α → State → Prop} (f : α → GenPublic) (hΦ : ∀ a s, Φ a s → regsOf (f a) s) :
     Pins Φ pubRegs := by
   intro a s t h₁ h₂ r hr
-  obtain ⟨a4, a5, a6, a7, a9, a10⟩ := hΦ a s h₁
-  obtain ⟨b4, b5, b6, b7, b9, b10⟩ := hΦ a t h₂
+  obtain ⟨a4, a5, a6, a7, a9⟩ := hΦ a s h₁
+  obtain ⟨b4, b5, b6, b7, b9⟩ := hΦ a t h₂
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-  exacts [a4.trans b4.symm, a5.trans b5.symm, a6.trans b6.symm, a7.trans b7.symm, a9.trans b9.symm,
-    a10.trans b10.symm]
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  exacts [a4.trans b4.symm, a5.trans b5.symm, a6.trans b6.symm, a7.trans b7.symm, a9.trans b9.symm]
 
 /-- Code the taint analysis checks with the controller's registers public. -/
 theorem regs_ct {α : Type} {Φ : α → State → Prop} {c : Prog isa} (f : α → GenPublic)
@@ -410,9 +409,9 @@ theorem search_run_ct (name : String) (c : Search.Cand) :
     have hsp := hl.toGenFrame.alloc_sp
     refine WP.mono (withRest_all [.lr] (c := .block [.addSp .lr 0]) (Q := fun t => t.gpr .lr = q.inputs.S2)
       (by ffrun [hsp, BitVec.add_zero]) (by rfl) (by rfl)) fun t ⟨hlr, k⟩ => ⟨?_, hlr⟩
-    obtain ⟨a4, a5, a6, a7, a9, a10⟩ := regs_allocated hl.toGenFrame.regsOf 32
+    obtain ⟨a4, a5, a6, a7, a9⟩ := regs_allocated hl.toGenFrame.regsOf 32
     exact ⟨(k.gpr _ (by decide)).trans a4, (k.gpr _ (by decide)).trans a5, (k.gpr _ (by decide)).trans a6,
-      (k.gpr _ (by decide)).trans a7, (k.gpr _ (by decide)).trans a9, (k.gpr _ (by decide)).trans a10⟩
+      (k.gpr _ (by decide)).trans a7, (k.gpr _ (by decide)).trans a9⟩
   have ha : RelCT isa (Two AllocSCT) (.block searchArgs) (Two CallSCT) :=
     two_post hb
       fun q u ⟨s, ⟨o, st, ha, hl, hw⟩, e⟩ => by
@@ -559,9 +558,9 @@ theorem key_run_ct (name : String) {kc : Prog isa}
     have hsp := hm.frame.alloc56_sp
     refine WP.mono (withRest_all [.lr] (c := .block [.addSp .lr 0]) (Q := fun t => t.gpr .lr = q.inputs.S3)
       (by ffrun [hsp, BitVec.add_zero]) (by rfl) (by rfl)) fun t ⟨hlr, k⟩ => ⟨?_, hlr⟩
-    obtain ⟨a4, a5, a6, a7, a9, a10⟩ := regs_allocated hk.regs 56
+    obtain ⟨a4, a5, a6, a7, a9⟩ := regs_allocated hk.regs 56
     exact ⟨(k.gpr _ (by decide)).trans a4, (k.gpr _ (by decide)).trans a5, (k.gpr _ (by decide)).trans a6,
-      (k.gpr _ (by decide)).trans a7, (k.gpr _ (by decide)).trans a9, (k.gpr _ (by decide)).trans a10⟩
+      (k.gpr _ (by decide)).trans a7, (k.gpr _ (by decide)).trans a9⟩
   have ha : RelCT isa (Two AllocKCT) (.block keyArgs) (Two CallKCT) :=
     two_post hb fun q u ⟨s, hs, e⟩ => by
       subst e
@@ -636,10 +635,10 @@ theorem MidF.regs {q : GenPoint} {u : State} (h : MidF q u) : regsOf q.inputs u 
 
 theorem regs_keep {p : GenPublic} {u t : State} (h : regsOf p u) {ws : List Reg} (k : Rest ws u t)
     (hws : ∀ r ∈ pubRegs, r ∉ ws := by decide) : regsOf p t := by
-  obtain ⟨a4, a5, a6, a7, a9, a10⟩ := h
+  obtain ⟨a4, a5, a6, a7, a9⟩ := h
   exact ⟨(k.gpr _ (hws _ (by simp))).trans a4, (k.gpr _ (hws _ (by simp))).trans a5,
     (k.gpr _ (hws _ (by simp))).trans a6, (k.gpr _ (hws _ (by simp))).trans a7,
-    (k.gpr _ (hws _ (by simp))).trans a9, (k.gpr _ (hws _ (by simp))).trans a10⟩
+    (k.gpr _ (hws _ (by simp))).trans a9⟩
 
 /-! ## After the key -/
 
@@ -849,7 +848,7 @@ theorem start_load (q : GenPoint) (s : State) (h : StartCT q s) :
 /-- After the entry, at the first point. -/
 def EnteredCT (q : GenPoint) (s : State) : Prop :=
   ∃ o, GenInput q.inputs o ∧ startOf q.inputs o = q ∧ GenFrame q.inputs o 0 (genProgress o) s ∧
-    s.gpr .r11 = 4 ∧ s.mem = (pushed pushRegs o).mem
+    s.gpr .r10 = BitVec.ofNat 32 (limitOf q.inputs.L q.inputs.eB) ∧ s.mem = (pushed pushRegs o).mem
 
 theorem entry_ct : RelCT isa (Two StartCT) (.block entry) (Two EnteredCT) := by
   refine two_post ?_ fun q s ⟨o, hs, hi, hq⟩ => ?_
@@ -946,8 +945,8 @@ def LoopPair (n : Nat) (s t : State) : Prop :=
 theorem iteration_pair (sname : String) (c : Search.Cand) (name : String) {kc : Prog isa}
     (hv : Verified target kc (Proof.RsaKeyGen.keyContract abi 56)) (hks : FrameStack.armStack kc ≤ 56) (n : Nat) :
     RelCT isa (LoopPair n) (iteration (.call sname (Impl.RsaKeyGen.Arm.Search.code c.call)) (.call name kc))
-      fun s t => isa.eval .eq s = isa.eval .eq t ∧ (isa.eval .eq s = some false → Two DoneCT s t) ∧
-        (isa.eval .eq s = some true → ∃ m < n, LoopPair m s t) := by
+      fun s t => isa.eval .ne s = isa.eval .ne t ∧ (isa.eval .ne s = some false → Two DoneCT s t) ∧
+        (isa.eval .ne s = some true → ∃ m < n, LoopPair m s t) := by
   have wp (q : GenPoint) (s : State) (h : n = q.measure ∧ GenCTL q s) :
       WP isa (iteration (.call sname (Impl.RsaKeyGen.Arm.Search.code c.call)) (.call name kc)) s
         fun t => n = q.measure ∧ GenCTStep q t :=
@@ -970,7 +969,7 @@ theorem iteration_pair (sname : String) (c : Search.Cand) (name : String) {kc : 
 theorem loop_ct (sname : String) (c : Search.Cand) (name : String) {kc : Prog isa}
     (hv : Verified target kc (Proof.RsaKeyGen.keyContract abi 56)) (hks : FrameStack.armStack kc ≤ 56) :
     RelCT isa (Two GenCTL)
-      (.loop (iteration (.call sname (Impl.RsaKeyGen.Arm.Search.code c.call)) (.call name kc)) .eq) (Two DoneCT) := by
+      (.loop (iteration (.call sname (Impl.RsaKeyGen.Arm.Search.code c.call)) (.call name kc)) .ne) (Two DoneCT) := by
   intro s t ts tt u v ⟨q, hs, ht, sp⟩ es et
   exact RelCT.loop LoopPair (iteration_pair sname c name hv hks) q.measure s t ts tt u v ⟨q, rfl, hs, ht, sp⟩ es et
 

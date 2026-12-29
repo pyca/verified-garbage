@@ -862,9 +862,9 @@ theorem sqEnd_vp {L LW LS : List Nat} {E : State → Prop} {A AW V : State → N
   simp only [sqEnd, seqs]
   refine VP.seq (copyW_vp (o := wS) (a := wD) (by decide) hD (by decide) hL copySD_taint) ?_
   refine VP.seq (G := fun σ s => Dk P E A L (fun σ => upd (AW σ) wS (AW σ wD)) (wS :: LW) V LS P.W 22 σ s ∧
-      (s.gpr .r11).toNat = 0)
-    (VP.dctx clr11_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ =>
-      List.append_nil clr11 ▸ h.clr11 hv fun t ht hvt z => WP.block_nil ⟨⟨e, ht, hvt⟩, z⟩) ?_
+      (s.gpr .r5).toNat = 0)
+    (VP.dctx clr5_taint (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ =>
+      List.append_nil clr5 ▸ h.clr5 hv fun t ht hvt z => WP.block_nil ⟨⟨e, ht, hvt⟩, z⟩) ?_
   refine VP.dctx halfS_taint (fun _ _ h => h.1.2.2) fun σ s ⟨⟨e, h, hv⟩, z⟩ =>
     WP.mono (h.half_W hv (List.mem_cons_self ..) z hL) fun t ⟨ht, hvt, _⟩ => ⟨e, ht.mono (fun i hi => ⟨hi, rfl⟩)
       (fun i hi => ⟨List.mem_cons_of_mem _ hi, ?_⟩) (fun d hd => ⟨hd, rfl⟩), hvt⟩

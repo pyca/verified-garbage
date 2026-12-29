@@ -23,9 +23,9 @@ theorem xorOne_nat (b : BitVec 32) (hb : b.toNat ≤ 1) : (b ^^^ 1).toNat = 1 - 
 theorem quotientBit_raw {g : Geometry} {s : State} (h : Context g s) :
     WP isa (.block quotientBit) s fun t =>
       t.mem = s.mem.writeW (off (State.addr g.base) (g.offsets 0))
-        (s.mem.readW (off (State.addr g.base) (g.offsets 0)) 32 + (s.gpr .r11 ^^^ 1)) ∧
+        (s.mem.readW (off (State.addr g.base) (g.offsets 0)) 32 + (s.gpr .r5 ^^^ 1)) ∧
       t.gpr .r6 = s.gpr .r6 - 1 ∧ t.z = (s.gpr .r6 - 1 == 0) ∧
-      Rest [.r0, .r3, .r6, .r11] s t := by
+      Rest [.r0, .r3, .r6, .r5] s t := by
   unfold quotientBit
   refine h.loadPtr 0 (by decide) fun s1 u1 h1 => ?_
   have fits : g.offsets 0 + 4 ≤ g.size := by
@@ -44,7 +44,7 @@ theorem quotientBit_raw {g : Geometry} {s : State} (h : Context g s) :
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [u6.mem, u5.mem, u4.mem, u3.mem, u2.mem, u1.mem,
       u4.gpr, dpVal, u3.other .r3 (by decide), u2.gpr, u1.mem,
-      u3.gpr, dpVal, u2.other .r11 (by decide), u1.other .r11 (by decide)]
+      u3.gpr, dpVal, u2.other .r5 (by decide), u1.other .r5 (by decide)]
   · rw [u6.gpr, u5.gpr, u4.other .r6 (by decide), u3.other .r6 (by decide),
       u2.other .r6 (by decide), u1.other .r6 (by decide)]
   · rw [hz, u5.gpr, u4.other .r6 (by decide), u3.other .r6 (by decide),
@@ -53,9 +53,9 @@ theorem quotientBit_raw {g : Geometry} {s : State} (h : Context g s) :
       ((u4.rest (by simp)).trans ((u5.rest _).trans (u6.rest (by simp))))))
 
 theorem quotientBit_ok {g : Geometry} {s : State} (h : Context g s)
-    (borrow : (s.gpr .r11).toNat ≤ 1) :
+    (borrow : (s.gpr .r5).toNat ≤ 1) :
     WP isa (.block quotientBit) s fun t =>
-      (g.value s.mem 0 % 2 = 0 → g.value t.mem 0 = g.value s.mem 0 + 1 - (s.gpr .r11).toNat) ∧
+      (g.value s.mem 0 % 2 = 0 → g.value t.mem 0 = g.value s.mem 0 + 1 - (s.gpr .r5).toNat) ∧
       t.gpr .r6 = s.gpr .r6 - 1 ∧ t.z = (s.gpr .r6 - 1 == 0) ∧ Context g t ∧
       Outside (State.addr g.base) (g.offsets 0) (4 * g.n) s.mem t.mem ∧
       Rest (.r6 :: clobbers) s t := by
@@ -65,7 +65,7 @@ theorem quotientBit_ok {g : Geometry} {s : State} (h : Context g s)
   have nowrap := h.workspace.nowrap
   have positive := h.positive
   have outside := writeW32_outside s.mem (State.addr g.base) (d := g.offsets 0)
-    (s.mem.readW (off (State.addr g.base) (g.offsets 0)) 32 + (s.gpr .r11 ^^^ 1)) (by omega_using [fits, nowrap])
+    (s.mem.readW (off (State.addr g.base) (g.offsets 0)) 32 + (s.gpr .r5 ^^^ 1)) (by omega_using [fits, nowrap])
   rw [← mem] at outside
   have frame : Outside (State.addr g.base) (g.offsets 0) (4 * g.n) s.mem t.mem :=
     outside.mono (Nat.le_refl _) (by omega_using [positive])
@@ -85,7 +85,7 @@ theorem quotientBit_ok {g : Geometry} {s : State} (h : Context g s)
   have high := outside.val32 (d := g.offsets 0 + 4) (k := g.n - 1) (by omega_using []) (by omega_using [fits, nowrap])
   rw [low t.mem, low s.mem, high]
   have top : w32 t.mem (State.addr g.base) (g.offsets 0) =
-      w32 s.mem (State.addr g.base) (g.offsets 0) + (1 - (s.gpr .r11).toNat) := by
+      w32 s.mem (State.addr g.base) (g.offsets 0) + (1 - (s.gpr .r5).toNat) := by
     rw [mem, w32_write_self, BitVec.toNat_add, xorOne_nat _ borrow, Nat.mod_eq_of_lt (by omega_using [even])]
   rw [top]
   omega_using [borrow]

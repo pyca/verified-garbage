@@ -11,9 +11,9 @@ out, or the tape ends inside a candidate (`VG.Spec.RsaKeyGen.primeSearch`).
 
 Its working state is in the callee-saved registers, which the candidate
 keeps: `r4 = out`, `r5 = out_len`, `r6 = used`, `r7 = e`, the octets
-consumed in `r8`, the counted candidates left in `r9`, the next tape's length
-in `r10` and the status in `r11` (4 while the search goes on). It saves
-them, `r12` (for the alignment of the stack) and `lr` in a frame of 40
+consumed in `r8`, the counted candidates left in `r9`, and in `r10` the
+status (4 while the search goes on) plus 8 times the next tape's length. It
+saves them, `r11`, `r12` (for the alignment of the stack) and `lr` in a frame of 40
 bytes; the candidate's other arguments it reads from its own stack
 arguments each time, and stores them in a frame of 32 bytes. The state's
 `u64` words, which are all below `2 ^ 32`, are read and written as their
@@ -40,7 +40,7 @@ def arg (t : Reg) (extra j : Nat) : Instr := .ldrSp t (pushBytes + extra + 4 * j
 state's first word; nothing consumed, no request, and the search goes on. -/
 def entry : List Instr := [
   arg .r12 0 7, .ldr .r9 .r12 0, .mov .r4 (.reg .r0), .mov .r5 (.reg .r1), .mov .r6 (.reg .r2),
-  .mov .r7 (.reg .r3), .mov .r8 (.imm 0), .mov .r10 (.imm 0), .mov .r11 (.imm 4)]
+  .mov .r7 (.reg .r3), .mov .r8 (.imm 0), .mov .r10 (.imm 4)]
 
 /-- The candidate's stack argument `j`: the search's, `adjust`ed. -/
 def argWord (j : Nat) (adjust : List Instr) : List Instr :=
@@ -55,7 +55,7 @@ def arguments : List Instr :=
 
 /-- No more candidates and no request, with `status`. -/
 def terminal (status : Nat) : List Instr := [
-  .mov .r9 (.imm 0), .mov .r10 (.imm 0), .mov .r11 (.imm (BitVec.ofNat 32 status))]
+  .mov .r9 (.imm 0), .mov .r10 (.imm (BitVec.ofNat 32 status))]
 
 /-- `out_len` zeros at `out`. -/
 def zeroOut : Prog isa := .seq (.block [.mov .r0 (.reg .r4), .mov .lr (.reg .r5), .mov .r2 (.imm 0)])
@@ -80,7 +80,7 @@ left (`r0`) and 16 per octet of the prime, at most the entropy budget
 (`r1`); the search stops, asking for it. -/
 def request : Prog isa := .seq (.block [.mov .r2 (.shifted .r5 .lsl 4)])
   (.seq raise (.seq (.block [.dp .add .r0 .r0 (.reg .r0)])
-    (.seq cap (.block [.mov .r10 (.reg .r0), .mov .r11 (.imm 0)]))))
+    (.seq cap (.block [.mov .r10 (.shifted .r0 .lsl 3)]))))
 
 /-- The tape ended inside a candidate: ask for more, unless the candidate
 already had the whole budget, `32769 out_len`. The candidate wrote zeros at
@@ -121,7 +121,7 @@ def candidateStep : Prog isa := .seq
 /-- The loop goes on while the status is 4. -/
 def iteration : Prog isa :=
   .seq (.block [.cmp .r9 (.imm 0)]) (.seq (.ite .eq exhausted (candidateStep candidate))
-    (.block [.cmp .r11 (.imm 4)]))
+    (.block [.cmp .r10 (.imm 4)]))
 
 /-- The state's words (the counted candidates left, `out_len`, the budget
 `32769 out_len` and the request, high halves zero), the octets consumed to
@@ -129,8 +129,8 @@ def iteration : Prog isa :=
 def results : List Instr := [
   arg .r12 0 7, .mov .r0 (.imm 0), .mov .r1 (.shifted .r5 .lsl 15), .dp .add .r1 .r1 (.reg .r5),
   .str .r9 .r12 0, .str .r0 .r12 4, .str .r5 .r12 8, .str .r0 .r12 12, .str .r1 .r12 16,
-  .str .r0 .r12 20, .str .r10 .r12 24, .str .r0 .r12 28, .str .r8 .r6 0, .str .r0 .r6 4,
-  .mov .r0 (.reg .r11)]
+  .str .r0 .r12 20, .mov .r1 (.shifted .r10 .lsr 3), .str .r1 .r12 24, .str .r0 .r12 28, .str .r8 .r6 0, .str .r0 .r6 4,
+  .dp .and .r0 .r10 (.imm 7)]
 
 /-- The callee-saved registers but `r4`, which the frame's pop restores. -/
 def restore : List Instr := [

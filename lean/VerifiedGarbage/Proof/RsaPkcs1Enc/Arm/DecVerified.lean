@@ -1297,7 +1297,7 @@ def VL (P : EP) (σ s : State) : Prop :=
 /-- After `validBlock`. -/
 def VB (P : EP) (σ s : State) : Prop :=
   SB P σ s ∧ s.gpr .r6 = 0 ∧ s.gpr .r10 = (if vB P σ then BitVec.allOnes 32 else 0) ∧
-    s.gpr .r11 = (if okB P σ then BitVec.allOnes 32 else 0) ∧ s.gpr .r9 = BitVec.ofNat 32 (P.K - lselV P σ) ∧
+    s.gpr .r8 = (if okB P σ then BitVec.allOnes 32 else 0) ∧ s.gpr .r9 = BitVec.ofNat 32 (P.K - lselV P σ) ∧
     s.gpr .r3 = BitVec.ofNat 32 (if okB P σ then lselV P σ else 0)
 
 theorem validLoads_wp {σ s : State} (h : SCQ P σ s) : WP isa (.block validLoads) s (VL P σ) := by
@@ -1365,10 +1365,10 @@ theorem validBlock_wp {σ s : State} (h : VL P σ s) : WP isa (.block validBlock
   obtain R16 : Rest [.r2, .r3] s t16 := ((((((((R7.trans (u8.rest (by simp))).trans (u9.rest (by simp))).trans
     (u10.rest (by simp))).trans (u11.rest (by simp))).trans (u12.rest (by simp))).trans (u13.rest (by simp))).trans
     (u14.rest (by simp))).trans (u15.rest (by simp))).trans (u16.rest (by simp))
-  obtain R22 : Rest [.r2, .r3, .r10, .r11] s t22 := (((((R16.mono (by simp)).trans (u17.rest (by simp))).trans
+  obtain R22 : Rest [.r2, .r3, .r10, .r8] s t22 := (((((R16.mono (by simp)).trans (u17.rest (by simp))).trans
     (u18.rest (by simp))).trans (u19.rest (by simp))).trans (u20.rest (by simp))).trans (u21.rest (by simp))
       |>.trans (u22.rest (by simp))
-  obtain R25 : Rest [.r2, .r3, .r9, .r10, .r11] s t25 := (((R22.mono (by simp)).trans (u23.rest (by simp))).trans
+  obtain R25 : Rest [.r2, .r3, .r9, .r10, .r8] s t25 := (((R22.mono (by simp)).trans (u23.rest (by simp))).trans
     (u24.rest (by simp))).trans (u25.rest (by simp))
   obtain m3 : t3.mem = s.mem := by rw [u3.mem, u2.mem, u1.mem]
   obtain mm : t25.mem = s.mem := by
@@ -1413,7 +1413,7 @@ theorem validBlock_wp {σ s : State} (h : VL P σ s) : WP isa (.block validBlock
       rw [Offset.ofNat_sub_ofNat (by omega_arith)]
       obtain ⟨y, hy⟩ : ∃ y, P.K - (fz P σ P.K).getD 0 = y + 1 := ⟨P.K - (fz P σ P.K).getD 0 - 1, by omega_arith⟩
       rw [hy, sub_one_ofNat (by omega_arith), Nat.add_sub_cancel]
-  obtain v23 : t23.gpr .r11 = if okB P σ then BitVec.allOnes 32 else 0 := by
+  obtain v23 : t23.gpr .r8 = if okB P σ then BitVec.allOnes 32 else 0 := by
     rw [u23.gpr, dpVal, R22.gpr .r6 (by decide), r6, u22.gpr, u21.gpr, dpVal, u20.gpr, dpVal,
       u19.other .r9 (by decide), u18.other .r9 (by decide), u17.other .r9 (by decide), R16.gpr .r9 (by decide), r9]
     simp only [okB]
@@ -1424,7 +1424,7 @@ theorem validBlock_wp {σ s : State} (h : VL P σ s) : WP isa (.block validBlock
       Offset.ofNat_sub_ofNat (lsel_le P σ (by omega_arith))]
   obtain v25 : t25.gpr .r3 = BitVec.ofNat 32 (if okB P σ then lselV P σ else 0) := by
     rw [u25.gpr, dpVal, u24.other .r3 (by decide), u23.other .r3 (by decide), u22.other .r3 (by decide),
-      u21.other .r3 (by decide), u20.other .r3 (by decide), v19, u24.other .r11 (by decide), v23, mask_and]
+      u21.other .r3 (by decide), u20.other .r3 (by decide), v19, u24.other .r8 (by decide), v23, mask_and]
   refine ⟨hb.of_mem st mm, by rw [R25.gpr .r6 (by decide), r6], ?_, by rw [u25.other _ (by decide),
     u24.other _ (by decide), v23], by rw [u25.other _ (by decide), v24], v25⟩
   rw [u25.other _ (by decide), u24.other _ (by decide), u23.other _ (by decide), u22.other _ (by decide),
@@ -1579,7 +1579,7 @@ def SL (P : EP) (j : Nat) (σ s : State) : Prop :=
     s.gpr .r0 = P.out + BitVec.ofNat 32 j ∧ s.gpr .r1 = P.scr + BitVec.ofNat 32 (sAM + j) ∧
     s.gpr .r4 = BitVec.ofNat 32 j ∧ s.gpr .lr = BitVec.ofNat 32 (P.K - j) ∧
     s.gpr .r9 = BitVec.ofNat 32 (P.K - lselV P σ) ∧ s.gpr .r10 = (if vB P σ then BitVec.allOnes 32 else 0) ∧
-    s.gpr .r11 = (if okB P σ then BitVec.allOnes 32 else 0) ∧ (emOf P σ).length = P.K
+    s.gpr .r8 = (if okB P σ then BitVec.allOnes 32 else 0) ∧ (emOf P σ).length = P.K
 
 theorem selInit_wp {σ s : State} (h : VW P σ s) : WP isa (.block selInit) s (SL P 0 σ) := by
   obtain ⟨⟨hb, r6, r10, r11, r9, r3⟩, ml⟩ := h
@@ -1676,7 +1676,7 @@ theorem selBody_vp (n : Nat) : VP (SLM P (n + 1)) (.block selBody) fun σ s =>
       &&& (if P.K - lselV P σ ≤ j ∧ okB P σ = true then BitVec.allOnes 32 else 0) := by
     rw [u10.gpr, dpVal, u9.gpr, dpVal, u8.gpr, dpVal, u7.gpr, u6.gpr, dpVal, u9.other .r2 (by decide),
       u8.other .r2 (by decide), u7.other .r2 (by decide), u6.other .r2 (by decide), v5,
-      u8.other .r11 (by decide), u7.other .r11 (by decide), u6.other .r11 (by decide), R5.gpr .r11 (by decide), r11,
+      u8.other .r8 (by decide), u7.other .r8 (by decide), u6.other .r8 (by decide), R5.gpr .r8 (by decide), r11,
       R5.gpr .r4 (by decide), r4, R5.gpr .r9 (by decide), r9, mask_ge (by omega_using [hj, hK']) hkl]
   refine wp_strb (by decide) (a := State.addr P.out + BitVec.ofNat 64 j)
     (by rw [R10.gpr .r0 (by decide), r0, BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_zero, hs.1.outA hjK])
@@ -1728,7 +1728,7 @@ theorem selBody_vp (n : Nat) : VP (SLM P (n + 1)) (.block selBody) fun σ s =>
         (by simp only [oR, frameBytes]; decide)))]; exact rc,
       (wordsAt_frame fr (one hs.1.out_ml.symm) (by decide)).trans ml,
       r0t, r1t, r4t, by rw [lrt, show P.K - (j + 1) = n by omega_using [hn, hj]], by rw [R15.gpr .r9 (by decide), r9],
-      by rw [R15.gpr .r10 (by decide), r10], by rw [R15.gpr .r11 (by decide), r11], hEM⟩
+      by rw [R15.gpr .r10 (by decide), r10], by rw [R15.gpr .r8 (by decide), r11], hEM⟩
   refine ⟨?_, fun h0 => ?_, fun h0 => ⟨by omega_using [hn], by rw [show P.K - n = j + 1 by omega_using [hn, hj]]; exact sl⟩⟩
   · rw [eval_ne, hz, ← u15.gpr, lrt, ofNat_beq_zero (by omega_using [hn, hK'])]
     by_cases h0 : n = 0 <;> simp [h0] <;> omega_using [h0]

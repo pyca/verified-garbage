@@ -253,7 +253,7 @@ theorem norm_ok {s : State} {B : BitVec 32} {Z w N m : Nat} (h : Ws s B Z w N) (
     rw [mu, ← hU, show X + 4 = arr w m + 4 * (w / 2 - 2) by omega_using [hw6, hX]]; exact (ofNat_toNat32 _).symm
   obtain v8 : u.mem.readW (off (State.addr B) (X + 8)) 32 = BitVec.ofNat 32 T := by
     rw [mu, ← hT, show X + 8 = arr w m + 4 * (w / 2 - 1) by omega_using [hw6, hX]]; exact (ofNat_toNat32 _).symm
-  refine WP.mono (WP.keep [.r1, .r2, .r10, .r11, .lr] (Q := fun v => v.gpr .r11 = BitVec.ofNat 32 V ∧
+  refine WP.mono (WP.keep [.r1, .r2, .r10, .r5, .lr] (Q := fun v => v.gpr .r5 = BitVec.ofNat 32 V ∧
       v.gpr .r10 = BitVec.ofNat 32 U ∧ v.gpr .r1 = BitVec.ofNat 32 T ∧ v.gpr .r2 = 1 ∧ v.gpr .lr = 31 ∧
       v.mem = u.mem) (by
     krun [p0, a0, a4, a8, r0, r4, r8, v0, v4, v8]) (by decide)) fun v ⟨⟨v11, v10, v1, v2, vl, vm⟩, kv⟩ => ?_
@@ -263,7 +263,7 @@ theorem norm_ok {s : State} {B : BitVec 32} {Z w N m : Nat} (h : Ws s B Z w N) (
   obtain ht : Ws t B Z w N := (hu.rest kv).rest kt
   obtain k3 : Rest normRegs s t := ((ru.mono (by decide)).trans (kv.mono (by decide))).trans (kt.mono (by decide))
   obtain t10 : t.gpr .r10 = BitVec.ofNat 32 U := by rw [kt.gpr _ (by decide), v10]
-  obtain t11 : t.gpr .r11 = BitVec.ofNat 32 V := by rw [kt.gpr _ (by decide), v11]
+  obtain t11 : t.gpr .r5 = BitVec.ofNat 32 V := by rw [kt.gpr _ (by decide), v11]
   obtain aP := h.addr (d := sP) (by simp only [sP, VG.Impl.Rsa.Arm.Keys.hdr] at hz ⊢; omega_using [hz])
   obtain wP : InRegions t.wr (off (State.addr B) sP) 4 := ht.write (by simp only [sP, VG.Impl.Rsa.Arm.Keys.hdr] at hz ⊢; omega_using [hz])
   obtain aD := h.addr (d := sD) (by simp only [sD, VG.Impl.Rsa.Arm.Keys.hdr] at hz ⊢; omega_using [hz])
@@ -276,7 +276,7 @@ theorem norm_ok {s : State} {B : BitVec 32} {Z w N m : Nat} (h : Ws s B Z w N) (
   refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r12, .lr, .r0, .r1] (Q := fun v =>
       v.mem = t.mem.writeW (off (State.addr B) sP) (BitVec.ofNat 32 (2 ^ lz T)) ∧ v.gpr .r12 = B ∧
       v.gpr .lr = BitVec.ofNat 32 w ∧ v.gpr .r0 = BitVec.ofNat 32 (T * 2 ^ lz T) ∧ v.gpr .r1 = BitVec.ofNat 32 U ∧
-      v.gpr .r2 = BitVec.ofNat 32 (2 ^ lz T) ∧ v.gpr .r11 = BitVec.ofNat 32 V) (by
+      v.gpr .r2 = BitVec.ofNat 32 (2 ^ lz T) ∧ v.gpr .r5 = BitVec.ofNat 32 V) (by
     krun [ht.r8, ht.r9, t1, t2, t10, t11, aP, wP]) (by decide)) fun v1 ⟨⟨m1, b1, l1, x1, y1, p1, z1⟩, k1⟩ => ?_)
   refine wp_wide fun v2 e2 P2 => ?_
   rw [y1, p1, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hU', Nat.mod_eq_of_lt hp32] at e2
@@ -284,7 +284,7 @@ theorem norm_ok {s : State} {B : BitVec 32} {Z w N m : Nat} (h : Ws s B Z w N) (
   obtain q0 : v2.gpr .r0 = BitVec.ofNat 32 (T * 2 ^ lz T) := (P2.regs _ (by decide)).trans x1
   obtain q12 : v2.gpr .r12 = B := (P2.regs _ (by decide)).trans b1
   obtain ql : v2.gpr .lr = BitVec.ofNat 32 w := (P2.regs _ (by decide)).trans l1
-  obtain q11 : v2.gpr .r11 = BitVec.ofNat 32 V := (P2.regs _ (by decide)).trans z1
+  obtain q11 : v2.gpr .r5 = BitVec.ofNat 32 V := (P2.regs _ (by decide)).trans z1
   obtain q2 : v2.gpr .r2 = BitVec.ofNat 32 (2 ^ lz T) := (P2.regs _ (by decide)).trans p1
   obtain wD2 : InRegions v2.wr (off (State.addr B) sD) 4 := by rw [P2.wr, k1.wr]; exact wD
   refine WP.block_append_iff.mpr (WP.mono (WP.keep [.r0, .r1] (Q := fun v =>

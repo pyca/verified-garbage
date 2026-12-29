@@ -32,7 +32,7 @@ open VG.Proof.Rsa.Arm.CrtValues (read_low add_ofNat_sub_one mask_slot)
 theorem store_ok' {s : State} {B : BitVec 32} {Z w N : Nat} (hw : Ws s B Z w N) (hN : N ≤ 256) {j : Nat}
     (hj : j < N) {R : Region} (hRS : R.Disjoint ⟨State.addr B, Z⟩) (hRw : R ∈ s.wr)
     {dst : BitVec 32} {k : Nat} (hb : R = ⟨State.addr dst, k⟩) (hk : 0 < k) (hkw : k ≤ 4 * w)
-    (fit : dst.toNat + k ≤ 2 ^ 32) (p10 : s.gpr .r10 = dst) (p11 : s.gpr .r11 = BitVec.ofNat 32 k)
+    (fit : dst.toNat + k ≤ 2 ^ 32) (p10 : s.gpr .r10 = dst) (p11 : s.gpr .r5 = BitVec.ofNat 32 k)
     (mb : slot s.mem B sMask ≤ 1) (hZ : sMask + 4 ≤ Z) :
     WP isa (store j) s fun t => Ws t B Z w N ∧
       Spec.Rsa.bytesAt t.mem (State.addr dst) k =
@@ -69,7 +69,7 @@ theorem store_ok' {s : State} {B : BitVec 32} {Z w N : Nat} (hw : Ws s B Z w N) 
     (by rw [u5.other _ (by decide), u4.gpr, u3.other _ (by decide), u2.other _ (by decide), r1.gpr _ (by decide),
       p10])
     (by rw [u5.other _ (by decide), u4.other _ (by decide), u3.gpr, dpVal, u2.gpr, dpVal, p1,
-          r1.gpr .r11 (by decide), p11]
+          r1.gpr .r5 (by decide), p11]
         exact add_ofNat_sub_one _ hk)
     (by rw [u5.gpr, u4.other _ (by decide), u3.other _ (by decide), u2.other _ (by decide), r1.gpr _ (by decide),
       p11])) ?_

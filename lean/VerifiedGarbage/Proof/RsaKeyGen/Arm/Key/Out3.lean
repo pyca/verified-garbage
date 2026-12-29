@@ -997,7 +997,7 @@ namespace VG.Proof.RsaKeyGen.Arm.Key
 open VG VG.Arm VG.Impl.Rsa.Arm.Keys VG.Impl.RsaKeyGen.Arm.Key
 
 /-- A store, with the working space's registers and the output's pointer and length public. -/
-abbrev SCert (j : Nat) : Prop := ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r11])
+abbrev SCert (j : Nat) : Prop := ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r7, .r8, .r9, .r10, .r5])
     (VG.Impl.Rsa.Arm.CrtValues.store j) hc).isSome = true
 
 theorem storeN_taint : SCert aN := ⟨_, by taint_decide⟩
@@ -1267,16 +1267,16 @@ theorem KF.ss {E : State → Prop} (h : KF P E σ s) : SS P E 0 σ s :=
 theorem store_vp {E : State → Prop} (i : Nat) (hi : i < 7) (cert : SCert (oArr i)) :
     VP (SS P E i) (seqs (storeTo (oFw i) (oFl i) (oArr i))) (SS P E (i + 1)) := by
   simp only [storeTo, seqs]
-  refine VP.seq (G := fun σ s => SS P E i σ s ∧ s.gpr .r10 = oPtr P i ∧ s.gpr .r11 = BitVec.ofNat 32 (oLen P i))
+  refine VP.seq (G := fun σ s => SS P E i σ s ∧ s.gpr .r10 = oPtr P i ∧ s.gpr .r5 = BitVec.ofNat 32 (oLen P i))
     ?_ ?_
-  · show VP _ (.block ([(Reg.r10, oFw i), (Reg.r11, oFl i)].map fun p => Instr.ldrSp p.1 p.2)) _
+  · show VP _ (.block ([(Reg.r10, oFw i), (Reg.r5, oFl i)].map fun p => Instr.ldrSp p.1 p.2)) _
     have fw4 : oFw i + 4 ≤ 112 ∧ oFw i % 4 = 0 := by
       rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with
         rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     have fl4 : oFl i + 4 ≤ 112 ∧ oFl i % 4 = 0 := by unfold oFl; split <;> decide
     refine VP.ldrSp (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s h => ?_
     · rw [h₁.bo.sp, h₁.bo.pre.sp, h₂.bo.sp, h₂.bo.pre.sp]
-    · show WP isa (.block [.ldrSp .r10 (oFw i), .ldrSp .r11 (oFl i)]) s _
+    · show WP isa (.block [.ldrSp .r10 (oFw i), .ldrSp .r5 (oFl i)]) s _
       refine h.bo.ldrSp fw4.1 fw4.2 fun s1 u1 => ?_
       refine (h.bo.of_upd u1).ldrSp fl4.1 fl4.2 fun t u2 => WP.block_nil ?_
       refine ⟨⟨h.e, (h.bo.of_upd u1).of_upd u2, (h.ws.of_upd u1 (by decide) (by decide) (by decide)).of_upd u2
@@ -1284,7 +1284,7 @@ theorem store_vp {E : State → Prop} (i : Nat) (hi : i < 7) (cert : SCert (oArr
         by rw [u2.mem, u1.mem]; exact h.outs⟩, ?_, ?_⟩
       · rw [u2.other _ (by decide), u1.gpr, h.bo.pre.fwO i hi]
       · rw [u2.gpr, h.bo.pre.flO i]
-  · refine VP.taint [.r7, .r8, .r9, .r10, .r11] cert (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s ⟨h, p10, p11⟩ => ?_
+  · refine VP.taint [.r7, .r8, .r9, .r10, .r5] cert (fun σ₁ σ₂ s₁ s₂ h₁ h₂ => ?_) fun σ s ⟨h, p10, p11⟩ => ?_
     · simp only [List.mem_cons, List.not_mem_nil, or_false]
       rintro r (rfl | rfl | rfl | rfl | rfl)
       · rw [h₁.1.ws.r7, h₂.1.ws.r7]

@@ -41,7 +41,7 @@ theorem subNM_taint : Cert (sub3 aNM aZero aM) := ⟨_, by taint_decide⟩
 theorem ctxW_taint : ∃ hc, (VG.Taint.check VG.Arm.taint (Taint.ofRegs [.r8]) (.block ctxW) hc).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem mov11_taint : Cert (.block [.mov .r11 (.imm 0)]) := ⟨_, by taint_decide⟩
+theorem mov11_taint : Cert (.block [.mov .r5 (.imm 0)]) := ⟨_, by taint_decide⟩
 theorem halfT2_taint : Cert (half aTmp2) := ⟨_, by taint_decide⟩
 theorem dZero_taint : Cert (.block dZero) := ⟨_, by taint_decide⟩
 

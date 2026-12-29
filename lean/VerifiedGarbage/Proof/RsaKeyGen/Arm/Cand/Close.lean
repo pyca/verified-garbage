@@ -383,9 +383,9 @@ theorem St.pload {j : Nat} {src : CP → BitVec 32} {k : CP → Nat} (cert : LCe
     exact h.write1 kp hj (by simp) r.sp r.rd r.wr hv (by simp)
 
 /-- `[o] := [a] − [b]`, the header word `d :=` its borrow. -/
-theorem St.psubLt {o a b d : Nat} (cert : Cert (seqs [sub3 o a b, .block [.str .r11 .r8 d]])) (ho : o < nArr)
+theorem St.psubLt {o a b d : Nat} (cert : Cert (seqs [sub3 o a b, .block [.str .r5 .r8 d]])) (ho : o < nArr)
     (ha : a ∈ L) (hb : b ∈ L) (hoa : o ≠ a) (hob : o ≠ b) (hd : LsOk d) :
-    VP (St P E A L V LS) (seqs [sub3 o a b, .block [.str .r11 .r8 d]])
+    VP (St P E A L V LS) (seqs [sub3 o a b, .block [.str .r5 .r8 d]])
       (St P E (fun σ => upd (A σ) o (sub32 P.W (A σ a) (A σ b))) (o :: L)
         (fun σ => upd (V σ) d (b2n (decide (A σ a < A σ b)))) (d :: LS)) :=
   VP.kv cert (fun _ _ h => h.2.2) fun σ s ⟨e, h, hw⟩ => by

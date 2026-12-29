@@ -51,9 +51,9 @@ theorem num_mod32 (m : Mem) (B : BitVec 32) {w j : Nat} (hw : 0 < w) :
 
 /-- `half j`: `[j] = ([j] + r11 · 2^(32 w)) / 2`. -/
 theorem half_ok {s : State} {B : BitVec 32} {Z w N j : Nat} (h : Ws s B Z w N)
-    (hj : j < N) (hN : N ≤ 256) (bit : (s.gpr .r11).toNat ≤ 1) :
+    (hj : j < N) (hN : N ≤ 256) (bit : (s.gpr .r5).toNat ≤ 1) :
     WP isa (half j) s fun t => Ws t B Z w N ∧ Keep B w [j] [] s.mem t.mem ∧
-      num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r11).toNat) / 2 ∧
+      num t.mem B w j = (num s.mem B w j + 2 ^ (32 * w) * (s.gpr .r5).toNat) / 2 ∧
       Rest opRegs s t := by
   have fit := h.arr_fit hj
   have hS : S w = 4 * (w + 2) := rfl
@@ -77,20 +77,20 @@ theorem half_ok {s : State} {B : BitVec 32} {Z w N j : Nat} (h : Ws s B Z w N)
   have h3 : Ws s3 B Z w N := h2.of_mupd u3
   refine wp_mov (op2_reg _ _) fun u u4 => WP.block_nil ?_
   have hu : Ws u B Z w N := h3.of_upd u4 (by decide) (by decide) (by decide)
-  have r11 : s3.gpr .r11 = s.gpr .r11 := by
-    rw [u3.gpr, u2.other .r11 (by decide), r1.gpr _ (by decide)]
-  have mu : u.mem = s.mem.writeW (off (State.addr B) (arr w j + 4 * w)) (s.gpr .r11) := by
-    rw [u4.mem, u3.mem, u2.mem, m1, u2.other .r11 (by decide), r1.gpr _ (by decide)]
+  have r11 : s3.gpr .r5 = s.gpr .r5 := by
+    rw [u3.gpr, u2.other .r5 (by decide), r1.gpr _ (by decide)]
+  have mu : u.mem = s.mem.writeW (off (State.addr B) (arr w j + 4 * w)) (s.gpr .r5) := by
+    rw [u4.mem, u3.mem, u2.mem, m1, u2.other .r5 (by decide), r1.gpr _ (by decide)]
   have restU : Rest opRegs s u :=
     (r1.mono (by simp)).trans ((u2.rest (by simp)).trans ((u3.rest _).trans (u4.rest (by simp))))
-  have outS := writeW32_outside s.mem (State.addr B) (d := arr w j + 4 * w) (s.gpr .r11) (by omega_using [fit, hS, nw])
+  have outS := writeW32_outside s.mem (State.addr B) (d := arr w j + 4 * w) (s.gpr .r5) (by omega_using [fit, hS, nw])
   rw [← mu] at outS
   refine WP.mono (shiftRight_ok u (base := B) (size := Z) (o := arr w j) (n := w)
     ⟨nw, by omega_using [fit, hS], hu.writable⟩ h.wpos
     (by rw [u4.other _ (by decide), u3.gpr, u2.other _ (by decide), p1])
     (by rw [u4.gpr, h3.r9])) ?_
   intro t inv
-  have top : w32 u.mem (State.addr B) (arr w j + 4 * w) = (s.gpr .r11).toNat := by
+  have top : w32 u.mem (State.addr B) (arr w j + 4 * w) = (s.gpr .r5).toNat := by
     rw [mu, w32_write_self]
   have res := inv.result h.wpos (by rw [top]; exact bit)
   have low := outS.val32 (d := arr w j) (k := w) (by omega_using []) (by omega_using [fit, hS, nw])

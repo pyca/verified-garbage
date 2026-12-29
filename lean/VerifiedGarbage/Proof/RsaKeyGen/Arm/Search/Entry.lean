@@ -243,15 +243,14 @@ structure SearchLive (p : SearchPublic) (o : State) (used remaining : Nat) (s : 
   remaining_le : remaining ≤ p.remaining
   r8 : s.gpr .r8 = BitVec.ofNat 32 used
   r9 : s.gpr .r9 = BitVec.ofNat 32 remaining
-  r11 : s.gpr .r11 = 4
+  r10 : s.gpr .r10 = 4
 
 /-- A finished search, before `finish` stores its results. -/
 structure SearchDone (p : SearchPublic) (o : State) (result : PrimeSearchResult) (s : State) : Prop extends
     SearchBase p o s where
   r8 : s.gpr .r8 = BitVec.ofNat 32 result.used
   r9 : s.gpr .r9 = BitVec.ofNat 32 result.remaining
-  r10 : s.gpr .r10 = BitVec.ofNat 32 (requested p.len result)
-  r11 : s.gpr .r11 = BitVec.ofNat 32 result.status
+  r10 : s.gpr .r10 = BitVec.ofNat 32 (8 * requested p.len result + result.status)
   output : Spec.Rsa.bytesAt s.mem (State.addr p.op) p.len =
     match result.outcome with
     | .accepted c => Spec.Rsa.i2osp c p.len
@@ -387,9 +386,9 @@ theorem entry_ok {p : SearchPublic} {o : State} (h : SearchInput p o) :
       rw [← h.2]; change o.mem.readW (State.addr (stackArg o 7)) 64 = BitVec.ofNat 64 (searchRemaining o)
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact low_half hw
-  refine VG.Arm.WP.mono_syms (withRest_all [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12] (Q := fun t =>
+  refine VG.Arm.WP.mono_syms (withRest_all [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12] (Q := fun t =>
       t.gpr .r4 = o.gpr .r0 ∧ t.gpr .r5 = o.gpr .r1 ∧ t.gpr .r6 = o.gpr .r2 ∧ t.gpr .r7 = o.gpr .r3 ∧
-      t.gpr .r8 = 0 ∧ t.gpr .r9 = BitVec.ofNat 32 p.remaining ∧ t.gpr .r11 = 4 ∧
+      t.gpr .r8 = 0 ∧ t.gpr .r9 = BitVec.ofNat 32 p.remaining ∧ t.gpr .r10 = 4 ∧
       t.mem = (pushed pushRegs o).mem) ?_ (by rfl) (by rfl)) fun t ⟨⟨h4, h5, h6, h7, h8, h9, h11, hm⟩, k⟩ syms => ?_
   · unfold entry arg pushBytes
     -- reads through the writes before their branches: as post-rewrites `simp` visits each discarded branch

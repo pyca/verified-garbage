@@ -104,7 +104,7 @@ section
 variable {nA iS : Nat} {ins : List (Nat × Nat)}
 
 /-- `shape4`: Z if the key is balanced; only `r0`–`r3` and the flags change. -/
-theorem shape_ok {σ s : State} (h : FnBase nA iS ins σ s) (h11 : s.gpr .r11 = σ.gpr .r1) (h9 : 9 < nA)
+theorem shape_ok {σ s : State} (h : FnBase nA iS ins σ s) (h11 : s.gpr .r10 = σ.gpr .r1) (h9 : 9 < nA)
     {Q : State → Prop}
     (k : ∀ t, FnBase nA iS ins σ t → Rest [.r0, .r1, .r2, .r3] s t → t.mem = s.mem →
       t.z = decide (Balanced iS σ) → Q t) :

@@ -22,7 +22,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Keep
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Rsa.Arm.RdOps
 import VerifiedGarbage.Proof.Bignum.Arm.SubState
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR6
 import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # `vg_rsa_recover_primes_det` on ARMv7: the square root by words
@@ -91,7 +91,7 @@ theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.subN_W {o a b n : Nat} (h : KS P σ A
     (hn : 0 < n) (hnW : n ≤ P.W) (hlr : s.gpr .lr = BitVec.ofNat 32 n) (hza : AW a < 2 ^ (32 * n))
     (hzb : AW b < 2 ^ (32 * n)) (hzo : num s.mem P.B P.W o < 2 ^ (32 * n)) :
     WP isa (subN o a b) s fun t => KS P σ A live (upd AW o (sub32 n (AW a) (AW b))) (o :: liveW) V ls t ∧
-      Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t ∧ (t.gpr .r11).toNat = b2n (decide (AW a < AW b)) := by
+      Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t ∧ (t.gpr .r5).toNat = b2n (decide (AW a < AW b)) := by
   have sz := h.sizes
   obtain fo := fit_W sz ho
   simp only [S] at fo
@@ -515,9 +515,9 @@ theorem lsr1_val {W : Nat} (hW : W < 2 ^ 32) : BitVec.ofNat 32 W >>> 1 = BitVec.
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow,
     Nat.mod_eq_of_lt hW, Nat.mod_eq_of_lt (by omega_using [hW]), Nat.pow_one]
 
-/-- `halfKHN j k`, `r11 = 0`: `[j]`'s low `W / 2` words shifted right by `k`, and the word above them cleared. -/
+/-- `halfKHN j k`, `r5 = 0`: `[j]`'s low `W / 2` words shifted right by `k`, and the word above them cleared. -/
 theorem halfKHN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32} {Z W N j : Nat} (h : Ws s B Z W N) (hj : j < N) (hN : N ≤ 256)
-    (hW : 2 ≤ W) (r11 : s.gpr .r11 = 0) :
+    (hW : 2 ≤ W) (r11 : s.gpr .r5 = 0) :
     WP isa (halfKHN j k) s fun t => Ws t B Z W N ∧ Outside (State.addr B) (arr W j) (4 * (W / 2 + 1)) s.mem t.mem ∧
       val32 t.mem (State.addr B) (arr W j) (W / 2 + 1) = val32 s.mem (State.addr B) (arr W j) (W / 2) / 2 ^ k ∧
       Rest opRegs s t := by
@@ -544,8 +544,8 @@ theorem halfKHN_ok {k : Nat} (hk : 0 < k ∧ k < 32) {s : State} {B : BitVec 32}
   obtain h3 : Ws s3 B Z W N := h2.of_upd u3 (by decide) (by decide) (by decide)
   refine wp_str (by decide) a3 (h3.write (by omega_using [fit, hS])) fun u u4 => WP.block_nil ?_
   obtain hu : Ws u B Z W N := h3.of_mupd u4
-  obtain e11 : s3.gpr .r11 = 0 := by
-    rw [u3.other .r11 (by decide), u2.other .r11 (by decide), r1.gpr _ (by decide), r11]
+  obtain e11 : s3.gpr .r5 = 0 := by
+    rw [u3.other .r5 (by decide), u2.other .r5 (by decide), r1.gpr _ (by decide), r11]
   obtain mu : u.mem = s.mem.writeW (off (State.addr B) (arr W j + 4 * (W / 2))) (0 : BitVec 32) := by
     rw [u4.mem, u3.mem, u2.mem, m1, e11]
   obtain restU : Rest opRegs s u :=
@@ -628,9 +628,9 @@ variable {P : RP} {σ s : State} {A : Nat → Nat} {live : List Nat} {AW : Nat �
 
 theorem two_le_W (P : RP) : 2 ≤ P.W := by simp only [RP.W]; omega_using []
 
-/-- `halfKHN j k`, `r11 = 0`, for `[j]` below `2^(32 W / 2)`. -/
+/-- `halfKHN j k`, `r5 = 0`, for `[j]` below `2^(32 W / 2)`. -/
 theorem _root_.VG.Proof.Rsa.Arm.Recover.KS.halfKH_W {j k : Nat} (hk : 0 < k ∧ k < 32) (h : KS P σ A live AW liveW V ls s)
-    (hv : Ws s P.B P.Z P.W 22) (hj : j ∈ liveW) (r11 : s.gpr .r11 = 0) (hl : ∀ i ∈ live, i / 2 ≠ j)
+    (hv : Ws s P.B P.Z P.W 22) (hj : j ∈ liveW) (r11 : s.gpr .r5 = 0) (hl : ∀ i ∈ live, i / 2 ≠ j)
     (hb : AW j < 2 ^ (32 * (P.W / 2))) :
     WP isa (halfKHN j k) s fun t => KS P σ A live (upd AW j (AW j / 2 ^ k)) (j :: liveW) V ls t ∧
       Ws t P.B P.Z P.W 22 ∧ Rest opRegs s t := by
@@ -702,9 +702,9 @@ theorem halfKH_vp {j k : Nat} {L LW LS : List Nat} {E : State → Prop} {A AW V 
   VP.dctx cert (fun _ _ h => h.2.2) fun σ s ⟨e, h, hv⟩ => by
     rw [halfKH, WP.seq_iff]
     refine wp_mov (op2_imm (by decide)) fun s1 u1 => ?_
-    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r11]) (by simp)) u1.mem
-    obtain z1 : (s1.gpr .r11).toNat = 0 := by rw [u1.gpr]; rfl
-    refine h1.strSlot hv1 (d := sK) (r := .r11) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
+    obtain ⟨h1, hv1⟩ := h.reg hv (u1.rest (ws := [.r5]) (by simp)) u1.mem
+    obtain z1 : (s1.gpr .r5).toNat = 0 := by rw [u1.gpr]; rfl
+    refine h1.strSlot hv1 (d := sK) (r := .r5) (by decide) fun s2 h2 hv2 g2 _ => WP.block_nil ?_
     rw [z1] at h2
     refine WP.mono (h2.halfKH_W hk hv2 hj (by rw [g2, u1.gpr]) hl (hb σ e)) fun t ⟨ht, hvt, _⟩ =>
       ⟨e, ht.mono (fun i hi => ⟨hi, rfl⟩) (fun i hi => ⟨List.mem_cons_of_mem _ hi, rfl⟩)
@@ -1291,6 +1291,13 @@ theorem sel_bit (x y : BitVec 32) (b : Nat) (hb : b < 2) :
       BitVec.xor_self, BitVec.zero_xor]; rfl
   · rw [show BitVec.ofNat 32 1 - 1 = 0#32 by decide, BitVec.and_zero, BitVec.xor_zero]; rfl
 
+theorem sel_bit' (x y : BitVec 32) (b : Nat) (hb : b < 2) :
+    x ^^^ ((y ^^^ x) &&& (BitVec.ofNat 32 b - 1)) = if b = 1 then x else y := by
+  rw [BitVec.xor_comm y x]; exact sel_bit x y b hb
+
+theorem adc_not (a b c : BitVec 32) : a + ~~~b + c = a + (0 + 0 + c) - b - 1 := by
+  rw [BitVec.not_eq_neg_add]; bv_omega
+
 open VG.Proof.X25519.Arm (Rest) in
 theorem isqBit_ok {s : State} {a1 a2 sv rh rl n : Nat} (g1 : (s.gpr .r1).toNat = a1) (g2 : (s.gpr .r2).toNat = a2)
     (g3 : (s.gpr .r3).toNat = sv) (g4 : (s.gpr .r4).toNat = rh) (g5 : (s.gpr .r5).toNat = rl)
@@ -1324,9 +1331,10 @@ theorem isqBit_ok {s : State} {a1 a2 sv rh rl n : Nat} (g1 : (s.gpr .r1).toNat =
   obtain eC : h0.toNat * 2 ^ 32 + c6.toNat = 4 * sv + 1 := by omega_using [v0, v6, hs]
   obtain ⟨sg, df⟩ := sub64_sign y4 y5 h0 c6 (by omega_using [g1, g3, g4, g5, hs, hR, la1, ey4, ey5, ec6, v4, v5, v6, v0, eY, eC]) (by omega_using [g3, v0])
   rw [eY, eC] at sg df
+  simp only [adc_not]
   rw [sg]
   obtain sb : (if 4 * (rh * 2 ^ 32 + rl) + a1 / 2 ^ 30 < 4 * sv + 1 then 1 else 0) < 2 := by split <;> omega_using []
-  rw [sel_bit _ _ _ sb, sel_bit _ _ _ sb]
+  rw [sel_bit' _ _ _ sb, sel_bit' _ _ _ sb]
   have e1 : (1 : BitVec 32).toNat = 1 := rfl
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [BitVec.toNat_ofNat, g1, g2]; omega_using [g2]
@@ -1541,7 +1549,7 @@ theorem normX_vp {L LW LS : List Nat} {E : State → Prop} {A AW V : State → N
         by_cases c : j = wR
         · subst c; simp only [upd_self]
         · simp only [upd_ne _ _ c]⟩) (fun d hd => ⟨hd, rfl⟩), h.2.2⟩
-  refine VP.viaR5 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => Dk.rest h r m) (by lit_decide)
+  refine VP.viaR6 ?_ (fun _ _ _ h r m => Dk.rest h r m) (fun _ _ _ h r m => Dk.rest h r m) (by lit_decide)
     (by lit_decide)
   refine (st 1 (by decide) (by decide)).seq ((st 2 (by decide) (by decide)).seq ((st 3 (by decide) (by decide)).seq
     ((st 4 (by decide) (by decide)).seq ?_)))

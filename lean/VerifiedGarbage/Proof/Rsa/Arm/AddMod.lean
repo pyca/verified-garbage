@@ -48,7 +48,7 @@ theorem addMod_ok {s : State} {B : BitVec 32} {Z w N o a b m z t : Nat} (h : Ws 
   refine wp_strSlot h3 hsC fun t4 m4 => WP.block_nil ?_
   have h4 := h3.of_mupd m4
   have k4 : Keep B w [] [sC] t3.mem t4.mem := by rw [m4.mem]; exact keep_write _ _ (by simp) (by decide)
-  have s4 : slot t4.mem B sC = (t3.gpr .r11).toNat := by rw [m4.mem, slot_write_self]
+  have s4 : slot t4.mem B sC = (t3.gpr .r5).toNat := by rw [m4.mem, slot_write_self]
   refine WP.mono (sel_ok h4 (o := o) (a := t + 2) (b := t + 1) (sl := sC) ho ht (by omega_using [hN, ho, ha, hb, hm, hz, ht, htz, htb, hat, hat1, hmt, hmt1, hmt2, hot1, hot2]) hN hot2 hot1 hsC
     (by rw [s4]; exact b3)) fun u ⟨hu, k5, v5, r5⟩ => ?_
   refine ⟨hu, ((k1.mono.trans k2.mono).trans k3.mono).trans (k4.mono.trans k5.mono),

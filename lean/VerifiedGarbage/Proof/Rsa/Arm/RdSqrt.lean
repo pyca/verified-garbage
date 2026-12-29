@@ -10,7 +10,7 @@ import VerifiedGarbage.Proof.Rsa.KeyBits32
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Rsa.Arm.RdTwos
-import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR5
+import VerifiedGarbage.Proof.Rsa.Arm.Stage.ViaR6
 import VerifiedGarbage.Proof.Framework.Lit
 
 /-! # `vg_rsa_recover_primes_det` on ARMv7: `b² - 4 n`, its square root and the factors
@@ -119,11 +119,11 @@ theorem minus4n_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} (hg : ProdF P
     simp only [AWSQ] at this; rw [upd_self] at this
     exact pr_rows hg this _
   simp only [minus4n, seqs]
-  refine WP.seq (h.toW hv fun s1 h1 hv1 _ => h1.clr11 hv1 fun s2 h2 hv2 z2 => WP.block_nil ?_)
+  refine WP.seq (h.toW hv fun s1 h1 hv1 _ => h1.clr5 hv1 fun s2 h2 hv2 z2 => WP.block_nil ?_)
   refine WP.seq (WP.mono (h2.shl_W hv2 (j := wN) (by decide) (by omega_using [z2]) (by decide))
     fun s3 ⟨h3, hv3, _, _⟩ => ?_)
   rw [z2] at h3
-  refine WP.seq (h3.clr11 hv3 fun s4 h4 hv4 z4 => WP.block_nil ?_)
+  refine WP.seq (h3.clr5 hv3 fun s4 h4 hv4 z4 => WP.block_nil ?_)
   refine WP.seq (WP.mono (h4.shl_W hv4 (j := wN) (by decide) (by omega_using [z4]) (by decide))
     fun s5 ⟨h5, hv5, _, _⟩ => ?_)
   rw [z4] at h5
@@ -253,7 +253,7 @@ theorem sqrt_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State → P
   refine VP.seq (VP.mono (sqEnd_vp (by decide) (by decide)) (fun σ s h => h.2) fun _ _ h => h) ?_
   -- the finish
   have hK0 : P.W / 2 - (P.w + 1) = 0 := by omega_using [hW]
-  refine VP.mono (VP.viaR5 (sqFinish_vp (L := LM4) (LW := [wR, wS, wOne, wZ]) (LS := [sLz, sZ, sOk4, sExact, sLt, sOkDE])
+  refine VP.mono (VP.viaR6 (sqFinish_vp (L := LM4) (LW := [wR, wS, wOne, wZ]) (LS := [sLz, sZ, sOk4, sExact, sLt, sOkDE])
     (v := fun σ => isqrt (nX P (AWM P f g σ wR))) (lz := fun σ => lzX P (AWM P f g σ wR))
     (z := fun σ => if AWM P f g σ wR = 0 then 1 else 0) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (fun σ _ => by simp only [DAW, AWb, AWM]; rd_up)
@@ -329,11 +329,11 @@ theorem factors_vp {f g : Nat × Nat × Nat → Nat × Nat × Nat} {E : State �
   refine WP.seq (WP.mono (h0.add_w hv (o := aP) (a := aB) (b := aY) (t := aT1) (z := aZN) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by simp only [AR, AB]; rd_ev) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun s1 ⟨h1, hv1⟩ => ?_)
-  refine WP.seq (h1.clr11 hv1 fun s2 h2 hv2 z2 => WP.block_nil ?_)
+  refine WP.seq (h1.clr5 hv1 fun s2 h2 hv2 z2 => WP.block_nil ?_)
   refine WP.seq (WP.mono (h2.half_w hv2 (j := aP) (by decide) z2 (by decide)) fun s3 ⟨h3, hv3, _⟩ => ?_)
   refine WP.seq (WP.mono (h3.sub_w hv3 (o := aQ) (a := aB) (b := aY) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide)) fun s4 ⟨h4, hv4, _, _⟩ => ?_)
-  refine WP.seq (h4.clr11 hv4 fun s5 h5 hv5 z5 => WP.block_nil ?_)
+  refine WP.seq (h4.clr5 hv4 fun s5 h5 hv5 z5 => WP.block_nil ?_)
   refine WP.seq (WP.mono (h5.half_w hv5 (j := aQ) (by decide) z5 (by decide)) fun s6 ⟨h6, hv6, _⟩ => ?_)
   simp only [List.append_assoc]
   have bit : ∀ d ∈ LSR, VR P f g σ d ≤ 1 := by
