@@ -18,11 +18,7 @@ import VerifiedGarbage.Proof.Ecdsa.AArch64.Fixed
 import VerifiedGarbage.Proof.Ecdsa.AArch64.Padd
 
 /-!
-# ECDSA on AArch64: Hamburg's signed comb for `a = -3`
-
-`GeneralSum.hcombWith`, Hamburg's signed comb, computes `[k]G` from the bits
-of `k + c₀`, given additions that add: for `a = -3`, calls
-of the curve's complete additions' function.
+# ECDSA on AArch64: what Hamburg's signed comb writes before its rounds
 -/
 
 @[expose] public section

@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.P256.HCombW
 public import VerifiedGarbage.Proof.Framework.ConstMem
 import VerifiedGarbage.Proof.Weierstrass.TCombWords
-import VerifiedGarbage.Proof.Ecdsa.AArch64.CombZ
+import VerifiedGarbage.Proof.Ecdsa.AArch64.CombL
 import VerifiedGarbage.Proof.Framework.Omega
 
 /-!
@@ -33,9 +33,9 @@ def TblHeld (s : State) (wr : List Region) : Prop :=
 
 theorem p256_combConsts : combCfg.combConsts = [(combCfg.tsym, combCfg.combWords)] := rfl
 
-/-- `combCfg.combWords` has `(21 · 32 + 2) · 8` words. -/
-theorem p256_combWords_length : combCfg.combWords.length = 5392 :=
-  (combWords_length_of (nf := 21) (H := 32) (H' := 2) (by decide) (by decide) (by decide)).trans rfl
+/-- `combCfg.combWords` has `4 · 32 · 8` words. -/
+theorem p256_combWords_length : combCfg.combWords.length = 1024 :=
+  (combWords_length_rows (nc := 4) (H := 32) (by decide) (by decide)).trans rfl
 
 /-- The memory of the contracts' witnesses: the tables at `0x100000`
 (irreducible: unfolding it in a definitional check would evaluate the

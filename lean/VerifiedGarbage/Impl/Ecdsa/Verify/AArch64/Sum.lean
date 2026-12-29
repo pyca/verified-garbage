@@ -12,10 +12,7 @@ public import VerifiedGarbage.Spec.BrainpoolP512r1
 public import VerifiedGarbage.Spec.P192
 
 /-! General complete addition for the public joint verification loops, which
-share this large kernel across table setup, both doublings and the addition.
-For `a = -3`, Hamburg's signed comb (`hcombWith`) adds by calls of the curve's
-complete additions' function: a mixed addition for its entries and Algorithm 4
-for its doubling (`hcombM3`). -/
+share this large kernel across table setup, both doublings and the addition. -/
 
 @[expose] public section
 namespace VG.Impl.Ecdsa.Verify.AArch64.GeneralSum
@@ -58,56 +55,5 @@ def sum (c : Ecdsa.AArch64.Cfg) : Prog isa :=
 
 /-- The signature's comb, its negation scratch where `sum` reads `3b`. -/
 def combCfg (c : Ecdsa.AArch64.Cfg) : TCombCfg := { c.combCfg with neg := c.sl EXPP }
-
-/-! ## Hamburg's signed comb -/
-
-/-- The signed comb's configuration (`TCombCfg.combH`): `nc` combs of 7
-teeth 2 bits apart (`J = 2 nc` entries, `N = 14 nc` bits), its tables the
-curve's (`c.tbl`), from the bits of `k + c₀` at the first table of bits. -/
-def hcombCfg (c : Ecdsa.AArch64.Cfg) (nc : Nat) : TCombCfg :=
-  { combCfg c with w := 7, J := 2 * nc, kbytes := 14 * nc }
-
-/-- `c₀ = (2^N - 1 - n) / 2` for `N = 14 nc`, which makes the bits of
-`k + c₀` the signed teeth of `k`. -/
-def hcombC0 (c : Ecdsa.AArch64.Cfg) (nc : Nat) : Nat := (2 ^ (14 * nc) - 1 - c.C.n) / 2
-
-/-- The comb's selection: by a loop over the entries (`selectL`), or, for a
-public scalar (`pub`), the entry's direct load (`selectPublic`). -/
-def hsel (c : Ecdsa.AArch64.Cfg) (nc : Nat) (pub : Bool) : Prog isa :=
-  if pub then .block (hcombCfg c nc).selectPublic else (hcombCfg c nc).selectL
-
-/-- `[k]G` by Hamburg's signed comb (`TCombCfg.combH`, 2 rounds), for `k` at
-slot `src`, its entries selected by `hsel pub`, its additions of entries
-`add` and its doubling `dbl`: `k + c₀` (`n + 1` words) into `T0`'s and
-`T1`'s slots, which the additions use after, its bits to the first table of
-bits, then the comb. -/
-def hcombWith (c : Ecdsa.AArch64.Cfg) (nc src : Nat) (pub : Bool) (add dbl : Prog isa) : Prog isa :=
-  .seq (.block (WinCfg.addConst c.n (c.sl src) (c.sl T0) (hcombC0 c nc))) <|
-  .seq (bits (c.sl T0) (bitsAt c.n 0) (8 * (c.n + 1))) <|
-  TCombCfg.combH (hcombCfg c nc) (hsel c nc pub) 2 add dbl
-
-/-! ## For `a = -3`: mixed additions -/
-
-/-- `A = A + E` for an affine entry `E`, by a call of `f`'s mixed addition
-(Algorithm 5, `addPM`), then `A = D`. -/
-def hm3Add (c : Ecdsa.AArch64.Cfg) (nc : Nat) (f : AddFn) : Prog isa :=
-  let K := hcombCfg c nc
-  .seq (addPM K.M K.S K.A K.E K.D f) (.block (copyPt K.M.n K.A K.D))
-
-/-- `A = A + E` by a call of `f` (Algorithm 4, `addP`), then `A = D`: the doubling, for `E = A`. -/
-def hm3Dbl (c : Ecdsa.AArch64.Cfg) (nc : Nat) (f : AddFn) : Prog isa :=
-  let K := hcombCfg c nc
-  .seq (addP K.M K.S K.A K.E K.D (some f)) (.block (copyPt K.M.n K.A K.D))
-
-/-- The mixed addition's function beside `f`: `<f>_affine`, which reads `b`
-where `f` does. -/
-def affFn (f : AddFn) : AddFn := { f with name := f.name ++ "_affine" }
-
-/-- Hamburg's signed comb for `a = -3` (`hcombWith`), for `k` at slot `src`:
-`b` copied to where the functions read it (`f.bAt`), its entries, affine,
-added by Algorithm 5 (13 products, a call of `affFn f`), and `A` doubled by
-Algorithm 4 (14, a call of `f`). -/
-def hcombM3 (c : Ecdsa.AArch64.Cfg) (nc src : Nat) (pub : Bool) (f : AddFn) : Prog isa :=
-  .seq (.block (copy c.n f.bAt (c.sl BM))) (hcombWith c nc src pub (hm3Add c nc (affFn f)) (hm3Dbl c nc f))
 
 end VG.Impl.Ecdsa.Verify.AArch64.GeneralSum

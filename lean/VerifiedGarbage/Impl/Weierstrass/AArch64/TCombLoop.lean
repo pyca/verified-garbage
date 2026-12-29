@@ -27,10 +27,10 @@ variable (K : TCombCfg)
 /-- `x16 = x0 + w x19 + x21`. -/
 def winIndexR (w : Nat) : List Instr := winIndex w ++ [.add .x .x16 .x16 .x21]
 
-/-- The entry, from 1, of comb `x19` in round `x21`, into `x2` (`hdigit`). -/
+/-- The entry, from 1, of comb `x19` in round `x21`, into `x2` (`hdigitAt`). -/
 def hdigitR (s : Nat) : List Instr := winIndexR (K.w * s) ++ K.hdigitAt s 0
 
-/-- `x3` all ones if the top tooth of comb `x19` in round `x21` is clear (`hsignMask`). -/
+/-- `x3` all ones if the top tooth of comb `x19` in round `x21` is clear (`hsignAt`). -/
 def hsignMaskR (s : Nat) : List Instr := winIndexR (K.w * s) ++ K.hsignAt s 0
 
 /-- `x5 = x19 + x21 - (J / s + s - 2)`: zero for the last comb of round `s - 1`, the first of all. -/
