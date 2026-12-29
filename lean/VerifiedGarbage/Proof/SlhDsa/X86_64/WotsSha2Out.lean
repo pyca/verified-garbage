@@ -390,6 +390,7 @@ theorem outs_ok (H : Ok V) (hmx : ctlOk (.block V.out) = true) {δ i e : Nat} {m
 /-- What the code of `V` does not do: load MXCSR. -/
 structure NoMx (V : Vec) : Prop where
   prep : ctlOk (.block V.prep) = true
+  lane : ctlOk (.block V.prepLane) = true
   step : ctlOk V.step = true
   bound : ctlOk (.block V.bound) = true
   out : ctlOk (.block V.out) = true
@@ -398,7 +399,8 @@ theorem group_ok (H : Ok V) (N : NoMx V) {i : Nat} (hi : i < 35) {t : State} (h 
     WP isa V.group t fun u => ChainInv hE (min (i + V.G) 35) u ∧ u.zf = some (decide (min (i + V.G) 35 = 35)) := by
   have hG := rowsLen H
   unfold Vec.group
-  refine WP.seq (wp_ctl N.prep (WP.mono (prep_ok H hi h.base h.r13) fun t₁ ⟨δ, p₁⟩ mx₁ => ?_))
+  refine WP.seq (wp_ctl N.prep (WP.mono (prep_ok H h.base h.r13) fun t₀ ⟨δ, p₀⟩ mx₀ => ?_))
+  refine WP.seq (wp_ctl (ctlOk_loop_of N.lane) (WP.mono (lanes_ok H hi p₀) fun t₁ p₁ mx₁ => ?_))
   refine WP.seq (wp_ctl (ctlOk_loop_of N.step) (WP.mono (steps_ok H hi p₁) fun t₂ p₂ mx₂ => ?_))
   refine WP.seq (wp_ctl N.bound (WP.mono (bound_ok H hi p₂.r13) fun t₃ ⟨h10, g₃, m₃, rd₃, wr₃⟩ mx₃ => ?_))
   have hr8 : t₂.gpr .r8 = at' S δ := by rw [p₂.rdy.r8, p₂.base.rbx]
@@ -408,7 +410,7 @@ theorem group_ok (H : Ok V) (N : NoMx V) {i : Nat} (hi : i < 35) {t : State} (h 
     · have := p₂.vals j hj; rw [hr8] at this; exact this
     · have := p₂.caps j hj hc (hE.dig _ hc); rw [hr8] at this; exact this
   have o₀ : OInv V hE δ i (min (i + V.G) 35) t₂.mem 0 t₃ :=
-    ⟨inv_scr h b₃ (mx₃.trans (mx₂.trans mx₁)) (by rw [g₃ _ (by decide) (by decide)]; exact p₂.r13) (by rw [m₃]; exact p₂.frame)
+    ⟨inv_scr h b₃ (mx₃.trans (mx₂.trans (mx₁.trans mx₀))) (by rw [g₃ _ (by decide) (by decide)]; exact p₂.r13) (by rw [m₃]; exact p₂.frame)
       (Nat.le_of_lt hi), by rw [g₃ _ (by decide) (by decide)]; exact hr8, h10, fun _ _ => by rw [m₃]⟩
   refine WP.seq (WP.mono (outs_ok H N.out R (by omega_using [hi, hG]) (Nat.min_le_left _ _) (Nat.min_le_right _ _) o₀) fun t₄ o₄ => ?_)
   have hinv := o₄.inv

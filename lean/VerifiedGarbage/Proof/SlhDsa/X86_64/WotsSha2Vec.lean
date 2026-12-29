@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.WotsSha2
 public import VerifiedGarbage.Proof.Framework.X86_64.Steps
 public import VerifiedGarbage.Proof.Sha256.Spec
+import VerifiedGarbage.Proof.Sha256.X86_64.ShaNi.Compress
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
@@ -72,10 +73,6 @@ structure Ok (V : Vec) : Prop where
       ∀ j < 4 * V.G, s'.mem.readW (a + BitVec.ofNat 64 (4 * j)) 32 = s.zdword r j
   bcst : ∀ {s : State} {d : XReg} {m : MemOp} {a : Addr}, s.ea m = a → InRegions (s.rd ++ s.wr) a 4 →
     WP isa (.block [V.bcst d m]) s fun s' => VU (4 * V.G) s s' d fun _ => s.mem.readW a 32
-  hkb : 0 < V.kb ∧ V.kb ≤ 32
-  kload : ∀ {s : State} {d : XReg} {t j : Nat}, 16 * j + t < 64 → s.gpr .r9 = s.syms V.kname →
-    s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j) →
-    WP isa (.block [V.kload d t]) s fun s' => VU (4 * V.G) s s' d fun _ => K (16 * j + t)
   add : ∀ {s : State} {d a b : XReg},
     WP isa (.block [V.add d a b]) s fun s' => VU (4 * V.G) s s' d fun j => s.zdword a j + s.zdword b j
   xor : ∀ {s : State} {d a b : XReg},
@@ -244,32 +241,11 @@ theorem frame_store {m : Mem} {a : Addr} {w : Nat} (v : BitVec w) {n : Nat} (hw 
   rw [show 8 * n / 8 = n by omega_using []]
   simp [Region.Contains]
 
-theorem kTable_get {t : Nat} (ht : t < 64) : kTable.getD t 0 = K t ++ K t := by
-  simp [kTable, List.getD_eq_getElem?_getD, ht]
-
-theorem tblZ_low (ws : List (BitVec 64)) (o : Nat) : (tblZ ws o).setWidth 32 = (ws.getD o 0).setWidth 32 := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have h : ∀ j, 0 < j → ¬ 64 * j ≤ i := fun j hj => by omega_using [hi, hj]
-  simp only [tblZ, List.range, List.range.loop, List.foldl, BitVec.getLsbD_setWidth, hi, decide_true, Bool.true_and,
-    BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft]
-  simp [show i < 64 by omega_using [hi], show i < 128 by omega_using [hi], show i < 192 by omega_using [hi],
-    show i < 256 by omega_using [hi], show i < 320 by omega_using [hi], show i < 384 by omega_using [hi],
-    show i < 448 by omega_using [hi], show i < 512 by omega_using [hi]]
-
-theorem low_app (x y : BitVec 32) : (x ++ y).setWidth 32 = y := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [BitVec.getLsbD_setWidth, BitVec.getLsbD_append]; simp [hi]
-
 theorem dword_four (x : BitVec 32) {i : Nat} (hi : i < 4) : dword (ofDwords x x x x) i = x := by
   rcases cases4 hi with rfl | rfl | rfl | rfl <;> simp only [dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3]
 
 theorem at_off (s : State) (r : Reg) (o : Nat) : s.ea (Impl.Sha3.X86_64.at_ r o) = s.gpr r + BitVec.ofNat 64 o := by
   simp only [State.ea, Impl.Sha3.X86_64.at_, BitVec.ofInt_natCast]
-
-/-- The address of the constants `o` bytes after those that `rax` points at. -/
-theorem ea_kAt (s : State) {a : Nat} (o : Nat) (h : s.gpr .rax = BitVec.ofNat 64 a) : s.ea (kAt o) = s.gpr .r9 + BitVec.ofNat 64 (a + o) := by
-  have e : BitVec.ofInt 64 (o : Int) = BitVec.ofNat 64 o := BitVec.ofInt_natCast ..
-  simp only [State.ea, kAt, h, e, BitVec.mul_one, Offset.add_add]
 
 theorem avx512_ok : Ok avx512 where
   hG := Or.inl rfl
@@ -288,22 +264,6 @@ theorem avx512_ok : Ok avx512 where
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setZ s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
-  hkb := by decide
-  kload {s d t' j} ht hr hx := by
-    obtain ⟨t, e⟩ : ∃ t, t = 16 * j + t' := ⟨_, rfl⟩
-    rw [← e] at ht ⊢
-    have ho : (s.ea (kAt (8 * t')) - s.gpr .r9).toNat = 8 * t := by
-      rw [ea_kAt s _ hx, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; show (16 * 8 * j + 8 * t') % _ = _; omega_using [ht, e]
-    refine wpv ⟨_, by
-      simp only [avx512, exec]
-      rw [show s.gpr (kAt (8 * t')).base = s.gpr .r9 from rfl, ho]
-      exact ite_eq_left ⟨hr, by omega_using [], by
-        rw [kTable, List.length_map, List.length_range]; show 8 * t / 8 + (4 + 7) / 8 ≤ 64; omega_using [ht], Nat.mod_one _⟩, ?_⟩
-    refine (DU.setZ s d fun _ => _).congr fun j _ => ?_
-    refine (dword_four _ (mod4_lt j)).trans ?_
-    rw [show 8 * t / 8 = t by omega_using []]
-    show (((tblZ kTable t).setWidth 32).setWidth 512).setWidth 32 = _
-    rw [BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq, tblZ_low, kTable_get ht, low_app]
   add := wpv (z_bin .vpaddd (g := (· + ·)) (fun a b i hi => dword_paddd a b hi) _ _ _ _)
   xor := wpv (z_bin .vpxord (g := (· ^^^ ·)) (fun a b i _ => dword_pxor a b i) _ _ _ _)
   and := wpv (z_bin .vpandq (g := (· &&& ·)) (fun a b i _ => dword_and a b i) _ _ _ _)
@@ -419,20 +379,6 @@ theorem y3_shr {s : State} {d x : XReg} (hd : Nt d) (hx : Nt x) {i j k : Nat} (h
   · rw [u₃.val l hl, u₂.val l hl, u₂.other _ (Ne.symm hd.1) l hl, v₁ l hl, o₁ x hx.1 hx.2 l hl, BitVec.xor_comm]
   · rw [u₃.other r h₁ l hl, u₂.other r h₁ l hl, o₁ r h₂ h₃ l hl]
 
-theorem kTable2_get {t i : Nat} (ht : t < 64) (hi : i < 4) : kTable2.getD (4 * t + i) 0 = K t ++ K t := by
-  simp [kTable2, List.getD_eq_getElem?_getD, show 4 * t + i < 256 by omega_using [ht, hi], show (4 * t + i) / 4 = t by omega_using [hi]]
-
-theorem getLsbD_double {w : Nat} (x : BitVec w) {i : Nat} (h : i < w + w) : (x ++ x).getLsbD i = x.getLsbD (i % w) := by
-  rw [BitVec.getLsbD_append]
-  by_cases c : i < w
-  · rw [ite_eq_left c, Nat.mod_eq_of_lt c]
-  · rw [ite_eq_right c, Nat.mod_eq_sub_mod (Nat.le_of_not_lt c), Nat.mod_eq_of_lt (by omega_using [h, c])]
-
-theorem dword_kk (x : BitVec 32) {i : Nat} (hi : i < 4) : dword ((x ++ x) ++ (x ++ x) : BitVec 128) i = x := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  rw [getLsbD_dword, decide_eq_true hj, Bool.true_and, getLsbD_double (w := 64) _ (by omega_using [hi, hj]),
-    getLsbD_double (w := 32) _ (by omega_using []), show (32 * i + j) % 64 % 32 = j by omega_using [hj]]
-
 theorem avx2_ok : Ok avx2 where
   hG := Or.inr rfl
   load {s d m a} ha hin := wpv ⟨_, by
@@ -454,20 +400,6 @@ theorem avx2_ok : Ok avx2 where
       rw [ite_eq_left (show InRegions (s.rd ++ s.wr) a _ from hin)]; rfl,
     (DU.setV s d fun _ => ofDwords (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32) (s.mem.readW a 32)).congr
       fun j _ => dword_four _ (mod4_lt j)⟩
-  hkb := by decide
-  kload {s d t' j} ht hr hx := by
-    obtain ⟨t, e⟩ : ∃ t, t = 16 * j + t' := ⟨_, rfl⟩
-    rw [← e] at ht ⊢
-    have ho : (s.ea (kAt (32 * t')) - s.gpr .r9).toNat = 32 * t := by
-      rw [ea_kAt s _ hx, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; show (16 * 32 * j + 32 * t') % _ = _; omega_using [ht, e]
-    refine wpv ⟨_, by
-      simp only [avx2, exec]
-      rw [show s.gpr (kAt (32 * t')).base = s.gpr .r9 from rfl, ho, show 32 * t / 8 = 4 * t by omega_using []]
-      exact ite_eq_left ⟨hr, by omega_using [], by
-        rw [kTable2, List.length_map, List.length_range]; omega_using [ht]⟩, ?_⟩
-    refine (DU.setV s d fun l => kTable2.getD (4 * t + (2 * l + 1)) 0 ++ kTable2.getD (4 * t + 2 * l) 0).congr fun j hj => ?_
-    have hj : j < 8 := hj
-    rw [kTable2_get ht (by omega_using [hj]), kTable2_get ht (by omega_using [hj]), dword_kk _ (mod4_lt j)]
   add := wpv (y_bin .vpaddd (g := (· + ·)) (fun a b i hi => dword_paddd a b hi) _ _ _ _)
   xor := wpv (y_xor _ _ _ _)
   and := wpv (y_bin .vpand (g := (· &&& ·)) (fun a b i _ => dword_and a b i) _ _ _ _)
@@ -493,5 +425,54 @@ theorem avx2_ok : Ok avx2 where
         rw [u₄.val j hj, u₃.val j hj, u₃.other .xmm10 (by decide) j hj, u₂.val j hj, u₂.other _ ha.1 j hj, u₂.other _ hb.1 j hj,
           u₁.val j hj, u₁.other _ ha.1 j hj, u₁.other _ hb.1 j hj, u₁.other _ hc.1 j hj, Proof.Sha256.maj_eq],
         fun r h h' h'' j hj => by rw [u₄.other r h j hj, u₃.other r h'' j hj, u₂.other r h' j hj, u₁.other r h' j hj]⟩
+
+/-! ## The constants of eight rounds -/
+
+theorem zdword_setV (s : State) {d r : XReg} (lo hi : BitVec 128) (h : r ≠ d) (j : Nat) :
+    (s.setV .l256 d lo hi).zdword r j = s.zdword r j := by
+  simp [State.zdword, State.zlane, State.lane, State.setV, h]
+
+/-- The code reads rounds `8j` to `8j + 7`'s constants, and writes them at `a`. -/
+theorem constants_ok {V : Vec} {s : State} {a : Addr} {j : Nat} (hj : j < 8) (h9 : s.gpr .r9 = s.syms Impl.Sha256.X86_64.ShaNi.kName)
+    (hx : s.gpr .rax = BitVec.ofNat 64 (32 * j)) (ha : s.ea (V.shared 8) = a) (hin : InRegions s.wr a 32) :
+    WP isa (.block V.constants) s fun s' => (s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.syms = s.syms) ∧
+      Frame [⟨a, 32⟩] s.mem s'.mem ∧ (∀ i < 8, s'.mem.readW (a + BitVec.ofNat 64 (4 * i)) 32 = K (8 * j + i)) ∧
+      ∀ r, r ≠ .xmm10 → ∀ l, s'.zdword r l = s.zdword r l := by
+  have ho : (s.ea { base := .r9, index := some .rax, scale := 1, disp := 0 } - s.gpr .r9).toNat = 32 * j := by
+    simp only [State.ea, hx, BitVec.mul_one]
+    rw [show BitVec.ofInt 64 0 = 0#64 from rfl, BitVec.add_zero, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]; omega_using [hj]
+  have w : ∀ n < 16, Impl.Sha256.X86_64.ShaNi.kTable.getD (2 * n + 1) 0 ++ Impl.Sha256.X86_64.ShaNi.kTable.getD (2 * n) 0 =
+      ofDwords (K (4 * n)) (K (4 * n + 1)) (K (4 * n + 2)) (K (4 * n + 3)) := fun n hn => Sha256.X86_64.ShaNi.kTable_quad hn
+  refine WP.block_cons_iff.mpr ⟨s.setV .l256 .xmm10
+    (ofDwords (K (4 * (2 * j))) (K (4 * (2 * j) + 1)) (K (4 * (2 * j) + 2)) (K (4 * (2 * j) + 3)))
+    (ofDwords (K (4 * (2 * j + 1))) (K (4 * (2 * j + 1) + 1)) (K (4 * (2 * j + 1) + 2)) (K (4 * (2 * j + 1) + 3))), ?_, ?_⟩
+  · simp only [exec]
+    rw [ho, show 32 * j / 8 = 4 * j by omega_using []]
+    rw [← w (2 * j) (by omega_using [hj]), ← w (2 * j + 1) (by omega_using [hj]), show 2 * (2 * j) = 4 * j by omega_using [],
+      show 2 * (2 * j + 1) = 4 * j + 2 by omega_using []]
+    exact ite_eq_left ⟨h9, by omega_using [], by
+      rw [Impl.Sha256.X86_64.ShaNi.kTable, List.length_map, List.length_range]; omega_using [hj]⟩
+  generalize hv : s.setV .l256 .xmm10 _ _ = u
+  have hg : u.gpr = s.gpr := by rw [← hv]; exact State.setV_gpr ..
+  have hm : u.mem = s.mem := by rw [← hv]; exact State.setV_mem ..
+  have hr : u.rd = s.rd := by rw [← hv]; exact State.setV_rd ..
+  have hw : u.wr = s.wr := by rw [← hv]; exact State.setV_wr ..
+  have hy : u.syms = s.syms := by rw [← hv]; rfl
+  have hz : ∀ r, r ≠ .xmm10 → ∀ l, u.zdword r l = s.zdword r l := fun r h l => by rw [← hv]; exact zdword_setV s _ _ h l
+  have hk : ∀ i < 8, u.zdword .xmm10 i = K (8 * j + i) := fun i hi => by
+    rw [← hv]
+    refine ((DU.setV s .xmm10 fun l => ofDwords (K (4 * (2 * j + l))) (K (4 * (2 * j + l) + 1)) (K (4 * (2 * j + l) + 2))
+      (K (4 * (2 * j + l) + 3))).val i hi).trans ?_
+    rw [show 8 * j + i = 4 * (2 * j + i / 4) + i % 4 by omega_using []]
+    generalize 4 * (2 * j + i / 4) = b
+    rcases cases4 (mod4_lt i) with h | h | h | h <;> rw [h] <;>
+      simp only [dword_ofDwords_0, dword_ofDwords_1, dword_ofDwords_2, dword_ofDwords_3, Nat.add_zero]
+  have ha' : u.ea (V.shared 8) = a := by rw [← ha]; simp only [State.ea, hg]
+  refine WP.block_cons_iff.mpr ⟨u.setMem (u.mem.writeW a (u.ymm .xmm10)), by
+    simp only [exec, State.store256_eq, ha']; exact ite_eq_left (by rw [hw]; exact hin), WP.block_nil
+      ⟨⟨hg, hr, hw, hy⟩, by rw [← hm]; exact frame_store _ rfl, fun i hi => ?_, hz⟩⟩
+  rw [State.setMem_mem, readW_writeW_inside (k := 4 * i) (n := 4) _ _ _ (by omega_using [hi]) (by decide), ← hk i hi,
+    zd_lane _ _ hi, ← extract_ymm u .xmm10 (by omega_using [hi]) (mod4_lt i),
+    show 8 * (16 * (i / 4) + 4 * (i % 4)) = 8 * (4 * i) by omega_using []]
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

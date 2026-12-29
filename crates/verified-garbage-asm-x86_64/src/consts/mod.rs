@@ -229,11 +229,3 @@ pub use vg_sha512_k::VG_SHA512_K;
 #[rustfmt::skip]
 mod vg_sha512_k2;
 pub use vg_sha512_k2::VG_SHA512_K2;
-
-#[rustfmt::skip]
-mod vg_slhdsa_sha256_k_avx2;
-pub use vg_slhdsa_sha256_k_avx2::VG_SLHDSA_SHA256_K_AVX2;
-
-#[rustfmt::skip]
-mod vg_slhdsa_sha256_k_avx512;
-pub use vg_slhdsa_sha256_k_avx512::VG_SLHDSA_SHA256_K_AVX512;

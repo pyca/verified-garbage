@@ -37,7 +37,7 @@ def rowW (V : Vec) (b : Addr) (m : Mem) (r j : Nat) : Word := m.readW (b + BitVe
 structure Rdy (V : Vec) (δ : Nat) (s : State) : Prop where
   hδ : δ < 64
   r8 : s.gpr .r8 = s.gpr .rbx + BitVec.ofNat 64 δ
-  r9 : s.gpr .r9 = s.syms V.kname
+  r9 : s.gpr .r9 = s.syms Impl.Sha256.X86_64.ShaNi.kName
   scr : InRegions s.wr (s.gpr .rbx) 1632
 
 theorem Rdy.of {V : Vec} {δ : Nat} {s s' : State} (h : Rdy V δ s) (hg : s'.gpr = s.gpr) (hy : s'.syms = s.syms) (hw : s'.wr = s.wr) :
@@ -54,9 +54,12 @@ theorem inRegions_sub {rs : List Region} {a : Addr} {n o k : Nat} (h : InRegions
 theorem inRegions_rw {s : State} {a : Addr} {n : Nat} (h : InRegions s.wr a n) : InRegions (s.rd ++ s.wr) a n :=
   let ⟨r, hr, hc⟩ := h; ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem rowsLen {V : Vec} (H : Ok V) : V.rb = 16 * V.G ∧ (V.G = 4 ∨ V.G = 2) := ⟨rfl, H.hG⟩
+/-- The size of the rows: row 23 has 16 words, also where there are 8 lanes. -/
+def _root_.VG.Impl.SlhDsa.X86_64.WotsSha2.Vec.sz (V : Vec) : Nat := 23 * V.rb + 64
 
-theorem Rdy.row {V : Vec} (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j k : Nat} (hr : V.rb * r + 4 * j + k ≤ 24 * V.rb) :
+theorem rowsLen {V : Vec} (H : Ok V) : V.rb = 16 * V.G ∧ (V.G = 4 ∨ V.G = 2) ∧ V.sz = 23 * V.rb + 64 := ⟨rfl, H.hG, rfl⟩
+
+theorem Rdy.row {V : Vec} (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j k : Nat} (hr : V.rb * r + 4 * j + k ≤ V.sz) :
     InRegions s.wr (s.gpr .r8 + BitVec.ofNat 64 (V.at r j)) k := by
   have := rowsLen H; have := h.hδ
   rw [h.r8, Offset.add_add]
@@ -68,7 +71,7 @@ structure Same (V : Vec) (s s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   syms : s'.syms = s.syms
-  frame : Frame [⟨s.gpr .r8, 24 * V.rb⟩] s.mem s'.mem
+  frame : Frame [⟨s.gpr .r8, V.sz⟩] s.mem s'.mem
 
 theorem Same.refl (V : Vec) (s : State) : Same V s s := ⟨rfl, rfl, rfl, rfl, Frame.refl _ _⟩
 
@@ -98,7 +101,8 @@ inductive VOp where
   | store (r : Nat) (x : XReg)
   | shared (d : XReg) (u : Nat)
   | midw (d : XReg) (k : Nat)
-  | kw (d : XReg) (t : Nat)
+  | loadw (d : XReg) (r : Nat)
+  | storew (r : Nat) (x : XReg)
   | add (d a b : XReg)
   | xor (d a b : XReg)
   | and (d a b : XReg)
@@ -113,13 +117,15 @@ inductive VOp where
   | ch (d e f g : XReg)
   | maj (d a b c : XReg)
 
-/-- The code of an operation, `16 j` rounds after those that it names. -/
+/-- The code of an operation in the eight rounds from `8 j` on: `loadw` and
+`storew` count a row from the half of those rounds. -/
 def VOp.code (V : Vec) (j : Nat) : VOp → List Instr
   | .load d r => [V.load d (V.row r)]
   | .store r x => [V.store (V.row r) x]
   | .shared d u => [V.bcst d (V.shared u)]
   | .midw d k => [V.bcst d (Impl.SlhDsa.X86_64.WotsSha2.mid k)]
-  | .kw d t => [V.kload d (t - 16 * j)]
+  | .loadw d r => [V.load d (V.wrow (r + 8 * j))]
+  | .storew r x => [V.store (V.wrow (r + 8 * j)) x]
   | .add d a b => [V.add d a b]
   | .xor d a b => [V.xor d a b]
   | .and d a b => [V.and d a b]
@@ -136,11 +142,10 @@ def VOp.code (V : Vec) (j : Nat) : VOp → List Instr
 
 /-- What an operation does to a lane. -/
 def VOp.sem (E : Env) (L : Lane) : VOp → Lane
-  | .load d r => ⟨upd L.x d (L.m r), L.m⟩
-  | .store r x => ⟨L.x, upd L.m r (L.x x)⟩
+  | .load d r | .loadw d r => ⟨upd L.x d (L.m r), L.m⟩
+  | .store r x | .storew r x => ⟨L.x, upd L.m r (L.x x)⟩
   | .shared d u => ⟨upd L.x d (E.sh u), L.m⟩
   | .midw d k => ⟨upd L.x d (E.mid k), L.m⟩
-  | .kw d t => ⟨upd L.x d (K t), L.m⟩
   | .add d a b => ⟨upd L.x d (L.x a + L.x b), L.m⟩
   | .xor d a b => ⟨upd L.x d (L.x a ^^^ L.x b), L.m⟩
   | .and d a b => ⟨upd L.x d (L.x a &&& L.x b), L.m⟩
@@ -159,22 +164,22 @@ def VOp.sem (E : Env) (L : Lane) : VOp → Lane
 def VOp.Wf : VOp → Prop
   | .load d r => Nt d ∧ r < 23
   | .store r x => Nt x ∧ r < 23
-  | .shared d u => Nt d ∧ u < 8
+  | .loadw d r => Nt d ∧ r < 16
+  | .storew r x => Nt x ∧ r < 16
+  | .shared d u => Nt d ∧ u < 16
   | .midw d k => Nt d ∧ k < 8
-  | .kw d t => Nt d ∧ t < 64
   | .add d a b | .xor d a b | .and d a b | .or d a b => Nt d ∧ Nt a ∧ Nt b
   | .shl d a | .shr d a | .sar d a | .bsig0 d a | .bsig1 d a | .ssig0 d a | .ssig1 d a => Nt d ∧ Nt a
   | .ch d e f g | .maj d e f g => (Nt d ∧ Nt e ∧ Nt f ∧ Nt g) ∧ d ≠ f ∧ d ≠ g
 
-/-- An operation that does not read the table, or whose constant is one that
-the code reaches when `rax` has stepped `j` times. -/
-def VOp.At (j : Nat) : VOp → Prop
-  | .kw _ t => 16 * j ≤ t
-  | _ => True
+/-- An operation that does not use the halves of the rows. -/
+def VOp.abs : VOp → Bool
+  | .loadw .. | .storew .. => false
+  | _ => true
 
-/-- What the code of the operations `os` needs of `rax`. -/
-def Kx (V : Vec) (j : Nat) (s : State) (os : List VOp) : Prop :=
-  (s.gpr .rax = BitVec.ofNat 64 (16 * V.kb * j) ∧ ∀ o ∈ os, o.At j) ∨ ∀ o ∈ os, ∀ d t, o ≠ .kw d t
+/-- The halves of the rows in the eight rounds from `8 j` on. -/
+def Half (V : Vec) (j : Nat) (s : State) : Prop :=
+  s.gpr .rcx = BitVec.ofNat 64 (8 * V.rb * (j % 2)) ∧ s.gpr .rdx = BitVec.ofNat 64 (8 * V.rb * ((j + 1) % 2))
 
 instance (o : VOp) : Decidable o.Wf := by cases o <;> (simp only [VOp.Wf]; infer_instance)
 
@@ -187,7 +192,7 @@ theorem sem_append (E : Env) (os os' : List VOp) (L : Lane) : sem E (os ++ os') 
 structure St (V : Vec) (E : Env) (δ : Nat) (s : State) (L : Nat → Lane) : Prop extends Rdy V δ s where
   x : ∀ r, Nt r → ∀ j < 4 * V.G, s.zdword r j = (L j).x r
   m : ∀ r < 23, ∀ j < 4 * V.G, rowW V (s.gpr .r8) s.mem r j = (L j).m r
-  sh : ∀ u < 8, rowW V (s.gpr .r8) s.mem 23 u = E.sh u
+  sh : ∀ u < 16, rowW V (s.gpr .r8) s.mem 23 u = E.sh u
   mid : ∀ k < 8, s.mem.readW (s.gpr .rbx + BitVec.ofNat 64 (1600 + 4 * k)) 32 = E.mid k
 
 theorem St.reg {V : Vec} {E : Env} {δ : Nat} {s s' : State} {L : Nat → Lane} (h : St V E δ s L) {d : XReg} {f g : Nat → Word}
@@ -205,18 +210,33 @@ theorem row_lane (V : Vec) (b : Addr) (r j : Nat) :
     b + BitVec.ofNat 64 (V.at r 0) + BitVec.ofNat 64 (4 * j) = b + BitVec.ofNat 64 (V.at r j) := by
   rw [Offset.add_add]; exact congrArg _ (congrArg _ (by unfold Vec.at; omega_using []))
 
+/-- Row `r`, counted from the half of the eight rounds. -/
+theorem wrow_ea {V : Vec} (H : Ok V) {j : Nat} {s : State} (h : Half V j s) {r : Nat} (hr : r < 16) :
+    s.ea (V.wrow (r + 8 * j)) = s.gpr .r8 + BitVec.ofNat 64 (V.at r 0) := by
+  have e : BitVec.ofInt 64 ((V.rb * ((r + 8 * j) % 8) : Nat) : Int) = BitVec.ofNat 64 (V.rb * ((r + 8 * j) % 8)) := BitVec.ofInt_natCast ..
+  have hb : V.rb = 64 ∨ V.rb = 32 := by have := rowsLen H; omega_using [this]
+  by_cases c : (r + 8 * j) % 16 < 8
+  · simp only [State.ea, Vec.wrow, ite_eq_left c, h.1, e, BitVec.mul_one]
+    rw [Offset.add_add]
+    refine congrArg _ (congrArg _ ?_)
+    unfold Vec.at; rcases hb with hb | hb <;> rw [hb] <;> omega_using [c, hr]
+  · simp only [State.ea, Vec.wrow, ite_eq_right c, h.2, e, BitVec.mul_one]
+    rw [Offset.add_add]
+    refine congrArg _ (congrArg _ ?_)
+    unfold Vec.at; rcases hb with hb | hb <;> rw [hb] <;> omega_using [c, hr]
+
 theorem St.store {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {r : Nat} (hr : r < 23)
-    {x : XReg} (hx : Nt x) :
-    WP isa (.block [V.store (V.row r) x]) s fun s' => Same V s s' ∧ St V E δ s' fun j => ⟨(L j).x, upd (L j).m r ((L j).x x)⟩ := by
+    {x : XReg} (hx : Nt x) {o : MemOp} (ho : s.ea o = s.gpr .r8 + BitVec.ofNat 64 (V.at r 0)) :
+    WP isa (.block [V.store o x]) s fun s' => Same V s s' ∧ St V E δ s' fun j => ⟨(L j).x, upd (L j).m r ((L j).x x)⟩ := by
   have hb := rowsLen H
   have hG : V.at r 0 + V.rb ≤ 23 * V.rb := by
     have := Nat.mul_le_mul_left V.rb (show r + 1 ≤ 23 by omega_using [hr])
     unfold Vec.at; rw [Nat.mul_add] at this; omega_using [this]
-  refine WP.mono (H.store (row_ea V s r) (h.row H (by unfold Vec.at at hG; omega_using [hG]))) fun s' ⟨u, hf, hv⟩ => ?_
+  refine WP.mono (H.store ho (h.row H (by unfold Vec.at at hG; omega_using [hG, hb]))) fun s' ⟨u, hf, hv⟩ => ?_
   have hd := h.hδ
-  have hf' : Frame [⟨s.gpr .r8, 24 * V.rb⟩] s.mem s'.mem := hf.sub fun q hq => by
+  have hf' : Frame [⟨s.gpr .r8, V.sz⟩] s.mem s'.mem := hf.sub fun q hq => by
     rw [List.mem_singleton.mp hq]
-    exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega_using [hG])⟩
+    exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ (by omega_using [hG, hb])⟩
   -- a doubleword outside the row
   have keep : ∀ o, o + 4 ≤ 4096 → (V.at r 0 + V.rb ≤ o ∨ o + 4 ≤ V.at r 0) →
       s'.mem.readW (s.gpr .r8 + BitVec.ofNat 64 o) 32 = s.mem.readW (s.gpr .r8 + BitVec.ofNat 64 o) 32 := fun o ho hs =>
@@ -249,26 +269,27 @@ theorem St.store {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat 
     rw [e]; exact keep _ (by omega_using [hk]) (Or.inl (by omega_using [hG, hb, hd]))
 
 theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat → Lane} (h : St V E δ s L) {o : VOp} (w : o.Wf)
-    {n : Nat} (hk : Kx V n s [o]) : WP isa (.block (o.code V n)) s fun s' => Same V s s' ∧ St V E δ s' fun j => o.sem E (L j) := by
+    {n : Nat} (hk : Half V n s ∨ o.abs = true) : WP isa (.block (o.code V n)) s fun s' => Same V s s' ∧ St V E δ s' fun j => o.sem E (L j) := by
   have hb := rowsLen H
   cases o with
   | load d r =>
     have hr := Nat.mul_le_mul_left V.rb (show r + 1 ≤ 23 by omega_using [w.2])
     rw [Nat.mul_add] at hr
-    exact WP.mono (H.load (row_ea V s r) (inRegions_rw (h.row H (by omega_using [hr])))) fun s' u =>
+    exact WP.mono (H.load (row_ea V s r) (inRegions_rw (h.row H (by omega_using [hr, hb])))) fun s' u =>
       h.reg u fun j hj => by rw [row_lane]; exact h.m r w.2 j hj
-  | store r x => exact h.store H w.2 w.1
+  | store r x => exact h.store H w.2 w.1 (row_ea V s r)
+  | loadw d r =>
+    have hr := Nat.mul_le_mul_left V.rb (show r + 1 ≤ 23 by omega_using [w.2])
+    rw [Nat.mul_add] at hr
+    have hh := hk.resolve_right Bool.false_ne_true
+    exact WP.mono (H.load (wrow_ea H hh w.2) (inRegions_rw (h.row H (by omega_using [hr, hb])))) fun s' u =>
+      h.reg u fun j hj => by rw [row_lane]; exact h.m r (by omega_using [w.2]) j hj
+  | storew r x => exact h.store H (by omega_using [w.2]) w.1 (wrow_ea H (hk.resolve_right Bool.false_ne_true) w.2)
   | shared d k =>
     exact WP.mono (H.bcst (at_off ..) (inRegions_rw (h.row H (by omega_using [w.2, hb])))) fun s' u => h.reg u fun j _ => h.sh k w.2
   | midw d k =>
     exact WP.mono (H.bcst (at_off ..) (inRegions_rw (inRegions_sub h.scr (by omega_using [w.2]) (by decide)))) fun s' u =>
       h.reg u fun j _ => h.mid k w.2
-  | kw d t =>
-    rcases hk with ⟨hx, ha⟩ | hk
-    · have ha : 16 * n ≤ t := ha _ (List.mem_singleton_self _)
-      have e : 16 * n + (t - 16 * n) = t := by omega_using [ha]
-      exact WP.mono (H.kload (t := t - 16 * n) (by rw [e]; exact w.2) h.r9 hx) fun s' u => h.reg u fun j _ => by rw [e]
-    · exact absurd rfl (hk _ (List.mem_singleton_self _) d t)
   | add d a b => exact WP.mono H.add fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
   | xor d a b => exact WP.mono H.xor fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
   | and d a b => exact WP.mono H.and fun s' u => h.reg u fun j hj => by rw [h.x a w.2.1 j hj, h.x b w.2.2 j hj]
@@ -289,18 +310,16 @@ theorem op_ok {V : Vec} (H : Ok V) {E : Env} {δ : Nat} {s : State} {L : Nat →
 
 /-- The code of a list of operations computes them in every lane. -/
 theorem run_ok {V : Vec} (H : Ok V) {E : Env} {δ n : Nat} (os : List VOp) :
-    ∀ {s : State} {L : Nat → Lane}, St V E δ s L → (∀ o ∈ os, o.Wf) → Kx V n s os →
+    ∀ {s : State} {L : Nat → Lane}, St V E δ s L → (∀ o ∈ os, o.Wf) → (Half V n s ∨ os.all VOp.abs = true) →
       WP isa (.block (os.flatMap (VOp.code V n))) s fun s' => Same V s s' ∧ St V E δ s' fun j => sem E os (L j) := by
   induction os with
   | nil => exact fun h _ _ => WP.block_nil ⟨Same.refl _ _, h⟩
   | cons o os ih =>
     intro s L h w hk
+    rw [List.all_cons, Bool.and_eq_true] at hk
     rw [List.flatMap_cons, WP.block_append_iff]
-    refine WP.mono (op_ok H h (w o (List.mem_cons_self ..)) (hk.imp
-      (fun k => ⟨k.1, fun o' ho => k.2 o' (List.mem_singleton.mp ho ▸ List.mem_cons_self ..)⟩)
-      fun k o' ho => k o' (List.mem_singleton.mp ho ▸ List.mem_cons_self ..))) fun s₁ ⟨e₁, h₁⟩ => ?_
+    refine WP.mono (op_ok H h (w o (List.mem_cons_self ..)) (hk.imp id And.left)) fun s₁ ⟨e₁, h₁⟩ => ?_
     exact WP.mono (ih h₁ (fun o ho => w o (List.mem_cons_of_mem _ ho)) (hk.imp
-      (fun k => ⟨by rw [e₁.gpr]; exact k.1, fun o ho => k.2 o (List.mem_cons_of_mem _ ho)⟩)
-      fun k o ho => k o (List.mem_cons_of_mem _ ho))) fun s₂ ⟨e₂, h₂⟩ => ⟨e₁.trans e₂, h₂⟩
+      (fun k => ⟨by rw [e₁.gpr]; exact k.1, by rw [e₁.gpr]; exact k.2⟩) And.right)) fun s₂ ⟨e₂, h₂⟩ => ⟨e₁.trans e₂, h₂⟩
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2

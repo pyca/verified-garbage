@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Wots
-public import VerifiedGarbage.Spec.Sha256
+public import VerifiedGarbage.Impl.Sha256.X86_64.ShaNi
 
 /-!
 # SLH-DSA (SHA2) on x86-64: the WOTS⁺ chains in vector registers
@@ -30,13 +30,17 @@ that nothing reads.
 
 The chains are a function of their own (`Vec.chains`), which every
 implementation of the same width calls, whichever `thash4` it has for the
-leaves. Its code is mostly the rounds: 16 of them, then a loop of three times
-16 with the message schedule.
+leaves. Its code is mostly the rounds: a loop of eight times 8, each time with
+the next 8 words of the message schedule after them. The 16 words in use are
+two halves of rows 0 to 15, which take turns: `rcx` and `rdx` are the offsets
+of the half with the words of these rounds and of the other. The constants of
+the rounds are after the shared words (row 23), copied from the table that the
+implementation of SHA-256 with SHA-NI has.
 
 Registers: as `Wots.lean`'s, and `r8` = the rows (`out`: plus 16 bytes for
 each chain done), `r9` = the table of SHA-256's constants, `rax` = the offset
-in it of the 16 rounds being done, `r10` = the chain index after the group;
-`r14` counts the steps. The vector registers 0 to 7 hold the working
+in it of the 8 rounds being done, `r10` = the lane in `prep`, and then the
+chain index after the group; `r14` counts the steps. The vector registers 0 to 7 hold the working
 variables, and 8 to 11 temporaries.
 -/
 
@@ -54,17 +58,10 @@ structure Vec where
   G : Nat
   /-- The name of the function of the chains. -/
   cname : String
-  /-- The table of constants. -/
-  kname : String
-  /-- The size of a round's constants in the table. -/
-  kb : Nat
   load : XReg → MemOp → Instr
   store : MemOp → XReg → Instr
   /-- The doubleword at an address, in every lane. -/
   bcst : XReg → MemOp → Instr
-  /-- `Kₜ` in every lane, from the table at `r9`, for the round `t` after the
-  one whose constants are at offset `rax`. -/
-  kload : XReg → Nat → Instr
   add : XReg → XReg → XReg → Instr
   xor : XReg → XReg → XReg → Instr
   and : XReg → XReg → XReg → Instr
@@ -110,32 +107,44 @@ def Vec.shared (u : Nat) : MemOp := at_ .r8 (V.at 23 u)
 def var (t k : Nat) : XReg :=
   [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7].getD ((k + 7 * t) % 8) .xmm0
 
-/-- `Wₜ` of a round `t ≥ 16` to register 9 and row `t mod 16`. -/
+/-- Row `i mod 16` of the message, counted from the half at `rcx`. -/
+def Vec.wrow (i : Nat) : MemOp :=
+  { base := .r8, index := some (if i % 16 < 8 then .rcx else .rdx), scale := 1, disp := ((V.rb * (i % 8) : Nat) : Int) }
+
+/-- `Wₜ₊₁₆` to the row of `Wₜ`, for the round `t` of these eight. -/
 def Vec.schedule (t : Nat) : List Instr :=
-  V.ssig1 .xmm9 .xmm9 ++ [V.load .xmm8 (V.row ((t + 9) % 16)), V.add .xmm9 .xmm9 .xmm8,
-    V.load .xmm8 (V.row ((t + 1) % 16))] ++ V.ssig0 .xmm8 .xmm8 ++
-    [V.add .xmm9 .xmm9 .xmm8, V.load .xmm8 (V.row (t % 16)), V.add .xmm9 .xmm9 .xmm8, V.store (V.row (t % 16)) .xmm9]
+  [V.load .xmm9 (V.wrow (t + 14))] ++ V.ssig1 .xmm9 .xmm9 ++ [V.load .xmm8 (V.wrow (t + 9)), V.add .xmm9 .xmm9 .xmm8,
+    V.load .xmm8 (V.wrow (t + 1))] ++ V.ssig0 .xmm8 .xmm8 ++
+    [V.add .xmm9 .xmm9 .xmm8, V.load .xmm8 (V.wrow t), V.add .xmm9 .xmm9 .xmm8, V.store (V.wrow t) .xmm9]
 
-/-- `Wₜ` to register 9. -/
-def Vec.word (t : Nat) : List Instr :=
-  if t < 16 then [V.load .xmm9 (V.row t)] else V.load .xmm9 (V.row ((t + 14) % 16)) :: V.schedule t
-
-/-- Round `t`, with `Wₜ` in register 9. -/
+/-- Round `t` of these eight. -/
 def Vec.round (t : Nat) : List Instr :=
   let a := var t 0; let b := var t 1; let c := var t 2; let d := var t 3
   let e := var t 4; let f := var t 5; let g := var t 6; let h := var t 7
-  [V.add h h .xmm9, V.kload .xmm8 t, V.add h h .xmm8] ++ V.bsig1 .xmm8 e ++ [V.add h h .xmm8] ++
+  [V.load .xmm9 (V.wrow t), V.add h h .xmm9, V.bcst .xmm8 (V.shared (8 + t)), V.add h h .xmm8] ++
+    V.bsig1 .xmm8 e ++ [V.add h h .xmm8] ++
     V.ch .xmm8 e f g ++ [V.add h h .xmm8, V.add d d h] ++ V.bsig0 .xmm8 a ++ [V.add h h .xmm8] ++
     V.maj .xmm8 a b c ++ [V.add h h .xmm8]
 
-/-- Rounds `a` to `a + 15`. -/
-def Vec.rounds16 (a : Nat) : List Instr := (List.range 16).flatMap fun t => V.word (a + t) ++ V.round (a + t)
+/-- The constants of eight rounds, from the table to after the shared words. -/
+def Vec.constants : List Instr :=
+  [.vmovdquTbl .xmm10 { base := .r9, index := some .rax, scale := 1, disp := 0 } Sha256.X86_64.ShaNi.kName Sha256.X86_64.ShaNi.kTable,
+    .vmovdquStore .l256 (V.shared 8) .xmm10]
 
-/-- Rounds 16 to 63: 16 at a time, since then the registers and rows are the
-same again, and `rax` steps through the table. -/
-def Vec.rounds48 : Prog isa :=
-  .loop (.block (V.rounds16 16 ++ [.alu .add .rax (.imm (BitVec.ofNat 32 (16 * V.kb))),
-    .alu .cmp .rax (.imm (BitVec.ofNat 32 (48 * V.kb)))])) .ne
+/-- The next eight rounds: the halves of the rows change places, setting ZF
+after the last. -/
+def Vec.turn : List Instr :=
+  [.alu .xor .rcx (.imm (BitVec.ofNat 32 (8 * V.rb))), .alu .xor .rdx (.imm (BitVec.ofNat 32 (8 * V.rb))),
+    .alu .add .rax (.imm 32), .alu .cmp .rax (.imm 256)]
+
+/-- Eight rounds, and the next eight words of the message schedule but after
+rounds 48 and 56. -/
+def Vec.rounds8 : Prog isa :=
+  .seq (.block (V.constants ++ (List.range 8).flatMap V.round ++ [.alu .cmp .rax (.imm 192)]))
+    (.seq (.ite .b (.block ((List.range 8).flatMap V.schedule)) (.block [])) (.block V.turn))
+
+/-- The first eight rounds are next. -/
+def Vec.first : List Instr := [.mov32 .rax (.imm 0), .mov32 .rcx (.imm 0), .mov32 .rdx (.imm (BitVec.ofNat 32 (8 * V.rb)))]
 
 /-- Word `k` of the hash value after `PK.seed`'s block. -/
 def mid (k : Nat) : MemOp := at_ .rbx (1600 + 4 * k)
@@ -187,7 +196,7 @@ def Vec.next : List Instr :=
     .alu .add .r14 (.imm 1), .store32 (V.shared uStep) .r14, .alu .cmp .r14 (.imm 16)]
 
 def Vec.step : Prog isa :=
-  .seq (.block (.mov32 .rax (.imm 0) :: (V.message ++ V.loadMid ++ V.rounds16 0))) (.seq V.rounds48 (.block (V.final ++ V.capture ++ V.next)))
+  .seq (.block (V.message ++ V.loadMid ++ V.first)) (.seq (.loop V.rounds8 .ne) (.block (V.final ++ V.capture ++ V.next)))
 
 /-! ## A group of chain indices -/
 
@@ -208,22 +217,27 @@ def Vec.prepSeed (w : Nat) : List Instr :=
   [.mov32 .rax (.mem (at_ .rbx (Layout.oSkSeed + 4 * w))), .bswap32 .rax, .store32 (V.row w) .rax,
     V.bcst .xmm8 (V.row w), V.store (V.row w) .xmm8]
 
-/-- `[rbx + r13 + oDigits + g]`: digit `i + g`. -/
-def digitOp (g : Nat) : MemOp := { base := .rbx, index := some .r13, scale := 1, disp := ((Layout.oDigits + g : Nat) : Int) }
+/-- `[rbx + rax + oDigits]`: digit `rax`. -/
+def digitOp : MemOp := { base := .rbx, index := some .rax, scale := 1, disp := (Layout.oDigits : Int) }
 
-/-- Lane `j`: the key pair address `kp + j mod 4` and the chain address
-`i + j / 4`, each in the upper half of a word, and the chain's digit. -/
-def Vec.prepLane (j : Nat) : List Instr :=
-  [.mov .rax (.reg .r12), .alu .add .rax (.imm (BitVec.ofNat 32 (j % 4))), .shift .shl .rax 16,
-    .store32 (at_ .r8 (V.at 20 j)) .rax,
-    .mov .rax (.reg .r13), .alu .add .rax (.imm (BitVec.ofNat 32 (j / 4))), .shift .shl .rax 16,
-    .store32 (at_ .r8 (V.at 21 j)) .rax,
-    .movzx8 .rax (digitOp (j / 4)), .store32 (at_ .r8 (V.at 22 j)) .rax]
+/-- Lane `r10` of row `r`. -/
+def Vec.lane (r : Nat) : MemOp := { base := .r8, index := some .r10, scale := 4, disp := (V.at r 0 : Int) }
 
-/-- The rows at the first multiple of 64 bytes, and what the steps read. -/
+/-- Lane `j = r10`: the key pair address `kp + j mod 4` and the chain address
+`i + j / 4`, each in the upper half of a word, and the chain's digit; and
+`j + 1`, setting ZF after the last lane. -/
+def Vec.prepLane : List Instr :=
+  [.mov .rax (.reg .r10), .alu .and .rax (.imm 3), .alu .add .rax (.reg .r12), .shift .shl .rax 16, .store32 (V.lane 20) .rax,
+    .mov .rax (.reg .r10), .shift .shr .rax 2, .alu .add .rax (.reg .r13), .movzx8 .rcx digitOp, .store32 (V.lane 22) .rcx,
+    .shift .shl .rax 16, .store32 (V.lane 21) .rax,
+    .alu .add .r10 (.imm 1), .alu .cmp .r10 (.imm (BitVec.ofNat 32 (4 * V.G)))]
+
+/-- The rows at the first multiple of 64 bytes, and what the steps read, but
+for the lanes' addresses and digits. -/
 def Vec.prep : List Instr :=
-  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))), .leaSym .r9 V.kname] ++
-    V.prepShared ++ (List.range 4).flatMap V.prepSeed ++ (List.range (4 * V.G)).flatMap V.prepLane
+  [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
+    .leaSym .r9 Sha256.X86_64.ShaNi.kName] ++
+    V.prepShared ++ (List.range 4).flatMap V.prepSeed ++ [.mov32 .r10 (.imm 0)]
 
 /-- The four lanes' values of the chain at `r8` in rows `r` to `r + 3`, to
 the messages of the lanes `A`. -/
@@ -250,10 +264,11 @@ def Vec.bound : List Instr :=
 may use legacy SSE instructions, which are slow while the vector registers'
 upper halves hold something. -/
 def Vec.group : Prog isa :=
-  .seq (.block (V.prep))
-    (.seq (.loop V.step .ne)
-      (.seq (.block V.bound)
-        (.seq (.loop (.block V.out) .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))]))))
+  .seq (.block V.prep)
+    (.seq (.loop (.block V.prepLane) .ne)
+      (.seq (.loop V.step .ne)
+        (.seq (.block V.bound)
+          (.seq (.loop (.block V.out) .ne) (.block [.vop .vzeroupper, .alu .cmp .r13 (.imm (BitVec.ofNat 32 L.len))])))))
 
 /-- The prologue and the chains: a function of its own, since it is the same
 for every `thash4`. -/
@@ -264,15 +279,7 @@ for the public keys. -/
 def Vec.wotsLeaves (t4name : String) (t4 : Prog isa) : Prog isa :=
   .seq (.call V.cname V.chains) (.seq (Wots.leaves L t4name t4) (.block (restoreRegs 0)))
 
-/-- `[r9 + rax + o]`. -/
-def kAt (o : Nat) : MemOp := { base := .r9, index := some .rax, scale := 1, disp := (o : Int) }
-
 /-! ## The operations, with AVX-512 -/
-
-/-- The table of constants: `Kₜ` twice in word `t`. -/
-def kTable : List (BitVec 64) := (List.range 64).map fun t => Spec.Sha256.K t ++ Spec.Sha256.K t
-
-def kName : String := "VG_SLHDSA_SHA256_K_AVX512"
 
 /-- `x ⋙ i ⊕ x ⋙ j ⊕ z`, where `third` computes `z` to register 11. -/
 def z3 (d x : XReg) (i j : Nat) (third : Instr) : List Instr :=
@@ -282,12 +289,9 @@ def z3 (d x : XReg) (i j : Nat) (third : Instr) : List Instr :=
 def avx512 : Vec where
   G := 4
   cname := "vg_slhdsa_sha2_wots4_chains_n16_avx512"
-  kname := kName
-  kb := 8
   load d m := .vmovdqu32Load d m
   store m d := .vmovdqu32Store m d
   bcst d m := .vpbroadcastdZ d m
-  kload d t := .ememTbl .vpbroadcastd (.lo d) (kAt (8 * t)) kName kTable
   add d a b := .zop (.zbin .vpaddd d a b)
   xor d a b := .zop (.zbin .vpxord d a b)
   and d a b := .zop (.zbin .vpandq d a b)
@@ -304,11 +308,6 @@ def avx512 : Vec where
 
 /-! ## The operations, with AVX2 -/
 
-/-- The table of constants: `Kₜ` eight times in words `4t` to `4t + 3`. -/
-def kTable2 : List (BitVec 64) := (List.range 256).map fun t => Spec.Sha256.K (t / 4) ++ Spec.Sha256.K (t / 4)
-
-def kName2 : String := "VG_SLHDSA_SHA256_K_AVX2"
-
 def v2 (op : VBinOp) (d a b : XReg) : Instr := .vop (.vbin op .l256 d a b)
 def s2 (op : XShiftOp) (d a : XReg) (n : Nat) : Instr := .vop (.vshift op .l256 d a (BitVec.ofNat 8 n))
 
@@ -322,12 +321,9 @@ def y3 (d x : XReg) (i j k : Nat) (rot : Bool) : List Instr :=
 def avx2 : Vec where
   G := 2
   cname := "vg_slhdsa_sha2_wots4_chains_n16_avx2"
-  kname := kName2
-  kb := 32
   load d m := .vmovdquLoad .l256 d m
   store m d := .vmovdquStore .l256 m d
   bcst d m := .vpbroadcastdLoad d m
-  kload d t := .vmovdquTbl d (kAt (32 * t)) kName2 kTable2
   add d a b := v2 .vpaddd d a b
   xor d a b := v2 .vpxor d a b
   and d a b := v2 .vpand d a b

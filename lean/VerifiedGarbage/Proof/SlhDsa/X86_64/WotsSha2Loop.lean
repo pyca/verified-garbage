@@ -35,13 +35,12 @@ variable {V : Vec} {stk : Nat} {σ : State} {S sig : Addr} {kp idx : Nat} {pkSee
 
 /-! ## Rows, and the scalar code that writes them -/
 
-theorem at_lt (H : Ok V) {r j : Nat} (hr : r < 24) (hj : j < 4 * V.G) : V.at r j + 4 ≤ 24 * V.rb := by
+theorem at_lt (H : Ok V) {r j : Nat} (hr : r < 24) (hj : j < 4 * V.G) : V.at r j + 4 ≤ V.sz := by
   have hb := rowsLen H
-  have := Nat.mul_le_mul_left V.rb (show r + 1 ≤ 24 from hr)
-  rw [Nat.mul_add] at this
+  have := Nat.mul_le_mul_left V.rb (show r ≤ 23 from Nat.le_of_lt_succ hr)
   unfold Vec.at; omega_using [this, hb, hj]
 
-theorem rows_le (H : Ok V) : 24 * V.rb ≤ 1536 := by have := rowsLen H; omega_using [this]
+theorem rows_le (H : Ok V) : V.sz ≤ 1536 := by have := rowsLen H; omega_using [this]
 
 theorem at_sep (H : Ok V) {r j r' j' : Nat} (hj : j < 4 * V.G) (hj' : j' < 4 * V.G) (h : ¬ (r' = r ∧ j' = j)) :
     V.at r j + 4 ≤ V.at r' j' ∨ V.at r' j' + 4 ≤ V.at r j := by
@@ -59,14 +58,14 @@ structure RowSet (V : Vec) (s s' : State) (r j : Nat) (v : Word) : Prop extends 
   rows : ∀ r' < 24, ∀ j' < 4 * V.G, rowW V (s.gpr .r8) s'.mem r' j' =
     if r' = r ∧ j' = j then v else rowW V (s.gpr .r8) s.mem r' j'
 
-/-- `mov dword [r8 + at r j], q`. -/
-theorem wp_rowSet (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j : Nat} (hr : r < 24) (hj : j < 4 * V.G) {q : Reg}
-    {is : List Instr} {Q : State → Prop}
+/-- `mov dword [m], q`, for `m` the address of a word of a row. -/
+theorem wp_rowSetAt (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j : Nat} (hr : r < 24) (hj : j < 4 * V.G) {q : Reg}
+    {o : MemOp} (ho : s.ea o = s.gpr .r8 + BitVec.ofNat 64 (V.at r j)) {is : List Instr} {Q : State → Prop}
     (k : ∀ s', RowSet V s s' r j ((s.gpr q).setWidth 32) → WP isa (.block is) s' Q) :
-    WP isa (.block (.store32 (at_ .r8 (V.at r j)) q :: is)) s Q := by
+    WP isa (.block (.store32 o q :: is)) s Q := by
   have hl := at_lt H hr hj
   have hm := rows_le H
-  refine wp_store32 (at_off ..) (h.row H (by unfold Vec.at at hl; exact hl)) fun s' u => k s' ⟨⟨u.gpr, u.rd, u.wr, u.syms, ?_⟩, ?_⟩
+  refine wp_store32 ho (h.row H (by unfold Vec.at at hl; exact hl)) fun s' u => k s' ⟨⟨u.gpr, u.rd, u.wr, u.syms, ?_⟩, ?_⟩
   · rw [u.mem]
     exact (frame_store (n := 4) _ rfl).sub fun q hq => by
       rw [List.mem_singleton.mp hq]; exact ⟨_, List.mem_singleton_self _, Offset.sub_base _ hl⟩
@@ -79,13 +78,19 @@ theorem wp_rowSet (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j : Nat}
     · rw [ite_eq_right c]
       exact Mem.readW_writeW_sep (Offset.sep _ (Or.symm (at_sep H hj hj' c)) (by omega_using [hl', hm]) (by omega_using [hl, hm])) (by decide)
 
+/-- `mov dword [r8 + at r j], q`. -/
+theorem wp_rowSet (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r j : Nat} (hr : r < 24) (hj : j < 4 * V.G) {q : Reg}
+    {is : List Instr} {Q : State → Prop}
+    (k : ∀ s', RowSet V s s' r j ((s.gpr q).setWidth 32) → WP isa (.block is) s' Q) :
+    WP isa (.block (.store32 (at_ .r8 (V.at r j)) q :: is)) s Q := wp_rowSetAt H h hr hj (at_off ..) k
+
 /-! ## `Base` through changes of the rows -/
 
 variable {hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed}
 
 /-- The rows are in `thash4`'s working space. -/
 theorem rows_scr (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) (hb : s.gpr .rbx = S) {m : Mem}
-    (e : Frame [⟨s.gpr .r8, 24 * V.rb⟩] s.mem m) : Frame [⟨S, 1600⟩] s.mem m := by
+    (e : Frame [⟨s.gpr .r8, V.sz⟩] s.mem m) : Frame [⟨S, 1600⟩] s.mem m := by
   have hm := rows_le H
   refine e.sub fun q hq => ⟨_, List.mem_singleton_self _, ?_⟩
   rw [List.mem_singleton.mp hq, h.r8, hb]
@@ -97,8 +102,12 @@ theorem base_scr {s s' : State} (hb : Base hE s) (hrd : s'.rd = s.rd) (hwr : s'.
     rw [List.mem_singleton.mp hr]
     exact (Offset.disjoint_base S (d := 2400) (n := 56) (k := 1600) (by decide) (by decide))
 
+theorem base_tmp {r : Reg} (h : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) : r ∉ tmp := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
+
 theorem SameX.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : SameX V s s') : Base hE s' :=
-  base_scr hb e.rd e.wr (fun r hr => e.gpr r (Wots4.base_regs_ne hr)) (rows_scr H h hb.rbx e.frame)
+  base_scr hb e.rd e.wr (fun r hr => e.gpr r (base_tmp hr)) (rows_scr H h hb.rbx e.frame)
 
 theorem Same.base (H : Ok V) {δ : Nat} {s s' : State} (h : Rdy V δ s) (hb : Base hE s) (e : Same V s s') : Base hE s' :=
   base_scr hb e.rd e.wr (fun r _ => by rw [e.gpr]) (rows_scr H h hb.rbx e.frame)
@@ -185,7 +194,7 @@ theorem st_of {δ : Nat} {u : State} (h : Rdy V δ u) :
 /-- The scalar end of a step. -/
 theorem next_ok (H : Ok V) {δ t : Nat} {u : State} (h : Rdy V δ u) (hr : u.gpr .r14 = BitVec.ofNat 64 t) (ht : t < 16) :
     WP isa (.block V.next) u fun u' => (∀ g, g ≠ .rax → g ≠ .r14 → u'.gpr g = u.gpr g) ∧ u'.gpr .r14 = BitVec.ofNat 64 (t + 1) ∧
-      u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.syms = u.syms ∧ Frame [⟨u.gpr .r8, 24 * V.rb⟩] u.mem u'.mem ∧
+      u'.rd = u.rd ∧ u'.wr = u.wr ∧ u'.syms = u.syms ∧ Frame [⟨u.gpr .r8, V.sz⟩] u.mem u'.mem ∧
       (∀ r < 24, ∀ j < 4 * V.G, rowW V (u.gpr .r8) u'.mem r j =
         if r = 23 ∧ j = uStep then BitVec.ofNat 32 (t + 1) else if r = 23 ∧ j = uHash then BitVec.ofNat 32 t <<< 16 else
           if r = 23 ∧ j = uW2 then rowW V (u.gpr .r8) u.mem 23 uW2 &&& 0xff000000 else rowW V (u.gpr .r8) u.mem r j) ∧
@@ -271,7 +280,7 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
     simp only [envOf, Spec.Sha256.stateAt, Vector.getElem_ofFn]
     rw [h.base.rbx, Offset.add_add]
   unfold Vec.step
-  refine step_vec H (st_of h.rdy) fun u₁ e₁ s₁ => ?_
+  refine step_vec H (st_of h.rdy) hm fun u₁ E' L' e₁ a s₁ S' => ?_
   have b₁ := e₁.gpr
   have hr₁ : u₁.gpr .r14 = BitVec.ofNat 64 t := by rw [b₁ _ (by decide)]; exact h.r14
   refine WP.mono (next_ok H s₁.toRdy hr₁ ht) fun u₂ ⟨g₂, r14₂, rd₂, wr₂, sy₂, f₂, rows₂, zf₂⟩ => ⟨?_, zf₂⟩
@@ -279,15 +288,14 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
   have hbx : u₁.gpr .rbx = S := by rw [b₁ _ (by decide)]; exact h.base.rbx
   -- The rows below the shared words.
   have low : ∀ r < 23, ∀ j < 4 * V.G, rowW V (u₂.gpr .r8) u₂.mem r j =
-      (sem (envOf V u) stepOps ⟨fun r => u.zdword r j, fun r => rowW V (u.gpr .r8) u.mem r j⟩).m r := fun r hr j hj => by
+      (L' j).m r := fun r hr j hj => by
     rw [hr8, rows₂ r (by omega_using [hr]) j hj, ite_eq_right (fun c => absurd c.1 (Nat.ne_of_lt hr)),
       ite_eq_right (fun c => absurd c.1 (Nat.ne_of_lt hr)), ite_eq_right (fun c => absurd c.1 (Nat.ne_of_lt hr))]
     exact s₁.m r hr j hj
-  have S' := fun j => step_sem (envOf V u) ⟨fun r => u.zdword r j, fun r => rowW V (u.gpr .r8) u.mem r j⟩ HV hm
   have shr : ∀ k < 8, (envOf V u₂).sh k = if k = uStep then BitVec.ofNat 32 (t + 1) else if k = uHash then BitVec.ofNat 32 t <<< 16
       else if k = uW2 then (envOf V u).sh uW2 &&& 0xff000000 else (envOf V u).sh k := fun k hk => by
     show rowW V (u₂.gpr .r8) u₂.mem 23 k = _
-    rw [hr8, rows₂ 23 (by decide) k (Nat.lt_of_lt_of_le hk hG), s₁.sh _ (by decide), s₁.sh k hk]
+    rw [hr8, rows₂ 23 (by decide) k (Nat.lt_of_lt_of_le hk hG), s₁.sh _ (by decide), s₁.sh k (by omega_using [hk]), a.sh _ (by decide), a.sh k hk]
     simp only [true_and]
   -- A lane's new value.
   have new : ∀ j < 4 * V.G, i + j / 4 < 65536 ∧ ∀ (m' : Nat → Word) (r : Nat), (∀ k, (hk : k < 4) → m' (r + k) =
@@ -316,18 +324,18 @@ theorem step_ok (H : Ok V) {δ i t : Nat} {m₀ : Mem} (hi : i < 35) (ht : t < 1
     rw [o.w2]; exact andTop _ _
   · exact shr uStep (by decide)
   · exact (shr uOnes (by decide)).trans h.uon
-  · rw [low 20 (by decide) j hj, (S' j).2.2 20 (by decide)]; exact h.kps j hj
-  · rw [low 21 (by decide) j hj, (S' j).2.2 21 (by decide)]; exact h.chs j hj
-  · rw [low 22 (by decide) j hj, (S' j).2.2 22 (by decide)]; exact h.digs j hj hc
+  · rw [low 20 (by decide) j hj, (S' j).keep 20 (by decide)]; exact h.kps j hj
+  · rw [low 21 (by decide) j hj, (S' j).keep 21 (by decide)]; exact h.chs j hj
+  · rw [low 22 (by decide) j hj, (S' j).keep 22 (by decide)]; exact h.digs j hj hc
   · refine (new j hj).2 _ 0 fun k hk => ?_
-    exact (low (0 + k) (by omega_using [hk]) j hj).trans (by rw [Nat.zero_add]; exact (S' j).1 k hk)
+    exact (low (0 + k) (by omega_using [hk]) j hj).trans (by rw [Nat.zero_add]; exact (S' j).val k hk)
   · have hdl := hE.dig (i + j / 4) hc
     have hmk : mask (envOf V u) (col V (u.gpr .r8) u.mem j) = if digitAt σ.mem S (i + j / 4) = t then 0xffffffff else 0 := by
       have e : (envOf V u).sh uStep = BitVec.ofNat 32 t := h.ust
       rw [mask, h.uon, e, show col V (u.gpr .r8) u.mem j 22 = _ from h.digs j hj hc]
       exact mask_tab _ hdl t ht
     have cap : ∀ k, (hk : k < 4) → rowW V (u₂.gpr .r8) u₂.mem (16 + k) j = _ := fun k hk =>
-      (low (16 + k) (by omega_using [hk]) j hj).trans ((S' j).2.1 k hk)
+      (low (16 + k) (by omega_using [hk]) j hj).trans ((S' j).cap k hk)
     by_cases c : digitAt σ.mem S (i + j / 4) = t
     · rw [ite_eq_left c] at hmk
       rw [c]

@@ -49,13 +49,13 @@ theorem ct_avx2 {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r �
 
 theorem group_avx512 : Group avx512 where
   ok := avx512_ok
-  nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
   ct := ct_avx512
   nosp := nospB (by kernel_rfl)
 
 theorem group_avx2 : Group avx2 where
   ok := avx2_ok
-  nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
+  nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
   ct := ct_avx2
   nosp := nospB (by kernel_rfl)
 
@@ -128,7 +128,7 @@ theorem nosp (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : NoSp (V.w
       (nosp_block (by kernel_rfl)))
 
 theorem depth (V : Vec) (name : String) (t4 : Prog isa) : (V.wotsLeaves name t4).depth = t4.depth + 1 := by
-  simp [Vec.wotsLeaves, Vec.chains, Vec.group, Vec.step, Vec.rounds48, Wots.leaves, thashCall, Code.depth]
+  simp [Vec.wotsLeaves, Vec.chains, Vec.group, Vec.step, Vec.rounds8, Wots.leaves, thashCall, Code.depth]
 
 /-- The vector `wotsLeaves4` over `T`. -/
 theorem wotsFn (G : Group V) (T : Thash4Impl .sha2 16) (name : String) : WotsFn sha2_128s T (V.wotsLeaves name T.code) :=

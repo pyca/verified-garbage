@@ -67,10 +67,10 @@ structure PI (V : Vec) (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSe
   frame : Frame [⟨S, 1600⟩] m₀ u.mem
 
 /-- The registers of the preparation. -/
-def Tmp (d : Reg) : Prop := d = .rax ∨ d = .rcx ∨ d = .rdx ∨ d = .r14
+def Tmp (d : Reg) : Prop := d = .rax ∨ d = .rcx ∨ d = .rdx ∨ d = .r14 ∨ d = .r10
 
 theorem Tmp.ne {d : Reg} (h : Tmp d) : ∀ r, r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15, .r8, .r9, .r13] → r ≠ d := by
-  rcases h with rfl | rfl | rfl | rfl <;> decide
+  rcases h with rfl | rfl | rfl | rfl | rfl <;> decide
 
 theorem base_sub {r : Reg} (h : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15]) : r ∈ [Reg.rsp, .rbp, .rbx, .r12, .r15, .r8, .r9, .r13] :=
   List.mem_append_left [Reg.r8, .r9, .r13] h
@@ -117,7 +117,7 @@ theorem round64 (x : BitVec 64) (hx : x.toNat + 63 < 2 ^ 64) : ∃ δ < 64,
 
 theorem rowsAddr_ok {i : Nat} {u : State} (hb : Base hE u) (h13 : u.gpr .r13 = BitVec.ofNat 64 i) :
     WP isa (.block [.mov .r8 (.reg .rbx), .alu .add .r8 (.imm 63), .alu .and .r8 (.imm (BitVec.ofInt 32 (-64))),
-      .leaSym .r9 V.kname]) u fun u' => ∃ δ, PI V hE δ i u.mem u' := by
+      .leaSym .r9 Impl.Sha256.X86_64.ShaNi.kName]) u fun u' => ∃ δ, PI V hE δ i u.mem u' := by
   have hS := hE.scr_fit
   refine wp_mov fun u₁ w₁ => wp_addi fun u₂ w₂ => wp_andi fun u₃ w₃ => wp_lea fun u₄ w₄ => WP.block_nil ?_
   obtain ⟨δ, hδ, e⟩ := round64 S (by omega_using [hS])
@@ -249,7 +249,7 @@ theorem prepShared_ok (H : Ok V) {δ i : Nat} {m₀ : Mem} {u : State} (h : PI V
     exact word2 _ _ _ _ _ _ _ _
   refine wp_rowSet H p₁₃.rdy (r := 23) (j := uW2) (by decide) (hw _ (by decide)) fun u₁₄ e₁₄ => ?_
   refine wp_mov32i fun u₁₅ w₁₅ => ?_
-  have p₁₅ := (p₁₃.same H e₁₄.toSame).upd w₁₅ (.inr (.inr (.inr rfl)))
+  have p₁₅ := (p₁₃.same H e₁₄.toSame).upd w₁₅ (.inr (.inr (.inr (.inl rfl))))
   refine wp_rowSet H p₁₅.rdy (r := 23) (j := uHash) (by decide) (hw _ (by decide)) fun u₁₆ e₁₆ => ?_
   have p₁₆ := p₁₅.same H e₁₆.toSame
   refine wp_rowSet H p₁₆.rdy (r := 23) (j := uStep) (by decide) (hw _ (by decide)) fun u₁₇ e₁₇ => ?_
@@ -268,7 +268,7 @@ theorem prepShared_ok (H : Ok V) {δ i : Nat} {m₀ : Mem} {u : State} (h : PI V
     have l := hw k hk
     have n : 23 < 24 := by decide
     rw [e₂₃.rw' n l, Upd.rw' w₂₂ (.inl rfl), e₂₁.rw' n l, Upd.rw' w₂₀ (.inl rfl), e₁₉.rw' n l, Upd.rw' w₁₈ (.inl rfl),
-      e₁₇.rw' n l, e₁₆.rw' n l, Upd.rw' w₁₅ (.inr (.inr (.inr rfl))), e₁₄.rw' n l, Upd.rw' w₁₃ (.inl rfl), Upd.rw' w₁₂ (.inl rfl),
+      e₁₇.rw' n l, e₁₆.rw' n l, Upd.rw' w₁₅ (.inr (.inr (.inr (.inl rfl)))), e₁₄.rw' n l, Upd.rw' w₁₃ (.inl rfl), Upd.rw' w₁₂ (.inl rfl),
       e₁₁.rw' n l, Upd.rw' w₁₀ (.inr (.inr (.inl rfl))), Upd.rw' w₉ (.inr (.inr (.inl rfl))), e₈.rw' n l,
       w₂₂.gpr, w₂₀.gpr, w₁₈.gpr, e₁₆.gpr, w₁₅.gpr, hx2, hdx, hcx]
     simp only [true_and, trunc_id]
@@ -284,11 +284,11 @@ theorem prepShared_ok (H : Ok V) {δ i : Nat} {m₀ : Mem} {u : State} (h : PI V
 theorem wp_rowStore (H : Ok V) {δ : Nat} {s : State} (h : Rdy V δ s) {r : Nat} (hr : r < 23) {x : XReg} (hx : Nt x) :
     WP isa (.block [V.store (V.row r) x]) s fun s' => Same V s s' ∧ ∀ r' < 24, ∀ j < 4 * V.G,
       (r' = 23 → j < 8) → rw' V s' r' j = if r' = r then s.zdword x j else rw' V s r' j := by
-  refine WP.mono (St.store H (st_of h) hr hx) fun s' ⟨e, t⟩ => ⟨e, fun r' hr' j hj h8 => ?_⟩
+  refine WP.mono (St.store H (st_of h) hr hx (row_ea V s r)) fun s' ⟨e, t⟩ => ⟨e, fun r' hr' j hj h8 => ?_⟩
   by_cases c : r' = 23
   · subst c
     rw [ite_eq_right (by omega_using [hr])]
-    exact t.sh j (h8 rfl)
+    exact t.sh j (Nat.lt_of_lt_of_le (h8 rfl) (by decide))
   · refine (t.m r' (by omega_using [hr', c]) j hj).trans ?_
     unfold upd; rfl
 
@@ -334,58 +334,95 @@ theorem shl16_trunc (n : Nat) : ((BitVec.ofNat 64 n <<< 16).setWidth 32 : Word) 
   simp only [BitVec.toNat_setWidth, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
-theorem ea_digitOp (s : State) {i : Nat} (g : Nat) (hb : s.gpr .rbx = S) (hi : s.gpr .r13 = BitVec.ofNat 64 i) :
-    s.ea (digitOp g) = at' S (Layout.oDigits + (i + g)) := by
-  have e : BitVec.ofInt 64 ((Layout.oDigits + g : Nat) : Int) = BitVec.ofNat 64 (Layout.oDigits + g) := BitVec.ofInt_natCast ..
-  simp only [State.ea, digitOp, hb, hi, e, BitVec.mul_one]
+theorem ea_digitOp (s : State) {c : Nat} (hb : s.gpr .rbx = S) (hc : s.gpr .rax = BitVec.ofNat 64 c) :
+    s.ea digitOp = at' S (Layout.oDigits + c) := by
+  have e : BitVec.ofInt 64 (Layout.oDigits : Int) = BitVec.ofNat 64 Layout.oDigits := BitVec.ofInt_natCast ..
+  simp only [State.ea, digitOp, hb, hc, e, BitVec.mul_one]
   rw [Offset.add_add]
-  exact congrArg _ (congrArg _ (by omega_using []))
+  exact congrArg _ (congrArg _ (Nat.add_comm ..))
+
+theorem ea_lane (s : State) {j : Nat} (r : Nat) (h : s.gpr .r10 = BitVec.ofNat 64 j) :
+    s.ea (V.lane r) = s.gpr .r8 + BitVec.ofNat 64 (V.at r j) := by
+  have e : BitVec.ofInt 64 (V.at r 0 : Int) = BitVec.ofNat 64 (V.at r 0) := BitVec.ofInt_natCast ..
+  have m : BitVec.ofNat 64 j * BitVec.ofNat 64 4 = BitVec.ofNat 64 (j * 4) := BitVec.ofNat_mul .. |>.symm
+  simp only [State.ea, Vec.lane, h, e, m]
+  rw [Offset.add_add]
+  exact congrArg _ (congrArg _ (by unfold Vec.at; omega_using []))
+
+theorem low2 : ∀ j < 16, BitVec.ofNat 64 j &&& BitVec.signExtend 64 (3 : BitVec 32) = BitVec.ofNat 64 (j % 4) := by decide
+theorem high2 : ∀ j < 16, BitVec.ofNat 64 j >>> 2 = BitVec.ofNat 64 (j / 4) := by decide
 
 /-- After the first `j` lanes, from `u₀`. -/
 structure LI (V : Vec) (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed) (δ i : Nat) (m₀ : Mem) (u₀ : State) (n : Nat)
     (u : State) : Prop where
   pi : PI V hE δ i m₀ u
   r14 : u.gpr .r14 = u₀.gpr .r14
+  r10 : u.gpr .r10 = BitVec.ofNat 64 n
   low : ∀ r < 24, r ≠ 20 → r ≠ 21 → r ≠ 22 → ∀ j < 4 * V.G, rw' V u r j = rw' V u₀ r j
   kps : ∀ j < n, rw' V u 20 j = BitVec.ofNat 32 (kp + j % 4) <<< 16
   chs : ∀ j < n, rw' V u 21 j = BitVec.ofNat 32 (i + j / 4) <<< 16
   digs : ∀ j < n, i + j / 4 < 35 → rw' V u 22 j = BitVec.ofNat 32 (digitAt σ.mem S (i + j / 4))
 
 theorem prepLane_ok (H : Ok V) {δ i : Nat} (hi : i < 35) {m₀ : Mem} {u₀ u : State} {n : Nat} (hn : n < 4 * V.G)
-    (h : LI V hE δ i m₀ u₀ n u) : WP isa (.block (V.prepLane n)) u (LI V hE δ i m₀ u₀ (n + 1)) := by
+    (h : LI V hE δ i m₀ u₀ n u) : WP isa (.block V.prepLane) u fun u' =>
+      LI V hE δ i m₀ u₀ (n + 1) u' ∧ u'.zf = some (decide (n + 1 = 4 * V.G)) := by
   have hb := rowsLen H
-  have hG : 4 * V.G ≤ 16 := by have := rows_le H; omega_using [this, hb]
+  have hG : 4 * V.G ≤ 16 := by omega_using [hb]
   unfold Vec.prepLane
-  refine wp_mov fun u₁ w₁ => wp_addi fun u₂ w₂ => wp_shl (by decide) (by decide) fun u₃ w₃ => ?_
-  have p₃ := ((h.pi.upd w₁ (.inl rfl)).upd w₂ (.inl rfl)).upd w₃ (.inl rfl)
-  have v₃ : (u₃.gpr .rax).setWidth 32 = BitVec.ofNat 32 (kp + n % 4) <<< 16 := by
-    rw [w₃.gpr, w₂.gpr, w₁.gpr, h.pi.base.r12, sext_ofNat (by omega_using []), ← BitVec.ofNat_add]; exact shl16_trunc _
-  refine wp_rowSet H p₃.rdy (r := 20) (j := n) (by decide) hn fun u₄ e₄ => ?_
-  have p₄ := p₃.same H e₄.toSame
-  refine wp_mov fun u₅ w₅ => wp_addi fun u₆ w₆ => wp_shl (by decide) (by decide) fun u₇ w₇ => ?_
-  have p₇ := ((p₄.upd w₅ (.inl rfl)).upd w₆ (.inl rfl)).upd w₇ (.inl rfl)
-  have v₇ : (u₇.gpr .rax).setWidth 32 = BitVec.ofNat 32 (i + n / 4) <<< 16 := by
-    rw [w₇.gpr, w₆.gpr, w₅.gpr, p₄.r13, sext_ofNat (by omega_using [hn, hG]), ← BitVec.ofNat_add]; exact shl16_trunc _
-  refine wp_rowSet H p₇.rdy (r := 21) (j := n) (by decide) hn fun u₈ e₈ => ?_
-  have p₈ := p₇.same H e₈.toSame
-  refine wp_movzx8 (ea_digitOp u₈ (n / 4) p₈.base.rbx p₈.r13) (hE.inScr' p₈.base.rd p₈.base.wr (by
+  refine wp_mov fun u₁ w₁ => wp_andi fun u₂ w₂ => wp_add fun u₃ w₃ => wp_shl (by decide) (by decide) fun u₄ w₄ => ?_
+  have p₄ := (((h.pi.upd w₁ (.inl rfl)).upd w₂ (.inl rfl)).upd w₃ (.inl rfl)).upd w₄ (.inl rfl)
+  have t₄ : u₄.gpr .r10 = BitVec.ofNat 64 n := by
+    rw [w₄.other _ (by decide), w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]; exact h.r10
+  have v₄ : (u₄.gpr .rax).setWidth 32 = BitVec.ofNat 32 (kp + n % 4) <<< 16 := by
+    rw [w₄.gpr, w₃.gpr, w₂.gpr, w₁.gpr, w₂.other _ (by decide), w₁.other _ (by decide), h.pi.base.r12, h.r10,
+      low2 n (by omega_using [hn, hG]), ← BitVec.ofNat_add, Nat.add_comm]
+    exact shl16_trunc _
+  refine wp_rowSetAt H p₄.rdy (r := 20) (j := n) (by decide) hn (ea_lane _ _ t₄) fun u₅ e₅ => ?_
+  have p₅ := p₄.same H e₅.toSame
+  have t₅ : u₅.gpr .r10 = BitVec.ofNat 64 n := by rw [e₅.gpr]; exact t₄
+  refine wp_mov fun u₆ w₆ => wp_shr (by decide) (by decide) fun u₇ w₇ => wp_add fun u₈ w₈ => ?_
+  have p₈ := ((p₅.upd w₆ (.inl rfl)).upd w₇ (.inl rfl)).upd w₈ (.inl rfl)
+  have t₈ : u₈.gpr .r10 = BitVec.ofNat 64 n := by
+    rw [w₈.other _ (by decide), w₇.other _ (by decide), w₆.other _ (by decide)]; exact t₅
+  have x₈ : u₈.gpr .rax = BitVec.ofNat 64 (i + n / 4) := by
+    rw [w₈.gpr, w₇.gpr, w₆.gpr, w₇.other _ (by decide), w₆.other _ (by decide), p₅.r13, t₅,
+      high2 n (by omega_using [hn, hG]), ← BitVec.ofNat_add, Nat.add_comm]
+  refine wp_movzx8 (ea_digitOp u₈ p₈.base.rbx x₈) (hE.inScr' p₈.base.rd p₈.base.wr (by
     show 30368 + _ + 1 ≤ _; omega_using [hi, hn, hG])) fun u₉ w₉ => ?_
-  have p₉ := p₈.upd w₉ (.inl rfl)
-  have v₉ : i + n / 4 < 35 → (u₉.gpr .rax).setWidth 32 = BitVec.ofNat 32 (digitAt σ.mem S (i + n / 4)) := fun hc => by
+  have p₉ := p₈.upd w₉ (.inr (.inl rfl))
+  have t₉ : u₉.gpr .r10 = BitVec.ofNat 64 n := (w₉.other _ (by decide)).trans t₈
+  have v₉ : i + n / 4 < 35 → (u₉.gpr .rcx).setWidth 32 = BitVec.ofNat 32 (digitAt σ.mem S (i + n / 4)) := fun hc => by
     rw [w₉.gpr, p₈.base.digit sz (show i + n / 4 < sha2_128s.len from hc), digitAt]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
     exact Nat.mod_mod_of_dvd _ (by decide)
-  refine wp_rowSet H p₉.rdy (r := 22) (j := n) (by decide) hn fun u₁₀ e₁₀ => WP.block_nil ?_
-  have R : ∀ r < 24, ∀ j < 4 * V.G, rw' V u₁₀ r j = if r = 22 ∧ j = n then (u₉.gpr .rax).setWidth 32 else
-      if r = 21 ∧ j = n then BitVec.ofNat 32 (i + n / 4) <<< 16 else
+  refine wp_rowSetAt H p₉.rdy (r := 22) (j := n) (by decide) hn (ea_lane _ _ t₉) fun u₁₀ e₁₀ => ?_
+  have p₁₀ := p₉.same H e₁₀.toSame
+  refine wp_shl (by decide) (by decide) fun u₁₁ w₁₁ => ?_
+  have p₁₁ := p₁₀.upd w₁₁ (.inl rfl)
+  have t₁₁ : u₁₁.gpr .r10 = BitVec.ofNat 64 n := by rw [w₁₁.other _ (by decide), e₁₀.gpr]; exact t₉
+  have v₁₁ : (u₁₁.gpr .rax).setWidth 32 = BitVec.ofNat 32 (i + n / 4) <<< 16 := by
+    rw [w₁₁.gpr, e₁₀.gpr, w₉.other _ (by decide), x₈]; exact shl16_trunc _
+  refine wp_rowSetAt H p₁₁.rdy (r := 21) (j := n) (by decide) hn (ea_lane _ _ t₁₁) fun u₁₂ e₁₂ => ?_
+  have p₁₂ := p₁₁.same H e₁₂.toSame
+  refine wp_addi fun u₁₃ w₁₃ => ?_
+  have p₁₃ := p₁₂.upd w₁₃ (.inr (.inr (.inr (.inr rfl))))
+  have t₁₃ : u₁₃.gpr .r10 = BitVec.ofNat 64 (n + 1) := by
+    rw [w₁₃.gpr, e₁₂.gpr, t₁₁, show BitVec.signExtend 64 (1 : BitVec 32) = BitVec.ofNat 64 1 from by decide, ← BitVec.ofNat_add]
+  refine wp_cmpi fun u₁₄ g₁₄ m₁₄ rd₁₄ wr₁₄ sy₁₄ z₁₄ => WP.block_nil ⟨?_, by
+    rw [z₁₄, t₁₃, sext_ofNat (by omega_using [hG]), Wots4.zf_eq (by omega_using [hn, hG]) (by omega_using [hG])]⟩
+  have p₁₄ : PI V hE δ i m₀ u₁₄ := p₁₃.same H ⟨g₁₄, rd₁₄, wr₁₄, sy₁₄, by rw [m₁₄]; exact Frame.refl _ _⟩
+  have R : ∀ r < 24, ∀ j < 4 * V.G, rw' V u₁₄ r j = if r = 21 ∧ j = n then BitVec.ofNat 32 (i + n / 4) <<< 16 else
+      if r = 22 ∧ j = n then (u₉.gpr .rcx).setWidth 32 else
       if r = 20 ∧ j = n then BitVec.ofNat 32 (kp + n % 4) <<< 16 else rw' V u r j := fun r hr j hj => by
-    rw [e₁₀.rw' hr hj, Upd.rw' w₉ (.inl rfl), e₈.rw' hr hj, Upd.rw' w₇ (.inl rfl), Upd.rw' w₆ (.inl rfl), Upd.rw' w₅ (.inl rfl),
-      e₄.rw' hr hj, Upd.rw' w₃ (.inl rfl), Upd.rw' w₂ (.inl rfl), Upd.rw' w₁ (.inl rfl), v₃, v₇]
-  refine ⟨p₉.same H e₁₀.toSame, ?_, fun r hr h₀ h₁ h₂ j hj => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj hc => ?_⟩
-  · rw [e₁₀.gpr, w₉.other _ (by decide), e₈.gpr, w₇.other _ (by decide), w₆.other _ (by decide), w₅.other _ (by decide),
-      e₄.gpr, w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]; exact h.r14
-  · rw [R r hr j hj, ite_eq_right (fun c => h₂ c.1), ite_eq_right (fun c => h₁ c.1), ite_eq_right (fun c => h₀ c.1)]
+    have e : rw' V u₁₄ r j = rw' V u₁₃ r j := by unfold WotsSha2.rw'; rw [g₁₄, m₁₄]
+    rw [e, Upd.rw' w₁₃ (.inr (.inr (.inr (.inr rfl)))), e₁₂.rw' hr hj, Upd.rw' w₁₁ (.inl rfl), e₁₀.rw' hr hj,
+      Upd.rw' w₉ (.inr (.inl rfl)), Upd.rw' w₈ (.inl rfl), Upd.rw' w₇ (.inl rfl), Upd.rw' w₆ (.inl rfl),
+      e₅.rw' hr hj, Upd.rw' w₄ (.inl rfl), Upd.rw' w₃ (.inl rfl), Upd.rw' w₂ (.inl rfl), Upd.rw' w₁ (.inl rfl), v₄, v₁₁]
+  refine ⟨p₁₄, ?_, by rw [g₁₄]; exact t₁₃, fun r hr h₀ h₁ h₂ j hj => ?_, fun j hj => ?_, fun j hj => ?_, fun j hj hc => ?_⟩
+  · rw [g₁₄, w₁₃.other _ (by decide), e₁₂.gpr, w₁₁.other _ (by decide), e₁₀.gpr, w₉.other _ (by decide), w₈.other _ (by decide),
+      w₇.other _ (by decide), w₆.other _ (by decide), e₅.gpr, w₄.other _ (by decide), w₃.other _ (by decide), w₂.other _ (by decide), w₁.other _ (by decide)]; exact h.r14
+  · rw [R r hr j hj, ite_eq_right (fun c => h₁ c.1), ite_eq_right (fun c => h₂ c.1), ite_eq_right (fun c => h₀ c.1)]
     exact h.low r hr h₀ h₁ h₂ j hj
   all_goals
     rw [R _ (by decide) j (by omega_using [hj, hn])]
@@ -432,12 +469,20 @@ theorem vb_seed {m : Nat → Word} {l : List Byte} (hl : l.length = 16) (h : ∀
   unfold seedW
   rw [b, b, b, b]; rfl
 
-theorem prep_ok (H : Ok V) {i : Nat} (hi : i < 35) {u : State} (hb : Base hE u) (h13 : u.gpr .r13 = BitVec.ofNat 64 i) :
-    WP isa (.block V.prep) u fun u' => ∃ δ, SInv V hE δ i u.mem 0 u' := by
+/-- Before the lanes: the rows' address, the shared words, and `SK.seed`. -/
+structure Prepped (V : Vec) (hE : Entry sha2_128s stk σ S sig kp idx pkSeed a16 skSeed) (δ i : Nat) (m₀ : Mem) (u : State) : Prop where
+  pi : PI V hE δ i m₀ u
+  r14 : u.gpr .r14 = 0
+  r10 : u.gpr .r10 = 0
+  sh : Sh0 V a16 u
+  seed : ∀ w < 4, ∀ j < 4 * V.G, rw' V u w j = seedW skSeed w
+
+theorem prep_ok (H : Ok V) {i : Nat} {u : State} (hb : Base hE u) (h13 : u.gpr .r13 = BitVec.ofNat 64 i) :
+    WP isa (.block V.prep) u fun u' => ∃ δ, Prepped V hE δ i u.mem u' := by
   have hG : 8 ≤ 4 * V.G := by have := rowsLen H; omega_using [this]
   unfold Vec.prep
   rw [List.append_assoc, List.append_assoc]
-  refine WP.block_append (WP.mono (rowsAddr_ok hb h13) fun u₁ ⟨δ, p₁⟩ => ?_)
+  refine WP.block_append (WP.mono (rowsAddr_ok (V := V) hb h13) fun u₁ ⟨δ, p₁⟩ => ?_)
   refine WP.block_append (WP.mono (prepShared_ok H p₁) fun u₂ ⟨p₂, r14₂, s₂⟩ => ?_)
   refine WP.block_append (WP.mono (Wots4.wp_range_flatMap (P := fun n v => PI V hE δ i u.mem v ∧ v.gpr .r14 = 0 ∧ Sh0 V a16 v ∧
       ∀ w < n, ∀ j < 4 * V.G, rw' V v w j = seedW skSeed w) 4 ⟨p₂, r14₂, s₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩
@@ -448,13 +493,33 @@ theorem prep_ok (H : Ok V) {i : Nat} (hi : i < 35) {u : State} (hb : Base hE u) 
     by_cases c : w = n
     · rw [ite_eq_left c, c]
     · rw [ite_eq_right c]; exact d w (by omega_using [hw, c]) j hj
-  refine WP.mono (Wots4.wp_range_flatMap (P := LI V hE δ i u.mem u₃) (4 * V.G) ⟨p₃, rfl, fun _ _ _ _ _ _ _ => rfl,
-    fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩
-    fun n hn v h => prepLane_ok H hi hn h) fun u₄ q => ⟨δ, ?_⟩
-  have s₄ := s₃.congr (u' := u₄) fun k hk => q.low 23 (by decide) (by decide) (by decide) (by decide) k (Nat.lt_of_lt_of_le hk hG)
-  exact ⟨q.pi.base, q.pi.rdy, q.pi.r13, q.r14.trans r14₃, s₄.sh, s₄.ust, s₄.uon, q.kps, q.chs, q.digs,
-    fun j hj => vb_seed (by rw [← (hb.sk sz : SkAt sha2_128s u.mem S skSeed)]; simp [bytesAt]; rfl) fun w hw =>
-      (q.low w (by omega_using [hw]) (by omega_using [hw]) (by omega_using [hw]) (by omega_using [hw]) j hj).trans (d₃ w hw j hj),
+  refine wp_mov32i fun u₄ w₄ => WP.block_nil ⟨δ, p₃.upd w₄ (.inr (.inr (.inr (.inr rfl)))), (w₄.other _ (by decide)).trans r14₃, w₄.gpr,
+    s₃.congr fun k _ => Upd.rw' w₄ (.inr (.inr (.inr (.inr rfl)))) _ _, fun w hw j hj =>
+      (Upd.rw' w₄ (.inr (.inr (.inr (.inr rfl)))) _ _).trans (d₃ w hw j hj)⟩
+
+/-- The lanes' addresses and digits. -/
+theorem lanes_ok (H : Ok V) {δ i : Nat} (hi : i < 35) {m₀ : Mem} {u₃ : State} (h : Prepped V hE δ i m₀ u₃) :
+    WP isa (.loop (.block V.prepLane) .ne) u₃ (SInv V hE δ i m₀ 0) := by
+  have hb := rowsLen H
+  have hG : 8 ≤ 4 * V.G := by omega_using [hb]
+  refine WP.mono (WP.loop (M := isa) (Q := LI V hE δ i m₀ u₃ (4 * V.G)) (Inv := fun (n : Nat) (v : State) => 1 ≤ n ∧ n ≤ 4 * V.G ∧
+    LI V hE δ i m₀ u₃ (4 * V.G - n) v) (fun n v hv => ?_) (4 * V.G) u₃ ⟨by omega_using [hG], Nat.le_refl _, by
+      rw [Nat.sub_self]
+      exact ⟨h.pi, rfl, h.r10, fun _ _ _ _ _ _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _),
+        fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩) fun u₄ q => ?_
+  · obtain ⟨h₁, h₂, hv⟩ := hv
+    refine WP.mono (prepLane_ok H hi (by omega_using [h₁, h₂]) hv) fun v' ⟨hv', z⟩ => ?_
+    by_cases c : n = 1
+    · subst c
+      rw [show 4 * V.G - 1 + 1 = 4 * V.G by omega_using [hG]] at hv' z
+      exact Or.inl ⟨by rw [Wots4.eval_ne z, decide_eq_true rfl]; rfl, hv'⟩
+    · refine Or.inr ⟨by rw [Wots4.eval_ne z, decide_eq_false (by omega_using [c, h₁, h₂])]; rfl, n - 1, by omega_using [h₁],
+        ⟨by omega_using [c, h₁], by omega_using [h₂], ?_⟩⟩
+      rw [show 4 * V.G - (n - 1) = 4 * V.G - n + 1 by omega_using [c, h₁, h₂]]; exact hv'
+  have s₄ := h.sh.congr (u' := u₄) fun k hk => q.low 23 (by decide) (by decide) (by decide) (by decide) k (Nat.lt_of_lt_of_le hk hG)
+  exact ⟨q.pi.base, q.pi.rdy, q.pi.r13, q.r14.trans h.r14, s₄.sh, s₄.ust, s₄.uon, q.kps, q.chs, q.digs,
+    fun j hj => vb_seed (by rw [← (h.pi.base.sk sz : SkAt sha2_128s u₃.mem S skSeed)]; simp [bytesAt]; rfl) fun w hw =>
+      (q.low w (by omega_using [hw]) (by omega_using [hw]) (by omega_using [hw]) (by omega_using [hw]) j hj).trans (h.seed w hw j hj),
     fun _ _ _ h => absurd h (Nat.not_lt_zero _), q.pi.frame⟩
 
 end VG.Proof.SlhDsa.X86_64.WotsSha2
