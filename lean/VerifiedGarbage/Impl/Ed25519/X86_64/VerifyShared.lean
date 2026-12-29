@@ -91,14 +91,13 @@ def productsX : List X86_64.Shared := [
   indexed "vg_gf25519_mul2_at_adx" (mulXPiece Impl.X25519.X86_64.adx.mul2),
   indexed "vg_gf25519_sqr2_at_adx" (sqrXPiece Impl.X25519.X86_64.adx.sqr2)]
 
-/-- The functions that `n` calls: those that run once in a verification call them all, but for the decoding of a
-point, which keeps the sign in `rbx`. -/
+/-- The functions that `n` calls: those that run once in a verification call them all. -/
 def fnsOf (n : String) : List X86_64.Shared :=
   if n = "vg_ed25519_point_equal" then products ++ sums
   else if n = "vg_ed25519_point_equal_adx" then productsX ++ sums
-  else if n ∈ ["vg_ed25519_decode_powers", "vg_ed25519_verify_table"] then products.map unlessRead ++ sums
-  else if n ∈ ["vg_ed25519_decode_powers_adx", "vg_ed25519_verify_table_adx"] then productsX.map unlessRead ++ sums
-  else if n ∈ ["vg_ed25519_point_decode", "vg_ed25519_point_decode_adx"] then sums
+  else if n ∈ ["vg_ed25519_decode_powers", "vg_ed25519_verify_table", "vg_ed25519_point_decode"] then products.map unlessRead ++ sums
+  else if n ∈ ["vg_ed25519_decode_powers_adx", "vg_ed25519_verify_table_adx", "vg_ed25519_point_decode_adx"] then
+    productsX.map unlessRead ++ sums
   else []
 
 end

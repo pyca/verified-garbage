@@ -59,8 +59,6 @@ theorem fnsOf_ok (n : String) : ∀ f ∈ fnsOf n, f.Ok := by
   · exact (List.mem_append.mp hf).elim (hu _ hp f) (hs f)
   split at hf
   · exact (List.mem_append.mp hf).elim (hu _ hx f) (hs f)
-  split at hf
-  · exact hs f hf
   · exact absurd hf List.not_mem_nil
 
 /-! ## The additions and the doubling -/

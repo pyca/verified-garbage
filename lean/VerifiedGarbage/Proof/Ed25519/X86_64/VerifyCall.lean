@@ -881,20 +881,21 @@ theorem rootCheck_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) (minus : Bool
 
 theorem rootAdjustSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
     RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.seq (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld))
+      (.seq (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld))
       (fun _ _ => True) := by
   obtain ht : RelCT isa (fun s t => SignCTPre base b x s ∧ SignCTPre base b x t)
-      (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (fun _ _ => True) := by
+      (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (fun _ _ => True) := by
     apply taintFld (Taint.ofRegs [.rdi]) _ (by fld_taint_decide)
     exact fun _ _ h => rdi_agree h.1.1.rdi h.2.1.rdi
   have hw (s : State) (h : SignCTPre base b x s) :
-      WP isa (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) s fun t =>
+      WP isa (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) s fun t =>
         SignCTPre base b (x * Spec.Ed25519.sqrtM1) t := by
-    refine WP.mono (fieldCodeWide_ok h.1 [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18]) fun t ⟨kt, te⟩ => ?_
+    refine WP.mono (fieldCodeSaved_ok h.1 [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18] (by decide))
+      fun t ⟨kt, e, he, te⟩ => ?_
     refine ⟨h.1.of_keep kt, (kt.gpr _ (by decide)).trans h.2.1, ?_⟩
     rw [te]
-    change env s.mem base 0 * Spec.Ed25519.sqrtM1 = _
-    rw [h.2.2]
+    change e 0 * Spec.Ed25519.sqrtM1 = _
+    rw [he 0 (by decide), h.2.2]
   obtain hp := VG.RelCT.wp ht (fun s t h => ⟨hw s h.1, hw t h.2⟩)
   exact VG.RelCT.seq (hp.mono (fun _ _ h => h) (fun _ _ h => h.2))
     (recoverSign_ct base b (x * Spec.Ed25519.sqrtM1))
@@ -902,7 +903,7 @@ theorem rootAdjustSign_ct (base : Addr) (b : Bool) (x : Spec.X25519.Fe) :
 theorem recoverMinus_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     RelCT isa (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
       (.seq (.block (fieldEqual fld 11 12)) (.ite .e
-        (.seq (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld)) recoverInvalid))
+        (.seq (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld)) recoverInvalid))
       (fun _ _ => True) := by
   refine VG.RelCT.seq (rootCheck_ct base b y true) (VG.RelCT.ite (M := isa) ?_ ?_ ?_)
   · exact fun _ _ h => h.1.2.trans h.2.2.symm
@@ -914,7 +915,7 @@ theorem recoverChecks_ct (base : Addr) (b : Bool) (y : Spec.X25519.Fe) :
     RelCT isa (fun s t => RootCTState base b y s ∧ RootCTState base b y t)
       (.seq (.block (fieldEqual fld 11 6)) (.ite .e (recoverSign fld)
         (.seq (.block (fieldEqual fld 11 12)) (.ite .e
-          (.seq (.block (fieldCode fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld)) recoverInvalid))))
+          (.seq (.block (fieldCodeSaved fld [.const 18 Spec.Ed25519.sqrtM1, .mul 0 0 18])) (recoverSign fld)) recoverInvalid))))
       (fun _ _ => True) := by
   refine VG.RelCT.seq (rootCheck_ct base b y false) (VG.RelCT.ite (M := isa) ?_ ?_ ?_)
   · exact fun _ _ h => h.1.2.trans h.2.2.symm
