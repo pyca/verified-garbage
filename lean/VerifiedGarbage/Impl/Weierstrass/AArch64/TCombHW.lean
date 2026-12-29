@@ -6,7 +6,7 @@ public import VerifiedGarbage.Impl.Weave
 /-!
 # Hamburg's signed comb with XYZZ additions, each woven with the next entry's selection, on AArch64
 
-`TCombHJ.lean`'s comb (`combHJT`: two rounds of `J / s` full combs of `w` teeth and a top comb of
+The signed comb of `TCombHJ.lean`'s steps (two rounds of `J / s` full combs of `w` teeth and a top comb of
 `t`, one XYZZ accumulator, the incomplete mixed addition `maddZIP`), with every mixed addition
 woven with the selection of the entry added next, as the Booth comb's `TCombJ.stepJP`: the
 addition's code (scalar, reading `E` and writing `A`, `zzz` and the temporaries) and the pass of
@@ -131,7 +131,7 @@ def roundsHW (A : Pt) (M : Mod) (S : RcbSlots) (zzz : Nat) (gs : List TCombGroup
     .seq (match gs with | [] => .block [] | g :: _ => g.nextG s i madd) <|
     .seq (groupsHW s i madd gs) (roundsHW A M S zzz gs top s madd ar i)
 
-/-- Hamburg's signed comb (`TCombHJ.combHJT`'s), in groups of full combs `gs` (the last starting
+/-- Hamburg's signed comb, in groups of full combs `gs` (the last starting
 at bit 0) and a top comb `top`, its mixed additions `madd` woven with the selections: `A` the top
 comb's entry of round `s - 1` (`ZZ = ZZZ = 1`), the first group's last comb's entry selected,
 the groups' combs added, then the later rounds (`roundsHW`); then `A` in homogeneous coordinates

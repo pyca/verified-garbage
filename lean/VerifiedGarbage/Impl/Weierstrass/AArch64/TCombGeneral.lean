@@ -85,6 +85,12 @@ def hornerStride (s : Nat) : Nat → Nat → List Instr
   | _, 0 => [.movz .x .x2 0 0]
   | d, k + 1 => hornerStride s (d + s) k ++ [.add .x .x2 .x2 .x2, .ldrb .x4 .x16 d, .add .x .x2 .x2 .x4]
 
+/-- `hdigit` once `x16` points at the comb's bits: the teeth at `bits + i + j s` past it. -/
+def hdigitAt (K : TCombCfg) (s i : Nat) : List Instr :=
+  hornerStride s (K.bits + i) (K.w - 1) ++
+  [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1, .lsr .x .x3 .x3 (65 - K.w),
+    .logic .eor .x .x2 .x2 .x3, .addImm .x .x2 .x2 1]
+
 /-- The entry, from 1, of comb `x19` in round `i`, into `x2`: its teeth are
 the bits `w s x19 + i + j s` (`j < w`) of the table at `bits`, the low
 `w - 1` of them `l` (`x16 = x0 + w s x19`, `hornerStride`), and the entry is
@@ -92,19 +98,25 @@ the bits `w s x19 + i + j s` (`j < w`) of the table at `bits`, the low
 bits, by the mask of the top tooth's complement), through `x3`, `x4` and
 `x16`. -/
 def hdigit (K : TCombCfg) (s i : Nat) : List Instr :=
-  winIndex (K.w * s) ++ hornerStride s (K.bits + i) (K.w - 1) ++
-  [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1, .lsr .x .x3 .x3 (65 - K.w),
-    .logic .eor .x .x2 .x2 .x3, .addImm .x .x2 .x2 1]
+  winIndex (K.w * s) ++ K.hdigitAt s i
+
+/-- `hsignMask` once `x16` points at the comb's bits. -/
+def hsignAt (K : TCombCfg) (s i : Nat) : List Instr :=
+  [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1]
 
 /-- `x3` all ones if the top tooth of comb `x19` in round `i` is clear (the
 entry is negated), through `x16`. -/
 def hsignMask (K : TCombCfg) (s i : Nat) : List Instr :=
-  winIndex (K.w * s) ++ [.ldrb .x3 .x16 (K.bits + i + (K.w - 1) * s), .subImm .x .x3 .x3 1]
+  winIndex (K.w * s) ++ K.hsignAt s i
+
+/-- `[y] = -[y]` (through `[neg]`, with zero at `zero`) if `sign` leaves `x3` all ones, not if zero. -/
+def negYBy (K : TCombCfg) (sign : List Instr) : List Instr :=
+  Mont.AArch64.sub K.M K.neg K.zero K.E.y ++ sign ++ sel K.M.n K.E.y K.E.y K.neg
 
 /-- `[y] = -[y]` (through `[neg]`, with zero at `zero`) if the top tooth of
 comb `x19` in round `i` is clear. -/
 def hnegY (K : TCombCfg) (s i : Nat) : List Instr :=
-  Mont.AArch64.sub K.M K.neg K.zero K.E.y ++ K.hsignMask s i ++ sel K.M.n K.E.y K.E.y K.neg
+  K.negYBy (K.hsignMask s i)
 
 /-- Comb `x19 - 1` of round `i` (with `x19` counting down): its entry,
 selected by `sel` (`selectL`, or for a public scalar the direct `selectPublic`),
