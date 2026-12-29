@@ -111,14 +111,14 @@ theorem wsum_first (B : Nat) : wsum B (nadd (A0 11) (A1 11)) = wsum B (res 11) :
   omega
 
 /-- The first column's chords. -/
-def firstOk (n : Nat) : Bool :=
+noncomputable def firstOk (n : Nat) : Bool :=
   pairOkN n (leaf 0 11 1) (leaf 1 11 1) && pairOkN n (leaf 2 11 1) (leaf 3 11 1) && pairOkN n (A0 11) (A1 11)
 
 kernel_fn firstOk
 
 /-- The chords of column `r < 11`, after the result `res (r + 1)`: `U = −(R + A₀)` and `V = −(R + A₁)`, whose
 difference is `A₁ − A₀`; in the last column (`r = 0`), `U + V`, the result, left out. -/
-def colOk (n r : Nat) : Bool :=
+noncomputable def colOk (n r : Nat) : Bool :=
   let R := res (r + 1)
   let U := nadd R (A0 r)
   let V := nadd R (A1 r)
@@ -129,7 +129,7 @@ def colOk (n r : Nat) : Bool :=
 kernel_fn colOk
 
 /-- Every check of the comb. -/
-def combOk (n : Nat) : Bool := firstOk n && (List.range 11).all (colOk n)
+noncomputable def combOk (n : Nat) : Bool := firstOk n && (List.range 11).all (colOk n)
 
 theorem colOk_p384_0 : colOk Spec.P384.n 0 = true := by lit_decide
 theorem colOk_p384_1 : colOk Spec.P384.n 1 = true := by lit_decide

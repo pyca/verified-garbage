@@ -54,16 +54,16 @@ def resF (r : Nat) : List (Nat × Nat × Int) :=
   (List.range (19 - r)).flatMap fun x => (List.range 27).map fun q => (q * 19 + (r + x), q * 19, (2 ^ x : Int))
 
 /-- Column `r`'s chords of the entries. -/
-def leafOk (n r : Nat) : Bool := pairOkN n (leaf 0 r) (leaf 1 r) && pairOkN n (leaf 2 r) (leaf 3 r)
+noncomputable def leafOk (n r : Nat) : Bool := pairOkN n (leaf 0 r) (leaf 1 r) && pairOkN n (leaf 2 r) (leaf 3 r)
 
 /-- The chord of `A₀` or `A₁`, `a`, and the result before the column. In the first column, which has none, this is about
 `a` alone. -/
-def addOk (n r : Nat) (a : List (Nat × Nat × Int)) : Bool :=
+noncomputable def addOk (n r : Nat) (a : List (Nat × Nat × Int)) : Bool :=
   wchkN n (fix a) && wchkN n (fix (wneg a) ++ resF (r + 1)) && wchkN n (fix a ++ resF (r + 1))
 
 /-- Column `r`'s checks: besides those chords, that of what it leaves, `U` and `V`, where `V − U = A₁ − A₀` and
 `U + V` is the result, left out in the last column (`r = 0`). -/
-def colOk (n r : Nat) : Bool :=
+noncomputable def colOk (n r : Nat) : Bool :=
   leafOk n r && (r == 18 || wchkN n (resF (r + 1))) && (addOk n r (a0 r) && addOk n r (a1 r)) &&
     wchkN n (fix (a1 r ++ wneg (a0 r))) && (r == 0 || wchkN n (resF r))
 
