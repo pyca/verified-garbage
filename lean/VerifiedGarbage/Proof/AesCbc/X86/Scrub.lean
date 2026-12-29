@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesCbc.X86.Wiped
@@ -211,15 +214,15 @@ theorem decWiped_scrub (v : BlocksImpl) :
 
 /-- The stack of `vg_aes_cbc_encrypt` and `vg_aes_cbc_decrypt` whose CBC
 code writes the first `w` bytes of `scratch` and uses `k` bytes of stack:
-`k` where the code is the CBC code itself, 48 more for the call wiping
+`k` where the code is the CBC code itself, `d` more for the call wiping
 `scratch` (`Impl.AesCbc.X86.Fn`). -/
-def cbcStack (w k : Nat) : Nat := if w = 0 then k else k + 48
+def cbcStack (w k d : Nat) : Nat := if w = 0 then k else k + d
 
 /-- `vg_aes_cbc_encrypt` over `v` as emitted (`Impl.AesCbc.X86.Fn.encrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem encrypt_wipes (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.encrypt (encryptCode v) v.suffix (encWritten v))
-      (wipedContract encPost (encZeroed v) X86.abi (cbcStack (encWritten v) 24)) 0 := by
+      (wipedContract encPost (encZeroed v) X86.abi (cbcStack (encWritten v) 24 80)) 0 := by
   unfold Impl.AesCbc.X86.Fn.encrypt cbcStack
   by_cases h : encWritten v = 0
   · rw [ite_eq_left h, ite_eq_left h]
@@ -231,22 +234,24 @@ theorem encrypt_wipes (v : BlocksImpl) :
         spSafe := encryptCode_spSafe v }
       (encryptOut _ _) (W := 24) (hs := encFree_scrub v h)
   · rw [ite_eq_right h, ite_eq_right h]
-    exact verifiedScrubbedAll (api := wipedApi encPost (encZeroed v)) {
-        suffix := v.suffix
-        code := Impl.AesCbc.X86.Wiped.encrypt (encryptCode v) v.suffix (encWritten v)
-        stack := 72
-        verified := encrypt_verified v
-        spSafe := encrypt_spSafe v }
-      (encryptOut _ _) (W := 72) (hs := encWiped_scrub v h)
+    exact framedOf (Modes.cbcEncrypt_local _ X86.abi) (sat_args [0, 10] (by decide) (.inl rfl) (by decide +kernel))
+      (hc := (Frameable.of_scrub (encWiped_scrub v h) (encrypt_spSafe v)).scrubAll _) <|
+      verifiedScrubbedAll (api := wipedApi encPost (encZeroed v)) {
+          suffix := v.suffix
+          code := Impl.AesCbc.X86.Wiped.encrypt (encryptCode v) v.suffix (encWritten v)
+          stack := 72
+          verified := encrypt_verified v
+          spSafe := encrypt_spSafe v }
+        (encryptOut _ _) (W := 72) (hs := encWiped_scrub v h)
 
 theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.encrypt (encryptCode v) v.suffix (encWritten v))
-      (Spec.Cbc.aesEncryptContract X86.abi (cbcStack (encWritten v) 24)) 0 :=
+      (Spec.Cbc.aesEncryptContract X86.abi (cbcStack (encWritten v) 24 80)) 0 :=
   encrypt_imp (encrypt_wipes v) id
 
 theorem encrypt_public (v : BlocksImpl) :
     Spec.Cbc.aesScratchOut.Of X86.abi (Impl.AesCbc.X86.Fn.encrypt (encryptCode v) v.suffix (encWritten v))
-      (Spec.Cbc.aesEncryptContract X86.abi (cbcStack (encWritten v) 24)) :=
+      (Spec.Cbc.aesEncryptContract X86.abi (cbcStack (encWritten v) 24 80)) :=
   scratch_public (encrypt_wipes v)
 
 /-- `vg_aes_cbc_encrypt` over `v` as emitted writes `esp` only in its frames and calls. -/
@@ -256,14 +261,13 @@ theorem encrypt_fnSpSafe (v : BlocksImpl) :
   unfold Impl.AesCbc.X86.Fn.encrypt
   split
   · exact scrubAll_spSafe (encryptCode_spSafe v)
-  · exact scrubAll_spSafe (encrypt_spSafe v)
+  · exact framed_spSafe (scrubAll_spSafe (encrypt_spSafe v))
 
-/-- `vg_aes_cbc_decrypt` over `v` as emitted (`Impl.AesCbc.X86.Fn.decrypt`)
-meets its contract in constant time and returns without secret residue. -/
-theorem decrypt_wipes (v : BlocksImpl) :
-    VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.decrypt (decryptCode v) v.suffix (decWritten v) (decStack v))
-      (wipedContract decPost (decZeroed v) X86.abi (cbcStack (decWritten v) (decStack v))) 0 := by
-  unfold Impl.AesCbc.X86.Fn.decrypt cbcStack
+/-- `decrypt_wipes` without the frame record. -/
+theorem decryptBody_wipes (v : BlocksImpl) :
+    VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.decryptBody (decryptCode v) v.suffix (decWritten v) (decStack v))
+      (wipedContract decPost (decZeroed v) X86.abi (cbcStack (decWritten v) (decStack v) 48)) 0 := by
+  unfold Impl.AesCbc.X86.Fn.decryptBody cbcStack
   by_cases h : decWritten v = 0
   · rw [ite_eq_left h, ite_eq_left h]
     exact verifiedScrubbedAll (api := wipedApi decPost (decZeroed v)) {
@@ -282,21 +286,46 @@ theorem decrypt_wipes (v : BlocksImpl) :
         spSafe := decrypt_spSafe v }
       (decryptOut _ _) (W := decStack v + 48) (hs := decWiped_scrub v)
 
+/-- The CBC decryption with its cleanup can be framed. -/
+theorem decryptBody_frameable (v : BlocksImpl) :
+    Frameable (Impl.AesCbc.X86.Fn.decryptBody (decryptCode v) v.suffix (decWritten v) (decStack v)) []
+      (cbcStack (decWritten v) (decStack v) 48) := by
+  unfold Impl.AesCbc.X86.Fn.decryptBody cbcStack
+  by_cases h : decWritten v = 0
+  · rw [ite_eq_left h, ite_eq_left h]
+    exact (Frameable.of_scrub (decFree_scrub v h) (decryptCode_spSafe v)).scrubAll _
+  · rw [ite_eq_right h, ite_eq_right h]
+    exact (Frameable.of_scrub (decWiped_scrub v) (decrypt_spSafe v)).scrubAll _
+
+theorem decStack_small (v : BlocksImpl) : cbcStack (decWritten v) (decStack v) 48 + 32 ≤ 2 ^ 20 := by
+  unfold cbcStack
+  rcases decStack_le v with h | h <;> rw [h] <;> split <;> decide
+
+/-- `vg_aes_cbc_decrypt` over `v` as emitted (`Impl.AesCbc.X86.Fn.decrypt`)
+meets its contract in constant time and returns without secret residue. -/
+theorem decrypt_wipes (v : BlocksImpl) :
+    VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.decrypt (decryptCode v) v.suffix (decWritten v) (decStack v))
+      (wipedContract decPost (decZeroed v) X86.abi (cbcStack (decWritten v) (decStack v) 48 + 32)) 0 :=
+  framedOf (Modes.cbcDecrypt_local _ X86.abi) (sat_args [0, 10] (decStack_small v) (.inl rfl) (by decide +kernel))
+    (decryptBody_wipes v)
+    (hc := decryptBody_frameable v) (hN := rfl)
+
 theorem decrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesCbc.X86.Fn.decrypt (decryptCode v) v.suffix (decWritten v) (decStack v))
-      (Spec.Cbc.aesDecryptContract X86.abi (cbcStack (decWritten v) (decStack v))) 0 :=
+      (Spec.Cbc.aesDecryptContract X86.abi (cbcStack (decWritten v) (decStack v) 48 + 32)) 0 :=
   decrypt_imp (decrypt_wipes v) id
 
 theorem decrypt_public (v : BlocksImpl) :
     Spec.Cbc.aesScratchOut.Of X86.abi (Impl.AesCbc.X86.Fn.decrypt (decryptCode v) v.suffix (decWritten v) (decStack v))
-      (Spec.Cbc.aesDecryptContract X86.abi (cbcStack (decWritten v) (decStack v))) :=
+      (Spec.Cbc.aesDecryptContract X86.abi (cbcStack (decWritten v) (decStack v) 48 + 32)) :=
   scratch_public (decrypt_wipes v)
 
 /-- `vg_aes_cbc_decrypt` over `v` as emitted writes `esp` only in its frames and calls. -/
 theorem decrypt_fnSpSafe (v : BlocksImpl) :
     (Impl.AesCbc.X86.Fn.decrypt (decryptCode v) v.suffix (decWritten v) (decStack v)).all
       (fun i => !X86.isa.writesSp i) = true := by
-  unfold Impl.AesCbc.X86.Fn.decrypt
+  refine framed_spSafe ?_
+  unfold Impl.AesCbc.X86.Fn.decryptBody
   split
   · exact scrubAll_spSafe (decryptCode_spSafe v)
   · exact scrubAll_spSafe (decrypt_spSafe v)

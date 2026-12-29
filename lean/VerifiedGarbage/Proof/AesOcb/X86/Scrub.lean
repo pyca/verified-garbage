@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.ScrubCall
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.AesOcb.X86.Frame
@@ -168,51 +171,60 @@ theorem open_scrub (v : BlocksImpl) :
 meets its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOcb.X86.Fn.init (Proof.AesOcb.X86.callees v))
-      (Spec.Ocb.initContract X86.abi 2604) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.initApi) {
-      suffix := v.suffix
-      code := withStackScratch 2580 3 (Impl.AesOcb.X86.init (callees v))
-      verified := init_framed v
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v) }
-    (initOut _) (W := 2604) (hs := init_scrub v)
+      (Spec.Ocb.initContract X86.abi (2604 + 32)) 0 :=
+  framedWipedOf (Modes.ocbInit_local X86.abi) (by x86_frame_sat)
+    (hc := (Frameable.of_scrub (init_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ocb.initApi) {
+        suffix := v.suffix
+        code := withStackScratch 2580 3 (Impl.AesOcb.X86.init (callees v))
+        verified := init_framed v
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v) }
+      (initOut _) (W := 2604) (hs := init_scrub v)
 
 /-- `vg_aes_ocb_seal` over `v` as emitted (`Impl.AesOcb.X86.Fn.«seal»`)
 meets its contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOcb.X86.Fn.«seal» (Proof.AesOcb.X86.callees v))
-      (Spec.Ocb.sealContract X86.abi 2636) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.sealApi) {
-      suffix := v.suffix
-      code := withStackScratch 2608 10 (Impl.AesOcb.X86.seal (callees v))
-      verified := Proof.AesOcb.seal_keyed (seal_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v) }
-    (sealOut _) (W := 2636) (hs := seal_scrub v)
+      (Spec.Ocb.sealContract X86.abi (2636 + 48)) 0 :=
+  framedWipedOf (Modes.ocbSeal_local X86.abi) (by x86_frame_sat [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
+    (hc := (Frameable.of_scrub (seal_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ocb.sealApi) {
+        suffix := v.suffix
+        code := withStackScratch 2608 10 (Impl.AesOcb.X86.seal (callees v))
+        verified := Proof.AesOcb.seal_keyed (seal_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v) }
+      (sealOut _) (W := 2636) (hs := seal_scrub v)
 
 /-- `vg_aes_ocb_open` over `v` as emitted (`Impl.AesOcb.X86.Fn.«open»`)
 meets its contract in constant time and returns without secret residue. -/
 theorem open_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesOcb.X86.Fn.«open» (Proof.AesOcb.X86.callees v))
-      (Spec.Ocb.openContract X86.abi 2636) 32 :=
-  verifiedScrubbedAll (api := Spec.Ocb.openApi) {
-      suffix := v.suffix
-      code := withStackScratch 2608 10 (Impl.AesOcb.X86.open (callees v))
-      verified := Proof.AesOcb.open_keyed (open_framed v)
-      spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v) }
-    (openOut _) (W := 2636) (hs := open_scrub v)
+      (Spec.Ocb.openContract X86.abi (2636 + 48)) 32 :=
+  framedWipedOf (Modes.ocbOpen_local X86.abi) (by x86_frame_sat [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
+    (hc := (Frameable.of_scrub (open_scrub v) (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))).scrubAll _) <|
+    verifiedScrubbedAll (api := Spec.Ocb.openApi) {
+        suffix := v.suffix
+        code := withStackScratch 2608 10 (Impl.AesOcb.X86.open (callees v))
+        verified := Proof.AesOcb.open_keyed (open_framed v)
+        spSafe := Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v) }
+      (openOut _) (W := 2636) (hs := open_scrub v)
 
 /-- `Impl.AesOcb.X86.Fn.init` writes `esp` only in its frames and calls. -/
 theorem init_fnSpSafe (v : BlocksImpl) :
     (Impl.AesOcb.X86.Fn.init (Proof.AesOcb.X86.callees v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (init_spSafe v))
 
 /-- `Impl.AesOcb.X86.Fn.«seal»` writes `esp` only in its frames and calls. -/
 theorem seal_fnSpSafe (v : BlocksImpl) :
-    (Impl.AesOcb.X86.Fn.«seal» (Proof.AesOcb.X86.callees v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))
+    (Impl.AesOcb.X86.Fn.seal (Proof.AesOcb.X86.callees v)).all (fun i => !X86.isa.writesSp i) = true :=
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (seal_spSafe v))
 
 /-- `Impl.AesOcb.X86.Fn.«open»` writes `esp` only in its frames and calls. -/
 theorem open_fnSpSafe (v : BlocksImpl) :
-    (Impl.AesOcb.X86.Fn.«open» (Proof.AesOcb.X86.callees v)).all (fun i => !X86.isa.writesSp i) = true :=
-  scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))
+    (Impl.AesOcb.X86.Fn.open (Proof.AesOcb.X86.callees v)).all (fun i => !X86.isa.writesSp i) = true :=
+  X86.Scrub.framedWiped_spSafe <|
+    scrubAll_spSafe (Proof.CmacAes.Stream.X86.withStackScratch_spSafe (open_spSafe v))
 
 end VG.Proof.AesOcb.X86.Scrub

@@ -1,5 +1,8 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+public import VerifiedGarbage.Proof.Modes.Local
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Impl.AesEcb.X86
 public import VerifiedGarbage.Proof.Aes.X86.BlocksVariant
 public import VerifiedGarbage.Proof.AesEcb.Wipe
@@ -275,8 +278,8 @@ and calls nothing. -/
 def ecbFree (b : Impl.Aes.X86.Blocks) (n : Nat) : Bool := n == 0 && b.code.noCalls
 
 /-- The stack of `vg_aes_ecb_encrypt` and `vg_aes_ecb_decrypt` over `b`:
-none for `b`'s own code, 32 bytes for the call wiping `scratch`. -/
-def ecbStack (b : Impl.Aes.X86.Blocks) (n : Nat) : Nat := if ecbFree b n then 0 else 32
+none for `b`'s own code, 64 bytes for the call wiping `scratch` and its frame. -/
+def ecbStack (b : Impl.Aes.X86.Blocks) (n : Nat) : Nat := if ecbFree b n then 0 else 64
 
 theorem ecbFree_iff {b : Impl.Aes.X86.Blocks} {n : Nat} : ecbFree b n = true ↔ n = 0 ∧ b.code.noCalls = true := by
   simp only [ecbFree, Bool.and_eq_true, beq_iff_eq]
@@ -296,13 +299,15 @@ theorem encrypt_wipes (v : BlocksImpl) :
       verified := encrypt_free v h.1
       spSafe := v.encSpSafe } (free_scrub _ h.2 v.encScrub)
   · rw [ite_eq_right hf, ite_eq_right hf]
-    exact verifiedScrubbedAll (api := wipedApi enc v.encWritten) {
-        suffix := v.suffix
-        code := Impl.AesEcb.X86.wiped v.enc v.encWritten
-        stack := 32
-        verified := encrypt_verified v
-        spSafe := encrypt_spSafe v }
-      (wipedOut enc _ _) (W := 32) (hs := wiped_scrub _ _ v.encStack v.encScrub)
+    exact framedOf (Modes.ecb_local enc _ X86.abi) (sat_args [0, 10] (by decide) (.inl rfl) (by decide +kernel))
+      (hc := (Frameable.of_scrub (wiped_scrub _ _ v.encStack v.encScrub) (encrypt_spSafe v)).scrubAll _) <|
+      verifiedScrubbedAll (api := wipedApi enc v.encWritten) {
+          suffix := v.suffix
+          code := Impl.AesEcb.X86.wiped v.enc v.encWritten
+          stack := 32
+          verified := encrypt_verified v
+          spSafe := encrypt_spSafe v }
+        (wipedOut enc _ _) (W := 32) (hs := wiped_scrub _ _ v.encStack v.encScrub)
 
 theorem encrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesEcb.X86.Fn.crypt (ecbFree v.enc v.encWritten) v.enc v.encWritten)
@@ -329,13 +334,15 @@ theorem decrypt_wipes (v : BlocksImpl) :
       verified := decrypt_free v h.1
       spSafe := v.decSpSafe } (free_scrub _ h.2 v.decScrub)
   · rw [ite_eq_right hf, ite_eq_right hf]
-    exact verifiedScrubbedAll (api := wipedApi dec v.decWritten) {
-        suffix := v.suffix
-        code := Impl.AesEcb.X86.wiped v.dec v.decWritten
-        stack := 32
-        verified := decrypt_verified v
-        spSafe := decrypt_spSafe v }
-      (wipedOut dec _ _) (W := 32) (hs := wiped_scrub _ _ v.decStack v.decScrub)
+    exact framedOf (Modes.ecb_local dec _ X86.abi) (sat_args [0, 10] (by decide) (.inl rfl) (by decide +kernel))
+      (hc := (Frameable.of_scrub (wiped_scrub _ _ v.decStack v.decScrub) (decrypt_spSafe v)).scrubAll _) <|
+      verifiedScrubbedAll (api := wipedApi dec v.decWritten) {
+          suffix := v.suffix
+          code := Impl.AesEcb.X86.wiped v.dec v.decWritten
+          stack := 32
+          verified := decrypt_verified v
+          spSafe := decrypt_spSafe v }
+        (wipedOut dec _ _) (W := 32) (hs := wiped_scrub _ _ v.decStack v.decScrub)
 
 theorem decrypt_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed X86.target (Impl.AesEcb.X86.Fn.crypt (ecbFree v.dec v.decWritten) v.dec v.decWritten)
@@ -355,7 +362,7 @@ theorem crypt_fnSpSafe {free : Bool} {b : Impl.Aes.X86.Blocks} {n : Nat} (hb : b
   unfold Impl.AesEcb.X86.Fn.crypt
   split
   · exact scrub_spSafe hb
-  · exact scrubAll_spSafe hw
+  · exact framed_spSafe (scrubAll_spSafe hw)
 
 /-- `vg_aes_ecb_encrypt` over `v` as emitted writes `esp` only in its frames and calls. -/
 theorem encrypt_fnSpSafe (v : BlocksImpl) :

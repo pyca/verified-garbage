@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesCbc.X86
 public import VerifiedGarbage.Impl.AesCbc.X86.Groups
 public import VerifiedGarbage.Impl.CallWipe.X86
@@ -61,7 +62,7 @@ which writes the first `w` bytes of `scratch`, then their cleanup
 stack (24 bytes in encryption, `k` in decryption); otherwise the call of it,
 then of `vg_zeroize` on those bytes, with `W` 48 bytes more. The cleanup zeroes those `W` bytes of stack below `esp` and clears
 the registers a callee may change, so that it returns without secret
-residue. -/
+residue. A function that calls others keeps a frame record. -/
 
 namespace VG.Impl.AesCbc.X86.Fn
 
@@ -71,13 +72,17 @@ open VG.X86
 which writes the first `w` bytes of `scratch`, as emitted. -/
 def encrypt (body : Prog isa) (suffix : String) (w : Nat) : Prog isa :=
   if w = 0 then Impl.Scrub.X86.scrubAll 0 24 body
-  else Impl.Scrub.X86.scrubAll 0 72 (Impl.AesCbc.X86.Wiped.encrypt body suffix w)
+  else Impl.Frame.X86.framed 6 (Impl.Scrub.X86.scrubAll 0 72 (Impl.AesCbc.X86.Wiped.encrypt body suffix w))
+
+/-- `decrypt` without its frame record. -/
+def decryptBody (body : Prog isa) (suffix : String) (w k : Nat) : Prog isa :=
+  if w = 0 then Impl.Scrub.X86.scrubAll 0 k body
+  else Impl.Scrub.X86.scrubAll 0 (k + 48) (Impl.AesCbc.X86.Wiped.decrypt body suffix w)
 
 /-- `vg_aes_cbc_decrypt` with the CBC code `body` of the variant `suffix`,
 which writes the first `w` bytes of `scratch` and uses `k` bytes of stack, as
 emitted. -/
 def decrypt (body : Prog isa) (suffix : String) (w k : Nat) : Prog isa :=
-  if w = 0 then Impl.Scrub.X86.scrubAll 0 k body
-  else Impl.Scrub.X86.scrubAll 0 (k + 48) (Impl.AesCbc.X86.Wiped.decrypt body suffix w)
+  Impl.Frame.X86.framed 6 (decryptBody body suffix w k)
 
 end VG.Impl.AesCbc.X86.Fn

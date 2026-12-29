@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.Aes.X86.AesNiBlocks
 public import VerifiedGarbage.Impl.AesGcm.X86
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -699,16 +700,25 @@ namespace VG.Impl.AesOcb.X86.Fn
 open VG.X86
 open Impl.StackScratch.X86 (withStackScratch)
 
-/-- `vg_aes_ocb_init` over the functions `c`, as emitted. -/
-def init (c : Impl.AesOcb.X86.Callees) : Prog isa :=
+/-- `init` without its frame record. -/
+def initBody (c : Impl.AesOcb.X86.Callees) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2604 (withStackScratch 2580 3 (Impl.AesOcb.X86.init c))
 
-/-- `vg_aes_ocb_seal` over the functions `c`, as emitted. -/
-def «seal» (c : Impl.AesOcb.X86.Callees) : Prog isa :=
+/-- `vg_aes_ocb_init` over the functions `c`, as emitted. -/
+def init (c : Impl.AesOcb.X86.Callees) : Prog isa := Impl.Frame.X86.framedWiped 3 (initBody c)
+
+/-- `«seal»` without its frame record. -/
+def sealBody (c : Impl.AesOcb.X86.Callees) : Prog isa :=
   Impl.Scrub.X86.scrubAll 0 2636 (withStackScratch 2608 10 (Impl.AesOcb.X86.«seal» c))
 
-/-- `vg_aes_ocb_open` over the functions `c`, as emitted. -/
-def «open» (c : Impl.AesOcb.X86.Callees) : Prog isa :=
+/-- `vg_aes_ocb_seal` over the functions `c`, as emitted. -/
+def «seal» (c : Impl.AesOcb.X86.Callees) : Prog isa := Impl.Frame.X86.framedWiped 10 (sealBody c)
+
+/-- `«open»` without its frame record. -/
+def openBody (c : Impl.AesOcb.X86.Callees) : Prog isa :=
   Impl.Scrub.X86.scrubAll 32 2636 (withStackScratch 2608 10 (Impl.AesOcb.X86.«open» c))
+
+/-- `vg_aes_ocb_open` over the functions `c`, as emitted. -/
+def «open» (c : Impl.AesOcb.X86.Callees) : Prog isa := Impl.Frame.X86.framedWiped 10 (openBody c)
 
 end VG.Impl.AesOcb.X86.Fn

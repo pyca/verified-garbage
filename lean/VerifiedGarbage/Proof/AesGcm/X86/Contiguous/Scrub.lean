@@ -8,7 +8,10 @@ public import VerifiedGarbage.Proof.AesGcm.X86.Gather.LoopCT
 public import VerifiedGarbage.Proof.AesGcm.X86.Open
 public import VerifiedGarbage.Proof.AesGcm.X86.Scrub
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.Rel2
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+import VerifiedGarbage.Proof.AesGcm.Local
 public import VerifiedGarbage.Spec.Gcm.Contiguous
 import VerifiedGarbage.Proof.AesGcm.CtxFrame
 import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.CryptCT
@@ -1343,15 +1346,32 @@ theorem sizeFor (v : GcmImpl) : WSize (@workBytes (FrameSize.forScratch v.ctr.sc
   · simpa [fits] using WSize.small fits
   · simpa [fits] using WSize.full v.ctr
 
-theorem verifiedScrub (v : GcmImpl) [WSize workBytes v.ctr.scr] :
-    VerifiedScrubbed target (Impl.AesGcm.X86.Contiguous.scrubbed v.callees) publicContract 0 :=
+/-- `verifiedScrub` without the frame record. -/
+theorem verifiedScrubBody (v : GcmImpl) [WSize workBytes v.ctr.scr] :
+    VerifiedScrubbed target (Impl.AesGcm.X86.Contiguous.scrubbedBody v.callees) publicContract 0 :=
   verifiedScrubbedAll (api:=Spec.Gcm.sealContiguousApi)
     {code := Impl.AesGcm.X86.Contiguous.sealContiguous v.callees,
      verified := verified v (fun _ h => setupReady h), spSafe := coreSafe v}
     public_postOut (hs:=scrub_side v)
 
+theorem body_frameable (v : GcmImpl) :
+    X86.Scrub.Frameable (Impl.AesGcm.X86.Contiguous.scrubbedBody v.callees) [] scrubBytes :=
+  (X86.Scrub.Frameable.of_scrub (scrub_side v) (coreSafe v)).scrubAll _
+
+theorem framed_sat : ∃ s, (Spec.Gcm.sealContiguousContract X86.abi (scrubBytes + 48)).pre s := by
+  have h : scrubBytes + 48 ≤ 2 ^ 20 := by cases size with | mk b => cases b <;> decide
+  generalize scrubBytes + 48 = N at h
+  exact X86.sat_args [0, 10] h (.inl rfl) (by decide +kernel)
+
+theorem verifiedScrub (v : GcmImpl) [WSize workBytes v.ctr.scr] :
+    VerifiedScrubbed target (Impl.AesGcm.X86.Contiguous.scrubbed v.callees)
+      (Spec.Gcm.sealContiguousContract X86.abi (scrubBytes + 48)) 0 :=
+  X86.Scrub.framedWipedOf (K := fun n => Spec.Gcm.sealContiguousContract X86.abi n) (W := scrubBytes)
+    (AesGcm.sealContiguous_local X86.abi) framed_sat (verifiedScrubBody v)
+    (hc := body_frameable v) (hN := rfl)
+
 theorem scrubbedSafe (v : GcmImpl) :
     (Impl.AesGcm.X86.Contiguous.scrubbed v.callees).all (fun i => !isa.writesSp i)=true :=
-  scrubAll_spSafe (coreSafe v)
+  X86.Scrub.framedWiped_spSafe (scrubAll_spSafe (coreSafe v))
 
 end VG.Proof.AesGcm.X86.Contiguous

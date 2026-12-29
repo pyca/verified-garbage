@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86
 public import VerifiedGarbage.Impl.AesOfb.X86
 public import VerifiedGarbage.Impl.AesCfb.X86.Final
 public import VerifiedGarbage.Impl.Scrub.X86
@@ -59,13 +60,19 @@ open VG.X86
 open VG.Impl.Aes.X86 (Blocks)
 open Impl.StackScratch.X86 (withStackScratchWiped)
 
+/-- `crypt` without its frame record. -/
+def cryptBody (whole : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 whole
+
 /-- `vg_aes_ofb` with the whole-block code `whole` (`crypt` around a block
 function, or `cryptChain`), as emitted. -/
-def crypt (whole : Prog isa) : Prog isa := Impl.Scrub.X86.scrubAll 0 24 whole
+def crypt (whole : Prog isa) : Prog isa := Impl.Frame.X86.framed 6 (cryptBody whole)
+
+/-- `cryptFinal` without its frame record. -/
+def cryptFinalBody (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa :=
+  Impl.Scrub.X86.scrubAll 0 100 (withStackScratchWiped 48 6 4 (Impl.AesOfb.X86.cryptFinal whole b sfx))
 
 /-- `vg_aes_ofb_final` with the whole-block code `whole` and the block
 function `b`, of the variant `sfx`, as emitted. -/
-def cryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa :=
-  Impl.Scrub.X86.scrubAll 0 100 (withStackScratchWiped 48 6 4 (Impl.AesOfb.X86.cryptFinal whole b sfx))
+def cryptFinal (whole : Prog isa) (b : Blocks) (sfx : String) : Prog isa := Impl.Frame.X86.framed 6 (cryptFinalBody whole b sfx)
 
 end VG.Impl.AesOfb.X86.Fn
