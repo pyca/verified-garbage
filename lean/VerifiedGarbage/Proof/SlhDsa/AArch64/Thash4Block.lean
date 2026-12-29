@@ -1142,7 +1142,7 @@ theorem Chosen.post {s t : State} (h : Chosen σ n s) (ht : Post n s t) : Post n
 
 theorem general_post (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 32) (sha3 apple : Bool) :
     WP isa (Impl.SlhDsa.AArch64.Thash4.general n sha3 apple) σ (Post n σ) :=
-  WP.mono (general_ok false hp (by omega) (by omega) sha3 apple) fun _ ⟨a, o, f⟩ => ⟨a, fun k hk => o k hk (.inl rfl), f⟩
+  WP.mono (general_ok false hp (hn.imp id .inr) sha3 apple) fun _ ⟨a, o, f⟩ => ⟨a, fun k hk => o k hk (.inl rfl), f⟩
 
 theorem oneBlock_iff {sha3 apple two : Bool} (hn : n = 16 ∨ n = 24 ∨ n = 32)
     (h : Impl.SlhDsa.AArch64.Thash4.oneBlock n sha3 apple two = true) : sha3 = true ∧ apple = false ∧ two = false ∧ (n = 16 ∨ n = 32) := by
@@ -1162,6 +1162,6 @@ theorem correct (two : Bool) (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n =
     · obtain ⟨w, H, P⟩ := hs.block (by simpa using hb)
       exact code_ok H P
     · exact WP.mono (general_post (hs.pre hp) hn' true false) fun _ ht => hs.post ht
-  · exact general_ok two hp (by omega) (by omega) sha3 apple
+  · exact general_ok two hp hn sha3 apple
 
 end VG.Proof.SlhDsa.AArch64.Thash4Block

@@ -681,6 +681,10 @@ pub(crate) mod vg_slhdsa_shake_thash4_n32_sha3;
 pub(crate) mod vg_slhdsa_shake_thash4_n32_sha3_apple;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_shake_thash_finish_n32.rs"]
+pub(crate) mod vg_slhdsa_shake_thash_finish_n32;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_wots4_n32_shared.rs"]
 pub(crate) mod vg_slhdsa_shake_wots4_n32_shared;
 
