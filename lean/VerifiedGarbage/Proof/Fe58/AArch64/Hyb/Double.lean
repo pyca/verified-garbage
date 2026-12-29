@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Block
 public import VerifiedGarbage.Impl.Fe58.AArch64.P521Hybrid
 public import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Lit
 
 /-!
 # The doubling's seven products

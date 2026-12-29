@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P521.AArch64
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Literals
+import VerifiedGarbage.Proof.Fe58.AArch64.Hyb.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Taint
 meta import VerifiedGarbage.Impl.Ecdsa.Verify.P521.AArch64
