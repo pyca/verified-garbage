@@ -15,11 +15,13 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16, 24 or 32.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the 2328 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_init(state: *mut [u64; 38], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2304
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #2304
 ldr r12, [sp]
 mov r12, #0
 add r3, sp, #0
@@ -79,6 +81,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_aes_expand_key_scratch = sym super::aes::vg_aes_expand_key_scratch::vg_aes_expand_key_scratch,
@@ -98,11 +101,22 @@ bx lr
 /// * `data` must be valid for reads of `len` bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `state` must not overlap `data` or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 2352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_absorb(state: *mut [u64; 38], rounds: usize, count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2320
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #20]
+str lr, [r12, #4]
+ldr lr, [sp, #12]
+sub sp, sp, #2320
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -246,6 +260,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -265,11 +281,20 @@ bx lr
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other or the arguments on the stack (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 2336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 2352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_cmac_aes_finish(state: *mut [u64; 38], rounds: usize, count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #2320
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #8
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #16]
+str lr, [r12, #0]
+ldr lr, [sp, #12]
+sub sp, sp, #2320
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -337,6 +362,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #8
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,

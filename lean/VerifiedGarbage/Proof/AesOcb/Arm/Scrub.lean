@@ -10,10 +10,12 @@ public import VerifiedGarbage.Proof.AesOcb.Arm.Body
 public import VerifiedGarbage.Proof.AesOcb.Arm.Env
 public import VerifiedGarbage.Proof.AesOcb.Scratch
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
 public import VerifiedGarbage.Spec.Ocb.Contract
 public import VerifiedGarbage.TCB.Arm.Target
 import VerifiedGarbage.Proof.Aes.ScrubLocal
@@ -47,6 +49,7 @@ meta import VerifiedGarbage.Impl.AesOcb.Arm.Fn
 meta import VerifiedGarbage.Proof.Aes.ScrubLocal
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Scrub
 meta import VerifiedGarbage.Proof.AesOcb.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Registration
@@ -770,30 +773,32 @@ end VG.Proof.AesOcb.Arm.Scrub
 
 namespace VG.Proof.AesOcb.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesOcb.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesOcb.Arm VG.Arm.Rec
 
 /-- `vg_aes_ocb_init`. -/
-theorem init : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.init (Spec.Ocb.initContract abi 2576) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.initApi)
+theorem init : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.init (Spec.Ocb.initContract abi (2576 + 8)) 0 :=
+  framedAll (api := Spec.Ocb.initApi)
     { code := Impl.StackScratch.Arm.withRegScratch 2560 .r3 Impl.AesGcm.Arm.init
       verified := (Verified.stack_le (by decide) Proof.AesOcb.Arm.init_framed Scrub.initSat :
         Verified Arm.target _ (Spec.Ocb.initContract Arm.abi 2576)) }
-    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _)
+    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _) (Modes.ocbInit_local Arm.abi)
 
 /-- `vg_aes_ocb_seal`. -/
-theorem «seal» : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.«seal» (Spec.Ocb.sealContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.sealApi)
+theorem «seal» : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.«seal» (Spec.Ocb.sealContract abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Ocb.sealApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesOcb.Arm.«seal»
       verified := Proof.AesOcb.seal_keyed (Verified.stack_le (by decide) Proof.AesOcb.Arm.seal_framed Scrub.sealSat :
         Verified Arm.target _ (Proof.AesOcb.sealRoundsContract Arm.abi 2608)) }
-    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_2608 _)
+    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_2608 _) (Modes.ocbSeal_local Arm.abi)
+    (by arm_frame_sat [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
 
 /-- `vg_aes_ocb_open`. -/
-theorem «open» : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.«open» (Spec.Ocb.openContract abi 2608) 32 :=
-  verifiedScrubbedAll (api := Spec.Ocb.openApi)
+theorem «open» : VerifiedScrubbed target Impl.AesOcb.Arm.Fn.«open» (Spec.Ocb.openContract abi (2608 + 32)) 32 :=
+  framedAll (api := Spec.Ocb.openApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesOcb.Arm.«open»
       verified := Proof.AesOcb.open_keyed (Verified.stack_le (by decide) Proof.AesOcb.Arm.open_framed Scrub.openSat :
         Verified Arm.target _ (Proof.AesOcb.openRoundsContract Arm.abi 2608)) }
-    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _)
+    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _) (Modes.ocbOpen_local Arm.abi)
+    (by arm_frame_sat [0, 10, 0, 1, 0, 0, 0, 0, 0, 16] using ⟨.inl rfl, by decide⟩)
 
 end VG.Proof.AesOcb.Arm.Fn
