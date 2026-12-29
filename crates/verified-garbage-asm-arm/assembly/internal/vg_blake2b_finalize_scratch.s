@@ -13,8 +13,7 @@ vg_blake2b_finalize_scratch:
 	str r8, [r12, #216]
 	str r9, [r12, #220]
 	str r10, [r12, #224]
-	str r11, [r12, #228]
-	str lr, [r12, #232]
+	str lr, [r12, #228]
 	mov r4, r0
 	mov r5, r12
 	ldr r6, [sp, #0]
@@ -31,24 +30,24 @@ vg_blake2b_finalize_scratch:
 	mov r8, #0
 21:
 	mov r12, #0
-	mov r11, #128
-	subs r11, r11, r8
+	mov r3, #128
+	subs r3, r3, r8
 	beq 22f
 23:
 	add r1, r4, r8
 	strb r12, [r1, #64]
 	add r8, r8, #1
-	subs r11, r11, #1
+	subs r3, r3, #1
 	bne 23b
 22:
-	mov r0, r4
 	add r1, r4, #64
 	mov r2, #1
-	mov r3, r9
-	mov r11, r10
+	mov r0, r9
+	mov r3, r10
 	mov r12, #1
 	mov lr, r5
-	push {r3, r11, r12, lr}
+	push {r0, r3, r12, lr}
+	mov r0, r4
 	bl {vg_blake2b_compress}
 	ldr r3, [sp], #16
 	ldr r12, [r4, #0]
@@ -91,7 +90,6 @@ vg_blake2b_finalize_scratch:
 	ldr r8, [r3, #216]
 	ldr r9, [r3, #220]
 	ldr r10, [r3, #224]
-	ldr r11, [r3, #228]
-	ldr lr, [r3, #232]
+	ldr lr, [r3, #228]
 	bx lr
 	.p2align 6
