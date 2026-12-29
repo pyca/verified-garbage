@@ -44,30 +44,21 @@ vg_slhdsa_shake_128s_keygen_body:
 	movz x11, #0, lsl #0
 	rev x12, x11
 	rev w13, w10
-	movz x14, #0, lsl #0
-	str w13, [x19, #3152]
-	str w14, [x19, #3156]
+	str x13, [x19, #3152]
 	str x12, [x19, #3160]
-	str w13, [x19, #3664]
-	str w14, [x19, #3668]
+	str x13, [x19, #3664]
 	str x12, [x19, #3672]
-	str w13, [x19, #3280]
-	str w14, [x19, #3284]
+	str x13, [x19, #3280]
 	str x12, [x19, #3288]
-	str w13, [x19, #5872]
-	str w14, [x19, #5876]
+	str x13, [x19, #5872]
 	str x12, [x19, #5880]
-	str w13, [x19, #3408]
-	str w14, [x19, #3412]
+	str x13, [x19, #3408]
 	str x12, [x19, #3416]
-	str w13, [x19, #8080]
-	str w14, [x19, #8084]
+	str x13, [x19, #8080]
 	str x12, [x19, #8088]
-	str w13, [x19, #3536]
-	str w14, [x19, #3540]
+	str x13, [x19, #3536]
 	str x12, [x19, #3544]
-	str w13, [x19, #10288]
-	str w14, [x19, #10292]
+	str x13, [x19, #10288]
 	str x12, [x19, #10296]
 	add x0, x19, #0
 	movz x1, #65535, lsl #0

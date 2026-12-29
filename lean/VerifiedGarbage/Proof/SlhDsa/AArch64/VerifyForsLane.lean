@@ -9,8 +9,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # SLH-DSA (SHAKE) on AArch64, `forsPk`: a lane's leaf, and a call of `thash4` on the lanes `A`
 
-A lane's state (`Lane`): its index register, its address's fields
-(`FORS_TREE`, `kp`, the height, the index) and its node. The block of a
+A lane's state (`Lane`): its address's fields (`FORS_TREE`, `kp`, the
+height, the index) and its node. The block of a
 lane's leaf in `forsLeaves` (`leafLane_ok`): its index `t·2^a + I t` of its
 tree `t`, its fields, its message the tree's private key value. A call of
 `thash4` on the lanes `A` (`acall_ok`).
@@ -63,26 +63,16 @@ abbrev ufld (ty kp z i : Nat) : List Byte := toByte ty 4 ++ (toByte kp 4 ++ (toB
 
 /-- Lane `k'` at height `z`, index `i`, node `X`. -/
 structure Lane (p : Params) (S : Addr) (kp z i : Nat) (X : List Byte) (t : State) (k' : Nat) : Prop where
-  idx : t.gpr (Impl.SlhDsa.AArch64.Verify.idxReg k') = BitVec.ofNat 64 i
   fld : bytesAt t.mem (at' S (Layout.laneA k' + p.n + 16)) 16 = ufld 3 kp z i
   msg : bytesAt t.mem (at' S (Layout.laneA k' + p.n + 32)) p.n = X
 
-theorem idxReg_ne : ∀ j < 4, ∀ k < 4, j ≠ k →
-    Impl.SlhDsa.AArch64.Verify.idxReg j ≠ Impl.SlhDsa.AArch64.Verify.idxReg k := by decide
-
-theorem idxReg_cs : ∀ j < 4, Impl.SlhDsa.AArch64.Verify.idxReg j ∈ preserved ∧
-    Impl.SlhDsa.AArch64.Verify.idxReg j ≠ .x30 ∧
-    Impl.SlhDsa.AArch64.Verify.idxReg j ∉ [Reg.x9, .x10, .x11, .x12, .x13, .x14, .x15, .x19, .x20, .x21, .x22,
-      .x23, .x28] := by decide
-
-/-- Lane `j`'s facts past a step that writes only lane `k`'s tail and keeps `j`'s index register. -/
+/-- Lane `j`'s facts past a step that writes only lane `k`'s tail. -/
 theorem Lane.keep {S : Addr} {kp z i : Nat} {X : List Byte} {t t' : State} {j k : Nat} (hn : p.n ≤ 32)
     (h : Lane p S kp z i X t j) (hj : j < 4) (hk : k < 4) (hjk : j ≠ k)
-    (hr : t'.gpr (Impl.SlhDsa.AArch64.Verify.idxReg j) = t.gpr (Impl.SlhDsa.AArch64.Verify.idxReg j))
     (hf : Frame [tailA p S k] t.mem t'.mem) : Lane p S kp z i X t' j := by
   have := ForsPk.laneA_eq j
   have := ForsPk.laneA_eq k
-  refine ⟨by rw [hr, h.idx], ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · rw [k1 hf (by simp only [Layout.strideA]; omega) (by omega) (by simp only [Layout.strideA]; omega), h.fld]
   · rw [k1 hf (by simp only [Layout.strideA]; omega) (by omega) (by simp only [Layout.strideA]; omega), h.msg]
 
@@ -103,131 +93,114 @@ abbrev lOf (p : Params) (I : Nat → Nat) (t₀ k' : Nat) : Nat := tOf t₀ k' *
 abbrev skOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' : Nat) : List Byte :=
   bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf t₀ k'))) p.n
 
-/-- The block of lane `k`'s leaf. -/
-abbrev leafL (p : Params) (k' : Nat) : List Instr :=
-  Impl.SlhDsa.AArch64.Verify.treeT k' ++
-      [.lsl .x .x11 .x10 3, .add .x .x11 .x11 .x19, .ldr .x .x11 .x11 Layout.oFidx, .lsl .x .x13 .x10 p.a,
-        .add .x (Impl.SlhDsa.AArch64.Verify.idxReg k') .x11 .x13] ++ Impl.SlhDsa.AArch64.Verify.treeSig p ++
-      Impl.SlhDsa.AArch64.setField .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).adrsOff + 16) 3 ++
-      Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).adrsOff + 20) .x20 ++
-      Impl.SlhDsa.AArch64.setField .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).adrsOff + 24) 0 ++
-      Impl.SlhDsa.AArch64.setFieldR .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).adrsOff + 28)
-        (Impl.SlhDsa.AArch64.Verify.idxReg k') ++
-      Impl.SlhDsa.AArch64.copyWords .x19 (Layout.laneA k' + (Impl.SlhDsa.AArch64.Shake.layout p).msgOff) .x12 0 (p.n / 8)
-
 theorem shl_ofNat (x k : Nat) : BitVec.ofNat 64 x <<< k = BitVec.ofNat 64 (x * 2 ^ k) := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_mul_mod]
 
 /-- The registers a lane's block may change. -/
-abbrev laneRegs (k' : Nat) : List Reg :=
-  [.x9, .x10, .x11, .x12, .x13, .x14, .x15, Impl.SlhDsa.AArch64.Verify.idxReg k']
+abbrev laneRegs : List Reg := [.x9, .x10, .x11, .x12, .x13, .x14, .x15]
+
+/-- A place in lane `k'`, from its register. -/
+theorem lane_at (S : Addr) (k' x : Nat) :
+    at' S (128 * k') + BitVec.ofNat 64 (Layout.laneA 0 + x) = at' S (Layout.laneA k' + x) := by
+  rw [TreeBase.at_add]; congr 1; simp only [laneA_eq]; omega
 
 theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ : Nat} (hk' : k' < 4) (ht₀ : t₀ + 4 ≤ p.k) {t : State}
-    (hK : FK p σ S sig pk a I t) (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀) {is : List Instr} {Q : State → Prop}
-    (K : ∀ t', Keep (laneRegs k') t t' → Frame [tailA p S k'] t.mem t'.mem →
-      Lane p S (σ.gpr .x2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') t' k' → WP isa (.block is) t' Q) :
-    WP isa (.block (leafL p k' ++ is)) t Q := by
+    (hK : FK p σ S sig pk a I t) (hR : LaneRegs S t₀ k' t) {Q : State → Prop}
+    (K : ∀ t', Keep laneRegs t t' → Frame [tailA p S k'] t.mem t'.mem →
+      Lane p S (σ.gpr .x2).toNat 0 (lOf p I t₀ k') (skOf p σ.mem sig t₀ k') t' k' → Q t') :
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.leafLane p)) t Q := by
   have hn32 := hF.n32
   have hn8 := hF.n8
   have hL := ForsPk.laneA_eq k'
+  have hL0 := ForsPk.laneA_eq 0
   have hw : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [hK.wr]; exact c.scr
   obtain ⟨T, eT⟩ : ∃ T, T = tOf t₀ k' := ⟨_, rfl⟩
   have hT : T < p.k := by rw [eT]; exact tOf_lt ht₀ hk'
   have hIT := hIa T hT
   have hLT := hF.leaf hT hIT
-  simp only [leafL, Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff, List.append_assoc,
-    List.cons_append, List.nil_append]
-  refine treeT_ok hk' h22 fun t₁ o₁ e₁ => ?_
-  rw [← eT] at e₁
+  have h25 : t.gpr .x25 = BitVec.ofNat 64 T := by rw [hR.x25, eT]
+  simp only [Impl.SlhDsa.AArch64.Verify.leafLane, Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff,
+    List.append_assoc, List.cons_append, List.nil_append]
   refine MlKem.AArch64.wp_lsl (by decide) fun t₂ o₂ e₂ => MlKem.AArch64.wp_add fun t₃ o₃ e₃ => ?_
   have ha₃ : t₃.gpr .x11 + BitVec.ofNat 64 Layout.oFidx = at' S (Layout.oFidx + 8 * T) := by
-    rw [e₃, o₂.get .x19, o₁.get .x19, hK.x19, e₂, e₁, shl_ofNat, BitVec.add_comm _ S, BitVec.add_assoc,
+    rw [e₃, o₂.get .x19, hK.x19, e₂, h25, shl_ofNat, BitVec.add_comm _ S, BitVec.add_assoc,
       ← BitVec.ofNat_add, Nat.add_comm, Nat.mul_comm 8 T]
   refine MlKem.AArch64.wp_ldrx (by rw [oFidx_eq]; decide) ha₃
-    (by rw [o₃.rd, o₂.rd, o₁.rd, o₃.wr, o₂.wr, o₁.wr]; exact in_scr' hw (by rw [oFidx_eq]; have := hF.k; omega))
+    (by rw [o₃.rd, o₂.rd, o₃.wr, o₂.wr]; exact in_scr' hw (by rw [oFidx_eq]; have := hF.k; omega))
     fun t₄ o₄ e₄ => ?_
-  rw [o₃.mem, o₂.mem, o₁.mem, hK.fidx T hT] at e₄
+  rw [o₃.mem, o₂.mem, hK.fidx T hT] at e₄
   refine MlKem.AArch64.wp_lsl (by have := hF.a; omega) fun t₅ o₅ e₅ => MlKem.AArch64.wp_add fun t₆ o₆ e₆ => ?_
-  have hx₆ : t₆.gpr (Impl.SlhDsa.AArch64.Verify.idxReg k') = BitVec.ofNat 64 (lOf p I t₀ k') := by
-    rw [e₆, o₅.get .x11, e₄, e₅, o₄.get .x10, o₃.get .x10, o₂.get .x10, e₁, shl_ofNat, ← BitVec.ofNat_add,
+  have O₆ : Only laneRegs t t₆ := (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆)))).mono (by decide)
+  have hx₆ : t₆.gpr .x10 = BitVec.ofNat 64 (lOf p I t₀ k') := by
+    rw [e₆, o₅.get .x11, e₄, e₅, o₄.get .x25, o₃.get .x25, o₂.get .x25, h25, shl_ofNat, ← BitVec.ofNat_add,
       Nat.add_comm]
     show _ = BitVec.ofNat 64 (tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k'))
     rw [← eT]
-  have h10₆ : t₆.gpr .x10 = BitVec.ofNat 64 T := by
-    rw [o₆.get .x10 (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide),
-      o₅.get .x10, o₄.get .x10, o₃.get .x10, o₂.get .x10, e₁]
-  have hg₆ : ∀ r ∈ [Reg.x19, .x20, .x21], t₆.gpr r = t.gpr r := by
-    have hn : ∀ r ∈ [Reg.x19, .x20, .x21], r ∉ laneRegs k' := by
-      rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-    intro r hr
-    exact ((o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))).mono (by
-      rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide)).get r (hn r hr)
-  refine treeSig_ok hF h10₆ (by rw [hg₆ .x21 (by simp), hK.x21]) fun t₇ o₇ e₇ => ?_
-  have hb₇ : t₇.gpr .x19 = S := by rw [o₇.get .x19, hg₆ .x19 (by simp), hK.x19]
-  have hw₇ : (⟨S, 65536⟩ : Region) ∈ t₇.wr := by rw [o₇.wr, o₆.wr, o₅.wr, o₄.wr, o₃.wr, o₂.wr, o₁.wr]; exact hw
-  have hdA : ∀ x, x ≤ 28 → (Layout.laneA k' + p.n + x) % 4 = 0 → (Layout.laneA k' + p.n + x) % 4 = 0 ∧
-      Layout.laneA k' + p.n + x < 16384 := fun x hx h => ⟨h, by omega⟩
-  refine setField_ok (by decide) (hdA 16 (by decide) (by omega)) (by rw [hb₇]; exact in_scr hw₇ (by omega))
+  refine treeSig_ok hF (by rw [O₆.get .x25, h25]) (by rw [O₆.get .x21, hK.x21]) fun t₇ o₇ e₇ => ?_
+  have hb₇ : t₇.gpr .x24 = at' S (128 * k') := by rw [o₇.get .x24, O₆.get .x24, hR.x24]
+  have hw₇ : (⟨S, 65536⟩ : Region) ∈ t₇.wr := by rw [o₇.wr, O₆.wr]; exact hw
+  have hdA : ∀ x, x ≤ 28 → (Layout.laneA 0 + (p.n + x)) % 4 = 0 → (Layout.laneA 0 + (p.n + x)) % 4 = 0 ∧
+      Layout.laneA 0 + (p.n + x) < 16384 := fun x hx h => ⟨h, by omega⟩
+  have hat : ∀ x, at' S (128 * k') + BitVec.ofNat 64 (Layout.laneA 0 + (p.n + x)) = at' S (Layout.laneA k' + p.n + x) :=
+    fun x => by rw [lane_at, Nat.add_assoc]
+  simp only [Nat.add_assoc] at hat ⊢
+  simp only [← Nat.add_assoc (Layout.laneA k')] at hat
+  refine setField_ok (by decide) (hdA 16 (by decide) (by omega)) (by rw [hb₇, hat]; exact in_scr hw₇ (by omega))
     fun t₈ f₈ => ?_
-  have hb₈ : t₈.gpr .x19 = S := by rw [f₈.keep.get .x19, hb₇]
+  have hb₈ : t₈.gpr .x24 = at' S (128 * k') := by rw [f₈.keep.get .x24, hb₇]
   have hw₈ : (⟨S, 65536⟩ : Region) ∈ t₈.wr := by rw [f₈.keep.wr]; exact hw₇
-  have hkp₈ : t₈.gpr .x20 = σ.gpr .x2 := by rw [f₈.keep.get .x20, o₇.get .x20, hg₆ .x20 (by simp), hK.x20]
+  have hkp₈ : t₈.gpr .x20 = σ.gpr .x2 := by rw [f₈.keep.get .x20, o₇.get .x20, O₆.get .x20, hK.x20]
   refine setFieldR_ok (r := .x20) (by decide) (by rw [hkp₈]; exact c.kp) (hdA 20 (by decide) (by omega))
-    (by rw [hb₈]; exact in_scr hw₈ (by omega)) fun t₉ f₉ => ?_
-  have hb₉ : t₉.gpr .x19 = S := by rw [f₉.keep.get .x19, hb₈]
+    (by rw [hb₈, hat]; exact in_scr hw₈ (by omega)) fun t₉ f₉ => ?_
+  have hb₉ : t₉.gpr .x24 = at' S (128 * k') := by rw [f₉.keep.get .x24, hb₈]
   have hw₉ : (⟨S, 65536⟩ : Region) ∈ t₉.wr := by rw [f₉.keep.wr]; exact hw₈
-  refine setField_ok (by decide) (hdA 24 (by decide) (by omega)) (by rw [hb₉]; exact in_scr hw₉ (by omega))
+  refine setField_ok (by decide) (hdA 24 (by decide) (by omega)) (by rw [hb₉, hat]; exact in_scr hw₉ (by omega))
     fun t₁₀ f₁₀ => ?_
-  have hb₁₀ : t₁₀.gpr .x19 = S := by rw [f₁₀.keep.get .x19, hb₉]
+  have hb₁₀ : t₁₀.gpr .x24 = at' S (128 * k') := by rw [f₁₀.keep.get .x24, hb₉]
   have hw₁₀ : (⟨S, 65536⟩ : Region) ∈ t₁₀.wr := by rw [f₁₀.keep.wr]; exact hw₉
-  have hcs : ∀ r ∈ [Reg.x9], Impl.SlhDsa.AArch64.Verify.idxReg k' ∉ [r] := fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hx₁₀ : t₁₀.gpr (Impl.SlhDsa.AArch64.Verify.idxReg k') = BitVec.ofNat 64 (lOf p I t₀ k') := by
-    rw [f₁₀.keep.get _ (hcs _ (List.mem_singleton_self _)), f₉.keep.get _ (hcs _ (List.mem_singleton_self _)),
-      f₈.keep.get _ (hcs _ (List.mem_singleton_self _)),
-      o₇.get _ (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide), hx₆]
+  have hx₁₀ : t₁₀.gpr .x10 = BitVec.ofNat 64 (lOf p I t₀ k') := by
+    rw [f₁₀.keep.get .x10, f₉.keep.get .x10, f₈.keep.get .x10, o₇.get .x10, hx₆]
   have hLT' : lOf p I t₀ k' < 2 ^ 32 := by
     show tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k') < 2 ^ 32
     rw [← eT]; exact hLT
   have hlo : (BitVec.ofNat 64 (lOf p I t₀ k')).toNat = lOf p I t₀ k' := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
-  refine setFieldR_ok (r := Impl.SlhDsa.AArch64.Verify.idxReg k') (by decide) (by rw [hx₁₀, hlo]; exact hLT')
-    (hdA 28 (by decide) (by omega)) (by rw [hb₁₀]; exact in_scr hw₁₀ (by omega)) fun t₁₁ f₁₁ => ?_
-  have hb₁₁ : t₁₁.gpr .x19 = S := by rw [f₁₁.keep.get .x19, hb₁₀]
+  refine setFieldR_ok (r := .x10) (by decide) (by rw [hx₁₀, hlo]; exact hLT')
+    (hdA 28 (by decide) (by omega)) (by rw [hb₁₀, hat]; exact in_scr hw₁₀ (by omega)) fun t₁₁ f₁₁ => ?_
+  have hb₁₁ : t₁₁.gpr .x24 = at' S (128 * k') := by rw [f₁₁.keep.get .x24, hb₁₀]
   have hw₁₁ : (⟨S, 65536⟩ : Region) ∈ t₁₁.wr := by rw [f₁₁.keep.wr]; exact hw₁₀
   have h12₁₁ : t₁₁.gpr .x12 = sig + BitVec.ofNat 64 (sigOff p T) := by
     rw [f₁₁.keep.get .x12, f₁₀.keep.get .x12, f₉.keep.get .x12, f₈.keep.get .x12, e₇]
   have hrd₁₁ : t₁₁.rd = σ.rd := by
-    rw [f₁₁.keep.rd, f₁₀.keep.rd, f₉.keep.rd, f₈.keep.rd, o₇.rd, o₆.rd, o₅.rd, o₄.rd, o₃.rd, o₂.rd, o₁.rd, hK.rd]
+    rw [f₁₁.keep.rd, f₁₀.keep.rd, f₉.keep.rd, f₈.keep.rd, o₇.rd, O₆.rd, hK.rd]
   have hsl := forsSig_le hT (j := 0) (Nat.zero_le _)
   have hso : sigOff p T + p.n ≤ p.forsSigLen := by simp only [sigOff]; omega
   have hsf := c.sfit
   have hn16 := hF.n16
   have e8 : 8 * (p.n / 8) = p.n := by omega
-  refine copyWords_ok (t := .x19) (sr := .x12) (d₂ := Layout.laneA k' + (p.n + 32)) (d₁ := 0) (w := p.n / 8)
+  rw [← List.append_nil (Impl.SlhDsa.AArch64.copyWords _ _ _ _ _)]
+  refine copyWords_ok (t := .x24) (sr := .x12) (d₂ := Layout.laneA 0 + (p.n + 32)) (d₁ := 0) (w := p.n / 8)
     ⟨by decide, by decide, by omega, by omega,
       ⟨_, List.mem_append_left _ (by rw [hrd₁₁]; exact c.sigR), by
         rw [h12₁₁, BitVec.add_zero, e8]; exact Offset.contains_base sig hso (by omega)⟩,
-      by rw [hb₁₁]; exact in_scr hw₁₁ (by omega),
-      by rw [hb₁₁, h12₁₁, BitVec.add_zero, e8]
+      by rw [hb₁₁, hat]; exact in_scr hw₁₁ (by omega),
+      by rw [hb₁₁, hat, h12₁₁, BitVec.add_zero, e8]
          exact (c.sss.sub_left (Offset.sub_base sig hso)).sub_right (Offset.sub_base S (by omega)) |>.symm⟩
-    fun t₁₂ k₁₂ f₁₂ c₁₂ => ?_
-  rw [hb₁₁, e8, show Layout.laneA k' + (p.n + 32) = Layout.laneA k' + p.n + 32 by omega] at f₁₂ c₁₂
+    fun t₁₂ k₁₂ f₁₂ c₁₂ => WP.block_nil ?_
+  rw [hb₁₁, hat, e8] at f₁₂ c₁₂
   rw [h12₁₁, BitVec.add_zero] at c₁₂
   have e₈ := f₈.frame; have e₉ := f₉.frame; have e₁₀ := f₁₀.frame; have e₁₁ := f₁₁.frame
   have b₈ := f₈.bytes; have b₉ := f₉.bytes; have b₁₀ := f₁₀.bytes; have b₁₁ := f₁₁.bytes
-  rw [hb₇] at e₈ b₈
-  rw [hb₈] at e₉ b₉
+  rw [hb₇, hat] at e₈ b₈
+  rw [hb₈, hat] at e₉ b₉
   rw [hkp₈] at b₉
-  rw [hb₉] at e₁₀ b₁₀
-  rw [hb₁₀] at e₁₁ b₁₁
+  rw [hb₉, hat] at e₁₀ b₁₀
+  rw [hb₁₀, hat] at e₁₁ b₁₁
   rw [hx₁₀, hlo] at b₁₁
-  have hm₇ : t₇.mem = t.mem := by rw [o₇.mem, o₆.mem, o₅.mem, o₄.mem, o₃.mem, o₂.mem, o₁.mem]
+  have hm₇ : t₇.mem = t.mem := by rw [o₇.mem, O₆.mem]
   rw [hm₇] at e₈
-  have dS : ∀ x, x + 4 ≤ 16 → Layout.laneA k' + p.n + 16 + x + 4 ≤ 65536 := fun x hx => by omega
   have fl : bytesAt t₁₁.mem (at' S (Layout.laneA k' + p.n + 16)) 16 = ufld 3 (σ.gpr .x2).toNat 0 (lOf p I t₀ k') :=
     fld4 (by omega) (by rw [show Layout.laneA k' + p.n + 16 + 4 = Layout.laneA k' + p.n + 20 by omega]; exact e₉)
       (by rw [show Layout.laneA k' + p.n + 16 + 8 = Layout.laneA k' + p.n + 24 by omega]; exact e₁₀)
@@ -245,21 +218,18 @@ theorem leafLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
     exact ((((e₈.sub (st 16 4 (by omega) (by omega))).trans
       (e₉.sub (st 20 4 (by omega) (by omega)))).trans (e₁₀.sub (st 24 4 (by omega) (by omega)))).trans
       (e₁₁.sub (st 28 4 (by omega) (by omega)))).trans (f₁₂.sub (st 32 p.n (by omega) (by omega)))
-  refine K t₁₂ ?_ hT16 ⟨?_, ?_, ?_⟩
-  · exact ((o₁.keep.trans (o₂.keep.trans (o₃.keep.trans (o₄.keep.trans (o₅.keep.trans (o₆.keep.trans
-      o₇.keep)))))).trans ((f₈.keep.trans (f₉.keep.trans (f₁₀.keep.trans f₁₁.keep))).trans k₁₂)).mono (by
-      rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide)
-  · rw [k₁₂.get _ (by rcases (show k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3 by omega) with rfl | rfl | rfl | rfl <;> decide),
-      f₁₁.keep.get _ (hcs _ (List.mem_singleton_self _)), hx₁₀]
+  refine K t₁₂ ?_ hT16 ⟨?_, ?_⟩
+  · exact ((O₆.keep.trans o₇.keep).trans ((f₈.keep.trans (f₉.keep.trans (f₁₀.keep.trans f₁₁.keep))).trans k₁₂)).mono
+      (by decide)
   · rw [k1 f₁₂ (by omega) (by omega) (by omega), fl]
   · rw [c₁₂, hsk]
 
 /-! ## `FK` past a call -/
 
-/-- `FK` past a step that keeps `x19`–`x21`, `x28`, `sp`, the permissions and
+/-- `FK` past a step that keeps `x19`–`x21`, `x26`–`x28`, `sp`, the permissions and
 the low halves of `v8`–`v15`, and writes only `gw`. -/
 theorem FK.keep' {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} {t t' : State} (hF : FP p)
-    (h : FK p σ S sig pk a I t) (cs : ∀ r ∈ [Reg.x19, .x20, .x21, .x28], t'.gpr r = t.gpr r) (hsp : t'.sp = t.sp)
+    (h : FK p σ S sig pk a I t) (cs : ∀ r ∈ [Reg.x19, .x20, .x21, .x26, .x27, .x28], t'.gpr r = t.gpr r) (hsp : t'.sp = t.sp)
     (hrd : t'.rd = t.rd) (hwr : t'.wr = t.wr)
     (hv : ∀ r ∈ preservedV, (t'.v r).extractLsb' 0 64 = (t.v r).extractLsb' 0 64)
     (hf : Frame (gw p S σ.sp) t.mem t'.mem) : FK p σ S sig pk a I t' := by
@@ -268,7 +238,8 @@ theorem FK.keep' {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat
   have hk35 := hF.k
   have hstk := h.stk
   refine ⟨by rw [cs .x19 (by simp), h.x19], by rw [cs .x20 (by simp), h.x20], by rw [cs .x21 (by simp), h.x21],
-    by rw [cs .x28 (by simp), h.x28], by rw [hsp, h.sp], by rw [hrd, h.rd], by rw [hwr, h.wr],
+    fun r hr => by
+      rw [cs r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))), h.cs r hr], by rw [hsp, h.sp], by rw [hrd, h.rd], by rw [hwr, h.wr],
     fun r hr => by rw [hv r hr, h.vcs r hr], env_gw hF hstk h.env hf, ?_, fun i hi => ?_, ?_, h.sp_le, h.stk⟩
   · refine h.saved.frame_in (lo := 1280) (n := 80) slotsF_in hf fun r hr => ?_
     exact gw_disj hF S hstk (by simp only [workUsed]; omega) (by omega) (fun j hj => by omega) (by omega) r hr
@@ -350,7 +321,7 @@ theorem t4ch_gw (hF : FP p) (S sp : Addr) : ∀ r ∈ Wots4.t4ch p.n S Layout.oA
   · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
   · exact ⟨_, List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_singleton_self _)), fun _ h => h⟩
 
-theorem cs_of : ∀ r ∈ [Reg.x19, .x20, .x21, .x28], r ∈ preserved ∧ r ≠ .x30 := by decide
+theorem cs_of : ∀ r ∈ [Reg.x19, .x20, .x21, .x26, .x27, .x28], r ∈ preserved ∧ r ≠ .x30 := by decide
 
 /-- `FK` past such a call. -/
 theorem FK.acall {σ : State} {S sig : Addr} {pk a : List Byte} {I : Nat → Nat} {t t' : State} (hF : FP p)

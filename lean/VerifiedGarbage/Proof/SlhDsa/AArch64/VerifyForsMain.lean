@@ -70,8 +70,8 @@ theorem groups_step (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig)
 
 /-- Frame 2's slots, in the order of the restores (`x19`, the base, last). -/
 def slotsR : List (Reg × Nat) :=
-  [(.x20, 1288), (.x21, 1296), (.x22, 1304), (.x23, 1312), (.x24, 1320), (.x25, 1328), (.x26, 1336),
-    (.x27, 1344), (.x30, 1352), (.x19, 1280)]
+  [(.x20, 1288), (.x21, 1296), (.x22, 1304), (.x23, 1312), (.x24, 1320), (.x25, 1328), (.x30, 1336),
+    (.x19, 1280)]
 
 theorem restore_eq : Impl.SlhDsa.AArch64.restoreRegs 2 Impl.SlhDsa.AArch64.Verify.fsaved =
     Spill.restoreCode .x19 slotsR := rfl
@@ -154,7 +154,7 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   refine Spill.restore_ok hb₃ (by decide) (by decide)
     (fun q hq => in_scr' (by rw [w₃, hK₂.wr]; exact c.scr) (by
       simp only [slotsR, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide))
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide))
     (hsv₃.sub (by decide)) fun s' hs => WP.block_nil ?_
   have hF₃ : Frame (changes p S ++ [below σ.sp t4Stack]) σ.mem t₃.mem :=
     hK₂.frame.trans (by rw [← hK₂.sp]; exact f₃.sub (pkW_changes hF S _))
@@ -186,11 +186,15 @@ theorem forsPk_wp (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
     · rw [oMsg_eq]; exact disj_scr S (by omega) (by omega) (by omega)
   refine ⟨⟨fun r hr => ?_, by rw [hs.sp, sp₃, hK₂.sp], fun r hr => by rw [hs.v, v₃ r hr, hK₂.vcs r hr]⟩,
     by rw [hs.mem]; exact hE₃, by rw [hs.mem]; exact hF₃, ?_⟩
-  · by_cases h28 : r = .x28
-    · subst h28; rw [hs.other _ (by decide), cs₃ _ (by decide) (by decide), hK₂.x28]
+  · by_cases h28 : r ∈ [Reg.x26, .x27, .x28]
+    · have h' := h28
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at h'
+      rcases h' with rfl | rfl | rfl <;>
+        rw [hs.other _ (by decide), cs₃ _ (by decide) (by decide), hK₂.cs _ h28]
     · exact hs.gpr_of (.inl (by
         simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | decide | exact absurd rfl h28))
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+          first | decide | exact absurd (by decide) h28))
   · rw [hs.mem, m₃ (hK₂.env.tabAt (o := Layout.oB) (.inr rfl)), hK₂.x20, show Layout.laneB 0 + p.n + 32 = Layout.laneB 0 + p.n + 32 + 0 from rfl,
       bytesAt_flat, show p.n + 16 = p.n + 16 from rfl, Fors.bytesAt_cat, hK₂.env.seedB 0 (by decide),
       hK₂.env.adrsB 0 (by decide)]
