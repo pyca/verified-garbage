@@ -16,8 +16,7 @@ vg_seed_ecb_encrypt_core:
 	str r8, [r3, #720]
 	str r9, [r3, #724]
 	str r10, [r3, #728]
-	str r11, [r3, #732]
-	str lr, [r3, #736]
+	str lr, [r3, #732]
 	mov r8, r3
 	ldr r10, [r0, #0]
 	str r10, [r8, #576]
@@ -781,8 +780,7 @@ vg_seed_ecb_encrypt_core:
 	ldr r8, [r12, #720]
 	ldr r9, [r12, #724]
 	ldr r10, [r12, #728]
-	ldr r11, [r12, #732]
-	ldr lr, [r12, #736]
+	ldr lr, [r12, #732]
 	add sp, sp, #752
 	bx lr
 	.p2align 6

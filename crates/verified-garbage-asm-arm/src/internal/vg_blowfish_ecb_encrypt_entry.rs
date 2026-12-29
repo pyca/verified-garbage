@@ -22,8 +22,7 @@ str r7, [r3, #12]
 str r8, [r3, #16]
 str r9, [r3, #20]
 str r10, [r3, #24]
-str r11, [r3, #28]
-str lr, [r3, #32]
+str lr, [r3, #28]
 str r1, [r3, #36]
 str r2, [r3, #40]
 cmp r2, #0
@@ -359,8 +358,7 @@ ldr r7, [r3, #12]
 ldr r8, [r3, #16]
 ldr r9, [r3, #20]
 ldr r10, [r3, #24]
-ldr r11, [r3, #28]
-ldr lr, [r3, #32]
+ldr lr, [r3, #28]
 add sp, sp, #256
 bx lr
 .p2align 6",

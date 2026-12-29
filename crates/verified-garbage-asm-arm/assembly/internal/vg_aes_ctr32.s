@@ -13,8 +13,7 @@ vg_aes_ctr32:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	ldr r10, [r2, #0]
 	str r10, [r12, #164]
 	ldr r10, [r2, #4]
@@ -1336,7 +1335,6 @@ vg_aes_ctr32:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	bx lr
 	.p2align 6

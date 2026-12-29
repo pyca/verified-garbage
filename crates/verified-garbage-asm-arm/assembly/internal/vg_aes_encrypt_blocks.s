@@ -13,8 +13,7 @@ vg_aes_encrypt_blocks:
 	str r8, [r12, #144]
 	str r9, [r12, #148]
 	str r10, [r12, #152]
-	str r11, [r12, #156]
-	str lr, [r12, #160]
+	str lr, [r12, #156]
 	add r9, r12, #672
 	add r12, r0, r1, lsl #4
 	lsl lr, r3, #4
@@ -1305,7 +1304,6 @@ vg_aes_encrypt_blocks:
 	ldr r8, [r12, #144]
 	ldr r9, [r12, #148]
 	ldr r10, [r12, #152]
-	ldr r11, [r12, #156]
-	ldr lr, [r12, #160]
+	ldr lr, [r12, #156]
 	bx lr
 	.p2align 6

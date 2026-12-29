@@ -12,8 +12,7 @@ vg_sm4_prepare_keys:
 	str r8, [r2, #1424]
 	str r9, [r2, #1428]
 	str r10, [r2, #1432]
-	str r11, [r2, #1436]
-	str lr, [r2, #1440]
+	str lr, [r2, #1436]
 	mov r8, r2
 	mov r12, r0
 	mov r3, r1
@@ -132,7 +131,6 @@ vg_sm4_prepare_keys:
 	ldr r8, [r12, #1424]
 	ldr r9, [r12, #1428]
 	ldr r10, [r12, #1432]
-	ldr r11, [r12, #1436]
-	ldr lr, [r12, #1440]
+	ldr lr, [r12, #1436]
 	bx lr
 	.p2align 6

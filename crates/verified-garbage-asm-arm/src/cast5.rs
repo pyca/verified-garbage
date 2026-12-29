@@ -29,8 +29,7 @@ str r7, [r12, #76]
 str r8, [r12, #80]
 str r9, [r12, #84]
 str r10, [r12, #88]
-str r11, [r12, #92]
-str lr, [r12, #96]
+str lr, [r12, #92]
 mov r3, #0
 str r3, [r12, #16]
 str r3, [r12, #20]
@@ -1204,8 +1203,7 @@ ldr r7, [r12, #76]
 ldr r8, [r12, #80]
 ldr r9, [r12, #84]
 ldr r10, [r12, #88]
-ldr r11, [r12, #92]
-ldr lr, [r12, #96]
+ldr lr, [r12, #92]
 mov r0, #0
 mov r1, #0
 mov r2, #0

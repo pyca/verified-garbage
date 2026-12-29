@@ -16,8 +16,7 @@ vg_triple_des_expand_key:
 	str r8, [r3, #16]
 	str r9, [r3, #20]
 	str r10, [r3, #24]
-	str r11, [r3, #28]
-	str lr, [r3, #32]
+	str lr, [r3, #28]
 	ldr r4, [r0, #0]
 	ldr r5, [r0, #4]
 	rev r4, r4
@@ -1861,8 +1860,7 @@ vg_triple_des_expand_key:
 	ldr r8, [r3, #16]
 	ldr r9, [r3, #20]
 	ldr r10, [r3, #24]
-	ldr r11, [r3, #28]
-	ldr lr, [r3, #32]
+	ldr lr, [r3, #28]
 	add sp, sp, #512
 	sub sp, sp, #512
 	ldr r12, [sp]

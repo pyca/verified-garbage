@@ -18,8 +18,7 @@ vg_camellia_expand_key:
 	str r8, [r3, #2488]
 	str r9, [r3, #2492]
 	str r10, [r3, #2496]
-	str r11, [r3, #2500]
-	str lr, [r3, #2504]
+	str lr, [r3, #2500]
 	mov r8, r3
 	str r2, [r8, #2508]
 	str r1, [r8, #2512]
@@ -2318,8 +2317,7 @@ vg_camellia_expand_key:
 	ldr r8, [r12, #2488]
 	ldr r9, [r12, #2492]
 	ldr r10, [r12, #2496]
-	ldr r11, [r12, #2500]
-	ldr lr, [r12, #2504]
+	ldr lr, [r12, #2500]
 	add sp, sp, #2720
 	sub sp, sp, #2720
 	ldr r12, [sp]

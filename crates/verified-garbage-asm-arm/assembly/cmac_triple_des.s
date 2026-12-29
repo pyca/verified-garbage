@@ -24,7 +24,6 @@ vg_cmac_triple_des_stream_init:
 	str r7, [r3, #64]
 	str r8, [r3, #68]
 	str r9, [r3, #72]
-	str r11, [r3, #76]
 	str lr, [r3, #80]
 	str r10, [r3, #84]
 	mov r10, r3
@@ -2302,7 +2301,6 @@ vg_cmac_triple_des_stream_init:
 	ldr r7, [r10, #64]
 	ldr r8, [r10, #68]
 	ldr r9, [r10, #72]
-	ldr r11, [r10, #76]
 	ldr lr, [r10, #80]
 	ldr r10, [r10, #84]
 	add sp, sp, #640
@@ -2424,7 +2422,6 @@ vg_cmac_triple_des_absorb:
 	str r7, [r12, #64]
 	str r8, [r12, #68]
 	str r9, [r12, #72]
-	str r11, [r12, #76]
 	str lr, [r12, #80]
 	str r10, [r12, #84]
 	mov r10, r12
@@ -2467,7 +2464,6 @@ vg_cmac_triple_des_absorb:
 	ldr r7, [r10, #64]
 	ldr r8, [r10, #68]
 	ldr r9, [r10, #72]
-	ldr r11, [r10, #76]
 	ldr lr, [r10, #80]
 	ldr r10, [r10, #84]
 	ldr r10, [sp], #4
@@ -2493,7 +2489,6 @@ vg_cmac_triple_des_absorb:
 	str r7, [r12, #64]
 	str r8, [r12, #68]
 	str r9, [r12, #72]
-	str r11, [r12, #76]
 	str lr, [r12, #80]
 	str r10, [r12, #84]
 	mov r10, r12
@@ -2536,7 +2531,6 @@ vg_cmac_triple_des_absorb:
 	ldr r7, [r10, #64]
 	ldr r8, [r10, #68]
 	ldr r9, [r10, #72]
-	ldr r11, [r10, #76]
 	ldr lr, [r10, #80]
 	ldr r10, [r10, #84]
 	ldr r10, [sp], #4
@@ -2638,7 +2632,6 @@ vg_cmac_triple_des_finish:
 	str r7, [r12, #64]
 	str r8, [r12, #68]
 	str r9, [r12, #72]
-	str r11, [r12, #76]
 	str lr, [r12, #80]
 	str r10, [r12, #84]
 	mov r10, r12
@@ -2697,7 +2690,6 @@ vg_cmac_triple_des_finish:
 	ldr r7, [r10, #64]
 	ldr r8, [r10, #68]
 	ldr r9, [r10, #72]
-	ldr r11, [r10, #76]
 	ldr lr, [r10, #80]
 	ldr r10, [r10, #84]
 	ldr r12, [sp], #4

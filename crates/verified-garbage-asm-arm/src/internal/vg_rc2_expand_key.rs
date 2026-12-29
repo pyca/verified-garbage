@@ -19,8 +19,7 @@ str r6, [r12, #12]
 str r7, [r12, #16]
 str r9, [r12, #20]
 str r10, [r12, #24]
-str r11, [r12, #28]
-str lr, [r12, #32]
+str lr, [r12, #28]
 mov r8, r12
 mov r4, r0
 mov r5, r1
@@ -130,8 +129,7 @@ ldr r6, [r12, #12]
 ldr r7, [r12, #16]
 ldr r9, [r12, #20]
 ldr r10, [r12, #24]
-ldr r11, [r12, #28]
-ldr lr, [r12, #32]
+ldr lr, [r12, #28]
 bx lr
 .p2align 6",
         vg_rc2_pi_loop = sym crate::rc2::vg_rc2_pi_loop::vg_rc2_pi_loop,

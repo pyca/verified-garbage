@@ -16,8 +16,7 @@ vg_sm4_expand_key_core:
 	str r8, [r2, #1424]
 	str r9, [r2, #1428]
 	str r10, [r2, #1432]
-	str r11, [r2, #1436]
-	str lr, [r2, #1440]
+	str lr, [r2, #1436]
 	mov r8, r2
 	str r1, [r8, #1448]
 	movw r12, #65280
@@ -2505,8 +2504,7 @@ vg_sm4_expand_key_core:
 	ldr r8, [r12, #1424]
 	ldr r9, [r12, #1428]
 	ldr r10, [r12, #1432]
-	ldr r11, [r12, #1436]
-	ldr lr, [r12, #1440]
+	ldr lr, [r12, #1436]
 	add sp, sp, #1456
 	bx lr
 	.p2align 6
