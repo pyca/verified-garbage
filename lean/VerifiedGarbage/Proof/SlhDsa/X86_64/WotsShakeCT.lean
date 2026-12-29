@@ -35,7 +35,7 @@ structure Group (Λ : Layout) : Prop where
   ct : ∀ {P : State → State → Prop}, (∀ x y, P x y → ∀ r ∈ chainR, x.gpr r = y.gpr r) →
     RelCT isa P (group Λ) fun _ _ => True
   nosp : NoSp (group Λ)
-  pro : NoSp (.block (Wots.pro ++ Wots.setup Λ))
+  start : NoSp (Wots.start Λ)
   leaves : ∀ name {t4 : Prog isa}, NoSp t4 → NoSp (Wots.leaves Λ name t4)
 
 theorem ct16 {P : State → State → Prop} (hr : ∀ x y, P x y → ∀ r ∈ chainR, x.gpr r = y.gpr r) :
@@ -50,15 +50,15 @@ theorem group16 : Group ⟨16, 35⟩ where
   nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
   ct := ct16
   nosp := nospB (by kernel_rfl)
-  pro := nosp_block (by kernel_rfl)
-  leaves := fun _ _ hT => nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => hT i hi)) (nosp_block (by kernel_rfl))
+  start := nospB (by kernel_rfl)
+  leaves := fun _ _ hT => nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => hT i hi)) (nospB (by kernel_rfl))
 
 theorem group32 : Group ⟨32, 67⟩ where
   nomx := ⟨by kernel_rfl, by kernel_rfl, by kernel_rfl, by kernel_rfl⟩
   ct := ct32
   nosp := nospB (by kernel_rfl)
-  pro := nosp_block (by kernel_rfl)
-  leaves := fun _ _ hT => nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => hT i hi)) (nosp_block (by kernel_rfl))
+  start := nospB (by kernel_rfl)
+  leaves := fun _ _ hT => nosp_seq (nosp_seq (nosp_block (by kernel_rfl)) (fun i hi => hT i hi)) (nospB (by kernel_rfl))
 
 variable {p : Params} {stk : Nat} {σ₁ σ₂ : State} {S sig : Addr} {kp idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte}
 
@@ -115,11 +115,11 @@ theorem verified (hz : Sz p) (hf : p.family = .shake) (G : Group (L p)) (T : Tha
     ⟨wsat p, wsat_pre hz (by have := T.stack_le; omega_using [this])⟩⟩
 
 theorem nosp (G : Group (L p)) (T : Thash4Impl p.family p.n) (name : String) : NoSp (wotsLeaves8 (L p) name T.code) :=
-  nosp_seq G.pro (nosp_seq (fun i hi => G.nosp i hi) (nosp_seq (G.leaves name T.nosp) (nosp_block (by kernel_rfl))))
+  nosp_seq G.start (nosp_seq (fun i hi => G.nosp i hi) (nosp_seq (G.leaves name T.nosp) (nosp_block (by kernel_rfl))))
 
 theorem depth (Λ : Layout) (name : String) (t4 : Prog isa) : (wotsLeaves8 Λ name t4).depth = t4.depth + 1 := by
   have e : Impl.Sha3.X86_64.X4R.permute8R.depth = 0 := by kernel_rfl
-  simp [wotsLeaves8, group, step, Impl.Sha3.X86_64.X4.permute8C, Wots.leaves, thashCall, Code.depth, e]
+  simp [wotsLeaves8, Wots.start, Wots.setup, Wots.lanes, Wots.laneLoop, group, step, out, Wots.outLanes, Wots.leafCopy, Impl.Sha3.X86_64.X4.permute8C, Wots.leaves, thashCall, Code.depth, e]
 
 /-- `wotsLeaves8` over `T`. -/
 theorem wotsFn (hz : Sz p) (hf : p.family = .shake) (G : Group (L p)) (T : Thash4Impl p.family p.n) (name : String) :

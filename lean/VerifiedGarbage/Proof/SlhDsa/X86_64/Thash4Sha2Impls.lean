@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Impl
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Verified
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Seq
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Pair
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2One
 public import VerifiedGarbage.Proof.Variants.Sha256Compress.X86_64
 import VerifiedGarbage.Proof.SlhDsa.X86_64.Thash4Sha2Lit
@@ -21,8 +22,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 The baseline (`base16`): the scalar SHA-256 compression function, called once
 for each lane (`Thash4Sha2.thash4`), whose calls take 8 bytes of stack; its
 proof (`Thash4Sha2.verified`), constant time by the
-taint analysis, and the facts a call of it needs. The same with the
-compression function of the SHA extensions (`shani16`).
+taint analysis, and the facts a call of it needs. With the SHA extensions,
+two lanes at a time (`shani16`, `Thash4Sha2.thash4x2`).
 -/
 
 @[expose] public section
@@ -30,7 +31,8 @@ compression function of the SHA extensions (`shani16`).
 namespace VG.Proof.SlhDsa.X86_64.Thash4Sha2
 
 open VG VG.X86_64
-open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 thash1)
+open VG.Impl.SlhDsa.X86_64
+open VG.Impl.SlhDsa.X86_64.Thash4Sha2 (thash4 thash4x2 thash1)
 open VG.Impl.Sha256.X86_64.Stream (Callee)
 open VG.Proof.SlhDsa.X86_64 (sha2Fam thash4Contract Thash4Impl Thash1Impl nosp_of)
 open VG.Proof.SlhDsa.X86_64.Thash4Avx (τ₀)
@@ -58,27 +60,27 @@ def base16 : Thash4Impl .sha2 16 :=
     by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.seqScalar
       (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
 
-theorem seqShaNi_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
-    (thash4 Callee.shani.name Callee.shani.code) :=
+theorem pairShaNi_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub
+    (thash4x2 Compress2.name Compress2.compress2) :=
   VG.Taint.constantTime (A := taint) τ₀ (fun _ _ h₁ h₂ hp => agree₀ h₁ h₂ hp) (by taint_decide)
 
-theorem seqShaNi_mx : (thash4 Callee.shani.name Callee.shani.code).allInstrs
+theorem pairShaNi_mx : (thash4x2 Compress2.name Compress2.compress2).allInstrs
     (fun i => !loadsMxcsr i) = true := by
-  change Thash4Sha2Lit.seqShaNi.allInstrs _ = true; lit_decide
+  change Thash4Sha2Lit.pairShaNi.allInstrs _ = true; lit_decide
 
-theorem seqShaNi_keeps : ((instrs (thash4 Callee.shani.name Callee.shani.code)).all
+theorem pairShaNi_keeps : ((instrs (thash4x2 Compress2.name Compress2.compress2)).all
     fun i => !Taint.clobbers i .rsp) = true := by
-  rw [← Code.allInstrs_eq]; change Thash4Sha2Lit.seqShaNi.allInstrs _ = true; lit_decide
+  rw [← Code.allInstrs_eq]; change Thash4Sha2Lit.pairShaNi.allInstrs _ = true; lit_decide
 
-theorem seqShaNi_depth : (thash4 Callee.shani.name Callee.shani.code).depth = 1 := by
-  change Thash4Sha2Lit.seqShaNi.depth = 1; lit_decide
+theorem pairShaNi_depth : (thash4x2 Compress2.name Compress2.compress2).depth = 1 := by
+  change Thash4Sha2Lit.pairShaNi.depth = 1; lit_decide
 
-/-- The compression function of the SHA extensions, once for each lane. -/
+/-- The SHA extensions, two lanes at a time. -/
 def shani16 : Thash4Impl .sha2 16 :=
-  ⟨"_shani", thash4 Callee.shani.name Callee.shani.code, 8,
-    verified (so := 0) (by decide) Proof.Variants.Sha256Compress.X86_64.shaNi.okS seqShaNi_mx seqShaNi_ct,
-    nosp_of seqShaNi_keeps, by rw [seqShaNi_depth], by decide, seqShaNi_mx, .sse,
-    by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.seqShaNi
+  ⟨"_shani", thash4x2 Compress2.name Compress2.compress2, 8,
+    pairs_verified pairShaNi_mx pairShaNi_ct,
+    nosp_of pairShaNi_keeps, by rw [pairShaNi_depth], by decide, pairShaNi_mx, .sse,
+    by exact (show X86_64.Scrub.calleeSide Thash4Sha2Lit.pairShaNi
       (Impl.Scrub.X86_64.VecLevel.sse).level 16 = true by lit_decide), by decide⟩
 
 theorem oneScalar_ct : ConstantTime isa (thash4Contract sha2Fam 16 8).pre (thash4Contract sha2Fam 16 8).pub

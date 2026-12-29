@@ -195,6 +195,23 @@ theorem layerTree_eq {L T : Nat} (hT : T < 2 ^ 64) :
     Proof.SlhDsa.layerTree L T = Spec.SlhDsa.toByte L 4 ++ (Spec.SlhDsa.toByte 0 4 ++ Spec.SlhDsa.toByte T 8) := by
   simp only [Proof.SlhDsa.layerTree, toByte_12 hT]
 
+/-- The eight bytes of a write of a 32-bit value, zero-extended. -/
+theorem bytesAt_zext32 (m : Mem) (a : Addr) (y : BitVec 32) :
+    bytesAt (m.writeW a (y.setWidth 64)) a 8 =
+      ((List.range 4).map fun j => y.extractLsb' (8 * j) 8) ++ Spec.SlhDsa.toByte 0 4 := by
+  simp only [bytesAt, Spec.SlhDsa.toByte, show (8 : Nat) = 4 + 4 from rfl, List.range_add, List.map_append, List.map_map]
+  congr 1 <;> refine List.map_congr_left fun j hj => ?_ <;> have hj' := List.mem_range.mp hj
+  · rw [MlKem.AArch64.KeyGen.writeW64_byte _ _ _ (by omega_using [hj'])]
+    ext r hr
+    simp only [BitVec.getElem_extractLsb', BitVec.getLsbD_setWidth, decide_eq_true (show 8 * j + r < 64 by omega_using [hj', hr]),
+      Bool.true_and]
+  · simp only [Function.comp]
+    rw [MlKem.AArch64.KeyGen.writeW64_byte _ _ _ (by omega_using [hj']), Nat.zero_div]
+    ext r hr
+    simp only [BitVec.getElem_extractLsb', BitVec.getLsbD_setWidth,
+      BitVec.getLsbD_of_ge y (8 * (4 + j) + r) (by omega_using []), Bool.and_false]
+    exact (BitVec.getElem_zero hr).symm
+
 /-- Lane `k`'s (`b = 0`: `A`, else `B`) address. -/
 def laneAdrs (n k b : Nat) : Nat := (if b = 0 then Layout.laneA k else Layout.laneB k) + n
 
@@ -213,11 +230,10 @@ theorem laneAdrs_disj {n k b k' b' : Nat} (hn : n ≤ 32) (hk : k < 4) (hk' : k'
 /-- After the stores of the lanes before `(k, b)` (`2k + b` of them). -/
 structure TreeI (n : Nat) (s : State) (S : Addr) (v12 : BitVec 64) (v13 : BitVec 32) (a16 : List Byte) (c : Nat)
     (t : State) : Prop where
-  keep : Keep [.x12, .x13, .x14] s t
+  keep : Keep [.x12, .x13] s t
   x19 : t.gpr .x19 = S
   x12 : t.gpr .x12 = v12
-  x13 : (t.gpr .x13).setWidth 32 = v13
-  x14 : t.gpr .x14 = 0
+  x13 : t.gpr .x13 = v13.setWidth 64
   frame : Frame (adrsRegions n S) s.mem t.mem
   done : ∀ k < 4, ∀ b < 2, 2 * k + b < c → bytesAt t.mem (at' S (laneAdrs n k b)) 16 = a16
 
@@ -237,61 +253,43 @@ private theorem lane_ok {n : Nat} (hn : n ≤ 32) (hn8 : n % 8 = 0) {S : Addr} {
     (ht : TreeI n s S (rev64 (BitVec.ofNat 64 T)) (rev32 (BitVec.ofNat 32 L)) (Proof.SlhDsa.layerTree L T) c t)
     (k' : ∀ t', TreeI n s S (rev64 (BitVec.ofNat 64 T)) (rev32 (BitVec.ofNat 32 L)) (Proof.SlhDsa.layerTree L T)
       (c + 1) t' → WP isa (.block rest) t' Q) :
-    WP isa (.block (([.str .w .x13 .x19 (laneAdrs n k b), .str .w .x14 .x19 (laneAdrs n k b + 4),
-      .str .x .x12 .x19 (laneAdrs n k b + 8)] : List Instr) ++ rest)) t Q := by
+    WP isa (.block (([.str .x .x13 .x19 (laneAdrs n k b), .str .x .x12 .x19 (laneAdrs n k b + 8)] : List Instr) ++ rest))
+      t Q := by
   obtain ⟨l₁, l₂⟩ := laneAdrs_lt (n := n) hn hk hb
   have h8 : laneAdrs n k b % 8 = 0 := by simp only [laneAdrs, laneA_eq, laneB_eq]; split <;> omega
   have hwt : (⟨S, scratchLen⟩ : Region) ∈ t.wr := by rw [ht.keep.wr]; exact hw
   simp only [List.cons_append, List.nil_append]
-  refine wp_strw (a := at' S (laneAdrs n k b)) ⟨by omega, by omega⟩ (by rw [ht.x19])
+  refine wp_strx (a := at' S (laneAdrs n k b)) ⟨by omega, by omega⟩ (by rw [ht.x19])
     (scr_in hwt (by omega)) fun t₁ m₁ => ?_
-  refine wp_strw (a := at' S (laneAdrs n k b + 4)) ⟨by omega, by omega⟩ (by rw [m₁.gpr, ht.x19])
-    (by rw [m₁.wr]; exact scr_in hwt (by omega)) fun t₂ m₂ => ?_
-  refine wp_strx (a := at' S (laneAdrs n k b + 8)) ⟨by omega, by omega⟩ (by rw [m₂.gpr, m₁.gpr, ht.x19])
-    (by rw [m₂.wr, m₁.wr]; exact scr_in hwt (by omega)) fun t₃ m₃ => k' t₃ ?_
-  have g : t₃.gpr = t.gpr := by rw [m₃.gpr, m₂.gpr, m₁.gpr]
-  have reg : Region.Sub ⟨at' S (laneAdrs n k b), 16⟩ ⟨at' S (laneAdrs n k b), 16⟩ := fun _ h => h
-  have F : Frame [⟨at' S (laneAdrs n k b), 16⟩] t.mem t₃.mem := by
-    have s1 : Region.Sub ⟨at' S (laneAdrs n k b), 4⟩ ⟨at' S (laneAdrs n k b), 16⟩ := Region.sub_prefix (by decide)
-    have s2 : Region.Sub ⟨at' S (laneAdrs n k b + 4), 4⟩ ⟨at' S (laneAdrs n k b), 16⟩ := Offset.sub S (by omega) (by omega)
-    have s3 : Region.Sub ⟨at' S (laneAdrs n k b + 8), 8⟩ ⟨at' S (laneAdrs n k b), 16⟩ := Offset.sub S (by omega) (by omega)
-    have f1 := (frame_writeW32 t.mem (at' S (laneAdrs n k b)) ((t.gpr .x13).setWidth 32)).sub
+  refine wp_strx (a := at' S (laneAdrs n k b + 8)) ⟨by omega, by omega⟩ (by rw [m₁.gpr, ht.x19])
+    (by rw [m₁.wr]; exact scr_in hwt (by omega)) fun t₂ m₂ => k' t₂ ?_
+  have g : t₂.gpr = t.gpr := by rw [m₂.gpr, m₁.gpr]
+  have F : Frame [⟨at' S (laneAdrs n k b), 16⟩] t.mem t₂.mem := by
+    have s1 : Region.Sub ⟨at' S (laneAdrs n k b), 8⟩ ⟨at' S (laneAdrs n k b), 16⟩ := Region.sub_prefix (by decide)
+    have s2 : Region.Sub ⟨at' S (laneAdrs n k b + 8), 8⟩ ⟨at' S (laneAdrs n k b), 16⟩ := Offset.sub S (by omega) (by omega)
+    have f1 := (frame_writeW64 t.mem (at' S (laneAdrs n k b)) (t.gpr .x13)).sub
       (rs' := [⟨at' S (laneAdrs n k b), 16⟩]) fun r hr => ⟨_, List.mem_singleton_self _, by
         simp only [List.mem_singleton] at hr; subst hr; exact s1⟩
-    have f2 := (frame_writeW32 t₁.mem (at' S (laneAdrs n k b + 4)) ((t₁.gpr .x14).setWidth 32)).sub
+    have f2 := (frame_writeW64 t₁.mem (at' S (laneAdrs n k b + 8)) (t₁.gpr .x12)).sub
       (rs' := [⟨at' S (laneAdrs n k b), 16⟩]) fun r hr => ⟨_, List.mem_singleton_self _, by
         simp only [List.mem_singleton] at hr; subst hr; exact s2⟩
-    have f3 := (frame_writeW64 t₂.mem (at' S (laneAdrs n k b + 8)) (t₂.gpr .x12)).sub
-      (rs' := [⟨at' S (laneAdrs n k b), 16⟩]) fun r hr => ⟨_, List.mem_singleton_self _, by
-        simp only [List.mem_singleton] at hr; subst hr; exact s3⟩
-    rw [m₃.mem]; refine Frame.trans ?_ f3
     rw [m₂.mem]; refine Frame.trans ?_ f2
     rw [m₁.mem]; exact f1
-  refine ⟨(ht.keep.trans (m₁.keep.trans (m₂.keep.trans m₃.keep))).mono (by simp), by rw [g, ht.x19],
-    by rw [g, ht.x12], by rw [g, ht.x13], by rw [g, ht.x14],
+  refine ⟨(ht.keep.trans (m₁.keep.trans m₂.keep)).mono (by simp), by rw [g, ht.x19],
+    by rw [g, ht.x12], by rw [g, ht.x13],
     ht.frame.trans (frame_sub F (mem_adrsRegions hk hb)), fun k₀ hk₀ b₀ hb₀ hc₀ => ?_⟩
   by_cases e : 2 * k₀ + b₀ = c
   · have ek : k₀ = k ∧ b₀ = b := by omega
     obtain ⟨rfl, rfl⟩ := ek
-    have d12 : ∀ r ∈ [(⟨at' S (laneAdrs n k₀ b₀ + 8), 8⟩ : Region)],
-        Region.Disjoint ⟨at' S (laneAdrs n k₀ b₀), 4⟩ r := fun r hr => by
+    have d1 : ∀ r ∈ [(⟨at' S (laneAdrs n k₀ b₀ + 8), 8⟩ : Region)],
+        Region.Disjoint ⟨at' S (laneAdrs n k₀ b₀), 8⟩ r := fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega)
-    have d2 : ∀ r ∈ [(⟨at' S (laneAdrs n k₀ b₀ + 8), 8⟩ : Region)],
-        Region.Disjoint ⟨at' S (laneAdrs n k₀ b₀ + 4), 4⟩ r := fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega)
-    have d1 : ∀ r ∈ [(⟨at' S (laneAdrs n k₀ b₀ + 4), 4⟩ : Region)],
-        Region.Disjoint ⟨at' S (laneAdrs n k₀ b₀), 4⟩ r := fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega)
-    rw [show (16 : Nat) = 4 + (4 + 8) from rfl, bytesAt_add, bytesAt_add, addr_add, addr_add, Nat.add_assoc,
-      show 4 + 4 = 8 from rfl, layerTree_eq hT]
     have hT' : (BitVec.ofNat 64 T).toNat = T := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hT]
+    rw [show (16 : Nat) = 8 + 8 from rfl, bytesAt_add, addr_add, layerTree_eq hT, ← List.append_assoc]
     congr 1
-    · rw [m₃.mem, bytesAt_frame (frame_writeW64 _ _ _) d12 (by decide), m₂.mem, bytesAt_frame (frame_writeW32 _ _ _) d1 (by decide),
-        m₁.mem, bytesAt_writeW32, ht.x13, rev32_bytes32, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hL]
-    congr 1
-    · rw [m₃.mem, bytesAt_frame (frame_writeW64 _ _ _) d2 (by decide), m₂.mem, bytesAt_writeW32, m₁.gpr, ht.x14]
-      exact toByte4_eq _ _ fun j _ => by simp
-    · rw [m₃.mem, m₂.gpr, m₁.gpr, ht.x12, bytesAt_rev64, hT']
+    · rw [m₂.mem, bytesAt_frame (frame_writeW64 _ _ _) d1 (by decide), m₁.mem, ht.x13, bytesAt_zext32, rev32_bytes32,
+        BitVec.toNat_ofNat, Nat.mod_eq_of_lt hL]
+    · rw [m₂.mem, m₁.gpr, ht.x12, bytesAt_rev64, hT']
   · rw [bytesAt_frame F (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       have := laneAdrs_lt (n := n) hn hk₀ hb₀
@@ -300,11 +298,11 @@ private theorem lane_ok {n : Nat} (hn : n ≤ 32) (hn8 : n % 8 = 0) {S : Addr} {
 
 /-- `treeLanes p layer tree`: every lane's layer and tree addresses, the
 16 bytes `layerTree L T` of the layer `L` (below `2³²`) in `layer` and the
-tree `T` in `tree`, through `x12`–`x14`. -/
+tree `T` in `tree`, through `x12` and `x13`. -/
 theorem treeLanes_ok {p : Spec.SlhDsa.Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {layer tree : Reg}
     (hlt : layer ≠ .x12) {S : Addr} (hS : s.gpr .x19 = S) (hw : (⟨S, scratchLen⟩ : Region) ∈ s.wr)
     (hL : (s.gpr layer).toNat < 2 ^ 32)
-    (k : ∀ s', Keep [.x12, .x13, .x14] s s' → Frame (adrsRegions p.n S) s.mem s'.mem →
+    (k : ∀ s', Keep [.x12, .x13] s s' → Frame (adrsRegions p.n S) s.mem s'.mem →
       (∀ j < 4, ∀ b < 2, bytesAt s'.mem (at' S (laneAdrs p.n j b)) 16 =
         Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat) → WP isa (.block is) s' Q) :
     WP isa (.block (Shake.treeLanes p layer tree ++ is)) s Q := by
@@ -314,23 +312,21 @@ theorem treeLanes_ok {p : Spec.SlhDsa.Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.
   rw [List.nil_append]
   refine MlKem.AArch64.WP.cons (s' := s.write .x .x12 (rev64 (s.read .x tree))) rfl ?_
   refine MlKem.AArch64.WP.cons exec_rev32 ?_
-  refine wp_movz fun t₃ o₃ e₃ => ?_
   have o₁ := MlKem.AArch64.only_write s .x .x12 (rev64 (s.read .x tree))
   have o₂ := only_write_w (s.write .x .x12 (rev64 (s.read .x tree))) .x13
     (rev32 ((s.write .x .x12 (rev64 (s.read .x tree))).read .w layer))
   have hT : (s.gpr tree).toNat < 2 ^ 64 := (s.gpr tree).isLt
   refine wp_rangeFlatMap (P := fun j t => TreeI p.n s S (rev64 (BitVec.ofNat 64 (s.gpr tree).toNat))
       (rev32 (BitVec.ofNat 32 (s.gpr layer).toNat)) (Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat)
-      (2 * j) t) 4 ⟨((o₁.trans (o₂.trans o₃)).keep).mono (by simp), ?_, ?_, ?_, ?_, by rw [o₃.mem]; exact Frame.refl _ _, fun _ _ _ _ h => absurd h (by omega)⟩
+      (2 * j) t) 4 ⟨((o₁.trans o₂).keep).mono (by simp), ?_, ?_, ?_, Frame.refl _ _, fun _ _ _ _ h => absurd h (by omega)⟩
     (fun j hj t is' ht k' => ?_) (fun t ht => k t ht.keep ht.frame fun j hj b hb => ht.done j hj b hb (by omega))
-  · rw [o₃.get .x19 (by simp), o₂.get .x19 (by simp), o₁.get .x19 (by simp), hS]
-  · rw [o₃.get .x12 (by simp), o₂.get .x12 (by simp), MlKem.AArch64.write_x_gpr, read_x, BitVec.ofNat_toNat,
+  · rw [o₂.get .x19 (by simp), o₁.get .x19 (by simp), hS]
+  · rw [o₂.get .x12 (by simp), MlKem.AArch64.write_x_gpr, read_x, BitVec.ofNat_toNat,
       BitVec.setWidth_eq]
-  · rw [o₃.get .x13 (by simp), write_w_low]
+  · rw [show ∀ (s : State) (v : BitVec 32), (s.write .w .x13 v).gpr .x13 = v.setWidth 64 from fun _ _ => rfl]
     rw [show (s.write .x .x12 (rev64 (s.read .x tree))).read .w layer = (s.gpr layer).setWidth 32 by
       unfold State.read; exact congrArg _ (o₁.get layer (by simpa using hlt))]
     congr 1
-  · rw [e₃]; rfl
   · refine wp_rangeFlatMap (P := fun b t => TreeI p.n s S (rev64 (BitVec.ofNat 64 (s.gpr tree).toNat))
       (rev32 (BitVec.ofNat 32 (s.gpr layer).toNat)) (Proof.SlhDsa.layerTree (s.gpr layer).toNat (s.gpr tree).toNat)
       (2 * j + b) t) 2 ht (fun b hb t' is'' ht' k'' => ?_) (fun t' ht' => k' t' (by

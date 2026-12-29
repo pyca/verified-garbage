@@ -17,6 +17,8 @@ public import VerifiedGarbage.Proof.MlDsa.Sign.Wiped
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.CallWipeStack
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.LitHidden
+meta import VerifiedGarbage.Proof.Framework.LitHidden
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PublicOut
 import VerifiedGarbage.Proof.Framework.Sig
@@ -172,7 +174,7 @@ def EntriesOk (p : Params) : Prop :=
 
 /-- All in one goal, since the entry points share nearly all of their code: the kernel walks it once. -/
 theorem entriesOk : EntriesOk mlDsa44 ∧ EntriesOk mlDsa65 ∧ EntriesOk mlDsa87 := by
-  unfold EntriesOk; lit_decide
+  unfold EntriesOk; lit_decide_all
 
 section
 variable (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)

@@ -34,13 +34,14 @@ verification is public, so its code may branch on them.
   digest, `forsPk`, then `xmssPk` for each layer, and 1 if the last root is
   `PK.root`, 0 if not (computed without a branch).
 
-The model has no shift by a register, so each lane's index in its tree, at
-the height being computed, is kept in a register and shifted by one at each
-height: in `forsPk`, `x24`–`x27` for the four lanes; in `xmssPk`, `x26`.
+The model has no shift by a register, so the index of a node, at the height
+being computed, is kept and shifted by one at each height: in `forsPk`, in
+each lane's address; in `xmssPk`, in `x26`. What the four lanes need one by
+one, `forsPk` does in a loop over them (`overLanes`).
 
 Registers (callee-saved, saved with `x30`): `forsPk` (frame 2): `x19` =
 `scratch`, `x20` = `kp`, `x21` = `sig`, `x22` = the first tree of the group,
-`x23` = the height, `x24`–`x27` the lanes' indices; `xmssPk` (frame 1): `x19`
+`x23` = the height, `x24` and `x25` a loop's lane and tree (`overLanes`); `xmssPk` (frame 1): `x19`
 = `scratch`, `x20` = `idx`, `x21` = `sig`, `x22` = the first chain of the
 group, `x23` = the step, `x24` = the first step of the group, then `h′`, `x25` = the
 height, `x26` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's, with
@@ -63,15 +64,17 @@ variable (p : Params) (f : Fns)
 section Fors
 
 /-- The registers saved in frame 2. -/
-def fsaved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x30]
+def fsaved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x30]
 
 def fpro : List Instr := saveRegs 2 .x0 fsaved ++ [mov .x19 .x0, mov .x21 .x1, mov .x20 .x2]
 
-/-- Lane `k`'s index register. -/
-def idxReg (k' : Nat) : Reg := [Reg.x24, .x25, .x26, .x27].getD k' .x24
-
-/-- Lane `k`'s tree `t = t₀ + k` in `x10`. -/
-def treeT (k' : Nat) : List Instr := [.addImm .x .x10 .x22 k']
+/-- The code `c` for each of a group's four lanes in turn, with `x24` at
+`scratch` moved on by the lane's number of lanes, so that lane 0's offsets
+from it are the lane's, and the lane's tree `t₀ + k` in `x25`. -/
+def overLanes (c : Prog isa) : Prog isa :=
+  .seq (.block [mov .x24 .x19, mov .x25 .x22])
+    (.loop (.seq c (.block [.addImm .x .x24 .x24 Layout.strideA, .addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x22,
+      .subImm .x .x9 .x9 4])) (.nonzero .x .x9))
 
 /-- The next group's first tree, `t₀ ← max(t₀ - 4, 0)`, with `x9` the last
 one's, zero if that was the last group: `x13` is all ones unless `t₀ < 4`. The
@@ -82,55 +85,60 @@ def nextGroup : List Instr :=
   [mov .x9 .x22, .subImm .x .x22 .x22 4, .lsr .x .x13 .x22 63, .subImm .x .x13 .x13 1,
     .logic .and .x .x22 .x22 .x13]
 
-/-- The signature of lane `k`'s tree in `x12`: `sig + t·(a + 1)·n`. -/
-def treeSig : List Instr := movV .x13 ((p.a + 1) * p.n) ++ [.mul .x .x12 .x10 .x13, .add .x .x12 .x12 .x21]
+/-- The signature of the lane's tree `t` in `x12`: `sig + t·(a + 1)·n`. -/
+def treeSig : List Instr := movV .x13 ((p.a + 1) * p.n) ++ [.mul .x .x12 .x25 .x13, .add .x .x12 .x12 .x21]
 
-/-- The leaves: each lane's index `t·2^a + index` (to its register), its
-address (type `FORS_TREE`, `kp`, height 0, tree index its leaf), its
-message the private key value, one `F`. -/
+/-- A lane's leaf: its index `t·2^a + index`, its address (type `FORS_TREE`,
+`kp`, height 0, tree index its leaf), its message the private key value. -/
+def leafLane : List Instr :=
+  [.lsl .x .x11 .x25 3, .add .x .x11 .x11 .x19, .ldr .x .x11 .x11 Layout.oFidx, .lsl .x .x13 .x25 p.a,
+    .add .x .x10 .x11 .x13] ++ treeSig p ++
+  setField .x24 (Layout.laneA 0 + (layout p).adrsOff + 16) 3 ++
+  setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 20) .x20 ++
+  setField .x24 (Layout.laneA 0 + (layout p).adrsOff + 24) 0 ++
+  setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 28) .x10 ++
+  copyWords .x24 (Layout.laneA 0 + (layout p).msgOff) .x12 0 (p.n / 8)
+
+/-- The leaves: each lane's address and message, one `F`. -/
 def forsLeaves : Prog isa :=
-  .seq (.block ((List.range 4).flatMap fun k' => treeT k' ++
-      [.lsl .x .x11 .x10 3, .add .x .x11 .x11 .x19, .ldr .x .x11 .x11 Layout.oFidx, .lsl .x .x13 .x10 p.a,
-        .add .x (idxReg k') .x11 .x13] ++ treeSig p ++
-      setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 3 ++
-      setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 20) .x20 ++
-      setField .x19 (Layout.laneA k' + (layout p).adrsOff + 24) 0 ++
-      setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 28) (idxReg k') ++
-      copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8)))
+  .seq (overLanes (.block (leafLane p)))
     (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (2 * p.n + 32))
 
-/-- Lane `k`'s message at height `z` (`x23`): its node, and the
-authentication path's node `z` (at `x12 + n + z·n`), in the order the bit of
-its index says; and its address's height `z + 1` and tree index, its index
-shifted by one. -/
-def forsUpLane (k' : Nat) : Prog isa :=
-  .seq (.block (treeT k' ++ treeSig p ++ [mov .x13 .x23] ++ mulN p.n .x13 .x14 ++
-      [.add .x .x12 .x12 .x13, .addImm .x .x12 .x12 p.n, .movz .x .x9 1 0, .logic .and .x .x9 (idxReg k') .x9]))
-    (.seq (.ite (.zero .x .x9)
-        (.block (copyWords .x19 (Layout.laneA k' + (layout p).msgOff + p.n) .x12 0 (p.n / 8)))
-        (.block (copyWords .x19 (Layout.laneA k' + (layout p).msgOff + p.n) .x19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8) ++
-          copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8))))
-      (.block ([.lsr .x (idxReg k') (idxReg k') 1, .addImm .x .x10 .x23 1] ++
-        setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 24) .x10 ++
-        setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 28) (idxReg k'))))
+/-- A lane's message at height `z` (`x23`): its node, and the authentication
+path's node `z` (at `x12 + n + z·n`), in the order the bit of its index says
+(at the height `z`, from its address); and its address's height `z + 1` and
+tree index, its index shifted by one. -/
+def forsUpLane : Prog isa :=
+  .seq (.block [.ldr .w .x10 .x24 (Layout.laneA 0 + (layout p).adrsOff + 28), .rev32 .x10 .x10])
+    (.seq (.block (treeSig p ++ [mov .x13 .x23] ++ mulN p.n .x13 .x14 ++
+        [.add .x .x12 .x12 .x13, .addImm .x .x12 .x12 p.n, .movz .x .x9 1 0, .logic .and .x .x9 .x10 .x9]))
+      (.seq (.ite (.zero .x .x9)
+          (.block (copyWords .x24 (Layout.laneA 0 + (layout p).msgOff + p.n) .x12 0 (p.n / 8)))
+          (.block (copyWords .x24 (Layout.laneA 0 + (layout p).msgOff + p.n) .x24 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
+            copyWords .x24 (Layout.laneA 0 + (layout p).msgOff) .x12 0 (p.n / 8))))
+        (.block ([.lsr .x .x10 .x10 1, .addImm .x .x11 .x23 1] ++
+          setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 24) .x11 ++
+          setFieldR .x24 (Layout.laneA 0 + (layout p).adrsOff + 28) .x10))))
 
 /-- Height `z` of the group: the lanes, four `H`s; then `z + 1`, with
 `x9 = 0` after the last. -/
 def forsUp : Prog isa :=
-  .seq (forsUpLane p 0) (.seq (forsUpLane p 1) (.seq (forsUpLane p 2) (.seq (forsUpLane p 3)
+  .seq (overLanes (forsUpLane p))
     (.seq (thashCall (layout p) f.t4name f.t4 Layout.oA Layout.strideA (3 * p.n + 32))
-      (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 p.a])))))
+      (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 p.a]))
+
+/-- A lane's root to lane 0 of `B` at `t·n`. -/
+def rootLane : List Instr :=
+  [mov .x11 .x25] ++ mulN p.n .x11 .x13 ++ [.add .x .x11 .x11 .x19] ++
+    copyWords .x11 (Layout.laneB 0 + (layout p).msgOff) .x24 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8)
 
 /-- A group of four trees: the leaves, the heights, each lane's root to lane
-0 of `B` at `t·n`; then the next group's first tree (`nextGroup`). -/
+0 of `B`; then the next group's first tree (`nextGroup`). -/
 def forsGroup : Prog isa :=
   .seq (forsLeaves p f)
     (.seq (.block [.movz .x .x23 0 0])
       (.seq (.loop (forsUp p f) (.nonzero .x .x9))
-        (.block ((List.range 4).flatMap (fun k' => treeT k' ++ [mov .x11 .x10] ++ mulN p.n .x11 .x13 ++
-            [.add .x .x11 .x11 .x19] ++
-            copyWords .x11 (Layout.laneB 0 + (layout p).msgOff) .x19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
-          nextGroup))))
+        (.seq (overLanes (.block (rootLane p))) (.block nextGroup))))
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=

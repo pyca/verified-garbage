@@ -555,13 +555,21 @@ theorem tc_nosp {o st len : Nat} : NoSp (Impl.SlhDsa.X86_64.thashCall L name t4 
     fun i hi => hT i hi
 
 theorem leaf_nosp : NoSp (leafBody L a name t4) := by
-  unfold leafBody
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT)
-    (Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_block ?_))))
-  · simp [var, leafAdrs, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, copyWords,
-      List.all_flatMap, reduceClobbers, reduceDstOf]
-  · simp [var, captureSk, Impl.SlhDsa.X86_64.setField, List.all_flatMap, reduceClobbers, reduceDstOf]
-  · rcases mulN_eq L.n with h | h <;> simp [h, var, copyWords, List.all_flatMap, reduceClobbers, reduceDstOf]
+  unfold leafBody leafLanes leafOut Impl.SlhDsa.X86_64.Wots.laneLoop
+  refine Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (nosp_loop (Levels.nosp_block ?_)))
+    (Levels.nosp_seq (tc_nosp L name hT)
+      (Levels.nosp_seq (Levels.nosp_seq (Levels.nosp_block ?_) (nosp_loop (Levels.nosp_block ?_)))
+        (Levels.nosp_seq (tc_nosp L name hT) (Levels.nosp_seq (Levels.nosp_block ?_)
+          (Levels.nosp_seq (nosp_loop (Levels.nosp_block ?_)) (Levels.nosp_block ?_))))))
+  · simp [var, reduceClobbers, reduceDstOf]
+  · simp [var, skLane, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, copyWords,
+      Impl.SlhDsa.X86_64.Wots.nextA, List.all_flatMap, reduceClobbers, reduceDstOf]
+  · simp [var, reduceClobbers, reduceDstOf]
+  · simp [captureLane, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.Wots.nextA, List.all_flatMap, reduceClobbers,
+      reduceDstOf]
+  · rcases mulN_eq L.n with h | h <;> simp [h, var, reduceClobbers, reduceDstOf]
+  · simp [copyWords, Impl.SlhDsa.X86_64.Wots.nextA, List.all_flatMap, reduceClobbers, reduceDstOf]
+  · simp [var, reduceClobbers, reduceDstOf]
 
 theorem leaves_nosp : NoSp (leaves L a name t4) :=
   Levels.nosp_seq (Levels.nosp_block (by simp [var, reduceClobbers, reduceDstOf])) (nosp_loop (leaf_nosp L a name hT))

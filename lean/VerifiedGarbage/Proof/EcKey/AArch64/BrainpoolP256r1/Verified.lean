@@ -90,7 +90,7 @@ def satState : State where
     | .x0 => 0x1000 | .x1 => 0x2000 | .x2 => 0x8000 | _ => 0
   sp := 0x20000
   mem := satMem
-  rd := [⟨0x2000, 32⟩, ⟨0x100000, 22528⟩]
+  rd := [⟨0x2000, 32⟩, ⟨0x100000, 10240⟩]
   wr := [⟨0x1000, 65⟩, ⟨0x8000, 8192⟩]
   syms _ := 0x100000
 
@@ -210,8 +210,8 @@ theorem pk_scrubbed.body (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI :
 returns without secret residue. -/
 theorem pk_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.AArch64.InvSounds) :
     VerifiedScrubbed AArch64.target Impl.EcKey.AArch64.Fn.publicKeyBrainpoolP256r1
-      (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) (16 * 1 + 16)) 32 :=
-  AArch64.framed_recorded (d := 1) (K := fun n => Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) n)
+      (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) (16 * 2 + 16)) 32 :=
+  AArch64.framed_recorded (d := 2) (K := fun n => Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (AArch64.abi.withConsts combCfg.combConsts) n)
     (.withConsts .abi _) (.withConsts .abi _) (Proof.EcKey.publicKey_local Spec.EcKey.BrainpoolP256r1.inst _)
     (pk_scrubbed.body hL hI) (by lit_decide) (by decide)
     (AArch64.sat_constsOf (List.replicate 8 0) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (AArch64.tablesOk_one combCfg_combWords_length (by decide)) trivial)

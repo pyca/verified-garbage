@@ -141,12 +141,12 @@ def seedLanes : List Instr :=
 
 /-- Every lane's layer address `layer` (a register) and tree address
 `tree` (a register, a 64-bit integer: bytes 4–7 are 0 and 8–15 its
-big-endian bytes), through `x12`–`x14`. -/
+big-endian bytes), through `x12` and `x13`, whose high half is 0. -/
 def treeLanes (layer tree : Reg) : List Instr :=
-  [.rev .x12 tree, .rev32 .x13 layer, .movz .x .x14 0 0] ++
+  [.rev .x12 tree, .rev32 .x13 layer] ++
   (List.range 4).flatMap fun k => (List.range 2).flatMap fun b =>
     let o := (if b = 0 then Layout.laneA k else Layout.laneB k) + (layout p).adrsOff
-    [.str .w .x13 .x19 o, .str .w .x14 .x19 (o + 4), .str .x .x12 .x19 (o + 8)]
+    [.str .x .x13 .x19 o, .str .x .x12 .x19 (o + 8)]
 
 /-- The layer address in `x10` and the tree address in `x11`, and `PK.seed`,
 to every lane: a function that the parameter sets of the same `n` share, of

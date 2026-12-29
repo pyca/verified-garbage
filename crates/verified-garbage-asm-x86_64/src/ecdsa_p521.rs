@@ -17,13 +17,13 @@ pub const VG_ECDSA_P521_VERIFY_IFMA_FEATURES: verified_garbage_cpu::Features = v
 /// * `public` must be valid for reads of 133 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 132 bytes.
-/// * `scratch` must be valid for reads and writes of 16384 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `bmi2`, `adx`, `avx512vl` and `avx512ifma` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_ifma(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_ifma(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 3072]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6Qg=="
 jb 20f
@@ -78,7 +78,7 @@ call {vg_p521_copy}
 .base64 "vvgIAAC6QAkAAA=="
 call {vg_p521_copy}
 .base64 "SIn5"
-call {vg_p521_mul_base_pub_ifma}
+call {vg_p521_mul_base_ifma}
 .base64 "SIuXQAkAAEgLl0gJAABIC5dQCQAASAuXWAkAAEgLl2AJAABIC5doCQAASAuXcAkAAEgLl3gJAABIC5eACQAAMclIKdFIGdJIidFBuTAEAAC+GAEAAEG4MAQAAA=="
 call {vg_p521_select}
 .base64 "Qbl4BAAAvqgBAABBuHgEAAA="
@@ -198,7 +198,7 @@ call {vg_ecdsa_p521_verify_tail_adx}
         vg_inv9_ifma = sym super::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_ecdsa_p521_verify_uv_adx = sym super::ecdsa_p521::vg_ecdsa_p521_verify_uv_adx::vg_ecdsa_p521_verify_uv_adx,
         vg_p521_comb6_ifma = sym super::ecdh_p521::vg_p521_comb6_ifma::vg_p521_comb6_ifma,
-        vg_p521_mul_base_pub_ifma = sym super::ecdsa_p521::vg_p521_mul_base_pub_ifma::vg_p521_mul_base_pub_ifma,
+        vg_p521_mul_base_ifma = sym super::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
         vg_p521_select = sym super::ec_p521::vg_p521_select::vg_p521_select,
         vg_p521_mul_mod_p_adx = sym super::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_p521_add_mod_p = sym super::ec_p521::vg_p521_add_mod_p::vg_p521_add_mod_p,
@@ -222,13 +222,13 @@ pub const VG_ECDSA_P521_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Features = v
 /// * `public` must be valid for reads of 133 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 132 bytes.
-/// * `scratch` must be valid for reads and writes of 16384 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_avx2(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_avx2(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 3072]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6Qg=="
 jb 20f
@@ -411,12 +411,12 @@ call {vg_ecdsa_p521_verify_tail}
 /// * `public` must be valid for reads of 133 bytes.
 /// * `digest` must be valid for reads of `digest_len` bytes.
 /// * `sig` must be valid for reads of 132 bytes.
-/// * `scratch` must be valid for reads and writes of 16384 bytes.
+/// * `scratch` must be valid for reads and writes of 24576 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
 /// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
+pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 3072]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6Qg=="
 jb 20f
@@ -634,74 +634,6 @@ pub(crate) mod vg_ecdsa_rfc6979_sign_q66;
 pub(crate) mod vg_p521_add_or_set_avx2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_dw4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_dw4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_hsum0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_hsum0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_madd4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_madd4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_point_pub_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_point_pub_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_start_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_start_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum0_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum0_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum1_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum1_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum2_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum2_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum3_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum3_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_hcomb_sum4_ifma.rs"]
-pub(crate) mod vg_p521_hcomb_sum4_ifma;
-
-#[rustfmt::skip]
 #[path = "internal/vg_p521_jac_add_tail.rs"]
 pub(crate) mod vg_p521_jac_add_tail;
 
@@ -712,18 +644,6 @@ pub(crate) mod vg_p521_jac_double_core;
 #[rustfmt::skip]
 #[path = "internal/vg_p521_joint.rs"]
 pub(crate) mod vg_p521_joint;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul4_ifma.rs"]
-pub(crate) mod vg_p521_mul4_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul8_ifma.rs"]
-pub(crate) mod vg_p521_mul8_ifma;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_mul_base_pub_ifma.rs"]
-pub(crate) mod vg_p521_mul_base_pub_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_n.rs"]

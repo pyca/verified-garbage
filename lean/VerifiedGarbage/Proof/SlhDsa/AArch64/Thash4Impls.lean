@@ -61,20 +61,14 @@ theorem thash2_verified (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 appl
     Thash4.ct n hn sha3 apple true, ⟨_, thash4Sat_pre n hn⟩⟩
 
 /-- A check of code that is the check of its parts holds of `thash4` for any output size when it holds of the
-code for messages of any length and outputs of 16 bytes, of the block that writes the outputs, the only one
-that differs for the others, and of the code for messages of one block. -/
+code for messages of any length, and of what the code for messages of one block adds. -/
 theorem thash4_check {f : Prog isa → Bool} (hs : ∀ a b, f (.seq a b) = (f a && f b)) (hi : ∀ a b, f (.ite (.zero .x .x14) a b) = (f a && f b))
-    (hg : ∀ sha3 apple two, f (Impl.SlhDsa.AArch64.Thash4.general 16 sha3 apple two) = true)
-    (hb : ∀ n ∈ [16, 24, 32], f (.block (Impl.SlhDsa.AArch64.Thash4.extract n ++ Impl.SlhDsa.AArch64.Thash4.restore)) = true)
+    (hg : ∀ n ∈ [16, 24, 32], ∀ sha3 apple two, f (Impl.SlhDsa.AArch64.Thash4.general n sha3 apple two) = true)
     (hp : ∀ n ∈ [16, 32], f (.block (Impl.SlhDsa.AArch64.Thash4Block.pick n)) = true)
     (hc : ∀ n ∈ [16, 32], f (Impl.SlhDsa.AArch64.Thash4Block.code n) = true)
     {n : Nat} (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     f (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
-  have g : ∀ sha3 apple two, f (Impl.SlhDsa.AArch64.Thash4.general n sha3 apple two) = true := fun sha3 apple two => by
-    have h := hg sha3 apple two
-    unfold Impl.SlhDsa.AArch64.Thash4.general at h ⊢
-    rw [hs, hs, hs, hs, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at h ⊢
-    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, hb n (by rcases hn with rfl | rfl | rfl <;> decide)⟩
+  have g := hg n (by rcases hn with rfl | rfl | rfl <;> decide)
   unfold Impl.SlhDsa.AArch64.Thash4.thash4
   split
   · rename_i h
@@ -85,11 +79,11 @@ theorem thash4_check {f : Prog isa → Bool} (hs : ∀ a b, f (.seq a b) = (f a 
 
 theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
-  refine thash4_check (f := Scrub.sideAll fun i => !i.writesDit) (fun _ _ => rfl) (fun _ _ => rfl) (fun sha3 apple two => ?_) ?_ ?_ ?_
+  refine thash4_check (f := Scrub.sideAll fun i => !i.writesDit) (fun _ _ => rfl) (fun _ _ => rfl) (fun n hn sha3 apple two => ?_) ?_ ?_
     hn sha3 apple two
-  · family_decide (cases apple <;> cases sha3 <;> cases two) => lit_decide
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
   all_goals simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
-  · exact ⟨by lit_decide, by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩
 
@@ -98,27 +92,29 @@ theorem thash4_depth (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple t
   have h : ∀ a b : Nat, decide (max a b ≤ 3) = (decide (a ≤ 3) && decide (b ≤ 3)) := fun a b => by
     rw [← Bool.decide_and]; exact decide_eq_decide.mpr Nat.max_le
   refine of_decide_eq_true (thash4_check (f := fun c => decide (c.aarch64Depth ≤ 3)) (fun a b => h _ _) (fun a b => h _ _)
-    (fun sha3 apple two => ?_) (fun _ _ => rfl) (fun _ _ => rfl) ?_ hn sha3 apple two)
-  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+    (fun n hn sha3 apple two => ?_) (fun _ _ => rfl) ?_ hn sha3 apple two)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
   · simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
     exact ⟨by lit_decide, by lit_decide⟩
 
 theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
   refine thash4_check (f := fun c => Impl.Frame.AArch64.plain c .rust true) (fun _ _ => rfl) (fun _ _ => rfl)
-    (fun sha3 apple two => ?_) ?_ ?_ ?_ hn sha3 apple two
-  · family_decide (cases apple <;> cases sha3 <;> cases two) => lit_decide
+    (fun n hn sha3 apple two => ?_) ?_ ?_ hn sha3 apple two
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
   all_goals simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
-  · exact ⟨by lit_decide, by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩
 
 theorem thash4_framed (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple two : Bool) :
     CallsFramed.Recordable (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) true 0 := by
   refine CallsFramed.recordable_of_plain (CallsFramed.rec_zero.trans ?_) ?_ (thash4_plain n hn sha3 apple two)
-  · refine thash4_check (f := CallsFramed.B true) (fun _ _ => rfl) (fun _ _ => rfl) (fun sha3 apple two => ?_) (fun _ _ => rfl)
-      (fun _ _ => rfl) ?_ hn sha3 apple two
-    · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · refine thash4_check (f := CallsFramed.B true) (fun _ _ => rfl) (fun _ _ => rfl) (fun n hn sha3 apple two => ?_) (fun _ _ => rfl) ?_
+      hn sha3 apple two
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+      rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> lit_decide
     · simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
       exact ⟨by lit_decide, by lit_decide⟩
   · rcases hn with rfl | rfl | rfl <;> cases apple <;> cases sha3 <;> cases two <;> rfl

@@ -2,7 +2,7 @@ module
 
 -- separate module: the chains, a stage of `xmssPk`'s proof rebuilt only when it changes
 
-public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkWots
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkLanes
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.VerifyPkDigits
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -29,85 +29,75 @@ open VG.Impl.SlhDsa.X86_64 (setField setFieldR)
 open VG.Proof.Sha3.X86_64 (Upd wp_mov wp_movm wp_addi wp_mov32i wp_subi wp_movzx8)
 open VG.Proof.SlhDsa.X86_64.Levels (sx_ofNat add_add wp_sub wp_and in_scr in_scr')
 
-/-- `x - ((x - L) & -((L - x) >> 63))`: the lesser of `x` and `L`. -/
-theorem clamp_eq {x L : Nat} (hx : x < 2 ^ 62) (hL : L < 2 ^ 62) :
-    BitVec.ofNat 64 x - ((BitVec.ofNat 64 x - BitVec.ofNat 64 L) &&&
-      ((0 : BitVec 64) - (BitVec.ofNat 64 L - BitVec.ofNat 64 x) >>> 63)) = BitVec.ofNat 64 (min x L) := by
-  by_cases h : x ≤ L
-  · have hs : (BitVec.ofNat 64 L - BitVec.ofNat 64 x) >>> 63 = 0#64 := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-        Nat.shiftRight_eq_div_pow]
-      simp only [BitVec.toNat_ofNat]
-      omega
-    rw [hs, Nat.min_eq_left h]
-    simp
-  · have hs : (BitVec.ofNat 64 L - BitVec.ofNat 64 x) >>> 63 = 1#64 := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ushiftRight, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-        Nat.shiftRight_eq_div_pow]
-      simp only [BitVec.toNat_ofNat]
-      omega
-    rw [hs, Nat.min_eq_right (by omega), show (0 : BitVec 64) - 1#64 = BitVec.allOnes 64 by decide, BitVec.and_allOnes]
-    bv_omega
-
 theorem setw_ofNat32 {x : Nat} (hx : x < 2 ^ 32) : (BitVec.ofNat 32 x).setWidth 64 = BitVec.ofNat 64 x := by
   apply BitVec.eq_of_toNat_eq
   simp [BitVec.toNat_setWidth, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt (show x < 2 ^ 64 by omega)]
 
 
-/-- The lanes' chains `cg k` in variables `4 + k`. -/
-def VC (S : Addr) (cg : Nat → Nat) (m : Mem) : Prop :=
-  ∀ k < 4, m.readW (at' S (Layout.oVar 1 (4 + k))) 64 = BitVec.ofNat 64 (cg k)
+/-- Entry `i` of the table of chains. -/
+def permAt (m : Mem) (S : Addr) (i : Nat) : Nat := (m (at' S (Impl.SlhDsa.X86_64.Verify.oPerm + i))).toNat
 
-theorem oVar14 (k : Nat) : Layout.oVar 1 (4 + k) = 2608 + 8 * k := by simp only [Layout.oVar, Layout.oFrame, Layout.oVars]; omega
+theorem oPerm_eq : Impl.SlhDsa.X86_64.Verify.oPerm = 3040 := rfl
 
-/-- What a frame outside variables 4 to 7 leaves of `VC`. -/
-theorem VC.of_frame {S : Addr} {cg : Nat → Nat} {m m' : Mem} (h : VC S cg m) {R : List Region} (hF : Frame R m m')
-    (hd : ∀ r ∈ R, Region.Disjoint ⟨at' S 2608, 32⟩ r) : VC S cg m' := fun k hk => by
+/-- The lanes' chains `cg k` in the table, at the places of the group from `c₀`. -/
+def VC (p : Params) (S : Addr) (c₀ : Nat) (cg : Nat → Nat) (m : Mem) : Prop :=
+  ∀ k < 4, permAt m S (tOf p.len c₀ k) = cg k
+
+/-- What a frame outside the table leaves of `VC`. -/
+theorem VC.of_frame {p : Params} (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128) {S : Addr} {c₀ : Nat} {cg : Nat → Nat} {m m' : Mem}
+    (h : VC p S c₀ cg m) {R : List Region} (hF : Frame R m m')
+    (hd : ∀ r ∈ R, Region.Disjoint ⟨at' S 3040, 128⟩ r) : VC p S c₀ cg m' := fun k hk => by
   rw [← h k hk]
-  exact hF.readW (Region.contains_self _ _) (fun r hr => (hd r hr).sub_left
-    (Offset.sub S (by rw [oVar14]; omega) (by rw [oVar14]; omega))) (by decide)
+  simp only [permAt]
+  rw [frame_at hF fun r hr => (hd r hr).sub_left
+    (Offset.sub S (by rw [oPerm_eq]; omega) (by rw [oPerm_eq]; simp only [tOf]; omega))]
 
-/-- Lane `k`'s chain `c` (variable `4 + k`) in `r10`, and its digit, the
-byte at `oDigits + c`, in `r11`. -/
-theorem chainOf_ok {p : Params} (hlen : p.len ≤ 128) {k' c : Nat} (hk' : k' < 4) (hc : c < p.len)
-    {s : State} {S : Addr} {is : List Instr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (hv : s.mem.readW (at' S (Layout.oVar 1 (4 + k'))) 64 = BitVec.ofNat 64 c)
-    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
-    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
-      s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      s'.gpr .r10 = BitVec.ofNat 64 c →
-      s'.gpr .r11 = BitVec.ofNat 64 (s.mem (at' S (Layout.oDigits + c))).toNat →
-      WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.chainOf k' ++ is)) s Q := by
-  simp only [Impl.SlhDsa.X86_64.Verify.chainOf, List.cons_append, List.nil_append]
-  refine wp_movm (a := at' S (Layout.oVar 1 (4 + k')))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hbx])
-    (by rw [oVar14]; exact in_scr' hw (by omega)) fun s₁ u₁ => ?_
-  have h10 : s₁.gpr .r10 = BitVec.ofNat 64 c := by rw [u₁.gpr, hv]
-  have hb₁ : s₁.gpr .rbx = S := by rw [u₁.other _ (by decide), hbx]
-  have hea : s₁.ea { base := .rbx, index := some .r10, scale := 1, disp := (Layout.oDigits : Int) } =
-      at' S (Layout.oDigits + c) := by
-    simp only [State.ea, hb₁, h10, BitVec.mul_one, BitVec.ofInt_natCast]
+/-- A lane's chain `c` in `r10`. -/
+theorem chainAt_ok {p : Params} (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128) {k' c c₀ : Nat}
+    {s : State} {S : Addr} {Q : State → Prop} (hr : LaneRegs p.len S c₀ k' s)
+    (hv : permAt s.mem S (tOf p.len c₀ k') = c) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
+    (k : ∀ s', Upd s s' .r10 (BitVec.ofNat 64 c) → Q s') :
+    WP isa (.block Impl.SlhDsa.X86_64.Verify.chainAt) s Q := by
+  have hea : s.ea { base := .rbx, index := some .r8, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) } =
+      at' S (Impl.SlhDsa.X86_64.Verify.oPerm + tOf p.len c₀ k') := by
+    simp only [State.ea, hr.bx, hr.r8, BitVec.mul_one, BitVec.ofInt_natCast]
     rw [at', BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm]
-  refine wp_movzx8 hea (by rw [u₁.rd, u₁.wr]; exact in_scr' hw (by rw [oDigits_eq]; omega)) fun s₂ u₂ => ?_
-  refine k s₂ (fun g h1 h2 h3 h4 h5 => ?_) (by rw [u₂.mem, u₁.mem]) (by rw [u₂.rd, u₁.rd]) (by rw [u₂.wr, u₁.wr])
-    (by rw [u₂.other _ (by decide), h10]) (by rw [u₂.gpr, u₁.mem]; apply BitVec.eq_of_toNat_eq; simp)
-  rw [u₂.other _ h5, u₁.other _ h4]
+  refine wp_movzx8 hea (in_scr' hw (by rw [oPerm_eq]; simp only [tOf]; omega)) fun s₁ u₁ => WP.block_nil (k s₁ ?_)
+  have e : (s.mem (at' S (Impl.SlhDsa.X86_64.Verify.oPerm + tOf p.len c₀ k'))).setWidth 64 = BitVec.ofNat 64 c := by
+    rw [← hv, permAt]; apply BitVec.eq_of_toNat_eq; simp
+  rw [← e]; exact u₁
+
+/-- The digit of the chain `c` in `r10`, the byte at `oDigits + c`, in `r11`. -/
+theorem digitOf_ok {c : Nat} (hc : c < 128) {s : State} {S : Addr} {is : List Instr} {Q : State → Prop}
+    (hbx : s.gpr .rbx = S) (h10 : s.gpr .r10 = BitVec.ofNat 64 c) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
+    (k : ∀ s', Upd s s' .r11 (BitVec.ofNat 64 (s.mem (at' S (Layout.oDigits + c))).toNat) → WP isa (.block is) s' Q) :
+    WP isa (.block (Impl.SlhDsa.X86_64.Verify.digitOf ++ is)) s Q := by
+  have hea : s.ea { base := .rbx, index := some .r10, scale := 1, disp := (Layout.oDigits : Int) } =
+      at' S (Layout.oDigits + c) := by
+    simp only [State.ea, hbx, h10, BitVec.mul_one, BitVec.ofInt_natCast]
+    rw [at', BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm]
+  refine wp_movzx8 hea (in_scr' hw (by rw [oDigits_eq]; omega)) fun s₁ u₁ => k s₁ ?_
+  have e : (s.mem (at' S (Layout.oDigits + c))).setWidth 64 = BitVec.ofNat 64 (s.mem (at' S (Layout.oDigits + c))).toNat := by
+    apply BitVec.eq_of_toNat_eq; simp
+  rw [← e]; exact u₁
+
+/-- `c·n`, by `imul`. -/
+theorem mul_n {p : Params} (hn : p.n ≤ 32) (c : Nat) :
+    BitVec.ofNat 64 c * BitVec.signExtend 64 (BitVec.ofNat 32 p.n) = BitVec.ofNat 64 (c * p.n) := by
+  rw [sx_ofNat (by omega), ← BitVec.ofNat_mul]
 
 /-- `rsi ← sig + c·n` and chain `c`'s signature value, the `n` bytes there,
 copied to lane `k`'s message. -/
 theorem sigLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {k' c : Nat} (hk' : k' < 4)
     (hc : c < p.len) {s : State} {S sig : Addr} {is : List Instr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (h10 : s.gpr .r10 = BitVec.ofNat 64 c) (h13 : s.gpr .r13 = sig)
+    (hdi : s.gpr .rdi = S + BitVec.ofNat 64 (128 * k')) (h10 : s.gpr .r10 = BitVec.ofNat 64 c) (h13 : s.gpr .r13 = sig)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd)
     (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
     (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rsi → s'.gpr g = s.gpr g) → s'.rd = s.rd → s'.wr = s.wr →
       bytesAt s'.mem (at' S (Layout.laneA k' + p.n + 32)) p.n = bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n →
       Frame [⟨at' S (Layout.laneA k' + p.n + 32), p.n⟩] s.mem s'.mem → WP isa (.block is) s' Q) :
     WP isa (.block (Impl.SlhDsa.X86_64.Verify.chainSig p ++
-      (Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
+      (Impl.SlhDsa.X86_64.copyWords .rdi (Layout.laneA 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
       is))) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have e8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
@@ -115,32 +105,29 @@ theorem sigLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {k' c 
   have hla : Layout.laneA k' + 128 ≤ 3808 := by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega
   have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
   rw [hmsg]
-  simp only [Impl.SlhDsa.X86_64.Verify.chainSig, List.append_assoc, List.cons_append, List.nil_append]
-  refine wp_mov fun s₁ u₁ => Levels.mulN_ok hn (r := .rsi) (tmp := .rax) (by decide) fun s₂ h₂ g₂ m₂ r₂ w₂ => ?_
-  refine Levels.wp_add fun s₃ u₃ => WP.block_append ?_
+  simp only [Impl.SlhDsa.X86_64.Verify.chainSig, List.cons_append, List.nil_append]
+  refine wp_imul3 fun s₁ u₁ => Levels.wp_add fun s₃ u₃ => WP.block_append ?_
   have hsi : s₃.gpr .rsi = sig + BitVec.ofNat 64 (c * p.n) := by
-    rw [u₃.gpr, h₂, u₁.gpr, h10, g₂ _ (by decide) (by decide), u₁.other _ (by decide), h13, BitVec.add_comm,
-      ← BitVec.ofNat_mul]
-  have hb₃ : s₃.gpr .rbx = S := by
-    rw [u₃.other _ (by decide), g₂ _ (by decide) (by decide), u₁.other _ (by decide), hbx]
-  have hm₃ : s₃.mem = s.mem := by rw [u₃.mem, m₂, u₁.mem]
-  have hr₃ : s₃.rd = s.rd := by rw [u₃.rd, r₂, u₁.rd]
-  have hw₃ : s₃.wr = s.wr := by rw [u₃.wr, w₂, u₁.wr]
+    rw [u₃.gpr, u₁.gpr, h10, u₁.other _ (by decide), h13, BitVec.add_comm, mul_n hn32]
+  have hb₃ : s₃.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by rw [u₃.other _ (by decide), u₁.other _ (by decide), hdi]
+  have hm₃ : s₃.mem = s.mem := by rw [u₃.mem, u₁.mem]
+  have hr₃ : s₃.rd = s.rd := by rw [u₃.rd, u₁.rd]
+  have hw₃ : s₃.wr = s.wr := by rw [u₃.wr, u₁.wr]
   have hsub : ∀ {o l : Nat}, o + l ≤ c * p.n + p.n → Region.Sub ⟨sig + BitVec.ofNat 64 o, l⟩ ⟨sig, sL⟩ :=
     fun h => Offset.sub_base sig (by omega)
   refine WP.mono (copyWords_ok (d₁ := 0) (by decide) (by decide)
-    (fun j hj => by rw [hw₃, hb₃]; exact in_scr hw (by omega))
+    (fun j hj => by rw [hw₃, hb₃, lane_at2]; exact in_scr hw (by omega))
     (fun j hj => ⟨_, List.mem_append_left _ (by rw [hr₃]; exact hsr), by
       rw [hsi, BitVec.add_assoc, ← BitVec.ofNat_add]
       exact Offset.contains_base sig (by omega) (by omega)⟩)
     (by
-      rw [hb₃, hsi, BitVec.add_assoc, ← BitVec.ofNat_add, e8, Nat.add_zero]
+      rw [hb₃, lane_at1, hsi, BitVec.add_assoc, ← BitVec.ofNat_add, e8, Nat.add_zero]
       exact ((hss.sub_left (hsub (by omega))).sub_right (Offset.sub_base S (by omega))).symm)
-    (by omega) (by omega)) fun s₄ c₄ => ?_
-  rw [hb₃, hsi, e8, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_zero] at c₄
+    (by omega) (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega)) fun s₄ c₄ => ?_
+  rw [hb₃, lane_at1, hsi, e8, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_zero] at c₄
   have eA : at' S (Layout.laneA k' + p.n + 32) = S + BitVec.ofNat 64 (Layout.laneA k' + (p.n + 32)) := by
     rw [at', Nat.add_assoc]
-  refine k s₄ (fun g h₁ h₂ => by rw [c₄.gpr _ h₁, u₃.other _ h₂, g₂ _ h₂ h₁, u₁.other _ h₂])
+  refine k s₄ (fun g h₁ h₂ => by rw [c₄.gpr _ h₁, u₃.other _ h₂, u₁.other _ h₂])
     (by rw [c₄.rd, hr₃]) (by rw [c₄.wr, hw₃]) ?_ (by rw [← hm₃, eA]; exact c₄.frame)
   simp only [bytesAt]
   refine List.map_congr_left fun i hi => ?_
@@ -179,38 +166,30 @@ theorem bytes12_split (m : Mem) (S : Addr) (a : Nat) :
   rw [show (12 : Nat) = 4 + (4 + 4) from rfl, at', at', at', bytesAt_split2, bytesAt_split2, Nat.add_assoc,
     List.append_assoc]
 
-/-- Lane `k`'s set-up in `chainLanes`: its address's type (`WOTS_HASH`), key
-pair and chain `c = min(c₀ + k, len - 1)`, its value chain `c`'s signature
+/-- `chainLane`, for lane `k`: its address's type (`WOTS_HASH`), key
+pair and chain `c`, its value chain `c`'s signature
 value, and variable 2 the lesser of it and chain `c`'s digit. -/
-theorem laneInit_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
-    {k' c v idx : Nat} (hk' : k' < 4) (hcl : c < p.len) (hv : v < 2 ^ 62) (hidx : idx < 2 ^ 32)
-    {s : State} {S sig : Addr} {is : List Instr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
-    (hvc : s.mem.readW (at' S (Layout.oVar 1 (4 + k'))) 64 = BitVec.ofNat 64 c)
+theorem chainLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
+    {k' c c₀ v idx : Nat} (hk' : k' < 4) (hcl : c < p.len) (hv : v < 2 ^ 62) (hidx : idx < 2 ^ 32)
+    {s : State} {S sig : Addr} {Q : State → Prop}
+    (hr : LaneRegs p.len S c₀ k' s) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
+    (hvc : permAt s.mem S (tOf p.len c₀ k') = c)
     (hv2 : s.mem.readW (at' S (Layout.oVar 1 2)) 64 = BitVec.ofNat 64 v)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd)
     (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
+    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
       s'.rd = s.rd → s'.wr = s.wr →
       LaneInit p S k' idx (c)
         (bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n) s'.mem →
       s'.mem.readW (at' S (Layout.oVar 1 2)) 64 =
         BitVec.ofNat 64 (min v (s.mem (at' S (Layout.oDigits + c))).toNat) →
       Frame [⟨at' S (Layout.laneA k' + p.n + 16), 16 + p.n⟩, ⟨at' S (Layout.oVar 1 2), 8⟩] s.mem s'.mem →
-      WP isa (.block is) s' Q) :
-    WP isa (.block ((Impl.SlhDsa.X86_64.Verify.chainOf k' ++
-      setField .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-      setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-      setFieldR .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-      Impl.SlhDsa.X86_64.Verify.chainSig p ++
-      Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-      ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-        .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-        .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-        .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) ++ is)) s Q := by
+      Q s') :
+    WP isa (Impl.SlhDsa.X86_64.Verify.chainLane p) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have hadr : (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff = p.n := rfl
-  rw [hadr]
+  have hdi := hr.di
+  have hbx := hr.bx
   have hla : Layout.laneA k' + 128 ≤ 3808 := by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega
   have hla' : 3296 ≤ Layout.laneA k' := by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega
   obtain ⟨A, hA⟩ : ∃ A, A = Layout.laneA k' + p.n := ⟨_, rfl⟩
@@ -230,39 +209,49 @@ theorem laneInit_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen
     fun h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self .., Offset.sub S (by omega) (by omega)⟩
-  simp only [List.append_assoc]
+  unfold Impl.SlhDsa.X86_64.Verify.chainLane
+  rw [hadr]
   -- the chain and its digit
-  refine chainOf_ok hlen hk' hcl hbx hvc hw fun s₁ g₁ m₁ r₁ w₁ h10₁ h11₁ => ?_
-  have hb₁ : s₁.gpr .rbx = S := by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx]
-  have hin : ∀ (t : State) (o : Nat), t.gpr .rbx = S → t.wr = s.wr → o + 4 ≤ 2 ^ 16 →
-      InRegions t.wr (t.gpr .rbx + BitVec.ofNat 64 o) 4 := fun t o h₁ h₂ ho => by
-    rw [h₁, h₂]; exact in_scr hw ho
+  refine WP.seq (chainAt_ok hlen1 hlen hr hvc hw fun s₀ u₀ => ?_)
+  simp only [List.append_assoc]
+  refine digitOf_ok (by omega) (by rw [u₀.other _ (by decide), hbx]) u₀.gpr (by rw [u₀.wr]; exact hw) fun s₁ u₁ => ?_
+  have g₁ : ∀ g, g ≠ .r10 → g ≠ .r11 → s₁.gpr g = s.gpr g := fun g h1 h2 => by rw [u₁.other _ h2, u₀.other _ h1]
+  have m₁ : s₁.mem = s.mem := by rw [u₁.mem, u₀.mem]
+  have r₁ : s₁.rd = s.rd := by rw [u₁.rd, u₀.rd]
+  have w₁ : s₁.wr = s.wr := by rw [u₁.wr, u₀.wr]
+  have h10₁ : s₁.gpr .r10 = BitVec.ofNat 64 c := by rw [u₁.other _ (by decide), u₀.gpr]
+  have h11₁ : s₁.gpr .r11 = BitVec.ofNat 64 (s.mem (at' S (Layout.oDigits + c))).toNat := by rw [u₁.gpr, u₀.mem]
+  have hb₁ : s₁.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by rw [g₁ _ (by decide) (by decide), hdi]
+  have hin : ∀ (t : State) (o : Nat), t.gpr .rdi = S + BitVec.ofNat 64 (128 * k') → t.wr = s.wr →
+      Layout.laneA k' + p.n + o + 4 ≤ 2 ^ 16 →
+      InRegions t.wr (t.gpr .rdi + BitVec.ofNat 64 (Layout.laneA 0 + p.n + o)) 4 := fun t o h₁ h₂ ho => by
+    rw [h₁, h₂, lane_at2]; exact in_scr hw ho
   -- the fields
   refine setField_ok (by decide) (by decide) (hin s₁ _ hb₁ w₁ (by omega)) fun s₂ f₂ => ?_
-  rw [hb₁] at f₂
-  have hb₂ : s₂.gpr .rbx = S := by rw [f₂.gpr _ (by decide), hb₁]
+  rw [hb₁, lane_at2] at f₂
+  have hb₂ : s₂.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by rw [f₂.gpr _ (by decide), hb₁]
   have hidx' : (BitVec.ofNat 64 idx).toNat = idx := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have h12₂ : s₂.gpr .r12 = BitVec.ofNat 64 idx := by
-    rw [f₂.gpr _ (by decide), g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), h12]
+    rw [f₂.gpr _ (by decide), g₁ _ (by decide) (by decide), h12]
   refine setFieldR_ok (by decide) (by rw [h12₂, hidx']; exact hidx) (hin s₂ _ hb₂ (by rw [f₂.wr, w₁]) (by omega))
     fun s₃ f₃ => ?_
-  rw [hb₂, h12₂, hidx'] at f₃
-  have hb₃ : s₃.gpr .rbx = S := by rw [f₃.gpr _ (by decide), hb₂]
+  rw [hb₂, lane_at2, h12₂, hidx'] at f₃
+  have hb₃ : s₃.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by rw [f₃.gpr _ (by decide), hb₂]
   have h10₃ : s₃.gpr .r10 = BitVec.ofNat 64 c := by rw [f₃.gpr _ (by decide), f₂.gpr _ (by decide), h10₁]
   have hc' : (BitVec.ofNat 64 c).toNat = c := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   refine setFieldR_ok (by decide) (by rw [h10₃, hc']; omega) (hin s₃ _ hb₃ (by rw [f₃.wr, f₂.wr, w₁]) (by omega))
     fun s₄ f₄ => ?_
-  rw [hb₃, h10₃, hc'] at f₄
-  have hb₄ : s₄.gpr .rbx = S := by rw [f₄.gpr _ (by decide), hb₃]
-  have hg₄ : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → g ≠ .r11 → s₄.gpr g = s.gpr g := fun g h1 h2 h3 h4 h5 => by
-    rw [f₄.gpr _ h1, f₃.gpr _ h1, f₂.gpr _ h1, g₁ _ h1 h2 h3 h4 h5]
+  rw [hb₃, lane_at2, h10₃, hc'] at f₄
+  have hb₄ : s₄.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by rw [f₄.gpr _ (by decide), hb₃]
+  have hg₄ : ∀ g, g ≠ .rax → g ≠ .r10 → g ≠ .r11 → s₄.gpr g = s.gpr g := fun g h1 h4 h5 => by
+    rw [f₄.gpr _ h1, f₃.gpr _ h1, f₂.gpr _ h1, g₁ _ h4 h5]
   have hw₄ : s₄.wr = s.wr := by rw [f₄.wr, f₃.wr, f₂.wr, w₁]
   have hr₄ : s₄.rd = s.rd := by rw [f₄.rd, f₃.rd, f₂.rd, r₁]
   -- the signature value
-  refine sigLane_ok hn hk' hcl hb₄ (by rw [f₄.gpr _ (by decide), h10₃])
-    (by rw [hg₄ _ (by decide) (by decide) (by decide) (by decide) (by decide), h13]) (by rw [hw₄]; exact hw)
+  refine sigLane_ok (is := _) hn hk' hcl hb₄ (by rw [f₄.gpr _ (by decide), h10₃])
+    (by rw [hg₄ _ (by decide) (by decide) (by decide), h13]) (by rw [hw₄]; exact hw)
     (by rw [hr₄]; exact hsr) hsfit hss hsL fun s₅ g₅ r₅ w₅ v₅ f₅ => ?_
-  have hb₅ : s₅.gpr .rbx = S := by rw [g₅ _ (by decide) (by decide), hb₄]
+  have hb₅ : s₅.gpr .rbx = S := by rw [g₅ _ (by decide) (by decide), hg₄ _ (by decide) (by decide) (by decide), hbx]
   -- variable 2, which the stores so far leave
   have hv2₅ : s₅.mem.readW (at' S (Layout.oVar 1 2)) 64 = BitVec.ofNat 64 v := by
     rw [f₅.readW hv8 (by rw [at']; exact hvd (by omega) (by omega)) (by decide),
@@ -291,7 +280,7 @@ theorem laneInit_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen
   have hb₁₄ : s₁₄.gpr .rbx = S := by rw [u₁₄.other _ (by decide), u₁₃.other _ (by decide), u₁₂.other _ (by decide), hb₁₁]
   refine Proof.Sha3.X86_64.wp_store (hxv s₁₄ hb₁₄)
     (by rw [u₁₄.wr, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, hwr₅, oVar12]; exact in_scr hw (by omega))
-    fun s₁₅ g₁₅ m₁₅ r₁₅ w₁₅ => ?_
+    fun s₁₅ g₁₅ m₁₅ r₁₅ w₁₅ => WP.block_nil ?_
   -- the value stored
   have hd11 : ∀ t : State, (∀ g, g ≠ .rax → g ≠ .rdx → t.gpr g = s₅.gpr g) → t.gpr .r11 = BitVec.ofNat 64 (s.mem (at' S (Layout.oDigits + c))).toNat :=
     fun t h => by rw [h _ (by decide) (by decide), hd₅]
@@ -316,9 +305,9 @@ theorem laneInit_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen
   have hvs : ∀ r ∈ [(⟨at' S (Layout.oVar 1 2), 8⟩ : Region)], ∀ {o l : Nat}, A + 16 ≤ o → o + l ≤ A + 32 + p.n →
       Region.Disjoint ⟨S + BitVec.ofNat 64 o, l⟩ r := fun r hr o l h₁ h₂ => by
     simp only [List.mem_singleton] at hr; subst hr; rw [oVar12]; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  refine k s₁₅ (fun g h1 h2 h3 h4 h5 h6 => ?_) ?_ ?_ ⟨?_, ?_⟩ ?_ ?_
+  refine k s₁₅ (fun g h1 h3 h4 h5 h6 => ?_) ?_ ?_ ⟨?_, ?_⟩ ?_ ?_
   · rw [g₁₅, u₁₄.other _ h1, u₁₃.other _ h1, u₁₂.other _ h1, u₁₁.other _ h1, u₁₀.other _ h3, u₉.other _ h3,
-      u₈.other _ h1, u₇.other _ h1, u₆.other _ h1, g₅ _ h1 h4, hg₄ _ h1 h2 h3 h5 h6]
+      u₈.other _ h1, u₇.other _ h1, u₆.other _ h1, g₅ _ h1 h4, hg₄ _ h1 h5 h6]
   · rw [r₁₅, u₁₄.rd, u₁₃.rd, u₁₂.rd, u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, hrd₅]
   · rw [w₁₅, u₁₄.wr, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, hwr₅]
   · rw [bytes12_split]
@@ -361,70 +350,63 @@ theorem laneInit_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen
     · intro r hr; simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
 
-/-- `cmp r64, m64`, setting ZF and CF. -/
-theorem wp_cmpm {d : Reg} {m : MemOp} {a : Addr} {s : State} {is : List Instr} {Q : State → Prop}
-    (ha : s.ea m = a) (hin : InRegions (s.rd ++ s.wr) a 8)
-    (k : ∀ s', s'.gpr = s.gpr → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      s'.zf = some (s.gpr d - s.mem.readW a 64 == 0) →
-      s'.cf = some (decide ((s.gpr d).toNat < (s.mem.readW a 64).toNat)) → WP isa (.block is) s' Q) :
-    WP isa (.block (.alu .cmp d (.mem m) :: is)) s Q := by
-  refine Proof.Sha3.X86_64.WP.cons (s' := arithFlags s (s.gpr d - s.mem.readW a 64) ((s.gpr d).toNat < (s.mem.readW a 64).toNat)
-    (subOverflow (s.gpr d) (s.mem.readW a 64) (s.gpr d - s.mem.readW a 64))) ?_ (k _ rfl rfl rfl rfl rfl rfl)
-  simp [reduceExec, execAlu, readSrc, State.load64, ha, hin]
+/-- The comparison of a lane's restore: its chain's digit in `r11`, CF set
+if above the step `j` (variable 1). -/
+theorem rcmp_ok {c j : Nat} (hc : c < 128) (hj : j < 2 ^ 32) {s : State} {S : Addr} {Q : State → Prop}
+    (hbx : s.gpr .rbx = S) (h10 : s.gpr .r10 = BitVec.ofNat 64 c)
+    (hv1 : s.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
+    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .r11 → s'.gpr g = s.gpr g) → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
+      s'.cf = some (decide (j < (s.mem (at' S (Layout.oDigits + c))).toNat)) → Q s') :
+    WP isa (.block (Impl.SlhDsa.X86_64.Verify.digitOf ++
+      ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 1)), .alu .cmp .rax (.reg .r11)] : List Instr))) s Q := by
+  refine digitOf_ok hc hbx h10 hw fun s₁ u₁ => ?_
+  refine wp_movm (a := at' S (Layout.oVar 1 1))
+    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₁.other _ (by decide), hbx])
+    (by rw [u₁.rd, u₁.wr, oVar11]; exact in_scr' hw (by omega)) fun s₂ u₂ => ?_
+  refine Levels.wp_cmpr fun s₃ g₃ m₃ r₃ w₃ _ c₃ => WP.block_nil (k s₃ (fun g h1 h2 => ?_) (by rw [m₃, u₂.mem, u₁.mem])
+    (by rw [r₃, u₂.rd, u₁.rd]) (by rw [w₃, u₂.wr, u₁.wr]) ?_)
+  · rw [g₃, u₂.other _ h1, u₁.other _ h2]
+  · have hd := (s.mem (at' S (Layout.oDigits + c))).isLt
+    rw [c₃, u₂.gpr, u₁.mem, hv1, u₂.other _ (by decide), u₁.gpr, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
 
 /-- After step `j` (variable 1), lane `k`: its signature value back if its
 digit is above `j`. -/
 theorem restore_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
-    {k' c j : Nat} (hk' : k' < 4) (hcl : c < p.len) (hj : j < 2 ^ 32)
+    {k' c c₀ j : Nat} (hk' : k' < 4) (hcl : c < p.len) (hj : j < 2 ^ 32)
     {s : State} {S sig : Addr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (h13 : s.gpr .r13 = sig)
-    (hvc : s.mem.readW (at' S (Layout.oVar 1 (4 + k'))) 64 = BitVec.ofNat 64 c)
+    (hr : LaneRegs p.len S c₀ k' s) (h13 : s.gpr .r13 = sig)
+    (hvc : permAt s.mem S (tOf p.len c₀ k') = c)
     (hv1 : s.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd)
     (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
+    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
       s'.rd = s.rd → s'.wr = s.wr →
       bytesAt s'.mem (at' S (Layout.laneA k' + p.n + 32)) p.n =
         (if j < (s.mem (at' S (Layout.oDigits + c))).toNat then
           bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n
         else bytesAt s.mem (at' S (Layout.laneA k' + p.n + 32)) p.n) →
       Frame [⟨at' S (Layout.laneA k' + p.n + 32), p.n⟩] s.mem s'.mem → Q s') :
-    WP isa (Impl.SlhDsa.X86_64.Verify.restoreLane p k') s Q := by
+    WP isa (Impl.SlhDsa.X86_64.Verify.restoreLane p) s Q := by
   unfold Impl.SlhDsa.X86_64.Verify.restoreLane
-  refine WP.seq (chainOf_ok hlen hk' hcl hbx hvc hw fun s₁ g₁ m₁ r₁ w₁ h10₁ h11₁ => ?_)
-  have hb₁ : s₁.gpr .rbx = S := by rw [g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx]
-  refine wp_cmpm (a := at' S (Layout.oVar 1 1))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hb₁])
-    (by rw [r₁, w₁, oVar11]; exact in_scr' hw (by omega)) fun s₂ g₂ m₂ r₂ w₂ z₂ c₂ => WP.block_nil ?_
-  obtain ⟨d, hd⟩ : ∃ d, d = (s.mem (at' S (Layout.oDigits + c))).toNat := ⟨_, rfl⟩
-  rw [← hd] at h11₁ k
-  have hd256 : d < 256 := by rw [hd]; exact (s.mem _).isLt
-  rw [m₁, hv1, h11₁] at z₂ c₂
-  have hm₂ : s₂.mem = s.mem := by rw [m₂, m₁]
-  have hg₂ : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s₂.gpr g = s.gpr g :=
-    fun g h1 h2 h3 h4 h5 h6 => by rw [g₂, g₁ _ h1 h2 h3 h5 h6]
-  have hd' : (BitVec.ofNat 64 d).toNat = d := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  have hj' : (BitVec.ofNat 64 j).toNat = j := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  rw [hd', hj'] at c₂
-  rw [cmp_eq (by omega) (by omega)] at z₂
-  refine WP.ite (decide (d = j)) z₂ (fun he => WP.block_nil ?_) (fun he => ?_)
-  · have : ¬ j < d := by have := of_decide_eq_true he; omega
-    exact k s₂ hg₂ (by rw [r₂, r₁]) (by rw [w₂, w₁]) (by simp only [this, ↓reduceIte, hm₂])
-      (by rw [hm₂]; exact Frame.refl _ _)
-  refine WP.ite (decide (d < j)) c₂ (fun hl => WP.block_nil ?_) (fun hl => ?_)
-  · have : ¬ j < d := by have := of_decide_eq_true hl; omega
-    exact k s₂ hg₂ (by rw [r₂, r₁]) (by rw [w₂, w₁]) (by simp only [this, ↓reduceIte, hm₂])
-      (by rw [hm₂]; exact Frame.refl _ _)
-  have hjd : j < d := by
-    have h1 : ¬ d = j := of_decide_eq_false he
-    have h2 : ¬ d < j := of_decide_eq_false hl
-    omega
-  have h := sigLane_ok (is := []) hn hk' (c := c) (by omega) (s := s₂) (by rw [g₂, hb₁]) (by rw [g₂, h10₁])
-    (by rw [hg₂ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h13])
-    (by rw [w₂, w₁]; exact hw) (by rw [r₂, r₁]; exact hsr) hsfit hss hsL (Q := Q) fun s₃ g₃ r₃ w₃ v₃ f₃ =>
-      WP.block_nil (k s₃ (fun g h1 h2 h3 h4 h5 h6 => by rw [g₃ _ h1 h4, hg₂ _ h1 h2 h3 h4 h5 h6])
-        (by rw [r₃, r₂, r₁]) (by rw [w₃, w₂, w₁]) (by simp only [hjd, ↓reduceIte, v₃, hm₂]) (by rw [← hm₂]; exact f₃))
-  rwa [List.append_nil] at h
+  refine WP.seq (chainAt_ok hlen1 hlen hr hvc hw fun s₁ u₁ => ?_)
+  refine WP.seq (rcmp_ok (by omega) hj (by rw [u₁.other _ (by decide), hr.bx]) u₁.gpr (by rw [u₁.mem]; exact hv1)
+    (by rw [u₁.wr]; exact hw) fun s₂ g₂ m₂ r₂ w₂ c₂ => ?_)
+  rw [u₁.mem] at m₂ c₂
+  have hg₂ : ∀ g, g ≠ .rax → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → s₂.gpr g = s.gpr g :=
+    fun g h1 _ h5 h6 => by rw [g₂ _ h1 h6, u₁.other _ h5]
+  refine WP.ite _ c₂ (fun h => ?_) (fun h => WP.block_nil ?_)
+  · have hjd := of_decide_eq_true h
+    have h := sigLane_ok (is := []) hn hk' (c := c) (by omega) (s := s₂)
+      (by rw [hg₂ _ (by decide) (by decide) (by decide) (by decide), hr.di]) (by rw [g₂ _ (by decide) (by decide), u₁.gpr])
+      (by rw [hg₂ _ (by decide) (by decide) (by decide) (by decide), h13])
+      (by rw [w₂, u₁.wr]; exact hw) (by rw [r₂, u₁.rd]; exact hsr) hsfit hss hsL (Q := Q) fun s₃ g₃ r₃ w₃ v₃ f₃ =>
+        WP.block_nil (k s₃ (fun g h1 h4 h5 h6 => by rw [g₃ _ h1 h4, hg₂ _ h1 h4 h5 h6])
+          (by rw [r₃, r₂, u₁.rd]) (by rw [w₃, w₂, u₁.wr]) (by simp only [hjd, ↓reduceIte, v₃, m₂]) (by rw [← m₂]; exact f₃))
+    rwa [List.append_nil] at h
+  · have hjd := of_decide_eq_false h
+    exact k s₂ hg₂ (by rw [r₂, u₁.rd]) (by rw [w₂, u₁.wr]) (by simp only [hjd, ↓reduceIte, m₂])
+      (by rw [m₂]; exact Frame.refl _ _)
 
 /-- The first block of `stepBody`: each lane's hash address the step `j`
 (variable 1). -/
@@ -517,16 +499,10 @@ theorem chFrame_disjV {p : Params} (hn : p.n ≤ 32) {S sp : Addr} {stack : Nat}
 
 /-- The restores of a step: the state after the call `s₂`, and the lanes
 below `K` done. -/
-structure RInv (p : Params) (S sig : Addr) (c₀ : Nat) (cg : Nat → Nat) (j : Nat) (s₂ : State) (K : Nat) (u : State) :
-    Prop where
-  bx : u.gpr .rbx = S
-  r13 : u.gpr .r13 = sig
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → u.gpr g = s₂.gpr g
+structure RInv (p : Params) (S sig : Addr) (cg : Nat → Nat) (j : Nat) (s₂ : State) (K : Nat) (u : State) : Prop where
+  gpr : ∀ g ∈ calleeSaved, u.gpr g = s₂.gpr g
   rd : u.rd = s₂.rd
   wr : u.wr = s₂.wr
-  v0 : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀
-  v1 : u.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j
-  vc : VC S cg u.mem
   frame : Frame ((List.range 4).map fun k => ⟨at' S (Layout.laneA k + p.n + 32), p.n⟩) s₂.mem u.mem
   done : ∀ k < K, bytesAt u.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
     if j < (s₂.mem (at' S (Layout.oDigits + cg k))).toNat then
@@ -534,6 +510,12 @@ structure RInv (p : Params) (S sig : Addr) (c₀ : Nat) (cg : Nat → Nat) (j : 
     else bytesAt s₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n
   todo : ∀ k, K ≤ k → k < 4 →
     bytesAt u.mem (at' S (Layout.laneA k + p.n + 32)) p.n = bytesAt s₂.mem (at' S (Layout.laneA k + p.n + 32)) p.n
+
+/-- The registers a lane of the chains writes, none of them the loop's or callee-saved. -/
+theorem cs_ne {g : Reg} (h : g ∈ calleeSaved) :
+    g ≠ .rax ∧ g ≠ .rdx ∧ g ≠ .rsi ∧ g ≠ .r10 ∧ g ≠ .r11 := by
+  simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- Lane values outside each other, the variables, the digits. -/
 theorem lanesV_disj {p : Params} (hn : p.n ≤ 32) (S : Addr) {o l : Nat} (hol : o + l ≤ 2 ^ 16)
@@ -552,11 +534,11 @@ theorem lanesV_disj {p : Params} (hn : p.n ≤ 32) (S : Addr) {o l : Nat} (hol :
 theorem rstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     {S sig : Addr} {c₀ j K : Nat} {cg : Nat → Nat} {s₂ u : State} (hK : K < 4) (hcg : ∀ k < 4, cg k < p.len)
     (hj : j < 2 ^ 32)
+    (h13 : s₂.gpr .r13 = sig) (hv1 : s₂.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j) (hvc : VC p S c₀ cg s₂.mem)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s₂.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s₂.rd)
     (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    (hu : RInv p S sig c₀ cg j s₂ K u) {rest : Prog isa} {Q : State → Prop}
-    (k : ∀ u', RInv p S sig c₀ cg j s₂ (K + 1) u' → WP isa rest u' Q) :
-    WP isa (.seq (Impl.SlhDsa.X86_64.Verify.restoreLane p K) rest) u Q := by
+    (hu : RInv p S sig cg j s₂ K u) (hr : LaneRegs p.len S c₀ K u) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.restoreLane p) u fun u' => RInv p S sig cg j s₂ (K + 1) u' ∧ LaneRegs p.len S c₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have hv8 : ∀ i, (⟨at' S (Layout.oVar 1 i), 8⟩ : Region).Contains (at' S (Layout.oVar 1 i)) (64 / 8) :=
@@ -565,8 +547,15 @@ theorem rstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
   have hc : cg K < p.len := hcg K hK
   have hcn : cg K * p.n + p.n ≤ p.len * p.n := by
     rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
-  refine WP.seq (restore_ok hn hlen1 hlen hK hc hj hu.bx hu.r13 (hu.vc K hK) hu.v1 (by rw [hu.wr]; exact hw)
-    (by rw [hu.rd]; exact hsr) hsfit hss hsL fun u' g' r' w' v' F' => k u' ?_)
+  have hvc' : VC p S c₀ cg u.mem := hvc.of_frame hlen1 hlen hu.frame
+    (lanesV_disj hn32 S (by omega) fun c _ => Or.inl (by rw [eA]; omega))
+  have hv1' : u.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j := by
+    rw [hu.frame.readW (hv8 1) (lanesV_disj hn32 S (by rw [eV]; omega) fun c _ => Or.inl (by rw [eV, eA]; omega))
+      (by decide), hv1]
+  refine restore_ok hn hlen1 hlen hK hc hj hr ((hu.gpr _ (by decide)).trans h13) (hvc' K hK) hv1' (by rw [hu.wr]; exact hw)
+    (by rw [hu.rd]; exact hsr) hsfit hss hsL fun u' g' r' w' v' F' => ⟨?_, hr.keep
+      (g' _ (by decide) (by decide) (by decide) (by decide)) (g' _ (by decide) (by decide) (by decide) (by decide))
+      (g' _ (by decide) (by decide) (by decide) (by decide))⟩
   have hKd : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ Layout.laneA K + p.n + 32 ∨ Layout.laneA K + 2 * p.n + 32 ≤ o) →
       ∀ r ∈ [(⟨at' S (Layout.laneA K + p.n + 32), p.n⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r :=
     fun h₁ h₂ r hr => by
@@ -584,13 +573,8 @@ theorem rstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
       obtain ⟨c, hc', rfl⟩ := hr
       exact (hss.sub_left (Offset.sub_base sig (by omega))).sub_right (Offset.sub_base S (by rw [eA]; omega)))
       (by omega)
-  refine ⟨by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu.bx],
-    by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu.r13],
-    fun g h1 h2 h3 h4 h5 h6 => by rw [g' _ h1 h2 h3 h4 h5 h6, hu.gpr _ h1 h2 h3 h4 h5 h6],
+  refine ⟨fun g hg => by obtain ⟨h1, _, h3, h4, h5⟩ := cs_ne hg; rw [g' _ h1 h3 h4 h5, hu.gpr _ hg],
     by rw [r', hu.rd], by rw [w', hu.wr],
-    by rw [F'.readW (hv8 0) (hKd (by rw [eV]; omega) (Or.inl (by rw [eV, eA]; omega))) (by decide), hu.v0],
-    by rw [F'.readW (hv8 1) (hKd (by rw [eV]; omega) (Or.inl (by rw [eV, eA]; omega))) (by decide), hu.v1],
-    hu.vc.of_frame F' (hKd (by omega) (Or.inl (by rw [eA]; omega))),
     hu.frame.trans (F'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_map.mpr ⟨K, List.mem_range.mpr hK, rfl⟩, fun _ h => h⟩),
@@ -608,10 +592,10 @@ theorem stepBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {t : State} {S sig : Addr} {idx c₀ j : Nat} {cg : Nat → Nat} {pkSeed a16 : List Byte}
-    (hcg : ∀ k < 4, cg k < p.len) (hj : j < 15)
+    (hc₀ : c₀ < p.len) (hcg : ∀ k < 4, cg k < p.len) (hj : j < 15)
     (hbx : t.gpr .rbx = S) (h13 : t.gpr .r13 = sig)
     (hv0 : t.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
-    (hv1 : t.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j) (hvc : VC S cg t.mem)
+    (hv1 : t.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j) (hvc : VC p S c₀ cg t.mem)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ t.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (t.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (henv : Env p t.mem S pkSeed a16)
     (hfld : ∀ k < 4, bytesAt t.mem (at' S (Layout.laneA k + p.n + 16)) 12 =
@@ -735,20 +719,23 @@ theorem stepBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
       · exact (hss.sub_left hsub).sub_right (Offset.sub_base S (by decide))
       · exact hsb.sub_left hsub
   -- the restores
-  have hvc₂ : VC S cg s₂.mem :=
-    (hvc.of_frame F₁ (D28 (by omega) fun c hc => by rw [eA]; omega)).of_frame F₂
+  have hvc₂ : VC p S c₀ cg s₂.mem :=
+    (hvc.of_frame hlen1 hlen F₁ (D28 (by omega) fun c hc => by rw [eA]; omega)).of_frame hlen1 hlen F₂
       (D2 (by omega) (by omega) fun c hc => by rw [eA]; omega)
-  have hR₀ : RInv p S sig c₀ cg j s₂ 0 s₂ :=
-    ⟨hb₂, by rw [g₂ _ (by decide), g₁ _ (by decide) (by decide), h13], fun _ _ _ _ _ _ _ => rfl, rfl, rfl,
-      hv0₂, hv1₂, hvc₂, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ => rfl⟩
   have hw₂ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₂.wr := by rw [w₂]; exact hw₁
   have hsr₂ : (⟨sig, sL⟩ : Region) ∈ s₂.rd := by rw [r₂, r₁]; exact hsr
-  refine rstep hn hlen1 hlen (by decide) hcg (by omega) hw₂ hsr₂ hsfit hss hsL hR₀ fun u₁ hu₁ => ?_
-  refine rstep hn hlen1 hlen (by decide) hcg (by omega) hw₂ hsr₂ hsfit hss hsL hu₁ fun u₂ hu₂ => ?_
-  refine rstep hn hlen1 hlen (by decide) hcg (by omega) hw₂ hsr₂ hsfit hss hsL hu₂ fun u₃ hu₃ => ?_
-  refine rstep hn hlen1 hlen (by decide) hcg (by omega) hw₂ hsr₂ hsfit hss hsL hu₃ fun u hu => ?_
+  have h13₂ : s₂.gpr .r13 = sig := by rw [g₂ _ (by decide), g₁ _ (by decide) (by decide), h13]
+  refine WP.seq (WP.mono (overLanes_ok hlen1 hlen hc₀ (P := RInv p S sig cg j s₂)
+    (fun _ _ _ g m r w h => ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.frame,
+      by rw [m]; exact h.done, by rw [m]; exact h.todo⟩)
+    (fun _ hK _ hu hr => rstep hn hlen1 hlen hK hcg (by omega) h13₂ hv1₂ hvc₂ hw₂ hsr₂ hsfit hss hsL hu hr) (by decide) hb₂ hv0₂ hw₂
+    ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ => rfl⟩) fun u hu => ?_)
+  have hv0u : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
+    rw [hu.frame.readW (hv8 0) (lanesV_disj hn32 S (by rw [eV]; omega) fun c _ => Or.inl (by rw [eV, eA]; omega)) (by decide), hv0₂]
+  have hv1u : u.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 j := by
+    rw [hu.frame.readW (hv8 1) (lanesV_disj hn32 S (by rw [eV]; omega) fun c _ => Or.inl (by rw [eV, eA]; omega)) (by decide), hv1₂]
   -- `j + 1`
-  have hxv : u.gpr .rbx = S := hu.bx
+  have hxv : u.gpr .rbx = S := (hu.gpr _ (by decide)).trans hb₂
   refine wp_movm (a := at' S (Layout.oVar 1 1)) (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hxv])
     (by rw [hu.rd, hu.wr, w₂, w₁, eV]; exact in_scr' hw (by omega)) fun s₅ u₅ => ?_
   refine wp_addi fun s₆ u₆ => ?_
@@ -758,7 +745,7 @@ theorem stepBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     (by rw [u₆.wr, u₅.wr, hu.wr, w₂, w₁, eV]; exact in_scr hw (by omega)) fun s₇ g₇ m₇ r₇ w₇ => ?_
   refine Levels.wp_cmpi fun s₈ g₈ m₈ r₈ w₈ z₈ => WP.block_nil ?_
   have hrax : s₆.gpr .rax = BitVec.ofNat 64 (j + 1) := by
-    rw [u₆.gpr, u₅.gpr, hu.v1, sx1']; exact (BitVec.ofNat_add j 1).symm
+    rw [u₆.gpr, u₅.gpr, hv1u, sx1']; exact (BitVec.ofNat_add j 1).symm
   have hm₈ : s₈.mem = u.mem.writeW (at' S (Layout.oVar 1 1)) (BitVec.ofNat 64 (j + 1)) := by
     rw [m₈, m₇, hrax, u₆.mem, u₅.mem]
   have F₈ : Frame [⟨at' S (Layout.oVar 1 1), 8⟩] u.mem s₈.mem := by
@@ -768,13 +755,12 @@ theorem stepBody_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
       ∀ r ∈ [(⟨at' S (Layout.oVar 1 1), 8⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     rw [eV]; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  have hne : ∀ r ∈ calleeSaved, r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .rsi ∧ r ≠ .r10 ∧ r ≠ .r11 := by decide
   refine k s₈ (fun r hr => ?_) (by rw [r₈, r₇, u₆.rd, u₅.rd, hu.rd, r₂, r₁])
     (by rw [w₈, w₇, u₆.wr, u₅.wr, hu.wr, w₂, w₁]) ?_ (by rw [hm₈]; exact Mem.readW_writeW_self64 _ _ _) ?_
     (fun k' hk' => ?_) (fun k' hk' => ?_) ?_
-  · obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ := hne r hr
-    rw [g₈, g₇, u₆.other _ h₁, u₅.other _ h₁, hu.gpr _ h₁ h₂ h₃ h₄ h₅ h₆, g₂ r hr, g₁ _ h₁ h₅]
-  · rw [F₈.readW (hv8 0) (D8 (by rw [eV]; omega) (by rw [eV]; omega)) (by decide), hu.v0]
+  · obtain ⟨h₁, _, _, h₅, _⟩ := cs_ne hr
+    rw [g₈, g₇, u₆.other _ h₁, u₅.other _ h₁, hu.gpr _ hr, g₂ r hr, g₁ _ h₁ h₅]
+  · rw [F₈.readW (hv8 0) (D8 (by rw [eV]; omega) (by rw [eV]; omega)) (by decide), hv0u]
   · rw [z₈, g₇, hrax, show BitVec.signExtend 64 (15 : BitVec 32) = BitVec.ofNat 64 15 by decide,
       cmp_eq (by omega) (by omega)]
   · rw [bytesAt_frame F₈ (D8 (by rw [eA]; omega) (by rw [eA]; omega)) (by omega),
@@ -828,10 +814,10 @@ theorem stepLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx c₀ t₀ : Nat} {cg : Nat → Nat} {pkSeed a16 : List Byte}
-    (hcg : ∀ k < 4, cg k < p.len) (ht₀ : t₀ < 15)
+    (hc₀ : c₀ < p.len) (hcg : ∀ k < 4, cg k < p.len) (ht₀ : t₀ < 15)
     (hbx : s.gpr .rbx = S) (h13 : s.gpr .r13 = sig)
     (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
-    (hv1 : s.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 t₀) (hvc : VC S cg s.mem)
+    (hv1 : s.mem.readW (at' S (Layout.oVar 1 1)) 64 = BitVec.ofNat 64 t₀) (hvc : VC p S c₀ cg s.mem)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (s.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (henv : Env p s.mem S pkSeed a16)
     (hfld : ∀ k < 4, bytesAt s.mem (at' S (Layout.laneA k + p.n + 16)) 12 =
@@ -883,8 +869,8 @@ theorem stepLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4I
       fun k hk => by rw [hval k hk]; simp only [runTo, Nat.sub_self, List.range_zero, List.foldl_nil], Frame.refl _ _⟩
   have hsp : t.gpr .rsp = s.gpr .rsp := gt _ hspcs
   have henvt := Env.of_frame hn32 henv (Ft.sub (chFrame_sub p S _ stack)) hstk
-  refine stepBody_ok T ht hn hfam hlen1 hlen hst hs63 (idx := idx) hcg hj (by rw [gt _ hbxcs, hbx])
-    (by rw [gt _ h13cs, h13]) v0t v1t (hvc.of_frame Ft (chFrame_disjV hn32 hstk (by omega) (by omega)))
+  refine stepBody_ok T ht hn hfam hlen1 hlen hst hs63 (idx := idx) hc₀ hcg hj (by rw [gt _ hbxcs, hbx])
+    (by rw [gt _ h13cs, h13]) v0t v1t (hvc.of_frame hlen1 hlen Ft (chFrame_disjV hn32 hstk (by omega) (by omega)))
     (by rw [wt]; exact hw) hS (by rw [hsp]; exact hstk) henvt
     (fun k hk => by rw [ft k hk, hfld k hk]) (by rw [rt]; exact hsr) hsfit hss hsL (by rw [hsp]; exact hsb)
     fun t' g' r' w' v0' v1' z' f' l' F' => ?_
@@ -927,17 +913,12 @@ def initR (p : Params) (S : Addr) : List Region :=
   (List.range 4).map (fun k => ⟨at' S (Layout.laneA k + p.n + 16), 16 + p.n⟩) ++ [⟨at' S (Layout.oVar 1 2), 8⟩]
 
 /-- `chainLanes` after the lanes below `K`. -/
-structure LInv (p : Params) (S sig : Addr) (idx c₀ : Nat) (cg : Nat → Nat) (s₀ : State) (K : Nat) (u : State) :
+structure LInv (p : Params) (S sig : Addr) (idx : Nat) (cg : Nat → Nat) (s₀ : State) (K : Nat) (u : State) :
     Prop where
-  bx : u.gpr .rbx = S
-  r12 : u.gpr .r12 = BitVec.ofNat 64 idx
-  r13 : u.gpr .r13 = sig
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .r10 → g ≠ .r11 → u.gpr g = s₀.gpr g
+  gpr : ∀ g ∈ calleeSaved, u.gpr g = s₀.gpr g
   rd : u.rd = s₀.rd
   wr : u.wr = s₀.wr
-  v0 : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀
   v2 : u.mem.readW (at' S (Layout.oVar 1 2)) 64 = BitVec.ofNat 64 (dmin s₀.mem S cg K)
-  vc : VC S cg u.mem
   frame : Frame (initR p S) s₀.mem u.mem
   done : ∀ k < K, LaneInit p S k idx (cg k)
     (bytesAt s₀.mem (sig + BitVec.ofNat 64 (cg k * p.n)) p.n) u.mem
@@ -961,25 +942,22 @@ theorem lstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
     (hidx : idx < 2 ^ 32)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s₀.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s₀.rd)
     (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    (hu : LInv p S sig idx c₀ cg s₀ K u) {is : List Instr} {Q : State → Prop}
-    (k : ∀ u', LInv p S sig idx c₀ cg s₀ (K + 1) u' → WP isa (.block is) u' Q) :
-    WP isa (.block ((Impl.SlhDsa.X86_64.Verify.chainOf K ++
-      setField .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-      setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-      setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-      Impl.SlhDsa.X86_64.Verify.chainSig p ++
-      Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-      ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-        .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-        .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-        .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) ++ is)) u Q := by
+    (h12 : s₀.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s₀.gpr .r13 = sig) (hvc : VC p S c₀ cg s₀.mem)
+    (hu : LInv p S sig idx cg s₀ K u) (hr : LaneRegs p.len S c₀ K u) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.chainLane p) u fun u' => LInv p S sig idx cg s₀ (K + 1) u' ∧ LaneRegs p.len S c₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have hc : cg K < p.len := hcg K hK
   have hcn : cg K * p.n + p.n ≤ p.len * p.n := by
     rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
-  refine laneInit_ok hn hlen1 hlen hK hc (by have := dmin_le s₀.mem S cg K; omega) hidx hu.bx hu.r12 hu.r13
-    (hu.vc K hK) hu.v2 (by rw [hu.wr]; exact hw) (by rw [hu.rd]; exact hsr) hsfit hss hsL fun u' g' r' w' li v2' F' => k u' ?_
+  have hvc' : VC p S c₀ cg u.mem := hvc.of_frame hlen1 hlen hu.frame
+    (initR_disj hn32 S (by omega) ⟨fun c _ => Or.inl (by rw [eA]; omega), Or.inr (by omega)⟩)
+  refine chainLane_ok hn hlen1 hlen hK hc (by have := dmin_le s₀.mem S cg K; omega) hidx hr
+    ((hu.gpr _ (by decide)).trans h12) ((hu.gpr _ (by decide)).trans h13)
+    (hvc' K hK) hu.v2 (by rw [hu.wr]; exact hw) (by rw [hu.rd]; exact hsr) hsfit hss hsL fun u' g' r' w' li v2' F' => ⟨?_,
+      hr.keep (g' _ (by decide) (by decide) (by decide) (by decide) (by decide))
+        (g' _ (by decide) (by decide) (by decide) (by decide) (by decide))
+        (g' _ (by decide) (by decide) (by decide) (by decide) (by decide))⟩
   have hKd : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 →
       (o + l ≤ Layout.laneA K + p.n + 16 ∨ Layout.laneA K + 2 * p.n + 32 ≤ o) → (o + l ≤ 2592 ∨ 2600 ≤ o) →
       ∀ r ∈ [(⟨at' S (Layout.laneA K + p.n + 16), 16 + p.n⟩ : Region), ⟨at' S (Layout.oVar 1 2), 8⟩],
@@ -1000,15 +978,9 @@ theorem lstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
       · exact (hss.sub_left (Offset.sub_base sig (by omega))).sub_right (Offset.sub_base S (by rw [eA]; omega))
       · exact (hss.sub_left (Offset.sub_base sig (by omega))).sub_right (Offset.sub_base S (by rw [oVar12]; omega)))
       (by omega)
-  refine ⟨by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu.bx],
-    by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu.r12],
-    by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), hu.r13],
-    fun g h1 h2 h3 h4 h5 h6 => by rw [g' _ h1 h2 h3 h4 h5 h6, hu.gpr _ h1 h2 h3 h4 h5 h6],
+  refine ⟨fun g hg => by obtain ⟨h1, h2, h3, h4, h5⟩ := cs_ne hg; rw [g' _ h1 h2 h3 h4 h5, hu.gpr _ hg],
     by rw [r', hu.rd], by rw [w', hu.wr],
-    by rw [F'.readW (Region.contains_self _ _) (hKd (by rw [oVar10]; omega) (Or.inl (by rw [oVar10, eA]; omega))
-      (by rw [oVar10]; omega)) (by decide), hu.v0],
     by rw [v2', hdig]; rfl,
-    hu.vc.of_frame F' (hKd (by omega) (Or.inl (by rw [eA]; omega)) (Or.inr (by omega))),
     hu.frame.trans (F'.sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -1023,143 +995,94 @@ theorem lstep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
       by rw [bytesAt_frame F' (hKd (by rw [eA]; omega) (by rw [eA, eA]; omega) (Or.inr (by rw [eA]; omega)))
         (by omega)]; exact d.value⟩
 
-/-- `chainLanes`: the group's four lanes set up, and their least digit (and
-15) in variable 2. -/
-theorem chainLanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
-    {S sig : Addr} {idx c₀ : Nat} {cg : Nat → Nat} {s : State} (hcg : ∀ k < 4, cg k < p.len) (hidx : idx < 2 ^ 32)
-    (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
-    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀) (hvc : VC S cg s.mem)
-    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd)
-    (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    {Q : State → Prop} (k : ∀ u, LInv p S sig idx c₀ cg s 4 u → Q u) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.chainLanes p)) s Q := by
-  have e : Impl.SlhDsa.X86_64.Verify.chainLanes p =
-      [.mov32 .rax (.imm 15), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.chainOf K ++
-        setField .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-        Impl.SlhDsa.X86_64.Verify.chainSig p ++
-        Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-        ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-          .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-          .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-          .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) 0 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.chainOf K ++
-        setField .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-        Impl.SlhDsa.X86_64.Verify.chainSig p ++
-        Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-        ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-          .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-          .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-          .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) 1 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.chainOf K ++
-        setField .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-        Impl.SlhDsa.X86_64.Verify.chainSig p ++
-        Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-        ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-          .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-          .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-          .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) 2 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.chainOf K ++
-        setField .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 16) 0 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 20) .r12 ++
-        setFieldR .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).adrsOff + 24) .r10 ++
-        Impl.SlhDsa.X86_64.Verify.chainSig p ++
-        Impl.SlhDsa.X86_64.copyWords .rbx (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rsi 0 (p.n / 8) ++
-        ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .sub .rax (.reg .r11), .shift .shr .rax 63,
-          .mov32 .rdx (.imm 0), .alu .sub .rdx (.reg .rax), .mov .rax (.reg .r11),
-          .alu .xor .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 2)), .alu .and .rax (.reg .rdx),
-          .alu .xor .rax (.reg .r11), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax] : List Instr)) 3 ++ [])))) := by
-    simp only [Impl.SlhDsa.X86_64.Verify.chainLanes, List.range, List.range.loop, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
-  rw [e]
+/-- What keeps `LInv`. -/
+theorem LInv.same {p : Params} {S sig : Addr} {idx K : Nat} {cg : Nat → Nat} {s₀ u u' : State} (h : LInv p S sig idx cg s₀ K u)
+    (g : ∀ x ∈ calleeSaved, u'.gpr x = u.gpr x) (m : u'.mem = u.mem) (r : u'.rd = u.rd) (w : u'.wr = u.wr) :
+    LInv p S sig idx cg s₀ K u' :=
+  ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.v2, by rw [m]; exact h.frame,
+    by rw [m]; exact h.done⟩
+
+/-- The first block of `chainLanes`: 15 to variable 2. -/
+theorem lanes0_ok {p : Params} (hn : p.n ≤ 32) {S sig : Addr} {idx c₀ : Nat} {cg : Nat → Nat} {s : State}
+    (hbx : s.gpr .rbx = S) (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
+    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {Q : State → Prop}
+    (k : ∀ u, LInv p S sig idx cg s 0 u → u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ → Q u) :
+    WP isa (.block [.mov32 .rax (.imm 15), .store (Impl.SlhDsa.X86_64.Verify.xv 2) .rax]) s Q := by
   refine wp_mov32i fun s₁ u₁ => Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 1 2))
     (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₁.other _ (by decide), hbx])
-    (by rw [u₁.wr, oVar12]; exact in_scr hw (by omega)) fun s₂ g₂ m₂ r₂ w₂ => ?_
+    (by rw [u₁.wr, oVar12]; exact in_scr hw (by omega)) fun s₂ g₂ m₂ r₂ w₂ => WP.block_nil ?_
   have hm₂ : s₂.mem = s.mem.writeW (at' S (Layout.oVar 1 2)) (BitVec.ofNat 64 15) := by
     rw [m₂, u₁.gpr, u₁.mem]; rfl
   have F₂ : Frame (initR p S) s.mem s₂.mem := by
     rw [hm₂]; exact (frame_writeW _ _ _).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), fun _ h => h⟩
-  have hL₀ : LInv p S sig idx c₀ cg s 0 s₂ := by
-    refine ⟨by rw [g₂, u₁.other _ (by decide), hbx], by rw [g₂, u₁.other _ (by decide), h12],
-      by rw [g₂, u₁.other _ (by decide), h13], fun g h1 _ _ _ _ _ => by rw [g₂, u₁.other _ h1], by rw [r₂, u₁.rd],
-      by rw [w₂, u₁.wr], ?_, by rw [hm₂, Mem.readW_writeW_self64]; rfl,
-      hvc.of_frame F₂ (initR_disj (by omega_using [hn]) S (by omega)
-        ⟨fun c hc => Or.inl (by simp only [Layout.laneA, Layout.oA, Layout.strideA]; omega), Or.inr (by omega)⟩),
-      F₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  have hv0₂ : s₂.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
     rw [hm₂, Mem.readW_writeW_sep (by
       rw [oVar10, oVar12]
       exact Offset.sep S (Or.inl (by decide)) (by decide) (by decide)) (by decide), hv0]
-  refine lstep hn hlen1 hlen (by decide) hcg hidx hw hsr hsfit hss hsL hL₀ fun u₁ hu₁ => ?_
-  refine lstep hn hlen1 hlen (by decide) hcg hidx hw hsr hsfit hss hsL hu₁ fun u₂ hu₂ => ?_
-  refine lstep hn hlen1 hlen (by decide) hcg hidx hw hsr hsfit hss hsL hu₂ fun u₃ hu₃ => ?_
-  exact lstep hn hlen1 hlen (by decide) hcg hidx hw hsr hsfit hss hsL hu₃ fun u hu => WP.block_nil (k u hu)
+  exact k s₂ ⟨fun g hg => by rw [g₂, u₁.other _ (cs_ne hg).1], by rw [r₂, u₁.rd], by rw [w₂, u₁.wr],
+    by rw [hm₂, Mem.readW_writeW_self64]; rfl, F₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩ hv0₂
+
+/-- `chainLanes`: the group's four lanes set up, and their least digit (and
+15) in variable 2. -/
+theorem chainLanes_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
+    {S sig : Addr} {idx c₀ : Nat} {cg : Nat → Nat} {s : State} (hc₀ : c₀ < p.len) (hcg : ∀ k < 4, cg k < p.len) (hidx : idx < 2 ^ 32)
+    (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
+    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀) (hvc : VC p S c₀ cg s.mem)
+    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd)
+    (hsfit : sig.toNat + sL ≤ 2 ^ 64) (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
+    {Q : State → Prop} (k : ∀ u, LInv p S sig idx cg s 4 u → Q u) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.chainLanes p) s Q := by
+  refine WP.seq (lanes0_ok (p := p) (sig := sig) (idx := idx) (cg := cg) (by omega_using [hn]) hbx hv0 hw fun s₂ h₂ hv0₂ => ?_)
+  exact WP.mono (overLanes_ok hlen1 hlen hc₀ (P := LInv p S sig idx cg s) (fun _ _ _ g m r w h => h.same g m r w)
+    (fun _ hK _ hu hr => lstep hn hlen1 hlen hK hcg hidx hw hsr hsfit hss hsL h12 h13 hvc hu hr) (by decide)
+    ((h₂.gpr _ (by decide)).trans hbx) hv0₂ (by rw [h₂.wr]; exact hw) h₂) k
 
 /-- Lane `k`'s end copied to chain `c`'s place in lane 0 of `B`'s message. -/
 theorem endLane_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
-    {k' c : Nat} (hk' : k' < 4) (hcl : c < p.len) {s : State} {S : Addr} {is : List Instr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (hvc : s.mem.readW (at' S (Layout.oVar 1 (4 + k'))) 64 = BitVec.ofNat 64 c)
+    {k' c c₀ : Nat} (hk' : k' < 4) (hcl : c < p.len) {s : State} {S : Addr} {Q : State → Prop}
+    (hr : LaneRegs p.len S c₀ k' s) (hvc : permAt s.mem S (tOf p.len c₀ k') = c)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
-    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → g ≠ .r11 → s'.gpr g = s.gpr g) →
+    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .r10 → s'.gpr g = s.gpr g) →
       s'.rd = s.rd → s'.wr = s.wr →
       bytesAt s'.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
         bytesAt s.mem (at' S (Layout.laneA k' + p.n + 32)) p.n →
       Frame [⟨at' S (Layout.laneB 0 + p.n + 32 + c * p.n), p.n⟩] s.mem s'.mem →
-      WP isa (.block is) s' Q) :
-    WP isa (.block ((Impl.SlhDsa.X86_64.Verify.chainOf k' ++ ([.mov .rdx (.reg .r10)] : List Instr) ++
-      Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++ ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-      Impl.SlhDsa.X86_64.copyWords .rdx (Layout.laneB 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rbx
-        (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8)) ++ is)) s Q := by
+      Q s') :
+    WP isa (Impl.SlhDsa.X86_64.Verify.endLane p) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have e8 : 8 * (p.n / 8) = p.n := by omega_using [hn]
   have hmsg : (Impl.SlhDsa.X86_64.Shake.layout p).msgOff = p.n + 32 := rfl
-  have eA : Layout.laneA k' = 3296 + 128 * k' := rfl
+  have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have eB : Layout.laneB 0 = 3808 := rfl
   have hsB : Layout.strideB = 2208 := rfl
+  unfold Impl.SlhDsa.X86_64.Verify.endLane
   rw [hmsg]
   have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcl
-  simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine chainOf_ok hlen hk' hcl hbx hvc hw fun s₁ g₁ m₁ r₁ w₁ h10₁ _ => ?_
-  refine wp_mov fun s₂ u₂ => Levels.mulN_ok hn (r := .rdx) (tmp := .rcx) (by decide) fun s₃ h₃ g₃ m₃ r₃ w₃ => ?_
-  refine Levels.wp_add fun s₄ u₄ => WP.block_append ?_
-  have hb₄ : s₄.gpr .rbx = S := by
-    rw [u₄.other _ (by decide), g₃ _ (by decide) (by decide), u₂.other _ (by decide),
-      g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx]
+  refine WP.seq (chainAt_ok hlen1 hlen hr hvc hw fun s₁ u₁ => ?_)
+  refine wp_imul3 fun s₃ u₃ => Levels.wp_add fun s₄ u₄ => ?_
+  have hb₄ : s₄.gpr .rdi = S + BitVec.ofNat 64 (128 * k') := by
+    rw [u₄.other _ (by decide), u₃.other _ (by decide), u₁.other _ (by decide), hr.di]
   have hdx : s₄.gpr .rdx = S + BitVec.ofNat 64 (c * p.n) := by
-    rw [u₄.gpr, h₃, u₂.gpr, h10₁, g₃ _ (by decide) (by decide), u₂.other _ (by decide),
-      g₁ _ (by decide) (by decide) (by decide) (by decide) (by decide), hbx, BitVec.add_comm, ← BitVec.ofNat_mul]
-  have hm₄ : s₄.mem = s.mem := by rw [u₄.mem, m₃, u₂.mem, m₁]
-  have hw₄ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₄.wr := by rw [u₄.wr, w₃, u₂.wr, w₁]; exact hw
-  refine WP.mono (Levels.copy_ok (S := S) (t := .rdx) (sr := .rbx) (by decide) (by decide) (a := c * p.n) (b := 0)
-    (d₁ := Layout.laneA k' + (p.n + 32)) (d₂ := Layout.laneB 0 + (p.n + 32)) (p.n / 8) s₄ hdx
-    (by rw [hb₄]; exact Levels.scr0 S) hw₄ (by omega) (by rw [eB]; omega) (by rw [eA, eB]; omega))
+    rw [u₄.gpr, u₃.gpr, u₁.gpr, u₃.other _ (by decide), u₁.other _ (by decide), hr.bx, mul_n hn32, BitVec.add_comm]
+  have hm₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₁.mem]
+  have hw₄ : (⟨S, 2 ^ 16⟩ : Region) ∈ s₄.wr := by rw [u₄.wr, u₃.wr, u₁.wr]; exact hw
+  refine WP.mono (Levels.copy_ok (S := S) (t := .rdx) (sr := .rdi) (by decide) (by decide) (a := c * p.n) (b := 128 * k')
+    (d₁ := Layout.laneA 0 + (p.n + 32)) (d₂ := Layout.laneB 0 + (p.n + 32)) (p.n / 8) s₄ hdx
+    hb₄ hw₄ (by rw [eA]; omega) (by rw [eB]; omega) (by rw [eA, eB]; omega))
     fun s₅ ⟨g₅, r₅, w₅, c₅, f₅⟩ => ?_
   have ea : at' S (Layout.laneB 0 + p.n + 32 + c * p.n) = S + BitVec.ofNat 64 (c * p.n + (Layout.laneB 0 + (p.n + 32))) := by
     rw [at']; congr 2; omega
-  refine k s₅ (fun g h1 h2 h3 h4 h5 => ?_) (by rw [r₅, u₄.rd, r₃, u₂.rd, r₁]) (by rw [w₅, u₄.wr, w₃, u₂.wr, w₁])
+  refine k s₅ (fun g h1 h3 h4 => ?_) (by rw [r₅, u₄.rd, u₃.rd, u₁.rd]) (by rw [w₅, u₄.wr, u₃.wr, u₁.wr])
     ?_ (by rw [ea, ← hm₄]; rw [e8] at f₅; exact f₅)
-  · rw [g₅ _ h1, u₄.other _ h3, g₃ _ h3 h2, u₂.other _ h3, g₁ _ h1 h2 h3 h4 h5]
+  · rw [g₅ _ h1, u₄.other _ h3, u₃.other _ h3, u₁.other _ h4]
   · simp only [bytesAt]
     refine List.map_congr_left fun i hi => ?_
     have hi' := List.mem_range.mp hi
-    rw [ea, add_add, c₅ i (by omega), hm₄, at', Nat.zero_add, add_add,
-      show Layout.laneA k' + (p.n + 32) + i = Layout.laneA k' + p.n + 32 + i by omega]
-
-/-- `cmp r64, imm32`, setting ZF and CF. -/
-theorem wp_cmpi_cf {d : Reg} {v : BitVec 32} {s : State} {is : List Instr} {Q : State → Prop}
-    (k : ∀ s', s'.gpr = s.gpr → s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      s'.zf = some (s.gpr d - v.signExtend 64 == 0) →
-      s'.cf = some (decide ((s.gpr d).toNat < (v.signExtend 64).toNat)) → WP isa (.block is) s' Q) :
-    WP isa (.block (.alu .cmp d (.imm v) :: is)) s Q :=
-  Proof.Sha3.X86_64.WP.cons rfl (k _ rfl rfl rfl rfl rfl rfl)
+    rw [ea, add_add, c₅ i (by omega), hm₄, at', add_add,
+      show 128 * k' + (Layout.laneA 0 + (p.n + 32)) + i = Layout.laneA k' + p.n + 32 + i by rw [eA, eA]; omega]
 
 /-- Chunks `c` and `c'` of `n` bytes, at `o`, apart. -/
 theorem chunk_disj (S : Addr) {o n c c' : Nat} (h : c ≠ c') (hb : o + 128 * n ≤ 2 ^ 16) (hc : c < 128) (hc' : c' < 128) :
@@ -1173,13 +1096,11 @@ theorem chunk_disj (S : Addr) {o n c c' : Nat} (h : c ≠ c') (hb : o + 128 * n 
     exact Offset.disjoint S (by omega) (by omega) (by omega)
 
 /-- The ends of a group after the lanes below `K`. -/
-structure EInv (p : Params) (S : Addr) (c₀ : Nat) (cg : Nat → Nat) (u₀ : State) (V : Nat → List Byte) (K : Nat)
+structure EInv (p : Params) (S : Addr) (cg : Nat → Nat) (u₀ : State) (V : Nat → List Byte) (K : Nat)
     (u : State) : Prop where
-  bx : u.gpr .rbx = S
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → g ≠ .r11 → u.gpr g = u₀.gpr g
+  gpr : ∀ g ∈ calleeSaved, u.gpr g = u₀.gpr g
   rd : u.rd = u₀.rd
   wr : u.wr = u₀.wr
-  v0 : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀
   frame : Frame [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩] u₀.mem u.mem
   ends : ∀ c < p.len, bytesAt u.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
     if c ∈ (List.range K).map cg then V c else bytesAt u₀.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n
@@ -1192,26 +1113,23 @@ theorem mem_map_range_succ {cg : Nat → Nat} {K c : Nat} :
 theorem estep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
     {S : Addr} {c₀ K : Nat} {cg : Nat → Nat} {u₀ u : State} {V : Nat → List Byte} (hK : K < 4)
-    (hcg : ∀ k < 4, cg k < p.len) (hvc : VC S cg u₀.mem) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr)
+    (hcg : ∀ k < 4, cg k < p.len) (hvc : VC p S c₀ cg u₀.mem) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr)
     (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (cg k))
-    (hu : EInv p S c₀ cg u₀ V K u) {is : List Instr} {Q : State → Prop}
-    (k : ∀ u', EInv p S c₀ cg u₀ V (K + 1) u' → WP isa (.block is) u' Q) :
-    WP isa (.block ((Impl.SlhDsa.X86_64.Verify.chainOf K ++ ([.mov .rdx (.reg .r10)] : List Instr) ++
-      Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++ ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-      Impl.SlhDsa.X86_64.copyWords .rdx (Layout.laneB 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rbx
-        (Layout.laneA K + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8)) ++ is)) u Q := by
+    (hu : EInv p S cg u₀ V K u) (hr : LaneRegs p.len S c₀ K u) :
+    WP isa (Impl.SlhDsa.X86_64.Verify.endLane p) u fun u' => EInv p S cg u₀ V (K + 1) u' ∧ LaneRegs p.len S c₀ K u' := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have eB : Layout.laneB 0 = 3808 := rfl
   have hsB : Layout.strideB = 2208 := rfl
   have h128 : 128 * p.n ≤ 4096 := by omega
-  have hvc' : VC S cg u.mem := hvc.of_frame hu.frame fun r hr => by
+  have hvc' : VC p S c₀ cg u.mem := hvc.of_frame hlen1 hlen hu.frame fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     rw [eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
   obtain ⟨c, hc⟩ : ∃ c, c = cg K := ⟨_, rfl⟩
   have hcl : c < p.len := by rw [hc]; exact hcg K hK
-  refine endLane_ok hn hlen1 hlen hlB hK hcl hu.bx (by rw [hc]; exact hvc' K hK) (by rw [hu.wr]; exact hw)
-    fun u' g' r' w' e' F' => k u' ?_
+  refine endLane_ok hn hlen1 hlen hlB hK hcl hr (by rw [hc]; exact hvc' K hK) (by rw [hu.wr]; exact hw)
+    fun u' g' r' w' e' F' => ⟨?_, hr.keep (g' _ (by decide) (by decide) (by decide)) (g' _ (by decide) (by decide) (by decide))
+      (g' _ (by decide) (by decide) (by decide))⟩
   have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hcl
   have hln : p.len * p.n ≤ 128 * p.n := Nat.mul_le_mul_right _ hlen
   -- lane `K`'s value, as it was
@@ -1219,12 +1137,8 @@ theorem estep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
     rw [bytesAt_frame hu.frame (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [eA, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)) (by omega), hval K hK, hc]
-  refine ⟨by rw [g' _ (by decide) (by decide) (by decide) (by decide) (by decide), hu.bx],
-    fun g h1 h2 h3 h4 h5 => by rw [g' _ h1 h2 h3 h4 h5, hu.gpr _ h1 h2 h3 h4 h5], by rw [r', hu.rd], by rw [w', hu.wr],
-    by
-      rw [F'.readW (Region.contains_self _ _) (fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr
-        rw [oVar10, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)) (by decide), hu.v0],
+  refine ⟨fun g hg => by obtain ⟨h1, h2, _, h4, _⟩ := cs_ne hg; rw [g' _ h1 h2 h4, hu.gpr _ hg],
+    by rw [r', hu.rd], by rw [w', hu.wr],
     hu.frame.trans (F'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Offset.sub S (by omega) (by omega)⟩),
@@ -1239,58 +1153,57 @@ theorem estep {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 
     · rw [ite_eq_left h1, ite_eq_left (mem_map_range_succ.mpr (Or.inl h1))]
     · rw [ite_eq_right h1, ite_eq_right fun h => (mem_map_range_succ.mp h).elim h1 fun h' => he (by rw [h', hc])]
 
-/-- The ends of a group (the last block of `chainGroup`): each lane's value
+/-- The ends of a group (the last part of `chainGroup`): each lane's value
 to its chain's place in lane 0 of `B`'s message; then `c₀ + 4` in variable
 0, CF set while below `len`. -/
 theorem ends_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
     {S : Addr} {c₀ : Nat} {cg : Nat → Nat} {u₀ : State} {V : Nat → List Byte} (hc₀ : c₀ < p.len)
-    (hcg : ∀ k < 4, cg k < p.len) (hvc : VC S cg u₀.mem)
+    (hcg : ∀ k < 4, cg k < p.len) (hvc : VC p S c₀ cg u₀.mem)
     (hbx : u₀.gpr .rbx = S) (hv0 : u₀.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ u₀.wr)
     (hval : ∀ k < 4, bytesAt u₀.mem (at' S (Layout.laneA k + p.n + 32)) p.n = V (cg k))
     {Q : State → Prop}
-    (k : ∀ u, (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → g ≠ .r11 → u.gpr g = u₀.gpr g) →
+    (k : ∀ u, (∀ g ∈ calleeSaved, u.gpr g = u₀.gpr g) →
       u.rd = u₀.rd → u.wr = u₀.wr →
       u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 (c₀ + 4) →
       u.cf = some (decide (c₀ + 4 < p.len)) →
       (∀ c < p.len, bytesAt u.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
         if c ∈ (List.range 4).map cg then V c else bytesAt u₀.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n) →
       Frame [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S (Layout.oVar 1 0), 8⟩] u₀.mem u.mem → Q u) :
-    WP isa (.block ((List.range 4).flatMap (fun k' => Impl.SlhDsa.X86_64.Verify.chainOf k' ++
-        ([.mov .rdx (.reg .r10)] : List Instr) ++ Impl.SlhDsa.X86_64.Wots.mulN p.n .rdx .rcx ++ ([.alu .add .rdx (.reg .rbx)] : List Instr) ++
-        Impl.SlhDsa.X86_64.copyWords .rdx (Layout.laneB 0 + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) .rbx
-          (Layout.laneA k' + (Impl.SlhDsa.X86_64.Shake.layout p).msgOff) (p.n / 8)) ++
-      ([.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 0)), .alu .add .rax (.imm 4), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax,
-        .alu .cmp .rax (.imm (BitVec.ofNat 32 p.len))] : List Instr))) u₀ Q := by
+    WP isa (.seq (Impl.SlhDsa.X86_64.Verify.overLanes p.len (Impl.SlhDsa.X86_64.Verify.xv 0) (Impl.SlhDsa.X86_64.Verify.endLane p))
+      (.block [.mov .rax (.mem (Impl.SlhDsa.X86_64.Verify.xv 0)), .alu .add .rax (.imm 4), .store (Impl.SlhDsa.X86_64.Verify.xv 0) .rax,
+        .alu .cmp .rax (.imm (BitVec.ofNat 32 p.len))])) u₀ Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
-  rw [List.range_succ, List.range_succ, List.range_succ, List.range_succ, List.range_zero, List.nil_append,
-    List.flatMap_append, List.flatMap_append, List.flatMap_append, List.flatMap_singleton, List.flatMap_singleton,
-    List.flatMap_singleton, List.flatMap_singleton, List.append_assoc, List.append_assoc, List.append_assoc]
-  have hE₀ : EInv p S c₀ cg u₀ V 0 u₀ := ⟨hbx, fun _ _ _ _ _ _ => rfl, rfl, rfl, hv0, Frame.refl _ _,
-    fun c _ => by rw [ite_eq_right (by simp)]⟩
-  refine estep hn hlen1 hlen hlB (by decide) hcg hvc hw hval hE₀ fun u₁ hu₁ => ?_
-  refine estep hn hlen1 hlen hlB (by decide) hcg hvc hw hval hu₁ fun u₂ hu₂ => ?_
-  refine estep hn hlen1 hlen hlB (by decide) hcg hvc hw hval hu₂ fun u₃ hu₃ => ?_
-  refine estep hn hlen1 hlen hlB (by decide) hcg hvc hw hval hu₃ fun u hu => ?_
+  have eB : Layout.laneB 0 = 3808 := rfl
+  refine WP.seq (WP.mono (overLanes_ok hlen1 hlen hc₀ (P := EInv p S cg u₀ V)
+    (fun _ _ _ g m r w h => ⟨fun x hx => (g x hx).trans (h.gpr x hx), r.trans h.rd, w.trans h.wr, by rw [m]; exact h.frame,
+      by rw [m]; exact h.ends⟩)
+    (fun _ hK _ hu hr => estep hn hlen1 hlen hlB hK hcg hvc hw hval hu hr) (by decide) hbx hv0 hw
+    ⟨fun _ _ => rfl, rfl, rfl, Frame.refl _ _, fun c _ => by rw [ite_eq_right (by simp)]⟩) fun u hu => ?_)
+  have hbu : u.gpr .rbx = S := (hu.gpr _ (by decide)).trans hbx
+  have hln' : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
+  have hv0u : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
+    rw [hu.frame.readW (Region.contains_self _ _) (fun r hr => by
+      simp only [List.mem_singleton] at hr; subst hr
+      rw [oVar10, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)) (by decide), hv0]
   -- `c₀ + 4`
-  refine wp_movm (a := at' S (Layout.oVar 1 0)) (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hu.bx])
+  refine wp_movm (a := at' S (Layout.oVar 1 0)) (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hbu])
     (by rw [hu.rd, hu.wr, oVar10]; exact in_scr' hw (by omega)) fun s₅ u₅ => ?_
   refine wp_addi fun s₆ u₆ => ?_
   refine Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 1 0))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₆.other _ (by decide), u₅.other _ (by decide), hu.bx])
+    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₆.other _ (by decide), u₅.other _ (by decide), hbu])
     (by rw [u₆.wr, u₅.wr, hu.wr, oVar10]; exact in_scr hw (by omega)) fun s₇ g₇ m₇ r₇ w₇ => ?_
   refine wp_cmpi_cf fun s₈ g₈ m₈ r₈ w₈ _ c₈ => WP.block_nil ?_
   have hrax : s₆.gpr .rax = BitVec.ofNat 64 (c₀ + 4) := by
-    rw [u₆.gpr, u₅.gpr, hu.v0, show BitVec.signExtend 64 (4 : BitVec 32) = BitVec.ofNat 64 4 by decide]
+    rw [u₆.gpr, u₅.gpr, hv0u, show BitVec.signExtend 64 (4 : BitVec 32) = BitVec.ofNat 64 4 by decide]
     exact (BitVec.ofNat_add c₀ 4).symm
   have hm₈ : s₈.mem = u.mem.writeW (at' S (Layout.oVar 1 0)) (BitVec.ofNat 64 (c₀ + 4)) := by
     rw [m₈, m₇, hrax, u₆.mem, u₅.mem]
   have F₈ : Frame [⟨at' S (Layout.oVar 1 0), 8⟩] u.mem s₈.mem := by
     rw [hm₈]; exact (frame_writeW _ _ _).sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, List.mem_singleton_self _, fun _ h => h⟩
-  have eB : Layout.laneB 0 = 3808 := rfl
-  refine k s₈ (fun g h1 h2 h3 h4 h5 => by rw [g₈, g₇, u₆.other _ h1, u₅.other _ h1, hu.gpr _ h1 h2 h3 h4 h5])
+  refine k s₈ (fun g hg => by rw [g₈, g₇, u₆.other _ (cs_ne hg).1, u₅.other _ (cs_ne hg).1, hu.gpr _ hg])
     (by rw [r₈, r₇, u₆.rd, u₅.rd, hu.rd]) (by rw [w₈, w₇, u₆.wr, u₅.wr, hu.wr])
     (by rw [hm₈]; exact Mem.readW_writeW_self64 _ _ _) ?_ (fun c hc => ?_) ?_
   · rw [c₈, g₇, hrax, sx_ofNat (by omega)]
@@ -1306,141 +1219,6 @@ theorem ends_ok {p : Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hlen1 : 
     · simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), fun _ h => h⟩
 
-/-- Lane `k`'s place in the table, `min(c₀ + k, len - 1)` for `c₀` in
-variable 0, in `r10`. -/
-theorem placeOf_ok {p : Params} (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128) {k' c₀ : Nat} (hk : c₀ + k' < 2 ^ 31)
-    {s : State} {S : Addr} {is : List Instr} {Q : State → Prop}
-    (hbx : s.gpr .rbx = S) (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
-    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
-    (k : ∀ s', (∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → s'.gpr g = s.gpr g) →
-      s'.mem = s.mem → s'.rd = s.rd → s'.wr = s.wr →
-      s'.gpr .r10 = BitVec.ofNat 64 (min (c₀ + k') (p.len - 1)) → WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.placeOf p k' ++ is)) s Q := by
-  simp only [Impl.SlhDsa.X86_64.Verify.placeOf, List.cons_append, List.nil_append]
-  refine wp_movm (a := at' S (Layout.oVar 1 0))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hbx])
-    (by rw [oVar10]; exact in_scr' hw (by omega)) fun s₁ u₁ => ?_
-  refine wp_addi fun s₂ u₂ => wp_mov32i fun s₃ u₃ => wp_sub fun s₄ u₄ => ?_
-  refine wp_shri (by decide) (by decide) fun s₅ u₅ => wp_mov fun s₆ u₆ => wp_subi fun s₇ u₇ _ => ?_
-  refine wp_mov32i fun s₈ u₈ => wp_sub fun s₉ u₉ => wp_and fun s₁₀ u₁₀ => wp_sub fun s₁₁ u₁₁ => ?_
-  have hx : s₂.gpr .r10 = BitVec.ofNat 64 (c₀ + k') := by
-    rw [u₂.gpr, u₁.gpr, hv0, sx_ofNat (by omega)]; exact (BitVec.ofNat_add _ _).symm
-  have hx₅ : s₅.gpr .r10 = BitVec.ofNat 64 (c₀ + k') := by
-    rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), hx]
-  have ha₅ : s₅.gpr .rax = (BitVec.ofNat 64 (p.len - 1) - BitVec.ofNat 64 (c₀ + k')) >>> 63 := by
-    rw [u₅.gpr, u₄.gpr, u₃.gpr, u₃.other _ (by decide), hx, setw_ofNat32 (by omega)]
-  have hc₉ : s₉.gpr .rcx = BitVec.ofNat 64 (c₀ + k') - BitVec.ofNat 64 (p.len - 1) := by
-    rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.gpr, u₆.gpr, hx₅, sx_ofNat (by omega)]
-  have hd₉ : s₉.gpr .rdx = 0 - (BitVec.ofNat 64 (p.len - 1) - BitVec.ofNat 64 (c₀ + k')) >>> 63 := by
-    rw [u₉.gpr, u₈.gpr, u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), ha₅]; rfl
-  have h10 : s₁₁.gpr .r10 = BitVec.ofNat 64 (min (c₀ + k') (p.len - 1)) := by
-    rw [u₁₁.gpr, u₁₀.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
-      u₇.other _ (by decide), u₆.other _ (by decide), hx₅, hc₉, hd₉]
-    exact clamp_eq (by omega) (by omega)
-  have hm : s₁₁.mem = s.mem := by
-    rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  have hrd : s₁₁.rd = s.rd := by
-    rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
-  have hwr : s₁₁.wr = s.wr := by
-    rw [u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
-  refine k s₁₁ (fun g h1 h2 h3 h4 => ?_) hm hrd hwr h10
-  rw [u₁₁.other _ h4, u₁₀.other _ h2, u₉.other _ h3, u₈.other _ h3, u₇.other _ h2,
-    u₆.other _ h2, u₅.other _ h1, u₄.other _ h1, u₃.other _ h1, u₂.other _ h4, u₁.other _ h4]
-
-/-- Entry `i` of the table of chains. -/
-def permAt (m : Mem) (S : Addr) (i : Nat) : Nat := (m (at' S (Impl.SlhDsa.X86_64.Verify.oPerm + i))).toNat
-
-theorem oPerm_eq : Impl.SlhDsa.X86_64.Verify.oPerm = 3040 := rfl
-
-/-- `groupChains` after the lanes below `K`. -/
-structure CInv (p : Params) (S : Addr) (c₀ : Nat) (s₀ : State) (K : Nat) (u : State) : Prop where
-  bx : u.gpr .rbx = S
-  gpr : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .r10 → u.gpr g = s₀.gpr g
-  rd : u.rd = s₀.rd
-  wr : u.wr = s₀.wr
-  frame : Frame [⟨at' S 2608, 32⟩] s₀.mem u.mem
-  done : ∀ k < K, u.mem.readW (at' S (Layout.oVar 1 (4 + k))) 64 =
-    BitVec.ofNat 64 (permAt s₀.mem S (min (c₀ + k) (p.len - 1)))
-
-/-- One lane of `groupChains`: the table's entry at its place to its variable. -/
-theorem cstep {p : Params} (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128) {S : Addr} {c₀ K : Nat} {s₀ u : State}
-    (hK : K < 4) (hc₀ : c₀ + 4 < 2 ^ 31) (hv0 : s₀.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
-    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s₀.wr) (hu : CInv p S c₀ s₀ K u) {is : List Instr} {Q : State → Prop}
-    (k : ∀ u', CInv p S c₀ s₀ (K + 1) u' → WP isa (.block is) u' Q) :
-    WP isa (.block ((Impl.SlhDsa.X86_64.Verify.placeOf p K ++
-      ([.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) },
-        .store (Impl.SlhDsa.X86_64.Verify.xv (4 + K)) .r10] : List Instr)) ++ is)) u Q := by
-  have hw' : (⟨S, 2 ^ 16⟩ : Region) ∈ u.wr := by rw [hu.wr]; exact hw
-  have hD : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 2608 ∨ 2640 ≤ o) →
-      ∀ r ∈ [(⟨at' S 2608, 32⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  have hv0u : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
-    rw [hu.frame.readW (Region.contains_self _ _) (hD (by rw [oVar10]; omega) (by rw [oVar10]; omega)) (by decide), hv0]
-  simp only [List.append_assoc]
-  refine placeOf_ok hlen1 hlen (by omega) hu.bx hv0u hw' fun s₁ g₁ m₁ r₁ w₁ h10₁ => ?_
-  have hb₁ : s₁.gpr .rbx = S := by rw [g₁ _ (by decide) (by decide) (by decide) (by decide), hu.bx]
-  obtain ⟨i, hi⟩ : ∃ i, i = min (c₀ + K) (p.len - 1) := ⟨_, rfl⟩
-  rw [← hi] at h10₁
-  have hil : i < p.len := by omega
-  have hea : s₁.ea { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) } =
-      at' S (Impl.SlhDsa.X86_64.Verify.oPerm + i) := by
-    simp only [State.ea, hb₁, h10₁, BitVec.mul_one, BitVec.ofInt_natCast]
-    rw [at', BitVec.add_assoc, BitVec.ofNat_add_ofNat, Nat.add_comm]
-  refine wp_movzx8 hea (by rw [r₁, w₁]; exact in_scr' hw' (by rw [oPerm_eq]; omega)) fun s₂ u₂ => ?_
-  have hb₂ : s₂.gpr .rbx = S := by rw [u₂.other _ (by decide), hb₁]
-  refine Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 1 (4 + K)))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hb₂])
-    (by rw [u₂.wr, w₁, oVar14]; exact in_scr hw' (by omega)) fun s₃ g₃ m₃ r₃ w₃ => k s₃ ?_
-  have hval : s₂.gpr .r10 = BitVec.ofNat 64 (permAt s₀.mem S i) := by
-    rw [u₂.gpr, m₁, permAt, frame_at hu.frame (hD (l := 1) (by rw [oPerm_eq]; omega) (by rw [oPerm_eq]; omega))]
-    apply BitVec.eq_of_toNat_eq; simp
-  have hm₃ : s₃.mem = u.mem.writeW (at' S (Layout.oVar 1 (4 + K))) (BitVec.ofNat 64 (permAt s₀.mem S i)) := by
-    rw [m₃, hval, u₂.mem, m₁]
-  have F₃ : Frame [⟨at' S 2608, 32⟩] u.mem s₃.mem := by
-    rw [hm₃]; exact (frame_writeW _ _ _).sub fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_singleton_self _, Offset.sub S (by rw [oVar14]; omega) (by rw [oVar14]; omega)⟩
-  refine ⟨by rw [g₃, u₂.other _ (by decide), hb₁], fun g h1 h2 h3 h4 => ?_, by rw [r₃, u₂.rd, r₁, hu.rd],
-    by rw [w₃, u₂.wr, w₁, hu.wr], hu.frame.trans F₃, fun k' hk' => ?_⟩
-  · rw [g₃, u₂.other _ h4, g₁ _ h1 h2 h3 h4, hu.gpr _ h1 h2 h3 h4]
-  · by_cases he : k' = K
-    · subst he; rw [hm₃, Mem.readW_writeW_self64, hi]
-    · rw [hm₃, Mem.readW_writeW_sep (by
-        rw [oVar14, oVar14]
-        rcases Nat.lt_or_gt_of_ne he with h | h
-        · exact Offset.sep S (Or.inl (by omega)) (by omega) (by omega)
-        · exact Offset.sep S (Or.inr (by omega)) (by omega) (by omega)) (by decide), hu.done k' (by omega)]
-
-/-- `groupChains`: each lane's chain, the table's entry at
-`min(c₀ + k, len - 1)`, in variable `4 + k`. -/
-theorem groupChains_ok {p : Params} (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128) {S : Addr} {c₀ : Nat} {s : State}
-    (hc₀ : c₀ + 4 < 2 ^ 31) (hbx : s.gpr .rbx = S)
-    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr)
-    {Q : State → Prop} (k : ∀ u, CInv p S c₀ s 4 u → Q u) :
-    WP isa (.block (Impl.SlhDsa.X86_64.Verify.groupChains p)) s Q := by
-  have e : Impl.SlhDsa.X86_64.Verify.groupChains p =
-      (fun K => Impl.SlhDsa.X86_64.Verify.placeOf p K ++
-        ([.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) },
-          .store (Impl.SlhDsa.X86_64.Verify.xv (4 + K)) .r10] : List Instr)) 0 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.placeOf p K ++
-        ([.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) },
-          .store (Impl.SlhDsa.X86_64.Verify.xv (4 + K)) .r10] : List Instr)) 1 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.placeOf p K ++
-        ([.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) },
-          .store (Impl.SlhDsa.X86_64.Verify.xv (4 + K)) .r10] : List Instr)) 2 ++
-      ((fun K => Impl.SlhDsa.X86_64.Verify.placeOf p K ++
-        ([.movzx8 .r10 { base := .rbx, index := some .r10, scale := 1, disp := (Impl.SlhDsa.X86_64.Verify.oPerm : Int) },
-          .store (Impl.SlhDsa.X86_64.Verify.xv (4 + K)) .r10] : List Instr)) 3 ++ []))) := by
-    simp only [Impl.SlhDsa.X86_64.Verify.groupChains, List.range, List.range.loop, List.flatMap_cons,
-      List.flatMap_nil, List.append_nil]
-  rw [e]
-  have hC₀ : CInv p S c₀ s 0 s :=
-    ⟨hbx, fun _ _ _ _ _ => rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
-  refine cstep hlen1 hlen (by decide) hc₀ hv0 hw hC₀ fun u₁ hu₁ => ?_
-  refine cstep hlen1 hlen (by decide) hc₀ hv0 hw hu₁ fun u₂ hu₂ => ?_
-  refine cstep hlen1 hlen (by decide) hc₀ hv0 hw hu₂ fun u₃ hu₃ => ?_
-  exact cstep hlen1 hlen (by decide) hc₀ hv0 hw hu₃ fun u hu => WP.block_nil (k u hu)
-
 /-- A group's lanes after its steps. -/
 structure GMid (p : Params) (S sig : Addr) (idx c₀ : Nat) (cg : Nat → Nat) (pkSeed a16 : List Byte) (s : State)
     (t₀ stack : Nat) (t : State) : Prop where
@@ -1454,18 +1232,18 @@ structure GMid (p : Params) (S sig : Addr) (idx c₀ : Nat) (cg : Nat → Nat) (
       (s.mem (at' S (Layout.oDigits + cg k))).toNat t₀ 15
   frame : Frame (chFrame p S (s.gpr .rsp) stack) s.mem t.mem
 
-/-- The rest of a group of four chains (`chainRest`), from `c₀` (variable 0),
-the lanes' chains `cg k` in variables 4 to 7: each chain's end,
+/-- A group of four chains (`chainGroup`), from `c₀` (variable 0), whose
+lanes' chains in the table are `cg k`: each chain's end,
 `chain(sig_c, d_c, 15 - d_c)`, at its place in lane 0 of `B`'s message;
 then `c₀ + 4` in variable 0, CF set while below `len`. -/
-theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
+theorem chainGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
     (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
     (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
     {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
     {s : State} {S sig : Addr} {idx c₀ : Nat} {cg : Nat → Nat} {pkSeed a16 : List Byte} (hc₀ : c₀ < p.len)
     (hcg : ∀ k < 4, cg k < p.len) (hidx : idx < 2 ^ 32)
     (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
-    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀) (hvc : VC S cg s.mem)
+    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀) (hvc : VC p S c₀ cg s.mem)
     (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
     (hstk : (below (s.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (henv : Env p s.mem S pkSeed a16)
     {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd) (hsfit : sig.toNat + sL ≤ 2 ^ 64)
@@ -1483,22 +1261,23 @@ theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
         else bytesAt s.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n) →
       Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩]) s.mem t'.mem →
       Q t') :
-    WP isa (Impl.SlhDsa.X86_64.Verify.chainRest p f) s Q := by
+    WP isa (Impl.SlhDsa.X86_64.Verify.chainGroup p f) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eA : ∀ c, Layout.laneA c = 3296 + 128 * c := fun c => rfl
   have eB : Layout.laneB 0 = 3808 := rfl
-  unfold Impl.SlhDsa.X86_64.Verify.chainRest
-  refine WP.seq (chainLanes_ok hn hlen1 hlen hcg hidx hbx h12 h13 hv0 hvc hw hsr hsfit hss hsL fun u hu => ?_)
+  unfold Impl.SlhDsa.X86_64.Verify.chainGroup
+  refine WP.seq (chainLanes_ok hn hlen1 hlen hc₀ hcg hidx hbx h12 h13 hv0 hvc hw hsr hsfit hss hsL fun u hu => ?_)
   obtain ⟨t₀, ht₀⟩ : ∃ t₀, t₀ = dmin s.mem S cg 4 := ⟨_, rfl⟩
   have ht₀15 : t₀ ≤ 15 := by rw [ht₀]; exact dmin_le _ _ _ _
   have hv2 := hu.v2
+  have hbu : u.gpr .rbx = S := (hu.gpr _ (by decide)).trans hbx
   rw [← ht₀] at hv2
   -- variable 1 ← the least digit; CF if below 15
   refine WP.seq (wp_movm (a := at' S (Layout.oVar 1 2))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hu.bx])
+    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, hbu])
     (by rw [hu.rd, hu.wr, oVar12]; exact in_scr' hw (by omega)) fun s₁ u₁ => ?_)
   refine Proof.Sha3.X86_64.wp_store (a := at' S (Layout.oVar 1 1))
-    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₁.other _ (by decide), hu.bx])
+    (by rw [Impl.SlhDsa.X86_64.Verify.xv, Proof.Sha3.X86_64.ea_at, u₁.other _ (by decide), hbu])
     (by rw [u₁.wr, hu.wr, oVar11]; exact in_scr hw (by omega)) fun s₂ g₂ m₂ r₂ w₂ => ?_
   refine wp_cmpi_cf fun s₃ g₃ m₃ r₃ w₃ _ c₃ => WP.block_nil ?_
   have hrax : s₂.gpr .rax = BitVec.ofNat 64 t₀ := by rw [g₂, u₁.gpr, hv2]
@@ -1538,14 +1317,14 @@ theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
       have hsub : Region.Sub ⟨sig + BitVec.ofNat 64 (c * p.n), p.n⟩ ⟨sig, sL⟩ := Offset.sub_base sig (by omega)
       exact bytesAt_frame hf (chFrame_disj' hn32 (hss.sub_left hsub) (hsb.sub_left hsub)) (by omega)
   have hsp₃ : s₃.gpr .rsp = s.gpr .rsp := by
-    rw [g₃, g₂, u₁.other _ (by decide), hu.gpr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+    rw [g₃, g₂, u₁.other _ (by decide), hu.gpr _ (by decide)]
   have hcs₃ : ∀ r ∈ calleeSaved, s₃.gpr r = s.gpr r := fun r hr => by
-    have h : r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .rsi ∧ r ≠ .r10 ∧ r ≠ .r11 := by
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [g₃, g₂, u₁.other _ h.1, hu.gpr _ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2]
+    rw [g₃, g₂, u₁.other _ (cs_ne hr).1, hu.gpr _ hr]
+  have hv0u : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
+    rw [hu.frame.readW (Region.contains_self _ _) (initR_disj hn32 S (by rw [oVar10]; omega)
+      ⟨fun c _ => Or.inl (by rw [oVar10, eA]; omega), Or.inl (by rw [oVar10]; omega)⟩) (by decide), hv0]
   have hv0₃ : s₃.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
-    rw [F₃.readW (Region.contains_self _ _) (D3 (by rw [oVar10]; omega) (by rw [oVar10]; omega)) (by decide), hu.v0]
+    rw [F₃.readW (Region.contains_self _ _) (D3 (by rw [oVar10]; omega) (by rw [oVar10]; omega)) (by decide), hv0u]
   have hval₃ : ∀ k < 4, bytesAt s₃.mem (at' S (Layout.laneA k + p.n + 32)) p.n =
       bytesAt s.mem (sig + BitVec.ofNat 64 (cg k * p.n)) p.n := fun k hk => by
     rw [bytesAt_frame F₃ (D3 (by rw [eA]; omega) (by rw [eA]; omega)) (by omega)]; exact (hu.done k hk).value
@@ -1553,12 +1332,12 @@ theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
       toByte 0 4 ++ toByte idx 4 ++ toByte (cg k) 4 := fun k hk => by
     rw [bytesAt_frame F₃ (D3 (by rw [eA]; omega) (by rw [eA]; omega)) (by omega)]; exact (hu.done k hk).fields
   -- the steps, if any
-  have hvc₃ : VC S cg s₃.mem := hvc.of_frame Fs₃ (chFrame_disjV hn32 hstk (by omega) (by omega))
+  have hvc₃ : VC p S c₀ cg s₃.mem := hvc.of_frame hlen1 hlen Fs₃ (chFrame_disjV hn32 hstk (by omega) (by omega))
   refine WP.seq (WP.mono (Q := GMid p S sig idx c₀ cg pkSeed a16 s t₀ stack) ?_ fun t ht => ?_)
   · refine WP.ite (decide (t₀ < 15)) c₃ (fun h => ?_) (fun h => WP.block_nil ?_)
     · have h' : t₀ < 15 := of_decide_eq_true h
       have henv₃ := Env.of_frame hn32 henv (Fs₃.sub (chFrame_sub p S _ stack)) hstk
-      refine stepLoop_ok T ht hn hfam hlen1 hlen hst hs63 hcg h' (by rw [hcs₃ _ (by decide), hbx])
+      refine stepLoop_ok T ht hn hfam hlen1 hlen hst hs63 hc₀ hcg h' (by rw [hcs₃ _ (by decide), hbx])
         (by rw [hcs₃ _ (by decide), h13]) hv0₃
         (by rw [hm₃]; exact Mem.readW_writeW_self64 _ _ _) hvc₃ (by rw [w₃, w₂, u₁.wr, hu.wr]; exact hw) hS
         (by rw [hsp₃]; exact hstk) henv₃ hfld₃ (by rw [r₃, r₂, u₁.rd, hu.rd]; exact hsr) hsfit hss hsL
@@ -1573,13 +1352,10 @@ theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
   have hbt : t.gpr .rbx = S := by rw [ht.gpr _ (by decide), hbx]
   refine ends_ok hn hlen1 hlen hlB (V := fun c => runTo p pkSeed (adrsOf a16 0 idx c 0)
       (bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n) (s.mem (at' S (Layout.oDigits + c))).toNat t₀ 15)
-    hc₀ hcg (hvc.of_frame ht.frame (chFrame_disjV hn32 hstk (by omega) (by omega))) hbt ht.v0
+    hc₀ hcg (hvc.of_frame hlen1 hlen ht.frame (chFrame_disjV hn32 hstk (by omega) (by omega))) hbt ht.v0
     (by rw [ht.wr]; exact hw) ht.val fun u' g' r' w' v0' c' e' F' => ?_
   refine k u' (fun r hr => ?_) (by rw [r', ht.rd]) (by rw [w', ht.wr]) v0' c' (fun c hc => ?_) ?_
-  · have h : r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .r10 ∧ r ≠ .r11 := by
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    rw [g' _ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2, ht.gpr r hr]
+  · rw [g' r hr, ht.gpr r hr]
   · have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
     have hln : p.len * p.n ≤ 128 * p.n := Nat.mul_le_mul_right _ hlen
     rw [e' c hc, bytesAt_frame ht.frame (chFrame_disj hn32 hstk (by rw [eB]; omega) (by rw [eB]; omega)) (by omega)]
@@ -1597,86 +1373,6 @@ theorem chainRest_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
     · exact ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_self ..))))),
         Offset.sub S (by simp only [oVar10, oVar10]; omega) (by simp only [oVar10, oVar10]; omega)⟩
-
-/-- A group of four chains (`chainGroup`), from `c₀` (variable 0): the
-lanes' chains, the table's entries at `min(c₀ + k, len - 1)`; each chain's
-end, `chain(sig_c, d_c, 15 - d_c)`, at its place in lane 0 of `B`'s
-message; then `c₀ + 4` in variable 0, CF set while below `len`. -/
-theorem chainGroup_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4Impl p.family p.n) (ht : f.t4 = T.code)
-    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hfam : FamOk p) (hlen1 : 1 ≤ p.len) (hlen : p.len ≤ 128)
-    (hlB : p.n + 32 + p.len * p.n ≤ Layout.strideB)
-    {stack : Nat} (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
-    {s : State} {S sig : Addr} {idx c₀ : Nat} {pkSeed a16 : List Byte} (hc₀ : c₀ < p.len) (hidx : idx < 2 ^ 32)
-    (hbx : s.gpr .rbx = S) (h12 : s.gpr .r12 = BitVec.ofNat 64 idx) (h13 : s.gpr .r13 = sig)
-    (hv0 : s.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀)
-    (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ s.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
-    (hstk : (below (s.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩) (henv : Env p s.mem S pkSeed a16)
-    {sL : Nat} (hsr : (⟨sig, sL⟩ : Region) ∈ s.rd) (hsfit : sig.toNat + sL ≤ 2 ^ 64)
-    (hss : Region.Disjoint ⟨sig, sL⟩ ⟨S, 2 ^ 16⟩) (hsL : p.len * p.n ≤ sL)
-    (hsb : Region.Disjoint ⟨sig, sL⟩ (below (s.gpr .rsp) stack))
-    (hD : ∀ c < p.len, (s.mem (at' S (Layout.oDigits + c))).toNat ≤ 15)
-    (hix : ∀ i < p.len, permAt s.mem S i < p.len)
-    {Q : State → Prop}
-    (k : ∀ t', (∀ r ∈ calleeSaved, t'.gpr r = s.gpr r) → t'.rd = s.rd → t'.wr = s.wr →
-      t'.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 (c₀ + 4) →
-      t'.cf = some (decide (c₀ + 4 < p.len)) →
-      (∀ c < p.len, bytesAt t'.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
-        if c ∈ (List.range 4).map (fun k => permAt s.mem S (min (c₀ + k) (p.len - 1))) then
-          chain p (bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n) (s.mem (at' S (Layout.oDigits + c))).toNat
-            (15 - (s.mem (at' S (Layout.oDigits + c))).toNat) pkSeed (adrsOf a16 0 idx c 0)
-        else bytesAt s.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n) →
-      Frame (chFrame p S (s.gpr .rsp) stack ++
-        [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩]) s.mem t'.mem →
-      Q t') :
-    WP isa (Impl.SlhDsa.X86_64.Verify.chainGroup p f) s Q := by
-  have hn32 : p.n ≤ 32 := by omega_using [hn]
-  have eB : Layout.laneB 0 = 3808 := rfl
-  have hln : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
-  unfold Impl.SlhDsa.X86_64.Verify.chainGroup
-  refine WP.seq (groupChains_ok hlen1 hlen (by omega) hbx hv0 hw fun u hu => ?_)
-  have hD8 : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → (o + l ≤ 2608 ∨ 2640 ≤ o) →
-      ∀ r ∈ [(⟨at' S 2608, 32⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
-    simp only [List.mem_singleton] at hr; subst hr; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  have hgu : ∀ r ∈ calleeSaved, u.gpr r = s.gpr r := fun r hr => by
-    have h : r ≠ .rax ∧ r ≠ .rcx ∧ r ≠ .rdx ∧ r ≠ .r10 := by
-      simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-    exact hu.gpr r h.1 h.2.1 h.2.2.1 h.2.2.2
-  have hsp : u.gpr .rsp = s.gpr .rsp := hgu _ (by decide)
-  have Fu : Frame (changes p S ++ [below (s.gpr .rsp) stack]) s.mem u.mem := hu.frame.sub fun r hr => by
-    simp only [List.mem_singleton] at hr; subst hr
-    exact sub_changes hn32 S _ (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
-  have hv0u : u.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ := by
-    rw [hu.frame.readW (Region.contains_self _ _) (hD8 (by rw [oVar10]; omega) (by rw [oVar10]; omega)) (by decide), hv0]
-  have hdigu : ∀ c < 128, u.mem (at' S (Layout.oDigits + c)) = s.mem (at' S (Layout.oDigits + c)) := fun c hc =>
-    frame_at hu.frame (hD8 (l := 1) (by rw [oDigits_eq]; omega) (by rw [oDigits_eq]; omega))
-  have hsigu : ∀ c < p.len, bytesAt u.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n =
-      bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n := fun c hc => by
-    have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
-    refine bytesAt_frame hu.frame (fun r hr => ?_) (by omega)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact (hss.sub_left (Offset.sub_base sig (by omega))).sub_right (Offset.sub_base S (by omega))
-  have hslot : ∀ c < p.len, bytesAt u.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
-      bytesAt s.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n := fun c hc => by
-    have hcn : c * p.n + p.n ≤ p.len * p.n := by rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hc
-    exact bytesAt_frame hu.frame (hD8 (by rw [eB]; omega) (Or.inr (by rw [eB]; omega))) (by omega)
-  refine chainRest_ok T ht hn hfam hlen1 hlen hlB hst hs63
-    (cg := fun k => permAt s.mem S (min (c₀ + k) (p.len - 1))) hc₀ (fun k hk => hix _ (by omega)) hidx hu.bx
-    (by rw [hgu _ (by decide), h12]) (by rw [hgu _ (by decide), h13]) hv0u hu.done (by rw [hu.wr]; exact hw) hS
-    (by rw [hsp]; exact hstk) (Env.of_frame hn32 henv Fu hstk) (by rw [hu.rd]; exact hsr) hsfit hss hsL
-    (by rw [hsp]; exact hsb) (fun c hc => by rw [hdigu c (by omega)]; exact hD c hc)
-    fun t' g' r' w' v0' c' e' F' => ?_
-  refine k t' (fun r hr => by rw [g' r hr, hgu r hr]) (by rw [r', hu.rd]) (by rw [w', hu.wr]) v0' c'
-    (fun c hc => ?_) ?_
-  · rw [e' c hc, hsigu c hc, hdigu c (by omega), hslot c hc]
-  · rw [hsp] at F'
-    refine (hu.frame.sub fun r hr => ?_).trans (F'.sub fun r hr => ?_)
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨_, List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)), fun _ h => h⟩
-    · rcases List.mem_append.mp hr with hr | hr
-      · exact ⟨r, List.mem_append_left _ hr, fun _ h => h⟩
-      · rw [List.mem_singleton] at hr; subst hr
-        exact ⟨_, List.mem_append_right _ (List.mem_cons_self ..), fun _ h => h⟩
 
 /-- The groups of chains, from place 0 of the table (variable 0): every
 chain's end `chain(sig_c, d_c, 15 - d_c)` at its place in lane 0 of `B`'s
@@ -1700,33 +1396,29 @@ theorem groupLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
       (∀ c < p.len, bytesAt t'.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
         chain p (bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n) (s.mem (at' S (Layout.oDigits + c))).toNat
           (15 - (s.mem (at' S (Layout.oDigits + c))).toNat) pkSeed (adrsOf a16 0 idx c 0)) →
-      Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩]) s.mem t'.mem →
+      Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩]) s.mem t'.mem →
       Q t') :
     WP isa (.loop (Impl.SlhDsa.X86_64.Verify.chainGroup p f) .b) s Q := by
   have hn32 : p.n ≤ 32 := by omega_using [hn]
   have eB : Layout.laneB 0 = 3808 := rfl
+  have hln : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
   -- what the frame leaves: the digits, the signature, `Env`
-  have hF : ∀ r ∈ chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩],
+  have hF : ∀ r ∈ chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩],
       ∃ r' ∈ changes p S ++ [below (s.gpr .rsp) stack], Region.Sub r r' := fun r hr => by
     rcases List.mem_append.mp hr with hr | hr
     · exact chFrame_sub p S _ stack r hr
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl
-      · refine ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
-          (List.mem_flatMap.mpr ⟨0, List.mem_range.mpr (by decide), List.mem_cons_of_mem _ (List.mem_cons_self ..)⟩))),
-          Offset.sub S (e := Layout.laneB 0 + p.n + 16) (k := Layout.strideB - p.n - 16) (by omega) (by omega)⟩
-      · exact sub_changes hn32 S _ (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
-  have hdig : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩])
+    · rw [List.mem_singleton] at hr; subst hr
+      refine ⟨_, List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _
+        (List.mem_flatMap.mpr ⟨0, List.mem_range.mpr (by decide), List.mem_cons_of_mem _ (List.mem_cons_self ..)⟩))),
+        Offset.sub S (e := Layout.laneB 0 + p.n + 16) (k := Layout.strideB - p.n - 16) (by omega) (by omega)⟩
+  have hdig : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩])
       s.mem m → ∀ c < 128, m (at' S (Layout.oDigits + c)) = s.mem (at' S (Layout.oDigits + c)) := fun hf c hc =>
     frame_at hf fun r hr => by
       rcases List.mem_append.mp hr with hr | hr
       · exact chFrame_disj hn32 hstk (l := 1) (by rw [oDigits_eq]; omega) (by rw [oDigits_eq]; omega) r hr
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        have hln : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
-        rcases hr with rfl | rfl
-        · rw [oDigits_eq, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
-        · rw [oDigits_eq]; exact Offset.disjoint S (by omega) (by omega) (by omega)
-  have hsig : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩])
+      · rw [List.mem_singleton] at hr; subst hr
+        rw [oDigits_eq, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
+  have hsig : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩])
       s.mem m → ∀ c < p.len,
       bytesAt m (sig + BitVec.ofNat 64 (c * p.n)) p.n = bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n :=
     fun hf c hc => by
@@ -1735,30 +1427,23 @@ theorem groupLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
       exact bytesAt_frame hf (fun r hr => by
         rcases List.mem_append.mp hr with hr | hr
         · exact chFrame_disj' hn32 (hss.sub_left hsub) (hsb.sub_left hsub) r hr
-        · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl
-          · exact (hss.sub_left hsub).sub_right (Offset.sub_base S (by
-              have hln : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
-              rw [eB]; omega))
-          · exact (hss.sub_left hsub).sub_right (Offset.sub_base S (by omega))) (by omega)
-  have hperm : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩])
+        · rw [List.mem_singleton] at hr; subst hr
+          exact (hss.sub_left hsub).sub_right (Offset.sub_base S (by rw [eB]; omega))) (by omega)
+  have hperm : ∀ {m : Mem}, Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩])
       s.mem m → ∀ i < 128, permAt m S i = permAt s.mem S i := fun hf i hi => by
     simp only [permAt]
     rw [frame_at hf fun r hr => by
       rcases List.mem_append.mp hr with hr | hr
       · exact chFrame_disjV hn32 hstk (l := 1) (by rw [oPerm_eq]; omega) (by rw [oPerm_eq]; omega) r hr
-      · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        have hln : p.len * p.n ≤ 128 * 32 := Nat.mul_le_mul hlen hn32
-        rcases hr with rfl | rfl
-        · rw [oPerm_eq, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)
-        · rw [oPerm_eq]; exact Offset.disjoint S (by omega) (by omega) (by omega)]
+      · rw [List.mem_singleton] at hr; subst hr
+        rw [oPerm_eq, eB]; exact Offset.disjoint S (by omega) (by omega) (by omega)]
   let Inv : Nat → State → Prop := fun m t => ∃ c₀, m = p.len - c₀ ∧ c₀ < p.len ∧
     (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
     t.mem.readW (at' S (Layout.oVar 1 0)) 64 = BitVec.ofNat 64 c₀ ∧
     (∀ c < p.len, ∀ i, i < c₀ → permAt s.mem S i = c → bytesAt t.mem (at' S (Layout.laneB 0 + p.n + 32 + c * p.n)) p.n =
       chain p (bytesAt s.mem (sig + BitVec.ofNat 64 (c * p.n)) p.n) (s.mem (at' S (Layout.oDigits + c))).toNat
         (15 - (s.mem (at' S (Layout.oDigits + c))).toNat) pkSeed (adrsOf a16 0 idx c 0)) ∧
-    Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩, ⟨at' S 2608, 32⟩]) s.mem t.mem
+    Frame (chFrame p S (s.gpr .rsp) stack ++ [⟨at' S (Layout.laneB 0 + p.n + 32), p.len * p.n⟩]) s.mem t.mem
   have hbxcs : Reg.rbx ∈ calleeSaved := by decide
   have h12cs : Reg.r12 ∈ calleeSaved := by decide
   have h13cs : Reg.r13 ∈ calleeSaved := by decide
@@ -1767,10 +1452,11 @@ theorem groupLoop_ok {p : Params} {f : Impl.SlhDsa.X86_64.Shake.Fns} (T : Thash4
     ⟨0, rfl, by omega, fun _ _ => rfl, rfl, rfl, hv0, fun _ _ _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _⟩
   have hsp : t.gpr .rsp = s.gpr .rsp := gt _ hspcs
   have henvt := Env.of_frame hn32 henv (Ft.sub hF) hstk
-  refine chainGroup_ok T ht hn hfam hlen1 hlen hlB hst hs63 hc₀ hidx (by rw [gt _ hbxcs, hbx])
-    (by rw [gt _ h12cs, h12]) (by rw [gt _ h13cs, h13]) v0t (by rw [wt]; exact hw) hS (by rw [hsp]; exact hstk) henvt
+  refine chainGroup_ok T ht hn hfam hlen1 hlen hlB hst hs63 (cg := fun k => permAt t.mem S (min (c₀ + k) (p.len - 1))) hc₀
+    (fun k _ => by rw [hperm Ft _ (by omega)]; exact hix _ (by omega)) hidx (by rw [gt _ hbxcs, hbx])
+    (by rw [gt _ h12cs, h12]) (by rw [gt _ h13cs, h13]) v0t (fun _ _ => rfl) (by rw [wt]; exact hw) hS (by rw [hsp]; exact hstk) henvt
     (by rw [rt]; exact hsr) hsfit hss hsL (by rw [hsp]; exact hsb) (fun c hc => by rw [hdig Ft c (by omega)]; exact hD c hc)
-    (fun i hi => by rw [hperm Ft i (by omega)]; exact hix i hi) fun t' g' r' w' v0' c' e' F' => ?_
+    fun t' g' r' w' v0' c' e' F' => ?_
   rw [hsp] at F'
   have Ft' := Ft.trans F'
   have hL : (List.range 4).map (fun k => permAt t.mem S (min (c₀ + k) (p.len - 1))) =

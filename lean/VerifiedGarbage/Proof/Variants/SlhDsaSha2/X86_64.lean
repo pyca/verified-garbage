@@ -43,7 +43,7 @@ def base : Sha2Impl :=
     fun name => VerifyChainsSha2.chains4_depth (Nat.le_of_eq Thash4Sha2.seqScalar_depth) name,
     fun name => VerifyChainsSha2.side_chains4 (v := .sse) Thash4Sha2.base16.side name⟩
 
-/-- The hashes with the SHA extensions, a lane at a time. -/
+/-- The hashes with the SHA extensions, two lanes at a time. -/
 def shani : Sha2Impl :=
   ⟨"_shani", .sse, Thash4Sha2.shani16, Thash4Sha2.shani16.side, "",
     fun name => Wots.wotsLeaves4 ⟨16, 35⟩ name Thash4Sha2.shani16.code,
@@ -57,14 +57,14 @@ def shani : Sha2Impl :=
     Thash4Sha2.oneShani16, Thash4Sha2.oneShani16.side, "",
     fun name => Sha2.chains4 Spec.SlhDsa.sha2_128s name Thash4Sha2.shani16.code,
     fun name _ h h' => VerifyChainsSha2.chains4_ok Thash4Sha2.shani16 name Thash4Sha2.shani16.stack_le h h',
-    fun name => VerifyChainsSha2.chains4_depth (Nat.le_of_eq Thash4Sha2.seqShaNi_depth) name,
+    fun name => VerifyChainsSha2.chains4_depth (Nat.le_of_eq Thash4Sha2.pairShaNi_depth) name,
     fun name => VerifyChainsSha2.side_chains4 (v := .sse) Thash4Sha2.shani16.side name⟩
 
 theorem base_depth : 1 ≤ base.T.code.depth := by
   simp only [base, Thash4Sha2.base16]; exact Nat.le_of_eq Thash4Sha2.seqScalar_depth.symm
 
 theorem shani_depth : 1 ≤ shani.T.code.depth := by
-  simp only [shani, Thash4Sha2.shani16]; exact Nat.le_of_eq Thash4Sha2.seqShaNi_depth.symm
+  simp only [shani, Thash4Sha2.shani16]; exact Nat.le_of_eq Thash4Sha2.pairShaNi_depth.symm
 
 /-- `V`, with the chains of WOTS⁺, for signing and for verifying, and the leaves of FORS 16 at a time, with AVX-512. -/
 def withAvx512 (V : Sha2Impl) (sfx : String) (h : V.level = .sse) (h8 : 8 ≤ V.T.stack) (hd : 1 ≤ V.T.code.depth) : Sha2Impl :=

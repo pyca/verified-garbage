@@ -78,33 +78,39 @@ def scanBody : List Instr :=
       .store (at_ .r8 (8 * w)) .rax]) ++
   [.alu .add .r13 (.imm 1), .alu .cmp .r13 (.reg .r15)]
 
-/-- Lane `k`'s address for node `j + k` of height `z + 1` (`r10` = `z + 1`,
-`r9` = `⌊adrsBase / 2^(z+1)⌋ + j`), and its message, nodes `2(j + k)` and
-`2(j + k) + 1` (from `rsi`). -/
-def nodeLane (k : Nat) : List Instr :=
-  [.mov .rdx (.mem (var 7))] ++ setFieldR .rbx (Layout.laneA k + L.adrsOff + 16) .rdx ++
-    [.mov .rdx (.mem (var 8))] ++ setFieldR .rbx (Layout.laneA k + L.adrsOff + 20) .rdx ++
-    setFieldR .rbx (Layout.laneA k + L.adrsOff + 24) .r10 ++
-    [.mov .r11 (.reg .r9), .alu .add .r11 (.imm (BitVec.ofNat 32 k))] ++
-    setFieldR .rbx (Layout.laneA k + L.adrsOff + 28) .r11 ++
-    copyWords .rbx (Layout.laneA k + L.msgOff) .rsi (2 * L.n * k) (2 * L.n / 8)
+/-- A lane's address (from `r11`) for node `j + k` (`r9`) of height `z + 1`
+(`r10`; `rcx` = `⌊adrsBase / 2^(z+1)⌋`), and its message, nodes `2(j + k)` and
+`2(j + k) + 1` (from `rsi`); then the next lane's. -/
+def nodeLane : List Instr :=
+  [.mov .rdx (.mem (var 7))] ++ setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 16) .rdx ++
+    [.mov .rdx (.mem (var 8))] ++ setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 20) .rdx ++
+    setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 24) .r10 ++
+    [.mov .rdx (.reg .rcx), .alu .add .rdx (.reg .r9)] ++
+    setFieldR .r11 (Layout.laneA 0 + L.adrsOff + 28) .rdx ++
+    copyWords .r11 (Layout.laneA 0 + L.msgOff) .rsi 0 (2 * L.n / 8) ++
+    [.alu .add .rsi (.imm (BitVec.ofNat 32 (2 * L.n))), Wots.nextA .r11]
 
-/-- The lanes of nodes `j` to `j + 3` (`j` in `r13`) of height `z + 1`. -/
-def levelLanes : List Instr :=
-  [.mov .r10 (.reg .r14), .alu .add .r10 (.imm 1), .mov .r9 (.mem (var 6)), .mov .rcx (.reg .r10),
-    .shiftCl .shr .r9, .alu .add .r9 (.reg .r13), .mov .rsi (.reg .r13)] ++ mulN L.n .rsi .rcx ++
-    [.alu .add .rsi (.reg .rsi), .alu .add .rsi (.reg .r12)] ++ (List.range 4).flatMap (nodeLane L)
+/-- What the lanes of nodes `j` to `j + 3` (`j` in `r13`) of height `z + 1` start from. -/
+def levelInit : List Instr :=
+  [.mov .rsi (.reg .r13)] ++ mulN L.n .rsi .rcx ++ [.alu .add .rsi (.reg .rsi), .alu .add .rsi (.reg .r12),
+    .mov .r10 (.reg .r14), .alu .add .r10 (.imm 1), .mov .rdx (.mem (var 6)), .mov .rcx (.reg .r10),
+    .shiftCl .shr .rdx, .mov .rcx (.reg .rdx), .mov .r9 (.reg .r13), .mov .r11 (.reg .rbx)]
+
+/-- The lanes of nodes `j` to `j + 3` of height `z + 1`. -/
+def levelLanes : Prog isa := .seq (.block (levelInit L)) (Wots.laneLoop (nodeLane L))
 
 /-- The outputs of the four `H`s to nodes `j` to `j + 3`; then `j + 4`,
 setting CF while it is below the height's number of nodes. -/
-def levelOut : List Instr :=
-  [.mov .rdx (.reg .r13)] ++ mulN L.n .rdx .rcx ++ [.alu .add .rdx (.reg .r12)] ++
-    (List.range 4).flatMap (fun k => copyWords .rdx (L.n * k) .rbx (Layout.laneA k + L.msgOff) (L.n / 8)) ++
-    [.alu .add .r13 (.imm 4), .alu .cmp .r13 (.reg .r15)]
+def levelOut : Prog isa :=
+  .seq (.block ([.mov .rdx (.reg .r13)] ++ mulN L.n .rdx .rcx ++
+      [.alu .add .rdx (.reg .r12), .mov .r9 (.reg .r13), .mov .r11 (.reg .rbx)]))
+    (.seq (Wots.laneLoop (copyWords .rdx 0 .r11 (Layout.laneA 0 + L.msgOff) (L.n / 8) ++
+        [.alu .add .rdx (.imm (BitVec.ofNat 32 L.n)), Wots.nextA .r11]))
+      (.block [.mov .r13 (.reg .r9), .alu .cmp .r13 (.reg .r15)]))
 
 /-- Nodes `j` to `j + 3` of height `z + 1`: the lanes, four `H`s, the outputs. -/
 def levelBody : Prog isa :=
-  .seq (.block (levelLanes L)) (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (3 * L.n + 32)) (.block (levelOut L)))
+  .seq (levelLanes L) (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (3 * L.n + 32)) (levelOut L))
 
 /-- After the scan: the number of nodes halved, and the level from node 0. -/
 def halve : List Instr := [.shift .shr .r15 1, .mov32 .r13 (.imm 0)]

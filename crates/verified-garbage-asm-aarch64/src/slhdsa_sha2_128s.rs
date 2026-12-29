@@ -21,7 +21,7 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHA2_FEATURES: verified_garbage_cpu::Featur
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen_sha2(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
@@ -39,12 +39,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen_sha2(seeds: *const [u
 bl {vg_slhdsa_sha2_128s_keygen_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_keygen_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_entry::vg_slhdsa_sha2_128s_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_sha2::vg_slhdsa_sha2_thash4_n16_sha2,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_wots4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_sha2::vg_slhdsa_sha2_wots4_n16_sha2,
@@ -96,12 +97,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_sha2(sk: *const [u8; 64
 bl {vg_slhdsa_sha2_128s_sign_entry}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_entry::vg_slhdsa_sha2_128s_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_sha2::vg_slhdsa_sha2_thash4_n16_sha2,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_wots4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_sha2::vg_slhdsa_sha2_wots4_n16_sha2,
@@ -153,12 +155,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic_sha2(sk: 
 bl {vg_slhdsa_sha2_128s_det_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_det_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_det_body::vg_slhdsa_sha2_128s_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_sha2::vg_slhdsa_sha2_thash4_n16_sha2,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
         vg_slhdsa_sha2_wots4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16_sha2::vg_slhdsa_sha2_wots4_n16_sha2,
@@ -185,7 +188,7 @@ pub const VG_SLHDSA_SHA2_128S_VERIFY_SHA2_FEATURES: verified_garbage_cpu::Featur
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha2` target feature.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify_sha2(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -209,12 +212,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify_sha2(pk: *const [u8; 
 bl {vg_slhdsa_sha2_128s_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_verify_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_body::vg_slhdsa_sha2_128s_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash1_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16_sha2::vg_slhdsa_sha2_thash1_n16_sha2,
         vg_slhdsa_sha2_thash4_n16_sha2 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_sha2::vg_slhdsa_sha2_thash4_n16_sha2,
         vg_sha256_compress_sha2 = sym super::sha256::vg_sha256_compress_sha2::vg_sha256_compress_sha2,
@@ -238,7 +242,7 @@ bl {vg_clear_regs_hi}
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
@@ -255,12 +259,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48
 bl {vg_slhdsa_sha2_128s_keygen_entry}
 .inst 0xf94013fe,0x9100c3ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0xd2800000,0xd102c3ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x9102c3ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0xd2800000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_keygen_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_entry::vg_slhdsa_sha2_128s_keygen_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_wots4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16::vg_slhdsa_sha2_wots4_n16,
@@ -308,12 +313,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign(sk: *const [u8; 64], ms
 bl {vg_slhdsa_sha2_128s_sign_entry}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_sign_entry = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_entry::vg_slhdsa_sha2_128s_sign_entry,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_wots4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16::vg_slhdsa_sha2_wots4_n16,
@@ -361,12 +367,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_sign_deterministic(sk: *cons
 bl {vg_slhdsa_sha2_128s_det_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10343ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x3d80313f,0x910343ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_det_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_det_body::vg_slhdsa_sha2_128s_det_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
         vg_slhdsa_sha2_wots4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_wots4_n16::vg_slhdsa_sha2_wots4_n16,
@@ -390,7 +397,7 @@ bl {vg_clear_regs_hi}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx` or `sig` (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -413,12 +420,13 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_sha2_128s_verify(pk: *const [u8; 32], 
 bl {vg_slhdsa_sha2_128s_verify_body}
 .inst 0xf9401bfe,0x910103ff,0x910003c9
 bl {vg_clear_regs_hi}
-.inst 0x9100013e,0x11000000,0xd10303ff,0xf94003ff,0x6f00e41f,0x910003e9,0x3d80013f,0x3d80053f
-.inst 0x3d80093f,0x3d800d3f,0x3d80113f,0x3d80153f,0x3d80193f,0x3d801d3f,0x3d80213f,0x3d80253f
-.inst 0x3d80293f,0x3d802d3f,0x910303ff,0xa8c17bfd,0xd65f03c0
+.inst 0x9100013e,0x11000000,0x910003cb
+bl {vg_zero_stack_208}
+.inst 0x9100017e,0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_sha2_128s_verify_body = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_verify_body::vg_slhdsa_sha2_128s_verify_body,
         vg_clear_regs_hi = sym super::dsa::vg_clear_regs_hi::vg_clear_regs_hi,
+        vg_zero_stack_208 = sym super::slhdsa_sha2_128s::vg_zero_stack_208::vg_zero_stack_208,
         vg_slhdsa_sha2_thash1_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash1_n16::vg_slhdsa_sha2_thash1_n16,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,
         vg_sha256_compress = sym super::sha256::vg_sha256_compress::vg_sha256_compress,
@@ -522,3 +530,7 @@ pub(crate) mod vg_slhdsa_sha2_xmss_128s_shared;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_xmsspk_n16_shared.rs"]
 pub(crate) mod vg_slhdsa_xmsspk_n16_shared;
+
+#[rustfmt::skip]
+#[path = "internal/vg_zero_stack_208.rs"]
+pub(crate) mod vg_zero_stack_208;

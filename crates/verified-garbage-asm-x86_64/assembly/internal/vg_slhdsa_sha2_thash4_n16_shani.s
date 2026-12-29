@@ -70,16 +70,65 @@ vg_slhdsa_sha2_thash4_n16_shani:
 	pslldq xmm1, 8
 	por xmm0, xmm1
 	movdqu XMMWORD PTR [r8+rcx*1], xmm0
+	mov r9, r12
+	add r9, r13
+	movdqu xmm0, XMMWORD PTR [r8+1600]
+	movdqu XMMWORD PTR [r8+1312], xmm0
+	movdqu xmm0, XMMWORD PTR [r8+1616]
+	movdqu XMMWORD PTR [r8+1328], xmm0
+	movzx eax, BYTE PTR [r9+19]
+	mov rdx, QWORD PTR [r9+24]
+	movq xmm0, rax
+	movq xmm1, rdx
+	pslldq xmm1, 1
+	por xmm0, xmm1
+	movdqu xmm1, XMMWORD PTR [r9+26]
+	psrldq xmm1, 9
+	pslldq xmm1, 9
+	por xmm0, xmm1
+	movdqu XMMWORD PTR [r8+640], xmm0
+	mov rdx, r14
+	sub rdx, 32
+	mov ecx, 16
+25:
+	movdqu xmm0, XMMWORD PTR [r9+rcx*1+26]
+	movdqu XMMWORD PTR [r8+rcx*1+640], xmm0
+	add rcx, 16
+	cmp rcx, rdx
+	jne 25b
+	mov rax, QWORD PTR [r9+r14*1-8]
+	shr rax, 16
+	mov edx, 128
+	shl rdx, 48
+	or rax, rdx
+	mov rdx, r15
+	shl rdx, 6
+	sub rdx, 16
+	cmp rcx, rdx
+	movq xmm0, rax
+	jne 26f
+	jmp 27f
+26:
+28:
+	movdqu XMMWORD PTR [r8+rcx*1+640], xmm0
+	add rcx, 16
+	cmp rcx, rdx
+	pxor xmm0, xmm0
+	jne 28b
+27:
+	mov rax, r14
+	add rax, 38
+	shl rax, 3
+	bswap rax
+	movq xmm1, rax
+	pslldq xmm1, 8
+	por xmm0, xmm1
+	movdqu XMMWORD PTR [r8+rcx*1+640], xmm0
 	mov rdi, r8
 	add rdi, 1280
 	mov rsi, r8
-	add rsi, 0
 	mov rdx, r15
-	mov rcx, r8
-	add rcx, 1392
-	call {vg_sha256_compress_shani}
-	mov r8, rcx
-	sub r8, 1392
+	call {vg_slhdsa_sha2_compress2_shani}
 	mov eax, DWORD PTR [r8+1280]
 	bswap eax
 	mov DWORD PTR [r12+48], eax
@@ -92,9 +141,22 @@ vg_slhdsa_sha2_thash4_n16_shani:
 	mov eax, DWORD PTR [r8+1292]
 	bswap eax
 	mov DWORD PTR [r12+60], eax
+	mov eax, DWORD PTR [r8+1312]
+	bswap eax
+	mov DWORD PTR [r9+48], eax
+	mov eax, DWORD PTR [r8+1316]
+	bswap eax
+	mov DWORD PTR [r9+52], eax
+	mov eax, DWORD PTR [r8+1320]
+	bswap eax
+	mov DWORD PTR [r9+56], eax
+	mov eax, DWORD PTR [r8+1324]
+	bswap eax
+	mov DWORD PTR [r9+60], eax
+	mov r12, r9
 	add r12, r13
 	add rbx, 1
-	cmp rbx, 4
+	cmp rbx, 2
 	jne 20b
 	mov rbx, QWORD PTR [r8+1344]
 	mov r12, QWORD PTR [r8+1352]
