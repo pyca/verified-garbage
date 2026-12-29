@@ -108,6 +108,6 @@ theorem sat_pre : Thash4Pre sha2Fam 16 8 sat where
   out_eq := rfl
   out_fit := by show 16 + 32 + 16 ≤ (128 : BitVec 64).toNat; decide
   rc := ⟨_, sha2Fam.sat_tab 16 satW⟩
-  len_ok := by show 16 + 40 ≤ (64 : BitVec 64).toNat ∧ (64 : BitVec 64).toNat ≤ 16 + 592; decide
+  len_ok := by show 16 + 48 ≤ (64 : BitVec 64).toNat ∧ (64 : BitVec 64).toNat ≤ 16 + 592 ∧ (64 : BitVec 64).toNat % 16 = 0; decide
 
 end VG.Proof.SlhDsa.X86_64.Thash4Sha2

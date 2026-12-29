@@ -24,13 +24,17 @@ value with the `nb` blocks (`r15`), and writes the hash value's first four
 words, big-endian, to the lane's output (`out`). It finds the pointers of the
 call from `r8` (`work`).
 
-`build` forms `ADRSᶜ = ADRS[3] ‖ ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 32]` with
-two byte, two quadword and a doubleword moves, copies `M` a quadword at a
-time (`|M| = len − 48`, a positive multiple of 8), stores the quadword `0x80`
-after it (the padding's first byte, and zeros), zeros the rest of the last
-block a quadword at a time, and stores the bit length `8·(len + 38)`
-big-endian in its last eight bytes. Every address and branch depends only on
-the pointers and `len`.
+`build` stores the blocks 16 bytes at a time, as the compression functions
+load them: a load of bytes that several shorter stores have just written has to
+wait for all of them, which slows the SHA extensions' compression function down
+noticeably. The first 16 bytes are `ADRS[3] ‖
+ADRS[8 : 16] ‖ ADRS[19] ‖ ADRS[20 : 26]`, put together in `xmm0` (`head`). What
+follows them in `ADRSᶜ ‖ M` is `ADRS[26 : 32] ‖ M`, contiguous in the lane, of
+which `msgCopy` copies all but the last six bytes (`|M| = len − 48` is a
+positive multiple of 16). `padding` stores those six bytes, `0x80` and zeros,
+then zeros, and `8·(len + 38)`, the bit length, big-endian in the last eight
+bytes of the last block. Every address and branch depends only on the pointers
+and `len`.
 
 Registers: `r8` = `work`, `rbx` = the number of lanes done, `r12` = the lane,
 `r13` = `stride`, `r14` = `len`, `r15` = `nb`; the caller's values of these
@@ -74,39 +78,44 @@ def epi : List Instr :=
 
 /-- The hash value after `PK.seed`'s block to `work[st]`. -/
 def midCopy (st : Nat) : List Instr :=
-  (List.range 4).flatMap fun i => [.mov .rax (.mem (at_ .r8 (oMid + 8 * i))), .store (at_ .r8 (st + 8 * i)) .rax]
+  (List.range 2).flatMap fun i => [.movdquLoad .xmm0 (at_ .r8 (oMid + 16 * i)), .movdquStore (at_ .r8 (st + 16 * i)) .xmm0]
 
-/-- `ADRSᶜ` of the lane at `L` (its address at `L + 16`) to `work[buf]`. -/
-def adrsC (L : Reg) (buf : Nat) : List Instr :=
-  [.movzx8 .rax (at_ L 19), .store8 (at_ .r8 buf) .rax,
-    .mov .rax (.mem (at_ L 24)), .store (at_ .r8 (buf + 1)) .rax,
-    .movzx8 .rax (at_ L 35), .store8 (at_ .r8 (buf + 9)) .rax,
-    .mov .rax (.mem (at_ L 36)), .store (at_ .r8 (buf + 10)) .rax,
-    .mov32 .rax (.mem (at_ L 44)), .store32 (at_ .r8 (buf + 18)) .rax]
+/-- The first 16 bytes, of `ADRSᶜ`, of the lane at `L` (its address at
+`L + 16`) to `work[buf]`: `ADRS[3]`, `ADRS[8 : 16]` from the second byte on,
+and `ADRS[19 : 26]` from the tenth. -/
+def head (L : Reg) (buf : Nat) : List Instr :=
+  [.movzx8 .rax (at_ L 19), .mov .rdx (.mem (at_ L 24)), .xop (.movq .xmm0 .rax), .xop (.movq .xmm1 .rdx),
+    .xop (.shift .pslldq .xmm1 1), .xop (.bin .por .xmm0 .xmm1), .movdquLoad .xmm1 (at_ L 26),
+    .xop (.shift .psrldq .xmm1 9), .xop (.shift .pslldq .xmm1 9), .xop (.bin .por .xmm0 .xmm1),
+    .movdquStore (at_ .r8 buf) .xmm0]
 
-/-- The message `M` of the lane at `L`, `rdx = len − 48` bytes, to
-`work[buf + 22]`, a quadword at a time (`rcx` the position). -/
+/-- The rest of `ADRSᶜ` and the message `M` of the lane at `L` but its last
+six bytes, to `work[buf + 16]`, 16 bytes at a time (`rcx` the position in
+`work[buf]`, up to `rdx = len − 32`). -/
 def msgCopy (L : Reg) (buf : Nat) : Prog isa :=
-  .seq (.block [.mov .rdx (.reg .r14), .alu .sub .rdx (.imm 48), .mov32 .rcx (.imm 0)])
-    (.loop (.block [.mov .rax (.mem (ix L .rcx 48)), .store (ix .r8 .rcx (buf + 22)) .rax,
-      .alu .add .rcx (.imm 8), .alu .cmp .rcx (.reg .rdx)]) .ne)
+  .seq (.block [.mov .rdx (.reg .r14), .alu .sub .rdx (.imm 32), .mov32 .rcx (.imm 16)])
+    (.loop (.block [.movdquLoad .xmm0 (ix L .rcx 26), .movdquStore (ix .r8 .rcx buf) .xmm0,
+      .alu .add .rcx (.imm 16), .alu .cmp .rcx (.reg .rdx)]) .ne)
 
-/-- The padding after the message (`rcx` = `|M|`): the quadword `0x80`, then
-zero quadwords while they start before the last block's last eight bytes
-(`rdx = 64·nb − 30`, relative to `buf + 22`), then the bit length. -/
-def padding (buf : Nat) : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0x80), .store (ix .r8 .rcx (buf + 22)) .rax, .alu .add .rcx (.imm 8),
-      .mov .rdx (.reg .r15), .shift .shl .rdx 6, .alu .sub .rdx (.imm 30), .mov32 .rax (.imm 0),
-      .alu .cmp .rcx (.reg .rdx)])
-    (.seq (.ite .b
-        (.loop (.block [.store (ix .r8 .rcx (buf + 22)) .rax, .alu .add .rcx (.imm 8), .alu .cmp .rcx (.reg .rdx)]) .b)
+/-- The last six bytes of `M` and the padding, from `rcx = len − 32` on:
+`xmm0` holds the 16 bytes to store next, at first the six bytes, `0x80` and
+zeros and then zeros, until the last block's last 16 bytes (at
+`rdx = 64·nb − 16`), which take the bit length in their second half. -/
+def padding (L : Reg) (buf : Nat) : Prog isa :=
+  .seq (.block [.mov .rax (.mem (ix L .r14 (-8))), .shift .shr .rax 16, .mov32 .rdx (.imm 0x80), .shift .shl .rdx 48,
+      .alu .or .rax (.reg .rdx), .mov .rdx (.reg .r15), .shift .shl .rdx 6, .alu .sub .rdx (.imm 16),
+      .alu .cmp .rcx (.reg .rdx), .xop (.movq .xmm0 .rax)])
+    (.seq (.ite .ne
+        (.loop (.block [.movdquStore (ix .r8 .rcx buf) .xmm0, .alu .add .rcx (.imm 16), .alu .cmp .rcx (.reg .rdx),
+          .xop (.bin .pxor .xmm0 .xmm0)]) .ne)
         (.block []))
       (.block [.mov .rax (.reg .r14), .alu .add .rax (.imm 38), .shift .shl .rax 3, .bswap .rax,
-        .mov .rdx (.reg .r15), .shift .shl .rdx 6, .store (ix .r8 .rdx ((buf : Int) - 8)) .rax]))
+        .xop (.movq .xmm1 .rax), .xop (.shift .pslldq .xmm1 8), .xop (.bin .por .xmm0 .xmm1),
+        .movdquStore (ix .r8 .rcx buf) .xmm0]))
 
 /-- The lane at `L`'s hash value and blocks, in `work[st]` and `work[buf]`. -/
 def build (L : Reg) (st buf : Nat) : Prog isa :=
-  .seq (.block (midCopy st ++ adrsC L buf)) (.seq (msgCopy L buf) (padding buf))
+  .seq (.block (midCopy st ++ head L buf)) (.seq (msgCopy L buf) (padding L buf))
 
 /-- The first four words of `work[st]`, big-endian, to the lane at `L`'s output. -/
 def out (L : Reg) (st : Nat) : List Instr :=

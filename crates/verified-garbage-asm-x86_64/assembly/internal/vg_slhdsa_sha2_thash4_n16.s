@@ -18,57 +18,58 @@ vg_slhdsa_sha2_thash4_n16:
 	add r15, 46
 	shr r15, 6
 20:
-	mov rax, QWORD PTR [r8+1600]
-	mov QWORD PTR [r8+1280], rax
-	mov rax, QWORD PTR [r8+1608]
-	mov QWORD PTR [r8+1288], rax
-	mov rax, QWORD PTR [r8+1616]
-	mov QWORD PTR [r8+1296], rax
-	mov rax, QWORD PTR [r8+1624]
-	mov QWORD PTR [r8+1304], rax
+	movdqu xmm0, XMMWORD PTR [r8+1600]
+	movdqu XMMWORD PTR [r8+1280], xmm0
+	movdqu xmm0, XMMWORD PTR [r8+1616]
+	movdqu XMMWORD PTR [r8+1296], xmm0
 	movzx eax, BYTE PTR [r12+19]
-	mov BYTE PTR [r8], al
-	mov rax, QWORD PTR [r12+24]
-	mov QWORD PTR [r8+1], rax
-	movzx eax, BYTE PTR [r12+35]
-	mov BYTE PTR [r8+9], al
-	mov rax, QWORD PTR [r12+36]
-	mov QWORD PTR [r8+10], rax
-	mov eax, DWORD PTR [r12+44]
-	mov DWORD PTR [r8+18], eax
+	mov rdx, QWORD PTR [r12+24]
+	movq xmm0, rax
+	movq xmm1, rdx
+	pslldq xmm1, 1
+	por xmm0, xmm1
+	movdqu xmm1, XMMWORD PTR [r12+26]
+	psrldq xmm1, 9
+	pslldq xmm1, 9
+	por xmm0, xmm1
+	movdqu XMMWORD PTR [r8], xmm0
 	mov rdx, r14
-	sub rdx, 48
-	mov ecx, 0
+	sub rdx, 32
+	mov ecx, 16
 21:
-	mov rax, QWORD PTR [r12+rcx*1+48]
-	mov QWORD PTR [r8+rcx*1+22], rax
-	add rcx, 8
+	movdqu xmm0, XMMWORD PTR [r12+rcx*1+26]
+	movdqu XMMWORD PTR [r8+rcx*1], xmm0
+	add rcx, 16
 	cmp rcx, rdx
 	jne 21b
-	mov eax, 128
-	mov QWORD PTR [r8+rcx*1+22], rax
-	add rcx, 8
+	mov rax, QWORD PTR [r12+r14*1-8]
+	shr rax, 16
+	mov edx, 128
+	shl rdx, 48
+	or rax, rdx
 	mov rdx, r15
 	shl rdx, 6
-	sub rdx, 30
-	mov eax, 0
+	sub rdx, 16
 	cmp rcx, rdx
-	jb 22f
+	movq xmm0, rax
+	jne 22f
 	jmp 23f
 22:
 24:
-	mov QWORD PTR [r8+rcx*1+22], rax
-	add rcx, 8
+	movdqu XMMWORD PTR [r8+rcx*1], xmm0
+	add rcx, 16
 	cmp rcx, rdx
-	jb 24b
+	pxor xmm0, xmm0
+	jne 24b
 23:
 	mov rax, r14
 	add rax, 38
 	shl rax, 3
 	bswap rax
-	mov rdx, r15
-	shl rdx, 6
-	mov QWORD PTR [r8+rdx*1-8], rax
+	movq xmm1, rax
+	pslldq xmm1, 8
+	por xmm0, xmm1
+	movdqu XMMWORD PTR [r8+rcx*1], xmm0
 	mov rdi, r8
 	add rdi, 1280
 	mov rsi, r8
