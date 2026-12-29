@@ -13,7 +13,6 @@ vg_p192_mul:
 	str r8, [r12, #1160]
 	str r9, [r12, #1164]
 	str r10, [r12, #1168]
-	str r11, [r12, #1172]
 	str lr, [r12, #1176]
 	mov r10, #24
 20:
@@ -1179,7 +1178,6 @@ vg_p192_mul:
 	ldr r8, [r12, #1160]
 	ldr r9, [r12, #1164]
 	ldr r10, [r12, #1168]
-	ldr r11, [r12, #1172]
 	ldr lr, [r12, #1176]
 	bx lr
 	.p2align 6

@@ -13,7 +13,6 @@ vg_p521_mul_public:
 	str r8, [r12, #3320]
 	str r9, [r12, #3324]
 	str r10, [r12, #3328]
-	str r11, [r12, #3332]
 	str lr, [r12, #3336]
 	ldr r4, [r12, #424]
 	str r4, [r12, #1216]
@@ -1639,7 +1638,6 @@ vg_p521_mul_public:
 	ldr r8, [r12, #3320]
 	ldr r9, [r12, #3324]
 	ldr r10, [r12, #3328]
-	ldr r11, [r12, #3332]
 	ldr lr, [r12, #3336]
 	bx lr
 	.p2align 6

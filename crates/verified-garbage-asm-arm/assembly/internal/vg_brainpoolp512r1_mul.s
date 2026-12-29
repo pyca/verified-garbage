@@ -13,7 +13,6 @@ vg_brainpoolp512r1_mul:
 	str r8, [r12, #2960]
 	str r9, [r12, #2964]
 	str r10, [r12, #2968]
-	str r11, [r12, #2972]
 	str lr, [r12, #2976]
 	mov r10, #64
 20:
@@ -2019,7 +2018,6 @@ vg_brainpoolp512r1_mul:
 	ldr r8, [r12, #2960]
 	ldr r9, [r12, #2964]
 	ldr r10, [r12, #2968]
-	ldr r11, [r12, #2972]
 	ldr lr, [r12, #2976]
 	bx lr
 	.p2align 6
