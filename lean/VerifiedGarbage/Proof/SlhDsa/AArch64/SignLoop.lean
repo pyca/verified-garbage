@@ -69,37 +69,6 @@ theorem next_ok {p : Params} (hxs : p.xmssSigLen < 4096) (hp9 : p.hp ≤ 9) (hd 
 
 end
 
-/-! ## The lanes' addresses -/
-
-/-- `Env` with the lanes' addresses rewritten. -/
-theorem env_adrs {p : Params} (hn : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a' : List Byte}
-    (hsA : ∀ k < 4, bytesAt m (at' S (Layout.laneA k)) p.n = pk) (hsB : ∀ k < 4, bytesAt m (at' S (Layout.laneB k)) p.n = pk)
-    (ht : (famOf p).Tab pk m S) (hf : Frame (adrsRegions p.n S) m m')
-    (ha : ∀ j < 4, ∀ b < 2, bytesAt m' (at' S (laneAdrs p.n j b)) 16 = a') : Env p m' S pk a' := by
-  have hsd : ∀ {k b : Nat}, k < 4 → b < 2 → ∀ r ∈ adrsRegions p.n S,
-      Region.Disjoint ⟨at' S (if b = 0 then Layout.laneA k else Layout.laneB k), p.n⟩ r := fun {k b} hk hb r hr => by
-    simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-    obtain ⟨k', hk', b', hb', rfl⟩ := hr
-    have h1 := laneAdrs_lt (n := p.n) hn hk' hb'
-    have h2 := laneAdrs_lt (n := p.n) hn hk hb
-    refine Offset.disjoint S ?_ (by split <;> simp only [laneA_eq, laneB_eq] <;> omega) (by omega)
-    simp only [laneAdrs] at h1 h2 ⊢
-    split <;> split <;> simp only [laneA_eq, laneB_eq] at * <;> omega
-  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, fun k hk => ?_, (famOf p).tab_frame ht hf fun r hr => ?_⟩
-  rotate_left 4
-  · simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-    obtain ⟨k', hk', b', hb', rfl⟩ := hr
-    have h1 := laneAdrs_lt (n := p.n) hn hk' hb'
-    refine Offset.disjoint S ?_ (by simp only [tabOff, tabLen]; omega) (by omega)
-    simp only [laneAdrs] at h1 ⊢
-    split <;> simp only [laneA_eq, laneB_eq, tabOff, tabLen] at * <;> omega
-  · have := hsd (b := 0) hk (by decide); simp only [ite_true] at this
-    rw [bytesAt_frame hf this (by omega)]; exact hsA k hk
-  · have := hsd (b := 1) hk (by decide); simp only [show (1 : Nat) ≠ 0 by decide, ite_false] at this
-    rw [bytesAt_frame hf this (by omega)]; exact hsB k hk
-  · simpa [laneAdrs] using ha k hk 0 (by decide)
-  · simpa [laneAdrs] using ha k hk 1 (by decide)
-
 /-! ## The layers -/
 
 open VG.Proof.SlhDsa.X86_64.SignTop (hsFold hsSig hsFold_succ hsFold_leaf)
@@ -125,37 +94,52 @@ structure LI (p : Params) (σ : State) (pre M₀ : List Byte) (T₀ I₀ j : Nat
     pre ++ (List.range j).flatMap (hsSig p M₀ (chunk (skB p σ) p.n 0) (chunk (skB p σ) p.n 2) T₀ I₀)
   env : ∃ a16, Env p t.mem (σ.gpr .x7) (chunk (skB p σ) p.n 2) a16
 
-theorem adrs_free {p : Params} (hn : p.n ≤ 32) (σ : State) : ∀ r ∈ adrsRegions p.n (σ.gpr .x7), Free p σ r := by
+theorem lanes_free {p : Params} (hn : p.n ≤ 32) (σ : State) : ∀ r ∈ lanesRegions p.n (σ.gpr .x7), Free p σ r := by
   intro r hr
-  simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-  obtain ⟨k, hk, b, hb, rfl⟩ := hr
-  have := laneAdrs_lt (n := p.n) hn hk hb
-  exact .inl ⟨Offset.sub_base _ (by simp only [scratchLen]; omega),
-    Offset.disjoint _ (by simp only [Layout.oTop]; omega) (by omega) (by simp only [Layout.oTop]; omega)⟩
+  obtain ⟨e, k, rfl, h1, h2⟩ := lanes_in hn hr
+  exact .inl ⟨Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega),
+    Offset.disjoint _ (by simp only [Layout.oA, Layout.oTop] at h1 ⊢; omega) (by simp only [Layout.oN] at h2 ⊢; omega)
+      (by simp only [Layout.oTop]; omega)⟩
 
-/-- The block before a layer's call: the lanes' addresses and the call's arguments. -/
-theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) {pk a : List Byte}
-    (he : Env p t.mem (σ.gpr .x7) pk a) (hL : (t.gpr .x21).toNat < 2 ^ 32) {Q : State → Prop}
-    (k : ∀ u, Ctx p σ u → Env p u.mem (σ.gpr .x7) pk (layerTree (t.gpr .x21).toNat (t.gpr .x22).toNat) →
-      (∀ r, r ∉ [.x12, .x13, .x14, .x0, .x1, .x2] → u.gpr r = t.gpr r) → u.gpr .x0 = σ.gpr .x7 →
-      u.gpr .x1 = t.gpr .x23 → u.gpr .x2 = t.gpr .x20 →
-      Frame (adrsRegions p.n (σ.gpr .x7)) t.mem u.mem → Q u) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20] : List Instr))) t Q := by
+/-- Before a layer's call: the lanes' addresses and the call's arguments. -/
+abbrev lcode (p : Params) : Prog isa :=
+  .seq (.block [Impl.SlhDsa.AArch64.Thash4.mov .x10 .x21, Impl.SlhDsa.AArch64.Thash4.mov .x11 .x22])
+    (.seq (Impl.SlhDsa.AArch64.Shake.lanesCall p) (.block [Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19,
+      Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23, Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20]))
+
+theorem lblock_ok {p : Params} (hz : Sz p) {σ t : State} (hK : SG p σ) (hc : Ctx p σ t) {a : List Byte}
+    (he : Env p t.mem (σ.gpr .x7) (chunk (skB p σ) p.n 2) a) (hL : (t.gpr .x21).toNat < 2 ^ 32) {Q : State → Prop}
+    (k : ∀ u, Ctx p σ u →
+      Env p u.mem (σ.gpr .x7) (chunk (skB p σ) p.n 2) (layerTree (t.gpr .x21).toNat (t.gpr .x22).toNat) →
+      (∀ r, r ∉ [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30, .x0, .x1, .x2] → u.gpr r = t.gpr r) →
+      u.gpr .x0 = σ.gpr .x7 → u.gpr .x1 = t.gpr .x23 → u.gpr .x2 = t.gpr .x20 →
+      Frame (lanesRegions p.n (σ.gpr .x7)) t.mem u.mem → Q u) :
+    WP isa (lcode p) t Q := by
   have hw : (⟨σ.gpr .x7, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
-  refine treeLanes_ok (p := p) hz.nv (by decide) hc.x19 hw hL fun u₁ k₁ f₁ a₁ => ?_
+  refine WP.seq (wp_addImm (by decide) fun t₁ q₁ d₁ => wp_addImm (by decide) fun t₂ q₂ d₂ => wp_nil ?_)
+  have h10 : t₂.gpr .x10 = t.gpr .x21 := by rw [q₂.get .x10, d₁, BitVec.add_zero]
+  have h11 : t₂.gpr .x11 = t.gpr .x22 := by rw [d₂, BitVec.add_zero, q₁.get .x22]
+  have hm₂ : t₂.mem = t.mem := by rw [q₂.mem, q₁.mem]
+  refine WP.seq (lanesCall_ok (p := p) hz.nv (by rw [q₂.get .x19, q₁.get .x19, hc.x19])
+    (by rw [q₂.wr, q₁.wr]; exact hw) (by rw [h10]; exact hL) fun u₁ k₁ f₁ s₁ a₁ => ?_)
+  rw [h10, h11] at a₁
+  rw [hm₂] at f₁ s₁
   refine wp_addImm (by decide) fun u₂ o₂ e₂ => wp_addImm (by decide) fun u₃ o₃ e₃ =>
     wp_addImm (by decide) fun u₄ o₄ e₄ => wp_nil ?_
-  have k₄ : Keep [.x12, .x13, .x14, .x0, .x1, .x2] t u₄ := (k₁.trans (o₂.trans (o₃.trans o₄)).keep).mono (by decide)
+  have k₄ : Keep [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30, .x0, .x1, .x2] t u₄ :=
+    ((q₁.trans q₂).keep.trans (k₁.trans (o₂.trans (o₃.trans o₄)).keep)).mono (by decide)
+  have k₁' : Keep [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30] t u₁ :=
+    ((q₁.trans q₂).keep.trans k₁).mono (by decide)
   have hm : u₄.mem = u₁.mem := by rw [o₄.mem, o₃.mem, o₂.mem]
+  have hpk : bytesAt t.mem (at' (σ.gpr .x7) Layout.oPkSeed) p.n = chunk (skB p σ) p.n 2 := by
+    rw [show Layout.oPkSeed = Layout.oKeys + 32 * 2 from rfl, hc.keys 2 (by decide), key_chunk p σ (by decide)]
   refine k u₄ ?_ ?_ (fun r hr => k₄.get r (by simpa using hr)) ?_ ?_ ?_ (by rw [hm]; exact f₁)
   · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.get .x19) (fun r hr => k₄.get r (by revert r; decide)) k₄.vcs
-      (by rw [hm]; exact f₁) (adrs_free hz.n32 σ)
-  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
-  · rw [o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁.get .x19, hc.x19]
-  · rw [o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁.get .x23]
-  · rw [e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁.get .x20]
+      (by rw [hm]; exact f₁) (lanes_free hz.n32 σ)
+  · rw [hm]; exact env_lanes hz.n32 he.tab f₁ (fun j hj b hb => (s₁ j hj b hb).trans hpk) a₁
+  · rw [o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁'.get .x19, hc.x19]
+  · rw [o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁'.get .x23]
+  · rw [e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁'.get .x20]
 
 /-- What the layers need of the parameter set. -/
 structure LP (p : Params) : Prop where
@@ -227,12 +211,8 @@ theorem layer_ok {p : Params} (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
       rw [bytesAt_frame hF (fun r hr => ?_) (by omega)]
       · rw [bytesAt_frame hfu (fun r hr => ?_) (by omega)]
         · exact hL.sig
-        simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-        obtain ⟨k, hk, b, hb, rfl⟩ := hr
-        have := laneAdrs_lt (n := p.n) hn hk hb
         exact (hK.sig_scr.sub_left (Region.sub_prefix (base := σ.gpr .x6)
-          (len := p.n + p.forsSigLen + j * p.xmssSigLen) (len' := p.sigLen) (by omega))).sub_right
-          (Offset.sub_base _ (by simp only [scratchLen]; omega))
+          (len := p.n + p.forsSigLen + j * p.xmssSigLen) (len' := p.sigLen) (by omega))).sub_right (lanes_sub hn hr)
       rcases List.mem_append.mp hr with hr | hr
       · exact (hK.sig_scr.sub_left (Region.sub_prefix (base := σ.gpr .x6)
           (len := p.n + p.forsSigLen + j * p.xmssSigLen) (len' := p.sigLen) (by omega))).sub_right
@@ -249,10 +229,7 @@ theorem layer_ok {p : Params} (hP : LP p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
           (hsFold p M₀ (chunk (skB p σ) p.n 0) (chunk (skB p σ) p.n 2) T₀ I₀ j).1 := by
         rw [bytesAt_frame hfu (fun r hr => ?_) (by omega)]
         · exact hL.msg
-        simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
-        obtain ⟨k, hk, b, hb, rfl⟩ := hr
-        have := laneAdrs_lt (n := p.n) hn hk hb
-        exact Offset.disjoint _ (by simp only [Layout.oMsg]; omega) (by simp only [Layout.oMsg]; omega) (by omega)
+        exact lanes_disj hn hr (by simp only [Layout.oMsg, Layout.oA]; omega)
       rw [hsig hu1, h1, hL.x23, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), key_chunk p σ (by decide), hmu]
       rfl
     rw [o.mem, Nat.add_mul, Nat.one_mul, ← Nat.add_assoc, bytesAt_add'', hsg1, hsg2, List.range_succ,

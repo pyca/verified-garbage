@@ -91,7 +91,7 @@ section
 variable {P : State → State → Prop}
 
 theorem ct_pro {p : Params} (hp : Set7 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x0, .x1, .x2, .x3], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (proCode p)) fun _ _ => True := by
+    RelCT isa P (proCode p) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_tail {p : Params} (hp : Set7 p) (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
@@ -140,7 +140,7 @@ theorem keyGen_ct {p : Params} (hp : Set7 p) {f : Impl.SlhDsa.AArch64.Shake.Fns}
   obtain ⟨S, hS₁⟩ : ∃ S, s₁.gpr .x3 = S := ⟨_, rfl⟩
   have hS₂ : s₂.gpr .x3 = S := by rw [← p3, hS₁]
   have ent : ∀ {σ : State}, KG p σ → σ.gpr .x3 = S →
-      WP isa (.block (proCode p)) σ (KPro p σ S (σ.gpr .x0)) := fun {σ} hK hS =>
+      WP isa (proCode p) σ (KPro p σ S (σ.gpr .x0)) := fun {σ} hK hS =>
     pro_ok hz hd hS rfl (by rw [hK.wr, hS]; simp) (by rw [hK.rd]; simp) hK.f_seed (by rw [← hS]; exact hK.f_scr)
       (by rw [← hS]; exact hK.d_seed_scr)
   have hct : RelCT isa (fun a b => a = s₁ ∧ b = s₂) (Impl.SlhDsa.AArch64.Shake.keyGen p f) fun _ _ => True := by

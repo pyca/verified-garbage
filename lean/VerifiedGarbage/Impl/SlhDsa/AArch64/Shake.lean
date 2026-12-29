@@ -148,6 +148,14 @@ def treeLanes (layer tree : Reg) : List Instr :=
     let o := (if b = 0 then Layout.laneA k else Layout.laneB k) + (layout p).adrsOff
     [.str .w .x13 .x19 o, .str .w .x14 .x19 (o + 4), .str .x .x12 .x19 (o + 8)]
 
+/-- The layer address in `x10` and the tree address in `x11`, and `PK.seed`,
+to every lane: a function that the parameter sets of the same `n` share, of
+both hash families. -/
+def lanes : Prog isa := .block (treeLanes p .x10 .x11 ++ seedLanes p)
+
+/-- A call of `lanes`. -/
+def lanesCall : Prog isa := .call s!"vg_slhdsa_lanes_n{p.n}" (lanes p)
+
 /-- The Keccak state of the sponge, zeroed, through `x9`. -/
 def zeroState : List Instr :=
   [.addImm .x .x9 .x19 Layout.oStream] ++ zeroWords .x9 0 25
@@ -165,10 +173,10 @@ def writeKeys : List Instr :=
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
-  .seq (.block (saveRegsAt Layout.oTop .x3 topSaved ++ [mov .x19 .x3, mov .x20 .x1, mov .x21 .x2] ++
-      (List.range 3).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8)) ++
-      seedLanes p ++ [.movz .x .x10 (BitVec.ofNat 16 (p.d - 1)) 0, .movz .x .x11 0 0] ++ treeLanes p .x10 .x11 ++
-      [mov .x0 .x19] ++ movV .x1 0xffffffff ++ lea .x2 .x19 Layout.oSigTmp))
+  .seq (.seq (.block (saveRegsAt Layout.oTop .x3 topSaved ++ [mov .x19 .x3, mov .x20 .x1, mov .x21 .x2] ++
+        (List.range 3).flatMap (fun c => copyWords .x19 (Layout.oKeys + 32 * c) .x0 (p.n * c) (p.n / 8)) ++
+        [.movz .x .x10 (BitVec.ofNat 16 (p.d - 1)) 0, .movz .x .x11 0 0]))
+      (.seq (lanesCall p) (.block ([mov .x0 .x19] ++ movV .x1 0xffffffff ++ lea .x2 .x19 Layout.oSigTmp))))
     (.seq f.prep (.seq (.call f.xmssName (xmssCode p f))
       (.block (copyWords .x19 Layout.oPkRoot .x19 Layout.oMsg (p.n / 8) ++ writeKeys p ++
         restoreRegsAt Layout.oTop topSaved))))
@@ -237,11 +245,12 @@ def parseIdx : List Instr :=
       .lsr .x .x10 .x10 (64 - 8 * p.leafIdxLen)] ++ movV .x11 (2 ^ p.hp - 1) ++ [.logic .and .x .x23 .x10 .x11]
 
 /-- One layer `j` (`x21`) of the hypertree: the lanes' layer and tree
-addresses, `xmssTree` signing `oMsg` by `idx_leaf` to the next XMSS
+addresses (and `PK.seed` again), `xmssTree` signing `oMsg` by `idx_leaf` to the next XMSS
 signature (`x20`), its root to `oMsg`; then the next layer's indices, with
 `x9 = 0` after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .x21 .x22 ++ [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20]))
+  .seq (.seq (.block [mov .x10 .x21, mov .x11 .x22])
+      (.seq (lanesCall p) (.block [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20])))
     (.seq (.call f.xmssName (xmssCode p f))
       (.block ([.addImm .x .x20 .x20 p.xmssSigLen] ++ movV .x11 (2 ^ p.hp - 1) ++
         [.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1,
@@ -259,8 +268,8 @@ def signBodyWith (hR hD : Prog isa) : Prog isa :=
     (.seq hR
       (.seq hD
         (.seq f.prep
-        (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
-            [mov .x0 .x19, .addImm .x .x1 .x25 p.n, mov .x2 .x23]))
+        (.seq (.seq (.block (parseIdx p ++ [.movz .x .x10 0 0, mov .x11 .x22]))
+            (.seq (lanesCall p) (.block [mov .x0 .x19, .addImm .x .x1 .x25 p.n, mov .x2 .x23])))
           (.seq (.call f.forsName (forsCode p f))
             (.seq (.block ([.movz .x .x21 0 0] ++ lea .x20 .x25 (p.n + p.forsSigLen)))
               (.seq (.loop (layerBody p f) (.nonzero .x .x9))

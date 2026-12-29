@@ -54,7 +54,7 @@ namespace VG.Impl.SlhDsa.AArch64.Verify
 open VG.AArch64
 open VG.Impl.SlhDsa.AArch64.Thash4 (mov)
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.AArch64.Shake (Fns hashM' parseIdx treeLanes seedLanes xmssCode layout topSaved)
+open VG.Impl.SlhDsa.AArch64.Shake (Fns hashM' parseIdx lanesCall xmssCode layout topSaved)
 
 variable (p : Params) (f : Fns)
 
@@ -315,7 +315,8 @@ variable (g : VFns)
 XMSS signature (`x20`) and `oMsg` to `oMsg`; then the next layer's
 indices, with `x9 = 0` after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .x21 .x22 ++ [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0]))
+  .seq (.seq (.block [mov .x10 .x21, mov .x11 .x22])
+      (.seq (lanesCall p) (.block [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0])))
     (.seq (.call g.xmssPkName (xmssPk p f))
       (.block ([.addImm .x .x20 .x20 p.xmssSigLen] ++ movV .x11 (2 ^ p.hp - 1) ++
         [.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1,
@@ -341,8 +342,8 @@ def verifyBodyWith (hD : Prog isa) : Prog isa :=
       (List.range 2).flatMap (fun c => copyWords .x19 (Layout.oPkSeed + 32 * c) .x0 (p.n * c) (p.n / 8))))
     (.seq hD
       (.seq f.prep
-      (.seq (.block (seedLanes p ++ parseIdx p ++ [.movz .x .x10 0 0] ++ treeLanes p .x10 .x22 ++
-          [mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23]))
+      (.seq (.seq (.block (parseIdx p ++ [.movz .x .x10 0 0, mov .x11 .x22]))
+          (.seq (lanesCall p) (.block [mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23])))
         (.seq (.call g.forsPkName (forsPk p f))
           (.seq (.block ([.movz .x .x21 0 0] ++ lea .x20 .x24 (p.n + p.forsSigLen)))
             (.seq (.loop (layerBody p f g) (.nonzero .x .x9))

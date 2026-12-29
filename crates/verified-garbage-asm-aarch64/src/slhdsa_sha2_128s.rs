@@ -456,6 +456,10 @@ pub(crate) mod vg_slhdsa_fors_128s_shared;
 pub(crate) mod vg_slhdsa_forspk_128s_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_lanes_n16.rs"]
+pub(crate) mod vg_slhdsa_lanes_n16;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_levels_n16_shared.rs"]
 pub(crate) mod vg_slhdsa_levels_n16_shared;
 

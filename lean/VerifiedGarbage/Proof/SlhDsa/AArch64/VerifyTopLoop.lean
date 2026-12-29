@@ -27,7 +27,6 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout movV lea)
 open VG.Proof.SlhDsa (layerTree treeAdrs)
 open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS htFold htStep htFold_succ)
-open VG.Proof.SlhDsa.AArch64.Sign (env_adrs)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
 /-- Before layer `j`, from the entry state `σ`. -/
@@ -76,30 +75,43 @@ theorem init_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (ht : F
     by rw [o.get .x22, ht.x22]; rfl, by rw [o.get .x23, ht.x23]; rfl,
     by rw [o.mem, ht.msg]; rfl, by obtain ⟨a, he⟩ := ht.env; exact ⟨a, by rw [o.mem]; exact he⟩⟩
 
-/-- The block before a layer's call: the lanes' addresses and the call's arguments. -/
-theorem lblock_ok {p : Params} (hz : Sz p) (hh9 : p.hp ≤ 9) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) {pk a : List Byte}
-    (he : Env p t.mem (σ.gpr .x7) pk a) (hL : (t.gpr .x21).toNat < 2 ^ 32) {Q : State → Prop}
-    (k : ∀ u, Ctx p σ u → Env p u.mem (σ.gpr .x7) pk (layerTree (t.gpr .x21).toNat (t.gpr .x22).toNat) →
-      (∀ r, r ∉ [.x12, .x13, .x14, .x0, .x1, .x2, .x3] → u.gpr r = t.gpr r) → u.gpr .x0 = σ.gpr .x7 →
-      u.gpr .x1 = t.gpr .x23 → u.gpr .x2 = t.gpr .x20 → u.gpr .x3 = BitVec.ofNat 64 p.hp →
-      Frame (adrsRegions p.n (σ.gpr .x7)) t.mem u.mem → Q u) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0] : List Instr))) t Q := by
+/-- Before a layer's call: the lanes' addresses and the call's arguments. -/
+abbrev lcode (p : Params) : Prog isa :=
+  .seq (.block [Impl.SlhDsa.AArch64.Thash4.mov .x10 .x21, Impl.SlhDsa.AArch64.Thash4.mov .x11 .x22])
+    (.seq (Impl.SlhDsa.AArch64.Shake.lanesCall p) (.block [Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19,
+      Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23, Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20,
+      .movz .x .x3 (BitVec.ofNat 16 p.hp) 0]))
+
+theorem lblock_ok {p : Params} (hz : Sz p) (hh9 : p.hp ≤ 9) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t) {a : List Byte}
+    (he : Env p t.mem (σ.gpr .x7) (PKs p σ) a) (hL : (t.gpr .x21).toNat < 2 ^ 32) {Q : State → Prop}
+    (k : ∀ u, Ctx p σ u → Env p u.mem (σ.gpr .x7) (PKs p σ) (layerTree (t.gpr .x21).toNat (t.gpr .x22).toNat) →
+      (∀ r, r ∉ [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30, .x0, .x1, .x2, .x3] → u.gpr r = t.gpr r) →
+      u.gpr .x0 = σ.gpr .x7 → u.gpr .x1 = t.gpr .x23 → u.gpr .x2 = t.gpr .x20 → u.gpr .x3 = BitVec.ofNat 64 p.hp →
+      Frame (lanesRegions p.n (σ.gpr .x7)) t.mem u.mem → Q u) :
+    WP isa (lcode p) t Q := by
   have hw : (⟨σ.gpr .x7, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
-  refine treeLanes_ok (p := p) hz.nv (by decide) hc.x19 hw hL fun u₁ k₁ f₁ a₁ => ?_
+  refine WP.seq (wp_addImm (by decide) fun t₁ q₁ d₁ => wp_addImm (by decide) fun t₂ q₂ d₂ => wp_nil ?_)
+  have h10 : t₂.gpr .x10 = t.gpr .x21 := by rw [q₂.get .x10, d₁, BitVec.add_zero]
+  have h11 : t₂.gpr .x11 = t.gpr .x22 := by rw [d₂, BitVec.add_zero, q₁.get .x22]
+  have hm₂ : t₂.mem = t.mem := by rw [q₂.mem, q₁.mem]
+  refine WP.seq (lanesCall_ok (p := p) hz.nv (by rw [q₂.get .x19, q₁.get .x19, hc.x19])
+    (by rw [q₂.wr, q₁.wr]; exact hw) (by rw [h10]; exact hL) fun u₁ k₁ f₁ s₁ a₁ => ?_)
+  rw [h10, h11] at a₁
+  rw [hm₂] at f₁ s₁
   refine wp_addImm (by decide) fun u₂ o₂ e₂ => wp_addImm (by decide) fun u₃ o₃ e₃ =>
     wp_addImm (by decide) fun u₄ o₄ e₄ => wp_movz fun u₅ o₅ e₅ => wp_nil ?_
-  have k₄ : Keep [.x12, .x13, .x14, .x0, .x1, .x2, .x3] t u₅ :=
-    (k₁.trans (o₂.trans (o₃.trans (o₄.trans o₅))).keep).mono (by decide)
+  have k₁' : Keep [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30] t u₁ :=
+    ((q₁.trans q₂).keep.trans k₁).mono (by decide)
+  have k₅ : Keep [.x10, .x11, .x12, .x13, .x14, .x16, .x17, .x30, .x0, .x1, .x2, .x3] t u₅ :=
+    (k₁'.trans (o₂.trans (o₃.trans (o₄.trans o₅))).keep).mono (by decide)
   have hm : u₅.mem = u₁.mem := by rw [o₅.mem, o₄.mem, o₃.mem, o₂.mem]
-  refine k u₅ ?_ ?_ (fun r hr => k₄.get r (by simpa using hr)) ?_ ?_ ?_ ?_ (by rw [hm]; exact f₁)
-  · exact hc.of_frame hz.n32 hK k₄.rd k₄.wr k₄.sp (k₄.get .x19) (k₄.get .x24)
-      (fun r hr => k₄.get r (by revert r; decide)) k₄.vcs (by rw [hm]; exact f₁) (adrs_free hz.n32 σ)
-  · rw [hm]; exact env_adrs hz.n32 he.seedA he.seedB he.tab f₁ a₁
-  · rw [o₅.get .x0, o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁.get .x19, hc.x19]
-  · rw [o₅.get .x1, o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁.get .x23]
-  · rw [o₅.get .x2, e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁.get .x20]
+  refine k u₅ ?_ ?_ (fun r hr => k₅.get r (by simpa using hr)) ?_ ?_ ?_ ?_ (by rw [hm]; exact f₁)
+  · exact hc.of_frame hz.n32 hK k₅.rd k₅.wr k₅.sp (k₅.get .x19) (k₅.get .x24)
+      (fun r hr => k₅.get r (by revert r; decide)) k₅.vcs (by rw [hm]; exact f₁) (lanes_free hz.n32 σ)
+  · rw [hm]; exact env_lanes hz.n32 he.tab f₁ (fun j hj b hb => (s₁ j hj b hb).trans hc.pks) a₁
+  · rw [o₅.get .x0, o₄.get .x0, o₃.get .x0, e₂, BitVec.add_zero, k₁'.get .x19, hc.x19]
+  · rw [o₅.get .x1, o₄.get .x1, e₃, BitVec.add_zero, o₂.get .x23, k₁'.get .x23]
+  · rw [o₅.get .x2, e₄, BitVec.add_zero, o₃.get .x20, o₂.get .x20, k₁'.get .x20]
   · rw [e₅]; refine BitVec.eq_of_toNat_eq ?_; simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
 
 /-- One layer. -/
@@ -186,7 +198,7 @@ theorem layer_ok {p : Params} (hp : VPar p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp
   · have hmu : bytesAt u.mem (at' (σ.gpr .x7) Layout.oMsg) p.n = (htV p σ j).1 := by
       rw [bytesAt_frame hfu (fun r hr => ?_) (by omega)]
       · exact hL.msg
-      exact (lane_disj hn (.inr hr) (by simp only [Layout.oMsg, Layout.oA]; omega))
+      exact (lanes_disj hn hr (by simp only [Layout.oMsg, Layout.oA]; omega))
     have hsig : bytesAt u.mem (σ.gpr .x5 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)) p.xmssSigLen =
         chunk (sigH p σ) p.xmssSigLen j := by
       rw [hcu.bytes_out (by omega) hdo
