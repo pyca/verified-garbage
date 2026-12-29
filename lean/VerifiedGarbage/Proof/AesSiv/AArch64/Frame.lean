@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesSiv.Scratch
 public import VerifiedGarbage.Proof.AesSiv.AArch64.Init
 public import VerifiedGarbage.Proof.AesSiv.AArch64.EncCT
@@ -637,7 +638,7 @@ theorem initOk (W : Nat) (hW : 0 < W) :
     Scrub.ScrubAllOk (Spec.Siv.initContract abi W) W (Spec.Siv.initSig.retBits abi.ptrBits) :=
   Scrub.scrubAllOk_regs (sig := Spec.Siv.initSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [key, kl, ctx], _ =>
       simp only [Spec.Siv.initSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -649,7 +650,7 @@ theorem encryptOk (W : Nat) (hW : 0 < W) :
     Scrub.ScrubAllOk (Spec.Siv.encryptContract abi W) W (Spec.Siv.encryptSig.retBits abi.ptrBits) :=
   Scrub.scrubAllOk_regs (sig := Spec.Siv.encryptSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.encryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -668,7 +669,7 @@ theorem decryptOk (W : Nat) (hW : 0 < W) :
     Scrub.ScrubAllOk (Spec.Siv.decryptContract abi W) W (Spec.Siv.decryptSig.retBits abi.ptrBits) :=
   Scrub.scrubAllOk_regs (sig := Spec.Siv.decryptSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.decryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

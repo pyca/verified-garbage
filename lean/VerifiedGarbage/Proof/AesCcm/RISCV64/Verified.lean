@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesCcm.Scratch
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Impl.AesCcm.RISCV64
@@ -2299,7 +2300,7 @@ open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Aes.ScrubLocal VG.Proof.AesCcm.RISCV64
 theorem sealOut (stack : Nat) :
     PostOut (Spec.Ccm.sealContract RISCV64.abi stack) (Spec.Ccm.sealSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -2316,7 +2317,7 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Ccm.openContract RISCV64.abi stack) (Spec.Ccm.openSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

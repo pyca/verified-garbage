@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.AesCcm.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -41,7 +42,7 @@ theorem len_le (x : BitVec 64) : (BitVec.setWidth 32 x).toNat ≤ x.toNat := by
 theorem sealOut (stack : Nat) :
     PostOut (Spec.Ccm.sealContract Arm.abi stack) (Spec.Ccm.sealSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -58,7 +59,7 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Ccm.openContract Arm.abi stack) (Spec.Ccm.openSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

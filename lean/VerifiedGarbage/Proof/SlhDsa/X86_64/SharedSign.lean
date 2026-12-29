@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.SignDet
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
@@ -68,10 +69,10 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String)
     (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 ≤ 16 ∧ 16 < 4096 ∧ 16 % 8 = 0; decide)
     (by decide) (SignTop.sign_spSafe hp V.T rfl V.W) (SignDet.depth_of_side (sign_side' hp V set))
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -89,7 +90,7 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String)
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -108,7 +109,7 @@ theorem signFwd_verified (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (set : String)
     (SignTop.sign_verified hp V.T (f := fnsOf V set) (stack := 144) rfl V.W (by have := V.T.stack_le; omega)
       (by decide)).2.2
     (fun vs m₁ m₂ hl hb _ => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -137,10 +138,10 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
     (signFwd_verified hp V set) (slotShake_slotted _ 2 [] _) (signFwd_spSafe hp V set) (signFwd_side hp V set)
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 2) ≤ 32 ∧ 32 < 4096 ∧ 32 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -158,7 +159,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -178,7 +179,7 @@ theorem sign_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (module name set 
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -251,10 +252,10 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
     (det_spSafe' hp V set) (det_side hp V set)
     (by show 6 ≤ 7; decide) (by show 8 * (1 + 3) ≤ 32 ∧ 32 < 4096 ∧ 32 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -271,7 +272,7 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -290,7 +291,7 @@ theorem signDeterministic_scrubbed (hp : KeyGen.Shake6 p) (V : ShakeImpl p) (mod
     (det_sat (KeyGen.Sets7.of_shake hp))
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

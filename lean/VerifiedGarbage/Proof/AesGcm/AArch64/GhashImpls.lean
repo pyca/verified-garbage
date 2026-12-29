@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.AArch64.DirectGather.Medium
 public import VerifiedGarbage.Impl.AesGcm.AArch64.Fn
 public import VerifiedGarbage.Impl.AesGcm.AArch64.SealGather
@@ -128,7 +129,7 @@ theorem initOk (stack : Nat) (hW : 0 < stack) :
     ScrubAllOk (Spec.Gcm.initContract abi stack) stack (Spec.Gcm.initSig.retBits abi.ptrBits) :=
   scrubAllOk_regs_pre (sig := Spec.Gcm.initSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hp hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [key, keyLen, ctx], _ =>
       simp only [Spec.Gcm.initSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -152,7 +153,7 @@ theorem openWithPowersOk (stack : Nat) :
     ScrubAllOk (Proof.Gcm.openWithPowersContract abi stack) stack (Proof.Gcm.openWithPowersSig.retBits abi.ptrBits) := by
   refine scrubAllOk_args_any (sig := Proof.Gcm.openWithPowersSig) ?_
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [ctx, rounds, nonce, nonceLen, aad, aadLen, data, len, tag, tagLen, pw], _ =>
     simp only [Proof.Gcm.openWithPowersSig, Spec.Gcm.openSig, Proof.Gcm.withPowersParam, List.cons_append,
       List.nil_append, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
@@ -174,7 +175,7 @@ theorem openToWithPowersOk (stack : Nat) :
       (Proof.Gcm.openToWithPowersSig.retBits abi.ptrBits) := by
   refine scrubAllOk_args_pre_any (sig := Proof.Gcm.openToWithPowersSig) ?_
   intro vs m m₁ m₂ r hlen hp hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [ctx, rounds, nonce, nonceLen, aad, aadLen, src, len, dst, dstLen, tag, tagLen, pw], _ =>
     simp only [Proof.Gcm.openToWithPowersSig, Spec.Gcm.openToSig, Proof.Gcm.withPowersParam, List.cons_append,
       List.nil_append, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,

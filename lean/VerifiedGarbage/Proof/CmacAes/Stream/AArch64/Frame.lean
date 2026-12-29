@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
@@ -1483,7 +1484,7 @@ theorem absorbOk (W : Nat) (hW : 0 < W := by decide) :
     Scrub.ScrubAllOk (Spec.Cmac.aesAbsorbContract abi W) W (Spec.Cmac.aesAbsorbSig.retBits abi.ptrBits) :=
   Scrub.scrubAllOk_regs (sig := Spec.Cmac.aesAbsorbSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, _, _, _, _], _ =>
       simp only [Spec.Cmac.aesAbsorbSig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
       intro key msg hr hro hc hlt

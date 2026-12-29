@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Hkdf.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -728,7 +729,7 @@ theorem fin_sp (vs : List MdHash) : ∀ q ∈ (fnsOf vs).fin, q.2.all (fun i => 
 theorem keyOut (vs : List MdHash) :
     PostOut (Proof.Hkdf.X86_64.specKey vs) (Spec.Hkdf.keySig.retBits 64) :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [prk, pl, key, hm], _ =>
       simp only [Spec.Hkdf.keySig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       intro H S hH hSt
@@ -815,7 +816,7 @@ theorem extract_lists {m : Mem} {salt sl ikm il prk pl hm : BitVec 64} :
 /-- `extract`'s tables' words lie in the table's region. -/
 theorem extract_tabsIn (vs : List MdHash) : TabsIn Spec.Hkdf.extractSig [("hmac", tables vs)] := by
   intro xs m hl t ht p hp T hT
-  match xs, hl with
+  match_len xs, hl with
   | [salt, sl, ikm, il, prk, pl, hm], _ =>
     simp only [List.mem_singleton] at ht
     subst ht
@@ -843,14 +844,14 @@ theorem extract_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv :
     h (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (extract_sp vs) (extract_tfill hv)
     (fun _ h => mem_tableFns h) ?_ ?_ ?_ (extract_tabsIn vs) hsat
   · intro xs m₁ m₂ hl _ hr hp
-    match xs, hl with
+    match_len xs, hl with
     | [salt, sl, ikm, il, prk, pl, hm], _ =>
       rw [show abi.ptrBits = 64 from rfl, extract_lists] at hr
       have hH := hashAt_congr fun a ha => hr _ (List.mem_singleton_self _) a ha
       intro H hH'
       exact hp H (hH.trans hH')
   · intro xs m₁ m₂ m' r hl hb hr h
-    match xs, hl with
+    match_len xs, hl with
     | [salt, sl, ikm, il, prk, pl, hm], _ =>
       rw [show abi.ptrBits = 64 from rfl, extract_lists] at hr
       simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
@@ -865,7 +866,7 @@ theorem extract_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv :
           have hi' : i < il.toNat := hi
           exact hb.2.1 _ (Offset.contains_base _ (by omega_using [hi']) (by have := il.isLt; omega_using [hi', this]))
   · intro xs m m₁ m₂ r hlen hpre hb h
-    match xs, hlen with
+    match_len xs, hlen with
     | [salt, sl, ikm, il, prk, pl, hm], _ =>
       simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       intro H F hH hF
@@ -886,7 +887,7 @@ theorem extract_spSafe (vs : List MdHash) :
 theorem expandOut (vs : List MdHash) :
     PostOut (Proof.Hkdf.X86_64.specExpand vs) (Spec.Hkdf.expandSig.retBits 64) :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [key, info, il, out, ol, hm], _ =>
       simp only [Spec.Hkdf.expandSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       obtain ⟨H, S, hH, hSt, result⟩ := h

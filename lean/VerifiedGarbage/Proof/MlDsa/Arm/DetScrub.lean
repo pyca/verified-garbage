@@ -1,6 +1,7 @@
 module
 
 -- separate module: the deterministic functions' scrub theorems, which only their registration imports
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.MlDsa.Arm.Scrub
 public import VerifiedGarbage.Proof.MlDsa.Sign.Wiped
 public import VerifiedGarbage.Impl.MlDsa.Arm.Deterministic
@@ -231,7 +232,7 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
     hv hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ _ _ hl _ _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs z m m' m₁ r hl hb' hz hq => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -244,7 +245,7 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
         exact ⟨h', hq.2⟩
   · exact fun vs m m₁ m₂ r hl hb' hq => (Proof.MlDsa.Sign.Wiped.signMessageDet_readsK p 32).onExit vs m m₁ m₂ r hl hb' hq
   · exact fun vs z m m' hl hb' hz => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -269,13 +270,13 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
   refine Proof.MlDsa.Arm.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := matrixMessageScratchWords p)
     (stack := 88) hv hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ m m' hl hb' _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, _, _, _, _, _, _], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
         exact SecretHolds.congr (p := p) (k := .matrix) (m := m) (m' := m') (key := sk) (bytesAt_of (Nat.le_refl _) hb'.1) h
   · exact fun vs z m m' m₁ r hl hb' hz hq => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -288,7 +289,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
         exact ⟨h', hq.2⟩
   · exact fun vs m m₁ m₂ r hl hb' hq => (Proof.MlDsa.Sign.Wiped.matrixSignMessageDet_readsK p 32).onExit vs m m₁ m₂ r hl hb' hq
   · exact fun vs z m m' hl hb' hz => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'

@@ -2,6 +2,7 @@ module
 
 -- separate module: the public key of a private key, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.SlhDsa.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Impl.SlhDsa.RISCV64.Fn
@@ -163,7 +164,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 theorem publicKeyOut (p : Params) (stack : Nat) :
     PostOut (publicKeyContract p RISCV64.abi stack) ((publicKeySig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, pk], _ =>
       simp only [publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

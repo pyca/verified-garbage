@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.MlDsa.X86_64.FnScrub
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Inst
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -333,10 +334,10 @@ theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
     ⟨Nat.mul_le_mul_left 8 (Nat.add_le_add_left (slotNames_length (primsWith v.code V.callee) p) 11), by decide, by decide⟩
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.verify_sat16 p hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -346,10 +347,10 @@ theorem verifyEntry_scrubbed (hp : p ∈ Verify.params)
         (Spec.Sha3.bytesAt m₂ sig p.sigLen) r
       rw [bytes_of (Nat.le_refl _) hb.1, bytes_of (Nat.le_refl _) hb.2.1, bytes_of (Nat.le_refl _) hb.2.2.1]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ => exact h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -373,12 +374,12 @@ theorem matrixVerifyEntry_scrubbed (hp : p ∈ Verify.params)
     ⟨Nat.mul_le_mul_left 8 (Nat.add_le_add_left (slotNames_length (primsWith v.code V.callee) p) 11), by decide, by decide⟩
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Verify.matrixVerify_sat16 hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.matrixVerifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       exact PublicHolds.congr (k := .matrix) (bytes_of (Nat.le_refl _) hb.1) h
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.matrixVerifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -388,10 +389,10 @@ theorem matrixVerifyEntry_scrubbed (hp : p ∈ Verify.params)
         (Spec.Sha3.bytesAt m₂ sig p.sigLen) r
       rw [bytes_of pk_le hb.1, bytes_of (Nat.le_refl _) hb.2.1, bytes_of (Nat.le_refl _) hb.2.2.1]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, mu, sig, sc], _ => exact h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [pk, mu, sig, sc], _ =>
       simp only [Spec.MlDsa.matrixVerifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -416,14 +417,14 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
       by decide, by decide⟩
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessage_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       show Spec.Sha3.bytesAt m₂ tr 64 = Spec.MlDsa.pkTr (Spec.Sha3.bytesAt m₂ pk p.pkLen)
       rw [bytes_of (Nat.le_refl _) hb.2.2.2.2.2, bytes_of (Nat.le_refl _) hb.1]
       exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -433,10 +434,10 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
         (Spec.Sha3.bytesAt m₂ ctx ctxLen.toNat) (Spec.Sha3.bytesAt m₂ sig p.sigLen) r
       rw [bytes_of (Nat.le_refl _) hb.1, bytes_of (Nat.le_refl _) hb.2.1, bytes_of (Nat.le_refl _) hb.2.2.1, bytes_of (Nat.le_refl _) hb.2.2.2.1]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ => exact h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.verifyMessageCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -460,7 +461,7 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
       by decide, by decide⟩
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) (Message.verifyMessageMatrix_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.matrixVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -469,7 +470,7 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
       show Spec.Sha3.bytesAt m₂ tr 64 = Spec.MlDsa.pkTr (Spec.Sha3.bytesAt m₂ pk p.pkLen)
       rw [bytes_of (Nat.le_refl _) hb.2.2.2.2.2, bytes_of pk_le hb.1]
       exact h₂
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.matrixVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -479,10 +480,10 @@ theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
         (Spec.Sha3.bytesAt m₂ ctx ctxLen.toNat) (Spec.Sha3.bytesAt m₂ sig p.sigLen) r
       rw [bytes_of pk_le hb.1, bytes_of (Nat.le_refl _) hb.2.1, bytes_of (Nat.le_refl _) hb.2.2.1, bytes_of (Nat.le_refl _) hb.2.2.2.1]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ => exact h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [pk, msg, msgLen, ctx, ctxLen, sig, sc, tr], _ =>
       simp only [Spec.MlDsa.matrixVerifyMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

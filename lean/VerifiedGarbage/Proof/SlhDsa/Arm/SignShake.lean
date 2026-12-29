@@ -2,6 +2,7 @@ module
 
 -- separate module: SHAKE signing, which only its registration file and deterministic signing use
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.Arm.SignCT
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.SlhDsa.Arm.Fn
@@ -258,7 +259,7 @@ theorem bytesAt_local {m₁ m₂ : Mem} {o : Addr} {n : Nat} (h : ∀ a, Region.
 theorem signOut (p : Params) :
     PostOut (signContract p Arm.abi 16) ((signSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

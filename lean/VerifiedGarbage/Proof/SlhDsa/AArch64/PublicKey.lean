@@ -2,6 +2,7 @@ module
 
 -- separate module: the public key of a private key, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubKeyGen
 import VerifiedGarbage.Proof.SlhDsa.AArch64.TopShared
 import VerifiedGarbage.Proof.SlhDsa.AArch64.TopLanes
@@ -146,7 +147,7 @@ theorem publicKey_verified {p : Params} (hp : Set7 p) :
 theorem publicKeyOk (p : Params) :
     ScrubAllOk (publicKeyContract p AArch64.abi 0) 0 ((publicKeySig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs0 (sig := publicKeySig p) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, pk], _ =>
       simp only [publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesSiv.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -230,7 +231,7 @@ theorem keyRepr_local {m₁ m₂ : Mem} {p : Addr} {key : List Byte}
 theorem initOut (stack : Nat) :
     PostOut (Spec.Siv.initContract X86_64.abi stack) (Spec.Siv.initSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [key, kl, ctx], _ =>
       simp only [Spec.Siv.initSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

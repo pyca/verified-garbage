@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Domain
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
@@ -254,11 +255,11 @@ theorem checkPublic_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPublicSig (fun
   ⟨_, _, _, _, fun _ => rfl,
    EntryLocal.ofBufs (hpre := by
       intro vs _ _ hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, sc, scl], _ => exact h
      ) (hpost := by
       intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, sc, scl], _ =>
         simp only [Spec.Ffdh.checkPublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ m₁ m' r at h
@@ -269,12 +270,12 @@ theorem checkPublic_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPublicSig (fun
         exact h
      ) (hexit := by
       intro vs m m₁ m₂ r hlen _ _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, sc, scl], _ => exact h
      ) (hleak := by
       dsimp only [Sig.LeakLocal]
       intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, sc, scl], _ =>
         simp only [Spec.Ffdh.checkPublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₂
@@ -288,11 +289,11 @@ theorem exchange_fwd : LocalContract X86_64.abi Spec.Ffdh.exchangeSig (fun n => 
   ⟨_, _, _, _, fun _ => rfl,
    EntryLocal.ofBufs (hpre := by
       intro vs _ _ hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ => exact h
      ) (hpost := by
       intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
         simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
@@ -303,7 +304,7 @@ theorem exchange_fwd : LocalContract X86_64.abi Spec.Ffdh.exchangeSig (fun n => 
         exact h
      ) (hexit := by
       intro vs m m₁ m₂ r hlen hp hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
           simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
           change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m at hp
@@ -315,7 +316,7 @@ theorem exchange_fwd : LocalContract X86_64.abi Spec.Ffdh.exchangeSig (fun n => 
      ) (hleak := by
       dsimp only [Sig.LeakLocal]
       intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
         simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₂
@@ -329,11 +330,11 @@ theorem checkPrivate_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPrivateSig (f
   ⟨_, _, _, _, fun _ => rfl,
    EntryLocal.ofBufs (hpre := by
       intro vs _ _ hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, x, xl, sc, scl], _ => exact h
      ) (hpost := by
       intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, x, xl, sc, scl], _ =>
         simp only [Spec.Ffdh.checkPrivateSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
@@ -344,12 +345,12 @@ theorem checkPrivate_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPrivateSig (f
         exact h
      ) (hexit := by
       intro vs m m₁ m₂ r hlen _ _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, x, xl, sc, scl], _ => exact h
      ) (hleak := by
       dsimp only [Sig.LeakLocal]
       intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [d, dl, pl, y, yl, x, xl, sc, scl], _ =>
         simp only [Spec.Ffdh.checkPrivateSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₂
@@ -363,11 +364,11 @@ theorem derivePublic_fwd : LocalContract X86_64.abi Spec.Ffdh.derivePublicSig (f
   ⟨_, _, _, _, fun _ => rfl,
    EntryLocal.ofBufs (hpre := by
       intro vs _ _ hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [y, yl, d, dl, pl, x, xl, sc, scl], _ => exact h
      ) (hpost := by
       intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
         simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
@@ -378,7 +379,7 @@ theorem derivePublic_fwd : LocalContract X86_64.abi Spec.Ffdh.derivePublicSig (f
         exact h
      ) (hexit := by
       intro vs m m₁ m₂ r hlen hp hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
           simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
           change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _] _ _ m at hp
@@ -393,7 +394,7 @@ theorem derivePublic_fwd : LocalContract X86_64.abi Spec.Ffdh.derivePublicSig (f
      ) (hleak := by
       dsimp only [Sig.LeakLocal]
       intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
         simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
         change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₂

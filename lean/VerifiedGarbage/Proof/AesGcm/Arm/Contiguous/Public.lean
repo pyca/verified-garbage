@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.Arm.Contiguous
 public import VerifiedGarbage.Proof.AesGcm.Arm.Args
 public import VerifiedGarbage.Proof.AesGcm.Arm.CTCrypt
@@ -792,7 +793,7 @@ theorem public_verified [VG.Proof.Gcm.Arm.GhashLaw] : Verified target sealContig
 theorem public_postOut : VG.Arm.Scrub.PostOut publicContract 0 := by
   apply VG.Arm.Scrub.postOut_of_local (leak := none) VG.Arm.Scrub.ScrubAbi.plain
   intro vs _ _ _ _ hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [ctx, rounds, nonce, nl, aad, al, src, dst, len, tag], _ =>
     by_cases eq : src = dst
     all_goals

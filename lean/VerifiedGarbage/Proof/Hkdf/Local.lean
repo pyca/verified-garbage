@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Hkdf.Common
 import VerifiedGarbage.Proof.Framework.Offset
@@ -27,7 +28,7 @@ theorem keyLocal {pb : Nat} :
       Curry.apply (Spec.Hkdf.keySig.words pb) (Spec.Hkdf.keyPost pb) vs m m₁ r →
       Curry.apply (Spec.Hkdf.keySig.words pb) (Spec.Hkdf.keyPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [prk, pl, key, hm], _ =>
     simp only [Spec.Hkdf.keySig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
     intro H S hH hSt

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Aes
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -119,7 +120,7 @@ theorem subWord_getD {w : Word} {t : Nat} (ht : t < w.length) :
   rfl
 
 theorem word4 {w : Word} (h : w.length = 4) : w = [w.getD 0 0, w.getD 1 0, w.getD 2 0, w.getD 3 0] := by
-  match w, h with
+  match_len w, h with
   | [_, _, _, _], _ => rfl
 
 theorem rotWord_getD {w : Word} (h : w.length = 4) {t : Nat} (ht : t < 4) :

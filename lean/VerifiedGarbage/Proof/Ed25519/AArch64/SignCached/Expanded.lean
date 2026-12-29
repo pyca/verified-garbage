@@ -4,6 +4,7 @@ import VerifiedGarbage.Proof.Ed25519.Local
 import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
 import VerifiedGarbage.Proof.Ed25519.WholeLocal
 import VerifiedGarbage.Proof.Framework.AArch64.SideFill
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Proof.Ed25519.AArch64.Scrub
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
@@ -1363,7 +1364,7 @@ theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whol
     (signExpanded_verified v) (signExpanded_via v.code v.suffix) (signExpanded_side v) (signExpanded_depth v)
     (Nat.le_of_ble_eq_true rfl) rfl
     (fun vs m₁ m₂ hlen hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ex, pk, msg, len, sc], _ =>
         simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1372,7 +1373,7 @@ theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whol
         rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.1, Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.2.1]
         exact h)
     (fun vs m₁ m₂ m' r hlen hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ex, pk, msg, len, sc], _ =>
         simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1385,7 +1386,7 @@ theorem signExpanded_scrubbed [VG.Proof.Ed25519.AArch64.Divstep.Sound] (v : Whol
         rw [Proof.Ed25519.WholeLocal.bytesAt_congr hb.2.1, Proof.Ed25519.WholeLocal.bytesAt_congr (Proof.Ed25519.WholeLocal.slice_agree _ hb.2.2.2.1)]
         exact h)
     (fun vs m m₁ m₂ r hlen _ hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, ex, pk, msg, len, sc], _ =>
         simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

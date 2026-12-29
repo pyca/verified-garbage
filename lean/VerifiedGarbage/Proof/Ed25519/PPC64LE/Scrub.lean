@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed25519.PPC64LE.Fn
 public import VerifiedGarbage.Spec.Ed25519.Contract
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
@@ -43,7 +44,7 @@ theorem keyPairOut :
     PostOut (Spec.Ed25519.keyPairContract (PPC64LE.abi.withConsts cs) stack)
       (Spec.Ed25519.keyPairSig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, sd, sc], _ =>
       simp only [Spec.Ed25519.keyPairSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -55,7 +56,7 @@ theorem signExpandedOut :
     PostOut (Spec.Ed25519.signExpandedContract (PPC64LE.abi.withConsts cs) stack)
       (Spec.Ed25519.signExpandedSig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, pk, msg, len, sc], _ =>
       simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -67,7 +68,7 @@ theorem verifyOut :
     PostOut (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts cs) stack)
       (Spec.Ed25519.verifySig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _], _ => exact h
 
 /-! ## The functions as emitted -/

@@ -2,6 +2,7 @@ module
 
 -- separate module: deterministic signing, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.EntryLocal
@@ -1005,7 +1006,7 @@ theorem signDet_verified_of {p : Params} {c : Prog isa} {stack : Nat} {name : St
   refine verified (stack := stack) h hc hd ?_ ?_ ?_ ?_ hsat
   · exact fun vs _ _ hl _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs m m' m₁ r hl hb' hq => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -1017,7 +1018,7 @@ theorem signDet_verified_of {p : Params} {c : Prog isa} {stack : Nat} {name : St
           bytesAt_of' (setW_le cl) hb'.2.2.1, bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
         exact h'
   · exact fun vs m m₁ m₂ r hl hb' hq => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -1027,7 +1028,7 @@ theorem signDet_verified_of {p : Params} {c : Prog isa} {stack : Nat} {name : St
         rw [← bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
         exact h'
   · exact fun vs m m' hl hb' => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -1053,7 +1054,7 @@ theorem signDet_verified {p : Params} (hp : p = shake_128s ∨ p = shake_128f �
 theorem signDetOut (p : Params) (stack : Nat) :
     PostOut (signDeterministicContract p X86.abi stack) ((signDeterministicSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

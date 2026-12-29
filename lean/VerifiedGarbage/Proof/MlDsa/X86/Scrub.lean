@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlDsa.X86.Verify.Entry
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.StackRoom
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -253,7 +254,7 @@ variable (p : Params) (stack : Nat)
 
 theorem keyGenOut : PostOut (keyGenContract p X86.abi stack) ((keyGenSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seed, pk, sk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -263,7 +264,7 @@ theorem keyGenOut : PostOut (keyGenContract p X86.abi stack) ((keyGenSig p).retB
 
 theorem pkTrOut : PostOut (pkTrContract p X86.abi stack) ((pkTrSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, tr, sc], _ =>
       simp only [pkTrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -273,25 +274,25 @@ theorem pkTrOut : PostOut (pkTrContract p X86.abi stack) ((pkTrSig p).retBits 32
 
 theorem verifyOut : PostOut (verifyContract p X86.abi stack) ((verifySig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _], _ => exact h
 
 theorem preparedVerifyOut :
     PostOut (Spec.MlDsa.matrixVerifyContract p X86.abi stack) ((Spec.MlDsa.matrixVerifySig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _], _ => exact h
 
 theorem verifyMessageCachedOut :
     PostOut (verifyMessageCachedContract p X86.abi stack) ((verifyMessageCachedSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 theorem preparedVerifyMessageOut :
     PostOut (matrixVerifyMessageContract p X86.abi stack) ((matrixVerifyMessageSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 end
@@ -337,7 +338,7 @@ theorem prepared_agree {k : KeyKind} {key : List Byte} {m₁ m₂ : Mem} {q : Ad
 theorem preparePublicOut (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) (stack : Nat) :
     PostOut (Prepare.publicContract p X86.abi stack) ((preparePublicKeyMatrixSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, prep, sc], _ =>
       simp only [preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -353,7 +354,7 @@ theorem prepareSecret_local (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
       Curry.apply ((prepareSecretKeyMatrixSig p).words 32) (α := Mem → Mem → BitVec _ → Prop)
         (fun sk prep _ m m' _ => Prepare.Prepared p .signing (Spec.Sha3.bytesAt m sk p.skLen) m' prep) vs m m₂ r :=
   fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, prep, sc], _ =>
       simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -438,10 +439,10 @@ theorem prepareFwd_verified (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
   have e : slots (prepareSecretKeyMatrixSig p) = 3 := rfl
   have h := Verified.callFwd (sig := prepareSecretKeyMatrixSig p) (name := name) hv rfl hc hd (by rw [e]; decide)
     (fun vs _ _ hl _ _ => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _], _ => trivial)
     (fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, prep, sc], _ =>
         simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -450,7 +451,7 @@ theorem prepareFwd_verified (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
     (prepareSecret_local h3)
     (by rw [e]; exact PreparedKey.secret_sat (.inr rfl) h3)
     (fun vs m₁ m₂ hl hb => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, prep, sc], _ =>
         simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

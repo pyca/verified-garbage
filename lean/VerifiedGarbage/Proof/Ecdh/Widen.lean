@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Ecdh.Generic
 public import VerifiedGarbage.Proof.Framework.Mem
 
@@ -132,7 +133,7 @@ theorem quad {l : List (BitVec 64)} {ws : List Nat}
     (h : l.length = ws.length) (hw : ws.length = 4 := by simp [Spec.Ecdh.Instance.exchangeSig, Sig.words, Param.words]) :
     ∃ v0 v1 v2 v3, l = [v0, v1, v2, v3] := by
   rw [hw] at h
-  match l, h with
+  match_len l, h with
   | [v0, v1, v2, v3], _ => exact ⟨v0, v1, v2, v3, rfl⟩
 
 theorem pre_narrow (hN : Narrows A W R) (hn : n ≤ n') {s : M.State}

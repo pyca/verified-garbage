@@ -1,6 +1,7 @@
 module
 
 public import Batteries.Logic
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.Arm
 public import VerifiedGarbage.Impl.AesOcb.Arm
 public import VerifiedGarbage.Impl.AesOcb.Arm.Fn
@@ -701,7 +702,7 @@ theorem initOut (stack : Nat) :
 theorem sealOut (stack : Nat) :
     PostOut (Spec.Ocb.sealContract Arm.abi stack) (Spec.Ocb.sealSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -718,7 +719,7 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Ocb.openContract Arm.abi stack) (Spec.Ocb.openSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

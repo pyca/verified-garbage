@@ -2,6 +2,7 @@ module
 
 -- separate module: deterministic signing, which only its registration files and SHA2's signing (SignSha2) use
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.Arm.SignShake
 import VerifiedGarbage.Proof.SlhDsa.Arm.SignPro
 import VerifiedGarbage.Proof.Framework.Arm.Call
@@ -763,7 +764,7 @@ theorem signDetBody_codeOk (p : Params) (name : String) {b : Prog isa} (hb : Cod
 theorem signDetOut (p : Params) :
     PostOut (signDeterministicContract p Arm.abi 40) ((signDeterministicSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

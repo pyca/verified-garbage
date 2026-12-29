@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Fn
 public import VerifiedGarbage.Proof.MlDsa.X86_64.KeyGen.Inst
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sign.Inst
@@ -424,16 +425,16 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
     (calleeSide_of_fillG (he ▸ fillG_of (sigmaKR_side v V) _) (Nat.zero_le _) ha) (by show 4 ≤ 6; decide) rfl (frame_ok _ p)
     (by rcases hp with rfl | rfl | rfl <;> decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl hp hb h => ?_) (fun vs m m₁ m₂ r hl hp hb h => ?_)
     (keyGen_sat hp) (fun f hf vs m₁ m₂ hl hp hb _ => ?_) (hl := by rcases hp with rfl | rfl | rfl <;> decide)
-  · match vs, hl with
+  · match_len vs, hl with
     | [_, _, _, _], _ => exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [seed, pk, sk, sc], _ =>
       simp only [Spec.MlDsa.keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       show Spec.MlDsa.Outcome (fun b => Spec.MlDsa.keyGenInternal p b (Spec.Sha3.bytesAt m₂ seed 32)) _ _
       rw [Proof.MlDsa.X86_64.Scrub.bytesAt_of (Nat.le_refl _) hb.1]
       exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [seed, pk, sk, sc], _ =>
       simp only [Spec.MlDsa.keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -441,7 +442,7 @@ theorem keyGen_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p
       rw [Proof.MlDsa.X86_64.Scrub.bytesAt_of (Nat.le_refl _) hb.2.1, Scrub.bytesAt_of (Nat.le_refl _) hb.2.2.1]
       exact h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [seed, pk, sk, sc], _ =>
       simp only [Spec.MlDsa.keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -548,22 +549,22 @@ theorem public_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ para
     (by show 3 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl _ hb h => ?_) (fun vs m m₁ m₂ r hl _ hb h => ?_)
     (Proof.MlDsa.X86_64.Verify.Prepare.public_sat p hp) (fun f hf vs m₁ m₂ hl _ hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [_, _, _], _ => exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, prep, sc], _ =>
       simp only [Spec.MlDsa.preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
       show Prepared p .verifying (Spec.Sha3.bytesAt m₂ pk p.pkLen) _ _
       rw [Proof.MlDsa.X86_64.Scrub.bytesAt_of (Nat.le_refl _) hb.1]
       exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [pk, prep, sc], _ =>
       simp only [Spec.MlDsa.preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
       exact prepared_out (k := .verifying) hp hb.2.1 h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [pk, prep, sc], _ =>
       simp only [Spec.MlDsa.preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -580,22 +581,22 @@ theorem secret_scrubbed (v : ArithImpl) {p : Spec.MlDsa.Params} (hp : p ∈ para
     (by show 3 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide)
     (by decide) (fun vs m₁ m₂ hl hb h => ?_) (fun vs m₁ m₂ m' r hl _ hb h => ?_) (fun vs m m₁ m₂ r hl _ hb h => ?_)
     (Proof.MlDsa.X86_64.Verify.Prepare.secret_sat p hp) (fun f hf vs m₁ m₂ hl _ hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [_, _, _], _ => exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [sk, prep, sc], _ =>
       simp only [Spec.MlDsa.prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
       show Prepared p .signing (Spec.Sha3.bytesAt m₂ sk p.skLen) _ _
       rw [Proof.MlDsa.X86_64.Scrub.bytesAt_of (Nat.le_refl _) hb.1]
       exact h
-  · match vs, hl with
+  · match_len vs, hl with
     | [sk, prep, sc], _ =>
       simp only [Spec.MlDsa.prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
       exact prepared_out (k := .signing) hp hb.2.1 h
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [sk, prep, sc], _ =>
       simp only [Spec.MlDsa.prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

@@ -2,6 +2,7 @@ module
 
 -- separate module: verification's cleanup, which the registration files import
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ScrubKeyGen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifyTopCTMain
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.VerifySha2
@@ -36,7 +37,7 @@ open VG.Impl.Scrub.PPC64LE (Clear)
 
 theorem verifyPostOut (p : Params) : PostOut (verifyContract p PPC64LE.abi 48) 32 :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 theorem sz_sha2' : Sz sha2_128s := ⟨by decide, by decide, by decide, .inr rfl⟩

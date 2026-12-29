@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Mem
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.P256.X86_64.Ifma.Arith
 public import VerifiedGarbage.Impl.P256.X86_64.Ifma.Code
 public import VerifiedGarbage.Proof.Weierstrass.Unch
@@ -348,7 +349,7 @@ def Carried (E : Env) (k : Nat) (v : F5 T) : Prop :=
 theorem reduceI_valL (t : List Int) (ht : t.length = 10) :
     let o := reduceI t
     ∃ M, 0 ≤ M ∧ M < 2 ^ 260 ∧ val5 o.1 o.2.1 o.2.2.1 o.2.2.2.1 o.2.2.2.2 * 2 ^ 260 = val10L t + M * pI := by
-  match t, ht with
+  match_len t, ht with
   | [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9], _ => exact reduceI_val t0 t1 t2 t3 t4 t5 t6 t7 t8 t9
 
 theorem mulCore_li (a b : F5 T) (E : Env) (k : Nat) :

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Cast5.X86.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -93,7 +94,7 @@ theorem expandKeyOut (stack : Nat) :
     PostOut (Spec.Cast5.expandKeyContract (X86.abi.withConsts Impl.Cast5.X86.xKeyConsts) stack)
       (Spec.Cast5.expandKeySig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [k, kl, sch, sc], _ =>
       simp only [Spec.Cast5.expandKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -105,7 +106,7 @@ theorem ecbOut (d : Spec.Cast5.Direction) (stack : Nat) :
     PostOut (Spec.Cast5.ecbContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) d stack)
       (Spec.Cast5.ecbSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, dt, ln, sc], _ =>
       simp only [Spec.Cast5.ecbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -118,7 +119,7 @@ theorem cbcEncryptOut (stack : Nat) :
     PostOut (Spec.Cast5.cbcEncryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cbcChainedSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -132,7 +133,7 @@ theorem cbcDecryptOut (stack : Nat) :
     PostOut (Spec.Cast5.cbcDecryptChainedContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cbcChainedSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -146,7 +147,7 @@ theorem cfbEncryptOut (stack : Nat) :
     PostOut (Spec.Cast5.cfbEncryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cfbSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -160,7 +161,7 @@ theorem cfbDecryptOut (stack : Nat) :
     PostOut (Spec.Cast5.cfbDecryptContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cfbSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -174,7 +175,7 @@ theorem ofbOut (stack : Nat) :
     PostOut (Spec.Cast5.ofbContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.ofbSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.ofbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -188,7 +189,7 @@ theorem cfbEncryptFinalOut (stack : Nat) :
     PostOut (Spec.Cast5.cfbEncryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cfbFinalSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -202,7 +203,7 @@ theorem cfbDecryptFinalOut (stack : Nat) :
     PostOut (Spec.Cast5.cfbDecryptFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.cfbFinalSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -216,7 +217,7 @@ theorem ofbFinalOut (stack : Nat) :
     PostOut (Spec.Cast5.ofbFinalContract (X86.abi.withConsts Impl.Cast5.X86.xEcbConsts) stack)
       (Spec.Cast5.ofbFinalSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.ofbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

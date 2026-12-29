@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Fn
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.PkTr
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
@@ -862,7 +863,7 @@ theorem prepareCall_verified {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
 theorem pubOut (stack : Nat) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     PostOut (Proof.MlDsa.Prepare.publicContract p RISCV64.abi stack) ((preparePublicKeyMatrixSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, prep, sc], _ =>
       simp only [preparePublicKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -871,7 +872,7 @@ theorem pubOut (stack : Nat) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
 theorem secOut (stack : Nat) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     PostOut (Proof.MlDsa.Prepare.secretContract p RISCV64.abi stack) ((prepareSecretKeyMatrixSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, prep, sc], _ =>
       simp only [prepareSecretKeyMatrixSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -882,7 +883,7 @@ variable (p : Params) (stack : Nat)
 
 theorem keyGenOut : PostOut (keyGenContract p RISCV64.abi stack) ((keyGenSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seed, pk, sk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -892,7 +893,7 @@ theorem keyGenOut : PostOut (keyGenContract p RISCV64.abi stack) ((keyGenSig p).
 
 theorem pkTrOut : PostOut (pkTrContract p RISCV64.abi stack) ((pkTrSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, tr, sc], _ =>
       simp only [pkTrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -907,24 +908,24 @@ variable (p : Params) (stack : Nat)
 
 theorem verifyOut : PostOut (verifyContract p RISCV64.abi stack) ((verifySig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _], _ => exact h
 
 theorem preparedVerifyOut : PostOut (Spec.MlDsa.matrixVerifyContract p RISCV64.abi stack) ((Spec.MlDsa.matrixVerifySig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _], _ => exact h
 
 theorem verifyMessageCachedOut :
     PostOut (verifyMessageCachedContract p RISCV64.abi stack) ((verifyMessageCachedSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 theorem preparedVerifyMessageOut :
     PostOut (matrixVerifyMessageContract p RISCV64.abi stack) ((matrixVerifyMessageSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 end
@@ -1442,10 +1443,10 @@ theorem detVerifiedK {p : Params} {c : Prog isa}
         (abi.withConsts [zeroRnd]) 1200) :=
   Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hv
     (fun vs z m hl _ _ => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _], _ => trivial)
     (fun vs z m m' r hl hz h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
           (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32)
@@ -1453,7 +1454,7 @@ theorem detVerifiedK {p : Params} {c : Prog isa}
         rw [bytesAt_zero hz] at h'
         exact ⟨h', h.2⟩)
     (fun vs z m hl hz => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         show signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
           (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32) =
@@ -1474,10 +1475,10 @@ theorem detPreparedVerifiedK {p : Params} {c : Prog isa}
   Proof.MlDsa.RISCV64.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
     (W := matrixMessageScratchWords p) hv
     (fun vs z m hl _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
     (fun vs z m m' r hl hz h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
           (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32)
@@ -1485,7 +1486,7 @@ theorem detPreparedVerifiedK {p : Params} {c : Prog isa}
         rw [bytesAt_zero hz] at h'
         exact ⟨h', h.2⟩)
     (fun vs z m hl hz => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         refine congrArg (matrixKeyLeak p.skLen m sk ++ ·) ?_
         show signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)

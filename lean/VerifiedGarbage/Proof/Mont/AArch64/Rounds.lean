@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Mont.AArch64.P384Field.Chains
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Mont.AArch64.Row
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -888,7 +889,7 @@ theorem near_ok {s : State} {M : Mod} {m i : Nat} {lo hi : BitVec 16} (hok : M.o
   have hcons := wins_cons M.n i
   generalize hw : wins M.n i = ws at *
   obtain ⟨w0, w1, w2, w3, w4, w5, rfl⟩ : ∃ a b c d e f, ws = [a, b, c, d, e, f] := by
-    match ws, hl with
+    match_len ws, hl with
     | [a, b, c, d, e, f], _ => exact ⟨a, b, c, d, e, f, rfl⟩
   have h0 : win M.n i 0 = w0 := (List.cons.inj hcons).1.symm
   rw [h0]

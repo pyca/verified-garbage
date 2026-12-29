@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.SharedSign
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignSha2
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerifySha2
@@ -148,10 +149,10 @@ theorem keyGenSha2_scrubbed.body (V : Sha2Impl) :
     (slotSha2_slotted (consec_keyGen _) _ 14 [] _) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")) (keyGen2_side V)
     (by show 4 ≤ 6; decide) rfl (by show 8 * (14 + 3) ≤ 136 ∧ 136 < 4096 ∧ 136 % 8 = 0; decide) (by decide)
     (fun vs m₁ m₂ hl _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -161,7 +162,7 @@ theorem keyGenSha2_scrubbed.body (V : Sha2Impl) :
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1]
         exact h)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -172,7 +173,7 @@ theorem keyGenSha2_scrubbed.body (V : Sha2Impl) :
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -200,7 +201,7 @@ theorem keyGenSha2_scrubbed (V : Sha2Impl) :
   exact framedSlottedR (stack := 48) (bytes := 136) hb (slotSha2_slotted (consec_keyGen _) _ 14 [] _)
     ((slotSha2_slotted (consec_keyGen _) _ 14 [] _).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))
     (keyGen2_side V) (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -227,10 +228,10 @@ theorem signFwd2_verified (V : Sha2Impl) :
     (by show 6 ≤ 8; decide) (by show 0 < 2; decide) (by show 8 * 2 ≤ 16 ∧ 16 < 4096 ∧ 16 % 8 = 0; decide)
     (by decide) (SignTop.sign2_spSafe V "128s") (SignDet.depth_of_side (sign2_side' V))
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -248,7 +249,7 @@ theorem signFwd2_verified (V : Sha2Impl) :
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -266,7 +267,7 @@ theorem signFwd2_verified (V : Sha2Impl) :
         exact id)
     (sign2At V "128s" (N := 144) (by decide) (by decide)).2.2
     (fun vs m₁ m₂ hl hb _ => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -292,10 +293,10 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
       rcases hj with rfl | rfl <;> simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) (by decide))
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 5) ≤ 56 ∧ 56 < 4096 ∧ 56 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -313,7 +314,7 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -332,7 +333,7 @@ theorem signSha2_scrubbed (V : Sha2Impl) :
     (sign2At V "128s" (N := 224) (by decide) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -397,10 +398,10 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
       simp [Impl.SlhDsa.X86_64.Fn.signDetArgs, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, reduceClobbers, reduceDstOf]) (by decide))
     (by show 6 ≤ 7; decide) (by show 8 * (1 + 6) ≤ 56 ∧ 56 < 4096 ∧ 56 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -417,7 +418,7 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -436,7 +437,7 @@ theorem signDeterministicSha2_scrubbed (V : Sha2Impl) :
     det2_sat
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -464,10 +465,10 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
     (VerifyTop.verify2_spSafe V "128s") (verify2_side V)
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 6) ≤ 64 ∧ 64 < 4096 ∧ 64 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -480,12 +481,12 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (verify2At V "128s" (st := 128) (by decide) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Modes.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -67,7 +68,7 @@ theorem initOut (stack : Nat) :
 theorem sealOut (stack : Nat) :
     PostOut (Spec.Ocb.sealContract abi stack) (Spec.Ocb.sealSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [cp, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -84,7 +85,7 @@ theorem sealOut (stack : Nat) :
 theorem openOut (stack : Nat) :
     PostOut (Spec.Ocb.openContract abi stack) (Spec.Ocb.openSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [cp, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

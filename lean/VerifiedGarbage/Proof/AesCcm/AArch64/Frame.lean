@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesCcm.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Proof.AesCcm.AArch64.Env
@@ -1003,7 +1004,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {p : Addr} {L : Nat} (h : ∀ a, Region.Con
 theorem sealOk (stack : Nat) :
     ScrubAllOk (Spec.Ccm.sealContract abi stack) stack (Spec.Ccm.sealSig.retBits abi.ptrBits) :=
   scrubAllOk_args_any (sig := Spec.Ccm.sealSig) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1020,7 +1021,7 @@ theorem sealOk (stack : Nat) :
 theorem openOk (stack : Nat) :
     ScrubAllOk (Spec.Ccm.openContract abi stack) stack (Spec.Ccm.openSig.retBits abi.ptrBits) :=
   scrubAllOk_args_any (sig := Spec.Ccm.openSig) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ccm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

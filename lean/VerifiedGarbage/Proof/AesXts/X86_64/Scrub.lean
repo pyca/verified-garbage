@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesXts.X86_64Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
@@ -1289,7 +1290,7 @@ theorem unitPre_local : ∀ vs m₁ m₂, vs.length = (Spec.Xts.aesUnitSig.words
     Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesUnitPre 64) vs m₁ →
       Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesUnitPre 64) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [_, _, _, _, _, _, _], _ => exact h
 
 theorem unitToPre_local : ∀ vs m₁ m₂, vs.length = (Spec.Xts.aesUnitToSig.words 64).length →
@@ -1297,7 +1298,7 @@ theorem unitToPre_local : ∀ vs m₁ m₂, vs.length = (Spec.Xts.aesUnitToSig.w
     Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesUnitToPre 64) vs m₁ →
       Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesUnitToPre 64) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [_, _, _, _, _, _, _, _, _], _ => exact h
 
 theorem encryptUnitPost_local : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Xts.aesUnitSig.words 64).length →
@@ -1305,7 +1306,7 @@ theorem encryptUnitPost_local : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Xts.aes
     Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesEncryptUnitPost 64) vs m₁ m' r →
       Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesEncryptUnitPost 64) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, dt, ln, sc], _ =>
     simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1321,7 +1322,7 @@ theorem decryptUnitPost_local : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Xts.aes
     Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesDecryptUnitPost 64) vs m₁ m' r →
       Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesDecryptUnitPost 64) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, dt, ln, sc], _ =>
     simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1337,7 +1338,7 @@ theorem encryptUnitToPost_local : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Xts.a
     Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesEncryptUnitToPost 64) vs m₁ m' r →
       Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesEncryptUnitToPost 64) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
     simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1353,7 +1354,7 @@ theorem decryptUnitToPost_local : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Xts.a
     Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesDecryptUnitToPost 64) vs m₁ m' r →
       Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesDecryptUnitToPost 64) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
     simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1370,7 +1371,7 @@ theorem encryptUnitOut_local : ∀ vs m m₁ m₂ r, vs.length = (Spec.Xts.aesUn
     Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesEncryptUnitPost 64) vs m m₁ r →
       Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesEncryptUnitPost 64) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen _ hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, dt, ln, sc], _ =>
     simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1385,7 +1386,7 @@ theorem decryptUnitOut_local : ∀ vs m m₁ m₂ r, vs.length = (Spec.Xts.aesUn
     Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesDecryptUnitPost 64) vs m m₁ r →
       Curry.apply (Spec.Xts.aesUnitSig.words 64) (Spec.Xts.aesDecryptUnitPost 64) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen _ hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, dt, ln, sc], _ =>
     simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1400,7 +1401,7 @@ theorem encryptUnitToOut_local : ∀ vs m m₁ m₂ r, vs.length = (Spec.Xts.aes
     Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesEncryptUnitToPost 64) vs m m₁ r →
       Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesEncryptUnitToPost 64) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hpre hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
     simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb
@@ -1417,7 +1418,7 @@ theorem decryptUnitToOut_local : ∀ vs m m₁ m₂ r, vs.length = (Spec.Xts.aes
     Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesDecryptUnitToPost 64) vs m m₁ r →
       Curry.apply (Spec.Xts.aesUnitToSig.words 64) (Spec.Xts.aesDecryptUnitToPost 64) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hpre hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, tsch, rd, iv, sr, ln, dt, dl, sc], _ =>
     simp only [Spec.Xts.aesUnitToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq] at hb

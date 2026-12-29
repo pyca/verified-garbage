@@ -1,6 +1,7 @@
 module
 
 public import Batteries.Logic
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesSiv.Arm
 public import VerifiedGarbage.Impl.AesSiv.Arm.Fn
 public import VerifiedGarbage.Impl.StackScratch.Arm
@@ -113,7 +114,7 @@ theorem initOut (stack : Nat) :
 theorem encryptOut (stack : Nat) :
     PostOut (Spec.Siv.encryptContract Arm.abi stack) (Spec.Siv.encryptSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.encryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -130,7 +131,7 @@ theorem encryptOut (stack : Nat) :
 theorem decryptOut (stack : Nat) :
     PostOut (Spec.Siv.decryptContract Arm.abi stack) (Spec.Siv.decryptSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.decryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesCbc.Rounds
 public import VerifiedGarbage.Impl.AesCbc.Arm.Groups
 public import VerifiedGarbage.Spec.Cbc.Contract
@@ -78,7 +79,7 @@ private theorem cbcDecG_sim : ∀ lg ∈ groupLevels, GSim (cbcMode false) (ciph
   simp only [groupLevels, List.mem_cons, List.not_mem_nil, or_false] at h
   simp only [cbcMode, cbc, cts, Bool.false_eq_true, ↓reduceIte, decrypt_append, next_append] at hiv ⊢
   rcases h with rfl | rfl
-  · match ys, hy with
+  · match_len ys, hy with
     | [y0, y1, y2, y3], _ =>
       have h0 := hd 0 (by decide)
       have h1 := hd 1 (by decide)
@@ -87,7 +88,7 @@ private theorem cbcDecG_sim : ∀ lg ∈ groupLevels, GSim (cbcMode false) (ciph
       simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h0 h1 h2 h3
       simp [gstep, cbcDecG, grunOps, grunOp, gset, gciph, gtgt, List.range_succ, Spec.Cbc.decrypt, Spec.Cbc.next,
         ← h0, ← h1, ← h2, ← h3, hiv]
-  · match ys, hy with
+  · match_len ys, hy with
     | [y0, y1], _ =>
       have h0 := hd 0 (by decide)
       have h1 := hd 1 (by decide)

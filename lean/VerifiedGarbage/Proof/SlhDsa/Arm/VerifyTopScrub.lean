@@ -2,6 +2,7 @@ module
 
 -- separate module: SHAKE verification verified and as emitted, which only its registration files use
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopCT
 public import VerifiedGarbage.Proof.SlhDsa.Arm.VerifyTopHash
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -221,7 +222,7 @@ theorem frameOk_16 : FrameOk 16 := by decide
 theorem verify_postOut (p : Params) :
     PostOut (Spec.SlhDsa.verifyContract p Arm.abi 16) ((verifySig p).retBits Arm.abi.ptrBits) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 /-- The parameter set `p`'s verification as emitted, given what its

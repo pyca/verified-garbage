@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Cast5.X86.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -382,7 +383,7 @@ theorem cbcDecryptChained_framed :
 theorem cbcDecryptChainedOut (stack : Nat) :
     PostOut (Spec.Cast5.cbcDecryptChainedContract X86.abi stack) (Spec.Cast5.cbcChainedSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -424,7 +425,7 @@ theorem cfbDecrypt_framed :
 theorem cfbDecryptOut (stack : Nat) :
     PostOut (Spec.Cast5.cfbDecryptContract X86.abi stack) (Spec.Cast5.cfbSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -718,7 +719,7 @@ theorem pre4_local : ∀ vs m₁ m₂, vs.length = (sig4.words X86.abi.ptrBits).
     Curry.apply (sig4.words X86.abi.ptrBits) (pre4 X86.abi.ptrBits) vs m₁ →
       Curry.apply (sig4.words X86.abi.ptrBits) (pre4 X86.abi.ptrBits) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, rd, dt, ln], _ => exact h
 
 /-- The postcondition reads the memory on entry only within the subkeys and
@@ -729,7 +730,7 @@ theorem post4_local (d : Spec.Cast5.Direction) : ∀ vs m₁ m₂ m' r,
     Curry.apply (sig4.words X86.abi.ptrBits) (post4 d X86.abi.ptrBits) vs m₁ m' r →
       Curry.apply (sig4.words X86.abi.ptrBits) (post4 d X86.abi.ptrBits) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, rd, dt, ln], _ =>
     simp only [sig4, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hb
     show Spec.Cast5.blocksAt m' dt _ =
@@ -744,7 +745,7 @@ theorem post4Out_local (d : Spec.Cast5.Direction) : ∀ vs m m₁ m₂ r,
     Curry.apply (sig4.words X86.abi.ptrBits) (post4 d X86.abi.ptrBits) vs m m₁ r →
       Curry.apply (sig4.words X86.abi.ptrBits) (post4 d X86.abi.ptrBits) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [sch, rd, dt, ln], _ =>
     simp only [sig4, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hb
     show Spec.Cast5.blocksAt m₂ dt _ = _
@@ -845,7 +846,7 @@ theorem ecb_rounds (up : Bool) :
 theorem ecbOut (d : Spec.Cast5.Direction) (stack : Nat) :
     PostOut (Spec.Cast5.ecbContract X86.abi d stack) (Spec.Cast5.ecbSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, dt, ln, sc], _ =>
       simp only [Spec.Cast5.ecbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

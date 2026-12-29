@@ -2,6 +2,7 @@ module
 
 -- separate module: the entry points of SHAKE and SHA2 share their tree code across CPU variants
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.SignDet
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubVerify
 public import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
@@ -142,10 +143,10 @@ theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {
   refine And.right <| recorded_ok (F := F) hF hF' (by simp only [extra]; omega_using [hSW]) hv hs hd hp
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -155,7 +156,7 @@ theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {
       rw [e]
       exact h
   · intro vs m m₁ m₂ x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -163,7 +164,7 @@ theorem keyGen_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {
       rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
       exact h
   · intro vs m₁ m₂ hlen hb
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -205,10 +206,10 @@ theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F 
   refine recorded_ok (F := F) hF hF' (by simp only [extra]; omega_using [hSW]) hv hs hd hp
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -223,7 +224,7 @@ theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F 
       rw [e0, e1, e2, e3, e4]
       exact h
   · intro vs m m₁ m₂ x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -234,7 +235,7 @@ theorem sign_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F 
       rw [e4]
       exact h
   · intro vs m₁ m₂ hlen hb
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -282,10 +283,10 @@ theorem verify_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
   refine And.right <| recorded_ok (inner := none) (stack := 64) (F := 64) hF (by decide) rfl hv hs hd hp
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl (by decide) (by decide)
   · intro vs m₁ m₂ hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
       simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -298,10 +299,10 @@ theorem verify_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
       rw [e0, e1, e2, e3]
       exact h
   · intro vs m m₁ m₂ x hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ hlen hb
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
       simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -343,10 +344,10 @@ theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W
   refine shared_ok (inner := none) (F := F) hF hF' hSW hv hs hd
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl ⟨by omega_using [hSW], hW⟩ (by decide)
   · intro vs m₁ m₂ hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -360,7 +361,7 @@ theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W
       rw [e0, e1, e2, e3]
       exact h
   · intro vs m m₁ m₂ x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -371,7 +372,7 @@ theorem det_gen {p : Params} {f : String} {fs : List String} {c : Prog isa} {F W
       rw [e3]
       exact h
   · intro vs m₁ m₂ hlen hb
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

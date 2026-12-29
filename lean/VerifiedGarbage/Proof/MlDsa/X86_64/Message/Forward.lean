@@ -2,6 +2,7 @@ module
 
 -- separate module: the call of the shared message signing by the hedged functions, which both `SignScrub` and `DetScrub` build on
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Hash
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCall
@@ -71,10 +72,10 @@ theorem signMessageFwd_verifiedFG {S : Sponge} (hK : SpOk S) {p : Params} {d n x
     (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) ⟨Nat.le_of_ble_eq_true rfl, by decide, by decide⟩
     (by decide) (by decide) hsp hd ?_ ?_ ?_ (signMessage_satG hp) ?_
   · intro vs m₁ m₂ hl _ _ _
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _, _, _, _], _ => trivial
   · intro vs m₁ m₂ m' r hl hb _ h
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -82,13 +83,13 @@ theorem signMessageFwd_verifiedFG {S : Sponge} (hK : SpOk S) {p : Params} {d n x
         (bytesAt_of (len_le cl) hb.2.2.1) (bytesAt_of (Nat.le_refl _) hb.2.2.2.1)
         (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h
   · intro vs m m₁ m₂ r hl _ hb _ h
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
       exact post_out p (bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1) h
   · intro vs m₁ m₂ hl hb _
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -110,10 +111,10 @@ theorem signMessageFwd_verifiedFGK {S : Sponge} (hK : SpOk S) {p : Params} {d n 
     (Nat.le_of_ble_eq_true rfl) (Nat.le_of_ble_eq_true rfl) ⟨Nat.le_of_ble_eq_true rfl, by decide, by decide⟩
     (by decide) (by decide) hsp hd ?_ ?_ ?_ ((signMessage_satG hp).imp fun _ h => h) ?_
   · intro vs m₁ m₂ hl _ _ _
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _, _, _, _], _ => trivial
   · intro vs m₁ m₂ m' r hl hb _ h
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -129,7 +130,7 @@ theorem signMessageFwd_verifiedFGK {S : Sponge} (hK : SpOk S) {p : Params} {d n 
       · exact len_le ml
       · exact len_le cl
   · intro vs m m₁ m₂ r hl _ hb _ h
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -139,7 +140,7 @@ theorem signMessageFwd_verifiedFGK {S : Sponge} (hK : SpOk S) {p : Params} {d n 
       rw [bytesAt_of (Nat.le_of_eq (Nat.mul_comm _ _)) hb.2.2.2.2.2]
       exact h2
   · intro vs m₁ m₂ hl hb _
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

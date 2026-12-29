@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubKeyGen
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardRegs
@@ -177,10 +178,10 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
     (slotShake_slotted _ 14 [] _) (KeyGen.spSafe_of_nosp (KeyGen.keyGen_nosp hp.sz V.T rfl V.W)) hside
     (by show 4 ≤ 6; decide) rfl (by simp only [List.length_cons, List.length_nil]; decide) (by decide)
     (fun vs m₁ m₂ hl _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -190,7 +191,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1]
         exact h)
     (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -200,7 +201,7 @@ theorem keyGen_scrubbed_of {p : Params} (hp : KeyGen.Shake6 p) (V : ShakeImpl p)
     (KeyGen.keyGen_verified hp V.T (f := fnsOf V set) rfl V.W (stack := 184) (by have := V.T.stack_le; omega) (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -229,7 +230,7 @@ theorem keyGen_postOut (p : Params) (x : String) (xs : List String) (stack : Nat
   unfold keyGenContract
   exact
   PostOut.withFns (postOut_of_local_pre ScrubAbi.plain (fun vs m m₁ m₂ r hl _ hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

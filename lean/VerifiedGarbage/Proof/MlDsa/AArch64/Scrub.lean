@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Sha3.AArch64.EntryS
 import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.OptimizedSat
 public import VerifiedGarbage.Spec.MlDsa.Contract
@@ -82,7 +83,7 @@ variable (p : Params)
 theorem pkTrOk {W N : Nat} (hW : 0 < W) (hN : W ≤ N) :
     ScrubAllOk (pkTrContract p abi N) W ((pkTrSig p).retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := pkTrSig p) (Nat.le_of_ble_eq_true rfl) hW hN fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, tr, sc], _ =>
       simp only [pkTrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -829,7 +830,7 @@ private theorem bufs_keyGen {p : Params} :
   · refine ⟨keyGenSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [seed, pk, sk, sc], _ =>
         bufs_at hb [keyGenSig]
         have h' : KeyGenPost p (Spec.Sha3.bytesAt m₁ seed 32) (Spec.Sha3.bytesAt m' pk p.pkLen)
@@ -837,7 +838,7 @@ private theorem bufs_keyGen {p : Params} :
         rw [← Scrub.bytesAt_of (Nat.le_refl _) hb.1] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [seed, pk, sk, sc], _ =>
         bufs_at hb [keyGenSig]
         have h' : KeyGenPost p (Spec.Sha3.bytesAt m seed 32) (Spec.Sha3.bytesAt m₁ pk p.pkLen)
@@ -845,7 +846,7 @@ private theorem bufs_keyGen {p : Params} :
         rw [← Scrub.bytesAt_of (Nat.le_refl _) hb.2.1, ← Scrub.bytesAt_of (Nat.le_refl _) hb.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [seed, pk, sk, sc], _ =>
         bufs_at hb [keyGenSig]
         exact (congrArg (keyGenLeak p) (Scrub.bytesAt_of (n := 32) (Nat.le_refl _) hb.1)).symm
@@ -870,19 +871,19 @@ private theorem bufs_prepare {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
     refine ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inl rfl, ?_, ?_, ?_, ?_⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, prep, sc], _ =>
         bufs_at hb [preparePublicKeyMatrixSig]
         show Prepare.Prepared p .verifying (Spec.Sha3.bytesAt m₂ pk p.pkLen) _ _
         rw [Scrub.bytesAt_of (Nat.le_refl _) hb.1]
         exact h
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, prep, sc], _ =>
         bufs_at hb [preparePublicKeyMatrixSig]
         exact out hb.2.1 h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, prep, sc], _ =>
         bufs_at hb [preparePublicKeyMatrixSig]
         exact (congrArg leakBytes (Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1)).symm
@@ -892,19 +893,19 @@ private theorem bufs_prepare {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ 
     refine ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inl rfl, ?_, ?_, ?_, ?_⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, prep, sc], _ =>
         bufs_at hb [prepareSecretKeyMatrixSig]
         show Prepare.Prepared p .signing (Spec.Sha3.bytesAt m₂ sk p.skLen) _ _
         rw [Scrub.bytesAt_of (Nat.le_refl _) hb.1]
         exact h
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, prep, sc], _ =>
         bufs_at hb [prepareSecretKeyMatrixSig]
         exact out hb.2.1 h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, prep, sc], _ =>
         bufs_at hb [prepareSecretKeyMatrixSig]
         exact (congrArg (fun l => leakBytes (skDecode p l).1) (Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1)).symm
@@ -916,7 +917,7 @@ private theorem bufs_verify {p : Params} (key : KeyForm) :
     refine ⟨verifySig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, mu, sig, sc], _ =>
         bufs_at hb [verifySig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
@@ -926,10 +927,10 @@ private theorem bufs_verify {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _], _ => exact h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, mu, sig, sc], _ =>
         bufs_at hb [verifySig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
@@ -940,12 +941,12 @@ private theorem bufs_verify {p : Params} (key : KeyForm) :
   · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => matrixVerifyContract p A n
     refine ⟨matrixVerifySig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, mu, sig, sc], _ =>
         bufs_at hb [matrixVerifySig]
         exact PublicHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, mu, sig, sc], _ =>
         bufs_at hb [matrixVerifySig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (len_le_size p p.pkLen .matrix) hb.1
@@ -955,10 +956,10 @@ private theorem bufs_verify {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _], _ => exact h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, mu, sig, sc], _ =>
         bufs_at hb [matrixVerifySig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (len_le_size p p.pkLen .matrix) hb.1
@@ -1034,7 +1035,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
       fun _ _ _ => rfl, (signSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1044,14 +1045,14 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1061,7 +1062,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [e1, e2, e3]
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1071,7 +1072,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * scratchWords p) = List.replicate (8 * scratchWords p) 0 := h
@@ -1082,7 +1083,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1091,7 +1092,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) = signLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [signSig]
         simp only [signSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1099,7 +1100,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * scratchWords p) = Spec.Zeroize.zeros (8 * scratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1111,12 +1112,12 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
       ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl, fun _ => rfl,
       fun _ _ _ => rfl, (matrixSignSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1126,14 +1127,14 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1143,12 +1144,12 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) = signLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3]
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1158,7 +1159,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * matrixScratchWords p) = List.replicate (8 * matrixScratchWords p) 0 := h
@@ -1169,7 +1170,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1179,7 +1180,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) = signLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ mu 64) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignSig]
         simp only [matrixSignSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1187,7 +1188,7 @@ private theorem bufs_signBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, mu, rnd, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * matrixScratchWords p) = Spec.Zeroize.zeros (8 * matrixScratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1215,7 +1216,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
       fun _ _ _ => rfl, (signMessageSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1227,14 +1228,14 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4, ← e5] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1245,7 +1246,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [e1, e2, e3, e4]
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1257,7 +1258,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4, ← e5] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * messageScratchWords p) = List.replicate (8 * messageScratchWords p) 0 := h
@@ -1268,7 +1269,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1278,7 +1279,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3, e4]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [signMessageSig]
         simp only [signMessageSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1286,7 +1287,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.2.1 (pw_last2 (l := [_, _, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * messageScratchWords p) = Spec.Zeroize.zeros (8 * messageScratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1298,12 +1299,12 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
       ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl, fun _ => rfl,
       fun _ _ _ => rfl, (matrixSignMessageSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1315,14 +1316,14 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4, ← e5] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1333,12 +1334,12 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3, e4]
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1350,7 +1351,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4, ← e5] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m rnd 32) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * matrixMessageScratchWords p) = List.replicate (8 * matrixMessageScratchWords p) 0 := h
@@ -1361,7 +1362,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1372,7 +1373,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₁ rnd 32) = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m₂ rnd 32)
         rw [e1, e2, e3, e4]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         bufs_at hb [matrixSignMessageSig]
         simp only [matrixSignMessageSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1380,7 +1381,7 @@ private theorem bufs_signMessageBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.2.1 (pw_last2 (l := [_, _, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * matrixMessageScratchWords p) = Spec.Zeroize.zeros (8 * matrixMessageScratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1408,7 +1409,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
       fun _ _ _ => rfl, (signMessageDeterministicSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1419,14 +1420,14 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have h' : SignDetPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1436,7 +1437,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [e1, e2, e3]
     · exact fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1447,7 +1448,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have h' : SignDetPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * messageScratchWords p) = List.replicate (8 * messageScratchWords p) 0 := h
@@ -1458,7 +1459,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (Nat.le_refl _) hb.1
@@ -1467,7 +1468,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [e1, e2, e3]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [signMessageDeterministicSig]
         simp only [signMessageDeterministicSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1475,7 +1476,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * messageScratchWords p) = Spec.Zeroize.zeros (8 * messageScratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1487,12 +1488,12 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
       ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl, fun _ => rfl,
       fun _ _ _ => rfl, (matrixSignMessageDeterministicSig p).params.dropLast, [], _, _, rfl, rfl, Nat.le_of_eq (Nat.mul_comm _ _), ?_, ?_⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1503,14 +1504,14 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have h' : SignDetPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x := h
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1520,12 +1521,12 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [e1, e2, e3]
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         exact SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1536,7 +1537,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have h' : SignDetPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m sig p.sigLen) (Spec.Sha3.bytesAt m₁ sig p.sigLen) x ∧ Spec.Zeroize.left m₁ sc (8 * matrixMessageScratchWords p) = List.replicate (8 * matrixMessageScratchWords p) 0 := h
@@ -1547,7 +1548,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.1] at h'
         exact h'
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         have e1 := Scrub.bytesAt_of (n := p.skLen) (len_le_size p p.skLen .matrix) hb.1
@@ -1557,7 +1558,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         show signMessageLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₁ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd = signMessageLeak p (Spec.Sha3.bytesAt m₂ sk p.skLen) (Spec.Sha3.bytesAt m₂ msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat) (Spec.Sha3.bytesAt m₂ ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
         rw [e1, e2, e3]
     · intro vs m m₁ m₂ x hlen hpw hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         bufs_at hb [matrixSignMessageDeterministicSig]
         simp only [matrixSignMessageDeterministicSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -1565,7 +1566,7 @@ private theorem bufs_signMessageDetBoth {p : Params} (key : KeyForm) :
         rw [← Scrub.bytesAt_of (n := p.sigLen) (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
         exact h'
     · intro vs m m' x hlen h hz
-      match vs, hlen with
+      match_len vs, hlen with
       | [sk, msg, ml, ctx, cl, sig, sc], _ =>
         have hz' : Spec.Zeroize.bytesAt m' sc (8 * matrixMessageScratchWords p) = Spec.Zeroize.zeros (8 * matrixMessageScratchWords p) := hz
         refine ⟨h, ?_⟩
@@ -1589,14 +1590,14 @@ private theorem bufs_verifyMessage {p : Params} (key : KeyForm) :
   · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => verifyMessageCachedContract p A n
     refine ⟨verifyMessageCachedSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [verifyMessageCachedSig]
         have h' : (Spec.Sha3.bytesAt m₁ tr 64) = VG.Spec.MlDsa.pkTr (Spec.Sha3.bytesAt m₁ pk p.pkLen) := h
         rw [← Scrub.bytesAt_of (n := 64) (Nat.le_refl _) hb.2.2.2.2.2, ← Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1] at h'
         exact h'
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [verifyMessageCachedSig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
@@ -1607,10 +1608,10 @@ private theorem bufs_verifyMessage {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _, _, _, _, _], _ => exact h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [verifyMessageCachedSig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (Nat.le_refl _) hb.1
@@ -1622,14 +1623,14 @@ private theorem bufs_verifyMessage {p : Params} (key : KeyForm) :
   · show BufsK Proof.MlDsa.AArch64.Sign.signRootConsts fun A n => matrixVerifyMessageContract p A n
     refine ⟨matrixVerifyMessageSig p, _, _, _, _, ⟨Nat.le_of_ble_eq_true rfl, rfl, rfl, .inr rfl, ?_, ?_, ?_, ?_⟩, fun _ => rfl, fun _ _ _ => rfl⟩
     · intro vs m₁ m₂ hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [matrixVerifyMessageSig]
         have h' : MatrixPublicKey p m₁ pk ∧ (Spec.Sha3.bytesAt m₁ tr 64) = VG.Spec.MlDsa.pkTr (Spec.Sha3.bytesAt m₁ pk p.pkLen) := h
         rw [← Scrub.bytesAt_of (n := 64) (Nat.le_refl _) hb.2.2.2.2.2, ← Scrub.bytesAt_of (n := p.pkLen) (len_le_size p p.pkLen .matrix) hb.1] at h'
         exact ⟨PublicHolds.congr (k := .matrix) (Scrub.bytesAt_of (Nat.le_refl _) hb.1) h.1, h'.2⟩
     · intro vs m₁ m₂ m' x hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [matrixVerifyMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (len_le_size p p.pkLen .matrix) hb.1
@@ -1640,10 +1641,10 @@ private theorem bufs_verifyMessage {p : Params} (key : KeyForm) :
         rw [← e1, ← e2, ← e3, ← e4] at h'
         exact h'
     · intro vs m m₁ m₂ x hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _, _, _, _, _], _ => exact h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, msg, ml, ctx, cl, sig, sc, tr], _ =>
         bufs_at hb [matrixVerifyMessageSig]
         have e1 := Scrub.bytesAt_of (n := p.pkLen) (len_le_size p p.pkLen .matrix) hb.1
@@ -2598,10 +2599,10 @@ theorem signMessageDetW {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
   cases key <;> simp only [messageDetK, Proof.MlDsa.AArch64.PreparedKey.messageSignK] at he hsat ⊢
   · exact Proof.MlDsa.AArch64.Det.verifiedF (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) he
       (fun vs z m hl _ _ => by
-        match vs, hl with
+        match_len vs, hl with
         | [_, _, _, _, _, _, _], _ => trivial)
       (fun vs z m m' r hl hz h => by
-        match vs, hl with
+        match_len vs, hl with
         | [sk, msg, ml, ctx, cl, sg, sc], _ =>
           have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32)
@@ -2609,7 +2610,7 @@ theorem signMessageDetW {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
           rw [bytesAt_zero hz] at h'
           exact h')
       (fun vs z m hl hz => by
-        match vs, hl with
+        match_len vs, hl with
         | [sk, msg, ml, ctx, cl, sg, sc], _ =>
           show signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32) =
@@ -2620,10 +2621,10 @@ theorem signMessageDetW {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
   · exact Proof.MlDsa.AArch64.Det.verifiedF (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
       (W := matrixMessageScratchWords p) he
       (fun vs z m hl _ h => by
-        match vs, hl with
+        match_len vs, hl with
         | [_, _, _, _, _, _, _], _ => exact h)
       (fun vs z m m' r hl hz h => by
-        match vs, hl with
+        match_len vs, hl with
         | [sk, msg, ml, ctx, cl, sg, sc], _ =>
           have h' : SignPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) (Spec.Sha3.bytesAt m z 32)
@@ -2631,7 +2632,7 @@ theorem signMessageDetW {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = m
           rw [bytesAt_zero hz] at h'
           exact h')
       (fun vs z m hl hz => by
-        match vs, hl with
+        match_len vs, hl with
         | [sk, msg, ml, ctx, cl, sg, sc], _ =>
           refine congrArg (matrixKeyLeak p.skLen m sk ++ ·) ?_
           show signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)

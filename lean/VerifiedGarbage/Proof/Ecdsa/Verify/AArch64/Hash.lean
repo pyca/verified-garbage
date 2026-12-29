@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.VerifyHash
@@ -1052,7 +1053,7 @@ theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = ((I.verifyHashSig W).words
   intro vs m m₁ m₂ r hlen h
   have h5 : vs.length = 5 := by
     simpa [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words] using hlen
-  match vs, h5 with
+  match_len vs, h5 with
   | [_, _, _, _, _], _ => exact h
 
 /-- `vg_ecdsa_<curve>_verify` under `abi`, from the verification of the `len` bytes. -/

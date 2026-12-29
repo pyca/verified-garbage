@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.ChaCha20Poly1305.OutOfPlace
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 public import VerifiedGarbage.Proof.Framework.Scratch
@@ -64,7 +65,7 @@ theorem openToLeak_curry (key nonce aad al src len dst dl tag : BitVec 64) (m : 
 /-- The nine arguments, one by one. -/
 theorem nine {α : Type} {vs : List α} (h : vs.length = 9) :
     ∃ a b c d e f g i j, vs = [a, b, c, d, e, f, g, i, j] := by
-  match vs, h with
+  match_len vs, h with
   | [a, b, c, d, e, f, g, i, j], _ => exact ⟨a, b, c, d, e, f, g, i, j, rfl⟩
 
 theorem openToSig_length : (openToSig.words pb).length = 9 := rfl

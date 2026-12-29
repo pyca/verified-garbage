@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Hkdf.Local
 public import VerifiedGarbage.Proof.Hkdf.X86.Extract
@@ -54,7 +55,7 @@ theorem len_le (x : BitVec 64) (A : Abi isa) (hA : A.ptrBits = 32) : ((ArgWord.i
 /-- `key`'s postcondition reads the memory on return only within `key`. -/
 theorem keyOut (vs : List HVar) : PostOut (specKey vs) (Spec.Hkdf.keySig.retBits 32) :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [prk, pl, key, hm], _ =>
       simp only [Spec.Hkdf.keySig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       intro H S hH hSt
@@ -74,7 +75,7 @@ theorem keyOut (vs : List HVar) : PostOut (specKey vs) (Spec.Hkdf.keySig.retBits
 (of `prk_len` bytes, the digest length, by the precondition). -/
 theorem extractOut (vs : List HVar) : PostOut (specExtract vs) (Spec.Hkdf.extractSig.retBits 32) :=
   postOut_of_local_pre (ScrubAbi.plain.tables _ _) fun ws m m₁ m₂ r hlen hpre hb h => by
-    match ws, hlen with
+    match_len ws, hlen with
     | [salt, sl, ikm, il, prk, pl, hm], _ =>
       simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       intro H F hH hF
@@ -88,7 +89,7 @@ theorem extractOut (vs : List HVar) : PostOut (specExtract vs) (Spec.Hkdf.extrac
 /-- `expand`'s postcondition reads the memory on return only within `out`. -/
 theorem expandOut (vs : List HVar) : PostOut (specExpand vs) (Spec.Hkdf.expandSig.retBits 32) :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun ws m m₁ m₂ r hlen hb h => by
-    match ws, hlen with
+    match_len ws, hlen with
     | [key, info, il, out, ol, hm], _ =>
       simp only [Spec.Hkdf.expandSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       obtain ⟨H, S, hH, hSt, result⟩ := h

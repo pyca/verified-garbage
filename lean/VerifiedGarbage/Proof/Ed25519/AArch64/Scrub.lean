@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Ed25519.Contract
 public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
 public import VerifiedGarbage.Spec.Ed25519.KeyPair
@@ -30,7 +31,7 @@ theorem keyPairOk : ScrubAllOk (Spec.Ed25519.keyPairContract (AArch64.abi.withCo
     960 (Spec.Ed25519.keyPairSig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed25519.keyPairSig) (c₀ := (Impl.Ed25519.AArch64.combSym, Impl.Ed25519.AArch64.combWords))
     (cs := []) (W := 960) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, sd, sc], _ =>
       simp only [Spec.Ed25519.keyPairSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -44,7 +45,7 @@ theorem signExpandedOk : ScrubAllOk
   scrubAllOk_consts (sig := Spec.Ed25519.signExpandedSig)
     (c₀ := (Impl.Ed25519.AArch64.combSym, Impl.Ed25519.AArch64.combWords))
     (cs := []) (W := 384) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, pk, msg, len, sc], _ =>
       simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -56,7 +57,7 @@ theorem verifyOk : ScrubAllOk (Spec.Ed25519.verifyContract (AArch64.abi.withCons
     384 (Spec.Ed25519.verifySig.retBits AArch64.abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.Ed25519.verifySig) (c₀ := (Impl.Ed25519.AArch64.bSym, Impl.Ed25519.AArch64.bWords))
     (cs := []) (W := 384) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _], _ => exact h
 
 end VG.Proof.Ed25519.AArch64.Scrub

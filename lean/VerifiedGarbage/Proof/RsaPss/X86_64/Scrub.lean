@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.RsaPss.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardTables
@@ -876,7 +877,7 @@ theorem sign_lists {m : Mem} {o ol n nl e el p pl q ql dp dpl dq dql qi qil d dl
 /-- Signing's tables' words lie in their regions. -/
 theorem sign_tabsIn : TabsIn Spec.RsaPss.signPrecomputedMdTableSig ts := by
   intro xs m hl t ht p hp T hT
-  match xs, hl with
+  match_len xs, hl with
   | [o, ol, n, nl, e, el, p', pl, q, ql, dp, dpl, dq, dql, qi, qil, d, dl, sa, sal, sc, scl, h, g, pr, prl], _ =>
     simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl
@@ -955,7 +956,7 @@ theorem verify_lists {m : Mem} {n nl e el d dl sg sgl sl asl sc scl pr prl h g :
 /-- Verification's tables' words lie in their regions. -/
 theorem verify_tabsIn : TabsIn Spec.RsaPss.verifyPrecomputedMdTableSig ts := by
   intro xs m hl t ht p hp T hT
-  match xs, hl with
+  match_len xs, hl with
   | [n, nl, e, el, d, dl, sg, sgl, sl, asl, sc, scl, pr, prl, h, g], _ =>
     simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl

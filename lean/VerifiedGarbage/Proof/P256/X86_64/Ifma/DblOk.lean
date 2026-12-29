@@ -1,6 +1,7 @@
 module
 
 -- separate module: its proofs (about 5 s, the doubling's stages) are not checked again when `AddOk` changes
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.P256.X86_64.Ifma.Step
 public import VerifiedGarbage.Proof.Weierstrass.Jac
 public import VerifiedGarbage.Proof.Weierstrass.Env
@@ -772,17 +773,17 @@ theorem cut_step' {w : Nat} {c : List Instr} {ins : List (F5 T)} {seg : Seg Id T
     ⟨ctx_step hc hσ, KeptW.of hσ hu, hE, hS⟩
 
 theorem list3 {α : Type} (l : List α) (d : α) (h : l.length = 3) : l = [l.getD 0 d, l.getD 1 d, l.getD 2 d] := by
-  match l, h with
+  match_len l, h with
   | [_, _, _], _ => rfl
 
 theorem list4 {α : Type} (l : List α) (d : α) (h : l.length = 4) :
     l = [l.getD 0 d, l.getD 1 d, l.getD 2 d, l.getD 3 d] := by
-  match l, h with
+  match_len l, h with
   | [_, _, _, _], _ => rfl
 
 theorem list5 {α : Type} (l : List α) (d : α) (h : l.length = 5) :
     l = [l.getD 0 d, l.getD 1 d, l.getD 2 d, l.getD 3 d, l.getD 4 d] := by
-  match l, h with
+  match_len l, h with
   | [_, _, _, _, _], _ => rfl
 
 /-- Closes a bound of a number from the bounds in the context. -/

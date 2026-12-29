@@ -2,6 +2,7 @@ module
 
 -- separate module: deterministic signing, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.SignSha2
 import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
@@ -496,7 +497,7 @@ theorem signDetOut (p : Params) (stack : Nat) :
     VG.RISCV64.Scrub.PostOut (signDeterministicContract p RISCV64.abi stack)
       ((signDeterministicSig p).retBits 64) :=
   VG.RISCV64.Scrub.postOut_of_local VG.RISCV64.Scrub.ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

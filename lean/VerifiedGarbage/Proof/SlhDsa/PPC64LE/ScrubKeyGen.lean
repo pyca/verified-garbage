@@ -2,6 +2,7 @@ module
 
 -- separate module: key generation's and the public key's cleanup, which the registration files import
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.KeyGenCT
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.PublicKey
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Shake
@@ -88,7 +89,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 
 theorem keyGenPostOut (p : Params) : PostOut (keyGenContract p PPC64LE.abi 0) 0 :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -98,7 +99,7 @@ theorem keyGenPostOut (p : Params) : PostOut (keyGenContract p PPC64LE.abi 0) 0 
 
 theorem publicKeyPostOut (p : Params) : PostOut (publicKeyContract p PPC64LE.abi 0) 0 :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, pk], _ =>
       simp only [publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

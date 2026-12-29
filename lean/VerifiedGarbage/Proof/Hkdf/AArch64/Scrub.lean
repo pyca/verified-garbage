@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Hkdf.AArch64.Fn
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillT
@@ -612,7 +613,7 @@ theorem extractLocal :
       Curry.apply (Spec.Hkdf.extractSig.words abi.ptrBits) (Spec.Hkdf.extractPost abi.ptrBits) vs m m₁ r →
       Curry.apply (Spec.Hkdf.extractSig.words abi.ptrBits) (Spec.Hkdf.extractPost abi.ptrBits) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hpre hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [salt, sl, ikm, il, prk, pl, hm], _ =>
     simp only [Spec.Hkdf.extractSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
     intro H F hH hF
@@ -658,7 +659,7 @@ theorem expandLocal :
       Curry.apply (Spec.Hkdf.expandSig.words abi.ptrBits) (Spec.Hkdf.expandPost abi.ptrBits) vs m m₁ r →
       Curry.apply (Spec.Hkdf.expandSig.words abi.ptrBits) (Spec.Hkdf.expandPost abi.ptrBits) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [key, info, il, out, ol, hm], _ =>
     simp only [Spec.Hkdf.expandSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
     obtain ⟨H, S, hH, hSt, result⟩ := h

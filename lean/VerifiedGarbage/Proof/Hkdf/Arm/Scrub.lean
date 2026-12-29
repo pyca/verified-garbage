@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Hkdf.Arm.Fn
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -627,7 +628,7 @@ open VG.Proof.Hkdf.Arm (OK Streams specKey specExtract specExpand tableRegion_eq
 /-- `key`'s postcondition reads the memory on return only within `key`. -/
 theorem keyOut (vs : List HVar) : PostOut (specKey vs) 0 :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [prk, pl, key, hm], _ =>
       simp only [Spec.Hkdf.keySig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       intro H S hH hSt
@@ -668,7 +669,7 @@ theorem extractOut (vs : List HVar) : PostOut (specExtract vs) 0 := by
 /-- `expand`'s postcondition reads the memory on return only within `out`. -/
 theorem expandOut (vs : List HVar) : PostOut (specExpand vs) 0 :=
   postOut_of_local (ScrubAbi.plain.tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [key, info, il, out, ol, hm], _ =>
       simp only [Spec.Hkdf.expandSig, Sig.bufs, List.mem_cons, forall_eq_or_imp, Elem.size, Nat.mul_one] at hb
       obtain ⟨H, S, hH, hSt, result⟩ := h

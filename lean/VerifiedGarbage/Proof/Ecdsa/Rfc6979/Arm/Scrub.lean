@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
@@ -63,7 +64,7 @@ theorem signOut (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × Lis
     (vs : List HVar) (coN : String) :
     PostOut (specK T cs vs coN) (T.signSig.retBits 32) :=
   postOut_of_local (((ScrubAbi.consts cs).withFns [coN]).tables _ _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [out, d, dg, dl, sc, hm], _ =>
       simp only [Spec.Ecdsa.Rfc6979.TableInstance.signSig, Sig.bufs, List.mem_cons,
         forall_eq_or_imp, Elem.size, Nat.mul_one] at hb

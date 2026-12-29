@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed25519.RISCV64.Comb
 public import VerifiedGarbage.Impl.Ed25519.RISCV64.Whole
 public import VerifiedGarbage.Proof.Ed25519.Contract
@@ -1431,7 +1432,7 @@ theorem pkEPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (publicKeyExpandedS
     Curry.apply (publicKeyExpandedSig.words pb) (pkEPost pb) vs m m₁ r →
     Curry.apply (publicKeyExpandedSig.words pb) (pkEPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, ex, sc], _ =>
     simp only [publicKeyExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1459,7 +1460,7 @@ theorem signEPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (signExpandedSig.
     Curry.apply (signExpandedSig.words pb) (signEPost pb) vs m m₁ r →
     Curry.apply (signExpandedSig.words pb) (signEPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, ex, pk, msg, l, sc], _ =>
     simp only [signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb

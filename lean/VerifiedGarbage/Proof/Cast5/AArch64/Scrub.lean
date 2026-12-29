@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Modes.LocalBlock
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Cast5.Contract
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 public import VerifiedGarbage.Impl.Cast5.AArch64.TblKey
@@ -41,7 +42,7 @@ theorem agree_of {m₁ m₂ : Mem} {p : Addr} {L n : Nat} (h : ∀ a, Region.Con
 theorem expandKeyOk :
     ScrubAllOk (Spec.Cast5.expandKeyContract abi) 0 (Spec.Cast5.expandKeySig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Cast5.expandKeySig) (Nat.le_of_ble_eq_true rfl) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, sch, _], _ =>
       simp only [Spec.Cast5.expandKeySig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
       show Spec.Cast5.scheduleAt m₂ sch = _

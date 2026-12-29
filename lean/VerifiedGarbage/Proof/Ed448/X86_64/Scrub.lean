@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed448.X86_64.PublicKey
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.HashCT
 import VerifiedGarbage.Proof.Ed448.X86_64.Verify.CT
@@ -114,7 +115,7 @@ variable (stack : Nat)
 theorem publicKeyOut :
     PostOut (Spec.Ed448.publicKeyContract X86_64.abi stack) (Spec.Ed448.publicKeySig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, sc], _ =>
       simp only [Spec.Ed448.publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -125,7 +126,7 @@ theorem publicKeyOut :
 theorem signCachedOut :
     PostOut (Spec.Ed448.signCachedContract X86_64.abi stack) (Spec.Ed448.signCachedSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
       simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -136,7 +137,7 @@ theorem signCachedOut :
 theorem verifyOut :
     PostOut (Spec.Ed448.verifyContract X86_64.abi stack) (Spec.Ed448.verifySig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _], _ => exact h
 
 
@@ -202,7 +203,7 @@ theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
       Curry.apply (Spec.Ed448.signCachedSig.words 64) (fun _out seed pk _context ctxlen _message _len _scratch m =>
         Spec.Ed448.bytesAt m pk 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt m seed 57) ∧ ctxlen.toNat ≤ 255) vs m₂ :=
     fun vs m₁ m₂ hlen hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
         simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -219,7 +220,7 @@ theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
       (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (signCached_codeSp _) (by lit_decide)
       hpre ?_ ?_ hsat (by lit_decide)
     · intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
         simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -228,7 +229,7 @@ theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
         rw [bytesAt_congr hb.2.1, bytesAt_congr hb.2.2.2.1, bytesAt_congr hb.2.2.2.2.1]
         exact h
     · intro vs m m₁ m₂ r hlen _ hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
         simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -261,10 +262,10 @@ theorem verify_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
       (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (verify_codeSp _) (by lit_decide)
       ?_ ?_ ?_ hsat (by lit_decide) (hleak := ?_)
     · intro vs _ _ hlen _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _, _, _, _], _ => exact h
     · intro vs m₁ m₂ m' r hlen hb h
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, ctx, cl, msg, len, sg, sc], _ =>
         simp only [Spec.Ed448.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -273,10 +274,10 @@ theorem verify_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
         rw [bytesAt_congr hb.1, bytesAt_congr hb.2.1, bytesAt_congr hb.2.2.1, bytesAt_congr hb.2.2.2.1]
         exact h
     · intro vs m m₁ m₂ r hlen _ _ h
-      match vs, hlen with
+      match_len vs, hlen with
       | [_, _, _, _, _, _, _], _ => exact h
     · intro vs m₁ m₂ hlen hb
-      match vs, hlen with
+      match_len vs, hlen with
       | [pk, ctx, cl, msg, len, sg, sc], _ =>
         simp only [Spec.Ed448.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

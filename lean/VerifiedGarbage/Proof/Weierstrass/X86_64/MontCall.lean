@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.MontWide8
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.MontFnX
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -58,7 +59,7 @@ theorem p384Sub_ok (s : State) {ts : List Reg} (hlen : ts.length = 6) (hf : Fres
       regsVal s' ts + regsVal s [.rcx, .rdx, .rsi, .rax, .rax, .rax] =
         regsVal s ts + 2 ^ 128 * (2 ^ 256 * c.toNat) ∧ Keeps ts s s' := by
   obtain ⟨t0, t1, t2, t3, t4, t5, rfl⟩ : ∃ t0 t1 t2 t3 t4 t5, ts = [t0, t1, t2, t3, t4, t5] := by
-    match ts, hlen with
+    match_len ts, hlen with
     | [t0, t1, t2, t3, t4, t5], _ => exact ⟨t0, t1, t2, t3, t4, t5, rfl⟩
   obtain ⟨hnd, hr⟩ := hf
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
