@@ -225,7 +225,7 @@ length, which the table holds, takes the 24 bytes below its stack pointer
 to be apart from its buffers, though it writes only 16 of them
 (`Lay.Ok.x8`, `Lay.Ok.low32_SCR`). `Ctx` is what holds between the
 prologue and the frame's release: the permissions, `sp`, the registers that
-hold the pointers (`r4`–`r6`, `r8`, `r11`), our caller's registers and
+hold the pointers (`r4`–`r6`, `r8`, `r10`), our caller's registers and
 `digest` in the frame, that memory changed only in `out`, `scratch` and the
 stack, where the tables of constants `core` reads are, and that the table
 holds the hash function `F`'s HMAC functions, which an indirect call of
@@ -446,7 +446,7 @@ end Lay.Ok
 /-! ## Between the prologue and the frame's release -/
 
 /-- The registers that hold the pointers between the calls. -/
-abbrev ptrRegs : List Reg := [.r4, .r5, .r6, .r8, .r11]
+abbrev ptrRegs : List Reg := [.r4, .r5, .r6, .r8, .r10]
 
 /-- The state between the prologue and the frame's release: `g` are the
 registers on entry, `m₀` the memory. -/
@@ -458,7 +458,7 @@ structure Ctx {dn : Nat} (L : Lay dn) (g : Reg → BitVec 32) (m₀ : Mem) (t : 
   r5 : t.gpr .r5 = L.d
   r6 : t.gpr .r6 = L.tab
   r8 : t.gpr .r8 = L.fp
-  r11 : t.gpr .r11 = L.scr
+  r10 : t.gpr .r10 = L.scr
   saved : ∀ p ∈ Impl.Ecdsa.Rfc6979.Arm.saved, t.mem.readW (L.B + BitVec.ofNat 64 (24 + p.2)) 32 = g p.1
   /-- The pointer `digest`, at the frame's top. -/
   pDg : t.mem.readW (L.B + BitVec.ofNat 64 (24 + Impl.Ecdsa.Rfc6979.Arm.fDigest)) 32 = L.dg
@@ -497,7 +497,7 @@ theorem keep (hL : L.Ok) (hc : Ctx L g m₀ t) (hrd : t'.rd = t.rd) (hwr : t'.wr
     Ctx L g m₀ t' := by
   refine ⟨hrd.trans hc.rd, hwr.trans hc.wr, hsp.trans hc.sp, (hp _ (by decide)).trans hc.r4,
     (hp _ (by decide)).trans hc.r5, (hp _ (by decide)).trans hc.r6, (hp _ (by decide)).trans hc.r8,
-    (hp _ (by decide)).trans hc.r11, fun p hp' => ?_, ?_, hc.frame.trans (hf.sub fun r hr => (hs r hr).sub_frame),
+    (hp _ (by decide)).trans hc.r10, fun p hp' => ?_, ?_, hc.frame.trans (hf.sub fun r hr => (hs r hr).sub_frame),
     fun c hc' => by rw [hsy]; exact hc.sy c hc',hc.held, by rw [hsy]; exact hc.tabOk,
     by rw [hsy]; exact hc.tabMem, hc.tabD, hc.tabB, by rw [hsy]; exact hc.fsy, ?_, by rw [hsy]; exact hc.coSy⟩
   · have ho := saved_off p hp'
@@ -517,7 +517,7 @@ theorem upd (hc : Ctx L g m₀ t) {d : Reg} {v : BitVec 32} (u : UpdS t t' d v) 
   ⟨u.rd.trans hc.rd, u.wr.trans hc.wr, u.sp.trans hc.sp,
     (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r4, (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r5,
     (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r6, (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r8,
-    (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r11, fun p hp => by rw [u.mem]; exact hc.saved p hp,
+    (u.other _ (fun e => hd (e ▸ by decide))).trans hc.r10, fun p hp => by rw [u.mem]; exact hc.saved p hp,
     by rw [u.mem]; exact hc.pDg, by rw [u.mem]; exact hc.frame,fun c hc' => by rw [u.syms]; exact hc.sy c hc',
     hc.held, by rw [u.syms]; exact hc.tabOk, by rw [u.syms]; exact hc.tabMem, hc.tabD, hc.tabB,
     by rw [u.syms]; exact hc.fsy, by rw [u.mem]; exact hc.pCo,
@@ -866,7 +866,7 @@ theorem scrAt_ok {t : State} (hc : Ctx L g m₀ t) {d : Reg} (hd : d ∉ ptrRegs
   refine wp_dpS (op2_reg _ _) fun t₂ u₂ => ?_
   have c₁ := hc.upd u₁ (by decide)
   refine k t₂ (c₁.upd u₂ hd) (by rw [u₂.mem, u₁.mem]) ?_ fun r h1 h2 => by rw [u₂.other _ h1, u₁.other _ h2]
-  rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hc.r11, movw_val ho]
+  rw [u₂.gpr, u₁.gpr, u₁.other _ (by decide), hc.r10, movw_val ho]
   rfl
 
 /-- `d ← r8 + o`, an address in the frame. -/
@@ -1367,8 +1367,8 @@ theorem pack_toNat (x y : BitVec 32) (hx : x.toNat < 2 ^ 16) :
 theorem toNat_m16 : mask16.toNat = 2 ^ 16 - 1 := rfl
 
 /-- A word of `x + (2³² - 1 - n) + c`, by 16-bit digits, in `r2`, and its
-carry in `r7`, from `x` in `r0`, `n` in `r1` and `c` in `r7`, with `r10 = 0xffff`. -/
-theorem digits_ok {s : State} (h10 : s.gpr .r10 = mask16) (hc : (s.gpr .r7).toNat ≤ 1)
+carry in `r7`, from `x` in `r0`, `n` in `r1` and `c` in `r7`, with `lr = 0xffff`. -/
+theorem digits_ok {s : State} (h10 : s.gpr .lr = mask16) (hc : (s.gpr .r7).toNat ≤ 1)
     {is : List Instr} {Q : State → Prop}
     (k : ∀ u, (u.gpr .r2).toNat + 2 ^ 32 * (u.gpr .r7).toNat = wsub (s.gpr .r0) (s.gpr .r1) (s.gpr .r7).toNat →
       (u.gpr .r7).toNat ≤ 1 → u.mem = s.mem → Rest [.r2, .r3, .r7, .r12] s u → WP isa (.block is) u Q) :
@@ -1392,7 +1392,7 @@ theorem digits_ok {s : State} (h10 : s.gpr .r10 = mask16) (hc : (s.gpr .r7).toNa
     rw [u₁.gpr, dpVal, h10, toNat_and_mask16]
   obtain n₂ : (s₂.gpr .r3).toNat = (s.gpr .r1).toNat % 2 ^ 16 := by
     rw [u₂.gpr, dpVal, u₁.other _ (by decide), u₁.other _ (by decide), h10, toNat_and_mask16]
-  obtain r10₂ : s₂.gpr .r10 = mask16 := by rw [u₂.other _ (by decide), u₁.other _ (by decide), h10]
+  obtain r10₂ : s₂.gpr .lr = mask16 := by rw [u₂.other _ (by decide), u₁.other _ (by decide), h10]
   obtain a₃ : (s₃.gpr .r2).toNat = (s.gpr .r0).toNat % 2 ^ 16 + (2 ^ 16 - 1) := by
     rw [u₃.gpr, dpVal, toNat_add_lt (by rw [u₂.other _ (by decide), x₁, r10₂, toNat_m16]; omega_arith),
       u₂.other _ (by decide), x₁, r10₂, toNat_m16]
@@ -1406,7 +1406,7 @@ theorem digits_ok {s : State} (h10 : s.gpr .r10 = mask16) (hc : (s.gpr .r7).toNa
     rw [u₅.gpr, dpVal, toNat_add_lt (by rw [a₄, c₄]; omega_arith), a₄, c₄]
   obtain c₆ : (s₆.gpr .r7).toNat = (s₅.gpr .r2).toNat / 2 ^ 16 := by
     rw [u₆.gpr, toNat_shr]
-  obtain r10₆ : s₆.gpr .r10 = mask16 := by
+  obtain r10₆ : s₆.gpr .lr = mask16 := by
     rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), r10₂]
   obtain l₇ : (s₇.gpr .r2).toNat = (s₅.gpr .r2).toNat % 2 ^ 16 := by
     rw [u₇.gpr, dpVal, r10₆, toNat_and_mask16, u₆.other _ (by decide)]
@@ -1418,7 +1418,7 @@ theorem digits_ok {s : State} (h10 : s.gpr .r10 = mask16) (hc : (s.gpr .r7).toNa
       u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
   obtain x₈ : (s₈.gpr .r3).toNat = (s.gpr .r0).toNat / 2 ^ 16 := by rw [u₈.gpr, toNat_shr, r0₇]
   obtain n₉ : (s₉.gpr .r12).toNat = (s.gpr .r1).toNat / 2 ^ 16 := by rw [u₉.gpr, toNat_shr, r1₈]
-  obtain r10₉ : s₉.gpr .r10 = mask16 := by
+  obtain r10₉ : s₉.gpr .lr = mask16 := by
     rw [u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide), r10₆]
   obtain hx := (s.gpr .r0).isLt; have hn := (s.gpr .r1).isLt
   obtain a₁₀ : (s₁₀.gpr .r3).toNat = (s.gpr .r0).toNat / 2 ^ 16 + (2 ^ 16 - 1) := by
@@ -1497,7 +1497,7 @@ abbrev HW {dn : Nat} (L : Lay dn) (k : Nat) : List Region :=
 structure SubInv (N k : Nat) (L : Lay dn) (g : Reg → BitVec 32) (m₀ : Mem) (M : Mem) (j : Nat) (u : State) :
     Prop where
   ctx : Ctx L g m₀ u
-  r10 : u.gpr .r10 = mask16
+  lr : u.gpr .lr = mask16
   r7 : (u.gpr .r7).toNat = cc N k M (xA L) j
   frame : Frame (HW L k) M u.mem
   x : ∀ i < j, u.mem.readW (L.B + BitVec.ofNat 64 (hB + 4 * (k - 1 - i))) 32 = Xw k M (xA L) i
@@ -1544,9 +1544,9 @@ theorem subWord_ok (hA : P.R.big = false) (hL : L.Ok) {M : Mem} {u : State} {j :
     rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr, v₂.gpr, v₁.gpr, hdg]
   obtain hnw : u₅.gpr .r1 = nWn P.R.E.C.n j := by
     rw [v₅.gpr, v₄.gpr, movw_movt_val (by simp only [Cfg.nWord]; omega_arith), nWord_cfgOf]
-  obtain h10 : u₅.gpr .r10 = mask16 := by
+  obtain h10 : u₅.gpr .lr = mask16 := by
     rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), v₁.other _ (by decide),
-      h.r10]
+      h.lr]
   obtain h7 : (u₅.gpr .r7).toNat = cc P.R.E.C.n P.k M (xA L) j := by
     rw [v₅.other _ (by decide), v₄.other _ (by decide), v₃.gpr, v₂.other _ (by decide), v₁.other _ (by decide),
       h.r7]
@@ -1578,7 +1578,7 @@ theorem subWord_ok (hA : P.R.big = false) (hL : L.Ok) {M : Mem} {u : State} {j :
         rcases hr with rfl | rfl
         · exact safe_low L (by omega_arith)
         · exact safe_low L (by omega_arith)) sy,
-    by rw [v₇.gpr, K₅.gpr _ (by decide), h.r10], by rw [v₇.gpr]; simp only [cc]; omega_arith,
+    by rw [v₇.gpr, K₅.gpr _ (by decide), h.lr], by rw [v₇.gpr]; simp only [cc]; omega_arith,
     h.frame.trans hf, fun i hi => ?_, fun i hi => ?_⟩
   · rw [hm₇, Mem.readW_writeW_sep (fr_sep _ (by omega_arith) (by omega_arith) (by omega_arith)) (by decide)]
     rcases Nat.lt_or_ge i j with hij | hij
@@ -1946,7 +1946,7 @@ theorem goOn_ok (hL : L.Ok) {t : State} (hc : Ctx L g m₀ t) :
   refine wp_cmpS (op2_imm (by decide)) fun u₇ v₇ z₇ => WP.block_nil ?_
   have hc₆ : Ctx L g m₀ u₆ := (((((hc.upd v₁ (by decide)).upd v₂ (by decide)).upd v₃ (by decide)).upd v₄
     (by decide)).upd v₅ (by decide)).upd v₆ (by decide)
-  have K : Rest [.r9, .r10, .r7] t u₆ :=
+  have K : Rest [.r9, .r12, .r7] t u₆ :=
     (v₁.rest (by simp)).trans <| (v₂.rest (by simp)).trans <| (v₃.rest (by simp)).trans <|
     (v₄.rest (by simp)).trans <| (v₅.rest (by simp)).trans (v₆.rest (by simp))
   have r9₅ : u₅.gpr .r9 = t.gpr .r9 - 1 := by

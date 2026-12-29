@@ -163,7 +163,7 @@ end VG.Proof.Pbkdf2.Stream.Arm
 As on AArch64 (`Proof/Hmac/Generic/AArch64/Init.lean`): the callee-saved
 registers we use, and our return address `lr`, are stored in `scratch` after
 the working space of the functions we call (`Hash.saved`), with `scratch` in
-`r12`, and loaded back at the end, with `scratch` in `r11`, which is loaded
+`r12`, and loaded back at the end, with `scratch` in `r10`, which is loaded
 last.
 -/
 
@@ -178,7 +178,7 @@ open VG.Proof.Hmac.Generic.Common (InRegions.right' add_ofNat_add)
 variable (H : Hash)
 
 /-- The registers saved, in the order of their slots. -/
-abbrev savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr, .r11]
+abbrev savedRegs : List Reg := [.r4, .r5, .r6, .r7, .r8, .r9, .r11, .lr, .r10]
 
 theorem preserved_saved : ∀ r ∈ preserved, r ∈ savedRegs := by decide
 
@@ -287,22 +287,22 @@ theorem restoreList_ok {b : Reg} {rest : List Instr} (l : List (Reg × Nat)) :
     · simp only [List.map_cons, List.mem_cons, not_or] at hr
       rw [ho r hr.2, u₁.other r hr.1]
 
-/-- The slots loaded before `r11`. -/
+/-- The slots loaded before `r10`. -/
 def saved8 : List (Reg × Nat) :=
   [(.r4, 8 * H.W), (.r5, 8 * H.W + 4), (.r6, 8 * H.W + 8), (.r7, 8 * H.W + 12), (.r8, 8 * H.W + 16),
-    (.r9, 8 * H.W + 20), (.r10, 8 * H.W + 24), (.lr, 8 * H.W + 28)]
+    (.r9, 8 * H.W + 20), (.r11, 8 * H.W + 24), (.lr, 8 * H.W + 28)]
 
 theorem restore_eq :
-    H.restore = (saved8 H).map (fun p => Instr.ldr p.1 .r11 p.2) ++ ([.ldr .r11 .r11 (8 * H.W + 32)] : List Instr) := rfl
+    H.restore = (saved8 H).map (fun p => Instr.ldr p.1 .r10 p.2) ++ ([.ldr .r10 .r10 (8 * H.W + 32)] : List Instr) := rfl
 
-theorem saved8_fst : (saved8 H).map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := rfl
+theorem saved8_fst : (saved8 H).map Prod.fst = [.r4, .r5, .r6, .r7, .r8, .r9, .r11, .lr] := rfl
 
 theorem saved8_sub {p : Reg × Nat} (hp : p ∈ saved8 H) : p ∈ H.saved := by
   simp only [saved8, Hash.saved, List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
   rcases hp with h | h | h | h | h | h | h | h <;> simp [h]
 
-/-- Loading them back, with `scratch` in `r11` (loaded last). -/
-theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r11 = scr) (hW : H.W ≤ 64)
+/-- Loading them back, with `scratch` in `r10` (loaded last). -/
+theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r10 = scr) (hW : H.W ≤ 64)
     {s₀ : State} (hs : SavedRegs H scr s₀ s.mem) (hsc : ⟨State.addr scr, L⟩ ∈ s.wr) (hL : 8 * H.W + 36 ≤ L)
     (hfit : scr.toNat + L ≤ 2 ^ 32) :
     WP isa (.block H.restore) s fun s' => s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
@@ -318,13 +318,13 @@ theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r11 = s
     refine ⟨?_, by omega_nat, by rw [h11]; omega_nat, by rw [h11]; exact io rfl rfl (by omega_nat)⟩
     simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
-  have e11 : s₁.gpr .r11 = scr := by
+  have e11 : s₁.gpr .r10 = scr := by
     rw [ho _ (by rw [saved8_fst]; decide), h11]
   refine wp_ldr (by omega_nat) (addr_add (by rw [e11]; omega_nat)) (by rw [e11]; exact io hrd hwr (by omega_nat))
     fun s₂ u => WP.block_nil ⟨by rw [u.mem, hm], by rw [u.rd, hrd], by rw [u.wr, hwr], by rw [u.sp, hsp],
       fun r hr => ?_, fun r hr => ?_⟩
   · have hv : ∀ p ∈ saved8 H, s₂.gpr p.1 = s₀.gpr p.1 := fun p hp => by
-      have h1 : p.1 ≠ .r11 := by
+      have h1 : p.1 ≠ .r10 := by
         simp only [saved8, List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; decide)
       rw [u.other _ h1, hl p hp, h11, hs p (saved8_sub H hp)]
@@ -336,9 +336,9 @@ theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (h11 : s.gpr .r11 = s
     · exact hv (.r7, 8 * H.W + 12) (by simp [saved8])
     · exact hv (.r8, 8 * H.W + 16) (by simp [saved8])
     · exact hv (.r9, 8 * H.W + 20) (by simp [saved8])
-    · exact hv (.r10, 8 * H.W + 24) (by simp [saved8])
+    · exact hv (.r11, 8 * H.W + 24) (by simp [saved8])
     · exact hv (.lr, 8 * H.W + 28) (by simp [saved8])
-    · rw [u.gpr, e11, hm, hs (.r11, 8 * H.W + 32) (by simp [Hash.saved])]
+    · rw [u.gpr, e11, hm, hs (.r10, 8 * H.W + 32) (by simp [Hash.saved])]
   · simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [u.other r hr.2.2.2.2.2.2.2.2, ho r (by
       rw [saved8_fst]

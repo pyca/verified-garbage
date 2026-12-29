@@ -184,7 +184,7 @@ theorem out_ok {p0 p6 : BitVec 32} {W : Nat} (hW : W ≤ 64) (f0 : p0.toNat + 64
     (f6 : p6.toNat + W ≤ 2 ^ 32) (hd : Region.Disjoint ⟨State.addr p0, 64⟩ ⟨State.addr p6, W⟩) :
     ∀ n, 8 * n ≤ W → ∀ (rest : List Instr) (s : State) (Q : State → Prop), s.gpr .r0 = p0 → s.gpr .r6 = p6 →
     InRegions (s.rd ++ s.wr) (State.addr p0) 64 → InRegions s.wr (State.addr p6) W →
-    (∀ s', (∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
+    (∀ s', (∀ r, r ≠ .r9 → r ≠ .r12 → s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp →
       s'.mem = writeBytes s.mem (State.addr p6) (((stateAt s.mem (State.addr p0)).toList.take n).flatMap wordBytes) →
       WP isa (.block rest) s' Q) →
     WP isa (.block ((List.range n).flatMap outW ++ rest)) s Q := by
@@ -244,7 +244,7 @@ theorem out_ok {p0 p6 : BitVec 32} {W : Nat} (hW : W ≤ 64) (f0 : p0.toNat + 64
     obtain whi : s.mem.readW (State.addr p0 + BitVec.ofNat 64 (8 * n + 4)) 32 =
         hi ((stateAt s.mem (State.addr p0))[n]'hn8) := by
       rw [hw, readW_hi, BitVec.ofNat_add, ← BitVec.add_assoc]; rfl
-    obtain v10 : s₅.gpr .r10 = rev (hi ((stateAt s.mem (State.addr p0))[n]'hn8)) := by
+    obtain v10 : s₅.gpr .r12 = rev (hi ((stateAt s.mem (State.addr p0))[n]'hn8)) := by
       rw [u₅.other _ (by decide), u₄.gpr, u₃.gpr, u₂.mem, hread 4 (by omega_arith), whi]
     obtain v9 : s₆.gpr .r9 = rev (lo ((stateAt s.mem (State.addr p0))[n]'hn8)) := by
       rw [g₆.gpr, u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, hread 0 (by omega_arith), wlo]

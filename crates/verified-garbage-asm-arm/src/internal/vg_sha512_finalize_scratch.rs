@@ -74,52 +74,52 @@ mov r7, #0
 subs r8, r8, #1
 beq 20b
 ldr r9, [r0, #0]
-ldr r10, [r0, #4]
-rev r10, r10
+ldr r12, [r0, #4]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #0]
+str r12, [r6, #0]
 str r9, [r6, #4]
 ldr r9, [r0, #8]
-ldr r10, [r0, #12]
-rev r10, r10
+ldr r12, [r0, #12]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #8]
+str r12, [r6, #8]
 str r9, [r6, #12]
 ldr r9, [r0, #16]
-ldr r10, [r0, #20]
-rev r10, r10
+ldr r12, [r0, #20]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #16]
+str r12, [r6, #16]
 str r9, [r6, #20]
 ldr r9, [r0, #24]
-ldr r10, [r0, #28]
-rev r10, r10
+ldr r12, [r0, #28]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #24]
+str r12, [r6, #24]
 str r9, [r6, #28]
 ldr r9, [r0, #32]
-ldr r10, [r0, #36]
-rev r10, r10
+ldr r12, [r0, #36]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #32]
+str r12, [r6, #32]
 str r9, [r6, #36]
 ldr r9, [r0, #40]
-ldr r10, [r0, #44]
-rev r10, r10
+ldr r12, [r0, #44]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #40]
+str r12, [r6, #40]
 str r9, [r6, #44]
 ldr r9, [r0, #48]
-ldr r10, [r0, #52]
-rev r10, r10
+ldr r12, [r0, #52]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #48]
+str r12, [r6, #48]
 str r9, [r6, #52]
 ldr r9, [r0, #56]
-ldr r10, [r0, #60]
-rev r10, r10
+ldr r12, [r0, #60]
+rev r12, r12
 rev r9, r9
-str r10, [r6, #56]
+str r12, [r6, #56]
 str r9, [r6, #60]
 ldr r4, [r3, #224]
 ldr r5, [r3, #228]

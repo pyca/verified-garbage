@@ -7,7 +7,6 @@
 vg_sha1_state_digest:
 	mov r2, r6
 	mov r3, r9
-	mov r12, r10
 	mov r6, r1
 	ldr r9, [r0, #0]
 	rev r9, r9
@@ -26,6 +25,5 @@ vg_sha1_state_digest:
 	str r9, [r6, #16]
 	mov r6, r2
 	mov r9, r3
-	mov r10, r12
 	bx lr
 	.p2align 6

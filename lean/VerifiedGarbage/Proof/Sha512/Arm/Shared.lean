@@ -88,7 +88,7 @@ theorem out_take {n : Nat} (hn : n ≤ 8) (s : State) (f₀ : (s.gpr .r0).toNat 
     (f₆ : (s.gpr .r6).toNat + 8 * n ≤ 2 ^ 32) (hin : InRegions (s.rd ++ s.wr) (State.addr (s.gpr .r0)) 64)
     (hout : InRegions s.wr (State.addr (s.gpr .r6)) (8 * n))
     (hd : Region.Disjoint ⟨State.addr (s.gpr .r0), 64⟩ ⟨State.addr (s.gpr .r6), 8 * n⟩) :
-    WP isa (.block ((List.range n).flatMap outW)) s fun s' => (∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧
+    WP isa (.block ((List.range n).flatMap outW)) s fun s' => (∀ r, r ≠ .r9 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       s'.mem = writeBytes s.mem (State.addr (s.gpr .r6))
         ((Proof.Sha512.md.digest (Proof.Sha512.md.stateAt s.mem (State.addr (s.gpr .r0)))).take (8 * n)) := by
@@ -104,7 +104,7 @@ theorem out224_ok (s : State) (f₀ : (s.gpr .r0).toNat + 64 ≤ 2 ^ 32) (f₆ :
     (hout : InRegions s.wr (State.addr (s.gpr .r6)) 28)
     (hd : Region.Disjoint ⟨State.addr (s.gpr .r0), 64⟩ ⟨State.addr (s.gpr .r6), 28⟩) :
     WP isa (.block ((List.range 3).flatMap outW ++ outHi 3)) s fun s' =>
-      (∀ r, r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      (∀ r, r ≠ .r9 → r ≠ .r12 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       s'.mem = writeBytes s.mem (State.addr (s.gpr .r6))
         ((Proof.Sha512.md.digest (Proof.Sha512.md.stateAt s.mem (State.addr (s.gpr .r0)))).take 28) := by
   refine out_ok (W := 28) (by decide) f₀ f₆ hd 3 (by decide) _ s _ rfl rfl hin hout
