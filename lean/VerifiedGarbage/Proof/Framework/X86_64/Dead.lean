@@ -36,12 +36,12 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | mov d src =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ h]⟩
     simp only [reduceExec, readSrc_setQ h, setReg_setReg_same]
   | mov32 d src =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ h]⟩
     simp only [reduceExec, readSrc32_setQ h, State.setReg32, setReg_setReg_same]
   | movImm64 d v =>
     simp only [Instr.kills, beq_iff_eq] at h
@@ -62,13 +62,13 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | movzx8 d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [ea_setQ h]⟩
     simp only [reduceExec]; rw [ea_setQ h]
     simp only [setReg_setReg_same]; rfl
   | movzx16 d m =>
     simp only [Instr.kills, Bool.and_eq_true, beq_iff_eq] at h
     obtain ⟨rfl, h⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [ea_setQ h]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [ea_setQ h]⟩
     simp only [reduceExec]; rw [ea_setQ h]
     simp only [setReg_setReg_same]; rfl
   | alu32 op d src =>
@@ -86,7 +86,7 @@ theorem exec_kills {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.kill
   | mulx hi lo src =>
     simp only [Instr.kills, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
     obtain ⟨⟨h, hq⟩, hs⟩ := h
-    refine ⟨?_, by simp only [addrs]; rw [srcAddrs_setQ hs]⟩
+    refine ⟨?_, by simp only [reduceAddrs]; rw [srcAddrs_setQ hs]⟩
     simp only [reduceExec, execMulx]
     cases src with
     | imm _ => rfl
@@ -121,7 +121,7 @@ theorem exec_free {q : Reg} {s : State} {x : BitVec 64} {i : Instr} (h : i.free 
     simp only [Instr.free] at h
     refine ⟨exec_emem_congr (s := s) (t := s.setReg q x) (·.setReg q x) (fun r _ => by cases r <;> rfl)
       (fun _ => rfl) (fun r _ _ _ _ => by cases r <;> rfl) _ (ea_setQ h), ?_⟩
-    simp only [addrs]; rw [ea_setQ h]
+    simp only [reduceAddrs]; rw [ea_setQ h]
   | vpblendmq d k a b =>
     refine ⟨?_, rfl⟩
     cases k

@@ -327,7 +327,7 @@ theorem special_sound {τ : FT} {i : Instr} {t' : Taint.T} {s₁ s₂ s₁' s₂
         simp only [hr] at h
         split at h <;> [rename_i hm; cases h]
         cases h
-        exact ⟨by simp only [addrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.reg hp]⟩
+        exact ⟨by simp only [reduceAddrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.reg hp]⟩
   case store8 m r =>
     rw [exec_store8_eq e₁, exec_store8_eq e₂]
     cases hx : m.index with
@@ -341,7 +341,7 @@ theorem special_sound {τ : FT} {i : Instr} {t' : Taint.T} {s₁ s₂ s₁' s₂
         simp only [hr] at h
         split at h <;> [rename_i hm; cases h]
         cases h
-        exact ⟨by simp only [addrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.reg hp]⟩
+        exact ⟨by simp only [reduceAddrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.reg hp]⟩
   case movdquStore m x =>
     rw [exec_movdquStore_eq e₁, exec_movdquStore_eq e₂]
     cases hx : m.index with
@@ -351,7 +351,7 @@ theorem special_sound {τ : FT} {i : Instr} {t' : Taint.T} {s₁ s₂ s₁' s₂
       simp only [storeStep] at h
       split at h <;> [rename_i hm; cases h]
       cases h
-      exact ⟨by simp only [addrs, ha.ea hm], ha.store hm (by decide) fun _ => by rw [ha.xr x hxp]⟩
+      exact ⟨by simp only [reduceAddrs, ha.ea hm], ha.store hm (by decide) fun _ => by rw [ha.xr x hxp]⟩
     | some y =>
       simp only [special, hx, storeW, storePub] at h
       cases hr : idxRange τ m 16 with
@@ -361,8 +361,8 @@ theorem special_sound {τ : FT} {i : Instr} {t' : Taint.T} {s₁ s₂ s₁' s₂
         simp only [hr] at h
         split at h <;> [rename_i hm; cases h]
         cases h
-        exact ⟨by simp only [addrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.xr x hp]⟩
-  all_goals simp only [special, reduceCtorEq] at h
+        exact ⟨by simp only [reduceAddrs, ha.ea hm], idx_sound ha o₁ o₂ hr hm (by decide) fun hp => by rw [ha.xr x hp]⟩
+  all_goals exact nomatch show none = some t' from h
 
 /-! ## Zeroing idioms and pointers reloaded from slots -/
 
@@ -984,7 +984,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
   cases i <;> simp only [stPub, Bool.false_eq_true] at hp
   case store m' r =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store64] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -992,7 +992,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     rw [← hea, ← ha.reg hp]; exact writeW_same _ hX
   case storeImm m' v =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store64] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -1000,7 +1000,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     rw [← hea]; exact writeW_same _ hX
   case storeImm8 m' v =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store8] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -1008,7 +1008,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     rw [← hea]; exact writeW_same _ hX
   case store32 m' r =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store32] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -1016,7 +1016,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     rw [← hea, ← ha.reg hp]; exact writeW_same _ hX
   case store8 m' r =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store8] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -1024,7 +1024,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
     rw [← hea, ← ha.reg hp]; exact writeW_same _ hX
   case store16 m' r =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store16] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂
@@ -1033,7 +1033,7 @@ theorem pub_store_mem {τ : FT} {i : Instr} {m : MemOp} {w : Nat} {s₁ s₂ s�
   case movdquStore m' x =>
     simp only [storeW, Option.some.injEq, Prod.mk.injEq] at hsw; obtain ⟨rfl, rfl⟩ := hsw
     rw [Bool.and_eq_true] at hp
-    have hea : s₁.ea m' = s₂.ea m' := by simpa only [addrs, List.cons.injEq, and_true] using had
+    have hea : s₁.ea m' = s₂.ea m' := by simpa only [reduceAddrs, List.cons.injEq, and_true] using had
     simp only [reduceExec, State.store128] at e₁ e₂
     split at e₁ <;> [skip; cases e₁]; split at e₂ <;> [skip; cases e₂]
     cases e₁; cases e₂

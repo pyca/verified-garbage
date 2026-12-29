@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.ScalarLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VariantLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLit
 import VerifiedGarbage.Proof.Ed448.X86_64.ScalarVerified
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Ed448 signing with a cached public key on x86-64: constant time
@@ -144,7 +145,7 @@ theorem mulAdd_tr {Φ : Lay → Mem → State → Prop} :
 /-! ## The blocks -/
 
 theorem stk_spOnly {d : Nat} (r : Reg) : SpOnly (.store (stk d) r) :=
-  ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
+  ⟨fun s₁ s₂ h => by simp [reduceAddrs, State.ea, stk, h], rfl⟩
 
 theorem prune_spOnly : ∀ i ∈ prune, SpOnly i := by
   intro i hi
@@ -155,7 +156,7 @@ theorem prune_spOnly : ∀ i ∈ prune, SpOnly i := by
   all_goals first
     | exact stk_spOnly _
     | exact spOnly_nomem (fun _ => rfl) rfl
-    | exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+    | exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
 
 theorem wipe_spOnly : ∀ i ∈ wipe, SpOnly i := by
   intro i hi
@@ -257,8 +258,8 @@ theorem signCached_ct (hb : BaseOk v) (hct : BaseCT v) :
     (block_rsp_tr (fun i hi => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl
-        · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
-        · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+        · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
+        · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
         · exact spOnly_nomem (fun _ => rfl) rfl)
       fun a b ⟨x, y, hxy, e₁, e₂⟩ => by subst e₁ e₂; exact (sPub_of hxy.2.2).rsp)
     fun x y a b hxy e₁ e₂ => by

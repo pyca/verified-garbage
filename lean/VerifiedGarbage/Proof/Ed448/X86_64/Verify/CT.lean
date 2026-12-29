@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Ed448.X86_64.VariantLit
 import VerifiedGarbage.Proof.Ed448.X86_64.VerifyLit
 import VerifiedGarbage.Proof.Ed448.X86_64.ScalarVerified
 public import VerifiedGarbage.Proof.Ed448.X86_64.Verify.Hash
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # Ed448 verification on x86-64: constant time
@@ -231,10 +232,10 @@ theorem hdr_spOnly : ∀ i ∈ hdr, SpOnly i := by
   simp only [hdr, List.mem_append, List.mem_cons, List.mem_replicate, List.not_mem_nil, or_false] at hi
   rcases hi with ((rfl | rfl | rfl) | ⟨-, rfl⟩) | rfl
   · exact spOnly_nomem (fun _ => rfl) rfl
-  · exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
-  · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+  · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, State.ea, stk, h], rfl⟩
+  · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
   · exact spOnly_nomem (fun _ => rfl) rfl
-  · exact ⟨fun s₁ s₂ h => by simp [addrs, State.ea, stk, h], rfl⟩
+  · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, State.ea, stk, h], rfl⟩
 
 theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
     ConstantTime isa (Spec.Ed448.verifyContract X86_64.abi 280).pre (Spec.Ed448.verifyContract X86_64.abi 280).pub
@@ -261,7 +262,7 @@ theorem verify_ct (hv : EqOk v) (hct : EqCT v) :
       (block_rsp_tr (fun i hi => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
           rcases hi with rfl | rfl
-          · exact ⟨fun s₁ s₂ h => by simp [addrs, srcAddrs, State.ea, stk, h], rfl⟩
+          · exact ⟨fun s₁ s₂ h => by simp [reduceAddrs, srcAddrs, State.ea, stk, h], rfl⟩
           · exact spOnly_nomem (fun _ => rfl) rfl)
         fun a b ⟨x, y, hxy, f₁, f₂⟩ => by rw [f₁.1.1, f₂.1.1]; exact (vPub_of hxy.2.2).rsp)
       fun x y a b hxy f₁ f₂ => by

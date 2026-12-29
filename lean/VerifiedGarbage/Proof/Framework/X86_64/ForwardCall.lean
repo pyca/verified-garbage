@@ -49,7 +49,7 @@ theorem copyDown_run {bytes j : Nat} {u : State}
       [.addr (u.gpr .rsp + BitVec.ofNat 64 (bytes + 8 + 8 * j)),
         .addr (u.gpr .rsp + BitVec.ofNat 64 (8 * j))]) := by
   simp only [copyDown, execBlock, isa, reduceExec, readSrc, State.load64, State.ea, ofInt_natCast, hr,
-    ite_true, Option.map_some, addrs, srcAddrs]
+    ite_true, Option.map_some, reduceAddrs, srcAddrs]
   simp [copyDState, State.setReg, State.store64, hw]
 
 @[simp] theorem copyDState_rsp (bytes j : Nat) (u : State) :
@@ -567,7 +567,7 @@ theorem forward_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words abi
   have hex : Exec isa (forward bytes (nStack sig) name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun) (Exec.call (name := name) (call_callEntry w) hw hret)) hpop
   have hwrsp' : (fwdState sig bytes s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := hwrsp
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
     List.map_cons, State.withRegions_gpr, hrsp₃, hwrsp'] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

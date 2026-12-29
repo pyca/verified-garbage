@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintMono
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Reduce
+import VerifiedGarbage.Proof.Framework.EveryInstr
 /-! A proof-only taint domain for public values saved in either 64-bit SIMD lane. -/
 @[expose] public section
 namespace VG.AArch64.LaneTaint
@@ -468,7 +469,8 @@ theorem step_keeps {F Φ σ σ' : T} (i : Instr) (hk : keeps F i = true) (hΦF :
     simp only [step] at hs
     split at hs
     · simp only [Option.some.injEq] at hs; subst hs
-      simp only [AArch64.Taint.keepsI, AArch64.Taint.gprDst, Bool.not_eq_true'] at hg
+      unfold_step AArch64.Taint.keepsI AArch64.Taint.gprDst at hg
+      simp only [Bool.not_eq_true'] at hg
       exact le_iff.mpr ⟨AArch64.Taint.set_keeps hΦF' hΦ' hg _, lanes _ _⟩
     · cases hs
   | ldrqTbl t n off name ws =>
@@ -539,7 +541,7 @@ instance : LeFrame taint where
   keeps_bot i := by
     have h : ∀ d : Reg, (RegSet.empty : RegSet Reg).mem d = false := fun d => by
       simp [RegSet.mem, RegSet.empty]
-    simp only [keeps, AArch64.Taint.keepsI]
+    unfold keeps AArch64.Taint.keepsI
     split
     · rw [h, h]; rfl
     · rw [h, h]; rfl
@@ -572,9 +574,11 @@ instance : LeFrame taint where
     obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp hs
     have hg' := keeps_gpr hk
     cases i <;> simp only [AArch64.Taint.pop, reduceCtorEq, Option.some.injEq] at hg <;> subst hg
-    · simp only [AArch64.Taint.keepsI, AArch64.Taint.gprDst, Bool.not_eq_true'] at hg'
+    · unfold_step AArch64.Taint.keepsI AArch64.Taint.gprDst at hg'
+      simp only [Bool.not_eq_true'] at hg'
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg', (le_iff.mp hΦ).2⟩
-    · simp only [AArch64.Taint.keepsI, Bool.and_eq_true, Bool.not_eq_true'] at hg'
+    · unfold_step AArch64.Taint.keepsI at hg'
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at hg'
       exact le_iff.mpr ⟨RegSet.subset_erase_of (le_iff.mp hΦF).1
         (RegSet.subset_erase_of (le_iff.mp hΦF).1 (le_iff.mp hΦ).1 hg'.1) hg'.2, (le_iff.mp hΦ).2⟩
     · exact hΦ

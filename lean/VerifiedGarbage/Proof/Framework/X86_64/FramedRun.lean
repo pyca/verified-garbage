@@ -490,7 +490,7 @@ theorem framed_run {c : Prog isa} {s : State} {t : List Leak} {u : State} (hn : 
       ([] ++ ((isa.addrs (.push [.rbx]) (recTop s)).map Leak.addr ++ t ++
         (isa.addrs (.pop .rbx 1) (wide s u)).map Leak.addr)) ++
       (isa.addrs (.pop .rbp 1) (popOne .rbx (wide s u))).map Leak.addr := by
-    simp only [framedTrace, addrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
+    simp only [framedTrace, reduceAddrs, List.length_singleton, List.range_one, List.map_cons, List.map_nil,
       recTop_gpr, popOne_gpr, wide, State.withRegions_gpr, State.over_gpr, ite_true, List.nil_append]
     simp only [List.cons_append, List.nil_append, List.append_assoc, List.cons.injEq, Leak.addr.injEq]
     refine ⟨by simp, by simp, ?_⟩

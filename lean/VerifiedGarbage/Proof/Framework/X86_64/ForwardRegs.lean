@@ -335,7 +335,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     rfl
   have hex : Exec isa (forwardAt bytes j fns name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hblock) (Exec.call (name := name) (call_callEntry z) hw hret)) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil,
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil,
     List.map_cons, State.withRegions_gpr, hrsp₃, hzrsp'] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

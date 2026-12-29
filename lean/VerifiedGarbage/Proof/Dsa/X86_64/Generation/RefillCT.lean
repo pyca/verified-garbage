@@ -84,6 +84,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Impl.Dsa.X86_64.Generation.Entry
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
@@ -1504,7 +1505,7 @@ theorem refillInner_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) 
           rw [← loopPublic_eq hs ht agree hfn] at ib
           have traces := (body_ct H A T pBytes qBytes hp hq _ _ _ _ _ _
             ⟨loopPublic hs, ia, ib⟩ ba bb).1
-          refine ⟨by simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using traces, ?_⟩
+          refine ⟨by simpa only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] using traces, ?_⟩
           rw [generation_free_rsp qa, generation_free_rsp qb, ga, gb]
           change s.gpr .rsp - BitVec.ofNat 64 48 = t.gpr .rsp - BitVec.ofNat 64 48
           rw [agree.rsp]
@@ -1547,7 +1548,7 @@ theorem refill_ct (H : GenerationHashes) (A : SearchArith) (T : PrimeTest) (pByt
         ((Refill.fnSyms_entry hsa hs.2).congr ((Exec.syms sa).trans rfl)) ((Refill.fnSyms_entry hta ht.2).congr ((Exec.syms sb).trans rfl))
         ga rda wra fa gb rdb wrb fb ia ib
       have restoreTrace := (entryRestore_ct _ _ _ _ _ _ inner.2 ra rb).1
-      simp only [addrs, List.map_nil, List.nil_append, List.append_nil]
+      simp only [reduceAddrs, List.map_nil, List.nil_append, List.append_nil]
       rw [saveTrace, inner.1, restoreTrace]
 
 end VG.Proof.Dsa.X86_64.Generation

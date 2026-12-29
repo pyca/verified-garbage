@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
 import VerifiedGarbage.Proof.Framework.X86_64.Masked
 public import VerifiedGarbage.TCB.X86_64.Target
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Calls as inlined code (x86-64)
@@ -1340,38 +1341,46 @@ theorem Exec.lifts_self (h' : Addr) {c : Prog isa} (hc : c.noCalls = true) {s s'
     refine ⟨1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
     have hl := execBlock_length h
-    simp only [liftT, List.length_append, hl, Nat.le_add_right, ite_true, List.take_left', List.drop_left']
+    unfold_step liftT
+    simp only [List.length_append, hl, Nat.le_add_right, ite_true, List.take_left', List.drop_left']
   | @seq c₁ c₂ _ _ _ t₁ t₂ _ _ ih₁ ih₂ =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N₁, h₁⟩ := ih₁ hc.1
     obtain ⟨N₂, h₂⟩ := ih₂ hc.2
     refine ⟨max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, h₁ f (by omega_arith) (t₂ ++ r), Option.bind_some, h₂ f (by omega_arith) r,
+    unfold_step liftT
+    simp only [List.append_assoc, h₁ f (by omega_arith) (t₂ ++ r), Option.bind_some, h₂ f (by omega_arith) r,
       Option.map_some]
   | @iteT _ _ _ _ _ t _ _ ih =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N, h₁⟩ := ih hc.1
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.cons_append, h₁ f (by omega_arith) r, Option.map_some]
+    simp only [List.cons_append]
+    unfold_step liftT
+    simp only [h₁ f (by omega_arith) r, Option.map_some]
   | @iteF _ _ _ _ _ t _ _ ih =>
     simp only [Code.noCalls, Bool.and_eq_true] at hc
     obtain ⟨N, h₁⟩ := ih hc.2
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.cons_append, h₁ f (by omega_arith) r, Option.map_some]
+    simp only [List.cons_append]
+    unfold_step liftT
+    simp only [h₁ f (by omega_arith) r, Option.map_some]
   | @loopExit _ _ _ _ t _ _ ih =>
     obtain ⟨N, h₁⟩ := ih hc
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, List.nil_append, h₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, List.nil_append, h₁ f (by omega_arith), Option.bind_some]
   | @loopNext _ _ _ _ _ t t' _ _ _ ih₁ ih₂ =>
     obtain ⟨N₁, h₁⟩ := ih₁ hc
     obtain ⟨N₂, h₂⟩ := ih₂ hc
     refine ⟨max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, h₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, h₁ f (by omega_arith), Option.bind_some]
     rw [h₂ f (by omega_arith) r]; rfl
   | call => simp [Code.noCalls] at hc
   | frame => simp [Code.noCalls] at hc
@@ -1457,7 +1466,8 @@ theorem loop_uninline {body : Prog isa} {k : Cond} {sp : Addr}
     refine ⟨hv', u', ta ++ [.branch false], .loopExit ha ((eval_patch _).trans hk), hs', N + 1,
       fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, List.nil_append, hl f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, List.nil_append, hl f (by omega_arith), Option.bind_some]
   | @loopNext body' k' s s₁ s' t t' h₁ hk _ _ ih₂ =>
     cases e
     obtain ⟨hv₁, u₁, ta₁, ha₁, hs₁, ⟨N₁, hl₁⟩⟩ := ih h₁ hb hsp hv u
@@ -1465,7 +1475,8 @@ theorem loop_uninline {body : Prog isa} {k : Cond} {sp : Addr}
     refine ⟨hv', u', ta₁ ++ .branch true :: ta₂, .loopNext ha₁ ((eval_patch _).trans hk) ha₂, hs',
       max N₁ N₂ + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, List.append_assoc, List.cons_append, hl₁ f (by omega_arith), Option.bind_some]
+    unfold_step liftT
+    simp only [List.append_assoc, List.cons_append, hl₁ f (by omega_arith), Option.bind_some]
     rw [hl₂ f (by omega_arith) r]; rfl
 
 /-- A run of `c.inline` gives one of `c`, from the same state but for the
@@ -1492,8 +1503,8 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
       obtain ⟨hv', u', ta₂, ha₂, hs', ⟨N₂, hl₂⟩⟩ := ih₂ hc.2 h₂ (hb.of_exec h₁) hs₁ hv₁ u₁
       refine ⟨hv', u', ta₁ ++ ta₂, .seq ha₁ ha₂, hs', max N₁ N₂ + 1, fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.append_assoc, hl₁ f (by omega_arith), Option.bind_some, hl₂ f (by omega_arith) r,
-        Option.map_some]
+      unfold_step liftT
+      simp only [List.append_assoc, hl₁ f (by omega_arith), Option.bind_some, hl₂ f (by omega_arith) r, Option.map_some]
   | ite k th el ih₁ ih₂ =>
     simp only [Code.InlineOk, Bool.and_eq_true] at hc
     simp only [Code.inline] at h
@@ -1501,12 +1512,16 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
     · obtain ⟨hv', u', ta, ha, hs', ⟨N, hl⟩⟩ := ih₁ hc.1 h₁ hb hsp hv u
       refine ⟨hv', u', .branch true :: ta, .iteT ((eval_patch _).trans hk) ha, hs', N + 1, fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.cons_append, hl f (by omega_arith) r, Option.map_some]
+      simp only [List.cons_append]
+      unfold_step liftT
+      simp only [hl f (by omega_arith) r, Option.map_some]
     · obtain ⟨hv', u', ta, ha, hs', ⟨N, hl⟩⟩ := ih₂ hc.2 h₁ hb hsp hv u
       refine ⟨hv', u', .branch false :: ta, .iteF ((eval_patch _).trans hk) ha, hs', N + 1,
         fun f hf r => ?_⟩
       obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-      simp only [liftT, List.cons_append, hl f (by omega_arith) r, Option.map_some]
+      simp only [List.cons_append]
+      unfold_step liftT
+      simp only [hl f (by omega_arith) r, Option.map_some]
   | loop body k ih =>
     simp only [Code.InlineOk] at hc
     simp only [Code.inline] at h
@@ -1545,7 +1560,8 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
     obtain ⟨N, hl⟩ := Exec.lifts_self (sp - 8) hn h
     refine ⟨N + 1, fun f hf r => ?_⟩
     obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega_arith⟩
-    simp only [liftT, hl f (by omega_arith) r, Option.map_some, State.patch_gpr, hsp, F, State.setReg, ite_true,
+    unfold_step liftT
+    simp only [hl f (by omega_arith) r, Option.map_some, State.patch_gpr, hsp, F, State.setReg, ite_true,
       List.map_cons, List.map_nil, List.cons_append, List.nil_append]
   | frame => simp [Code.InlineOk] at hc
 

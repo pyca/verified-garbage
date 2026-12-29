@@ -84,7 +84,7 @@ theorem setup_exists (u : State)
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, BitVec.add_zero] at hw
   obtain ⟨h8, h0⟩ := hw
   simp only [setup, stk, execBlock, isa, reduceExec, readSrc, State.load64, State.store64, State.ea,
-    ofInt_natCast, hr, ite_true, Option.map_some, addrs, srcAddrs]
+    ofInt_natCast, hr, ite_true, Option.map_some, reduceAddrs, srcAddrs]
   simp [State.setReg, h8, h0, setupTrace, setupMem]
   intro q h1 h2
   simp [h1, h2]
@@ -597,7 +597,7 @@ theorem wrap_run {name : String} {body : Prog isa} (hsafe : SpSafe body) (hd : b
     rfl
   have hex : Exec isa (wrap name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun) (Exec.call (name := name) (call_callEntry w) hw hret)) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil,
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil,
     List.map_cons, State.withRegions_gpr, hrsp₃, hwrsp] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 24 := by
     rw [hrsp₃, BitVec.sub_add_cancel]
