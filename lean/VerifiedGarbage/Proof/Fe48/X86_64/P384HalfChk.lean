@@ -14,7 +14,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384HalfOps
 
 namespace VG.Proof.Fe48.X86_64.P384Half
 
-open VG.Impl.Fe48.X86_64.P384Half VG.Proof.Fe48.X86_64
+open VG.Impl.Fe48.X86_64.P384Half VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.HalfC
 
 /-- The result's limbs, in the low half of slot `RES`. -/
 def resOk (K : List EntS) : Bool :=

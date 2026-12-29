@@ -66,10 +66,6 @@ def sqrZ : List Instr := P384N.sqrNI.flatMap wideI
 def core (s : Bool) : Prog isa :=
   .call (if s then "vg_p384_sqr8_ifma" else "vg_p384_mul8_ifma") (.block (if s then sqrZ else mulZ))
 
-/-- The slot at `r` to the registers from `b`, and back. -/
-def ld (b : Nat) (r : Reg) : List Instr := (List.range 8).map fun j => .e5Load (vreg (b + j)) (at_ r (64 * j))
-def st (r : Reg) : List Instr := (List.range 8).map fun j => .e5Store (at_ r (64 * j)) (vreg j)
-
 /-- Limb `j` of the multiple of the prime. -/
 def bcB (d j : Nat) : Instr := .emem .vpbroadcastq (vreg d) (at_ .r10 (304 + 8 * j))
 
