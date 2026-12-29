@@ -11,7 +11,80 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_slhdsa_shake_thash4_n16() {
     core::arch::naked_asm!(
-        r".inst 0xa9bf7bfd,0x910003fd,0xf901d493,0xf901d894,0xf901dc95,0xf901e096,0xf901e497,0xf901e898
+        r"subs x9,x2,#80
+b.hi 91f
+stp x19,x20,[x4,#0]
+stp x21,x22,[x4,#16]
+stp x23,x24,[x4,#32]
+stp x25,x26,[x4,#48]
+stp x27,x30,[x4,#64]
+dup v29.2d,x4
+movz x9,#4
+stp x9,x1,[x4,#80]
+str x2,[x4,#96]
+add x16,x0,#0
+1:
+umov x17,v29.d[0]
+str x16,[x17,#104]
+ldr x17,[x17,#96]
+ldr x0,[x16,#0]
+ldr x1,[x16,#8]
+ror x1,x1,#18
+ldr x2,[x16,#16]
+ror x2,x2,#33
+ldr x3,[x16,#24]
+ldr x4,[x16,#32]
+ror x4,x4,#33
+ldr x5,[x16,#40]
+ror x5,x5,#28
+ldr x6,[x16,#48]
+ror x6,x6,#38
+ldr x7,[x16,#56]
+ror x7,x7,#18
+movz x9,#0
+movz x10,#0
+movz x11,#0
+movz x12,#0
+movz x13,#0
+movz x14,#0
+movz x15,#0
+movz x20,#0
+movz x21,#0
+movz x22,#0
+movz x23,#0
+movz x24,#0
+movz x25,#0
+movz x26,#0
+movz x27,#0
+movz x8,#496,lsl #32
+movz x19,#32768,lsl #48
+subs x17,x17,#64
+cbz x17,5f
+ldr x8,[x16,#64]
+ror x8,x8,#28
+ldr x9,[x16,#72]
+ror x9,x9,#18
+movz x10,#7936,lsl #0
+5:
+bl {vg_keccak_f1600_lanes}
+umov x17,v29.d[0]
+ldr x16,[x17,#104]
+ror x1,x1,#46
+stp x0,x1,[x16,#48]
+ldp x9,x10,[x17,#80]
+add x16,x16,x10
+sub x9,x9,#1
+str x9,[x17,#80]
+cbnz x9,1b
+ldp x19,x20,[x17,#0]
+ldp x21,x22,[x17,#16]
+ldp x23,x24,[x17,#32]
+ldp x25,x26,[x17,#48]
+ldp x27,x30,[x17,#64]
+ret
+.p2align 4
+91:
+.inst 0xa9bf7bfd,0x910003fd,0xf901d493,0xf901d894,0xf901dc95,0xf901e096,0xf901e497,0xf901e898
 .inst 0xf901ec99,0xf901f09a,0xf901f49b,0x91000093,0x91000014,0x8b010295,0x8b0102b6,0x8b0102d7
 .inst 0xd2800018,0x91000059,0x9100027a,0xd280023b,0x6f00e410,0xad004270,0xad014270,0xad024270
 .inst 0xad034270,0xad044270,0xad054270,0xad064270,0xad074270,0xad084270,0xad094270,0xad0a4270
@@ -42,6 +115,7 @@ bl {vg_keccak_f1600_x2}
 .inst 0xf9001ac9,0xf9001aea,0xa95a2a69,0xf9001ec9,0xf9001eea,0xf941da74,0xf941de75,0xf941e276
 .inst 0xf941e677,0xf941ea78,0xf941ee79,0xf941f27a,0xf941f67b,0xf941d673,0xa8c17bfd,0xd65f03c0
 .p2align 6",
+        vg_keccak_f1600_lanes = sym crate::ed448::vg_keccak_f1600_lanes::vg_keccak_f1600_lanes,
         vg_keccak_f1600_x2 = sym crate::mlkem1024::vg_keccak_f1600_x2::vg_keccak_f1600_x2,
     )
 }
