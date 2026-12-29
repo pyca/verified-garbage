@@ -10,7 +10,8 @@ product (`fprogShared`): the pass over the table that selects the next entry (`s
 eight chunks, and the first eight products of the addition are calls of one function (`prodSelBody`)
 that is the product woven with a chunk. The chunk's offset in the row is the function's argument
 `x1`, and the row is the one of the comb in `x19` (`packR`), so that no register has to hold the
-table's address between the calls: the function keeps it in `x26`, which it saves in lane 0 of `v29`.
+table's address between the calls: the function keeps it in `x26`, which it saves in lane 0 of `v18`.
+The comb calls the whole addition too.
 -/
 
 @[expose] public section
@@ -39,8 +40,8 @@ def chunkSel (k : Nat) : List Instr := (List.range k).flatMap fun e => K.selEntr
 
 /-- `vg_<curve>_prod_select`: the product, woven with the selection from a chunk of the row. -/
 def prodSelBody (P : ProdField) : Prog isa :=
-  .block (.vop (.ins .d2 .v29 0 .x26) :: K.chunkAddr ++
-    (Impl.Weave.weave (prodCode P) (K.chunkSel K.chunk) ++ [.umov .x .x26 .v29 0]))
+  .block (.vop (.ins .d2 .v18 0 .x26) :: K.chunkAddr ++
+    (Impl.Weave.weave (prodCode P) (K.chunkSel K.chunk) ++ [.umov .x .x26 .v18 0]))
 
 /-- A call of the product woven with chunk `j`. -/
 def prodSelCall (P : ProdField) (o a b j : Nat) : Prog isa :=
@@ -78,9 +79,10 @@ def finC (s : Nat) : List Instr :=
 def weaveC (P : ProdField) (s : Nat) : Prog isa :=
   .seq (.block (K.prepC s)) <| .seq (K.maddSel P) (.block (K.finC s))
 
-/-- The comb of `s` rounds, its products woven with the selections, for a field with a shared product. -/
-def combLC (s : Nat) : Prog isa := match prodField? K.M with
-  | some P => K.combLWith (fun M ops => fprogB M ops true) (K.weaveC P s) s
+/-- The comb of `s` rounds, its additions calls of the function `name`, their products woven with the
+selections, for a field with a shared product. The link is the comb's caller's to keep. -/
+def combLC (name : String) (s : Nat) : Prog isa := match prodField? K.M with
+  | some P => K.combLWith (fun M ops => fprogB M ops true) (.call name (K.weaveC P s)) s
   | none => K.combL s
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

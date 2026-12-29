@@ -9,7 +9,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # ECDSA on AArch64: the fixed-base comb of many rounds, its products woven with the selections
 
-`CombLC.comb c w nc st r` computes `[k]G` (`combLC_ok`), by `TCombCfg.combLC_ok`'s comb.
+`CombLC.comb c name w nc st r` computes `[k]G` (`combLC_ok`), by `TCombCfg.combLC_ok`'s comb.
 -/
 
 @[expose] public section
@@ -27,8 +27,9 @@ theorem combLC_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law c
     (hfld : (prodField? (CombL.cfgL c w nc st).M).isSome = true)
     (hsl : prodSlots (maddZIP (CombL.cfgL c w nc st).S (CombL.cfgL c w nc st).A (CombL.cfgL c w nc st).E
       (CombL.cfgL c w nc st).zzz) = true)
-    (hload : (CombL.cfgL c w nc st).loadE.all (fun i => !clobbers i .x21) = true) :
-    CombCorrect c (CombLC.comb c w nc st r) := by
+    (hneg : ((CombL.cfgL c w nc st).negYBy ((CombL.cfgL c w nc st).hsignMaskR st)).all (fun i => !clobbers i .x30) = true)
+    {name : String} (hload : (CombL.cfgL c w nc st).loadE.all (fun i => !clobbers i .x21) = true) :
+    CombCorrect c (CombLC.comb c name w nc st r) := by
   have hZ := h.hcomb hc hC
   obtain ⟨F, hF⟩ := Option.isSome_iff_exists.mp hfld
   unfold CombLC.comb
@@ -36,6 +37,6 @@ theorem combLC_ok {c : VG.Impl.Ecdsa.AArch64.Cfg} (hc : BaseCfgOk c) (hC : Law c
   refine combWith_ok hc hC h ?_
   intro base T s B g hs hM hX hsafe
   exact VG.Proof.Weierstrass.AArch64.combLC_ok
-    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hX, hsafe⟩ ⟨hF, hsl⟩
+    ⟨⟨hZ.O, hZ.V, hZ.ord, hZ.kb, hnc, hst, hZ.sum, hZ.quiet, hload⟩, hs, hM, hX, hsafe⟩ ⟨hF, hsl, hneg⟩
 
 end VG.Proof.Ecdsa.AArch64

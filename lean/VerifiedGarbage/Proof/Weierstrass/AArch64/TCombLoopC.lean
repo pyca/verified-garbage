@@ -174,8 +174,8 @@ private structure SelRegs (n : Nat) : Prop where
   x19 : Reg.x19 ∉ .x30 :: .x16 :: .x17 :: [prodO n, prodA n, prodB n] ∧ Reg.x19 ∉ prodHeld n
   k19 : Reg.x19 ∉ clob n ∧ Reg.x19 ∉ (prodKept n).map Prod.fst
   st : ∀ r ∈ selState, r ∉ (prodKept n).map (·.2.1)
-  kv : ∀ k ∈ prodKept n, k.2.1 ∉ .v29 :: (TCombCfg.selL n).wr
-  w29 : VReg.v29 ∉ (TCombCfg.selL n).wr
+  kv : ∀ k ∈ prodKept n, k.2.1 ∉ .v18 :: (TCombCfg.selL n).wr
+  w29 : VReg.v18 ∉ (TCombCfg.selL n).wr
 
 private theorem selRegs {P : ProdField} (hP : P ∈ prodFields) : SelRegs P.n := by
   simp only [prodFields, List.mem_cons, List.not_mem_nil, or_false] at hP
@@ -203,7 +203,7 @@ private theorem prodSelBody_ok {K : TCombCfg} {P : ProdField} {tmp : Nat} (hKM :
     (hpo : PtrW q (prodO P.n) (off base o) (8 * P.n)) (hB : wordsVal q.mem y 0 P.n < m)
     (hS : SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a (K.chunk * j) q) :
     WP isa (K.prodSelBody P) q fun t => (OpKeepRegs P.n (prodM P.n) (off base o) 0 q t ∧
-        (∀ r, r ∉ .v29 :: (TCombCfg.selL P.n).wr → t.v r = q.v r) ∧ ∀ r ∈ prodHeld P.n, t.gpr r = q.gpr r) ∧
+        (∀ r, r ∉ .v18 :: (TCombCfg.selL P.n).wr → t.v r = q.v r) ∧ ∀ r ∈ prodHeld P.n, t.gpr r = q.gpr r) ∧
       (wordsVal t.mem (off base o) 0 P.n < m ∧ wordsVal t.mem (off base o) 0 P.n * 2 ^ (64 * P.n) % m =
         wordsVal q.mem x 0 P.n * wordsVal q.mem y 0 P.n % m) ∧
       SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a (K.chunk * (j + 1)) t := by
@@ -220,18 +220,18 @@ private theorem prodSelBody_ok {K : TCombCfg} {P : ProdField} {tmp : Nat} (hKM :
     rw [← Nat.mul_add]; exact Nat.mul_le_mul_left _ hc1
   unfold TCombCfg.prodSelBody
   rw [List.cons_append]
-  refine wp_vop (d := .v29) (x := setLane (q.v .v29) 64 0 (q.gpr .x26))
+  refine wp_vop (d := .v18) (x := setLane (q.v .v18) 64 0 (q.gpr .x26))
     (by simp only [VOp.eval, Nat.zero_lt_two, ite_true]) ?_
-  generalize e₁ : q.setV .v29 (setLane (q.v .v29) 64 0 (q.gpr .x26)) = q₁
-  have k₁ : VKeep [] [.v29] q q₁ := by rw [← e₁]; exact VKeep.setV _ _ _
-  have l₁ : (q₁.v .v29).extractLsb' 0 64 = q.gpr .x26 := by
+  generalize e₁ : q.setV .v18 (setLane (q.v .v18) 64 0 (q.gpr .x26)) = q₁
+  have k₁ : VKeep [] [.v18] q q₁ := by rw [← e₁]; exact VKeep.setV _ _ _
+  have l₁ : (q₁.v .v18).extractLsb' 0 64 = q.gpr .x26 := by
     rw [← e₁, RegUpd.v_setV_self]; exact extract_setLane64 _ _ (i := 0) (j := 0) (by decide) (by decide)
   have sy₁ : q₁.syms = q.syms := by rw [← e₁]; rfl
   rw [WP.block_append_iff]
   refine WP.mono (chunkAddr_ok K q₁ (T := T) X.c4 X.i4 ((k₁.gpr _ List.not_mem_nil).trans hT.x19) (by rw [sy₁]; exact hT.tsym)
     X.tb ((k₁.gpr _ List.not_mem_nil).trans h1)) fun q₂ ⟨x₂, k₂, v₂⟩ => ?_
   have K₂ : Keeps [.x2, .x17, .x26] q q₂ := (k₁.keeps.mono fun _ h => absurd h List.not_mem_nil).trans k₂
-  have V₂ : ∀ r, r ≠ .v29 → q₂.v r = q.v r := fun r hr => by
+  have V₂ : ∀ r, r ≠ .v18 → q₂.v r = q.v r := fun r hr => by
     rw [v₂]; exact k₁.v r (by simpa only [List.mem_singleton] using hr)
   have S₂ : SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a (K.chunk * j) q₂ :=
     hS.of hn8 ha (fun r hr => V₂ r (by revert r; decide)) (fun _ _ => by rw [K₂.mem])
@@ -255,7 +255,7 @@ private theorem prodSelBody_ok {K : TCombCfg} {P : ProdField} {tmp : Nat} (hKM :
     Exec.gpr (fun i hi => prodBody_held hP r hr i hi) et (.inl rfl)
   refine WP.mono (Q := fun z => z = t) ⟨tr, t, et, rfl⟩ fun z hz => ?_
   subst hz
-  have l₃ : (z.v .v29).extractLsb' 0 64 = q.gpr .x26 := by
+  have l₃ : (z.v .v18).extractLsb' 0 64 = q.gpr .x26 := by
     rw [vt, k₃.v _ (hKn ▸ R.w29), v₂, l₁]
   have row : ∀ b < 16 * K.M.n * K.H, z.mem (T + BitVec.ofNat 64 (c * K.tblBytes) + BitVec.ofNat 64 b) =
       q₃.mem (T + BitVec.ofNat 64 (c * K.tblBytes) + BitVec.ofNat 64 b) := fun b hb => by
@@ -313,7 +313,7 @@ private theorem movzX1_ok (s : State) {v : Nat} (hv : v < 65536) :
   omega_using [hv]
 
 /-- The vector registers that a product woven with a chunk changes. -/
-abbrev selVW (P : ProdField) : List VReg := .v29 :: (TCombCfg.selL P.n).wr
+abbrev selVW (P : ProdField) : List VReg := .v18 :: (TCombCfg.selL P.n).wr
 
 /-- A call of the product woven with chunk `j`. -/
 private theorem prodSelCall_ok {K : TCombCfg} {P : ProdField} {tmp : Nat} (hKM : K.M = prodMod P tmp)
@@ -448,7 +448,7 @@ theorem maddSel_ok {K : TCombCfg} {P : ProdField} (hP : prodField? K.M = some P)
     (ha : a ≤ K.H) {s : State} (hT : TabCtx K c i T s)
     (hSt : SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a 0 s) :
     RunsOps K.M C base size (maddZIP K.S K.A K.E K.zzz) (K.maddSel P) s
-      (SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a K.H) := by
+      fun t => SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a K.H t ∧ t.gpr .x30 = s.gpr .x30 := by
   obtain ⟨hP, tmp, hKM⟩ := prodField_eq hP
   have R := selRegs hP
   have hKn : K.M.n = P.n := by rw [hKM]; rfl
@@ -460,7 +460,7 @@ theorem maddSel_ok {K : TCombCfg} {P : ProdField} (hP : prodField? K.M = some P)
       SelSt K (T + BitVec.ofNat 64 (c * K.tblBytes)) a K.H t)
     (fun x y em ev ⟨hi, hst⟩ => ⟨em ▸ hi, hst.of (hKn ▸ R.n8) ha (fun r _ => by rw [ev]) fun _ _ => by rw [em]⟩)
     hI.scr hI.mod hAl.mod fun q qs qm qrd qwr qsy qg qv qh => ?_) fun z ⟨k, i, st⟩ =>
-      ⟨⟨k, i.of_same_mem (k.scr hI.scr) rfl⟩, st⟩
+      ⟨⟨k, i.of_same_mem (k.scr hI.scr) rfl⟩, st, k.gpr _ (prodRegs P hP).x30⟩
   refine WP.mono (opsSel_ok hKM hP X hL hAl hm ha _ (j := 0) (hI.of_same_mem qs qm) hlt hS hR qh
     ⟨(qg _ R.x19.2).trans hT.x19, by rw [qsy]; exact hT.tsym, by rw [qrd, qwr]; exact hT.reg⟩
     (hSt.of (hKn ▸ R.n8) ha (fun r hr => qv r (R.st r hr)) fun _ _ => by rw [qm])) fun t ⟨kt, it, st⟩ =>
@@ -521,18 +521,24 @@ private theorem prepC_ok {K : TCombCfg} {base : Addr} {size B nc st i c : Nat} (
     (((k₄.mono (by decide)).trans (k₅.keeps.mono fun _ h => absurd h List.not_mem_nil)).trans
       ((k₆.mono (by decide)).trans (k₇.keeps.mono (by decide))))
 
-/-- What the woven addition needs: the field's shared product, and offsets that its calls can take. -/
-structure SelMadd (K : TCombCfg) (P : ProdField) : Prop where
+/-- What the woven addition needs: the field's shared product, offsets that its calls can take, and code
+that leaves the link alone but for its calls. -/
+structure SelMadd (K : TCombCfg) (P : ProdField) (st : Nat) : Prop where
   fld : prodField? K.M = some P
   sl : prodSlots (maddZIP K.S K.A K.E K.zzz) = true
+  neg30 : (K.negYBy (K.hsignMaskR st)).all (fun i => !clobbers i .x30) = true
 
-/-- The addition woven with the selection in the products' calls does what a woven addition must. -/
+/-- The addition woven with the selection in the products' calls does what a woven addition must, and
+keeps the link. -/
 theorem weaveC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} {F : ProdField} (h : HWLoop K C size nc st P tbl) (hm : SelMadd K F)
+    {tbl : List (List (Nat × Nat))} {F : ProdField} (h : HWLoop K C size nc st P tbl) (hm : SelMadd K F st)
     {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
-    (hF : HFixedL K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
-    WeaveOk K C base size nc st P B s₀ (K.weaveC F st) := by
-  intro i c z z' s g hi hc hsafe hI hx' hE
+    (hF : HFixedL K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl))
+    {i c : Nat} {z z' : Int} {s : State} {g : Prop} (hi : i < st) (hc : c < nc)
+    (hsafe : g → ¬ (C.n : Int) ∣ z ∧ ¬ (C.n : Int) ∣ (z - z'))
+    (hI : HInvZ K C base size P s₀ s g z c) (hx' : s.gpr .x21 = BitVec.ofNat 64 i) (hE : HEntZ K C base P s z') :
+    WP isa (K.weaveC F st) s fun s' => (HInvZ K C base size P s₀ s' g (z + z') c ∧ s'.gpr .x21 = BitVec.ofNat 64 i ∧
+      HEntZ K C base P s' (hDig B K.w st c i)) ∧ s'.gpr .x30 = s.gpr .x30 := by
   have hO := h.O
   have hV := h.V
   have hn := hI.scr.nowrap
@@ -570,7 +576,7 @@ theorem weaveC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {
   refine WP.seq (WP.mono_syms (zsumP_ok hL hA hO.law h.ord hV.hamb.onP hV.unit hI (hI.scr.of_keeps k₂ (by decide))
     (by rw [k₂.mem]; exact Unch.refl _ _ _) ((Keeps.regs k₂).mono hcl) x19₂ E₂.lt E₂.rep E₂.z sy₂ hsafe
     (maddSel_ok hm.fld X hm.sl hmag ⟨x19₂, by rw [sy₂]; exact hF'.tsym, by rw [k₂.rd, k₂.wr]; exact hreg⟩ S₂))
-    fun t ⟨⟨It, Et⟩, St⟩ syt => ?_)
+    fun t ⟨⟨It, Et⟩, St, t30⟩ syt => ?_)
   -- The accumulators to `E`, then the entry negated.
   unfold TCombCfg.finC
   rw [WP.block_append_iff]
@@ -613,19 +619,45 @@ theorem weaveC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {
         · exact hap.2.1.symm
         · exact hap.2.2.symm) (by have := (hE3 K.E.z (by simp)).1; omega_using [this, hn]),
       Et _ (by simp), k₂.mem]
-  refine WP.mono_syms (hnegByW_ok hO hV (.inr h.quiet.2) IS.scr IS.mod (c := c) hc IS.x19 hFS.bits hFS.zero
+  refine WP.mono_syms (WP.nox30 (hnegByW_ok hO hV (.inr h.quiet.2) IS.scr IS.mod (c := c) hc IS.x19 hFS.bits hFS.zero
     (exS.trans hentx) (eyS.trans henty) (by show toM _ _ _ = _; rw [ezS]; exact hE.z)
     (by rw [ezS]; exact hE.lt _ (by simp)) (sg := K.hsignMaskR st)
     (fun hs' hx' he hb' => hsignMaskR_ok K hs' (by omega_using [hw]) hO.ws hi (hO.bits hc).1
       (hO.bits hc).2.2 (hO.bits hc).2.1 hx' (he.trans x21U) hb'))
-    fun s' ⟨EP, ez', e21⟩ sy' => ⟨IS.entry hL EP.scr EP.unch EP.keep (by rw [EP.x19]; exact IS.x19) sy',
-      e21.trans x21U, ⟨EP.lt, EP.rep, ez'⟩⟩
+    (by simpa only [instrs] using hm.neg30) rfl)
+    fun s' ⟨⟨EP, ez', e21⟩, e30⟩ sy' => ⟨⟨IS.entry hL EP.scr EP.unch EP.keep (by rw [EP.x19]; exact IS.x19) sy',
+      e21.trans x21U, ⟨EP.lt, EP.rep, ez'⟩⟩,
+      by rw [e30, kU.gpr _ (by decide), kS.gpr _ List.not_mem_nil, t30, k₂.gpr _ (by decide)]⟩
+
+/-- A call of the woven addition. -/
+theorem weaveCallC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P : Point C}
+    {tbl : List (List (Nat × Nat))} {F : ProdField} {name : String} (h : HWLoop K C size nc st P tbl)
+    (hm : SelMadd K F st) {s₀ : State} (hs₀ : Scr s₀ base size) (hM₀ : ModOkA K.M size C.p s₀.mem base)
+    (hF : HFixedL K C base size s₀ B T (tcombWords K.M.n (2 ^ (64 * K.M.n)) C.p tbl)) :
+    WeaveOk K C base size nc st P B s₀ (.call name (K.weaveC F st)) := by
+  intro i c z z' s g hi hc hsafe hI hx' hE
+  have hl : ∀ r ∈ linkRegs, r ∈ tcombClob K.M.n := fun r hr => by
+    have hsub := tcombClob_sub _ (Nat.le_succ_of_le h.O.n8)
+    simp only [linkRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact hsub _ (by simp)
+    · exact hsub _ (by simp)
+    · simp [tcombClob]
+  have I₁ : HInvZ K C base size P s₀ s.callEntry g z c :=
+    ⟨⟨by rw [State.callEntry_gpr _ (by decide)]; exact hI.scr.x0, hI.scr.wr, hI.scr.nowrap, hI.scr.enc⟩,
+      by rw [State.callEntry_gpr _ (by decide)]; exact hI.x19,
+      hI.keep.trans ⟨fun r hr => State.callEntry_gpr _ fun h => hr (hl r h), rfl, rfl, rfl⟩, hI.unch, hI.mod, hI.lt,
+      hI.rep, hI.syms⟩
+  refine WP.callBodyW ?_
+  obtain ⟨tr, t, et, ⟨It, t21, Et⟩, t30⟩ := weaveC_ok h hm hs₀ hM₀ hF hi hc hsafe I₁
+    (by rw [State.callEntry_gpr _ (by decide)]; exact hx') (hE.of_eq fun _ _ => rfl)
+  exact ⟨tr, t, et, t30, It, t21, Et⟩
 
 /-- `[hHi 0]P` into `A` by `combLC`, as `combLWith_ok`. -/
 theorem combLC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {P : Point C}
-    {tbl : List (List (Nat × Nat))} {F : ProdField} {g : Prop} {s : State}
-    (X : WCtx K C base size nc st P tbl s B T g) (hm : SelMadd K F) :
-    WP isa (K.combLC st) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧
+    {tbl : List (List (Nat × Nat))} {F : ProdField} {g : Prop} {s : State} {name : String}
+    (X : WCtx K C base size nc st P tbl s B T g) (hm : SelMadd K F st) :
+    WP isa (K.combLC name st) s fun s' => KeepRegs (tcombClob K.M.n) s s' ∧
       Unch base (tcombW K) s.mem s'.mem ∧ ModOkA K.M size C.p s'.mem base ∧
       (∀ x ∈ [K.A.x, K.A.y, K.A.z], wordsVal s'.mem base x K.M.n < C.p) ∧
       (g → Rep C (tmv C K.M.n base s' K.A.x) (tmv C K.M.n base s' K.A.y) (tmv C K.M.n base s' K.A.z)
@@ -634,6 +666,6 @@ theorem combLC_ok {K : TCombCfg} {base : Addr} {size B nc st : Nat} {T : Addr} {
   rw [hm.fld]
   have har : FieldCompilerCorrect (fun M ops => fprogB M ops true) size :=
     fun _ _ _ _ _ hL hAl hm ops _ _ _ hI hS hLo hR => fprogB_ok hL hAl hm ops hI hS hLo hR
-  exact combLWith_ok (har.on _ _) (fun _ h => absurd h List.not_mem_nil) X (weaveC_ok X.h hm X.scr X.mod X.fix)
+  exact combLWith_ok (har.on _ _) (fun _ h => absurd h List.not_mem_nil) X (weaveCallC_ok X.h hm X.scr X.mod X.fix)
 
 end VG.Proof.Weierstrass.AArch64
