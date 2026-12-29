@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.UpperLock
 import VerifiedGarbage.Proof.Framework.X86_64.CallInline
 import VerifiedGarbage.Proof.Framework.X86_64.Syms
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # Returning without secret residue (x86-64)
@@ -173,7 +174,7 @@ theorem store1_run (w : Bool) (ks : List Nat) (off b base : Nat) (hb : b < 2 ^ 6
     · simp only [store1, hkeep, ↓reduceIte, List.singleton_append, execBlock, isa, reduceExec, zero16,
         ea_rsp, State.store128, hin]
       rw [show ({ u with mem := u.mem.writeW a (u.xmm .xmm0) } : State) = u₁ from rfl, he]
-      simp [store1Tr, addrs, ea_rsp2, u₁, List.contains_iff_mem.mp hkeep]
+      simp [store1Tr, reduceAddrs, ea_rsp2, u₁, List.contains_iff_mem.mp hkeep]
     · obtain ⟨h1, h2, h3⟩ := h
       by_cases hc : (x - u.gpr .rsp).toNat < base + 16 * j
       · exact hz x ⟨h1, hc, h3⟩
@@ -230,7 +231,7 @@ theorem stores16_run (w : Bool) (ks : List Nat) (off b base : Nat) (hb : b < 2 ^
       · simp only [stores16, storesTr, hk1, hk0, Bool.and_self, ↓reduceIte, execBlock, isa, reduceExec,
           zero32, ea_rsp, State.store256, hin, hymm]
         rw [show ({ u with mem := u.mem.writeW a (0 : BitVec 256) } : State) = u₁ from rfl, he]
-        simp [addrs, ea_rsp2, u₁]
+        simp [reduceAddrs, ea_rsp2, u₁]
       · obtain ⟨h1, h2, h3⟩ := h
         by_cases hc : (x - u.gpr .rsp).toNat < base + 16 * k
         · exact hz x ⟨h1, hc, h3⟩
@@ -316,7 +317,7 @@ theorem zeroAt_run {w : Bool} {ks : List Nat} {b : Nat} {u : State} (h : Wok w k
   · refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (u.xmm .xmm0), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
     · simp only [loopW, Bool.false_eq_true, ↓reduceIte] at hin
       simp only [zeroAt, Bool.false_eq_true, ↓reduceIte, reduceExec, State.ea, hea, State.store128, hin]
-    · simp only [zeroAt, Bool.false_eq_true, ↓reduceIte, addrs, State.ea, hea]
+    · simp only [zeroAt, Bool.false_eq_true, ↓reduceIte, reduceAddrs, State.ea, hea]
     · rw [h.x hne, writeW_zero128]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
     · rw [h.x hne, writeW_zero128]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
   · have hymm : u.ymm .xmm0 = 0 := by
@@ -324,7 +325,7 @@ theorem zeroAt_run {w : Bool} {ks : List Nat} {b : Nat} {u : State} (h : Wok w k
     refine ⟨u.mem.writeW (u.gpr .rsp + BitVec.ofNat 64 o) (0 : BitVec 256), ?_, ?_, fun x hx => ?_, fun x hx => ?_⟩
     · simp only [loopW, ↓reduceIte] at hin
       simp only [zeroAt, ↓reduceIte, reduceExec, State.ea, hea, State.store256, hin, hymm]
-    · simp only [zeroAt, ↓reduceIte, addrs, State.ea, hea]
+    · simp only [zeroAt, ↓reduceIte, reduceAddrs, State.ea, hea]
     · rw [writeW_zero256]; exact ite_t ((off_lt _ _ _ _ h64).mpr hx)
     · rw [writeW_zero256]; exact ite_f fun h' => hx ((off_lt _ _ _ _ h64).mp h')
 
@@ -430,7 +431,7 @@ theorem loopBody_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (h 
     rw [x₃]; dsimp only
     rw [x₄]; dsimp only
     rw [x₅, a₁, a₂, a₃, a₄]
-    cases w <;> simp [addrs, srcAddrs]
+    cases w <;> simp [reduceAddrs, srcAddrs]
   · have y₁ := z₁.cast (a' := base + n * (4 * W) + 3 * W) (c' := base + (n + 1) * (4 * W)) rfl (by omega_using [e])
     have y₂ := z₂.cast (a' := base + n * (4 * W) + 2 * W) (c' := base + n * (4 * W) + 3 * W) rfl (by omega_using [])
     have y₃ := z₃.cast (a' := base + n * (4 * W) + W) (c' := base + n * (4 * W) + 2 * W) (by omega_using []) (by omega_using [])
@@ -465,7 +466,7 @@ theorem zeroLoop_run {w : Bool} {ks : List Nat} {b base n : Nat} {u : State} (hn
   let u₀ := u.setReg32 .rcx (BitVec.ofNat 32 ((n + 1) * (4 * loopW w)))
   have d₀ : Dirt u u.mem u₀ := ⟨fun r hr => by simp [u₀, State.setReg32, State.setReg, hr], rfl⟩
   have e₀ : execBlock isa [.mov32 .rcx (.imm (BitVec.ofNat 32 ((n + 1) * (4 * loopW w))))] u = some (u₀, []) := by
-    simp [execBlock, isa, reduceExec, readSrc32, addrs, srcAddrs, u₀]
+    simp [execBlock, isa, reduceExec, readSrc32, reduceAddrs, srcAddrs, u₀]
   obtain ⟨m', u', x, d, z⟩ := zeroLoop_iter hne hb n u₀ (h.dirt d₀) hle (by
     simp only [u₀, State.setReg32, State.setReg, ↓reduceIte]
     apply BitVec.eq_of_toNat_eq
@@ -597,7 +598,7 @@ theorem store8s_run (ks : List Nat) (off b : Nat) (h8 : b % 8 = 0) (u : State) (
     refine ⟨u.mem.writeW (u.gpr .rsp) (u.gpr .r11), ?_, fun x h => ?_, fun x h => ?_⟩
     · simp only [h16, decide_true, Bool.and_self, ↓reduceIte, execBlock, isa, reduceExec,
         State.store64, State.ea, hea, hin8]
-      simp [addrs, State.ea]
+      simp [reduceAddrs, State.ea]
     · rw [hr, writeW_zero64]
       split
       · rfl
@@ -867,7 +868,7 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
     have htr : wipeTr lm lp w ks (b :: bs) p = (isa.addrs (.subRsp b) u).map Leak.addr ++
         (chunkTr lm lp w ks bs.sum (u₁.gpr .rsp) b ++ wipeTr lm lp w ks bs q) ++
         (isa.addrs (.addRsp b) s₃).map Leak.addr := by
-      simp [wipeTr, addrs, hq, q]
+      simp [wipeTr, reduceAddrs, hq, q]
     refine ⟨u', ?_, ⟨fun r hr => ?_, rfl⟩, fun h => ?_⟩
     · rw [htr, ← hfin]; exact e
     · by_cases h : r = .rsp
@@ -896,7 +897,7 @@ theorem execBlock_vecs (v : VecLevel) (xs : List XReg) (s : State) :
   | cons x xs ih =>
     cases v
     all_goals
-      simp only [List.map_cons, execBlock, zeroX, isa, reduceExec, ih, Option.map_some, addrs,
+      simp only [List.map_cons, execBlock, zeroX, isa, reduceExec, ih, Option.map_some, reduceAddrs,
         List.map_nil, List.nil_append]
       simp only [clearedV, XOp.exec, VOp.exec, State.setXmm, State.setV, XBinOp.eval, VBinOp.sse,
         BitVec.xor_self, List.mem_cons, Option.some.injEq, Prod.mk.injEq, and_true]
@@ -921,7 +922,7 @@ theorem execBlock_zeroH (hs : List HReg) (s : State) :
   induction hs generalizing s with
   | nil => simp [execBlock]
   | cons h hs ih =>
-    simp only [List.map_cons, execBlock, zeroH, isa, reduceExec, ih, Option.map_some, addrs,
+    simp only [List.map_cons, execBlock, zeroH, isa, reduceExec, ih, Option.map_some, reduceAddrs,
       List.map_nil, List.nil_append]
     simp only [E5Op.exec, State.setVz, State.setZH, EBinOp.sse, XBinOp.eval, BitVec.xor_self, List.mem_cons,
       Option.some.injEq, Prod.mk.injEq, and_true]
@@ -934,7 +935,8 @@ theorem execBlock_high (v : VecLevel) (s : State) :
   · rfl
   · rfl
   · rw [clearHigh, execBlock_zeroH]
-    simp only [clearedH, mem_hregs, ↓reduceIte]
+    unfold_step clearedH
+    simp only [mem_hregs, ↓reduceIte]
 
 /-- The state after zeroing the general-purpose registers `rs` with `xor`. -/
 def clearedG (rs : List Reg) (s : State) : State :=
@@ -947,7 +949,7 @@ theorem execBlock_gprs (rs : List Reg) (hrs : rs ≠ []) (s : State) :
   induction rs generalizing s with
   | nil => exact absurd rfl hrs
   | cons r rs ih =>
-    simp only [List.map_cons, execBlock, zeroR, isa, reduceExec, addrs, srcAddrs, execAlu32, readSrc32,
+    simp only [List.map_cons, execBlock, zeroR, isa, reduceExec, reduceAddrs, srcAddrs, execAlu32, readSrc32,
       Option.bind_some, BitVec.xor_self, List.map_nil, List.nil_append]
     by_cases hn : rs = []
     · subst hn
@@ -990,14 +992,14 @@ theorem execBlock_clearGpr (rb : Nat) (gs : List Reg) (hgs : gs ≠ []) (hax : .
     · simp [hr]
   by_cases h1 : rb < 32
   · simp only [h0, h1, ↓reduceIte, List.singleton_append, execBlock, isa, reduceExec, execAlu32, readSrc32,
-      Option.bind_some, addrs, srcAddrs, execBlock_gprs _ hgs, Option.map_some, List.map_nil,
+      Option.bind_some, reduceAddrs, srcAddrs, execBlock_gprs _ hgs, Option.map_some, List.map_nil,
       List.nil_append, Option.some.injEq, Prod.mk.injEq, and_true]
     simp only [clearedG, arithFlags, State.setFlags, State.setReg32, State.setReg]
     try (funext r; by_cases hr : r = .rax <;> simp [hr, hax])
   by_cases h2 : rb = 32
   · subst h2
     simp only [h0, h1, ↓reduceIte, List.singleton_append, execBlock, isa, reduceExec, readSrc32,
-      Option.map_some, addrs, srcAddrs, execBlock_gprs _ hgs, List.map_nil,
+      Option.map_some, reduceAddrs, srcAddrs, execBlock_gprs _ hgs, List.map_nil,
       List.nil_append, Option.some.injEq, Prod.mk.injEq, and_true]
     simp only [clearedG, State.setReg32, State.setReg]
     try (funext r; by_cases hr : r = .rax <;> simp [hr, hax])
@@ -1158,7 +1160,7 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
         simp only [BitVec.toNat_setWidth]
         have := x.isLt
         omega_using []
-      simp only [execBlock, isa, reduceExec, State.store32, State.load32, State.ea, execAlu32, readSrc32, addrs,
+      simp only [execBlock, isa, reduceExec, State.store32, State.load32, State.ea, execAlu32, readSrc32, reduceAddrs,
         srcAddrs, arithFlags, State.setFlags, State.setReg32, State.setReg, reduceCtorEq, ↓reduceIte, hea, hea4,
         hin, hin', hin4, hin4', Option.bind_some, Option.map_some, Mem.readW_writeW_self32,
         Mem.readW_writeW_sep hsep (by decide), sw, BitVec.xor_self,
@@ -1201,7 +1203,7 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
       have htr : mxTr .evex p = (isa.addrs (.subRsp 16) u).map Leak.addr ++
           [.addr q, .addr q, .addr q, .addr (q + 4#64), .addr (q + 4#64), .addr q] ++
           (isa.addrs (.addRsp 16) u₂).map Leak.addr := by
-        simp [mxTr, addrs, q]
+        simp [mxTr, reduceAddrs, q]
       rw [show mxTr .evex (u.gpr .rsp) = mxTr .evex p from rfl, htr]
       exact e
     · have hx' : ¬ (x - q).toNat < 8 := fun h => hx ⟨rfl, h⟩

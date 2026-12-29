@@ -493,7 +493,7 @@ theorem withStackArgScratch_runMemG {c : Prog isa} (hk : 6 ≤ (sig.words abi.pt
     · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
     · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp'] at hex
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp'] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp) _ _ = _; rw [hrsp₃], ?_⟩
   · -- The callee-saved registers.
     simp only [popState, State.setReg, addRspFlags_gpr, State.withRegions_gpr]

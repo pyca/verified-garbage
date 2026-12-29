@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.AArch64.Call
 public import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.ModeSim
+import VerifiedGarbage.Proof.Framework.AArch64.Reduce
 
 /-!
 # Constant time of calls, by relating two runs (AArch64)
@@ -118,7 +119,7 @@ theorem RelCT.pushFrame {r r' : Reg} {body : Prog isa} {P R : State → State �
       have sp₂ := (Exec.rdwr bt).2.2
       have he := hsp s t hp
       refine ⟨?_, trivial⟩
-      simp only [addrs, sp₁, sp₂, pushed, he]
+      simp only [reduceAddrs, sp₁, sp₂, pushed, he]
 
 /-- Allocating and freeing a buffer leaks nothing. -/
 theorem RelCT.alloc {bytes : Nat} {body : Prog isa} {P R : State → State → Prop}

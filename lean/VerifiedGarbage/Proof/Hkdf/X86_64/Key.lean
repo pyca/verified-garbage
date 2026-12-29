@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Sha256.Stream
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # HKDF on x86-64: `vg_hkdf_key`, correct
@@ -372,7 +373,7 @@ theorem key_ct (hw : HOk w) (hns : w.H.hmacInitAnyN ∈ ns) :
       rw [ka.syms]; exact hi
     · show (p :: ts).find? (fun q => t'.syms q.1 == e.syms w.H.hmacInitAnyN) = _
       rw [ka'.syms, qn _ hns]; exact hi'
-    · simp only [X86_64.addrs]
+    · simp only [X86_64.reduceAddrs]
 
 end
 

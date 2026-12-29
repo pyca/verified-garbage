@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Hmac.Common
 import VerifiedGarbage.Proof.Pbkdf2.Whole.Common
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 meta import VerifiedGarbage.Impl.Hkdf.X86_64
 
@@ -909,7 +910,7 @@ theorem tcall_rel {Φ₁ Φ₂ : State → Prop} {j : Nat} {ts : List (String ×
   | cons q ts =>
     refine RelCT.icalls_of_call hcall ?_
     rintro u u' ⟨⟨t, h, v⟩, ⟨t', h', v'⟩⟩
-    refine ⟨a, by simp only [X86_64.icall, v.gpr], by simp only [X86_64.icall, v'.gpr], ?_, ?_, by simp only [X86_64.addrs]⟩
+    refine ⟨a, by simp only [X86_64.icall, v.gpr], by simp only [X86_64.icall, v'.gpr], ?_, ?_, by simp only [X86_64.reduceAddrs]⟩
     · show (q :: ts).find? (fun q => u.syms q.1 == a) = _
       rw [v.syms]; exact hf₁ t h
     · show (q :: ts).find? (fun q => u'.syms q.1 == a) = _

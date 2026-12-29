@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.Bitslice.Dom
 public import VerifiedGarbage.Proof.Framework.AArch64.Inline
 public import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.EveryInstr
 
 /-!
 # AArch64: straight-line bitwise AdvSIMD code, doubleword lane by doubleword lane
@@ -443,7 +444,7 @@ theorem step_ok (hD : ∀ q < 2, D.Sound (R q)) {e e' : Env α} {s : State} (hok
     simp only [not_or, Classical.not_not] at hd
     cases h
     refine ⟨_, ?_, (post_setG hok hrel hd.1 _).writes (fun _ h => h.elim)
-      (fun r h => by simp [dstOf, h])⟩
+      (fun r h => by (unfold_step dstOf; simp [h]))⟩
     simp only [exec, Size.bits, show 16 * hw < 16 * 4 from (Nat.mul_lt_mul_left (by decide)).mpr hd.2,
       ite_true]
   | movk sz d imm hw =>
@@ -456,7 +457,7 @@ theorem step_ok (hD : ∀ q < 2, D.Sound (R q)) {e e' : Env α} {s : State} (hok
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     have hg := hrel.gc d v hv
     refine ⟨_, ?_, (post_setG hok hrel hd.1 _).writes (fun _ h => h.elim)
-      (fun r h => by simp [dstOf, h])⟩
+      (fun r h => by (unfold_step dstOf; simp [h]))⟩
     simp only [exec, Size.bits, show 16 * hw < 16 * 4 from (Nat.mul_lt_mul_left (by decide)).mpr hd.2,
       ite_true, State.read, BitVec.setWidth_eq, hg, movkVal]
   | _ => simp [step] at h

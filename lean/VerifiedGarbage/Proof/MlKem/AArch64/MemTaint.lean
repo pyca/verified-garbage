@@ -119,7 +119,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [step] at hs
     split at hs <;> [rename_i hn; cases hs]
     cases hs
-    refine ⟨by simp [addrs, ha.1.reg hn], ?_⟩
+    refine ⟨by simp [reduceAddrs, ha.1.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, h₁, v₁, l₁, rfl⟩ := e₁; obtain ⟨a₂, h₂, v₂, l₂, rfl⟩ := e₂
     have hv := load_sound ha hn _ off h₁ h₂ l₁ l₂ (by cases sz <;> decide)
@@ -129,7 +129,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [step] at hs
     split at hs <;> [rename_i hn; cases hs]
     cases hs
-    refine ⟨by simp [addrs, ha.1.reg hn], ?_⟩
+    refine ⟨by simp [reduceAddrs, ha.1.reg hn], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, h₁, v₁, l₁, rfl⟩ := e₁; obtain ⟨a₂, h₂, v₂, l₂, rfl⟩ := e₂
     have hv := load_sound ha hn _ off h₁ h₂ l₁ l₂ (by decide)
@@ -140,7 +140,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at hs <;> [rename_i hn; cases hs]
     cases hs
     simp only [Bool.and_eq_true] at hn
-    refine ⟨by simp [addrs, ha.1.reg hn.1], ?_⟩
+    refine ⟨by simp [reduceAddrs, ha.1.reg hn.1], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, h₁, e₁⟩ := e₁; obtain ⟨a₂, h₂, e₂⟩ := e₂
     rw [ha.1.read hn.2] at e₁
@@ -150,7 +150,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     split at hs <;> [rename_i hn; cases hs]
     cases hs
     simp only [Bool.and_eq_true] at hn
-    refine ⟨by simp [addrs, ha.1.reg hn.1], ?_⟩
+    refine ⟨by simp [reduceAddrs, ha.1.reg hn.1], ?_⟩
     simp only [reduceExec, Option.bind_eq_some_iff] at e₁ e₂
     obtain ⟨a₁, h₁, e₁⟩ := e₁; obtain ⟨a₂, h₂, e₂⟩ := e₂
     rw [ha.1.read hn.2] at e₁

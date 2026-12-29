@@ -199,7 +199,7 @@ theorem copyArg_run {bytes j : Nat} {u : State}
       [.addr (u.gpr .rsp + BitVec.ofNat 64 (bytes + 8 + 8 * j)),
         .addr (u.gpr .rsp + BitVec.ofNat 64 (8 + 8 * j))]) := by
   simp only [copyArg, execBlock, isa, reduceExec, readSrc, State.load64, State.ea, ofInt_natCast, hr,
-    ite_true, Option.map_some, addrs, srcAddrs]
+    ite_true, Option.map_some, reduceAddrs, srcAddrs]
   simp [copyState, State.setReg, State.store64, hw]
 
 @[simp] theorem copyState_rsp (bytes j : Nat) (u : State) :
@@ -319,7 +319,7 @@ theorem tail_run {m : Nat} {w : State}
       rw [BitVec.msb_eq_decide]; simp; omega_using [hm]
     simp [this]
     omega_using [hm]
-  simp only [execBlock, isa, reduceExec, readSrc, execAlu, Option.map_some, Option.bind_some, addrs,
+  simp only [execBlock, isa, reduceExec, readSrc, execAlu, Option.map_some, Option.bind_some, reduceAddrs,
     srcAddrs, State.store64, State.ea, ofInt_natCast]
   simp [State.setReg, arithFlags, State.setFlags, hw, hse]
   intro q hq; simp [hq]
@@ -875,7 +875,7 @@ theorem withStackArgScratch_runMem {c : Prog isa} (hk : 6 ≤ (sig.words abi.ptr
     · rw [hrsp₃]; simp [allocState, State.setReg, State.setFlags]
     · simp [allocState, State.setReg, State.setFlags]
   have hex := Exec.frame hpush (Exec.seq (Exec.block hrun) hw) hpop
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp'] at hex
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp'] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp) _ _ = _; rw [hrsp₃], ?_⟩
   · -- The callee-saved registers.
     simp only [popState, State.setReg, addRspFlags_gpr, State.withRegions_gpr]

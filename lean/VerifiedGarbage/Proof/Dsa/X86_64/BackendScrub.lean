@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
 public import VerifiedGarbage.Proof.Framework.X86_64.GoForwardFns
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBody
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignBodyCT
 meta import VerifiedGarbage.Proof.Dsa.X86_64.RandomSignCall
@@ -217,7 +218,7 @@ theorem random_sign_constantTime (S : Signer) :
       subst hap
       subst hbp
       have hh := random_sign_body_agreement S hsa hta hp htrace hstatus hvs hvt hsy hab hbb
-      simpa only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] using hh
+      simpa only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil] using hh
 
 end VG.Proof.Dsa.X86_64
 

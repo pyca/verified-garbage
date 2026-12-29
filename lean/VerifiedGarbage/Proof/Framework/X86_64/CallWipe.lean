@@ -127,7 +127,7 @@ theorem saveArg_run {r : Reg} (hr : r ≠ .rsp) (s : State) :
     ⟨_, List.mem_cons_self .., Offset.contains_base _ (by decide) (by decide)⟩
   rw [sub16_add8] at hin
   simp only [saveArg, execBlock, isa, reduceExec, State.store64, ea_rsp8, allocState16_rsp, sub16_add8,
-    allocState16_gpr s hr, hin, ite_true, addrs, List.map_cons, List.map_nil, Option.map_some,
+    allocState16_gpr s hr, hin, ite_true, reduceAddrs, List.map_cons, List.map_nil, Option.map_some,
     List.append_nil]
   rfl
 
@@ -157,7 +157,7 @@ theorem zeroArgs_run (n : Nat) {c : State} (hF : ⟨c.gpr .rsp, 16⟩ ∈ c.wr) 
   have h8 : InRegions ((c.rd ++ c.wr)) (c.gpr .rsp + BitVec.ofNat 64 8) 8 :=
     ⟨_, List.mem_append_right _ hF, Offset.contains_base _ (by decide) (by decide)⟩
   simp only [zeroArgs, execBlock, isa, reduceExec, State.store64, ea_rsp0, ea_rsp8, h0, ite_true,
-    Option.map_some, readSrc, State.load64, h8, readSrc32, addrs, srcAddrs, List.map_cons, List.map_nil,
+    Option.map_some, readSrc, State.load64, h8, readSrc32, reduceAddrs, srcAddrs, List.map_cons, List.map_nil,
     List.nil_append, List.cons_append]
   rfl
 
@@ -165,7 +165,7 @@ theorem restoreRet_run {e : State} (h : InRegions (e.rd ++ e.wr) (e.gpr .rsp) 8)
     execBlock isa restoreRet e =
       some (e.setReg .rax (e.mem.readW (e.gpr .rsp) 64), [.addr (e.gpr .rsp)]) := by
   simp only [restoreRet, execBlock, isa, reduceExec, readSrc, State.load64, ea_rsp0, h, ite_true,
-    Option.map_some, addrs, srcAddrs, List.map_cons, List.map_nil, List.append_nil]
+    Option.map_some, reduceAddrs, srcAddrs, List.map_cons, List.map_nil, List.append_nil]
 
 /-- The state the first function runs from, with the permissions of its
 contract: after the call. -/

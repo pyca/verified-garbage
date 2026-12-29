@@ -478,7 +478,7 @@ theorem forward_runG {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
   have hex : Exec isa (forwardG bytes g (nStack sig) name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun) (Exec.call (name := name) (call_callEntry w) hw hret)) hpop
   have hwrsp' : (fwdStateG g sig bytes s).gpr .rsp = s.gpr .rsp - BitVec.ofNat 64 bytes := hwrsp
-  simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
+  simp only [isa, reduceAddrs, List.map_nil, List.nil_append, List.append_nil, allocState_rsp',
     List.map_cons, State.withRegions_gpr, hrsp₃, hwrsp'] at hex
   have h8 : s₃.gpr .rsp + 8 = s.gpr .rsp - BitVec.ofNat 64 bytes := by
     rw [hrsp₃, BitVec.sub_add_cancel]

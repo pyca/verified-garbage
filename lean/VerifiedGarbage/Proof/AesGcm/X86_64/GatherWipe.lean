@@ -128,7 +128,7 @@ theorem stores_ok (f : AlignedWipe.Frame) (d : Nat) (ls : List Loc) (s : State)
       simp [emitStore,reduceExec,State.store256,ea,hy,
         o,a,locAddr,u,m₁] at perm ⊢ <;> exact perm
     have trace : VG.X86_64.addrs (emitStore l) s = [a] := by
-      simp [emitStore,addrs,ea,a,locAddr]
+      simp [emitStore,reduceAddrs,ea,a,locAddr]
     obtain ⟨m,run,read⟩ := ih u frame r hy (fun k hk => inside k (List.mem_cons_of_mem _ hk))
     refine ⟨m,?_,?_⟩
     · simp only [List.map_cons,execBlock,step,trace,run,Option.map_some,List.map_nil,List.nil_append,List.cons_append,locTrace]
@@ -158,7 +158,7 @@ def afterSetup (s : State) : State :=
  (arithFlags s p false false).setReg .r11 p
 
 theorem setup_ok (s : State) : execBlock isa setup s = some (afterSetup s, []) := by
-  simp [setup,execBlock,isa,reduceExec,execAlu,readSrc,addrs,srcAddrs,State.setReg,
+  simp [setup,execBlock,isa,reduceExec,execAlu,readSrc,reduceAddrs,srcAddrs,State.setReg,
     arithFlags,State.setFlags,afterSetup,ptr] <;> funext i <;> by_cases hi : i = .r11 <;> simp [hi]
 
 def alignedTr (f : AlignedWipe.Frame) (sp : Addr) := locTrace sp (delta sp 32) (locs f)
@@ -221,7 +221,7 @@ theorem push_view {n : Nat} {s u : State} (h : isa.push (.subRsp n) s = some u) 
 theorem top_run {s : State} (hr : ⟨s.gpr .rsp,8⟩ ∈ s.wr) :
   execBlock isa save8 s = some ({s with mem:=s.mem.writeW (s.gpr .rsp) (s.gpr .r11)},[.addr (s.gpr .rsp)]) := by
   have h8 : InRegions s.wr (s.gpr .rsp) 8 := by refine ⟨_,hr,?_⟩; simp [Region.Contains]
-  simp [save8,execBlock,isa,reduceExec,addrs,State.store64,State.ea,h8]
+  simp [save8,execBlock,isa,reduceExec,reduceAddrs,State.store64,State.ea,h8]
 def start (s : State) := clearedG [.r11] (clearedH .evex (clearedV .evex xregs s))
 theorem enterWipe (s : State) : execBlock isa preCode s = some (start s,[]) := by
   rw [show preCode = (xregs.map (zeroX .evex) ++ clearHigh .evex) ++ [Reg.r11].map zeroR from rfl,
@@ -293,7 +293,7 @@ theorem wipe_refines (f : AlignedWipe.Frame) {s t : State} {oldTr : List Leak}
          rw [← pop_zeroed] at hpop2
          have out := Exec.frame hp (Exec.seq (Exec.block topmem)
            (Exec.frame hp2 (Exec.block repl) hpop2)) hpop
-         simpa only [wipeWhole,wipeTrace,isa,addrs,List.map_nil,List.nil_append,List.append_nil,
+         simpa only [wipeWhole,wipeTrace,isa,reduceAddrs,List.map_nil,List.nil_append,List.append_nil,
            ho,regs,List.append_assoc] using out
 theorem tail_refinesL (f : AlignedWipe.Frame) {s t : State} {l : List Leak}
     (run : Exec isa (scrubTail .evex 0 xregs (psOf (ks f)) (gsAll (ks f)) (ks f) [8,f.inner] .avx false) s l t) :
