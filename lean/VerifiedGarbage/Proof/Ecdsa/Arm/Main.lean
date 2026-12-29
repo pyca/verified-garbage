@@ -431,7 +431,7 @@ abbrev mulFW (c : Cfg) : List (Nat × Nat) := mulBW c ++ mulSW c
 
 theorem mulSaved_eq (c : Cfg) : c.mulSaved = [(.r4, c.sl 45), (.r5, c.sl 45 + 4), (.r6, c.sl 45 + 8),
     (.r7, c.sl 45 + 12), (.r8, c.sl 45 + 16), (.r9, c.sl 45 + 20), (.r10, c.sl 45 + 24),
-    (.r11, c.sl 45 + 28), (.lr, c.sl 45 + 32)] := rfl
+    (.lr, c.sl 45 + 32)] := rfl
 
 /-- The registers' words are apart from what the body writes. -/
 theorem save_apart (h7 : c.n < 10) : ∀ w ∈ mulBW c, c.sl 45 + 36 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl 45 := by
@@ -458,7 +458,7 @@ theorem mulSaved_bounds (h7 : c.n < 10) : ∀ p ∈ c.mulSaved, p.2 + 4 ≤ size
   have := wk_le c h7 (M := c.MP') rfl
   rw [mulSaved_eq]; intro p hp
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
 
 theorem mulSaved_pairwise (c : Cfg) :
     c.mulSaved.Pairwise (fun p q => p.2 + 4 ≤ q.2 ∨ q.2 + 4 ≤ p.2) := by
@@ -471,7 +471,7 @@ theorem mulSaved_regs (c : Cfg) : (c.mulSaved.map Prod.fst).Nodup ∧ ∀ p ∈ 
   rw [mulSaved_eq]
   refine ⟨by simp only [List.map_cons, List.map_nil]; decide, fun p hp => ?_⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
 
 /-- What `Cfg.mulFnOf` asks of its body: `mulBody_ok`'s statement, of `body`. -/
 def MulBodyOk (c : Cfg) (body : Prog isa) : Prop :=
@@ -526,7 +526,7 @@ theorem mulFnOf_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) {s :
     refine (VG.Proof.Weierstrass.Arm.Outs.wordsVal O₂ (fun r hr => ?_) (by omega_arith)).trans ?_
     · rw [mulSaved_eq] at hr
       simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> left <;> dsimp only <;>
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> left <;> dsimp only <;>
         omega_arith
     · rw [u₁.mem]
   refine WP.seq (WP.mono (hB hs₂ hf₂ (by rw [e₂ (by decide)]; exact hmp)
@@ -547,14 +547,20 @@ theorem mulFnOf_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) {s :
     obtain hp' : c.sl 45 ≤ p.2 ∧ p.2 + 4 ≤ c.sl 45 + 36 := by
       rw [mulSaved_eq] at hp
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
+      rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rcases save_apart h7 w hw with h | h <;> [exact .inl (by omega_arith); exact .inr (by omega_arith)]
   refine ⟨⟨fun r hr => ?_, by rw [K₄.sp, K₃.sp, K₂.sp, u₁.sp]⟩, ?_,
     by rw [K₄.rd, K₃.rd, K₂.rd, u₁.rd], by rw [K₄.wr, K₃.wr, K₂.wr, u₁.wr], ?_, ?_, ?_⟩
-  · obtain hp : ∃ d, (r, d) ∈ c.mulSaved := by
+  · by_cases h11 : r = .r11
+    · subst h11
+      rw [K₄.gpr _ (by simp only [mulSaved_eq, List.map_cons, List.map_nil]; decide),
+        K₃.gpr _ (by decide), K₂.gpr _ (by decide), u₁.other _ (by decide)]
+    obtain hp : ∃ d, (r, d) ∈ c.mulSaved := by
       simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rw [mulSaved_eq]
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | h | rfl
+      rotate_left 7
+      · exact absurd h h11
       all_goals exact ⟨_, by repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)⟩
     obtain ⟨d, hd⟩ := hp
     rw [V₄ _ hd, kept _ hd, V₂ _ hd, u₁.other _ (by
@@ -569,7 +575,7 @@ theorem mulFnOf_ok (hc : CfgOk c) {body : Prog isa} (hB : MulBodyOk c body) {s :
     · rw [mulSaved_eq] at hw
       simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hw
       refine ⟨(c.sl nslots, 36), List.mem_append_right _ (List.mem_singleton_self _), ?_⟩
-      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         exact ⟨by dsimp only [nslots]; omega_arith, by dsimp only [nslots]; omega_arith⟩
     · exact ⟨w, List.mem_append_left _ hw, Nat.le_refl _, Nat.le_refl _⟩
   · rw [M₄]

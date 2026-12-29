@@ -15,7 +15,6 @@ vg_ec_p384_public_key:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	str lr, [r12, #32]
 	str r0, [r12, #36]
 	ldr r4, [r1, #44]
@@ -335,7 +334,6 @@ vg_ec_p384_public_key:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	mov r1, #0
 	mov r2, #0
@@ -357,7 +355,6 @@ vg_ec_p384_public_key_umaal:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	str lr, [r12, #32]
 	str r0, [r12, #36]
 	ldr r4, [r1, #44]
@@ -677,7 +674,6 @@ vg_ec_p384_public_key_umaal:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	mov r1, #0
 	mov r2, #0

@@ -141,7 +141,7 @@ def tB : Nat := 20
 base afterwards, last). -/
 def saved : List (Reg × Nat) :=
   [(.r4, fSave), (.r5, fSave + 4), (.r6, fSave + 8), (.r7, fSave + 12), (.r9, fSave + 16),
-    (.r10, fSave + 20), (.r11, fSave + 24), (.lr, fSave + 28), (.r8, fSave + 32)]
+    (.r10, fSave + 20), (.lr, fSave + 28), (.r8, fSave + 32)]
 
 /-- The functions an indirect call of each of a table's functions may
 reach: for each of `init`, `update` and `finalize`, that function of every

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.EcKey.BrainpoolP224r1.Arm
 public import VerifiedGarbage.Impl.EcKey.BrainpoolP224r1.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.ArmComb
@@ -269,7 +270,7 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) (u
   refine Verified.of_correct (k := combPkLocal u) (fun s hs => ?_) hct
     ⟨fun _ h => combPk_pre h,?_,?_,combPk_sat u⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combPk_ok hC hs
-    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved keep.sp,post⟩
+    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,post⟩
   · intro s t _ post
     sig_post [combPkSpec,Spec.EcKey.BrainpoolP224r1.inst,Spec.EcKey.Instance.publicKeyContract,
       Spec.EcKey.Instance.publicKeySig,Spec.BrainpoolP224r1.curve,Spec.EcKey.scratchWords,abi,argRegs,reduceClassify,

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
@@ -234,14 +235,16 @@ def secp256k1CombCurveWith (hL : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (comb_core_pre hs)
-    refine ⟨tr,t,exec,abi_of_saved keep.saved keep.sp,?_⟩
+    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
   coreCT := comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
   coreStack := by cases u <;> lit_decide
+  coreFp := by cases u <;> lit_decide
   bodyN := "vg_ecdsa_secp256k1_sign_rfc6979"
   blk := by rfcT_decide
+  bodyFp := by decide +kernel
 
 /-- secp256k1 with the generator comb, with the group law `hL`. -/
 def secp256k1CombCurve (hL : Weierstrass.Law Spec.Secp256k1.curve) : RfcCurve := secp256k1CombCurveWith hL false

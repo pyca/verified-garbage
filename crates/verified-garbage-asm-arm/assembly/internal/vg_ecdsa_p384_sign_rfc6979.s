@@ -15,7 +15,6 @@ vg_ecdsa_p384_sign_rfc6979:
 	str r7, [r12, #480]
 	str r9, [r12, #484]
 	str r10, [r12, #488]
-	str r11, [r12, #492]
 	str lr, [r12, #496]
 	str r8, [r12, #500]
 	mov r4, r0
@@ -931,7 +930,6 @@ vg_ecdsa_p384_sign_rfc6979:
 	ldr r7, [r12, #480]
 	ldr r9, [r12, #484]
 	ldr r10, [r12, #488]
-	ldr r11, [r12, #492]
 	ldr lr, [r12, #496]
 	ldr r8, [r12, #500]
 	add sp, sp, #512

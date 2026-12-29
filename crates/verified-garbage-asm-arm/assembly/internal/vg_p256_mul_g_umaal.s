@@ -13,7 +13,6 @@ vg_p256_mul_g_umaal:
 	str r8, [r12, #1520]
 	str r9, [r12, #1524]
 	str r10, [r12, #1528]
-	str r11, [r12, #1532]
 	str lr, [r12, #1536]
 	movw r4, #55983
 	movt r4, #924
@@ -1362,7 +1361,6 @@ vg_p256_mul_g_umaal:
 	ldr r8, [r12, #1520]
 	ldr r9, [r12, #1524]
 	ldr r10, [r12, #1528]
-	ldr r11, [r12, #1532]
 	ldr lr, [r12, #1536]
 	bx lr
 	.p2align 6

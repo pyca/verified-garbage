@@ -13,7 +13,6 @@ vg_brainpoolp320r1_mul_public:
 	str r8, [r12, #1880]
 	str r9, [r12, #1884]
 	str r10, [r12, #1888]
-	str r11, [r12, #1892]
 	str lr, [r12, #1896]
 	ldr r4, [r12, #264]
 	str r4, [r12, #704]
@@ -1129,7 +1128,6 @@ vg_brainpoolp320r1_mul_public:
 	ldr r8, [r12, #1880]
 	ldr r9, [r12, #1884]
 	ldr r10, [r12, #1888]
-	ldr r11, [r12, #1892]
 	ldr lr, [r12, #1896]
 	bx lr
 	.p2align 6

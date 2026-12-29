@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP512r1.Arm
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP512r1.ArmFn
 public import VerifiedGarbage.Proof.EcKey.Local
@@ -156,7 +157,7 @@ theorem ecdh_arm (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (u : Bool) (s
     ∃ t s', Exec isa (exchangeBrainpoolP512r1With u) s t s' ∧ abiPreserved s s' ∧ (ecdhAC u).post s s' := by
   obtain ⟨hp, hk⟩ := hs
   obtain ⟨t, s', he, K, hpost⟩ := exchange_ok (brainpoolp512r1With_ok u) hL (pre_of hp hk)
-  exact ⟨t, s', he, abi_of_saved K.saved K.sp, post_of hpost⟩
+  exact ⟨t, s', he, abi_of_saved K.saved (Exec.fp (by cases u <;> lit_decide) he) K.sp, post_of hpost⟩
 
 /-- The taint analysis starts with the arguments' registers public. -/
 def τ₀ : VG.Arm.Taint.T := { regs := .ofList [.r0, .r1, .r2, .r3], flags := false }

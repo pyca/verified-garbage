@@ -13,7 +13,6 @@ vg_p521_mul_g:
 	str r8, [r12, #2248]
 	str r9, [r12, #2252]
 	str r10, [r12, #2256]
-	str r11, [r12, #2260]
 	str lr, [r12, #2264]
 	mov r0, r12
 	movw r1, #1504
@@ -1639,7 +1638,6 @@ vg_p521_mul_g:
 	ldr r8, [r12, #2248]
 	ldr r9, [r12, #2252]
 	ldr r10, [r12, #2256]
-	ldr r11, [r12, #2260]
 	ldr lr, [r12, #2264]
 	bx lr
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.X25519.Arm.Exchange
 public import VerifiedGarbage.Impl.X25519.Arm.Words
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
@@ -77,19 +78,19 @@ open VG.Proof.X25519 (leNum leNum_append bytesAt_add length_bytesAt leNum_bytesA
 
 /-! ## Saving the registers -/
 
-/-- The registers `g` saved at `[0, 36)` of the working space at `B`. -/
-def Saved9 (B : Addr) (g : Reg → BitVec 32) (m : Mem) : Prop :=
-  ∀ i < 9, m.readW (B + BitVec.ofNat 64 (4 * i)) 32 = g (savedReg i)
+/-- The registers `g` saved at `[0, 32)` of the working space at `B`. -/
+def Saved8 (B : Addr) (g : Reg → BitVec 32) (m : Mem) : Prop :=
+  ∀ i < 8, m.readW (B + BitVec.ofNat 64 (4 * i)) 32 = g (savedReg i)
 
 /-- The saved registers stay where no code writes. -/
-theorem Saved9.frame {B : Addr} {g : Reg → BitVec 32} {m m' : Mem} (hs : Saved9 B g m) {rs : List Region}
-    (hf : Frame rs m m') (hd : ∀ r ∈ rs, ∀ i < 9, Region.Disjoint ⟨B + BitVec.ofNat 64 (4 * i), 4⟩ r) :
-    Saved9 B g m' := fun i hi => by
+theorem Saved8.frame {B : Addr} {g : Reg → BitVec 32} {m m' : Mem} (hs : Saved8 B g m) {rs : List Region}
+    (hf : Frame rs m m') (hd : ∀ r ∈ rs, ∀ i < 8, Region.Disjoint ⟨B + BitVec.ofNat 64 (4 * i), 4⟩ r) :
+    Saved8 B g m' := fun i hi => by
   rw [hf.readW (Region.contains_self _ _) (fun r hr => hd r hr i hi) (by decide)]; exact hs i hi
 
 /-- The saved registers stay under writes above them in the working space. -/
-theorem Saved9.above {B : Addr} {g : Reg → BitVec 32} {m m' : Mem} (hs : Saved9 B g m) {e n : Nat}
-    (hf : Frame [⟨B + BitVec.ofNat 64 e, n⟩] m m') (he : 36 ≤ e) (hn : e + n ≤ 4096) : Saved9 B g m' :=
+theorem Saved8.above {B : Addr} {g : Reg → BitVec 32} {m m' : Mem} (hs : Saved8 B g m) {e n : Nat}
+    (hf : Frame [⟨B + BitVec.ofNat 64 e, n⟩] m m') (he : 32 ≤ e) (hn : e + n ≤ 4096) : Saved8 B g m' :=
   hs.frame hf fun r hr i hi => by
     rw [List.mem_singleton.mp hr]
     exact Offset.disjoint _ (.inl (by omega_using [he, hi])) (by omega_using [hi]) (by omega_using [hn])
@@ -99,13 +100,13 @@ variable {b : BitVec 32}
 
 theorem saves_ok {s : State} (h3 : s.gpr .r3 = b) (hfit : b.toNat + 4096 ≤ 2 ^ 32)
     (hw : (⟨State.addr b, 4096⟩ : Region) ∈ s.wr) :
-    WP isa (.block ((List.range 9).flatMap fun i => ([.str (savedReg i) .r3 (4 * i)] : List Instr))) s fun s' =>
-      Saved9 (State.addr b) s.gpr s'.mem ∧ Frame [⟨State.addr b, 36⟩] s.mem s'.mem ∧ s'.gpr = s.gpr ∧
+    WP isa (.block ((List.range 8).flatMap fun i => ([.str (savedReg i) .r3 (4 * i)] : List Instr))) s fun s' =>
+      Saved8 (State.addr b) s.gpr s'.mem ∧ Frame [⟨State.addr b, 32⟩] s.mem s'.mem ∧ s'.gpr = s.gpr ∧
         Rest [] s s' := by
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n s' => (∀ i < n, s'.mem.readW (State.addr b + BitVec.ofNat 64 (4 * i)) 32 = s.gpr (savedReg i)) ∧
       Frame [⟨State.addr b, 4 * n⟩] s.mem s'.mem ∧ s'.gpr = s.gpr ∧ Rest [] s s')
-    (fun n s' hn ⟨h1, h2, h3', h4⟩ => ?_) 9 (Nat.le_refl _) s
+    (fun n s' hn ⟨h1, h2, h3', h4⟩ => ?_) 8 (Nat.le_refl _) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), Frame.refl _ _, rfl, Rest.refl _ _⟩)
     fun s' h => ⟨h.1, h.2.1, h.2.2⟩
   refine wp_str (a := State.addr b + BitVec.ofNat 64 (4 * n)) (by omega_arith)
@@ -123,7 +124,7 @@ theorem saves_ok {s : State} (h3 : s.gpr .r3 = b) (hfit : b.toNat + 4096 ≤ 2 ^
 theorem setup_ok {s : State} (hp : XPre s) :
     WP isa (.block setup) s fun s' =>
       Ctx (s.gpr .r3) s' ∧ s'.gpr .r12 = s.gpr .r0 ∧ s'.gpr .r1 = s.gpr .r1 ∧ s'.gpr .r2 = s.gpr .r2 ∧
-      Saved9 (State.addr (s.gpr .r3)) s.gpr s'.mem ∧ Frame [⟨State.addr (s.gpr .r3), 36⟩] s.mem s'.mem ∧
+      Saved8 (State.addr (s.gpr .r3)) s.gpr s'.mem ∧ Frame [⟨State.addr (s.gpr .r3), 32⟩] s.mem s'.mem ∧
       Rest [.r0, .r12] s s' := by
   have hw : (⟨State.addr (s.gpr .r3), 4096⟩ : Region) ∈ s.wr := by rw [hp.wr]; simp
   unfold setup
@@ -135,15 +136,15 @@ theorem setup_ok {s : State} (hp : XPre s) :
     by rw [u3.mem, u2.mem]; exact hf,
     (hr.mono (by simp)).trans ((u2.rest (by decide)).trans (u3.rest (by decide)))⟩
 
-theorem restore_ok {s : State} (hc : Ctx b s) {g : Reg → BitVec 32} (hs : Saved9 (State.addr b) g s.mem) :
-    WP isa (.block restore) s fun s' => (∀ i < 9, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] s s' ∧ s'.mem = s.mem := by
-  have hsr : ∀ i < 9, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] := by decide
-  have hinj : ∀ i < 9, ∀ j < 9, savedReg i = savedReg j → i = j := by decide
+theorem restore_ok {s : State} (hc : Ctx b s) {g : Reg → BitVec 32} (hs : Saved8 (State.addr b) g s.mem) :
+    WP isa (.block restore) s fun s' => (∀ i < 8, s'.gpr (savedReg i) = g (savedReg i)) ∧
+      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧ s'.mem = s.mem := by
+  have hsr : ∀ i < 8, savedReg i ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] := by decide
+  have hinj : ∀ i < 8, ∀ j < 8, savedReg i = savedReg j → i = j := by decide
   refine WP.mono (wp_range_flatMap (M := isa)
     (fun n s' => (∀ i < n, s'.gpr (savedReg i) = g (savedReg i)) ∧
-      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .lr] s s' ∧ s'.mem = s.mem)
-    (fun n s' hn ⟨hl, hr, hm⟩ => ?_) 9 (Nat.le_refl _) s
+      Rest [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .lr] s s' ∧ s'.mem = s.mem)
+    (fun n s' hn ⟨hl, hr, hm⟩ => ?_) 8 (Nat.le_refl _) s
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), Rest.refl _ _, rfl⟩) fun s' h => h
   refine ldr0_ok (hc.of_rest hr (by decide)) (d := 4 * n) (by omega_using [hn]) fun s1 u1 =>
     WP.block_nil ⟨fun i hi => ?_, hr.trans (u1.rest (hsr n hn)), by rw [u1.mem, hm]⟩
@@ -601,6 +602,7 @@ end
 /-- `vg_x25519_umaal` writes `X25519(k, u)` to `out`, restoring the registers. -/
 theorem x25519Umaal_correct {s : State} (hp : XPre s) :
     WP isa x25519Umaal s fun s' => abiPreserved s s' ∧ x25519Arm.post s s' := by
+  refine WP.of_fp (show noFp x25519Umaal = true by lit_decide) ?_
   have hB : BITS = 1280 := rfl
   have hsc_in : (⟨State.addr (s.gpr .r1), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
   have hpt_in : (⟨State.addr (s.gpr .r2), 32⟩ : Region) ∈ s.rd ++ s.wr := by rw [hp.rd]; simp
@@ -646,12 +648,12 @@ theorem x25519Umaal_correct {s : State} (hp : XPre s) :
     exact ho3
   have hwr7 : s7.wr = s.wr := by rw [k7.wr, k6.wr, k5.wr, k4.wr, k3.wr, hr2.wr, hr1.wr]
   refine WP.append (output_ok hc7 hl7 ho7 (by rw [hwr7, hp.wr]; simp) hp.f0) fun s8 ⟨hbytes, k8, hf8⟩ => ?_
-  have hsv8 : Saved9 (State.addr (s.gpr .r3)) s.gpr s8.mem := by
+  have hsv8 : Saved8 (State.addr (s.gpr .r3)) s.gpr s8.mem := by
     refine (((hsv1.above hf2 (by decide) (by decide)).above hf3 (by decide) (by decide)).above hfa (by decide)
       (by decide)).frame hf8 fun r hr i hi => ?_
     rw [List.mem_singleton.mp hr]
     exact hp.out_ws.symm.sub_left (Offset.sub_base _ (by omega_using [hi]))
-  refine WP.mono (restore_ok (k8.ctx hc7) hsv8) fun s9 ⟨hg9, hr9, hm9⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine WP.mono (restore_ok (k8.ctx hc7) hsv8) fun s9 ⟨hg9, hr9, hm9⟩ hfp => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hg9 0 (by decide)
@@ -661,8 +663,8 @@ theorem x25519Umaal_correct {s : State} (hp : XPre s) :
     · exact hg9 4 (by decide)
     · exact hg9 5 (by decide)
     · exact hg9 6 (by decide)
+    · exact hfp
     · exact hg9 7 (by decide)
-    · exact hg9 8 (by decide)
   · rw [hr9.sp, k8.sp, k7.sp, k6.sp, k5.sp, k4.sp, k3.sp, hr2.sp, hr1.sp]
   · -- The result.
     show bytesAt s9.mem _ 32 = _

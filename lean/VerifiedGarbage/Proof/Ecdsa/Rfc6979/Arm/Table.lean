@@ -1196,16 +1196,17 @@ theorem entry_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
   · rw [hm, m₅, show 24 + fCore = 532 from rfl, Mem.readW_writeW_self32]; rfl
   · rw [syEnd]; exact htf.2.2.2.2.symm
 
-theorem low_preserved : ∀ r ∈ preserved, r ∈ Impl.Ecdsa.Rfc6979.Arm.saved.map Prod.fst := by decide
+theorem low_preserved : ∀ r ∈ preserved, r ≠ .r11 → r ∈ Impl.Ecdsa.Rfc6979.Arm.saved.map Prod.fst := by decide
 
 theorem frameBytes_ok :
     0 < frameBytes ∧ frameBytes < 4096 ∧ frameBytes % 8 = 0 ∧ encodable (BitVec.ofNat 32 frameBytes) = true := by
   decide
 
 /-- `vg_ecdsa_<curve>_sign` for `P`'s hash function meets `rfcP P` and keeps
-the callee-saved registers and the stack pointer. -/
+the callee-saved registers but `r11`, which nothing in it writes
+(`inner_fp`), and the stack pointer. -/
 theorem sign_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
-    WP isa (cfgOf P).inner s fun s' => ((∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ s'.sp = s.sp) ∧
+    WP isa (cfgOf P).inner s fun s' => ((∀ r ∈ preserved, r ≠ .r11 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp) ∧
       (rfcP P ns).post s s' := by
   obtain hL : (layOf P s).Ok := lay_ok h
   have hN : 544 ≤ s.sp.toNat := hL.nB
@@ -1224,9 +1225,9 @@ theorem sign_ok {ns : List String} {s : State} (h : (rfcP P ns).pre s) :
       Spec.Sha256.bytesAt v.mem (State.addr (layOf P s).out) (2 * P.Q) :=
     List.map_congr_left fun _ hi => hfl.bytes dO
       (by show 2 * P.Q ≤ 2 ^ 64; have := P.wsizes.2.2.2.2.2.1; omega_arith) (List.mem_range.mp hi)
-  refine ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
+  refine ⟨⟨fun r hr h11 => ?_, ?_⟩, ?_⟩
   · show (freed frameBytes v).gpr r = _
-    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (low_preserved r hr)
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (low_preserved r hr h11)
     exact hs p hp
   · show v.sp + BitVec.ofNat 32 frameBytes = s.sp
     rw [hsp]; exact BitVec.sub_add_cancel _ _
@@ -2333,15 +2334,61 @@ theorem same_hash {w w' : HVar}
   rw [hG] at h₂
   exact Option.some.inj (h₂.symm.trans h₁)
 
+private theorem icalls_fp : ∀ {ts : List (String × Prog isa)}, (∀ q ∈ ts, noFp q.2 = true) →
+    (Code.icalls (.blx .lr) ts).all (fun i => !clobbers i .r11) = true
+  | [], _ => rfl
+  | q :: ts, h => by
+    simp only [Code.icalls, Code.all, show q.2.all _ = true from h q (List.mem_cons_self ..),
+      icalls_fp (ts := ts) fun r hr => h r (List.mem_cons_of_mem _ hr), Bool.and_true]
+    rfl
+
+/-- No instruction of the frame's body writes `r11`. -/
+theorem inner_fp (R : RfcCurve) (tries : Nat) (vs : List HVar) : noFp (innerCodeT R tries vs) = true := by
+  obtain h := R.bodyFp
+  obtain h₀ : _ = true := icalls_fp (ts := (fnsOf vs).init) fun q hq => by
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq; exact w.fp.1
+  obtain h₁ : _ = true := icalls_fp (ts := (fnsOf vs).upd) fun q hq => by
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq; exact w.fp.2.1
+  obtain h₂ : _ = true := icalls_fp (ts := (fnsOf vs).fin) fun q hq => by
+    obtain ⟨w, -, rfl⟩ := List.mem_map.mp hq; exact w.fp.2.2
+  obtain h₃ : _ = true := icalls_fp (ts := [(R.coreN, R.coreC)]) fun q hq => by
+    obtain rfl := List.mem_singleton.mp hq; exact R.coreFp
+  refine noFp_frame rfl ?_ rfl
+  -- The blocks are those of `cfgC`, but for the bound on candidates.
+  have hB (big : Bool) (e : R.big = big) : noFp (cfgT R tries vs).body = true := by
+    obtain f : (cfgT R tries vs).f = fnsOf vs := rfl
+    have bT : (cfgT R tries vs).big = big := e
+    have bC : (cfgC R.E R.big R.sh).big = big := e
+    obtain cN : (cfgT R tries vs).coreN = R.coreN := rfl
+    obtain cC : (cfgT R tries vs).coreC = R.coreC := rfl
+    obtain b₁ : (cfgT R tries vs).xArgs = (cfgC R.E R.big R.sh).xArgs := rfl
+    obtain b₂ : (cfgT R tries vs).xcArgs = (cfgC R.E R.big R.sh).xcArgs := rfl
+    obtain b₃ : (cfgT R tries vs).reduce = (cfgC R.E R.big R.sh).reduce := rfl
+    obtain b₄ : (cfgT R tries vs).msg = (cfgC R.E R.big R.sh).msg := rfl
+    obtain b₅ : (cfgT R tries vs).conv = (cfgC R.E R.big R.sh).conv := rfl
+    obtain b₆ : (cfgT R tries vs).sh = (cfgC R.E R.big R.sh).sh := rfl
+    obtain b₇ : (cfgT R tries vs).tStep = (cfgC R.E R.big R.sh).tStep := rfl
+    obtain b₈ : (cfgT R tries vs).candTop = (cfgC R.E R.big R.sh).candTop := rfl
+    obtain b₉ : (cfgT R tries vs).coreArgs = (cfgC R.E R.big R.sh).coreArgs := rfl
+    simp only [noFp, Cfg.body, Cfg.prepX, Cfg.prepH, Cfg.prepC, Cfg.rekeyFull, Cfg.rekey, Cfg.hmacK,
+      Cfg.hmacV, Cfg.initK, Cfg.updV, Cfg.updM, Cfg.fin, Cfg.tcall, Cfg.tryOne, Cfg.cand, Cfg.candStep,
+      Cfg.coreCall, Cfg.wipe, f, bT, bC, cN, cC, b₁, b₂, b₃, b₄, b₅, b₆, b₇, b₈, b₉, Code.all, Bool.and_eq_true]
+      at h ⊢
+    cases big <;> simp only [Bool.false_eq_true, ↓reduceIte, Code.all, Bool.and_eq_true] at h ⊢ <;>
+      simp only [h, h₀, h₁, h₂, h₃, and_self, true_and, and_true] <;> exact ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩, rfl⟩
+  exact hB _ rfl
+
 /-- `vg_ecdsa_<curve>_sign` meets `tabK`, and keeps the callee-saved
 registers and the stack pointer. -/
 theorem innerT_ok (hC : CurveT R T) {s : State} (h : (tabK R T vs).pre s) :
     WP isa (innerCodeT R T.tries vs) s fun s' => ((∀ r ∈ preserved, s'.gpr r = s.gpr r) ∧ s'.sp = s.sp) ∧
       (tabK R T vs).post s s' := by
   obtain ⟨w, -, hw, hp⟩ := h
+  refine WP.of_fp (inner_fp R T.tries vs) ?_
   unfold innerCodeT
   rw [cfgT_eq hC vs hw]
-  refine WP.mono (sign_ok (P := hashOf hC vs w hw) (ns := R.coreN :: names vs) hp.1) fun s' ⟨hpr, hpost⟩ => ⟨hpr, ?_⟩
+  refine WP.mono (sign_ok (P := hashOf hC vs w hw) (ns := R.coreN :: names vs) hp.1) fun s' ⟨hpr, hpost⟩ hfp =>
+    ⟨⟨regs_fp hpr.1 hfp, hpr.2⟩, ?_⟩
   intro w' _ hw' hp'
   obtain ⟨hG, hH⟩ := same_hash (hp'.2.symm.trans hp.2)
   rw [hG, hH]

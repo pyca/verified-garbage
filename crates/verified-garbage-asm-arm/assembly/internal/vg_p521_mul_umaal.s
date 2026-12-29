@@ -13,7 +13,6 @@ vg_p521_mul_umaal:
 	str r8, [r12, #3320]
 	str r9, [r12, #3324]
 	str r10, [r12, #3328]
-	str r11, [r12, #3332]
 	str lr, [r12, #3336]
 	mov r10, #72
 20:
@@ -2083,7 +2082,6 @@ vg_p521_mul_umaal:
 	ldr r8, [r12, #3320]
 	ldr r9, [r12, #3324]
 	ldr r10, [r12, #3328]
-	ldr r11, [r12, #3332]
 	ldr lr, [r12, #3336]
 	bx lr
 	.p2align 6

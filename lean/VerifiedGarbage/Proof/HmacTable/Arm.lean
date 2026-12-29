@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.KeepFp
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.Arm
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.Instances
 public import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
@@ -88,39 +89,49 @@ structure HVar where
   its contract with `W + S` words of working space (`Any.verified`). -/
   any : Proof.Pbkdf2.Whole.Arm.Sound F.hmacInitAny
     (Proof.Pbkdf2.Whole.Arm.Any.anyScratchContract ok.hH.SH (F.W + F.H.S))
+  /-- None of the three writes `r11`. -/
+  fp : noFp F.hmacInitAny = true ∧ noFp F.H.updC = true ∧ noFp F.hfC = true
 
 open Proof.Pbkdf2.Whole.Arm in
 def md5V : HVar :=
   ⟨md5F, md5OKF, Spec.Mgf1.md5, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.md5_mdOk,
-    .of_verified (Any.verified md5OKF Any.md5_anyChecks rfl rfl Any.md5_anySat)⟩
+    .of_verified (Any.verified md5OKF Any.md5_anyChecks rfl rfl Any.md5_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha1V : HVar :=
   ⟨sha1F, sha1OKF, Spec.Mgf1.sha1, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha1_mdOk,
-    .of_verified (Any.verified sha1OKF Any.sha1_anyChecks rfl rfl Any.sha1_anySat)⟩
+    .of_verified (Any.verified sha1OKF Any.sha1_anyChecks rfl rfl Any.sha1_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha224V : HVar :=
   ⟨sha224F, sha224OKF, Spec.Mgf1.sha224, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha224_mdOk,
-    .of_verified (Any.verified sha224OKF Any.sha224_anyChecks rfl rfl Any.sha224_anySat)⟩
+    .of_verified (Any.verified sha224OKF Any.sha224_anyChecks rfl rfl Any.sha224_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha256V : HVar :=
   ⟨sha256F, sha256OKF, Spec.Mgf1.sha256, rfl, rfl, rfl, fnsScrub Proof.Hmac.Stream.Arm.sha256_mdOk,
-    .of_verified (Any.verified sha256OKF Any.sha256_anyChecks rfl rfl Any.sha256_anySat)⟩
+    .of_verified (Any.verified sha256OKF Any.sha256_anyChecks rfl rfl Any.sha256_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha384V : HVar :=
   ⟨sha384F, sha384OKF, Spec.Mgf1.sha384, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha384OKF Any.sha384_anyChecks rfl rfl Any.sha384_anySat)⟩
+    .of_verified (Any.verified sha384OKF Any.sha384_anyChecks rfl rfl Any.sha384_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512V : HVar :=
   ⟨sha512F, sha512OKF, Spec.Mgf1.sha512, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512OKF Any.sha512_anyChecks rfl rfl Any.sha512_anySat)⟩
+    .of_verified (Any.verified sha512OKF Any.sha512_anyChecks rfl rfl Any.sha512_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512_224V : HVar :=
   ⟨sha512_224F, sha512_224OKF, Spec.Mgf1.sha512_224, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512_224OKF Any.sha512_224_anyChecks rfl rfl Any.sha512_224_anySat)⟩
+    .of_verified (Any.verified sha512_224OKF Any.sha512_224_anyChecks rfl rfl Any.sha512_224_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 open Proof.Pbkdf2.Whole.Arm in
 def sha512_256V : HVar :=
   ⟨sha512_256F, sha512_256OKF, Spec.Mgf1.sha512_256, rfl, rfl, rfl, fnsScrub (Proof.Hmac.Stream.Arm.sha512_mdOk _ _ _),
-    .of_verified (Any.verified sha512_256OKF Any.sha512_256_anyChecks rfl rfl Any.sha512_256_anySat)⟩
+    .of_verified (Any.verified sha512_256OKF Any.sha512_256_anyChecks rfl rfl Any.sha512_256_anySat),
+    ⟨by lit_decide, by lit_decide, by lit_decide⟩⟩
 
 /-- Every hash function with HMAC on ARMv7. -/
 def vars : List HVar := [md5V, sha1V, sha224V, sha256V, sha384V, sha512V, sha512_224V, sha512_256V]

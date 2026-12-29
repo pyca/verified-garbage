@@ -13,7 +13,6 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	str r8, [r12, #16]
 	str r9, [r12, #20]
 	str r10, [r12, #24]
-	str r11, [r12, #28]
 	str lr, [r12, #32]
 	str r0, [r12, #36]
 	ldr r4, [r3, #60]
@@ -493,7 +492,6 @@ vg_ecdsa_brainpoolp512r1_sign_k:
 	ldr r8, [r12, #16]
 	ldr r9, [r12, #20]
 	ldr r10, [r12, #24]
-	ldr r11, [r12, #28]
 	ldr lr, [r12, #32]
 	bx lr
 	.p2align 6
