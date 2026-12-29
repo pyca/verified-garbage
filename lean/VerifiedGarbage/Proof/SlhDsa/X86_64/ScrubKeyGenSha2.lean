@@ -43,13 +43,14 @@ theorem calleeSide_mono {c : Prog isa} {k n : Nat} (h : X86_64.Scrub.calleeSide 
   simp only [Bool.and_eq_true, decide_eq_true_eq] at *
   exact ⟨⟨by omega, h.1.2⟩, h.2⟩
 
-/-- What the code that calls `thash4` and `wotsLeaves4` may use of the stack
+/-- What the code that calls `thash4`, `wotsLeaves4` and the leaves of a
+subtree of FORS may use of the stack
 in each, by its name in a stub (`KeyGenSha2.stubFns`). -/
-def Sha2Impl.room (f : String) : Nat := if f = "w" then 24 else 16
+def Sha2Impl.room (f : String) : Nat := if f = "w" ∨ f = "v" then 24 else 16
 
 /-- A variant of SLH-DSA-SHA2-128s's functions: the suffix of its functions'
 names, the level of its vector instructions, its `thash4`, its `wotsLeaves4`
-over that `thash4` by a name, and the compression function its hashes of the
+and leaves of a subtree of FORS over that `thash4` by a name, and the compression function its hashes of the
 key and the message call. -/
 structure Sha2Impl where
   sfx : String
@@ -64,6 +65,12 @@ structure Sha2Impl where
   wots : String → Prog isa
   W : ∀ name, Wots4.WotsFn sha2_128s T (wots name)
   wside : ∀ name, X86_64.Scrub.calleeSide (wots name) level.level (Sha2Impl.room "w") = true
+  /-- The suffix of the name of `leaves`, which differs only where its code
+  over the same `thash4` does. -/
+  lsfx : String
+  leaves : String → Prog isa
+  Lv : ∀ name, Fors.LeavesFn sha2_128s T (leaves name)
+  lside : ∀ name, X86_64.Scrub.calleeSide (leaves name) level.level (Sha2Impl.room "v") = true
   C : Proof.Sha256.X86_64.Compress
   hso : C.callee.so ≤ 560
   side : X86_64.Scrub.calleeSide C.callee.code level.level 0 = true
@@ -80,7 +87,7 @@ structure Sha2Impl where
 
 /-- The functions of the parameter set named `set` over the variant `V`. -/
 abbrev Sha2Impl.fns (V : Sha2Impl) (p : Spec.SlhDsa.Params) (set : String) : Impl.SlhDsa.X86_64.Sha2.Fns :=
-  Impl.SlhDsa.X86_64.Sha2.Fns.ofVariant p V.sfx V.T.sfx V.wsfx V.T.code V.wots set V.C.callee.name V.C.callee.code
+  Impl.SlhDsa.X86_64.Sha2.Fns.ofVariant p V.sfx V.T.sfx V.wsfx V.lsfx V.T.code V.wots V.leaves set V.C.callee.name V.C.callee.code
     (Proof.Pbkdf2.Md.X86_64.Sha256.hash V.C).stream
 
 /-- The functions its verification calls besides those. -/

@@ -49,24 +49,24 @@ theorem fset_of {p : Params} (hp : Shake6 p) : Fors.FSet p := by
 
 theorem forsCode_eq {p : Params} (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns} (ht : f.t4 = T.code) :
     Impl.SlhDsa.X86_64.Shake.forsCode p f =
-      Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k f.t4name f.levelsName T.code := by
+      Impl.SlhDsa.X86_64.Fors.forsSign ⟨p.n, p.len⟩ p.a p.k f.t4name f.leavesName f.levelsName T.code f.leaves := by
   rw [Impl.SlhDsa.X86_64.Shake.forsCode, ht]; rfl
 
 /-- `forsSign` over `T`, as `sign` calls it. -/
 def forsFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f) where
+    (ht : f.t4 = T.code) (Lv : Fors.LeavesFn p T f.leaves) : ForsFn p (Impl.SlhDsa.X86_64.Shake.forsCode p f) where
   stack := T.stack + 24
   correct := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_correct (fset_of hp) T _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
+    exact Fors.fors_correct (fset_of hp) T Lv _ _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
   ct := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_ct (fset_of hp) T _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
+    exact Fors.fors_ct (fset_of hp) T Lv _ _ _ (Nat.le_refl _) (by have := T.stack_le; omega)
   nosp := by
     rw [forsCode_eq T ht]
-    exact Fors.fors_nospT (fset_of hp) T _ _
+    exact Fors.fors_nospT (fset_of hp) T Lv _ _ _
   depth := by
-    rw [forsCode_eq T ht, Fors.fors_depth]
+    rw [forsCode_eq T ht, Fors.fors_depth _ _ _ _ _ _ _ Lv.depth]
     have := T.depth_le; omega
 
 /-! ## `Verified` -/
@@ -74,9 +74,9 @@ def forsFn {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.
 /-- `vg_slhdsa_shake_*_sign` for a SHAKE parameter set `p` and any
 implementation `T` of `thash4` meets `signContract` in constant time. -/
 theorem sign_verified {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) {stack : Nat} (hst : T.stack + 104 ≤ stack) (h62 : stack < 2 ^ 62) :
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (Lv : Fors.LeavesFn p T f.leaves) {stack : Nat} (hst : T.stack + 104 ≤ stack) (h62 : stack < 2 ^ 62) :
     Verified X86_64.target (Impl.SlhDsa.X86_64.Shake.sign p f) (Spec.SlhDsa.signContract p X86_64.abi stack) :=
-  sign_verified' hp hp.sz hp.hps T ht W (forsFn hp T ht) hst (by show T.stack + 24 + 80 ≤ stack; omega) h62
+  sign_verified' hp hp.sz hp.hps T ht W (forsFn hp T ht Lv) hst (by show T.stack + 24 + 80 ≤ stack; omega) h62
 
 /-! ## The stack pointer -/
 
@@ -122,10 +122,10 @@ theorem signTail_nosp {p : Params} (hS : VerifyTop.S7 p) (hz : Wots4.Sz p) (T : 
 
 /-- The body of `sign`'s frame never writes `rsp` itself. -/
 theorem signBody_nosp {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : NoSp (signBody p f) := by
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (Lv : Fors.LeavesFn p T f.leaves) : NoSp (signBody p f) := by
   unfold signBody
   refine Levels.nosp_seq (Wots4.nospB ?_) (Levels.nosp_seq (hashM_nosp _ _ _ _)
-    (Levels.nosp_seq (hashM_nosp _ _ _ _) (signTail_nosp ?_ hp.sz T ht W (forsFn hp T ht).nosp)))
+    (Levels.nosp_seq (hashM_nosp _ _ _ _) (signTail_nosp ?_ hp.sz T ht W (forsFn hp T ht Lv).nosp)))
   · rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
   · rcases hp with h | h | h | h | h | h
     exacts [.inl h, .inr (.inl h), .inr (.inr (.inl h)), .inr (.inr (.inr (.inl h))),
@@ -142,7 +142,8 @@ theorem signWith_spSafe {body : Prog isa} (hb : NoSp body) :
 
 /-- `sign` never writes `rsp` but in its frame's push and pop. -/
 theorem sign_spSafe {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
-    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
-  signWith_spSafe (signBody_nosp hp T ht W)
+    (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) (Lv : Fors.LeavesFn p T f.leaves) :
+    (Impl.SlhDsa.X86_64.Shake.sign p f).all (fun i => !isa.writesSp i) = true :=
+  signWith_spSafe (signBody_nosp hp T ht W Lv)
 
 end VG.Proof.SlhDsa.X86_64.SignTop

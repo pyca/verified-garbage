@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Vclear
 Each implementation (`thash4`, `T`, and `wotsLeaves4` over it) has its own
 entry for each function: it puts `T`'s address in a frame
 (`Impl.ForwardCall.X86_64.forwardAt`), then `wotsLeaves4`'s for key generation
-and signing (`slotShake`), and calls code that is the same for every
+and signing (`slotShake`) and that of the leaves of a subtree of FORS for signing, and calls code that is the same for every
 implementation, which calls `thash4` through that slot (`call qword ptr [rsp + d]`) and every other function it
 calls by a name of its own (`slotC`). The entry's cleanup is over the stack its
 frame and its calls add too, and clears the vector
@@ -87,7 +87,8 @@ abbrev slotCL (ts : List (String × Nat)) (j₀ : Nat) (rn : String → String) 
 shared code's stack pointer on entry. -/
 abbrev slotC (t : String) (j : Nat) : Nat → Prog isa → Prog isa := slotCL [(t, j)] j id
 
-/-- The name of an implementation's `wotsLeaves4`, named `w` before its calls
+/-- The name of an implementation's `wotsLeaves4`, or of its leaves of a
+subtree of FORS, named `w` before its calls
 of `thash4` are made through its slot, which is then 136 bytes above the
 stack pointer on entry, as `slotCW` names what it changes. -/
 def wotsSlotted (w : String) : String := w ++ "_s136"
@@ -102,19 +103,31 @@ def slotShake (f : Shake.Fns) (j : Nat) : Prog isa → Prog isa :=
 /-- The names of the functions in those slots, in their order. -/
 def shakeNames (f : Shake.Fns) : List String := [f.t4name, wotsSlotted f.wotsName]
 
+/-- `slotShake` for signing: the calls of the leaves of a subtree of FORS,
+which call `thash4` as `wotsLeaves4` does, are made through a third slot. -/
+def slotShakeS (f : Shake.Fns) (j : Nat) : Prog isa → Prog isa :=
+  slotCW [(f.wotsName, wotsSlotted f.wotsName, j + 8), (f.leavesName, wotsSlotted f.leavesName, j + 16)] [(f.t4name, j)] j id 0
+
+/-- The names of the functions in signing's slots, in their order. -/
+def shakeNamesS (f : Shake.Fns) : List String := [f.t4name, wotsSlotted f.wotsName, wotsSlotted f.leavesName]
+
 /-- The name of SHAKE's `thash4` for outputs of `n` bytes, with the suffix
 `sfx` of its implementation. -/
 def t4Name (n : Nat) (sfx : String) : String := s!"vg_slhdsa_shake_thash4_n{n}{sfx}"
 
 /-- The functions of the parameter set `p`, named `set`, over the `thash4`
-`t4` named `t4name` and the `wotsLeaves4` `wots` named `wotsName`, by the
+`t4` named `t4name`, the `wotsLeaves4` `wots` named `wotsName` and the
+leaves of a subtree of FORS `leaves` named `leavesName`, by the
 names of the shared code. -/
 def fnsShared (p : Spec.SlhDsa.Params) (t4name : String) (t4 : Prog isa) (wotsName : String) (wots : Prog isa)
+    (leavesName : String) (leaves : Prog isa)
     (set : String) : Shake.Fns where
   t4name := t4name
   t4 := t4
   wotsName := wotsName
   wots := wots
+  leavesName := leavesName
+  leaves := leaves
   levelsName := s!"vg_slhdsa_levels_n{p.n}"
   xmssName := s!"vg_slhdsa_xmss_{set}"
   forsName := s!"vg_slhdsa_fors_{set}"
@@ -141,13 +154,13 @@ def signBodyName (set : String) : String := s!"vg_slhdsa_shake_{set}_sign_body"
 def signBodySlotted (set : String) : String := signBodyName set ++ "_s48"
 
 /-- `vg_slhdsa_shake_{set}_sign{sfx}`, as emitted: its cleanup over a call,
-with its two stack arguments and the addresses of `thash4` and `wotsLeaves4`
-in a frame of 32 bytes, of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
+with its two stack arguments and the addresses of `thash4`, `wotsLeaves4` and
+the leaves of a subtree of FORS in a frame of 40 bytes, of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
 stack arguments forwarded in a frame of 16 bytes, as deterministic signing
 does. -/
 def sign.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAllCall v 32 184 (ForwardCall.X86_64.forwardSG 32 16 2 (shakeNames f) s!"vg_slhdsa_shake_{set}_sign_shared"
-    (slotShake f 24 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
+  scrubAllCall v 32 192 (ForwardCall.X86_64.forwardSG 40 16 2 (shakeNamesS f) s!"vg_slhdsa_shake_{set}_sign_shared"
+    (slotShakeS f 24 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
 
 /-- `sign.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `sign.body` reads them. -/
@@ -156,15 +169,15 @@ def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) 
 
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: its cleanup
 over a call, with its stack argument, then the address of the shared signing
-code (unused, so that the next slots are where signing's are), then `thash4`'s
-and `wotsLeaves4`'s, in a frame of 32 bytes, of
+code (unused, so that the next slots are where signing's are), then `thash4`'s,
+`wotsLeaves4`'s and those of the leaves of a subtree of FORS, in a frame of 40 bytes, of
 `vg_slhdsa_shake_{set}_sign_deterministic_shared`, which calls the signing
 code (`Fn.signDetBody`) with `thash4`'s slot 24 bytes above its stack pointer
 on entry, as signing does. -/
 def signDeterministic.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAllCall v 32 184 (ForwardCall.X86_64.forwardSG 32 16 1 (signBodySlotted set :: shakeNames f)
+  scrubAllCall v 32 192 (ForwardCall.X86_64.forwardSG 40 16 1 (signBodySlotted set :: shakeNamesS f)
     s!"vg_slhdsa_shake_{set}_sign_deterministic_shared"
-    (slotShake f 24 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
+    (slotShakeS f 24 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
 
 /-- `signDeterministic.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signDeterministic.body` reads them. -/
@@ -185,13 +198,13 @@ def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String
 
 /-! ## SHA2
 
-SHA2's code calls five functions of its implementation: `thash4`,
-`wotsLeaves4`, the compression function, and SHA-256's streaming `update` and
-`finalize` (`init` is the same for every implementation). `wotsLeaves4`'s
-calls of `thash4` are made through the slot too, as SHAKE's are. Their slots are
+SHA2's code calls six functions of its implementation: `thash4`,
+`wotsLeaves4`, the leaves of a subtree of FORS, the compression function, and SHA-256's streaming `update` and
+`finalize` (`init` is the same for every implementation). The calls of
+`thash4` of the second and third are made through the slot too, as SHAKE's are. Their slots are
 consecutive, in that order, the first where SHAKE has `thash4`'s; verification
 has those of `thash1` and of the chains of a WOTS⁺ signature in place of
-`wotsLeaves4`'s. The functions above them
+the second and third, and key generation has no third. The functions above them
 keep the names of `Sha2.Fns.ofVariant`, without the implementation's suffix
 (`stripSfx`). -/
 
@@ -219,16 +232,22 @@ through a slot, and its own slot, as in `slotCW`. -/
 def sha2Chains (g : Sha2.VFns) (j : Nat) : List (String × String × Nat) :=
   [(g.chainsName, chainsSlotted g.chainsName, j + 16)]
 
-/-- Those that signing calls, but for `wotsLeaves4`, whose slot is the second. -/
+/-- Those that signing calls, but for `wotsLeaves4` and the leaves of a
+subtree of FORS, whose slots are the second and third. -/
 def sha2Targets (f : Sha2.Fns) (j : Nat) : List (String × Nat) :=
-  [(f.t4name, j), (f.cName, j + 16), (f.hs.updN, j + 24), (f.hs.finN, j + 32)]
+  [(f.t4name, j), (f.cName, j + 24), (f.hs.updN, j + 32), (f.hs.finN, j + 40)]
 
 /-- Their names, in the order of their slots. -/
-def sha2Names (f : Sha2.Fns) : List String := [f.t4name, wotsSlotted f.wotsName, f.cName, f.hs.updN, f.hs.finN]
+def sha2Names (f : Sha2.Fns) : List String :=
+  [f.t4name, wotsSlotted f.wotsName, wotsSlotted f.leavesName, f.cName, f.hs.updN, f.hs.finN]
 
 /-- `wotsLeaves4`, its name once its calls of `thash4` are made through a
 slot, and its own slot, as in `slotCW`. -/
 def sha2Wots (f : Sha2.Fns) (j : Nat) : List (String × String × Nat) := [(f.wotsName, wotsSlotted f.wotsName, j + 8)]
+
+/-- Those of signing: `wotsLeaves4` and the leaves of a subtree of FORS. -/
+def sha2Leaves (f : Sha2.Fns) (j : Nat) : List (String × String × Nat) :=
+  [(f.wotsName, wotsSlotted f.wotsName, j + 8), (f.leavesName, wotsSlotted f.leavesName, j + 16)]
 
 /-- `c` with the calls of the functions `ts` and `ws` made through their
 slots, the first `j` bytes above the shared code's stack pointer on entry. -/
@@ -264,8 +283,8 @@ def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx :
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
 def signSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAllCall v 32 208 (ForwardCall.X86_64.forwardSG 56 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
-    (slotSha2 (sha2Wots f) (sha2Targets f) sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
+  scrubAllCall v 32 216 (ForwardCall.X86_64.forwardSG 64 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+    (slotSha2 (sha2Leaves f) (sha2Targets f) sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `signSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signSha2.body` reads them. -/
@@ -274,9 +293,9 @@ def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : S
 
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's. -/
 def signDeterministicSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAllCall v 32 208 (ForwardCall.X86_64.forwardSG 56 16 1 (signBodySlottedSha2 set :: sha2Names f)
+  scrubAllCall v 32 216 (ForwardCall.X86_64.forwardSG 64 16 1 (signBodySlottedSha2 set :: sha2Names f)
     s!"vg_slhdsa_sha2_{set}_sign_deterministic_shared"
-    (slotSha2 (sha2Wots f) (sha2Targets f) sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
+    (slotSha2 (sha2Leaves f) (sha2Targets f) sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
 
 /-- `signDeterministicSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
 arguments sit 16 bytes higher than the ABI has them, where `signDeterministicSha2.body` reads them. -/

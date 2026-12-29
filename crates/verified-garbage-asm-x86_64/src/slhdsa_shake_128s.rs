@@ -64,25 +64,28 @@ pub const VG_SLHDSA_SHAKE_128S_SIGN_AVX512VL_FEATURES: verified_garbage_cpu::Fea
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_avx512vl(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx512vl}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_shake_wots8_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_shared::vg_slhdsa_shake_128s_sign_shared,
         vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_shake_thash4_n16_avx512vl = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx512vl::vg_slhdsa_shake_thash4_n16_avx512vl,
         vg_slhdsa_shake_wots8_n16_s136 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_wots8_n16_s136::vg_slhdsa_shake_wots8_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 
@@ -105,28 +108,31 @@ pub const VG_SLHDSA_SHAKE_128S_SIGN_DETERMINISTIC_AVX512VL_FEATURES: verified_ga
 /// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic_avx512vl(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCQ="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCQ="
 lea rax, [rip + {vg_slhdsa_shake_128s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx512vl}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_shake_wots8_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_evex}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_deterministic_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_deterministic_shared::vg_slhdsa_shake_128s_sign_deterministic_shared,
         vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_shake_128s_sign_body_s48 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_body_s48::vg_slhdsa_shake_128s_sign_body_s48,
         vg_slhdsa_shake_thash4_n16_avx512vl = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx512vl::vg_slhdsa_shake_thash4_n16_avx512vl,
         vg_slhdsa_shake_wots8_n16_s136 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_wots8_n16_s136::vg_slhdsa_shake_wots8_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 
@@ -228,25 +234,28 @@ pub const VG_SLHDSA_SHAKE_128S_SIGN_AVX2_FEATURES: verified_garbage_cpu::Feature
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_avx2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_shared::vg_slhdsa_shake_128s_sign_shared,
         vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_thash4_n16_avx2 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx2::vg_slhdsa_shake_thash4_n16_avx2,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 
@@ -269,28 +278,31 @@ pub const VG_SLHDSA_SHAKE_128S_SIGN_DETERMINISTIC_AVX2_FEATURES: verified_garbag
 /// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic_avx2(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCQ="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCQ="
 lea rax, [rip + {vg_slhdsa_shake_128s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16_avx2}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_avx}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADF/n+EJJAAAADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADF/n+EJJgAAADF/n9EJHjF/n9EJFjF/n9EJDjF/n9EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_deterministic_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_deterministic_shared::vg_slhdsa_shake_128s_sign_deterministic_shared,
         vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_128s_sign_body_s48 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_body_s48::vg_slhdsa_shake_128s_sign_body_s48,
         vg_slhdsa_shake_thash4_n16_avx2 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16_avx2::vg_slhdsa_shake_thash4_n16_avx2,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 
@@ -385,24 +397,27 @@ call {vg_clear_vector_sse}
 /// * `addrnd` must point to fresh random bytes (FIPS 205 §3.1), or to bytes `2n` to `3n - 1` of `*sk` (`PK.seed`) for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `addrnd` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `addrnd`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, addrnd: *const [u8; 16], sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_shared::vg_slhdsa_shake_128s_sign_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 
@@ -422,27 +437,30 @@ call {vg_clear_vector_sse}
 /// * `sk` must have been written by `vg_slhdsa_shake_128s_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 208 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_128s_sign_deterministic(sk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 7856], scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCQ="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsKPYEJABIi0QkQEiJBCQ="
 lea rax, [rip + {vg_slhdsa_shake_128s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n16}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_slhdsa_wots4_n16_s136}]
 .base64 "SIlEJBg="
+lea rax, [rip + {vg_slhdsa_forsleaves_128s_s136}]
+.base64 "SIlEJCA="
 call {vg_slhdsa_shake_128s_sign_deterministic_shared}
-.base64 "SIPEIA=="
+.base64 "SIPEKA=="
 call {vg_clear_vector_sse}
-.base64 "RTHbSIPsCPYEJABMiRwkSIHssAAAAPYEJADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxLAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "RTHbSIPsCPYEJABMiRwkSIHsuAAAAPYEJADzD3+EJKgAAADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIHEuAAAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_slhdsa_shake_128s_sign_deterministic_shared = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_deterministic_shared::vg_slhdsa_shake_128s_sign_deterministic_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_128s_sign_body_s48 = sym super::slhdsa_shake_128s::vg_slhdsa_shake_128s_sign_body_s48::vg_slhdsa_shake_128s_sign_body_s48,
         vg_slhdsa_shake_thash4_n16 = sym super::slhdsa_shake_128f::vg_slhdsa_shake_thash4_n16::vg_slhdsa_shake_thash4_n16,
         vg_slhdsa_wots4_n16_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_wots4_n16_s136::vg_slhdsa_wots4_n16_s136,
+        vg_slhdsa_forsleaves_128s_s136 = sym super::slhdsa_sha2_128s::vg_slhdsa_forsleaves_128s_s136::vg_slhdsa_forsleaves_128s_s136,
     )
 }
 

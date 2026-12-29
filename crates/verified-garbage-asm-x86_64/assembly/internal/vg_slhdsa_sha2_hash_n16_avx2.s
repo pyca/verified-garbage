@@ -12,6 +12,9 @@ vg_slhdsa_sha2_hash_n16_avx2:
 	vpsrld ymm8, ymm0, 16
 	vpbroadcastd ymm9, DWORD PTR [r8+748]
 	vpor ymm8, ymm8, ymm9
+	vmovdqu ymm9, YMMWORD PTR [r8+672]
+	vpslld ymm9, ymm9, 16
+	vpor ymm8, ymm8, ymm9
 	vmovdqu YMMWORD PTR [r8+160], ymm8
 	vpslld ymm8, ymm0, 16
 	vpsrld ymm9, ymm1, 16
@@ -38,6 +41,8 @@ vg_slhdsa_sha2_hash_n16_avx2:
 	vmovdqu ymm8, YMMWORD PTR [r8+640]
 	vmovdqu YMMWORD PTR [r8+96], ymm8
 	vmovdqu ymm8, YMMWORD PTR [r8+672]
+	vpsrld ymm8, ymm8, 16
+	vpslld ymm8, ymm8, 16
 	vmovdqu YMMWORD PTR [r8+128], ymm8
 	vpxor ymm8, ymm8, ymm8
 	vmovdqu YMMWORD PTR [r8+320], ymm8

@@ -42,7 +42,7 @@ namespace VG.Impl.SlhDsa.X86_64.Fors
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 
-variable (L : Layout) (a k : Nat) (t4name levelsName : String) (t4 : Prog isa)
+variable (L : Layout) (a k : Nat) (t4name leavesName levelsName : String) (t4 lv : Prog isa)
 
 /-- The height of the subtrees. -/
 def s : Nat := min a 9
@@ -117,6 +117,11 @@ def leafBody : Prog isa :=
             [.mov .rax (.mem (var 3)), .alu .add .rax (.imm 4), .store (var 3) .rax,
               .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ s a)))])))))
 
+/-- The `2^s` leaves of the subtree, four at a time: a function of its own,
+whose place another that computes them can take (`subtreeBody`'s `lv`). -/
+def leaves : Prog isa :=
+  .seq (.block [.mov32 .rax (.imm 0), .store (var 3) .rax]) (.loop (leafBody L a t4name t4) .b)
+
 /-- The heights of the subtree from `u·2^s` (`levels` from its `2^s` leaves),
 its root to the subtree roots. -/
 def subtreeHeights : Prog isa :=
@@ -130,14 +135,13 @@ def subtreeHeights : Prog isa :=
       (.block ([.mov .rdx (.mem (var 2)), .shift .shr .rdx (s a)] ++ Wots.mulN L.n .rdx .rcx ++
         [.alu .add .rdx (.reg .rbx)] ++ copyWords .rdx Layout.oRoots .rbx Layout.oN (L.n / 8))))
 
-/-- A subtree: its leaves, its heights; then the next, setting ZF after the
-last. -/
+/-- A subtree: its leaves (`lv`), its heights; then the next, setting ZF
+after the last. -/
 def subtreeBody : Prog isa :=
-  .seq (.block [.mov32 .rax (.imm 0), .store (var 3) .rax])
-    (.seq (.loop (leafBody L a t4name t4) .b)
-      (.seq (subtreeHeights L a t4name levelsName t4)
-        (.block [.mov .rax (.mem (var 2)), .alu .add .rax (.imm (BitVec.ofNat 32 (2 ^ s a))), .store (var 2) .rax,
-          .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ a)))])))
+  .seq (.call leavesName lv)
+    (.seq (subtreeHeights L a t4name levelsName t4)
+      (.block [.mov .rax (.mem (var 2)), .alu .add .rax (.imm (BitVec.ofNat 32 (2 ^ s a))), .store (var 2) .rax,
+        .alu .cmp .rax (.imm (BitVec.ofNat 32 (2 ^ a)))]))
 
 /-- The heights above the subtrees (`levels` from the `2^(a-s)` subtree
 roots, for `a > s`), which leave the tree's root in the first of them, and
@@ -167,7 +171,7 @@ def treeHead : Prog isa :=
 `t + 1`, setting ZF after the last. -/
 def treeBody : Prog isa :=
   .seq (treeHead L a)
-    (.seq (.loop (subtreeBody L a t4name levelsName t4) .ne)
+    (.seq (.loop (subtreeBody L a t4name leavesName levelsName t4 lv) .ne)
       (.seq (topHeights L a t4name levelsName t4)
         (.block [.mov .rax (.mem (var 1)), .alu .add .rax (.imm (BitVec.ofNat 32 ((a + 1) * L.n))),
           .store (var 1) .rax, .mov .rax (.mem (var 4)), .alu .add .rax (.imm (BitVec.ofNat 32 (2 ^ a))),
@@ -181,10 +185,11 @@ def pkFors : Prog isa :=
     (.seq (thashCall L t4name t4 Layout.oB Layout.strideB (L.n + 32 + k * L.n))
       (.block (copyWords .r15 0 .rbx (Layout.laneB 0 + L.msgOff) (L.n / 8))))
 
-/-- `forsSign` for the FORS parameters `a` and `k`. -/
+/-- `forsSign` for the FORS parameters `a` and `k`, with the code `lv` for the
+leaves of a subtree (`leaves`, or another of the same effect). -/
 def forsSign : Prog isa :=
   .seq (front a k)
-    (.seq (.loop (treeBody L a k t4name levelsName t4) .ne)
+    (.seq (.loop (treeBody L a k t4name leavesName levelsName t4 lv) .ne)
       (.seq (pkFors L k t4name t4) (.block (restoreRegs 2))))
 
 end VG.Impl.SlhDsa.X86_64.Fors

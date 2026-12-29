@@ -2,6 +2,7 @@ module
 
 -- separate module: the subtree's loop of leaves and heights, which `ForsSub` does not rebuild when it changes
 
+public import VerifiedGarbage.Proof.Framework.X86_64.CallBody
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsLeaf
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsCT
 import VerifiedGarbage.Proof.Framework.Omega
@@ -53,22 +54,45 @@ theorem Fix.refl (t : State) : Fix t t := ⟨fun _ _ => rfl, rfl, rfl, rfl⟩
 theorem Fix.trans {t₀ t t' : State} (h : Fix t₀ t) (h' : Fix t t') : Fix t₀ t' :=
   ⟨fun r hr => by rw [h'.cs r hr, h.cs r hr], by rw [h'.rd, h.rd], by rw [h'.wr, h.wr], by rw [h'.mx, h.mx]⟩
 
-/-- The state of the loop of leaves after `J` leaves of the subtree from
-`U2` of the tree from `V4`, from its entry state `t₀`. -/
-structure LS (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U2 idx : Nat)
+/-- The state after `J` leaves of the subtree from `U2` of the tree from `V4`,
+from the entry state `t₀` of the leaves. -/
+structure LP (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U2 idx : Nat)
     (t₀ : State) (J : Nat) (t : State) : Prop where
   fix : Fix t₀ t
   env : Env p t.mem S pkSeed a16
   sk : SkAt p t.mem S skSeed
   v1 : t.mem.readW (at' S (Layout.oVar 2 1)) 64 = AU
   v2 : t.mem.readW (at' S (Layout.oVar 2 2)) 64 = BitVec.ofNat 64 U2
-  v3 : t.mem.readW (at' S (Layout.oVar 2 3)) 64 = BitVec.ofNat 64 J
   v4 : t.mem.readW (at' S (Layout.oVar 2 4)) 64 = BitVec.ofNat 64 V4
   nodes : ∀ i < J, bytesAt t.mem (at' S (Layout.oN + i * p.n)) p.n = leafv p pkSeed a16 skSeed kp (V4 + U2 + i)
   skb : ∀ j < p.n, t.mem (AU + BitVec.ofNat 64 j) =
     if U2 ≤ idx ∧ idx < U2 + J then skv p pkSeed a16 skSeed kp (V4 + idx) j ^^^ t₀.mem (AU + BitVec.ofNat 64 j)
     else t₀.mem (AU + BitVec.ofNat 64 j)
   frame : Frame (loopW p.n S AU (t₀.gpr .rsp) stack) t₀.mem t.mem
+
+/-- `LP`, with `J` in variable 3: the state of the loop of `leaves`. -/
+structure LS (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U2 idx : Nat)
+    (t₀ : State) (J : Nat) (t : State) : Prop extends LP p stack S AU pkSeed a16 skSeed kp V4 U2 idx t₀ J t where
+  v3 : t.mem.readW (at' S (Layout.oVar 2 3)) 64 = BitVec.ofNat 64 J
+
+/-- What the leaves of a subtree need of their entry state `t₀`. -/
+structure LoopC (p : Params) (stack : Nat) (S AU : Addr) (KP : BitVec 64) (V4 U2 idx : Nat) (t₀ : State) : Prop where
+  bx : t₀.gpr .rbx = S
+  r12 : t₀.gpr .r12 = KP
+  kp : KP.toNat < 2 ^ 32
+  r13 : t₀.gpr .r13 = BitVec.ofNat 64 idx
+  /-- The index is one of the tree's leaves. -/
+  ia : idx < 2 ^ p.a
+  idx : idx < 2 ^ 32
+  w : (⟨S, 2 ^ 16⟩ : Region) ∈ t₀.wr
+  fit : S.toNat + 2 ^ 16 ≤ 2 ^ 64
+  stk : (below (t₀.gpr .rsp) stack).Disjoint ⟨S, 2 ^ 16⟩
+  X : V4 + U2 + 2 ^ s p.a < 2 ^ 32
+  /-- The subtree is one of the `k` trees'. -/
+  K : V4 + U2 + 2 ^ s p.a ≤ p.k * 2 ^ p.a
+  out : ∀ w < p.n / 8, InRegions t₀.wr (AU + BitVec.ofNat 64 (8 * w)) 8
+  d : Region.Disjoint ⟨AU, p.n⟩ ⟨S, Layout.oSigTmp⟩
+  As : Region.Disjoint ⟨AU, p.n⟩ (below (t₀.gpr .rsp) stack)
 
 /-- The loop's invariant at the measure `m` (the passes left). -/
 abbrev LI (p : Params) (stack : Nat) (S AU : Addr) (pkSeed a16 skSeed : List Byte) (kp V4 U2 idx : Nat)
@@ -121,9 +145,9 @@ theorem leaves_step {p : Params} (T : Thash4Impl p.family p.n) (name : String) (
       (by rw [hv]; omega_using []) (by rw [hv, hv]; omega_using [hi, h3]) (by rw [hv]; omega_using [eN, hi])
       fun k hk => .inl (by rw [hv, laneA_eq]; omega_using [hi]))
   have hL' : LS p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ (J + 4) u' := by
-    refine ⟨L.fix.trans ⟨P.cs, P.rd, P.wr, P.mx⟩, env_bytes hn32 L.env fun q hq => ?_, sk_bytes L.sk fun q h₁ h₂ => ?_,
-      by rw [kv 1 (by decide) (by decide), L.v1], by rw [kv 2 (by decide) (by decide), L.v2], P.v3,
-      by rw [kv 4 (by decide) (by decide), L.v4], fun i hi => ?_, fun j hj => ?_, ?_⟩
+    refine ⟨⟨L.fix.trans ⟨P.cs, P.rd, P.wr, P.mx⟩, env_bytes hn32 L.env fun q hq => ?_, sk_bytes L.sk fun q h₁ h₂ => ?_,
+      by rw [kv 1 (by decide) (by decide), L.v1], by rw [kv 2 (by decide) (by decide), L.v2],
+      by rw [kv 4 (by decide) (by decide), L.v4], fun i hi => ?_, fun j hj => ?_, ?_⟩, P.v3⟩
     · simp only [EnvB] at hq
       exact keepS P.frame (keep _ _ (by omega_using [hq]) (by omega_using [hq]) (by omega_using [hq])
         (by rw [hv]; omega_using [hq]) (by omega_using [hq, eN]) fun k hk => by rw [laneA_eq]; omega_using [hq, hk, hn32])
@@ -180,12 +204,123 @@ theorem leaves_ok {p : Params} (T : Thash4Impl p.family p.n) (name : String) (hn
   Levels.wpLoop (I := LI p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀) (fun m => decide (1 < m)) (fun m => m - 1)
     (leaves_step T name hn hf hst hs63 hbx h12 hKP h13 hidx hw hS hstk hX hout hd hAs) m ⟨J, hJ, hm, hI⟩
 
-/-! ## A call of `levels` -/
+/-! ## Code for the leaves of a subtree -/
+
+/-- `lv` computes the leaves of a subtree, as `leaves` does: it can take the
+place of `leaves` over the `thash4` of `T`. -/
+structure LeavesFn (p : Params) (T : Thash4Impl p.family p.n) (lv : Prog isa) : Prop where
+  ok : ∀ {stack : Nat} {S AU : Addr} {KP : BitVec 64} {V4 U2 idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State},
+    T.stack + 8 ≤ stack → stack < 2 ^ 63 → LoopC p stack S AU KP V4 U2 idx t₀ →
+    LP p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ 0 t₀ →
+    WP isa lv t₀ (LP p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ (2 ^ s p.a))
+  ct : ∀ {stack : Nat} {S AU : Addr} {V4 U2 : Nat} {KP₁ KP₂ : BitVec 64} {idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte}
+    {t₁ t₂ : State}, T.stack + 8 ≤ stack → stack < 2 ^ 63 → LoopC p stack S AU KP₁ V4 U2 idx₁ t₁ →
+    LoopC p stack S AU KP₂ V4 U2 idx₂ t₂ → t₁.gpr .rsp = t₂.gpr .rsp →
+    LP p stack S AU pk₁ a₁ sk₁ KP₁.toNat V4 U2 idx₁ t₁ 0 t₁ → LP p stack S AU pk₂ a₂ sk₂ KP₂.toNat V4 U2 idx₂ t₂ 0 t₂ →
+    RelCT isa (fun a b => a = t₁ ∧ b = t₂) lv fun _ _ => True
+  nosp : NoSp lv
+  depth : lv.depth ≤ T.code.depth + 1
 
 /-- The memory on entry to a call: the return address below `rsp`. -/
 theorem frameCE (v : State) : Frame [below (v.gpr .rsp) 8] v.mem v.callEntry.mem := by
   rw [State.callEntry_mem]
   exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (below_call _ (by decide) (by decide))
+
+section Call
+variable {p : Params} {stack : Nat} {S AU : Addr} {KP : BitVec 64} {V4 U2 idx : Nat} {pkSeed a16 skSeed : List Byte} {t₀ : State}
+
+theorem below_entry (hst : 8 ≤ stack) (hs63 : stack < 2 ^ 63) (sp : Addr) :
+    Region.Sub (below (sp - 8) (stack - 8)) (below sp stack) := fun x hx =>
+  below_sub (sp := sp) (a := stack - 8 + 8) (by omega_using [hst]) (by omega_using [hs63]) x (below_callee _ _ x hx)
+
+theorem LoopC.entry (C : LoopC p stack S AU KP V4 U2 idx t₀) (hst : 8 ≤ stack) (hs63 : stack < 2 ^ 63) :
+    LoopC p (stack - 8) S AU KP V4 U2 idx t₀.callEntry := by
+  have g : ∀ {r}, r ≠ .rsp → t₀.callEntry.gpr r = t₀.gpr r := fun h => State.callEntry_gpr t₀ h
+  have hb := below_entry hst hs63 (t₀.gpr .rsp)
+  exact ⟨(g (by decide)).trans C.bx, (g (by decide)).trans C.r12, C.kp, (g (by decide)).trans C.r13, C.ia, C.idx, C.w, C.fit,
+    by rw [State.callEntry_rsp]; exact C.stk.sub_left hb, C.X, C.K, C.out, C.d,
+    by rw [State.callEntry_rsp]; exact C.As.sub_right hb⟩
+
+/-- The leaves' entry, called. -/
+theorem LP.entry (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (C : LoopC p stack S AU KP V4 U2 idx t₀) (hst : 8 ≤ stack) (hs63 : stack < 2 ^ 63)
+    (h : LP p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ 0 t₀) :
+    LP p (stack - 8) S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀.callEntry 0 t₀.callEntry := by
+  have hn32 : p.n ≤ 32 := by omega_using [hn]
+  have h8 : (below (t₀.gpr .rsp) 8).Disjoint ⟨S, 2 ^ 16⟩ := C.stk.sub_left (below_sub hst (by omega_using [hs63]))
+  have hc : ∀ q, q < 2 ^ 16 → t₀.callEntry.mem (at' S q) = t₀.mem (at' S q) := fun q hq => Levels.callEntry_byte' t₀ h8 hq
+  have hv : ∀ i, i < 9 → t₀.callEntry.mem.readW (at' S (Layout.oVar 2 i)) 64 = t₀.mem.readW (at' S (Layout.oVar 2 i)) 64 :=
+    fun i hi => Mem.readW_congr fun j hj => by rw [Levels.add_add]; exact hc _ (by rw [oVar2]; omega_using [hi, hj])
+  exact ⟨Fix.refl _, env_bytes hn32 h.env fun q hq => hc q (by simp only [EnvB] at hq; omega_using [hq]),
+    sk_bytes h.sk fun q _ h₂ => hc q (by omega_using [h₂, hn32]), by rw [hv 1 (by decide), h.v1], by rw [hv 2 (by decide), h.v2],
+    by rw [hv 4 (by decide), h.v4], fun _ h => absurd h (Nat.not_lt_zero _),
+    fun j _ => by rw [ite_eq_right (by omega_using [])], Frame.refl _ _⟩
+
+/-- A call of the leaves. -/
+theorem LeavesFn.call {T : Thash4Impl p.family p.n} {lv : Prog isa} (F : LeavesFn p T lv) (name : String)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63)
+    (C : LoopC p stack S AU KP V4 U2 idx t₀) (h : LP p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ 0 t₀) :
+    WP isa (.call name lv) t₀ (LP p stack S AU pkSeed a16 skSeed KP.toNat V4 U2 idx t₀ (2 ^ s p.a)) := by
+  have hst8 : 8 ≤ stack := by omega_using [hst]
+  have hn32 : p.n ≤ 32 := by omega_using [hn]
+  have hsp := State.callEntry_rsp t₀
+  have hb := below_entry hst8 hs63 (t₀.gpr .rsp)
+  have h8 : Region.Sub (below (t₀.gpr .rsp) 8) (below (t₀.gpr .rsp) stack) := below_sub hst8 (by omega_using [hs63])
+  have dS8 : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → Region.Disjoint (below (t₀.gpr .rsp) 8) ⟨at' S o, l⟩ := fun hl =>
+    (C.stk.sub_left h8).sub_right (Offset.sub_base S hl)
+  refine WP.callBody (WP.mono (F.ok (stack := stack - 8) (by omega_using [hst]) (by omega_using [hs63]) (C.entry hst8 hs63)
+    (h.entry hn C hst8 hs63)) fun u hu => ?_)
+  have hN : 32 * Layout.nodeSlots = 16640 := rfl
+  have hret : u.mem.readW (t₀.gpr .rsp - 8) 64 = t₀.unknowns 0 := by
+    refine (hu.frame.readW (r := below (t₀.gpr .rsp) 8) (a := t₀.gpr .rsp - 8) (below_call _ (by decide) (by decide)) (fun r hr => ?_)
+      (by decide)).trans ?_
+    · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, laneRs, List.mem_map, List.mem_range] at hr
+      rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl) | ⟨k, hk, rfl⟩
+      · exact (C.stk.sub_left h8).sub_right (Region.sub_prefix (by decide))
+      · exact dS8 (by decide)
+      · exact dS8 (by rw [oVar2]; decide)
+      · exact dS8 (by rw [show Layout.oN = 12640 from rfl, hN]; decide)
+      · exact (C.As.sub_right h8).symm
+      · rw [hsp]; exact Offset.base_disjoint_below (t₀.gpr .rsp - 8) (by omega_using [hs63])
+      · exact dS8 (by rw [laneA_eq]; omega_using [hk, hn32])
+    · rw [State.callEntry_mem]; exact Mem.readW_writeW_self64 _ _ _
+  have o : ∀ r, r ≠ .rsp → (u.setReg .rsp (t₀.gpr .rsp)).gpr r = u.gpr r := fun r hr => by simp only [State.setReg, hr, ↓reduceIte]
+  have hce : Frame [below (t₀.gpr .rsp) stack] t₀.mem t₀.callEntry.mem :=
+    (frameCE t₀).sub fun r hr => by rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_singleton_self _, h8⟩
+  refine ⟨(hu.fix.cs _ (by simp [calleeSaved])).trans hsp, hret, ⟨fun r hr => ?_, hu.fix.rd, hu.fix.wr, hu.fix.mx⟩, hu.env, hu.sk,
+    hu.v1, hu.v2, hu.v4, hu.nodes, fun j hj => ?_, ?_⟩
+  · by_cases c : r = .rsp
+    · subst c; simp [State.setReg]
+    · rw [o r c, hu.fix.cs r hr, State.callEntry_gpr _ c]
+  · have e : t₀.callEntry.mem (AU + BitVec.ofNat 64 j) = t₀.mem (AU + BitVec.ofNat 64 j) := by
+      simpa using hce.bytes (R := ⟨AU, p.n⟩) (fun r hr => by rw [List.mem_singleton.mp hr]; exact C.As)
+        (by show p.n ≤ 2 ^ 64; omega_using [hn32]) (i := j) hj
+    rw [← e]; exact hu.skb j hj
+  · refine (hce.sub fun r hr => ⟨r, by rw [List.mem_singleton.mp hr]; simp, fun _ h => h⟩).trans (hu.frame.sub fun r hr => ?_)
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl) | hr
+    · exact ⟨_, by simp, fun _ h => h⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
+    · exact ⟨below (t₀.gpr .rsp) stack, by simp, by rw [hsp]; exact hb⟩
+    · exact ⟨_, List.mem_append_right _ hr, fun _ h => h⟩
+
+/-- A call of the leaves, in two runs. -/
+theorem LeavesFn.call_ct {T : Thash4Impl p.family p.n} {lv : Prog isa} (F : LeavesFn p T lv) (name : String)
+    (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) (hst : T.stack + 16 ≤ stack) (hs63 : stack < 2 ^ 63) {KP₁ KP₂ : BitVec 64}
+    {idx₁ idx₂ : Nat} {pk₁ a₁ sk₁ pk₂ a₂ sk₂ : List Byte} {t₁ t₂ : State}
+    (C₁ : LoopC p stack S AU KP₁ V4 U2 idx₁ t₁) (C₂ : LoopC p stack S AU KP₂ V4 U2 idx₂ t₂) (hsp : t₁.gpr .rsp = t₂.gpr .rsp)
+    (h₁ : LP p stack S AU pk₁ a₁ sk₁ KP₁.toNat V4 U2 idx₁ t₁ 0 t₁) (h₂ : LP p stack S AU pk₂ a₂ sk₂ KP₂.toNat V4 U2 idx₂ t₂ 0 t₂) :
+    RelCT isa (fun a b => a = t₁ ∧ b = t₂) (.call name lv) fun _ _ => True := by
+  have hst8 : 8 ≤ stack := by omega_using [hst]
+  refine RelCT.callBody (F.ct (stack := stack - 8) (by omega_using [hst]) (by omega_using [hs63]) (C₁.entry hst8 hs63)
+    (C₂.entry hst8 hs63) (by rw [State.callEntry_rsp, State.callEntry_rsp, hsp]) (h₁.entry hn C₁ hst8 hs63)
+    (h₂.entry hn C₂ hst8 hs63)) (fun a b ⟨ha, hb⟩ => ⟨by rw [ha], by rw [hb]⟩) fun a b ⟨ha, hb⟩ => by rw [ha, hb, hsp]
+
+end Call
+
+/-! ## A call of `levels` -/
 
 /-- `levels`'s `2^h` nodes are at `oN`, with room for 8 more, or at `oRoots`. -/
 abbrev NodesAt (p : Params) (no h : Nat) : Prop :=

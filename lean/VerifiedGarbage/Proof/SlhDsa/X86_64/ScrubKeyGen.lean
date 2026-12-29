@@ -2,6 +2,7 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.SlhDsa.X86_64.ForsTree
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGenCT
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
@@ -84,13 +85,15 @@ namespace VG.Proof.SlhDsa.X86_64
 
 open VG VG.X86_64 VG.X86_64.Scrub
 
-/-- What the code that calls `thash4` and `wotsLeaves4` may use of the stack
+/-- What the code that calls `thash4`, `wotsLeaves4` and the leaves of a
+subtree of FORS may use of the stack
 in each, by its name in a stub (`KeyGen.stubFns`). -/
-def ShakeImpl.room (f : String) : Nat := if f = "w" then 24 else 16
+def ShakeImpl.room (f : String) : Nat := if f = "w" ∨ f = "v" then 24 else 16
 
 /-- An implementation of the functions of the SHAKE parameter set `p`: a
-`thash4`, whose suffix and level are the functions', and a `wotsLeaves4` over
-it, with the name of the shared function it is. -/
+`thash4`, whose suffix and level are the functions', and a `wotsLeaves4` and
+the leaves of a subtree of FORS over
+it, with the names of the shared functions they are. -/
 structure ShakeImpl (p : Spec.SlhDsa.Params) where
   T : Thash4Impl p.family p.n
   wotsName : String
@@ -98,5 +101,9 @@ structure ShakeImpl (p : Spec.SlhDsa.Params) where
   W : Wots4.WotsFn p T wots
   /-- What the cleanup of a function that calls it needs of its code. -/
   wside : calleeSide wots T.level.level (ShakeImpl.room "w") = true
+  leavesName : String
+  leaves : Prog isa
+  Lv : Fors.LeavesFn p T leaves
+  lside : calleeSide leaves T.level.level (ShakeImpl.room "v") = true
 
 end VG.Proof.SlhDsa.X86_64

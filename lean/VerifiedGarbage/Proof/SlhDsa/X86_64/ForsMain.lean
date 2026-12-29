@@ -284,11 +284,11 @@ theorem tree_post {p : Params} {stack : Nat} {S SG : Addr} {pkSeed a16 skSeed : 
 
 
 /-- Tree `tt`. -/
-theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix : Nat → Nat} {t₀ : State}
     (M : MC p stack S SG t₀) (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt : Nat} (htt : tt < p.k) {t : State}
     (hI : TL p stack S SG pkSeed a16 skSeed ix t₀ tt t) :
-    WP isa (treeBody ⟨p.n, p.len⟩ p.a p.k name ln T.code) t fun t' =>
+    WP isa (treeBody ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv) t fun t' =>
       t'.zf = some (decide (tt + 1 = p.k)) ∧ TL p stack S SG pkSeed a16 skSeed ix t₀ (tt + 1) t' := by
   have hn := M.hn
   have hn32 : p.n ≤ 32 := by omega_using [hn]
@@ -330,7 +330,7 @@ theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {s
       by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.kp, r13₁, hix tt htt,
       by rw [w₁]; exact hw, by rw [w₁]; exact hwG, rfl, by omega_using [hkt, hkt'], M.Gf, M.fit,
       by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.stk, M.Gd,
-      by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.Gs, htt2⟩
+      by rw [hcs₁ _ (by simp [calleeSaved]) (by decide)]; exact M.Gs, htt, htt2⟩
   have hz : ∀ o, o + p.n ≤ (p.a + 1) * p.n →
       bytesAt t₁.mem (SG + BitVec.ofNat 64 (tt * ((p.a + 1) * p.n)) + BitVec.ofNat 64 o) p.n = toByte 0 p.n := fun o ho =>
     bytesAt_eq_of (by simp [toByte]) fun i hi => by
@@ -351,7 +351,7 @@ theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {s
           rw [Nat.add_mul, Nat.one_mul]; omega_using [this])],
       fun _ h => absurd h (by omega_using []), Frame.refl _ _⟩
   have hU0 : 0 < 2 ^ (p.a - s p.a) := Nat.two_pow_pos _
-  refine WP.seq (WP.mono (subs_ok T name ln hst hs63 C (u := 0) hU0 (by omega_using []) ST0) fun t₂ S₂ => ?_)
+  refine WP.seq (WP.mono (subs_ok T hlv name vn ln hst hs63 C (u := 0) hU0 (by omega_using []) ST0) fun t₂ S₂ => ?_)
   have h0₂ : t₂.mem.readW (at' S (Layout.oVar 2 0)) 64 = BitVec.ofNat 64 tt := by
     rw [← hI.v0, ← kAw 0 (by decide) (by decide)]
     exact keepSW S₂.frame fun r hr => by
@@ -383,15 +383,15 @@ theorem tree_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {s
   exact tree_post M htt hI g₁ r₁ w₁ mx₁ f₁ P g₄ r₄ w₄ mx₄ v0₄ v1₄ v4₄ f₄
 
 /-- The loop of the trees, from tree `tt` on. -/
-theorem trees_ok {p : Params} (T : Thash4Impl p.family p.n) (name ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
+theorem trees_ok {p : Params} (T : Thash4Impl p.family p.n) {lv : Prog isa} (hlv : LeavesFn p T lv) (name vn ln : String) {stack : Nat} (hst : T.stack + 24 ≤ stack)
     (hs63 : stack < 2 ^ 63) {S SG : Addr} {pkSeed a16 skSeed : List Byte} {ix : Nat → Nat} {t₀ : State}
     (M : MC p stack S SG t₀) (hix : ∀ i < p.k, ix i < 2 ^ p.a) {tt m : Nat} {t : State} (hm : 0 < m) (htm : tt + m = p.k)
     (hI : TL p stack S SG pkSeed a16 skSeed ix t₀ tt t) :
-    WP isa (.loop (treeBody ⟨p.n, p.len⟩ p.a p.k name ln T.code) .ne) t
+    WP isa (.loop (treeBody ⟨p.n, p.len⟩ p.a p.k name vn ln T.code lv) .ne) t
       (TL p stack S SG pkSeed a16 skSeed ix t₀ p.k) := by
   let I : Nat → State → Prop := fun m v => ∃ tt, tt + m = p.k ∧ 0 < m ∧ TL p stack S SG pkSeed a16 skSeed ix t₀ tt v
   refine Levels.wpLoop (I := I) (fun m => decide (1 < m)) (fun m => m - 1) (fun m v ⟨tt, ht, hm, H⟩ => ?_) m ⟨tt, htm, hm, hI⟩
-  refine WP.mono (tree_ok T name ln hst hs63 M hix (by omega_using [ht, hm]) H) fun v' ⟨hz, H'⟩ => ?_
+  refine WP.mono (tree_ok T hlv name vn ln hst hs63 M hix (by omega_using [ht, hm]) H) fun v' ⟨hz, H'⟩ => ?_
   refine ⟨by rw [eval_ne hz]; congr 1; by_cases h : 1 < m <;> simp [h] <;> omega_using [h, ht, hm], fun hc => ?_, fun hc => ?_⟩
   · have := of_decide_eq_false hc
     rw [show p.k = tt + 1 by omega_using [this, ht, hm]]; exact H'

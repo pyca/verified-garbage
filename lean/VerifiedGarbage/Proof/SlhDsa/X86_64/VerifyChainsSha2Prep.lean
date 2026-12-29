@@ -66,16 +66,40 @@ theorem word2' (b0 b1 b2 b3 b4 b5 b6 b7 : Byte) :
 def dl (S : Addr) : Nat :=
   (((S + BitVec.signExtend 64 (63 : BitVec 32)) &&& BitVec.signExtend 64 (BitVec.ofInt 32 (-64))) - S).toNat
 
-theorem vpro_ok (H : Ok V) (F : From S sig idx dg π pkSeed a16 t₀) :
-    WP isa (.block V.vpro) t₀ fun u => GG V S a16 t₀ (dl S) 0 u := by
+/-- The registers that the code outside a hash changes. -/
+abbrev vtmp : List Reg := [.rax, .rcx, .rdx, .rsi, .rdi, .r9, .r10, .r11]
+
+theorem VB.up (H : Ok V) (hbx : t₀.gpr .rbx = S) {δ : Nat} {u u' : State} {d : Reg} {v : BitVec 64} (p : VB S t₀ u ∧ Rdy V δ u)
+    (w : Upd u u' d v) (hd : d ∈ vtmp) : VB S t₀ u' ∧ Rdy V δ u' :=
+  p.1.step H hbx p.2 (fun r hr => w.other r fun e => by
+    subst e; revert hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) w.rd w.wr (by rw [w.mem]; exact Frame.refl _ _)
+
+theorem VB.sm (H : Ok V) (hbx : t₀.gpr .rbx = S) {δ : Nat} {u u' : State} {r j : Nat} {v : Word} (p : VB S t₀ u ∧ Rdy V δ u)
+    (e : RowSet V u u' r j v) : VB S t₀ u' ∧ Rdy V δ u' :=
+  p.1.step H hbx p.2 (fun _ _ => by rw [e.gpr]) e.rd e.wr e.frame
+
+/-- The rows' words through a change of a register. -/
+theorem vrw {u u' : State} {d : Reg} {v : BitVec 64} (w : Upd u u' d v) (hd : d ∈ vtmp) (r j : Nat) : rw' V u' r j = rw' V u r j := by
+  unfold rw'; rw [w.mem, w.other _ fun e => by subst e; revert hd; decide]
+
+/-- Bytes 8 to 15 of the layer and tree addresses, as the code reads them. -/
+def tree8 (a16 : List Byte) : BitVec 64 :=
+  a16.getD 8 0 ++ a16.getD 9 0 ++ a16.getD 10 0 ++ a16.getD 11 0 ++ a16.getD 12 0 ++ a16.getD 13 0 ++ a16.getD 14 0 ++ a16.getD 15 0
+
+/-- The rows' address, and the first two shared words. -/
+theorem head_ok (H : Ok V) (hbx : t₀.gpr .rbx = S) (hsw : (⟨S, 2 ^ 16⟩ : Region) ∈ t₀.wr) (hS : S.toNat + 2 ^ 16 ≤ 2 ^ 64)
+    (env : X86_64.Env sha2_128s t₀.mem S pkSeed a16) :
+    WP isa (.block V.head) t₀ fun u => (VB S t₀ u ∧ Rdy V (dl S) u) ∧ (∀ g, g ∉ [Reg.rax, .rcx, .rdx, .r8] → u.gpr g = t₀.gpr g) ∧
+      u.gpr .rax = tree8 a16 ∧ rw' V u 23 uW0 = a16.getD 3 0 ++ a16.getD 8 0 ++ a16.getD 9 0 ++ a16.getD 10 0 ∧
+      rw' V u 23 uW1 = a16.getD 11 0 ++ a16.getD 12 0 ++ a16.getD 13 0 ++ a16.getD 14 0 := by
   have hG : 8 ≤ 4 * V.G := by have := rowsLen H; omega_using [this]
   have hw : ∀ k < 8, k < 4 * V.G := fun k hk => Nat.lt_of_lt_of_le hk hG
-  have hS := F.hS
   have ha : ∀ k < 16, t₀.mem (at' S 3312 + BitVec.ofNat 64 k) = a16.getD k 0 := fun k hk =>
-    bytesAt_get (F.env.adrsA 0 (by decide)) hk
+    bytesAt_get (env.adrsA 0 (by decide)) hk
   have hin : ∀ {o n : Nat}, o + n ≤ 2 ^ 16 → ∀ {u : State}, u.wr = t₀.wr → InRegions (u.rd ++ u.wr) (at' S o) n := fun h u e => by
-    rw [e]; exact in_scr' F.hw h
-  unfold Vec.vpro
+    rw [e]; exact in_scr' hsw h
+  unfold Vec.head
   refine wp_mov fun u₁ w₁ => wp_addi fun u₂ w₂ => wp_andi fun u₄ w₄ => ?_
   obtain ⟨δ, hδ, e⟩ := round64 S (by omega_using [hS])
   have eδ : dl S = δ := by
@@ -85,30 +109,23 @@ theorem vpro_ok (H : Ok V) (F : From S sig idx dg π pkSeed a16 t₀) :
     rw [w₄.other r h₁, w₂.other r h₁, w₁.other r h₁]
   have m₄ : u₄.mem = t₀.mem := by rw [w₄.mem, w₂.mem, w₁.mem]
   have r₄ : u₄.wr = t₀.wr := by rw [w₄.wr, w₂.wr, w₁.wr]
-  have b₄ : u₄.gpr .rbx = S := (g₄ _ (by decide)).trans F.bx
+  have b₄ : u₄.gpr .rbx = S := (g₄ _ (by decide)).trans hbx
   have p₄ : VB S t₀ u₄ ∧ Rdy V δ u₄ := by
     refine ⟨⟨fun r hr => g₄ r ?_, by rw [w₄.rd, w₂.rd, w₁.rd], r₄, by rw [m₄]; exact Frame.refl _ _⟩, hδ, ?_, ?_⟩
     · rintro rfl; revert hr; decide
-    · rw [b₄, w₄.gpr, w₂.gpr, w₁.gpr, F.bx]; exact e
+    · rw [b₄, w₄.gpr, w₂.gpr, w₁.gpr, hbx]; exact e
     · rw [b₄, r₄]
-      have := in_scr F.hw (o := 0) (n := 1632) (by decide)
+      have := in_scr hsw (o := 0) (n := 1632) (by decide)
       rwa [show S + BitVec.ofNat 64 0 = S from BitVec.add_zero _] at this
-  have up : ∀ {u u' : State} {d : Reg} {v : BitVec 64}, VB S t₀ u ∧ Rdy V δ u → Upd u u' d v → d ∈ [Reg.rax, .rcx, .rdx, .r11] →
-      VB S t₀ u' ∧ Rdy V δ u' := fun p w hd => p.1.step H F.bx p.2 (fun r hr => w.other r fun e => by
-        subst e; revert hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-        rcases hd with rfl | rfl | rfl | rfl <;> decide) w.rd w.wr (by rw [w.mem]; exact Frame.refl _ _)
-  have sm : ∀ {u u' : State} {r j : Nat} {v : Word}, VB S t₀ u ∧ Rdy V δ u → RowSet V u u' r j v → VB S t₀ u' ∧ Rdy V δ u' :=
-    fun p e => p.1.step H F.bx p.2 (fun _ _ => by rw [e.gpr]) e.rd e.wr e.frame
-  have uw : ∀ {u u' : State} {d : Reg} {v : BitVec 64}, Upd u u' d v → d ∈ [Reg.rax, .rcx, .rdx, .r11] → ∀ r j, rw' V u' r j = rw' V u r j :=
-    fun w hd r j => by unfold rw'; rw [w.mem, w.other _ fun e => by subst e; revert hd; decide]
   refine wp_movm (a := at' S 3320) (by rw [at_off, b₄]; rfl) (hin (by decide) p₄.1.wr) fun u₅ w₅ => ?_
   refine wp_bswap fun u₆ w₆ => ?_
-  have p₆ := up (up p₄ w₅ (by decide)) w₆ (by decide)
-  have b₆ : u₆.gpr .rbx = S := (p₆.1.gpr _ (by decide)).trans F.bx
+  have p₆ := VB.up H hbx (VB.up H hbx p₄ w₅ (by decide)) w₆ (by decide)
+  have b₆ : u₆.gpr .rbx = S := (p₆.1.gpr _ (by decide)).trans hbx
   refine wp_movzx8 (a := at' S 3315) (by rw [at_off, b₆]; rfl) (hin (by decide) p₆.1.wr) fun u₇ w₇ => ?_
   refine wp_shl (by decide) (by decide) fun u₈ w₈ => wp_mov fun u₉ w₉ => wp_shr (by decide) (by decide) fun u₁₀ w₁₀ =>
     wp_or fun u₁₁ w₁₁ => ?_
-  have p₁₁ := up (up (up (up (up p₆ w₇ (by decide)) w₈ (by decide)) w₉ (by decide)) w₁₀ (by decide)) w₁₁ (by decide)
+  have p₁₁ := VB.up H hbx (VB.up H hbx (VB.up H hbx (VB.up H hbx (VB.up H hbx p₆ w₇ (by decide)) w₈ (by decide)) w₉ (by decide)) w₁₀
+    (by decide)) w₁₁ (by decide)
   let f := fun k => a16.getD (8 + k) 0
   have hax : u₆.gpr .rax = f 0 ++ f 1 ++ f 2 ++ f 3 ++ f 4 ++ f 5 ++ f 6 ++ f 7 := by
     rw [w₆.gpr, w₅.gpr, m₄]
@@ -126,33 +143,53 @@ theorem vpro_ok (H : Ok V) (F : From S sig idx dg π pkSeed a16 t₀) :
     rw [w₁₁.other _ (by decide), w₁₀.other _ (by decide), w₉.other _ (by decide), w₈.other _ (by decide), w₇.other _ (by decide)]
   refine wp_rowSet H p₁₁.2 (r := 23) (j := uW0) (by decide) (hw _ (by decide)) fun u₁₂ e₁₂ => ?_
   refine wp_mov fun u₁₃ w₁₃ => wp_shr (by decide) (by decide) fun u₁₄ w₁₄ => ?_
-  have p₁₄ := up (up (sm p₁₁ e₁₂) w₁₃ (by decide)) w₁₄ (by decide)
+  have p₁₄ := VB.up H hbx (VB.up H hbx (VB.sm H hbx p₁₁ e₁₂) w₁₃ (by decide)) w₁₄ (by decide)
   have hdx : (u₁₄.gpr .rdx).setWidth 32 = f 3 ++ f 4 ++ f 5 ++ f 6 := by
     rw [w₁₄.gpr, w₁₃.gpr, e₁₂.gpr, hax₁₁, hax]; exact word1 _ _ _ _ _ _ _ _
-  refine wp_rowSet H p₁₄.2 (r := 23) (j := uW1) (by decide) (hw _ (by decide)) fun u₁₅ e₁₅ => ?_
-  refine wp_shl (by decide) (by decide) fun u₁₆ w₁₆ => ?_
-  have p₁₆ := up (sm p₁₄ e₁₅) w₁₆ (by decide)
-  have hx2 : (u₁₆.gpr .rax).setWidth 32 = f 7 ++ BitVec.ofNat 8 WOTS_HASH ++ (0 : Byte) ++ (0 : Byte) := by
-    rw [w₁₆.gpr, e₁₅.gpr, w₁₄.other _ (by decide), w₁₃.other _ (by decide), e₁₂.gpr, hax₁₁, hax]
-    exact word2' _ _ _ _ _ _ _ _
-  refine wp_rowSet H p₁₆.2 (r := 23) (j := uW2) (by decide) (hw _ (by decide)) fun u₁₇ e₁₇ => ?_
-  refine wp_mov32i fun u₁₈ w₁₈ => ?_
-  have p₁₈ := up (sm p₁₆ e₁₇) w₁₈ (by decide)
-  refine wp_rowSet H p₁₈.2 (r := 23) (j := uPad) (by decide) (hw _ (by decide)) fun u₁₉ e₁₉ => ?_
-  refine wp_mov32i fun u₂₀ w₂₀ => ?_
-  have p₂₀ := up (sm p₁₈ e₁₉) w₂₀ (by decide)
-  refine wp_rowSet H p₂₀.2 (r := 23) (j := uLen) (by decide) (hw _ (by decide)) fun u₂₁ e₂₁ => ?_
-  refine wp_mov32i fun u₂₂ w₂₂ => WP.block_nil ?_
-  have p₂₂ := up (sm p₂₀ e₂₁) w₂₂ (by decide)
-  have R : ∀ k < 8, rw' V u₂₂ 23 k = if k = uLen then 816 else if k = uPad then 0x8000 else
-      if k = uW2 then f 7 ++ BitVec.ofNat 8 WOTS_HASH ++ (0 : Byte) ++ (0 : Byte) else
-      if k = uW1 then f 3 ++ f 4 ++ f 5 ++ f 6 else if k = uW0 then a16.getD 3 0 ++ f 0 ++ f 1 ++ f 2 else rw' V u₁₁ 23 k := fun k hk => by
+  refine wp_rowSet H p₁₄.2 (r := 23) (j := uW1) (by decide) (hw _ (by decide)) fun u₁₅ e₁₅ => WP.block_nil ?_
+  have R : ∀ k < 8, rw' V u₁₅ 23 k = if k = uW1 then f 3 ++ f 4 ++ f 5 ++ f 6 else
+      if k = uW0 then a16.getD 3 0 ++ f 0 ++ f 1 ++ f 2 else rw' V u₁₁ 23 k := fun k hk => by
     have l := hw k hk
     have n : 23 < 24 := by decide
-    rw [uw w₂₂ (by decide), e₂₁.rw' n l, uw w₂₀ (by decide), e₁₉.rw' n l, uw w₁₈ (by decide), e₁₇.rw' n l, uw w₁₆ (by decide),
-      e₁₅.rw' n l, uw w₁₄ (by decide), uw w₁₃ (by decide), e₁₂.rw' n l, w₂₀.gpr, w₁₈.gpr, hx2, hdx, hcx]
+    rw [e₁₅.rw' n l, vrw w₁₄ (by decide), vrw w₁₃ (by decide), e₁₂.rw' n l, hdx, hcx]
+    simp only [true_and]
+  refine ⟨VB.sm H hbx p₁₄ e₁₅, fun g hg => ?_, ?_, R _ (by decide), R _ (by decide)⟩
+  · have h₁ : g ≠ .rax := fun e => hg (by rw [e]; decide)
+    have h₂ : g ≠ .rcx := fun e => hg (by rw [e]; decide)
+    have h₃ : g ≠ .rdx := fun e => hg (by rw [e]; decide)
+    have h₄ : g ≠ .r8 := fun e => hg (by rw [e]; decide)
+    rw [e₁₅.gpr, w₁₄.other g h₃, w₁₃.other g h₃, e₁₂.gpr, w₁₁.other g h₂, w₁₀.other g h₃, w₉.other g h₃, w₈.other g h₂, w₇.other g h₂,
+      w₆.other g h₁, w₅.other g h₁, g₄ g h₄]
+  · rw [e₁₅.gpr, w₁₄.other _ (by decide), w₁₃.other _ (by decide), e₁₂.gpr, hax₁₁, hax]; rfl
+
+theorem vpro_ok (H : Ok V) (F : From S sig idx dg π pkSeed a16 t₀) :
+    WP isa (.block V.vpro) t₀ fun u => GG V S a16 t₀ (dl S) 0 u := by
+  have hG : 8 ≤ 4 * V.G := by have := rowsLen H; omega_using [this]
+  have hw : ∀ k < 8, k < 4 * V.G := fun k hk => Nat.lt_of_lt_of_le hk hG
+  unfold Vec.vpro
+  rw [WP.block_append_iff]
+  refine WP.mono (head_ok H F.bx F.hw F.hS F.env) fun u₁₅ ⟨p₁₅, _, hax, h0, h1⟩ => ?_
+  refine wp_shl (by decide) (by decide) fun u₁₆ w₁₆ => ?_
+  have p₁₆ := VB.up H F.bx p₁₅ w₁₆ (by decide)
+  have hx2 : (u₁₆.gpr .rax).setWidth 32 = a16.getD 15 0 ++ BitVec.ofNat 8 WOTS_HASH ++ (0 : Byte) ++ (0 : Byte) := by
+    rw [w₁₆.gpr, hax]; exact word2' _ _ _ _ _ _ _ _
+  refine wp_rowSet H p₁₆.2 (r := 23) (j := uW2) (by decide) (hw _ (by decide)) fun u₁₇ e₁₇ => ?_
+  refine wp_mov32i fun u₁₈ w₁₈ => ?_
+  have p₁₈ := VB.up H F.bx (VB.sm H F.bx p₁₆ e₁₇) w₁₈ (by decide)
+  refine wp_rowSet H p₁₈.2 (r := 23) (j := uPad) (by decide) (hw _ (by decide)) fun u₁₉ e₁₉ => ?_
+  refine wp_mov32i fun u₂₀ w₂₀ => ?_
+  have p₂₀ := VB.up H F.bx (VB.sm H F.bx p₁₈ e₁₉) w₂₀ (by decide)
+  refine wp_rowSet H p₂₀.2 (r := 23) (j := uLen) (by decide) (hw _ (by decide)) fun u₂₁ e₂₁ => ?_
+  refine wp_mov32i fun u₂₂ w₂₂ => WP.block_nil ?_
+  have p₂₂ := VB.up H F.bx (VB.sm H F.bx p₂₀ e₂₁) w₂₂ (by decide)
+  have R : ∀ k < 8, rw' V u₂₂ 23 k = if k = uLen then 816 else if k = uPad then 0x8000 else
+      if k = uW2 then a16.getD 15 0 ++ BitVec.ofNat 8 WOTS_HASH ++ (0 : Byte) ++ (0 : Byte) else rw' V u₁₅ 23 k := fun k hk => by
+    have l := hw k hk
+    have n : 23 < 24 := by decide
+    rw [vrw w₂₂ (by decide), e₂₁.rw' n l, vrw w₂₀ (by decide), e₁₉.rw' n l, vrw w₁₈ (by decide), e₁₇.rw' n l, vrw w₁₆ (by decide),
+      w₂₀.gpr, w₁₈.gpr, hx2]
     simp only [true_and, trunc_id]
-  exact ⟨p₂₂.1, p₂₂.2, ⟨R _ (by decide), R _ (by decide), R _ (by decide), R _ (by decide), R _ (by decide)⟩, w₂₂.gpr⟩
+  exact ⟨p₂₂.1, p₂₂.2, ⟨(R _ (by decide)).trans h0, (R _ (by decide)).trans h1, R _ (by decide), R _ (by decide), R _ (by decide)⟩, w₂₂.gpr⟩
 
 /-! ## A lane -/
 
