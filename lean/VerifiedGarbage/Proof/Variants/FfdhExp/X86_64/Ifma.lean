@@ -3,6 +3,9 @@ module
 public import VerifiedGarbage.Proof.Ffdh.X86_64.ExpImpl
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.Lit
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Ffdh.X86_64.Ifma.CT
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
@@ -102,11 +105,21 @@ theorem lok {sp sl : Nat} (hs : ExpSlots sp sl) :
   obtain ⟨rfl, rfl⟩ := hs
   exact ⟨lok2048X, lok3072X, lok4096X⟩
 
+/-- The vector code of each layout, by the names that have literals. -/
+def vec2048C : Prog isa := VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay2048
+def vec3072C : Prog isa := VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay3072
+def vec4096C : Prog isa := VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay4096
+
+materialize_code vec2048C
+materialize_code vec3072C
+materialize_code vec4096C
+
 /-- Each layout's vector code calls only its multiplication, which can be
 inlined (`Code.InlineOk`). -/
 theorem vecs_ok : (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay2048).InlineOk = true ∧
     (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay3072).InlineOk = true ∧
     (VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay4096).InlineOk = true := by
+  change vec2048C.InlineOk = true ∧ vec3072C.InlineOk = true ∧ vec4096C.InlineOk = true
   lit_decide
 
 /-- `vecC` inlines to `vec`. -/
@@ -271,6 +284,10 @@ private theorem ifma_fill (mul : Nat → Nat → Nat → Prog isa) (k : Nat)
 
 private theorem ifma_stubX : (VG.Impl.Ffdh.X86_64.Ifma.codeC stubMM sX sXl).all
     (fun a => X86_64.Scrub.stubCalleeG a Impl.Scrub.X86_64.VecLevel.evex.level (fun _ => 8) 8) = true := by
+  unfold VG.Impl.Ffdh.X86_64.Ifma.codeC VG.Impl.Ffdh.X86_64.Ifma.expC
+  rw [show VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay2048 = vec2048C from rfl,
+    show VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay3072 = vec3072C from rfl,
+    show VG.Impl.Ffdh.X86_64.Ifma.vecC PubIfma.pay4096 = vec4096C from rfl]
   lit_decide
 
 theorem ifma_side (mul : Nat → Nat → Nat → Prog isa) (k : Nat) (hk : Impl.Scrub.X86_64.VecLevel.evex.level ≤ k)

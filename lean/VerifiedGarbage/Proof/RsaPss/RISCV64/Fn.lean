@@ -1218,7 +1218,7 @@ theorem signPrecomputed_side :
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := Proof.MdHashTable.RISCV64.fnsOf_side
   have hf := sign_fill h1 h2 h3 h4 h5
-  rw [scrubSide, show noFp (Impl.RsaPss.RISCV64.Sign.signP (fnsOf vars) (fns3 vars)) = true from hf.noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
+  rw [scrubSide_eq, show noFp (Impl.RsaPss.RISCV64.Sign.signP (fnsOf vars) (fns3 vars)) = true from hf.noFp (Bool.and_eq_true_iff.mp stub_noFp).2, Bool.and_true]
   lit_decide
 
 /-- What the cleanup needs of verification in its frame, which saves a frame record. -/

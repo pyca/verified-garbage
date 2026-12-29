@@ -58,7 +58,8 @@ theorem verify_scrubbed (hL : Weierstrass.Law Spec.P192.curve) :
       (Spec.Ecdsa.P192.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.Ecdsa.P192.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p192Comb.combConsts) n)
-    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (Proof.EcKey.verifyHash_local _ _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.P192.p192W_length (by decide)))
     (hN := rfl) <|
     verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi)
       { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false

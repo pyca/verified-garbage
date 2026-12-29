@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.X86.BrainpoolP512r1.Comb
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -43,7 +44,8 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
     VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeyBrainpoolP512r1
       (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.brainpoolp512r1Comb.combConsts) (28 + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.brainpoolp512r1Comb.combConsts) n)
-    (Proof.EcKey.publicKey_local _ _) (by x86_frame_sat) <|
+    (Proof.EcKey.publicKey_local _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.BrainpoolP512r1.brainpoolp512r1W_length (by decide))) <|
     verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi)
       { code := Impl.EcKey.X86.publicKeyBrainpoolP512r1
         verified := Proof.EcKey.X86.BrainpoolP512r1.pk_verified hL

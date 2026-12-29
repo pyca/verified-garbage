@@ -19,6 +19,7 @@ public import VerifiedGarbage.Impl.MlDsa.RISCV64.Deterministic
 public import VerifiedGarbage.Proof.MlDsa.Deterministic
 public import VerifiedGarbage.Spec.MlDsa.PkTr
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
+import VerifiedGarbage.Proof.Sha3.RISCV64.Lit
 import VerifiedGarbage.Proof.Framework.PublicOut
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.MlDsa.RISCV64.Deterministic

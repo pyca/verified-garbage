@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.ChaCha20.Local
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Shared
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.OpenTo
 public import VerifiedGarbage.Proof.ChaCha20Poly1305.X86_64.Gather.Instance
@@ -153,39 +154,21 @@ its contract is local on entry, and satisfiable at the bytes more it then
 uses. -/
 
 theorem seal_entryLocal :
-    LocalContract abi Spec.ChaCha20Poly1305.sealSig fun n => Spec.ChaCha20Poly1305.sealApi.contract abi n := by
-  unfold Spec.ChaCha20Poly1305.sealApi Api.contract
-  dsimp only
-  unfold Spec.ChaCha20Poly1305.sealContract Spec.ChaCha20Poly1305.sealPost
-  entry_local [Spec.ChaCha20Poly1305.sealSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
-    List.length_range]
+    LocalContract abi Spec.ChaCha20Poly1305.sealSig fun n => Spec.ChaCha20Poly1305.sealApi.contract abi n :=
+  Proof.ChaCha20.seal_local abi
 
 theorem open_entryLocal :
-    LocalContract abi Spec.ChaCha20Poly1305.openSig fun n => Spec.ChaCha20Poly1305.openZeroApi.contract abi n := by
-  unfold Spec.ChaCha20Poly1305.openZeroApi Api.contract
-  dsimp only
-  unfold Spec.ChaCha20Poly1305.openZeroContract Spec.ChaCha20Poly1305.openZeroPost Spec.ChaCha20Poly1305.openLeak
-  entry_local [Spec.ChaCha20Poly1305.openSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
-    List.length_range]
+    LocalContract abi Spec.ChaCha20Poly1305.openSig fun n => Spec.ChaCha20Poly1305.openZeroApi.contract abi n :=
+  Proof.ChaCha20.openZero_local abi
 
 theorem openTo_entryLocal :
-    LocalContract abi Spec.ChaCha20Poly1305.openToSig fun n => Spec.ChaCha20Poly1305.openToApi.contract abi n := by
-  unfold Spec.ChaCha20Poly1305.openToApi Api.contract
-  dsimp only
-  unfold Spec.ChaCha20Poly1305.openToContract Spec.ChaCha20Poly1305.openToPre Spec.ChaCha20Poly1305.openToPost
-    Spec.ChaCha20Poly1305.openToLeak
-  entry_local [Spec.ChaCha20Poly1305.openToSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
-    List.length_range]
+    LocalContract abi Spec.ChaCha20Poly1305.openToSig fun n => Spec.ChaCha20Poly1305.openToApi.contract abi n :=
+  Proof.ChaCha20.openTo_local abi
 
 theorem gather_entryLocal :
     LocalContract abi Spec.ChaCha20Poly1305.sealGatherSig fun n =>
-      Spec.ChaCha20Poly1305.sealGatherApi.contract abi n := by
-  unfold Spec.ChaCha20Poly1305.sealGatherApi Api.contract
-  dsimp only
-  unfold Spec.ChaCha20Poly1305.sealGatherContract Spec.ChaCha20Poly1305.sealGatherPre
-    Spec.ChaCha20Poly1305.sealGatherPost
-  entry_local [Spec.ChaCha20Poly1305.sealGatherSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
-    List.length_range]
+      Spec.ChaCha20Poly1305.sealGatherApi.contract abi n :=
+  Proof.ChaCha20.sealGather_local abi
 
 theorem seal_sat1800 : ∃ s, (Spec.ChaCha20Poly1305.sealApi.contract abi (1768 + 8 + 8 + 16)).pre s := by
   implies_sat [Spec.ChaCha20Poly1305.sealApi, Api.contract, Spec.ChaCha20Poly1305.sealContract,

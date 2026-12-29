@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
+public import VerifiedGarbage.Proof.Framework.CodeWalk
+public import VerifiedGarbage.Proof.Framework.InlineMatch
 public import VerifiedGarbage.TCB.Registration
 
 /-!
@@ -100,19 +102,89 @@ theorem scrubSel_noFp {rb : Nat} {fs : List (Nat × List (Nat × Nat))} {c : Pro
   simp only [scrubSel, scrubSelBodyL, scrubTailSelL, Code.all, h, h2, retFix_noFp, Bool.and_true, Bool.true_and]
   rfl
 
+/-! ## What the kernel evaluates of the code -/
+
+/-- `r` is not `s0`. -/
+def notS0 : Reg → Bool
+  | .s0 => false
+  | _ => true
+
+/-- `fpFree`, with one match. -/
+def fpFreeFn : Instr → Bool
+  | .add d .. | .sub d .. | .addw d .. | .subw d .. | .sltu d .. | .mul d .. | .mulhu d ..
+  | .logic _ d .. | .addi d ..
+  | .addiw d .. | .logicImm _ d .. | .li d _ | .lui d _ | .shift _ _ d .. | .shiftReg _ _ d ..
+  | .load _ d ..
+  | .pop d | .addSp d _ | .lla d _ | .allocDyn _ d _ | .popRa d | .pushRa d => notS0 d
+  | .store .. | .push _ | .alloc _ | .free _ | .freeDyn | .jalr _ | .align _ => true
+
+/-- `fpFreeFn`, with its cases closed (`inline_match%`). -/
+def fpFreeK : Instr → Bool := inline_match% VG.RISCV64.Scrub.fpFreeFn
+
+theorem notS0_eq (r : Reg) : notS0 r = (some r != some Reg.s0) := by cases r <;> rfl
+
+theorem fpFreeK_eq (i : Instr) : fpFreeK i = fpFree i := by
+  cases i
+  case pushRa r => cases r <;> rfl
+  all_goals first | rfl | exact (notS0_eq _).trans (Bool.and_true _).symm
+
+theorem all_eq (c : Prog isa) : c.allInstrs fpFreeK = noFp c := by
+  rw [show fpFreeK = fpFree from funext fpFreeK_eq, noFp]
+  induction c with
+  | block is =>
+    induction is with
+    | nil => rfl
+    | cons i is ih => exact congrArg (fpFree i && ·) ih
+  | seq a b iha ihb | ite _ a b iha ihb => rw [Code.allInstrs, Code.all, iha, ihb]
+  | loop b _ ih | call _ b ih => exact ih
+  | frame i b j ih => rw [Code.allInstrs, Code.all, ih]
+  | icall i _ a b iha ihb => rw [Code.allInstrs, Code.all, iha, ihb]
+
+theorem inames_walk (c : Prog isa) : CodeWalk.inames c = inames c := by
+  induction c with
+  | block => rfl
+  | seq a b iha ihb | ite _ a b iha ihb => rw [CodeWalk.inames, inames, iha, ihb]
+  | loop b _ ih | call _ b ih | frame _ b _ ih => exact ih
+  | icall _ _ a b iha ihb => rw [CodeWalk.inames, inames, iha, ihb]
+
+/-- `Code.riscv64Depth`. Only the kernel evaluates it. -/
+noncomputable def depthK (c : Prog isa) : Nat := CodeWalk.depth Instr.frameBytes 0 c
+
+theorem depthK_eq (c : Prog isa) : depthK c = c.riscv64Depth := by
+  unfold depthK
+  induction c with
+  | block => rfl
+  | seq a b iha ihb => rw [CodeWalk.depth_seq, Code.riscv64Depth, iha, ihb]
+  | ite _ a b iha ihb => rw [CodeWalk.depth_ite, Code.riscv64Depth, iha, ihb]
+  | icall _ _ a b iha ihb => rw [CodeWalk.depth_icall, Code.riscv64Depth, iha, ihb, Nat.add_zero]
+  | loop b _ ih => exact ih
+  | call _ b ih => rw [CodeWalk.depth_call, Code.riscv64Depth, ih, Nat.add_zero]
+  | frame i b _ ih => rw [CodeWalk.depth_frame, Code.riscv64Depth, ih]
+
 /-- What `verifiedScrubbedAll` needs of code `c` scrubbed over `stack` bytes,
 with the tables `ts` and a result of `rb` bits: its frames use at most
 `stack` bytes, a multiple of 16 below `2 ^ 64`; it calls indirectly only
-the functions of its tables; the result has at most 64 bits. -/
-def scrubSide (c : Prog isa) (stack rb : Nat) (ts : List (String × List FnTable)) : Bool :=
-  decide (c.riscv64Depth ≤ stack) && decide (stack < 2 ^ 64) && stack % 16 == 0 && tablesCall c ts &&
-    decide (rb ≤ 64) && noFp c
+the functions of its tables; the result has at most 64 bits
+(`scrubSide_eq`). The kernel walks the code once for its instructions and
+its indirect calls. -/
+noncomputable def scrubSide (c : Prog isa) (stack rb : Nat) (ts : List (String × List FnTable)) : Bool :=
+  Nat.ble (depthK c) stack && decide (stack < 2 ^ 64) && stack % 16 == 0 &&
+    CodeWalk.sideAll fpFreeK (tableFns ts) c && decide (rb ≤ 64)
+
+theorem scrubSide_eq (c : Prog isa) (stack rb : Nat) (ts : List (String × List FnTable)) :
+    scrubSide c stack rb ts =
+      (decide (c.riscv64Depth ≤ stack) && decide (stack < 2 ^ 64) && stack % 16 == 0 && tablesCall c ts &&
+        decide (rb ≤ 64) && noFp c) := by
+  rw [scrubSide, depthK_eq, CodeWalk.sideAll_eq, all_eq, inames_walk, tablesCall,
+    show Nat.ble c.riscv64Depth stack = decide (c.riscv64Depth ≤ stack) from by
+      rw [Bool.eq_iff_iff, Nat.ble_eq, decide_eq_true_eq]]
+  ac_rfl
 
 theorem of_scrubSide {c : Prog isa} {stack rb : Nat} {ts : List (String × List FnTable)}
     (h : scrubSide c stack rb ts = true) :
     c.riscv64Depth ≤ stack ∧ stack < 2 ^ 64 ∧ stack % 16 = 0 ∧ tablesCall c ts = true ∧ rb ≤ 64 ∧
       noFp c = true := by
-  simp only [scrubSide, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  simp only [scrubSide_eq, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   exact ⟨h.1.1.1.1.1, h.1.1.1.1.2, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
 
 /-! ## The cleanup as part of the code

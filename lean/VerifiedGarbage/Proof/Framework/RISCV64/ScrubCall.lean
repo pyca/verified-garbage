@@ -257,7 +257,7 @@ theorem scrubSide_of_fill {n m W rb : Nat} {N : List String} {ts₀ ts : List (S
     rcases hf.inames_sub f hf' with h | h
     · exact h₀ f (ht f h)
     · exact hN f h
-  simp only [scrubSide, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  simp only [scrubSide_eq, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
   exact ⟨⟨⟨⟨⟨by omega, hW.2.1⟩, hW.2.2⟩, ht'⟩, hrb⟩, hf.noFp hfp⟩
 
 /-- Proves `Fill n N a b` of a function's code with a stub (`a`) and with

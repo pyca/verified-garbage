@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlKem.RISCV64.CallWipe
 public import VerifiedGarbage.Proof.MlKem.RISCV64.CheckEk
 public import VerifiedGarbage.Proof.MlKem1024.RISCV64.CheckEk
 public import VerifiedGarbage.Proof.MlKem.MatrixWiden
+import VerifiedGarbage.Proof.Sha3.RISCV64.Lit
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 import VerifiedGarbage.Proof.Framework.RISCV64.WidenArg
 import VerifiedGarbage.Proof.Framework.Contract

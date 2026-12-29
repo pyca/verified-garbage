@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ffdh.VettedTableFacts
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.Fn
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.KeyGeneration.Init
 public import VerifiedGarbage.Proof.Ffdh.PPC64LE.Cached.PcCT
@@ -643,7 +644,8 @@ theorem checkDomain_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkDomainOut 0 Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)
     (by exact sides.2.1)
-    (hsat := by ppc_frame_sat [0, 128, 64, 0, 2048] using
+    (hsat := by ppc_frame_sat [0, 128, 64, 0, 2048]
+                  tables (tablesOk_one VG.Proof.Ffdh.VettedTableFacts.tableWords_length (by decide)) using
                   ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 /-- `vg_ffdh_exchange` as emitted (`Impl.Ffdh.PPC64LE.Fn.exchange`) meets its

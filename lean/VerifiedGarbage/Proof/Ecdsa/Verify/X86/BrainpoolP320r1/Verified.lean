@@ -395,7 +395,8 @@ theorem verify_scrubbed (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
       (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (X86.abi.withConsts brainpoolp320r1Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes + 32)) 32 :=
   X86.Scrub.framedWipedOf (K := fun n => Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (X86.abi.withConsts brainpoolp320r1Comb.combConsts) n)
-    (Proof.EcKey.verifyHash_local _ _ _) (by x86_frame_sat)
+    (Proof.EcKey.verifyHash_local _ _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.BrainpoolP320r1.brainpoolp320r1W_length (by decide)))
     (hN := rfl) <|
     X86.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP320r1.verifyHashApi)
       { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false

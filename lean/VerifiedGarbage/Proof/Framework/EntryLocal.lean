@@ -78,9 +78,10 @@ theorem ite_ctx {α : Sort _} {c c' : Prop} {d : Decidable c} {d' : Decidable c'
   · exact h₁ (by assumption)
   · exact h₂ (by assumption)
 
-theorem option_ctx {α : Type _} {β : Sort _} {d d' : Option α} {f f' : α → β} {z z' : β} (h : d = d')
-    (h₁ : ∀ x, d = some x → f x = f' x) (h₂ : d = none → z = z') :
-    @Option.casesOn α (fun _ => β) d z f = @Option.casesOn α (fun _ => β) d' z' f' := by
+/-- A match on an optional value, as a function `G` of it: the kernel would evaluate `d` to
+compare one match on it with another. -/
+theorem option_ctx {α : Type _} {β : Sort _} {G G' : Option α → β} {d d' : Option α} (h : d = d')
+    (h₁ : ∀ x, d = some x → G (some x) = G' (some x)) (h₂ : d = none → G none = G' none) : G d = G' d' := by
   subst h
   cases d with
   | none => exact h₂ rfl
@@ -517,18 +518,30 @@ partial def go (c : Ctx) (e : Expr) : StateRefT (Array MVarId) MetaM Expr := do
         -- Not of a pattern that looks into the value.
         if let .forallE _ α' β _ ← whnf (← inferType f) then if !β.isForall && (← isDefEq α α') then
           let z' ← if (← whnf (← inferType z)).isForall then pure (mkApp z (mkConst ``Unit.unit)).headBeta else pure z
+          let G ← withLocalDecl `o .default (← inferType d) fun o => do
+            mkLambdaFVars #[o] { app with discrs := #[o] }.toExpr
+          let case (o pf : Expr) : MetaM Expr := do mkExpectedTypeHint pf (← mkEq (mkApp G o) (mkApp (sub G) o))
           let h ← go c d
           let h₁ ← withLocalDecl `x .default α fun x => do
             withLocalDecl `hx .default (← mkEq d (← mkAppM ``Option.some #[x])) fun hx => do
-              mkLambdaFVars #[x, hx] (← go c (mkApp f x).headBeta)
+              mkLambdaFVars #[x, hx] (← case (← mkAppM ``Option.some #[x]) (← go c (mkApp f x).headBeta))
           let h₂ ← withLocalDecl `hx .default (← mkEq d (← mkAppOptM ``Option.none #[α])) fun hx => do
-            mkLambdaFVars #[hx] (← go c z')
-          let args := #[α, ← inferType e, d, sub d, f, sub f, z', sub z', h, h₁, h₂]
+            mkLambdaFVars #[hx] (← case (← mkAppOptM ``Option.none #[α]) (← go c z'))
+          let args := #[α, ← inferType e, G, sub G, d, sub d, h, h₁, h₂]
           return ← hint (← mkAppOptM ``option_ctx (args.map some))
   if hasMemArg c e || e.getAppFn.isLambda then
     if e.getAppFn.isLambda then return ← hint (← go c e.headBeta)
     let some e' ← unfoldDefinition? e | throwError "entry_local: cannot unfold {e}"
-    return ← hint (← go c e'.headBeta)
+    let e' := e'.headBeta
+    let pf ← go c e'
+    -- The kernel would evaluate what a match is of to compare it with `e`: it compares the function with its value.
+    if (← matchMatcherApp? e').isSome then if let .const n us := e.getAppFn then
+      let v ← instantiateValueLevelParams (← getConstInfo n) us
+      let u ← withLocalDeclD `f (← inferType e.getAppFn) fun f => do
+        mkCongrArg (← mkLambdaFVars #[f] (mkAppN f args)) (← mkExpectedTypeHint (← mkEqRefl v) (← mkEq e.getAppFn v))
+      let u ← mkExpectedTypeHint u (← mkEq e e')
+      return ← mkEqTrans u (← mkEqTrans pf (← mkEqSymm (sub u)))
+    return ← hint pf
   -- The arguments that read the memory, one at a time.
   let mut cur := e.getAppFn
   let mut pf ← mkEqRefl cur
@@ -600,12 +613,28 @@ elab "mem_local" "[" ids:ident,* "]" m:ident m':ident hb:ident : tactic => withM
     | none => match t with
       | .forallE _ l _ _ => pure (false, l)
       | _ => throwError "mem_local: {t}"
-  let (l, les) ← (applyArgs l).run #[]
+  -- The contract's function is a variable while the kernel follows its arguments.
+  let applied (l : Expr) : MetaM (Expr × Array Expr × Option Expr) := do
+    unless l.isAppOf ``Curry.apply do return (l, #[], none)
+    let args := l.getAppArgs
+    withLocalDeclD `p (← inferType args[2]!) fun p => do
+      let a := mkAppN l.getAppFn (args.set! 2 p)
+      let (b, les) ← (applyArgs a).run #[]
+      if b == a || les.any (·.containsFVar p.fvarId!) then
+        let (l, les) ← (applyArgs l).run #[]
+        return (l, les, none)
+      let pf ← mkLambdaFVars #[p] (← mkExpectedTypeHint (← mkEqRefl a) (← mkEq a b))
+      let l' := (b.replaceFVar p args[2]!).headBeta
+      return (l', les, some (← mkExpectedTypeHint (mkApp pf args[2]!) (← mkEq l l')))
+  let (l, les, eq?) ← applied l
   let mut fs := #[]
   for h in les do fs := fs.push { userName := `hle, type := ← inferType h, value := h }
   let (_, g) ← g.assertHypotheses fs
   g.withContext do
   let (pf, gs) ← (go c l).run #[]
+  let pf ← match eq? with
+    | some e => mkEqTrans e (← mkEqTrans pf (← mkEqSymm (e.replaceFVar c.m c.m')))
+    | none => pure pf
   g.assign (← mkExpectedTypeHint (← if isEq then pure pf else mkAppM ``Eq.mp #[pf]) t)
   replaceMainGoal gs.toList
 

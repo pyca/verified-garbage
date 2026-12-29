@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ffdh.VettedTableFacts
 public import VerifiedGarbage.Impl.Ffdh.RISCV64
 public import VerifiedGarbage.Impl.Ffdh.RISCV64.Cached
 public import VerifiedGarbage.Impl.Ffdh.RISCV64.CachedSearch
@@ -1879,7 +1880,8 @@ theorem checkDomain_scrubbed :
       verified := Proof.Ffdh.RISCV64.VettedValidation.verified
       consts := Impl.Ffdh.RISCV64.VettedValidation.tableConsts }
     (checkDomainOut 0 Impl.Ffdh.RISCV64.VettedValidation.tableConsts) (by exact sides.2.2.2.1)
-    (hsat := by frame_sat [0, 128, 64, 0, 2048] using
+    (hsat := by frame_sat [0, 128, 64, 0, 2048]
+                  tables (tablesOk_one VG.Proof.Ffdh.VettedTableFacts.tableWords_length (by decide)) using
                   ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 theorem exchange_scrubbed :

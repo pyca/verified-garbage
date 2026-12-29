@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.X86.Secp256k1.Comb
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -43,7 +44,8 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Wei
     VerifiedScrubbed target Impl.EcKey.X86.Fn.publicKeySecp256k1
       (Spec.EcKey.Secp256k1.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.secp256k1Comb.combConsts) (24 + 32)) 32 :=
   framedWipedOf (K := fun n => Spec.EcKey.Secp256k1.inst.publicKeyContract (X86.abi.withConsts Impl.Ecdsa.X86.secp256k1Comb.combConsts) n)
-    (Proof.EcKey.publicKey_local _ _) (by x86_frame_sat) <|
+    (Proof.EcKey.publicKey_local _ _)
+    (by x86_frame_sat tables (tablesOk_one Proof.Ecdsa.X86.Secp256k1.secp256k1W_length (by decide))) <|
     verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi)
       { code := Impl.EcKey.X86.publicKeySecp256k1
         verified := Proof.EcKey.X86.Secp256k1.pk_verified hL hI

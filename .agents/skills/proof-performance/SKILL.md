@@ -98,7 +98,12 @@ profile blames: the kernel ("What the kernel evaluates") or elaboration
   compares two forms of it. Rewrite regions with `Abi.constRegions_cons`, never
   by unfolding `Abi.constRegions`; state a table's facts with the `ConstsOk`
   lemmas, whose words are a variable; write its size as a literal in anything
-  the kernel unfolds; and prove its shape once, not on each target.
+  the kernel unfolds; give a contract's
+  satisfiability proof the table's length (`frame_sat tables …`); and prove its
+  shape once, not on each target.
+* **Matching on a value that is a computation** (a decryption's result): to
+  compare two such matches the kernel runs the computation. Prove it of a
+  variable, then put the value in.
 * **Contracts with stack arguments:** give `sig_pre`, `sig_post` and `sig_pub`
   the definitions `List.range` and `List.range.loop`, so that they evaluate the
   contract in one step rather than stop halfway.
