@@ -500,39 +500,39 @@ theorem convert_ok (wide : Bool) (hp : CPre len s) : WP isa (convert len wide) s
 
 /-! ## The contracts, by register -/
 
-variable (I : Spec.Ecdsa.Instance)
+variable (I : Spec.Ecdsa.Instance) (W : Nat)
 
 /-- The regions of `hashed`'s arguments. -/
 structure IPre (st : Nat) (s : State) : Prop where
   stk : st = 0 ∨ st ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x0, 2 * I.curve.len + 1⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩, ⟨s.gpr .x3, 2 * I.curve.len⟩]
-  wr : s.wr = [⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩, ⟨s.gpr .x5, 80⟩]
-  d04 : (⟨s.gpr .x0, 2 * I.curve.len + 1⟩ : Region).Disjoint ⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩
+  wr : s.wr = [⟨s.gpr .x4, W * 8⟩, ⟨s.gpr .x5, 80⟩]
+  d04 : (⟨s.gpr .x0, 2 * I.curve.len + 1⟩ : Region).Disjoint ⟨s.gpr .x4, W * 8⟩
   d05 : (⟨s.gpr .x0, 2 * I.curve.len + 1⟩ : Region).Disjoint ⟨s.gpr .x5, 80⟩
-  d14 : (⟨s.gpr .x1, (s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩
+  d14 : (⟨s.gpr .x1, (s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x4, W * 8⟩
   d15 : (⟨s.gpr .x1, (s.gpr .x2).toNat⟩ : Region).Disjoint ⟨s.gpr .x5, 80⟩
-  d34 : (⟨s.gpr .x3, 2 * I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩
+  d34 : (⟨s.gpr .x3, 2 * I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x4, W * 8⟩
   d35 : (⟨s.gpr .x3, 2 * I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x5, 80⟩
-  d45 : (⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩ : Region).Disjoint ⟨s.gpr .x5, 80⟩
+  d45 : (⟨s.gpr .x4, W * 8⟩ : Region).Disjoint ⟨s.gpr .x5, 80⟩
   below : ∀ r ∈ stackBelow s.sp st,
     r.Disjoint ⟨s.gpr .x0, 2 * I.curve.len + 1⟩ ∧ r.Disjoint ⟨s.gpr .x1, (s.gpr .x2).toNat⟩ ∧
-      r.Disjoint ⟨s.gpr .x3, 2 * I.curve.len⟩ ∧ r.Disjoint ⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩ ∧
+      r.Disjoint ⟨s.gpr .x3, 2 * I.curve.len⟩ ∧ r.Disjoint ⟨s.gpr .x4, W * 8⟩ ∧
       r.Disjoint ⟨s.gpr .x5, 80⟩
   f0 : (s.gpr .x0).toNat + (2 * I.curve.len + 1) ≤ 2 ^ 64
   f1 : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   f3 : (s.gpr .x3).toNat + 2 * I.curve.len ≤ 2 ^ 64
-  f4 : (s.gpr .x4).toNat + Spec.Ecdsa.scratchWords * 8 ≤ 2 ^ 64
+  f4 : (s.gpr .x4).toNat + W * 8 ≤ 2 ^ 64
   f5 : (s.gpr .x5).toNat + 80 ≤ 2 ^ 64
 
 /-- `verifyHashContract`'s postcondition. -/
-abbrev hPost : I.verifyHashSig.Post abi.ptrBits := fun pk digest digestLen sig _scratch m _m' r =>
+abbrev hPost : (I.verifyHashSig W).Post abi.ptrBits := fun pk digest digestLen sig _scratch m _m' r =>
   r = if Spec.Ecdsa.verify I.curve (Spec.Ecdsa.bytesAt m pk (2 * I.curve.len + 1))
       (Spec.Ecdsa.hashToInt I.curve (Spec.Ecdsa.bytesAt m digest digestLen.toNat))
       (Spec.Ecdsa.bytesAt m sig (2 * I.curve.len))
     then 1 else 0
 
 /-- `verifyHashContract`'s leak. -/
-abbrev hLeak : Curry (I.verifyHashSig.words abi.ptrBits) (Mem → List Nat) :=
+abbrev hLeak : Curry ((I.verifyHashSig W).words abi.ptrBits) (Mem → List Nat) :=
   fun pk digest digestLen sig _scratch m =>
     (Spec.Ecdsa.bytesAt m pk (2 * I.curve.len + 1) ++ Spec.Ecdsa.bytesAt m digest digestLen.toNat ++
       Spec.Ecdsa.bytesAt m sig (2 * I.curve.len)).map (·.toNat)
@@ -542,17 +542,17 @@ abbrev hLeak : Curry (I.verifyHashSig.words abi.ptrBits) (Mem → List Nat) :=
 structure KPre (st : Nat) (s : State) : Prop where
   stk : st = 0 ∨ st ≤ s.sp.toNat
   rd : s.rd = [⟨s.gpr .x0, 2 * I.curve.len + 1⟩, ⟨s.gpr .x1, I.curve.len⟩, ⟨s.gpr .x2, 2 * I.curve.len⟩]
-  wr : s.wr = [⟨s.gpr .x3, Spec.Ecdsa.scratchWords * 8⟩]
-  d03 : (⟨s.gpr .x0, 2 * I.curve.len + 1⟩ : Region).Disjoint ⟨s.gpr .x3, Spec.Ecdsa.scratchWords * 8⟩
-  d13 : (⟨s.gpr .x1, I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x3, Spec.Ecdsa.scratchWords * 8⟩
-  d23 : (⟨s.gpr .x2, 2 * I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x3, Spec.Ecdsa.scratchWords * 8⟩
+  wr : s.wr = [⟨s.gpr .x3, W * 8⟩]
+  d03 : (⟨s.gpr .x0, 2 * I.curve.len + 1⟩ : Region).Disjoint ⟨s.gpr .x3, W * 8⟩
+  d13 : (⟨s.gpr .x1, I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x3, W * 8⟩
+  d23 : (⟨s.gpr .x2, 2 * I.curve.len⟩ : Region).Disjoint ⟨s.gpr .x3, W * 8⟩
   below : ∀ r ∈ stackBelow s.sp st,
     r.Disjoint ⟨s.gpr .x0, 2 * I.curve.len + 1⟩ ∧ r.Disjoint ⟨s.gpr .x1, I.curve.len⟩ ∧
-      r.Disjoint ⟨s.gpr .x2, 2 * I.curve.len⟩ ∧ r.Disjoint ⟨s.gpr .x3, Spec.Ecdsa.scratchWords * 8⟩
+      r.Disjoint ⟨s.gpr .x2, 2 * I.curve.len⟩ ∧ r.Disjoint ⟨s.gpr .x3, W * 8⟩
   f0 : (s.gpr .x0).toNat + (2 * I.curve.len + 1) ≤ 2 ^ 64
   f1 : (s.gpr .x1).toNat + I.curve.len ≤ 2 ^ 64
   f2 : (s.gpr .x2).toNat + 2 * I.curve.len ≤ 2 ^ 64
-  f3 : (s.gpr .x3).toNat + Spec.Ecdsa.scratchWords * 8 ≤ 2 ^ 64
+  f3 : (s.gpr .x3).toNat + W * 8 ≤ 2 ^ 64
 
 /-- The key's bytes, at `x0`. -/
 abbrev pkB (s : State) : List Byte := Spec.Ecdsa.bytesAt s.mem (s.gpr .x0) (2 * I.curve.len + 1)
@@ -564,7 +564,7 @@ abbrev vres (m : Mem) (pk : Addr) (e : Nat) (sg : Addr) : BitVec 32 :=
 
 /-- `hashed`'s contract, by register, with the tables `K`. -/
 def hashR (K : List (String × List (BitVec 64))) (st : Nat) : Contract isa where
-  pre s := IPre I st (stripConsts K s) ∧ ConstsOk K st s
+  pre s := IPre I W st (stripConsts K s) ∧ ConstsOk K st s
   post s s' := (s'.gpr .x0).setWidth 32 =
     vres I s.mem (s.gpr .x0) (Spec.Ecdsa.hashToInt I.curve (hashOf s)) (s.gpr .x3)
   pub s₁ s₂ := s₁.sp = s₂.sp ∧ s₁.dit = s₂.dit ∧ s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧
@@ -576,7 +576,7 @@ def hashR (K : List (String × List (BitVec 64))) (st : Nat) : Contract isa wher
 
 /-- The contract of the verification that takes the `len` bytes, by register. -/
 def coreR (K : List (String × List (BitVec 64))) (st : Nat) : Contract isa where
-  pre s := KPre I st (stripConsts K s) ∧ ConstsOk K st s
+  pre s := KPre I W st (stripConsts K s) ∧ ConstsOk K st s
   post s s' := (s'.gpr .x0).setWidth 32 =
     vres I s.mem (s.gpr .x0)
       (Spec.Ecdsa.hashToInt I.curve (Spec.Ecdsa.bytesAt s.mem (s.gpr .x1) I.curve.len)) (s.gpr .x2)
@@ -632,12 +632,12 @@ abbrev rdV (K : List (String × List (BitVec 64))) (s : State) : List Region :=
   [⟨s.gpr .x0, 2 * I.curve.len + 1⟩, ⟨s.gpr .x5, I.curve.len⟩, ⟨s.gpr .x3, 2 * I.curve.len⟩] ++ constRegs K s
 
 /-- Its writable region: `scratch`. -/
-abbrev wrV (s : State) : List Region := [⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩]
+abbrev wrV (s : State) : List Region := [⟨s.gpr .x4, W * 8⟩]
 
 section
-variable {I} {wide : Bool} {K : List (String × List (BitVec 64))} {st : Nat}
+variable {I W} {wide : Bool} {K : List (String × List (BitVec 64))} {st : Nat}
 
-theorem hs_rd {s : State} (hs : (hashR I K st).pre s) :
+theorem hs_rd {s : State} (hs : (hashR I W K st).pre s) :
     s.rd = [⟨s.gpr .x0, 2 * I.curve.len + 1⟩, ⟨s.gpr .x1, (s.gpr .x2).toNat⟩,
       ⟨s.gpr .x3, 2 * I.curve.len⟩] ++ constRegs K s := by
   have e := hs.1.rd
@@ -645,10 +645,10 @@ theorem hs_rd {s : State} (hs : (hashR I K st).pre s) :
   rw [← List.take_append_drop (s.rd.length - K.length) s.rd, e, hs.2.1]
 
 theorem cpre_of (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0)
-    (h66 : I.curve.len ≤ 66) {s : State} (hs : (hashR I K st).pre s) : CPre I.curve.len s := by
+    (h66 : I.curve.len ≤ 66) {s : State} (hs : (hashR I W K st).pre s) : CPre I.curve.len s := by
   have hp := hs.1
   obtain hn := nBits_pos I.curve
-  have hwr : s.wr = [⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩, ⟨s.gpr .x5, 80⟩] := hp.wr
+  have hwr : s.wr = [⟨s.gpr .x4, W * 8⟩, ⟨s.gpr .x5, 80⟩] := hp.wr
   have f5 : (s.gpr .x5).toNat + 80 ≤ 2 ^ 64 := hp.f5
   have f1 : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64 := hp.f1
   refine ⟨by split at hL <;> omega_arith, h66,
@@ -689,13 +689,13 @@ theorem args_ok {s u : State} (hu : CPost I.curve.len wide s u) (hsy : u.syms = 
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     rw [g₃.other _ h2.2.2, g₂.other _ h2.2.1, g₁.other _ h2.1, k.gpr _ h1]
 
-theorem vpre (h66 : I.curve.len ≤ 66) {s u v : State} (hs : (hashR I K st).pre s)
+theorem vpre (h66 : I.curve.len ≤ 66) {s u v : State} (hs : (hashR I W K st).pre s)
     (hu : CPost I.curve.len wide s u) (hv : VFacts s u v) :
-    (coreR I K st).pre (v.withRegions (rdV I K s) (wrV s)) ∧
-      Covers (rdV I K s ++ wrV s) (v.rd ++ v.wr) ∧ Covers (wrV s) v.wr := by
+    (coreR I W K st).pre (v.withRegions (rdV I K s) (wrV W s)) ∧
+      Covers (rdV I K s ++ wrV W s) (v.rd ++ v.wr) ∧ Covers (wrV W s) v.wr := by
   obtain ⟨hp, hk⟩ := hs
   obtain hrdS := hs_rd ⟨hp, hk⟩
-  have hwr : s.wr = [⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩, ⟨s.gpr .x5, 80⟩] := hp.wr
+  have hwr : s.wr = [⟨s.gpr .x4, W * 8⟩, ⟨s.gpr .x5, 80⟩] := hp.wr
   obtain ⟨va0, va1, va2, va3, vmem, vrd, vwr, vsp, -, -, hsy'⟩ := hv
   obtain hL80 : I.curve.len ≤ 80 := by omega_using [h66]
   have f0 := hp.f0
@@ -704,8 +704,8 @@ theorem vpre (h66 : I.curve.len ≤ 66) {s u v : State} (hs : (hashR I K st).pre
   have f5 : (s.gpr .x5).toNat + 80 ≤ 2 ^ 64 := hp.f5
   obtain hcR : constRegs K v = constRegs K s := by simp only [constRegs, hsy']
   let rd' : List Region := rdV I K s
-  let wr' : List Region := wrV s
-  obtain hsc : (⟨s.gpr .x4, Spec.Ecdsa.scratchWords * 8⟩ : Region) ∈ s.wr := by rw [hwr]; simp
+  let wr' : List Region := wrV W s
+  obtain hsc : (⟨s.gpr .x4, W * 8⟩ : Region) ∈ s.wr := by rw [hwr]; simp
   obtain hbf : (⟨s.gpr .x5, 80⟩ : Region) ∈ s.wr := by rw [hwr]; simp
   obtain hstrip : stripConsts K (v.withRegions rd' wr') =
       (v.withRegions [⟨s.gpr .x0, 2 * I.curve.len + 1⟩, ⟨s.gpr .x5, I.curve.len⟩,
@@ -775,7 +775,7 @@ theorem vpre (h66 : I.curve.len ≤ 66) {s u v : State} (hs : (hashR I K st).pre
     rw [vwr]; exact covers_self hsc
 
 theorem vpost {s u v : State}
-    (hs : (hashR I K st).pre s) (hu : CPost I.curve.len wide s u) (hv : VFacts s u v) :
+    (hs : (hashR I W K st).pre s) (hu : CPost I.curve.len wide s u) (hv : VFacts s u v) :
     Spec.Ecdsa.bytesAt v.mem (s.gpr .x5) I.curve.len = fixedDigest I.curve.len wide (hashOf s) ∧
       Spec.Ecdsa.bytesAt v.mem (s.gpr .x0) (2 * I.curve.len + 1) =
         Spec.Ecdsa.bytesAt s.mem (s.gpr .x0) (2 * I.curve.len + 1) ∧
@@ -792,11 +792,11 @@ end
 
 theorem hashed_correct {wide : Bool} {K : List (String × List (BitVec 64))} {st : Nat} {core : Prog isa}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcv : ∀ s, (coreR I K st).pre s →
-      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I K st).post s s')
-    (s : State) (hs : (hashR I K st).pre s) :
-    ∃ t s', Exec isa (hashed I.curve.len wide core) s t s' ∧ abiPreserved s s' ∧ (hashR I K st).post s s' := by
-  obtain hW : WP isa (hashed I.curve.len wide core) s fun s' => abiPreserved s s' ∧ (hashR I K st).post s s' := by
+    (hcv : ∀ s, (coreR I W K st).pre s →
+      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W K st).post s s')
+    (s : State) (hs : (hashR I W K st).pre s) :
+    ∃ t s', Exec isa (hashed I.curve.len wide core) s t s' ∧ abiPreserved s s' ∧ (hashR I W K st).post s s' := by
+  obtain hW : WP isa (hashed I.curve.len wide core) s fun s' => abiPreserved s s' ∧ (hashR I W K st).post s s' := by
     unfold hashed
     refine WP.seq (WP.mono_syms (convert_ok wide (cpre_of hL h66 hs)) fun u hu hsy => ?_)
     refine WP.seq (WP.mono (args_ok hu hsy) fun v hv => ?_)
@@ -841,24 +841,24 @@ theorem args_taint : (taint.check (Taint.ofRegs [.x0, .x3, .x4, .x5]) (.block ar
   decide
 
 section
-variable {I} {wide : Bool} {K : List (String × List (BitVec 64))} {st : Nat}
+variable {I W} {wide : Bool} {K : List (String × List (BitVec 64))} {st : Nat}
 
 /-- Two runs as `hashR` relates them. -/
-abbrev HP (s₁ s₂ : State) : Prop := (hashR I K st).pre s₁ ∧ (hashR I K st).pre s₂ ∧ (hashR I K st).pub s₁ s₂
+abbrev HP (s₁ s₂ : State) : Prop := (hashR I W K st).pre s₁ ∧ (hashR I W K st).pre s₂ ∧ (hashR I W K st).pub s₁ s₂
 
 theorem hashed_ct {core : Prog isa}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcv : ∀ s, (coreR I K st).pre s →
-      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I K st).post s s')
-    (hct : ConstantTime isa (coreR I K st).pre (coreR I K st).pub core) {hc : Taint.Hint taint.T}
+    (hcv : ∀ s, (coreR I W K st).pre s →
+      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W K st).post s s')
+    (hct : ConstantTime isa (coreR I W K st).pre (coreR I W K st).pub core) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5]) (convert I.curve.len wide) hc).isSome = true) :
-    ConstantTime isa (hashR I K st).pre (hashR I K st).pub (hashed I.curve.len wide core) := by
+    ConstantTime isa (hashR I W K st).pre (hashR I W K st).pub (hashed I.curve.len wide core) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   unfold hashed
-  refine RelCT.seq (R := fun (u₁ u₂ : State) => (∃ σ₁ σ₂ x₁ x₂ : State, u₁ = x₁ ∧ u₂ = x₂ ∧ HP (I := I) (K := K) (st := st) σ₁ σ₂ ∧
+  refine RelCT.seq (R := fun (u₁ u₂ : State) => (∃ σ₁ σ₂ x₁ x₂ : State, u₁ = x₁ ∧ u₂ = x₂ ∧ HP (I := I) (W := W) (K := K) (st := st) σ₁ σ₂ ∧
       (CPost I.curve.len wide σ₁ x₁ ∧ x₁.syms = σ₁.syms) ∧ (CPost I.curve.len wide σ₂ x₂ ∧ x₂.syms = σ₂.syms)) ∧
       u₁.dit = u₂.dit)
-    ?_ (RelCT.seq (R := fun (v₁ v₂ : State) => (∃ σ₁ σ₂ x₁ x₂ : State, HP (I := I) (K := K) (st := st) σ₁ σ₂ ∧
+    ?_ (RelCT.seq (R := fun (v₁ v₂ : State) => (∃ σ₁ σ₂ x₁ x₂ : State, HP (I := I) (W := W) (K := K) (st := st) σ₁ σ₂ ∧
       CPost I.curve.len wide σ₁ x₁ ∧ VFacts σ₁ x₁ v₁ ∧ CPost I.curve.len wide σ₂ x₂ ∧ VFacts σ₂ x₂ v₂) ∧
       v₁.dit = v₂.dit) ?_ ?_)
   · refine RelCT.and_dit (DitDet.of_noWrite (convert_noDit wide)) (fun _ _ h => h.2.2.2.1) ?_
@@ -873,11 +873,11 @@ theorem hashed_ct {core : Prog isa}
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> with_reducible assumption
   · refine RelCT.and_dit (DitDet.of_noWrite (by decide)) (fun _ _ h => h.2) ?_
     refine RelCT.mono (P := fun u₁ u₂ => ∃ σ₁ σ₂ x₁ x₂ : State, u₁ = x₁ ∧ u₂ = x₂ ∧
-        HP (I := I) (K := K) (st := st) σ₁ σ₂ ∧ (CPost I.curve.len wide σ₁ x₁ ∧ x₁.syms = σ₁.syms) ∧
+        HP (I := I) (W := W) (K := K) (st := st) σ₁ σ₂ ∧ (CPost I.curve.len wide σ₁ x₁ ∧ x₁.syms = σ₁.syms) ∧
         (CPost I.curve.len wide σ₂ x₂ ∧ x₂.syms = σ₂.syms)) ?_ (fun _ _ h => h.1) fun _ _ h => h
     refine RelCT.exists_ fun σ₁ => RelCT.exists_ fun σ₂ => RelCT.exists_ fun x₁ => RelCT.exists_ fun x₂ => ?_
     refine ((RelCT.taint (A := taint) (Taint.ofRegs [.x0, .x3, .x4, .x5]) (fun s₁ s₂ h => ?_) args_taint).wp
-      (F₁ := fun v => (HP (I := I) (K := K) (st := st) σ₁ σ₂ ∧ CPost I.curve.len wide σ₁ x₁ ∧
+      (F₁ := fun v => (HP (I := I) (W := W) (K := K) (st := st) σ₁ σ₂ ∧ CPost I.curve.len wide σ₁ x₁ ∧
         CPost I.curve.len wide σ₂ x₂) ∧ VFacts σ₁ x₁ v) (F₂ := VFacts σ₂ x₂)
       fun u₁ u₂ ⟨e₁, e₂, hp, ⟨c₁, y₁⟩, ⟨c₂, y₂⟩⟩ => by
         subst e₁ e₂; exact ⟨WP.mono (args_ok c₁ y₁) fun _ h => ⟨⟨hp, c₁, c₂⟩, h⟩, args_ok c₂ y₂⟩).mono
@@ -917,9 +917,7 @@ end
 /-! ## The contracts of `Spec/`, by register -/
 
 section
-variable {I}
-
-theorem scratch_bytes : Spec.Ecdsa.scratchWords * 8 = 8192 := rfl
+variable {I W}
 
 theorem stripConsts_nil (s : State) : stripConsts [] s = s := by
   simp [stripConsts, State.withRegions]
@@ -928,17 +926,15 @@ theorem constsOk_nil (st : Nat) (s : State) : ConstsOk [] st s := by
   simp [ConstsOk, constRegs, Abi.constRegions, Abi.constsHeld]
 
 /-- The verification's precondition under `abi`, from `KPre`. -/
-theorem core_pre {s : State} (h : KPre I 0 s) : (Proof.Ecdsa.verifyContract I abi 0).pre s := by
-  sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
+theorem core_pre {s : State} (h : KPre I W 0 s) : (Proof.Ecdsa.verifyContract I abi 0 W).pre s := by
+  sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     AArch64.abi, AArch64.argRegs]
-  have hwr := h.wr
-  rw [scratch_bytes] at hwr
-  exact ⟨h.rd, hwr, h.d03, h.d13, h.d23, h.f0, h.f1, h.f2, h.f3⟩
+  exact ⟨h.rd, h.wr, h.d03, h.d13, h.d23, h.f0, h.f1, h.f2, h.f3⟩
 
-theorem core_post {s s' : State} (h : (Proof.Ecdsa.verifyContract I abi 0).post s s') :
+theorem core_post {s s' : State} (h : (Proof.Ecdsa.verifyContract I abi 0 W).post s s') :
     (s'.gpr .x0).setWidth 32 = vres I s.mem (s.gpr .x0)
       (Spec.Ecdsa.hashToInt I.curve (Spec.Ecdsa.bytesAt s.mem (s.gpr .x1) I.curve.len)) (s.gpr .x2) := by
-  sig_post [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
+  sig_post [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     AArch64.abi, AArch64.argRegs] at h
   exact h
 
@@ -948,18 +944,18 @@ theorem core_pub {s₁ s₂ : State} (h : s₁.sp = s₂.sp ∧ s₁.dit = s₂.
         Spec.Ecdsa.bytesAt s₁.mem (s₁.gpr .x2) (2 * I.curve.len)).map (·.toNat) =
       (pkB I s₂ ++ Spec.Ecdsa.bytesAt s₂.mem (s₂.gpr .x1) I.curve.len ++
         Spec.Ecdsa.bytesAt s₂.mem (s₂.gpr .x2) (2 * I.curve.len)).map (·.toNat)) :
-    (Proof.Ecdsa.verifyContract I abi 0).pub s₁ s₂ := by
-  sig_pub [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
+    (Proof.Ecdsa.verifyContract I abi 0 W).pub s₁ s₂ := by
+  sig_pub [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     AArch64.abi, AArch64.argRegs]
   obtain ⟨psp, pd, p0, p1, p2, p3, pl⟩ := h
   exact ⟨psp, pd, pl, p0, p1, p2, p3⟩
 
 /-- The verification, run as `coreR` describes it, from its proof under `abi`. -/
-theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) :
-    (∀ s, (coreR I [] 0).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I [] 0).post s s') ∧
-      ConstantTime isa (coreR I [] 0).pre (coreR I [] 0).pub core := by
+theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I abi 0 W)) :
+    (∀ s, (coreR I W [] 0).pre s → ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W [] 0).post s s') ∧
+      ConstantTime isa (coreR I W [] 0).pre (coreR I W [] 0).pub core := by
   obtain ⟨hc, hct, -⟩ := h
-  obtain hp : ∀ s, (coreR I [] 0).pre s → (Proof.Ecdsa.verifyContract I abi 0).pre s := fun s hs => by
+  obtain hp : ∀ s, (coreR I W [] 0).pre s → (Proof.Ecdsa.verifyContract I abi 0 W).pre s := fun s hs => by
     have := hs.1; rw [stripConsts_nil] at this; exact core_pre this
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
   · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
@@ -969,12 +965,12 @@ theorem coreR_nil {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verif
 
 /-- The same, from its proof under `abi.withConsts` of its tables. -/
 theorem coreR_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0)) :
-    (∀ s, (coreR I (c₀ :: cs) 0).pre s →
-      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I (c₀ :: cs) 0).post s s') ∧
-      ConstantTime isa (coreR I (c₀ :: cs) 0).pre (coreR I (c₀ :: cs) 0).pub core := by
+    {core : Prog isa} (h : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W)) :
+    (∀ s, (coreR I W (c₀ :: cs) 0).pre s →
+      ∃ t s', Exec isa core s t s' ∧ abiPreserved s s' ∧ (coreR I W (c₀ :: cs) 0).post s s') ∧
+      ConstantTime isa (coreR I W (c₀ :: cs) 0).pre (coreR I W (c₀ :: cs) 0).pub core := by
   obtain ⟨hc, hct, -⟩ := h
-  obtain hp : ∀ s, (coreR I (c₀ :: cs) 0).pre s → (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s :=
+  obtain hp : ∀ s, (coreR I W (c₀ :: cs) 0).pre s → (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W).pre s :=
     fun s hs => pre_consts.mpr ⟨core_pre hs.1, hs.2⟩
   refine ⟨fun s hs => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_⟩
   · obtain ⟨t, s', he, ha, hq⟩ := hc s (hp s hs)
@@ -989,46 +985,46 @@ end
 /-! ## `hashed`, under the contracts of `Spec/` -/
 
 section
-variable {I}
+variable {I W}
 
 /-- `hashed`'s contract under `abi`, with the buffer as a last argument. -/
 abbrev innerA : Contract isa :=
-  Sig.scratchContract abi I.verifyHashSig "buf" .u8 80 (Curry.const (fun _ => True) _) (hPost I) true 0
-    (some (hLeak I))
+  Sig.scratchContract abi (I.verifyHashSig W) "buf" .u8 80 (Curry.const (fun _ => True) _) (hPost I W) true 0
+    (some (hLeak I W))
 
 /-- The same under `abi.withConsts`. -/
 abbrev innerK (c₀ : String × List (BitVec 64)) (cs : List (String × List (BitVec 64))) : Contract isa :=
-  Sig.scratchContract (abi.withConsts (c₀ :: cs)) I.verifyHashSig "buf" .u8 80 (Curry.const (fun _ => True) _)
-    (hPost I) true 0 (some (hLeak I))
+  Sig.scratchContract (abi.withConsts (c₀ :: cs)) (I.verifyHashSig W) "buf" .u8 80 (Curry.const (fun _ => True) _)
+    (hPost I W) true 0 (some (hLeak I W))
 
-theorem inner_ipre {s : State} (h : (innerA (I := I)).pre s) : IPre I 0 s := by
+theorem inner_ipre {s : State} (h : (innerA (I := I) (W := W)).pre s) : IPre I W 0 s := by
   sig_pre [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, hPost,
-    Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs] at h
+    Spec.Ecdsa.Instance.verifyHashSig, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨hrd, hwr, d04, d05, d14, d15, d34, d35, d45, f0, f1, f3, f4, f5⟩ := h
   exact ⟨.inl rfl, hrd, hwr, d04, d05, d14, d15, d34, d35, d45, by simp [stackBelow], f0, f1, f3, f4, f5⟩
 
-theorem inner_post {s s' : State} (h : (hashR I [] 0).post s s') : (innerA (I := I)).post s s' := by
+theorem inner_post {s s' : State} (h : (hashR I W [] 0).post s s') : (innerA (I := I) (W := W)).post s s' := by
   sig_post [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, hPost,
-    Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs]
+    Spec.Ecdsa.Instance.verifyHashSig, AArch64.abi, AArch64.argRegs]
   exact h
 
-theorem inner_pub {K : List (String × List (BitVec 64))} {s₁ s₂ : State} (h : (innerA (I := I)).pub s₁ s₂)
-    (hsy : ∀ c ∈ K, s₁.syms c.1 = s₂.syms c.1) : (hashR I K 0).pub s₁ s₂ := by
+theorem inner_pub {K : List (String × List (BitVec 64))} {s₁ s₂ : State} (h : (innerA (I := I) (W := W)).pub s₁ s₂)
+    (hsy : ∀ c ∈ K, s₁.syms c.1 = s₂.syms c.1) : (hashR I W K 0).pub s₁ s₂ := by
   sig_pub_keep [Sig.scratchContract, Sig.withScratch, Curry.withScratch, Curry.app, hPost, hLeak, Option.map,
-    Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs] at h
+    Spec.Ecdsa.Instance.verifyHashSig, AArch64.abi, AArch64.argRegs] at h
   obtain ⟨psp, pd, pl, p0, p1, p2, p3, p4, p5⟩ := h
   exact ⟨psp, pd, p0, p1, p2, p3, p4, p5, pl, hsy⟩
 
 /-- `hashed` under `abi`. -/
 theorem hashed_verified_nil {wide : Bool} {core : Prog isa}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) {hc : Taint.Hint taint.T}
+    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0 W)) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (innerA (I := I)).pre s) :
-    Verified target (hashed I.curve.len wide core) (innerA (I := I)) := by
+    (hsat : ∃ s, (innerA (I := I) (W := W)).pre s) :
+    Verified target (hashed I.curve.len wide core) (innerA (I := I) (W := W)) := by
   obtain ⟨hcv, hct⟩ := coreR_nil hcore
-  refine Verified.of_correct (T := target) (k := hashR I [] 0) (k' := innerA (I := I))
-    (hashed_correct I hL h66 hcv) (hashed_ct hL h66 hcv hct htc)
+  refine Verified.of_correct (T := target) (k := hashR I W [] 0) (k' := innerA (I := I) (W := W))
+    (hashed_correct I W hL h66 hcv) (hashed_ct hL h66 hcv hct htc)
     ⟨fun s hs => ⟨by rw [stripConsts_nil]; exact inner_ipre hs, constsOk_nil 0 s⟩,
       fun s s' _ h => inner_post h, fun s₁ s₂ _ _ h => inner_pub h fun _ h => absurd h List.not_mem_nil, hsat⟩
 
@@ -1036,13 +1032,13 @@ theorem hashed_verified_nil {wide : Bool} {core : Prog isa}
 theorem hashed_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0)) {hc : Taint.Hint taint.T}
+    (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W)) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (innerK (I := I) c₀ cs).pre s) :
-    Verified target (hashed I.curve.len wide core) (innerK (I := I) c₀ cs) := by
+    (hsat : ∃ s, (innerK (I := I) (W := W) c₀ cs).pre s) :
+    Verified target (hashed I.curve.len wide core) (innerK (I := I) (W := W) c₀ cs) := by
   obtain ⟨hcv, hct⟩ := coreR_cons hcore
-  refine Verified.of_correct (T := target) (k := hashR I (c₀ :: cs) 0) (k' := innerK (I := I) c₀ cs)
-    (hashed_correct I hL h66 hcv) (hashed_ct hL h66 hcv hct htc) ⟨fun s hs => ?_,
+  refine Verified.of_correct (T := target) (k := hashR I W (c₀ :: cs) 0) (k' := innerK (I := I) (W := W) c₀ cs)
+    (hashed_correct I W hL h66 hcv) (hashed_ct hL h66 hcv hct htc) ⟨fun s hs => ?_,
       fun s s' _ h => post_consts.mpr (inner_post h), fun s₁ s₂ _ _ h => ?_, hsat⟩
   · obtain ⟨h₁, h₂⟩ := pre_consts.mp hs
     exact ⟨inner_ipre h₁, h₂⟩
@@ -1050,9 +1046,9 @@ theorem hashed_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × L
     exact inner_pub h₁ h₂
 
 /-- `hPost` does not read the memory on return. -/
-theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi.ptrBits).length →
-    Curry.apply (I.verifyHashSig.words abi.ptrBits) (hPost I) vs m m₁ r →
-      Curry.apply (I.verifyHashSig.words abi.ptrBits) (hPost I) vs m m₂ r := by
+theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = ((I.verifyHashSig W).words abi.ptrBits).length →
+    Curry.apply ((I.verifyHashSig W).words abi.ptrBits) (hPost I W) vs m m₁ r →
+      Curry.apply ((I.verifyHashSig W).words abi.ptrBits) (hPost I W) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen h
   have h5 : vs.length = 5 := by
     simpa [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words] using hlen
@@ -1062,16 +1058,16 @@ theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi
 /-- `vg_ecdsa_<curve>_verify` under `abi`, from the verification of the `len` bytes. -/
 theorem verifyHash_verified_nil {wide : Bool} {core : Prog isa}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0)) {hc : Taint.Hint taint.T}
+    (hcore : Verified target core (Proof.Ecdsa.verifyContract I abi 0 W)) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (I.verifyHashContract abi 80).pre s) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract abi 80) := by
+    (hsat : ∃ s, (I.verifyHashContract abi 80 W).pre s) :
+    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract abi 80 W) := by
   obtain ⟨s₀, h₀⟩ := hsat
-  obtain hk : (I.verifyHashSig.words abi.ptrBits).length < 8 := by
+  obtain hk : ((I.verifyHashSig W).words abi.ptrBits).length < 8 := by
     simp [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words]
   obtain hb : 0 < 80 ∧ 80 < 4096 ∧ 80 % 16 = 0 ∧ 80 * Elem.u8.size ≤ 80 := by decide
-  exact Verified.stackScratch (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80)
-    (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := 0) (bytes := 80)
+  exact Verified.stackScratch (sig := (I.verifyHashSig W)) (nm := "buf") (e := .u8) (n := 80)
+    (pre := Curry.const (fun _ => True) _) (post := hPost I W) (wa := true) (stack := 0) (bytes := 80)
     (hashed_verified_nil hL h66 hcore htc ⟨_, narrow_pre (nm := "buf") hk hb h₀⟩) hk hb
     (fun vs m m₁ m₂ r hl _ _ => hPost_out vs m m₁ m₂ r hl) ⟨s₀, h₀⟩
 
@@ -1079,17 +1075,17 @@ theorem verifyHash_verified_nil {wide : Bool} {core : Prog isa}
 theorem verifyHash_verified_cons {wide : Bool} {core : Prog isa} {c₀ : String × List (BitVec 64)}
     {cs : List (String × List (BitVec 64))}
     (hL : 8 * I.curve.len = Spec.Ecdsa.nBits I.curve + if wide then 7 else 0) (h66 : I.curve.len ≤ 66)
-    (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0)) {hc : Taint.Hint taint.T}
+    (hcore : Verified target core (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W)) {hc : Taint.Hint taint.T}
     (htc : (taint.check (Taint.ofRegs [.x0, .x1, .x2, .x3, .x4, .x5]) (convert I.curve.len wide) hc).isSome = true)
-    (hsat : ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre s) :
-    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80) := by
+    (hsat : ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80 W).pre s) :
+    Verified target (verifyHash I.curve.len wide core) (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80 W) := by
   obtain ⟨s₀, h₀⟩ := hsat
-  obtain hk : (I.verifyHashSig.words abi.ptrBits).length < 8 := by
+  obtain hk : ((I.verifyHashSig W).words abi.ptrBits).length < 8 := by
     simp [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words]
   obtain hb : 0 < 80 ∧ 80 < 4096 ∧ 80 % 16 = 0 ∧ 80 * Elem.u8.size ≤ 80 := by decide
-  exact Verified.stackScratchC (sig := I.verifyHashSig) (nm := "buf") (e := .u8) (n := 80)
-    (pre := Curry.const (fun _ => True) _) (post := hPost I) (wa := true) (stack := 0) (bytes := 80)
-    (hashed_verified_cons hL h66 hcore htc ⟨_, narrowK_pre (nm := "buf") (post := hPost I) hk hb h₀⟩) hk hb
+  exact Verified.stackScratchC (sig := (I.verifyHashSig W)) (nm := "buf") (e := .u8) (n := 80)
+    (pre := Curry.const (fun _ => True) _) (post := hPost I W) (wa := true) (stack := 0) (bytes := 80)
+    (hashed_verified_cons hL h66 hcore htc ⟨_, narrowK_pre (nm := "buf") (post := hPost I W) hk hb h₀⟩) hk hb
     (fun vs m m₁ m₂ r hl _ _ => hPost_out vs m m₁ m₂ r hl) ⟨s₀, h₀⟩
 
 end
@@ -1097,7 +1093,7 @@ end
 /-! ## Satisfiability -/
 
 section
-variable {I}
+variable {I W}
 
 /-- `s₀`, for the verification of the `len` bytes, with `len` in `x2`, `sig`
 in `x3` and `scratch` in `x4`: the hash is the `len` bytes. -/
@@ -1105,13 +1101,13 @@ def hashSatState (L : Nat) (s₀ : State) : State :=
   { s₀ with gpr := fun r => match r with
       | .x2 => BitVec.ofNat 64 L | .x3 => s₀.gpr .x2 | .x4 => s₀.gpr .x3 | r => s₀.gpr r }
 
-theorem hashSat_abi (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I abi 0).pre s₀)
+theorem hashSat_abi (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I abi 0 W).pre s₀)
     (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
-    (I.verifyHashContract abi 80).pre (hashSatState I.curve.len s₀) := by
-  sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig, Spec.Ecdsa.scratchWords,
+    (I.verifyHashContract abi 80 W).pre (hashSatState I.curve.len s₀) := by
+  sig_pre [Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
     AArch64.abi, AArch64.argRegs] at h₀
   obtain ⟨hrd, hwr, d0, d1, d2, f0, f1, f2, f3⟩ := h₀
-  sig_pre [Spec.Ecdsa.Instance.verifyHashContract, Spec.Ecdsa.Instance.verifyHashSig, Spec.Ecdsa.scratchWords,
+  sig_pre [Spec.Ecdsa.Instance.verifyHashContract, Spec.Ecdsa.Instance.verifyHashSig,
     AArch64.abi, AArch64.argRegs, stackBelow]
   obtain hL : (BitVec.ofNat 64 I.curve.len).toNat = I.curve.len := by
     rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega_using [h66])
@@ -1122,16 +1118,16 @@ theorem hashSat_abi (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecd
 
 /-- A state satisfying `verifyHashContract`'s precondition under `abi`, from one of
 the verification's whose 80 bytes below the stack pointer are free. -/
-theorem hashSat_nil (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I abi 0).pre s₀)
+theorem hashSat_nil (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I abi 0 W).pre s₀)
     (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
-    ∃ s, (I.verifyHashContract abi 80).pre s :=
+    ∃ s, (I.verifyHashContract abi 80 W).pre s :=
   ⟨_, hashSat_abi h66 h₀ hsp hd⟩
 
 /-- The same under `abi.withConsts`. -/
 theorem hashSat_cons_at {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
+    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W).pre s₀)
     (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
-    (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre (hashSatState I.curve.len s₀) := by
+    (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80 W).pre (hashSatState I.curve.len s₀) := by
   obtain ⟨h₁, hk⟩ := pre_consts.mp h₀
   refine pre_consts.mpr ⟨?_, ?_⟩
   · exact hashSat_abi h66 h₁ hsp fun r hr => hd r (by
@@ -1148,9 +1144,9 @@ theorem hashSat_cons_at {c₀ : String × List (BitVec 64)} {cs : List (String �
 
 /-- `hashSat_cons_at`, as the contract's witness. -/
 theorem hashSat_cons {c₀ : String × List (BitVec 64)} {cs : List (String × List (BitVec 64))}
-    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0).pre s₀)
+    (h66 : I.curve.len ≤ 66) {s₀ : State} (h₀ : (Proof.Ecdsa.verifyContract I (abi.withConsts (c₀ :: cs)) 0 W).pre s₀)
     (hsp : 80 ≤ s₀.sp.toNat) (hd : ∀ r ∈ s₀.rd ++ s₀.wr, (⟨s₀.sp - 80#64, 80⟩ : Region).Disjoint r) :
-    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80).pre s :=
+    ∃ s, (I.verifyHashContract (abi.withConsts (c₀ :: cs)) 80 W).pre s :=
   ⟨_, hashSat_cons_at h66 h₀ hsp hd⟩
 
 end

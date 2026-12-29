@@ -5,14 +5,6 @@ public import VerifiedGarbage.Impl.Weierstrass.AArch64.FastNaf
 namespace VG.Impl.Weierstrass.AArch64.PubNafWide
 open VG.Impl.Mont.AArch64 (loads)
 open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64 PubNaf
-/-- Width-seven initialization, using the same multiword subtract-and-shift loop. -/
-def prepInit7 (K : WinCfg) (src : Nat) : List Instr :=
-  loads (low K.M.n) src ++
-  [.movz .x (top K.M.n) 0 0, .movz .x (cst K.M.n 0) 127 0, .movz .x (cst K.M.n 1) 64 0,
-   .movz .x (cst K.M.n 2) 0 0, .movz .x (cst K.M.n 3) 1 0,
-   .movz .x .x19 (BitVec.ofNat 16 (64 * K.M.n + 1)) 0, .addImm .x .x20 .x0 K.bits]
-def prep7 (K : WinCfg) (src : Nat) : Prog isa :=
- .seq (.block (prepInit7 K src)) (.loop (prepStep K.M.n) (.nonzero .x .x19))
 /-- Width-nine initialization: the digit's mask `511` and sign bit `256`. -/
 def prepInit9 (K : WinCfg) (src : Nat) : List Instr :=
   loads (low K.M.n) src ++
@@ -27,7 +19,14 @@ def prepStep9 (n : Nat) : Prog isa :=
 `K.bits`. -/
 def prep9 (K : WinCfg) (src : Nat) : Prog isa :=
  .seq (.block (prepInit9 K src)) (.loop (prepStep9 K.M.n) (.nonzero .x .x19))
-/-- Public width-five or width-seven recoding; the width is fixed at emission. -/
-def prep (K : WinCfg) (src w : Nat) : Prog isa :=
- if w=7 then prep7 K src else PubNaf.prep K src
+/-- A digit of width five beside one of width nine: its low seven bits above the lowest bit of that one's high byte, which is its
+sign. -/
+def storeP (n : Nat) : List Instr :=
+  [.ldrb .x3 .x20 1, .logic .and .x .x3 .x3 (cst n 3), .lsl .x .x4 .x2 1, .logic .orr .x .x3 .x3 .x4, .strb .x3 .x20 1,
+    .addImm .x .x20 .x20 2]
+def prepStepP (n : Nat) : Prog isa :=
+  .seq (chooseDigit n) (.block (storeP n ++ subtractShift n ++ [decCounter]))
+/-- The digits of width five of the scalar at `src`, into the words of `prep9`. -/
+def prepP (K : WinCfg) (src : Nat) : Prog isa :=
+ .seq (.block (prepInit K src)) (.loop (prepStepP K.M.n) (.nonzero .x .x19))
 end VG.Impl.Weierstrass.AArch64.PubNafWide

@@ -53,15 +53,15 @@ variable {b : Tall} {C : Curve}
 def sg (l r o i t : Nat) (q : Nat) : Nat := match q with
   | 1 => l | 2 => r | 3 => o | 4 => i | 5 => t | _ => 0
 
-/-- The results' places are apart from all else, and all is below word 512. -/
+/-- The results' places are apart from all else, and all is below word 464. -/
 def apart (l r o i t : Nat) : Bool :=
   let f := fun a n => (Nat.ble (o + 36) a || Nat.ble (a + n) o) && (Nat.ble (t + 26) a || Nat.ble (a + n) t)
-  f l 26 && f r 10 && f i 36 && (Nat.ble (o + 36) t || Nat.ble (t + 26) o) && Nat.ble (l + 26) 512 && Nat.ble (r + 10) 512 && Nat.ble (o + 36) 512 &&
-    Nat.ble (i + 36) 512 && Nat.ble (t + 26) 512
+  f l 26 && f r 10 && f i 36 && (Nat.ble (o + 36) t || Nat.ble (t + 26) o) && Nat.ble (l + 26) 464 && Nat.ble (r + 10) 464 && Nat.ble (o + 36) 464 &&
+    Nat.ble (i + 36) 464 && Nat.ble (t + 26) 464
 
 theorem apart_ok {l r o i t : Nat} (h : apart l r o i t = true) :
     ((o + 36 ≤ l ∨ l + 26 ≤ o) ∧ (t + 26 ≤ l ∨ l + 26 ≤ t)) ∧ ((o + 36 ≤ r ∨ r + 10 ≤ o) ∧ (t + 26 ≤ r ∨ r + 10 ≤ t)) ∧
-    ((o + 36 ≤ i ∨ i + 36 ≤ o) ∧ (t + 26 ≤ i ∨ i + 36 ≤ t)) ∧ (o + 36 ≤ t ∨ t + 26 ≤ o) ∧ l + 26 ≤ 512 ∧ r + 10 ≤ 512 ∧ o + 36 ≤ 512 ∧ i + 36 ≤ 512 ∧ t + 26 ≤ 512 := by
+    ((o + 36 ≤ i ∨ i + 36 ≤ o) ∧ (t + 26 ≤ i ∨ i + 36 ≤ t)) ∧ (o + 36 ≤ t ∨ t + 26 ≤ o) ∧ l + 26 ≤ 464 ∧ r + 10 ≤ 464 ∧ o + 36 ≤ 464 ∧ i + 36 ≤ 464 ∧ t + 26 ≤ 464 := by
   simp only [apart, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩

@@ -22,6 +22,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Verified
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P521.Contract
 public import VerifiedGarbage.Spec.Ecdsa.P521
+public import VerifiedGarbage.Spec.EcKey.P521
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Generic
 import VerifiedGarbage.Proof.Framework.GetElem
 public import VerifiedGarbage.Proof.Framework.ConstMem
@@ -91,10 +92,10 @@ def verifyAArch64 : Contract AArch64.isa where
     let pk : Region := ⟨s.gpr .x0, 133⟩
     let digest : Region := ⟨s.gpr .x1, 66⟩
     let sig : Region := ⟨s.gpr .x2, 132⟩
-    let scratch : Region := ⟨s.gpr .x3, 8192⟩
+    let scratch : Region := ⟨s.gpr .x3, 5952⟩
     s.rd = [pk, digest, sig, ⟨s.syms "VG_P521_GTAB", 8 * gwords.length⟩] ∧ s.wr = [scratch] ∧
       pk.Disjoint scratch ∧ digest.Disjoint scratch ∧ sig.Disjoint scratch ∧
-      (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64 ∧ TblHeldG s [scratch]
+      (s.gpr .x3).toNat + 5952 ≤ 2 ^ 64 ∧ TblHeldG s [scratch]
   post s s' := (s'.gpr .x0).setWidth 32 = if vf s.mem (s.gpr .x0) (s.gpr .x1) (s.gpr .x2) then 1 else 0
   pub s₁ s₂ := s₁.gpr .x0 = s₂.gpr .x0 ∧ s₁.gpr .x1 = s₂.gpr .x1 ∧ s₁.gpr .x2 = s₂.gpr .x2 ∧
     s₁.gpr .x3 = s₂.gpr .x3 ∧ s₁.sp = s₂.sp ∧ s₁.syms "VG_P521_GTAB" = s₂.syms "VG_P521_GTAB"
@@ -103,17 +104,17 @@ def verifyAArch64 : Contract AArch64.isa where
 theorem spec_pre {s : State}
     (hrd : s.rd = [⟨s.gpr .x0, 133⟩, ⟨s.gpr .x1, 66⟩, ⟨s.gpr .x2, 132⟩,
       ⟨s.syms "VG_P521_GTAB", 8 * gwords.length⟩])
-    (hw : s.wr = [⟨s.gpr .x3, 8192⟩])
-    (h1 : Region.Disjoint ⟨s.gpr .x0, 133⟩ ⟨s.gpr .x3, 8192⟩)
-    (h2 : Region.Disjoint ⟨s.gpr .x1, 66⟩ ⟨s.gpr .x3, 8192⟩)
-    (h3 : Region.Disjoint ⟨s.gpr .x2, 132⟩ ⟨s.gpr .x3, 8192⟩)
+    (hw : s.wr = [⟨s.gpr .x3, 5952⟩])
+    (h1 : Region.Disjoint ⟨s.gpr .x0, 133⟩ ⟨s.gpr .x3, 5952⟩)
+    (h2 : Region.Disjoint ⟨s.gpr .x1, 66⟩ ⟨s.gpr .x3, 5952⟩)
+    (h3 : Region.Disjoint ⟨s.gpr .x2, 132⟩ ⟨s.gpr .x3, 5952⟩)
     (f0 : (s.gpr .x0).toNat + 133 ≤ 2 ^ 64) (f1 : (s.gpr .x1).toNat + 66 ≤ 2 ^ 64)
-    (f2 : (s.gpr .x2).toNat + 132 ≤ 2 ^ 64) (f3 : (s.gpr .x3).toNat + 8192 ≤ 2 ^ 64)
-    (ht : TblHeldG s [⟨s.gpr .x3, 8192⟩])
+    (f2 : (s.gpr .x2).toNat + 132 ≤ 2 ^ 64) (f3 : (s.gpr .x3).toNat + 5952 ≤ 2 ^ 64)
+    (ht : TblHeldG s [⟨s.gpr .x3, 5952⟩])
     (hal : (s.syms "VG_P521_GTAB").toNat % 64 = 0) :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre s := by
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)).pre s := by
   sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+    Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
     Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
   obtain ⟨held, fit, hdw⟩ := ht
   exact ⟨by rw [hrd]; rfl, held, fit, by rw [hw]; exact hdw, hal, by rw [hrd]; rfl, hw, h1, h2, h3, f0, f1, f2,
@@ -126,11 +127,11 @@ def satState : State where
   sp := 0x20000
   mem := satMemG
   rd := [⟨0x1000, 133⟩, ⟨0x2000, 66⟩, ⟨0x3000, 132⟩, ⟨0x100000, 18432⟩]
-  wr := [⟨0x8000, 8192⟩]
+  wr := [⟨0x8000, 5952⟩]
   syms _ := 0x100000
 
 theorem sat_spec :
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pre satState := by
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)).pre satState := by
   have hl := gwords_length
   have held : ∀ i < gwords.length, satState.mem.readW (satState.syms "VG_P521_GTAB" +
       BitVec.ofNat 64 (8 * i)) 64 = gwords.getD i 0 := satMemG_held
@@ -143,21 +144,21 @@ theorem sat_spec :
     rintro r rfl; exact Region.disjoint_of_sep (by decide)
 
 theorem implies : verifyAArch64.Implies
-    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)) where
+    (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)) where
   pre s h := by
     sig_pre [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-      Spec.P521.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+      Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
       Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
     obtain ⟨hd, hheld, hfit, hdw, -, ht, hw, h1, h2, h3, -, -, -, h4⟩ := h
     refine ⟨?_, hw, h1, h2, h3, h4, hheld, hfit, by rw [hw] at hdw; exact hdw⟩
     rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
   post := by
     sig_implies_post [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract,
-      Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.Ecdsa.scratchWords, AArch64.abi,
+      Proof.Ecdsa.verifySig, Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi,
       AArch64.argRegs, consts_eq, Abi.withConsts, verifyAArch64, vf]
   pub s₁ s₂ _ _ h := by
     sig_pub [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-      Spec.P521.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+      Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
       Abi.withConsts] at h
     obtain ⟨hsp, hsy, -, h0, h1, h2, h3⟩ := h
     exact ⟨h0, h1, h2, h3, hsp, hsy⟩
@@ -180,7 +181,7 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Proof.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64.P521
 open VG.Impl.Ecdsa.Verify.AArch64.P521Joint (gwords)
 
-theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPreT p521 "VG_P521_GTAB" gwords s := by
+theorem pre_of {s : State} (h : verifyAArch64.pre s) : VPreT p521Compact "VG_P521_GTAB" gwords s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, ⟨by rw [h1]; simp, held, fit, hdw _ (.head _)⟩⟩
 
@@ -193,19 +194,20 @@ theorem verify_a64 (hL : Weierstrass.Law Spec.P521.curve) (hO : Weierstrass.Prim
     (s : State) (hs : verifyAArch64.pre s) :
     ∃ t s', Exec isa P521Limbs.verify s t s' ∧ abiPreserved s s' ∧ verifyAArch64.post s s' := by
   have hc := p521_ok hI
+  have hq := hc.toBaseCfgOk.withRoom (r := .compact) (by decide)
   have H := VG.Proof.Ecdh.AArch64.P521.crv hL hO hc.am3
-  obtain ⟨t, s', he, hsv, hpost⟩ := Limbs.verify_ok hc H hT (pre_of hs)
+  obtain ⟨t, s', he, hsv, hpost⟩ := Limbs.verify_ok hc H hT hq (pre_of hs)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hv he⟩, hpost⟩
   by_cases h : r ∈ untouched
-  · exact Limbs.verify_untouched hc H hT (pre_of hs) he r h
+  · exact Limbs.verify_untouched hc H hT hq (pre_of hs) he r h
   · exact hsv r (by revert h; revert r; decide)
 
 /-- The contract's public inputs: the pointers, the table, and the key, digest and signature. -/
 theorem jacPublic_of_spec {s₁ s₂ : State}
-    (pub : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (AArch64.abi.withConsts P521Joint.consts)).pub s₁ s₂) :
-    JacPublicT p521 "VG_P521_GTAB" s₁ s₂ := by
+    (pub : (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (words := Spec.EcKey.P521.compactScratchWords) (AArch64.abi.withConsts P521Joint.consts)).pub s₁ s₂) :
+    JacPublicT p521Compact "VG_P521_GTAB" s₁ s₂ := by
   sig_pub [Spec.Ecdsa.P521.inst, Proof.Ecdsa.verifyContract, Proof.Ecdsa.verifySig,
-    Spec.P521.curve, Spec.Ecdsa.scratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
+    Spec.P521.curve, Spec.EcKey.P521.compactScratchWords, AArch64.abi, AArch64.argRegs, consts_eq,
     Abi.withConsts] at pub
   obtain ⟨hsp, hsy, inputs, h0, h1, h2, h3⟩ := pub
   refine ⟨⟨hsp, fun r hr => ?_⟩, hsy, ?_, ?_, ?_⟩

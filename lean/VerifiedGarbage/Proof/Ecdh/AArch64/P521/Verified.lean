@@ -122,18 +122,34 @@ theorem pairs_ok {base : Addr} {N d a k : Nat} (hk : k ≤ 32) (ha : a + 32 * k 
       rw [show d + 32 * j + (i - 32 * j) = d + i by omega, show a + 32 * j + (i - 32 * j) = a + i by omega] at this
       exact this.trans (u1 _ (by rw [ofs_off0 base (by omega)]; omega))
 
+theorem ptr_ok {s : State} {r : Reg} {a : Nat} (ha : a < 6144) : WP isa (.block (ptr r a)) s fun t =>
+    t.gpr r = off (s.gpr .x0) a ∧ (∀ q, q ≠ r → t.gpr q = s.gpr q) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
+  apply WP.of_runBlock
+  unfold ptr
+  split
+  · rename_i h
+    refine ⟨_, (by simp only [runBlock_cons, runBlock_nil, runStep_some, exec_addImm_x h]; exact rfl), ?_⟩
+    refine ⟨?_, fun q hq => ?_, rfl, rfl, rfl, rfl⟩
+    · simp [RegUpd.gpr_write, State.read, off]
+    · simp [RegUpd.gpr_write, hq]
+  · rename_i h
+    refine ⟨_, (by simp only [runBlock_cons, runBlock_nil, runStep_some, exec_addImm_x (show 2048 < 4096 by decide), exec_addImm_x (show a - 2048 < 4096 by omega)]; exact rfl), ?_⟩
+    refine ⟨?_, fun q hq => ?_, rfl, rfl, rfl, rfl⟩
+    · simp only [RegUpd.gpr_write, State.read, BitVec.setWidth_eq, ite_true]
+      rw [Offset.add_add, off]
+      exact congrArg (fun n => s.gpr .x0 + BitVec.ofNat 64 n) (by omega)
+    · simp [RegUpd.gpr_write, hq]
+
 /-- `move`: from bytes that it does not write. -/
 theorem move_ok {base : Addr} {N d a k : Nat} {s : State} (hs : Scr s base N) (hk : k ≤ 32) (ha : a + 32 * k ≤ N) (hd : d + 32 * k ≤ N) (hx : d + 32 * k ≤ a ∨ a + 32 * k ≤ d)
-    (ha' : a < 4096) (hd' : d < 4096) : WP isa (.block (move d a k)) s (MoveOk base d a (32 * k) s) := by
+    (ha' : a < 6144) (hd' : d < 6144) : WP isa (.block (move d a k)) s (MoveOk base d a (32 * k) s) := by
   rw [move, WP.block_append_iff]
-  refine WP.of_runBlock ⟨_, (by simp only [runBlock_cons, runBlock_nil, runStep_some, exec_addImm_x ha', exec_addImm_x hd']; exact rfl), ?_⟩
-  refine WP.mono (pairs_ok hk ha hd hx ?_ ?_ ?_ k (Nat.le_refl _)) fun t ⟨m, g, rd, wr, sp⟩ => ⟨m, fun r hr => ?_, rd, wr, sp⟩
-  · exact ⟨by simpa [RegUpd.gpr_write] using hs.x0, hs.wr, hs.nowrap, hs.enc⟩
-  · simp [RegUpd.gpr_write, State.read, hs.x0, off]
-  · simp [RegUpd.gpr_write, State.read, hs.x0, off]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [g]
-    simp [RegUpd.gpr_write, hr.1, hr.2]
+  refine WP.block_append_iff.2 (WP.mono (ptr_ok ha') fun s1 ⟨p1, g1, m1, r1, w1, e1⟩ => WP.mono (ptr_ok hd') fun s2 ⟨p2, g2, m2, r2, w2, e2⟩ => ?_)
+  have h0 := (g1 .x0 (by decide)).trans hs.x0
+  refine WP.mono (pairs_ok hk ha hd hx ⟨(g2 .x0 (by decide)).trans h0, by rw [w2, w1]; exact hs.wr, hs.nowrap, hs.enc⟩ ((g2 .x1 (by decide)).trans (by rw [p1, hs.x0])) (by rw [p2, h0]) k (Nat.le_refl _))
+    fun t ⟨m, g, rd, wr, sp⟩ => ⟨by rw [m2, m1] at m; exact m, fun r hr => ?_, by rw [rd, r2, r1], by rw [wr, w2, w1], by rw [sp, e2, e1]⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  rw [g, g2 r hr.2, g1 r hr.1]
 
 theorem Moved.at {base : Addr} {d a n : Nat} {m m' : Mem} (h : Moved base d a n m m') {y : Nat} (h1 : d ≤ y) (h2 : y < d + n) :
     m' (off base y) = m (off base (a + (y - d))) := by
@@ -161,7 +177,7 @@ theorem rw_fixed {c : Cfg} (h9 : c.n = 9) : FixedOk c RW := fun w hw => .inr (by
 
 /-- `invert`: the inverse, with the table kept. -/
 theorem invertA_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hch : ChainAt c) {base : Addr} {g : Reg → BitVec 64} {A : Area}
-    (hA : A.base = base + BitVec.ofNat 64 AT) (hN : AT + 8 * A.n ≤ 5952) : InvertOk c base g RW A (invert c) := by
+    (hA : A.base = base + BitVec.ofNat 64 AT) (hN : AT + 8 * A.n ≤ 5952) {L : Nat} (hL : 9 * (35 + 2 * L) ≤ A.n) (hL1 : 1 ≤ L) : InvertOk c base g RW A L RZ (invert c) := by
   intro s hs F l
   have hz : 5952 ≤ size c := by have := size_cases c; omega
   have eZ : c.sl RZ = 1216 := sl_nine h9 _ (by decide)
@@ -180,7 +196,7 @@ theorem invertA_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hch : ChainAt c)
   have q4 := q3.trans (Part.of (W' := RW) K.gpr (by rw [h9]; decide) K.rd K.wr K.sp U fun w hw => ⟨_, List.mem_singleton_self _, by have := hch w hw; dsimp only; omega, by have := hch w hw; dsimp only; omega⟩)
   refine WP.block_append_iff.2 (WP.mono (move_ok (d := 4024) (a := 1288) (k := 23) (q4.scr hs) (by decide) (by omega) (by omega) (by decide) (by decide) (by decide)) fun s5 o5 => ?_)
   have q5 := q4.trans (o5.part (by decide) (by decide))
-  refine WP.mono (move_ok (d := 3304) (a := 2224) (k := 9) (q5.scr hs) (by decide) (by omega) (by omega) (by decide) (by decide) (by decide)) fun s7 o7 => ⟨q5.trans (o7.part (by decide) (by decide)), ?_, fun j hj h => ?_⟩
+  refine WP.mono (move_ok (d := 3304) (a := 2224) (k := 9) (q5.scr hs) (by decide) (by omega) (by omega) (by decide) (by decide) (by decide)) fun s7 o7 => ⟨q5.trans (o7.part (by decide) (by decide)), ?_, fun n h j hj => ?_⟩
   · have a7 : wordsVal s7.mem base (c.sl ACC) c.n = wordsVal s4.mem base (c.sl ACC) c.n := by
       refine (o5.mem.unch.trans o7.mem.unch).wordsVal (fun w hw => ?_) (by omega)
       simp only [List.mem_append, List.mem_singleton] at hw
@@ -202,7 +218,8 @@ theorem invertA_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hch : ChainAt c)
         exact congrArg (fun z => s.mem (off base z)) (by omega)
       rw [m7.keep (by omega) (by omega), m5.keep (by omega) (by omega), k4 (by omega) (by omega) (by omega) (by omega),
           m3.keep (by omega) (by omega), m1.keep (by omega) (by omega)]
-    rw [look_wA _ _ hA hj, look_wA _ _ hA hj]
+    show (look A s7).w (9 * n + j) = (look A s).w (9 * n + j)
+    rw [look_wA _ _ hA (by omega), look_wA _ _ hA (by omega)]
     refine Mem.readW_congr fun i hi => ?_
     rw [off_add]
     exact key (by omega) (by omega)
@@ -221,16 +238,16 @@ theorem tableF_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.AA
   have k0 : Part RW base s (s.callEntry.setV .v25 (ofVDwords (s.callEntry.gpr .x30) (s.callEntry.gpr .x30))) :=
     ⟨fun r hr => State.callEntry_gpr s fun h => hr (lk r h), rfl, rfl, rfl, Unch.refl _ _ _⟩
   refine wp_callVec hk (WP.mono (tableA_ok hc h9 hp H (k0.scr hs) hA (by decide) (by decide) (by omega) (by rw [hAn]; exact List.mem_singleton_self _) (rw_fixed h9)
-    ⟨_, List.mem_singleton_self _, by dsimp only; omega, by dsimp only; omega⟩ (by omega)
+    (z := RZ) (by decide) ⟨_, List.mem_singleton_self _, by dsimp only; omega, by dsimp only; omega⟩ (by omega)
     (fun i hi => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> rw [sl_nine h9 _ (by decide)] <;> decide)
     (show 2 ≤ 16 ∧ 16 ≤ 16 by decide) (by omega) (by omega) (show 315 + 18 * 16 ≤ 603 by decide)
-    (invertA_ok hc h9 hch hA (by omega)) F hP hP0 hj) fun u ⟨q, w, f, hi, v, t⟩ => ?_)
+    (invertA_ok hc h9 hch hA (by omega) (by omega) (by decide)) F hP hP0 hj) fun u ⟨q, w, f, hi, v, t⟩ => ?_)
   have k1 : Part RW base u (u.write .x .x30 (s.callEntry.gpr .x30)) :=
     ⟨fun r hr => RegUpd.gpr_write_of_ne u .x _ fun h => hr (h ▸ by decide), rfl, rfl, rfl, Unch.refl _ _ _⟩
   have sm (n : Nat) : Sm (look A (u.write .x .x30 (s.callEntry.gpr .x30))) n (look A u) n := fun _ _ => rfl
-  exact ⟨(k0.trans q).trans k1, w, f, hi, (sm 16).wv.trans v, t.sm (by decide) fun n _ _ => sm n⟩
+  exact ⟨(k0.trans q).trans k1, w, f, hi, (sm 16).wv.trans v, t.sm (by decide) fun n _ => sm n⟩
 
 end VG.Proof.Ecdh.AArch64.P521.Window
 
@@ -281,7 +298,7 @@ theorem multiply_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.
     {g : Reg → BitVec 64} (F : Fixed c base g s.mem) {P : Point c.C} (hP : onCurve c.C P = true)
     (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P) :
     WP isa (multiply c) s (Mulled c base P s) := by
-  obtain ⟨A, hA, hAn⟩ : ∃ A : Tall, A.base = base + BitVec.ofNat 64 AT ∧ A.n = 608 := ⟨⟨⟨⟨base + BitVec.ofNat 64 AT, 608, by decide, by decide⟩, show 328 ≤ 608 by decide⟩, show 512 ≤ 608 by decide⟩, rfl, rfl⟩
+  obtain ⟨A, hA, hAn⟩ : ∃ A : Tall, A.base = base + BitVec.ofNat 64 AT ∧ A.n = 608 := ⟨⟨⟨⟨base + BitVec.ofNat 64 AT, 608, by decide, by decide⟩, show 328 ≤ 608 by decide⟩, show 464 ≤ 608 by decide⟩, rfl, rfl⟩
   have hz : 5952 ≤ size c := by have := size_cases c; omega
   have hn := hs.nowrap
   have hAT : AT = 1088 := rfl
@@ -342,12 +359,12 @@ theorem multiply_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.
   have q8 := (q6.trans k7).trans k8
   have g8 (n : Nat) (h : n < 67) (h1 : n ≠ 18) (h2 : n ≠ 19) : Sm (look A s8) n (look A s6) n := fun i hi => (w8 _ (by omega) (by omega)).trans (w7 _ (by omega) (by omega))
   have v6 := (g8 16 (by decide) (by decide) (by decide)).wv.trans v6
-  have t8 := t3.sm (by decide) fun n h1 h2 => g8 n h2 (by omega) (by omega)
+  have t8 := t3.sm (by decide) fun n h => g8 n (by omega) (by omega) (by omega)
   -- The multiplication.
   refine WP.seq (WP.mono (near_stAW (W := RW) (V := lpW) (B := fun j => j < 603 ∨ 606 ≤ j) (Q := fun m => ∃ X Y Z, Two c.C m 16 X ∧ Two c.C m 18 (Z * Z) ∧ (1 ≤ sv c base s K → sv c base s K < c.C.n → InvJ c.C X Y Z (mul (OddWin.oddK c.C.n (sv c base s K)) P))) hA ((q3.trans (rl q8)).scr hs) (by omega) (fun j hj => by omega) (fun m hx hm _ => ?_) hWA (hz := by omega))
     fun s9 ⟨⟨⟨m, ⟨X, Y, Z, x9, z9, r9⟩, g9⟩, k9⟩, _⟩ => ?_)
   · have s8 (n : Nat) (h : n < 67) : Sm m n (look A s8) n := fun i hi => hm _ (by omega)
-    have t8 := t8.sm (by decide) fun n _ h => s8 n h
+    have t8 := t8.sm (by decide) fun n h => s8 n (by omega)
     refine T.seq (T.mono (tbackL_ok H (show 2 ≤ 16 ∧ 16 ≤ 16 by decide) (by omega) hx (w := w) ((s8 16 (by decide)).wv.trans v6) hi t8.c t8.tb t8.e) fun m1 ⟨t1, l1, k1⟩ => T.mono (Hyb.multH_ok H (hp.symm.trans prime_Pr) hP hP0 (by omega) t1 ?_) fun m2 h2 => ⟨?_, h2.ln1.trans l1, ?_⟩)
     · exact ((sl_w (k1.sm fun i hi => by simp only [tW]; omega)).trans (sl_w (s8 19 (by decide)))).trans v8
     · have h := h2.r
@@ -366,11 +383,11 @@ theorem multiply_ok {c : Cfg} (hc : BaseCfgOk c) (h9 : c.n = 9) (hp : Impl.Mont.
   have b10 := b9.trans k10
   have g10 (n : Nat) (h : n < 20) : Sm (look A s10) n (look A s9) n := fun i hi => look_keepA hA u10 (by omega) (fun w hw => by
     rw [List.mem_singleton.mp hw]; exact .inl (by dsimp only; omega))
-  refine WP.mono (two_okL (W := [(c.sl RX, 8 * c.n)]) h9 H hp (b10.scr hs) hA (by decide) (by omega) (n := 16) (by omega) (by simp) (x9.sm (g10 _ (by decide)) (g10 _ (by decide))) (List.mem_singleton_self _)) fun s11 ⟨⟨_, v11⟩, k11, u11⟩ => ?_
+  refine WP.mono (two_okL (W := [(c.sl RX, 8 * c.n)]) h9 H hp (b10.scr hs) hA (by decide) (by omega) (n := 16) (by omega) (by decide) (x9.sm (g10 _ (by decide)) (g10 _ (by decide))) (List.mem_singleton_self _)) fun s11 ⟨⟨_, v11⟩, k11, u11⟩ => ?_
   have b11 := b10.trans (lw_of k11 fun w hw => by rw [List.mem_singleton.mp hw]; dsimp only; omega)
   have g11 (n : Nat) (h : 16 ≤ n ∧ n < 20) : Sm (look A s11) n (look A s9) n := fun i hi => (look_keepA hA u11 (by omega) (fun w hw => by
     rw [List.mem_singleton.mp hw]; exact .inr (by dsimp only; omega))).trans (g10 n h.2 i hi)
-  refine WP.mono (two_okL (W := [(c.sl RZ, 8 * c.n)]) h9 H hp (b11.scr hs) hA (by decide) (by omega) (n := 18) (by omega) (by simp) (z9.sm (g11 _ (by decide)) (g11 _ (by decide))) (List.mem_singleton_self _)) fun s12 ⟨⟨l12, v12⟩, k12, u12⟩ => ?_
+  refine WP.mono (two_okL (W := [(c.sl RZ, 8 * c.n)]) h9 H hp (b11.scr hs) hA (by decide) (by omega) (n := 18) (by omega) (by decide) (z9.sm (g11 _ (by decide)) (g11 _ (by decide))) (List.mem_singleton_self _)) fun s12 ⟨⟨l12, v12⟩, k12, u12⟩ => ?_
   have b12 := b11.trans (lw_of k12 fun w hw => by rw [List.mem_singleton.mp hw]; dsimp only; omega)
   have d12 : wordsVal s12.mem base (c.sl EXPN) 9 = sv c base s D := by
     rw [((u10.trans u11).trans u12).wordsVal (fun w hw => by

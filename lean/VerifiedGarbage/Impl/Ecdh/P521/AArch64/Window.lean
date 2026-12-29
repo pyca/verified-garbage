@@ -23,18 +23,23 @@ open VG.Impl.Ecdsa.AArch64 VG.Impl.Weierstrass.AArch64 VG.Impl.Fe58.AArch64.Area
 
 /-- The table's `L` sums, whose last one's inverse, by `inv`, is left in slot 16, with the area's registers kept in its words
 from `w`. -/
-def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) (o : Nat := 4096) (inv : Prog isa := c.pPow) : Prog isa :=
+def table (c : Cfg) (L : Nat := 8) (w : Nat := 495) (o : Nat := 4096) (inv : Prog isa := c.pPow)
+    (z : Nat := c.sl RZ) : Prog isa :=
   .seq (.block (copy 9 (at_ 16 o) (c.sl PX) ++ copy 9 (at_ 17 o) (c.sl PY))) <|
   .seq (near (Fe58.AArch64.tfwdL L) w o) <|
-  .seq (.block (Mont.AArch64.P521.add (c.sl RZ) (at_ 16 o) (at_ 17 o))) <|
+  .seq (.block (Mont.AArch64.P521.add z (at_ 16 o) (at_ 17 o))) <|
   .seq inv (.block (copy 9 (at_ 16 o) (c.sl ACC)))
 
 /-- Where the area of key agreement is: past the slots that it needs meanwhile. -/
 def AT : Nat := 1088
 
+/-- `r` at byte `a < 6144`: below 4,096, by one instruction. -/
+def ptr (r : Reg) (a : Nat) : List Instr :=
+  if a < 4096 then [.addImm .x r .x0 a] else [.addImm .x r .x0 2048, .addImm .x r r (a - 2048)]
+
 /-- `k` times 32 bytes from byte `a` to byte `d`. -/
 def move (d a k : Nat) : List Instr :=
-  [.addImm .x .x1 .x0 a, .addImm .x .x2 .x0 d] ++
+  ptr .x1 a ++ ptr .x2 d ++
   (List.range k).flatMap fun i => [.ldpq .v0 .v1 .x1 (32 * i), .stpq .v0 .v1 .x2 (32 * i)]
 
 /-- The parts of the area that the inversion's function works in (byte and length in 32 bytes), and where they wait

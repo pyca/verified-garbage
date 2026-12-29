@@ -273,7 +273,7 @@ open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Proof.Ecdsa.AArch64
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64 VG.Proof.Ecdh.AArch64
 open VG.Impl.Ecdh.AArch64 (PX PY)
 
-theorem Mid.peer_rep {c : Cfg} (hc : CfgOk c) (hC : Law c.C)
+theorem Mid.peer_rep {c : Cfg} (hc : BaseCfgOk c) (hC : Law c.C)
     {s₀ a : State} {base : Addr} {g : Reg → BitVec 64} (h : Mid c s₀ base g a) :
     Rep c.C (tmv c.C c.n base a (c.sl PX)) (tmv c.C c.n base a (c.sl PY))
       (tmv c.C c.n base a (c.sl ONEP))

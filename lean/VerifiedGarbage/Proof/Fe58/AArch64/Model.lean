@@ -48,9 +48,9 @@ instance : CoeOut Area Addr := ⟨Area.base⟩
 structure Wide extends Area where
   wide : 328 ≤ n
 
-/-- An area of at least the 512 words that P-521's loop over a point's multiples takes beside them. -/
+/-- An area of at least the 464 words that P-521's loops over points' multiples take beside a table of eight. -/
 structure Tall extends Wide where
-  tall : 512 ≤ n
+  tall : 464 ≤ n
 
 instance : CoeOut Wide Area := ⟨Wide.toArea⟩
 instance : CoeOut Tall Wide := ⟨Tall.toWide⟩
@@ -623,9 +623,5 @@ theorem ix_atN {b : Area} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + Bi
 
 theorem ix_atA {b : Wide} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b.base + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 328) :
     m.ix b n o = some (u + j) := ix_atN h j ho (Nat.lt_of_lt_of_le hj b.wide)
-
-/-- For the 512 words from an address. -/
-theorem ix_at {b : Addr} {m : M} {n : Reg} {u o : Nat} (h : m.g n = b + BitVec.ofNat 64 (8 * u)) (j : Nat) (ho : o = 8 * j) (hj : u + j < 512) :
-    m.ix b n o = some (u + j) := ix_atN (b := (b : Area)) h j ho hj
 
 end VG.Proof.Fe58.AArch64
