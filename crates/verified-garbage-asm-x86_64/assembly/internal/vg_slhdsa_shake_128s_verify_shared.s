@@ -242,7 +242,7 @@ vg_slhdsa_shake_128s_verify_shared:
 	mov rsi, QWORD PTR [rsp+16]
 	add rsi, 16
 	mov rdx, QWORD PTR [rbx+34136]
-	call {vg_slhdsa_shake_forspk_128s_s104}
+	call {vg_slhdsa_forspk_128s_s104}
 	mov eax, 0
 	mov QWORD PTR [rbx+34144], rax
 	mov rax, QWORD PTR [rsp+16]
@@ -305,7 +305,7 @@ vg_slhdsa_shake_128s_verify_shared:
 	mov rdi, rbx
 	mov rsi, QWORD PTR [rbx+34136]
 	mov rdx, QWORD PTR [rbx+34152]
-	call {vg_slhdsa_shake_xmsspk_128s_s104}
+	call {vg_slhdsa_xmsspk_128s_s104}
 	mov rax, QWORD PTR [rbx+34152]
 	add rax, 704
 	mov QWORD PTR [rbx+34152], rax

@@ -264,7 +264,7 @@ vg_slhdsa_sha2_128s_verify_shared:
 	mov rsi, QWORD PTR [rsp+16]
 	add rsi, 16
 	mov rdx, QWORD PTR [rbx+34136]
-	call {vg_slhdsa_sha2_forspk_128s_s104}
+	call {vg_slhdsa_forspk_128s_s104}
 	mov eax, 0
 	mov QWORD PTR [rbx+34144], rax
 	mov rax, QWORD PTR [rsp+16]

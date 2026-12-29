@@ -131,7 +131,7 @@ call {vg_clear_vector_evex}
 }
 
 /// The CPU features `vg_slhdsa_shake_256s_verify_avx512vl` requires (`Artifact.features`).
-pub const VG_SLHDSA_SHAKE_256S_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL);
+pub const VG_SLHDSA_SHAKE_256S_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX512VL);
 
 /// SLH-DSA-SHAKE-256s verification, `slh_verify(M, SIG, ctx, PK)` (FIPS 205 Algorithm 24): with the public key `*pk`, the `msg_len` bytes of the message at `msg`, the `ctx_len` bytes of the context string at `ctx` and the `sig_len` bytes of the signature at `sig`, returns 1 if the signature is valid, and 0 if it is not, if `ctx_len` is greater than 255, or if `sig_len` is not the length of a signature.
 ///
@@ -148,8 +148,8 @@ pub const VG_SLHDSA_SHAKE_256S_VERIFY_AVX512VL_FEATURES: verified_garbage_cpu::F
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
-/// * The CPU must support the `avx`, `avx512f`, `avx2` and `avx512vl` target features.
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx2`, `avx512f` and `avx512vl` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify_avx512vl(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -157,9 +157,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify_avx512vl(pk: *c
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32_avx512vl}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_256s_verify_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_evex}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_256s_verify_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_shared::vg_slhdsa_shake_256s_verify_shared,
+        vg_clear_vector_evex = sym super::mldsa44::vg_clear_vector_evex::vg_clear_vector_evex,
         vg_slhdsa_shake_thash4_n32_avx512vl = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx512vl::vg_slhdsa_shake_thash4_n32_avx512vl,
     )
 }
@@ -190,7 +193,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_keygen_avx2(seeds: *co
         r#".base64 "VUiJ5UiD7Aj2BCQASIPEgPYEJAA="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32_avx2}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJHg="
 call {vg_slhdsa_shake_256s_keygen_shared}
 .base64 "SIPsgA=="
@@ -200,7 +203,7 @@ call {vg_clear_vector_avx}
         vg_slhdsa_shake_256s_keygen_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_keygen_shared::vg_slhdsa_shake_256s_keygen_shared,
         vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_thash4_n32_avx2 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -233,7 +236,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_sign_avx2(sk: *const [
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJBg="
 call {vg_slhdsa_shake_256s_sign_shared}
 .base64 "SIPEIA=="
@@ -243,7 +246,7 @@ call {vg_clear_vector_avx}
         vg_slhdsa_shake_256s_sign_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_shared::vg_slhdsa_shake_256s_sign_shared,
         vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_thash4_n32_avx2 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -276,7 +279,7 @@ lea rax, [rip + {vg_slhdsa_shake_256s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32_avx2}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJBg="
 call {vg_slhdsa_shake_256s_sign_deterministic_shared}
 .base64 "SIPEIA=="
@@ -287,7 +290,7 @@ call {vg_clear_vector_avx}
         vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_256s_sign_body_s48 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_body_s48::vg_slhdsa_shake_256s_sign_body_s48,
         vg_slhdsa_shake_thash4_n32_avx2 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -309,7 +312,7 @@ pub const VG_SLHDSA_SHAKE_256S_VERIFY_AVX2_FEATURES: verified_garbage_cpu::Featu
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify_avx2(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
@@ -318,9 +321,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify_avx2(pk: *const
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32_avx2}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_256s_verify_shared}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_avx}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADF/n9EJHDF/n9EJFDF/n9EJDDF/n9EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_256s_verify_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_shared::vg_slhdsa_shake_256s_verify_shared,
+        vg_clear_vector_avx = sym super::mldsa44::vg_clear_vector_avx::vg_clear_vector_avx,
         vg_slhdsa_shake_thash4_n32_avx2 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32_avx2::vg_slhdsa_shake_thash4_n32_avx2,
     )
 }
@@ -347,7 +353,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_keygen(seeds: *const [
         r#".base64 "VUiJ5UiD7Aj2BCQASIPEgPYEJAA="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJHg="
 call {vg_slhdsa_shake_256s_keygen_shared}
 .base64 "SIPsgA=="
@@ -357,7 +363,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_shake_256s_keygen_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_keygen_shared::vg_slhdsa_shake_256s_keygen_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -386,7 +392,7 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_sign(sk: *const [u8; 1
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsIPYEJABIi0QkOEiJBCRIi0QkQEiJRCQI"
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJBg="
 call {vg_slhdsa_shake_256s_sign_shared}
 .base64 "SIPEIA=="
@@ -396,7 +402,7 @@ call {vg_clear_vector_sse}
         vg_slhdsa_shake_256s_sign_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_shared::vg_slhdsa_shake_256s_sign_shared,
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -425,7 +431,7 @@ lea rax, [rip + {vg_slhdsa_shake_256s_sign_body_s48}]
 .base64 "SIlEJAg="
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32}]
 .base64 "SIlEJBA="
-lea rax, [rip + {vg_slhdsa_shake_wots4_n32_s136}]
+lea rax, [rip + {vg_slhdsa_wots4_n32_s136}]
 .base64 "SIlEJBg="
 call {vg_slhdsa_shake_256s_sign_deterministic_shared}
 .base64 "SIPEIA=="
@@ -436,7 +442,7 @@ call {vg_clear_vector_sse}
         vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_256s_sign_body_s48 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_sign_body_s48::vg_slhdsa_shake_256s_sign_body_s48,
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
-        vg_slhdsa_shake_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_wots4_n32_s136::vg_slhdsa_shake_wots4_n32_s136,
+        vg_slhdsa_wots4_n32_s136 = sym super::slhdsa_shake_256s::vg_slhdsa_wots4_n32_s136::vg_slhdsa_wots4_n32_s136,
     )
 }
 
@@ -455,7 +461,7 @@ call {vg_clear_vector_sse}
 /// * `scratch` must be valid for reads and writes of 65536 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `msg`, `ctx`, `sig` and `scratch` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify(pk: *const [u8; 64], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const u8, sig_len: usize, scratch: *mut [u64; 8192]) -> u32 {
     core::arch::naked_asm!(
@@ -463,9 +469,12 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_verify(pk: *const [u8;
 lea rax, [rip + {vg_slhdsa_shake_thash4_n32}]
 .base64 "SIlEJBA="
 call {vg_slhdsa_shake_256s_verify_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQA8w9/RCR48w9/RCRo8w9/RCRY8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
+.base64 "SIPEGA=="
+call {vg_clear_vector_sse}
+.base64 "RTHbSIPsCPYEJABMiRwkSIHskAAAAPYEJADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxJAAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_slhdsa_shake_256s_verify_shared = sym super::slhdsa_shake_256s::vg_slhdsa_shake_256s_verify_shared::vg_slhdsa_shake_256s_verify_shared,
+        vg_clear_vector_sse = sym super::mldsa44::vg_clear_vector_sse::vg_clear_vector_sse,
         vg_slhdsa_shake_thash4_n32 = sym super::slhdsa_shake_256s::vg_slhdsa_shake_thash4_n32::vg_slhdsa_shake_thash4_n32,
     )
 }
@@ -491,6 +500,22 @@ pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_public_key(sk: *const 
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_chains_n32_s112.rs"]
+pub(crate) mod vg_slhdsa_chains_n32_s112;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_fors_256s_s128.rs"]
+pub(crate) mod vg_slhdsa_fors_256s_s128;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_forspk_256s_s104.rs"]
+pub(crate) mod vg_slhdsa_forspk_256s_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_levels_n32_s136.rs"]
+pub(crate) mod vg_slhdsa_levels_n32_s136;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_256s_keygen_shared.rs"]
 pub(crate) mod vg_slhdsa_shake_256s_keygen_shared;
 
@@ -511,18 +536,6 @@ pub(crate) mod vg_slhdsa_shake_256s_sign_shared;
 pub(crate) mod vg_slhdsa_shake_256s_verify_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_fors_256s_s128.rs"]
-pub(crate) mod vg_slhdsa_shake_fors_256s_s128;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_forspk_256s_s104.rs"]
-pub(crate) mod vg_slhdsa_shake_forspk_256s_s104;
-
-#[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_levels_n32_s136.rs"]
-pub(crate) mod vg_slhdsa_shake_levels_n32_s136;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_thash4_n32.rs"]
 pub(crate) mod vg_slhdsa_shake_thash4_n32;
 
@@ -535,17 +548,17 @@ pub(crate) mod vg_slhdsa_shake_thash4_n32_avx2;
 pub(crate) mod vg_slhdsa_shake_thash4_n32_avx512vl;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_wots4_n32_s136.rs"]
-pub(crate) mod vg_slhdsa_shake_wots4_n32_s136;
-
-#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_shake_wots8_n32_s136.rs"]
 pub(crate) mod vg_slhdsa_shake_wots8_n32_s136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmss_256s_s128.rs"]
-pub(crate) mod vg_slhdsa_shake_xmss_256s_s128;
+#[path = "internal/vg_slhdsa_wots4_n32_s136.rs"]
+pub(crate) mod vg_slhdsa_wots4_n32_s136;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_shake_xmsspk_256s_s104.rs"]
-pub(crate) mod vg_slhdsa_shake_xmsspk_256s_s104;
+#[path = "internal/vg_slhdsa_xmss_256s_s128.rs"]
+pub(crate) mod vg_slhdsa_xmss_256s_s128;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_xmsspk_256s_s104.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_256s_s104;

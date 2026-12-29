@@ -20,16 +20,16 @@ open VG.Spec.SlhDsa (shake_128s shake_128f shake_256s)
 /-- The parameter sets with outputs of 16 bytes, over the `thash4` `T`, each
 chain of WOTS⁺ in one of its four lanes. -/
 def seq128s (T : Thash4Impl .shake 16) : ShakeImpl shake_128s :=
-  ⟨T, "vg_slhdsa_shake_wots4_n16", Wots.wotsLeaves4 ⟨16, 35⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 16 T.sfx) T.code,
+  ⟨T, "vg_slhdsa_wots4_n16", Wots.wotsLeaves4 ⟨16, 35⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 16 T.sfx) T.code,
     Wots4.wotsFn (KeyGen.Shake6.sz (.inl rfl)) T _, WotsShake.side_seq16 T.side _⟩
 
 @[inherit_doc seq128s] def seq128f (T : Thash4Impl .shake 16) : ShakeImpl shake_128f :=
-  ⟨T, "vg_slhdsa_shake_wots4_n16", Wots.wotsLeaves4 ⟨16, 35⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 16 T.sfx) T.code,
+  ⟨T, "vg_slhdsa_wots4_n16", Wots.wotsLeaves4 ⟨16, 35⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 16 T.sfx) T.code,
     Wots4.wotsFn (KeyGen.Shake6.sz (.inr (.inl rfl))) T _, WotsShake.side_seq16 T.side _⟩
 
 /-- As `seq128s`, for outputs of 32 bytes. -/
 def seq256s (T : Thash4Impl .shake 32) : ShakeImpl shake_256s :=
-  ⟨T, "vg_slhdsa_shake_wots4_n32", Wots.wotsLeaves4 ⟨32, 67⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 32 T.sfx) T.code,
+  ⟨T, "vg_slhdsa_wots4_n32", Wots.wotsLeaves4 ⟨32, 67⟩ (Impl.SlhDsa.X86_64.Shared.t4Name 32 T.sfx) T.code,
     Wots4.wotsFn (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) T _, WotsShake.side_seq32 T.side _⟩
 
 /-- The parameter sets with outputs of 16 bytes, over the `thash4` `T`, with

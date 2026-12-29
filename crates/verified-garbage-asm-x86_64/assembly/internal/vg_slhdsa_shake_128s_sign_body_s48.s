@@ -336,7 +336,7 @@ vg_slhdsa_shake_128s_sign_body_s48:
 	mov rsi, QWORD PTR [rsp+24]
 	add rsi, 16
 	mov rdx, QWORD PTR [rbx+34136]
-	call {vg_slhdsa_shake_fors_128s_s128}
+	call {vg_slhdsa_fors_128s_s128}
 	mov eax, 0
 	mov QWORD PTR [rbx+34144], rax
 	mov rax, QWORD PTR [rsp+24]
@@ -399,7 +399,7 @@ vg_slhdsa_shake_128s_sign_body_s48:
 	mov rdi, rbx
 	mov rsi, QWORD PTR [rbx+34136]
 	mov rdx, QWORD PTR [rbx+34152]
-	call {vg_slhdsa_shake_xmss_128s_s128}
+	call {vg_slhdsa_xmss_128s_s128}
 	mov rax, QWORD PTR [rbx+34152]
 	add rax, 704
 	mov QWORD PTR [rbx+34152], rax

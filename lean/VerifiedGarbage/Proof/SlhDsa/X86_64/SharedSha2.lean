@@ -433,7 +433,7 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
     VerifiedScrubbed target
       (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s") "128s" V.sfx)
       (verifySha2_128sApi.contract (X86_64.abi.withFns (sha2NamesV (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s"))) 208) 32 :=
-  goVerifiedScrubbedSlottedG (sig := verifySig sha2_128s) (stack := 120) (bytes := 64) V.level
+  goVerifiedScrubbedSlottedGCall (sig := verifySig sha2_128s) (stack := 120) (bytes := 64) V.level
     (verify2At V "128s" (st := 40) (by decide) (by decide)) (slotSha2_slotted (consec_verify _ _) _ 2 [] _)
     (VerifyTop.verify2_spSafe V "128s") (verify2_side V)
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 6) ≤ 64 ∧ 64 < 4096 ∧ 64 % 8 = 0; decide)
@@ -473,6 +473,6 @@ theorem verifySha2_scrubbed (V : Sha2Impl) :
 theorem verifySha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.verifySha2 V.level sha2_128s (V.fns sha2_128s "128s") (V.vfns sha2_128s "128s") "128s" V.sfx).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotSha2_slotted (consec_verify _ _) _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s")))
+  goFramed_spSafe <| scrubKsCall_spSafe (forwardS_spSafeG ((slotSha2_slotted (consec_verify _ _) _ 2 [] _).all (fun _ => rfl) (VerifyTop.verify2_spSafe V "128s")))
 
 end VG.Proof.SlhDsa.X86_64.Shared
