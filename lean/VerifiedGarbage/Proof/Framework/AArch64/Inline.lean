@@ -468,6 +468,9 @@ theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
         and_self, ite_true]
       rfl⟩
 
+theorem State.write_withRegions (s : State) (rd wr : List Region) (sz : Size) (r : Reg) (v : BitVec sz.bits) :
+    (s.withRegions rd wr).write sz r v = (s.write sz r v).withRegions rd wr := rfl
+
 theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') (rd : List Region)
     {wr : List Region} (hw : wr.head? = s₁.wr.head?) :
     isa.pop j (s₁.withRegions rd wr) (s₂.withRegions rd wr) = some (s'.withRegions rd wr.tail) := by
@@ -484,23 +487,27 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
   case pop r hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self,
       ite_true]
-    rfl
+    simp only [State.withRegions_mem, State.write_withRegions]
+    simp only [State.withRegions]
   case free bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
-    rfl
+    simp only [State.withRegions]
   case ldrLrPost bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.2, and_self, ite_true]
-    rfl
+    simp only [State.withRegions_mem, State.write_withRegions]
+    simp only [State.withRegions]
   case ldurFp hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self, ite_true]
-    rfl
+    simp only [State.withRegions_mem, State.write_withRegions]
+    simp only [State.withRegions]
   case popPair t1 t2 bytes hc =>
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, State.withRegions_mem, hw,
       hc.1, hc.2.1, hc.2.2.1, hc.2.2.2.1, hc.2.2.2.2.1, hc.2.2.2.2.2.2, ne_eq, not_false_eq_true,
       and_self, ite_true]
-    rfl
+    simp only [State.write_withRegions]
+    simp only [State.withRegions]
 
 /-- The permissions of AArch64 states, for the inlining theory
 (`Proof/Framework/Inline.lean`). -/

@@ -79,14 +79,19 @@ theorem push_withDit (i : Instr) (s : State) (d : Bool) :
   cases i <;> simp only [push, Option.map_none] <;>
     simp only [apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
 
+theorem State.write_withDit (s : State) (d : Bool) (sz : Size) (r : Reg) (v : BitVec sz.bits) :
+    (s.withDit d).write sz r v = (s.write sz r v).withDit d := rfl
+
 theorem pop_withDit (i : Instr) (s₁ s₂ : State) (d₁ d₂ : Bool) :
     pop i (s₁.withDit d₁) (s₂.withDit d₂) = (pop i s₁ s₂).map (State.withDit · d₂) := by
   cases i
   case freeDyn =>
     rcases hh : s₁.wr.head? with _ | ⟨b, v⟩ <;>
-      simp only [pop, hh, apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl
+      simp only [pop, hh, apply_ite (Option.map _), Option.map_some, Option.map_none] <;>
+      simp only [State.write_withDit, State.withDit]
   all_goals (simp only [pop, Option.map_none] <;>
-    simp only [apply_ite (Option.map _), Option.map_some, Option.map_none] <;> rfl)
+    simp only [apply_ite (Option.map _), Option.map_some, Option.map_none] <;>
+      simp only [State.write_withDit, State.withDit])
 
 theorem ret_withDit (s₁ s₂ : State) (d₁ d₂ : Bool) :
     ret (s₁.withDit d₁) (s₂.withDit d₂) = (ret s₁ s₂).map (State.withDit · d₂) := by

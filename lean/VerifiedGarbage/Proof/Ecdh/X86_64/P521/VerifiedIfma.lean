@@ -490,7 +490,7 @@ theorem ecdh_verified_vec {code : Prog isa} (h : VecCode A code) (hL : Weierstra
   Verified.outlined h.ok h.shOk (Proof.P521.X86_64.Shared.same h.dead) (by decide)
     (fun s hs => ecdh_abi_ofW
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithK_ok (p521xNoAdx_ok hI).toBaseCfgOk hL (mulQP521Vec_ok hI hL hO hK) mulW (preX_of hs) true
-        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies16 (fun _ h => Sig.clearN_of_pre (d := 1) h) ecdh_patch16
     fun _ _ _ _ h => Sig.rsp_of_pub h

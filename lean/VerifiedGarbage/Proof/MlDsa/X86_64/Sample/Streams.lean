@@ -528,6 +528,11 @@ theorem bytes_of_lanes {m : Mem} {a : Addr} {A : Spec.Sha3.State} {n : Nat} (hn 
   rw [e, byteOf_eq _ (by omega_using [hq, hn]) (by omega_using []), ← getElem!_eq _ (by omega_using [hq, hn]), ← h _ (by omega_using [hq]),
     byte_readW _ _ (by omega_using []), Offset.add_add]
 
+theorem iterF_two (A : Spec.Sha3.State) : iterF 2 A = iterF 1 (keccakF A) := by
+  unfold iterF
+  generalize keccakF = f
+  rfl
+
 /-- A working space, by its lanes. -/
 theorem started_of {m : Mem} {k : Nat}
     (ho : ∀ n < 2, ∀ i < 17, m.readW (at' σ (1152 * k + (840 + 136 * n + 8 * i))) 64 = (iterF (n + 1) (A0 (B σ k)))[i]!)
@@ -550,7 +555,7 @@ theorem started_of {m : Mem} {k : Nat}
   · refine VG.Proof.Sha3.ext_bytes fun q hq => ?_
     rw [VG.Proof.Sha3.byteOf_stateAt _ _ hq]
     exact (bytes_of_lanes (n := 25) (A := iterF 2 (A0 (B σ k))) (by decide) (fun i hi => by rw [at'_add]; exact hs i hi) hq).trans
-      (congrArg (byteOf · q) (congrArg (iterF 1) (padded_A0 (B_length k)).symm))
+      (congrArg (byteOf · q) ((iterF_two _).trans (congrArg (iterF 1) (padded_A0 (B_length k)).symm)))
 
 theorem iter1 (A : Spec.Sha3.State) : iterF (0 + 1) A = keccakF A := iterF_succ 0 A
 theorem iter2 (A : Spec.Sha3.State) : iterF 2 A = keccakF (keccakF A) := (iterF_succ 1 A).trans (congrArg keccakF (iter1 A))

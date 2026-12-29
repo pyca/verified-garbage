@@ -290,7 +290,7 @@ theorem ecdh_verified_comb {code : Prog isa} (h : CombCode code) (hL : Weierstra
     (fun s hs => ecdh_abi_ofWC
       (WP.same (SameRuns.of_joinCallsTo h.all) (exchangeWithKG_ok (p521xi_ok hI hII).toBaseCfgOk hL (mulQC_ok hI hII hL hO hK)
         mulQC_w (pre_of_xC hs) (fun _ hy hrd hb => (consts_start hs).keep hy hrd hb) true
-        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline] at k; exact k)) (h.all ▸ h.tail)))
+        (KeepsLow.of_park (by decide) (by have k := h.all ▸ h.park; rw [exchangeWith_inline, exchangeParkM_seq] at k; exact k)) (h.all ▸ h.tail)))
       (Code.clobbers_rsp_of_inlineOkN h.ok) (Code.clobbers_of_allInstrs (Code.allInstrs_inlineAll h.fp)) (Code.noCalls_inlineAll h.ok) (Code.allInstrs_inlineAll h.mxcsr) hs)
     h.ct implies24C (fun _ h => Sig.clearN_of_pre_consts (d := 2) h) ecdh_patch24C
     fun _ _ _ _ h => Sig.rsp_of_pub (pub_consts.mp h).1

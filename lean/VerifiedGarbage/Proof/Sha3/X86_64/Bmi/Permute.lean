@@ -91,7 +91,7 @@ theorem mono_at (V : Nat → Lane) (r : Nat) (m : List (List Nat)) :
 theorem monos_at (V : Nat → Lane) (r : Nat) (ns : List (List (List Nat))) :
     monos V (ns.map (·.map (·.map (· + 2048 * r)))) = monos (fun i => V (i + 32 * r)) ns := by
   induction ns with
-  | nil => rfl
+  | nil => simp only [monos, List.map_nil, List.foldr_nil]
   | cons a m ih => simp only [monos, List.map_cons, List.foldr_cons] at ih ⊢; rw [ih, mono_at]
 
 theorem eval_at (V : Nat → Lane) (r : Nat) (p : Poly) :
