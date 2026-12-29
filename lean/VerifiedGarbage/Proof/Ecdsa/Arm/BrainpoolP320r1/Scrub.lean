@@ -12,7 +12,9 @@ public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP320r1
+import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP320r1.CombGenerator
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP320r1.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Arm.Lit
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
@@ -129,6 +131,7 @@ theorem verifyBrainpoolP320r1 (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) 
       (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyK false) 96)
     (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verify_armStack, BrainpoolP320r1.Scrub.verify_calleeOk⟩
       BrainpoolP320r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP320r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ecdsa_brainpoolp320r1_verify_umaal`, given the group law. -/
 theorem verifyBrainpoolP320r1U (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
@@ -143,6 +146,7 @@ theorem verifyBrainpoolP320r1U (hC : Weierstrass.Law Spec.BrainpoolP320r1.curve)
       (Proof.Ecdsa.Verify.Arm.BrainpoolP320r1.combVerifyK true) 96)
     (scrubSideF_of ⟨BrainpoolP320r1.Scrub.verifyU_armStack, BrainpoolP320r1.Scrub.verifyU_calleeOk⟩
       BrainpoolP320r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP320r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 
 /-- `vg_ecdsa_brainpoolp320r1_sign`, given the group law. -/

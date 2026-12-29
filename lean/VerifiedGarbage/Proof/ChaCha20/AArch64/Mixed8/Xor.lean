@@ -21,6 +21,7 @@ meta import VerifiedGarbage.Proof.ChaCha20.AArch64.Small.Lit
 meta import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Save
 meta import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed8.Check
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Spec.ChaCha20
 public import VerifiedGarbage.TCB.Artifact
@@ -80,7 +81,7 @@ theorem correct_aux (s : State) (hs : xorAArch64.pre s) :
       refine (tbulk_ok hp hb hret hge).mono fun c ⟨t,_,hc,hret⟩ => ?_
       exact (tleaveXor_ok hp hc hret).mono fun d hd => ⟨t,hd⟩
   refine hb.mono fun u ⟨t,hu⟩ => ?_
-  refine (WP.preservedV (ttail_ok hp hu) (hc := by cases sve <;> lit_decide)).mono ?_
+  refine (WP.preservedV (ttail_ok hp hu) (hc := by family_decide (cases sve) => lit_decide)).mono ?_
   intro v ⟨⟨ha,hpost,h0,h1⟩,hvec⟩
   exact ⟨ha,hpost,h0,h1,by rw [hvec .v8 (by decide),hu.v8],by rw [hvec .v9 (by decide),hu.v9]⟩
 
@@ -94,7 +95,7 @@ theorem correct (s : State) (hs : xorAArch64.pre s) :
   · subst r; exact h8
   by_cases he9 : r = .v9
   · subst r; exact h9
-  have hc : (Impl.ChaCha20.AArch64.Mixed8.xor sve).allInstrs Rows6.keepsOtherV = true := by cases sve <;> lit_decide
+  have hc : (Impl.ChaCha20.AArch64.Mixed8.xor sve).allInstrs Rows6.keepsOtherV = true := by family_decide (cases sve) => lit_decide
   rw [Exec.vec (fun i hi => Rows6.keepsOtherV_ne (List.all_eq_true.mp
     ((Code.allInstrs_eq Rows6.keepsOtherV (Impl.ChaCha20.AArch64.Mixed8.xor sve)) ▸ hc) i hi) hr he8 he9) he]
 

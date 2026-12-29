@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Correct
 import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4CT
 import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
@@ -58,14 +59,14 @@ theorem thash4_noFrames (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
 
 theorem thash4_codeOk (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) :
     Arm.Scrub.CodeOk (Impl.SlhDsa.Arm.Thash4.thash4 n) 0 := by
-  rcases hn with rfl | rfl | rfl <;> lit_decide
+  family_decide (rcases hn with rfl | rfl | rfl) => lit_decide
 
 /-- SHAKE's `thash4` for outputs of `n` bytes. -/
 def shakeImpl (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) : Thash4Impl .shake n where
   code := Impl.SlhDsa.Arm.Thash4.thash4 n
   verified := thash4_verified n hn
   noFrames := thash4_noFrames n hn
-  fp := by rcases hn with rfl | rfl | rfl <;> lit_decide
+  fp := by family_decide (rcases hn with rfl | rfl | rfl) => lit_decide
   codeOk := thash4_codeOk n hn
 
 end VG.Proof.SlhDsa.Arm

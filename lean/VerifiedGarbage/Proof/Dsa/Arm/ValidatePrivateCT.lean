@@ -21,6 +21,7 @@ public import VerifiedGarbage.Impl.Dsa.Arm.PrevalidatedSign
 public import VerifiedGarbage.Spec.Dsa.PrevalidatedSign
 import VerifiedGarbage.Proof.Dsa.Arm.Shape
 import VerifiedGarbage.Proof.Dsa.PrivateKeyWitness
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `Dsa.Arm.ValidatePrivate`, which this module and modules that import it used -/
 
@@ -237,7 +238,7 @@ theorem validatePriv_correct {s : State} (h : validatePrivPre s) :
   have keyLen : (validatePrivKey s).length = 3 * (s.gpr .r2).toNat + 2 * (s.gpr .r3).toNat := by
     simp only [validatePrivKey, Spec.Rsa.bytesAt, List.length_map, List.length_range]; exact hr1
   have spec := VG.Proof.Dsa.validatePrivateKeyBytes_eq hv keyLen (signKey _ _ (by omega_arith))
-  refine WP.of_fp (show noFp (PrevalidatedSign.validate umaal) = true by cases umaal <;> lit_decide) ?_
+  refine WP.of_fp (show noFp (PrevalidatedSign.validate umaal) = true by family_decide (cases umaal) => lit_decide) ?_
   simp only [PrevalidatedSign.validate, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (validateEntry_of hsp (by rw [hrd]; simp) hwr hsb hv hsw) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)

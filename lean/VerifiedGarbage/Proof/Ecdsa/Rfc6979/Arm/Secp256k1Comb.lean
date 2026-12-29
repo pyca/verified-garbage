@@ -57,6 +57,7 @@ public import VerifiedGarbage.Impl.Weierstrass.Arm.TCombSecp256k1
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Ecdsa.Contract
 import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Weierstrass.MulContract
 meta import VerifiedGarbage.Proof.Weierstrass.PointContract
 meta import VerifiedGarbage.Proof.Framework.Taint
@@ -235,13 +236,13 @@ def secp256k1CombCurveWith (hL : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (comb_core_pre hs)
-    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
+    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by family_decide (cases u) => lit_decide) exec) keep.sp,?_⟩
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
   coreCT := comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
-  coreStack := by cases u <;> lit_decide
-  coreFp := by cases u <;> lit_decide
+  coreStack := by family_decide (cases u) => lit_decide
+  coreFp := by family_decide (cases u) => lit_decide
   bodyN := "vg_ecdsa_secp256k1_sign_rfc6979"
   blk := by rfcT_decide
   bodyFp := by decide +kernel

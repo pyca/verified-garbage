@@ -37,6 +37,7 @@ public import VerifiedGarbage.Impl.EcKey.P224.X86_64.Points
 meta import VerifiedGarbage.Impl.EcKey.P224.X86_64.Points
 import VerifiedGarbage.Proof.P224.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-! # P224: instantiate the shared encoded-point validation proof -/
@@ -63,13 +64,13 @@ theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
   lit_decide
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P224.curve).pre
     (keyContract Spec.P224.curve).pub (code adx) := by

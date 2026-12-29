@@ -13,8 +13,10 @@ public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.Secp256k1
 import VerifiedGarbage.Proof.Ecdsa.Arm.Secp256k1.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Ecdsa.Verify.Arm.Secp256k1.CombCT
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Secp256k1.Arm.CombSat
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
@@ -110,6 +112,7 @@ theorem verifySecp256k1 (hC : Weierstrass.Law Spec.Secp256k1.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.Secp256k1.inst
       (Proof.Ecdsa.Verify.Arm.Secp256k1.combVerifyK false) 96)
     (scrubSideF_of Secp256k1.Scrub.verify_code Secp256k1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.Secp256k1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ecdsa_secp256k1_verify_umaal`, given the group law. -/
 theorem verifySecp256k1U (hC : Weierstrass.Law Spec.Secp256k1.curve) :
@@ -123,6 +126,7 @@ theorem verifySecp256k1U (hC : Weierstrass.Law Spec.Secp256k1.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.Secp256k1.inst
       (Proof.Ecdsa.Verify.Arm.Secp256k1.combVerifyK true) 96)
     (scrubSideF_of Secp256k1.Scrub.verifyU_code Secp256k1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.Secp256k1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 
 /-- `vg_ecdsa_secp256k1_sign`, given the group law. -/

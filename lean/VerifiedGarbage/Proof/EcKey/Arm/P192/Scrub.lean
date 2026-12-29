@@ -359,6 +359,7 @@ theorem publicKeyP192 (hL : Proof.Weierstrass.Law Spec.P192.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP192Comb
       verified := Proof.EcKey.Arm.P192.combPk_verified hL }
     P192.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p192_public_key_umaal`, given the group law. -/
 theorem publicKeyP192U (hL : Proof.Weierstrass.Law Spec.P192.curve) :
@@ -368,6 +369,7 @@ theorem publicKeyP192U (hL : Proof.Weierstrass.Law Spec.P192.curve) :
     { code := Impl.Ecdsa.Arm.publicKeyP192CombU
       verified := Proof.EcKey.Arm.P192.combPkU_verified hL }
     P192.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P192.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_p192_compress_public_key`. -/
 theorem compressP192 :

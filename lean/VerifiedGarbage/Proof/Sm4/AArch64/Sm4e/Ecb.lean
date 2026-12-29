@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.AArch64.VecPreserved
 import VerifiedGarbage.Proof.Framework.AArch64.Lit
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Sm4.AArch64.Sm4e.Ecb
 meta import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Rounds
 meta import VerifiedGarbage.Proof.Sm4.Common
@@ -634,8 +635,8 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : Pre s₀) : WP isa (ecb dir) s�
 theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbAArch64 dir).pre s) :
     ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbAArch64 dir).post s s' := by
   obtain ⟨t, s', he, h₂, h₁⟩ := WP.gprs (rs := preserved) (ecb_wp dir (pre_of hs))
-    (by cases dir <;> lit_decide) (by cases dir <;> lit_decide)
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, Exec.preservedV he (by cases dir <;> lit_decide)⟩, h₂⟩
+    (by family_decide (cases dir) => lit_decide) (by family_decide (cases dir) => lit_decide)
+  exact ⟨t, s', he, ⟨h₁, Exec.sp he, Exec.preservedV he (by family_decide (cases dir) => lit_decide)⟩, h₂⟩
 
 theorem ecbTaint_agree (dir : Dir) (s₁ s₂ : State) (_ : (ecbAArch64 dir).pre s₁)
     (_ : (ecbAArch64 dir).pre s₂) (hp : (ecbAArch64 dir).pub s₁ s₂) :

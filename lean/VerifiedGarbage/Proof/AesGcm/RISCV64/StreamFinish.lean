@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.AesGcm.RISCV64.Tag
 public import VerifiedGarbage.Proof.Gcm.Compose
 import VerifiedGarbage.Proof.AesGcm.RISCV64.Flush
 import VerifiedGarbage.Proof.Framework.RISCV64.Run
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `AesGcm.RISCV64.FinTag`, which this module and modules that import it used -/
 
@@ -365,7 +366,7 @@ theorem streamFinishB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List 
         bytesAt s'.mem (s₀.gpr .a5) 16 =
           fullTag (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct := by
     intro a ct ha hP
-    refine WP.of_fp (by cases bs <;> lit_decide) ?_
+    refine WP.of_fp (by family_decide (cases bs) => lit_decide) ?_
     refine WP.seq (WP.mono (fin1B_wp' (bs := bs) (fin_W h') (fin_al h')) fun s₁ ⟨h1, h17⟩ => ?_)
     have he₁ := fin_env h' h1
     have L := L₀.v h1.s2 h1.s1 h1.s0

@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4CT
 import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Lit
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.AArch64.Lit
@@ -86,7 +87,7 @@ theorem thash4_side (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple tw
     Scrub.sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) = true := by
   refine thash4_check (f := Scrub.sideAll fun i => !i.writesDit) (fun _ _ => rfl) (fun _ _ => rfl) (fun sha3 apple two => ?_) ?_ ?_ ?_
     hn sha3 apple two
-  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · family_decide (cases apple <;> cases sha3 <;> cases two) => lit_decide
   all_goals simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
   · exact ⟨by lit_decide, by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩
@@ -106,7 +107,7 @@ theorem thash4_plain (n : Nat) (hn : n = 16 ∨ n = 24 ∨ n = 32) (sha3 apple t
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Thash4.thash4 n sha3 apple two) .rust true = true := by
   refine thash4_check (f := fun c => Impl.Frame.AArch64.plain c .rust true) (fun _ _ => rfl) (fun _ _ => rfl)
     (fun sha3 apple two => ?_) ?_ ?_ ?_ hn sha3 apple two
-  · cases apple <;> cases sha3 <;> cases two <;> lit_decide
+  · family_decide (cases apple <;> cases sha3 <;> cases two) => lit_decide
   all_goals simp only [List.forall_mem_cons, List.mem_nil_iff, false_imp_iff, implies_true, and_true]
   · exact ⟨by lit_decide, by lit_decide, by lit_decide⟩
   · exact ⟨by lit_decide, by lit_decide⟩

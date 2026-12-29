@@ -18,6 +18,7 @@ public import VerifiedGarbage.Impl.Dsa.Arm.Prevalidated
 public import VerifiedGarbage.Spec.Dsa.Prevalidated
 import VerifiedGarbage.Proof.Dsa.Arm.Shape
 import VerifiedGarbage.Proof.Dsa.Validation
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `Dsa.Arm.Prevalidated`, which this module and modules that import it used -/
 
@@ -162,7 +163,7 @@ theorem validate_correct {s : State} (h : validatePre s) :
   have hs16 : 128 * (s.gpr .r2).toNat ≤ (arg s 1).toNat * 8 := by unfold Spec.Dsa.scratchWords at hsw; omega_arith
   obtain ⟨wp, wq, qp, q32, q0, p128⟩ := width_of hv
   have spec := validateRes_eq h
-  refine WP.of_fp (show noFp (Prevalidated.validate umaal) = true by cases umaal <;> lit_decide) ?_
+  refine WP.of_fp (show noFp (Prevalidated.validate umaal) = true by family_decide (cases umaal) => lit_decide) ?_
   simp only [Prevalidated.validate, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (checkEntry_of hsp (by rw [hrd]; simp) hwr hsb hv hsw) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)
@@ -280,7 +281,7 @@ theorem prevalidated_correct {s : State} (h : prevPre s) :
   have keyLen : (Spec.Rsa.bytesAt s.mem (State.addr (s.gpr .r0)) (s.gpr .r1).toNat).length =
       3 * (s.gpr .r2).toNat + (s.gpr .r3).toNat := by
     simp only [Spec.Rsa.bytesAt, List.length_map, List.length_range]; exact hr1
-  refine WP.of_fp (show noFp (Prevalidated.verify umaal) = true by cases umaal <;> lit_decide) ?_
+  refine WP.of_fp (show noFp (Prevalidated.verify umaal) = true by family_decide (cases umaal) => lit_decide) ?_
   simp only [Prevalidated.verify, Core.sequence, List.foldr]
   refine WP.seq (WP.mono (verifyEntry_ok h) fun u I => ?_)
   have E₀ := Env.of_installed I (by omega_arith)

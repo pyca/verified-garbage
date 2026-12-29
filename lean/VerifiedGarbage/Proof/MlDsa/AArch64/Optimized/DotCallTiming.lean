@@ -40,6 +40,7 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Word
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.MlDsa.AArch64.Arith.Neon.Vec
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.DotInverse
 meta import VerifiedGarbage.Proof.Framework.AArch64.TaintSym
@@ -1307,7 +1308,7 @@ open VG.Impl.MlDsa.AArch64.Optimized.Inverse (inverseConsts expandedWords)
 
 theorem dot_callee (S : Nat) {count : Nat} (hc : count=4 ∨ count=5 ∨ count=7) :
     CalleeOk S (staticCode count) (dotInverseContract count (abi.withConsts inverseConsts)) := by
-  refine CalleeOk.of_ct (dot_verified hc).1 (dot_verified hc).2.1 (by rcases hc with rfl|rfl|rfl <;> lit_decide) (fun _ _ h => h) ?_
+  refine CalleeOk.of_ct (dot_verified hc).1 (dot_verified hc).2.1 (by family_decide (rcases hc with rfl|rfl|rfl) => lit_decide) (fun _ _ h => h) ?_
   change 0≤S
   exact Nat.zero_le _
 

@@ -36,6 +36,7 @@ import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.Arm.TCombConsts
 import VerifiedGarbage.Proof.Weierstrass.Arm.TCombCorrect
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
 meta import VerifiedGarbage.Impl.Ecdsa.P256.ArmComb
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.CombGenerator
@@ -289,7 +290,7 @@ theorem combVerifyWith_verified (hC : Weierstrass.Law Spec.P256.curve) (um : Boo
   refine Verified.of_correct (k := combVerifyLocal um) (fun s hs => ?_) hct
     ⟨fun _ h => combVerify_pre h,?_,?_,⟨combVerifySat um,combVerify_sat um⟩⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combVerify_ok hC hs
-    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by cases um <;> lit_decide) exec) keep.sp,post⟩
+    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by family_decide (cases um) => lit_decide) exec) keep.sp,post⟩
   · intro s t _ post
     sig_post [combVerifySpec,Spec.Ecdsa.P256.inst,Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig,Spec.P256.curve,Spec.Ecdsa.scratchWords,abi,argRegs,reduceClassify,

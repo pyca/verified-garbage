@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Sha3.Arith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.SlhDsa.Arm.Thash4Lit
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Lit
 
 -- separate module: it builds in parallel with the constant-time check (`Thash4CT`).
@@ -598,7 +600,7 @@ theorem correct (hp : Thash4Pre shakeFam n σ) (hn : n = 16 ∨ n = 24 ∨ n = 3
     WP isa (thash4 n) σ fun s' => abiPreserved σ s' ∧ (thash4Contract shakeFam n).post σ s' := by
   have hW := wfit hp
   have hc := hp.count_le
-  refine WP.abi_fp (by rcases hn with rfl | rfl | rfl <;> lit_decide) ?_
+  refine WP.abi_fp (by family_decide (rcases hn with rfl | rfl | rfl) => lit_decide) ?_
   unfold thash4
   refine WP.seq (WP.mono (pro_ok hp) fun s₀ h₀ => ?_)
   refine WP.seq (WP.mono (loop_ok hp hn h₀) fun s₁ h₁ => ?_)

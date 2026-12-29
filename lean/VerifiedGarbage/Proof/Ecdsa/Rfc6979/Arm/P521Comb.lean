@@ -45,6 +45,7 @@ meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Rc2.Memory32
 meta import VerifiedGarbage.Proof.X25519.Field
 import VerifiedGarbage.Impl.Ecdsa.P521.Arm
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Ecdsa.P521.Arm
 
 /-! ### `Ecdsa.Rfc6979.Arm.P521`, which only this module used -/
@@ -118,13 +119,13 @@ def p521CombCurveWith (hL : Weierstrass.Law Spec.P521.curve) (u : Bool) : RfcCur
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (p521_comb_core_pre hs)
-    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
+    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by family_decide (cases u) => lit_decide) exec) keep.sp,?_⟩
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
   coreCT := p521_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
-  coreStack := by cases u <;> lit_decide
-  coreFp := by cases u <;> lit_decide
+  coreStack := by family_decide (cases u) => lit_decide
+  coreFp := by family_decide (cases u) => lit_decide
   bodyN := "vg_ecdsa_p521_sign_rfc6979"
   blk := by rfcT_decide
   bodyFp := by decide +kernel

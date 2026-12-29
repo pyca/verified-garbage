@@ -23,6 +23,7 @@ import Mathlib.Tactic.SplitIfs
 import VerifiedGarbage.Proof.Dsa.Arm.Dispatch
 public import VerifiedGarbage.Proof.Dsa.Arm.GenerateCompute
 import Mathlib.Basic.Logic.Basic
+import VerifiedGarbage.Proof.Framework.Family
 
 /-! ### `Dsa.Arm.GenerateWrite`, which only this module used -/
 
@@ -674,7 +675,7 @@ theorem deriveWith_correct {compute : Nat → Nat → Prog isa} {C : Nat → Nat
 theorem derive_correct {s : State} (h : derivePre s) :
     WP isa (Generate.deriveKey umaal) s fun t => abiPreserved s t ∧ deriveArm.post s t :=
   deriveWith_correct deriveCompute_computeOk
-    (show noFp (Generate.deriveKey umaal) = true by cases umaal <;> lit_decide) h fun _ => Iff.rfl
+    (show noFp (Generate.deriveKey umaal) = true by family_decide (cases umaal) => lit_decide) h fun _ => Iff.rfl
 
 /-- A checked domain passes the domain's checks. -/
 theorem deriveDomain_checked {s : State} (h : deriveCheckedArm.pre s) :
@@ -693,7 +694,7 @@ which its precondition makes. -/
 theorem deriveChecked_correct {s : State} (h : deriveCheckedArm.pre s) :
     WP isa (Generate.deriveChecked umaal) s fun t => abiPreserved s t ∧ deriveCheckedArm.post s t :=
   deriveWith_correct keyCompute_computeOk
-    (show noFp (Generate.deriveChecked umaal) = true by cases umaal <;> lit_decide) h.1 fun _ =>
+    (show noFp (Generate.deriveChecked umaal) = true by family_decide (cases umaal) => lit_decide) h.1 fun _ =>
     ⟨fun k => ⟨deriveDomain_checked h, k⟩, fun k => k.2⟩
 
 end VG.Proof.Dsa.Arm

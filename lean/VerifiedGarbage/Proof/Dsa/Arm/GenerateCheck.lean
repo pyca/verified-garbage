@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Dsa.Arm.PublicKey
 public import VerifiedGarbage.Proof.Dsa.Arm.Shape
 public import VerifiedGarbage.Impl.Dsa.Arm.Generate
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Spec.Dsa.Derive
 public import VerifiedGarbage.Proof.Dsa.Contract
 
@@ -519,7 +520,7 @@ theorem checkIn {s t : State} {base : Addr} {size : Nat} (h : checkPre s) (hb : 
 
 theorem check_correct {s : State} (h : checkPre s) :
     WP isa (Generate.checkParameters umaal) s fun t => abiPreserved s t ∧ checkArm.post s t := by
-  refine WP.of_fp (by cases umaal <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases umaal) => lit_decide) ?_
   obtain ⟨hsp, hrd, hwr, dPS, dSA, fP, fS, hv, hr1, hsw⟩ := id h
   have v := hv
   unfold Spec.Dsa.lengthsValid at v

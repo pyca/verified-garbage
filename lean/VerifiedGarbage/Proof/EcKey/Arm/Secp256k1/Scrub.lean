@@ -368,6 +368,7 @@ theorem publicKeySecp256k1 (hL : Proof.Weierstrass.Law Spec.Secp256k1.curve) :
     { code := Impl.Ecdsa.Arm.publicKeySecp256k1Comb
       verified := Proof.EcKey.Arm.Secp256k1.combPk_verified hL }
     Secp256k1.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.Secp256k1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_secp256k1_public_key_umaal`, given the group law. -/
 theorem publicKeySecp256k1U (hL : Proof.Weierstrass.Law Spec.Secp256k1.curve) :
@@ -377,6 +378,7 @@ theorem publicKeySecp256k1U (hL : Proof.Weierstrass.Law Spec.Secp256k1.curve) :
     { code := Impl.Ecdsa.Arm.publicKeySecp256k1CombU
       verified := Proof.EcKey.Arm.Secp256k1.combPkU_verified hL }
     Secp256k1.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.Secp256k1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_secp256k1_compress_public_key`. -/
 theorem compressSecp256k1 :

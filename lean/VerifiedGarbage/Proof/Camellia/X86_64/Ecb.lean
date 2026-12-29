@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
+import VerifiedGarbage.Proof.Framework.Family
 
 /-!
 # Camellia ECB on x86-64: the whole function
@@ -154,7 +155,7 @@ theorem prologue_ok {s₀ : State} {b : Addr} (hb : s₀.gpr .r8 = b) (hw : (⟨
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     WP isa (ecb dir) s₀ fun s' => gprPreserved s₀ s' ∧ (ecbX86_64 dir).post s₀ s' := by
-  refine WP.gprPreserved_fp (by cases dir <;> decide +kernel) ?_
+  refine WP.gprPreserved_fp (by family_decide (cases dir) => decide +kernel) ?_
   obtain ⟨hrd, hwr, dSD, dSS, dDS, dRD, dRS, fitK, fitD, fitB, hR⟩ := hp
   let b := s₀.gpr .r8
   let D := s₀.gpr .rdx
@@ -189,7 +190,7 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbX86_64 dir).pre s₀) :
     · obtain rfl : g = 4 := by simp at h; omega_arith
       exact WP.mono (keys_wp (s₀ := parkState .xmm14 .r8 s₁) dir (Or.inr rfl) (hk₁.congr rfl rfl rfl) rdi₁ m₁)
         fun _ ⟨k, r⟩ => ⟨k.of_eq rfl rfl rfl rfl, r⟩
-  refine WP.seq (WP.mono (WP.parked (by cases dir <;> decide +kernel) hite) fun s₂ ⟨u, ⟨k₂, rdi₂⟩, hu⟩ => ?_)
+  refine WP.seq (WP.mono (WP.parked (by family_decide (cases dir) => decide +kernel) hite) fun s₂ ⟨u, ⟨k₂, rdi₂⟩, hu⟩ => ?_)
   replace rdi₂ : s₂.gpr .rdi = b + BitVec.ofNat 64 (8 * keySlot + 512 * g) := by
     rw [hu, RegUpd.gpr_setReg_of_ne _ _ (by decide), rdi₂]
   obtain r8₂ : s₂.gpr .r8 = s₀.gpr .rcx := by rw [hu, RegUpd.gpr_setReg_self, r8₁]

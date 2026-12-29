@@ -54,6 +54,7 @@ meta import VerifiedGarbage.Proof.Dsa.RandomEncoding
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 import VerifiedGarbage.Proof.Weierstrass.PointContract
 import VerifiedGarbage.Impl.Dsa.Arm.Context
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Weierstrass.PointContract
 meta import VerifiedGarbage.Impl.Dsa.Arm.Context
@@ -1577,8 +1578,8 @@ theorem rResult_used_le {s₀ : State} (A : KeyABI s₀) : (rResult s₀).used �
 /-- The body doesn't write `r11`. -/
 theorem body_fp (check derive : String) :
     noFp (body check derive (Generate.checkParameters umaal) (Generate.deriveChecked umaal)) = true := by
-  have : noFp (Generate.checkParameters umaal) = true := by cases umaal <;> lit_decide
-  have : noFp (Generate.deriveChecked umaal) = true := by cases umaal <;> lit_decide
+  have : noFp (Generate.checkParameters umaal) = true := by family_decide (cases umaal) => lit_decide
+  have : noFp (Generate.deriveChecked umaal) = true := by family_decide (cases umaal) => lit_decide
   code_fp
 
 theorem code_ok (check derive : String) {s₀ : State} (A : KeyABI s₀) :

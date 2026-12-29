@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Taint
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Cast5.AArch64.BatchCall
 meta import VerifiedGarbage.Proof.Cast5.AArch64.FbVerified
 meta import VerifiedGarbage.Proof.Blowfish.AArch64.ModeCore
@@ -322,7 +323,7 @@ def batchCoreSpec (up : Bool) : BlockSpec (batchCore up) where
 /-- The batch writes none of the registers that keep `v8`–`v15`. -/
 theorem batch_keeps (up : Bool) : ∀ k < 8, KeepsReg (modeKeep k) (batchOf up) := by
   have hs : ∀ k < 8, (batchOf up).allInstrs (fun i => !clobbers i (modeKeep k)) = true := by
-    cases up <;> lit_decide
+    family_decide (cases up) => lit_decide
   intro k hk s tr t he
   have hc := hs k hk
   rw [Code.allInstrs_eq] at hc

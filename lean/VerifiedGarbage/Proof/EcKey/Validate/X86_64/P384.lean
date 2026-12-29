@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallInlineSig
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.LitShare
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -64,7 +65,7 @@ materialize_shared acceleratedS := codeS true
 
 /-- Calls two deep: the check of the point, and its products. -/
 theorem inlineOk (adx : Bool) : (code adx).InlineOkN 2 = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 /-- The code with every call inlined, the products' within the check too, is
 the code with the check's products written out, its calls inlined. -/
@@ -73,13 +74,13 @@ theorem inlineAll (adx : Bool) :
   cases adx <;> kernel_rfl
 
 theorem inlineOkF (adx : Bool) : (Impl.EcKey.Validate.X86_64.validate (Inverse.cfg adx) true).InlineOk = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
   cases adx <;> lit_decide
 
 theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P384.curve 4096).pre
     (keyContract Spec.P384.curve 4096).pub (code adx) := by
@@ -97,7 +98,7 @@ theorem ct (adx : Bool) : ConstantTime isa (keyContract Spec.P384.curve 4096).pr
     | taint_decide
 
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem sat : ∃ s, (Spec.EcKey.P384.inst.validatePublicKeyContract abi 16 Spec.EcKey.P384.pointScratchWords).pre s := by
   sig_implies_sat [Spec.EcKey.P384.inst, Spec.EcKey.Instance.validatePublicKeyContract,

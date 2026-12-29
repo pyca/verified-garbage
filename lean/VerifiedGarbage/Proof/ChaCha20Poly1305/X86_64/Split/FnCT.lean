@@ -43,6 +43,7 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Frame
 import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 import VerifiedGarbage.Proof.Aes.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Abi
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Aes.KeyExp
 meta import VerifiedGarbage.Proof.Aes.X86_64.CodeLit
 meta import VerifiedGarbage.Proof.Aes.X86_64.Lit
@@ -947,7 +948,7 @@ theorem sealSplitBody_spSafe (v : Proof.ChaCha20.X86_64.XorImpl) (b : Impl.Poly1
     (sealSplitBody v.callee b).all (fun i => !isa.writesSp i) = true := by
   have hx := v.spSafe
   simp only [sealSplitBody, prologue, bigCallee, Impl.ChaCha20.X86_64.Callee.inPlace, Code.all, hx, Bool.and_true]
-  rcases hb with rfl | rfl <;> lit_decide
+  family_decide (rcases hb with rfl | rfl) => lit_decide
 
 theorem xorSplit_xdepth : Impl.ChaCha20.X86_64.Avx512.callSplit.x86_64Depth ≤ 24 := by
   rw [x86_64Depth_noSp xorSplit_nosp]; have := xorSplit_depth; omega_using [this]

@@ -42,6 +42,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.S4Loop
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Tab
 public import VerifiedGarbage.Proof.MlKem.X86_64.SampleLoop
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4SqT
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
@@ -1115,7 +1116,7 @@ theorem correctW {fast : Bool} (c : Bool := false) (σ : State) (hs : (sampleHKW
     WP.seq (WP.mono (hload_ok hp h₁ r₁) fun s₂ ⟨h₂, r₂⟩ =>
       WP.seq (WP.mono (squeezesH_ok (fast := fast) hp h₂ r₂) fun s₃ ⟨h₃, _⟩ =>
         WP.seq (WP.mono (hsave_ok hp h₃) fun s₄ ⟨h₄, e₄⟩ => run3_ok (fast := fast) (c := c) hp h₄ e₄))))
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases w16 <;> cases c <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by family_decide (cases fast <;> cases w16 <;> cases c) => decide +kernel) he hF.2, hF.1⟩
 
 end SH
 

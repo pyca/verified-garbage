@@ -100,6 +100,7 @@ import VerifiedGarbage.Proof.MlKem.X86_64.YLanes
 import VerifiedGarbage.Proof.Sha3.X86_64.Zmm.Lit
 import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.Framework.Family
 public meta import VerifiedGarbage.Proof.Framework.TacticTemplate
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Top
 meta import VerifiedGarbage.Proof.MlKem.Bits
@@ -965,7 +966,7 @@ theorem correctHM {fast : Bool} (c : Bool := false) {m : Nat} (hm : m ≤ 3) (σ
       WP.seq (WP.mono (squeezesHM_ok (fast := fast) hm hp h₂ r₂) fun s₃ ⟨h₃, e₃⟩ =>
         run3_ok (fast := fast) (c := c) hp h₃ e₃)))
   refine ⟨t, s', he, abiPreserved_of_exec ?_ he hF.2, hF.1⟩
-  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases fast <;> cases c <;> decide +kernel
+  family_decide (rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases fast <;> cases c) => decide +kernel
 
 theorem squeezesHM_ct {fast : Bool} {m : Nat} (hm : m ≤ 3) :
     RelCT isa (S4.R4W true fun σ s => SqY true σ (hst σ 0) 0 0 s ∧ HR σ s.mem) (squeezesHM fast m)
@@ -997,7 +998,7 @@ theorem correctHR (c : Bool := false) {m : Nat} (hm : m ≤ 3) (σ : State) (hs 
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (startF_ok hp) fun s₁ ⟨h₁, r₁⟩ =>
     WP.seq (WP.mono (squeezesR_ok hm hp h₁ r₁) fun s₂ ⟨h₂, e₂⟩ => run3_ok (fast := true) (c := c) hp h₂ e₂))
   refine ⟨t, s', he, abiPreserved_of_exec ?_ he hF.2, hF.1⟩
-  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases c <;> decide +kernel
+  family_decide (rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases c) => decide +kernel
 
 theorem squeezesR_ct {m : Nat} (hm : m ≤ 3) :
     RelCT isa (S4.R4W true fun σ s => SqInvW true σ 0 s ∧ HR σ s.mem) (squeezesR m)
@@ -1074,7 +1075,7 @@ theorem correct_scalar (σ : State) (hs : (sample4KW w16).pre σ) :
       (sample4KW w16).post σ s' := by
   have hp := preW_of hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h => scalar_body_ok hp h)
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases w16 <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by family_decide (cases w16) => decide +kernel) he hF.2, hF.1⟩
 
 /-- The taint analysis of the arguments of the call on seed `K`, of either width. -/
 theorem args_taint {K : Nat} (hK : K < 4) (w16 : Bool) : ∃ hc : VG.Taint.Hint X86_64.Taint.T,

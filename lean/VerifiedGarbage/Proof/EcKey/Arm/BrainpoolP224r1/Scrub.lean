@@ -346,6 +346,7 @@ theorem publicKeyBrainpoolP224r1 (hL : Proof.Weierstrass.Law Spec.BrainpoolP224r
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP224r1Comb
       verified := Proof.EcKey.Arm.BrainpoolP224r1.combPk_verified hL }
     BrainpoolP224r1.Scrub.publicKey_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP224r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_brainpoolp224r1_public_key_umaal`, given the group law. -/
 theorem publicKeyBrainpoolP224r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP224r1.curve) :
@@ -355,6 +356,7 @@ theorem publicKeyBrainpoolP224r1U (hL : Proof.Weierstrass.Law Spec.BrainpoolP224
     { code := Impl.Ecdsa.Arm.publicKeyBrainpoolP224r1CombU
       verified := Proof.EcKey.Arm.BrainpoolP224r1.combPkU_verified hL }
     BrainpoolP224r1.Scrub.publicKeyU_flat (Proof.EcKey.publicKey_local _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP224r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ec_brainpoolp224r1_compress_public_key`. -/
 theorem compressBrainpoolP224r1 :

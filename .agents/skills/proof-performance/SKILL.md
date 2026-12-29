@@ -76,7 +76,8 @@ profile blames: the kernel ("What the kernel evaluates") or elaboration
   declaration. When functions share code that is not a literal, or run the same
   code from the same taint (a cipher's modes), prove their checks together in
   one declaration and take each from it (`lit_decide_all`,
-  `taint_decide_ct_all`).
+  `taint_decide_ct_all`). After a case split (over parameter sets, or a flag),
+  that is `family_decide (cases b) => lit_decide`, not `cases b <;> lit_decide`.
 * **Compose rather than re-evaluate.** A property of every instruction of code
   that calls verified functions follows from theirs (`NoSp.seq`, `NoSp.leaf`,
   `NoSp.spSafe`): never evaluate a wrapper with the code it calls.

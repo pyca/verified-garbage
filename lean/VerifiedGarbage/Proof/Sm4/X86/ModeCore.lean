@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Sm4.X86.Lit
 import VerifiedGarbage.Proof.Rc2.X86.Cbc.CallFrame
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Sm4.X86.LayersLit
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Sm4.Prepared
 
 /-!
@@ -497,8 +498,8 @@ def dirCoreSpec (d : Dir) : CoreSpec (dirCore d) where
     h.2.1, by rw [hesp]; exact h.2.2⟩
   prepare_wp := prepare_wp d
   crypt_wp := crypt_wp d
-  prepare_fp := by cases d <;> lit_decide
-  crypt_fp := by cases d <;> lit_decide
+  prepare_fp := by family_decide (cases d) => lit_decide
+  crypt_fp := by family_decide (cases d) => lit_decide
 
 /-- The core's cipher, without unfolding SM4's: elaborating
 `(dirCoreSpec .encrypt).cipher k = Spec.Sm4.cipher k` by unification unfolds

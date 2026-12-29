@@ -41,6 +41,7 @@ import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Rsa.Arm.CvFail
 import VerifiedGarbage.Proof.Rsa.Arm.Stage.Taint5
 import VerifiedGarbage.Proof.Rsa.BytesFrame
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -446,7 +447,7 @@ theorem rd_ok [InvLaw] (h : CIn s) (he : (stackArg s 3).toNat ≤ 8) :
           (Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 2)) (stackArg s 3).toNat)
           (Spec.Rsa.bytesAt s.mem (State.addr (stackArg s 4)) (stackArg s 5).toNat)).map
           fun v => [v.1, v.2]) := by
-  refine WP.of_fp (by cases um <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases um) => lit_decide) ?_
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   unfold VG.Impl.Rsa.Arm.RecoverDet.code codeWith
@@ -764,7 +765,7 @@ theorem checkKey_flat : Rec.flat Impl.Rsa.Arm.CheckKey.code = true := by lit_dec
 theorem checkKeyU_flat : Rec.flat Impl.Rsa.Arm.CheckKey.codeU = true := by lit_decide
 
 theorem crtValues_flat (um : Bool) : Rec.flat (Impl.Rsa.Arm.CrtValues.codeFor um) = true := by
-  cases um <;> lit_decide
+  family_decide (cases um) => lit_decide
 
 theorem recoverPrimesDet_checks :
     CodeOk Impl.Rsa.Arm.RecoverDet.code 56 ∧ CodeOk Impl.Rsa.Arm.RecoverDet.codeU 56 := by lit_decide

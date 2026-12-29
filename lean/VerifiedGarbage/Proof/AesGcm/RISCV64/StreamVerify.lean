@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.AesGcm.RISCV64.TextAbsorb
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Run
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Env
 public import VerifiedGarbage.Spec.Gcm
 public import VerifiedGarbage.TCB.RISCV64.Target
@@ -142,7 +143,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAtW s₀ .a7) {a ct : List Byte} (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16)
     (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamVerifyB bs) s₀ fun s' => abiPreserved s₀ s' ∧ VerPost s₀ a ct s' := by
-  refine WP.of_fp (by cases bs <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases bs) => lit_decide) ?_
   obtain L₀ := verLay h
   obtain hR := ver_R h
   obtain hk₀ := ver_stk h

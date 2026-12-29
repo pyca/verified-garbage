@@ -12,7 +12,9 @@ public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P521
+import VerifiedGarbage.Proof.Ecdsa.Arm.P521.CombGenerator
 import VerifiedGarbage.Proof.Ecdsa.Arm.P521.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
@@ -109,6 +111,7 @@ theorem verifyP521 (hC : Weierstrass.Law Spec.P521.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P521.inst
       (Proof.Ecdsa.Verify.Arm.P521.combVerifyK false) 96)
     (scrubSideF_of P521.Scrub.verify_code P521.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P521.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ecdsa_p521_verify_umaal`, given the group law. -/
 theorem verifyP521U (hC : Weierstrass.Law Spec.P521.curve) :
@@ -122,6 +125,7 @@ theorem verifyP521U (hC : Weierstrass.Law Spec.P521.curve) :
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.P521.inst
       (Proof.Ecdsa.Verify.Arm.P521.combVerifyK true) 96)
     (scrubSideF_of P521.Scrub.verifyU_code P521.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.P521.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 
 /-- `vg_ecdsa_p521_sign`, given the group law. -/

@@ -36,6 +36,7 @@ public import VerifiedGarbage.Impl.EcKey.P256.X86_64.Points
 meta import VerifiedGarbage.Impl.EcKey.P256.X86_64.Points
 import VerifiedGarbage.Proof.P256.X86_64.Shared
 import VerifiedGarbage.Proof.Framework.X86_64.OutlineVerified
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 
 /-! # P256: instantiate the shared public-point decompression proof -/
@@ -60,19 +61,19 @@ materialize_shared baselineS := codeS false
 materialize_shared acceleratedS := codeS true
 
 theorem inlineOkS (adx : Bool) : (codeS adx).InlineOkN 2 = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem inlineOk (adx : Bool) : (code adx).InlineOk = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hmx (adx : Bool) : (code adx).allInstrs (fun i => !loadsMxcsr i) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem hfp (adx : Bool) : (code adx).allInstrs (fun i => !Taint.clobbers i .rbp) = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem tailX (adx : Bool) : decompressTailX (code adx).inline = true := by
-  cases adx <;> lit_decide
+  family_decide (cases adx) => lit_decide
 
 theorem ct (adx : Bool) : ConstantTime isa (decompressContract Spec.P256.curve Impl.EcKey.Compressed.rootThreeModFour).pre
     (decompressContract Spec.P256.curve Impl.EcKey.Compressed.rootThreeModFour).pub (code adx) := by

@@ -37,6 +37,7 @@ public import VerifiedGarbage.Proof.ChaCha20.AArch64.Rows6.Xor
 import VerifiedGarbage.Proof.ChaCha20.AArch64.Mixed5.Lit
 import VerifiedGarbage.Proof.Framework.AArch64.Inline
 import VerifiedGarbage.Proof.Framework.ContractPost
+import VerifiedGarbage.Proof.Framework.Family
 public import VerifiedGarbage.Proof.Framework.Covers
 meta import VerifiedGarbage.Proof.Framework.AArch64.Inline
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -370,7 +371,7 @@ theorem sealMain_ok (v : Proof.ChaCha20.AArch64.XorImpl) {s₀ : State} (hp : AP
     · rw [rd₈', wr₈', x0₈, oo]; exact hp.in_ctx' (by lit_omega)
   -- The kernel: the keystream of counters 8 to 11, with the first 448 bytes absorbed.
   refine WP.seq ((WP.preservedV (kernel_ok v.callee.sve 3 (c := 448 / 16) (by omega_arith)
-      (by rw [x20₈, x22₇]) x6₈ hin hw hst hrd a₈ (by omega_arith)) (by cases v.callee.sve <;> lit_decide)).mono
+      (by rw [x20₈, x22₇]) x6₈ hin hw hst hrd a₈ (by omega_arith)) (by family_decide (cases v.callee.sve) => lit_decide)).mono
     fun s₉ ⟨⟨ks₉, f₉, hv₉, h2₉, x20₉, g₉, rd₉, wr₉, sp₉⟩, v₉⟩ => ?_)
   rw [x3₈, x0₈] at ks₉
   rw [x3₈] at f₉

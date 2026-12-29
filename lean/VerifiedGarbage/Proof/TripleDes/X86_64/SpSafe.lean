@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.TripleDes.X86_64.Bitsliced.SboxLit
 import VerifiedGarbage.Proof.TripleDes.X86_64.BitslicedAvx512.Lit
+import VerifiedGarbage.Proof.Framework.Family
 
 /-!
 # The bitsliced ECB code on x86-64 writes `rsp` only in its frame
@@ -40,19 +41,19 @@ theorem sse_ecb_sp (d : Spec.TripleDes.Direction) :
     (BitsliceSse.ecb d).allInstrs (fun i => !isa.writesSp i) = true := by
   show ((BitsliceSse.wide d).allInstrs _ && (Bitslice.ecb d).allInstrs _) = true
   rw [bitslice_ecb_sp, Bool.and_true]
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem avx2_ecb_sp (d : Spec.TripleDes.Direction) :
     (BitsliceAvx2.ecb d).allInstrs (fun i => !isa.writesSp i) = true := by
   show ((BitsliceAvx2.wide d).allInstrs _ && (BitsliceSse.ecb d).allInstrs _) = true
   rw [sse_ecb_sp, Bool.and_true]
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem avx512_ecb_sp (d : Spec.TripleDes.Direction) :
     (BitsliceAvx512.ecb d).allInstrs (fun i => !isa.writesSp i) = true := by
   show ((BitsliceAvx512.wide d).allInstrs _ && (BitsliceAvx2.ecb d).allInstrs _) = true
   rw [avx2_ecb_sp, Bool.and_true]
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 /-- An implementation of ECB that writes `rsp` only in its frames does so in
 its stack frame too: `Artifact.spSafe`. -/

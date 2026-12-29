@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Arm.RelCT
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.MlDsa.Arm.PkTr
 meta import VerifiedGarbage.Spec.MlDsa.PkTr
 meta import VerifiedGarbage.Proof.MlDsa.Arm.KeyGen.Piece
@@ -370,7 +371,7 @@ def pkTrSat (p : Params) : State where
 theorem pkTr_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified Arm.target (pkTr p) (Spec.MlDsa.pkTrContract p Arm.abi 8) := by
   have hk := pkTr_piece (chk hp)
-  refine ⟨fun s hs => WP.abi_fp (by rcases hp with rfl | rfl | rfl <;> lit_decide) (hk.ok s s (pre_of hs) rfl), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
+  refine ⟨fun s hs => WP.abi_fp (by family_decide (rcases hp with rfl | rfl | rfl) => lit_decide) (hk.ok s s (pre_of hs) rfl), fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => ?_, ?_⟩
   · sig_pub [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
       Arm.Loc.val] at hpub
     exact relStart hk.tr s₁ s₂ t₁ t₂ s₁' s₂' (pre_of h₁) (pre_of h₂) hpub e₁ e₂

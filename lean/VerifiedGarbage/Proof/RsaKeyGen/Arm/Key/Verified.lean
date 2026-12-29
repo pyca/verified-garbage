@@ -32,6 +32,7 @@ import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.Rsa.Sub32
 import VerifiedGarbage.Proof.Rsa.TwosMath
 import VerifiedGarbage.Proof.RsaKeyGen.Arm.Key.Front3
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.TCB.Arm.Target
 
@@ -364,7 +365,7 @@ theorem body_wide [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) :
 
 /-- A call's result. -/
 theorem key_ok [VG.Proof.Rsa.Arm.Keys.InvLaw] {um : Bool} (h : CIn s) : WP isa (code um) s fun t => abiPreserved s t ∧ KPost s t := by
-  refine WP.of_fp (by cases um <;> lit_decide) ?_
+  refine WP.of_fp (by family_decide (cases um) => lit_decide) ?_
   have spLo := h.spLo; have spHi := h.spHi
   have spN : (s.sp - BitVec.ofNat 32 56).toNat = s.sp.toNat - 56 := FrameStack.sub_toNat' spLo
   unfold Impl.RsaKeyGen.Arm.Key.code

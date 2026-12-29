@@ -26,6 +26,7 @@ import VerifiedGarbage.Proof.Ecdsa.Arm.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.Blocks
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.P256.Umaal
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Lit
@@ -106,13 +107,13 @@ def p256CombCurveWith (hL : Weierstrass.Law Spec.P256.curve) (u : Bool) : RfcCur
   coreX := by
     intro s hs
     obtain ⟨tr,t,exec,keep,post⟩ := combSign_ok hL (u := u) (p256_comb_core_pre hs)
-    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by cases u <;> lit_decide) exec) keep.sp,?_⟩
+    refine ⟨tr,t,exec,abi_of_saved keep.saved (Exec.fp (by family_decide (cases u) => lit_decide) exec) keep.sp,?_⟩
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
   coreCT := p256_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
-  coreStack := by cases u <;> lit_decide
-  coreFp := by cases u <;> lit_decide
+  coreStack := by family_decide (cases u) => lit_decide
+  coreFp := by family_decide (cases u) => lit_decide
   bodyN := "vg_ecdsa_p256_sign_rfc6979"
   blk := by rfcT_decide
   bodyFp := by decide +kernel

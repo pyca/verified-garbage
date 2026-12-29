@@ -41,6 +41,7 @@ public import VerifiedGarbage.Proof.Sha3.Seed66
 public meta import VerifiedGarbage.Proof.Framework.KernelRfl
 public import VerifiedGarbage.Proof.Sha3.X86_64.X4.Shake66
 import VerifiedGarbage.Proof.MlKem.X86_64.Bytes
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedLoop
 meta import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask
 meta import VerifiedGarbage.Proof.MlDsa.Sample.ExpandMask
@@ -1050,9 +1051,9 @@ theorem unpack_ok {u : Unpacker} (hu : UnpackY.UnpackerOk u) {K : Nat} (hK : K <
 /-! ### SHAKE256 of the seeds in `vg_mldsa_expand_mask_poly4_avx2` -/
 
 omit hp in
-theorem sh_nosp (fast : Bool) : NoSp (shake66 false fast) := nosp_of (by cases fast <;> decide +kernel)
+theorem sh_nosp (fast : Bool) : NoSp (shake66 false fast) := nosp_of (by family_decide (cases fast) => decide +kernel)
 omit hp in
-theorem sh_depth (fast : Bool) : (shake66 false fast).depth = 1 := by cases fast <;> decide +kernel
+theorem sh_depth (fast : Bool) : (shake66 false fast).depth = 1 := by family_decide (cases fast) => decide +kernel
 
 /-- The arguments of `shake66 false fast`. -/
 structure ArgF (σ : State) (s : State) : Prop where

@@ -43,6 +43,7 @@ import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP512r1.CombLit
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
 meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
@@ -249,7 +250,7 @@ theorem combVerifyWith_verified (hC : Weierstrass.Law Spec.BrainpoolP512r1.curve
   refine Verified.of_correct (k := combVerifyLocal um) (fun s hs => ?_) hct
     ⟨fun _ h => combVerify_pre h,?_,?_,⟨combVerifySat um,combVerify_sat um⟩⟩
   · obtain ⟨tr,t,exec,keep,post⟩ := combVerify_ok hC hs
-    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by cases um <;> lit_decide) exec) keep.sp,post⟩
+    exact ⟨tr,t,exec,VG.Proof.Ecdsa.Arm.abi_of_saved keep.saved (Exec.fp (by family_decide (cases um) => lit_decide) exec) keep.sp,post⟩
   · intro s t _ post
     sig_post [combVerifySpec,Spec.Ecdsa.BrainpoolP512r1.inst,Proof.Ecdsa.verifyContract,
       Proof.Ecdsa.verifySig,Spec.BrainpoolP512r1.curve,Spec.Ecdsa.scratchWords,abi,argRegs,reduceClassify,

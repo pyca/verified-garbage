@@ -14,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.ZVecKeep
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.MlKem.X86_64.WritesOnly
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 meta import VerifiedGarbage.Proof.MlKem.X86_64.S4Squeeze
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -695,7 +696,7 @@ theorem perm_ok (hp : (shK false m).pre σ) {S : Nat → Spec.Sha3.State} {s : S
     ⟨fun i _ => in_scr hp hw (by omega_arith), fun i _ => by rw [at'_add]; exact in_scr hp hw (by omega_arith),
       Offset.base_disjoint _ (by decide) (by decide)⟩
   have hl0 : Lanes4 s.mem (σ.gpr .rdx) fun k => S k := fun i hi k hk => by rw [la_lo hk]; exact h.lanes k hk i hi
-  refine WP.mono (WP.keep [.rax, .rdx] (permute4_ok hpre h.e.rdi hsi hl0 fast) (writesOnly_of (by cases fast <;> lit_decide)))
+  refine WP.mono (WP.keep [.rax, .rdx] (permute4_ok hpre h.e.rdi hsi hl0 fast) (writesOnly_of (by family_decide (cases fast) => lit_decide)))
     fun s' ⟨⟨hl, hf, _⟩, hk⟩ => ⟨h.scr hp hk (by decide) (ws := [(0, 800), (800, 800)]) (by simpa [at'] using hf) (by decide)
       fun k hk i hi => ?_, hk⟩
   have hk : k < 4 := hk
@@ -1520,7 +1521,7 @@ theorem ctI : ConstantTime isa (shK w m).pre (shK w m).pub (shake34I w fast) := 
 
 theorem inline_eq : (shake34 w fast).inline = shake34I w fast := by cases w <;> cases fast <;> rfl
 
-theorem inlineOk : (shake34 w fast).InlineOk = true := by cases w <;> cases fast <;> decide +kernel
+theorem inlineOk : (shake34 w fast).InlineOk = true := by family_decide (cases w <;> cases fast) => decide +kernel
 
 /-- What it writes is apart from the 8 bytes below the stack pointer. -/
 theorem post_patch (σ b : State) (hv : Mem) (u : Nat → BitVec 64) (hp : (shK w m).pre σ) (hc : Clear (_root_.VG.X86_64.hole (σ.gpr .rsp)) σ)

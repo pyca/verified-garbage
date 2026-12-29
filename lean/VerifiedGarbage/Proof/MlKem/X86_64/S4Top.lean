@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.S4SqT
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Run
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Loop
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Family
 
 /-!
 # ML-KEM on x86-64: `vg_mlkem_sample_ntt4_avx2`, correctness
@@ -104,6 +105,6 @@ theorem correct {fast : Bool} (c : Bool := false) (σ : State) (hs : (sample4KW 
       (sample4KW w16).post σ s' := by
   have hp := preW_of hs
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (start_ok hp) fun _ h => body_ok (fast := fast) (c := c) hp h)
-  exact ⟨t, s', he, abiPreserved_of_exec (by cases fast <;> cases w16 <;> cases c <;> decide +kernel) he hF.2, hF.1⟩
+  exact ⟨t, s', he, abiPreserved_of_exec (by family_decide (cases fast <;> cases w16 <;> cases c) => decide +kernel) he hF.2, hF.1⟩
 
 end VG.Proof.MlKem.X86_64.S4

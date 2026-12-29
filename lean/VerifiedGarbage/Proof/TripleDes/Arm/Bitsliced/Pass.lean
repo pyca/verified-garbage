@@ -28,6 +28,7 @@ public import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 public import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 public import VerifiedGarbage.Proof.TripleDes.SboxTables
 import VerifiedGarbage.Proof.Framework.Arm.Align
+import VerifiedGarbage.Proof.Framework.Family
 meta import VerifiedGarbage.Proof.TripleDes.Arm.Bitsliced.SboxLit
 meta import VerifiedGarbage.Proof.Framework.Arm.StraightNot
 meta import VerifiedGarbage.Proof.TripleDes.SboxTables
@@ -329,7 +330,7 @@ def outPost (ρ : Role) (j : Nat) (e : Env Nat) : Bool :=
 
 theorem output_check : ∀ ρ : Role, ∀ j < 8,
     check (vars 32) varsCfg (fun _ => none) (outputCode ρ j) (varEnv (outRegs j)) (outPost ρ j) = true := by
-  intro ρ; cases ρ <;> lit_decide
+  intro ρ; family_decide (cases ρ) => lit_decide
 
 theorem outIdx_lt (ρ : Role) (j x i : Nat) (h : outIdx ρ j x = some i) : i < 4 := by
   have := List.mem_of_find?_eq_some h
@@ -924,10 +925,10 @@ every instruction by evaluation, and `exec_keepsWord`), and keeps word 6, where
 the passes keep theirs, in the same way. -/
 
 theorem rounds_keeps6 (d : Direction) : (instrs (rounds d)).all (keepsW 6) = true := by
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem rounds_keeps7 (d : Direction) : (instrs (rounds d)).all (keepsW 7) = true := by
-  cases d <;> lit_decide
+  family_decide (cases d) => lit_decide
 
 theorem rounds_noCalls (d : Direction) : (rounds d).noCalls = true := by
   cases d <;> lit_decide

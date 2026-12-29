@@ -12,7 +12,9 @@ public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Verify.BrainpoolP224r1
+import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP224r1.CombGenerator
 import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP224r1.CombLit
+import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
@@ -109,6 +111,7 @@ theorem verifyBrainpoolP224r1 (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) 
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP224r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP224r1.combVerifyK false) 96)
     (scrubSideF_of BrainpoolP224r1.Scrub.verify_code BrainpoolP224r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP224r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 /-- `vg_ecdsa_brainpoolp224r1_verify_umaal`, given the group law. -/
 theorem verifyBrainpoolP224r1U (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
@@ -122,6 +125,7 @@ theorem verifyBrainpoolP224r1U (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve)
     (Proof.Ecdsa.Verify.Arm.Scrub.verifyHashOut Spec.Ecdsa.BrainpoolP224r1.inst
       (Proof.Ecdsa.Verify.Arm.BrainpoolP224r1.combVerifyK true) 96)
     (scrubSideF_of BrainpoolP224r1.Scrub.verifyU_code BrainpoolP224r1.Scrub.frameOk_96 _) (Proof.EcKey.verifyHash_local _ _ _)
+    (by arm_frame_sat tables (tablesOk_two (by decide) Proof.BrainpoolP224r1.Arm.comb_words_length (Proof.Ecdsa.Arm.constTbl_length _) (by decide)))
 
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, given the group law. -/
