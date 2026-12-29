@@ -5,6 +5,8 @@
 // gives.
 
 vg_x25519_exchange:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r0}
 	bl {vg_x25519}
@@ -91,10 +93,13 @@ vg_x25519_exchange:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x25519_exchange_umaal:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r0}
 	bl {vg_x25519_umaal}
@@ -181,11 +186,14 @@ vg_x25519_exchange_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x25519_base_umaal:
 	.p2align 5
+	push {r11, lr}
+	add r11, sp, #0
 	str r4, [r2, #0]
 	str r5, [r2, #4]
 	str r6, [r2, #8]
@@ -939,11 +947,14 @@ vg_x25519_base_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x25519_base:
 	.p2align 5
+	push {r11, lr}
+	add r11, sp, #0
 	str r4, [r2, #0]
 	str r5, [r2, #4]
 	str r6, [r2, #8]
@@ -1697,5 +1708,6 @@ vg_x25519_base:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

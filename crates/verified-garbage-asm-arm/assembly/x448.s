@@ -5,6 +5,8 @@
 // gives.
 
 vg_x448_exchange_umaal:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r0}
 	bl {vg_x448_umaal}
@@ -141,10 +143,13 @@ vg_x448_exchange_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x448_base_umaal:
+	push {r11, lr}
+	add r11, sp, #0
 	mov r3, r2
 	str r4, [r3, #0]
 	str r5, [r3, #4]
@@ -2357,10 +2362,13 @@ vg_x448_base_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x448_exchange:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r0}
 	bl {vg_x448}
@@ -2497,10 +2505,13 @@ vg_x448_exchange:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_x448_base:
+	push {r11, lr}
+	add r11, sp, #0
 	mov r3, r2
 	str r4, [r3, #0]
 	str r5, [r3, #4]
@@ -4713,5 +4724,6 @@ vg_x448_base:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

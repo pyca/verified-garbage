@@ -1,82 +1,86 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
-public import VerifiedGarbage.Proof.Ed25519.Arm.VerifyMessage.Verified
-public import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.Ed25519.WholeLocal
-import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTLit
-meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
-meta import VerifiedGarbage.Proof.Ed25519.Arm.VerifyMessage.Verified
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Ed25519.WholeLocal
-meta import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Omega
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTLit
-public import VerifiedGarbage.Spec.Ed25519.KeyPair
 public import VerifiedGarbage.Impl.Ed25519.Arm.KeyPair
-public import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
+public import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
+public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
+public import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
+public import VerifiedGarbage.Proof.Ed25519.Arm.VerifyMessage.Verified
+public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CallCT
+public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CopyDigest
+public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Setup
+public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
+public import VerifiedGarbage.Proof.Ed25519.Contract
+public import VerifiedGarbage.Proof.Ed25519.Local
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
-import VerifiedGarbage.Proof.Framework.Sig
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.StackRoom
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
+public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
+public import VerifiedGarbage.Spec.Ed25519.KeyPair
+import VerifiedGarbage.Proof.Argon2.Arm.Push
+import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.Prune
+import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.PruneCT
+import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTLit
+import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
+import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
+import VerifiedGarbage.Proof.Ed25519.Expanded
+import VerifiedGarbage.Proof.Ed25519.WholeLocal
+import VerifiedGarbage.Proof.Framework.Arm.Align
 import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Arm.Frame
 import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-import VerifiedGarbage.Proof.Framework.Arm.Syms
 import VerifiedGarbage.Proof.Framework.Arm.RelCT
-import VerifiedGarbage.Proof.Argon2.Arm.Push
-import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
-public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CallCT
-import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
-public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CopyDigest
-public import VerifiedGarbage.Proof.Ed25519.Contract
-import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
-import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
-import VerifiedGarbage.Proof.Ed25519.Expanded
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CopyDigest
-meta import VerifiedGarbage.Proof.Ed25519.Contract
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
-meta import VerifiedGarbage.Proof.Ed25519.Expanded
-meta import VerifiedGarbage.Proof.Framework.Arm.Syms
-meta import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
-public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Setup
-public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
-public import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
-import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.PruneCT
-import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
-import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.Prune
-public import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Setup
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CallCT
-meta import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.PruneCT
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
-meta import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.Prune
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Spec.Ed25519.KeyPair
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
 meta import VerifiedGarbage.Impl.Ed25519.Arm.KeyPair
-meta import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
+meta import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
+meta import VerifiedGarbage.Proof.Argon2.Arm.Push
+meta import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.Prune
+meta import VerifiedGarbage.Proof.Ed25519.Arm.PublicKey.PruneCT
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTLit
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
+meta import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
+meta import VerifiedGarbage.Proof.Ed25519.Arm.VerifyMessage.Verified
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.BlocksCT
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CallCT
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.CopyDigest
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Setup
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wipe
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.Wrap
+meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.WrapCT
+meta import VerifiedGarbage.Proof.Ed25519.Contract
+meta import VerifiedGarbage.Proof.Ed25519.Expanded
+meta import VerifiedGarbage.Proof.Ed25519.WholeLocal
 meta import VerifiedGarbage.Proof.Framework.Arm.CallF
-meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
 meta import VerifiedGarbage.Proof.Framework.Arm.Frame
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
-meta import VerifiedGarbage.Proof.Argon2.Arm.Push
-meta import VerifiedGarbage.Proof.Ed25519.Arm.Whole.EntryCT
-public import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
-public import VerifiedGarbage.Spec.Ed25519.ExpandedSign
-import VerifiedGarbage.Proof.Framework.Arm.Align
-meta import VerifiedGarbage.Proof.Ed25519.Arm.SignCached.Verified
+meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Syms
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.MdStream.Arm.DigestInstances
 meta import VerifiedGarbage.Spec.Ed25519.ExpandedSign
+meta import VerifiedGarbage.Spec.Ed25519.KeyPair
 
 /-! ### `Ed25519.Arm.SignCached.Expanded`, which only this module used -/
 
@@ -2098,32 +2102,37 @@ end VG.Proof.Ed25519.Arm.Scrub
 
 namespace VG.Proof.Ed25519.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ed25519_key_pair`, with either product of the field. -/
 theorem keyPair (umaal : Bool) :
     VerifiedScrubbed target (Impl.Ed25519.Arm.Fn.keyPair umaal)
-      (Spec.Ed25519.keyPairContract (abi.withConsts Impl.Ed25519.Arm.combConsts) 600) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.keyPairApi)
+      (Spec.Ed25519.keyPairContract (abi.withConsts Impl.Ed25519.Arm.combConsts) (600 + 8)) 0 :=
+  framedAll
+    (K := fun n => Spec.Ed25519.keyPairContract (abi.withConsts Impl.Ed25519.Arm.combConsts) n) (api := Spec.Ed25519.keyPairApi)
     { code := Scrub.keyPairCode umaal, verified := Proof.Ed25519.Arm.KeyPair.verified }
-    (Scrub.keyPairOut Impl.Ed25519.Arm.combConsts 600) (scrubSideF_of (Scrub.keyPair_codeOk umaal) Scrub.frameOk_600 _)
+    (Scrub.keyPairOut Impl.Ed25519.Arm.combConsts 600) (scrubSideF_of (Scrub.keyPair_codeOk umaal) Scrub.frameOk_600 _) (Proof.Ed25519.keyPair_local _)
 
 /-- `vg_ed25519_sign_expanded`, with either product of the field. -/
 theorem signExpanded (umaal : Bool) :
     VerifiedScrubbed target (Impl.Ed25519.Arm.Fn.signExpanded umaal)
-      (Spec.Ed25519.signExpandedContract (abi.withConsts Impl.Ed25519.Arm.combConsts) 280) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed25519.signExpandedApi)
+      (Spec.Ed25519.signExpandedContract (abi.withConsts Impl.Ed25519.Arm.combConsts) (280 + 16)) 0 :=
+  framedAll
+    (K := fun n => Spec.Ed25519.signExpandedContract (abi.withConsts Impl.Ed25519.Arm.combConsts) n) (api := Spec.Ed25519.signExpandedApi)
     { code := Impl.Ed25519.Arm.SignCached.codeExpanded umaal
       verified := Proof.Ed25519.Arm.SignCached.signExpanded_verified }
-    (Scrub.signExpandedOut Impl.Ed25519.Arm.combConsts 280) (scrubSideF_of (Scrub.signExpanded_codeOk umaal) Scrub.frameOk_280 _)
+    (Scrub.signExpandedOut Impl.Ed25519.Arm.combConsts 280) (scrubSideF_of (Scrub.signExpanded_codeOk umaal) Scrub.frameOk_280 _) (Proof.Ed25519.signExpanded_local _)
+    (sat_grow (R := 296) (K := fun n => Spec.Ed25519.signExpandedContract (abi.withConsts Impl.Ed25519.Arm.combConsts) n)
+      (.consts _) ⟨_, SignCached.signE_sat, by decide⟩)
 
 /-- `vg_ed25519_verify`, with either product of the field. -/
 theorem verify (umaal : Bool) :
     VerifiedScrubbed target (Impl.Ed25519.Arm.Fn.verify umaal)
-      (Spec.Ed25519.verifyContract (abi.withConsts Impl.Ed25519.Arm.combConsts) 280) 32 :=
-  VG.Arm.verifiedScrubbed_align 5 <| verifiedScrubbedAll (api := Spec.Ed25519.verifyApi)
+      (Spec.Ed25519.verifyContract (abi.withConsts Impl.Ed25519.Arm.combConsts) (280 + 16)) 32 :=
+  VG.Arm.verifiedScrubbed_align 5 <| framedAll
+    (K := fun n => Spec.Ed25519.verifyContract (abi.withConsts Impl.Ed25519.Arm.combConsts) n) (api := Spec.Ed25519.verifyApi)
     { code := Impl.Ed25519.Arm.VerifyMessage.code umaal
       verified := Proof.Ed25519.Arm.VerifyMessage.verifyMessage_verified }
-    (Scrub.verifyOut Impl.Ed25519.Arm.combConsts 280) (scrubSideF_of (Scrub.verify_codeOk umaal) Scrub.frameOk_280 _)
+    (Scrub.verifyOut Impl.Ed25519.Arm.combConsts 280) (scrubSideF_of (Scrub.verify_codeOk umaal) Scrub.frameOk_280 _) (Proof.Ed25519.verify_local _)
 
 end VG.Proof.Ed25519.Arm.Fn

@@ -1,8 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.ArmComb
 public import VerifiedGarbage.Impl.EcKey.Compressed.Arm
 public import VerifiedGarbage.Impl.EcKey.Compressed.Arm.Decompress
+public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.ArmComb
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -11,7 +12,8 @@ public import VerifiedGarbage.Impl.Scrub.Arm
 `vg_ec_secp256k1_public_key`, `_compress_public_key` and `_decompress_public_key`,
 with and without `umaal`: each one's code, which has no frames, then the
 instructions that set the registers a callee may change, but the result, and
-the flags to constants (`Impl.Scrub.Arm.scrub`).
+the flags to constants (`Impl.Scrub.Arm.scrub`). Each runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -21,23 +23,23 @@ namespace VG.Impl.EcKey.Arm.Fn
 open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_ec_secp256k1_public_key`. -/
-def publicKeySecp256k1 : Prog isa := scrub 32 Impl.Ecdsa.Arm.publicKeySecp256k1Comb
+def publicKeySecp256k1 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 Impl.Ecdsa.Arm.publicKeySecp256k1Comb)
 
 /-- `vg_ec_secp256k1_public_key_umaal`. -/
-def publicKeySecp256k1U : Prog isa := scrub 32 Impl.Ecdsa.Arm.publicKeySecp256k1CombU
+def publicKeySecp256k1U : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 Impl.Ecdsa.Arm.publicKeySecp256k1CombU)
 
 /-- `vg_ec_secp256k1_compress_public_key`. -/
-def compressSecp256k1 : Prog isa := scrub 32 (Impl.EcKey.Compressed.Arm.compress Impl.Ecdsa.Arm.secp256k1)
+def compressSecp256k1 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.compress Impl.Ecdsa.Arm.secp256k1))
 
 /-- `vg_ec_secp256k1_compress_public_key_umaal`. -/
 def compressSecp256k1U : Prog isa :=
-  scrub 32 (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.secp256k1With true))
+  Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.compress (Impl.Ecdsa.Arm.secp256k1With true)))
 
 /-- `vg_ec_secp256k1_decompress_public_key`. -/
-def decompressSecp256k1 : Prog isa := scrub 32 (Impl.EcKey.Compressed.Arm.decompress Impl.Ecdsa.Arm.secp256k1)
+def decompressSecp256k1 : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.decompress Impl.Ecdsa.Arm.secp256k1))
 
 /-- `vg_ec_secp256k1_decompress_public_key_umaal`. -/
 def decompressSecp256k1U : Prog isa :=
-  scrub 32 (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.secp256k1With true))
+  Impl.Frame.Arm.framed 0 (scrub 32 (Impl.EcKey.Compressed.Arm.decompress (Impl.Ecdsa.Arm.secp256k1With true)))
 
 end VG.Impl.EcKey.Arm.Fn

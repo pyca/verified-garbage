@@ -128,14 +128,16 @@ def p384CombCurveU (hL : Weierstrass.Law Spec.P384.curve) : RfcCurve := p384Comb
 theorem p384T_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p384CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p384CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurve hL).coreConsts HmacTable.Arm.vars (p384CombCurve hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurve hL).coreConsts HmacTable.Arm.vars (p384CombCurve hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurve hL).coreConsts HmacTable.Arm.vars (p384CombCurve hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P384.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 theorem p384UT_verified (hL : Weierstrass.Law Spec.P384.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (p384CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (p384CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.p384.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurveU hL).coreConsts HmacTable.Arm.vars (p384CombCurveU hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurveU hL).coreConsts HmacTable.Arm.vars (p384CombCurveU hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.p384 (p384CombCurveU hL).coreConsts HmacTable.Arm.vars (p384CombCurveU hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.P384.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 

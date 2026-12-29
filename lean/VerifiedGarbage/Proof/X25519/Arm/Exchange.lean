@@ -1,53 +1,56 @@
 module
 
-public import VerifiedGarbage.Proof.X25519.Contract
-public import VerifiedGarbage.Proof.Xdh.Arm
-public import VerifiedGarbage.Proof.X25519.Arm.Verified
-import VerifiedGarbage.Proof.X25519.Arm.Lit
-public import VerifiedGarbage.Spec.X25519.Contract
-import VerifiedGarbage.Proof.Framework.Contract
-import VerifiedGarbage.Proof.Framework.Arm.Contract
-import VerifiedGarbage.Proof.Framework.Sig
-meta import VerifiedGarbage.Proof.Xdh.Arm
-meta import VerifiedGarbage.Proof.X25519.Arm.Verified
-meta import VerifiedGarbage.Proof.X25519.Arm.Lit
-meta import VerifiedGarbage.Spec.X25519.Contract
-meta import VerifiedGarbage.Proof.Framework.Contract
-meta import VerifiedGarbage.Proof.Framework.Arm.Contract
-meta import VerifiedGarbage.Proof.Framework.Sig
-meta import VerifiedGarbage.Proof.X25519.Contract
+public import VerifiedGarbage.Impl.X25519.Arm.Exchange
 public import VerifiedGarbage.Impl.X25519.Arm.Words
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.X25519.Arm.Verified
 public import VerifiedGarbage.Proof.X25519.Arm.Words.Ladder
+public import VerifiedGarbage.Proof.X25519.Contract
+public import VerifiedGarbage.Proof.X25519.Local
+public import VerifiedGarbage.Proof.Xdh.Arm
+public import VerifiedGarbage.Spec.X25519.Contract
+public import VerifiedGarbage.TCB.Arm.Target
+import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.Contract
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.Taint
+import VerifiedGarbage.Proof.Framework.WriteBytes
 import VerifiedGarbage.Proof.X25519.Arm.Invert
+import VerifiedGarbage.Proof.X25519.Arm.Lit
 import VerifiedGarbage.Proof.X25519.Field
 import VerifiedGarbage.Proof.X25519.Invert
-import VerifiedGarbage.Proof.Framework.Range
-import VerifiedGarbage.Proof.Framework.WriteBytes
-import VerifiedGarbage.Proof.Framework.Offset
-import VerifiedGarbage.Proof.Framework.AddrArith
-import VerifiedGarbage.Proof.Framework.Omega
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.RegionsSub
-import VerifiedGarbage.Proof.Framework.Taint
-public import VerifiedGarbage.TCB.Arm.Target
-public import VerifiedGarbage.Impl.X25519.Arm.Exchange
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Impl.X25519.Arm.Exchange
 meta import VerifiedGarbage.Impl.X25519.Arm.Words
-meta import VerifiedGarbage.Proof.X25519.Arm.Words.Ladder
+meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Proof.Framework.Range
+meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.Sig
+meta import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Framework.WriteBytes
 meta import VerifiedGarbage.Proof.X25519.Arm.Invert
+meta import VerifiedGarbage.Proof.X25519.Arm.Lit
+meta import VerifiedGarbage.Proof.X25519.Arm.Verified
+meta import VerifiedGarbage.Proof.X25519.Arm.Words.Ladder
+meta import VerifiedGarbage.Proof.X25519.Contract
 meta import VerifiedGarbage.Proof.X25519.Field
 meta import VerifiedGarbage.Proof.X25519.Invert
-meta import VerifiedGarbage.Proof.Framework.Range
-meta import VerifiedGarbage.Proof.Framework.WriteBytes
-meta import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.AddrArith
-meta import VerifiedGarbage.Proof.Framework.Omega
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-meta import VerifiedGarbage.Proof.Framework.RegionsSub
-meta import VerifiedGarbage.Proof.Framework.Taint
+meta import VerifiedGarbage.Proof.Xdh.Arm
+meta import VerifiedGarbage.Spec.X25519.Contract
 meta import VerifiedGarbage.TCB.Arm.Target
-meta import VerifiedGarbage.Impl.X25519.Arm.Exchange
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 
 /-! ### `X25519.Arm.Words.Verified`, which only this module used -/
 
@@ -844,24 +847,24 @@ end VG.Proof.X25519.Arm.Exchange
 
 namespace VG.Proof.X25519.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_x25519_exchange`. -/
 theorem exchange :
-    VerifiedScrubbed target Impl.X25519.Arm.Fn.exchange (Spec.X25519.exchangeContract abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
+    VerifiedScrubbed target Impl.X25519.Arm.Fn.exchange (Spec.X25519.exchangeContract abi (8 + 8)) 32 :=
+  framedAll (api := Spec.X25519.exchangeApi)
     { code := Impl.Xdh.Arm.exchange "vg_x25519" Impl.X25519.Arm.x25519 32
       verified := Exchange.exchange_baseline }
     (Exchange.exchangeOut _)
-    (scrubSideF_of (Exchange.exchange_codeOk _ Exchange.x25519_codeOk) Exchange.frameOk_8 _)
+    (scrubSideF_of (Exchange.exchange_codeOk _ Exchange.x25519_codeOk) Exchange.frameOk_8 _) (Proof.X25519.exchange_local abi)
 
 /-- `vg_x25519_exchange_umaal`. -/
 theorem exchangeUmaal :
-    VerifiedScrubbed target Impl.X25519.Arm.Fn.exchangeUmaal (Spec.X25519.exchangeContract abi 8) 32 :=
-  verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
+    VerifiedScrubbed target Impl.X25519.Arm.Fn.exchangeUmaal (Spec.X25519.exchangeContract abi (8 + 8)) 32 :=
+  framedAll (api := Spec.X25519.exchangeApi)
     { code := Impl.Xdh.Arm.exchange "vg_x25519_umaal" Impl.X25519.Arm.Words.x25519Umaal 32
       verified := Exchange.exchange_umaal }
     (Exchange.exchangeOut _)
-    (scrubSideF_of (Exchange.exchange_codeOk _ Exchange.x25519Umaal_codeOk) Exchange.frameOk_8 _)
+    (scrubSideF_of (Exchange.exchange_codeOk _ Exchange.x25519Umaal_codeOk) Exchange.frameOk_8 _) (Proof.X25519.exchange_local abi)
 
 end VG.Proof.X25519.Arm.Fn

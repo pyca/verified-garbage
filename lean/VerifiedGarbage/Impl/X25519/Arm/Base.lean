@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.Arm.ScalarBase
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
 /-!
@@ -19,6 +20,9 @@ Ed25519's fixed-base comb (`Impl/Ed25519/Arm/Comb.lean`) rather than the ladder.
 * The u-coordinate: `X := Z + Y` and `Z := Z - Y` in the point's slots, then `pointAffine`
   (one inversion) makes `X / Z`, which is frozen into `FR`; `scalarBaseFinish` stores it to
   `out` and restores the callee-saved registers.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -59,6 +63,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 `x25519Base umaal`, then the registers a callee may change
 and the flags set to constants; its start on a 32-byte boundary (`align 5`, which runs as
 nothing before its first instruction). -/
-def x25519Base (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (scrub 0 (Base.x25519Base umaal))
+def x25519Base (umaal : Bool) : Prog isa := .seq (.block [.align 5]) (Impl.Frame.Arm.framed 0 (scrub 0 (Base.x25519Base umaal)))
 
 end VG.Impl.X25519.Arm.Fn

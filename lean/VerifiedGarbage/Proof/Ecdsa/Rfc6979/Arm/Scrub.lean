@@ -1,14 +1,18 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
-public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
-import VerifiedGarbage.Proof.Framework.Arm.CallF
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
-public meta import Lean
+public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Arm.CallF
 import VerifiedGarbage.Proof.Framework.Omega
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public meta import Lean
 
 -- separate module: what every curve's signing on 32-bit ARM needs to be scrubbed, not one curve's proof
 
@@ -44,7 +48,7 @@ from a hypothesis.
 
 namespace VG.Proof.Ecdsa.Rfc6979.Arm.Scrub
 
-open VG.Arm VG.Arm.Scrub
+open VG.Arm VG.Arm.Scrub VG.Arm.Rec
 open VG.Proof.HmacTable.Arm (HVar tables)
 
 /-- The `n` bytes at `q` read the memory only within a region at `q` of at
@@ -199,5 +203,20 @@ theorem sign_fns_of {cfg : Cfg} {vs : List HVar} {c : Prog isa} (e : c = cfg.sig
   rcases List.mem_cons.mp (h₂ f hf') with e | e
   · exact .inl (List.mem_singleton.mpr e)
   · exact .inr e
+
+/-- Signing's code `c'` (`c`, as its proof names it), with its cleanup, in a frame with a frame record: under the contract of 16 bytes of stack
+more, which a state satisfies. -/
+theorem framedSign {T : Spec.Ecdsa.Rfc6979.TableInstance} {cs : List (String × List (BitVec 64))} {coN : String}
+    {c c' : Prog isa} (e : c = c')
+    (h : Verified target c (specK T cs VG.Proof.HmacTable.Arm.vars coN) ∧ ∃ s, (specK T cs VG.Proof.HmacTable.Arm.vars coN 576).pre s)
+    (hs : VG.Arm.FrameStack.armStack c ≤ 560 ∧ fnsCall c [coN] [("hmac", tables VG.Proof.HmacTable.Arm.vars)] = true) :
+    VerifiedScrubbed target (Impl.Frame.Arm.framed 2 (Impl.Scrub.Arm.scrubAll 32 560 c'))
+      (specK T cs VG.Proof.HmacTable.Arm.vars coN 576) 32 :=
+  e ▸ framedOf (Proof.EcKey.sign_local T _) h.2
+    (verifiedScrubbedAllFns (A := abi.withConsts _) (ScrubAbi.consts _) h.1 (signOut T cs _ coN) hs.1 frameOk_560 hs.2 rfl)
+    (fs := coN :: tableFns [("hmac", tables VG.Proof.HmacTable.Arm.vars)])
+    (hA := ⟨((MoveAbi.consts _ _ rfl).fns [coN]).tables _ rfl, fun _ _ hp n hn => (List.mem_cons.mp hn).elim
+      (fun e => hp.1.2 n (List.mem_singleton.mpr e)) (tables_pub_syms hp n)⟩)
+    (hc := .of_fnsCall hs.1 hs.2 _) (hp := rfl)
 
 end VG.Proof.Ecdsa.Rfc6979.Arm.Scrub

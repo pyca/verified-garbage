@@ -254,14 +254,16 @@ def secp256k1CombCurveU (hL : Weierstrass.Law Spec.Secp256k1.curve) : RfcCurve :
 theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (secp256k1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (secp256k1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurve hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurve hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurve hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurve hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurve hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurve hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.Secp256k1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 theorem secp256k1UT_verified (hL : Weierstrass.Law Spec.Secp256k1.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (secp256k1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (secp256k1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.secp256k1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurveU hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurveU hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurveU hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurveU hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.secp256k1 (secp256k1CombCurveU hL).coreConsts HmacTable.Arm.vars (secp256k1CombCurveU hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.Secp256k1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 

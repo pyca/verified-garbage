@@ -1,9 +1,10 @@
 module
 
 public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
-public import VerifiedGarbage.Impl.Xdh.Arm
-public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.ICall.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Xdh.Arm
 
 /-!
 # X448 of the base point on ARMv7: a fixed-base multiplication on edwards448
@@ -26,6 +27,9 @@ inverted, multiplied, fully reduced and written as the ladder's result is
 
 The only branches are on the loop counters, and every address is a pointer
 plus a constant or a counter, so only the pointers can affect timing.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -54,7 +58,7 @@ open VG.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_x448_base`, with either multiplication of the field (`u`): `x448Base u`,
 then the registers a callee may change and the flags set to constants. -/
-def x448Base (u : Bool) : Prog isa := scrub 0 (Arm.x448Base u)
+def x448Base (u : Bool) : Prog isa := Impl.Frame.Arm.framed 0 (scrub 0 (Arm.x448Base u))
 
 /-- `vg_x448`, with either multiplication of the field: `vg_x448_core`, the
 same code for both, which calls the multiplication by the address in `r10`
@@ -66,6 +70,6 @@ def x448Entry (u : Bool) : Prog isa :=
 called from frames of 16 bytes, then those bytes zeroed and the registers a
 callee may change, but the result, and the flags set to constants. -/
 def exchange (u : Bool) : Prog isa :=
-  scrubAll 32 16 (Impl.Xdh.Arm.exchange ("vg_x448" ++ suffix u) (x448Entry u) 56)
+  Impl.Frame.Arm.framed 0 (scrubAll 32 16 (Impl.Xdh.Arm.exchange ("vg_x448" ++ suffix u) (x448Entry u) 56))
 
 end VG.Impl.X448.Arm.Fn

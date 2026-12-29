@@ -1,11 +1,12 @@
 module
 
-public import VerifiedGarbage.TCB.Arm.Isa
 public import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm.Digest
+public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Sha512.Arm.Stream
 public import VerifiedGarbage.Spec.Sha512.Contract
-public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.TCB.Arm.Isa
 
 /-!
 # Ed25519 key-pair derivation on ARMv7
@@ -18,6 +19,9 @@ the seed's SHA-512 digest to `expanded` with the one-shot digest `dg`
 It saves `lr` in a frame of its own and, below it, `out`, `expanded` and
 `scratch` (`r0`, `r1` and `r3`, at `sp`, `sp + 4` and `sp + 8`) across the
 first call: 16 bytes, which keep `sp` 8-byte aligned at both calls.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -67,8 +71,8 @@ digest by `vg_sha512_digest`'s code, called as the internal
 contract reserves zeroed and the registers a callee may change set to
 constants. -/
 def keyPair (umaal : Bool) : Prog isa :=
-  scrubAll 0 600 (KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
+  Impl.Frame.Arm.framed 0 (scrubAll 0 600 (KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core")
     (Impl.MdStream.Arm.Digest.digest KeyPair.sha512) ("vg_ed25519_public_key_expanded" ++ suffix umaal)
-    (PublicKey.codeExpanded umaal))
+    (PublicKey.codeExpanded umaal)))
 
 end VG.Impl.Ed25519.Arm.Fn

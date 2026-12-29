@@ -1,15 +1,16 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
-import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubFns
 meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 
 /-!
-# Functions without frames of their own, in a frame with a frame record, on 32-bit ARM
+# Functions without frames of their own, or that call by address, in a frame with a frame record, on 32-bit ARM
 
 Untrusted: everything here is checked by Lean. `framedFlat` is `framedAll` for code that saves
 registers in its working space instead of on the stack: its cleanup is `scrub`, with no stack to zero. What
-both the cleanup and the frame need of the code is one walk of it (`flat`).
+both the cleanup and the frame need of the code is one walk of it (`flat`). `Frameable.of_fnsCall` is what the
+frame needs of code under `Scrub.verifiedScrubbedAllFns`, which calls functions of public address.
 -/
 
 @[expose] public section
@@ -44,6 +45,15 @@ theorem flat_facts {c : Prog isa} (h : flat c = true) :
   | frame => cases h
   | icall => cases h
 
+theorem flat_eq (c : Prog isa) : flat c = (c.noFrames && noIcall c) := by
+  induction c with
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [flat, Code.noFrames, noIcall, iha, ihb]
+    cases a.noFrames <;> cases b.noFrames <;> cases noIcall a <;> cases noIcall b <;> rfl
+  | loop _ _ ih | call _ _ ih => exact ih
+  | icall => exact (Bool.and_false _).symm
+  | _ => rfl
+
 /-- `Scrub.verifiedScrubbed` in a frame with a frame record: `r`'s code, which has no frames, with its cleanup
 (`scrub`) meets the contract `K` of `argDrop m` bytes of stack. -/
 theorem framedFlat {api : Api} (r : Unscrubbed api target) {rb m N : Nat} {K : Nat → Contract isa} {A : Abi isa}
@@ -57,5 +67,11 @@ theorem framedFlat {api : Api} (r : Unscrubbed api target) {rb m N : Nat} {K : N
   obtain ⟨h1, h2, h3⟩ := flat_facts hs
   exact framedOf hl hsat (hK ▸ Scrub.verifiedScrubbed r h1 hb) (FrameAbi.tables (FrameAbi.consts _ _ hm) _ ht)
     (Frameable.scrub ⟨Nat.le_of_eq h2, by rw [h3]; exact fun _ h => nomatch h⟩ rb) hN hM hp
+
+/-- `Frameable` of code with its cleanup, by what `Scrub.verifiedScrubbedAllFns` needs of it. -/
+theorem Frameable.of_fnsCall {c : Prog isa} {n : Nat} {fns : List String} {ts : List (String × List FnTable)}
+    (hd : armStack c ≤ n) (hc : Scrub.fnsCall c fns ts = true) (rb : Nat) :
+    Frameable (Impl.Scrub.Arm.scrubAll rb n c) (fns ++ Scrub.tableFns ts) n :=
+  Frameable.scrubAll ⟨hd, fun f hf => List.mem_append.mpr (of_decide_eq_true (List.all_eq_true.mp hc f hf))⟩ rb
 
 end VG.Arm.Rec

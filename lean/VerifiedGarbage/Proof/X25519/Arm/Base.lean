@@ -1,64 +1,69 @@
 module
 
 public import VerifiedGarbage.Impl.X25519.Arm.Base
-import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
 public import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
-meta import VerifiedGarbage.Impl.X25519.Arm.Base
-meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
-public import VerifiedGarbage.Spec.X25519.Contract
-meta import VerifiedGarbage.Spec.X25519.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTMul
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTMul
-import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
-meta import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
-import VerifiedGarbage.Proof.Ed25519.Arm.PointAffine
-meta import VerifiedGarbage.Proof.Ed25519.Arm.PointAffine
-import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
-meta import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
+public import VerifiedGarbage.Proof.X25519.Local
+public import VerifiedGarbage.Spec.X25519.Contract
 import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
-meta import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
+import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
+import VerifiedGarbage.Proof.Ed25519.Arm.PointAffine
+import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
+import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTMul
 import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
-meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
 import VerifiedGarbage.Proof.Ed25519.Bytes
-meta import VerifiedGarbage.Proof.Ed25519.Bytes
 import VerifiedGarbage.Proof.Ed25519.ScalarBytes
-meta import VerifiedGarbage.Proof.Ed25519.ScalarBytes
-import VerifiedGarbage.Proof.X25519.Bytes
-meta import VerifiedGarbage.Proof.X25519.Bytes
-import VerifiedGarbage.Proof.X25519.Edwards.Base
-meta import VerifiedGarbage.Proof.X25519.Edwards.Base
-import VerifiedGarbage.Proof.X25519.Edwards.Ladder
-meta import VerifiedGarbage.Proof.X25519.Edwards.Ladder
-import VerifiedGarbage.Proof.Framework.WriteBytes
-meta import VerifiedGarbage.Proof.Framework.WriteBytes
-import VerifiedGarbage.Proof.Framework.Arm.Syms
-meta import VerifiedGarbage.Proof.Framework.Arm.Syms
-import VerifiedGarbage.Proof.Framework.Arm.Exec
-meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Arm.TaintSym
-meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
-import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
-meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
-import VerifiedGarbage.Proof.Framework.Arm.NativeTaint
-meta import VerifiedGarbage.Proof.Framework.Arm.NativeTaint
-import VerifiedGarbage.Proof.Framework.NativeTaintCore
-meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
-import VerifiedGarbage.Proof.Framework.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.Lit
-import VerifiedGarbage.Proof.Framework.Block
-meta import VerifiedGarbage.Proof.Framework.Block
-import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Arm.Align
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.Lit
+import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+import VerifiedGarbage.Proof.Framework.Arm.NativeTaint
+import VerifiedGarbage.Proof.Framework.Arm.Syms
+import VerifiedGarbage.Proof.Framework.Arm.TaintSym
+import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.NativeTaintCore
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.X25519.Bytes
+import VerifiedGarbage.Proof.X25519.Edwards.Base
+import VerifiedGarbage.Proof.X25519.Edwards.Ladder
+meta import VerifiedGarbage.Impl.X25519.Arm.Base
+meta import VerifiedGarbage.Proof.Ed25519.Arm.FieldProg
+meta import VerifiedGarbage.Proof.Ed25519.Arm.InitFields
+meta import VerifiedGarbage.Proof.Ed25519.Arm.PointAffine
+meta import VerifiedGarbage.Proof.Ed25519.Arm.PointEncode
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTMul
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseCTSupport
+meta import VerifiedGarbage.Proof.Ed25519.Arm.ScalarBaseVerified
+meta import VerifiedGarbage.Proof.Ed25519.Bytes
+meta import VerifiedGarbage.Proof.Ed25519.ScalarBytes
 meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
+meta import VerifiedGarbage.Proof.Framework.Arm.NativeTaint
+meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
+meta import VerifiedGarbage.Proof.Framework.Arm.Syms
+meta import VerifiedGarbage.Proof.Framework.Arm.TaintSym
+meta import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
+meta import VerifiedGarbage.Proof.Framework.Block
+meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Registration
+meta import VerifiedGarbage.Proof.Framework.WriteBytes
+meta import VerifiedGarbage.Proof.X25519.Bytes
+meta import VerifiedGarbage.Proof.X25519.Edwards.Base
+meta import VerifiedGarbage.Proof.X25519.Edwards.Ladder
+meta import VerifiedGarbage.Spec.X25519.Contract
 
 /-!
 # X25519 of the base point on ARMv7
@@ -470,33 +475,37 @@ theorem x25519Base_verified : Verified Arm.target (x25519Base umaal) baseSpec :=
 /-! ## Without secret residue
 
 The code has no frames: it keeps the registers it saves in its scratch space, a buffer. Its shape
-is the same with either product of the field (`Proof.Ed25519.Arm.Shape`), so `Code.noFrames` is
+is the same with either product of the field (`Proof.Ed25519.Arm.Shape`), so `flat` is
 proven once for both. It is emitted with its cleanup (`Impl.X25519.Arm.Fn.x25519Base`):
 instructions that set the registers a callee may change and the flags to
 constants. -/
 
-theorem x25519Base_noFrames (umaal : Bool) : (x25519Base umaal).noFrames = true := by
+theorem x25519Base_flat (umaal : Bool) : VG.Arm.Rec.flat (x25519Base umaal) = true := by
+  rw [VG.Arm.Rec.flat_eq]
   simp only [x25519Base, engine, uEncode, Impl.Ed25519.Arm.initFields, Impl.Ed25519.Arm.combMultiply, Impl.Ed25519.Arm.combMultiplyFn, Impl.Ed25519.Arm.combMultiplyInline, Impl.Ed25519.Arm.combPrepare, Impl.Ed25519.Arm.combInit, Impl.Ed25519.Arm.combStep, Impl.Ed25519.Arm.combNeg, Impl.Ed25519.Arm.pointAffine,
     Impl.Ed25519.Arm.combSelect, Impl.Ed25519.Arm.combBits, Impl.Ed25519.Arm.combPasses, Impl.Ed25519.Arm.doublings, Impl.Ed25519.Arm.passEnd, 
     Impl.Ed25519.Arm.Point16.doubleCall, Impl.Ed25519.Arm.Point16.doubleFn, Impl.Ed25519.Arm.pointDouble, 
     Impl.Ed25519.Arm.invert, Impl.Ed25519.Arm.asFn, Impl.Ed25519.Arm.chain250,
     Impl.Ed25519.Arm.sqn, Impl.Ed25519.Arm.sqnLoop, Impl.Ed25519.Arm.sqrCall, Impl.Ed25519.Arm.sqrFn,
     Impl.Ed25519.Arm.sqLoop, Impl.Ed25519.Arm.mulP, Impl.Ed25519.Arm.mulPc, Impl.Ed25519.Arm.mulCall,
-    Impl.Ed25519.Arm.freeze, Impl.Ed25519.Arm.freezeCall, Code.noFrames,
-    (Proof.Ed25519.Arm.Shape.fieldCode _ _).1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).1,
-    (Proof.Ed25519.Arm.Shape.mulFn _).1, Bool.and_self]
+    Impl.Ed25519.Arm.freeze, Impl.Ed25519.Arm.freezeCall, Code.noFrames, noIcall,
+    (Proof.Ed25519.Arm.Shape.fieldCode _ _).1, (Proof.Ed25519.Arm.Shape.fieldCode _ _).2.2,
+    (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).1, (Proof.Ed25519.Arm.Shape.mulIn _ _ _ _).2.2,
+    (Proof.Ed25519.Arm.Shape.mulFn _).1, (Proof.Ed25519.Arm.Shape.mulFn _).2.2, Bool.and_self]
 
 end VG.Proof.X25519.Arm.Base
 
 namespace VG.Proof.X25519.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_x25519_base`, with either product of the field. -/
 theorem x25519Base (umaal : Bool) :
-    VerifiedScrubbed target (Impl.X25519.Arm.Fn.x25519Base umaal) Base.baseSpec 0 :=
-  VG.Arm.verifiedScrubbed_align 5 <| verifiedScrubbed (api := Spec.X25519.x25519BaseApi)
+    VerifiedScrubbed target (Impl.X25519.Arm.Fn.x25519Base umaal)
+      (Spec.X25519.x25519BaseContract (abi.withConsts Impl.Ed25519.Arm.combConsts) 8) 0 :=
+  VG.Arm.verifiedScrubbed_align 5 <| framedFlat
+    (K := fun n => Spec.X25519.x25519BaseContract (abi.withConsts Impl.Ed25519.Arm.combConsts) n) (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.Arm.Base.x25519Base umaal, verified := Base.x25519Base_verified }
-    (Base.x25519Base_noFrames umaal)
+    (Base.x25519Base_flat umaal) (Proof.X25519.x25519Base_local _)
 
 end VG.Proof.X25519.Arm.Fn

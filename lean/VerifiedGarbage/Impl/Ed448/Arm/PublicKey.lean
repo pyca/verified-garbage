@@ -1,12 +1,13 @@
 module
 
+public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Entry
+public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Setup
+public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Wipe
 public import VerifiedGarbage.Impl.Ed448.Arm.ScalarBase
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Sha3.Arm.Stream
 public import VerifiedGarbage.Spec.Sha3.Contract
-public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Setup
-public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Entry
-public import VerifiedGarbage.Impl.Ed25519.Arm.Whole.Wipe
 
 /-!
 # Ed448 public-key derivation on ARMv7
@@ -25,6 +26,9 @@ scalar `vg_ed448_scalar_base` reads lies outside `scratch` and `out`, which
 it writes; the frame is cleared before it is popped. In `scratch`: the
 Keccak state (200 bytes) and the sponge functions' working space (640 bytes,
 at 208). Every address depends only on the pointers and `sp`.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -110,6 +114,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 /-- `vg_ed448_public_key`, with either multiplication of the field (`u`), then the 280 bytes
 of stack its contract reserves zeroed and the registers a callee may
 change and the flags set to constants. -/
-def publicKey (u : Bool) : Prog isa := scrubAll 0 280 (PublicKey.code u)
+def publicKey (u : Bool) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 280 (PublicKey.code u))
 
 end VG.Impl.Ed448.Arm.Fn

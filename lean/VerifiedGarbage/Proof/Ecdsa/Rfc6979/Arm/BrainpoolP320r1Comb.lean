@@ -130,14 +130,16 @@ def brainpoolp320r1CombCurveU (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) 
 theorem brainpoolp320r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (brainpoolp320r1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (brainpoolp320r1CombCurve hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurve hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurve hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurve hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurve hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurve hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurve hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.BrainpoolP320r1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 
 theorem brainpoolp320r1UT_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT (brainpoolp320r1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars) ≤ 544) :
     Verified Arm.target (signCodeT (brainpoolp320r1CombCurveU hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1.tries HmacTable.Arm.vars)
-      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurveU hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurveU hL).coreN) :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurveU hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurveU hL).coreN) ∧
+      ∃ s, (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp320r1 (brainpoolp320r1CombCurveU hL).coreConsts HmacTable.Arm.vars (brainpoolp320r1CombCurveU hL).coreN 576).pre s :=
   twoT_verified ⟨rfl, by decide, by decide⟩ hst rfl (by decide) rfl (by decide) (by decide) (by decide)
     (by rw [Proof.BrainpoolP320r1.Arm.comb_words_length]; decide) (by rw [constTbl_length]; decide)
 

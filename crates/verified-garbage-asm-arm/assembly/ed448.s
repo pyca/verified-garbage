@@ -5,6 +5,8 @@
 // gives.
 
 vg_ed448_public_key_umaal:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
@@ -334,10 +336,26 @@ vg_ed448_public_key_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ed448_sign_cached_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
@@ -999,10 +1017,25 @@ vg_ed448_sign_cached_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ed448_verify_umaal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	lsr r12, r2, #8
 	cmp r12, #0
 	beq 20f
@@ -1243,10 +1276,14 @@ vg_ed448_verify_umaal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ed448_public_key:
+	push {r11, lr}
+	add r11, sp, #0
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
@@ -1576,10 +1613,26 @@ vg_ed448_public_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ed448_sign_cached:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	push {lr}
 	push {r12}
 	sub sp, sp, #24
@@ -2241,10 +2294,25 @@ vg_ed448_sign_cached:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_ed448_verify:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	lsr r12, r2, #8
 	cmp r12, #0
 	beq 20f
@@ -2485,5 +2553,7 @@ vg_ed448_verify:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

@@ -1,16 +1,21 @@
 module
 
 public import VerifiedGarbage.Impl.Ed25519.Arm.PublicKey
-public import VerifiedGarbage.Impl.Scrub.Arm
-public import VerifiedGarbage.Impl.Ed25519.Arm.SignCached.Prefix
 public import VerifiedGarbage.Impl.Ed25519.Arm.ScalarMulAdd
+public import VerifiedGarbage.Impl.Ed25519.Arm.SignCached.Prefix
+public import VerifiedGarbage.Impl.Frame.Arm
+public import VerifiedGarbage.Impl.Scrub.Arm
 public import VerifiedGarbage.Impl.Sha512.Arm.Stream
 public import VerifiedGarbage.Spec.Sha512.Contract
 
 /-! ARMv7 signing from the seed's cached SHA-512 digest, hashing the nonce and the challenge
 with SHA-512. The 248-byte
 local frame contains scalar24, prefix56, nonce88, challenge120 and digest184.
-Saved caller arguments begin at248. All secret locals are cleared. -/
+Saved caller arguments begin at248. All secret locals are cleared.
+
+The exported function runs in a frame that holds its frame record and copies of its stack arguments
+(`Impl.Frame.Arm.framed`).
+-/
 
 @[expose] public section
 
@@ -74,6 +79,6 @@ open VG.Arm VG.Impl.Scrub.Arm
 /-- `vg_ed25519_sign_expanded`, with either product of the field (`umaal`), then the 280 bytes of
 stack its contract reserves zeroed and the registers a callee may change
 and the flags set to constants. -/
-def signExpanded (umaal : Bool) : Prog isa := scrubAll 0 280 (SignCached.codeExpanded umaal)
+def signExpanded (umaal : Bool) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 280 (SignCached.codeExpanded umaal))
 
 end VG.Impl.Ed25519.Arm.Fn

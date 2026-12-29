@@ -1,10 +1,12 @@
 module
 
-public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
-meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.Arm
 public import VerifiedGarbage.Impl.Ecdh.BrainpoolP224r1.ArmFn
+public import VerifiedGarbage.Proof.EcKey.Local
 public import VerifiedGarbage.Proof.Ecdh.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+public import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
@@ -39,9 +41,12 @@ meta import VerifiedGarbage.Proof.Ecdh.Arm.BrainpoolP224r1.Lit
 meta import VerifiedGarbage.Proof.Ecdh.Arm.Main
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP224r1.Lit
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.BrainpoolP224r1.Verified
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.SavedAbi
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Setup
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedFlat
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -286,36 +291,38 @@ variant, that it meets its contract and returns without secret residue
 
 namespace VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub
 
-open VG VG.Arm
+open VG VG.Arm VG.Arm.Rec
 
-theorem exchange_noFrames : Impl.Ecdh.Arm.exchangeBrainpoolP224r1.noFrames = true := by lit_decide
+theorem exchange_flat : flat Impl.Ecdh.Arm.exchangeBrainpoolP224r1 = true := by lit_decide
 
-theorem exchangeU_noFrames : Impl.Ecdh.Arm.exchangeBrainpoolP224r1U.noFrames = true := by lit_decide
+theorem exchangeU_flat : flat Impl.Ecdh.Arm.exchangeBrainpoolP224r1U = true := by lit_decide
 
 end VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub
 
 namespace VG.Proof.Ecdh.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_ecdh_brainpoolp224r1`, given the group law. -/
 theorem exchangeBrainpoolP224r1 (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeBrainpoolP224r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp224r1With false).constsK)) 32 :=
-  verifiedScrubbed (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp224r1With false).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst (abi.withConsts _) n)
+    (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeBrainpoolP224r1
       verified := VG.Proof.Ecdh.Arm.BrainpoolP224r1.ecdh_verified hC }
-    VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub.exchange_noFrames
+    VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub.exchange_flat (Proof.EcKey.exchange_local _ _ _)
 
 /-- `vg_ecdh_brainpoolp224r1_umaal`, given the group law. -/
 theorem exchangeBrainpoolP224r1U (hC : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
     VerifiedScrubbed target Impl.Ecdh.Arm.Fn.exchangeBrainpoolP224r1U
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst
-        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp224r1With true).constsK)) 32 :=
-  verifiedScrubbed (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi)
+        (abi.withConsts (Impl.Ecdsa.Arm.brainpoolp224r1With true).constsK) 8) 32 :=
+  framedFlat (K := fun n => Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst (abi.withConsts _) n)
+    (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi)
     { code := Impl.Ecdh.Arm.exchangeBrainpoolP224r1U
       verified := VG.Proof.Ecdh.Arm.BrainpoolP224r1.ecdhU_verified hC }
-    VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub.exchangeU_noFrames
+    VG.Proof.Ecdh.Arm.BrainpoolP224r1.Scrub.exchangeU_flat (Proof.EcKey.exchange_local _ _ _)
 
 end VG.Proof.Ecdh.Arm.Fn

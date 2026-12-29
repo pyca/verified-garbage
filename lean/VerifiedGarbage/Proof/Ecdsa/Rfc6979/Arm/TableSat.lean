@@ -41,8 +41,8 @@ open VG.Proof.HmacTable.Arm (HVar vars tables fnsOf names Coh tableOf mem_names 
 
 /-- The contract on the arguments, with the tables of `vs`. -/
 abbrev specK (T : Spec.Ecdsa.Rfc6979.TableInstance) (cs : List (String × List (BitVec 64))) (vs : List HVar)
-    (coN : String) : Contract isa :=
-  T.signContract (((Arm.abi.withConsts cs).withFns [coN]).withTables T.signSig [("hmac", tables vs)]) stackW
+    (coN : String) (stack : Nat := stackW) : Contract isa :=
+  T.signContract (((Arm.abi.withConsts cs).withFns [coN]).withTables T.signSig [("hmac", tables vs)]) stack
 
 theorem tableRegion_eq (p : Addr) : Sig.tableRegion 32 p 6 = ⟨p, 24⟩ := rfl
 
@@ -380,8 +380,8 @@ theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} {w : HVa
     (hW₁ : 8 * W₁.length ≤ 0xFF000) (hW₂ : W₂.length ≤ 512)
     (hheld₁ : ∀ i < W₁.length, m₀.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = W₁.getD i 0)
     (hheld₂ : ∀ i < W₂.length, m₀.readW (0x1FF000 + BitVec.ofNat 64 (8 * i)) 64 = W₂.getD i 0)
-    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) {coN : String} :
-    ∃ s, (specK T [(n₁, W₁), (n₂, W₂)] vs coN).pre s := by
+    (hQ : T.ecdsa.curve.len ≤ 66) (hsw : T.scratchWords = 1024) {coN : String} {W : Nat} (hW : W = 560 ∨ W = 576) :
+    ∃ s, (specK T [(n₁, W₁), (n₂, W₂)] vs coN W).pre s := by
   refine ⟨satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂, ?_⟩
   have a0 : stackArg (satT2 vs w m₀ T.ecdsa.curve.len [⟨0x100000, 8 * W₁.length⟩, ⟨0x1FF000, 8 * W₂.length⟩] n₂)
       0 = 0x10000 :=
@@ -400,14 +400,15 @@ theorem sat_two {T : Spec.Ecdsa.Rfc6979.TableInstance} {vs : List HVar} {w : HVa
     symT2 vs n₂ := rfl
   have hs₁ : symT2 vs n₂ n₁ = 0x100000 := by simp only [symT2, symT, hne, hna₁, ite_false]
   have hs₂ : symT2 vs n₂ n₂ = 0x1FF000 := by simp only [symT2, ite_true]
-  sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
+  have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
+  rcases hW with rfl | rfl
+  all_goals sig_pre [Spec.Ecdsa.Rfc6979.TableInstance.signContract, Spec.Ecdsa.Rfc6979.TableInstance.signSig,
     Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
     Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, Abi.withConsts, Abi.withFns, stackBelow, stackW, String.reduceEq,
     Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
     List.append_nil, hsw, tableRegion_eq, names_eq, argAddr0, a0, a1, hsp, hsy]
-  have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
-  simp only [hDn, a0, a1, hsw, hA]
-  sig_and_intros
+  all_goals simp only [hDn, a0, a1, hsw, hA]
+  all_goals sig_and_intros
   all_goals try rw [hsp]
   all_goals try rw [hA]
   all_goals try (intro t ht; rw [constRegions_symT2 W₁ W₂ hna₁ hne] at ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht; rcases ht with rfl | rfl)
@@ -456,16 +457,19 @@ theorem twoMem_held {W₁ W₂ : List (BitVec 64)} (hW₁ : 8 * W₁.length ≤ 
 
 /-- `vg_ecdsa_<curve>_sign` with the tables of every hash function with HMAC
 on ARMv7, for a curve whose code reads two tables of constants, the first of
-at most `0xFF000` bytes (`sat_two`, `twoMem`). -/
+at most `0xFF000` bytes (`sat_two`, `twoMem`), and a state that satisfies its contract with the 16
+bytes of stack more that its frame record and the copies of its two stack arguments take. -/
 theorem twoT_verified {R : RfcCurve} {T : Spec.Ecdsa.Rfc6979.TableInstance} (hC : CurveT R T)
     (hst : VG.Arm.FrameStack.armStack (innerCodeT R T.tries vars) ≤ 544)
     (hsw : T.scratchWords = 1024) (hQ : T.ecdsa.curve.len ≤ 66) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)}
     (hcs : R.coreConsts = [(n₁, W₁), (n₂, W₂)]) (hna₁ : n₁ ∉ names vars) (hna₂ : n₂ ∉ names vars)
     (hne : n₁ ≠ n₂) (hW₁ : 8 * W₁.length ≤ 0xFF000) (hW₂ : W₂.length ≤ 512) :
-    Verified Arm.target (signCodeT R T.tries vars) (specK T R.coreConsts vars R.coreN) := by
+    Verified Arm.target (signCodeT R T.tries vars) (specK T R.coreConsts vars R.coreN) ∧
+      ∃ s, (specK T R.coreConsts vars R.coreN 576).pre s := by
   obtain ⟨h₁, h₂⟩ := twoMem_held hW₁ hW₂
-  exact signT_verified hC hst hsw vars_ok (by
-    rw [hcs]; exact sat_two sha256V_mem names_len (by decide) _ hna₁ hna₂ hne hW₁ hW₂ h₁ h₂ hQ hsw)
+  have sat {W : Nat} (hW : W = 560 ∨ W = 576) : ∃ s, (specK T R.coreConsts vars R.coreN W).pre s := by
+    rw [hcs]; exact sat_two sha256V_mem names_len (by decide) _ hna₁ hna₂ hne hW₁ hW₂ h₁ h₂ hQ hsw hW
+  exact ⟨signT_verified hC hst hsw vars_ok (sat (.inl rfl)), sat (.inr rfl)⟩
 
 /-! ## The core's tables of constants -/
 
