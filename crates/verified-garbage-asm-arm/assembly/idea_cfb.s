@@ -5,6 +5,8 @@
 // gives.
 
 vg_idea_cfb64_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -107,10 +109,13 @@ vg_idea_cfb64_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -217,10 +222,13 @@ vg_idea_cfb64_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_encrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -339,10 +347,13 @@ vg_idea_cfb64_encrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cfb64_decrypt_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -465,5 +476,6 @@ vg_idea_cfb64_decrypt_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

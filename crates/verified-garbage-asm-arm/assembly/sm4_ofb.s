@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_ofb:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #1520
 	ldr r12, [sp]
 	mov r12, #0
@@ -326,10 +328,13 @@ vg_sm4_ofb:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_ofb_final:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #80
 	ldr r12, [sp]
 	mov r12, #0
@@ -447,5 +452,6 @@ vg_sm4_ofb_final:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Camellia.Arm.Keyed
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Modes.Arm.CbcChained
@@ -27,7 +28,7 @@ before, has the table of subkeys built once, in its own working space
 
 namespace VG.Impl.Camellia.Arm
 
-open VG.Arm VG.Impl.Modes.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Modes.Arm
 
 /-- The code of Camellia's ECB core in the direction `dir`: `ecb dir` with
 its working space in a frame on the stack, which its callers' cleanup
@@ -54,10 +55,10 @@ open VG.Impl.Scrub.Arm
 /-- `vg_camellia_ecb_encrypt`: a call of the core, then its cleanup, which
 zeroes the stack its contract reserves: the core's 2816 bytes and the call's
 frame of 8, within 2832, a frame size of the model. -/
-def ecbEncrypt : Prog isa := scrubAll 0 2832 (ecbCore .encrypt).wrap
+def ecbEncrypt : Prog isa := framed 0 (scrubAll 0 2832 (ecbCore .encrypt).wrap)
 
 /-- `vg_camellia_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa := scrubAll 0 2832 (ecbCore .decrypt).wrap
+def ecbDecrypt : Prog isa := framed 0 (scrubAll 0 2832 (ecbCore .decrypt).wrap)
 
 end Fn
 

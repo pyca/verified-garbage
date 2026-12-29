@@ -6,8 +6,10 @@ public import VerifiedGarbage.Impl.Sm4.Arm.Fn
 public import VerifiedGarbage.Impl.Sm4.Arm.SerialCfb
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Proof.Framework.Arm.CallF
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.Semantics
@@ -75,6 +77,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.CallF
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
 meta import VerifiedGarbage.Proof.Framework.Arm.Frame
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
@@ -82,6 +85,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -1532,123 +1536,182 @@ theorem ctrFinal_code : CodeOk (withStackScratch 64 0 Impl.Sm4.Arm.ctrFinal) 158
 
 end VG.Proof.Sm4.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Sm4.Arm
+
+open VG.Proof VG.Spec.Sm4
+
+theorem expandKey_local :
+    LocalContract Arm.abi Spec.Sm4.expandKeySig fun n => Spec.Sm4.expandKeyContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.expandKeySig]
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.Sm4.cbcChainedSig fun n => Spec.Sm4.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cbcChainedSig]
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.Sm4.ofbSig fun n => Spec.Sm4.ofbContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.ofbSig]
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.Sm4.ofbFinalSig fun n => Spec.Sm4.ofbFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.ofbFinalSig]
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.Sm4.cfbSig fun n => Spec.Sm4.cfbEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cfbSig]
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.Sm4.cfbFinalSig fun n => Spec.Sm4.cfbEncryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cfbFinalSig]
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.Sm4.cfbFinalSig fun n => Spec.Sm4.cfbDecryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cfbFinalSig]
+
+theorem ecb_local {direction : Direction} :
+    LocalContract Arm.abi Spec.Sm4.ecbSig fun n => Spec.Sm4.ecbContract Arm.abi direction n := by
+  arm_entry_local [Spec.Sm4.ecbSig]
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.Sm4.cbcChainedSig fun n => Spec.Sm4.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cbcChainedSig]
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.Sm4.cfbSig fun n => Spec.Sm4.cfbDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.cfbSig]
+
+theorem ctr_local :
+    LocalContract Arm.abi Spec.Sm4.ctrSig fun n => Spec.Sm4.ctrContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.ctrSig]
+
+theorem ctrFinal_local :
+    LocalContract Arm.abi Spec.Sm4.ctrFinalSig fun n => Spec.Sm4.ctrFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Sm4.ctrFinalSig]
+
+end VG.Proof.Sm4.Arm
+
 namespace VG.Proof.Sm4.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Impl.StackScratch.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Impl.StackScratch.Arm VG.Arm.Rec
 
 /-- `vg_sm4_expand_key`. -/
 theorem expandKey :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.expandKey (Spec.Sm4.expandKeyContract abi 1472) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.expandKey (Spec.Sm4.expandKeyContract abi (1472 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.expandKeyApi)
     { code := Impl.Sm4.Arm.expandKeyCall
       verified := Scrub.expandKey_verified }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.expandKeyPostOut_local _))
-    (scrubSideF_of Scrub.expandKey_code (by decide) _)
+    (scrubSideF_of Scrub.expandKey_code (by decide) _) expandKey_local
 
 /-- `vg_sm4_ecb_encrypt`. -/
 theorem ecbEncrypt :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ecbEncrypt (Spec.Sm4.ecbContract abi .encrypt 1488) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ecbEncryptApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ecbEncrypt (Spec.Sm4.ecbContract abi .encrypt (1488 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ecbEncryptApi)
     { code := Impl.Sm4.Arm.ecbCall .encrypt, verified := Scrub.ecb_verified .encrypt }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ecbPostOut_local _ .encrypt))
-    (scrubSideF_of (Scrub.ecb_code .encrypt) (by decide) _)
+    (scrubSideF_of (Scrub.ecb_code .encrypt) (by decide) _) (ecb_local (direction := .encrypt))
 
 /-- `vg_sm4_ecb_decrypt`. -/
 theorem ecbDecrypt :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ecbDecrypt (Spec.Sm4.ecbContract abi .decrypt 1488) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ecbDecryptApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ecbDecrypt (Spec.Sm4.ecbContract abi .decrypt (1488 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ecbDecryptApi)
     { code := Impl.Sm4.Arm.ecbCall .decrypt, verified := Scrub.ecb_verified .decrypt }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ecbPostOut_local _ .decrypt))
-    (scrubSideF_of (Scrub.ecb_code .decrypt) (by decide) _)
+    (scrubSideF_of (Scrub.ecb_code .decrypt) (by decide) _) (ecb_local (direction := .decrypt))
 
 /-- `vg_sm4_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :
     VerifiedScrubbed target Impl.Sm4.Arm.Fn.cbcEncryptChained
-      (Spec.Sm4.cbcEncryptChainedContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cbcEncryptChainedApi)
+      (Spec.Sm4.cbcEncryptChainedContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cbcEncryptChainedApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.SerialCbc.encrypt
       verified := Proof.Sm4.Arm.SerialCbcVerified.framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cbcEncChainedPostOut_local _))
-    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_sm4_cbc_decrypt_chained`. -/
 theorem cbcDecryptChained :
     VerifiedScrubbed target Impl.Sm4.Arm.Fn.cbcDecryptChained
-      (Spec.Sm4.cbcDecryptChainedContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cbcDecryptChainedApi)
+      (Spec.Sm4.cbcDecryptChainedContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cbcDecryptChainedApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.BatchCbc.decrypt
       verified := Proof.Sm4.Arm.CbcBatchVerified.framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cbcDecChainedPostOut_local _))
-    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _) cbcDecryptChained_local
 
 /-- `vg_sm4_cfb128_encrypt`. -/
 theorem cfbEncrypt :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cfbEncryptApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.SerialCfb.encrypt
       verified := Proof.Sm4.Arm.SerialCfbVerified.framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cfbEncPostOut_local _))
-    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _) cfbEncrypt_local
 
 /-- `vg_sm4_cfb128_decrypt`. -/
 theorem cfbDecrypt :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cfbDecryptApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.BatchCfb.decrypt
       verified := Proof.Sm4.Arm.CfbBatchVerified.framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.cfbDecPostOut_local _))
-    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _) cfbDecrypt_local
 
 /-- `vg_sm4_cfb128_encrypt_final`. -/
 theorem cfbEncryptFinal :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalContract abi 1568) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalContract abi (1568 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cfbEncryptFinalApi)
     { code := withStackScratch 80 0 Impl.Sm4.Arm.cfbEncryptFinal
       verified := Verified.stack_le (by decide) Proof.Sm4.Arm.cfbEncryptFinal_framed Scrub.cfbEncryptFinalSat }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.encFinalPost_local _))
-    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _) cfbEncryptFinal_local
 
 /-- `vg_sm4_cfb128_decrypt_final`. -/
 theorem cfbDecryptFinal :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalContract abi 1568) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalContract abi (1568 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.cfbDecryptFinalApi)
     { code := withStackScratch 80 0 Impl.Sm4.Arm.cfbDecryptFinal
       verified := Verified.stack_le (by decide) Proof.Sm4.Arm.cfbDecryptFinal_framed Scrub.cfbDecryptFinalSat }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.decFinalPost_local _))
-    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _) cfbDecryptFinal_local
 
 /-- `vg_sm4_ctr`. -/
-theorem ctr : VerifiedScrubbed target Impl.Sm4.Arm.Fn.ctr (Spec.Sm4.ctrContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ctrApi)
+theorem ctr : VerifiedScrubbed target Impl.Sm4.Arm.Fn.ctr (Spec.Sm4.ctrContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ctrApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.BatchCtr.ctr
       verified := Proof.Sm4.Arm.BatchVerified.framedU }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ctrPostOut_local _))
-    (scrubSideF_of Scrub.ctr_code (by decide) _)
+    (scrubSideF_of Scrub.ctr_code (by decide) _) ctr_local
 
 /-- `vg_sm4_ctr_final`. -/
 theorem ctrFinal :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ctrFinal (Spec.Sm4.ctrFinalContract abi 1584) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ctrFinal (Spec.Sm4.ctrFinalContract abi (1584 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ctrFinalApi)
     { code := withStackScratch 64 0 Impl.Sm4.Arm.ctrFinal
       verified := Proof.Sm4.Arm.CtrFinal.ctrFinal_framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ctrFinalPostOut_local _))
-    (scrubSideF_of Scrub.ctrFinal_code (by decide) _)
+    (scrubSideF_of Scrub.ctrFinal_code (by decide) _) ctrFinal_local
 
 /-- `vg_sm4_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.Sm4.Arm.Fn.ofb (Spec.Sm4.ofbContract abi 1520) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ofbApi)
+theorem ofb : VerifiedScrubbed target Impl.Sm4.Arm.Fn.ofb (Spec.Sm4.ofbContract abi (1520 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ofbApi)
     { code := withStackScratch 1520 0 Impl.Sm4.Arm.SerialOfb.crypt
       verified := Proof.Sm4.Arm.SerialOfbVerified.framed }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm4.ofbPostOut_local _))
-    (scrubSideF_of Scrub.ofb_code (by decide) _)
+    (scrubSideF_of Scrub.ofb_code (by decide) _) ofb_local
 
 /-- `vg_sm4_ofb_final`. -/
 theorem ofbFinal :
-    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ofbFinal (Spec.Sm4.ofbFinalContract abi 1568) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.ofbFinalApi)
+    VerifiedScrubbed target Impl.Sm4.Arm.Fn.ofbFinal (Spec.Sm4.ofbFinalContract abi (1568 + 8)) 0 :=
+  framedAll (api := Spec.Sm4.ofbFinalApi)
     { code := withStackScratch 80 0 Impl.Sm4.Arm.ofbFinal
       verified := Verified.stack_le (by decide) Proof.Sm4.Arm.ofbFinal_framed Scrub.ofbFinalSat }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Modes.ofbFinalPost_local _))
-    (scrubSideF_of Scrub.ofbFinal_code (by decide) _)
+    (scrubSideF_of Scrub.ofbFinal_code (by decide) _) ofbFinal_local
 
 end VG.Proof.Sm4.Arm.Fn

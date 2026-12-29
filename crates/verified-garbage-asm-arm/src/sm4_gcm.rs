@@ -14,11 +14,13 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 2288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 2296 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_init(key: *const [u8; 16], ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #768
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #768
 ldr r12, [sp]
 mov r12, #0
 add r2, sp, #0
@@ -88,6 +90,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
@@ -111,11 +114,26 @@ bx lr
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -677,6 +695,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -700,11 +720,28 @@ bx lr
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_open(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #24
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #32]
+str lr, [r12, #0]
+ldr lr, [sp, #36]
+str lr, [r12, #4]
+ldr lr, [sp, #40]
+str lr, [r12, #8]
+ldr lr, [sp, #44]
+str lr, [r12, #12]
+ldr lr, [sp, #48]
+str lr, [r12, #16]
+ldr lr, [sp, #28]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1325,6 +1362,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #24
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -1346,11 +1385,26 @@ bx lr
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 2344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1609,6 +1663,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
@@ -1630,11 +1686,26 @@ bx lr
 /// * `state` must be valid for reads and writes of 80 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 2344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -1893,6 +1964,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -1913,11 +1986,24 @@ bx lr
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other, `ctx` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 2344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #20]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -2070,6 +2156,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -2090,11 +2178,26 @@ bx lr
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 2320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 2344 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r"sub sp, sp, #800
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #16
+ldr r12, [sp]
+mov r12, #0
+add r12, sp, #0
+ldr lr, [sp, #24]
+str lr, [r12, #0]
+ldr lr, [sp, #28]
+str lr, [r12, #4]
+ldr lr, [sp, #32]
+str lr, [r12, #8]
+ldr lr, [sp, #36]
+str lr, [r12, #12]
+ldr lr, [sp, #20]
+sub sp, sp, #800
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -2302,6 +2405,8 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+add sp, sp, #16
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,

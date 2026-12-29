@@ -4,10 +4,12 @@ public import Aesop.BuiltinRules
 public import VerifiedGarbage.Impl.Idea.Arm.FbFinal
 public import VerifiedGarbage.Impl.Idea.Arm.Fn
 public import VerifiedGarbage.Impl.Idea.Arm.Modes
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Linear
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.TaintCTAll
@@ -47,11 +49,13 @@ import VerifiedGarbage.Proof.Modes.Arm.OfbCfb
 meta import VerifiedGarbage.Impl.Idea.Arm.FbFinal
 meta import VerifiedGarbage.Impl.Idea.Arm.Fn
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchWipe
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.Registration
@@ -997,9 +1001,52 @@ theorem ecbCode_scrub : CodeOk Impl.Idea.Arm.ecbCode 32 :=
 
 end VG.Proof.Idea.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Idea.Arm
+
+open VG.Proof
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.Idea.cbcChainedSig fun n => Spec.Idea.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cbcChainedSig]
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.Idea.cbcChainedSig fun n => Spec.Idea.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cbcChainedSig]
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.Idea.cfbSig fun n => Spec.Idea.cfbEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cfbSig]
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.Idea.cfbSig fun n => Spec.Idea.cfbDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cfbSig]
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.Idea.cfbFinalSig fun n => Spec.Idea.cfbEncryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cfbFinalSig]
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.Idea.cfbFinalSig fun n => Spec.Idea.cfbDecryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.cfbFinalSig]
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.Idea.ofbSig fun n => Spec.Idea.ofbContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.ofbSig]
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.Idea.ofbFinalSig fun n => Spec.Idea.ofbFinalContract Arm.abi n := by
+  arm_entry_local [Spec.Idea.ofbFinalSig]
+
+end VG.Proof.Idea.Arm
+
 namespace VG.Proof.Idea.Arm.Fn
 
-open VG VG.Spec.Idea VG.Arm VG.Arm.Scrub
+open VG VG.Spec.Idea VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_idea_expand_key`. -/
 theorem expandKey :
@@ -1025,86 +1072,102 @@ theorem ecb : VerifiedScrubbed target Impl.Idea.Arm.Fn.ecb (ecbContract Arm.abi 
 /-- The residue analyses of the functions' code, in one kernel evaluation
 (`taint_decide_ct_all`), which analyses the code they share once. -/
 theorem residue :
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cbcEncryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cbcDecryptChained (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cfbEncrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cfbDecrypt (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cfbEncryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.cfbDecryptFinal (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.ofb (RTaint.done 0) ∧
-    rtaint.Ends (RTaint.init 96 []) Impl.Idea.Arm.Fn.ofbFinal (RTaint.done 0) := by
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcEncryptChained))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcDecryptChained))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncrypt))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecrypt))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncryptFinal))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecryptFinal))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofb))
+      (RTaint.done 0) ∧
+    rtaint.Ends (RTaint.init 96 [])
+      (Impl.Scrub.Arm.scrubSel 0 96 Impl.Idea.Arm.Fn.modeWords (Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofbFinal))
+      (RTaint.done 0) := by
   taint_decide_ct_all
 
 /-- `vg_idea_cbc_encrypt_chained`. -/
-theorem cbcEncryptChained : VerifiedScrubbed target Impl.Idea.Arm.Fn.cbcEncryptChained (cbcEncryptChainedContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cbcEncryptChainedApi) (W := 96)
+theorem cbcEncryptChained : VerifiedScrubbed target Impl.Idea.Arm.Fn.cbcEncryptChained (cbcEncryptChainedContract Arm.abi (96 + 8)) 0 :=
+  framedOf cbcEncryptChained_local (by arm_frame_sat) (verifiedScrubbedSel (api := cbcEncryptChainedApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcEncryptChained
       verified := Proof.Idea.Arm.cbcEncryptChained_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cbcEncryptOut _)
-    (by decide) hbp_nil residue.1
+    (by decide) hbp_nil residue.1)
 
 /-- `vg_idea_cbc_decrypt_chained`. -/
-theorem cbcDecryptChained : VerifiedScrubbed target Impl.Idea.Arm.Fn.cbcDecryptChained (cbcDecryptChainedContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cbcDecryptChainedApi) (W := 96)
+theorem cbcDecryptChained : VerifiedScrubbed target Impl.Idea.Arm.Fn.cbcDecryptChained (cbcDecryptChainedContract Arm.abi (96 + 8)) 0 :=
+  framedOf cbcDecryptChained_local (by arm_frame_sat) (verifiedScrubbedSel (api := cbcDecryptChainedApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cbcDecryptChained
       verified := Proof.Idea.Arm.cbcDecryptChained_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cbcDecryptOut _)
-    (by decide) hbp_nil residue.2.1
+    (by decide) hbp_nil residue.2.1)
 
 /-- `vg_idea_cfb64_encrypt`. -/
-theorem cfbEncrypt : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cfbEncryptApi) (W := 96)
+theorem cfbEncrypt : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi (96 + 8)) 0 :=
+  framedOf cfbEncrypt_local (by arm_frame_sat) (verifiedScrubbedSel (api := cfbEncryptApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncrypt
       verified := Proof.Idea.Arm.cfbEncrypt_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cfbEncryptOut _)
-    (by decide) hbp_nil residue.2.2.1
+    (by decide) hbp_nil residue.2.2.1)
 
 /-- `vg_idea_cfb64_decrypt`. -/
-theorem cfbDecrypt : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cfbDecryptApi) (W := 96)
+theorem cfbDecrypt : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi (96 + 8)) 0 :=
+  framedOf cfbDecrypt_local (by arm_frame_sat) (verifiedScrubbedSel (api := cfbDecryptApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecrypt
       verified := Proof.Idea.Arm.cfbDecrypt_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cfbDecryptOut _)
-    (by decide) hbp_nil residue.2.2.2.1
+    (by decide) hbp_nil residue.2.2.2.1)
 
 /-- `vg_idea_cfb64_encrypt_final`. -/
-theorem cfbEncryptFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cfbEncryptFinalApi) (W := 96)
+theorem cfbEncryptFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi (96 + 8)) 0 :=
+  framedOf cfbEncryptFinal_local (by arm_frame_sat) (verifiedScrubbedSel (api := cfbEncryptFinalApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbEncryptFinal
       verified := Proof.Idea.Arm.cfbEncryptFinal_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cfbEncryptFinalOut _)
-    (by decide) hbp_nil residue.2.2.2.2.1
+    (by decide) hbp_nil residue.2.2.2.2.1)
 
 /-- `vg_idea_cfb64_decrypt_final`. -/
-theorem cfbDecryptFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := cfbDecryptFinalApi) (W := 96)
+theorem cfbDecryptFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi (96 + 8)) 0 :=
+  framedOf cfbDecryptFinal_local (by arm_frame_sat) (verifiedScrubbedSel (api := cfbDecryptFinalApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.cfbDecryptFinal
       verified := Proof.Idea.Arm.cfbDecryptFinal_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.cfbDecryptFinalOut _)
-    (by decide) hbp_nil residue.2.2.2.2.2.1
+    (by decide) hbp_nil residue.2.2.2.2.2.1)
 
 /-- `vg_idea_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.Idea.Arm.Fn.ofb (ofbContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := ofbApi) (W := 96)
+theorem ofb : VerifiedScrubbed target Impl.Idea.Arm.Fn.ofb (ofbContract Arm.abi (96 + 8)) 0 :=
+  framedOf ofb_local (by arm_frame_sat) (verifiedScrubbedSel (api := ofbApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofb
       verified := Proof.Idea.Arm.ofb_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.ofbOut _)
-    (by decide) hbp_nil residue.2.2.2.2.2.2.1
+    (by decide) hbp_nil residue.2.2.2.2.2.2.1)
 
 /-- `vg_idea_ofb_final`. -/
-theorem ofbFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi 96) 0 :=
-  verifiedScrubbedSel (api := ofbFinalApi) (W := 96)
+theorem ofbFinal : VerifiedScrubbed target Impl.Idea.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi (96 + 8)) 0 :=
+  framedOf ofbFinal_local (by arm_frame_sat) (verifiedScrubbedSel (api := ofbFinalApi) (W := 96)
     { code := Impl.StackScratch.Arm.withStackScratchWiped 64 0 14 Impl.Idea.Arm.ofbFinal
       verified := Proof.Idea.Arm.ofbFinal_framed }
     Impl.Idea.Arm.Fn.modeWords []
     (Scrub.ofbFinalOut _)
-    (by decide) hbp_nil residue.2.2.2.2.2.2.2
+    (by decide) hbp_nil residue.2.2.2.2.2.2.2)
 
 end VG.Proof.Idea.Arm.Fn

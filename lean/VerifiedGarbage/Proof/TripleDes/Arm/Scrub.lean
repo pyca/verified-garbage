@@ -6,10 +6,12 @@ public import VerifiedGarbage.Impl.TripleDes.Arm.Fb
 public import VerifiedGarbage.Impl.TripleDes.Arm.FbFinal
 public import VerifiedGarbage.Impl.TripleDes.Arm.Fn
 public import VerifiedGarbage.Impl.TripleDes.Arm.Wide
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Framework.Taint
@@ -65,6 +67,7 @@ meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.Scrub
@@ -73,6 +76,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchWipe
 meta import VerifiedGarbage.Proof.Framework.Arm.Taint
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -257,9 +261,64 @@ theorem ecbWrapSat (d : Spec.TripleDes.Direction) : ∃ s, (Spec.TripleDes.ecbCo
 
 end VG.Proof.TripleDes.Arm
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.TripleDes.Arm
+
+open VG.Proof VG.Spec.TripleDes
+
+theorem ecb_local {direction : Direction} :
+    LocalContract Arm.abi Spec.TripleDes.ecbSig fun n => Spec.TripleDes.ecbContract Arm.abi direction n := by
+  arm_entry_local [Spec.TripleDes.ecbSig]
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.TripleDes.cbcChainedSig fun n => Spec.TripleDes.cbcEncryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cbcChainedSig]
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.TripleDes.cbcChainedSig fun n => Spec.TripleDes.cbcDecryptChainedContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cbcChainedSig]
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.TripleDes.cfbSig fun n => Spec.TripleDes.cfbEncryptContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfbSig]
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.TripleDes.cfbSig fun n => Spec.TripleDes.cfbDecryptContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfbSig]
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.TripleDes.cfbFinalSig fun n => Spec.TripleDes.cfbEncryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfbFinalSig]
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.TripleDes.cfbFinalSig fun n => Spec.TripleDes.cfbDecryptFinalContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfbFinalSig]
+
+theorem cfb8Encrypt_local :
+    LocalContract Arm.abi Spec.TripleDes.cfb8Sig fun n => Spec.TripleDes.cfb8EncryptContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfb8Sig]
+
+theorem cfb8Decrypt_local :
+    LocalContract Arm.abi Spec.TripleDes.cfb8Sig fun n => Spec.TripleDes.cfb8DecryptContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.cfb8Sig]
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.TripleDes.ofbSig fun n => Spec.TripleDes.ofbContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.ofbSig]
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.TripleDes.ofbFinalSig fun n => Spec.TripleDes.ofbFinalContract Arm.abi n := by
+  arm_entry_local [Spec.TripleDes.ofbFinalSig]
+
+end VG.Proof.TripleDes.Arm
+
 namespace VG.Proof.TripleDes.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 theorem ecbWrap_code (d : Spec.TripleDes.Direction) : CodeOk (Impl.TripleDes.Arm.ecbCore d).wrap 1040 :=
   CodeOk.push (n := 1032) (CodeOk.seq ((CodeOk.block _).mono (Nat.zero_le _))
@@ -268,23 +327,23 @@ theorem ecbWrap_code (d : Spec.TripleDes.Direction) : CodeOk (Impl.TripleDes.Arm
 
 /-- `vg_triple_des_ecb_encrypt`. -/
 theorem ecbEncrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ecbEncrypt (Spec.TripleDes.ecbContract Arm.abi .encrypt 1040) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.ecbEncryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ecbEncrypt (Spec.TripleDes.ecbContract Arm.abi .encrypt (1040 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.ecbEncryptApi)
     { code := (Impl.TripleDes.Arm.ecbCore .encrypt).wrap
       verified := Verified.stack_le (by decide)
         (Proof.Modes.Arm.wrap_verified (ecbSpec .encrypt) rfl (ecbWrap_implies .encrypt)) (ecbWrapSat .encrypt) }
     (ecbOut .encrypt _)
-    (scrubSideF_of (ecbWrap_code .encrypt) (by decide) _)
+    (scrubSideF_of (ecbWrap_code .encrypt) (by decide) _) (ecb_local (direction := .encrypt))
 
 /-- `vg_triple_des_ecb_decrypt`. -/
 theorem ecbDecrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ecbDecrypt (Spec.TripleDes.ecbContract Arm.abi .decrypt 1040) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.ecbDecryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ecbDecrypt (Spec.TripleDes.ecbContract Arm.abi .decrypt (1040 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.ecbDecryptApi)
     { code := (Impl.TripleDes.Arm.ecbCore .decrypt).wrap
       verified := Verified.stack_le (by decide)
         (Proof.Modes.Arm.wrap_verified (ecbSpec .decrypt) rfl (ecbWrap_implies .decrypt)) (ecbWrapSat .decrypt) }
     (ecbOut .decrypt _)
-    (scrubSideF_of (ecbWrap_code .decrypt) (by decide) _)
+    (scrubSideF_of (ecbWrap_code .decrypt) (by decide) _) (ecb_local (direction := .decrypt))
 
 end VG.Proof.TripleDes.Arm.Fn
 
@@ -1265,7 +1324,7 @@ end VG.Proof.TripleDes.Arm.Scrub
 
 namespace VG.Proof.TripleDes.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Modes.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Modes.Arm VG.Arm.Rec
 
 /-- `vg_triple_des_expand_key`. -/
 theorem expandKey :
@@ -1278,91 +1337,91 @@ theorem expandKey :
 
 /-- `vg_triple_des_cbc_encrypt_chained`. -/
 theorem cbcEncrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cbcEncrypt (Spec.TripleDes.cbcEncryptChainedContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cbcEncrypt (Spec.TripleDes.cbcEncryptChainedContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cbcEncryptChained
       verified := Proof.TripleDes.Arm.cbcEncryptChained_framed }
     Scrub.cbcEncryptOut
-    (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_triple_des_cbc_decrypt_chained`. -/
 theorem cbcDecrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cbcDecrypt (Spec.TripleDes.cbcDecryptChainedContract Arm.abi 1040) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cbcDecrypt (Spec.TripleDes.cbcDecryptChainedContract Arm.abi (1040 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 1040 0 Impl.TripleDes.Arm.Wide.cbcDecrypt
       verified := Proof.TripleDes.Arm.Bitsliced.cbcDecrypt_framed }
     Scrub.cbcDecryptOut
-    (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _) cbcDecryptChained_local
 
 /-- `vg_triple_des_cfb64_encrypt`. -/
 theorem cfbEncrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbEncrypt (Spec.TripleDes.cfbEncryptContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfbEncryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbEncrypt (Spec.TripleDes.cfbEncryptContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfbEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cfbEncrypt
       verified := Proof.TripleDes.Arm.cfbEncrypt_framed }
     Scrub.cfbEncryptOut
-    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _) cfbEncrypt_local
 
 /-- `vg_triple_des_cfb64_decrypt`. -/
 theorem cfbDecrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbDecrypt (Spec.TripleDes.cfbDecryptContract Arm.abi 1040) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfbDecryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbDecrypt (Spec.TripleDes.cfbDecryptContract Arm.abi (1040 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfbDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 1040 0 Impl.TripleDes.Arm.Wide.cfbDecrypt
       verified := Proof.TripleDes.Arm.Bitsliced.cfbDecrypt_framed }
     Scrub.cfbDecryptOut
-    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _) cfbDecrypt_local
 
 /-- `vg_triple_des_cfb64_encrypt_final`. -/
 theorem cfbEncryptFinal :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbEncryptFinal (Spec.TripleDes.cfbEncryptFinalContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbEncryptFinal (Spec.TripleDes.cfbEncryptFinalContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfbEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cfbEncryptFinal
       verified := Proof.TripleDes.Arm.cfbEncryptFinal_framed }
     Scrub.cfbEncryptFinalOut
-    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _) cfbEncryptFinal_local
 
 /-- `vg_triple_des_cfb64_decrypt_final`. -/
 theorem cfbDecryptFinal :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbDecryptFinal (Spec.TripleDes.cfbDecryptFinalContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfbDecryptFinal (Spec.TripleDes.cfbDecryptFinalContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfbDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cfbDecryptFinal
       verified := Proof.TripleDes.Arm.cfbDecryptFinal_framed }
     Scrub.cfbDecryptFinalOut
-    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _) cfbDecryptFinal_local
 
 /-- `vg_triple_des_cfb8_encrypt`. -/
 theorem cfb8Encrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfb8Encrypt (Spec.TripleDes.cfb8EncryptContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfb8EncryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfb8Encrypt (Spec.TripleDes.cfb8EncryptContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfb8EncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cfb8Encrypt
       verified := Proof.TripleDes.Arm.cfb8Encrypt_framed }
     Scrub.cfb8EncryptOut
-    (scrubSideF_of Scrub.cfb8Encrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfb8Encrypt_code (by decide) _) cfb8Encrypt_local
 
 /-- `vg_triple_des_cfb8_decrypt`. -/
 theorem cfb8Decrypt :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfb8Decrypt (Spec.TripleDes.cfb8DecryptContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.cfb8DecryptApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.cfb8Decrypt (Spec.TripleDes.cfb8DecryptContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.cfb8DecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.cfb8Decrypt
       verified := Proof.TripleDes.Arm.cfb8Decrypt_framed }
     Scrub.cfb8DecryptOut
-    (scrubSideF_of Scrub.cfb8Decrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfb8Decrypt_code (by decide) _) cfb8Decrypt_local
 
 /-- `vg_triple_des_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ofb (Spec.TripleDes.ofbContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.ofbApi)
+theorem ofb : VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ofb (Spec.TripleDes.ofbContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.ofbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.ofb
       verified := Proof.TripleDes.Arm.ofb_framed }
     Scrub.ofbOut
-    (scrubSideF_of Scrub.ofb_code (by decide) _)
+    (scrubSideF_of Scrub.ofb_code (by decide) _) ofb_local
 
 /-- `vg_triple_des_ofb_final`. -/
 theorem ofbFinal :
-    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ofbFinal (Spec.TripleDes.ofbFinalContract Arm.abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.TripleDes.ofbFinalApi)
+    VerifiedScrubbed target Impl.TripleDes.Arm.Fn.ofbFinal (Spec.TripleDes.ofbFinalContract Arm.abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.TripleDes.ofbFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 64 0 Impl.TripleDes.Arm.ofbFinal
       verified := Proof.TripleDes.Arm.ofbFinal_framed }
     Scrub.ofbFinalOut
-    (scrubSideF_of Scrub.ofbFinal_code (by decide) _)
+    (scrubSideF_of Scrub.ofbFinal_code (by decide) _) ofbFinal_local
 
 end VG.Proof.TripleDes.Arm.Fn
