@@ -41,9 +41,12 @@ exponents, the coefficient (`pre`, `p_len` bytes) and the workspace. -/
 def loadArgs : List Instr :=
   [.ldrSp .r0 0, .ldrSp .r1 12, .ldrSp .r2 56, .ldrSp .r3 60, .ldrSp .r4 64, .ldrSp .r5 68,
    .mov .r6 (.reg .r2), .mov .r7 (.reg .r3), .mov .r8 (.reg .r4), .mov .r9 (.reg .r5),
-   .mov .r10 (.reg .r0), .mov .r11 (.reg .r3), .ldrSp .r12 72]
-/-- `pre`, `n` and `n_len`, the CRT's register arguments, from the first frame. -/
-def callArgs : List Instr := [.ldrSp .r0 56, .ldrSp .r2 64, .ldrSp .r3 68]
+   .mov .r10 (.reg .r0), .ldrSp .r12 72]
+/-- The coefficient's length, in the frame pointer's word of the frame because
+no register is left for it, then `pre`, `n` and `n_len`, the CRT's register
+arguments, from the first frame. -/
+def callArgs : List Instr :=
+  [.addSp .r12 0, .str .r3 .r12 44, .ldrSp .r0 56, .ldrSp .r2 64, .ldrSp .r3 68]
 
 /-- A factor's Montgomery width, `max(2, ⌈len/8⌉)` limbs for the byte length
 in the given frame slot (nonzero), into r7; r3 zero. -/

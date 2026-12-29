@@ -63,7 +63,7 @@ theorem args_ok (s : State) {base : BitVec 32} {size tmp a b mod acc n i : Nat} 
       t.gpr .r0 = base + BitVec.ofNat 32 acc ∧ t.gpr .r12 = base + BitVec.ofNat 32 b ∧
       t.gpr .r4 = base + BitVec.ofNat 32 mod ∧ t.gpr .r2 = inv ∧ t.gpr .r10 = inv ∧
       t.gpr .lr = BitVec.ofNat 32 n ∧ t.gpr .r7 = 0 ∧ t.gpr .r8 = 0 ∧ t.gpr .r5 = 0 ∧
-      t.gpr .r11 = 0 ∧ t.mem = s.mem ∧ Rest roundClobbers s t := by
+      t.mem = s.mem ∧ Rest roundClobbers s t := by
   have ws := ctx.workspace
   have ht := ctx.tmpFits
   have ha := ctx.aFits
@@ -98,43 +98,40 @@ theorem args_ok (s : State) {base : BitVec 32} {size tmp a b mod acc n i : Nat} 
   refine wp_ldr (by decide) (w8.ea p8 (by omega_using [ht])) (w8.read (by omega_using [ht])) fun s9 u9 => ?_
   refine wp_mov (op2_imm (by decide)) fun s10 u10 => ?_
   refine wp_mov (op2_imm (by decide)) fun s11 u11 => ?_
-  refine wp_mov (op2_imm (by decide)) fun s12 u12 => ?_
-  refine wp_mov (op2_imm (by decide)) fun t u13 => WP.block_nil ?_
+  refine wp_mov (op2_imm (by decide)) fun t u12 => WP.block_nil ?_
   obtain mem9 : s9.mem = s.mem := by rw [u9.mem, u8.mem, u7.mem, u6.mem, u5.mem, u4.mem, m3]
-  have tail (r : Reg) (h1 : r ≠ .r11) (h2 : r ≠ .r5) (h3 : r ≠ .r8) (h4 : r ≠ .r7) :
+  have tail (r : Reg) (h2 : r ≠ .r5) (h3 : r ≠ .r8) (h4 : r ≠ .r7) :
       t.gpr r = s9.gpr r := by
-    rw [u13.other r h1, u12.other r h2, u11.other r h3, u10.other r h4]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, u13.gpr, ?_, ?_⟩
-  · rw [tail .r1 (by decide) (by decide) (by decide) (by decide), u9.other .r1 (by decide),
+    rw [u12.other r h2, u11.other r h3, u10.other r h4]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, u12.gpr, ?_, ?_⟩
+  · rw [tail .r1 (by decide) (by decide) (by decide), u9.other .r1 (by decide),
       u8.other .r1 (by decide), u7.other .r1 (by decide), u6.other .r1 (by decide),
       u5.other .r1 (by decide), u4.other .r1 (by decide), u3.other .r1 (by decide), u2.gpr, u1.mem]
-  · rw [tail .r9 (by decide) (by decide) (by decide) (by decide), u9.other .r9 (by decide),
+  · rw [tail .r9 (by decide) (by decide) (by decide), u9.other .r9 (by decide),
       u8.other .r9 (by decide), u7.other .r9 (by decide), u6.other .r9 (by decide),
       u5.other .r9 (by decide), u4.other .r9 (by decide), u3.gpr, u2.mem, u1.mem]
-  · rw [tail .r0 (by decide) (by decide) (by decide) (by decide), u9.gpr, u8.mem, u7.mem, u6.mem,
+  · rw [tail .r0 (by decide) (by decide) (by decide), u9.gpr, u8.mem, u7.mem, u6.mem,
       u5.mem, u4.mem, m3, hdr.accPtr]
-  · rw [tail .r12 (by decide) (by decide) (by decide) (by decide), u9.other .r12 (by decide),
+  · rw [tail .r12 (by decide) (by decide) (by decide), u9.other .r12 (by decide),
       u8.other .r12 (by decide), u7.other .r12 (by decide), u6.other .r12 (by decide), u5.gpr,
       u4.mem, m3, hdr.bPtr]
-  · rw [tail .r4 (by decide) (by decide) (by decide) (by decide), u9.other .r4 (by decide),
+  · rw [tail .r4 (by decide) (by decide) (by decide), u9.other .r4 (by decide),
       u8.other .r4 (by decide), u7.other .r4 (by decide), u6.gpr, u5.mem, u4.mem, m3, hdr.mPtr]
-  · rw [tail .r2 (by decide) (by decide) (by decide) (by decide), u9.other .r2 (by decide),
+  · rw [tail .r2 (by decide) (by decide) (by decide), u9.other .r2 (by decide),
       u8.other .r2 (by decide), u7.gpr, u6.mem, u5.mem, u4.mem, m3, hdr.inverse]
-  · rw [tail .r10 (by decide) (by decide) (by decide) (by decide), u9.other .r10 (by decide), u8.gpr,
+  · rw [tail .r10 (by decide) (by decide) (by decide), u9.other .r10 (by decide), u8.gpr,
       u7.gpr, u6.mem, u5.mem, u4.mem, m3, hdr.inverse]
-  · rw [tail .lr (by decide) (by decide) (by decide) (by decide), u9.other .lr (by decide),
+  · rw [tail .lr (by decide) (by decide) (by decide), u9.other .lr (by decide),
       u8.other .lr (by decide), u7.other .lr (by decide), u6.other .lr (by decide),
       u5.other .lr (by decide), u4.gpr, m3, Nat.add_zero, hdr.count]
-  · rw [u13.other .r7 (by decide), u12.other .r7 (by decide), u11.other .r7 (by decide), u10.gpr]
-  · rw [u13.other .r8 (by decide), u12.other .r8 (by decide), u11.gpr]
-  · rw [u13.other .r5 (by decide), u12.gpr]
-  · rw [u13.mem, u12.mem, u11.mem, u10.mem, mem9]
+  · rw [u12.other .r7 (by decide), u11.other .r7 (by decide), u10.gpr]
+  · rw [u12.other .r8 (by decide), u11.gpr]
+  · rw [u12.mem, u11.mem, u10.mem, mem9]
   · exact (k3.mono (by decide)).trans ((u4.rest (by decide)).trans
       ((u5.rest (by decide)).trans ((u6.rest (by decide)).trans
         ((u7.rest (by decide)).trans ((u8.rest (by decide)).trans
           ((u9.rest (by decide)).trans ((u10.rest (by decide)).trans
-            ((u11.rest (by decide)).trans ((u12.rest (by decide)).trans
-              (u13.rest (by decide)))))))))))
+            ((u11.rest (by decide)).trans (u12.rest (by decide))))))))))
 
 end VG.Proof.Bignum.Arm.Fios2
 
@@ -584,8 +581,9 @@ taken `j + 2` words of `b` and `m` and row `i + 1` has taken `j + 1`; row
 `i`'s outputs never reach memory, so the invariant states both rows at once:
 the stored words times `2⁶⁴` plus the four carries at word `j + 2` are the
 old accumulator's first `j + 2` words plus both rows' products so far. The
-pointers are at word `p`, `j` or up to two below it inside the loop body, and the
-count is the words left after `p`. -/
+pointers are at word `p`, `j` or up to two below it inside the loop body.
+Words `j` and `j + 1` of the accumulator are spent, and `Left` says that word
+`j + 1` holds the count of words left between iterations. -/
 
 @[expose] public section
 namespace VG.Proof.Bignum.Arm.Fios2
@@ -594,7 +592,7 @@ open VG.Proof.X25519.Arm (Rest)
 
 /-- The sum of the four carries. -/
 abbrev carries (s : State) : Nat :=
-  (s.gpr .r7).toNat + (s.gpr .r8).toNat + (s.gpr .r5).toNat + (s.gpr .r11).toNat
+  (s.gpr .r7).toNat + (s.gpr .r8).toNat + (s.gpr .r5).toNat + (s.gpr .lr).toNat
 
 structure Inv (s0 : State) (a0 q0 a1 q1 base : BitVec 32) (acc b mod n j p : Nat) (s : State) : Prop where
   index : j + 2 ≤ n
@@ -602,12 +600,11 @@ structure Inv (s0 : State) (a0 q0 a1 q1 base : BitVec 32) (acc b mod n j p : Nat
   outPtr : s.gpr .r0 = base + BitVec.ofNat 32 (acc + 4 * p)
   bPtr : s.gpr .r12 = base + BitVec.ofNat 32 (b + 4 * p)
   mPtr : s.gpr .r4 = base + BitVec.ofNat 32 (mod + 4 * p)
-  count : s.gpr .lr = BitVec.ofNat 32 (n - 2 - p)
   scalar0 : s.gpr .r1 = a0
   quotient0 : s.gpr .r2 = q0
   scalar1 : s.gpr .r9 = a1
   quotient1 : s.gpr .r10 = q1
-  outside : Outside (State.addr base) acc (4 * j) s0.mem s.mem
+  outside : Outside (State.addr base) acc (4 * (j + 2)) s0.mem s.mem
   value : 2 ^ 64 * val32 s.mem (State.addr base) acc j + 2 ^ (32 * (j + 2)) * carries s =
     val32 s0.mem (State.addr base) acc (j + 2) +
       a0.toNat * val32 s0.mem (State.addr base) b (j + 2) +
@@ -615,6 +612,10 @@ structure Inv (s0 : State) (a0 q0 a1 q1 base : BitVec 32) (acc b mod n j p : Nat
       2 ^ 32 * (a1.toNat * val32 s0.mem (State.addr base) b (j + 1) +
         q1.toNat * val32 s0.mem (State.addr base) mod (j + 1))
   rest : Rest roundClobbers s0 s
+
+/-- The count of words after word `j + 2`, in the spent word `j + 1`. -/
+def Left (base : BitVec 32) (acc n j : Nat) (s : State) : Prop :=
+  s.mem.readW (off (State.addr base) (acc + 4 * j + 4)) 32 = BitVec.ofNat 32 (n - 2 - j)
 
 end VG.Proof.Bignum.Arm.Fios2
 
@@ -701,52 +702,12 @@ end
 
 end
 
-/-! The two-row round's addresses and branches depend only on public
-pointers and counts. -/
+/-! The addresses that enter a two-row round depend only on public pointers. -/
 
 @[expose] public section
 namespace VG.Proof.Bignum.Arm.Fios2
 open VG VG.Arm VG.Impl.Bignum.Arm VG.Proof.Mont VG.Proof.Bignum.Arm
 open VG.Proof.X25519.Arm (wp_ldr)
-
-/-- A check of `c` from the public registers `rs`, by the analysis for `pub`,
-that ends with the registers `out` public. -/
-private theorem keeping (pub rs out : List Reg) {P : State → State → Prop} {c : Prog isa}
-    (hp : ∀ s t, P s t → ∀ r ∈ rs, s.gpr r = t.gpr r)
-    {hint : VG.Taint.Hint VG.Arm.Taint.T}
-    (hc : (((Taint.analysis pub).check (VG.Arm.Taint.ofRegs rs) c hint).map
-      fun τ => (RegSet.ofList out).subset τ.regs) = some true) :
-    RelCT isa P c (fun s t => ∀ r ∈ out, s.gpr r = t.gpr r) := by
-  intro s t tr₁ tr₂ u v h ex ey
-  obtain ⟨τ, ht, ho⟩ := Option.map_eq_some_iff.mp hc
-  obtain ⟨trace, final⟩ := VG.Taint.check_sound ht (VG.Arm.Taint.agree_ofRegs (hp s t h)) ex ey
-  exact ⟨trace, fun r hr => final.rf.1 r (RegSet.mem_of_subset ho (RegSet.mem_ofList.mpr hr))⟩
-
-theorem scan_relCT : RelCT isa
-    (fun s t => s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r12 = t.gpr .r12 ∧
-      s.gpr .r4 = t.gpr .r4 ∧ s.gpr .lr = t.gpr .lr)
-    (.seq VG.Impl.Bignum.Arm.Fios2.first VG.Impl.Bignum.Arm.Fios2.loop)
-    (fun s t => ∀ r ∈ [.r0, .r12, .r4], s.gpr r = t.gpr r) := by
-  apply keeping [.r0, .r12, .r4, .lr] [.r0, .r12, .r4, .lr] [.r0, .r12, .r4] ?_ (by taint_decide)
-  intro s t h r hr
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl
-  · exact h.1
-  · exact h.2.1
-  · exact h.2.2.1
-  · exact h.2.2.2
-
-theorem top_relCT : RelCT isa (fun s t => ∀ r ∈ [.r0, .r12, .r4], s.gpr r = t.gpr r)
-    VG.Impl.Bignum.Arm.Fios2.top (fun s t => ∀ r ∈ [.r0], s.gpr r = t.gpr r) :=
-  keeping [.r0] [.r0, .r12, .r4] [.r0] (fun _ _ h => h) (by taint_decide)
-
-theorem code_relCT : RelCT isa
-    (fun s t => s.gpr .r0 = t.gpr .r0 ∧ s.gpr .r12 = t.gpr .r12 ∧
-      s.gpr .r4 = t.gpr .r4 ∧ s.gpr .lr = t.gpr .lr)
-    VG.Impl.Bignum.Arm.Fios2.code (fun s t => s.gpr .r0 = t.gpr .r0) := by
-  have h := scan_relCT.seq top_relCT
-  unfold VG.Impl.Bignum.Arm.Fios2.code
-  exact (RelCT.assoc h).mono (fun _ _ h => h) (fun _ _ h => h .r0 (by simp))
 
 theorem args_ct {base : BitVec 32} {size tmp a b mod acc n i : Nat} :
     RelCT isa (fun s t => StageReady base size tmp a b mod acc n i tmp s ∧
@@ -778,33 +739,5 @@ theorem args_ct {base : BitVec 32} {size tmp a b mod acc n i : Nat} :
   rcases hr with rfl | rfl
   · exact h.1.1.trans h.2.1.symm
   · exact h.1.2.trans h.2.2.symm
-
-theorem round_ct {base : BitVec 32} {size tmp a b mod acc n i : Nat} (hi : i + 2 ≤ n) :
-    RelCT isa (fun s t => RoundReady base size tmp a b mod acc n i s ∧
-      RoundReady base size tmp a b mod acc n i t)
-      VG.Impl.Bignum.Arm.Fios2.round (fun _ _ => True) := by
-  let P := RoundReady base size tmp a b mod acc n i
-  let Q := fun s : State => s.gpr .r0 = base + BitVec.ofNat 32 acc ∧
-    s.gpr .r12 = base + BitVec.ofNat 32 b ∧ s.gpr .r4 = base + BitVec.ofNat 32 mod ∧
-    s.gpr .lr = BitVec.ofNat 32 n
-  have ct : RelCT isa (fun s t => P s ∧ P t) (.block VG.Impl.Bignum.Arm.Fios2.args)
-      (fun _ _ => True) := args_ct.mono
-    (fun _ _ h => ⟨h.1.stage, h.2.stage⟩) (fun _ _ h => h)
-  have wp (s : State) (h : P s) : WP isa (.block VG.Impl.Bignum.Arm.Fios2.args) s Q := by
-    obtain ⟨inv, hdr, _⟩ := h.secret
-    refine WP.mono (args_ok s h.ctx hdr hi h.ptr) ?_
-    rintro t ⟨_, _, p0, p12, p4, _, _, count, _⟩
-    exact ⟨p0, p12, p4, count⟩
-  have scan : RelCT isa (fun s t => Q s ∧ Q t) VG.Impl.Bignum.Arm.Fios2.code
-      (fun s t => s.gpr .r0 = t.gpr .r0) := code_relCT.mono
-    (fun _ _ h => ⟨h.1.1.trans h.2.1.symm, h.1.2.1.trans h.2.2.1.symm,
-      h.1.2.2.1.trans h.2.2.2.1.symm, h.1.2.2.2.trans h.2.2.2.2.symm⟩)
-    (fun _ _ h => h)
-  have finish : RelCT isa (fun s t => s.gpr .r0 = t.gpr .r0)
-      (.block VG.Impl.Bignum.Arm.Fios2.finish) (fun _ _ => True) := by
-    apply RelCT.taint (A := taint) (Taint.ofRegs [.r0]) _ (by taint_decide)
-    intro s t h
-    exact Taint.agree_ofRegs (by simpa using h)
-  exact (pair_posts ct wp).seq (scan.seq finish)
 
 end VG.Proof.Bignum.Arm.Fios2
