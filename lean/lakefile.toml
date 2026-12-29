@@ -165,7 +165,7 @@ globs = ["VerifiedGarbage.Proof.Framework.SigEval", "VerifiedGarbage.Proof.Frame
   "VerifiedGarbage.Proof.Framework.FastDecide", "VerifiedGarbage.Proof.Framework.FastElab",
   "VerifiedGarbage.Proof.Framework.Sig",
   "VerifiedGarbage.Proof.Framework.InlineMatch", "VerifiedGarbage.Proof.Framework.FillCode",
-  "VerifiedGarbage.Proof.Framework.RegionsSub",
+  "VerifiedGarbage.Proof.Framework.RegionsSub", "VerifiedGarbage.Proof.Framework.SatCands",
   "VerifiedGarbage.Proof.Framework.PlainSimp", "VerifiedGarbage.Proof.Framework.TacticTemplate",
   "VerifiedGarbage.Proof.Framework.UnfoldStep", "VerifiedGarbage.Proof.Framework.EveryInstr",
   "VerifiedGarbage.Proof.Framework.X86_64.Reduce",
