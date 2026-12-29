@@ -94,7 +94,7 @@ theorem stage₂_keep (hc : BaseCfgOk c) (comb : Prog isa) (hcomb : CombCorrect 
   refine WP.seq (WP.mono W fun s₅ h₅ => ?_)
   obtain ⟨K₅, U₅, M₅, L₅, R₅⟩ := h₅
   obtain hs₅ := hS.scr.of_keepRegs K₅ (x0_not_tcombClob hc.n10)
-  obtain F₅ := F.unch h7 hn (fixedOk_combPW h7) U₅
+  obtain F₅ := F.unch h7 hn fixedOk_combPW U₅
   refine WP.seq (WP.mono (pPow_ok hc hs₅ M₅
     (L₅ (c.sl RZ) (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))))
     fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_ fun r hr => ?_)

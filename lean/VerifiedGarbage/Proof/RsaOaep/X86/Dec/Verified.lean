@@ -1125,6 +1125,16 @@ theorem tail_noSp (G : Impl.Pbkdf2.Stream.X86.Hash) (c : OCerts G) {f : Fns} (hi
     | exact hm | exact hl | exact p2 | exact p4 | exact p8 | exact p9 | exact p10 | exact p11 | exact p12
     | exact NoSp.of_all (by decide +kernel))
 
+theorem tail_fp {f : Fns} (hi : ∀ q ∈ f.init, noFp q.2 = true) (hu : ∀ q ∈ f.upd, noFp q.2 = true) (hf : ∀ q ∈ f.fin, noFp q.2 = true) : noFp (decTail f) = true := by
+  obtain hm := mgfX_fp hi hu hf (sj := 21) (j := 24)
+  obtain hl := hashLabelT_fp hi hu hf (sj := 21) (j := 17) (o := oLh)
+  simp only [decTail, decMain, decFail, shift, passOne, seqs, countLoop]
+  repeat' (first
+    | with_reducible apply noFp_seq | with_reducible apply noFp_ite | with_reducible apply noFp_loop
+    | with_reducible apply noFp_call
+    | with_reducible assumption
+    | exact rfl)
+
 /-! ## The entry -/
 
 variable (vs : List TVar)

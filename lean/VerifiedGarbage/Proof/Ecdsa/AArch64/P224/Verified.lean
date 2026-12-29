@@ -105,6 +105,7 @@ theorem p224_sh : p224.sh = 0 := by
 
 theorem p224_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p224 where
   window_tmp := by decide +kernel
+  window_room := by decide
   n0 := by decide
   n10 := by decide
   onG := Proof.P224.onCurve_G
@@ -144,7 +145,7 @@ theorem p224_ok (hI : Weierstrass.AArch64.InvSounds) : CfgOk p224 where
 theorem pre_of {s : State} (h : signAArch64.pre s) : Pre p224 s := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, held, fit, hdw⟩ := h
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11,
-    ⟨by rw [h1]; simp, held, fit, hdw _ (by simp [size])⟩⟩
+    ⟨by rw [h1]; simp, held, fit, hdw _ (.tail _ (.head _))⟩⟩
 
 theorem sign_a64 (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.AArch64.InvSounds) (s : State)
     (hs : signAArch64.pre s) :

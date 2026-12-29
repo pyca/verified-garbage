@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Inverse.ConstantTime
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.MillerRabin.X86.WorkspaceFrame
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -610,6 +612,9 @@ theorem framed_ok {s : State} (h : contract.pre s) :
     exact A.stackWs.sub_left (Offset.sub_below _ (by decide) (by decide))
   unfold VG.Impl.RsaKeyGen.X86.Inverse.code
   refine WP.frame (rs := Compact.savedRegisters) (by decide) (by decide) (by decide) fit inner_noSp ?_
+  refine WP.of_fp (show noFp (.seq (.block (VG.Impl.Rsa.X86.KeyRt.restoreEdi VG.Impl.RsaKeyGen.X86.Inverse.lay))
+    (.seq (VG.Impl.Rsa.X86.KeyRt.inverse VG.Impl.RsaKeyGen.X86.Inverse.lay) (.block Compact.restoreRegs))) = true
+    by lit_decide) ?_
   refine WP.seq (WP.mono (start_ok A) fun u ⟨H, mu, Ku⟩ => ?_)
   obtain spU : u.gpr .esp = (Compact.entered s).gpr .esp := Ku.1 .esp (by decide)
   obtain eE : ((Compact.entered s).gpr .esp).toNat + 16 = (s.gpr .esp).toNat := by
@@ -670,8 +675,8 @@ theorem framed_ok {s : State} (h : contract.pre s) :
       exact Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])
     change v.load32 (addr (v.gpr .esp) (4 * i)) = _
     rw [State.load32, ite_eq_left access, spV, word i hi]
-  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide)) (read 2 (by decide))) ?_
-  rintro w ⟨edi, esi, ebp, memory, keep⟩
+  refine WP.mono (Compact.restore_ok (read 0 (by decide)) (read 1 (by decide))) ?_
+  rintro w ⟨edi, esi, memory, keep⟩ hbp
   obtain spW : w.gpr .esp = (Compact.entered s).gpr .esp := (keep.1 .esp (by decide)).trans spV
   obtain separate : (⟨(s.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint (below (s.gpr .esp) 16) := by
     unfold below
@@ -726,8 +731,8 @@ theorem framed_ok {s : State} (h : contract.pre s) :
       exact esi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]
       exact edi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]
-      exact ebp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), hbp]
+      exact pushed_gpr _ _ (by decide)
     · rw [popped_esp, spW, Compact.entered, pushed_esp]
       exact BitVec.sub_add_cancel _ _
   · show m.readW _ _ = _

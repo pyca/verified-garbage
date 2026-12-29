@@ -1624,12 +1624,12 @@ theorem derive_rel :
   have esp : ∀ s₁ s₂ : State, s₁.gpr .esp = s₂.gpr .esp → ∀ rs : List Reg,
       (pushed rs s₁).gpr .esp = (pushed rs s₂).gpr .esp := fun s₁ s₂ h rs => by
     rw [pushed_esp, pushed_esp, h]
-  refine (frame_chain (f := id) (fun s₁ s₂ h => h.2.2.1.1) (frame_chain (f := fun s => pushed [.ebp] s)
-    (fun s₁ s₂ h => esp _ _ h.2.2.1.1 _) (frame_chain (f := fun s => pushed [.edi] (pushed [.ebp] s))
+  refine (frame_chain (f := id) (fun s₁ s₂ h => h.2.2.1.1) (frame_chain (f := fun s => pushed [.ebx] s)
+    (fun s₁ s₂ h => esp _ _ h.2.2.1.1 _) (frame_chain (f := fun s => pushed [.edi] (pushed [.ebx] s))
     (fun s₁ s₂ h => esp _ _ (esp _ _ h.2.2.1.1 _) _)
-    (frame_chain (f := fun s => pushed [.esi] (pushed [.edi] (pushed [.ebp] s)))
+    (frame_chain (f := fun s => pushed [.esi] (pushed [.edi] (pushed [.ebx] s)))
     (fun s₁ s₂ h => esp _ _ (esp _ _ (esp _ _ h.2.2.1.1 _) _) _)
-    (frame_chain (Q := fun _ _ => True) (f := fun s => pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebp] s))))
+    (frame_chain (Q := fun _ _ => True) (f := fun s => pushed [.ebx] (pushed [.esi] (pushed [.edi] (pushed [.ebx] s))))
     (fun s₁ s₂ h => esp _ _ (esp _ _ (esp _ _ (esp _ _ h.2.2.1.1 _) _) _) _) ?_))))).mono
     (fun s₁ s₂ h => ⟨s₁, s₂, h, rfl, rfl⟩) fun _ _ h => h
   intro a b t₁ t₂ a' b' ⟨s₁, s₂, ⟨h₁, h₂, hpub⟩, ha, hb⟩ e₁ e₂

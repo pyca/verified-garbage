@@ -2020,7 +2020,7 @@ theorem pc_operation_ok {s : State} (A : PreABI s) (hc : ConstsOk pcConsts stack
   obtain cb := pcCtxBytes A
   obtain ctxE : ctxR (synth pArgs (arg s)) (pLenOf pArgs s) = ⟨argumentPointer s 0, (arg s 1).toNat * 8⟩ := by
     rw [cb]; rfl
-  exact wrap_syms_ok (wrapABI' A) (NoSp.of_all pcFrameBody_all) hx (Out := [ctxR (synth pArgs (arg s)) (pLenOf pArgs s)])
+  exact wrap_syms_ok (wrapABI' A) (NoSp.of_all pcFrameBody_all) (by lit_decide) hx (Out := [ctxR (synth pArgs (arg s)) (pLenOf pArgs s)])
     (fun r hr => by obtain rfl := List.mem_singleton.mp hr; rw [ctxE]; exact A.retCtx)
     (fun r hr => by obtain rfl := List.mem_singleton.mp hr; rw [ctxE]; exact A.ctxScratch.symm)
     (P := fun m e => e = 1 ∧ Spec.Rsa.wordsAt m (argumentPointer s 0) (arg s 1).toNat =

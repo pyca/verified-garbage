@@ -167,6 +167,10 @@ mod vg_sha512_k;
 pub use vg_sha512_k::VG_SHA512_K;
 
 #[rustfmt::skip]
+mod vg_slhdsa_sha2_chain;
+pub use vg_slhdsa_sha2_chain::VG_SLHDSA_SHA2_CHAIN;
+
+#[rustfmt::skip]
 mod vg_slhdsa_sha2_f;
 pub use vg_slhdsa_sha2_f::VG_SLHDSA_SHA2_F;
 

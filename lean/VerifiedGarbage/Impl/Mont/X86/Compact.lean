@@ -22,6 +22,6 @@ def arg (i : Nat) : MemOp := at_ .esp (20 + 4 * i)
 
 /-- Restore the other saved registers from the frame before its final pop. -/
 def restoreRegs : List Instr :=
-  [.mov .edi (.mem (at_ .esp 0)), .mov .esi (.mem (at_ .esp 4)), .mov .ebp (.mem (at_ .esp 8))]
+  [.mov .edi (.mem (at_ .esp 0)), .mov .esi (.mem (at_ .esp 4))]
 
 end VG.Impl.Mont.X86.Compact

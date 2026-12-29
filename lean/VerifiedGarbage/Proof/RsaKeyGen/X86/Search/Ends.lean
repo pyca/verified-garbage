@@ -97,7 +97,7 @@ abbrev SearchPublic.S1 (p : SearchPublic) : BitVec 32 := p.sp - BitVec.ofNat 32 
 abbrev SearchPublic.S2 (p : SearchPublic) : BitVec 32 := p.sp - BitVec.ofNat 32 60
 
 /-- The registers the search pushes, in order. -/
-abbrev pushRegs : List Reg := [.ebx, .ebp, .esi, .edi]
+abbrev pushRegs : List Reg := [.ebx, .ebx, .esi, .edi]
 
 /-- The regions the search (and its callee) may write, and its stack. -/
 def changes (s : State) : List Region := [oR s, uR s, bR s, sR s, below (s.gpr .esp) 216]
@@ -173,12 +173,12 @@ theorem arg_frame (h : SearchInput p s) {m m' : Mem} (hf : Frame (changes s) m m
 
 end SearchInput
 
-/-- The saved registers, in the frame at `S1`: `edi`, `esi`, `ebp` and
-`ebx` from its base. -/
+/-- The saved registers, in the frame at `S1`: `edi`, `esi` and `ebx`
+(twice: `ebp`, which no instruction writes, is not saved) from its base. -/
 def Saved (m : Mem) (S1 : BitVec 32) (o : State) : Prop :=
   m.readW ((S1 + BitVec.ofNat 32 0).setWidth 64) 32 = o.gpr .edi ∧
     m.readW ((S1 + BitVec.ofNat 32 4).setWidth 64) 32 = o.gpr .esi ∧
-    m.readW ((S1 + BitVec.ofNat 32 8).setWidth 64) 32 = o.gpr .ebp ∧
+    m.readW ((S1 + BitVec.ofNat 32 8).setWidth 64) 32 = o.gpr .ebx ∧
     m.readW ((S1 + BitVec.ofNat 32 12).setWidth 64) 32 = o.gpr .ebx
 
 /-- The registers and memory every loop state has: the frame, and memory

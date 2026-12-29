@@ -214,7 +214,7 @@ theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ 
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr p521xs.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
   have hs₁ : Scr s₁ base wide := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
-  have F₁ := hF.unch hc.n10 (hs.mono (by decide)).nowrap (by unfold FixedOk; decide) U₁
+  have F₁ := hF.unch hc.n10 (show Scr s base size from hs.mono (by decide)).nowrap (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
   have hlen : (tcombWords 9 (2 ^ (64 * 9)) p p521h.d.tbl).length = 25344 := by
     have e := p521sW_length

@@ -72,11 +72,7 @@ theorem f_eq : (steps finSteps).inlineAll = seqCL sqrNI mulNI fL := by kernel_rf
 
 theorem f_run : RunL parE 8 7 14 0 64 zN fK0 fL fK1 := by decide +kernel
 
-theorem f_num : numbered (fL.map BlkL.blk) fIds = true := by decide +kernel
-
-theorem f_sym : symRun fS0 (fL.map BlkL.blk) fIds = fS1 := by decide +kernel
-
-theorem f_obl : oblig fS0 (fL.map BlkL.blk) fIds = fO := by decide +kernel
+theorem f_sym : symOk fS1 (fL.map BlkL.blk) fS0 fIds fO = true := by decide +kernel
 
 theorem fO_ok : OkO 18 fO = true := by decide
 
@@ -88,7 +84,7 @@ theorem fin_wp (I : Nat → Fin Spec.P384.p) {s : State} (hc : Ctx parE s) (hk :
   rw [f_eq]
   refine WP.mono (run_okL parL_E (by decide) (by decide) prodsE f_run hc hk (hH.congr (y := fun i =>
       evF (envO I fO) (fS0.getD i [])) fun i hi => ?_) fun _ _ => by
-    rw [seqX_sym (envO I fO) (fL.map BlkL.blk) fS0 fIds f_num (by rw [f_obl]; exact envO_ok fO 18 I fO_ok), f_sym])
+    rw [seqX_symOk (envO I fO) f_sym (envO_ok fO 18 I fO_ok)])
     fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, H⟩
   have hi' : i < 18 := hi
   rw [show fS0.getD i [] = [⟨i, 1, false⟩] by revert hi'; decide +revert, evF_one, envO_low fO 18 I fO_ok i hi']
@@ -117,11 +113,7 @@ theorem cp_run : RunL parCp 8 7 14 0 64 zN fK1 cL cK1 := by decide +kernel
 
 def cS : List (List Tm) := [[⟨0, 1, false⟩], [⟨1, 1, false⟩], [⟨2, 1, false⟩], [⟨3, 1, false⟩]]
 
-theorem cp_num : numbered (cL.map BlkL.blk) [] = true := by decide +kernel
-
-theorem cp_sym : symRun cS (cL.map BlkL.blk) [] = cS := by decide +kernel
-
-theorem cp_obl : oblig cS (cL.map BlkL.blk) [] = [] := by decide +kernel
+theorem cp_sym : symOk cS (cL.map BlkL.blk) cS [] [] = true := by decide +kernel
 
 /-- The copy of place 175 to place 126. -/
 theorem cp_wp (I : Nat → Fin Spec.P384.p) {s : State} (hc : Ctx parCp s) (hk : KOk kFix s)
@@ -133,7 +125,7 @@ theorem cp_wp (I : Nat → Fin Spec.P384.p) {s : State} (hc : Ctx parCp s) (hk :
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact evF_one _ _
   refine WP.mono (run_okL parL_Cp (by decide) (by decide) prodsCp cp_run hc hk (hH.congr (y := fun i =>
       evF (envO I []) (cS.getD i [])) fun i hi => (hl i hi).symm) fun _ _ => by
-    rw [seqX_sym (envO I []) (cL.map BlkL.blk) cS [] cp_num (by rw [cp_obl]; exact envO_ok [] 4 I rfl), cp_sym])
+    rw [seqX_symOk (envO I []) cp_sym (envO_ok [] 4 I rfl)])
     fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, H.congr fun i hi => hl i hi⟩
 
 /-! ## The end on points -/

@@ -138,7 +138,7 @@ theorem middle_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   have hp3 := hc.p_ge
   obtain hf : c.sl FLAG + 8 ≤ wide := by have := sl_leW c h7 (i := FLAG) (by decide); omega_arith
   rw [middle_eq hc]
-  obtain hM := modP_of hc F.mp
+  obtain hM := modP_of (size := wide) hc F.mp
   have hone : sv c base s ONE = 1 := F.one
   simp only [keepsXCode, Bool.and_eq_true, List.all_append] at hkx
   -- `XM = X · ACC`.

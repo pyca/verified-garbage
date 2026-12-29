@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Dsa.X86.Moduli
 public import VerifiedGarbage.Proof.Dsa.X86.StageFrame
 public import VerifiedGarbage.Proof.Dsa.X86.CoreFrame
@@ -79,6 +81,7 @@ theorem body_ok {s : State} {base : Addr} {size n m : Nat}
         wordsVal s.mem base (slot n 5) n * wordsVal s.mem base (slot n 8) n % m ∧
       Outs base (scratch n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  refine WP.of_fp (show noFp (mulBody n) = true from rfl) ?_
   have nw := E.nowrap
   have hz' := hz
   simp only [contextBytes, slot, stride] at hz'
@@ -104,7 +107,7 @@ theorem body_ok {s : State} {base : Addr} {size n m : Nat}
     intro p hp
     have hp' : 8 ≤ p.2 ∧ p.2 + 4 ≤ 24 := by
       simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     rw [Outs.readW32 Ow (fun r hr => by
         simp only [productRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl <;> simp only [slot, stride] <;> omega_using [hp']) (by omega_using [nw, hz', hp']),
@@ -114,7 +117,7 @@ theorem body_ok {s : State} {base : Addr} {size n m : Nat}
     exact Sv p hp
   have Kuw : Keeps powerClob u w := Kv.trans (Kw.mono (by decide))
   refine WP.mono (restore_ok (Su.of_keeps Kuw (by decide)) hz24 savedW)
-    fun t R' => ⟨?_, ?_, R'.abi (by decide) (by decide) ?_, ?_, ?_⟩
+    fun t R' hbp => ⟨?_, ?_, R'.abiFp (by decide) (by decide) ?_ hbp, ?_, ?_⟩
   · rw [R'.mem, Vw, setupVal 5 (.inl rfl), setupVal 8 (.inr rfl),
       kept 5 (by decide), kept 8 (by decide)]
   · rw [R'.mem]
@@ -533,7 +536,7 @@ theorem prefix_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec 32}
     intro q hq
     obtain hq' : 8 ≤ q.2 ∧ q.2 + 4 ≤ 24 := by
       simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> decide
+      rcases hq with rfl | rfl | rfl <;> decide
     rw [X.mem, Mul.Outs.readW32 Ov (fun r hr => by
         simp only [setupRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp only [slot, stride] <;> omega_using [hq']) (by omega_using [nw, hz', hq']),
@@ -553,6 +556,7 @@ theorem body_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec 32}
         Spec.Dsa.decodeBE (Spec.Rsa.bytesAt s.mem (p.setWidth 64) len) % m ∧
       Outs base (scratch n) s.mem t.mem ∧
       (∀ r ∈ calleeSaved, t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  refine WP.of_fp (show noFp (reduceBody n) = true from rfl) ?_
   have hz' := hz
   simp only [contextBytes, slot, stride] at hz'
   unfold reduceBody
@@ -569,14 +573,14 @@ theorem body_ok {s : State} {base : Addr} {size n m len : Nat} {p : BitVec 32}
     intro q hq
     obtain hq' : 8 ≤ q.2 ∧ q.2 + 4 ≤ 24 := by
       simp only [slots, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl | rfl | rfl <;> decide
+      rcases hq with rfl | rfl | rfl <;> decide
     rw [Mul.Outs.readW32 Oy (fun r hr => by
         simp only [streamRanges, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl <;> simp only [slot, stride] <;> omega_using [hq'])
         (by have := I.entry.nowrap; omega_using [hz', hq', this])]
     exact R.saved q hq
   refine WP.mono (restore_ok Cy.scr (by omega_using [hz']) savedY)
-    fun t R' => ⟨?_, ?_, R'.abi (by decide) (by decide) ?_, ?_, ?_⟩
+    fun t R' hbp => ⟨?_, ?_, R'.abiFp (by decide) (by decide) ?_ hbp, ?_, ?_⟩
   · rw [R'.mem, Vy, I.input.bytes R.outside]
   · rw [R'.mem]; exact R.outs.trans Oxy
   · rw [Ky.1 _ (by decide)]; exact R.esp

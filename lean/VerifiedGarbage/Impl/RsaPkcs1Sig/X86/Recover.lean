@@ -57,7 +57,7 @@ def body (pubName : String) (pub : Prog isa) : Prog isa :=
     (.seq (.block pubArgs) (.seq (.call pubName pub) afterPub)))
 
 def code (pubName : String) (pub : Prog isa) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (.frame (.alloc frameBytes) (body pubName pub) (.free frameBytes)) (.block Sign.restore)) (.pop .ebx 4)
 
 end VG.Impl.RsaPkcs1Sig.X86.Recover

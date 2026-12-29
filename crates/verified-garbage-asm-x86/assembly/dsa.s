@@ -10,7 +10,6 @@ vg_dsa_generate_key:
 	mov DWORD PTR [esp+44], ebx
 	mov DWORD PTR [esp+48], esi
 	mov DWORD PTR [esp+52], edi
-	mov DWORD PTR [esp+56], ebp
 	mov eax, 0
 	mov DWORD PTR [esp+60], eax
 	mov DWORD PTR [esp+84], eax
@@ -236,9 +235,8 @@ vg_dsa_generate_key:
 	test byte ptr [esp], 0
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8224], eax
@@ -2799,9 +2797,8 @@ vg_dsa_generate_key:
 2222:
 242:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	lea esp, [esp+4]
 	mov DWORD PTR [esp+84], eax
 238:
@@ -2841,7 +2838,6 @@ vg_dsa_generate_key:
 	mov ebx, DWORD PTR [esp+44]
 	mov esi, DWORD PTR [esp+48]
 	mov edi, DWORD PTR [esp+52]
-	mov ebp, DWORD PTR [esp+56]
 	mov eax, DWORD PTR [esp+84]
 	lea esp, [esp+120]
 	pxor xmm0, xmm0
@@ -2881,9 +2877,8 @@ vg_dsa_generate_key:
 vg_dsa_derive_key:
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8224], eax
@@ -7101,9 +7096,8 @@ vg_dsa_derive_key:
 2275:
 23:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
@@ -7134,9 +7128,8 @@ vg_dsa_derive_key:
 vg_dsa_validate_private_key:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8192], eax
@@ -11985,9 +11978,8 @@ vg_dsa_validate_private_key:
 2307:
 23:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
@@ -12021,7 +12013,6 @@ vg_dsa_sign_random_prevalidated:
 	mov DWORD PTR [esp+44], ebx
 	mov DWORD PTR [esp+48], esi
 	mov DWORD PTR [esp+52], edi
-	mov DWORD PTR [esp+56], ebp
 	mov eax, 0
 	mov DWORD PTR [esp+60], eax
 	mov eax, 8
@@ -12289,7 +12280,6 @@ vg_dsa_sign_random_prevalidated:
 	mov ebx, DWORD PTR [esp+44]
 	mov esi, DWORD PTR [esp+48]
 	mov edi, DWORD PTR [esp+52]
-	mov ebp, DWORD PTR [esp+56]
 	mov eax, DWORD PTR [esp+84]
 	lea esp, [esp+120]
 	pxor xmm0, xmm0
@@ -12330,9 +12320,8 @@ vg_dsa_sign_random_prevalidated:
 vg_dsa_validate_public_key:
 	mov eax, DWORD PTR [esp+20]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8192], eax
@@ -16590,9 +16579,8 @@ vg_dsa_validate_public_key:
 2275:
 23:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	pxor xmm0, xmm0
 	mov ecx, 0
 	lea esp, [esp-108]
@@ -16623,9 +16611,8 @@ vg_dsa_validate_public_key:
 vg_dsa_verify_prevalidated:
 	mov eax, DWORD PTR [esp+36]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8192], eax
@@ -17813,9 +17800,8 @@ vg_dsa_verify_prevalidated:
 285:
 23:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	pxor xmm0, xmm0
 	lea esp, [esp-112]
 	test byte ptr [esp], 0
@@ -17927,7 +17913,7 @@ vg_dsa_parameter_search_init:
 
 vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov edi, DWORD PTR [esp+40]
@@ -18997,7 +18983,6 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 21:
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -19038,7 +19023,7 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 
 vg_dsa_parameter_search:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov edi, DWORD PTR [esp+40]
@@ -20108,7 +20093,6 @@ vg_dsa_parameter_search:
 21:
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

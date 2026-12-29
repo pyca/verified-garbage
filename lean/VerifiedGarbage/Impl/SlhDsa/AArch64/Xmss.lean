@@ -1,6 +1,5 @@
 module
 
-public import VerifiedGarbage.Impl.SlhDsa.AArch64.Wots
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Tree
 
 /-!
@@ -35,7 +34,7 @@ namespace VG.Impl.SlhDsa.AArch64.Xmss
 open VG.AArch64
 open VG.Impl.SlhDsa.AArch64.Thash4 (mov)
 
-variable (L : Layout) (hp : Nat) (t4name wotsName levelsName : String) (t4 : Prog isa)
+variable (L : Layout) (hp : Nat) (t4name wotsName levelsName : String) (t4 w4 : Prog isa)
 
 /-- The registers saved in frame 1. -/
 def saved : List Reg := [.x19, .x20, .x21, .x22, .x30]
@@ -66,11 +65,11 @@ def digits : Prog isa :=
         .lsr .x .x10 .x13 4, .logic .and .x .x10 .x10 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 1),
         .logic .and .x .x10 .x13 .x11, .strb .x10 .x19 (Layout.oDigits + 2 * L.n + 2)]))
 
-/-- A group of four leaves: `wotsLeaves4` on the key pairs from `x22`; then
+/-- A group of four leaves: `wotsLeaves4` (`w4`) on the key pairs from `x22`; then
 the next, with `x9 = 0` after the last. -/
 def leafBody : Prog isa :=
   .seq (.block [mov .x0 .x19, mov .x1 .x22, mov .x2 .x20, mov .x3 .x21])
-    (.seq (.call wotsName (Wots.wotsLeaves4 L t4name t4))
+    (.seq (.call wotsName w4)
       (.block [.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 (2 ^ hp)]))
 
 /-- The heights: `levels` from the `2^h′` leaves, the authentication path at
@@ -85,7 +84,7 @@ def heights : Prog isa :=
 /-- `xmssTree` for trees of height `h′`. -/
 def xmssTree : Prog isa :=
   .seq (.seq (.block pro) (.seq (digits L) (.block [.movz .x .x22 0 0])))
-    (.seq (.loop (leafBody L hp t4name wotsName t4) (.nonzero .x .x9))
+    (.seq (.loop (leafBody hp wotsName w4) (.nonzero .x .x9))
       (.seq (heights L hp t4name levelsName t4)
         (.block (copyWords .x19 Layout.oMsg .x19 Layout.oN (L.n / 8) ++ restoreRegs 1 saved))))
 

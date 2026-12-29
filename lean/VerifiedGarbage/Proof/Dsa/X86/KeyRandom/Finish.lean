@@ -129,10 +129,10 @@ theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : Ready s₀ t) (sv 
     WP isa (.block (clearNonce ++ ([.mov .edx (.mem (KeyRandom.arg aUsed)), .mov .eax (.mem (sp oUsed)),
         .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
         .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-        .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
+        .mov .edi (.mem (sp oSaveEdi)),
         .mov .eax (.mem (sp oStatus))] : List Instr))) t fun u =>
       Ready s₀ u ∧ u.gpr .eax = st ∧ u.gpr .ebx = s₀.gpr .ebx ∧ u.gpr .esi = s₀.gpr .esi ∧
-      u.gpr .edi = s₀.gpr .edi ∧ u.gpr .ebp = s₀.gpr .ebp ∧ Frame [rStack s₀, rUsed s₀] t.mem u.mem ∧
+      u.gpr .edi = s₀.gpr .edi ∧ Frame [rStack s₀, rUsed s₀] t.mem u.mem ∧
       slot u.mem (argumentPointer s₀ 2) 0 = used ∧ slot u.mem (argumentPointer s₀ 2) 4 = 0 := by
   have hub := A.usedBound
   refine clearNonce_ok h.rf fun t₁ f₁ m₁ k₁ _ => ?_
@@ -183,27 +183,22 @@ theorem finalBlock_ok {s₀ t : State} (A : KeyABI s₀) (h : Ready s₀ t) (sv 
     fun t₈ u₈ _ => ?_
   obtain h₈ := h₇.upd u₈ (by decide)
   refine wp_movS (v := s₀.gpr .edi)
-    (by rw [h₈.rf.readSlot (by decide), u₈.mem, u₇.mem]; exact congrArg some sv₆.2.2.1) fun t₉ u₉ _ => ?_
+    (by rw [h₈.rf.readSlot (by decide), u₈.mem, u₇.mem]; exact congrArg some sv₆.2.2) fun t₉ u₉ _ => ?_
   obtain h₉ := h₈.upd u₉ (by decide)
-  refine wp_movS (v := s₀.gpr .ebp)
-    (by rw [h₉.rf.readSlot (by decide), u₉.mem, u₈.mem, u₇.mem]; exact congrArg some sv₆.2.2.2)
-    fun t₁₀ u₁₀ _ => ?_
-  obtain h₁₀ := h₉.upd u₁₀ (by decide)
   obtain hst₆ : slot t₆.mem (rBase s₀) oStatus = st := by rw [ap _ (by decide), m₃, sl₁ _ (by decide), hs]
   refine wp_movS (v := st)
-    (by rw [h₁₀.rf.readSlot (by decide), u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]; exact congrArg some hst₆)
-    fun t₁₁ u₁₁ _ => WP.block_nil ?_
-  obtain m₁₁ : t₁₁.mem = t₆.mem := by rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
-  refine ⟨h₁₀.upd u₁₁ (by decide), u₁₁.gpr, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
+    (by rw [h₉.rf.readSlot (by decide), u₉.mem, u₈.mem, u₇.mem]; exact congrArg some hst₆)
+    fun t₁₀ u₁₀ _ => WP.block_nil ?_
+  obtain m₁₀ : t₁₀.mem = t₆.mem := by rw [u₁₀.mem, u₉.mem, u₈.mem, u₇.mem]
+  refine ⟨h₉.upd u₁₀ (by decide), u₁₀.gpr, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
       u₇.gpr]
-  · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr]
-  · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr]
-  · rw [u₁₁.other _ (by decide), u₁₀.gpr]
-  · rw [m₁₁]
+  · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.gpr]
+  · rw [u₁₀.other _ (by decide), u₉.gpr]
+  · rw [m₁₀]
     exact (fr₁.mono (by simp)).trans ((show Frame [rUsed s₀] t₁.mem t₆.mem by rw [← m₃]; exact fu).mono (by simp))
-  · rw [m₁₁, mem₆, slot_write_ne _ _ _ (by decide) (by decide) (by decide), slot_write_self]
-  · rw [m₁₁, mem₆, slot_write_self]
+  · rw [m₁₀, mem₆, slot_write_ne _ _ _ (by decide) (by decide) (by decide), slot_write_self]
+  · rw [m₁₀, mem₆, slot_write_self]
 
 /-- What the callee returns, writes and publishes. -/
 structure Finished (s₀ u : State) : Prop where
@@ -212,7 +207,6 @@ structure Finished (s₀ u : State) : Prop where
   ebx : u.gpr .ebx = s₀.gpr .ebx
   esi : u.gpr .esi = s₀.gpr .esi
   edi : u.gpr .edi = s₀.gpr .edi
-  ebp : u.gpr .ebp = s₀.gpr .ebp
   out : Spec.Rsa.bytesAt u.mem (argumentPointer s₀ 0) (X86.arg s₀ 1).toNat =
     (rResult s₀).key.getD (List.replicate (X86.arg s₀ 1).toNat 0)
   usedLo : slot u.mem (argumentPointer s₀ 2) 0 = BitVec.ofNat 32 (rResult s₀).used
@@ -244,8 +238,8 @@ theorem finish_ok {s₀ t : State} (A : KeyABI s₀) (F : Fin s₀ t) (hR : (rRe
       Spec.Rsa.bytesAt v.mem (argumentPointer s₀ 0) (X86.arg s₀ 1).toNat =
         (rResult s₀).key.getD (List.replicate (X86.arg s₀ 1).toNat 0) →
       WP isa (.block _) v fun u => Finished s₀ u := fun v hv sv hu hs ho =>
-    WP.mono (finalBlock_ok A hv sv hu hs) fun u ⟨hu', e, b, si, di, bp, fr, lo, hi⟩ =>
-      ⟨hu', e, b, si, di, bp, by rw [hout fr]; exact ho, lo, hi⟩
+    WP.mono (finalBlock_ok A hv sv hu hs) fun u ⟨hu', e, b, si, di, fr, lo, hi⟩ =>
+      ⟨hu', e, b, si, di, by rw [hout fr]; exact ho, lo, hi⟩
   by_cases h1 : (rResult s₀).status = 1
   · refine WP.seq (WP.ite false (by simp only [eval, z₂, h1, decide_true, Option.map_some, Bool.not_true])
       (fun e => Bool.noConfusion e) (fun _ => WP.block_nil ?_))

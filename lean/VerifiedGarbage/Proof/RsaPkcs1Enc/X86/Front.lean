@@ -1189,6 +1189,10 @@ theorem tail_noSp : NoSp tail := NoSp.of_all (by decide)
 theorem body_noSp {name : String} {c : Prog isa} (hns : NoSp c) : NoSp (Impl.RsaPkcs1Enc.X86.Front.body name c) :=
   noSp_seq (.of_all (by decide)) (noSp_seq (noSp_call hns) tail_noSp)
 
+theorem body_fp {name : String} {c : Prog isa} (hfp : noFp c = true) :
+    noFp (Impl.RsaPkcs1Enc.X86.Front.body name c) = true :=
+  noFp_seq (by decide) (noFp_seq (noFp_call hfp) (by decide))
+
 theorem code_noSp {name : String} {c : Prog isa} (hns : NoSp c) : NoSp (Impl.RsaPkcs1Enc.X86.Front.code name c) :=
   noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (body_noSp hns)) restore_noSp)
 
@@ -1204,7 +1208,7 @@ theorem specF_sp {s : State} (h : specF.pre s) :
   exact ⟨hsp, by omega_using [hsa]⟩
 
 theorem code_ok {name : String} {c : Prog isa} (hv : Verified target c specP) (hns : NoSp c)
-    (hst : stackUse c ≤ 3568) {s : State} (h : specF.pre s) :
+    (hfp : noFp c = true) (hst : stackUse c ≤ 3568) {s : State} (h : specF.pre s) :
     WP isa (Impl.RsaPkcs1Enc.X86.Front.code name c) s fun t => abiPreserved s t ∧ specF.post s t := by
   have hin := in_of_preF h
   obtain ⟨hs, hfit⟩ := specF_sp h
@@ -1213,7 +1217,7 @@ theorem code_ok {name : String} {c : Prog isa} (hv : Verified target c specP) (h
     (entered_stateF h)
   have ok := hin.ok
   rw [fp_layF] at ok
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp hns) hsp hfit
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp hns) (body_fp hfp) hsp hfit
     (W := (layF (fp s) (arg s 23) (arg s 24).toNat).W)
     (Q := fun r m => FRes (fp s) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
@@ -1302,8 +1306,8 @@ theorem satisfiableF : ∃ s, specF.pre s := by
 against `vg_rsa_pkcs1_decrypt_precomputed_body`'s contract, with 3568 bytes of
 stack. -/
 theorem front_verified {name : String} {c : Prog isa} (hv : Verified target c specP) (hns : NoSp c)
-    (hst : stackUse c ≤ 3568) : Verified target (Impl.RsaPkcs1Enc.X86.Front.code name c) specF :=
-  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hns hst h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hns hst,
+    (hfp : noFp c = true) (hst : stackUse c ≤ 3568) : Verified target (Impl.RsaPkcs1Enc.X86.Front.code name c) specF :=
+  ⟨fun _ h => let ⟨t, s', he, hq⟩ := code_ok hv hns hfp hst h; ⟨t, s', he, hq.1, hq.2⟩, code_ct hv hns hst,
     satisfiableF⟩
 
 end VG.Proof.RsaPkcs1Enc.X86.Front

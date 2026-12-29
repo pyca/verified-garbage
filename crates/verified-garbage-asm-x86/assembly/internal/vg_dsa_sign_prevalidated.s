@@ -7,9 +7,8 @@
 vg_dsa_sign_prevalidated:
 	mov eax, DWORD PTR [esp+40]
 	mov DWORD PTR [eax+8256], ebx
-	mov DWORD PTR [eax+8260], ebp
-	mov DWORD PTR [eax+8264], esi
-	mov DWORD PTR [eax+8268], edi
+	mov DWORD PTR [eax+8260], esi
+	mov DWORD PTR [eax+8264], edi
 	mov edi, eax
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [edi+8224], eax
@@ -762,8 +761,7 @@ vg_dsa_sign_prevalidated:
 261:
 23:
 	mov ebx, DWORD PTR [edi+8256]
-	mov ebp, DWORD PTR [edi+8260]
-	mov esi, DWORD PTR [edi+8264]
-	mov edi, DWORD PTR [edi+8268]
+	mov esi, DWORD PTR [edi+8260]
+	mov edi, DWORD PTR [edi+8264]
 	ret
 	.p2align 6

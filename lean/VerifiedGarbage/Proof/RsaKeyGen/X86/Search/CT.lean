@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.RsaKeyGen.X86.Search.CTStep
+public import VerifiedGarbage.Proof.RsaKeyGen.X86.CandidateNoSpLoop
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.RelSplit
 import VerifiedGarbage.Proof.Framework.X86.Taint
@@ -322,8 +323,8 @@ theorem finished_state {p : SearchPublic} {o : State} (h : SearchInput p o) (m :
 theorem restore_ok {p : SearchPublic} {o s : State} (hi : SearchInput p o) (hsp : s.gpr .esp = p.S1)
     (hw : below p.sp 16 ∈ s.wr) (hs : Saved s.mem p.S1 o) :
     WP isa (.block Impl.Mont.X86.Compact.restoreRegs) s fun t =>
-      (t.gpr .edi = o.gpr .edi ∧ t.gpr .esi = o.gpr .esi ∧ t.gpr .ebp = o.gpr .ebp ∧ t.mem = s.mem) ∧
-        Keep [.edi, .esi, .ebp] s t ∧ t.syms = s.syms := by
+      (t.gpr .edi = o.gpr .edi ∧ t.gpr .esi = o.gpr .esi ∧ t.mem = s.mem) ∧
+        Keep [.edi, .esi] s t ∧ t.syms = s.syms := by
   have A := hi.abi
   have pe := push_eq hi
   have r (d : Nat) (hd : d + 4 ≤ 16) : InRegions (s.rd ++ s.wr) ((p.S1 + BitVec.ofNat 32 d).setWidth 64) 4 := by
@@ -333,10 +334,10 @@ theorem restore_ok {p : SearchPublic} {o s : State} (hi : SearchInput p o) (hsp 
     rw [show (p.S1 + BitVec.ofNat 32 d).setWidth 64 = addr (o.gpr .esp - BitVec.ofNat 32 16) d by
       rw [SearchPublic.S1, hi.sp_eq]; rfl, e]
     exact Offset.contains _ (by omega_using []) (by omega_using [hd]) (by omega_using [])
-  obtain ⟨s0, s1, s2, -⟩ := hs
+  obtain ⟨s0, s1, -, -⟩ := hs
   refine WP.blockKeep _ ?_ (by rfl)
   unfold Impl.Mont.X86.Compact.restoreRegs
-  xrun [State.ea, at_, hsp, r 0 (by decide), r 4 (by decide), r 8 (by decide), s0, s1, s2]
+  xrun [State.ea, at_, hsp, r 0 (by decide), r 4 (by decide), s0, s1]
 
 theorem popped_four_value (s : State) :
     (popped .ebx 4 s).gpr .ebx = s.mem.readW ((s.gpr .esp + 12).setWidth 64) 32 := by
@@ -375,6 +376,43 @@ theorem body_noSp' (c : Cand) : NoSp (body c.call) := by
   have hit : NoSp (iteration c.call) :=
     noSp_seq (noSp_block (by decide)) (noSp_seq (noSp_ite hex hstep) (noSp_block (by decide)))
   exact noSp_seq (noSp_block (by decide)) (noSp_seq (noSp_loop hit) (noSp_block (by decide)))
+
+/-! ## The code never writes `ebp` -/
+
+section
+open VG.Proof.RsaKeyGen.X86.CandidateNoFp
+
+theorem fp_seq {a b : Prog isa} (ha : NoFpI a) (hb : NoFpI b) : NoFpI (.seq a b) := fun i hi =>
+  (List.mem_append.mp hi).elim (ha i) (hb i)
+theorem fp_ite {c : Cond} {a b : Prog isa} (ha : NoFpI a) (hb : NoFpI b) : NoFpI (.ite c a b) := fun i hi =>
+  (List.mem_append.mp hi).elim (ha i) (hb i)
+theorem fp_loop {c : Cond} {a : Prog isa} (ha : NoFpI a) : NoFpI (.loop a c) := ha
+theorem fp_call {n : String} {a : Prog isa} (ha : NoFpI a) : NoFpI (.call n a) := ha
+theorem fp_alloc {k : Nat} {a : Prog isa} (ha : NoFpI a) : NoFpI (.frame (.alloc k) a (.free k)) := fun i hi => by
+  simp only [instrs, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hi
+  rcases hi with (rfl | hi) | rfl
+  · rfl
+  · exact ha i hi
+  · rfl
+theorem fp_block {is : List Instr} (h : is.all (fun i => !Taint.clobbers i .ebp) = true) : NoFpI (.block is) :=
+  fun i hi => by simpa only [Bool.not_eq_true'] using List.all_eq_true.mp h i hi
+
+theorem body_fp' (c : Cand) : NoFpI (body c.call) := by
+  have hz : NoFpI zeroOut := fp_seq (fp_block (by decide)) (fp_loop (fp_block (by decide)))
+  have hex : NoFpI exhausted := fp_seq (fp_block (by decide)) hz
+  have hsh : NoFpI short := fp_seq (fp_block (by decide)) (fp_ite hex (fp_block (by decide)))
+  have hrej : NoFpI reject := fp_seq (fp_block (by decide)) (fp_ite hex (fp_seq (fp_block (by decide))
+    (fp_ite (fp_block (by decide)) (fp_block (by decide)))))
+  have hcl : NoFpI classify := fp_seq (fp_block (by decide)) (fp_ite (fp_block (by decide))
+    (fp_seq (fp_block (by decide)) (fp_ite hsh hrej)))
+  have hrun : NoFpI (candidateRun c.call) := fp_alloc (fp_seq (fp_block (by decide)) (fp_call (NoFpI.of_noFp c.fp)))
+  have hstep : NoFpI (candidateStep c.call) :=
+    fp_seq (fp_block (by decide)) (fp_ite (fp_seq hz hsh) (fp_seq hrun hcl))
+  have hit : NoFpI (iteration c.call) :=
+    fp_seq (fp_block (by decide)) (fp_seq (fp_ite hex hstep) (fp_block (by decide)))
+  exact fp_seq (fp_block (by decide)) (fp_seq (fp_loop hit) (fp_block (by decide)))
+
+end
 
 theorem consume_zero (r : PrimeSearchResult) : r.consume 0 [] = r := by
   cases r; simp [Spec.Entropy.Result.consume]
@@ -417,6 +455,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : contract.pre s) :
   unfold code
   refine WP.frameLocal (rs := pushRegs) (r := .ebx) (by decide) (by decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega_using [h1]) (body_noSp' c) postLocal ?_
+  refine WP.of_fp (body_fp' c).toFp ?_
   refine WP.seq (WP.mono (entry_ok hp) fun s1 h1 => ?_)
   refine WP.seq (WP.mono (search_loop c (final := searchResult s) (tr := []) h1 (consume_zero _).symm)
     fun s2 hd => ?_)
@@ -437,7 +476,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : contract.pre s) :
       · exact ⟨sR s, by simp [changes], fun _ h => h⟩
       · exact ⟨uR s, by simp [changes], fun _ h => h⟩)
   refine WP.mono (restore_ok hp hb3.sp (by rw [hb3.wr]; exact List.mem_cons_self ..) hb3.saved)
-    fun s4 ⟨⟨hdi, hsi, hbp, hm4⟩, k4, sy4⟩ => ?_
+    fun s4 ⟨⟨hdi, hsi, hm4⟩, k4, sy4⟩ hbp => ?_
   have sp4 : s4.gpr .esp = p.S1 := (k4.gpr (by decide)).trans hb3.sp
   have mem4 : s4.mem = finished p s2.mem (searchResult s) := hm4.trans hm3
   have ax4 : s4.gpr .eax = BitVec.ofNat 32 (searchResult s).status := (k4.gpr (by decide)).trans h0
@@ -450,7 +489,7 @@ theorem search_correct_ok (c : Cand) {s : State} (h : contract.pre s) :
     · rw [popped_four_value, sp4, hm4]; exact hb3.saved.2.2.2
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hsi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hdi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact hbp
+    · rw [popped_gpr _ _ _ (by decide) (by decide), hbp, pushed_gpr _ _ (by decide)]
     · rw [popped_esp, sp4, SearchPublic.S1]
       change p.sp - BitVec.ofNat 32 16 + BitVec.ofNat 32 16 = _
       rw [BitVec.sub_add_cancel]; rfl

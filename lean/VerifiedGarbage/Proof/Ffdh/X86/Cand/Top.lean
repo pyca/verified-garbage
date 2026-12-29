@@ -503,7 +503,7 @@ theorem frameBody_all :
 
 theorem operation_ok {s : State} (A : CandABI s) :
     WP isa Impl.Ffdh.X86.Candidate.code s fun u => spec s u.mem (u.gpr .eax) ∧ abiPreserved s u :=
-  wrap_syms_ok (wrapABI A) (NoSp.of_all frameBody_all) (rd_of A) (Out := [outR s, usedR s])
+  wrap_syms_ok (wrapABI A) (NoSp.of_all frameBody_all) (by lit_decide) (rd_of A) (Out := [outR s, usedR s])
     (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

@@ -24,8 +24,6 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384C6 VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
-deriving instance DecidableEq for Tm
-
 /-- What a column writes: its slots and the products' spill. -/
 def zCh : List (Nat × Nat) := [(640, 256), (2240, 256), (3264, 32), (3808, 512), (4832, 256), (5344, 256), (7136, 256)]
 
@@ -112,11 +110,7 @@ theorem ch_eq : (steps bodySteps).inlineAll = seqCL sqrNI mulNI chL := by kernel
 
 theorem ch_run : RunL parCh 8 7 14 0 64 zN chK chL chK := by decide +kernel
 
-theorem ch_num : numbered (chL.map BlkL.blk) chIds = true := by decide +kernel
-
-theorem ch_sym : symRun chS0 (chL.map BlkL.blk) chIds = chS1 := by decide +kernel
-
-theorem ch_obl : oblig chS0 (chL.map BlkL.blk) chIds = chO := by decide +kernel
+theorem ch_sym : symOk chS1 (chL.map BlkL.blk) chS0 chIds chO = true := by decide +kernel
 
 /-- A column, run: from the elements `chK` with the atoms' values to the same elements with the column's values. -/
 theorem ch_ok (env : Nat → Fin Spec.P384.p) (hok : ∀ q ∈ chO, env q.1 = evF env q.2.1 * evF env q.2.2) {s : State}
@@ -124,7 +118,7 @@ theorem ch_ok (env : Nat → Fin Spec.P384.p) (hok : ∀ q ∈ chO, env q.1 = ev
     WP isa (seqCL sqrNI mulNI chL) s fun t => VsL parCh s t ∧ Ctx parCh t ∧ KOk kFix t ∧
       HoldsS U 0 8 t chK fun i => evF env (chS1.getD i []) :=
   WP.mono (run_okL parL_Ch (by decide) (by decide) prodsCh ch_run hc hk hH fun i _ => by
-    rw [seqX_sym env (chL.map BlkL.blk) chS0 chIds ch_num (by rw [ch_obl]; exact hok), ch_sym])
+    rw [seqX_symOk env ch_sym hok])
     fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, H⟩
 
 end VG.Proof.Fe48.X86_64.P384C6

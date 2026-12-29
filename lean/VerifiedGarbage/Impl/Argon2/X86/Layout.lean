@@ -4,8 +4,8 @@ module
 /-!
 # Argon2 derivation on x86 (32-bit): the frame
 
-`vg_argon2` keeps the caller's `ebx`, `esi`, `edi` and `ebp` in frames of
-their own, then a frame of `locals` bytes, at which `esp` points for the
+`vg_argon2` keeps the caller's `ebx`, `esi`, `edi` and `ebx` again in frames
+of their own, then a frame of `locals` bytes, at which `esp` points for the
 whole derivation but inside the frames of calls. Its eighteen arguments (cdecl) are then at `[esp + argOff i]`.
 The locals are:
 

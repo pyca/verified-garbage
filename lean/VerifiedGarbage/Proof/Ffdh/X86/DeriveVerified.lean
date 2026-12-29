@@ -537,7 +537,7 @@ theorem operation_ok {s : State} (A : DerivePublicABI s) :
     exact ⟨⟨_, List.mem_cons_self .., Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.contains_self _ _⟩,
       ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Region.contains_self _ _⟩⟩
-  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) hx (Out := [outR s])
+  exact wrap_ok (wrapABI A) (NoSp.of_all frameBody_all) (by lit_decide) hx (Out := [outR s])
     (fun r hr => by rw [List.mem_singleton.mp hr]; exact A.retOut)
     (fun r hr => by rw [List.mem_singleton.mp hr]; exact A.outScratch.symm)
     (P := fun m e => spec s m e) (hP := fun m m' e F h => by

@@ -163,12 +163,10 @@ theorem pr_pub (A₁ : PPABI s₁) (A₂ : PPABI s₂) (P : Pub s₁ s₂) {u₁
   rw [cb₁, cb₂]
   exact congrArg _ P.n
 
-/-- `copyPrimes`' first block: `esi` and `ebp` saved in the frame. -/
+/-- `copyPrimes`' first block: `esi` saved in the frame. -/
 theorem saves_ok {s t : State} (A : PPABI s) (B : Body s t) :
-    WP isa (.block [.store (Impl.Bignum.X86.PrivPre.stackAt Impl.Bignum.X86.PrivPre.saveOffset) .esi,
-      .store (Impl.Bignum.X86.PrivPre.stackAt (Impl.Bignum.X86.PrivPre.saveOffset + 4)) .ebp]) t (Body s) :=
-  wp_slot A B (d := 88) (by decide) fun _ B₁ _ => wp_slot A B₁ (d := 92) (by decide) fun _ B₂ _ =>
-    WP.block_nil B₂
+    WP isa (.block [.store (Impl.Bignum.X86.PrivPre.stackAt Impl.Bignum.X86.PrivPre.saveOffset) .esi]) t (Body s) :=
+  wp_slot A B (d := 88) (by decide) fun _ B₁ _ => WP.block_nil B₁
 
 /-- What `copyPrime`'s block leaves. -/
 def CB (s : State) (j i : Nat) (skip : Option Nat) (u : State) : Prop :=

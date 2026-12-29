@@ -6,7 +6,7 @@
 
 vg_rsa_pss_verify_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-144]
@@ -3075,7 +3075,6 @@ vg_rsa_pss_verify_precomputed:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx
@@ -3117,7 +3116,7 @@ vg_rsa_pss_verify_precomputed:
 
 vg_rsa_pss_sign_precomputed:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	lea esp, [esp-144]
@@ -5074,7 +5073,6 @@ vg_rsa_pss_sign_precomputed:
 	lea esp, [esp+144]
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

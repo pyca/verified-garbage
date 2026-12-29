@@ -1186,9 +1186,10 @@ theorem recoverFn_ok (v : PublicImpl) (s : State) {g : Geometry} {bs : Fin 4 →
     simp only [recoverStack, VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes] at *
     omega
   unfold Impl.RsaPkcs1Sig.X86.Recover.code
+  refine WP.of_fp (noFp_frame rfl (inner_fp v) rfl) ?_
   refine WP.frameLocal (rs := savedRegisters) (by decide) (by decide) (by decide) stackFit
     (inner_noSp v)
-    (fun _ _ _ ⟨abi, out⟩ fl => ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl, fun p =>
+    (fun _ _ _ k fl hbp => have ⟨abi, out⟩ := k hbp; ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl, fun p =>
       VG.Proof.Rsa.written_frame fl (by have := h.context.valid.outputFit; omega)
         (fun q hq => by rw [List.mem_singleton.mp hq, h.savedBelow]; exact (savedRegion_separate h.context.valid g.outputRegion (by simp [bodyWrites])).symm) (out p)⟩) ?_
   refine WP.seq ?_
@@ -1228,16 +1229,14 @@ theorem recoverFn_ok (v : PublicImpl) (s : State) {g : Geometry} {bs : Fin 4 →
     rw [byteAddr_add (by omega : ((pushed savedRegisters s).gpr .esp).toNat + d < 2 ^ 32)]
     exact Offset.contains_base _ hd (by omega)
   refine WP.mono (VG.Proof.RsaPkcs1Sig.X86.Sgn.restore_ok (freed VG.Impl.RsaPkcs1Sig.X86.Verify.frameBytes u)
-    (read 4 (by decide)) (read 8 (by decide)) (read 0 (by decide))) ?_
-  rintro t ⟨edi, ebp, esi, memT, restT⟩
+    (read 4 (by decide)) (read 0 (by decide))) ?_
+  rintro t ⟨edi, esi, memT, restT⟩ hbp
   have spT : t.gpr .esp = (pushed savedRegisters s).gpr .esp :=
     (restT.1 .esp (by decide)).trans spU
   have words (i : Nat) (hi : i < 4) := h.savedWord frame i hi
   have mem : t.mem = u.mem := memT
   have savedEdi : t.gpr .edi = s.gpr .edi := by
     rw [edi, spU]; exact words 0 (by decide)
-  have savedEbp : t.gpr .ebp = s.gpr .ebp := by
-    rw [ebp, spU]; exact words 2 (by decide)
   have savedEsi : t.gpr .esi = s.gpr .esi := by
     rw [esi, spU]; exact words 1 (by decide)
   refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -1248,7 +1247,7 @@ theorem recoverFn_ok (v : PublicImpl) (s : State) {g : Geometry} {bs : Fin 4 →
       exact words 3 (by decide)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEsi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEdi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEbp
+    · exact hbp
     · rw [popped_esp, spT, pushed_esp]; exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]; exact h.returnWord frame
   · rw [popped_mem, popped_gpr _ _ _ (by decide) (by decide), mem,

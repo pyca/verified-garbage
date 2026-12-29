@@ -55,79 +55,78 @@ def TI (E : Nat → Fin p) (s : State) (K : List EntS) (S : List (List Tm)) (t :
 theorem t_ch0 (E : Nat → Fin p) (hok : ∀ q ∈ tO0, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK0 tS0 t) : WP isa (seqCW (.block carA) mlW tL0) t (TI E s tK1 tS1) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run0 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL0.flatMap BlkW.blks) tS0 tIds0 t_num0 (by rw [t_obl0]; exact hok), t_sym0])
+    rw [seqX_symOk E t_sym0 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch1 (E : Nat → Fin p) (hok : ∀ q ∈ tO1, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK1 tS1 t) : WP isa (seqCW (.block carA) mlW tL1) t (TI E s tK2 tS2) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run1 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL1.flatMap BlkW.blks) tS1 tIds1 t_num1 (by rw [t_obl1]; exact hok), t_sym1])
+    rw [seqX_symOk E t_sym1 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch2 (E : Nat → Fin p) (hok : ∀ q ∈ tO2, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK2 tS2 t) : WP isa (seqCW (.block carA) mlW tL2) t (TI E s tK3 tS3) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run2 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL2.flatMap BlkW.blks) tS2 tIds2 t_num2 (by rw [t_obl2]; exact hok), t_sym2])
+    rw [seqX_symOk E t_sym2 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch3 (E : Nat → Fin p) (hok : ∀ q ∈ tO3, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK3 tS3 t) : WP isa (seqCW (.block carA) mlW tL3) t (TI E s tK4 tS4) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run3 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL3.flatMap BlkW.blks) tS3 tIds3 t_num3 (by rw [t_obl3]; exact hok), t_sym3])
+    rw [seqX_symOk E t_sym3 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch4 (E : Nat → Fin p) (hok : ∀ q ∈ tO4, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK4 tS4 t) : WP isa (seqCW (.block carA) mlW tL4) t (TI E s tK5 tS5) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run4 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL4.flatMap BlkW.blks) tS4 tIds4 t_num4 (by rw [t_obl4]; exact hok), t_sym4])
+    rw [seqX_symOk E t_sym4 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch5 (E : Nat → Fin p) (hok : ∀ q ∈ tO5, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK5 tS5 t) : WP isa (seqCW (.block carA) mlW tL5) t (TI E s tK6 tS6) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run5 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL5.flatMap BlkW.blks) tS5 tIds5 t_num5 (by rw [t_obl5]; exact hok), t_sym5])
+    rw [seqX_symOk E t_sym5 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch6 (E : Nat → Fin p) (hok : ∀ q ∈ tO6, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK6 tS6 t) : WP isa (seqCW (.block carA) mlW tL6) t (TI E s tK7 tS7) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run6 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL6.flatMap BlkW.blks) tS6 tIds6 t_num6 (by rw [t_obl6]; exact hok), t_sym6])
+    rw [seqX_symOk E t_sym6 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch7 (E : Nat → Fin p) (hok : ∀ q ∈ tO7, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK7 tS7 t) : WP isa (seqCW (.block carA) mlW tL7) t (TI E s tK8 tS8) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run7 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL7.flatMap BlkW.blks) tS7 tIds7 t_num7 (by rw [t_obl7]; exact hok), t_sym7])
+    rw [seqX_symOk E t_sym7 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch8 (E : Nat → Fin p) (hok : ∀ q ∈ tO8, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK8 tS8 t) : WP isa (seqCW (.block carA) mlW tL8) t (TI E s tK9 tS9) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run8 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL8.flatMap BlkW.blks) tS8 tIds8 t_num8 (by rw [t_obl8]; exact hok), t_sym8])
+    rw [seqX_symOk E t_sym8 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch9 (E : Nat → Fin p) (hok : ∀ q ∈ tO9, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK9 tS9 t) : WP isa (seqCW (.block carA) mlW tL9) t (TI E s tK10 tS10) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run9 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL9.flatMap BlkW.blks) tS9 tIds9 t_num9 (by rw [t_obl9]; exact hok), t_sym9])
+    rw [seqX_symOk E t_sym9 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch10 (E : Nat → Fin p) (hok : ∀ q ∈ tO10, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK10 tS10 t) : WP isa (seqCW (.block carA) mlW tL10) t (TI E s tK11 tS11) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run10 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL10.flatMap BlkW.blks) tS10 tIds10 t_num10 (by rw [t_obl10]; exact hok), t_sym10])
+    rw [seqX_symOk E t_sym10 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch11 (E : Nat → Fin p) (hok : ∀ q ∈ tO11, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK11 tS11 t) : WP isa (seqCW (.block carA) mlW tL11) t (TI E s tK12 tS12) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run11 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL11.flatMap BlkW.blks) tS11 tIds11 t_num11 (by rw [t_obl11]; exact hok), t_sym11])
+    rw [seqX_symOk E t_sym11 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 theorem t_ch12 (E : Nat → Fin p) (hok : ∀ q ∈ tO12, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK12 tS12 t) : WP isa (seqCW (.block carA) mlW tL12) t (TI E s tK13 tS13) := by
-  have hx := seqX_sym E (tL12.flatMap BlkW.blks) tS12 tIds12 t_num12 (by rw [t_obl12]; exact hok)
-  rw [t_sym12] at hx
+  have hx := seqX_symOk E t_sym12 hok
   rw [show tL12 = tL12a ++ tL12b from rfl] at hx ⊢
   rw [List.flatMap_append, seqX_append] at hx
   exact seqCW_app _ _ _ _ (List.cons_ne_nil _ _) (WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run12a h.2.1 h.2.2.1
@@ -136,8 +135,7 @@ theorem t_ch12 (E : Nat → Fin p) (hok : ∀ q ∈ tO12, E q.1 = evF E q.2.1 * 
 
 theorem t_ch13 (E : Nat → Fin p) (hok : ∀ q ∈ tO13, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK13 tS13 t) : WP isa (seqCW (.block carA) mlW tL13) t (TI E s tK14 tS14) := by
-  have hx := seqX_sym E (tL13.flatMap BlkW.blks) tS13 tIds13 t_num13 (by rw [t_obl13]; exact hok)
-  rw [t_sym13] at hx
+  have hx := seqX_symOk E t_sym13 hok
   rw [show tL13 = tL13a ++ tL13b from rfl] at hx ⊢
   rw [List.flatMap_append, seqX_append] at hx
   exact seqCW_app _ _ _ _ (List.cons_ne_nil _ _) (WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run13a h.2.1 h.2.2.1
@@ -146,8 +144,7 @@ theorem t_ch13 (E : Nat → Fin p) (hok : ∀ q ∈ tO13, E q.1 = evF E q.2.1 * 
 
 theorem t_ch14 (E : Nat → Fin p) (hok : ∀ q ∈ tO14, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK14 tS14 t) : WP isa (seqCW (.block carA) mlW tL14) t (TI E s tK15 tS15) := by
-  have hx := seqX_sym E (tL14.flatMap BlkW.blks) tS14 tIds14 t_num14 (by rw [t_obl14]; exact hok)
-  rw [t_sym14] at hx
+  have hx := seqX_symOk E t_sym14 hok
   rw [show tL14 = tL14a ++ tL14b from rfl] at hx ⊢
   rw [List.flatMap_append, seqX_append] at hx
   exact seqCW_app _ _ _ _ (List.cons_ne_nil _ _) (WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run14a h.2.1 h.2.2.1
@@ -157,7 +154,7 @@ theorem t_ch14 (E : Nat → Fin p) (hok : ∀ q ∈ tO14, E q.1 = evF E q.2.1 * 
 theorem t_ch15 (E : Nat → Fin p) (hok : ∀ q ∈ tO15, E q.1 = evF E q.2.1 * evF E q.2.2) {s t : State}
     (h : TI E s tK15 tS15 t) : WP isa (seqCW (.block carA) mlW tL15) t (TI E s tK16 tS16) :=
   WP.mono (run_okW parL_T hX39 (by decide) prodsT t_run15 h.2.1 h.2.2.1 h.2.2.2 fun _ _ => by
-    rw [seqX_sym E (tL15.flatMap BlkW.blks) tS15 tIds15 t_num15 (by rw [t_obl15]; exact hok), t_sym15])
+    rw [seqX_symOk E t_sym15 hok])
     fun _ ⟨v, c, k, H⟩ => ⟨h.1.trans v, c, k, H⟩
 
 /-- The table phase's code: from the elements `tK0` holding `I`, the elements `tK16` hold the combinations `tS16` of the

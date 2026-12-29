@@ -26,6 +26,7 @@ public import VerifiedGarbage.Proof.Dsa.X86.Installed
 public import VerifiedGarbage.Proof.Dsa.X86.OutputFrame
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.X86.Spill
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.X86.StageMinus
 import VerifiedGarbage.Proof.Dsa.X86.StagePower
 import VerifiedGarbage.Proof.Dsa.X86.StageArithmetic
@@ -543,6 +544,7 @@ theorem prevalidatedSigningOperation_spec {s : State} (A : SigningABI s) (A4 : S
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   dsimp only
   have sz : 8272 ≤ (arg s 10).toNat * 8 := by have H : 15712 ≤ (arg s 10).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp (show noFp PrevalidatedSign.sign = true by lit_decide) ?_
   unfold PrevalidatedSign.sign Core.sequence
   dsimp only [List.foldr]
   refine WP.seq (WP.mono (signingEntry_ok A) fun t I => ?_)
@@ -562,7 +564,7 @@ theorem prevalidatedSigningOperation_spec {s : State} (A : SigningABI s) (A4 : S
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, ?_, restored_abi R Esp (outputFrame4_return Ov A.retScratch A.retOut A4.stackLow), ?_, ?_, ?_⟩
+  refine fun hbp => ⟨?_, ?_, restored_abi R Esp (outputFrame4_return Ov A.retScratch A.retOut A4.stackLow) hbp, ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem, A.outLength]; exact Bytes
   · rw [R.mem]; exact Ov

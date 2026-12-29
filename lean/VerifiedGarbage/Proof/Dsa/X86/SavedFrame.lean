@@ -14,7 +14,7 @@ open VG VG.X86 VG.X86.Spill VG.Proof.Mont VG.Proof.Mont.X86 VG.Impl.Dsa.X86
 theorem saved_bounds {p : Reg × Nat} (hp : p ∈ Entry.savedRegisters) :
     8256 ≤ p.2 ∧ p.2 + 4 ≤ 8272 := by
   simp only [Entry.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl <;> decide
+  rcases hp with rfl | rfl | rfl <;> decide
 
 theorem Execution.saved {s t : State} {base : Addr} {g : Reg → BitVec 32}
     (E : Execution base s t) (S : Saved s.mem (off base) g Entry.savedRegisters) :

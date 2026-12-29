@@ -185,12 +185,17 @@ meta partial def splitProps (g : MVarId) : MetaM (List MVarId) := g.withContext 
 
 /-- `lit_decide_all`: `lit_decide` of every proposition of a conjunction, or
 of a structure of them, in one kernel evaluation, which evaluates once what
-they share. -/
+they share. Each proposition is rewritten on its own: every rewrite holds the
+whole goal, so rewriting them together would take their number squared. -/
 elab "lit_decide_all" : tactic => do
-  let gs ← splitProps (← getMainGoal)
+  let mut gs : List MVarId := []
+  for g in ← splitProps (← getMainGoal) do
+    gs := gs ++ (← evalTacticAt (← `(tactic| (rw_lit; kernel_rw))) g)
   let tys ← gs.mapM fun g => do instantiateMVars (← g.getType)
   let some last := tys.getLast? | return
-  let m ← mkFreshExprSyntheticOpaqueMVar (tys.dropLast.foldr mkAnd last)
+  -- (Shared, as the rewrites leave copies of what the goals hold, which the kernel and
+  -- what writes the `.olean` would each walk.)
+  let m ← mkFreshExprSyntheticOpaqueMVar (ShareCommon.shareCommon' (tys.dropLast.foldr mkAnd last))
   let mut p : Expr := m
   let mut rest := tys
   for g in gs do
@@ -202,7 +207,7 @@ elab "lit_decide_all" : tactic => do
       rest := b :: bs
     | _ => g.assign p
   replaceMainGoal [m.mvarId!]
-  evalTactic (← `(tactic| lit_decide))
+  evalTactic (← `(tactic| decide +kernel))
 
 /-- `taint_decide_lit`: `taint_decide` for a check of
 code that `rw_lit` cannot see (a registration's code, the functions of a

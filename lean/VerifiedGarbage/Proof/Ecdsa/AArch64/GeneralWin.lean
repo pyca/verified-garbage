@@ -69,12 +69,12 @@ theorem gwW_eq (c : Cfg) : winW (GeneralWin.winM c) = slW c (gwOther ++ tblI ++ 
 theorem gwIdx_lt : ∀ i ∈ gwRo ++ gwOther ++ tblI, i < 112 ∧ i ≠ MP ∧ i ≠ TMP ∧ i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82 := by
   decide
 
-theorem gw_lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+theorem gw_lay_map (hc : BaseCfgOk c) (h4 : c.n = 4) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 112 ∧ i ≠ MP ∧ i ≠ TMP ∧ i ≠ 54 ∧ i ≠ 61 ∧ i ≠ 82) :
     Lay M (size c) (· ∈ l.map c.sl) := by
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    rw [hMn]; exact sl_le' c hc.n10 (hl i hi).1
+    rw [hMn]; exact sl_le' c hc.n10 (by have := size_ge c; omega) (hl i hi).1
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
     rw [hMn]; exact sl_apart c (fun h => hxy (h ▸ rfl)) (.inl (hl i hi).2.2.1) (.inl (hl j hj).2.2.1)
@@ -98,7 +98,7 @@ theorem gwLay (hc : BaseCfgOk c) (hk : WinKit c) : WinLay (GeneralWin.winM c) (s
   have hK : (GeneralWin.winM c).tbl = c.sl WT := rfl
   have hMn : (GeneralWin.winM c).M.n = c.n := rfl
   refine ⟨?_, ?_, ?_, ?_, hn, ⟨by omega_arith, by omega_arith⟩, ?_, ?_⟩
-  · rw [gwSlots_eq]; exact gw_lay_map hc rfl rfl rfl gwIdx_lt
+  · rw [gwSlots_eq]; exact gw_lay_map hc hk.n4 rfl rfl rfl gwIdx_lt
   · exact map_sl_disj hn (l₁ := gwRo) (l₂ := gwOther) (by decide)
   · exact map_sl_nodup hn (l := gwOther) (by decide)
   · intro x hx
@@ -312,7 +312,7 @@ theorem gwFn_ok (hc : BaseCfgOk c) (hk : WinKit c) (hC : Law c.C) {base : Addr} 
   obtain hk' : wordsVal s₃.mem base (c.sl K) c.n < 2 ^ (64 * c.n) := wordsVal_lt _ _ _ _
   obtain hrec := recode_lt hk'
   obtain hWK : c.sl WK + 16 * c.n ≤ size c := by
-    have := sl_le' c h7 (i := WK + 1) (by decide)
+    have := sl_le' c h7 (by have := size_ge c; have := hk.n4; omega) (i := WK + 1) (by decide)
     simp (disch := decide) only [sl_eq] at this ⊢; rw [Nat.mul_add] at this; omega_arith
   obtain hKW := sl_lt c (show K < WK by decide) (show K ≠ TMP by decide)
   obtain h16 : (16 : Nat) ^ (16 * c.n + 1) ≤ 2 ^ (64 * (c.n + 1)) := by

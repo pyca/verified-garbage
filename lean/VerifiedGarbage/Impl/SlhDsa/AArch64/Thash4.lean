@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.X3Call
+public import VerifiedGarbage.Impl.Sha3.AArch64.Hybrid.Half
 public import VerifiedGarbage.Impl.Sha3.AArch64.Scalar.Core
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
 
@@ -21,8 +21,9 @@ x86-64 `thash4` (`Impl/SlhDsa/X86_64/Thash4.lean`), in AAPCS64's registers.
 The first two Keccak states are interleaved in `work[0..400)`. With
 FEAT_SHA3 on non-Apple CPUs, the four-output path puts the remaining two
 states in contiguous 200-byte slots starting at 400 and 600. It calls
-`vg_keccak_f1600_x3_sha3` for states 0–2 and `vg_keccak_f1600` for state 3.
-The three-state routine overlaps a scalar permutation with a SIMD pair.
+`vg_keccak_f1600_x2half_x1_sha3` twice: each call does half of the rounds of
+the interleaved pair in vector registers while it permutes one of the other
+two in general registers.
 The other paths interleave states 2 and 3 in `work[400..800)` and use the
 two-state permutation for each requested pair. Verification can request
 just the first pair (`two`), leaving the remaining outputs unspecified.
@@ -89,10 +90,10 @@ def pro : List Instr :=
   save ++ [mov .x19 .x4, mov .x20 .x0, .add .x .x21 .x20 .x1, .add .x .x22 .x21 .x1, .add .x .x23 .x22 .x1,
     .movz .x .x24 0 0, mov .x25 .x2, mov .x26 .x19, .movz .x .x27 17 0] ++ zero
 
-/-- Only the non-Apple SHA3 four-state path uses three states in parallel. -/
+/-- Only the non-Apple SHA3 four-state path permutes states in vector and in general registers at once. -/
 def hybrid (sha3 apple two : Bool) : Bool := sha3 && !apple && !two
 
-/-- For the three-way permutation the last two states occupy consecutive
+/-- For that permutation the last two states occupy consecutive
 200-byte regions. The first two remain interleaved. -/
 def separate (hy : Bool) (p : Nat) : Bool := hy && p == 1
 
@@ -119,11 +120,8 @@ def row (hy : Bool) : List Instr :=
   rowPtr hy ++ xorPair hy 0 ++ xorPair hy 1 ++
     [.addImm .x .x24 .x24 8, .addImm .x .x26 .x26 16, .subImm .x .x25 .x25 8, .subImm .x .x27 .x27 1]
 
-def lastState : Prog isa :=
-  .seq (.block [.str .x .x30 .x19 928, .addImm .x .x0 .x19 600])
-    (.seq (.call "vg_keccak_f1600" Impl.Sha3.AArch64.Scalar.permute) (.block [.ldr .x .x30 .x19 928]))
-
-def permThree : Prog isa := .seq (Impl.Sha3.AArch64.Hybrid.X3.call true .x19 400 800) lastState
+def permFour : Prog isa :=
+  .seq (Impl.Sha3.AArch64.Hybrid.Half.call .x19 400 800 0) (Impl.Sha3.AArch64.Hybrid.Half.call .x19 600 800 1)
 
 def permPairs (sha3 apple two : Bool) : Prog isa :=
   .seq (Impl.Sha3.AArch64.Neon.X2.call sha3 .x19 .x19 oX2 false apple)
@@ -131,7 +129,7 @@ def permPairs (sha3 apple two : Bool) : Prog isa :=
       (Impl.Sha3.AArch64.Neon.X2.call sha3 .x9 .x19 oX2 false apple))
 
 def perm (sha3 apple : Bool) (two : Bool := false) : Prog isa :=
-  if hybrid sha3 apple two then permThree else permPairs sha3 apple two
+  if hybrid sha3 apple two then permFour else permPairs sha3 apple two
 
 /-- Permute the states, and start the next block at row 0. -/
 def permuteKeep (sha3 apple : Bool) (two : Bool := false) : Prog isa :=

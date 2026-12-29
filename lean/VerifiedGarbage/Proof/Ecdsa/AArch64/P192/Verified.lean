@@ -83,7 +83,7 @@ open VG.Proof.Weierstrass.AArch64
 
 theorem setup_of {s : State} (h : signAArch64.pre s) : SetupPre p192 s := by
   obtain ⟨hr, hw, _, _, _, _, hd, he, hk, _, hf⟩ := h
-  exact ⟨by rw [hw]; simp [Proof.Ecdsa.AArch64.size],
+  exact ⟨by rw [hw]; exact .tail _ (.head _),
     inRegions_words (by rw [show p192.C.len = 24 from rfl, hr]; simp) (by decide),
     inRegions_words (by rw [show p192.C.len = 24 from rfl, hr]; simp) (by decide),
     inRegions_words (by rw [show p192.C.len = 24 from rfl, hr]; simp) (by decide), hd, he, hk, hf⟩

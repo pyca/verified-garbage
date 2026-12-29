@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed_body() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV41kJJj2BCQAi0QkfIkEJIuEJIwAAACJRCQEi4QkiAAAAIlEJAiLhCSMAAAAiUQkDIuEJJAAAACJRCQQi4QklAAAAIlEJBSLhCSgAAAAiUQkGIuEJIwAAACJRCQci4QkqAAAAIlEJCCLhCSsAAAAiUQkJIuEJLAAAACJRCQoi4QktAAAAIlEJCyLhCS4AAAAiUQkMIuEJLwAAACJRCQ0i4QkwAAAAIlEJDiLhCTEAAAAiUQkPIuEJMgAAACJRCRAi4QkzAAAAIlEJESLhCTQAAAAiUQkSIuEJNQAAACJRCRMi4Qk2AAAAIlEJFCLhCTcAAAAiUQkVA=="
+        r#".base64 "U1NWV41kJJj2BCQAi0QkfIkEJIuEJIwAAACJRCQEi4QkiAAAAIlEJAiLhCSMAAAAiUQkDIuEJJAAAACJRCQQi4QklAAAAIlEJBSLhCSgAAAAiUQkGIuEJIwAAACJRCQci4QkqAAAAIlEJCCLhCSsAAAAiUQkJIuEJLAAAACJRCQoi4QktAAAAIlEJCyLhCS4AAAAiUQkMIuEJLwAAACJRCQ0i4QkwAAAAIlEJDiLhCTEAAAAiUQkPIuEJMgAAACJRCRAi4QkzAAAAIlEJESLhCTQAAAAiUQkSIuEJNQAAACJRCRMi4Qk2AAAAIlEJFCLhCTcAAAAiUQkVA=="
 call {vg_rsa_private_checked_precomputed}
 .base64 "iUQkUIu0JNAAAACBxhAGAACLjCSMAAAAuAAAAAA="
 20:
@@ -69,7 +69,7 @@ jne 26b
 27:
 .base64 "D7YGD7YPMcgjRCRgMciJ2SnRGcmD8f8jTCRkIciIBoPGAYPHAYPqAQ=="
 jne 27b
-.base64 "i0QkUI1kJGiLPCSLdCQEi2wkCFtbW1vD"
+.base64 "i0QkUI1kJGiLPCSLdCQEW1tbW8M="
 .p2align 6"#,
         vg_rsa_private_checked_precomputed = sym crate::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,

@@ -130,10 +130,10 @@ theorem ladW_eq (c : Cfg) : ladW c.ladderCfg = slW c [RX, RY, RZ, T0, T1, T2, T3
     T0, T1, T2, T3, T4, T5, TX, TY, TZ, TMP] := rfl
 
 /-- The flag word apart from numbered slots. -/
-theorem flag_unch {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (slW c l) m m')
+theorem flag_unch {size : Nat} [Fits c size] {base : Addr} {l : List Nat} {m m' : Mem} (hu : Unch base (slW c l) m m')
     (h7 : c.n < 10) (h0 : 0 < c.n) (hn : base.toNat + size ≤ 2 ^ 64) (hl : FLAG ∉ l) :
     word m' base (c.sl FLAG) = word m base (c.sl FLAG) := by
-  obtain hF := sl_le c h7 (i := FLAG) (by decide)
+  obtain hF := sl_leN size c h7 (i := FLAG) (by decide)
   refine hu.word (fun w hw => ?_) (by omega_arith)
   rcases apart_slW (c := c) hl w hw with h | h
   · exact Or.inl (by omega_arith)

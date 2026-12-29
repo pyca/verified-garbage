@@ -52,7 +52,7 @@ def winOff : Nat := 4
 def accOff : Nat := 8
 /-- The header word holding a saved mask. -/
 def maskOff : Nat := 12
-def savedRegisters : List (Reg × Nat) := [(.ebx, 32), (.ebp, 36), (.esi, 40), (.edi, 44)]
+def savedRegisters : List (Reg × Nat) := [(.ebx, 32), (.esi, 40), (.edi, 44)]
 /-- The header words holding the current factor's length, the other factor's, and
 the count of factors left. -/
 def lenOff : Nat := 16

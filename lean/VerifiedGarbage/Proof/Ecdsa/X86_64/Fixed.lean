@@ -45,13 +45,13 @@ theorem map_sl_nodup (hn : 0 < c.n) {l : List Nat} (h : l.Nodup) : (l.map c.sl).
   List.Pairwise.map c.sl (fun _ _ hab e => hab (sl_inj c hn e)) h
 
 /-- Numbered slots, apart from the modulus's and the temporary area. -/
-theorem lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
+theorem lay_map {size : Nat} [Fits c size] (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
     Lay M size (· ∈ l.map c.sl) := by
   have hn := hc.n0
   refine ⟨fun x hx => ?_, fun x y hx hy hxy => ?_, fun x hx => ?_, fun x hx => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-    rw [hMn]; exact sl_le c hc.n10 (hl i hi).1
+    rw [hMn]; exact sl_leN size c hc.n10 (hl i hi).1
   · obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
     rw [hMn]; exact sl_apart c fun h => hxy (h ▸ rfl)
@@ -64,8 +64,7 @@ theorem lay_map (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tm
 theorem lay_mapW (hc : BaseCfgOk c) {M : Mod} (hmo : M.mo = c.sl MP) (htmp : M.tmp = c.sl TMP)
     (hMn : M.n = c.n) {l : List Nat} (hl : ∀ i ∈ l, i < 45 ∧ i ≠ MP ∧ i ≠ TMP) :
     Lay M wide (· ∈ l.map c.sl) :=
-  have h := lay_map hc hmo htmp hMn hl
-  ⟨fun x hx => Nat.le_trans (h.1 x hx) (by decide), h.2, h.3, h.4⟩
+  lay_map hc hmo htmp hMn hl
 
 /-- A numbered slot is below the tables, but the temporary area, which for
 nine words is between the second and the third, and for six past them all. -/
@@ -142,7 +141,7 @@ theorem rcbApart_of (hn : 0 < c.n) {S : RcbSlots} {p q o : Pt} {lw lr : List Nat
     (hd : ∀ i ∈ lr, i ∉ lw) : RcbApart S p q o :=
   ⟨hw ▸ map_sl_nodup hn hnd, by rw [hw, hr]; exact map_sl_disj hn hd⟩
 
-theorem ladLay (hc : BaseCfgOk c) : LadLay c.ladderCfg size := by
+theorem ladLay {size : Nat} [Fits c size] (hc : BaseCfgOk c) : LadLay c.ladderCfg size := by
   have hn := hc.n0
   have h7 := hc.n10
   refine ⟨?_, rcbApart_of hn (lw := [T0, T1, T2, T3, T4, T5, DX, DY, DZ])
@@ -152,7 +151,7 @@ theorem ladLay (hc : BaseCfgOk c) : LadLay c.ladderCfg size := by
     ⟨fun h => by have := sl_inj c hn (i := RX) (j := RY) h; exact absurd this (by decide),
       fun h => by have := sl_inj c hn (i := RX) (j := RZ) h; exact absurd this (by decide),
       fun h => by have := sl_inj c hn (i := RY) (j := RZ) h; exact absurd this (by decide)⟩, ?_,
-    ⟨show 1 ≤ 64 * c.n by omega_using [hn], show 64 * c.n < 2 ^ 16 by omega_using [h7]⟩, bitsAt_le c h7 (by decide), ?_⟩
+    ⟨show 1 ≤ 64 * c.n by omega_using [hn], show 64 * c.n < 2 ^ 16 by omega_using [h7]⟩, bitsAt_leN size c h7 (by decide), ?_⟩
   · exact lay_map hc rfl rfl rfl (l := [AP, B3P, GX, GY, ONEP, RX, RY, RZ, T0, T1, T2, T3, T4, T5,
       DX, DY, DZ, TX, TY, TZ]) (by decide)
   · exact map_sl_disj hn (l₁ := [AP, B3P, GX, GY, ONEP])
@@ -171,7 +170,7 @@ theorem ladLay (hc : BaseCfgOk c) : LadLay c.ladderCfg size := by
     · show bitsAt c.n 0 + 64 * c.n ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ bitsAt c.n 0
       have := tmp_apart_bits c (j := 0) (.inl (by decide)) (by decide) (64 * c.n) (by omega_using []); omega_using [this]
 
-theorem powLay_of (hc : BaseCfgOk c) {jm : Nat} (hjm : jm ∉ [ACC, PT, TMP])
+theorem powLay_of {size : Nat} [Fits c size] (hc : BaseCfgOk c) {jm : Nat} (hjm : jm ∉ [ACC, PT, TMP])
     (minv : BitVec 64) {red : Red} {adx sparse fnN : Bool} {fn : Option String}
     {base one j : Nat} (hj : j < 3) (hb : base ∉ [ACC, PT, TMP]) (hb45 : base < 45) (ho : one ≠ ACC)
     (ho45 : one < 45) {nb : Nat} (hnb : 1 ≤ nb ∧ nb ≤ 64 * c.n) (hjT : j ≠ 1 ∨ c.n ≠ 9) :
@@ -189,8 +188,8 @@ theorem powLay_of (hc : BaseCfgOk c) {jm : Nat} (hjm : jm ∉ [ACC, PT, TMP])
     · exact sl_apart c hi.1
     · exact sl_apart c hi.2.1
     · exact sl_apart c hi.2.2
-  refine ⟨sl_le c h7 (by decide), sl_le c h7 (by decide), sl_le c h7 hb45, sl_le c h7 ho45,
-    Nat.le_trans (Nat.add_le_add_left hnb.2 _) (bitsAt_le c h7 hj), ⟨hnb.1, show nb < 2 ^ 16 by omega_using [hnb, h7]⟩,
+  refine ⟨sl_leN size c h7 (by decide), sl_leN size c h7 (by decide), sl_leN size c h7 hb45, sl_leN size c h7 ho45,
+    Nat.le_trans (Nat.add_le_add_left hnb.2 _) (bitsAt_leN size c h7 hj), ⟨hnb.1, show nb < 2 ^ 16 by omega_using [hnb, h7]⟩,
     sl_apart c (by decide), sl_apart c (by decide), sl_apart c (by decide), sl_apart c (Ne.symm ho),
     hw base hb, ?_,
     hw jm hjm⟩
@@ -235,15 +234,14 @@ open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Wei
 
 theorem setupSaved_lt : ∀ rd ∈ Cfg.saved, rd.2 + 8 ≤ 48 := by decide
 
-theorem setupSaves_ok {s : State} {base : Addr} (hb : s.gpr .r8 = base)
-    (hw : Begins s.wr base size) :
+theorem setupSaves_ok {size : Nat} {s : State} {base : Addr} (hb : s.gpr .r8 = base)
+    (hw : Begins s.wr base size) (h48 : 48 ≤ size) :
     WP isa (.block (Spill.saveCode .r8 Cfg.saved)) s fun s' =>
       s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Outside base 0 48 s.mem s'.mem ∧
       Spill.Saved s'.mem base s.gpr Cfg.saved := by
   refine WP.mono (Spill.save_ok .r8 Cfg.saved s fun p hp => ?_) fun s' ⟨hg, hrd, hwr, hm⟩ =>
     ⟨hg, hrd, hwr, ?_, ?_⟩
   · have := setupSaved_lt p hp
-    have hsz : size = 6784 := rfl
     rw [hb]; exact hw.inRegions (Offset.contains_base base (by omega_arith) (by omega_arith))
   · rw [hm, hb]
     intro x hx
@@ -278,22 +276,22 @@ theorem setupOut_ok (s : State) :
 
 /-- The `len` bytes at `p` (readable, outside the working space, and so
 unchanged since `s`) to slot `i`. -/
-theorem setupLoad_ok {c : Cfg} (hc : BaseCfgOk c) {s t : State} {base p : Addr} {src : Reg} {i : Nat}
+theorem setupLoad_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s t : State} {base p : Addr} {src : Reg} {i : Nat}
     (hs : Scr t base size) (hsrc : src ≠ .rax) (hi : i < 45) (hp : t.gpr src = p)
     (hin : ∀ e, e + 8 ≤ c.C.len → InRegions (t.rd ++ t.wr) (p + BitVec.ofNat 64 e) 8)
     (hd : Region.Disjoint ⟨p, c.C.len⟩ ⟨base, size⟩) (ho : Outside base 0 size s.mem t.mem) :
     WP isa (.block (loadBytes c.C.len c.n (c.sl i) src)) t fun t' =>
       wordsVal t'.mem base (c.sl i) c.n = ofBytes (Spec.Ecdsa.bytesAt s.mem p c.C.len) ∧
       KeepRegs [.rax] t t' ∧ Outside base (c.sl i) (8 * c.n) t.mem t'.mem := by
-  obtain hl := sl_le c hc.n10 hi
+  obtain hl := sl_leN size c hc.n10 hi
   have h7 := hc.n10
   have := hc.len8; have := hc.len_lo; have := hc.len_hi
-  have hsz : size = 6784 := rfl
+  have hsz := Fits.bounds (c := c) (size := size)
   refine WP.mono (loadBytes_ok hs hsrc hl hc.len8 hc.len_lo hc.len_hi (by rw [hp]; exact hin)
     (by rw [hp]; exact hd.sub_right (Offset.sub_base base hl))) fun t' ⟨e, k, O⟩ => ⟨?_, k, O⟩
   obtain hb : Spec.Ecdsa.bytesAt t.mem p c.C.len = Spec.Ecdsa.bytesAt s.mem p c.C.len :=
     List.map_congr_left fun j hj =>
-      keep_of_disjoint' ho hd (by decide) (List.mem_range.mp hj) (by omega_arith)
+      keep_of_disjoint' ho hd (by omega_arith) (List.mem_range.mp hj) (by omega_arith)
   rw [e, hp, hb]
 
 /-- Which slot `setupWith hs` may shift: none, `d`'s or the hash's. -/
@@ -301,7 +299,7 @@ def ShiftOk (hs : Option Nat) : Prop := hs = none ∨ hs = some D ∨ hs = some 
 
 /-- The shift of slot `hs`, if any, by the bits of a hash that are not
 `e`'s: only the slots of `d` and the hash change. -/
-theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
+theorem setupShift_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {t : State}
     {base : Addr} (hs' : Scr t base size) :
     WP isa (.block (c.shiftCode hs)) t fun t' =>
       wordsVal t'.mem base (c.sl D) c.n = wordsVal t.mem base (c.sl D) c.n >>> shAt c hs D ∧
@@ -309,8 +307,8 @@ theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : Shif
       KeepRegs [.rax, .rdx] t t' ∧ Outside base (c.sl D) (16 * c.n) t.mem t'.mem := by
   have hn := hs'.nowrap
   have h7 := hc.n10
-  obtain hDl := sl_le c h7 (i := D) (by decide)
-  obtain hEl := sl_le c h7 (i := E) (by decide)
+  obtain hDl := sl_leN size c h7 (i := D) (by decide)
+  obtain hEl := sl_leN size c h7 (i := E) (by decide)
   obtain hDE : c.sl E = c.sl D + 8 * c.n := by simp (disch := sl_ne) only [sl_eq]; show _ = _ + 8 * c.n; simp only [D, E]; omega_arith
   obtain nil : WP isa (.block ([] : List Instr)) t fun t' =>
       wordsVal t'.mem base (c.sl D) c.n = wordsVal t.mem base (c.sl D) c.n >>> 0 ∧
@@ -340,7 +338,7 @@ theorem setupShift_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : Shif
 
 /-- The constants of `l`, apart slots below `17`, each in its slot; only their
 slots change. -/
-theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
+theorem setupConsts_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} : ∀ (l : List (Nat × Nat)) {t : State},
     Scr t base size → (∀ ix ∈ l, ix.1 < 17 ∧ ix.2 < 2 ^ (64 * c.n)) → (l.map Prod.fst).Nodup →
     WP isa (.block (l.flatMap (fun (i, x) => setConst c.n (c.sl i) x))) t fun t' =>
       (∀ ix ∈ l, wordsVal t'.mem base (c.sl ix.1) c.n = ix.2) ∧ KeepRegs [.rax] t t' ∧
@@ -350,8 +348,8 @@ theorem setupConsts_ok {c : Cfg} (hc : BaseCfgOk c) {base : Addr} : ∀ (l : Lis
   | (i, x) :: l, t, hs, hb, hnd => by
     rw [List.flatMap_cons, WP.block_append_iff]
     obtain hi := hb (i, x) List.mem_cons_self
-    obtain hl := sl_le c hc.n10 (i := i) (by omega_arith)
-    have hsz : size = 6784 := rfl
+    obtain hl := sl_leN size c hc.n10 (i := i) (by omega_arith)
+    have hsz := Fits.bounds (c := c) (size := size)
     refine WP.mono (setConst_ok hs hl hi.2) fun t₁ ⟨e₁, k₁, O₁⟩ => ?_
     obtain hs₁ := hs.of_keepRegs k₁ (by decide)
     rw [List.map_cons, List.nodup_cons] at hnd
@@ -411,11 +409,11 @@ theorem consts_bounds {c : Cfg} (hc : BaseCfgOk c) :
 
 /-! ## The flag -/
 
-theorem setupFlag_ok {c : Cfg} (hc : BaseCfgOk c) {t : State} {base : Addr} (hs : Scr t base size) :
+theorem setupFlag_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {t : State} {base : Addr} (hs : Scr t base size) :
     WP isa (.block (setConst 1 (c.sl FLAG) (2 ^ 64 - 1))) t fun t' =>
       word t'.mem base (c.sl FLAG) = BitVec.allOnes 64 ∧ KeepRegs [.rax] t t' ∧
       Outside base (c.sl FLAG) (8 * 1) t.mem t'.mem := by
-  obtain hl := sl_le c hc.n10 (i := FLAG) (by decide)
+  obtain hl := sl_leN size c hc.n10 (i := FLAG) (by decide)
   have := hc.n0
   refine WP.mono (setConst_ok hs (by omega_arith) (by decide)) fun t' ⟨e, k, O⟩ => ⟨?_, k, O⟩
   obtain e' : (word t'.mem base (c.sl FLAG)).toNat = 2 ^ 64 - 1 := by
@@ -434,14 +432,15 @@ theorem setup_eq (c : Cfg) : c.setup = Spill.saveCode .r8 Cfg.saved ++
   simp only [Cfg.setup, List.append_assoc]; rfl
 
 /-- The setup, which shifts nothing. -/
-private theorem setupNone_ok {c : Cfg} (hc : BaseCfgOk c) {s : State}
-    (hp : SetupPre c s) : WP isa (.block c.setup) s (SetupPost c none s (s.gpr .r8)) := by
+private theorem setupNone_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {s : State}
+    (hp : SetupPreN size c s) : WP isa (.block c.setup) s (SetupPostN size c none s (s.gpr .r8)) := by
   have h7 := hc.n10
   have h0 := hc.n0
-  have hsz : size = 6784 := rfl
+  have hsz := Fits.bounds (c := c) (size := size)
+  have hsl := Fits.slots (size := size) h7
   have hw : Begins s.wr (s.gpr .r8) size := hp.wr
   rw [setup_eq c, WP.block_append_iff]
-  refine WP.mono (setupSaves_ok rfl hw) fun s₁ ⟨g₁, rd₁, wr₁, O₁, sv₁⟩ => ?_
+  refine WP.mono (setupSaves_ok rfl hw (by omega_arith)) fun s₁ ⟨g₁, rd₁, wr₁, O₁, sv₁⟩ => ?_
   rw [WP.block_append_iff]
   refine WP.mono (setupMovs_ok s₁) fun s₂ ⟨r14₂, rdi₂, k₂, m₂⟩ => ?_
   obtain hs₂ : Scr s₂ (s.gpr .r8) size :=
@@ -526,7 +525,7 @@ private theorem setupNone_ok {c : Cfg} (hc : BaseCfgOk c) {s : State}
     rw [m', O'.wordsVal (by omega_arith) (by omega_arith), O₆.wordsVal (by omega_arith) (by omega_arith), e₅]
     rfl
   · have := sl_lt c (consts_bounds hc ix hix).1 (.inl (consts_ne_tmp c ix hix))
-    have := sl_le c hc.n10 (i := 17) (by decide)
+    have := sl_leN size c hc.n10 (i := 17) (by decide)
     show wordsVal s'.mem _ _ _ = _
     rw [m', O'.wordsVal (by omega_arith) (by omega_arith), e₆ ix hix]
   · rw [m']; exact f₇
@@ -545,14 +544,15 @@ private theorem keepsX_shiftCode (c : Cfg) (hs : Option Nat) : keepsXCode .xmm10
   · cases hi
 
 /-- The setup, with the slot `hs` shifted. -/
-theorem setup_ok {c : Cfg} (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
-    (hp : SetupPre c s) : WP isa (c.setupWith hs) s (SetupPost c hs s (s.gpr .r8)) := by
+theorem setup_ok {c : Cfg} {size : Nat} [Fits c size] (hc : BaseCfgOk c) {hs : Option Nat} (hhs : ShiftOk hs) {s : State}
+    (hp : SetupPreN size c s) : WP isa (c.setupWith hs) s (SetupPostN size c hs s (s.gpr .r8)) := by
   cases hs with
   | none => exact setupNone_ok hc hp
   | some i =>
     refine WP.seq (WP.mono (setupNone_ok hc hp) fun u P => ?_)
     have h7 := hc.n10
-    have hsz : size = 6784 := rfl
+    have hsz := Fits.bounds (c := c) (size := size)
+    have hsl := Fits.slots (size := size) h7
     have hK : c.sl K = 64 + 8 * c.n * 31 := sl_eq c K
     have hD : c.sl D = 64 + 8 * c.n * 32 := sl_eq c D
     have hF : c.sl FLAG = 64 + 8 * c.n * 44 := sl_eq c FLAG
@@ -664,11 +664,11 @@ theorem fixed_apart {W : List (Nat × Nat)} (hW : FixedOk c W) {i : Nat} (hi : i
     · have := Nat.mul_le_mul_left (8 * c.n) (show TMP + 1 ≤ i from h); rw [Nat.mul_add, Nat.mul_one] at this; omega
   · exact Or.inl (Nat.le_trans (sl_lt c hi) h)
 
-theorem Fixed.unch {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed c base g m)
+theorem Fixed.unch {size : Nat} [Fits c size] {base : Addr} {g : Reg → BitVec 64} {m m' : Mem} (h : Fixed c base g m)
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {W : List (Nat × Nat)} (hW : FixedOk c W)
     (hu : Unch base W m m') : Fixed c base g m' := by
   have e : ∀ i, i < 12 → i ≠ TMP → wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n :=
-    fun i hi hit => hu.wordsVal (fixed_apart hW hi hit) (by have := sl_le c h7 (i := i) (by omega_using [hi]); omega_using [hn, this])
+    fun i hi hit => hu.wordsVal (fixed_apart hW hi hit) (by have := sl_leN size c h7 (i := i) (by omega_using [hi]); omega_using [hn, this])
   refine ⟨(e MP (by decide) (by decide)).trans h.mp, (e MN (by decide) (by decide)).trans h.mn,
     (e ZERO (by decide) (by decide)).trans h.zero, (e ONE (by decide) (by decide)).trans h.one,
     (e ONEP (by decide) (by decide)).trans h.onep, (e AP (by decide) (by decide)).trans h.ap,
@@ -708,18 +708,18 @@ theorem apart_append {W W' : List (Nat × Nat)} {x k : Nat}
   fun w hw => (List.mem_append.mp hw).elim (h w) (h' w)
 
 /-- A number in a slot apart from what changed. -/
-theorem sv_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch base W m m')
+theorem sv_unch {size : Nat} [Fits c size] {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch base W m m')
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {i : Nat} (hi : i < 45)
     (hW : ∀ w ∈ W, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i) :
     wordsVal m' base (c.sl i) c.n = wordsVal m base (c.sl i) c.n :=
-  hu.wordsVal hW (by have := sl_le c h7 hi; omega_using [hn, this])
+  hu.wordsVal hW (by have := sl_leN size c h7 hi; omega_using [hn, this])
 
 /-- A byte of table `j` apart from what changed. -/
-theorem tbl_unch {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch base W m m')
+theorem tbl_unch {size : Nat} [Fits c size] {base : Addr} {W : List (Nat × Nat)} {m m' : Mem} (hu : Unch base W m m')
     (h7 : c.n < 10) (hn : base.toNat + size ≤ 2 ^ 64) {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n)
     (hW : ∀ w ∈ W, bitsAt c.n j + t + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n j + t) :
     m' (off base (bitsAt c.n j + t)) = m (off base (bitsAt c.n j + t)) :=
-  hu.byte hW (by have := bitsAt_le c h7 hj; omega_using [hn, ht, this])
+  hu.byte hW (by have := bitsAt_leN size c h7 hj; omega_using [hn, ht, this])
 
 theorem tbl_apart_slW {l : List Nat} (hl : ∀ i ∈ l, i < 45) (j t : Nat) (ht : t < 64 * c.n)
     (hT : TMP ∉ l ∨ j ≠ 1 ∨ c.n ≠ 9 := by
@@ -755,26 +755,24 @@ theorem tbl_apart_tbl {j j' t : Nat} (hjj : j ≠ j') (ht : t < 64 * c.n) :
     omega_using [this]
 
 /-- The moduli, from their slots. -/
-theorem modP_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
+theorem modP_of {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
     ModOkW c.MP' size c.C.p m base :=
-  ⟨hc.n0, sl_le c hc.n10 (by decide), sl_le c hc.n10 (by decide), sl_apart c (by decide), h,
+  ⟨hc.n0, sl_leN size c hc.n10 (by decide), sl_leN size c hc.n10 (by decide), sl_apart c (by decide), h,
     hc.minv_p, hc.red_p⟩
 
 /-- `modP_of`, for code that has `wide` bytes. -/
 theorem modPW_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MP) c.n = c.C.p) :
     ModOkW c.MP' wide c.C.p m base :=
-  have h := modP_of hc h
-  ⟨h.n0, Nat.le_trans h.mo (by decide), Nat.le_trans h.tmp (by decide), h.sep, h.val, h.inv, h.red⟩
+  modP_of hc h
 
-theorem modN_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MN) c.n = c.C.n) :
+theorem modN_of {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MN) c.n = c.C.n) :
     ModOkW c.MN' size c.C.n m base :=
-  ⟨hc.n0, sl_le c hc.n10 (by decide), sl_le c hc.n10 (by decide), sl_apart c (by decide), h,
+  ⟨hc.n0, sl_leN size c hc.n10 (by decide), sl_leN size c hc.n10 (by decide), sl_apart c (by decide), h,
     hc.minv_n, hc.red_n⟩
 
 /-- `modN_of`, for code that has `wide` bytes. -/
 theorem modNW_of (hc : BaseCfgOk c) {base : Addr} {m : Mem} (h : wordsVal m base (c.sl MN) c.n = c.C.n) :
     ModOkW c.MN' wide c.C.n m base :=
-  have h := modN_of hc h
-  ⟨h.n0, Nat.le_trans h.mo (by decide), Nat.le_trans h.tmp (by decide), h.sep, h.val, h.inv, h.red⟩
+  modN_of hc h
 
 end VG.Proof.Ecdsa.X86_64

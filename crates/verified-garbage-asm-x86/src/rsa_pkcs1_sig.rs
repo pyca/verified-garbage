@@ -34,7 +34,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJMD3///2BCQAi4QkdAgAADuEJFgIAAA="
+        r#".base64 "U1NWV42kJMD3///2BCQAi4QkdAgAADuEJFgIAAA="
 jne 20f
 .base64 "ieCDwECJBCSLhCRYCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRcCAAAiUQkEIuEJGAIAACJRCQUi4QkcAgAAIlEJBiLhCRYCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -55,7 +55,7 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3///2BCQA8w9/hCSACAAA8w9/hCSQCAAA8w9/hCSgCAAAiYwksAgAAInhgcGACAAA"
+.base64 "jaQkQAgAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQkTPf///YEJADzD3+EJIAIAADzD3+EJJAIAADzD3+EJKAIAACJjCSwCAAAieGBwYAIAAA="
 25:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 25b
@@ -98,7 +98,7 @@ jne 25b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJMD3///2BCQAi4QkdAgAADuEJGAIAAA="
+        r#".base64 "U1NWV42kJMD3///2BCQAi4QkdAgAADuEJGAIAAA="
 jne 20f
 .base64 "ieCDwECJBCSLhCRgCAAAiUQkBIuEJIAIAACJRCQIi4QkhAgAAIlEJAyLhCRkCAAAiUQkEIuEJGgIAACJRCQUi4QkcAgAAIlEJBiLhCRgCAAAiUQkHIuEJHgIAACJRCQgi4QkfAgAAIlEJCQ="
 call {vg_rsa_public_precomputed_checked}
@@ -129,7 +129,7 @@ jmp 21f
 .base64 "iAaDxgGD6QE="
 jne 27b
 21:
-.base64 "jaQkQAgAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJEz3///2BCQA8w9/hCSACAAA8w9/hCSQCAAA8w9/hCSgCAAAiYwksAgAAInhgcGACAAA"
+.base64 "jaQkQAgAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQkTPf///YEJADzD3+EJIAIAADzD3+EJJAIAADzD3+EJKAIAACJjCSwCAAAieGBwYAIAAA="
 28:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 28b
@@ -175,7 +175,7 @@ jne 28b
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLhCSUBAAA"
+        r#".base64 "U1NWV42kJKD7///2BCQAieeDx2CLjCSABAAAi5QkjAQAAIu0JJAEAACLhCSUBAAA"
 call {vg_rsa_pkcs1_encode}
 .base64 "g/gA"
 je 20f
@@ -193,7 +193,7 @@ jmp 21f
 .base64 "iAaDxgGD6QE="
 jne 23b
 21:
-.base64 "jaQkYAQAAIs8JItsJAiLdCQEW1tbW2YP78C5AAAAAI2kJBDw///2BCQA8w9/hCTADwAA8w9/hCTQDwAA8w9/hCTgDwAAieGBwcAPAAA="
+.base64 "jaQkYAQAAIs8JIt0JARbW1tbZg/vwLkAAAAAjaQkEPD///YEJADzD3+EJMAPAADzD3+EJNAPAADzD3+EJOAPAACJ4YHBwA8AAA=="
 24:
 .base64 "g+lA8w9/AfMPf0EQ8w9/QSDzD39BMDnh"
 jne 24b

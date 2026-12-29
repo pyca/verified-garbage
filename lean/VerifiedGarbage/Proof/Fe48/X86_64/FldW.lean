@@ -1,7 +1,6 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
-public import VerifiedGarbage.Proof.Fe48.X86_64.LimbLoopN
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521K
 
 -- separate module: the framework of P-521's comb, whose limbs are of two widths, apart from P-384's
@@ -11,7 +10,7 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P521K
 
 `FldS.lean`'s elements have every limb within `[-lo U, hi U]`; P-521's limbs are of 48 and 47 bits, so that a bound in
 one unit for all would lose a factor of two on the narrower ones. Here limb `j` is within `[-lo U j, hi U j]`
-(`HdW`): the linear blocks are `FldS.lean`'s (`linChkS`, the same checks), and what they do is proved again with these
+(`HdW`, `FldMv.lean`): the linear blocks are `FldS.lean`'s (`linChkS`, the same checks), and what they do is proved again with these
 bounds (`lin_okW`).
 -/
 
@@ -27,15 +26,6 @@ open VG.Proof.Bignum.X86_64.Ifma (qv)
 section
 variable {m : Nat} [NeZero m]
 
-
-/-- The place and lane of an element hold the limbs of `x`, within its bounds. -/
-structure HdW (U : Nat → Nat) (al n : Nat) (s : State) (a : EntS) (x : Fin m) : Prop where
-  bd : ∀ j < n, -(a.lo * U j) ≤ pl al s (a.b + j) a.k ∧ pl al s (a.b + j) a.k ≤ a.hi * U j
-  val : ofI m (numL (fun j => pl al s (a.b + j) a.k) n) = x
-
-/-- The elements `K` are the field elements `x 0`, `x 1`, …. -/
-def HoldsW (U : Nat → Nat) (al n : Nat) (s : State) (K : List EntS) (x : Nat → Fin m) : Prop :=
-  ∀ i < K.length, HdW U al n s (K.getD i .zero) (x i)
 
 /-- What a linear block does to the field elements known. -/
 theorem lin_okW_of {m : Nat} [NeZero m] {P : Par} {U : Nat → Nat} {n X : Nat} (hX : ∀ j < n, X * U j < 2 ^ 63) {K : List EntS} {x : Nat → Fin m} {outs : List Out}
@@ -55,37 +45,7 @@ theorem lin_okW_of {m : Nat} [NeZero m] {P : Par} {U : Nat → Nat} {n X : Nat} 
       have b := evIS_bound (K := K) (g := fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) (l := o.l) (U j)
         fun t ht => (hH t.i (a3 t ht).1).bd j hj
       have c := a4 j hj
-      have r : R64 ((leafP P.al (o.b + j)).eval s o.k) (evI (fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) o.l) := by
-        have ng := negL_ok P.al s₀ (K := entsS K) j (l := o.l) fun t ht => (a3 t ht).2
-        simp only [entsS_getD, EntS.ent] at ng
-        have fin {f : LF} {u : BitVec 64} (hu : R64 u (ev (valP P.al s₀) f)) (hf : allM (2 ^ 64) (LF.add f (negL (entsS K) j o.l)) = true) :
-            R64 u (evI (fun i => pl P.al s₀ ((K.getD i .zero).b + j) (K.getD i .zero).k) o.l) := by
-          have := allM_ok (v := valP P.al s₀) hf
-          rw [ev_add] at this
-          refine r64_dvd hu (dvd_eq (Int.dvd_sub (show (2 ^ 64 : Int) ∣ _ from this) ng) (by omega))
-        unfold limbOk at c
-        cases hb : Nat.blt (Nat.add o.b j) 32 with
-        | true =>
-          have hb' := Nat.blt_eq.mp hb
-          rw [place_ok (p := o.b + j) hs hc.small hal a1 (Or.inl hb'), show Nat.blt (o.b + j) 32 = true from hb]
-          rw [hb] at c
-          have c : (Option.rec false (fun f => allM (2 ^ 64) (LF.add f (negL (entsS K) j o.l))) (t.get (o.b + j) fun v => linT P.al v o.k) : Bool) = true := c
-          rw [SymRun.Tree.get_eq 5 h2 (k := o.b + j) hb'] at c
-          cases hf : linT P.al (σ.reg (o.b + j)) o.k with
-          | none => rw [hf] at c; cases c
-          | some f => rw [hf] at c; exact fin (linT_ok hal s₀ _ a1 hf) c
-        | false =>
-          rw [hb] at c
-          cases hw : Nat.ble (Nat.add (Nat.add P.al (Nat.mul 32 (Nat.sub (Nat.add o.b j) 32))) 32) P.win with
-          | false => rw [hw] at c; cases c
-          | true =>
-            rw [place_ok (p := o.b + j) hs hc.small hal a1 (Or.inr (Nat.ble_eq.mp hw)), show Nat.blt (o.b + j) 32 = false from hb]
-            rw [hw] at c
-            have c : (Option.rec false (fun f => allM (2 ^ 64) (LF.add f (negL (entsS K) j o.l)))
-                (linT P.al (look σ.st (Nat.add P.al (Nat.mul 32 (Nat.sub (Nat.add o.b j) 32)))) o.k) : Bool) = true := c
-            cases hf : linT P.al (look σ.st (Nat.add P.al (Nat.mul 32 (Nat.sub (Nat.add o.b j) 32)))) o.k with
-            | none => rw [hf] at c; cases c
-            | some f => rw [hf] at c; exact fin (linT_ok hal s₀ _ a1 hf) c
+      have r := limb_r64 (j := j) hal hc.small hs h2 a1 (fun t ht => by have := (a3 t ht).2; rwa [entsS_getD] at this) c
       have l := Int.mul_le_mul_of_nonneg_right a2 (Int.natCast_nonneg (U j))
       have l' := Int.mul_le_mul_of_nonneg_right a2' (Int.natCast_nonneg (U j))
       have hX' : ((X * U j : Nat) : Int) < 2 ^ 63 := by exact_mod_cast hX j hj
@@ -510,8 +470,6 @@ def PK.sq : PK → Bool
   | .car => true
   | .mul .. => false
 
-def PK.c (k : PK) : Nat := cOf k.sq
-
 def PK.ya (Ya Yc : Int) : PK → Int
   | .car => Yc
   | .mul ca _ => if ca then Yc else Ya
@@ -560,23 +518,13 @@ def BlkW.prog (car : Prog isa) (ml : Bool → Bool → Prog isa) : BlkW → Prog
   | .prod k a b o => prodCW car ml k a b o
   | .sum _ a b d mid => sumCW a b d mid
 
-/-- A product's factors into place 0 (and 11), the other elements where they are. -/
-def ldOutsW (c : Nat) (K : List EntS) : List Out :=
-  cpOuts (fun i => if i < c then (if i < 4 then 0 else 11, i % 4) else ((K.getD i .zero).b, (K.getD i .zero).k)) (max c K.length)
-
-/-- The loads, rebased. -/
-def ldRW (s : Bool) (a b : Nat) : List Instr :=
-  ldA11.map (rbI (a : Int)) ++ (if s then [] else ldB11.map (rbI (b : Int)))
-
-/-- The elements after a product's loads. -/
-def prodK1W (k : PK) (a : Nat) (K : List EntS) : List EntS := if a = 0 then K else outKS K (ldOutsW k.c K)
-
-/-- The elements after a product. -/
-def prodK2W (Yo : Int) (k : PK) (a : Nat) (K : List EntS) : List EntS := oneW Yo ++ (prodK1W k a K).drop k.c
-
 def BlkW.ents (Yo : Int) (K : List EntS) : BlkW → List EntS
   | .lin o .. | .loop o .. | .sum o .. => outKS K o
-  | .prod k a _ o => if o = 0 then prodK2W Yo k a K else outKS (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K))
+  | .prod k _ _ o => prodE Yo k.sq o K
+
+/-- A block of linear combinations, a loop over the limbs. -/
+def lpW (o : List Out) (ins : List Nat) (outs : List VG.Impl.Fe48.X86_64.Lanes.OutV) : BlkW :=
+  .loop o (VG.Impl.Fe48.X86_64.LanesK.loopM6 0 0 0 ins outs) (VG.Impl.Fe48.X86_64.LanesK.loopM7 0 0 0 ins outs) (VG.Impl.Fe48.X86_64.LanesK.loopBody 0 0 0 ins outs)
 
 /-- What a block computes, as `Pts.lean`'s blocks. -/
 def BlkW.blks : BlkW → List Blk
@@ -586,10 +534,8 @@ def BlkW.blks : BlkW → List Blk
 /-- The checks of a block. -/
 def BlkW.Ok (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat × Nat)) (K : List EntS) : BlkW → Prop
   | .lin o m6 m7 is => linChkSK P (kmL m6 m7) 11 X K o is = some ()
-  | .loop o m6 m7 body => body.all (safeI .r11) = true ∧ linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body) = some ()
-  | .prod k a b o => (a ≠ 0 → linChkS P 11 X K (ldOutsW k.c K) (ldRW k.sq a b) = some ()) ∧
-      ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K) ∧
-      (o ≠ 0 → linChkS P 11 X (prodK2W Yo k a K) (stOuts (o / 32 + 32) (prodK2W Yo k a K)) (stR11.map (rbI (o : Int))) = some ())
+  | .loop o m6 m7 body => body.all (safeI .r11) = true ∧ loopChk P (kmL m6 m7) 11 X K o body = some ()
+  | .prod k a b o => prodF P 11 11 (k.ya Ya Yc) (k.yb Yb Yc) 0 Yo zs k.sq a b o K (fun _ => true) = true
   | .sum o a b d mid => mid.all (safeI .rdi) = true ∧ linChkS P 11 X K o (sumRW a b d mid) = some ()
 
 def seqCW (car : Prog isa) (ml : Bool → Bool → Prog isa) : List BlkW → Prog isa
@@ -616,9 +562,8 @@ noncomputable def BlkW.okF (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (N
     (k : List EntS → Bool) : Bool :=
   BlkW.rec (fun o m6 m7 is => Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o is))
     (fun o m6 m7 body => bif body.all (safeI .r11) then
-      Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body)) else false)
-    (fun j a b o => prodF P 11 X j.c 11 (oneW Yo) (fun K => decide (ArgsW P.al 11 11 (j.ya Ya Yc) (j.yb Yb Yc) zs j.c K)) a o (ldRW j.sq a b)
-      (stR11.map (rbI (o : Int))) K k)
+      Option.rec false (fun _ => outF K o k) (loopChk P (kmL m6 m7) 11 X K o body) else false)
+    (fun j a b o => prodF P 11 11 (j.ya Ya Yc) (j.yb Yb Yc) 0 Yo zs j.sq a b o K k)
     (fun o a b d mid => bif mid.all (safeI .rdi) then
       Option.rec false (fun _ => outF K o k) (linChkS P 11 X K o (sumRW a b d mid)) else false) b
 
@@ -629,13 +574,15 @@ theorem BlkW.okF_iff {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × 
     rw [outF_eq]; exact okF_lin
   | .loop o m6 m7 body => by
     show (bif body.all (safeI .r11) then
-      (Option.rec false (fun _ => outF K o k) (linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body)) : Bool) else false) = true ↔ _
+      (Option.rec false (fun _ => outF K o k) (loopChk P (kmL m6 m7) 11 X K o body) : Bool) else false) = true ↔ _
     rw [outF_eq]
     refine ⟨fun h => ?_, fun h => ?_⟩
     · obtain ⟨h₁, h₂⟩ := bif_true h
       exact ⟨⟨h₁, (okF_lin.1 h₂).1⟩, (okF_lin.1 h₂).2⟩
     · rw [h.1.1]; exact okF_lin.2 ⟨h.1.2, h.2⟩
-  | .prod .. => (prodF_iff rfl rfl).trans (and_congr_left' (and_congr_right' (and_congr_left' decide_eq_true_iff)))
+  | .prod j a b o => by
+    show prodF P 11 11 _ _ 0 Yo zs j.sq a b o K k = true ↔ _
+    rw [prodF_eq, Bool.and_eq_true]; exact Iff.rfl
   | .sum o a b d mid => by
     show (bif mid.all (safeI .rdi) then
       (Option.rec false (fun _ => outF K o k) (linChkS P 11 X K o (sumRW a b d mid)) : Bool) else false) = true ↔ _
@@ -667,6 +614,9 @@ theorem seqX_append {m : Nat} [NeZero m] (x : Nat → Fin m) : ∀ (a b : List B
 theorem ldA11_safe : ldA11.all (safeI .r8) = true := by decide
 theorem ldB11_safe : ldB11.all (safeI .r9) = true := by decide
 theorem stR11_safe : stR11.all (safeI .rdx) = true := by decide
+theorem ldA11_chk : ldChk 0 11 ldA11 = some () := by decide +kernel
+theorem ldB11_chk : ldChk 11 11 ldB11 = some () := by decide +kernel
+theorem stR11_chk : stChk 11 stR11 = some () := by decide +kernel
 theorem stS11_safe : stS11.all (safeI .rdx) = true := by decide
 
 section
@@ -682,57 +632,6 @@ theorem HoldsW.lt {al n : Nat} {s u : State} {K : List EntS} {x : Nat → Fin m}
   · rw [← H.val]
     exact congrArg _ (congrArg (numL · n) (funext fun j => pl_lt hl _ _))
 
-/-- Copies do not change the elements' values. -/
-theorem HoldsW.cp {al n : Nat} {s : State} {K : List EntS} {x : Nat → Fin m} {f : Nat → Nat × Nat}
-    {len : Nat} (h : HoldsW U al n s (outKS K (cpOuts f len)) (outX x (cpOuts f len))) :
-    HoldsW U al n s (outKS K (cpOuts f len)) x :=
-  h.congr fun i hi => by
-    rw [outKS_length, cpOuts_length] at hi
-    exact cpOuts_val x f hi
-
-variable (hX : ∀ j < 11, X * U j < 2 ^ 63) (hal : P.al < 32)
-include hX hal
-
-/-- A product's loads. -/
-theorem ld_okW {s : Bool} {c a b : Nat} (hcs : c = cOf s) {s₁ : State} (hc : Ctx P s₁) {K : List EntS}
-    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₁ K x)
-    (hk : a ≠ 0 → linChkS P 11 X K (ldOutsW c K) (ldRW s a b) = some ())
-    (h8 : a ≠ 0 → s₁.gpr .r8 = s₁.gpr .rdi + BitVec.ofInt 64 (a : Int))
-    (h9 : a ≠ 0 → s = false → s₁.gpr .r9 = s₁.gpr .rdi + BitVec.ofInt 64 (b : Int)) :
-    WP isa (.block (if a = 0 then [] else ldA11 ++ (if s then [] else ldB11))) s₁ fun t =>
-      Vs P s₁ t ∧ Kp s₁ t ∧ HoldsW U P.al 11 t (if a = 0 then K else outKS K (ldOutsW c K)) x := by
-  subst hcs
-  by_cases ha : a = 0
-  · simp only [ha, ↓reduceIte]
-    exact WP.block_nil ⟨Vs.refl _ _, Kp.refl _, hH⟩
-  simp only [ha, ↓reduceIte]
-  have hw := lin_okW hX hal hc hH (hk ha)
-  have post : ∀ t, ((∃ σ, SRel P σ s₁ t) ∧ HoldsW U P.al 11 t (outKS K (ldOutsW (cOf s) K)) (outX x (ldOutsW (cOf s) K))) →
-      Kp s₁ t → Vs P s₁ t ∧ Kp s₁ t ∧ HoldsW U P.al 11 t (outKS K (ldOutsW (cOf s) K)) x :=
-    fun t ⟨⟨_, r⟩, H⟩ hp => ⟨r.vs hc.small, hp, HoldsW.cp H⟩
-  cases s
-  · simp only [ldRW, Bool.false_eq_true, ↓reduceIte] at hw ⊢
-    rw [WP.block_append_iff] at hw ⊢
-    refine WP.mono (block_rb_kp ldA11_safe (h8 ha) hw) fun t ⟨hw', hp⟩ => ?_
-    refine WP.mono (block_rb_kp ldB11_safe (by rw [hp.1]; exact h9 ha rfl) hw') fun t' ⟨hq, hp'⟩ =>
-      post t' hq (hp.trans hp')
-  · simp only [ldRW, ↓reduceIte, List.append_nil] at hw ⊢
-    exact WP.mono (block_rb_kp ldA11_safe (h8 ha) hw) fun t ⟨hq, hp⟩ => post t hq hp
-
-/-- A product's store. -/
-theorem stL_okW {o : Nat} {s₂ : State} (hc : Ctx P s₂) {K : List EntS}
-    {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₂ K x)
-    (hk : o ≠ 0 → linChkS P 11 X K (stOuts (o / 32 + 32) K) (stR11.map (rbI (o : Int))) = some ())
-    (hd : o ≠ 0 → s₂.gpr .rdx = s₂.gpr .rdi + BitVec.ofInt 64 (o : Int)) :
-    WP isa (.block (if o = 0 then [] else stR11)) s₂ fun t =>
-      Vs P s₂ t ∧ Kp s₂ t ∧ HoldsW U P.al 11 t (if o = 0 then K else outKS K (stOuts (o / 32 + 32) K)) x := by
-  by_cases ho : o = 0
-  · simp only [ho, ↓reduceIte]
-    exact WP.block_nil ⟨Vs.refl _ _, Kp.refl _, hH⟩
-  simp only [ho, ↓reduceIte]
-  exact WP.mono (block_rb_kp stR11_safe (hd ho) (lin_okW hX hal hc hH (hk ho))) fun t ⟨⟨⟨_, r⟩, H⟩, hp⟩ =>
-    ⟨r.vs hc.small, hp, HoldsW.cp H⟩
-
 end
 
 section
@@ -740,32 +639,39 @@ variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X
   {car : Prog isa} {ml : Bool → Bool → Prog isa}
 
 /-- A product's core. -/
-theorem core_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {k : PK} {a : Nat} {t : State} (hc : Ctx P t) {K : List EntS}
-    {x : Nat → Fin m} (hA : ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K))
-    (hH : HoldsW U P.al 11 t (prodK1W k a K) x) :
-    WP isa (k.code car ml) t fun u => Vs P t u ∧ HoldsW U P.al 11 u (prodK2W Yo k a K) (seqX x k.blks) := by
+theorem core_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {k : PK} {a b o : Nat} {t : State} (hc : Ctx P t) {K : List EntS}
+    {x : Nat → Fin m} (hA : ProdOk P 11 11 (k.ya Ya Yc) (k.yb Yb Yc) 0 zs k.sq a b o K) (hH : HoldsW U P.al 11 t (ldK 11 k.sq K) x) :
+    WP isa (k.code car ml) t fun u => Vs P t u ∧ HoldsW U P.al 11 u (fourW 0 Yo ++ K.drop (cOf k.sq)) (seqX x k.blks) := by
+  obtain ⟨a1, a2, a3⟩ := hA.args
+  have hA' : ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs (cOf k.sq) (ldK 11 k.sq K) := ⟨a1, a2, by rw [a3]; exact hA.slot⟩
+  rw [← a3]
   cases k with
   | car =>
-    refine WP.mono (h.car_ok hc hA hH) fun u ⟨v, H⟩ => ⟨v, H.congr fun i _ => ?_⟩
+    refine WP.mono (h.car_ok hc hA' hH) fun u ⟨v, H⟩ => ⟨v, H.congr fun i _ => ?_⟩
     show (if i < 4 then x i else x (i - 4 + 4)) = x i
     split <;> first | rfl | (congr 1; omega)
-  | mul ca cb => exact h.mul_ok ca cb hc hA hH
+  | mul ca cb => exact h.mul_ok ca cb hc hA' hH
 
 variable (hp : ParL P) (hX : ∀ j < 11, X * U j < 2 ^ 63) (hal : P.al < 32)
 include hp hX hal
 
+omit hX in
 /-- A carry or product through slots. -/
 theorem prodW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
     {x : Nat → Fin m} (hH : HoldsW U P.al 11 s₀ K x) {k : PK} {a b o : Nat} (hb : (BlkW.prod k a b o).Ok P Ya Yb Yc Yo X zs K) :
     WP isa (prodCW car ml k a b o) s₀ fun t => VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧
       HoldsW U P.al 11 t ((BlkW.prod k a b o).ents Yo K) (seqX x k.blks) := by
-  obtain ⟨hld, hA, hst⟩ := hb
+  have hA := prodF_ok hb
+  have ld {s₁ : State} (c₁ : Ctx P s₁) (H₁ : HoldsW U P.al 11 s₁ K x) (h8 : a ≠ 0 → s₁.gpr .r8 = s₁.gpr .rdi + BitVec.ofInt 64 (a : Int))
+      (h9 : a ≠ 0 → k.sq = false → s₁.gpr .r9 = s₁.gpr .rdi + BitVec.ofInt 64 (b : Int)) :=
+    prod_ld hA ldA11_safe ldB11_safe ldA11_chk ldB11_chk (by decide) (by decide) hal hp.cst c₁ H₁ h8 h9
   by_cases hz : a = 0 ∧ o = 0
   · obtain ⟨rfl, rfl⟩ := hz
     simp only [prodCW, and_self, ↓reduceIte]
-    refine WP.mono (core_okW (x := x) h hc hA (by simp only [prodK1W, ↓reduceIte]; exact hH)) fun t ⟨v, H⟩ => ?_
+    have H₁ := (WP.block_nil_iff.1 (ld hc hH (fun h => absurd rfl h) (fun h => absurd rfl h))).2.2
+    refine WP.mono (core_okW (x := x) h hc hA H₁) fun t ⟨v, H⟩ => ?_
     have V := v.vsL
-    exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, by simp only [BlkW.ents, ↓reduceIte]; exact H⟩
+    exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H⟩
   simp only [prodCW, hz, ↓reduceIte]
   refine WP.seq (WP.mono (leaL_ok _ (prodLeas_nodup k.sq a b o) (prodLeas_rdi k.sq a b o) s₀) fun s₁ ⟨hl, hk, hg, hpl⟩ => ?_)
   have v₁ : VsL P s₀ s₁ := Lt.vsL (VsL.refl _ _) hl
@@ -781,13 +687,13 @@ theorem prodW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (
       or_false, Bool.false_eq_true])
   have hd : o ≠ 0 → s₁.gpr .rdx = s₁.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho =>
     mem (p := (.rdx, o)) (by simp only [prodLeas, ho, ↓reduceIte, List.mem_append, List.mem_singleton, or_true])
-  refine WP.seq (WP.mono (ld_okW hX hal rfl c₁ (hH.lt hl) hld h8 h9) fun t ⟨vt, kt, Ht⟩ => ?_)
+  refine WP.seq (WP.mono (ld c₁ (hH.lt hl) h8 h9) fun t ⟨vt, kt, Ht⟩ => ?_)
   have ct := c₁.vs hp.cst vt
   refine WP.seq (WP.mono (core_okW (x := x) h ct hA Ht) fun t₂ ⟨v₂, H₂⟩ => ?_)
   have c₂ := ct.vs hp.cst v₂
   have hd' : o ≠ 0 → t₂.gpr .rdx = t₂.gpr .rdi + BitVec.ofInt 64 (o : Int) := fun ho => by
     rw [v₂.gpr, kt.1]; exact hd ho
-  refine WP.mono (stL_okW hX hal c₂ H₂ hst hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
+  refine WP.mono (prod_st hA stR11_safe stR11_chk (by decide) hal c₂ H₂ hd') fun t₃ ⟨v₃, _, H₃⟩ => ?_
   have V := v₁.trans (vt.trans (v₂.trans v₃)).vsL
   exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H₃⟩
 
@@ -833,7 +739,7 @@ theorem linW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : Li
 /-- A loop over the 11 limbs. -/
 theorem loopW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS} {x : Nat → Fin m}
     (hH : HoldsW U P.al 11 s₀ K x) {o : List Out} {m6 m7 : Nat} {body : List Instr} (hs : body.all (safeI .r11) = true)
-    (hb : linChkSK P (kmL m6 m7) 11 X K o (unrollN 11 body) = some ()) :
+    (hb : loopChk P (kmL m6 m7) 11 X K o body = some ()) :
     WP isa (.seq (.block (kpre m6 m7 ++ ([.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)] : List Instr))) (limbLoop body)) s₀ fun t =>
       VsL P s₀ t ∧ Ctx P t ∧ KOk kFix t ∧ HoldsW U P.al 11 t (outKS K o) (outX x o) := by
   refine WP.seq ?_
@@ -856,14 +762,9 @@ theorem loopW_ok {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : L
     (fun _ _ _ => by rw [← hu₂]; rfl)
   have c₂ := Ctx.vsL hp hc v₂
   have hk₂ : KOk (kmL m6 m7) u₂ := by rw [← hu₂]; exact hku
-  refine WP.mono (limbLoopN_ok (by decide) (by decide) hs h11 hcx (lin_okWK hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hb))
-    fun v ⟨t, ⟨⟨_, r⟩, Ht⟩, hgt, g', c, z, sg, of, hv, g11, gcx, gr⟩ => ?_
-  have vt := (r.vs c₂.small).vsL
-  have hl₃ : Lt t v := ⟨g', c, z, sg, of, t.kreg, hv, (gr .rdi (by decide) (by decide)).trans (congrFun hgt .rdi).symm⟩
-  have V : VsL P s₀ v := Lt.vsL (v₂.trans vt) hl₃
-    (fun r hr => by rw [hv]; exact (gr r (by rintro rfl; cases hr) (by rintro rfl; cases hr)).trans (congrFun hgt r).symm)
-    (fun _ _ _ => by rw [hv]; rfl)
-  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, Ht.lt hl₃⟩
+  refine WP.mono (loop_okW hp (by decide) (by decide) hX hal c₂ hk₂ ((hH.lt hl).lt hl₂) hs h11 hcx hb) fun v ⟨vt, H⟩ => ?_
+  have V := v₂.trans vt
+  exact ⟨V, Ctx.vsL hp hc V, KOk.vsL hk₀ V, H⟩
 
 /-- A block. -/
 theorem blkW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (hc : Ctx P s₀) (hk₀ : KOk kFix s₀) {K : List EntS}
@@ -872,7 +773,7 @@ theorem blkW_ok (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {s₀ : State} (h
   match b, hb with
   | .lin .., hb => linW_ok hp hX hal hc hk₀ hH hb
   | .loop .., hb => loopW_ok hp hX hal hc hk₀ hH hb.1 hb.2
-  | .prod .., hb => prodW_ok hp hX hal h hc hk₀ hH hb
+  | .prod .., hb => prodW_ok hp hal h hc hk₀ hH hb
   | .sum .., hb => sumW_ok hp hX hal hc hk₀ hH hb.1 hb.2
 
 theorem seq_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) : ∀ (l : List BlkW) {s₀ : State}, Ctx P s₀ → KOk kFix s₀ →
@@ -909,17 +810,6 @@ theorem numL_sub (f g : Nat → Int) (n : Nat) : numL (fun j => f j - g j) n = n
   unfold numL
   rw [show (fun j => f j - g j) = fun r => f r + -1 * g r from funext fun _ => by omega, h]
   omega
-
-/-- An element moved from `a` (in `s`) to `e` (in `u`), with bounds at least as wide. -/
-theorem hdW_mv {al n : Nat} {s u : State} {a e : EntS} {x : Fin m}
-    (h : ∀ j < n, pl al u (e.b + j) e.k = pl al s (a.b + j) a.k) (hhi : a.hi ≤ e.hi) (hlo : a.lo ≤ e.lo)
-    (H : HdW U al n s a x) : HdW U al n u e x := by
-  refine ⟨fun j hj => ?_, ?_⟩
-  · rw [h j hj]
-    obtain ⟨l, r⟩ := H.bd j hj
-    exact ⟨Int.le_trans (Int.neg_le_neg (Int.mul_le_mul_of_nonneg_right hlo (Int.natCast_nonneg _))) l,
-      Int.le_trans r (Int.mul_le_mul_of_nonneg_right hhi (Int.natCast_nonneg _))⟩
-  · rw [numL_cg h]; exact H.val
 
 theorem HdW.keepL {P : Par} {n : Nat} {zs : List (Nat × Nat)} {s₀ s : State} {a : EntS} {x : Fin m}
     (h : VsL { P with zs } s₀ s) (ha : Slot P.al n zs a.ent) (H : HdW U P.al n s₀ a x) : HdW U P.al n s a x := by

@@ -12,7 +12,8 @@ import VerifiedGarbage.Proof.Framework.EveryInstr
 Untrusted: everything here is checked by Lean. Each instruction of a class
 (the scalar arithmetic, loads and stores at `[xb, #off]` for a base register
 `xb`, loads at any other base, and the AdvSIMD arithmetic, permutations,
-multiplications and AES rounds) has a *footprint*: the registers, vector
+multiplications, table lookups, and AES and SHA-256 instructions, and loads from
+the tables of constants) has a *footprint*: the registers, vector
 registers and bytes (at offsets from `xb`) it may read and write, whether it
 reads or writes the flags (NZCV), and whether it reads memory anywhere (a load
 at another base, which is independent of code that writes no memory). Two instructions whose
@@ -90,6 +91,9 @@ def VOp.fp : VOp → Option Fp
   | .aesmc d n | .aesimc d n | .rev _ d n | .not d n | .dupE _ d n _ => some (vecFp (vbit n) (vbit d))
   | .cmeq _ d n m => some (vecFp (vbit n ||| vbit m) (vbit d))
   | .bsel _ d n m => some (vecFp (vbit d ||| vbit n ||| vbit m) (vbit d))
+  | .tbl d n m => some (vecFp (vbit n ||| vbit m) (vbit d))
+  | .sha256su0 d n => some (vecFp (vbit d ||| vbit n) (vbit d))
+  | .sha256h d n m | .sha256h2 d n m | .sha256su1 d n m => some (vecFp (vbit d ||| vbit n ||| vbit m) (vbit d))
   | _ => none
 
 /-- The footprint of an instruction of the class (memory at `[xb, #off]`), `none` for any other. -/
@@ -122,6 +126,8 @@ def fp (xb : Reg) : Instr → Option Fp
     else some ⟨gbit n, gbit t1 ||| gbit t2, 0, 0, false, false, 0, 0, true⟩
   | .stp t1 t2 n off =>
     if n = xb then some ⟨gbit xb ||| gbit t1 ||| gbit t2, 0, 0, 0, false, false, 0, range off 16, false⟩ else none
+  | .ldpq t1 t2 n _ => some ⟨gbit n, 0, 0, vbit t1 ||| vbit t2, false, false, 0, 0, true⟩
+  | .ldrqTbl t n _ _ _ => some ⟨gbit n, 0, 0, vbit t, false, false, 0, 0, false⟩
   | .vop op => VOp.fp op
   | _ => none
 
@@ -135,7 +141,7 @@ def blockFp (xb : Reg) : List Instr → Option Fp
 /-- The condition flags. -/
 abbrev _root_.VG.AArch64.State.flags (s : State) : Bool × Bool × Bool × Bool := (s.nf, s.zf, s.c, s.vf)
 
-/-- `s` and `t` agree on what `F` reads (and on the base `xb` and the regions). -/
+/-- `s` and `t` agree on what `F` reads (and on the base `xb`, the regions and the tables' addresses). -/
 structure Reads (xb : Reg) (F : Fp) (s t : State) : Prop where
   gpr : ∀ r : Reg, F.gr.testBit r.ctorIdx → s.gpr r = t.gpr r
   v : ∀ r : VReg, F.vr.testBit r.ctorIdx → s.v r = t.v r
@@ -145,6 +151,7 @@ structure Reads (xb : Reg) (F : Fp) (s t : State) : Prop where
   any : F.ma → s.mem = t.mem
   rd : s.rd = t.rd
   wr : s.wr = t.wr
+  syms : s.syms = t.syms
 
 /-- `s'` and `t'` agree on what `F` writes. -/
 structure Writes (xb : Reg) (F : Fp) (s' t' : State) : Prop where
@@ -333,6 +340,15 @@ theorem frame_stp {t1 t2 : Reg} {off : Nat} {s s' : State}
       exact f1.trans (Frame.store (fun o h1 h2 => by simp [testBit_range]; omega_using [h1, h2]) he') (congrFun g1 xb)
   · cases he
 
+theorem frame_ldpq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State} (he : exec (.ldpq t1 t2 n off) s = some s') :
+    Frame xb ⟨gbit n, 0, 0, vbit t1 ||| vbit t2, false, false, 0, 0, true⟩ s s' := by
+  simp only [reduceExec] at he
+  split at he
+  · obtain ⟨x₁, -, he⟩ := Option.bind_eq_some_iff.mp he
+    obtain ⟨x₂, -, rfl⟩ := Option.map_eq_some_iff.mp he
+    exact (Frame.setV t1 x₁ (by simp)).trans (Frame.setV t2 x₂ (by simp)) rfl
+  · cases he
+
 theorem VOp.frame {op : VOp} {F : Fp} (hf : VOp.fp op = some F) {s s' : State}
     (he : (op.eval s).map (fun (p : VReg × BitVec 128) => s.setV p.1 p.2) = some s') : Frame xb F s s' := by
   cases op <;> cases hf
@@ -356,6 +372,13 @@ theorem frame {i : Instr} {F : Fp} (hf : fp xb i = some F) {s s' : State} (he : 
     | (cases hf; done)
     | unfold_step fp at hf
   case vop op => exact VOp.frame hf he
+  case ldpq t1 t2 n off => cases hf; exact frame_ldpq he
+  case ldrqTbl t n off name ws =>
+    cases hf
+    simp only [reduceExec] at he
+    split at he
+    · simp only [Option.some.injEq] at he; subst he; exact Frame.setV _ _ (by simp)
+    · cases he
   case stp t1 t2 n off =>
     split at hf
     · rename_i hn; subst hn; cases hf; exact frame_stp he
@@ -430,6 +453,7 @@ theorem Reads.symm {F : Fp} {s t : State} (h : Reads xb F s t) : Reads xb F t s 
   any ha := (h.any ha).symm
   rd := h.rd.symm
   wr := h.wr.symm
+  syms := h.syms.symm
 
 theorem Writes.write {F : Fp} {s t : State} (sz : Size) (d : Reg) (v : BitVec sz.bits)
     (hF : ∀ r : Reg, F.gw.testBit r.ctorIdx → r = d) (hv : F.vw = 0) (hc : F.cw = false) (hm : F.mw = 0) :
@@ -1095,6 +1119,41 @@ theorem det_stp {t1 t2 n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.stp t1 t2 n o
     · cases he
   · cases hf
 
+theorem det_ldpq {t1 t2 : VReg} {n : Reg} {off : Nat} {F : Fp} (hf : fp xb (.ldpq t1 t2 n off) = some F) :
+    Det xb (.ldpq t1 t2 n off) F := by
+  intro s t h s' he
+  simp only [fp, Option.some.injEq] at hf
+  subst hf
+  have hn : s.gpr n = t.gpr n := h.gpr n (by simp)
+  have hl : ∀ a k, t.load a k = s.load a k := fun a k => by simp only [State.load, h.any rfl, h.rd, h.wr]
+  simp only [reduceExec, hl, hn] at he ⊢
+  split at he
+  · rename_i hc
+    rw [ite_eq_left hc]
+    obtain ⟨x₁, e₁, he⟩ := Option.bind_eq_some_iff.mp he
+    obtain ⟨x₂, e₂, rfl⟩ := Option.map_eq_some_iff.mp he
+    refine ⟨(t.setV t1 x₁).setV t2 x₂, by rw [e₁, Option.bind_some, e₂]; rfl, fun r hr => by simp at hr, fun r hr => ?_,
+      fun c => by simp at c, fun o ho => by simp at ho⟩
+    simp only [Nat.testBit_or, testBit_vbit, Bool.or_eq_true, decide_eq_true_eq] at hr
+    simp only [State.setV]
+    rcases hr with rfl | rfl <;> simp
+  · cases he
+
+theorem det_ldrqTbl {r : VReg} {n : Reg} {off : Nat} {name : String} {ws : List (BitVec 64)} {F : Fp}
+    (hf : fp xb (.ldrqTbl r n off name ws) = some F) : Det xb (.ldrqTbl r n off name ws) F := by
+  intro s t h s' he
+  simp only [fp, Option.some.injEq] at hf
+  subst hf
+  have hn : s.gpr n = t.gpr n := h.gpr n (by simp)
+  simp only [reduceExec, hn, h.syms] at he ⊢
+  split at he
+  · rename_i hc
+    rw [ite_eq_left hc]
+    simp only [Option.some.injEq] at he
+    subst he
+    exact ⟨_, rfl, Writes.setV (t := t) _ _ (fun r hr => only_vbit hr) rfl rfl rfl⟩
+  · cases he
+
 theorem det_rev32 {d n : Reg} {F : Fp} (hf : fp xb (.rev32 d n) = some F) : Det xb (.rev32 d n) F := by
   intro s t h s' he
   have hg := h.gpr
@@ -1163,6 +1222,8 @@ theorem det {i : Instr} {F : Fp} (hf : fp xb i = some F) : Det xb i F := by
   case stp => exact det_stp hf
   case rev32 => exact det_rev32 hf
   case rev => exact det_rev hf
+  case ldpq => exact det_ldpq hf
+  case ldrqTbl => exact det_ldrqTbl hf
   case vop => exact det_vop hf
   all_goals simp only [fp, reduceCtorEq] at hf
 
@@ -1271,6 +1332,7 @@ theorem reads_of_frame {F G : Fp} (hI : Indep xb F G) {s s' : State} (hfr : Fram
   any hG := funext fun x => (hfr.mem x fun o ho => by rw [hI.ma_mw' hG o] at ho; cases ho).symm
   rd := hfr.rd.symm
   wr := hfr.wr.symm
+  syms := hfr.syms.symm
 
 theorem Indep.symm {F G : Fp} (h : Indep xb F G) : Indep xb G F where
   gw_gr := h.gw_gr'

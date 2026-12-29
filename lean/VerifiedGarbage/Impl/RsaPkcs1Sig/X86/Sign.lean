@@ -59,12 +59,12 @@ def body (privName : String) (priv : Prog isa) (args : List Instr := callArgs) :
   .seq (.block encArgs) (.seq encode (afterEnc privName priv args))
 
 def restore : List Instr :=
-  [.mov .edi (.mem (stackAt 0)), .mov .ebp (.mem (stackAt 8)), .mov .esi (.mem (stackAt 4))]
+  [.mov .edi (.mem (stackAt 0)), .mov .esi (.mem (stackAt 4))]
 
 /-- With `args := callArgsP`, `vg_rsa_pkcs1_sign_precomputed`, calling
 `vg_rsa_private_checked_precomputed`. -/
 def code (privName : String) (priv : Prog isa) (args : List Instr := callArgs) : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi])
+  .frame (.push [.ebx, .ebx, .esi, .edi])
     (.seq (.frame (.alloc frameBytes) (body privName priv args) (.free frameBytes)) (.block restore)) (.pop .ebx 4)
 
 end VG.Impl.RsaPkcs1Sig.X86.Sign

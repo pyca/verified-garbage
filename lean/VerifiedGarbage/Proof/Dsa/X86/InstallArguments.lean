@@ -282,7 +282,7 @@ theorem openScratch_precise {s : State} {base : Addr} {size arg : Nat} {ptr : Bi
     rw [T.mem, S p hp]
     have H : p.1 ≠ .eax := by
       simp only [Entry.savedRegisters, List.mem_cons, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+      rcases hp with rfl | rfl | rfl <;> decide
     exact U.other _ H
   · refine ⟨?_, ?_, ?_⟩
     · intro reg hr

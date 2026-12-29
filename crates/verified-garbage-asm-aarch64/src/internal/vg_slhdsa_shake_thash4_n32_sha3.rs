@@ -25,10 +25,10 @@ pub(crate) unsafe extern "C" fn vg_slhdsa_shake_thash4_n32_sha3() {
 cbz x27, 21f
 b 22f
 21:
-.inst 0x910c8262,0xf900405e,0x91000260,0x91064261
-bl {vg_keccak_f1600_x3_sha3}
-.inst 0xf941d27e,0xf901d27e,0x91096260
-bl {vg_keccak_f1600}
+.inst 0x910c8262,0xf900405e,0x91000260,0x91064261,0xd2800003
+bl {vg_keccak_f1600_x2half_x1_sha3}
+.inst 0xf941d27e,0x910c8262,0xf900405e,0x91000260,0x91096261,0xd2800023
+bl {vg_keccak_f1600_x2half_x1_sha3}
 .inst 0xf941d27e,0x9100027a,0xd280023b
 22:
 cbnz x25, 20b
@@ -36,17 +36,16 @@ cbnz x25, 20b
 .inst 0xca0a0129,0xf9000749,0xf940c9a9,0xca0a0129,0xf900c9a9,0xf9412da9,0xca0a0129,0xf9012da9
 .inst 0xd2f0000a,0xf9408269,0xca0a0129,0xf9008269,0xf9408669,0xca0a0129,0xf9008669,0xf9410a69
 .inst 0xca0a0129,0xf9010a69,0xf9416e69,0xca0a0129,0xf9016e69,0x910c8262,0xf900405e,0x91000260
-.inst 0x91064261
-bl {vg_keccak_f1600_x3_sha3}
-.inst 0xf941d27e,0xf901d27e,0x91096260
-bl {vg_keccak_f1600}
+.inst 0x91064261,0xd2800003
+bl {vg_keccak_f1600_x2half_x1_sha3}
+.inst 0xf941d27e,0x910c8262,0xf900405e,0x91000260,0x91096261,0xd2800023
+bl {vg_keccak_f1600_x2half_x1_sha3}
 .inst 0xf941d27e,0xa9402a69,0xf9002289,0xf90022aa,0xa9412a69,0xf9002689,0xf90026aa,0xa9422a69
 .inst 0xf9002a89,0xf9002aaa,0xa9432a69,0xf9002e89,0xf9002eaa,0xf940ca69,0xf9412e6a,0xf90022c9
 .inst 0xf90022ea,0xf940ce69,0xf941326a,0xf90026c9,0xf90026ea,0xf940d269,0xf941366a,0xf9002ac9
 .inst 0xf9002aea,0xf940d669,0xf9413a6a,0xf9002ec9,0xf9002eea,0xf941da74,0xf941de75,0xf941e276
 .inst 0xf941e677,0xf941ea78,0xf941ee79,0xf941f27a,0xf941f67b,0xf941d673,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_keccak_f1600_x3_sha3 = sym crate::mldsa44::vg_keccak_f1600_x3_sha3::vg_keccak_f1600_x3_sha3,
-        vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
+        vg_keccak_f1600_x2half_x1_sha3 = sym crate::slhdsa_shake_128f::vg_keccak_f1600_x2half_x1_sha3::vg_keccak_f1600_x2half_x1_sha3,
     )
 }

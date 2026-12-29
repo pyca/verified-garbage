@@ -67,6 +67,11 @@ theorem body_noSp (encName : String) (c : Ver.PublicImpl) : NoSp (body encName (
     (noSp_ite (noSp_seq (.of_all (by decide)) (noSp_seq (.of_all (by decide)) (noSp_seq (.of_all (by decide))
       (noSp_seq (noSp_call (Pc.code_noSp c)) (.of_all (by decide)))))) (.of_all (by decide)))))
 
+theorem body_fp (encName : String) (c : Ver.PublicImpl) : noFp (body encName (enc c)) = true :=
+  noFp_seq (by decide) (noFp_seq (by decide) (noFp_seq (by decide)
+    (noFp_ite (noFp_seq (by decide) (noFp_seq (by decide) (noFp_seq (by decide)
+      (noFp_seq (noFp_call (Pc.code_fp c)) (by decide))))) (by decide))))
+
 theorem spec_sp {s : State} (h : spec.pre s) :
     stackBytes ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 4 ≤ 2 ^ 32 := by
   sig_pre [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argSlots,
@@ -84,7 +89,7 @@ theorem code_ok (encName : String) (c : Ver.PublicImpl) {s : State} (h : spec.pr
   obtain ⟨hs, hfit⟩ := spec_sp h
   have hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hs ⊢; omega_using [hs]
   have hb := (body_vp (P := ep s) encName c).wp _ _ (entered_state h)
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp encName c) hsp hfit (W := (ep s).lay.W)
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (body_noSp encName c) (body_fp encName c) hsp hfit (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
   · have ok := hin.ok

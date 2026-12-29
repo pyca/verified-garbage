@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_check_parameters() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFImYQCAAAImoRCAAAImwSCAAAIm4TCAAAInHi0QkBImHACAAAItEJAyJhyQgAACLRCQQiYcoIAAAi0QkDImHLCAAAIuHACAAAAOHJCAAAImHBCAAAAOHKCAAAImHCCAAAAOHJCAAAImHDCAAAAOHJCAAAImHECAAAIuHJCAAAD2AAAAA"
+        r#".base64 "i0QkFImYQCAAAImwRCAAAIm4SCAAAInHi0QkBImHACAAAItEJAyJhyQgAACLRCQQiYcoIAAAi0QkDImHLCAAAIuHACAAAAOHJCAAAImHBCAAAAOHKCAAAImHCCAAAAOHJCAAAImHDCAAAAOHJCAAAImHECAAAIuHJCAAAD2AAAAA"
 je 20f
 .base64 "uAAAAACD+AE="
 jmp 21f
@@ -894,7 +894,7 @@ jmp 2199f
 .base64 "uAAAAAA="
 2199:
 23:
-.base64 "i59AIAAAi69EIAAAi7dIIAAAi79MIAAAww=="
+.base64 "i59AIAAAi7dEIAAAi79IIAAAww=="
 .p2align 6"#,
         vg_dsa_reduce_3 = sym crate::dsa::vg_dsa_reduce_3::vg_dsa_reduce_3,
         vg_dsa_comb_prepare_32_5 = sym crate::dsa::vg_dsa_comb_prepare_32_5::vg_dsa_comb_prepare_32_5,

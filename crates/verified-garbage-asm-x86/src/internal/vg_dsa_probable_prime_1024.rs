@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_probable_prime_1024() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4t8JBSLRCQciUcci0QkIIlHIItEJBiJRyiLRCQkiUcsuAAAAACJh5gAAACJ/oHGwBAAAIn7gcN8AQAAuSAAAAA="
+        r#".base64 "U1NWV4t8JBSLRCQciUcci0QkIIlHIItEJBiJRyiLRCQkiUcsuAAAAACJh5gAAACJ/oHGwBAAAIn7gcN8AQAAuSAAAAA="
 20:
 .base64 "iwYPyIkDg8YEg+sEg+kB"
 jne 20b
@@ -149,7 +149,7 @@ jmp 25f
 24:
 .base64 "i1csi4eYAAAAiQK4AAAAAIlCBLgCAAAA"
 25:
-.base64 "izwki3QkBItsJAhbW1tbww=="
+.base64 "izwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,

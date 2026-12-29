@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Bignum.X86.CrtRt.Top
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
@@ -213,6 +216,7 @@ theorem operationP_ok {s : State} (A : CrtABIP s) :
     WP isa (CrtRt.code true) s fun t =>
       Spec.Rsa.written t.mem (argumentPointer s 0) (arg s 3).toNat (t.gpr .eax)
         (specResult s.mem (arg s)) ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp (CrtRt.code true) = true by lit_decide) ?_
   have R := A.res
   have low : 48 ≤ (arg s 17).toNat * 8 := by have := R.used; omega_using [this]
   have high : (arg s 17).toNat * 8 ≤ 2 ^ 64 := by have := A.scratchBound; omega_using []
@@ -273,8 +277,8 @@ theorem operationP_ok {s : State} (A : CrtABIP s) :
     · exact ret_zone40 A.stackLow
   rw [restore_eq]
   refine WP.mono (Crt.entryRestore_ok (I.scratch.of_keeps Kv (by decide) (by decide)) low
-    (savedRegisters_eq ▸ Saved)) fun t R => ?_
-  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) Ret⟩
+    (savedRegisters_eq ▸ Saved)) fun t R hbp => ?_
+  refine ⟨?_, restored_abi R ((Kv.1 _ (by decide)).trans (K.1 _ (by decide))) hbp Ret⟩
   rw [R.mem, R.other .eax (by decide)]
   have Specs : specResult u.mem (arg s) = specResult s.mem (arg s) := by
     unfold specResult

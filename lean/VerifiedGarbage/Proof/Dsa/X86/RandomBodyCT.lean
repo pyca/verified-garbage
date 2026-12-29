@@ -1200,12 +1200,12 @@ theorem finalBlock_ct : RelCT isa (Two ReadyAt)
     (.block (clearNonce ++ ([.mov .edx (.mem (Random.arg aUsed)), .mov .eax (.mem (sp oUsed)),
       .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
       .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-      .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
+      .mov .edi (.mem (sp oSaveEdi)),
       .mov .eax (.mem (sp oStatus))] : List Instr))) fun _ _ => True := by
   show RelCT isa _ (.block ((clearNonce ++ [.mov .edx (.mem (Random.arg aUsed))]) ++
     [.mov .eax (.mem (sp oUsed)), .store (at_ .edx 0) .eax, .mov .eax (.imm 0), .store (at_ .edx 4) .eax,
       .mov .ebx (.mem (sp oSaveEbx)), .mov .esi (.mem (sp oSaveEsi)),
-      .mov .edi (.mem (sp oSaveEdi)), .mov .ebp (.mem (sp oSaveEbp)),
+      .mov .edi (.mem (sp oSaveEdi)),
       .mov .eax (.mem (sp oStatus))])) _
   apply RelCT.block_append
   refine RelCT.seq (two_piece (Ψ := fun p => At (fun s₀ t => Ready s₀ t ∧ t.gpr .edx = X86.arg s₀ 2) p.1)
@@ -1315,7 +1315,7 @@ theorem body_ct (F : SignFn) :
     fun b t ⟨s₀, A, e, Fb, ht⟩ => ?_) ?_
   · subst ht
     exact WP.mono (entry_ok (alloc_ready A) (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide))
-      (allocated_gpr _ _ (by decide)) (allocated_gpr _ _ (by decide)))
+      (allocated_gpr _ _ (by decide)))
       fun u ⟨h, sv, us, at₁, _⟩ => ⟨s₀, A, e, Fb, h, sv, us, at₁⟩
   refine RelCT.seq (two_post (Ψ := fun b => At (Prepped b) b.pub)
     (two_map BodyPub.pub (fun b t ⟨s₀, A, e, E⟩ => ⟨s₀, A, e, E.2.1⟩) prepare_ct)

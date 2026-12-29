@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.RsaPkcs1Sig.BytesAt
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.X86.Wrap
 public import VerifiedGarbage.Proof.Framework.X86.AllocFrame
 public import VerifiedGarbage.Proof.Framework.X86.CallWith
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Framework.X86.Wp
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.X86.RelCT
@@ -76,27 +77,23 @@ theorem push_word {s : State} (hsp : 16 ≤ (s.gpr .esp).toNat) {i : Nat} (hi : 
       s.gpr (savedRegs[3 - i]'(by simp only [savedRegs, List.length_cons, List.length_nil]; omega_using [])) :=
   pushed_word pushRegs_noSp (by simpa [savedRegs] using hsp) (by simpa [savedRegs] using hi)
 
-theorem restore_ok (t : State) (hr : ∀ d < 12, d % 4 = 0 → InRegions (t.rd ++ t.wr) (addr (t.gpr .esp) d) 4) :
+theorem restore_ok (t : State) (hr : ∀ d < 8, d % 4 = 0 → InRegions (t.rd ++ t.wr) (addr (t.gpr .esp) d) 4) :
     WP isa (.block restoreRegs) t fun u =>
       u.gpr .edi = t.mem.readW (addr (t.gpr .esp) 0) 32 ∧
       u.gpr .esi = t.mem.readW (addr (t.gpr .esp) 4) 32 ∧
-      u.gpr .ebp = t.mem.readW (addr (t.gpr .esp) 8) 32 ∧
       u.gpr .esp = t.gpr .esp ∧ u.gpr .eax = t.gpr .eax ∧ u.mem = t.mem ∧ u.rd = t.rd ∧ u.wr = t.wr := by
   unfold restoreRegs
   refine wp_ldm rfl (hr 0 (by decide) rfl) fun a A => ?_
   refine wp_ldm (B := t.gpr .esp) (A.other .esp (by decide))
-    (by rw [A.rd, A.wr]; exact hr 4 (by decide) rfl) fun b B => ?_
-  refine wp_ldm (B := t.gpr .esp) (by rw [B.other .esp (by decide), A.other .esp (by decide)])
-    (by rw [B.rd, B.wr, A.rd, A.wr]; exact hr 8 (by decide) rfl) fun c C => WP.block_nil ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [C.other .edi (by decide), B.other .edi (by decide), A.gpr]
-  · rw [C.other .esi (by decide), B.gpr, A.mem]
-  · rw [C.gpr, B.mem, A.mem]
-  · rw [C.other .esp (by decide), B.other .esp (by decide), A.other .esp (by decide)]
-  · rw [C.other .eax (by decide), B.other .eax (by decide), A.other .eax (by decide)]
-  · rw [C.mem, B.mem, A.mem]
-  · rw [C.rd, B.rd, A.rd]
-  · rw [C.wr, B.wr, A.wr]
+    (by rw [A.rd, A.wr]; exact hr 4 (by decide) rfl) fun b B => WP.block_nil ?_
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [B.other .edi (by decide), A.gpr]
+  · rw [B.gpr, A.mem]
+  · rw [B.other .esp (by decide), A.other .esp (by decide)]
+  · rw [B.other .eax (by decide), A.other .eax (by decide)]
+  · rw [B.mem, A.mem]
+  · rw [B.rd, A.rd]
+  · rw [B.wr, A.wr]
 
 /-- `pop ebx` four times: `ebx` is the fourth word. -/
 theorem popped_ebx (s : State) :
@@ -111,7 +108,15 @@ theorem WP.rdwrSp {c : Prog isa} (hc : NoSp c) {s : State} {Q : State → Prop} 
   obtain ⟨tr, t, he, hq⟩ := h
   exact ⟨tr, t, he, hq, (Exec.rdwr he).1, (Exec.rdwr he).2, Exec.gpr hc he⟩
 
-theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) {s : State}
+/-- A call in a frame of its arguments leaves `ebp` alone when the function does. -/
+theorem noFp_pushCall {rs : List Reg} {k : Nat} {n : String} {c : Prog isa} (hc : noFp c = true) :
+    noFp (.frame (.push rs) (.call n c) (.pop .eax k)) = true := noFp_frame rfl (noFp_call hc) rfl
+
+/-- The frames leave `ebp` alone when the body does. -/
+theorem wrap_fp {F : Nat} {body : Prog isa} (hfp : noFp body = true) : noFp (wrap F body) = true :=
+  noFp_frame rfl (noFp_seq (noFp_frame rfl hfp rfl) rfl) rfl
+
+theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) (hfp : noFp body = true) {s : State}
     (hsp : 16 + F ≤ (s.gpr .esp).toNat) (hfit : (s.gpr .esp).toNat + 4 ≤ 2 ^ 32)
     {W : List Region} (hW : ∀ r ∈ W, (saveRegion s).Disjoint r ∧ (retRegion s).Disjoint r) {Q : BitVec 32 → Mem → Prop}
     (hb : WP isa body (entered F s) fun u => Frame W (entered F s).mem u.mem ∧ Q (u.gpr .eax) u.mem)
@@ -139,9 +144,10 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) {
     simp only [below, savedRegs, List.length_cons, List.length_nil]
     rw [Taint.sub_setWidth (by omega_using [hsp])]
     exact Offset.base_disjoint_below _ (n := 16) (k := 4) (by omega_using [])
+  refine WP.of_fp (wrap_fp hfp) ?_
   unfold wrap
   refine WP.frameLocal (by decide) pushRegs_noSp (by decide) (by simpa [savedRegs] using h16) hinner
-    (fun t m _ ⟨abi, q⟩ fl => ⟨⟨abi.1, by
+    (fun t m _ k fl hbp => have ⟨abi, q⟩ := k hbp; ⟨⟨abi.1, by
       show m.readW _ _ = _
       rw [fl.readW (r := retRegion s) (Region.contains_self _ _) retBelow (by decide)]
       exact abi.2⟩, hQ _ _ _ (fl.sub fun r hr => ⟨_, List.mem_singleton_self _, by
@@ -190,7 +196,7 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) {
     rw [pushed_esp]; rfl
   have topAddr : ∀ d < 20, addr ((pushed savedRegs s).gpr .esp) d = (saveRegion s).base + BitVec.ofNat 64 d := by
     intro d hd; rw [top]; exact addr_eq (by omega_using [pfit, hd])
-  have read : ∀ d < 12, d % 4 = 0 → InRegions ((freed F u).rd ++ (freed F u).wr) (addr ((freed F u).gpr .esp) d) 4 := by
+  have read : ∀ d < 8, d % 4 = 0 → InRegions ((freed F u).rd ++ (freed F u).wr) (addr ((freed F u).gpr .esp) d) 4 := by
     intro d hd _
     rw [wrF, spF, pushed_wr, topAddr d (by omega_using [hd])]
     refine ⟨_, List.mem_append_right _ List.mem_cons_self, ?_⟩
@@ -204,7 +210,7 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) {
     exact frame.readW (r := saveRegion s) (Offset.contains_base _ (by omega_arith) (by omega_using [hd]))
       (fun r hr => (hW' r hr).1) (by decide)
   refine WP.mono (restore_ok (freed F u) read) ?_
-  rintro t ⟨edi, esi, ebp, spT, eaxT, memT, -, -⟩
+  rintro t ⟨edi, esi, spT, eaxT, memT, -, -⟩ hbp
   have words : ∀ i < 4, t.mem.readW (addr (t.gpr .esp) (4 * i)) 32 =
       s.gpr (savedRegs[3 - i]'(by simp only [savedRegs, List.length_cons, List.length_nil]; omega_using [])) := by
     intro i hi
@@ -220,8 +226,7 @@ theorem wrap_ok {F : Nat} (hF : FrameOk F) {body : Prog isa} (hbs : NoSp body) {
         entW 4 (by decide) (by decide)]; exact push_word h16 (i := 1) (by decide)
     · rw [popped_gpr _ _ _ (by decide) (by decide), edi, freed_mem, spF,
         entW 0 (by decide) (by decide)]; exact push_word h16 (i := 0) (by decide)
-    · rw [popped_gpr _ _ _ (by decide) (by decide), ebp, freed_mem, spF,
-        entW 8 (by decide) (by decide)]; exact push_word h16 (i := 2) (by decide)
+    · exact hbp
     · rw [popped_esp, spT, spF, pushed_esp]; exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, memT, freed_mem]
     rw [frame.readW (r := retRegion s) (Region.contains_self _ _) (fun r hr => (hW' r hr).2) (by decide)]

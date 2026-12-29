@@ -140,7 +140,7 @@ vg_rsa_generate_init:
 
 vg_rsa_generate:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov eax, DWORD PTR [esp+48]
@@ -440,7 +440,6 @@ vg_rsa_generate:
 	mov eax, ebx
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

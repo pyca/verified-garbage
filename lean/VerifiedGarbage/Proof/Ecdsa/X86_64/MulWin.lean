@@ -150,7 +150,7 @@ theorem winMul0_ok (hc : BaseCfgOk c) (h4 : c.n = 4) (hC : Law c.C) (ha03 : (c.C
       (by intro w hw; simpa [winX, hK, hB] using hw)
   obtain e₂ : ∀ {i}, i < 45 → sv c base s₂ i = sv c base s i := fun hi =>
     sv_unch U₂ h7 hn hi (apart_winX hi)
-  obtain hM₂ := modP_of hc ((e₂ (i := MP) (by decide)).trans hmp)
+  obtain hM₂ := modP_of (size := size) hc ((e₂ (i := MP) (by decide)).trans hmp)
   obtain tv : ∀ {i}, i < 45 → tmv c.C c.n base s₂ (c.sl i) = tmv c.C c.n base s (c.sl i) := fun hi => by
     show toM _ _ (sv c base s₂ _) = toM _ _ (sv c base s _); rw [e₂ hi]
   obtain hF : WinFixedA (winM c) c.C base s₂ P (wordsVal s.mem base (c.sl K) c.n + 8 * geom c.winJ) := by

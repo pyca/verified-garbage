@@ -84,11 +84,15 @@ vg_slhdsa_shake_thash4_n32_sha3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x19, #400
-	bl {vg_keccak_f1600_x3_sha3}
+	movz x3, #0, lsl #0
+	bl {vg_keccak_f1600_x2half_x1_sha3}
 	ldr x30, [x19, #928]
-	str x30, [x19, #928]
-	add x0, x19, #600
-	bl {vg_keccak_f1600}
+	add x2, x19, #800
+	str x30, [x2, #128]
+	add x0, x19, #0
+	add x1, x19, #600
+	movz x3, #1, lsl #0
+	bl {vg_keccak_f1600_x2half_x1_sha3}
 	ldr x30, [x19, #928]
 	add x26, x19, #0
 	movz x27, #17, lsl #0
@@ -127,11 +131,15 @@ vg_slhdsa_shake_thash4_n32_sha3:
 	str x30, [x2, #128]
 	add x0, x19, #0
 	add x1, x19, #400
-	bl {vg_keccak_f1600_x3_sha3}
+	movz x3, #0, lsl #0
+	bl {vg_keccak_f1600_x2half_x1_sha3}
 	ldr x30, [x19, #928]
-	str x30, [x19, #928]
-	add x0, x19, #600
-	bl {vg_keccak_f1600}
+	add x2, x19, #800
+	str x30, [x2, #128]
+	add x0, x19, #0
+	add x1, x19, #600
+	movz x3, #1, lsl #0
+	bl {vg_keccak_f1600_x2half_x1_sha3}
 	ldr x30, [x19, #928]
 	ldp x9, x10, [x19, #0]
 	str x9, [x20, #64]

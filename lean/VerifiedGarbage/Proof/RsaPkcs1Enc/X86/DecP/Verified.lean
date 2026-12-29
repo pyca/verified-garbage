@@ -459,6 +459,13 @@ theorem bodyP_noSp (v : Backend) (c : CrtImpl) (w : CrtPImpl) :
     (noSp_seq (noSp_call (Proof.Rsa.X86.PrivChecked.privateCodeP_noSp c w)) (fun i hi => h i (by
       simp only [instrs, List.mem_append] at hi ⊢; exact .inr (.inr hi))))
 
+theorem bodyP_fp (v : Backend) (c : CrtImpl) (w : CrtPImpl) :
+    noFp (body v.F (privNameP c) (privCodeP c w) privArgsP) = true := by
+  have h := noFp_instrs (body_fp v c)
+  unfold body at h ⊢
+  exact noFp_seq (by decide +kernel) (noFp_seq (noFp_call (Proof.Rsa.X86.PrivChecked.privateCodeP_fp c w))
+    (noFp_of_instrs fun i hi => h i (by simp only [instrs, List.mem_append] at hi ⊢; exact .inr (.inr hi))))
+
 end VG.Proof.RsaPkcs1Enc.X86.Dec
 
 end
@@ -654,7 +661,7 @@ theorem code_okP (v : Backend) (c : CrtImpl) (w : CrtPImpl) {s : State} (h : spe
   obtain ⟨hs, hfit⟩ := specP_sp h
   have hsp : 16 + frameBytes ≤ (s.gpr .esp).toNat := by simp only [stackBytes, frameBytes] at hs ⊢; omega_using [hs]
   have hb := (bodyP_vp (P := ep s) (pre := arg s 23) (L := (arg s 24).toNat) v c w).wp _ _ (entered_stateP h)
-  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (bodyP_noSp v c w) hsp hfit (W := (ep s).lay.W)
+  refine WP.mono (wrap_ok (F := frameBytes) (by decide) (bodyP_noSp v c w) (bodyP_fp v c w) hsp hfit (W := (ep s).lay.W)
     (Q := fun r m => Res (ep s) (entered frameBytes s) m r) (fun r hr => ?_)
     (WP.mono hb fun u hu => ⟨hu.1.2.frame, hu.2⟩) (fun r m m' fl hres => ?_)) fun t ⟨abi, res⟩ => ⟨abi, ?_⟩
   · have ok := hin.ok
@@ -795,6 +802,9 @@ theorem satisfiablePre : ∃ s, (Proof.RsaPkcs1Enc.decryptPrecomputedBodyContrac
        bv_omega)
 theorem codeP_noSp (v : Backend) (c : CrtImpl) (w : CrtPImpl) : NoSp (decryptCodeP v c w) :=
   noSp_frame rfl rfl (noSp_seq (noSp_frame rfl rfl (bodyP_noSp v c w)) restore_noSp)
+
+theorem codeP_fp (v : Backend) (c : CrtImpl) (w : CrtPImpl) : noFp (decryptCodeP v c w) = true :=
+  wrap_fp (bodyP_fp v c w)
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed_body` with the backend `v`, calling
 `vg_rsa_private_checked_precomputed` over `c` and `vg_rsa_private_crt_precomputed`. -/

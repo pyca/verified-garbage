@@ -1,5 +1,8 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86.KeepFp
+meta import VerifiedGarbage.Proof.Framework.X86.KeepFp
+
 public import VerifiedGarbage.Proof.Rsa.X86.Rd.Abi
 public import VerifiedGarbage.Proof.Bignum.X86.PublicRt.TimeMul
 public import VerifiedGarbage.Impl.Rsa.X86.RecoverDetRt
@@ -267,6 +270,7 @@ theorem bodyD_ok [VG.Proof.Rsa.X86.Recover.G.GcdDone] {g : CallGeometry} {s : St
 
 theorem operationD_ok [VG.Proof.Rsa.X86.Recover.G.GcdDone] {s : State} (a : ABI s) (eSmall : (arg s 7).toNat ≤ 8) :
     WP isa VG.Impl.Rsa.X86.RecoverDetRt.code s fun t => WrittenD (caller s) s.mem t ∧ abiPreserved s t := by
+  refine WP.of_fp (show noFp VG.Impl.Rsa.X86.RecoverDetRt.code = true by lit_decide) ?_
   have low : 16 ≤ (caller s).Z := by have := a.used; omega_using [this]
   have high : (caller s).Z ≤ 2 ^ 64 := by have := a.scratchBound; omega_using [this]
   unfold VG.Impl.Rsa.X86.RecoverDetRt.code
@@ -279,8 +283,8 @@ theorem operationD_ok [VG.Proof.Rsa.X86.Recover.G.GcdDone] {s : State} (a : ABI 
     exact (start.mono (by simp [CallGeometry.writes])).trans (bodyFrame_full low frame)
   have ret : v.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32 :=
     whole.readW (Region.contains_self _ 4) a.retApartW (by decide)
-  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored => ?_
-  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (k.1 _ (by decide))) ret⟩
+  refine WP.mono (entryRestore_ok iv.ws.workspace low saveV) fun t restored hbp => ?_
+  refine ⟨?_, publicRestored_abi restored ((kv.1 _ (by decide)).trans (k.1 _ (by decide))) hbp ret⟩
   unfold WrittenD at written ⊢
   rw [calculatedD_entry a o] at written
   rw [restored.mem, restored.other .eax (by decide)]

@@ -208,7 +208,7 @@ def primesArgs : List Instr := [.store (stackAt statusOffset) .eax] ++ copies pr
 def status : List Instr :=
   [.alu .and .eax (.mem (stackAt statusOffset)), .alu .and .eax (.imm 1), .store (stackAt statusOffset) .eax]
 
-/-- Where `esi` and `ebp` are kept while the factors' values are copied. -/
+/-- Where `esi` is kept while the factors' values are copied. -/
 def saveOffset : Nat := 88
 
 /-- `esi` at the wide slot `j` of the working space (argument 8): `numBase`
@@ -239,12 +239,12 @@ def copyPrime (j i : Nat) (skip : Option Nat) : Prog isa :=
   .seq (.block (dstAt skip ++ slotSrc j ++ primeWords (frameBytes / 4) i .ecx .eax ++ shl .ecx 3)) copyLoop
 
 /-- `R_p² mod p` (the wide slot 16) and `R_q² mod q` (17) to `pre`, after its
-`16 ⌈n_len / 8⌉` bytes of `n`'s values; `esi` and `ebp` kept. -/
+`16 ⌈n_len / 8⌉` bytes of `n`'s values; `esi` kept. -/
 def copyPrimes : Prog isa :=
-  .seq (.block [.store (stackAt saveOffset) .esi, .store (stackAt (saveOffset + 4)) .ebp]) <|
+  .seq (.block [.store (stackAt saveOffset) .esi]) <|
   .seq (copyPrime 16 5 none) <|
   .seq (copyPrime 17 7 (some 5))
-    (.block [.mov .esi (.mem (stackAt saveOffset)), .mov .ebp (.mem (stackAt (saveOffset + 4)))])
+    (.block [.mov .esi (.mem (stackAt saveOffset))])
 
 /-- The mask, all ones if the result is 1, at `statusOffset + 4`; `edx` at
 `pre` and `ecx` its `8 pre_len` bytes. -/

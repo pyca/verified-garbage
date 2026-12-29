@@ -1,6 +1,7 @@
 module
 public import VerifiedGarbage.Proof.Dsa.X86.RandomFinish
 public import VerifiedGarbage.Proof.Dsa.SignContractWith
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 
 import VerifiedGarbage.Proof.Dsa.X86.RandomBody
 import VerifiedGarbage.Proof.Framework.X86.CallWith
@@ -41,6 +42,13 @@ theorem body_noSp (F : SignFn) : NoSp (body F.name F.code) := by
           (.of_all (by decide +kernel))))) (.of_all (by decide +kernel)))))
       (.of_all (by decide +kernel)))))
 
+theorem body_fp (F : SignFn) : noFp (body F.name F.code) = true := by
+  unfold body attempt
+  exact noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel) (noFp_seq
+    (noFp_ite (by decide +kernel) (noFp_loop (noFp_seq (noFp_seq (by decide +kernel) (noFp_seq (by decide +kernel)
+      (noFp_ite (noFp_seq (by decide +kernel) (noFp_seq (noFp_call F.fp) (by decide +kernel)))
+        (by decide +kernel)))) (by decide +kernel)))) (by decide +kernel))))
+
 /-- What the body leaves holds whatever the stack's bytes are and the unknowns. -/
 theorem Finished.release {s₀ u : State} (A : RandomSignABI s₀) (hF : Finished s₀ u) {m : Mem}
     (fl : Frame [rStack s₀] u.mem m) (uu : Nat → BitVec 32) :
@@ -56,7 +64,7 @@ theorem Finished.release {s₀ u : State} (A : RandomSignABI s₀) (hF : Finishe
       (fun r hr => by
         rw [List.mem_singleton.mp hr]
         exact (A.stackUsedWide.sub_right (Offset.sub_base _ hd)).symm) (by decide)
-  refine ⟨hF.ready.congr (rs := []) ⟨fun _ _ => rfl, rfl, rfl⟩ fl, hF.eax, hF.ebx, hF.esi, hF.edi, hF.ebp,
+  refine ⟨hF.ready.congr (rs := []) ⟨fun _ _ => rfl, rfl, rfl⟩ fl, hF.eax, hF.ebx, hF.esi, hF.edi,
     ?_, ?_, ?_⟩
   · rw [← hF.out]
     exact rBytes_frame fl (fun r hr => by rw [List.mem_singleton.mp hr]; exact A.stackOutWide.symm)
@@ -65,14 +73,14 @@ theorem Finished.release {s₀ u : State} (A : RandomSignABI s₀) (hF : Finishe
   · rw [← hF.usedHi]; exact slot_eq 4 (by decide)
 
 theorem code_ok (F : SignFn) {s₀ : State} (A : RandomSignABI s₀) (hval : KeyValid F.valid s₀) :
-    WP isa (code F.name F.code) s₀ fun s' => ∃ u, Finished s₀ u ∧ s' = freed Random.frameBytes u := by
+    WP isa (code F.name F.code) s₀ fun s' => ∃ u, (Finished s₀ u ∧ u.gpr .ebp = s₀.gpr .ebp) ∧ s' = freed Random.frameBytes u := by
   obtain hsub : Region.Sub (below (s₀.gpr .esp) Random.frameBytes) (rStack s₀) := by
     show Region.Sub ⟨(s₀.gpr .esp - BitVec.ofNat 32 Random.frameBytes).setWidth 64, Random.frameBytes⟩ _
     rw [alloc_base A]; exact stk_sub s₀ (d := 24) (n := 120) (by decide)
   exact WP.alloc ⟨by decide, by decide, by decide⟩ (by have := A.stackLow; unfold Random.frameBytes; omega_using [this])
-    (body_noSp F) (body_ok F A hval) fun u m uu hu fl =>
-      ⟨_, hu.release A (fl.sub fun r hr => ⟨rStack s₀, List.mem_singleton_self _, by
-        rw [List.mem_singleton.mp hr]; exact hsub⟩) uu, rfl⟩
+    (body_noSp F) (WP.gpr (body_ok F A hval) (noFp_instrs (body_fp F))) fun u m uu hu fl =>
+      ⟨_, ⟨hu.1.release A (fl.sub fun r hr => ⟨rStack s₀, List.mem_singleton_self _, by
+        rw [List.mem_singleton.mp hr]; exact hsub⟩) uu, hu.2.trans (allocated_gpr _ _ (by decide))⟩, rfl⟩
 
 theorem freed_esp_eq {s₀ u : State} (A : RandomSignABI s₀) (h : Ready s₀ u) :
     (freed Random.frameBytes u).gpr .esp = s₀.gpr .esp := by
@@ -94,14 +102,14 @@ theorem randomSign_correct (F : SignFn) (s : State) (hpre : (randomSignCheckedCo
     ∃ t s', Exec isa (code F.name F.code) s t s' ∧ abiPreserved s s' ∧
       (randomSignCheckedContract abi 236).post s s' := by
   have A := randomSignABI_of hpre
-  obtain ⟨t, s', he, u, hF, rfl⟩ := code_ok F A hval
+  obtain ⟨t, s', he, u, ⟨hF, hbp⟩, rfl⟩ := code_ok F A hval
   refine ⟨t, _, he, ⟨fun r hr => ?_, ?_⟩, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl
     · rw [freed_gpr _ _ (by decide)]; exact hF.ebx
     · rw [freed_gpr _ _ (by decide)]; exact hF.esi
     · rw [freed_gpr _ _ (by decide)]; exact hF.edi
-    · rw [freed_gpr _ _ (by decide)]; exact hF.ebp
+    · rw [freed_gpr _ _ (by decide)]; exact hbp
     · exact freed_esp_eq A hF.ready
   · show u.mem.readW _ 32 = _
     have hs := A.stackLow

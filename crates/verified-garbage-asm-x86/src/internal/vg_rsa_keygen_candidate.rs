@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_candidate() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4t8JDiLRCQUiQeLRCQYiUcEi0QkHIlHCItEJCCJRwyLRCQkiUcQi0QkKIlHFItEJCyJRxiLRCQwiUcci0QkNIlHIItEJDiJRySLRCQ8iUcoi0cIiUcsizeLTwS4AAAAAA=="
+        r#".base64 "U1NWV4t8JDiLRCQUiQeLRCQYiUcEi0QkHIlHCItEJCCJRwyLRCQkiUcQi0QkKIlHFItEJCyJRxiLRCQwiUcci0QkNIlHIItEJDiJRySLRCQ8iUcoi0cIiUcsizeLTwS4AAAAAA=="
 20:
 .base64 "iAaDxgGD6QE="
 jne 20b
@@ -307,7 +307,7 @@ jmp 22f
 21:
 .base64 "i1csuAAAAACJArgAAAAAiUIE"
 22:
-.base64 "izwki3QkBItsJAhbW1tbww=="
+.base64 "izwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         vg_miller_rabin_round = sym crate::dsa::vg_miller_rabin_round::vg_miller_rabin_round,

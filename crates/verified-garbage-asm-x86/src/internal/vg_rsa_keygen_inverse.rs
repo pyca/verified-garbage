@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_keygen_inverse() {
     core::arch::naked_asm!(
-        r#".base64 "U1VWV4t8JBSLdCQcg8YHg+b4AfYB9gH2"
+        r#".base64 "U1NWV4t8JBSLdCQcg8YHg+b4AfYB9gH2"
 20:
 .base64 "i1QkHIPCB4Pi+IPCCIn4BaAAAACLAIPgAYlHZItUJByDwgeD4viDwgiJ+4HDoAAAAItUJByDwgeD4viDwgiJ+YHBoAAAAAHRi1QkHIPCB4Pi+IPCCGvSCwHXgcegAAAAi1QkHIPCB4Pi+LgAAAAA"
 call {vg_rsa_chain_sbb_s}
@@ -311,7 +311,7 @@ call {vg_rsa_chain_sbb_s}
 jne 294b
 .base64 "iwfR6IkHi3wkFIPuAYP+AA=="
 jne 20b
-.base64 "izwki3QkBItsJAhbW1tbww=="
+.base64 "izwki3QkBFtbW1vD"
 .p2align 6"#,
         vg_rsa_chain_sbb_s = sym crate::rsa::vg_rsa_chain_sbb_s::vg_rsa_chain_sbb_s,
     )

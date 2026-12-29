@@ -47,4 +47,7 @@ theorem cfg_ok (hI : InvSounds) (adx : Bool) : CfgOk (cfg adx) := by
 
 theorem cfg_C (adx : Bool) : (cfg adx).C = Spec.P384.curve := by cases adx <;> rfl
 
+/-- P-384's slots fit in 4 KiB. -/
+instance (adx : Bool) : Fits (cfg adx) 4096 := by cases adx <;> exact ⟨by decide, by decide⟩
+
 end VG.Proof.Ecdsa.X86_64.P384.Inverse

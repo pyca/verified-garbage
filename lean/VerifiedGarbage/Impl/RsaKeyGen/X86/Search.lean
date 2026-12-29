@@ -158,6 +158,6 @@ def finish : List Instr := results ++ Impl.Mont.X86.Compact.restoreRegs
 def body : Prog isa := .seq (.block entry) (.seq (.loop (iteration candidate) .e) (.block finish))
 
 def code : Prog isa :=
-  .frame (.push [.ebx, .ebp, .esi, .edi]) (body candidate) (.pop .ebx pushWords)
+  .frame (.push [.ebx, .ebx, .esi, .edi]) (body candidate) (.pop .ebx pushWords)
 
 end VG.Impl.RsaKeyGen.X86.Search

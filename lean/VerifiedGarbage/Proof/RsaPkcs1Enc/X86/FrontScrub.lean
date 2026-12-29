@@ -124,7 +124,8 @@ def frontPlain (v : Backend) (c : CrtImpl) : Unscrubbed Spec.RsaPkcs1Enc.decrypt
   code := Impl.RsaPkcs1Enc.X86.Front.code (bodyName v c) (decCode v c)
   contract := specF
   verified := front_verified (Proof.RsaPkcs1Enc.X86.Dec.decryptPrecomputed_verified v c)
-    (Proof.RsaPkcs1Enc.X86.Dec.codeP_noSp v c crtPBaseline) (dec_stack v c)
+    (Proof.RsaPkcs1Enc.X86.Dec.codeP_noSp v c crtPBaseline)
+    (Proof.RsaPkcs1Enc.X86.Dec.codeP_fp v c crtPBaseline) (dec_stack v c)
   spSafe := Proof.Rsa.X86.PrivChecked.noSp_allStack (code_noSp (Proof.RsaPkcs1Enc.X86.Dec.codeP_noSp v c crtPBaseline))
 
 /-- `Spec.RsaPkcs1Enc.decryptPrecomputedApi`'s function as emitted over

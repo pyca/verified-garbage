@@ -247,6 +247,7 @@ structure CrtPImpl where
   verified : Verified target code (privateCrtPrecomputedContract abi 96)
   stack : stackUse code ≤ 96
   noSp : NoSp code
+  fp : noFp code = true
 
 theorem crtP_call (v : CrtPImpl) {s : State} (h : PrivContext g bs s) (H : PreCtx g bs P L s) (args : CrtArgsP g P L s) :
     WP isa (.call v.name v.code) s fun t => PrivContext g bs t ∧ PreCtx g bs P L t ∧
@@ -359,6 +360,21 @@ theorem privateInnerP_noSp (v : CrtImpl) (w : CrtPImpl) :
       (bodyP w.name w.code v.pcName v.pc v.pdName v.pd) (.free frameBytes)) (.block restore)) :=
   .seq' (privateAllocationP_noSp v w) (.of_all (by decide +kernel))
 
+theorem privateBodyP_fp (v : CrtImpl) (w : CrtPImpl) :
+    noFp (bodyP w.name w.code v.pcName v.pc v.pdName v.pd) = true := by
+  unfold bodyP check
+  exact noFp_seq (by decide +kernel) (noFp_seq (noFp_call w.fp)
+    (noFp_seq (by decide +kernel) (noFp_seq (noFp_call v.pcFp)
+      (noFp_seq (by decide +kernel) (noFp_seq (noFp_call v.pdFp) (by decide +kernel))))))
+
+theorem privateInnerP_fp (v : CrtImpl) (w : CrtPImpl) :
+    noFp (.seq (.frame (.alloc frameBytes)
+      (bodyP w.name w.code v.pcName v.pc v.pdName v.pd) (.free frameBytes)) (.block restore)) = true :=
+  noFp_seq (noFp_frame rfl (privateBodyP_fp v w) rfl) (by decide +kernel)
+
+theorem privateCodeP_fp (v : CrtImpl) (w : CrtPImpl) : noFp (privCodeP v w) = true :=
+  noFp_frame rfl (privateInnerP_fp v w) rfl
+
 theorem privateFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : PrivGeometry} {bs : Fin 8 → List Byte}
     {P : BitVec 32} {L : Nat} (h : PrivFnInput g bs s) (H : PreCtx g bs P L (entered s)) :
     WP isa (privCodeP v w) s fun t => abiPreserved s t ∧
@@ -372,9 +388,10 @@ theorem privateFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : PrivGeometry
     simp only [stackBytes, VG.Impl.Rsa.X86.PrivChecked.frameBytes] at *
     omega_using [this]
   unfold privCodeP codeP
+  refine WP.of_fp (noFp_frame rfl (privateInnerP_fp v w) rfl) ?_
   refine WP.frameLocal (rs := savedRegisters) (by decide) (by decide) (by decide) stackFit
     (privateInnerP_noSp v w)
-    (fun _ _ _ ⟨abi, out⟩ fl => ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl,
+    (fun _ _ _ k fl hbp => have ⟨abi, out⟩ := k hbp; ⟨VG.Proof.Dsa.X86.abiPreserved_frame stackFit abi fl,
       VG.Proof.Rsa.writtenOutcome_frame fl (by have := h.context.valid.outputFit; omega)
         (fun q hq => by rw [List.mem_singleton.mp hq, h.savedBelow]; exact (savedRegion_separate h.context.valid g.outputRegion (by simp [bodyWrites])).symm) out⟩) ?_
   refine WP.seq ?_
@@ -414,16 +431,14 @@ theorem privateFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : PrivGeometry
     rw [byteAddr_add (by omega_using [fit, hd] : ((pushed savedRegisters s).gpr .esp).toNat + d < 2 ^ 32)]
     exact Offset.contains_base _ hd (by omega_using [hd])
   refine WP.mono (restore_ok (VG.Proof.Dsa.X86.freed VG.Impl.Rsa.X86.PrivChecked.frameBytes u)
-    (read 4 (by decide)) (read 8 (by decide)) (read 0 (by decide))) ?_
-  rintro t ⟨edi, ebp, esi, memT, restT⟩
+    (read 4 (by decide)) (read 0 (by decide))) ?_
+  rintro t ⟨edi, esi, memT, restT⟩ hbp
   obtain spT : t.gpr .esp = (pushed savedRegisters s).gpr .esp :=
     (restT.1 .esp (by decide)).trans spU
   have words (i : Nat) (hi : i < 4) := h.savedWord frame i hi
   have mem : t.mem = u.mem := memT
   obtain savedEdi : t.gpr .edi = s.gpr .edi := by
     rw [edi, spU]; exact words 0 (by decide)
-  obtain savedEbp : t.gpr .ebp = s.gpr .ebp := by
-    rw [ebp, spU]; exact words 2 (by decide)
   obtain savedEsi : t.gpr .esi = s.gpr .esi := by
     rw [esi, spU]; exact words 1 (by decide)
   refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -434,7 +449,7 @@ theorem privateFnP_ok (v : CrtImpl) (w : CrtPImpl) (s : State) {g : PrivGeometry
       exact words 3 (by decide)
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEsi
     · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEdi
-    · rw [popped_gpr _ _ _ (by decide) (by decide)]; exact savedEbp
+    · exact hbp
     · rw [popped_esp, spT, pushed_esp]; exact BitVec.sub_add_cancel _ _
   · rw [popped_mem, mem]; exact h.returnWord frame
   · rw [popped_mem, popped_gpr _ _ _ (by decide) (by decide), mem,

@@ -237,6 +237,14 @@ theorem fnsOf_noSp (vs : List TVar) :
   refine ⟨?_, ?_, ?_⟩ <;> rintro _ ⟨w, -, rfl⟩
   exacts [w.g.ok.initSp, w.g.ok.updSp, w.g.ok.finSp]
 
+/-- The functions of `fnsOf vs`, by kind, leave `ebp` alone. -/
+theorem fnsOf_fp (vs : List TVar) :
+    (∀ q ∈ (fnsOf vs).init, noFp q.2 = true) ∧ (∀ q ∈ (fnsOf vs).upd, noFp q.2 = true) ∧
+      (∀ q ∈ (fnsOf vs).fin, noFp q.2 = true) := by
+  simp only [fnsOf, List.mem_map]
+  refine ⟨?_, ?_, ?_⟩ <;> rintro _ ⟨w, -, rfl⟩
+  exacts [w.g.ok.initFp, w.g.ok.updFp, w.g.ok.finFp]
+
 section
 variable {F C : Nat} {argv : List (BitVec 32)} {ro rw : List Region} {s : State}
 

@@ -62,7 +62,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #64, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -71,7 +71,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #16, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -80,7 +80,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #2, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -89,7 +89,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x3, x23, #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -98,7 +98,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x3, x21, #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -108,7 +108,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x2, x19, x2
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #64]
 	blr x16
 	movz x15, #23644, lsl #0
 	movk x15, #23644, lsl #16
@@ -137,7 +137,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #64, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -147,7 +147,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #32, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -155,7 +155,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x2, x25, #0
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #64]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -167,7 +167,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #16, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -176,7 +176,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #16, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -185,7 +185,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #16, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -194,7 +194,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #2, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -203,7 +203,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x3, x23, #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -212,7 +212,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x3, x21, #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -222,7 +222,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x2, x19, x2
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #64]
 	blr x16
 	ldr q16, [x25, #0]
 	str q16, [x19, #32672]
@@ -243,7 +243,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	movz x3, #68, lsl #0
 	movz x4, #32840, lsl #0
 	add x4, x19, x4
-	ldr x16, [sp, #48]
+	ldr x16, [sp, #56]
 	blr x16
 	movz x0, #32744, lsl #0
 	add x0, x19, x0
@@ -251,7 +251,7 @@ vg_slhdsa_sha2_128s_sign_body:
 	add x2, x19, #1792
 	movz x3, #32840, lsl #0
 	add x3, x19, x3
-	ldr x16, [sp, #56]
+	ldr x16, [sp, #64]
 	blr x16
 	str x0, [x19, #3104]
 	str x1, [x19, #3112]

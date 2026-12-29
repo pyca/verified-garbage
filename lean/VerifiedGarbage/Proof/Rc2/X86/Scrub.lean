@@ -3,7 +3,11 @@ module
 public import VerifiedGarbage.Impl.Rc2.X86.Fn
 public import VerifiedGarbage.Impl.Rc2.X86.Ssse3
 public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.Scrub
+meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.X86.ScrubProved
 public import VerifiedGarbage.Proof.Rc2.Expansion
 public import VerifiedGarbage.Proof.Rc2.X86.Cbc.Chained
@@ -798,14 +802,23 @@ theorem cbcDecryptChainedOut :
 
 /-! ## The functions as emitted -/
 
+theorem cbcInit_local : LocalContract X86.abi Spec.Rc2.cbcInitSig fun n => Spec.Rc2.cbcInitContract X86.abi n := by
+  x86_entry_local [Spec.Rc2.cbcInitSig]
+
+theorem cbcEncryptChained_local : LocalContract X86.abi Spec.Rc2.cbcChainedSig fun n => Spec.Rc2.cbcEncryptChainedContract X86.abi n := by
+  x86_entry_local [Spec.Rc2.cbcChainedSig]
+
+theorem cbcDecryptChained_local : LocalContract X86.abi Spec.Rc2.cbcChainedSig fun n => Spec.Rc2.cbcDecryptChainedContract X86.abi n := by
+  x86_entry_local [Spec.Rc2.cbcChainedSig]
+
 /-- `Spec.Rc2.cbcInitApi` as emitted (`Impl.Rc2.X86.Fn.cbcInit`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcInit_scrubbed :
-    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInit (Spec.Rc2.cbcInitContract X86.abi 632) 32 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
+    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInit (Spec.Rc2.cbcInitContract X86.abi (632 + 32)) 32 :=
+  framedWipedOf cbcInit_local (by x86_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Stream.init
       verified := Proof.Rc2.X86.Stream.init_framed }
-    cbcInitOut
+    cbcInitOut)
 
 /-! ### `init` with PITABLE read by `pshufb` -/
 
@@ -835,28 +848,28 @@ theorem initSsse3_framed :
 (`Impl.Rc2.X86.Fn.cbcInitSsse3`), meets its contract in constant time and
 returns without secret residue. -/
 theorem cbcInitSsse3_scrubbed :
-    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInitSsse3 (Spec.Rc2.cbcInitContract X86.abi 636) 32 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
+    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcInitSsse3 (Spec.Rc2.cbcInitContract X86.abi (636 + 32)) 32 :=
+  framedWipedOf cbcInit_local (by x86_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcInitApi)
     { code := Impl.StackScratch.X86.withStackScratch 608 6 Impl.Rc2.X86.Ssse3.init
       verified := initSsse3_framed }
-    cbcInitSsse3Out
+    cbcInitSsse3Out)
 
 /-- `Spec.Rc2.cbcEncryptChainedApi` as emitted (`Impl.Rc2.X86.Fn.cbcEncryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcEncryptChained (Spec.Rc2.cbcEncryptChainedContract X86.abi 560) 0 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcEncryptChainedApi)
+    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcEncryptChained (Spec.Rc2.cbcEncryptChainedContract X86.abi (560 + 32)) 0 :=
+  framedWipedOf cbcEncryptChained_local (by x86_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcEncryptChainedApi)
     { code := Impl.StackScratch.X86.withStackScratch 544 4 Impl.Rc2.X86.Cbc.encrypt
       verified := Proof.Rc2.X86.Cbc.encryptChained_framed }
-    cbcEncryptChainedOut
+    cbcEncryptChainedOut)
 
 /-- `Spec.Rc2.cbcDecryptChainedApi` as emitted (`Impl.Rc2.X86.Fn.cbcDecryptChained`) meets its contract
 in constant time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcDecryptChained (Spec.Rc2.cbcDecryptChainedContract X86.abi 560) 0 :=
-  verifiedScrubbedAll (api := Spec.Rc2.cbcDecryptChainedApi)
+    VerifiedScrubbed X86.target Impl.Rc2.X86.Fn.cbcDecryptChained (Spec.Rc2.cbcDecryptChainedContract X86.abi (560 + 32)) 0 :=
+  framedWipedOf cbcDecryptChained_local (by x86_frame_sat) (verifiedScrubbedAll (api := Spec.Rc2.cbcDecryptChainedApi)
     { code := Impl.StackScratch.X86.withStackScratch 544 4 Impl.Rc2.X86.Cbc.decrypt
       verified := Proof.Rc2.X86.Cbc.decryptChained_framed }
-    cbcDecryptChainedOut
+    cbcDecryptChainedOut)
 
 end VG.Proof.Rc2.X86.Scrub

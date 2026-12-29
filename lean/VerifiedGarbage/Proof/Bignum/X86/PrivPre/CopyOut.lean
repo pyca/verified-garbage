@@ -274,20 +274,14 @@ theorem copyPrimes_ok (A : PPABI s) (B : Body s t) :
     fun h => (A.belowWs.sub_left (Offset.sub_base _ (by simpa [stackBytes] using h))).symm
   have wsPre : (wsR s).Disjoint (preR s) := A.preWs.symm
   unfold copyPrimes
-  refine WP.seq (wp_slot A B (d := 88) (r := .esi) (by decide) fun u₁ B₁ M₁ =>
-    wp_slot A B₁ (d := 92) (r := .ebp) (by decide) fun u₂ B₂ M₂ => WP.block_nil ?_)
+  refine WP.seq (wp_slot A B (d := 88) (r := .esi) (by decide) fun u₂ B₂ M₂ => WP.block_nil ?_)
   obtain F₂ : Frame [⟨slot s 88, 8⟩] t.mem u₂.mem := by
-    rw [M₂.mem, M₁.mem]
-    exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using []))).writeW
+    rw [M₂.mem]
+    exact (Frame.refl _ _).writeW
       (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using []) (by omega_using []) (by omega_using []))
   obtain s88 : u₂.mem.readW (slot s 88) 32 = t.gpr .esi := by
-    rw [M₂.mem, Frame.readW (rs := [⟨slot s 92, 4⟩]) ((Frame.refl _ _).writeW (List.mem_singleton_self _) _
-      (Region.contains_self _ _)) (r := ⟨slot s 88, 4⟩) (Region.contains_self _ _) (fun r hr => by
-        obtain rfl := List.mem_singleton.mp hr; exact Offset.disjoint _ (by omega_using []) (by omega_using []) (by omega_using [])) (by decide),
-      M₁.mem, Mem.readW_writeW_self32]
-  obtain s92 : u₂.mem.readW (slot s 92) 32 = t.gpr .ebp := by
-    rw [M₂.mem, Mem.readW_writeW_self32, M₁.gpr]
-  obtain esi₂ : u₂.gpr .esi = t.gpr .esi := by rw [M₂.gpr, M₁.gpr]
+    rw [M₂.mem, Mem.readW_writeW_self32]
+  obtain esi₂ : u₂.gpr .esi = t.gpr .esi := by rw [M₂.gpr]
   refine WP.seq (WP.mono (copyPrime_ok A B₂ (j := 16) (i := 5) (skip := none) (by decide) (.inl rfl) (.inl rfl)
     (by simp only [dstOff] at parts ⊢; omega_using [parts])) fun u₃ ⟨B₃, K₃, O₃, V₃⟩ => ?_)
   refine WP.seq (WP.mono (copyPrime_ok A B₃ (j := 17) (i := 7) (skip := some 5) (by decide) (.inr rfl) (.inr rfl)
@@ -301,20 +295,15 @@ theorem copyPrimes_ok (A : PPABI s) (B : Body s t) :
   obtain F₂₄ : Frame [preR s, wsR s] u₂.mem u₄.mem :=
     (F₃.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨_, by simp, sub₃⟩).trans
       (F₄.sub fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact ⟨_, by simp, sub₄⟩)
-  refine wp_movS (B₄.readSlot A (d := 88) (by decide)) fun u₅ a₅ _ => ?_
-  obtain B₅ : Body s u₅ := B₄.next (a₅.other _ (by decide)) a₅.rd a₅.wr (by rw [a₅.mem]; exact Frame.refl _ _)
-  refine wp_movS (B₅.readSlot A (d := 92) (by decide)) fun u₆ a₆ _ => WP.block_nil ?_
-  obtain m₆ : u₆.mem = u₄.mem := by rw [a₆.mem, a₅.mem]
-  refine ⟨B₅.next (a₆.other _ (by decide)) a₆.rd a₆.wr (by rw [a₆.mem]; exact Frame.refl _ _),
-    ⟨fun r hr => ?_, by rw [a₆.rd, a₅.rd, K₄.2.1, K₃.2.1, M₂.rd, M₁.rd],
-      by rw [a₆.wr, a₅.wr, K₄.2.2, K₃.2.2, M₂.wr, M₁.wr]⟩, ?_, ?_, ?_⟩
+  refine wp_movS (B₄.readSlot A (d := 88) (by decide)) fun u₆ a₆ _ => WP.block_nil ?_
+  obtain m₆ : u₆.mem = u₄.mem := a₆.mem
+  refine ⟨B₄.next (a₆.other _ (by decide)) a₆.rd a₆.wr (by rw [a₆.mem]; exact Frame.refl _ _),
+    ⟨fun r hr => ?_, by rw [a₆.rd, K₄.2.1, K₃.2.1, M₂.rd],
+      by rw [a₆.wr, K₄.2.2, K₃.2.2, M₂.wr]⟩, ?_, ?_, ?_⟩
   · by_cases h5 : r = .esi
     · subst h5
-      rw [a₆.other _ (by decide), a₅.gpr, slot_keep A F₂₄ (by decide), s88]
-    · by_cases h6 : r = .ebp
-      · subst h6
-        rw [a₆.gpr, a₅.mem, slot_keep A F₂₄ (by decide), s92]
-      · rw [a₆.other _ h6, a₅.other _ h5, K₄.1 _ (by simp_all), K₃.1 _ (by simp_all), M₂.gpr, M₁.gpr]
+      rw [a₆.gpr, slot_keep A F₂₄ (by decide), s88]
+    · rw [a₆.other _ h5, K₄.1 _ (by simp_all), K₃.1 _ (by simp_all), M₂.gpr]
   · rw [m₆]
     refine (F₂.mono fun r hr => by simp_all).trans ((F₃.sub fun r hr => ?_).trans (F₄.sub fun r hr => ?_))
     · obtain rfl := List.mem_singleton.mp hr

@@ -7,7 +7,6 @@
 vg_rsa_public_precomputed_checked:
 	mov eax, DWORD PTR [esp+36]
 	mov DWORD PTR [eax], ebx
-	mov DWORD PTR [eax+4], ebp
 	mov DWORD PTR [eax+8], esi
 	mov DWORD PTR [eax+12], edi
 	mov edi, eax
@@ -504,7 +503,6 @@ vg_rsa_public_precomputed_checked:
 	jne 227b
 27:
 	mov ebx, DWORD PTR [edi]
-	mov ebp, DWORD PTR [edi+4]
 	mov esi, DWORD PTR [edi+8]
 	mov edi, DWORD PTR [edi+12]
 	ret

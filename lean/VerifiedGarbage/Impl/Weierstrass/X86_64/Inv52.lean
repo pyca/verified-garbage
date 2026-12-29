@@ -403,16 +403,16 @@ def finish6 : List Instr :=
   updStart ++ (List.range 8).flatMap (updLimb C true) ++
   (List.range 8).map (fun j => .evStore (fr (STG + 32 * j)) (xr j)) ++
   -- d's limbs to seven words (the top signed)
-  [.mov .r8 (.mem (dl 1)), .mov .r9 (.reg .r8), .shift .shl .r8 52, .alu .or .r8 (.mem (dl 0)),
+  ([.mov .r8 (.mem (dl 1)), .mov .r9 (.reg .r8), .shift .shl .r8 52, .alu .or .r8 (.mem (dl 0)),
     .shift .shr .r9 12, .mov .rax (.mem (dl 2)), .mov .r10 (.reg .rax), .shift .shl .rax 40, .alu .or .r9 (.reg .rax),
     .shift .shr .r10 24, .mov .rax (.mem (dl 3)), .mov .r11 (.reg .rax), .shift .shl .rax 28, .alu .or .r10 (.reg .rax),
     .shift .shr .r11 36, .mov .rax (.mem (dl 4)), .mov .r12 (.reg .rax), .shift .shl .rax 16, .alu .or .r11 (.reg .rax),
     .shift .shr .r12 48, .mov .rax (.mem (dl 5)), .shift .shl .rax 4, .alu .or .r12 (.reg .rax),
     .mov .rax (.mem (dl 6)), .mov .r13 (.reg .rax), .shift .shl .rax 56, .alu .or .r12 (.reg .rax),
     .shift .shr .r13 8, .mov .r14 (.mem (dl 7)), .alu .sub .r14 (.mem (fr BIASC)), .mov .rax (.reg .r14),
-    .shift .shl .rax 44, .alu .or .r13 (.reg .rax), .shift .sar .r14 20] ++
+    .shift .shl .rax 44, .alu .or .r13 (.reg .rax), .shift .sar .r14 20] : List Instr) ++
   -- negated if f = -1 (bit 1 of f's limb 0)
-  [.mov .rcx (.mem (fr (STG))), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] ++
+  ([.mov .rcx (.mem (fr (STG))), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx] : List Instr) ++
   (List.range 7).map (fun i => .alu .xor (w i) (.reg .rdx)) ++
   [.alu .add .r8 (.reg .rcx)] ++ (List.range 6).map (fun i => .alu .adc (w (i + 1)) (.imm 0)) ++
   -- + 32 m: its words 0 to 5, each register the next one's source, then word 6 (`m₅ >> 59`) into the top

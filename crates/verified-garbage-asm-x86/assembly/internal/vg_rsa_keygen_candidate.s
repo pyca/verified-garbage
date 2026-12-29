@@ -6,7 +6,7 @@
 
 vg_rsa_keygen_candidate:
 	push ebx
-	push ebp
+	push ebx
 	push esi
 	push edi
 	mov edi, DWORD PTR [esp+56]
@@ -2083,7 +2083,6 @@ vg_rsa_keygen_candidate:
 22:
 	mov edi, DWORD PTR [esp]
 	mov esi, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+8]
 	pop ebx
 	pop ebx
 	pop ebx

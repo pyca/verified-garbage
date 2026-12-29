@@ -7,7 +7,6 @@
 vg_ffdh_check_domain:
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -330,7 +329,6 @@ vg_ffdh_check_domain:
 23:
 	mov eax, 225
 24:
-	mov ebp, DWORD PTR [ebx+36]
 	mov esi, DWORD PTR [ebx+40]
 	mov edi, DWORD PTR [ebx+44]
 	mov ebx, DWORD PTR [ebx+32]
@@ -338,7 +336,6 @@ vg_ffdh_check_domain:
 	jne 250f
 	mov eax, DWORD PTR [esp+16]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -1100,7 +1097,6 @@ vg_ffdh_check_domain:
 253:
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	jmp 251f
@@ -1146,7 +1142,6 @@ vg_ffdh_check_domain:
 vg_ffdh_check_public:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -1554,7 +1549,6 @@ vg_ffdh_check_public:
 28:
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	pxor xmm0, xmm0
@@ -1596,7 +1590,6 @@ vg_ffdh_check_public:
 vg_ffdh_check_private:
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -2416,7 +2409,6 @@ vg_ffdh_check_private:
 219:
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	pxor xmm0, xmm0
@@ -2458,7 +2450,6 @@ vg_ffdh_check_private:
 vg_ffdh_exchange:
 	mov eax, DWORD PTR [esp+40]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -2851,7 +2842,6 @@ vg_ffdh_exchange:
 	and eax, 1
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	pxor xmm0, xmm0
@@ -2893,7 +2883,6 @@ vg_ffdh_exchange:
 vg_ffdh_derive_public:
 	mov eax, DWORD PTR [esp+32]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -3727,7 +3716,6 @@ vg_ffdh_derive_public:
 217:
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	pxor xmm0, xmm0
@@ -3827,7 +3815,6 @@ vg_ffdh_key_generation_init:
 vg_ffdh_generate_key_precompute:
 	mov eax, DWORD PTR [esp+24]
 	mov DWORD PTR [eax+32], ebx
-	mov DWORD PTR [eax+36], ebp
 	mov DWORD PTR [eax+40], esi
 	mov DWORD PTR [eax+44], edi
 	mov edi, eax
@@ -5378,7 +5365,6 @@ vg_ffdh_generate_key_precompute:
 	mov eax, 1
 	lea esp, [esp+76]
 	mov ebx, DWORD PTR [edi+32]
-	mov ebp, DWORD PTR [edi+36]
 	mov esi, DWORD PTR [edi+40]
 	mov edi, DWORD PTR [edi+44]
 	pxor xmm0, xmm0

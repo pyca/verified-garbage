@@ -15,7 +15,7 @@ namespace VG.Proof.Bignum.X86
 open VG VG.X86 VG.X86.Spill VG.Proof.Mont VG.Proof.Mont.X86 VG.Impl.Bignum.X86
 
 theorem publicRestored_abi {s t u : State} (R : Restored t u s.gpr PublicFn.savedRegisters)
-    (sp : t.gpr .esp = s.gpr .esp)
+    (sp : t.gpr .esp = s.gpr .esp) (bp : u.gpr .ebp = s.gpr .ebp)
     (ret : t.mem.readW ((s.gpr .esp).setWidth 64) 32 = s.mem.readW ((s.gpr .esp).setWidth 64) 32) :
     abiPreserved s u := by
   refine ⟨?_, by rw [R.mem]; exact ret⟩
@@ -25,7 +25,7 @@ theorem publicRestored_abi {s t u : State} (R : Restored t u s.gpr PublicFn.save
   · exact R.regs _ (by decide)
   · exact R.regs _ (by decide)
   · exact R.regs _ (by decide)
-  · exact R.regs _ (by decide)
+  · exact bp
   · exact (R.other _ (by decide)).trans sp
 
 end VG.Proof.Bignum.X86

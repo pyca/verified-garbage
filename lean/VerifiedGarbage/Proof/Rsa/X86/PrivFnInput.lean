@@ -13,7 +13,7 @@ namespace VG.Proof.Rsa.X86.PrivChecked
 open VG VG.X86 VG.Impl.Rsa.X86.PrivChecked VG.Proof.Bignum.X86
 open VG.Proof.Dsa.X86 (allocated freed allocated_esp freed_esp)
 
-def savedRegisters : List Reg := [.ebx, .ebp, .esi, .edi]
+def savedRegisters : List Reg := [.ebx, .ebx, .esi, .edi]
 def entered (s : State) : State := allocated VG.Impl.Rsa.X86.PrivChecked.frameBytes (pushed savedRegisters s)
 
 structure PrivFnInput (g : PrivGeometry) (bs : Fin 8 → List Byte) (s : State) : Prop where

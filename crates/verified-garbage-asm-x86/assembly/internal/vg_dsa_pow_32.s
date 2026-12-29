@@ -8,7 +8,6 @@ vg_dsa_pow_32:
 	mov eax, DWORD PTR [esp+4]
 	mov DWORD PTR [eax+8], ebx
 	mov DWORD PTR [eax+12], esi
-	mov DWORD PTR [eax+16], ebp
 	mov DWORD PTR [eax+20], edi
 	mov edi, eax
 	mov ebx, DWORD PTR [edi+64]
@@ -712,7 +711,6 @@ vg_dsa_pow_32:
 	lea esp, [esp+36]
 	mov ebx, DWORD PTR [edi+8]
 	mov esi, DWORD PTR [edi+12]
-	mov ebp, DWORD PTR [edi+16]
 	mov edi, DWORD PTR [edi+20]
 	ret
 	.p2align 6

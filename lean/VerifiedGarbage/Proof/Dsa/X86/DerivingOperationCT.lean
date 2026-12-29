@@ -46,6 +46,7 @@ import VerifiedGarbage.Proof.Dsa.X86.ShapeModuli
 import VerifiedGarbage.Proof.Dsa.X86.RunBytes
 import VerifiedGarbage.Proof.Dsa.Encoding
 public import VerifiedGarbage.Proof.Dsa.Accepted
+public import VerifiedGarbage.Proof.Framework.X86.KeepFp
 import VerifiedGarbage.Proof.Dsa.Derive
 import VerifiedGarbage.Proof.Dsa.Arithmetic
 import VerifiedGarbage.Proof.Dsa.X86.FailureLoop
@@ -508,7 +509,8 @@ namespace VG.Proof.Dsa.X86
 open VG VG.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Mont.X86.Dynamic
 open VG.Impl.Dsa.Layout VG.Impl.Dsa.X86
 
-theorem derivingOperationWith_spec (sized : Nat → Nat → Prog isa) {s : State} (A : DerivingABI s)
+theorem derivingOperationWith_spec (sized : Nat → Nat → Prog isa)
+    (hfp : noFp (Generate.deriveKeyWith sized) = true) {s : State} (A : DerivingABI s)
     (installed : ∀ {t : State},
       Installed (argumentPointer s 7) ((arg s 8).toNat*8) Generate.deriveArguments 2 4 6 s t →
       Outside (argumentPointer s 7) 0 8272 s.mem t.mem →
@@ -535,6 +537,7 @@ theorem derivingOperationWith_spec (sized : Nat → Nat → Prog isa) {s : State
       sf.rd = s.rd ∧ sf.wr = s.wr := by
   dsimp only
   have sz : 8272 ≤ (arg s 8).toNat * 8 := by have H : 15712 ≤ (arg s 8).toNat * 8 := A.used; omega_using [H]
+  refine WP.of_fp hfp ?_
   unfold Generate.deriveKeyWith Core.sequence
   dsimp only [List.foldr, ite_true]
   refine WP.seq (WP.mono (derivingEntry_precise A) fun t ⟨I,Oentry⟩ => ?_)
@@ -553,7 +556,7 @@ theorem derivingOperationWith_spec (sized : Nat → Nat → Prog isa) {s : State
   have Esp : v.gpr .esp = s.gpr .esp := (K.1 _ (by decide)).trans (J.keeps.1 _ (by decide))
   refine WP.seq (WP.mono (entryRestore_ok (J.scr.of_keeps K (by decide)) sz (Saved s.gpr J.saved))
     fun sf R => WP.block_nil ?_)
-  refine ⟨?_, ?_, restored_abi R Esp (outputFrame_return Ov A.retScratch A.retOut A.stackLow), ?_, ?_, ?_⟩
+  refine fun hbp => ⟨?_, ?_, restored_abi R Esp (outputFrame_return Ov A.retScratch A.retOut A.stackLow) hbp, ?_, ?_, ?_⟩
   · rw [R.other .eax (by decide)]; exact Value
   · rw [R.mem]; exact Bytes
   · rw [R.mem]; exact Ov
@@ -571,7 +574,7 @@ theorem derivingOperation_spec {s : State} (A : DerivingABI s) :
       abiPreserved s sf ∧
       StackOutputFrame (s.gpr .esp) (argumentPointer s 7) (argumentPointer s 0) ((arg s 8).toNat * 8) (arg s 1).toNat s.mem sf.mem ∧
       sf.rd = s.rd ∧ sf.wr = s.wr :=
-  derivingOperationWith_spec Generate.deriveSized A (fun I _ => derivingInstalled_spec A I)
+  derivingOperationWith_spec Generate.deriveSized (by lit_decide) A (fun I _ => derivingInstalled_spec A I)
 
 end VG.Proof.Dsa.X86
 

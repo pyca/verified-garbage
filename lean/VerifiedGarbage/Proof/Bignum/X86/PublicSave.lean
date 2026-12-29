@@ -40,7 +40,7 @@ theorem entryRestore_ok {s : State} {base : Addr} {size : Nat} {g : Reg → BitV
     (saved : Saved s.mem (off base) g PublicFn.savedRegisters) :
     WP isa (.block PublicFn.restore) s fun t => Restored s t g PublicFn.savedRegisters := by
   change WP isa (.block (restoreCode .edi
-    ([(.ebx, 0), (.ebp, 4), (.esi, 8)] ++ [(.edi, 12)]) ++ [])) s _
+    ([(.ebx, 0), (.esi, 8)] ++ [(.edi, 12)]) ++ [])) s _
   apply restoreBase_ok _ (by decide)
   · intro p hp
     have hb := saved_fits.1 p hp

@@ -21,11 +21,10 @@ accept bit of a draw; a candidate's bytes reach no branch or address.
 namespace VG.Impl.Dsa.X86.Random
 open VG VG.X86 VG.Impl.Mont.X86
 
-/-- Slots of the frame, after eleven outgoing argument words. -/
+/-- Slots of the frame, after eleven outgoing argument words; the word at 56 is unused. -/
 def oSaveEbx : Nat := 44
 def oSaveEsi : Nat := 48
 def oSaveEdi : Nat := 52
-def oSaveEbp : Nat := 56
 def oUsed : Nat := 60
 def oAttempts : Nat := 64
 def oDraws : Nat := 68

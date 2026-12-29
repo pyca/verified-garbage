@@ -58,7 +58,7 @@ theorem curveN_out : ∀ op ∈ curveN, op.out ∈ [W0, W1, W2, W3, TMP] := by d
 /-! ## Montgomery's form -/
 
 /-- What the two multiplications by `R² mod p` leave. -/
-structure MontPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
+structure MontPost (size : Nat) (c : Cfg) (base : Addr) (s s' : State) : Prop where
   scr : Scr s' base size
   gpr : ∀ r, r ∉ clob c.n → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
@@ -70,9 +70,9 @@ structure MontPost (c : Cfg) (base : Addr) (s s' : State) : Prop where
   y_lt : sv c base s' QYM < c.C.p
   y : toM c.C.p (2 ^ (64 * c.n)) (sv c base s' QYM) = Fin.ofNat c.C.p (sv c base s QY)
 
-theorem mont_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem mont_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hr2 : sv c base s R2P = c.R * c.R % c.C.p) :
-    WP isa (fprogB c.MP' (Impl.Ecdh.X86_64.Cfg.montOps c)).inline s (MontPost c base s) := by
+    WP isa (fprogB c.MP' (Impl.Ecdh.X86_64.Cfg.montOps c)).inline s (MontPost size c base s) := by
   have h7 := hc.n10
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
@@ -104,7 +104,7 @@ theorem mont_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base si
 abbrev OnCurve (c : Cfg) (x y : Fe c.C) : Prop :=
   y * y - ((x * x * x + Fin.ofNat c.C.p c.C.a * x) + Fin.ofNat c.C.p c.C.b) = 0
 
-theorem curve_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem curve_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hM : ModOkW c.MP' size c.C.p s.mem base) (hx : sv c base s QXM < c.C.p) (hy : sv c base s QYM < c.C.p)
     (hap : sv c base s AP = c.mont c.C.a) (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]
     (hf : word s.mem base (c.sl FLAG) = mask P₀) :
@@ -119,7 +119,7 @@ theorem curve_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
   have hn := hs.nowrap
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   have hp3 := hc.p_ge
-  obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]
+  obtain hF : c.sl FLAG + 8 ≤ size := by have := sl_leN size c h7 (i := FLAG) (by decide); omega_using [h0, this]
   obtain hL : Lay c.MP' size (· ∈ curveSl.map c.sl) := lay_map hc rfl rfl rfl (by decide)
   obtain hmont : ∀ x, c.mont x < c.C.p := fun x => Nat.mod_lt _ (by omega_using [hx])
   obtain I : Inv c.MP' base size c.C.p (· ∈ curveSl.map c.sl) ([QXM, QYM, AP, BP].map c.sl)
@@ -155,7 +155,7 @@ theorem curve_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base s
     · exact List.mem_map.mpr ⟨op₀.out, curveN_out op₀ h₀, by rw [Function.comp_apply, FOp.out_rename]; rfl⟩
     · exact List.mem_map_of_mem (by decide)
   obtain hs₃ := PK.scr hs
-  refine WP.mono (checkZero_ok c hs₃ h0 (sl_le c h7 (i := W1) (by decide)) hF) fun s₄ ⟨f₄, k₄, O₄⟩ => ?_
+  refine WP.mono (checkZero_ok c hs₃ h0 (sl_leN size c h7 (i := W1) (by decide)) hF) fun s₄ ⟨f₄, k₄, O₄⟩ => ?_
   refine ⟨hs₃.of_keepRegs k₄ (by decide), fun r hr => ?_, by rw [k₄.rd, PK.rd], by rw [k₄.wr, PK.wr],
     U₃.trans O₄.unch, ?_⟩
   · rw [k₄.gpr r (fun h => hr (by simp at h; rcases h with rfl | rfl <;> simp [clob])), PK.gpr r hr]
@@ -177,7 +177,7 @@ theorem select_eq (c : Cfg) : Impl.Ecdh.X86_64.Cfg.select c =
     (sel c.n (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel c.n (c.sl PY) (c.sl GY) (c.sl QYM)) := by
   simp only [Impl.Ecdh.X86_64.Cfg.select, List.append_assoc]
 
-theorem select_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {P : Prop} [Decidable P]
+theorem select_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size) {P : Prop} [Decidable P]
     (hf : word s.mem base (c.sl FLAG) = mask P) :
     WP isa (.block (Impl.Ecdh.X86_64.Cfg.select c)) s fun s' =>
       Scr s' base size ∧ KeepRegs [.rax, .rcx, .rdx] s s' ∧ Unch base (slW c [PX, PY]) s.mem s'.mem ∧
@@ -189,18 +189,18 @@ theorem select_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base 
   obtain hap : ∀ {i j}, i ≠ j → c.sl i ≤ c.sl j ∨ c.sl j + 8 * c.n ≤ c.sl i := fun h => by
     have := sl_apart c h; omega_using [this]
   rw [select_eq, WP.block_append_iff]
-  refine WP.mono (movRcx_mem_ok hs (d := c.sl FLAG) (by have := sl_le c h7 (i := FLAG) (by decide); omega_using [h0, this]))
+  refine WP.mono (movRcx_mem_ok hs (d := c.sl FLAG) (by have := sl_leN size c h7 (i := FLAG) (by decide); omega_using [h0, this]))
     fun s₁ ⟨e₁, k₁⟩ => ?_
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   obtain hc₁ : s₁.gpr .rcx = if decide P then BitVec.allOnes 64 else 0 := by rw [e₁, hf, mask_bool]
   rw [WP.block_append_iff]
-  refine WP.mono (sel_ok (decide P) c.n hs₁ hc₁ (sl_le c h7 (i := PX) (by decide))
-    (sl_le c h7 (i := GX) (by decide)) (sl_le c h7 (i := QXM) (by decide)) (hap (by decide))
+  refine WP.mono (sel_ok (decide P) c.n hs₁ hc₁ (sl_leN size c h7 (i := PX) (by decide))
+    (sl_leN size c h7 (i := GX) (by decide)) (sl_leN size c h7 (i := QXM) (by decide)) (hap (by decide))
     (hap (by decide))) fun s₂ ⟨e₂, k₂, O₂⟩ => ?_
   obtain hs₂ := hs₁.of_keepRegs k₂ (by decide)
   obtain hc₂ : s₂.gpr .rcx = if decide P then BitVec.allOnes 64 else 0 := by rw [k₂.gpr _ (by decide), hc₁]
-  refine WP.mono (sel_ok (decide P) c.n hs₂ hc₂ (sl_le c h7 (i := PY) (by decide))
-    (sl_le c h7 (i := GY) (by decide)) (sl_le c h7 (i := QYM) (by decide)) (hap (by decide))
+  refine WP.mono (sel_ok (decide P) c.n hs₂ hc₂ (sl_leN size c h7 (i := PY) (by decide))
+    (sl_leN size c h7 (i := GY) (by decide)) (sl_leN size c h7 (i := QYM) (by decide)) (hap (by decide))
     (hap (by decide))) fun s₃ ⟨e₃, k₃, O₃⟩ => ?_
   have hm₁ : s₁.mem = s.mem := k₁.2.1
   refine ⟨hs₂.of_keepRegs k₃ (by decide), ((Keeps.regs k₁).mono (by sub_regs)).trans
@@ -246,7 +246,7 @@ theorem eq_mont_of_toM {m R v x : Nat} [NeZero m] (hm : UnitMod m R) (hv : v < m
 
 /-- `validate`, from `p` and `a R mod p` in their slots, the constants
 `peer` sets and the flag a mask: the numbers it writes. -/
-theorem validate_ok (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
+theorem validate_ok {size : Nat} [Fits c size] (hc : BaseCfgOk c) {base : Addr} {s : State} (hs : Scr s base size)
     (hmp : sv c base s MP = c.C.p) (hap : sv c base s AP = c.mont c.C.a)
     (hr2 : sv c base s R2P = c.R * c.R % c.C.p)
     (hbp : sv c base s BP = c.mont c.C.b) {P₀ : Prop} [Decidable P₀]

@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Scrub.X86
 memory_cost, lanes, threads, secret, secret_len, associated_data, ad_len,
 memory, blocks, scratch, out, out_len)`, cdecl.
 
-The caller's `ebp`, `edi`, `esi` and `ebx` are pushed in frames of their own,
+The caller's `ebx`, `edi`, `esi` and `ebx` are pushed in frames of their own,
 then the locals (`Impl/Argon2/X86/Layout.lean`), at which `esp` points
 throughout but inside the frames of calls, and `ebp` is not written. The derivation computes the parameters and H₀, initializes the
 memory, fills it, XORs the last block of every lane into the first block of
@@ -59,8 +59,9 @@ def body : Prog isa :=
   (.seq reduce finalOutput))))
 
 /-- The registers saved, each in a frame of its own (so that each pop restores
-one), around the locals. -/
-def saved : List Reg := [.ebp, .edi, .esi, .ebx]
+one), around the locals: `ebx` twice, which keeps `esp`'s alignment without
+saving `ebp`, which no instruction writes. -/
+def saved : List Reg := [.ebx, .edi, .esi, .ebx]
 
 def frames (c : Prog isa) : List Reg → Prog isa
   | [] => .frame (.push (List.replicate (locals / 4) .eax)) c (.pop .eax (locals / 4))
