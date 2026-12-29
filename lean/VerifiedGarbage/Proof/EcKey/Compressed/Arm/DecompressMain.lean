@@ -718,7 +718,6 @@ structure DecompressFront (c : Cfg) (s₀ s : State) : Prop where
   scr : Scr s (ptr s₀ .r2) size
   far : Far s (ptr s₀ .r2) 8192
   fixed : Fixed c (ptr s₀ .r2) s₀.gpr s.mem
-  out : s.gpr .lr = s₀.gpr .r0
   x : sv c (ptr s₀ .r2) s E = keyX c s₀
   tag : s.mem.readW (off (ptr s₀ .r2) (c.sl D)) 32 = (s₀.mem (ptr s₀ .r1)).setWidth 32
   r2 : sv c (ptr s₀ .r2) s R2P = c.R * c.R % c.C.p
@@ -746,7 +745,7 @@ theorem DecompressFront.frame {c : Cfg} (hc : CfgOk c) {s₀ s t : State}
     Unch.readW32 U (fun w hw => by have := ha i hm w hw; omega_using [h0, this])
       (by have := sl_le c h7 hi; omega_using [hn, this])
   refine ⟨F.scr.of_rest K (by decide), F.far.of_rest K, F.fixed.unch h7 hn hW U,
-    (K.gpr _ (by decide)).trans F.out, (e (by decide) (by simp)).trans F.x,
+    (e (by decide) (by simp)).trans F.x,
     (ew (by decide) (by simp)).trans F.tag, (e (by decide) (by simp)).trans F.r2,
     ?_, ?_, ?_, K.sp.trans F.sp, K.rd.trans F.rd, K.wr.trans F.wr⟩
   · rw [e (by decide) (by simp)]; exact F.rhs_lt
@@ -796,7 +795,6 @@ theorem decompressFront_ok {c : Cfg} (hc : CfgOk c) {s₀ : State}
       (by have := sl_le c h7 hi; omega_using [hn, this])
   apply h s₃
   refine ⟨R.scr, (S.far.of_rest K₂).of_rest R.rest, F₃,
-    (R.rest.gpr _ (by decide)).trans ((K₂.gpr _ (by decide)).trans S.lr),
     (e (by decide) (by decide)).trans x₂', (ew (by decide) (by decide)).trans tag₂,
     (e (by decide) (by decide)).trans r2₂, R.lt, ?_, ?_,
     R.rest.sp.trans (K₂.sp.trans S.keep.sp), R.rd.trans (K₂.rd.trans S.keep.rd),
@@ -842,9 +840,9 @@ theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
     (hs : Scr s base size) (hn : 0 < c.n)
     (hy : c.sl Impl.Ecdh.Arm.QY + 4 ≤ size) (ht : c.sl D + 4 ≤ size) :
     WP isa (.block (Impl.EcKey.Compressed.Arm.parityMask c)) s fun t =>
-      t.gpr .r10 = mask32 (sv c base s Impl.Ecdh.Arm.QY % 2 ≠
+      t.gpr .lr = mask32 (sv c base s Impl.Ecdh.Arm.QY % 2 ≠
         (s.mem.readW (off base (c.sl D)) 32).toNat % 2) ∧
-      Rest [.r4, .r5, .r10] s t ∧ t.mem = s.mem := by
+      Rest [.r4, .r5, .lr] s t ∧ t.mem = s.mem := by
   unfold Impl.EcKey.Compressed.Arm.parityMask
   refine wp_ldr (hs.off_lt (by omega_using [hy])) (hs.ea (by omega_using [hy])) (hs.read hy) fun s₁ u₁ => ?_
   have hs₁ := hs.of_rest (u₁.rest (ws := [.r4]) (by simp)) (by decide)
@@ -860,7 +858,7 @@ theorem parityMask_ok {c : Cfg} {s : State} {base : Addr}
     rw [slot32_parity _ _ _ _ hn]
   · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
 
-theorem invertMask_ok (s : State) (P : Prop) [Decidable P] (h : s.gpr .r10 = mask32 P) :
+theorem invertMask_ok (s : State) (P : Prop) [Decidable P] (h : s.gpr .lr = mask32 P) :
     WP isa (.block Impl.EcKey.Compressed.Arm.invertMask) s fun t =>
       t.gpr .r5 = mask32 (¬ P) ∧ Rest [.r4, .r5] s t ∧ t.mem = s.mem := by
   unfold Impl.EcKey.Compressed.Arm.invertMask
@@ -1233,8 +1231,7 @@ structure DecompressChecked (c : Cfg)
     (root : Spec.Weierstrass.Fe c.C → Spec.Weierstrass.Fe c.C)
     (s₀ : State) (s : State) : Prop where
   scr : Scr s (ptr s₀ .r2) size
-  saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off (ptr s₀ .r2) rd.2) 32 = s₀.gpr rd.1
-  out : s.gpr .lr = s₀.gpr .r0
+  saved : ∀ rd ∈ kept, s.mem.readW (off (ptr s₀ .r2) rd.2) 32 = s₀.gpr rd.1
   x : sv c (ptr s₀ .r2) s E = keyX c s₀
   y : sv c (ptr s₀ .r2) s QY = (keyRoot c root s₀).val
   flag : flagW c (ptr s₀ .r2) s = mask32 (CompressedAccept c root s₀)
@@ -1282,7 +1279,7 @@ theorem decompressMiddle_ok {c : Cfg} (hc : CfgOk c)
   have e₃ {i : Nat} (hi : i < 45) (hw : i ∉ [QYM, W1, W3, TMP, FLAG]) :
       sv c (ptr s₀ .r2) s₃ i = sv c (ptr s₀ .r2) s₂ i :=
     sv_unch K.unch h7 hn hi (apart_slWk h7 hi hw)
-  refine ⟨K.scr, F₃.saved, (K.keep.gpr _ (by decide)).trans F₂.out,
+  refine ⟨K.scr, F₃.saved,
     (e₃ (by decide) (by decide)).trans F₂.x,
     (e₃ (by decide) (by decide)).trans yval₂, ?_, K.keep.sp.trans F₂.sp,
     K.keep.rd.trans F₂.rd, K.keep.wr.trans F₂.wr⟩
@@ -1376,6 +1373,49 @@ theorem tbl_of_tables {c : Cfg} {root : Fe c.C → Fe c.C} {K : List (String × 
   tbl_of_consts hs.2 hK (show (⟨ptr s .r2, 8192⟩ : Region) ∈ (stripConsts K s).wr by
     rw [hs.1.2.1]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _))
 
+/-- Decompression up to its result: `out` is in `lr`, and the rest writes the encoding. -/
+theorem decompressUpTo_ok (c : Cfg) (hc : CfgOk c)
+    (root : Fe c.C → Fe c.C) (hroot : CandidateCorrect c root) {K : List (String × List (BitVec 64))}
+    (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs' : ((decompressContract c.C root).withTablesArm K).pre s) :
+    WP isa (Impl.EcKey.Compressed.Arm.decompressUpTo c) s fun t => OutPub (ptr s .r2) (s.gpr .r0) t ∧
+      WP isa (.block (Impl.EcKey.Compressed.Arm.decompressFinish c)) t fun s' =>
+        (decompressContract c.C root).post s s' ∧
+        (∀ rd ∈ Cfg.saved, s'.gpr rd.1 = s.gpr rd.1) ∧ s'.sp = s.sp := by
+  obtain hs := hs'.1
+  have hp : InputPre c (1 + c.C.len) s := inputPre_of_strip K hs (tbl_of_tables hK hs')
+  obtain ⟨hrd, hwr, hpo, hpw, how, hfit, hpkfit, hwfit⟩ := hs
+  simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hpo hpw how hfit hpkfit hwfit
+  apply decompressFront_ok hc hp
+  intro t F
+  refine WP.seq (WP.mono (decompressMiddle_ok hc hroot F) fun u U => ?_)
+  refine WP.mono (outLoad_ok U.scr U.saved) fun v w => ?_
+  obtain hv := U.scr.of_rest (w.rest (ws := [.lr]) (by simp)) (by decide)
+  obtain ev : ∀ i, sv c (ptr s .r2) v i = sv c (ptr s .r2) u i := fun i => by
+    show wordsVal v.mem _ _ _ = wordsVal u.mem _ _ _; rw [w.mem]
+  refine ⟨⟨hv.wb, w.gpr⟩, ?_⟩
+  refine WP.mono (decompressFinish_ok (g := s.gpr) hc hv w.gpr (by omega_using [hfit])
+    (by rw [w.wr, U.wr, hwr, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp)
+    (by simpa only [Nat.add_comm] using how.sub_right (Region.sub_prefix (by decide : size ≤ 8192)))
+    (saved_of_kept fun rd h => by rw [w.mem]; exact U.saved rd h) (decide (CompressedAccept c root s))
+    ((show flagW c (ptr s .r2) v = flagW c (ptr s .r2) u by rw [flagW, w.mem]).trans
+      (by simp only [U.flag, decide_eq_true_eq])))
+    fun s' ⟨hout, hret, hsave, K, _⟩ => ?_
+  refine ⟨?_, hsave, K.sp.trans (w.sp.trans U.sp)⟩
+  dsimp only [decompressContract]
+  rw [decompress_key]
+  rw [ev, ev, U.x, U.y] at hout
+  change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (1 + 2 * c.C.len) = _ at hout
+  simp only [decide_eq_true_eq] at hret hout
+  simp only [BitVec.setWidth_append_eq_right]
+  by_cases hk : CompressedAccept c root s
+  · rw [ite_eq_left hk] at hret hout ⊢
+    refine ⟨hret, ?_⟩
+    change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (2 * c.C.len + 1) =
+      4 :: (toBytes c.C.len (Fin.ofNat c.C.p (keyX c s)).val ++ toBytes c.C.len (keyRoot c root s).val)
+    simpa only [Fin.val_ofNat, Nat.mod_eq_of_lt hk.1.2, Nat.add_comm] using hout
+  · rw [ite_eq_right hk] at hret hout ⊢
+    exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
+
 /-- `vg_ec_<curve>_decompress_public_key`, under a contract that lists the
 table of constants. -/
 theorem decompress_correct (c : Cfg) (hc : CfgOk c)
@@ -1383,37 +1423,8 @@ theorem decompress_correct (c : Cfg) (hc : CfgOk c)
     (hK : (c.constSym, c.constTbl) ∈ K) (s : State) (hs' : ((decompressContract c.C root).withTablesArm K).pre s) :
     ∃ t s', Exec isa (Impl.EcKey.Compressed.Arm.decompress c) s t s' ∧
       abiPreserved s s' ∧ ((decompressContract c.C root).withTablesArm K).post s s' := by
-  obtain hs := hs'.1
-  have hp : InputPre c (1 + c.C.len) s := inputPre_of_strip K hs (tbl_of_tables hK hs')
-  obtain ⟨hrd, hwr, hpo, hpw, how, hfit, hpkfit, hwfit⟩ := hs
-  simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hpo hpw how hfit hpkfit hwfit
-  have hrun : WP isa (Impl.EcKey.Compressed.Arm.decompress c) s fun s' =>
-      (decompressContract c.C root).post s s' ∧
-      (∀ rd ∈ Cfg.saved, s'.gpr rd.1 = s.gpr rd.1) ∧ s'.sp = s.sp := by
-    apply decompressFront_ok hc hp
-    intro t F
-    refine WP.seq (WP.mono (decompressMiddle_ok hc hroot F) fun u U => ?_)
-    refine WP.mono (decompressFinish_ok hc U.scr U.out (by omega_using [hfit])
-      (by rw [U.wr, hwr, show 1 + 2 * c.C.len = 2 * c.C.len + 1 by omega_using []]; simp)
-      (by simpa only [Nat.add_comm] using how.sub_right (Region.sub_prefix (by decide : size ≤ 8192)))
-      U.saved (decide (CompressedAccept c root s)) (by simp only [U.flag, decide_eq_true_eq]))
-      fun s' ⟨hout, hret, hsave, K, _⟩ => ?_
-    refine ⟨?_, hsave, K.sp.trans U.sp⟩
-    dsimp only [decompressContract]
-    rw [decompress_key]
-    rw [U.x, U.y] at hout
-    change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (1 + 2 * c.C.len) = _ at hout
-    simp only [decide_eq_true_eq] at hret hout
-    simp only [BitVec.setWidth_append_eq_right]
-    by_cases hk : CompressedAccept c root s
-    · rw [ite_eq_left hk] at hret hout ⊢
-      refine ⟨hret, ?_⟩
-      change Spec.EcKey.bytesAt s'.mem (ptr s .r0) (2 * c.C.len + 1) =
-        4 :: (toBytes c.C.len (Fin.ofNat c.C.p (keyX c s)).val ++ toBytes c.C.len (keyRoot c root s).val)
-      simpa only [Fin.val_ofNat, Nat.mod_eq_of_lt hk.1.2, Nat.add_comm] using hout
-    · rw [ite_eq_right hk] at hret hout ⊢
-      exact ⟨hret, by simpa only [Nat.add_comm] using hout⟩
-  obtain ⟨t, s', he, hpost, hsave, hsp⟩ := hrun
+  obtain ⟨t, s', he, hpost, hsave, hsp⟩ := (show WP isa (Impl.EcKey.Compressed.Arm.decompress c) s _ from
+    WP.seq (WP.mono (decompressUpTo_ok c hc root hroot hK s hs') fun _ h => h.2))
   refine ⟨t, s', he, ⟨?_, hsp⟩, hpost⟩
   intro r hr
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr

@@ -26,7 +26,7 @@ uses, as on x86 (`Impl/Ecdh/X86.lean`):
    `Z^(p-2)` by its power;
 6. `x = X Z^(p-2)`, out of Montgomery's form, and the masks of `d` in
    `[1, n-1]` and `Z ≠ 0` into the flag, which selects `x` or zeros for
-   `out` (big-endian, through `lr`, where the setup keeps it) and is
+   `out` (big-endian, read back from where the setup keeps it) and is
    returned as 0 or 1.
 
 Everything is computed whatever the flag, and only the pointers may affect
@@ -136,28 +136,22 @@ def curveOps : List FOp :=
     .sub (c.sl W1) (c.sl W0) (c.sl W2)]
 
 /-- The point to the multiplication's slots: the peer's if the flag is set, else
-`G` (the flag is the mask `r10`). -/
+`G` (the flag is the mask, in `r10`, as this code is part of a function whose return address is
+in `lr`). -/
 def select : List Instr :=
   ([.ldr .r10 wb (c.sl FLAG)] : List Instr) ++
-  sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM)
+  sel (2 * c.n) (c.sl PX) (c.sl GX) (c.sl QXM) .r10 ++ sel (2 * c.n) (c.sl PY) (c.sl GY) (c.sl QYM) .r10
 
 /-- The mask of `y² - (x³ + a x + b)` (at `W1`) being zero into the flag, and the point that is
 multiplied (`select`). -/
 def zeroSel : List Instr := checkZero c (c.sl W1) ++ select c
-
-/-- `is` as the function `nm`, as `Impl.Ecdsa.Arm.Cfg.chkCall` does, but with `lr` kept in `r6`
-(`select` uses `r10`): the working space is passed in `r0`, which the function moves back to `r12`;
-`is` writes neither `lr`, `r6` nor `r12`. -/
-def chkCall6 (nm : String) (is : List Instr) : Prog isa :=
-  .seq (.block [.mov .r6 (.reg .lr), .mov .r0 (.reg wb)])
-    (.seq (.call nm (.block (.mov wb (.reg .r0) :: is))) (.block [.mov .lr (.reg .r6)]))
 
 /-- `zeroSel`, as the function `vg_ec<64 n>_select_on_curve`, which ECDH, the compression of a
 key and verification call: its code depends only on `n` and the slots, so the curves of `n` words
 share it (as `checkLtPC`); inline for P-256, whose code is kept as it is. -/
 def zeroSelC : Prog isa :=
   if c.SP.curve != "p256" then
-    chkCall6 ("vg_ec" ++ Impl.Ecdsa.Arm.Cfg.bitsTag c.n ++ "_select_on_curve") (zeroSel c)
+    Impl.Ecdsa.Arm.Cfg.chkCall ("vg_ec" ++ Impl.Ecdsa.Arm.Cfg.bitsTag c.n ++ "_select_on_curve") (zeroSel c)
   else .block (zeroSel c)
 
 /-- `x` and `y` into Montgomery's form, the check that the point is on the
@@ -176,17 +170,20 @@ def finish : List Instr :=
   ([.ldr .r10 wb (c.sl FLAG)] : List Instr) ++ storeBytes c.C.len c.n .lr 0 (c.sl X) ++
   ([.dp .and .r0 .r10 (.imm 1)] : List Instr) ++ Impl.Ecdsa.Arm.Cfg.restore
 
-/-- `x = X Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery form, the checks
-of `d` and `Z`, and the result. -/
+/-- `x = X Z⁻¹`, with `Z⁻¹ R` in `ACC`, out of Montgomery form, and the checks
+of `d` and `Z`. -/
 def middle : Prog isa :=
   progs [Mont.mulCall c.SP (c.sl XM) (c.sl RX) (c.sl ACC) c.umaal,
     Mont.mulCall c.SP (c.sl X) (c.sl XM) (c.sl ONE) c.umaal,
-    c.checkRangeC "d" (c.sl D), .block (c.checkNonzero (c.sl RZ) ++ finish c)]
+    c.checkRangeC "d" (c.sl D), .block (c.checkNonzero (c.sl RZ))]
+
+/-- `vg_ecdh_<curve>` up to its result, with `out` in `lr`. -/
+def exchangeUpTo : Prog isa :=
+  .seq (prefix' c) <| .seq (peer c) <| .seq (validate c) <|
+  .seq (c.qMul PX PY) <| .seq (c.inv c.powP c.SP) <| .seq (middle c) Impl.Ecdsa.Arm.Cfg.outLoad
 
 /-- `vg_ecdh_<curve>`. -/
-def exchange : Prog isa :=
-  .seq (prefix' c) <| .seq (peer c) <| .seq (validate c) <|
-  .seq (c.qMul PX PY) <| .seq (c.inv c.powP c.SP) (middle c)
+def exchange : Prog isa := .seq (exchangeUpTo c) (.block (finish c))
 
 end Cfg
 

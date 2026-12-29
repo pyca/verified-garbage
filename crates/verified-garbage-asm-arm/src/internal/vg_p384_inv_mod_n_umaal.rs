@@ -14,7 +14,7 @@ pub(crate) unsafe extern "C" fn vg_p384_inv_mod_n_umaal() {
     core::arch::naked_asm!(
         r"mov r12, r0
 str lr, [r12, #1408]
-mov lr, r10
+str r10, [r12, #1412]
 ldr r4, [r12, #592]
 str r4, [r12, #1456]
 ldr r4, [r12, #596]
@@ -39,104 +39,100 @@ ldr r4, [r12, #632]
 str r4, [r12, #1496]
 ldr r4, [r12, #636]
 str r4, [r12, #1500]
-mov r11, #384
+mov r10, #384
 20:
-sub r11, r11, #1
-mov r10, lr
+sub r10, r10, #1
 mov r0, r12
 movw r1, #1456
 movw r2, #1456
 movw r3, #1456
 bl {vg_p384_mul_mod_n_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1504
 movw r2, #1456
 movw r3, #1840
 bl {vg_p384_mul_mod_n_umaal}
-mov lr, r10
-add r4, r12, r11
+add r4, r12, r10
 add r4, r4, #4096
 ldrb r4, [r4, #768]
 mov r5, #0
-sub r10, r5, r4
+sub lr, r5, r4
 ldr r4, [r12, #1456]
 ldr r5, [r12, #1504]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1456]
 ldr r4, [r12, #1460]
 ldr r5, [r12, #1508]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1460]
 ldr r4, [r12, #1464]
 ldr r5, [r12, #1512]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1464]
 ldr r4, [r12, #1468]
 ldr r5, [r12, #1516]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1468]
 ldr r4, [r12, #1472]
 ldr r5, [r12, #1520]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1472]
 ldr r4, [r12, #1476]
 ldr r5, [r12, #1524]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1476]
 ldr r4, [r12, #1480]
 ldr r5, [r12, #1528]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1480]
 ldr r4, [r12, #1484]
 ldr r5, [r12, #1532]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1484]
 ldr r4, [r12, #1488]
 ldr r5, [r12, #1536]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1488]
 ldr r4, [r12, #1492]
 ldr r5, [r12, #1540]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1492]
 ldr r4, [r12, #1496]
 ldr r5, [r12, #1544]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1496]
 ldr r4, [r12, #1500]
 ldr r5, [r12, #1548]
 eor r5, r5, r4
-and r5, r5, r10
+and r5, r5, lr
 eor r4, r4, r5
 str r4, [r12, #1500]
-cmp r11, #0
+cmp r10, #0
 bne 20b
-mov r10, lr
 ldr lr, [r12, #1408]
+ldr r10, [r12, #1412]
 bx lr
 .p2align 6",
         vg_p384_mul_mod_n_umaal = sym crate::ecdsa_p384::vg_p384_mul_mod_n_umaal::vg_p384_mul_mod_n_umaal,

@@ -30,7 +30,7 @@ str r9, [r12, #20]
 str r10, [r12, #24]
 str r11, [r12, #28]
 str lr, [r12, #32]
-mov lr, r0
+str r0, [r12, #36]
 ldr r4, [r1, #20]
 rev r4, r4
 str r4, [r12, #808]
@@ -85,78 +85,62 @@ str r4, [r12, #872]
 ldr r4, [r1, #0]
 rev r4, r4
 str r4, [r12, #876]
-movw r10, #:lower16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt r10, #:upper16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movw lr, #:lower16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
 2:
-add r10, pc
+add lr, pc
 3:
 mov r9, r12
-mov r11, #17
+mov r10, #17
 20:
-sub r11, r11, #1
-ldr r4, [r10, #0]
-ldr r5, [r10, #4]
+sub r10, r10, #1
+ldr r4, [lr, #0]
+ldr r5, [lr, #4]
 str r4, [r9, #64]
 str r5, [r9, #68]
-ldr r4, [r10, #8]
-ldr r5, [r10, #12]
+ldr r4, [lr, #8]
+ldr r5, [lr, #12]
 str r4, [r9, #72]
 str r5, [r9, #76]
-ldr r4, [r10, #16]
-ldr r5, [r10, #20]
+ldr r4, [lr, #16]
+ldr r5, [lr, #20]
 str r4, [r9, #80]
 str r5, [r9, #84]
-add r10, r10, #24
+add lr, lr, #24
 add r9, r9, #24
-cmp r11, #0
+cmp r10, #0
 bne 20b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1120]
-mov r6, lr
 mov r8, r12
 bl {vg_ec192_bit_tables}
-mov lr, r6
-mov r10, lr
 mov r0, r12
 bl {vg_p192_mul_g}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_p192_inv_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #880
 movw r2, #400
 movw r3, #760
 bl {vg_p192_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #904
 movw r2, #880
 movw r3, #160
 bl {vg_p192_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #976
 movw r2, #424
 movw r3, #760
 bl {vg_p192_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1096
 movw r2, #976
 movw r3, #160
 bl {vg_p192_mul_mod_p}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_ec192_check_range_d}
-mov lr, r10
 ldr r5, [r12, #448]
 ldr r4, [r12, #452]
 orr r5, r5, r4
@@ -177,6 +161,7 @@ sub r5, r5, r4
 ldr r4, [r12, #1120]
 and r4, r4, r5
 str r4, [r12, #1120]
+ldr lr, [r12, #36]
 ldr r10, [r12, #1120]
 mov r4, #4
 and r4, r4, r10
@@ -288,7 +273,7 @@ str r9, [r12, #20]
 str r10, [r12, #24]
 str r11, [r12, #28]
 str lr, [r12, #32]
-mov lr, r0
+str r0, [r12, #36]
 ldr r4, [r1, #20]
 rev r4, r4
 str r4, [r12, #808]
@@ -343,78 +328,62 @@ str r4, [r12, #872]
 ldr r4, [r1, #0]
 rev r4, r4
 str r4, [r12, #876]
-movw r10, #:lower16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
-movt r10, #:upper16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movw lr, #:lower16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
+movt lr, #:upper16:({VG_P192_FRAME_CONSTS} - (2f + 2 * (3f - 2f)))
 2:
-add r10, pc
+add lr, pc
 3:
 mov r9, r12
-mov r11, #17
+mov r10, #17
 20:
-sub r11, r11, #1
-ldr r4, [r10, #0]
-ldr r5, [r10, #4]
+sub r10, r10, #1
+ldr r4, [lr, #0]
+ldr r5, [lr, #4]
 str r4, [r9, #64]
 str r5, [r9, #68]
-ldr r4, [r10, #8]
-ldr r5, [r10, #12]
+ldr r4, [lr, #8]
+ldr r5, [lr, #12]
 str r4, [r9, #72]
 str r5, [r9, #76]
-ldr r4, [r10, #16]
-ldr r5, [r10, #20]
+ldr r4, [lr, #16]
+ldr r5, [lr, #20]
 str r4, [r9, #80]
 str r5, [r9, #84]
-add r10, r10, #24
+add lr, lr, #24
 add r9, r9, #24
-cmp r11, #0
+cmp r10, #0
 bne 20b
 mov r4, #0
 sub r4, r4, #1
 str r4, [r12, #1120]
-mov r6, lr
 mov r8, r12
 bl {vg_ec192_bit_tables}
-mov lr, r6
-mov r10, lr
 mov r0, r12
 bl {vg_p192_mul_g_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_p192_inv_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #880
 movw r2, #400
 movw r3, #760
 bl {vg_p192_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #904
 movw r2, #880
 movw r3, #160
 bl {vg_p192_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #976
 movw r2, #424
 movw r3, #760
 bl {vg_p192_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 movw r1, #1096
 movw r2, #976
 movw r3, #160
 bl {vg_p192_mul_mod_p_umaal}
-mov lr, r10
-mov r10, lr
 mov r0, r12
 bl {vg_ec192_check_range_d}
-mov lr, r10
 ldr r5, [r12, #448]
 ldr r4, [r12, #452]
 orr r5, r5, r4
@@ -435,6 +404,7 @@ sub r5, r5, r4
 ldr r4, [r12, #1120]
 and r4, r4, r5
 str r4, [r12, #1120]
+ldr lr, [r12, #36]
 ldr r10, [r12, #1120]
 mov r4, #4
 and r4, r4, r10

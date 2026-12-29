@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 meta import VerifiedGarbage.Proof.Ecdsa.Rfc6979.Arm.TableSat
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
 meta import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Curves
@@ -30,6 +31,7 @@ meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
 meta import VerifiedGarbage.Proof.Weierstrass.Arm.LadderP
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 import VerifiedGarbage.Proof.Ecdsa.Arm.Secp256k1.CombGenerator
 import VerifiedGarbage.Proof.Weierstrass.Arm.TCombConsts
 meta import VerifiedGarbage.Proof.Ecdsa.Arm.Main
@@ -110,14 +112,6 @@ theorem combSign_agree {u : Bool} {s t : State} (hs : combSignPre u s) (ht : com
     rcases hn with rfl|rfl
     exacts [pub.2.1,pub.2.2]⟩
 
-theorem combSign_ct : ConstantTime isa (combSignPre false) (combSignPub false) signSecp256k1Comb :=
-  VG.Taint.constantTime (A := taintSym [secp256k1Comb.tsym,(secp256k1With false).constSym]) τ₁
-    (fun _ _ hs ht pub => combSign_agree hs ht pub) (by native_taint_decide)
-
-theorem combSignU_ct : ConstantTime isa (combSignPre true) (combSignPub true) signSecp256k1CombU :=
-  VG.Taint.constantTime (A := taintSymU [secp256k1Comb.tsym,(secp256k1With true).constSym]) τ₁
-    (fun _ _ hs ht pub => combSign_agree hs ht pub) (by native_taint_decide)
-
 end VG.Proof.Ecdsa.Arm.Secp256k1
 
 end
@@ -135,13 +129,31 @@ namespace VG.Proof.Ecdsa.Arm.Secp256k1
 open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Impl.Weierstrass.Arm
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.Arm.TComb
 
-theorem combSign_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
-    WP isa (signSecp256k1CombWith u) s₀ fun t => SignKeep (secp256k1With u) s₀ t ∧ SignPost (secp256k1With u) s₀ t := by
+/-- Signing up to its result: `out` is in `lr`, and the rest writes the signature. -/
+theorem combSignUpTo_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
+    WP isa (piece (signSecp256k1CombWith u) 0) s₀ fun t => OutPub (scPtr s₀) (s₀.gpr .r0) t ∧
+      WP isa (piece (signSecp256k1CombWith u) 1) t fun t => SignKeep (secp256k1With u) s₀ t ∧ SignPost (secp256k1With u) s₀ t := by
   have member : (secp256k1Comb.tsym,secp256k1CombWords)∈combSignK u := List.mem_cons_self
   have ht := tableMem_of_consts hp.2 member
   have hd := table_disjoint_of_consts hp.2 member
     (show scR s₀∈s₀.wr by rw [hp.1.wr]; simp)
-  exact signWith_ok (secp256k1With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+  exact signUpTo_ok (secp256k1With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+
+theorem combSign_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combSignPre u s₀) :
+    WP isa (signSecp256k1CombWith u) s₀ fun t => SignKeep (secp256k1With u) s₀ t ∧ SignPost (secp256k1With u) s₀ t :=
+  WP.seq (WP.mono (combSignUpTo_ok hC hp) fun _ h => h.2)
+
+theorem combSign_ct (hC : Law Spec.Secp256k1.curve) : ConstantTime isa (combSignPre false) (combSignPub false) signSecp256k1Comb :=
+  constantTime_out (A := taintSym [secp256k1Comb.tsym,(secp256k1With false).constSym]) τ₁
+    (fun _ _ hs ht pub => combSign_agree hs ht pub)
+    (fun _ _ pub => ⟨congrArg State.addr pub.1.2.2.2.2.2, pub.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combSignUpTo_ok hC h) fun _ h => h.1) (by native_taint_decide) (by native_taint_decide)
+
+theorem combSignU_ct (hC : Law Spec.Secp256k1.curve) : ConstantTime isa (combSignPre true) (combSignPub true) signSecp256k1CombU :=
+  constantTime_out (A := taintSymU [secp256k1Comb.tsym,(secp256k1With true).constSym]) τ₁
+    (fun _ _ hs ht pub => combSign_agree hs ht pub)
+    (fun _ _ pub => ⟨congrArg State.addr pub.1.2.2.2.2.2, pub.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combSignUpTo_ok hC h) fun _ h => h.1) (by native_taint_decide) (by native_taint_decide)
 
 end VG.Proof.Ecdsa.Arm.Secp256k1
 
@@ -226,7 +238,7 @@ def secp256k1CombCurveWith (hL : Weierstrass.Law Spec.Secp256k1.curve) (u : Bool
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
-  coreCT := comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
+  coreCT := comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
   coreStack := by cases u <;> lit_decide
   bodyN := "vg_ecdsa_secp256k1_sign_rfc6979"
   blk := by rfcT_decide

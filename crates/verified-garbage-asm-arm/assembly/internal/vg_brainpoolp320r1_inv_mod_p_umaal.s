@@ -7,7 +7,7 @@
 vg_brainpoolp320r1_inv_mod_p_umaal:
 	mov r12, r0
 	str lr, [r12, #1184]
-	mov lr, r10
+	str r10, [r12, #1188]
 	ldr r4, [r12, #264]
 	str r4, [r12, #1224]
 	ldr r4, [r12, #268]
@@ -28,91 +28,87 @@ vg_brainpoolp320r1_inv_mod_p_umaal:
 	str r4, [r12, #1256]
 	ldr r4, [r12, #300]
 	str r4, [r12, #1260]
-	mov r11, #320
+	mov r10, #320
 20:
-	sub r11, r11, #1
-	mov r10, lr
+	sub r10, r10, #1
 	mov r0, r12
 	movw r1, #1224
 	movw r2, #1224
 	movw r3, #1224
 	bl {vg_brainpoolp320r1_mul_mod_p_umaal}
-	mov lr, r10
-	mov r10, lr
 	mov r0, r12
 	movw r1, #1264
 	movw r2, #1224
 	movw r3, #704
 	bl {vg_brainpoolp320r1_mul_mod_p_umaal}
-	mov lr, r10
-	add r4, r12, r11
+	add r4, r12, r10
 	add r4, r4, #4096
 	ldrb r4, [r4, #320]
 	mov r5, #0
-	sub r10, r5, r4
+	sub lr, r5, r4
 	ldr r4, [r12, #1224]
 	ldr r5, [r12, #1264]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1224]
 	ldr r4, [r12, #1228]
 	ldr r5, [r12, #1268]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1228]
 	ldr r4, [r12, #1232]
 	ldr r5, [r12, #1272]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1232]
 	ldr r4, [r12, #1236]
 	ldr r5, [r12, #1276]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1236]
 	ldr r4, [r12, #1240]
 	ldr r5, [r12, #1280]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1240]
 	ldr r4, [r12, #1244]
 	ldr r5, [r12, #1284]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1244]
 	ldr r4, [r12, #1248]
 	ldr r5, [r12, #1288]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1248]
 	ldr r4, [r12, #1252]
 	ldr r5, [r12, #1292]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1252]
 	ldr r4, [r12, #1256]
 	ldr r5, [r12, #1296]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1256]
 	ldr r4, [r12, #1260]
 	ldr r5, [r12, #1300]
 	eor r5, r5, r4
-	and r5, r5, r10
+	and r5, r5, lr
 	eor r4, r4, r5
 	str r4, [r12, #1260]
-	cmp r11, #0
+	cmp r10, #0
 	bne 20b
-	mov r10, lr
 	ldr lr, [r12, #1184]
+	ldr r10, [r12, #1188]
 	bx lr
 	.p2align 6

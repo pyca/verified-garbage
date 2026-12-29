@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
+meta import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Impl.EcKey.Secp256k1.Arm
 public import VerifiedGarbage.Impl.EcKey.Secp256k1.ArmFn
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.Arm
@@ -180,13 +182,19 @@ theorem combPk_pre {u : Bool} {s : State} (h : (combPkSpec u).pre s) : combPkPre
     (List.mem_append_right _ (List.mem_singleton_self _)) ?_⟩,hk⟩
   rw [wr]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
 
-theorem combPk_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
-    WP isa (publicKeySecp256k1CombWith u) s₀ fun t => PkKeep (secp256k1With u) s₀ t ∧ PkPost (secp256k1With u) s₀ t := by
+/-- The public key up to its result: `out` is in `lr`, and the rest writes the point. -/
+theorem combPkUpTo_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
+    WP isa (piece (publicKeySecp256k1CombWith u) 0) s₀ fun t => OutPub (ptr s₀ .r2) (s₀.gpr .r0) t ∧
+      WP isa (piece (publicKeySecp256k1CombWith u) 1) t fun t => PkKeep (secp256k1With u) s₀ t ∧ PkPost (secp256k1With u) s₀ t := by
   have member : (secp256k1Comb.tsym,secp256k1CombWords)∈combPkK u := List.mem_cons_self
   have ht := tableMem_of_consts hp.2 member
   have hd := table_disjoint_of_consts hp.2 member
     (show (⟨ptr s₀ .r2,8192⟩ : Region)∈s₀.wr by rw [hp.1.wr]; simp)
-  exact publicKeyWith_ok (secp256k1With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+  exact publicKeyUpTo_ok (secp256k1With_ok u) hC hp.1 fun _ S sy => comb_generator_stage hC S sy ht rfl hd
+
+theorem combPk_ok (hC : Law Spec.Secp256k1.curve) {u : Bool} {s₀ : State} (hp : combPkPre u s₀) :
+    WP isa (publicKeySecp256k1CombWith u) s₀ fun t => PkKeep (secp256k1With u) s₀ t ∧ PkPost (secp256k1With u) s₀ t :=
+  WP.seq (WP.mono (combPkUpTo_ok hC hp) fun _ h => h.2)
 
 end VG.Proof.EcKey.Arm.Secp256k1
 
@@ -201,6 +209,7 @@ section
 @[expose] public section
 namespace VG.Proof.EcKey.Arm.Secp256k1
 open VG VG.Arm VG.Impl.Ecdsa.Arm VG.Impl.Weierstrass.Arm
+open VG.Proof.Weierstrass VG.Proof.Ecdsa.Arm
 
 def combPkPub (u : Bool) (s t : State) : Prop :=
   pkArm.pub s t ∧ s.syms secp256k1Comb.tsym=t.syms secp256k1Comb.tsym ∧ s.syms (secp256k1With u).constSym=t.syms (secp256k1With u).constSym
@@ -218,13 +227,15 @@ theorem combPk_agree {u : Bool} {s t : State} (h : combPkPub u s t) :
     rcases hn with rfl|rfl
     exacts [sy,sy']
 
-theorem combPk_ct : ConstantTime isa (combPkPre false) (combPkPub false) publicKeySecp256k1Comb :=
-  VG.Taint.constantTime (A := taintSym [secp256k1Comb.tsym,(secp256k1With false).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
-    (fun _ _ _ _ h => combPk_agree h) (by native_taint_decide)
+theorem combPk_ct (hC : Law Spec.Secp256k1.curve) : ConstantTime isa (combPkPre false) (combPkPub false) publicKeySecp256k1Comb :=
+  constantTime_out (A := taintSym [secp256k1Comb.tsym,(secp256k1With false).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
+    (fun _ _ _ _ h => combPk_agree h) (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combPkUpTo_ok hC h) fun _ h => h.1) (by native_taint_decide) (by native_taint_decide)
 
-theorem combPkU_ct : ConstantTime isa (combPkPre true) (combPkPub true) publicKeySecp256k1CombU :=
-  VG.Taint.constantTime (A := taintSymU [secp256k1Comb.tsym,(secp256k1With true).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
-    (fun _ _ _ _ h => combPk_agree h) (by taint_decide)
+theorem combPkU_ct (hC : Law Spec.Secp256k1.curve) : ConstantTime isa (combPkPre true) (combPkPub true) publicKeySecp256k1CombU :=
+  constantTime_out (A := taintSymU [secp256k1Comb.tsym,(secp256k1With true).constSym]) (Taint.ofRegs [.r0,.r1,.r2])
+    (fun _ _ _ _ h => combPk_agree h) (fun _ _ h => ⟨congrArg State.addr h.1.2.2.2, h.1.2.1⟩) rfl
+    (fun _ h => WP.mono (combPkUpTo_ok hC h) fun _ h => h.1) (by taint_decide) (by taint_decide)
 
 end VG.Proof.EcKey.Arm.Secp256k1
 
@@ -297,11 +308,11 @@ theorem combPkWith_verified (hC : Weierstrass.Law Spec.Secp256k1.curve) (u : Boo
 
 theorem combPk_verified (hC : Weierstrass.Law Spec.Secp256k1.curve) :
     Verified Arm.target publicKeySecp256k1Comb (combPkSpec false) :=
-  combPkWith_verified hC false combPk_ct
+  combPkWith_verified hC false (combPk_ct hC)
 
 theorem combPkU_verified (hC : Weierstrass.Law Spec.Secp256k1.curve) :
     Verified Arm.target publicKeySecp256k1CombU (combPkSpec true) :=
-  combPkWith_verified hC true combPkU_ct
+  combPkWith_verified hC true (combPkU_ct hC)
 
 end VG.Proof.EcKey.Arm.Secp256k1
 

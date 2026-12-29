@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdsa.Arm.Main
+public import VerifiedGarbage.Proof.Ecdsa.Arm.OutCT
 public import VerifiedGarbage.Proof.Framework.RelCT
 public import VerifiedGarbage.Proof.Framework.Arm.Taint
 public import VerifiedGarbage.Proof.Framework.Arm.TaintUmaal
@@ -124,13 +125,6 @@ theorem relCT_call {name : String} {fn : Prog isa} {P : State → State → Prop
 
 /-! ## What the invariants determine -/
 
-theorem addr_inj {a b : BitVec 32} (h : State.addr a = State.addr b) : a = b := by
-  apply BitVec.eq_of_toNat_eq
-  have e := congrArg BitVec.toNat h
-  simp only [State.addr, BitVec.toNat_setWidth] at e
-  rwa [Nat.mod_eq_of_lt (Nat.lt_trans a.isLt (by decide)),
-    Nat.mod_eq_of_lt (Nat.lt_trans b.isLt (by decide))] at e
-
 /-- The working space's register. -/
 theorem scr_r12 {w : BitVec 32} {s : State} (h : Scr s (State.addr w) size) : s.gpr .r12 = w := addr_inj h.wb
 
@@ -234,20 +228,9 @@ theorem AddMid.apart {base : Addr} {s s' : State} (M : AddMid c base false s s')
 
 /-! ## The straight-line pieces -/
 
-/-- Pieces of code in sequence. -/
-def pieces : List (Prog isa) → Prog isa
-  | [] => .block []
-  | p :: ps => .seq p (pieces ps)
-
-/-- Piece `i` of `pieces`. -/
-def piece : Prog isa → Nat → Prog isa
-  | .seq a _, 0 => a
-  | .seq _ b, i + 1 => piece b i
-  | p, _ => p
-
 /-- `vg_<curve>_mul_public`'s code between its branches. -/
 def pubPieces (c : Cfg) : List (Prog isa) :=
-  [.block (.mov wb (.reg .r0) :: c.pubSaved.map fun (r, d) => .str r wb d),
+  [.block (.mov wb (.reg .r0) :: c.mulSaved.map fun (r, d) => .str r wb d),
     c.pubTableInit,
     .block c.pubTableLoad,
     c.pubAddHead (c.pt DX DY DZ) (c.pt TX TY TZ),
@@ -257,7 +240,7 @@ def pubPieces (c : Cfg) : List (Prog isa) :=
     bits (c.sl K) (bitsAt c.n 0) (8 * c.n),
     .block (recInit (bitsAt c.n 0)),
     .block (recNext c.pubBits),
-    .block [.movw .r11 (BitVec.ofNat 16 c.pubBits)],
+    .block [.movw .r10 (BitVec.ofNat 16 c.pubBits)],
     .block (decCounter :: digitLoad (bitsAt c.n 0)),
     .block (c.pubEntry (c.pt RX RY RZ)),
     .block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO)),
@@ -265,7 +248,7 @@ def pubPieces (c : Cfg) : List (Prog isa) :=
     .block (c.pubEntry (c.pt TX TY TZ)),
     .block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ)),
     c.pubFinal,
-    .block (c.pubSaved.map fun (r, d) => .ldr r wb d),
+    .block (c.mulSaved.map fun (r, d) => .ldr r wb d),
     .block recHead,
     .block recOpen,
     .block recGrow,
@@ -273,30 +256,31 @@ def pubPieces (c : Cfg) : List (Prog isa) :=
     .block [.cmp .r9 (.imm 0)],
     .block [.cmp .r9 (.reg .r9)],
     .block [.mov .r0 (.reg wb)],
-    .block [.mov wb (.reg .r0)]]
+    .block [.mov wb (.reg .r0), .str .lr wb c.pubAddSave],
+    .block [.ldr .lr wb c.pubAddSave]]
 
 /-- Each of `pubPieces` leaks the same from states that agree on the
 registers that hold the working space, a position or a digit. -/
 structure PubLeaves (c : Cfg) : Prop where
-  prologue : LeafCT [.r0] (.block (.mov wb (.reg .r0) :: c.pubSaved.map fun (r, d) => .str r wb d))
+  prologue : LeafCT [.r0] (.block (.mov wb (.reg .r0) :: c.mulSaved.map fun (r, d) => .str r wb d))
   tblInit : LeafCT [.r12] (c.pubTableInit)
   tblLoad : LeafCT [.r12] (.block c.pubTableLoad)
   addHead : LeafCT [.r12] (c.pubAddHead (c.pt DX DY DZ) (c.pt TX TY TZ))
   addTail : LeafCT [.r12] (fprog c.SP (jacTail c.rcbSlots (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ)) c.umaal)
   addSlow : LeafCT [.r12] (c.pubSlow (c.pt DX DY DZ) (c.pt TX TY TZ) (c.pt RX RY RZ))
-  tblStore : LeafCT [.r12, .r11] (.block c.pubTableStore)
+  tblStore : LeafCT [.r12, .r10] (.block c.pubTableStore)
   bits : LeafCT [.r12] (bits (c.sl K) (bitsAt c.n 0) (8 * c.n))
   recInit : LeafCT [.r12] (.block (recInit (bitsAt c.n 0)))
   recNext : LeafCT [] (.block (recNext c.pubBits))
-  topInit : LeafCT [] (.block [.movw .r11 (BitVec.ofNat 16 c.pubBits)])
-  topLoad : LeafCT [.r12, .r11] (.block (decCounter :: digitLoad (bitsAt c.n 0)))
+  topInit : LeafCT [] (.block [.movw .r10 (BitVec.ofNat 16 c.pubBits)])
+  topLoad : LeafCT [.r12, .r10] (.block (decCounter :: digitLoad (bitsAt c.n 0)))
   startEntry : LeafCT [.r12, .r9] (.block (c.pubEntry (c.pt RX RY RZ)))
   startZero : LeafCT [.r12] (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt ZERO ONEP ZERO)))
-  stepHead : LeafCT [.r12, .r11] (c.pubStepHead)
+  stepHead : LeafCT [.r12, .r10] (c.pubStepHead)
   stepEntry : LeafCT [.r12, .r9] (.block (c.pubEntry (c.pt TX TY TZ)))
   stepCopy : LeafCT [.r12] (.block (Point.copyPt c.n (c.pt RX RY RZ) (c.pt DX DY DZ)))
   final : LeafCT [.r12] (c.pubFinal)
-  epilogue : LeafCT [.r12] (.block (c.pubSaved.map fun (r, d) => .ldr r wb d))
+  epilogue : LeafCT [.r12] (.block (c.mulSaved.map fun (r, d) => .ldr r wb d))
   recHead : LeafCT [.r6, .r9] (.block recHead)
   recOpen : LeafCT [] (.block recOpen)
   recGrow : LeafCT [.r2, .r3] (.block recGrow)
@@ -304,7 +288,8 @@ structure PubLeaves (c : Cfg) : Prop where
   cmpDigit : LeafCT [] (.block [.cmp .r9 (.imm 0)])
   cmpSelf : LeafCT [] (.block [.cmp .r9 (.reg .r9)])
   addArg : LeafCT [] (.block [.mov .r0 (.reg wb)])
-  addEntry : LeafCT [] (.block [.mov wb (.reg .r0)])
+  addEntry : LeafCT [.r0] (.block [.mov wb (.reg .r0), .str .lr wb c.pubAddSave])
+  addExit : LeafCT [.r12] (.block [.ldr .lr wb c.pubAddSave])
 
 /-- `PubLeaves`, by a taint analysis `A` of each of the pieces in sequence
 `L`, which other pieces may follow: `taint`, or `taintU` for code with
@@ -318,15 +303,15 @@ theorem PubLeaves.of_checks {A : VG.Taint isa} {τ : List Reg → A.T}
     {h3 : VG.Taint.Hint A.T} (e3 : (A.check (τ [.r12]) (piece L 3) h3).isSome = true)
     {h4 : VG.Taint.Hint A.T} (e4 : (A.check (τ [.r12]) (piece L 4) h4).isSome = true)
     {h5 : VG.Taint.Hint A.T} (e5 : (A.check (τ [.r12]) (piece L 5) h5).isSome = true)
-    {h6 : VG.Taint.Hint A.T} (e6 : (A.check (τ [.r12, .r11]) (piece L 6) h6).isSome = true)
+    {h6 : VG.Taint.Hint A.T} (e6 : (A.check (τ [.r12, .r10]) (piece L 6) h6).isSome = true)
     {h7 : VG.Taint.Hint A.T} (e7 : (A.check (τ [.r12]) (piece L 7) h7).isSome = true)
     {h8 : VG.Taint.Hint A.T} (e8 : (A.check (τ [.r12]) (piece L 8) h8).isSome = true)
     {h9 : VG.Taint.Hint A.T} (e9 : (A.check (τ []) (piece L 9) h9).isSome = true)
     {h10 : VG.Taint.Hint A.T} (e10 : (A.check (τ []) (piece L 10) h10).isSome = true)
-    {h11 : VG.Taint.Hint A.T} (e11 : (A.check (τ [.r12, .r11]) (piece L 11) h11).isSome = true)
+    {h11 : VG.Taint.Hint A.T} (e11 : (A.check (τ [.r12, .r10]) (piece L 11) h11).isSome = true)
     {h12 : VG.Taint.Hint A.T} (e12 : (A.check (τ [.r12, .r9]) (piece L 12) h12).isSome = true)
     {h13 : VG.Taint.Hint A.T} (e13 : (A.check (τ [.r12]) (piece L 13) h13).isSome = true)
-    {h14 : VG.Taint.Hint A.T} (e14 : (A.check (τ [.r12, .r11]) (piece L 14) h14).isSome = true)
+    {h14 : VG.Taint.Hint A.T} (e14 : (A.check (τ [.r12, .r10]) (piece L 14) h14).isSome = true)
     {h15 : VG.Taint.Hint A.T} (e15 : (A.check (τ [.r12, .r9]) (piece L 15) h15).isSome = true)
     {h16 : VG.Taint.Hint A.T} (e16 : (A.check (τ [.r12]) (piece L 16) h16).isSome = true)
     {h17 : VG.Taint.Hint A.T} (e17 : (A.check (τ [.r12]) (piece L 17) h17).isSome = true)
@@ -338,10 +323,11 @@ theorem PubLeaves.of_checks {A : VG.Taint isa} {τ : List Reg → A.T}
     {h23 : VG.Taint.Hint A.T} (e23 : (A.check (τ []) (piece L 23) h23).isSome = true)
     {h24 : VG.Taint.Hint A.T} (e24 : (A.check (τ []) (piece L 24) h24).isSome = true)
     {h25 : VG.Taint.Hint A.T} (e25 : (A.check (τ []) (piece L 25) h25).isSome = true)
-    {h26 : VG.Taint.Hint A.T} (e26 : (A.check (τ []) (piece L 26) h26).isSome = true) :
+    {h26 : VG.Taint.Hint A.T} (e26 : (A.check (τ [.r0]) (piece L 26) h26).isSome = true)
+    {h27 : VG.Taint.Hint A.T} (e27 : (A.check (τ [.r12]) (piece L 27) h27).isSome = true) :
     PubLeaves c := by
   subst hL
-  exact ⟨RelCT.taint _ (hA _) e0, RelCT.taint _ (hA _) e1, RelCT.taint _ (hA _) e2, RelCT.taint _ (hA _) e3, RelCT.taint _ (hA _) e4, RelCT.taint _ (hA _) e5, RelCT.taint _ (hA _) e6, RelCT.taint _ (hA _) e7, RelCT.taint _ (hA _) e8, RelCT.taint _ (hA _) e9, RelCT.taint _ (hA _) e10, RelCT.taint _ (hA _) e11, RelCT.taint _ (hA _) e12, RelCT.taint _ (hA _) e13, RelCT.taint _ (hA _) e14, RelCT.taint _ (hA _) e15, RelCT.taint _ (hA _) e16, RelCT.taint _ (hA _) e17, RelCT.taint _ (hA _) e18, RelCT.taint _ (hA _) e19, RelCT.taint _ (hA _) e20, RelCT.taint _ (hA _) e21, RelCT.taint _ (hA _) e22, RelCT.taint _ (hA _) e23, RelCT.taint _ (hA _) e24, RelCT.taint _ (hA _) e25, RelCT.taint _ (hA _) e26⟩
+  exact ⟨RelCT.taint _ (hA _) e0, RelCT.taint _ (hA _) e1, RelCT.taint _ (hA _) e2, RelCT.taint _ (hA _) e3, RelCT.taint _ (hA _) e4, RelCT.taint _ (hA _) e5, RelCT.taint _ (hA _) e6, RelCT.taint _ (hA _) e7, RelCT.taint _ (hA _) e8, RelCT.taint _ (hA _) e9, RelCT.taint _ (hA _) e10, RelCT.taint _ (hA _) e11, RelCT.taint _ (hA _) e12, RelCT.taint _ (hA _) e13, RelCT.taint _ (hA _) e14, RelCT.taint _ (hA _) e15, RelCT.taint _ (hA _) e16, RelCT.taint _ (hA _) e17, RelCT.taint _ (hA _) e18, RelCT.taint _ (hA _) e19, RelCT.taint _ (hA _) e20, RelCT.taint _ (hA _) e21, RelCT.taint _ (hA _) e22, RelCT.taint _ (hA _) e23, RelCT.taint _ (hA _) e24, RelCT.taint _ (hA _) e25, RelCT.taint _ (hA _) e26, RelCT.taint _ (hA _) e27⟩
 
 /-! ## The pieces put together -/
 
@@ -358,20 +344,24 @@ theorem pubAdd_ct (hc : CfgOk c) (hC : Law c.C) (L : PubLeaves c) {A B : Point c
       (Det.leaf L.addTail fun _ _ hx hy => regs12 hx.1.1 hy.1.1)
       (Det.leaf L.addSlow fun _ _ hx hy => regs12 hx.1.1 hy.1.1))
 
-theorem AddPre.same {base : Addr} {A B : Point c.C} {s s' : State} (h : AddPre c base A B s) (hc : CfgOk c)
-    {rs : List Reg} (hr : Rest rs s s') (h12 : .r12 ∉ rs) (hm : s'.mem = s.mem) : AddPre c base A B s' := by
-  obtain e : ∀ i, sv c base s' i = sv c base s i := fun i => by
-    show wordsVal s'.mem _ _ _ = wordsVal s.mem _ _ _; rw [hm]
-  exact ⟨h.ctx.same hc hr h12 hm, fun i hi => by rw [e]; exact h.ltD i hi, fun i hi => by rw [e]; exact h.ltT i hi,
+/-- What `pubAdd` is called with depends on the constants and the slots of
+the points alone. -/
+theorem AddPre.keep {base : Addr} {A B : Point c.C} {s s' : State} (h : AddPre c base A B s)
+    (ctx : CoreCtx c base s') (e : ∀ i ∈ [DX, DY, DZ, TX, TY, TZ], sv c base s' i = sv c base s i) :
+    AddPre c base A B s' := by
+  obtain eD : ∀ i ∈ [DX, DY, DZ], sv c base s' i = sv c base s i := fun i hi => e i (by revert i; decide)
+  obtain eT : ∀ i ∈ [TX, TY, TZ], sv c base s' i = sv c base s i := fun i hi => e i (by revert i; decide)
+  exact ⟨ctx, fun i hi => by rw [eD i hi]; exact h.ltD i hi, fun i hi => by rw [eT i hi]; exact h.ltT i hi,
     by
       show InvJ _ (toM _ _ (sv c base s' DX)) (toM _ _ (sv c base s' DY)) (toM _ _ (sv c base s' DZ)) _
-      rw [e, e, e]; exact h.repD,
+      rw [eD _ mem3₁, eD _ mem3₂, eD _ mem3₃]; exact h.repD,
     by
       show InvJ _ (toM _ _ (sv c base s' TX)) (toM _ _ (sv c base s' TY)) (toM _ _ (sv c base s' TZ)) _
-      rw [e, e, e]; exact h.repT⟩
+      rw [eT _ mem3₁, eT _ mem3₂, eT _ mem3₃]; exact h.repT⟩
 
 /-- `pubAddCall`: the call of `pubAdd_ct`'s code. -/
-theorem pubAddCall_ct (hc : CfgOk c) (hC : Law c.C) (L : PubLeaves c) {A B : Point c.C} :
+theorem pubAddCall_ct (hc : CfgOk c) (hC : Law c.C) (L : PubLeaves c) {A B : Point c.C}
+    (hA : onCurve c.C A = true) (hB : onCurve c.C B = true) :
     Det (AddPre c (State.addr w) A B) c.pubAddCall := by
   rw [Cfg.pubAddCall]
   refine Det.seq (J := fun s₁ => ∃ s, AddPre c (State.addr w) A B s ∧ Upd s s₁ .r0 (s.gpr .r12))
@@ -382,13 +372,19 @@ theorem pubAddCall_ct (hc : CfgOk c) (hC : Law c.C) (L : PubLeaves c) {A B : Poi
       (fun e => ∃ s₁, (∃ s, AddPre c (State.addr w) A B s ∧ Upd s s₁ .r0 (s.gpr .r12)) ∧ e = s₁.callEntry) y)
     ?_ (fun _ _ ⟨s₁, s₂, ⟨h₁, h₂⟩, e₁, e₂⟩ => ⟨⟨s₁, h₁, e₁⟩, ⟨s₂, h₂, e₂⟩⟩) fun _ _ h => h)
   rw [Cfg.pubAddFn]
-  exact Det.seq (J := AddPre c (State.addr w) A B) (Det.leaf L.addEntry fun _ _ _ _ => regs0)
+  refine Det.seq (J := AddPre c (State.addr w) A B)
+    (Det.leaf L.addEntry fun x y ⟨x₁, ⟨x₀, hx, ux⟩, ex⟩ ⟨y₁, ⟨y₀, hy, uy⟩, ey⟩ => regs1 (by
+      subst ex ey
+      rw [State.callEntry_gpr _ (by decide), State.callEntry_gpr _ (by decide), ux.gpr, uy.gpr,
+        scr_r12 hx.ctx.scr, scr_r12 hy.ctx.scr]))
     (fun e ⟨s₁, ⟨s, h, u₁⟩, he⟩ => by
       subst he
-      exact wp_mov (op2_reg _ _) fun u u₂ => WP.block_nil (by
-        obtain ⟨R, M⟩ := addEntry_rest u₁ u₂
-        exact h.same hc R (by decide) M))
-    (pubAdd_ct hc hC L)
+      exact WP.mono (addSaved_ok hc h.ctx u₁) fun u ⟨_, _, cu, e, _⟩ => h.keep cu fun i hi => e i (by revert i; decide))
+    ?_
+  exact Det.seq (J := fun s => Scr s (State.addr w) size) (pubAdd_ct hc hC L)
+    (fun s h => WP.mono (pubAdd_ok hc hC h.ctx false hA hB h.ltD h.ltT h.repD h.repT) fun s' ⟨K, _⟩ =>
+      h.ctx.scr.of_rest K (by decide))
+    (Det.leaf L.addExit fun _ _ hx hy => regs12 hx hy)
 
 /-- An entry of the table. -/
 theorem pubTableStep_ct (hc : CfgOk c) (hC : Law c.C) {P : Point c.C} (hP : onCurve c.C P = true)
@@ -396,14 +392,14 @@ theorem pubTableStep_ct (hc : CfgOk c) (hC : Law c.C) {P : Point c.C} (hP : onCu
     Det (fun s => ∃ s₀, PubBuildInv c (State.addr w) P s₀ s e) c.pubTableStep := by
   rw [Cfg.pubTableStep]
   refine Det.seq (J := fun s => AddPre c (State.addr w) (mul (2 * e - 1) P) (mul 2 P) s ∧
-      s.gpr .r11 = BitVec.ofNat 32 e)
+      s.gpr .r10 = BitVec.ofNat 32 e)
     (Det.leaf L.tblLoad fun _ _ ⟨_, hx⟩ ⟨_, hy⟩ => regs12 hx.ctx.scr hy.ctx.scr)
-    (fun s ⟨_, I⟩ => WP.mono (pubTableLoad_ok hc I) fun _ M => ⟨M.addPre, M.r11⟩)
-    (Det.seq (J := fun s => Scr s (State.addr w) size ∧ s.gpr .r11 = BitVec.ofNat 32 e)
-      ((pubAddCall_ct hc hC L).mono fun _ h => h.1)
+    (fun s ⟨_, I⟩ => WP.mono (pubTableLoad_ok hc I) fun _ M => ⟨M.addPre, M.r10⟩)
+    (Det.seq (J := fun s => Scr s (State.addr w) size ∧ s.gpr .r10 = BitVec.ofNat 32 e)
+      ((pubAddCall_ct hc hC L (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)).mono fun _ h => h.1)
       (fun s ⟨A, g⟩ => WP.mono (pubAddCall_ok hc hC A.ctx (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)
         A.ltD A.ltT A.repD A.repT) fun s' ⟨K, U, _, _⟩ =>
-          ⟨(A.ctx.next hc K (by decide) U (winW_winWr hc.n10)).scr, by rw [K.gpr _ (by decide), g]⟩)
+          ⟨(A.ctx.next hc K (by decide) U (winW_addW hc.n10)).scr, by rw [K.gpr _ (by decide), g]⟩)
       (Det.leaf L.tblStore fun _ _ hx hy =>
         regs2 ((scr_r12 hx.1).trans (scr_r12 hy.1).symm) (hx.2.trans hy.2.symm)))
 
@@ -485,7 +481,7 @@ theorem pubTop_ct (hc : CfgOk c) (L : PubLeaves c) {P : Point c.C} {k : Nat} :
   exact Det.seq (J := fun t₂ => ∃ s, TopMid c k s t₂ n)
     (Det.leaf L.topLoad fun x y ⟨_, cx, Ix⟩ ⟨_, cy, Iy⟩ => regs2
       (by rw [Ix.keep.gpr _ (by decide), Iy.keep.gpr _ (by decide), scr_r12 cx.scr, scr_r12 cy.scr])
-      (Ix.r11.trans Iy.r11.symm))
+      (Ix.r10.trans Iy.r10.symm))
     (fun t ⟨s, ctx, I⟩ => WP.mono (pubTopLoad_ok hc ctx I) fun _ M => ⟨s, M⟩)
     (Det.ite (fun x y ⟨_, Mx⟩ ⟨_, My⟩ => by rw [eval_eq, eval_eq, Mx.z, My.z])
       (Det.leaf L.test fun _ _ _ _ => regs0) (Det.leaf L.cmpSelf fun _ _ _ _ => regs0))
@@ -511,7 +507,7 @@ theorem pubStep_ct (hc : CfgOk c) (hC : Law c.C) {P : Point c.C} (hP : onCurve c
   rw [Cfg.pubStep]
   exact Det.seq (J := fun s => ∃ s₀, StepMid c (State.addr w) P k s₀ s j)
     (Det.leaf L.stepHead fun _ _ ⟨_, Ix⟩ ⟨_, Iy⟩ =>
-      regs2 ((scr_r12 Ix.ctx.scr).trans (scr_r12 Iy.ctx.scr).symm) (Ix.r11.trans Iy.r11.symm))
+      regs2 ((scr_r12 Ix.ctx.scr).trans (scr_r12 Iy.ctx.scr).symm) (Ix.r10.trans Iy.r10.symm))
     (fun s ⟨s₀, I⟩ => WP.mono (pubStepHead_ok hc hC hP hj1 hj I) fun _ M => ⟨s₀, M⟩)
     (Det.seq_any (Det.ite (fun x y ⟨_, Mx⟩ ⟨_, My⟩ => by rw [eval_ne, eval_ne, Mx.z, My.z])
         (Det.seq (J := AddPre c (State.addr w)
@@ -520,7 +516,7 @@ theorem pubStep_ct (hc : CfgOk c) (hC : Law c.C) {P : Point c.C} (hP : onCurve c
           (Det.leaf L.stepEntry fun _ _ ⟨⟨_, Mx⟩, _⟩ ⟨⟨_, My⟩, _⟩ =>
             regs2 ((scr_r12 Mx.ctx.scr).trans (scr_r12 My.ctx.scr).symm) (Mx.r9.trans My.r9.symm))
           (fun s ⟨⟨_, M⟩, hne⟩ => WP.mono (pubStepEntry_ok hc M (not_of_eval_ne M.z hne)) fun _ h => h.1)
-          (pubAddCall_ct hc hC L))
+          (pubAddCall_ct hc hC L (hC.onCurve_mul hP _) (hC.onCurve_mul hP _)))
         (Det.leaf L.stepCopy fun _ _ ⟨⟨_, Mx⟩, _⟩ ⟨⟨_, My⟩, _⟩ => regs12 Mx.ctx.scr My.ctx.scr))
       (Det.leaf L.test fun _ _ _ _ => regs0))
 

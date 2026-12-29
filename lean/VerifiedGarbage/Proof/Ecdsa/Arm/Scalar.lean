@@ -40,7 +40,7 @@ theorem checks_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size
       fun s' => flagW c base s' = flagW c base s &&&
           mask32 (0 < sv c base s D ∧ sv c base s D < c.C.n) &&&
           mask32 (0 < sv c base s K ∧ sv c base s K < c.C.n) &&& mask32 (sv c base s RR ≠ 0) ∧
-        VG.Proof.X25519.Arm.Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10] s s' ∧
+        VG.Proof.X25519.Arm.Rest [.r0, .r3, .r4, .r5, .r6, .r7, .r8, .r9, .lr] s s' ∧
         Outside base (c.sl FLAG) 4 s.mem s'.mem := by
   have h0 := hc.n0
   have h7 := hc.n10
@@ -70,7 +70,7 @@ theorem scalar_eq (c : Cfg) : c.scalar =
     (.seq (Mont.addCall c.SN (c.sl TT) (c.sl TT) (c.sl EM) c.umaal)
     (.seq (Mont.mulCall c.SN (c.sl SM) (c.sl ACC) (c.sl TT) c.umaal)
     (.seq (Mont.mulCall c.SN (c.sl SS) (c.sl SM) (c.sl ONE) c.umaal)
-    (.block (c.checkNonzero (c.sl SS) ++ c.finish)))))))) := rfl
+    (.block (c.checkNonzero (c.sl SS))))))))) := rfl
 
 /-- The first three multiplications by `R² mod n`. -/
 theorem scalarIn_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size) (hf : Far s base 8192)

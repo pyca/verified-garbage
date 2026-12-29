@@ -196,23 +196,32 @@ theorem shAt_E_K (c : Cfg) : shAt c (some E) K = 0 := rfl
 theorem shAt_D_K (c : Cfg) : shAt c (some D) K = 0 := rfl
 theorem shAt_D_E (c : Cfg) : shAt c (some D) E = 0 := rfl
 
+/-- What the setup stores at the working space's start, by register: the
+callee-saved registers, and `out` (`r0`). -/
+abbrev kept : List (Reg × Nat) := Cfg.saved ++ [(.r0, Cfg.outAt)]
+
 /-- What `setupWith A` leaves, from the state `s₀` at entry, with the working
-space at `base`: `r12 = base`, `r4`–`r11` and `lr` in `[0, 36)`, `lr = out`,
+space at `base`: `r12 = base`, `r4`–`r11` and `lr` in `[0, 36)` and `out` in `[36, 40)` (`kept`),
 `k`, `d` and the hash in their slots (the slot `A.hs` shifted, `shAt`), the
-constants in theirs, and the flag all ones; only `r4`, `r5`, `r9`–`r12`, `lr`
+constants in theirs, and the flag all ones; only `r4`, `r5`, `r9`, `r10`, `r12`, `lr`
 and the working space changed. -/
 structure SetupPost (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (s : State) : Prop where
   scr : Scr s base size
   far : Far s base 8192
-  keep : VG.Proof.X25519.Arm.Rest [.r4, .r5, .r9, .r10, .r11, .r12, .lr] s₀ s
+  keep : VG.Proof.X25519.Arm.Rest [.r4, .r5, .r9, .r10, .r12, .lr] s₀ s
   unch : Unch base [(0, size)] s₀.mem s.mem
-  saved : ∀ rd ∈ Cfg.saved, s.mem.readW (off base rd.2) 32 = s₀.gpr rd.1
-  lr : s.gpr .lr = s₀.gpr .r0
+  saved : ∀ rd ∈ kept, s.mem.readW (off base rd.2) 32 = s₀.gpr rd.1
   k : sv c base s K = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.k) c.C.len) >>> shAt c A.hs K
   d : sv c base s D = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.d) c.C.len) >>> shAt c A.hs D
   e : sv c base s E = ofBytes (Spec.Ecdsa.bytesAt s₀.mem (ptr s₀ A.e) c.C.len) >>> shAt c A.hs E
   consts : ∀ ix ∈ c.consts, sv c base s ix.1 = ix.2
   flag : flagW c base s = BitVec.allOnes 32
+
+/-- Before `finish`: the working space in `r12` and `out` in `lr`, the
+addresses `finish` uses. -/
+structure OutPub (base : Addr) (out : BitVec 32) (t : State) : Prop where
+  r12 : State.addr (t.gpr .r12) = base
+  lr : t.gpr .lr = out
 
 /-! ## Slots -/
 
@@ -303,7 +312,7 @@ theorem tbl_bits_ok {c : Cfg} (hc : CfgOk c) {s : State} {base : Addr} (hs : Scr
     WP isa (bits (c.sl i) (bitsAt c.n j) (8 * c.n)) s fun s' =>
       (∀ t < 64 * c.n, s'.mem (off base (bitsAt c.n j + t)) =
         if (wordsVal s.mem base (c.sl i) c.n).testBit t then 1 else 0) ∧
-      VG.Proof.X25519.Arm.Rest [.r4, .r5, .r7, .r11] s s' ∧
+      VG.Proof.X25519.Arm.Rest [.r4, .r5, .r7, .r10] s s' ∧
       Outside base (bitsAt c.n j) (64 * c.n) s.mem s'.mem := by
   have hb := bitsAt_le c hc.n10 hj
   have := hc.n0

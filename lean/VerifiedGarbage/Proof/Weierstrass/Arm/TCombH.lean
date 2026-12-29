@@ -52,7 +52,7 @@ open Spec.Weierstrass
 
 /-! ## The digits -/
 
-/-- The comb of the counter `r11 = c + 2²² i`. -/
+/-- The comb of the counter `r10 = c + 2²² i`. -/
 theorem hctr_and {c i : Nat} (hc : c < 256) :
     BitVec.ofNat 32 (TCombCfg.hctr c i) &&& (255 : BitVec 32) = BitVec.ofNat 32 c := by
   apply BitVec.eq_of_toNat_eq
@@ -60,7 +60,7 @@ theorem hctr_and {c i : Nat} (hc : c < 256) :
     show (255 : BitVec 32).toNat = 2 ^ 8 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, TCombCfg.hctr]
   omega_using [hc]
 
-/-- The round of the counter `r11 = c + 2²² i`. -/
+/-- The round of the counter `r10 = c + 2²² i`. -/
 theorem hctr_shr {c i : Nat} (hc : c < 256) (hi : i < 1024) :
     BitVec.ofNat 32 (TCombCfg.hctr c i) >>> 22 = BitVec.ofNat 32 i := by
   apply BitVec.eq_of_toNat_eq
@@ -68,7 +68,7 @@ theorem hctr_shr {c i : Nat} (hc : c < 256) (hi : i < 1024) :
     show (2 : Nat) ^ 22 = 4194304 from rfl, TCombCfg.hctr]
   omega_using [hc, hi]
 
-/-- The row of the counter `r11 = c + 2²² i` in a table of rows of `m` bytes,
+/-- The row of the counter `r10 = c + 2²² i` in a table of rows of `m` bytes,
 for `2³²` dividing `2²² m`: comb `c`'s. -/
 theorem hctr_row {m c i : Nat} (hm : m * 4194304 % 4294967296 = 0) :
     BitVec.ofNat 32 m * BitVec.ofNat 32 (TCombCfg.hctr c i) = BitVec.ofNat 32 (m * c) := by
@@ -91,25 +91,25 @@ theorem ofNat_sub_beq {a b : Nat} (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
     omega_using [ha, hb, t]
   · rintro rfl; exact BitVec.sub_self _
 
-/-- `r4 = r12 + w s c + i`, for `r11 = c + 2²² i`. -/
+/-- `r4 = r12 + w s c + i`, for `r10 = c + 2²² i`. -/
 theorem hwin_ok (K : TCombCfg) {s : State} {st c i : Nat}
     (enc : encodable (BitVec.ofNat 32 (K.w * st)) = true) (hc : c < 256) (hi : i < 1024)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i)) :
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i)) :
     WP isa (.block (K.hwin st)) s fun t =>
-      t.gpr .r4 = t.gpr .r12 + BitVec.ofNat 32 (K.w * st * c + i) ∧ RegOnly [.r4, .r10] s t := by
+      t.gpr .r4 = t.gpr .r12 + BitVec.ofNat 32 (K.w * st * c + i) ∧ RegOnly [.r4, .lr] s t := by
   unfold TCombCfg.hwin
   refine wp_mov (op2_imm enc) fun s₁ u₁ => wp_dp (op2_imm (by decide)) fun s₂ u₂ => wp_mul fun s₃ u₃ =>
     wp_dp (op2_reg _ _) fun s₄ u₄ => wp_dp (op2_lsr ⟨by decide, by decide⟩) fun s₅ u₅ =>
     WP.block_nil ⟨?_, ⟨(u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans ((u₃.rest (by simp)).trans
       ((u₄.rest (by simp)).trans (u₅.rest (by simp))))), by rw [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]⟩⟩
-  obtain e11 : s₄.gpr .r11 = s.gpr .r11 := by
-    rw [u₄.other .r11 (by decide), u₃.other .r11 (by decide), u₂.other .r11 (by decide), u₁.other .r11 (by decide)]
+  obtain e11 : s₄.gpr .r10 = s.gpr .r10 := by
+    rw [u₄.other .r10 (by decide), u₃.other .r10 (by decide), u₂.other .r10 (by decide), u₁.other .r10 (by decide)]
   obtain e12 : s₃.gpr .r12 = s.gpr .r12 := by
     rw [u₃.other .r12 (by decide), u₂.other .r12 (by decide), u₁.other .r12 (by decide)]
   obtain e12' : s₅.gpr .r12 = s.gpr .r12 := by
     rw [u₅.other .r12 (by decide), u₄.other .r12 (by decide), e12]
   obtain e4 : s₃.gpr .r4 = BitVec.ofNat 32 (K.w * st * c) := by
-    rw [u₃.gpr, u₂.other .r4 (by decide), u₁.gpr, u₂.gpr, dpVal, u₁.other .r11 (by decide), gc, hctr_and hc,
+    rw [u₃.gpr, u₂.other .r4 (by decide), u₁.gpr, u₂.gpr, dpVal, u₁.other .r10 (by decide), gc, hctr_and hc,
       ← BitVec.ofNat_mul]
   rw [u₅.gpr, dpVal, u₄.gpr, dpVal, e4, e11, gc, hctr_shr hc hi, e12, e12', BitVec.add_assoc, ← BitVec.ofNat_add]
 
@@ -172,15 +172,15 @@ theorem teeth_lt {w st c i J : Nat} (hw : 1 ≤ w) (hi : i < st) (hc : c < J) :
   have e3 : w * st * (c + 1) ≤ w * st * J := Nat.mul_le_mul_left _ hc
   omega_using [e1, e2, e3, hi]
 
-/-- The entry, from 1, of comb `c` in round `i` (`r11 = c + 2²² i`): `hIdx + 1`. -/
+/-- The entry, from 1, of comb `c` in round `i` (`r10 = c + 2²² i`): `hIdx + 1`. -/
 theorem hdigit_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat}
     (hs : Scr s base 4096) (hw1 : 2 ≤ K.w) (hw : K.w < 9)
     (enc : encodable (BitVec.ofNat 32 (K.w * st)) = true)
     (hi : i < st) (hc : c < K.J) (hN : hb + K.w * st * K.J ≤ 4096) (hc8 : c < 256) (hi10 : i < 1024)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hbits : ∀ q < K.w * st * K.J, s.mem (off base (hb + q)) = if B.testBit q then 1 else 0) :
     WP isa (.block (K.hdigit hb st)) s fun t =>
-      t.gpr .r9 = BitVec.ofNat 32 (hIdx B K.w st c i + 1) ∧ RegOnly [.r4, .r5, .r9, .r10] s t := by
+      t.gpr .r9 = BitVec.ofNat 32 (hIdx B K.w st c i + 1) ∧ RegOnly [.r4, .r5, .r9, .lr] s t := by
   obtain ⟨htq, hcl⟩ := teeth_lt (w := K.w) (J := K.J) (by omega_using [hw1]) hi hc
   rw [TCombCfg.hdigit, List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (hwin_ok K enc hc8 hi10 gc) fun a ⟨a4, ka⟩ => ?_
@@ -238,14 +238,14 @@ theorem hdigit_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat}
     rw [hidx] at hf
     exact hf
 
-/-- `r10` all ones if the top tooth of comb `c` in round `i` (`r11 = c + 2²² i`) is clear. -/
+/-- `lr` all ones if the top tooth of comb `c` in round `i` (`r10 = c + 2²² i`) is clear. -/
 theorem hsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat}
     (hs : Scr s base 4096) (hw1 : 1 ≤ K.w) (enc : encodable (BitVec.ofNat 32 (K.w * st)) = true)
     (hi : i < st) (hc : c < K.J) (hN : hb + K.w * st * K.J ≤ 4096) (hc8 : c < 256) (hi10 : i < 1024)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hbits : ∀ q < K.w * st * K.J, s.mem (off base (hb + q)) = if B.testBit q then 1 else 0) :
     WP isa (.block (K.hsignMask hb st)) s fun t =>
-      t.gpr .r10 = (if hTop B K.w st c i then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] s t := by
+      t.gpr .lr = (if hTop B K.w st c i then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] s t := by
   obtain ⟨htq, -⟩ := teeth_lt (w := K.w) (J := K.J) hw1 hi hc
   unfold TCombCfg.hsignMask
   refine VG.Proof.X25519.Arm.WP.append (hwin_ok K enc hc8 hi10 gc) fun a ⟨a4, ka⟩ => ?_
@@ -265,7 +265,7 @@ theorem hsignMask_ok (K : TCombCfg) {s : State} {base : Addr} {B hb st i c : Nat
 /-- The side conditions of a signed comb of `J` combs of `w` teeth `st`
 apart, over the `w st J` bits of `B` at `hb`, from the point `P`, but that its
 rows' length lets the counter's round bits wrap out of the row's offset
-(`HConfig.rowWrap`), which only a selection from `r11` needs. -/
+(`HConfig.rowWrap`), which only a selection from `r10` needs. -/
 structure HConfigR (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
     Prop where
   layout : Layout K
@@ -298,7 +298,7 @@ structure HConfigR (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (N
 apart, over the `w st J` bits of `B` at `hb`, from the point `P`. -/
 structure HConfig (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (st hb : Nat) :
     Prop extends HConfigR K C P tbl st hb where
-  /-- The table's rows are `16 n H` bytes: the round, in `r11`'s top bits, leaves
+  /-- The table's rows are `16 n H` bytes: the round, in `r10`'s top bits, leaves
   the row of the comb. -/
   rowWrap : 16 * K.L.M.n * K.H * 4194304 % 4294967296 = 0
 
@@ -383,12 +383,12 @@ theorem toM_negY {p R y : Nat} [NeZero p] (hlt : y < p) : toM p R ((p - y) % p) 
   simp only [Nat.zero_add, toM_zero] at sub
   grind
 
-/-- The entry of comb `c` in round `i` (`r11 = c + 2²² i`), signed, in the
+/-- The entry of comb `c` in round `i` (`r10 = c + 2²² i`), signed, in the
 point functions' `Q`: `[hDig B w st c i]P`. -/
 theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfig K C P tbl st hb) (hC : Law C) {s : State} {base T : Addr} {B i c : Nat}
     (inp : HCurveInputs K C tbl base T B hb st s) (hi : i < st) (hc : c < K.J)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i))
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i))
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩) :
     WP isa (K.hentry hb st) s fun t =>
       Rest VG.Proof.Weierstrass.Arm.Mont.callClob s t ∧ Unch base (loopWrites K) s.mem t.mem ∧
@@ -418,7 +418,7 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
     (by simp only [TCombCfg.Q, ptAt, h.qBase]; omega_using [hl]) (by omega_using [hl, zlo])
     (.inl (by rw [qx]; exact Nat.le_trans zlo (oAt_le_qAt _))) (Nat.lt_of_lt_of_le h.one_lt hfit) iu.zero
     (by have := h.layout.n3; omega_using [this]) h.halfBound (by omega_using [hidx, hHd]) gu
-    (by rw [ku.keep.gpr .r11 (by decide), gc]; exact hctr_row h.rowWrap) iu.table iu.symbol h.hamb.len h.hamb.lenH hc hp hfit hd
+    (by rw [ku.keep.gpr .r10 (by decide), gc]; exact hctr_row h.rowWrap) iu.table iu.symbol h.hamb.len h.hamb.lenH hc hp hfit hd
     h.encRow h.encEntry h.encH) fun v ⟨xv, yv, zv, kv, ov⟩ syv => ?_)
   simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at xv yv zv
   obtain ouv := ov.unch.cover (h.layout.q_cover h.qBase)
@@ -436,10 +436,10 @@ theorem hentry_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (Na
   obtain mask : ∀ a, Rest VG.Proof.Weierstrass.Arm.Mont.callClob v a →
       Unch base [(K.neg, 8 * K.L.M.n), (VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
       WP isa (.block (K.hsignMask hb st)) a fun b =>
-        b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] a b := by
+        b.gpr .lr = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] a b := by
     intro a keep mem
     refine hsignMask_ok K (iv.scr.of_rest keep (by decide)) (by have := h.w2; omega_using [this]) h.encWs hi hc
-      hbE hc8 hi10 (by rw [keep.gpr .r11 (by decide), kv.gpr .r11 (by decide), ku.keep.gpr .r11 (by decide), gc])
+      hbE hc8 hi10 (by rw [keep.gpr .r10 (by decide), kv.gpr .r10 (by decide), ku.keep.gpr .r10 (by decide), gc])
       fun q hq => ?_
     obtain mem' := mem.cover h.layout.sub_cover
     obtain ap : ∀ w ∈ loopWrites K, hb + q + 1 ≤ w.1 ∨ w.1 + w.2 ≤ hb + q := fun w hw =>
@@ -505,7 +505,7 @@ theorem formSetup_ok (K : TCombCfg) (h : Layout K) {s : State} {base : Addr} (hs
 
 /-! ## The rounds -/
 
-/-- The signed comb's invariant: `R` represents `[z]P`, `r11 = j`, the
+/-- The signed comb's invariant: `R` represents `[z]P`, `r10 = j`, the
 inputs are kept, and only `powClob` and `writes` changed since `s₀`. -/
 structure HInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat × Nat))) (base T : Addr)
     (B hb st : Nat) (s₀ : State) (z : Int) (j : Nat) (s : State) : Prop where
@@ -513,7 +513,7 @@ structure HInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat �
   lt : ∀ x ∈ [K.L.R.x, K.L.R.y, K.L.R.z], wordsVal s.mem base x K.L.M.n < C.p
   rep : Rep C (tmv C K.L.M.n base s K.L.R.x) (tmv C K.L.M.n base s K.L.R.y) (tmv C K.L.M.n base s K.L.R.z)
     (zmul z P)
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (writes K) s₀.mem s.mem
 
@@ -521,20 +521,20 @@ structure HInv (K : TCombCfg) (C : Curve) (P : Point C) (tbl : List (List (Nat �
 structure HPre (K : TCombCfg) (C : Curve) (tbl : List (List (Nat × Nat))) (base T : Addr)
     (B hb st : Nat) (s₀ : State) (j : Nat) (s : State) : Prop where
   inp : HCurveInputs K C tbl base T B hb st s
-  r11 : s.gpr .r11 = BitVec.ofNat 32 j
+  r10 : s.gpr .r10 = BitVec.ofNat 32 j
   keep : Rest powClob s₀ s
   unch : Unch base (writes K) s₀.mem s.mem
 
 theorem HInv.pre {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     {s₀ s : State} {base T : Addr} {B j : Nat} {z : Int} (I : HInv K C P tbl base T B hb st s₀ z j s) :
-    HPre K C tbl base T B hb st s₀ j s := ⟨I.inp, I.r11, I.keep, I.unch⟩
+    HPre K C tbl base T B hb st s₀ j s := ⟨I.inp, I.r10, I.keep, I.unch⟩
 
-/-- Writes of `r4` and of `r11 = v` keep the invariant. -/
+/-- Writes of `r4` and of `r10 = v` keep the invariant. -/
 theorem HInv.reg {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat × Nat))} {st hb : Nat}
     (h : HConfig K C P tbl st hb) {s₀ s t : State} {base T : Addr} {B j v : Nat} {z : Int}
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
-    (I : HInv K C P tbl base T B hb st s₀ z j s) (k : Rest [.r4, .r11] s t) (m : t.mem = s.mem)
-    (g : t.gpr .r11 = BitVec.ofNat 32 v) (sy : t.syms = s.syms) :
+    (I : HInv K C P tbl base T B hb st s₀ z j s) (k : Rest [.r4, .r10] s t) (m : t.mem = s.mem)
+    (g : t.gpr .r10 = BitVec.ofNat 32 v) (sy : t.syms = s.syms) :
     HInv K C P tbl base T B hb st s₀ z v t := by
   refine ⟨h.keep I.inp hd k (by decide) (by rw [m]; exact Unch.refl _ _ _) sy,
     fun x hx => by rw [m]; exact I.lt x hx, ?_, g, I.keep.trans (k.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])),
@@ -542,25 +542,25 @@ theorem HInv.reg {K : TCombCfg} {C : Curve} {P : Point C} {tbl : List (List (Nat
   show Rep C (toM _ _ _) (toM _ _ _) (toM _ _ _) _
   rw [m]; exact I.rep
 
-/-- `Z` for the first entry: whether `r11 = v` is the counter of comb `J - 1`
+/-- `Z` for the first entry: whether `r10 = v` is the counter of comb `J - 1`
 of round `st - 1`. -/
 theorem hfirst_ok (K : TCombCfg) {s : State} {st v : Nat}
     (e1 : encodable (BitVec.ofNat 32 (4194304 * (st - 1))) = true)
     (e2 : encodable (BitVec.ofNat 32 (K.J - 1)) = true) (hv : v < 2 ^ 32)
-    (ht : TCombCfg.hctr (K.J - 1) (st - 1) < 2 ^ 32) (g : s.gpr .r11 = BitVec.ofNat 32 v) :
+    (ht : TCombCfg.hctr (K.J - 1) (st - 1) < 2 ^ 32) (g : s.gpr .r10 = BitVec.ofNat 32 v) :
     WP isa (.block (K.hfirst st)) s fun t =>
       t.z = decide (v = TCombCfg.hctr (K.J - 1) (st - 1)) ∧ RegOnly [.r4] s t := by
   unfold TCombCfg.hfirst
   refine wp_mov (op2_imm e1) fun s₁ u₁ => wp_dp (op2_imm e2) fun s₂ u₂ => wp_cmp (op2_reg _ _) fun s₃ f₃ z₃ =>
     WP.block_nil ⟨?_, ⟨(u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans (f₃.rest _)),
       by rw [f₃.mem, u₂.mem, u₁.mem]⟩⟩
-  rw [z₃, u₂.other .r11 (by decide), u₁.other .r11 (by decide), g, u₂.gpr, dpVal, u₁.gpr, ← BitVec.ofNat_add,
+  rw [z₃, u₂.other .r10 (by decide), u₁.other .r10 (by decide), g, u₂.gpr, dpVal, u₁.gpr, ← BitVec.ofNat_add,
     show 4194304 * (st - 1) + (K.J - 1) = TCombCfg.hctr (K.J - 1) (st - 1) by rw [TCombCfg.hctr, Nat.add_comm]]
   exact ofNat_sub_beq hv ht
 
-/-- `Z` for the round's last comb, `c = 0`, from `r11 = c + 2²² i`. -/
+/-- `Z` for the round's last comb, `c = 0`, from `r10 = c + 2²² i`. -/
 theorem hlast_ok {s : State} {c i : Nat} (hc : c < 256)
-    (g : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i)) :
+    (g : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i)) :
     WP isa (.block TCombCfg.hlast) s fun t => t.z = decide (c = 0) ∧ RegOnly [.r4] s t := by
   unfold TCombCfg.hlast
   refine wp_dp (op2_imm (by decide)) fun s₁ u₁ => wp_cmp (op2_imm (by decide)) fun s₂ f₂ z₂ =>
@@ -568,15 +568,15 @@ theorem hlast_ok {s : State} {c i : Nat} (hc : c < 256)
   rw [z₂, u₁.gpr, dpVal, g, hctr_and hc, show BitVec.ofNat 32 c - 0 = BitVec.ofNat 32 c from BitVec.sub_zero _,
     VG.Proof.X25519.Arm.ofNat_beq_zero (by omega_using [hc])]
 
-/-- `r11 = J + 2²² (i - 1)` from `r11 = 2²² i`, with `Z` clear. -/
+/-- `r10 = J + 2²² (i - 1)` from `r10 = 2²² i`, with `Z` clear. -/
 theorem nextRound_ok (K : TCombCfg) {s : State} {i : Nat} (hi : 1 ≤ i) (hi10 : i < 1024) (hJ8 : K.J < 256)
     (hJ1 : 1 ≤ K.J) (enc : encodable (BitVec.ofNat 32 K.J) = true)
-    (g : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr 0 i)) :
-    WP isa (.block [.dp .sub .r11 .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J)),
+    (g : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr 0 i)) :
+    WP isa (.block [.dp .sub .r10 .r10 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J)),
       testCounter]) s fun t =>
-      t.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr K.J (i - 1)) ∧ t.z = false ∧ RegOnly [.r11] s t := by
+      t.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr K.J (i - 1)) ∧ t.z = false ∧ RegOnly [.r10] s t := by
   refine wp_dp (op2_imm (by decide)) fun s₁ u₁ => wp_dp (op2_imm enc) fun s₂ u₂ => ?_
-  obtain g₂ : s₂.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr K.J (i - 1)) := by
+  obtain g₂ : s₂.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr K.J (i - 1)) := by
     rw [u₂.gpr, dpVal, u₁.gpr, dpVal, g]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat, TCombCfg.hctr]

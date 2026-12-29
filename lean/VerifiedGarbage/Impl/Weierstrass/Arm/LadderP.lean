@@ -18,7 +18,7 @@ inlines the complete addition):
    double to `P`, adds `G` (`O = P + Q`), and selects `R = O` if the bit is
    set, else `P`.
 
-A call keeps `lr` in `r10`, as the calls of the Montgomery functions do;
+A call changes `lr`, as the calls of the Montgomery functions do;
 the point functions write neither `r10` nor `r11` and leave `r12`. Every
 address is still `r12` plus a constant or a counter.
 -/
@@ -47,19 +47,18 @@ def ptName (S : Impl.Weierstrass.Mont.Modulus) (a0 dbl : Bool) (u : Bool := fals
 def ptOps (a0 dbl : Bool) : List FOp := if a0 then ops0 dbl else rcb sId pId qId oId
 
 /-- A call of the point function `ptName S a0 dbl` on the working space at
-`r12`, keeping `lr` in `r10`. -/
+`r12`; it changes `lr`. -/
 def ptCall (S : Impl.Weierstrass.Mont.Modulus) (dbl : Bool) (a0 : Bool := false) (u : Bool := false) :
     Prog isa :=
-  .seq (.block [.mov .r10 (.reg .lr), .mov .r0 (.reg wb)]) <|
-    .seq (.call (ptName S a0 dbl u) (fnOps S dbl (ptOps a0 dbl) u))
-      (.block [.mov .lr (.reg .r10)])
+  .seq (.block [.mov .r0 (.reg wb)]) <|
+    .call (ptName S a0 dbl u) (fnOps S dbl (ptOps a0 dbl) u)
 
 /-- `G`, `a` and `3b` to the point functions' slots. -/
 def ladderSetup (L : LadderCfg) : List Instr :=
   copyPt L.M.n (ptAt L.M.n (qAt L.M.n)) L.G ++ copy (2 * L.M.n) (aAt L.M.n) L.S.a ++
     copy (2 * L.M.n) (b3At L.M.n) L.S.b3
 
-/-- One iteration, for the bit `t = r11 - 1`: `P = R`, `O = P + P`, `P = O`,
+/-- One iteration, for the bit `t = r10 - 1`: `P = R`, `O = P + P`, `P = O`,
 `O = P + Q`, then `R = O` if bit `t` is set, else `P`. -/
 def ladderPBody (L : LadderCfg) (S : Impl.Weierstrass.Mont.Modulus) (a0 : Bool := false) (u : Bool := false) :
     Prog isa :=
@@ -76,7 +75,7 @@ caller, by calls of the point functions if the coordinates fit their slots
 def ladderP (L : LadderCfg) (S : Impl.Weierstrass.Mont.Modulus) (a0 : Bool := false) (u : Bool := false) :
     Prog isa :=
   if L.M.n ≤ 6 then
-    .seq (.block (ladderSetup L ++ [.mov .r11 (.imm (BitVec.ofNat 32 L.nbits))]))
+    .seq (.block (ladderSetup L ++ [.mov .r10 (.imm (BitVec.ofNat 32 L.nbits))]))
       (.loop (ladderPBody L S a0 u) .ne)
   else ladder L S u
 

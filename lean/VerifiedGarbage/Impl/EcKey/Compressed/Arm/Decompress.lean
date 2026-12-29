@@ -45,14 +45,14 @@ def squarePower (c : Cfg) : Prog isa :=
 
 def descentPower (c : Cfg) : Prog isa :=
   .seq (.block (copy (2 * c.n) (c.sl T3) (c.sl T0) ++
-    [.ldr .r11 wb (c.sl T2), decCounter])) (squarePower c)
+    [.ldr .r10 wb (c.sl T2), decCounter])) (squarePower c)
 
 def zeroMask (c : Cfg) (a : Nat) : List Instr :=
   c.nonzero a ++ [.mov .r4 (.imm 0), .dp .sub .r5 .r4 (.reg .r5), .dp .sub .r5 .r5 (.imm 1)]
 
 def descentChoose (c : Cfg) : Prog isa :=
   .seq (Mont.subCall c.SP (c.sl W0) (c.sl T3) (c.sl ONEP) c.umaal)
-    (.block (zeroMask c (c.sl W0) ++ [.mov .r10 (.reg .r5)] ++
+    (.block (zeroMask c (c.sl W0) ++ [.mov .lr (.reg .r5)] ++
       sel (2 * c.n) (c.sl T4) (c.sl T1) (c.sl ONEP)))
 
 def descentOps (c : Cfg) : List FOp :=
@@ -60,7 +60,7 @@ def descentOps (c : Cfg) : List FOp :=
     .mul (c.sl T0) (c.sl T0) (c.sl T4), .mul (c.sl T1) (c.sl T1) (c.sl T1)]
 
 def descentCounter (c : Cfg) : List Instr :=
-  [.ldr .r11 wb (c.sl T2), decCounter, .str .r11 wb (c.sl T2), testCounter]
+  [.ldr .r10 wb (c.sl T2), decCounter, .str .r10 wb (c.sl T2), testCounter]
 
 def descentRound (c : Cfg) : Prog isa :=
   progs [descentPower c, descentChoose c, fprog c.SP (descentOps c) c.umaal, .block (descentCounter c)]
@@ -80,7 +80,7 @@ def rootCandidate (c : Cfg) : Prog isa :=
 
 def parityMask (c : Cfg) : List Instr :=
   [.ldr .r4 wb (c.sl QY), .ldr .r5 wb (c.sl D), .dp .eor .r5 .r5 (.reg .r4),
-    .dp .and .r5 .r5 (.imm 1), .mov .r4 (.imm 0), .dp .sub .r10 .r4 (.reg .r5)]
+    .dp .and .r5 .r5 (.imm 1), .mov .r4 (.imm 0), .dp .sub .lr .r4 (.reg .r5)]
 
 def selectRoot (c : Cfg) : Prog isa :=
   progs [Mont.mulCall c.SP (c.sl QY) (c.sl ACC) (c.sl ONE) c.umaal,
@@ -92,7 +92,7 @@ def checkRootOps (c : Cfg) : List FOp :=
     .sub (c.sl W3) (c.sl W1) (c.sl W2)]
 
 def invertMask : List Instr :=
-  [.dp .add .r5 .r10 (.imm 1), .mov .r4 (.imm 0), .dp .sub .r5 .r4 (.reg .r5)]
+  [.dp .add .r5 .lr (.imm 1), .mov .r4 (.imm 0), .dp .sub .r5 .r4 (.reg .r5)]
 
 def checkRootChecks (c : Cfg) : List Instr :=
   Ecdh.Arm.Cfg.checkZero c (c.sl W3) ++ (parityMask c ++
@@ -107,8 +107,11 @@ def decompressFinish (c : Cfg) : List Instr :=
 def recoverCoordinate (c : Cfg) : Prog isa :=
   .seq (rootCandidate c) (.seq (selectRoot c) (checkRoot c))
 
-def decompress (c : Cfg) : Prog isa :=
-  progs [c.setupWith args, .block (decompressPeer c), fprog c.SP (rhsOps c) c.umaal,
-    recoverCoordinate c, .block (decompressFinish c)]
+/-- Decompression up to its result, with `out` in `lr`. -/
+def decompressUpTo (c : Cfg) : Prog isa :=
+  .seq (c.setupWith args) <| .seq (.block (decompressPeer c)) <| .seq (fprog c.SP (rhsOps c) c.umaal) <|
+  .seq (recoverCoordinate c) Cfg.outLoad
+
+def decompress (c : Cfg) : Prog isa := .seq (decompressUpTo c) (.block (decompressFinish c))
 
 end VG.Impl.EcKey.Compressed.Arm

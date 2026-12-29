@@ -786,7 +786,7 @@ theorem hentryTF_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Na
     (h : TConfigI K C st hb bAt) (hC : Law C) {s : State} {base T : Addr} {tbl : List (List (Nat × Nat))}
     {B i c j J' : Nat}
     (inp : HInputsI K C tbl base T B hb (K.w * st * K.J) bAt s) (hi : i < st) (hc : c < K.J)
-    (gc : s.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i)) (hc8 : c < 256)
+    (gc : s.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i)) (hc8 : c < 256)
     (hd : Region.Disjoint ⟨T, 8 * (tableWords K C tbl).length⟩ ⟨base, 4096⟩)
     (htF : TableMem s T (tableWords K C F)) (hFl : F.length = J') (hFr : ∀ j < J', (F.getD j []).length = K.H)
     (hj : j < J') (hoff : 16 * K.L.M.n * K.H * j < 2 ^ 32)
@@ -840,11 +840,11 @@ theorem hentryTF_ok (K : TCombCfg) {C : Curve} {P : Point C} {F : List (List (Na
   obtain mask : ∀ a, Rest VG.Proof.Weierstrass.Arm.Mont.callClob v a →
       Unch base [(K.neg, 8 * K.L.M.n), (own K.L.M.n, 64 * K.L.M.n)] v.mem a.mem →
       WP isa (.block (K.hsignMaskF hb st)) a fun b =>
-        b.gpr .r10 = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .r10] a b := by
+        b.gpr .lr = (if hTop B K.w st c i = true then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4, .lr] a b := by
     intro a keep mem
     refine hsignMaskF_ok K (iv.scr.of_rest keep (by decide)) (iv.far.of_rest keep)
       (by have := h.w2; omega_using [this]) h.encWs hi hc hlo hbE hc8 hi10
-      (by rw [keep.gpr .r11 (by decide), kv.gpr .r11 (by decide), ku.keep.gpr .r11 (by decide), gc])
+      (by rw [keep.gpr .r10 (by decide), kv.gpr .r10 (by decide), ku.keep.gpr .r10 (by decide), gc])
       fun q hq => ?_
     rw [mem.byte (fun w hw => .inr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
@@ -1013,7 +1013,7 @@ theorem pvA_keep (h : STopI K C P tbl hb w' bAt A) {base : Addr} {s t : State} (
     have nw := hs.nowrap
     exact o.wordsVal (h.acc.wx x hx) (by omega_using [hle, own, nw])
 
-/-- Comb `c` of round `i`, from `r11 = c + 1 + 2²² i`: its signed entry added
+/-- Comb `c` of round `i`, from `r10 = c + 1 + 2²² i`: its signed entry added
 to `A` in place, exact where `g` makes it so, and `Z` for `c = 0`. -/
 theorem stepSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop}
     {s₀ s : State} {base T : Addr} {B i c : Nat} {z : Int}
@@ -1034,15 +1034,15 @@ theorem stepSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop}
   obtain hc8 : c < 256 := by omega_using [hc, hJ8]
   obtain e1 : TCombCfg.hctr (c + 1) i - 1 = TCombCfg.hctr c i := by unfold TCombCfg.hctr; omega_using []
   obtain dec : WP isa (.block [decCounter]) s fun u =>
-      u.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) ∧ RegOnly [.r11] s u :=
-    wp_decCounter (by unfold TCombCfg.hctr; omega_using []) I.ab.r11 fun u up =>
+      u.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i) ∧ RegOnly [.r10] s u :=
+    wp_decCounter (by unfold TCombCfg.hctr; omega_using []) I.ab.r10 fun u up =>
       WP.block_nil ⟨by rw [up.gpr, e1], ⟨up.rest (by simp), up.mem⟩⟩
   refine WP.seq (WP.mono_syms dec fun u ⟨gu, ku⟩ syu => ?_)
   obtain Iu := I.ab.next hh hA hd (ku.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
     (by rw [ku.mem]; exact Unch.refl _ _ _) gu syu
   obtain Tu := I.top.keep h hdw ku.keep (by decide) (by rw [ku.mem]; exact Unch.refl _ _ _) syu
   refine WP.seq (WP.mono_syms (hentryF_ok K hh hC Iu.inp hi hc gu hd h.rowWrap) fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
-  obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r11 (by decide), gu]
+  obtain gv : v.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [kv.gpr .r10 (by decide), gu]
   obtain iv := keepA hh hA Iu.inp hd kv (by decide) (unch_lwA_of ov) syv
   obtain Tv := Tu.keep h hdw kv (by decide) (unch_lwA_of ov) syv
   obtain epw : PV K v.mem base A = PV K s.mem base A :=
@@ -1053,9 +1053,9 @@ theorem stepSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop}
   refine WP.seq (WP.mono_syms (accAddI_ok hh hA h.zok hC iv (hC.onCurve_zmul hP _) (hC.onCurve_zmul hP _)
     (I.lp.congr epw) (I.lz.congr ezw) (fun hg => (I.acc hg).congr epw ezw) qv safe)
     fun a ⟨ka, ua, _, la, za, ja⟩ sya => ?_)
-  obtain ga : a.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r11 (by decide), gv]
+  obtain ga : a.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr c i) := by rw [ka.gpr .r10 (by decide), gv]
   refine WP.mono_syms (hlast_ok hc8 ga) fun t ⟨zt, kt⟩ syt _ => ⟨⟨?_, ?_, ?_, ?_, ?_⟩, zt⟩
-  · refine Iu.next hh hA hd ?_ ?_ (by rw [kt.keep.gpr .r11 (by decide), ga]) (by rw [syt, sya, syv])
+  · refine Iu.next hh hA hd ?_ ?_ (by rw [kt.keep.gpr .r10 (by decide), ga]) (by rw [syt, sya, syv])
     · exact (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
         ((ka.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob, VG.Proof.Mont.Arm.clob])).trans
         (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])))
@@ -1099,7 +1099,7 @@ theorem loopSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s�
   refine WP.mono (stepSSI_ok h hC (s₀ := s₀) (c := j - 1) (by rw [e]; exact L) (safe j h1 h2) hi
     (by omega_using [h1, h2]) hd hdw) fun t' ⟨I', z'⟩ => ⟨by rw [eP] at I'; exact I', z'⟩
 
-/-- Round `i`'s top comb (`r11 = J + 2²² i`): its signed entry loaded into `A`
+/-- Round `i`'s top comb (`r10 = J + 2²² i`): its signed entry loaded into `A`
 in round `1`, else added to `[z]P`, exact where `g` makes it so. -/
 theorem topSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s₀ s : State}
     {base T : Addr} {B i : Nat} {z : Int}
@@ -1135,10 +1135,10 @@ theorem topSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s�
     topTbl_words _ _ _ _ _ _ tbl hl hfr
   refine WP.seq (WP.mono_syms (hentryTF_ok (K.topK w') h.top hC (F := topTbl (2 ^ (w' - 1)) (2 ^ (K.w - w')) K.J tbl)
     (J' := K.J * 2 ^ (K.w - w') + 1) (j := K.J * 2 ^ (K.w - w')) (c := K.J) top hi (show K.J < K.J + 1 by omega_using [])
-    ab.r11 (by exact hJ8) hdw (by rw [hw]; exact top.table) (topTbl_length _ _ _ _ hl)
+    ab.r10 (by exact hJ8) hdw (by rw [hw]; exact top.table) (topTbl_length _ _ _ _ hl)
     (topTbl_rows _ _ _ _ hl hfr htop) (by omega_using []) h.off (by rw [hw]; exact hdw)
     (top_entryJ h.rows hww (2 ^ (K.w - w')) B i)) fun v ⟨kv, ov, rv, lv, pv, zv⟩ syv => ?_)
-  obtain gv : v.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr K.J i) := by rw [kv.gpr .r11 (by decide), ab.r11]
+  obtain gv : v.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr K.J i) := by rw [kv.gpr .r10 (by decide), ab.r10]
   obtain ezv : wordsVal v.mem base K.L.R.z K.L.M.n = wordsVal s.mem base K.L.R.z K.L.M.n :=
     rv _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
   obtain abv := ab.next hh hA hd (kv.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob,
@@ -1152,7 +1152,7 @@ theorem topSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s�
   refine WP.seq (WP.mono_syms (topFirst_ok K hh.encJ hv32 ht32 gv) fun w ⟨zw, kw⟩ syw => ?_)
   obtain mw : w.mem = v.mem := kw.mem
   obtain abw := abv.next hh hA hd (kw.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
-    (by rw [mw]; exact Unch.refl _ _ _) (by rw [kw.keep.gpr .r11 (by decide), gv]) syw
+    (by rw [mw]; exact Unch.refl _ _ _) (by rw [kw.keep.gpr .r10 (by decide), gv]) syw
   obtain Tw := Tv.keep h hdw kw.keep (by decide) (by rw [mw]; exact Unch.refl _ _ _) syw
   obtain ewv : ∀ p, PV K w.mem base p = PV K v.mem base p := fun p => by rw [mw]
   obtain qw : QAt K C base w (zmul (gDig B (K.J * K.w) w' i) P) := QAt.congr (s := v) (ewv _) qv
@@ -1163,7 +1163,7 @@ theorem topSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s�
     · intro _
       refine WP.mono_syms (accLoadI_ok hh hA abw.inp.scr qw) fun a ⟨ka, ua, _, la, za, ja⟩ sya _ =>
         ⟨abw.next hh hA hd (ka.mono (by simp [powClob, VG.Proof.Mont.Arm.clob])) ua
-          (by rw [ka.gpr .r11 (by decide)]; exact abw.r11) sya,
+          (by rw [ka.gpr .r10 (by decide)]; exact abw.r10) sya,
           Tw.keep h hdw ka (by decide) ua sya, la, za, fun _ => ?_⟩
       simp only [↓reduceIte, Int.zero_add]
       exact ja
@@ -1181,7 +1181,7 @@ theorem topSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {g : Prop} {s�
         (lp.congr epw) (lz.congr ezw) (fun hg => (ja hg).congr epw ezw) qw (safe hi0))
         fun a ⟨ka, ua, _, la, za, jaa⟩ sya _ =>
         ⟨abw.next hh hA hd (ka.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob,
-            VG.Proof.Mont.Arm.clob])) ua (by rw [ka.gpr .r11 (by decide)]; exact abw.r11) sya,
+            VG.Proof.Mont.Arm.clob])) ua (by rw [ka.gpr .r10 (by decide)]; exact abw.r10) sya,
           Tw.keep h hdw ka (by decide) ua sya, la, za, fun hg => ?_⟩
       rw [ite_eq_right hf, ← hC.add_zmul hP]
       exact jaa hg
@@ -1232,13 +1232,13 @@ theorem roundSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {f : CombForm
     fun s₂ I₂ sy₂ => ?_)
   have tc : WP isa (.block [testCounter]) s₂ fun s₃ =>
       Fupd s₂ s₃ ∧ s₃.z = decide (TCombCfg.hctr 0 (k - 1) = 0) :=
-    wp_testCounter (by unfold TCombCfg.hctr; omega_using [h2]) I₂.ab.r11 fun s₃ f₃ z₃ => WP.block_nil ⟨f₃, z₃⟩
+    wp_testCounter (by unfold TCombCfg.hctr; omega_using [h2]) I₂.ab.r10 fun s₃ f₃ z₃ => WP.block_nil ⟨f₃, z₃⟩
   refine WP.seq (WP.mono_syms tc fun s₃ ⟨f₃, z₃⟩ sy₃ => ?_)
   obtain I₃ : SSInvI K C P tbl base T B hb w' bAt A s₀ g
       ((if k - 1 = 1 then 0 else 2 * gPart B (sTs K.w K.J w') 1 0) + gPart B (sTs K.w K.J w') (k - 1) 0)
       (TCombCfg.hctr 0 (k - 1)) s₃ :=
     ⟨I₂.ab.next hh hA hd (f₃.rest _) (by rw [f₃.mem]; exact Unch.refl _ _ _)
-      (by rw [f₃.gpr]; exact I₂.ab.r11) sy₃,
+      (by rw [f₃.gpr]; exact I₂.ab.r10) sy₃,
       I₂.top.keep h hdw (f₃.rest []) (by decide) (by rw [f₃.mem]; exact Unch.refl _ _ _) sy₃,
       I₂.lp.congr (p' := A) (by rw [f₃.mem]), I₂.lz.congr (by rw [f₃.mem]),
       fun hg => (I₂.acc hg).congr (by rw [f₃.mem]) (by rw [f₃.mem])⟩
@@ -1263,10 +1263,10 @@ theorem roundSSI_ok (h : STopI K C P tbl hb w' bAt A) (hC : Law C) {f : CombForm
       refine WP.seq (WP.mono_syms (accDblI_ok hh hA h.zok hC hf I₃.ab.inp (hC.onCurve_zmul hP _) I₃.lp I₃.lz I₃.acc)
         fun s₄ ⟨k₄, u₄, _, l₄, z₄, j₄⟩ sy₄ => ?_)
       obtain ab₄ := I₃.ab.next hh hA hd (k₄.mono (by simp [VG.Proof.Weierstrass.Arm.Mont.callClob, powClob,
-        VG.Proof.Mont.Arm.clob])) u₄ (by rw [k₄.gpr .r11 (by decide)]; exact I₃.ab.r11) sy₄
+        VG.Proof.Mont.Arm.clob])) u₄ (by rw [k₄.gpr .r10 (by decide)]; exact I₃.ab.r10) sy₄
       obtain T₄ := I₃.top.keep h hdw k₄ (by decide) u₄ sy₄
       refine WP.mono_syms (nextRound_ok K (i := 1) (by decide) (by decide) hJ8
-        (by omega_using [hJ2]) hh.encJ ab₄.r11) fun t ⟨gt, zt, kt⟩ syt _ => ⟨?_, ?_⟩
+        (by omega_using [hJ2]) hh.encJ ab₄.r10) fun t ⟨gt, zt, kt⟩ syt _ => ⟨?_, ?_⟩
       · rw [SSRI, ite_eq_right hk, hk1]
         refine ⟨ab₄.next hh hA hd (kt.keep.mono (by simp [powClob, VG.Proof.Mont.Arm.clob]))
           (by rw [kt.mem]; exact Unch.refl _ _ _) gt syt,
@@ -1386,13 +1386,13 @@ theorem combSSI_ok (K : TCombCfg) {C : Curve} {P : Point C} {tbl : List (List (N
   obtain bmlt : bm < 2 ^ (64 * K.L.M.n) := by
     rw [hbm]
     exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne C.p))) (Nat.le_of_lt h.modulus.m_lt)
-  -- For `a = -3`, `b` to `bAt`; `r11 = J + 2²²`.
+  -- For `a = -3`, `b` to `bAt`; `r10 = J + 2²²`.
   obtain setup : WP isa (.block (K.formSetupI (CombForm.ofA C.p C.a) bAt bm ++
-      [.mov .r11 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r11 .r11 (.imm (BitVec.ofNat 32 K.J))])) s fun u' =>
-      Rest [.r4, .r11] s u' ∧ Outside base bAt (8 * K.L.M.n) s.mem u'.mem ∧
+      [.mov .r10 (.imm (BitVec.ofNat 32 4194304)), .dp .add .r10 .r10 (.imm (BitVec.ofNat 32 K.J))])) s fun u' =>
+      Rest [.r4, .r10] s u' ∧ Outside base bAt (8 * K.L.M.n) s.mem u'.mem ∧
       (CombForm.ofA C.p C.a = .m3 → wordsVal u'.mem base bAt K.L.M.n = bm) ∧
       (CombForm.ofA C.p C.a ≠ .m3 → u'.mem = s.mem) ∧
-      u'.gpr .r11 = BitVec.ofNat 32 (TCombCfg.hctr K.J 1) :=
+      u'.gpr .r10 = BitVec.ofNat 32 (TCombCfg.hctr K.J 1) :=
     VG.Proof.X25519.Arm.WP.append (formSetupI_ok K hs _ (by omega_using [hbL, hown]) bmlt)
       fun u ⟨ku, ob, bv, bm'⟩ =>
     wp_mov (op2_imm (by decide)) fun u₁ uu₁ => wp_dp (op2_imm h.encJ) fun u' uu => WP.block_nil

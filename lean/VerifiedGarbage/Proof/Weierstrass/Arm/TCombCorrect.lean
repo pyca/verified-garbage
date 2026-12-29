@@ -49,15 +49,15 @@ open VG.Proof.X25519.Arm
 theorem eqMask_ok {s : State} {index : Op2} {v : BitVec 32}
     (hi : index.eval s = some v) :
     WP isa (.block (TCombCfg.eqMask index)) s fun t =>
-      t.gpr .r10 = 0#32 - (((s.gpr .r9 ^^^ v) - 1) >>> 31) ∧
-      Rest [.r5,.r10] s t ∧ t.mem = s.mem := by
+      t.gpr .lr = 0#32 - (((s.gpr .r9 ^^^ v) - 1) >>> 31) ∧
+      Rest [.r5,.lr] s t ∧ t.mem = s.mem := by
   unfold TCombCfg.eqMask
   refine wp_dp hi fun s₁ u₁ => wp_dp (op2_imm (by decide)) fun s₂ u₂ =>
     wp_mov (op2_lsr (by decide)) fun s₃ u₃ => wp_mov (op2_imm (by decide)) fun s₄ u₄ =>
     wp_dp (op2_reg _ _) fun s₅ u₅ => WP.block_nil ?_
   refine ⟨?_, (u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans
     ((u₃.rest (by simp)).trans ((u₄.rest (by simp)).trans (u₅.rest (by simp))))), ?_⟩
-  · rw [u₅.gpr,dpVal,u₄.gpr,u₄.other .r10 (by decide),u₃.gpr,u₂.gpr,dpVal,u₁.gpr,dpVal]
+  · rw [u₅.gpr,dpVal,u₄.gpr,u₄.other .lr (by decide),u₃.gpr,u₂.gpr,dpVal,u₁.gpr,dpVal]
     rfl
   · rw [u₅.mem,u₄.mem,u₃.mem,u₂.mem,u₁.mem]
 
@@ -353,7 +353,7 @@ open VG VG.Arm VG.Impl.Weierstrass.Arm VG.Impl.Mont.Arm
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.X25519.Arm
 
 theorem selField_ok {s : State} {base : Addr} {size n o a b : Nat} (hs : Scr s base size)
-    (c : Bool) (hc : s.gpr .r10=if c then BitVec.allOnes 32 else 0)
+    (c : Bool) (hc : s.gpr .lr=if c then BitVec.allOnes 32 else 0)
     (ho : o+8*n≤size) (ha : a+8*n≤size) (hb : b+8*n≤size)
     (hoa : o≤a ∨ a+8*n≤o) (hob : o≤b ∨ b+8*n≤o) :
     WP isa (.block (sel (2*n) o a b)) s fun t =>
@@ -374,7 +374,7 @@ theorem selectTail_ok (K : TCombCfg) {s : State} {base : Addr} {size a : Nat}
       wordsVal t.mem base K.Q.x K.L.M.n=wordsVal s.mem base K.Q.x K.L.M.n ∧
       wordsVal t.mem base K.Q.y K.L.M.n=(if a=0 then K.one else wordsVal s.mem base K.Q.y K.L.M.n) ∧
       wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
-      Rest [.r4,.r5,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+      Rest [.r4,.r5,.lr] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
   have hy : K.Q.y=K.Q.x+8*K.L.M.n := rfl
   have hzz : K.Q.z=K.Q.x+16*K.L.M.n := by
     simp only [TCombCfg.Q, VG.Impl.Weierstrass.Arm.Point.ptAt, Impl.Weierstrass.Point.elemBytes]
@@ -385,9 +385,9 @@ theorem selectTail_ok (K : TCombCfg) {s : State} {base : Addr} {size a : Nat}
   refine VG.Proof.X25519.Arm.WP.append (setConst_ok hs (o := K.Q.z) (n := K.L.M.n)
     (by rw [hzz]; omega_using [hq]) hone) fun s₁ ⟨one₁,k₁,O₁⟩ => ?_
   refine VG.Proof.X25519.Arm.WP.append (eqMask_ok (op2_imm (by decide))) fun s₂ ⟨mask₂,k₂,mem₂⟩ => ?_
-  have k₁₂ : Rest [.r4,.r5,.r10] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
+  have k₁₂ : Rest [.r4,.r5,.lr] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
   have hs₂ := hs.of_rest k₁₂ (by decide)
-  have cm₂ : s₂.gpr .r10=if decide (a=0) then BitVec.allOnes 32 else 0 := by
+  have cm₂ : s₂.gpr .lr=if decide (a=0) then BitVec.allOnes 32 else 0 := by
     rw [mask₂,k₁.gpr .r9 (by decide),ga]
     change 0#32-(((BitVec.ofNat 32 a ^^^ 0#32)-1) >>> 31)=_
     rw [equality_mask (by simp only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show a<2^32 by omega_using [ha])]; exact ha)
@@ -399,10 +399,10 @@ theorem selectTail_ok (K : TCombCfg) {s : State} {base : Addr} {size a : Nat}
     (o := K.Q.y) (a := K.Q.y) (b := K.Q.z) (n := K.L.M.n)
     (by rw [hy]; omega_using [hq]) (by rw [hy]; omega_using [hq]) (by rw [hzz]; omega_using [hq])
     (.inl (Nat.le_refl _)) (.inl (by rw [hy,hzz]; omega_using []))) fun s₃ ⟨y₃,k₃,O₃⟩ => ?_
-  have k₁₃ : Rest [.r4,.r5,.r10] s s₃ := k₁₂.trans (k₃.mono (by simp))
+  have k₁₃ : Rest [.r4,.r5,.lr] s s₃ := k₁₂.trans (k₃.mono (by simp))
   have hs₃ := hs.of_rest k₁₃ (by decide)
-  have cm₃ : s₃.gpr .r10=if decide (a=0) then BitVec.allOnes 32 else 0 := by
-    rw [k₃.gpr .r10 (by decide),cm₂]
+  have cm₃ : s₃.gpr .lr=if decide (a=0) then BitVec.allOnes 32 else 0 := by
+    rw [k₃.gpr .lr (by decide),cm₂]
   refine WP.mono (selField_ok hs₃ (decide (a=0)) cm₃
     (o := K.Q.z) (a := K.Q.z) (b := K.zero) (n := K.L.M.n)
     (by rw [hzz]; omega_using [hq]) (by rw [hzz]; omega_using [hq]) hzle (.inl (Nat.le_refl _)) (by rw [hzz]; omega_using [hza]))
@@ -451,7 +451,7 @@ theorem selectWord_ok (K : TCombCfg) {s : State} {base X : Addr} {size i : Nat}
     (ho : K.Q.x+4*i+4 ≤ size) (hi : 4*i+4 ≤ 4096)
     (fit : X.toNat+4*i+4 ≤ 2^32)
     (hr : InRegions (s.rd ++ s.wr) (off X (4*i)) 4)
-    (b : Bool) (hc : s.gpr .r10 = if b then BitVec.allOnes 32 else 0) :
+    (b : Bool) (hc : s.gpr .lr = if b then BitVec.allOnes 32 else 0) :
     WP isa (.block (K.selectWord i)) s fun t =>
       t.mem.readW (off base (K.Q.x+4*i)) 32 =
         (if b then s.mem.readW (off X (4*i)) 32 else s.mem.readW (off base (K.Q.x+4*i)) 32) ∧
@@ -479,13 +479,13 @@ theorem selectWord_ok (K : TCombCfg) {s : State} {base X : Addr} {size i : Nat}
   have a₂ : s₂.gpr .r4 = s.mem.readW (off base (K.Q.x+4*i)) 32 := by
     rw [u₂.other .r4 (by decide),u₁.gpr]
   have d₂ : s₂.gpr .r5 = s.mem.readW (off X (4*i)) 32 := by rw [u₂.gpr,u₁.mem]
-  have c₂ : s₂.gpr .r10 = s.gpr .r10 := by
-    rw [u₂.other .r10 (by decide),u₁.other .r10 (by decide)]
+  have c₂ : s₂.gpr .lr = s.gpr .lr := by
+    rw [u₂.other .lr (by decide),u₁.other .lr (by decide)]
   have d₃ : s₃.gpr .r5 = s.mem.readW (off X (4*i)) 32 ^^^ s.mem.readW (off base (K.Q.x+4*i)) 32 := by
     rw [u₃.gpr,dpVal,d₂,a₂]
   have d₄ : s₄.gpr .r5 = (s.mem.readW (off X (4*i)) 32 ^^^ s.mem.readW (off base (K.Q.x+4*i)) 32) &&&
       (if b then BitVec.allOnes 32 else 0) := by
-    rw [u₄.gpr,dpVal,d₃,u₃.other .r10 (by decide),c₂,hc]
+    rw [u₄.gpr,dpVal,d₃,u₃.other .lr (by decide),c₂,hc]
   have v₅ : s₅.gpr .r4 = if b then s.mem.readW (off X (4*i)) 32 else s.mem.readW (off base (K.Q.x+4*i)) 32 := by
     rw [u₅.gpr,dpVal,d₄,u₄.other .r4 (by decide),u₃.other .r4 (by decide),a₂]
     exact select_val _ _ b
@@ -500,7 +500,7 @@ theorem selectWords_ok (K : TCombCfg) {s : State} {base X : Addr} {size : Nat}
     (fit : X.toNat+16*K.L.M.n ≤ 2^32)
     (hr : InRegions (s.rd ++ s.wr) X (16*K.L.M.n))
     (hd : Region.Disjoint ⟨X,16*K.L.M.n⟩ ⟨base,size⟩)
-    (b : Bool) (hc : s.gpr .r10=if b then BitVec.allOnes 32 else 0) :
+    (b : Bool) (hc : s.gpr .lr=if b then BitVec.allOnes 32 else 0) :
     ∀ k, k ≤ 4*K.L.M.n →
     WP isa (.block ((List.range k).flatMap K.selectWord)) s fun t =>
       (∀ i<k, w32 t.mem base (K.Q.x+4*i) =
@@ -513,7 +513,7 @@ theorem selectWords_ok (K : TCombCfg) {s : State} {base X : Addr} {size : Nat}
       fun s₁ ⟨e₁,k₁,O₁⟩ => ?_
     have hs₁ := hs.of_rest k₁ (by decide)
     have hx₁ : State.addr (s₁.gpr .r8)=X := by rw [k₁.gpr .r8 (by decide),hX]
-    have hc₁ : s₁.gpr .r10=if b then BitVec.allOnes 32 else 0 := by rw [k₁.gpr .r10 (by decide),hc]
+    have hc₁ : s₁.gpr .lr=if b then BitVec.allOnes 32 else 0 := by rw [k₁.gpr .lr (by decide),hc]
     have hr₁ : InRegions (s₁.rd ++ s₁.wr) (off X (4*k)) 4 := by
       rw [k₁.rd,k₁.wr]
       exact CallLay.inRegions_sub (off := 4*k) (l := 4) hr (by omega_arith) (by omega_arith)
@@ -551,13 +551,13 @@ theorem selectBody_ok (K : TCombCfg) {s : State} {base X : Addr} {size a m : Nat
     WP isa (.block K.selectBody) s fun t =>
       (∀ i<4*K.L.M.n, w32 t.mem base (K.Q.x+4*i) =
         if a=m then w32 s.mem X (4*i) else w32 s.mem base (K.Q.x+4*i)) ∧
-      Rest [.r4,.r5,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (16*K.L.M.n) s.mem t.mem ∧
+      Rest [.r4,.r5,.r7,.r8,.lr] s t ∧ Outside base K.Q.x (16*K.L.M.n) s.mem t.mem ∧
       t.gpr .r8=s.gpr .r8+BitVec.ofNat 32 (16*K.L.M.n) ∧
       t.gpr .r7=BitVec.ofNat 32 (m+1) ∧ t.z=decide (m+1=K.H+1) := by
   unfold TCombCfg.selectBody
   rw [List.append_assoc]
   refine VG.Proof.X25519.Arm.WP.append (eqMask_ok (op2_reg s .r7)) fun s₁ ⟨v₁,k₁,mem₁⟩ => ?_
-  have cm₁ : s₁.gpr .r10=if decide (a=m) then BitVec.allOnes 32 else 0 := by
+  have cm₁ : s₁.gpr .lr=if decide (a=m) then BitVec.allOnes 32 else 0 := by
     rw [v₁,ga,gm,equality_mask (by simpa only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show a<2^32 by omega_using [ha])] using ha)
       (by simpa only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show m<2^32 by omega_using [hm])] using hm)]
     simp only [ofNat32_eq (by omega_using [ha] : a<2^32) (by omega_using [hm] : m<2^32),decide_eq_true_eq]
@@ -567,7 +567,7 @@ theorem selectBody_ok (K : TCombCfg) {s : State} {base X : Addr} {size a m : Nat
   refine VG.Proof.X25519.Arm.WP.append
     (selectWords_ok K hs₁ hx₁ ho hi fit hr₁ hd (decide (a=m)) cm₁ (4*K.L.M.n) (Nat.le_refl _))
     fun s₂ ⟨v₂,k₂,O₂⟩ => ?_
-  have k₁₂ : Rest [.r4,.r5,.r10] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
+  have k₁₂ : Rest [.r4,.r5,.lr] s s₂ := (k₁.mono (by simp)).trans (k₂.mono (by simp))
   refine wp_dp (op2_imm es) fun s₃ u₃ => wp_dp (op2_imm (by decide)) fun s₄ u₄ =>
     wp_cmp (op2_imm eh) fun s₅ f₅ z₅ => WP.block_nil ?_
   have k₃₅ : Rest [.r7,.r8] s₂ s₅ := (u₃.rest (by simp)).trans
@@ -596,7 +596,7 @@ theorem selectBody_ok (K : TCombCfg) {s : State} {base X : Addr} {size a m : Nat
 structure ScanInv (K : TCombCfg) (base X : Addr) (s₀ : State) (a m : Nat) (s : State) : Prop where
   ptr : s.gpr .r8=s₀.gpr .r8+BitVec.ofNat 32 (16*K.L.M.n*(m-1))
   index : s.gpr .r7=BitVec.ofNat 32 m
-  keep : Rest [.r4,.r5,.r7,.r8,.r10] s₀ s
+  keep : Rest [.r4,.r5,.r7,.r8,.lr] s₀ s
   unch : Outside base K.Q.x (16*K.L.M.n) s₀.mem s.mem
   val : ∀ i<4*K.L.M.n, w32 s.mem base (K.Q.x+4*i) =
     if 1≤a ∧ a<m then w32 s₀.mem X (16*K.L.M.n*(a-1)+4*i) else 0
@@ -719,7 +719,7 @@ section
 
 /-! The scan (`TCombCfg.scan`): each chunk of up to eight of an entry's words is
 accumulated in registers over every entry of the row, `acc += w · [r9 = r7]`,
-and stored to `Q`; `r11` and `lr` are kept in `Q.z` meanwhile. -/
+and stored to `Q`; `r10` and `lr` are kept in `Q.z` meanwhile. -/
 
 @[expose] public section
 namespace VG.Proof.Weierstrass.Arm.TComb
@@ -730,13 +730,13 @@ open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.X25519.Arm
 abbrev pairClob : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6]
 
 /-- The registers the scan's chunks write. -/
-abbrev scanClob : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10]
+abbrev scanClob : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr]
 
 theorem accReg_inj : ∀ x < 6, ∀ y < 6, TCombCfg.accReg x = TCombCfg.accReg y → x = y := by decide
 
 theorem accReg_pair : ∀ x < 6, TCombCfg.accReg x ∈ pairClob ∧ TCombCfg.accReg x ≠ .r5 := by decide
 
-theorem accReg_not : ∀ x < 6, TCombCfg.accReg x ∉ [Reg.r10] ∧ TCombCfg.accReg x ∉ [Reg.r8, Reg.r7] ∧
+theorem accReg_not : ∀ x < 6, TCombCfg.accReg x ∉ [Reg.lr] ∧ TCombCfg.accReg x ∉ [Reg.r8, Reg.r7] ∧
     TCombCfg.accReg x ∉ [Reg.r8] ∧ TCombCfg.accReg x ≠ .r7 ∧ TCombCfg.accReg x ≠ .r8 := by decide
 
 /-- `mla d n m a`: `d = n · m + a`. -/
@@ -745,14 +745,14 @@ theorem wp_mlaT {s : State} {is : List Instr} {Q : State → Prop} {d n m a : Re
     WP isa (.block (.mla d n m a :: is)) s Q :=
   VG.Proof.X25519.Arm.WP.cons rfl (k _ (Upd.setReg _ _ _))
 
-/-- The mask `r10 = [r9 = r7]`, one or zero. -/
+/-- The mask `lr = [r9 = r7]`, one or zero. -/
 theorem mask01_ok {s : State} {a m : Nat} (ha : a < 2 ^ 31) (hm : m < 2 ^ 31)
     (ga : s.gpr .r9 = BitVec.ofNat 32 a) (gm : s.gpr .r7 = BitVec.ofNat 32 m)
     {is : List Instr} {Q : State → Prop}
-    (k : ∀ t, t.gpr .r10 = (if a = m then 1 else 0) → Rest [.r10] s t → t.mem = s.mem →
+    (k : ∀ t, t.gpr .lr = (if a = m then 1 else 0) → Rest [.lr] s t → t.mem = s.mem →
       WP isa (.block is) t Q) :
-    WP isa (.block (.dp .eor .r10 .r9 (.reg .r7) :: .dp .sub .r10 .r10 (.imm 1) ::
-      .mov .r10 (.shifted .r10 .lsr 31) :: is)) s Q := by
+    WP isa (.block (.dp .eor .lr .r9 (.reg .r7) :: .dp .sub .lr .lr (.imm 1) ::
+      .mov .lr (.shifted .lr .lsr 31) :: is)) s Q := by
   refine wp_dp (op2_reg _ _) fun s₁ u₁ => wp_dp (op2_imm (by decide)) fun s₂ u₂ =>
     wp_mov (op2_lsr (by decide)) fun s₃ u₃ => k s₃ ?_
       ((u₁.rest (by simp)).trans ((u₂.rest (by simp)).trans (u₃.rest (by simp))))
@@ -770,12 +770,12 @@ theorem mask01_ok {s : State} {a m : Nat} (ha : a < 2 ^ 31) (hm : m < 2 ^ 31)
     simp only [hn, h, ↓reduceIte]
 
 /-- The loads and products of a chunk of `k` words at `[r8 + 4 o]`: accumulator
-`x` plus word `o + x` times `c` (`r10`). -/
+`x` plus word `o + x` times `c` (`lr`). -/
 theorem pairs_ok {o L : Nat} {E : Addr} {c : BitVec 32} :
-    ∀ k, k ≤ 6 → ∀ {s : State}, s.gpr .r10 = c → State.addr (s.gpr .r8) = E →
+    ∀ k, k ≤ 6 → ∀ {s : State}, s.gpr .lr = c → State.addr (s.gpr .r8) = E →
     4 * (o + k) ≤ L → L ≤ 4096 → E.toNat + L ≤ 2 ^ 32 → InRegions (s.rd ++ s.wr) E L →
     WP isa (.block ((List.range k).flatMap fun x =>
-        [.ldr .r5 .r8 (4 * (o + x)), .mla (TCombCfg.accReg x) .r5 .r10 (TCombCfg.accReg x)])) s fun t =>
+        [.ldr .r5 .r8 (4 * (o + x)), .mla (TCombCfg.accReg x) .r5 .lr (TCombCfg.accReg x)])) s fun t =>
       (∀ x < 6, t.gpr (TCombCfg.accReg x) = if x < k then
         s.mem.readW (off E (4 * (o + x))) 32 * c + s.gpr (TCombCfg.accReg x) else s.gpr (TCombCfg.accReg x)) ∧
       Rest pairClob s t ∧ t.mem = s.mem
@@ -797,7 +797,7 @@ theorem pairs_ok {o L : Nat} {E : Addr} {c : BitVec 32} :
       by_cases e : y = k
       · subst e
         simp only [Nat.lt_succ_self, ↓reduceIte]
-        rw [u₃.gpr, u₂.gpr, u₂.other .r10 (by decide), k₁.gpr .r10 (by decide), hc,
+        rw [u₃.gpr, u₂.gpr, u₂.other .lr (by decide), k₁.gpr .lr (by decide), hc,
           u₂.other _ hk5, v₁ y hy, m₁]
         simp only [Nat.lt_irrefl, ↓reduceIte]
       · have ne : TCombCfg.accReg y ≠ TCombCfg.accReg k := fun h => e (accReg_inj y hy k (by omega_using [hk]) h)
@@ -1111,7 +1111,7 @@ theorem scan_ok (K : TCombCfg) {s : State} {base X : Addr} {size a : Nat}
     (eh : encodable (BitVec.ofNat 32 (K.H + 1)) = true) :
     WP isa K.scan s fun t =>
       (∀ i < 4 * K.L.M.n, w32 t.mem base (K.Q.x + 4 * i) = selWord K s.mem X a i) ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr] s t ∧
       Outside base K.Q.x (16 * K.L.M.n) s.mem t.mem := by
   unfold TCombCfg.scan
   refine WP.mono (scanFrom_ok K hq hi fit hn hH ha er es eh _ 0 (Nat.zero_add _) hs hX hr hd ga)
@@ -1131,7 +1131,7 @@ theorem scanM_ok (K : TCombCfg) {s : State} {base X : Addr} {size a : Nat}
     (eh : encodable (BitVec.ofNat 32 (K.H + 1)) = true) :
     WP isa K.scanM s fun t =>
       (∀ i < 4 * K.L.M.n, w32 t.mem base (K.Q.x + 4 * i) = selWord K s.mem X a i) ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr] s t ∧
       Outside base K.Q.x (16 * K.L.M.n) s.mem t.mem := by
   have hy : K.Q.y = K.Q.x + 8 * K.L.M.n := rfl
   have hnw := hs.nowrap
@@ -1193,7 +1193,7 @@ theorem scanSel_ok (K : TCombCfg) {s : State} {base X : Addr} {size a : Nat}
     (eh : encodable (BitVec.ofNat 32 (K.H + 1)) = true) :
     WP isa K.scanSel s fun t =>
       (∀ i < 4 * K.L.M.n, w32 t.mem base (K.Q.x + 4 * i) = selWord K s.mem X a i) ∧
-      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .r10] s t ∧
+      Rest [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r8, .lr] s t ∧
       Outside base K.Q.x (16 * K.L.M.n) s.mem t.mem := by
   unfold TCombCfg.scanSel
   cases K.rsel
@@ -1292,7 +1292,7 @@ namespace VG.Proof.Weierstrass.Arm.TComb
 open VG VG.Arm VG.Impl.Weierstrass.Arm VG.Impl.Mont.Arm VG.Proof.X25519.Arm
 
 theorem windowIndex_ok (K : TCombCfg) {s : State} {j : Nat}
-    (hw : K.w<9) (gj : s.gpr .r11=BitVec.ofNat 32 j) :
+    (hw : K.w<9) (gj : s.gpr .r10=BitVec.ofNat 32 j) :
     WP isa (.block K.windowIndex) s fun t =>
       t.gpr .r4=t.gpr .r12+BitVec.ofNat 32 (K.w*j+farOff K.L.bits) ∧ RegOnly [.r4] s t := by
   have enc : encodable (BitVec.ofNat 32 K.w)=true :=
@@ -1303,7 +1303,7 @@ theorem windowIndex_ok (K : TCombCfg) {s : State} {j : Nat}
   have k₁₂ : Rest [.r4] s s₂ := (u₁.rest (by simp)).trans (u₂.rest (by simp))
   have k₃ : Rest [.r4] s s₃ := k₁₂.trans (u₃.rest (by simp))
   have p : s₃.gpr .r4=s₃.gpr .r12+BitVec.ofNat 32 (K.w*j) := by
-    rw [u₃.gpr,dpVal,u₂.gpr,u₁.gpr,u₁.other .r11 (by decide),gj,← BitVec.ofNat_mul,
+    rw [u₃.gpr,dpVal,u₂.gpr,u₁.gpr,u₁.other .r10 (by decide),gj,← BitVec.ofNat_mul,
       u₃.other .r12 (by decide)]
   rw [← List.append_nil (far .r4 K.L.bits)]
   refine wp_far (d := K.L.bits) p (by decide) fun s₄ k₄ m₄ p₄ => WP.block_nil
@@ -1324,7 +1324,7 @@ open VG VG.Arm VG.Impl.Weierstrass.Arm VG.Proof.X25519.Arm VG.Proof.Mont.Arm
 theorem lastTest_ok (K : TCombCfg) {s : State} {j : Nat}
     (hj : j<2^32) (hJ : K.J-1<2^32)
     (enc : encodable (BitVec.ofNat 32 (K.J-1))=true)
-    (gj : s.gpr .r11=BitVec.ofNat 32 j) :
+    (gj : s.gpr .r10=BitVec.ofNat 32 j) :
     WP isa (.block K.lastTest) s fun t =>
       t.z=decide (j=K.J-1) ∧ RegOnly [] s t := by
   unfold TCombCfg.lastTest
@@ -1389,7 +1389,7 @@ open VG VG.Arm VG.Impl.Weierstrass.Arm VG.Impl.Mont.Arm
 open VG.Proof.Mont VG.Proof.Mont.Arm VG.Proof.X25519.Arm
 
 theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat}
-    (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
+    (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r10=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (enc : encodable (BitVec.ofNat 32 (16*K.L.M.n*K.H))=true) :
     WP isa (.block K.selectSetup) s fun t =>
       t.gpr .r8=s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j) ∧
@@ -1401,7 +1401,7 @@ theorem selectSetup_ok (K : TCombCfg) {s : State} {j : Nat}
   refine wp_mov (op2_imm enc) fun s₂ u₂ => wp_mul fun s₃ u₃ =>
     wp_dp (op2_reg _ _) fun s₄ u₄ => WP.block_nil ⟨?_, ?_, by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]⟩
   · rw [u₄.gpr,dpVal,u₃.other .r8 (by decide),u₂.other .r8 (by decide),u₁.gpr,
-      u₃.gpr,u₂.gpr,u₂.other .r11 (by decide),u₁.other .r11 (by decide),gj]
+      u₃.gpr,u₂.gpr,u₂.other .r10 (by decide),u₁.other .r10 (by decide),gj]
   · exact ((u₁.rest (by simp)).trans (u₂.rest (by simp))).trans ((u₃.rest (by simp)).trans (u₄.rest (by simp)))
 
 end VG.Proof.Weierstrass.Arm.TComb
@@ -1460,7 +1460,7 @@ theorem scanTail_ok (K : TCombCfg) {s : State} {base X : Addr} {size a : Nat}
       wordsVal t.mem base K.Q.y K.L.M.n=
         (if a=0 then K.one else wordsVal s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n) K.L.M.n) ∧
       wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
-      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.lr] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
   have hy : K.Q.y=K.Q.x+8*K.L.M.n := rfl
   have small := hs.small
   rw [WP.seq_iff]
@@ -1517,7 +1517,7 @@ theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat}
     (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
     (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
     (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
-    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r10=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (hX : State.addr (s.syms K.tsym+BitVec.ofNat 32 (16*K.L.M.n*K.H*j))=X)
     (fit : X.toNat+16*K.L.M.n*K.H≤2^32)
     (hr : InRegions (s.rd ++ s.wr) X (16*K.L.M.n*K.H))
@@ -1531,7 +1531,7 @@ theorem selectRow_ok (K : TCombCfg) {s : State} {base X : Addr} {size a j : Nat}
       wordsVal t.mem base K.Q.y K.L.M.n=
         (if a=0 then K.one else wordsVal s.mem X (16*K.L.M.n*(a-1)+8*K.L.M.n) K.L.M.n) ∧
       wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
-      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.lr] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
   unfold TCombCfg.select
   rw [WP.seq_iff]
   refine WP.mono (selectSetup_ok K gj er) fun s₁ ⟨p₁,k₁,m₁⟩ => ?_
@@ -1559,7 +1559,7 @@ theorem selectTable_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p 
     (hza : K.zero+8*K.L.M.n≤K.Q.x ∨ K.Q.x+24*K.L.M.n≤K.zero)
     (hone : K.one<2^(64*K.L.M.n)) (hz : wordsVal s.mem base K.zero K.L.M.n=0)
     (hn : 1≤K.L.M.n) (hH : K.H+1<2^31) (ha : a≤K.H)
-    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r11=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
+    (ga : s.gpr .r9=BitVec.ofNat 32 a) (gj : BitVec.ofNat 32 (16*K.L.M.n*K.H) * s.gpr .r10=BitVec.ofNat 32 (16*K.L.M.n*K.H*j))
     (hT : TableMem s T (tcombWords K.L.M.n R p tbl)) (sym : State.addr (s.syms K.tsym)=T)
     (hJ : tbl.length=K.J) (hRows : ∀ j<K.J,(tbl.getD j []).length=K.H) (hj : j<K.J)
     (hp : 0<p) (hpfit : p≤2^(64*K.L.M.n))
@@ -1573,7 +1573,7 @@ theorem selectTable_ok (K : TCombCfg) {s : State} {base T : Addr} {size a j R p 
       wordsVal t.mem base K.Q.y K.L.M.n=
         (if a=0 then K.one else (combAt tbl j (a-1)).2*R%p) ∧
       wordsVal t.mem base K.Q.z K.L.M.n=(if a=0 then 0 else K.one) ∧
-      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.r10] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
+      Rest [.r0,.r1,.r2,.r3,.r4,.r5,.r6,.r7,.r8,.lr] s t ∧ Outside base K.Q.x (24*K.L.M.n) s.mem t.mem := by
   obtain total := table_bytes (n := K.L.M.n) (R := R) (p := p) hJ hRows
   let X := off T (16*K.L.M.n*K.H*j)
   obtain row := hT.row total hj hd
@@ -1637,7 +1637,7 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
     (hmask : ∀ u, Rest VG.Proof.Weierstrass.Arm.Mont.callClob s u →
       Unch base [(K.neg,8*K.L.M.n),(VG.Impl.Weierstrass.Arm.Mont.own K.L.M.n,64*K.L.M.n)] s.mem u.mem →
       WP isa sm u fun v =>
-        v.gpr .r10=(if positive then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4,.r10] u v) :
+        v.gpr .lr=(if positive then 0 else BitVec.allOnes 32) ∧ RegOnly [.r4,.lr] u v) :
     WP isa (.seq (VG.Impl.Weierstrass.Arm.Mont.subCall K.F K.neg K.zero K.Q.y K.u)
       (.seq sm (.block (sel (2*K.L.M.n) K.Q.y K.Q.y K.neg)))) s fun t =>
       Rest VG.Proof.Weierstrass.Arm.Mont.callClob s t ∧
@@ -1670,7 +1670,7 @@ theorem negate_ok (K : TCombCfg) {s : State} {base : Addr} {m : Nat} {sm : Prog 
   refine WP.seq (WP.mono (hmask u (by simpa only [hn] using ku.rest) ou)
     fun v ⟨mask,kv⟩ => ?_)
   obtain hsv := (hs.of_rest ku.rest (by decide)).of_rest kv.keep (by decide)
-  obtain msk : v.gpr .r10=if decide (¬positive) then BitVec.allOnes 32 else 0 := by
+  obtain msk : v.gpr .lr=if decide (¬positive) then BitVec.allOnes 32 else 0 := by
     rw [mask]
     by_cases hp : positive <;> simp [hp]
   refine WP.mono (selField_ok hsv (decide (¬positive)) msk

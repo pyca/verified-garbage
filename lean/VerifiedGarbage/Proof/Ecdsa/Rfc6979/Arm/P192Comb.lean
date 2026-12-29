@@ -132,7 +132,7 @@ def p192CombCurveWith (hL : Weierstrass.Law Spec.P192.curve) (u : Bool) : RfcCur
     simp only [coreK,coreSigOf]
     rw [show (t.gpr .r1++t.gpr .r0).setWidth 32=t.gpr .r0 from BitVec.setWidth_append_eq_right]
     exact post
-  coreCT := p192_comb_core_ctWith u (by cases u; exacts [combSign_ct, combSignU_ct])
+  coreCT := p192_comb_core_ctWith u (by cases u; exacts [combSign_ct hL, combSignU_ct hL])
   coreStack := by cases u <;> lit_decide
   bodyN := "vg_ecdsa_p192_sign_rfc6979"
   blk := by rfcT_decide
