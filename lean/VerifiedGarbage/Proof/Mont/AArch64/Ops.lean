@@ -171,9 +171,15 @@ theorem setup_ok {s : State} {M : Mod}
   obtain hC : WP isa (.block (mulConst M)) s₁ fun s₂ => ConstOk M s₂ ∧ Keeps [.x6] s₁ s₂ := by
     cases hr : M.red with
     | general =>
-      rw [show mulConst M = const64 .x6 M.minv by simp only [mulConst, hr]]
-      refine WP.mono (const64_ok s₁ .x6 M.minv) fun s₂ ⟨e, k⟩ => ⟨?_, k⟩
-      unfold ConstOk; rw [hr]; exact e
+      cases hc : is224 M with
+      | true =>
+        rw [show mulConst M = [] by simp only [mulConst, hr, hc, ite_true]]
+        refine WP.block_nil ⟨?_, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+        unfold ConstOk; rw [hr]; exact fun h => absurd (hc.symm.trans h) (by decide)
+      | false =>
+        rw [show mulConst M = const64 .x6 M.minv by simp only [mulConst, hr, hc, Bool.false_eq_true, ite_false]]
+        refine WP.mono (const64_ok s₁ .x6 M.minv) fun s₂ ⟨e, k⟩ => ⟨?_, k⟩
+        unfold ConstOk; rw [hr]; exact fun _ => e
     | friendly ws =>
       cases hg : firstGen ws with
       | none =>
