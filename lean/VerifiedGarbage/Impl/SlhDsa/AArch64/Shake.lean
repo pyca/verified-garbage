@@ -216,21 +216,38 @@ def kpad (pos : Arg) : Prog isa :=
   callA ("vg_keccak_pad_scratch" ++ f.keccak.suffix) (Impl.Sha3.AArch64.Stream.padWith f.keccak) pos
     [(.x0, .scr Layout.oStream), (.x1, .imm 136), (.x3, .imm 0x1f), (.x4, .scr (Layout.oStream + 200))]
 
-/-- Squeeze `len` bytes from position 0 to `dst`. -/
-def ksqz (dst : Arg) (len : Nat) : Prog isa :=
-  callA ("vg_keccak_squeeze_scratch" ++ f.keccak.suffix) (Impl.Sha3.AArch64.Stream.squeezeWith f.keccak) (.imm 0)
-    [(.x0, .scr Layout.oStream), (.x1, .imm 136), (.x3, dst), (.x4, .imm len), (.x5, .scr (Layout.oStream + 200))]
+/-- Where the strings a hash absorbs before `M′` are put together, at most 96
+bytes, and after them the return address of `msgHash`: past the sponge's
+working space, in the lanes, which are written after the hashes. -/
+def oBuf : Nat := Layout.oStream + 848
+def oLr : Nat := oBuf + 96
 
-/-- `SHAKE256(x₁ ‖ … ‖ xᵢ ‖ M′, len)` to `dst`, for the strings `x` of `n`
-bytes each at the arguments `xs`, and `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (its
-header at `oHdr`, `ctx` and its length in `x22` and `x23`, `M` and its length
-in `x20` and `x21`). -/
+/-- The Keccak state of `SHAKE256(B ‖ M′)` to `oStream`, for the `x10` bytes `B`
+at `oBuf` and `M′ = 0 ‖ ctx_len ‖ ctx ‖ M` (its header at `oHdr`, `ctx` and its
+length in `x22` and `x23`, `M` and its length in `x20` and `x21`): a function
+that signing and verification of every parameter set share. -/
+def msgHash : Prog isa :=
+  .seq (.block (.str .x .x30 .x19 oLr :: zeroState))
+    (.seq (kabs f (.scr oBuf) (.reg .x10) (.imm 0))
+      (.seq (kabs f (.scr Layout.oHdr) (.imm 2) .ret)
+        (.seq (kabs f (.reg .x22) (.reg .x23) .ret)
+          (.seq (kabs f (.reg .x20) (.reg .x21) .ret)
+            (.seq (kpad f .ret) (.block [.ldr .x .x30 .x19 oLr]))))))
+
+/-- The register and the offset of the memory an argument names. -/
+def Arg.loc : Arg → Reg × Nat
+  | .reg r => (r, 0)
+  | .scr o => (.x19, o)
+  | _ => (.x19, 0)
+
+/-- `SHAKE256(x₁ ‖ … ‖ xᵢ ‖ M′, len)` to `dst` (whole words of it), for the
+strings `x` of `n` bytes each at the arguments `xs`, `M′` as `msgHash` has it,
+and `len` at most the rate: the state's first bytes. -/
 def hashM' (xs : List Arg) (dst : Arg) (len : Nat) : Prog isa :=
-  let pre := xs.zipIdx.foldr (fun (x, i) c => .seq (kabs f x (.imm p.n) (.imm (p.n * i))) c)
-    (.seq (kabs f (.scr Layout.oHdr) (.imm 2) (.imm (p.n * xs.length)))
-      (.seq (kabs f (.reg .x22) (.reg .x23) .ret)
-        (.seq (kabs f (.reg .x20) (.reg .x21) .ret) (.seq (kpad f .ret) (ksqz f dst len)))))
-  .seq (.block (zeroState)) pre
+  .seq (.block (xs.zipIdx.flatMap (fun (x, i) => copyWords .x19 (oBuf + p.n * i) x.loc.1 x.loc.2 (p.n / 8)) ++
+      movV .x10 (p.n * xs.length)))
+    (.seq (.call "vg_slhdsa_shake_msg_shared" (msgHash f))
+      (.block (copyWords dst.loc.1 dst.loc.2 .x19 Layout.oStream ((len + 7) / 8))))
 
 /-- `idx_tree` (the `⌈(h - h/d)/8⌉` bytes after `md`, mod `2^(h - h/d)`) to
 `x22` and `idx_leaf` (the `⌈h/8d⌉` bytes after them, mod `2^(h/d)`) to `x23`,

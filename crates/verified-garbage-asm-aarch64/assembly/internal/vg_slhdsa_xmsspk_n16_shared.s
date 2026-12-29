@@ -136,7 +136,7 @@ vg_slhdsa_xmsspk_n16_shared:
 	movz x2, #64, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #72]
 	blr x16
 	b 29f
 28:
@@ -145,7 +145,7 @@ vg_slhdsa_xmsspk_n16_shared:
 	movz x2, #64, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #40]
+	ldr x16, [sp, #48]
 	blr x16
 29:
 	add x10, x19, x22
@@ -213,7 +213,7 @@ vg_slhdsa_xmsspk_n16_shared:
 	movz x2, #608, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #72]
 	blr x16
 	ldr q16, [x19, #3696]
 	str q16, [x19, #3184]
@@ -252,7 +252,7 @@ vg_slhdsa_xmsspk_n16_shared:
 	movz x2, #80, lsl #0
 	add x3, x0, #48
 	add x4, x19, #0
-	ldr x16, [sp, #32]
+	ldr x16, [sp, #72]
 	blr x16
 	add x25, x25, #1
 	sub x9, x25, x24

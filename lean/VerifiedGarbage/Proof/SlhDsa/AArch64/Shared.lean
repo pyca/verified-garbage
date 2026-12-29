@@ -292,7 +292,7 @@ theorem sign_both {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (se
         (signContract p (abi.withFns (targets (fnsOf p T set))) 224) 32 := by
   obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
   unfold signShared targets
-  exact sign_gen (F := 48) (by change frameDS 4 0 = 48; decide) (by decide) (by decide) (sign_direct hp T set) hs (by omega)
+  exact sign_gen (F := 48) (by change frameDS 3 0 = 48; decide) (by decide) (by decide) (sign_direct hp T set) hs (by omega)
     (Sign.sign_plain hp T set) (sign_sat hp) _ _
 
 theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
@@ -302,14 +302,15 @@ theorem sign_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set 
 
 /-- `verify_ok`'s cleanup and contract, for any code `c` the tree code
 shares: with the addresses of `f :: fs` in the entry frame. -/
-theorem verify_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
-    (hF : frameDS (f :: fs).length 0 = 64) (hv : Verified target c (verifyContract p abi 64))
+theorem verify_gen {p : Params} {inner : Option String} {f : String} {fs : List String} {c : Prog isa} {F : Nat}
+    (hF : frameDS (f :: fs).length 0 = F) (hF' : F < 4096) (hSW : 128 + extra inner + F ≤ wiped)
+    (hv : Verified target c (verifyContract p abi 64))
     (hs : sideAll (fun i => !i.writesDit) c = true) (hd : 16 * c.aarch64Depth ≤ 64) (hp : Impl.Frame.AArch64.plain c .rust true = true)
     (hsat : ∃ s, (verifyContract p abi 224).pre s) (name : String) :
-    VerifiedScrubbed target (shared 32 (f :: fs) name (atDepth none (recorded c)))
+    VerifiedScrubbed target (shared 32 (f :: fs) name (atDepth inner (recorded c)))
       (verifyContract p (abi.withFns (f :: fs)) 224) 32 := by
   unfold verifyContract at hv hsat ⊢
-  refine And.right <| recorded_ok (inner := none) (stack := 64) (F := 64) hF (by decide) (by decide) hv hs hd hp
+  refine And.right <| recorded_ok (inner := inner) (stack := 64) (F := F) hF hF' hSW hv hs hd hp
     (Nat.le_of_ble_eq_true rfl) rfl ?_ ?_ ?_ ?_ hsat rfl (by decide)
   · intro vs m₁ m₂ hlen _ h
     match_len vs, hlen with
@@ -347,12 +348,12 @@ theorem verify_gen {p : Params} {f : String} {fs : List String} {c : Prog isa}
 
 theorem verify_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :
     VerifiedScrubbed target (verifyShared p (fnsOf p T set) (VerifyTop.vfnsOf T set) set)
-      (verifyContract p (abi.withFns ((fnsOf p T set).t1name :: targets (fnsOf p T set))) 224) 32 := by
+      (verifyContract p (abi.withFns (targets (fnsOf p T set) ++ [(fnsOf p T set).t1name])) 224) 32 := by
   have hv := VerifyTop.verify_verified hp (f := fnsOf p T set) (kperm T.sha3) (kperm_callee T.sha3).symm
     T (T.code_eq hp.shake).symm (T.t1_eq hp.shake).symm (VerifyTop.vfnsOf T set) rfl
   obtain ⟨hs, hd⟩ := VerifyTop.verify_side hp T set
   unfold verifyShared targets
-  refine verify_gen (by change frameDS 5 0 = 64; decide) hv hs (by omega)
+  refine verify_gen (F := 48) (by change frameDS 4 0 = 48; decide) (by decide) (by simp only [extra]; decide) hv hs (by omega)
     (VerifyTop.verify_plain hp T set) ⟨VerifyTop.verifySat p, ?_⟩ _
   change (verifyContract p abi 224).pre _
   sig_pre [verifyContract, verifySig, AArch64.abi, VG.AArch64.argRegs, VerifyTop.verifySat]
@@ -433,7 +434,7 @@ theorem det_ok {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set :
       (signDeterministicContract p (abi.withFns (targets (fnsOf p T set))) 224) 32 := by
   obtain ⟨hs, hd⟩ := Sign.sign_side hp T set
   unfold detShared targets
-  refine det_body (F := 48) (.inl hp) (by change frameDS 4 0 = 48; decide) (by decide) (by decide) (sign_both hp T set).1 hs hd
+  refine det_body (F := 48) (.inl hp) (by change frameDS 3 0 = 48; decide) (by decide) (by decide) (sign_both hp T set).1 hs hd
     ⟨SignDet.dgSat p, ?_⟩ _ _
   change (signDeterministicContract p abi 224).pre _
   sig_pre [signDeterministicContract, signDeterministicSig, AArch64.abi, VG.AArch64.argRegs, SignDet.dgSat]
