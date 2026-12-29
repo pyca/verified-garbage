@@ -49,9 +49,9 @@ theorem coreK_p224 : coreK Impl.Ecdsa.X86_64.p224 = Proof.Ecdsa.X86_64.P224.sign
 
 theorem p224_blk : RfcT (cfgC Impl.Ecdsa.X86_64.p224 false 0) := by rfcT_decide
 
-/-- The tests of the instructions of `signP224`: one walk of it, and one
+/-- The tests of the instructions of `signP224S`: one walk of it, and one
 match for each instruction (`Proof/Framework/X86_64/InstrBits.lean`). -/
-theorem p224_bits : Impl.Ecdsa.X86_64.signP224.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
+theorem p224_bits : Impl.Ecdsa.X86_64.signP224S.allInstrs (hasBits (bMx + bSp + bNs)) = true := by
   lit_decide
 
 /-- P-224, with the group law `hL` (which checks the signed comb's tables) and
@@ -67,9 +67,9 @@ def p224 (hL : Weierstrass.Law Spec.P224.curve)
   sh := 0
   sh_eq := Proof.Ecdsa.X86_64.P224.p224_sh
   coreN := "vg_ecdsa_p224_sign_k"
-  coreC := Impl.Ecdsa.X86_64.signP224
-  coreX := by rw [coreK_p224]; exact coreX_of2 (fun s h hc => Proof.Ecdsa.X86_64.P224.sign_call_x86 hL hI s h hc)
-  coreCT := by rw [coreK_p224]; exact coreCT_of Proof.Ecdsa.X86_64.P224.sign_ct
+  coreC := Impl.Ecdsa.X86_64.signP224S
+  coreX := by rw [coreK_p224]; exact Proof.Ecdsa.X86_64.P224.sign_call_x86 hL hI
+  coreCT := by rw [coreK_p224]; exact Proof.Ecdsa.X86_64.P224.signS_ct hL hI
   coreNs := Code.noRsp_of_bits rfl p224_bits
   coreSp := Code.sp_of_bits rfl p224_bits
   coreMx := Code.noMx_of_bits rfl p224_bits
