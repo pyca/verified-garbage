@@ -101,6 +101,46 @@ theorem atOffs_deadSteps (marks : List Nat) (off : Nat → Nat) :
     simp only [List.map_cons, deadSteps, atOffs_deadStep]
     congr 1; funext D; exact atOffs_deadSteps marks off l D
 
+theorem mapMem_key {i : Instr} {m m' : MemOp} {p : Instr.Key} (h : memOf i = some m) (hp : i.key = some p) :
+    (i.mapMem fun _ => m').key = some { p with x := .mem m' } := by
+  cases i with
+  | mov d src | alu op d src | mulx hi lo src | adcx d src | adox d src | cmov c d src =>
+    cases src <;> cases h
+    cases hp; rfl
+  | store m r => cases h; cases hp; rfl
+  | _ => cases h
+
+theorem template_same {marks : List Nat} {off : Nat → Nat} {i j : Instr} (h : (template marks i).same off j = true) :
+    atOffs marks off i = j := by
+  unfold Template.same template at h
+  cases hp : i.key with
+  | none =>
+    simp only [hp, Bool.and_eq_true, Option.isNone_iff_eq_none, beq_iff_eq] at h
+    unfold atOffs; rw [h.1]; exact h.2
+  | some p =>
+    cases hq : j.key with
+    | none => simp only [hp, hq, Bool.false_eq_true] at h
+    | some q =>
+      cases hm : (memOf i).bind (markIn marks) with
+      | none =>
+        simp only [hp, hq, hm] at h
+        unfold atOffs; rw [hm]
+        rw [← Instr.key_instr hp, ← Instr.key_instr hq, Instr.Key.same_eq h]
+      | some vd =>
+        simp only [hp, hq, hm] at h
+        obtain ⟨m, hm', _⟩ := Option.bind_eq_some_iff.mp hm
+        unfold atOffs; rw [hm]
+        show (i.mapMem fun _ => { base := .rdi, disp := off vd.1 + vd.2 }) = j
+        rw [← Instr.key_instr (mapMem_key hm' hp), ← Instr.key_instr hq, ← Instr.Key.same_eq h]
+
+theorem beginsAt_take {marks : List Nat} {off : Nat → Nat} : ∀ {p l : List Instr},
+    beginsAt off (p.map (template marks)) l = true → l.take p.length = p.map (atOffs marks off)
+  | [], _, _ => rfl
+  | _ :: _, [], h => by cases h
+  | i :: p, j :: l, h => by
+    simp only [List.map_cons, beginsAt, Bool.and_eq_true] at h
+    rw [List.length_cons, List.take_succ_cons, List.map_cons, beginsAt_take h.2, template_same h.1]
+
 /-! ## Offsets in registers -/
 
 /-- The registers of `K` have their arguments. -/
@@ -315,8 +355,7 @@ theorem indexed_ok {name : String} {P : Piece} (h : P.ok = true) : (indexed name
   obtain ⟨rfl, rfl⟩ := hs
   generalize offOf (P.marks.map fun v => (v, offAt P.code l v)) = off at hc ⊢
   have hoff : ∀ v ∈ P.marks, off v < 2 ^ 31 := fun v hv => of_decide_eq_true (List.all_eq_true.mp hc.2 v hv)
-  have hl := startsWith_take hc.1
-  rw [List.length_map] at hl
+  have hl := beginsAt_take hc.1
   rw [hl, Piece.code, List.map_append] at he
   obtain ⟨s₁, t₁, t₂, e₁, e₂, rfl⟩ := execBlock_append_some he
   obtain ⟨v₀, a₁, a₂, a₃⟩ := sets_ok (off := off) hr s
