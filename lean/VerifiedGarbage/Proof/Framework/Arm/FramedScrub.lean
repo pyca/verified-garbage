@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.Arm.SatOf
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubSel
 public meta import VerifiedGarbage.Proof.Framework.Registration
+public meta import VerifiedGarbage.Proof.Framework.SatCands
 public meta import Lean.Elab.Tactic.Basic
 public meta import Lean.Elab.Tactic.ElabTerm
 import VerifiedGarbage.Proof.Framework.Omega
@@ -93,11 +94,6 @@ elab_rules : tactic
     let k' ← VG.RegistrationTactics.toSigContract k.headBeta
     setGoals [← g.replaceTargetDefEq (ty.replace fun e => if e == k then some k' else none)]
 
-/-- The candidates for `satVals`' integers: none, or one of them set. -/
-def satCands : List (List Nat) :=
-  [] :: (List.range 8).flatMap fun p =>
-    [16, 10, 18, 12, 1, 32, 14, 24, 64].map fun v => List.replicate p 0 ++ [v]
-
 elab_rules : tactic
   | `(tactic| arm_frame_sat $[[$ns,*]]? $[tables $ht]? $[using $hp]?) => do
     evalTactic (← `(tactic| arm_sat_unfold))
@@ -114,7 +110,7 @@ elab_rules : tactic
             (by decide +kernel) (by $ht:tactic)))
     if let some ns := ns then return ← run (← `(term| [$ns,*]))
     let mut errs : Array MessageData := #[]
-    for c in satCands do
+    for c in ← VG.SatCands.candidates (← instantiateMVars (← getMainTarget)) do
       let st ← saveState
       try
         Term.withoutErrToSorry
@@ -122,7 +118,7 @@ elab_rules : tactic
         if (← getUnsolvedGoals).isEmpty then return
         st.restore
       catch e =>
-        if c == [] then errs := errs.push m!"{c}: {e.toMessageData}"
+        if errs.isEmpty then errs := errs.push m!"{c}: {e.toMessageData}"
         st.restore
     throwError "arm_frame_sat: no candidate satisfies the precondition {errs}"
 
