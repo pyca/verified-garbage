@@ -99,7 +99,7 @@ def cinOuts : List QOut :=
 
 theorem cin_ok1 : (cuts cinCut cIn).all diOk = true ∧ (cuts cinCut cIn).length ≤ 2046 := by decide +kernel
 
-theorem cin_chk : runChk p duoConsts W (bds 32 []) (bds 9 [lR 0 0, lR 3 0, lR 6 1]) (cuts cinCut cIn) cinEqs cinOuts = true := by lit_decide
+theorem cin_chk : runChk lowP lowS p duoConsts W (bds 32 []) (bds 9 [lR 0 0, lR 3 0, lR 6 1]) (cuts cinCut cIn) cinEqs cinOuts = true := by lit_decide
 
 /-- Where the elements of a column's step become atoms. -/
 def colCut : Nat := 0x1878f80f0000000000000000000000010a001e90000000000000000000000008005bc58d950000000000000000000000000208c12980000000000000000000000000008aac8a2200000000000000000000000000248270c69c00000000000000000000000000204088820000000000000000000000002265341246c4dd1b000000000000000000000000001051c3c00a040c0000000000000000000000000001a
@@ -194,7 +194,7 @@ def colOuts : List QOut :=
 
 theorem col_ok1 : (cuts colCut cBody).all diOk = true ∧ (cuts colCut cBody).length ≤ 2046 := by decide +kernel
 
-theorem col_chk : runChk p duoConsts W (bds 32 colLs) planeB (cuts colCut cBody) colEqs colOuts = true := by lit_decide
+theorem col_chk : runChk lowP lowS p duoConsts W (bds 32 colLs) planeB (cuts colCut cBody) colEqs colOuts = true := by lit_decide
 
 /-! ## The entry -/
 

@@ -247,6 +247,13 @@ def Q.andor (m x c : Q) : Q :=
   | some (n, y), some c => bif Nat.beq (c % 2 ^ n) 0 then y.add (Q.c c) else .top
   | _, _ => .top
 
+/-- `x` and a term, `c` times the key `k`, which is at most `hi`. The terms of such a sum are not sorted: the products an
+element's limbs are made of go to `mulChk`, which needs no order, and sorting them as they are added took most of the
+time. -/
+def Q.cons (hi k c : Nat) : Q → Q
+  | .sv l h e f => bif Nat.ble (h + hi + 1) 18446744073709551616 then .sv l (h + hi) e ((k, c) :: f) else .top
+  | .top => .top
+
 /-- An accumulator and half a product of multiples (by powers of two) of atoms. -/
 def Q.madd (hi : Bool) : Q → Q → Q → Q
   | d, .sv _ h true f, .sv _ h' true f' =>
@@ -255,8 +262,8 @@ def Q.madd (hi : Bool) : Q → Q → Q → Q
       let m := c * c'
       let s := Nat.log2 m
       bif Nat.beq (2 ^ s) m && Nat.ble s 8 && Nat.ble h 4503599627370495 && Nat.ble h' 4503599627370495 then
-        bif hi then d.add (.sv 0 (h * h' / 4503599627370496) true [(key i j (52 - s) 1, 1)])
-        else d.add (.sv 0 4503599627370495 true [(key i j (52 - s) 0, m)])
+        bif hi then d.cons (h * h' / 4503599627370496) (key i j (52 - s) 1) 1
+        else d.cons 4503599627370495 (key i j (52 - s) 0) m
       else .top
     | _, _ => .top
   | _, _, _ => .top
@@ -312,6 +319,28 @@ def symVal (p : Nat) (C : List (List Nat)) (s : SS) (i : DI) (j : Nat) : Q :=
   | .bc2 _ r l => SS.q s.m r (2 * l + j % 2)
   | .bc1 _ r q => SS.q s.m r q
 
+/-- The quadwords of a `madd`, and of an `add`, along the registers. -/
+def maddV (hi : Bool) : List Q → List Q → List Q → List Q
+  | [], _, _ => []
+  | d :: D, A, B => match A with
+    | [] => []
+    | a :: A => match B with
+      | [] => []
+      | b :: B => d.madd hi a b :: maddV hi D A B
+
+def addV : List Q → List Q → List Q
+  | [], _ => []
+  | a :: A, B => match B with
+    | [] => []
+    | b :: B => a.add b :: addV A B
+
+/-- What an instruction writes: `symVal`'s quadwords, those of the most frequent instructions without looking each one up. -/
+def symVec (p : Nat) (C : List (List Nat)) (s : SS) (i : DI) : List Q :=
+  match i with
+  | .madd h d a b => maddV h (nth [] s.r d) (nth [] s.r a) (nth [] s.r b)
+  | .add _ a b => addV (nth [] s.r a) (nth [] s.r b)
+  | i => l8 (symVal p C s i)
+
 /-- An atom's quadword. -/
 def atomQ (a : Nat) : Q → Q
   | .sv l h _ _ => .sv l h true [(key a one 0 0, 1)]
@@ -330,7 +359,7 @@ def symStep (p : Nat) (C : List (List Nat)) (t : Nat) (s : SS) (D : Defs) (i : D
   match i.1 with
   | .st r a => ({ s with m := s.m.set r (nth [] s.r a) }, D)
   | j =>
-    let v := l8 (symVal p C s j)
+    let v := symVec p C s j
     bif i.2 then ({ s with r := s.r.set (dst j) (atoms (256 * t + 8 * dst j) v) }, (256 * t + 8 * dst j, v) :: D)
     else ({ s with r := s.r.set (dst j) v }, D)
 
@@ -412,10 +441,13 @@ def ETm.form (W : List Nat) : ETm → List (Nat × Nat)
   | .all _ n => [(key one one 0 0, n * sumW W)]
   | .num _ n => [(key one one 0 0, n)]
 
+/-- What was recorded of the atoms from `b` on. -/
+def findB (b : Nat) : Defs → List Q
+  | [] => []
+  | (b', l) :: D => bif Nat.beq b' b then l else findB b D
+
 /-- What was recorded of the atom `a`. -/
-def find (a : Nat) : Defs → Q
-  | [] => .top
-  | (b, l) :: D => bif Nat.ble b a && Nat.ble (a + 1) (b + 8) && Nat.ble (a + 1) one then nth .top l (a - b) else find a D
+def find (a : Nat) (D : Defs) : Q := bif Nat.ble (a + 1) one then nth .top (findB (a / 8 * 8) D) (a % 8) else .top
 
 /-- The element of the atoms `l`, in terms of what was recorded of them. -/
 def forms (D : Defs) : List Nat → List Nat → Option (List (Nat × Nat))
@@ -452,6 +484,107 @@ def eqChk (p : Nat) (W : List Nat) (D : Defs) (e : El × List ETm) : Bool :=
   | some f => zchk p 0 0 (merge 1000 f (tms p W e.2))
   | none => false
 
+/-! ## Products of elements
+
+A product of two elements has 121 products of limbs, 66 for a square, each in a low and a high part, and an element that
+should be one has a term for each. `mulChk` adds the terms up in one number `N`, a digit in base `B` for each part of each
+product in base `B`, where a table by the atom's number modulo 309 says which: so it takes each term once, in any order. The digits
+of `N` are then compared with the products' multiples. The digit above them all adds up all coefficients, so that no digit
+carries. -/
+
+/-- The products of `x`'s limbs and `y`'s, in order: the exponent of each one's multiple, and its key without its low bit
+and the number of bits of its low part. A limb is an exponent and an atom. `d` is added to the exponents. -/
+def slRow (d w a : Nat) : List (Nat × Nat) → List (Nat × Nat) → List (Nat × Nat)
+  | [], r => r
+  | (w', b) :: l, r => (w + w' + d, key a b 0 0 / 2) :: slRow d w a l r
+
+def slMul (y : List (Nat × Nat)) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | (w, a) :: l => slRow 0 w a y (slMul y l)
+
+/-- The same for `x * x`: its squares, and twice the other products. -/
+def slSq : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | (w, a) :: l => slRow 0 w a [(w, a)] (slRow 1 w a l (slSq l))
+
+/-- The low parts have the numbers of bits that `S` gives, two bits of it a product, from 49 on. -/
+def slN : Nat → List (Nat × Nat) → List (Nat × Nat)
+  | _, [] => []
+  | S, (t, k) :: l => (t, k + (49 + S % 4)) :: slN (S / 4) l
+
+/-- A limb into a list of them by descending atoms. -/
+def insD (x : Nat × Nat) : List (Nat × Nat) → List (Nat × Nat)
+  | [] => [x]
+  | y :: l => bif Nat.ble y.2 x.2 then x :: y :: l else y :: insD x l
+
+def sortD : List (Nat × Nat) → List (Nat × Nat)
+  | [] => []
+  | x :: l => insD x (sortD l)
+
+/-- The keys in one number. -/
+def pkS : List (Nat × Nat) → Nat
+  | [] => 0
+  | (_, k) :: l => k + 1 + 281474976710656 * pkS l
+
+/-- A table by the atoms' numbers modulo 309 (no two limbs of a product that is
+checked agree modulo it): `s`, `s + st`, … with steps that shrink by `d`. -/
+def tabS (d : Nat) : Nat → Nat → List (Nat × Nat) → Nat
+  | _, _, [] => 0
+  | s, st, (_, a) :: l => s * 2 ^ (8 * (a % 309)) + tabS d (s + st) (st - d) l
+
+/-- The terms of `f` as digits: product `s` of the keys `P` has the digits `2 s` and `2 s + 1`, a constant the digit `n`,
+and the coefficients are added up above it. A term that is no product's adds more than coefficients may. -/
+def mulAcc (B T T' P n : Nat) : List (Nat × Nat) → Nat
+  | [] => 0
+  | (k, c) :: f =>
+    (fun s =>
+      bif Nat.beq (P / 2 ^ (48 * s) % 281474976710656) (k / 2 + 1) then c * (B ^ (n + 1) + B ^ (2 * s + k % 2))
+      else bif Nat.beq k (key one one 0 0) then c * (B ^ (n + 1) + B ^ n)
+      else B ^ (n + 1) * B)
+      (T / 2 ^ (8 * (k / 134217728 % 309)) % 256 + T' / 2 ^ (8 * (k / 128 % 1048576 % 309)) % 256) + mulAcc B T T' P n f
+
+/-- The element of the atoms `l`, in terms of what was recorded of them. -/
+def mulSum (B T T' P n : Nat) (D : Defs) : List Nat → List Nat → Nat
+  | w :: W, a :: l => 2 ^ w * (match find a D with | .sv _ _ _ f => mulAcc B T T' P n f | .top => B ^ (n + 1) * B) +
+      mulSum B T T' P n D W l
+  | _, _ => 0
+
+/-- Whether the digits of `N` are the multiples of the products `l`, and the rest is `-r`, modulo `p`. -/
+def digs (B p r : Nat) : List (Nat × Nat) → Nat → Bool
+  | [], N => Nat.beq ((N + r) % p) 0
+  | (t, k) :: l, N =>
+    bif Nat.beq (N % B % p) (2 ^ t % p) && Nat.beq (N / B % B % p) (2 ^ (t + k % 64) % p) then digs B p r l (N / B / B)
+    else false
+
+/-- Whether the element of the atoms `a` and `r` are the sum of the products `sl` modulo `p`. -/
+def mulChk (B p r T T' : Nat) (W : List Nat) (D : Defs) (sl : List (Nat × Nat)) (a : List Nat) : Bool :=
+  (fun n => (fun N => Nat.ble (N / B ^ (n + 1) + 1) B && digs B p r sl (N % B ^ (n + 1))) (mulSum B T T' (pkS sl) n D W a))
+    (2 * sl.length)
+
+/-- What the terms add up to, subtracted, if they are constants. -/
+def csts (p : Nat) (W : List Nat) : List ETm → Option Nat
+  | [] => some 0
+  | t :: l => match csts p W l with
+    | none => none
+    | some r => match t with
+      | .all s n => some ((bif s then n * sumW W else neg p (n * sumW W)) + r)
+      | .num s n => some ((bif s then n else neg p n) + r)
+      | _ => none
+
+/-- `eqChk`, or for a product of elements and constants `mulChk`, with `slN`'s number `S`, or one of `S'` for a square. -/
+def eqnChk (S : Nat) (S' : List Nat) (p : Nat) (W : List Nat) (D : Defs) (e : El × List ETm) : Bool :=
+  match e.2 with
+  | .mul false x y :: l => match csts p W l with
+    | some r =>
+      bif Nat.beq x.b0 y.b0 && Nat.beq x.b1 y.b1 && Nat.beq x.b2 y.b2 && Nat.beq x.e y.e then
+        (fun x => (fun T T' sl => S'.any fun S => mulChk (2 ^ 640) p r T T' W D (slN S sl) e.1.at)
+          (tabS 1 0 10 x) (tabS 0 0 1 x) (slSq x)) (sortD (W.zip x.at))
+      else
+        (fun x y => (fun T => mulChk (2 ^ 640) p r T T W D (slN S (slMul y x)) e.1.at) (tabS 0 0 11 x + tabS 0 0 1 y))
+          (W.zip x.at) (W.zip y.at)
+    | none => false
+  | _ => eqChk p W D e
+
 /-- What a program is to leave in quadword `j` of register `r` (or of row `r`): the atom `a`, from `lo` to `hi`. -/
 structure QOut where
   row : Bool
@@ -474,11 +607,11 @@ def ETm.ok : ETm → Bool
   | .el .. | .all .. | .num .. => true
 
 /-- What a program with the constants `K`, its cuts, and bounds of the registers and rows before it gives: the equations
-`eqs`, and `outs`. -/
-def runChk (p : Nat) (K : List (List Nat)) (W : List Nat) (R M : List (List (Option (Nat × Nat)))) (is : List (DI × Bool))
+`eqs`, and `outs`. `S` and `S'` are `eqnChk`'s. -/
+def runChk (S : Nat) (S' : List Nat) (p : Nat) (K : List (List Nat)) (W : List Nat) (R M : List (List (Option (Nat × Nat)))) (is : List (DI × Bool))
     (eqs : List (El × List ETm)) (outs : List QOut) : Bool :=
   match symRun p K 1 ⟨start 0 R, start 524288 M⟩ [] is with
-  | (S, D) => eqs.all (fun e => eqChk p W D e && e.2.all ETm.ok) && outs.all (outOk S)
+  | (s, D) => eqs.all (fun e => eqnChk S S' p W D e && e.2.all ETm.ok) && outs.all (outOk s)
 
 kernel_fn runChk
 
