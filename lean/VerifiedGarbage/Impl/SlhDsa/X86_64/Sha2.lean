@@ -24,7 +24,7 @@ namespace VG.Impl.SlhDsa.X86_64.Sha2
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.X86_64.Shake (kgSave kgRestore seedLanes treeLanes writeKeys xmssCode)
+open VG.Impl.SlhDsa.X86_64.Shake (kgSave kgRestore seedLanes treeLanes seedCall treeCall writeKeys xmssCode)
 
 /-- The internal functions of a SHA2 parameter set's code: the SHAKE code's
 (`thash4` and the functions above it) and the compression function of
@@ -82,25 +82,28 @@ def midPrep : List Instr :=
       .alu .add .rsi (.imm (BitVec.ofNat 32 oBlk)), .mov32 .rdx (.imm 1), .mov .rcx (.reg .rbx),
       .alu .add .rcx (.imm (BitVec.ofNat 32 oCScr))]
 
+/-- `midPrep` as a function, which key generation, signing and verification call. -/
+def midCall : Prog isa := .call s!"vg_slhdsa_sha2_mid_prep_n{p.n}" (.block (midPrep p))
+
 /-! ## Key generation -/
 
 /-- The prologue: the registers saved, the keys and the lanes' `PK.seed`,
 and the mid-state's arguments. -/
-def kgPro : List Instr :=
-  kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
-    (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+def kgPro : Prog isa :=
+  .seq (.block (kgSave .rcx ++ [.mov .rbx (.reg .rcx), .mov .r12 (.reg .rsi), .mov .r13 (.reg .rdx)] ++
+    (List.range 3).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rdi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- After the mid-state: the lanes' addresses and the arguments of `xmssTree`. -/
-def kgTree : List Instr :=
-  [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)] ++ treeLanes p .r10 .r9 ++
-    [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
-      .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]
+def kgTree : Prog isa :=
+  .seq (.block [.mov32 .r10 (.imm (BitVec.ofNat 32 (p.d - 1))), .mov32 .r9 (.imm 0)]) (.seq (treeCall p)
+    (.block [.mov .rdi (.reg .rbx), .mov32 .rsi (.imm 0xffffffff), .mov .rdx (.reg .rbx),
+      .alu .add .rdx (.imm (BitVec.ofNat 32 Layout.oSigTmp))]))
 
 /-- `keygen` for `p`. -/
 def keyGen : Prog isa :=
-  .seq (.block (kgPro p)) (.seq (.call f.cName f.cCode)
-    (.seq (.block (kgTree p)) (.seq (.call f.xmssName (xmssCode p f.toFns))
+  .seq (kgPro p) (.seq (.call f.cName f.cCode)
+    (.seq (kgTree p) (.seq (.call f.xmssName (xmssCode p f.toFns))
       (.block (copyWords .rbx Layout.oPkRoot .rbx Layout.oMsg (p.n / 8) ++ writeKeys p ++ kgRestore)))))
 
 /-! ## Signing
@@ -201,15 +204,15 @@ def hashD (fR : Nat) : Prog isa :=
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/
-def signPro : List Instr :=
-  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
+def signPro : Prog isa :=
+  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
     [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] ++
-    (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+    (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- The body of the frame. -/
 def signBody : Prog isa :=
-  .seq (.block (signPro p)) (.seq (.call f.cName f.cCode)
+  .seq (signPro p) (.seq (.call f.cName f.cCode)
     (.seq (hashR p f) (.seq (hashD p f fSig) (signTail p f.toFns))))
 
 /-- `sign` for `p`. -/
@@ -253,15 +256,15 @@ def chains4 (t4name : String) (t4 : Prog isa) : Prog isa :=
 
 /-- The frame's prologue: SHAKE's but for the round constants, then the
 mid-state's arguments. -/
-def verifyPro : List Instr :=
-  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+def verifyPro : Prog isa :=
+  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
     kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
-    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-    seedLanes p ++ midPrep p
+    (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8))))
+    (.seq (seedCall p) (midCall p))
 
 /-- The body of verification's frame. -/
 def verifyBody (g : Verify.VFns) : Prog isa :=
-  .seq (.block (verifyPro p)) (.seq (.call f.cName f.cCode) (.seq (hashD p f fVSig) (verifyTail p f.toFns g)))
+  .seq (verifyPro p) (.seq (.call f.cName f.cCode) (.seq (hashD p f fVSig) (verifyTail p f.toFns g)))
 
 /-- `verify` for `p`. -/
 def verify (g : Verify.VFns) : Prog isa := verifyWith p (verifyBody p f g)

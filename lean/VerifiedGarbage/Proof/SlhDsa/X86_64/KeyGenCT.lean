@@ -112,7 +112,7 @@ theorem keyGen_ct {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f 
   have ent : ∀ {σ : State}, KG p stack σ → σ.gpr .rcx = S →
       WP isa (proCode p) σ (KPro p σ S (σ.gpr .rdi)) := fun {σ} hK hS =>
     pro_ok hp.shake hn32 hn8 hd hS rfl (by rw [hK.wr, hS]; simp [scratchLen]) (by rw [hK.rd]; simp) hK.f_seed
-      (by rw [← hS]; exact hK.d_seed_scr)
+      (by rw [← hS]; exact hK.d_seed_scr) (hK.clear (by omega) hs63)
   have hcode : Impl.SlhDsa.X86_64.Shake.xmssCode p f =
       Impl.SlhDsa.X86_64.Xmss.xmssTree (Wots4.L p) p.hp f.t4name f.wotsName f.levelsName f.wots T.code := by
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
@@ -168,8 +168,8 @@ theorem kg_implies {p : Params} (hz : Wots4.Sz p) (n : Nat) (hs : n + 1 < 2 ^ 63
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨kgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.keyGenContract, Spec.SlhDsa.keyGenSig, X86_64.abi, VG.X86_64.argRegs] at h
     sig_split h
-    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 _ a11 a12 a13 _ a15 a16 a17 a18 a19 a20
-    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a11, a12, a13, a15, a16, a17, a18, a19, a20, h⟩
+    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 _ a11 a12 a13 a14 a15 a16 a17 a18 a19 a20
+    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, h⟩
   · sig_post [Spec.SlhDsa.keyGenContract, Spec.SlhDsa.keyGenSig, X86_64.abi, VG.X86_64.argRegs]
     exact h
   · sig_pub [Spec.SlhDsa.keyGenContract, Spec.SlhDsa.keyGenSig, X86_64.abi, VG.X86_64.argRegs] at h

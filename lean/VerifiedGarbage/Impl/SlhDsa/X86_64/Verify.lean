@@ -46,7 +46,7 @@ namespace VG.Impl.SlhDsa.X86_64.Verify
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
 open VG.Spec.SlhDsa (Params)
-open VG.Impl.SlhDsa.X86_64.Shake (Fns stk Arg callA hashM' parseIdx treeLanes seedLanes xmssCode layout)
+open VG.Impl.SlhDsa.X86_64.Shake (Fns stk Arg callA hashM' parseIdx treeLanes treeCall seedLanes seedCall xmssCode layout)
 
 variable (p : Params) (f : Fns)
 
@@ -317,8 +317,8 @@ def fVSigLen : Nat := 24
 XMSS signature (variable 3) and `oMsg` to `oMsg`; then the next layer's
 indices, setting ZF after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block ([.mov .r10 (.mem (vvar 2)), .mov .r9 (.mem (vvar 0))] ++ treeLanes p .r10 .r9 ++
-      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (vvar 1)), .mov .rdx (.mem (vvar 3))]))
+  .seq (.seq (.block [.mov .r10 (.mem (vvar 2)), .mov .r9 (.mem (vvar 0))]) (.seq (treeCall p)
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (vvar 1)), .mov .rdx (.mem (vvar 3))])))
     (.seq (.call g.xmssPkName (xmssPk p g))
       (.block [.mov .rax (.mem (vvar 3)), .alu .add .rax (.imm (BitVec.ofNat 32 p.xmssSigLen)), .store (vvar 3) .rax,
         .mov .rax (.mem (vvar 0)), .mov .rcx (.reg .rax), .alu .and .rcx (.imm (BitVec.ofNat 32 (2 ^ p.hp - 1))),
@@ -330,9 +330,9 @@ def layerBody : Prog isa :=
 the hypertree, the comparison with `PK.root`, and the callee-saved
 registers restored. -/
 def verifyTail : Prog isa :=
-  .seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))] ++ treeLanes p .r10 .r9 ++
-      [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
-        .mov .rdx (.mem (vvar 1))]))
+  .seq (.seq (.block (vParseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (vvar 0))])) (.seq (treeCall p)
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fVSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
+        .mov .rdx (.mem (vvar 1))])))
     (.seq (.call g.forsPkName (forsPk p f))
       (.seq (.block [.mov32 .rax (.imm 0), .store (vvar 2) .rax, .mov .rax (.mem (stk fVSig)),
           .alu .add .rax (.imm (BitVec.ofNat 32 (p.n + p.forsSigLen))), .store (vvar 3) .rax])
@@ -345,10 +345,10 @@ def verifyTail : Prog isa :=
 
 /-- The body of the frame. -/
 def verifyBody : Prog isa :=
-  .seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
+  .seq (.seq (.block ([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr)), .mov .rsi (.mem (stk fKey))] ++
       kgSave .rdi ++ [.mov .rbx (.reg .rdi)] ++
-      (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p))
+      (List.range 2).flatMap (fun c => copyWords .rbx (Layout.oPkSeed + 32 * c) .rsi (p.n * c) (p.n / 8))))
+      (seedCall p))
     (.seq (hashM' p [.slot fVSig, .scr Layout.oPkSeed, .scr Layout.oPkRoot] (.scr Layout.oDigest) p.m)
       (verifyTail p f g))
 

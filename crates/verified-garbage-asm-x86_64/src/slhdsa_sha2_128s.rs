@@ -1024,6 +1024,10 @@ pub(crate) mod vg_slhdsa_forspk_128s_s104;
 pub(crate) mod vg_slhdsa_levels_n16_s136;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_seed_lanes_n16.rs"]
+pub(crate) mod vg_slhdsa_seed_lanes_n16;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_128s_keygen_shared.rs"]
 pub(crate) mod vg_slhdsa_sha2_128s_keygen_shared;
 
@@ -1060,6 +1064,10 @@ pub(crate) mod vg_slhdsa_sha2_hash_n16_avx2;
 pub(crate) mod vg_slhdsa_sha2_hash_n16_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_slhdsa_sha2_mid_prep_n16.rs"]
+pub(crate) mod vg_slhdsa_sha2_mid_prep_n16;
+
+#[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_thash1_n16.rs"]
 pub(crate) mod vg_slhdsa_sha2_thash1_n16;
 
@@ -1094,6 +1102,10 @@ pub(crate) mod vg_slhdsa_sha2_wots4_n16_avx512_s136;
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_sha2_xmsspk_128s_s104.rs"]
 pub(crate) mod vg_slhdsa_sha2_xmsspk_128s_s104;
+
+#[rustfmt::skip]
+#[path = "internal/vg_slhdsa_tree_lanes_n16.rs"]
+pub(crate) mod vg_slhdsa_tree_lanes_n16;
 
 #[rustfmt::skip]
 #[path = "internal/vg_slhdsa_wots4_n16_s136.rs"]

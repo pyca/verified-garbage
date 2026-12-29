@@ -52,6 +52,22 @@ structure KMid (p : Params) (σ : State) (S X : Addr) (s : State) : Prop where
   seeds : ∀ k < 4, ∀ b < 2, bytesAt s.mem (at' S (lane k b)) p.n = bytesAt σ.mem (X + BitVec.ofNat 64 (p.n * 2)) p.n
   frame : Frame [⟨S, 2 ^ 16⟩, below (σ.gpr .rsp) 8] σ.mem s.mem
 
+/-- The 8 bytes below the stack pointer, outside `scratch`, hold nothing of `KMid`. -/
+theorem KMid.patch {p : Params} (hn : p.n ≤ 32) {σ : State} {S X : Addr} (hd : (below (σ.gpr .rsp) 8).Disjoint ⟨S, 2 ^ 16⟩)
+    {b : State} (h : KMid p σ S X b) (hv : Mem) (u : Nat → BitVec 64) : KMid p σ S X (b.patch (hole (σ.gpr .rsp)) hv u) := by
+  have eK : Layout.oKeys = 3168 := rfl
+  have e2 : oKgSave = 34080 := rfl
+  have eA : Layout.oA = 3296 := rfl
+  have hf : Frame [below (σ.gpr .rsp) 8] b.mem (b.patch (hole (σ.gpr .rsp)) hv u).mem := frame_overlay _ _ _
+  have hr : ∀ {o l : Nat}, o + l ≤ 2 ^ 16 → ∀ r ∈ [below (σ.gpr .rsp) 8], Region.Disjoint ⟨at' S o, l⟩ r :=
+    fun h r hr => by simp only [List.mem_singleton] at hr; subst hr; exact (hd.sub_right (Levels.sub_scr S h)).symm
+  exact ⟨h.bx, h.r12, h.r13, h.sp, h.keep, h.rd, h.wr,
+    fun i hi => (Thash4Avx.readW_frame hf (hr (by omega))).trans (h.saved i hi),
+    fun c hc => (bytesAt_frame hf (hr (by omega)) (by omega)).trans (h.keys c hc),
+    fun k hk b hb => (bytesAt_frame hf (hr (by have := KeyGen.lane_lt (k := k) (b := b) hk; omega)) (by omega)).trans
+      (h.seeds k hk b hb),
+    h.frame.trans (hf.mono fun r h => by simp only [List.mem_singleton] at h; simp [h])⟩
+
 /-- The registers saved, the keys and the lanes' `PK.seed`. -/
 theorem front_ok {p : Params} (hn : p.n ≤ 32) (h8 : p.n % 8 = 0) {σ : State} {S X : Addr}
     (hS : σ.gpr .rcx = S) (hX : σ.gpr .rdi = X) (hw : (⟨S, 2 ^ 16⟩ : Region) ∈ σ.wr)
@@ -242,6 +258,14 @@ theorem KMid.frame_mid {p : Params} (hn : p.n = 16) {σ : State} {S X : Addr} {t
 theorem cont_frame {m m' : Mem} {B : Addr} {f : Nat → Byte} {k : Nat} {rs : List Region} (h : Cont m B f k)
     (hf : Frame rs m m') (hd : ∀ j < k, ∀ r ∈ rs, ¬ r.Contains (B + BitVec.ofNat 64 j) 1) : Cont m' B f k :=
   fun j hj => (hf _ (hd j hj)).trans (h j hj)
+
+/-- `Cont` through bytes written below the stack pointer. -/
+theorem cont_patch {b : State} {S sp : Addr} (hd : (below sp 8).Disjoint ⟨S, 2 ^ 16⟩) {o : Nat} {f : Nat → Byte} {k : Nat}
+    (ho : o + k ≤ 2 ^ 16) (h : Cont b.mem (at' S o) f k) (hv : Mem) (u : Nat → BitVec 64) :
+    Cont (b.patch (hole sp) hv u).mem (at' S o) f k :=
+  cont_frame h (frame_overlay _ _ _) fun j hj r hr hc => by
+    simp only [List.mem_singleton] at hr; subst hr
+    exact hd _ hc (Levels.sub_scr S ho _ (Offset.contains_base _ (by omega) (by omega)))
 
 /-- `midPrep` from any state with `scratch` in `rbx` and `PK.seed` (`pk`)
 at `oPkSeed`: SHA-256's initial hash value at `work + 1600`, the block at

@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.SlhDsa.X86_64.SignTopCtx
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGenPro
 import VerifiedGarbage.Proof.SlhDsa.X86_64.KeyGen
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsMain
@@ -141,20 +142,28 @@ theorem keys_ok {n : Nat} (hn : n ≤ 32) (h8 : n % 8 = 0) {s : State} {S X : Ad
 
 /-! ## The prologue -/
 
-/-- The first block of `signBody`, in the three pieces its constant-time
-proof takes apart: the second byte of `M′` and `scratch`'s pointer; the
-saves, `rbx`, and `sk`'s pointer; the rest. -/
+/-- The first block of `signBody`, which every family's prologue starts with. -/
+abbrev proHead (p : Params) : List Instr :=
+  [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] ++ kgSave .rdi ++
+    [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] ++
+    (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8))
+
+/-- SHAKE's prologue. -/
+abbrev proCode (p : Params) : Prog isa := .seq (.block (proHead p)) (Impl.SlhDsa.X86_64.Shake.seedCall p)
+
+/-- `proHead` in the three pieces its constant-time proof takes apart: the
+second byte of `M′` and `scratch`'s pointer; the saves, `rbx`, and `sk`'s
+pointer; the keys. -/
 abbrev proA : List Instr := [.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))]
 abbrev proB : List Instr := kgSave .rdi ++ [.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))]
 abbrev proC (p : Params) : List Instr :=
-  (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++ seedLanes p
+  (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8))
 
-theorem proCode_eq (p : Params) :
-    (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
-      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++
-      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p : List Instr) = proA ++ (proB ++ proC p) := by
-  simp only [proA, proB, proC, List.append_assoc, List.cons_append, List.nil_append]
+theorem proHead_eq (p : Params) : proHead p = proA ++ (proB ++ proC p) := by
+  simp only [proHead, proA, proB, proC, List.append_assoc, List.cons_append, List.nil_append]
+
+theorem proHead_nosp (p : Params) : (proHead p).all (fun i => !Taint.clobbers i .rsp) = true := by
+  simp [proHead, kgSave, copyWords, List.all_flatMap, List.all_map, reduceClobbers, reduceDstOf]
 
 theorem proA_ok {L : SL} (_hL : L.Ok) {g : Reg → BitVec 64} {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) :
     WP isa (.block proA) u fun v => v.gpr .rdi = L.S ∧ v.gpr .rsp = L.SP ∧ v.rd = u.rd ∧ v.wr = u.wr ∧
@@ -172,13 +181,14 @@ theorem proA_ok {L : SL} (_hL : L.Ok) {g : Reg → BitVec 64} {m₀ : Mem} {u : 
 theorem proB_ok {L : SL} (hL : L.Ok) {v : State} (hS : (⟨L.S, 2 ^ 16⟩ : Region) ∈ v.wr) (hdi : v.gpr .rdi = L.S)
     (hsp : v.gpr .rsp = L.SP) (hk : v.mem.readW (L.SP + BitVec.ofNat 64 64) 64 = L.sk)
     (hin : InRegions (v.rd ++ v.wr) (L.SP + BitVec.ofNat 64 64) 8) :
-    WP isa (.block proB) v fun w => w.gpr .rbx = L.S ∧ w.gpr .rsi = L.sk := by
+    WP isa (.block proB) v fun w => w.gpr .rbx = L.S ∧ w.gpr .rsi = L.sk ∧ w.gpr .rsp = L.SP := by
   have eK : oKgSave = 34080 := rfl
   refine WP.block_append (WP.mono (save_ok .rdi (s := v) (by rw [hdi]; exact hS)) fun u₃ h₃ => ?_)
   refine wp_mov fun u₄ e₄ => wp_movm (a := L.SP + BitVec.ofNat 64 64)
     (by rw [ea_stk, e₄.other _ (by decide), h₃.gpr, hsp]; rfl)
     (by rw [e₄.rd, e₄.wr, h₃.rd, h₃.wr]; exact hin) fun u₅ e₅ => WP.block_nil ?_
-  refine ⟨by rw [e₅.other _ (by decide), e₄.gpr, h₃.gpr, hdi], ?_⟩
+  refine ⟨by rw [e₅.other _ (by decide), e₄.gpr, h₃.gpr, hdi], ?_,
+    by rw [e₅.other _ (by decide), e₄.other _ (by decide), h₃.gpr, hsp]⟩
   rw [e₅.gpr, e₄.mem, Thash4Avx.readW_frame h₃.frame fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [hdi]
     exact (hL.fr_scr (d := 64) (n := 8) (by omega)).sub_right (hL.scr_sub (by rw [eK]; omega)), hk]
@@ -369,14 +379,11 @@ theorem pro_okT {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) {tbl : List I
 
 /-- SHAKE's prologue, which has no table to write. -/
 theorem pro_ok {p : Params} {L : SL} (hL : L.Ok) (hn : L.n = p.n) (hfam : L.fam = .shake) {g : Reg → BitVec 64}
-    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) :
-    WP isa (.block (([.store8 (stk (fHdr + 1)) .r8, .mov .rdi (.mem (stk fScr))] : List Instr) ++ kgSave .rdi ++
-      ([.mov .rbx (.reg .rdi), .mov .rsi (.mem (stk fKey))] : List Instr) ++
-      (List.range 4).flatMap (fun c => copyWords .rbx (Layout.oKeys + 32 * c) .rsi (p.n * c) (p.n / 8)) ++
-      seedLanes p)) u (Ctx L g m₀) := by
+    {m₀ : Mem} {u : State} (hu : Pushed L g m₀ u) : WP isa (proCode p) u (Ctx L g m₀) := by
   have h := pro_okT hL hn (p := p) (tbl := []) (Tb := fun _ => True)
     (fun _ _ _ => WP.block_nil ⟨fun _ _ => rfl, rfl, rfl, trivial, Frame.refl _ _⟩) (fun _ _ _ _ => trivial) hu
   rw [List.append_nil] at h
-  exact WP.mono h fun _ ⟨h0, _⟩ => Ctx.of0 h0 (by rw [hfam]; trivial)
+  exact wp_flat hL hu.rd hu.wr hu.rsp rfl (Setup.seq_inl (Setup.block_inl (proHead_nosp p)) (Setup.seed_inl p)) h
+    fun _ hv u' ⟨h0, _⟩ => (Ctx.of0 h0 (by rw [hfam]; trivial)).patch hL hv u'
 
 end VG.Proof.SlhDsa.X86_64.SignTop

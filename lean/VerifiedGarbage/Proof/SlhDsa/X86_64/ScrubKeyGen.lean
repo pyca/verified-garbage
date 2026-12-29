@@ -63,9 +63,10 @@ theorem keyGen_nosp {p : Params} (hz : Wots4.Sz p) (T : Thash4Impl p.family p.n)
     rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
   unfold Impl.SlhDsa.X86_64.Shake.keyGen Impl.SlhDsa.X86_64.Shake.keyGenPro
   rw [hcode]
-  refine Levels.nosp_seq (Levels.nosp_block ?_)
+  refine Levels.nosp_seq (Wots4.nospB ?_)
     (Levels.nosp_seq (fun i hi => ?_) (Levels.nosp_block ?_))
-  · simp [Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
+  · simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.seedCall, Impl.SlhDsa.X86_64.Shake.treeCall,
+      Impl.SlhDsa.X86_64.Shake.kgSave, Impl.SlhDsa.X86_64.Shake.seedLanes, Impl.SlhDsa.X86_64.Shake.treeLanes,
       Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, Impl.SlhDsa.X86_64.copyWords, List.all_flatMap,
       List.all_map, reduceClobbers, reduceDstOf]
   · exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName W.nosp T.nosp i hi

@@ -166,14 +166,17 @@ theorem hash_ct {p : Params} (hS : S6 p) (hL : L.Ok) (hn : L.n = p.n) (hsl : L.n
   unfold hashM'
   simp only [List.zipIdx_cons, List.zipIdx_nil, List.foldr_cons, List.foldr_nil, List.length_cons, List.length_nil]
   rw [← hn]
-  have hz : ∀ t, A₁ t ∨ A₂ t → WP isa (.block Impl.SlhDsa.X86_64.Shake.zeroState) t (CC L) := fun t ht => by
+  have hz : ∀ t, A₁ t ∨ A₂ t → WP isa Impl.SlhDsa.X86_64.Shake.zeroCall t (CC L) := fun t ht => by
     obtain ⟨g, m₀, hc⟩ := hA t ht
     exact WP.mono (zero_ok hL hc) fun t' ⟨hc', _⟩ => ⟨g, m₀, hc'⟩
   refine Levels.relSeq (B₁ := CC L) (B₂ := CC L) (ct_zero fun x y ⟨hx, hy⟩ r hr => ?_) (fun a h => hz a (.inl h))
     (fun b h => hz b (.inr h)) ?_
   · obtain ⟨_, _, cx⟩ := hA x (.inl hx)
     obtain ⟨_, _, cy⟩ := hA y (.inr hy)
-    simp only [List.mem_singleton] at hr; subst hr; rw [cx.rbx, cy.rbx]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · rw [cx.rsp, cy.rsp]
+    · rw [cx.rbx, cy.rbx]
   have hcc : ∀ {q : Nat} {t : State}, CC L t ∨ CR L q t → CC L t := fun h => by rcases h with h | h; exacts [h, h.1]
   -- `R`
   obtain ⟨i1, d1, k1⟩ := input_src hL (R := L.SIG) (by simp) hL.sSig hL.kSig (N := L.n) hsl

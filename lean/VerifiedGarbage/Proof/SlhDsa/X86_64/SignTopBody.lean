@@ -4,6 +4,7 @@ module
 
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.SignTopCalls
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.ReduceClobbers
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsBase
 import VerifiedGarbage.Proof.SlhDsa.X86_64.LevelsMain
@@ -80,22 +81,31 @@ theorem readVar_write {m : Mem} {i j : Nat} (hi : i < 4) (hj : j < 4) (v : BitVe
 
 /-! ## Before FORS -/
 
-/-- The block before FORS. -/
-abbrev fblock (p : Params) : List Instr :=
-  Impl.SlhDsa.X86_64.Shake.parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))] ++
-    Impl.SlhDsa.X86_64.Shake.treeLanes p .r10 .r9 ++
-    [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
-      .mov .rdx (.mem (var 1))]
+/-- The code before FORS. -/
+abbrev fblock (p : Params) : Prog isa :=
+  .seq (.block (Impl.SlhDsa.X86_64.Shake.parseIdx p ++ [.mov32 .r10 (.imm 0), .mov .r9 (.mem (var 0))]))
+    (.seq (Impl.SlhDsa.X86_64.Shake.treeCall p)
+      (.block [.mov .rdi (.reg .rbx), .mov .rsi (.mem (stk fSig)), .alu .add .rsi (.imm (BitVec.ofNat 32 p.n)),
+        .mov .rdx (.mem (var 1))]))
 
-theorem fblock_nm (p : Params) : (Code.block (fblock p) : Prog isa).allInstrs (fun i => !loadsMxcsr i) = true := by
-  simp only [Code.allInstrs_eq, instrs, fblock, Impl.SlhDsa.X86_64.Shake.parseIdx, Impl.SlhDsa.X86_64.Shake.treeLanes,
-    Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, List.all_append, List.all_flatMap, List.all_cons,
-    List.all_nil]
+theorem fblock_nm (p : Params) : (fblock p).allInstrs (fun i => !loadsMxcsr i) = true := by
+  simp only [Code.allInstrs_eq, instrs, fblock, Impl.SlhDsa.X86_64.Shake.parseIdx, Impl.SlhDsa.X86_64.Shake.treeCall,
+    Impl.SlhDsa.X86_64.Shake.treeLanes, Impl.SlhDsa.X86_64.setField, Impl.SlhDsa.X86_64.setFieldR, List.all_append,
+    List.all_flatMap, List.all_cons, List.all_nil]
   split <;> split <;> simp [loadsMxcsr]
 
 /-- The indices of the digest at `oDigest`. -/
 abbrev SL.sd (L : SL) (p : Params) (m : Mem) : List Byte × Nat × Nat :=
   splitDigest p (bytesAt m (at' L.S Layout.oDigest) p.m)
+
+/-- What the code before FORS leaves, from `t`. -/
+abbrev FPost (p : Params) (L : SL) (g : Reg → BitVec 64) (m₀ : Mem) (t t' : State) : Prop :=
+  Ctx L g m₀ t' ∧ t'.mem.readW (L.var 0) 64 = BitVec.ofNat 64 (L.sd p t.mem).2.1 ∧
+    t'.mem.readW (L.var 1) 64 = BitVec.ofNat 64 (L.sd p t.mem).2.2 ∧
+    Adr L t'.mem (Proof.SlhDsa.layerTree 0 (L.sd p t.mem).2.1) ∧ t'.gpr .rdi = L.S ∧
+    t'.gpr .rsi = L.sig + BitVec.ofNat 64 p.n ∧ t'.gpr .rdx = BitVec.ofNat 64 (L.sd p t.mem).2.2 ∧
+    mdAt p t'.mem L.S = mdAt p t.mem L.S ∧
+    (∀ {a : Addr} {l : Nat}, Region.Sub ⟨a, l⟩ L.SIG → l ≤ 2 ^ 64 → bytesAt t'.mem a l = bytesAt t.mem a l)
 
 theorem fblock_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : State} (hc : Ctx L g m₀ t)
     {Q : State → Prop}
@@ -106,15 +116,23 @@ theorem fblock_ok {p : Params} (hp : VPar p) (hL : L.Ok) (hn : L.n = p.n) {t : S
       mdAt p t'.mem L.S = mdAt p t.mem L.S →
       (∀ {a : Addr} {l : Nat}, Region.Sub ⟨a, l⟩ L.SIG → l ≤ 2 ^ 64 → bytesAt t'.mem a l = bytesAt t.mem a l) →
       MxEq t t' → Q t') :
-    WP isa (.block (fblock p)) t Q := by
+    WP isa (fblock p) t Q := by
   have hn32 := hL.n32
+  have hmd : p.mdLen ≤ 64 := by have := hp.m; have := hp.m64; omega
+  have eK : oKgSave = 34080 := rfl
   have hT : (L.sd p t.mem).2.1 < 2 ^ 64 := by
     simp only [SL.sd, splitDigest]
     exact Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _))
       (Nat.pow_le_pow_right (by decide) (by have := hp.tb; have := hp.tb'; omega))
-  refine WP.mono_mx (fblock_nm p) (Q := fun t' => Ctx L g m₀ t' ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _) ?_
+  refine WP.mono_mx (fblock_nm p) (wp_flat hL hc.rd hc.wr hc.rsp (Q' := FPost p L g m₀ t) (Q := FPost p L g m₀ t) rfl
+    (Setup.lanes_inl p (Setup.parse_nosp p) (by simp [reduceClobbers, reduceDstOf])) ?_ fun b hv u h => ?_)
     fun t' ⟨a, b, c, d, e, f, h, i, j⟩ hm => k t' a b c d e f h i j (MxEq.of_eq hm)
-  simp only [fblock, List.append_assoc, List.cons_append, List.nil_append]
+  rotate_left
+  · obtain ⟨a, b', c, d, e, f, h', i, j⟩ := h
+    exact ⟨a.patch hL hv u, (patch_read hL (by omega) hv u).trans b', (patch_read hL (by omega) hv u).trans c,
+      d.patch hL hv u, e, f, h', (patch_bytes hL (by rw [show Layout.oDigest = 30304 from rfl]; omega) hv u).trans i,
+      fun hs hl => (patch_sig hL hs hl hv u).trans (j hs hl)⟩
+  simp only [Impl.SlhDsa.X86_64.Shake.treeCall, Code.straight, List.append_assoc, List.cons_append, List.nil_append]
   refine WP.block_append (WP.mono (parse_ok hp hL hc) fun t₁ ⟨hc₁, h0, h1, hf₁⟩ => ?_)
   refine wp_mov32i fun t₂ u₂ => wp_loadVar (hc₁.regs u₂.rd u₂.wr u₂.mem fun r hr => u₂.other r (by
     intro e; subst e; revert hr; decide)) (by decide) fun t₃ u₃ => ?_

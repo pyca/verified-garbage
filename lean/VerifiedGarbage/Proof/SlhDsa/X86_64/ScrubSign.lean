@@ -94,8 +94,8 @@ theorem callA_nosp {n : String} {c : Prog isa} (as : List Arg) (hc : NoSp c) : N
 
 theorem hashM_nosp (p : Params) (xs : List Arg) (dst : Arg) (len : Nat) : NoSp (hashM' p xs dst len) := by
   unfold hashM'
-  refine Levels.nosp_seq (Levels.nosp_block ?_) ?_
-  · simp [Impl.SlhDsa.X86_64.Shake.zeroState, reduceClobbers, reduceDstOf]
+  refine Levels.nosp_seq (Wots4.nospB ?_) ?_
+  · simp [Code.allInstrs_eq, instrs, Impl.SlhDsa.X86_64.Shake.zeroCall, Impl.SlhDsa.X86_64.Shake.zeroState, reduceClobbers, reduceDstOf]
   · generalize xs.zipIdx = l
     induction l with
     | nil =>
@@ -114,9 +114,9 @@ theorem signTail_nosp {p : Params} (hS : VerifyTop.S7 p) (hz : Wots4.Sz p) (T : 
       rw [Impl.SlhDsa.X86_64.Shake.xmssCode, ht]; rfl
     rw [hcode]; exact XmssTree.xmss_nosp hz f.t4name f.wotsName f.levelsName W.nosp T.nosp
   unfold Impl.SlhDsa.X86_64.Shake.signTail layerBody
-  refine Levels.nosp_seq (Levels.nosp_block ?_)
+  refine Levels.nosp_seq (Wots4.nospB ?_)
       (Levels.nosp_seq (fun i hi => hF i hi) (Levels.nosp_seq (Levels.nosp_block ?_)
-        (Levels.nosp_seq (Fors.nosp_loop (Levels.nosp_seq (Levels.nosp_block ?_)
+        (Levels.nosp_seq (Fors.nosp_loop (Levels.nosp_seq (Wots4.nospB ?_)
           (Levels.nosp_seq (fun i hi => hx i hi) (Levels.nosp_block ?_)))) (Levels.nosp_block ?_))))
   all_goals rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
 
@@ -124,7 +124,7 @@ theorem signTail_nosp {p : Params} (hS : VerifyTop.S7 p) (hz : Wots4.Sz p) (T : 
 theorem signBody_nosp {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.X86_64.Shake.Fns}
     (ht : f.t4 = T.code) (W : Wots4.WotsFn p T f.wots) : NoSp (signBody p f) := by
   unfold signBody
-  refine Levels.nosp_seq (Levels.nosp_block ?_) (Levels.nosp_seq (hashM_nosp _ _ _ _)
+  refine Levels.nosp_seq (Wots4.nospB ?_) (Levels.nosp_seq (hashM_nosp _ _ _ _)
     (Levels.nosp_seq (hashM_nosp _ _ _ _) (signTail_nosp ?_ hp.sz T ht W (forsFn hp T ht).nosp)))
   · rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> kernel_rfl
   · rcases hp with h | h | h | h | h | h
