@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Camellia.Arm.ExpandKey
 public import VerifiedGarbage.Impl.Camellia.Arm.Cbc
 public import VerifiedGarbage.Impl.Camellia.Arm.Fb
@@ -20,51 +21,53 @@ those of the code it calls were, zeroed in a loop, and the registers a
 callee may change, but its result, set to constants.
 `Proof/Camellia/Arm/Scrub.lean` states that each returns without secret
 residue.
+Each that makes a call runs in a frame that holds its frame record and
+copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Camellia.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Scrub.Arm
 
 /-- `vg_camellia_expand_key`. -/
-def expandKey : Prog isa := scrubAll 0 2720 (Impl.StackScratch.Arm.withRegScratch 2720 .r3 Impl.Camellia.Arm.expandKey)
+def expandKey : Prog isa := framed 0 (scrubAll 0 2720 (Impl.StackScratch.Arm.withRegScratch 2720 .r3 Impl.Camellia.Arm.expandKey))
 
 -- `vg_camellia_ecb_encrypt` and `vg_camellia_ecb_decrypt` (`ecbEncrypt`,
 -- `ecbDecrypt`, calls of the ECB cores) are in `Cbc.lean`, with the cores.
 
 /-- `vg_camellia_cbc_encrypt_chained`. -/
-def cbcEncrypt : Prog isa := scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cbcEncryptChained)
+def cbcEncrypt : Prog isa := framed 1 (scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cbcEncryptChained))
 
 /-- `vg_camellia_cbc_decrypt_chained`. -/
-def cbcDecrypt : Prog isa := scrubAll 0 3040 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cbcDecryptChained)
+def cbcDecrypt : Prog isa := framed 1 (scrubAll 0 3040 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cbcDecryptChained))
 
 /-- `vg_camellia_cfb128_encrypt`. -/
-def cfbEncrypt : Prog isa := scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cfbEncrypt)
+def cfbEncrypt : Prog isa := framed 1 (scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cfbEncrypt))
 
 /-- `vg_camellia_cfb128_decrypt`. -/
-def cfbDecrypt : Prog isa := scrubAll 0 3040 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecrypt)
+def cfbDecrypt : Prog isa := framed 1 (scrubAll 0 3040 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecrypt))
 
 /-- `vg_camellia_cfb128_encrypt_final`. -/
-def cfbEncryptFinal : Prog isa := scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbEncryptFinal)
+def cfbEncryptFinal : Prog isa := framed 1 (scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbEncryptFinal))
 
 /-- `vg_camellia_cfb128_decrypt_final`. -/
-def cfbDecryptFinal : Prog isa := scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecryptFinal)
+def cfbDecryptFinal : Prog isa := framed 1 (scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecryptFinal))
 
 /-- `vg_camellia_ctr`: a call, with its arguments (`callFwd`), of its code
 as `vg_camellia_ctr_final` calls it, `vg_camellia_ctr_entry`
 (`Impl.Camellia.Arm.ctrCall`), so that the code is in the crate once. -/
 def ctr : Prog isa :=
-  scrubAll 0 3072 (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed)
+  framed 1 (scrubAll 0 3072 (Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed))
 
 /-- `vg_camellia_ctr_final`. -/
-def ctrFinal : Prog isa := scrubAll 0 3120 (Impl.StackScratch.Arm.withStackScratch 72 1 Impl.Camellia.Arm.ctrFinal)
+def ctrFinal : Prog isa := framed 1 (scrubAll 0 3120 (Impl.StackScratch.Arm.withStackScratch 72 1 Impl.Camellia.Arm.ctrFinal))
 
 /-- `vg_camellia_ofb`. -/
-def ofb : Prog isa := scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.ofb)
+def ofb : Prog isa := framed 1 (scrubAll 0 2832 (Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.ofb))
 
 /-- `vg_camellia_ofb_final`. -/
-def ofbFinal : Prog isa := scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.ofbFinal)
+def ofbFinal : Prog isa := framed 1 (scrubAll 0 2912 (Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.ofbFinal))
 
 end VG.Impl.Camellia.Arm.Fn

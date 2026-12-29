@@ -1,10 +1,11 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Md5.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm
 public import VerifiedGarbage.Impl.Pbkdf2.Stream.Arm
-public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.StackScratch.Arm
 
 /-!
 # Streaming MD5: 32-bit ARM implementation
@@ -17,6 +18,8 @@ The streaming state (80 bytes at `state`) is the MD buffer followed by a
   (`Impl/MdStream/Arm.lean`), calling the compression function
   (`vg_md5_compress`) with `scratch[0..64)` as its scratch space, and saving our
   caller's `r4`–`r11` and `lr` in `scratch[64..100)`.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -71,9 +74,9 @@ def init : Prog isa := scrub 0 Stream.init
 
 /-- `vg_md5_update`: `Stream.update`, its scratch space in a frame of 128
 bytes, which is then zeroed. -/
-def update : Prog isa := scrubAll 0 128 (Impl.StackScratch.Arm.withStackScratch 128 2 Stream.update)
+def update : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 128 (Impl.StackScratch.Arm.withStackScratch 128 2 Stream.update))
 
 /-- `vg_md5_finalize`, as `update`. -/
-def finalize : Prog isa := scrubAll 0 128 (Impl.StackScratch.Arm.withStackScratch 128 1 Stream.finalize)
+def finalize : Prog isa := Impl.Frame.Arm.framed 1 (scrubAll 0 128 (Impl.StackScratch.Arm.withStackScratch 128 1 Stream.finalize))
 
 end VG.Impl.Md5.Arm.Fn

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Seed.Arm.Ecb
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Modes.Arm.CbcChained
@@ -26,7 +27,7 @@ blocks, then once per block for those left (`Impl/Modes/Arm/Wide.lean`).
 
 namespace VG.Impl.Seed.Arm
 
-open VG.Arm VG.Impl.Modes.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Modes.Arm
 open VG.Spec.Seed (Direction)
 
 /-- The code of SEED's ECB core in the direction `dir`: `ecb dir` with its
@@ -50,10 +51,10 @@ open VG.Impl.Scrub.Arm
 
 /-- `vg_seed_ecb_encrypt`: a call of the core, then its cleanup, which zeroes
 the stack its contract reserves (`Impl/Seed/Arm/Fn.lean`). -/
-def ecbEncrypt : Prog isa := scrubAll 0 760 (ecbCore .encrypt).wrap
+def ecbEncrypt : Prog isa := framed 0 (scrubAll 0 760 (ecbCore .encrypt).wrap)
 
 /-- `vg_seed_ecb_decrypt`. -/
-def ecbDecrypt : Prog isa := scrubAll 0 760 (ecbCore .decrypt).wrap
+def ecbDecrypt : Prog isa := framed 0 (scrubAll 0 760 (ecbCore .decrypt).wrap)
 
 end Fn
 

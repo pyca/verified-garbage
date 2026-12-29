@@ -2,8 +2,10 @@ module
 
 public import VerifiedGarbage.Impl.Md5.Arm.Stream
 public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Md5.Contract
+public import VerifiedGarbage.Proof.Md5.Local
 public import VerifiedGarbage.Proof.Md5.PostOut
 public import VerifiedGarbage.Proof.MdStream.Arm.Finalize
 public import VerifiedGarbage.Proof.MdStream.Arm.Update
@@ -16,6 +18,7 @@ import VerifiedGarbage.Proof.Md5.Arm.Lit
 import VerifiedGarbage.Proof.Md5.Arm.Stream.Md
 import VerifiedGarbage.Proof.Md5.Scratch
 meta import VerifiedGarbage.Impl.Md5.Arm.Stream
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Md5.Arm.Lit
@@ -158,7 +161,7 @@ end VG.Proof.Md5.Arm.Scrub
 
 namespace VG.Proof.Md5.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_md5_init`. -/
 theorem init : VerifiedScrubbed target Impl.Md5.Arm.Fn.init (Spec.Md5.initContract abi) 0 :=
@@ -166,20 +169,20 @@ theorem init : VerifiedScrubbed target Impl.Md5.Arm.Fn.init (Spec.Md5.initContra
     { code := Impl.Md5.Arm.Stream.init, verified := Shared.init } Scrub.init_noFrames
 
 /-- `vg_md5_update`. -/
-theorem update : VerifiedScrubbed target Impl.Md5.Arm.Fn.update (Spec.Md5.updateContract abi 128) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.updateApi)
+theorem update : VerifiedScrubbed target Impl.Md5.Arm.Fn.update (Spec.Md5.updateContract abi (128 + 16)) 0 :=
+  framedAll (api := Spec.Md5.updateApi)
     { code := Impl.StackScratch.Arm.withStackScratch 128 2 Impl.Md5.Arm.Stream.update
       verified := Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.updatePost_out _))
-    (scrubSideF_of Scrub.update_ok Scrub.frameOk_128 _)
+    (scrubSideF_of Scrub.update_ok Scrub.frameOk_128 _) (Proof.Md5.update_local abi)
 
 /-- `vg_md5_finalize`. -/
 theorem finalize :
-    VerifiedScrubbed target Impl.Md5.Arm.Fn.finalize (Spec.Md5.finalizeContract abi 128) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.finalizeApi)
+    VerifiedScrubbed target Impl.Md5.Arm.Fn.finalize (Spec.Md5.finalizeContract abi (128 + 16)) 0 :=
+  framedAll (api := Spec.Md5.finalizeApi)
     { code := Impl.StackScratch.Arm.withStackScratch 128 1 Impl.Md5.Arm.Stream.finalize
       verified := Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.finalizePost_out _))
-    (scrubSideF_of Scrub.finalize_ok Scrub.frameOk_128 _)
+    (scrubSideF_of Scrub.finalize_ok Scrub.frameOk_128 _) (Proof.Md5.finalize_local abi)
 
 end VG.Proof.Md5.Arm.Fn

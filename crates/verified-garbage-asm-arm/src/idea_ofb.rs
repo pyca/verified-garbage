@@ -15,11 +15,13 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_ofb(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -117,6 +119,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_idea_ecb_entry = sym super::idea::vg_idea_ecb_entry::vg_idea_ecb_entry,
@@ -135,11 +138,13 @@ bx lr
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 104 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_idea_ofb_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r"sub sp, sp, #64
+        r"push {{r11, lr}}
+add r11, sp, #0
+sub sp, sp, #64
 ldr r12, [sp]
 mov r12, #0
 add r12, sp, #0
@@ -253,6 +258,7 @@ mov r2, #0
 mov r3, #0
 mov r12, #0
 cmp r2, r2
+ldr r11, [sp], #8
 bx lr
 .p2align 6",
         vg_idea_ecb_entry = sym super::idea::vg_idea_ecb_entry::vg_idea_ecb_entry,

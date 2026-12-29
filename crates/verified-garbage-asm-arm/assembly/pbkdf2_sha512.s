@@ -5,6 +5,19 @@
 // gives.
 
 vg_pbkdf2_hmac_sha512:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #3456
 	ldr r12, [sp]
 	mov r12, #0
@@ -222,5 +235,7 @@ vg_pbkdf2_hmac_sha512:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

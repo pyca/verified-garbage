@@ -1,44 +1,47 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
-public import VerifiedGarbage.Proof.AesGcmSiv.Scratch
-import VerifiedGarbage.Proof.GcmSiv.Polyval
-public import VerifiedGarbage.Proof.Framework.Contract
-public import VerifiedGarbage.Proof.Framework.Arm.Contract
-public import VerifiedGarbage.Proof.AesGcmSiv.Arm.Fn
+public import VerifiedGarbage.Impl.AesGcmSiv.Arm.Fn
 public import VerifiedGarbage.Impl.StackScratch.Arm
-import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+public import VerifiedGarbage.Proof.AesGcmSiv.Arm.Fn
 public import VerifiedGarbage.Proof.AesGcmSiv.Arm.Polyval
-meta import VerifiedGarbage.Proof.AesGcmSiv.Arm.Fn
-meta import VerifiedGarbage.Proof.AesGcmSiv.Arm.Polyval
+public import VerifiedGarbage.Proof.AesGcmSiv.Scratch
+public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
+public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
+import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.AesGcm.Arm.Args
+import VerifiedGarbage.Proof.AesGcm.Arm.Entry
+import VerifiedGarbage.Proof.Framework.Arm.Exec
+import VerifiedGarbage.Proof.Framework.Arm.RegUpd
+import VerifiedGarbage.Proof.Framework.Arm.StackScratch
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Gcm.Arm.Lit
+import VerifiedGarbage.Proof.GcmSiv.Polyval
+meta import VerifiedGarbage.Impl.AesGcmSiv.Arm
+meta import VerifiedGarbage.Impl.AesGcmSiv.Arm.Fn
+meta import VerifiedGarbage.Proof.Aes.ScrubLocal
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Args
+meta import VerifiedGarbage.Proof.AesGcm.Arm.Entry
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Env
 meta import VerifiedGarbage.Proof.AesGcm.Arm.Run
-import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-meta import VerifiedGarbage.Impl.AesGcmSiv.Arm
+meta import VerifiedGarbage.Proof.AesGcmSiv.Arm.Fn
+meta import VerifiedGarbage.Proof.AesGcmSiv.Arm.Polyval
 meta import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
-meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
-meta import VerifiedGarbage.TCB.Arm.Isa
-public import VerifiedGarbage.Proof.Framework.Arm.ArgTaint
-import VerifiedGarbage.Proof.AesGcm.Arm.Entry
-meta import VerifiedGarbage.Proof.AesGcm.Arm.Entry
-import VerifiedGarbage.Proof.Framework.Arm.Exec
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
-import VerifiedGarbage.Proof.Framework.Offset
-meta import VerifiedGarbage.Proof.Framework.Offset
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-public import VerifiedGarbage.Impl.AesGcmSiv.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
-import VerifiedGarbage.Proof.Aes.ScrubLocal
-import VerifiedGarbage.Proof.Framework.Lit
-import VerifiedGarbage.Proof.Gcm.Arm.Lit
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Impl.AesGcmSiv.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
-meta import VerifiedGarbage.Proof.Aes.ScrubLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Offset
+meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.Gcm.Arm.Lit
+meta import VerifiedGarbage.TCB.Arm.Isa
 
 /-! ### `AesGcmSiv.Arm.FnCT`, which only this module used -/
 
@@ -1112,23 +1115,23 @@ end VG.Proof.AesGcmSiv.Arm.Scrub
 
 namespace VG.Proof.AesGcmSiv.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesGcmSiv.Arm
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Aes.ScrubLocal VG.Impl.AesGcmSiv.Arm VG.Arm.Rec
 
 
 /-- `vg_aes_gcm_siv_seal`. -/
-theorem «seal» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcmSiv.Arm.Fn.«seal» (Spec.GcmSiv.sealContract abi 3808) 0 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.sealApi)
+theorem «seal» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcmSiv.Arm.Fn.«seal» (Spec.GcmSiv.sealContract abi (3808 + 24)) 0 :=
+  framedAll (api := Spec.GcmSiv.sealApi)
     { code := Impl.StackScratch.Arm.withStackScratch 3792 4 Impl.AesGcmSiv.Arm.«seal»
       verified := Proof.AesGcmSiv.seal_keyed (Verified.stack_le (by decide) Proof.AesGcmSiv.Arm.seal_framed
         Scrub.sealSat : Verified Arm.target _ (Proof.AesGcmSiv.sealRoundsContract Arm.abi 3808)) }
-    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_3808 _)
+    (Scrub.sealOut _) (scrubSideF_of Scrub.seal_code Scrub.frameOk_3808 _) (Modes.gcmSivSeal_local Arm.abi)
 
 /-- `vg_aes_gcm_siv_open`. -/
-theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcmSiv.Arm.Fn.«open» (Spec.GcmSiv.openContract abi 3808) 32 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.openApi)
+theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcmSiv.Arm.Fn.«open» (Spec.GcmSiv.openContract abi (3808 + 24)) 32 :=
+  framedAll (api := Spec.GcmSiv.openApi)
     { code := Impl.StackScratch.Arm.withStackScratch 3792 4 Impl.AesGcmSiv.Arm.«open»
       verified := Proof.AesGcmSiv.open_keyed (Verified.stack_le (by decide) Proof.AesGcmSiv.Arm.open_framed
         Scrub.openSat : Verified Arm.target _ (Proof.AesGcmSiv.openRoundsContract Arm.abi 3808)) }
-    (@Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_3808 _)
+    (@Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_3808 _) (Modes.gcmSivOpen_local Arm.abi)
 
 end VG.Proof.AesGcmSiv.Arm.Fn

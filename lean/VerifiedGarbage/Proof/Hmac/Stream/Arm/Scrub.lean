@@ -1,19 +1,22 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Hmac.AnyKey
 public import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.AnyKeyInstances
 public import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.AnyKeySha256
+import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Hmac.AnyKey
 import VerifiedGarbage.Proof.Hmac.Scratch
-import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Hmac.AnyKey
+meta import VerifiedGarbage.Proof.Hmac.Scratch
 meta import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.AnyKeyInstances
 meta import VerifiedGarbage.Proof.Pbkdf2.Whole.Arm.AnyKeySha256
-meta import VerifiedGarbage.Proof.Hmac.AnyKey
-meta import VerifiedGarbage.Proof.Hmac.Scratch
-meta import VerifiedGarbage.Proof.Framework.Contract
 
 /-!
 # HMAC on ARMv7, as emitted
@@ -200,166 +203,166 @@ end VG.Proof.Hmac.Stream.Arm.Scrub
 
 namespace VG.Proof.Hmac.Stream.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Hmac.Stream.Arm VG.Proof.Hmac.Stream.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Proof.Hmac.Stream.Arm VG.Proof.Hmac.Stream.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_hmac_md5_init`. -/
 theorem initMd5 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initMd5
-    (Spec.Hmac.md5I.initAnyKeyContract abi 1088) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.initAnyKeyApi)
+    (Spec.Hmac.md5I.initAnyKeyContract abi (1088 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.md5I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.md5I Pbkdf2.Md.Arm.md5Md.hmacInit
         Pbkdf2.Whole.Arm.md5F
       verified := md5_initArm }
     (initOutArm Spec.Hmac.md5I Hmac.md5_local (by decide) _)
-    (scrubSideF_of (md5_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of (md5_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.md5I Hmac.md5_local (by decide))
 
 /-- `vg_hmac_md5_finalize`. -/
 theorem finalizeMd5 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeMd5
-    (Spec.Hmac.md5I.finalizeContract abi 432) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.finalizeApi)
+    (Spec.Hmac.md5I.finalizeContract abi (432 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.md5I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.md5I Pbkdf2.Md.Arm.md5Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.md5_finalize Hmac.md5_local
         Pbkdf2.Md.Arm.md5_finFrameSat }
     (finOutArm Spec.Hmac.md5I _)
-    (scrubSideF_of (md5_mdOk.finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of (md5_mdOk.finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.md5I Hmac.md5_local (by decide))
 
 /-- `vg_hmac_sha1_init`. -/
 theorem initSha1 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha1
-    (Spec.Hmac.sha1I.initAnyKeyContract abi 1184) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.initAnyKeyApi)
+    (Spec.Hmac.sha1I.initAnyKeyContract abi (1184 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha1I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha1I Pbkdf2.Md.Arm.sha1Md.hmacInit
         Pbkdf2.Whole.Arm.sha1F
       verified := sha1_initArm }
     (initOutArm Spec.Hmac.sha1I Hmac.sha1_local (by decide) _)
-    (scrubSideF_of (sha1_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of (sha1_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha1I Hmac.sha1_local (by decide))
 
 /-- `vg_hmac_sha1_finalize`. -/
 theorem finalizeSha1 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha1
-    (Spec.Hmac.sha1I.finalizeContract abi 496) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.finalizeApi)
+    (Spec.Hmac.sha1I.finalizeContract abi (496 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha1I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha1I Pbkdf2.Md.Arm.sha1Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha1_finalize Hmac.sha1_local
         Pbkdf2.Md.Arm.sha1_finFrameSat }
     (finOutArm Spec.Hmac.sha1I _)
-    (scrubSideF_of (sha1_mdOk.finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of (sha1_mdOk.finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha1I Hmac.sha1_local (by decide))
 
 /-- `vg_hmac_sha224_init`. -/
 theorem initSha224 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha224
-    (Spec.Hmac.sha224I.initAnyKeyContract abi 1664) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.initAnyKeyApi)
+    (Spec.Hmac.sha224I.initAnyKeyContract abi (1664 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha224I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha224I Pbkdf2.Md.Arm.sha224Md.hmacInit
         Pbkdf2.Whole.Arm.sha224F
       verified := sha224_initArm }
     (initOutArm Spec.Hmac.sha224I Hmac.sha224_local (by decide) _)
-    (scrubSideF_of (sha224_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of (sha224_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha224I Hmac.sha224_local (by decide))
 
 /-- `vg_hmac_sha224_finalize`. -/
 theorem finalizeSha224 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha224
-    (Spec.Hmac.sha224I.finalizeContract abi 880) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.finalizeApi)
+    (Spec.Hmac.sha224I.finalizeContract abi (880 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha224I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha224I Pbkdf2.Md.Arm.sha224Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha224_finalize Hmac.sha224_local
         Pbkdf2.Md.Arm.sha224_finFrameSat }
     (finOutArm Spec.Hmac.sha224I _)
-    (scrubSideF_of (sha224_mdOk.finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of (sha224_mdOk.finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha224I Hmac.sha224_local (by decide))
 
 /-- `vg_hmac_sha256_init`. -/
 theorem initSha256 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha256
-    (Spec.Hmac.sha256I.initAnyKeyContract abi 1664) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.initAnyKeyApi)
+    (Spec.Hmac.sha256I.initAnyKeyContract abi (1664 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha256I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha256I Pbkdf2.Md.Arm.sha256Md.hmacInit
         Pbkdf2.Whole.Arm.sha256F
       verified := sha256_initArm }
     (initOutArm Spec.Hmac.sha256I Hmac.sha256_local (by decide) _)
-    (scrubSideF_of (sha256_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of (sha256_mdOk.initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha256I Hmac.sha256_local (by decide))
 
 /-- `vg_hmac_sha256_finalize`. -/
 theorem finalizeSha256 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha256
-    (Spec.Hmac.sha256I.finalizeContract abi 880) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.finalizeApi)
+    (Spec.Hmac.sha256I.finalizeContract abi (880 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha256I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha256I Pbkdf2.Md.Arm.sha256Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha256_finalize Hmac.sha256_local
         Pbkdf2.Md.Arm.sha256_finFrameSat }
     (finOutArm Spec.Hmac.sha256I _)
-    (scrubSideF_of (sha256_mdOk.finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of (sha256_mdOk.finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha256I Hmac.sha256_local (by decide))
 
 /-- `vg_hmac_sha384_init`. -/
 theorem initSha384 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha384
-    (Spec.Hmac.sha384I.initAnyKeyContract abi 3456) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.initAnyKeyApi)
+    (Spec.Hmac.sha384I.initAnyKeyContract abi (3456 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha384I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha384I Pbkdf2.Md.Arm.sha384Md.hmacInit
         Pbkdf2.Whole.Arm.sha384F
       verified := sha384_initArm }
     (initOutArm Spec.Hmac.sha384I Hmac.sha384_local (by decide) _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha384I Hmac.sha384_local (by decide))
 
 /-- `vg_hmac_sha384_finalize`. -/
 theorem finalizeSha384 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha384
-    (Spec.Hmac.sha384I.finalizeContract abi 1904) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.finalizeApi)
+    (Spec.Hmac.sha384I.finalizeContract abi (1904 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha384I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha384I Pbkdf2.Md.Arm.sha384Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha384_finalize Hmac.sha384_local
         Pbkdf2.Md.Arm.sha384_finFrameSat }
     (finOutArm Spec.Hmac.sha384I _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha384I Hmac.sha384_local (by decide))
 
 /-- `vg_hmac_sha512_init`. -/
 theorem initSha512 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha512
-    (Spec.Hmac.sha512I.initAnyKeyContract abi 3456) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.initAnyKeyApi)
+    (Spec.Hmac.sha512I.initAnyKeyContract abi (3456 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha512I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha512I Pbkdf2.Md.Arm.sha512Md'.hmacInit
         Pbkdf2.Whole.Arm.sha512F
       verified := sha512_initArm }
     (initOutArm Spec.Hmac.sha512I Hmac.sha512_local (by decide) _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha512I Hmac.sha512_local (by decide))
 
 /-- `vg_hmac_sha512_finalize`. -/
 theorem finalizeSha512 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha512
-    (Spec.Hmac.sha512I.finalizeContract abi 1904) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.finalizeApi)
+    (Spec.Hmac.sha512I.finalizeContract abi (1904 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha512I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha512I Pbkdf2.Md.Arm.sha512Md'
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha512_finalize Hmac.sha512_local
         Pbkdf2.Md.Arm.sha512_finFrameSat }
     (finOutArm Spec.Hmac.sha512I _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha512I Hmac.sha512_local (by decide))
 
 /-- `vg_hmac_sha512_224_init`. -/
 theorem initSha512_224 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha512_224
-    (Spec.Hmac.sha512_224I.initAnyKeyContract abi 3456) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.initAnyKeyApi)
+    (Spec.Hmac.sha512_224I.initAnyKeyContract abi (3456 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_224I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha512_224I Pbkdf2.Md.Arm.sha512_224Md.hmacInit
         Pbkdf2.Whole.Arm.sha512_224F
       verified := sha512_224_initArm }
     (initOutArm Spec.Hmac.sha512_224I Hmac.sha512_224_local (by decide) _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha512_224I Hmac.sha512_224_local (by decide))
 
 /-- `vg_hmac_sha512_224_finalize`. -/
 theorem finalizeSha512_224 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha512_224
-    (Spec.Hmac.sha512_224I.finalizeContract abi 1904) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.finalizeApi)
+    (Spec.Hmac.sha512_224I.finalizeContract abi (1904 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_224I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha512_224I Pbkdf2.Md.Arm.sha512_224Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha512_224_finalize Hmac.sha512_224_local
         Pbkdf2.Md.Arm.sha512_224_finFrameSat }
     (finOutArm Spec.Hmac.sha512_224I _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha512_224I Hmac.sha512_224_local (by decide))
 
 /-- `vg_hmac_sha512_256_init`. -/
 theorem initSha512_256 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.initSha512_256
-    (Spec.Hmac.sha512_256I.initAnyKeyContract abi 3456) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.initAnyKeyApi)
+    (Spec.Hmac.sha512_256I.initAnyKeyContract abi (3456 + 8)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_256I.initAnyKeyApi)
     { code := Pbkdf2.Whole.Arm.initCode Spec.Hmac.sha512_256I Pbkdf2.Md.Arm.sha512_256Md.hmacInit
         Pbkdf2.Whole.Arm.sha512_256F
       verified := sha512_256_initArm }
     (initOutArm Spec.Hmac.sha512_256I Hmac.sha512_256_local (by decide) _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).initCode_ok _ (by decide) (by decide)) (by decide) _) (Hmac.initAnyKey_local abi Spec.Hmac.sha512_256I Hmac.sha512_256_local (by decide))
 
 /-- `vg_hmac_sha512_256_finalize`. -/
 theorem finalizeSha512_256 : VerifiedScrubbed target Impl.Hmac.Stream.Arm.Fn.finalizeSha512_256
-    (Spec.Hmac.sha512_256I.finalizeContract abi 1904) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.finalizeApi)
+    (Spec.Hmac.sha512_256I.finalizeContract abi (1904 + 16)) 0 :=
+  framedAll (api := Spec.Hmac.sha512_256I.finalizeApi)
     { code := Impl.Hmac.Stream.Arm.finCode Spec.Hmac.sha512_256I Pbkdf2.Md.Arm.sha512_256Md
       verified := Pbkdf2.Md.Arm.finFramed Pbkdf2.Md.Arm.Instances.sha512_256_finalize Hmac.sha512_256_local
         Pbkdf2.Md.Arm.sha512_256_finFrameSat }
     (finOutArm Spec.Hmac.sha512_256I _)
-    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _)
+    (scrubSideF_of ((sha512_mdOk _ _ _).finCode_ok _ (by decide)) (by decide) _) (Hmac.finalize_local abi Spec.Hmac.sha512_256I Hmac.sha512_256_local (by decide))
 
 end VG.Proof.Hmac.Stream.Arm.Fn

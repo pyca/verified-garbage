@@ -10,10 +10,12 @@ public import VerifiedGarbage.Proof.Cast5.CfbFinal
 public import VerifiedGarbage.Proof.Cast5.ModeCipher
 public import VerifiedGarbage.Proof.Cast5.ModeScratch
 public import VerifiedGarbage.Proof.Cast5.Rounds
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 public import VerifiedGarbage.Proof.Framework.ConstMem
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.Core
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
@@ -70,6 +72,7 @@ meta import VerifiedGarbage.Proof.Cmac.Mem
 meta import VerifiedGarbage.Proof.Cmac.Spec
 meta import VerifiedGarbage.Proof.CmacAes.Arm.Words
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
@@ -77,6 +80,7 @@ meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchConsts
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratchWipe
 meta import VerifiedGarbage.Proof.Framework.ConstMem
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Modes.Addr
 meta import VerifiedGarbage.Proof.Modes.Arm.Cbc
@@ -1181,9 +1185,63 @@ end
 
 end VG.Proof.Cast5.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Cast5.Arm
+
+open VG.Proof VG.Spec.Cast5
+
+theorem ecb_local {cs : List (String × List (BitVec 64))} (direction : Direction) :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.ecbSig
+      fun n => Spec.Cast5.ecbContract (Arm.abi.withConsts cs) direction n := by
+  arm_entry_local [Spec.Cast5.ecbSig]
+
+theorem ecbEncrypt_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.ecbSig fun n => Spec.Cast5.ecbEncryptContract (Arm.abi.withConsts cs) n := ecb_local .encrypt
+
+theorem ecbDecrypt_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.ecbSig fun n => Spec.Cast5.ecbDecryptContract (Arm.abi.withConsts cs) n := ecb_local .decrypt
+
+theorem cbcEncryptChained_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cbcChainedSig fun n => Spec.Cast5.cbcEncryptChainedContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cbcChainedSig]
+
+theorem cbcDecryptChained_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cbcChainedSig fun n => Spec.Cast5.cbcDecryptChainedContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cbcChainedSig]
+
+theorem cfbEncrypt_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cfbSig fun n => Spec.Cast5.cfbEncryptContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cfbSig]
+
+theorem cfbDecrypt_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cfbSig fun n => Spec.Cast5.cfbDecryptContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cfbSig]
+
+theorem cfbEncryptFinal_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cfbFinalSig fun n => Spec.Cast5.cfbEncryptFinalContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cfbFinalSig]
+
+theorem cfbDecryptFinal_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.cfbFinalSig fun n => Spec.Cast5.cfbDecryptFinalContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.cfbFinalSig]
+
+theorem ofb_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.ofbSig fun n => Spec.Cast5.ofbContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.ofbSig]
+
+theorem ofbFinal_local {cs : List (String × List (BitVec 64))} :
+    LocalContract (Arm.abi.withConsts cs) Spec.Cast5.ofbFinalSig fun n => Spec.Cast5.ofbFinalContract (Arm.abi.withConsts cs) n := by
+  arm_entry_local [Spec.Cast5.ofbFinalSig]
+
+end VG.Proof.Cast5.Arm
+
 namespace VG.Proof.Cast5.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_cast5_expand_key`. -/
 theorem expandKey :
@@ -1196,99 +1254,99 @@ theorem expandKey :
 /-- `vg_cast5_ecb_encrypt`. -/
 theorem ecbEncrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ecbEncrypt
-      (Spec.Cast5.ecbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts) 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ecbEncryptApi)
+      (Spec.Cast5.ecbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts) (8 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.ecbEncryptApi)
     { code := (Impl.Cast5.Arm.ecbCore true).wrapS
       verified := Proof.Cast5.ecbEncrypt_keyed (Scrub.ecbWrapS_verified true) }
-    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code true) (by decide) _)
+    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code true) (by decide) _) ecbEncrypt_local
 
 /-- `vg_cast5_ecb_decrypt`. -/
 theorem ecbDecrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ecbDecrypt
-      (Spec.Cast5.ecbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts) 8) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ecbDecryptApi)
+      (Spec.Cast5.ecbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts) (8 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.ecbDecryptApi)
     { code := (Impl.Cast5.Arm.ecbCore false).wrapS
       verified := Proof.Cast5.ecbDecrypt_keyed (Scrub.ecbWrapS_verified false) }
-    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code false) (by decide) _)
+    (Scrub.ecbOut _) (scrubSideF_of (Scrub.ecbWrapS_code false) (by decide) _) ecbDecrypt_local
 
 /-- `vg_cast5_cbc_encrypt_chained`. -/
 theorem cbcEncryptChained :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cbcEncryptChained
-      (Spec.Cast5.cbcEncryptChainedContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cbcEncryptChainedApi)
+      (Spec.Cast5.cbcEncryptChainedContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cbcEncryptChained
       verified := Proof.Cast5.cbcEncryptChained_keyed Proof.Cast5.Arm.cbcEncryptChained_framed }
     Scrub.cbcEncryptOut
-    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcEncryptChained_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_cast5_cbc_decrypt_chained`. -/
 theorem cbcDecryptChained :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cbcDecryptChained
-      (Spec.Cast5.cbcDecryptChainedContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cbcDecryptChainedApi)
+      (Spec.Cast5.cbcDecryptChainedContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cbcDecryptChained
       verified := Proof.Cast5.cbcDecryptChained_keyed Proof.Cast5.Arm.cbcDecryptChained_framed }
     Scrub.cbcDecryptOut
-    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _)
+    (scrubSideF_of Scrub.cbcDecryptChained_code (by decide) _) cbcDecryptChained_local
 
 /-- `vg_cast5_cfb64_encrypt`. -/
 theorem cfbEncrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cfbEncrypt
-      (Spec.Cast5.cfbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptApi)
+      (Spec.Cast5.cfbEncryptContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cfbEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cfbEncrypt
       verified := Proof.Cast5.cfbEncrypt_keyed Proof.Cast5.Arm.cfbEncrypt_framed }
     Scrub.cfbEncryptOut
-    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _) cfbEncrypt_local
 
 /-- `vg_cast5_cfb64_decrypt`. -/
 theorem cfbDecrypt :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cfbDecrypt
-      (Spec.Cast5.cfbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptApi)
+      (Spec.Cast5.cfbDecryptContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cfbDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cfbDecrypt
       verified := Proof.Cast5.cfbDecrypt_keyed Proof.Cast5.Arm.cfbDecrypt_framed }
     Scrub.cfbDecryptOut
-    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _) cfbDecrypt_local
 
 /-- `vg_cast5_cfb64_encrypt_final`. -/
 theorem cfbEncryptFinal :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cfbEncryptFinal
-      (Spec.Cast5.cfbEncryptFinalContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptFinalApi)
+      (Spec.Cast5.cfbEncryptFinalContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cfbEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cfbEncryptFinal
       verified := Proof.Cast5.cfbEncryptFinal_keyed Proof.Cast5.Arm.cfbEncryptFinal_framed }
     Scrub.cfbEncryptFinalOut
-    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _) cfbEncryptFinal_local
 
 /-- `vg_cast5_cfb64_decrypt_final`. -/
 theorem cfbDecryptFinal :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.cfbDecryptFinal
-      (Spec.Cast5.cfbDecryptFinalContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptFinalApi)
+      (Spec.Cast5.cfbDecryptFinalContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.cfbDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.cfbDecryptFinal
       verified := Proof.Cast5.cfbDecryptFinal_keyed Proof.Cast5.Arm.cfbDecryptFinal_framed }
     Scrub.cfbDecryptFinalOut
-    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
+    (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _) cfbDecryptFinal_local
 
 /-- `vg_cast5_ofb`. -/
 theorem ofb :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ofb
-      (Spec.Cast5.ofbContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ofbApi)
+      (Spec.Cast5.ofbContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.ofbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.ofb
       verified := Proof.Cast5.ofb_keyed Proof.Cast5.Arm.ofb_framed }
     Scrub.ofbOut
-    (scrubSideF_of Scrub.ofb_code (by decide) _)
+    (scrubSideF_of Scrub.ofb_code (by decide) _) ofb_local
 
 /-- `vg_cast5_ofb_final`. -/
 theorem ofbFinal :
     VerifiedScrubbed target Impl.Cast5.Arm.Fn.ofbFinal
-      (Spec.Cast5.ofbFinalContract (abi.withConsts Impl.Cast5.ecbConsts) 336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cast5.ofbFinalApi)
+      (Spec.Cast5.ofbFinalContract (abi.withConsts Impl.Cast5.ecbConsts) (336 + 16)) 0 :=
+  framedAll (api := Spec.Cast5.ofbFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 328 1 Impl.Cast5.Arm.ofbFinal
       verified := Proof.Cast5.ofbFinal_keyed Proof.Cast5.Arm.ofbFinal_framed }
     Scrub.ofbFinalOut
-    (scrubSideF_of Scrub.ofbFinal_code (by decide) _)
+    (scrubSideF_of Scrub.ofbFinal_code (by decide) _) ofbFinal_local
 
 end VG.Proof.Cast5.Arm.Fn

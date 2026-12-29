@@ -7,8 +7,10 @@ public import VerifiedGarbage.Proof.AesGcm.Arm.CTCrypt
 public import VerifiedGarbage.Proof.AesGcm.Arm.DirectGather.Verified
 public import VerifiedGarbage.Proof.AesGcm.Arm.Frame
 public import VerifiedGarbage.Proof.AesGcm.Arm.Verified
+public import VerifiedGarbage.Proof.AesGcm.Local
 public import VerifiedGarbage.Proof.AesGcm.RoundsTo
 public import VerifiedGarbage.Proof.Framework.Arm.Contract
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -35,6 +37,7 @@ meta import VerifiedGarbage.Proof.AesGcm.Arm.Frame
 meta import VerifiedGarbage.Proof.AesGcm.RoundsTo
 meta import VerifiedGarbage.Proof.AesGcm.Scratch
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.RelCT
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Lit
@@ -830,70 +833,71 @@ namespace VG.Proof.AesGcm.Arm.Fn
 
 open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.AesGcm.Arm VG.Impl.AesGcm.Arm
 open VG.Proof.AesGcm (agree_of bytesAt_congr streamRepr_congr)
+open VG.Arm.Rec
 
 /-- `vg_aes_gcm_init`. -/
-theorem init : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.init (Spec.Gcm.initContract abi 2576) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.initApi)
+theorem init : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.init (Spec.Gcm.initContract abi (2576 + 8)) 0 :=
+  framedAll (api := Spec.Gcm.initApi)
     { code := Impl.StackScratch.Arm.withRegScratch 2560 .r3 Impl.AesGcm.Arm.init
       verified := (Verified.stack_le (by decide) init_framed Scrub.initSat :
         Verified Arm.target _ (Spec.Gcm.initContract Arm.abi 2576)) }
-    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _)
+    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2576 _) (AesGcm.init_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_init`. -/
-theorem streamInit [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamInit (Spec.Gcm.streamInitContract abi 2592) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamInitApi)
+theorem streamInit [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamInit (Spec.Gcm.streamInitContract abi (2592 + 8)) 0 :=
+  framedAll (api := Spec.Gcm.streamInitApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2576 0 Impl.AesGcm.Arm.streamInit
       verified := (Verified.stack_le (by decide) streamInit_framed Scrub.streamInitSat :
         Verified Arm.target _ (Spec.Gcm.streamInitContract Arm.abi 2592)) }
-    (Scrub.streamInitOut _) (scrubSideF_of Scrub.streamInit_code Scrub.frameOk_2592 _)
+    (Scrub.streamInitOut _) (scrubSideF_of Scrub.streamInit_code Scrub.frameOk_2592 _) (AesGcm.streamInit_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_aad`. -/
-theorem streamAad [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamAad (Spec.Gcm.streamAadContract abi 2592) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamAadApi)
+theorem streamAad [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamAad (Spec.Gcm.streamAadContract abi (2592 + 16)) 0 :=
+  framedAll (api := Spec.Gcm.streamAadApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2576 2 Impl.AesGcm.Arm.streamAad
       verified := (Verified.stack_le (by decide) streamAad_framed Scrub.streamAadSat :
         Verified Arm.target _ (Spec.Gcm.streamAadContract Arm.abi 2592)) }
-    (Scrub.streamAadOut _) (scrubSideF_of Scrub.streamAad_code Scrub.frameOk_2592 _)
+    (Scrub.streamAadOut _) (scrubSideF_of Scrub.streamAad_code Scrub.frameOk_2592 _) (AesGcm.streamAad_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_encrypt`. -/
-theorem streamEncrypt [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamEncrypt (Spec.Gcm.streamEncryptContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamEncryptApi)
+theorem streamEncrypt [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamEncrypt (Spec.Gcm.streamEncryptContract abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Gcm.streamEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.streamEncrypt
       verified := Proof.AesGcm.streamEncrypt_keyed (Verified.stack_le (by decide) streamEncrypt_framed
         Scrub.streamEncryptSat : Verified Arm.target _ (Proof.AesGcm.streamEncryptRoundsContract Arm.abi 2608)) }
-    (Scrub.streamEncryptOut _) (scrubSideF_of Scrub.streamEncrypt_code Scrub.frameOk_2608 _)
+    (Scrub.streamEncryptOut _) (scrubSideF_of Scrub.streamEncrypt_code Scrub.frameOk_2608 _) (AesGcm.streamEncrypt_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_decrypt`. -/
-theorem streamDecrypt [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamDecrypt (Spec.Gcm.streamDecryptContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamDecryptApi)
+theorem streamDecrypt [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamDecrypt (Spec.Gcm.streamDecryptContract abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Gcm.streamDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.streamDecrypt
       verified := Proof.AesGcm.streamDecrypt_keyed (Verified.stack_le (by decide) streamDecrypt_framed
         Scrub.streamDecryptSat : Verified Arm.target _ (Proof.AesGcm.streamDecryptRoundsContract Arm.abi 2608)) }
-    (Scrub.streamDecryptOut _) (scrubSideF_of Scrub.streamDecrypt_code Scrub.frameOk_2608 _)
+    (Scrub.streamDecryptOut _) (scrubSideF_of Scrub.streamDecrypt_code Scrub.frameOk_2608 _) (AesGcm.streamDecrypt_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_finish`. -/
-theorem streamFinish [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamFinish (Spec.Gcm.streamFinishContract abi 2608) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamFinishApi)
+theorem streamFinish [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamFinish (Spec.Gcm.streamFinishContract abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Gcm.streamFinishApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 5 Impl.AesGcm.Arm.streamFinish
       verified := Proof.AesGcm.streamFinish_keyed (Verified.stack_le (by decide) streamFinish_framed
         Scrub.streamFinishSat : Verified Arm.target _ (Proof.AesGcm.streamFinishRoundsContract Arm.abi 2608)) }
-    (Scrub.streamFinishOut _) (scrubSideF_of Scrub.streamFinish_code Scrub.frameOk_2608 _)
+    (Scrub.streamFinishOut _) (scrubSideF_of Scrub.streamFinish_code Scrub.frameOk_2608 _) (AesGcm.streamFinish_local Arm.abi)
 
 /-- `vg_aes_gcm_stream_verify`. -/
-theorem streamVerify [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamVerify (Spec.Gcm.streamVerifyContract abi 2608) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamVerifyApi)
+theorem streamVerify [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.streamVerify (Spec.Gcm.streamVerifyContract abi (2608 + 32)) 32 :=
+  framedAll (api := Spec.Gcm.streamVerifyApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.streamVerify
       verified := Proof.AesGcm.streamVerify_keyed (Verified.stack_le (by decide) streamVerify_framed
         Scrub.streamVerifySat : Verified Arm.target _ (Proof.AesGcm.streamVerifyRoundsContract Arm.abi 2608)) }
-    (Scrub.streamVerifyOut _) (scrubSideF_of Scrub.streamVerify_code Scrub.frameOk_2608 _)
+    (Scrub.streamVerifyOut _) (scrubSideF_of Scrub.streamVerify_code Scrub.frameOk_2608 _) (AesGcm.streamVerify_local Arm.abi)
 
 /-- `vg_aes_gcm_open`. -/
-theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.«open» (Spec.Gcm.openContract abi 2608) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.openApi)
+theorem «open» [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.«open» (Spec.Gcm.openContract abi (2608 + 32)) 32 :=
+  framedAll (api := Spec.Gcm.openApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.«open»
       verified := Proof.AesGcm.open_keyed (Verified.stack_le (by decide) open_framed
         Scrub.openSat : Verified Arm.target _ (Proof.AesGcm.openRoundsContract Arm.abi 2608)) }
-    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _)
+    (Scrub.openOut _) (scrubSideF_of Scrub.open_code Scrub.frameOk_2608 _) (AesGcm.open_local Arm.abi)
 
 /-- `vg_aes_gcm_seal_gather`. -/
 theorem sealGather [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.sealGather (Spec.Gcm.sealGatherContract abi 2640) 0 :=
@@ -903,11 +907,11 @@ theorem sealGather [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.Ae
     (Scrub.sealGatherOut _) (scrubSideF_of Scrub.sealGather_code Scrub.frameOk_2640 _)
 
 /-- `vg_aes_gcm_open_to`. -/
-theorem openTo [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.openTo (Spec.Gcm.openToContract abi 2624) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.openToApi)
+theorem openTo [VG.Proof.Gcm.Arm.GhashLaw] : VerifiedScrubbed target Impl.AesGcm.Arm.Fn.openTo (Spec.Gcm.openToContract abi (2624 + 40)) 32 :=
+  framedAll (api := Spec.Gcm.openToApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2608 8 Impl.AesGcm.Arm.openTo
       verified := Proof.AesGcm.openTo_keyed (Verified.stack_le (by decide) openTo_framed
         Scrub.openToSat : Verified Arm.target _ (Proof.AesGcm.openToRoundsContract Arm.abi 2624)) }
-    (Scrub.openToOut _) (scrubSideF_of Scrub.openTo_code Scrub.frameOk_2624 _)
+    (Scrub.openToOut _) (scrubSideF_of Scrub.openTo_code Scrub.frameOk_2624 _) (AesGcm.openTo_local Arm.abi)
 
 end VG.Proof.AesGcm.Arm.Fn

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Hkdf.Arm.Fn
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.Scrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -10,12 +11,14 @@ public import VerifiedGarbage.Proof.Hkdf.Arm.Expand
 public import VerifiedGarbage.Proof.Hkdf.Arm.Extract
 public import VerifiedGarbage.Proof.Hkdf.Arm.Key
 public import VerifiedGarbage.Proof.Hkdf.Common
+public import VerifiedGarbage.Proof.Hkdf.Local
 public import VerifiedGarbage.Proof.Rsa.Arm.ScrubTab
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Sha256.Stream
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Sig
 
 /-!
@@ -161,8 +164,8 @@ theorem put2w_1 (m : Mem) (w₀ w₁ : BitVec 32) :
 /-! ## `vg_hkdf_key` -/
 
 /-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specKey (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.keyContract (Arm.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) kStack
+abbrev specKey (vs : List HVar) (W : Nat := kStack) : Contract isa :=
+  Spec.Hkdf.keyContract (Arm.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def KeyW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -250,34 +253,37 @@ def keyG : Reg → BitVec 32
 def keySat (vs : List HVar) (w : HVar) : State :=
   satS vs w keyG (fun _ => 0) [⟨0x1000, 32⟩, ⟨0x300000, 24⟩] [⟨0x2000, 384⟩]
 
-theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
+theorem key_sat (hO : OK vs) (hS : Streams vs) {W : Nat} (hW : W = kStack ∨ W = kStack + 8) :
+    ∃ s, (specKey vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   refine ⟨keySat vs w, ?_⟩
   have hG := satS_hash vs w keyG (fun _ => 0) [⟨0x1000, 32⟩, ⟨0x300000, 24⟩] [⟨0x2000, 384⟩]
   have hh := satS_held vs w keyG (fun _ => 0) [⟨0x1000, 32⟩, ⟨0x300000, 24⟩] [⟨0x2000, 384⟩]
-  sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, kStack, kFr, String.reduceEq,
-    Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, tableRegion_eq, names_eq]
-  have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
-  simp only [keySat, satS, keyG, hA] at hG hh ⊢
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | exact Region.disjoint_of_sep (by
-        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
-    | bv_omega
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       rw [hS w hv]; rfl)
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, kStack, kFr, String.reduceEq,
+      Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, tableRegion_eq, names_eq]
+    have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
+    simp only [keySat, satS, keyG, hA] at hG hh ⊢
+    sig_and_intros
+    all_goals first
+      | decide
+      | rfl
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | exact Region.disjoint_of_sep (by
+          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+      | bv_omega
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         rw [hS w hv]; rfl)
 
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) : Verified Arm.target (key (fnsOf vs)) (specKey vs) :=
-  Verified.of_correct (fun _ h => keyT_ok hO hS h) (keyT_ct hO) (key_implies hO (key_sat hO hS))
+  Verified.of_correct (fun _ h => keyT_ok hO hS h) (keyT_ct hO) (key_implies hO (key_sat hO hS (.inl rfl)))
 
 end
 
@@ -286,8 +292,8 @@ end
 open Extract (extractR xStack xp_of)
 
 /-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specExtract (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.extractContract (Arm.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) xStack
+abbrev specExtract (vs : List HVar) (W : Nat := xStack) : Contract isa :=
+  Spec.Hkdf.extractContract (Arm.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def ExtractW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -389,7 +395,8 @@ def extractSat (vs : List HVar) (w : HVar) : State :=
   satS vs w extractG (put3w (fun _ => 0) 0x3000 (BitVec.ofNat 32 w.F.H.D) 0x300000)
     [⟨0x1000, 16⟩, ⟨0x2000, 16⟩, ⟨0x300000, 24⟩, ⟨0x9000, 12⟩] [⟨0x3000, w.F.H.D⟩]
 
-theorem extract_sat (hO : OK vs) : ∃ s, (specExtract vs).pre s := by
+theorem extract_sat (hO : OK vs) {W : Nat} (hW : W = xStack ∨ W = xStack + 24) :
+    ∃ s, (specExtract vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD := Expand.D_le w
   refine ⟨extractSat vs w, ?_⟩
@@ -408,32 +415,34 @@ theorem extract_sat (hO : OK vs) : ∃ s, (specExtract vs).pre s := by
   have hsy : (extractSat vs w).syms = symT vs := rfl
   have hm : (extractSat vs w).mem = tabMem vs w (put3w (fun _ => 0) 0x3000 (BitVec.ofNat 32 w.F.H.D) 0x300000) :=
     rfl
-  sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, xStack, String.reduceEq,
-    Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, tableRegion_eq, names_eq, argAddr0, a0, a1, a2, hsp, hsy]
-  have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
-  simp only [extractSat, satS, extractG, hA] at hG hh a0 a1 a2 ⊢
-  simp only [a0, a1, a2, hDn]
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | exact Region.disjoint_of_sep (by
-        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSetWidth,
-          BitVec.reduceSub, BitVec.reduceToNat]
-        omega_using [hD])
-    | bv_omega
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       exact ⟨w.glen.symm, by rw [w.hmac]; rfl⟩)
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, xStack, String.reduceEq,
+      Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, tableRegion_eq, names_eq, argAddr0, a0, a1, a2, hsp, hsy]
+    have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
+    simp only [extractSat, satS, extractG, hA] at hG hh a0 a1 a2 ⊢
+    simp only [a0, a1, a2, hDn]
+    sig_and_intros
+    all_goals first
+      | decide
+      | rfl
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | exact Region.disjoint_of_sep (by
+          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSetWidth,
+            BitVec.reduceSub, BitVec.reduceToNat]
+          omega_using [hD])
+      | bv_omega
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         exact ⟨w.glen.symm, by rw [w.hmac]; rfl⟩)
 
 /-- `vg_hkdf_extract`, with the tables of `vs`, meets `Spec.Hkdf.extractContract`. -/
 theorem extract_spec (hO : OK vs) : Verified Arm.target (extract (fnsOf vs)) (specExtract vs) :=
-  Verified.of_correct (fun _ h => extractT_ok hO h) (extractT_ct hO) (extract_implies hO (extract_sat hO))
+  Verified.of_correct (fun _ h => extractT_ok hO h) (extractT_ct hO) (extract_implies hO (extract_sat hO (.inl rfl)))
 
 end
 
@@ -442,8 +451,8 @@ end
 open Expand (expandR eStack ep_of)
 
 /-- The contract on the arguments, with the tables of `vs`. -/
-abbrev specExpand (vs : List HVar) : Contract isa :=
-  Spec.Hkdf.expandContract (Arm.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) eStack
+abbrev specExpand (vs : List HVar) (W : Nat := eStack) : Contract isa :=
+  Spec.Hkdf.expandContract (Arm.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) W
 
 /-- The contract with the table of `w`, and its index. -/
 def ExpandW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -542,7 +551,8 @@ def expandSat (vs : List HVar) (w : HVar) : State :=
   satS vs w expandG (put2w (fun _ => 0) 16 0x300000)
     [⟨0x1000, 384⟩, ⟨0x2000, 16⟩, ⟨0x300000, 24⟩, ⟨0x9000, 8⟩] [⟨0x3000, 16⟩]
 
-theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+theorem expand_sat (hO : OK vs) {W : Nat} (hW : W = eStack ∨ W = eStack + 16) :
+    ∃ s, (specExpand vs W).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD0 := w.ok.hH.hD0
   refine ⟨expandSat vs w, ?_⟩
@@ -556,34 +566,36 @@ theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
     rw [expandSat, satS_arg _ _ _ _ _ _ (by decide), put2w_1]
   have hsp : (expandSat vs w).sp = 0x9000 := rfl
   have hsy : (expandSat vs w).syms = symT vs := rfl
-  sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
-    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
-    Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, eStack, String.reduceEq,
-    Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
-    List.append_nil, tableRegion_eq, names_eq, argAddr0, a0, a1, hsp, hsy]
-  have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
-  simp only [expandSat, satS, expandG, hA] at hG hh a0 a1 ⊢
-  simp only [a0, a1]
-  sig_and_intros
-  all_goals first
-    | decide
-    | rfl
-    | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
-    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
-    | exact Region.disjoint_of_sep (by
-        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSetWidth,
-          BitVec.reduceSub, BitVec.reduceToNat]
-        omega_using [])
-    | bv_omega
-    | (intro H hH
-       obtain rfl := Option.some.inj (hH.symm.trans hG)
-       have h16 : (16 : BitVec 32).toNat = 16 := rfl
-       rw [h16, w.glen]
-       omega_using [hD0])
+  rcases hW with rfl | rfl
+  all_goals
+    sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
+      Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+      Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val, stackBelow, eStack, String.reduceEq,
+      Option.map_some, List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left',
+      List.append_nil, tableRegion_eq, names_eq, argAddr0, a0, a1, hsp, hsy]
+    have hA : State.addr (0x9000 : BitVec 32) = 0x9000 := by decide
+    simp only [expandSat, satS, expandG, hA] at hG hh a0 a1 ⊢
+    simp only [a0, a1]
+    sig_and_intros
+    all_goals first
+      | decide
+      | rfl
+      | exact ⟨tableOf w, List.mem_map_of_mem hv, hh⟩
+      | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+      | exact Region.disjoint_of_sep (by
+          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, BitVec.reduceSetWidth,
+            BitVec.reduceSub, BitVec.reduceToNat]
+          omega_using [])
+      | bv_omega
+      | (intro H hH
+         obtain rfl := Option.some.inj (hH.symm.trans hG)
+         have h16 : (16 : BitVec 32).toNat = 16 := rfl
+         rw [h16, w.glen]
+         omega_using [hD0])
 
 /-- `vg_hkdf_expand`, with the tables of `vs`, meets `Spec.Hkdf.expandContract`. -/
 theorem expand_spec (hO : OK vs) (hS : Streams vs) : Verified Arm.target (expand (fnsOf vs)) (specExpand vs) :=
-  Verified.of_correct (fun _ h => expandT_ok hO hS h) (expandT_ct hO) (expand_implies hO (expand_sat hO))
+  Verified.of_correct (fun _ h => expandT_ok hO hS h) (expandT_ct hO) (expand_implies hO (expand_sat hO (.inl rfl)))
 
 end
 
@@ -744,32 +756,35 @@ theorem vars_streams : Streams vars := by
 with the tables of the registrations' variants: it meets its contract in
 constant time and returns without secret residue. -/
 theorem key_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.key (fnsOf vars)) (specKey vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.keyApi)
+    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.key (fnsOf vars)) (specKey vars (kStack + 8)) 0 :=
+  VG.Arm.Rec.framedAll (api := Spec.Hkdf.keyApi)
     { tables := [("hmac", tables vars)]
       code := key (fnsOf vars)
       verified := Proof.Hkdf.Arm.key_spec vars_ok vars_streams }
     (keyOut vars) (scrubSideF_ofT (key_okT (fnsOf_init vars)) (by decide))
+    (Proof.Hkdf.key_local _) (key_sat vars_ok vars_streams (.inr rfl))
 
 /-- `vg_hkdf_extract` as emitted, with the tables of the registrations'
 variants. -/
 theorem extract_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.extract (fnsOf vars)) (specExtract vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.extractApi)
+    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.extract (fnsOf vars)) (specExtract vars (Extract.xStack + 24)) 0 :=
+  VG.Arm.Rec.framedAll (api := Spec.Hkdf.extractApi)
     { tables := [("hmac", tables vars)]
       code := extract (fnsOf vars)
       verified := Proof.Hkdf.Arm.extract_spec vars_ok }
     (extractOut vars)
     (scrubSideF_ofT (extract_okT (fnsOf_init vars) (fnsOf_upd vars) (fnsOf_fin vars)) (by decide))
+    (Proof.Hkdf.extract_local _) (extract_sat vars_ok (.inr rfl))
 
 /-- `vg_hkdf_expand` as emitted, with the tables of the registrations'
 variants. -/
 theorem expand_scrubbedV :
-    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.expand (fnsOf vars)) (specExpand vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.expandApi)
+    VerifiedScrubbed target (Impl.Hkdf.Arm.Fn.expand (fnsOf vars)) (specExpand vars (Expand.eStack + 16)) 0 :=
+  VG.Arm.Rec.framedAll (api := Spec.Hkdf.expandApi)
     { tables := [("hmac", tables vars)]
       code := expand (fnsOf vars)
       verified := Proof.Hkdf.Arm.expand_spec vars_ok vars_streams }
     (expandOut vars) (scrubSideF_ofT (expand_okT (fnsOf_upd vars) (fnsOf_fin vars)) (by decide))
+    (Proof.Hkdf.expand_local _) (expand_sat vars_ok (.inr rfl))
 
 end VG.Proof.Hkdf.Arm.Scrub

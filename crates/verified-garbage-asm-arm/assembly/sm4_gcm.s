@@ -5,6 +5,8 @@
 // gives.
 
 vg_sm4_gcm_init:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #768
 	ldr r12, [sp]
 	mov r12, #0
@@ -75,10 +77,26 @@ vg_sm4_gcm_init:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_seal:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -641,10 +659,29 @@ vg_sm4_gcm_seal:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_open:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #24
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #32]
+	str lr, [r12, #0]
+	ldr lr, [sp, #36]
+	str lr, [r12, #4]
+	ldr lr, [sp, #40]
+	str lr, [r12, #8]
+	ldr lr, [sp, #44]
+	str lr, [r12, #12]
+	ldr lr, [sp, #48]
+	str lr, [r12, #16]
+	ldr lr, [sp, #28]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -1266,10 +1303,27 @@ vg_sm4_gcm_open:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #24
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -1529,10 +1583,27 @@ vg_sm4_gcm_stream_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -1792,10 +1863,25 @@ vg_sm4_gcm_stream_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_stream_finish:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #20]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -1949,10 +2035,27 @@ vg_sm4_gcm_stream_finish:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_sm4_gcm_stream_verify:
+	push {r11, lr}
+	add r11, sp, #0
+	sub sp, sp, #16
+	ldr r12, [sp]
+	mov r12, #0
+	add r12, sp, #0
+	ldr lr, [sp, #24]
+	str lr, [r12, #0]
+	ldr lr, [sp, #28]
+	str lr, [r12, #4]
+	ldr lr, [sp, #32]
+	str lr, [r12, #8]
+	ldr lr, [sp, #36]
+	str lr, [r12, #12]
+	ldr lr, [sp, #20]
 	sub sp, sp, #800
 	ldr r12, [sp]
 	mov r12, #0
@@ -2161,5 +2264,7 @@ vg_sm4_gcm_stream_verify:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	add sp, sp, #16
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

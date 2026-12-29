@@ -1,19 +1,22 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
 public import VerifiedGarbage.Proof.Scrypt.Arm.Whole.Verified
-import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.Scrypt.Local
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OmegaLit
 import VerifiedGarbage.Proof.Scrypt.Arm.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
-meta import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
-meta import VerifiedGarbage.Proof.Scrypt.Arm.Whole.Verified
-meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.AddrArith
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.OmegaLit
+meta import VerifiedGarbage.Proof.Hmac.Stream.Arm.CodeOk
 meta import VerifiedGarbage.Proof.Scrypt.Arm.Lit
+meta import VerifiedGarbage.Proof.Scrypt.Arm.Whole.Verified
 
 /-!
 # scrypt on ARMv7, as emitted
@@ -83,13 +86,15 @@ end VG.Proof.Scrypt.Arm.Scrub
 
 namespace VG.Proof.Scrypt.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Proof.Scrypt.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Proof.Scrypt.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_scrypt`. -/
-theorem scrypt : VerifiedScrubbed target Impl.Scrypt.Arm.Fn.scrypt (Spec.Scrypt.scryptContract abi 40) 0 :=
-  verifiedScrubbedAll (api := Spec.Scrypt.scryptApi)
+theorem scrypt : VerifiedScrubbed target Impl.Scrypt.Arm.Fn.scrypt (Spec.Scrypt.scryptContract abi (40 + 48)) 0 :=
+  framedAll (api := Spec.Scrypt.scryptApi)
     { code := Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" Whole.pbkC
       verified := Whole.scrypt_verified }
-    (scryptOut _) (scrubSideF_of ⟨scrypt_armStack, scrypt_noIcall⟩ frameOk_40 _)
+    (scryptOut _) (scrubSideF_of ⟨scrypt_armStack, scrypt_noIcall⟩ frameOk_40 _) (Proof.Scrypt.scrypt_local abi)
+    (by arm_frame_sat [0, 0, 0, 0, 1, 0, 1, 0, 2, 0, 17, 0, 1]
+      using ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩)
 
 end VG.Proof.Scrypt.Arm.Fn

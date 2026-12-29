@@ -1,8 +1,9 @@
 module
 
-public import VerifiedGarbage.Impl.Scrypt.Arm.RoMix
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Hmac.Stream.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Scrypt.Arm.RoMix
 
 /-!
 # scrypt: 32-bit ARM implementation
@@ -35,6 +36,8 @@ its frame; ROMix uses no stack.
 
 Only the pointers and the lengths affect timing: the only branch is on the
 blocks left, and every address is a pointer argument plus a constant.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -120,7 +123,7 @@ bytes of stack its contract reserves zeroed (16 for PBKDF2's stack arguments
 and its 24, and 8 for ROMix's), and the registers a callee may change set to
 constants. It returns no value. -/
 def scrypt : Prog isa :=
-  VG.Impl.Scrub.Arm.scrubAll 0 40
-    (VG.Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" VG.Impl.Hmac.Stream.Arm.sha256F.pbkdf2)
+  Impl.Frame.Arm.framed 9 (VG.Impl.Scrub.Arm.scrubAll 0 40
+    (VG.Impl.Scrypt.Arm.scrypt "vg_pbkdf2_hmac_sha256_scratch" VG.Impl.Hmac.Stream.Arm.sha256F.pbkdf2))
 
 end VG.Impl.Scrypt.Arm.Fn

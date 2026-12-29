@@ -5,6 +5,8 @@
 // gives.
 
 vg_seed_expand_key:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #752
 	ldr r12, [sp]
 	mov r12, #0
@@ -408,10 +410,13 @@ vg_seed_expand_key:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_seed_ecb_encrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	bl {vg_seed_ecb_encrypt_core}
@@ -448,10 +453,13 @@ vg_seed_ecb_encrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_seed_ecb_decrypt:
+	push {r11, lr}
+	add r11, sp, #0
 	push {r4, lr}
 	mov r4, lr
 	bl {vg_seed_ecb_decrypt_core}
@@ -488,5 +496,6 @@ vg_seed_ecb_decrypt:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

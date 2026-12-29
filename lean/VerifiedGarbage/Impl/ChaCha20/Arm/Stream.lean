@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.ChaCha20.Arm.Xor
 public import VerifiedGarbage.Impl.Scrub.Arm
 
@@ -164,6 +165,6 @@ def init : Prog isa := scrub 0 Stream.init
 def setNonce : Prog isa := scrub 0 Stream.setNonce
 
 /-- `vg_chacha20_apply`, as `init`, but its result. -/
-def apply : Prog isa := scrub 32 Stream.apply
+def apply : Prog isa := Impl.Frame.Arm.framed 0 (scrub 32 Stream.apply)
 
 end VG.Impl.ChaCha20.Arm.Fn

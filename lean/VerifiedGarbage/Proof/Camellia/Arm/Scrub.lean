@@ -11,8 +11,10 @@ public import VerifiedGarbage.Proof.Camellia.Arm.Verified
 public import VerifiedGarbage.Proof.Camellia.CbcScratch
 public import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 public import VerifiedGarbage.Proof.Camellia.ScrubLocal
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Modes.Arm.Cbc
 public import VerifiedGarbage.Proof.Modes.Arm.ScrubCode
@@ -21,9 +23,9 @@ public import VerifiedGarbage.Proof.Modes.Arm.WideModes
 public import VerifiedGarbage.Proof.Modes.Arm.Wrap
 import VerifiedGarbage.Proof.Camellia.Arm.Lit
 import VerifiedGarbage.Proof.Camellia.Scratch
+import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Arm.StackScratch
-import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
@@ -42,13 +44,15 @@ meta import VerifiedGarbage.Proof.Camellia.CbcScratch
 meta import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 meta import VerifiedGarbage.Proof.Camellia.Scratch
 meta import VerifiedGarbage.Proof.Camellia.ScrubLocal
+meta import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.Lit
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.StackScratch
-meta import VerifiedGarbage.Proof.Framework.Arm.CallFwd
 meta import VerifiedGarbage.Proof.Framework.Contract
+meta import VerifiedGarbage.Proof.Framework.EntryLocal
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -772,109 +776,180 @@ theorem ctrFwd_verified :
 
 end VG.Proof.Camellia.Arm.Scrub
 
+/-! ## The memory the contracts read
+
+Each contract reads only the memory that its signature lists, so it survives moving the arguments into a frame
+(`Proof/Framework/Arm/FramedScrub.lean`). -/
+
+namespace VG.Proof.Camellia.Arm
+
+open VG.Proof VG.Spec.Camellia
+
+/-- `arm_entry_local`, for a schedule whose length is that of its rounds. -/
+macro "camellia_local " sig:ident : tactic => `(tactic|
+  entry_local [$sig] <;>
+    (simp only [scheduleLength, rounds, IntTy.bits, Arm.abi, BitVec.toNat_setWidth] at *
+     first | omega | (split at * <;> omega)))
+
+theorem cbcEncryptChained_local :
+    LocalContract Arm.abi Spec.Camellia.cbcChainedSig fun n => Spec.Camellia.cbcEncryptChainedContract Arm.abi n := by
+  camellia_local Spec.Camellia.cbcChainedSig
+
+theorem ofb_local :
+    LocalContract Arm.abi Spec.Camellia.ofbSig fun n => Spec.Camellia.ofbContract Arm.abi n := by
+  camellia_local Spec.Camellia.ofbSig
+
+theorem ofbFinal_local :
+    LocalContract Arm.abi Spec.Camellia.ofbFinalSig fun n => Spec.Camellia.ofbFinalContract Arm.abi n := by
+  camellia_local Spec.Camellia.ofbFinalSig
+
+theorem cfbEncrypt_local :
+    LocalContract Arm.abi Spec.Camellia.cfbSig fun n => Spec.Camellia.cfbEncryptContract Arm.abi n := by
+  camellia_local Spec.Camellia.cfbSig
+
+theorem cfbEncryptFinal_local :
+    LocalContract Arm.abi Spec.Camellia.cfbFinalSig fun n => Spec.Camellia.cfbEncryptFinalContract Arm.abi n := by
+  camellia_local Spec.Camellia.cfbFinalSig
+
+theorem cfbDecryptFinal_local :
+    LocalContract Arm.abi Spec.Camellia.cfbFinalSig fun n => Spec.Camellia.cfbDecryptFinalContract Arm.abi n := by
+  camellia_local Spec.Camellia.cfbFinalSig
+
+theorem expandKey_local :
+    LocalContract Arm.abi Spec.Camellia.expandKeySig fun n => Spec.Camellia.expandKeyContract Arm.abi n := by
+  camellia_local Spec.Camellia.expandKeySig
+
+theorem ecb_local {direction : Direction} :
+    LocalContract Arm.abi Spec.Camellia.ecbSig fun n => Spec.Camellia.ecbContract Arm.abi direction n := by
+  camellia_local Spec.Camellia.ecbSig
+
+theorem cbcDecryptChained_local :
+    LocalContract Arm.abi Spec.Camellia.cbcChainedSig fun n => Spec.Camellia.cbcDecryptChainedContract Arm.abi n := by
+  camellia_local Spec.Camellia.cbcChainedSig
+
+theorem cfbDecrypt_local :
+    LocalContract Arm.abi Spec.Camellia.cfbSig fun n => Spec.Camellia.cfbDecryptContract Arm.abi n := by
+  camellia_local Spec.Camellia.cfbSig
+
+theorem ctr_local :
+    LocalContract Arm.abi Spec.Camellia.ctrSig fun n => Spec.Camellia.ctrContract Arm.abi n := by
+  camellia_local Spec.Camellia.ctrSig
+
+theorem ctrFinal_local :
+    LocalContract Arm.abi Spec.Camellia.ctrFinalSig fun n => Spec.Camellia.ctrFinalContract Arm.abi n := by
+  camellia_local Spec.Camellia.ctrFinalSig
+
+theorem ctrSk_local :
+    LocalContract Arm.abi Spec.Camellia.ctrSig fun n => Proof.Camellia.ctrContractSk Arm.abi n :=
+  ⟨_, _, _, _, fun _ => rfl, ⟨fun vs m₁ m₂ hl hb h => Proof.Camellia.ctrPre_local _ vs m₁ m₂ hl hb.1 h,
+    fun vs m₁ m₂ m' r hl hb _ _ h => Proof.Camellia.ctrPost_local _ vs m₁ m₂ m' r hl hb.1 h,
+    fun vs m m₁ m₂ r hl hb _ hp => Proof.Camellia.ctrPostOut_local _ vs m m₁ m₂ r hl hb hp, fun _ h => nomatch h⟩⟩
+
+end VG.Proof.Camellia.Arm
+
 namespace VG.Proof.Camellia.Arm.Fn
 
-open VG VG.Spec.Camellia VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Modes.Arm
+open VG VG.Spec.Camellia VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Proof.Modes.Arm VG.Arm.Rec
 open VG.Proof.Camellia.ScrubLocal
 
 /-- `vg_camellia_expand_key`. -/
 theorem expandKey :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.expandKey (expandKeyContract Arm.abi 2720) 0 :=
-  verifiedScrubbedAll (api := expandKeyApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.expandKey (expandKeyContract Arm.abi (2720 + 8)) 0 :=
+  framedAll (api := expandKeyApi)
     { code := Impl.StackScratch.Arm.withRegScratch 2720 .r3 Impl.Camellia.Arm.expandKey
       verified := Proof.Camellia.Arm.expandKey_framed }
-    (Scrub.expandKeyOut _) (scrubSideF_of Scrub.expandKey_code (by decide) _)
+    (Scrub.expandKeyOut _) (scrubSideF_of Scrub.expandKey_code (by decide) _) expandKey_local
 
 /-- `vg_camellia_ecb_encrypt`. -/
 theorem ecbEncrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.ecbEncrypt (ecbContract Arm.abi .encrypt 2832) 0 :=
-  verifiedScrubbedAll (api := ecbEncryptApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.ecbEncrypt (ecbContract Arm.abi .encrypt (2832 + 8)) 0 :=
+  framedAll (api := ecbEncryptApi)
     { code := (Impl.Camellia.Arm.ecbCore .encrypt).wrap
       verified := Scrub.ecbWrap_verified .encrypt }
-    (Scrub.ecbOut .encrypt _) (scrubSideF_of (Scrub.ecbWrap_code .encrypt) (by decide) _)
+    (Scrub.ecbOut .encrypt _) (scrubSideF_of (Scrub.ecbWrap_code .encrypt) (by decide) _) (ecb_local (direction := .encrypt))
 
 /-- `vg_camellia_ecb_decrypt`. -/
 theorem ecbDecrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.ecbDecrypt (ecbContract Arm.abi .decrypt 2832) 0 :=
-  verifiedScrubbedAll (api := ecbDecryptApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.ecbDecrypt (ecbContract Arm.abi .decrypt (2832 + 8)) 0 :=
+  framedAll (api := ecbDecryptApi)
     { code := (Impl.Camellia.Arm.ecbCore .decrypt).wrap
       verified := Scrub.ecbWrap_verified .decrypt }
-    (Scrub.ecbOut .decrypt _) (scrubSideF_of (Scrub.ecbWrap_code .decrypt) (by decide) _)
+    (Scrub.ecbOut .decrypt _) (scrubSideF_of (Scrub.ecbWrap_code .decrypt) (by decide) _) (ecb_local (direction := .decrypt))
 
 /-- `vg_camellia_cbc_encrypt_chained`. -/
 theorem cbcEncrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cbcEncrypt (cbcEncryptChainedContract Arm.abi 2832) 0 :=
-  verifiedScrubbedAll (api := cbcEncryptChainedApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cbcEncrypt (cbcEncryptChainedContract Arm.abi (2832 + 16)) 0 :=
+  framedAll (api := cbcEncryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cbcEncryptChained
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cbcEncryptChained_framed Scrub.cbcEncryptSat }
-    (Scrub.cbcEncryptOut _) (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _)
+    (Scrub.cbcEncryptOut _) (scrubSideF_of Scrub.cbcEncrypt_code (by decide) _) cbcEncryptChained_local
 
 /-- `vg_camellia_cbc_decrypt_chained`. -/
 theorem cbcDecrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cbcDecrypt (cbcDecryptChainedContract Arm.abi 3040) 0 :=
-  verifiedScrubbedAll (api := cbcDecryptChainedApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cbcDecrypt (cbcDecryptChainedContract Arm.abi (3040 + 16)) 0 :=
+  framedAll (api := cbcDecryptChainedApi)
     { code := Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cbcDecryptChained
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cbcDecryptChained_framed Scrub.cbcDecryptSat }
-    (Scrub.cbcDecryptOut _) (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _)
+    (Scrub.cbcDecryptOut _) (scrubSideF_of Scrub.cbcDecrypt_code (by decide) _) cbcDecryptChained_local
 
 /-- `vg_camellia_cfb128_encrypt`. -/
 theorem cfbEncrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi 2832) 0 :=
-  verifiedScrubbedAll (api := cfbEncryptApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbEncrypt (cfbEncryptContract Arm.abi (2832 + 16)) 0 :=
+  framedAll (api := cfbEncryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.cfbEncrypt
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cfbEncrypt_framed Scrub.cfbEncryptSat }
-    (Scrub.cfbEncryptOut _) (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _)
+    (Scrub.cfbEncryptOut _) (scrubSideF_of Scrub.cfbEncrypt_code (by decide) _) cfbEncrypt_local
 
 /-- `vg_camellia_cfb128_decrypt`. -/
 theorem cfbDecrypt :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi 3040) 0 :=
-  verifiedScrubbedAll (api := cfbDecryptApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbDecrypt (cfbDecryptContract Arm.abi (3040 + 16)) 0 :=
+  framedAll (api := cfbDecryptApi)
     { code := Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecrypt
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cfbDecrypt_framed Scrub.cfbDecryptSat }
-    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _)
+    (Scrub.cfbDecryptOut _) (scrubSideF_of Scrub.cfbDecrypt_code (by decide) _) cfbDecrypt_local
 
 /-- `vg_camellia_cfb128_encrypt_final`. -/
 theorem cfbEncryptFinal :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi 2912) 0 :=
-  verifiedScrubbedAll (api := cfbEncryptFinalApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbEncryptFinal (cfbEncryptFinalContract Arm.abi (2912 + 16)) 0 :=
+  framedAll (api := cfbEncryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbEncryptFinal
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cfbEncryptFinal_framed Scrub.cfbEncryptFinalSat }
-    (Scrub.cfbEncryptFinalOut _) (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _)
+    (Scrub.cfbEncryptFinalOut _) (scrubSideF_of Scrub.cfbEncryptFinal_code (by decide) _) cfbEncryptFinal_local
 
 /-- `vg_camellia_cfb128_decrypt_final`. -/
 theorem cfbDecryptFinal :
-    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi 2912) 0 :=
-  verifiedScrubbedAll (api := cfbDecryptFinalApi)
+    VerifiedScrubbed target Impl.Camellia.Arm.Fn.cfbDecryptFinal (cfbDecryptFinalContract Arm.abi (2912 + 16)) 0 :=
+  framedAll (api := cfbDecryptFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.cfbDecryptFinal
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.cfbDecryptFinal_framed Scrub.cfbDecryptFinalSat }
-    (Scrub.cfbDecryptFinalOut _) (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _)
+    (Scrub.cfbDecryptFinalOut _) (scrubSideF_of Scrub.cfbDecryptFinal_code (by decide) _) cfbDecryptFinal_local
 
 /-- `vg_camellia_ctr`. -/
-theorem ctr : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctr (ctrContract Arm.abi 3072) 0 :=
-  verifiedScrubbedAll (api := ctrApi)
+theorem ctr : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctr (ctrContract Arm.abi (3072 + 16)) 0 :=
+  framedAll (api := ctrApi)
     { code := Impl.CallFwd.Arm.callFwd 1 "vg_camellia_ctr_entry" Impl.Camellia.Arm.ctrFramed
       verified := Scrub.ctrFwd_verified }
-    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctrFwd_code (by decide) _)
+    (Scrub.ctrOut _) (scrubSideF_of Scrub.ctrFwd_code (by decide) _) ctr_local
 
 /-- `vg_camellia_ctr_final`. -/
-theorem ctrFinal : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctrFinal (ctrFinalContract Arm.abi 3120) 0 :=
-  verifiedScrubbedAll (api := ctrFinalApi)
+theorem ctrFinal : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ctrFinal (ctrFinalContract Arm.abi (3120 + 16)) 0 :=
+  framedAll (api := ctrFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 72 1 Impl.Camellia.Arm.ctrFinal
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.CtrFinal.ctrFinal_framed Scrub.ctrFinalSat }
-    (Scrub.ctrFinalOut _) (scrubSideF_of Scrub.ctrFinal_code (by decide) _)
+    (Scrub.ctrFinalOut _) (scrubSideF_of Scrub.ctrFinal_code (by decide) _) ctrFinal_local
 
 /-- `vg_camellia_ofb`. -/
-theorem ofb : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ofb (ofbContract Arm.abi 2832) 0 :=
-  verifiedScrubbedAll (api := ofbApi)
+theorem ofb : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ofb (ofbContract Arm.abi (2832 + 16)) 0 :=
+  framedAll (api := ofbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2816 1 Impl.Camellia.Arm.ofb
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.ofb_framed Scrub.ofbSat }
-    (Scrub.ofbOut _) (scrubSideF_of Scrub.ofb_code (by decide) _)
+    (Scrub.ofbOut _) (scrubSideF_of Scrub.ofb_code (by decide) _) ofb_local
 
 /-- `vg_camellia_ofb_final`. -/
-theorem ofbFinal : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi 2912) 0 :=
-  verifiedScrubbedAll (api := ofbFinalApi)
+theorem ofbFinal : VerifiedScrubbed target Impl.Camellia.Arm.Fn.ofbFinal (ofbFinalContract Arm.abi (2912 + 16)) 0 :=
+  framedAll (api := ofbFinalApi)
     { code := Impl.StackScratch.Arm.withStackScratch 88 1 Impl.Camellia.Arm.ofbFinal
       verified := Verified.stack_le (by decide) Proof.Camellia.Arm.ofbFinal_framed Scrub.ofbFinalSat }
-    (Scrub.ofbFinalOut _) (scrubSideF_of Scrub.ofbFinal_code (by decide) _)
+    (Scrub.ofbFinalOut _) (scrubSideF_of Scrub.ofbFinal_code (by decide) _) ofbFinal_local
 
 end VG.Proof.Camellia.Arm.Fn

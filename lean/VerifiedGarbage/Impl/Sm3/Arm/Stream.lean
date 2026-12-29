@@ -1,9 +1,10 @@
 module
 
-public import VerifiedGarbage.Impl.Sm3.Arm
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.MdStream.Arm
-public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
+public import VerifiedGarbage.Impl.Sm3.Arm
+public import VerifiedGarbage.Impl.StackScratch.Arm
 
 /-!
 # Streaming SM3: 32-bit ARM implementation
@@ -17,6 +18,8 @@ The streaming state (96 bytes at `state`) is the hash value followed by a
   (`vg_sm3_compress`) with `scratch[0..104)` as its scratch space, and saving
   our caller's `r4`–`r11` and `lr` after it. The length field is big-endian,
   and so are the words of the hash value.
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
@@ -65,9 +68,9 @@ def init : Prog isa := scrub 0 Stream.init
 
 /-- `vg_sm3_update`: `Stream.update`, its scratch space in a frame of 168
 bytes, which is then zeroed. -/
-def update : Prog isa := scrubAll 0 168 (Impl.StackScratch.Arm.withStackScratch 168 2 Stream.update)
+def update : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 168 (Impl.StackScratch.Arm.withStackScratch 168 2 Stream.update))
 
 /-- `vg_sm3_finalize`, as `update`. -/
-def finalize : Prog isa := scrubAll 0 168 (Impl.StackScratch.Arm.withStackScratch 168 1 Stream.finalize)
+def finalize : Prog isa := Impl.Frame.Arm.framed 1 (scrubAll 0 168 (Impl.StackScratch.Arm.withStackScratch 168 1 Stream.finalize))
 
 end VG.Impl.Sm3.Arm.Fn

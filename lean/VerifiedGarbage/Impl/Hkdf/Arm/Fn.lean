@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.Hkdf.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
 
@@ -9,7 +10,10 @@ Each function's code, which calls HMAC through its table (the functions `f`
 an indirect call of the table's may reach), then the instructions that zero
 the stack its contract reserves (its frame and the 32 bytes below it that
 the functions it calls use) and set the registers a callee may change and
-the flags to constants (`Impl.Scrub.Arm.scrubAll`). -/
+the flags to constants (`Impl.Scrub.Arm.scrubAll`).
+Each exported function that makes a call runs in a frame that holds its frame
+record and copies of its stack arguments (`Impl.Frame.Arm.framed`).
+-/
 
 @[expose] public section
 
@@ -20,12 +24,12 @@ open VG.Impl.Scrub.Arm (scrubAll)
 open VG.Impl.Ecdsa.Rfc6979.Arm (Fns)
 
 /-- `vg_hkdf_key` as emitted. -/
-def key (f : Fns) : Prog isa := scrubAll 0 (kFr + 32) (Impl.Hkdf.Arm.key f)
+def key (f : Fns) : Prog isa := Impl.Frame.Arm.framed 0 (scrubAll 0 (kFr + 32) (Impl.Hkdf.Arm.key f))
 
 /-- `vg_hkdf_extract` as emitted. -/
-def extract (f : Fns) : Prog isa := scrubAll 0 (xFr + 32) (Impl.Hkdf.Arm.extract f)
+def extract (f : Fns) : Prog isa := Impl.Frame.Arm.framed 3 (scrubAll 0 (xFr + 32) (Impl.Hkdf.Arm.extract f))
 
 /-- `vg_hkdf_expand` as emitted. -/
-def expand (f : Fns) : Prog isa := scrubAll 0 (eFr + 32) (Impl.Hkdf.Arm.expand f)
+def expand (f : Fns) : Prog isa := Impl.Frame.Arm.framed 2 (scrubAll 0 (eFr + 32) (Impl.Hkdf.Arm.expand f))
 
 end VG.Impl.Hkdf.Arm.Fn

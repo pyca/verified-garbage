@@ -239,7 +239,7 @@ theorem framedAll {api : Api} (r : Unscrubbed api target) {n : Nat} (hpost : Scr
     (hl : LocalContract A api.sig K) (hsat : ∃ s, (K N).pre s := by arm_frame_sat)
     (hA : A = (abi.withConsts r.consts).withTables api.sig r.tables := by rfl) (hK : r.contract = K n := by rfl) (hW : r.stack = n := by rfl)
     (hN : N = n + argDrop m := by decide) (hm : slotsOk api.sig m = true := by decide) (hM : argFrame m < 256 := by decide)
-    (hp : slotsPublic api.sig m = true := by decide) (ht : tablesFit api.sig.params r.tables = true := by decide)
+    (hp : slotsPublic api.sig m = true := by decide) (ht : tablesFit api.sig.params r.tables = true := by first | rfl | decide)
     (hb : api.sig.retBits target.abi.ptrBits = rb := by rfl) :
     VerifiedScrubbed target (framed m (scrubAll rb n r.code)) (K N) rb := by
   subst hA

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Sm3.Arm
 public import VerifiedGarbage.Impl.Sm3.Arm.Stream
 public import VerifiedGarbage.Impl.StackScratch.Arm
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Arm.Spill
 public import VerifiedGarbage.Proof.Framework.PowLit
@@ -10,6 +11,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.MdStream.Arm.Finalize
 public import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
 public import VerifiedGarbage.Proof.MdStream.Arm.Update
+public import VerifiedGarbage.Proof.Sm3.Local
 public import VerifiedGarbage.Proof.Sm3.Md
 public import VerifiedGarbage.Proof.Sm3.PostOut
 public import VerifiedGarbage.Proof.Sm3.Scratch
@@ -36,6 +38,7 @@ meta import VerifiedGarbage.Impl.Sm3.Arm
 meta import VerifiedGarbage.Impl.Sm3.Arm.Stream
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Framework.Arm.Exec
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Arm.RegUpd
 meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Arm.Spill
@@ -1397,7 +1400,7 @@ end VG.Proof.Sm3.Arm.Scrub
 
 namespace VG.Proof.Sm3.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub
+open VG VG.Arm VG.Arm.Scrub VG.Arm.Rec
 
 /-- `vg_sm3_init`. -/
 theorem init : VerifiedScrubbed target Impl.Sm3.Arm.Fn.init (Spec.Sm3.initContract abi) 0 :=
@@ -1405,19 +1408,19 @@ theorem init : VerifiedScrubbed target Impl.Sm3.Arm.Fn.init (Spec.Sm3.initContra
     { code := Impl.Sm3.Arm.Stream.init, verified := Proof.Sm3.Arm.Shared.init } rfl
 
 /-- `vg_sm3_update`. -/
-theorem update : VerifiedScrubbed target Impl.Sm3.Arm.Fn.update (Spec.Sm3.updateContract abi 168) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.updateApi)
+theorem update : VerifiedScrubbed target Impl.Sm3.Arm.Fn.update (Spec.Sm3.updateContract abi (168 + 16)) 0 :=
+  framedAll (api := Spec.Sm3.updateApi)
     { code := Impl.StackScratch.Arm.withStackScratch 168 2 Impl.Sm3.Arm.Stream.update
       verified := Proof.Sm3.Arm.Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.updatePost_out _))
-    (scrubSideF_of Scrub.update_ok Scrub.frameOk_168 _)
+    (scrubSideF_of Scrub.update_ok Scrub.frameOk_168 _) (Proof.Sm3.update_local abi)
 
 /-- `vg_sm3_finalize`. -/
-theorem finalize : VerifiedScrubbed target Impl.Sm3.Arm.Fn.finalize (Spec.Sm3.finalizeContract abi 168) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.finalizeApi)
+theorem finalize : VerifiedScrubbed target Impl.Sm3.Arm.Fn.finalize (Spec.Sm3.finalizeContract abi (168 + 16)) 0 :=
+  framedAll (api := Spec.Sm3.finalizeApi)
     { code := Impl.StackScratch.Arm.withStackScratch 168 1 Impl.Sm3.Arm.Stream.finalize
       verified := Proof.Sm3.Arm.Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.finalizePost_out _))
-    (scrubSideF_of Scrub.finalize_ok Scrub.frameOk_168 _)
+    (scrubSideF_of Scrub.finalize_ok Scrub.frameOk_168 _) (Proof.Sm3.finalize_local abi)
 
 end VG.Proof.Sm3.Arm.Fn

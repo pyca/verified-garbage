@@ -5,6 +5,8 @@
 // gives.
 
 vg_idea_cbc_encrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -107,10 +109,13 @@ vg_idea_cbc_encrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6
 
 vg_idea_cbc_decrypt_chained:
+	push {r11, lr}
+	add r11, sp, #0
 	sub sp, sp, #64
 	ldr r12, [sp]
 	mov r12, #0
@@ -217,5 +222,6 @@ vg_idea_cbc_decrypt_chained:
 	mov r3, #0
 	mov r12, #0
 	cmp r2, r2
+	ldr r11, [sp], #8
 	bx lr
 	.p2align 6

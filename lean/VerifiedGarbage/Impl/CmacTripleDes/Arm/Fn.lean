@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.Arm
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.Arm
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Impl.Scrub.Arm
@@ -16,21 +17,23 @@ zeroed, and the registers a callee may change set to constants.
 zeroes the next multiples of 8, 712 and 664. None returns a value.
 `Proof/CmacTripleDes/Arm/Scrub.lean` states that each returns without secret
 residue.
+Each runs in a frame that holds its frame record and copies of its stack
+arguments (`Impl.Frame.Arm.framed`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.CmacTripleDes.Arm.Fn
 
-open VG.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
+open VG.Arm VG.Impl.Frame.Arm VG.Impl.Scrub.Arm VG.Impl.StackScratch.Arm
 
 /-- `vg_cmac_triple_des_stream_init`. -/
-def streamInit : Prog isa := scrubAll 0 640 (withRegScratch 640 .r3 Impl.CmacTripleDes.Stream.Arm.streamInit)
+def streamInit : Prog isa := framed 0 (scrubAll 0 640 (withRegScratch 640 .r3 Impl.CmacTripleDes.Stream.Arm.streamInit))
 
 /-- `vg_cmac_triple_des_absorb`. -/
-def absorb : Prog isa := scrubAll 0 712 (withStackScratch 704 2 Impl.CmacTripleDes.Stream.Arm.absorb)
+def absorb : Prog isa := framed 2 (scrubAll 0 712 (withStackScratch 704 2 Impl.CmacTripleDes.Stream.Arm.absorb))
 
 /-- `vg_cmac_triple_des_finish`. -/
-def finish : Prog isa := scrubAll 0 664 (withStackScratch 656 1 Impl.CmacTripleDes.Stream.Arm.finish)
+def finish : Prog isa := framed 1 (scrubAll 0 664 (withStackScratch 656 1 Impl.CmacTripleDes.Stream.Arm.finish))
 
 end VG.Impl.CmacTripleDes.Arm.Fn

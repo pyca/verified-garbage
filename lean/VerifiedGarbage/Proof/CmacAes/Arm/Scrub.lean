@@ -1,19 +1,22 @@
 module
 
-public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 public import VerifiedGarbage.Impl.CmacAes.Arm.Fn
-public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.CmacAes.Stream.Arm.Frame
+public import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
+public import VerifiedGarbage.Proof.Framework.Registration
+public import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.CmacAes.Stream.Scratch
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
-meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Impl.CmacAes.Arm.Fn
-meta import VerifiedGarbage.Proof.Framework.Registration
 meta import VerifiedGarbage.Proof.CmacAes.Stream.Arm.Frame
 meta import VerifiedGarbage.Proof.CmacAes.Stream.Scratch
+meta import VerifiedGarbage.Proof.Framework.Arm.FramedScrub
+meta import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Framework.Lit
+meta import VerifiedGarbage.Proof.Framework.Registration
 
 /-!
 # Streaming AES-CMAC on ARMv7, without secret residue
@@ -84,27 +87,27 @@ end VG.Proof.CmacAes.Arm.Scrub
 
 namespace VG.Proof.CmacAes.Arm.Fn
 
-open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack
+open VG VG.Arm VG.Arm.Scrub VG.Arm.FrameStack VG.Arm.Rec
 
 /-- `vg_cmac_aes_init`. -/
-theorem init : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.init (Spec.Cmac.aesInitContract abi 2320) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesInitApi)
+theorem init : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.init (Spec.Cmac.aesInitContract abi (2320 + 8)) 0 :=
+  framedAll (api := Spec.Cmac.aesInitApi)
     { code := Impl.StackScratch.Arm.withRegScratch 2304 .r3 Impl.CmacAes.Stream.Arm.init
       verified := Scrub.init_framed2320 }
-    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2320 _)
+    (Scrub.initOut _) (scrubSideF_of Scrub.init_code Scrub.frameOk_2320 _) (Modes.cmacInit_local Arm.abi)
 
 /-- `vg_cmac_aes_absorb`. -/
-theorem absorb : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.absorb (Spec.Cmac.aesAbsorbContract abi 2336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi)
+theorem absorb : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.absorb (Spec.Cmac.aesAbsorbContract abi (2336 + 16)) 0 :=
+  framedAll (api := Spec.Cmac.aesAbsorbApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2320 2 Impl.CmacAes.Stream.Arm.absorb
       verified := Proof.CmacAes.Stream.Arm.absorb_framed }
-    (Scrub.absorbOut _) (scrubSideF_of Scrub.absorb_code Scrub.frameOk_2336 _)
+    (Scrub.absorbOut _) (scrubSideF_of Scrub.absorb_code Scrub.frameOk_2336 _) (Modes.cmacAbsorb_local Arm.abi)
 
 /-- `vg_cmac_aes_finish`. -/
-theorem finish : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.finish (Spec.Cmac.aesFinishContract abi 2336) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi)
+theorem finish : VerifiedScrubbed target Impl.CmacAes.Arm.Fn.finish (Spec.Cmac.aesFinishContract abi (2336 + 16)) 0 :=
+  framedAll (api := Spec.Cmac.aesFinishApi)
     { code := Impl.StackScratch.Arm.withStackScratch 2320 1 Impl.CmacAes.Stream.Arm.finish
       verified := Proof.CmacAes.Stream.Arm.finish_framed }
-    (Scrub.finishOut _) (scrubSideF_of Scrub.finish_code Scrub.frameOk_2336 _)
+    (Scrub.finishOut _) (scrubSideF_of Scrub.finish_code Scrub.frameOk_2336 _) (Modes.cmacFinish_local Arm.abi)
 
 end VG.Proof.CmacAes.Arm.Fn
