@@ -29,7 +29,7 @@ plus a constant.
 namespace VG.Impl.MlDsa.X86_64.Deterministic
 
 open VG.X86_64
-open VG.Impl.Scrub.X86_64 (VecLevel scrubAll loopMin loopMinCold)
+open VG.Impl.Scrub.X86_64 (VecLevel scrubAllShared)
 
 /-- `[rsp + d]`. -/
 def stk (d : Nat) : MemOp := { base := .rsp, disp := d }
@@ -44,15 +44,6 @@ function: this function's, `rnd` 32 zero bytes. -/
 def wrap (name : String) (body : Prog isa) : Prog isa :=
   .frame (.subRsp 24) (.seq (.block setup) (.call name body)) (.addRsp 24)
 
-/-- The fewest granules a loop of `signMessage`'s cleanup zeroes:
-`loopMinCold`, but `loopMin` for ML-DSA-87's unprepared one over AVX-512
-(level `evex`), whose `mldsa87_sign_deterministic` was 1.43% slower with it
-on a Xeon 6973P (Benchmarks run 49358053940, `avx,avx2,avx512bw,avx512f,avx512vl`). -/
-def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (key : KeyForm) : Nat :=
-  match p.k, v, key with
-  | 8, .evex, .encoded => loopMin
-  | _, _, _ => loopMinCold
-
 /-- `vg_mldsa*_sign_message_deterministic` or
 `vg_mldsa*_sign_message_prepared_deterministic_matrix` (by the form of the key, `key`) as emitted: a
 frame record in Go's shape, then a forwarding call that copies its stack
@@ -60,11 +51,11 @@ argument to where the code reads it, of the internal function `name`: a call
 by `wrap` of the message signing as the internal function `d`, as the hedged
 function calls it (`Fn.signShared`), then the cleanup. `wrap`'s frame (24
 bytes), its call (8) and `d` (272) use 304 bytes of stack, as the hedged
-function's, and the forwarding call 16 more. -/
+function's, and the forwarding call 16 more; the cleanup, which the
+verification shares, zeroes 384. -/
 def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm)
     (name : String) : Prog isa :=
-  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (304 + 8 + 8)
+  Impl.Frame.X86_64.goFramed <| scrubAllShared v 32 384
     (ForwardCall.X86_64.forwardG 8 16 1 name (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p key)))
-    (lm := signLm p v key)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

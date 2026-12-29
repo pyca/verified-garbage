@@ -3264,26 +3264,8 @@ TEXT vg_mldsa44_keygen_vbmi2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 80(SP)
 	CALL vg_mldsa44_keygen_shared<>(SB)
 	ADJSP $-88
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $120
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-120
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3315,25 +3297,8 @@ TEXT vg_mldsa65_keygen_vbmi2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 88(SP)
 	CALL vg_mldsa65_keygen_shared<>(SB)
 	ADJSP $-96
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $128
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-128
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3367,26 +3332,8 @@ TEXT vg_mldsa87_keygen_vbmi2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 96(SP)
 	CALL vg_mldsa87_keygen_shared<>(SB)
 	ADJSP $-104
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $136
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-136
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3416,26 +3363,8 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 80(SP)
 	CALL vg_mldsa44_keygen_shared<>(SB)
 	ADJSP $-88
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $120
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-120
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3467,25 +3396,8 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 88(SP)
 	CALL vg_mldsa65_keygen_shared<>(SB)
 	ADJSP $-96
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $128
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-128
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3519,26 +3431,8 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 96(SP)
 	CALL vg_mldsa87_keygen_shared<>(SB)
 	ADJSP $-104
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $136
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-136
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -3568,26 +3462,8 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 80(SP)
 	CALL vg_mldsa44_keygen_shared<>(SB)
 	ADJSP $-88
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $120
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-120
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT, $8-0
@@ -3618,25 +3494,8 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 88(SP)
 	CALL vg_mldsa65_keygen_shared<>(SB)
 	ADJSP $-96
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $128
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-128
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT, $8-0
@@ -3669,26 +3528,8 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 96(SP)
 	CALL vg_mldsa87_keygen_shared<>(SB)
 	ADJSP $-104
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $136
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-136
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_keygen<>(SB), NOSPLIT, $8-0
@@ -3717,29 +3558,8 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 80(SP)
 	CALL vg_mldsa44_keygen_shared<>(SB)
 	ADJSP $-88
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $120
-	MOVOU X0, 104(SP)
-	MOVOU X0, 88(SP)
-	MOVOU X0, 72(SP)
-	MOVOU X0, 56(SP)
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-120
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_keygen<>(SB), NOSPLIT, $8-0
@@ -3770,29 +3590,8 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 88(SP)
 	CALL vg_mldsa65_keygen_shared<>(SB)
 	ADJSP $-96
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $128
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-128
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_keygen<>(SB), NOSPLIT, $8-0
@@ -3825,30 +3624,8 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 96(SP)
 	CALL vg_mldsa87_keygen_shared<>(SB)
 	ADJSP $-104
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $136
-	MOVOU X0, 120(SP)
-	MOVOU X0, 104(SP)
-	MOVOU X0, 88(SP)
-	MOVOU X0, 72(SP)
-	MOVOU X0, 56(SP)
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-136
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT, $8-0
@@ -3922,23 +3699,8 @@ TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4013,23 +3775,8 @@ TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4104,23 +3851,8 @@ TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4195,23 +3927,8 @@ TEXT vg_mldsa44_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
@@ -4285,23 +4002,8 @@ TEXT vg_mldsa65_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
@@ -4375,23 +4077,8 @@ TEXT vg_mldsa87_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT, $8-0
@@ -4465,23 +4152,8 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT, $8-0
@@ -4555,23 +4227,8 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT, $8-0
@@ -4645,23 +4302,8 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ 864(BX), R13
 	MOVQ 856(BX), R12
 	MOVQ 840(BX), BX
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $24
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-24
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
@@ -4674,24 +4316,8 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4705,24 +4331,8 @@ TEXT vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4736,24 +4346,8 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4767,24 +4361,8 @@ TEXT vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4798,24 +4376,8 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4829,24 +4391,8 @@ TEXT vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -4860,24 +4406,8 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -4890,24 +4420,8 @@ TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -4920,24 +4434,8 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -4950,24 +4448,8 @@ TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -4980,24 +4462,8 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -5010,24 +4476,8 @@ TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5040,25 +4490,8 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5071,25 +4504,8 @@ TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa44_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5102,25 +4518,8 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5133,25 +4532,8 @@ TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa65_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5164,25 +4546,8 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_verifying_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
@@ -5195,198 +4560,31 @@ TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 16(SP)
 	CALL vg_mldsa87_prepare_signing_key_matrix_shared<>(SB)
 	ADJSP $-24
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $56
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-56
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	XORL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
 TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
 TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -5399,58 +4597,8 @@ TEXT vg_mldsa44_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -5463,58 +4611,8 @@ TEXT vg_mldsa65_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -5527,182 +4625,30 @@ TEXT vg_mldsa87_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_evex_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
 TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -5714,42 +4660,8 @@ TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -5761,42 +4673,8 @@ TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -5808,183 +4686,29 @@ TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 L21:
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	VMOVDQU Y0, 160(SP)
-	VMOVDQU Y0, 128(SP)
-	VMOVDQU Y0, 96(SP)
-	VMOVDQU Y0, 64(SP)
-	VMOVDQU Y0, 32(SP)
-	VMOVDQU Y0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_avx_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -5996,48 +4720,8 @@ TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 L21:
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -6049,48 +4733,8 @@ TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 L21:
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -6102,48 +4746,8 @@ TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 L20:
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 L21:
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $192
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-192
-	ADJSP $-8
+	CALL vg_clear_all_sse_216<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT, $8-0
@@ -6154,62 +4758,8 @@ TEXT vg_mldsa44_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6221,62 +4771,8 @@ TEXT vg_mldsa65_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6288,62 +4784,8 @@ TEXT vg_mldsa87_sign_message_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	VMOVDQU Y0, 264(SP)
-	VMOVDQU Y0, 232(SP)
-	VMOVDQU Y0, 200(SP)
-	VMOVDQU Y0, 168(SP)
-	VMOVDQU Y0, 136(SP)
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6355,62 +4797,8 @@ TEXT vg_mldsa44_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6422,62 +4810,8 @@ TEXT vg_mldsa65_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6489,62 +4823,8 @@ TEXT vg_mldsa87_sign_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx512<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	VPXORQ Z16, Z16, Z16
-	VPXORQ Z17, Z17, Z17
-	VPXORQ Z18, Z18, Z18
-	VPXORQ Z19, Z19, Z19
-	VPXORQ Z20, Z20, Z20
-	VPXORQ Z21, Z21, Z21
-	VPXORQ Z22, Z22, Z22
-	VPXORQ Z23, Z23, Z23
-	VPXORQ Z24, Z24, Z24
-	VPXORQ Z25, Z25, Z25
-	VPXORQ Z26, Z26, Z26
-	VPXORQ Z27, Z27, Z27
-	VPXORQ Z28, Z28, Z28
-	VPXORQ Z29, Z29, Z29
-	VPXORQ Z30, Z30, Z30
-	VPXORQ Z31, Z31, Z31
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	VMOVDQU Y0, 264(SP)
-	VMOVDQU Y0, 232(SP)
-	VMOVDQU Y0, 200(SP)
-	VMOVDQU Y0, 168(SP)
-	VMOVDQU Y0, 136(SP)
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -6556,46 +4836,8 @@ TEXT vg_mldsa44_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	VMOVDQU Y0, 264(SP)
-	VMOVDQU Y0, 232(SP)
-	VMOVDQU Y0, 200(SP)
-	VMOVDQU Y0, 168(SP)
-	VMOVDQU Y0, 136(SP)
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT, $8-0
@@ -6606,46 +4848,8 @@ TEXT vg_mldsa65_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	VMOVDQU Y0, 264(SP)
-	VMOVDQU Y0, 232(SP)
-	VMOVDQU Y0, 200(SP)
-	VMOVDQU Y0, 168(SP)
-	VMOVDQU Y0, 136(SP)
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT, $8-0
@@ -6656,46 +4860,8 @@ TEXT vg_mldsa87_sign_message_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -6706,46 +4872,8 @@ TEXT vg_mldsa44_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	VMOVDQU Y0, 264(SP)
-	VMOVDQU Y0, 232(SP)
-	VMOVDQU Y0, 200(SP)
-	VMOVDQU Y0, 168(SP)
-	VMOVDQU Y0, 136(SP)
-	VMOVDQU Y0, 104(SP)
-	VMOVDQU Y0, 72(SP)
-	VMOVDQU Y0, 40(SP)
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -6756,46 +4884,8 @@ TEXT vg_mldsa65_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -6806,46 +4896,8 @@ TEXT vg_mldsa87_sign_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core_avx2<>(SB)
 	ADJSP $-24
-	VPXOR X0, X0, X0
-	VPXOR X1, X1, X1
-	VPXOR X2, X2, X2
-	VPXOR X3, X3, X3
-	VPXOR X4, X4, X4
-	VPXOR X5, X5, X5
-	VPXOR X6, X6, X6
-	VPXOR X7, X7, X7
-	VPXOR X8, X8, X8
-	VPXOR X9, X9, X9
-	VPXOR X10, X10, X10
-	VPXOR X11, X11, X11
-	VPXOR X12, X12, X12
-	VPXOR X13, X13, X13
-	VPXOR X14, X14, X14
-	VPXOR X15, X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 8(SP)(CX*1)
-	VMOVDQU Y0, -24(SP)(CX*1)
-	VMOVDQU Y0, -56(SP)(CX*1)
-	VMOVDQU Y0, -88(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $8-0
@@ -6856,47 +4908,8 @@ TEXT vg_mldsa44_sign_message<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	MOVOU X0, -24(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $8-0
@@ -6907,47 +4920,8 @@ TEXT vg_mldsa65_sign_message<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	MOVOU X0, -24(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $8-0
@@ -6958,47 +4932,8 @@ TEXT vg_mldsa87_sign_message<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	MOVOU X0, -24(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -7009,47 +4944,8 @@ TEXT vg_mldsa44_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa44_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	MOVOU X0, -24(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -7060,47 +4956,8 @@ TEXT vg_mldsa65_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa65_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVL $256, CX
-L20:
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	MOVOU X0, -24(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -7111,55 +4968,8 @@ TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 8(SP)
 	CALL vg_mldsa87_sign_message_prepared_matrix_core<>(SB)
 	ADJSP $-24
-	PXOR X0, X0
-	PXOR X1, X1
-	PXOR X2, X2
-	PXOR X3, X3
-	PXOR X4, X4
-	PXOR X5, X5
-	PXOR X6, X6
-	PXOR X7, X7
-	PXOR X8, X8
-	PXOR X9, X9
-	PXOR X10, X10
-	PXOR X11, X11
-	PXOR X12, X12
-	PXOR X13, X13
-	PXOR X14, X14
-	PXOR X15, X15
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $296
-	MOVOU X0, 280(SP)
-	MOVOU X0, 264(SP)
-	MOVOU X0, 248(SP)
-	MOVOU X0, 232(SP)
-	MOVOU X0, 216(SP)
-	MOVOU X0, 200(SP)
-	MOVOU X0, 184(SP)
-	MOVOU X0, 168(SP)
-	MOVOU X0, 152(SP)
-	MOVOU X0, 136(SP)
-	MOVOU X0, 120(SP)
-	MOVOU X0, 104(SP)
-	MOVOU X0, 88(SP)
-	MOVOU X0, 72(SP)
-	MOVOU X0, 56(SP)
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-296
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT, $8-0
@@ -7192,29 +5002,8 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7250,29 +5039,8 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7306,29 +5074,8 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7362,29 +5109,8 @@ TEXT vg_mldsa44_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7420,29 +5146,8 @@ TEXT vg_mldsa65_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7476,29 +5181,8 @@ TEXT vg_mldsa87_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -7532,29 +5216,8 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT, $8-0
@@ -7589,29 +5252,8 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT, $8-0
@@ -7644,29 +5286,8 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -7699,29 +5320,8 @@ TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -7756,29 +5356,8 @@ TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -7811,29 +5390,8 @@ TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	VMOVDQU Y0, 208(SP)
-	VMOVDQU Y0, 176(SP)
-	VMOVDQU Y0, 144(SP)
-	VMOVDQU Y0, 112(SP)
-	VMOVDQU Y0, 80(SP)
-	VMOVDQU Y0, 48(SP)
-	VMOVDQU Y0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify<>(SB), NOSPLIT, $8-0
@@ -7866,36 +5424,8 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify<>(SB), NOSPLIT, $8-0
@@ -7930,36 +5460,8 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify<>(SB), NOSPLIT, $8-0
@@ -7992,36 +5494,8 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -8054,36 +5528,8 @@ TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa44_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -8118,36 +5564,8 @@ TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 192(SP)
 	CALL vg_mldsa65_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -8180,36 +5598,8 @@ TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 184(SP)
 	CALL vg_mldsa87_verify_prepared_matrix_shared<>(SB)
 	ADJSP $-200
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $240
-	MOVOU X0, 224(SP)
-	MOVOU X0, 208(SP)
-	MOVOU X0, 192(SP)
-	MOVOU X0, 176(SP)
-	MOVOU X0, 160(SP)
-	MOVOU X0, 144(SP)
-	MOVOU X0, 128(SP)
-	MOVOU X0, 112(SP)
-	MOVOU X0, 96(SP)
-	MOVOU X0, 80(SP)
-	MOVOU X0, 64(SP)
-	MOVOU X0, 48(SP)
-	MOVOU X0, 32(SP)
-	MOVOU X0, 16(SP)
-	MOVOU X0, (SP)
-	ADJSP $-240
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
@@ -8246,34 +5636,8 @@ TEXT vg_mldsa44_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8313,34 +5677,8 @@ TEXT vg_mldsa65_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8378,34 +5716,8 @@ TEXT vg_mldsa87_verify_message_cached_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	VMOVDQU Y0, 344(SP)
-	VMOVDQU Y0, 312(SP)
-	VMOVDQU Y0, 280(SP)
-	VMOVDQU Y0, 248(SP)
-	VMOVDQU Y0, 216(SP)
-	VMOVDQU Y0, 184(SP)
-	VMOVDQU Y0, 152(SP)
-	VMOVDQU Y0, 120(SP)
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8443,34 +5755,8 @@ TEXT vg_mldsa44_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8510,34 +5796,8 @@ TEXT vg_mldsa65_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8575,34 +5835,8 @@ TEXT vg_mldsa87_verify_message_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_evex<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	VMOVDQU Y0, 344(SP)
-	VMOVDQU Y0, 312(SP)
-	VMOVDQU Y0, 280(SP)
-	VMOVDQU Y0, 248(SP)
-	VMOVDQU Y0, 216(SP)
-	VMOVDQU Y0, 184(SP)
-	VMOVDQU Y0, 152(SP)
-	VMOVDQU Y0, 120(SP)
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_evex_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	KXORW K1, K1, K1
 	RET
 
@@ -8640,34 +5874,8 @@ TEXT vg_mldsa44_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	VMOVDQU Y0, 344(SP)
-	VMOVDQU Y0, 312(SP)
-	VMOVDQU Y0, 280(SP)
-	VMOVDQU Y0, 248(SP)
-	VMOVDQU Y0, 216(SP)
-	VMOVDQU Y0, 184(SP)
-	VMOVDQU Y0, 152(SP)
-	VMOVDQU Y0, 120(SP)
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
@@ -8706,34 +5914,8 @@ TEXT vg_mldsa65_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
@@ -8770,34 +5952,8 @@ TEXT vg_mldsa87_verify_message_cached_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -8834,34 +5990,8 @@ TEXT vg_mldsa44_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	VMOVDQU Y0, 344(SP)
-	VMOVDQU Y0, 312(SP)
-	VMOVDQU Y0, 280(SP)
-	VMOVDQU Y0, 248(SP)
-	VMOVDQU Y0, 216(SP)
-	VMOVDQU Y0, 184(SP)
-	VMOVDQU Y0, 152(SP)
-	VMOVDQU Y0, 120(SP)
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -8900,34 +6030,8 @@ TEXT vg_mldsa65_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
@@ -8964,34 +6068,8 @@ TEXT vg_mldsa87_verify_message_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_avx<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $256, CX
-L20:
-	VMOVDQU Y0, 88(SP)(CX*1)
-	VMOVDQU Y0, 56(SP)(CX*1)
-	VMOVDQU Y0, 24(SP)(CX*1)
-	VMOVDQU Y0, -8(SP)(CX*1)
-	ADDL $-128, CX
-	JNE L20
-	VMOVDQU Y0, 88(SP)
-	VMOVDQU Y0, 56(SP)
-	VMOVDQU Y0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_avx_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT, $8-0
@@ -9028,33 +6106,8 @@ TEXT vg_mldsa44_verify_message_cached<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT, $8-0
@@ -9093,33 +6146,8 @@ TEXT vg_mldsa65_verify_message_cached<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT, $8-0
@@ -9156,33 +6184,8 @@ TEXT vg_mldsa87_verify_message_cached<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_cached_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -9219,33 +6222,8 @@ TEXT vg_mldsa44_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa44_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -9284,33 +6262,8 @@ TEXT vg_mldsa65_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 120(SP)
 	CALL vg_mldsa65_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa87_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
@@ -9347,33 +6300,8 @@ TEXT vg_mldsa87_verify_message_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ AX, 112(SP)
 	CALL vg_mldsa87_verify_message_prepared_matrix_shared<>(SB)
 	ADJSP $-136
-	CALL vg_clear_vector_sse<>(SB)
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $376
-	MOVL $320, CX
-L20:
-	MOVOU X0, 40(SP)(CX*1)
-	MOVOU X0, 24(SP)(CX*1)
-	MOVOU X0, 8(SP)(CX*1)
-	MOVOU X0, -8(SP)(CX*1)
-	SUBL $64, CX
-	JNE L20
-	MOVOU X0, 40(SP)
-	MOVOU X0, 24(SP)
-	MOVOU X0, 8(SP)
-	MOVQ R11, (SP)
-	ADJSP $-376
-	ADJSP $-8
+	CALL vg_clear_all_sse_384<>(SB)
 	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	XORL SI, SI
-	XORL DI, DI
-	XORL R8, R8
-	XORL R9, R9
-	XORL R10, R10
 	RET
 
 TEXT vg_mldsa44_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -16000,7 +12928,7 @@ L20:
 	VZEROUPPER
 	RET
 
-TEXT vg_clear_vector_evex<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_clear_all_evex_216<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -16033,6 +12961,23 @@ TEXT vg_clear_vector_evex<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXORQ Z29, Z29, Z29
 	VPXORQ Z30, Z30, Z30
 	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $208
+	VMOVDQU Y0, 176(SP)
+	VMOVDQU Y0, 144(SP)
+	VMOVDQU Y0, 112(SP)
+	VMOVDQU Y0, 80(SP)
+	VMOVDQU Y0, 48(SP)
+	VMOVDQU Y0, 16(SP)
+	MOVOU X0, (SP)
+	ADJSP $-208
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_keygen_shared<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -22092,7 +19037,7 @@ L26:
 	VZEROUPPER
 	RET
 
-TEXT vg_clear_vector_avx<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_clear_all_avx_216<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X0, X0, X0
 	VPXOR X1, X1, X1
 	VPXOR X2, X2, X2
@@ -22109,6 +19054,23 @@ TEXT vg_clear_vector_avx<>(SB), NOSPLIT|NOFRAME, $0-0
 	VPXOR X13, X13, X13
 	VPXOR X14, X14, X14
 	VPXOR X15, X15, X15
+	XORL R11, R11
+	ADJSP $208
+	VMOVDQU Y0, 176(SP)
+	VMOVDQU Y0, 144(SP)
+	VMOVDQU Y0, 112(SP)
+	VMOVDQU Y0, 80(SP)
+	VMOVDQU Y0, 48(SP)
+	VMOVDQU Y0, 16(SP)
+	MOVOU X0, (SP)
+	ADJSP $-208
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
 	RET
 
 TEXT vg_mldsa_dot5_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -24531,7 +21493,7 @@ L20:
 	JNE L20
 	RET
 
-TEXT vg_clear_vector_sse<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_clear_all_sse_216<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X0, X0
 	PXOR X1, X1
 	PXOR X2, X2
@@ -24548,6 +21510,29 @@ TEXT vg_clear_vector_sse<>(SB), NOSPLIT|NOFRAME, $0-0
 	PXOR X13, X13
 	PXOR X14, X14
 	PXOR X15, X15
+	XORL R11, R11
+	ADJSP $208
+	MOVOU X0, 192(SP)
+	MOVOU X0, 176(SP)
+	MOVOU X0, 160(SP)
+	MOVOU X0, 144(SP)
+	MOVOU X0, 128(SP)
+	MOVOU X0, 112(SP)
+	MOVOU X0, 96(SP)
+	MOVOU X0, 80(SP)
+	MOVOU X0, 64(SP)
+	MOVOU X0, 48(SP)
+	MOVOU X0, 32(SP)
+	MOVOU X0, 16(SP)
+	MOVOU X0, (SP)
+	ADJSP $-208
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
 	RET
 
 TEXT vg_mldsa_dot5<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -40704,6 +37689,64 @@ L20:
 L21:
 	RET
 
+TEXT vg_clear_all_evex_384<>(SB), NOSPLIT|NOFRAME, $0-0
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	VPXORQ Z16, Z16, Z16
+	VPXORQ Z17, Z17, Z17
+	VPXORQ Z18, Z18, Z18
+	VPXORQ Z19, Z19, Z19
+	VPXORQ Z20, Z20, Z20
+	VPXORQ Z21, Z21, Z21
+	VPXORQ Z22, Z22, Z22
+	VPXORQ Z23, Z23, Z23
+	VPXORQ Z24, Z24, Z24
+	VPXORQ Z25, Z25, Z25
+	VPXORQ Z26, Z26, Z26
+	VPXORQ Z27, Z27, Z27
+	VPXORQ Z28, Z28, Z28
+	VPXORQ Z29, Z29, Z29
+	VPXORQ Z30, Z30, Z30
+	VPXORQ Z31, Z31, Z31
+	XORL R11, R11
+	ADJSP $376
+	VMOVDQU Y0, 344(SP)
+	VMOVDQU Y0, 312(SP)
+	VMOVDQU Y0, 280(SP)
+	VMOVDQU Y0, 248(SP)
+	VMOVDQU Y0, 216(SP)
+	VMOVDQU Y0, 184(SP)
+	VMOVDQU Y0, 152(SP)
+	VMOVDQU Y0, 120(SP)
+	VMOVDQU Y0, 88(SP)
+	VMOVDQU Y0, 56(SP)
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-376
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	RET
+
 TEXT vg_mldsa65_sign_message_core_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
@@ -41490,6 +38533,48 @@ L20:
 L21:
 	RET
 
+TEXT vg_clear_all_avx_384<>(SB), NOSPLIT|NOFRAME, $0-0
+	VPXOR X0, X0, X0
+	VPXOR X1, X1, X1
+	VPXOR X2, X2, X2
+	VPXOR X3, X3, X3
+	VPXOR X4, X4, X4
+	VPXOR X5, X5, X5
+	VPXOR X6, X6, X6
+	VPXOR X7, X7, X7
+	VPXOR X8, X8, X8
+	VPXOR X9, X9, X9
+	VPXOR X10, X10, X10
+	VPXOR X11, X11, X11
+	VPXOR X12, X12, X12
+	VPXOR X13, X13, X13
+	VPXOR X14, X14, X14
+	VPXOR X15, X15, X15
+	XORL R11, R11
+	ADJSP $376
+	VMOVDQU Y0, 344(SP)
+	VMOVDQU Y0, 312(SP)
+	VMOVDQU Y0, 280(SP)
+	VMOVDQU Y0, 248(SP)
+	VMOVDQU Y0, 216(SP)
+	VMOVDQU Y0, 184(SP)
+	VMOVDQU Y0, 152(SP)
+	VMOVDQU Y0, 120(SP)
+	VMOVDQU Y0, 88(SP)
+	VMOVDQU Y0, 56(SP)
+	VMOVDQU Y0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-376
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
+	RET
+
 TEXT vg_mldsa65_sign_message_core_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	CMPQ R8, $256
 	JCS L20
@@ -42274,6 +39359,59 @@ L20:
 	POPQ R11
 	POPQ R11
 L21:
+	RET
+
+TEXT vg_clear_all_sse_384<>(SB), NOSPLIT|NOFRAME, $0-0
+	PXOR X0, X0
+	PXOR X1, X1
+	PXOR X2, X2
+	PXOR X3, X3
+	PXOR X4, X4
+	PXOR X5, X5
+	PXOR X6, X6
+	PXOR X7, X7
+	PXOR X8, X8
+	PXOR X9, X9
+	PXOR X10, X10
+	PXOR X11, X11
+	PXOR X12, X12
+	PXOR X13, X13
+	PXOR X14, X14
+	PXOR X15, X15
+	XORL R11, R11
+	ADJSP $376
+	MOVOU X0, 360(SP)
+	MOVOU X0, 344(SP)
+	MOVOU X0, 328(SP)
+	MOVOU X0, 312(SP)
+	MOVOU X0, 296(SP)
+	MOVOU X0, 280(SP)
+	MOVOU X0, 264(SP)
+	MOVOU X0, 248(SP)
+	MOVOU X0, 232(SP)
+	MOVOU X0, 216(SP)
+	MOVOU X0, 200(SP)
+	MOVOU X0, 184(SP)
+	MOVOU X0, 168(SP)
+	MOVOU X0, 152(SP)
+	MOVOU X0, 136(SP)
+	MOVOU X0, 120(SP)
+	MOVOU X0, 104(SP)
+	MOVOU X0, 88(SP)
+	MOVOU X0, 72(SP)
+	MOVOU X0, 56(SP)
+	MOVOU X0, 40(SP)
+	MOVOU X0, 24(SP)
+	MOVOU X0, 8(SP)
+	MOVQ R11, (SP)
+	ADJSP $-376
+	XORL CX, CX
+	XORL DX, DX
+	XORL SI, SI
+	XORL DI, DI
+	XORL R8, R8
+	XORL R9, R9
+	XORL R10, R10
 	RET
 
 TEXT vg_mldsa65_sign_message_core<>(SB), NOSPLIT|NOFRAME, $0-0
@@ -48094,7 +45232,7 @@ L21:
 	RET
 
 // func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA44KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48105,7 +45243,7 @@ TEXT ·vgMLDSA44KeygenVBMI2(SB), $0-36
 	RET
 
 // func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA65KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48116,7 +45254,7 @@ TEXT ·vgMLDSA65KeygenVBMI2(SB), $0-36
 	RET
 
 // func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
 TEXT ·vgMLDSA87KeygenVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48127,7 +45265,7 @@ TEXT ·vgMLDSA87KeygenVBMI2(SB), $0-36
 	RET
 
 // func vgMLDSA44KeygenAVX512(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48138,7 +45276,7 @@ TEXT ·vgMLDSA44KeygenAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA65KeygenAVX512(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48149,7 +45287,7 @@ TEXT ·vgMLDSA65KeygenAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA87KeygenAVX512(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87KeygenAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48160,7 +45298,7 @@ TEXT ·vgMLDSA87KeygenAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA44KeygenAVX2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[4480]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA44KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48171,7 +45309,7 @@ TEXT ·vgMLDSA44KeygenAVX2(SB), $0-36
 	RET
 
 // func vgMLDSA65KeygenAVX2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[4864]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA65KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48182,7 +45320,7 @@ TEXT ·vgMLDSA65KeygenAVX2(SB), $0-36
 	RET
 
 // func vgMLDSA87KeygenAVX2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[5376]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA87KeygenAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ pk+8(FP), SI
@@ -48301,7 +45439,7 @@ TEXT ·vgMLDSA87PkTr(SB), $0-24
 	RET
 
 // func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48310,7 +45448,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48319,7 +45457,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48328,7 +45466,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48337,7 +45475,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48346,7 +45484,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48355,7 +45493,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $0-24
 	RET
 
 // func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48364,7 +45502,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	RET
 
 // func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48373,7 +45511,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $0-24
 	RET
 
 // func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48382,7 +45520,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	RET
 
 // func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48391,7 +45529,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $0-24
 	RET
 
 // func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48400,7 +45538,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	RET
 
 // func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
-// Requires: AVX, AVX2
+// Requires: AVX2, AVX
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48457,7 +45595,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $0-24
 	RET
 
 // func vgMLDSA44SignAVX512(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48469,7 +45607,7 @@ TEXT ·vgMLDSA44SignAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA65SignAVX512(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48481,7 +45619,7 @@ TEXT ·vgMLDSA65SignAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA87SignAVX512(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48493,7 +45631,7 @@ TEXT ·vgMLDSA87SignAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA44SignPreparedMatrixAVX512(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[4864]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48505,7 +45643,7 @@ TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA65SignPreparedMatrixAVX512(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[5888]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48517,7 +45655,7 @@ TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA87SignPreparedMatrixAVX512(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[7168]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX2, AVX, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48529,7 +45667,7 @@ TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $0-44
 	RET
 
 // func vgMLDSA44SignAVX2(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7424]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA44SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48541,7 +45679,7 @@ TEXT ·vgMLDSA44SignAVX2(SB), $0-44
 	RET
 
 // func vgMLDSA65SignAVX2(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[10368]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA65SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48553,7 +45691,7 @@ TEXT ·vgMLDSA65SignAVX2(SB), $0-44
 	RET
 
 // func vgMLDSA87SignAVX2(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[15232]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA87SignAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48565,7 +45703,7 @@ TEXT ·vgMLDSA87SignAVX2(SB), $0-44
 	RET
 
 // func vgMLDSA44SignPreparedMatrixAVX2(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[4864]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48577,7 +45715,7 @@ TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $0-44
 	RET
 
 // func vgMLDSA65SignPreparedMatrixAVX2(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[5888]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48589,7 +45727,7 @@ TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $0-44
 	RET
 
 // func vgMLDSA87SignPreparedMatrixAVX2(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[7168]uint64) (ret uint32)
-// Requires: AVX, AVX2, BMI2, BMI1
+// Requires: AVX2, AVX, BMI2, BMI1
 TEXT ·vgMLDSA87SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48667,7 +45805,7 @@ TEXT ·vgMLDSA87SignPreparedMatrix(SB), $0-44
 	RET
 
 // func vgMLDSA44SignMessageAVX512(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48684,7 +45822,7 @@ TEXT ·vgMLDSA44SignMessageAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA65SignMessageAVX512(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48701,7 +45839,7 @@ TEXT ·vgMLDSA65SignMessageAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA87SignMessageAVX512(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignMessageAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48718,7 +45856,7 @@ TEXT ·vgMLDSA87SignMessageAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[4992]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48735,7 +45873,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6016]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48752,7 +45890,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[7296]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
+// Requires: AVX512F, AVX, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48769,7 +45907,7 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA44SignMessageAVX2(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[7552]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA44SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48786,7 +45924,7 @@ TEXT ·vgMLDSA44SignMessageAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA65SignMessageAVX2(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[10496]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA65SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48803,7 +45941,7 @@ TEXT ·vgMLDSA65SignMessageAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA87SignMessageAVX2(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[15360]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA87SignMessageAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48820,7 +45958,7 @@ TEXT ·vgMLDSA87SignMessageAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[4992]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48837,7 +45975,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[6016]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48854,7 +45992,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[7296]uint64) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX2, AVX
 TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48967,7 +46105,7 @@ TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $16-84
 	RET
 
 // func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48978,7 +46116,7 @@ TEXT ·vgMLDSA44VerifyAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48989,7 +46127,7 @@ TEXT ·vgMLDSA65VerifyAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49000,7 +46138,7 @@ TEXT ·vgMLDSA87VerifyAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[3456]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49011,7 +46149,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[3456]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49022,7 +46160,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $0-36
 	RET
 
 // func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[3456]uint64) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49159,7 +46297,7 @@ TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $0-36
 	RET
 
 // func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49176,7 +46314,7 @@ TEXT ·vgMLDSA44VerifyMessageCachedAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49193,7 +46331,7 @@ TEXT ·vgMLDSA65VerifyMessageCachedAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49210,7 +46348,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49227,7 +46365,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49244,7 +46382,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
+// Requires: AVX512F, AVX, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49261,7 +46399,7 @@ TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	RET
 
 // func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49278,7 +46416,7 @@ TEXT ·vgMLDSA44VerifyMessageCachedAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49295,7 +46433,7 @@ TEXT ·vgMLDSA65VerifyMessageCachedAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49312,7 +46450,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49329,7 +46467,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49346,7 +46484,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	RET
 
 // func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[3584]uint64, tr *[64]byte) (ret uint32)
-// Requires: AVX, BMI2, BMI1, AVX2
+// Requires: BMI2, BMI1, AVX, AVX2
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)

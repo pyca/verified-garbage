@@ -100,7 +100,7 @@ theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 248).
   · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa87
 
 /-- `verify_sat` with the 16 bytes more that a frame record takes. -/
-theorem verify_sat16 : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 264).pre s := by
+theorem verify_sat400 : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 400).pre s := by
   intro p hp
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
@@ -146,7 +146,7 @@ theorem matrixVerify_sat {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerify
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
 
 /-- `matrixVerify_sat` with the 16 bytes more that a frame record takes. -/
-theorem matrixVerify_sat16 {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 264).pre s := by
+theorem matrixVerify_sat400 {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 400).pre s := by
   refine ⟨matrixVerifySat p, ?_⟩
   have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := 
     publicMem_holds (by

@@ -33,9 +33,9 @@ open VG VG.X86_64 VG.Spec.MlDsa VG.Impl.MlDsa.X86_64.Message
 open VG.Proof.MlDsa.X86_64.Scrub (bytesAt_of)
 open VG.Proof.MlDsa.MessageLocal (post_entry post_out len_le leak_local)
 
-/-- A state satisfying the precondition, with 320 bytes of stack. -/
-theorem signMessage_sat320 {p : Params} (hp : p ∈ params) :
-    ∃ s, (signMessageContract p X86_64.abi 320).pre s := by
+/-- A state satisfying the precondition, with 400 bytes of stack. -/
+theorem signMessage_sat400 {p : Params} (hp : p ∈ params) :
+    ∃ s, (signMessageContract p X86_64.abi 400).pre s := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
@@ -49,13 +49,15 @@ theorem signMessage_sat320 {p : Params} (hp : p ∈ params) :
 arguments are 16 bytes higher, with 304 bytes of stack. -/
 theorem signMessage_satG {p : Params} (hp : p ∈ params) :
     ∃ s, (signMessageContract p (abiG 16) 304).pre s :=
-  let ⟨s, hs⟩ := signMessage_sat320 hp
-  ⟨GoFramed.goInner s, ((goPair_args (Nat.le_of_ble_eq_true rfl)).pre s hs).2.2⟩
+  let ⟨s, hs⟩ := signMessage_sat400 hp
+  ⟨GoFramed.goInner s, ((goPair_args (Nat.le_of_ble_eq_true rfl)).pre s
+    (Sig.contract_pre_stack (sig := signMessageSig p) (by show 6 ≤ 8; decide) (by decide) hs)).2.2⟩
 
 theorem signMessageMatrix_satG {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignMessageContract p (abiG 16) 304).pre s :=
-  let ⟨s, hs⟩ := signMessageMatrix_sat320 hp
-  ⟨GoFramed.goInner s, ((goPair_args (Nat.le_of_ble_eq_true rfl)).pre s hs).2.2⟩
+  let ⟨s, hs⟩ := signMessageMatrix_sat400 hp
+  ⟨GoFramed.goInner s, ((goPair_args (Nat.le_of_ble_eq_true rfl)).pre s
+    (Sig.contract_pre_stack (sig := matrixSignMessageSig p) (by show 6 ≤ 8; decide) (by decide) hs)).2.2⟩
 
 /-- In Go's frame record, `sign_message` as a call of the shared code `signMessage S n c p .encoded`, named `d`. -/
 theorem signMessageFwd_verifiedFG {S : Sponge} (hK : SpOk S) {p : Params} {d n x : String} {xs : List String} {c : Prog isa}

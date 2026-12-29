@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignPre
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlDsa.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.X86_64.GoForwardConsts
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubClearAll
 public import VerifiedGarbage.Proof.Framework.EntryLocal
 
 /-!
@@ -107,7 +108,7 @@ theorem zero_ne (i : Nat) (hi : i < 32) : ¬ ((0x90000 : Addr) + BitVec.ofNat 64
     show (0x90000 : Addr).toNat = 0x90000 from rfl, show (0x8000A : Addr).toNat = 0x8000A from rfl] at this
   omega_using [hi, this]
 
-theorem det_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ st = 336) :
+theorem det_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ st = 400) :
     ∃ s, (signMessageDeterministicContract p (X86_64.abi.withConsts K0) st).pre s := by
   rcases hst with rfl | rfl <;>
   ( simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -284,7 +285,7 @@ theorem signMessageDet_verifiedK {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
 /-! ## Satisfiable with a matrix key -/
 
 /-- With a matrix key, the deterministic contract can be met. -/
-theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ st = 336) :
+theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ st = 400) :
     ∃ s, (matrixSignMessageDeterministicContract p (X86_64.abi.withConsts K0) st).pre s := by
   rcases hst with rfl | rfl <;>
   ( have hsz : matrixSecretKeyBytes p < 0x100000 := by
@@ -492,22 +493,6 @@ theorem wrap_spSafe {d : String} {c : Prog isa} (h : c.all (fun i => !isa.writes
 
 /-! ## In a frame record -/
 
-theorem signMessageDet_local (p : Params) {M : ISA} (A : Abi M) :
-    LocalContract A (signMessageDeterministicSig p) fun n => signMessageDeterministicContract p A n := by
-  entry_local [signMessageDeterministicSig]
-
-theorem matrixSignMessageDet_local (p : Params) {M : ISA} (A : Abi M) :
-    LocalContract A (matrixSignMessageDeterministicSig p) fun n => matrixSignMessageDeterministicContract p A n := by
-  entry_local [matrixSignMessageDeterministicSig]
-  all_goals
-    have := VG.Proof.MlDsa.MatrixKey.len_le p p.skLen
-    have he : matrixSecretKeyWords p * 8 = matrixKeyBytes p p.skLen := rfl
-    have hn : Spec.MlDsa.n = 256 := rfl
-    first
-    | omega
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.skLen (i := 0) ‹_ < p.k› (Nat.succ_pos _); omega)
-    | (have := VG.Proof.MlDsa.MatrixKey.poly_le p p.skLen ‹_ < p.k› (Nat.succ_lt_succ ‹_ < p.ℓ›); omega)
-
 theorem signMessageDetK_local (p : Params) (keep : Option (List Byte) → List Nat → List Nat) {M : ISA} (A : Abi M) :
     LocalContract A (signMessageDeterministicSig p) fun n => VG.Proof.MlDsa.Sign.signMessageDetContractK p keep A n := by
   entry_local [signMessageDeterministicSig]
@@ -534,123 +519,69 @@ theorem forwardIns {k : Nat} {name : String} {c : Prog isa} (hc : c.allInstrs (I
     (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
     (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hc
 
-/-- The deterministic `sign_message` as emitted: `wrap` of the signing `c`,
-called through a forwarding call inside a frame record in Go's shape, then
-its cleanup (`goVerifiedScrubbedForwardConstsFnsFacts`), with 304 bytes of
-stack for `wrap`, 16 for the call and its frame and 16 for the record. -/
-theorem detFramed {lm : Nat} {p : Params} (hp : p ∈ params) {x : String} {xs : List String} {d name : String}
-    {c : Prog isa} (lv : VecLevel)
-    (hV : Verified target (Impl.MlDsa.X86_64.Deterministic.wrap d c)
-      (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304))
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 272)
-    (hI : c.allInstrs (Ins lv.level) = true) (hin : ∀ f ∈ UpperLock.inames c, f ∈ x :: xs) :
-    VerifiedScrubbed target
-      (Impl.Frame.X86_64.goFramed (scrubAll lv 32 (304 + 8 + 8)
-        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c)) (lm := lm)))
-      (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 336) 32 := by
-  obtain ⟨pre, post, wa, leak, hK, hL⟩ := signMessageDet_local p ((X86_64.abi.withConsts K0).withFns (x :: xs))
-  dsimp only at hK
-  have hsat : ∃ s, (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs))
-      (304 + 8 + 8 + 16)).pre s :=
-    let ⟨s, h⟩ := det_sat hp (st := 336) (.inr rfl)
-    ⟨s, h⟩
-  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardIns (name := name) (wrap_ins (d := d) hI))
-  show VerifiedScrubbed target _
-    (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) (304 + 8 + 8 + 16)) 32
-  rw [hK] at hV hsat ⊢
-  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;>
-  exact goVerifiedScrubbedForwardConstsFnsFacts (lm := lm) (stack := 304) (bytes := 8) (name := name) lv hV
-    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (wrap_spSafe hsp) (wrap_depth hd) hlv
-    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide)
-
-/-- `detFramed`, with what it leaves in `scratch`. -/
-theorem detFramedK (keep : Option (List Byte) → List Nat → List Nat) {lm : Nat} {p : Params} (hp : p ∈ params) {x : String} {xs : List String} {d name : String}
+/-- The deterministic `sign_message` as emitted, with what it leaves in
+`scratch`: `wrap` of the signing `c`, called through a forwarding call inside a
+frame record in Go's shape, then the cleanup it shares
+(`goVerifiedScrubbedForwardConstsFnsShared`), with 384 bytes of stack for it,
+of which `wrap` uses 304 and the call and its frame 16, and 16 for the record. -/
+theorem detFramedK (keep : Option (List Byte) → List Nat → List Nat) {p : Params} (hp : p ∈ params) {x : String} {xs : List String} {d name : String}
     {c : Prog isa} (lv : VecLevel)
     (hV : Verified target (Impl.MlDsa.X86_64.Deterministic.wrap d c)
       (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304))
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 272)
     (hI : c.allInstrs (Ins lv.level) = true) (hin : ∀ f ∈ UpperLock.inames c, f ∈ x :: xs) :
     VerifiedScrubbed target
-      (Impl.Frame.X86_64.goFramed (scrubAll lv 32 (304 + 8 + 8)
-        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c)) (lm := lm)))
-      (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 336) 32 := by
+      (Impl.Frame.X86_64.goFramed (scrubAllShared lv 32 384
+        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c))))
+      (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 400) 32 := by
   obtain ⟨pre, post, wa, leak, hK, hL⟩ := signMessageDetK_local p keep ((X86_64.abi.withConsts K0).withFns (x :: xs))
   dsimp only at hK
   have hsat : ∃ s, (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs))
-      (304 + 8 + 8 + 16)).pre s :=
-    let ⟨s, h⟩ := det_sat hp (st := 336) (.inr rfl)
+      400).pre s :=
+    let ⟨s, h⟩ := det_sat hp (st := 400) (.inr rfl)
     ⟨s, h⟩
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardIns (name := name) (wrap_ins (d := d) hI))
   show VerifiedScrubbed target _
-    (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) (304 + 8 + 8 + 16)) 32
+    (VG.Proof.MlDsa.Sign.signMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 400) 32
   rw [hK] at hV hsat ⊢
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-  exact goVerifiedScrubbedForwardConstsFnsFacts (lm := lm) (stack := 304) (bytes := 8) (name := name) lv hV
+  exact goVerifiedScrubbedForwardConstsFnsShared (N := 384) (stack := 304) (bytes := 8) (name := name) lv hV
     (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (wrap_spSafe hsp) (wrap_depth hd) hlv
-    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide)
+    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide) (by decide)
 
-/-- `detFramed`, with a matrix key. -/
-theorem detMatrixFramed {lm : Nat} {p : Params} (hp : p ∈ params) {x : String} {xs : List String}
-    {d name : String} {c : Prog isa} (lv : VecLevel)
-    (hV : Verified target (Impl.MlDsa.X86_64.Deterministic.wrap d c)
-      (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304))
-    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 272)
-    (hI : c.allInstrs (Ins lv.level) = true) (hin : ∀ f ∈ UpperLock.inames c, f ∈ x :: xs) :
-    VerifiedScrubbed target
-      (Impl.Frame.X86_64.goFramed (scrubAll lv 32 (304 + 8 + 8)
-        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c)) (lm := lm)))
-      (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 336) 32 := by
-  obtain ⟨pre, post, wa, leak, hK, hL⟩ :=
-    matrixSignMessageDet_local p ((X86_64.abi.withConsts K0).withFns (x :: xs))
-  dsimp only at hK
-  have hsat : ∃ s, (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs))
-      (304 + 8 + 8 + 16)).pre s :=
-    let ⟨s, h⟩ := detMatrix_sat hp (st := 336) (.inr rfl)
-    ⟨s, h⟩
-  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardIns (name := name) (wrap_ins (d := d) hI))
-  show VerifiedScrubbed target _
-    (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) (304 + 8 + 8 + 16)) 32
-  rw [hK] at hV hsat ⊢
-  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl <;>
-  exact goVerifiedScrubbedForwardConstsFnsFacts (lm := lm) (stack := 304) (bytes := 8) (name := name) lv hV
-    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (wrap_spSafe hsp) (wrap_depth hd) hlv
-    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide)
-
-/-- `detMatrixFramed`, with what it leaves in `scratch`. -/
-theorem detMatrixFramedK (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) {lm : Nat} {p : Params} (hp : p ∈ params) {x : String} {xs : List String}
+/-- `detFramedK`, with a matrix key. -/
+theorem detMatrixFramedK (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) {p : Params} (hp : p ∈ params) {x : String} {xs : List String}
     {d name : String} {c : Prog isa} (lv : VecLevel)
     (hV : Verified target (Impl.MlDsa.X86_64.Deterministic.wrap d c)
       (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304))
     (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ 272)
     (hI : c.allInstrs (Ins lv.level) = true) (hin : ∀ f ∈ UpperLock.inames c, f ∈ x :: xs) :
     VerifiedScrubbed target
-      (Impl.Frame.X86_64.goFramed (scrubAll lv 32 (304 + 8 + 8)
-        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c)) (lm := lm)))
-      (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 336) 32 := by
+      (Impl.Frame.X86_64.goFramed (scrubAllShared lv 32 384
+        (Impl.ForwardCall.X86_64.forwardG 8 16 1 name (Impl.MlDsa.X86_64.Deterministic.wrap d c))))
+      (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 400) 32 := by
   obtain ⟨pre, post, wa, leak, hK, hL⟩ :=
     matrixSignMessageDetK_local p keep ((X86_64.abi.withConsts K0).withFns (x :: xs))
   dsimp only at hK
   have hsat : ∃ s, (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs))
-      (304 + 8 + 8 + 16)).pre s :=
-    let ⟨s, h⟩ := detMatrix_sat hp (st := 336) (.inr rfl)
+      400).pre s :=
+    let ⟨s, h⟩ := detMatrix_sat hp (st := 400) (.inr rfl)
     ⟨s, h⟩
   obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level (Nat.le_refl _) (forwardIns (name := name) (wrap_ins (d := d) hI))
   show VerifiedScrubbed target _
-    (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) (304 + 8 + 8 + 16)) 32
+    (VG.Proof.MlDsa.Sign.matrixSignMessageDetContractK p keep ((X86_64.abi.withConsts K0).withFns (x :: xs)) 400) 32
   rw [hK] at hV hsat ⊢
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
-  exact goVerifiedScrubbedForwardConstsFnsFacts (lm := lm) (stack := 304) (bytes := 8) (name := name) lv hV
+  exact goVerifiedScrubbedForwardConstsFnsShared (N := 384) (stack := 304) (bytes := 8) (name := name) lv hV
     (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (wrap_spSafe hsp) (wrap_depth hd) hlv
-    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide)
+    (mxSame_of_noLoad hmx) (by rw [wrap_inames]; exact hin) hfp hL hsat rfl (by decide) (by decide) (by decide)
 
 /-- `signMessageDeterministic44_scrubbed`, with what it leaves in `scratch`. -/
 theorem signMessageDeterministic44_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .encoded name)
-      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa44 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa44 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) 32 := by
+      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa44 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa44 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) 32 := by
   have hs := shared44 v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .encoded (p := Spec.MlDsa.mlDsa44) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa44) (key := .encoded) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth
@@ -661,25 +592,25 @@ theorem signMessageDeterministic44_scrubbedK (v : ArithImpl) (V : Variant) (d na
 contract in constant time and returns without secret residue. -/
 theorem signMessageDeterministic44_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) 32 :=
+      ((Spec.MlDsa.signMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) 32 :=
   (signMessageDeterministic44_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.signMessageDeterministic44Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem signMessageDeterministic44_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.signMessageDeterministicScratchOut Spec.MlDsa.mlDsa44).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) :=
+      ((Spec.MlDsa.signMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) :=
   Proof.MlDsa.Sign.signMessageDet_public (signMessageDeterministic44_scrubbedK v V d name).verified
 
 theorem signMessageDeterministic44_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .encoded name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .encoded))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .encoded))))
 
 /-- `matrixSignMessageDeterministic44_scrubbed`, with what it leaves in `scratch`. -/
 theorem matrixSignMessageDeterministic44_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .matrix name)
-      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa44 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa44 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) 32 := by
+      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa44 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa44 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) 32 := by
   have hs := shared44 v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .matrix (p := Spec.MlDsa.mlDsa44) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa44) (key := .matrix) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_self ..) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")).depth
@@ -690,25 +621,25 @@ theorem matrixSignMessageDeterministic44_scrubbedK (v : ArithImpl) (V : Variant)
 contract in constant time and returns without secret residue. -/
 theorem matrixSignMessageDeterministic44_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) 32 :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) 32 :=
   (matrixSignMessageDeterministic44_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.matrixSignMessageDeterministic44Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem matrixSignMessageDeterministic44_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.matrixSignMessageDeterministicScratchOut Spec.MlDsa.mlDsa44).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 336) :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic44Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa44)) 400) :=
   Proof.MlDsa.Sign.matrixSignMessageDet_public (matrixSignMessageDeterministic44_scrubbedK v V d name).verified
 
 theorem matrixSignMessageDeterministic44_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa44" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa44 .matrix name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .matrix))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared44_sp v V (Proof.MlDsa.signWithCacheName "mldsa44" ++ "_body")) .matrix))))
 
 /-- `signMessageDeterministic65_scrubbed`, with what it leaves in `scratch`. -/
 theorem signMessageDeterministic65_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .encoded name)
-      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa65 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa65 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) 32 := by
+      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa65 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa65 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) 32 := by
   have hs := shared65 v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .encoded (p := Spec.MlDsa.mlDsa65) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa65) (key := .encoded) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth
@@ -719,25 +650,25 @@ theorem signMessageDeterministic65_scrubbedK (v : ArithImpl) (V : Variant) (d na
 contract in constant time and returns without secret residue. -/
 theorem signMessageDeterministic65_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) 32 :=
+      ((Spec.MlDsa.signMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) 32 :=
   (signMessageDeterministic65_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.signMessageDeterministic65Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem signMessageDeterministic65_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.signMessageDeterministicScratchOut Spec.MlDsa.mlDsa65).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) :=
+      ((Spec.MlDsa.signMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) :=
   Proof.MlDsa.Sign.signMessageDet_public (signMessageDeterministic65_scrubbedK v V d name).verified
 
 theorem signMessageDeterministic65_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .encoded name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .encoded))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .encoded))))
 
 /-- `matrixSignMessageDeterministic65_scrubbed`, with what it leaves in `scratch`. -/
 theorem matrixSignMessageDeterministic65_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .matrix name)
-      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa65 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa65 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) 32 := by
+      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa65 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa65 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) 32 := by
   have hs := shared65 v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .matrix (p := Spec.MlDsa.mlDsa65) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa65) (key := .matrix) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_self ..)) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")).depth
@@ -748,25 +679,25 @@ theorem matrixSignMessageDeterministic65_scrubbedK (v : ArithImpl) (V : Variant)
 contract in constant time and returns without secret residue. -/
 theorem matrixSignMessageDeterministic65_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) 32 :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) 32 :=
   (matrixSignMessageDeterministic65_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.matrixSignMessageDeterministic65Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem matrixSignMessageDeterministic65_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.matrixSignMessageDeterministicScratchOut Spec.MlDsa.mlDsa65).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 336) :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic65Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa65)) 400) :=
   Proof.MlDsa.Sign.matrixSignMessageDet_public (matrixSignMessageDeterministic65_scrubbedK v V d name).verified
 
 theorem matrixSignMessageDeterministic65_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa65" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa65 .matrix name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .matrix))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared65_sp v V (Proof.MlDsa.signWithCacheName "mldsa65" ++ "_body")) .matrix))))
 
 /-- `signMessageDeterministic87_scrubbed`, with what it leaves in `scratch`. -/
 theorem signMessageDeterministic87_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .encoded name)
-      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa87 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa87 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) 32 := by
+      (Proof.MlDsa.Sign.signMessageDetContractK Spec.MlDsa.mlDsa87 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa87 .encoded 0) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) 32 := by
   have hs := shared87 v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .encoded (p := Spec.MlDsa.mlDsa87) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa87) (key := .encoded) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth
@@ -777,25 +708,25 @@ theorem signMessageDeterministic87_scrubbedK (v : ArithImpl) (V : Variant) (d na
 contract in constant time and returns without secret residue. -/
 theorem signMessageDeterministic87_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) 32 :=
+      ((Spec.MlDsa.signMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) 32 :=
   (signMessageDeterministic87_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.signMessageDeterministic87Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem signMessageDeterministic87_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.signMessageDeterministicScratchOut Spec.MlDsa.mlDsa87).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .encoded name)
-      ((Spec.MlDsa.signMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) :=
+      ((Spec.MlDsa.signMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) :=
   Proof.MlDsa.Sign.signMessageDet_public (signMessageDeterministic87_scrubbedK v V d name).verified
 
 theorem signMessageDeterministic87_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .encoded name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .encoded))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .encoded))))
 
 /-- `matrixSignMessageDeterministic87_scrubbed`, with what it leaves in `scratch`. -/
 theorem matrixSignMessageDeterministic87_scrubbedK (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .matrix name)
-      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa87 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa87 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) 32 := by
+      (Proof.MlDsa.Sign.matrixSignMessageDetContractK Spec.MlDsa.mlDsa87 (Proof.MlDsa.X86_64.Message.keepMsg Spec.MlDsa.mlDsa87 .matrix) ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) 32 := by
   have hs := shared87 v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")
   have hsp := Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .matrix (p := Spec.MlDsa.mlDsa87) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx))
   have hd := signMessage_depth (spongeOf_side v V) (n := (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx)) (p := Spec.MlDsa.mlDsa87) (key := .matrix) (Proof.MlDsa.X86_64.Message.signViaFn v V.toPermutation (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")).depth
@@ -806,19 +737,19 @@ theorem matrixSignMessageDeterministic87_scrubbedK (v : ArithImpl) (V : Variant)
 contract in constant time and returns without secret residue. -/
 theorem matrixSignMessageDeterministic87_scrubbed (v : ArithImpl) (V : Variant) (d name : String) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) 32 :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) 32 :=
   (matrixSignMessageDeterministic87_scrubbedK v V d name).post_mono id fun _ _ _ _ _ _ _ _ _ _ h => h.1
 
 /-- What `Spec.MlDsa.matrixSignMessageDeterministic87Api`'s function as emitted over `v` leaves in `scratch` is public. -/
 theorem matrixSignMessageDeterministic87_public (v : ArithImpl) (V : Variant) (d name : String) :
     (Spec.MlDsa.matrixSignMessageDeterministicScratchOut Spec.MlDsa.mlDsa87).Of ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87))
       (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .matrix name)
-      ((Spec.MlDsa.matrixSignMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 336) :=
+      ((Spec.MlDsa.matrixSignMessageDeterministic87Api).contract ((X86_64.abi.withConsts K0).withFns (Proof.MlDsa.X86_64.Message.viaNames v V.toPermutation Spec.MlDsa.mlDsa87)) 400) :=
   Proof.MlDsa.Sign.matrixSignMessageDet_public (matrixSignMessageDeterministic87_scrubbedK v V d name).verified
 
 theorem matrixSignMessageDeterministic87_spSafe (v : ArithImpl) (V : Variant) (d name : String) :
     (Impl.MlDsa.X86_64.Deterministic.signMessage (vlevel v V) d (Proof.MlDsa.signWithCacheName "mldsa87" ++ v.code.sfx) (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body") (primsWith v.code true V.callee) Spec.MlDsa.mlDsa87 .matrix name).all
       (fun i => !isa.writesSp i) = true :=
-  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .matrix))))
+  goFramed_spSafe (scrubAllShared_spSafe (forward_spSafeG (wrap_spSafe (Proof.MlDsa.X86_64.Message.signMessage_spSafe (spongeOf_ok v V) (shared87_sp v V (Proof.MlDsa.signWithCacheName "mldsa87" ++ "_body")) .matrix))))
 
 end VG.Proof.MlDsa.X86_64.DetScrub

@@ -272,9 +272,9 @@ theorem ptK_implies (p : Params) (hp : PS p) : (ptK p).Implies (Spec.MlDsa.pkTrC
       · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, ptK, X86_64.abi, VG.X86_64.argRegs]
           [pkTrSat] using pkTrSat mlDsa87 }
 
-/-- A state that meets `pkTrContract`'s precondition with the 16 bytes more
-that a frame record takes. -/
-theorem pkTr_sat16 (p : Params) (hp : PS p) : ∃ s, (Spec.MlDsa.pkTrContract p X86_64.abi 48).pre s := by
+/-- A state that meets `pkTrContract`'s precondition with the 232 bytes of
+stack of the function as emitted. -/
+theorem pkTr_sat232 (p : Params) (hp : PS p) : ∃ s, (Spec.MlDsa.pkTrContract p X86_64.abi 232).pre s := by
   rcases hp with rfl | rfl | rfl
   · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, X86_64.abi, VG.X86_64.argRegs]
       [pkTrSat] using pkTrSat mlDsa44
