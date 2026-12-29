@@ -19,8 +19,9 @@ public import VerifiedGarbage.TCB.Arm.Isa
   of each half, and the halves swapped), and `Wₜ` (`t ≥ 16`) replaces
   `Wₜ₋₁₆`.
 * The block pointer is in `r4` and the count of blocks left in `r5`; the
-  temporaries are `r1`, `r2` and `r7`–`r12`. `r6` indexes the five groups of rounds. `r4`–`r11` are saved in
-  `scratch[192..224)` and restored on exit; `r0`, `r3` and `lr` are never
+  temporaries are `r1`, `r2`, `r7`–`r10`, `r12` and `lr`. `r6` indexes the
+  five groups of rounds. `r4`–`r10` and `lr` are saved in
+  `scratch[192..224)` and restored on exit; `r0`, `r3` and `r11` are never
   written.
 * `r0`–`r3` (the pointers and the block count) are public; no address and no
   branch depends on anything else.
@@ -46,7 +47,7 @@ def Y0 : Reg := .r7
 def Y1 : Reg := .r8
 def Z0 : Reg := .r9
 def Z1 : Reg := .r10
-def E0 : Reg := .r11
+def E0 : Reg := .lr
 def E1 : Reg := .r12
 
 /-- `++`, grouping to the right. The kernel evaluates the code (for the
@@ -210,7 +211,7 @@ def body : Prog isa := .seq (.block load) (.seq rounds (.block (update ++ advanc
 
 /-- The callee-saved registers we use, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 192), (.r5, 196), (.r6, 200), (.r7, 204), (.r8, 208), (.r9, 212), (.r10, 216), (.r11, 220)]
+  [(.r4, 192), (.r5, 196), (.r6, 200), (.r7, 204), (.r8, 208), (.r9, 212), (.r10, 216), (.lr, 220)]
 
 def save : List Instr := saved.map fun (r, d) => .str r .r3 d
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d

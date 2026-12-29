@@ -412,7 +412,7 @@ theorem hcall_ok {s : State} (h : Inv s₀ s) (hdx : s.gpr .r12 = scrP s₀)
       · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
       · exact ⟨callR s₀, by simp, by rw [sp]; exact fun _ h => h⟩
-  refine k _ (h.step af.sp (af.cs .r11 (by decide) (by decide)) af.rd af.wr (f₁.sub fun q hq => ?_))
+  refine k _ (h.step af.sp (af.cs .r8 (by decide) (by decide)) af.rd af.wr (f₁.sub fun q hq => ?_))
     (fun q hq hl => af.cs q hq hl) f₁ (by rw [bo]; simpa using post)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl
@@ -648,7 +648,7 @@ theorem initBlock_ok {s : State} (h : Inv s₀ s) (pr : Prm s₀ s) {h0 : List B
       rw [u₈.other _ f, u₇.other _ e, u₆.other _ d, u₅.other _ b, u₄.other _ a, g₃, g₂, u₁.other _ a]
   obtain r0₈ : s₈.gpr .r0 = E s₀ := by
     rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr,
-      i₃.r11]
+      i₃.r8]
   obtain r1₈ : (s₈.gpr .r1).toNat = 72 := by
     rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr]; rfl
   obtain r3₈ : (s₈.gpr .r3).toNat = 1024 := by rw [u₈.other _ (by decide), u₇.gpr]; rfl
@@ -852,7 +852,7 @@ The address computations the filling loops share: `column_ok` (the current
 column), `blockAddr_ok` (a block's address from its lane and column) and
 `prevPointer_ok` (the previous block's). Register-only steps are described
 by `Only` (the registers they may write), which keeps the body's invariant
-when `r11` is not among them (`Inv.only`).
+when `r8` is not among them (`Inv.only`).
 -/
 
 @[expose] public section
@@ -864,9 +864,9 @@ open VG.Proof.Sha512.Arm (Only)
 open VG.Proof.MdStream.Arm (Upd Mupd Fupd wp_mov wp_add wp_sub wp_cmp op2_imm op2_reg op2_lsl)
 open VG.Impl.Argon2.Arm.Derive (sliceOff segLenOff indexOff laneOff laneLenOff argOff ld)
 
-theorem Inv.only {s₀ s t : State} (h : Inv s₀ s) {ds : List Reg} (o : Only ds s t) (h11 : Reg.r11 ∉ ds) :
+theorem Inv.only {s₀ s t : State} (h : Inv s₀ s) {ds : List Reg} (o : Only ds s t) (hbase : Reg.r8 ∉ ds) :
     Inv s₀ t :=
-  h.step o.sp (o.gpr _ h11) o.rd o.wr (by rw [o.mem]; exact Frame.refl _ _)
+  h.step o.sp (o.gpr _ hbase) o.rd o.wr (by rw [o.mem]; exact Frame.refl _ _)
 
 theorem Only.of_fupd {s t : State} (f : Fupd s t) : Only [] s t :=
   ⟨fun _ _ => by rw [f.gpr], f.mem, f.rd, f.wr, f.sp⟩
@@ -1361,7 +1361,7 @@ theorem ccall_ok {s : State} (h : Inv s₀ s) (h3 : s.gpr .r3 = scrP s₀) {o : 
     State.callEntry_gpr _ (show Reg.r0 ∉ linkRegs by decide), State.callEntry_gpr _ (show Reg.r1 ∉ linkRegs by decide),
     State.callEntry_gpr _ (show Reg.r2 ∉ linkRegs by decide), h2] at hpost
   rw [Proof.Argon2.Arm.blockAt_eq (by rw [add_nat (by omega_using [ho', hs])]; omega_using [ho', hs]), blk_shift] at hpost
-  refine k t (h.step hsp (hcs .r11 (by decide) (by decide)) hrd hwr (hf.sub fun q hq => ?_)) hcs hf hpost
+  refine k t (h.step hsp (hcs .r8 (by decide) (by decide)) hrd hwr (hf.sub fun q hq => ?_)) hcs hf hpost
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl
   · exact ⟨scrR s₀, by simp, Offset.sub_base _ ho'⟩

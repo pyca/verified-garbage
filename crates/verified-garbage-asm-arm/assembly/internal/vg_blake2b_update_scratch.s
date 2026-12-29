@@ -13,8 +13,7 @@ vg_blake2b_update_scratch:
 	str r8, [r12, #216]
 	str r9, [r12, #220]
 	str r10, [r12, #224]
-	str r11, [r12, #228]
-	str lr, [r12, #232]
+	str lr, [r12, #228]
 	mov r4, r0
 	mov r5, r12
 	ldr r6, [sp, #0]
@@ -33,8 +32,8 @@ vg_blake2b_update_scratch:
 21:
 	cmp r8, #0
 	beq 22f
-	mov r11, #128
-	sub r11, r11, r8
+	mov r3, #128
+	sub r3, r3, r8
 	lsr r12, r7, #7
 	cmp r12, #0
 	beq 23f
@@ -46,13 +45,13 @@ vg_blake2b_update_scratch:
 	beq 25f
 	b 26f
 25:
-	mov r11, r7
+	mov r3, r7
 26:
 24:
-	sub r7, r7, r11
-	adds r9, r9, r11
+	sub r7, r7, r3
+	adds r9, r9, r3
 	adc r10, r10, #0
-	cmp r11, #0
+	cmp r3, #0
 	beq 27f
 28:
 	ldrb r12, [r6, #0]
@@ -60,7 +59,7 @@ vg_blake2b_update_scratch:
 	strb r12, [r1, #64]
 	add r6, r6, #1
 	add r8, r8, #1
-	subs r11, r11, #1
+	subs r3, r3, #1
 	bne 28b
 27:
 22:
@@ -72,13 +71,13 @@ vg_blake2b_update_scratch:
 	mov r2, #1
 210:
 29:
-	mov r0, r4
 	mov r12, #0
 	mov lr, r5
 	add r1, r4, #64
-	mov r3, r9
-	mov r11, r10
-	push {r3, r11, r12, lr}
+	mov r0, r9
+	mov r3, r10
+	push {r0, r3, r12, lr}
+	mov r0, r4
 	bl {vg_blake2b_compress}
 	ldr r3, [sp], #16
 	cmp r7, #0
@@ -92,28 +91,28 @@ vg_blake2b_update_scratch:
 	mov r2, #0
 	mov r1, r4
 212:
-	mov r0, r4
 	mov r12, #0
 	mov lr, r5
-	adds r3, r9, #128
-	adc r11, r10, #0
-	push {r3, r11, r12, lr}
+	adds r0, r9, #128
+	adc r3, r10, #0
+	push {r0, r3, r12, lr}
+	mov r0, r4
 	bl {vg_blake2b_compress}
 	ldr r3, [sp], #16
 	cmp r7, #0
 	beq 213f
-	sub r11, r7, #1
-	and r11, r11, #127
-	add r11, r11, #1
-	sub r12, r7, r11
+	sub r3, r7, #1
+	and r3, r3, #127
+	add r3, r3, #1
+	sub r12, r7, r3
 	add r6, r6, r12
 	sub r7, r7, r12
 	adds r9, r9, r12
 	adc r10, r10, #0
-	sub r7, r7, r11
-	adds r9, r9, r11
+	sub r7, r7, r3
+	adds r9, r9, r3
 	adc r10, r10, #0
-	cmp r11, #0
+	cmp r3, #0
 	beq 214f
 215:
 	ldrb r12, [r6, #0]
@@ -121,7 +120,7 @@ vg_blake2b_update_scratch:
 	strb r12, [r1, #64]
 	add r6, r6, #1
 	add r8, r8, #1
-	subs r11, r11, #1
+	subs r3, r3, #1
 	bne 215b
 214:
 213:
@@ -133,7 +132,6 @@ vg_blake2b_update_scratch:
 	ldr r8, [r3, #216]
 	ldr r9, [r3, #220]
 	ldr r10, [r3, #224]
-	ldr r11, [r3, #228]
-	ldr lr, [r3, #232]
+	ldr lr, [r3, #228]
 	bx lr
 	.p2align 6

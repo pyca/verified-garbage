@@ -37,10 +37,10 @@ section
 # Argon2 on ARMv7: the derivation's taint analysis
 
 The body reads its arguments, which the caller's frame and the first frame
-hold above the locals, through `r11`. So its pieces are analysed from states
+hold above the locals, through `r8`. So its pieces are analysed from states
 with more permissions (`RelCT.taintW`, by `Exec.widen`): the locals, the
-saved registers and the arguments as one writable region of 256 bytes at `r11`,
-the memory matrix, `scratch` and the output (`wide`). `τB sl rs` makes `r11`,
+saved registers and the arguments as one writable region of 256 bytes at `r8`,
+the memory matrix, `scratch` and the output (`wide`). `τB sl rs` makes `r8`,
 the registers `rs`, the arguments and the locals' slots `sl` public;
 `agreeB` gives it from what two runs of the body are known to share.
 -/
@@ -85,7 +85,7 @@ def wide (s₀ : State) : List Region :=
 /-- The taint state of the body, with the locals' slots `sl` and the registers
 `rs` public. -/
 def τB (sl : List (Nat × Nat × Nat)) (rs : List Reg := []) : VG.Arm.Taint.T :=
-  { regs := .ofList (.r11 :: rs), flags := false, lens := [256, 1024, 16384, 0], bases := [(.r11, 0)],
+  { regs := .ofList (.r8 :: rs), flags := false, lens := [256, 1024, 16384, 0], bases := [(.r8, 0)],
     slots := sl ++ [(0, 184, 72)] }
 
 /-- A region of two parts, each apart from `R`. -/
@@ -215,8 +215,8 @@ theorem wf_wide (sl : List (Nat × Nat × Nat)) (rs : List Reg) {s : State} (h :
     · exact ho
   · simp only [τB, List.mem_singleton] at hp'
     subst hp'
-    show State.addr (s.gpr .r11) = State.addr (E s₀)
-    rw [h.r11]
+    show State.addr (s.gpr .r8) = State.addr (E s₀)
+    rw [h.r8]
 
 /-- A byte of the 256 bytes at `E`, from its word. -/
 theorem loc_byte (m : Mem) {k : Nat} (hk : k < 256) :
@@ -244,7 +244,7 @@ theorem agreeB {s₀₁ s₀₂ s₁ s₂ : State} (hp₁ : DPre s₀₁) (hp₂
       fun _ h0 => absurd h0 (Nat.not_lt_zero _)⟩⟩
   · simp only [τB, RegSet.mem_ofList, List.mem_cons] at hr
     rcases hr with rfl | hr
-    · rw [State.withRegions_gpr, State.withRegions_gpr, h₁.r11, h₂.r11, pb.E]
+    · rw [State.withRegions_gpr, State.withRegions_gpr, h₁.r8, h₂.r8, pb.E]
     · rw [State.withRegions_gpr, State.withRegions_gpr]; exact hrs r hr
   · have hlen := hok x hx
     simp only [τB, List.mem_append, List.mem_singleton] at hx

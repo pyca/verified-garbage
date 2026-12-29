@@ -125,7 +125,7 @@ abbrev uF (s₀ : State) : List Region := offR (stB s₀) wkL ++ [scrR (sc s₀)
 
 structure UC (s₀ s : State) : Prop where
   r0 : s.gpr .r0 = s₀.gpr .r0
-  lr : s.gpr .lr = s₀.gpr .lr
+  r11 : s.gpr .r11 = s₀.gpr .r11
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -144,13 +144,13 @@ theorem UPre.st_scr' {s₀ : State} (hp : UPre s₀) {a n : Nat} (h : a + n ≤ 
   hp.st_scr.sub_left (sub_base _ h (by decide))
 
 /-- Changing only ranges `l` of the state within `wkL`, and registers other
-than `r0` and `lr`, keeps `UC`. -/
+than `r0` and `r11`, keeps `UC`. -/
 theorem UC.keepsF {s₀ : State} (hp : UPre s₀) {s s' : State} (h : UC s₀ s) {ws : List Reg}
-    {l : List (Nat × Nat)} (hk : KeepsF ws (offR (stB s₀) l) s s') (hws : Reg.r0 ∉ ws ∧ Reg.lr ∉ ws)
+    {l : List (Nat × Nat)} (hk : KeepsF ws (offR (stB s₀) l) s s') (hws : Reg.r0 ∉ ws ∧ Reg.r11 ∉ ws)
     (hl : (l.all fun p => wkL.any fun q => q.1 ≤ p.1 ∧ p.1 + p.2 ≤ q.1 + q.2) = true)
     (hl' : (l.all fun p => p.1 + p.2 ≤ 128) = true) : UC s₀ s' where
   r0 := by rw [hk.gpr _ hws.1, h.r0]
-  lr := by rw [hk.gpr _ hws.2, h.lr]
+  r11 := by rw [hk.gpr _ hws.2, h.r11]
   rd := hk.rd.trans h.rd
   wr := hk.wr.trans h.wr
   sp := hk.sp.trans h.sp
@@ -164,12 +164,12 @@ theorem UC.keepsF {s₀ : State} (hp : UPre s₀) {s s' : State} (h : UC s₀ s)
     exact h.saved i hi
 
 theorem UC.upd {s₀ s s' : State} (h : UC s₀ s) {d : Reg} {v : BitVec 32} (u : Upd s s' d v)
-    (hd : d ≠ .r0 ∧ d ≠ .lr) : UC s₀ s' :=
-  ⟨by rw [u.other _ (Ne.symm hd.1), h.r0], by rw [u.other _ (Ne.symm hd.2), h.lr], u.rd.trans h.rd,
+    (hd : d ≠ .r0 ∧ d ≠ .r11) : UC s₀ s' :=
+  ⟨by rw [u.other _ (Ne.symm hd.1), h.r0], by rw [u.other _ (Ne.symm hd.2), h.r11], u.rd.trans h.rd,
     u.wr.trans h.wr, u.sp.trans h.sp, by rw [u.mem]; exact h.frame, by rw [u.mem]; exact h.saved⟩
 
 theorem UC.flags {s₀ s s' : State} (h : UC s₀ s) (u : Fupd s s') : UC s₀ s' :=
-  ⟨by rw [u.gpr, h.r0], by rw [u.gpr, h.lr], u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
+  ⟨by rw [u.gpr, h.r0], by rw [u.gpr, h.r11], u.rd.trans h.rd, u.wr.trans h.wr, u.sp.trans h.sp,
     by rw [u.mem]; exact h.frame, by rw [u.mem]; exact h.saved⟩
 
 /-- The address of stack argument `i`. -/
@@ -329,8 +329,8 @@ theorem fillCount_ok {s₀ : State} (hk : 0 < kb s₀) {s : State} (h4 : s.gpr .
     rw [h8, hnf, Nat.min_eq_left (by omega_using [hk, hkb, hdl, hd])]
 
 theorem UC.keeps {s₀ s s' : State} (h : UC s₀ s) {ws : List Reg} (k : Keeps ws s s')
-    (hws : Reg.r0 ∉ ws ∧ Reg.lr ∉ ws) : UC s₀ s' :=
-  ⟨by rw [k.gpr _ hws.1, h.r0], by rw [k.gpr _ hws.2, h.lr], k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp,
+    (hws : Reg.r0 ∉ ws ∧ Reg.r11 ∉ ws) : UC s₀ s' :=
+  ⟨by rw [k.gpr _ hws.1, h.r0], by rw [k.gpr _ hws.2, h.r11], k.rd.trans h.rd, k.wr.trans h.wr, k.sp.trans h.sp,
     by rw [k.mem]; exact h.frame, by rw [k.mem]; exact h.saved⟩
 
 /-- After filling the buffer. -/
@@ -810,7 +810,7 @@ theorem restore_ok {s₀ : State} (hp : UPre s₀) {s : State} (h : F7 s₀ s) :
   refine WP.mono (restoreScr_ok (g := s₀.gpr) hp.sc_fit u₁.gpr (by rw [u₁.wr]; exact hp.scW h.wr)
     (by rw [u₁.mem]; exact h.saved)) fun s' ⟨hr', k'⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
   · rcases preserved_cases r hr with rfl | ⟨i, hi, rfl⟩
-    · rw [k'.gpr _ (by decide), u₁.other _ (by decide), h.lr]
+    · rw [k'.gpr _ (by decide), u₁.other _ (by decide), h.r11]
     · exact hr' i hi
   · rw [k'.sp, u₁.sp, h.sp]
   intro key msg hbuf hcnt
@@ -970,7 +970,7 @@ end
 argument, in a frame of 144 bytes that allocates it
 (`Verified.stackScratch`): the copies of the arguments passed on the stack
 (`update`'s `data` and `len`, `finalize`'s `out`), the buffer's address, the
-saved `lr` and the 128 bytes of working space. The copies are read only
+saved `r11` and the 128 bytes of working space. The copies are read only
 where the postconditions read the buffers (`Proof/Poly1305/Scratch.lean`).
 -/
 

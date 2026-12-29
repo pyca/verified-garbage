@@ -17,15 +17,17 @@ public import VerifiedGarbage.TCB.Arm.Isa
   by 2. `T = ROTL⁵(a) + f + e + Kₜ + Wₜ` is added up in `e`'s register, the
   new `a`: `Kₜ` and `Wₜ` first, and `ROTL⁵(a)`, the round before's result,
   last.
-* `Kₜ`, the same for twenty rounds, is in `r11`.
+* `Kₜ`, the same for twenty rounds, is in `r2`; the count of the blocks left
+  is kept in `scratch[96..100)`.
 * The message schedule is a 16-word window in `scratch[0..64)`, and its last
   three words are also in `r9`, `r10` and `lr` (`wreg`): `Wₜ` is computed
   in the register of `Wₜ₋₃`, and added from there.
 * `Maj(b, c, d)` is added as its two terms, which have no bit in common:
   `b ∧ c` and `(b ⊕ c) ∧ d`.
-* The callee-saved registers `r4`–`r11` and `lr` are saved in
-  `scratch[64..100)` and restored on exit; `r0`–`r3` are never written.
-* `r0`–`r3` (the pointers and the block count) are public; no address and no
+* The callee-saved registers `r4`–`r10` and `lr` are saved in
+  `scratch[64..96)` and restored on exit; `r0`, `r3` and the frame pointer
+  `r11` are never written.
+* On entry `r0`–`r3` (the pointers and the block count) are public; no address and no
   branch depends on anything else.
 -/
 
@@ -47,7 +49,7 @@ def var (t k : Nat) : Reg := work.getD ((k + 5 - t % 5) % 5) .r4
 
 /-- The temporary, and the register of `Kₜ`. -/
 def T : Reg := .r12
-def KR : Reg := .r11
+def KR : Reg := .r2
 
 /-- The registers of the last three words of the schedule. -/
 def wregs : List Reg := [.r9, .r10, .lr]
@@ -118,8 +120,10 @@ def rounds : Nat → Prog isa
 
 /-- The callee-saved registers, and where they are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.r4, 64), (.r5, 68), (.r6, 72), (.r7, 76), (.r8, 80), (.r9, 84), (.r10, 88), (.r11, 92),
-   (.lr, 96)]
+  [(.r4, 64), (.r5, 68), (.r6, 72), (.r7, 76), (.r8, 80), (.r9, 84), (.r10, 88), (.lr, 92)]
+
+/-- The offset of the count of blocks left. -/
+def cntSlot : Nat := 96
 
 def save : List Instr := saved.map fun (r, d) => .str r .r3 d
 def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d
@@ -127,6 +131,9 @@ def restore : List Instr := saved.map fun (r, d) => .ldr r .r3 d
 /-- Load the hash value (`80 % 5 = 0`, so the variables are in the same
 registers after the 80 rounds). -/
 def load : List Instr := (List.range 5).map fun k => .ldr (var 0 k) .r0 (4 * k)
+
+/-- Keep the count of blocks, and load the hash value. -/
+def start : List Instr := .str .r2 .r3 cntSlot :: load
 
 /-- `c`, `d` and `e` rotated left by 2, as the rounds keep them. -/
 def enter : List Instr := [2, 3, 4].map fun k => .mov (var 0 k) (.shifted (var 0 k) .ror 30)
@@ -141,13 +148,17 @@ def update : List Instr :=
     .str (var 0 k) .r0 (4 * k)]
 
 /-- Advance to the next block and decrement the count (setting Z when it hits 0). -/
-def advance : List Instr := [.dp .add .r1 .r1 (.imm 64), .subs .r2 .r2 (.imm 1)]
+def advance : List Instr := [
+  .dp .add .r1 .r1 (.imm 64),
+  .ldr .r2 .r3 cntSlot,
+  .subs .r2 .r2 (.imm 1),
+  .str .r2 .r3 cntSlot]
 
 /-- One block. -/
 def body : Prog isa := .seq (.block enter) (.seq (rounds 80) (.block (update ++ advance)))
 
 def compress : Prog isa :=
   .seq (.block (save ++ ([.cmp .r2 (.imm 0)] : List Instr)))
-    (.seq (.ite .eq (.block []) (.seq (.block load) (.loop body .ne))) (.block restore))
+    (.seq (.ite .eq (.block []) (.seq (.block start) (.loop body .ne))) (.block restore))
 
 end VG.Impl.Sha1.Arm

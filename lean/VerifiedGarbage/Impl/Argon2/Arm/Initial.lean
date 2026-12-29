@@ -7,7 +7,7 @@ public import VerifiedGarbage.Impl.Argon2.Arm.HPrime
 /-!
 # Argon2 on ARMv7: the parameters and H₀
 
-`r11` points to the derivation's locals (`Impl/Argon2/Arm/Layout.lean`).
+`r8` points to the derivation's locals (`Impl/Argon2/Arm/Layout.lean`).
 
 * `parameters`: the segment length `⌊memory_cost / (4 · lanes)⌋`, by the
   fixed-time division, the lane length (four segments) and its size in
@@ -25,11 +25,11 @@ namespace VG.Impl.Argon2.Arm.Derive
 
 open VG.Arm
 
-/-- `r := [r11, #d]` -/
-def ld (r : Reg) (d : Nat) : Instr := .ldr r .r11 d
+/-- `r := [r8, #d]` -/
+def ld (r : Reg) (d : Nat) : Instr := .ldr r .r8 d
 
-/-- `[r11, #d] := r` -/
-def st (d : Nat) (r : Reg) : Instr := .str r .r11 d
+/-- `[r8, #d] := r` -/
+def st (d : Nat) (r : Reg) : Instr := .str r .r8 d
 
 /-! ## The parameters -/
 

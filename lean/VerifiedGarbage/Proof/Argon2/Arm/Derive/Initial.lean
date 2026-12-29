@@ -416,7 +416,7 @@ end
 /-!
 # Argon2 on ARMv7: the state of the derivation's body
 
-`Inv s₀ s`: in the body, `sp` and `r11` point to the locals (`E s₀`), the
+`Inv s₀ s`: in the body, `sp` and `r8` point to the locals (`E s₀`), the
 permissions are those of the body's entry, and memory has changed only in
 the memory matrix, `scratch`, the output, the locals and the 40 bytes of
 stack below them. The arguments, the inputs and the saved registers are
@@ -483,7 +483,7 @@ abbrev callR : Region := stkR (E s₀) 40
 /-- The regions the body may write. -/
 abbrev bodyW : List Region := [memR s₀, scrR s₀, outR s₀, locR s₀, callR s₀]
 
-/-- The word at `[r11, #d]`. -/
+/-- The word at `[r8, #d]`. -/
 abbrev lw (s : State) (d : Nat) : BitVec 32 := s.mem.readW (State.addr (E s₀ + BitVec.ofNat 32 d)) 32
 
 end
@@ -506,19 +506,19 @@ theorem wr_mem (s₀ : State) {r : Region} (h : r ∈ s₀.wr) : r ∈ (entry s�
 /-- The state of the body. -/
 structure Inv (s₀ s : State) : Prop where
   sp : s.sp = E s₀
-  r11 : s.gpr .r11 = E s₀
+  r8 : s.gpr .r8 = E s₀
   rd : s.rd = s₀.rd
   wr : s.wr = (entry s₀).wr
   frame : Frame (bodyW s₀) (entry s₀).mem s.mem
 
-/-- A step that writes registers other than `r11`, and memory within the body's regions. -/
+/-- A step that writes registers other than `r8`, and memory within the body's regions. -/
 theorem Inv.step {s₀ s t : State} (h : Inv s₀ s) (hs : t.sp = s.sp)
-    (hb : t.gpr .r11 = s.gpr .r11) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
+    (hb : t.gpr .r8 = s.gpr .r8) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
     (hf : Frame (bodyW s₀) s.mem t.mem) : Inv s₀ t :=
-  ⟨hs.trans h.sp, hb.trans h.r11, hrd.trans h.rd, hwr.trans h.wr, h.frame.trans hf⟩
+  ⟨hs.trans h.sp, hb.trans h.r8, hrd.trans h.rd, hwr.trans h.wr, h.frame.trans hf⟩
 
 theorem Inv.upd {s₀ s t : State} {r : Reg} {v : BitVec 32} (h : Inv s₀ s) (u : Upd s t r v)
-    (h₁ : r ≠ .r11) : Inv s₀ t :=
+    (h₁ : r ≠ .r8) : Inv s₀ t :=
   h.step u.sp (u.other _ h₁.symm) u.rd u.wr (by rw [u.mem]; exact Frame.refl _ _)
 
 section
@@ -798,7 +798,7 @@ end
 /-!
 # Argon2 on ARMv7: the derivation's locals
 
-`lw s₀ s d`: the word at `[r11, #d]` in the body. A store to the locals keeps
+`lw s₀ s d`: the word at `[r8, #d]` in the body. A store to the locals keeps
 the invariant and every other word (`Inv.store_loc`); writes to the memory
 matrix, `scratch`, the output or the stack below the locals keep all of them
 (`lw_keep`).
@@ -841,28 +841,28 @@ theorem Inv.store_loc {s t : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 1
   · show t.mem.readW _ 32 = _
     rw [u.mem, lw_store hp (by omega_using [hd]) he hde]
 
-/-- `str r, [r11, #d]` -/
+/-- `str r, [r8, #d]` -/
 theorem wp_stloc {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 144) {r : Reg} {is : List Instr}
     {Q : State → Prop}
     (k : ∀ t, Inv s₀ t → lw s₀ t d = s.gpr r → (∀ e, e + 4 ≤ 256 → (d + 4 ≤ e ∨ e + 4 ≤ d) →
       lw s₀ t e = lw s₀ s e) → t.gpr = s.gpr → t.mem = s.mem.writeW (State.addr (E s₀ + BitVec.ofNat 32 d))
       (s.gpr r) → WP isa (.block is) t Q) :
     WP isa (.block (st d r :: is)) s Q :=
-  wp_str (by omega_using [hd]) (by rw [h.r11]) (loc_in hp h hd) fun t u =>
+  wp_str (by omega_using [hd]) (by rw [h.r8]) (loc_in hp h hd) fun t u =>
     let ⟨i, v, o⟩ := h.store_loc hp hd u
     k t i v o u.gpr u.mem
 
-/-- `ldr r, [r11, #d]` -/
+/-- `ldr r, [r8, #d]` -/
 theorem wp_ldloc {s : State} (h : Inv s₀ s) {d : Nat} (hd : d + 4 ≤ 144) {r : Reg} {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Upd s t r (lw s₀ s d) → WP isa (.block is) t Q) :
     WP isa (.block (ld r d :: is)) s Q :=
-  wp_ldr (by omega_using [hd]) (by rw [h.r11]) (loc_in' hp h hd) k
+  wp_ldr (by omega_using [hd]) (by rw [h.r8]) (loc_in' hp h hd) k
 
-/-- `ldr r, [r11, #argOff i]` -/
+/-- `ldr r, [r8, #argOff i]` -/
 theorem wp_ldarg {s : State} (h : Inv s₀ s) {i : Nat} (hi : i < 18) {r : Reg} {is : List Instr}
     {Q : State → Prop} (k : ∀ t, Upd s t r (arg s₀ i) → WP isa (.block is) t Q) :
     WP isa (.block (ld r (Impl.Argon2.Arm.Derive.argOff i) :: is)) s Q :=
-  wp_ldr (by simp only [Impl.Argon2.Arm.Derive.argOff, Impl.Argon2.Arm.Derive.locals]; omega_using [hi]) (by rw [h.r11])
+  wp_ldr (by simp only [Impl.Argon2.Arm.Derive.argOff, Impl.Argon2.Arm.Derive.locals]; omega_using [hi]) (by rw [h.r8])
     (h.arg_in hp hi) fun t u => k t (by have := h.arg hp hi; simp only [lw] at this; rw [this] at u; exact u)
 
 /-- The locals are outside the memory matrix, `scratch`, the output and the stack below them. -/
@@ -891,14 +891,14 @@ theorem lw_keep {s t : State} {rs : List Region} (f : Frame rs s.mem t.mem)
 
 end
 
-/-- The body's first instruction points `r11` to the locals. -/
+/-- The body's first instruction points `r8` to the locals. -/
 theorem inv_start {s₀ : State} {is : List Instr} {Q : State → Prop}
-    (k : ∀ t, Inv s₀ t → t.mem = (entry s₀).mem → (∀ r, r ≠ .r11 → t.gpr r = (entry s₀).gpr r) →
+    (k : ∀ t, Inv s₀ t → t.mem = (entry s₀).mem → (∀ r, r ≠ .r8 → t.gpr r = (entry s₀).gpr r) →
       WP isa (.block is) t Q) :
-    WP isa (.block (.addSp .r11 0 :: is)) (entry s₀) Q := by
-  refine MdStream.Arm.WP.cons (s' := (entry s₀).setReg .r11 ((entry s₀).sp + BitVec.ofNat 32 0)) (by
+    WP isa (.block (.addSp .r8 0 :: is)) (entry s₀) Q := by
+  refine MdStream.Arm.WP.cons (s' := (entry s₀).setReg .r8 ((entry s₀).sp + BitVec.ofNat 32 0)) (by
     simp [exec]) ?_
-  have u := MdStream.Arm.Upd.setReg (entry s₀) .r11 ((entry s₀).sp + BitVec.ofNat 32 0)
+  have u := MdStream.Arm.Upd.setReg (entry s₀) .r8 ((entry s₀).sp + BitVec.ofNat 32 0)
   have esp : (entry s₀).sp = E s₀ := entry_sp' s₀
   refine k _ ⟨by rw [u.sp, esp], by rw [u.gpr, esp]; simp, by rw [u.rd, entry_rd], by rw [u.wr],
     by rw [u.mem]; exact Frame.refl _ _⟩ u.mem u.other
@@ -1235,7 +1235,7 @@ end
 /-!
 # Argon2 on ARMv7: the parameters
 
-`parameters_ok`: the body's first instructions point `r11` to the locals and
+`parameters_ok`: the body's first instructions point `r8` to the locals and
 store there `4 · lanes` (the divisor), the segment length (by the fixed-time
 division), the lane length and its size in bytes (`Prm`).
 -/
@@ -1271,7 +1271,7 @@ include hp
 
 theorem parameters_ok {is : List Instr} {Q : State → Prop}
     (k : ∀ t, Inv s₀ t → Prm s₀ t → WP isa (.block is) t Q) :
-    WP isa (.block ((.addSp .r11 0 :: parameters) ++ is)) (entry s₀) Q := by
+    WP isa (.block ((.addSp .r8 0 :: parameters) ++ is)) (entry s₀) Q := by
   have hL := hp.lanes_lt
   have hL1 := hp.lanes_pos
   have hBl := hp.blocks_lt

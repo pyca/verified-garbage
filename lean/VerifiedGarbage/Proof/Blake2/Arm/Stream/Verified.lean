@@ -212,6 +212,14 @@ theorem rel_agree {F F' G G' : State → Prop} {c : Prog isa} (τ : VG.Arm.Taint
   exact ((RelCT.taint (A := taint) τ (fun s s' h => hag s s' h.1 h.2) hc).wp
     fun s s' h => ⟨hw s h.1, hw' s' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
 
+/-- Code the taint analysis checks from nothing public. -/
+theorem rel_none {P : State → State → Prop} {c : Prog isa}
+    (hc : ∃ hc, (VG.Taint.check taint (VG.Arm.Taint.ofRegs []) c hc).isSome = true) :
+    RelCT isa P c fun _ _ => True := by
+  obtain ⟨_, hc⟩ := hc
+  exact RelCT.taint (A := taint) (VG.Arm.Taint.ofRegs [])
+    (fun _ _ _ => VG.Arm.Taint.agree_ofRegs fun _ h => nomatch h) hc
+
 /-! ## The calls in two runs -/
 
 theorem push_eq {rs : List Reg} {s a : State} (hrs : regList rs = true) (h : isa.push (.push rs) s = some a) :
@@ -230,26 +238,29 @@ theorem call_rel {w : Nat} {P : Params w} {name : String} {code : Prog isa} (hf 
       s.sp = sp ∧ s'.sp = sp) :
     RelCT isa Rel (call name code) fun _ _ => True := by
   refine RelCT.frame (fun s s' hp => by obtain ⟨-, -, e, e'⟩ := h s s' hp; rw [e, e']) ?_
+  refine RelCT.seq ((rel_none ⟨_, by taint_decide⟩).wpDep (F := fun a b => b = entry a)
+    fun _ _ _ => ⟨entry_ok rfl, entry_ok rfl⟩) ?_
   refine RelCT.call hf.verified.1 hf.verified.2.1 (CallArgs.rd w sp blk n) (CallArgs.wr w st scr)
-    fun a b ⟨s, s', hp, pa, pb⟩ => ?_
+    fun a b ⟨_, a₀, b₀, ⟨s, s', hp, pa, pb⟩, ea, eb⟩ => ?_
+  subst ea eb
   obtain ⟨u, u', e, e'⟩ := h s s' hp
   rw [push_eq rfl pa, push_eq rfl pb]
   subst e
   have v : s'.sp = s.sp := e'
   have hv' : CallArgs.rd w s.sp blk n = CallArgs.rd w s'.sp blk n := by rw [v]
-  have t1 : ((pushed args4 s).callEntry.withRegions (CallArgs.rd w s.sp blk n) (CallArgs.wr w st scr)).sp =
+  have t1 : ((entry (pushed args4 s)).callEntry.withRegions (CallArgs.rd w s.sp blk n) (CallArgs.wr w st scr)).sp =
     s.sp - 16 := CallArgs.psp
-  have t2 : ((pushed args4 s').callEntry.withRegions (CallArgs.rd w s.sp blk n) (CallArgs.wr w st scr)).sp =
+  have t2 : ((entry (pushed args4 s')).callEntry.withRegions (CallArgs.rd w s.sp blk n) (CallArgs.wr w st scr)).sp =
     s'.sp - 16 := CallArgs.psp
   refine ⟨u.pre, hv' ▸ u'.pre, ?_, u.cov, u.covW, hv' ▸ u'.cov, u'.covW⟩
-  obtain ⟨c11, c3⟩ := BitVec.append_32_inj (u.t.trans u'.t.symm)
+  obtain ⟨c3, c0⟩ := BitVec.append_32_inj (u.t.trans u'.t.symm)
   simp only [compressArm]
   refine ⟨by rw [t1, t2, v], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [State.withRegions_gpr, ce0, pushed_gpr, u.r0, u'.r0]
-  · simp only [State.withRegions_gpr, ce1, pushed_gpr, u.r1, u'.r1]
-  · simp only [State.withRegions_gpr, ce2, pushed_gpr, u.r2, u'.r2]
-  · rw [u.arg0 _ t1 rfl, u'.arg0 _ t2 rfl, c3]
-  · rw [u.arg1 _ t1 rfl, u'.arg1 _ t2 rfl, c11]
+  · simp only [State.withRegions_gpr, ce0, entry0, pushed_gpr, u.r4, u'.r4]
+  · simp only [State.withRegions_gpr, ce1, entry1, pushed_gpr, u.r1, u'.r1]
+  · simp only [State.withRegions_gpr, ce2, entry2, pushed_gpr, u.r2, u'.r2]
+  · rw [u.arg0 _ t1 rfl, u'.arg0 _ t2 rfl, c0]
+  · rw [u.arg1 _ t1 rfl, u'.arg1 _ t2 rfl, c3]
   · rw [u.arg2 _ t1 rfl, u'.arg2 _ t2 rfl]
   · rw [u.arg3 _ t1 rfl, u'.arg3 _ t2 rfl]
 

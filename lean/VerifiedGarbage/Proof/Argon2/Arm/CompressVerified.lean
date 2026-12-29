@@ -97,12 +97,9 @@ def mulHiV (x y : BitVec 32) : BitVec 32 :=
   let y0 := y <<< 16 >>> 16
   let y1 := y >>> 16
   let x1 := x >>> 16
-  let p00 := x0 * y0
-  let p01 := x0 * y1
-  let p10 := x1 * y0
-  let p11 := x1 * y1
-  let m := (p01 <<< 16 >>> 16) + (p00 >>> 16) + ((p10 <<< 16) >>> 16)
-  p11 + (p01 >>> 16) + (p10 >>> 16) + (m >>> 16)
+  let e := x0 * y1 + ((x0 * y0) >>> 16)
+  let f := x1 * y0 + (e <<< 16 >>> 16)
+  x1 * y1 + (e >>> 16) + (f >>> 16)
 
 theorem toNat_lo16 (z : BitVec 32) : (z <<< 16 >>> 16).toNat = z.toNat % 2 ^ 16 := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
@@ -169,124 +166,78 @@ theorem mulHiV_eq (x y : BitVec 32) : mulHiV x y = BitVec.ofNat 32 (x.toNat * y.
   rw [← e01] at l01
   rw [← e10] at l10
   rw [← e11] at l11
-  have q01 := toNat_lo16 p01
-  have q10 := toNat_lo16 p10
-  have r00 := toNat_hi16 p00
-  have r01 := toNat_hi16 p01
-  have r10 := toNat_hi16 p10
-  have m1 : ((p01 <<< 16 >>> 16) + (p00 >>> 16)).toNat = p01.toNat % 2 ^ 16 + p00.toNat / 2 ^ 16 := by
-    rw [toNat_add_lt (by rw [q01, r00]; omega_using [l00]), q01, r00]
-  have m2 : ((p01 <<< 16 >>> 16) + (p00 >>> 16) + (p10 <<< 16 >>> 16)).toNat =
-      p01.toNat % 2 ^ 16 + p00.toNat / 2 ^ 16 + p10.toNat % 2 ^ 16 := by
-    rw [toNat_add_lt (by rw [m1, q10]; omega_using [l00]), m1, q10]
-  generalize (p01 <<< 16 >>> 16) + (p00 >>> 16) + (p10 <<< 16 >>> 16) = m at m2 ⊢
-  have rm := toNat_hi16 m
-  have a1 : (p11 + (p01 >>> 16)).toNat = p11.toNat + p01.toNat / 2 ^ 16 := by
-    rw [toNat_add_lt (by rw [r01]; omega_using [l11, l01]), r01]
-  have a2 : (p11 + (p01 >>> 16) + (p10 >>> 16)).toNat = p11.toNat + p01.toNat / 2 ^ 16 + p10.toNat / 2 ^ 16 := by
-    rw [toNat_add_lt (by rw [a1, r10]; omega_using [l11, l01, l10]), a1, r10]
-  rw [toNat_add_lt (by rw [a2, rm, m2]; omega_using [l11, l01, l10, l00]), a2, rm, m2]
+  have he : (p01 + (p00 >>> 16)).toNat = p01.toNat + p00.toNat / 2 ^ 16 := by
+    rw [toNat_add_lt (by rw [toNat_hi16]; omega_using [l00, l01]), toNat_hi16]
+  generalize p01 + (p00 >>> 16) = e at he ⊢
+  have hf : (p10 + (e <<< 16 >>> 16)).toNat = p10.toNat + e.toNat % 2 ^ 16 := by
+    rw [toNat_add_lt (by rw [toNat_lo16]; omega_using [l10]), toNat_lo16]
+  generalize p10 + (e <<< 16 >>> 16) = f at hf ⊢
+  have bE : e.toNat / 2 ^ 16 < 2 ^ 16 := by omega_using [e.isLt]
+  have bF : f.toNat / 2 ^ 16 < 2 ^ 16 := by omega_using [f.isLt]
+  have a1 : (p11 + (e >>> 16)).toNat = p11.toNat + e.toNat / 2 ^ 16 := by
+    rw [toNat_add_lt (by rw [toNat_hi16]; omega_using [l11, bE]), toNat_hi16]
+  rw [toNat_add_lt (by rw [a1, toNat_hi16]; omega_using [l11, bE, bF]), a1, toNat_hi16]
   generalize x.toNat * y.toNat = P at split ⊢
-  generalize p00.toNat = c at split l00 ⊢
-  generalize p01.toNat = a at split l01 ⊢
-  generalize p10.toNat = b at split l10 ⊢
-  generalize p11.toNat = d at split l11 ⊢
-  have ha := Nat.div_add_mod a (2 ^ 16)
-  have hb := Nat.div_add_mod b (2 ^ 16)
-  have hc := Nat.div_add_mod c (2 ^ 16)
-  have ha' := Nat.mod_lt a (show 2 ^ 16 > 0 by decide)
-  have hb' := Nat.mod_lt b (show 2 ^ 16 > 0 by decide)
-  have hc' := Nat.mod_lt c (show 2 ^ 16 > 0 by decide)
-  generalize a / 2 ^ 16 = a1 at ha ⊢
-  generalize a % 2 ^ 16 = a0 at ha ha' ⊢
-  generalize b / 2 ^ 16 = b1 at hb ⊢
-  generalize b % 2 ^ 16 = b0 at hb hb' ⊢
-  generalize c / 2 ^ 16 = c1 at hc ⊢
-  generalize c % 2 ^ 16 = c0 at hc hc' ⊢
-  subst ha hb hc split
-  omega_arith
+  omega_using [split, he, hf, l11, bE, bF]
 
 /-- Two distinct registers, from the hypotheses, in either order. -/
 macro "ne" : tactic => `(tactic| first | with_reducible assumption | exact Ne.symm (by with_reducible assumption))
 
-theorem mulHi_ok {x y t0 t1 t2 t3 t4 : Reg} {rest : List Instr} {s : State} {Q : State → Prop}
-    (hd : [t0, t1, t2, t3, t4].Nodup) (hx : x ∉ [t0, t1, t2, t3, t4]) (hy : y ∉ [t0, t1, t2, t3, t4])
-    (k : ∀ s', Only [t0, t1, t2, t3, t4] s s' → s'.gpr t2 = mulHiV (s.gpr x) (s.gpr y) →
+theorem mulHi_ok {x y t0 t1 t2 t3 : Reg} {rest : List Instr} {s : State} {Q : State → Prop}
+    (hd : [t0, t1, t2, t3].Nodup) (hx : x ∉ [t0, t1, t2, t3]) (hy : y ∉ [t0, t1, t2, t3])
+    (k : ∀ s', Only [t0, t1, t2, t3] s s' → s'.gpr t2 = mulHiV (s.gpr x) (s.gpr y) →
       WP isa (.block rest) s' Q) :
-    WP isa (.block (mulHi x y t0 t1 t2 t3 t4 ++ rest)) s Q := by
+    WP isa (.block (mulHi x y t0 t1 t2 t3 ++ rest)) s Q := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
     and_true, not_false_eq_true] at hd hx hy
-  obtain ⟨⟨n01, n02, n03, n04⟩, ⟨n12, n13, n14⟩, ⟨n23, n24⟩, n34⟩ := hd
-  obtain ⟨x0, x1, x2, x3, x4⟩ := hx
-  obtain ⟨y0, y1, y2, y3, y4⟩ := hy
+  obtain ⟨⟨n01, n02, n03⟩, ⟨n12, n13⟩, n23⟩ := hd
+  obtain ⟨x0, x1, x2, x3⟩ := hx
+  obtain ⟨y0, y1, y2, y3⟩ := hy
   simp only [mulHi, List.cons_append, List.nil_append]
   have l1 : (1 : Nat) ≤ 16 ∧ 16 ≤ 31 := by decide
   refine wp_mov (op2_lsl l1) fun s₁ u₁ => wp_mov (op2_lsr l1) fun s₂ u₂ => ?_
   refine wp_mov (op2_lsl l1) fun s₃ u₃ => wp_mov (op2_lsr l1) fun s₄ u₄ => ?_
-  refine wp_mov (op2_lsr l1) fun s₅ u₅ => wp_mov (op2_lsr l1) fun s₆ u₆ => ?_
-  refine wp_mul fun s₇ u₇ => wp_mul fun s₈ u₈ => wp_mul fun s₉ u₉ => wp_mul fun s₁₀ u₁₀ => ?_
-  refine wp_mov (op2_lsl l1) fun s₁₁ u₁₁ => wp_mov (op2_lsr l1) fun s₁₂ u₁₂ => ?_
-  refine wp_add (op2_lsr l1) fun s₁₃ u₁₃ => wp_mov (op2_lsl l1) fun s₁₄ u₁₄ => ?_
-  refine wp_add (op2_lsr l1) fun s₁₅ u₁₅ => wp_add (op2_lsr l1) fun s₁₆ u₁₆ => ?_
-  refine wp_add (op2_lsr l1) fun s₁₇ u₁₇ => wp_add (op2_lsr l1) fun s₁₈ u₁₈ => ?_
-  have O := (((((((((((((((((Only.of_upd u₁).trans (Only.of_upd u₂)).trans (Only.of_upd u₃)).trans
+  refine wp_mul fun s₅ u₅ => wp_mov (op2_lsr l1) fun s₆ u₆ => ?_
+  refine wp_mul fun s₇ u₇ => wp_add (op2_lsr l1) fun s₈ u₈ => ?_
+  refine wp_mov (op2_lsr l1) fun s₉ u₉ => wp_mul fun s₁₀ u₁₀ => wp_mul fun s₁₁ u₁₁ => ?_
+  refine wp_mov (op2_lsl l1) fun s₁₂ u₁₂ => wp_add (op2_lsr l1) fun s₁₃ u₁₃ => ?_
+  refine wp_add (op2_lsr l1) fun s₁₄ u₁₄ => wp_add (op2_lsr l1) fun s₁₅ u₁₅ => ?_
+  have O := ((((((((((((((Only.of_upd u₁).trans (Only.of_upd u₂)).trans (Only.of_upd u₃)).trans
     (Only.of_upd u₄)).trans (Only.of_upd u₅)).trans (Only.of_upd u₆)).trans (Only.of_upd u₇)).trans
     (Only.of_upd u₈)).trans (Only.of_upd u₉)).trans (Only.of_upd u₁₀)).trans (Only.of_upd u₁₁)).trans
-    (Only.of_upd u₁₂)).trans (Only.of_upd u₁₃)).trans (Only.of_upd u₁₄)).trans (Only.of_upd u₁₅)).trans
-    (Only.of_upd u₁₆)).trans (Only.of_upd u₁₇)).trans (Only.of_upd u₁₈)
-  refine k s₁₈ (O.mono (by simp)) ?_
+    (Only.of_upd u₁₂)).trans (Only.of_upd u₁₃)).trans (Only.of_upd u₁₄)).trans (Only.of_upd u₁₅)
+  refine k s₁₅ (O.mono (by simp)) ?_
   -- The values, one step at a time.
   have v2 : s₂.gpr t0 = s.gpr x <<< 16 >>> 16 := by rw [u₂.gpr, u₁.gpr]
   have v4 : s₄.gpr t1 = s.gpr y <<< 16 >>> 16 := by
     rw [u₄.gpr, u₃.gpr, u₂.other _ (by ne), u₁.other _ (by ne)]
-  have v5 : s₅.gpr t2 = s.gpr y >>> 16 := by
-    rw [u₅.gpr, u₄.other _ (by ne), u₃.other _ (by ne), u₂.other _ (by ne), u₁.other _ (by ne)]
-  have v6 : s₆.gpr t3 = s.gpr x >>> 16 := by
+  have w4 : s₄.gpr t0 = s.gpr x <<< 16 >>> 16 := by
+    rw [u₄.other _ (by ne), u₃.other _ (by ne), v2]
+  have v5 : s₅.gpr t2 = (s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16) := by rw [u₅.gpr, w4, v4]
+  have v6 : s₆.gpr t3 = s.gpr y >>> 16 := by
     rw [u₆.gpr, u₅.other _ (by ne), u₄.other _ (by ne), u₃.other _ (by ne), u₂.other _ (by ne), u₁.other _ (by ne)]
-  have w6₀ : s₆.gpr t0 = s.gpr x <<< 16 >>> 16 := by
-    rw [u₆.other _ (by ne), u₅.other _ (by ne), u₄.other _ (by ne), u₃.other _ (by ne), v2]
-  have w6₁ : s₆.gpr t1 = s.gpr y <<< 16 >>> 16 := by
-    rw [u₆.other _ (by ne), u₅.other _ (by ne), v4]
-  have w6₂ : s₆.gpr t2 = s.gpr y >>> 16 := by rw [u₆.other _ (by ne), v5]
-  have v7 : s₇.gpr t4 = (s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16) := by rw [u₇.gpr, w6₀, w6₁]
-  have v8 : s₈.gpr t0 = (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) := by
-    rw [u₈.gpr, u₇.other _ (by ne), u₇.other _ (by ne), w6₀, w6₂]
-  have v9 : s₉.gpr t1 = (s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16) := by
-    rw [u₉.gpr, u₈.other _ (by ne), u₈.other _ (by ne), u₇.other _ (by ne),
-      u₇.other _ (by ne), v6, w6₁]
-  have v10 : s₁₀.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) := by
-    rw [u₁₀.gpr, u₉.other _ (by ne), u₉.other _ (by ne), u₈.other _ (by ne),
-      u₈.other _ (by ne), u₇.other _ (by ne), u₇.other _ (by ne), v6, w6₂]
-  have w10₀ : s₁₀.gpr t0 = (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) := by
-    rw [u₁₀.other _ (by ne), u₉.other _ (by ne), v8]
-  have w10₁ : s₁₀.gpr t1 = (s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16) := by rw [u₁₀.other _ (by ne), v9]
-  have w10₄ : s₁₀.gpr t4 = (s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16) := by
-    rw [u₁₀.other _ (by ne), u₉.other _ (by ne), u₈.other _ (by ne), v7]
-  have v12 : s₁₂.gpr t3 = ((s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16)) <<< 16 >>> 16 := by
-    rw [u₁₂.gpr, u₁₁.gpr, w10₀]
-  have v13 : s₁₃.gpr t3 = (((s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16)) <<< 16 >>> 16) +
+  have v7 : s₇.gpr t0 = (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) := by
+    rw [u₇.gpr, v6, u₆.other _ (by ne), u₅.other _ (by ne), w4]
+  have v8 : s₈.gpr t0 = (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) +
       (((s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16)) >>> 16) := by
-    rw [u₁₃.gpr, v12, u₁₂.other _ (by ne), u₁₁.other _ (by ne), w10₄]
-  have v14 : s₁₄.gpr t4 = ((s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16)) <<< 16 := by
-    rw [u₁₄.gpr, u₁₃.other _ (by ne), u₁₂.other _ (by ne), u₁₁.other _ (by ne), w10₁]
-  have v15 : s₁₅.gpr t3 = (((s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16)) <<< 16 >>> 16) +
-      (((s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16)) >>> 16) +
-      (((s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16)) <<< 16 >>> 16) := by
-    rw [u₁₅.gpr, u₁₄.other _ (by ne), v13, v14]
-  have w15₀ : s₁₅.gpr t0 = (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) := by
-    rw [u₁₅.other _ (by ne), u₁₄.other _ (by ne), u₁₃.other _ (by ne), u₁₂.other _ (by ne), u₁₁.other _ (by ne), w10₀]
-  have w15₁ : s₁₅.gpr t1 = (s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16) := by
-    rw [u₁₅.other _ (by ne), u₁₄.other _ (by ne), u₁₃.other _ (by ne), u₁₂.other _ (by ne), u₁₁.other _ (by ne), w10₁]
-  have w15₂ : s₁₅.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) := by
-    rw [u₁₅.other _ (by ne), u₁₄.other _ (by ne), u₁₃.other _ (by ne), u₁₂.other _ (by ne), u₁₁.other _ (by ne), v10]
-  have v16 : s₁₆.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) +
-      (((s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16)) >>> 16) := by
-    rw [u₁₆.gpr, w15₂, w15₀]
-  have v17 : s₁₇.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) +
-      (((s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16)) >>> 16) +
-      (((s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16)) >>> 16) := by
-    rw [u₁₇.gpr, v16, u₁₆.other _ (by ne), w15₁]
-  rw [u₁₈.gpr, v17, u₁₇.other _ (by ne), u₁₆.other _ (by ne), v15]
+    rw [u₈.gpr, v7, u₇.other _ (by ne), u₆.other _ (by ne), v5]
+  generalize he : (s.gpr x <<< 16 >>> 16) * (s.gpr y >>> 16) +
+      (((s.gpr x <<< 16 >>> 16) * (s.gpr y <<< 16 >>> 16)) >>> 16) = e at v8
+  have v9 : s₉.gpr t2 = s.gpr x >>> 16 := by
+    rw [u₉.gpr, u₈.other _ (by ne), u₇.other _ (by ne), u₆.other _ (by ne), u₅.other _ (by ne),
+      u₄.other _ (by ne), u₃.other _ (by ne), u₂.other _ (by ne), u₁.other _ (by ne)]
+  have v10 : s₁₀.gpr t1 = (s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16) := by
+    rw [u₁₀.gpr, v9, u₉.other _ (by ne), u₈.other _ (by ne), u₇.other _ (by ne), u₆.other _ (by ne),
+      u₅.other _ (by ne), v4]
+  have v11 : s₁₁.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) := by
+    rw [u₁₁.gpr, u₁₀.other _ (by ne), v9, u₁₀.other _ (by ne), u₉.other _ (by ne), u₈.other _ (by ne),
+      u₇.other _ (by ne), v6]
+  have w11 : s₁₁.gpr t0 = e := by rw [u₁₁.other _ (by ne), u₁₀.other _ (by ne), u₉.other _ (by ne), v8]
+  have v13 : s₁₃.gpr t1 = (s.gpr x >>> 16) * (s.gpr y <<< 16 >>> 16) + (e <<< 16 >>> 16) := by
+    rw [u₁₃.gpr, u₁₂.other _ (by ne), u₁₁.other _ (by ne), v10, u₁₂.gpr, w11]
+  have v14 : s₁₄.gpr t2 = (s.gpr x >>> 16) * (s.gpr y >>> 16) + (e >>> 16) := by
+    rw [u₁₄.gpr, u₁₃.other _ (by ne), u₁₂.other _ (by ne), v11, u₁₃.other _ (by ne), u₁₂.other _ (by ne), w11]
+  rw [u₁₅.gpr, v14, u₁₄.other _ (by ne), v13, ← he]
   rfl
 
 /-! ## `addMul` -/
@@ -322,24 +273,24 @@ theorem addMul_eq (a b : BitVec 64) :
   rw [two]
   ac_rfl
 
-theorem addMul_ok {al ah bl bh t0 t1 t2 t3 t4 : Reg} {rest : List Instr} {s : State} {Q : State → Prop}
-    {a b : BitVec 64} (hd : [al, ah, bl, bh, t0, t1, t2, t3, t4].Nodup)
+theorem addMul_ok {al ah bl bh t0 t1 t2 t3 : Reg} {rest : List Instr} {s : State} {Q : State → Prop}
+    {a b : BitVec 64} (hd : [al, ah, bl, bh, t0, t1, t2, t3].Nodup)
     (pa : Pair s al ah a) (pb : Pair s bl bh b)
-    (k : ∀ s', Only [al, ah, t0, t1, t2, t3, t4] s s' → Pair s' al ah (Spec.Argon2.addMul a b) →
+    (k : ∀ s', Only [al, ah, t0, t1, t2, t3] s s' → Pair s' al ah (Spec.Argon2.addMul a b) →
       WP isa (.block rest) s' Q) :
-    WP isa (.block (addMul al ah bl bh t0 t1 t2 t3 t4 ++ rest)) s Q := by
+    WP isa (.block (addMul al ah bl bh t0 t1 t2 t3 ++ rest)) s Q := by
   have hd' := hd
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
     and_true] at hd'
-  obtain ⟨⟨a1, a2, a3, a4, a5, a6, a7, a8⟩, ⟨b2, b3, b4, b5, b6, b7, b8⟩, ⟨c3, c4, c5, c6, c7, c8⟩,
-    ⟨d4, d5, d6, d7, d8⟩, ⟨e5, e6, e7, e8⟩, ⟨f6, f7, f8⟩, ⟨g7, g8⟩, h8⟩ := hd'
-  have ht : [t0, t1, t2, t3, t4].Nodup := (List.nodup_cons.mp (List.nodup_cons.mp
+  obtain ⟨⟨a1, a2, a3, a4, a5, a6, a7⟩, ⟨b2, b3, b4, b5, b6, b7⟩, ⟨c3, c4, c5, c6, c7⟩,
+    ⟨d4, d5, d6, d7⟩, ⟨e5, e6, e7⟩, ⟨f6, f7⟩, g7⟩ := hd'
+  have ht : [t0, t1, t2, t3].Nodup := (List.nodup_cons.mp (List.nodup_cons.mp
     (List.nodup_cons.mp (List.nodup_cons.mp hd).2).2).2).2
   unfold addMul
   simp only [List.append_assoc, List.cons_append]
-  refine mulHi_ok ht (by simp [a4, a5, a6, a7, a8]) (by simp [c4, c5, c6, c7, c8]) fun s₁ o₁ v₁ => ?_
-  have pa₁ := pa.of_only o₁ (by simp [a4, a5, a6, a7, a8]) (by simp [b4, b5, b6, b7, b8])
-  have pb₁ := pb.of_only o₁ (by simp [c4, c5, c6, c7, c8]) (by simp [d4, d5, d6, d7, d8])
+  refine mulHi_ok ht (by simp [a4, a5, a6, a7]) (by simp [c4, c5, c6, c7]) fun s₁ o₁ v₁ => ?_
+  have pa₁ := pa.of_only o₁ (by simp [a4, a5, a6, a7]) (by simp [b4, b5, b6, b7])
+  have pb₁ := pb.of_only o₁ (by simp [c4, c5, c6, c7]) (by simp [d4, d5, d6, d7])
   refine wp_mul fun s₂ u₂ => ?_
   have pp : Pair s₂ t0 t2 (BitVec.ofNat 64 ((lo a).toNat * (lo b).toNat)) := by
     refine ⟨?_, ?_⟩
@@ -382,7 +333,7 @@ open VG.Proof.Sha512.Arm (Only Pair rd64 write64 A Reg64 Wrote wp_st mem_rd rd64
 open VG.Proof.Blake2.ArmB (wp_ld64 wp_xor64 wp_rotr wp_rotr' pair_swap)
 
 /-- The registers GB writes. -/
-def gbRegs : List Reg := [.r0, .r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12, .lr]
+def gbRegs : List Reg := [.r0, .r1, .r2, .r4, .r5, .r6, .r7, .r8, .r9, .r10, .r12, .lr]
 
 /-- The memory after GB on the words at `V + a`, …, `V + d`. -/
 def gbMem (m : Mem) (V : BitVec 32) (a b c d : Nat) : Mem :=

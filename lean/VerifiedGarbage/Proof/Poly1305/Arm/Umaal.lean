@@ -13,7 +13,7 @@ The code of `Impl/Poly1305/Arm.lean`'s "With `umaal`", run one instruction at
 a time on the registers by name (`RF`, `St`): each `umaal` gives two new
 words and the equation between them and its operands, and the numbers those
 equations make are `Proof/Poly1305/Limbs32.lean`'s. Between blocks (`WAcc`)
-the accumulator's five words are in `r3`, `r5`, `r7`, `r10` and `r11`, the
+the accumulator's five words are in `r3`, `r5`, `r7`, `r10` and `lr`, the
 top one below `topMax`, and the state holds the words of the clamped `r` and
 `s1`–`s3` (`KeyW`).
 -/
@@ -42,27 +42,27 @@ structure RF where
   r8 : BitVec 32
   r9 : BitVec 32
   r10 : BitVec 32
-  r11 : BitVec 32
-  r12 : BitVec 32
   lr : BitVec 32
+  r12 : BitVec 32
+  r11 : BitVec 32
 
 /-- Register `r` of `f`. -/
 def RF.get (f : RF) : Reg → BitVec 32
   | .r0 => f.r0 | .r1 => f.r1 | .r2 => f.r2 | .r3 => f.r3 | .r4 => f.r4 | .r5 => f.r5 | .r6 => f.r6
-  | .r7 => f.r7 | .r8 => f.r8 | .r9 => f.r9 | .r10 => f.r10 | .r11 => f.r11 | .r12 => f.r12
-  | .lr => f.lr
+  | .r7 => f.r7 | .r8 => f.r8 | .r9 => f.r9 | .r10 => f.r10 | .lr => f.lr | .r12 => f.r12
+  | .r11 => f.r11
 
 /-- `f` with register `r` set to `v`. -/
 def RF.set (f : RF) : Reg → BitVec 32 → RF
   | .r0, v => { f with r0 := v } | .r1, v => { f with r1 := v } | .r2, v => { f with r2 := v }
   | .r3, v => { f with r3 := v } | .r4, v => { f with r4 := v } | .r5, v => { f with r5 := v }
   | .r6, v => { f with r6 := v } | .r7, v => { f with r7 := v } | .r8, v => { f with r8 := v }
-  | .r9, v => { f with r9 := v } | .r10, v => { f with r10 := v } | .r11, v => { f with r11 := v }
-  | .r12, v => { f with r12 := v } | .lr, v => { f with lr := v }
+  | .r9, v => { f with r9 := v } | .r10, v => { f with r10 := v } | .lr, v => { f with lr := v }
+  | .r12, v => { f with r12 := v } | .r11, v => { f with r11 := v }
 
 /-- The registers `g`, by name. -/
 def RF.of (g : Reg → BitVec 32) : RF :=
-  ⟨g .r0, g .r1, g .r2, g .r3, g .r4, g .r5, g .r6, g .r7, g .r8, g .r9, g .r10, g .r11, g .r12, g .lr⟩
+  ⟨g .r0, g .r1, g .r2, g .r3, g .r4, g .r5, g .r6, g .r7, g .r8, g .r9, g .r10, g .lr, g .r12, g .r11⟩
 
 theorem RF.get_of (g : Reg → BitVec 32) : (RF.of g).get = g := by
   funext r; cases r <;> rfl
@@ -89,7 +89,7 @@ theorem St.set {s₀ s : State} {f : RF} (h : St s₀ s f) (d : Reg) (v : BitVec
 
 /-- What the code leaves, from the registers it leaves: all but `r1`–`r12`
 and the flags. -/
-theorem St.keeps {s s' : State} {f : RF} (h : St s s' f) (h0 : f.r0 = s.gpr .r0) (hl : f.lr = s.gpr .lr) :
+theorem St.keeps {s s' : State} {f : RF} (h : St s s' f) (h0 : f.r0 = s.gpr .r0) (hl : f.r11 = s.gpr .r11) :
     Keeps work s s' :=
   ⟨fun r hr => by
     rw [h.g]
@@ -193,10 +193,10 @@ theorem zero_toNat : (0 : BitVec 32).toNat = 0 := rfl
 theorem one_toNat : (1 : BitVec 32).toNat = 1 := rfl
 theorem five_toNat : (5 : BitVec 32).toNat = 5 := rfl
 
-/-- The accumulator's words: `h0`–`h4` in `r3`, `r5`, `r7`, `r10` and `r11`. -/
+/-- The accumulator's words: `h0`–`h4` in `r3`, `r5`, `r7`, `r10` and `lr`. -/
 def WRegs (h0 h1 h2 h3 h4 : Nat) (s : State) : Prop :=
   (s.gpr .r3).toNat = h0 ∧ (s.gpr .r5).toNat = h1 ∧ (s.gpr .r7).toNat = h2 ∧ (s.gpr .r10).toNat = h3 ∧
-    (s.gpr .r11).toNat = h4
+    (s.gpr .lr).toNat = h4
 
 /-- The words to multiply: `a0`–`a4` in `r4`, `r6`, `r8`, `r9` and `r12`. -/
 def ARegs (a0 a1 a2 a3 a4 : Nat) (s : State) : Prop :=
@@ -228,7 +228,7 @@ theorem addBlock_ok (pad : Bool) {h0 h1 h2 h3 h4 : Nat} {s : State}
       val5 a0 a1 a2 a3 a4 % P = (val5 h0 h1 h2 h3 h4 + msgVal s + if pad then 2 ^ 128 else 0) % P ∧
       Keeps work s s' := by
   obtain ⟨e0, e1, e2, e3, e4⟩ := hh
-  obtain hc : 5 * ((s.gpr .r11).toNat / 4) < 2 ^ 32 := by
+  obtain hc : 5 * ((s.gpr .lr).toNat / 4) < 2 ^ 32 := by
     rw [e4]; have : h4 < 3 * 2 ^ 30 := hb; omega_using [this]
   have i₀ := St.init s
   simp only [RF.of] at i₀
@@ -270,7 +270,7 @@ theorem addBlock_ok (pad : Bool) {h0 h1 h2 h3 h4 : Nat} {s : State}
       (val5 h0 h1 h2 h3 h4 + msgVal s + 2 ^ 128 * p) % P ∧ h4 % 4 + c4.toNat + p ≤ 6 := fun p hp =>
     Limbs32.add_arith (e0 ▸ (s.gpr .r3).isLt) (e1 ▸ (s.gpr .r5).isLt) (e2 ▸ (s.gpr .r7).isLt)
       (e3 ▸ (s.gpr .r10).isLt) (word s 0).isLt (word s 1).isLt (word s 2).isLt (word s 3).isLt hp hc q0 q1 q2 q3
-  obtain hsum : ((s.gpr .r11 &&& 3) + c4).toNat = h4 % 4 + c4.toNat := by
+  obtain hsum : ((s.gpr .lr &&& 3) + c4).toNat = h4 % 4 + c4.toNat := by
     have := (key 0 (Nat.zero_le _)).2
     rw [toNat_add_lt (by rw [and3_toNat, e4]; omega_using [this]), and3_toNat, e4]
   cases pad
@@ -291,7 +291,7 @@ theorem addBlock_ok (pad : Bool) {h0 h1 h2 h3 h4 : Nat} {s : State}
       ⟨congrArg BitVec.toNat (i₁₄.g .r4), congrArg BitVec.toNat (i₁₄.g .r6), congrArg BitVec.toNat (i₁₄.g .r8),
         congrArg BitVec.toNat (i₁₄.g .r9), (congrArg BitVec.toNat (i₁₄.g .r12)).trans ?_⟩,
       ha4, hv, i₁₄.keeps rfl rfl⟩
-    show ((s.gpr .r11 &&& 3) + c4 + 1).toNat = h4 % 4 + c4.toNat + 1
+    show ((s.gpr .lr &&& 3) + c4 + 1).toNat = h4 % 4 + c4.toNat + 1
     rw [toNat_add_lt (by rw [hsum, one_toNat]; omega_using [ha4]), hsum, one_toNat]
 
 /-! ## Multiplying by `r` -/
@@ -436,7 +436,7 @@ theorem mulU_ok {r0 q1 q2 q3 a0 a1 a2 a3 a4 : Nat} {s : State} (hs0 : s.gpr .r0 
     qw0 qw1 qw2 qw3 ew4
   exact ⟨w0.toNat, w1.toNat, w2.toNat, w3.toNat, (z4 + wc4).toNat,
     ⟨congrArg BitVec.toNat (i₃₈.g .r3), congrArg BitVec.toNat (i₃₈.g .r5), congrArg BitVec.toNat (i₃₈.g .r7),
-      congrArg BitVec.toNat (i₃₈.g .r10), congrArg BitVec.toNat (i₃₈.g .r11)⟩, hw4, hv, i₃₈.keeps hs0.symm rfl⟩
+      congrArg BitVec.toNat (i₃₈.g .r10), congrArg BitVec.toNat (i₃₈.g .lr)⟩, hw4, hv, i₃₈.keeps hs0.symm rfl⟩
 
 /-- Absorbing the block at `r1`. -/
 theorem absorbU_ok (pad : Bool) {r0 q1 q2 q3 h0 h1 h2 h3 h4 : Nat} {s : State} (hs0 : s.gpr .r0 = st)
@@ -472,7 +472,7 @@ theorem reduceU_ok {h0 h1 h2 h3 h4 : Nat} {s : State} (hh : WRegs h0 h1 h2 h3 h4
     WP isa (.block reduceU) s fun s' => ∃ w0 w1 w2 w3 w4, OutW w0 w1 w2 w3 w4 s' ∧
       val5 w0 w1 w2 w3 w4 = val5 h0 h1 h2 h3 h4 % P ∧ Keeps work s s' := by
   obtain ⟨e0, e1, e2, e3, e4⟩ := hh
-  obtain hc : 5 * ((s.gpr .r11).toNat / 4) < 2 ^ 32 := by
+  obtain hc : 5 * ((s.gpr .lr).toNat / 4) < 2 ^ 32 := by
     rw [e4]; have : h4 < 3 * 2 ^ 30 := hb; omega_using [this]
   have i₀ := St.init s
   simp only [RF.of] at i₀
@@ -497,7 +497,7 @@ theorem reduceU_ok {h0 h1 h2 h3 h4 : Nat} {s : State} (hh : WRegs h0 h1 h2 h3 h4
   rfu qx3 i₈
   refine i₈.add (i₈.op_reg _) fun s₉ i₉ => ?_
   rfg i₉
-  obtain ⟨x4, hx4⟩ : ∃ x4 : BitVec 32, x4 = (s.gpr .r11 &&& 3) + c4 := ⟨_, rfl⟩
+  obtain ⟨x4, hx4⟩ : ∃ x4 : BitVec 32, x4 = (s.gpr .lr &&& 3) + c4 := ⟨_, rfl⟩
   rw [← hx4] at i₉
   -- The carry of `h + 5`.
   refine i₉.mov (op2_imm (by decide)) fun s₁₀ i₁₀ => ?_
@@ -697,7 +697,7 @@ theorem setupU_ok {s : State} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr) :
       by show _ / 4 < 2 ^ 26; omega_using [c3]⟩
 
 /-- The registers of the accumulator's words. -/
-abbrev wregs : List Reg := [.r3, .r5, .r7, .r10, .r11]
+abbrev wregs : List Reg := [.r3, .r5, .r7, .r10, .lr]
 
 theorem loadAccU_ok {s : State} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr) :
     WP isa (.block loadAccU) s fun s' =>
@@ -721,7 +721,7 @@ theorem loadAccU_ok {s : State} (h0 : s.gpr .r0 = st) (hw : stR st ∈ s.wr) :
   · exact congrArg BitVec.toNat (i₆.g .r5)
   · exact congrArg BitVec.toNat (i₆.g .r7)
   · exact congrArg BitVec.toNat (i₆.g .r10)
-  · exact (congrArg BitVec.toNat (i₆.g .r11)).trans (and3_toNat _)
+  · exact (congrArg BitVec.toNat (i₆.g .lr)).trans (and3_toNat _)
   · exact i₆.keepsL fun r hr => by
       cases r <;> first | rfl | exact h0.symm | exact absurd (by decide) hr
 
