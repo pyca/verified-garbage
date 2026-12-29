@@ -21,5 +21,6 @@ namespace VG.Proof.Ecdh.X86_64.BrainpoolP384r1
 open VG.Impl.Ecdh.X86_64
 
 materialize_code exchangeBrainpoolP384r1
+materialize_code exchangeBrainpoolP384r1S
 
 end VG.Proof.Ecdh.X86_64.BrainpoolP384r1

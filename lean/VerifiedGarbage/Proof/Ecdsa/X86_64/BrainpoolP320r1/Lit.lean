@@ -42,5 +42,6 @@ theorem pPowS.lit_eq : Cfg.pPow brainpoolp320r1SF = pPowS.lit := pPowS_eq.trans 
 theorem nPowS.lit_eq : Cfg.nPow brainpoolp320r1SF = nPowS.lit := nPowS_eq.trans BrainpoolP320r1Literals.nPow.lit_eq
 
 materialize_code signBrainpoolP320r1
+materialize_code signBrainpoolP320r1S
 
 end VG.Proof.Ecdsa.X86_64.BrainpoolP320r1

@@ -37,5 +37,6 @@ private theorem checkS.lit_eq :
   Weierstrass.X86_64.BrainpoolP256r1Literals.check.lit_eq
 
 materialize_code verifyBrainpoolP256r1
+materialize_code verifyBrainpoolP256r1S
 
 end VG.Proof.Ecdsa.Verify.X86_64.BrainpoolP256r1

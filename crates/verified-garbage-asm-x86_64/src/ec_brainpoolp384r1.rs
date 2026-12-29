@@ -45,6 +45,10 @@ call {vg_brainpoolp384r1_mul_p}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_add_at.rs"]
+pub(crate) mod vg_brainpoolp384r1_add_at;
+
+#[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_affine_x.rs"]
 pub(crate) mod vg_brainpoolp384r1_affine_x;
 
@@ -59,6 +63,10 @@ pub(crate) mod vg_brainpoolp384r1_mul_p;
 #[rustfmt::skip]
 #[path = "internal/vg_brainpoolp384r1_setup.rs"]
 pub(crate) mod vg_brainpoolp384r1_setup;
+
+#[rustfmt::skip]
+#[path = "internal/vg_brainpoolp384r1_sub_at.rs"]
+pub(crate) mod vg_brainpoolp384r1_sub_at;
 
 #[rustfmt::skip]
 #[path = "internal/vg_inv6.rs"]
