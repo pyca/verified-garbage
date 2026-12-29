@@ -31,7 +31,7 @@ output, which `Forward.HCombWMadd`, `Forward.HCombWDbl` and `Forward.HCombWZtoh`
 already have as literals: the comb's literal is its code with those, by
 rewriting, rather than the kernel running the optimizer again.
 `materialize_code` reads a literal only of what has one under its own name
-(`mixed.lit`, and `HCombW.program.lit` for the function `CombW.comb` is
+(`mixed.lit`, and `HCombW.program.lit` for the function `CombLW.comb` is
 given), so those are stated here, from the optimizer's. -/
 
 @[expose] public section

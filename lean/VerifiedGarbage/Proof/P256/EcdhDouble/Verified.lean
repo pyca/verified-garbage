@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.P256.EcdhDouble.Certificate
 public import VerifiedGarbage.Proof.P256.EcdhJac.State
 public import VerifiedGarbage.Proof.P256.VerifySparse.Arithmetic
+import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.AllocatedCall
 import VerifiedGarbage.Proof.P256.VerifySparse.Fprog
 import VerifiedGarbage.Proof.Mont.AArch64.Ops
 import VerifiedGarbage.Proof.Mont.AArch64.Csub
@@ -13,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.JacInplace
 import VerifiedGarbage.Proof.Weierstrass.AArch64.AllocatedState
+import VerifiedGarbage.Proof.Weierstrass.AArch64.JacAdd
 import VerifiedGarbage.Proof.Weierstrass.AArch64.JacTiming
 import VerifiedGarbage.Proof.Weierstrass.AArch64.AddCall
 
@@ -529,13 +531,13 @@ private theorem runs_eq (E : Nat → Fe C) {x : Nat}
     exact runs_other steps E fun st hs e => hn (e ▸ (by decide : ∀ st ∈ steps, out st ∈ slotsUsed) st hs)
 
 /-- The allocated doubling, for any live slots but its temporaries. -/
-theorem program_ok {M : Mod} (hME : M = Impl.P256.VerifySparse.M) {Sl : Nat → Prop} (hL : Lay M 8192 Sl)
+theorem block_ok {M : Mod} (hME : M = Impl.P256.VerifySparse.M) {Sl : Nat → Prop} (hL : Lay M 8192 Sl)
     (hAl : Aligned M Sl) (hS : ∀ x ∈ slotsUsed, Sl x) {base : Addr} {V : List Nat} {E : Nat → Fe C} {s : State}
     (hV : ∀ x ∈ [512, 544, 576], x ∈ V)
     (hR : ∀ x ∈ V, x ∈ [512, 544, 576] ∨ x ∉ slotsUsed ∧ ∀ op ∈ operations .doubleRR, op.out ≠ x)
     (hO : ∀ x ∈ V, ∀ i < 4, VerifyAllocated.observe .doubleRR (x + 8 * i))
     (hi : Inv M base 8192 C.p Sl V E s) :
-    WP isa Impl.P256.EcdhDouble.program s fun t =>
+    WP isa (.block Impl.P256.EcdhDouble.code) s fun t =>
       AllocatedFrame allocatedRegs base VerifyAllocated.work s t ∧
       Inv M base 8192 C.p Sl V (runOps (operations .doubleRR) E) t := by
   obtain hn : M.n = 4 := hME ▸ rfl
@@ -559,6 +561,21 @@ theorem program_ok {M : Mod} (hME : M = Impl.P256.VerifySparse.M) {Sl : Nat → 
   rw [hn] at hb
   exact ho (x + 8 * i) (hO x hx i him) (by omega_using [ha]) (by omega_using [hb, him])
 
+/-- `block_ok` for the function. -/
+theorem program_ok {M : Mod} (hME : M = Impl.P256.VerifySparse.M) {Sl : Nat → Prop} (hL : Lay M 8192 Sl)
+    (hAl : Aligned M Sl) (hS : ∀ x ∈ slotsUsed, Sl x) {base : Addr} {V : List Nat} {E : Nat → Fe C} {s : State}
+    (hV : ∀ x ∈ [512, 544, 576], x ∈ V)
+    (hR : ∀ x ∈ V, x ∈ [512, 544, 576] ∨ x ∉ slotsUsed ∧ ∀ op ∈ operations .doubleRR, op.out ≠ x)
+    (hO : ∀ x ∈ V, ∀ i < 4, VerifyAllocated.observe .doubleRR (x + 8 * i))
+    (hi : Inv M base 8192 C.p Sl V E s) :
+    WP isa Impl.P256.EcdhDouble.program s fun t =>
+      AllocatedFrame allocatedRegs base VerifyAllocated.work s t ∧
+      Inv M base 8192 C.p Sl V (runOps (operations .doubleRR) E) t :=
+  VG.Proof.Ecdsa.Verify.AArch64.AllocatedCall.call_wp
+    (P := Inv M base 8192 C.p Sl V E) (Q := Inv M base 8192 C.p Sl V (runOps (operations .doubleRR) E))
+    (fun hk _ hi => hi.of_keeps hk allocatedRegs_x0) (fun hk _ hi => hi.of_keeps hk allocatedRegs_x0)
+    Certificate.link (fun _ hi => block_ok hME hL hAl hS hV hR hO hi) hi
+
 /-- The doubling of ECDH's window. -/
 theorem double_ok (hC : Law C) (ha : AM3 C) {base : Addr} {E : Nat → Fe C} {s : State}
     (hi : Inv M base 8192 C.p Sl live E s) {P : Point C} (hp : onCurve C P = true)
@@ -569,6 +586,20 @@ theorem double_ok (hC : Law C) (ha : AM3 C) {base : Addr} {E : Nat → Fe C} {s 
       InvJ C (runOps (operations .doubleRR) E K.R.x) (runOps (operations .doubleRR) E K.R.y)
         (runOps (operations .doubleRR) E K.R.z) (add P P) :=
   WP.mono (program_ok rfl layout aligned (by decide +kernel) (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) hi) fun _ ⟨hk, it⟩ =>
+    ⟨hk.mono (fun _ h => h) (by decide), it,
+      InvJ.dbl' hC ha hp hj (dblJMul_inplace_run (by decide +kernel) E)⟩
+
+/-- `double_ok` for the doubling inline, as the last of a window is, woven with the selection. -/
+theorem double_block_ok (hC : Law C) (ha : AM3 C) {base : Addr} {E : Nat → Fe C} {s : State}
+    (hi : Inv M base 8192 C.p Sl live E s) {P : Point C} (hp : onCurve C P = true)
+    (hj : InvJ C (E K.R.x) (E K.R.y) (E K.R.z) P) :
+    WP isa (.block Impl.P256.EcdhDouble.code) s fun t =>
+      AllocatedFrame allocatedRegs base EcdhJac.work s t ∧
+      Inv M base 8192 C.p Sl live (runOps (operations .doubleRR) E) t ∧
+      InvJ C (runOps (operations .doubleRR) E K.R.x) (runOps (operations .doubleRR) E K.R.y)
+        (runOps (operations .doubleRR) E K.R.z) (add P P) :=
+  WP.mono (block_ok rfl layout aligned (by decide +kernel) (by decide +kernel) (by decide +kernel)
     (by decide +kernel) hi) fun _ ⟨hk, it⟩ =>
     ⟨hk.mono (fun _ h => h) (by decide), it,
       InvJ.dbl' hC ha hp hj (dblJMul_inplace_run (by decide +kernel) E)⟩
