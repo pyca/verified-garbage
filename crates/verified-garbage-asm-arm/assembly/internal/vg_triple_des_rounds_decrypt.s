@@ -42,73 +42,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #15
 	ldr r10, [r3, #36]
 	eor r9, r9, r10
-	bic r0, r9, r5
-	eor r1, r6, r0
-	orr r2, r7, r4
-	eor r10, r9, r7
-	and r11, r2, r10
-	eor r12, r6, r11
-	bic lr, r12, r1
 	str r8, [r3, #0]
-	eor r8, r5, r4
-	str r2, [r3, #4]
-	eor r2, r7, r8
-	bic r2, r1, r2
-	orr r11, r4, r11
-	eor r2, r2, r11
-	bic r11, r2, lr
-	orr r4, r9, r4
-	str r11, [r3, #8]
-	orr r11, r2, r4
-	bic r12, r5, r12
-	str r5, [r3, #12]
-	eor r5, r11, r12
-	bic r6, r6, r4
-	eor r6, r12, r6
-	bic r10, r8, r10
-	orr r6, r6, r10
-	bic r7, r7, r0
-	eor r0, r1, r11
-	bic r0, r0, r7
-	ldr r7, [r3, #4]
-	and r2, r7, r2
-	eor r2, r0, r2
+	orr lr, r7, r4
+	bic r2, r9, r5
+	bic r8, r7, r2
+	eor r1, r9, r7
+	and r10, lr, r1
+	eor r2, r6, r2
+	eor r0, r5, r4
+	eor r7, r7, r0
+	bic r12, r2, r7
+	eor r7, r6, r10
+	orr r10, r4, r10
+	eor r12, r12, r10
+	orr r10, r9, r4
+	bic r6, r6, r10
+	orr r4, r12, r10
+	bic r10, r5, r7
+	orr r5, r5, r2
+	bic r1, r0, r1
+	eor r6, r10, r6
+	bic r7, r7, r2
+	orr r1, r6, r1
+	eor r6, r2, r4
+	eor r2, lr, r4
+	bic r6, r6, r8
+	eor r8, r4, r10
+	eor r4, r0, r6
+	orr r4, r10, r4
 	ldr r10, [r3, #0]
-	bic r5, r5, r10
-	eor r5, r5, r2
-	eor r0, r8, r0
-	orr r12, r12, r0
-	eor r12, r7, r12
-	eor r9, r9, r12
-	eor r2, r2, r9
-	orr lr, lr, r10
-	eor lr, lr, r2
-	eor r7, r7, r11
-	orr r7, r6, r7
-	eor r7, r9, r7
-	bic r8, r2, r8
-	eor r8, r7, r8
-	ldr r2, [r3, #8]
-	orr r11, r2, r10
-	eor r11, r11, r8
-	ldr r8, [r3, #12]
-	orr r8, r8, r1
-	bic r8, r8, r7
-	and r2, r2, r9
-	eor r8, r8, r2
-	orr r8, r8, r10
-	eor r8, r8, r6
-	mvn r5, r5
-	mvn r11, r11
+	bic r8, r8, r10
+	eor r4, lr, r4
+	and lr, lr, r12
+	eor r9, r9, r4
+	eor lr, r6, lr
+	orr r6, r1, r2
+	eor r4, r9, r6
+	eor r2, lr, r9
+	bic r12, r12, r7
+	orr r6, r7, r10
+	bic r0, r2, r0
+	bic r5, r5, r4
+	and r9, r12, r9
+	eor r0, r4, r0
+	orr r12, r12, r10
+	eor r7, r5, r9
+	eor r4, r12, r0
+	eor r8, r8, lr
+	orr r7, r7, r10
+	eor lr, r6, r2
+	eor r10, r7, r1
+	mvn r8, r8
+	mvn r4, r4
 	mvn lr, lr
 	ldr r0, [r3, #64]
-	eor r0, r0, r8
+	eor r0, r0, r10
 	str r0, [r3, #64]
 	ldr r0, [r3, #72]
-	eor r0, r0, r5
+	eor r0, r0, r8
 	str r0, [r3, #72]
 	ldr r0, [r3, #264]
-	eor r0, r0, r11
+	eor r0, r0, r4
 	str r0, [r3, #264]
 	ldr r0, [r3, #272]
 	eor r0, r0, lr
@@ -140,69 +134,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #9
 	ldr r10, [r3, #188]
 	eor r9, r9, r10
-	eor r0, r8, r5
-	bic r1, r9, r4
-	bic r1, r5, r1
-	orr r2, r8, r1
-	bic r10, r0, r4
-	and r11, r9, r0
-	eor r5, r5, r11
-	bic r11, r5, r10
-	and r12, r7, r4
-	eor r1, r1, r10
-	and r1, r2, r1
-	bic r10, r1, r12
-	and lr, r7, r1
-	eor r9, lr, r9
-	eor r4, r4, r0
-	str r11, [r3, #0]
-	bic r11, r4, r12
-	str r0, [r3, #4]
-	eor r0, r9, r11
-	bic r10, r6, r10
-	eor r10, r10, r0
-	bic r8, r8, r11
-	eor r5, r5, r8
-	orr r9, r9, r5
-	eor r7, r7, r4
-	eor r9, r9, r7
-	bic r11, r2, r6
-	eor r11, r11, r9
-	eor lr, lr, r8
-	orr r7, r7, lr
-	eor r2, r2, r0
-	bic r12, r2, r12
-	eor lr, r7, r12
+	eor r10, r8, r5
+	and r2, r7, r4
+	eor r0, r4, r10
+	str r0, [r3, #0]
+	bic lr, r9, r4
+	and r12, r9, r10
+	bic r4, r10, r4
+	bic r1, r5, lr
+	eor lr, r7, r0
+	bic r0, r0, r2
+	eor r5, r5, r12
+	bic r12, r8, r0
+	orr r8, r8, r1
+	eor r1, r1, r4
+	bic r4, r5, r4
+	and r1, r8, r1
+	eor r5, r5, r12
+	and r7, r7, r1
+	eor r9, r7, r9
+	eor r12, r7, r12
+	bic r7, r1, r2
+	eor r0, r9, r0
 	eor r1, r1, r0
-	eor r9, r9, r1
-	bic r12, r9, r12
-	ldr r9, [r3, #4]
-	and r9, r9, r7
-	eor r12, r12, r9
-	orr r9, r12, r6
+	orr r12, lr, r12
+	and r10, r10, r12
+	orr r9, r9, r5
 	eor r9, r9, lr
-	bic r12, r12, r5
-	bic r4, r2, r4
-	eor r12, r12, r4
-	ldr r4, [r3, #0]
+	bic r7, r6, r7
+	eor r1, r9, r1
 	orr r4, r4, r6
-	eor r4, r4, r12
-	mvn r4, r4
-	mvn r9, r9
-	mvn r10, r10
-	mvn r11, r11
-	ldr r0, [r3, #232]
-	eor r0, r0, r4
-	str r0, [r3, #232]
-	ldr r0, [r3, #248]
+	eor lr, r8, r0
+	bic r2, lr, r2
+	eor r7, r7, r0
+	ldr r0, [r3, #0]
+	bic lr, lr, r0
+	bic r0, r8, r6
+	bic r8, r1, r2
+	eor r12, r12, r2
+	eor r2, r8, r10
+	bic r5, r2, r5
+	orr r1, r2, r6
+	eor r8, r5, lr
+	eor r2, r4, r8
 	eor r0, r0, r9
-	str r0, [r3, #248]
-	ldr r0, [r3, #160]
-	eor r0, r0, r10
-	str r0, [r3, #160]
-	ldr r0, [r3, #144]
-	eor r0, r0, r11
-	str r0, [r3, #144]
+	eor r6, r1, r12
+	mvn r2, r2
+	mvn r6, r6
+	mvn r7, r7
+	mvn r0, r0
+	ldr r1, [r3, #232]
+	eor r1, r1, r2
+	str r1, [r3, #232]
+	ldr r1, [r3, #248]
+	eor r1, r1, r6
+	str r1, [r3, #248]
+	ldr r1, [r3, #160]
+	eor r1, r1, r7
+	str r1, [r3, #160]
+	ldr r1, [r3, #144]
+	eor r1, r1, r0
+	str r1, [r3, #144]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -230,72 +222,66 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #3
 	ldr r10, [r3, #60]
 	eor r9, r9, r10
-	bic r0, r9, r8
-	eor r1, r7, r4
-	orr r2, r0, r1
+	eor r0, r7, r4
+	bic r12, r9, r8
+	str r12, [r3, #0]
+	eor r2, r8, r0
+	orr lr, r12, r0
+	eor r12, r9, r6
 	eor r10, r6, r4
-	bic r11, r10, r9
-	eor r12, r2, r11
-	eor lr, r8, r1
-	str r0, [r3, #0]
-	bic r0, lr, r4
-	eor r2, r2, r0
-	bic r0, r12, r2
-	str r0, [r3, #4]
-	and r0, r4, r12
-	orr r0, r6, r0
-	and r0, r9, r0
-	eor r0, lr, r0
-	str lr, [r3, #8]
-	bic lr, r12, r5
-	eor lr, lr, r0
-	and r1, r1, r10
-	eor r10, r9, r6
-	str lr, [r3, #12]
-	eor lr, r2, r10
-	orr lr, r7, lr
-	bic lr, lr, r1
-	orr r11, r11, r10
-	bic r10, r0, r11
+	bic r1, r2, r4
+	and r0, r0, r10
+	bic r10, r10, r9
+	eor r1, lr, r1
+	eor lr, lr, r10
+	orr r10, r10, r12
+	eor r12, r1, r12
+	orr r12, r7, r12
+	bic r0, r12, r0
+	bic r12, lr, r8
+	bic r12, r12, r7
+	and r7, r4, lr
 	and r4, r6, r4
-	bic r1, r4, r8
-	eor r10, r10, r1
-	and r2, r2, r10
-	ldr r1, [r3, #8]
-	orr r4, r1, r4
-	bic r4, r4, r2
-	eor r9, r9, r4
-	and lr, lr, r5
-	eor lr, lr, r9
-	bic r8, r12, r8
-	bic r7, r8, r7
-	eor r1, r1, r7
-	eor r11, r11, r1
-	ldr r7, [r3, #4]
-	bic r7, r5, r7
-	eor r7, r7, r11
-	bic r6, r6, r12
-	eor r0, r0, r6
-	bic r1, r1, r0
-	ldr r0, [r3, #0]
-	eor r0, r0, r9
-	eor r1, r1, r0
-	orr r10, r10, r5
-	eor r10, r10, r1
-	ldr r1, [r3, #12]
-	mvn r10, r10
-	mvn r7, r7
+	orr r7, r6, r7
+	and r7, r9, r7
+	bic r8, r4, r8
+	eor r7, r2, r7
+	eor r12, r2, r12
+	orr r2, r2, r4
+	and r4, r0, r5
+	bic r0, r7, r10
+	eor r0, r0, r8
+	bic r8, lr, r1
+	and r1, r1, r0
+	bic r8, r5, r8
+	bic r2, r2, r1
+	eor r9, r9, r2
+	eor r1, r4, r9
+	bic r4, r6, lr
+	bic r2, lr, r5
+	eor r6, r10, r12
+	eor r10, r7, r4
+	bic r4, r12, r10
+	eor r8, r8, r6
+	ldr r10, [r3, #0]
+	eor lr, r10, r9
+	orr r0, r0, r5
+	eor r7, r2, r7
+	eor r12, r4, lr
+	eor r2, r0, r12
+	mvn r2, r2
+	mvn r8, r8
 	ldr r0, [r3, #120]
-	eor r0, r0, r1
+	eor r0, r0, r7
 	str r0, [r3, #120]
 	ldr r0, [r3, #96]
-	eor r0, r0, r10
+	eor r0, r0, r2
 	str r0, [r3, #96]
 	ldr r0, [r3, #48]
-	eor r0, r0, lr
+	eor r0, r0, r1
 	str r0, [r3, #48]
 	ldr r0, [r3, #40]
-	eor r0, r0, r7
+	eor r0, r0, r8
 	str r0, [r3, #40]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
@@ -324,53 +310,53 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #29
 	ldr r10, [r3, #180]
 	eor r9, r9, r10
-	eor r9, r9, r7
-	eor r7, r7, r5
-	orr r0, r8, r6
-	eor r0, r5, r0
-	bic r0, r7, r0
-	bic r1, r7, r8
-	eor r2, r6, r1
-	orr r10, r9, r2
-	bic r10, r10, r0
-	eor r11, r8, r10
-	and r2, r2, r11
-	bic r7, r7, r2
-	eor r9, r9, r11
-	bic r7, r9, r7
-	eor r0, r0, r7
-	eor r8, r8, r6
-	orr r5, r5, r1
-	eor r9, r9, r5
-	bic r5, r9, r8
-	eor r10, r10, r5
-	bic r5, r4, r0
-	eor r5, r5, r10
-	bic r1, r0, r4
-	eor r1, r1, r10
-	eor r0, r0, r10
-	orr r0, r0, r8
-	bic r2, r0, r2
-	eor r9, r9, r2
-	orr r2, r11, r4
-	eor r2, r2, r9
-	and r4, r4, r11
-	eor r4, r4, r9
-	mvn r4, r4
+	eor r10, r7, r5
+	orr r2, r8, r6
+	eor lr, r9, r7
+	eor r7, r5, r2
+	bic r0, r10, r7
+	bic r2, r10, r8
+	eor r1, r6, r2
+	orr r9, lr, r1
+	bic r12, r9, r0
+	eor r9, r8, r12
+	and r1, r1, r9
+	bic r10, r10, r1
+	eor r7, lr, r9
+	bic lr, r7, r10
+	eor lr, r0, lr
+	eor r10, r8, r6
+	orr r5, r5, r2
+	eor r5, r7, r5
+	bic r6, r5, r10
+	eor r2, r12, r6
+	bic r8, r4, lr
+	eor r0, r8, r2
+	bic r12, lr, r4
+	eor r7, r12, r2
+	eor r6, lr, r2
+	orr r6, r6, r10
+	bic r12, r6, r1
+	eor r12, r5, r12
+	orr lr, r9, r4
+	eor r6, lr, r12
+	and r10, r4, r9
+	eor r2, r10, r12
 	mvn r2, r2
-	mvn r1, r1
-	ldr r0, [r3, #280]
-	eor r0, r0, r4
-	str r0, [r3, #280]
-	ldr r0, [r3, #240]
-	eor r0, r0, r2
-	str r0, [r3, #240]
-	ldr r0, [r3, #168]
-	eor r0, r0, r1
-	str r0, [r3, #168]
-	ldr r0, [r3, #224]
-	eor r0, r0, r5
-	str r0, [r3, #224]
+	mvn r6, r6
+	mvn r7, r7
+	ldr r1, [r3, #280]
+	eor r1, r1, r2
+	str r1, [r3, #280]
+	ldr r1, [r3, #240]
+	eor r1, r1, r6
+	str r1, [r3, #240]
+	ldr r1, [r3, #168]
+	eor r1, r1, r7
+	str r1, [r3, #168]
+	ldr r1, [r3, #224]
+	eor r1, r1, r0
+	str r1, [r3, #224]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -398,70 +384,70 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #23
 	ldr r10, [r3, #52]
 	eor r9, r9, r10
-	orr r0, r9, r7
-	bic r1, r0, r4
-	eor r2, r9, r1
-	eor r10, r7, r2
-	orr r11, r6, r10
-	bic r1, r1, r6
-	eor r7, r7, r1
-	and r1, r5, r7
-	orr r10, r9, r10
-	eor r1, r1, r10
-	eor r1, r6, r1
-	eor r4, r4, r1
-	orr r12, r2, r4
-	and lr, r5, r12
-	str r0, [r3, #0]
-	eor r0, r2, lr
-	str r2, [r3, #4]
-	and r2, r6, r10
-	eor r0, r0, r2
-	bic r12, r12, r9
-	eor r2, r7, r12
-	eor r5, r5, r11
-	bic r2, r5, r2
-	orr r2, r2, r8
-	eor r2, r2, r1
-	bic r1, r7, lr
-	eor r12, r12, r5
-	orr r12, r0, r12
-	bic r12, r12, r1
-	bic r1, r11, r12
-	and r4, r4, r12
-	eor r5, r5, r4
-	and r10, r7, r10
-	orr r10, r5, r10
-	eor lr, lr, r10
-	and lr, lr, r8
-	eor lr, lr, r0
-	ldr r0, [r3, #0]
+	orr r1, r9, r7
+	bic r10, r1, r4
+	eor r2, r9, r10
+	str r2, [r3, #0]
+	eor r0, r7, r2
+	bic r12, r10, r6
+	eor lr, r7, r12
+	orr r10, r9, r0
+	orr r7, r6, r0
+	and r12, r5, lr
+	eor r12, r12, r10
+	eor r0, r5, r7
+	eor r12, r6, r12
+	eor r1, r9, r1
+	str r1, [r3, #4]
+	eor r1, r4, r12
+	orr r4, r2, r1
+	bic r9, r4, r9
+	and r4, r5, r4
+	and r5, r6, r10
+	eor r2, r2, r4
+	eor r2, r2, r5
+	and r10, lr, r10
+	eor r5, lr, r9
+	bic r5, r0, r5
+	orr r5, r5, r8
 	eor r9, r9, r0
-	eor r12, r12, r9
-	and r6, r6, r5
-	eor r12, r12, r6
-	orr r1, r1, r8
-	eor r1, r1, r12
-	eor r7, r11, r7
-	bic r7, r7, r12
-	ldr r12, [r3, #4]
-	eor r12, r12, r5
-	eor r7, r7, r12
-	and r11, r11, r8
-	eor r11, r11, r7
-	mvn r2, r2
-	ldr r0, [r3, #216]
-	eor r0, r0, lr
-	str r0, [r3, #216]
-	ldr r0, [r3, #256]
-	eor r0, r0, r2
-	str r0, [r3, #256]
-	ldr r0, [r3, #112]
-	eor r0, r0, r11
-	str r0, [r3, #112]
-	ldr r0, [r3, #56]
-	eor r0, r0, r1
-	str r0, [r3, #56]
+	orr r9, r2, r9
+	eor r5, r5, r12
+	bic r12, lr, r4
+	bic r9, r9, r12
+	eor r12, r7, lr
+	and r1, r1, r9
+	ldr lr, [r3, #4]
+	eor lr, r9, lr
+	bic r9, r7, r9
+	eor r1, r0, r1
+	and r6, r6, r1
+	orr r10, r1, r10
+	orr r9, r9, r8
+	eor r10, r4, r10
+	and r0, r7, r8
+	eor r6, lr, r6
+	and lr, r10, r8
+	bic r12, r12, r6
+	ldr r8, [r3, #0]
+	eor r10, r8, r1
+	eor r8, r12, r10
+	eor r4, r0, r8
+	eor r0, r9, r6
+	eor lr, lr, r2
+	mvn r5, r5
+	ldr r1, [r3, #216]
+	eor r1, r1, lr
+	str r1, [r3, #216]
+	ldr r1, [r3, #256]
+	eor r1, r1, r5
+	str r1, [r3, #256]
+	ldr r1, [r3, #112]
+	eor r1, r1, r4
+	str r1, [r3, #112]
+	ldr r1, [r3, #56]
+	eor r1, r1, r0
+	str r1, [r3, #56]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -489,76 +475,69 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #17
 	ldr r10, [r3, #172]
 	eor r9, r9, r10
+	str r6, [r3, #0]
+	orr r6, r8, r4
+	and r1, r9, r6
 	eor r0, r8, r5
-	orr r1, r8, r4
-	and r1, r9, r1
-	eor r0, r0, r1
-	eor r2, r4, r0
-	bic r10, r5, r2
-	and r2, r9, r2
-	eor r11, r8, r2
-	eor r12, r9, r7
-	orr lr, r11, r12
-	str r2, [r3, #0]
-	eor r2, r0, lr
+	eor r12, r0, r1
+	eor r2, r4, r12
+	and lr, r9, r2
+	eor r6, r9, r7
+	eor r10, r8, lr
+	orr r0, r8, r6
 	str r0, [r3, #4]
-	and r0, r7, r2
-	str r9, [r3, #8]
-	bic r9, r0, r4
-	orr r11, r10, r11
-	str r10, [r3, #12]
-	eor r10, r9, r11
-	str r9, [r3, #16]
-	and r9, r10, r6
-	eor r9, r9, r2
-	eor lr, r8, lr
-	str r9, [r3, #20]
-	bic r9, r4, lr
-	eor r7, r7, r9
-	bic r9, r5, r0
-	orr r9, r7, r9
-	orr r8, r8, r12
-	eor r10, r10, r8
-	orr r1, r1, r9
-	eor r10, r10, r1
-	ldr r1, [r3, #8]
-	orr r2, r1, r2
-	and r11, r11, r2
-	eor r11, r7, r11
-	ldr r2, [r3, #16]
-	bic r2, r11, r2
-	ldr r12, [r3, #12]
-	orr r12, r12, r6
-	eor r12, r12, r2
-	ldr r2, [r3, #4]
-	eor r2, r2, r11
-	bic r5, r5, r2
-	eor lr, lr, r8
-	eor r5, r5, lr
-	orr r5, r5, r6
-	eor r5, r5, r10
-	ldr r10, [r3, #0]
-	eor r4, r4, r10
-	eor r1, r1, r7
-	and r4, r4, r1
-	eor r0, r0, lr
-	eor r4, r4, r0
-	bic r9, r9, r6
-	eor r9, r9, r4
-	ldr r4, [r3, #20]
-	mvn r5, r5
-	mvn r9, r9
+	orr r6, r10, r6
+	eor lr, r4, lr
+	eor r8, r8, r6
+	eor r0, r8, r0
+	eor r6, r12, r6
+	bic r8, r4, r8
+	eor r8, r7, r8
+	and r4, r7, r6
+	eor r7, r9, r8
+	and lr, lr, r7
+	eor r7, r4, r0
+	eor r7, lr, r7
+	eor lr, r2, r12
+	bic lr, r4, lr
+	orr r9, r9, r6
+	bic r4, r5, r4
+	bic r2, r5, r2
+	orr r10, r2, r10
+	orr r4, r8, r4
+	and r9, r10, r9
+	eor r10, lr, r10
+	eor r8, r8, r9
+	bic lr, r8, lr
+	orr r9, r1, r4
+	ldr r1, [r3, #4]
+	eor r1, r10, r1
+	eor r8, r12, r8
+	ldr r12, [r3, #0]
+	and r10, r10, r12
+	orr r2, r2, r12
+	eor r6, r10, r6
+	bic r10, r5, r8
+	bic r5, r4, r12
+	eor r4, r1, r9
+	eor r10, r10, r0
+	orr r12, r10, r12
+	eor r1, r12, r4
+	eor r7, r5, r7
+	eor r12, r2, lr
+	mvn r1, r1
+	mvn r7, r7
 	ldr r0, [r3, #200]
-	eor r0, r0, r4
+	eor r0, r0, r6
 	str r0, [r3, #200]
 	ldr r0, [r3, #208]
 	eor r0, r0, r12
 	str r0, [r3, #208]
 	ldr r0, [r3, #128]
-	eor r0, r0, r5
+	eor r0, r0, r1
 	str r0, [r3, #128]
 	ldr r0, [r3, #184]
-	eor r0, r0, r9
+	eor r0, r0, r7
 	str r0, [r3, #184]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
@@ -587,72 +566,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #11
 	ldr r10, [r3, #44]
 	eor r9, r9, r10
+	str r9, [r3, #0]
 	eor r0, r6, r5
-	eor r1, r7, r0
-	and r2, r4, r1
-	and r10, r6, r0
-	eor r11, r8, r10
-	and r12, r2, r11
+	and r9, r6, r0
+	eor r12, r8, r9
+	eor r10, r7, r0
+	and r9, r4, r9
+	eor r2, r4, r0
+	eor r1, r7, r9
 	and lr, r4, r10
-	str r10, [r3, #0]
-	eor r10, r7, lr
-	str r7, [r3, #4]
-	orr r7, r11, r10
-	eor r0, r4, r0
-	str r4, [r3, #8]
-	eor r4, r7, r0
-	str r7, [r3, #12]
-	bic r7, r9, r12
-	eor r7, r7, r4
-	bic r1, r5, r1
-	orr r4, r11, r1
-	eor r10, r2, r10
-	eor r4, r4, r10
+	bic r0, r12, r7
+	eor r7, lr, r2
+	bic r9, r7, r9
+	bic r6, r6, r7
+	orr r7, r12, r1
+	bic r10, r5, r10
+	eor r1, lr, r1
+	orr r0, r9, r0
+	orr r9, r6, r9
+	bic r6, r12, r6
+	eor r5, r5, r1
+	eor r5, r6, r5
+	eor r6, r8, r7
+	eor r7, r7, r2
+	eor r2, r10, r9
+	orr r10, r12, r10
+	and r2, r4, r2
+	eor r4, r12, r8
+	orr r4, r4, r5
+	and r6, r5, r6
+	and lr, lr, r12
+	eor r6, r9, r6
+	ldr r12, [r3, #0]
+	bic r9, r12, lr
+	orr r2, lr, r2
+	and lr, r8, r2
+	and r0, r0, r4
+	eor r8, r10, r1
+	and r4, r6, r12
+	eor r10, r0, r2
+	eor r2, lr, r8
+	eor r2, r10, r2
+	bic r10, r10, r12
+	eor r6, r6, r0
+	eor r5, r4, r5
+	eor r1, r10, r8
+	orr r4, r6, r12
+	eor r6, r4, r2
+	eor r0, r9, r7
+	mvn r6, r6
+	ldr r2, [r3, #88]
 	eor r2, r2, r0
-	bic r6, r6, r2
-	bic r0, r11, r6
-	eor r5, r5, r10
-	eor r0, r0, r5
-	bic r2, r2, lr
-	orr r6, r6, r2
-	ldr lr, [r3, #12]
-	eor lr, r8, lr
-	and lr, r0, lr
-	eor lr, r6, lr
-	and r5, lr, r9
-	eor r5, r5, r0
-	ldr r10, [r3, #4]
-	bic r11, r11, r10
-	orr r2, r2, r11
-	ldr r11, [r3, #0]
-	orr r11, r11, r0
-	and r2, r2, r11
-	eor lr, lr, r2
-	eor r1, r1, r6
-	ldr r6, [r3, #8]
-	and r6, r6, r1
-	orr r12, r12, r6
-	eor r2, r2, r12
-	bic r6, r2, r9
-	eor r6, r6, r4
-	and r8, r8, r12
-	eor r8, r8, r4
-	eor r2, r2, r8
-	orr lr, lr, r9
-	eor lr, lr, r2
-	mvn lr, lr
-	ldr r0, [r3, #88]
-	eor r0, r0, r7
-	str r0, [r3, #88]
-	ldr r0, [r3, #104]
-	eor r0, r0, r5
-	str r0, [r3, #104]
-	ldr r0, [r3, #176]
-	eor r0, r0, lr
-	str r0, [r3, #176]
-	ldr r0, [r3, #32]
-	eor r0, r0, r6
-	str r0, [r3, #32]
+	str r2, [r3, #88]
+	ldr r2, [r3, #104]
+	eor r2, r2, r5
+	str r2, [r3, #104]
+	ldr r2, [r3, #176]
+	eor r2, r2, r6
+	str r2, [r3, #176]
+	ldr r2, [r3, #32]
+	eor r2, r2, r1
+	str r2, [r3, #32]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -680,62 +654,61 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #5
 	ldr r10, [r3, #164]
 	eor r9, r9, r10
+	bic r10, r5, r7
 	bic r0, r7, r8
-	bic r1, r5, r7
-	eor r1, r6, r1
-	and r2, r9, r1
-	bic r10, r2, r0
-	bic r11, r8, r1
-	orr r12, r9, r11
-	bic lr, r8, r7
-	eor lr, r5, lr
-	str r6, [r3, #0]
-	and r6, r12, lr
-	orr r2, r2, r6
-	eor r6, r6, r1
-	bic r7, r7, r12
-	eor r6, r6, r7
-	eor r0, r0, r6
-	orr r7, r10, r4
-	eor r7, r7, r0
-	eor r0, r9, r0
-	bic r12, r5, r0
-	eor r6, r8, r6
-	eor r12, r12, r6
-	eor r11, r11, r12
-	eor r12, r2, r12
-	bic r8, r12, r8
-	eor r5, r5, r0
-	eor r8, r8, r5
-	and r2, r2, r4
-	eor r2, r2, r8
-	eor lr, lr, r11
-	ldr r5, [r3, #0]
-	bic r6, r6, r5
-	eor r6, lr, r6
-	eor r9, r9, r6
-	and r9, r9, r4
-	eor r9, r9, r11
-	orr lr, lr, r5
-	bic r8, r8, lr
-	eor r10, r10, r6
-	eor r8, r8, r10
+	eor r10, r6, r10
+	bic r1, r8, r10
+	orr lr, r9, r1
+	bic r12, r8, r7
+	eor r2, r5, r12
+	bic r12, r7, lr
+	and lr, lr, r2
+	eor r7, lr, r10
+	eor r12, r7, r12
+	and r7, r9, r10
+	eor r10, r0, r12
+	orr lr, r7, lr
+	bic r7, r7, r0
+	eor r0, r9, r10
+	eor r12, r8, r12
+	bic r0, r5, r0
+	eor r0, r0, r12
+	eor r1, r1, r0
+	eor r2, r2, r1
+	bic r12, r12, r6
+	eor r0, lr, r0
+	bic r8, r0, r8
+	eor r0, r2, r12
+	eor r12, r9, r10
+	eor r12, r5, r12
+	eor r5, r7, r0
+	eor r12, r8, r12
+	orr r6, r2, r6
+	bic r2, r12, r6
+	eor r8, r2, r5
+	eor r5, r9, r0
+	and r0, r5, r4
+	and r5, lr, r4
+	orr r7, r7, r4
 	orr r8, r8, r4
-	eor r8, r8, r11
-	mvn r9, r9
+	eor r4, r7, r10
+	eor r12, r5, r12
+	eor r7, r0, r1
+	eor r2, r8, r1
 	mvn r7, r7
-	mvn r8, r8
+	mvn r4, r4
+	mvn r2, r2
 	ldr r0, [r3, #136]
-	eor r0, r0, r9
+	eor r0, r0, r7
 	str r0, [r3, #136]
 	ldr r0, [r3, #80]
-	eor r0, r0, r2
+	eor r0, r0, r12
 	str r0, [r3, #80]
 	ldr r0, [r3, #192]
-	eor r0, r0, r7
+	eor r0, r0, r4
 	str r0, [r3, #192]
 	ldr r0, [r3, #152]
-	eor r0, r0, r8
+	eor r0, r0, r2
 	str r0, [r3, #152]
 	ldr r0, [r3, #296]
 	ldr r1, [r0, #0]
@@ -771,73 +744,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #15
 	ldr r10, [r3, #32]
 	eor r9, r9, r10
-	bic r0, r9, r5
-	eor r1, r6, r0
-	orr r2, r7, r4
-	eor r10, r9, r7
-	and r11, r2, r10
-	eor r12, r6, r11
-	bic lr, r12, r1
 	str r8, [r3, #0]
-	eor r8, r5, r4
-	str r2, [r3, #4]
-	eor r2, r7, r8
-	bic r2, r1, r2
-	orr r11, r4, r11
-	eor r2, r2, r11
-	bic r11, r2, lr
-	orr r4, r9, r4
-	str r11, [r3, #8]
-	orr r11, r2, r4
-	bic r12, r5, r12
-	str r5, [r3, #12]
-	eor r5, r11, r12
-	bic r6, r6, r4
-	eor r6, r12, r6
-	bic r10, r8, r10
-	orr r6, r6, r10
-	bic r7, r7, r0
-	eor r0, r1, r11
-	bic r0, r0, r7
-	ldr r7, [r3, #4]
-	and r2, r7, r2
-	eor r2, r0, r2
+	orr lr, r7, r4
+	bic r2, r9, r5
+	bic r8, r7, r2
+	eor r1, r9, r7
+	and r10, lr, r1
+	eor r2, r6, r2
+	eor r0, r5, r4
+	eor r7, r7, r0
+	bic r12, r2, r7
+	eor r7, r6, r10
+	orr r10, r4, r10
+	eor r12, r12, r10
+	orr r10, r9, r4
+	bic r6, r6, r10
+	orr r4, r12, r10
+	bic r10, r5, r7
+	orr r5, r5, r2
+	bic r1, r0, r1
+	eor r6, r10, r6
+	bic r7, r7, r2
+	orr r1, r6, r1
+	eor r6, r2, r4
+	eor r2, lr, r4
+	bic r6, r6, r8
+	eor r8, r4, r10
+	eor r4, r0, r6
+	orr r4, r10, r4
 	ldr r10, [r3, #0]
-	bic r5, r5, r10
-	eor r5, r5, r2
-	eor r0, r8, r0
-	orr r12, r12, r0
-	eor r12, r7, r12
-	eor r9, r9, r12
-	eor r2, r2, r9
-	orr lr, lr, r10
-	eor lr, lr, r2
-	eor r7, r7, r11
-	orr r7, r6, r7
-	eor r7, r9, r7
-	bic r8, r2, r8
-	eor r8, r7, r8
-	ldr r2, [r3, #8]
-	orr r11, r2, r10
-	eor r11, r11, r8
-	ldr r8, [r3, #12]
-	orr r8, r8, r1
-	bic r8, r8, r7
-	and r2, r2, r9
-	eor r8, r8, r2
-	orr r8, r8, r10
-	eor r8, r8, r6
-	mvn r5, r5
-	mvn r11, r11
+	bic r8, r8, r10
+	eor r4, lr, r4
+	and lr, lr, r12
+	eor r9, r9, r4
+	eor lr, r6, lr
+	orr r6, r1, r2
+	eor r4, r9, r6
+	eor r2, lr, r9
+	bic r12, r12, r7
+	orr r6, r7, r10
+	bic r0, r2, r0
+	bic r5, r5, r4
+	and r9, r12, r9
+	eor r0, r4, r0
+	orr r12, r12, r10
+	eor r7, r5, r9
+	eor r4, r12, r0
+	eor r8, r8, lr
+	orr r7, r7, r10
+	eor lr, r6, r2
+	eor r10, r7, r1
+	mvn r8, r8
+	mvn r4, r4
 	mvn lr, lr
 	ldr r0, [r3, #68]
-	eor r0, r0, r8
+	eor r0, r0, r10
 	str r0, [r3, #68]
 	ldr r0, [r3, #76]
-	eor r0, r0, r5
+	eor r0, r0, r8
 	str r0, [r3, #76]
 	ldr r0, [r3, #268]
-	eor r0, r0, r11
+	eor r0, r0, r4
 	str r0, [r3, #268]
 	ldr r0, [r3, #276]
 	eor r0, r0, lr
@@ -869,69 +836,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #9
 	ldr r10, [r3, #184]
 	eor r9, r9, r10
-	eor r0, r8, r5
-	bic r1, r9, r4
-	bic r1, r5, r1
-	orr r2, r8, r1
-	bic r10, r0, r4
-	and r11, r9, r0
-	eor r5, r5, r11
-	bic r11, r5, r10
-	and r12, r7, r4
-	eor r1, r1, r10
-	and r1, r2, r1
-	bic r10, r1, r12
-	and lr, r7, r1
-	eor r9, lr, r9
-	eor r4, r4, r0
-	str r11, [r3, #0]
-	bic r11, r4, r12
-	str r0, [r3, #4]
-	eor r0, r9, r11
-	bic r10, r6, r10
-	eor r10, r10, r0
-	bic r8, r8, r11
-	eor r5, r5, r8
-	orr r9, r9, r5
-	eor r7, r7, r4
-	eor r9, r9, r7
-	bic r11, r2, r6
-	eor r11, r11, r9
-	eor lr, lr, r8
-	orr r7, r7, lr
-	eor r2, r2, r0
-	bic r12, r2, r12
-	eor lr, r7, r12
+	eor r10, r8, r5
+	and r2, r7, r4
+	eor r0, r4, r10
+	str r0, [r3, #0]
+	bic lr, r9, r4
+	and r12, r9, r10
+	bic r4, r10, r4
+	bic r1, r5, lr
+	eor lr, r7, r0
+	bic r0, r0, r2
+	eor r5, r5, r12
+	bic r12, r8, r0
+	orr r8, r8, r1
+	eor r1, r1, r4
+	bic r4, r5, r4
+	and r1, r8, r1
+	eor r5, r5, r12
+	and r7, r7, r1
+	eor r9, r7, r9
+	eor r12, r7, r12
+	bic r7, r1, r2
+	eor r0, r9, r0
 	eor r1, r1, r0
-	eor r9, r9, r1
-	bic r12, r9, r12
-	ldr r9, [r3, #4]
-	and r9, r9, r7
-	eor r12, r12, r9
-	orr r9, r12, r6
+	orr r12, lr, r12
+	and r10, r10, r12
+	orr r9, r9, r5
 	eor r9, r9, lr
-	bic r12, r12, r5
-	bic r4, r2, r4
-	eor r12, r12, r4
-	ldr r4, [r3, #0]
+	bic r7, r6, r7
+	eor r1, r9, r1
 	orr r4, r4, r6
-	eor r4, r4, r12
-	mvn r4, r4
-	mvn r9, r9
-	mvn r10, r10
-	mvn r11, r11
-	ldr r0, [r3, #236]
-	eor r0, r0, r4
-	str r0, [r3, #236]
-	ldr r0, [r3, #252]
+	eor lr, r8, r0
+	bic r2, lr, r2
+	eor r7, r7, r0
+	ldr r0, [r3, #0]
+	bic lr, lr, r0
+	bic r0, r8, r6
+	bic r8, r1, r2
+	eor r12, r12, r2
+	eor r2, r8, r10
+	bic r5, r2, r5
+	orr r1, r2, r6
+	eor r8, r5, lr
+	eor r2, r4, r8
 	eor r0, r0, r9
-	str r0, [r3, #252]
-	ldr r0, [r3, #164]
-	eor r0, r0, r10
-	str r0, [r3, #164]
-	ldr r0, [r3, #148]
-	eor r0, r0, r11
-	str r0, [r3, #148]
+	eor r6, r1, r12
+	mvn r2, r2
+	mvn r6, r6
+	mvn r7, r7
+	mvn r0, r0
+	ldr r1, [r3, #236]
+	eor r1, r1, r2
+	str r1, [r3, #236]
+	ldr r1, [r3, #252]
+	eor r1, r1, r6
+	str r1, [r3, #252]
+	ldr r1, [r3, #164]
+	eor r1, r1, r7
+	str r1, [r3, #164]
+	ldr r1, [r3, #148]
+	eor r1, r1, r0
+	str r1, [r3, #148]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -959,72 +924,66 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #3
 	ldr r10, [r3, #56]
 	eor r9, r9, r10
-	bic r0, r9, r8
-	eor r1, r7, r4
-	orr r2, r0, r1
+	eor r0, r7, r4
+	bic r12, r9, r8
+	str r12, [r3, #0]
+	eor r2, r8, r0
+	orr lr, r12, r0
+	eor r12, r9, r6
 	eor r10, r6, r4
-	bic r11, r10, r9
-	eor r12, r2, r11
-	eor lr, r8, r1
-	str r0, [r3, #0]
-	bic r0, lr, r4
-	eor r2, r2, r0
-	bic r0, r12, r2
-	str r0, [r3, #4]
-	and r0, r4, r12
-	orr r0, r6, r0
-	and r0, r9, r0
-	eor r0, lr, r0
-	str lr, [r3, #8]
-	bic lr, r12, r5
-	eor lr, lr, r0
-	and r1, r1, r10
-	eor r10, r9, r6
-	str lr, [r3, #12]
-	eor lr, r2, r10
-	orr lr, r7, lr
-	bic lr, lr, r1
-	orr r11, r11, r10
-	bic r10, r0, r11
+	bic r1, r2, r4
+	and r0, r0, r10
+	bic r10, r10, r9
+	eor r1, lr, r1
+	eor lr, lr, r10
+	orr r10, r10, r12
+	eor r12, r1, r12
+	orr r12, r7, r12
+	bic r0, r12, r0
+	bic r12, lr, r8
+	bic r12, r12, r7
+	and r7, r4, lr
 	and r4, r6, r4
-	bic r1, r4, r8
-	eor r10, r10, r1
-	and r2, r2, r10
-	ldr r1, [r3, #8]
-	orr r4, r1, r4
-	bic r4, r4, r2
-	eor r9, r9, r4
-	and lr, lr, r5
-	eor lr, lr, r9
-	bic r8, r12, r8
-	bic r7, r8, r7
-	eor r1, r1, r7
-	eor r11, r11, r1
-	ldr r7, [r3, #4]
-	bic r7, r5, r7
-	eor r7, r7, r11
-	bic r6, r6, r12
-	eor r0, r0, r6
-	bic r1, r1, r0
-	ldr r0, [r3, #0]
-	eor r0, r0, r9
-	eor r1, r1, r0
-	orr r10, r10, r5
-	eor r10, r10, r1
-	ldr r1, [r3, #12]
-	mvn r10, r10
-	mvn r7, r7
+	orr r7, r6, r7
+	and r7, r9, r7
+	bic r8, r4, r8
+	eor r7, r2, r7
+	eor r12, r2, r12
+	orr r2, r2, r4
+	and r4, r0, r5
+	bic r0, r7, r10
+	eor r0, r0, r8
+	bic r8, lr, r1
+	and r1, r1, r0
+	bic r8, r5, r8
+	bic r2, r2, r1
+	eor r9, r9, r2
+	eor r1, r4, r9
+	bic r4, r6, lr
+	bic r2, lr, r5
+	eor r6, r10, r12
+	eor r10, r7, r4
+	bic r4, r12, r10
+	eor r8, r8, r6
+	ldr r10, [r3, #0]
+	eor lr, r10, r9
+	orr r0, r0, r5
+	eor r7, r2, r7
+	eor r12, r4, lr
+	eor r2, r0, r12
+	mvn r2, r2
+	mvn r8, r8
 	ldr r0, [r3, #124]
-	eor r0, r0, r1
+	eor r0, r0, r7
 	str r0, [r3, #124]
 	ldr r0, [r3, #100]
-	eor r0, r0, r10
+	eor r0, r0, r2
 	str r0, [r3, #100]
 	ldr r0, [r3, #52]
-	eor r0, r0, lr
+	eor r0, r0, r1
 	str r0, [r3, #52]
 	ldr r0, [r3, #44]
-	eor r0, r0, r7
+	eor r0, r0, r8
 	str r0, [r3, #44]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
@@ -1053,53 +1012,53 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #29
 	ldr r10, [r3, #176]
 	eor r9, r9, r10
-	eor r9, r9, r7
-	eor r7, r7, r5
-	orr r0, r8, r6
-	eor r0, r5, r0
-	bic r0, r7, r0
-	bic r1, r7, r8
-	eor r2, r6, r1
-	orr r10, r9, r2
-	bic r10, r10, r0
-	eor r11, r8, r10
-	and r2, r2, r11
-	bic r7, r7, r2
-	eor r9, r9, r11
-	bic r7, r9, r7
-	eor r0, r0, r7
-	eor r8, r8, r6
-	orr r5, r5, r1
-	eor r9, r9, r5
-	bic r5, r9, r8
-	eor r10, r10, r5
-	bic r5, r4, r0
-	eor r5, r5, r10
-	bic r1, r0, r4
-	eor r1, r1, r10
-	eor r0, r0, r10
-	orr r0, r0, r8
-	bic r2, r0, r2
-	eor r9, r9, r2
-	orr r2, r11, r4
-	eor r2, r2, r9
-	and r4, r4, r11
-	eor r4, r4, r9
-	mvn r4, r4
+	eor r10, r7, r5
+	orr r2, r8, r6
+	eor lr, r9, r7
+	eor r7, r5, r2
+	bic r0, r10, r7
+	bic r2, r10, r8
+	eor r1, r6, r2
+	orr r9, lr, r1
+	bic r12, r9, r0
+	eor r9, r8, r12
+	and r1, r1, r9
+	bic r10, r10, r1
+	eor r7, lr, r9
+	bic lr, r7, r10
+	eor lr, r0, lr
+	eor r10, r8, r6
+	orr r5, r5, r2
+	eor r5, r7, r5
+	bic r6, r5, r10
+	eor r2, r12, r6
+	bic r8, r4, lr
+	eor r0, r8, r2
+	bic r12, lr, r4
+	eor r7, r12, r2
+	eor r6, lr, r2
+	orr r6, r6, r10
+	bic r12, r6, r1
+	eor r12, r5, r12
+	orr lr, r9, r4
+	eor r6, lr, r12
+	and r10, r4, r9
+	eor r2, r10, r12
 	mvn r2, r2
-	mvn r1, r1
-	ldr r0, [r3, #284]
-	eor r0, r0, r4
-	str r0, [r3, #284]
-	ldr r0, [r3, #244]
-	eor r0, r0, r2
-	str r0, [r3, #244]
-	ldr r0, [r3, #172]
-	eor r0, r0, r1
-	str r0, [r3, #172]
-	ldr r0, [r3, #228]
-	eor r0, r0, r5
-	str r0, [r3, #228]
+	mvn r6, r6
+	mvn r7, r7
+	ldr r1, [r3, #284]
+	eor r1, r1, r2
+	str r1, [r3, #284]
+	ldr r1, [r3, #244]
+	eor r1, r1, r6
+	str r1, [r3, #244]
+	ldr r1, [r3, #172]
+	eor r1, r1, r7
+	str r1, [r3, #172]
+	ldr r1, [r3, #228]
+	eor r1, r1, r0
+	str r1, [r3, #228]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -1127,70 +1086,70 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #23
 	ldr r10, [r3, #48]
 	eor r9, r9, r10
-	orr r0, r9, r7
-	bic r1, r0, r4
-	eor r2, r9, r1
-	eor r10, r7, r2
-	orr r11, r6, r10
-	bic r1, r1, r6
-	eor r7, r7, r1
-	and r1, r5, r7
-	orr r10, r9, r10
-	eor r1, r1, r10
-	eor r1, r6, r1
-	eor r4, r4, r1
-	orr r12, r2, r4
-	and lr, r5, r12
-	str r0, [r3, #0]
-	eor r0, r2, lr
-	str r2, [r3, #4]
-	and r2, r6, r10
-	eor r0, r0, r2
-	bic r12, r12, r9
-	eor r2, r7, r12
-	eor r5, r5, r11
-	bic r2, r5, r2
-	orr r2, r2, r8
-	eor r2, r2, r1
-	bic r1, r7, lr
-	eor r12, r12, r5
-	orr r12, r0, r12
-	bic r12, r12, r1
-	bic r1, r11, r12
-	and r4, r4, r12
-	eor r5, r5, r4
-	and r10, r7, r10
-	orr r10, r5, r10
-	eor lr, lr, r10
-	and lr, lr, r8
-	eor lr, lr, r0
-	ldr r0, [r3, #0]
+	orr r1, r9, r7
+	bic r10, r1, r4
+	eor r2, r9, r10
+	str r2, [r3, #0]
+	eor r0, r7, r2
+	bic r12, r10, r6
+	eor lr, r7, r12
+	orr r10, r9, r0
+	orr r7, r6, r0
+	and r12, r5, lr
+	eor r12, r12, r10
+	eor r0, r5, r7
+	eor r12, r6, r12
+	eor r1, r9, r1
+	str r1, [r3, #4]
+	eor r1, r4, r12
+	orr r4, r2, r1
+	bic r9, r4, r9
+	and r4, r5, r4
+	and r5, r6, r10
+	eor r2, r2, r4
+	eor r2, r2, r5
+	and r10, lr, r10
+	eor r5, lr, r9
+	bic r5, r0, r5
+	orr r5, r5, r8
 	eor r9, r9, r0
-	eor r12, r12, r9
-	and r6, r6, r5
-	eor r12, r12, r6
-	orr r1, r1, r8
-	eor r1, r1, r12
-	eor r7, r11, r7
-	bic r7, r7, r12
-	ldr r12, [r3, #4]
-	eor r12, r12, r5
-	eor r7, r7, r12
-	and r11, r11, r8
-	eor r11, r11, r7
-	mvn r2, r2
-	ldr r0, [r3, #220]
-	eor r0, r0, lr
-	str r0, [r3, #220]
-	ldr r0, [r3, #260]
-	eor r0, r0, r2
-	str r0, [r3, #260]
-	ldr r0, [r3, #116]
-	eor r0, r0, r11
-	str r0, [r3, #116]
-	ldr r0, [r3, #60]
-	eor r0, r0, r1
-	str r0, [r3, #60]
+	orr r9, r2, r9
+	eor r5, r5, r12
+	bic r12, lr, r4
+	bic r9, r9, r12
+	eor r12, r7, lr
+	and r1, r1, r9
+	ldr lr, [r3, #4]
+	eor lr, r9, lr
+	bic r9, r7, r9
+	eor r1, r0, r1
+	and r6, r6, r1
+	orr r10, r1, r10
+	orr r9, r9, r8
+	eor r10, r4, r10
+	and r0, r7, r8
+	eor r6, lr, r6
+	and lr, r10, r8
+	bic r12, r12, r6
+	ldr r8, [r3, #0]
+	eor r10, r8, r1
+	eor r8, r12, r10
+	eor r4, r0, r8
+	eor r0, r9, r6
+	eor lr, lr, r2
+	mvn r5, r5
+	ldr r1, [r3, #220]
+	eor r1, r1, lr
+	str r1, [r3, #220]
+	ldr r1, [r3, #260]
+	eor r1, r1, r5
+	str r1, [r3, #260]
+	ldr r1, [r3, #116]
+	eor r1, r1, r4
+	str r1, [r3, #116]
+	ldr r1, [r3, #60]
+	eor r1, r1, r0
+	str r1, [r3, #60]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -1218,76 +1177,69 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #17
 	ldr r10, [r3, #168]
 	eor r9, r9, r10
+	str r6, [r3, #0]
+	orr r6, r8, r4
+	and r1, r9, r6
 	eor r0, r8, r5
-	orr r1, r8, r4
-	and r1, r9, r1
-	eor r0, r0, r1
-	eor r2, r4, r0
-	bic r10, r5, r2
-	and r2, r9, r2
-	eor r11, r8, r2
-	eor r12, r9, r7
-	orr lr, r11, r12
-	str r2, [r3, #0]
-	eor r2, r0, lr
+	eor r12, r0, r1
+	eor r2, r4, r12
+	and lr, r9, r2
+	eor r6, r9, r7
+	eor r10, r8, lr
+	orr r0, r8, r6
 	str r0, [r3, #4]
-	and r0, r7, r2
-	str r9, [r3, #8]
-	bic r9, r0, r4
-	orr r11, r10, r11
-	str r10, [r3, #12]
-	eor r10, r9, r11
-	str r9, [r3, #16]
-	and r9, r10, r6
-	eor r9, r9, r2
-	eor lr, r8, lr
-	str r9, [r3, #20]
-	bic r9, r4, lr
-	eor r7, r7, r9
-	bic r9, r5, r0
-	orr r9, r7, r9
-	orr r8, r8, r12
-	eor r10, r10, r8
-	orr r1, r1, r9
-	eor r10, r10, r1
-	ldr r1, [r3, #8]
-	orr r2, r1, r2
-	and r11, r11, r2
-	eor r11, r7, r11
-	ldr r2, [r3, #16]
-	bic r2, r11, r2
-	ldr r12, [r3, #12]
-	orr r12, r12, r6
-	eor r12, r12, r2
-	ldr r2, [r3, #4]
-	eor r2, r2, r11
-	bic r5, r5, r2
-	eor lr, lr, r8
-	eor r5, r5, lr
-	orr r5, r5, r6
-	eor r5, r5, r10
-	ldr r10, [r3, #0]
-	eor r4, r4, r10
-	eor r1, r1, r7
-	and r4, r4, r1
-	eor r0, r0, lr
-	eor r4, r4, r0
-	bic r9, r9, r6
-	eor r9, r9, r4
-	ldr r4, [r3, #20]
-	mvn r5, r5
-	mvn r9, r9
+	orr r6, r10, r6
+	eor lr, r4, lr
+	eor r8, r8, r6
+	eor r0, r8, r0
+	eor r6, r12, r6
+	bic r8, r4, r8
+	eor r8, r7, r8
+	and r4, r7, r6
+	eor r7, r9, r8
+	and lr, lr, r7
+	eor r7, r4, r0
+	eor r7, lr, r7
+	eor lr, r2, r12
+	bic lr, r4, lr
+	orr r9, r9, r6
+	bic r4, r5, r4
+	bic r2, r5, r2
+	orr r10, r2, r10
+	orr r4, r8, r4
+	and r9, r10, r9
+	eor r10, lr, r10
+	eor r8, r8, r9
+	bic lr, r8, lr
+	orr r9, r1, r4
+	ldr r1, [r3, #4]
+	eor r1, r10, r1
+	eor r8, r12, r8
+	ldr r12, [r3, #0]
+	and r10, r10, r12
+	orr r2, r2, r12
+	eor r6, r10, r6
+	bic r10, r5, r8
+	bic r5, r4, r12
+	eor r4, r1, r9
+	eor r10, r10, r0
+	orr r12, r10, r12
+	eor r1, r12, r4
+	eor r7, r5, r7
+	eor r12, r2, lr
+	mvn r1, r1
+	mvn r7, r7
 	ldr r0, [r3, #204]
-	eor r0, r0, r4
+	eor r0, r0, r6
 	str r0, [r3, #204]
 	ldr r0, [r3, #212]
 	eor r0, r0, r12
 	str r0, [r3, #212]
 	ldr r0, [r3, #132]
-	eor r0, r0, r5
+	eor r0, r0, r1
 	str r0, [r3, #132]
 	ldr r0, [r3, #188]
-	eor r0, r0, r9
+	eor r0, r0, r7
 	str r0, [r3, #188]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
@@ -1316,72 +1268,67 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #11
 	ldr r10, [r3, #40]
 	eor r9, r9, r10
+	str r9, [r3, #0]
 	eor r0, r6, r5
-	eor r1, r7, r0
-	and r2, r4, r1
-	and r10, r6, r0
-	eor r11, r8, r10
-	and r12, r2, r11
+	and r9, r6, r0
+	eor r12, r8, r9
+	eor r10, r7, r0
+	and r9, r4, r9
+	eor r2, r4, r0
+	eor r1, r7, r9
 	and lr, r4, r10
-	str r10, [r3, #0]
-	eor r10, r7, lr
-	str r7, [r3, #4]
-	orr r7, r11, r10
-	eor r0, r4, r0
-	str r4, [r3, #8]
-	eor r4, r7, r0
-	str r7, [r3, #12]
-	bic r7, r9, r12
-	eor r7, r7, r4
-	bic r1, r5, r1
-	orr r4, r11, r1
-	eor r10, r2, r10
-	eor r4, r4, r10
+	bic r0, r12, r7
+	eor r7, lr, r2
+	bic r9, r7, r9
+	bic r6, r6, r7
+	orr r7, r12, r1
+	bic r10, r5, r10
+	eor r1, lr, r1
+	orr r0, r9, r0
+	orr r9, r6, r9
+	bic r6, r12, r6
+	eor r5, r5, r1
+	eor r5, r6, r5
+	eor r6, r8, r7
+	eor r7, r7, r2
+	eor r2, r10, r9
+	orr r10, r12, r10
+	and r2, r4, r2
+	eor r4, r12, r8
+	orr r4, r4, r5
+	and r6, r5, r6
+	and lr, lr, r12
+	eor r6, r9, r6
+	ldr r12, [r3, #0]
+	bic r9, r12, lr
+	orr r2, lr, r2
+	and lr, r8, r2
+	and r0, r0, r4
+	eor r8, r10, r1
+	and r4, r6, r12
+	eor r10, r0, r2
+	eor r2, lr, r8
+	eor r2, r10, r2
+	bic r10, r10, r12
+	eor r6, r6, r0
+	eor r5, r4, r5
+	eor r1, r10, r8
+	orr r4, r6, r12
+	eor r6, r4, r2
+	eor r0, r9, r7
+	mvn r6, r6
+	ldr r2, [r3, #92]
 	eor r2, r2, r0
-	bic r6, r6, r2
-	bic r0, r11, r6
-	eor r5, r5, r10
-	eor r0, r0, r5
-	bic r2, r2, lr
-	orr r6, r6, r2
-	ldr lr, [r3, #12]
-	eor lr, r8, lr
-	and lr, r0, lr
-	eor lr, r6, lr
-	and r5, lr, r9
-	eor r5, r5, r0
-	ldr r10, [r3, #4]
-	bic r11, r11, r10
-	orr r2, r2, r11
-	ldr r11, [r3, #0]
-	orr r11, r11, r0
-	and r2, r2, r11
-	eor lr, lr, r2
-	eor r1, r1, r6
-	ldr r6, [r3, #8]
-	and r6, r6, r1
-	orr r12, r12, r6
-	eor r2, r2, r12
-	bic r6, r2, r9
-	eor r6, r6, r4
-	and r8, r8, r12
-	eor r8, r8, r4
-	eor r2, r2, r8
-	orr lr, lr, r9
-	eor lr, lr, r2
-	mvn lr, lr
-	ldr r0, [r3, #92]
-	eor r0, r0, r7
-	str r0, [r3, #92]
-	ldr r0, [r3, #108]
-	eor r0, r0, r5
-	str r0, [r3, #108]
-	ldr r0, [r3, #180]
-	eor r0, r0, lr
-	str r0, [r3, #180]
-	ldr r0, [r3, #36]
-	eor r0, r0, r6
-	str r0, [r3, #36]
+	str r2, [r3, #92]
+	ldr r2, [r3, #108]
+	eor r2, r2, r5
+	str r2, [r3, #108]
+	ldr r2, [r3, #180]
+	eor r2, r2, r6
+	str r2, [r3, #180]
+	ldr r2, [r3, #36]
+	eor r2, r2, r1
+	str r2, [r3, #36]
 	ldr r0, [r3, #288]
 	ldr r1, [r3, #292]
 	mov r2, #0
@@ -1409,62 +1356,61 @@ vg_triple_des_rounds_decrypt:
 	sub r9, r2, r9, lsr #5
 	ldr r10, [r3, #160]
 	eor r9, r9, r10
+	bic r10, r5, r7
 	bic r0, r7, r8
-	bic r1, r5, r7
-	eor r1, r6, r1
-	and r2, r9, r1
-	bic r10, r2, r0
-	bic r11, r8, r1
-	orr r12, r9, r11
-	bic lr, r8, r7
-	eor lr, r5, lr
-	str r6, [r3, #0]
-	and r6, r12, lr
-	orr r2, r2, r6
-	eor r6, r6, r1
-	bic r7, r7, r12
-	eor r6, r6, r7
-	eor r0, r0, r6
-	orr r7, r10, r4
-	eor r7, r7, r0
-	eor r0, r9, r0
-	bic r12, r5, r0
-	eor r6, r8, r6
-	eor r12, r12, r6
-	eor r11, r11, r12
-	eor r12, r2, r12
-	bic r8, r12, r8
-	eor r5, r5, r0
-	eor r8, r8, r5
-	and r2, r2, r4
-	eor r2, r2, r8
-	eor lr, lr, r11
-	ldr r5, [r3, #0]
-	bic r6, r6, r5
-	eor r6, lr, r6
-	eor r9, r9, r6
-	and r9, r9, r4
-	eor r9, r9, r11
-	orr lr, lr, r5
-	bic r8, r8, lr
-	eor r10, r10, r6
-	eor r8, r8, r10
+	eor r10, r6, r10
+	bic r1, r8, r10
+	orr lr, r9, r1
+	bic r12, r8, r7
+	eor r2, r5, r12
+	bic r12, r7, lr
+	and lr, lr, r2
+	eor r7, lr, r10
+	eor r12, r7, r12
+	and r7, r9, r10
+	eor r10, r0, r12
+	orr lr, r7, lr
+	bic r7, r7, r0
+	eor r0, r9, r10
+	eor r12, r8, r12
+	bic r0, r5, r0
+	eor r0, r0, r12
+	eor r1, r1, r0
+	eor r2, r2, r1
+	bic r12, r12, r6
+	eor r0, lr, r0
+	bic r8, r0, r8
+	eor r0, r2, r12
+	eor r12, r9, r10
+	eor r12, r5, r12
+	eor r5, r7, r0
+	eor r12, r8, r12
+	orr r6, r2, r6
+	bic r2, r12, r6
+	eor r8, r2, r5
+	eor r5, r9, r0
+	and r0, r5, r4
+	and r5, lr, r4
+	orr r7, r7, r4
 	orr r8, r8, r4
-	eor r8, r8, r11
-	mvn r9, r9
+	eor r4, r7, r10
+	eor r12, r5, r12
+	eor r7, r0, r1
+	eor r2, r8, r1
 	mvn r7, r7
-	mvn r8, r8
+	mvn r4, r4
+	mvn r2, r2
 	ldr r0, [r3, #140]
-	eor r0, r0, r9
+	eor r0, r0, r7
 	str r0, [r3, #140]
 	ldr r0, [r3, #84]
-	eor r0, r0, r2
+	eor r0, r0, r12
 	str r0, [r3, #84]
 	ldr r0, [r3, #196]
-	eor r0, r0, r7
+	eor r0, r0, r4
 	str r0, [r3, #196]
 	ldr r0, [r3, #156]
-	eor r0, r0, r8
+	eor r0, r0, r2
 	str r0, [r3, #156]
 	ldr r0, [r3, #300]
 	subs r0, r0, #1

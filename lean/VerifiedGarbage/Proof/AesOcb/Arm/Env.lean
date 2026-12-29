@@ -211,6 +211,9 @@ structure Prm where
   T : BitVec 32
   /-- The stack pointer. -/
   SP : BitVec 32
+  /-- What `r11` holds, for the proof that it is kept; `none` where two runs
+  are compared, which may hold different values in it. -/
+  FP : Option (BitVec 32)
   /-- The number of rounds. -/
   R : Nat
   /-- The length of the nonce. -/
@@ -282,20 +285,25 @@ theorem Perm.of_eq {p : Prm} {s s' : State} (h : Perm p s) (hrd : s'.rd = s.rd) 
 /-- The registers holding some of the public arguments, the stack pointer,
 and what the state may access. -/
 structure Env (p : Prm) (s : State) : Prop where
+  r7 : s.gpr .r7 = p.W
   r9 : s.gpr .r9 = BitVec.ofNat 32 p.R
   r10 : s.gpr .r10 = p.K
-  r11 : s.gpr .r11 = p.W
+  r11 : ∀ f, p.FP = some f → s.gpr .r11 = f
   sp : s.sp = p.SP
   perm : Perm p s
 
 /-- The registers `Env` pins. -/
-abbrev envRegs : List Reg := [.r9, .r10, .r11]
+abbrev envRegs : List Reg := [.r7, .r9, .r10, .r11]
 
-/-- An environment, after code that keeps `r9`–`r11`, the stack pointer and
+/-- Those holding arguments. -/
+abbrev argRegs : List Reg := [.r7, .r9, .r10]
+
+/-- An environment, after code that keeps `r7` and `r9`–`r11`, the stack pointer and
 the permissions. -/
 theorem Env.keep {p : Prm} {s s' : State} (h : Env p s) (hg : ∀ r ∈ envRegs, s'.gpr r = s.gpr r)
     (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) : Env p s' :=
-  ⟨by rw [hg _ (by simp), h.r9], by rw [hg _ (by simp), h.r10], by rw [hg _ (by simp), h.r11],
+  ⟨by rw [hg _ (by simp), h.r7], by rw [hg _ (by simp), h.r9], by rw [hg _ (by simp), h.r10],
+    fun f hf => by rw [hg _ (by simp), h.r11 f hf],
     by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
 
 /-- An environment, after a call. -/
@@ -304,7 +312,7 @@ theorem Env.of_saved {p : Prm} {s s' : State} (h : Env p s)
     (hwr : s'.wr = s.wr) : Env p s' :=
   h.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
+    rcases hr with rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
 
 /-- An environment, after code that writes only the registers `rs`. -/
 theorem Env.of_others {p : Prm} {s s' : State} {rs : List Reg} (h : Env p s) (ho : Others rs s s')

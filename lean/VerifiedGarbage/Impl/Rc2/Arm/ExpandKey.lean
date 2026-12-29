@@ -41,7 +41,7 @@ times that bit, is added to its column's register, `r9` and `r10`. -/
 def piRow (r : Nat) : List Instr :=
   [.dp .eor .r12 .r3 (.imm (BitVec.ofNat 32 (8 * r))), .dp .sub .r12 .r12 (.imm 8),
    .mov .r12 (.shifted .r12 .lsr 31),
-   .ldr .r11 .r2 (8 * r), .mla .r9 .r11 .r12 .r9, .ldr .r11 .r2 (8 * r + 4), .mla .r10 .r11 .r12 .r10]
+   .ldr .r7 .r2 (8 * r), .mla .r9 .r7 .r12 .r9, .ldr .r7 .r2 (8 * r + 4), .mla .r10 .r7 .r12 .r10]
 
 /-- The index's word of the two of its row, by bit 2 of the index, then
 byte `r3 & 3` of that word, shifted right by 8 if bit 0 is set and by 16 if
@@ -58,7 +58,7 @@ def piSelect : List Instr :=
 
 /-- `r3 := PITABLE[r3 & 255]`, by a visit of the whole table, the table's
 address in `r2`, then a choice of the byte among the eight of the index's
-row. Clobbers `r2`, `r9`–`r12`, and keeps `lr`, the return address of the
+row. Clobbers `r2`, `r7`, `r9`, `r10` and `r12`, and keeps `lr`, the return address of the
 function it is (`piCall`). -/
 def piLookup : Prog isa :=
   .block (mask .r3 8 ++ ([.adrSym .r2 piSym, imm .r9 0, imm .r10 0] : List Instr) ++
@@ -83,7 +83,7 @@ def piBody : Prog isa :=
   .seq (.block piStep) (.seq piOp (.seq piLookup (.block [.strb .r3 .r0 0, .cmp .r0 (.reg .r5)])))
 
 /-- `vg_rc2_pi_loop`: `prev := L[q]`, then steps until `q = e`. It writes only
-`r0`, `r2`, `r3` and `r9`–`r12`, and keeps `lr`, so it needs no stack. -/
+`r0`, `r2`, `r3`, `r7`, `r9`, `r10` and `r12`, and keeps `lr`, so it needs no stack. -/
 def piLoop : Prog isa := .seq (.block [.ldrb .r3 .r0 0]) (.loop piBody .ne)
 
 /-- The call of the loop, by the fill, the reduction and the descending
@@ -100,12 +100,16 @@ def copyKey : List Instr :=
 
 /-- The fill's arguments, for `L[i] := PITABLE[L[i - 1] + L[i - T]]`,
 `i = T, …, 127` (`T` in `r0` and `r5`): `q = L + T - 1`, `d = -T`, `s = 1`
-and `e = L + 127`. -/
+and `e = L + 127`. The loop writes `r7`, so `effective_bits` waits in `r6`:
+`L` is `e - 127` (`fillRestore`). -/
 def fillArgs : List Instr :=
   [.dp .add .r0 .r6 (.reg .r0), .dp .sub .r4 .r6 (.reg .r0), .dp .sub .r0 .r0 (.imm 1), imm .r1 1,
-   .dp .add .r5 .r6 (.imm 127)]
+   .dp .add .r5 .r6 (.imm 127), rr .r6 .r7]
 
-def fillCall : Prog isa := .seq (.block fillArgs) piCall
+/-- `effective_bits` back in `r7`, and `L` in `r6`. -/
+def fillRestore : List Instr := [rr .r7 .r6, .dp .sub .r6 .r5 (.imm 127)]
+
+def fillCall : Prog isa := .seq (.block fillArgs) (.seq piCall (.block fillRestore))
 
 def maskCode : Prog isa :=
   .seq (.block ([rr .r9 .r7] ++ mask .r9 3 ++ [imm .r2 255]))
@@ -131,8 +135,8 @@ def reduceArgs : List Instr :=
 
 /-- The descending loop's arguments, for `L[i] := PITABLE[L[i + 1] XOR
 L[i + T8]]`, `i = 127 - T8, …, 0`: `q = p` (left by the reduction),
-`d = T8`, `s = -1` and `e = L`. -/
-def descendArgs : List Instr := [rr .r4 .r7, .mvn .r1 (.imm 0), rr .r5 .r6]
+`d = T8` (`L + 128 - p`), `s = -1` and `e = L`. -/
+def descendArgs : List Instr := [.dp .add .r4 .r6 (.imm 128), .dp .sub .r4 .r4 (.reg .r0), .mvn .r1 (.imm 0), rr .r5 .r6]
 
 def expandCopyFill : Prog isa :=
   .seq (.loop (.block copyKey) .ne)

@@ -102,18 +102,18 @@ theorem seal_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : sealArm.
     (fun s e => by rw [e]; exact one1_wp h5 (by decide) (by decide) fun _ h => h)
     (fun s e => by rw [e]; exact one1_wp h5' (by decide) (by decide) fun _ h => h)
   -- the tag copied out
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 4
-  obtain c := rel_agree (F := OF 5 4 s₀ s₀) (F' := OF 5 4 s₀ s₀') (G := W) (G' := W) (argTaint [.r11] (4 * 5))
+  let W : State → Prop := fun s => s.gpr .r7 = arg s₀ 4
+  obtain c := rel_agree (F := OF 5 4 s₀ s₀) (F' := OF 5 4 s₀ s₀') (G := W) (G' := W) (argTaint [.r7] (4 * 5))
     (c := .block (tagOut 12))
     (fun s s' ⟨_, he, hk⟩ ⟨_, he', hk'⟩ => hk.agree hk' q₀ spf qa (one_hw h5) (one_hw h5') fun r hr => by
-      simp only [List.mem_singleton] at hr; subst hr; rw [he.r11, he'.r11]) ⟨_, by taint_decide⟩
+      simp only [List.mem_singleton] at hr; subst hr; rw [he.r7, he'.r7]) ⟨_, by taint_decide⟩
     (fun s ⟨_, he, hk⟩ => tagOut_wp L (ti := 3) (by decide) (.inr rfl) rfl he hk spf h5.1.2.2.2 (by rw [hwr]; simp) fT
       (tW.sub_right (Region.sub_prefix (by decide))))
     (fun s ⟨_, he, hk⟩ => tagOut_wp L (ti := 3) (by decide) (.inr rfl) rfl he hk spf' h5'.1.2.2.2 (by rw [hwr']; simp) fT'
       (by rw [qa 4 (by decide)]; exact tW'.sub_right (Region.sub_prefix (by decide))))
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
   obtain d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore)
-    (Taint.ofRegs [.r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+    (Taint.ofRegs [.r7]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       rw [h.1, h.2]) hB
   exact a.seq ((oneAad_rel h5 h5' hq6 (by decide) (by decide)).seq ((oneCrypt_rel h5 h5' hq6 (by decide) (by decide)).seq
@@ -151,15 +151,15 @@ section
 variable {c st w sp k8 : BitVec 32} {t₀ : State}
 
 theorem blk_wp {s : State} (h : P7 6 c st w sp k8 t₀ s) :
-    WP isa (.block [.mov .r7 (.reg .r0), .cmp .r0 (imm 0)]) s (FT 6 t₀ c st w sp k8) := by
-  obtain ⟨⟨k7, he, hk⟩, -⟩ := h
+    WP isa (.block [.cmp .r0 (imm 0)]) s (FT 6 t₀ c st w sp k8) := by
+  obtain ⟨⟨fp, he, hk⟩, -⟩ := h
   refine WP.of_runBlock ⟨_, by arun [], ?_⟩
-  exact ⟨_, he.set7 rfl (fun r hr => by
+  exact ⟨_, he.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> simp [gpr_subFlags, gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_subFlags, gpr_setReg]) rfl rfl rfl, hk.of_eq rfl rfl rfl rfl⟩
 
-theorem mov07_wp {s : State} (h : s.gpr .r11 = w) :
-    WP isa (.block [.mov .r0 (.reg .r7)]) s fun s' => s'.gpr .r11 = w :=
+theorem mov01_wp {s : State} (h : s.gpr .r7 = w) :
+    WP isa (.block [.mov .r0 (imm 1)]) s fun s' => s'.gpr .r7 = w :=
   WP.of_runBlock ⟨_, by arun [], by simp [gpr_setReg, h]⟩
 
 end
@@ -183,8 +183,8 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
   have fT := h0.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have fT' := h0'.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   obtain h5' : (arg s₀' 4).toNat = (arg s₀ 4).toNat := by rw [qa 4 (by decide)]
-  let W : State → Prop := fun s => s.gpr .r11 = arg s₀ 5
-  obtain r11 : ∀ {t₀ s : State}, OF 6 5 s₀ t₀ s → W s := fun h => h.choose_spec.1.r11
+  let W : State → Prop := fun s => s.gpr .r7 = arg s₀ 5
+  obtain r11 : ∀ {t₀ s : State}, OF 6 5 s₀ t₀ s → W s := fun h => h.choose_spec.1.r7
   -- the entry, and the tag length
   let G1 : State → State → Prop := fun t₀ s => SO1 6 5 t₀ s ∧ s.gpr .r6 = BitVec.ofNat 32 (arg s₀ 4).toNat
   obtain a := rel_agree (F := fun s => s = s₀) (F' := fun s => s = s₀') (G := G1 s₀) (G' := G1 s₀')
@@ -201,7 +201,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
       simp only [List.mem_singleton] at hr; subst hr; rw [h.1.2, h.2.2]) hT)
     (fun s h => tl h) (fun s h => tl h)
   -- the branches
-  let rest6 : Prog isa := .seq (.block [.mov .r7 (.reg .r0), .cmp .r0 (imm 0)]) (.block [])
+  let rest6 : Prog isa := .seq (.block [.cmp .r0 (imm 0)]) (.block [])
   let rest5 : Prog isa := .seq (cmp uO) rest6
   let rest4 : Prog isa := .seq (recv 12) rest5
   let rest3 : Prog isa := .seq (.block [.ldrSp .r6 16]) rest4
@@ -216,7 +216,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
       exact rel_wp (F := G2 s₀) (F' := G2 s₀') (G := W) (G' := W)
         (RelCT.taint (A := taint) (Taint.ofRegs []) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
           simp at hr) hc)
-        (fun s h => mov0_wp h.1.env.r11) (fun s h => mov0_wp (by rw [h.1.env.r11, e4]))
+        (fun s h => mov0_wp h.1.env.r7) (fun s h => mov0_wp (by rw [h.1.env.r7, e4]))
     · have hok : Spec.Gcm.tagLenOk (arg s₀ 4).toNat = true := by simpa using hb
       obtain hok' : Spec.Gcm.tagLenOk (arg s₀' 4).toNat = true := by rw [h5']; exact hok
       obtain ⟨t1, t16⟩ := tagLenOk_bounds hok
@@ -249,7 +249,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
           (F' := P6 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) (arg s₀ 4).toNat s₀')
           (G := P6 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) (arg s₀ 4).toNat s₀)
           (G' := P6 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) (arg s₀ 4).toNat s₀')
-          (argTaint [.r6, .r11] (4 * 6)) (c := recv 12)
+          (argTaint [.r6, .r7] (4 * 6)) (c := recv 12)
           (fun s s' h h' => h.1.choose_spec.2.agree h'.1.choose_spec.2 q₀ spf qa (one_hw h6) (one_hw h6')
             fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -261,7 +261,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
           (fun s h => recv_wp L (ti := 3) (by decide) (.inr rfl) rfl spf' hin' (hD' (by decide)) (by rw [hrd', h5']; simp)
             (by rw [← h5']; exact fT') (by rw [← h5', ← e4]; exact tW'.sub_right (Lay.wSub (by decide)))
             t1 t16 h))
-      obtain ⟨_, c5⟩ : ∃ h, (taint.check (Taint.ofRegs [.r6, .r11]) (cmp uO) h).isSome = true :=
+      obtain ⟨_, c5⟩ : ∃ h, (taint.check (Taint.ofRegs [.r6, .r7]) (cmp uO) h).isSome = true :=
         ⟨_, by taint_decide⟩
       obtain y5 := rel_ghost (R := rest6) (Z := Z s₀) (Z' := Z s₀')
         (rel_wp
@@ -269,7 +269,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
           (F' := P6 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) (arg s₀ 4).toNat s₀')
           (G := P7 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) s₀)
           (G' := P7 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) s₀')
-          (RelCT.taint (A := taint) (Taint.ofRegs [.r6, .r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+          (RelCT.taint (A := taint) (Taint.ofRegs [.r6, .r7]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl
             · rw [h.1.2, h.2.2]
@@ -277,7 +277,7 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
           (fun s h => cmp_wp L spf (.inr rfl) (hD (by decide)) t1 t16 h)
           (fun s h => cmp_wp L spf' (.inr rfl) (hD' (by decide)) t1 t16 h))
       obtain ⟨_, c6⟩ : ∃ h, (taint.check (Taint.ofRegs [])
-          (.block [.mov .r7 (.reg .r0), .cmp .r0 (imm 0)]) h).isSome = true := ⟨_, by taint_decide⟩
+          (.block [.cmp .r0 (imm 0)]) h).isSome = true := ⟨_, by taint_decide⟩
       obtain y6 := rel_ghost (R := .block []) (Z := Z s₀) (Z' := Z s₀')
         (rel_wp (F := P7 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) s₀)
           (F' := P7 6 (s₀.gpr .r0) (oSt s₀ 5) (arg s₀ 5) s₀.sp (s₀.gpr .r3) s₀')
@@ -286,23 +286,24 @@ theorem open_rel [VG.Proof.Gcm.Arm.GhashLaw] {s₀ s₀' : State} (h0 : openArm.
             simp at hr) c6)
           (fun s h => blk_wp h) (fun s h => blk_wp h))
       -- the data decrypted only if the tags are equal, which is public
-      obtain y7 : RelCT isa (fun a b => (OF 6 5 s₀ s₀ a ∧ WP isa (.block []) a (Z s₀)) ∧
-          (OF 6 5 s₀ s₀' b ∧ WP isa (.block []) b (Z s₀'))) (.ite .eq (.block []) oneCrypt) fun a b => W a ∧ W b :=
-        rel_iteQ (decide (¬openTagOk s₀)) (fun s h => wp_nil h.2) (fun s h => (wp_nil h.2).trans eZ)
-          (fun _ => RelCT.block_nil fun x y h => ⟨r11 h.1.1, r11 h.2.1⟩)
-          (fun _ => (oneCrypt_rel h6 h6' hq6 (by decide) (by decide)).mono (fun _ _ h => ⟨h.1.1, h.2.1⟩)
-            fun _ _ h => ⟨r11 h.1, r11 h.2⟩)
-      obtain ⟨_, c8⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block [.mov .r0 (.reg .r7)]) h).isSome = true :=
+      obtain ⟨_, c8⟩ : ∃ h, (taint.check (Taint.ofRegs []) (.block [.mov .r0 (imm 1)]) h).isSome = true :=
         ⟨_, by taint_decide⟩
       obtain y8 := rel_wp (F := W) (F' := W) (G := W) (G' := W)
-        (RelCT.taint (A := taint) (Taint.ofRegs [.r11]) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
-          simp only [List.mem_singleton] at hr; subst hr; rw [h.1, h.2]) c8)
-        (fun s h => mov07_wp h) (fun s h => mov07_wp h)
-      refine RelCT.mono (y1.seq (y2.seq (y3.seq (y4.seq (y5.seq (y6.seq (y7.seq y8))))))) (fun s s' h => ?_)
+        (RelCT.taint (A := taint) (Taint.ofRegs []) (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
+          simp at hr) c8)
+        (fun s h => mov01_wp h) (fun s h => mov01_wp h)
+      obtain y7 : RelCT isa (fun a b => (OF 6 5 s₀ s₀ a ∧ WP isa (.block []) a (Z s₀)) ∧
+          (OF 6 5 s₀ s₀' b ∧ WP isa (.block []) b (Z s₀'))) (.ite .eq (.block [])
+          (.seq oneCrypt (.block [.mov .r0 (imm 1)]))) fun a b => W a ∧ W b :=
+        rel_iteQ (decide (¬openTagOk s₀)) (fun s h => wp_nil h.2) (fun s h => (wp_nil h.2).trans eZ)
+          (fun _ => RelCT.block_nil fun x y h => ⟨r11 h.1.1, r11 h.2.1⟩)
+          (fun _ => ((oneCrypt_rel h6 h6' hq6 (by decide) (by decide)).mono (fun _ _ h => ⟨h.1.1, h.2.1⟩)
+            fun _ _ h => ⟨r11 h.1, r11 h.2⟩).seq y8)
+      refine RelCT.mono (y1.seq (y2.seq (y3.seq (y4.seq (y5.seq (y6.seq y7)))))) (fun s s' h => ?_)
         fun _ _ h => h
       exact ⟨⟨h.1.1, pfx h0 hok h.1.1⟩, ⟨h.2.1, pfx h0' hok' h.2.1⟩⟩
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
-  obtain d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r11])
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
+  obtain d := RelCT.taint (A := taint) (P := fun s₁ s₂ => W s₁ ∧ W s₂) (c := .block restore) (Taint.ofRegs [.r7])
     (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.1, h.2]) hB
   exact a.seq (b.seq (mid.seq d))
@@ -325,7 +326,7 @@ section
 
 Untrusted: everything here is checked by Lean. The blocks are checked by the
 taint analysis, from the registers the correctness proof pins (the
-arguments, then `r9` and `r11`); the calls of `vg_sm4_expand_key` and
+arguments, then `r9` and `r7`); the calls of `vg_sm4_expand_key` and
 `vg_sm4_ctr32` are constant time by their own proofs (`key_rel`, `ctr_rel`),
 with the same arguments in both runs.
 -/
@@ -336,7 +337,7 @@ namespace VG.Proof.Sm4Gcm.Arm
 
 open VG VG.Arm VG.Impl.Sm4Gcm.Arm
 
-theorem IS4.r11 {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄) : s₄.gpr .r11 = s₀.gpr .r2 := by
+theorem IS4.r7 {s₀ s₄ : State} (h : initArm.pre s₀) (h4 : IS4 s₀ s₄) : s₄.gpr .r7 = s₀.gpr .r2 := by
   obtain ⟨s₃, h3, cp⟩ := h4
   obtain ⟨-, -, -, -, -, -, -, g11, -⟩ := h3.facts h
   rw [cp.saved _ (by decide) (by decide), g11]
@@ -358,7 +359,7 @@ theorem init_rel {s₀ s₀' : State} (h0 : initArm.pre s₀) (h0' : initArm.pre
     (fun s₁ h1 => WP.mono (key_call (init_kc h0 h1)) fun s₂ kp => ⟨s₁, h1, kp⟩)
     (fun s₁ h1 => WP.mono (key_call (init_kc h0' h1)) fun s₂ kp => ⟨s₁, h1, kp⟩)
   have c := rel_agree (F := IS2 s₀) (F' := IS2 s₀') (G := IS3 s₀) (G' := IS3 s₀') (c := .block initArgs)
-    (Taint.ofRegs [.r9, .r11])
+    (Taint.ofRegs [.r9, .r7])
     (fun s s' e e' => by
       obtain ⟨g9, g11, -⟩ := e.g
       obtain ⟨g9', g11', -⟩ := e'.g
@@ -372,17 +373,17 @@ theorem init_rel {s₀ s₀' : State} (h0 : initArm.pre s₀) (h0' : initArm.pre
   have d := rel_wp (F := IS3 s₀) (F' := IS3 s₀') (G := IS4 s₀) (G' := IS4 s₀')
     (ctr_rel fun s₁ s₂ h => ⟨_, _, _, _, init_cc h0 h.1,
       by have := init_cc h0' h.2; rwa [← q₂, ← q₃] at this,
-      by obtain ⟨-, -, -, -, -, -, -, -, -, -, e⟩ := h.1.facts h0
-         obtain ⟨-, -, -, -, -, -, -, -, -, -, e'⟩ := h.2.facts h0'
+      by obtain ⟨-, -, -, -, -, -, -, -, -, -, -, e⟩ := h.1.facts h0
+         obtain ⟨-, -, -, -, -, -, -, -, -, -, -, e'⟩ := h.2.facts h0'
          rw [e, e', q₀]⟩)
     (fun s₃ h3 => WP.mono (ctr_call (init_cc h0 h3)) fun s₄ cp => ⟨s₃, h3, cp⟩)
     (fun s₃ h3 => WP.mono (ctr_call (init_cc h0' h3)) fun s₄ cp => ⟨s₃, h3, cp⟩)
-  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r11]) (.block restore) h).isSome = true :=
+  obtain ⟨_, hB⟩ : ∃ h, (taint.check (Taint.ofRegs [.r7]) (.block restore) h).isSome = true :=
     ⟨_, by taint_decide⟩
-  have e := RelCT.taint (A := taint) (P := fun s₁ s₂ => IS4 s₀ s₁ ∧ IS4 s₀' s₂) (c := .block restore) (Taint.ofRegs [.r11])
+  have e := RelCT.taint (A := taint) (P := fun s₁ s₂ => IS4 s₀ s₁ ∧ IS4 s₀' s₂) (c := .block restore) (Taint.ofRegs [.r7])
     (fun s₁ s₂ h => Taint.agree_ofRegs fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      subst hr; rw [h.1.r11 h0, h.2.r11 h0', q₃]) hB
+      subst hr; rw [h.1.r7 h0, h.2.r7 h0', q₃]) hB
   exact a.seq (b.seq (c.seq (d.seq e)))
 
 theorem init_ct : ConstantTime isa initArm.pre initArm.pub init :=

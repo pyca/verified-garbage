@@ -314,7 +314,7 @@ theorem freed_allocated (wb : Nat) (s : State) : freed wb (allocated wb s) = s.s
 /-- The invariant on entry to the buffer's frame. -/
 theorem LInv.toW {wb : Nat} {c : Core} {S : CoreSpec c} {M : Mode} {s₀ : State} {k : Nat} {s : State}
     (h : LInv c S M s₀ k s) : WInv wb c S M s₀ k (allocated wb s) :=
-  ⟨by rw [freed_allocated]; exact ⟨h.r4, h.r5, h.r6, h.r7, h.r8, h.r11, h.sp, h.rd, h.wr, h.frame, h.data, h.o, h.t⟩,
+  ⟨by rw [freed_allocated]; exact ⟨h.r4, h.r5, h.r6, h.r7, h.r8, h.r10, h.sp, h.rd, h.wr, h.frame, h.data, h.o, h.t⟩,
     by show s.sp - _ = _; rw [h.sp],
     by show _ :: s.wr = _; rw [h.sp, h.wr]⟩
 
@@ -322,7 +322,7 @@ theorem LInv.congr {c : Core} {S : CoreSpec c} {M : Mode} {s₀ : State} {k : Na
     (h : LInv c S M s₀ k s) (hg : s'.gpr = s.gpr) (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hsp : s'.sp = s.sp) : LInv c S M s₀ k s' :=
   ⟨by rw [hg]; exact h.r4, by rw [hg]; exact h.r5, by rw [hg]; exact h.r6, by rw [hg]; exact h.r7,
-    by rw [hg]; exact h.r8, fun hr => by rw [hg]; exact h.r11 hr, by rw [hsp]; exact h.sp, by rw [hrd]; exact h.rd,
+    by rw [hg]; exact h.r8, fun hr => by rw [hg]; exact h.r10 hr, by rw [hsp]; exact h.sp, by rw [hrd]; exact h.rd,
     by rw [hwr]; exact h.wr, by rw [hm]; exact h.frame, by rw [hm]; exact h.data, by rw [hm]; exact h.o,
     by rw [hm]; exact h.t⟩
 
@@ -345,13 +345,13 @@ theorem LInv.blockAt {k : Nat} {s : State} (h : LInv c S M s₀ k s) {i : Nat} (
 /-- The invariant, from its parts on the state in the frame. -/
 theorem WInv.mk' {k : Nat} {s : State} (r4 : s.gpr .r4 = Kp s₀) (r5 : s.gpr .r5 = Ivp c s₀)
     (r6 : s.gpr .r6 = Dp c s₀ + BitVec.ofNat 32 (c.ds M * k)) (r7 : s.gpr .r7 = BitVec.ofNat 32 (N c s₀ - k))
-    (r8 : s.gpr .r8 = Sc c s₀) (r11 : c.rounds = true → s.gpr .r11 = Rp s₀) (sp : s.sp = Wp wb s₀)
+    (r8 : s.gpr .r8 = Sc c s₀) (r10 : c.rounds = true → s.gpr .r10 = Rp s₀) (sp : s.sp = Wp wb s₀)
     (rd : s.rd = s₀.rd) (wr : s.wr = wR wb s₀ :: s₀.wr)
     (frame : Frame [dataR c s₀ M, blkR c s₀, belowR S s₀] (savedMem c s₀) s.mem)
     (data : blocksOf (c.ds M) s.mem (State.addr (Dp c s₀)) (N c s₀) = (rK S s₀ M k).1 ++ (xs c s₀ M).drop k)
     (o : bytesAt s.mem (oA c s₀) c.bs = (rK S s₀ M k).2.o)
     (t : bytesAt s.mem (tA c s₀) c.bs = (rK S s₀ M k).2.t) : WInv wb c S M s₀ k s :=
-  ⟨⟨r4, r5, r6, r7, r8, r11, by show s.sp + _ = _; rw [sp]; exact BitVec.sub_add_cancel _ _, rd,
+  ⟨⟨r4, r5, r6, r7, r8, r10, by show s.sp + _ = _; rw [sp]; exact BitVec.sub_add_cancel _ _, rd,
     by show s.wr.tail = _; rw [wr]; rfl, frame, data, o, t⟩, sp, wr⟩
 
 theorem UPre.wb_le (hp : UPre c S M s₀) (hd : Deep S₀ S wb) : wb ≤ s₀.sp.toNat := by
@@ -497,7 +497,7 @@ theorem wframe_entry {rs : List Region} {m₁ m₂ : Mem}
 /-- The invariant in a state that differs in registers the invariant does
 not name, and in memory within the buffer. -/
 theorem WInv.congr (hp : UPre c S M s₀) (hd : Deep S₀ S wb) {k : Nat} {s s' : State}
-    (h : WInv wb c S M s₀ k s) (hg : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r11], s'.gpr r = s.gpr r)
+    (h : WInv wb c S M s₀ k s) (hg : ∀ r ∈ [Reg.r4, .r5, .r6, .r7, .r8, .r10], s'.gpr r = s.gpr r)
     (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hm : Frame [wR wb s₀] s.mem s'.mem) :
     WInv wb c S M s₀ k s' := by
   have hS := hp.fS
@@ -507,7 +507,7 @@ theorem WInv.congr (hp : UPre c S M s₀) (hd : Deep S₀ S wb) {k : Nat} {s s' 
     simp only [List.mem_singleton] at hr; subst hr; exact hR.sub_right bsub
   refine WInv.mk' (by rw [hg _ (by simp)]; exact h.inv.r4) (by rw [hg _ (by simp)]; exact h.inv.r5)
     (by rw [hg _ (by simp)]; exact h.inv.r6) (by rw [hg _ (by simp)]; exact h.inv.r7)
-    (by rw [hg _ (by simp)]; exact h.inv.r8) (fun hr => by rw [hg _ (by simp)]; exact h.inv.r11 hr)
+    (by rw [hg _ (by simp)]; exact h.inv.r8) (fun hr => by rw [hg _ (by simp)]; exact h.inv.r10 hr)
     (by rw [hsp]; exact h.sp) (by rw [hrd]; exact h.inv.rd) (by rw [hwr]; exact h.wr) ?_ ?_ ?_ ?_
   · exact h.inv.frame.trans (hm.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -585,7 +585,7 @@ structure WPreA (c : Core) (s₀ : State) (B : BitVec 32) (G : Nat) (s s₂ : St
   mem : s₂.mem = s.mem
 
 theorem wcallArgs_wp {c : Core} (S : CoreSpec c) {s₀ s : State} {onW : Bool} {G : Nat} {B : BitVec 32}
-    (h4 : s.gpr .r4 = Kp s₀) (h11 : c.rounds = true → s.gpr .r11 = Rp s₀)
+    (h4 : s.gpr .r4 = Kp s₀) (h11 : c.rounds = true → s.gpr .r10 = Rp s₀)
     (hB : s.gpr (if onW then .r12 else .r6) = B) (enc : encodable (BitVec.ofNat 32 G) = true) :
     WP isa (.block (c.wcallArgs onW G)) s (WPreA c s₀ B G s) := by
   obtain hne : (if onW then Reg.r12 else Reg.r6) ≠ .r0 ∧ (if onW then Reg.r12 else Reg.r6) ≠ .r1 := by
@@ -694,7 +694,7 @@ variable {c : Core} {S₀ S : CoreSpec c} {M : Mode} {s₀ : State} {wb : Nat}
 blocks as the operations before the call leave them. -/
 structure WMid (wb : Nat) (c : Core) (M : Mode) (pre : List WOp) (onW : Bool) (s₀ : State) (G k : Nat)
     (s s₃ : State) : Prop where
-  regs : ∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → x ≠ .r3 → x ≠ .r9 → x ≠ .r10 → x ≠ .r12 → s₃.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → x ≠ .r3 → x ≠ .r9 → x ≠ .r3 → x ≠ .r12 → s₃.gpr x = s.gpr x
   r0 : s₃.gpr .r0 = Kp s₀
   r1 : c.rounds = true → s₃.gpr .r1 = Rp s₀
   rD : s₃.gpr c.dReg = if onW then Wp wb s₀ else Dk s₀ c M k
@@ -759,7 +759,7 @@ theorem wpre_wp (hp : UPre c S M s₀) (hd : Deep S₀ S wb) (hW : wb ≤ 4096) 
   obtain r4 : s.gpr .r4 = Kp s₀ := h.inv.r4
   obtain r6 : s.gpr .r6 = Dk s₀ c M k := h.inv.r6
   obtain r8 : s.gpr .r8 = Sc c s₀ := h.inv.r8
-  obtain r11 : c.rounds = true → s.gpr .r11 = Rp s₀ := h.inv.r11
+  obtain r10 : c.rounds = true → s.gpr .r10 = Rp s₀ := h.inv.r10
   obtain h12 : s₁.gpr .r12 = Wp wb s₀ := by rw [u₁.gpr, h.sp]
   rw [WP.block_append_iff]
   refine WP.mono (wopsCode_wp (by rw [u₁.wr, h.wr]; exact hL) (by rw [u₁.other _ (by decide), r6])
@@ -773,7 +773,7 @@ theorem wpre_wp (hp : UPre c S M s₀) (hd : Deep S₀ S wb) (hW : wb ≤ 4096) 
       rw [h₂.regs _ (by decide) (by decide), h12]; rfl
   refine WP.mono (wcallArgs_wp S₀ (s₀ := s₀)
     (by rw [h₂.regs _ (by decide) (by decide), u₁.other _ (by decide), r4])
-    (fun hr => by rw [h₂.regs _ (by decide) (by decide), u₁.other _ (by decide), r11 hr]) hB hl.encG)
+    (fun hr => by rw [h₂.regs _ (by decide) (by decide), u₁.other _ (by decide), r10 hr]) hB hl.encG)
     fun s₃ a => ⟨fun x x0 x1 x2 x3 x9 x10 x12 => by rw [a.regs x x0 x1 x2 x3, h₂.regs x x9 x10, u₁.other x x12],
       a.r0, a.r1, a.rD, a.rN, a.a3, by rw [a.rd, h₂.rd, u₁.rd], by rw [a.wr, h₂.wr, u₁.wr],
       by rw [a.sp, h₂.sp, u₁.sp], by rw [a.mem, ← u₁.mem]; exact h₂.frame, by rw [a.mem]; exact h₂.blks⟩
@@ -789,7 +789,7 @@ theorem wafterCall {pre : List WOp} {onW : Bool} {G k : Nat} {s s₃ s₄ : Stat
     (a : WMid wb c M pre onW s₀ G k s s₃)
     (cp : CallPostN c S₀ s₃ (Kp s₀) (Rp s₀) (if onW then Wp wb s₀ else Dk s₀ c M k) G s₄) :
     WAfterCall wb c M s₀ k s₄ := by
-  have g : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → s₄.gpr r = s.gpr r := fun r hr hl h9 h10 => by
+  have g : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → s₄.gpr r = s.gpr r := fun r hr hl h9 h10 => by
     rw [cp.saved r hr hl, a.regs r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
       (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr) h9 h10
       (by rintro rfl; simp [preserved] at hr)]
@@ -817,7 +817,7 @@ theorem wbody_ok (h0 : c.stackScratch = 0) (hp : UPre c S M s₀) (hd : Deep S�
   obtain r6 : s.gpr .r6 = Dk s₀ c M k := h.inv.r6
   obtain r7 : s.gpr .r7 = BitVec.ofNat 32 (N c s₀ - k) := h.inv.r7
   obtain r8 : s.gpr .r8 = Sc c s₀ := h.inv.r8
-  obtain r11 : c.rounds = true → s.gpr .r11 = Rp s₀ := h.inv.r11
+  obtain r10 : c.rounds = true → s.gpr .r10 = Rp s₀ := h.inv.r10
   obtain rd : s.rd = s₀.rd := h.inv.rd
   obtain fr : Frame [dataR c s₀ M, blkR c s₀, belowR S s₀] (savedMem c s₀) s.mem := h.inv.frame
   unfold Core.wbody
@@ -841,7 +841,7 @@ theorem wbody_ok (h0 : c.stackScratch = 0) (hp : UPre c S M s₀) (hd : Deep S�
       fr f₃)
   obtain hb₄ := wcall_blks hL a.blks cp (by rw [sp₃]; exact hcal)
   rw [ec] at hb₄
-  obtain g₄ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → s₄.gpr r = s.gpr r := fun r hr hl h9 h10 => by
+  obtain g₄ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → s₄.gpr r = s.gpr r := fun r hr hl h9 h10 => by
     rw [cp.saved r hr hl, a.regs r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
       (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr) h9 h10
       (by rintro rfl; simp [preserved] at hr)]
@@ -875,7 +875,7 @@ theorem wbody_ok (h0 : c.stackScratch = 0) (hp : UPre c S M s₀) (hd : Deep S�
       · exact ⟨_, List.mem_append_left _ (.tail _ (.tail _ (.head _))), fun _ h => h⟩
     · exact ⟨_, List.mem_append_right _ (.head _), by rw [sp₃]; exact fun _ h => h⟩
   -- On to the next group.
-  obtain g₆ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → r ≠ .r12 → s₆.gpr r = s.gpr r :=
+  obtain g₆ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → r ≠ .r12 → s₆.gpr r = s.gpr r :=
     fun r hr hl h9 h10 h12' => by rw [h₆.regs r h9 h10, u₅.other r h12', g₄ r hr hl h9 h10]
   simp only [Core.wadvance, Core.groupsLeft, List.cons_append, List.nil_append]
   refine wp_add (op2_imm hl.encB) fun s₇ u₇ => wp_sub (op2_imm hl.encG) fun s₈ u₈ =>
@@ -896,7 +896,7 @@ theorem wbody_ok (h0 : c.stackScratch = 0) (hp : UPre c S M s₀) (hd : Deep S�
     · rw [f₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
         g₆ _ (by decide) (by decide) (by decide) (by decide) (by decide), r8]
     · rw [f₁₀.gpr, u₉.other _ (by decide), u₈.other _ (by decide), u₇.other _ (by decide),
-        g₆ _ (by decide) (by decide) (by decide) (by decide) (by decide), r11 hr]
+        g₆ _ (by decide) (by decide) (by decide) (by decide) (by decide), r10 hr]
     · rw [f₁₀.sp, u₉.sp, u₈.sp, u₇.sp, h₆.sp, u₅.sp, cp.sp, sp₃]
     · rw [f₁₀.rd, u₉.rd, u₈.rd, u₇.rd, h₆.rd, u₅.rd, cp.rd, rd₃]
     · rw [f₁₀.wr, u₉.wr, u₈.wr, u₇.wr, h₆.wr, u₅.wr, cp.wr, wr₃]

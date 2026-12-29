@@ -254,13 +254,13 @@ theorem blocksKeyLoop_ok {s₀ : State} {b sc : BitVec 32} {R N : Nat} {w : List
 /-- The groups and the epilogue, from the state the setup of the round keys
 leaves: the registers saved in their slots, the round keys in the scratch
 buffer, of which only the first `scratchUsed` bytes have changed, the first
-round key's address in `r12`, the data in `r10` and the blocks in `r11`. The
+round key's address in `kp`, the data in `r10` and the blocks in `r12`. The
 round keys stay as they are. -/
 theorem tail_ok {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State}
     (hcr : CryptOk crypt2 f) {s₀ : State} (hp : Pre s₀) {w : List Byte} {s : State}
     (hkeys : Proof.Aes.KeysIn s.mem (bP s₀) (s₀.gpr .r1).toNat w)
-    (h10 : s.gpr .r10 = dP s₀) (h11 : s.gpr .r11 = s₀.gpr .r3)
-    (h12 : s.gpr .r12 = bP s₀ + BitVec.ofNat 32 (lastKey - 32 * (s₀.gpr .r1).toNat))
+    (h10 : s.gpr .r10 = dP s₀) (h12 : s.gpr .r12 = s₀.gpr .r3)
+    (hkp : s.gpr kp = bP s₀ + BitVec.ofNat 32 (lastKey - 32 * (s₀.gpr .r1).toNat))
     (hsb : s.gpr sb = bP s₀) (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hsp : s.sp = s₀.sp)
     (hev : Arm.eval .eq s = some (s₀.gpr .r3 == 0))
     (hsv : Saved s₀ (State.addr (bP s₀)) s.mem)
@@ -309,8 +309,8 @@ theorem tail_ok {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
         simp only [beq_eq_false_iff_ne, ne_eq] at h0
         intro h; apply h0; exact BitVec.eq_of_toNat_eq (by simpa [n] using h)
       exact groups_ok hcr hs ⟨by omega_arith, by rw [h10]; simp,
-        by rw [h11]; simp only [n, nB, Nat.mul_zero, Nat.sub_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq],
-        h12, hsb, rfl, rfl, rfl, Frame.refl _ _, data⟩
+        by rw [h12]; simp only [n, nB, Nat.mul_zero, Nat.sub_zero, BitVec.ofNat_toNat, BitVec.setWidth_eq],
+        hkp, hsb, rfl, rfl, rfl, Frame.refl _ _, data⟩
   -- The epilogue.
   obtain sv : Saved s₀ B s₁₄.mem := by
     intro i hi
@@ -492,7 +492,7 @@ theorem correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
     exact this
   refine wp_mov (op2_lsr (by decide)) fun s₁₂ u₁₂ => ?_
   refine wp_cmp (op2_imm (by decide)) fun s₁₃ f₁₃ z₁₃ => WP.block_nil ?_
-  obtain n₁₂ : s₁₂.gpr .r11 = s₀.gpr .r3 := by
+  obtain n₁₂ : s₁₂.gpr .r12 = s₀.gpr .r3 := by
     rw [u₁₂.gpr, u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), lr₈,
       shr4 hN]
     simp [n]
@@ -500,7 +500,7 @@ theorem correct {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
   obtain d₁₃ : s₁₃.gpr .r10 = dP s₀ := by
     rw [f₁₃.gpr, u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr, u₉.other _ (by decide),
       d₈.keep _ (by decide), r8₇]
-  obtain k₁₃ : s₁₃.gpr .r12 = b + BitVec.ofNat 32 (lastKey - 32 * R) := by
+  obtain k₁₃ : s₁₃.gpr kp = b + BitVec.ofNat 32 (lastKey - 32 * R) := by
     rw [f₁₃.gpr, u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr,
       d₈.kp]
     simp only [keyAddr, Nat.sub_zero, BitVec.sub_add_cancel]
@@ -820,15 +820,15 @@ theorem keyed_wp {crypt2 : Prog isa} {f : Nat → List Byte → Spec.Aes.State �
     wp_mov (op2_reg _ _) fun s₇ u₇ => wp_cmp (op2_imm (by decide)) fun s₈ f₈ z₈ => WP.block_nil ?_
   obtain m₈ : s₈.mem = s₂.mem := by rw [f₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem, u₃.mem]
   obtain g₂' : ∀ r, r ≠ .r12 → s₂.gpr r = s₀.gpr r := fun r hr => by rw [g₂, u₁.other _ hr]
-  obtain r11₇ : s₇.gpr .r11 = s₀.gpr .r3 := by
+  obtain r12₇ : s₇.gpr .r12 = s₀.gpr .r3 := by
     rw [u₇.gpr, u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide),
       u₃.other _ (by decide), g₂' _ (by decide)]
   have e0 : ∀ x : BitVec 32, x - (0 : BitVec 32) = x := fun x => by grind
-  refine WP.mono (tail_ok hcr hp (w := w) ?_ ?_ (by rw [f₈.gpr, r11₇]) ?_ ?_
+  refine WP.mono (tail_ok hcr hp (w := w) ?_ ?_ (by rw [f₈.gpr, r12₇]) ?_ ?_
       (by rw [f₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, rd₂, u₁.rd])
       (by rw [f₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr])
       (by rw [f₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, sp₂, u₁.sp])
-      (by simp only [Arm.eval, z₈, r11₇, e0]) (by rw [m₈]; exact sv₂') ?_)
+      (by simp only [Arm.eval, z₈, r12₇, e0]) (by rw [m₈]; exact sv₂') ?_)
     fun s' ⟨h₁, h₂, _, h₄⟩ => ⟨h₁, h₂, h₄⟩
   · rw [m₈]
     exact keysAt_frame hfit hR14 f₀₂ (fun r hr => by

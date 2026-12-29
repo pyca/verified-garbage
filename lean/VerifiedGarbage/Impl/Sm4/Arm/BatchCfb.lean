@@ -28,12 +28,12 @@ def saveLast (j : Nat) : List Instr :=
 
 def steps (j : Nat) : Nat → Prog isa
   | 0 => .block []
-  | n + 1 => .seq (.block [.cmp .r11 (.imm (BitVec.ofNat 32 (j + 1)))])
+  | n + 1 => .seq (.block [.cmp .r10 (.imm (BitVec.ofNat 32 (j + 1)))])
       (.ite .eq (.block (saveLast j)) (.seq (.block (nextLane j)) (steps (j + 1) n)))
 
 def fill : Prog isa := .seq (.block first) (steps 0 8)
 def batch : Prog isa := .seq fill (.seq BatchCtr.crypt BatchCtr.xorGroup)
-def group : Prog isa := .seq BatchCtr.count (.seq batch (.block [.subs .r7 .r7 (.reg .r11)]))
+def group : Prog isa := .seq BatchCtr.count (.seq batch (.block [.subs .r7 .r7 (.reg .r10)]))
 def dataLoop : Prog isa := .ite .eq (.block []) (.loop group .ne)
 def decrypt : Prog isa := .seq BatchCtr.prologue (.seq dataLoop BatchCtr.finish)
 

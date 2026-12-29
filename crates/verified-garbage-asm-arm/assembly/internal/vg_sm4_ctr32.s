@@ -44,16 +44,16 @@ vg_sm4_ctr32:
 	cmp r7, #0
 	beq 20f
 21:
-	lsr r10, r7, #3
-	cmp r10, #0
+	lsr r3, r7, #3
+	cmp r3, #0
 	bne 22f
-	mov r11, r7
+	mov r10, r7
 	b 23f
 22:
-	mov r11, #8
+	mov r10, #8
 23:
 	add r0, r8, #256
-	mov r1, r11
+	mov r1, r10
 24:
 	ldr r9, [r8, #1492]
 	str r9, [r0, #0]
@@ -95,29 +95,29 @@ vg_sm4_ctr32:
 	ldr r11, [r12, #1436]
 	ldr lr, [r12, #1440]
 	add r0, r8, #256
-	mov r1, r11
+	mov r1, r10
 25:
 	ldr r9, [r6, #0]
-	ldr r10, [r0, #0]
-	eor r9, r9, r10
+	ldr r3, [r0, #0]
+	eor r9, r9, r3
 	str r9, [r6, #0]
 	ldr r9, [r6, #4]
-	ldr r10, [r0, #4]
-	eor r9, r9, r10
+	ldr r3, [r0, #4]
+	eor r9, r9, r3
 	str r9, [r6, #4]
 	ldr r9, [r6, #8]
-	ldr r10, [r0, #8]
-	eor r9, r9, r10
+	ldr r3, [r0, #8]
+	eor r9, r9, r3
 	str r9, [r6, #8]
 	ldr r9, [r6, #12]
-	ldr r10, [r0, #12]
-	eor r9, r9, r10
+	ldr r3, [r0, #12]
+	eor r9, r9, r3
 	str r9, [r6, #12]
 	add r0, r0, #16
 	add r6, r6, #16
 	subs r1, r1, #1
 	bne 25b
-	subs r7, r7, r11
+	subs r7, r7, r10
 	bne 21b
 20:
 	ldr r9, [r8, #1492]

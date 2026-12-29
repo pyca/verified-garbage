@@ -29,13 +29,13 @@ copies to `tag`, `[32, 48)` a block `B`: `B₀`, the first block of the associat
 last block padded with zeros, `[48, 64)` the counter block `Ctr₀`,
 `[64, 80)` the counter block passed to `vg_aes_ctr32`, `[80, 96)` a
 keystream block, `[112, 128)` the MAC `open` computes, `[128, 164)` our
-caller's `r4`–`r11` and our return address `lr`, `[240, 272)` the two tags
+caller's `r4`–`r10` and our return address `lr`, `[240, 272)` the two tags
 `open` compares, padded with zeros, and `[384, 2560)` the working space of
 the functions called (`vg_cmac_aes_update` needs 2176 bytes).
 
 ## Registers
 
-`r11` holds `W`, `r9` the key schedule, `r8` the number of rounds and `r10`
+`r7` holds `W`, `r9` the key schedule, `r8` the number of rounds and `r10`
 `q − 1 = 14 − nonce_len` throughout; the functions called preserve them
 (they are callee-saved). The pieces take their arguments in `r4` (a
 pointer), `r5` (a length) and `r6`, which the callees also preserve.
@@ -106,11 +106,11 @@ def updFrame : Prog isa :=
 the key schedule, the rounds, the MAC state at `W + y` and the working
 space. -/
 def updArgs (y : Nat) : List Instr :=
-  [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r11 y, addI .lr .r11 scrO]
+  [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r7 y, addI .lr .r7 scrO]
 
 /-- `B` chained into the MAC state at `W + y`. -/
 def updBlock (y : Nat) : Prog isa :=
-  .seq (.block (updArgs y ++ [addI .r3 .r11 bO, .mov .r12 (imm 1)])) updFrame
+  .seq (.block (updArgs y ++ [addI .r3 .r7 bO, .mov .r12 (imm 1)])) updFrame
 
 /-- The whole blocks of the `r5` bytes at `r4` chained into `W + y`. -/
 def absorbWhole (y : Nat) : Prog isa :=
@@ -123,7 +123,7 @@ def absorbTail (y : Nat) : Prog isa :=
   .seq (.block [.dp .and .r6 .r5 (imm 15), .cmp .r6 (imm 0)])
     (.ite .eq (.block [])
       (.seq (.block (zero16 bO ++ [.dp .sub .r1 .r5 (.reg .r6), .dp .add .r1 .r1 (.reg .r4),
-          addI .r2 .r11 bO, .mov .r3 (.reg .r6)]))
+          addI .r2 .r7 bO, .mov .r3 (.reg .r6)]))
         (.seq copyLoop (updBlock y))))
 
 /-- The `r5` bytes at `r4`, padded with zeros to whole blocks, chained into
@@ -137,10 +137,10 @@ def header : Prog isa :=
   .seq (.block (zero16 bO ++ [.mov .r0 (imm 0xff00), .cmp .r5 (.reg .r0), .mov .r12 (imm 0),
       .adc .r12 .r12 (imm 0), .cmp .r12 (imm 0)]))
   (.ite .eq
-    (.block [.rev .r0 .r5, .mov .r0 (.shifted .r0 .lsr 16), .str .r0 .r11 bO, .mov .r6 (imm 2)])
+    (.block [.rev .r0 .r5, .mov .r0 (.shifted .r0 .lsr 16), .str .r0 .r7 bO, .mov .r6 (imm 2)])
     (.block [.rev .r0 .r5, .mov .r1 (.shifted .r0 .lsl 16), .movw .r2 0xfeff,
-      .dp .orr .r1 .r1 (.reg .r2), .str .r1 .r11 bO, .mov .r0 (.shifted .r0 .lsr 16),
-      .str .r0 .r11 (bO + 4), .mov .r6 (imm 6)]))
+      .dp .orr .r1 .r1 (.reg .r2), .str .r1 .r7 bO, .mov .r0 (.shifted .r0 .lsr 16),
+      .str .r0 .r7 (bO + 4), .mov .r6 (imm 6)]))
 
 /-- The first block of the associated data (`r5` bytes at `r4`, at least
 one): the encoding of its length followed by its first
@@ -149,7 +149,7 @@ one): the encoding of its length followed by its first
 def aadHead (y : Nat) : Prog isa :=
   .seq header
   (.seq VG.Impl.AesGcm.Arm.minLen
-  (.seq (.block [.mov .r1 (.reg .r4), addI .r2 .r11 bO, .dp .add .r2 .r2 (.reg .r6),
+  (.seq (.block [.mov .r1 (.reg .r4), addI .r2 .r7 bO, .dp .add .r2 .r2 (.reg .r6),
       .dp .add .r4 .r4 (.reg .r3), .dp .sub .r5 .r5 (.reg .r3)])
   (.seq copyLoop (updBlock y))))
 
@@ -161,17 +161,17 @@ def aad (y : Nat) : Prog isa :=
 /-- `Ctr₀ = [q − 1]₈ ‖ N ‖ 0⁸q` (A.3) at `W + 48`, for the `r3`-byte nonce
 at `r2`, and `q − 1` in `r10`. -/
 def ctrs : Prog isa :=
-  .seq (.block (zero16 c0O ++ [.mov .r10 (imm 14), .dp .sub .r10 .r10 (.reg .r3), .strb .r10 .r11 c0O,
-      .mov .r1 (.reg .r2), addI .r2 .r11 (c0O + 1)]))
+  .seq (.block (zero16 c0O ++ [.mov .r10 (imm 14), .dp .sub .r10 .r10 (.reg .r3), .strb .r10 .r7 c0O,
+      .mov .r1 (.reg .r2), addI .r2 .r7 (c0O + 1)]))
     copyLoop
 
 /-- The counter block `Ctrᵢ` (A.3), for `i < 2^(8q)` in `r0`, at `W + 64`:
 `Ctr₀` with `[i]₃₂` ORed into its last 4 bytes (whose bytes before the last
 `q` are zero). -/
 def ctrAt : List Instr :=
-  [.ldr .r1 .r11 c0O, .str .r1 .r11 c1O, .ldr .r1 .r11 (c0O + 4), .str .r1 .r11 (c1O + 4),
-   .ldr .r1 .r11 (c0O + 8), .str .r1 .r11 (c1O + 8), .ldr .r1 .r11 (c0O + 12), .rev .r0 .r0,
-   .dp .orr .r1 .r1 (.reg .r0), .str .r1 .r11 (c1O + 12)]
+  [.ldr .r1 .r7 c0O, .str .r1 .r7 c1O, .ldr .r1 .r7 (c0O + 4), .str .r1 .r7 (c1O + 4),
+   .ldr .r1 .r7 (c0O + 8), .str .r1 .r7 (c1O + 8), .ldr .r1 .r7 (c0O + 12), .rev .r0 .r0,
+   .dp .orr .r1 .r1 (.reg .r0), .str .r1 .r7 (c1O + 12)]
 
 /-- The flags of `B₀` (A.2.1) in `r0`: `64 [a > 0] + 8 ((t − 2) / 2) + q − 1`,
 and `8 ((t − 2) / 2) = 4 t − 8` for the even `t`. -/
@@ -184,10 +184,10 @@ def flagsCode : Prog isa :=
 and `[p]₃₂` ORed into its last 4 bytes; then the MAC state at `W + y`
 zeroed. -/
 def b0Block (y : Nat) : List Instr :=
-  [.ldr .r1 .r11 c0O, .dp .eor .r1 .r1 (.reg .r10), .dp .orr .r1 .r1 (.reg .r0), .str .r1 .r11 bO,
-   .ldr .r1 .r11 (c0O + 4), .str .r1 .r11 (bO + 4), .ldr .r1 .r11 (c0O + 8), .str .r1 .r11 (bO + 8),
-   .ldr .r1 .r11 (c0O + 12), .ldrSp .r2 12, .rev .r2 .r2, .dp .orr .r1 .r1 (.reg .r2),
-   .str .r1 .r11 (bO + 12)] ++ zero16 y
+  [.ldr .r1 .r7 c0O, .dp .eor .r1 .r1 (.reg .r10), .dp .orr .r1 .r1 (.reg .r0), .str .r1 .r7 bO,
+   .ldr .r1 .r7 (c0O + 4), .str .r1 .r7 (bO + 4), .ldr .r1 .r7 (c0O + 8), .str .r1 .r7 (bO + 8),
+   .ldr .r1 .r7 (c0O + 12), .ldrSp .r2 12, .rev .r2 .r2, .dp .orr .r1 .r1 (.reg .r2),
+   .str .r1 .r7 (bO + 12)] ++ zero16 y
 
 /-- `B₀` chained into the zeroed MAC state at `W + y`. -/
 def b0 (y : Nat) : Prog isa := .seq flagsCode (.seq (.block (b0Block y)) (updBlock y))
@@ -201,12 +201,12 @@ def mac (y : Nat) : Prog isa :=
 the key schedule, the rounds, the counter block at `W + 64` and the working
 space. -/
 def ctrArgs : List Instr :=
-  [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r11 c1O, addI .lr .r11 scrO]
+  [.mov .r0 (.reg .r9), .mov .r1 (.reg .r8), addI .r2 .r7 c1O, addI .lr .r7 scrO]
 
 /-- `Yᵣ ⊕ CIPH_K(Ctr₀)` at `W + y`, by `vg_aes_ctr32` on it with a copy of
 `Ctr₀` (which it increments). -/
 def tag (y : Nat) : Prog isa :=
-  .seq (.block ([.mov .r0 (imm 0)] ++ ctrAt ++ ctrArgs ++ [addI .r3 .r11 y, .mov .r12 (imm 1)]))
+  .seq (.block ([.mov .r0 (imm 0)] ++ ctrAt ++ ctrArgs ++ [addI .r3 .r7 y, .mov .r12 (imm 1)]))
     ctrFrame
 
 /-! ## Counter mode -/
@@ -224,9 +224,9 @@ def ctrTail : Prog isa :=
   .seq (.block [.dp .and .r6 .r5 (imm 15), .cmp .r6 (imm 0)])
     (.ite .eq (.block [])
       (.seq (.block (zero16 ksO ++ [.mov .r0 (.shifted .r5 .lsr 4), addI .r0 .r0 1] ++ ctrAt ++ ctrArgs ++
-          [addI .r3 .r11 ksO, .mov .r12 (imm 1)]))
+          [addI .r3 .r7 ksO, .mov .r12 (imm 1)]))
       (.seq ctrFrame
-        (.seq (.block [addI .r1 .r11 ksO, .dp .sub .r2 .r5 (.reg .r6), .dp .add .r2 .r2 (.reg .r4),
+        (.seq (.block [addI .r1 .r7 ksO, .dp .sub .r2 .r5 (.reg .r6), .dp .add .r2 .r2 (.reg .r4),
             .mov .r3 (.reg .r6)]) xorLoop))))
 
 /-- The data XORed with the keystream from `Ctr₁` (§6.1 steps 5–8, §6.2
@@ -236,13 +236,13 @@ def ctr : Prog isa := .seq (.block [.ldrSp .r4 8, .ldrSp .r5 12]) (.seq ctrWhole
 /-! ## The tag -/
 
 /-- The first `tag_len` bytes of the tag at `W` copied to `tag`. -/
-def tagOut : Prog isa := .seq (.block [.mov .r1 (.reg .r11), .ldrSp .r2 16, .ldrSp .r3 20]) copyLoop
+def tagOut : Prog isa := .seq (.block [.mov .r1 (.reg .r7), .ldrSp .r2 16, .ldrSp .r3 20]) copyLoop
 
 /-! ## Masking the data -/
 
-/-- Every byte of the data ANDed with `0 − ok`, `ok` in `r7`. -/
+/-- Every byte of the data ANDed with `0 − ok`, `ok` in `r6`. -/
 def mask : Prog isa :=
-  .seq (.block [.ldrSp .r4 8, .ldrSp .r5 12, .mov .r1 (imm 0), .dp .sub .r1 .r1 (.reg .r7),
+  .seq (.block [.ldrSp .r4 8, .ldrSp .r5 12, .mov .r1 (imm 0), .dp .sub .r1 .r1 (.reg .r6),
       .cmp .r5 (imm 0)])
     (.ite .eq (.block [])
       (.loop (.block [.ldrb .r12 .r4 0, .dp .and .r12 .r12 (.reg .r1), .strb .r12 .r4 0, addI .r4 .r4 1,
@@ -251,9 +251,9 @@ def mask : Prog isa :=
 /-! ## The functions -/
 
 /-- Saves the registers in the working space (`[sp + 24]`), and keeps `W`
-in `r11`, the key schedule in `r9` and the rounds in `r8`. -/
+in `r7`, the key schedule in `r9` and the rounds in `r8`. -/
 def entry : List Instr :=
-  .ldrSp .r12 24 :: save .r12 ++ [.mov .r11 (.reg .r12), .mov .r9 (.reg .r0), .mov .r8 (.reg .r1)]
+  .ldrSp .r12 24 :: save .r12 ++ [.mov .r7 (.reg .r12), .mov .r9 (.reg .r0), .mov .r8 (.reg .r1)]
 
 /-- `vg_aes_ccm_seal`. -/
 def «seal» : Prog isa :=
@@ -269,8 +269,8 @@ def «open» : Prog isa :=
   (.seq (.block [.ldrSp .r6 20])
   (.seq recv
   (.seq (cmp uO)
-  (.seq (.block [.mov .r7 (.reg .r0)])
+  (.seq (.block [.mov .r6 (.reg .r0)])
   (.seq mask
-    (.block (.mov .r0 (.reg .r7) :: restore)))))))))))
+    (.block (.mov .r0 (.reg .r6) :: restore)))))))))))
 
 end VG.Impl.AesCcm.Arm

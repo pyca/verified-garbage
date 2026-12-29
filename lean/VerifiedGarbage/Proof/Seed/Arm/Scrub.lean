@@ -442,7 +442,7 @@ runs the sixteen.
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm VG.Proof.Seed
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS lsrOp imm32)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS lsrOp imm32)
 open VG.Arm.Straight (wordAddr)
 
 /-! ## Instructions -/
@@ -682,7 +682,7 @@ end VG.Proof.Seed
 namespace VG.Proof.Seed.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Seed.Arm VG.Proof.Seed
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Arm.Straight (wordAddr add_ofNat_ofNat in_off)
 
 /-! ## Copies between slots -/

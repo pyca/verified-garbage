@@ -171,22 +171,35 @@ theorem ct_of {pre : State → Prop} {pub : State → State → Prop} {c : Prog 
 
 /-! ## The public arguments -/
 
+/-- The same arguments, whatever `r11` holds: it may differ between two runs. -/
+def Prm.pub (p : Prm) : Prm := { p with FP := none }
+
+theorem Lay.pub {p : Prm} (L : Lay p) : Lay p.pub :=
+  ⟨L.kw, L.ww, L.nw, L.aw, L.dw, L.al_lt, L.n_lt, L.sp8, L.spf, L.tw, L.k_w, L.k_d, L.n_w,
+    L.n_d, L.a_w, L.a_d, L.d_w, L.t_w, L.t_d, L.d_args, L.w_args, L.bk, L.bn, L.ba, L.bd, L.bw,
+    L.rounds⟩
+
+theorem Env.pub {p : Prm} {s : State} (E : Env p s) : Env p.pub s :=
+  ⟨E.r7, E.r8, E.r9, E.r10, nofun, E.sp, ⟨E.perm.k, E.perm.non, E.perm.aad, E.perm.d, E.perm.w, E.perm.args, E.perm.argw, E.perm.t⟩⟩
+
+theorem Args.pub {p : Prm} {m : Mem} (A : Args p m) : Args p.pub m :=
+  ⟨A.a0, A.a4, A.a8, A.a12⟩
+
 theorem Env.agree {p : Prm} {τ₁ τ₂ : State} (E₁ : Env p τ₁) (E₂ : Env p τ₂) :
-    ∀ r ∈ envRegs, τ₁.gpr r = τ₂.gpr r := by
+    ∀ r ∈ argRegs, τ₁.gpr r = τ₂.gpr r := by
   intro r hr
-  simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl
+  simp only [argRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
   · rw [E₁.r7, E₂.r7]
   · rw [E₁.r8, E₂.r8]
   · rw [E₁.r9, E₂.r9]
   · rw [E₁.r10, E₂.r10]
-  · rw [E₁.r11, E₂.r11]
 
 theorem Env.sp_eq {p : Prm} {τ₁ τ₂ : State} (E₁ : Env p τ₁) (E₂ : Env p τ₂) : τ₁.sp = τ₂.sp := by
   rw [E₁.sp, E₂.sp]
 
 /-- The registers holding the public arguments, and `rs`. -/
-abbrev pubRegs (rs : List Reg) : List Reg := envRegs ++ rs
+abbrev pubRegs (rs : List Reg) : List Reg := argRegs ++ rs
 
 /-- Code the taint analysis checks, from the registers holding the public
 arguments and the registers `rs` the two runs agree on. -/
@@ -280,28 +293,31 @@ open VG.Proof.AesGcm.Arm (CtrCall ctr_call KeyCall key_call eval_ne')
 structure DC (p : Prm) (i : Nat) (t : State) : Prop where
   env : Env p t
   r4 : t.gpr .r4 = BitVec.ofNat 32 i
+  r6 : t.gpr .r6 = p.K
 
 theorem derA_wp {p : Prm} (L : Lay p) {i : Nat} {t : State} (h : DC p i t) :
     WP isa (.block deriveBlock) t fun t₁ =>
       CtrCall t₁ p.K (p.W + BitVec.ofNat 32 112) (p.W + BitVec.ofNat 32 176) (p.W + BitVec.ofNat 32 1712) p.R 1 ∧
         DC p i t₁ := by
-  obtain ⟨t₁, run₁, -, r0, r1, r2, r3, r12, lr, ho₁, sp₁, rd₁, wr₁⟩ := derArgs_ok L h.env h.r4
+  obtain ⟨t₁, run₁, -, r0, r1, r2, r3, r12, lr, ho₁, sp₁, rd₁, wr₁⟩ := derArgs_ok L h.env h.r4 h.r6
   have E₁ : Env p t₁ := h.env.of_others ho₁ sp₁ rd₁ wr₁
-  exact WP.of_runBlock ⟨t₁, run₁, derCall L E₁ r0 r1 r2 r3 r12 lr, E₁, by rw [ho₁ _ (by decide), h.r4]⟩
+  exact WP.of_runBlock ⟨t₁, run₁, derCall L E₁ r0 r1 r2 r3 r12 lr, E₁, by rw [ho₁ _ (by decide), h.r4],
+    by rw [ho₁ _ (by decide), h.r6]⟩
 
 theorem derC_wp {p : Prm} {i : Nat} {t : State}
     (h : CtrCall t p.K (p.W + BitVec.ofNat 32 112) (p.W + BitVec.ofNat 32 176) (p.W + BitVec.ofNat 32 1712) p.R 1 ∧
       DC p i t) :
     WP isa Impl.AesGcm.Arm.ctrFrame t (DC p i) :=
   WP.mono (ctr_call h.1) fun _ P =>
-    ⟨h.2.env.of_saved P.saved P.sp P.rd P.wr, by rw [P.saved _ (by decide) (by decide), h.2.r4]⟩
+    ⟨h.2.env.of_saved P.saved P.sp P.rd P.wr, by rw [P.saved _ (by decide) (by decide), h.2.r4],
+      by rw [P.saved _ (by decide) (by decide), h.2.r6]⟩
 
 theorem derP_wp {p : Prm} (L : Lay p) {i : Nat} (hi : i < p.R / 2 - 1) {t : State} (h : DC p i t) :
     WP isa (.block derivePost) t fun t' => DC p (i + 1) t' ∧ t'.z = decide (i + 1 = p.R / 2 - 1) := by
   obtain ⟨t', run', -, r4', z', ho', sp', rd', wr'⟩ := derPost_ok L h.env hi h.r4
-  exact WP.of_runBlock ⟨t', run', ⟨h.env.of_others ho' sp' rd' wr', r4'⟩, z'⟩
+  exact WP.of_runBlock ⟨t', run', ⟨h.env.of_others ho' sp' rd' wr', r4', by rw [ho' _ (by decide), h.r6]⟩, z'⟩
 
-theorem derA_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (pubRegs [.r4])) (.block deriveBlock) h).isSome
+theorem derA_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (pubRegs [.r4, .r6])) (.block deriveBlock) h).isSome
     = true := ⟨_, by taint_decide⟩
 
 theorem derP_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (pubRegs [.r4])) (.block derivePost) h).isSome
@@ -311,21 +327,22 @@ theorem der0_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (p
     (.block [.mov .r4 (Impl.AesGcm.Arm.imm 0)]) h).isSome = true := ⟨_, by taint_decide⟩
 
 /-- `derive`, in two runs with the same public arguments. -/
-theorem derive_rel {p : Prm} (L : Lay p) {σ₁ σ₂ : State} (E₁ : Env p σ₁) (E₂ : Env p σ₂) :
-    RelCT isa (Eq2 σ₁ σ₂) derive TT := by
+theorem derive_rel {p : Prm} (L : Lay p) {σ₁ σ₂ : State} (E₁ : Env p σ₁) (E₂ : Env p σ₂)
+    (k₁ : σ₁.gpr .r6 = p.K) (k₂ : σ₂.gpr .r6 = p.K) : RelCT isa (Eq2 σ₁ σ₂) derive TT := by
   have hR := L.rounds
-  have w0 : ∀ {σ : State}, Env p σ → WP isa (.block [.mov .r4 (Impl.AesGcm.Arm.imm 0)]) σ (DC p 0) := fun E =>
+  have w0 : ∀ {σ : State}, Env p σ → σ.gpr .r6 = p.K →
+      WP isa (.block [.mov .r4 (Impl.AesGcm.Arm.imm 0)]) σ (DC p 0) := fun E h6 =>
     Proof.AesGcm.Arm.WP.run ⟨_, by srun [], rfl⟩ fun t ht => by
       subst ht
       exact ⟨E.keep (fun r hr => by
           simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
-        by simp [gpr_setReg]⟩
-  refine rel_seq (rel_env E₁ E₂ [] (by simp) der0_check) (w0 E₁) (w0 E₂) fun τ₁ τ₂ D₁ D₂ => ?_
+        by simp [gpr_setReg], by simp [gpr_setReg, h6]⟩
+  refine rel_seq (rel_env E₁ E₂ [] (by simp) der0_check) (w0 E₁ k₁) (w0 E₂ k₂) fun τ₁ τ₂ D₁ D₂ => ?_
   refine rel_loop (fun m t₁ t₂ => ∃ i, m = (p.R / 2 - 1) - i ∧ i < p.R / 2 - 1 ∧ DC p i t₁ ∧ DC p i t₂)
     (fun m t₁ t₂ ⟨i, hm, hi, I₁, I₂⟩ => ?_) ((p.R / 2 - 1) - 0)
     ⟨0, rfl, by rcases hR with h | h <;> rw [h] <;> decide, D₁, D₂⟩
-  refine rel_seqQ (rel_env I₁.env I₂.env [.r4] (by simp [I₁.r4, I₂.r4]) derA_check) (derA_wp L I₁)
+  refine rel_seqQ (rel_env I₁.env I₂.env [.r4, .r6] (by simp [I₁.r4, I₂.r4, I₁.r6, I₂.r6]) derA_check) (derA_wp L I₁)
     (derA_wp L I₂) fun u₁ u₂ A₁ A₂ => ?_
   refine rel_seqQ (rel_ctr A₁.1 A₂.1 (A₁.2.env.sp_eq A₂.2.env)) (derC_wp A₁) (derC_wp A₂)
     fun a b J₁ J₂ => ?_
@@ -345,9 +362,9 @@ theorem hkey_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (p
     = true := ⟨_, by taint_decide⟩
 
 /-- `keys`, in two runs with the same public arguments. -/
-theorem keys_rel {p : Prm} (L : Lay p) {σ₁ σ₂ : State} (E₁ : Env p σ₁) (E₂ : Env p σ₂) :
-    RelCT isa (Eq2 σ₁ σ₂) keys TT := by
-  refine rel_seq (derive_rel L E₁ E₂) (derive_ok L E₁) (derive_ok L E₂) fun τ₁ τ₂ D₁ D₂ => ?_
+theorem keys_rel {p : Prm} (L : Lay p) {σ₁ σ₂ : State} (E₁ : Env p σ₁) (E₂ : Env p σ₂)
+    (k₁ : σ₁.gpr .r6 = p.K) (k₂ : σ₂.gpr .r6 = p.K) : RelCT isa (Eq2 σ₁ σ₂) keys TT := by
+  refine rel_seq (derive_rel L E₁ E₂ k₁ k₂) (derive_ok L E₁ k₁) (derive_ok L E₂ k₂) fun τ₁ τ₂ D₁ D₂ => ?_
   have wA : ∀ {τ : State}, Env p τ → WP isa (.block expandArgs) τ fun t₁ =>
       KeyCall t₁ (p.W + BitVec.ofNat 32 32) (p.W + BitVec.ofNat 32 192) (p.W + BitVec.ofNat 32 1712)
         (Spec.GcmSiv.keyLen p.R) ∧ Env p t₁ := fun E => by
@@ -502,7 +519,7 @@ theorem tagIn_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (
     = true := ⟨_, by taint_decide⟩
 
 theorem polyA_check : ∃ h, (VG.Taint.check VG.Arm.taint (argTaint (pubRegs []) 12)
-    (.block [.mov .r4 (.reg .r7), .ldrSp .r5 0]) h).isSome = true := ⟨_, by taint_decide⟩
+    (.block [.mov .r4 (.reg .r9), .ldrSp .r5 0]) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem polyD_check : ∃ h, (VG.Taint.check VG.Arm.taint (argTaint (pubRegs []) 12)
     (.block [.ldrSp .r4 4, .ldrSp .r5 8]) h).isSome = true := ⟨_, by taint_decide⟩
@@ -521,7 +538,7 @@ theorem PR.of_abs {p : Prm} (L : Lay p) {xs : List Spec.GcmSiv.Elem} {t t' : Sta
 /-- `polyval`, in two runs with the same public arguments. -/
 theorem polyval_rel [VG.Proof.Gcm.Arm.GhashLaw] {p : Prm} (L : Lay p) {σ₁ σ₂ : State} (R₁ : PR p σ₁) (R₂ : PR p σ₂) :
     RelCT isa (Eq2 σ₁ σ₂) polyval TT := by
-  have wA : ∀ {σ : State}, PR p σ → WP isa (.block [.mov .r4 (.reg .r7), .ldrSp .r5 0]) σ fun t =>
+  have wA : ∀ {σ : State}, PR p σ → WP isa (.block [.mov .r4 (.reg .r9), .ldrSp .r5 0]) σ fun t =>
       PR p t ∧ t.gpr .r4 = p.A ∧ t.gpr .r5 = BitVec.ofNat 32 p.al := fun R => by
     have a₀ := R.env.perm.argR' L (k := 0) (by decide)
     refine Proof.AesGcm.Arm.WP.run ⟨_, by srun [R.env.sp, a₀, R.args.a0], rfl⟩ fun t ht => ?_
@@ -529,7 +546,7 @@ theorem polyval_rel [VG.Proof.Gcm.Arm.GhashLaw] {p : Prm} (L : Lay p) {σ₁ σ�
     exact ⟨⟨R.env.keep (fun r hr => by
         simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl, R.args⟩,
-      by simp [gpr_setReg, R.env.r7], by simp [gpr_setReg]⟩
+      by simp [gpr_setReg, R.env.r9], by simp [gpr_setReg]⟩
   have wD : ∀ {σ : State}, PR p σ → WP isa (.block [.ldrSp .r4 4, .ldrSp .r5 8]) σ fun t =>
       PR p t ∧ t.gpr .r4 = p.D ∧ t.gpr .r5 = BitVec.ofNat 32 p.n := fun R => by
     have a₄ := R.env.perm.argR' L (k := 4) (by decide)
@@ -566,13 +583,13 @@ theorem polyval_rel [VG.Proof.Gcm.Arm.GhashLaw] {p : Prm} (L : Lay p) {σ₁ σ�
     have w₃ := R.env.perm.wW (show 188 + 4 ≤ 3760 by decide)
     have a₀ := R.env.perm.argR' L (k := 0) (by decide)
     have a₈ := R.env.perm.argR' L (k := 8) (by decide)
-    refine Proof.AesGcm.Arm.WP.run ⟨_, by simp only [lensBlock]; srun [R.env.r11, R.env.sp, L.wA, a₀, a₈,
+    refine Proof.AesGcm.Arm.WP.run ⟨_, by simp only [lensBlock]; srun [R.env.r7, R.env.sp, L.wA, a₀, a₈,
       R.args.a0, R.args.a8, w₀, w₁, w₂, w₃], rfl⟩ fun t ht => ?_
     subst ht
     refine ⟨R.env.keep (fun q hq => by
         simp only [envRegs, List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl <;> simp [gpr_setReg]) rfl rfl rfl,
-      by simp [gpr_setReg, R.env.r11], by simp [gpr_setReg]⟩
+      by simp [gpr_setReg, R.env.r7], by simp [gpr_setReg]⟩
   exact rel_seq (rel_envArg L M₁.env M₂.env M₁.args M₂.args [] (by simp) lensBlock_check) (wL M₁)
     (wL M₂) fun f₁ f₂ ⟨K₁, x4₁, x5₁⟩ ⟨K₂, x4₂, x5₂⟩ => chunkB_rel L K₁ K₂ x4₁ x4₂ x5₁ x5₂
 
@@ -607,14 +624,14 @@ open VG.Proof.AesGcm.Arm (CtrCall ctr_call eval_eq' eval_ne' arg args argAddr_ze
 
 theorem tagA_check {o : Nat} (ho : o = 0 ∨ o = 176) : ∃ h, (VG.Taint.check VG.Arm.taint
     (VG.Arm.Taint.ofRegs (pubRegs [])) (.block (copy16 cbO ccO ++ Impl.AesGcm.Arm.zero16 o ++ ctrArgs ++
-      ([Impl.AesGcm.Arm.addI .r3 .r11 o] : List Instr))) h).isSome = true := by
+      ([Impl.AesGcm.Arm.addI .r3 .r7 o] : List Instr))) h).isSome = true := by
   rcases ho with rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
 /-- `tag o`, in two runs with the same public arguments. -/
 theorem tag_rel {p : Prm} (L : Lay p) {τ₁ τ₂ : State} (E₁ : Env p τ₁) (E₂ : Env p τ₂) {o : Nat}
     (ho : o = 0 ∨ o = 176) : RelCT isa (Eq2 τ₁ τ₂) (tag o) TT := by
   have w : ∀ {τ : State}, Env p τ → WP isa (.block (copy16 cbO ccO ++ Impl.AesGcm.Arm.zero16 o ++ ctrArgs ++
-      ([Impl.AesGcm.Arm.addI .r3 .r11 o] : List Instr))) τ fun t₁ => CtrCall t₁ (p.W + BitVec.ofNat 32 192)
+      ([Impl.AesGcm.Arm.addI .r3 .r7 o] : List Instr))) τ fun t₁ => CtrCall t₁ (p.W + BitVec.ofNat 32 192)
         (p.W + BitVec.ofNat 32 112) (p.W + BitVec.ofNat 32 o) (p.W + BitVec.ofNat 32 1712) p.R 1 ∧ Env p t₁ :=
     fun E => by
       obtain ⟨t₁, run₁, -, r0, r1, r2, r3, r12, lr, ho₁, sp₁, rd₁, wr₁⟩ := tagArgs_ok L E ho
@@ -699,7 +716,7 @@ theorem crypt5_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs 
     (.block [.cmp .r5 (Impl.AesGcm.Arm.imm 0)]) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem cryptTailRest_check : ∃ h, (VG.Taint.check VG.Arm.taint (VG.Arm.Taint.ofRegs (pubRegs [.r4, .r5]))
-    (.seq (.block [Impl.AesGcm.Arm.addI .r1 .r11 bO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)])
+    (.seq (.block [Impl.AesGcm.Arm.addI .r1 .r7 bO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)])
       Impl.AesGcm.Arm.xorLoop) h).isSome = true := ⟨_, by taint_decide⟩
 
 /-- `crypt`, in two runs with the same public arguments. -/
@@ -758,9 +775,9 @@ theorem openEnd_check : ∃ h, (VG.Taint.check VG.Arm.taint (argTaint (pubRegs [
     (.seq (.block cmp) (.seq mask (.block Impl.AesGcm.Arm.restore))) h).isSome = true := ⟨_, by taint_decide⟩
 
 /-- The public arguments of two states with the same public data. -/
-theorem prmOf_eq {σ₁ σ₂ : State} (h : onePub σ₁ σ₂) : prmOf σ₁ = prmOf σ₂ := by
+theorem prmOf_eq {σ₁ σ₂ : State} (h : onePub σ₁ σ₂) : (prmOf σ₁).pub = (prmOf σ₂).pub := by
   obtain ⟨hsp, h0, h1, h2, h3, ha⟩ := h
-  simp only [prmOf, h0, h1, h2, h3, hsp, ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide),
+  simp only [Prm.pub, prmOf, h0, h1, h2, h3, hsp, ha 0 (by decide), ha 1 (by decide), ha 2 (by decide), ha 3 (by decide),
     ha 4 (by decide)]
 
 /-- The entry, in two runs with the same public arguments. -/
@@ -773,60 +790,67 @@ theorem entry_rel {σ₁ σ₂ : State} (L₁ : Lay (prmOf σ₁)) (P₁ : Perm 
     (argMem_of (j := 5) hsp L₁.spf fun i hi => ha i hi) entry_check
 
 /-- After the entry, what a run keeps. -/
-theorem PR.entry {s s₁ : State} (L : Lay (prmOf s)) (En : Entered s s₁) : PR (prmOf s) s₁ :=
-  ⟨En.env, (args_of s).frame L En.frame (by disj_tac L)⟩
+theorem PR.entry {s s₁ : State} (L : Lay (prmOf s)) (En : Entered s s₁) : PR (prmOf s).pub s₁ :=
+  ⟨En.env.pub, ((args_of s).frame L En.frame (by disj_tac L)).pub⟩
 
 theorem seal_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa sealArm.pre sealArm.pub «seal» := by
   refine ct_of fun σ₁ σ₂ h₁ h₂ hp => ?_
-  obtain ⟨L, P₁, -⟩ := args_of_seal h₁
+  obtain ⟨L₁, P₁, -⟩ := args_of_seal h₁
   obtain ⟨L₂, P₂, -⟩ := args_of_seal h₂
   have e := prmOf_eq hp
-  refine rel_seq (entry_rel L P₁ L₂ P₂ hp) (entry_ok L P₁) (entry_ok L₂ P₂) fun τ₁ τ₂ En₁ En₂ => ?_
-  have R₁ := PR.entry L En₁
+  have L := L₁.pub
+  refine rel_seq (entry_rel L₁ P₁ L₂ P₂ hp) (entry_ok L₁ P₁) (entry_ok L₂ P₂) fun τ₁ τ₂ En₁ En₂ => ?_
+  have R₁ := PR.entry L₁ En₁
   have R₂ := PR.entry L₂ En₂
-  rw [← e] at R₂
-  refine rel_seq (keys_rel L R₁.env R₂.env) (keys_ok L R₁.env) (keys_ok L R₂.env) fun a₁ a₂ K₁ K₂ => ?_
-  have S₁ : PR (prmOf σ₁) a₁ := ⟨K₁.env, R₁.args.frame L K₁.frame (by disj_tac L)⟩
-  have S₂ : PR (prmOf σ₁) a₂ := ⟨K₂.env, R₂.args.frame L K₂.frame (by disj_tac L)⟩
+  have k₂ : τ₂.gpr .r6 = (prmOf σ₂).pub.K := En₂.r6
+  rw [← e] at R₂ k₂
+  refine rel_seq (keys_rel L R₁.env R₂.env En₁.r6 k₂) (keys_ok L R₁.env En₁.r6)
+    (keys_ok L R₂.env k₂) fun a₁ a₂ K₁ K₂ => ?_
+  have S₁ : PR (prmOf σ₁).pub a₁ := ⟨K₁.env, R₁.args.frame L K₁.frame (by disj_tac L)⟩
+  have S₂ : PR (prmOf σ₁).pub a₂ := ⟨K₂.env, R₂.args.frame L K₂.frame (by disj_tac L)⟩
   refine rel_seq (polyval_rel L S₁ S₂) (polyval_ok L S₁.env S₁.args K₁.hkey K₁.acc)
     (polyval_ok L S₂.env S₂.args K₂.hkey K₂.acc) fun b₁ b₂ P₁ P₂ => ?_
-  have U₁ : PR (prmOf σ₁) b₁ := ⟨P₁.env, S₁.args.frame L P₁.frame (by disj_tac L)⟩
-  have U₂ : PR (prmOf σ₁) b₂ := ⟨P₂.env, S₂.args.frame L P₂.frame (by disj_tac L)⟩
+  have U₁ : PR (prmOf σ₁).pub b₁ := ⟨P₁.env, S₁.args.frame L P₁.frame (by disj_tac L)⟩
+  have U₂ : PR (prmOf σ₁).pub b₂ := ⟨P₂.env, S₂.args.frame L P₂.frame (by disj_tac L)⟩
   refine rel_seq (tag_rel L U₁.env U₂.env (o := 0) (by decide)) (tag_ok L U₁.env (o := 0) (by decide))
     (tag_ok L U₂.env (o := 0) (by decide)) fun c₁ c₂ T₁ T₂ => ?_
-  have V₁ : PR (prmOf σ₁) c₁ := ⟨T₁.env, U₁.args.frame L T₁.frame (by disj_tac L)⟩
-  have V₂ : PR (prmOf σ₁) c₂ := ⟨T₂.env, U₂.args.frame L T₂.frame (by disj_tac L)⟩
+  have V₁ : PR (prmOf σ₁).pub c₁ := ⟨T₁.env, U₁.args.frame L T₁.frame (by disj_tac L)⟩
+  have V₂ : PR (prmOf σ₁).pub c₂ := ⟨T₂.env, U₂.args.frame L T₂.frame (by disj_tac L)⟩
   exact rel_seq (crypt_rel L V₁ V₂) (crypt_ok L V₁.env V₁.args) (crypt_ok L V₂.env V₂.args)
     fun d₁ d₂ C₁ C₂ => rel_envArg16 L C₁.env C₂.env (V₁.args.frame L C₁.frame (by disj_tac L))
       (V₂.args.frame L C₂.frame (by disj_tac L)) [] (by simp) sealEnd_check
 
 theorem open_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa openArm.pre openArm.pub «open» := by
   refine ct_of fun σ₁ σ₂ h₁ h₂ hp => ?_
-  obtain ⟨L, P₁⟩ := args_of_open h₁
+  obtain ⟨L₁, P₁⟩ := args_of_open h₁
   obtain ⟨L₂, P₂⟩ := args_of_open h₂
   have e := prmOf_eq hp
-  refine rel_seq (entry_rel L P₁ L₂ P₂ hp) (entry_ok L P₁) (entry_ok L₂ P₂) fun τ₁ τ₂ En₁ En₂ => ?_
-  have R₀₁ := PR.entry L En₁
+  have L := L₁.pub
+  refine rel_seq (entry_rel L₁ P₁ L₂ P₂ hp) (entry_ok L₁ P₁) (entry_ok L₂ P₂) fun τ₁ τ₂ En₁ En₂ => ?_
+  have R₀₁ := PR.entry L₁ En₁
   have R₀₂ := PR.entry L₂ En₂
-  rw [← e] at R₀₂
-  have wr : ∀ {τ : State}, PR (prmOf σ₁) τ → WP isa (.block recv) τ (PR (prmOf σ₁)) := fun {τ} R => by
+  have k₂ : τ₂.gpr .r6 = (prmOf σ₂).pub.K := En₂.r6
+  rw [← e] at R₀₂ k₂
+  have wr : ∀ {τ : State}, PR (prmOf σ₁).pub τ → τ.gpr .r6 = (prmOf σ₁).pub.K →
+      WP isa (.block recv) τ fun t => PR (prmOf σ₁).pub t ∧ t.gpr .r6 = (prmOf σ₁).pub.K := fun {τ} R k => by
     obtain ⟨t, run, fR, -, ho, sp, rd, wr⟩ := recv_ok L R.env R.args
-    have fR' : Frame [⟨State.addr (prmOf σ₁).W + BitVec.ofNat 64 0, 16⟩] τ.mem t.mem := by
+    have fR' : Frame [⟨State.addr (prmOf σ₁).pub.W + BitVec.ofNat 64 0, 16⟩] τ.mem t.mem := by
       rw [BitVec.add_zero]; exact fR
-    exact WP.of_runBlock ⟨t, run, R.env.of_others ho sp rd wr, R.args.frame L fR' (by disj_tac L)⟩
-  refine rel_seq (rel_envArg16 L R₀₁.env R₀₂.env R₀₁.args R₀₂.args [] (by simp) recv_check) (wr R₀₁) (wr R₀₂)
-    fun ρ₁ ρ₂ R₁ R₂ => ?_
-  refine rel_seq (keys_rel L R₁.env R₂.env) (keys_ok L R₁.env) (keys_ok L R₂.env) fun a₁ a₂ K₁ K₂ => ?_
-  have S₁ : PR (prmOf σ₁) a₁ := ⟨K₁.env, R₁.args.frame L K₁.frame (by disj_tac L)⟩
-  have S₂ : PR (prmOf σ₁) a₂ := ⟨K₂.env, R₂.args.frame L K₂.frame (by disj_tac L)⟩
+    exact WP.of_runBlock ⟨t, run, ⟨R.env.of_others ho sp rd wr, R.args.frame L fR' (by disj_tac L)⟩,
+      by rw [ho _ (by decide), k]⟩
+  refine rel_seq (rel_envArg16 L R₀₁.env R₀₂.env R₀₁.args R₀₂.args [] (by simp) recv_check) (wr R₀₁ En₁.r6)
+    (wr R₀₂ k₂) fun ρ₁ ρ₂ ⟨R₁, h₁⟩ ⟨R₂, h₂⟩ => ?_
+  refine rel_seq (keys_rel L R₁.env R₂.env h₁ h₂) (keys_ok L R₁.env h₁) (keys_ok L R₂.env h₂) fun a₁ a₂ K₁ K₂ => ?_
+  have S₁ : PR (prmOf σ₁).pub a₁ := ⟨K₁.env, R₁.args.frame L K₁.frame (by disj_tac L)⟩
+  have S₂ : PR (prmOf σ₁).pub a₂ := ⟨K₂.env, R₂.args.frame L K₂.frame (by disj_tac L)⟩
   refine rel_seq (crypt_rel L S₁ S₂) (crypt_ok L S₁.env S₁.args) (crypt_ok L S₂.env S₂.args)
     fun b₁ b₂ C₁ C₂ => ?_
-  have U₁ : PR (prmOf σ₁) b₁ := ⟨C₁.env, S₁.args.frame L C₁.frame (by disj_tac L)⟩
-  have U₂ : PR (prmOf σ₁) b₂ := ⟨C₂.env, S₂.args.frame L C₂.frame (by disj_tac L)⟩
-  have hG : ∀ {σ τ : State}, KeysPost (prmOf σ₁) σ τ → ∀ {u : State}, CryptPost (prmOf σ₁) τ u →
-      Spec.Gcm.blockAt u.mem (State.addr (prmOf σ₁).W + BitVec.ofNat 64 64) =
-        GcmSiv.Words.hkeyOf (Spec.GcmSiv.ofBytes (bytesAt u.mem (State.addr (prmOf σ₁).W + BitVec.ofNat 64 16) 16)) ∧
-      Spec.Gcm.blockAt u.mem (State.addr (prmOf σ₁).W + BitVec.ofNat 64 80) = 0 := by
+  have U₁ : PR (prmOf σ₁).pub b₁ := ⟨C₁.env, S₁.args.frame L C₁.frame (by disj_tac L)⟩
+  have U₂ : PR (prmOf σ₁).pub b₂ := ⟨C₂.env, S₂.args.frame L C₂.frame (by disj_tac L)⟩
+  have hG : ∀ {σ τ : State}, KeysPost (prmOf σ₁).pub σ τ → ∀ {u : State}, CryptPost (prmOf σ₁).pub τ u →
+      Spec.Gcm.blockAt u.mem (State.addr (prmOf σ₁).pub.W + BitVec.ofNat 64 64) =
+        GcmSiv.Words.hkeyOf (Spec.GcmSiv.ofBytes (bytesAt u.mem (State.addr (prmOf σ₁).pub.W + BitVec.ofNat 64 16) 16)) ∧
+      Spec.Gcm.blockAt u.mem (State.addr (prmOf σ₁).pub.W + BitVec.ofNat 64 80) = 0 := by
     intro _ _ K _ C
     rw [Proof.AesGcm.Arm.blockAt_frame C.frame (by disj_tac L), K.hkey,
       Proof.AesGcm.Arm.blockAt_frame C.frame (by disj_tac L), K.acc,
@@ -834,8 +858,8 @@ theorem open_ct [VG.Proof.Gcm.Arm.GhashLaw] : ConstantTime isa openArm.pre openA
     exact ⟨rfl, rfl⟩
   refine rel_seq (polyval_rel L U₁ U₂) (polyval_ok L U₁.env U₁.args (hG K₁ C₁).1 (hG K₁ C₁).2)
     (polyval_ok L U₂.env U₂.args (hG K₂ C₂).1 (hG K₂ C₂).2) fun c₁ c₂ P₁ P₂ => ?_
-  have V₁ : PR (prmOf σ₁) c₁ := ⟨P₁.env, U₁.args.frame L P₁.frame (by disj_tac L)⟩
-  have V₂ : PR (prmOf σ₁) c₂ := ⟨P₂.env, U₂.args.frame L P₂.frame (by disj_tac L)⟩
+  have V₁ : PR (prmOf σ₁).pub c₁ := ⟨P₁.env, U₁.args.frame L P₁.frame (by disj_tac L)⟩
+  have V₂ : PR (prmOf σ₁).pub c₂ := ⟨P₂.env, U₂.args.frame L P₂.frame (by disj_tac L)⟩
   refine rel_seq (tag_rel L V₁.env V₂.env (o := 176) (by decide)) (tag_ok L V₁.env (o := 176) (by decide))
     (tag_ok L V₂.env (o := 176) (by decide)) fun d₁ d₂ T₁ T₂ => ?_
   exact rel_envArg L T₁.env T₂.env (V₁.args.frame L T₁.frame (by disj_tac L))

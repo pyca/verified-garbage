@@ -269,7 +269,7 @@ meanwhile, and restored.
 namespace VG.Proof.Cast5.Arm
 
 open VG VG.Arm VG.Arm.RegUpd VG.Impl.Cast5.Arm
-open VG.Impl.Scan.Arm (mlaCol rows colReg)
+open VG.Impl.Scan.Arm (rows colReg)
 
 /-- Word `k` of entry `e` of the table at the 32-bit address `T`. -/
 def tw (m : Mem) (T : BitVec 32) (e k : Nat) : BitVec 32 :=
@@ -341,73 +341,34 @@ theorem shr8 {n : Nat} (h : n < 2 ^ 32) : BitVec.ofNat 32 n >>> 8 = BitVec.ofNat
 theorem pickSel : ∀ l < 8, ∀ c < 8,
     ((BitVec.ofNat 32 l ^^^ BitVec.ofNat 32 c) - 1) >>> 31 = if l = c then 1 else 0 := by decide
 
-/-- What the picks of the columns below `e` have added to `r1` (`m` false),
-or to `r3` (`m` true): column `l`, if it is one of them and of that kind. -/
-def pickR (a : Nat → BitVec 32) (l e : Nat) (m : Bool) : BitVec 32 := if l < e ∧ mlaCol l = m then a l else 0
-
-theorem mul_one_add_zero (x : BitVec 32) : x * 1 + 0 = x := by
-  show x * 1#32 + 0#32 = x
-  rw [BitVec.mul_one, BitVec.add_zero]
+/-- What the picks of the columns below `e` have added to `r1`: column `l`,
+if it is one of them. -/
+def pickR (a : Nat → BitVec 32) (l e : Nat) : BitVec 32 := if l < e then a l else 0
 
 theorem pickR_hit (a : Nat → BitVec 32) (l c : Nat) :
-    a c * (if l = c then 1 else 0) + pickR a l c (mlaCol c) = pickR a l (c + 1) (mlaCol c) := by
+    a c * (if l = c then 1 else 0) + pickR a l c = pickR a l (c + 1) := by
   unfold pickR
   by_cases h : l = c
   · subst h
-    rw [ite_eq_left rfl, ite_eq_right (fun h => Nat.lt_irrefl _ h.1), ite_eq_left ⟨Nat.lt_succ_self _, rfl⟩,
-      mul_one_add_zero]
+    rw [ite_eq_left rfl, ite_eq_right (Nat.lt_irrefl _), ite_eq_left (Nat.lt_succ_self _),
+      Scan.Arm.mul_one_add_zero]
   · rw [ite_eq_right h, Scan.Arm.mul_zero_add]
-    by_cases hl : l < c ∧ mlaCol l = mlaCol c
-    · rw [ite_eq_left hl, ite_eq_left ⟨by omega_using [hl.1], hl.2⟩]
-    · rw [ite_eq_right hl, ite_eq_right fun h' => hl ⟨by omega_using [h'.1, h], h'.2⟩]
-
-theorem pickR_miss (a : Nat → BitVec 32) (l : Nat) {c : Nat} {m : Bool} (hm : mlaCol c ≠ m) :
-    pickR a l c m = pickR a l (c + 1) m := by
-  unfold pickR
-  by_cases hl : l < c ∧ mlaCol l = m
-  · rw [ite_eq_left hl, ite_eq_left ⟨by omega_using [hl.1], hl.2⟩]
-  · rw [ite_eq_right hl, ite_eq_right fun h' => hl ⟨by
-      have : l ≠ c := fun e => hm (e ▸ h'.2)
-      omega_using [h'.1, this], h'.2⟩]
-
-theorem pickR_res (W : Nat → BitVec 32) {l : Nat} (hl : l < 8) :
-    pickR (fun c => Scan.Arm.val c (W c)) l 8 false - pickR (fun c => Scan.Arm.val c (W c)) l 8 true = W l := by
-  show (if l < 8 ∧ mlaCol l = false then Scan.Arm.val l (W l) else 0) -
-    (if l < 8 ∧ mlaCol l = true then Scan.Arm.val l (W l) else 0) = W l
-  unfold Scan.Arm.val
-  cases hm : mlaCol l
-  · obtain e1 : l < 8 ∧ false = false := ⟨hl, rfl⟩
-    obtain e2 : ¬(l < 8 ∧ false = true) := fun h => Bool.false_ne_true h.2
-    rw [ite_eq_left e1, ite_eq_right e2, ite_eq_right Bool.false_ne_true]
-    show W l - 0#32 = W l
-    rw [BitVec.sub_zero]
-  · obtain e1 : ¬(l < 8 ∧ true = false) := fun h => Bool.false_ne_true h.2.symm
-    obtain e2 : l < 8 ∧ true = true := ⟨hl, rfl⟩
-    rw [ite_eq_right e1, ite_eq_left e2, ite_eq_left rfl]
-    show 0#32 - -W l = W l
-    rw [BitVec.zero_sub, BitVec.neg_neg]
+    by_cases hl : l < c
+    · rw [ite_eq_left hl, ite_eq_left (by omega_using [hl])]
+    · rw [ite_eq_right hl, ite_eq_right (by omega_using [hl, h])]
 
 /-- Column `c`, if the index's low three bits `l` (in `lr`) are `c`. -/
 theorem pick_ok (s : State) (a : Nat → BitVec 32) {l c : Nat} (hl : l < 8) (hc : c < 8)
-    (hlr : s.gpr .lr = BitVec.ofNat 32 l) (ha : s.gpr (colReg c) = a c)
-    (h1 : s.gpr .r1 = pickR a l c false) (h3 : s.gpr .r3 = pickR a l c true) :
+    (hlr : s.gpr .lr = BitVec.ofNat 32 l) (ha : s.gpr (colReg c) = a c) (h1 : s.gpr .r1 = pickR a l c) :
     WP isa (.block (pick c)) s fun t =>
-      t.gpr .r1 = pickR a l (c + 1) false ∧ t.gpr .r3 = pickR a l (c + 1) true ∧
-      (∀ q, q ≠ .r0 → q ≠ .r1 → q ≠ .r3 → t.gpr q = s.gpr q) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
-      t.sp = s.sp := by
+      t.gpr .r1 = pickR a l (c + 1) ∧ (∀ q, q ≠ .r0 → q ≠ .r1 → t.gpr q = s.gpr q) ∧ t.mem = s.mem ∧
+      t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp := by
   obtain hcv := toNat_ofNat_lt (j := c) (by omega_using [hc])
   unfold pick
-  cases hk : mlaCol c
-  · simp only [Bool.false_eq_true, ite_false]
-    crun [hcv, hlr, Scan.Arm.exec_mla, Scan.Arm.colReg_ne_r0, h1, h3]
-    refine ⟨?_, pickR_miss a l (by rw [hk]; decide), fun q h0 h1' _ => by simp only [h0, h1', ite_false]⟩
-    rw [pickSel l hl c hc, ← hk, ha]
-    exact pickR_hit a l c
-  · simp only [ite_true]
-    crun [hcv, hlr, Scan.Arm.exec_mla, Scan.Arm.colReg_ne_r0, h1, h3]
-    refine ⟨pickR_miss a l (by rw [hk]; decide), ?_, fun q h0 _ h3' => by simp only [h0, h3', ite_false]⟩
-    rw [pickSel l hl c hc, ← hk, ha]
-    exact pickR_hit a l c
+  crun [hcv, hlr, Scan.Arm.exec_mla, Scan.Arm.colReg_ne_r0, h1]
+  refine ⟨?_, fun q h0 h1' => by simp only [h0, h1', ite_false]⟩
+  rw [pickSel l hl c hc, ha]
+  exact pickR_hit a l c
 
 /-! ## The scan -/
 
@@ -488,7 +449,7 @@ theorem lookEnd_ok (p : State) {o : Nat} {D : Addr}
       w.mem = ((((p.mem.writeW (D + BitVec.ofNat 64 36) (p.mem.readW (D + BitVec.ofNat 64 32) 32)).writeW
         (D + BitVec.ofNat 64 32) (p.mem.readW (D + BitVec.ofNat 64 28) 32)).writeW
         (D + BitVec.ofNat 64 28) (p.mem.readW (D + BitVec.ofNat 64 24) 32)).writeW
-        (D + BitVec.ofNat 64 24) (p.gpr .r1 - p.gpr .r3)).writeW (D + BitVec.ofNat 64 16) (c + 4) ∧
+        (D + BitVec.ofNat 64 24) (p.gpr .r1)).writeW (D + BitVec.ofNat 64 16) (c + 4) ∧
       w.z = (c + 4 - 16 == 0) ∧ w.gpr .r12 = p.gpr .r12 ∧ w.rd = p.rd ∧ w.wr = p.wr ∧ w.sp = p.sp := by
   have inS' : ∀ {off w : Nat}, off + w ≤ 40 → InRegions (p.rd ++ p.wr) (D + BitVec.ofNat 64 off) w :=
     fun hw => by obtain ⟨g, hg, hc⟩ := inS hw; exact ⟨g, List.mem_append_right _ hg, hc⟩
@@ -557,7 +518,7 @@ theorem look_ok {s v : State} {sym : String} {o k : Nat} (hp : ScanPre sym o s) 
   refine VG.Arm.WP.mono_syms hA fun u ⟨u0, uo, um, urd, uwr, usp⟩ usy => ?_
   -- Its row's one-hot word, and the columns cleared.
   refine VG.Arm.WP.mono_syms (Scan.Arm.start_ok u (by rw [u0]; exact hik))
-    fun t ⟨t2, t3, tc, to, tm, trd', twr, tsp⟩ tsy => ?_
+    fun t ⟨t2, tc, to, tm, trd', twr, tsp⟩ tsy => ?_
   obtain t12 : t.gpr .r12 = s.gpr .r12 := (to _ (by decide)).trans ((uo _ (by decide)).trans v12)
   -- The table's pointer.
   have hB : WP isa (.block [.adrSym .lr sym, .ldr .r0 .r12 (o + 16), .dp .add .lr .lr (.reg .r0)]) t fun x =>
@@ -572,7 +533,6 @@ theorem look_ok {s v : State} {sym : String} {o k : Nat} (hp : ScanPre sym o s) 
   obtain pre : Scan.Arm.RowsPre wordOff 1024 (o + 20) h (T + BitVec.ofNat 32 (4 * k)) x :=
     { hh := hh32
       r2 := by rw [xo _ (by decide) (by decide), t2, u0, ← hh]; rfl
-      r3 := by rw [xo _ (by decide) (by decide), t3]
       lr := xl
       cols := fun c hc => by rw [xo _ (Scan.Arm.colReg_ne_r0 c) (Scan.Arm.colReg_ne_lr c), tc c hc]
       hcnt := hoff 20 (by decide)
@@ -590,11 +550,11 @@ theorem look_ok {s v : State} {sym : String} {o k : Nat} (hp : ScanPre sym o s) 
   obtain y12 : y.gpr .r12 = s.gpr .r12 := (yo _ (by decide)).trans x12
   -- The words of the index's row.
   obtain ⟨W, hW⟩ : ∃ W : Nat → BitVec 32, W = fun c => tw s.mem T (8 * h + c) k := ⟨_, rfl⟩
-  obtain ya : ∀ c < 8, y.gpr (colReg c) = Scan.Arm.val c (W c) := by
+  obtain ya : ∀ c < 8, y.gpr (colReg c) = W c := by
     intro c hc
     rw [yc c hc, hW, Scan.Arm.wordAt, wordAddr_eq hTf hk (by omega_using [hh32]) (by omega_arith) hc,
       show 16 * (8 * (8 * (h / 8) + h % 8) + c) + 4 * k = 16 * (8 * h + c) + 4 * k by omega_arith, xm, tm, um]
-    exact congrArg _ (tword v.mem hfr _ (by omega_using [hh32, hc]))
+    exact (tword v.mem hfr _ (by omega_using [hh32, hc]))
   -- The slots after the rows.
   have ysl {i : Nat} (hi : i + 4 ≤ 20 ∨ 24 ≤ i) (hi' : i < 4096) :
       y.mem.readW (D + BitVec.ofNat 64 i) 32 = v.mem.readW (D + BitVec.ofNat 64 i) 32 := scanSlot_frame yfr hi hi'
@@ -603,53 +563,50 @@ theorem look_ok {s v : State} {sym : String} {o k : Nat} (hp : ScanPre sym o s) 
   rw [List.append_assoc, WP.block_append_iff]
   -- The index's low three bits, and the indices left.
   have hP : WP isa (.block (pickStart o)) y fun z =>
-      z.gpr .lr = BitVec.ofNat 32 l ∧ z.gpr .r1 = 0 ∧ z.gpr .r3 = 0 ∧
-      (∀ q, q ≠ .r1 → q ≠ .r2 → q ≠ .r3 → q ≠ .lr → z.gpr q = y.gpr q) ∧
+      z.gpr .lr = BitVec.ofNat 32 l ∧ z.gpr .r1 = 0 ∧
+      (∀ q, q ≠ .r1 → q ≠ .r2 → q ≠ .lr → z.gpr q = y.gpr q) ∧
       z.mem = y.mem.writeW (D + BitVec.ofNat 64 12) (BitVec.ofNat 32 (packN (ixs s) / 256 ^ (k + 1))) ∧
       z.rd = y.rd ∧ z.wr = y.wr ∧ z.sp = y.sp := by
     have ysx := (ysl (i := 12) (by decide) (by decide)).trans sx
     unfold pickStart
     crun [y12, aS, hoff, inS, inS', yrd', ywr', ysx]
-    refine ⟨?_, fun q h1 h2 h3 hl' => by simp only [h1, h2, h3, hl', ite_false], ?_⟩
+    refine ⟨?_, fun q h1 h2 hl' => by simp only [h1, h2, hl', ite_false], ?_⟩
     · rw [and7 hxk, ← hl, ← packN_byte hix hk, Nat.mod_mod_of_dvd _ (by decide)]
     · rw [shr8 hxk, Nat.div_div_eq_div_mul, ← Nat.pow_succ]
-  refine VG.Arm.WP.mono_syms hP fun z ⟨zl, z1, z3, zo, zm, zrd, zwr, zsp⟩ zsy => ?_
+  refine VG.Arm.WP.mono_syms hP fun z ⟨zl, z1, zo, zm, zrd, zwr, zsp⟩ zsy => ?_
   rw [WP.block_append_iff]
   -- The picks of the columns below `e`.
   have picks : ∀ e ≤ 8, WP isa (.block ((List.range e).flatMap pick)) z fun p =>
-      p.gpr .r1 = pickR (fun c => Scan.Arm.val c (W c)) l e false ∧
-      p.gpr .r3 = pickR (fun c => Scan.Arm.val c (W c)) l e true ∧
-      (∀ q, q ≠ .r0 → q ≠ .r1 → q ≠ .r3 → p.gpr q = z.gpr q) ∧ p.mem = z.mem ∧ p.rd = z.rd ∧ p.wr = z.wr ∧
+      p.gpr .r1 = pickR W l e ∧
+      (∀ q, q ≠ .r0 → q ≠ .r1 → p.gpr q = z.gpr q) ∧ p.mem = z.mem ∧ p.rd = z.rd ∧ p.wr = z.wr ∧
       p.sp = z.sp := by
     intro e he
     induction e with
     | zero =>
-      exact WP.block_nil ⟨by rw [z1, pickR, ite_eq_right (fun h' => Nat.not_lt_zero _ h'.1)],
-        by rw [z3, pickR, ite_eq_right (fun h' => Nat.not_lt_zero _ h'.1)], fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
+      exact WP.block_nil ⟨by rw [z1, pickR, ite_eq_right (Nat.not_lt_zero _)], fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
     | succ e ih =>
       rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
         WP.block_append_iff]
-      refine WP.mono (ih (by omega_using [he])) fun p ⟨p1, p3, po, pm, prd, pwr, psp⟩ => ?_
+      refine WP.mono (ih (by omega_using [he])) fun p ⟨p1, po, pm, prd, pwr, psp⟩ => ?_
       obtain he8 : e < 8 := by omega_using [he]
-      refine WP.mono (pick_ok p (fun c => Scan.Arm.val c (W c)) hl8 he8
-        (by rw [po _ (by decide) (by decide) (by decide), zl])
-        (by rw [po _ (Scan.Arm.colReg_ne_r0 e) (Scan.Arm.colReg_ne_r1 e) (Scan.Arm.colReg_ne_r3 e),
-          zo _ (Scan.Arm.colReg_ne_r1 e) (Scan.Arm.colReg_ne_r2 e) (Scan.Arm.colReg_ne_r3 e)
-            (Scan.Arm.colReg_ne_lr e), ya e he8]) p1 p3)
-        fun q ⟨q1, q3, qo, qm, qrd, qwr, qsp⟩ => ?_
-      exact ⟨q1, q3, fun r h0 h1 h3 => (qo r h0 h1 h3).trans (po r h0 h1 h3), qm.trans pm, qrd.trans prd,
+      refine WP.mono (pick_ok p W hl8 he8
+        (by rw [po _ (by decide) (by decide), zl])
+        (by rw [po _ (Scan.Arm.colReg_ne_r0 e) (Scan.Arm.colReg_ne_r1 e),
+          zo _ (Scan.Arm.colReg_ne_r1 e) (Scan.Arm.colReg_ne_r2 e) (Scan.Arm.colReg_ne_lr e), ya e he8]) p1)
+        fun q ⟨q1, qo, qm, qrd, qwr, qsp⟩ => ?_
+      exact ⟨q1, fun r h0 h1 => (qo r h0 h1).trans (po r h0 h1), qm.trans pm, qrd.trans prd,
         qwr.trans pwr, qsp.trans psp⟩
-  refine VG.Arm.WP.mono_syms (picks 8 (Nat.le_refl _)) fun p ⟨p1, p3, po, pm, prd, pwr, psp⟩ psy => ?_
+  refine VG.Arm.WP.mono_syms (picks 8 (Nat.le_refl _)) fun p ⟨p1, po, pm, prd, pwr, psp⟩ psy => ?_
   rw [zm] at pm
   obtain p12 : p.gpr .r12 = s.gpr .r12 :=
-    (po _ (by decide) (by decide) (by decide)).trans ((zo _ (by decide) (by decide) (by decide) (by decide)).trans y12)
+    (po _ (by decide) (by decide)).trans ((zo _ (by decide) (by decide) (by decide)).trans y12)
   obtain prd' : p.rd = s.rd := prd.trans (zrd.trans yrd')
   obtain pwr' : p.wr = s.wr := pwr.trans (zwr.trans ywr')
   obtain psp' : p.sp = s.sp := psp.trans (zsp.trans (ysp.trans (xsp.trans (tsp.trans (usp.trans hv.sp)))))
   obtain psy' : p.syms = s.syms := psy.trans (zsy.trans (ysy.trans (xsy.trans (tsy.trans (usy.trans hv.syms)))))
   -- The value, and the count.
-  obtain res : p.gpr .r1 - p.gpr .r3 = tw s.mem T (ixs s k) k := by
-    rw [p1, p3, pickR_res W hl8, hW]
+  obtain res : p.gpr .r1 = tw s.mem T (ixs s k) k := by
+    rw [p1, pickR, ite_eq_left hl8, hW]
     show tw s.mem T (8 * h + l) k = _
     rw [hhl]
   have y16 := (ysl (i := 16) (by decide) (by decide)).trans sk
@@ -706,7 +663,7 @@ theorem look_ok {s v : State} {sym : String} {o k : Nat} (hp : ScanPre sym o s) 
       rw [show k + 1 - 1 - 3 = k - 1 - 2 by omega_arith]
 
 /-- The scan: `r8 + k` is word `k` of the entry of the table whose number
-is in `r4 + k`; only `r0`, `r1`, `r4`–`r11` and the scan's ten words are
+is in `r4 + k`; only `r0`, `r1`, `r4`–`r10` and the scan's ten words are
 written. -/
 theorem scan_ok (s : State) (sym : String) (o : Nat) (h : ScanPre sym o s) :
     WP isa (scan sym o) s fun t =>
@@ -780,7 +737,7 @@ theorem scan_ok (s : State) (sym : String) (o : Nat) (h : ScanPre sym o s) :
   have hwr := hv.wr
   have hE : WP isa (.block (scanEnd o)) v fun t =>
       t.gpr .r8 = tw s.mem (s.syms sym) (ixs s 0) 0 ∧ t.gpr .r9 = tw s.mem (s.syms sym) (ixs s 1) 1 ∧
-      t.gpr .r10 = tw s.mem (s.syms sym) (ixs s 2) 2 ∧ t.gpr .r11 = tw s.mem (s.syms sym) (ixs s 3) 3 ∧
+      t.gpr .r10 = tw s.mem (s.syms sym) (ixs s 2) 2 ∧ t.gpr .r7 = tw s.mem (s.syms sym) (ixs s 3) 3 ∧
       t.gpr .r2 = s.gpr .r2 ∧ t.gpr .r3 = s.gpr .r3 ∧ t.gpr .lr = s.gpr .lr ∧ t.gpr .r12 = s.gpr .r12 ∧
       t.mem = v.mem ∧ t.rd = v.rd ∧ t.wr = v.wr ∧ t.sp = v.sp := by
     unfold scanEnd
@@ -957,7 +914,7 @@ theorem spread_ok (s : State) {i : BitVec 32} (h1 : s.gpr .r1 = i) :
 
 theorem comb_ok (s : State) {t : Nat} (ht : t = 1 ∨ t = 2 ∨ t = 3) :
     WP isa (.block (Impl.Cast5.Arm.comb t)) s fun u =>
-      u.gpr .r1 = Proof.Cast5.comb t (s.gpr .r11) (s.gpr .r10) (s.gpr .r9) (s.gpr .r8) ∧ Keep [.r1] s u ∧
+      u.gpr .r1 = Proof.Cast5.comb t (s.gpr .r7) (s.gpr .r10) (s.gpr .r9) (s.gpr .r8) ∧ Keep [.r1] s u ∧
         u.mem = s.mem := by
   rcases ht with rfl | rfl | rfl <;>
   · unfold Impl.Cast5.Arm.comb
@@ -1144,7 +1101,7 @@ theorem round_ok (s : State) (up : Bool) {km kr l r : Spec.Cast5.Word} {t : Nat}
     have a0 : y.gpr .r8 = _ := ent 0 (by decide)
     have a1 : y.gpr .r9 = _ := ent 1 (by decide)
     have a2 : y.gpr .r10 = _ := ent 2 (by decide)
-    have a3 : y.gpr .r11 = _ := ent 3 (by decide)
+    have a3 : y.gpr .r7 = _ := ent 3 (by decide)
     rw [z1, g _ (by decide), g _ (by decide), g _ (by decide), g _ (by decide), a0, a1, a2, a3]
     unfold fT
     rw [hi]

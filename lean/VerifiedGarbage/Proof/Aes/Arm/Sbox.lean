@@ -32,7 +32,8 @@ def sboxCfg : Cfg := { base := sb, slots := 32, ext := sb, exts := 0 }
 
 /-! ## The registers -/
 
-/-- The registers the S-box in place writes. -/
+/-- The registers the S-box in place writes. It does not write the frame
+pointer `r11`, but nothing relies on that. -/
 def layerWrites : List Reg := [.r0, .r1, .r2, .r3, .r4, .r5, .r6, .r7, .r10, .r11, .r12, .lr]
 
 /-- The others. -/

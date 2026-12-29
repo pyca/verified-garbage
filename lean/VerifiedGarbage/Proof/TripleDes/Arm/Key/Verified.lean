@@ -61,12 +61,12 @@ def permutationOutputs {m : Nat} (positions : Vector Nat m) (n srcSplit dstSplit
 
 theorem keyPermutation1_check :
     check (lanes 32 6) permutationCfg (linExt 2) (instrs keyPermutation1.lit)
-      (linEnv (permutationInputs .r5 .r4)) (linPost 6 (permutationOutputs Spec.TripleDes.pc1 64 32 28 .r11 .r10)) = true := by
+      (linEnv (permutationInputs .r5 .r4)) (linPost 6 (permutationOutputs Spec.TripleDes.pc1 64 32 28 .r7 .r10)) = true := by
   decide +kernel
 
 theorem keyPermutation2_check :
     check (lanes 32 6) permutationCfg (linExt 2) (instrs keyPermutation2.lit)
-      (linEnv (permutationInputs .r11 .r10)) (linPost 6 (permutationOutputs Spec.TripleDes.pc2 56 28 32 .r4 .r5)) = true := by
+      (linEnv (permutationInputs .r7 .r10)) (linPost 6 (permutationOutputs Spec.TripleDes.pc2 56 28 32 .r4 .r5)) = true := by
   decide +kernel
 
 def packedInput (n split : Nat) (lo hi : BitVec 32) : BitVec n :=
@@ -319,8 +319,8 @@ namespace VG.Proof.TripleDes.Arm.Key
 open VG VG.Arm VG.Impl.TripleDes.Arm
 
 theorem pc1_ok (s : State) :
-    ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc1 64 32 28 .r11 .r10 .r5 .r4 .r12 .lr) s = some s' ∧
-      s'.gpr .r11 = ((Spec.TripleDes.permute Spec.TripleDes.pc1 (packedInput 64 32 (s.gpr .r5) (s.gpr .r4))).setWidth 28).setWidth 32 ∧
+    ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc1 64 32 28 .r7 .r10 .r5 .r4 .r12 .lr) s = some s' ∧
+      s'.gpr .r7 = ((Spec.TripleDes.permute Spec.TripleDes.pc1 (packedInput 64 32 (s.gpr .r5) (s.gpr .r4))).setWidth 28).setWidth 32 ∧
       s'.gpr .r10 = (((Spec.TripleDes.permute Spec.TripleDes.pc1 (packedInput 64 32 (s.gpr .r5) (s.gpr .r4))) >>> 28).setWidth 28).setWidth 32 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
       (∀ r, ((instrs keyPermutation1.lit).all fun op => !clobbers op r) = true →
@@ -328,24 +328,24 @@ theorem pc1_ok (s : State) :
   obtain ⟨s', run, lo, hi, rd, wr, sp, mem, regs⟩ :=
     fixedPermutation_ok Spec.TripleDes.pc1 (by decide) 32 28
       (by decide) (by decide) (by decide) (by decide) (by decide)
-      .r5 .r4 .r11 .r10 (instrs keyPermutation1.lit) keyPermutation1_check s
-  have hcode : permuteCode Spec.TripleDes.pc1 64 32 28 .r11 .r10 .r5 .r4 .r12 .lr = instrs keyPermutation1.lit :=
+      .r5 .r4 .r7 .r10 (instrs keyPermutation1.lit) keyPermutation1_check s
+  have hcode : permuteCode Spec.TripleDes.pc1 64 32 28 .r7 .r10 .r5 .r4 .r12 .lr = instrs keyPermutation1.lit :=
     congrArg instrs keyPermutation1.lit_eq
   exact ⟨s', (congrArg (fun is => runBlock isa is s) hcode).trans run,
     lo, hi, rd, wr, sp, mem, regs⟩
 
 theorem pc2_ok (s : State) :
-    ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r11 .r10 .r12 .lr) s = some s' ∧
-      s'.gpr .r4 = ((Spec.TripleDes.permute Spec.TripleDes.pc2 (packedInput 56 28 (s.gpr .r11) (s.gpr .r10))).setWidth 32).setWidth 32 ∧
-      s'.gpr .r5 = (((Spec.TripleDes.permute Spec.TripleDes.pc2 (packedInput 56 28 (s.gpr .r11) (s.gpr .r10))) >>> 32).setWidth 16).setWidth 32 ∧
+    ∃ s', runBlock isa (permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r7 .r10 .r12 .lr) s = some s' ∧
+      s'.gpr .r4 = ((Spec.TripleDes.permute Spec.TripleDes.pc2 (packedInput 56 28 (s.gpr .r7) (s.gpr .r10))).setWidth 32).setWidth 32 ∧
+      s'.gpr .r5 = (((Spec.TripleDes.permute Spec.TripleDes.pc2 (packedInput 56 28 (s.gpr .r7) (s.gpr .r10))) >>> 32).setWidth 16).setWidth 32 ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.mem = s.mem ∧
       (∀ r, ((instrs keyPermutation2.lit).all fun op => !clobbers op r) = true →
         s'.gpr r = s.gpr r) := by
   obtain ⟨s', run, lo, hi, rd, wr, sp, mem, regs⟩ :=
     fixedPermutation_ok Spec.TripleDes.pc2 (by decide) 28 32
       (by decide) (by decide) (by decide) (by decide) (by decide)
-      .r11 .r10 .r4 .r5 (instrs keyPermutation2.lit) keyPermutation2_check s
-  have hcode : permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r11 .r10 .r12 .lr = instrs keyPermutation2.lit :=
+      .r7 .r10 .r4 .r5 (instrs keyPermutation2.lit) keyPermutation2_check s
+  have hcode : permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r7 .r10 .r12 .lr = instrs keyPermutation2.lit :=
     congrArg instrs keyPermutation2.lit_eq
   exact ⟨s', (congrArg (fun is => runBlock isa is s) hcode).trans run,
     lo, hi, rd, wr, sp, mem, regs⟩
@@ -471,21 +471,21 @@ open VG.Proof.Rc2.Arm (Keep)
 
 structure RotatePost (c d : BitVec 28) (n : Nat) (s s' : State) : Prop where
   c : s'.gpr .r10 = (c.rotateLeft n).setWidth 32
-  d : s'.gpr .r11 = (d.rotateLeft n).setWidth 32
+  d : s'.gpr .r7 = (d.rotateLeft n).setWidth 32
   mem : s'.mem = s.mem
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  reg : ∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r11 → s'.gpr r = s.gpr r
+  reg : ∀ r, r ≠ .r4 → r ≠ .r10 → r ≠ .r7 → s'.gpr r = s.gpr r
 
 theorem rotate_ok (s : State) (c d : BitVec 28)
-    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r11 = d.setWidth 32)
+    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r7 = d.setWidth 32)
     (n : Nat) (hn : 1 ≤ n) (hn' : n < 5) :
     WP isa (Impl.TripleDes.Arm.Key.rotate n) s (RotatePost c d n s) := by
   rw [Impl.TripleDes.Arm.Key.rotate, WP.block_append_iff]
   obtain ⟨s₁, run₁, c₁, mem₁, rd₁, wr₁, _, reg₁⟩ := rotate28_ok s .r10 (by decide) c hc n hn hn'
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have d₁ : s₁.gpr .r11 = d.setWidth 32 := (reg₁ .r11 (by decide) (by decide)).trans hd
-  obtain ⟨s₂, run₂, d₂, mem₂, rd₂, wr₂, _, reg₂⟩ := rotate28_ok s₁ .r11 (by decide) d d₁ n hn hn'
+  have d₁ : s₁.gpr .r7 = d.setWidth 32 := (reg₁ .r7 (by decide) (by decide)).trans hd
+  obtain ⟨s₂, run₂, d₂, mem₂, rd₂, wr₂, _, reg₂⟩ := rotate28_ok s₁ .r7 (by decide) d d₁ n hn hn'
   refine WP.of_runBlock ⟨s₂, run₂, ⟨(reg₂ .r10 (by decide) (by decide)).trans c₁, d₂,
     mem₂.trans mem₁, rd₂.trans rd₁, wr₂.trans wr₁, ?_⟩⟩
   intro r ha hc hd
@@ -533,7 +533,7 @@ theorem eqTest_ok (s : State) (j k : Nat) (hj : j < 16) (hk : k < 16)
   · exact ⟨fun _ _ => rfl, rfl, rfl, rfl⟩
 
 theorem rotation_ok (s : State) (c d : BitVec 28) (j : Nat) (hj : j < 16)
-    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r11 = d.setWidth 32)
+    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r7 = d.setWidth 32)
     (hjreg : s.gpr .r9 = BitVec.ofNat 32 j) :
     WP isa Impl.TripleDes.Arm.Key.rotation s
       (RotatePost c d (Spec.TripleDes.rotations.getD j 0) s) := by
@@ -545,7 +545,7 @@ theorem rotation_ok (s : State) (c d : BitVec 28) (j : Nat) (hj : j < 16)
       (hv : Spec.TripleDes.rotations.getD j 0 = n) :
       WP isa (Impl.TripleDes.Arm.Key.rotate n) s' (RotatePost c d (Spec.TripleDes.rotations.getD j 0) s) := by
     apply WP.mono (rotate_ok s' c d ((h.reg .r10 (by simp)).trans hc)
-      ((h.reg .r11 (by simp)).trans hd) n hn hn')
+      ((h.reg .r7 (by simp)).trans hd) n hn hn')
     intro t ht
     rw [hv]
     exact ⟨ht.c, ht.d, ht.mem.trans h.mem, ht.rd.trans h.rd, ht.wr.trans h.wr,
@@ -658,7 +658,7 @@ theorem loadTail_ok (s : State) (component : Nat) (hc : component < 3) :
 
 structure LoadPost (x : BitVec 56) (component : Nat) (s s' : State) : Prop where
   c : s'.gpr .r10 = ((x >>> 28).setWidth 28).setWidth 32
-  d : s'.gpr .r11 = (x.setWidth 28).setWidth 32
+  d : s'.gpr .r7 = (x.setWidth 28).setWidth 32
   counter : s'.gpr .r9 = 0
   ptr : s'.gpr .r8 = s.gpr .r2 + BitVec.ofNat 32 (128 * component)
   mem : s'.mem = s.mem
@@ -677,7 +677,7 @@ theorem load_ok (s : State) (offset component : Nat) (hc : component < 3)
   have code : Impl.TripleDes.Arm.Key.load offset component =
       (([.ldr .r4 .r0 offset, .ldr .r5 .r0 (offset + 4),
         .rev .r4 .r4, .rev .r5 .r5] : List Instr) ++
-        permuteCode Spec.TripleDes.pc1 64 32 28 .r11 .r10 .r5 .r4 .r12 .lr) ++ loadTail component := by
+        permuteCode Spec.TripleDes.pc1 64 32 28 .r7 .r10 .r5 .r4 .r12 .lr) ++ loadTail component := by
     simp only [Impl.TripleDes.Arm.Key.load, loadTail, List.append_assoc]
   rw [code, WP.block_append_iff, WP.block_append_iff]
   obtain ⟨s₁, run₁, hi₁, lo₁, mem₁, rd₁, wr₁, reg₁⟩ := readKey_ok s offset ho hr
@@ -698,7 +698,7 @@ theorem load_ok (s : State) (offset component : Nat) (hc : component < 3)
   rw [key₁] at lo₂ hi₂
   obtain ⟨s₃, run₃, counter₃, ptr₃, mem₃, rd₃, wr₃, reg₃⟩ := loadTail_ok s₂ component hc
   refine WP.of_runBlock ⟨s₃, run₃, ⟨(reg₃ .r10 (by decide) (by decide)).trans hi₂,
-    (reg₃ .r11 (by decide) (by decide)).trans lo₂, counter₃, ?_,
+    (reg₃ .r7 (by decide) (by decide)).trans lo₂, counter₃, ?_,
     mem₃.trans (mem₂.trans mem₁), rd₃.trans (rd₂.trans rd₁), wr₃.trans (wr₂.trans wr₁), ?_⟩⟩
   · rw [ptr₃, reg₂ .r2 (by decide +kernel), reg₁ .r2 (by decide) (by decide)]
   · intro r hr
@@ -767,25 +767,25 @@ structure StorePost (c d : BitVec 28) (j : Nat) (s s' : State) : Prop where
   flag : isa.eval .ne s' = some (decide (j ≠ 15))
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
-  reg : ∀ r ∈ (keyKept ++ [.r10, .r11]), s'.gpr r = s.gpr r
+  reg : ∀ r ∈ (keyKept ++ [.r10, .r7]), s'.gpr r = s.gpr r
 
 theorem storeRound_ok (s : State) (c d : BitVec 28) (j : Nat) (hj : j < 16)
-    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r11 = d.setWidth 32)
+    (hc : s.gpr .r10 = c.setWidth 32) (hd : s.gpr .r7 = d.setWidth 32)
     (hjreg : s.gpr .r9 = BitVec.ofNat 32 j)
     (fit : (s.gpr .r8).toNat + 8 ≤ 2 ^ 32)
     (hw : ∀ t < 2, InRegions s.wr (State.addr (s.gpr .r8 + BitVec.ofNat 32 (4 * t))) 4) :
     WP isa (.block Impl.TripleDes.Arm.Key.storeRound) s (StorePost c d j s) := by
   have code : Impl.TripleDes.Arm.Key.storeRound =
-      permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r11 .r10 .r12 .lr ++ tail := rfl
+      permuteCode Spec.TripleDes.pc2 56 28 32 .r4 .r5 .r7 .r10 .r12 .lr ++ tail := rfl
   rw [code, WP.block_append_iff]
   obtain ⟨s₁, run₁, lo₁, hi₁, rd₁, wr₁, _, mem₁, reg₁⟩ := pc2_ok s
   refine WP.of_runBlock ⟨s₁, run₁, ?_⟩
-  have input : packedInput 56 28 (s.gpr .r11) (s.gpr .r10) = c ++ d := by
+  have input : packedInput 56 28 (s.gpr .r7) (s.gpr .r10) = c ++ d := by
     rw [hd, hc]; exact packed28 c d
   rw [input] at lo₁ hi₁
-  have checks : ∀ r ∈ (keyKept ++ [.r10, .r11, .r9, .r8]),
+  have checks : ∀ r ∈ (keyKept ++ [.r10, .r7, .r9, .r8]),
       ((instrs keyPermutation2.lit).all fun op => !clobbers op r) = true := by decide +kernel
-  have keep₁ : ∀ r ∈ (keyKept ++ [.r10, .r11, .r9, .r8]), s₁.gpr r = s.gpr r :=
+  have keep₁ : ∀ r ∈ (keyKept ++ [.r10, .r7, .r9, .r8]), s₁.gpr r = s.gpr r :=
     fun r hr => reg₁ r (checks r hr)
   have write₁ : ∀ t < 2, InRegions s₁.wr (State.addr (s₁.gpr .r8 + BitVec.ofNat 32 (4 * t))) 4 := by
     rw [wr₁, keep₁ .r8 (by decide)]; exact hw
@@ -797,8 +797,8 @@ theorem storeRound_ok (s : State) (c d : BitVec 28) (j : Nat) (hj : j < 16)
   · rw [mem₂, mem₁, keep₁ .r8 (by decide), lo₁, hi₁, BitVec.setWidth_eq, packed48]
   · rw [ptr₂, keep₁ .r8 (by decide)]
   · intro r hr
-    have incl : ∀ r ∈ (keyKept ++ [.r10, .r11]),
-        r ≠ .r9 ∧ r ≠ .r8 ∧ r ∈ (keyKept ++ [.r10, .r11, .r9, .r8]) := by decide
+    have incl : ∀ r ∈ (keyKept ++ [.r10, .r7]),
+        r ≠ .r9 ∧ r ≠ .r8 ∧ r ∈ (keyKept ++ [.r10, .r7, .r9, .r8]) := by decide
     exact (reg₂ r (incl r hr).1 (incl r hr).2.1).trans (keep₁ r (incl r hr).2.2)
 
 end VG.Proof.TripleDes.Arm.Key
@@ -824,7 +824,7 @@ theorem pointer_fit (base : BitVec 32) (fit : base.toNat + 128 ≤ 2 ^ 32)
 
 structure LoopState (key : BitVec 64) (base : BitVec 32) (origin : State) (j : Nat) (s : State) : Prop where
   c : s.gpr .r10 = (keyPrefix key j).1.setWidth 32
-  d : s.gpr .r11 = (keyPrefix key j).2.1.setWidth 32
+  d : s.gpr .r7 = (keyPrefix key j).2.1.setWidth 32
   counter : s.gpr .r9 = BitVec.ofNat 32 j
   pointer : s.gpr .r8 = base + BitVec.ofNat 32 (8 * j)
   keys : ∀ i < j, ∀ hi : i < 16, s.mem.readW (State.addr base + BitVec.ofNat 64 (8 * i)) 64 =
@@ -848,7 +848,7 @@ theorem loopBody_ok (key : BitVec 64) (base : BitVec 32) (origin : State)
   apply WP.mono (rotation_ok s _ _ j hj hs.c hs.d hs.counter)
   intro s₁ h₁
   have unused : ∀ r ∈ (keyKept ++ [.r9, .r8]),
-      r ≠ .r4 ∧ r ≠ .r10 ∧ r ≠ .r11 := by decide
+      r ≠ .r4 ∧ r ≠ .r10 ∧ r ≠ .r7 := by decide
   have reg₁ : ∀ r ∈ (keyKept ++ [.r9, .r8]), s₁.gpr r = s.gpr r := by
     intro r hr
     exact h₁.reg r (unused r hr).1 (unused r hr).2.1 (unused r hr).2.2
@@ -872,7 +872,7 @@ theorem loopBody_ok (key : BitVec 64) (base : BitVec 32) (origin : State)
   · rw [keyPrefix_succ]
     exact (h₂.reg .r10 (by decide)).trans h₁.c
   · rw [keyPrefix_succ]
-    exact (h₂.reg .r11 (by decide)).trans h₁.d
+    exact (h₂.reg .r7 (by decide)).trans h₁.d
   · rw [h₂.ptr, reg₁ .r8 (by decide), hs.pointer]
     change base + BitVec.ofNat 32 (8 * j) + BitVec.ofNat 32 8 = _
     rw [Offset.add_ofNat_add_ofNat]
@@ -888,7 +888,7 @@ theorem loopBody_ok (key : BitVec 64) (base : BitVec 32) (origin : State)
       exact congrArg (BitVec.setWidth 64) (Vector.getElem_set!_ne hi16 (Ne.symm he)).symm
   · intro r hr
     have incl : ∀ r ∈ keyKept,
-        r ∈ (keyKept ++ [.r10, .r11]) ∧
+        r ∈ (keyKept ++ [.r10, .r7]) ∧
         r ∈ (keyKept ++ [.r9, .r8]) := by decide
     exact (h₂.reg r (incl r hr).1).trans ((reg₁ r (incl r hr).2).trans (hs.reg r hr))
   · rw [hmem]
@@ -925,7 +925,7 @@ theorem loop_ok (key : BitVec 64) (base : BitVec 32) (s : State)
     (hw : ∀ j < 16, ∀ t < 2, InRegions s.wr
       (State.addr (base + BitVec.ofNat 32 (8 * j) + BitVec.ofNat 32 (4 * t))) 4)
     (hc : s.gpr .r10 = (keyInitial key).1.setWidth 32)
-    (hd : s.gpr .r11 = (keyInitial key).2.1.setWidth 32)
+    (hd : s.gpr .r7 = (keyInitial key).2.1.setWidth 32)
     (hcount : s.gpr .r9 = 0) (hptr : s.gpr .r8 = base) :
     WP isa (.loop (.seq Impl.TripleDes.Arm.Key.rotation
       (.block Impl.TripleDes.Arm.Key.storeRound)) .ne) s (LoopState key base s 16) := by

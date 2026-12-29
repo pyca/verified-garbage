@@ -77,7 +77,7 @@ theorem inputs_check :
 theorem inG_lt : ∀ t < 12, ∀ p < 32, ∀ a ∈ inG t p, a < 2 ^ 7 := by lit_decide
 
 /-- The registers the round keeps. -/
-def kept : List Reg := [.r9, .r10, .r11, .r12, .lr]
+def kept : List Reg := [.r9, .r10, .r12, .lr]
 
 theorem inputs_kept :
     (.r7 :: .r8 :: kept).all (fun r => inputs.all fun i => !clobbers i r) = true := by
@@ -559,18 +559,22 @@ theorem key_at {s₀ s : State} (hp : BlockPre s₀) (h : Same s₀ s) {n : Nat}
 
 theorem roundTail_ok (s : State) :
     ∃ s', runBlock isa roundTail s = some s' ∧
-      s'.gpr .r9 = s.gpr .r9 + s.gpr .lr ∧ s'.gpr .r11 = s.gpr .r11 - 1 ∧ s'.z = (s.gpr .r11 - 1 == 0) ∧
-      (∀ r, r ≠ .r9 → r ≠ .r11 → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r9 = s.gpr .r9 + s.gpr .lr ∧ s'.gpr .r12 = s.gpr .r12 - 1 ∧
+      s'.z = ((s.gpr .r12 - 1) <<< (28 : Nat) == 0) ∧
+      (∀ r, r ≠ .r9 → r ≠ .r12 → r ≠ .r0 → s'.gpr r = s.gpr r) ∧
       s'.sp = s.sp ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [roundTail, runBlock_cons, runStep_some, exec,
       Op2.eval, Option.map_some]
     rfl, ?_⟩
-  refine ⟨?_, ?_, ?_, fun r h₁ h₂ => ?_, rfl, rfl, rfl, rfl⟩
+  refine ⟨?_, ?_, ?_, fun r h₁ h₂ h₃ => ?_, rfl, rfl, rfl, rfl⟩
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
-  · simp [State.setReg, subFlags, h₁, h₂]
+  · simp [State.setReg, subFlags, h₁, h₂, h₃]
+
+/-- The last round of a pass leaves a multiple of 16 rounds. -/
+theorem shl28_beq_zero : ∀ n < 48, (BitVec.ofNat 32 n <<< (28 : Nat) == 0) = decide (n % 16 = 0) := by decide
 
 theorem ofNat_sub_one {k : Nat} (hk : 1 ≤ k) (hk' : k < 2 ^ 32) :
     BitVec.ofNat 32 k - 1 = BitVec.ofNat 32 (k - 1) := by
@@ -606,8 +610,7 @@ structure PInv (s₀ : State) (p : Nat) (lr : BitVec 32 × BitVec 32) (j : Nat) 
   same : Same s₀ s
   r9 : s.gpr .r9 = s₀.gpr .r9 + BitVec.ofNat 32 (8 * kpos p j)
   str : s.gpr .lr = stride p
-  r12 : s.gpr .r12 = BitVec.ofNat 32 (3 - p)
-  r11 : s.gpr .r11 = BitVec.ofNat 32 (16 - j)
+  r12 : s.gpr .r12 = BitVec.ofNat 32 (48 - 16 * p - j)
   halves : (s.gpr .r7, s.gpr .r8) = rounds (passKeys (sch s₀) p) j lr
 
 theorem kpos_lt {p j : Nat} (hp : p < 3) (hj : j < 16) : kpos p j < 48 := by
@@ -627,12 +630,13 @@ theorem roundStep_ok {s₀ : State} (hp : BlockPre s₀) {p : Nat} (hp3 : p < 3)
   rw [WP.block_append_iff]
   obtain ⟨s₁, h₁, e7, e8, rd₁, wr₁, sp₁, k₁, f₁⟩ := round_ok (ok_at hp h.same (kpos_lt hp3 hj) h.r9)
   refine WP.of_runBlock ⟨s₁, h₁, WP.of_runBlock ?_⟩
-  obtain ⟨s₂, h₂, t9, t11, tz, tk, tsp, tm, trd, twr⟩ := roundTail_ok s₁
+  obtain ⟨s₂, h₂, t9, t12, tz, tk, tsp, tm, trd, twr⟩ := roundTail_ok s₁
   have kk : ∀ r ∈ kept, s₁.gpr r = s.gpr r := k₁
-  refine ⟨s₂, h₂, ?_, ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩⟩
-  · rw [tz, kk .r11 (by simp [kept]), h.r11, ofNat_sub_one (by omega_arith) (by omega_arith), ofNat_beq_zero (by omega_arith)]
+  refine ⟨s₂, h₂, ?_, ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩⟩
+  · rw [tz, kk .r12 (by simp [kept]), h.r12, ofNat_sub_one (by omega_arith) (by omega_arith),
+      shl28_beq_zero _ (by omega_arith)]
     exact decide_eq_decide.mpr (by omega_arith)
-  · rw [tk .r10 (by decide) (by decide), kk .r10 (by simp [kept]), h.same.r10]
+  · rw [tk .r10 (by decide) (by decide) (by decide), kk .r10 (by simp [kept]), h.same.r10]
   · rw [tsp, sp₁, h.same.sp]
   · rw [trd, rd₁, h.same.rd]
   · rw [twr, wr₁, h.same.wr]
@@ -642,11 +646,10 @@ theorem roundStep_ok {s₀ : State} (hp : BlockPre s₀) {p : Nat} (hp3 : p < 3)
     rw [hr] at f₁
     exact h.same.frame.trans f₁
   · rw [t9, kk .r9 (by simp [kept]), kk .lr (by simp [kept]), h.r9, h.str, kpos_succ_addr _ hp3 hj]
-  · rw [tk .lr (by decide) (by decide), kk .lr (by simp [kept]), h.str]
-  · rw [tk .r12 (by decide) (by decide), kk .r12 (by simp [kept]), h.r12]
-  · rw [t11, kk .r11 (by simp [kept]), h.r11, ofNat_sub_one (by omega_arith) (by omega_arith)]
+  · rw [tk .lr (by decide) (by decide) (by decide), kk .lr (by simp [kept]), h.str]
+  · rw [t12, kk .r12 (by simp [kept]), h.r12, ofNat_sub_one (by omega_arith) (by omega_arith)]
     congr 1
-  · rw [rounds_succ, ← h.halves, tk .r7 (by decide) (by decide), tk .r8 (by decide) (by decide), e7, e8,
+  · rw [rounds_succ, ← h.halves, tk .r7 (by decide) (by decide) (by decide), tk .r8 (by decide) (by decide) (by decide), e7, e8,
       key_at hp h.same (kpos_lt hp3 hj) h.r9, passKeys_at s₀ hj]
 
 theorem eval_ne (s : State) : isa.eval .ne s = some !s.z := rfl
@@ -654,18 +657,10 @@ theorem eval_ne (s : State) : isa.eval .ne s = some !s.z := rfl
 /-- Pass `p`: sixteen rounds from the halves `lr`. -/
 theorem pass_ok {s₀ : State} (hp : BlockPre s₀) {p : Nat} (hp3 : p < 3) {lr : BitVec 32 × BitVec 32}
     {s : State} (h : Same s₀ s) (h9 : s.gpr .r9 = s₀.gpr .r9 + BitVec.ofNat 32 (8 * kpos p 0))
-    (hlr : s.gpr .lr = stride p) (h12 : s.gpr .r12 = BitVec.ofNat 32 (3 - p))
+    (hlr : s.gpr .lr = stride p) (h12 : s.gpr .r12 = BitVec.ofNat 32 (48 - 16 * p))
     (hh : (s.gpr .r7, s.gpr .r8) = lr) :
     WP isa pass s (PInv s₀ p lr 16) := by
-  refine WP.seq (WP.of_runBlock ⟨_, by
-    simp only [runBlock_cons, exec, Op2.eval,
-      ]
-    rfl, ?_⟩)
-  have g : ∀ r, r ≠ .r11 → (s.setReg .r11 16).gpr r = s.gpr r := fun r hr => gpr_setReg_of_ne _ _ hr
-  have hI : PInv s₀ p lr 0 (s.setReg .r11 16) :=
-    ⟨⟨by rw [g _ (by decide), h.r10], h.sp, h.rd, h.wr, h.frame⟩, by rw [g _ (by decide), h9],
-      by rw [g _ (by decide), hlr], by rw [g _ (by decide), h12], by rw [gpr_setReg_self]; rfl,
-      by rw [g _ (by decide), g _ (by decide), hh]; rfl⟩
+  have hI : PInv s₀ p lr 0 s := ⟨h, h9, hlr, h12, hh⟩
   refine WP.loop (M := isa) (body := .block (round ++ roundTail)) (c := .ne) (Q := PInv s₀ p lr 16)
     (fun (n : Nat) (t : State) => ∃ j, n = 16 - j ∧ j < 16 ∧ PInv s₀ p lr j t) ?_ 16 _ ⟨0, rfl, by decide, hI⟩
   rintro n t ⟨j, rfl, hj, ht⟩
@@ -682,30 +677,28 @@ theorem pass_ok {s₀ : State} (hp : BlockPre s₀) {p : Nat} (hp3 : p < 3) {lr 
 theorem passTail_ok (s : State) :
     ∃ s', runBlock isa passTail s = some s' ∧
       s'.gpr .r9 = s.gpr .r9 + (128 - s.gpr .lr) ∧ s'.gpr .lr = 0 - s.gpr .lr ∧
-      s'.gpr .r7 = s.gpr .r8 ∧ s'.gpr .r8 = s.gpr .r7 ∧ s'.gpr .r12 = s.gpr .r12 - 1 ∧
-      s'.z = (s.gpr .r12 - 1 == 0) ∧
-      (∀ r, r ∉ [Reg.r0, .r7, .r8, .r9, .r12, .lr] → s'.gpr r = s.gpr r) ∧
+      s'.gpr .r7 = s.gpr .r8 ∧ s'.gpr .r8 = s.gpr .r7 ∧ s'.z = (s.gpr .r12 == 0) ∧
+      (∀ r, r ∉ [Reg.r0, .r7, .r8, .r9, .lr] → s'.gpr r = s.gpr r) ∧
       s'.sp = s.sp ∧ s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   refine ⟨_, by
     simp only [passTail, mov, runBlock_cons, exec,
       Op2.eval]
     rfl, ?_⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-  · simp [State.setReg, subFlags]
+  refine ⟨?_, ?_, ?_, ?_, ?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
   · simp [State.setReg, subFlags]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp [State.setReg, subFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2]
+    simp [State.setReg, subFlags, hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2]
 
 /-- After `p` passes, from the block `x`. -/
 structure OInv (s₀ : State) (x : BitVec 64) (p : Nat) (s : State) : Prop where
   same : Same s₀ s
   r9 : s.gpr .r9 = s₀.gpr .r9 + BitVec.ofNat 32 (8 * kpos p 0)
   str : s.gpr .lr = stride p
-  r12 : s.gpr .r12 = BitVec.ofNat 32 (3 - p)
+  r12 : s.gpr .r12 = BitVec.ofNat 32 (48 - 16 * p)
   halves : (s.gpr .r7, s.gpr .r8) = passes (sch s₀) p (split (Spec.TripleDes.permute Spec.TripleDes.ip x))
 
 theorem kpos_tail_addr (a : BitVec 32) {p : Nat} (hp : p < 3) :
@@ -722,9 +715,9 @@ theorem passBody_ok {s₀ : State} (hp : BlockPre s₀) {x : BitVec 64} {p : Nat
     (h : OInv s₀ x p s) :
     WP isa (.seq pass (.block passTail)) s fun s' => s'.z = decide (p + 1 = 3) ∧ OInv s₀ x (p + 1) s' := by
   refine WP.seq (WP.mono (pass_ok hp hp3 h.same h.r9 h.str h.r12 h.halves) fun s₁ h₁ => ?_)
-  obtain ⟨s₂, h₂, t9, tlr, t7, t8, t12, tz, tk, tsp, tm, trd, twr⟩ := passTail_ok s₁
+  obtain ⟨s₂, h₂, t9, tlr, t7, t8, tz, tk, tsp, tm, trd, twr⟩ := passTail_ok s₁
   refine WP.of_runBlock ⟨s₂, h₂, ?_, ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩⟩
-  · rw [tz, h₁.r12, ofNat_sub_one (by omega_arith) (by omega_arith), ofNat_beq_zero (by omega_arith)]
+  · rw [tz, h₁.r12, ofNat_beq_zero (by omega_arith)]
     exact decide_eq_decide.mpr (by omega_arith)
   · rw [tk .r10 (by decide), h₁.same.r10]
   · rw [tsp, h₁.same.sp]
@@ -733,7 +726,7 @@ theorem passBody_ok {s₀ : State} (hp : BlockPre s₀) {x : BitVec 64} {p : Nat
   · rw [tm]; exact h₁.same.frame
   · rw [t9, h₁.r9, h₁.str, kpos_tail_addr _ hp3]
   · rw [tlr, h₁.str, stride_succ hp3]
-  · rw [t12, h₁.r12, ofNat_sub_one (by omega_arith) (by omega_arith)]
+  · rw [tk .r12 (by decide), h₁.r12]
     congr 1
   · rw [t7, t8, passes, ← h₁.halves]
     rfl
@@ -868,9 +861,9 @@ theorem block_ok {s₀ : State} (hp : BlockPre s₀) :
     simp (config := {decide := true}) only [runBlock_cons, runStep_some, runBlock_nil, exec, Op2.eval,
       Option.map_some, ite_true]
     rfl, ?_⟩⟩
-  have g : ∀ r, r ≠ .r12 → r ≠ .lr → ((s₁.setReg .r12 3).setReg .lr 8).gpr r = s₁.gpr r := fun r h1 h2 => by
+  have g : ∀ r, r ≠ .r12 → r ≠ .lr → ((s₁.setReg .r12 48).setReg .lr 8).gpr r = s₁.gpr r := fun r h1 h2 => by
     rw [gpr_setReg_of_ne _ _ h2, gpr_setReg_of_ne _ _ h1]
-  have hO : OInv s₀ (s₀.gpr .r0 ++ s₀.gpr .r1) 0 ((s₁.setReg .r12 3).setReg .lr 8) :=
+  have hO : OInv s₀ (s₀.gpr .r0 ++ s₀.gpr .r1) 0 ((s₁.setReg .r12 48).setReg .lr 8) :=
     ⟨⟨by rw [g _ (by decide) (by decide), r10₁], sp₁, rd₁, wr₁,
       by show Frame [xR s₀] s₀.mem s₁.mem; rw [m₁]; exact Frame.refl _ _⟩,
       by rw [g _ (by decide) (by decide), r9₁]; simp [kpos],

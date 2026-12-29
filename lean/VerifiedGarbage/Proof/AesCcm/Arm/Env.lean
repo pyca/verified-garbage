@@ -201,31 +201,41 @@ structure Perm (k w : BitVec 32) (s : State) : Prop where
 
 /-- The registers holding the rounds `R`, the key schedule, `q − 1` and `W`,
 the stack pointer, and what the state may access. -/
-structure Env (k w sp : BitVec 32) (R q1 : Nat) (s : State) : Prop where
+structure Env (k w sp fp : BitVec 32) (R q1 : Nat) (s : State) : Prop where
   r8 : s.gpr .r8 = BitVec.ofNat 32 R
   r9 : s.gpr .r9 = k
   r10 : s.gpr .r10 = BitVec.ofNat 32 q1
-  r11 : s.gpr .r11 = w
+  r7 : s.gpr .r7 = w
+  r11 : s.gpr .r11 = fp
   sp : s.sp = sp
   perm : Perm k w s
 
 theorem Perm.of_eq {k w : BitVec 32} {s s' : State} (h : Perm k w s) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) : Perm k w s' := ⟨by rw [hrd, hwr]; exact h.k, by rw [hwr]; exact h.w⟩
 
-/-- An environment, after code that keeps `r8`–`r11`, `sp` and the permissions. -/
-theorem Env.keep {k w sp : BitVec 32} {R q1 : Nat} {s s' : State} (h : Env k w sp R q1 s)
-    (hg : ∀ r ∈ [Reg.r8, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env k w sp R q1 s' :=
+/-- An environment, after code that keeps `r7`–`r11`, `sp` and the permissions. -/
+theorem Env.keep {k w sp fp : BitVec 32} {R q1 : Nat} {s s' : State} (h : Env k w sp fp R q1 s)
+    (hg : ∀ r ∈ [Reg.r7, .r8, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) : Env k w sp fp R q1 s' :=
   ⟨by rw [hg _ (by simp), h.r8], by rw [hg _ (by simp), h.r9], by rw [hg _ (by simp), h.r10],
-    by rw [hg _ (by simp), h.r11], by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
+    by rw [hg _ (by simp), h.r7], by rw [hg _ (by simp), h.r11], by rw [hsp, h.sp], h.perm.of_eq hrd hwr⟩
+
+/-- An environment, with `r11` holding whatever it holds. -/
+theorem Env.self {k w sp fp : BitVec 32} {R q1 : Nat} {s : State} (h : Env k w sp fp R q1 s) :
+    Env k w sp (s.gpr .r11) R q1 s := { h with r11 := rfl }
+
+/-- `Env.keep`, with `r11` holding whatever it holds. -/
+theorem Env.keepSelf {k w sp fp : BitVec 32} {R q1 : Nat} {s s' : State} (h : Env k w sp fp R q1 s)
+    (hg : ∀ r ∈ [Reg.r7, .r8, .r9, .r10, .r11], s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
+    (hwr : s'.wr = s.wr) : Env k w sp (s'.gpr .r11) R q1 s' := (h.keep hg hsp hrd hwr).self
 
 /-- After code that keeps the callee-saved registers (but `lr`). -/
-theorem Env.of_saved {k w sp : BitVec 32} {R q1 : Nat} {s s' : State} (h : Env k w sp R q1 s)
+theorem Env.of_saved {k w sp fp : BitVec 32} {R q1 : Nat} {s s' : State} (h : Env k w sp fp R q1 s)
     (hg : ∀ r ∈ preserved, r ≠ .lr → s'.gpr r = s.gpr r) (hsp : s'.sp = s.sp) (hrd : s'.rd = s.rd)
-    (hwr : s'.wr = s.wr) : Env k w sp R q1 s' :=
+    (hwr : s'.wr = s.wr) : Env k w sp fp R q1 s' :=
   h.keep (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact hg _ (by decide) (by decide)) hsp hrd hwr
 
 namespace Lay
 

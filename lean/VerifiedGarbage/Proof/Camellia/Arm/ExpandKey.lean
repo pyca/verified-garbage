@@ -149,7 +149,7 @@ namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Bitslice (lanes)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp ldS stS)
 open VG.Proof.Camellia (pair byteOf)
 open VG.Proof.Sm4.Arm (linPostG linG_ok)
 
@@ -429,7 +429,7 @@ value, byte-swapped and stored, so that its bytes are those of
 namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS eorR lsrOp)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS eorR lsrOp)
 open VG.Proof.Camellia (byteOf getLsbD_byteOf hiW loW rotHalf hi_split lo_split hiW_append loW_append)
 
 /-! ## Words of 128-bit values -/
@@ -779,7 +779,7 @@ the XORs and copies between them (`wordsOp_ok`), leaves `KA` and `KB`
 namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS eorR lsrOp)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS eorR lsrOp)
 open VG.Proof.Camellia (byteOf byteOf_xor pair sigE kaD1 kaD2 kaD3 kaW)
 
 /-! ## Operations on four words -/
@@ -1211,7 +1211,7 @@ a key of 16 bytes, its right half the complement of its left for one of
 namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS eorR)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS eorR)
 open VG.Proof.Camellia (byteOf getLsbD_byteOf byteOf_wordAt)
 open VG.Spec.Camellia (wordAt)
 
@@ -1379,7 +1379,7 @@ structure KrPost (s : State) (b : BitVec 32) (m₀ : Mem) (A : Addr) (len : Nat)
   kr : VW s' krSlot (krOf m₀ A len)
   keep : ∀ k < slots, k < krSlot ∨ krSlot + 4 ≤ k →
     s'.mem.readW (wordAddr b k) 32 = s.mem.readW (wordAddr b k) 32
-  regs : ∀ r, r ≠ t0 → r ≠ u7 → s'.gpr r = s.gpr r
+  regs : ∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
@@ -1426,23 +1426,23 @@ theorem kr16_ok {s : State} {b K : BitVec 32} {len : Nat} {m₀ : Mem} (hk : Key
     exact VW_of_HW (HW_zero (hz 0 (by decide)) (hz 1 (by decide))) (HW_zero (hz 2 (by decide)) (hz 3 (by decide)))
   · rw [k₄ k hk' (by simp only [List.mem_map, List.mem_range, not_exists, not_and]; intro j hj h'; omega_arith)]; rfl
 
-/-- `ldr t0, [r0, #o]; eor t0, t0, u7; str t0, [sb, #4 k]`, with `u7` all ones. -/
+/-- `ldr t0, [r0, #o]; eor t0, t0, t1; str t0, [sb, #4 k]`, with `t1` all ones. -/
 theorem ldNotSt_ok {s : State} {b K : BitVec 32} {len : Nat} (hk : KeyIn s b K len)
-    (hu : s.gpr u7 = BitVec.allOnes 32) {o k : Nat} (ho : o + 4 ≤ len) (hks : k < slots) :
-    ∃ s', runBlock isa [.ldr t0 .r0 o, eorR t0 t0 u7, stS k t0] s = some s' ∧
+    (hu : s.gpr t1 = BitVec.allOnes 32) {o k : Nat} (ho : o + 4 ≤ len) (hks : k < slots) :
+    ∃ s', runBlock isa [.ldr t0 .r0 o, eorR t0 t0 t1, stS k t0] s = some s' ∧
       s'.mem = s.mem.writeW (wordAddr b k) (s.mem.readW (State.addr K + BitVec.ofNat 64 o) 32 ^^^ BitVec.allOnes 32) ∧
       (∀ r, r ≠ t0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       Frame [⟨State.addr b, 4 * slots⟩] s.mem s'.mem := by
   obtain ⟨ea, ei⟩ := hk.word ho
   let s₁ := s.setReg t0 (s.mem.readW (State.addr (s.gpr .r0 + BitVec.ofNat 32 o)) 32)
-  let s₂ := s₁.setReg t0 (s₁.gpr t0 ^^^ s₁.gpr u7)
+  let s₂ := s₁.setReg t0 (s₁.gpr t0 ^^^ s₁.gpr t1)
   obtain hb₂ : s₂.gpr sb = b := by
     rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), RegUpd.gpr_setReg_of_ne _ _ (by decide)]; exact hk.base
   obtain ⟨s₃, e₃, m₃, g₃, rd₃, wr₃, sp₃, -, f₃⟩ := stSlot_ok s₂ t0 sb (k := k) hb₂ hks hk.scr
   refine ⟨s₃, ?_, ?_, fun r hr => ?_, rd₃, wr₃, sp₃, f₃.sub fun r hr => ⟨_, List.mem_singleton_self _, by
     simp only [List.mem_singleton] at hr; subst hr; exact slot_sub hk.scr.fit hks⟩⟩
   · rw [runBlock_cons, exec_ldr (by have := hk.le; omega_arith) ei, runStep_some, runBlock_cons,
-      show exec (eorR t0 t0 u7) s₁ = some s₂ by simp only [eorR, exec, Op2.eval, Option.map_some]; rfl,
+      show exec (eorR t0 t0 t1) s₁ = some s₂ by simp only [eorR, exec, Op2.eval, Option.map_some]; rfl,
       runStep_some, show ([stS k t0] : List Instr) = [.str t0 sb (4 * k)] from rfl]
     exact e₃
   · rw [m₃, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_of_ne _ _ (by decide), hu, ea]; rfl
@@ -1450,21 +1450,21 @@ theorem ldNotSt_ok {s : State} {b K : BitVec 32} {len : Nat} (hk : KeyIn s b K l
 
 /-- A key of 24 bytes: `KR`'s right half is the complement of its left. -/
 theorem kr24_ok {s : State} {b K : BitVec 32} {len : Nat} (hk : KeyIn s b K len) (h24 : len = 24) :
-    ∃ s', runBlock isa [.mov u7 (.imm 0), .dp .sub u7 u7 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 u7,
-        stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0] s = some s' ∧
+    ∃ s', runBlock isa [.mov t1 (.imm 0), .dp .sub t1 t1 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 t1,
+        stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 t1, stS (krSlot + 3) t0] s = some s' ∧
       s'.mem.readW (wordAddr b (krSlot + 2)) 32 =
         s.mem.readW (State.addr K + BitVec.ofNat 64 16) 32 ^^^ BitVec.allOnes 32 ∧
       s'.mem.readW (wordAddr b (krSlot + 3)) 32 =
         s.mem.readW (State.addr K + BitVec.ofNat 64 20) 32 ^^^ BitVec.allOnes 32 ∧
       (∀ j < slots, j ≠ krSlot + 2 → j ≠ krSlot + 3 →
         s'.mem.readW (wordAddr b j) 32 = s.mem.readW (wordAddr b j) 32) ∧
-      (∀ r, r ≠ t0 → r ≠ u7 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
+      (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       Frame [⟨State.addr b, 4 * slots⟩] s.mem s'.mem := by
   have hfit := hk.scr.fit
-  let s₁ := s.setReg u7 0
-  let s₂ := s₁.setReg u7 (s₁.gpr u7 - 1)
-  obtain hu : s₂.gpr u7 = BitVec.allOnes 32 := by rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self]; decide
-  obtain g₂ : ∀ r, r ≠ u7 → s₂.gpr r = s.gpr r := fun r h => by
+  let s₁ := s.setReg t1 0
+  let s₂ := s₁.setReg t1 (s₁.gpr t1 - 1)
+  obtain hu : s₂.gpr t1 = BitVec.allOnes 32 := by rw [RegUpd.gpr_setReg_self, RegUpd.gpr_setReg_self]; decide
+  obtain g₂ : ∀ r, r ≠ t1 → s₂.gpr r = s.gpr r := fun r h => by
     rw [RegUpd.gpr_setReg_of_ne _ _ h, RegUpd.gpr_setReg_of_ne _ _ h]
   obtain hk₂ : KeyIn s₂ b K len := hk.congr (g₂ _ (by decide)) (g₂ _ (by decide)) rfl rfl
   obtain ⟨s₃, e₃, m₃, g₃, rd₃, wr₃, sp₃, f₃⟩ := ldNotSt_ok hk₂ hu (o := 16) (k := krSlot + 2) (by omega_arith) (by decide)
@@ -1473,13 +1473,13 @@ theorem kr24_ok {s : State} {b K : BitVec 32} {len : Nat} (hk : KeyIn s b K len)
     (k := krSlot + 3) (by omega_arith) (by decide)
   refine ⟨s₄, ?_, ?_, ?_, fun j hj h1 h2 => ?_, fun r h1 h2 => by rw [g₄ r h1, g₃ r h1, g₂ r h2],
     by rw [rd₄, rd₃]; rfl, by rw [wr₄, wr₃]; rfl, by rw [sp₄, sp₃]; rfl, f₃.trans f₄⟩
-  · rw [runBlock_cons, show exec (.mov u7 (.imm 0)) s = some s₁ by
+  · rw [runBlock_cons, show exec (.mov t1 (.imm 0)) s = some s₁ by
         simp only [exec, Op2.eval, show encodable (0 : BitVec 32) = true by decide, ↓reduceIte, Option.map_some]; rfl,
-      runStep_some, runBlock_cons, show exec (.dp .sub u7 u7 (.imm 1)) s₁ = some s₂ by
+      runStep_some, runBlock_cons, show exec (.dp .sub t1 t1 (.imm 1)) s₁ = some s₂ by
         simp only [exec, Op2.eval, show encodable (1 : BitVec 32) = true by decide, ↓reduceIte, Option.map_some]; rfl,
-      runStep_some, show ([.ldr t0 .r0 16, eorR t0 t0 u7, stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7,
-        stS (krSlot + 3) t0] : List Instr) = [.ldr t0 .r0 16, eorR t0 t0 u7, stS (krSlot + 2) t0] ++
-          [.ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0] from rfl, runBlock_app, e₃, Option.bind_some, e₄]
+      runStep_some, show ([.ldr t0 .r0 16, eorR t0 t0 t1, stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 t1,
+        stS (krSlot + 3) t0] : List Instr) = [.ldr t0 .r0 16, eorR t0 t0 t1, stS (krSlot + 2) t0] ++
+          [.ldr t0 .r0 20, eorR t0 t0 t1, stS (krSlot + 3) t0] from rfl, runBlock_app, e₃, Option.bind_some, e₄]
   · rw [m₄, readW_slot_write hfit _ (by decide) (by decide), ite_eq_right (by decide), m₃, Mem.readW_writeW_self32]
     rfl
   · rw [m₄, Mem.readW_writeW_self32, hk₂.keep f₃ (by omega_arith)]
@@ -1494,8 +1494,8 @@ theorem krNot16_wp {s : State} {b K : BitVec 32} {len : Nat} {m₀ : Mem} (hk : 
     (hr1 : s.gpr .r1 = BitVec.ofNat 32 len) :
     WP isa (.seq (.block [.ldr t0 .r0 16, stS krSlot t0, .ldr t0 .r0 20, stS (krSlot + 1) t0, .cmp .r1 (.imm 24)])
         (.ite .eq
-          (.block [.mov u7 (.imm 0), .dp .sub u7 u7 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 u7,
-            stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 u7, stS (krSlot + 3) t0])
+          (.block [.mov t1 (.imm 0), .dp .sub t1 t1 (.imm 1), .ldr t0 .r0 16, eorR t0 t0 t1,
+            stS (krSlot + 2) t0, .ldr t0 .r0 20, eorR t0 t0 t1, stS (krSlot + 3) t0])
           (.block [.ldr t0 .r0 24, stS (krSlot + 2) t0, .ldr t0 .r0 28, stS (krSlot + 3) t0]))) s
       (KrPost s b m₀ (State.addr K) len) := by
   have hfit := hk.scr.fit
@@ -1526,7 +1526,7 @@ theorem krNot16_wp {s : State} {b K : BitVec 32} {len : Nat} {m₀ : Mem} (hk : 
       s₄.mem.readW (wordAddr b j) 32 = s.mem.readW (wordAddr b j) 32 := fun j hj h1 h2 =>
     k₃ j hj (by simp [h1, h2])
   -- The right half, from `s₄` to `s'`.
-  obtain tail : ∀ s' : State, s'.gpr sb = b → (∀ r, r ≠ t0 → r ≠ u7 → s'.gpr r = s₄.gpr r) →
+  obtain tail : ∀ s' : State, s'.gpr sb = b → (∀ r, r ≠ t0 → r ≠ t1 → s'.gpr r = s₄.gpr r) →
       s'.rd = s₄.rd → s'.wr = s₄.wr → s'.sp = s₄.sp → Frame [⟨State.addr b, 4 * slots⟩] s₄.mem s'.mem →
       (∀ j < slots, j ≠ krSlot + 2 → j ≠ krSlot + 3 →
         s'.mem.readW (wordAddr b j) 32 = s₄.mem.readW (wordAddr b j) 32) →
@@ -1574,7 +1574,7 @@ structure LoadPost (s₀ : State) (b K : BitVec 32) (len : Nat) (s : State) : Pr
   kr : VW s krSlot (krOf s₀.mem (State.addr K) len)
   keep : ∀ k < slots, k < klSlot ∨ klSlot + 8 ≤ k →
     s.mem.readW (wordAddr b k) 32 = s₀.mem.readW (wordAddr b k) 32
-  regs : ∀ r, r ≠ t0 → r ≠ u7 → s.gpr r = s₀.gpr r
+  regs : ∀ r, r ≠ t0 → r ≠ t1 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
@@ -1658,7 +1658,7 @@ the key's words, in their slots (`VW`).
 namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS eorR imm32)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS eorR imm32)
 open VG.Impl.Camellia (sigmas keyPlane32)
 open VG.Proof.Camellia (sigma_rel)
 open VG.Proof.Camellia (byteOf getLsbD_byteOf sigE byteOf_wordAt)
@@ -1815,7 +1815,7 @@ end
 namespace VG.Proof.Camellia.Arm
 
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Proof.Camellia (byteOf hiW loW rotHalf hi_eq lo_eq sigE kaD2 kaD3 kaD_eq klkr_halves
   schedule_of_stores subkeys_lt4 subkeys_length keyVals valNum)
 open VG.Spec.Camellia (wordAt)

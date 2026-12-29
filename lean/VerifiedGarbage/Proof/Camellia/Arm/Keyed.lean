@@ -454,7 +454,7 @@ end
 /-- The arguments of the keys' preparation, from the registers the modes
 keep them in. -/
 theorem keysArgs_wp {c : Core} (S : CoreSpec c) (hs : c.stackScratch ≠ 0) {s : State} {K R Sb : BitVec 32}
-    (h4 : s.gpr .r4 = K) (h8 : s.gpr .r8 = Sb) (h11 : c.rounds = true → s.gpr .r11 = R) {Q : State → Prop}
+    (h4 : s.gpr .r4 = K) (h8 : s.gpr .r8 = Sb) (h11 : c.rounds = true → s.gpr .r10 = R) {Q : State → Prop}
     (hQ : ∀ s', (∀ x, x ≠ .r0 → x ≠ .r1 → x ≠ .r2 → s'.gpr x = s.gpr x) → s'.gpr .r0 = K →
       (c.rounds = true → s'.gpr .r1 = R) → s'.gpr c.dReg = Sb + BitVec.ofNat 32 c.csOff →
       s'.rd = s.rd → s'.wr = s.wr → s'.sp = s.sp → s'.mem = s.mem → Q s') :
@@ -522,7 +522,7 @@ theorem keysStep_wp (hN : 0 < N c s₀) {s : State} (h : LInv c S M s₀ 0 s) :
   have hS := hp.fS
   have hsc : c.scratchBytes = oOff + 2 * c.bs + c.stackScratch := rfl
   have hcs : c.csOff = oOff + 2 * c.bs := rfl
-  refine WP.seq (keysArgs_wp S hs h.r4 h.r8 h.r11 fun s₁ g₁ r0 r1 rC rd₁ wr₁ sp₁ m₁ => ?_)
+  refine WP.seq (keysArgs_wp S hs h.r4 h.r8 h.r10 fun s₁ g₁ r0 r1 rC rd₁ wr₁ sp₁ m₁ => ?_)
   refine WP.mono (keysCall_wp X (h.keysCall hp hs r0 r1 rC rd₁ wr₁ sp₁)) fun s₂ p => ?_
   obtain g₂ : ∀ r ∈ preserved, r ≠ .lr → s₂.gpr r = s.gpr r := fun r hr hl => by
     rw [p.saved r hr hl, g₁ r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
@@ -542,7 +542,7 @@ theorem keysStep_wp (hN : 0 < N c s₀) {s : State} (h : LInv c S M s₀ 0 s) :
       · exact (hp.b_scr.sub_right (VG.Offset.sub_base _ (by omega_arith))).symm
   refine ⟨⟨by rw [g₂ _ (by decide) (by decide), h.r4], by rw [g₂ _ (by decide) (by decide), h.r5],
     by rw [g₂ _ (by decide) (by decide), h.r6], by rw [g₂ _ (by decide) (by decide), h.r7],
-    by rw [g₂ _ (by decide) (by decide), h.r8], fun hr => by rw [g₂ _ (by decide) (by decide), h.r11 hr],
+    by rw [g₂ _ (by decide) (by decide), h.r8], fun hr => by rw [g₂ _ (by decide) (by decide), h.r10 hr],
     by rw [p.sp, sp₁, h.sp], by rw [p.rd, rd₁, h.rd], by rw [p.wr, wr₁, h.wr], ?_, ?_, ?_, ?_⟩, p.keys⟩
   · exact h.frame.trans (f₂.sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -592,7 +592,7 @@ theorem bodyK_ok (hM : ModeOk c M) {kk : Nat} (hk : kk < N c s₀) {s : State} (
   refine WP.seq (WP.mono (callK_wp X (a.callPre hp hM hk h (sy₂.trans hsy)) (keysIn_step X hp hk a.frame hj))
     fun s₃ ⟨cp, j₃⟩ => ?_)
   obtain hb₂ := call_blks hp hM hk h a cp
-  obtain g₃ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r10 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
+  obtain g₃ : ∀ r ∈ preserved, r ≠ .lr → r ≠ .r9 → r ≠ .r3 → s₃.gpr r = s.gpr r := fun r hr hl h9 h10 => by
     rw [cp.saved r hr hl, a.regs r (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr)
       (by rintro rfl; simp [preserved] at hr) (by rintro rfl; simp [preserved] at hr) h9 h10
       (by rintro rfl; simp [preserved] at hr)]
@@ -628,7 +628,7 @@ theorem bodyK_ok (hM : ModeOk c M) {kk : Nat} (hk : kk < N c s₀) {s : State} (
       MdStream.Arm.sub_ofNat (by omega_arith), Nat.sub_sub]
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), h₄.regs _ (by decide) (by decide), r8]
   · rw [u₆.other _ (by decide), u₅.other _ (by decide), h₄.regs _ (by decide) (by decide),
-      g₃ _ (by decide) (by decide) (by decide) (by decide), h.r11 hr]
+      g₃ _ (by decide) (by decide) (by decide) (by decide), h.r10 hr]
   · rw [u₆.sp, u₅.sp, h₄.sp, cp.sp, a.sp, h.sp]
   · rw [u₆.rd, u₅.rd, h₄.rd, cp.rd, a.rd, h.rd]
   · rw [u₆.wr, u₅.wr, h₄.wr, wr₃]
@@ -895,9 +895,9 @@ theorem keysStep_ct (hT : SeqTaintK c M) :
     (G := fun s => KeysCall c S s (Kp s₀) (Rp s₀) (Cs c s₀))
     (G' := fun s => KeysCall c S s (Kp s₀') (Rp s₀') (Cs c s₀'))
     (Taint.ofRegs (loopRegs c)) (fun _ _ h h' => Taint.agree_ofRegs (LInv.agree hq h.2.1 h'.2.1)) hT.keys
-    (fun _ h => keysArgs_wp S hs h.2.1.r4 h.2.1.r8 h.2.1.r11 fun _ _ r0 r1 rC rd₁ wr₁ sp₁ _ =>
+    (fun _ h => keysArgs_wp S hs h.2.1.r4 h.2.1.r8 h.2.1.r10 fun _ _ r0 r1 rC rd₁ wr₁ sp₁ _ =>
       h.2.1.keysCall hp hs r0 r1 rC rd₁ wr₁ sp₁)
-    (fun _ h => keysArgs_wp S hs h.2.1.r4 h.2.1.r8 h.2.1.r11 fun _ _ r0 r1 rC rd₁ wr₁ sp₁ _ =>
+    (fun _ h => keysArgs_wp S hs h.2.1.r4 h.2.1.r8 h.2.1.r10 fun _ _ r0 r1 rC rd₁ wr₁ sp₁ _ =>
       h.2.1.keysCall hp' hs r0 r1 rC rd₁ wr₁ sp₁)
   have call : RelCT isa (fun s₁ s₂ => KeysCall c S s₁ (Kp s₀) (Rp s₀) (Cs c s₀) ∧
       KeysCall c S s₂ (Kp s₀') (Rp s₀') (Cs c s₀')) (.call k.keysName k.keysCode) fun _ _ => True := by
@@ -1040,7 +1040,7 @@ namespace VG.Proof.Camellia.Arm
 open VG VG.Arm VG.Arm.Straight VG.Impl.Camellia.Arm
 open VG.Proof.Camellia (DInv outF blocksAt_of_dinv ecb_eq outF_spec schedWords schedWords_getD dirPerm_lt
   wordAt_frame)
-open VG.Impl.Aes.Arm (q sb t0 t1 u7 kp movR ldS stS)
+open VG.Impl.Aes.Arm (q sb t0 t1 kp movR ldS stS)
 open VG.Impl.Modes.Arm (Core)
 open VG.Proof.Modes.Arm (CoreSpec KeyedSpec EcbPreS KeysPre)
 open VG.Proof.Modes (blocksOf)

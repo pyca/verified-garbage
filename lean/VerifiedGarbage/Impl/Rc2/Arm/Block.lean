@@ -33,8 +33,8 @@ def rotate16 (r : Reg) (s : Nat) : List Instr :=
 
 def mixInputs (j i : Nat) : List Instr :=
   ([.dp .and .r10 (wordReg (i + 3)) (.reg (wordReg (i + 2))),
-   imm .r11 0, .dp .sub .r11 .r11 (.reg (wordReg (i + 3))), .dp .sub .r11 .r11 (.imm 1),
-   .dp .and .r11 .r11 (.reg (wordReg (i + 1))), .dp .add .r10 .r10 (.reg .r11)] : List Instr) ++ loadKey j
+   imm .r3 0, .dp .sub .r3 .r3 (.reg (wordReg (i + 3))), .dp .sub .r3 .r3 (.imm 1),
+   .dp .and .r3 .r3 (.reg (wordReg (i + 1))), .dp .add .r10 .r10 (.reg .r3)] : List Instr) ++ loadKey j
 
 def addInputs (r : Reg) : List Instr :=
   ([.dp .add r r (.reg .r8), .dp .add r r (.reg .r10)] : List Instr) ++ mask r 16

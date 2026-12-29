@@ -67,7 +67,7 @@ theorem save_wp {s : State} {B D : BitVec 32}
     (wd : Covers [⟨State.addr D, 16⟩] s.wr)
     (sep : Region.Disjoint ⟨State.addr D, 16⟩ ⟨State.addr B, 4 * BatchCtr.totalSlots⟩) :
     WP isa (.block SerialCfb.saveCipher) s fun s' =>
-      (∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .r0 → r ≠ .r9 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧
       Frame [⟨counterAddr B, 16⟩] s.mem s'.mem ∧
       bytesAt s'.mem (counterAddr B) 16 = bytesAt s.mem (State.addr D) 16 := by
@@ -101,7 +101,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
     (sep : Region.Disjoint ⟨State.addr D, 16 * n⟩ ⟨State.addr B, 4 * BatchCtr.totalSlots⟩)
     (hH : Holds layout s.mem (State.addr B) K .encrypt) :
     WP isa SerialCfb.group s (GroupPost s B D K n) := by
-  obtain ⟨s₁, e₁, g₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := movImm_ok s .r11 1 (by decide)
+  obtain ⟨s₁, e₁, g₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := movImm_ok s .r10 1 (by decide)
   refine WP.seq (WP.of_runBlock ⟨s₁, e₁, ?_⟩)
   have b₁ : s₁.gpr sb = B := (o₁ _ (by decide)).trans hB
   have d₁ : s₁.gpr .r6 = D := (o₁ _ (by decide)).trans hD
@@ -121,7 +121,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have n₃ : s₃.gpr .r7 = BitVec.ofNat 32 n :=
     (o₃ _ (by decide) (by decide) (by decide)).trans
       ((b.regs _ (by simp)).trans ((o₁ _ (by decide)).trans hN))
-  have g₃ : s₃.gpr .r11 = 1 :=
+  have g₃ : s₃.gpr .r10 = 1 :=
     (o₃ _ (by decide) (by decide) (by decide)).trans ((b.regs _ (by simp)).trans g₁)
   have out₂ : bytesAt s₂.mem (State.addr D) 16 =
       Spec.Cbc.xor (bytesAt s.mem (State.addr D) 16) (Spec.Sm4.cipher K (bytesAt s.mem (counterAddr B) 16)) := by
@@ -137,7 +137,7 @@ theorem group_wp {s : State} {B D : BitVec 32} {K : Spec.Sm4.Schedule} {n : Nat}
   have table₃ := table_frame b.table f₃ (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide))
-  obtain ⟨s₄, e₄, r₄, z₄, o₄, m₄, rd₄, wr₄, sp₄⟩ := subsR_ok s₃ .r7 .r7 .r11
+  obtain ⟨s₄, e₄, r₄, z₄, o₄, m₄, rd₄, wr₄, sp₄⟩ := subsR_ok s₃ .r7 .r7 .r10
   refine WP.of_runBlock ⟨s₄, e₄, fun r hr => ?_, ?_, ?_, ?_,
     rd₄.trans (rd₃.trans (b.rd.trans rd₁)), wr₄.trans (wr₃.trans (b.wr.trans wr₁)),
     sp₄.trans (sp₃.trans (b.sp.trans sp₁)), ?_, ?_, ?_, ?_⟩
@@ -358,7 +358,7 @@ open VG.Proof.Sm4.Prepared (Holds)
 
 def groupHead : Prog isa := .seq SerialCfb.count (.seq BatchCfb.fill BatchCtr.crypt)
 def groupTail : Prog isa := .seq BatchCtr.xorGroup
-  (.seq (.block SerialCfb.saveCipher) (.block [.subs .r7 .r7 (.reg .r11)]))
+  (.seq (.block SerialCfb.saveCipher) (.block [.subs .r7 .r7 (.reg .r10)]))
 structure HeadPre (B D : BitVec 32) (n : Nat) (s : State) : Prop where
   base : s.gpr sb = B
   left : s.gpr .r7 = BitVec.ofNat 32 n
@@ -372,13 +372,13 @@ structure HeadPre (B D : BitVec 32) (n : Nat) (s : State) : Prop where
 
 structure HeadPost (s : State) (n : Nat) (s' : State) : Prop where
   regs : ∀ r ∈ [.r6, .r7, .r8], s'.gpr r = s.gpr r
-  group : s'.gpr .r11 = BitVec.ofNat 32 (1)
+  group : s'.gpr .r10 = BitVec.ofNat 32 (1)
 
 theorem count_wp (s : State) : WP isa SerialCfb.count s fun s' =>
-    s'.gpr .r11 = (1 : BitVec 32) ∧
-      (∀ r, r ≠ .r11 → r ≠ .r10 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    s'.gpr .r10 = (1 : BitVec 32) ∧
+      (∀ r, r ≠ .r10 → r ≠ .r3 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
-  obtain ⟨s', e, g, o, m, rd, wr, sp⟩ := movImm_ok s .r11 1 (by decide)
+  obtain ⟨s', e, g, o, m, rd, wr, sp⟩ := movImm_ok s .r10 1 (by decide)
   exact WP.of_runBlock ⟨s', e, g, fun r hr _ => o r hr, m, rd, wr, sp⟩
 
 theorem head_wp {s : State} {B D : BitVec 32} {n : Nat} (hn : 1 ≤ n) (_hn32 : n < 2 ^ 32)

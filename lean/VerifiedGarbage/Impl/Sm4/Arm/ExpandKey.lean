@@ -53,8 +53,8 @@ def ckTable : List Instr := ckEntries.flatMap fun (k, v) => imm32 t1 v ++ [stS k
 /-- The four new round keys, from the tail buffer's first block to the
 schedule (whose pointer is in slot `nSlot`), the pointer stepped. -/
 def extract : List Instr :=
-  [ldS u7 nSlot] ++ (List.range 4).flatMap (fun k => [ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 u7 (4 * k)]) ++
-  [.dp .add u7 u7 (.imm 16), stS nSlot u7]
+  [ldS t1 nSlot] ++ (List.range 4).flatMap (fun k => [ldS t0 (tailAt 0 (3 - k)), .rev t0 t0, .str t0 t1 (4 * k)]) ++
+  [.dp .add t1 t1 (.imm 16), stS nSlot t1]
 
 /-- Four rounds of the key schedule, and their round keys to the schedule. -/
 def keyBody : List Instr :=

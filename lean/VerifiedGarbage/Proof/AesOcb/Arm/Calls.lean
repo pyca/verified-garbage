@@ -124,7 +124,7 @@ theorem encOne_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {d : Nat} (hd 
     WP isa (encOne d) t (CallPost encF p (State.addr p.W + BitVec.ofNat 64 d) 1 t) := by
   have fw := L.ww
   have ed : State.addr (p.W + BitVec.ofNat 32 d) = State.addr p.W + BitVec.ofNat 64 d := L.wA (by omega_using [hd])
-  refine WP.seq (WP.of_runBlock ⟨_, by orun [encOne, callArgs, E.r9, E.r10, E.r11, he], ?_⟩)
+  refine WP.seq (WP.of_runBlock ⟨_, by orun [encOne, callArgs, E.r9, E.r10, E.r7, he], ?_⟩)
   have := blkFrame_ok encF L (t := ((((((t.setReg .r0 p.K).setReg .r1 (BitVec.ofNat 32 p.R)).setReg .r12
     (p.W + BitVec.ofNat 32 scrO)).setReg .r2 (p.W + BitVec.ofNat 32 d)).setReg .r3 (BitVec.ofNat 32 1))))
     (D := p.W + BitVec.ofNat 32 d) (n := 1) (E.of_others (rs := [.r0, .r1, .r2, .r3, .r12]) (by others_tac)

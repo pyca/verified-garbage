@@ -211,7 +211,7 @@ theorem fillCall_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' :
     (initialPrefix : BytesPrefix s.mem (State.addr (s.gpr .r6)) (fill key 0) key.length) :
     WP isa fillCall s (fun s' => KeyFrame s s' ∧
       BytesPrefix s'.mem (State.addr (s.gpr .r6)) (fill key (128 - key.length)) 128) := by
-  obtain ⟨s₁, run₁, r0₁, r4₁, r1₁, r5₁, k₁⟩ := fillArgs_ok s
+  obtain ⟨s₁, run₁, r0₁, r4₁, r1₁, r5₁, r6₁, k₁⟩ := fillArgs_ok s
   refine WP.seq (WP.of_runBlock ⟨s₁, run₁, ?_⟩)
   obtain ⟨L, hL⟩ : ∃ L, s.gpr .r6 = L := ⟨_, rfl⟩
   obtain ⟨t, htk⟩ : ∃ t, key.length = t := ⟨_, rfl⟩
@@ -226,7 +226,7 @@ theorem fillCall_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' :
   let tgt : Nat → BitVec 32 := fun j => L + BitVec.ofNat 32 (t - 1 + j)
   let I : Nat → Mem → Prop := fun j m =>
     Frame [⟨State.addr L, 128⟩] s.mem m ∧ BytesPrefix m (State.addr L) (fill key j) (t + j)
-  refine WP.mono_syms (piCall_ok s₁ (hT.run run₁ k₁) r1₁ r4₁ r5₁ (n := 128 - t) (by omega_arith) tgt
+  refine WP.seq (WP.mono_syms (piCall_ok s₁ (hT.run run₁ k₁) r1₁ r4₁ r5₁ (n := 128 - t) (by omega_arith) tgt
     (by rw [r0₁]; show _ = L + BitVec.ofNat 32 (t - 1 + 0)
         rw [Nat.add_zero, BitVec.sub_eq_add_neg, BitVec.add_assoc, ← BitVec.sub_eq_add_neg,
           counter_sub _ ht])
@@ -238,7 +238,7 @@ theorem fillCall_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' :
     (by show InRegions _ (State.addr (L + BitVec.ofNat 32 (t - 1 + 0))) 1
         rw [at_ _ (by omega_arith)]; exact rd₁ _ (by omega_arith))
     I ⟨by rw [k₁.mem]; exact Frame.refl _ _, by rw [k₁.mem, Nat.add_zero]; exact initialPrefix⟩
-    (fun j hj m ⟨F, P⟩ => ?_)) fun s' ⟨_, ⟨F, P⟩, k⟩ sy => ?_
+    (fun j hj m ⟨F, P⟩ => ?_)) fun s₂ ⟨_, ⟨F, P⟩, k⟩ sy => ?_)
   · have hq : tgt (j + 1) = L + BitVec.ofNat 32 (t + j) := by
       show L + BitVec.ofNat 32 (t - 1 + (j + 1)) = _; rw [show t - 1 + (j + 1) = t + j by omega_arith]
     have hd : tgt (j + 1) + (L - (L + BitVec.ofNat 32 t)) = L + BitVec.ofNat 32 j := fill_operand L t j ht
@@ -255,17 +255,24 @@ theorem fillCall_ok (s : State) (key : List Byte) (ht : 1 ≤ key.length) (ht' :
       have h := P.extend (show t + j < 128 by omega_arith) (Spec.Rc2.pi (opB true
         ((fill key j).getD (t + j - 1) 0) ((fill key j).getD j 0)))
       simpa only [fillStep, htk, Nat.add_sub_cancel_left, Nat.add_assoc, opB, ite_true] using h
-  · refine ⟨⟨fun r hr => ?_, by rw [k.rd, k₁.rd], by rw [k.wr, k₁.wr], ?_, ?_⟩, ?_⟩
-    · have h1 : r ∉ piCallRegs := fun h => hr (by
+  · obtain ⟨s', run', r7', r6', k'⟩ := fillRestore_ok s₂
+    refine WP.of_runBlock ⟨s', run', ⟨fun r hr => ?_, by rw [k'.rd, k.rd, k₁.rd], by rw [k'.wr, k.wr, k₁.wr],
+      ?_, ?_⟩, ?_⟩
+    · by_cases e7 : r = .r7
+      · rw [e7, r7', k.reg .r6 (by decide), r6₁]
+      by_cases e6 : r = .r6
+      · rw [e6, r6', k.reg .r5 (by decide), r5₁, hL, BitVec.add_sub_cancel]
+      have h0 : r ∉ [Reg.r7, .r6] := by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨e7, e6⟩
+      have h1 : r ∉ piCallRegs := fun h => hr (by
         simp only [piCallRegs, List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with h | h | h | h | h | h | h | h <;> subst r <;> decide)
-      have h2 : r ∉ [Reg.r0, .r4, .r1, .r5] := fun h => hr (by
+        rcases h with h | h | h | h | h | h | h | h <;> subst r <;> first | decide | exact absurd rfl e7)
+      have h2 : r ∉ [Reg.r0, .r4, .r1, .r5, .r6] := fun h => hr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-        rcases h with h | h | h | h <;> subst r <;> decide)
-      rw [k.reg r h1, k₁.reg r h2]
-    · rw [hL]; exact F
-    · rw [sy, runBlock_syms run₁]
-    · rw [show t + (128 - t) = 128 by omega_arith] at P; exact P
+        rcases h with h | h | h | h | h <;> subst r <;> first | decide | exact absurd rfl e6)
+      rw [k'.reg r h0, k.reg r h1, k₁.reg r h2]
+    · rw [hL, k'.mem]; exact F
+    · rw [runBlock_syms run', sy, runBlock_syms run₁]
+    · rw [k'.mem]; rw [show t + (128 - t) = 128 by omega_arith] at P; exact P
 
 end VG.Proof.Rc2.Arm
 
@@ -480,7 +487,7 @@ theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits
   refine WP.mono_syms (maskCode_ok s bits hb hb' input) fun s₂ ⟨mask₂, k₂⟩ sy₂ => ?_
   apply WP.seq
   rw [WP.block_append_iff, WP.block_append_iff]
-  obtain ⟨s₃, run₃, r7₃, r0₃, k₃⟩ := reduceSetup_ok s₂
+  obtain ⟨s₃, run₃, _, r0₃, k₃⟩ := reduceSetup_ok s₂
   have t8eq : (s₂.gpr .r7 + 7#32) >>> 3 = BitVec.ofNat 32 t8 := by
     rw [k₂.reg .r7 (by decide), input, ← ht8]
     apply BitVec.eq_of_toNat_eq
@@ -592,10 +599,10 @@ theorem expandReduce_ok (s : State) (l : KeyBytes) (bits : Nat) (hb : 1 ≤ bits
       apply WP.seq
       obtain ⟨s₈, run₈, r4₈, r1₈, r5₈, k₈⟩ := descendArgs_ok s₇
       refine WP.of_runBlock ⟨s₈, run₈, ?_⟩
-      have r7₇ : s₇.gpr .r7 = BitVec.ofNat 32 t8 := by
-        rw [k₇.reg .r7 (by decide), k₆.reg .r7 (by decide), k₅.reg .r7 (by decide), k₄.reg .r7 (by decide),
-          r7₃, t8eq]
-      rw [r7₇] at r4₈
+      have t8₇ : s₇.gpr .r6 + 128 - s₇.gpr .r0 = BitVec.ofNat 32 t8 := by
+        rw [k₇.reg .r6 (by decide), k₇.reg .r0 (by decide), r6₆, a₆, add_sub_add]
+        exact (Offset.ofNat_sub_ofNat (by omega_arith)).trans (by rw [Nat.sub_sub_self (by omega_arith)])
+      rw [t8₇] at r4₈
       rw [k₇.reg .r6 (by decide), r6₆] at r5₈
       have rd₈ : s₈.rd = s.rd := by rw [k₈.rd, k₇.rd, rd₆]
       have wr₈ : s₈.wr = s.wr := by rw [k₈.wr, k₇.wr, wr₆]
