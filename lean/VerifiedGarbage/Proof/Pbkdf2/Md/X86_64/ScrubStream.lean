@@ -181,6 +181,38 @@ theorem initFn_spSafe (v : MdHash) (lv : VecLevel) :
   simp only [Impl.Pbkdf2.Md.X86_64.initEntry, Code.iteCold, Code.all, h₁, h₂, Bool.and_true]
   rfl
 
+/-- The stack of code that meets `scrubSideG`, and that it calls nothing
+indirectly, followed by its cleanup. -/
+theorem side_depth {c : Prog isa} {n rb rb' : Nat} {lv : VecLevel}
+    (h : scrubSideG c n rb lv true (wipeKs (chunksA n)) (chunksA n) (gsAll (wipeKs (chunksA n))) [] = true) :
+    (scrubAll lv rb' n c).x86_64Depth ≤ n ∧ UpperLock.inames (scrubAll lv rb' n c) = [] := by
+  simp only [scrubSideG, Bool.and_eq_true, Nat.ble_eq, depthK_eq] at h
+  obtain ⟨h₁, h₂⟩ := scrubKs_depth (lm := loopMin) (v := lv) (rb := rb') (ks := wipeKs (chunksA n)) h.1.1.1.1.1.1.1.1
+  refine ⟨h₁, h₂.trans (List.eq_nil_iff_forall_not_mem.mpr fun f hf => ?_)⟩
+  have := List.all_eq_true.mp (of_sidesB (ts := []) h.2).2.2 f hf
+  simp [tableFns] at this
+
+theorem initFn_depth {v : MdHash} {lv : VecLevel} {rb : Nat} (hn : 16 + initFrame v.H ≤ 24 + anyFrame v.H)
+    (h₁ : scrubSideG v.shortPlain.code (16 + initFrame v.H) rb lv true
+      (wipeKs (chunksA (16 + initFrame v.H))) (chunksA (16 + initFrame v.H))
+      (gsAll (wipeKs (chunksA (16 + initFrame v.H)))) [] = true)
+    (h₂ : scrubSideG v.anyPlain.code (24 + anyFrame v.H) rb lv true
+      (wipeKs (chunksA (24 + anyFrame v.H))) (chunksA (24 + anyFrame v.H))
+      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true) :
+    (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H).x86_64Depth ≤ 24 + anyFrame v.H ∧
+      UpperLock.inames (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H) = [] := by
+  obtain ⟨d₁, i₁⟩ := side_depth (rb' := 0) h₁
+  obtain ⟨d₂, i₂⟩ := side_depth (rb' := 0) h₂
+  show (Impl.Pbkdf2.Md.X86_64.initEntry _ (scrubAll lv 0 (16 + initFrame v.H) v.shortPlain.code)
+    (scrubAll lv 0 (24 + anyFrame v.H) v.anyPlain.code)).x86_64Depth ≤ _ ∧
+    UpperLock.inames (Impl.Pbkdf2.Md.X86_64.initEntry _ (scrubAll lv 0 (16 + initFrame v.H) v.shortPlain.code)
+      (scrubAll lv 0 (24 + anyFrame v.H) v.anyPlain.code)) = _
+  generalize scrubAll lv 0 (16 + initFrame v.H) v.shortPlain.code = a at d₁ i₁ ⊢
+  generalize scrubAll lv 0 (24 + anyFrame v.H) v.anyPlain.code = b at d₂ i₂ ⊢
+  simp only [Impl.Pbkdf2.Md.X86_64.initEntry, Code.iteCold, Code.x86_64Depth, UpperLock.inames, i₁, i₂,
+    List.append_nil, Nat.max_le]
+  exact ⟨⟨Nat.zero_le _, ⟨⟨Nat.zero_le _, Nat.zero_le _⟩, d₂⟩, Nat.le_trans d₁ hn⟩, trivial⟩
+
 /-- An implementation of HMAC's `init` for a key of any length, of instance
 `I` (`vg_hmac_<hash>_init`): its code as emitted, cleanup included, and the
 theorem about that code, which its registration binds. -/
@@ -212,9 +244,6 @@ def MdHash.initSel (v : MdHash) (lv : VecLevel) (extra : List String) (hS : v.I.
     (h₂ : scrubSideG v.anyPlain.code (24 + anyFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
       (wipeKs (chunksA (24 + anyFrame v.H))) (chunksA (24 + anyFrame v.H))
       (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) [] = true)
-    (hd : (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H).x86_64Depth ≤ 24 + anyFrame v.H := by
-      lit_decide)
-    (hi : UpperLock.inames (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H) = [] := by lit_decide)
     (hsat : ∃ s, ((Spec.Hmac.initSig v.I.S).contract abi (post := Spec.Hmac.initPost v.I.S abi.ptrBits)
       (writeArgs := true) (stack := 24 + anyFrame v.H + 16)).pre s := by
       exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
@@ -229,23 +258,21 @@ def MdHash.initSel (v : MdHash) (lv : VecLevel) (extra : List String) (hS : v.I.
     have h := initFn_scrubbed v lv hS hn h₁ h₂
     have hp := hmacInitAnyOut v.I v.reprLocal hS (24 + anyFrame v.H)
     unfold Spec.Hmac.Instance.initAnyKeyContract Spec.Hmac.initAnyKeyContract at h hp
+    obtain ⟨hd, hi⟩ := initFn_depth hn h₁ h₂
     exact framed_scrubbed FrameAbi.plain h hi (Nat.le_of_ble_eq_true rfl)
       (SpSafe.of_all (initFn_spSafe v lv)) hd hp hsat h64
   spSafe := Scrub.framed_spSafe (initFn_spSafe v lv)
 
 /-- What `MdHash.initSel` needs of the code of both branches: their cleanups'
-side conditions, the stack it uses and that it calls nothing indirectly. One
-Boolean, so that the kernel evaluates the code once for all of it, and once for
+side conditions. One Boolean, so that the kernel evaluates the code once for all of it, and once for
 the hash functions of a family whose `initSides` are in one declaration. -/
 noncomputable def MdHash.initSides (v : MdHash) (lv : VecLevel) : Bool :=
-  (scrubSideG v.shortPlain.code (16 + initFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
+  scrubSideG v.shortPlain.code (16 + initFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
       (wipeKs (chunksA (16 + initFrame v.H))) (chunksA (16 + initFrame v.H))
       (gsAll (wipeKs (chunksA (16 + initFrame v.H)))) [] &&
     scrubSideG v.anyPlain.code (24 + anyFrame v.H) ((Spec.Hmac.initSig v.I.S).retBits 64) lv true
       (wipeKs (chunksA (24 + anyFrame v.H))) (chunksA (24 + anyFrame v.H))
-      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) []) &&
-  (Nat.ble (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H).x86_64Depth (24 + anyFrame v.H) &&
-    (UpperLock.inames (Impl.Pbkdf2.Md.X86_64.Fn.hmacInit.body lv v.I.S.H.blockSize v.H)).isEmpty)
+      (gsAll (wipeKs (chunksA (24 + anyFrame v.H)))) []
 
 /-- `MdHash.initSel` from `initSides`. -/
 def MdHash.initSelB (v : MdHash) (lv : VecLevel) (extra : List String) (hS : v.I.S.stateBytes < 2 ^ 64)
@@ -254,9 +281,7 @@ def MdHash.initSelB (v : MdHash) (lv : VecLevel) (extra : List String) (hS : v.I
       (writeArgs := true) (stack := 24 + anyFrame v.H + 16)).pre s := by
       exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
     (h64 : 24 + anyFrame v.H + 24 ≤ 2 ^ 64 := by decide) : InitImpl v.I :=
-  have h' := (Bool.and_eq_true _ _).mp h
-  have hs := (Bool.and_eq_true _ _).mp h'.1
-  have hc := (Bool.and_eq_true _ _).mp h'.2
-  v.initSel lv extra hS hn hs.1 hs.2 (Nat.le_of_ble_eq_true hc.1) (List.isEmpty_iff.mp hc.2) hsat h64
+  have hs := (Bool.and_eq_true _ _).mp h
+  v.initSel lv extra hS hn hs.1 hs.2 hsat h64
 
 end VG.Proof.Pbkdf2.Md.X86_64

@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Sha3.Spec
 public import VerifiedGarbage.Impl.Sha3.X86_64.Zmm
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Sha3.Lanes
+public import VerifiedGarbage.Proof.Sha3.Forms
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.Steps
@@ -48,6 +49,7 @@ namespace VG.Proof.Sha3.Zmm
 
 open VG.Spec.Sha3 (Lane)
 open VG.Impl.Sha3 (rhoOff piSrc)
+open VG.Proof.Sha3.Forms
 
 abbrev KState := Spec.Sha3.State
 
@@ -86,78 +88,87 @@ theorem rotateLeft_ones (k : Nat) :
 
 /-! ## XORs of rotated lanes -/
 
-/-- Lane `n / 64` of `A`, rotated left by `n % 64`. -/
-def term (A : KState) (n : Nat) : Lane := (A[n / 64]!).rotateLeft (n % 64)
-
 theorem xz (x : Lane) : x ^^^ 0 = x := BitVec.xor_zero
 
-/-- The XOR of the terms of `l`. -/
-def linD (A : KState) : List Nat → Lane
-  | [] => 0
-  | n :: l => term A n ^^^ linD A l
+/-- The word whose bits below `n` are those `f` gives. -/
+def ofBits (f : Nat → Bool) : Nat → Lane
+  | 0 => 0
+  | n + 1 => (bif f n then BitVec.twoPow 64 n else 0) ^^^ ofBits f n
 
-/-- `l` with `n` added, or removed if it is there; in order if `l` is. -/
-def xins (n : Nat) : List Nat → List Nat
-  | [] => [n]
-  | m :: l => if n < m then n :: m :: l else if n = m then l else m :: xins n l
+theorem ofBits_bit (f : Nat → Bool) {n j : Nat} (hj : j < 64) :
+    (ofBits f n).getLsbD j = (decide (j < n) && f j) := by
+  induction n with
+  | zero => simp [ofBits]
+  | succ n ih =>
+    rw [ofBits, BitVec.getLsbD_xor, ih]
+    by_cases e : j = n
+    · subst e
+      cases h : f j <;> simp [hj]
+    · have h1 : (j < n + 1) = (j < n) := propext ⟨fun h => Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h) e, Nat.lt_succ_of_lt⟩
+      have h2 : decide (n = j) = false := decide_eq_false (Ne.symm e)
+      cases h : f n
+      · simp [h1]
+      · simp only [h1, Bool.cond_true, BitVec.getLsbD_twoPow, h2, Bool.and_false, Bool.false_bne]
 
-theorem linD_xins (A : KState) (n : Nat) (l : List Nat) : linD A (xins n l) = term A n ^^^ linD A l := by
-  induction l with
-  | nil => rfl
-  | cons m l ih =>
-    simp only [xins]
-    split
-    · rfl
-    · split
-      · rename_i h; subst h
-        simp only [linD, ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
-      · simp only [linD, ih]
-        rw [← BitVec.xor_assoc, BitVec.xor_comm (term A m), BitVec.xor_assoc]
+/-- The XOR of the rotated lanes whose bits `m` has. -/
+def linD (A : KState) (m : Nat) : Lane := ofBits (linBit (fun i => A[i]!) m) 64
+
+theorem linD_bit (A : KState) (m : Nat) {j : Nat} (hj : j < 64) :
+    (linD A m).getLsbD j = linBit (fun i => A[i]!) m j := by
+  rw [linD, ofBits_bit _ hj, decide_eq_true hj, Bool.true_and]
+
+theorem linD_zero (A : KState) : linD A 0 = 0 := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [linD_bit A 0 hj, linBit, xsum_false fun i _ => xsum_false fun s _ => by rw [Nat.zero_testBit]; rfl]
+  exact BitVec.getLsbD_zero.symm
+
+theorem linD_atom (A : KState) (i : Nat) : linD A (atom i) = A[i]! := by
+  by_cases hi : i < 25
+  · apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [linD_bit A _ hj, linBit_atom _ hi hj]
+  · have e : A[i]! = 0 := getElem!_neg A i hi
+    rw [e, ← linD_zero A]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [linD_bit A _ hj, linD_bit A _ hj]
+    refine xsum_congr fun k hk => xsum_congr fun s _ => ?_
+    rw [atom, Nat.testBit_two_pow, decide_eq_false (by omega_using [hi, hk]), Nat.zero_testBit]
 
 /-- The XOR of two XORs. -/
-def xorL (a b : List Nat) : List Nat := a.foldr xins b
+def xorL (a b : Nat) : Nat := Nat.xor a b
 
-theorem linD_xorL (A : KState) (a b : List Nat) : linD A (xorL a b) = linD A a ^^^ linD A b := by
-  induction a with
-  | nil => simp [xorL, linD]
-  | cons n a ih =>
-    simp only [xorL, List.foldr_cons] at *
-    rw [linD_xins, ih, linD, BitVec.xor_assoc]
-
-/-- Term `n` rotated left by `k`. -/
-def rotCode (k n : Nat) : Nat := n / 64 * 64 + (n % 64 + k) % 64
-
-theorem term_rotCode (A : KState) (k n : Nat) : term A (rotCode k n) = (term A n).rotateLeft k := by
-  have h1 : rotCode k n / 64 = n / 64 := by simp only [rotCode]; omega_using []
-  have h2 : rotCode k n % 64 = (n % 64 + k) % 64 := by simp only [rotCode]; omega_using []
-  rw [term, term, h1, h2, rotateLeft_rotateLeft]
+theorem linD_xorL (A : KState) (a b : Nat) : linD A (xorL a b) = linD A a ^^^ linD A b := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [BitVec.getLsbD_xor, linD_bit A _ hj, linD_bit A _ hj, linD_bit A _ hj]
+  exact linBit_xor _ a b j
 
 /-- An XOR rotated left by `k`. -/
-def rotL (k : Nat) (l : List Nat) : List Nat := l.foldr (fun n acc => xins (rotCode k n) acc) []
+def rotL (k m : Nat) : Nat := Forms.rotl (k % 64) m
 
-theorem linD_rotL (A : KState) (k : Nat) (l : List Nat) : linD A (rotL k l) = (linD A l).rotateLeft k := by
-  induction l with
-  | nil => exact (rotateLeft_zero' k).symm
-  | cons n l ih =>
-    simp only [rotL, List.foldr_cons] at *
-    rw [linD_xins, ih, term_rotCode, linD, rotateLeft_xor]
+theorem linD_rotL (A : KState) (k m : Nat) : linD A (rotL k m) = (linD A m).rotateLeft k := by
+  have hk := Nat.mod_lt k (show 64 > 0 by decide)
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [linD_bit A _ hj, rotL, linBit_rotl _ hk _ hj, BitVec.getLsbD_rotateLeft]
+  split
+  · rw [show (j + 64 - k % 64) % 64 = 64 - k % 64 + j by omega_using [‹j < _›, hk], linD_bit A _ (by omega_using [‹j < _›, hk])]
+  · rw [show (j + 64 - k % 64) % 64 = j - k % 64 by omega_using [‹¬ j < _›, hk, hj], linD_bit A _ (by omega_using [hj]),
+      decide_eq_true hj, Bool.true_and]
 
 /-! ## Terms -/
 
 /-- An XOR of rotated input lanes (`lin`), of `¬b ∧ c` for such XORs `b` and
 `c` (`ands`), and of the round constant if `rc`. -/
 structure Val where
-  lin : List Nat
-  ands : List (List Nat × List Nat)
+  lin : Nat
+  ands : List (Nat × Nat)
   rc : Bool
   deriving DecidableEq
 
 /-- The XOR of the `¬b ∧ c` of `l`. -/
-def andsD (A : KState) : List (List Nat × List Nat) → Lane
+def andsD (A : KState) : List (Nat × Nat) → Lane
   | [] => 0
   | p :: l => ((linD A p.1 ^^^ 0xffffffffffffffff) &&& linD A p.2) ^^^ andsD A l
 
-theorem andsD_append (A : KState) (a b : List (List Nat × List Nat)) :
+theorem andsD_append (A : KState) (a b : List (Nat × Nat)) :
     andsD A (a ++ b) = andsD A a ^^^ andsD A b := by
   induction a with
   | nil => simp [andsD]
@@ -183,7 +194,7 @@ theorem Val.den_xor (A : KState) (rcw : Lane) (v w : Val) :
 def Val.rot (k : Nat) (v : Val) : Val :=
   ⟨rotL k v.lin, v.ands.map (fun p => (rotL k p.1, rotL k p.2)), false⟩
 
-theorem andsD_rot (A : KState) (k : Nat) (l : List (List Nat × List Nat)) :
+theorem andsD_rot (A : KState) (k : Nat) (l : List (Nat × Nat)) :
     andsD A (l.map (fun p => (rotL k p.1, rotL k p.2))) = (andsD A l).rotateLeft k := by
   induction l with
   | nil => exact (rotateLeft_zero' k).symm
@@ -214,24 +225,21 @@ theorem Val.den_chi (A : KState) (rcw : Lane) {x y z v : Val} (h : Val.chi x y z
 /-! ## A round's output as terms -/
 
 /-- The XOR of the five lanes of column `x`. -/
-def colL (x : Nat) : List Nat := xorL [64 * x, 64 * (x + 5), 64 * (x + 10), 64 * (x + 15), 64 * (x + 20)] []
+def colL (x : Nat) : Nat :=
+  xorL (atom x) (xorL (atom (x + 5)) (xorL (atom (x + 10)) (xorL (atom (x + 15)) (atom (x + 20)))))
 
 /-- `D[x]`. -/
-def dL (x : Nat) : List Nat := xorL (rotL 1 (colL ((x + 1) % 5))) (colL ((x + 4) % 5))
+def dL (x : Nat) : Nat := xorL (rotL 1 (colL ((x + 1) % 5))) (colL ((x + 4) % 5))
 
 /-- `B[x, y]`. -/
-def bL (x y : Nat) : List Nat := rotL (rhoOff (piSrc x y)) (xorL [64 * piSrc x y] (dL ((x + 3 * y) % 5)))
+def bL (x y : Nat) : Nat := rotL (rhoOff (piSrc x y)) (xorL (atom (piSrc x y)) (dL ((x + 3 * y) % 5)))
 
 /-- Lane `(x, y)` of the round's output. -/
 def spec (x y : Nat) : Val :=
   ⟨bL x y, [(bL ((x + 1) % 5) y, bL ((x + 2) % 5) y)], x = 0 ∧ y = 0⟩
 
-theorem term_lane (A : KState) (i : Nat) : term A (64 * i) = A[i]! := by
-  simp only [term, show 64 * i / 64 = i by omega_using [], show 64 * i % 64 = 0 by omega_using []]
-  exact Proof.Sha3.rotateLeft_zero _
-
 theorem linD_colL (A : KState) (x : Nat) : linD A (colL x) = Proof.Sha3.C A x := by
-  simp only [colL, linD_xorL, linD, term_lane, Proof.Sha3.C, xz]
+  simp only [colL, linD_xorL, linD_atom, Proof.Sha3.C]
   ac_rfl
 
 theorem rotateRight_63 (v : Lane) : v.rotateRight 63 = v.rotateLeft 1 :=
@@ -243,7 +251,7 @@ theorem linD_dL (A : KState) (x : Nat) : linD A (dL x) = Proof.Sha3.D A x := by
 theorem linD_bL (A : KState) {x y : Nat} (hx : x < 5) (hy : y < 5) :
     linD A (bL x y) = Proof.Sha3.B A x y := by
   have hp : piSrc x y < 25 := by simp only [piSrc]; omega_using [hx, hy]
-  simp only [bL, linD_rotL, linD_xorL, linD, term_lane, linD_dL, xz, Proof.Sha3.B,
+  simp only [bL, linD_rotL, linD_xorL, linD_atom, linD_dL, Proof.Sha3.B,
     Proof.Sha3.rotl_eq _ (Proof.Sha3.rhoOff_lt _ hp)]
 
 theorem spec_den (A : KState) (rcw : Lane) {x y : Nat} (hx : x < 5) (hy : y < 5) :
@@ -276,6 +284,7 @@ namespace VG.Proof.Sha3.X86_64.Zmm
 open VG VG.X86_64 VG.Impl.Sha3.X86_64.Zmm
 open VG.Proof.Sha3.Zmm (KState Val)
 open VG.Spec.Sha3 (Lane)
+open VG.Proof.Sha3.Forms (atom)
 
 /-! ## `vpternlogq` -/
 
@@ -563,7 +572,7 @@ def AL.rotBy (c : AL) (x : AL) : AL :=
   | _ => .junk
 
 /-- The round constant of the round, and zeros. -/
-def rcLanes : List AL := lanes fun j => if j = 0 then .val ⟨[], [], true⟩ else .cst 0
+def rcLanes : List AL := lanes fun j => if j = 0 then .val ⟨0, [], true⟩ else .cst 0
 
 /-- An instruction of round `k` of a block, on the terms `a`: `none` if it
 writes a register beyond the sixteen, loads a constant beyond the table, or
@@ -749,8 +758,8 @@ theorem rc_lane {o : Nat} (h0 : tbl.getD o 0 = rcw) (h1 : tbl.getD (o + 1) 0 = 0
   rw [rcLanes, lanes_get _ hj]
   rcases (by omega_using [hj] : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · show qword (tbl.getD (o + 1) 0 ++ tbl.getD (o + 0) 0) 0 = (0 ^^^ 0 ^^^ rcw : Lane)
-    rw [qword_app0', Nat.add_zero, h0, zx, zx]
+  · show qword (tbl.getD (o + 1) 0 ++ tbl.getD (o + 0) 0) 0 = (Proof.Sha3.Zmm.linD A 0 ^^^ 0 ^^^ rcw : Lane)
+    rw [qword_app0', Nat.add_zero, h0, Proof.Sha3.Zmm.linD_zero, zx, zx]
   · show qword (tbl.getD (o + 1) 0 ++ tbl.getD (o + 0) 0) 1 = BitVec.ofNat 64 0; rw [qword_app1', h1]; rfl
   · show qword (tbl.getD (o + 3) 0 ++ tbl.getD (o + 2) 0) 0 = BitVec.ofNat 64 0; rw [qword_app0', h2]; rfl
   · show qword (tbl.getD (o + 3) 0 ++ tbl.getD (o + 2) 0) 1 = BitVec.ofNat 64 0; rw [qword_app1', h3]; rfl
@@ -811,6 +820,7 @@ namespace VG.Proof.Sha3.X86_64.Zmm
 open VG VG.X86_64 VG.Impl.Sha3.X86_64.Zmm
 open VG.Proof.Sha3.Zmm (KState Val spec)
 open VG.Spec.Sha3 (Lane)
+open VG.Proof.Sha3.Forms (atom)
 
 /-- Where round `k` of a block finds lane `i` of its input: quadword `j` of
 `zmm r` for `(layout k)[i] = (r, j)`. The first round's is the rows, row `y`
@@ -845,7 +855,7 @@ elsewhere. -/
 def initAS (L : List (Nat × Nat)) : AS :=
   (List.range 16).map fun r => lanes fun j =>
     match atLane L r j with
-    | some i => .val ⟨[64 * i], [], false⟩
+    | some i => .val ⟨atom i, [], false⟩
     | none =>
       match pinned.find? (·.1 = r) with
       | some (_, c) => .cst (tbl.getD (cAt c + j) 0).toNat
@@ -884,7 +894,7 @@ structure Holds (L : List (Nat × Nat)) (A : KState) (s : State) : Prop where
 /-- What `initAS` gives quadword `j` of `zmm r`. -/
 def initF (L : List (Nat × Nat)) (r j : Nat) : AL :=
   match atLane L r j with
-  | some i => .val ⟨[64 * i], [], false⟩
+  | some i => .val ⟨atom i, [], false⟩
   | none =>
     match pinned.find? (·.1 = r) with
     | some (_, c) => .cst (tbl.getD (cAt c + j) 0).toNat
@@ -912,7 +922,7 @@ theorem models_init {L : List (Nat × Nat)} {A : KState} {rcw : Lane} {s : State
     simp only [List.mem_range] at hm
     have := hH.lanes i hm
     rw [hp] at this
-    simp only [AL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
+    simp only [AL.Den, Val.den, Proof.Sha3.Zmm.linD_atom, Proof.Sha3.Zmm.andsD,
       Bool.cond_false, Proof.Sha3.Zmm.xz]
     exact this
   · split
