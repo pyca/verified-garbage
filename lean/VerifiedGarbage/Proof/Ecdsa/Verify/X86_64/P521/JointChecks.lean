@@ -93,7 +93,7 @@ theorem joint_mul_checks : JointMulChecks p521v publicJoint :=
     joint_infinity_ct,joint_counter_ct,fastGenerator16_checks,fastPeer_checks⟩
 
 theorem joint_doubler (hc : CfgOk p521v) (hC : Weierstrass.Law p521v.C) :
-    JointDoubler publicJoint p521v.C 16384 (Joint.jacDouble publicJoint.K) :=
+    JointDoubler publicJoint p521v.C 24576 (Joint.jacDouble publicJoint.K) :=
   jacDouble_doubler joint_add_layout (Weierstrass.unitMod_pow_two hc.p_odd _) hC hc.am3
     jointDouble_ct joint_cached_checks.copy
 

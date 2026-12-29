@@ -2,32 +2,27 @@ module
 
 public import VerifiedGarbage.Impl.Ed25519.X86_64.CombTable
 public import VerifiedGarbage.Impl.Ed25519.X86_64.Point64
+public import VerifiedGarbage.Impl.Ed25519.X86_64.FieldMemory
 
 /-!
 # Ed25519: base-point multiplication with a comb
 
-The scalar's 52 chunks `n_i` of five bits (from the bits at byte 768 of the
-scratch, one per byte; chunk 51 is bit 255 alone) give
-`[s]B = Σ n_i [32^i]B = Σ d_i [32^i]B + [32 G + G]B` for the digits
-`d_i = n_i - 16`, from `-16` to `15`, and `G = 16 Σ_{j < 26} 1024^j`.
-Table `j` holds `[k]([1024^j]B)` for `k ≤ 16`, so, from `[G']B`, for
-`G' = 33 G / 32` modulo the group's order, the odd digits `d_{2j+1}` are added
-first, one from each table, as the entry `|d|` or its negation; five doublings
-multiply their sum by 32, which makes `[G']B` into `[33 G]B`; then the even
-digits `d_{2j}` are added from the same tables. The top digit, `d_51`, is
-bit 255 minus 16, so the comb starts at `[G' + d_51 1024^25]B`, one of two
-constants (`combStart`) chosen in constant time, and its step (`rbx = 25`)
-adds nothing. That is 51 additions of affine cached points and five
-doublings, which are calls of `vg_ed25519_r64_add_affine_ext` and
-`vg_ed25519_r64_double_ext` (`Point64.calls`).
+The signed comb of `Impl/Ed25519/HCombTable.lean`: 13 combs of 5 teeth, 4 bits
+apart, which read the scalar's bits `b_p` (`p < 260`, those from 256 on zero; at
+byte 768 of the scratch, one per byte) as the signs `2 b_p - 1`. The accumulated
+point starts at `combStart`; each round `j`, from 3 down to 0, doubles it and adds
+for each comb `k < 13` the entry that the bits `20 k + j + 4 i`, `i < 5`, choose
+(their chunk). That is 52 additions of affine cached points and four doublings,
+which are calls of `vg_ed25519_r64_add_affine_ext` and `vg_ed25519_r64_double_ext`
+(`Point64.calls`).
 
-The digit is secret: the tables are in the static `combSym` (`combWords`),
-and the entry of table `j` for the digit's magnitude is selected in constant
-time, every entry of the table loaded, 16 bytes at a time, at an address that
-depends only on `j`, and kept (`pand`, `por`) under a mask that is all ones
-exactly for the magnitude (in both quadwords of `xmm15`); a zero magnitude
-selects zeros, which become the identity's `[1, 1, 0]`. The entry is negated,
-or not, with the mask of the digit's sign (at byte 1152) by exchanging `Y - X`
+The chunk is secret: the tables are in the static `combSym` (`combWords`),
+and the entry of table `k` that the chunk's magnitude counts (one more than its
+index) is selected in constant time, every entry of the table loaded, 16 bytes
+at a time, at an address that depends only on `k`, and kept (`pand`, `por`)
+under a mask that is all ones exactly for the magnitude (in both quadwords of
+`xmm15`). The entry is negated for a chunk whose top bit is clear,
+with the mask of that sign (at byte 1152), by exchanging `Y - X`
 and `Y + X` and choosing between `2dT` and its negation. The entries are
 affine (`Z = 1`), so an addition multiplies by `2Z = 2` with an addition
 (`pointAddAffineOps`). The loop's counter `rbx`, the bit index `rcx` and the
@@ -48,22 +43,20 @@ def combSignMask : Nat := 1152
 def combBit (dst : Reg) (i : Nat) : Instr :=
   .movzx8 dst { base := .rdi, index := some .rcx, disp := 768 + i }
 
-/-- `rax` = the chunk `b₀ + 2b₁ + 4b₂ + 8b₃ + 16b₄` of the bits at index `rcx`, by Horner's
-rule. -/
+/-- `rax`, the chunk's top bit, becomes the chunk `b₀ + 2b₁ + 4b₂ + 8b₃ + 16b₄` of the bits
+at indices `rcx + 4 i`, by Horner's rule. -/
 def combDigit : List Instr :=
-  [combBit .rax 4, .alu .add .rax (.reg .rax), combBit .rdx 3, .alu .add .rax (.reg .rdx),
-    .alu .add .rax (.reg .rax), combBit .rdx 2, .alu .add .rax (.reg .rdx),
-    .alu .add .rax (.reg .rax), combBit .rdx 1, .alu .add .rax (.reg .rdx),
+  [.alu .add .rax (.reg .rax), combBit .rdx 12, .alu .add .rax (.reg .rdx),
+    .alu .add .rax (.reg .rax), combBit .rdx 8, .alu .add .rax (.reg .rdx),
+    .alu .add .rax (.reg .rax), combBit .rdx 4, .alu .add .rax (.reg .rdx),
     .alu .add .rax (.reg .rax), combBit .rdx 0, .alu .add .rax (.reg .rdx)]
 
-/-- `rax` = the top chunk, bit 255 alone, at index `rcx`. -/
-def combDigitTop : List Instr := [combBit .rax 0]
-
-/-- From the chunk `n` in `rax`: the sign's mask (all ones if `n < 16`, from the borrow of
-`n - 16`) to byte `combSignMask`, and `|n - 16|` into `rax`. -/
+/-- From the chunk `n` in `rax`: the mask of its sign (all ones if `n < 16`, from the borrow of
+`n - 16`) to byte `combSignMask`, and one more than its entry's index, `16 - n` if `n < 16`
+and `n - 15` if not, into `rax`. -/
 def combSign : List Instr :=
   [.alu .sub .rax (.imm 16), .alu .sbb .rdx (.reg .rdx), .store (sc combSignMask) .rdx,
-    .alu .xor .rax (.reg .rdx), .alu .sub .rax (.reg .rdx)]
+    .alu .xor .rax (.reg .rdx), .alu .add .rax (.imm 1)]
 
 /-! ## The selection, from the tables in the static `combSym` -/
 
@@ -93,21 +86,14 @@ def combSelSetup : List Instr :=
     .leaSym .rdx combSym, .alu .add .rdx (.reg .rax)]
 
 /-- The entry of the table at `rdx` for the magnitude `r8` to slots 4–6: the accumulators
-cleared, every entry kept under its mask, and stored (zero for a zero magnitude). -/
+cleared, every entry kept under its mask, and stored. -/
 def combSelPass : List Instr :=
   (List.range 6).map (fun c => .xop (.bin .pxor (combAcc c) (combAcc c))) ++
   (List.range 16).flatMap (fun m => combSelEntry (m + 1)) ++
   (List.range 6).map fun c => .movdquStore (sc (offset 4 + 16 * c)) (combAcc c)
 
-/-- For a zero magnitude `r8`, the identity's `Y - X = Y + X = 1` (the low words of slots 4
-and 5 or'd with 1), through `rax` and `rcx`. -/
-def combSelOne : List Instr :=
-  [.mov .rcx (.reg .r8), .alu .cmp .rcx (.imm 1), .alu .sbb .rcx (.reg .rcx), .alu .and .rcx (.imm 1),
-    .mov .rax (.mem (sc (offset 4))), .alu .or .rax (.reg .rcx), .store (sc (offset 4)) .rax,
-    .mov .rax (.mem (sc (offset 5))), .alu .or .rax (.reg .rcx), .store (sc (offset 5)) .rax]
-
 /-- Entry `r8` of table `rdx` (`combCached`, without its `2Z`) to slots 4–6. -/
-def combSelect : List Instr := combSelSetup ++ combSelPass ++ combSelOne
+def combSelect : List Instr := combSelSetup ++ combSelPass
 
 /-- Sixteen bytes at `d` and at `e` exchanged if the mask in both quadwords of
 `xmm15` is all ones: the `x ⊕ ((x ⊕ y) ∧ m)` of `cswap`, in `xmm0`–`xmm2`, so
@@ -151,57 +137,32 @@ and 5 and negating slot 6 under the mask in `rcx`. -/
 def combNeg : List Instr :=
   [.mov .rcx (.mem (sc combSignMask))] ++ swapFieldX (offset 4) ++ negField (offset 6)
 
-/-- `rcx` = the bit index of chunk `2 rbx + 1` (odd chunks, `rbx < 26`) or `2 (rbx - 26)`,
-and `r9` = its table, `rbx` or `rbx - 26`. -/
-def combIndex : Prog isa :=
-  .seq (.block [.mov .rcx (.reg .rbx), .alu .add .rcx (.reg .rcx), .mov .r9 (.reg .rcx),
-    .alu .add .rcx (.reg .rcx), .alu .add .rcx (.reg .rcx), .alu .add .rcx (.reg .r9),
-    .mov .r9 (.reg .rbx), .alu .cmp .rbx (.imm 26)])
-    (.ite .b (.block [.alu .add .rcx (.imm 5)])
-      (.block [.alu .sub .rcx (.imm 260), .alu .sub .r9 (.imm 26)]))
+/-- For the chunk of comb `k` whose first bit has the index `rbx = 20 k + j`, `j < 4`: `rcx = rbx`
+and `r9 = k`, as `13 rbx / 256`. The index is ready at once, since a step waits for its chunk. -/
+def combIndex : List Instr :=
+  [.mov .rcx (.reg .rbx), .mov .r9 (.reg .rbx), .alu .add .r9 (.reg .r9), .alu .add .r9 (.reg .rbx),
+    .shift .shl .r9 2, .alu .add .r9 (.reg .rbx), .shift .shr .r9 8]
 
-/-- The chunk at `rcx` into `rax`: bit 255 alone for step `rbx = 25` (chunk 51), else five
-bits. -/
+/-- The chunk of comb `r9` at `rcx` into `rax`. The top comb's top bit is above the scalar's: zero. -/
 def combChunk : Prog isa :=
-  .seq (.block [.alu .cmp .rbx (.imm 25)]) (.ite .e (.block combDigitTop) (.block combDigit))
+  .seq (.block [.alu .cmp .r9 (.imm 12)]) <|
+  .seq (.ite .e (.block [.alu32 .xor .rax (.reg .rax)]) (.block [combBit .rax 16])) (.block combDigit)
 
-/-- Five doublings with `T`, the point operations `pt`'s. -/
-def combDouble (pt : Point64.Ops) : Prog isa :=
-  .seq (pt.dbl true) (.seq (pt.dbl true) (.seq (pt.dbl true) (.seq (pt.dbl true) (pt.dbl true))))
-
-/-- The digit of step `rbx` (five bits: not the top chunk's): the entry of table `r9`
-(selected by `sel`, `combSelect` or `combSelectY`), negated for a negative digit, added by
-`pt`. -/
+/-- The chunk at `rbx`: the entry of table `r9` (selected by `sel`, `combSelect` or
+`combSelectY`), negated for a chunk whose top bit is clear, added by `pt`. -/
 def combAdd (sel : List Instr) (pt : Point64.Ops) : Prog isa :=
-  .seq combIndex <|
-  .seq (.block combDigit) <|
+  .seq (.block combIndex) <|
+  .seq combChunk <|
   .seq (.block (combSign ++ [.mov .r8 (.reg .rax), .mov .rdx (.reg .r9)] ++ sel ++ combNeg)) pt.aff
 
-/-- Step `rbx`: before the even digits, the five doublings; then the digit's addition
-(`combAdd`), but for the top chunk's (`rbx = 25`), which the start holds. The doublings and
-additions are `pt`'s. -/
+/-- A step: the addition of the chunk at `rbx` (`combAdd`), and `rbx` to the round's next comb. Past
+the last comb, at `rbx = 260 + j`, first the doubling, and `rbx` to the next round's first comb, at
+`j - 1`. The doublings and additions are `pt`'s. -/
 def combStep (sel : List Instr) (pt : Point64.Ops) : Prog isa :=
-  .seq (.block [.alu .cmp .rbx (.imm 26)]) <|
-  .seq (.ite .e (combDouble pt) (.block [])) <|
-  .seq (.block [.alu .cmp .rbx (.imm 25)]) <|
-  .seq (.ite .e (.block []) (combAdd sel pt)) <|
-  .block [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 52)]
-
-/-- `rcx` = the mask of bit 255 of the scalar (byte 1023), through `rax`. -/
-def combTopMask : List Instr := [.movzx8 .rax (sc 1023), .alu32 .xor .rcx (.reg .rcx), .alu .sub .rcx (.reg .rax)]
-
-/-- Coordinate `i` of the comb's start into slot `i`: both candidates' into slots `i` and
-`i + 1`, exchanged under the mask of bit 255 (`swapFieldX`). -/
-def combStartCoord (fld : Arith) (i : Slot) (i' : Slot) (v₀ v₁ : Spec.X25519.Fe) : List Instr :=
-  fieldCode fld [.const i v₀, .const i' v₁] ++ combTopMask ++ swapFieldX (offset i)
-
-/-- The comb's start into slots 0–3: `combStart b` for bit 255 of the scalar, `b`, a coordinate
-at a time (slot 4 is temporary). -/
-def combStartSel (fld : Arith) : List Instr :=
-  combStartCoord fld 0 1 (combStart false).X (combStart true).X ++
-  combStartCoord fld 1 2 (combStart false).Y (combStart true).Y ++
-  combStartCoord fld 2 3 (combStart false).Z (combStart true).Z ++
-  combStartCoord fld 3 4 (combStart false).T (combStart true).T
+  .seq (.block [.alu .cmp .rbx (.imm 260)]) <|
+  .seq (.ite .ae (.seq (.block [.alu .sub .rbx (.imm 261)]) (pt.dbl true)) (.block [])) <|
+  .seq (combAdd sel pt) <|
+  .block [.alu .add .rbx (.imm 20), .alu .cmp .rbx (.imm 260)]
 
 /-- `[s]B` into slots 0–3, for the scalar bits expanded into bytes 768 onward, the entries
 selected by `sel`, the doublings and additions `pt`'s: calls of `vg_ed25519_r64_double_ext` and
@@ -209,7 +170,7 @@ selected by `sel`, the doublings and additions `pt`'s: calls of `vg_ed25519_r64_
 proofs read. -/
 def combMultiply (fld : Arith) (sel : List Instr := combSelect) (pt : Point64.Ops := Point64.calls fld) :
     Prog isa :=
-  .seq (.block (combStartSel fld ++ [.alu32 .xor .rbx (.reg .rbx)]))
+  .seq (.block (constPoint fld combStart ++ [.mov32 .rbx (.imm 264)]))
     (.loop (combStep sel pt) .ne)
 
 end VG.Impl.Ed25519.X86_64

@@ -57,9 +57,9 @@ theorem fastChoice_eq {w : Nat} (hw : FastNaf.Width w) (x : BitVec 64) (k j : Na
     rw [Nat.and_one_is_mod] at hv
     omega_arith
   rcases hw with rfl | rfl
-  · have h := nafRaw_eq (x:=x) (k:=k) (j:=j) (by simpa only [FastNaf.residual,ite_false,show ¬(5=7) from by decide,FastNaf.ne_5_9] using (show x.toNat%32=FastNaf.residual 5 k j%32 from by omega_arith))
+  · have h := nafRaw_eq (x:=x) (k:=k) (j:=j) (by simpa only [FastNaf.residual,ite_false,show ¬(5=7) from by decide,FastNaf.ne_5_9,FastNaf.ne_5_8] using (show x.toNat%32=FastNaf.residual 5 k j%32 from by omega_arith))
     simp only [nafRaw,he,ite_false] at h
-    simpa only [BitVec.ofNat_eq_ofNat,BitVec.natCast_eq_ofNat,Nat.reducePow,Nat.reduceSub,ite_false,FastNaf.digit,show ¬(5=7) from by decide,FastNaf.ne_5_9] using h
+    simpa only [BitVec.ofNat_eq_ofNat,BitVec.natCast_eq_ofNat,Nat.reducePow,Nat.reduceSub,ite_false,FastNaf.digit,show ¬(5=7) from by decide,FastNaf.ne_5_9,FastNaf.ne_5_8] using h
   · have h := fastRaw7_eq (x:=x) (k:=k) (j:=j) (by simpa only [FastNaf.residual,ite_true] using hx)
     simp only [fastRaw7,he,ite_false] at h
     simpa only [BitVec.ofNat_eq_ofNat,BitVec.natCast_eq_ofNat,Nat.reducePow,Nat.reduceSub,FastNaf.digit,ite_true] using h
@@ -80,42 +80,42 @@ theorem fastChoose_ok (s : State) {w : Nat} (hw : FastNaf.Width w) (k j : Nat)
   have hh : r≠.x2 ∧ r≠.x3 := by simpa using hr
   simp only [RegUpd.gpr_write,hh.1,hh.2,ite_false]
 
-/-- `(y &&& 256) <<< 1` for `y < 512`: `512` when `y ≥ 256`, else `0`. -/
-theorem fastBit256 : ∀ r : Fin 512,(r.val &&& 256)*2=if r.val<256 then 0 else 512 := by decide +kernel
+/-- `(y &&& 128) <<< 1` for `y < 256`: `256` when `y ≥ 128`, else `0`. -/
+theorem fastBit128 : ∀ r : Fin 256,(r.val &&& 128)*2=if r.val<128 then 0 else 256 := by decide +kernel
 
-theorem fastChoice9_eq (x : BitVec 64) (k j : Nat)
-    (hx : x.toNat%512=FastNaf.residual 9 k j%512)
-    (ho : FastNaf.residual 9 k j%2≠0) :
-    (x &&& BitVec.ofNat 64 511)-(((x &&& BitVec.ofNat 64 511) &&& BitVec.ofNat 64 256) <<< 1)=
-      BitVec.ofInt 64 (FastNaf.digit 9 k j) := by
-  have hm : (x &&& BitVec.ofNat 64 511).toNat=x.toNat%512 := by
+theorem fastChoice8_eq (x : BitVec 64) (k j : Nat)
+    (hx : x.toNat%256=FastNaf.residual 8 k j%256)
+    (ho : FastNaf.residual 8 k j%2≠0) :
+    (x &&& BitVec.ofNat 64 255)-(((x &&& BitVec.ofNat 64 255) &&& BitVec.ofNat 64 128) <<< 1)=
+      BitVec.ofInt 64 (FastNaf.digit 8 k j) := by
+  have hm : (x &&& BitVec.ofNat 64 255).toNat=x.toNat%256 := by
     simp only [BitVec.toNat_and,BitVec.toNat_ofNat]
-    change x.toNat &&& (2^9-1)=_
+    change x.toNat &&& (2^8-1)=_
     rw [Nat.and_two_pow_sub_one_eq_mod]
-  have hb := fastBit256 ⟨x.toNat%512,Nat.mod_lt _ (by decide)⟩
-  have hd : FastNaf.digit 9 k j=FastNaf9.digit k j := by
-    simp only [FastNaf.digit,FastNaf.ne_9_7,ite_true,ite_false]
-  have hr : FastNaf.residual 9 k j=FastNaf9.residual k j := by
-    simp only [FastNaf.residual,FastNaf.ne_9_7,ite_true,ite_false]
-  rw [hd,FastNaf9.digit_mod512]
+  have hb := fastBit128 ⟨x.toNat%256,Nat.mod_lt _ (by decide)⟩
+  have hd : FastNaf.digit 8 k j=FastNaf8.digit k j := by
+    simp only [FastNaf.digit,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false]
+  have hr : FastNaf.residual 8 k j=FastNaf8.residual k j := by
+    simp only [FastNaf.residual,FastNaf.ne_8_7,FastNaf.ne_8_9,ite_true,ite_false]
+  rw [hd,FastNaf8.digit_mod256]
   rw [hr] at hx ho
-  have hp : FastNaf9.residual k j%512%2≠0 := by omega_arith
+  have hp : FastNaf8.residual k j%256%2≠0 := by omega_arith
   simp only [hp,ite_false]
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_sub,BitVec.toNat_shiftLeft,BitVec.toNat_and,hm,BitVec.toNat_ofNat,
     Nat.shiftLeft_eq] at hb ⊢
-  change _=(BitVec.ofInt 64 (if FastNaf9.residual k j%512<256 then _ else _)).toNat
-  rw [show (x.toNat%512 &&& 256%2^64)*2^1%2^64=(x.toNat%512 &&& 256)*2 from by
-    rw [show 256%2^64=256 from rfl]; have : (x.toNat%512 &&& 256)≤256 := Nat.and_le_right; omega_arith,hb]
+  change _=(BitVec.ofInt 64 (if FastNaf8.residual k j%256<128 then _ else _)).toNat
+  rw [show (x.toNat%256 &&& 128%2^64)*2^1%2^64=(x.toNat%256 &&& 128)*2 from by
+    rw [show 128%2^64=128 from rfl]; have : (x.toNat%256 &&& 128)≤128 := Nat.and_le_right; omega_arith,hb]
   split <;> split <;> simp only [BitVec.toNat_ofInt] <;> omega_arith
 
-theorem fastChoose9_ok (s : State) (k j : Nat)
-    (hm : s.gpr .x10=BitVec.ofNat 64 511) (hs : s.gpr .x11=BitVec.ofNat 64 256)
-    (hv : nafVal5 (s.gpr .x5) (s.gpr .x6) (s.gpr .x7) (s.gpr .x8) (s.gpr .x9)=FastNaf.residual 9 k j)
-    (ho : FastNaf.residual 9 k j%2≠0) :
+theorem fastChoose8_ok (s : State) (k j : Nat)
+    (hm : s.gpr .x10=BitVec.ofNat 64 255) (hs : s.gpr .x11=BitVec.ofNat 64 128)
+    (hv : nafVal5 (s.gpr .x5) (s.gpr .x6) (s.gpr .x7) (s.gpr .x8) (s.gpr .x9)=FastNaf.residual 8 k j)
+    (ho : FastNaf.residual 8 k j%2≠0) :
     WP isa (.block Impl.Weierstrass.AArch64.FastNaf.choose) s fun t =>
-      t.gpr .x2=BitVec.ofInt 64 (FastNaf.digit 9 k j) ∧ Keeps [.x2,.x3] s t := by
-  have he := fastChoice9_eq (s.gpr .x5) k j (by dsimp only [nafVal5] at hv; omega_arith) ho
+      t.gpr .x2=BitVec.ofInt 64 (FastNaf.digit 8 k j) ∧ Keeps [.x2,.x3] s t := by
+  have he := fastChoice8_eq (s.gpr .x5) k j (by dsimp only [nafVal5] at hv; omega_arith) ho
   apply WP.of_runBlock
   simp only [Impl.Weierstrass.AArch64.FastNaf.choose,runBlock_cons,runStep_some,runBlock_nil,exec,read_x,
     RegUpd.gpr_write,BitVec.setWidth_eq,ite_true,ite_false,reduceCtorEq,hm,hs,
@@ -144,7 +144,7 @@ theorem fastSubtract_ok (s : State) (w k j : Nat) (h12 : s.gpr .x12=0)
     have hh : r≠.x3 ∧ r≠.x5 ∧ r≠.x6 ∧ r≠.x7 ∧ r≠.x8 ∧ r≠.x9 := by simpa using hr
     simp only [RegUpd.gpr_write,RegUpd.gpr_addWithCarry,hh.1,hh.2.1,hh.2.2.1,hh.2.2.2.1,hh.2.2.2.2.1,hh.2.2.2.2.2,ite_false]
 
-theorem fastShift_ok (s : State) (w : Nat) (hw : w=1 ∨ w=5 ∨ w=7 ∨ w=9) :
+theorem fastShift_ok (s : State) (w : Nat) (hw : w=1 ∨ w=5 ∨ w=7 ∨ w=8) :
     WP isa (.block (Impl.Weierstrass.AArch64.FastNaf.shift w)) s fun t =>
       nafVal5 (t.gpr .x5) (t.gpr .x6) (t.gpr .x7) (t.gpr .x8) (t.gpr .x9)=
       nafVal5 (s.gpr .x5) (s.gpr .x6) (s.gpr .x7) (s.gpr .x8) (s.gpr .x9)/2^w ∧

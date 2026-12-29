@@ -166,9 +166,6 @@ theorem hent_of (hL : Law Spec.P521.curve) : ∀ c < 44, ∀ e < 32,
   rw [(Proof.P521.hcomb6Ok hL).entry c hc e (by decide +revert)]
   exact rep_affine' hL _ _
 
-/-- What `vg_p521_mul_base_pub_ifma` writes: the comb's, and where it keeps the callee-saved registers. -/
-abbrev mbWS : List (Nat × Nat) := (2152, 72) :: VG.Proof.Fe48.X86_64.P521.Comb.fW
-
 theorem n9S : p521xs.n = 9 := rfl
 
 theorem saved_atS : ∀ q ∈ p521xs.mulBaseSaved, 2152 ≤ q.2 ∧ q.2 + 8 ≤ 2224 := by decide
@@ -245,24 +242,5 @@ theorem mulBaseWith_ok {cmb : Prog isa} {W : List (Nat × Nat)} (hW : ∀ w ∈ 
     rw [← ms, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S, ← tm9 (s := s') n9S] at this
     exact this
 
-
-/-- `vg_p521_mul_base_pub_ifma` from any state with the constants, its table at `VG_P521_HCOMB6` and the scalar at `K`:
-`[k]G` at `R`, below `p`, writing only `mbWS`. -/
-theorem mulBasePubIfma_ok (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P521.curve) (hO : PrimeOrder Spec.P521.curve)
-    {base : Addr} {s : State} {g : Reg → BitVec 64} (hs : Scr s base wide) (hF : Fixed p521xs base g s.mem)
-    (hTM : TblMem s (s.syms "VG_P521_HCOMB6") (p521xs.combWords p521h.d))
-    (hout : ∀ i < (p521xs.combWords p521h.d).length, ∀ b < 8,
-      wide ≤ ofs base (s.syms "VG_P521_HCOMB6" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
-    {k : Nat} (hkv : wordsVal s.mem base 2296 9 = k) :
-    WP isa mulBasePubP521Ifma.inline s fun s' => KeepRegs (powClob p521xs.n) s s' ∧ Unch base mbWS s.mem s'.mem ∧
-      ModOkW p521xs.MP' size p521xs.C.p s'.mem base ∧
-      (∀ x ∈ [p521xs.sl RX, p521xs.sl RY, p521xs.sl RZ], wordsVal s'.mem base x p521xs.n < p521xs.C.p) ∧
-      (0 < k → k < p521xs.C.n → Rep p521xs.C (tmv p521xs.C p521xs.n base s' (p521xs.sl RX))
-        (tmv p521xs.C p521xs.n base s' (p521xs.sl RY)) (tmv p521xs.C p521xs.n base s' (p521xs.sl RZ))
-        (mul k (G p521xs.C))) :=
-  have hT6 := Proof.P521.hcomb6Ok hL
-  mulBaseWith_ok (by decide) hI hII hL hs hF hTM hout hkv fun _ hs₁ _ hM hT hent hk =>
-    VG.Proof.Fe48.X86_64.P521.HComb.combPub_ok ⟨rfl, rfl, rfl⟩ hs₁ hM hT hL (p521xs_ok hI hII).am3 hO hT6.onP
-      (fun h => by unfold ptN at h; cases h) hT6.dbl hT6.ord hent hk
 
 end VG.Proof.Ecdsa.X86_64.P521

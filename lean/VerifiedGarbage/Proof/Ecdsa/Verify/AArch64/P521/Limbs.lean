@@ -6,7 +6,7 @@ public import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Area
 public import VerifiedGarbage.Proof.Fe58.AArch64.P521Joint
 public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64.P521Limbs
 public import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.PubNafTiming
-public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide9
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.PubNaf.Wide8
 public import VerifiedGarbage.Proof.P521.GTable9
 import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.AArch64.P521.Checks
@@ -179,13 +179,13 @@ theorem dg_past : Past [(DG, 1154)] := by decide
 theorem prep_D (p : Pm) : D prep (fun x s => At p x s ∧ s.mem = x.mem) (P1 p) := by
   have sv {x t : State} {i : Nat} (u : Unch p.base [(DG, 1154)] x.mem t.mem) (hi : i ∈ [U, V]) : wordsVal t.mem p.base (cV.sl i) 9 = wordsVal x.mem p.base (cV.sl i) 9 :=
     u.wordsVal (fun w hw => by rw [List.mem_singleton.mp hw]; exact .inr ((by decide : ∀ i ∈ [U, V], DG + 1154 ≤ cV.sl i) i hi)) ((by decide : ∀ i ∈ [U, V], cV.sl i + 8 * 9 ≤ 2 ^ 64) i hi)
-  refine D.seq (J := fun x t => (At p x t ∧ Unch p.base [(DG, 1154)] x.mem t.mem) ∧ ∀ i < 1154, t.mem (off p.base (DG + i)) = FastNaf.wbyte p.u i)
-    (relD (PubNafWide.prep9_relCT (base := p.base) (size := SZ) KV regs9 (by decide) (by decide) (by decide) (by decide) prep9_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
+  refine D.seq (J := fun x t => (At p x t ∧ Unch p.base [(DG, 1154)] x.mem t.mem) ∧ ∀ i < 1154, t.mem (off p.base (DG + i)) = FastNaf.wbyte8 p.u i)
+    (relD (PubNafWide.prep8_relCT (base := p.base) (size := SZ) KV regs9 (by decide) (by decide) (by decide) (by decide) prep8_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
     (relD (PubNafWide.prepP_relCT (base := p.base) (size := SZ) (u := p.u) KV regs9 (by decide) (by decide) (by decide) (by decide) prepP_checks) (fun x y s t hx hy => ?_) fun x s h => ?_)
   · refine ⟨hx.1.now.scr, hy.1.now.scr, hx.1.pub.1.trans hy.1.pub.1.symm, ?_⟩
     rw [hx.2, hy.2]
     exact hx.1.go.u.trans hy.1.go.u.symm
-  · refine WP.mono (wpK (WP.mono (PubNafWide.prep9_ok KV regs9 h.1.now.scr (src := cV.sl U) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
+  · refine WP.mono (wpK (WP.mono (PubNafWide.prep8_ok KV regs9 h.1.now.scr (src := cV.sl U) (by decide) (by decide) (by decide) (by decide)) fun t ⟨d, k, o⟩ =>
       ⟨(⟨d.digits, o⟩ : _ ∧ _), fun r hr => k.gpr r fun h => clobs_kept r hr (List.mem_cons_of_mem _ h), unch_lw o.unch dg_past⟩)) fun t ⟨⟨d, o⟩, k⟩ => ⟨⟨h.1.then k, h.2 ▸ o.unch⟩, fun i hi => ?_⟩
     have e : wordsVal s.mem p.base (cV.sl U) 9 = p.u := by rw [h.2]; exact h.1.go.u
     rw [← e]; exact d i hi
@@ -571,7 +571,7 @@ theorem sum_D (hc : CfgOk p521) (H : Crv C) (p : Pm) (hP : onCurve C p.P = true)
   · refine ⟨h.a.then k, h.r.unch u (by decide), x'.1, by rw [z']; exact h.l, ?_⟩
     rw [x'.2, y', tv_move z', h.z]
     have j := VG.Proof.Fe58.AArch64.Joint.aK_pt H (by decide +kernel) hc.onG hP (by intro h; cases h) hP0 hu hv 522 (Nat.le_refl _)
-    rw [jointPoint_zero _ _ _ _ 9] at j
+    rw [jointPoint_zero _ _ _ _ 8] at j
     exact ac_rep H j hz
 
 /-! ## The fallback -/
@@ -662,7 +662,7 @@ def pmOf (τ base : Addr) (P : Point C) (s : State) : Pm := ⟨base, τ, s.sp, P
 theorem tg_of (hc : CfgOk p521) (hC : Law C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {base τ : Addr} {s : State} (ht : TblMem s τ gwords)
     (ho : ∀ i < gwords.length, ∀ b < 8, SZ ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) (hy : s.syms "VG_P521_GTAB" = τ) : TG base τ s := by
   rw [gwords_length] at ho
-  have q (i : Nat) (hi : i < 128) := Joint.gwords_entry hc hC hT ht (i + 1) (by omega) (by omega)
+  have q (i : Nat) (hi : i < 64) := Joint.gwords_entry hc hC hT ht (i + 1) (by omega) (by omega)
   refine ⟨hy, fun i hi k hk => ?_, fun i hi k hk c hc => ?_, fun i hi => (q i hi).1, fun i hi => ?_⟩
   · obtain ⟨r, hr, hc⟩ := ht.rd
     rw [gwords_length] at hc

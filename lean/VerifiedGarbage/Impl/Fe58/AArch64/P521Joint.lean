@@ -6,8 +6,8 @@ public import VerifiedGarbage.Impl.Fe58.AArch64.P521Hybrid
 # P-521 on AArch64 in 58-bit limbs: the joint multiplication
 
 `[u]G + [v]Q`, for public scalars, from their signed digits below the area: those of `v` are bytes, of width five, and those
-of `u` are words of 16 bits, of width nine. The table of `Q`'s odd multiples is the window method's, and the generator's
-(`VG_P521_GTAB`, its odd multiples below 256) is in Montgomery's form. The doublings and additions are the key exchange's
+of `u` are words of 16 bits, of width eight. The table of `Q`'s odd multiples is the window method's, and the generator's
+(`VG_P521_GTAB`, its odd multiples below 128) is in Montgomery's form. The doublings and additions are the key exchange's
 (`Hyb`), each of which changes the accumulator's sign: here digits that are zero make the number of additions depend on the
 scalars, so a word keeps the sign, and an entry is added with the sign of what the accumulator holds.
 
@@ -48,8 +48,8 @@ def mag : List Instr :=
   [.lsr .x T0 (B 0) 6, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 63 0, .logic .and .x T1 T1 AL,
     .movz .x AL 1 0, .sub .x T0 AL T0, .lsl .x (B 0) T0 3]
 
-/-- The same for a digit of width nine, whose sign is bit 0 of its high byte, in `T0`. -/
-def mag9 : List Instr :=
+/-- The same for a digit of width eight, whose sign is bit 0 of its high byte, in `T0`. -/
+def mag8 : List Instr :=
   [.movz .x AL 1 0, .logic .and .x T0 T0 AL, .lsr .x T1 (B 0) 1, .movz .x AL 0 0, .sub .x AL AL T0, .logic .eor .x T1 T1 AL, .movz .x AL 127 0, .logic .and .x T1 T1 AL,
     .movz .x AL 1 0, .sub .x T0 AL T0, .lsl .x (B 0) T0 3]
 
@@ -79,7 +79,7 @@ def dblE : Prog isa := .seq (.block (turn ++ [.ldr .x (B 1) .x0 FL])) (.ite (.no
 
 /-- A digit of each scalar, after a doubling. -/
 def jbody : Prog isa :=
-  .seq dblE <| .seq (digitE byte mag entQ) <| .seq (digitE byteG mag9 entG)
+  .seq dblE <| .seq (digitE byte mag entQ) <| .seq (digitE byteG mag8 entG)
     (.block [.umov .x T0 .v8 1, .subImm .x T0 T0 1, .vop (.ins .d2 .v8 1 T0)])
 
 /-- The accumulator's coordinates zero. -/

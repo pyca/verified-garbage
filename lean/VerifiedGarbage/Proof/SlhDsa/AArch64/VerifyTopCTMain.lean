@@ -257,9 +257,7 @@ structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
 
 theorem lb_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) {j : Nat} (hj : j < p.d)
     (hL : LI p σ j t) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0] : List Instr))) t (LB p σ j) := by
+    WP isa (lcode p) t (LB p σ j) := by
   have hz := Sz.of_vpar hp
   have hn := hz.n32
   have hd := hp.d22
@@ -273,7 +271,7 @@ theorem lb_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) {j : Nat}
     exact heu
   · rw [bytesAt_frame hfu (fun r hr => ?_) (by omega)]
     · exact hL.msg
-    exact (lane_disj hn (.inr hr) (by simp only [Layout.oMsg, Layout.oA]; omega))
+    exact (lanes_disj hn hr (by simp only [Layout.oMsg, Layout.oA]; omega))
 
 theorem xoff {p : Params} (hp : VPar p) {j : Nat} (hj : j < p.d) :
     p.n + p.forsSigLen + j * p.xmssSigLen + p.xmssSigLen ≤ p.sigLen := by

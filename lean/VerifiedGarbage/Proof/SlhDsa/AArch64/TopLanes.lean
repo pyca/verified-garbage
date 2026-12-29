@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.TopShared
+import VerifiedGarbage.Proof.Framework.AArch64.CallLink
 import VerifiedGarbage.Proof.MlKem.AArch64.Shared
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Framework.Offset
@@ -12,7 +13,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 
 The blocks the functions the Rust code calls share, in `scratch` (`x19`):
 `seedLanes_ok` (`PK.seed` to every lane) and `treeLanes_ok` (every lane's
-layer and tree addresses).
+layer and tree addresses), and the call of the function that does both
+(`lanesCall_ok`).
 -/
 
 @[expose] public section
@@ -330,6 +332,92 @@ theorem treeLanes_ok {p : Spec.SlhDsa.Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.
       (2 * j + b) t) 2 ht (fun b hb t' is'' ht' k'' => ?_) (fun t' ht' => k' t' (by
         rw [show 2 * (j + 1) = 2 * j + 2 by omega]; exact ht'))
     exact lane_ok hn32 hn8 hL hT hj hb rfl hw ht' k''
+
+/-- What `lanes` writes. -/
+def lanesRegions (n : Nat) (S : Addr) : List Region := seedRegions n S ++ adrsRegions n S
+
+private theorem lanes_leaf {p : Spec.SlhDsa.Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) :
+    CallLink.Leaf [] (Shake.lanes p) := by
+  simp only [Shake.lanes, Shake.seedLanes, Shake.treeLanes, Shake.layout, Layout.adrsOff]
+  rcases hn with h | h | h <;> rw [h] <;> exact ⟨rfl, by decide⟩
+
+/-- The registers a call of `lanes` changes. -/
+abbrev lanesRegs : List Reg := [.x12, .x13, .x14, .x16, .x17, .x30]
+
+/-- A call of `lanes`: the address of the layer in `x10` (below `2³²`) and the
+tree in `x11`, and `PK.seed`, in every lane. -/
+theorem lanesCall_ok {p : Spec.SlhDsa.Params} (hn : p.n = 16 ∨ p.n = 24 ∨ p.n = 32) {S : Addr}
+    (hS : s.gpr .x19 = S) (hw : (⟨S, scratchLen⟩ : Region) ∈ s.wr) (hL : (s.gpr .x10).toNat < 2 ^ 32)
+    (k : ∀ s', Keep lanesRegs s s' → Frame (lanesRegions p.n S) s.mem s'.mem →
+      (∀ j < 4, ∀ b < 2, bytesAt s'.mem (at' S (if b = 0 then Layout.laneA j else Layout.laneB j)) p.n =
+        bytesAt s.mem (at' S Layout.oPkSeed) p.n) →
+      (∀ j < 4, ∀ b < 2, bytesAt s'.mem (at' S (laneAdrs p.n j b)) 16 =
+        Proof.SlhDsa.layerTree (s.gpr .x10).toNat (s.gpr .x11).toNat) → Q s') :
+    WP isa (Shake.lanesCall p) s Q := by
+  have hn32 : p.n ≤ 32 := by omega_using [hn]
+  have g : ∀ r ∉ linkRegs, s.callEntry.gpr r = s.gpr r := fun r h => State.callEntry_gpr s h
+  refine WP.mono (CallLink.WP.callLeaf (rs := []) (lanes_leaf hn) (Q := Q) ?_) fun _ h => h.1
+  rw [Shake.lanes, ← List.append_nil (Shake.seedLanes p)]
+  refine treeLanes_ok hn (by decide) (by rw [g _ (by decide), hS]) hw (by rw [g _ (by decide)]; exact hL) fun s₁ k₁ f₁ a₁ => ?_
+  refine seedLanes_ok hn (by rw [k₁.get .x19, g _ (by decide), hS]) (by rw [k₁.wr]; exact hw) fun s₂ i₂ =>
+    wp_nil (k s₂ ?_ ?_ (fun j hj b hb => ?_) (fun j hj b hb => ?_))
+  · have kc : Keep linkRegs s s.callEntry := ⟨g, rfl, rfl, rfl, fun _ _ => rfl⟩
+    exact (kc.trans (k₁.trans i₂.keep)).mono (by decide)
+  · exact (f₁.mono fun r hr => List.mem_append_right _ hr).trans (i₂.frame.mono fun r hr => List.mem_append_left _ hr)
+  · have e : bytesAt s₁.mem (at' S Layout.oPkSeed) p.n = bytesAt s.mem (at' S Layout.oPkSeed) p.n :=
+      bytesAt_frame f₁ (fun r hr => by
+        simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at hr
+        obtain ⟨k', hk', b', hb', rfl⟩ := hr
+        have h1 := laneAdrs_lt (n := p.n) hn32 hk' hb'
+        exact Offset.disjoint S (by rw [oPkSeed_eq]; omega) (by rw [oPkSeed_eq]; omega) (by omega)) (by omega)
+    rw [← e]
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+    · exact (i₂.lanes j hj).1
+    · exact (i₂.lanes j hj).2
+  · have h2 := laneAdrs_lt (n := p.n) hn32 hj hb
+    rw [bytesAt_frame i₂.frame (fun r hr => by
+      simp only [seedRegions, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [laneAdrs] at h2 ⊢
+      obtain ⟨k', hk', rfl | rfl⟩ := hr <;>
+        exact Offset.disjoint S (by split <;> simp only [laneA_eq, laneB_eq] at * <;> omega) (by omega)
+          (by simp only [laneA_eq, laneB_eq]; omega)) (by decide), a₁ j hj b hb, g _ (by decide), g _ (by decide)]
+
+/-- The lanes lie between `oA` and `oN`. -/
+theorem lanes_in {n : Nat} (hn : n ≤ 32) {S : Addr} {r : Region} (h : r ∈ lanesRegions n S) :
+    ∃ e k, r = ⟨at' S e, k⟩ ∧ Layout.oA ≤ e ∧ e + k ≤ Layout.oN := by
+  rcases List.mem_append.mp h with h | h
+  · simp only [seedRegions, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false] at h
+    obtain ⟨k, hk, rfl | rfl⟩ := h
+    · exact ⟨_, _, rfl, by rw [laneA_eq]; simp only [Layout.oA]; omega, by rw [laneA_eq]; simp only [Layout.oN]; omega⟩
+    · exact ⟨_, _, rfl, by rw [laneB_eq]; simp only [Layout.oA]; omega, by rw [laneB_eq]; simp only [Layout.oN]; omega⟩
+  · simp only [adrsRegions, List.mem_flatMap, List.mem_range, List.mem_map] at h
+    obtain ⟨k, hk, b, hb, rfl⟩ := h
+    have := laneAdrs_lt (n := n) hn hk hb
+    exact ⟨_, _, rfl, by simp only [Layout.oA]; omega, by simp only [Layout.oN]; omega⟩
+
+/-- What lies below `oA` in `scratch` is apart from the lanes. -/
+theorem lanes_disj {n : Nat} (hn : n ≤ 32) {S : Addr} {r : Region} (h : r ∈ lanesRegions n S) {o l : Nat}
+    (hl : o + l ≤ Layout.oA) : Region.Disjoint ⟨at' S o, l⟩ r := by
+  obtain ⟨e, k, rfl, h1, h2⟩ := lanes_in hn h
+  exact Offset.disjoint _ (by omega) (by simp only [Layout.oA] at hl; omega) (by simp only [Layout.oN] at h2; omega)
+
+/-- The lanes lie in `scratch`, past the caller's registers and the keys. -/
+theorem lanes_sub {n : Nat} (hn : n ≤ 32) {S : Addr} {r : Region} (h : r ∈ lanesRegions n S) :
+    Region.Sub r ⟨S, scratchLen⟩ := by
+  obtain ⟨e, k, rfl, -, h2⟩ := lanes_in hn h
+  exact Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega)
+
+/-- `Env` after a call of `lanes`. -/
+theorem env_lanes {p : Spec.SlhDsa.Params} (hn : p.n ≤ 32) {m m' : Mem} {S : Addr} {pk a' : List Byte}
+    (ht : (famOf p).Tab pk m S) (hf : Frame (lanesRegions p.n S) m m')
+    (hs : ∀ j < 4, ∀ b < 2, bytesAt m' (at' S (if b = 0 then Layout.laneA j else Layout.laneB j)) p.n = pk)
+    (ha : ∀ j < 4, ∀ b < 2, bytesAt m' (at' S (laneAdrs p.n j b)) 16 = a') : Env p m' S pk a' := by
+  refine ⟨fun k hk => by simpa using hs k hk 0 (by decide), fun k hk => by simpa using hs k hk 1 (by decide),
+    fun k hk => by simpa [laneAdrs] using ha k hk 0 (by decide), fun k hk => by simpa [laneAdrs] using ha k hk 1 (by decide),
+    (famOf p).tab_frame ht hf fun r hr => ?_⟩
+  obtain ⟨e, k, rfl, h1, h2⟩ := lanes_in hn hr
+  exact Offset.disjoint _ (by simp only [Layout.oA, tabOff, tabLen] at h1 ⊢; omega)
+    (by simp only [tabOff, tabLen]; omega) (by simp only [Layout.oN] at h2; omega)
 
 end
 

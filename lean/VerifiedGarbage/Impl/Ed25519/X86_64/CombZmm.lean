@@ -8,11 +8,11 @@ public import VerifiedGarbage.Impl.Ed25519.X86_64.CombIfma
 `Zmm.combMultiply` is `combMultiply`'s comb, in the lanes as `CombIfma.lean`'s
 blocks keep a point, with two accumulated points,
 one in each 256-bit half of `zmm0–zmm4` (half 0 in lanes 0 and 1 of each
-register, half 1 in lanes 2 and 3): from `[G]B` in both, step `j` adds the
-entry of table `j` for the odd digit `d_{2j+1}` to half 0 (`A`) and for the
-even digit `d_{2j}` to half 1 (`B`), both at once. After the 26 steps, `A`
-is doubled five times (as `ymm` lanes, `vdbl5`) and `B` added:
-`[s]B = 32 A + B`, as in `combMultiply`'s order of additions.
+register, half 1 in lanes 2 and 3): from `combStart2` in both, half 0 (`A`)
+adds the entries of rounds 3 and 1, and half 1 (`B`) those of rounds 2 and 0.
+Step `j < 26` adds the entries of comb `j % 13`, to both at once, and before
+step 13 both are doubled twice. After the steps, `A` is doubled (as `ymm`
+lanes, `vdbl`) and `B` added.
 
 Each `zmm` block of the step is the `ymm` code of `CombIfma.lean`'s blocks with
 each instruction on both halves at once (`toZ`): the same operation with
@@ -37,8 +37,8 @@ open VG.X86_64
 open VG.Impl.X25519.X86_64 (sc)
 open VG.Impl.X25519.X86_64.Ifma (y ld st v perm zero mov blend lanes carry mul4 KM K19 KB0 KB1 OPL)
 open VG.Impl.Ed25519.X86_64 (combSym combEntryBytes combTblAt combEqMask combSelSetup combSignMask
-  combIndex combChunk combSign fieldCode FieldOp constPointOps combG offset)
-open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd vdbl5 vload vstore)
+  combIndex combChunk combSign fieldCode FieldOp constPointOps combStart2 offset)
+open VG.Impl.Ed25519.X86_64.Ifma (esplit vnegBody vadd vdbl vload vstore)
 
 /-! ## The layout of the scratch beyond the `ymm` code's -/
 
@@ -49,9 +49,9 @@ def zrow (o : Nat) : Nat := ZB + 2 * (o - 1024)
 /-- The rows of dword masks of `vpblendd`'s selectors (`blendSels`). -/
 def ZMASK : Nat := 5760
 /-- `(2, 0, 0, 0)` in each half: the entries' `2Z`. -/
-def ZK2 : Nat := 6016
+def ZK2 : Nat := 6144
 /-- The accumulated points at the end, `A` in the low 32 bytes of each row. -/
-def ZACC : Nat := 6080
+def ZACC : Nat := 6208
 /-- The masks of the digits' signs, of `A` and of `B`. -/
 def SGA : Nat := 6560
 def SGB : Nat := 6568
@@ -59,7 +59,7 @@ def SGB : Nat := 6568
 /-- The selectors of the `vpblendd`s of the translated blocks. -/
 def blendSels : List (BitVec 8) :=
   [lanes true false false false, lanes false false true true, lanes true false true false,
-    lanes false false true false]
+    lanes false false true false, lanes false true false false, lanes false true false true]
 
 /-- The row of the masks of selector `sel`: each doubleword all ones if `sel` takes it from
 `vpblendd`'s second source, in each half. -/
@@ -101,15 +101,13 @@ def zlo (d a b : Nat) : Instr := .zop (.vshufi32x4 (y d) (y a) (y b) 0x44)
 
 /-! ## The digits -/
 
-/-- The even chunk `2 rbx` (through `rbx + 26`, as `combIndex` counts it): its magnitude into
-`r10` and the mask of its sign to `SGB`; and the odd chunk `2 rbx + 1`: its magnitude into
-`r8`, the mask of its sign to `SGA`, and the table `rbx` into `r9`. -/
+/-- `A`'s chunk, at `rbx`: its magnitude into `r8` and the mask of its sign to `SGA`; and `B`'s, one below:
+its magnitude into `r10` and the mask of its sign to `SGB`; with the table into `r9`. -/
 def zdigits : Prog isa :=
-  .seq (.block [.alu .add .rbx (.imm 26)]) <| .seq combIndex <| .seq combChunk <|
-  .seq (.block ([.alu .sub .rbx (.imm 26)] ++ combSign ++
-    [.mov .r10 (.reg .rax), .store (sc SGB) .rdx])) <|
-  .seq combIndex <| .seq combChunk <|
-  .block (combSign ++ [.mov .r8 (.reg .rax), .store (sc SGA) .rdx])
+  .seq (.block combIndex) <| .seq combChunk <|
+  .seq (.block (combSign ++ [.mov .r8 (.reg .rax), .store (sc SGA) .rdx, .alu .sub .rcx (.imm 1)])) <|
+  .seq combChunk <|
+  .block (combSign ++ [.mov .r10 (.reg .rax), .store (sc SGB) .rdx])
 
 /-! ## The selection -/
 
@@ -127,18 +125,11 @@ def zselEntry (m : Nat) : List Instr :=
     [.vmovdquLoad .l256 (y 10) (combTblAt (combEntryBytes * (m - 1) + 32 * c)), zlo 10 10 10,
       .zop (.zbin .vpandq (y 10) (y 10) (y 15)), .zop (.zbin .vporq (y (11 + c)) (y (11 + c)) (y 10))]
 
-/-- `rax = 1` if the magnitude `g` is zero, else `0`. -/
-def isZero (g : Reg) : List Instr :=
-  [.mov .rax (.reg g), .alu .cmp .rax (.imm 1), .alu .sbb .rax (.reg .rax), .alu .and .rax (.imm 1)]
-
 /-- The entries of table `rdx = j` for the magnitudes `r8` and `r10` into the halves of
-`zmm11–zmm13`, the identity's `1`s or'd in for a zero magnitude, and `2` (`ZK2`) into
-`zmm14`: in each half the rows that `esplit` splits. -/
+`zmm11–zmm13`, and `2` (`ZK2`) into `zmm14`: in each half the rows that `esplit` splits. -/
 def zselect : List Instr :=
   combSelSetup ++ [zero 11, zero 12, zero 13] ++ (List.range 16).flatMap (fun m => zselEntry (m + 1)) ++
-  isZero .r8 ++ [.vop (.vmovq (y 10) .rax)] ++ isZero .r10 ++ [.vop (.vmovq (y 9) .rax), zlo 10 10 9,
-    .zop (.zbin .vporq (y 11) (y 11) (y 10)), .zop (.zbin .vporq (y 12) (y 12) (y 10)),
-    .vmovdqu32Load (y 14) (sc ZK2)]
+  [.vmovdqu32Load (y 14) (sc ZK2)]
 
 /-- The masks of the signs, `SGA` in half 0 and `SGB` in half 1 of `zmm15`. -/
 def zsign : List Instr :=
@@ -148,17 +139,25 @@ def zsign : List Instr :=
 
 /-! ## The comb -/
 
-/-- Step `rbx`: the two digits' entries of table `rbx`, negated for a negative digit, added to
-the two halves. -/
+/-- Both halves doubled twice. -/
+def zdbl2 : Prog isa :=
+  .seq (.block [.mov32 .rsi (.imm 2)]) (.loop (.block (tzs 15 vdbl ++ [.alu .sub .rsi (.imm 1)])) .ne)
+
+/-- A step: the entries of table `rbx / 20` for the chunks at `rbx` and `rbx - 1`, negated for a
+chunk whose top bit is clear, added to the two halves, and `rbx` to the round's next comb. Past
+the first round's last comb, at `rbx = 263`, first both halves doubled twice (`zdbl2`), and `rbx` to
+the first comb two rounds on, at 1. -/
 def combStep : Prog isa :=
+  .seq (.block [.alu .cmp .rbx (.imm 263)]) <|
+  .seq (.ite .e (.seq (.block [.alu .sub .rbx (.imm 262)]) zdbl2) (.block [])) <|
   .seq zdigits <|
   .block ([.mov .rdx (.reg .r9)] ++ zselect ++ tzs 15 esplit ++ zsign ++ tzs 12 vnegBody ++
-    tzs 15 (carry (5 + ·)) ++ tzs 15 vadd ++ [.alu .add .rbx (.imm 1), .alu .cmp .rbx (.imm 26)])
+    tzs 15 (carry (5 + ·)) ++ tzs 15 vadd ++ [.alu .add .rbx (.imm 20), .alu .cmp .rbx (.imm 261)])
 
-/-- Before the loop: `[G]B` into slots 0–3, and `1`, `1`, `2d` and `2` into slots 12–15, the
+/-- Before the loop: `combStart2` into slots 0–3, and `1`, `1`, `2d` and `2` into slots 12–15, the
 factors that turn `(Y - X, Y + X, T, Z)` into a cached point. -/
 def zConstOps : List FieldOp :=
-  constPointOps combG ++ [.const 12 1, .const 13 1, .const 14 (Spec.Ed25519.d + Spec.Ed25519.d), .const 15 2]
+  constPointOps combStart2 ++ [.const 12 1, .const 13 1, .const 14 (Spec.Ed25519.d + Spec.Ed25519.d), .const 15 2]
 
 /-- The two lanes of `ymm9` in both halves of `zmm9`, to the 64-byte row at `d`. -/
 def dupStore (d : Nat) : List Instr := [zlo 9 9 9, .vmovdqu32Store (sc d) (y 9)]
@@ -175,11 +174,11 @@ def zconsts : List Instr :=
   (List.range 5).map fun j => zlo j j j
 
 /-- After the steps: the halves to `ZACC`, before `A`, in the lanes of `ymm0–ymm4`, is doubled
-five times (`vdbl5`). -/
+(`vdbl`). -/
 def ztail1 : List Instr :=
   (List.range 5).map fun j => .vmovdqu32Store (sc (ZACC + 64 * j)) (y j)
 
-/-- `32 A` (in the lanes) plus `B`: `B`'s `(Y - X, Y + X, T, Z)` times `(1, 1, 2d, 2)` (slots
+/-- `2 A` (in the lanes) plus `B`: `B`'s `(Y - X, Y + X, T, Z)` times `(1, 1, 2d, 2)` (slots
 12–15, split as an entry), its cached point, carried into `ymm5–ymm9` and added (`vadd`). -/
 def ztail2 : List Instr :=
   ((List.range 5).map fun j => st (ZACC + 64 * j) j) ++
@@ -189,12 +188,12 @@ def ztail2 : List Instr :=
   mul4 OPL ++ ((List.range 5).map fun j => mov (5 + j) j) ++ carry (5 + ·) ++
   ((List.range 5).map fun j => ld j (ZACC + 64 * j)) ++ vadd
 
-/-- `[s]B` into slots 0–3, for the scalar bits expanded into bytes 768 onward: `[G]B` into
-both halves of the lanes, the constants, the 26 steps, and `32 A + B`. -/
+/-- `[s]B` into slots 0–3, for the scalar bits expanded into bytes 768 onward: `combStart2` into
+both halves of the lanes, the constants, the 26 steps, and `2 A + B`. -/
 def combMultiply (fld : Arith) : Prog isa :=
   .seq (.block (fieldCode fld zConstOps ++ VG.Impl.X25519.X86_64.Ifma.consts ++ vload ++ zconsts))
-    (.seq (.block [.alu32 .xor .rbx (.reg .rbx)]) (.seq (.loop combStep .ne)
-      (.seq (.block ztail1) (.seq vdbl5 (.block (ztail2 ++ vstore))))))
+    (.seq (.block [.mov32 .rbx (.imm 3)]) (.seq (.loop combStep .ne)
+      (.block (ztail1 ++ vdbl ++ ztail2 ++ vstore))))
 
 /-- `combMultiply` as the function `vg_ed25519_comb_ifma`, which Ed25519's and X25519's
 base-point multiplications with AVX512_IFMA both call. -/

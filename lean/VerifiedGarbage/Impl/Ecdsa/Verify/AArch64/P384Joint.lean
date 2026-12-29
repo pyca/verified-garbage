@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Ecdsa.Verify.AArch64
 
 `Impl/P384/AArch64/Joint.lean`, past the digits, with
 ECDH's table of eight affine points for `Q` and the static `VG_P384_GTAB` for
-`G`. Their digits, the width-five NAF of `v` and the width-nine one of `u`, are
+`G`. Their digits, the width-five NAF of `v` and the width-eight one of `u`, are
 right after the caller's slots, where the table's inversion worked before. -/
 
 @[expose] public section
@@ -28,8 +28,8 @@ def odds {α : Type} : List α → List α
   | a :: _ :: l => a :: odds l
   | l => l
 
-/-- `[m]G` for odd `m` below 256, affine. -/
-def gpoints : List (List (Nat × Nat)) := [odds (Impl.P384.p384G9.getD 0 [])]
+/-- `[m]G` for odd `m` below 128, affine. -/
+def gpoints : List (List (Nat × Nat)) := [odds ((Impl.P384.p384G9.getD 0 []).take 128)]
 
 /-- `gpoints`'s words. -/
 def gwords : List (BitVec 64) := tcombWords 6 1 p384.C.p gpoints
@@ -47,7 +47,7 @@ def K : WinCfg := {Cfg.winCfg p384 PX PY with bits := 2224}
 def KG : WinCfg := {K with bits := 2616}
 
 /-- The digits of both scalars. -/
-def prep : Prog isa := .seq (PubNafWide.prep9 KG (p384.sl U)) (PubNaf.prep K (p384.sl V))
+def prep : Prog isa := .seq (PubNafWide.prep8 KG (p384.sl U)) (PubNaf.prep K (p384.sl V))
 
 def points : Prog isa :=
   .seq (table areaV p384) <| .seq prep <| .seq (near (.seq P384.AArch64.tback P384.AArch64.jmult) 288 areaV) <|

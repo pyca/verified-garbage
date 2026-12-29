@@ -542,7 +542,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -554,7 +554,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     CPU features.
 //
 //go:noescape
-func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
+func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECDSAP521VerifyAVX2 implements ECDSA signature verification over P-521
 // (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
@@ -579,7 +579,7 @@ func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -590,7 +590,7 @@ func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
+func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[3072]uint64) (ret uint32)
 
 // vgECDSAP521Verify implements ECDSA signature verification over P-521 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each, most
@@ -615,7 +615,7 @@ func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -625,7 +625,7 @@ func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scr
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
+func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[3072]uint64) (ret uint32)
 
 // ECP384PublicKeyAuto implements P-384 public-key derivation (FIPS 186-5 §A.2,
 // SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d
@@ -865,7 +865,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - public must be valid for reads of 133 bytes.
 //   - digest must be valid for reads of digest_len bytes.
 //   - sig must be valid for reads of 132 bytes.
-//   - scratch must be valid for reads and writes of 16384 bytes.
+//   - scratch must be valid for reads and writes of 24576 bytes.
 //   - The contents of scratch on return are unspecified; the caller may reuse
 //     or destroy them.
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
@@ -873,7 +873,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //   - None of public, digest, sig and scratch may overlap the return address on
 //     the stack or the 136 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) uint32 {
+func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[3072]uint64) uint32 {
 	if useIFMA {
 		return vgECDSAP521VerifyIFMA(public, digest, sig, scratch)
 	}

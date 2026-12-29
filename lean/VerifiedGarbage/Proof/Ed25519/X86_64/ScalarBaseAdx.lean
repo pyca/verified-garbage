@@ -42,8 +42,7 @@ section
 # Ed25519's comb on x86-64: the selection with AVX2
 
 `combSelectY` selects the entry as the comb with AVX512_IFMA does (`Ifma.vselect`, 32 bytes at a
-time in `ymm11–ymm13`), stores the three rows to slots 4–6, and writes the identity's ones for a
-zero magnitude as `combSelect` does (`combSelOne_slots`): the slots then hold the same entry as
+time in `ymm11–ymm13`) and stores the three rows to slots 4–6: the slots then hold the same entry as
 after `combSelect` (`combSelectY_ok`, `combSelect_ok`'s statement).
 -/
 
@@ -107,19 +106,18 @@ private theorem setMem_syms (s : State) (m : Mem) : (s.setMem m).syms = s.syms :
 
 /-- `combSelectY`: as `combSelect_ok`. -/
 theorem combSelectY_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : CombTbl s T)
-    {j a : Nat} (hj : j < 26) (ha : a ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
+    {j a : Nat} (hj : j < 13) (h1 : 1 ≤ a) (ha : a ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
     WP isa (.block combSelectY) s fun t =>
       (∀ f < 3, F t.mem base (offset 4 + 32 * f) = combField j a f) ∧
       Outside base (offset 4) 96 s.mem t.mem ∧
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       t.syms = s.syms := by
-  rw [combSelectY, List.append_assoc, WP.block_append_iff]
-  refine WP.mono (Ifma.vselect_ok ht hj ha hd h8) fun s₁ ⟨q₁, k₁⟩ => ?_
+  rw [combSelectY, WP.block_append_iff]
+  refine WP.mono (Ifma.vselect_ok ht hj h1 ha hd h8) fun s₁ ⟨q₁, k₁⟩ => ?_
   have hs₁ : Scratch s₁ base := ⟨by rw [k₁.gpr _ (by decide)]; exact hs.rdi, by rw [k₁.wr]; exact hs.wr, hs.nowrap⟩
-  rw [show ([st (offset 4) 11, st (offset 5) 12, st (offset 6) 13, .vop .vzeroupper] : List Instr) ++
-      combSelOne = [st (offset 4) 11] ++ ([st (offset 5) 12] ++ ([st (offset 6) 13] ++
-      ([.vop .vzeroupper] ++ combSelOne))) from rfl, WP.block_append_iff]
+  rw [show ([st (offset 4) 11, st (offset 5) 12, st (offset 6) 13, .vop .vzeroupper] : List Instr) =
+      [st (offset 4) 11] ++ ([st (offset 5) 12] ++ ([st (offset 6) 13] ++ [.vop .vzeroupper])) from rfl, WP.block_append_iff]
   refine WP.mono (stY_ok hs₁ (d := offset 4) (by decide) 11) fun s₂ e₂ => ?_
   have hs₂ : Scratch s₂ base := ⟨by rw [e₂]; exact hs₁.rdi, by rw [e₂]; exact hs₁.wr, hs.nowrap⟩
   rw [WP.block_append_iff]
@@ -128,9 +126,7 @@ theorem combSelectY_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : C
   rw [WP.block_append_iff]
   refine WP.mono (stY_ok hs₃ (d := offset 6) (by decide) 13) fun s₄ e₄ => ?_
   have hs₄ : Scratch s₄ base := ⟨by rw [e₄]; exact hs₃.rdi, by rw [e₄]; exact hs₃.wr, hs.nowrap⟩
-  rw [WP.block_append_iff]
   refine WP.mono (vzeroupper_ok s₄) fun s₅ ⟨g₅, m₅, r₅, w₅, y₅⟩ => ?_
-  have hs₅ : Scratch s₅ base := ⟨by rw [g₅]; exact hs₄.rdi, by rw [w₅]; exact hs₄.wr, hs.nowrap⟩
   have q₃ : ∀ r k, qw s₃ r k = qw s₁ r k := fun r k => by rw [e₃, e₂]; rfl
   have q₂ : ∀ r k, qw s₂ r k = qw s₁ r k := fun r k => by rw [e₂]; rfl
   -- The words of slots 4–6: the selected rows.
@@ -152,31 +148,26 @@ theorem combSelectY_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : C
         word_stY _ _ _ _ hk, q₃]
       rfl
   have hw₂ : ∀ i < 12, Proof.X25519.X86_64.word s₅.mem base (offset 4 + 8 * i) =
-      if 1 ≤ a then (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 else 0 := by
+      (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 := by
     intro i hi
     obtain ⟨c, k, hc, hk, rfl⟩ : ∃ c k, c < 3 ∧ k < 4 ∧ i = 4 * c + k :=
       ⟨i / 4, i % 4, by omega_using [hi], by omega_using [], by omega_using []⟩
-    rw [show offset 4 + 8 * (4 * c + k) = offset 4 + 32 * c + 8 * k by omega_using [], hw c hc k hk, q₁ c hc k hk]
-    by_cases h1 : 1 ≤ a
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true h1), ite_eq_left_of_eq_true _ _ (eq_true h1),
-        entryWords_getD _ c k hc hk, combField, combCached_succ j a h1]
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false h1), ite_eq_right_of_eq_false _ _ (eq_false h1)]
-  have h8₅ : s₅.gpr .r8 = BitVec.ofNat 64 a := by
-    rw [g₅, e₄, State.setMem_gpr, e₃, State.setMem_gpr, e₂, State.setMem_gpr, k₁.gpr _ (by decide), h8]
-  refine WP.mono (combSelOne_slots hs₅ ha h8₅ hw₂) fun t ⟨ft, ot, gt, rt, wt, yt⟩ => ⟨ft, ?_, ?_, ?_, ?_, ?_⟩
+    rw [show offset 4 + 8 * (4 * c + k) = offset 4 + 32 * c + 8 * k by omega_using [], hw c hc k hk, q₁ c hc k hk,
+      entryWords_getD _ c k hc hk, combField, combCached_succ j a h1]
+  refine ⟨combField_of_words h1 hw₂, ?_, ?_, ?_, ?_, ?_⟩
   · -- The stores' bytes are in slots 4–6.
     intro x hx
-    rw [ot x hx, m₅, e₄, State.setMem_mem, writeW_byte_off' hx (d := offset 6) (by decide), e₃, State.setMem_mem,
+    rw [m₅, e₄, State.setMem_mem, writeW_byte_off' hx (d := offset 6) (by decide), e₃, State.setMem_mem,
       writeW_byte_off' hx (d := offset 5) (by decide), e₂, State.setMem_mem, writeW_byte_off' hx (d := offset 4) (by decide), k₁.mem]
   · intro r h1 h2 h3
-    rw [gt r h1 h2, g₅, e₄, State.setMem_gpr, e₃, State.setMem_gpr, e₂, State.setMem_gpr,
+    rw [g₅, e₄, State.setMem_gpr, e₃, State.setMem_gpr, e₂, State.setMem_gpr,
       k₁.gpr r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2, h3⟩)]
-  · rw [rt, r₅, e₄, State.setMem_rd, e₃, State.setMem_rd, e₂, State.setMem_rd, k₁.rd]
-  · rw [wt, w₅, e₄, State.setMem_wr, e₃, State.setMem_wr, e₂, State.setMem_wr, k₁.wr]
-  · rw [yt, y₅, e₄, setMem_syms, e₃, setMem_syms, e₂, setMem_syms, k₁.syms]
+  · rw [r₅, e₄, State.setMem_rd, e₃, State.setMem_rd, e₂, State.setMem_rd, k₁.rd]
+  · rw [w₅, e₄, State.setMem_wr, e₃, State.setMem_wr, e₂, State.setMem_wr, k₁.wr]
+  · rw [y₅, e₄, setMem_syms, e₃, setMem_syms, e₂, setMem_syms, k₁.syms]
 
 theorem combSelectY_sel : SelOk combSelectY := by
-  intro _ _ _ hs ht _ _ hj ha hd h8; exact combSelectY_ok hs ht hj ha hd h8
+  intro _ _ _ hs ht _ _ hj h1 ha hd h8; exact combSelectY_ok hs ht hj h1 ha hd h8
 
 end VG.Proof.Ed25519.X86_64
 

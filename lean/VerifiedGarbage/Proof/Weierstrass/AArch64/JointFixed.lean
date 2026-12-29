@@ -13,7 +13,7 @@ public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Spec.Weierstrass
 public import VerifiedGarbage.TCB.AArch64.Isa
 import VerifiedGarbage.Proof.Weierstrass.AArch64.NafDigitRead
-import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf9
+import VerifiedGarbage.Proof.Weierstrass.AArch64.FastNaf8
 import VerifiedGarbage.Proof.Weierstrass.AArch64.Bits
 import VerifiedGarbage.Proof.Weierstrass.AArch64.BytesLen
 import VerifiedGarbage.Proof.Framework.Lit
@@ -29,7 +29,7 @@ public import VerifiedGarbage.Proof.Mont.AArch64.Words
 section
 
 /-! The generator's digit `j` as the joint loop reads it, for either width: its byte (the low byte
-of its sixteen-bit word for width nine), its table index, and its sign (the word's high byte). -/
+of its sixteen-bit word for width eight), its table index, and its sign (the word's high byte). -/
 
 @[expose] public section
 
@@ -40,39 +40,39 @@ open VG.Proof.Ed25519.AArch64 (Keeps read_x)
 
 /-- The generator's digit `j` as `Joint.fixedRead` leaves it in `x2`. -/
 def jointGCell (c : Joint.Cfg) (u j : Nat) : BitVec 64 :=
-  if c.gw=9 then (FastNaf.wbyte u (2*j)).setWidth 64 else (FastNaf.byte 7 u j).setWidth 64
+  if c.gw=8 then (FastNaf.wbyte8 u (2*j)).setWidth 64 else (FastNaf.byte 7 u j).setWidth 64
 
 /-- The offset of digit `j`'s first byte past `c.gBits`. -/
-def jointGPos (c : Joint.Cfg) (j : Nat) : Nat := if c.gw=9 then 2*j else j
+def jointGPos (c : Joint.Cfg) (j : Nat) : Nat := if c.gw=8 then 2*j else j
 
-theorem wbyte_lo_toNat (u j : Nat) : (FastNaf.wbyte u (2*j)).toNat=
-    if FastNaf.negative 9 u j then 256-FastNaf.magnitude 9 u j else FastNaf.magnitude 9 u j := by
-  rw [fastWbyte_toNat,fastWord9_toNat,show 2*j/2=j by omega_using [],show 2*j%2=0 by omega_using []]
-  have hb := fastMagnitude_bound 9 u j
-  cases hn : FastNaf.negative 9 u j
+theorem wbyte_lo_toNat (u j : Nat) : (FastNaf.wbyte8 u (2*j)).toNat=
+    if FastNaf.negative 8 u j then 256-FastNaf.magnitude 8 u j else FastNaf.magnitude 8 u j := by
+  rw [fastWbyte_toNat,fastWord8_toNat,show 2*j/2=j by omega_using [],show 2*j%2=0 by omega_using []]
+  have hb := fastMagnitude_bound 8 u j
+  cases hn : FastNaf.negative 8 u j
   · simp only [Bool.false_eq_true,ite_false] <;> omega_using [hb]
-  · have hp := FastNaf.negative_magnitude_pos 9 u j hn
+  · have hp := FastNaf.negative_magnitude_pos 8 u j hn
     simp only [ite_true] <;> omega_using [hb, hp]
 
-theorem wbyte_hi_toNat (u j : Nat) : (FastNaf.wbyte u (2*j+1)).toNat=
-    if FastNaf.negative 9 u j then 255 else 0 := by
-  rw [fastWbyte_toNat,fastWord9_toNat,show (2*j+1)/2=j by omega_using [],show (2*j+1)%2=1 by omega_using []]
-  have hb := fastMagnitude_bound 9 u j
-  cases hn : FastNaf.negative 9 u j
+theorem wbyte_hi_toNat (u j : Nat) : (FastNaf.wbyte8 u (2*j+1)).toNat=
+    if FastNaf.negative 8 u j then 255 else 0 := by
+  rw [fastWbyte_toNat,fastWord8_toNat,show (2*j+1)/2=j by omega_using [],show (2*j+1)%2=1 by omega_using []]
+  have hb := fastMagnitude_bound 8 u j
+  cases hn : FastNaf.negative 8 u j
   · simp only [Bool.false_eq_true,ite_false] <;> omega_using [hb]
-  · have hp := FastNaf.negative_magnitude_pos 9 u j hn
+  · have hp := FastNaf.negative_magnitude_pos 8 u j hn
     simp only [ite_true] <;> omega_using [hb, hp]
 
 theorem setWidth64_zero_iff : ∀ x : BitVec 8,x.setWidth 64=0 ↔ x.toNat=0 := by decide +kernel
 
-theorem jointGCell_zero_iff {c : Joint.Cfg} (hg : c.gw=7 ∨ c.gw=9) (u j : Nat) :
+theorem jointGCell_zero_iff {c : Joint.Cfg} (hg : c.gw=7 ∨ c.gw=8) (u j : Nat) :
     jointGCell c u j=0 ↔ FastNaf.magnitude c.gw u j=0 := by
-  by_cases h9 : c.gw=9
+  by_cases h9 : c.gw=8
   · rw [jointGCell,ite_eq_left h9,h9,setWidth64_zero_iff,wbyte_lo_toNat]
-    have hb := fastMagnitude_bound 9 u j
-    cases hn : FastNaf.negative 9 u j
+    have hb := fastMagnitude_bound 8 u j
+    cases hn : FastNaf.negative 8 u j
     · simp only [Bool.false_eq_true,ite_false]
-    · have hp := FastNaf.negative_magnitude_pos 9 u j hn
+    · have hp := FastNaf.negative_magnitude_pos 8 u j hn
       simp only [ite_true]; omega_using [hb, hp]
   · have h7 := hg.resolve_right h9
     rw [jointGCell,ite_eq_right h9,h7,←FastNaf.byte_zero_iff 7 u j,setWidth64_zero_iff,
@@ -165,7 +165,7 @@ theorem nafHiByte_ok {s : State} {base : Addr} {size bits j : Nat} {b : BitVec 8
   simp only [List.mem_singleton] at hq
   simp only [RegUpd.gpr_write,hq,ite_false]
 
-/-- The generator's digit `j`'s byte, where it is, and for width nine its high byte. -/
+/-- The generator's digit `j`'s byte, where it is, and for width eight its high byte. -/
 theorem jointFixedRead_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u j : Nat}
     (hs : Scr s base size) (hB : c.gBits+1<4096)
     (hj : j<257) (hl : c.gBits+jointGLen c≤size)
@@ -173,8 +173,8 @@ theorem jointFixedRead_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u j : 
     (hm : ∀ i<jointGLen c,s.mem (off base (c.gBits+i))=jointGByte c u i) :
     WP isa (.block (Joint.fixedRead c)) s fun t =>
       t.gpr .x2=jointGCell c u j ∧ t.gpr .x16=off base (jointGPos c j) ∧
-      (c.gw=9 → t.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64) ∧ Keeps [.x2,.x3,.x16] s t := by
-  by_cases h9 : c.gw=9
+      (c.gw=8 → t.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64) ∧ Keeps [.x2,.x3,.x16] s t := by
+  by_cases h9 : c.gw=8
   · have hlen : jointGLen c=514 := by rw [jointGLen,ite_eq_left h9]
     have g := hm (2*j) (by omega_using [hj, hlen])
     have g1 := hm (2*j+1) (by omega_using [hj, hlen])
@@ -209,16 +209,16 @@ theorem hiSign_fact : ∀ H : BitVec 8,(H.toNat=0 ∨ H.toNat=255) →
     H.setWidth 64 >>> 7=BitVec.ofNat 64 (decide (H.toNat=255)).toNat := by decide +kernel
 
 theorem wbyte_hi_sign (u j : Nat) :
-    (FastNaf.wbyte u (2*j+1)).setWidth 64 >>> 7=BitVec.ofNat 64 (FastNaf.negative 9 u j).toNat := by
+    (FastNaf.wbyte8 u (2*j+1)).setWidth 64 >>> 7=BitVec.ofNat 64 (FastNaf.negative 8 u j).toNat := by
   rw [hiSign_fact _ (by rw [wbyte_hi_toNat]; split <;> simp),wbyte_hi_toNat]
-  cases FastNaf.negative 9 u j <;> rfl
+  cases FastNaf.negative 8 u j <;> rfl
 
-/-- The sign byte of digit `j` (width nine), from `x16` at its digits. -/
+/-- The sign byte of digit `j` (width eight), from `x16` at its digits. -/
 theorem fixedSignByte_ok {s : State} {base : Addr} {size bits u j : Nat}
     (hs : Scr s base size) (hb : bits+1<4096) (hj : bits+2*j+1<size)
-    (h16 : s.gpr .x16=off base (2*j)) (hm : s.mem (off base (bits+(2*j+1)))=FastNaf.wbyte u (2*j+1)) :
+    (h16 : s.gpr .x16=off base (2*j)) (hm : s.mem (off base (bits+(2*j+1)))=FastNaf.wbyte8 u (2*j+1)) :
     WP isa (.block [.ldrb .x3 .x16 (bits+1),.lsr .x .x3 .x3 7]) s fun t =>
-      t.gpr .x3=BitVec.ofNat 64 (FastNaf.negative 9 u j).toNat ∧ Keeps [.x3] s t := by
+      t.gpr .x3=BitVec.ofNat 64 (FastNaf.negative 8 u j).toNat ∧ Keeps [.x3] s t := by
   have hrr : InRegions (s.rd++s.wr) (off base (bits+(2*j+1))) 1 :=
     ⟨_,List.mem_append_right _ hs.wr,hs.contains (by omega_using [hj]) (by decide)⟩
   have he : off base (2*j)+BitVec.ofNat 64 (bits+1)=off base (bits+(2*j+1)) := by
@@ -252,25 +252,25 @@ theorem fixedIndexTail_ok {s : State} {L : BitVec 8} {b : Bool}
     simp only [RegUpd.gpr_write,hr.1,hr.2.1,hr.2.2,ite_false]
 
 /-- The generator's digit `j`'s table index `(a + 1) / 2`, for its magnitude `a`. -/
-theorem jointFixedIndex_ok {c : Joint.Cfg} {s : State} {u j : Nat} (hg : c.gw=7 ∨ c.gw=9)
-    (h2 : s.gpr .x2=jointGCell c u j) (h3 : c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64) :
+theorem jointFixedIndex_ok {c : Joint.Cfg} {s : State} {u j : Nat} (hg : c.gw=7 ∨ c.gw=8)
+    (h2 : s.gpr .x2=jointGCell c u j) (h3 : c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64) :
     WP isa (.block (Joint.fixedIndex c)) s fun t =>
       t.gpr .x2=BitVec.ofNat 64 ((FastNaf.magnitude c.gw u j+1)/2) ∧ Keeps [.x2,.x3,.x4] s t := by
-  by_cases h9 : c.gw=9
+  by_cases h9 : c.gw=8
   · rw [jointGCell,ite_eq_left h9] at h2
     rw [Joint.fixedIndex,ite_eq_left h9,
       show (Instr.lsr .x .x3 .x3 7 :: Naf.digitIndex.drop 1)=[.lsr .x .x3 .x3 7]++Naf.digitIndex.drop 1
         from rfl,WP.block_append_iff]
     refine WP.mono (lsr_ok s (d:=.x3) (n:=.x3) (sh:=7) (by decide)) fun a ⟨a3,ka⟩ => ?_
-    have a3' : a.gpr .x3=BitVec.ofNat 64 (FastNaf.negative 9 u j).toNat := by
+    have a3' : a.gpr .x3=BitVec.ofNat 64 (FastNaf.negative 8 u j).toNat := by
       rw [a3,h3 h9,wbyte_hi_sign]
-    refine WP.mono (fixedIndexTail_ok (L:=FastNaf.wbyte u (2*j)) ((ka.gpr .x2 (by decide)).trans h2) a3')
+    refine WP.mono (fixedIndexTail_ok (L:=FastNaf.wbyte8 u (2*j)) ((ka.gpr .x2 (by decide)).trans h2) a3')
       fun t ⟨t2,kt⟩ => ⟨?_,(ka.mono (by simp)).trans kt⟩
     rw [t2,h9,wbyte_lo_toNat]
-    have hb := fastMagnitude_bound 9 u j
-    cases hn : FastNaf.negative 9 u j
+    have hb := fastMagnitude_bound 8 u j
+    cases hn : FastNaf.negative 8 u j
     · simp only [Bool.false_eq_true,ite_false]
-    · have hp := FastNaf.negative_magnitude_pos 9 u j hn
+    · have hp := FastNaf.negative_magnitude_pos 8 u j hn
       simp only [ite_true]
       congr 2; omega_using [hb]
   · have h7 := hg.resolve_right h9
@@ -282,13 +282,13 @@ theorem jointFixedIndex_ok {c : Joint.Cfg} {s : State} {u j : Nat} (hg : c.gw=7 
 
 /-- The generator's digit `j`'s sign. -/
 theorem jointSignRead_ok {c : Joint.Cfg} {s : State} {base : Addr} {size u j : Nat}
-    (hs : Scr s base size) (hg : c.gw=7 ∨ c.gw=9) (hB : c.gBits+1<4096)
+    (hs : Scr s base size) (hg : c.gw=7 ∨ c.gw=8) (hB : c.gBits+1<4096)
     (hj : j<257) (hl : c.gBits+jointGLen c≤size)
     (h19 : s.gpr .x19=BitVec.ofNat 64 j)
     (hm : ∀ i<jointGLen c,s.mem (off base (c.gBits+i))=jointGByte c u i) :
     WP isa (.block (Joint.signRead c)) s fun t =>
       t.gpr .x3=BitVec.ofNat 64 (FastNaf.negative c.gw u j).toNat ∧ Keeps [.x3,.x16] s t := by
-  by_cases h9 : c.gw=9
+  by_cases h9 : c.gw=8
   · have hlen : jointGLen c=514 := by rw [jointGLen,ite_eq_left h9]
     have g := hm (2*j+1) (by omega_using [hj, hlen])
     rw [jointGByte,ite_eq_left h9] at g
@@ -348,7 +348,7 @@ theorem jointLookup_generator_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {si
     {G Q A : Point C} {s : State} (hL : JointFixedLayout c size)
     (h : JointCore c C base size Q u v (JointGenerator c C base size G T) A s)
     (h2 : s.gpr .x2=jointGCell c u j)
-    (h3 : c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64)
+    (h3 : c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64)
     (hm0 : FastNaf.magnitude c.gw u j≠0) :
     WP isa (.block (Joint.fixedIndex c++Joint.fixedLoad c)) s fun t =>
       ProgKeep c.K.M base [c.K.E.x,c.K.E.y,c.K.E.z] s t ∧
@@ -363,7 +363,7 @@ theorem jointLookup_generator_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {si
     rcases hL.layout.gw with h7 | h9
     · have := FastNaf.magnitude_le (w:=7) (Or.inr rfl) u j
       rw [h7,jointGRows,h7]; change _≤63 at this; simpa using this
-    · have := fastMagnitude_bound 9 u j
+    · have : FastNaf.magnitude 8 u j≤127 := FastNaf8.magnitude_le u j
       rw [h9,jointGRows,h9]; simpa using this
   have hodd := (FastNaf.magnitude_odd_or_zero c.gw u j).resolve_left hm0
   have ha : 1≤a := by dsimp [a]; omega_using [hm0]
@@ -398,7 +398,7 @@ theorem jointEntry_generator_ok {c : Joint.Cfg} {C : Curve} {base T : Addr} {siz
     (hm : UnitMod C.p (2^(64*c.K.M.n)))
     (h : JointCore c C base size Q u v (JointGenerator c C base size G T) A s)
     (hj : j<257) (h2 : s.gpr .x2=jointGCell c u j)
-    (h3 : c.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64)
+    (h3 : c.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64)
     (h19 : s.gpr .x19=BitVec.ofNat 64 j)
     (hm0 : FastNaf.magnitude c.gw u j≠0) :
     WP isa (Joint.fixedEntry c) s fun t =>

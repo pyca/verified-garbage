@@ -11,11 +11,11 @@ import VerifiedGarbage.Proof.Framework.Offset
 /-!
 # SLH-DSA (SHAKE) on AArch64, `verify`: FORS
 
-The block after the digest: `PK.seed` to the lanes, the digest's indices
-and layer 0's tree address in the lanes, and `forsPk`'s arguments
+The code after the digest: the digest's indices, `PK.seed` and layer 0's
+tree address in the lanes, and `forsPk`'s arguments
 (`fblock_ok`, to `FPre`); the call of `forsPk` (`fors_ok`), which leaves
 FORS's public key `pkF` at `oMsg` (`FP`); and the free regions the callees
-write (`changes_free`, `adrs_free`, `seed_free`).
+write (`changes_free`, `lanes_free`).
 -/
 
 @[expose] public section
@@ -28,7 +28,7 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.SlhDsa.AArch64 (Layout)
 open VG.Proof.SlhDsa (layerTree treeAdrs forsAdrs)
 open VG.Proof.SlhDsa.X86_64.VerifyTop (VPar VParS)
-open VG.Proof.SlhDsa.AArch64.Sign (SCR PROT lane_regions env_adrs)
+open VG.Proof.SlhDsa.AArch64.Sign (SCR PROT)
 open VG.Proof.MlKem.AArch64 (Only Keep wp_nil wp_addImm wp_movz)
 
 theorem Sz.of_vpar {p : Params} (hp : VPar p) : Sz p := ⟨hp.n, hp.len, hp.w4, hp.fam⟩
@@ -45,34 +45,27 @@ theorem changes_free' {p : Params} (hz : Sz p) {σ : State} :
   · exact changes_free hz r hr
   · simp only [List.mem_singleton] at hr; subst hr; exact .inr (below_sub (by decide) (by decide))
 
-theorem seed_free {n : Nat} (hn : n ≤ 32) (σ : State) : ∀ r ∈ seedRegions n (σ.gpr .x7), Free σ r := by
+theorem lanes_free {n : Nat} (hn : n ≤ 32) (σ : State) : ∀ r ∈ lanesRegions n (σ.gpr .x7), Free σ r := by
   intro r hr
-  obtain ⟨e, k, rfl, h1, h2⟩ := lane_regions hn (.inl hr)
+  obtain ⟨e, k, rfl, h1, h2⟩ := lanes_in hn hr
   exact .inl ⟨Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega),
     Offset.disjoint _ (by simp only [Layout.oA, Layout.oTop] at h1 ⊢; omega) (by simp only [Layout.oN] at h2 ⊢; omega)
       (by simp only [Layout.oTop]; omega)⟩
 
-theorem adrs_free {n : Nat} (hn : n ≤ 32) (σ : State) : ∀ r ∈ adrsRegions n (σ.gpr .x7), Free σ r := by
-  intro r hr
-  obtain ⟨e, k, rfl, h1, h2⟩ := lane_regions hn (.inr hr)
-  exact .inl ⟨Offset.sub_base _ (by simp only [Layout.oN, scratchLen] at h2 ⊢; omega),
-    Offset.disjoint _ (by simp only [Layout.oA, Layout.oTop] at h1 ⊢; omega) (by simp only [Layout.oN] at h2 ⊢; omega)
-      (by simp only [Layout.oTop]; omega)⟩
+/-! ## The code after the digest -/
 
-/-- What lies below `oA` in `scratch` is apart from the lanes. -/
-theorem lane_disj {n : Nat} (hn : n ≤ 32) {S : Addr} {r : Region} (h : r ∈ seedRegions n S ∨ r ∈ adrsRegions n S)
-    {o l : Nat} (hl : o + l ≤ Layout.oA) : Region.Disjoint ⟨at' S o, l⟩ r := by
-  obtain ⟨e, k, rfl, h1, h2⟩ := lane_regions hn h
-  exact Offset.disjoint _ (by omega) (by simp only [Layout.oA] at hl; omega) (by simp only [Layout.oN] at h2; omega)
+/-- The code after the digest. -/
+abbrev fcode (p : Params) : Prog isa :=
+  .seq (.block (Impl.SlhDsa.AArch64.Shake.parseIdx p ++
+      ([.movz .x .x10 0 0, Impl.SlhDsa.AArch64.Thash4.mov .x11 .x22] : List Instr)))
+    (.seq (Impl.SlhDsa.AArch64.Shake.lanesCall p) (.block [Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19,
+      .addImm .x .x1 .x24 p.n, Impl.SlhDsa.AArch64.Thash4.mov .x2 .x23]))
 
-/-! ## The block after the digest -/
-
-/-- The block after the digest. -/
-abbrev fblock (p : Params) : List Instr :=
-  Impl.SlhDsa.AArch64.Shake.seedLanes p ++ Impl.SlhDsa.AArch64.Shake.parseIdx p ++
-    ([.movz .x .x10 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.Shake.treeLanes p .x10 .x22 ++
-    ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, .addImm .x .x1 .x24 p.n, Impl.SlhDsa.AArch64.Thash4.mov .x2 .x23] :
-      List Instr)
+/-- `PK.seed` in `scratch`. -/
+theorem Ctx.pks {p : Params} {σ t : State} (hc : Ctx p σ t) :
+    bytesAt t.mem (at' (σ.gpr .x7) Layout.oPkSeed) p.n = PKs p σ := by
+  have h := hc.keys 0 (by decide)
+  rwa [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, BitVec.add_zero] at h
 
 /-- What holds at `forsPk`'s call. -/
 structure FPre (p : Params) (σ u : State) : Prop where
@@ -95,53 +88,40 @@ theorem Iv_lt {p : Params} (hp : VPar p) (σ : State) : Iv p σ < 2 ^ p.hp := by
 theorem fblock_ok {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) (hc : Ctx p σ t)
     (hD : bytesAt t.mem (at' (σ.gpr .x7) Layout.oDigest) p.m = Dv p σ)
     (htab : (famOf p).Tab (bytesAt σ.mem (σ.gpr .x0) p.n) t.mem (σ.gpr .x7)) :
-    WP isa (.block (fblock p)) t (FPre p σ) := by
+    WP isa (fcode p) t (FPre p σ) := by
   have hz := Sz.of_vpar hp
   have hn := hz.n32
   have hw : (⟨σ.gpr .x7, scratchLen⟩ : Region) ∈ t.wr := by rw [hc.wr, hK.wr]; simp
   have hm := hp.m64
-  have sD : ∀ r, (r ∈ seedRegions p.n (σ.gpr .x7) ∨ r ∈ adrsRegions p.n (σ.gpr .x7)) →
-      Region.Disjoint ⟨at' (σ.gpr .x7) Layout.oDigest, p.m⟩ r := fun r h =>
-    lane_disj hn h (by simp only [Layout.oDigest, Layout.oA]; omega)
-  simp only [fblock, List.append_assoc]
-  refine seedLanes_ok (p := p) hz.nv hc.x19 hw fun s₁ i₁ => ?_
-  have c₁ : Ctx p σ s₁ := hc.of_frame hn hK i₁.keep.rd i₁.keep.wr i₁.keep.sp (i₁.keep.get .x19) (i₁.keep.get .x24)
-    (fun r hr => i₁.keep.get r (by revert r; decide)) i₁.keep.vcs i₁.frame (seed_free hn σ)
-  refine parseIdx_ok hp c₁.x19 (by rw [c₁.wr, hK.wr]; simp) fun s₂ o₂ e22 e23 => ?_
-  rw [bytesAt_frame i₁.frame (fun r hr => sD r (.inl hr)) (by omega), hD] at e22 e23
-  refine wp_movz fun s₃ o₃ e₃ => ?_
   have hT := Tv_lt hp σ
-  refine treeLanes_ok (p := p) hz.nv (by decide) (by rw [o₃.get .x19, o₂.get .x19, c₁.x19])
-    (by rw [o₃.wr, o₂.wr, c₁.wr, hK.wr]; simp) (by rw [e₃]; decide) fun s₄ k₄ f₄ a₄ => ?_
-  rw [e₃, o₃.get .x22, e22, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hT] at a₄
+  refine WP.seq (parseIdx_ok hp hc.x19 hw fun s₂ o₂ e22 e23 => ?_)
+  rw [hD] at e22 e23
+  refine wp_movz fun s₃ o₃ e₃ => wp_addImm (by decide) fun s₃' o₃' e₃' => wp_nil ?_
+  have k₃ := (o₂.trans (o₃.trans o₃')).keep
+  have hm₃ : s₃'.mem = t.mem := by rw [o₃'.mem, o₃.mem, o₂.mem]
+  have h10 : s₃'.gpr .x10 = 0 := by rw [o₃'.get .x10, e₃]; rfl
+  have h11 : s₃'.gpr .x11 = BitVec.ofNat 64 (Tv p σ) := by rw [e₃', BitVec.add_zero, o₃.get .x22, e22]
+  refine WP.seq (lanesCall_ok (p := p) hz.nv (by rw [k₃.get .x19, hc.x19]) (by rw [k₃.wr]; exact hw)
+    (by rw [h10]; decide) fun s₄ k₄ f₄ b₄ a₄ => ?_)
+  rw [h10, h11, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hT] at a₄
+  rw [hm₃] at f₄ b₄
   refine wp_addImm (by decide) fun s₅ o₅ e₅ => wp_addImm (by omega) fun s₆ o₆ e₆ =>
     wp_addImm (by decide) fun s₇ o₇ e₇ => wp_nil ?_
-  have k₇ : Keep [.x9, .x10, .x22, .x11, .x23, .x10, .x12, .x13, .x14, .x0, .x1, .x2] s₁ s₇ :=
-    ((o₂.trans o₃).keep.trans (k₄.trans (o₅.trans (o₆.trans o₇)).keep)).mono (by decide)
+  have k₇ : Keep [.x9, .x10, .x22, .x11, .x23, .x12, .x13, .x14, .x16, .x17, .x30, .x0, .x1, .x2] t s₇ :=
+    (k₃.trans (k₄.trans (o₅.trans (o₆.trans o₇)).keep)).mono (by decide)
   have hm₇ : s₇.mem = s₄.mem := by rw [o₇.mem, o₆.mem, o₅.mem]
-  have hm₃ : s₃.mem = s₁.mem := by rw [o₃.mem, o₂.mem]
+  have h23 : s₄.gpr .x23 = BitVec.ofNat 64 (Iv p σ) := by rw [k₄.get .x23, o₃'.get .x23, o₃.get .x23, e23]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine c₁.of_frame hn hK k₇.rd k₇.wr k₇.sp (k₇.get .x19) (k₇.get .x24)
-      (fun r hr => k₇.get r (by revert r; decide)) k₇.vcs (by rw [hm₇, ← hm₃]; exact f₄) (adrs_free hn σ)
-  · rw [hm₇]
-    have hk0 := hc.keys 0 (by decide)
-    rw [Nat.mul_zero, Nat.mul_zero, Nat.add_zero, BitVec.add_zero] at hk0
-    refine env_adrs hn (fun k hk => ?_) (fun k hk => ?_) ?_ f₄ a₄
-    rotate_left 2
-    · rw [hm₃]
-      refine (famOf p).tab_frame htab i₁.frame fun r hr => ?_
-      obtain ⟨e, k, rfl, h1, h2⟩ := Sign.lane_regions hn (.inl hr)
-      exact Offset.disjoint _ (by simp only [Layout.oA, tabOff, tabLen] at h1 ⊢; omega)
-        (by simp only [tabOff, tabLen]; omega) (by simp only [Layout.oN] at h2; omega)
-    · rw [hm₃, (i₁.lanes k hk).1, hk0]
-    · rw [hm₃, (i₁.lanes k hk).2, hk0]
-  · rw [o₇.get .x0, o₆.get .x0, e₅, BitVec.add_zero, k₄.get .x19, o₃.get .x19, o₂.get .x19, c₁.x19]
-  · rw [o₇.get .x1, e₆, o₅.get .x24, k₄.get .x24, o₃.get .x24, o₂.get .x24, c₁.x24]
-  · rw [e₇, BitVec.add_zero, o₆.get .x23, o₅.get .x23, k₄.get .x23, o₃.get .x23, e23]
-  · rw [o₇.get .x22, o₆.get .x22, o₅.get .x22, k₄.get .x22, o₃.get .x22, e22]
-  · rw [o₇.get .x23, o₆.get .x23, o₅.get .x23, k₄.get .x23, o₃.get .x23, e23]
-  · rw [hm₇, bytesAt_frame f₄ (fun r hr => sD r (.inr hr)) (by omega), hm₃,
-      bytesAt_frame i₁.frame (fun r hr => sD r (.inl hr)) (by omega), hD]
+  · exact hc.of_frame hn hK k₇.rd k₇.wr k₇.sp (k₇.get .x19) (k₇.get .x24)
+      (fun r hr => k₇.get r (by revert r; decide)) k₇.vcs (by rw [hm₇]; exact f₄) (lanes_free hn σ)
+  · rw [hm₇]; exact env_lanes hn htab f₄ (fun j hj b hb => (b₄ j hj b hb).trans hc.pks) a₄
+  · rw [o₇.get .x0, o₆.get .x0, e₅, BitVec.add_zero, k₄.get .x19, k₃.get .x19, hc.x19]
+  · rw [o₇.get .x1, e₆, o₅.get .x24, k₄.get .x24, k₃.get .x24, hc.x24]
+  · rw [e₇, BitVec.add_zero, o₆.get .x23, o₅.get .x23, h23]
+  · rw [o₇.get .x22, o₆.get .x22, o₅.get .x22, k₄.get .x22, o₃'.get .x22, o₃.get .x22, e22]
+  · rw [o₇.get .x23, o₆.get .x23, o₅.get .x23, h23]
+  · rw [hm₇, bytesAt_frame f₄ (fun r hr => lanes_disj hn hr (by simp only [Layout.oDigest, Layout.oA]; omega))
+      (by omega), hD]
 
 /-- `Fns.prep`: `thash4`'s table of `PK.seed`, keeping the context and the digest. -/
 theorem prep_step {p : Params} (hn : p.n ≤ 32) {f : Impl.SlhDsa.AArch64.Shake.Fns} (hprep : TreeBase.PrepOk p f.prep)

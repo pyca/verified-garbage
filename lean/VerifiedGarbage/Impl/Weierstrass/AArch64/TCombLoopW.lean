@@ -40,8 +40,8 @@ def finR (s : Nat) : List Instr :=
 def weaveR (s : Nat) (madd : Prog isa) : Prog isa :=
   .seq (.block (K.prepR s)) <| .seq madd (.block (K.finR s))
 
-/-- The next comb of the round. -/
-def stepR (s : Nat) (madd : Prog isa) : Prog isa := .seq (.block [decCounter]) (K.weaveR s madd)
+/-- The next comb of the round, its woven addition `wv` (`weaveR`). -/
+def stepR (wv : Prog isa) : Prog isa := .seq (.block [decCounter]) wv
 
 /-- Comb `x19`'s entry of round `x21` in `E`, by the selection alone. -/
 def entryR (s : Nat) : Prog isa :=
@@ -49,22 +49,27 @@ def entryR (s : Nat) : Prog isa :=
 
 /-- The rest of round `x21`, from the entry of comb `x19` in `E`, and the doubling, with the first
 entry of the round below in `E`. -/
-def roundR (ar : Mod → List FOp → Prog isa) (s : Nat) (madd : Prog isa) : Prog isa :=
-  .seq (.loop (K.stepR s madd) (.nonzero .x .x19)) <|
+def roundR (ar : Mod → List FOp → Prog isa) (s : Nat) (wv : Prog isa) : Prog isa :=
+  .seq (.loop (stepR wv) (.nonzero .x .x19)) <|
   .seq (.block [.subImm .x .x21 .x21 1, .movz .x .x19 (BitVec.ofNat 16 (K.J / s - 1)) 0]) <|
-  .seq (K.weaveR s madd) <|
+  .seq wv <|
   .seq (.block packR) <| .seq (ar K.M (dblZAIP K.S K.A K.zzz)) (.block unpackR)
 
 /-- The signed comb of `s ≥ 2` rounds of `J / s ≥ 3` combs of `w` teeth: `A = [k]G` in homogeneous
 coordinates (`ztohIP`), with `Y = 1` where `Z = 0` (`outFix`). The last addition's selection is
-unused. -/
-def combLW (ar : Mod → List FOp → Prog isa) (madd : Prog isa) (s : Nat) : Prog isa :=
+unused. Every addition but the first is `wv`, which adds the entry in `E` and leaves comb `x19`'s of
+round `x21` there. -/
+def combLWith (ar : Mod → List FOp → Prog isa) (wv : Prog isa) (s : Nat) : Prog isa :=
   .seq (.block [.movz .x .x21 (BitVec.ofNat 16 (s - 1)) 0, .movz .x .x19 (BitVec.ofNat 16 (K.J / s - 1)) 0]) <|
   .seq (K.entryR s) <| .seq (.block K.loadE) <|
   .seq (.block [decCounter]) <| .seq (K.entryR s) <|
-  .seq (.loop (K.roundR ar s madd) (.nonzero .x .x21)) <|
-  .seq (.loop (K.stepR s madd) (.nonzero .x .x19)) <|
-  .seq (K.weaveR s madd) <|
+  .seq (.loop (K.roundR ar s wv) (.nonzero .x .x21)) <|
+  .seq (.loop (stepR wv) (.nonzero .x .x19)) <|
+  .seq wv <|
   .seq (ar K.M (ztohIP K.A K.zzz)) (.block K.outFix)
+
+/-- `combLWith`, its additions `madd` woven with the selections (`weaveR`). -/
+def combLW (ar : Mod → List FOp → Prog isa) (madd : Prog isa) (s : Nat) : Prog isa :=
+  K.combLWith ar (K.weaveR s madd) s
 
 end VG.Impl.Weierstrass.AArch64.TCombCfg

@@ -43,7 +43,7 @@ theorem ct_pro {p : Params} (hp : Set7 p)
 
 theorem ct_fblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x25], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (fblock p)) fun _ _ => True := by
+    RelCT isa P (fcode p) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_init {p : Params} (hp : Set7 p)
@@ -54,9 +54,7 @@ theorem ct_init {p : Params} (hp : Set7 p)
 
 theorem ct_lblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20] : List Instr))) fun _ _ => True := by
+    RelCT isa P (lcode p) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 theorem ct_next {p : Params} (hp : Set7 p)
@@ -104,9 +102,7 @@ structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
 
 theorem lb_wp {p : Params} (hP : LP p) {σ t : State} (hK : SG p σ) {pre M₀ : List Byte} {T₀ I₀ j : Nat}
     (hI : I₀ < 2 ^ p.hp) (hj : j < p.d) (hL : LI p σ pre M₀ T₀ I₀ j t) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20] : List Instr))) t (LB p σ j) := by
+    WP isa (lcode p) t (LB p σ j) := by
   have hd := hP.d22
   have hpow : 2 ^ p.hp ≤ 2 ^ 9 := Nat.pow_le_pow_right (by decide) hP.hp9
   have hI' := X86_64.SignTop.hsFold_leaf p (M := M₀) (skSeed := chunk (skB p σ) p.n 0)

@@ -226,7 +226,7 @@ vg_ecdsa_p521_verify_ifma:
 	mov edx, 2368
 	call {vg_p521_copy}
 	mov rcx, rdi
-	call {vg_p521_mul_base_pub_ifma}
+	call {vg_p521_mul_base_ifma}
 	mov rdx, QWORD PTR [rdi+2368]
 	or rdx, QWORD PTR [rdi+2376]
 	or rdx, QWORD PTR [rdi+2384]

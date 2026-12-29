@@ -21,8 +21,8 @@ namespace VG.Proof.Weierstrass.AArch64.Forward.HCombWMadd
 open VG VG.AArch64 VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
 open VG.Proof.Weierstrass.AArch64.Forward
 
-def original := HCombW.original .madd
-def optimized := HCombW.optimized .madd
+def original := HCombW.original
+def optimized := HCombW.optimized
 materialize_value leftCode := original
 forward_state rightCode.lit := optimized
 theorem rightCode.lit_eq : optimized=rightCode.lit := optimize_of_lit leftCode.lit_eq (by kernel_rfl)
@@ -47,7 +47,7 @@ theorem clob : ∀ r∈optimized.flatMap instrClob,r∈VG.Proof.Mont.AArch64.clo
 theorem checked : OptChecked 8192 original optimized :=
   ⟨rfl,wf,writes_of_bound leftBound,writes_of_bound rightBound⟩
 
-theorem caseProof : HCombW.Case .madd where
+theorem caseProof : HCombW.Case where
   checked := checked
   leftBound := leftBound
   rightBound := rightBound

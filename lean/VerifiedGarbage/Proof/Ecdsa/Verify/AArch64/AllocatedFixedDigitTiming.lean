@@ -197,8 +197,8 @@ theorem fixedDigit_relCT (raw : RawCorrect)
       JointCore cfg C base 8192 Q u v (JointGenerator cfg C base 8192 G T) A t ∧
       s.gpr .x19=BitVec.ofNat 64 j ∧ t.gpr .x19=BitVec.ofNat 64 j ∧
       s.gpr .x2=jointGCell cfg u j ∧ t.gpr .x2=jointGCell cfg u j ∧
-      (cfg.gw=9 → s.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64) ∧
-      (cfg.gw=9 → t.gpr .x3=(FastNaf.wbyte u (2*j+1)).setWidth 64)) := by
+      (cfg.gw=8 → s.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64) ∧
+      (cfg.gw=8 → t.gpr .x3=(FastNaf.wbyte8 u (2*j+1)).setWidth 64)) := by
     intro s t ts tt s' t' ⟨hp,cs,ct,ps,pt⟩ es et
     obtain ⟨_,_,xs,vs,_,v3s,ks⟩ := jointFixedRead_ok hp.left.scr (by decide) hj hgl ps
       cs.stable.generator

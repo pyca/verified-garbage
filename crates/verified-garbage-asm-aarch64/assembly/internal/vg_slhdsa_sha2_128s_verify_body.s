@@ -172,22 +172,6 @@ vg_slhdsa_sha2_128s_verify_body:
 	ldr x0, [x19, #3104]
 	ldr x1, [x19, #3112]
 	ldr x2, [x19, #3120]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3136]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3648]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3264]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #5856]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3392]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #8064]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #3520]
-	ldr q16, [x19, #1728]
-	str q16, [x19, #10272]
 	add x9, x19, #1813
 	ldr x10, [x9, #0]
 	rev x10, x10
@@ -202,24 +186,8 @@ vg_slhdsa_sha2_128s_verify_body:
 	movz x11, #511, lsl #0
 	and x23, x10, x11
 	movz x10, #0, lsl #0
-	rev x12, x22
-	rev w13, w10
-	str x13, [x19, #3152]
-	str x12, [x19, #3160]
-	str x13, [x19, #3664]
-	str x12, [x19, #3672]
-	str x13, [x19, #3280]
-	str x12, [x19, #3288]
-	str x13, [x19, #5872]
-	str x12, [x19, #5880]
-	str x13, [x19, #3408]
-	str x12, [x19, #3416]
-	str x13, [x19, #8080]
-	str x12, [x19, #8088]
-	str x13, [x19, #3536]
-	str x12, [x19, #3544]
-	str x13, [x19, #10288]
-	str x12, [x19, #10296]
+	add x11, x22, #0
+	bl {vg_slhdsa_lanes_n16}
 	add x0, x19, #0
 	add x1, x24, #16
 	add x2, x23, #0
@@ -227,24 +195,9 @@ vg_slhdsa_sha2_128s_verify_body:
 	movz x21, #0, lsl #0
 	add x20, x24, #2928
 22:
-	rev x12, x22
-	rev w13, w21
-	str x13, [x19, #3152]
-	str x12, [x19, #3160]
-	str x13, [x19, #3664]
-	str x12, [x19, #3672]
-	str x13, [x19, #3280]
-	str x12, [x19, #3288]
-	str x13, [x19, #5872]
-	str x12, [x19, #5880]
-	str x13, [x19, #3408]
-	str x12, [x19, #3416]
-	str x13, [x19, #8080]
-	str x12, [x19, #8088]
-	str x13, [x19, #3536]
-	str x12, [x19, #3544]
-	str x13, [x19, #10288]
-	str x12, [x19, #10296]
+	add x10, x21, #0
+	add x11, x22, #0
+	bl {vg_slhdsa_lanes_n16}
 	add x0, x19, #0
 	add x1, x23, #0
 	add x2, x20, #0

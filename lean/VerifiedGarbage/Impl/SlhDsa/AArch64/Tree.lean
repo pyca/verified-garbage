@@ -80,20 +80,22 @@ def scanBody : List Instr :=
       .logic .eor .x .x14 .x14 .x12, .str .x .x14 .x21 (8 * w)]) ++
   [.addImm .x .x10 .x10 L.n, .addImm .x .x24 .x24 1, .sub .x .x9 .x24 .x23]
 
-/-- Lane `k`'s address for node `j + k` of height `z + 1` (`x10` = `z + 1`,
-`x11` = `⌊adrsBase / 2^(z+1)⌋ + j`), and its message, nodes `2(j + k)` and
-`2(j + k) + 1` (from `x12`). -/
-def nodeLane (k : Nat) : List Instr :=
-  [.ldr .w .x13 .x19 (var 2)] ++ setFieldR .x19 (Layout.laneA k + L.adrsOff + 16) .x13 ++
-    [.ldr .w .x13 .x19 (var 3)] ++ setFieldR .x19 (Layout.laneA k + L.adrsOff + 20) .x13 ++
-    setFieldR .x19 (Layout.laneA k + L.adrsOff + 24) .x10 ++
-    [.addImm .x .x13 .x11 k] ++ setFieldR .x19 (Layout.laneA k + L.adrsOff + 28) .x13 ++
-    copyWords .x19 (Layout.laneA k + L.msgOff) .x12 (2 * L.n * k) (2 * L.n / 8)
+/-- A lane's address for a node of height `z + 1` (`x10` = `z + 1`, `x11` its
+index there, with `adrsBase`), and its message, the two nodes below it (at
+`x12`); then the next node's in `x11` and `x12`. -/
+def nodeLane : List Instr :=
+  [.ldr .w .x13 .x19 (var 2)] ++ setFieldR .x15 (Layout.laneA 0 + L.adrsOff + 16) .x13 ++
+    [.ldr .w .x13 .x19 (var 3)] ++ setFieldR .x15 (Layout.laneA 0 + L.adrsOff + 20) .x13 ++
+    setFieldR .x15 (Layout.laneA 0 + L.adrsOff + 24) .x10 ++
+    setFieldR .x15 (Layout.laneA 0 + L.adrsOff + 28) .x11 ++
+    copyWords .x15 (Layout.laneA 0 + L.msgOff) .x12 0 (2 * L.n / 8) ++
+    [.addImm .x .x11 .x11 1, .addImm .x .x12 .x12 (2 * L.n)]
 
 /-- The lanes of nodes `j` to `j + 3` (`j` in `x24`) of height `z + 1`. -/
-def levelLanes : List Instr :=
-  [.addImm .x .x10 .x22 1, .add .x .x11 .x27 .x24, mov .x12 .x24] ++ mulN L.n .x12 .x13 ++
-    [.add .x .x12 .x12 .x12, .add .x .x12 .x12 .x20] ++ (List.range 4).flatMap (nodeLane L)
+def levelLanes : Prog isa :=
+  .seq (.block ([.addImm .x .x10 .x22 1, .add .x .x11 .x27 .x24, mov .x12 .x24] ++ mulN L.n .x12 .x13 ++
+      [.add .x .x12 .x12 .x12, .add .x .x12 .x12 .x20]))
+    (overLanes .x15 (nodeLane L))
 
 /-- The outputs of the four `H`s to nodes `j` to `j + 3`; then `j + 4`,
 with `x9 = 1` while it is below the height's number of nodes. -/
@@ -104,7 +106,7 @@ def levelOut : List Instr :=
 
 /-- Nodes `j` to `j + 3` of height `z + 1`: the lanes, four `H`s, the outputs. -/
 def levelBody : Prog isa :=
-  .seq (.block (levelLanes L)) (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (3 * L.n + 32)) (.block (levelOut L)))
+  .seq (levelLanes L) (.seq (thashCall L t4name t4 Layout.oA Layout.strideA (3 * L.n + 32)) (.block (levelOut L)))
 
 /-- After the scan: the number of nodes halved, and the level from node 0. -/
 def halve : List Instr := [.lsr .x .x23 .x23 1, .movz .x .x24 0 0]

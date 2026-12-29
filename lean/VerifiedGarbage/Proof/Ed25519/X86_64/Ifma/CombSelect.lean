@@ -343,12 +343,12 @@ theorem vselClear_ok (s : State) :
     simp only [qw_vbin, show y 11 = xr 11 from rfl, show y 12 = xr 12 from rfl,
       show y 13 = xr 13 from rfl, h1, h2, h3, ite_false]
 
-/-- The selection: the words of entry `a ≤ 16` of table `j < 26` (`combCached`, but its `2Z`) in
-`ymm11–ymm13` if `a ≠ 0`, else zero. -/
-theorem vselect_ok {s : State} {T : Addr} (ht : CombTbl s T) {j a : Nat} (hj : j < 26) (ha : a ≤ 16)
+/-- The selection: the words of entry `1 ≤ a ≤ 16` of table `j < 13` (`combCached`, but its `2Z`) in
+`ymm11–ymm13`. -/
+theorem vselect_ok {s : State} {T : Addr} (ht : CombTbl s T) {j a : Nat} (hj : j < 13) (h1 : 1 ≤ a) (ha : a ≤ 16)
     (hd : s.gpr .rdx = BitVec.ofNat 64 j) (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
     WP isa (.block vselect) s fun t =>
-      (∀ c < 3, ∀ k < 4, qw t (xr (11 + c)) k = if 1 ≤ a then feWord (combField j a c) k else 0) ∧
+      (∀ c < 3, ∀ k < 4, qw t (xr (11 + c)) k = feWord (combField j a c) k) ∧
       VKeep [.rax, .rcx, .rdx] selRegs s t := by
   have hsetup : WP isa (.block combSelSetup) s fun t => t.xmm = s.xmm ∧ t.ymmHi = s.ymmHi := by
     erun [combSelSetup, RegUpd.xmm_setReg, RegUpd.xmm_arithFlags, RegUpd.ymmHi_setReg,
@@ -374,7 +374,7 @@ theorem vselect_ok {s : State} {T : Addr} (ht : CombTbl s T) {j a : Nat} (hj : j
       simp only [combMagBytes, combWordCount]; omega_arith,
     fun k hk => by
       rw [hmem, BitVec.add_assoc, BitVec.ofNat_add_ofNat,
-        show combMagBytes + 32 * (m - 1) + 8 * k = 8 * (4992 + (4 * (m - 1) + k)) by
+        show combMagBytes + 32 * (m - 1) + 8 * k = 8 * (2496 + (4 * (m - 1) + k)) by
           simp only [combMagBytes]; omega_arith,
         ht.val _ (by simp only [combWordCount]; omega_arith), combWords_mag h1 hm hk]⟩
   refine WP.mono (vselEntries_ok (X := T + BitVec.ofNat 64 (j * combTblBytes)) (S := T) (a := a) (by omega_arith)
@@ -383,14 +383,12 @@ theorem vselect_ok {s : State} {T : Addr} (ht : CombTbl s T) {j a : Nat} (hj : j
     hmag (by rw [k₂.gpr _ List.not_mem_nil, k₁'.gpr _ (by decide), x₁]) hr a₂) fun t ⟨a₃, k₃⟩ =>
     ⟨fun c hc k hk => ?_, ?_⟩
   · rw [a₃ c hc k hk, accQ, hmem]
-    by_cases h1 : 1 ≤ a
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, ha⟩), ite_eq_left_of_eq_true _ _ (eq_true h1)]
-      have hw := combTbl_word ht hj h1 ha (i := 4 * c + k) (by omega_arith)
-      rw [Proof.X25519.X86_64.word, Proof.X25519.X86_64.off] at hw
-      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat,
-        show combEntryBytes * (a - 1) + 32 * c + 8 * k = combEntryBytes * (a - 1) + 8 * (4 * c + k) by omega_arith,
-        hw, entryWords_getD _ c k hc hk, combField, combCached_succ j a h1]
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith)), ite_eq_right_of_eq_false _ _ (eq_false h1)]
+    rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, ha⟩)]
+    have hw := combTbl_word ht hj h1 ha (i := 4 * c + k) (by omega_arith)
+    rw [Proof.X25519.X86_64.word, Proof.X25519.X86_64.off] at hw
+    rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat,
+      show combEntryBytes * (a - 1) + 32 * c + 8 * k = combEntryBytes * (a - 1) + 8 * (4 * c + k) by omega_arith,
+      hw, entryWords_getD _ c k hc hk, combField, combCached_succ j a h1]
   · refine ⟨fun r hr => ?_, by rw [k₃.mem, hmem], by rw [k₃.rd, k₂.rd, k₁'.rd, k₁.2.2.1],
       by rw [k₃.wr, k₂.wr, k₁'.wr, k₁.2.2.2], fun r hr k hk => ?_, by rw [k₃.syms, k₂.syms, k₁'.syms, y₁]⟩
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

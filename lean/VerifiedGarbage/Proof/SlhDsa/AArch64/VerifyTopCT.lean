@@ -59,9 +59,9 @@ theorem ct_pro {p : Params} (hp : Set7 p)
 /-- The lanes, the indices, and `forsPk`'s arguments. -/
 theorem ct_fblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x24], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.seedLanes p ++ Impl.SlhDsa.AArch64.Shake.parseIdx p ++
-      ([.movz .x .x10 0 0] : List Instr) ++ Impl.SlhDsa.AArch64.Shake.treeLanes p .x10 .x22 ++
-      ([mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block (Impl.SlhDsa.AArch64.Shake.parseIdx p ++ ([.movz .x .x10 0 0, mov .x11 .x22] : List Instr)))
+      (.seq (Impl.SlhDsa.AArch64.Shake.lanesCall p)
+        (.block [mov .x0 .x19, .addImm .x .x1 .x24 p.n, mov .x2 .x23]))) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- Before the layers. -/
@@ -74,8 +74,8 @@ theorem ct_init {p : Params} (hp : Set7 p)
 /-- A layer's lanes and `xmssPk`'s arguments. -/
 theorem ct_lblock {p : Params} (hp : Set7 p)
     (hr : ∀ x y, P x y → x.sp = y.sp ∧ ∀ r ∈ [Reg.x19, .x20, .x21], x.gpr r = y.gpr r) :
-    RelCT isa P (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
-      ([mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0] : List Instr))) fun _ _ => True := by
+    RelCT isa P (.seq (.block [mov .x10 .x21, mov .x11 .x22]) (.seq (Impl.SlhDsa.AArch64.Shake.lanesCall p)
+      (.block [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0]))) fun _ _ => True := by
   rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl) | rfl <;> exact taintR _ hr (by taint_decide)
 
 /-- After a layer's call. -/

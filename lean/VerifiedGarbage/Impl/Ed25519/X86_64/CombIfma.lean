@@ -20,11 +20,10 @@ arithmetic (`mul4`, `vadd`):
 
 The entry is selected as `combSelect` does but 32 bytes at a time
 (`vselect`, into `ymm11–ymm13`, from the static `combSym`), each entry's mask
-one `vpcmpeqd` of the magnitude with the static's copy of the entry's, the identity's
-`1`s or'd in for a zero magnitude, and its words split into the limbs of the
-lanes (`esplit`); for a negative digit (the mask in each quadword of `ymm15`)
+one `vpcmpeqd` of the magnitude with the static's copy of the entry's, and its words
+split into the limbs of the lanes (`esplit`); for a negative digit (the mask in each quadword of `ymm15`)
 the lanes `y - x` and `y + x` are exchanged and `2dt` becomes `2¹¹ p - 2dt`
-(`vnegBody`). The five doublings are `vdbl`'s (`vdbl5`).
+(`vnegBody`).
 
 Every address is the scratch or the static plus a public offset.
 -/
@@ -38,7 +37,7 @@ open VG.Impl.X25519.X86_64 (sc)
 open VG.Impl.X25519.X86_64.Ifma (y ld st v srl sll perm blend zero lanes ord carry mul4 kb
   KM K19 KB0 KB1 OPL OPV)
 open VG.Impl.Ed25519.X86_64 (offset combSym combEntryBytes combTblAt combMagBytes combEqMask combSelSetup combSignMask
-  combIndex combChunk combSign constPointOps combG combGCached FieldOp fieldCode)
+  combIndex combChunk combSign constPointOps FieldOp fieldCode)
 
 /-! ## The entry, from its words -/
 
@@ -106,19 +105,9 @@ def vselEntry (m : Nat) : List Instr :=
 def vselMag : List Instr :=
   [.leaSym .rax combSym, .vop (.vmovq (y 14) .r8), .vop (.vpbroadcastd .l256 (y 14) (y 14))]
 
-/-- The entry of table `rdx = j` for the magnitude `r8` into `ymm11–ymm13` (zero for a zero
-magnitude). -/
+/-- The entry of table `rdx = j` for the magnitude `r8` into `ymm11–ymm13`. -/
 def vselect : List Instr :=
   combSelSetup ++ vselMag ++ [zero 11, zero 12, zero 13] ++ (List.range 16).flatMap fun m => vselEntry (m + 1)
-
-/-! ## The comb -/
-
-/-- Four doublings of the lanes, counted by `rsi`. -/
-def vdbl4 : Prog isa :=
-  .seq (.block [.mov32 .rsi (.imm 4)]) (.loop (.block (vdbl ++ [.alu .sub .rsi (.imm 1)])) .ne)
-
-/-- Five doublings of the lanes: `vdbl4`'s, and one more. -/
-def vdbl5 : Prog isa := .seq vdbl4 (.block vdbl)
 
 end VG.Impl.Ed25519.X86_64.Ifma
 
@@ -128,8 +117,8 @@ open VG.X86_64
 open VG.Impl.X25519.X86_64.Ifma (st)
 
 /-- `combSelect` with AVX2: the entry `r8` of table `rdx` in `ymm11–ymm13` (`Ifma.vselect`, 32
-bytes at a time), to slots 4–6, and the identity's ones for a zero magnitude. -/
+bytes at a time), to slots 4–6. -/
 def combSelectY : List Instr :=
-  Ifma.vselect ++ [st (offset 4) 11, st (offset 5) 12, st (offset 6) 13, .vop .vzeroupper] ++ combSelOne
+  Ifma.vselect ++ [st (offset 4) 11, st (offset 5) 12, st (offset 6) 13, .vop .vzeroupper]
 
 end VG.Impl.Ed25519.X86_64

@@ -24,9 +24,7 @@ holding the tables at `T` (`CombTbl`). The selection (`combSelect_ok`) sets
 `rdx` to table `j`'s address (`combSelSetup_ok`), clears the accumulators,
 keeps, for every entry `m`, its six 16-byte pieces under the mask of the
 magnitude `a = m` (`combSelEntry_ok`), so that accumulator `c` ends with piece
-`c` of entry `a`, or zero for `a = 0` (`accVal`), and stores them to slots
-4–6; for `a = 0`, `combSelOne` sets the low words of `Y - X` and `Y + X` to 1,
-the identity's.
+`c` of entry `a` (`accVal`), and stores them to slots 4–6.
 -/
 
 @[expose] public section
@@ -37,7 +35,7 @@ open VG VG.X86_64 VG.Impl.Ed25519.X86_64
 open VG.Proof.X25519.X86_64 (off ofs Keeps clob Outside F val4)
 
 theorem tables_length :
-    combTable.length = 26 ∧ combTable.all (fun row => row.length == 16) = true := by decide +kernel
+    combTable.length = 13 ∧ combTable.all (fun row => row.length == 16) = true := by decide +kernel
 
 /-! ## The tables' words -/
 
@@ -78,7 +76,7 @@ theorem combRow_length {row : List (Spec.X25519.Fe × Spec.X25519.Fe × Spec.X25
     (h : row ∈ combTable) : row.length = 16 :=
   beq_iff_eq.mp (List.all_eq_true.mp tables_length.2 _ h)
 
-theorem combTblWords_length : combTblWords.length = 4992 := by
+theorem combTblWords_length : combTblWords.length = 2496 := by
   rw [combTblWords, length_flatMap_const _ 192 _ (fun row hrow => by
     rw [length_flatMap_const _ 12 _ (fun e _ => entryWords_length e), combRow_length hrow]),
     tables_length.1]
@@ -92,7 +90,7 @@ theorem combWords_length : combWords.length = combWordCount := by
 
 /-- Word `k < 4` of the magnitude `m` (from 1), after the tables: `m` in both doublewords. -/
 theorem combWords_mag {m k : Nat} (hm1 : 1 ≤ m) (hm : m ≤ 16) (hk : k < 4) :
-    combWords.getD (4992 + (4 * (m - 1) + k)) 0 = BitVec.ofNat 32 m ++ BitVec.ofNat 32 m := by
+    combWords.getD (2496 + (4 * (m - 1) + k)) 0 = BitVec.ofNat 32 m ++ BitVec.ofNat 32 m := by
   rw [combWords, List.getD_eq_getElem?_getD, List.getElem?_append_right (by rw [combTblWords_length]; omega_arith),
     combTblWords_length, Nat.add_sub_cancel_left, ← List.getD_eq_getElem?_getD, Nat.mul_comm,
     combMagWords, getD_flatMap_const _ 4 0 _ 0 (fun _ _ => List.length_replicate ..) (m - 1)
@@ -101,8 +99,8 @@ theorem combWords_mag {m k : Nat} (hm1 : 1 ≤ m) (hm : m ≤ 16) (hk : k < 4) :
       rw [List.getD_eq_getElem?_getD, List.getElem?_range (by omega_arith), Option.getD_some],
     Nat.sub_add_cancel hm1, List.getD_eq_getElem?_getD, List.getElem?_replicate_of_lt hk, Option.getD_some]
 
-/-- Word `i < 12` of entry `k < 16` of table `j < 26`. -/
-theorem combWords_getD {j k i : Nat} (hj : j < 26) (hk : k < 16) (hi : i < 12) :
+/-- Word `i < 12` of entry `k < 16` of table `j < 13`. -/
+theorem combWords_getD {j k i : Nat} (hj : j < 13) (hk : k < 16) (hi : i < 12) :
     combWords.getD (j * 192 + (k * 12 + i)) 0 =
       (entryWords ((combTable.getD j []).getD k (1, 1, 0))).getD i 0 := by
   have hrow : (combTable.getD j []) ∈ combTable := by
@@ -514,7 +512,7 @@ theorem accVal_word {mem mem' : Mem} {base X : Addr} {a o : Nat}
   · simp
 
 /-- Word `i < 12` of entry `a` (from 1) of table `j`, in the memory holding the tables at `T`. -/
-theorem combTbl_word {s : State} {T : Addr} (ht : CombTbl s T) {j a i : Nat} (hj : j < 26) (ha1 : 1 ≤ a)
+theorem combTbl_word {s : State} {T : Addr} (ht : CombTbl s T) {j a i : Nat} (hj : j < 13) (ha1 : 1 ≤ a)
     (ha : a ≤ 16) (hi : i < 12) :
     Proof.X25519.X86_64.word s.mem (T + BitVec.ofNat 64 (j * combTblBytes)) (combEntryBytes * (a - 1) + 8 * i) =
       (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 := by
@@ -524,36 +522,6 @@ theorem combTbl_word {s : State} {T : Addr} (ht : CombTbl s T) {j a i : Nat} (hj
   congr 2
   simp only [combTblBytes, combEntryBytes]
   grind
-
-/-- The identity's `Y - X = Y + X = 1` for a zero magnitude `r8 = a`. -/
-theorem combSelOne_ok {s : State} {base : Addr} (hs : Scratch s base) {a : Nat} (ha : a < 2 ^ 64)
-    (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
-    WP isa (.block combSelOne) s fun t =>
-      t.mem = (s.mem.writeW (off base (offset 4))
-          (Proof.X25519.X86_64.word s.mem base (offset 4) ||| (if a = 0 then 1 else 0))).writeW
-        (off base (offset 5)) (Proof.X25519.X86_64.word s.mem base (offset 5) ||| (if a = 0 then 1 else 0)) ∧
-      (∀ r, r ≠ .rax → r ≠ .rcx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.syms = s.syms := by
-  have hw : ∀ d, d + 8 ≤ 8192 → InRegions s.wr (off base d) 8 :=
-    fun d hd => ⟨_, hs.wr, Offset.contains_base _ hd (by omega_arith)⟩
-  have hr : ∀ d, d + 8 ≤ 8192 → InRegions (s.rd ++ s.wr) (off base d) 8 :=
-    fun d hd => ⟨_, List.mem_append_right _ hs.wr, Offset.contains_base _ hd (by omega_arith)⟩
-  have hM : (BitVec.ofNat 64 a - BitVec.ofNat 64 a - BitVec.setWidth 64 (BitVec.ofBool
-      (decide ((BitVec.ofNat 64 a).toNat < (BitVec.signExtend 64 (1 : BitVec 32)).toNat)))) &&&
-      BitVec.signExtend 64 (1 : BitVec 32) = if a = 0 then 1 else 0 := by
-    by_cases h : a = 0
-    · subst h; decide
-    · have h1 : (BitVec.signExtend 64 (1 : BitVec 32)).toNat = 1 := by decide
-      rw [h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, decide_eq_false (by omega_arith),
-        ite_eq_right_iff.mpr (fun h2 => absurd h2 h)]
-      simp
-  erun [combSelOne, State.load64, State.store64, Impl.X25519.X86_64.sc, Impl.X25519.X86_64.at_,
-    BitVec.ofInt_natCast, hs.rdi, h8,
-    hw _ (show offset 4 + 8 ≤ 8192 by decide), hr _ (show offset 4 + 8 ≤ 8192 by decide),
-    hw _ (show offset 5 + 8 ≤ 8192 by decide), hr _ (show offset 5 + 8 ≤ 8192 by decide), hM]
-  constructor
-  · rw [Mem.readW_writeW_sep (Proof.X25519.X86_64.sep_off base (by decide) (by decide) (by decide)) (by decide)]
-  · repeat' constructor
-    all_goals first | rfl | (intro r h1 h2; simp only [h1, h2, ite_false])
 
 /-- The fields `Y - X`, `Y + X` and `2dT` of entry `a` of table `j`. -/
 abbrev combField (j a f : Nat) : Spec.X25519.Fe :=
@@ -567,77 +535,23 @@ theorem F_of_words {m : Mem} {base : Addr} {o : Nat} {v : Spec.X25519.Fe}
   simp only [F, Proof.X25519.X86_64.fe, h0, h1, show o + 16 = o + 8 * 2 from rfl, h2,
     show o + 24 = o + 8 * 3 from rfl, h3, feWord_val, Proof.X25519.toFe_self]
 
-private theorem ones_words : ∀ f < 3, ∀ w < 4, (if 4 * f + w = 0 ∨ 4 * f + w = 4 then (1 : BitVec 64) else 0) =
-    feWord ([(1 : Spec.X25519.Fe), 1, 0].getD f 0) w := by decide
-
 theorem combCached_succ (j a : Nat) (ha : 1 ≤ a) :
     combCached j a = ⟨((combTable.getD j []).getD (a - 1) (1, 1, 0)).1,
       ((combTable.getD j []).getD (a - 1) (1, 1, 0)).2.1, ((combTable.getD j []).getD (a - 1) (1, 1, 0)).2.2, 2⟩ := by
   simp only [combCached, show a ≠ 0 by omega_arith, ↓reduceIte]
 
-/-- After a pass leaving entry `a`'s words (or zero) in slots 4–6: the identity's ones for a zero
-magnitude (`combSelOne`), and the slots are `combField j a`. -/
-theorem combSelOne_slots {s₂ : State} {base : Addr} (hs₂ : Scratch s₂ base) {j a : Nat} (ha : a ≤ 16)
-    (h8₂ : s₂.gpr .r8 = BitVec.ofNat 64 a)
-    (hw₂ : ∀ i < 12, Proof.X25519.X86_64.word s₂.mem base (offset 4 + 8 * i) =
-      if 1 ≤ a then (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 else 0) :
-    WP isa (.block combSelOne) s₂ fun t =>
-      (∀ f < 3, F t.mem base (offset 4 + 32 * f) = combField j a f) ∧
-      Outside base (offset 4) 96 s₂.mem t.mem ∧
-      (∀ r, r ≠ .rax → r ≠ .rcx → t.gpr r = s₂.gpr r) ∧ t.rd = s₂.rd ∧ t.wr = s₂.wr ∧
-      t.syms = s₂.syms := by
-  have hnw := hs₂.nowrap
-  refine WP.mono (combSelOne_ok hs₂ (by omega_arith) h8₂) fun t ⟨mt, gt, rt, wt, yt⟩ => ?_
-  -- After the identity's ones.
-  have hwt : ∀ i < 12, Proof.X25519.X86_64.word t.mem base (offset 4 + 8 * i) =
-      if 1 ≤ a then (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 else
-        if i = 0 ∨ i = 4 then 1 else 0 := by
-    intro i hi
-    have e0 : ∀ x : BitVec 64, x ||| 0 = x := fun x => by simp
-    have e1 : (0 : BitVec 64) ||| 1 = 1 := by decide
-    rw [mt]
-    by_cases h4 : i = 4
-    · subst h4
-      rw [Proof.X25519.X86_64.word, show offset 4 + 8 * 4 = offset 5 from rfl, Mem.readW_writeW_self64,
-        show offset 5 = offset 4 + 8 * 4 from rfl, hw₂ 4 (by decide)]
-      by_cases h1 : 1 ≤ a
-      · simp only [h1, ↓reduceIte, show a ≠ 0 by omega_arith, e0]
-      · obtain rfl : a = 0 := by omega_arith
-        simp only [show ¬ 1 ≤ 0 from by decide, ↓reduceIte, e1, or_true]
-    · rw [Proof.X25519.X86_64.word, Mem.readW_writeW_sep
-        (Proof.X25519.X86_64.sep_off base (by simp only [offset] at *; omega_arith) (by simp only [offset]; omega_arith)
-          (by simp only [offset]; omega_arith)) (by decide)]
-      by_cases h0 : i = 0
-      · subst h0
-        rw [show offset 4 + 8 * 0 = offset 4 from rfl, Mem.readW_writeW_self64,
-          show offset 4 = offset 4 + 8 * 0 from rfl, hw₂ 0 (by decide)]
-        by_cases h1 : 1 ≤ a
-        · simp only [h1, ↓reduceIte, show a ≠ 0 by omega_arith, e0]
-        · obtain rfl : a = 0 := by omega_arith
-          simp only [show ¬ 1 ≤ 0 from by decide, ↓reduceIte, e1, true_or]
-      · rw [Mem.readW_writeW_sep
-          (Proof.X25519.X86_64.sep_off base (by simp only [offset] at *; omega_arith) (by simp only [offset]; omega_arith)
-            (by simp only [offset]; omega_arith)) (by decide), ← Proof.X25519.X86_64.word, hw₂ i hi]
-        by_cases h1 : 1 ≤ a
-        · simp only [h1, ↓reduceIte]
-        · simp only [h1, ↓reduceIte, h0, h4, or_self]
-          done
-  refine ⟨fun f hf => F_of_words fun w hw => ?_, ?_, gt, rt, wt, yt⟩
-  · rw [show offset 4 + 32 * f + 8 * w = offset 4 + 8 * (4 * f + w) by omega_arith, hwt _ (by omega_arith)]
-    by_cases h1 : 1 ≤ a
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true h1), entryWords_getD _ f w hf hw, combField, combCached_succ j a h1]
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false h1), combField,
-        show combCached j a = ⟨1, 1, 0, 2⟩ by simp only [combCached, show a = 0 by omega_arith, ↓reduceIte]]
-      exact ones_words f hf w hw
-  · rw [mt]
-    exact ((Proof.X25519.X86_64.writeW_outside _ base _ (d := offset 4) (by decide)).mono
-      (by decide) (by decide)).trans
-      ((Proof.X25519.X86_64.writeW_outside _ base _ (d := offset 5) (by decide)).mono (by decide) (by decide))
+/-- A pass that leaves entry `a`'s words in slots 4–6 leaves `combField j a` in them. -/
+theorem combField_of_words {m : Mem} {base : Addr} {j a : Nat} (h1 : 1 ≤ a)
+    (hw : ∀ i < 12, Proof.X25519.X86_64.word m base (offset 4 + 8 * i) =
+      (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0) :
+    ∀ f < 3, F m base (offset 4 + 32 * f) = combField j a f := fun f hf => F_of_words fun w hw' => by
+  rw [show offset 4 + 32 * f + 8 * w = offset 4 + 8 * (4 * f + w) by omega_arith, hw _ (by omega_arith),
+    entryWords_getD _ f w hf hw', combField, combCached_succ j a h1]
 
-/-- The selection: entry `a ≤ 16` (`combCached`, but its `2Z`) of table `j < 26`, from the tables
+/-- The selection: entry `1 ≤ a ≤ 16` (`combCached`, but its `2Z`) of table `j < 13`, from the tables
 at `T`, to slots 4–6. -/
 theorem combSelect_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : CombTbl s T)
-    {j a : Nat} (hj : j < 26) (ha : a ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
+    {j a : Nat} (hj : j < 13) (h1 : 1 ≤ a) (ha : a ≤ 16) (hd : s.gpr .rdx = BitVec.ofNat 64 j)
     (h8 : s.gpr .r8 = BitVec.ofNat 64 a) :
     WP isa (.block combSelect) s fun t =>
       (∀ f < 3, F t.mem base (offset 4 + 32 * f) = combField j a f) ∧
@@ -645,9 +559,8 @@ theorem combSelect_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : Co
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = s.gpr r) ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
       t.syms = s.syms := by
   have hnw := hs.nowrap
-  rw [combSelect, List.append_assoc, WP.block_append_iff]
+  rw [combSelect, WP.block_append_iff]
   refine WP.mono (combSelSetup_ok s hd ht.sym) fun s₁ ⟨x₁, k₁, _, y₁⟩ => ?_
-  rw [WP.block_append_iff]
   have hs₁ := hs.of_keeps k₁ (by decide)
   have h8₁ : s₁.gpr .r8 = BitVec.ofNat 64 a := by rw [k₁.1 _ (by decide), h8]
   have hr : ∀ e < 16, ∀ c < 6, InRegions (s₁.rd ++ s₁.wr)
@@ -656,30 +569,21 @@ theorem combSelect_ok {s : State} {base T : Addr} (hs : Scratch s base) (ht : Co
     rw [k₁.2.2.1, k₁.2.2.2, BitVec.add_assoc, BitVec.ofNat_add_ofNat]
     refine VG.CallLay.inRegions_sub ht.rd ?_ (by decide)
     simp only [combTblBytes, combEntryBytes, combWordCount]; omega_arith
-  refine WP.mono (combSelPass_ok hs₁ (by omega_arith) h8₁ x₁ hr) fun s₂ ⟨a₂, O₂, g₂, r₂, w₂, y₂⟩ => ?_
-  have hs₂ : Scratch s₂ base := ⟨by rw [g₂ _ (by decide)]; exact hs₁.rdi, by rw [w₂]; exact hs₁.wr, hnw⟩
-  have h8₂ : s₂.gpr .r8 = BitVec.ofNat 64 a := by rw [g₂ _ (by decide), h8₁]
+  refine WP.mono (combSelPass_ok hs₁ (by omega_arith) h8₁ x₁ hr) fun t ⟨a₂, O₂, g₂, r₂, w₂, y₂⟩ => ?_
   have W := accVal_word a₂
-  rw [k₁.2.1] at W
-  -- The words of slots 4–6 after the pass: entry `a`'s, or zero.
-  have hw₂ : ∀ i < 12, Proof.X25519.X86_64.word s₂.mem base (offset 4 + 8 * i) =
-      if 1 ≤ a then (entryWords ((combTable.getD j []).getD (a - 1) (1, 1, 0))).getD i 0 else 0 := by
-    intro i hi
-    rw [W i hi]
-    by_cases h1 : 1 ≤ a
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, ha⟩), ite_eq_left_of_eq_true _ _ (eq_true h1)]
-      exact combTbl_word ht hj h1 ha hi
-    · rw [ite_eq_right_of_eq_false _ _ (eq_false (by omega_arith)), ite_eq_right_of_eq_false _ _ (eq_false h1)]
-  refine WP.mono (combSelOne_slots hs₂ ha h8₂ hw₂) fun t ⟨ft, ot, gt, rt, wt, yt⟩ =>
-    ⟨ft, by rw [← k₁.2.1]; exact O₂.trans ot, fun r h1 h2 h3 => ?_, by rw [rt, r₂, k₁.2.2.1], by rw [wt, w₂, k₁.2.2.2], by rw [yt, y₂, y₁]⟩
-  rw [gt r h1 h2, g₂ r h2, k₁.1 r (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2, h3⟩)]
+  rw [k₁.2.1] at W O₂
+  refine ⟨combField_of_words h1 fun i hi => ?_, O₂, fun r h1 h2 h3 => ?_, by rw [r₂, k₁.2.2.1],
+    by rw [w₂, k₁.2.2.2], by rw [y₂, y₁]⟩
+  · rw [W i hi, ite_eq_left_of_eq_true _ _ (eq_true ⟨h1, ha⟩)]
+    exact combTbl_word ht hj h1 ha hi
+  · rw [g₂ r h2, k₁.1 r (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h2, h3⟩)]
 
-/-- What the comb needs of its selection `sel` (`combSelect_ok`'s statement): entry `a ≤ 16` of
-table `j < 26` to slots 4–6, keeping the rest of the scratch and the registers but `rax`, `rcx`
+/-- What the comb needs of its selection `sel` (`combSelect_ok`'s statement): entry `1 ≤ a ≤ 16` of
+table `j < 13` to slots 4–6, keeping the rest of the scratch and the registers but `rax`, `rcx`
 and `rdx`. -/
 def SelOk (sel : List Instr) : Prop :=
-  ∀ {s : State} {base T : Addr}, Scratch s base → CombTbl s T → ∀ {j a : Nat}, j < 26 → a ≤ 16 →
+  ∀ {s : State} {base T : Addr}, Scratch s base → CombTbl s T → ∀ {j a : Nat}, j < 13 → 1 ≤ a → a ≤ 16 →
     s.gpr .rdx = BitVec.ofNat 64 j → s.gpr .r8 = BitVec.ofNat 64 a →
     WP isa (.block sel) s fun t =>
       (∀ f < 3, F t.mem base (offset 4 + 32 * f) = combField j a f) ∧
@@ -688,7 +592,7 @@ def SelOk (sel : List Instr) : Prop :=
       t.syms = s.syms
 
 theorem combSelect_sel : SelOk combSelect := by
-  intro _ _ _ hs ht _ _ hj ha hd h8; exact combSelect_ok hs ht hj ha hd h8
+  intro _ _ _ hs ht _ _ hj h1 ha hd h8; exact combSelect_ok hs ht hj h1 ha hd h8
 
 /-! ## The tables -/
 
