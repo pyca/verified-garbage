@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Ed448.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -61,7 +62,7 @@ variable (stack : Nat)
 theorem publicKeyOut (cs : List (String × List (BitVec 64))) :
     PostOut (Spec.Ed448.publicKeyContract (X86.abi.withConsts cs) stack) (Spec.Ed448.publicKeySig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, sc], _ =>
       simp only [Spec.Ed448.publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -72,7 +73,7 @@ theorem publicKeyOut (cs : List (String × List (BitVec 64))) :
 theorem signCachedOut (cs : List (String × List (BitVec 64))) :
     PostOut (Spec.Ed448.signCachedContract (X86.abi.withConsts cs) stack) (Spec.Ed448.signCachedSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
       simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -83,7 +84,7 @@ theorem signCachedOut (cs : List (String × List (BitVec 64))) :
 theorem verifyOut (cs : List (String × List (BitVec 64))) :
     PostOut (Spec.Ed448.verifyContract (X86.abi.withConsts cs) stack) (Spec.Ed448.verifySig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _], _ => exact h
 
 /-- `vg_ed448_public_key`. -/

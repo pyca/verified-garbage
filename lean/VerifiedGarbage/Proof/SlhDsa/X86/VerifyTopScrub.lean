@@ -2,6 +2,7 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.EntryLocal
@@ -53,7 +54,7 @@ abbrev vfnsOf {φ : Family} {n : Nat} (T : Thash4Impl φ n) (set : String) : Imp
 theorem verifyOut (p : Params) (stack : Nat) :
     PostOut (verifyContract p X86.abi stack) ((verifySig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 /-- The contract reads the memory only within the buffers. -/

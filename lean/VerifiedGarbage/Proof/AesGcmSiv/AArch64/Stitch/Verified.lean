@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcmSiv.AArch64.Fn
 public import VerifiedGarbage.Impl.AesGcmSiv.AArch64.Stitch
 public import VerifiedGarbage.Impl.StackScratch.AArch64
@@ -1994,7 +1995,7 @@ theorem sealOk (W : Nat) (hW : 0 < W) :
     Scrub.ScrubAllOk (Spec.GcmSiv.sealContract AArch64.abi W) W (Spec.GcmSiv.sealSig.retBits AArch64.abi.ptrBits) :=
   Scrub.scrubAllOk_regs (sig := Spec.GcmSiv.sealSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [schedule, rounds, nonce, aad, aadLen, data, len, tag], _ =>
       simp only [Spec.GcmSiv.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -2013,7 +2014,7 @@ theorem openOk (W : Nat) (hW : 0 < W) :
   -- by intros, so that no expected type of a `fun` is reduced to it.
   refine Scrub.scrubAllOk_regs (sig := Spec.GcmSiv.openSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _) ?_
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [schedule, rounds, nonce, aad, aadLen, data, len, tag], _ =>
     simp only [Spec.GcmSiv.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

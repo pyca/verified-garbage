@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.RsaOaep.X86_64
 public import VerifiedGarbage.Impl.RsaOaep.X86_64.Fn
 public import VerifiedGarbage.Impl.RsaOaep.X86_64.Precomputed
@@ -1453,7 +1454,7 @@ theorem tableOf_words (w : Proof.Pbkdf2.Md.X86_64.MdHash) :
 /-- Decryption's tables' words lie in their regions. -/
 theorem dec_tabsIn : TabsIn Spec.RsaOaep.decryptPrecomputedMdTablesSig ts := by
   intro xs m hl t ht p hp T hT
-  match xs, hl with
+  match_len xs, hl with
   | [o, ol, ml, n, nl, e, el, p', pl, q, ql, dp, dpl, dq, dql, qi, qil, lb, lbl, ct, ctl, sc, scl, h, g, pr, prl], _ =>
     simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl
@@ -1526,7 +1527,7 @@ theorem enc_lists {m : Mem} {o ol n nl e el lb lbl ms msl sd sdl sc scl pr prl h
 /-- Encryption's tables' words lie in their regions. -/
 theorem enc_tabsIn : TabsIn Spec.RsaOaep.encryptMdTablesSig ts := by
   intro xs m hl t ht p hp T hT
-  match xs, hl with
+  match_len xs, hl with
   | [o, ol, n, nl, e, el, lb, lbl, ms, msl, sd, sdl, sc, scl, pr, prl, h, g], _ =>
     simp only [ts, List.mem_cons, List.not_mem_nil, or_false] at ht
     rcases ht with rfl | rfl

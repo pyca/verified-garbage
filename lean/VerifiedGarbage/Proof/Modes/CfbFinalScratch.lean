@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Cfb.Final
 public import VerifiedGarbage.Spec.Ofb.Final
 import VerifiedGarbage.Proof.Framework.Offset
@@ -70,7 +71,7 @@ private theorem final_bufs {b pb : Nat} {vs : List (BitVec 64)} (hlen : vs.lengt
     ∃ k iv data len, vs = [k, iv, data, len] ∧
       bytesAt m₂ iv b = bytesAt m₁ iv b ∧
       bytesAt m₂ data (len.setWidth pb).toNat = bytesAt m₁ data (len.setWidth pb).toNat := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, iv, data, len], _ =>
     simp only [finalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -88,7 +89,7 @@ private theorem final_bufsIn {b pb nkLen : Nat} {vs : List (BitVec 64)} (hlen : 
       (∀ i < nkLen, m₂ (k + BitVec.ofNat 64 i) = m₁ (k + BitVec.ofNat 64 i)) ∧
       bytesAt m₂ iv b = bytesAt m₁ iv b ∧
       bytesAt m₂ data (len.setWidth pb).toNat = bytesAt m₁ data (len.setWidth pb).toNat := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, iv, data, len], _ =>
     simp only [finalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -105,7 +106,7 @@ private theorem final_bufs3 {b pb : Nat} {vs : List (BitVec 64)} (hlen : vs.leng
       (∀ i < nkLen * ek.size, m₂ (k + BitVec.ofNat 64 i) = m₁ (k + BitVec.ofNat 64 i)) ∧
       bytesAt m₂ iv b = bytesAt m₁ iv b ∧
       bytesAt m₂ data (len.setWidth pb).toNat = bytesAt m₁ data (len.setWidth pb).toNat := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, iv, data, len], _ =>
     simp only [finalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb

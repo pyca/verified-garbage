@@ -2,6 +2,7 @@ module
 
 -- separate module: signing's and deterministic signing's cleanup, which the registration files import
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.ScrubKeyGen
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignCT
 public import VerifiedGarbage.Proof.SlhDsa.PPC64LE.SignDet
@@ -62,7 +63,7 @@ theorem forsN {p : Params} (T : Thash4Impl p.family p.n) (f : Shake.Fns) (ht : f
 
 theorem signPostOut (p : Params) {stack : Nat} : PostOut (signContract p PPC64LE.abi stack) 32 :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -77,7 +78,7 @@ theorem signPostOut (p : Params) {stack : Nat} : PostOut (signContract p PPC64LE
 
 theorem signDetPostOut (p : Params) : PostOut (signDeterministicContract p PPC64LE.abi 96) 32 :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -130,10 +131,10 @@ theorem signCall_verified {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) {bo
   Verified.callLr (stack := 48) hv (Nat.le_of_ble_eq_true rfl) rfl
     (Nat.le_trans (sdepth_le_fdepth body hpf) (by omega)) (by decide)
     (fun vs _ _ hl _ _ => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => trivial)
     (fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -146,7 +147,7 @@ theorem signCall_verified {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) {bo
           bytesAt_of (Nat.le_refl _) hb.2.2.2.1, bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1]
         exact h)
     (fun vs m m₁ m₂ r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -160,7 +161,7 @@ theorem signCall_verified {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) {bo
         exact h)
     (signSat96 hz hsl)
     (fun vs m₁ m₂ hl hb => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

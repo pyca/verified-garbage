@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Ed448.Contract
 import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.Offset
@@ -57,7 +58,7 @@ theorem publicKeyPost_local : ∀ vs m₁ m₂ m' r, vs.length = (publicKeySig.w
     Curry.apply (publicKeySig.words pb) (publicKeyPost pb) vs m₁ m' r →
     Curry.apply (publicKeySig.words pb) (publicKeyPost pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, sd, sc], _ =>
     simp only [publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -71,7 +72,7 @@ theorem publicKeyPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (publicKeySig
     Curry.apply (publicKeySig.words pb) (publicKeyPost pb) vs m m₁ r →
     Curry.apply (publicKeySig.words pb) (publicKeyPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, sd, sc], _ =>
     simp only [publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -96,7 +97,7 @@ theorem signCachedPre_local : ∀ vs m₁ m₂, vs.length = (signCachedSig.words
     Curry.apply (signCachedSig.words pb) (signCachedPre pb) vs m₁ →
     Curry.apply (signCachedSig.words pb) (signCachedPre pb) vs m₂ := by
   intro vs m₁ m₂ hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, sd, pk, ctx, cl, msg, l, sc], _ =>
     simp only [signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -110,7 +111,7 @@ theorem signCachedPost_local : ∀ vs m₁ m₂ m' r, vs.length = (signCachedSig
     Curry.apply (signCachedSig.words pb) (signCachedPost pb) vs m₁ m' r →
     Curry.apply (signCachedSig.words pb) (signCachedPost pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, sd, pk, ctx, cl, msg, l, sc], _ =>
     simp only [signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -128,7 +129,7 @@ theorem signCachedPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (signCachedS
     Curry.apply (signCachedSig.words pb) (signCachedPost pb) vs m m₁ r →
     Curry.apply (signCachedSig.words pb) (signCachedPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, sd, pk, ctx, cl, msg, l, sc], _ =>
     simp only [signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -158,7 +159,7 @@ theorem verifyPost_local : ∀ vs m₁ m₂ m' r, vs.length = (verifySig.words p
     Curry.apply (verifySig.words pb) (verifyPost pb) vs m₁ m' r →
     Curry.apply (verifySig.words pb) (verifyPost pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen _ hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [pk, ctx, cl, msg, l, sg, sc], _ =>
     simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -176,7 +177,7 @@ theorem verifyPostOut_local : ∀ vs m m₁ m₂ r, vs.length = (verifySig.words
     Curry.apply (verifySig.words pb) (verifyPost pb) vs m m₁ r →
     Curry.apply (verifySig.words pb) (verifyPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [pk, ctx, cl, msg, l, sg, sc], _ => exact h
 
 theorem verifyLeak_local : ∀ f, some (verifyLeak pb) = some f → ∀ vs m₁ m₂,
@@ -186,7 +187,7 @@ theorem verifyLeak_local : ∀ f, some (verifyLeak pb) = some f → ∀ vs m₁ 
     Curry.apply _ f vs m₁ = Curry.apply _ f vs m₂ := by
   intro f hf vs m₁ m₂ hlen _ hb
   cases hf
-  match vs, hlen with
+  match_len vs, hlen with
   | [pk, ctx, cl, msg, l, sg, sc], _ =>
     simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb

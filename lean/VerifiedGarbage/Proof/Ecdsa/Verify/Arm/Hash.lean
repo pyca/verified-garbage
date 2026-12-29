@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.Arm.VerifyHash
@@ -1223,7 +1224,7 @@ theorem hPost_out (I : Spec.Ecdsa.Instance) : ∀ vs m m₁ m₂ r,
   intro vs m m₁ m₂ r hlen h
   have h5 : vs.length = 5 := by
     simpa [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words] using hlen
-  match vs, h5 with
+  match_len vs, h5 with
   | [_, _, _, _, _], _ => exact h
 
 theorem pre_leak {A : Abi isa} {sig : Sig} {pre : Curry (sig.words A.ptrBits) (Mem → Prop)} {post : sig.Post A.ptrBits}

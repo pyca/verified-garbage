@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Ctr.Final
 public import VerifiedGarbage.Proof.Framework.PostMono
 public import VerifiedGarbage.Proof.Framework.Scratch
@@ -105,7 +106,7 @@ private theorem final_bufs {pb : Nat} {vs : List (BitVec 64)} (hlen : vs.length 
       (∀ n ≤ 240, bytesAt m₂ k n = bytesAt m₁ k n) ∧
       bytesAt m₂ iv 16 = bytesAt m₁ iv 16 ∧
       bytesAt m₂ data (len.setWidth pb).toNat = bytesAt m₁ data (len.setWidth pb).toNat := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, rounds, iv, data, len, scr], _ =>
     simp only [aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -124,7 +125,7 @@ theorem finalPre_local : ∀ vs m₁ m₂, vs.length = (aesFinalSig.words pb).le
     (∀ b ∈ Sig.bufs aesFinalSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
     Curry.apply (aesFinalSig.words pb) (finalPre pb) vs m₁ → Curry.apply (aesFinalSig.words pb) (finalPre pb) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [_, _, _, _, _, _], _ => exact h
 
 /-- `finalPost` reads the memory on entry only within the buffers. -/

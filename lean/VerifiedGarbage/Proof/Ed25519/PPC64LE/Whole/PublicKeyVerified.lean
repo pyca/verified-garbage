@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Ed25519.PPC64LE.ScalarBase
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Ed25519.WholeLocal
@@ -395,7 +396,7 @@ theorem pkEPre_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (Proof.Ed25519.p
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPre pb) vs m₁ →
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPre pb) vs m₂ := by
   intro vs m₁ m₂ hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, sc], _ =>
     simp only [Proof.Ed25519.publicKeyExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -409,7 +410,7 @@ theorem pkEPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.length = (Proof.Ed2
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPost pb) vs m₁ m' r →
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPost pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, sc], _ =>
     simp only [Proof.Ed25519.publicKeyExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -426,7 +427,7 @@ theorem pkEPostOut_local (pb : Nat) : ∀ vs m m₁ m₂ r,
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPost pb) vs m m₁ r →
     Curry.apply (Proof.Ed25519.publicKeyExpandedSig.words pb) (pkEPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, sc], _ =>
     simp only [Proof.Ed25519.publicKeyExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

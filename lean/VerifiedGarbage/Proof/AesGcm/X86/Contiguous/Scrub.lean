@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.X86.Contiguous
 public import VerifiedGarbage.Proof.AesGcm.Rounds
 public import VerifiedGarbage.Proof.AesGcm.X86.DirectGather.Crypt
@@ -1320,7 +1321,7 @@ open VG VG.X86 VG.X86.Scrub VG.Impl.AesGcm.X86
 theorem public_postOut : VG.X86.Scrub.PostOut publicContract 0 := by
   apply VG.X86.Scrub.postOut_of_local (leak := none) VG.X86.Scrub.ScrubAbi.plain
   intro vs _ _ _ _ hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [ctx, rounds, nonce, nl, aad, al, src, dst, len, tag], _ =>
     by_cases eq : src = dst
     all_goals

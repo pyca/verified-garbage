@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Mont.X86_64.Chain
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Mont.X86_64.Csub
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -74,7 +75,7 @@ theorem p384AddR_ok (s : State) {r : Reg} {ts : List Reg} (hlen : ts.length = 6)
       regsVal s' ts + 2 ^ 128 * (2 ^ 256 * c.toNat) =
         regsVal s ts + regsVal s [.rcx, .rdx, r, .rax, .rax, .rax] ∧ Keeps ts s s' := by
   obtain ⟨t0, t1, t2, t3, t4, t5, rfl⟩ : ∃ t0 t1 t2 t3 t4 t5, ts = [t0, t1, t2, t3, t4, t5] := by
-    match ts, hlen with
+    match_len ts, hlen with
     | [t0, t1, t2, t3, t4, t5], _ => exact ⟨t0, t1, t2, t3, t4, t5, rfl⟩
   obtain ⟨hnd, hr'⟩ := hf
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.SignCT
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.SignHash
 import VerifiedGarbage.Proof.Framework.Omega
@@ -132,7 +133,7 @@ end
 theorem signOut (p : Params) (stack : Nat) :
     VG.RISCV64.Scrub.PostOut (signContract p RISCV64.abi stack) ((signSig p).retBits 64) :=
   VG.RISCV64.Scrub.postOut_of_local VG.RISCV64.Scrub.ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -159,10 +160,10 @@ theorem signCall_verified {p : Params} {c : Prog isa} {stack : Nat}
   unfold signContract at hv hsat ⊢
   refine Verified.callRa hv (Nat.le_of_ble_eq_true rfl) rfl hd ?_ ?_ ?_ hsat ?_
   · intro vs m₁ m₂ hlen _ h
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -184,7 +185,7 @@ theorem signCall_verified {p : Params} {c : Prog isa} {stack : Nat}
       rw [e0, e1, e2, e3, e4]
       exact id
   · intro vs m m₁ m₂ x hlen hb h
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -202,7 +203,7 @@ theorem signCall_verified {p : Params} {c : Prog isa} {stack : Nat}
       rw [e4]
       exact id
   · intro vs m₁ m₂ hlen hb
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

@@ -2,6 +2,7 @@ module
 
 -- separate module: key generation's cleanup, which the registration file and sign's cleanup import
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.KeyGenCT
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.Thash4Impl
 public import VerifiedGarbage.Impl.SlhDsa.AArch64.Fn
@@ -220,7 +221,7 @@ theorem keyGenOk (p : Params) :
     ScrubAllOk (keyGenContract p AArch64.abi 48) 48 ((keyGenSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := keyGenSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

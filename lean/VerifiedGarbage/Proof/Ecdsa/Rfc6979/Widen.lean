@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdsa.Rfc6979.Table
 public import VerifiedGarbage.Proof.Ecdh.Widen
@@ -90,7 +91,7 @@ theorem withTables_cut (A : Abi M) (T : TableInstance) {n : Nat} (ts : List (Str
 /-- A list of the arguments' six words. -/
 theorem sext {l : List (BitVec 64)} (h : l.length = 6) :
     ∃ v0 v1 v2 v3 v4 v5, l = [v0, v1, v2, v3, v4, v5] := by
-  match l, h with
+  match_len l, h with
   | [v0, v1, v2, v3, v4, v5], _ => exact ⟨v0, v1, v2, v3, v4, v5, rfl⟩
 
 theorem pre_narrow (hN : Narrows A W R) (hsw : WordsOk T n) {s : M.State} (hs : (T.signContract A stack).pre s) :

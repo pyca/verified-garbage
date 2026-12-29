@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed25519.X86_64.ScalarBasePrecomputed
 public import VerifiedGarbage.Impl.Ed25519.X86_64.InvCall
 public import VerifiedGarbage.Impl.Ed25519.X86_64.KeyPair
@@ -48,7 +49,7 @@ variable (cs : List (String × List (BitVec 64))) (stack : Nat)
 theorem keyPairOut :
     PostOut (Spec.Ed25519.keyPairContract (X86_64.abi.withConsts cs) stack) (Spec.Ed25519.keyPairSig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, sd, sc], _ =>
       simp only [Spec.Ed25519.keyPairSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -60,7 +61,7 @@ theorem signExpandedOut :
     PostOut (Spec.Ed25519.signExpandedContract (X86_64.abi.withConsts cs) stack)
       (Spec.Ed25519.signExpandedSig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, pk, msg, len, sc], _ =>
       simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -71,7 +72,7 @@ theorem signExpandedOut :
 theorem verifyOut :
     PostOut (Spec.Ed25519.verifyContract (X86_64.abi.withConsts cs) stack) (Spec.Ed25519.verifySig.retBits 64) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _], _ => exact h
 
 

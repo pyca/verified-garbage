@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.MlDsa.Contract
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
@@ -41,7 +42,7 @@ variable (p : Params) (stack : Nat)
 
 theorem pkTrOut : PostOut (pkTrContract p X86_64.abi stack) ((pkTrSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [pk, tr, sc], _ =>
       simp only [pkTrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -51,7 +52,7 @@ theorem pkTrOut : PostOut (pkTrContract p X86_64.abi stack) ((pkTrSig p).retBits
 
 theorem signOut : PostOut (signContract p X86_64.abi stack) ((signSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -62,7 +63,7 @@ theorem signOut : PostOut (signContract p X86_64.abi stack) ((signSig p).retBits
 theorem signOutK (keep : List Byte → List Nat → List Nat) :
     PostOut (Proof.MlDsa.Sign.signContractK p keep X86_64.abi stack) ((signSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -77,7 +78,7 @@ theorem signOutK (keep : List Byte → List Nat → List Nat) :
 
 theorem matrixSignOut : PostOut (matrixSignContract p X86_64.abi stack) ((matrixSignSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -88,7 +89,7 @@ theorem matrixSignOut : PostOut (matrixSignContract p X86_64.abi stack) ((matrix
 theorem matrixSignOutK (keep : BitVec 64 → List Byte → List Nat → List Nat) :
     PostOut (Proof.MlDsa.Sign.matrixSignContractK p keep X86_64.abi stack) ((matrixSignSig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       simp only [matrixSignSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -104,7 +105,7 @@ theorem matrixSignOutK (keep : BitVec 64 → List Byte → List Nat → List Nat
 theorem signMessageOutGK (keep : Option (List Byte) → List Nat → List Nat) (l : List String) :
     PostOut (Proof.MlDsa.Sign.signMessageContractK p keep ((abiG 16).withFns l) stack) ((signMessageSig p).retBits 64) :=
   postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -124,7 +125,7 @@ theorem signMessageOutGK (keep : Option (List Byte) → List Nat → List Nat) (
 theorem matrixSignMessageOutGK (keep : BitVec 64 → Option (List Byte) → List Nat → List Nat) (l : List String) :
     PostOut (Proof.MlDsa.Sign.matrixSignMessageContractK p keep ((abiG 16).withFns l) stack) ((matrixSignMessageSig p).retBits 64) :=
   postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -144,7 +145,7 @@ theorem matrixSignMessageOutGK (keep : BitVec 64 → Option (List Byte) → List
 /-- `signMessageOut` in Go's frame record, under `(abiG 16).withFns`. -/
 theorem signMessageOutG (l : List String) : PostOut (signMessageContract p ((abiG 16).withFns l) stack) ((signMessageSig p).retBits 64) :=
   postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -161,7 +162,7 @@ theorem signMessageOutG (l : List String) : PostOut (signMessageContract p ((abi
 theorem matrixSignMessageOutG (l : List String) :
     PostOut (matrixSignMessageContract p ((abiG 16).withFns l) stack) ((matrixSignMessageSig p).retBits 64) :=
   postOut_of_localC (scrubAbiCore_abiG_fnsL 16 l) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

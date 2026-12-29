@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifyTopBody
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.VerifyTopCTMain
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
@@ -154,7 +155,7 @@ theorem verifyOk (p : Params) :
     ScrubAllOk (verifyContract p AArch64.abi 64) 64 ((verifySig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := verifySig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 end VG.Proof.SlhDsa.AArch64.VerifyTop

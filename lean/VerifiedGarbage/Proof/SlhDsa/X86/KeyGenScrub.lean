@@ -2,6 +2,7 @@ module
 
 -- separate module: the kernel's evaluation of the cleanup's side conditions, which a registration file may not hold
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.EntryLocal
@@ -65,7 +66,7 @@ theorem bytesAt_of {m₁ m₂ : Mem} {q : Addr} {N n : Nat} (hn : n ≤ N)
 theorem keyGenOut (p : Params) (stack : Nat) :
     PostOut (keyGenContract p X86.abi stack) ((keyGenSig p).retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seeds, sk, pk, sc], _ =>
       simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

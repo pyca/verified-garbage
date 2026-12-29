@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Cached
 public import VerifiedGarbage.Impl.Ffdh.X86_64.Fn
 public import VerifiedGarbage.Impl.Ffdh.X86_64.KeyGeneration.Search
@@ -1013,7 +1014,7 @@ theorem key_scrubbed (v : RoundImpl) :
     (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat184 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1037,7 +1038,7 @@ theorem key_scrubbed (v : RoundImpl) :
       · show Spec.Ffdh.generationContextAt m₂ ctx ctxLen.toNat pLen.toNat (Spec.Rsa.bytesAt m₂ dom domLen.toNat)
         unfold Spec.Ffdh.generationContextAt at a10 ⊢
         rw [ed, ec]; exact a10
-  · match vs, hl with
+  · match_len vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1054,7 +1055,7 @@ theorem key_scrubbed (v : RoundImpl) :
         (Spec.Rsa.bytesAt m' y pLen.toNat) (Spec.Rsa.wordsAt m' state 4) (Spec.Rsa.wordsAt m' used 1) r
       rw [Scrub.bytesAt_of hd, Scrub.bytesAt_of hr, e0, e8]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1073,7 +1074,7 @@ theorem key_scrubbed (v : RoundImpl) :
       rw [Scrub.bytesAt_of hx, Scrub.bytesAt_of hy, Scrub.wordsAt_of hs, Scrub.wordsAt_of hu]
       exact h'
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
         List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1182,7 +1183,7 @@ theorem search_asked (v : RoundImpl) :
     (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) Generation.search_sat (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1194,7 +1195,7 @@ theorem search_asked (v : RoundImpl) :
       have e7 : m₂.readW (state + 8) 64 = _ := (state_word 8 (by decide) hs).trans a7
       have e8 : m₂.readW (state + 16) 64 = _ := (state_word 16 (by decide) hs).trans a8
       exact ⟨a1, a2, a3, a4, a5, e6, e7, e8, a9⟩
-  · match vs, hl with
+  · match_len vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1207,7 +1208,7 @@ theorem search_asked (v : RoundImpl) :
         (Spec.Rsa.bytesAt m' out outLen.toNat) (Spec.Rsa.wordsAt m' used 1) (Spec.Rsa.wordsAt m' state 4) r
       rw [e0, er]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -1218,7 +1219,7 @@ theorem search_asked (v : RoundImpl) :
       rw [Scrub.bytesAt_of hb.1, Scrub.wordsAt_of hb.2.1, Scrub.wordsAt_of hb.2.2.2.2]
       exact h'
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [out, outLen, used, bits, gen, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.Ffdh.parameterSearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb

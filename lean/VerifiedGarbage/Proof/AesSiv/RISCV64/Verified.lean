@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesSiv.RISCV64
 public import VerifiedGarbage.Impl.AesSiv.RISCV64.Fn
 public import VerifiedGarbage.Impl.StackScratch.RISCV64
@@ -1642,7 +1643,7 @@ open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.AesSiv.RISCV64
 theorem encryptOut (stack : Nat) :
     PostOut (Spec.Siv.encryptContract RISCV64.abi stack) (Spec.Siv.encryptSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.encryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1658,7 +1659,7 @@ theorem encryptOut (stack : Nat) :
 theorem decryptOut (stack : Nat) :
     PostOut (Spec.Siv.decryptContract RISCV64.abi stack) (Spec.Siv.decryptSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rd, ads, cnt, data, len, siv], _ =>
       simp only [Spec.Siv.decryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

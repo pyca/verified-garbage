@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.MlDsa.Sign.Kept
 public import VerifiedGarbage.Proof.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.Framework.Scratch
@@ -106,7 +107,7 @@ theorem sign_reads (p : Params) (pb : Nat) :
     Reads pb (signSig p) (Curry.const (fun _ => True) _) (signPost p pb) (some (signLeakC p pb)) where
   onPre := fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [signSig]
       have h' : SignMuPost p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64)
@@ -115,7 +116,7 @@ theorem sign_reads (p : Params) (pb : Nat) :
         ← bytesAt_in (Nat.le_refl _) hb.2.2.1] at h'
       exact h'
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [signSig]
       have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64)
@@ -123,7 +124,7 @@ theorem sign_reads (p : Params) (pb : Nat) :
       rw [← bytesAt_in (Nat.le_refl _) hb.2.2.2.1] at h'
       exact h'
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [signSig]
       show signLeak p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64) (Spec.Sha3.bytesAt m₁ rnd 32) =
@@ -134,10 +135,10 @@ theorem sign_readsK (p : Params) (pb : Nat) :
     Reads pb (signSig p) (Curry.const (fun _ => True) _) (signPostK p (signZeros p) pb) (some (signLeakC p pb)) where
   onPre := (sign_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ => exact ⟨(sign_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       refine ⟨(sign_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [signSig]
@@ -149,7 +150,7 @@ theorem sign_wipes (p : Params) (pb : Nat) :
   params := ⟨(signSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [signSig]
       simp only [signSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -158,7 +159,7 @@ theorem sign_wipes (p : Params) (pb : Nat) :
       rw [← bytesAt_in (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
       exact h'
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 /-! ## Signing a message representative with a private matrix key -/
@@ -180,12 +181,12 @@ abbrev matrixSignZeros (p : Params) : BitVec 64 → List Byte → List Nat → L
 theorem matrixSign_reads (p : Params) (pb : Nat) :
     Reads pb (matrixSignSig p) (matrixPre5 p pb) (signPost p pb) (some (matrixSignLeakC p pb)) where
   onPre vs m₁ m₂ hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignSig]
       exact SecretHolds.congr (k := .matrix) (bytesAt_in (Nat.le_refl _) hb.1) h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignSig]
       have h' : SignMuPost p (Spec.Sha3.bytesAt m₁ sk p.skLen) (Spec.Sha3.bytesAt m₁ mu 64)
@@ -194,7 +195,7 @@ theorem matrixSign_reads (p : Params) (pb : Nat) :
         ← bytesAt_in (Nat.le_refl _) hb.2.2.1] at h'
       exact h'
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignSig]
       have h' : SignMuPost p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64)
@@ -202,7 +203,7 @@ theorem matrixSign_reads (p : Params) (pb : Nat) :
       rw [← bytesAt_in (Nat.le_refl _) hb.2.2.2.1] at h'
       exact h'
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignSig]
       refine matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_in (Nat.le_refl _) hb.1) ?_
@@ -216,10 +217,10 @@ theorem matrixSign_readsK (p : Params) (pb : Nat) :
       (some (matrixSignLeakC p pb)) where
   onPre := (matrixSign_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ => exact ⟨(matrixSign_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       refine ⟨(matrixSign_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [matrixSignSig]
@@ -232,7 +233,7 @@ theorem matrixSign_wipes (p : Params) (pb : Nat) :
   params := ⟨(matrixSignSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignSig]
       simp only [matrixSignSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
@@ -241,7 +242,7 @@ theorem matrixSign_wipes (p : Params) (pb : Nat) :
       rw [← bytesAt_in (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))] at h'
       exact h'
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, mu, rnd, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 /-! ## Signing a message -/
@@ -270,19 +271,19 @@ theorem signMessage_reads (p : Params) (pb : Nat) :
       (some (signMessageLeakC p pb)) where
   onPre := fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [signMessageSig]
       exact post_entry p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
         (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1)
         (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [signMessageSig]
       exact post_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [signMessageSig]
       exact MessageLocal.leak_local p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
@@ -293,11 +294,11 @@ theorem signMessage_readsK (p : Params) (pb : Nat) :
       (some (signMessageLeakC p pb)) where
   onPre := (signMessage_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       exact ⟨(signMessage_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       refine ⟨(signMessage_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [signMessageSig]
@@ -310,13 +311,13 @@ theorem signMessage_wipes (p : Params) (pb : Nat) :
   params := ⟨(signMessageSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [signMessageSig]
       simp only [signMessageSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
       exact post_out p (bytesAt_in (Nat.le_refl _) (hb.2.2.2.2.1 (pw_last2 (l := [_, _, _, _]) hpw rfl))) h
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 /-! ## Signing a message with a private matrix key -/
@@ -339,24 +340,24 @@ theorem matrixSignMessage_reads (p : Params) (pb : Nat) :
     Reads pb (matrixSignMessageSig p) (matrixPre8 p pb) (signMessagePost p pb : (signMessageSig p).Post pb)
       (some (matrixSignMessageLeakC p pb)) where
   onPre vs m₁ m₂ hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignMessageSig]
       exact SecretHolds.congr (k := .matrix) (bytesAt_in (Nat.le_refl _) hb.1) h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignMessageSig]
       exact post_entry p (bytesAt_in (len_le_size p p.skLen .matrix) hb.1) (bytesAt_in (len_le ml) hb.2.1)
         (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1)
         (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignMessageSig]
       exact post_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignMessageSig]
       exact matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_in (Nat.le_refl _) hb.1)
@@ -368,11 +369,11 @@ theorem matrixSignMessage_readsK (p : Params) (pb : Nat) :
       (some (matrixSignMessageLeakC p pb)) where
   onPre := (matrixSignMessage_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       exact ⟨(matrixSignMessage_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       refine ⟨(matrixSignMessage_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [matrixSignMessageSig]
@@ -386,13 +387,13 @@ theorem matrixSignMessage_wipes (p : Params) (pb : Nat) :
   params := ⟨(matrixSignMessageSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       bufs_at hb [matrixSignMessageSig]
       simp only [matrixSignMessageSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
       exact post_out p (bytesAt_in (Nat.le_refl _) (hb.2.2.2.2.1 (pw_last2 (l := [_, _, _, _]) hpw rfl))) h
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 /-! ## Signing a message deterministically -/
@@ -459,18 +460,18 @@ theorem signMessageDet_reads (p : Params) (pb : Nat) :
       (some (signMessageDetLeakC p pb)) where
   onPre := fun _ _ _ _ _ h => by erw [Curry.apply_const] at h ⊢; exact h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [signMessageDeterministicSig]
       exact det_entry p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
         (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1) h
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [signMessageDeterministicSig]
       exact det_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.1) h
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [signMessageDeterministicSig]
       exact det_leak p (bytesAt_in (Nat.le_refl _) hb.1) (bytesAt_in (len_le ml) hb.2.1)
@@ -481,11 +482,11 @@ theorem signMessageDet_readsK (p : Params) (pb : Nat) :
       (signMessageDetPostK p (messageZeros p) pb) (some (signMessageDetLeakC p pb)) where
   onPre := (signMessageDet_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       exact ⟨(signMessageDet_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       refine ⟨(signMessageDet_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [signMessageDeterministicSig]
@@ -498,13 +499,13 @@ theorem signMessageDet_wipes (p : Params) (pb : Nat) :
   params := ⟨(signMessageDeterministicSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [signMessageDeterministicSig]
       simp only [signMessageDeterministicSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
       exact det_out p (bytesAt_in (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))) h
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 /-! ## Signing a message deterministically with a private matrix key -/
@@ -524,23 +525,23 @@ theorem matrixSignMessageDet_reads (p : Params) (pb : Nat) :
     Reads pb (matrixSignMessageDeterministicSig p) (matrixPre7 p pb)
       (signMessageDetPost p pb : (signMessageDeterministicSig p).Post pb) (some (matrixSignMessageDetLeakC p pb)) where
   onPre vs m₁ m₂ hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [matrixSignMessageDeterministicSig]
       exact SecretHolds.congr (k := .matrix) (bytesAt_in (Nat.le_refl _) hb.1) h
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [matrixSignMessageDeterministicSig]
       exact det_entry p (bytesAt_in (len_le_size p p.skLen .matrix) hb.1) (bytesAt_in (len_le ml) hb.2.1)
         (bytesAt_in (len_le cl) hb.2.2.1) (bytesAt_in (Nat.le_refl _) hb.2.2.2.1) h
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [matrixSignMessageDeterministicSig]
       exact det_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.1) h
   onLeak vs m₁ m₂ hlen hb := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [matrixSignMessageDeterministicSig]
       exact matrixLeak_congr (p := p) (len := p.skLen) (bytesAt_in (Nat.le_refl _) hb.1)
@@ -552,11 +553,11 @@ theorem matrixSignMessageDet_readsK (p : Params) (pb : Nat) :
       (matrixSignMessageDetPostK p (matrixMessageZeros p) pb) (some (matrixSignMessageDetLeakC p pb)) where
   onPre := (matrixSignMessageDet_reads p pb).onPre
   onPost vs m₁ m₂ m' x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       exact ⟨(matrixSignMessageDet_reads p pb).onPost _ m₁ m₂ m' x rfl hb h.1, h.2⟩
   onExit vs m m₁ m₂ x hlen hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       refine ⟨(matrixSignMessageDet_reads p pb).onExit _ m m₁ m₂ x rfl hb h.1, ?_⟩
       bufs_at hb [matrixSignMessageDeterministicSig]
@@ -570,13 +571,13 @@ theorem matrixSignMessageDet_wipes (p : Params) (pb : Nat) :
   params := ⟨(matrixSignMessageDeterministicSig p).params.dropLast, [], _, rfl, rfl⟩
   le := Nat.le_of_eq (Nat.mul_comm _ _)
   out vs m m₁ m₂ x hlen hpw hb h := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       bufs_at hb [matrixSignMessageDeterministicSig]
       simp only [matrixSignMessageDeterministicSig, Sig.bufs, Elem.size, Nat.mul_one] at hpw
       exact det_out p (bytesAt_in (Nat.le_refl _) (hb.2.2.2.1 (pw_last2 (l := [_, _, _]) hpw rfl))) h
   wiped vs m m' x hlen h hz := by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ => exact ⟨h, left_zeros hz⟩
 
 end VG.Proof.MlDsa.Sign.Wiped

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -80,7 +81,7 @@ end
 theorem initOut (stack : Nat) :
     PostOut (Spec.Gcm.initContract X86_64.abi stack) (Spec.Gcm.initSig.retBits 64) :=
   Proof.Aes.X86_64.Scrub.postOut_of_local_pre fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [k, ln, ctx], _ =>
       simp only [Spec.Gcm.initSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -195,7 +196,7 @@ state. SM4-GCM's are the same functions (`Spec.Sm4.Gcm.streamInitApi`,
 theorem streamInitOut (stack : Nat) :
     PostOut (Spec.Gcm.streamInitContract X86_64.abi stack) (Spec.Gcm.streamInitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, np, nl, st], _ =>
       simp only [Spec.Gcm.streamInitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size] at hb
@@ -206,7 +207,7 @@ theorem streamInitOut (stack : Nat) :
 theorem streamAadOut (stack : Nat) :
     PostOut (Spec.Gcm.streamAadContract X86_64.abi stack) (Spec.Gcm.streamAadSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, st, al, d, ln], _ =>
       simp only [Spec.Gcm.streamAadSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size] at hb
@@ -378,7 +379,7 @@ working space is most of the frame, in the frame of 2.5 KB, wiped whole, as
 theorem streamFinishOut (stack : Nat) :
     PostOut (Spec.Gcm.streamFinishContract X86_64.abi stack) (Spec.Gcm.streamFinishSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag], _ =>
       simp only [Spec.Gcm.streamFinishSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size] at hb
@@ -390,7 +391,7 @@ theorem streamFinishOut (stack : Nat) :
 theorem streamVerifyOut (stack : Nat) :
     PostOut (Spec.Gcm.streamVerifyContract X86_64.abi stack) (Spec.Gcm.streamVerifySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag, tagLen], _ => exact h
 
 /-! Their preconditions at 16 more bytes of stack, for their frame records. -/

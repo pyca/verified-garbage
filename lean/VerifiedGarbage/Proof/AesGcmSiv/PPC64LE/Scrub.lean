@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcmSiv.PPC64LE.Fn
 public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -37,7 +38,7 @@ open VG.PPC64LE VG.PPC64LE.Scrub VG.Proof.Aes.ScrubLocal VG.Proof.AesGcmSiv.PPC6
 theorem sealOut (stack : Nat) :
     PostOut (Spec.GcmSiv.sealContract PPC64LE.abi stack) (Spec.GcmSiv.sealSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [schedule, rounds, nonce, aad, aadLen, data, len, tag], _ =>
       simp only [Spec.GcmSiv.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -55,7 +56,7 @@ theorem openOut (stack : Nat) :
   -- by intros, so that no expected type of a `fun` is reduced to it.
   refine postOut_of_local ScrubAbi.plain ?_
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [schedule, rounds, nonce, aad, aadLen, data, len, tag], _ =>
     simp only [Spec.GcmSiv.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

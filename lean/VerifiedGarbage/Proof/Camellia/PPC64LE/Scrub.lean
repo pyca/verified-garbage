@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Camellia.PPC64LE.Fn
 public import VerifiedGarbage.Proof.Framework.PPC64LE.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -280,7 +281,7 @@ only within the data and the counter block. -/
 theorem ctrFinalOut (stack : Nat) :
     PostOut (Spec.Camellia.ctrFinalContract abi stack) (Spec.Camellia.ctrFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, data, len], _ =>
       simp only [Spec.Camellia.ctrFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -583,10 +584,10 @@ theorem ctrCall_verified (hsat : ∃ s, (Spec.Camellia.ctrContract PPC64LE.abi (
   refine Verified.callLr hv (Nat.le_of_ble_eq_true rfl) rfl
     (Nat.le_of_eq Proof.Camellia.PPC64LE.CtrFinal.ctr_sdepth) (by decide) ?_ ?_ ?_ hsat trivial
   · intro vs _ _ hl _ h
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' r hl hb h
-    match vs, hl with
+    match_len vs, hl with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [Spec.Camellia.ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -596,7 +597,7 @@ theorem ctrCall_verified (hsat : ∃ s, (Spec.Camellia.ctrContract PPC64LE.abi (
         ← Proof.Camellia.ScrubLocal.aesBytesAt_of (p := ArgWord.addr.ofRaw ct) (n := 16) hb.2.1
           (Nat.le_refl _)] at e
   · intro vs m m₁ m₂ r hl hb h
-    match vs, hl with
+    match_len vs, hl with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [Spec.Camellia.ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

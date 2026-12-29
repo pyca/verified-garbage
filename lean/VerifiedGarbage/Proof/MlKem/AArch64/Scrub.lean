@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.MlKem1024.AArch64.KeyGen
 public import VerifiedGarbage.Spec.MlKem.Contract
 public import VerifiedGarbage.Spec.MlKem.EncapsH
@@ -81,7 +82,7 @@ theorem encapsOk (hW : 0 < W := by decide) :
       (Spec.MlKem.encapsSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem.encapsSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ek, msg, key, ct, sc], _ =>
       simp only [Spec.MlKem.encapsSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -94,7 +95,7 @@ theorem encaps1024Ok (hW : 0 < W := by decide) :
       (Spec.MlKem1024.encapsSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem1024.encapsSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ek, msg, key, ct, sc], _ =>
       simp only [Spec.MlKem1024.encapsSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -107,7 +108,7 @@ theorem encapsHOk (hW : 0 < W := by decide) :
       (Spec.MlKem.encapsHSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem.encapsHSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ek, hek, msg, key, ct, sc], _ =>
       simp only [Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -120,7 +121,7 @@ theorem encapsH1024Ok (hW : 0 < W := by decide) :
       (Spec.MlKem1024.encapsHSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem1024.encapsHSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ek, hek, msg, key, ct, sc], _ =>
       simp only [Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -133,7 +134,7 @@ theorem keyGenMatrixWriteOk (F : List Byte → List Byte → List Byte) (hW : 0 
       (Spec.MlKem.keyGenMatrixSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem.keyGenMatrixSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seed, ek, dk, sc], _ =>
       simp only [Spec.MlKem.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -150,7 +151,7 @@ theorem keyGenMatrix1024WriteOk (F : List Byte → List Byte → List Byte) (hW 
       (Spec.MlKem1024.keyGenMatrixSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem1024.keyGenMatrixSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [seed, ek, dk, sc], _ =>
       simp only [Spec.MlKem1024.keyGenMatrixSig, Spec.MlKem.keyGenMatrixSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -167,7 +168,7 @@ theorem decapsMatrixOk (hW : 0 < W := by decide) :
       (Spec.MlKem.decapsMatrixSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem.decapsMatrixSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [dk, ct, key, sc], _ =>
       simp only [Spec.MlKem.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb
@@ -180,7 +181,7 @@ theorem decapsMatrix1024Ok (hW : 0 < W := by decide) :
       (Spec.MlKem1024.decapsMatrixSig.retBits abi.ptrBits) :=
   scrubAllOk_consts (sig := Spec.MlKem1024.decapsMatrixSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [dk, ct, key, sc], _ =>
       simp only [Spec.MlKem1024.decapsMatrixSig, Spec.MlKem.decapsMatrixSigOf, Sig.bufs, List.mem_cons,
         List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size, Nat.reduceMul] at hb

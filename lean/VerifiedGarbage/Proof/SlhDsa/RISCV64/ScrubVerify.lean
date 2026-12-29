@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.VerifySha2
 public import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Impls
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
@@ -87,7 +88,7 @@ open VG.RISCV64.Scrub in
 theorem verifyOut (p : Params) (stack : Nat) :
     PostOut (verifyContract p RISCV64.abi stack) ((verifySig p).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _, _], _ => exact h
 
 /-! The parameter sets, as their registrations name them. -/

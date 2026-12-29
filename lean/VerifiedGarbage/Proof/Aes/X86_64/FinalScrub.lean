@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesCtr.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -47,7 +48,7 @@ open VG.X86_64 VG.X86_64.Scrub VG.Proof.Aes.X86_64.ModesScrub VG.Proof.Aes.Scrub
 theorem ctrOut (stack : Nat) :
     PostOut (Spec.Ctr.aesContract X86_64.abi stack) (Spec.Ctr.aesSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -59,7 +60,7 @@ theorem ctrOut (stack : Nat) :
 theorem ctrFinalOut (stack : Nat) :
     PostOut (Spec.Ctr.aesFinalContract X86_64.abi stack) (Spec.Ctr.aesFinalSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -71,7 +72,7 @@ theorem ctrFinalOut (stack : Nat) :
 theorem cfbEncryptFinalOut (stack : Nat) :
     PostOut (Spec.Cfb.aesEncryptFinalContract X86_64.abi stack) (Spec.Cfb.aesFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -83,7 +84,7 @@ theorem cfbEncryptFinalOut (stack : Nat) :
 theorem cfbDecryptFinalOut (stack : Nat) :
     PostOut (Spec.Cfb.aesDecryptFinalContract X86_64.abi stack) (Spec.Cfb.aesFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -95,7 +96,7 @@ theorem cfbDecryptFinalOut (stack : Nat) :
 theorem ofbFinalOut (stack : Nat) :
     PostOut (Spec.Ofb.aesFinalContract X86_64.abi stack) (Spec.Ofb.aesFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Ofb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

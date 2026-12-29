@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Verified
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.OpenBs
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.OpenTo.Verified
@@ -548,7 +549,7 @@ variable (pb : Nat)
 /-- The thirteen words of the `_bitsliced` `open_to`: the plain function's twelve, then `bk`. -/
 theorem openTo_words {α : Type} {vs : List α} (hlen : vs.length = 13) :
     ∃ x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 bk, vs = [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, bk] := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, bk], _ =>
     exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, bk, rfl⟩
 

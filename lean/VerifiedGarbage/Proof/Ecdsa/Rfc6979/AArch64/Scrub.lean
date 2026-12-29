@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Rfc6979.AArch64.TableSpec
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
 public import VerifiedGarbage.Proof.Framework.AArch64.SideFillT
@@ -61,7 +62,7 @@ theorem post_local (T : Spec.Ecdsa.Rfc6979.TableInstance) {A : Abi isa} :
           | none => r = 0 ∧ Spec.Sha3.bytesAt m' out (2 * T.ecdsa.curve.len) =
               List.replicate (2 * T.ecdsa.curve.len) 0 : T.signSig.Post A.ptrBits) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [out, d, dg, dl, sc, hm], _ =>
     simp only [Spec.Ecdsa.Rfc6979.TableInstance.signSig, Sig.bufs, List.mem_cons,
       forall_eq_or_imp, Elem.size, Nat.mul_one] at hb

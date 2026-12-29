@@ -1,6 +1,7 @@
 module
 
 -- separate module: what every target's `_bitsliced` functions share, apart from `Scratch.lean`, which every AES-GCM target imports
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesGcm.Scratch
 public import VerifiedGarbage.Spec.Gcm.Bitsliced
 import VerifiedGarbage.Proof.Framework.Mem
@@ -569,7 +570,7 @@ theorem streamVerifyBitslicedPost_out : ∀ vs m m₁ m₂ r, vs.length = (strea
 /-- The eleven words of the `_bitsliced` `open`: the plain function's ten, then `bk`. -/
 theorem open_words {α : Type} {vs : List α} (hlen : vs.length = 11) :
     ∃ x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 bk, vs = [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, bk] := by
-  match vs, hlen with
+  match_len vs, hlen with
   | [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, bk], _ => exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, bk, rfl⟩
 
 theorem openBitslicedPre_local : ∀ vs m₁ m₂, vs.length = (openBitslicedSig.words pb).length →

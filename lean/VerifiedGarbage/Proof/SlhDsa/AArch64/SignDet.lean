@@ -2,6 +2,7 @@ module
 
 -- separate module: deterministic signing, which only its registration file uses
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubSign
 import VerifiedGarbage.Proof.SlhDsa.AArch64.SignTop
 import VerifiedGarbage.Proof.SlhDsa.AArch64.KeyGenPro
@@ -450,7 +451,7 @@ theorem signDetOk (p : Params) :
     ScrubAllOk (signDeterministicContract p AArch64.abi 144) 144 ((signDeterministicSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := signDeterministicSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, sig, sc], _ =>
       simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

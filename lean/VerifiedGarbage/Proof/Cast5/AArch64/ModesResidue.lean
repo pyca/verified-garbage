@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Cast5.AArch64.Fn
 public meta import VerifiedGarbage.Impl.Cast5.AArch64.Fn
 public import VerifiedGarbage.TCB.Registration
@@ -105,7 +106,7 @@ theorem cfbDecryptCode_noResidue :
 theorem cbcEncryptChainedScrubOk : ScrubOk (Spec.Cast5.cbcEncryptChainedContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 112 :=
   scrubOk_consts (sig := Spec.Cast5.cbcChainedSig) (c₀ := (Impl.Cast5.s1234Sym, Impl.Cast5.s1234)) (cs := [])
     (W := 112) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -126,7 +127,7 @@ theorem cbcEncryptChainedBase_verified : Verified AArch64.target cbcEncryptChain
 theorem cfbEncryptScrubOk : ScrubOk (Spec.Cast5.cfbEncryptContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 112 :=
   scrubOk_consts (sig := Spec.Cast5.cfbSig) (c₀ := (Impl.Cast5.s1234Sym, Impl.Cast5.s1234)) (cs := [])
     (W := 112) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -147,7 +148,7 @@ theorem cfbEncryptBase_verified : Verified AArch64.target cfbEncryptBase (Spec.C
 theorem cfbEncryptFinalScrubOk : ScrubOk (Spec.Cast5.cfbEncryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 112 :=
   scrubOk_consts (sig := Spec.Cast5.cfbFinalSig) (c₀ := (Impl.Cast5.s1234Sym, Impl.Cast5.s1234)) (cs := [])
     (W := 112) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -168,7 +169,7 @@ theorem cfbEncryptFinalBase_verified : Verified AArch64.target cfbEncryptFinalBa
 theorem cfbDecryptFinalScrubOk : ScrubOk (Spec.Cast5.cfbDecryptFinalContract (AArch64.abi.withConsts Impl.Cast5.ecbConsts) 112) 112 :=
   scrubOk_consts (sig := Spec.Cast5.cfbFinalSig) (c₀ := (Impl.Cast5.s1234Sym, Impl.Cast5.s1234)) (cs := [])
     (W := 112) (by decide) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [Spec.Cast5.cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -218,7 +219,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbe
       (Spec.Cast5.cbcDecryptChainedContract AArch64.abi (224 + 16)) 0 :=
   AArch64.framed_scrubbed .abi Proof.Cast5.AArch64.ModesResidue.cbcDecryptChainedCode_scrubbed.body (by lit_decide) (by decide)
     (fun vs m m₁ m₂ r hlen _ hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [sch, rd, iv, dt, ln], _ =>
         simp only [Spec.Cast5.cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq] at hb
@@ -261,7 +262,7 @@ theorem _root_.VG.Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed :
       (Spec.Cast5.cfbDecryptContract AArch64.abi (224 + 16)) 0 :=
   AArch64.framed_scrubbed .abi Proof.Cast5.AArch64.ModesResidue.cfbDecryptCode_scrubbed.body (by lit_decide) (by decide)
     (fun vs m m₁ m₂ r hlen _ hb h => by
-      match vs, hlen with
+      match_len vs, hlen with
       | [sch, rd, iv, dt, ln], _ =>
         simp only [Spec.Cast5.cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
           forall_eq_or_imp, forall_eq] at hb

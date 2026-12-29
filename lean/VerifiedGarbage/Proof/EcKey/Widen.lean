@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.EcKey.Generic
 public import VerifiedGarbage.Proof.Ecdh.Widen
 
@@ -29,7 +30,7 @@ theorem words_eq (n n' : Nat) (pb : Nat) : (I.publicKeySig n).words pb = (I.publ
 
 /-- A list of the arguments' three words. -/
 theorem triple {l : List (BitVec 64)} (h : l.length = 3) : ∃ v0 v1 v2, l = [v0, v1, v2] := by
-  match l, h with
+  match_len l, h with
   | [v0, v1, v2], _ => exact ⟨v0, v1, v2, rfl⟩
 
 theorem pre_narrow (hN : Narrows A W R) (hn : n ≤ n') {s : M.State}

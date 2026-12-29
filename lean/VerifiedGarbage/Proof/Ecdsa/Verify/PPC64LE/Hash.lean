@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 meta import VerifiedGarbage.Proof.Ecdsa.Verify.Contract
 public import VerifiedGarbage.Impl.Ecdsa.PPC64LE.VerifyHash
@@ -1017,7 +1018,7 @@ theorem pre_local : ∀ vs m₁ m₂, vs.length = (I.verifyHashSig.words abi.ptr
       Curry.apply (I.verifyHashSig.words abi.ptrBits) (Curry.const (fun (_ : Mem) => True) _) vs m₂ := by
   intro vs m₁ m₂ hlen _ _
   rw [hashSig_words] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [_, _, _, _, _], _ => trivial
 
 theorem post_local : ∀ vs m₁ m₂ m' r, vs.length = (I.verifyHashSig.words abi.ptrBits).length →
@@ -1027,7 +1028,7 @@ theorem post_local : ∀ vs m₁ m₂ m' r, vs.length = (I.verifyHashSig.words a
       Curry.apply (I.verifyHashSig.words abi.ptrBits) (hPost (I := I)) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen _ hb h
   rw [hashSig_words] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [pk, d, l, sg, sc], _ =>
   obtain ⟨e1, e2, e3⟩ := bufs_same hb
   change Curry.apply [ArgWord.addr, .addr, .int 64, .addr, .addr] (hPost (I := I)) _ m₁ m' r at h
@@ -1046,7 +1047,7 @@ theorem leak_local : ∀ f, some (hLeak (I := I)) = some f → ∀ vs m₁ m₂,
   intro f hf vs m₁ m₂ hlen _ hb
   cases hf
   rw [hashSig_words] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [pk, d, l, sg, sc], _ =>
   obtain ⟨e1, e2, e3⟩ := bufs_same hb
   change Curry.apply [ArgWord.addr, .addr, .int 64, .addr, .addr] (hLeak (I := I)) _ m₁ =
@@ -1074,7 +1075,7 @@ theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi
   intro vs m m₁ m₂ r hlen h
   have h5 : vs.length = 5 := by
     simpa [Spec.Ecdsa.Instance.verifyHashSig, Sig.words, Param.words] using hlen
-  match vs, h5 with
+  match_len vs, h5 with
   | [_, _, _, _, _], _ => exact h
 
 /-- `vg_ecdsa_<curve>_verify`, from the verification of the `len` bytes that

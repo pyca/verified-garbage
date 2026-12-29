@@ -173,7 +173,7 @@ globs = ["VerifiedGarbage.Proof.Framework.SigEval", "VerifiedGarbage.Proof.Frame
   "VerifiedGarbage.Proof.Framework.Arm.Reduce", "VerifiedGarbage.Proof.Framework.PPC64LE.Reduce",
   "VerifiedGarbage.Proof.MlDsa.DecideAt", "VerifiedGarbage.Impl.NatPairs",
   "VerifiedGarbage.Impl.AArch64Instrs", "VerifiedGarbage.Proof.Framework.FastNames",
-  "VerifiedGarbage.Proof.Framework.FastOps"]
+  "VerifiedGarbage.Proof.Framework.FastOps", "VerifiedGarbage.Proof.Framework.MatchLen"]
 precompileModules = true
 
 # The trusted base, which imports only Lean core: the code the emitter

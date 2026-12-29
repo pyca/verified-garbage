@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Modes.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -64,7 +65,7 @@ private theorem len_le1 (x : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw x).to
 theorem ctrOut (stack : Nat) :
     PostOut (Spec.Ctr.aesContract abi stack) (Spec.Ctr.aesSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -76,7 +77,7 @@ theorem ctrOut (stack : Nat) :
 theorem ctrFinalOut (stack : Nat) :
     PostOut (Spec.Ctr.aesFinalContract abi stack) (Spec.Ctr.aesFinalSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

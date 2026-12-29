@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.Deterministic
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Message.SignVerified
 public import VerifiedGarbage.Proof.MlDsa.X86_64.SignScrub
@@ -172,10 +173,10 @@ theorem signMessageDet_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
   refine Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
     (signMessage_verifiedF hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl _ _ _
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _, _, _], _ => trivial
   · intro vs z m m' m₁ m₂ r hl hb hz hb' hq
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, sg, sc], _ =>
       simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb hb'
@@ -201,7 +202,7 @@ theorem signMessageDet_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
         simp only [hM'] at hq
         exact hq
   · intro vs z m m' hl hb hz
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, sg, sc], _ =>
       simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -226,10 +227,10 @@ theorem signMessageDet_verifiedK {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
   refine Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
     (signMessage_verifiedK hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl _ _ _
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _, _, _], _ => trivial
   · intro vs z m m' m₁ m₂ r hl hb hz hb' hq
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, sg, sc], _ =>
       simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb hb'
@@ -265,7 +266,7 @@ theorem signMessageDet_verifiedK {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
         simp only [hM'] at hq
         exact hq
   · intro vs z m m' hl hb hz
-    match vs, hl with
+    match_len vs, hl with
     | [sk, msg, ml, ctx, cl, sg, sc], _ =>
       simp only [detSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

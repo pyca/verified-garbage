@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
@@ -169,7 +170,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
     (by simp only [List.length_cons, List.length_nil]; decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) Generate.gen_sat616 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
-  · match vs, hl with
+  · match_len vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -185,7 +186,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
         (m₂.readW (state + 16) 64) (m₂.readW (state + 32) 64).toNat keyLen.toNat scrLen.toNat randLen.toNat
       rw [e8, eE, word0_of (by decide) hs, e16, e32]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -205,7 +206,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
         (Spec.Rsa.wordsAt m' used 1) (Spec.Rsa.wordsAt m' state 6) (Spec.Rsa.bytesAt m' (state + 48) 8) r
       rw [e8, eE, progress_of hk (by omega) hs, Proof.Ffdh.X86_64.Scrub.bytesAt_of hr]
       exact h'
-  · match vs, hl with
+  · match_len vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb
@@ -226,7 +227,7 @@ theorem keySearch_asked [Key.KeyProof] (v : RoundImpl) :
         Proof.Ffdh.X86_64.Scrub.wordsAt_of hs, eE]
       exact h'
   · obtain rfl := Option.some.inj hf
-    match vs, hl with
+    match_len vs, hl with
     | [key, keyLen, used, rand, randLen, scr, scrLen, state], _ =>
       simp only [Spec.RsaKeyGen.keySearchSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size] at hb

@@ -2,6 +2,7 @@ module
 
 import VerifiedGarbage.Proof.Sha512.PPC64LE.Lit
 meta import VerifiedGarbage.Proof.Sha512.PPC64LE.Lit
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Ed25519.PPC64LE.Whole.PublicKeyVerified
 import VerifiedGarbage.Proof.Ed25519.PPC64LE.ScalarBase
 import VerifiedGarbage.Proof.Framework.Mem
@@ -1067,7 +1068,7 @@ theorem signEPre_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (Spec.Ed25519.
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPre pb) vs m₁ →
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPre pb) vs m₂ := by
   intro vs m₁ m₂ hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, pk, msg, l, sc], _ =>
     simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1083,7 +1084,7 @@ theorem signEPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.length = (Spec.Ed
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPost pb) vs m₁ m' r →
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPost pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, pk, msg, l, sc], _ =>
     simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1101,7 +1102,7 @@ theorem signEPostOut_local (pb : Nat) : ∀ vs m m₁ m₂ r,
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPost pb) vs m m₁ r →
     Curry.apply (Spec.Ed25519.signExpandedSig.words pb) (signEPost pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [o, dg, pk, msg, l, sc], _ =>
     simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
       forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Ed448.RISCV64.Fn
 public import VerifiedGarbage.Proof.Ed448.Facts
 public import VerifiedGarbage.Proof.Ed448.RISCV64.Whole.PublicKeyVerified
@@ -47,7 +48,7 @@ variable (stack : Nat)
 theorem publicKeyOut :
     PostOut (Spec.Ed448.publicKeyContract RISCV64.abi stack) (Spec.Ed448.publicKeySig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, sc], _ =>
       simp only [Spec.Ed448.publicKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -58,7 +59,7 @@ theorem publicKeyOut :
 theorem signCachedOut :
     PostOut (Spec.Ed448.signCachedContract RISCV64.abi stack) (Spec.Ed448.signCachedSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
       simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -69,7 +70,7 @@ theorem signCachedOut :
 theorem verifyOut :
     PostOut (Spec.Ed448.verifyContract RISCV64.abi stack) (Spec.Ed448.verifySig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, _, _], _ => exact h
 
 end VG.Proof.Ed448.RISCV64.Scrub

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubProved
 import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.Framework.AArch64.Recorded
@@ -1956,7 +1957,7 @@ theorem initOk (W : Nat) (hW : 0 < W) :
     Scrub.ScrubAllOk (Spec.Ocb.initContract AArch64.abi W) W (Spec.Ocb.initSig.retBits AArch64.abi.ptrBits) :=
   Scrub.scrubAllOk_regs_pre (sig := Spec.Ocb.initSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [k, ln, ctx], _ =>
       simp only [Spec.Ocb.initSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1979,7 +1980,7 @@ the data and the tag. -/
 theorem sealOk (W : Nat) :
     Scrub.ScrubAllOk (Spec.Ocb.sealContract AArch64.abi W) W (Spec.Ocb.sealSig.retBits AArch64.abi.ptrBits) :=
   Scrub.scrubAllOk_args_any (sig := Spec.Ocb.sealSig) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [cp, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.sealSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1999,7 +2000,7 @@ the data. -/
 theorem openOk (W : Nat) :
     Scrub.ScrubAllOk (Spec.Ocb.openContract AArch64.abi W) W (Spec.Ocb.openSig.retBits AArch64.abi.ptrBits) :=
   Scrub.scrubAllOk_args_any (sig := Spec.Ocb.openSig) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [cp, rd, np, nl, ap, al, dp, dl, tp, tl], _ =>
       simp only [Spec.Ocb.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb

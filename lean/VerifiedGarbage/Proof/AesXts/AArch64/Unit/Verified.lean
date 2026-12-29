@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesCbc.AArch64.Block
 public import VerifiedGarbage.Proof.AesXts.AArch64.Unit.Enc
 public import VerifiedGarbage.Proof.AesXts.AArch64.Variant
@@ -546,7 +547,7 @@ open VG.Proof.AesEcb (agree_of bytesAt_congr)
 theorem encryptOk : ScrubAllOk (Spec.Xts.aesEncryptUnitContract abi 0) 0
     (Spec.Xts.aesUnitSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Xts.aesUnitSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, n, _], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -560,7 +561,7 @@ theorem encryptOk : ScrubAllOk (Spec.Xts.aesEncryptUnitContract abi 0) 0
 theorem decryptOk : ScrubAllOk (Spec.Xts.aesDecryptUnitContract abi 0) 0
     (Spec.Xts.aesUnitSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Xts.aesUnitSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _, n, _], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Ctr.Final
 public import VerifiedGarbage.Spec.Ofb.Final
 public import VerifiedGarbage.Spec.Cfb.Final
@@ -38,7 +39,7 @@ open VG.Proof.AesEcb (agree_of bytesAt_congr)
 
 theorem ctrFinalOk : ScrubAllOk (Spec.Ctr.aesFinalContract abi 80) 80 (Spec.Ctr.aesFinalSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Ctr.aesFinalSig) (by decide) (W := 80) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Ctr.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -51,7 +52,7 @@ theorem ctrFinalOk : ScrubAllOk (Spec.Ctr.aesFinalContract abi 80) 80 (Spec.Ctr.
 
 theorem ofbFinalOk : ScrubAllOk (Spec.Ofb.aesFinalContract abi 64) 64 (Spec.Ofb.aesFinalSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Ofb.aesFinalSig) (by decide) (W := 64) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Ofb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -64,7 +65,7 @@ theorem ofbFinalOk : ScrubAllOk (Spec.Ofb.aesFinalContract abi 64) 64 (Spec.Ofb.
 
 theorem cfbEncryptFinalOk : ScrubAllOk (Spec.Cfb.aesEncryptFinalContract abi 64) 64 (Spec.Cfb.aesFinalSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Cfb.aesFinalSig) (by decide) (W := 64) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -77,7 +78,7 @@ theorem cfbEncryptFinalOk : ScrubAllOk (Spec.Cfb.aesEncryptFinalContract abi 64)
 
 theorem cfbDecryptFinalOk : ScrubAllOk (Spec.Cfb.aesDecryptFinalContract abi 64) 64 (Spec.Cfb.aesFinalSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Cfb.aesFinalSig) (by decide) (W := 64) (by decide) (Nat.le_refl _) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -90,7 +91,7 @@ theorem cfbDecryptFinalOk : ScrubAllOk (Spec.Cfb.aesDecryptFinalContract abi 64)
 
 theorem cfb8EncryptOk : ScrubAllOk (Spec.Cfb8.aesEncryptContract abi 0) 0 (Spec.Cfb8.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Cfb8.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -103,7 +104,7 @@ theorem cfb8EncryptOk : ScrubAllOk (Spec.Cfb8.aesEncryptContract abi 0) 0 (Spec.
 
 theorem cfb8DecryptOk : ScrubAllOk (Spec.Cfb8.aesDecryptContract abi 0) 0 (Spec.Cfb8.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Cfb8.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -116,7 +117,7 @@ theorem cfb8DecryptOk : ScrubAllOk (Spec.Cfb8.aesDecryptContract abi 0) 0 (Spec.
 
 theorem ctrOk : ScrubAllOk (Spec.Ctr.aesContract abi) 0 (Spec.Ctr.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Ctr.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Ctr.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -130,7 +131,7 @@ theorem ctrOk : ScrubAllOk (Spec.Ctr.aesContract abi) 0 (Spec.Ctr.aesSig.retBits
 
 theorem ofbOk : ScrubAllOk (Spec.Ofb.aesContract abi) 0 (Spec.Ofb.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Ofb.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Ofb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -144,7 +145,7 @@ theorem ofbOk : ScrubAllOk (Spec.Ofb.aesContract abi) 0 (Spec.Ofb.aesSig.retBits
 
 theorem cfbEncryptOk : ScrubAllOk (Spec.Cfb.aesEncryptContract abi) 0 (Spec.Cfb.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Cfb.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -158,7 +159,7 @@ theorem cfbEncryptOk : ScrubAllOk (Spec.Cfb.aesEncryptContract abi) 0 (Spec.Cfb.
 
 theorem cfbDecryptOk : ScrubAllOk (Spec.Cfb.aesDecryptContract abi) 0 (Spec.Cfb.aesSig.retBits abi.ptrBits) :=
   scrubAllOk_regs0 (sig := Spec.Cfb.aesSig) (by decide) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n, _], _ =>
       simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Camellia.Ctr
 public import VerifiedGarbage.Spec.Camellia.CtrFinal
 public import VerifiedGarbage.Proof.Framework.AArch64.ScrubAll
@@ -31,7 +32,7 @@ open VG.AArch64 VG.AArch64.Scrub
 theorem ctrOk : ScrubAllOk (Spec.Camellia.ctrContract abi 3344) 3344 (Spec.Camellia.ctrSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Camellia.ctrSig) (by decide) (W := 3344) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n], _ =>
       simp only [Spec.Camellia.ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -47,7 +48,7 @@ theorem ctrFinalOk : ScrubAllOk (Spec.Camellia.ctrFinalContract abi 3440) 3440
     (Spec.Camellia.ctrFinalSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Camellia.ctrFinalSig) (by decide) (W := 3440) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, n], _ =>
       simp only [Spec.Camellia.ctrFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

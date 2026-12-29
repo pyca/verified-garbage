@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
@@ -1328,7 +1329,7 @@ theorem expandKeyOut (stack : Nat) : PostOut (expandKeyContract RISCV64.abi stac
 
 theorem ecbOut (d : Direction) (stack : Nat) : PostOut (ecbContract RISCV64.abi d stack) (ecbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, dt, ln], _ =>
       simp only [ecbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1340,7 +1341,7 @@ theorem ecbOut (d : Direction) (stack : Nat) : PostOut (ecbContract RISCV64.abi 
 theorem cbcEncryptOut (stack : Nat) :
     PostOut (cbcEncryptChainedContract RISCV64.abi stack) (cbcChainedSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1352,7 +1353,7 @@ theorem cbcEncryptOut (stack : Nat) :
 theorem cbcDecryptOut (stack : Nat) :
     PostOut (cbcDecryptChainedContract RISCV64.abi stack) (cbcChainedSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cbcChainedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1363,7 +1364,7 @@ theorem cbcDecryptOut (stack : Nat) :
 
 theorem cfbEncryptOut (stack : Nat) : PostOut (cfbEncryptContract RISCV64.abi stack) (cfbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1374,7 +1375,7 @@ theorem cfbEncryptOut (stack : Nat) : PostOut (cfbEncryptContract RISCV64.abi st
 
 theorem cfbDecryptOut (stack : Nat) : PostOut (cfbDecryptContract RISCV64.abi stack) (cfbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cfbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1385,7 +1386,7 @@ theorem cfbDecryptOut (stack : Nat) : PostOut (cfbDecryptContract RISCV64.abi st
 
 theorem ofbOut (stack : Nat) : PostOut (ofbContract RISCV64.abi stack) (ofbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [ofbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1397,7 +1398,7 @@ theorem ofbOut (stack : Nat) : PostOut (ofbContract RISCV64.abi stack) (ofbSig.r
 theorem cfbEncryptFinalOut (stack : Nat) :
     PostOut (cfbEncryptFinalContract RISCV64.abi stack) (cfbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1409,7 +1410,7 @@ theorem cfbEncryptFinalOut (stack : Nat) :
 theorem cfbDecryptFinalOut (stack : Nat) :
     PostOut (cfbDecryptFinalContract RISCV64.abi stack) (cfbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [cfbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1420,7 +1421,7 @@ theorem cfbDecryptFinalOut (stack : Nat) :
 
 theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract RISCV64.abi stack) (ofbFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln], _ =>
       simp only [ofbFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1431,7 +1432,7 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract RISCV64.abi stack)
 
 theorem ctrOut (stack : Nat) : PostOut (ctrContract RISCV64.abi stack) (ctrSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1443,7 +1444,7 @@ theorem ctrOut (stack : Nat) : PostOut (ctrContract RISCV64.abi stack) (ctrSig.r
 theorem ctrFinalOut (stack : Nat) :
     PostOut (ctrFinalContract RISCV64.abi stack) (ctrFinalSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [ctrFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1554,10 +1555,10 @@ theorem ctrCall_verified (hsat : ∃ s, (ctrContract RISCV64.abi (Proof.Camellia
   refine VG.RISCV64.Verified.callRa hv (Nat.le_of_ble_eq_true rfl) rfl
     (Nat.le_trans Proof.Camellia.RISCV64.CtrFinal.ctr_depth (Nat.le_refl _)) ?_ ?_ ?_ hsat trivial
   · intro vs _ _ hl _ h
-    match vs, hl with
+    match_len vs, hl with
     | [_, _, _, _, _], _ => exact h
   · intro vs m₁ m₂ m' r hl hb h
-    match vs, hl with
+    match_len vs, hl with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -1566,7 +1567,7 @@ theorem ctrCall_verified (hsat : ∃ s, (ctrContract RISCV64.abi (Proof.Camellia
       rwa [← cbcBlocksAt_of (p := ArgWord.addr.ofRaw dt) hb.2.2 (len_le ln 16),
         ← aesBytesAt_of (p := ArgWord.addr.ofRaw ct) (n := 16) hb.2.1 (Nat.le_refl _)] at e
   · intro vs m m₁ m₂ r hl hb h
-    match vs, hl with
+    match_len vs, hl with
     | [sch, rd, ct, dt, ln], _ =>
       simp only [ctrSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb

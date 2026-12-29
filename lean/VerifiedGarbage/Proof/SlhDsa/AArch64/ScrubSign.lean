@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.SignCT
 public import VerifiedGarbage.Proof.SlhDsa.AArch64.ScrubKeyGen
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -112,7 +113,7 @@ theorem signOk (p : Params) :
     ScrubAllOk (signContract p AArch64.abi 64) 64 ((signSig p).retBits AArch64.abi.ptrBits) :=
   scrubAllOk_regs (sig := signSig p) (Nat.le_of_ble_eq_true rfl) (by decide) (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
       simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

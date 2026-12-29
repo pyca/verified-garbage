@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.CmacAes.Stream.RISCV64.Fn
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
@@ -2023,7 +2024,7 @@ open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Aes.ScrubLocal
 theorem finishOut (stack : Nat) :
     PostOut (Spec.Cmac.aesFinishContract RISCV64.abi stack) (Spec.Cmac.aesFinishSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, rd, ct, out], _ =>
       simp only [Spec.Cmac.aesFinishSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -2035,7 +2036,7 @@ theorem finishOut (stack : Nat) :
 theorem initOut (stack : Nat) :
     PostOut (Spec.Cmac.aesInitContract RISCV64.abi stack) (Spec.Cmac.aesInitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, key, kl], _ =>
       simp only [Spec.Cmac.aesInitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -2044,7 +2045,7 @@ theorem initOut (stack : Nat) :
 theorem absorbOut (stack : Nat) :
     PostOut (Spec.Cmac.aesAbsorbContract RISCV64.abi stack) (Spec.Cmac.aesAbsorbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, rd, ct, dt, ln], _ =>
       simp only [Spec.Cmac.aesAbsorbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

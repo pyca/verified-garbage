@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.DirectGather
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE.Fn
 public import VerifiedGarbage.Proof.AesGcm.PPC64LE.Blocks
@@ -1315,7 +1316,7 @@ theorem streamAadOut (stack : Nat) :
 theorem streamEncryptOut (stack : Nat) :
     PostOut (Spec.Gcm.streamEncryptContract PPC64LE.abi stack) (Spec.Gcm.streamCryptSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, data, len], _ =>
       simp only [Spec.Gcm.streamCryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1327,7 +1328,7 @@ theorem streamEncryptOut (stack : Nat) :
 theorem streamDecryptOut (stack : Nat) :
     PostOut (Spec.Gcm.streamDecryptContract PPC64LE.abi stack) (Spec.Gcm.streamCryptSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, data, len], _ =>
       simp only [Spec.Gcm.streamCryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1339,7 +1340,7 @@ theorem streamDecryptOut (stack : Nat) :
 theorem streamFinishOut (stack : Nat) :
     PostOut (Spec.Gcm.streamFinishContract PPC64LE.abi stack) (Spec.Gcm.streamFinishSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag], _ =>
       simp only [Spec.Gcm.streamFinishSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1349,13 +1350,13 @@ theorem streamFinishOut (stack : Nat) :
 theorem streamVerifyOut (stack : Nat) :
     PostOut (Spec.Gcm.streamVerifyContract PPC64LE.abi stack) (Spec.Gcm.streamVerifySig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag, tagLen], _ => exact h
 
 theorem openOut (stack : Nat) :
     PostOut (Spec.Gcm.openContract PPC64LE.abi stack) (Spec.Gcm.openSig.retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, data, len, tag, tagLen], _ =>
       simp only [Spec.Gcm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1369,7 +1370,7 @@ theorem openOut (stack : Nat) :
 theorem sealGatherOut (stack : Nat) :
     PostOut (Spec.Gcm.sealGatherContract PPC64LE.abi stack) (Spec.Gcm.sealGatherSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, src, sc, dst, len, tag], _ =>
       simp only [Spec.Gcm.sealGatherSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1380,7 +1381,7 @@ theorem sealGatherOut (stack : Nat) :
 theorem openToOut (stack : Nat) :
     PostOut (Spec.Gcm.openToContract PPC64LE.abi stack) (Spec.Gcm.openToSig.retBits 64) :=
   postOut_of_local_pre ScrubAbi.plain fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, src, len, dst, dl, tag, tagLen], _ =>
       simp only [Spec.Gcm.openToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

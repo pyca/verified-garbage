@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Spec.Camellia.CtrFinal
 public import VerifiedGarbage.Proof.Framework.Scratch
 public import VerifiedGarbage.Proof.Camellia.Scratch
@@ -62,7 +63,7 @@ theorem ctrFinalPostOut_local (pb : Nat) : ∀ vs m m₁ m₂ r, vs.length = (ct
     Curry.apply (ctrFinalSig.words pb) (ctrFinalPostSk pb) vs m m₁ r →
       Curry.apply (ctrFinalSig.words pb) (ctrFinalPostSk pb) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, rounds, ctr, data, len], _ =>
     simp only [ctrFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb
@@ -84,7 +85,7 @@ theorem ctrFinalPre_local (pb : Nat) : ∀ vs m₁ m₂, vs.length = (ctrFinalSi
     Curry.apply (ctrFinalSig.words pb) (ctrFinalPre pb) vs m₁ →
       Curry.apply (ctrFinalSig.words pb) (ctrFinalPre pb) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [_, _, _, _, _], _ => exact h
 
 /-- `ctrFinalPostSk` reads the memory on entry only within the buffers. -/
@@ -93,7 +94,7 @@ theorem ctrFinalPost_local (pb : Nat) : ∀ vs m₁ m₂ m' r, vs.length = (ctrF
     Curry.apply (ctrFinalSig.words pb) (ctrFinalPostSk pb) vs m₁ m' r →
       Curry.apply (ctrFinalSig.words pb) (ctrFinalPostSk pb) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, rounds, ctr, data, len], _ =>
     simp only [ctrFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
       forall_eq, Elem.size, Nat.mul_one] at hb

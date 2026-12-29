@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Arm.Exec
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Arm.Contract
 import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.AesXts.Unit
 public import VerifiedGarbage.Proof.Argon2.Arm.Push
 public import VerifiedGarbage.Proof.AesCbc.Arm.Body
@@ -243,7 +244,7 @@ theorem xtsG_sim (enc : Bool) : ∀ lg ∈ groupLevels, GSim (AesXts.xtsMode enc
   simp only [groupLevels, List.mem_cons, List.not_mem_nil, or_false] at h
   simp only [AesXts.xtsMode, crypt_append, List.length_append, next_add, hy] at hiv ⊢
   rcases h with rfl | rfl
-  · match ys, hy with
+  · match_len ys, hy with
     | [y0, y1, y2, y3], _ =>
       have h0 := hd 0 (by decide)
       have h1 := hd 1 (by decide)
@@ -252,7 +253,7 @@ theorem xtsG_sim (enc : Bool) : ∀ lg ∈ groupLevels, GSim (AesXts.xtsMode enc
       simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.some.injEq] at h0 h1 h2 h3
       simp [gstep, xtsG, grunOps, grunOp, gset, gciph, gtgt, List.range_succ, Spec.Xts.crypt, Spec.Xts.tweaks,
         Spec.Xts.block, Spec.Xts.next, Nat.repeat, ← h0, ← h1, ← h2, ← h3, hiv]
-  · match ys, hy with
+  · match_len ys, hy with
     | [y0, y1], _ =>
       have h0 := hd 0 (by decide)
       have h1 := hd 1 (by decide)

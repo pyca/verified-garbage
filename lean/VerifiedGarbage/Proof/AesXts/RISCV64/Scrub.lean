@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Aes.RISCV64.Fn
 public import VerifiedGarbage.Impl.AesXts.RISCV64Unit
 public import VerifiedGarbage.Proof.AesXts.RISCV64.Unit.Dec
@@ -415,7 +416,7 @@ theorem len_le1 (x : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw x).toNat ≤ 
 theorem encryptUnitOut (stack : Nat) :
     PostOut (Spec.Xts.aesEncryptUnitContract RISCV64.abi stack) (Spec.Xts.aesUnitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, tsch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -427,7 +428,7 @@ theorem encryptUnitOut (stack : Nat) :
 theorem decryptUnitOut (stack : Nat) :
     PostOut (Spec.Xts.aesDecryptUnitContract RISCV64.abi stack) (Spec.Xts.aesUnitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, tsch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb

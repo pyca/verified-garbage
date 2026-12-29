@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 
@@ -90,7 +91,7 @@ end
 theorem finishOut (stack : Nat) :
     PostOut (Spec.Cmac.aesFinishContract X86_64.abi stack) (Spec.Cmac.aesFinishSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, rd, ct, out], _ =>
       simp only [Spec.Cmac.aesFinishSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -102,7 +103,7 @@ theorem finishOut (stack : Nat) :
 theorem initOut (stack : Nat) :
     PostOut (Spec.Cmac.aesInitContract X86_64.abi stack) (Spec.Cmac.aesInitSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, key, kl], _ =>
       simp only [Spec.Cmac.aesInitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -111,7 +112,7 @@ theorem initOut (stack : Nat) :
 theorem absorbOut (stack : Nat) :
     PostOut (Spec.Cmac.aesAbsorbContract X86_64.abi stack) (Spec.Cmac.aesAbsorbSig.retBits 64) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, rd, ct, dt, ln], _ =>
       simp only [Spec.Cmac.aesAbsorbSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

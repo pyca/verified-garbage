@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.Aes.Arm.ExpandKey
 public import VerifiedGarbage.Impl.Aes.Arm.Fn
 public import VerifiedGarbage.Impl.StackScratch.Arm
@@ -175,7 +176,7 @@ theorem cbcDecryptOut (S : Nat → Bool) (stack : Nat) :
 theorem cfb8EncryptOut (stack : Nat) :
     PostOut (Spec.Cfb8.aesEncryptContract Arm.abi stack) (Spec.Cfb8.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -187,7 +188,7 @@ theorem cfb8EncryptOut (stack : Nat) :
 theorem cfb8DecryptOut (stack : Nat) :
     PostOut (Spec.Cfb8.aesDecryptContract Arm.abi stack) (Spec.Cfb8.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -199,7 +200,7 @@ theorem cfb8DecryptOut (stack : Nat) :
 theorem cfbEncryptOut (stack : Nat) :
     PostOut (Spec.Cfb.aesEncryptContract Arm.abi stack) (Spec.Cfb.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -211,7 +212,7 @@ theorem cfbEncryptOut (stack : Nat) :
 theorem cfbDecryptOut (stack : Nat) :
     PostOut (Spec.Cfb.aesDecryptContract Arm.abi stack) (Spec.Cfb.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -223,7 +224,7 @@ theorem cfbDecryptOut (stack : Nat) :
 theorem ofbOut (stack : Nat) :
     PostOut (Spec.Ofb.aesContract Arm.abi stack) (Spec.Ofb.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Ofb.aesSig, Spec.Cbc.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -235,7 +236,7 @@ theorem ofbOut (stack : Nat) :
 theorem ctrOut (stack : Nat) :
     PostOut (Spec.Ctr.aesContract Arm.abi stack) (Spec.Ctr.aesSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -247,7 +248,7 @@ theorem ctrOut (stack : Nat) :
 theorem ctrFinalOut (stack : Nat) :
     PostOut (Spec.Ctr.aesFinalContract Arm.abi stack) (Spec.Ctr.aesFinalSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, ctr, dt, ln, sc], _ =>
       simp only [Spec.Ctr.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -259,7 +260,7 @@ theorem ctrFinalOut (stack : Nat) :
 theorem cfbEncryptFinalOut (stack : Nat) :
     PostOut (Spec.Cfb.aesEncryptFinalContract Arm.abi stack) (Spec.Cfb.aesFinalSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -271,7 +272,7 @@ theorem cfbEncryptFinalOut (stack : Nat) :
 theorem cfbDecryptFinalOut (stack : Nat) :
     PostOut (Spec.Cfb.aesDecryptFinalContract Arm.abi stack) (Spec.Cfb.aesFinalSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -283,7 +284,7 @@ theorem cfbDecryptFinalOut (stack : Nat) :
 theorem ofbFinalOut (stack : Nat) :
     PostOut (Spec.Ofb.aesFinalContract Arm.abi stack) (Spec.Ofb.aesFinalSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Ofb.aesFinalSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb
@@ -295,7 +296,7 @@ theorem ofbFinalOut (stack : Nat) :
 theorem xtsEncryptUnitOut (stack : Nat) :
     PostOut (Spec.Xts.aesEncryptUnitContract Arm.abi stack) (Spec.Xts.aesUnitSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, tsch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -307,7 +308,7 @@ theorem xtsEncryptUnitOut (stack : Nat) :
 theorem xtsDecryptUnitOut (stack : Nat) :
     PostOut (Spec.Xts.aesDecryptUnitContract Arm.abi stack) (Spec.Xts.aesUnitSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, tsch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Xts.aesUnitSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb

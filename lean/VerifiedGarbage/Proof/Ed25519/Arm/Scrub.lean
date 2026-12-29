@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.Arm.ScrubProved
 import VerifiedGarbage.Proof.MdStream.Arm.ShaScrub
 public import VerifiedGarbage.Proof.Ed25519.Arm.VerifyMessage.Verified
@@ -1945,7 +1946,7 @@ open VG.Proof.Ed25519.WholeLocal (bytesAt_congr)
 theorem keyPairOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
     PostOut (Spec.Ed25519.keyPairContract (abi.withConsts cs) stack) (Spec.Ed25519.keyPairSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, sd, sc], _ =>
       simp only [Spec.Ed25519.keyPairSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1957,7 +1958,7 @@ theorem signExpandedOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
     PostOut (Spec.Ed25519.signExpandedContract (abi.withConsts cs) stack)
       (Spec.Ed25519.signExpandedSig.retBits 32) :=
   postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [o, ex, pk, msg, len, sc], _ =>
       simp only [Spec.Ed25519.signExpandedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
@@ -1968,7 +1969,7 @@ theorem signExpandedOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 theorem verifyOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
     PostOut (Spec.Ed25519.verifyContract (abi.withConsts cs) stack) (Spec.Ed25519.verifySig.retBits 32) :=
   postOut_of_local (leak := some _) (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [_, _, _, _, _], _ => exact h
 
 theorem frameOk_280 : FrameOk 280 := by decide

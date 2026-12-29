@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.CmacTripleDes.Stream.AArch64
 public import VerifiedGarbage.Impl.StackScratch.AArch64
 public import VerifiedGarbage.Proof.CmacTripleDes.Stream
@@ -1677,7 +1678,7 @@ theorem initOk (W : Nat) (hW : 0 < W := by decide) :
     ScrubAllOk (Spec.Cmac.tdesStreamInitContract abi W) W (Spec.Cmac.tdesStreamInitSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Cmac.tdesStreamInitSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, _, _], _ =>
       simp only [Spec.Cmac.tdesStreamInitSig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
       show Spec.Cmac.tdesRepr m₂ st _ _
@@ -1687,7 +1688,7 @@ theorem absorbOk (W : Nat) (hW : 0 < W := by decide) :
     ScrubAllOk (Spec.Cmac.tdesAbsorbContract abi W) W (Spec.Cmac.tdesAbsorbSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Cmac.tdesAbsorbSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, _, _, _], _ =>
       simp only [Spec.Cmac.tdesAbsorbSig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
       show ∀ key msg, Spec.Cmac.tdesRepr m st key msg → _ → _ → Spec.Cmac.tdesRepr m₂ st key _
@@ -1698,7 +1699,7 @@ theorem finishOk (W : Nat) (hW : 0 < W := by decide) :
     ScrubAllOk (Spec.Cmac.tdesFinishContract abi W) W (Spec.Cmac.tdesFinishSig.retBits abi.ptrBits) :=
   scrubAllOk_regs (sig := Spec.Cmac.tdesFinishSig) (Nat.le_of_ble_eq_true rfl) hW (Nat.le_refl _)
     fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [st, _, o], _ =>
       simp only [Spec.Cmac.tdesFinishSig, Sig.bufs, List.mem_cons, forall_eq_or_imp] at hb
       show ∀ key msg, Spec.Cmac.tdesRepr m st key msg → _ → _ → Spec.Aes.bytesAt m₂ o 8 = _

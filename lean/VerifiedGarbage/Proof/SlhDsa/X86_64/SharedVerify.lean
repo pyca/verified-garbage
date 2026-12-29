@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.Shared
 public import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerify
 import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubVerifyLit
@@ -59,10 +60,10 @@ theorem verify_scrubbed_of {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) 
     (slotC_slotted (m := 2) _ 0) (VerifyTop.verify_spSafe hp V.T rfl (vfns_ok hp V set (st := 40) (by decide) (by decide))) hside
     (by show 6 ≤ 8; decide) (by show 8 * (2 + 1) ≤ 24 ∧ 24 < 4096 ∧ 24 % 8 = 0; decide)
     (fun vs m₁ m₂ hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (fun vs m₁ m₂ m' r hl _ hb _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -75,13 +76,13 @@ theorem verify_scrubbed_of {p : Params} (hp : VerifyTop.S6 p) (V : ShakeImpl p) 
           KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1]
         exact id)
     (fun vs m m₁ m₂ r hl _ _ h => by
-      match vs, hl with
+      match_len vs, hl with
       | [_, _, _, _, _, _, _, _], _ => exact h)
     (VerifyTop.verify_verified hp (f := fnsOf V set) V.T rfl (hV := vfns_ok hp V set (by decide) (by decide)) (st := 88) (by have := V.T.stack_le; omega)
       (by decide)).2.2
     (fun f hf vs m₁ m₂ hl _ hb _ => by
       obtain rfl := Option.some.inj hf
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb

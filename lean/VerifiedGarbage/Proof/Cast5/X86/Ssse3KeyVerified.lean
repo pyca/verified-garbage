@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Cast5.X86.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -1373,7 +1374,7 @@ theorem pre3_local : ∀ vs m₁ m₂, vs.length = (sig3.words X86.abi.ptrBits).
     Curry.apply (sig3.words X86.abi.ptrBits) (pre3 X86.abi.ptrBits) vs m₁ →
       Curry.apply (sig3.words X86.abi.ptrBits) (pre3 X86.abi.ptrBits) vs m₂ := by
   intro vs m₁ m₂ hlen _ h
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, kl, sch], _ => exact h
 
 /-- The postcondition reads the memory on entry only within the key. -/
@@ -1382,7 +1383,7 @@ theorem post3_local : ∀ vs m₁ m₂ m' r, vs.length = (sig3.words X86.abi.ptr
     Curry.apply (sig3.words X86.abi.ptrBits) (post3 X86.abi.ptrBits) vs m₁ m' r →
       Curry.apply (sig3.words X86.abi.ptrBits) (post3 X86.abi.ptrBits) vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, kl, sch], _ =>
     simp only [sig3, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hb
     show Spec.Cast5.scheduleAt m' sch = Spec.Cast5.expandKey (Spec.Cast5.bytesAt m₂ k _)
@@ -1395,7 +1396,7 @@ theorem post3Out_local : ∀ vs m m₁ m₂ r, vs.length = (sig3.words X86.abi.p
     Curry.apply (sig3.words X86.abi.ptrBits) (post3 X86.abi.ptrBits) vs m m₁ r →
       Curry.apply (sig3.words X86.abi.ptrBits) (post3 X86.abi.ptrBits) vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
-  match vs, hlen with
+  match_len vs, hlen with
   | [k, kl, sch], _ =>
     simp only [sig3, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hb
     show Spec.Cast5.scheduleAt m₂ sch = _
@@ -1498,7 +1499,7 @@ open VG.X86.Scrub
 theorem expandKeyOut (stack : Nat) :
     PostOut (Spec.Cast5.expandKeyContract X86.abi stack) (Spec.Cast5.expandKeySig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [k, kl, sch, sc], _ =>
       simp only [Spec.Cast5.expandKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hb

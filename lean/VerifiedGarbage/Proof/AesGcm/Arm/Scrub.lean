@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.AesGcm.Arm.Fn
 public import VerifiedGarbage.Impl.StackScratch.Arm
 public import VerifiedGarbage.Proof.AesGcm.Arm.CTCrypt
@@ -428,7 +429,7 @@ variable (pb : Nat)
 /-- The twelve arguments, one by one. -/
 theorem twelve {α : Type} {vs : List α} (h : vs.length = 12) :
     ∃ a b c d e f g i j k l o, vs = [a, b, c, d, e, f, g, i, j, k, l, o] := by
-  match vs, h with
+  match_len vs, h with
   | [a, b, c, d, e, f, g, i, j, k, l, o], _ => exact ⟨a, b, c, d, e, f, g, i, j, k, l, o, rfl⟩
 
 theorem openToSig_length : (Spec.Gcm.openToSig.words pb).length = 12 := rfl
@@ -645,7 +646,7 @@ theorem streamAadOut (stack : Nat) :
 theorem streamEncryptOut (stack : Nat) :
     PostOut (Spec.Gcm.streamEncryptContract Arm.abi stack) (Spec.Gcm.streamCryptSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, data, len], _ =>
       simp only [Spec.Gcm.streamCryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -657,7 +658,7 @@ theorem streamEncryptOut (stack : Nat) :
 theorem streamDecryptOut (stack : Nat) :
     PostOut (Spec.Gcm.streamDecryptContract Arm.abi stack) (Spec.Gcm.streamCryptSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, data, len], _ =>
       simp only [Spec.Gcm.streamCryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -669,7 +670,7 @@ theorem streamDecryptOut (stack : Nat) :
 theorem streamFinishOut (stack : Nat) :
     PostOut (Spec.Gcm.streamFinishContract Arm.abi stack) (Spec.Gcm.streamFinishSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag], _ =>
       simp only [Spec.Gcm.streamFinishSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -679,13 +680,13 @@ theorem streamFinishOut (stack : Nat) :
 theorem streamVerifyOut (stack : Nat) :
     PostOut (Spec.Gcm.streamVerifyContract Arm.abi stack) (Spec.Gcm.streamVerifySig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, st, al, tl, tag, tagLen], _ => exact h
 
 theorem openOut (stack : Nat) :
     PostOut (Spec.Gcm.openContract Arm.abi stack) (Spec.Gcm.openSig.retBits 32) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, data, len, tag, tagLen], _ =>
       simp only [Spec.Gcm.openSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -699,7 +700,7 @@ theorem openOut (stack : Nat) :
 theorem sealGatherOut (stack : Nat) :
     PostOut (Spec.Gcm.sealGatherContract Arm.abi stack) (Spec.Gcm.sealGatherSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, src, sc, dst, len, tag], _ =>
       simp only [Spec.Gcm.sealGatherSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb
@@ -710,7 +711,7 @@ theorem sealGatherOut (stack : Nat) :
 theorem openToOut (stack : Nat) :
     PostOut (Spec.Gcm.openToContract Arm.abi stack) (Spec.Gcm.openToSig.retBits 32) :=
   postOut_of_local_pre ScrubAbi.plain fun vs m m₁ m₂ r hlen hpre hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [ctx, rounds, nonce, nl, aad, al, src, len, dst, dl, tag, tagLen], _ =>
       simp only [Spec.Gcm.openToSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq, Elem.size, Nat.mul_one] at hb

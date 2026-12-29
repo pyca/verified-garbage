@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
 public import VerifiedGarbage.Proof.Framework.Scratch
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
@@ -804,7 +805,7 @@ theorem pre_local : ∀ vs m₁ m₂, vs.length = (Proof.MillerRabin.Round.round
       Curry.apply (Proof.MillerRabin.Round.roundSig.words abi.ptrBits) rPre vs m₂ := by
   intro vs m₁ m₂ hlen hb h
   rw [words_eq] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [ws, l], _ =>
   simp only [Proof.MillerRabin.Round.roundSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
     Elem.size] at hb
@@ -823,7 +824,7 @@ theorem post_local : ∀ vs m₁ m₂ m' r, vs.length = (Proof.MillerRabin.Round
       Curry.apply (Proof.MillerRabin.Round.roundSig.words abi.ptrBits) rPost vs m₂ m' r := by
   intro vs m₁ m₂ m' r hlen hp hb h
   rw [words_eq] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [ws, l], _ =>
   simp only [Proof.MillerRabin.Round.roundSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
     Elem.size] at hb
@@ -853,7 +854,7 @@ theorem post_out : ∀ vs m m₁ m₂ r, vs.length = (Proof.MillerRabin.Round.ro
       Curry.apply (Proof.MillerRabin.Round.roundSig.words abi.ptrBits) rPost vs m m₂ r := by
   intro vs m m₁ m₂ r hlen hb h
   rw [words_eq] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [ws, l], _ =>
   simp only [Proof.MillerRabin.Round.roundSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
     Elem.size] at hb
@@ -879,7 +880,7 @@ theorem leak_local : ∀ f, some rLeak = some f → ∀ vs m₁ m₂,
   intro f hf vs m₁ m₂ hlen hp hb
   cases hf
   rw [words_eq] at hlen
-  match vs, hlen with
+  match_len vs, hlen with
   | [ws, l], _ =>
   simp only [Proof.MillerRabin.Round.roundSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq,
     Elem.size] at hb

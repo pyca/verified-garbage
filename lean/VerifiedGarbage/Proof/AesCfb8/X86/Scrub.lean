@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Modes.Local
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
@@ -59,7 +60,7 @@ private theorem len_le1 (x : BitVec 64) : ((ArgWord.int abi.ptrBits).ofRaw x).to
 theorem encryptOut (stack : Nat) :
     PostOut (Spec.Cfb8.aesEncryptContract abi stack) (Spec.Cfb8.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb
@@ -71,7 +72,7 @@ theorem encryptOut (stack : Nat) :
 theorem decryptOut (stack : Nat) :
     PostOut (Spec.Cfb8.aesDecryptContract abi stack) (Spec.Cfb8.aesSig.retBits 32) :=
   postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
+    match_len vs, hlen with
     | [sch, rd, iv, dt, ln, sc], _ =>
       simp only [Spec.Cfb8.aesSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
         forall_eq] at hb

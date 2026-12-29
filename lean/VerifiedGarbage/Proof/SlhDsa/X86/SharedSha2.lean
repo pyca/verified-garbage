@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.MatchLen
 public import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.X86.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86.StackRoom
@@ -98,7 +99,7 @@ theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
     (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -109,7 +110,7 @@ theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
         rw [bytesAt_of' (Nat.le_refl _) hb.1]
         exact h
   · exact fun vs m m₁ m₂ r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -117,7 +118,7 @@ theorem keyGenBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
         rw [bytesAt_of' (Nat.le_refl _) hb.2.1, bytesAt_of' (Nat.le_refl _) hb.2.2.1]
         exact h
   · exact fun vs m₁ m₂ hl hb => by
-      match vs, hl with
+      match_len vs, hl with
       | [seeds, sk, pk, sc], _ =>
         simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -159,7 +160,7 @@ theorem signBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Varian
     (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (sign_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -181,7 +182,7 @@ theorem signBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Varian
           bytesAt_of' (Nat.le_refl _) hb.2.2.2.2.1]
         exact id
   · exact fun vs m m₁ m₂ r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -200,7 +201,7 @@ theorem signBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Varian
         rw [e]
         exact id
   · exact fun vs m₁ m₂ hl hb => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
         simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -261,7 +262,7 @@ theorem verifyBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
     (by show 4 * (8 + 3) ≤ 44; decide) ?_ ?_ ?_ (verify_sat (by decide) _ _) ?_ rfl (by decide) rfl
   · exact fun vs _ _ hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ m' r hl hb h => by
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -277,7 +278,7 @@ theorem verifyBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Vari
         exact id
   · exact fun vs m m₁ m₂ r hl _ h => by match vs, hl with | [_, _, _, _, _, _, _, _], _ => exact h
   · exact fun vs m₁ m₂ hl hb => by
-      match vs, hl with
+      match_len vs, hl with
       | [pk, msg, ml, ctx, cl, sig, sl, sc], _ =>
         simp only [verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb
@@ -617,7 +618,7 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
   rotate_left
   · exact fun vs _ _ hl _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs m m' m₁ r hl hb' hq => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -629,7 +630,7 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
           bytesAt_of' (setW_le cl) hb'.2.2.1, bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
         exact h'
   · exact (fun vs m m₁ m₂ r hl hb' hq => by
-        match vs, hl with
+        match_len vs, hl with
         | [sk, msg, ml, ctx, cl, sg, sc], _ =>
           simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
             forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -640,7 +641,7 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
           rw [← bytesAt_of' (Nat.le_refl _) hb'.2.2.2.1] at h'
           exact h')
   · exact fun vs m m' hl hb' => by
-      match vs, hl with
+      match_len vs, hl with
       | [sk, msg, ml, ctx, cl, sg, sc], _ =>
         simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
           forall_eq, Elem.size, Nat.mul_one] at hb'
@@ -660,7 +661,7 @@ theorem signDetBody_scrubbed (T : Thash4Impl .sha2 16) (b : Proof.Sha256.X86.Var
       simp only [Impl.SlhDsa.X86.Fn.signDetBody, inames] at hn'
       exact sign_inames T b n hn'))
     ?_ (by decide) rfl (Scrub.postOut_of_local hA (fun vs m m₁ m₂ r hl hb' hq => by
-          match vs, hl with
+          match_len vs, hl with
           | [sk, msg, ml, ctx, cl, sg, sc], _ =>
             simp only [signDeterministicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
               forall_eq, Elem.size, Nat.mul_one] at hb'
