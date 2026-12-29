@@ -8,10 +8,11 @@ public import VerifiedGarbage.Spec.Ecdsa.P521
 
 **Trusted** (as every file in `Spec/`). `vg_ecdsa_p521_verify`, in the
 module `ecdsa_p521`, for P-521's `Ecdsa.Instance`, with 8 KiB of working space
-(`Ecdsa.scratchWords`), or 16 KiB (`wideScratchWords`) on a target with an
-implementation that needs it. Each target's registrations pick one of the two
-for all its implementations, and the function's signature on that target
-states it.
+(`Ecdsa.scratchWords`), 16 KiB (`wideScratchWords`) on a target with an
+implementation that needs it, or 5,952 bytes (`EcKey.P521.compactScratchWords`)
+on one whose implementations need no more. Each target's registrations pick
+one of the three for all its implementations, and the function's signature on
+that target states it.
 -/
 
 @[expose] public section
