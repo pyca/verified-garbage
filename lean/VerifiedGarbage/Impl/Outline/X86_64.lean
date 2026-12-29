@@ -43,18 +43,38 @@ def Src.same : Src → Src → Bool
   | .mem a, .mem b => a.same b
   | _, _ => false
 
+/-- The fields of an instruction of the kinds that most pieces are of. -/
+structure Instr.Key where
+  kind : Nat
+  a : Reg
+  b : Reg
+  x : Src
+  op : AluOp := .add
+  c : Cond := .e
+
+/-- The fields of `i`, none if it is of another kind. One match with nothing else in it: the kernel copies all the cases
+of a match on an instruction, over a hundred, wherever one of them mentions a variable. -/
+def Instr.key : Instr → Option Instr.Key
+  | .mov d x => some { kind := 0, a := d, b := d, x }
+  | .store m r => some { kind := 1, a := r, b := r, x := .mem m }
+  | .alu op d x => some { kind := 2, a := d, b := d, x, op }
+  | .mulx hi lo x => some { kind := 3, a := hi, b := lo, x }
+  | .adcx d x => some { kind := 4, a := d, b := d, x }
+  | .adox d x => some { kind := 5, a := d, b := d, x }
+  | .mul r => some { kind := 6, a := r, b := r, x := .imm 0 }
+  | .cmov c d x => some { kind := 7, a := d, b := d, x, c }
+  | _ => none
+
+def Instr.Key.same (p q : Instr.Key) : Bool :=
+  Nat.beq p.kind q.kind && (p.a.same q.a && (p.b.same q.b && (p.x.same q.x && (Nat.beq p.op.ctorIdx q.op.ctorIdx &&
+    Nat.beq p.c.ctorIdx q.c.ctorIdx))))
+
 def Instr.same (i j : Instr) : Bool :=
-  match i with
-  | .mov d x => match j with
-    | .mov d' x' => d.same d' && x.same x'
-    | _ => false
-  | .store m r => match j with
-    | .store m' r' => r.same r' && m.same m'
-    | _ => false
-  | .alu op d x => match j with
-    | .alu op' d' x' => Nat.beq op.ctorIdx op'.ctorIdx && (d.same d' && x.same x')
-    | _ => false
-  | i => i == j
+  match i.key with
+  | none => i == j
+  | some p => match j.key with
+    | none => false
+    | some q => p.same q
 
 /-- Whether `l` begins with `p`. -/
 def startsWith : List Instr → List Instr → Bool
@@ -101,18 +121,18 @@ def findShared (fs : List Shared) (i : Instr) (l : List Instr) : Option (Shared 
 
 /-- `Code.outlineD` of the block `l`, `acc` (reversed) before it, in at most `n` steps. -/
 def outlineBlock (fs : List Shared) : Nat → List Instr → List Instr → List Reg → Option (Prog isa × List Reg)
-  | 0, acc, l, D => (deadSteps l D).map (.block (acc.reverse ++ l), ·)
+  | 0, acc, l, D => (deadStepsF l D).map (.block (acc.reverse ++ l), ·)
   | _ + 1, acc, [], D => some (.block acc.reverse, D)
   | n + 1, acc, i :: l, D => match findShared fs i l with
-    | none => (deadStep i D).bind (outlineBlock fs n (i :: acc) l)
-    | some (f, k, args) => (deadSteps ((i :: l).take k) D).bind fun D =>
+    | none => (deadStepF i D).bind (outlineBlock fs n (i :: acc) l)
+    | some (f, k, args) => (deadStepsF ((i :: l).take k) D).bind fun D =>
         (outlineBlock fs n [] ((i :: l).drop k) (addRegs D f.dirty)).map fun p =>
           (.seq (.block (acc.reverse ++ args)) (.seq (.call f.name (.block f.body)) p.1), p.2)
 
 /-- `deadSteps`, which nothing differs before or after. -/
 def deadPlain (l : List Instr) : List Reg → Option (List Reg)
   | [] => some []
-  | q :: D => deadSteps l (q :: D)
+  | q :: D => deadStepsF l (q :: D)
 
 /-- No instruction of the block is one that a piece of code with the heads `m` may begin with. -/
 def noHead (m : Nat) : List Instr → Bool

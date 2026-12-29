@@ -167,7 +167,10 @@ theorem sel_sim {ro ra rb : Reg} (hr : argsOk [ro, ra, rb] = true) {o a b : Nat}
 
 theorem copy_ok {nm : String} {n : Nat} {ro ra : Reg} (hr : copyArgsOk ro ra = true) : (copyShared nm ro ra n).Ok := by
   intro l k args hs s s' t he
-  simp only [copyShared, copySite] at hs
+  simp only [copyShared, copySite, Bool.cond_eq_ite] at hs
+  split at hs
+  case isFalse => cases hs
+  rename_i hl; clear hl
   split at hs
   case h_2 => cases hs
   rename_i m m' tl
@@ -184,7 +187,10 @@ theorem copy_ok {nm : String} {n : Nat} {ro ra : Reg} (hr : copyArgsOk ro ra = t
 
 theorem sel_ok {nm : String} {n : Nat} {ro ra rb : Reg} (hr : argsOk [ro, ra, rb] = true) : (selShared nm ro ra rb n).Ok := by
   intro l k args hs s s' t he
-  simp only [selShared, selSite] at hs
+  simp only [selShared, selSite, Bool.cond_eq_ite] at hs
+  split at hs
+  case isFalse => cases hs
+  rename_i hl; clear hl
   split at hs
   case h_2 => cases hs
   rename_i m m' _ _ _ m'' tl
