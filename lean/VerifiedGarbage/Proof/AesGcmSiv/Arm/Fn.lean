@@ -94,7 +94,7 @@ structure TagPost (p : Prm) (o : Nat) (t t' : State) : Prop where
 /-- The arguments of `tag o`'s call. -/
 theorem tagArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {o : Nat} (ho : o = 0 ∨ o = 176) :
     ∃ t₁ : State, runBlock isa (copy16 cbO ccO ++ Impl.AesGcm.Arm.zero16 o ++ ctrArgs ++
-        ([Impl.AesGcm.Arm.addI .r3 .r11 o] : List Instr)) t = some t₁ ∧
+        ([Impl.AesGcm.Arm.addI .r3 .r7 o] : List Instr)) t = some t₁ ∧
       t₁.mem = Proof.Cmac.zero4 (copyMem t.mem (State.addr p.W)) (State.addr p.W + BitVec.ofNat 64 o) ∧
       t₁.gpr .r0 = p.W + BitVec.ofNat 32 192 ∧ t₁.gpr .r1 = BitVec.ofNat 32 p.R ∧
       t₁.gpr .r2 = p.W + BitVec.ofNat 32 112 ∧ t₁.gpr .r3 = p.W + BitVec.ofNat 32 o ∧
@@ -121,13 +121,13 @@ theorem tagArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {o : Nat} (ho
   obtain i₃ : o + 8 < 4096 := by omega_arith
   obtain i₄ : o + 12 < 4096 := by omega_arith
   obtain oe : encodable (BitVec.ofNat 32 o) = true := by rcases ho with rfl | rfl <;> decide
-  refine ⟨_, by simp only [copy16, Impl.AesGcm.Arm.zero16, ctrArgs]; srun [E.r8, E.r11, L.wA, r₀, r₁, r₂, r₃,
+  refine ⟨_, by simp only [copy16, Impl.AesGcm.Arm.zero16, ctrArgs]; srun [E.r8, E.r7, L.wA, r₀, r₁, r₂, r₃,
     w₀, w₁, w₂, w₃, z₀, z₁, z₂, z₃, o₁, o₂, o₃, o₄, i₁, i₂, i₃, i₄, oe], ?_, ?_, ?_, ?_, ?_, ?_, ?_, by others_tac, by rfl,
     by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, Proof.Cmac.zero4,
       Proof.Cmac.store4, copyMem, add_ofNat_assoc, Nat.reduceAdd]
     rfl
-  all_goals simp [gpr_setReg, E.r8, E.r11]
+  all_goals simp [gpr_setReg, E.r8, E.r7]
 
 /-- The arguments of `tag o`'s call, as `vg_aes_ctr32` needs them. -/
 theorem tagCall {p : Prm} (L : Lay p) {t₁ : State} (E₁ : Env p t₁) {o : Nat} (ho : o = 0 ∨ o = 176)
@@ -316,11 +316,11 @@ theorem blkArgs_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {j : Nat}
   obtain w₁ := E.perm.wW (show 116 + 4 ≤ 3760 by decide)
   obtain w₂ := E.perm.wW (show 120 + 4 ≤ 3760 by decide)
   obtain w₃ := E.perm.wW (show 124 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [copy16, ctrArgs]; srun [E.r8, E.r11, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃], ?_, ?_, ?_,
+  refine ⟨_, by simp only [copy16, ctrArgs]; srun [E.r8, E.r7, L.wA, r₀, r₁, r₂, r₃, w₀, w₁, w₂, w₃], ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, by others_tac, by rfl, by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store, gpr_setReg, ite_true, ite_false, reduceCtorEq, Proof.Cmac.store4, copyMem,
       add_ofNat_assoc, Nat.reduceAdd]
-  all_goals simp [gpr_setReg, E.r8, E.r11, h4]
+  all_goals simp [gpr_setReg, E.r8, E.r7, h4]
 
 /-- The arguments of a block's call, as `vg_aes_ctr32` needs them. -/
 theorem blkCall {p : Prm} (L : Lay p) {t₁ : State} (E₁ : Env p t₁) {j : Nat} (hj : 16 * (j + 1) ≤ p.n)
@@ -367,7 +367,7 @@ theorem blkPost_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) {j : Nat} (hj
   obtain c₁ := E.perm.wW (show 96 + 4 ≤ 3760 by decide)
   obtain e5 : BitVec.ofNat 32 (p.n - 16 * j) - BitVec.ofNat 32 16 = BitVec.ofNat 32 (p.n - 16 * (j + 1)) := by
     rw [ofNat_sub32 (by omega_arith) (by omega_arith), show p.n - 16 * j - 16 = p.n - 16 * (j + 1) by omega_arith]
-  refine ⟨_, by simp only [blockNext, wholeLeft]; srun [E.r11, L.wA, h4, h5, c₀, c₁], ?_, ?_, ?_, ?_, by others_tac,
+  refine ⟨_, by simp only [blockNext, wholeLeft]; srun [E.r7, L.wA, h4, h5, c₀, c₁], ?_, ?_, ?_, ?_, by others_tac,
     by rfl, by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store, mem_subFlags]
   · simp [gpr_setReg, add32_ofNat_assoc, Nat.mul_succ]
@@ -573,12 +573,12 @@ theorem cryptTail_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t)
   obtain h4₂ : t₂.gpr .r4 = p.D + BitVec.ofNat 32 (16 * b) := by rw [T.r4, h4]
   obtain h5₂ : t₂.gpr .r5 = BitVec.ofNat 32 r := by rw [T.r5, h5]
   obtain ⟨t₃, run₃, r1₃, r2₃, r3₃, ho₃, m₃, sp₃, rd₃, wr₃⟩ : ∃ t₃ : State, runBlock isa
-      [Impl.AesGcm.Arm.addI .r1 .r11 bO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)] t₂ = some t₃ ∧
+      [Impl.AesGcm.Arm.addI .r1 .r7 bO, .mov .r2 (.reg .r4), .mov .r3 (.reg .r5)] t₂ = some t₃ ∧
       t₃.gpr .r1 = p.W + BitVec.ofNat 32 176 ∧ t₃.gpr .r2 = p.D + BitVec.ofNat 32 (16 * b) ∧
       t₃.gpr .r3 = BitVec.ofNat 32 r ∧ Others [.r1, .r2, .r3] t₂ t₃ ∧ t₃.mem = t₂.mem ∧ t₃.sp = t₂.sp ∧
       t₃.rd = t₂.rd ∧ t₃.wr = t₂.wr := by
     refine ⟨_, by srun [], ?_, ?_, ?_, by others_tac, by rfl, by rfl, by rfl, by rfl⟩
-    · simp [gpr_setReg, T.env.r11]
+    · simp [gpr_setReg, T.env.r7]
     · simp [gpr_setReg, h4₂]
     · simp [gpr_setReg, h5₂]
   refine WP.seq (WP.of_runBlock ⟨t₃, run₃, ?_⟩)
@@ -674,7 +674,7 @@ theorem cryptHead_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) (A : Args p
   obtain w₃ := E.perm.wW (show 108 + 4 ≤ 3760 by decide)
   obtain a₄ := E.perm.argR' L (k := 4) (by decide)
   obtain a₈ := E.perm.argR' L (k := 8) (by decide)
-  refine ⟨_, by simp only [cryptHead, wholeLeft]; srun [E.r11, E.sp, add_ofNat_zero, L.wA, rT₀, rT₁, rT₂, rT₃, w₀,
+  refine ⟨_, by simp only [cryptHead, wholeLeft]; srun [E.r7, E.sp, add_ofNat_zero, L.wA, rT₀, rT₁, rT₂, rT₃, w₀,
     w₁, w₂, w₃, a₄, a₈, A.a4, A.a8], ?_, ?_, ?_, ?_, by others_tac, by rfl, by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store, mem_subFlags, gpr_setReg, ite_true, ite_false, reduceCtorEq, headMem,
       Proof.Cmac.store4, add_ofNat_assoc, Nat.reduceAdd]
@@ -802,7 +802,7 @@ theorem cmp_ok {p : Prm} (L : Lay p) {t : State} (E : Env p t) :
   obtain q₁ := E.perm.wR (show 180 + 4 ≤ 3760 by decide)
   obtain q₂ := E.perm.wR (show 184 + 4 ≤ 3760 by decide)
   obtain q₃ := E.perm.wR (show 188 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [cmp, xorW]; srun [E.r11, add_ofNat_zero, L.wA, r₀, r₁, r₂, r₃, q₀, q₁, q₂, q₃], ?_,
+  refine ⟨_, by simp only [cmp, xorW]; srun [E.r7, add_ofNat_zero, L.wA, r₀, r₁, r₂, r₃, q₀, q₁, q₂, q₃], ?_,
     by others_tac, by rfl, by rfl, by rfl, by rfl⟩
   simp only [gpr_setReg, ite_true, ite_false, reduceCtorEq]
   rw [cmp_value, bytes_words, bytes_words]
@@ -946,7 +946,7 @@ what the state may access (`args_of_seal`, `args_of_open`) and the stack
 arguments (`args_of`). `recv` and `tagOut` copy the tag, whose address they
 read from the stack (`recv_ok`, `tagOut_ok`). `entry`
 loads `W` from the stack, saves our caller's registers at `W + 128`, as
-AES-GCM does, and keeps the arguments in `r7`–`r11` (`entry_ok`).
+AES-GCM does, and keeps the arguments in `r6`–`r10` (`entry_ok`).
 -/
 
 set_option linter.unusedSimpArgs false
@@ -967,6 +967,7 @@ def prmOf (s : State) : Prm where
   D := arg s 1
   T := arg s 3
   SP := s.sp
+  FP := some (s.gpr .r11)
   R := (s.gpr .r1).toNat
   al := (arg s 0).toNat
   n := (arg s 2).toNat
@@ -1036,6 +1037,7 @@ theorem args_of (s : State) : Args (prmOf s) s.mem :=
 /-- What the entry leaves. -/
 structure Entered (s s₁ : State) : Prop where
   env : Env (prmOf s) s₁
+  r6 : s₁.gpr .r6 = (prmOf s).K
   saved : SavedAt s₁.mem (prmOf s).W s
   frame : Frame [savedR (prmOf s).W] s.mem s₁.mem
   rd : s₁.rd = s.rd
@@ -1052,9 +1054,9 @@ theorem entry_ok {s : State} (L : Lay (prmOf s)) (P : Perm (prmOf s) s) : WP isa
   refine Proof.AesGcm.Arm.WP.run ⟨_, by srun [], rfl⟩ fun s₂ hs₂ => ?_
   subst hs₂
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, by simp only [sp_setReg]; rw [sp]; rfl,
-    P.of_eq (by simp only [rd_setReg]; exact rd) (by simp only [wr_setReg]; exact wr)⟩, by simpa [mem_setReg] using sv,
+    P.of_eq (by simp only [rd_setReg]; exact rd) (by simp only [wr_setReg]; exact wr)⟩, ?_, by simpa [mem_setReg] using sv,
     by simpa [mem_setReg] using fr, by simp only [rd_setReg]; exact rd, by simp only [wr_setReg]; exact wr⟩
-  all_goals simp [gpr_setReg, g, g16, prmOf]
+  all_goals simp [gpr_setReg, g, g16, prmOf, eq_comm]
 
 /-! ## The tag's copies -/
 
@@ -1089,7 +1091,7 @@ theorem recv_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) (A : Args p s.me
   obtain w₁ := E.perm.wW (show 4 + 4 ≤ 3760 by decide)
   obtain w₂ := E.perm.wW (show 8 + 4 ≤ 3760 by decide)
   obtain w₃ := E.perm.wW (show 12 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [recv]; srun [E.r11, add_ofNat_zero, L.wA, hT, hTa, eT, t₀, t₁, t₂, t₃, w₀, w₁, w₂, w₃],
+  refine ⟨_, by simp only [recv]; srun [E.r7, add_ofNat_zero, L.wA, hT, hTa, eT, t₀, t₁, t₂, t₃, w₀, w₁, w₂, w₃],
     ?_, ?_, by others_tac, by rfl, by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store]
     exact Proof.Cmac.frame_store4 _ _ _ _ _
@@ -1114,7 +1116,7 @@ theorem tagOut_ok {p : Prm} (L : Lay p) {s : State} (E : Env p s) (A : Args p s.
   obtain w₁ := E.perm.wR (show 4 + 4 ≤ 3760 by decide)
   obtain w₂ := E.perm.wR (show 8 + 4 ≤ 3760 by decide)
   obtain w₃ := E.perm.wR (show 12 + 4 ≤ 3760 by decide)
-  refine ⟨_, by simp only [tagOut]; srun [E.r11, add_ofNat_zero, L.wA, hT, hTa, eT, t₀, t₁, t₂, t₃, w₀, w₁, w₂, w₃],
+  refine ⟨_, by simp only [tagOut]; srun [E.r7, add_ofNat_zero, L.wA, hT, hTa, eT, t₀, t₁, t₂, t₃, w₀, w₁, w₂, w₃],
     ?_, ?_, by others_tac, by rfl, by rfl, by rfl⟩
   · simp only [mem_setReg, mem_store]
     exact Proof.Cmac.frame_store4 _ _ _ _ _
@@ -1188,10 +1190,11 @@ theorem ciph_keep {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {K : Addr
 
 /-- The end: our caller's registers restored. -/
 theorem exit_ok {p : Prm} (L : Lay p) {s₀ t : State} (E : Env p t) (hsp : p.SP = s₀.sp)
+    (hfp : p.FP = some (s₀.gpr .r11))
     (hs : SavedAt t.mem p.W s₀) :
     WP isa (.block Impl.AesGcm.Arm.restore) t fun s' => abiPreserved s₀ s' ∧ s'.mem = t.mem ∧
       s'.gpr .r0 = t.gpr .r0 :=
-  WP.mono (restore_ok E.r11 (by have := L.ww; omega_arith) (covers_left (covers_prefix E.perm.w (by decide))) hs
+  WP.mono (restore_ok E.r7 (E.r11 _ hfp) (by have := L.ww; omega_arith) (covers_left (covers_prefix E.perm.w (by decide))) hs
     (by rw [E.sp, hsp])) fun _ ⟨a, m, r, _⟩ => ⟨a, m, r⟩
 where
   covers_left {rd wr rs : List Region} (h : Covers rs wr) : Covers rs (rd ++ wr) := Proof.AesGcm.Arm.covers_left h
@@ -1214,7 +1217,7 @@ theorem seal_wp [VG.Proof.Gcm.Arm.GhashLaw] (hti : TagInputEq) {s : State} (h : 
   refine WP.seq (WP.mono (WP.rdwr (entry_ok L P)) fun s₁ ⟨En, _, w₁⟩ => ?_)
   obtain A₁ : Args (prmOf s) s₁.mem := A₀.frame L En.frame (by disj_tac L)
   -- The keys.
-  refine WP.seq (WP.mono (WP.rdwr (keys_ok L En.env)) fun s₂ ⟨Ky, _, w₂⟩ => ?_)
+  refine WP.seq (WP.mono (WP.rdwr (keys_ok L En.env En.r6)) fun s₂ ⟨Ky, _, w₂⟩ => ?_)
   obtain A₂ : Args (prmOf s) s₂.mem := A₁.frame L Ky.frame (by disj_tac L)
   -- POLYVAL and the tag input.
   refine WP.seq (WP.mono (polyval_ok L Ky.env A₂ Ky.hkey Ky.acc) fun s₃ Po => ?_)
@@ -1235,7 +1238,7 @@ theorem seal_wp [VG.Proof.Gcm.Arm.GhashLaw] (hti : TagInputEq) {s : State} (h : 
         simp only [List.mem_singleton] at hr; subst hr
         exact (L.t_w' (show 128 + 36 ≤ 3760 by decide)).symm
   refine WP.block_append (WP.of_runBlock ⟨s₆, run₆, ?_⟩)
-  refine WP.mono (exit_ok L E₆ rfl sv₆) fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+  refine WP.mono (exit_ok L E₆ rfl rfl sv₆) fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
   show Spec.GcmSiv.encryptWith (Spec.GcmSiv.ctxCiph s.mem (State.addr (prmOf s).K) (prmOf s).R)
       (Spec.GcmSiv.keyLen (prmOf s).R) (bytesAt s.mem (State.addr (prmOf s).N) 12)
       (bytesAt s.mem (State.addr (prmOf s).D) (prmOf s).n) (bytesAt s.mem (State.addr (prmOf s).A) (prmOf s).al) =
@@ -1342,7 +1345,7 @@ theorem open_wp [VG.Proof.Gcm.Arm.GhashLaw] (hti : TagInputEq) {s : State} (h : 
       bytesAt s.mem (State.addr (prmOf s).T) 16 := by
     rw [BitVec.add_zero, hR₁, bytesAt_keep En₀.frame (by disj_tac L) (by decide)]
   -- The keys.
-  refine WP.seq (WP.mono (keys_ok L E₁) fun s₂ Ky => ?_)
+  refine WP.seq (WP.mono (keys_ok L E₁ (by rw [ho₁ _ (by decide), En₀.r6])) fun s₂ Ky => ?_)
   obtain A₂ : Args (prmOf s) s₂.mem := A₁.frame L Ky.frame (by disj_tac L)
   -- Counter mode from the received tag.
   refine WP.seq (WP.mono (crypt_ok L Ky.env A₂) fun s₃ Cr => ?_)
@@ -1374,7 +1377,7 @@ theorem open_wp [VG.Proof.Gcm.Arm.GhashLaw] (hti : TagInputEq) {s : State} (h : 
       (by disj_tac L)).frame Tg.frame (by disj_tac L))
     rw [← hm₆] at this
     exact this.frame Mk.frame (by disj_tac L)
-  refine WP.mono (exit_ok L Mk.env rfl sv₇) fun s' ⟨ga, hm, hr0⟩ => ⟨ga, ?_⟩
+  refine WP.mono (exit_ok L Mk.env rfl rfl sv₇) fun s' ⟨ga, hm, hr0⟩ => ⟨ga, ?_⟩
   -- What the pieces read.
   obtain hK₁ : Spec.GcmSiv.ctxCiph s₁.mem (State.addr (prmOf s).K) (prmOf s).R =
       Spec.GcmSiv.ctxCiph s.mem (State.addr (prmOf s).K) (prmOf s).R :=
