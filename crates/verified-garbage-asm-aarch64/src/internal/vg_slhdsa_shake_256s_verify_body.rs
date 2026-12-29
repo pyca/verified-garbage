@@ -42,8 +42,8 @@ bl {vg_slhdsa_forspk_256s_shared}
 .inst 0xdac00ecc,0x5ac00aad,0xd280000e,0xb90c626d,0xb90c666e,0xf906366c,0xb90e626d,0xb90e666e
 .inst 0xf907366c,0xb90ce26d,0xb90ce66e,0xf906766c,0xb917026d,0xb917066e,0xf90b866c,0xb90d626d
 .inst 0xb90d666e,0xf906b66c,0xb91fa26d,0xb91fa66e,0xf90fd66c,0xb90de26d,0xb90de66e,0xf906f66c
-.inst 0xb928426d,0xb928466e,0xf914266c,0x91000260,0x910002e1,0x91000282
-bl {vg_slhdsa_xmsspk_256s_shared}
+.inst 0xb928426d,0xb928466e,0xf914266c,0x91000260,0x910002e1,0x91000282,0xd2800103
+bl {vg_slhdsa_xmsspk_n32_shared}
 .inst 0x91258294,0xd2801feb,0x8a0b02d7,0xd348fed6,0x910006b5,0xd10022a9
 cbnz x9, 22b
 .inst 0xd2800009,0xf943e26a,0xf943726b,0xca0b014a,0xaa0a0129,0xf943e66a,0xf943766b,0xca0b014a
@@ -57,6 +57,6 @@ b 21f
 .inst 0xa8c17bfd,0xd65f03c0
 .p2align 6",
         vg_slhdsa_forspk_256s_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_forspk_256s_shared::vg_slhdsa_forspk_256s_shared,
-        vg_slhdsa_xmsspk_256s_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_xmsspk_256s_shared::vg_slhdsa_xmsspk_256s_shared,
+        vg_slhdsa_xmsspk_n32_shared = sym crate::slhdsa_shake_256s::vg_slhdsa_xmsspk_n32_shared::vg_slhdsa_xmsspk_n32_shared,
     )
 }

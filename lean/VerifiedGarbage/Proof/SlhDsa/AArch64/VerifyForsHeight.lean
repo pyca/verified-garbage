@@ -57,7 +57,7 @@ structure UP (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (I : Na
   todo : ∀ k' < 4, j ≤ k' → Lane p S (σ.gpr .x2).toNat z (lOf p I t₀ k' / 2 ^ z) (X k') u k'
 
 theorem upStep (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {t₀ z : Nat} (ht₀ : t₀ < 2 ^ 32) (hz : z < p.a)
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {t₀ z : Nat} (ht₀ : t₀ + 4 ≤ p.k) (hz : z < p.a)
     {X : Nat → List Byte} {u₀ : State} {j : Nat} (hj : j < 4) {u : State}
     (h : UP p σ S sig pk a I t₀ z X u₀ j u) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsUpLane p j) u (UP p σ S sig pk a I t₀ z X u₀ (j + 1)) := by
@@ -84,7 +84,7 @@ theorem upStep (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk 
 /-- `forsUp` at height `z`: each lane's node the `H` of its message. -/
 theorem forsUp_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (ht : f.t4 = T.code) {t₀ z : Nat} (ht₀ : t₀ < 2 ^ 32) (hz : z < p.a) {X : Nat → List Byte} {u₀ t : State}
+    (ht : f.t4 = T.code) {t₀ z : Nat} (ht₀ : t₀ + 4 ≤ p.k) (hz : z < p.a) {X : Nat → List Byte} {u₀ t : State}
     (hg : GS p σ S sig pk a I t₀ z X u₀ t) (h23 : t.gpr .x23 = BitVec.ofNat 64 z) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsUp p f) t fun t' =>
       GS p σ S sig pk a I t₀ (z + 1) (fun k' => H p pk (adrsOf a 3 (σ.gpr .x2).toNat (z + 1) (lOf p I t₀ k' / 2 ^ (z + 1)))

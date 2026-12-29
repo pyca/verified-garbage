@@ -1,10 +1,10 @@
-// The functions of `src/internal/vg_slhdsa_xmsspk_128f_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
+// The functions of `src/internal/vg_slhdsa_xmsspk_n16_shared.rs` of `verified-garbage-asm-aarch64`, as text: generated from
 // Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
 // Each instruction the printer encodes is here as its text, and in
 // `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
 // gives.
 
-vg_slhdsa_xmsspk_128f_shared:
+vg_slhdsa_xmsspk_n16_shared:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
 	str x19, [x0, #1152]
@@ -16,6 +16,7 @@ vg_slhdsa_xmsspk_128f_shared:
 	str x25, [x0, #1200]
 	str x26, [x0, #1208]
 	str x30, [x0, #1216]
+	str x3, [x0, #1224]
 	add x19, x0, #0
 	add x20, x1, #0
 	add x21, x2, #0
@@ -86,7 +87,6 @@ vg_slhdsa_xmsspk_128f_shared:
 	ldrb w11, [x19, #1314]
 	strb w11, [x19, #1315]
 24:
-	movz x24, #15, lsl #0
 	add x10, x19, x22
 	ldrb w10, [x10, #1280]
 	add x11, x19, x10
@@ -102,13 +102,7 @@ vg_slhdsa_xmsspk_128f_shared:
 	add x12, x12, x21
 	ldr q16, [x12, #0]
 	str q16, [x19, #3184]
-	sub x13, x24, x11
-	lsr x13, x13, #63
-	movz x15, #0, lsl #0
-	sub x15, x15, x13
-	eor x13, x11, x24
-	and x13, x13, x15
-	eor x24, x13, x11
+	add x24, x11, #0
 	add x10, x19, x22
 	ldrb w10, [x10, #1281]
 	add x11, x19, x10
@@ -124,13 +118,6 @@ vg_slhdsa_xmsspk_128f_shared:
 	add x12, x12, x21
 	ldr q16, [x12, #0]
 	str q16, [x19, #3312]
-	sub x13, x24, x11
-	lsr x13, x13, #63
-	movz x15, #0, lsl #0
-	sub x15, x15, x13
-	eor x13, x11, x24
-	and x13, x13, x15
-	eor x24, x13, x11
 	add x10, x19, x22
 	ldrb w10, [x10, #1282]
 	add x11, x19, x10
@@ -146,13 +133,6 @@ vg_slhdsa_xmsspk_128f_shared:
 	add x12, x12, x21
 	ldr q16, [x12, #0]
 	str q16, [x19, #3440]
-	sub x13, x24, x11
-	lsr x13, x13, #63
-	movz x15, #0, lsl #0
-	sub x15, x15, x13
-	eor x13, x11, x24
-	and x13, x13, x15
-	eor x24, x13, x11
 	add x10, x19, x22
 	ldrb w10, [x10, #1283]
 	add x11, x19, x10
@@ -168,13 +148,6 @@ vg_slhdsa_xmsspk_128f_shared:
 	add x12, x12, x21
 	ldr q16, [x12, #0]
 	str q16, [x19, #3568]
-	sub x13, x24, x11
-	lsr x13, x13, #63
-	movz x15, #0, lsl #0
-	sub x15, x15, x13
-	eor x13, x11, x24
-	and x13, x13, x15
-	eor x24, x13, x11
 	add x23, x24, #0
 	sub x9, x24, #15
 	cbz x9, 25f
@@ -338,6 +311,7 @@ vg_slhdsa_xmsspk_128f_shared:
 	str q16, [x19, #3184]
 	movz x25, #0, lsl #0
 	add x26, x20, #0
+	ldr x24, [x19, #1224]
 215:
 	add x12, x25, #0
 	lsl x12, x12, #4
@@ -373,7 +347,7 @@ vg_slhdsa_xmsspk_128f_shared:
 	ldr x16, [sp, #32]
 	blr x16
 	add x25, x25, #1
-	sub x9, x25, #3
+	sub x9, x25, x24
 	cbnz x9, 215b
 	ldr q16, [x19, #3184]
 	str q16, [x19, #1984]

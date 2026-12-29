@@ -167,7 +167,7 @@ def lanesL (p : Params) (n j : Nat) : List Instr :=
   (List.range' j n).flatMap fun k => Impl.SlhDsa.AArch64.Verify.chainIdx k ++
     (Impl.SlhDsa.AArch64.Verify.chainDig ++ laneTail p k)
 
-theorem chainLanes_eq : Impl.SlhDsa.AArch64.Verify.chainLanes p = ([.movz .x .x24 15 0] : List Instr) ++ lanesL p 4 0 := by
+theorem chainLanes_eq : Impl.SlhDsa.AArch64.Verify.chainLanes p = lanesL p 4 0 := by
   simp only [Impl.SlhDsa.AArch64.Verify.chainLanes, lanesL, laneTail, Impl.SlhDsa.AArch64.Verify.chainOf,
     Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff, List.range_eq_range', List.append_assoc]
 
@@ -191,12 +191,11 @@ theorem ends_eq : ((List.range 4).flatMap (fun k => Impl.SlhDsa.AArch64.Verify.c
 abbrev LP (p : Params) (σ : State) (S sig : Addr) (pk a : List Byte) (D : List Nat) (g j : Nat) (u : State) : Prop :=
   ∃ t, GI p σ S sig pk a D g t ∧ CLI p D t S sig g j u
 
-/-- The first block of a group's lanes. -/
+/-- Before a group's lanes. -/
 theorem lp0 {σ t : State} {S sig : Addr} {pk a : List Byte} {D : List Nat} {g : Nat}
     (hG : GI p σ S sig pk a D g t) :
-    WP isa (.block [.movz .x .x24 15 0]) t (LP p σ S sig pk a D g 0) :=
-  TreeBase.wp_movz fun t₁ u₁ => WP.block_nil ⟨t, hG, ⟨(upOnly u₁).keep.mono (by simp), by rw [u₁.mem]; exact Frame.refl _ _,
-    fun k hk => absurd hk (by omega), by rw [u₁.gpr]; rfl⟩⟩
+    LP p σ S sig pk a D g 0 t :=
+  ⟨t, hG, ⟨(Only.refl _ t).keep, Frame.refl _ _, fun k hk => absurd hk (by omega), fun h => absurd h (by omega)⟩⟩
 
 section
 variable (hz : Sz p) {σ : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
@@ -210,7 +209,7 @@ theorem idx_lp {g j : Nat} (hg : 4 * g < p.len) (hj : j < 4) {u : State} (hu : L
   exact idx_ok hz hg hj (by rw [hc.keep.get .x19, hG.xk.x19]) (by rw [hc.keep.get .x22, hG.x22])
     (by rw [hc.keep.wr, hG.xk.wr]; exact TreeBase.regions_scr hR) (hG.xk.tb.frame hz hc.frame (allW_safe hz))
     fun v o => ⟨t, hG, ⟨(hc.keep.trans o.keep).mono (by simp), by rw [o.mem]; exact hc.frame,
-      fun k hk => by rw [o.mem]; exact hc.lanes k hk, by rw [o.get .x24, hc.x24]⟩⟩
+      fun k hk => by rw [o.mem]; exact hc.lanes k hk, fun h => by rw [o.get .x24, hc.x24 h]⟩⟩
 
 include hz hR hidx in
 theorem rest_lp {g j : Nat} (hg : 4 * g < p.len) (hj : j < 4) {u : State}
@@ -220,8 +219,8 @@ theorem rest_lp {g j : Nat} (hg : 4 * g < p.len) (hj : j < 4) {u : State}
   have hI := hG.xk.laneIn hR hidx
   have hT := hG.xk.tb
   have := laneRest_ok hz hg hj (hc.laneIn hI) (hT.frame hz hc.frame (allW_safe hz)) (by rw [hc.keep.get .x22, hG.x22])
-    (mnOf_lt p D t.mem S g j) hc.x24 (Only.refl _ u) c₀ (is := []) (Q := LP p σ S sig pk a D g (j + 1))
-    fun t' k₁ f₁ l₁ x₁ => WP.block_nil ⟨t, hG, cli_step hz hg hj hI hT hc k₁ f₁ l₁ x₁⟩
+    (Only.refl _ u) c₀ (is := []) (Q := LP p σ S sig pk a D g (j + 1))
+    fun t' k₁ f₁ l₁ x₁ y₁ => WP.block_nil ⟨t, hG, cli_step hz hg hj hI hT hc k₁ f₁ l₁ x₁ y₁⟩
   simp only [List.append_nil] at this
   exact this
 
@@ -429,9 +428,8 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
     (B₂ := fun t₁ => ∃ t, GI p σ₂ S sig pk₂ a₂ D g t ∧ CLI p D t S sig g 4 t₁)
     (by
       rw [chainLanes_eq]
-      exact RelCT.block_append (relSeq (ct_lanePre fun x y ⟨hx, hy⟩ =>
-          ⟨(ag_xk hsp hx1 hx.xk hy.xk).1, fun _ h => absurd h List.not_mem_nil⟩)
-        (fun a h => lp0 h) (fun b h => lp0 h) (lanes_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 hg 4 0 rfl)))
+      exact RelCT.mono (lanes_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 hg 4 0 rfl) (fun _ _ h => ⟨lp0 h.1, lp0 h.2⟩)
+        fun _ _ h => h)
     (fun a h => by
       have := chainLanes_ok hz hg (h.xk.laneIn hR₁ hidx₁) h.xk.tb h.x22 (is := [])
         (Q := fun t₁ => ∃ t, GI p σ₁ S sig pk₁ a₁ D g t ∧ CLI p D t S sig g 4 t₁) fun t₁ c₁ => WP.block_nil ⟨a, h, c₁⟩
@@ -444,8 +442,8 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
     (ct_mid fun x y ⟨⟨t, ht₁, c⟩, ⟨t', ht₂, c'⟩⟩ => ⟨by rw [c.keep.sp, c'.keep.sp, ht₁.xk.sp, ht₂.xk.sp, hsp],
       fun _ h => absurd h List.not_mem_nil⟩)
     (fun a ⟨t, h, c⟩ => lanesMid_ok hz hR₁ hg h c) (fun b ⟨t, h, c⟩ => lanesMid_ok hz hR₂ hg h c) ?_
-  refine relSeq (B₁ := fun u => ∃ t₃, PM p σ₁ S sig pk₁ a₁ D g t₃ ∧ SI p σ₁ t₃ S sig pk₁ a₁ D g (mnD p D g 4) 15 u)
-    (B₂ := fun u => ∃ t₃, PM p σ₂ S sig pk₂ a₂ D g t₃ ∧ SI p σ₂ t₃ S sig pk₂ a₂ D g (mnD p D g 4) 15 u) ?_
+  refine relSeq (B₁ := fun u => ∃ t₃, PM p σ₁ S sig pk₁ a₁ D g t₃ ∧ SI p σ₁ t₃ S sig pk₁ a₁ D g (mnD p D g) 15 u)
+    (B₂ := fun u => ∃ t₃, PM p σ₂ S sig pk₂ a₂ D g t₃ ∧ SI p σ₂ t₃ S sig pk₂ a₂ D g (mnD p D g) 15 u) ?_
     (fun a h => WP.mono (groupIte_ok hz T ht ht1 hR₁ hidx₁ hg h.h15 h.x9 h.si) fun u hu => ⟨a, h, hu⟩)
     (fun b h => WP.mono (groupIte_ok hz T ht ht1 hR₂ hidx₂ hg h.h15 h.x9 h.si) fun u hu => ⟨b, h, hu⟩)
     (by
@@ -454,23 +452,23 @@ theorem group_rel (ha₁ : a₁.length = 16) (ha₂ : a₂.length = 16) (hD : �
         ⟨groupEnd_ep hz ha₁ hD hg hP hu, groupEnd_ep hz ha₂ hD hg hP' hu'⟩) fun _ _ h => h)
   refine RelCT.ite (fun a b ⟨ha, hb⟩ => by rw [MlKem.AArch64.eval_zero, MlKem.AArch64.eval_zero, ha.x9, hb.x9])
     (ct_xnil fun x y ⟨⟨hx, hy⟩, _⟩ => ⟨(ag_xk hsp hx1 hx.si.xk hy.si.xk).1, fun _ h => absurd h List.not_mem_nil⟩) ?_
-  refine RelCT.mono (P := fun a b => ∃ x y, (a = x ∧ PM p σ₁ S sig pk₁ a₁ D g x ∧ mnD p D g 4 ≠ 15) ∧
+  refine RelCT.mono (P := fun a b => ∃ x y, (a = x ∧ PM p σ₁ S sig pk₁ a₁ D g x ∧ mnD p D g ≠ 15) ∧
       (b = y ∧ PM p σ₂ S sig pk₂ a₂ D g y)) ?_ (fun a b ⟨⟨ha, hb⟩, he⟩ => ⟨a, b, ⟨rfl, ha, fun e => by
         rw [MlKem.AArch64.eval_zero, ha.x9, e, sub15_eq 15 (by decide)] at he; exact absurd he (by decide)⟩,
         ⟨rfl, hb⟩⟩) fun _ _ h => h
   refine RelCT.exists_ fun x => RelCT.exists_ fun y => ?_
-  refine RelCT.mono (relLoop (I₁ := fun m u => 1 ≤ m ∧ m + mnD p D g 4 ≤ 15 ∧
-        SI p σ₁ x S sig pk₁ a₁ D g (mnD p D g 4) (15 - m) u)
-      (I₂ := fun m u => 1 ≤ m ∧ m + mnD p D g 4 ≤ 15 ∧ SI p σ₂ y S sig pk₂ a₂ D g (mnD p D g 4) (15 - m) u)
+  refine RelCT.mono (relLoop (I₁ := fun m u => 1 ≤ m ∧ m + mnD p D g ≤ 15 ∧
+        SI p σ₁ x S sig pk₁ a₁ D g (mnD p D g) (15 - m) u)
+      (I₂ := fun m u => 1 ≤ m ∧ m + mnD p D g ≤ 15 ∧ SI p σ₂ y S sig pk₂ a₂ D g (mnD p D g) (15 - m) u)
       (fun m => decide (m ≠ 1)) (· - 1) (fun m => ?_) (steps_step hz T ht ht1 hR₁ hidx₁ hg)
-      (steps_step hz T ht ht1 hR₂ hidx₂ hg) (15 - mnD p D g 4))
+      (steps_step hz T ht ht1 hR₂ hidx₂ hg) (15 - mnD p D g))
     (fun a b ⟨⟨ea, ha, hne⟩, ⟨eb, hb⟩⟩ => by
       subst ea eb
       have := ha.h15
       refine ⟨⟨by omega, by omega, ?_⟩, ⟨by omega, by omega, ?_⟩⟩
-      · rw [show 15 - (15 - mnD p D g 4) = mnD p D g 4 by omega]; exact ha.si
-      · rw [show 15 - (15 - mnD p D g 4) = mnD p D g 4 by omega]; exact hb.si) fun _ _ _ => trivial
-  by_cases hm : 1 ≤ m ∧ m + mnD p D g 4 ≤ 15
+      · rw [show 15 - (15 - mnD p D g) = mnD p D g by omega]; exact ha.si
+      · rw [show 15 - (15 - mnD p D g) = mnD p D g by omega]; exact hb.si) fun _ _ _ => trivial
+  by_cases hm : 1 ≤ m ∧ m + mnD p D g ≤ 15
   · exact RelCT.mono (stepBody_rel hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 T ht ht1 hg (j := 15 - m) (by omega))
       (fun a b ⟨⟨_, _, ha⟩, ⟨_, _, hb⟩⟩ => ⟨⟨ha.xk, ha.x22, ha.x23⟩, ⟨hb.xk, hb.x22, hb.x23⟩⟩) fun _ _ h => h
   · exact RelCT.of_false fun a b ⟨⟨h1, h2, _⟩, _⟩ => hm ⟨h1, h2⟩
@@ -591,7 +589,7 @@ theorem pathBody_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {nod
       (fun b h => ⟨h.x19, by rw [h.wr]; exact TreeBase.regions_scr hR₂⟩) (fun a b ha hb => (ag_xk hsp hx1 ha hb).1)
       (fun a h => ⟨h.spLe, h.stkS⟩) (fun b h => ⟨h.spLe, h.stkS⟩))
     (tP hR₁) (tP hR₂) ?_
-  exact ct_ptail hh fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
+  exact ct_ptail fun x y ⟨hx, hy⟩ => ⟨by rw [hx, hy, hsp], fun _ h => absurd h List.not_mem_nil⟩
 
 include hz hR₁ hR₂ hidx₁ hidx₂ hsp hx1 ht1 in
 /-- The path's loop in two runs. -/
@@ -608,20 +606,6 @@ theorem path_rel (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp = 9) {node₁
     (path_step hz T ht1 hR₁ hidx₁ hh9) (path_step hz T ht1 hR₂ hidx₂ hh9) p.hp) (fun _ _ h => h) fun _ _ _ => trivial
 
 end
-
-/-- The first block of the path: height 0, `idx`. -/
-theorem pinit_ok (hz : Sz p) {σ u : State} {S sig : Addr} {pk a : List Byte} {D : List Nat}
-    (hx : XK p σ S sig pk a D u) {node0 : List Byte}
-    (hn : bytesAt u.mem (at' S (Layout.laneA 0 + p.n + 32)) p.n = node0) :
-    WP isa (.block [.movz .x .x25 0 0, Impl.SlhDsa.AArch64.Thash4.mov .x26 .x20]) u
-      (PI p σ S sig pk a D node0 0) := by
-  refine TreeBase.wp_movz fun u₃ v₃ => TreeBase.wp_mov fun u₄ v₄ => MlKem.AArch64.wp_nil ?_
-  have K4 : Keep [.x25, .x26] u u₄ := (upOnly v₃).keep.trans (upOnly v₄).keep
-  have m4 : u₄.mem = u.mem := by rw [v₄.mem, v₃.mem]
-  exact ⟨XK.step hz hx (by decide) K4 (by rw [m4]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
-    by rw [v₄.other _ (by decide), v₃.gpr]; rfl,
-    by rw [v₄.gpr, v₃.other _ (by decide), hx.x20, Nat.pow_zero, Nat.div_one]; exact ofNat_of_toNat rfl,
-    by rw [m4, hn, path]⟩
 
 /-- The two passes over the public digits have the same address trace
 when the chain numbers, digits and bucket positions agree. -/
@@ -729,8 +713,8 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
   have hh1 : 1 ≤ p.hp := by omega
   intro s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂
   obtain ⟨hp0, hp1, hp2, hsp, -, hmsg⟩ := hpub
-  obtain ⟨R₁, ⟨pk₁, a₁, E₁⟩, i₁⟩ := h₁
-  obtain ⟨R₂, ⟨pk₂, a₂, E₂⟩, i₂⟩ := h₂
+  obtain ⟨R₁, ⟨pk₁, a₁, E₁⟩, i₁, h3₁⟩ := h₁
+  obtain ⟨R₂, ⟨pk₂, a₂, E₂⟩, i₂, h3₂⟩ := h₂
   obtain ⟨S, eS⟩ : ∃ S, s₁.gpr .x0 = S := ⟨_, rfl⟩
   have eS₂ : s₂.gpr .x0 = S := by rw [← hp0, eS]
   have hR₁ : Regions s₁ S [⟨s₁.gpr .x2, p.xmssSigLen⟩] ⟨S, 0⟩ := by rw [← eS]; exact R₁
@@ -783,8 +767,11 @@ theorem xmssPk_ct (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p.hp 
       (RelCT.mono (wotsPk_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht1) (fun a b ⟨ha, hb⟩ => ⟨ha.1, hb.1⟩) fun _ _ h => h)
       (fun a ⟨h, hE⟩ => wotsPk_ok hz T ht1 hR₁ hidx₁ h hE) (fun b ⟨h, hE⟩ => wotsPk_ok hz T ht1 hR₂' hidx₂ h hE) ?_
     refine relSeq (ct_pinit fun x y ⟨hx, hy⟩ => ⟨(ag_xk hsp hx1 hx.1 hy.1).1, fun r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact (ag_xk hsp hx1 hx.1 hy.1).2.2.1⟩)
-      (fun a ⟨h, hn⟩ => pinit_ok hz h hn) (fun b ⟨h, hn⟩ => pinit_ok hz h hn) ?_
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl
+        · exact (ag_xk hsp hx1 hx.1 hy.1).2.1
+        · exact (ag_xk hsp hx1 hx.1 hy.1).2.2.1⟩)
+      (fun a ⟨h, hn⟩ => pinit_ok hz hR₁ h3₁ h hn) (fun b ⟨h, hn⟩ => pinit_ok hz hR₂' h3₂ h hn) ?_
     refine relSeq (RelCT.mono (path_rel hz hR₁ hR₂' hidx₁ hidx₂ hsp hx1 T ht1 hh) (fun a b ⟨ha, hb⟩ =>
         ⟨⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact ha⟩, ⟨hh1, Nat.le_refl _, by rw [Nat.sub_self]; exact hb⟩⟩)
         fun _ _ h => h)
@@ -822,7 +809,7 @@ def xSig : Addr := BitVec.ofNat 64 0x200000
 /-- A state of the precondition: `scratch` and the signature apart, memory zero. -/
 def xmssPkSat (p : Params) : State where
   gpr r := match r with
-    | .x0 => xS | .x2 => xSig | _ => 0
+    | .x0 => xS | .x2 => xSig | .x3 => BitVec.ofNat 64 p.hp | _ => 0
   sp := 0x400000
   mem := tabMem ((famOf p).sat p.n) xS
   rd := [⟨xSig, p.xmssSigLen⟩]
@@ -840,7 +827,7 @@ theorem xmssPkSat_pre (hz : Sz p) (hh : p.hp = 3 ∨ p.hp = 4 ∨ p.hp = 8 ∨ p
     fun r hr => ?_, fun r hr => ?_, by show 48 ≤ (0x400000 : BitVec 64).toNat; decide, ?_,
     fun x _ h => by simp [Region.Contains] at h, fun r hr => ?_⟩,
     ⟨List.replicate p.n 0, List.replicate 16 0, env_sat hz.n32 xS⟩, by
-      show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _⟩
+      show (0 : BitVec 64).toNat < 2 ^ p.hp; exact Nat.two_pow_pos _, rfl⟩
   · simp only [List.mem_singleton] at hr; subst hr
     show xSig.toNat + p.xmssSigLen ≤ 2 ^ 64; rw [eG]; omega
   · simp only [List.mem_singleton] at hr; subst hr

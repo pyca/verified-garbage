@@ -9,9 +9,9 @@ import VerifiedGarbage.Proof.Framework.Omega
 /-!
 # SLH-DSA (SHAKE) on AArch64, `xmssPk`: the lanes of a group of chains
 
-The branch-free arithmetic of the code (`lt_bit`, `min_eq`): a
+The branch-free arithmetic of the code (`lt_bit`): a
 lane's chain `c`, the table's entry at `min(c₀ + k, len - 1)` (`cOf`), and its
-digit (`chainOf_ok`), and the group's first step, the least of its digits.
+digit (`chainOf_ok`), and the group's first step, lane 0's digit.
 -/
 
 @[expose] public section
@@ -51,23 +51,6 @@ theorem lt_bit {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
     rw [e]
     show _ = 0
     omega_using [h, ha]
-
-theorem neg_bit (q : Prop) [Decidable q] :
-    (BitVec.ofNat 64 0 - BitVec.ofNat 64 (if q then 1 else 0)) = if q then BitVec.allOnes 64 else 0 := by
-  by_cases h : q <;> simp [h] <;> decide
-
-/-- The least of two digits: `d ^ ((d ^ m) & mask)`, `mask` all ones iff `m < d`. -/
-theorem min_eq {m d : Nat} (hm : m < 2 ^ 62) (hd : d < 2 ^ 62) :
-    ((BitVec.ofNat 64 d ^^^ BitVec.ofNat 64 m) &&&
-      (BitVec.ofNat 64 0 - (BitVec.ofNat 64 m - BitVec.ofNat 64 d) >>> 63)) ^^^ BitVec.ofNat 64 d =
-      BitVec.ofNat 64 (min m d) := by
-  rw [lt_bit (by omega_using [hm]) (by omega_using [hd]), neg_bit]
-  by_cases h : m < d
-  · simp only [h, ↓reduceIte, BitVec.and_allOnes]
-    rw [Nat.min_eq_left (by omega_using [h]), BitVec.xor_assoc, BitVec.xor_comm (BitVec.ofNat 64 m),
-      ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
-  · simp [h]
-    rw [Nat.min_eq_right (by omega_using [h])]
 
 theorem upOnly {s s' : State} {d : Reg} {x : BitVec 64} (h : Up s s' d x) : Only [d] s s' :=
   ⟨fun r hr => h.other r (by simpa using hr), h.mem, h.rd, h.wr, h.sp, fun r _ => by rw [h.v]⟩
@@ -202,7 +185,7 @@ theorem Safe.sub (hz : Sz p) {o l : Nat} (h : Safe p o l) (S : Addr) :
 /-- A safe range is apart from the saved slots, the digits and the lanes'
 `PK.seed` and `a16`. -/
 theorem Safe.apart (hz : Sz p) {o l : Nat} (h : Safe p o l) {o' l' : Nat}
-    (h' : (1152 ≤ o' ∧ o' + l' ≤ 1224) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
+    (h' : (1152 ≤ o' ∧ o' + l' ≤ 1232) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
       ∃ k < 4, (Layout.laneA k ≤ o' ∧ o' + l' ≤ Layout.laneA k + p.n + 16) ∨
         (Layout.laneB k ≤ o' ∧ o' + l' ≤ Layout.laneB k + p.n + 16)) :
     o + l ≤ o' ∨ o' + l' ≤ o := by
@@ -227,7 +210,7 @@ theorem Safe.lt (hz : Sz p) {o l : Nat} (h : Safe p o l) : o + l ≤ 65536 := by
 
 /-- A range apart from every safe one, as `Region.Disjoint`. -/
 theorem safe_disj (hz : Sz p) {S : Addr} {W : List Region} (hW : ∀ r ∈ W, ∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l)
-    {o' l' : Nat} (h' : (1152 ≤ o' ∧ o' + l' ≤ 1224) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
+    {o' l' : Nat} (h' : (1152 ≤ o' ∧ o' + l' ≤ 1232) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
       ∃ k < 4, (Layout.laneA k ≤ o' ∧ o' + l' ≤ Layout.laneA k + p.n + 16) ∨
         (Layout.laneB k ≤ o' ∧ o' + l' ≤ Layout.laneB k + p.n + 16)) :
     ∀ r ∈ W, Region.Disjoint ⟨at' S o', l'⟩ r := by
@@ -243,7 +226,7 @@ theorem safe_disj (hz : Sz p) {S : Addr} {W : List Region} (hW : ∀ r ∈ W, �
 /-- A range of `scratch` apart from every safe one and from the stack. -/
 theorem safe_disjS (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
     (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ Safe p o l) ∨ r = below sp t4Stack)
-    {o' l' : Nat} (h' : (1152 ≤ o' ∧ o' + l' ≤ 1224) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
+    {o' l' : Nat} (h' : (1152 ≤ o' ∧ o' + l' ≤ 1232) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
       ∃ k < 4, (Layout.laneA k ≤ o' ∧ o' + l' ≤ Layout.laneA k + p.n + 16) ∨
         (Layout.laneB k ≤ o' ∧ o' + l' ≤ Layout.laneB k + p.n + 16)) :
     ∀ r ∈ W, Region.Disjoint ⟨at' S o', l'⟩ r := by
@@ -292,7 +275,7 @@ from the saved slots, the digits, the lanes' `PK.seed` and `a16`, and the
 table of `thash4`. -/
 theorem apartW (hz : Sz p) {S sp : Addr} (hstk : (below sp t4Stack).Disjoint ⟨S, 65536⟩) {W : List Region}
     (hW : ∀ r ∈ W, (∃ o l, r = ⟨at' S o, l⟩ ∧ (Safe p o l ∨ PermR o l)) ∨ r = below sp t4Stack) :
-    (∀ {o' l' : Nat}, ((1152 ≤ o' ∧ o' + l' ≤ 1224) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
+    (∀ {o' l' : Nat}, ((1152 ≤ o' ∧ o' + l' ≤ 1232) ∨ (Layout.oDigits ≤ o' ∧ o' + l' ≤ Layout.oDigits + 128) ∨
       ∃ k < 4, (Layout.laneA k ≤ o' ∧ o' + l' ≤ Layout.laneA k + p.n + 16) ∨
         (Layout.laneB k ≤ o' ∧ o' + l' ≤ Layout.laneB k + p.n + 16)) →
       ∀ r ∈ W, Region.Disjoint ⟨at' S o', l'⟩ r) ∧ ∀ r ∈ W, Region.Disjoint (tabR S) r := by

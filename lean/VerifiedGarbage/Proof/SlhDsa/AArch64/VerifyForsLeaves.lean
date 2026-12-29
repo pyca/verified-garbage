@@ -61,7 +61,7 @@ theorem laneRegs_allR : ∀ j < 4, ∀ r ∈ laneRegs j, r ∈ allR := by decide
 theorem idx_notin : ∀ k' < 4, ∀ j < 4, k' ≠ j → Impl.SlhDsa.AArch64.Verify.idxReg k' ∉ laneRegs j := by decide
 
 theorem leavesBlock_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a)     {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {t : State} (hK : FK p σ S sig pk a I t)
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a)     {t₀ : Nat} (ht₀ : t₀ + 4 ≤ p.k) {t : State} (hK : FK p σ S sig pk a I t)
     (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀) :
     WP isa (.block ((List.range 4).flatMap (leafL p))) t fun u => FK p σ S sig pk a I u ∧ Keep allR t u ∧
       Frame (gwL p S σ.sp) t.mem u.mem ∧
@@ -93,7 +93,7 @@ theorem leavesBlock_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S s
 
 theorem forsLeaves_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AArch64.Shake.Fns}
-    (ht : f.t4 = T.code) {t₀ : Nat} (ht₀ : t₀ < 2 ^ 32) {t : State} (hK : FK p σ S sig pk a I t)
+    (ht : f.t4 = T.code) {t₀ : Nat} (ht₀ : t₀ + 4 ≤ p.k) {t : State} (hK : FK p σ S sig pk a I t)
     (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀) :
     WP isa (Impl.SlhDsa.AArch64.Verify.forsLeaves p f) t fun t' =>
       GS p σ S sig pk a I t₀ 0 (fun k' => F p pk (adrsOf a 3 (σ.gpr .x2).toNat 0 (lOf p I t₀ k'))

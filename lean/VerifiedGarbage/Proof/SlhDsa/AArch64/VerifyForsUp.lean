@@ -49,7 +49,7 @@ theorem shr1 (x : Nat) (hx : x < 2 ^ 64) : BitVec.ofNat 64 x >>> 1 = BitVec.ofNa
 
 /-- The authentication path's node `z` of lane `k`'s tree. -/
 abbrev authOf (p : Params) (m : Mem) (sig : Addr) (t₀ k' z : Nat) : List Byte :=
-  bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf p t₀ k') + p.n + z * p.n)) p.n
+  bytesAt m (sig + BitVec.ofNat 64 (sigOff p (tOf t₀ k') + p.n + z * p.n)) p.n
 
 /-- What lane `k`'s step at height `z` leaves. -/
 structure UL (p : Params) (S : Addr) (kp z L : Nat) (X A : List Byte) (t t' : State) (k' : Nat) : Prop where
@@ -66,7 +66,7 @@ theorem idx_n6 : ∀ j < 4, Impl.SlhDsa.AArch64.Verify.idxReg j ∉ [Reg.x9, .x1
   decide
 
 theorem upLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
-    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ z : Nat} (hk' : k' < 4) (ht₀ : t₀ < 2 ^ 32)
+    {I : Nat → Nat} (hIa : ∀ i < p.k, I i < 2 ^ p.a) {k' t₀ z : Nat} (hk' : k' < 4) (ht₀ : t₀ + 4 ≤ p.k)
     (hz : z < p.a) {t : State} (hK : FK p σ S sig pk a I t) (h22 : t.gpr .x22 = BitVec.ofNat 64 t₀)
     (h23 : t.gpr .x23 = BitVec.ofNat 64 z) {X : List Byte}
     (hl : Lane p S (σ.gpr .x2).toNat z (lOf p I t₀ k' / 2 ^ z) X t k') :
@@ -77,10 +77,10 @@ theorem upLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   have hn8 := hF.n8
   have hL := ForsPk.laneA_eq k'
   have hw : (⟨S, 65536⟩ : Region) ∈ t.wr := by rw [hK.wr]; exact c.scr
-  obtain ⟨T, eT⟩ : ∃ T, T = tOf p t₀ k' := ⟨_, rfl⟩
-  have hT : T < p.k := by rw [eT]; exact tOf_lt hF _ _
+  obtain ⟨T, eT⟩ : ∃ T, T = tOf t₀ k' := ⟨_, rfl⟩
+  have hT : T < p.k := by rw [eT]; exact tOf_lt ht₀ hk'
   have hLT : lOf p I t₀ k' < 2 ^ 32 := by
-    show tOf p t₀ k' * 2 ^ p.a + I (tOf p t₀ k') < 2 ^ 32
+    show tOf t₀ k' * 2 ^ p.a + I (tOf t₀ k') < 2 ^ 32
     rw [← eT]; exact hF.leaf hT (hIa T hT)
   have hsl := forsSig_le hT (j := z + 1) (by omega)
   have hso : sigOff p T + p.n + z * p.n + p.n ≤ p.forsSigLen := by
@@ -94,7 +94,7 @@ theorem upLane_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {
   simp only [Impl.SlhDsa.AArch64.Shake.layout, Layout.adrsOff, Layout.msgOff]
   refine WP.seq ?_
   simp only [List.append_assoc, List.cons_append, List.nil_append]
-  refine treeT_ok hF hk' ht₀ h22 fun t₁ o₁ e₁ => ?_
+  refine treeT_ok hk' h22 fun t₁ o₁ e₁ => ?_
   rw [← eT] at e₁
   refine treeSig_ok hF e₁ (by rw [o₁.get .x21, hK.x21]) fun t₂ o₂ e₂ => ?_
   refine MlKem.AArch64.wp_addImm (by decide) fun t₃ o₃ e₃ => mulN_ok hF.nv (r := .x13) (tmp := .x14) (by decide)

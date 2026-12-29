@@ -76,17 +76,17 @@ theorem verify_verified {p : Params} (hS : Shake6 p) {f : Impl.SlhDsa.AArch64.Sh
 
 /-- `verify`'s internal functions for the variant over `T` and the parameter set named `set`. -/
 abbrev vfnsOf {φ : Family} {n : Nat} (T : Thash4Impl φ n) (set : String) : Impl.SlhDsa.AArch64.Verify.VFns :=
-  Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set T.sfx
+  Impl.SlhDsa.AArch64.Verify.VFns.ofVariant n set T.sfx
 
 def verifyStub (f : Impl.SlhDsa.AArch64.Shake.Fns) : Impl.SlhDsa.AArch64.Shake.Fns :=
   { stubOf f with t1 := .seq (.block []) (.block []) }
 
 theorem verify_fill {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
-    Impl.SlhDsa.AArch64.Verify.verify p (fnsOf' p sha3 apple sfx set) (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx) =
+    Impl.SlhDsa.AArch64.Verify.verify p (fnsOf' p sha3 apple sfx set) (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx) =
       Code.fill2 (.call (fnsOf' p sha3 apple sfx set).t4name (fnsOf' p sha3 apple sfx set).t4)
         (.call (fnsOf' p sha3 apple sfx set).t1name (fnsOf' p sha3 apple sfx set).t1)
         (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-          (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) := by
+          (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx)) := by
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> cases sha3 <;> kernel_rfl
 
 /-- What the kernel evaluates of verification, for a parameter set and
@@ -94,11 +94,11 @@ Keccak: with both hash calls holes of depth 3, it writes no PSTATE.DIT, its
 frames nest at most four deep, and frame records can be added to it. -/
 noncomputable def vstubB (p : Params) (sha3 apple : Bool) (sfx set : String) : Bool :=
   sideAll (fun i => !i.writesDit) (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) &&
+      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx)) &&
     (Nat.ble (Code.aarch64Depth2 3 3 (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx))) 4 &&
+      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx))) 4 &&
       Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) .rust true)
+      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx)) .rust true)
 
 /-- In one evaluation, as the parameter sets share code and the three checks all of it. -/
 theorem vstub_all (apple : Bool) (sfx set : String) :
@@ -138,7 +138,7 @@ theorem verify_side {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (
 /-- What frame records need of verification, for each parameter set and Keccak, with both hashes holes. -/
 theorem vstub_plain {p : Params} (hp : Shake6 p) (sha3 apple : Bool) (sfx set : String) :
     Impl.Frame.AArch64.plain (Impl.SlhDsa.AArch64.Verify.verify p (verifyStub (fnsOf' p sha3 apple sfx set))
-      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant set sfx)) .rust true = true :=
+      (Impl.SlhDsa.AArch64.Verify.VFns.ofVariant p.n set sfx)) .rust true = true :=
   (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp (vstub_ok hp sha3 apple sfx set)).2).2
 
 theorem verify_plain {p : Params} (hp : Shake6 p) (T : Thash4Impl p.family p.n) (set : String) :

@@ -129,7 +129,7 @@ def sign : Prog isa := Shake.signWith (Shake.signBodyWith p f.toFns (hashR p f) 
 parameter set named `set`: the same for every variant, as `Fns.ofSha2`'s. -/
 def vfnsOf (set : String) : Verify.VFns where
   forsPkName := s!"vg_slhdsa_forspk_{set}_shared"
-  xmssPkName := s!"vg_slhdsa_xmsspk_{set}_shared"
+  xmssPkName := "vg_slhdsa_xmsspk_n16_shared"
 
 /-- `verify` for `p`: SHAKE's, with the digest `hashD`, `R` the signature's first bytes. -/
 def verify (g : Verify.VFns) : Prog isa :=

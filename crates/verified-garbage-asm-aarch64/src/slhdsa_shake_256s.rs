@@ -689,5 +689,5 @@ pub(crate) mod vg_slhdsa_shake_wots4_n32_shared;
 pub(crate) mod vg_slhdsa_shake_xmss_256s_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_xmsspk_256s_shared.rs"]
-pub(crate) mod vg_slhdsa_xmsspk_256s_shared;
+#[path = "internal/vg_slhdsa_xmsspk_n32_shared.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_n32_shared;

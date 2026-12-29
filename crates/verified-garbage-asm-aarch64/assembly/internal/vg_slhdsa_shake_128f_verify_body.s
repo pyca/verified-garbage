@@ -205,7 +205,8 @@ vg_slhdsa_shake_128f_verify_body:
 	add x0, x19, #0
 	add x1, x23, #0
 	add x2, x20, #0
-	bl {vg_slhdsa_xmsspk_128f_shared}
+	movz x3, #3, lsl #0
+	bl {vg_slhdsa_xmsspk_n16_shared}
 	add x20, x20, #608
 	movz x11, #7, lsl #0
 	and x23, x22, x11

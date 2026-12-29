@@ -22,7 +22,7 @@ saved registers and the indices, and changes memory only in `changes p S`.
 A group's steps write only `gw` (`work`, the lanes `A` but their `PK.seed`
 and `a16`, the roots in lane 0 of `B`), which keeps all of that (`FK.keep`).
 
-Each lane's tree `min(t₀ + k, k - 1)` (`treeT_ok`) and its signature
+Each lane's tree `t₀ + k` (`treeT_ok`) and its signature
 (`treeSig_ok`).
 -/
 
@@ -293,8 +293,8 @@ theorem ix_lt (m : Mem) (S : Addr) (t : Nat) : Ix p m S t < 2 ^ p.a := Nat.mod_l
 theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {pk a : List Byte}
     (hE : Env p σ.mem S pk a) :
     WP isa (.seq (.block Impl.SlhDsa.AArch64.Verify.fpro) (.seq (Impl.SlhDsa.AArch64.Fors.indices p.a p.k)
-      (.block ([.movz .x .x22 0 0] : List Instr)))) σ fun t =>
-      FK p σ S sig pk a (Ix p σ.mem S) t ∧ t.gpr .x22 = BitVec.ofNat 64 0 := by
+      (.block (Impl.SlhDsa.AArch64.movV .x22 (p.k - 4))))) σ fun t =>
+      FK p σ S sig pk a (Ix p σ.mem S) t ∧ t.gpr .x22 = BitVec.ofNat 64 (p.k - 4) := by
   have hn32 := hF.n32
   have hwS := c.scr
   have hS := c.x0
@@ -313,7 +313,8 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
   have hw₃ : (⟨S, 65536⟩ : Region) ∈ t₃.wr := by rw [o₃.wr, o₂.wr, o₁.wr]; exact hwS
   have hm₃ : t₃.mem = m₁ := by rw [o₃.mem, o₂.mem, o₁.mem]
   refine Fors.indices_ok hF.a hF.k8 (by have := hF.k; omega) hF.ka h19 hw₃ fun t₄ ix => ?_
-  refine MlKem.AArch64.wp_movz fun t₅ o₅ e₅ => WP.block_nil ?_
+  rw [← List.append_nil (Impl.SlhDsa.AArch64.movV _ _)]
+  refine movV_ok (by have := hF.k; omega) fun t₅ o₅ e₅ => WP.block_nil ?_
   have hfi : Frame [⟨at' S Layout.oFidx, 8 * p.k⟩] m₁ t₅.mem := by rw [o₅.mem, ← hm₃]; exact ix.frame
   have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1280 ∨ 1360 ≤ o) → o + l ≤ 65536 →
       ∀ r ∈ [(⟨at' S 1280, 80⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
@@ -363,7 +364,7 @@ theorem entry_ok (hF : FP p) {σ : State} {S sig : Addr} (c : Ctx p σ S sig) {p
         Offset.sub S (by simp [Layout.oVars]) (by simp [Layout.oVars, Layout.frameLen])⟩
     · exact ⟨⟨at' S Layout.oFidx, 320⟩, List.mem_append_left _ (by simp [changes]),
         Region.sub_prefix (by have := hF.k; omega)⟩
-  · rw [e₅]; rfl
+  · rw [e₅]
 
 /-! ## Arithmetic -/
 
@@ -392,20 +393,6 @@ theorem neg_bit (q : Prop) [Decidable q] :
     (BitVec.ofNat 64 0 - BitVec.ofNat 64 (if q then 1 else 0)) = if q then BitVec.allOnes 64 else 0 := by
   by_cases h : q <;> simp [h] <;> decide
 
-/-- `c₀ - ((c₀ - L) & mask)`, `mask` all ones iff `c₀ > L`. -/
-theorem clamp_eq {c₀ L : Nat} (hc : c₀ < 2 ^ 62) (hL : L < 2 ^ 62) :
-    BitVec.ofNat 64 c₀ - ((BitVec.ofNat 64 c₀ - BitVec.ofNat 64 L) &&&
-      (BitVec.ofNat 64 0 - (BitVec.ofNat 64 L - BitVec.ofNat 64 c₀) >>> 63)) = BitVec.ofNat 64 (min c₀ L) := by
-  rw [lt_bit (by omega) (by omega), neg_bit]
-  by_cases h : L < c₀
-  · simp only [h, ↓reduceIte, BitVec.and_allOnes]
-    rw [Nat.min_eq_right (by omega)]
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
-    omega
-  · simp [h]
-    rw [Nat.min_eq_left (by omega)]
-
 theorem imm16 {v : Nat} (h : v < 65536) : (BitVec.ofNat 16 v).setWidth 64 = BitVec.ofNat 64 v := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
@@ -414,32 +401,18 @@ theorem imm16 {v : Nat} (h : v < 65536) : (BitVec.ofNat 16 v).setWidth 64 = BitV
 /-! ## A lane's tree and its signature -/
 
 /-- Lane `k`'s tree in the group from `t₀`. -/
-abbrev tOf (p : Params) (t₀ k' : Nat) : Nat := min (t₀ + k') (p.k - 1)
+abbrev tOf (t₀ k' : Nat) : Nat := t₀ + k'
 
 /-- Tree `t`'s private key value's offset in the signature. -/
 abbrev sigOff (p : Params) (t : Nat) : Nat := p.n * (t * (p.a + 1))
 
-theorem tOf_lt (hF : FP p) (t₀ k' : Nat) : tOf p t₀ k' < p.k := by have := hF.k1; simp only [tOf]; omega
+theorem tOf_lt {t₀ k' : Nat} (ht : t₀ + 4 ≤ p.k) (hk' : k' < 4) : tOf t₀ k' < p.k := by simp only [tOf]; omega
 
-theorem treeT_ok (hF : FP p) {k' t₀ : Nat} (hk' : k' < 4) (ht : t₀ < 2 ^ 32) {s : State}
+theorem treeT_ok {k' t₀ : Nat} (hk' : k' < 4) {s : State}
     (h22 : s.gpr .x22 = BitVec.ofNat 64 t₀) {is : List Instr} {Q : State → Prop}
-    (K : ∀ s', Only [.x10, .x13, .x14, .x15] s s' → s'.gpr .x10 = BitVec.ofNat 64 (tOf p t₀ k') →
-      WP isa (.block is) s' Q) :
-    WP isa (.block (Impl.SlhDsa.AArch64.Verify.treeT p k' ++ is)) s Q := by
-  have hk := hF.k
-  simp only [Impl.SlhDsa.AArch64.Verify.treeT, List.append_assoc, List.cons_append, List.nil_append]
-  refine MlKem.AArch64.wp_addImm (by omega) fun s₁ o₁ e₁ => movV_ok (by omega) fun s₂ o₂ e₂ => ?_
-  refine MlKem.AArch64.wp_sub fun s₃ o₃ e₃ => MlKem.AArch64.wp_lsr (by decide) fun s₄ o₄ e₄ =>
-    MlKem.AArch64.wp_subImm (by omega) fun s₅ o₅ e₅ => MlKem.AArch64.wp_movz fun s₆ o₆ e₆ =>
-    MlKem.AArch64.wp_sub fun s₇ o₇ e₇ => MlKem.AArch64.wp_and fun s₈ o₈ e₈ => MlKem.AArch64.wp_sub fun s₉ o₉ e₉ => ?_
-  have v₁ : s₂.gpr .x10 = BitVec.ofNat 64 (t₀ + k') := by rw [o₂.get .x10, e₁, h22, BitVec.ofNat_add]
-  have v₄ : s₄.gpr .x10 = BitVec.ofNat 64 (t₀ + k') := by rw [o₄.get .x10, o₃.get .x10, v₁]
-  refine K s₉ ((o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans o₉)))))))).mono
-    (by decide)) ?_
-  rw [e₉, e₈, o₈.get .x10, o₇.get .x10, o₆.get .x10, o₅.get .x10, v₄, e₇, o₇.get .x14, o₆.get .x14, e₅, v₄,
-    o₆.get .x13, e₆, o₅.get .x13, e₄, e₃, e₂, o₂.get .x10, e₁, h22, ← BitVec.ofNat_add,
-    show (0 : BitVec 16).setWidth 64 = BitVec.ofNat 64 0 from rfl]
-  exact clamp_eq (c₀ := t₀ + k') (L := p.k - 1) (by omega) (by omega)
+    (K : ∀ s', Only [.x10] s s' → s'.gpr .x10 = BitVec.ofNat 64 (tOf t₀ k') → WP isa (.block is) s' Q) :
+    WP isa (.block (Impl.SlhDsa.AArch64.Verify.treeT k' ++ is)) s Q :=
+  MlKem.AArch64.wp_addImm (by omega) fun s₁ o₁ e₁ => K s₁ o₁ (by rw [e₁, h22, BitVec.ofNat_add_ofNat])
 
 theorem treeSig_ok {t : Nat} (hF : FP p) {s : State} {sig : Addr}
     (h10 : s.gpr .x10 = BitVec.ofNat 64 t) (h21 : s.gpr .x21 = sig) {is : List Instr} {Q : State → Prop}

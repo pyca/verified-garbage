@@ -516,5 +516,5 @@ pub(crate) mod vg_slhdsa_sha2_wots4_n16_sha2;
 pub(crate) mod vg_slhdsa_sha2_xmss_128s_shared;
 
 #[rustfmt::skip]
-#[path = "internal/vg_slhdsa_xmsspk_128s_shared.rs"]
-pub(crate) mod vg_slhdsa_xmsspk_128s_shared;
+#[path = "internal/vg_slhdsa_xmsspk_n16_shared.rs"]
+pub(crate) mod vg_slhdsa_xmsspk_n16_shared;

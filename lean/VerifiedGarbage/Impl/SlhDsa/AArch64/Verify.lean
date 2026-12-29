@@ -17,7 +17,7 @@ verification is public, so its code may branch on them.
   tree): each lane the leaf `F` of its private key value, then `a` `H`s up its
   authentication path, the node first or second as the index's bit says;
   each root to lane 0 of `B`, and `T_k` of them (`Fors.pkFors`).
-* `xmssPk(scratch = x0, idx = x1, sig = x2)` writes the root the XMSS
+* `xmssPk(scratch = x0, idx = x1, sig = x2, h′ = x3)` writes the root the XMSS
   signature at `sig` of the `n` bytes at `oMsg` by the key pair `idx` gives
   (`xmss_pkFromSig`, Algorithm 11) to `oMsg`: the digits of
   `msg` (`Xmss.digits`), the chains in the order of their digits
@@ -42,7 +42,7 @@ Registers (callee-saved, saved with `x30`): `forsPk` (frame 2): `x19` =
 `scratch`, `x20` = `kp`, `x21` = `sig`, `x22` = the first tree of the group,
 `x23` = the height, `x24`–`x27` the lanes' indices; `xmssPk` (frame 1): `x19`
 = `scratch`, `x20` = `idx`, `x21` = `sig`, `x22` = the first chain of the
-group, `x23` = the step, `x24` = the first step of the group, `x25` = the
+group, `x23` = the step, `x24` = the first step of the group, then `h′`, `x25` = the
 height, `x26` = `⌊idx / 2^z⌋`; `verify` (at `oTop`): as signing's, with
 `sig` in `x24`.
 -/
@@ -70,13 +70,17 @@ def fpro : List Instr := saveRegs 2 .x0 fsaved ++ [mov .x19 .x0, mov .x21 .x1, m
 /-- Lane `k`'s index register. -/
 def idxReg (k' : Nat) : Reg := [Reg.x24, .x25, .x26, .x27].getD k' .x24
 
-/-- Lane `k`'s tree `t = min(t₀ + k, k - 1)` in `x10`. -/
-def treeT (k' : Nat) : List Instr :=
-  [.addImm .x .x10 .x22 k'] ++ movV .x13 (p.k - 1) ++
-  -- `x13 = 1` iff `t > k - 1`, i.e. `t ≥ k` (only in a last group); then
-  -- `t ← t - x13·(t - (k - 1))`, `t - (k - 1)` being at most 3
-  [.sub .x .x13 .x13 .x10, .lsr .x .x13 .x13 63, .subImm .x .x14 .x10 (p.k - 1), .movz .x .x15 0 0,
-    .sub .x .x15 .x15 .x13, .logic .and .x .x14 .x14 .x15, .sub .x .x10 .x10 .x14]
+/-- Lane `k`'s tree `t = t₀ + k` in `x10`. -/
+def treeT (k' : Nat) : List Instr := [.addImm .x .x10 .x22 k']
+
+/-- The next group's first tree, `t₀ ← max(t₀ - 4, 0)`, with `x9` the last
+one's, zero if that was the last group: `x13` is all ones unless `t₀ < 4`. The
+groups run down from the last four trees, so that none goes past the last tree:
+if `k` is not a multiple of four, the last group computes some of the
+trees of the one before it again. -/
+def nextGroup : List Instr :=
+  [mov .x9 .x22, .subImm .x .x22 .x22 4, .lsr .x .x13 .x22 63, .subImm .x .x13 .x13 1,
+    .logic .and .x .x22 .x22 .x13]
 
 /-- The signature of lane `k`'s tree in `x12`: `sig + t·(a + 1)·n`. -/
 def treeSig : List Instr := movV .x13 ((p.a + 1) * p.n) ++ [.mul .x .x12 .x10 .x13, .add .x .x12 .x12 .x21]
@@ -85,7 +89,7 @@ def treeSig : List Instr := movV .x13 ((p.a + 1) * p.n) ++ [.mul .x .x12 .x10 .x
 address (type `FORS_TREE`, `kp`, height 0, tree index its leaf), its
 message the private key value, one `F`. -/
 def forsLeaves : Prog isa :=
-  .seq (.block ((List.range 4).flatMap fun k' => treeT p k' ++
+  .seq (.block ((List.range 4).flatMap fun k' => treeT k' ++
       [.lsl .x .x11 .x10 3, .add .x .x11 .x11 .x19, .ldr .x .x11 .x11 Layout.oFidx, .lsl .x .x13 .x10 p.a,
         .add .x (idxReg k') .x11 .x13] ++ treeSig p ++
       setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 3 ++
@@ -100,7 +104,7 @@ authentication path's node `z` (at `x12 + n + z·n`), in the order the bit of
 its index says; and its address's height `z + 1` and tree index, its index
 shifted by one. -/
 def forsUpLane (k' : Nat) : Prog isa :=
-  .seq (.block (treeT p k' ++ treeSig p ++ [mov .x13 .x23] ++ mulN p.n .x13 .x14 ++
+  .seq (.block (treeT k' ++ treeSig p ++ [mov .x13 .x23] ++ mulN p.n .x13 .x14 ++
       [.add .x .x12 .x12 .x13, .addImm .x .x12 .x12 p.n, .movz .x .x9 1 0, .logic .and .x .x9 (idxReg k') .x9]))
     (.seq (.ite (.zero .x .x9)
         (.block (copyWords .x19 (Layout.laneA k' + (layout p).msgOff + p.n) .x12 0 (p.n / 8)))
@@ -118,19 +122,19 @@ def forsUp : Prog isa :=
       (.block [.addImm .x .x23 .x23 1, .subImm .x .x9 .x23 p.a])))))
 
 /-- A group of four trees: the leaves, the heights, each lane's root to lane
-0 of `B` at `t·n`; then `t₀ + 4`, with `x9 = 1` while it is below `k`. -/
+0 of `B` at `t·n`; then the next group's first tree (`nextGroup`). -/
 def forsGroup : Prog isa :=
   .seq (forsLeaves p f)
     (.seq (.block [.movz .x .x23 0 0])
       (.seq (.loop (forsUp p f) (.nonzero .x .x9))
-        (.block ((List.range 4).flatMap (fun k' => treeT p k' ++ [mov .x11 .x10] ++ mulN p.n .x11 .x13 ++
+        (.block ((List.range 4).flatMap (fun k' => treeT k' ++ [mov .x11 .x10] ++ mulN p.n .x11 .x13 ++
             [.add .x .x11 .x11 .x19] ++
             copyWords .x11 (Layout.laneB 0 + (layout p).msgOff) .x19 (Layout.laneA k' + (layout p).msgOff) (p.n / 8)) ++
-          [.addImm .x .x22 .x22 4, .subImm .x .x9 .x22 p.k, .lsr .x .x9 .x9 63]))))
+          nextGroup))))
 
 /-- `forsPk` for `p`. -/
 def forsPk : Prog isa :=
-  .seq (.seq (.block fpro) (.seq (Fors.indices p.a p.k) (.block [.movz .x .x22 0 0])))
+  .seq (.seq (.block fpro) (.seq (Fors.indices p.a p.k) (.block (movV .x22 (p.k - 4)))))
     (.seq (.loop (forsGroup p f) (.nonzero .x .x9))
       (.seq (Fors.pkFors (layout p) p.k f.t4name f.t4) (.block (restoreRegs 2 fsaved))))
 
@@ -143,7 +147,9 @@ section Xmss
 /-- The registers saved in frame 1. -/
 def xsaved : List Reg := [.x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x30]
 
-def xpro : List Instr := saveRegs 1 .x0 xsaved ++ [mov .x19 .x0, mov .x20 .x1, mov .x21 .x2]
+/-- `h′` is saved with them, in the next slot: an argument, so that parameter
+sets with the same `n` share the code. -/
+def xpro : List Instr := saveRegs 1 .x0 (xsaved ++ [.x3]) ++ [mov .x19 .x0, mov .x20 .x1, mov .x21 .x2]
 
 /-- The chains in the order of their digits, a byte each, in frame 2 (that
 of `forsPk`, which is not running). -/
@@ -203,17 +209,14 @@ def chainSig : List Instr := [mov .x12 .x10] ++ mulN p.n .x12 .x13 ++ [.add .x .
 
 /-- The group's lanes: address (type `WOTS_HASH`, key pair `idx`, chain `c`),
 message chain `c`'s signature value; the group's first step, the least of
-its digits, to `x24`. -/
+its digits, to `x24`: lane 0's, as the chains are sorted by digit. -/
 def chainLanes : List Instr :=
-  [.movz .x .x24 15 0] ++
   (List.range 4).flatMap fun k' => chainOf k' ++ (
     setField .x19 (Layout.laneA k' + (layout p).adrsOff + 16) 0 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 20) .x20 ++
     setFieldR .x19 (Layout.laneA k' + (layout p).adrsOff + 24) .x10 ++ chainSig p ++
     copyWords .x19 (Layout.laneA k' + (layout p).msgOff) .x12 0 (p.n / 8) ++
-    -- `x24 ← min(x24, digit)`
-    [.sub .x .x13 .x24 .x11, .lsr .x .x13 .x13 63, .movz .x .x15 0 0, .sub .x .x15 .x15 .x13,
-      .logic .eor .x .x13 .x11 .x24, .logic .and .x .x13 .x13 .x15, .logic .eor .x .x24 .x13 .x11])
+    (if k' = 0 then [mov .x24 .x11] else []))
 
 /-- After step `j` (`x23`) of the group, each lane whose digit is above `j`
 gets its signature value back. -/
@@ -266,7 +269,7 @@ def wotsPk : Prog isa :=
 /-- Height `z` (`x25`) of the path, in lane 0 of `A`: the node and the
 authentication path's node `z` in the order bit `z` of `idx` (bit 0 of
 `x26`) says, the address (type `TREE`, height `z + 1`, index
-`⌊idx / 2^(z+1)⌋`), one `H`; then `z + 1`, with `x9 = 0` after the last. -/
+`⌊idx / 2^(z+1)⌋`), one `H`; then `z + 1`, with `x9 = 0` after the last (`x24` is `h′`). -/
 def pathBody : Prog isa :=
   .seq (.block ([mov .x12 .x25] ++ mulN p.n .x12 .x13 ++
       [.add .x .x12 .x12 .x21, .addImm .x .x12 .x12 (p.len * p.n), .movz .x .x9 1 0, .logic .and .x .x9 .x26 .x9]))
@@ -279,14 +282,14 @@ def pathBody : Prog isa :=
           [.addImm .x .x10 .x25 1] ++ setFieldR .x19 (Layout.laneA 0 + (layout p).adrsOff + 24) .x10 ++
           [.lsr .x .x26 .x26 1] ++ setFieldR .x19 (Layout.laneA 0 + (layout p).adrsOff + 28) .x26))
         (.seq (thashCall (layout p) f.t1name f.t1 Layout.oA Layout.strideA (3 * p.n + 32))
-          (.block [.addImm .x .x25 .x25 1, .subImm .x .x9 .x25 p.hp]))))
+          (.block [.addImm .x .x25 .x25 1, .sub .x .x9 .x25 .x24]))))
 
 /-- `xmssPk` for `p`. -/
 def xmssPk : Prog isa :=
   .seq (.seq (.block xpro) (.seq (Xmss.digits (layout p)) (.block [.movz .x .x22 0 0])))
     (.seq (permTable p) (.seq (.loop (chainGroup p f) (.nonzero .x .x9))
       (.seq (wotsPk p f)
-        (.seq (.block [.movz .x .x25 0 0, mov .x26 .x20])
+        (.seq (.block [.movz .x .x25 0 0, mov .x26 .x20, .ldr .x .x24 .x19 (Layout.oSave 1 9)])
           (.seq (.loop (pathBody p f) (.nonzero .x .x9))
             (.block (copyWords .x19 Layout.oMsg .x19 (Layout.laneA 0 + (layout p).msgOff) (p.n / 8) ++
               restoreRegs 1 xsaved)))))))
@@ -301,10 +304,10 @@ structure VFns where
   xmssPkName : String
 
 /-- The verification trees are shared by all hash variants of `set`, of both
-hash families: their code is the same. -/
-def VFns.ofVariant (set _sfx : String) : VFns where
+hash families: their code is the same. `xmssPk`'s depends only on `n`. -/
+def VFns.ofVariant (n : Nat) (set _sfx : String) : VFns where
   forsPkName := s!"vg_slhdsa_forspk_{set}_shared"
-  xmssPkName := s!"vg_slhdsa_xmsspk_{set}_shared"
+  xmssPkName := s!"vg_slhdsa_xmsspk_n{n}_shared"
 
 variable (g : VFns)
 
@@ -312,7 +315,7 @@ variable (g : VFns)
 XMSS signature (`x20`) and `oMsg` to `oMsg`; then the next layer's
 indices, with `x9 = 0` after the last. -/
 def layerBody : Prog isa :=
-  .seq (.block (treeLanes p .x21 .x22 ++ [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20]))
+  .seq (.block (treeLanes p .x21 .x22 ++ [mov .x0 .x19, mov .x1 .x23, mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0]))
     (.seq (.call g.xmssPkName (xmssPk p f))
       (.block ([.addImm .x .x20 .x20 p.xmssSigLen] ++ movV .x11 (2 ^ p.hp - 1) ++
         [.logic .and .x .x23 .x22 .x11, .lsr .x .x22 .x22 p.hp, .addImm .x .x21 .x21 1,

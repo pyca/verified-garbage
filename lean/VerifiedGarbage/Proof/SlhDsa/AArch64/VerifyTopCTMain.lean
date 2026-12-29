@@ -250,6 +250,7 @@ structure LB (p : Params) (σ : State) (j : Nat) (u : State) : Prop where
   x0 : u.gpr .x0 = σ.gpr .x7
   x1 : u.gpr .x1 = BitVec.ofNat 64 (htV p σ j).2.2
   x2 : u.gpr .x2 = σ.gpr .x5 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)
+  x3 : u.gpr .x3 = BitVec.ofNat 64 p.hp
   x20 : u.gpr .x20 = σ.gpr .x5 + BitVec.ofNat 64 (p.n + p.forsSigLen + j * p.xmssSigLen)
   x21 : u.gpr .x21 = BitVec.ofNat 64 j
   msg : bytesAt u.mem (at' (σ.gpr .x7) Layout.oMsg) p.n = (htV p σ j).1
@@ -258,14 +259,14 @@ theorem lb_wp {p : Params} (hp : VPar p) {σ t : State} (hK : VG p σ) {j : Nat}
     (hL : LI p σ j t) :
     WP isa (.block (Impl.SlhDsa.AArch64.Shake.treeLanes p .x21 .x22 ++
       ([Impl.SlhDsa.AArch64.Thash4.mov .x0 .x19, Impl.SlhDsa.AArch64.Thash4.mov .x1 .x23,
-        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20] : List Instr))) t (LB p σ j) := by
+        Impl.SlhDsa.AArch64.Thash4.mov .x2 .x20, .movz .x .x3 (BitVec.ofNat 16 p.hp) 0] : List Instr))) t (LB p σ j) := by
   have hz := Sz.of_vpar hp
   have hn := hz.n32
   have hd := hp.d22
   obtain ⟨a, he⟩ := hL.env
   have hT' : (htV p σ j).2.1 < 2 ^ 64 := Nat.lt_of_le_of_lt (htV_tree σ j) (Tv_lt hp σ)
-  refine lblock_ok hz hK hL.ctx he (by rw [hL.x21, BitVec.toNat_ofNat]; omega)
-    fun u hcu heu hgu h0 h1 h2 hfu => ⟨hcu, ?_, h0, by rw [h1, hL.x23], by rw [h2, hL.x20],
+  refine lblock_ok hz hp.hp9 hK hL.ctx he (by rw [hL.x21, BitVec.toNat_ofNat]; omega)
+    fun u hcu heu hgu h0 h1 h2 h3 hfu => ⟨hcu, ?_, h0, by rw [h1, hL.x23], by rw [h2, hL.x20], h3,
       by rw [hgu .x20 (by decide), hL.x20], by rw [hgu .x21 (by decide), hL.x21], ?_⟩
   · rw [hL.x21, hL.x22, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
       Nat.mod_eq_of_lt hT'] at heu
@@ -313,7 +314,7 @@ theorem xmss_pre {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl :
       fun r hr => by
         rw [hg _ (by decide), hu.x2] at hr; simp only [List.mem_singleton] at hr; subst hr; exact hst.2.2.2⟩,
     ⟨_, _, by rw [hg _ (by decide), hu.x0]; exact hu.env⟩,
-    by rw [hg _ (by decide), hu1]; exact hI'⟩, hcv, hcw⟩
+    by rw [hg _ (by decide), hu1]; exact hI', by rw [hg _ (by decide), hu.x3]⟩, hcv, hcw⟩
 
 /-- The layer's XMSS signature, at the call of `xmssPk`. -/
 theorem xmss_sig {p : Params} (hp : VPar p) {σ u : State} (hK : VG p σ) (hsl : (σ.gpr .x6).toNat = p.sigLen)

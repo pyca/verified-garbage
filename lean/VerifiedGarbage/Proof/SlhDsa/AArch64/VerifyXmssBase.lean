@@ -38,23 +38,23 @@ open VG.Proof.SlhDsa.AArch64.TreeBase (in_scr in_scr' disj_scr env_frame regions
 
 variable {p : Params}
 
-/-- Frame 1's slots of the registers `xmssPk` saves. -/
+/-- Frame 1's slots of the registers `xmssPk` saves, and of `h′`. -/
 def slotsX : List (Reg × Nat) :=
   [(.x19, 1152), (.x20, 1160), (.x21, 1168), (.x22, 1176), (.x23, 1184), (.x24, 1192), (.x25, 1200),
-    (.x26, 1208), (.x30, 1216)]
+    (.x26, 1208), (.x30, 1216), (.x3, 1224)]
 
 theorem xpro_eq : Impl.SlhDsa.AArch64.Verify.xpro =
     Spill.saveCode .x0 slotsX ++ ([.addImm .x .x19 .x0 0, .addImm .x .x20 .x1 0, .addImm .x .x21 .x2 0] : List Instr) :=
   rfl
 
-theorem slotsX_in : ∀ q ∈ slotsX, 1152 ≤ q.2 ∧ q.2 + 8 ≤ 1224 := by decide
+theorem slotsX_in : ∀ q ∈ slotsX, 1152 ≤ q.2 ∧ q.2 + 8 ≤ 1232 := by decide
 
 theorem slotsX_ok : ∀ q ∈ slotsX, q.2 % 8 = 0 ∧ q.2 < 32768 := by decide
 
 /-- The saved slots, past a frame apart from them. -/
 theorem saved_keep {σ : State} {S : Addr} {m : Mem} (h : Spill.Saved S σ.gpr slotsX m)
     {rs : List Region} {m' : Mem} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S 1152, 72⟩ r) : Spill.Saved S σ.gpr slotsX m' :=
+    (hd : ∀ r ∈ rs, Region.Disjoint ⟨at' S 1152, 80⟩ r) : Spill.Saved S σ.gpr slotsX m' :=
   h.frame hf fun q hq r hr => (hd r hr).sub_left (by
     have := slotsX_in q hq
     exact Offset.sub S this.1 (by omega))
@@ -116,7 +116,7 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     rw [hS]; have := slotsX_in q hq; exact in_scr hwS (by omega)) ?_
   have hsv : Spill.Saved S σ.gpr slotsX (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsX) := by
     rw [← hS]; exact Spill.saveMem_saved (by decide) _ _ _
-  have hf₁ : Frame [⟨at' S 1152, 72⟩] σ.mem (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsX) := by
+  have hf₁ : Frame [⟨at' S 1152, 80⟩] σ.mem (Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsX) := by
     rw [← hS]; exact Spill.saveMem_frame slotsX_in (by decide) _ _ _
   generalize Spill.saveMem σ.mem (σ.gpr .x0) σ.gpr slotsX = m₁ at hsv hf₁
   refine wp_mov fun t₁ e₁ => wp_mov fun t₂ e₂ => wp_mov fun t₃ e₃ => WP.block_nil ?_
@@ -132,8 +132,8 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
   have hg₅ : ∀ r, r ≠ .x9 → r ≠ .x10 → r ≠ .x11 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → r ≠ .x22 →
       t₅.gpr r = t₃.gpr r :=
     fun r h9 h10 h11 h12 h13 h14 h15 h22 => by rw [e₅.other _ h22, hg₄ r h9 h10 h11 h12 h13 h14 h15]
-  have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1224 ≤ o) → o + l ≤ 65536 →
-      ∀ r ∈ [(⟨at' S 1152, 72⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
+  have hd₁ : ∀ {o l : Nat}, (o + l ≤ 1152 ∨ 1232 ≤ o) → o + l ≤ 65536 →
+      ∀ r ∈ [(⟨at' S 1152, 80⟩ : Region)], Region.Disjoint ⟨at' S o, l⟩ r := fun h₁ h₂ r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact disj_scr S h₁ h₂ (by omega)
   have hd₂ : ∀ {o l : Nat}, (o + l ≤ Layout.oDigits ∨ Layout.oDigits + p.len ≤ o) → o + l ≤ 65536 →
@@ -142,11 +142,11 @@ theorem entry_ok (hz : Sz p) {σ : State} {S : Addr} (hS : σ.gpr .x0 = S)
     exact disj_scr S h₁ h₂ (by rw [eD, hl]; omega)
   have hM : bytesAt m₁ (at' S Layout.oMsg) p.n = bytesAt σ.mem (at' S Layout.oMsg) p.n :=
     bytesAt_frame hf₁ (hd₁ (by rw [eM]; omega) (by rw [eM]; omega)) (by omega)
-  have hF : Frame ([(⟨at' S 1152, 72⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩]) σ.mem t₅.mem := by
+  have hF : Frame ([(⟨at' S 1152, 80⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩]) σ.mem t₅.mem := by
     rw [hm₅]
     exact (hf₁.mono fun r hr => List.mem_append_left _ hr).trans (hfd.mono fun r hr => List.mem_append_right _ hr)
-  have hkeep : ∀ {o l : Nat}, (1224 ≤ o ∧ o + l ≤ Layout.oDigits) ∨ (Layout.oDigits + p.len ≤ o ∧ o + l ≤ 65536) →
-      ∀ r ∈ [(⟨at' S 1152, 72⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩], Region.Disjoint ⟨at' S o, l⟩ r := by
+  have hkeep : ∀ {o l : Nat}, (1232 ≤ o ∧ o + l ≤ Layout.oDigits) ∨ (Layout.oDigits + p.len ≤ o ∧ o + l ≤ 65536) →
+      ∀ r ∈ [(⟨at' S 1152, 80⟩ : Region)] ++ [⟨at' S Layout.oDigits, p.len⟩], Region.Disjoint ⟨at' S o, l⟩ r := by
     intro o l ho r hr
     rcases List.mem_append.mp hr with hr | hr
     · exact hd₁ (by omega) (by rw [eD] at ho; omega) r hr

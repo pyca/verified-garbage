@@ -66,7 +66,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
   have eA : Layout.laneA 0 = 3136 := rfl
   have eM : Layout.oMsg = 1984 := rfl
   have h8n : 8 * (p.n / 8) = p.n := by omega
-  obtain ⟨hR, ⟨pk, a, hE⟩, hidx⟩ := hpre
+  obtain ⟨hR, ⟨pk, a, hE⟩, hidx, h3⟩ := hpre
   generalize hS : s.gpr .x0 = S at hR hE
   have hidx32 : (s.gpr .x1).toNat < 2 ^ 32 :=
     Nat.lt_of_lt_of_le hidx (Nat.pow_le_pow_right (by decide) (by omega))
@@ -82,15 +82,7 @@ theorem xmssPk_wp (hz : Sz p) (T : Thash4Impl p.family p.n) {f : Impl.SlhDsa.AAr
   refine WP.seq (permTable_ok hz hR hu h22 hD fun u' hu' h22' => ?_)
   refine WP.seq (WP.mono (chains_ok hz T ht ht1 hR hidx32 ha hD hu' h22') fun u₁ ⟨X₁, hE₁⟩ => ?_)
   refine WP.seq (WP.mono (wotsPk_ok hz T ht1 hR hidx32 X₁ hE₁) fun u₂ ⟨X₂, hW⟩ => ?_)
-  refine WP.seq (wp_movz fun u₃ v₃ => wp_mov fun u₄ v₄ => MlKem.AArch64.wp_nil ?_)
-  have K4 : Keep [.x25, .x26] u₂ u₄ := (upOnly v₃).keep.trans (upOnly v₄).keep
-  have m4 : u₄.mem = u₂.mem := by rw [v₄.mem, v₃.mem]
-  have P₀ : PI p s S (s.gpr .x2) pk a (wotsDigits p M) ((famOf p).th pk (pk ++ adrsOf a 1 (s.gpr .x1).toNat 0 0 ++
-      (List.range p.len).flatMap (chainEnd p s (s.gpr .x2) pk a (wotsDigits p M))) p.n) 0 u₄ :=
-    ⟨XK.step hz X₂ (by decide) K4 (by rw [m4]; exact Frame.refl _ _) (fun r hr => absurd hr List.not_mem_nil),
-      by rw [v₄.other _ (by decide), v₃.gpr]; rfl,
-      by rw [v₄.gpr, v₃.other _ (by decide), X₂.x20, Nat.pow_zero, Nat.div_one]; exact ofNat_of_toNat rfl,
-      by rw [m4, hW, path]⟩
+  refine WP.seq (WP.mono (pinit_ok hz hR h3 X₂ hW) fun u₄ P₀ => ?_)
   refine WP.seq (WP.mono (path_ok hz T ht1 hR hidx32 hh1 hh P₀) fun w hw => ?_)
   have hw' : (⟨S, 65536⟩ : Region) ∈ w.wr := by rw [hw.xk.wr]; exact hwS
   rw [restore_eq]
