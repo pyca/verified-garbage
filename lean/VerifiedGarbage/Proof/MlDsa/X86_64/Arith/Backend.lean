@@ -43,6 +43,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
+import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Mxcsr
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VMem
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttShortCT
@@ -786,6 +787,114 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   nttFrom : X86_64.Scrub.calleeSide B.nttFrom k 24 = true
   zero : X86_64.Scrub.calleeSide B.zero.code k 24 = true
 
+/-- All that `FnOk` and `ArithSides` ask of the instructions of code that calls no
+deeper than `d`, at the level `k`: for the kernel, in one walk of the code. -/
+noncomputable def fnB (d k : Nat) (c : Prog isa) : Bool :=
+  Nat.ble c.depth d && Nat.ble (X86_64.Scrub.depthK c) 24 &&
+    CodeWalk.sideAll (fun i => hasBits (bMx + bSp + bNs) i && X86_64.Scrub.lvOk k i) [] c
+
+theorem fnB_spec {d k : Nat} {c : Prog isa} (h : fnB d k c = true) :
+    NoSp c ∧ c.allInstrs (fun i => !touchesMxcsr i) = true ∧ c.depth ≤ d ∧ ctlOk c = true ∧
+      c.all (fun i => !isa.writesSp i) = true := by
+  simp only [fnB, Bool.and_eq_true, Nat.ble_eq, CodeWalk.sideAll_iff] at h
+  have hb : c.allInstrs (hasBits (bMx + bSp + bNs)) = true :=
+    Code.allInstrs_mono (fun _ h => (Bool.and_eq_true_iff.mp h).1) h.2.1
+  exact ⟨Proof.MlKem.X86_64.nosp_of (Code.noRsp_of_bits (m := bMx + bSp + bNs) rfl hb),
+    Code.noTouchMx_of_bits (m := bMx + bSp + bNs) rfl hb, h.1.1,
+    ctlOk_of_noLoad (Code.noMx_of_bits (m := bMx + bSp + bNs) rfl hb),
+    Code.spSafe_of_bits (m := bMx + bSp + bNs) rfl hb⟩
+
+theorem fnB_side {d k : Nat} {c : Prog isa} (h : fnB d k c = true) : X86_64.Scrub.calleeSide c k 24 = true := by
+  simp only [fnB, Bool.and_eq_true, CodeWalk.sideAll_iff] at h
+  rw [X86_64.Scrub.calleeSide, Bool.and_eq_true, CodeWalk.sideAll_iff]
+  exact ⟨h.1.2, Code.allInstrs_mono (fun _ h => (Bool.and_eq_true_iff.mp h).2) h.2.1, h.2.2⟩
+
+/-- `fnB` of the functions of the backend `B`, evaluated once, in one declaration: the kernel
+remembers what it finds of an instruction, and of code that several functions share. -/
+noncomputable def bitsB (B : Backend) (k : Nat) : Bool :=
+  fnB 2 k B.ntt && fnB 2 k B.nttFrom && fnB 2 k B.invNtt && fnB 2 k B.sub &&
+    fnB 2 k B.highPack && fnB 2 k B.lowBits && fnB 2 k B.normLt && fnB 2 k B.hintT0 &&
+    fnB 2 k B.useHintPack && fnB 3 k B.rej8 && fnB 3 k B.expandMask4 && fnB 2 k B.streams &&
+    fnB 2 k B.dot4 && fnB 2 k B.dot5 && fnB 2 k B.dot6 && fnB 2 k B.dot7 &&
+    fnB 2 k B.dot8 && fnB 2 k B.addWin && fnB 2 k B.bitUnpack && fnB 2 k B.unpackT1 &&
+    fnB 2 k B.rowPack && fnB 2 k B.bitPack && fnB 2 k B.rejBounded && fnB 3 k B.expandMask8 &&
+    fnB 3 k B.rej7 && fnB 3 k B.rej3 && fnB 2 k B.windows
+
+/-- What `bitsB` says of each function, with those that depend on a number. -/
+structure BackendBits (B : Backend) (k : Nat) : Prop where
+  ntt : fnB 2 k B.ntt = true
+  nttFrom : fnB 2 k B.nttFrom = true
+  invNtt : fnB 2 k B.invNtt = true
+  sub : fnB 2 k B.sub = true
+  highPack : fnB 2 k B.highPack = true
+  lowBits : fnB 2 k B.lowBits = true
+  normLt : fnB 2 k B.normLt = true
+  hintT0 : fnB 2 k B.hintT0 = true
+  useHintPack : fnB 2 k B.useHintPack = true
+  rej8 : fnB 3 k B.rej8 = true
+  expandMask4 : fnB 3 k B.expandMask4 = true
+  streams : fnB 2 k B.streams = true
+  dot4 : fnB 2 k B.dot4 = true
+  dot5 : fnB 2 k B.dot5 = true
+  dot6 : fnB 2 k B.dot6 = true
+  dot7 : fnB 2 k B.dot7 = true
+  dot8 : fnB 2 k B.dot8 = true
+  addWin : fnB 2 k B.addWin = true
+  bitUnpack : fnB 2 k B.bitUnpack = true
+  unpackT1 : fnB 2 k B.unpackT1 = true
+  rowPack : fnB 2 k B.rowPack = true
+  bitPack : fnB 2 k B.bitPack = true
+  rejBounded : fnB 2 k B.rejBounded = true
+  expandMask8 : fnB 3 k B.expandMask8 = true
+  rej7 : fnB 3 k B.rej7 = true
+  rej3 : fnB 3 k B.rej3 = true
+  windows : fnB 2 k B.windows = true
+  smallTable2 : fnB 2 k (B.smallTable 2) = true
+  smallTable4 : fnB 2 k (B.smallTable 4) = true
+  ahead : ∀ ℓ c, B.ahead ℓ = some c → fnB 2 k c = true
+
+theorem BackendBits.of {B : Backend} {k : Nat} (h : bitsB B k = true)
+    (hs : fnB 2 k (B.smallTable 2) = true ∧ fnB 2 k (B.smallTable 4) = true)
+    (ha : ∀ ℓ c, B.ahead ℓ = some c → fnB 2 k c = true) : BackendBits B k := by
+  simp only [bitsB, Bool.and_eq_true, and_assoc] at h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, hs.1, hs.2, ha⟩
+
+/-- `ArithSides`, from the same tests. -/
+theorem BackendBits.sides {B : Backend} {k : Nat} (h : BackendBits B k)
+    (hz : X86_64.Scrub.calleeSide B.zero.code k 24 = true) : ArithSides B k where
+  ntt := fnB_side h.ntt
+  nttFrom := fnB_side h.nttFrom
+  invNtt := fnB_side h.invNtt
+  sub := fnB_side h.sub
+  highPack := fnB_side h.highPack
+  lowBits := fnB_side h.lowBits
+  normLt := fnB_side h.normLt
+  hintT0 := fnB_side h.hintT0
+  useHintPack := fnB_side h.useHintPack
+  rej8 := fnB_side h.rej8
+  expandMask4 := fnB_side h.expandMask4
+  streams := fnB_side h.streams
+  dot4 := fnB_side h.dot4
+  dot5 := fnB_side h.dot5
+  dot6 := fnB_side h.dot6
+  dot7 := fnB_side h.dot7
+  dot8 := fnB_side h.dot8
+  addWin := fnB_side h.addWin
+  bitUnpack := fnB_side h.bitUnpack
+  unpackT1 := fnB_side h.unpackT1
+  rowPack := fnB_side h.rowPack
+  bitPack := fnB_side h.bitPack
+  rejBounded := fnB_side h.rejBounded
+  expandMask8 := fnB_side h.expandMask8
+  rej7 := fnB_side h.rej7
+  rej3 := fnB_side h.rej3
+  windows := fnB_side h.windows
+  smallTable2 := fnB_side h.smallTable2
+  smallTable4 := fnB_side h.smallTable4
+  ahead := fun ℓ c e => fnB_side (h.ahead ℓ c e)
+  zero := hz
+
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
   code : Backend
@@ -799,68 +908,49 @@ structure ArithImpl where
   /-- What the names of the key generation functions end with. -/
   keyGenSfx : String := code.sfx
 
-/-- `RejhOk` of `rejh`, from its tests. -/
-theorem RejhOk.of {w : Option Bool} {N : Impl.MlDsa.X86_64.Sample.Rej8.Count}
-    (hn : NoSp (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N) ∧
-      (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N).allInstrs (fun i => !touchesMxcsr i) = true)
-    (hd : (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N).depth ≤ 3) (hc : ctlOk (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N) = true)
-    (hs : (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N).all (fun i => !isa.writesSp i) = true) :
-    RejhOk N (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N) := by
+/-- `RejhOk` of `rejh`, from `fnB`. -/
+theorem RejhOk.of {n : Nat} {w : Option Bool} {N : Impl.MlDsa.X86_64.Sample.Rej8.Count}
+    (hb : fnB 3 n (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N) = true) : RejhOk N (Impl.MlDsa.X86_64.Sample.Rej8.rejh w N) := by
+  have h' := fnB_spec hb
   have e : ∀ m, m ≠ 0 → Impl.MlDsa.X86_64.Sample.Rej8.rejh w N = Impl.MlDsa.X86_64.Sample.Rej8.rejs w (m != 0) N := fun m h => by
     rw [show (m != 0) = true by simpa using h]; rfl
-  exact ⟨fun m h s hp => by rw [e m h]; exact Rej8.gcorrect s hp, fun m h => by rw [e m h]; exact Rej8.gct, hn.1, hn.2, hd, hc, hs⟩
+  exact ⟨fun m h s hp => by rw [e m h]; exact Rej8.gcorrect s hp, fun m h => by rw [e m h]; exact Rej8.gct,
+    h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- `FnOk` of code verified without stack, from evaluating it. -/
-theorem FnOk.of {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86_64.target c (k 0))
-    (hn : c.allInstrs (fun i => !Taint.clobbers i .rsp && !touchesMxcsr i) = true) (hd : c.depth ≤ 2)
-    (hc : ctlOk c = true) (hs : c.allInstrs (fun i => !isa.writesSp i) = true) : FnOk k c :=
-  ⟨h, (Proof.MlKem.X86_64.nospMx_of hn).1, (Proof.MlKem.X86_64.nospMx_of hn).2, hd, hc, Code.all_of_allInstrs hs⟩
-
-/-- The tests of code that calls no deeper than `d`, for the kernel: one walk
-of the code for the two tests of `rsp` and that of MXCSR, with one match for each instruction
-(`Proof/Framework/X86_64/InstrBits.lean`). -/
-noncomputable def fnOkB (d : Nat) (c : Prog isa) : Bool :=
-  c.allInstrs (hasBits (bMx + bSp + bNs)) && Nat.ble c.depth d && ctlOk c
-
-theorem fnOkB_spec {d : Nat} {c : Prog isa} (h : fnOkB d c = true) :
-    NoSp c ∧ c.allInstrs (fun i => !touchesMxcsr i) = true ∧ c.depth ≤ d ∧ ctlOk c = true ∧
-      c.all (fun i => !isa.writesSp i) = true := by
-  simp only [fnOkB, Bool.and_eq_true, Nat.ble_eq] at h
-  exact ⟨Proof.MlKem.X86_64.nosp_of (Code.noRsp_of_bits (m := bMx + bSp + bNs) rfl h.1.1),
-    Code.noTouchMx_of_bits (m := bMx + bSp + bNs) rfl h.1.1, h.1.2, h.2,
-    Code.spSafe_of_bits (m := bMx + bSp + bNs) rfl h.1.1⟩
-
-/-- `FnOk` of code verified without stack, from `fnOkB`. -/
-theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86_64.target c (k 0))
-    (hb : fnOkB 2 c = true) : FnOk k c :=
-  have h' := fnOkB_spec hb
+/-- `FnOk` of code verified without stack, from `fnB`. -/
+theorem FnOk.of {n : Nat} {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86_64.target c (k 0))
+    (hb : fnB 2 n c = true) : FnOk k c :=
+  have h' := fnB_spec hb
   ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- `BoundedOk` of verified code, from `fnOkB`. -/
-theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16))
-    (hr : RetPub (Sample.rejBoundedContract X86_64.abi 16) c) (hb : fnOkB 2 c = true) : BoundedOk c :=
-  have h' := fnOkB_spec hb
+/-- `BoundedOk` of verified code, from `fnB`. -/
+theorem BoundedOk.of {n : Nat} {c : Prog isa} (h : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16))
+    (hr : RetPub (Sample.rejBoundedContract X86_64.abi 16) c) (hb : fnB 2 n c = true) : BoundedOk c :=
+  have h' := fnB_spec hb
   ⟨h, hr, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
-/-- The tests of the SSE2 code's functions, in one declaration: twenty-one
-functions, of four tests each. -/
-theorem sse2_checks :
-    fnOkB 2 Backend.sse2.ntt = true ∧ fnOkB 2 Backend.sse2.invNtt = true ∧
-    fnOkB 2 Backend.sse2.sub = true ∧
-    fnOkB 2 Backend.sse2.highPack = true ∧ fnOkB 2 Backend.sse2.lowBits = true ∧
-    fnOkB 2 Backend.sse2.normLt = true ∧ fnOkB 2 Backend.sse2.hintT0 = true ∧
-    fnOkB 2 Backend.sse2.useHintPack = true ∧ fnOkB 3 Backend.sse2.rej8 = true ∧
-    fnOkB 3 Backend.sse2.expandMask4 = true ∧ fnOkB 2 Backend.sse2.streams = true ∧ fnOkB 2 (Backend.sse2.dot 4) = true ∧
-    fnOkB 2 (Backend.sse2.dot 5) = true ∧ fnOkB 2 (Backend.sse2.dot 7) = true ∧
-    fnOkB 2 Backend.sse2.addWin = true ∧ fnOkB 2 Backend.sse2.bitUnpack = true ∧ fnOkB 2 Backend.sse2.unpackT1 = true ∧
-    fnOkB 2 Backend.sse2.rowPack = true ∧ fnOkB 2 Backend.sse2.bitPack = true ∧
-    fnOkB 2 (Backend.sse2.dotV 6) = true ∧
-    fnOkB 2 (Backend.sse2.dotV 8) = true := by
-  decide +kernel
+/-- `Rej8Ok` of verified code, from `fnB`. -/
+theorem Rej8Ok.of {n : Nat} {c : Prog isa} (h : Verified X86_64.target c (Proof.MlDsa.rejNTT8Contract X86_64.abi 24))
+    (hr : ∀ s t s', (Proof.MlDsa.rejNTT8Contract X86_64.abi 24).pre s → Exec isa c s t s' →
+      (s'.gpr .rax).setWidth 32 = Rej8.rej8Res s.mem (s.gpr .rdi)) (hb : fnB 3 n c = true) : Rej8Ok c :=
+  have h' := fnB_spec hb
+  ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2, hr⟩
 
-/-- The SSE2 code. -/
-theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+/-- `Mask4Ok` of verified code, from `fnB`. -/
+theorem Mask4Ok.of {n : Nat} {c : Prog isa} (h : Verified X86_64.target c (Proof.MlDsa.expandMask4Contract X86_64.abi 24))
+    (hb : fnB 3 n c = true) : Mask4Ok c :=
+  have h' := fnB_spec hb
+  ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
+
+/-- `Mask8Ok` of verified code, from `fnB`. -/
+theorem Mask8Ok.of {n : Nat} {c : Prog isa} (h : Verified X86_64.target c (Proof.MlDsa.expandMask8Contract X86_64.abi 24))
+    (hb : fnB 3 n c = true) : Mask8Ok c :=
+  have h' := fnB_spec hb
+  ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
+
+/-- The tests of the SSE2 code's functions. -/
+theorem sse2_bits : BackendBits .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
+  .of (by lit_decide) (by lit_decide) (fun _ _ h => nomatch h)
 
 theorem sse2_from_ct : ConstantTime isa (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pre
     (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pub (fromCopy "vg_mldsa_ntt" Impl.MlDsa.X86_64.Arith.ntt) :=
@@ -869,53 +959,45 @@ theorem sse2_from_ct : ConstantTime isa (Arith.fromK .canonical (Proof.MlDsa.Ari
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
   ok :=
-    { ntt := FnOk.of_bits (Arith.verified8 (mont := false) Arith.ntt_correct Arith.ntt_ct) sse2_checks.1
-      nttFrom := FnOk.of_bits (Verified.of_correct (Arith.fromCopy_correct (F := .canonical) (t := Spec.MlDsa.ntt) (G := Proof.MlDsa.Arith.Representation.hat false) Arith.ntt_correct
-        (fnOkB_spec sse2_checks.1).1 (by lit_decide) (by decide +kernel) (by decide +kernel)) sse2_from_ct Arith.from_implies) (by decide +kernel)
-      invNtt := FnOk.of_bits Arith.nttInv_verified sse2_checks.2.1
-      sub := FnOk.of_bits Arith.sub_verified sse2_checks.2.2.1
-      highPack := FnOk.of_bits (Round.W1.high_verified false) sse2_checks.2.2.2.1
-      lowBits := FnOk.of_bits Round.lowBits_verified sse2_checks.2.2.2.2.1
-      normLt := FnOk.of_bits Round.normLt_verified sse2_checks.2.2.2.2.2.1
-      hintT0 := FnOk.of_bits (Arith.T0.verified .sse) sse2_checks.2.2.2.2.2.2.1
-      useHintPack := FnOk.of_bits (Round.W1.hint_verified false) sse2_checks.2.2.2.2.2.2.2.1
-      rej8 :=
-        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.1
-        ⟨Rej8.rej8_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, fun _ _ _ => Rej8.rej8_ret⟩
-      expandMask4 :=
-        have h := fnOkB_spec sse2_checks.2.2.2.2.2.2.2.2.2.1
-        ⟨Mask4.expandMask4_verified, h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
-      streams := ⟨false, FnOk.of_bits Streams.streamsNone_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.1⟩
+    { ntt := FnOk.of (Arith.verified8 (mont := false) Arith.ntt_correct Arith.ntt_ct) sse2_bits.ntt
+      nttFrom := FnOk.of (Verified.of_correct (Arith.fromCopy_correct (F := .canonical) (t := Spec.MlDsa.ntt) (G := Proof.MlDsa.Arith.Representation.hat false) Arith.ntt_correct
+        (fnB_spec sse2_bits.ntt).1 (by lit_decide) (by decide +kernel) (by decide +kernel)) sse2_from_ct Arith.from_implies) sse2_bits.nttFrom
+      invNtt := FnOk.of Arith.nttInv_verified sse2_bits.invNtt
+      sub := FnOk.of Arith.sub_verified sse2_bits.sub
+      highPack := FnOk.of (Round.W1.high_verified false) sse2_bits.highPack
+      lowBits := FnOk.of Round.lowBits_verified sse2_bits.lowBits
+      normLt := FnOk.of Round.normLt_verified sse2_bits.normLt
+      hintT0 := FnOk.of (Arith.T0.verified .sse) sse2_bits.hintT0
+      useHintPack := FnOk.of (Round.W1.hint_verified false) sse2_bits.useHintPack
+      rej8 := .of Rej8.rej8_verified (fun _ _ _ => Rej8.rej8_ret) sse2_bits.rej8
+      expandMask4 := .of Mask4.expandMask4_verified sse2_bits.expandMask4
+      streams := ⟨false, FnOk.of Streams.streamsNone_verified sse2_bits.streams⟩
       dot := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.sum_verified4 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified7 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+        · exact FnOk.of Arith.DotS.sum_verified4 sse2_bits.dot4
+        · exact FnOk.of Arith.DotS.sum_verified5 sse2_bits.dot5
+        · exact FnOk.of Arith.DotS.sum_verified7 sse2_bits.dot7
       dotV := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of_bits Arith.DotS.sum_verified5 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified6 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-        · exact FnOk.of_bits Arith.DotS.sum_verified8 sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-      addWin := FnOk.of_bits (Arith.AddWindows.verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      bitUnpack := FnOk.of_bits Pack.bitUnpack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      rejBounded := .of_bits Sample.RejBoundedShort.verified Sample.RejBoundedShort.verified_ret (by decide +kernel)
-      expandMask8 :=
-        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+        · exact FnOk.of Arith.DotS.sum_verified5 sse2_bits.dot5
+        · exact FnOk.of Arith.DotS.sum_verified6 sse2_bits.dot6
+        · exact FnOk.of Arith.DotS.sum_verified8 sse2_bits.dot8
+      addWin := FnOk.of (Arith.AddWindows.verified false) sse2_bits.addWin
+      bitUnpack := FnOk.of Pack.bitUnpack_verified sse2_bits.bitUnpack
+      unpackT1 := FnOk.of Pack.unpackT1_verified sse2_bits.unpackT1
+      rowPack := FnOk.of (Round.RowPack.row_verified false) sse2_bits.rowPack
+      bitPack := FnOk.of Pack.bitPack_verified sse2_bits.bitPack
+      rejBounded := .of Sample.RejBoundedShort.verified Sample.RejBoundedShort.verified_ret sse2_bits.rejBounded
+      expandMask8 := .of (Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide)) sse2_bits.expandMask8
       ahead := fun _ _ h => nomatch h
-      rej7 :=
-        have h := fnOkB_spec (d := 3) (c := Backend.sse2.rej7) (by decide +kernel)
-        .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2
-      rej3 :=
-        have h := fnOkB_spec (d := 3) (c := Backend.sse2.rej3) (by decide +kernel)
-        .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2
-      smallTable := fun η hη => FnOk.of_bits (Arith.SmallF.smallTable_verified hη) (by rcases hη with rfl | rfl <;> decide +kernel)
-      windows := FnOk.of_bits Arith.SmallF.windows_verified (by decide +kernel) }
+      rej7 := .of sse2_bits.rej7
+      rej3 := .of sse2_bits.rej3
+      smallTable := fun η hη => by
+        rcases hη with rfl | rfl
+        exacts [FnOk.of (Arith.SmallF.smallTable_verified (.inl rfl)) sse2_bits.smallTable2, FnOk.of (Arith.SmallF.smallTable_verified (.inr rfl)) sse2_bits.smallTable4]
+      windows := FnOk.of Arith.SmallF.windows_verified sse2_bits.windows }
   features := []
   level := .sse
-  sides := sse2_sides
+  sides := sse2_bits.sides (by decide +kernel)
 
 end VG.Proof.MlDsa.X86_64

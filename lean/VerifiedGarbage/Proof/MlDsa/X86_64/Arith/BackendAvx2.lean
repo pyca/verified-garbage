@@ -270,9 +270,9 @@ open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 schedOf)
 open VG.Impl.MlDsa.X86_64.Sample.Regs (masksRegs masksRegs5)
 open VG.Impl.MlDsa.X86_64.Sample.Wide (masksWide)
 
-/-- What the cleanup of signing needs of the functions that sample its masks. -/
-theorem lanes_side (ℓ : Nat) :
-    X86_64.Scrub.calleeSide (aheadAvx2 ℓ) Impl.Scrub.X86_64.VecLevel.avx.level 24 = true := by
+/-- What the callers of the functions that sample signing's masks need of their instructions. -/
+theorem lanes_bits (ℓ : Nat) :
+    fnB 2 Impl.Scrub.X86_64.VecLevel.avx.level (aheadAvx2 ℓ) = true := by
   unfold aheadAvx2 schedOf
   split
   · lit_decide
@@ -280,104 +280,87 @@ theorem lanes_side (ℓ : Nat) :
 
 /-- `aheadFn ℓ`. -/
 theorem lanes_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf false ℓ) (aheadAvx2 ℓ) := by
+  refine FnOk.of ?_ (lanes_bits ℓ)
   unfold Sample.Lanes.aheadKOf aheadAvx2 schedOf
   split
-  · exact FnOk.of (Sample.Lanes.Verified.off Sample.Lanes.verified4) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact Sample.Lanes.Verified.off Sample.Lanes.verified4
   split
-  · exact FnOk.of (Sample.Lanes.Verified.off Sample.Lanes.verified5) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-  · exact FnOk.of (Sample.Lanes.Verified.off Sample.Lanes.verified7) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact Sample.Lanes.Verified.off Sample.Lanes.verified5
+  · exact Sample.Lanes.Verified.off Sample.Lanes.verified7
 
 /-- The AVX2 code. -/
-theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
-    fun ℓ c h => by
-      cases h
-      exact lanes_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+theorem avx2_bits : BackendBits .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.level :=
+  .of (by lit_decide) (by lit_decide) fun ℓ c h => by
+    cases h
+    exact lanes_bits ℓ
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
   ok :=
-    { ntt := FnOk.of Arith.Shoup.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      nttFrom := FnOk.of Arith.Shoup.from_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      invNtt := FnOk.of Arith.Shoup.inv_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      sub := FnOk.of Arith.subY_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      highPack := FnOk.of (Round.W1.high_verified true) (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      lowBits := FnOk.of Round.lowBitsY_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      normLt := FnOk.of Round.normLtY_verified (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      hintT0 := FnOk.of (Arith.T0.verified .avx2) (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      useHintPack := FnOk.of (Round.W1.hint_verified true) (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)
-      rej8 :=
-        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.rej8) (by lit_decide)
-        ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
-          by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
-      expandMask4 :=
-        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask4) (by lit_decide)
-        ⟨Mask4.expandMask4Avx2_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2,
-          by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
-      streams := ⟨true, FnOk.of (Streams.streams_verified (fast := false)) (by lit_decide) (by lit_decide) (by lit_decide)
-        (by lit_decide)⟩
+    { ntt := FnOk.of Arith.Shoup.ntt_verified avx2_bits.ntt
+      nttFrom := FnOk.of Arith.Shoup.from_verified avx2_bits.nttFrom
+      invNtt := FnOk.of Arith.Shoup.inv_verified avx2_bits.invNtt
+      sub := FnOk.of Arith.subY_verified avx2_bits.sub
+      highPack := FnOk.of (Round.W1.high_verified true) avx2_bits.highPack
+      lowBits := FnOk.of Round.lowBitsY_verified avx2_bits.lowBits
+      normLt := FnOk.of Round.normLtY_verified avx2_bits.normLt
+      hintT0 := FnOk.of (Arith.T0.verified .avx2) avx2_bits.hintT0
+      useHintPack := FnOk.of (Round.W1.hint_verified true) avx2_bits.useHintPack
+      rej8 := .of Rej8.rej8_verified (fun _ _ _ => Rej8.rej8_ret) avx2_bits.rej8
+      expandMask4 := .of (Mask4.expandMask4Avx2_verified Pack.UnpackY.unpackerOk (by lit_decide)) avx2_bits.expandMask4
+      streams := ⟨true, FnOk.of (Streams.streams_verified (fast := false)) avx2_bits.streams⟩
       dot := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of Arith.YDot.sum_verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-        · exact FnOk.of Arith.YDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-        · exact FnOk.of Arith.YDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+        · exact FnOk.of Arith.YDot.sum_verified4 avx2_bits.dot4
+        · exact FnOk.of Arith.YDot.sum_verified5 avx2_bits.dot5
+        · exact FnOk.of Arith.YDot.sum_verified7 avx2_bits.dot7
       dotV := fun c hc => by
         rcases hc with rfl | rfl | rfl
-        · exact FnOk.of Arith.YDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-        · exact FnOk.of Arith.YDot.sum_verified6 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-        · exact FnOk.of Arith.YDot.sum_verified8 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      addWin := FnOk.of (Arith.AddWindows.verified true) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      bitUnpack := FnOk.of Pack.UnpackY.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      unpackT1 := FnOk.of Pack.UnpackY.t1_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      rowPack := FnOk.of (Round.RowPack.row_verified true) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      bitPack := FnOk.of Pack.PackY.bp_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      rejBounded := .of_bits Sample.RejBoundedY.verified Sample.RejBoundedY.verified_ret (by lit_decide)
-      expandMask8 :=
-        have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask8) (by lit_decide)
-        ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
+        · exact FnOk.of Arith.YDot.sum_verified5 avx2_bits.dot5
+        · exact FnOk.of Arith.YDot.sum_verified6 avx2_bits.dot6
+        · exact FnOk.of Arith.YDot.sum_verified8 avx2_bits.dot8
+      addWin := FnOk.of (Arith.AddWindows.verified true) avx2_bits.addWin
+      bitUnpack := FnOk.of Pack.UnpackY.verified avx2_bits.bitUnpack
+      unpackT1 := FnOk.of Pack.UnpackY.t1_verified avx2_bits.unpackT1
+      rowPack := FnOk.of (Round.RowPack.row_verified true) avx2_bits.rowPack
+      bitPack := FnOk.of Pack.PackY.bp_verified avx2_bits.bitPack
+      rejBounded := .of Sample.RejBoundedY.verified Sample.RejBoundedY.verified_ret avx2_bits.rejBounded
+      expandMask8 := .of (Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide)) avx2_bits.expandMask8
       ahead := fun ℓ c h => by
         cases h
         exact lanes_ok ℓ
-      rej7 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
-      rej3 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
-      smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableY_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
-        (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide)
-      windows := FnOk.of Arith.SmallF.windows_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) }
+      rej7 := .of avx2_bits.rej7
+      rej3 := .of avx2_bits.rej3
+      smallTable := fun η hη => by
+        rcases hη with rfl | rfl
+        exacts [FnOk.of (Arith.SmallF.smallTableY_verified (.inl rfl)) avx2_bits.smallTable2, FnOk.of (Arith.SmallF.smallTableY_verified (.inr rfl)) avx2_bits.smallTable4]
+      windows := FnOk.of Arith.SmallF.windows_verified avx2_bits.windows }
   features := ["avx", "avx2"]
   level := .avx
-  sides := avx2_sides
+  sides := avx2_bits.sides (by decide +kernel)
 
 /-- `aheadFn ℓ` with AVX-512: four states kept in registers for ML-DSA-44 and, after one permutation of eight, for ML-DSA-65, and eight
 and the sponge for ML-DSA-87. -/
 def aheadZ (ℓ : Nat) : Prog isa :=
   if ℓ = 4 then masksRegs else if ℓ = 5 then masksRegs5 else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
 
-theorem aheadZ_side (ℓ : Nat) : X86_64.Scrub.calleeSide (aheadZ ℓ) Impl.Scrub.X86_64.VecLevel.evex.level 24 = true := by
+theorem aheadZ_bits (ℓ : Nat) : fnB 2 Impl.Scrub.X86_64.VecLevel.evex.level (aheadZ ℓ) = true := by
   unfold aheadZ schedOf
   split
   · lit_decide
   split <;> lit_decide
 
 theorem aheadZ_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf (true && ℓ == 5) ℓ) (aheadZ ℓ) := by
+  refine FnOk.of ?_ (aheadZ_bits ℓ)
   unfold Sample.Lanes.aheadKOf aheadZ schedOf
   split
   · rw [beq_eq_false_iff_ne.mpr (by omega_arith : ℓ ≠ 5), Bool.and_false]
-    exact FnOk.of (Sample.Lanes.Verified.off Sample.Regs.verified) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    exact Sample.Lanes.Verified.off Sample.Regs.verified
   split
   · rw [beq_iff_eq.mpr (by with_reducible assumption : ℓ = 5), Bool.and_true]
-    exact FnOk.of Sample.Regs.verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    exact Sample.Regs.verified5
   · rw [beq_eq_false_iff_ne.mpr (by with_reducible assumption : ℓ ≠ 5), Bool.and_false]
-    exact FnOk.of (Sample.Lanes.Verified.off (Sample.Wide.verified (m := 7) Variants.Keccak.X86_64.Avx512.permutation (.inr rfl) (by decide) (by lit_decide)))
-      (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    exact Sample.Lanes.Verified.off (Sample.Wide.verified (m := 7) Variants.Keccak.X86_64.Avx512.permutation (.inr rfl) (by decide) (by lit_decide))
 
 /-- The AVX-512 code's backend. -/
 abbrev avx512Backend : Backend := { Backend.avx2Combined with
@@ -410,12 +393,10 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     sfx := "_avx512"
     nsfx := "_avx512" }
 
-theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide,
-    fun ℓ c h => by
-      cases h
-      exact aheadZ_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel⟩
+theorem avx512_bits : BackendBits avx512Backend Impl.Scrub.X86_64.VecLevel.evex.level :=
+  .of (by lit_decide) (by lit_decide) fun ℓ c h => by
+    cases h
+    exact aheadZ_bits ℓ
 
 /-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing
@@ -423,60 +404,59 @@ samples every mask with `ahead`, and so calls neither `expandMask4` nor `expandM
 def ArithImpl.avx512 : ArithImpl where
   code := avx512Backend
   ok := { ArithImpl.avx2.ok with
-    ntt := FnOk.of Arith.Avx512.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    nttFrom := FnOk.of Arith.Avx512.from_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    invNtt := FnOk.of Arith.Avx512.inv_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    rej8 :=
-      have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)
-      ⟨Rej8.rej8_verified, h.1, h.2, by lit_decide,
-        by lit_decide, Code.all_of_spTest (by lit_decide), fun _ _ _ => Rej8.rej8_ret⟩
-    streams := ⟨true, FnOk.of (Streams.streams_verified (fast := true)) (by lit_decide) (by lit_decide) (by lit_decide)
-      (by lit_decide)⟩
+    ntt := FnOk.of Arith.Avx512.ntt_verified avx512_bits.ntt
+    nttFrom := FnOk.of Arith.Avx512.from_verified avx512_bits.nttFrom
+    invNtt := FnOk.of Arith.Avx512.inv_verified avx512_bits.invNtt
+    rej8 := .of Rej8.rej8_verified (fun _ _ _ => Rej8.rej8_ret) avx512_bits.rej8
+    streams := ⟨true, FnOk.of (Streams.streams_verified (fast := true)) avx512_bits.streams⟩
     dot := fun c hc => by
       rcases hc with rfl | rfl | rfl
-      · exact FnOk.of Arith.ZDot.sum_verified4 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      · exact FnOk.of Arith.ZDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      · exact FnOk.of Arith.ZDot.sum_verified7 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      · exact FnOk.of Arith.ZDot.sum_verified4 avx512_bits.dot4
+      · exact FnOk.of Arith.ZDot.sum_verified5 avx512_bits.dot5
+      · exact FnOk.of Arith.ZDot.sum_verified7 avx512_bits.dot7
     dotV := fun c hc => by
       rcases hc with rfl | rfl | rfl
-      · exact FnOk.of Arith.ZDot.sum_verified5 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      · exact FnOk.of Arith.ZDot.sum_verified6 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      · exact FnOk.of Arith.ZDot.sum_verified8 (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    sub := FnOk.of Round.Avx512.sub_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    highPack := FnOk.of Round.W1.highZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    lowBits := FnOk.of Round.Avx512.lowBits_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    normLt := FnOk.of Round.Avx512.normLt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    hintT0 := FnOk.of (Arith.T0.verified .avx512) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    useHintPack := FnOk.of Round.W1.hintZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    unpackT1 := FnOk.of UnpackZ.t1_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-    smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableH_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
-      (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide)
-    windows := FnOk.of Arith.WindowsZ.windows_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+      · exact FnOk.of Arith.ZDot.sum_verified5 avx512_bits.dot5
+      · exact FnOk.of Arith.ZDot.sum_verified6 avx512_bits.dot6
+      · exact FnOk.of Arith.ZDot.sum_verified8 avx512_bits.dot8
+    sub := FnOk.of Round.Avx512.sub_verified avx512_bits.sub
+    highPack := FnOk.of Round.W1.highZ_verified avx512_bits.highPack
+    lowBits := FnOk.of Round.Avx512.lowBits_verified avx512_bits.lowBits
+    normLt := FnOk.of Round.Avx512.normLt_verified avx512_bits.normLt
+    hintT0 := FnOk.of (Arith.T0.verified .avx512) avx512_bits.hintT0
+    useHintPack := FnOk.of Round.W1.hintZ_verified avx512_bits.useHintPack
+    bitUnpack := FnOk.of UnpackZ.verified avx512_bits.bitUnpack
+    unpackT1 := FnOk.of UnpackZ.t1_verified avx512_bits.unpackT1
+    addWin := FnOk.of Arith.WindowsZ.verified avx512_bits.addWin
+    smallTable := fun η hη => by
+        rcases hη with rfl | rfl
+        exacts [FnOk.of (Arith.SmallF.smallTableH_verified (.inl rfl)) avx512_bits.smallTable2, FnOk.of (Arith.SmallF.smallTableH_verified (.inr rfl)) avx512_bits.smallTable4]
+    windows := FnOk.of Arith.WindowsZ.windows_verified avx512_bits.windows
     ahead := fun ℓ c h => by
       cases h
       exact aheadZ_ok ℓ
-    rej7 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
-    rej3 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide)) }
+    rej7 := .of avx512_bits.rej7
+    rej3 := .of avx512_bits.rej3 }
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
-  sides := avx512_sides
+  sides := avx512_bits.sides (by decide +kernel)
 
 /-- The AVX-512 code's backend with the secrets' sampler that compresses with AVX512_VBMI2. -/
 abbrev vbmi2Backend : Backend := { avx512Backend with
     rejBounded := Impl.MlDsa.X86_64.Sample.rejBoundedVbmi2
     bsfx := "_vbmi2" }
 
+theorem vbmi2_bits : fnB 2 Impl.Scrub.X86_64.VecLevel.evex.level vbmi2Backend.rejBounded = true := by lit_decide
+
 /-- `ArithImpl.avx512` with that sampler, which only key generation calls: its other functions, and their names,
 are those of `avx512`. -/
 def ArithImpl.vbmi2 : ArithImpl where
   code := vbmi2Backend
   ok := { ArithImpl.avx512.ok with
-    rejBounded := .of_bits Sample.RejBoundedZ.verified Sample.RejBoundedZ.verified_ret (by lit_decide) }
+    rejBounded := .of Sample.RejBoundedZ.verified Sample.RejBoundedZ.verified_ret vbmi2_bits }
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw", "avx512vbmi2", "popcnt"]
   level := .evex
-  sides := { avx512_sides with rejBounded := by lit_decide }
+  sides := { avx512_bits.sides (by decide +kernel) with rejBounded := fnB_side vbmi2_bits }
   keyGenSfx := "_vbmi2"
 
 end VG.Proof.MlDsa.X86_64
