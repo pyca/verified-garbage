@@ -805,11 +805,13 @@ theorem public_postOut : VG.Arm.Scrub.PostOut publicContract 0 := by
       · first | exact (Scrub.bytesAt_of hb.2.2.2.1 (Scrub.len_le len)).symm | exact (Scrub.bytesAt_of hb.2.2.2.2.1 (Scrub.len_le len)).symm
       · first | exact (Scrub.bytesAt_of hb.2.2.2.2 (Nat.le_refl 16)).symm | exact (Scrub.bytesAt_of hb.2.2.2.2.2 (Nat.le_refl 16)).symm
 
-open VG.Arm.Scrub in
+open VG.Arm.Scrub VG.Arm.Rec in
+/-- `vg_aes_gcm_seal_contiguous`, in its frame record. -/
 theorem scrubbed [VG.Proof.Gcm.Arm.GhashLaw] :
-    VerifiedScrubbed target (VG.Impl.Scrub.Arm.scrubAll 0 2608 sealContiguous) publicContract 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.sealContiguousApi)
+    VerifiedScrubbed target (VG.Impl.Frame.Arm.framed 6 (VG.Impl.Scrub.Arm.scrubAll 0 2608 sealContiguous))
+      (Spec.Gcm.sealContiguousContract Arm.abi (2608 + 32)) 0 :=
+  framedAll (api := Spec.Gcm.sealContiguousApi)
     { code := sealContiguous, verified := public_verified }
-    public_postOut (scrubSideF_of codeOk Scrub.frameOk_2608 _)
+    public_postOut (scrubSideF_of codeOk Scrub.frameOk_2608 _) (AesGcm.sealContiguous_local Arm.abi)
 
 end VG.Proof.AesGcm.Arm.Contiguous.Caller

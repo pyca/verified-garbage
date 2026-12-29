@@ -49,10 +49,10 @@ def streamVerify : Prog isa := framed 6 (scrubAll 32 2608 (Impl.StackScratch.Arm
 def «open» : Prog isa := framed 6 (scrubAll 32 2608 (Impl.StackScratch.Arm.withStackScratch 2592 6 Impl.AesGcm.Arm.«open»))
 
 /-- Seal a contiguous source into an identical or disjoint destination. -/
-def sealContiguous : Prog isa := scrubAll 0 2608 Contiguous.sealContiguous
+def sealContiguous : Prog isa := framed 6 (scrubAll 0 2608 Contiguous.sealContiguous)
 
 /-- Direct encryption from the gather descriptors, with its caller-visible cleanup. -/
-def sealGather : Prog isa := scrubAll 0 2640 DirectGather.sealGather
+def sealGather : Prog isa := framed 7 (scrubAll 0 2640 DirectGather.sealGather)
 
 /-- `vg_aes_gcm_open_to`. -/
 def openTo : Prog isa := framed 8 (scrubAll 32 2624 (Impl.StackScratch.Arm.withStackScratch 2608 8 Impl.AesGcm.Arm.openTo))
