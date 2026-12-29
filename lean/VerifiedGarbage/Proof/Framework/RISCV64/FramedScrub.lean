@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Framed
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 public meta import VerifiedGarbage.Proof.Framework.Registration
+public meta import VerifiedGarbage.Proof.Framework.SatCands
 public meta import Lean.Elab.Tactic.Basic
 public meta import Lean.Elab.Tactic.ElabTerm
 
@@ -32,9 +33,8 @@ syntax (name := satUnfold) "sat_unfold" : tactic
 `sat_constsOf`: `frame_sat [0, 0, 0, 16]` with the integer arguments of
 `satRegsOf`, in the order of the registers, zeros after the last given.
 Without them, it tries those that preconditions fix (none; or one of them a
-key length, a number of rounds or a count), each a few hundredths of a second:
-give those that are not zero. After them come, each optional, `tables` and a proof of
-`tablesOk` of the contract's tables, which otherwise the kernel evaluates,
+key length, a number of rounds or a count). After them come, each optional,
+`tables` and a proof of `tablesOk` of the contract's tables, which otherwise the kernel evaluates,
 counting their words (seconds for a large table: `tablesOk_one`), and `using`
 and the proof of the precondition. -/
 syntax (name := frameSat) "frame_sat" ("[" num,* "]")? (&"tables" term:max)? ("using" term)? : tactic
@@ -92,11 +92,6 @@ elab_rules : tactic
     let k' ← VG.RegistrationTactics.toSigContract k
     setGoals [← g.replaceTargetDefEq (ty.replace fun e => if e == k then some k' else none)]
 
-/-- The candidates for `satRegsOf`'s integers: none, or one of them set. -/
-def satCands : List (List Nat) :=
-  [] :: (List.range 8).flatMap fun p =>
-    [16, 10, 18, 12, 1, 32, 14, 24, 64].map fun v => List.replicate p 0 ++ [v]
-
 elab_rules : tactic
   | `(tactic| frame_sat $[[$ns,*]]? $[tables $ht]? $[using $hp]?) => do
     evalTactic (← `(tactic| sat_unfold))
@@ -115,7 +110,7 @@ elab_rules : tactic
               (by decide +kernel) (by decide +kernel) (by decide +kernel)))
     if let some ns := ns then return ← run (← `(term| [$ns,*]))
     let mut errs : Array MessageData := #[]
-    for c in satCands do
+    for c in ← VG.SatCands.candidates (← instantiateMVars (← getMainTarget)) do
       let st ← saveState
       try
         Term.withoutErrToSorry
@@ -123,7 +118,7 @@ elab_rules : tactic
         if (← getUnsolvedGoals).isEmpty then return
         st.restore
       catch e =>
-        if c == [] then errs := errs.push m!"{c}: {e.toMessageData}"
+        if errs.isEmpty then errs := errs.push m!"{c}: {e.toMessageData}"
         st.restore
     throwError "frame_sat: no candidate satisfies the precondition {errs}"
 
