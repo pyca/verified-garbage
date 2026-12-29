@@ -7,40 +7,40 @@
 vg_ed25519_comb:
 	stp x29, x30, [sp, #-16]!
 	add x29, sp, #0
-	movz x4, #10790, lsl #0
-	movk x4, #3906, lsl #16
-	movk x4, #64995, lsl #32
-	movk x4, #27792, lsl #48
-	movz x5, #58777, lsl #0
-	movk x5, #64735, lsl #16
-	movk x5, #9206, lsl #32
-	movk x5, #38544, lsl #48
-	movz x6, #42603, lsl #0
-	movk x6, #27822, lsl #16
-	movk x6, #53266, lsl #32
-	movk x6, #41502, lsl #48
-	movz x7, #63758, lsl #0
-	movk x7, #48933, lsl #16
-	movk x7, #34234, lsl #32
-	movk x7, #25346, lsl #48
+	movz x4, #40230, lsl #0
+	movk x4, #35392, lsl #16
+	movk x4, #35050, lsl #32
+	movk x4, #36456, lsl #48
+	movz x5, #52138, lsl #0
+	movk x5, #41636, lsl #16
+	movk x5, #39791, lsl #32
+	movk x5, #18177, lsl #48
+	movz x6, #36511, lsl #0
+	movk x6, #38684, lsl #16
+	movk x6, #4248, lsl #32
+	movk x6, #64669, lsl #48
+	movz x7, #55668, lsl #0
+	movk x7, #12077, lsl #16
+	movk x7, #26175, lsl #32
+	movk x7, #18838, lsl #48
 	stp x4, x5, [x0, #64]
 	stp x6, x7, [x0, #80]
-	movz x4, #50432, lsl #0
-	movk x4, #25377, lsl #16
-	movk x4, #41034, lsl #32
-	movk x4, #51259, lsl #48
-	movz x5, #8128, lsl #0
-	movk x5, #63687, lsl #16
-	movk x5, #27471, lsl #32
-	movk x5, #40243, lsl #48
-	movz x6, #58610, lsl #0
-	movk x6, #56981, lsl #16
-	movk x6, #12529, lsl #32
-	movk x6, #54877, lsl #48
-	movz x7, #57671, lsl #0
-	movk x7, #36260, lsl #16
-	movk x7, #54404, lsl #32
-	movk x7, #26558, lsl #48
+	movz x4, #60794, lsl #0
+	movk x4, #2591, lsl #16
+	movk x4, #10565, lsl #32
+	movk x4, #57259, lsl #48
+	movz x5, #11707, lsl #0
+	movk x5, #2026, lsl #16
+	movk x5, #41784, lsl #32
+	movk x5, #59263, lsl #48
+	movz x6, #13992, lsl #0
+	movk x6, #1167, lsl #16
+	movk x6, #64320, lsl #32
+	movk x6, #18267, lsl #48
+	movz x7, #16166, lsl #0
+	movk x7, #29248, lsl #16
+	movk x7, #49466, lsl #32
+	movk x7, #11204, lsl #48
 	stp x4, x5, [x0, #96]
 	stp x6, x7, [x0, #112]
 	movz x4, #1, lsl #0
@@ -49,128 +49,22 @@ vg_ed25519_comb:
 	movz x7, #0, lsl #48
 	stp x4, x5, [x0, #128]
 	stp x6, x7, [x0, #144]
-	movz x4, #15297, lsl #0
-	movk x4, #4070, lsl #16
-	movk x4, #15639, lsl #32
-	movk x4, #27017, lsl #48
-	movz x5, #39793, lsl #0
-	movk x5, #3986, lsl #16
-	movk x5, #44046, lsl #32
-	movk x5, #1434, lsl #48
-	movz x6, #57996, lsl #0
-	movk x6, #1876, lsl #16
-	movk x6, #39643, lsl #32
-	movk x6, #14015, lsl #48
-	movz x7, #26073, lsl #0
-	movk x7, #12337, lsl #16
-	movk x7, #46295, lsl #32
-	movk x7, #17286, lsl #48
-	stp x4, x5, [x0, #160]
-	stp x6, x7, [x0, #176]
-	movz x4, #4722, lsl #0
-	movk x4, #52810, lsl #16
-	movk x4, #26269, lsl #32
-	movk x4, #26512, lsl #48
-	movz x5, #54097, lsl #0
-	movk x5, #3691, lsl #16
-	movk x5, #38636, lsl #32
-	movk x5, #63397, lsl #48
-	movz x6, #5995, lsl #0
-	movk x6, #973, lsl #16
-	movk x6, #15919, lsl #32
-	movk x6, #40453, lsl #48
-	movz x7, #60574, lsl #0
-	movk x7, #27548, lsl #16
-	movk x7, #60882, lsl #32
-	movk x7, #11706, lsl #48
-	stp x4, x5, [x0, #192]
-	stp x6, x7, [x0, #208]
-	movz x4, #62161, lsl #0
-	movk x4, #26908, lsl #16
-	movk x4, #62764, lsl #32
-	movk x4, #60033, lsl #48
-	movz x5, #1956, lsl #0
-	movk x5, #34558, lsl #16
-	movk x5, #16252, lsl #32
-	movk x5, #1547, lsl #48
-	movz x6, #3188, lsl #0
-	movk x6, #33927, lsl #16
-	movk x6, #31420, lsl #32
-	movk x6, #42601, lsl #48
-	movz x7, #3145, lsl #0
-	movk x7, #36947, lsl #16
-	movk x7, #13022, lsl #32
-	movk x7, #14914, lsl #48
-	stp x4, x5, [x0, #224]
-	stp x6, x7, [x0, #240]
-	movz x4, #1, lsl #0
-	movz x5, #0, lsl #48
-	movz x6, #0, lsl #48
-	movz x7, #0, lsl #48
-	stp x4, x5, [x0, #256]
-	stp x6, x7, [x0, #272]
-	movz x4, #46578, lsl #0
-	movk x4, #57743, lsl #16
-	movk x4, #10386, lsl #32
-	movk x4, #46453, lsl #48
-	movz x5, #47556, lsl #0
-	movk x5, #17204, lsl #16
-	movk x5, #50293, lsl #32
-	movk x5, #31994, lsl #48
-	movz x6, #50261, lsl #0
-	movk x6, #16575, lsl #16
-	movk x6, #59961, lsl #32
-	movk x6, #12614, lsl #48
-	movz x7, #5139, lsl #0
-	movk x7, #31034, lsl #16
-	movk x7, #45818, lsl #32
-	movk x7, #21492, lsl #48
-	stp x4, x5, [x0, #288]
-	stp x6, x7, [x0, #304]
-	ldrb w2, [x0, #831]
-	lsr x2, x2, #3
-	ldp x4, x5, [x0, #64]
-	ldp x6, x7, [x0, #80]
-	ldp x12, x13, [x0, #192]
-	ldp x14, x15, [x0, #208]
-	tst x2, x2
-	csel x4, x12, x4, ne
-	csel x5, x13, x5, ne
-	csel x6, x14, x6, ne
-	csel x7, x15, x7, ne
-	stp x4, x5, [x0, #64]
-	stp x6, x7, [x0, #80]
-	ldp x4, x5, [x0, #96]
-	ldp x6, x7, [x0, #112]
-	ldp x12, x13, [x0, #224]
-	ldp x14, x15, [x0, #240]
-	tst x2, x2
-	csel x4, x12, x4, ne
-	csel x5, x13, x5, ne
-	csel x6, x14, x6, ne
-	csel x7, x15, x7, ne
-	stp x4, x5, [x0, #96]
-	stp x6, x7, [x0, #112]
-	ldp x4, x5, [x0, #128]
-	ldp x6, x7, [x0, #144]
-	ldp x12, x13, [x0, #256]
-	ldp x14, x15, [x0, #272]
-	tst x2, x2
-	csel x4, x12, x4, ne
-	csel x5, x13, x5, ne
-	csel x6, x14, x6, ne
-	csel x7, x15, x7, ne
-	stp x4, x5, [x0, #128]
-	stp x6, x7, [x0, #144]
-	ldp x4, x5, [x0, #160]
-	ldp x6, x7, [x0, #176]
-	ldp x12, x13, [x0, #288]
-	ldp x14, x15, [x0, #304]
-	tst x2, x2
-	csel x4, x12, x4, ne
-	csel x5, x13, x5, ne
-	csel x6, x14, x6, ne
-	csel x7, x15, x7, ne
+	movz x4, #30244, lsl #0
+	movk x4, #46776, lsl #16
+	movk x4, #64442, lsl #32
+	movk x4, #4912, lsl #48
+	movz x5, #8756, lsl #0
+	movk x5, #32932, lsl #16
+	movk x5, #36798, lsl #32
+	movk x5, #45598, lsl #48
+	movz x6, #2587, lsl #0
+	movk x6, #35545, lsl #16
+	movk x6, #2947, lsl #32
+	movk x6, #62131, lsl #48
+	movz x7, #14632, lsl #0
+	movk x7, #9107, lsl #16
+	movk x7, #18964, lsl #32
+	movk x7, #10002, lsl #48
 	stp x4, x5, [x0, #160]
 	stp x6, x7, [x0, #176]
 	movz w11, #1, lsl #0
@@ -196,18 +90,9 @@ vg_ed25519_comb:
 	sub x8, x2, #64
 	cbnz x8, 20b
 	movz w10, #0, lsl #0
-	adrp x1, {VG_ED25519_COMB}
-	add x1, x1, {VG_ED25519_COMB}
-	movz w19, #5, lsl #0
+	str w10, [x0, #800]
+	movz w19, #3, lsl #0
 21:
-	dup v1.2d, x30
-	bl {vg_ed25519_comb_step}
-	umov x30, v1.d[0]
-	add x19, x19, #10
-	sub x8, x19, #255
-	cbnz x8, 21b
-	movz w19, #5, lsl #0
-22:
 	movz w10, #0, lsl #0
 	ldp x12, x13, [x0, #64]
 	ldp x14, x15, [x0, #80]
@@ -1031,19 +916,20 @@ vg_ed25519_comb:
 	adc x7, x7, x10
 	stp x4, x5, [x0, #160]
 	stp x6, x7, [x0, #176]
-	sub x19, x19, #1
-	cbnz x19, 22b
 	movz w10, #0, lsl #0
 	adrp x1, {VG_ED25519_COMB}
 	add x1, x1, {VG_ED25519_COMB}
-	movz w19, #0, lsl #0
-23:
+22:
 	dup v1.2d, x30
 	bl {vg_ed25519_comb_step}
 	umov x30, v1.d[0]
-	add x19, x19, #10
+	add x19, x19, #20
 	sub x8, x19, #260
-	cbnz x8, 23b
+	lsr x8, x8, #63
+	cbnz x8, 22b
+	sub x8, x19, #260
+	sub x19, x19, #261
+	cbnz x8, 21b
 	ldp x29, x30, [sp], #16
 	ret
 	.p2align 6

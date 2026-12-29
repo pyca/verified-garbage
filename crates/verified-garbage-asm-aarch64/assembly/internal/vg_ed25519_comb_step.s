@@ -6,14 +6,14 @@
 
 vg_ed25519_comb_step:
 	add x8, x0, x19
-	ldrb w9, [x8, #548]
-	ldrb w2, [x8, #547]
+	ldrb w9, [x8, #560]
+	ldrb w2, [x8, #556]
 	add x9, x9, x9
 	add x9, x9, x2
-	ldrb w2, [x8, #546]
+	ldrb w2, [x8, #552]
 	add x9, x9, x9
 	add x9, x9, x2
-	ldrb w2, [x8, #545]
+	ldrb w2, [x8, #548]
 	add x9, x9, x9
 	add x9, x9, x2
 	ldrb w2, [x8, #544]
@@ -24,7 +24,7 @@ vg_ed25519_comb_step:
 	lsr x9, x8, #63
 	sub x9, x10, x9
 	eor x8, x8, x9
-	sub x8, x8, x9
+	add x8, x8, #1
 	movz w4, #1, lsl #0
 	movz w5, #0, lsl #0
 	movz w6, #0, lsl #0
