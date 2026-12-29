@@ -58,7 +58,7 @@ jobs:
             ahead|identical) ;;
             *) echo "::error::$HEAD_SHA is not a commit of main ($status)"; exit 1 ;;
           esac
-      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           ref: ${{ inputs.sha }}

@@ -80,7 +80,7 @@ jobs:
       matrix: ${{ steps.arches.outputs.matrix }}
       base: ${{ steps.arches.outputs.base }}
     steps:
-      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           # Not the proofs, nor the verified functions' text (`assembly/`),
@@ -168,7 +168,7 @@ jobs:
             echo "::error::This runner's CPU (CPU part ${part:-unknown}) has no AArch32, so it cannot run the 32-bit Arm benchmarks; dispatch the run again for another runner."
             exit 1
           fi
-      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           path: head
@@ -185,7 +185,7 @@ jobs:
             /crates/verified-garbage-asm-*/Cargo.toml
             /crates/verified-garbage-asm-${{ matrix.asm }}/
             !/crates/verified-garbage-asm-*/assembly/
-      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         if: ${{ needs.arches.outputs.base }}
         with:
@@ -351,7 +351,7 @@ jobs:
           test "$ARCH" = riscv64
       - name: Check out Wycheproof for test comparison
         if: ${{ inputs.test_filter }}
-        uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+        uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           repository: C2SP/wycheproof
@@ -445,7 +445,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: pyca/actions/checkout@00bafa22764ff255801193415559f5edda3a2d0c # main
+      - uses: pyca/actions/checkout@main
         timeout-minutes: 5
         with:
           sparse-checkout-cone-mode: false
