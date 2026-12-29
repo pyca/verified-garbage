@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.EraseChecks
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Spec.Ecdsa.Verify.P224
@@ -208,14 +209,14 @@ theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false jointVerifyP224S)
     (Spec.Ecdsa.P224.inst.verifyHashContract (X86_64.abi.withConsts p224v.combConsts) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p224_len (by decide) (jointVerify_verified hL hT hI)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Code.spSafe_of_checks jointVerifyP224_checks.2) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_spec24 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hT hI in
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false Impl.Ecdsa.Verify.X86_64.jointVerifyP224S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks jointVerifyP224_checks.2)
 
 /-- `vg_ecdsa_p224_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

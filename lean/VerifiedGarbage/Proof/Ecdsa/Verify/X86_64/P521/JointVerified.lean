@@ -1,5 +1,6 @@
 module
 
+import VerifiedGarbage.Proof.Ecdsa.Verify.X86_64.EraseChecks
 import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
@@ -285,11 +286,11 @@ theorem verifyHash_verified : Verified X86_64.target
     (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 120
       Spec.Ecdsa.P521.wideScratchWords) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified hL hT hI)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
+    (Code.spSafe_of_checks jointVerifyP521_checks.2) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
 
 omit hL hT hI in
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks jointVerifyP521_checks.2)
 
 /-- `vg_ecdsa_p521_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

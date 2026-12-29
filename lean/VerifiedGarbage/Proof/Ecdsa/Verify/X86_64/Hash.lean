@@ -1169,6 +1169,11 @@ theorem hashed_spSafe {wide : Bool} {core : Prog isa} (h : core.all (fun i => !i
   rw [convert_spSafe, h]
   rfl
 
+/-- `verifyHash` writes `rsp` only as a frame does if the verification does not write it. -/
+theorem verifyHash_codeSp_of {wide : Bool} {core : Prog isa} (h : core.all (fun i => !isa.writesSp i) = true) :
+    (verifyHash I.curve.len wide core).all (fun i => !isa.writesSp i) = true :=
+  withStackScratch_spSafe (by decide) (hashed_spSafe h)
+
 /-- `hashed` uses the verification's stack. -/
 theorem hashed_depth {wide : Bool} {core : Prog isa} :
     (hashed I.curve.len wide core).x86_64Depth = core.x86_64Depth := by

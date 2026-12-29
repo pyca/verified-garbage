@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.InstrBits
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
@@ -68,11 +69,15 @@ theorem mulQJP256x_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law 
     (Weierstrass.unitMod_pow_two (p256x_ok hI).p_odd _) hL (p256x_ok hI).am3 (fun _ => by kernel_rfl)) (by decide) (by decide) (by decide)
     (by decide) (by kernel_rfl)
 
+theorem exchangeP256Adx_checks : exchangeP256Adx.InlineOkB (bMx + bNs + bFp) = true := by lit_decide
+
 theorem ecdh_x86_adx (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) (s : State) (hs : ecdhX86_64.pre s) :
     ∃ t s', Exec isa exchangeP256Adx.inline s t s' ∧ abiPreserved s s' ∧ ecdhX86_64.post s s' :=
   ecdh_x86_of (p256x_ok hI) hL (mulQJP256x_ok hI hL hO hK) (mulQJ_w (p256x_ok hI))
-    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide) s hs
+    (fun _ h => { pre_of h with }) (fun _ _ => post_of) rfl (noSpFp_of_B rfl rfl exchangeP256Adx_checks)
+    (Code.inlineOk_of_B exchangeP256Adx_checks)
+    (Code.noMx_of_bits rfl (Code.allInstrs_of_inlineOkB exchangeP256Adx_checks)) (by lit_decide) s hs
 
 /-- `exchangeP256Adx` without its displacements, as a literal of shared blocks
 (`materialize_shared`): what its constant-time check analyses
@@ -94,16 +99,18 @@ theorem ecdh_ct_adx : ConstantTime isa ecdhX86_64.pre ecdhX86_64.pub exchangeP25
       · exact h0)
     rfl (by taint_decide)
 
+theorem exchangeP256AdxS_checks : exchangeP256AdxS.InlineOkNB 2 bSp = true := by lit_decide
+
 theorem ecdh_verified_adx (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
     Verified X86_64.target exchangeP256AdxS
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst X86_64.abi 16) :=
-  ecdhS_verified (by lit_decide) (by lit_decide : exchangeP256AdxS.InlineOkN 2 = true) (ecdh_x86_adx hL hI hO hK) ecdh_ct_adx
+  ecdhS_verified (Code.inlineOk_of_B exchangeP256Adx_checks) (Code.inlineOkN_of_B exchangeP256AdxS_checks) (ecdh_x86_adx hL hI hO hK) ecdh_ct_adx
 
 /-! ## Without secret residue -/
 
-theorem exchangeAdx_codeSp : exchangeP256AdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem exchangeAdx_codeSp : exchangeP256AdxS.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB exchangeP256AdxS_checks)
 
 /-- `vg_ecdh_p256_adx` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Adx`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

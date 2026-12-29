@@ -43,6 +43,7 @@ the whole function.
 @[expose] public section
 
 namespace VG.Impl.TripleDes.AArch64.Short
+materialize_code cfbDecrypt
 materialize_code cfb64Decrypt
 end VG.Impl.TripleDes.AArch64.Short
 

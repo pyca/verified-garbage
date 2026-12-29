@@ -766,8 +766,13 @@ theorem checkKeyU_flat : Rec.flat Impl.Rsa.Arm.CheckKey.codeU = true := by lit_d
 theorem crtValues_flat (um : Bool) : Rec.flat (Impl.Rsa.Arm.CrtValues.codeFor um) = true := by
   cases um <;> lit_decide
 
-theorem recoverPrimesDet_ok (um : Bool) : CodeOk (Impl.Rsa.Arm.RecoverDet.codeFor um) 56 := by
-  cases um <;> exact ⟨by lit_decide, by lit_decide⟩
+theorem recoverPrimesDet_checks :
+    CodeOk Impl.Rsa.Arm.RecoverDet.code 56 ∧ CodeOk Impl.Rsa.Arm.RecoverDet.codeU 56 := by lit_decide
+
+theorem recoverPrimesDet_ok (um : Bool) : CodeOk (Impl.Rsa.Arm.RecoverDet.codeFor um) 56 :=
+  match um with
+  | false => recoverPrimesDet_checks.1
+  | true => recoverPrimesDet_checks.2
 
 open VG.Arm.ScrubFill in
 theorem privatePrecomputeStub :

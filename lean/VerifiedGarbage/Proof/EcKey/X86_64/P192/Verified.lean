@@ -239,7 +239,9 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeyP192S.InlineOkN 3 = true := by lit_decide
+theorem pkS_checks : publicKeyP192S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeyP192S.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks
 
 theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeyP192S (Spec.EcKey.P192.inst.publicKeyContract X86_64.abi 24) :=
@@ -252,8 +254,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86
 
 
 
-theorem publicKey_codeSp : publicKeyP192S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : publicKeyP192S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_p192_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP192`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

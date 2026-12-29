@@ -220,7 +220,9 @@ theorem implies24 : verifyX86_64.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.
       Proof.Ecdsa.verifySig, Spec.P192.curve, Spec.Ecdsa.scratchWords, X86_64.abi,
       X86_64.argRegs, satState] [satState] using satState)
 
-theorem verifyS_inlineOk : verifyP192S.InlineOkN 3 = true := by lit_decide
+theorem verifyS_checks : verifyP192S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem verifyS_inlineOk : verifyP192S.InlineOkN 3 = true := Code.inlineOkN_of_B verifyS_checks
 
 theorem verify_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target verifyP192S (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst X86_64.abi 24) :=
@@ -283,7 +285,7 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierst
       (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false verifyP192S)
       (Spec.Ecdsa.P192.inst.verifyHashContract X86_64.abi 112) :=
   verifyHash_verified_nil24 Proof.Ecdsa.Verify.p192_len (by decide)
-    (verify_verified hL hI) (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (verify_verified hL hI) (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verifyS_checks)) (by lit_decide) (by taint_decide)
     ⟨_, Proof.Ecdsa.Verify.X86_64.Hash.hashSat_abi (st := 24) (by decide) (by decide) verify_pre24 (by decide)
       fun r hr => by
         simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -295,8 +297,8 @@ theorem verifyHash_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierst
 abbrev verifyHashCode : Prog X86_64.isa :=
   Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false verifyP192S
 
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192S).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false Impl.Ecdsa.Verify.X86_64.verifyP192S).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB verifyS_checks))
 
 /-- `vg_ecdsa_p192_verify` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHash`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/

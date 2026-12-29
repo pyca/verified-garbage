@@ -44,6 +44,8 @@ whole function.
 @[expose] public section
 
 namespace VG.Impl.TripleDes.AArch64.Short
+materialize_code ecbTableEncrypt := (ecb .encrypt : Prog VG.AArch64.isa)
+materialize_code ecbTableDecrypt := (ecb .decrypt : Prog VG.AArch64.isa)
 materialize_code ecbEncrypt
 materialize_code ecbDecrypt
 end VG.Impl.TripleDes.AArch64.Short
@@ -451,8 +453,8 @@ def EcbChecks (d : Direction) (c : Prog isa) : Prop :=
 instruction writes is evaluated once, for the checks of the registers the table block saves and
 of the others, and for both directions, whose code is mostly the same instructions. -/
 theorem ecb_checks : EcbChecks .encrypt ecbEncrypt ∧ EcbChecks .decrypt ecbDecrypt := by
-  unfold EcbChecks
-  refine ⟨⟨⟨?_, ?_⟩, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨⟨show Code.allInstrs _ Impl.TripleDes.AArch64.BitsliceNeon.encrypt = true from ?_, ?_⟩, ?_, ?_⟩,
+    ⟨show Code.allInstrs _ Impl.TripleDes.AArch64.BitsliceNeon.decrypt = true from ?_, ?_⟩, ?_, ?_⟩
   taint_decide_all
 
 theorem ecbEncrypt_correct (s : State) (hp : (contract .encrypt).pre s) :

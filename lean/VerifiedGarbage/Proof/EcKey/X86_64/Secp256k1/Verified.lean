@@ -239,7 +239,9 @@ theorem pk_patch (s b : State) (hv : Mem) (u : Nat → BitVec 64)
     (by rw [hwr]; simp) (by decide)
   simpa only [pkX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 
-theorem pkS_inlineOk : publicKeySecp256k1S.InlineOkN 3 = true := by lit_decide
+theorem pkS_checks : publicKeySecp256k1S.InlineOkNB 3 bSp = true := by lit_decide
+
+theorem pkS_inlineOk : publicKeySecp256k1S.InlineOkN 3 = true := Code.inlineOkN_of_B pkS_checks
 
 theorem pk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.X86_64.InvSounds) :
     Verified X86_64.target publicKeySecp256k1S (Spec.EcKey.Secp256k1.inst.publicKeyContract X86_64.abi 24) :=
@@ -252,8 +254,8 @@ theorem pk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstras
 
 
 
-theorem publicKey_codeSp : publicKeySecp256k1S.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem publicKey_codeSp : publicKeySecp256k1S.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Code.spSafe_of_bits rfl (Code.allInstrs_of_inlineOkNB pkS_checks)
 
 /-- `vg_ec_secp256k1_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeySecp256k1`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/

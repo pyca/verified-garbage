@@ -216,14 +216,14 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
     (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384vxc.combConsts) 128) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide)
     (jointVerify_verified_comb hL hI hII hO hK combCode_ifma)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Code.spSafe_of_checks combCode_ifma_checks.2) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_specC40 (by decide) fun r hr => by
       simp only [Comb.satStateC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hI hII hO hK in
-theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384IfmaS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks combCode_ifma_checks.2)
 
 /-- `vg_ecdsa_p384_verify_ifma` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
@@ -257,14 +257,14 @@ theorem verifyHash_verified_zmm : Verified X86_64.target
     (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384vxc.combConsts) 128) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide)
     (jointVerify_verified_zmm hL hI hII hO hK)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Code.spSafe_of_checks combCode_zmm_checks.2) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_specC40 (by decide) fun r hr => by
       simp only [Comb.satStateC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hI hII hO hK in
-theorem verifyHashZmm_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHashZmm_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384ZmmS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks combCode_zmm_checks.2)
 
 /-- `vg_ecdsa_p384_verify_ifma_zmm` as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
@@ -611,14 +611,14 @@ theorem verifyHash_verified : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2NoAdxS)
     (Spec.Ecdsa.P384.inst.verifyHashContract (X86_64.abi.withConsts p384v.combConsts) 128) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p384_len (by decide) (verified hL hT hI hO)
-    (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide)
+    (Code.spSafe_of_checks code_checks.2) (by lit_decide) (by taint_decide)
     (Hash.hashSat_cons (by decide) sat_spec40 (by decide) fun r hr => by
       simp only [satState, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 omit hL hT hI hO in
-theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2NoAdxS).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
-  sp_safe
+theorem verifyHash_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false jointVerifyP384Avx2NoAdxS).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  Hash.verifyHash_codeSp_of (Code.spSafe_of_checks code_checks.2)
 
 /-- `vg_ecdsa_p384_verify_avx2` without ADX as emitted (`Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashAvx`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/

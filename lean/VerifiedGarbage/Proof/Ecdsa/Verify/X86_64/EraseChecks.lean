@@ -124,4 +124,16 @@ theorem Code.checks_of_erase {c : Prog isa} {d : Nat} (h : (Code.erase c).Inline
     Code.rspMxcsr_of_erase (Code.allInstrs_mono (fun i hi => ?_) (Code.allInstrs_of_inlineOkNB h))⟩
   rw [noRsp_of_hasBits rfl hi, noFp_of_hasBits rfl hi, noMx_of_hasBits rfl hi]; rfl
 
+/-- `Artifact.spSafe`, from `Code.checks_of_erase`: an instruction that writes `rsp` clobbers it. -/
+theorem Code.spSafe_of_checks {c : Prog isa}
+    (h : c.allInstrs (fun i => !Taint.clobbers i .rsp && !Taint.clobbers i .rbp && !loadsMxcsr i) = true) :
+    c.all (fun i => !isa.writesSp i) = true := by
+  refine Code.all_of_allInstrs (Code.allInstrs_mono (fun i hi => ?_) h)
+  simp only [Bool.and_eq_true] at hi
+  have hi := hi.1.1
+  cases i with
+  | mulx a b c => cases a <;> cases b <;> first | rfl | cases hi
+  | mul _ | push _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn => first | rfl | cases hi
+  | _ => exact hi
+
 end VG.X86_64
